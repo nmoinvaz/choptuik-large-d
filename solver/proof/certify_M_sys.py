@@ -23,7 +23,7 @@ Also here:
     used until the M-harmonic start-value lemma (solver/proof/fixed_point_M.py, another agent) exists. Every result
     obtained with it is labelled "placeholder start values" and is not a certificate.
 
-    python3 certify_M_sys.py selftest          rhs/lin against validated_int.Sys (M = 1) and inner_np.Inner.rhs (M = 3, 5);
+    python3 certify_M_sys.py selftest          rhs/lin against validated_int.Sys (M = 1) and inner_np.Inner.rhs (M = 3, 5, 7);
                                                series against series_arb.SeriesArb; jets against finite differences
     python3 certify_M_sys.py selftest --mutate=coupling   the same with one coupling sign flipped: must FAIL
 """
@@ -393,7 +393,7 @@ def placeholder_start(p, M, r0, phi0, dirs=None, eps_factor=100.0, verbose=False
 # ---------------------------------------------------------------- self-tests
 
 def selftest():
-    """rhs and lin of SysM against validated_int.Sys (M = 1), inner_np.Inner.rhs (M = 3, 5; double precision), and
+    """rhs and lin of SysM against validated_int.Sys (M = 1), inner_np.Inner.rhs (M = 3, 5, 7; double precision), and
     the series recursion against series_arb.SeriesArb (M = 3); jets against central differences. Returns True if all
     agree within their tolerances."""
     import validated_int as VI
@@ -414,10 +414,10 @@ def selftest():
     good = e1 < 1e-60 and e2 < 1e-60
     ok &= good
     print(f"M = 1: SysM vs validated_int.Sys: rhs {e1:.1e}, lin {e2:.1e}  {'ok' if good else 'MISMATCH'}")
-    # M = 3, 5 against inner_np.Inner.rhs (double precision)
+    # M = 3, 5, 7 against inner_np.Inner.rhs (double precision)
     sys.path.insert(0, os.path.join(HERE, "..", "inner_stokes"))
     import inner_np as IN
-    for M in (3, 5):
+    for M in (3, 5, 7):
         s = SysM(M)
         w = 3.8
         Fh = {mu: complex(*rng.normal(size=2)) for mu in s.ODD}
@@ -469,9 +469,9 @@ def selftest():
     ok &= good
     print(f"M = 3: series_generic_M vs series_arb.SeriesArb: {es:.1e}; parameter jets vs central differences: {ej:.1e}  "
           f"{'ok' if good else 'MISMATCH'}")
-    # lin_unit (sparse) against lin on unit vectors, on series, M = 3 and 5
+    # lin_unit (sparse) against lin on unit vectors, on series, M = 3, 5 and 7
     from flint import acb_series
-    for M in (3, 5):
+    for M in (3, 5, 7):
         s = SysM(M)
         ctx.cap = 6
         Ys = [acb_series([acb(complex(*rng.normal(size=2))) for _ in range(6)], prec=6) for _ in range(s.nd)]

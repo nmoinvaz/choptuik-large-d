@@ -59,6 +59,10 @@ START = {
     3: ["2.7264758856199967", "1.0156030948470995", "0.14441947847113112", "0.011087425888287268"],
     5: ["2.718579189229888", "0.9992284031945021", "0.1492035749173264", "0.01471905249087869",
         "0.008405346906375517", "0.0014703451817031647"],
+    # M = 7: (A, wf) the zero of #1002 at xi1 0.15 (raw I1002-rpi5, analyze1002_rtol14.txt); the higher harmonics the
+    # 'pretuned x' line of I1002-rpi5/logs/hier_nb_M7_rpi5_rtol14_xi0150_zero_s1020.log (hier_nb.py --schur)
+    7: ["2.719236758", "1.000025616", "0.1489781885", "0.01477082589", "0.008424258841", "0.001511206903",
+        "0.00047421005233162084", "0.00012168208161603022"],
 }
 # hier.py's zeros for the containment control (two independent double-precision solves each; their spread is the
 # numerical accuracy): M = 3 hier (first_order_hier_M3.log) and nested (first_order_M3.log); M = 5 hier at rtol 1e-12
@@ -76,8 +80,8 @@ HIER = {
 THM_A1 = {"A": ("2.54214804761338", "2.54214804761975"), "wf": ("0.776994013607438", "0.776994013612010")}
 
 
-R0 = {1: "0.1", 3: "0.0741", 5: "0.0622"}
-ARG = {1: "3pi/8", 3: "5pi/16", 5: "5pi/16"}
+R0 = {1: "0.1", 3: "0.0741", 5: "0.0622", 7: "0.0545"}
+ARG = {1: "3pi/8", 3: "5pi/16", 5: "5pi/16", 7: "5pi/16"}
 # Taylor orders of the trajectory and of the step Jacobian (M >= 3); M = 1 uses 24, 24. CERTIFY_M_NTAY / _NJAC set others
 # (#1079: the excited zeros' radius on the real leg); unset, the certificates of record are unchanged
 NTAY, NJAC = int(os.environ.get("CERTIFY_M_NTAY", "20")), int(os.environ.get("CERTIFY_M_NJAC", "12"))
@@ -89,14 +93,16 @@ FPM_DIR = os.environ.get("CERTIFY_M_FPM_DIR")   # where fixed_point_M.py lives, 
 
 def path_for(M):
     """(r0, phi0, rho, xi1). M = 1: the lower path of Theorem A(M = 1) (ray 3pi/8 from 0.1). M >= 3: the start ray of
-    inner_np.py / hier.py, arg xi = 5pi/16, from r0 = inner_np's r0_for (0.0741 at M = 3, 0.0622 at M = 5), where the
-    M-harmonic start-value lemma has small Cauchy bounds (fixed_point_M.py's table), then the same lower path: ray to
-    0.2, arc at 0.2, real axis to 0.3."""
+    inner_np.py / hier.py, arg xi = 5pi/16, from r0 = inner_np's r0_for (0.0741 at M = 3, 0.0622 at M = 5, 0.0545 at
+    M = 7), where the M-harmonic start-value lemma has small Cauchy bounds (fixed_point_M.py's table), then the same
+    lower path: ray to 0.2, arc at 0.2, real axis to 0.3. CERTIFY_M_RHO sets another arc radius (numerics only: the
+    M = 7 zero, m7_zero_mp.py; no certificate run of record sets it)."""
     phi0 = (3 if M == 1 else arb(5) / 2) * arb.pi() / 8
+    rho = "0.2" if M == 1 else os.environ.get("CERTIFY_M_RHO", "0.2")
     xi1 = "0.3" if M == 1 else os.environ.get("CERTIFY_M_XI1", "0.3")   # #1079: 0.2 drops the real leg (A_lemmas_M §6: any
-    if float(xi1) < 0.2:                                                # xi1 >= rho_arc, with lemma 6a at that xi1)
-        raise SystemExit(f"CERTIFY_M_XI1 {xi1} below the arc radius 0.2: refused")
-    return (R0[M], phi0, "0.2", xi1)
+    if float(xi1) < float(rho):                                         # xi1 >= rho_arc, with lemma 6a at that xi1)
+        raise SystemExit(f"CERTIFY_M_XI1 {xi1} below the arc radius {rho}: refused")
+    return (R0[M], phi0, rho, xi1)
 
 
 def orders(M):

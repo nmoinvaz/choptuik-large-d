@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""The M = 7 inner zero in multiprecision: Newton steps on the D-jumps g of certify_M.py (proof/A_M.md section 1),
+evaluated by certify_M.numerics_point (a plain Taylor integrator at 256 bits, order 30, local tolerance 1e-32, from
+the optimally truncated series). Numerics, not a certificate: the zero's +- is the last Newton step and the residual.
+
+Why a smaller arc radius first. The start is a double-precision hier.py state. Its higher harmonics are tuned to
+hier.py's de-mixed conditions at its outer point, to about 1e-7 relative, and the raw jumps grow with the radius as
+e^{1/(2 r^2)} r^{-2<F^2>}. At the matching radius 0.15 of hier.py's M = 7 solves the raw harmonic-7 jump of the start
+is about 22, far outside the range where the jumps are linear in the unknowns (hier.py takes raw jumps up to about
+1e-4 as linear): the first Newton step there moved B3 by 4e-4 (raw I360-mac, run 1). At 0.12 the same jumps are 1.4e6
+times smaller. So the Newton runs on the system at --rho = --xi1 = 0.12 (ray to 0.12, arc at 0.12, every condition at
+its end), and the zero is then refined and checked on the certificate's own system (--rho=0.2 --xi1=0.3 --mixed: the
+outer conditions at 0.3, the inner ones at 0.2). Both systems vanish at the same point if the vanishing jumps at one
+radius force the whole jump to vanish (lemma 6a(M), Lemma R of B_tail_M7.md 6); the second stage measures that.
+
+    python3 m7_zero_mp.py run [--rho=0.12] [--xi1=RHO] [--mixed] [--p=A,wf,B3,C3,B5,C5,B7,C7] [--modes=H,full]
+                              [--max_iters=8] [--resume] --out=data/M7_zero_mp.json --log=RAW/m7_zero_mp.log
+        Newton iterations; modes per iteration, the last one repeated. Stops at the floor (AGENTS.md, Runs): a full
+        step that cuts max|g| by less than 10x while its max|dz| <= 1e-12 ends the run. Writes --out after every
+        iteration. --resume continues from --out's last p_out and history.
+    python3 m7_zero_mp.py check --zero=data/M7_zero_mp.json [--rho=0.2 --xi1=0.3 --mixed] [--mutate=shift]
+                                [--out=f.json] --log=...
+        g and the full Newton step at the stored zero on the given system. PASS iff the full Newton step (of the
+        system used for the steps, and of the xi1 system) is at most 1e-20 in every coordinate. --mutate=shift moves
+        the zero by 1e-15 in A: must FAIL. One integration (tens of minutes). --out writes certify_M.refine's record
+        of one full step there (p_in, p_out, the tilt C, the xi1 system's Dg): a centre for certify_M2_fd.py, the
+        chart and the box runs (--centre=f.json [--use_out]).
+    python3 m7_zero_mp.py compare --zero=data/M7_zero_mp.json [--mutate=ref]
+        the zero against hier.py's M = 7 zeros (#1002, #1004, B_tail_M7.md 2). PASS iff it lies within 3 standard
+        errors of #1002's xi1 0.15 zero (the bar written before the run). --mutate=ref moves that reference by 1e-4 in
+        A: must FAIL. Seconds.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from flint import arb, ctx  # noqa: E402
+import flint  # noqa: E402
+import certify_M as CM  # noqa: E402
+
+M = 7
+FLOOR_CUT, FLOOR_DZ = 10.0, 1e-12      # AGENTS.md "Runs": the floor rule
+CHECK_STEP = 1e-20                      # check: largest full Newton step accepted at the stored zero
+SHIFT = "1e-15"                         # check --mutate=shift: the zero moved by this in A
+# hier.py's M = 7 zeros (double precision; (A, w/w_inf), the quoted +- and what it is)
+REFS = [
+    ("#1002 xi1 0.15 (raw I1002-rpi5, rtol 1e-14, 8+8+8 solves)", 2.719236758, 1.000025616, 1.64e-6,
+     "standard error with J's noise"),
+    ("#1004 xi1 0.145 (raw I1004-rpi5, 32+8+8 solves)", 2.719237890, 1.000030668, 6.34e-6,
+     "standard error with J's noise"),
+    ("B_tail_M7.md 2, revised (#974, #977)", 2.71924, 1.000025, 1e-5, "noise estimate"),
+    ("B_tail_M7.md 2, affine fit (fit3)", 2.71922, 1.000022, 2e-5, "noise estimate (scatter over sigma_min)"),
+]
+PRIMARY_K = 3.0                         # compare: PASS iff within 3 standard errors of REFS[0]
+
+
+def opts_of(argv):
+    return {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else True) for a in argv if a.startswith("--")}
+
+
+def set_path(o, default_rho, default_xi1=None):
+    rho = str(o.get("rho", default_rho))
+    xi1 = str(o.get("xi1", default_xi1 or rho))
+    os.environ["CERTIFY_M_RHO"], os.environ["CERTIFY_M_XI1"] = rho, xi1
+    return CM.path_for(M)
+
+
+def amax(xs, lo=0, hi=None):
+    return max([abs(float(arb(x).mid())) for x in xs[lo:hi]] + [0.0])
+
+
+def git_head():
+    try:
+        return subprocess.run(["git", "-C", HERE, "rev-parse", "--short=10", "HEAD"], capture_output=True,
+                              text=True).stdout.strip()
+    except OSError:
+        return "?"
+
+
+def evaluate(pstr, log, mixed):
+    """g, Dg at pstr (the system for the steps: mixed or xi1), and the xi1 system's g, Dg; with the Newton steps"""
+    t0 = time.time()
+    if mixed:
+        gx, Dgx, steps, g, Dg = CM.numerics_point(M, pstr, log=log, mixed=True)
+    else:
+        g, Dg, steps = CM.numerics_point(M, pstr, log=log)
+        gx, Dgx = g, Dg
+    sH, sF = CM.newton_steps(g, Dg, M)
+    _, sFx = CM.newton_steps(gx, Dgx, M)
+    return {"g": g, "Dg": Dg, "gx": gx, "Dgx": Dgx, "sH": sH, "sF": sF, "sFx": sFx, "steps": steps,
+            "sec": time.time() - t0}
+
+
+def logline(log, msg):
+    print(msg, flush=True)
+    if log:
+        with open(log, "a") as fh:
+            fh.write(msg + "\n")
+
+
+def header(path, mixed):
+    return {"M": M, "path": [path[0], CM.ARG[M], path[2], path[3]], "mixed": mixed, "prec": CM.PREC,
+            "kprec": CM.KPREC, "num_N": CM.NUM_N, "num_tol": CM.NUM_TOL, "python_flint": flint.__version__,
+            "flint": getattr(flint, "__FLINT_VERSION__", "?"), "git": git_head(), "command": " ".join(sys.argv)}
+
+
+def run(o):
+    path = set_path(o, "0.12")
+    mixed = "mixed" in o
+    out, log = o["out"], o.get("log")
+    modes = str(o.get("modes", "H,full")).split(",")
+    max_iters = int(o.get("max_iters", 8))
+    hist = []
+    pstr = o["p"].split(",") if "p" in o else CM.START[M]
+    if "resume" in o and os.path.exists(out):
+        with open(out) as fh:
+            d = json.load(fh)
+        assert d["path"] == [path[0], CM.ARG[M], path[2], path[3]] and d["mixed"] == mixed, "resume on another system"
+        hist = d["history"]
+        if d.get("stopped"):
+            logline(log, f"resume: {out} already stopped ({d['stopped']}); nothing to do")
+            return 0
+        pstr = hist[-1]["p_out"]
+    logline(log, f"m7_zero_mp run: path {path[0]}, {CM.ARG[M]}, rho {path[2]}, xi1 {path[3]}, mixed {mixed}; "
+                 f"modes {modes}; start {pstr}; {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC")
+    stopped = None
+    for it in range(len(hist), max_iters):
+        e = evaluate(pstr, log, mixed)
+        gmax, sF, sH = amax(e["g"]), e["sF"], e["sH"]
+        rec = {"it": it, "p_in": list(pstr), "g_max": gmax, "g_max_outer": amax(e["g"], 0, 2),
+               "g_max_inner": amax(e["g"], 2), "full_step_outer": amax(sF, 0, 2), "full_step_inner": amax(sF, 2),
+               "H_step": amax(sH, 2), "full_step_xi1_outer": amax(e["sFx"], 0, 2),
+               "full_step_xi1_inner": amax(e["sFx"], 2),
+               "g": [x.str(20) for x in e["g"]], "Dg": [[x.str(20) for x in r] for r in e["Dg"]],
+               "full_step": [x.str(10) for x in sF], "H_step_vec": [x.str(10) for x in sH],
+               "steps": e["steps"], "sec": e["sec"]}
+        msg = (f"it {it}: |g| {gmax:.3e} (outer {rec['g_max_outer']:.2e}, inner {rec['g_max_inner']:.2e}); full step "
+               f"outer {rec['full_step_outer']:.2e}, inner {rec['full_step_inner']:.2e}; H step {rec['H_step']:.2e}; "
+               f"steps {e['steps']}, {e['sec']:.0f} s")
+        if hist and hist[-1]["mode"] == "full":
+            prev = hist[-1]
+            cut = prev["g_max"] / gmax if gmax > 0 else float("inf")
+            dz = max(prev["full_step_outer"], prev["full_step_inner"])
+            rec["cut"] = cut
+            if cut < FLOOR_CUT and dz <= FLOOR_DZ:
+                stopped = (f"floor: the full step of it {it - 1} (max|dz| {dz:.2e}) cut max|g| by {cut:.3g} < "
+                           f"{FLOOR_CUT:g}")
+        if stopped:
+            rec["mode"], rec["p_out"] = "none", list(pstr)
+        else:
+            mode = modes[min(it, len(modes) - 1)]
+            step = sH if mode == "H" else sF
+            ctx.prec = CM.KPREC
+            p = CM.exact_p(pstr)
+            ctx.prec = CM.KPREC
+            rec["mode"] = mode
+            rec["p_out"] = [(p[i] + step[i]).mid().str(60, radius=False) for i in range(M + 1)]
+        hist.append(rec)
+        logline(log, msg + f" -> {rec['mode']}" + (f"; {stopped}" if stopped else ""))
+        if log:
+            with open(log, "a") as fh:
+                fh.write("   p_out = " + ", ".join(rec["p_out"]) + "\n")
+        save(out, path, mixed, hist, stopped)
+        if stopped:
+            break
+        pstr = rec["p_out"]
+    if not stopped:
+        logline(log, f"run ended after {len(hist)} iterations without reaching the floor")
+    return 0
+
+
+def save(out, path, mixed, hist, stopped):
+    """the record, with the zero: the evaluated iterate with the smallest max|g| after the first full step"""
+    cand = [r for r in hist if any(q["mode"] == "full" for q in hist[:r["it"]])] or hist
+    best = min(cand, key=lambda r: r["g_max"])
+    d = header(path, mixed)
+    d.update({"stopped": stopped, "zero": best["p_in"], "zero_it": best["it"], "zero_g_max": best["g_max"],
+              "zero_full_step_outer": best["full_step_outer"], "zero_full_step_inner": best["full_step_inner"],
+              "note": "numerics, not a certificate: the zero is the evaluated iterate with the smallest max|g|; "
+                      "its +- is its full Newton step (the distance to the zero of the linearization) and its "
+                      "residual max|g| (raw D-jump units at the path's radii)",
+              "history": hist})
+    tmp = out + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(d, fh, indent=1)
+    os.replace(tmp, out)
+
+
+def check(o):
+    with open(o["zero"]) as fh:
+        z = json.load(fh)
+    path = set_path(o, "0.2", "0.3")
+    mixed = "mixed" in o
+    log = o.get("log")
+    pstr = list(z["zero"])
+    if o.get("mutate") == "shift":
+        ctx.prec = CM.KPREC
+        pstr[0] = (CM.exact_p([pstr[0]])[0] + arb(SHIFT)).mid().str(60, radius=False)
+    logline(log, f"m7_zero_mp check{' [mutated: A + ' + SHIFT + ']' if o.get('mutate') == 'shift' else ''}: zero "
+                 f"of {o['zero']} (it {z['zero_it']}, path rho {z['path'][2]}, xi1 {z['path'][3]}) on path rho "
+                 f"{path[2]}, xi1 {path[3]}, mixed {mixed}; {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC")
+    e = evaluate(pstr, log, mixed)
+    r = {"g_max": amax(e["g"]), "full_step_outer": amax(e["sF"], 0, 2), "full_step_inner": amax(e["sF"], 2),
+         "xi1_g_max": amax(e["gx"]), "xi1_full_step_outer": amax(e["sFx"], 0, 2),
+         "xi1_full_step_inner": amax(e["sFx"], 2), "steps": e["steps"], "sec": e["sec"]}
+    worst = max(r["full_step_outer"], r["full_step_inner"], r["xi1_full_step_outer"], r["xi1_full_step_inner"])
+    ok = worst <= CHECK_STEP
+    logline(log, f"   |g| {r['g_max']:.3e}; full step outer {r['full_step_outer']:.2e}, inner "
+                 f"{r['full_step_inner']:.2e}" + (f"; xi1 system: |g| {r['xi1_g_max']:.3e}, full step outer "
+                                                  f"{r['xi1_full_step_outer']:.2e}, inner {r['xi1_full_step_inner']:.2e}"
+                                                  if mixed else "") +
+                 f"; steps {e['steps']}, {e['sec']:.0f} s")
+    logline(log, f"CHECK {'PASS' if ok else 'FAIL'}: largest full Newton step {worst:.2e} against {CHECK_STEP:g}")
+    if "out" in o:
+        # the record of certify_M.refine (one 'full' iteration at the stored zero: p_in, p_out = p_in + the full
+        # step, the tilt C and the xi1 system's g, Dg), so that certify_M2_fd.py, certify_M2.py chart and the box
+        # runs take it as --centre=... [--use_out]
+        ctx.prec = CM.KPREC
+        p = CM.exact_p(pstr)
+        ctx.prec = CM.KPREC
+        pout = [(p[i] + e["sF"][i]).mid().str(60, radius=False) for i in range(M + 1)]
+        Cm = CM.tilt_from(e["Dgx"], M)
+        rec = {"it": 0, "p_in": list(pstr), "mode": "full", "p_out": pout,
+               "g": [x.str(20) for x in e["gx"]], "Dg": [[x.str(20) for x in row] for row in e["Dgx"]],
+               "mixed": mixed, "g_mixed": [x.str(20) for x in e["g"]],
+               "full_step_xi1": [x.str(10) for x in e["sFx"]], "full_step": [x.str(10) for x in e["sF"]],
+               "H_step": [x.str(10) for x in e["sH"]], "steps": e["steps"], "sec": e["sec"]}
+        d = header(path, mixed)
+        d.update({"p_in": list(pstr), "p_out": pout, "C": [[x.str(60) for x in row] for row in Cm],
+                  "history": [rec], "zero_file": o["zero"], "mutate": o.get("mutate"), "result": r, "pass": ok,
+                  "note": "non-rigorous numerics (certify_M_lohner.numerics_run); m7_zero_mp.py check"})
+        with open(o["out"], "w") as fh:
+            json.dump(d, fh, indent=1)
+    return 0 if ok else 1
+
+
+def compare(o):
+    with open(o["zero"]) as fh:
+        z = json.load(fh)
+    A, wf = float(z["zero"][0]), float(z["zero"][1])
+    print(f"multiprecision M = 7 zero ({o['zero']}, it {z['zero_it']}, rho {z['path'][2]}, xi1 {z['path'][3]}):\n"
+          f"   A = {z['zero'][0][:22]}, w/w_inf = {z['zero'][1][:22]}; max|g| {z['zero_g_max']:.2e}, full Newton step "
+          f"outer {z['zero_full_step_outer']:.1e}, inner {z['zero_full_step_inner']:.1e}")
+    ok = True
+    for k, (name, rA, rw, pm, kind) in enumerate(REFS):
+        if k == 0 and o.get("mutate") == "ref":
+            rA += 1e-4
+            name += " [mutated: A + 1e-4]"
+        dA, dw = A - rA, wf - rw
+        nrm = math.sqrt(dA * dA + dw * dw)
+        line = (f"   {name}: ({rA}, {rw}) +- {pm:g} ({kind}); difference A {dA:+.3e}, w/w_inf {dw:+.3e}, norm "
+                f"{nrm:.3e} = {nrm / pm:.2f} of its +-")
+        if k == 0:
+            within = nrm <= PRIMARY_K * pm
+            ok &= within
+            line += f"  [{'within' if within else 'OUTSIDE'} {PRIMARY_K:g} standard errors]"
+        print(line)
+    print(f"COMPARE {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
+def main():
+    argv = sys.argv[1:]
+    if not argv:
+        print(__doc__)
+        return 2
+    o = opts_of(argv)
+    return {"run": run, "check": check, "compare": compare}[argv[0]](o)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
