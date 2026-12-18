@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 368 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 369 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f701"></a>F701 | 2026-12-18 | At W56 the walk's tilted chart (h' cut at harmonic 160 in theta) fails the kernel's h' check on an arctan grid centred on the pulse: 6.5e-3 and 3.5e-3 at M' 256 and 320, L 0.42 (bar 1e-10). Redesigned on W56's profile with a Gaussian taper q0 10, it passes at 7e-14 to 8e-14 with model margin 1.59 eps0 (old 0.29), and the valley's plan falls from 2839 to 1455 steps. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f700"></a>F700 | 2026-12-18 | On the 22-node walk states W2-W66 (D 3.0108-3.0088, M 320), the optical-time map raises the centre pulse's decay rate beta 2.45-2.69x (2.62x at W56, 0.0149 to 0.0390; bar 2x, PASS). The mapped gamma grows to 0.15, and the outer nodes carry the pulse at other theta, so the stored states cannot show the whole state's gain; mapped solves at W56 decide. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f699"></a>F699 | 2026-12-18 | gamma at D 3.009, M 320, on the 22-node walk state W61 = 0.1100175099352940873961483 (mode residual 1.5e-23, \|F\| 4.6e-28 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f698"></a>F698 | 2026-12-17 | B384 (M 384 at W56, D 3.00915625) measured Delta(384)-Delta(320) = -7.6037e-6. Its record failed bar B1: the solver's filter removed 10 weak directions that hold the whole step; the full step gives max\|F\| 2.2e-17. Registered verdict: not scored. Read by the same rule as a stated deviation: F2, clearly (F2 and F3 inside, F1 misses at r 2.26). | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
