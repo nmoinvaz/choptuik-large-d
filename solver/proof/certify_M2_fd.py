@@ -51,8 +51,9 @@ def run_point(M, centre_file, use_out, k, s, delta, out):
     ps = [x.mid().str(60, radius=False) for x in pp]
     t0 = time.time()
     g, Dg, steps = CM.numerics_point(M, ps)
-    res = {"M": M, "k": k, "s": s, "delta": delta, "p": ps, "p_hat": pstr, "g": [x.str(40) for x in g],
-           "Dg": [[x.str(40) for x in r] for r in Dg], "steps": steps, "sec": time.time() - t0,
+    nd = 40 if M <= 5 else 60      # M = 7: the differences over delta 1e-25 need the extra digits of Dg (up to 1e22)
+    res = {"M": M, "k": k, "s": s, "delta": delta, "p": ps, "p_hat": pstr, "g": [x.str(nd) for x in g],
+           "Dg": [[x.str(nd) for x in r] for r in Dg], "steps": steps, "sec": time.time() - t0,
            "note": "numerics (certify_M.numerics_point), not rigorous"}
     with open(out, "w") as fh:
         json.dump(res, fh, indent=1)
