@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 377 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 378 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f710"></a>F710 | 2026-12-18 | #364: the Theorem B(3) script map (proof/B3_scope.md). All M = 1 B-chain constants reproduce (31 runs: n₀ e^89.75, C₇ 2.8991e29, θ 0.7355 and 0.17593). Every link from B5(1) on needs an M = 3 port, months in all. B5(1)'s fast-row coefficients are 3.5–5.8× those of M = 1, so ln n₀(3) ≈ 250–390 in B(1)'s architecture (conjecture). First step: Z_max(3). | conjecture | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f709"></a>F709 | 2026-12-18 | #365: Xie–Tanveer (ARMA 2003) and Tanveer–Xie (CPAM 2003), read in full, reduce selection to one scalar inner ODE and take the Stokes constant's zeros from numerics; nothing in them bounds a coupling of harmonics. Their inner solution is fixed past the anti-Stokes line, which here moves the label by πω/2, gap (b)'s weight. Open: the inner multipliers, B8 and the IFT uniform in M. | conditional | literature | [#365](https://github.com/nmoinvaz/choptuik-large-d/issues/365) |
 | <a id="f708"></a>F708 | 2026-12-18 | #363: the order-3 Borel structure (P5_scope.md 6, order3_borel.py). σ₁ splits into two vertex finite parts plus a lapse pairing in the Borel plane, matching the stored σ₁ to 1.5e-10. The lapse kernel peaks at the vertex, M = 3/8 at all three ω nodes, so M^k/(k−1)! is below \|σ_k\| from k = 1 and the pairing needs a vertex regularization. Test 2 of D_entire 7.3 stops at order 3. | negative result | selection rule | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f707"></a>F707 | 2026-12-18 | #361: the tuned-input test of P6_route3 10.4 to orders 9 and 11 (phys fit, 640 bits): the form C ν/j² holds at all 11 targets, and the de-mixing control fails every target at J = 1600 (not at (11, 11) at J = 800). X̄_μ = 2\|f_μ^(μ)\|. The whole-increment Ĉ is bounded in ν (1.3e-7 to 2.9e-18, ν = 5–11); the late Ĉ is flat near 3e-6. The legacy fit leaves 2.6e-6 of f_9 untuned. | numerical evidence | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
