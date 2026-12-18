@@ -49,7 +49,7 @@ pub(crate) fn ask(f: Option<Form>) {
 
 /// the form this thread asked for (Lean without a request, HP_COLS_FORM unset), read from the requests themselves so
 /// that the control COLS_MUT_FUSE, which makes `taylor_coeffs` ignore them, does not move it
-fn asked() -> Form {
+pub(crate) fn asked() -> Form {
     let fuse = FUSE_SD.with(|f| f.get());
     match COLS_FORM.with(|c| c.get()) {
         Some(COLS_LEAN) => Form::Lean,
@@ -145,6 +145,27 @@ fn same(a: V8, b: V8) -> bool {
     a.to_array().iter().zip(b.to_array()).all(|(x, y)| x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan()))
 }
 
+/// whether the form f writes ww, vv, ps, pd, gs, gd, jp and jm by lane vector (`store_term`) in a build with
+/// `--cfg hp_lane_series`: every plain form, and the lean tilted one
+#[cfg(hp_lane_series)]
+pub(crate) fn packs(f: Form, tilt: bool) -> bool {
+    !tilt || f == Form::Lean
+}
+
+/// Read the scratch by field for comparison with the field-wide recursion.
+#[cfg(hp_lane_series)]
+pub(crate) fn unpack_scratch<T: Lane, const B: usize>(w: &mut Work<T, B>) {
+    for i in [6, 7, 9, 10, 11, 12, 13, 14] {
+        let packed = w.aux[i].clone();
+        for (k, field) in w.aux[i].iter_mut().enumerate() {
+            for b in 0..B {
+                let j = b * packed.len() + k;
+                field.0[b] = packed[j / B].0[j % B];
+            }
+        }
+    }
+}
+
 /// entries (lane vectors' values, hi and lo, and f64 tangents) of two works that differ, and the number compared
 fn work_diff<T: Lane, const B: usize>(a: &Work<T, B>, b: &Work<T, B>) -> (usize, usize) {
     let (mut nd, mut nt) = (0, 0);
@@ -197,6 +218,10 @@ fn coeffs_diff<T: Lane, const B: usize>(ctx: &Ctx<B>, seed: u64, kt: usize, edge
     if edge == 0 {
         let want = unwritten(asked(), ctx.tilt.is_some());
         assert_eq!(sd_untouched(ctx, x0, omega, &s, kt), want, "the lane-vector form ran another form of its sums");
+    }
+    #[cfg(hp_lane_series)]
+    if packs(asked(), ctx.tilt.is_some()) {
+        unpack_scratch(&mut wc);
     }
     work_diff(&wf, &wc)
 }
