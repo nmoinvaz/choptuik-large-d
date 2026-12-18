@@ -278,7 +278,8 @@ $`\lambda^{*k}`$, which a bound $`|\lambda|\le M`$ on [0, 1] bounds by $`M^k\tau
 M=\sup_{0\le\tau\le1}\bigl(|\lambda_0(\tau)|+|\lambda_2(\tau)|\bigr)
 ```
 
-is the M this structure predicts. **Criterion, fixed 2026-12-18 09:43 UTC (commit b48f56ca), before M or any comparison was computed:**
+is the M this structure predicts. **Criterion, fixed 2026-12-18 09:43 UTC (commit b48f56ca), before M or any
+comparison was computed:**
 
 - **P1, consistency.** $`M^k/(k-1)!\ge|\sigma_k|`$ for k = 1…24 at ω∞
   (`solver/inner_amp/scan49J1500/sigF_w1.0000_K49_J1500_p1280.json`) and for k = 1…22 at wf 0.99 and 1.01
@@ -291,8 +292,227 @@ is the M this structure predicts. **Criterion, fixed 2026-12-18 09:43 UTC (commi
   P2 give. D_entire.md 6.2 already implies the outcome (the O(1/j) cancellation); 6.2 below re-derives it in the
   Borel plane.
 
+### 6.2 The order-3 structure
+
+**The equation in generating functions.** With the scaled coefficients $`\tilde X_j=X_j/2^j`$ of `amp_flint.py`,
+z = 2ξ², $`Y=\sum_j\tilde d_jz^j`$, s = ω∂_θ and D = d/dz, the amplitude recursion is
+
+```math
+4\,(CY)'=(2zD+2+s)\,C^{-1}(2zD+1+s)\,Y,\qquad C=e^{\Lambda},\qquad \Lambda=\frac18\int_0^z Y^2\,dz' .
+```
+
+C is the lapse. At order 3, with $`\Sigma_1=(2zD+1+s)Y_1`$ and the order-2 lapse
+$`\Lambda_\nu=\sum_{m\ge1}g^{[\nu]}_mz^m`$ in the channels ν = 0 and 2,
+
+```math
+4Y_3'-(2zD+2+s)(2zD+1+s)\,Y_3=-(2zD+2+s)(\Lambda\Sigma_1)-4(\Lambda Y_1)' .
+```
+
+So the amplitude enters order 3 only through Λ, the initial value and the tuning. Check C1 compares this forcing with
+the recursion; the full nonlinear form is derived, and checked only at order 3.
+
+**The lapse kernel.** In the j!-convention $`\hat f(\tau)=\sum_jf_j\tau^j/j!`$ the order-1 solutions are
+$`d_0^{\pm}F^{\pm}`$, with $`F^{\pm}(\tau)={}_2F_1(a^{\pm},b^{\pm};1;\tau)`$, a = (1 + iω)/2 and b = (2 + iω)/2 for
+harmonic +1, and their conjugates for −1. The lapse's transform, shifted so that its value at 0 is g₁, is an average
+over the 1-simplex of two order-1 transforms:
+
+```math
+\lambda_0(\tau)=\frac14\int_0^1F^+(\tau s)\,F^-(\tau(1-s))\,ds,\qquad
+\lambda_2(\tau)=-\frac18\int_0^1F^+(\tau s)\,F^+(\tau(1-s))\,ds .
+```
+
+It follows from $`\int_0^1s^l(1-s)^k\,ds=l!\,k!/(l+k+1)!`$ (check C2). λ₀ is real. At the vertex τ = 0,
+$`\lambda_0(0)=g^{[0]}_1=1/4`$, the exponent shift of the ψ normalisation, and $`\lambda_2(0)=-1/8`$, at every ω.
+
+**σ₁ as a pairing with the lapse.** Write the order-3 recursion as $`\tilde d^{(3)}_{j+1}=a_j\tilde d^{(3)}_j-b_j`$,
+with $`a_j=(j+a)(j+b)/(j+1)`$. Darboux's formula (D_entire.md 6.1) sums $`b_i/T_{i+1}`$. Exchanging that sum with the
+lapse's sum over m is exact at every finite J (check C5) and gives
+
+```math
+\sigma_1=V_++V_-+B_0+B_2,\qquad B_\nu=-\frac1{d_0}\sum_{m\ge2}g^{[\nu]}_mL^{(\mu)}_m,\qquad
+L^{(\mu)}_m=d_0^{\mu}\sum_{n\ge0}\frac{T^{\mu}_n}{T^{+}_{n+m}}\Bigl(\frac{n+a^{\mu}}{n+m+a}+1\Bigr),
+```
+
+with (ν, μ) = (0, +1) and (2, −1). The m = 1 terms diverge like log J:
+
+- In the +1 family the summand is 2/n at large n, so with g₁ = 1/4 the coefficient of log J is −1/2. The ψ
+  normalisation removes it and leaves the vertex constant V₊ = (ψ(a) + 1)/2. Check C6a does the partial fractions in
+  sympy, and C6b checks the finite part at J = 4000.
+- In the −1 family the de-mixing removes it and leaves
+  $`V_-=-\frac18\bigl[\rho_0/(i\omega)+\sum_{n\ge0}\rho_n\bigl(R(n)+\phi(n)/(i\omega)\bigr)\bigr]`$, with
+  $`\rho_n=T^-_n/T^+_n`$, $`R(n)=2(n+1)^2/((n+a)(n+b)(n+1+a))`$ and
+  $`\phi(n)=(n+\bar a)(n+\bar b)/((n+a)(n+b))-1`$.
+
+These are the two O(1/j) cancellations of D_entire.md 6.2, seen from the lapse.
+
+**The bulk in the Borel plane.** Beta integrals for $`1/(n+a)_m`$ and $`1/(n+b)_m`$, and
+$`\sum_n(n+1)_mx^n=m!/(1-x)^{m+1}`$, turn the n-sum into a double integral (check C4):
+
+```math
+\frac{L^{(+)}_m}{d_0}=\frac{m}{(m-1)!}\int_0^1\!\!\int_0^1u^{a-1}(1+u)\,v^{b-1}\,\frac{r^{m-1}}{(1-uv)^2}\,du\,dv,
+\qquad r=\frac{(1-u)(1-v)}{1-uv} .
+```
+
+The sum over m then rebuilds the lapse kernel at r, and a change of variables from u to r leaves one integral:
+
+```math
+B_0=-\int_0^1\kappa(r)\,\bigl((r\lambda_0)'(r)-\lambda_0(0)\bigr)\,dr,\qquad
+\kappa(r)=\int_0^{1-r}\frac{v^{b-1}\,u^{a-1}(1+u)}{(1-v)^2}\,dv,\qquad u=\frac{1-v-r}{1-v-rv} .
+```
+
+The response κ has a pole at the vertex, rκ(r) → 2. The pole comes from the corner u, v → 1, where $`(uv)^n`$
+weights large n: the log J of the m = 1 terms is λ₀(0) times the integral of κ. The subtracted kernel $`(r\lambda_0)'-\lambda_0(0)`$ vanishes at r = 0, so the
+bulk pairing converges.
+
+B₂ has a double integral of the same kind, but the −1 channel's $`(\bar a)_n/(a)_{n+m}`$ brings m!/Γ(m + iω)² where
+the +1 channel has m/(m − 1)!, since a − ā = iω. So its m-sum is a shifted transform of the lapse, not λ₂ itself.
+B₂ is computed by its m-sum only, and its Borel form is not checked.
+
+The adjoint weight of the order-1 operator in this plane is also derived and checked (C3):
+
+```math
+\frac1{T_{i+1}}=\frac{i+1}{i!}\int_0^1\tau^i\,w(\tau)\,d\tau,\qquad
+w(\tau)=B(a,b)\,(1-\tau)^{a+b-1}\,{}_2F_1(a,b;a+b;1-\tau) .
+```
+
+The B₀ formula above uses the Beta form instead, so w is not needed for the split.
+
+### 6.3 The checks
+
+`python3 solver/proof/order3_borel.py check` runs C1–C7 at ω∞ in about 100 s and exits 1 if one fails.
+`controls` runs check once under each `--mutate=NAME`, and each must fail. Floating point (mpmath, 30 digits), so
+nothing here is an enclosure.
+
+| check | what is compared | result | mutation that must fail it |
+|---|---|---|---|
+| C1 | the order-3 forcing of 6.2 against the recursion (`exact_sigma.sequences`), b_j for j < 15 | 4.6×10⁻³⁰ relative | gen |
+| C2 | λ_ν as a simplex average against its series, at τ = 0.3 and 0.6 | 6.3×10⁻³² | lapse |
+| C3a | w(τ) in closed form against its defining integral, at τ = 0.2, 0.6, 0.9 | 2.4×10⁻¹⁸ | adjoint |
+| C3b | the moments of w against i!/T_{i+1}, i = 0, 1, 5, 12 | 2.6×10⁻³¹ relative | adjoint |
+| C4 | the Beta form of L_m^(+) against its n-sum, m = 2, 3 | 1.1×10⁻¹² relative | beta |
+| C5 | the exchange of sums, exactly at J = 40 | 3.5×10⁻³¹ relative | bracket, gen |
+| C6a | partial fractions of the m = 1 summands; the log J coefficient (sympy) | checked symbolically | none (exact) |
+| C6b | the +1 vertex's finite part at J = 4000, less its (s − 1/2)/J term, against −4V₊ | 4.7×10⁻⁷ (bar 3.1×10⁻⁶) | vertex |
+| C7 | V₊ + V₋ + B₀ + B₂ against the stored σ₁ | 1.5×10⁻¹⁰ (bar 10⁻⁹) | vertex, drop2 |
+
+The tails of B₀ and B₂ are extrapolated. Their terms fall like 1/m² with a factor m^(−2iω), so the partial sums to
+m = 800 are fitted by least squares (mpmath QR at 30 digits) in 1/M, …, 1/M⁴ and $`M^{-2i\omega}/M^p`$, p ≤ 3. The fit
+over M ≥ 400 and the fit over M ≥ 200 with one more term each differ by 1.6×10⁻¹⁰. That is a spread over fit
+choices, not a bound, and it is the size of C7's difference.
+
+### 6.4 σ₁ split, and where the pairing localises
+
+| term | value at ω∞ | what it is |
+|---|---|---|
+| V₊ | 0.817793893391 + 0.785388585165i | the +1 vertex's finite part, (ψ(a) + 1)/2 |
+| V₋ | 0.009335626666 + 0.011354731246i | the −1 vertex's finite part, after de-mixing |
+| B₀ | −0.027287584505 − 0.304963400522i | the ν = 0 bulk pairing |
+| B₂ | −0.056257355732 + 0.032694936764i | the ν = 2 bulk pairing |
+| sum | 0.743584579820 + 0.524474852652i | |
+| stored σ₁ | 0.743584579922 + 0.524474852760i | `scan49J1500`, J 1500 |
+
+The sum lies inside the rigorous enclosure of D_entire.md 6.5 (J 1600, half-width 3.5×10⁻⁵). |V₊| = 1.13 is larger
+than |σ₁| = 0.91: the vertex constant dominates, and the bulk, |B₀ + B₂| = 0.28, partly cancels it. V₊'s value is
+tied to the normalisation: subtracting ½ log J in place of ¼(ψ(a + J) + ψ(b + J)) would move it by a constant.
+
+Test 1 of D_entire.md 7.3 asks where the order-3 pairing localises in the Borel variable of z.
+`order3_borel.py density` integrates B₀'s density over r by quarters:
+
+| r in | [0, ¼] | [¼, ½] | [½, ¾] | [¾, 1] |
+|---|---|---|---|---|
+| part of B₀ | 0.1579 − 0.3920i | −0.1941 + 0.0486i | 0.0224 + 0.0247i | −0.0135 + 0.0137i |
+
+The four parts sum to B₀ of the m-sum to 10⁻¹⁰. That is a second computation of B₀ by another route: hypergeometric
+functions and nested quadrature, against lapse coefficients and n-sums. The two share only a, b and the formulas of
+6.2. The density is largest at the
+vertex, 3.13 − 0.08i at r = 0.001, where κ's pole meets the linear zero of the subtracted kernel. It is bounded at
+r → 1, where $`(r\lambda_0)'`$ grows like $`(1-r)^{-1/2}`$ and κ falls like $`(1-r)^{1/2}`$. So the order-3 pairing
+localises at the vertex, both in V₊ and in the bulk.
+
+### 6.5 The kernel, M and the verdict
+
+`order3_borel.py kernel` evaluates λ₀ and λ₂ on 401 points of [0, 1]. At all three nodes the sum |λ₀| + |λ₂|
+decreases from the vertex:
+
+| ω/ω∞ | M, at τ = 0 | largest interior local maximum | value at τ = 1 |
+|---|---|---|---|
+| 0.99 | 0.375 | 0.0663 at τ = 0.5625 | 0.0098 |
+| 1.00 | 0.375 | 0.0661 at τ = 0.5575 | 0.0102 |
+| 1.01 | 0.375 | 0.0659 at τ = 0.55 | 0.0107 |
+
+The vertex value 1/4 + 1/8 = 3/8 is exact and the same at every ω. That it is the supremum is read from the grid
+(numerical evidence): the sum falls from 3/8 to 0.03 by τ = 0.35 and stays below 0.07 after.
+`order3_borel.py compare` gives the verdicts against 6.1:
+
+- **P1: FAIL** at all three nodes, at every stored order from k = 1. |σ₁| = 0.907, 0.910 and 0.913 exceed M = 0.375,
+  and at k = 24 (ω∞) |σ₂₄| = 3.9×10⁻²² against M²⁴/23! = 2.3×10⁻³³.
+- **P2: FAIL.** M = 0.375 < 1.6. The smallest M the stored orders allow, max over k of $`(|\sigma_k|(k-1)!)^{1/k}`$,
+  is 1.07, 1.10 and 1.07 at wf 0.99, 1.00 and 1.01. It is reached at the last stored order and still rising, since it
+  tends to the type only slowly through the Γ(k + b) shift (b ≈ 4.16, D_entire.md 7.1).
+- **P3: FAIL.** The pairing is not absolutely convergent at the vertex: the log J of 6.2, which `compare` shows on the
+  unnormalised sum S(J). S(J) falls by about ½ log 2 per doubling of J (−1.539, −1.888, −2.260 and −2.630 in its real
+  part at J = 100, 200, 400 and 800), and S(J) + ½ log J stays within 0.033 of σ₁, the size 1/(8ω) of the −1 vertex's
+  oscillation.
+
+The structure fails at order 3 on all three counts.
+
+### 6.6 Does the exponent fill the arc?
+
+No. At order 3 the lapse enters linearly, $`C=e^{\Lambda}`$ to first order, so there is no exponent function on the
+simplex: the bulk is a linear pairing of λ with κ. The pairing has one singular point, the vertex. There the exponent's
+value is λ₀(0) = 1/4, and it multiplies log j. The unnormalised sum is σ₁ − ½ log J at order x (6.5), the order-x
+term of $`J^{-x/2}e^{x\sigma_1}`$. In the Borel variable t of x, the vertex sits at t = −½ log J: on the real axis,
+and unbounded as J grows. The arc is bounded and lies at Re t > 0.7 (D_entire.md 7.1); in ξ = e^t it is the bounded
+curve from about 2.1 + 0.3i to 1.7 + 3.2i of D_entire.md 7.3. The power ξ^x of D_entire.md 7.3 is this normalisation
+power, and the order-3 structure puts its base at large j, not on a bounded curve. The lapse taken along the characteristics is the transport-exponent map, which D_entire.md 7.3 already
+tested and rejected. A single vertex constant also gives one point, not a cut, as D_entire.md 7.3 says of a single
+exponential factor.
+
+### 6.7 Decision: stop test 2 as stated
+
+Test 2 of D_entire.md 7.3 stops at order 3. Order 5 is not started. The reasons:
+
+1. All three parts of the pre-set criterion fail at order 3 (6.5).
+2. The failure is in the structure, not in a constant. The kernel's supremum sits at the vertex, and the vertex is where
+   the response κ is not integrable. σ₁'s largest part, V₊, is the finite part of that divergence, set by the
+   normalisation. No bound on the kernel controls it: it is what makes σ₁ exceed M at k = 1.
+3. The defect grows with the order. At order 2k+1 the vertex enters k times, and D_entire.md 6.6 records it in the
+   regularised increments: they carry log j at σ₂ and log² j at σ₃. A k-fold convolution of kernels bounded uniformly
+   in k on the closed simplex is false at k = 1, and the vertex logs compound with k. That the vertex terms at order
+   2k+1 are the k-th powers of the order-3 vertex is a *conjecture*, consistent with the J^(−x/2) form of 6.6; it is
+   not derived here.
+
+So the order-5 plan is not needed. A reformulation, as a proposal only, not tested:
+
+- Take the vertex out before bounding. In ℓ = log j the vertex becomes the far end of a half-line, and the
+  normalisation subtracts the part linear in ℓ. A Grönwall bound on the normalised quantity along ℓ, with x
+  entering the coefficients linearly, is the second option of D_entire.md §4 item 2. It needs the normalised solution
+  to exist at complex amplitude, which is the nonlinear existence question D_entire.md §4 already names.
+- Or bound S₁ on one circle |x| = R and use Cauchy estimates, the first option of D_entire.md §4 item 2. It needs no
+  kernel and has the same existence question.
+
+A by-product: the split of 6.4 has closed vertex constants and a bulk whose terms fall like 1/m². It could tighten the
+rigorous σ₁ of D_entire.md 6.5, if item 3 of section 4 is ever done.
+
+Section 3 gives item 4 a literature pass on the Borel transform of a Stokes multiplier as a function of a parameter.
+It was not done in this milestone, and the stop decision rests on no published result.
+
+**Discrepancies.** None with D_entire.md or with the stored σ_k:
+
+- The vertex coefficients agree with D_entire.md 6.2: −1/(4j) from each of the two m = 1 terms, against +1/(2j) from
+  the ψ normalisation.
+- The split reproduces the stored σ₁ to 1.5×10⁻¹⁰, inside D_entire.md 6.5's enclosure.
+
+Two in this section itself:
+
+- The criterion's time was first written as 09:45 UTC; its commit is 09:43. Both are now 09:43.
+- The 09:58 progress line says the split matched σ₁ to 10⁻¹¹. That was a fit residual, not the agreement with σ₁, which
+  is 1.5×10⁻¹⁰ (C7).
+
 ### 6.8 Progress
 
 - 2026-12-18 09:43 UTC: section opened; criterion P1–P3 fixed before M or the comparison was computed.
 - 2026-12-18 09:58 UTC: exploratory runs (scratch, not yet in the script): σ₁ splits into the two vertex terms and
   the two bulk channels to 1e-11; the lapse kernel peaks at its vertex value 3/8. Writing `order3_borel.py`.
+- 2026-12-18 10:13 UTC: `order3_borel.py` written; check passes (C1–C7, 101 s); compare, kernel and density run.
+  M = 3/8 at all three nodes; P1, P2 and P3 fail; decision: stop test 2 at order 3 (6.7). Controls running.
