@@ -1027,7 +1027,7 @@ leaves an order-one 1/s term that breaks the s-translation of Proposition 5.
 |---|---|---|---|
 | real scalar | autonomous heat system | yes | 1/2 (Proposition 5; data: 1/2 to 5×10⁻⁷) |
 | complex scalar, axion–dilaton | the same heat system | yes | 1/2; computed for the axion–dilaton to D = 80: 1/2 to about 3×10⁻⁶ |
-| scalar multiplet with angular momentum ℓ ≥ 1 | heat equation plus ℓφ/(2s) | broken | not fixed by any symmetry; generically ≠ 1/2 (ℓ = 1 computed to D = 9: not yet decided) |
+| scalar multiplet with angular momentum ℓ ≥ 1 | heat equation plus ℓφ/(2s) | broken | not fixed by any symmetry; generically ≠ 1/2 (ℓ = 1 computed to D ≈ 23: not decided) |
 | Yang–Mills (type II) | the ℓ = 1 multiplet's | broken | the ℓ = 1 value |
 | wave maps (σ-model), coupling η | a sin 2u/(4s) term, η-dependent | broken | η-dependent; the ℓ = 1 value as η → ∞ (its CSS branch ends at D ≈ 8.5; the DSS branch, computed to D ≈ 10.5–11: not yet decided) |
 
@@ -1076,14 +1076,17 @@ Followed up in D:
 | γ | 0.118904 | 0.215509 | 0.265565 | 0.295733 | 0.316203 | 0.331286 |
 
 Beyond D = 9 the period is selected ever more weakly (|dΔ/dF| ≈ 4×10⁵, a level the ℓ = 0 solution does not
-reach even at D = 21), and continuation needs steps of 0.05 in D, so the run stops there.
+reach even at D = 21), and continuation needs steps of 0.05 in D, so the first run stopped there.
 
 Six points do not decide γ∞. Free fits put λ∞ anywhere from 0.55 to 3.95, and fixing λ∞ = 2 fits as well. Compared with
-ℓ = 0 at the same D, λ₁ − λ₀ falls roughly like 5.6/n, and windowed fits of its limit bracket λ₁∞ − 2 heuristically in
-0.09–0.31 (γ ≈ 0.43–0.48). That leans toward the predicted γ∞ ≠ 1/2, but it is not a result.
+ℓ = 0 at the same D, λ₁ − λ₀ falls roughly like 5.6/n up to D = 9, and windowed fits of its limit gave a heuristic
+bracket for λ₁∞ − 2 of 0.09–0.31 (γ ≈ 0.43–0.48). The roots past D = 9 withdraw it
+([matter/ELL.md](matter/ELL.md) §7, #1025). λ₁ falls at every D from 10.5 to 23.06, through 2 between D 17 and 17.5
+and to 0 near D 23. The branch is not in an asymptotic regime by D 23, so γ∞ for ℓ = 1 is open.
 
-Δ peaks near 0.988 at D ≈ 9 and then falls, so its limit looks finite and below the ℓ = 0 value of 1.6439. Settling γ∞
-needs ℓ = 1 out to D ≈ 15–20, which needs the double-double solver's tools (frozen harmonics, nonlinear elimination). At
+Δ peaks near 0.988 at D ≈ 9, has a minimum near D 12.8, and then rises at every stored D, to 1.1762 at D 23.0625
+([matter/ell1_best.csv](matter/ell1_best.csv)), so its limit is not determined either. Following the branch past D 23
+would start with an ℓ = 1 background in the double-double solver. At
 ℓ = 2, an evolution gives Δ = 0.1193 at D = 4 (published 0.119 ± 0.003), but the periodic solve did not converge.
 
 **σ-model, self-similar (CSS) branch** ([matter/SIGMA.md](matter/SIGMA.md)). The D-dimensional equations are checked
