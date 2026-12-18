@@ -644,9 +644,31 @@ after it.
 Ĉ = 2.600 at every ν, the growing one s = 1.000, and the bump x_μ = 1.7357589 at l = 40. The control misreads both C
 plants (s = 1.000 and 2.000) and exits 1 (`planted_mutate_nonu.log`).
 
+**The pilot.** K = 9, J = 800 took 17 s, 7 s of them for the expansion, at 0.29 GB. K = 11 is forecast at about
+1 min, far below the 3 h bar, so it runs here.
+
+#### A test added after K = 9, fixed before the K = 11 run
+
+At K = 9 every tuned input has its maximum ratio at l = 0, so X̄_μ = |X_0| and x_μ = 1. The ratio |X_l|/|T^μ_l| then
+falls to a late value of 4×10⁻⁵, 9×10⁻¹⁰ and 7×10⁻¹¹ of X_0 for μ = 3, 5 and 7. Ĉ, which divides by X̄, falls by
+three to four decades per step in ν. Divided instead by the late envelope X̄^late_μ = max over J/2 ≤ l ≤ J of
+|X_l|/|T^μ_l|, the late window maximum gives Ĉ^late(ν) = M3/X̄^late_{ν−2} = 3.17×10⁻⁶, 3.53×10⁻⁶ and 2.68×10⁻⁶ at
+ν = 5, 7 and 9, and 2.03×10⁻⁶ at ν = 3, whose input is the background. This pattern was found in the K = 9 data, not
+set before it. So it is tested on ν = 11 only, with these bars:
+
+1. the window rule holds at (11, 11);
+2. X̄_9 is converged and x_9 = 1;
+3. Ĉ^late(11) lies in [1.3×10⁻⁶, 7.1×10⁻⁶], from half the smallest to twice the largest value at ν = 5 to 9;
+4. the trend rule reads Ĉ^late *bounded* over ν = 5 to 11.
+
+Ĉ^late is not (H2′)'s constant. It compares the increments at j ≥ J/2 with the inputs at l ≥ J/2, so it measures
+whether the increments follow the inputs' late orders with a ν-independent factor. The C plants of the planted truth
+pass through it too, and read as planted.
+
 #### Progress
 
 - 2026-12-18 08:33 UTC: rules fixed, planted truth and the K = 7 reproduction done; the K = 9 pilot is next.
+- 2026-12-18 08:37 UTC: K = 9 and its control done; the test of Ĉ^late at ν = 11 fixed; K = 11 is next.
 
 ## 11. The head j < 2ν (#1015)
 
