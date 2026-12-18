@@ -278,7 +278,7 @@ $`\lambda^{*k}`$, which a bound $`|\lambda|\le M`$ on [0, 1] bounds by $`M^k\tau
 M=\sup_{0\le\tau\le1}\bigl(|\lambda_0(\tau)|+|\lambda_2(\tau)|\bigr)
 ```
 
-is the M this structure predicts. **Criterion, fixed 2026-12-18 09:45 UTC, before M or any comparison was computed:**
+is the M this structure predicts. **Criterion, fixed 2026-12-18 09:43 UTC (commit b48f56ca), before M or any comparison was computed:**
 
 - **P1, consistency.** $`M^k/(k-1)!\ge|\sigma_k|`$ for k = 1…24 at ω∞
   (`solver/inner_amp/scan49J1500/sigF_w1.0000_K49_J1500_p1280.json`) and for k = 1…22 at wf 0.99 and 1.01
@@ -293,4 +293,6 @@ is the M this structure predicts. **Criterion, fixed 2026-12-18 09:45 UTC, befor
 
 ### 6.8 Progress
 
-- 2026-12-18 09:45 UTC: section opened; criterion P1–P3 fixed before M or the comparison was computed.
+- 2026-12-18 09:43 UTC: section opened; criterion P1–P3 fixed before M or the comparison was computed.
+- 2026-12-18 09:58 UTC: exploratory runs (scratch, not yet in the script): σ₁ splits into the two vertex terms and
+  the two bulk channels to 1e-11; the lapse kernel peaks at its vertex value 3/8. Writing `order3_borel.py`.
