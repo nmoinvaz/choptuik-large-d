@@ -27,6 +27,12 @@ radius force the whole jump to vanish (lemma 6a(M), Lemma R of B_tail_M7.md 6); 
         real leg runs into a singularity): must FAIL. One integration (minutes). --out writes certify_M.refine's record
         of one full step there (p_in, p_out, the tilt C, the xi1 system's Dg): a centre for certify_M2_fd.py, the
         chart and the box runs (--centre=f.json [--use_out]).
+    python3 m7_zero_mp.py structure --rec=f.json [--it=K] [--mutate=drop]
+        the conditioning of a stored Dg (a run's iteration K, default the zero's, or a check --out record; any
+        refinement record of certify_M.py): singular values, the Schur complement of each harmonic block with the
+        higher harmonics eliminated, the outer Schur complement S = Dg_oo - Dg_oH Dg_HH^-1 Dg_Ho and the leakage
+        Dg_oH Dg_HH^-1, at 80 digits from the stored digits (20 in a run's history, 60 in a check record: values
+        below about max|Dg| 10^-digits are noise). --mutate=drop zeroes the stored Dg_oH: S must change. Seconds.
     python3 m7_zero_mp.py compare --zero=data/M7_zero_mp.json [--mutate=ref]
         the zero against hier.py's M = 7 zeros (#1002, #1004, B_tail_M7.md 2). PASS iff it lies within 3 standard
         errors of #1002's xi1 0.15 zero (the bar written before the run). --mutate=ref moves that reference by 1e-4 in
@@ -273,13 +279,49 @@ def compare(o):
     return 0 if ok else 1
 
 
+def structure(o):
+    import mpmath as mp
+    mp.mp.dps = 80
+    with open(o["rec"]) as fh:
+        d = json.load(fh)
+    hist = d["history"]
+    k = int(o.get("it", d.get("zero_it", len(hist) - 1)))
+    rows = hist[k]["Dg"]
+    mant = [x.strip("[]").split(" +/- ")[0].split("e")[0].lstrip("-").replace(".", "").lstrip("0") for r in rows
+            for x in r]
+    digits = min(len(x) for x in mant if x)
+    ctx.prec = 400                              # parse the stored decimals exactly enough (53 bits would not)
+    D = mp.matrix([[mp.mpf(arb(x).mid().str(100, radius=False)) for x in r] for r in rows])
+    n = D.rows
+    o_, H = [0, 1], list(range(2, n))
+    if o.get("mutate") == "drop":
+        for i in o_:
+            for j in H:
+                D[i, j] = 0
+    sub = lambda R, C: mp.matrix([[D[i, j] for j in C] for i in R])  # noqa: E731
+    sv = lambda A: sorted(mp.svd_r(A, compute_uv=False), reverse=True)  # noqa: E731
+    fmt = lambda xs: ", ".join(mp.nstr(x, 3) for x in xs)  # noqa: E731
+    s_all = sv(D)
+    print(f"{o['rec']} it {k} (path {d.get('path', '?')}; Dg stored to {digits} digits or more): {n} x {n}")
+    print(f"   singular values of Dg: {fmt(s_all)}; cond {mp.nstr(s_all[0] / s_all[-1], 3)}")
+    for b in range((n - 2) // 2):
+        Bk, Hi = [2 + 2 * b, 3 + 2 * b], list(range(4 + 2 * b, n))
+        Sk = sub(Bk, Bk) - (sub(Bk, Hi) * mp.inverse(sub(Hi, Hi)) * sub(Hi, Bk) if Hi else 0)
+        print(f"   harmonic {2 * b + 3}: block {fmt(sv(sub(Bk, Bk)))}; higher harmonics eliminated {fmt(sv(Sk))}")
+    S = sub(o_, o_) - sub(o_, H) * mp.inverse(sub(H, H)) * sub(H, o_)
+    L = sub(o_, H) * mp.inverse(sub(H, H))
+    print(f"   outer block {fmt(sv(sub(o_, o_)))}; outer Schur complement S {fmt(sv(S))}; leakage max "
+          f"{mp.nstr(max(abs(x) for x in L), 3)}" + (" [mutated: Dg_oH dropped]" if o.get("mutate") == "drop" else ""))
+    return 0
+
+
 def main():
     argv = sys.argv[1:]
     if not argv:
         print(__doc__)
         return 2
     o = opts_of(argv)
-    return {"run": run, "check": check, "compare": compare}[argv[0]](o)
+    return {"run": run, "check": check, "compare": compare, "structure": structure}[argv[0]](o)
 
 
 if __name__ == "__main__":
