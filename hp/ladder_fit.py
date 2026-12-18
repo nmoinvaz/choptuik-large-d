@@ -36,6 +36,8 @@ Planted truths (mpmath, 60 digits; limits exact), each a function of n = D - 2, 
               the dd/qd/chain_fit data (the size those data allow)
   T5 exp-mono T1 + B e^(-0.05 n), the same B
   L  probe    T1 + c e^5 log e (not analytic at e = 0: outside the rule's hypothesis; `probe` scans c)
+  S  probe    T1 + c e^(1/2), the n^(-1/2) term (#1095; `probe --term=sqrt`)
+  EL probe    T1 + c e ln e, the log n / n term with the sign of -c (#1095; `probe --term=elog`)
 Noise per point: Gaussian of sigma (seeds), and three systematic patterns of size sigma: all +sigma, all -sigma, and a
 ramp from -sigma to +sigma linear in 1/(D - 2).
 
@@ -45,20 +47,28 @@ ramp from -sigma to +sigma linear in 1/(D - 2).
     cd hp && python3 ladder_fit.py controls --ladder=A --F=x --sigma=1e-23   shift and tight (exit 1 if one does not fire)
     cd hp && python3 ladder_fit.py controls --mutate=lowdeg|var --ladder=A --F=x --sigma=1e-23   (exit 1 if not fired)
     cd hp && python3 ladder_fit.py probe --ladder=A --F=x          the log term's coefficient scan
+    cd hp && python3 ladder_fit.py probe --term=sqrt|elog $(cat i1108/ladder_X.args) --sigma=1e-25 --F=2.7154
+                                   [--mutate=const] [--out=FILE] [--csv=FILE]   #1095's probes (exit 1 if one hides)
     cd hp && python3 ladder_fit.py real RAW/I1088-dh610 ... [--F=x] [--mutate=shift] [--out=FILE]
 
 `planted` calibrates F per ladder on seeds 1-20 (T1-T4 and the systematic patterns, every sigma), checks coverage on
 seeds 21-40, and writes the table: per ladder and truth, the largest sigma of the grid at which the 90th percentile of
 F max(h, s) over the seeds is <= 1e-20 with at least 90% of the seeds quoted, coverage on seeds 21-40 >= 90% and the
 systematic patterns covered, and the K* the rule picks there.
-Controls (each must fire): shift (D 1000 moved by +30 sigma: no quote, or D 1000 dropped), tight (E / 10: coverage
-fails), lowdeg (KMAX 3: no quote or outside E), var (x = (D-2)^-1.5, in which the truths are not analytic: the same).
+Controls (each must fire): shift (D 1000 moved by +30 sigma: no quote, or D 1000 dropped), shift10 (D 1000 moved by
++10 sigma: flagged by real's exit rule, flags_real, in every seed; #1095), tight (E / 10: coverage fails), lowdeg (KMAX
+3: no quote or outside E), var (x = (D-2)^-1.5, in which the truths are not analytic: the same). With --ladder=X the
+controls take the ladder's sigma profile (--rel).
+`probe --term=sqrt|elog` (#1095, notes/LADDER_BAND.md): T1 + c e^(1/2) or T1 + c e ln e on a ladder with its sigma
+profile, c = 0 and 1e-27 to 1e-12 by decades, Gaussian seeds 21-40 and a noiseless run, each run judged by real's exit
+rule (flags_real: no quote, check 1, check 2). Exit 1 when a run that passes every check moves Delta_inf by more than
+E = F max(h, s); --mutate=const plants the constant c instead, which no check can see, and must exit 1.
 `real`: the full-system records in direct_s.jsonl under the raw folders given (I1088-*), one per D (the lowest check
 residual; --dmax=D keeps those at D <= D), sigma = export_delta_all.direct_err's err (for a ladder record its err_sum; main's export_delta_all.py reads
 it, an older one took the residual bound). Its checks: the central fit's residuals |fit - data| / sigma <= 3.5, and the
 leave-one-out check, which must run for every point from D0 up (exit 1 if either fails or any point goes unchecked, as
 at 15 points); --mutate=shift
-moves the middle point by +30 sigma. `mkreal --ladder=E20 --truth=T1 --sigma=1e-23 --dir=DIR` writes planted records
+moves the middle point by +30 sigma, --mutate=shift10 by +10 sigma (#1095). `mkreal --ladder=E20 --truth=T1 --sigma=1e-23 --dir=DIR` writes planted records
 in the same format, for a test of `real` through its own reader.
 With fewer than NMIN points it quotes nothing and prints the three-point check: the K = 1 and K = 2 fits in each
 variable, beside the same fits to T1 at the same D, and the real values against Track C's Delta_inf (#1095).
@@ -196,6 +206,12 @@ def truth(kind, D, c_log=None):
         t += B4 * mp.exp(-mp.mpf("0.05") * n)
     elif kind == "L":
         t += c_log * e ** 5 * mp.log(e)
+    elif kind == "S":                                  # #1095: the n^(-1/2) term
+        t += c_log * mp.sqrt(e)
+    elif kind == "EL":                                 # #1095: the log n / n term, -c ln n / n
+        t += c_log * e * mp.log(e)
+    elif kind == "C":                                  # #1095's control: a constant, which moves the limit by c
+        t += c_log
     elif kind.startswith("B@"):                        # #1108: a branch point at e = -rt, T3's form, |e^4 coeff.| as T3's
         rt = mp.mpf(kind[2:])
         u = e / rt
@@ -284,6 +300,7 @@ def loo_ops(L, rel):
 
 
 ZLOO = 10.0                                            # the leave-one-out check's bar (planted: #1098)
+RCHECK = 3.5                                           # real's check 1: the central fit's |fit - data| / sigma
 
 
 # ---- the rule -------------------------------------------------------------------------------------------------------
@@ -385,12 +402,12 @@ def recs_from(O, TP, sigma, z, rel):
     return recs
 
 
-def loo_prep(loo, L, kind, rel):
+def loo_prep(loo, L, kind, rel, c_log=None):
     """per point i: the truth parts of the fits without it, and per fit t_i less the fit's noiseless value at D_i"""
-    tv = {d: a(truth(kind, d)) for d in L}
+    tv = {d: a(truth(kind, d, c_log)) for d in L}
     out = []
     for i, Di, Li, ri, Oi, OT in loo:
-        TPi = truth_parts(Oi, Li, kind, rel=ri)
+        TPi = truth_parts(Oi, Li, kind, c_log, rel=ri)
         dev0 = {}
         for key, (idx, g, P, gf, Pf) in Oi.items():
             gt = OT[key][0]
@@ -400,11 +417,11 @@ def loo_prep(loo, L, kind, rel):
     return out
 
 
-def loo_planted(loo, preps, sigma, z, rel, D0):
+def loo_planted(loo, preps, sigma, z, rel, D0, unrun=None):
     """(z, D): the largest |z_i| over the points with D_i >= D0, z_i = (y_i - prediction) / sd, the prediction the
     central fit (var, lev, K) of the rule run without point i, sd^2 = sigma_i^2 + the prediction's propagated variance
     + (the prediction of degree K + 1 less it)^2 (its truncation, as the nested test reads it); (None, None) when no
-    point could be tested"""
+    point could be tested. unrun (a list) collects the D of the points whose run without them quotes nothing"""
     worst = (None, None)
     for (i, Di, Li, ri, Oi, OT), (TPi, dev0) in zip(loo, preps):
         if Di < D0:
@@ -413,6 +430,8 @@ def loo_planted(loo, preps, sigma, z, rel, D0):
         rr_ = np.delete(rel, i)
         est = select(recs_from(Oi, TPi, sigma, zr, rr_), Li)
         if est is None:
+            if unrun is not None:
+                unrun.append(Di)
             continue
         key = est["central"]
         idx = Oi[key][0]
@@ -431,8 +450,9 @@ def loo_planted(loo, preps, sigma, z, rel, D0):
 
 def run_planted(O, L, TP, sigma, Z, shift=None, rel=None, loo=None, preps=None):
     """the rule on every column of Z at this sigma (point i's noise sigma rel_i z_i): list of select() results (None
-    where nothing is quoted), with d = value - limit; with loo (loo_ops) and preps (loo_prep), each result also
-    carries the leave-one-out check's largest |z| and its D"""
+    where nothing is quoted), with d = value - limit and res_c the central fit's largest |residual| / sigma; with loo
+    (loo_ops) and preps (loo_prep), each result also carries the leave-one-out check's largest |z|, its D, and the D of
+    the points it could not check (loo_unrun)"""
     S = Z.shape[1]
     rel = np.array(rel or [1.0] * len(L))
     res = []
@@ -440,9 +460,14 @@ def run_planted(O, L, TP, sigma, Z, shift=None, rel=None, loo=None, preps=None):
         z = Z[:, k].copy()
         if shift is not None:
             z[shift[0]] += shift[1]
-        r = select(recs_from(O, TP, sigma, z, rel), L)
+        recs = recs_from(O, TP, sigma, z, rel)
+        r = select(recs, L)
+        if r is not None:
+            r["res_c"] = recs[r["central"]]["maxres"]
         if r is not None and loo is not None:
-            r["loo"], r["loo_D"] = loo_planted(loo, preps, sigma, z, rel, r["D0"])
+            un = []
+            r["loo"], r["loo_D"] = loo_planted(loo, preps, sigma, z, rel, r["D0"], un)
+            r["loo_unrun"] = un
         res.append(r)
     return res
 
@@ -604,41 +629,82 @@ def flagged(r):
     return r is None or (r.get("loo") is not None and abs(r["loo"]) > ZLOO)
 
 
+def flags_real(r):
+    """real's exit rule on one planted result (run_planted with loo): the tests that flag it, [] when none: 'none' (no
+    quote), 'resid' (check 1, the central fit's |fit - data| / sigma over RCHECK), 'loo' (check 2's alarm, |z| over
+    ZLOO), 'unrun' (check 2: a point from D0 up unchecked because the rule without it quotes nothing)"""
+    if r is None:
+        return ["none"]
+    out = []
+    if r["res_c"] > RCHECK:
+        out.append("resid")
+    if r.get("loo") is not None and abs(r["loo"]) > ZLOO:
+        out.append("loo")
+    if r.get("loo_unrun"):
+        out.append("unrun")
+    return out
+
+
 def cmd_controls():
     """on T1 at one ladder and sigma, Gaussian seeds 21-30 (not the calibration seeds 1-20): each control must fire.
     shift: the D 1000 point moved by +30 sigma; the rule must quote nothing, drop D 1000, or fail the leave-one-out
     check (|z| > ZLOO at some point), in every seed (exit 1 if not).
+    shift10 (#1095): the D 1000 point moved by +10 sigma; real's exit rule (flags_real) must flag it, or D 1000 be
+    dropped, in every seed (exit 1 if not).
     tight: E divided by 10; the coverage check must fail in some seed. Informational: the unmutated false alarms, and
-    the shift size the checks catch, at D 1000 and at the ladder's lowest point."""
+    the shift size the checks catch, at D 1000 and at the ladder's lowest point. Point i's sigma is rel_i sigma (the
+    ladder's profile, --rel with --ladder=X; 1 elsewhere), and a shift of k sigma moves it by k rel_i sigma."""
     lk = args.get("ladder", "A")
     sg = float(args.get("sigma", "1e-22"))
     name, L = LADDERS[lk]
     Fc = float(args.get("F", "1"))
     out = {}
-    O = ladder_ops(L)
-    TP = truth_parts(O, L, "T1")
-    loo = loo_ops(L, [1.0] * len(L))
-    preps = loo_prep(loo, L, "T1", [1.0] * len(L))
+    rel = RELS.get(lk, [1.0] * len(L))
+    O = ladder_ops(L, [arb(1) / a(r) for r in rel])
+    TP = truth_parts(O, L, "T1", rel=rel)
+    loo = loo_ops(L, rel)
+    preps = loo_prep(loo, L, "T1", rel)
     Z, names = patterns(L, list(range(21, 31)))
     Z = Z[:, :10]
-    base = run_planted(O, L, TP, sg, Z, loo=loo, preps=preps)
+    base = run_planted(O, L, TP, sg, Z, rel=rel, loo=loo, preps=preps)
     q = [r for r in base if r is not None]
     fa = sum(1 for r in q if flagged(r))
     print("controls on T1, ladder %s, sigma %.0e, seeds 21-30; F %.2f; leave-one-out bar %.1f" % (lk, sg, Fc, ZLOO))
     print("  unmutated: %d of 10 quoted; |err| / (F E0) max %.2f; leave-one-out |z| max %.2f (false alarms %d)" % (
         len(q), max(abs(r["d"]) / (Fc * r["E0"]) for r in q) if q else float("nan"),
         max((abs(r["loo"]) for r in q if r["loo"] is not None), default=float("nan")), fa))
+    fa_real = sum(1 for r in base if flags_real(r))
+    print("  unmutated, by real's exit rule (no quote, check 1, check 2): %d of 10 flagged (%s)" % (
+        fa_real, ", ".join("+".join(flags_real(r)) or "-" for r in base)))
     out["base"] = dict(quoted=len(q), ratio_max=max(abs(r["d"]) / (Fc * r["E0"]) for r in q) if q else None,
-                       loo_max=max((abs(r["loo"]) for r in q if r["loo"] is not None), default=None), false_alarms=fa)
+                       loo_max=max((abs(r["loo"]) for r in q if r["loo"] is not None), default=None), false_alarms=fa,
+                       flagged_real=fa_real)
     j = L.index(1000.0)
-    sh = run_planted(O, L, TP, sg, Z, shift=(j, 30.0), loo=loo, preps=preps)
+    sh = run_planted(O, L, TP, sg, Z, shift=(j, 30.0), rel=rel, loo=loo, preps=preps)
     fired = sum(1 for r in sh if flagged(r) or r["D0"] > 1000.0)
     miss = sum(1 for r in sh if not flagged(r) and r["D0"] <= 1000.0 and abs(r["d"]) > Fc * r["E0"])
     print("  shift (D 1000 by +30 sigma): fired (no quote, D 1000 dropped, or leave-one-out) in %d of 10 (%s); "
           "passed and |err| > F E in %d" % (fired, ", ".join(
               "none" if r is None else "D0 %g loo %.1f at D %g" % (r["D0"], r["loo"] or 0, r["loo_D"] or 0)
               for r in sh), miss))
-    out["shift"] = dict(fired=fired, passed_wrong=miss)
+    fr30 = [flags_real(r) for r in sh]
+    print("  shift, by real's exit rule (informational): flagged in %d of 10 (%s)" % (
+        sum(1 for f in fr30 if f), ", ".join("+".join(f) or "-" for f in fr30)))
+    out["shift"] = dict(fired=fired, passed_wrong=miss, flagged_real=sum(1 for f in fr30 if f))
+    sh10 =run_planted(O, L, TP, sg, Z, shift=(j, 10.0), rel=rel, loo=loo, preps=preps)
+    fl10 = [flags_real(r) for r in sh10]
+    fired10 = sum(1 for r, f in zip(sh10, fl10) if f or r["D0"] > 1000.0)
+    miss10 = sum(1 for r, f in zip(sh10, fl10) if not f and r["D0"] <= 1000.0 and abs(r["d"]) > Fc * r["E0"])
+    by10 = {t: sum(1 for f in fl10 if t in f) for t in ("none", "resid", "loo", "unrun")}
+    print("  shift10 (D 1000 by +10 sigma, real's exit rule): fired in %d of 10 (no quote %d, check 1 %d, leave-one-out "
+          "%d, unchecked %d); passed and |err| > F E in %d; per seed: %s" % (
+              fired10, by10["none"], by10["resid"], by10["loo"], by10["unrun"], miss10, ", ".join(
+                  "none" if r is None else "%s res %.2f loo %.1f at D %g" % (
+                      "+".join(f) or "pass", r["res_c"], r["loo"] or 0, r["loo_D"] or 0) for r, f in zip(sh10, fl10))))
+    out["shift10"] = dict(fired=fired10, passed_wrong=miss10, by=by10,
+                          seeds=[None if r is None else dict(flags=f, res_c=r["res_c"], loo=r["loo"], loo_D=r["loo_D"],
+                                                             err_over_E=abs(r["d"]) / (Fc * r["E0"]))
+                                 for r, f in zip(sh10, fl10)])
     tight = sum(1 for r in q if abs(r["d"]) > 0.1 * Fc * r["E0"])
     print("  tight (E / 10): coverage fails in %d of %d" % (tight, len(q)))
     out["tight"] = dict(fired=tight)
@@ -646,7 +712,7 @@ def cmd_controls():
     for at in (1000.0, L[0]):
         jj = L.index(at)
         for k in (3.0, 5.0, 10.0, 20.0):
-            rs = run_planted(O, L, TP, sg, Z, shift=(jj, k), loo=loo, preps=preps)
+            rs = run_planted(O, L, TP, sg, Z, shift=(jj, k), rel=rel, loo=loo, preps=preps)
             nq = sum(1 for r in rs if r is None)
             lf = sum(1 for r in rs if r is not None and flagged(r))
             dropped = sum(1 for r in rs if r is not None and not flagged(r) and r["D0"] > at)
@@ -655,9 +721,11 @@ def cmd_controls():
             print("  shift scan: D %g by %+g sigma: no quote %d, leave-one-out fires %d, point dropped %d, passed "
                   "and |err| > F E %d (of 10)" % (at, k, nq, lf, dropped, wrong))
             out["shift_scan"].append(dict(D=at, k=k, no_quote=nq, loo_fired=lf, dropped=dropped, wrong=wrong))
-    ok = fired == 10 and tight > 0
-    print("controls in this process (shift, tight): %s; lowdeg and var run as separate processes "
-          "(--mutate=lowdeg, --mutate=var)" % ("FIRE" if ok else "DID NOT FIRE"))
+    ok = fired == 10 and tight > 0 and fired10 == 10
+    print("controls in this process (shift %s, shift10 %s, tight %s): %s; lowdeg and var run as separate processes "
+          "(--mutate=lowdeg, --mutate=var)" % (
+              "fires" if fired == 10 else "does not fire", "fires" if fired10 == 10 else "does not fire",
+              "fires" if tight > 0 else "does not fire", "FIRE" if ok else "DID NOT FIRE"))
     if "out" in args:
         json.dump(out, open(args["out"], "w"), indent=1)
     sys.exit(0 if ok else 1)
@@ -707,10 +775,11 @@ def cmd_mutated():
     sg = float(args.get("sigma", "1e-22"))
     Fc = float(args.get("F", "1"))
     name, L = LADDERS[lk]
-    O = ladder_ops(L)
-    TP = truth_parts(O, L, "T1")
+    rel = RELS.get(lk, [1.0] * len(L))
+    O = ladder_ops(L, [arb(1) / a(r) for r in rel])
+    TP = truth_parts(O, L, "T1", rel=rel)
     Z, names = patterns(L, list(range(21, 31)))
-    rs = run_planted(O, L, TP, sg, Z[:, :10])
+    rs = run_planted(O, L, TP, sg, Z[:, :10], rel=rel)
     q = [r for r in rs if r is not None]
     wrong = sum(1 for r in q if abs(r["d"]) > Fc * r["E0"])
     fired = (10 - len(q)) + wrong
@@ -744,6 +813,113 @@ def cmd_probe():
             flush=True)
     if "out" in args:
         json.dump(out, open(args["out"], "w"), indent=1)
+
+
+PROBE_TERMS = {"sqrt": ("S", "c e^(1/2)"), "elog": ("EL", "c e ln e")}
+
+
+def cmd_probe_term():
+    """#1095: T1 + c e^(1/2) (--term=sqrt) or T1 + c e ln e (--term=elog), e = 1/(D - 2); both vanish at e = 0, so
+    the planted limit is T1's. On a ladder with its sigma profile (--ladder=X with --D, --rel: sigma_i = rel_i sigma),
+    c = 0 and 1e-27 to 1e-12 by decades (--cs=c1,c2,... for others), Gaussian seeds 21-40 and a noiseless run. Each
+    run is judged by real's exit rule (flags_real). Exit 1 when a run that passes every check moves Delta_inf by more
+    than E = F max(h, s): a seed by its shift d(c) - d(0) on the same noise, the noiseless run by its error.
+    --mutate=const plants the constant c instead: no check can see it, it moves Delta_inf by c, and it must exit 1"""
+    term = args.get("term", "sqrt")
+    kind, label = PROBE_TERMS[term]
+    if MUT == "const":
+        kind, label = "C", "c (a constant: the control)"
+    lk = args.get("ladder", "X")
+    sg = float(args.get("sigma", "1e-25"))
+    Fc = float(args.get("F", "1"))
+    name, L = LADDERS[lk]
+    rel = RELS.get(lk, [1.0] * len(L))
+    O = ladder_ops(L, [arb(1) / a(r) for r in rel])
+    loo = loo_ops(L, rel)
+    S = 20
+    Z, names = patterns(L, list(range(21, 21 + S)))
+    Z = np.hstack([Z[:, :S], np.zeros((len(L), 1))])            # the noiseless run last
+    cs = args["cs"].split(",") if "cs" in args else ["0"] + ["1e%d" % k for k in range(-27, -11)]
+    print("probe %s (truth T1 + %s, e = 1/(D-2)) on ladder %s (%s), sigma_i = rel_i x %.0e, F %.4f; Gaussian seeds "
+          "21-%d and a noiseless run; flagged = real's exit rule: no quote, check 1 (central |fit - data|/sigma > %.1f), "
+          "check 2 (leave-one-out |z| > %.0f, or a point unchecked)" % (term, label, lk, name, sg, Fc, 20 + S, RCHECK,
+                                                                         ZLOO), flush=True)
+    rows, base = [], None
+    for c in cs:
+        cm = mp.mpf(c)
+        TP = truth_parts(O, L, kind, cm, rel=rel)
+        preps = loo_prep(loo, L, kind, rel, cm)
+        rs = run_planted(O, L, TP, sg, Z, rel=rel, loo=loo, preps=preps)
+        if base is None:
+            if cm != 0:
+                raise SystemExit("probe: the first c must be 0 (the base of the shifts)")
+            base = rs
+        fl = [flags_real(r) for r in rs]
+        seeds = list(range(S))
+        ps = [k for k in seeds if not fl[k]]
+        by = {t: sum(1 for k in seeds if t in fl[k]) for t in ("none", "resid", "loo", "unrun")}
+        err = {k: abs(rs[k]["d"]) / (Fc * rs[k]["E0"]) for k in ps}
+        sh = {k: (rs[k]["d"] - base[k]["d"]) if base[k] is not None else None for k in ps}
+        sh_E = {k: abs(sh[k]) / (Fc * rs[k]["E0"]) if sh[k] is not None else err[k] for k in ps}   # no d(0): its error
+        r0, f0 = rs[S], fl[S]
+        row = dict(term=term, kind=kind, c=c, seeds=S, quoted=sum(1 for k in seeds if rs[k] is not None),
+                   flagged=sum(1 for k in seeds if fl[k]), flag_none=by["none"], flag_resid=by["resid"],
+                   flag_loo=by["loo"], flag_unrun=by["unrun"], passed=len(ps),
+                   passed_outside_E=sum(1 for k in ps if err[k] > 1),
+                   err_over_E_max=max(err.values()) if ps else None,
+                   shift_max=max(abs(sh[k]) for k in ps if sh[k] is not None) if any(
+                       sh[k] is not None for k in ps) else None,
+                   shift_over_E_max=max(sh_E.values()) if ps else None,
+                   no_base=sum(1 for k in ps if sh[k] is None),
+                   E_med=sorted(Fc * rs[k]["E0"] for k in ps)[len(ps) // 2] if ps else None,
+                   res_c_max=max((rs[k]["res_c"] for k in seeds if rs[k] is not None), default=None),
+                   loo_max=max((abs(rs[k]["loo"]) for k in seeds if rs[k] is not None and rs[k]["loo"] is not None),
+                               default=None),
+                   noiseless_flags="+".join(f0) or "pass", noiseless_d=r0["d"] if r0 is not None else None,
+                   noiseless_E=Fc * r0["E0"] if r0 is not None else None,
+                   noiseless_err_over_E=abs(r0["d"]) / (Fc * r0["E0"]) if r0 is not None else None,
+                   noiseless_res_c=r0["res_c"] if r0 is not None else None,
+                   noiseless_loo=abs(r0["loo"]) if r0 is not None and r0["loo"] is not None else None)
+        row["ok"] = (not ps or row["shift_over_E_max"] <= 1) and (bool(f0) or row["noiseless_err_over_E"] <= 1)
+        rows.append(row)
+
+        def g(v, f="%.2f"):
+            return "-" if v is None else f % v
+        print("  c %-6s: flagged %2d of %d (no quote %2d, check 1 %2d, leave-one-out %2d, unchecked %2d); passed %2d: "
+              "|err|/E max %s, outside E %d, shift max %s = %s E; E med %s; central res max %s, loo max %s | noiseless: "
+              "%s, |err|/E %s, res %s, loo %s%s" % (
+                  c, row["flagged"], S, by["none"], by["resid"], by["loo"], by["unrun"], len(ps), g(row["err_over_E_max"]),
+                  row["passed_outside_E"], g(row["shift_max"], "%.1e"), g(row["shift_over_E_max"]),
+                  g(row["E_med"], "%.1e"), g(row["res_c_max"]), g(row["loo_max"]), row["noiseless_flags"],
+                  g(row["noiseless_err_over_E"]), g(row["noiseless_res_c"]), g(row["noiseless_loo"]),
+                  "" if row["ok"] else "  <- HIDES: a passing run outside E"), flush=True)
+    hid = [r for r in rows if r["passed"] > 0 or r["noiseless_flags"] == "pass"]
+    ch = max(hid, key=lambda r: float(r["c"])) if hid else None
+    ok = all(r["ok"] for r in rows)
+    if ch is not None:
+        print("largest c with a run that passes every check: %s (%d of %d seeds pass%s); there the passing runs' "
+              "|quoted - planted|/E max %s, shift max %s = %s E" % (
+                  ch["c"], ch["passed"], S, ", the noiseless run too" if ch["noiseless_flags"] == "pass" else "",
+                  "-" if ch["err_over_E_max"] is None else "%.2f" % ch["err_over_E_max"],
+                  "-" if ch["shift_max"] is None else "%.1e" % ch["shift_max"],
+                  "-" if ch["shift_over_E_max"] is None else "%.2f" % ch["shift_over_E_max"]))
+    print("probe %s%s: %s" % (term, " (mutate const)" if MUT == "const" else "",
+                              "PASS: every run that passes the checks moves Delta_inf by at most E" if ok else
+                              "FAIL: a run that passes every check moves Delta_inf by more than E"))
+    if "out" in args:
+        json.dump(dict(term=term, kind=kind, label=label, ladder=lk, D=L, rel=rel, sigma=sg, F=Fc, rule=RULE,
+                       vars=list(VARS), RCHECK=RCHECK, ZLOO=ZLOO, mutate=MUT, rows=rows, ok=ok,
+                       c_hide=ch["c"] if ch else None), open(args["out"], "w"), indent=1)
+    if "csv" in args:
+        import csv
+        cols = [k for k in rows[0] if k != "kind"]
+        with open(args["csv"], "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(cols)
+            for r in rows:
+                w.writerow(["" if r[k] is None else ("%.6g" % r[k] if isinstance(r[k], float) else r[k])
+                            for k in cols])
+    sys.exit(0 if ok else 1)
 
 
 # ---- real -----------------------------------------------------------------------------------------------------------
@@ -838,10 +1014,11 @@ def cmd_real():
     L = sorted(pts)
     ys = [a(pts[d][0]) for d in L]
     sig = [pts[d][1] for d in L]
-    if MUT == "shift":
+    if MUT in ("shift", "shift10"):                    # the middle point by +30 sigma, or +10 sigma (#1095)
+        k = 30 if MUT == "shift" else 10
         j = len(L) // 2
-        ys[j] = ys[j] + a(mp.mpf(30 * sig[j]))
-        print("MUTATION: D %g moved by +30 sigma (%.1e)" % (L[j], 30 * sig[j]))
+        ys[j] = ys[j] + a(mp.mpf(k * sig[j]))
+        print("MUTATION: D %g moved by +%d sigma (%.1e)" % (L[j], k, k * sig[j]))
     out = {"points": {pts[d][4]: dict(Delta=mp.nstr(pts[d][0], 20), sigma=pts[d][1], err_kind=pts[d][3],
                                       src=pts[d][2]) for d in L}, "rule": RULE, "F": float(args.get("F", "1"))}
     Fc = out["F"]
@@ -865,7 +1042,7 @@ def cmd_real():
     worst = max(abs(x) / 1.0 for x in cen["resid"])
     print("  check 1: central fit's residuals (fit - data)/sigma: %s; max %.2f: %s" % (
         ", ".join("%g: %+.2f" % (L[j], x) for j, x in zip(cen["idx"], cen["resid"])), worst,
-        "PASS" if worst <= 3.5 else "FAIL"))
+        "PASS" if worst <= RCHECK else "FAIL"))
     zs = {}
     for i, Di, Li, ri, Oi, OT in loo_ops(L, sig):          # weights 1/sigma_i
         if Di < est["D0"]:
@@ -894,7 +1071,7 @@ def cmd_real():
     print("  check 2 (leave-one-out, bar %.1f): each point against the rule run without it, (data - prediction)/sd: "
           "%s; max %.2f: %s" % (ZLOO, ", ".join("%g: %s" % (d, "-" if z is None else "%+.2f" % z)
                                                 for d, z in sorted(zs.items())), zmax, v2))
-    ok = worst <= 3.5 and zmax <= ZLOO and not unrun
+    ok = worst <= RCHECK and zmax <= ZLOO and not unrun
     out.update(Delta_inf=v.mid().str(25, radius=False), E=E, h=est["h"], s=est["s"], D0=est["D0"],
                central=list(est["central"]), cands=[list(c) for c in est["cands"]], check_max_resid=worst,
                check_resid={"%g" % L[j]: float(x) for j, x in zip(cen["idx"], cen["resid"])},
@@ -936,6 +1113,8 @@ if __name__ == "__main__":
         cmd_mutated()
     elif cmd == "controls":
         cmd_controls()
+    elif cmd == "probe" and "term" in args:
+        cmd_probe_term()
     elif cmd == "probe":
         cmd_probe()
     elif cmd == "budget":
