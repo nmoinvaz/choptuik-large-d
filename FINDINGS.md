@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 387 result · 65 negative · 85 correction · 7 retraction · 40 superseded
+58 discovery · 388 result · 65 negative · 85 correction · 7 retraction · 40 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f726"></a>F726 | 2026-12-18 | #1201: blind, the F fit stored at D 3.01125 (raw I1201-sprite2) predicts the 69 walk rows at D 3.00884375–3.011 within its spread over fit choices (\|F − row\|/spread 0.009–0.039) and low at all 69, by 2.4e-6 to 2.3e-5: A1 and A2 pass. The rows' M 320 error by form F2, 3.0e-6 to 9.7e-6, is 0.42–1.24 of that miss. The rule's verdict stays unvalidated (F538). | numerical evidence | lowD | [#1201](https://github.com/nmoinvaz/choptuik-large-d/issues/1201) |
 | <a id="f723"></a>F723 | 2026-12-18 | #1196: the nearest singularity of a Taylor disc about a real point at D 3.1-3.04 is a conjugate pair at x_a +- iR with R = 0.085-0.134 g/omega (median 0.110; g = min c - x, float64 estimators). At the valley R shrinks with the gap: 1.319e-4 (D 3.1), 1.534e-5 (3.05), 4.638e-6 (3.045). The verdict was undetermined; F467 (#1199) puts the pair in the x chart. | numerical evidence | lowD | [#1196](https://github.com/nmoinvaz/choptuik-large-d/issues/1196) |
 | <a id="f722"></a>F722 | 2026-12-18 | #366: B8 in arc mode (b8m_scan.py --outer=arc, K 4) closes for ln n0 >= 14 and fails from 13.75 down, each time on the c lower bound that stops full mode at 58: arc mode's closing radius is below rho 0.0042, not full mode's 0.0101. The conjecture of ln n >= 11.63 fails (verdict HIGHER). B8's own threshold stays below the 26.5-32.7 estimate. The arc path is unreviewed. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f719"></a>F719 | 2026-12-18 | #1067: at D 3.0475 the M 512 series' ratio fit reads D* 2.9930 on orders 3..8 and 2.9923 on 4..8, 0.0012 and 0.0047 below every plant of a one-singularity family at D = 3 (M 512 - M 384 <= 3.7e-5), while 3..6 and 3..7 lie inside it. The family does not reproduce the series' ratios, so D* < 3 is not established (DIRECTION_REVIEW 2.6). | numerical evidence | low D | [#1067](https://github.com/nmoinvaz/choptuik-large-d/issues/1067) |
