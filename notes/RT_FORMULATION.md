@@ -2196,6 +2196,29 @@ rows rᵢ. A gain at the floor, below 10⁻³⁸ (H0₄'s Φ over δ₂ is 10⁻
 of lower dimension at first order. All four gains well above it mark an isolated root at first order. These runs add
 context and leave the reading by the bars as it is.
 
+**The full first-order map** (`rt_held_map.py`; raw `I1023-mac/logs/map.log`). Its planted test recovers gains 10⁻³³
+to 10⁻³⁹ to 3×10⁻¹¹ (exit 0), and its control `--mutate=transpose` fails (exit 1). H4₄ (P's row 1) and H5₄ (row 2)
+solved G to 3.8×10⁻⁵⁶ and 2.9×10⁻⁵⁶, with Φ = 1.775×10⁻⁵¹ and 5.192×10⁻⁵¹ at δ₂ = 4.05×10⁻¹⁷ and 1.61×10⁻¹⁷.
+
+| | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| gains of Rᵀ A, F's 2-norm per unit 2-norm of o | 5.07×10⁻³² | 1.54×10⁻³² | 1.54×10⁻³⁷ | 8.73×10⁻³⁸ |
+| singular values of A, λ per unit o | 1.85×10⁻³³ | 5.49×10⁻³⁴ | 5.43×10⁻³⁹ | 3.21×10⁻³⁹ |
+
+- The gains' noise is 8.6×10⁻⁴⁰: H0₄'s max|λ|, 4.5×10⁻⁵⁸, times max|rᵢ|₂ = 30.8, over the smallest |o|₂. H1₄'s and H3₄'s
+  λ agree to 6×10⁻⁵⁸ once scaled, which supports that noise level. The smallest gain is 8.7 times the 10⁻³⁸ line set
+  above, and 100 times the noise. So no held direction gives λ = 0 at first order. A root set through H0₄'s root, of
+  any dimension, would need one: its tangent lies in the deep span, and a tangent offset leaves λ = 0.
+- The root is isolated at first order, and ill-conditioned. Two of its deep directions are weak at 10⁻³⁷ to 10⁻³⁸.
+  The other two are weak at no more than 1.5×10⁻³² and 5×10⁻³². With U_d the deep left vectors, U_dᵀ Rᵀ A is minus
+  J's deep block in P's basis, and U_dᵀ cannot increase a singular value. So the gains bound J's four deep singular
+  values from above. rt_xcount's direction gains on T1_c24 (8.9×10⁻³⁸ to 5.8×10⁻³⁴, `I1006-win`) lie inside that
+  range.
+- The verdict by the bars (SET) is contradicted by the δ-scaling and by this map. Both read an isolated root. The
+  bars stand as written. Their Φ_floor, taken from U0, was 1.1×10⁷ above the four-hold solver's floor. These runs
+  have now been seen. Restating the verdict cleanly needs new bars, written with the four-hold floor before new runs
+  (other δ's or another start).
+
 **Progress** (UTC).
 - 2026-12-18 13:05. Started. Inputs read: Q_c24 (sha256 54e91230), c (0c8f3de8), #1022's moved states.
 - 2026-12-18 13:21. Design and bars written and committed (d6af0d59), before any re-solve.
@@ -2206,6 +2229,8 @@ context and leave the reading by the bars as it is.
 - 2026-12-18 13:42. Recorded four-hold checks, then H0₄ to H3₄ (13:43 to 13:49), two at a time. The bars read SET,
   and the δ-scaling reads first order.
 - 2026-12-18 13:52. Results written; the context runs H4₄ and H5₄ designed before they run.
+- 2026-12-18 13:56. H4₄ and H5₄ done (13:53 to 13:56).
+- 2026-12-18 13:58. rt_held_map.py, its planted test and control; the map's gains recorded.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
