@@ -4,12 +4,14 @@ from the held offset o = P (z_s - c) to the unfolding unknowns lam, A = Lam O^-1
 of R^T A (the 2-norm of F = -R^T lam per unit 2-norm of o, R the rows r_i of the unfolding).
 
     python3 solver/rt/rt_held_map.py RAW_ROOT RUNS.jsonl P.npz TAG1,..,TAGk [--floor TAG0]
+        [--predict RUNS2.jsonl:TAGa,TAGb,..]
     python3 solver/rt/rt_held_map.py --selftest [--mutate=transpose]
 
 RAW_ROOT is the raw-data checkout the runs were started from (their start and ref paths are relative to it). o is
 formed in arb at 192 bits from the stored double-double states; lam is the runs' recorded lam. --floor TAG0 also prints
 the noise level of A's gains, TAG0's max|lam| times max|r_i|_2 over the smallest |o|_2. The 4 x 4 algebra is mpmath
-at 50 digits.
+at 50 digits. --predict applies the map to other runs (held on the same P with the same unfolding): from each run's
+own offset o it prints Phi_pred = max|R^T A o| against the run's Phi.
 
 --selftest plants A with gains 1e-33, 1e-35, 1e-37 and 1e-39 in random bases, forms Lam = A O rounded to f64 as the
 runs record it, and must recover the gains to 1e-6. Its control --mutate=transpose uses O^T and must fail.
@@ -77,9 +79,16 @@ def main():
     ap.add_argument("P", nargs="?")
     ap.add_argument("tags", nargs="?")
     ap.add_argument("--floor", default=None)
+    ap.add_argument("--predict", default=None, help="RUNS2.jsonl:TAGa,TAGb: Phi of other runs from this map")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--mutate", default=None, choices=["transpose"])
     a = ap.parse_args()
+
+    def offset(r):
+        d, c = np.load(os.path.join(a.raw_root, r["start"])), np.load(os.path.join(a.raw_root, r["ref"]))
+        dz = mps.from_dd(d["zh"], d["zl"]) - mps.from_dd(c["zh"], c["zl"])
+        return np.array([float((mps.obj(p) * dz).sum().mid()) for p in P])
+
     if a.selftest:
         return 0 if selftest(a.mutate) else 1
     flint.ctx.prec = 192
@@ -94,9 +103,7 @@ def main():
     O, Lam = np.zeros((k, k)), np.zeros((k, k))
     for j, t in enumerate(tags):
         r = recs[t]
-        d, c = np.load(os.path.join(a.raw_root, r["start"])), np.load(os.path.join(a.raw_root, r["ref"]))
-        dz = mps.from_dd(d["zh"], d["zl"]) - mps.from_dd(c["zh"], c["zl"])
-        O[:, j] = [float((mps.obj(p) * dz).sum().mid()) for p in P]
+        O[:, j] = offset(r)
         Lam[:, j] = r["lam"]
         print(f"  {t}: start {r['start']}, o {np.array2string(O[:, j], precision=6)}, |o|_2 "
               f"{np.linalg.norm(O[:, j]):.6e}, lam {np.array2string(Lam[:, j], precision=6)}, Phi {r['phi']:.6e}")
@@ -109,6 +116,21 @@ def main():
     mp.mp.dps = 50
     sA = mp.svd_r(A, compute_uv=False)
     print("singular values of A (lam per unit offset): " + ", ".join(f"{float(v):.4e}" for v in sA))
+    if a.predict:
+        path, ptags = a.predict.split(":")
+        recs2 = {}
+        for line in open(path):
+            r = json.loads(line)
+            recs2[r["tag"]] = r
+        for t in ptags.split(","):
+            r = recs2[t]
+            assert r.get("unfold_seed", 1023) == seed and os.path.basename(r["q"]) == os.path.basename(a.P), t
+            o = offset(r)
+            lam = A * mp.matrix([mp.mpf(float(v)) for v in o])
+            F = sum(float(lam[i]) * R[i] for i in range(k))
+            pred = float(np.abs(F).max())
+            print(f"predict {t}: |o|_2 {np.linalg.norm(o):.6e}, Phi {r['phi']:.6e}, Phi_pred {pred:.6e}, "
+                  f"ratio {r['phi'] / pred:.6f}")
     if a.floor:
         r0 = recs[a.floor]
         assert r0.get("unfold_seed", 1023) == seed, "the floor run used different unfolding rows"
