@@ -12,7 +12,20 @@ and `fit.py` are copies of `hp/i1162/`'s. The outputs of `hp/i1162/` are in the 
   script, and `hp/i1163/predict_state.py compare` takes `--ref=heldout.csv`. They are `hp/i1162/heldout.py`'s outputs,
   in the raw-data repository's folder `I1162-mac/step3/`. Copy the two into `hp/i1162/` before running `hindcast.py` or
   `work.py`.
-- **`form_s_nk`.** `hp/i1163/far_eval.py` imports `form_s_nk` from the far point's hp checkout (`--far_hp`, commit
-  16166226 of choptuik-nk/hp) and the far point's hpkernel (`--far_site`, `site_A_d50k`), not from `hp/`. `form_s_nk.py`
-  is `hp/form_s_nk.py` on branch `wip/i1117-nk-fastmul7`, whose tip is 16166226, and it is not in main. So `far_eval.py`
-  does not run from main.
+- **The far point's checkout, to reproduce #1163's records.** `far_eval.py` puts `--far_hp` and `--far_site` first on
+  the path and records the blobs of the files it loaded. Its records came from commit 16166226's `form_s.py` (blob
+  bedaed5b) and `form_s_nk.py` (blob dcb50c96), the far point's hpkernel `driver.py` (blob 4e2006fd) and its kernel
+  (raw `I1163-mm5/stageA/F_R20000.jsonl`, the `prov` field). Main's `octo_corrector.py` and `pinning.py` are the same
+  blobs, but its `form_s.py`, `form_s_nk.py`, `driver.py` and kernel are not, so a run from main gives other bits. Its
+  record would still name commit 16166226, since `HP_COMMIT` is a constant in the script.
+
+## The far point's code in main
+
+`hp/form_s_nk.py` is in main. It is the far points' file (blob dcb50c96, branch `wip/i1117-nk-fastmul7` at 16166226)
+with the floor rule of notes/FORM_S_NK.md section 2, which changes only `NK.newton`, and main's `form_s.py release_ls`
+takes its `--inner nk --target nk` options. Every name `hp/i1163/far_eval.py` takes from the far point's hp is in main's
+`hp/`: `HeldS`, `blocks_s`, `groups_s`, `make_solver_s`, `scale_s`, `kernel_info` and `git_blob` from `form_s`; `NK`,
+`Pc`, `Jvp`, `layout_hash`, `blob8`, `parts_n`, `maxabs` and `_o8` from `form_s_nk`; `delta_digits` and `load_o` from
+`octo_corrector`; `band_coeffs` and `band_field` from `pinning`. With `--far_hp` set to main's `hp/` it loads from main,
+and its modes need a kernel with form S (`--far_site`). Its `step` mode takes one `NK.step`, which the floor rule leaves
+as it was.
