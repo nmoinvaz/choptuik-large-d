@@ -2312,6 +2312,9 @@ with d_N ≠ 4. Its P is rt_xcount's top four directions (`--save_P P4_N.npz --s
 - 2026-12-18 14:32. 32 × 101 with two holds done (14:25 to 14:32).
 - 2026-12-18 14:35. rt_sigma on 32 × 141 done (12 starts in 16 min). rt_xcount: d₁₄₁ = 6, with gap 1.7×10⁻³ (not
   clean). Its six holds and the context with four holds follow.
+- 2026-12-18 14:41. 32 × 101's context with four holds done (14:35 to 14:41).
+- 2026-12-18 14:55. On 32 × 121 the fresh H0 and the q₀ runs are done, and q₁ and the seed-1024 control are
+  running. On 32 × 141 three of its six offsets are done. rt_held_grids.py written to read the bars.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
