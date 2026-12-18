@@ -599,8 +599,9 @@ exit status, to the stored logs that end with one.
 These commands, with those of B5_inner.md §10 and B8_constants.md §13, were rerun on aarch64 Linux (Raspberry Pi 5,
 python-flint 0.9.0, FLINT 3.6.0; #882, raw `I882-rpi5/` 4168e06f), on the code before #885. All 64 commands end as
 documented: 35 runs exit 0, 27 controls give their verdicts, and the two scans exit 1 as stated. B5's contraction
-0.9519, n₀ = e^89.75, C₇ = 2.8959×10²⁹ and θ = 0.7355 equal the stored values in every printed digit. Of the 42 stored
-logs, 29 are equal in every digit, and 13 differ only in float noise, in ball radii (all 112 balls overlap) or in where
+0.9519, n₀ = e^89.75, C₇ = 2.8959×10²⁹ (the stored value then; 2.8991×10²⁹ since the regeneration of 2026-12-03)
+and θ = 0.7355 equal the stored values in every printed digit. Of the 42 stored logs, 29 are equal in every digit, and
+13 differ only in float noise, in ball radii (all 112 balls overlap) or in where
 an iteration stopped. The 8 appended records close as the stored ones do. The scan record at L0 = 62 that was stored
 then had 70 iterations against the code's 67, since it predated that code. The Pi's adjoint, jump and lemma LC log
 pass on the Mac: `b7_ift.py` gives n₀ = e^89.75, the adjoint check passes, and lemma J gives θ = 0.17593.
@@ -610,7 +611,8 @@ They were rerun on Windows x86-64 too (a Surface laptop, Python 3.14, python-fli
 and B5's contraction, n₀, C₇, θ and lemma J's θ are reproduced. The scan and ρ₂L records, the B5 jumps and lemma LC's
 matrix equal those of the same code on the Mac (`I887-mac/`) in every number. `b7_ift.json` differs in 506 of its
 1024 numbers, by at most 1.7×10⁻⁵, since it reads Windows's own adjoint where the Mac's rerun read the stored one.
-Windows's adjoint, jumps and matrix pass on the Mac (n₀ = e^89.75, C₇ = 2.8959×10²⁹, θ = 0.7355).
+Windows's adjoint, jumps and matrix pass on the Mac (n₀ = e^89.75, C₇ = 2.8959×10²⁹ then, 2.8991×10²⁹ since
+2026-12-03, θ = 0.7355).
 
 The stored outputs of the B8 chain are those of the code after #885, #887 and #891 (`b8_chain_regen.sh`, #890, raw
 `I890-mac/`). The script reproduces them on aarch64 (#896, raw `I896-rpi5/` ce074867). Of the 35 files, 23 are equal

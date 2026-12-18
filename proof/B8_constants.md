@@ -169,7 +169,8 @@ is unique. ∎
 
 *Checks* (`b8m_formal.py --check`): the residual of the original projected equations at the truncated series decays
 like n^{−(K+1)} (sum and c-equations) and n^{−K} (difference and b-equations), fitted exponents within 0.15; the top-degree
-coefficients agree with `series_arb.py` to 3.7×10⁻⁷⁵ (relative). `--mutate=coef` fails both.
+coefficients agree with `series_arb.py` to 1.35×10⁻⁷⁴ (relative; 3.7×10⁻⁷⁵ before the 2026-12-03 changes of #1159).
+`--mutate=coef` fails both.
 
 In the bounds, the structural zeros of Lemma F (parity, vanishing order at x = 0, ε-order of the residuals) are imposed
 exactly. At the box centre the removed entries are rounding noise (≤ 1.8×10⁻⁶⁶; `b8m_atoms_K4.log`); over the box they
@@ -530,7 +531,7 @@ At the upper end of the arc a fast component k e^{−1/(2z)} of Y⁺_out relativ
 | check | script | result | mutation (must fail) |
 |---|---|---|---|
 | reduced system = original model, M = 1, 3, 5 | `b8m_model.py` | 10⁻⁴⁸ | Ω sign flipped: fails |
-| truncated series: residual decay n^{−(K+1)}, n^{−K}; top degree = inner series | `b8m_formal.py --check` | exponents within 0.15; 3.7×10⁻⁷⁵ | Ω Δ-term × 1.001: both fail |
+| truncated series: residual decay n^{−(K+1)}, n^{−K}; top degree = inner series | `b8m_formal.py --check` | exponents within 0.15; 1.35×10⁻⁷⁴ | Ω Δ-term × 1.001: both fail |
 | structural zeros of the atoms at the centre | `b8m_atoms.py 4 0 0` | removed entries ≤ 1.8×10⁻⁶⁶ | |
 | identities I1 to I4 (M = 1, K = 3, 4; M = 3, K = 2) | `b8m_identities.py` | ≤ 3×10⁻⁷⁷ | old ρ₂: I1 fails (0.07 to 0.36); q without (I+e)⁻¹: I2, I3 fail |
 | series part of (H8) vs B5's leading data; ε⁰ part vs the inner series | `b8m_h8.py --centre` | 76.5602, 3.23126, 6.46252; 10⁻⁶⁹ (`b8m_h8_centre.log`) | Φ without [xc′P]: the ε⁰ part no longer matches, fails |
