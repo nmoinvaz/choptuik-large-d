@@ -10,6 +10,11 @@ equation) at points p^ + s delta_k T_k of the first-order chart. Used for three 
 
     python3 certify_M2_fd.py run M --centre=refine.json --use_out --k=K --s=S --delta=D --out=f.json
         one numerics point at p^ + S D T_K (K = 0..M; S = +1, -1, +2, -2): g and Dg in raw p-coordinates
+    python3 certify_M2_fd.py run M --chart=chart.json --k=K --s=S --delta=D --out=f.json
+        the same at p(x) of the second-order chart, x = S D e_K (for corner)
+    python3 certify_M2_fd.py corner M --chart=chart.json --glob=PREFIX --box=h,w3,.. [--target=0.12] [--mutate=nochart]
+        the variation of Y Dgt over the box along the outer axes, from run --chart points at x = +-h e_0, +-h e_1:
+        V_i = sum_j |Y (Dgt(x) - Dgt(0))|_ij w_j / w_i (corner's docstring); exit 1 if some V_i > target
     python3 certify_M2_fd.py combine M --centre=refine.json --use_out --glob=PREFIX [--out=f.json]
         the central differences D2[i][j][k] = d^2 gt_i / dx_j dx_k at 0 (first-order chart), from the +-delta points
         (second order) and the +-2 delta points (Richardson); the error estimate is |D2(delta) - D2(2 delta)| / 3.
@@ -51,18 +56,41 @@ def chart1(centre_file, use_out, M):
     return pstr, CM.T_matrix(Cm, M)
 
 
-def run_point(M, centre_file, use_out, k, s, delta, out):
+def chart2(chart_file, M):
+    """p^ (strings), T (exact arb rows) and Gamma (rows [g_00, g_01, g_11], exact arb) of a second-order chart"""
+    with open(chart_file) as fh:
+        d = json.load(fh)
     ctx.prec = CM.KPREC
-    pstr, T = chart1(centre_file, use_out, M)
+    Cm = [[arb(x) for x in r] for r in d["C"]]
+    G = [[arb(x) for x in r] for r in d["Gamma"]]
+    return d["p"], CM.T_matrix(Cm, M), G
+
+
+def gamma_xx(G, x0, x1):
+    """Gamma[x_o, x_o] (one entry per inner coordinate)"""
+    return [g[0] * x0 * x0 + 2 * g[1] * x0 * x1 + g[2] * x1 * x1 for g in G]
+
+
+def run_point(M, centre_file, use_out, k, s, delta, out, chart=None):
+    ctx.prec = CM.KPREC
+    if chart:
+        pstr, T, G = chart2(chart, M)
+    else:
+        pstr, T = chart1(centre_file, use_out, M)
     p = CM.exact_p(pstr)
     ctx.prec = CM.KPREC
     d = arb(delta) * s
     pp = [p[i] + d * T[i][k] for i in range(M + 1)]
+    if chart:
+        # the second-order chart p(x) = p^ + T x + (0, Gamma[x_o, x_o] / 2), x = s delta e_k
+        x0, x1 = (d if k == 0 else arb(0)), (d if k == 1 else arb(0))
+        gx = gamma_xx(G, x0, x1)
+        pp = pp[:2] + [pp[i] + gx[i - 2] / 2 for i in range(2, M + 1)]
     ps = [x.mid().str(60, radius=False) for x in pp]
     t0 = time.time()
     g, Dg, steps = CM.numerics_point(M, ps)
     nd = 40 if M <= 5 else 60      # M = 7: the differences over delta 1e-25 need the extra digits of Dg (up to 1e22)
-    res = {"M": M, "k": k, "s": s, "delta": delta, "p": ps, "p_hat": pstr, "g": [x.str(nd) for x in g],
+    res = {"M": M, "k": k, "s": s, "delta": delta, "p": ps, "p_hat": pstr, "chart": chart, "g": [x.str(nd) for x in g],
            "Dg": [[x.str(nd) for x in r] for r in Dg], "steps": steps, "sec": time.time() - t0,
            "note": "numerics (certify_M.numerics_point), not rigorous"}
     with open(out, "w") as fh:
@@ -278,6 +306,56 @@ def choose_widths(M, YD2, target, hs=None, wexp=None):
     return None
 
 
+def corner(M, chart_file, prefix, box, target, mutate=None):
+    """the variation of Y Dgt over the box along the outer axes, measured at the points of run --chart (x = s delta
+    e_k, k = 0, 1; delta = h for the box's corners): V_i(x) = sum_j |Y (Dgt(x) - Dgt(0))|_ij w_j / w_i and
+    |Y gt(x)|_i / w_i, with Dgt(x) = Dg(p(x)) Dp(x), Dp(x) = T + (0, Gamma[x_o, .]) and Y = Dgt(0)^-1 (the centre
+    record's Dg). Numerics, not rigorous: they show whether the box can pass before the C^2 run, which P_i (the second
+    derivative at the centre only) cannot. Pass: max V_i <= target at every point. --mutate=nochart drops Gamma from
+    Dp(x) (the chart the run would not use): must fail"""
+    ctx.prec = CM.KPREC
+    m = M + 1
+    with open(chart_file) as fh:
+        centre = json.load(fh)["centre"]
+    pstr, T, G = chart2(chart_file, M)
+    D1 = centre_D1(centre, T, M)
+    ctx.prec = CM.KPREC
+    Y = D1.inv()
+    wd = widths_of(M, box[0], box[1:])
+    names = ["A", "w/w_inf"] + [f"{b}{nu}" for nu in range(3, M + 1, 2) for b in ("B", "C")]
+    print(f"corner M = {M}{' [mutated: ' + mutate + ']' if mutate else ''}: chart {chart_file}, box h = {box[0]:g}, "
+          f"w = {', '.join(f'{x:g}' for x in box[1:])}; V_i = sum_j |Y (Dgt(x) - Dgt(0))|_ij w_j / w_i, "
+          f"then |Y gt(x)|_i / w_i")
+    ok, n = True, 0
+    for f in sorted(globmod.glob(prefix + "*.json")):
+        with open(f) as fh:
+            d = json.load(fh)
+        if d.get("chart") is None or d["k"] > 1:
+            continue
+        n += 1
+        ctx.prec = CM.KPREC
+        x = arb(d["delta"]) * d["s"]
+        x0, x1 = (x if d["k"] == 0 else arb(0)), (x if d["k"] == 1 else arb(0))
+        Dp = arb_mat([[T[i][j] for j in range(m)] for i in range(m)])
+        if mutate != "nochart":
+            for i in range(2, m):
+                g = G[i - 2]
+                Dp[i, 0] = Dp[i, 0] + g[0] * x0 + g[1] * x1
+                Dp[i, 1] = Dp[i, 1] + g[1] * x0 + g[2] * x1
+        Dg = arb_mat([[arb(arb(v).mid()) for v in r] for r in d["Dg"]])
+        YD = Y * (Dg * Dp - D1)
+        gv = arb_mat([[arb(arb(v).mid())] for v in d["g"]])
+        Yg = Y * gv
+        V = [sum(abs(float(YD[i, j].mid())) * wd[j] for j in range(m)) / wd[i] for i in range(m)]
+        R = [abs(float(Yg[i, 0].mid())) / wd[i] for i in range(m)]
+        ok &= max(V) <= target
+        print(f"   x = {float(x.mid()):+.0e} e_{d['k']}: V " + " ".join(f"{v:.1e}" for v in V) + "  |Yg|/w "
+              + " ".join(f"{r:.1e}" for r in R) + f"   max V {max(V):.2e} ({names[V.index(max(V))]})")
+    ok &= n > 0
+    print(f"corner M = {M}: {n} points, max V_i <= {target:g} at all: {ok}")
+    return ok
+
+
 def opts_of(argv):
     return {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else True) for a in argv if a.startswith("--")}
 
@@ -288,7 +366,10 @@ if __name__ == "__main__":
     pos = [a for a in argv[1:] if not a.startswith("--")]
     M = int(pos[0])
     if argv[0] == "run":
-        run_point(M, o["centre"], "use_out" in o, int(o["k"]), int(o["s"]), o["delta"], o["out"])
+        run_point(M, o.get("centre"), "use_out" in o, int(o["k"]), int(o["s"]), o["delta"], o["out"], chart=o.get("chart"))
+    elif argv[0] == "corner":
+        b = [float(x) for x in o["box"].split(",")]
+        sys.exit(0 if corner(M, o["chart"], o["glob"], b, float(o.get("target", "0.12")), o.get("mutate")) else 1)
     elif argv[0] == "combine":
         combine(M, o["centre"], "use_out" in o, o["glob"], o.get("out"))
     elif argv[0] == "structure":
