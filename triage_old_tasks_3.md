@@ -34,7 +34,7 @@ for mu in (0.5, 0.55, 0.7):
 | 1088 | ONGOING | goals met by Track A: F250, F273, F385 (D 10⁴), F451 (D 5×10⁴), F492 (D 3.2×10⁴); Track B: F335, F343; comment trail ends 2026-11-26 | D 10⁵ far point under #1098 | — |
 | 1089 | DONE | LIT_GAPS_EEG.md (da1e2b67), LIT_GAPS_LARGED.md (42cf3b7e), LIT_GAPS_DSS.md (98a8b38d); F245–F248, F255, F266 | nothing | 0 |
 | 1090 | DONE | F260 go/no-go; F257; notes/LARGE_D_INNER.md and solver/inner_large_d/ (6d6db67d) | nothing | 0 |
-| 1091 | DONE | Track A: held jumps D 250, 300, 400 (F250; comments 7152510873, 7152791506), release by `release_ls` (comment 7153370059, F273) | nothing | 0 |
+| 1091 | DONE | Track A: held jumps D 250, 300, 400 (F250; #1088 comments 7152510873, 7152791506), release by `release_ls` (#1088 comment 7153370059, F273) | nothing | 0 |
 | 1093 | SUPERSEDED | its trigger (#1090 failing) did not occur: F260; form S in octo-double to D 5×10⁴ (F451) | nothing | 0 |
 | 1095 | MAC | values done (F254, F282, then #1098's F287); the issue's n^(−1/2) and log n / n plants were never run (raw `I1095-mac/` has P0, P5, P6 only; `hp/ladder_fit.py` has T1–T5 and an e⁵ log e probe) | two planted probes in `ladder_fit.py`, then close | 2 |
 | 1096 | DONE | multidouble `series::Relaxed`, hp da4fb6c3; checks raw `I1096-mac/check.jsonl` at D 2000, 10⁴, 2×10⁴ | nothing; #1121, #1138 carry follow-ups | 0 |
@@ -180,11 +180,11 @@ rather than by a new formulation: F250, F273, F385 (D 10⁴) and F451 (D 5×10�
 
 **Draft closing comment.** Closed as done within #1088's Track A. Holding harmonics 5–13 at the guess's values
 (option a) made the jumps converge with full Newton steps: D 250 to max|F| 1.0×10⁻⁵³, with Δ 2.7×10⁻¹² below Track C's
-1.684955205950 and 3.8×10⁻¹² from the order-135 chain; D 300 to 3.1×10⁻⁴⁴; D 400 to 1.7×10⁻⁶⁵ (comments 7152510873 and
+1.684955205950 and 3.8×10⁻¹² from the order-135 chain; D 300 to 3.1×10⁻⁴⁴; D 400 to 1.7×10⁻⁶⁵ (#1088 comments 7152510873 and
 7152791506; F250). Releasing them needed option b: `form_s.py release_ls`, a Lyapunov–Schmidt step on the freed
-harmonic's held value, released D 300, 1000 and 2000 to the full system (comment 7153370059; F273). Controls: plain
+harmonic's held value, released D 300, 1000 and 2000 to the full system (#1088 comment 7153370059; F273). Controls: plain
 Newton from the D 400 held state with h5 freed took steps of λ = 1/256 and stalled (`I1088-dh610/out/rel400.log`), and
-the unheld system's step moved harmonics 11 and 13 by about 100 times their size (comment 7148952837).
+the unheld system's step moved harmonics 11 and 13 by about 100 times their size (#1088 comment 7148952837).
 
 ## #1093: quest P2, arbitrary precision for form S (SUPERSEDED)
 
@@ -211,8 +211,8 @@ The `blocked` label is stale: of its inputs only the D 10⁵ probe is outstandin
 **Plan (Mac, about 2 h, one process at nice 10).** Add two probes to `ladder_fit.py`, as `probe` does for the log term:
 T1 + c e^(1/2) and T1 + c e ln e, with c scanned over decades. Write the flag criterion first: no quote, the central fit's
 residual check (|fit − data|/σ > 3.5) or a leave-one-out alarm. Report the largest c the rule fails to flag on the
-ladder's D and σ. The issue's control (one point moved by 10σ) exists as `controls --mutate=shift` at +30σ; add a 10σ
-case. Then close #1095, citing F254, F282 and F287 for the values and the probes for the test.
+ladder's D and σ. The issue's control (one point moved by 10σ) exists at +30σ, as the `shift` control of `ladder_fit.py
+controls` and `real --mutate=shift`; add a 10σ case. Then close #1095, citing F254, F282 and F287 for the values and the probes for the test.
 
 ## #1096: relaxed series products (DONE)
 
