@@ -441,3 +441,7 @@ Progress (UTC; the first step of #360, set by the triage of 2026-12-17):
 - 2026-12-18 04:00: `certify_M.py` takes M = 7 (start ray 5π/16 from r₀ = 0.0545, inner_np's `r0_for`), and
   `certify_M_sys.py selftest` compares the system with `inner_np` at M = 7 (1.3×10⁻¹⁵; `--mutate=coupling` fails by
   2.4). `m7_zero_mp.py run` started: Newton at ξ₁ = ρ = 0.15 from #1002's zero.
+- 2026-12-18 04:22: the run at 0.15 stopped after one iteration. From #1002's (A, ω), 1.8×10⁻⁵ from the point where
+  hier.py tuned the higher harmonics, the raw harmonic-7 jump at 0.15 is 22, in the nonlinear range, and the first
+  Newton step moved B₃ by 4×10⁻⁴. Restarted at ρ = ξ₁ = 0.12, where the same raw jumps are 1.4×10⁶ times smaller
+  (raw `I360-mac/README.md`, runs 1 and 2).
