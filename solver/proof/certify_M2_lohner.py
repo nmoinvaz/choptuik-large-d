@@ -33,7 +33,7 @@ remainder (the mean of a function with values in a box lies in the box) makes th
 J in certify_M_lohner.LohnerM.
 
     python3 certify_M2_lohner.py selftest [--mutate=lin2|psiR|remJ|psiR,remJ]
-        secondvar against central differences of SysM.lin (M = 1, 3, 5) and its symmetry; one step's H series against
+        secondvar against central differences of SysM.lin (M = 1, 3, 5, 7) and its symmetry; one step's H series against
         central differences of the step Jacobian series; one LohnerM2 step's W against central differences of two
         LohnerM C^1 point steps; step halving at M = 1 and 3 (one step of h against 8 of h / 8 from W = 0, every
         enclosure must overlap). Each mutation must FAIL: lin2 one sign in secondvar flipped; psiR H's Lagrange
@@ -529,11 +529,11 @@ def _rand_state(s, rng, scale=0.5):
 def check_secondvar(verbose=True):
     """secondvar against the central difference of SysM.lin, (F_y(y + e b) a - F_y(y - e b) a) / (2 e), at 256 bits
     with e = 1e-30 (truncation error ~ e^2 |F_yyyy|), at a random complex state and directions with nonzero w
-    components, M = 1, 3, 5; and its symmetry in (a, b). Returns the worst relative error."""
+    components, M = 1, 3, 5, 7; and its symmetry in (a, b). Returns the worst relative error."""
     rng = np.random.default_rng(11)
     ctx.prec = 256
     worst = 0.0
-    for M in (1, 3, 5):
+    for M in (1, 3, 5, 7):
         s = CS.SysM(M)
         Y = _rand_state(s, rng)
         xi = acb(0.15, 0.07)
