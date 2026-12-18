@@ -9,8 +9,9 @@ its error); the midpoint form also fails when a wrong term widens the radius as 
 and chart mutations at M = 5). d2check applies both. This script assembles with review_M2_indep.assemble (arb, 768
 bits), not certify_M2's, so its worst ratio is a second computation of d2check's.
 
-    python3 review_M2_d2mid.py data/A_M2_box_M5_1e-10.json data/A_M2_fd_M5.json        (M = 5 runs only)
-Exit status 1 if the midpoint ratio exceeds 1 anywhere.
+    python3 review_M2_d2mid.py data/A_M2_box_M5_1e-10.json data/A_M2_fd_M5.json        (any M >= 3)
+Exit status 1 if the midpoint ratio exceeds 1 anywhere. At M >= 7 the chart conversion and Y FD are formed in arb at
+768 bits from the finite differences' decimals (D2_str): the chart term cancels D2's inner rows past what float64 keeps.
 """
 import json
 import os
@@ -20,21 +21,48 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import review_M2_indep as R  # noqa: E402
-from flint import arb  # noqa: E402
+from flint import arb, arb_mat, ctx  # noqa: E402
+
+
+def jump_rows_M(n, M):
+    """review_M2_indep.jump_rows for any M: l ((M + 1) x 2n) on z = (Re y, Im y), the D labels odd in [-M, M] first"""
+    odd = [q for q in range(-M, M + 1) if q % 2]
+    rows = []
+    for nu in range(1, M + 1, 2):
+        ip, im = odd.index(nu), odd.index(-nu)
+        re, imr = [0] * (2 * n), [0] * (2 * n)
+        re[ip], re[im] = 1, -1
+        imr[n + ip], imr[n + im] = 1, 1
+        rows += [re, imr]
+    return arb_mat([[arb(x) for x in r] for r in rows])
+
+
+def assemble_M(bx):
+    """review_M2_indep.assemble for any M (the same steps, with jump_rows_M)"""
+    ctx.prec = 768
+    S = bx["sets"]
+    n = len(S["c"])
+    m = bx["M"] + 1
+    ell = jump_rows_M(n, bx["M"])
+    LV0 = R.lohner_apply(ell, S, "cV", "QV", "qV")
+    Dm = arb_mat([[arb(LV0[i][j].mid()) for j in range(m)] for i in range(m)])
+    Yb = Dm.inv()
+    Y = arb_mat([[arb(Yb[i, j].mid()) for j in range(m)] for i in range(m)])
+    Yl = Y * ell
+    G1 = R.lohner_apply(Yl, S, "cV", "QV", "qV")
+    G2 = R.lohner_apply(Yl, S, "cW", "QW", "qW")
+    return Y, G1, G2, ell, LV0
+
 
 bx = json.load(open(sys.argv[1]))
-assert bx["M"] == 5, "M = 5 runs only (review_M2_indep's layout)"
+M = bx["M"]
+m = M + 1
 fd = json.load(open(sys.argv[2]))
-Y, G1, G2, g0 = R.assemble(bx)
-m = 6
+Y, G1, G2, ell, LV0 = assemble_M(bx)
 D2 = np.array(fd["D2"])
 err = np.nan_to_num(np.array(fd["err"]), nan=0.0)
 G = [[float(arb(x).mid()) for x in r] for r in bx["Gamma"]]
 # Dgt(0) = l V0 midpoints (for the chart conversion, as d2check does)
-S = bx["sets"]
-n = len(S["c"])
-ell = R.jump_rows(n)
-LV0 = R.lohner_apply(ell, S, "cV", "QV", "qV")
 D1 = np.array([[float(LV0[i][j].mid()) for j in range(m)] for i in range(m)])
 D2c = D2.copy()
 for j in range(2):
@@ -42,11 +70,24 @@ for j in range(2):
         for i in range(2, m):
             D2c[:, j, k] += D1[:, i] * G[i - 2][j + k]
 Yn = np.array([[float(Y[i, j].mid()) for j in range(m)] for i in range(m)])
-w = [float(bx["h"])] * 2 + [float(bx["w"][0])] * 2 + [float(bx["w"][1])] * 2
-blk = lambda i: "o" if i < 2 else ("z3" if i < 4 else "z5")
+w = [float(bx["h"])] * 2 + [float(bx["w"][(i // 2) % len(bx["w"])]) for i in range(M - 1)]
+blk = lambda i: "o" if i < 2 else f"z{2 * ((i - 2) // 2) + 3}"  # noqa: E731
+pairs = [(j, k) for j in range(m) for k in range(j, m)]
+YFD = None
+if M >= 7:
+    ctx.prec = 768
+    D1a = [[arb(LV0[i][j].mid()) for j in range(m)] for i in range(m)]
+    Ga = [[arb(x) for x in r] for r in bx["Gamma"]]
+    D2a = [[[arb(arb(fd["D2_str"][i][j][k]).mid()) for k in range(m)] for j in range(m)] for i in range(m)]
+    YFD = {}
+    for (j, k) in pairs:
+        col = [D2a[i][j][k] + (sum((D1a[i][q] * Ga[q - 2][j + k] for q in range(2, m)), arb(0)) if j < 2 and k < 2
+                               else arb(0)) for i in range(m)]
+        v = Y * arb_mat([[x] for x in col])
+        YFD[(j, k)] = np.array([float(v[i, 0].mid()) for i in range(m)])
 rows = {}
-for p, (j, k) in enumerate(R.pairs()):
-    yfd = Yn @ D2c[:, j, k]
+for p, (j, k) in enumerate(pairs):
+    yfd = Yn @ D2c[:, j, k] if YFD is None else YFD[(j, k)]
     yerr = np.abs(Yn) @ err[:, j, k]
     for i in range(m):
         z = G2[i][p]
