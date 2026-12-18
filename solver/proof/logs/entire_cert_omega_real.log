@@ -1,8 +1,10 @@
-# entire_cert_omega.py real, 2026-11-28 16:44 UTC, 1616bfdd
+# entire_cert_omega.py real, 2026-12-18 22:36 UTC, on d0173852 plus the commit of this log (entire_cert_omega.py sha256 095144146869), MacBook Air M5, #687: the strings' rounding in the (H_sigma) radii, T0 with values above half points (review)
 entire_cert_omega real; python-flint 0.9.0, FLINT 3.6.0, 300 bits
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
 (H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  PASS  T0: 146 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 0.998); at the radius 1e-25 |v| without the term, 145 of 146 miss
 (H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
 (H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
 checks of (H_T) on held-out orders
@@ -50,6 +52,8 @@ entire_cert_omega real, mutate box; python-flint 0.9.0, FLINT 3.6.0, 300 bits
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
 (H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  PASS  T0: 146 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 0.998); at the radius 1e-25 |v| without the term, 145 of 146 miss
 (H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
 (H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
 checks of (H_T) on held-out orders
@@ -79,6 +83,8 @@ entire_cert_omega real, mutate tail; python-flint 0.9.0, FLINT 3.6.0, 300 bits
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
 (H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  PASS  T0: 146 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 0.998); at the radius 1e-25 |v| without the term, 145 of 146 miss
 (H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
 (H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
 checks of (H_T) on held-out orders
@@ -108,6 +114,8 @@ entire_cert_omega real, mutate homega; python-flint 0.9.0, FLINT 3.6.0, 300 bits
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
 (H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  PASS  T0: 146 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 0.998); at the radius 1e-25 |v| without the term, 145 of 146 miss
 (H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
 (H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
 checks of (H_T) on held-out orders
@@ -137,6 +145,8 @@ entire_cert_omega real, mutate holdout; python-flint 0.9.0, FLINT 3.6.0, 300 bit
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
 (H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  PASS  T0: 146 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 0.998); at the radius 1e-25 |v| without the term, 145 of 146 miss
 (H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
 (H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
 checks of (H_T) on held-out orders
@@ -167,6 +177,8 @@ entire_cert_omega real, mutate node; python-flint 0.9.0, FLINT 3.6.0, 300 bits
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
 (H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  PASS  T0: 146 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 0.998); at the radius 1e-25 |v| without the term, 145 of 146 miss
 (H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
 (H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 28.3 at wf 0.995 k 4, C = 2 x max = [56.70 +/- 1e-7]
 checks of (H_T) on held-out orders
@@ -197,6 +209,8 @@ entire_cert_omega real, mutate node10; python-flint 0.9.0, FLINT 3.6.0, 300 bits
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
 (H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  PASS  T0: 146 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 0.998); at the radius 1e-25 |v| without the term, 145 of 146 miss
 (H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 7.81e+05 at wf 1.01 k 22, C = 2 x max = 1.570e+6
 (H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
 checks of (H_T) on held-out orders
@@ -226,6 +240,8 @@ entire_cert_omega real, mutate holdT; python-flint 0.9.0, FLINT 3.6.0, 300 bits
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
 (H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  PASS  T0: 146 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 0.998); at the radius 1e-25 |v| without the term, 145 of 146 miss
 (H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
 (H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
 checks of (H_T) on held-out orders
@@ -256,6 +272,8 @@ entire_cert_omega real, mutate coef; python-flint 0.9.0, FLINT 3.6.0, 300 bits
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
 (H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  PASS  T0: 146 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 0.998); at the radius 1e-25 |v| without the term, 145 of 146 miss
 (H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
 (H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
 checks of (H_T) on held-out orders
@@ -278,4 +296,68 @@ the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    at x_c, node wf 1.01: (H_sigma) delta 1.15e+00, delta' 3.43e+00; (H_T) tail 7.44e-08, tail' 2.34e-07
    at the centre, (H_omega) remainder bounds: |E| 9.87e-11, |dE/dw| = 100 |dE/dt| 1.32e-02, |dE/dA| = 2A |dE/dx| 1.07e-08
 PASS (mutation coef: C1 expected to fail, it did; other checks failing: none)
+exit 0
+
+=== mutate: nohalf
+entire_cert_omega real, mutate nohalf; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k none, wf 1.0: k none, wf 1.01: k none, wf 0.995: k none, wf 1.005: k none; rounding / |s_k| at most 0.0e+00
+  FAIL  T0: 1 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term none); at the radius 1e-25 |v| without the term, 145 of 146 miss
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0443, J1250 k 24: 0.0854, J1500 k 23: 0.0547, J1500 k 24: 0.0888
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 0.0601, wf 1.01 k 21: 0.00617, wf 1.01 k 22: 0.0848
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.052, J1250 k 24: 0.102, J1500 k 23: 0.0641, J1500 k 24: 0.106
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.43e+04 at m 12, sum 1.55e+05; in G itself, sum |s_m x^m| |e^(-kbar x)| 0.902
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 0.02916, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 1.05e-06; the (H_omega) remainder bound there 5.21e-05)
+  PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0165-0.0168 of the (H_omega) remainder bound there
+  PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.145, 0.0859, 0.0217, 0.00313
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.0015, 0.08676 +- 0.016], [-0.08546 +- 0.0028, 0.1286 +- 0.017]]; K(X) in X with margins 6.82e-05, 8.08e-05 of 0.0001: CERTIFIED
+  PASS  C1: K(X) in the interior of X at h = 0.0001
+   the zero lies in A in [2.71917357062, 2.71923708004], w in [0.99998079451, 1.00001919054]
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-11, |dE/dw| = 100 |dE/dt| 1.32e-02, |dE/dA| = 2A |dE/dx| 1.07e-08
+PASS (mutation nohalf: T0 expected to fail, it did; other checks failing: none)
+exit 0
+
+=== mutate: half
+entire_cert_omega real, mutate half; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_sigma) radii plus the strings' rounding (half_units, n 20 digits): it is larger than the rule's radius at wf 0.99: k 0-7, wf 1.0: k 0-7, wf 1.01: k 0-7, wf 0.995: k 0-7, wf 1.005: k 0-7; rounding / |s_k| at most 5.5e-20
+  FAIL  T0: 142 of 146 parts of 73 planted values lie within half_units' term of their strings (n 20 digits; largest |v - s| / term 1.000); at the radius 1e-25 |v| without the term, 145 of 146 miss
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0443, J1250 k 24: 0.0854, J1500 k 23: 0.0547, J1500 k 24: 0.0888
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 0.0601, wf 1.01 k 21: 0.00617, wf 1.01 k 22: 0.0848
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.052, J1250 k 24: 0.102, J1500 k 23: 0.0641, J1500 k 24: 0.106
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.43e+04 at m 12, sum 1.55e+05; in G itself, sum |s_m x^m| |e^(-kbar x)| 0.902
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 0.02916, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 1.05e-06; the (H_omega) remainder bound there 5.21e-05)
+  PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0165-0.0168 of the (H_omega) remainder bound there
+  PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.145, 0.0859, 0.0217, 0.00313
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.0015, 0.08676 +- 0.016], [-0.08546 +- 0.0028, 0.1286 +- 0.017]]; K(X) in X with margins 6.82e-05, 8.08e-05 of 0.0001: CERTIFIED
+  PASS  C1: K(X) in the interior of X at h = 0.0001
+   the zero lies in A in [2.71917357062, 2.71923708004], w in [0.99998079451, 1.00001919054]
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-11, |dE/dw| = 100 |dE/dt| 1.32e-02, |dE/dA| = 2A |dE/dx| 1.07e-08
+PASS (mutation half: T0 expected to fail, it did; other checks failing: none)
 exit 0

@@ -10,9 +10,12 @@ sum_(j<=n) (-z)^j/j!, is its Taylor truncation in x (the g_k of entire_cert_rig.
 
 The hypotheses, each a named assumption (the code proves nothing about them; the checks below can falsify them):
   (H_sigma) At each node t_i and each m <= K, |sigma_m(t_i) - s_m(t_i)| <= rad_m(t_i), s the file's 20-digit value and
-      rad = MU_SIGMA (fit error + J spread): the fit error from sigma_err_fit.recompute (a1 from the 960-bit scan39J1000
-      file at the same wf) or the stored sigma_err, the J spread |s(J 1250) - s(J 1500)| at the same wf where both
-      exist, else the largest relative spread at that order over the nodes that have one, times |s_m(t_i)|.
+      rad = MU_SIGMA (fit error + J spread) + the rounding of s: the fit error from sigma_err_fit.recompute (a1 from the
+      960-bit scan39J1000 file at the same wf) or the stored sigma_err, the J spread |s(J 1250) - s(J 1500)| at the same
+      wf where both exist, else the largest relative spread at that order over the nodes that have one, times
+      |s_m(t_i)|; the rounding is half_units' bound of |s - the run's value| in each of the real and imaginary parts,
+      summed. It is a bound, not an estimate, so MU_SIGMA does not multiply it, and (H_sigma) holds when the run's
+      value is within MU_SIGMA (fit error + J spread) of sigma_m. At m <= 7 the rounding is the larger term.
   (H_T) At each node t_i and every k > K, |g_k(t_i)| <= C r^k / Gamma(k + b), g_k the x^k coefficient of G(., t_i).
       Rule, fixed before the run: kbar = entire_cert.best_kbar on the w_inf series at K, rounded to 6 digits; r = the
       largest |kappa - kbar| over the ratio-law far ends kappa (entire_cert.ratio_fit over k = 6..K-1 and the late
@@ -39,6 +42,11 @@ F = (Re G, Im G)(A^2, w), the Krawczyk image K(X) = y - Y F(y) + (I - Y F'(X))(X
 proved without (H_sigma), (H_T) at the three nodes and (H_omega); the status word is *conditional*.
 
 The checks that can falsify a hypothesis or the code (each has a mutation that must make it fire):
+  T0  (H_sigma)'s rounding term (real stage): values known to 300 bits, the planted sigma_0..sigma_22 at the three nodes
+      and two that are written with dropped zeros ('1.0', '10.0'), and two just above half points, are written as
+      amp_flint_par.py writes sigma_str; each part lies within its term of its string, and at the radius 1e-25 |v|
+      without the term, below the rounding as the rule's radii are at m <= 7, some part misses (mutations nohalf: no
+      rounding term anywhere in the run; half: exactly half a unit, which the values above half points exceed);
   C1  the Krawczyk inclusion at the pre-registered box h = 1e-4 (mutations box, tail, homega, coef);
   T1  (H_T) at K = 22 on the held-out orders g_23, g_24 at w_inf (the K 49 files, J 1250 and J 1500), and T1b the same
       rule at K = 19 (calibrated on the five nodes) on the held-out g_20..g_22 at the three nodes and g_23, g_24 at
@@ -69,7 +77,7 @@ finding 3), since P1 and P4 would pass a bound too small by less than the margin
       sigma_11 at the node 0.99 scaled by 1 + 1e-9, which the (H_sigma) radii, 1e-11 relative, do not cover).
 
     python3 entire_cert_omega.py planted [--mutate=box|tail|homega|holdout|node|node10|holdT|coef|hermite|node11]
-    python3 entire_cert_omega.py real    [--mutate=box|tail|homega|holdout|node|node10|holdT|coef]
+    python3 entire_cert_omega.py real    [--mutate=box|tail|homega|holdout|node|node10|holdT|coef|nohalf|half]
 Exit 0: no mutation and every check passes, or a mutation and its check fires. Exit 1 otherwise.
 """
 import contextlib
@@ -79,6 +87,7 @@ import math
 import os
 import sys
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
+from fractions import Fraction
 
 import mpmath as mp
 import numpy as np
@@ -107,9 +116,13 @@ RHO_X = arb(RHO_X_STR)                      # a ball around the decimal 0.05, so
 H_HEAD = 1e-4
 H_SCAN = (1e-6, 1e-5, 1e-4, 1e-3, 2e-3, 5e-3)
 MUTS = {"box": "C1", "tail": "C1", "homega": "C1", "coef": "C1", "holdT": "T1", "node10": "T1b", "node": "T2",
-        "holdout": "T3", "hermite": "Q1", "node11": "Q2"}
+        "holdout": "T3", "hermite": "Q1", "node11": "Q2", "nohalf": "T0", "half": "T0"}
 PLANTED_ONLY = ("hermite", "node11")        # their checks Q1 and Q2 test the enclosures against the planted function
+REAL_ONLY = ("nohalf", "half")              # T0 tests the rounding term, which only the real stage's strings carry
 HERMITE_DIV = 1                             # the mutation hermite sets 30: hermite()'s bounds / 30
+HALF = 1                                    # the mutation nohalf sets 0: half_units() returns zeros
+HALF_UNITS = Decimal("0.501")               # the mutation half sets 0.5, which T0's values above a half point exceed
+WRITTEN_DIGITS = 20                         # amp_flint_par.py's nstr(., 20)
 
 MAIN = {0.99: "scan45J1250/sigF_w0.9900_K45_J1250_p1280.json", 1.0: "scan45J1250/sigF_w1.0000_K45_J1250_p1280.json",
         1.01: "scan45J1250/sigF_w1.0100_K45_J1250_p1280.json"}
@@ -171,6 +184,34 @@ def to_acb(ss):
     return [acb(arb(a), arb(b)) for a, b in ss]
 
 
+def half_units(ss):
+    """n and, for each [real, imaginary] pair of a node file's sigma_str, an upper bound of each part's rounding:
+    (1/2 + 1/1000) of a unit in the n-th significant digit, as an arb.
+
+    amp_flint_par.py writes each part as mpmath's nstr(x, n), n = 20, x the run's ball midpoint read at 60 digits (to_mp,
+    under 1e-40 unit from it). nstr keeps n significant digits, in fixed notation ('-0.053971852430424362539') or as
+    'd.ddd...e-6', and drops trailing zeros but keeps '.0' (sigma_0 = 1 is written '1.0'), so the unit is read from the
+    string's exponent, not from its last written digit. mpmath's to_str rounds half up a decimal floored at n + 3
+    digits and 10 more bits (to_digits_exp), under 3e-6 unit, so s is within 1/2 + 3e-6 unit of the midpoint. A longer
+    string, or one outside to_digits_exp's range (|exponent| < 1000 here), is refused."""
+    if any(len(Decimal(p).as_tuple().digits) > WRITTEN_DIGITS or abs(Decimal(p).adjusted()) >= 1000
+           for pair in ss for p in pair):
+        raise ValueError("a sigma_str part outside what half_units' bound covers (more than 20 digits or |exp| >= 1000)")
+    n = WRITTEN_DIGITS
+    return n, [[arb(str(HALF_UNITS.scaleb(Decimal(p).adjusted() - n + 1))) * HALF for p in pair] for pair in ss]
+
+
+def above_half(q):
+    """the largest 203-bit float below the first point of to_digits_exp's grid 2^-(86 - exp - bc) above the half point
+    q (a 21-digit decimal ending in 5): nstr(., 20) truncates it, more than half a unit from it"""
+    two = lambda e: Fraction(1 << e) if e >= 0 else Fraction(1, 1 << -e)
+    Q = Fraction(Decimal(q))
+    p = Q.numerator.bit_length() - Q.denominator.bit_length()
+    p += Q >= two(p)                                          # p = floor(log2 Q) + 1
+    g = math.ceil(Q * two(86 - p))                            # the grid point above Q, in units of 2^(p - 86)
+    return arb((g * 2 ** (203 - 86) - 1, p - 203))
+
+
 def mpabs(a, b):
     with mp.workdps(40):
         return float(abs(mp.mpc(mp.mpf(a[0]), mp.mpf(a[1])) - mp.mpc(mp.mpf(b[0]), mp.mpf(b[1]))))
@@ -186,29 +227,35 @@ def real_data():
     s12, s15 = strs(MAIN[1.0]), strs(J15_TOP)
     top_rel = mpabs(s12[K_MAIN], s15[K_MAIN]) / float(abs(mp.mpc(*map(mp.mpf, s12[K_MAIN]))))
     relmax = [max(rel[wf][k] for wf in rel) for k in range(K_MAIN)] + [top_rel]
-    nodes, info = [], {}
+    nodes, info, qinfo, ns = [], {}, {}, set()
     for wf, fn in MAIN.items():
         r = json.load(open(os.path.join(AMP, fn)))
         a1 = SEF.a1_of(json.load(open(os.path.join(AMP, A1[wf]))))
         rows = SEF.recompute(r, a1)
         mid = to_acb(r["sigma_str"])
+        n, hu = half_units(r["sigma_str"])
         rad = []
         for k in range(K_MAIN + 1):
             fit = rows[k][2] + rows[k][3]
             sp = spread[wf][k] if k < len(spread[wf]) else (top_rel * float(abs(mid[k])) if wf != 1.0 else
                                                            mpabs(r["sigma_str"][k], strs(J15_TOP)[k]))
             rad.append(arb(up(MU_SIGMA * (fit + sp), 3)))
-        nodes.append(node(wf, mid, rad, K_MAIN))
+        q = [hu[k][0] + hu[k][1] for k in range(K_MAIN + 1)]              # the strings' rounding, both parts
+        nodes.append(dict(node(wf, mid, [rad[k] + q[k] for k in range(K_MAIN + 1)], K_MAIN), q=q))
         info[wf] = [float(rad[k]) / float(abs(mid[k])) for k in range(K_MAIN + 1)]
+        qinfo[wf], ns = [float(q[k]) / float(abs(mid[k])) for k in range(K_MAIN + 1)], ns | {n}
     hold = []
     for wf, fn in HOLD.items():
         r = json.load(open(os.path.join(AMP, fn)))
         mid = to_acb(r["sigma_str"])
+        n, hu = half_units(r["sigma_str"])
         rad = [arb(up(MU_SIGMA * (r["sigma_err"][k] + relmax[k] * float(abs(mid[k]))), 3)) for k in range(K_HOLD + 1)]
-        hold.append(node(wf, mid, rad, K_HOLD))
+        q = [hu[k][0] + hu[k][1] for k in range(K_HOLD + 1)]
+        hold.append(dict(node(wf, mid, [rad[k] + q[k] for k in range(K_HOLD + 1)], K_HOLD), q=q))
         info[wf] = [float(rad[k]) / float(abs(mid[k])) for k in range(K_HOLD + 1)]
+        qinfo[wf], ns = [float(q[k]) / float(abs(mid[k])) for k in range(K_HOLD + 1)], ns | {n}
     five = []
-    for tl, fn in sorted(HI.FILES.items()):
+    for tl, fn in sorted(HI.FILES.items()):                         # radii never read: its uses take midpoints only
         r = json.load(open(fn))
         five.append(node(r["wf"], to_acb(r["sigma_str"]), [arb(0)] * len(r["sigma_str"]), K_HOLD))
     k49 = {}
@@ -220,7 +267,41 @@ def real_data():
         k49[lab] = to_acb(ss)
     print("(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: "
           + ", ".join(f"wf {wf}: {max(v):.1e} (k {v.index(max(v))})" for wf, v in info.items()))
-    return {"nodes": nodes, "hold": hold, "five": five, "k49": k49, "radinfo": info}
+    span = lambda ks: f"{ks[0]}-{ks[-1]}" if ks and ks == list(range(ks[0], ks[-1] + 1)) else ", ".join(map(str, ks))
+    over = {wf: [k for k, (a, b) in enumerate(zip(info[wf], qinfo[wf])) if b > a] for wf in info}
+    print(f"(H_sigma) radii plus the strings' rounding (half_units, n {'/'.join(map(str, sorted(ns)))} digits): it is "
+          "larger than the rule's radius at " + ", ".join(f"wf {wf}: k {span(ks) or 'none'}" for wf, ks in over.items())
+          + f"; rounding / |s_k| at most {max(max(v) for v in qinfo.values()):.1e}")
+    return {"nodes": nodes, "hold": hold, "five": five, "k49": k49, "radinfo": info, "radround": qinfo}
+
+
+def t0_rounding():
+    """T0: half_units() on values known to 300 bits, written as amp_flint_par.py writes sigma_str (nstr at 20 digits of
+    the midpoint read at 60 digits, as amp_flint.to_mp reads it): the planted sigma_0..sigma_22 at the three nodes, two
+    values written with dropped zeros and two just above half points (above_half), which nstr leaves more than half a
+    unit away. Every part must lie within its term of its string, and at the radius 1e-25 |v| without the term, below
+    the rounding, at least one part must miss"""
+    P = Planted()
+    vals = [z for wf in (0.99, 1.0, 1.01) for z in P.sigma(t_of(wf), K_MAIN)]
+    vals += [acb(arb("1.000000000000000000049"), arb("0.25")),                  # written '1.0' and '0.25'
+             acb(arb("9.999999999999999999996"), arb("-1.23456789012345678949e-6"))]   # '10.0' and 'd.ddd...e-6'
+    vals += [acb(above_half(a), -above_half(b)) for a, b in (("0.123456789012345678905", "7.77777777777777777775e-9"),
+             ("1.11111111111111111115", "0.000314159265358979323845"))]   # off by more than half a unit
+    with mp.workdps(60):
+        ss = [[mp.nstr(mp.ldexp(mp.mpf(int(m)), int(e)), 20) for m, e in (z.real.mid().man_exp(), z.imag.mid().man_exp())]
+              for z in vals]
+    n, hu = half_units(ss)
+    inside, miss, worst, parts = 0, 0, 0.0, 0
+    for v, s, h in zip(vals, to_acb(ss), hu):
+        for a, b, q in ((v.real, s.real, h[0]), (v.imag, s.imag, h[1])):
+            d, base = abs(a - b), arb("1e-25") * abs(a)
+            inside, miss, parts = inside + bool(d <= q), miss + bool(d > base), parts + 1
+            worst = max(worst, float(d.upper() / q)) if q > 0 else worst
+    check("T0", inside == parts and miss > 0, f"{inside} of {parts} parts of {len(vals)} planted values lie within "
+                                             f"half_units' term of their strings (n {n} digits; largest |v - s| / term "
+                                             f"{f'{worst:.3f}' if worst else 'none'}); at the radius 1e-25 |v| without "
+                                             f"the term, {miss} of {parts} miss")
+    return {"n": n, "parts": parts, "inside": inside, "miss_without": miss, "worst": worst}
 
 
 class Planted:
@@ -618,12 +699,15 @@ def q2_enclosures(nodes, kb, Ac, wc, HTx, Mx, xc):
 # --------------------------------------------------------------------------------------------------------- run
 
 def run(stage, mutate=None):
-    global HERMITE_DIV
+    global HERMITE_DIV, HALF, HALF_UNITS
     print(f"entire_cert_omega {stage}" + (f", mutate {mutate}" if mutate else "")
           + f"; python-flint {__import__('flint').__version__}, FLINT {__import__('flint').__FLINT_VERSION__},"
             f" {ctx.prec} bits")
     P = Planted() if stage == "planted" else None
+    HALF = 0 if mutate == "nohalf" else 1                     # no rounding term in the (H_sigma) radii, everywhere
+    HALF_UNITS = Decimal("0.5") if mutate == "half" else Decimal("0.501")   # exactly half a unit, no allowance
     D = planted_data(P) if P else real_data()
+    t0 = None if P else t0_rounding()
     nodes, hold, five, k49 = D["nodes"], D["hold"], D["five"], D["k49"]
     HERMITE_DIV = 30 if mutate == "hermite" else 1            # hermite()'s three bounds / 30, everywhere in the run
     if mutate == "node10":                                    # sigma_10 at the node 1.01 scaled by 1 + 1e-7
@@ -734,6 +818,10 @@ def run(stage, mutate=None):
            "centre": [Ac.str(14), wc.str(14)], "T1": t1, "T1b": t1b, "radinfo": D["radinfo"]}
     if P:
         res["Q1"], res["Q2"] = q1, q2
+    else:                                                     # and delta, delta' at x_c of the rounding alone
+        res["T0"], res["radround"] = t0, D["radround"]
+        res["delta_round"] = {str(nd["wf"]): [float(v) for v in delta(nd["q"], kb, nd["K"], acb(xc))]
+                              for nd in nodes + hold}
     if ok:
         res["K_head"] = [outward(Kx[0]), outward(Kx[1])]
         print(f"   the zero lies in A in [{', '.join(res['K_head'][0])}], w in [{', '.join(res['K_head'][1])}]")
@@ -852,6 +940,8 @@ def main():
         raise SystemExit(f"mutations: {', '.join(MUTS)}")
     if a[0] == "real" and mutate in PLANTED_ONLY:
         raise SystemExit(f"--mutate={mutate} is for the planted stage: its check {MUTS[mutate]} runs there only")
+    if a[0] == "planted" and mutate in REAL_ONLY:
+        raise SystemExit(f"--mutate={mutate} is for the real stage: its check {MUTS[mutate]} runs there only")
     res = run(a[0], mutate)
     res["checks"] = CHECKS
     if mutate is None:
