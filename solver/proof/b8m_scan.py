@@ -35,7 +35,7 @@ at = AT.atoms(K, OPTS.get("rA", "0"), OPTS.get("rW", "0"))
 b = dict(V=arb(0), S=arb(0), b=arb(0), c=arb(0))
 for L in Ls:
     g = MB.Geo(K, repr(L), atoms=at, **kw)
-    rec = dict(K=K, L0=L, outer=g.outer, rho_max=float(g.rho_max), d0=OPTS.get("d0", "0"), **{k: OPTS.get(k) for k in kw})
+    rec = dict(K=K, L0=L, outer=g.outer, rho_max=float(g.rho_max), d0=OPTS.get("d0", "0"), **{k: OPTS.get(k) for k in kw if k != "outer"})
     try:
         k = MB.known(g)
         kc = MB.kernel_consts(g, k)
