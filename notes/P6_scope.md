@@ -621,3 +621,34 @@ python3 certify_M2.py box 7 --chart=S/chart.json --h=1e-10 --w=1e-18,1e-19,1e-21
 
 The run is the one made here in three parts (raw `I360-mac/README.md`): each iteration depends only on the previous
 one's 60-digit point, so one command gives the same iterations.
+
+### 8.7 Step 2: what the full C² run at M = 7 needs
+
+Progress (UTC; the second step of #360, on `wip/i360-step2`; raw output in `I360-mac/step2/`):
+
+- 2026-12-18 05:58: started. One process at a time on this Mac, at most 2 cores, under `nice -n 10`.
+- 2026-12-18 06:06: the finite-difference points of `certify_M2_fd.py run 7` started in 2 lanes (900 s cap each),
+  centre `data/M7_zero_mp_check.json` (p̂ = the multiprecision zero). The pilot point k = 0, s = +2 took 186 s (442
+  steps, one more on the real leg than the centre's) with raw jumps up to 0.24 and a relative change of Dg of 5×10⁻⁵ to
+  9×10⁻⁵ per row.
+
+Written down before the runs:
+
+- **δ of the finite differences.** 10⁻¹⁰ in the outer directions, as at M = 5 (the pilot point above). In an inner
+  direction k the step is the decade nearest to 10⁻⁶ / max_i |Dg̃_ik|, so that it moves the raw jumps by about 10⁻⁶, as
+  δ₃ = 10⁻¹⁹ did at M = 5 (2×10⁻⁶): 10⁻²⁵, 10⁻²⁷ and 10⁻²⁸ for harmonics 3, 5 and 7 (column maxima 1.8×10¹⁹,
+  6.9×10²⁰ and 1.1×10²² in the check record's Dg). Pass criterion: the Richardson error estimate is below 10⁻⁶ of the
+  column's largest |D²g̃| in every column. A column that fails it is redone at another δ, with the reason stated.
+- **The hier control at M ≥ 7.** hier.py gives the M = 7 zero in (A, ω/ω∞) only, with a standard error (an affine fit
+  of fixed-(A, ω) solves, #1002, #1004), and its higher harmonics only at a fixed (A, ω) 1.8×10⁻⁵ away. Statement (a)
+  of M = 3 and 5 (hier's zeros inside the hull of p(X)) cannot hold for a box of half-width near 10⁻¹⁰ with hier's zero
+  9.8×10⁻⁷ away. At M ≥ 7 the control is:
+  - (a7) the multiprecision zero of the ρ = ξ₁ = 0.12 system (`data/M7_zero_mp.json`) lies in the certified zero
+    enclosure p(K(X)) in every coordinate. It shares the equations, the jump functionals and the path's first leg with
+    the certificate, not its start values (placeholder series against the start-value lemma) or its integrator (plain
+    Taylor against Lohner). Control `--mutate=mpzero`: that zero moved in A by 10 half-widths of the enclosure, must fail.
+  - (b7) in (A, ω/ω∞) the certified enclosure lies within 3 standard errors of each hier.py zero in `HIER[7]` (#1002 at
+    ξ₁ 0.15, 1.64×10⁻⁶; #1004 at ξ₁ 0.145, 6.34×10⁻⁶), as the Euclidean norm of the largest difference over the
+    enclosure, the bar of `m7_zero_mp.py compare`. Control `--mutate=hier`: hier's zeros moved by 100 standard errors in
+    A, must fail.
+  - The control passes when (a7) and (b7) both hold.
