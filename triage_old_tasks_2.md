@@ -146,7 +146,7 @@ recount exists. The two excited M = 3 zeros counted here are certified (F227) an
    asks. About 4 h. Its run is a RUNNER item.
 3. #1025: rewrite matter/ELL.md §7 and §9's "Larger D" item from matter/ell1_roots.csv and F198, F274, F298. The D 5–9
    bracket (ELL.md:386) and "λ₁∞ slightly above 2" (:399) are contradicted by the stored roots, which fall through 2
-   between D 17.0 and 17.5 and reach 0 near D 23. No 1/n extrapolation: the branch is not in an asymptotic regime
+   between D 17.0 and 17.5 and reach 0 near D 23 (κ 0.7 roots; F298 puts the corrected zero at about 23.17–23.23). No 1/n extrapolation: the branch is not in an asymptotic regime
    there. Then close #1025, pointing to #1101, #1103, #1104 and #1105 for D ≥ 20. About 2–3 h.
 
 ## Runner items
