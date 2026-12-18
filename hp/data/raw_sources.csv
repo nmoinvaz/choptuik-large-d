@@ -190,3 +190,4 @@ I1153-mm5/frontier/h22/W66_r5,export_tilted_lowD,horizon-node,0,#1153,"D 3.00884
 I1274-dh370/d3009500_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.0095 M 320 on the 22-node walk state W45 (raw 31fd2eafc)
 I1274-dh610/d300953125_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.00953125 M 320 on the 22-node walk state W44 (raw da2e98025)
 I1274-mm5/d300884375_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.00884375 M 320 on the 22-node walk state W66 (replanned valley) (raw db2ce8add)
+I1274-win2/d3009000_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.009 M 320 on the 22-node walk state W61 (raw 93fa76650)
