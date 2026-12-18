@@ -397,13 +397,15 @@ det M(λ) found for the ℓ = 1 family from D 10.5 to 23.0625, with its k_c, bui
 [`ell1_best.csv`](ell1_best.csv) holds λ₁ at the highest k_c of each D. Both are made by
 [`ell1_roots.py`](../solver/matter/ell1_roots.py) from the `I1025-*` folders of the raw-data repository at a742d119b.
 
-- **κ and method.** Every root is at κ = 0.7. The CSV has no κ column, but the record of every root's state gives
-  κ 0.7. Up to D 17.5 the roots are float64 roots (`ell_refine.py`), and from D 17.75 on they are sign changes of the
-  hybrid determinant (§6). No root from D 17.75 to 18.5 is ruled to be λ₁ (`ell1_root_kinds.csv`).
-- **What err is.** A best row's err is the largest of the k_c step, the spread between builds or between states at one
-  k_c, the estimator's half-range and, from D 19.5 on, a floor of 0.0026 for one regrid's reproducibility; its
-  err_kind names which. So err is a spread over resolutions, builds and states, not an enclosure. It leaves out the
-  Runge–Kutta step error at κ = 0.7, which near D 23 is larger ([F297](../FINDINGS.md#f297)).
+- **κ and method.** Every root is at κ = 0.7. The CSV has no κ column, but the record of every root's state (the
+  `l1kc*.jsonl` files of the `I1025-*` folders) gives κ 0.7. Up to D 17.5 the roots are float64 roots
+  (`ell_refine.py`), and from D 17.75 on they are sign changes of the hybrid determinant (§6). No root from D 17.75 to
+  18.5 is ruled to be λ₁ (`ell1_root_kinds.csv`).
+- **What err is.** A best row's err is the largest of the k_c step (taken from the nearest D within 0.1 where a D lacks
+  one), the spread between builds or between states at one k_c, the estimator's half-range and, from D 19.5 on, a
+  floor of 0.0026 for one regrid's reproducibility; its err_kind names which. So err is a spread over resolutions,
+  builds and states, not an enclosure. It leaves out the Runge–Kutta step error at κ = 0.7, which near D 23 is larger
+  ([F297](../FINDINGS.md#f297)).
 
 Some rows of `ell1_best.csv`:
 
@@ -431,9 +433,9 @@ Some rows of `ell1_best.csv`:
   them yet. [F298](../FINDINGS.md#f298) withdraws those zeros as the threshold, since at κ 0.7 the Runge–Kutta step
   error dominates λ₁ there (F297). After the κ correction the zero is likely at about D 23.17–23.23 (F298). That range
   is an estimate, not a measured zero.
-- **No extrapolation in 1/n.** λ₁ falls at every stored D, and faster as D grows ([F189](../FINDINGS.md#f189); the
-  table). So the branch is not in an asymptotic regime in 1/n anywhere up to D 23, and no fit in 1/n is made from
-  these points.
+- **No extrapolation in 1/n.** λ₁ falls at every stored D, and its fall steepens over the range (the table;
+  [F189](../FINDINGS.md#f189) at D 13–14). So the branch is not in an asymptotic regime in 1/n anywhere up to D 23,
+  and no fit in 1/n is made from these points.
 
 **Δ.** Δ₁ has a local maximum 0.98821 near D ≈ 9 (§6) and a minimum near D 12.8 (F189). From there it rises at every
 stored D, to 1.1762 at D 23.0625 (the table). The ℓ = 0 period falls towards Δ₀∞ = 1.6439 from above
