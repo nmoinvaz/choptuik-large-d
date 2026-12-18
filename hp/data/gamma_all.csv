@@ -86,6 +86,7 @@ D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,e
 3.00953125,320,0.1111563227428840297137296,tilted,I1274-dh610/d300953125_m320_h22/run,,,,,,sum,,missing:gamma dM
 3.0095,320,0.1110902173528063948158734,tilted,I1274-dh370/d3009500_m320_h22/run,,,,,,sum,,missing:gamma dM
 3.0094375,320,0.1109576833805102330088825,tilted,I1274-dh170/d30094375_m320_h22/rii_m320_block,,,,,,sum,,missing:gamma dM
+3.00928125,320,0.1106244364084252436782392,tilted,I1274-macm3/d300928125_m320_h22/rii_m320_block,,,,,,sum,,missing:gamma dM
 3.00915625,320,0.1103558334622851535638584,tilted,I1274-dh370/d300915625_m320_h22/rii_m320_block,,,,,,sum,,missing:gamma dM
 3.009,320,0.1100175099352940873961483,tilted,I1274-win2/d3009000_m320_h22/rii_m320_block,,,,,,sum,,missing:gamma dM
 3.00884375,320,0.109676261874222813041966,tilted,I1274-mm5/d300884375_m320_h22/rii_m320_block,,,,,,sum,,missing:gamma dM
