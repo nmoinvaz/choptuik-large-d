@@ -19,6 +19,7 @@ At Theorem A(M = 1)'s centre x^, for matching points u* on the Stokes line (z = 
            start data zero (the second-order data of (H8) are not known). x2_Phi(u*) := max_mu |Z2_Phi,mu(u*)|/u*.
 
     python3 n0_inner.py [--ustar=0.0081,0.02,0.04,0.0528,0.09] [--z0=2e-3] [--z2] [--out=file.json]
+    python3 n0_inner.py label --in=file.json   the direct label of Z1 and Z2 at u* against the chain's bound of it
     python3 n0_inner.py check          (1) Y_in by the path vs the formal series at z = 0.0081 and 0.004 (< 1e-9);
                                         (2) Z1 at u* = 0.0081 vs n (Y_out - Y_in) of the exact model at n = 1e8 integrated
                                         along the same path (shares the model, not the linearization; < 1e-3);
@@ -446,7 +447,27 @@ def check():
     return ok
 
 
+def label_ratio(rec, key):
+    """the direct label e^{1/(2u*)} diag(u*^-lam) V^-1 Z_Phi against the chain's bound of it,
+    e^{1/(2u*)} u*^-mu+ ||V^-1|| |Z_Phi|_1 (the same V): their ratio, <= 1"""
+    _, lam, _, Vi = transport()
+    u = rec["ustar"]
+    Zp = [complex(*rec[key][2]), complex(*rec[key][3])]
+    a = [Vi[i][0] * Zp[0] + Vi[i][1] * Zp[1] for i in range(2)]
+    direct = max(abs(a[i] / zpow(u, lam[i])) for i in range(2))
+    mu = max(x.real for x in lam)
+    vin = max(abs(Vi[i][0]) + abs(Vi[i][1]) for i in range(2))
+    return direct / (la.fpow(u, -mu) * vin * (abs(Zp[0]) + abs(Zp[1]))), mu
+
+
 if __name__ == "__main__":
+    if POS and POS[0] == "label":
+        for rec in json.load(open(OPTS["in"]))["rows"]:
+            r1, mu = label_ratio(rec, "Z1")
+            r2 = label_ratio(rec, "Z2")[0] if "Z2" in rec else float("nan")
+            print(f"u* = {rec['ustar']:<7}: direct label / chain bound: Z1 {r1:.4f} (ln {la.flog(r1):.2f}), "
+                  f"Z2 {r2:.4f} (ln {la.flog(r2):.2f}); mu+ = {mu:.6f}")
+        sys.exit(0)
     if POS and POS[0] == "check":
         good = check()
         print(f"checks: {'PASS' if good else 'FAIL'}")
