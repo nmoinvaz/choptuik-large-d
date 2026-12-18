@@ -174,6 +174,9 @@ readers see which inequality is at issue.
 **C9, "genuinely new: two variables, periodic in θ". Survives as worded; low confidence.**
 - **Scope.** The sentence is scoped to "neither template" (Xie–Tanveer; Baldomá–Capiński–Guardia–Seara).
 - **Not read.** I read neither template's full text: metadata only (FULL-TEXT-UNREAD), so this verdict is a ceiling.
+- **Update (#365, 2026-12-18).** Xie–Tanveer (ARMA 2003) and Tanveer–Xie (CPAM 2003) were then read in full (§6.2).
+  Their unknown is one function of one complex variable, and their inner equation is one scalar ODE, so the sentence
+  holds as scoped for that template. Baldomá–Capiński–Guardia–Seara is still unread.
 - **Nearest prior.** Lombardi's monograph (oscillatory component; metadata read) and Costin–Tanveer's PDE Borel
   summability (metadata read). PROOF.md itself names both, which is the right engagement.
 
@@ -406,13 +409,14 @@ The year range is unrestricted unless a year is named.
   - Price–Pullin (truncated);
   - Reiterer–Trubowitz (abstract and introduction).
 - **Abstract or metadata only:** Wu 2026; Temme; Bland–Kunstatter; Sorkin–Oren; Garfinkle et al.; all PROOF.md
-  precedents except Xie 1610.00076 and Reiterer–Trubowitz.
+  precedents except Xie 1610.00076, Reiterer–Trubowitz, and Xie–Tanveer and Tanveer–Xie (read in full for #365,
+  §6.2).
 - **FULL-TEXT-UNREAD**, grades are ceilings:
   - Emparan–Herzog Sec. X.C (critical collapse);
   - Rozali–Way beyond Sec. 2.3;
   - the reference lists of EEG and EEGJ, so EEG's [16, 17, 25, 29] and EEGJ's [12] are unidentified;
   - Olde Daalhuis's large-parameter hypergeometric papers;
-  - Lombardi; Xie–Tanveer; Tanveer–Xie; Baldomá et al. (both); Costin's works; Dingle.
+  - Lombardi; Baldomá et al. (both); Costin's works; Dingle.
 - **2026-11-08, issue #172** (through `WebFetch`; quotes and URLs in the raw-data repository,
   `I172-mac/read_log.md`, commit 46443de):
   - Full extraction: Price–Pullin (ar5iv); Lai–Wen; Emparan–Suzuki–Tanabe 1506.06772; Rozali–Way Sec. 2.3; EEG
@@ -491,6 +495,23 @@ The year range is unrestricted unless a year is named.
     Its abstract was seen only as a search tool quoted it (a secondary source): analytic symmetric fingers exist for
     small surface tension if and only if a Stokes constant of a simpler nonlinear ODE vanishes.
   - What the two papers assume and prove, and how the inner problem fits them, is §6.1.
+- **2026-12-18, issue #365** (author copies on Tanveer's Ohio State page, found by a WebSearch limited to
+  people.math.osu.edu and downloaded with curl into a scratch directory; the CPAM copy was extracted with `pdftotext`
+  (poppler 26.11.0), and the ARMA copy, whose dvips Type 3 fonts lost the math in extraction, was read from page images
+  made with `pdftoppm`; URLs, hashes and the extraction record in the raw-data repository, `I365-mac/read_log.md`,
+  commit caff84f8b):
+  - Full extraction: Xie–Tanveer, ARMA 166 (2003) 219–286, as the authors' revised manuscript
+    (`paper1.revised.new.pdf`, 68 pages, dated 2002-07-19; the published article also has 68 pages); Tanveer–Xie,
+    CPAM 56 (2003) 353–402, as the author copy in the journal's style (`finalpaper2.pdf`, 50 pages). Every numbered
+    statement and the main proofs were read: in ARMA §1, the formulation of §2 with Theorems 2.43 and 2.53, Theorem
+    3.18 and §4 in full; in CPAM §1, Theorems 2.40–3.18 and §4 in full. The other estimate lemmas and both appendices
+    were searched for further hypotheses, and none was found beyond §6.2's.
+  - Records: Crossref for both DOIs; zbMATH Open, Zbl 1042.76020 (K. Deckelnick's review restates Theorem 1.11 (1)
+    and (2) as the manuscript has them) and Zbl 1180.76020; zbMATH for Xie's needle-crystal paper (Zbl 1040.80003)
+    and Crossref for Tanveer 1987 (DOI 10.1063/1.866225), both flagged *(unverified)* in PROOF.md.
+  - Not read: the published texts (Springer, Wiley). Numbers in §6.2 are the manuscripts'; the published theorem
+    and equation numbers may differ *(unverified)*.
+  - What the two papers assume and prove, and how the inner problem and Theorem B fit them, is §6.2.
 
 ### 6.1 Costin–Tanveer against the inner problem (issue #987)
 
