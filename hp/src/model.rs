@@ -846,18 +846,18 @@ pub fn taylor_coeffs<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w
     if let Some(t) = ctx.tilt.as_ref().filter(|t| t.covers(x0)) {
         return match form {
             _ if !lanes => taylor_coeffs_tilted(ctx, t, x0, omega, w),
-            COLS_LEAN => taylor_coeffs_tilted_lean::<T, B, { cfg!(hp_lane_series) }>(ctx, t, x0, omega, w),
+            COLS_LEAN => taylor_coeffs_tilted_lean::<T, B, true>(ctx, t, x0, omega, w),
             COLS_STORED => taylor_coeffs_tilted_cols(ctx, t, x0, omega, w),
             _ => taylor_coeffs_tilted(ctx, t, x0, omega, w),
         };
     }
     if lanes {
         if form == COLS_LEAN {
-            taylor_coeffs_lean::<T, B, { cfg!(hp_lane_series) }>(ctx, x0, omega, w)
+            taylor_coeffs_lean::<T, B, true>(ctx, x0, omega, w)
         } else if fuse_sd() {
-            taylor_coeffs_cols::<T, B, true, { cfg!(hp_lane_series) }>(ctx, x0, omega, w)
+            taylor_coeffs_cols::<T, B, true, true>(ctx, x0, omega, w)
         } else {
-            taylor_coeffs_cols::<T, B, false, { cfg!(hp_lane_series) }>(ctx, x0, omega, w)
+            taylor_coeffs_cols::<T, B, false, true>(ctx, x0, omega, w)
         }
     } else {
         taylor_coeffs_fields(ctx, x0, omega, w)
@@ -1595,7 +1595,6 @@ fn lane_cs_w<T: Lane, const B: usize>(
 // The state and its derivatives stay contiguous across the grid.
 #[inline(always)]
 fn store_term<T: Lane, const B: usize, const PACK: bool>(x: &mut [Fl<T, B>], k: usize, b: usize, v: T) {
-    #[cfg(hp_lane_series)]
     if PACK {
         multidouble::field::LaneSeries::scratch(x)[b][k] = Fl([v]);
         return;
@@ -1607,7 +1606,6 @@ fn store_term<T: Lane, const B: usize, const PACK: bool>(x: &mut [Fl<T, B>], k: 
 fn scratch_sum<T: Lane, const B: usize, const PACK: bool>(
     x: &mut [Fl<T, B>], y: &mut [Fl<T, B>], k: usize, lo: usize, hi: usize, b: usize,
 ) -> T {
-    #[cfg(hp_lane_series)]
     if PACK {
         use multidouble::field::LaneSeries;
         return lane_cs(&LaneSeries::scratch(x)[b], &LaneSeries::scratch(y)[b], k, lo, hi, 0);
@@ -1628,7 +1626,6 @@ fn fill_col<T: Lane, const B: usize, const PACK: bool>(
     k: usize,
     b: usize,
 ) {
-    #[cfg(hp_lane_series)]
     if PACK {
         use multidouble::field::LaneSeries;
         return col.fill(p, m, &LaneSeries::scratch(jp)[b], &LaneSeries::scratch(jm)[b], ri, k, b, 0);
@@ -1646,7 +1643,6 @@ fn wv_sums<T: Lane, const B: usize, const PACK: bool>(
     k: usize,
     b: usize,
 ) -> (T, T) {
-    #[cfg(hp_lane_series)]
     if PACK {
         use multidouble::field::LaneSeries;
         return lane_wv(
@@ -1670,7 +1666,6 @@ fn col_sums<T: Lane, const B: usize, const PACK: bool>(
     k: usize,
     b: usize,
 ) -> (T, T) {
-    #[cfg(hp_lane_series)]
     if PACK {
         use multidouble::field::LaneSeries;
         return col.sums(&LaneSeries::scratch(gs)[b], &LaneSeries::scratch(gd)[b], k, 0);

@@ -1086,7 +1086,7 @@ No human expert has reviewed it. The results should be read with that in mind, a
 [METHODS.md](METHODS.md) covers how the points are computed and checked, and [LARGE_D.md](LARGE_D.md) the large-D
 theory.
 
-The [Taylor step benchmark](hp/src/fill_bench.rs) compares two ways to store scratch coefficients. The experimental
+The [Taylor step benchmark](hp/src/fill_bench.rs) compares two ways to store scratch coefficients. hp's default
 layout groups each lane vector's orders together so that a Cauchy sum touches fewer memory pages, following Goto
 and van de Geijn.[^27] The spectral derivative still reads a full grid at each order.
 
