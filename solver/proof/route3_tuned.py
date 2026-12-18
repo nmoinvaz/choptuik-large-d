@@ -6,8 +6,10 @@ route3_bound.py bounds the one-step model, whose inputs are Kummer sequences. At
 (order nu) the real inputs are the tuned lower harmonics, whose own families are removed (S_mu = 0). This script runs
 amp_flint's expansion through order K with its tuning, then takes for each target (nu, k) the exact normalised
 multiplier sequence R_j of S_at for every j >= 2 (the sequence S_at fits, without the fit) and reports
-j^2 |DR_j / K_nu| / nu, K_nu = 1/(Gamma(a_nu) Gamma(b_nu)). The tuning constants f only shift R_j of the tuned
-harmonic by a constant at its own order, so DR_j does not depend on their fit error.
+j^2 |DR_j / K_nu| / nu, K_nu = 1/(Gamma(a_nu) Gamma(b_nu)). The target's own tuning constant only shifts its R_j by a
+constant, so DR_j does not depend on its fit error. The inputs' constants come from the same fit, and their errors
+enter DR_j as Kummer inputs: with the legacy fit they set the late increments from nu = 9 on (10.7), so use --fit=phys
+there.
 The expansion is amp_flint_par.AmpPar's by default: the same algebra and legacy fit as the serial amp_flint.Amp, equal
 to it up to the serial code's 50-digit rounding of f, in 3 s against 107 s at K = 7, J = 800. --serial runs
 amp_flint.Amp, the reference.
