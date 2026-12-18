@@ -358,7 +358,7 @@ depends on the platform's BLAS.
 
 With n = 3–7 the free limit ranges from 0.55 to 3.95, and imposing λ∞ = 2 fits as well or better in five of six cases.
 **These fits do not determine λ∞**; the points are far from the asymptotic regime (for ℓ = 0 the fits needed
-D ≳ 10–20).
+D ≳ 10–20), and the roots past D = 9 (below) show that the ℓ = 1 branch is not in it by D = 23 either.
 
 **Against the ℓ = 0 scalar.** A sharper test subtracts the known ℓ = 0 growth rate at the same D, λ₀(D) → 2 with
 λ₀ − 2 ≈ 3.03/n ([GAMMA.md](../GAMMA.md); values from `solver/data/scan_ne6_lowD_kc39_rk2.jsonl` and `gamma_rust.jsonl`):
@@ -380,27 +380,72 @@ D ≳ 10–20).
 | n = 5–6 / 5–7 | +0.001 | +0.308 |
 | n = 6–7 | +0.088 | – |
 
-The two-term estimates rise and the three-term estimates fall; if both converge monotonically, they bracket
+The two-term estimates rise and the three-term estimates fall. If both kept converging monotonically, they would
+bracket
 
 ```math
 \lambda_{\ell=1,\infty} - 2 \in (0.09,\ 0.31), \qquad \gamma_{\ell=1,\infty} \in (0.43,\ 0.48) ,
 ```
 
-and geometric extrapolation of the two sequences gives ~0.15 and ~0.23. **This bracket is a heuristic, not an error
-bar**: it rests on monotone convergence over four points at n ≤ 7. What the data do show is that λ₁ − λ₀ shrinks like
-1/n down to D = 9, so any offset λ₁∞ − 2 is small (≲ 0.3), and λ₁∞ = 2 is not excluded.
+and geometric extrapolation of the two sequences gives ~0.15 and ~0.23. This bracket was a heuristic, not an error bar:
+it rested on monotone convergence over four points at n ≤ 7. **The roots past D = 9 contradict that premise, so the
+bracket does not hold.** δ stops falling like 1/n and changes sign near D 16.6 ([F198](../FINDINGS.md#f198)), and λ₁
+then falls below 2.
 
-**Δ.** Δ₁ has a maximum 0.98821 near D ≈ 9 and then decreases, while the ℓ = 0 period falls towards Δ₀∞ = 1.6439 from
-above (Δ₀(9) = 2.60). Unless Δ₁ turns up again, Δ₁∞ < 0.99 ≠ Δ₀∞. Δ₁ shows no sign of going to 0 or ∞; free
-polynomial fits give 0.64–0.93 depending on variable and degree, i.e. Δ₁∞ is not determined by these data.
+**The ℓ = 1 roots past D = 9 (#1025, numerical evidence).** [`ell1_roots.csv`](ell1_roots.csv) holds every root of
+det M(λ) found for the ℓ = 1 family from D 10.5 to 23.0625, with its k_c, build, state and raw folder.
+[`ell1_best.csv`](ell1_best.csv) holds λ₁ at the highest k_c of each D. Both are made by
+[`ell1_roots.py`](../solver/matter/ell1_roots.py) from the `I1025-*` folders of the raw-data repository at a742d119b.
+
+- **κ and method.** Every root is at κ = 0.7. The CSV has no κ column, but the record of every root's state gives
+  κ 0.7. Up to D 17.5 the roots are float64 roots (`ell_refine.py`), and from D 17.75 on they are sign changes of the
+  hybrid determinant (§6). No root from D 17.75 to 18.5 is ruled to be λ₁ (`ell1_root_kinds.csv`).
+- **What err is.** A best row's err is the largest of the k_c step, the spread between builds or between states at one
+  k_c, the estimator's half-range and, from D 19.5 on, a floor of 0.0026 for one regrid's reproducibility; its
+  err_kind names which. So err is a spread over resolutions, builds and states, not an enclosure. It leaves out the
+  Runge–Kutta step error at κ = 0.7, which near D 23 is larger ([F297](../FINDINGS.md#f297)).
+
+Some rows of `ell1_best.csv`:
+
+| D | λ₁ | err | err from | k_c | Δ |
+|---|---|---|---|---|---|
+| 10.5 | 2.8730 | 2.2×10⁻⁵ | k_c step 39 → 47 | 47 | 0.9818 |
+| 13 | 2.6842 | 3.4×10⁻⁵ | k_c step 31 → 39 | 39 | 0.9658 |
+| 15 | 2.4196 | 1.4×10⁻³ | k_c step 55 → 63 (across builds) | 63 | 0.9841 |
+| 17 | 2.0379 | 0.016 | build spread at k_c 47 | 71 | 1.0224 |
+| 17.5 | 1.9745 | 0.091 | k_c step 47 → 63 (across builds) | 63 | 1.0334 |
+| 19 | 1.5401 | 7.7×10⁻⁴ | build spread at k_c 87 | 95 | 1.0678 |
+| 21 | 0.9134 | 0.0026 | regrid reproducibility | 103 | 1.1182 |
+| 22 | 0.5473 | 0.0026 | regrid reproducibility | 103 | 1.1456 |
+| 23 | 0.0393 | 0.013 | k_c step 103 → 111 (across builds) | 111 | 1.1743 |
+| 23.0625 | −0.0125 | 0.016 | k_c step 103 → 111 | 111 | 1.1762 |
+
+- **λ₁ falls through 2 between D 17 and 17.5.** All five λ₁ roots at D 17 lie above 2 (2.0257–2.0526, k_c 47–71, two
+  builds), and all three at D 17.5 lie below it (1.8832–1.9745, k_c 47–63; the k_c 55 one is not robust). The D 17.5
+  roots are float64 roots past D 17, where §6 finds the float64 sign unreliable. The hybrid determinant at k_c 55
+  changes sign between 1.925 and 1.93 there (§6), also below 2. By D 19, λ₁ is 1.5401 (k_c 95). λ₁ passes #994's
+  D = ∞ value ([F187](../FINDINGS.md#f187)) in the same interval.
+- **λ₁ reaches 0 near D 23 at κ = 0.7.** In `ell1_best.csv` λ₁ is 0.0393 at D 23 and −0.0125 at D 23.0625, both at
+  k_c 111. The κ 0.7 zeros by k_c, up to k_c 143, are [F274](../FINDINGS.md#f274). Its rungs above k_c 111 reached
+  the raw-data repository after a742d119b, so they are not in the CSVs, and `ell1_root_kinds.csv` has no ruling for
+  them yet. [F298](../FINDINGS.md#f298) withdraws those zeros as the threshold, since at κ 0.7 the Runge–Kutta step
+  error dominates λ₁ there (F297). After the κ correction the zero is likely at about D 23.17–23.23 (F298). That range
+  is an estimate, not a measured zero.
+- **No extrapolation in 1/n.** λ₁ falls at every stored D, and faster as D grows ([F189](../FINDINGS.md#f189); the
+  table). So the branch is not in an asymptotic regime in 1/n anywhere up to D 23, and no fit in 1/n is made from
+  these points.
+
+**Δ.** Δ₁ has a local maximum 0.98821 near D ≈ 9 (§6) and a minimum near D 12.8 (F189). From there it rises at every
+stored D, to 1.1762 at D 23.0625 (the table). The ℓ = 0 period falls towards Δ₀∞ = 1.6439 from above
+(Δ₀(9) = 2.60). Δ₁∞ is not determined by these data.
 
 **Verdict.**
-- γ∞ for ℓ = 1: not determined at the level needed. The direct fits are compatible with γ∞ = 1/2; the comparison with
-  ℓ = 0 suggests λ₁∞ slightly above 2 (γ₁∞ ≈ 0.43–0.48, heuristic) and bounds the departure from λ₀ to a few tenths.
-  This is consistent with the structural prediction (no s-translation, so no reason for λ∞ = 2) but does not confirm
-  it.
-- Δ∞ for ℓ = 1: finite on present evidence and, given the maximum at D ≈ 9, different from the ℓ = 0 limit 1.6439, in
-  line with STRUCTURE.md's "finite and ℓ-dependent".
+- γ∞ for ℓ = 1: not determined. The D 5–9 comparison with ℓ = 0 suggested λ₁∞ slightly above 2. The roots past
+  D = 9 contradict that: λ₁ falls below 2 between D 17 and 17.5 and reaches 0 near D 23. The finite-D data neither
+  confirm nor exclude #994's D = ∞ value (F187) as the limit, since they are not in an asymptotic regime. If that value
+  is this family's limit, λ₁ has to turn and rise again past D 23.
+- Δ∞ for ℓ = 1: not determined. Δ₁ is still rising at D 23.0625, and whether its limit differs from the ℓ = 0 limit
+  1.6439 is open.
 
 ## 8. ℓ = 2
 
@@ -420,15 +465,25 @@ Only D = 4 was reached, and only partly.
 
 ## 9. Open issues
 
-- **Larger D.** Settling λ∞ needs ℓ = 1 points to D ≈ 15–20. In double precision the continuation stalls at D ≈ 9
-  (§6). What would help, in order of effort: (i) continuing in steps of ≤ 0.05 (converges, ~2 h per unit D here);
-  (ii) the project's nonlinear elimination of the weak directions (`solver/ne_solver.py`) or frozen top harmonics of
-  the centre data (`hp/`'s kfreeze); (iii) a double-double port (the `hp/` kernel with the ψ field and the L terms).
+- **Larger D.** λ∞ is not settled (§7). The ℓ = 1 roots reach D 23.0625 (`ell1_roots.csv`), where λ₁ is still
+  falling and near 0. From D 20 on the open questions are those of the zero near D 23, each with its issue and
+  findings:
+  - the Runge–Kutta step error at κ 0.7 and the path dependence of the states: #1101
+    ([F291](../FINDINGS.md#f291), [F293](../FINDINGS.md#f293), [F297](../FINDINGS.md#f297),
+    [F299](../FINDINGS.md#f299));
+  - the same RK steps at every k_c: #1104 (no finding yet);
+  - why k_c must exceed 120 there: #1103 ([F294](../FINDINGS.md#f294));
+  - the horizon start u₀ and the offsets of the stored states: #1105 ([F295](../FINDINGS.md#f295),
+    [F296](../FINDINGS.md#f296), [F301](../FINDINGS.md#f301));
+  - whether the equations pin λ₁ at all: #1109 ([F308](../FINDINGS.md#f308)). At k_c 127, D 23 converged states do
+    not fix it ([F310](../FINDINGS.md#f310), [F325](../FINDINGS.md#f325); [ELL_EIG.md](ELL_EIG.md)).
+    [F316](../FINDINGS.md#f316) (#1116) puts the cause there in the background's precision, and
+    [F371](../FINDINGS.md#f371) (#1147) in the formulation. The double-double solver `hp/` has only the ℓ = 0 fields
+    (F371).
 - **Growth-rate checks.** λ(D = 4) is converged in k_c at k_c = 47 (#811): γ(4) = 0.118904, against 0.118900 at
   k_c 23. The RK error of λ was not measured on its own. Complex growth rates were never searched for, and real ones
   only near the followed root for D ≥ 6.
 - **ℓ = 2 across D** was not attempted beyond D = 4.
-- The heuristic bracket of §7 should be replaced by fits on larger D before anything is quoted from it.
 
 ## 10. Scripts and data
 
