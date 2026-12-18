@@ -361,8 +361,8 @@ B_0=-\int_0^1\kappa(r)\,\bigl((r\lambda_0)'(r)-\lambda_0(0)\bigr)\,dr,\qquad
 ```
 
 The response κ has a pole at the vertex, rκ(r) → 2. The pole comes from the corner u, v → 1, where $`(uv)^n`$
-weights large n: the log J of the m = 1 terms is λ₀(0) times the integral of κ. The subtracted kernel $`(r\lambda_0)'-\lambda_0(0)`$ vanishes at r = 0, so the
-bulk pairing converges.
+weights large n: the log J of the m = 1 terms is λ₀(0) times the integral of κ. The subtracted kernel
+$`(r\lambda_0)'-\lambda_0(0)`$ vanishes at r = 0, so the bulk pairing converges.
 
 B₂ has a double integral of the same kind, but the −1 channel's $`(\bar a)_n/(a)_{n+m}`$ brings m!/Γ(m + iω)² where
 the +1 channel has m/(m − 1)!, since a − ā = iω. So its m-sum is a shifted transform of the lapse, not λ₂ itself.
@@ -380,7 +380,8 @@ The B₀ formula above uses the Beta form instead, so w is not needed for the sp
 ### 6.3 The checks
 
 `python3 solver/proof/order3_borel.py check` runs C1–C7 at ω∞ in about 100 s and exits 1 if one fails.
-`controls` runs check once under each `--mutate=NAME`, and each must fail. Floating point (mpmath, 30 digits), so
+`controls` runs check once under each `--mutate=NAME`, and each must fail. All eight do: seven in one `controls` run
+of 2026-12-18 and pfrac, added after it, by `check --mutate=pfrac` (exit 1). Floating point (mpmath, 30 digits), so
 nothing here is an enclosure.
 
 | check | what is compared | result | mutation that must fail it |
@@ -389,11 +390,11 @@ nothing here is an enclosure.
 | C2 | λ_ν as a simplex average against its series, at τ = 0.3 and 0.6 | 6.3×10⁻³² | lapse |
 | C3a | w(τ) in closed form against its defining integral, at τ = 0.2, 0.6, 0.9 | 2.4×10⁻¹⁸ | adjoint |
 | C3b | the moments of w against i!/T_{i+1}, i = 0, 1, 5, 12 | 2.6×10⁻³¹ relative | adjoint |
-| C4 | the Beta form of L_m^(+) against its n-sum, m = 2, 3 | 1.1×10⁻¹² relative | beta |
+| C4 | the Beta form of L_m^(+) against its n-sum, m = 2, 3 | 1.1×10⁻¹² relative | beta, bracket |
 | C5 | the exchange of sums, exactly at J = 40 | 3.5×10⁻³¹ relative | bracket, gen |
-| C6a | partial fractions of the m = 1 summands; the log J coefficient (sympy) | checked symbolically | none (exact) |
+| C6a | partial fractions of the m = 1 summands; the log J coefficient (sympy) | checked symbolically | pfrac |
 | C6b | the +1 vertex's finite part at J = 4000, less its (s − 1/2)/J term, against −4V₊ | 4.7×10⁻⁷ (bar 3.1×10⁻⁶) | vertex |
-| C7 | V₊ + V₋ + B₀ + B₂ against the stored σ₁ | 1.5×10⁻¹⁰ (bar 10⁻⁹) | vertex, drop2 |
+| C7 | V₊ + V₋ + B₀ + B₂ against the stored σ₁ | 1.5×10⁻¹⁰ (bar 10⁻⁹) | vertex, drop2, bracket |
 
 The tails of B₀ and B₂ are extrapolated. Their terms fall like 1/m² with a factor m^(−2iω), so the partial sums to
 m = 800 are fitted by least squares (mpmath QR at 30 digits) in 1/M, …, 1/M⁴ and $`M^{-2i\omega}/M^p`$, p ≤ 3. The fit
@@ -464,9 +465,9 @@ value is λ₀(0) = 1/4, and it multiplies log j. The unnormalised sum is σ₁ 
 term of $`J^{-x/2}e^{x\sigma_1}`$. In the Borel variable t of x, the vertex sits at t = −½ log J: on the real axis,
 and unbounded as J grows. The arc is bounded and lies at Re t > 0.7 (D_entire.md 7.1); in ξ = e^t it is the bounded
 curve from about 2.1 + 0.3i to 1.7 + 3.2i of D_entire.md 7.3. The power ξ^x of D_entire.md 7.3 is this normalisation
-power, and the order-3 structure puts its base at large j, not on a bounded curve. The lapse taken along the characteristics is the transport-exponent map, which D_entire.md 7.3 already
-tested and rejected. A single vertex constant also gives one point, not a cut, as D_entire.md 7.3 says of a single
-exponential factor.
+power, and the order-3 structure puts its base at large j, not on a bounded curve. The lapse taken along the
+characteristics is the transport-exponent map, which D_entire.md 7.3 already tested and rejected. A single vertex
+constant also gives one point, not a cut, as D_entire.md 7.3 says of a single exponential factor.
 
 ### 6.7 Decision: stop test 2 as stated
 
@@ -516,3 +517,6 @@ Two in this section itself:
   the two bulk channels to 1e-11; the lapse kernel peaks at its vertex value 3/8. Writing `order3_borel.py`.
 - 2026-12-18 10:13 UTC: `order3_borel.py` written; check passes (C1–C7, 101 s); compare, kernel and density run.
   M = 3/8 at all three nodes; P1, P2 and P3 fail; decision: stop test 2 at order 3 (6.7). Controls running.
+- 2026-12-18 10:20 UTC: controls pass: each of the eight mutations fails its checks. check_la_sites 0 left,
+  check_numbers 3190 of 3190. No raw output: every number here is reproduced by `order3_borel.py` in minutes.
+  Milestone done; handed back.
