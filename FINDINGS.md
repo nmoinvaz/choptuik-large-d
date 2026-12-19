@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 397 result · 68 negative · 88 correction · 7 retraction · 41 superseded
+58 discovery · 399 result · 68 negative · 88 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f744"></a>F744 | 2026-12-19 | #1302 stage 3 walk on the stretched grid at M' 320: W67-W74 (D 3.0088125 to 3.00859375) pass P1-P4. \|F\| 1.0e-28 to 6.6e-27; margin 7.07e-4 to 6.48e-4, falling 8.4e-6 a point (the 4e-4 bar would be crossed near W104); the parabola starts miss Delta0 by -2.7e-9 to -2.9e-9. Rows in hp/data/stretched_walk.csv. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
+| <a id="f743"></a>F743 | 2026-12-19 | D 100000's ladder record: Delta 1.643997495140069416806709667938901419842, err_sum 2.4e-23. err_resid is the k* bound before its re-converge, 2.32e-23, since the tail's h15 ended at its Delta floor (\|F\| 6.02e-58); err_tail 1.28e-24 fails the checker's 2e-26 bar for the same reason. delta_all.csv now has 195 full solves to D 1e5. The k* re-converge runs on win2. | numerical evidence | Delta(D) large D | [#1098](https://github.com/nmoinvaz/choptuik-large-d/issues/1098) |
 | <a id="f742"></a>F742 | 2026-12-19 | #1239 PR 4: lm_solve's LM steps run on multisolver's lm (Solver.lm_loop, LM_TAU 1e-16; tau 1e-3 stalled at 1.3e-17). lm_check at D 4, M 48: delta, both engines at the root (bound 8.0e-25); far, rust at the root after 5 LM steps while the Python loop stalls 3.4e-8 off; controls jac and state fire. Checked on multisolver 0.5.1. | measured | hp | [#1239](https://github.com/nmoinvaz/choptuik-large-d/issues/1239) |
 | <a id="f739"></a>F739 | 2026-12-19 | #1272 step 6: at M = 7 near the second zero, Newton steps on B5-C7 alone (mode H5) converge quadratically, and alternated with full steps they give full steps 3.1e-3, 7.9e-5, 4.1e-8 (\|s'\|/\|s\|^2 8.2, 6.5). The pilot still fails its rule as written: max\|g\| right after a full step is 3.1e-6, in the harmonic-5/7 rows. M = 7 zero not yet found. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f737"></a>F737 | 2026-12-19 | #1272: second S1 zero in multiprecision (m7_zero_mp.py --M=5, 256 bits): at M = 5 Newton converges to (A, w/w_inf) = (3.6619102406, 1.1029741827), full step 5e-59, inside the winding cell, and it is the zero at radii 0.2 and 0.3 too (step 1e-39; shift control fails). \|F5/F3\| 0.080; \|F7/F5\| 0.081 at it. M = 7 not reached (stall rule). Undecided by #1027's rule. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
