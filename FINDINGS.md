@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 395 result · 66 negative · 88 correction · 7 retraction · 41 superseded
+58 discovery · 396 result · 66 negative · 88 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f739"></a>F739 | 2026-12-19 | #1272 step 6: at M = 7 near the second zero, Newton steps on B5-C7 alone (mode H5) converge quadratically, and alternated with full steps they give full steps 3.1e-3, 7.9e-5, 4.1e-8 (\|s'\|/\|s\|^2 8.2, 6.5). The pilot still fails its rule as written: max\|g\| right after a full step is 3.1e-6, in the harmonic-5/7 rows. M = 7 zero not yet found. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f737"></a>F737 | 2026-12-19 | #1272: second S1 zero in multiprecision (m7_zero_mp.py --M=5, 256 bits): at M = 5 Newton converges to (A, w/w_inf) = (3.6619102406, 1.1029741827), full step 5e-59, inside the winding cell, and it is the zero at radii 0.2 and 0.3 too (step 1e-39; shift control fails). \|F5/F3\| 0.080; \|F7/F5\| 0.081 at it. M = 7 not reached (stall rule). Undecided by #1027's rule. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f735"></a>F735 | 2026-12-19 | #1302: at W66 (D 3.008844) on the stretched grid, M' 384 (mm5, from the resampled seed M' 320 solve, \|F\| 5.68e-28 in 47 min) moves Delta by 6.21e-11 against 8.71e-10 from 256 to 320 (ratio 0.071), and the pulse fields by 2.4e-4, 1.0e-4, 1.1e-4 of their largest against 1.1e-3, 6.2e-4, 6.1e-4 (ratios 0.16-0.22): registered bar 0.3 holds, with slower convergence than at W56. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f734"></a>F734 | 2026-12-19 | #1302: at W56 on the stretched grid, M' 384 (mm5, from the resampled M' 320 state, \|F\| 1.23e-27 in 46 min) moves Delta by 3.18e-11 against 1.76e-9 from 256 to 320 (ratio 0.018), and the pulse fields by 1.6e-4 (p1), 7.2e-5 (p[0]), 7.6e-5 (m[0]) of their largest against 1.2e-3, 7.2e-4, 7.1e-4 (ratios 0.10-0.13): both converge in M', Delta far faster. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
