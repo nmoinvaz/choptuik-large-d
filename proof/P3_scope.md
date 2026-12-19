@@ -60,7 +60,7 @@ alone if the outer rows were not failing.
    and J₅ at ρ = 0.2, J₁ at ξ₁ = 0.3. The harmonic-5 rows then see sensitivities of 3×10¹¹ instead of 3×10¹⁴ and no
    real-leg amplification, which cures the −542 directly; the outer rows are unchanged, so this does not cure the
    −14 alone. Needs lemma 6a(M = 5) at both radii (the vanishing D-jumps at one radius force the whole jump to
-   vanish), which A_lemmas_M.md's 6a already does for M = 3 at ρ₆ₐ = 0.041. Cost: a week (the jump functional applied
+   vanish), which A_lemmas_M.md's 6a already does for M = 3 at ρ₆ₐ = 0.034. Cost: a week (the jump functional applied
    at the arc's end for the inner rows; the leakage L and the tilt recomputed for the mixed Jacobian).
 4. **A higher-order a-priori enclosure.** Cuts the step count several-fold (A_M.md §3) and with it the per-step
    excess; a cost item, not a design fix, unless the excess is dominated by the number of steps.
