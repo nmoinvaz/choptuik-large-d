@@ -19,10 +19,13 @@ with steps of the higher harmonics alone (--modes=H,full,full,full,H,full,H,full
 compare is M = 7 only. The default is M = 7.
 
     python3 m7_zero_mp.py run [--M=7] [--rho=0.12] [--xi1=RHO] [--mixed] [--p=A,wf,B3,C3,B5,C5,B7,C7] [--modes=H,full]
-                              [--max_iters=8] [--resume] --out=data/M7_zero_mp.json --log=RAW/m7_zero_mp.log
-        Newton iterations; modes per iteration, the last one repeated. Stops at the floor (AGENTS.md, Runs): a full
-        step that cuts max|g| by less than 10x while its max|dz| <= 1e-12 ends the run. Writes --out after every
-        iteration. --resume continues from --out's last p_out and history.
+                              [--auto_h=1e-9] [--max_iters=8] [--resume] --out=data/M7_zero_mp.json
+                              --log=RAW/m7_zero_mp.log
+        Newton iterations; modes per iteration, the last one repeated. Mode auto takes the H step while the
+        higher harmonics' Newton correction (the H step) is above --auto_h (default 1e-9), else the full step: far
+        from the zero one H step does not tune them enough for the full step's outer part to be right. Stops at the
+        floor (AGENTS.md, Runs): a full step that cuts max|g| by less than 10x while its max|dz| <= 1e-12 ends the
+        run. Writes --out after every iteration. --resume continues from --out's last p_out and history.
     python3 m7_zero_mp.py check [--M=7] --zero=data/M7_zero_mp.json [--rho=0.2 --xi1=0.3 --mixed]
                                 [--mutate=shift [--tilt=f.json]] [--out=f.json] --log=...
         g and the full Newton step at the stored zero on the given system. PASS iff the full Newton step (of the
@@ -129,6 +132,7 @@ def run(o):
     out, log = o["out"], o.get("log")
     modes = str(o.get("modes", "H,full")).split(",")
     max_iters = int(o.get("max_iters", 8))
+    auto_h = float(o.get("auto_h", 1e-9))
     hist = []
     pstr = o["p"].split(",") if "p" in o else CM.START[M]
     if len(pstr) != M + 1:
@@ -171,6 +175,8 @@ def run(o):
             rec["mode"], rec["p_out"] = "none", list(pstr)
         else:
             mode = modes[min(it, len(modes) - 1)]
+            if mode == "auto":
+                mode = "H" if rec["H_step"] > auto_h else "full"
             step = sH if mode == "H" else sF
             ctx.prec = CM.KPREC
             p = CM.exact_p(pstr)
