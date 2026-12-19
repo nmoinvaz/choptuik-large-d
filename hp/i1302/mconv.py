@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""#1302: how Delta and the pulse fields converge in M' on the stretched grid at W56 (D 3.00915625, map arctan s0 1.94
-L 0.42), from the three converged solves at M' 256, 320 and 384 and the two comparisons of resample_tilted.py
---compare (each solve resampled to the next M' against the solve there).
+"""#1302: how Delta and the pulse fields converge in M' on the stretched grid (map arctan s0 1.94 L 0.42) at a walk
+point, from its three converged solves at M' 256, 320 and 384 and the two comparisons of resample_tilted.py --compare
+(each solve resampled to the next M' against the solve there). Points: W56 (D 3.00915625) and W66 (D 3.00884375).
 
-    python3 i1302/mconv_w56.py RAW [--csv data/stretched_w56_mconv.csv] [--mutate=swap]
+    python3 i1302/mconv.py RAW --point w56|w66 [--csv data/stretched_<point>_mconv.csv] [--mutate=swap]
 
-RAW is a checkout of the raw-data repository with I1302-dh610/stage2, I1302-mac-rs and I1302-mm5/w56r384. Each row:
+RAW is a checkout of the raw-data repository with the point's folders (POINTS below). Each row:
 Delta (the record's 50-digit Delta_str), its change from the previous M' (exact decimals) and that change's ratio to the
 previous one; the comparison's max|d| over each block's largest for p1 (centre), p[0] and m[0] (node 0), and their
 ratios to the previous comparison. Check: each comparison's own Delta line (new - ref, 7 digits) must equal the
@@ -21,9 +21,13 @@ import sys
 from decimal import Decimal, getcontext
 
 getcontext().prec = 60
-RECS = [(256, "I1302-dh610/stage2/a256w56_D3.009156_M256.json", None),
-        (320, "I1302-dh610/stage2/a320w56_D3.009156_M320.json", "I1302-mac-rs/rs320w56.out"),
-        (384, "I1302-mm5/w56r384/r384w56_D3.009156_M384.json", "I1302-mm5/w56r384/cmp384.out")]
+POINTS = {
+    "w56": [(256, "I1302-dh610/stage2/a256w56_D3.009156_M256.json", None),
+            (320, "I1302-dh610/stage2/a320w56_D3.009156_M320.json", "I1302-mac-rs/rs320w56.out"),
+            (384, "I1302-mm5/w56r384/r384w56_D3.009156_M384.json", "I1302-mm5/w56r384/cmp384.out")],
+    "w66": [(256, "I1302-dh610/stage3/seed/a256w66_D3.008844_M256.json", None),
+            (320, "I1302-dh610/stage3/seed/a320w66_D3.008844_M320.json", "I1302-mm5/w66r384/cmp320.out"),
+            (384, "I1302-mm5/w66r384/r384w66_D3.008844_M384.json", "I1302-mm5/w66r384/cmp384.out")]}
 BLOCKS = ("p1", "p[0]", "m[0]")
 COLS = ["M", "Delta", "dDelta", "dDelta_ratio"] + [f"d_{b}" for b in BLOCKS] + [f"d_{b}_ratio" for b in BLOCKS] + [
     "record", "compare"]
@@ -40,9 +44,11 @@ def compare_lines(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("raw")
+    ap.add_argument("--point", required=True, choices=sorted(POINTS))
     ap.add_argument("--csv", default="")
     ap.add_argument("--mutate", default="", choices=["", "swap"])
     a = ap.parse_args()
+    RECS = POINTS[a.point]
     recs = list(RECS)
     if a.mutate == "swap":
         recs[1] = (320, RECS[0][1], RECS[1][2])
@@ -75,7 +81,7 @@ def main():
             w = csv.DictWriter(f, fieldnames=COLS)
             w.writeheader()
             w.writerows(rows)
-    print("mconv_w56:", "PASS" if ok else "FAIL")
+    print(f"mconv {a.point}:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
 
