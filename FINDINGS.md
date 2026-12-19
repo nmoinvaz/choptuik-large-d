@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 393 result · 65 negative · 87 correction · 7 retraction · 41 superseded
+58 discovery · 394 result · 65 negative · 87 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f735"></a>F735 | 2026-12-19 | #1302: at W66 (D 3.008844) on the stretched grid, M' 384 (mm5, from the resampled seed M' 320 solve, \|F\| 5.68e-28 in 47 min) moves Delta by 6.21e-11 against 8.71e-10 from 256 to 320 (ratio 0.071), and the pulse fields by 2.4e-4, 1.0e-4, 1.1e-4 of their largest against 1.1e-3, 6.2e-4, 6.1e-4 (ratios 0.16-0.22): registered bar 0.3 holds, with slower convergence than at W56. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f734"></a>F734 | 2026-12-19 | #1302: at W56 on the stretched grid, M' 384 (mm5, from the resampled M' 320 state, \|F\| 1.23e-27 in 46 min) moves Delta by 3.18e-11 against 1.76e-9 from 256 to 320 (ratio 0.018), and the pulse fields by 1.6e-4 (p1), 7.2e-5 (p[0]), 7.6e-5 (m[0]) of their largest against 1.2e-3, 7.2e-4, 7.1e-4 (ratios 0.10-0.13): both converge in M', Delta far faster. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f733"></a>F733 | 2026-12-19 | #1302: on the stretched grid at W56, the M' 256 solve resampled to 320 differs from the M' 320 solve by up to 1.2e-3 of p1's largest value (7.2e-4 in p[0], m[0]), all in the pulse's high harmonics (peak k 193; below k 50 about 4e-8), while Delta moves 1.8e-9. The M' 320 solve keeps 2.6e-4 to 5.0e-4 of its largest coefficient in k 200-256. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f731"></a>F731 | 2026-12-18 | #360: the M = 7 C2 point certificate is certified (Braaksma's theorem, lemma FP(7)): at Taylor orders 28/16, K(X) in int X on the main box (margins down to +0.909) and the fallback box (+0.991), so g has exactly one simple zero in p(X). A in [2.71923774123696, 2.71923774123697]. The independent review found no rigor defect; checks bit for bit on arm64 macOS. Theorem A(7) still needs H1-H3. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
