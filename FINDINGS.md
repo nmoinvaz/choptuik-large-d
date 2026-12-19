@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 391 result · 65 negative · 87 correction · 7 retraction · 41 superseded
+58 discovery · 392 result · 65 negative · 87 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f733"></a>F733 | 2026-12-19 | #1302: on the stretched grid at W56, the M' 256 solve resampled to 320 differs from the M' 320 solve by up to 1.2e-3 of p1's largest value (7.2e-4 in p[0], m[0]), all in the pulse's high harmonics (peak k 193; below k 50 about 4e-8), while Delta moves 1.8e-9. The M' 320 solve keeps 2.6e-4 to 5.0e-4 of its largest coefficient in k 200-256. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f731"></a>F731 | 2026-12-18 | #360: the M = 7 C2 point certificate is certified (Braaksma's theorem, lemma FP(7)): at Taylor orders 28/16, K(X) in int X on the main box (margins down to +0.909) and the fallback box (+0.991), so g has exactly one simple zero in p(X). A in [2.71923774123696, 2.71923774123697]. The independent review found no rigor defect; checks bit for bit on arm64 macOS. Theorem A(7) still needs H1-H3. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f730"></a>F730 | 2026-12-18 | #1297 merged (main 2bdb068a): hp forms the tilted Taylor step one lane vector at a time and reads 9 series per order on the f64 lanes, not 14. End-to-end Newton step against main: -7.3% of time on arm64 (mm5) and -13.0% on x86 (dh370, spread 0.09-0.45%); bits equal on both; hp_bits passes on Linux, Windows and macOS. | measured | speed | [#1297](https://github.com/nmoinvaz/choptuik-large-d/issues/1297) [#1301](https://github.com/nmoinvaz/choptuik-large-d/issues/1301) |
 | <a id="f727"></a>F727 | 2026-12-18 | #1071: release_ls's Newton-Krylov options, ported into main, reproduce run B of D 1291 h5 on a main build (dh370): released, \|Delta_B - Delta_A\| 1.08e-48 (bar 1e-40), target \|F\| 2.50e-50, 10 NK solves converged in 54 products. With the options off, runs equal main's bit for bit; the control with u's Delta entry dropped fails (a)-(c). | numerical evidence | far-D | [#1071](https://github.com/nmoinvaz/choptuik-large-d/issues/1071) |
