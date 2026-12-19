@@ -15,12 +15,15 @@ radius force the whole jump to vanish (lemma 6a(M), Lemma R of B_tail_M7.md 6); 
 outer Schur complement is about 1e-16 in raw units, so an inner residual spoils the outer step: full steps alternate
 with steps of the higher harmonics alone (--modes=H,full,full,full,H,full,H,full,...; notes/P6_scope.md 8.1).
 
-    python3 m7_zero_mp.py run [--rho=0.12] [--xi1=RHO] [--mixed] [--p=A,wf,B3,C3,B5,C5,B7,C7] [--modes=H,full]
+--M=5 (or 3) runs run, check and structure on that M's system (certify_M.py's, from certify_M.START[M] by default);
+compare is M = 7 only. The default is M = 7.
+
+    python3 m7_zero_mp.py run [--M=7] [--rho=0.12] [--xi1=RHO] [--mixed] [--p=A,wf,B3,C3,B5,C5,B7,C7] [--modes=H,full]
                               [--max_iters=8] [--resume] --out=data/M7_zero_mp.json --log=RAW/m7_zero_mp.log
         Newton iterations; modes per iteration, the last one repeated. Stops at the floor (AGENTS.md, Runs): a full
         step that cuts max|g| by less than 10x while its max|dz| <= 1e-12 ends the run. Writes --out after every
         iteration. --resume continues from --out's last p_out and history.
-    python3 m7_zero_mp.py check --zero=data/M7_zero_mp.json [--rho=0.2 --xi1=0.3 --mixed]
+    python3 m7_zero_mp.py check [--M=7] --zero=data/M7_zero_mp.json [--rho=0.2 --xi1=0.3 --mixed]
                                 [--mutate=shift [--tilt=f.json]] [--out=f.json] --log=...
         g and the full Newton step at the stored zero on the given system. PASS iff the full Newton step (of the
         system used for the steps, and of the xi1 system) is at most 1e-20 in every coordinate. --mutate=shift moves
@@ -54,7 +57,7 @@ from flint import arb, ctx  # noqa: E402
 import flint  # noqa: E402
 import certify_M as CM  # noqa: E402
 
-M = 7
+M = 7                                   # --M sets it
 FLOOR_CUT, FLOOR_DZ = 10.0, 1e-12      # AGENTS.md "Runs": the floor rule
 CHECK_STEP = 1e-20                      # check: largest full Newton step accepted at the stored zero
 SHIFT = "1e-18"                         # check --mutate=shift: the zero moved by this in A (along the tilt)
@@ -128,10 +131,13 @@ def run(o):
     max_iters = int(o.get("max_iters", 8))
     hist = []
     pstr = o["p"].split(",") if "p" in o else CM.START[M]
+    if len(pstr) != M + 1:
+        raise SystemExit(f"--p has {len(pstr)} values; M = {M} takes {M + 1}")
     if "resume" in o and os.path.exists(out):
         with open(out) as fh:
             d = json.load(fh)
-        assert d["path"] == [path[0], CM.ARG[M], path[2], path[3]] and d["mixed"] == mixed, "resume on another system"
+        assert d["path"] == [path[0], CM.ARG[M], path[2], path[3]] and d["mixed"] == mixed and d["M"] == M, \
+            "resume on another system"
         hist = d["history"]
         if d.get("stopped"):
             logline(log, f"resume: {out} already stopped ({d['stopped']}); nothing to do")
@@ -205,6 +211,8 @@ def save(out, path, mixed, hist, stopped):
 def check(o):
     with open(o["zero"]) as fh:
         z = json.load(fh)
+    if z["M"] != M:
+        raise SystemExit(f"{o['zero']} holds an M = {z['M']} zero: pass --M={z['M']}")
     path = set_path(o, "0.2", "0.3")
     mixed = "mixed" in o
     log = o.get("log")
@@ -258,6 +266,8 @@ def check(o):
 
 
 def compare(o):
+    if M != 7:
+        raise SystemExit("compare: hier.py's references are M = 7 zeros only")
     with open(o["zero"]) as fh:
         z = json.load(fh)
     A, wf = float(z["zero"][0]), float(z["zero"][1])
@@ -325,6 +335,10 @@ def main():
         print(__doc__)
         return 2
     o = opts_of(argv)
+    global M
+    M = int(o.get("M", 7))
+    if M not in CM.START or M < 3:
+        raise SystemExit(f"--M={M}: certify_M.START has no M-harmonic start for it")
     return {"run": run, "check": check, "compare": compare, "structure": structure}[argv[0]](o)
 
 
