@@ -52,6 +52,7 @@ I1088-*,pinned_raw,export_delta_all,1,#1088,"form-S direct solves at M 32 (direc
 I1098-mac-a/ladder_records,pinned_raw,export_delta_all,1,#1098,ladder records
 I1098-mm5/ladder/D50000/record,pinned_raw,export_delta_all,1,#1098,ladder record of D 50000
 I1177-win2,pinned_raw,export_delta_all,1,#1177,the two held-out full solves
+I1098-win2/ladder/D100000/record,pinned_raw,export_delta_all,1,#1098,ladder record of D 100000
 I1072-dh370,pinned_raw,export_lowD tau,1,#1072,Delta of the tau-mapped M' 96 and 128 states (RAW_TAU_DELTA)
 I1078-win2,pinned_raw,export_lowD tau,1,#1078,gamma root records at M' 96 and 128 (RAW_TAU)
 I1078-dh370,pinned_raw,export_lowD tau,1,#1078,gamma root record at M' 160 (RAW_TAU)

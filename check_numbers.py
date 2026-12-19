@@ -4264,8 +4264,8 @@ def full_solves():
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
     t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
     t_32k = [(R, "Δ = 1.644217945056575517198659 (error sum 2.5×10⁻²⁵)")]
-    t_n = [(R, "194 full solves, D = 74–5×10⁴"), (P, "reach from $D = 74$ to $5\\times10^4$"),
-           (M, "and by full solves to $D = 5\\times10^4$")]
+    t_n = [(R, "195 full solves, D = 74–10⁵"), (P, "reach from $D = 74$ to $10^5$"),
+           (M, "and by full solves to $D = 10^5$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
     t_held = [(R, "Four held the high harmonics instead")]
     t_low = [(R, "9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 156 from D = 74 to 215")]
@@ -4301,9 +4301,9 @@ def full_solves():
             ("Delta(3.2e4), past 1.6442179450", tail(rows[32000.0]["Delta"], "1.6442179450"),
              tail("1.644217945056575517198659", "1.6442179450"), 1e-24, t_32k),
             ("its error sum", float(rows[32000.0]["err"]), 2.5e-25, 0.1e-25, t_32k),
-            ("full solves with an error sum", len(full), 194, 1, t_n),
+            ("full solves with an error sum", len(full), 195, 1, t_n),
             ("their lowest D", min(float(r["D"]) for r in full), 74.0, 0.01, t_n),
-            ("their highest D", max(float(r["D"]) for r in full), 50000, 1, t_n),
+            ("their highest D", max(float(r["D"]) for r in full), 100000, 1, t_n),
             ("error sum of the fit's 20, smallest", min(e20), 4.7e-26, 0.1e-26, t_err),
             ("error sum of the fit's 20, largest", max(e20), 2.1e-25, 0.1e-25, t_err),
             ("full solves with held harmonics", len(held), 4, 1, t_held),
@@ -4774,7 +4774,7 @@ def table_composition(rows):
     ek = lambda k, *e: [r for r in kind(k) if r["err_kind"] in e]                          # noqa: E731
     D = lambda rs: [float(r["D"]) for r in rs]                                             # noqa: E731
     E = lambda rs: [float(r["err"]) for r in rs]                                           # noqa: E731
-    out = [("delta_all.csv rows", len(rows), 2545, 1, [(Q, "wrote 2295 rows.\nThe table now has 2545:")])]
+    out = [("delta_all.csv rows", len(rows), 2546, 1, [(Q, "wrote 2295 rows.\nThe table now has 2546:")])]
 
     def span(name, k, rows_q, d_lo, d_hi, du_lo, du_hi, t):
         rs = kind(k)
@@ -4796,9 +4796,9 @@ def table_composition(rows):
     out += err("qd kf21 vs cut", ek("qd", "kf21 vs cut"), 31, 2.8e-19, 3.1e-19, 0.1e-19, 0.1e-19, [(Q, "kf21 vs cut 2.8e-19 to 3.1e-19 (31)")])
     out += span("pinned", "pinned", 835, 67.7676, 73.2657, 1e-4, 1e-4, [(Q, "| 835 | 67.7676–73.2657 |")])
     out += err("pinned", kind("pinned"), 835, 9.3e-16, 1.2e-14, 0.1e-16, 0.1e-14, [(Q, "plus the freezing cut, 9.3e-16 to 1.2e-14 |")])[1:]
-    out += span("direct", "direct", 195, 74.0, 50000.0, 0.1, 0.1, [(Q, "| 195 | 74.0–50000.0 |")])
-    tl = [(Q, "ladder err_sum 4.4e-26 to 9.9e-20 (194), held bias 5.3e-10 (1)")]
-    out += err("direct ladder err_sum", [r for r in kind("direct") if r["err_kind"].startswith("ladder err_sum")], 194, 4.4e-26, 9.9e-20,
+    out += span("direct", "direct", 196, 74.0, 100000.0, 0.1, 0.1, [(Q, "| 196 | 74.0–100000.0 |")])
+    tl = [(Q, "ladder err_sum 4.4e-26 to 9.9e-20 (195), held bias 5.3e-10 (1)")]
+    out += err("direct ladder err_sum", [r for r in kind("direct") if r["err_kind"].startswith("ladder err_sum")], 195, 4.4e-26, 9.9e-20,
                0.1e-26, 0.1e-20, tl)
     out += err("direct held bias", [r for r in kind("direct") if r["err_kind"].startswith("held bias")], 1, 5.3e-10, None, 0.1e-10, None, tl)
     out += span("ladder_fit", "ladder_fit", 196, 217.13, 5656.85, 0.01, 0.01, [(Q, "| 196 | 217.13–5656.85 |")])
