@@ -21,9 +21,10 @@ compare is M = 7 only. The default is M = 7.
     python3 m7_zero_mp.py run [--M=7] [--rho=0.12] [--xi1=RHO] [--mixed] [--p=A,wf,B3,C3,B5,C5,B7,C7] [--modes=H,full]
                               [--auto_h=1e-9] [--max_iters=8] [--resume] --out=data/M7_zero_mp.json
                               --log=RAW/m7_zero_mp.log
-        Newton iterations; modes per iteration, the last one repeated. Mode auto takes the H step while the
-        higher harmonics' Newton correction (the H step) is above --auto_h (default 1e-9), else the full step: far
-        from the zero one H step does not tune them enough for the full step's outer part to be right. Stops at the
+        Newton iterations; modes per iteration, the last one repeated. Mode auto takes the H step after a full step
+        and while the higher harmonics' Newton correction (the H step) is above --auto_h (default 1e-9), else the
+        full step: far from the zero one H step does not tune them enough for the full step's outer part to be
+        right, and two full steps in a row do not converge (the outer Schur complement is near 1e-14). Stops at the
         floor (AGENTS.md, Runs): a full step that cuts max|g| by less than 10x while its max|dz| <= 1e-12 ends the
         run. Writes --out after every iteration. --resume continues from --out's last p_out and history.
     python3 m7_zero_mp.py check [--M=7] --zero=data/M7_zero_mp.json [--rho=0.2 --xi1=0.3 --mixed]
@@ -176,7 +177,7 @@ def run(o):
         else:
             mode = modes[min(it, len(modes) - 1)]
             if mode == "auto":
-                mode = "H" if rec["H_step"] > auto_h else "full"
+                mode = "H" if rec["H_step"] > auto_h or (hist and hist[-1]["mode"] == "full") else "full"
             step = sH if mode == "H" else sF
             ctx.prec = CM.KPREC
             p = CM.exact_p(pstr)
