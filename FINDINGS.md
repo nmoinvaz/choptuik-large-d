@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 400 result · 68 negative · 88 correction · 7 retraction · 41 superseded
+58 discovery · 401 result · 68 negative · 88 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f746"></a>F746 | 2026-12-19 | #1302 stage 3 walk at M' 320: W75 (D 3.0085625) and W76 (D 3.00853125) pass P1-P4. \|F\| 6.4e-28 and 9.8e-28; margin 6.399e-4 and 6.314e-4, still falling about 8.4e-6 a point; the parabola starts miss Delta0 by -2.67e-9 and -2.63e-9. Rows in hp/data/stretched_walk.csv. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f745"></a>F745 | 2026-12-19 | hp's Taylor step now packs its scratch series by lane vector (#1306, replaces #1300). One mixed Newton step at M 320 (W37's state), same bits: arm64 (mm5) -7.8% time, 1893.1 s to 1744.6 s; x86 (dh370) +0.9%, 5655.1 s to 5707.6 s, inside the 1.01 bar of #1301's merge rule. | measured | numerics method | [#1300](https://github.com/nmoinvaz/choptuik-large-d/issues/1300) [#1301](https://github.com/nmoinvaz/choptuik-large-d/issues/1301) [#1306](https://github.com/nmoinvaz/choptuik-large-d/issues/1306) |
 | <a id="f744"></a>F744 | 2026-12-19 | #1302 stage 3 walk on the stretched grid at M' 320: W67-W74 (D 3.0088125 to 3.00859375) pass P1-P4. \|F\| 1.0e-28 to 6.6e-27; margin 7.07e-4 to 6.48e-4, falling 8.4e-6 a point (the 4e-4 bar would be crossed near W104); the parabola starts miss Delta0 by -2.7e-9 to -2.9e-9. Rows in hp/data/stretched_walk.csv. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f743"></a>F743 | 2026-12-19 | D 100000's ladder record: Delta 1.643997495140069416806709667938901419842, err_sum 2.4e-23. err_resid is the k* bound before its re-converge, 2.32e-23, since the tail's h15 ended at its Delta floor (\|F\| 6.02e-58); err_tail 1.28e-24 fails the checker's 2e-26 bar for the same reason. delta_all.csv now has 195 full solves to D 1e5. The k* re-converge runs on win2. | numerical evidence | Delta(D) large D | [#1098](https://github.com/nmoinvaz/choptuik-large-d/issues/1098) |
