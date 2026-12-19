@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 396 result · 66 negative · 88 correction · 7 retraction · 41 superseded
+58 discovery · 396 result · 67 negative · 88 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -472,6 +472,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f740"></a>F740 | 2026-12-19 | #1272 step 7: resuming the nested M = 7 schedule, it 4 (max\|g\| 2.1e-15) proposed a full step of 2.9e-4 against the rule's 10\|s\|^2 = 6.3e-8, as Dg there is near singular (equilibrated cond 1.9e19; 3.7e14 and 4.4e15 at the converged zeros). The step clause also misses on both converged runs (7 of 11, 4 of 6 full steps): the rule was wrong. No M = 7 zero yet. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f738"></a>F738 | 2026-12-19 | #1272: second S1 zero at M = 7: from the M = 5 zero with the M = 7 harmonics tuned at radius 0.10, every first step tried (full step, a tenth of it, H step at radius 0.11) raises max\|g\| 1.5e6-1.6e8-fold. The residual is quadratic along the step (\|Q\| 1e-2 against 8.5e-11), whatever the radius. M = 7 not reached; still undecided by #1027's rule. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f725"></a>F725 | 2026-12-18 | #705: with the real zero located in each class by l2 at 20 terms, or removed, no stepped-arc or smooth-arc twin (P0, κ⋆, β − 1) reproduces σ₀–σ₂₂ with 20 terms or fewer at any node (M_min = 23; χ at 22 terms 533–563 located, 335–375 removed; l2 at 20 terms at least 1920 √23), as in the chord class (#702). | numerical evidence | Stokes | [#705](https://github.com/nmoinvaz/choptuik-large-d/issues/705) |
 | <a id="f724"></a>F724 | 2026-12-18 | #1162: the h13 tail at D 20000 from the extrapolated start P (16166226 kernel) took outer 0's target step (\|F\| 7.97e-12, harmonic-13 step 6.84e-12), then its inner solve stalled at \|F\| 1.33e-22 -> 1.29e-22 at lam 0.03125, the floor that --nk_floor_stop ends, until the 24 h cap (rc 124). Whether the h13 outer steps shrink from P is not measured. | numerical evidence | numerics method | [#1162](https://github.com/nmoinvaz/choptuik-large-d/issues/1162) |
