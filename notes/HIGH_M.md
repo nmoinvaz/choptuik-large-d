@@ -90,7 +90,9 @@ forms the dense matrix:
 - **Python.** `Solver.newton_mixed(..., block=None)` uses block storage when M > 128 and the dense path otherwise, so
   every result at M ≤ 128 is unchanged; `block=True` forces it at any M (tangents 1 or 4, `dd_base` with 4; f64 LU
   only). The stored LU (dense or block) serves `chord`, `lu_solve`, `lu_solve_t` and `lu_solve_many`.
-  `Solver.lu_info()` gives the factors' size and, for block storage, the seconds of building and factoring.
+  `Solver.lu_info()` gives the factors' size and, for block storage, the seconds of the staircase LU's fill and of its
+  factorization. Since #523 the fill only copies the columns, which multishoot forms before the factorization (section
+  4, #1040).
   `block_mutate` and `jac_mutate` are the controls and the timing hook of `hp/highm_check.py`.
 - **Not supported in block storage:** the frozen-harmonics layout (`kfreeze` couples the horizon block to p1) and
   the mode matrix (γ). Above M = 128 the dense paths (`jacobian`, `jacobian_f64`, `newton`, `lm_steps`,
@@ -359,6 +361,20 @@ low-D records of raw `I997-dh610/m256.jsonl` (M 256) and `I945-win2/leg/leg_poin
 (`t_jac_its`) is 0.0–0.2 s, in Newton iterations (`t_its`) of 260–273 s and 7137–9737 s. `driver.newton_step`
 (`t_jac`), `highm_check.py` and `highm_check512.py` now read the Jacobian as the call's wall time less the residual,
 factorization and solve, and `hp/step_timing_check.py` checks that reading (#1040).
+
+The check's first form carried the Jacobian's seconds from the dense calls to the block calls at each call's ratio of
+wall to CPU seconds. It failed on a loaded dh610 and on a quiet win2 (raw `I1040-dh610/`, `I1040-win2/`), and on macm3
+(raw `I1040-macm3/`). Its premise was wrong: the same work's CPU seconds move with its wall time, by 60% over three
+dense calls on win2 and by 18% over a run of 20 on macm3, a fanless laptop that slows under sustained load, where each
+call's ratio of CPU to wall seconds stayed fixed. The carry was also biased by the two storages' mean parallelism, by
+-4% to -5% on macm3 and -13% on win2. The check now compares each block call with the dense call next to it, in wall
+seconds, and judges by its 5% bar only where two neighbouring calls of the same work differ by at most the bar. On macm3
+the block call's wall less its entries then matches the dense call's Jacobian entry within 0.5% in the median over the
+pairs (four runs at 4 threads), and its controls fire, `--mutate=tau` among them, which takes the τ derivative, about
+22% of the columns at M 80, out of the block calls. A Newton call also frees the LU it replaces after its timers stop,
+outside every entry, so `newton_step`'s `t_jac` holds that release. On macOS it takes microseconds. On win2 and dh610
+the dense calls that freed a dense LU left 0.0475 s and 0.0098 s outside their entries, against 0.0018–0.0078 s for the
+others; whether that is the release is untested there (check 7).
 
 ## 5. The pilot toward D = 3
 
