@@ -24,9 +24,12 @@ compare is M = 7 only. The default is M = 7.
         Newton iterations; modes per iteration, the last one repeated. Mode auto takes the H step after a full step
         and while the higher harmonics' Newton correction (the H step) is above --auto_h (default 1e-9), else the
         full step: far from the zero one H step does not tune them enough for the full step's outer part to be
-        right, and two full steps in a row do not converge (the outer Schur complement is near 1e-14). Stops at the
-        floor (AGENTS.md, Runs): a full step that cuts max|g| by less than 10x while its max|dz| <= 1e-12 ends the
-        run. Writes --out after every iteration. --resume continues from --out's last p_out and history.
+        right, and two full steps in a row do not converge (the outer Schur complement is near 1e-14). Mode H5
+        takes the Newton step on the harmonics from 5 up (B5-C7 at M = 7) with A, w/w_inf, B3, C3 held. Mode nest
+        takes the H5 step first, after a full step and while the H5 step is above --auto_h, else the full step.
+        Stops at the floor (AGENTS.md, Runs): a full step that cuts max|g| by less than 10x while its max|dz| <=
+        1e-12 ends the run. Writes --out after every iteration. --resume continues from --out's last p_out and
+        history.
     python3 m7_zero_mp.py check [--M=7] --zero=data/M7_zero_mp.json [--rho=0.2 --xi1=0.3 --mixed]
                                 [--mutate=shift [--tilt=f.json]] [--out=f.json] --log=...
         g and the full Newton step at the stored zero on the given system. PASS iff the full Newton step (of the
@@ -57,7 +60,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from flint import arb, ctx  # noqa: E402
+from flint import arb, arb_mat, ctx  # noqa: E402
 import flint  # noqa: E402
 import certify_M as CM  # noqa: E402
 
@@ -90,6 +93,14 @@ def set_path(o, default_rho, default_xi1=None):
 
 def amax(xs, lo=0, hi=None):
     return max([abs(float(arb(x).mid())) for x in xs[lo:hi]] + [0.0])
+
+
+def upper_step(g, Dg, lo=4):
+    """the Newton step on p[lo:] (lo = 4: the harmonics from 5 up) with p[:lo] held, at KPREC"""
+    ctx.prec = CM.KPREC
+    S = list(range(lo, len(g)))
+    st = arb_mat([[arb(Dg[i][j]) for j in S] for i in S]).solve(arb_mat([[arb(g[i])] for i in S]))
+    return [arb(0)] * lo + [-st[k, 0] for k in range(len(S))]
 
 
 def git_head():
@@ -132,6 +143,9 @@ def run(o):
     mixed = "mixed" in o
     out, log = o["out"], o.get("log")
     modes = str(o.get("modes", "H,full")).split(",")
+    if not set(modes) <= {"H", "full", "auto", "H5", "nest"} or (set(modes) & {"H5", "nest"} and M < 5):
+        raise SystemExit(f"--modes={','.join(modes)}: modes are H, full, auto, H5 and nest (H5 and nest need M >= 5)")
+    upper = bool(set(modes) & {"H5", "nest"})
     max_iters = int(o.get("max_iters", 8))
     auto_h = float(o.get("auto_h", 1e-9))
     hist = []
@@ -164,6 +178,11 @@ def run(o):
         msg = (f"it {it}: |g| {gmax:.3e} (outer {rec['g_max_outer']:.2e}, inner {rec['g_max_inner']:.2e}); full step "
                f"outer {rec['full_step_outer']:.2e}, inner {rec['full_step_inner']:.2e}; H step {rec['H_step']:.2e}; "
                f"steps {e['steps']}, {e['sec']:.0f} s")
+        if upper:
+            s5 = upper_step(e["g"], e["Dg"])
+            rec["H5_step"], rec["H5_step_vec"] = amax(s5, 4), [x.str(10) for x in s5]
+            rec["g_max_upper"] = amax(e["g"], 4)
+            msg += f"; H5 step {rec['H5_step']:.2e}, |g| from harmonic 5 up {rec['g_max_upper']:.2e}"
         if hist and hist[-1]["mode"] == "full":
             prev = hist[-1]
             cut = prev["g_max"] / gmax if gmax > 0 else float("inf")
@@ -178,7 +197,9 @@ def run(o):
             mode = modes[min(it, len(modes) - 1)]
             if mode == "auto":
                 mode = "H" if rec["H_step"] > auto_h or (hist and hist[-1]["mode"] == "full") else "full"
-            step = sH if mode == "H" else sF
+            elif mode == "nest":
+                mode = "H5" if rec["H5_step"] > auto_h or (hist and hist[-1]["mode"] == "full") else "full"
+            step = sH if mode == "H" else s5 if mode == "H5" else sF
             ctx.prec = CM.KPREC
             p = CM.exact_p(pstr)
             ctx.prec = CM.KPREC
