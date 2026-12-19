@@ -2,7 +2,7 @@
 """What Solver.step_timing's four entries hold, and the Jacobian read from the Newton call's wall clock (#1040).
 
     cd hp && python3 step_timing_check.py [--state=STATE.npz] [--reps=5] [--threads=2] [--tol=0.05]
-        [--driver=checkout|installed] [--mutate=drop|fill]
+        [--driver=checkout|installed] [--mutate=drop|fill|tau]
 
 At one stored state (default data/lowD_states/highm15_D3.7000_M80.npz, on its own plan): one block and one dense call
 untimed (on macm3 the first block call of a solver ran 4-5% faster against its pair than the later ones), then --reps
@@ -38,7 +38,9 @@ there; 60% and 65% over three calls on a quiet win2, raw I1040-win2), so the che
 seconds.
 Controls: --mutate=drop drops the factorization entry from the sums of checks 1, 2 and 7; checks 1 and 7 must then
 fail (exit 1). --mutate=fill reads newton_step's and the loop's t_jac as their t_fill, the reading before #1040;
-checks 4 and 6 must then fail (exit 1; exit 2 where neighbouring calls differ by over about 90%). On a build before
+checks 4 and 6 must then fail (exit 1; exit 2 where neighbouring calls differ by over about 90%). --mutate=tau makes
+the block calls' columns without the tau derivative (newton_mixed's jac_mutate=1), so their Jacobian is cheaper than C
+by that derivative's share; checks 2 and 4 must then fail (exit 1). On a build before
 #523 the block call's second entry held the Jacobian, so checks 2 and 3 fail there and check 4 passes. A driver whose
 loop records step_timing's second entry as t_jac fails check 6 (--driver=installed with a build of 13 Dec 2026 or
 older).
@@ -104,7 +106,7 @@ def main():
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--tol", type=float, default=0.05)
     ap.add_argument("--driver", choices=("checkout", "installed"), default="checkout")
-    ap.add_argument("--mutate", choices=("drop", "fill"))
+    ap.add_argument("--mutate", choices=("drop", "fill", "tau"))
     a = ap.parse_args()
     drv = load_driver(a.driver)
     kdir, crates = kernel_info()
@@ -124,6 +126,9 @@ def main():
           f"{a.reps} reps" + (f"; --mutate={a.mutate}" if a.mutate else ""), flush=True)
     # the entries a sum adds: all four, or under --mutate=drop all but the factorization's
     keep = (0, 1, 3) if a.mutate == "drop" else (0, 1, 2, 3)
+    # the block calls' options: under --mutate=tau their f64 lanes leave out the tau derivative (newton_mixed's
+    # jac_mutate=1), so their Jacobian is cheaper than the dense calls' C
+    block_kw = dict(block=True, jac_mutate=1) if a.mutate == "tau" else dict(block=True)
 
     def total(e):
         return sum(e[i] for i in keep)
@@ -135,7 +140,7 @@ def main():
     def call(kind):
         """one Newton call in block or dense storage: wall seconds, step_timing's entries, newton_step's info"""
         if kind == "block":
-            out, w = timed(lambda: drv.newton_step(s, zh, zl, "f64", dict(block=True)))
+            out, w = timed(lambda: drv.newton_step(s, zh, zl, "f64", block_kw))
             return dict(wall=w, e=s.step_timing(), info=out[-1])
         _, w = timed(lambda: s.newton_mixed(zh, zl, block=False))
         return dict(wall=w, e=s.step_timing())
@@ -143,7 +148,7 @@ def main():
     def show(label, q):
         print(f"  {label}: wall {q['wall']:8.3f} s; entries (residual, Jacobian, factorization, solve) "
               + " ".join(f"{v:.4f}" for v in q["e"]) + f"; wall - entries {q['wall'] - sum(q['e']):.4f} s"
-              + (f"; {q['freed']} LU freed before in {q['rel']:.4f} s" if "rel" in q else ""), flush=True)
+              + (f"; {q['freed']} LU freed before in {q['rel'] * 1e3:.3f} ms" if "rel" in q else ""), flush=True)
 
     prev = None  # the storage of the LU the solver holds
     for kind in ("block", "dense"):
@@ -237,7 +242,8 @@ def main():
         compare(4, mr, f"the fixed reading: (newton_step's t_jac - C) / wall is {mr:+.2%}, the median over the pairs ("
                 + ", ".join(f"{v:+.1%}" for v in rel) + f"; bar {a.tol:.0%}); t_fill is step_timing's second entry in "
                 f"every call: {same}; t_call holds at least {held:.2%} of the call (bar {1 - CALL_BAR:.1%})"
-                + ("; --mutate=fill reads t_fill as t_jac" if a.mutate == "fill" else ""),
+                + ("; --mutate=fill reads t_fill as t_jac" if a.mutate == "fill" else "")
+                + ("; --mutate=tau: the block calls' columns lack the tau derivative" if a.mutate == "tau" else ""),
                 same and held >= 1 - CALL_BAR)
     f2 = min(q["e"][2] / q["wall"] for q in den)
     verdict(5, f2 > 2 * DENSE_BAR, f"the control can fire: the dense factorization is at least {f2:.2%} of the call "
@@ -260,12 +266,12 @@ def main():
     g7 = (d2["wall"] - total(d2["e"]) - rel7) / d2["wall"]
     verdict(7, abs(g7) <= DENSE_BAR, f"the release: a dense call that frees a dense LU spends {out:.4f} s outside its "
             f"entries ({out / d2['wall']:.2%} of it), and freeing its own LU, of the same size, on its own takes "
-            f"{rel7:.4f} s; the call less its entries and that release is {g7:+.2%} of it (bar {DENSE_BAR:.1%})")
+            f"{rel7 * 1e3:.3f} ms; the call less its entries and that release is {g7:+.2%} of it (bar {DENSE_BAR:.1%})")
     for kind in ("dense", "block"):
         r = [q["rel"] for q in seq if q["freed"] == kind]
         if r:
-            print(f"information: freeing a {kind} LU before a timed call took {min(r):.4f} to {max(r):.4f} s; inside "
-                  f"a Newton call that release is in no entry, and newton_step's t_jac holds it", flush=True)
+            print(f"information: freeing a {kind} LU before a timed call took {min(r) * 1e3:.3f} to {max(r) * 1e3:.3f} "
+                  f"ms; inside a Newton call that release is in no entry, and newton_step's t_jac holds it", flush=True)
     if fails:
         word = "FAIL (checks " + ", ".join(map(str, fails)) + ")"
     elif unjudged:
