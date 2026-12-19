@@ -5,15 +5,14 @@
         [--driver=checkout|installed] [--mutate=drop|fill]
 
 At one stored state (default data/lowD_states/highm15_D3.7000_M80.npz, on its own plan): one block and one dense call
-untimed (a solver's first calls set up its threads' work), then --reps pairs of calls: one f64 Newton call in block
-storage through driver.newton_step (jac "f64", block=True) and one in dense storage (Solver.newton_mixed(block=False)),
-in the order block, dense / dense, block, each timed by the wall clock. Both form the same columns (multishoot's
-f64_columns, f64x4 lanes). The dense call's second entry times them and their writing into the dense matrix: it is C,
-the work that no entry of the block call holds, and each block call is compared with the C of its own pair, the call
-next to it in time. A Newton call frees the LU it replaces after its timers stop, outside every entry, so before each
-timed call the stored LU is freed by a call of its own (Solver.set_horizon_alpha(0), which drops the stored LU and at
-the default 0 changes nothing else), and that release is measured by check 7. Checks, each of which fails the run
-(exit 1):
+untimed (on macm3 the first block call of a solver ran 4-5% faster against its pair than the later ones), then --reps
+pairs of calls: one f64 Newton call in block storage through driver.newton_step (jac "f64", block=True) and one in dense
+storage (Solver.newton_mixed(block=False)), in the order block, dense / dense, block, each timed by the wall clock. Both
+form the same columns (multishoot's f64_columns, f64x4 lanes). The dense call's second entry times them and their
+writing into the dense matrix: it is C, the work that no entry of the block call holds, and each block call is compared
+with the C of its own pair, the call next to it in time. A Newton call frees the LU it replaces after its timers stop,
+outside every entry, so before each timed call the stored LU is freed by a call of its own (Solver.set_horizon_alpha(0),
+which drops the stored LU and at the default 0 changes nothing else). Checks, each of which fails the run (exit 1):
   1. dense closure: in every dense call the four entries sum to the call's wall time within 0.5%;
   2. block closure: a block call's four entries plus its pair's C equal its wall time within --tol (5%; the median
      over the pairs);
@@ -24,20 +23,22 @@ the default 0 changes nothing else), and that release is measured by check 7. Ch
      the call: at least 99.5% of the wall time around newton_step;
   5. the control can fire: the dense call's factorization entry is over twice check 1's bar;
   6. the loop's reading: one step of newton_solve's loop (jac "f64", block storage), from the state moved off its
-     solution by 1e-9, records a t_jac that differs from the dense calls' median C by at most --tol of its t_call,
-     and a t_call of at least 1 - --tol of the wall time around newton_solve;
+     solution by 1e-9, between two dense calls, records a t_jac that differs from their mean C by at most --tol of
+     its t_call, and a t_call of at least 1 - --tol of the wall time around newton_solve;
   7. the release: a dense call made with the previous dense LU still stored holds that LU's release outside its
-     entries: its four entries plus the release of an LU of the same size, timed on its own, sum to its wall time
-     within check 1's bar.
-Checks 2, 4 and 6 compare calls made at different moments, so they hold only as well as the same work takes the same
-time from call to call. The dense calls' second entries are the same work each time, and their spread (the largest
-over the smallest, less 1) bounds what the comparison can resolve: where it is within --tol, checks 2, 4 and 6 judge
-by --tol; where it is not, a difference over --tol plus the spread still fails, and a smaller one is not judged, and
-the run exits 2 unless a check failed. On win2 (raw I1040-win2) those entries spread by 65% on a quiet machine, and
-their CPU seconds by 60%, so a call's CPU seconds do not carry its work to another call either; the check uses neither.
+     entries: its four entries plus the release of its own LU, of the same size, timed on its own, sum to its wall
+     time within check 1's bar.
+Checks 2, 4 and 6 compare calls made at different moments, so they resolve no more than two calls of the same work next
+to each other in time differ by. Where those differ by at most --tol, checks 2, 4 and 6 judge by --tol; where not, a
+difference over --tol plus that change still fails, a smaller one is not judged, and the run exits 2 unless a check
+failed. A slow drift of the machine's speed over the run cancels between neighbours: on macm3 (a fanless laptop) the
+same columns took 1.58 s at the start of a run of 20 calls and 1.85 s at its end, while neighbouring calls differed by
+at most 1.8% (dense) and 3.0% (block; raw I1040-macm3). The work's CPU seconds drift with its wall time (18% and 17%
+there; 60% and 65% over three calls on a quiet win2, raw I1040-win2), so the check does not carry C between calls by CPU
+seconds.
 Controls: --mutate=drop drops the factorization entry from the sums of checks 1, 2 and 7; checks 1 and 7 must then
 fail (exit 1). --mutate=fill reads newton_step's and the loop's t_jac as their t_fill, the reading before #1040;
-checks 4 and 6 must then fail (exit 1), unless the calls spread by more than about 90% (exit 2). On a build before
+checks 4 and 6 must then fail (exit 1; exit 2 where neighbouring calls differ by over about 90%). On a build before
 #523 the block call's second entry held the Jacobian, so checks 2 and 3 fail there and check 4 passes. A driver whose
 loop records step_timing's second entry as t_jac fails check 6 (--driver=installed with a build of 13 Dec 2026 or
 older).
@@ -149,17 +150,34 @@ def main():
         release()
         show(f"warm-up {kind}", call(kind))
         prev = kind
-    blk, den = [], []
+    blk, den, seq = [], [], []
     for r in range(a.reps):
         order = ("block", "dense") if r % 2 == 0 else ("dense", "block")
         for kind in order:
             rel = release()
-            q = dict(call(kind), rel=rel, freed=prev)
+            q = dict(call(kind), rel=rel, freed=prev, kind=kind)
             prev = kind
             (blk if kind == "block" else den).append(q)
+            seq.append(q)
             show(f"rep {r} {kind:5s}", q)
     for p, q in zip(blk, den):
         p["C"] = q["e"][1]
+    # one step of newton_solve's loop from the state moved off its solution, so that the step is taken, between two
+    # dense calls whose mean is its C
+    release()
+    d0 = call("dense")
+    show("loop's dense before", d0)
+    release()
+    yh = zh * (1 + 1e-9)
+    (_, _, hist), w6 = timed(lambda: drv.newton_solve(s, yh, zl, tol=0.0, it_max=1, verbose=False, jac="f64",
+                                                      mixed=dict(block=True), dd_finish=False))
+    release()
+    d1 = call("dense")
+    show("loop's dense after", d1)
+    # check 7's call: a dense call with d1's LU still stored, then its own LU, of the same size, freed on its own
+    d2 = call("dense")
+    show("release dense", d2)
+    rel7 = release()
     fails, unjudged = [], []
 
     def verdict(n, ok, text, judged=True):
@@ -170,8 +188,16 @@ def main():
         elif word == "NOT JUDGED":
             unjudged.append(n)
 
+    def work(q):
+        """a call's Jacobian: the dense call's second entry, the block call's wall less its entries"""
+        return q["e"][1] if q["kind"] == "dense" else q["wall"] - sum(q["e"])
+
+    # the change between two calls of one kind next to each other in time (the same work), and between the loop's
+    # two dense calls
+    steps_ = [abs(work(v) / work(u) - 1) for u, v in zip(seq, seq[1:]) if u["kind"] == v["kind"]]
+    steps_.append(abs(d1["e"][1] / d0["e"][1] - 1))
     cs = [q["e"][1] for q in den]
-    spread = max(cs) / min(cs) - 1
+    spread = max(steps_)
     steady = spread <= a.tol
 
     def compare(n, x, text, also=True):
@@ -184,10 +210,11 @@ def main():
         else:
             verdict(n, False, text, abs(x) > a.tol + spread)
 
-    print(f"repeatability: the dense calls' second entries (the same columns each time) spread by {spread:.2%} "
-          f"({min(cs):.3f} to {max(cs):.3f} s; bar {a.tol:.0%}): checks 2, 4 and 6 judge by "
-          + (f"{a.tol:.0%}" if steady else f"{a.tol:.0%} only within {a.tol + spread:.0%}"), flush=True)
-    gap = max(abs(q["wall"] - total(q["e"])) / q["wall"] for q in den)
+    print(f"repeatability: two calls of one kind next to each other in time differ by at most {spread:.2%} in their "
+          f"Jacobian ({len(steps_)} such pairs, the loop's two dense calls among them; bar {a.tol:.0%}); over the run "
+          f"the dense calls' second entry went from {cs[0]:.3f} to {cs[-1]:.3f} s: checks 2, 4 and 6 judge by "
+          + (f"{a.tol:.0%}" if steady else f"{a.tol:.0%} only past {a.tol + spread:.0%}"), flush=True)
+    gap = max(abs(q["wall"] - total(q["e"])) / q["wall"] for q in den + [d0, d1])
     verdict(1, gap <= DENSE_BAR, f"dense closure: the four entries miss at most {gap:.2%} of a dense call "
             f"(bar {DENSE_BAR:.1%})")
     clo = [(total(p["e"]) + p["C"] - p["wall"]) / p["wall"] for p in blk]
@@ -215,45 +242,35 @@ def main():
     f2 = min(q["e"][2] / q["wall"] for q in den)
     verdict(5, f2 > 2 * DENSE_BAR, f"the control can fire: the dense factorization is at least {f2:.2%} of the call "
             f"(over twice {DENSE_BAR:.1%})")
-    # one step of newton_solve's loop from the state moved off its solution, so that the step is taken
-    release()
-    yh = zh * (1 + 1e-9)
-    (_, _, hist), w = timed(lambda: drv.newton_solve(s, yh, zl, tol=0.0, it_max=1, verbose=False, jac="f64",
-                                                     mixed=dict(block=True), dd_finish=False))
     rec = next((h for h in hist if "lam" in h), None)
     if rec is None or "t_fill" not in rec:
         verdict(6, False, "the loop's reading: newton_solve took no step" if rec is None else
                 f"the loop's reading: {drv.__file__}'s records have no t_fill")
     else:
-        cm = float(np.median(cs))
+        c6 = (d0["e"][1] + d1["e"][1]) / 2
         tj = rec["t_fill"] if a.mutate == "fill" else rec["t_jac"]
-        rl = (tj - cm) / rec["t_call"]
-        held = rec["t_call"] / w
+        rl = (tj - c6) / rec["t_call"]
+        held = rec["t_call"] / w6
         compare(6, rl, f"the loop's reading: (the loop record's t_jac - C) / t_call is {rl:+.2%} (bar {a.tol:.0%}; "
-                f"t_jac {tj:.3f} s, C {cm:.3f} s, the median over the dense calls, t_fill {rec['t_fill']:.4f} s); its "
-                f"t_call {rec['t_call']:.3f} s holds {held:.2%} of the {w:.3f} s call (bar {1 - a.tol:.0%})",
+                f"t_jac {tj:.3f} s, C {c6:.3f} s, the mean of the dense calls before and after it, t_fill "
+                f"{rec['t_fill']:.4f} s); its t_call {rec['t_call']:.3f} s holds {held:.2%} of the {w6:.3f} s call "
+                f"(bar {1 - a.tol:.0%})" + ("; --mutate=fill reads t_fill as t_jac" if a.mutate == "fill" else ""),
                 held >= 1 - a.tol)
-    # two dense calls in a row, the second with the first's LU still stored, then that LU's twin freed on its own
-    release()
-    show("release dense 1", call("dense"))
-    q = call("dense")
-    show("release dense 2", q)
-    rel = release()
-    out = q["wall"] - sum(q["e"])
-    g7 = (q["wall"] - total(q["e"]) - rel) / q["wall"]
+    out = d2["wall"] - sum(d2["e"])
+    g7 = (d2["wall"] - total(d2["e"]) - rel7) / d2["wall"]
     verdict(7, abs(g7) <= DENSE_BAR, f"the release: a dense call that frees a dense LU spends {out:.4f} s outside its "
-            f"entries ({out / q['wall']:.2%} of it), and freeing that LU's twin on its own takes {rel:.4f} s; the call "
-            f"less its entries and the release is {g7:+.2%} of it (bar {DENSE_BAR:.1%})")
+            f"entries ({out / d2['wall']:.2%} of it), and freeing its own LU, of the same size, on its own takes "
+            f"{rel7:.4f} s; the call less its entries and that release is {g7:+.2%} of it (bar {DENSE_BAR:.1%})")
     for kind in ("dense", "block"):
-        r = [q["rel"] for q in blk + den if q["freed"] == kind]
+        r = [q["rel"] for q in seq if q["freed"] == kind]
         if r:
             print(f"information: freeing a {kind} LU before a timed call took {min(r):.4f} to {max(r):.4f} s; inside "
-                  f"a Newton call it is in no entry, and newton_step's t_jac holds it", flush=True)
+                  f"a Newton call that release is in no entry, and newton_step's t_jac holds it", flush=True)
     if fails:
         word = "FAIL (checks " + ", ".join(map(str, fails)) + ")"
     elif unjudged:
-        word = ("NOT JUDGED (checks " + ", ".join(map(str, unjudged)) + f": the same work's time spread by "
-                f"{spread:.0%} between calls)")
+        word = ("NOT JUDGED (checks " + ", ".join(map(str, unjudged)) + f": two calls of the same work next to each "
+                f"other differed by {spread:.0%})")
     else:
         word = "PASS"
     print(f"step_timing_check: {word}", flush=True)
