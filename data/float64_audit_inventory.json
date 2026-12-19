@@ -1800,6 +1800,24 @@
   "closure": 26
  },
  {
+  "check": "m7_enclosure",
+  "confidence": "strong",
+  "line": 5361,
+  "items": 4,
+  "kind": "S",
+  "producers": "solver/proof/certify_M2.py",
+  "imports": "",
+  "command": "python3 certify_M2.py krawczyk --box=A_M2_box_M7_main.json --shrink --hier > logs/A_M2_krawczyk_M7_ord28.log (solver/proof/m7_c2_kit.sh, job krawczyk_main; raw I360-dh610/ord28)",
+  "inputs": "raw",
+  "cost": "",
+  "found_by": "the check",
+  "producer_found": "yes",
+  "reads": "solver/proof/logs/A_M2_krawczyk_M7_ord28.log",
+  "census": "{\"blas\": 25, \"eig\": 17, \"fft\": 15, \"flint_mp\": 280, \"integrate\": 8, \"inv_det\": 22, \"math\": 17, \"poly_eval\": 3, \"polyfit\": 8, \"qr_chol\": 2, \"solve_lu\": 17, \"svd\": 8, \"ufunc_np\": 25}",
+  "note": "added after the audit runs (#360): not yet run under float64_audit.py",
+  "closure": 26
+ },
+ {
   "check": "m3_enclosure",
   "confidence": "strong",
   "line": 3993,

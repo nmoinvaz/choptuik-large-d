@@ -39,7 +39,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md",
-                     "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md")}
+                     "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md", "notes/P6_scope.md")}
 
 # The README's methods, large-D theory and reproduction sections live in these files; a quote checked
 # against "README.md" may sit in any of them.
@@ -5355,6 +5355,23 @@ def m5_enclosure():
             ("A(5) omega/omega_inf, upper end", wh, 0.99922840320657, 1e-14, tw),
             ("A(5) amplitude, lower end", al, 2.7185791892117, 1e-13, ta),
             ("A(5) amplitude, upper end", ah, 2.7185791892118, 1e-13, ta)]
+
+
+@check
+def m7_enclosure():
+    """The M = 7 point certificate's zero (#360): the enclosure, rounded outward, in solver/proof/logs/
+    A_M2_krawczyk_M7_ord28.log (the kit's main box at Taylor orders 28/16), against the README, the paper and
+    notes/P6_scope.md section 8.7"""
+    b = _box_lines("solver/proof/logs/A_M2_krawczyk_M7_ord28.log", "the zero (endpoints rounded outward)")
+    wl, wh = _outward(*b["w/w_inf"], 14)
+    al, ah = _outward(*b["A"], 14)
+    tw = [("README.md", "ω/ω∞ ∈ [1.00002556319903, 1.00002556319904]"),
+          ("paper/math/main.tex", "$\\omega/\\winf \\in [1.00002556319903, 1.00002556319904]$")]
+    ta = [("notes/P6_scope.md", "A ∈ [2.71923774123696, 2.71923774123697]")]
+    return [("A(7) point certificate omega/omega_inf, lower end", wl, 1.00002556319903, 1e-14, tw),
+            ("A(7) point certificate omega/omega_inf, upper end", wh, 1.00002556319904, 1e-14, tw),
+            ("A(7) point certificate amplitude, lower end", al, 2.71923774123696, 1e-14, ta),
+            ("A(7) point certificate amplitude, upper end", ah, 2.71923774123697, 1e-14, ta)]
 
 
 @check
