@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 415 result · 68 negative · 88 correction · 7 retraction · 41 superseded
+58 discovery · 415 result · 68 negative · 89 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -564,6 +564,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f761"></a>F761 | 2026-12-20 | #1307: lean/DSS/M1arb.lean and M1arbWide.lean stopped regenerating byte for byte at 0954b4ad (#1159), which takes Gamma of a ball in krawczyk.normalization from detla.gamma for platform-identical bits. g and J midpoints moved one ulp of 320 bits, radii equal. Both files regenerated; the kernel's check holds, and all 12 instance files regenerate identically on arm64 and x86-64. | correction | Lean | [#1307](https://github.com/nmoinvaz/choptuik-large-d/issues/1307) |
 | <a id="f736"></a>F736 | 2026-12-19 | #1302: the two M' 384 solves at W66 (mm5 from the resampled state, dh610 from map_start) differ in Delta by 5.2e-16, not 1e-20 as registered. Cross-evaluation on mm5: dh610's state gives its own \|F\| 3.87e-27; dh610's plan leaves mm5's \|F\| at 5.68e-28; dh610's chart (h' up to 1.9e-16 apart) raises it to 1.42e-14. The chart's last digits, not the platform or plan. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f732"></a>F732 | 2026-12-19 | #1040: step_timing_check failed on quiet machines because it carried the Jacobian's time by CPU seconds, which move with a laptop's speed (5.93 to 7.02 CPU s over 20 calls on macm3); compared in wall seconds a block call's wall less its entries matches the next dense call to -0.1%. Revised check passes 4 plain runs on macm3; controls drop, fill, tau fail. No quoted cost rests on the old reading. | measured | speed | [#1040](https://github.com/nmoinvaz/choptuik-large-d/issues/1040) |
 | <a id="f729"></a>F729 | 2026-12-18 | #687: P5 step 1's (H_sigma) radii now add the rounding of the 20-digit sigma strings, (1/2 + 1e-3) unit of the 20th digit per part, a bound proved from mpmath's source; at m <= 6 the strings were asked to be exact below their last digit. delta at x_c grows by 2.4-2.5e-15 (of 2.3-3.2e-8); no verdict changes. T0 and the second code's W1 test it; their mutations fire. | conditional | Krawczyk certificates | [#687](https://github.com/nmoinvaz/choptuik-large-d/issues/687) [#353](https://github.com/nmoinvaz/choptuik-large-d/issues/353) |
