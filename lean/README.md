@@ -219,6 +219,6 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/Axioms1305.lean       # #1305 row 7, Proposition 3 with bounded tails: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1305.lean     # #1305 row 7, Proposition 3 with bounded tails: must fail (28 errors)
     cd lean && python3 review/sympy_1305.py              # #1305: the closed forms of the two controls, by sympy; exit 0 (`--mutate=closed_h4` and five more: exit 1)
-    cd lean && lake env lean review/Theorems.lean         # the library's 2679 theorems, as Lean lists them (exit 0)
+    cd lean && lake env lean review/Theorems.lean         # the library's 2703 theorems, as Lean lists them (exit 0)
     cd lean && lake env lean review/Axioms1135cov.lean    # #1135, the 40 theorems no other Axioms file prints: propext, Classical.choice, Quot.sound
     cd lean && python3 review/ci_review.py                # all of the review files above, judged; every theorem printed, and broken or listed in review/coverage.txt; with controls (CI)
