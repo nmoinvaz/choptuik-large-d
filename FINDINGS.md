@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 416 result · 68 negative · 89 correction · 7 retraction · 41 superseded
+58 discovery · 417 result · 68 negative · 89 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f763"></a>F763 | 2026-12-20 | #1302 stage 4 seed: W102's tilted segment re-noded to [0.0025, 0.02] (a new chart alone reached margin 4.4e-4). At M' 320 it converges in 1 Newton call, \|F\| 2.7e-27, margin 1.954e-3 (bar 4e-4). Delta moves -2.67e-10 (bar 1e-9; forecast 1e-11 to 1e-10, miss) and lies 3.1e-11 from W102's M' 384 Delta. The walk W103-W126 started. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f762"></a>F762 | 2026-12-20 | M' check at W102 (D 3.00771875) on the stretched grid: M' 256, 320, 384 converge (\|F\| <= 3.2e-27); d1 -5.16e-9, d2 -2.35e-10, r 0.046 (forecast 0.085: MISS), rate a 0.0482 per harmonic (W66: 0.0412; F2's law predicted 0.0385). M' 320 error estimate -2.47e-10, 1.55x the walk's -1.59e-10 (bar: factor 2). The fields converge slower (ratios 0.15-0.19). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f760"></a>F760 | 2026-12-20 | #1081 item 3: the Lean review now covers the excited M = 3 zeros. Finding 15 confirmed: at the second zero a transposed YJ and a swapped w pass check (all four half-widths are 1e-13, so the weights are 1); two new mutations, YJ columns swapped and w2 x 1000, fire at both zeros. regen_check.sh and reproduce.py take a raw clone; CI run 50650112068 passes. | measured | Lean | [#1081](https://github.com/nmoinvaz/choptuik-large-d/issues/1081) |
 | <a id="f759"></a>F759 | 2026-12-20 | Walk W101-W102 (D 3.00775, 3.00771875) on the stretched grid: \|F\| 2.4e-27 and 3.2e-28, margins 4.14e-4 and 4.06e-4 (bar 4e-4; forecast 4.06e-4 at W102), Delta - Delta0 -1.10e-9 and -1.01e-9; no replan. The walk ends with all 36 points W67-W102 passing P1-P4. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
