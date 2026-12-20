@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The second zero of the truncated inner selection problem at M = 3 and M = 5, against the second zero of S1 from the
-summed amplitude series, in the (A, w/w_inf) plane; and the known zero's M = 3 -> 5 move at the same scale of offsets.
+"""The second zero of the truncated inner selection problem at M = 3, 5 and 7, against the second zero of S1 from the
+summed amplitude series, in the (A, w/w_inf) plane, with a close-up near S1's zero; and the known zero's moves at the
+same scale of offsets.
 
     python3 solver/inner_stokes/plot_second_zero_by_M.py [-o OUT.svg]   (default data/second_zero_by_M.svg)
 
@@ -50,55 +51,87 @@ def draw(stamp):
     for r in R:
         print(f"{r['zero']:7} {r['M']:>3} {float(r['A']):12.6f} {float(r['w_over_winf']):12.6f}  {r['method']}")
     s3 = pick(R, "second", "3", "hier.py")
-    s5 = pick(R, "second", "5", "grid winding + bilinear zero (11x11)")
+    s5 = pick(R, "second", "5", "multiprecision Newton")
+    s7 = pick(R, "second", "7", "grid winding + bilinear zero (5x5")
     si = pick(R, "second", "inf", "S1")
     k3 = pick(R, "known", "3", "hier.py")
     k5 = pick(R, "known", "5", "hier.py")
-
+    k7 = pick(R, "known", "7", "multiprecision Newton")
     svg = Svg(1000)
-    svg.text(16, 24, "From M = 3 to M = 5 the second zero moves toward S₁'s second zero", size=14, fill=INK,
+
+    def pt(r, xm, ym):
+        return xm(float(r["A"])), ym(float(r["w_over_winf"]))
+
+    def cell(r, xm, ym, color):
+        a0, a1 = (float(t) for t in r["cell_A"].split("-"))
+        w0, w1 = (float(t) for t in r["cell_w"].split("-"))
+        rect(svg, xm, ym, a0, a1, w0, w1, color)
+
+    def off(r, ref):
+        return f"({float(r['A']) - float(ref['A']):+.4f}, {float(r['w_over_winf']) - float(ref['w_over_winf']):+.4f})"
+
+    def tip(name, r):
+        return f"{name}: A {float(r['A']):.7f}, w/w_inf {float(r['w_over_winf']):.7f}"
+
+    svg.text(16, 24, "From M = 3 to M = 7 the second zero closes in on S₁'s second zero", size=14, fill=INK,
              weight="bold")
     X, W, H = 90, 800, 260
     y = caption(svg, 16, 52, "a. Second zero",
-                "M = 3 full solve, M = 5 zero of r₁ (winding cell dashed, bilinear zero in it), and S₁'s second zero "
-                "from the summed amplitude series.")
+                "M = 3 full solve, M = 5 Newton zero and M = 7 zero of r₁ (winding cells dashed, the M = 7 zero placed "
+                "by bilinear interpolation), and S₁'s second zero from the summed amplitude series.")
     xm, ym = axes(svg, X, y, W, H, (3.64, 3.79), (1.09, 1.135), "A", "ω/ω∞",
                   xfmt=lambda v: f"{v:.2f}", yfmt=lambda v: f"{v:.3f}")
-    a0, a1 = (float(t) for t in s5["cell_A"].split("-"))
-    w0, w1 = (float(t) for t in s5["cell_w"].split("-"))
-    rect(svg, xm, ym, a0, a1, w0, w1, SERIES[1])
-    p3 = (xm(float(s3["A"])), ym(float(s3["w_over_winf"])))
-    p5 = (xm(float(s5["A"])), ym(float(s5["w_over_winf"])))
-    pi = (xm(float(si["A"])), ym(float(si["w_over_winf"])))
+    cell(s5, xm, ym, SERIES[1])
+    cell(s7, xm, ym, SERIES[2])
+    p3, p5, p7, pi = (pt(r, xm, ym) for r in (s3, s5, s7, si))
     arrow(svg, *p3, *p5, INK_SOFT)
-    marker(svg, "circle", *p3, SERIES[0], f"M 3: A {float(s3['A']):.6f}, w/w_inf {float(s3['w_over_winf']):.6f}")
-    marker(svg, "circle", *p5, SERIES[1], f"M 5: A {float(s5['A']):.6f}, w/w_inf {float(s5['w_over_winf']):.6f}")
+    arrow(svg, *p5, *p7, INK_SOFT)
+    marker(svg, "circle", *p3, SERIES[0], tip("M 3", s3))
+    marker(svg, "circle", *p5, SERIES[1], tip("M 5", s5))
+    marker(svg, "circle", *p7, SERIES[2], tip("M 7", s7))
     marker(svg, "square", *pi, SERIES[-1], f"S1: A ~{float(si['A']):.4f}, w/w_inf {float(si['w_over_winf']):.5f}")
     callout(svg, *p3, "M = 3", dx=-60, dy=-26)
     callout(svg, *p5, "M = 5", dx=60, dy=-40)
-    callout(svg, *pi, "S₁ (M → ∞)", dx=70, dy=24)
-    legend(svg, X + W - 10, y + H - 14, [("M = 3", SERIES[0]), ("M = 5", SERIES[1]), ("S₁, summed series", SERIES[-1])])
+    callout(svg, *pi, "M = 7 and S₁", dx=80, dy=34)
+    legend(svg, X + W - 10, y + H - 14, [("M = 3", SERIES[0]), ("M = 5", SERIES[1]), ("M = 7", SERIES[2]),
+                                         ("S₁, summed series", SERIES[-1])])
     better_hint(svg, X, y, W, H, where="axis", label="larger A")
 
-    d3 = (float(s3["A"]) - float(si["A"]), float(s3["w_over_winf"]) - float(si["w_over_winf"]))
-    d5 = (float(s5["A"]) - float(si["A"]), float(s5["w_over_winf"]) - float(si["w_over_winf"]))
-    y2 = caption(svg, 16, y + H + 62, "b. Known zero, for scale",
-                 f"Its M = 3 → 5 move: {float(k5['A']) - float(k3['A']):+.4f} in A, "
-                 f"{float(k5['w_over_winf']) - float(k3['w_over_winf']):+.4f} in ω/ω∞. The second zero's offsets from "
-                 f"S₁: ({d3[0]:+.3f}, {d3[1]:+.4f}) at M = 3, ({d5[0]:+.3f}, {d5[1]:+.4f}) at M = 5.")
-    xm2, ym2 = axes(svg, X, y2, W, 160, (2.715, 2.73), (0.995, 1.02), "A", "ω/ω∞",
+    H2 = 200
+    y2 = caption(svg, 16, y + H + 62, "b. Near S₁'s zero",
+                 f"Offsets from S₁: {off(s3, si)} at M = 3, {off(s5, si)} at M = 5, {off(s7, si)} at M = 7.")
+    xz, yz = axes(svg, X, y2, W, H2, (3.655, 3.680), (1.094, 1.106), "A", "ω/ω∞",
+                  xfmt=lambda v: f"{v:.3f}", yfmt=lambda v: f"{v:.3f}")
+    cell(s5, xz, yz, SERIES[1])
+    cell(s7, xz, yz, SERIES[2])
+    z5, z7, zi = (pt(r, xz, yz) for r in (s5, s7, si))
+    arrow(svg, *z5, *z7, INK_SOFT)
+    marker(svg, "circle", *z5, SERIES[1], tip("M 5", s5))
+    marker(svg, "circle", *z7, SERIES[2], tip("M 7", s7))
+    marker(svg, "square", *zi, SERIES[-1], f"S1: A ~{float(si['A']):.4f}, w/w_inf {float(si['w_over_winf']):.5f}")
+    callout(svg, *z5, "M = 5", dx=-70, dy=-24)
+    callout(svg, *z7, "M = 7", dx=-80, dy=28)
+    callout(svg, *zi, "S₁", dx=70, dy=-30)
+    better_hint(svg, X, y2, W, H2, where="axis", label="larger A")
+
+    H3 = 160
+    y3 = caption(svg, 16, y2 + H2 + 62, "c. Known zero, for scale",
+                 f"Its moves in (A, ω/ω∞): {off(k5, k3)} from M = 3 to 5, {off(k7, k5)} from M = 5 to 7.")
+    xm3, ym3 = axes(svg, X, y3, W, H3, (2.715, 2.73), (0.995, 1.02), "A", "ω/ω∞",
                     xfmt=lambda v: f"{v:.3f}", yfmt=lambda v: f"{v:.3f}")
-    q3 = (xm2(float(k3["A"])), ym2(float(k3["w_over_winf"])))
-    q5 = (xm2(float(k5["A"])), ym2(float(k5["w_over_winf"])))
+    q3, q5, q7 = (pt(r, xm3, ym3) for r in (k3, k5, k7))
     arrow(svg, *q3, *q5, INK_SOFT)
-    marker(svg, "circle", *q3, SERIES[0], f"known M 3: A {float(k3['A']):.6f}, w/w_inf {float(k3['w_over_winf']):.6f}")
-    marker(svg, "circle", *q5, SERIES[1], f"known M 5: A {float(k5['A']):.6f}, w/w_inf {float(k5['w_over_winf']):.6f}")
-    better_hint(svg, X, y2, W, 160, where="axis", label="larger A")
+    arrow(svg, *q5, *q7, INK_SOFT)
+    marker(svg, "circle", *q3, SERIES[0], tip("known M 3", k3))
+    marker(svg, "circle", *q5, SERIES[1], tip("known M 5", k5))
+    marker(svg, "circle", *q7, SERIES[2], tip("known M 7", k7))
+    better_hint(svg, X, y3, W, H3, where="axis", label="larger A")
     sources = [f"solver/inner_stokes/data/second_zero_by_M.csv at choptuik-large-d {stamp}"]
-    machine = "Solves on an Apple M5 Mac (raw I1272-mac); S₁ from raw I82-win2 via notes/HARMONY.md"
+    machine = ("Solves on an Apple M5 Mac (raw I1272-mac, I1272-mac-mp) and, for the M = 7 grids, an M5 Pro Mac mini "
+               "(raw I1272-mm5-wind); S₁ from raw I82-win2 via notes/HARMONY.md")
     height = footnote(svg, sources, machine,
-                      ["M = 5 second zero: solves stop at r₃ 1e-4 to 1e-2 and r₁ is noisy to 30% next to the zero; "
-                       "located to one cell"], y2 + 160 + 50, REPO)
+                      ["M = 7 second zero: placed in one cell of a 5×5 grid at radius 0.12, where r₁ is 100 to 150 times "
+                       "smaller than near the known zero"], y3 + H3 + 50, REPO)
     return svg.finish(height)
 
 
