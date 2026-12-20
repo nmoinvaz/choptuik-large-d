@@ -94,8 +94,11 @@ Severity is one of *error*, *needs change*, *minor*. There is no *error*.
 
 9. **The generated files do not record the python-flint and FLINT versions** (*needs change*, AGENTS.md "Record the
    python-flint and FLINT versions with every certificate run", §4.5). M1arb, M3cert and M5cert hold digits that arb
-   computed (320 and 768 bits). On the Mac (python-flint 0.9.0, FLINT 3.6.0) the exporter regenerates all 8 files
-   byte for byte. Another FLINT version may give other last digits, and the file would still be valid.
+   computed (320 and 768 bits). On the Mac (python-flint 0.9.0, FLINT 3.6.0) the exporter regenerated all 8 files
+   byte for byte at the review (f0ca75e0). Another FLINT version may give other last digits, and the file would still be
+   valid. From 0954b4ad (#1159) `krawczyk.normalization` takes Gamma of a ball from `detla.gamma` instead of FLINT's
+   `gamma()`, so M1arb and M1arbWide were written again (#1307): the midpoints of g and J move by about 10⁻⁹⁶ relative,
+   the radii are equal, and the old and new balls overlap. The other 6 files did not move.
 
 10. **The regeneration commands are not documented** (*minor*, §4.5). The exporter's docstring gives `capd` and
     `arb` and not `certM` and `certM2`. The header's path comes from `path.split('choptuik-large-d/')[-1]`, so it is
@@ -169,7 +172,7 @@ numpy 2.5.4. Commands from the repository root unless `lean/` is named.
 | `python lean/review/reproduce.py controls` | 23 mutations, all fire |
 | `python lean/review/planted.py WORKDIR` | PASS: in compiles, out and transposed do not |
 | `python lean/review/guard_probe.py` | the table of finding 8 |
-| `bash lean/review/regen_check.sh WORKDIR python` (the exporter on the 4 sources, with and without `--widen=1000000`) | the 8 files of `lean/DSS`, byte for byte |
+| `bash lean/review/regen_check.sh WORKDIR python` (the exporter on the 4 sources, with and without `--widen=1000000`) | the 8 files of `lean/DSS`, byte for byte (since #1307; M1arb and M1arbWide were written again at 0954b4ad's arithmetic) |
 
 `python` is the repository's interpreter with python-flint (on the Mac `/Users/nathan/venv-314/bin/python`).
 
