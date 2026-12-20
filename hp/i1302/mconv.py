@@ -2,9 +2,9 @@
 """#1302: how Delta and the pulse fields converge in M' on the stretched grid (map arctan s0 1.94 L 0.42) at a walk
 point, from its three converged solves at M' 256, 320 and 384 and the two comparisons of resample_tilted.py --compare
 (each solve resampled to the next M' against the solve there). Points: W56 (D 3.00915625), W66 (D 3.00884375) and W102
-(D 3.00771875).
+(D 3.00771875), and W102 re-noded for stage 4 (w102s4: node 0.005 deleted, the tilted segment [0.0025, 0.02]).
 
-    python3 i1302/mconv.py RAW --point w56|w66|w102 [--csv data/stretched_<point>_mconv.csv] [--mutate=swap]
+    python3 i1302/mconv.py RAW --point w56|w66|w102|w102s4 [--csv data/stretched_<point>_mconv.csv] [--mutate=swap]
 
 RAW is a checkout of the raw-data repository with the point's folders (POINTS below). Each row:
 Delta (the record's 50-digit Delta_str), its change from the previous M' (exact decimals) and that change's ratio to the
@@ -31,7 +31,10 @@ POINTS = {
             (384, "I1302-mm5/w66r384/r384w66_D3.008844_M384.json", "I1302-mm5/w66r384/cmp384.out")],
     "w102": [(256, "I1302-dh610/stage3/mcheck/m256w102_D3.007719_M256.json", None),
              (320, "I1302-dh610/stage3/walk/w102s3_D3.007719_M320.json", "I1302-dh610/stage3/mcheck/cmp320.out"),
-             (384, "I1302-dh610/stage3/mcheck/m384w102_D3.007719_M384.json", "I1302-dh610/stage3/mcheck/cmp384.out")]}
+             (384, "I1302-dh610/stage3/mcheck/m384w102_D3.007719_M384.json", "I1302-dh610/stage3/mcheck/cmp384.out")],
+    "w102s4": [(256, "I1302-mm5/s4mcheck/m256s4_D3.007719_M256.json", None),
+               (320, "I1302-dh610/stage4/seed/w102s4_D3.007719_M320.json", "I1302-mm5/s4mcheck/cmp320.out"),
+               (384, "I1302-mm5/s4mcheck/m384s4_D3.007719_M384.json", "I1302-mm5/s4mcheck/cmp384.out")]}
 BLOCKS = ("p1", "p[0]", "m[0]")
 COLS = ["M", "Delta", "dDelta", "dDelta_ratio"] + [f"d_{b}" for b in BLOCKS] + [f"d_{b}_ratio" for b in BLOCKS] + [
     "record", "compare"]
