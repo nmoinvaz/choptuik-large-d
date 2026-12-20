@@ -19,7 +19,7 @@ around the box counts the zeros of the full system inside (with sign), as the M 
     python3 m7_wind.py tune --A=a --w=w (--p=p0,..,p7 | --from=rec.json [--it=K]) --out=pt.json [--log=pt.log]
                        [--M=7] [--rho=0.12] [--tol=1e-14] [--agree=1e-3] [--h_lin=1e-6] [--h5_rel=1e-3]
                        [--max_evals=14] [--prec=256]
-                       [--num_tol=1e-32]
+                       [--num_tol=1e-32] [--num_rate=2.0]
         the tuning at one (A, w). --from takes the start from a tuned record (this script's --out, or a
         m7_zero_mp.py run record at iteration --it): its harmonics plus its last H step, moved along its tilt
         C = -Dg_HH^-1 Dg_Ho by the change of (A, w) (first-order predictor); if a tuned record of the point on the
@@ -88,6 +88,8 @@ def setup(o):
         CM.PREC = int(o["prec"])
     if "num_tol" in o:
         CM.NUM_TOL = float(o["num_tol"])
+    if "num_rate" in o:
+        CM.CL.NUM_RATE = float(o["num_rate"])
     path = MZ.set_path(o, "0.12")
     return MZ, CM, path
 
@@ -176,7 +178,7 @@ def tune(o):
     pstr, src = start_from(o, CM, M, A, w)
     head = MZ.header(path, False)
     head.update({"kind": "m7_wind tune", "A": A, "w": w, "tol": tol, "h5_rel": h5_rel, "h_lin": h_lin, "agree": agree,
-                 "num_tol": CM.NUM_TOL,
+                 "num_tol": CM.NUM_TOL, "num_rate": CM.CL.NUM_RATE,
                  "start": src, "p_start": list(pstr)})
     MZ.logline(log, f"m7_wind tune M {M}: A {A}, w/w_inf {w}; rho {path[2]}, xi1 {path[3]}, prec {CM.PREC}, num_tol "
                     f"{CM.NUM_TOL:g}; start {json.dumps(src)}; {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC")
@@ -256,7 +258,7 @@ def axis(spec):
     return [str(Decimal(a0) + Decimal(st) * k) for k in range(int(n))]
 
 
-TUNE_KEYS = ("M", "rho", "tol", "agree", "h_lin", "h5_rel", "max_evals", "prec", "num_tol")
+TUNE_KEYS = ("M", "rho", "tol", "agree", "h_lin", "h5_rel", "max_evals", "prec", "num_tol", "num_rate")
 
 
 def grid(o):
