@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 406 result · 68 negative · 88 correction · 7 retraction · 41 superseded
+58 discovery · 407 result · 68 negative · 88 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f752"></a>F752 | 2026-12-20 | Stretched-grid walk extension, W91-W92 (D 3.0080625, 3.00803125), M' 320: both pass P1-P4 in one Newton call each, no replan. \|F\| 8.5e-27, 9.6e-27; margin 5.026e-4, 4.938e-4 (bar 4e-4); Delta - parabola start -1.84e-9, -1.77e-9 (bar 1e-7). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f751"></a>F751 | 2026-12-20 | #1302 stage 3 walk at M' 320 ends 24 of 24: W83-W90 (D 3.0083125 to 3.00809375) pass P1-P4 like W67-W82. \|F\| 3.6e-28 to 7.6e-27; margin 5.718e-4 to 5.113e-4, falling about 8.6e-6 a point (the 4e-4 bar near W103); parabola starts miss Delta0 by -2.29e-9 to -1.90e-9. Rows in hp/data/stretched_walk.csv. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f750"></a>F750 | 2026-12-19 | #1302 stage 3 walk at M' 320: W81 (D 3.008375) and W82 (D 3.00834375) pass P1-P4. \|F\| 1.6e-27 and 2.6e-27; margin 5.889e-4 and 5.803e-4, falling about 8.6e-6 a point; the parabola starts miss Delta0 by -2.39e-9 and -2.34e-9. Rows in hp/data/stretched_walk.csv. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f749"></a>F749 | 2026-12-19 | gamma at D 3.00915625 (W56), M 384, on B384's state 5: 0.11035363960574748884 (4 steps, mode residual 6.6e-24, \|F\| 1.4e-27 after two Newton steps). It is -2.19e-6 (-2.0e-5 relative) from the M 320 reading (F702), where Delta differs by -7.6e-6 between the two states: the uniform grid's M 320 truncation (F716) sets gamma's M error near the wall. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
