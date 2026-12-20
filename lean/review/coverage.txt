@@ -16,6 +16,10 @@
 target DSS.Krawczyk.Review.wrong1 DSS.Krawczyk.M1capd_check
 target DSS.Krawczyk.Review.wrong2 DSS.Krawczyk.M3cert_check
 target DSS.Krawczyk.Review.wrong3 DSS.Krawczyk.M5cert_check
+target DSS.Krawczyk.Review.wrong4 DSS.Krawczyk.M3exc1_check
+target DSS.Krawczyk.Review.wrong5 DSS.Krawczyk.M3exc2_check
+target DSS.Krawczyk.Review.wrong6 DSS.Krawczyk.M3exc1Wide_check_fails
+target DSS.Krawczyk.Review.wrong7 DSS.Krawczyk.M3exc2Wide_check_fails
 target DSS.Review1130.wrongA DSS.MomentumConstraint.formA_identity
 target DSS.Review1130.wrongS DSS.MomentumConstraint.formS_identity
 target DSS.Review1130.wrongBand DSS.FactoredFormS.band_det
@@ -400,7 +404,7 @@ unbroken DSS.FactoredBand1.splitY_splitB rows-37-39
 unbroken DSS.FactoredBand1.split_gap rows-37-39
 unbroken DSS.FactoredBand1.split_onto rows-37-39
 
-# rows-1-17-24 Rows 1, 17, 24 (#1077), the certificates: MustFail.lean breaks the three Krawczyk verdicts.
+# rows-1-17-24 Rows 1, 17, 24 (#1077), the certificates: MustFail.lean breaks seven Krawczyk verdicts.
 unbroken DSS.Krawczyk.BoxData.toBox_apply rows-1-17-24
 unbroken DSS.Krawczyk.Data.C_nonneg rows-1-17-24
 unbroken DSS.Krawczyk.Data.check_spec rows-1-17-24
@@ -430,13 +434,9 @@ unbroken DSS.Krawczyk.M3certWide_check_fails rows-1-17-24
 unbroken DSS.Krawczyk.M3cert_detY rows-1-17-24
 unbroken DSS.Krawczyk.M3cert_nonvacuous rows-1-17-24
 unbroken DSS.Krawczyk.M3cert_unique_simple_zero rows-1-17-24
-unbroken DSS.Krawczyk.M3exc1Wide_check_fails rows-1-17-24
-unbroken DSS.Krawczyk.M3exc1_check rows-1-17-24
 unbroken DSS.Krawczyk.M3exc1_detY rows-1-17-24
 unbroken DSS.Krawczyk.M3exc1_nonvacuous rows-1-17-24
 unbroken DSS.Krawczyk.M3exc1_unique_simple_zero rows-1-17-24
-unbroken DSS.Krawczyk.M3exc2Wide_check_fails rows-1-17-24
-unbroken DSS.Krawczyk.M3exc2_check rows-1-17-24
 unbroken DSS.Krawczyk.M3exc2_detY rows-1-17-24
 unbroken DSS.Krawczyk.M3exc2_nonvacuous rows-1-17-24
 unbroken DSS.Krawczyk.M3exc2_unique_simple_zero rows-1-17-24
