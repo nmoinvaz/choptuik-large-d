@@ -443,8 +443,10 @@ def read(o):
         print(f"[mutated: offset, box from column {i0}, so the winding cell {wind[0][0]} is outside]")
         cells = cells_in(i0, i1, j0, j1)
         wind = [c for c in cells if c[1]]
-    print(f"box i {i0}-{i1} (A {pts[(i0, j0)]['A']}-{pts[(i1, j0)]['A']}), j {j0}-{j1} "
-          f"(w {pts[(i0, j0)]['w']}-{pts[(i0, j1)]['w']})")
+    col = {i: r["A"] for (i, j), r in pts.items()}
+    row = {j: r["w"] for (i, j), r in pts.items()}
+    print(f"box i {i0}-{i1} (A {col.get(i0, '?')}-{col.get(i1, '?')}), j {j0}-{j1} "
+          f"(w {row.get(j0, '?')}-{row.get(j1, '?')})")
     # phase steps between all neighbours in the box
     big, where = 0.0, None
     for i in range(i0, i1 + 1):
@@ -457,7 +459,7 @@ def read(o):
     wb, bstep = box(i0, i1, j0, j1)
     for (c, n, st) in cells:
         if n:
-            print(f"   cell {c} A {pts[c]['A']}, w {pts[c]['w']}: winding {n:+d}, largest step {math.degrees(st):.1f} deg")
+            print(f"   cell {c} A {col[c[0]]}, w {row[c[1]]}: winding {n:+d}, largest step {math.degrees(st):.1f} deg")
     print(f"   cells {len(cells)} ({sum(1 for c in cells if c[1] is None)} incomplete), winding cells {len(wind)}, "
           f"sum {sum(c[1] or 0 for c in cells):+d}")
     print(f"   box winding {wb if wb is None else f'{wb:+d}'}; largest phase step {math.degrees(big):.1f} deg "
