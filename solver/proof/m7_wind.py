@@ -5,16 +5,20 @@ the multiprecision numerics of m7_zero_mp.py (certify_M.numerics_point: Taylor o
 
 At a fixed (A, w/w_inf) the harmonics B3..CM are tuned by Newton steps on the inner conditions (rows 2..M of g) with
 (A, w) held, nested as hier.py's levels: an H step (all harmonics), then H5 steps (B5..CM, with B3, C3 held) while
-the H5 step is above --h5_rel times the last H step (default 1e-3), then the next H step. Plain H steps alone leave
-the linear range at M = 7 (#1272 step 5), since harmonics 5 and 7 turn a move of B3, C3 into large second-order
-residuals. Tuned when the H step is at most --tol (default 1e-14). Then
+the H5 step is above --h5_rel times the last H step (default 1e-3), then the next H step, as long as the H step is
+above --h_lin (default 1e-6); below it, H steps only. Large plain H steps leave the linear range at M = 7 (#1272 step
+5), since harmonics 5 and 7 turn a move of B3, C3 into large second-order residuals. Tuned when the H step is at most
+--tol (default 1e-14) and r1 differs from the previous evaluation's by at most --agree (default 1e-3) of |r1|. The
+rows from harmonic 5 up have gains near 1e5, so |g| right after a step can rise while the step contracts; the
+criterion is the step and r1, not |g|. Then
     r1 = g_o + Dg_oH sH        (the outer conditions, rows 0 and 1, with the last H step's linear change added)
 is the value of the outer residual on the tuned manifold to second order in sH. Its winding around each grid cell and
 around the box counts the zeros of the full system inside (with sign), as the M = 5 count of #1272 did
 (raw I1272-mac/m5: grid5.py, gridM.py, bilin.py).
 
     python3 m7_wind.py tune --A=a --w=w (--p=p0,..,p7 | --from=rec.json [--it=K]) --out=pt.json [--log=pt.log]
-                       [--M=7] [--rho=0.12] [--tol=1e-14] [--h5_rel=1e-3] [--max_evals=14] [--prec=256]
+                       [--M=7] [--rho=0.12] [--tol=1e-14] [--agree=1e-3] [--h_lin=1e-6] [--h5_rel=1e-3]
+                       [--max_evals=14] [--prec=256]
                        [--num_tol=1e-32]
         the tuning at one (A, w). --from takes the start from a tuned record (this script's --out, or a
         m7_zero_mp.py run record at iteration --it): its harmonics plus its last H step, moved along its tilt
@@ -137,10 +141,12 @@ def tune(o):
     A, w = str(o["A"]), str(o["w"])
     out, log = o["out"], o.get("log")
     tol, h5_rel = float(o.get("tol", 1e-14)), float(o.get("h5_rel", 1e-3))
+    h_lin, agree = float(o.get("h_lin", 1e-6)), float(o.get("agree", 1e-3))
     max_evals = int(o.get("max_evals", 14))
     pstr, src = start_from(o, CM, M, A, w)
     head = MZ.header(path, False)
-    head.update({"kind": "m7_wind tune", "A": A, "w": w, "tol": tol, "h5_rel": h5_rel, "num_tol": CM.NUM_TOL,
+    head.update({"kind": "m7_wind tune", "A": A, "w": w, "tol": tol, "h5_rel": h5_rel, "h_lin": h_lin, "agree": agree,
+                 "num_tol": CM.NUM_TOL,
                  "start": src, "p_start": list(pstr)})
     MZ.logline(log, f"m7_wind tune M {M}: A {A}, w/w_inf {w}; rho {path[2]}, xi1 {path[3]}, prec {CM.PREC}, num_tol "
                     f"{CM.NUM_TOL:g}; start {json.dumps(src)}; {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC")
@@ -156,16 +162,21 @@ def tune(o):
                "g_upper": MZ.amax(g, 4), "H_step": hs, "H5_step": h5,
                "r1": [x.mid().str(25, radius=False) for x in r1], "g_o": [x.str(20, radius=False) for x in g[:2]],
                "steps": e["steps"], "sec": e["sec"]}
-        if hs <= tol:
+        if hist:
+            z0 = complex(float(hist[-1]["r1"][0]), float(hist[-1]["r1"][1]))
+            z1 = complex(float(rec["r1"][0]), float(rec["r1"][1]))
+            rec["r1_change"] = abs(z1 - z0) / abs(z1)
+        if hs <= tol and rec.get("r1_change", 1.0) <= agree:
             mode, status = "done", "converged"
-        elif prev == "H" or h5 > h5_rel * (last if last is not None else hs):
+        elif hs > h_lin and (prev == "H" or h5 > h5_rel * (last if last is not None else hs)):
             mode = "H5"
         else:
             mode = "H"
         rec["mode"] = mode
         hist.append(rec)
+        chg = f" (change {rec['r1_change']:.1e})" if "r1_change" in rec else ""
         MZ.logline(log, f"k {k}: |g| {rec['g_max']:.3e} (outer {rec['g_outer']:.2e}, from 5 up {rec['g_upper']:.2e}); "
-                        f"H step {hs:.2e}, H5 step {h5:.2e}; r1 {float(r1[0].mid()):+.6e} {float(r1[1].mid()):+.6e}; "
+                        f"H step {hs:.2e}, H5 step {h5:.2e}; r1 {float(r1[0].mid()):+.6e} {float(r1[1].mid()):+.6e}{chg}; "
                         f"steps {e['steps']}, {e['sec']:.0f} s -> {mode}")
         d = dict(head)
         d.update({"status": status if mode == "done" else "running", "evals": k + 1, "sec": time.time() - t0,
@@ -215,7 +226,7 @@ def axis(spec):
     return [str(Decimal(a0) + Decimal(st) * k) for k in range(int(n))]
 
 
-TUNE_KEYS = ("M", "rho", "tol", "h5_rel", "max_evals", "prec", "num_tol")
+TUNE_KEYS = ("M", "rho", "tol", "agree", "h_lin", "h5_rel", "max_evals", "prec", "num_tol")
 
 
 def grid(o):
