@@ -20,10 +20,15 @@ compares them with the saved certificate data by two routes:
                                         [0][0] at which the verdict flips
     python3 reproduce.py controls       every mutation below must make its comparison fail; exit 0 iff all fire
     python3 reproduce.py capd|arb|m3|m5 [--mutate=NAME] [--route=exact|arb]
+    python3 reproduce.py all|controls|mirror|x1|x2 --raw=ROOT
+                                        with the root of a clone of the raw-data repository (choptuik-large-d-raw), the
+                                        two excited M = 3 instances (#1079, #1081) too: x1 = M3exc1 and x2 = M3exc2, from
+                                        their box and point runs there. Their Lean headers must name the sha256 of the
+                                        files read. Without --raw nothing about them is read or printed.
 
 Mutations (applied to the data read from the Lean file, i.e. what a wrong exporter would have written):
   transposeJ, swapg, negg (2 unknowns); transposeY, negY, swapY (rows 0 and 1 of Y), transposeYJ, swapYJ (rows 2
-  and 3 of YJ), swapw (w_1 and w_2), perturbY=K (Y[0][0] times 1 + 2^-K).
+  and 3 of YJ), swapw (w_1 and w_2), perturbY=K (Y[0][0] times 1 + 2^-K), scalew (w_3 doubled), sha (a digit of the box's sha256 in the header).
 Run with the repository's Python (python-flint is needed for the arb route only).
 """
 import json
@@ -39,6 +44,21 @@ SRC = {"capd": ("M1capd", os.path.join(PROOF, "capd_check", "results", "capd_enc
        "arb": ("M1arb", os.path.join(PROOF, "validated_int_krawczyk_1e-9.json")),
        "m3": ("M3cert", os.path.join(PROOF, "data", "A_M_box_M3_1e-10.json")),
        "m5": ("M5cert", os.path.join(PROOF, "data", "A_M2_box_M5_1e-10.json"))}
+
+# The excited M = 3 zeros: the box and point runs are raw output, in the raw-data repository; --raw=ROOT names its clone.
+EXC = {"x1": ("M3exc1", "I1079-macm3/levers/data/A_M_box_M3x1E2_h1e-12_w1e-13.json",
+              "I1079-macm3/levers/data/A_M_point_M3x1E2.json"),
+       "x2": ("M3exc2", "I1081-dh610/record_c/A_M_box_M3x2E2_h1e-13_w1e-13.json",
+              "I1081-dh610/record_c/A_M_point_M3x2E2.json")}
+POINT = {}                     # key -> the point run (g(p^) and Y), filled by use_raw
+BOX3 = ("m3", "x1", "x2")      # the instances made by certify_M.py
+
+
+def use_raw(root):
+    for key, (name, box, point) in EXC.items():
+        SRC[key] = (name, os.path.join(root, box))
+        POINT[key] = os.path.join(root, point)
+    CONTROLS.extend(EXC_CONTROLS)
 
 
 # ---------------------------------------------------------------- the Lean files, read back
@@ -57,6 +77,7 @@ def read_lean(name):
     fields = {k: _fr(v) for k, v in fields.items()}
     fields["proves"] = "true" if f"{name}.check = true" in txt else ("false" if f"{name}.check = false" in txt else "?")
     fields["sha256"] = re.search(r"sha256 ([0-9a-f]{64})", txt).group(1)
+    fields["shas"] = re.findall(r"sha256 ([0-9a-f]{64})", txt)       # the point run's first, then the box run's
     return fields
 
 
@@ -141,7 +162,10 @@ def flip_factor(d, chk, key):
 def mirror():
     ok = True
     print("Lean `check` mirrored in exact rationals (row value: must be < 1 for every row)")
-    for name in ("M1capd", "M1capdWide", "M1arb", "M1arbWide", "M3cert", "M3certWide", "M5cert", "M5certWide"):
+    names = ["M1capd", "M1capdWide", "M1arb", "M1arbWide", "M3cert", "M3certWide", "M5cert", "M5certWide"]
+    if POINT:                                                # --raw: the excited instances too
+        names += [n + w for n, _, _ in EXC.values() for w in ("", "Wide")]
+    for name in names:
         d = read_lean(name)
         two = "J" in d
         v, rows = (check2 if two else checkN)(d)
@@ -181,6 +205,10 @@ def mutate(d, mut):
         e["YJ"] = d["YJ"][:2] + [d["YJ"][3], d["YJ"][2]] + d["YJ"][4:]
     elif mut == "swapw":
         e["w"] = [d["w"][0], d["w"][2], d["w"][1]] + d["w"][3:]
+    elif mut == "scalew":
+        e["w"] = d["w"][:2] + [2 * d["w"][2]] + d["w"][3:]
+    elif mut == "sha":
+        e["shas"] = d["shas"][:-1] + [d["shas"][-1][:-1] + ("0" if d["shas"][-1][-1] != "0" else "1")]
     elif mut.startswith("perturbY="):
         e["Y"][0][0] = d["Y"][0][0] * (1 + Fr(1, 2 ** int(mut.split("=")[1])))
     else:
@@ -248,8 +276,9 @@ def layout(M):
     return odd, n
 
 
-def exact_products(bx, Y, w):
-    """exact interval values of Y g(0) and of the enclosure of Y Dgt over the box, from the JSON and Y alone"""
+def exact_products(bx, Y, w, pt=None):
+    """exact interval values of Y g(0) and of the enclosure of Y Dgt over the box, from the JSON and Y alone; with a
+    point run pt, Y g(0) is from its centre set (as certify_M.krawczyk_test) and Y Dgt from the box run's columns"""
     M = bx["M"]
     m = M + 1
     odd, n = layout(M)
@@ -290,7 +319,9 @@ def exact_products(bx, Y, w):
             out.append([add(dot(Yl[i], ck), dot(YlQ[i], qk)) for i in range(m)])
         return [[out[k][i] for k in range(ncol)] for i in range(m)]        # [i][k]
 
-    Yg = [r[0] for r in setval([[v] for v in S["c"]], S["Q"], [[x] for x in S["q"]], 1)]
+    P = pt["sets"] if pt is not None else S
+    assert len(P["c"]) == n and len(P["Q"]) == 2 * n
+    Yg = [r[0] for r in setval([[v] for v in P["c"]], P["Q"], [[x] for x in P["q"]], 1)]
     G1 = setval(S["cV"], S["QV"], S["qV"], m)
     if "cW" not in S:
         return Yg, G1
@@ -326,12 +357,29 @@ def contain(Lv, Ev, what, bad, stats):
         bad.append(f"{what}: the Lean interval is {ex:.2e} wider than the exact one (relative)")
 
 
+def sha_of(path):
+    import hashlib
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def check_point(L, boxpath, pointpath, bx, pt, bad):
+    """the point and box runs are of the same chart, and the Lean header names the files read (sha256 of each)"""
+    for k in ("p", "M", "path"):
+        same(pt[k], bx[k], f"point and box runs differ in {k}", bad)
+    same(pt.get("orders"), bx.get("orders"), "point and box runs at different Taylor orders", bad)
+    same(L["shas"], [sha_of(pointpath), sha_of(boxpath)], "the sha256 of the point and box files in the Lean header", bad)
+
+
 def run_box_exact(key, mut=None):
     name, path = SRC[key]
     L = mutate(read_lean(name), mut)
     bx = json.load(open(path))
     m = bx["M"] + 1
     bad, stats = [], []
+    pt = None
+    if key in POINT:
+        pt = json.load(open(POINT[key]))
+        check_point(L, path, POINT[key], bx, pt, bad)
     ws = widths_of(bx)
     same(L["w"], ws, "w is not (h, h, w3, w3, ...) of the run", bad)
     same(L["xhat"], [Fr(0)] * m, "the chart centre is not 0", bad)
@@ -343,7 +391,7 @@ def run_box_exact(key, mut=None):
         cov.append(float(hi / L["w"][j] - 1))
         if not (lo <= -L["w"][j] and L["w"][j] <= hi):
             bad.append(f"w[{j}] exceeds the stored half-width of the run")
-    Yg, YJ = exact_products(bx, L["Y"], L["w"])
+    Yg, YJ = exact_products(bx, L["Y"], L["w"], pt)
     for i in range(m):
         contain(L["Yg"][i], Yg[i], f"Yg[{i}]", bad, stats)
         for j in range(m):
@@ -428,15 +476,19 @@ def run_box_arb(key, mut=None):
     bx = json.load(open(path))
     m = bx["M"] + 1
     bad = []
-    if key == "m3":
+    pt = json.load(open(POINT[key])) if key in POINT else None
+    if key in BOX3:
         import certify_M as CM
-        res = CM.krawczyk_test(bx, verbose=False)
+        res = CM.krawczyk_test(bx, pt, verbose=False)
         Yg, YJ = res["Yg"], res["YJ"]
         # Y is not returned by krawczyk_test: the same statements as its pt = None branch
         ctx.prec = CM.KPREC
         ell = CM.jump_rows(CM.CS.SysM(bx["M"]), None)
         c, Q, q, varb = CM.CL.load_lohner(bx["sets"])
         D0 = arb_mat(CM.apply_var(ell, varb))
+        if pt is not None:                              # g(p^) and Y from the point run, as krawczyk_test
+            c, Q, q, varp = CM.CL.load_lohner(pt["sets"])
+            D0 = arb_mat(CM.apply_var(ell, varp)) * arb_mat(CM.T_matrix([[arb(x) for x in r] for r in bx["C"]], bx["M"]))
         Yb = arb_mat([[arb(D0[i, j].mid()) for j in range(m)] for i in range(m)]).inv()
         Y = [[arb(Yb[i, j].mid()) for j in range(m)] for i in range(m)]
         # this Y must give krawczyk_test's products back, midpoint and radius bit for bit
@@ -474,6 +526,8 @@ def run_box_arb(key, mut=None):
 
 ROUTES = {"capd": [("exact", run_capd)], "arb": [("arb", run_arb)],
           "m3": [("exact", lambda mut=None: run_box_exact("m3", mut)), ("arb", lambda mut=None: run_box_arb("m3", mut))],
+          "x1": [("exact", lambda mut=None: run_box_exact("x1", mut)), ("arb", lambda mut=None: run_box_arb("x1", mut))],
+          "x2": [("exact", lambda mut=None: run_box_exact("x2", mut)), ("arb", lambda mut=None: run_box_arb("x2", mut))],
           "m5": [("exact", lambda mut=None: run_box_exact("m5", mut)), ("arb", lambda mut=None: run_box_arb("m5", mut))]}
 
 CONTROLS = [("capd", "exact", "transposeJ"), ("capd", "exact", "swapg"), ("capd", "exact", "negg"),
@@ -484,6 +538,11 @@ CONTROLS = [("capd", "exact", "transposeJ"), ("capd", "exact", "swapg"), ("capd"
             ("m5", "exact", "transposeY"), ("m5", "exact", "negY"), ("m5", "exact", "swapY"),
             ("m5", "exact", "transposeYJ"), ("m5", "exact", "swapYJ"), ("m5", "exact", "swapw"),
             ("m5", "exact", "perturbY=30"), ("m5", "arb", "transposeY"), ("m5", "arb", "perturbY=760")]
+# swapw is no control at x2: its h and w_3 are both 1e-13, so the swap changes nothing; scalew does
+EXC_CONTROLS = [(k, r, m) for k in EXC for r, m in
+                (("exact", "transposeY"), ("exact", "negY"), ("exact", "swapY"), ("exact", "transposeYJ"),
+                 ("exact", "swapYJ"), ("exact", "scalew"), ("exact", "perturbY=30"), ("exact", "sha"),
+                 ("arb", "transposeY"), ("arb", "perturbY=760"))] + [("x1", "exact", "swapw")]
 # The exact route sees a relative change of Y[0][0] down to 2^-40 and not 2^-60 (arb's balls are about 1e-7 wider
 # than the exact intervals, relatively); the arb route compares Y bit for bit.
 
@@ -510,6 +569,8 @@ def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     o = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--") and "=" in x)
     cmd = a[0] if a else ""
+    if "raw" in o:
+        use_raw(o["raw"])
     if cmd == "mirror":
         return 0 if mirror() else 1
     if cmd == "controls":
