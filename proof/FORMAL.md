@@ -174,6 +174,56 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 38 | Band 1's operator (FACTORED_FORM_S.md §2; `derive_band1.py` check 3, its ε¹ part) | L[E_N f] = E_N L_E[f] for a first-order operator L in (t, θ) with arbitrary coefficient functions, L_E being L with d/dt → d/dt + N/(t (1 − t)); the ε-derivative at 0 of a nonlinear row Φ(Y, Y_t, Y_θ) along Y_0 + ε E_N f is E_N L_E[f], with L's coefficients read off Φ's derivative; for natural N, and for real N on a > −1, 0 \< t \< 1 | `HasFDerivAt` chain rule, `deriv` | nothing | S, done (#1133) | medium: band 1 is E_N times an E_N-free equation |
 | 39 | The split's binomial map (FACTORED_FORM_S.md §2; `derive_band1.py` check 4) | for every natural N, the coefficients y_k of E_N A_1 with A_1 = Σ b_i t^i vanish for k \< N; y_(N+j) = (1 + a)^N Σ_(i ≤ j) b_i C(N + j − i − 1, j − i); b_j = (1 + a)^(−N) Σ_(l ≤ j) (−1)^l C(N, l) y_(N+j−l), the two maps mutually inverse for a ≠ −1; b_0 = y_N/(1 + a)^N; the y_k are E_N A_1's Taylor coefficients on \|t\| \< 1 | `PowerSeries`, `invOneSubPow`, `HasSum` | nothing | S, done (#1133) | medium: the split of a series into bands is unique and explicit |
 
+### Status of each row (#1310, 20 December 2026)
+
+Read from `lean/DSS/*.lean` (every file is imported by `lean/DSS.lean`), `lean/README.md`'s check list, and the
+paragraphs below. A row is *proved in Lean* when its main statement is a theorem named here. *Partly* says what is
+missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts:
+33 proved, 3 partly, 1 not started, 2 not a Lean candidate. What each proved row leaves out (the trusted
+transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
+
+| # | Status | Lean files and main theorems | Not in Lean |
+|---|---|---|---|
+| 1 | proved in Lean | `InnerConstant.lean`: `inner_weber_constant` | |
+| 2 | proved in Lean | `Proposition2.lean`: `Cns_ne_zero` | |
+| 3 | proved in Lean | `Proposition2.lean`: `reduction`, `Lop_gauss` | |
+| 4 | proved in Lean | `Proposition2.lean`: `hasDerivAt_F`, `gauss_F`, `y_solves` | |
+| 5 | proved in Lean | `Proposition2Connection.lean`: `connection`, `lightcone_connection_y`; `Proposition2.lean`: `lightcone_coeff_unique`, `y_not_analytic`; `Proposition2Selection.lean`: `selection`, `selection_odd`; `Proposition2Gauss.lean`: `euler`, `connection_full`, `gauss_sum` | n = 2: parity alone does not select (`selection_two_control`), so regularity at 0 is a hypothesis |
+| 6 | proved in Lean | `Proposition1.lean`: `Data.existsUnique_sol`, `Data.lemmaB1M`, `proposition1`; `Proposition1Proj.lean`: `Data.lemmaB1M_MM`, `mmodel_existsUnique` | |
+| 7 | proved in Lean | `Proposition3.lean`: `proposition3`, `leading_iff`, `Phi_unique`; `Proposition3Bdd.lean`, `Proposition3Cons.lean`, `Proposition3Mean.lean`, `Proposition3Orders.lean` | the size of δb, δc and the orders of the background are inputs; the transcription of eq:E3, eq:E4 |
+| 8 | proved in Lean | `Proposition4Product.lean`: `eq_prop4` (with both terms); `Proposition4.lean`, `Proposition4Rate.lean`, `Proposition4Euler.lean`, `Proposition4Watson.lean`, `DarbouxCoeff.lean`, `DarbouxH.lean`, `Proposition4Binet.lean` | the case \|Φ\| > (√3/2)π; that π is the exact radius of the p_j series. The displayed eq:prop4 with one term is false (`control_drop_neg_one`) |
+| 9 | proved in Lean | `HeatForm.lean`: `inner_iff_heat`, `heat_iff_inner`, `inner_iff_heat_at` | the inner system itself (large-D limit); Proposition 5 (iii) |
+| 10 | proved in Lean | `Lambda2Mode.lean`: `harmonic_iff`, `fourier_solution` (a), (b); `Lambda2Linear.lean`: `heat_reparam`, `Heat_reparam` (c) | that λ = 2 is the growth rate (conditional on Conjecture 1); Proposition 5 (iii) |
+| 11 | proved in Lean | `FastEigenvalues.lean`: `charpoly_jac`; `FastEigenvaluesM.lean`; `FastEigenvaluesMReal.lean`; `FastEigenvaluesMRealKer.lean`: `charpoly_CR`, `kernel_real`, `eigenbasis_real` | |
+| 12 | proved in Lean | `LemmaB50.lean`: `lemmaB50`, `outer_jets` | the transcription of §1's equations; fields of (x, θ) |
+| 13 | proved in Lean | `LemmaB51.lean`: `lemmaB51_1`, `nw_hasSum`, `exp_nw` ((1)–(2)); `LemmaB51Kappa.lean`: `continuation_Gy`, `gravity_eq` ((3)–(4)) | |
+| 14 | proved in Lean | `LemmaB8.lean`: `lemmaB81`, `lemmaB82_antiStokes`, `lemmaB82_stokes` | Σ⁻ beyond `re_Phi_conj`; B8's conclusions after B8.2 |
+| 15 | partly | `LemmaB6P.lean`: `lemmaB6P_remainder`; `LemmaB6PVolterra.lean`, `LemmaB6PTransport.lean`, `LemmaB6PPower.lean`, `LemmaB6PSolve.lean`: `lemmaB6P_full` | the split of the M-harmonic system into fast and slow components, and Lemma B6(M); 𝓣₀ is diagonalizable |
+| 16 | partly | `DarbouxSigma.lean`: `split`, `cancel_exact`, `darboux`; `DigammaSeries.lean`: `hasSum_digamma`; `DarbouxSigmaF.lean`: `hasSum_F`; `DarbouxSigmaC.lean`: `sum_rhoG`; `DarbouxSigmaB.lean`: `rest_tsum`; `DarbouxSigmaBw.lean`: `C3_of` | C₂ below J = 800 (0.0277 at J = 200 by this bound); the numerical σ₁ enclosures |
+| 17 | proved in Lean | `Krawczyk.lean`: `krawczyk_of_check`; `M1capd.lean`: `M1capd_unique_simple_zero`; `M1arb.lean`: `M1arb_unique_simple_zero` | `EnclOK`: that the enclosures are right (§4) |
+| 18 | not a Lean candidate | none; the row keeps start values and validated integration as `EnclOK`, produced by two implementations | everything (XL) |
+| 19 | proved in Lean | `Route3Cancel.lean`: `Inputs.cancel`, `Inputs.cancel_nat` | the O(j⁻³) of r_j at fixed ν |
+| 20 | proved in Lean | `Route3Weights.lean`: `B2_anti`, `Plim_sq_le`, `P_le` | |
+| 21 | proved in Lean | `Route3Whole.lean`: `whole_minus`, `whole_zero`, `whole_plus`; `Route3Split.lean`: `split_family`; `Route3W.lean`: `W_le`; `Route3Sup*.lean`; `Route3Head*.lean`, `Route3Ball.lean`; `Route3Tail.lean`; `Route3Interior.lean`; `Route3Linear.lean` | no hypothesis is left: `Route3HeadChecks.lean` proves the head from the model, without `HeadEnclOK` |
+| 22 | proved in Lean | `L2Operator.lean`: `W_conj_l2`, `E_conj_l2` | that the two rows are the linearized Einstein-scalar rows (trusted transcription) |
+| 23 | proved in Lean | `L2Forcing.lean`: `sum_W`, `sum_E`, `G_W_heat`, `G_E_heat` | that the stored F̃ are the O(1/n) residuals (trusted transcription) |
+| 24 | proved in Lean | `KrawczykN.lean`: `krawczyk_box`; `M3cert.lean`: `M3cert_unique_simple_zero`; `M5cert.lean`: `M5cert_unique_simple_zero`; `M3exc1.lean`, `M3exc2.lean` | `EnclOK` for the products Y g, Y Dg |
+| 25 | proved in Lean | `EEGProfile.lean`: `betaH_eq`, `betaE_eq`, `betaP_eq`, `hasSum_termF`, `ode`, `g_ode` | the note's (M), (PF), (SEC), (INT); poles, extrema, parameters |
+| 26 | not started | none | (a) Proposition S at every order; (b) the Roberts statement |
+| 27 | partly | `LemmaRAlg.lean`: `det_T_eq`; `LemmaRLocal.lean`: `schur_equiv`, `graph_exists`, `tau_exists`, `lemmaR_part1_local`; `LemmaRJac.lean`: `lemmaR_jacobian`, `lemmaR_part3` | that f^r exists (implicit function theorem for r_H(p, f) = 0 in f); part 1 on a whole box (`part1_box` takes "Φ s = 0 only if s = 0" as a hypothesis); (H_6a^M) |
+| 28 | proved in Lean | `EEGMap.lean`: `map_3a`, `map_3b`, `map_3c`, `map_3d`, `map_AB`, `map_BB`, `map_b` | that the residuals are the equations of EEG's papers |
+| 29 | not a Lean candidate | none; the row names an arb certificate as the practical target (XL in Lean) | everything |
+| 30 | proved in Lean | `MomentumConstraint.lean`: `formA_identity`, `formA_fields` | ∂_x a_τ = ∂_τ a_x stays a hypothesis |
+| 31 | proved in Lean | `MomentumConstraint.lean`: `formS_identity`, `formS_fields` | as row 30 |
+| 32 | proved in Lean | `MomentumConstraint.lean`: `slaving_forms` | |
+| 33 | proved in Lean | `FactoredFormS.lean`: `phaseN_det`, `phaseN_roots`, `phaseN_slow_null`, `phaseN_fast_null` | |
+| 34 | proved in Lean | `FactoredFormS.lean`: `band_det`, `band_singular`, `band_fast_null` | |
+| 35 | proved in Lean | `FactoredFormS.lean`: `centre_rows`, `centre_exponents`, `centre_vector_one`, `centre_vector_two` | |
+| 36 | proved in Lean | `MobiusForm.lean`: `hasDerivAt_S0`, `mobius_form`, `exp_nS0_mobius` | |
+| 37 | proved in Lean | `FactoredBand1.lean`: `hasDerivAt_EN`, `hasDerivAt_ENr` | |
+| 38 | proved in Lean | `FactoredBand1.lean`: `conj_EN`, `eps_part_EN`, `conj_ENr`, `eps_part_ENr` | check 3's ε² to ε⁴ parts and check 5 stay in sympy |
+| 39 | proved in Lean | `FactoredBand1.lean`: `split_map`, `split_inv`, `splitB_splitY`, `splitY_splitB`, `split_b0`, `hasSum_ENps_mul` | |
+
 Rows 19–29 were added on 23 November 2026 by the coordinator, from the status words in `notes/` and `proof/`. Their Mathlib columns were not checked, except for rows 25–28, which #1308 judged on 20 December 2026 against Mathlib v4.34.1 (names checked in the sources under `lean/.lake/packages/mathlib/Mathlib/`, with the file given for the first of each group).
 
 Every theorem of `lean/DSS` is printed by an Axioms file, and each one that is not a control is broken by a MustFail
