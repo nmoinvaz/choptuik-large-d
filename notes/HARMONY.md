@@ -125,19 +125,35 @@ this one, found by winding counts, not walks.
     ω/ω∞ 1.1025–1.1050, and the zero of r₁'s bilinear interpolant there is (3.6617, 1.1029).
   - The same method on the known zero passes. A 7×7 grid winds once, in the cell holding the stored zero, and its
     bilinear zero is 1.5×10⁻⁴ from it; a sub-box without the zero counts 0.
-- **Toward S₁'s zero.** From M = 3 to M = 5 the offset from this section's zero (A ≈ 3.670, ω/ω∞ = 1.09884) falls from
-  (+0.10, +0.030) to (−0.008, +0.004). The known zero moved by (−0.008, −0.016) over the same step. The harmonics at the
-  M = 5 zero decay like the amplitude series': |F₅/F₃| = 0.081.
+  - In multiprecision (`solver/proof/m7_zero_mp.py`, radius 0.12) Newton converges to (3.6619102406, 1.1029741827),
+    inside that cell and 2.2×10⁻⁴ from its bilinear zero, and the zero's check passes at radii 0.2 and 0.3 (F737).
+- **M = 7.** In double precision at ξ₁ 0.15 the solves stop at the floor (|r₇| 9×10³, |r₅| 9×10⁸, |r₃| 6×10¹³). In
+  multiprecision, Newton from the M = 5 zero stalls: at the tuned points the Jacobian's condition number is 10¹⁶ to
+  3×10²¹. A winding count of the tuned r₁ (`solver/proof/m7_wind.py`, radius 0.12, raw `I1272-mm5-wind/`) finds the
+  zero instead.
+  - A 5×5 grid over A 3.6555–3.6755 × ω/ω∞ 1.0945–1.1045 has box winding +1. Exactly one cell winds, A 3.6655–3.6705 ×
+    ω/ω∞ 1.0970–1.0995, and its bilinear zero is (3.6686, 1.0977).
+  - The known zero's 4×4 control grid winds once, its bilinear zero 0.01 cells from the stored M = 7 zero, and a box
+    without the zero counts 0. Re-solves at 320 bits from another start agree to at most 2.6×10⁻¹⁴ of r₁'s change
+    across a cell, and twice the integration steps leave r₁ unchanged in 25 digits at the two points tried.
+- **Toward S₁'s zero.** The offset from this section's zero (A ≈ 3.670, ω/ω∞ = 1.09884) falls from (+0.10, +0.030) at
+  M = 3 to (−0.008, +0.004) at M = 5 and (−0.0010, −0.0012) at M = 7. The known zero moved by (−0.008, −0.016) from
+  M = 3 to 5 and by (+0.0007, +0.0008) from M = 5 to 7. The harmonics decay like the amplitude series': |F₅/F₃| = 0.081,
+  and |F₇/F₅| = 0.081 at the M = 5 zero.
+- **By #1027's rule the zero converges.** It is found at M = 3, 5 and 7, |F₇/F₅| is below 0.2, and its M 5 → 7 shift
+  (0.0085) is smaller than its M 3 → 5 shift (0.112). Numerical evidence. It is a candidate second selected solution at
+  D = ∞, an excited echoing solution; no finite-D solve has been seeded from it.
 - **Limits.**
-  - The M = 5 solves stop at |r₃| 10⁻⁴–10⁻², far above #1021's bar of 10⁻⁶.
+  - The M = 5 double-precision solves stop at |r₃| 10⁻⁴–10⁻², far above #1021's bar of 10⁻⁶.
   - r₁ differs by up to 30% next to the zero between two continuation paths, so the zero is placed to one grid cell. The
     box count does not depend on that: the boundary's phase steps are at most 22°.
   - At ξ₁ 0.2 and 0.13 the second zero's M = 5 solves fail (|r₃| 230 and 14), and at 0.13 the known zero's grid fails
     its control (spurious cell windings). So the zero's place has not been tested against the radius.
-  - M = 7 at ξ₁ 0.15 stops at the double-precision floor (|r₇| 9×10³, |r₅| 9×10⁸, |r₃| 6×10¹³). By #1027's rule the
-    zero is therefore **undecided**: found at M = 3 and 5, not reached at M = 7. Numerical evidence; raw `I1272-mac/`.
+  - At M = 7, |r₁| near the second zero is 100 to 150 times smaller than near the known zero on cells of the same size,
+    and the zero is placed to one cell (0.005 × 0.0025). The integration path (radius 0.12, start series) was not
+    varied.
 
-![The second zero at M = 3 and 5 against S1's](../solver/inner_stokes/data/second_zero_by_M.svg)
+![The second zero at M = 3, 5 and 7 against S1's](../solver/inner_stokes/data/second_zero_by_M.svg)
 
 ## What we can give them
 
