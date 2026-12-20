@@ -1,11 +1,9 @@
 /-
-Work in progress (#1135), paused 2026-12-03; not imported by DSS.lean, so `lake build` does not build it.
-Proposition 3 with tails that vary with n and stay bounded (`proposition3_bdd`), from `lean/`:
-
-    lake env lean wip/Proposition3Bdd.lean
-
-State at the pause: everything compiles except `control_unbounded_if`, whose final `ring` fails (its expected
-closed form h²·T31 − 1 + h²(1 − a1) + 2h⁴·a1 is unchecked). No MustFail or Axioms file yet.
+Proposition 3 with tails that vary with n (#1305, row 7 of proof/FORMAL.md): `proposition3_bdd`. The leading data of a
+jet J are fixed, the tails T n (the background p and m, the O(ε²) parts of b and c, a₂, b₂, the derivatives of a₁ and
+b₁, and β, γ) change with n and stay bounded as n → ∞. Then a₁, b₁ can be chosen so that e^(nΦ)·δE3 and e^(nΦ)·δE4
+tend to 0 exactly when A satisfies eq:transport at the point. Two controls show that boundedness cannot be dropped in
+either direction: a tail of size n² (`control_unbounded_if`) and tails of size n (`control_unbounded_onlyif`).
 -/
 import DSS.Proposition3
 
@@ -241,13 +239,12 @@ theorem control_unbounded_if : ¬ ∀ (J : FastJet) (T : ℝ → FastJet), Fast 
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hh : (√n)⁻¹ ≠ 0 := inv_ne_zero (Real.sqrt_pos.2 hn).ne'
   rw [Function.comp_apply, lin3_withTail _ _ _ _ hn, expand3 _ hh, T30_withTail, T31_withTail]
-  have t30 : T30 J' = 0 := by norm_num [J', T30, J0]
   have h4 := h_pow hn 2
   have h6 := h_pow hn 3
   have h8 := h_pow hn 4
   have h10 := h_pow hn 5
   norm_num only at h4 h6 h8 h10
-  simp only [t30, Q3, withTail, J', J0, h_sq hn, h4, h6, h8, h10]
+  simp only [T30, Q3, withTail, J', J0, h_sq hn, h4, h6, h8, h10]
   field_simp
   ring
 
