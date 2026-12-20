@@ -28,9 +28,9 @@ exp(-320 a (sqrt((D - 3) / (D_W66 - 3)) - 1)), an estimate resting on the expone
 
 Stage 4 (#1302) walks on from a later seed, a point of an earlier stage given a new chart (rechart.py on the stretched
 grid) and solved again: --seed_k is its k, --seed_state its state (path without .npz), and --history the earlier stage's
-points.csv. Points seed_k + 1 and + 2 come from that file: their states start the parabola and secant of the first points
-(their unknowns do not depend on the chart; each point's chart is its start's, which is always this stage's), and their
-Delta is shifted by the seed's change, new chart - old chart. --est gives the M' checks for the error estimate (each the
+points.csv. Points seed_k + 1 and + 2 come from that file: their Delta, shifted by the seed's change (new - old), and,
+when they are on the seed's nodes, their states for the parabola and secant of the first points (their unknowns do not
+depend on the chart; each point's chart is its start's, which is always this stage's). --est gives the M' checks for the error estimate (each the
 three records M' 256, 320, 384, as seed_score.py reads them): with two, log|e320| is taken linear in D through both
 instead of F2's law. --tag names the points (w<W><tag>).
 
@@ -270,11 +270,14 @@ def main():
             raise SystemExit(f"--history must hold passing points {list(ks_h)}")
         off = Decimal(seed_rec["Delta_str"]) - Decimal(hist[SEED_K]["Delta"])
         y = {j: Decimal(hist[j]["Delta"]) + off for j in ks_h[1:]}
-        for j in ks_h[1:]:
-            state[j] = hist[j]["record"][:-5]
-            HIST.add(j)
-            solved.add(j)
-        what = f"history {a.history}"
+        from hpkernel.driver import load
+        nodes = list(load(seed_state + ".npz")[2]["nodes"])
+        for j in ks_h[1:]:  # a state on other nodes (a re-noded seed) cannot be a predictor's
+            if list(load(hist[j]["record"][:-5] + ".npz")[2]["nodes"]) == nodes:
+                state[j] = hist[j]["record"][:-5]
+                HIST.add(j)
+                solved.add(j)
+        what = f"history {a.history} (its states {sorted(HIST) or 'not used: other nodes'})"
     else:
         uni = [json.load(open(p)) for p in a.uniform.split(",")]
         if [round(u["D"], 10) for u in uni] != [float(d_dec(k)) for k in (SEED_K, SEED_K + 1, SEED_K + 2)]:

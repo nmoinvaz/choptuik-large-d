@@ -30,6 +30,11 @@ Checks (bars written before the first run, exit 1 when one fails):
       within 0.1 eps0 of the kernel's
 OUT_DIR/<tag>_D<D>_M<M>.npz is the re-noded state (zh, zl, meta with valley, h, hp, design) for pilot.py to solve, and
 .json the design record. Solve it with pilot.py (--A is ignored; the chart is the meta's).
+
+A state with a designed chart (meta h, valley) is re-noded the same way at the lower node of its valley (#1302 stage 4:
+[0.005, 0.02] becomes [0.0025, 0.02]); the old chart is the meta's, C1 is checked on its valley, and on a stretched grid
+(meta map) the profile is at the grid's angles and the design band-limited in s (Profile with g'). --taper is
+lowpass's (0, the default, keeps the earlier designs).
 """
 import argparse
 import json
@@ -196,10 +201,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("out_dir")
-    ap.add_argument("--delete", type=float, default=OLD[0], help="the node to delete")
+    ap.add_argument("--delete", type=float, default=None, help="the node to delete (default: the valley's lower end)")
     ap.add_argument("--eps0", type=float, default=5e-4)
     ap.add_argument("--scan", default="", help="more eps0 values for the model's table (no kernel)")
     ap.add_argument("--kmax", type=int, default=80)
+    ap.add_argument("--taper", type=float, default=0.0)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--tag", default="rn")
     ap.add_argument("--tol_step", type=float, default=1e-30)
@@ -212,6 +218,10 @@ def main():
     os.makedirs(a.out_dir, exist_ok=True)
     zh, zl, meta, segs_t, iv = pilot.start_state(*load(a.state))
     M, D = int(meta["M"]), float(meta["D"])
+    designed = "h" in meta
+    old_seg = tuple(meta["valley"]) if designed else OLD
+    if a.delete is None:
+        a.delete = old_seg[0]
     base = f"{a.tag}{'_' + a.mutate if a.mutate else ''}_D{lowD_dd.dname(D)}_M{M}"
     logf = open(os.path.join(a.out_dir, base + ".log"), "a")
 
@@ -229,25 +239,30 @@ def main():
         if not ok:
             fails.append(name)
 
-    log(f"{base}: {a.state}, delete {a.delete}, eps0 {a.eps0:g}, kmax {a.kmax}, mutate {a.mutate or 'none'}, rev "
-        f"{pilot.git_rev()}")
+    log(f"{base}: {a.state}, delete {a.delete}, eps0 {a.eps0:g}, kmax {a.kmax}, taper {a.taper:g}, mutate "
+        f"{a.mutate or 'none'}, rev {pilot.git_rev()}" + ("" if meta.get("map") is None else f", grid map {meta['map']}"))
     omega = 2 * np.pi / float(zh[-1] + zl[-1])
     nodes = list(meta["nodes"])
     i = nodes.index(a.delete)
     xa, xb = nodes[i - 1], nodes[i + 1]
-    if (nodes[i], nodes[i + 1]) != OLD:
-        raise SystemExit(f"node {a.delete}: the old tilted segment must be {list(OLD)}")
+    if (nodes[i], nodes[i + 1]) != old_seg:
+        raise SystemExit(f"node {a.delete}: the old tilted segment must be {list(old_seg)}")
 
     # the old chart's march over the merged range
-    ch0 = pilot.Chart(zh, zl, meta, a.threads, float(meta["A"]), float(meta["kappa"]), 0, a.tol_step, a.hmax, segs_t, iv, log)
+    if designed:
+        ch0 = pilot.Chart(zh, zl, meta, a.threads, 0.0, 0.0, 0, a.tol_step, a.hmax, [list(g) for g in meta["segs"]], None,
+                          log)
+    else:
+        ch0 = pilot.Chart(zh, zl, meta, a.threads, float(meta["A"]), float(meta["kappa"]), 0, a.tol_step, a.hmax, segs_t,
+                          iv, log)
     t1 = time.time()
     xi, X, C = columns(ch0, zh, zl, [i - 1, i])
     log(f"the old march over [{xa}, {xb}]: {len(xi)} plan points ({time.time() - t1:.0f} s)")
     # C1: the old chart's own margin and gap over its tilted segment against the logged ones
     jpath = os.path.splitext(a.state)[0] + ".json"
-    k0 = int(np.searchsorted(xi, OLD[0], side="right")) - 1
+    k0 = int(np.searchsorted(xi, old_seg[0], side="right")) - 1
     gap_old = float((C[k0:] - X[k0:]).min())
-    mg_old = float((C[k0:] - X[k0:] + omega * ch0.hp[None, :] * pilot.beta(xi[k0:], *OLD)[:, None]).min())
+    mg_old = float((C[k0:] - X[k0:] + omega * ch0.hp[None, :] * pilot.beta(xi[k0:], *old_seg)[:, None]).min())
     if os.path.exists(jpath):
         fin = json.load(open(jpath))["final"]
         check("C1", abs(gap_old - fin["gap_min"]) <= 1e-9 * abs(fin["gap_min"]),
@@ -256,16 +271,16 @@ def main():
         log(f"C1 skipped: {jpath} not found (old gap {gap_old:.6e}, margin {mg_old:.4e})")
 
     # the designed chart on the model
-    prof = Profile(xi, X, C, xa, xb, omega)
+    prof = Profile(xi, X, C, xa, xb, omega, gp=ch0.gp)
     rows = []
     for e in [a.eps0] + [float(v) for v in a.scan.split(",") if v]:
-        h, hp, f, ev = prof.designed(e, a.kmax)
+        h, hp, f, ev = prof.designed(e, a.kmax, taper=a.taper)
         rows.append(dict(eps0=e, f=f, **ev))
         log(f"design eps0 {e:g}: raise f {f:.3e}, model margin {ev['margin']:.4e} ({ev['margin'] / e:.2f} eps0) at xi "
             f"{ev['margin_xi']:.5f} theta index {ev['margin_theta_index']}, min(c - x) {ev['gap']:.4e}, min x_xi "
             f"{ev['min_xxi']:.3f}, min(c + x - omega x_theta) {ev['m_margin']:.4e}, max|h| {ev['h_max']:.3e}, "
             f"omega max|h'| {ev['omega_hp_peak']:.3e}")
-    h, hp, f, ev = prof.designed(a.eps0, a.kmax)
+    h, hp, f, ev = prof.designed(a.eps0, a.kmax, taper=a.taper)
     if a.mutate == "sign":
         h, hp = -h, -hp
     elif a.mutate == "zero":
@@ -277,7 +292,8 @@ def main():
           f"model margin {ev['margin']:.4e} (bar {0.8 * a.eps0:.4e}), min x_xi {ev['min_xxi']:.3f} (bar 0.2)")
     if a.mutate in ("sign", "zero"):  # the controls stop here: the kernel is not asked to march a chart that meets the oval
         return 1 if fails else 0
-    rec = dict(state=os.path.basename(a.state), D=D, M=M, eps0=a.eps0, kmax=a.kmax, f=f, delete=a.delete, merged=[xa, xb],
+    rec = dict(state=os.path.basename(a.state), D=D, M=M, eps0=a.eps0, kmax=a.kmax, taper=a.taper, f=f, delete=a.delete,
+               merged=[xa, xb], grid=meta.get("map"),
                model=ev, scan=rows, mutate=a.mutate or "none", rev=pilot.git_rev())
     if a.model_only:
         json.dump(rec, open(os.path.join(a.out_dir, base + "_model.json"), "w"), indent=1)
@@ -292,7 +308,7 @@ def main():
     meta2.update(h=[float(v) for v in h], hp=[float(v) for v in hp])
     ch = pilot.Chart(zh2, zl2, meta2, a.threads, 0.0, 0.0, 0, a.tol_step, a.hmax, None, None, log)
     meta2["segs"] = ch.segs
-    meta2["design"] = dict(eps0=a.eps0, f=f, kmax=a.kmax, model=ev, source=os.path.basename(a.state))
+    meta2["design"] = dict(eps0=a.eps0, f=f, kmax=a.kmax, taper=a.taper, model=ev, source=os.path.basename(a.state))
     t1 = time.time()
     F = ch.F(zh2, zl2)
     pr = ch.profile(zh2, zl2)
