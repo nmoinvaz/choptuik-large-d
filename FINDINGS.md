@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 417 result · 68 negative · 89 correction · 7 retraction · 41 superseded
+58 discovery · 418 result · 68 negative · 89 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f764"></a>F764 | 2026-12-20 | #1308: FORMAL rows 25-28 judged against Mathlib v4.34.1. Proved in Lean: row 25, the echo profile's six closed forms agree for \|q\| < 1 (EEGProfile.lean, 39 theorems), and row 28, EEG's (3a)-(3d) are E1-E4 under the map (EEGMap.lean, 32). Rows 26 (Proposition S, effort L) and 27 (Lemma R, M) not proved. Lemma R part 1 holds only near the zero as proved. | proved | Lean | [#1308](https://github.com/nmoinvaz/choptuik-large-d/issues/1308) |
 | <a id="f763"></a>F763 | 2026-12-20 | #1302 stage 4 seed: W102's tilted segment re-noded to [0.0025, 0.02] (a new chart alone reached margin 4.4e-4). At M' 320 it converges in 1 Newton call, \|F\| 2.7e-27, margin 1.954e-3 (bar 4e-4). Delta moves -2.67e-10 (bar 1e-9; forecast 1e-11 to 1e-10, miss) and lies 3.1e-11 from W102's M' 384 Delta. The walk W103-W126 started. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f762"></a>F762 | 2026-12-20 | M' check at W102 (D 3.00771875) on the stretched grid: M' 256, 320, 384 converge (\|F\| <= 3.2e-27); d1 -5.16e-9, d2 -2.35e-10, r 0.046 (forecast 0.085: MISS), rate a 0.0482 per harmonic (W66: 0.0412; F2's law predicted 0.0385). M' 320 error estimate -2.47e-10, 1.55x the walk's -1.59e-10 (bar: factor 2). The fields converge slower (ratios 0.15-0.19). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f760"></a>F760 | 2026-12-20 | #1081 item 3: the Lean review now covers the excited M = 3 zeros. Finding 15 confirmed: at the second zero a transposed YJ and a swapped w pass check (all four half-widths are 1e-13, so the weights are 1); two new mutations, YJ columns swapped and w2 x 1000, fire at both zeros. regen_check.sh and reproduce.py take a raw clone; CI run 50650112068 passes. | measured | Lean | [#1081](https://github.com/nmoinvaz/choptuik-large-d/issues/1081) |
