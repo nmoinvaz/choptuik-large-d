@@ -25,6 +25,7 @@ import DSS.Proposition2Connection
 import DSS.Proposition2Gauss
 import DSS.Proposition2Selection
 import DSS.Proposition3
+import DSS.Proposition3Bdd
 import DSS.Proposition3Cons
 import DSS.Proposition3Mean
 import DSS.Proposition3Orders

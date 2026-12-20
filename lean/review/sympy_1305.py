@@ -24,9 +24,7 @@ import sympy as sp
 
 HERE = Path(__file__).resolve().parent
 LEAN = HERE.parent / "DSS" / "Proposition3.lean"
-WIP = HERE.parent / "wip" / "Proposition3Bdd.lean"
-BDD = HERE.parent / "DSS" / "Proposition3Bdd.lean"
-BDD_FILE = BDD if BDD.exists() else WIP
+BDD_FILE = HERE.parent / "DSS" / "Proposition3Bdd.lean"
 
 MUTATIONS = ("closed_h4", "closed_const", "closed_h2", "j1_tail", "t31_sign", "j0_transport")
 mutate = None
