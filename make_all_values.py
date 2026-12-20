@@ -9,6 +9,7 @@ Sources:
 - hp/data/delta_dd_lowD.csv: gamma at low D, per M (rows with a gamma);
 - hp/data/gamma_tau_lowD.csv: gamma on the tau-mapped grid, per M';
 - hp/data/gamma_tilted_lowD.csv: gamma on the tilted states below D 3.044, per M;
+- hp/data/gamma_stretched_lowD.csv: gamma on #1302's stretched-grid states, per M';
 - hp/data/gamma_dd.jsonl, hp/data/local/gamma_dd.jsonl: gamma(D) from the double-double states, D 8.25 to 61.03, one row per D;
   the err and err_kind of these four are hp/data/gamma_all.csv's (hp/export_gamma.py, #1178 section 6b), empty where no term of the error is
   formed;
@@ -91,6 +92,17 @@ def gamma_tilted():
                    source=f"hp/data/gamma_tilted_lowD.csv ({r['source']})")
 
 
+def gamma_stretched():
+    errs = gamma_errs()
+    for r in rd("hp/data/gamma_stretched_lowD.csv"):
+        err, err_kind = errs[("stretched", r["D"], r["Mp"], r["source"])]
+        yield dict(quantity="gamma", model="l0 scalar field", D=r["D"],
+                   params=f"M'={r['Mp']}, stretched grid s0={r['map_s0']}, L={r['map_L']}, tilted chart", value=r["gamma"],
+                   err=err, err_kind=err_kind, status="numerical evidence",
+                   method="stretched-grid tilted states, residual inverse iteration on the mode matrix",
+                   source=f"hp/data/gamma_stretched_lowD.csv ({r['source']})")
+
+
 def gamma_dd():
     for r in rd("hp/data/gamma_all.csv"):
         if r["kind"] == "dd":
@@ -144,7 +156,7 @@ def main():
     rows = []
     n = {}
     for name, gen in (("Delta l0", delta_l0), ("gamma lowD", gamma_lowd), ("gamma tau", gamma_tau),
-                      ("gamma tilted", gamma_tilted), ("gamma dd", gamma_dd), ("gamma published", gamma_published),
+                      ("gamma tilted", gamma_tilted), ("gamma stretched", gamma_stretched), ("gamma dd", gamma_dd), ("gamma published", gamma_published),
                       ("matter", matter_published), ("l = 1", ell1), ("zeros", named)):
         k = 0
         for r in gen():

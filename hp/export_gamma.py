@@ -9,6 +9,7 @@ Rows, from the files that hold them (no raw-data clone is needed):
   lowD   data/delta_dd_lowD.csv, the rows with a gamma: gamma at (D, M), M 48 to 128, D 3.5 to 8.2
   tau    data/gamma_tau_lowD.csv: the tau-mapped gamma at D 3.044375, M' 96, 128, 160
   tilted data/gamma_tilted_lowD.csv: gamma on the tilted states, D 3.011 to 3.043, M 320 and 384 (export_gamma_tilted.py)
+  stretched data/gamma_stretched_lowD.csv: gamma on #1302's stretched-grid states, per M' (export_gamma_tilted.py)
   highM  data/gamma_highM_lowD.csv: gamma at D 3.125 to 3.475, M 96 to 320, from #1070's lowD_gamma.py records
          (export_gamma_highM_lowD.py; its state_origin column marks the one state made by a lift)
   dd     data/gamma_dd.jsonl and data/local/gamma_dd.jsonl: gamma(D) from the double-double states, D 8.25 to 61.03, one row per D
@@ -22,7 +23,7 @@ term's class.
 
 The terms:
   gamma dM    |gamma(M) - gamma(next lower M)| at the same D (a cross-check: two resolutions of one problem): lowD rows with a lower M
-              at their D, tau rows with a lower M' (equal to the file's gamma_change_from_lower_Mp), tilted and highM rows with a
+              at their D, tau and stretched rows with a lower M' (equal to the file's gamma_change_from_lower_Mp), tilted and highM rows with a
               lower M (equal to the file's gamma_change_from_lower_M), and dd rows whose record carries an
               M 48 re-solve (|1/lam48 - 1/lam|, gamma_dd.py --M48)
   gamma root  (xtol + rtol lam) / lam^2, brentq's tolerance on lam carried over to gamma = 1/lam (dd rows; the records do not store
@@ -120,6 +121,10 @@ def tilted_rows():
     return ladder_rows("gamma_tilted_lowD.csv", "tilted", "M", "gamma_change_from_lower_M", 1e-6)
 
 
+def stretched_rows():
+    return ladder_rows("gamma_stretched_lowD.csv", "stretched", "Mp", "gamma_change_from_lower_Mp", 1e-6)
+
+
 def highm_rows():
     # the file's change is the same doubles' difference, which is exact
     return ladder_rows("gamma_highM_lowD.csv", "highM", "M", "gamma_change_from_lower_M", 1e-9)
@@ -144,7 +149,7 @@ def dd_rows():
 
 
 def build():
-    return lowd_rows() + highm_rows() + tau_rows() + tilted_rows() + dd_rows()
+    return lowd_rows() + highm_rows() + tau_rows() + tilted_rows() + stretched_rows() + dd_rows()
 
 
 def verify(mutate=""):
@@ -171,7 +176,7 @@ def verify(mutate=""):
         if any(h[c] != w[c] for c in COLS):
             bad += 1
             print(f"DIFFERS: {w['kind']} D {w['D']} M {w['M']}: " + "; ".join(f"{c} {h[c]!r} against {w[c]!r}" for c in COLS if h[c] != w[c])[:300])
-    n = {k: sum(r["kind"] == k for r in want) for k in ("lowD", "highM", "tau", "tilted", "dd")}
+    n = {k: sum(r["kind"] == k for r in want) for k in ("lowD", "highM", "tau", "tilted", "stretched", "dd")}
     print(f"verify: {len(want)} rows ({', '.join(f'{k} {v}' for k, v in n.items())}), {sum(bool(r['err']) for r in want)} with an err, "
           f"{bad} differences" + (f" (mutate={mutate})" if mutate else ""))
     return bad == 0

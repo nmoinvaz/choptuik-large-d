@@ -1,0 +1,2 @@
+D,Mp,map_s0,map_L,lam,gamma,residual,steps,last_dlam,ratio,tail_est,tol,F_state,newton_steps,dlam_newton,sigma,plan,match,gamma_change_from_lower_Mp,residual_ok,check_dlam,check_source,state,source
+3.00915625,256,1.94,0.42,9.061764317004312492014374,0.1103537859755974604850479,5.334528295306065e-27,4,-8.313861368251804e-19,2.5687808320645403e-05,2.135703633866287e-23,1e-15,1.0629900697853134e-28,2,2.4694628775828585e-23,9.06181,stored,6,,1,,,in_W56_a256.npz,I1274-dh370/d300915625_a256_h22/rii_a256_block

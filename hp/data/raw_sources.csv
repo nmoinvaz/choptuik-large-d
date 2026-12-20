@@ -196,3 +196,4 @@ I1274-dh370/d300915625_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#12
 I1274-dh170/d30094375_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.0094375 M 320 on the 22-node walk state W47 (raw 69e8152d3)
 I1274-macm3/d300928125_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.00928125 M 320 on the 22-node walk state W52 (raw ee0dc9db0)
 I1274-dh170/d300915625_m384_h22/rii_m384_block,export_gamma_tilted,rii_row,1,#1274,D 3.00915625 M 384 on W56's B384 state 5 (raw 7e9a43fe6)
+I1274-dh370/d300915625_a256_h22/rii_a256_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00915625 M' 256 on #1302's stretched-grid W56 state (arctan s0 1.94, L 0.42) (raw 642f8363a)"
