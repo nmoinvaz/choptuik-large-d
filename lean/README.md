@@ -94,14 +94,27 @@ repository cloned beside it (`git clone https://github.com/nmoinvaz/choptuik-lar
     # "raw I1081-dh610/record_c (choptuik-large-d-raw b4b2b018)"), the certificate of record (#1081); the controls
     # with --widen=1000000
 
+The review covers both excited zeros (#1081, finding 15 of `notes/EXCITED_REVIEW_1079.md`). `review/regen_check.sh` and
+`review/reproduce.py` read the raw-data clone when given it (the third argument, `--raw=`); without it they do what they
+did before. `review/Mutations.lean` applies the `m3_*` mutations to both instances. At `M3exc2` a transposed YJ and a
+swapped w pass `check`: its four half-widths are all 1e-13 (swapping equal ones changes nothing), and I − YJ has
+row sums at most 0.047 and column sums at most 0.045, so the transposed matrix gives nearly the same row test. At
+`M3cert` (w₀/w₂ = 2.5e5) and `M3exc1` (10) the weights w_j/w_i make the row test asymmetric, and both fail. The
+mutations `m3exc2_YJ_columns_swapped` and `m3exc2_w2_widened` test the same part of `check` (the row sums of
+I − YJ weighted by w_j/w_i) and fail at both zeros. Only a comparison with the source (`reproduce.py all --raw=…`)
+catches a transposed YJ at `M3exc2`.
+
 Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the repository root unless stated:
 
     cd lean && python3 review/reproduce.py all            # each instance from its source by two routes; PASS
     cd lean && python3 review/reproduce.py controls       # 23 mutations of Y, YJ, J, g, w: all fire
+    cd lean && python3 review/reproduce.py all --raw=../../choptuik-large-d-raw      # and M3exc1, M3exc2 from the raw-data clone
+    cd lean && python3 review/reproduce.py controls --raw=../../choptuik-large-d-raw # 44 mutations (21 at the excited zeros)
     bash lean/review/regen_check.sh WORKDIR [PYTHON]       # the exporter regenerates the 8 files byte for byte
+    bash lean/review/regen_check.sh WORKDIR PYTHON RAW     # and, from the raw-data clone RAW, the 4 excited files (12)
     cd lean/review && python3 planted.py WORKDIR          # a planted affine map through the capd path
-    cd lean && lake env lean review/Mutations.lean        # 22 mutated instances decided by the kernel (exit 0)
-    cd lean && lake env lean review/MustFail.lean         # must fail
+    cd lean && lake env lean review/Mutations.lean        # 41 mutated instances decided by the kernel (exit 0)
+    cd lean && lake env lean review/MustFail.lean         # must fail (7 errors)
     cd lean && lake env lean review/Axioms1130.lean       # #1130: every theorem uses propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1130.lean     # #1130: must fail (5 errors)
     cd lean && lake env lean review/Axioms1133.lean       # #1133: every theorem uses propext, Classical.choice, Quot.sound
