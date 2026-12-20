@@ -5,9 +5,9 @@ the multiprecision numerics of m7_zero_mp.py (certify_M.numerics_point: Taylor o
 
 At a fixed (A, w/w_inf) the harmonics B3..CM are tuned by Newton steps on the inner conditions (rows 2..M of g) with
 (A, w) held, nested as hier.py's levels: an H step (all harmonics), then H5 steps (B5..CM, with B3, C3 held) while
-the H5 step is above --h5_rel times the last H step (default 1e-3), then the next H step, as long as the H step is
-above --h_lin (default 1e-6); below it, H steps only. Large plain H steps leave the linear range at M = 7 (#1272 step
-5), since harmonics 5 and 7 turn a move of B3, C3 into large second-order residuals. Tuned when the H step is at most
+the H5 step is above --h5_rel times the H step (default 1e-3), and always after an H step above --h_lin (default
+1e-6), then the next H step. Plain H steps from a state whose harmonics 5 and 7 are off leave the linear range at
+M = 7 (#1272 step 5): harmonics 5 and 7 turn a move of B3, C3 into large second-order residuals. Tuned when the H step is at most
 --tol (default 1e-14) and r1 differs from the previous evaluation's by at most --agree (default 1e-3) of |r1|. The
 rows from harmonic 5 up have gains near 1e5, so |g| right after a step can rise while the step contracts; the
 criterion is the step and r1, not |g|. Then
@@ -169,7 +169,7 @@ def tune(o):
             rec["r1_change"] = abs(z1 - z0) / abs(z1)
         if hs <= tol and rec.get("r1_change", 1.0) <= agree:
             mode, status = "done", "converged"
-        elif hs > h_lin and (prev == "H" or h5 > h5_rel * (last if last is not None else hs)):
+        elif h5 > h5_rel * hs or (prev == "H" and last > h_lin):
             mode = "H5"
         else:
             mode = "H"
