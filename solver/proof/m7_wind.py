@@ -26,10 +26,11 @@ around the box counts the zeros of the full system inside (with sign), as the M 
         far side of it, at 2 (A, w)_from - (A, w), lies beside it, also by half of (C_from - C_far) (dA, dw) (second
         order along the line; --quad=0 turns it off). Writes --out after every evaluation.
     python3 m7_wind.py grid --tag=T --dir=D --A=a0,step,na --w=w0,step,nw --seed=I,J:rec.json[:K] [--procs=8]
-                       [tune options]
+                       [--procs_file=F] [tune options]
         breadth-first continuation from grid point (I, J), tuned from rec.json: each new point from its solved
         Chebyshev neighbour nearest in index space (ties: same row, then lower index). Each point is a tune run in its
-        own process under nice -n 10 (D/T_pts/iI_jJ.json, .log). Resumable: points with a converged record are kept.
+        own process under nice -n 10 (D/T_pts/iI_jJ.json, .log); --procs_file, if it exists, holds a number of
+        processes that replaces --procs while the grid runs. Resumable: points with a converged record are kept.
         A point that ends unconverged is retried once, from another solved neighbour (D/T_pts/iI_jJ_try2.json).
         Writes D/T_grid.jsonl (one line per finished point, the last line of a point counts).
     python3 m7_wind.py read --grid=D/T_grid.jsonl [--box=i0,i1,j0,j1] [--mutate=offset] [--zero=A,w]
@@ -306,7 +307,17 @@ def grid(o):
             fh.write(line + "\n")
     note(f"grid {tag}: A {As[0]}..{As[-1]} ({na}), w {Ws[0]}..{Ws[-1]} ({nw}); seed ({i0},{j0}) from {o['seed']}; "
          f"{len(good)} points already converged; procs {procs}; {' '.join(extra)}")
+    pfile = o.get("procs_file")
     while queue or running:
+        if pfile and os.path.exists(pfile):
+            try:
+                with open(pfile) as fh:
+                    n = int(fh.read().strip())
+                if n != procs:
+                    note(f"procs {procs} -> {n} ({pfile})")
+                    procs = n
+            except (OSError, ValueError):
+                pass
         while queue and len(running) < procs:
             p = queue.pop(0)
             s = source(p)
