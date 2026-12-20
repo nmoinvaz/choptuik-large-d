@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 420 result · 68 negative · 90 correction · 7 retraction · 41 superseded
+58 discovery · 421 result · 68 negative · 90 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f768"></a>F768 | 2026-12-20 | #1310: proof/FORMAL.md now gives each of its 39 rows a status: 34 proved in Lean, 2 partly (15, 16), 1 not started (26), 2 not Lean candidates (18, 29). Row 27 is now proved: LemmaRExist.lean shows f^r exists when I - G h' is invertible and S is C1 at the zero, so Lemma R's Jacobian identity needs no f^r given. The note's part 2 now derives f^r. | proved | Lean | [#1310](https://github.com/nmoinvaz/choptuik-large-d/issues/1310) |
 | <a id="f767"></a>F767 | 2026-12-20 | gamma at D 3.00915625 on #1302's stretched grid (arctan s0 1.94, L 0.42), M' 256: 0.11035378597559746 (lambda 9.0617643170043125), mode residual 5.3e-27, 4 iterations; 1.3e-6 relative above the uniform grid's M 384 reading. No err until the M' 320 reading lands. Stretched-grid readings now have their own table, hp/data/gamma_stretched_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f765"></a>F765 | 2026-12-20 | M' check of stage 4's re-noded W102: e320 = Delta_inf - Delta(320) is +2.36e-11 (forecast +2e-11, hit), against -2.47e-10 on the old nodes; ratio r 0.0058 (old 0.046). The two node sets' Delta_inf agree to 3.7e-12 (bar 5e-11). The pulse fields still converge at ratios 0.17-0.20, as before: the re-node cut Delta's M' error, not the fields'. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f764"></a>F764 | 2026-12-20 | #1308: FORMAL rows 25-28 judged against Mathlib v4.34.1. Proved in Lean: row 25, the echo profile's six closed forms agree for \|q\| < 1 (EEGProfile.lean, 39 theorems), and row 28, EEG's (3a)-(3d) are E1-E4 under the map (EEGMap.lean, 32). Rows 26 (Proposition S, effort L) and 27 (Lemma R, M) not proved. Lemma R part 1 holds only near the zero as proved. | proved | Lean | [#1308](https://github.com/nmoinvaz/choptuik-large-d/issues/1308) |
