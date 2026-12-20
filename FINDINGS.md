@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 414 result · 68 negative · 88 correction · 7 retraction · 41 superseded
+58 discovery · 415 result · 68 negative · 88 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f760"></a>F760 | 2026-12-20 | #1081 item 3: the Lean review now covers the excited M = 3 zeros. Finding 15 confirmed: at the second zero a transposed YJ and a swapped w pass check (all four half-widths are 1e-13, so the weights are 1); two new mutations, YJ columns swapped and w2 x 1000, fire at both zeros. regen_check.sh and reproduce.py take a raw clone; CI run 50650112068 passes. | measured | Lean | [#1081](https://github.com/nmoinvaz/choptuik-large-d/issues/1081) |
 | <a id="f759"></a>F759 | 2026-12-20 | Walk W101-W102 (D 3.00775, 3.00771875) on the stretched grid: \|F\| 2.4e-27 and 3.2e-28, margins 4.14e-4 and 4.06e-4 (bar 4e-4; forecast 4.06e-4 at W102), Delta - Delta0 -1.10e-9 and -1.01e-9; no replan. The walk ends with all 36 points W67-W102 passing P1-P4. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f758"></a>F758 | 2026-12-20 | Walk W99-W100 (D 3.0078125, 3.00778125) on the stretched grid: \|F\| 4.0e-28 and 3.7e-28, margins 4.32e-4 and 4.23e-4 (bar 4e-4), Delta - Delta0 -1.26e-9 and -1.18e-9; one Newton call each, no replan. P1-P4 pass. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f757"></a>F757 | 2026-12-20 | #1305 Proposition 3 with tails that vary with n is proved in Lean (lean/DSS/Proposition3Bdd.lean, Mathlib v4.34.1): with the tails bounded as n grows, a1 and b1 can be chosen so that e^(n Phi) dE3, dE4 -> 0 exactly when A satisfies eq:transport. Two controls show boundedness is needed both ways. No sorry; axioms propext, Classical.choice, Quot.sound; CI run 50625387325 passes. | proved | Lean | [#1305](https://github.com/nmoinvaz/choptuik-large-d/issues/1305) |
