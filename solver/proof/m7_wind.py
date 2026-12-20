@@ -34,7 +34,8 @@ around the box counts the zeros of the full system inside (with sign), as the M 
         the winding of r1's phase around every cell and the box, the largest phase step between neighbours, the zero
         of the bilinear interpolant in each winding cell, and the verdict by the rules of #1272's registration:
         ONE (|box| = 1, exactly one cell winds), NONE (box 0, no cell winds), else UNDECIDED; UNDECIDED too if a
-        point is missing or not converged, or a phase step exceeds --max_step (default 160 deg). --zero=A,w: the
+        point is missing or not converged, a phase step exceeds --max_step (default 160 deg), or a point's tuned
+        harmonics moved more than --max_move (default 1e-4) from its predicted start. --zero=A,w: the
         stored zero, reported with its distance from the bilinear zero in cells. --mutate=offset drops the columns
         up to and including the one left of the winding cell, so that the box no longer holds it (the control:
         must give box 0 and NONE). Exit 0 always (the verdict is printed).
@@ -428,9 +429,27 @@ def read(o):
             line += (f"; stored zero ({za}, {zw}): off by {Az - za:+.2e}, {wz - zw:+.2e} = "
                      f"{abs(Az - za) / dA:.2f}, {abs(wz - zw) / dw:.2f} cells")
         print(line)
+    # how far each point's tuned harmonics moved from its predicted start (a move far beyond the predictor's error
+    # would mean another branch of the inner conditions)
+    moves = {}
+    for p, r in pts.items():
+        try:
+            with open(r["file"]) as fh:
+                d = json.load(fh)
+            moves[p] = max(abs(float(a) - float(b)) for a, b in zip(d["p_tuned"][2:], d["p_start"][2:]))
+        except (OSError, KeyError, ValueError, TypeError):
+            pass
+    max_move = float(o.get("max_move", 1e-4))
+    jump = {p: m for p, m in moves.items() if m > max_move}
+    if moves:
+        pm = max(moves, key=moves.get)
+        print(f"   tuned harmonics against the predicted start: largest move {moves[pm]:.2e} at {pm} (bar {max_move:g}); "
+              f"{len(moves)} of {len(pts)} records read")
     incomplete = bad or missing or any(c[1] is None for c in cells) or wb is None
     if incomplete:
         v = "UNDECIDED (incomplete grid)"
+    elif jump:
+        v = f"UNDECIDED (tuned harmonics moved more than {max_move:g} from the start at {sorted(jump)})"
     elif math.degrees(big) > max_step:
         v = f"UNDECIDED (a phase step above {max_step:g} deg: under-resolved)"
     elif abs(wb) == 1 and len(wind) == 1:
