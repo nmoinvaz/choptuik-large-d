@@ -22,7 +22,9 @@ around the box counts the zeros of the full system inside (with sign), as the M 
                        [--num_tol=1e-32]
         the tuning at one (A, w). --from takes the start from a tuned record (this script's --out, or a
         m7_zero_mp.py run record at iteration --it): its harmonics plus its last H step, moved along its tilt
-        C = -Dg_HH^-1 Dg_Ho by the change of (A, w) (first-order predictor). Writes --out after every evaluation.
+        C = -Dg_HH^-1 Dg_Ho by the change of (A, w) (first-order predictor); if a tuned record of the point on the
+        far side of it, at 2 (A, w)_from - (A, w), lies beside it, also by half of (C_from - C_far) (dA, dw) (second
+        order along the line; --quad=0 turns it off). Writes --out after every evaluation.
     python3 m7_wind.py grid --tag=T --dir=D --A=a0,step,na --w=w0,step,nw --seed=I,J:rec.json[:K] [--procs=8]
                        [tune options]
         breadth-first continuation from grid point (I, J), tuned from rec.json: each new point from its solved
@@ -127,11 +129,37 @@ def start_from(o, CM, M, A, w):
     ctx.prec = CM.KPREC
     p = [arb(x) for x in pin]
     dA, dw = arb(A) - p[0], arb(w) - p[1]
+    C2 = None
+    if "C" in d and o.get("quad", "1") != "0":
+        # second order along the line: the tuned record on the far side of --from, at (A, w)_from - (dA, dw), if
+        # there is one beside --from; then x'' (dA, dw) = (C_from - C_far) (dA, dw) and the start gains half of it
+        A2, w2 = float(p[0].mid()) - float(dA.mid()), float(p[1].mid()) - float(dw.mid())
+        dirn = os.path.dirname(os.path.abspath(o["from"]))
+        for f in sorted(os.listdir(dirn)):
+            if not f.endswith(".json") or os.path.join(dirn, f) == os.path.abspath(o["from"]):
+                continue
+            try:
+                with open(os.path.join(dirn, f)) as fh:
+                    e = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            if e.get("kind") == "m7_wind tune" and e.get("status") == "converged" and \
+                    abs(float(e["A"]) - A2) < 1e-9 and abs(float(e["w"]) - w2) < 1e-9:
+                C2 = [[arb(x) for x in r] for r in e["C"]]
+                src["quad"] = os.path.join(dirn, f)
+                break
     out = [A, w]
+    corr = 0.0
     for k in range(M - 1):
         v = p[2 + k] + sH[2 + k] + C[k][0] * dA + C[k][1] * dw
+        if C2 is not None:
+            c = ((C[k][0] - C2[k][0]) * dA + (C[k][1] - C2[k][1]) * dw) / 2
+            corr = max(corr, abs(float(c.mid())))
+            v += c
         out.append(v.mid().str(60, radius=False))
     src.update({"from_A": pin[0][:20], "from_w": pin[1][:20], "dA": float(dA.mid()), "dw": float(dw.mid())})
+    if C2 is not None:
+        src["quad_corr"] = corr
     return out, src
 
 
