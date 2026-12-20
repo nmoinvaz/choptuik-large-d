@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 409 result · 68 negative · 88 correction · 7 retraction · 41 superseded
+58 discovery · 410 result · 68 negative · 88 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f755"></a>F755 | 2026-12-20 | The M = 7 truncation has one isolated zero near S1's second zero: the tuned outer residual r1 winds +1 on a 5x5 (A, w) grid at radius 0.12, with one winding cell; bilinear zero (3.66858, 1.09769), 0.0015 from S1's (M = 5: 0.0087). Control winds once, 0.01 cells from the stored M = 7 zero; noise <= 2.6e-14 of a cell change. By #1027's rule the zero converges. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f754"></a>F754 | 2026-12-20 | Stretched-grid walk extension, W95-W96 (D 3.0079375, 3.00790625), M' 320: both pass P1-P4 in one Newton call each, no replan. \|F\| 1.3e-27, 1.0e-27; margin 4.675e-4, 4.587e-4 (bar 4e-4); Delta - parabola start -1.58e-9, -1.50e-9 (bar 1e-7). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f753"></a>F753 | 2026-12-20 | Stretched-grid walk extension, W93-W94 (D 3.008, 3.00796875), M' 320: both pass P1-P4 in one Newton call each, no replan. \|F\| 9.3e-29, 2.0e-27; margin 4.851e-4, 4.763e-4 (bar 4e-4); Delta - parabola start -1.71e-9, -1.65e-9 (bar 1e-7). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f752"></a>F752 | 2026-12-20 | Stretched-grid walk extension, W91-W92 (D 3.0080625, 3.00803125), M' 320: both pass P1-P4 in one Newton call each, no replan. \|F\| 8.5e-27, 9.6e-27; margin 5.026e-4, 4.938e-4 (bar 4e-4); Delta - parabola start -1.84e-9, -1.77e-9 (bar 1e-7). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
