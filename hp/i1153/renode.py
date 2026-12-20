@@ -103,10 +103,12 @@ def lowpass(pt, kmax, taper=0.0):
 
 
 class Profile:
-    """c(x, theta_j) as cubic splines in x of the old chart's march, and the model margins of any chart on it"""
+    """c(x, theta_j) as cubic splines in x of the old chart's march, and the model margins of any chart on it. On a
+    stretched grid (gp: g'(s_j) of tau_map's map, theta_j = g(s_j)) the design is band-limited in s, not theta."""
 
-    def __init__(self, xi, X, C, xa, xb, omega):
+    def __init__(self, xi, X, C, xa, xb, omega, gp=None):
         self.xi, self.X, self.C, self.xa, self.xb, self.omega = xi, X, C, xa, xb, omega
+        self.gp = None if gp is None else np.asarray(gp, float)
         self.M = X.shape[1]
         self.sp = [CubicSpline(X[:, j], C[:, j]) for j in range(self.M)]
         self.be, self.db = pilot.beta(xi, xa, xb), dbeta(xi, xa, xb)
@@ -134,11 +136,13 @@ class Profile:
         S = w * np.where(u > 30, u, np.log1p(np.exp(np.minimum(u, 30))))
         bm = np.array([self.be[gg[:, j] < 2 * ee].min() if (gg[:, j] < 2 * ee).any() else 1.0 for j in range(self.M)])
         pos = S / (self.omega * np.maximum(bm, bfloor))
+        if self.gp is not None:
+            pos = pos * self.gp  # dh/ds = dh/dtheta g'
         wgt = np.clip(g - comp * ee, 0, None)
         if wgt.sum() == 0:
             wgt = np.clip(g - g.min(), 0, None)
         pt = lowpass(pos - pos.mean() * wgt / wgt.mean(), kmax, taper)
-        return integ(pt), pt
+        return integ(pt), (pt if self.gp is None else pt / self.gp)
 
     def designed(self, eps0, kmax=80, steps=12, taper=0.0):
         """the design raised by f until the model margin reaches 0.9 eps0 (at most `steps` raises)"""

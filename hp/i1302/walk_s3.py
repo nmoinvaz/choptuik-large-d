@@ -3,6 +3,8 @@
 
     python3 i1302/walk_s3.py --seed DIR --uniform W66.json,W65.json,W64.json --out DIR [--k_end 259] [--lanes 2]
                              [--threads 9] [--cap_h 10] [--dry N] [--mutate p3] [--allow_unraw]
+    python3 i1302/walk_s3.py --seed_k 247 --seed_state W102R --history POINTS.csv --est A,B,C --est E,F,G --tag s4 --out DIR
+                             [--k_end 223] ...
     python3 i1302/walk_s3.py --selftest [--mutate delta0|order]
 
 Points are k = 282, 281, ... (D = 3 + k/32000, W = 349 - k; the seed is W66, k 283), all at M' 320 on the seed's map and
@@ -24,11 +26,20 @@ A point whose record passes is not run again (a restart skips it; a killed pilot
 point's row goes to OUT/points.csv, with the M' 320 error estimate: the seed's d2 / (1 - r), scaled by F2's law
 exp(-320 a (sqrt((D - 3) / (D_W66 - 3)) - 1)), an estimate resting on the exponential form (seed_score.py).
 
+Stage 4 (#1302) walks on from a later seed, a point of an earlier stage given a new chart (rechart.py on the stretched
+grid) and solved again: --seed_k is its k, --seed_state its state (path without .npz), and --history the earlier stage's
+points.csv. Points seed_k + 1 and + 2 come from that file: their states start the parabola and secant of the first points
+(their unknowns do not depend on the chart; each point's chart is its start's, which is always this stage's), and their
+Delta is shifted by the seed's change, new chart - old chart. --est gives the M' checks for the error estimate (each the
+three records M' 256, 320, 384, as seed_score.py reads them): with two, log|e320| is taken linear in D through both
+instead of F2's law. --tag names the points (w<W><tag>).
+
 --dry N prints the first N points' commands without running anything. --mutate p3 sets P3's bar to 1e-30 (a parabola
 start must then fail P3: the bar can fire on real data). --selftest checks the Delta0 rule against Lagrange's form through
 the three points' D, in 50 digits, on planted cubic data (exact for a quadratic, so the residual is the cubic term's), and
 the inputs of each point, and bars P1-P3 on planted records (a pass, each bar broken once, P3 skipped on a copy start);
---mutate delta0 (coefficients 6, -8, 2), order (k+2 and k+3 swapped) and p3 must each make it fail.
+--mutate delta0 (coefficients 6, -8, 2), order (k+2 and k+3 swapped), p3 and est (the two-check estimate's exponent
+negated) must each make it fail.
 """
 import argparse
 import csv
@@ -45,6 +56,8 @@ HP = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 getcontext().prec = 50
 SEED_K = 283
+HIST = set()  # points above the seed with a state on this grid (--history)
+TAG = "s3"
 FLAGS = ["--tol", "1e-26", "--it_max", "8", "--chord_from", "1e-5", "--chord_max", "30", "--gate_calls", "3",
          "--gate_F", "1e-3"]
 P2_BAR, P3_BAR = 4e-4, Decimal("1e-7")
@@ -62,13 +75,16 @@ def w_of(k):
 
 
 def inputs(k):
-    """(start, prev, prev2) point numbers of point k: points above the seed have no solve on this grid"""
+    """(start, prev, prev2) point numbers of point k: points above the seed have a solve on this grid only in HIST"""
+    def on(j):
+        return j <= SEED_K or j in HIST
     if k == SEED_K - 1:
-        return SEED_K, None, None
+        p, q = SEED_K + 1, SEED_K + 2
+        return SEED_K, (p if on(p) else None), (q if on(p) and on(q) else None)
     s, p, q = k + 2, k + 3, k + 4
     if MUTATE == "order":
         s, p = p, s
-    return s, (p if p <= SEED_K else None), (q if q <= SEED_K else None)
+    return s, (p if on(p) else None), (q if on(q) else None)
 
 
 def delta0(k, y):
@@ -136,32 +152,82 @@ def selftest():
         good = got_bars == want_bars
         ok &= good
         print(f"{'ok  ' if good else 'FAIL'} planted record {label}: failed bars {got_bars} (want {want_bars})")
+    ok &= selftest_stage4()
     print("selftest", "passed" if ok else "FAILED", f"(mutate {MUTATE or 'none'})")
     return 0 if ok else 1
 
 
-def seed_estimate(seed):
+def selftest_stage4():
+    """inputs and Delta0 of a stage 4 walk (seed 247, points 248 and 249 from the history), then the two-check estimate"""
+    global SEED_K, HIST
+    saved = SEED_K, set(HIST)
+    SEED_K, HIST = 247, {248, 249}
+    try:
+        ok = True
+        want = {246: (247, 248, 249), 245: (247, 248, 249), 244: (246, 247, 248), 243: (245, 246, 247)}
+        got = {k: inputs(k) for k in want}
+        good = got == want
+        ok &= good
+        print(f"{'ok  ' if good else 'FAIL'} stage 4 inputs of points 246-243: {got}")
+        x0 = Decimal("3.0077")
+        y = {k: Decimal("2.02") + 16 * (d_dec(k) - x0) - 900 * (d_dec(k) - x0) ** 2 + Decimal("1e5") * (d_dec(k) - x0) ** 3
+             for k in range(200, 252)}
+        worst = Decimal(0)
+        for k in range(210, SEED_K):
+            ks = (k + 1, k + 2, k + 3) if k == SEED_K - 1 else (k + 2, k + 3, k + 4)
+            worst = max(worst, abs(delta0(k, y) - lagrange([d_dec(j) for j in ks], [y[j] for j in ks], d_dec(k))))
+        good = worst <= Decimal("1e-45")
+        ok &= good
+        print(f"{'ok  ' if good else 'FAIL'} stage 4 Delta0 against Lagrange: largest difference {worst:.2e} (bar 1e-45)")
+        d1, d2 = d_dec(283), d_dec(247)
+        e = lambda d: -6.7e-11 * math.exp(-1500 * float(d - d1))  # noqa: E731  planted: log|e| linear in D
+        est = [(d1, e(d1), math.nan), (d2, e(d2), math.nan)]
+        worst = max(abs(e_at(k, est) / e(d_dec(k)) - 1) for k in (246, 230, 211))
+        good = worst <= 1e-12
+        ok &= good
+        print(f"{'ok  ' if good else 'FAIL'} two-check estimate against a planted exponential in D: {worst:.1e} (bar 1e-12)")
+        return ok
+    finally:
+        SEED_K, HIST = saved
+
+
+def seed_estimate(paths):
+    """seed_score.py's verdict on an M' check (records M' 256, 320, 384): (verdict, D, e320, rate a, the M' 320 record)"""
     import seed_score
-    from mpmath import mp
-    recs = {m: json.load(open(os.path.join(seed, f"a{m}w66_D3.008844_M{m}.json"))) for m in (256, 320, 384)}
+    recs = {m: json.load(open(p)) for m, p in zip((256, 320, 384), paths)}
     v, ok, _, est = seed_score.verdict(recs)
     if not ok:
-        raise SystemExit(f"the seed's verdict is {v}: the walk does not start")
-    return v, float(est["e320"]), (float(est["a"]) if v == "PASS" else math.nan), recs[320]
+        raise SystemExit(f"the M' check {paths[1]}'s verdict is {v}: the walk does not start")
+    D = Decimal(repr(recs[320]["D"])).quantize(Decimal("1e-10"))
+    return v, D, float(est["e320"]), (float(est["a"]) if v == "PASS" else math.nan), recs[320]
 
 
-def e_at(k, e66, a):
+def e_at(k, est):
+    """the M' 320 error estimate of point k from est, (D, e320, a) of one or two M' checks: one scales its e320 by F2's
+    law exp(-320 a (sqrt((D - 3) / (D_check - 3)) - 1)); two take log|e320| linear in D through both"""
+    if len(est) == 2:
+        (d1, e1, _), (d2, e2, _) = est
+        if not e1 * e2 > 0:
+            return math.nan
+        x = float((d_dec(k) - d2) / (d2 - d1))
+        return e2 * (e2 / e1) ** (-x if MUTATE == "est" else x)
+    d1, e1, a = est[0]
     if not math.isfinite(a):
-        return e66
-    s = math.sqrt(float(d_dec(k) - 3) / float(d_dec(SEED_K) - 3))
-    return e66 * math.exp(-320 * a * (s - 1))
+        return e1
+    s = math.sqrt(float(d_dec(k) - 3) / float(d1 - 3))
+    return e1 * math.exp(-320 * a * (s - 1))
 
 
 def main():
-    global MUTATE, P3_BAR
+    global MUTATE, P3_BAR, SEED_K, TAG
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed")
     ap.add_argument("--uniform", default="")
+    ap.add_argument("--seed_k", type=int, default=SEED_K)
+    ap.add_argument("--seed_state", default=None, help="default: SEED/a320w66_D3.008844_M320")
+    ap.add_argument("--history", default=None)
+    ap.add_argument("--est", action="append", default=None, help="R256,R320,R384 (default: the seed's three)")
+    ap.add_argument("--tag", default=TAG)
     ap.add_argument("--out")
     ap.add_argument("--k_end", type=int, default=259)
     ap.add_argument("--lanes", type=int, default=2)
@@ -169,12 +235,13 @@ def main():
     ap.add_argument("--cap_h", type=float, default=10)
     ap.add_argument("--dry", type=int, default=0)
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--mutate", default="", choices=["", "p3", "delta0", "order"])
+    ap.add_argument("--mutate", default="", choices=["", "p3", "delta0", "order", "est"])
     sys.path.insert(0, HP)
     from raw_out import FLAG, HELP, require_raw
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     MUTATE = a.mutate
+    SEED_K, TAG = a.seed_k, a.tag
     if MUTATE == "p3":
         P3_BAR = Decimal("1e-30")
     if a.selftest:
@@ -184,17 +251,40 @@ def main():
     out = os.path.abspath(a.out)
     require_raw(out, allow=a.allow_unraw)
     os.makedirs(out, exist_ok=True)
-    v, e66, rate, rec320 = seed_estimate(a.seed)
-    uni = [json.load(open(p)) for p in a.uniform.split(",")]
-    if [round(u["D"], 10) for u in uni] != [float(d_dec(k)) for k in (283, 284, 285)]:
-        raise SystemExit("--uniform must be W66, W65 and W64's records, in that order")
-    y = {k: Decimal(u["Delta_str"]) for k, u in zip((283, 284, 285), uni)}
-    off = Decimal(rec320["Delta_str"]) - y[283]
-    y[284] += off
-    y[285] += off
-    y[283] = Decimal(rec320["Delta_str"])
-    state = {SEED_K: os.path.join(a.seed, "a320w66_D3.008844_M320")}
+    ests = a.est or [",".join(os.path.join(a.seed, f"a{m}w66_D3.008844_M{m}.json") for m in (256, 320, 384))]
+    est, vs = [], []
+    for e in ests:
+        v, De, e320, rate, rec320 = seed_estimate(e.split(","))
+        est.append((De, e320, rate))
+        vs.append(f"{v} at D {De}: e320 {e320:.3e}, rate a {rate:.4g}")
+    seed_state = a.seed_state or os.path.join(a.seed, "a320w66_D3.008844_M320")
+    seed_rec = json.load(open(seed_state + ".json"))
+    if round(seed_rec["D"], 10) != float(d_dec(SEED_K)):
+        raise SystemExit(f"the seed state's D {seed_rec['D']} is not point {SEED_K}'s")
+    state = {SEED_K: seed_state}
     solved = {SEED_K}
+    if a.history:
+        hist = {int(r["k"]): r for r in csv.DictReader(open(a.history)) if r["verdict"] == "PASS"}
+        ks_h = (SEED_K, SEED_K + 1, SEED_K + 2)
+        if any(j not in hist for j in ks_h):
+            raise SystemExit(f"--history must hold passing points {list(ks_h)}")
+        off = Decimal(seed_rec["Delta_str"]) - Decimal(hist[SEED_K]["Delta"])
+        y = {j: Decimal(hist[j]["Delta"]) + off for j in ks_h[1:]}
+        for j in ks_h[1:]:
+            state[j] = hist[j]["record"][:-5]
+            HIST.add(j)
+            solved.add(j)
+        what = f"history {a.history}"
+    else:
+        uni = [json.load(open(p)) for p in a.uniform.split(",")]
+        if [round(u["D"], 10) for u in uni] != [float(d_dec(k)) for k in (SEED_K, SEED_K + 1, SEED_K + 2)]:
+            raise SystemExit("--uniform must be the seed's, and the two points above it, records, in that order")
+        y = {k: Decimal(u["Delta_str"]) for k, u in zip((SEED_K, SEED_K + 1, SEED_K + 2), uni)}
+        off = Decimal(seed_rec["Delta_str"]) - y[SEED_K]
+        y[SEED_K + 1] += off
+        y[SEED_K + 2] += off
+        what = "uniform walk"
+    y[SEED_K] = Decimal(seed_rec["Delta_str"])
     logf = open(os.path.join(out, "walk.log"), "a")
 
     def log(msg):
@@ -203,7 +293,8 @@ def main():
         logf.write(line + "\n")
         logf.flush()
 
-    log(f"seed {v}: M' 320 error at W66 {e66:.3e}, rate a {rate:.4g}; offset stretched - uniform at W66 {float(off):+.4e}")
+    log(f"seed point {SEED_K} (W{w_of(SEED_K)}) {os.path.basename(seed_state)}; M' checks: {'; '.join(vs)}; "
+        f"offset of the {what} at the seed {float(off):+.4e}")
     rows = {}
     csvp = os.path.join(out, "points.csv")
     if os.path.exists(csvp):
@@ -220,13 +311,13 @@ def main():
         raise SystemExit("OUT/STOP exists: read it, and move it away to go on")
 
     def name(k, tag=None):
-        return os.path.join(out, f"{tag or f'w{w_of(k)}s3'}_D{lowD_dd.dname(float(d_dec(k)))}_M320")
+        return os.path.join(out, f"{tag or f'w{w_of(k)}{TAG}'}_D{lowD_dd.dname(float(d_dec(k)))}_M320")
 
     def command(k):
         s, p, q = inputs(k)
         kind = "parabola" if q else "secant" if p else "copy"
         cmd = [py, "-u", os.path.join(HP, "i1153", "pilot.py"), state[s] + ".npz", out, "--D", str(float(d_dec(k))),
-               "--Delta0", str(delta0(k, y)), "--threads", str(a.threads), *FLAGS, "--tag", f"w{w_of(k)}s3"]
+               "--Delta0", str(delta0(k, y)), "--threads", str(a.threads), *FLAGS, "--tag", f"w{w_of(k)}{TAG}"]
         cmd += [FLAG] if a.allow_unraw else []
         if p:
             cmd += ["--prev", state[p] + ".npz"]
@@ -254,7 +345,7 @@ def main():
         return rec, Decimal(rec["Delta_str"]), bars(rec, kind, d0)
 
     def replan(k, rec):
-        tag = f"w{w_of(k)}s3r"
+        tag = f"w{w_of(k)}{TAG}r"
         cmd = [py, "-u", os.path.join(HP, "i1153", "pilot.py"), record(k)[:-5] + ".npz", out, "--replan", "--tol_step",
                "1e-30", "--hmax", "0.05", "--threads", str(a.threads), *FLAGS, "--tag", tag]
         cmd += [FLAG] if a.allow_unraw else []
@@ -278,7 +369,7 @@ def main():
                     continue
                 cmd, kind, s = command(k)
                 d0 = delta0(k, y)
-                fo = open(os.path.join(out, f"w{w_of(k)}s3.out"), "a")
+                fo = open(os.path.join(out, f"w{w_of(k)}{TAG}.out"), "a")
                 pr = subprocess.Popen(["nice", "-n", "10", "timeout", f"{a.cap_h}h", *cmd], stdout=fo, stderr=subprocess.STDOUT)
                 running[k] = (pr, kind, s, d0, time.time())
                 log(f"point {k} (W{w_of(k)}, D {d_dec(k)}): start, {kind} from {s}, Delta0 {d0}")
@@ -308,7 +399,7 @@ def main():
                        margin_min=(repr(rec["margin_min"]) if rec else ""), steps_tilted=(rec["steps_tilted"] if rec else ""),
                        own_plan=(rec["own_plan_steps"] if rec else ""), replanned=replanned,
                        newton_calls=(rec["newton_calls"] if rec else ""), wall_s=f"{time.time() - t0:.0f}",
-                       e320_estimate=f"{e_at(k, e66, rate):.3e}", verdict=verdict, record=rpath)
+                       e320_estimate=f"{e_at(k, est):.3e}", verdict=verdict, record=rpath)
         with open(csvp, "w", newline="") as f:
             w = csv.DictWriter(f, COLS, lineterminator="\n")
             w.writeheader()
