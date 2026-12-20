@@ -402,11 +402,16 @@ C¹ map, Φ_u(0) = 0, T(u) = DΦ_u(0) invertible (the jump at those radii is fix
 they all vanish, and is linear in them to first order; for M = 1 this is lemma 6a of [A_certify.md](A_certify.md) §11).
 Write 1 for the harmonic-1 rows and H for the rows 3, …, M. Then:
 
-1. On {r_H = 0}, r₁ = τ(Ŝ₁) with τ(0) = 0 and τ′(0) = T̃ = T₁₁ − T₁H T_HH⁻¹ T_H1, the Schur complement of T, which is
-   invertible. So the zero `hier.py` finds (r₁ = 0 on r_H = 0) is the zero of s_M (Ŝ₁ = 0 on Ŝ_H = 0), exactly.
+1. Near Ŝ = 0, {r_H = 0} is the graph Ŝ_H = h(Ŝ₁), and there r₁ = τ(Ŝ₁) with τ(0) = 0 and τ′(0) = T̃ = T₁₁ − T₁H
+   T_HH⁻¹ T_H1, the Schur complement of T, which is invertible. So near a zero of s_M, r = 0 exactly when Ŝ = 0: a zero
+   `hier.py` finds in that neighborhood (r₁ = 0 on r_H = 0) is the zero of s_M (Ŝ₁ = 0 on Ŝ_H = 0). The claim is local.
+   The list above (Φ_u C¹, Φ_u(0) = 0, T invertible) does not exclude other zeros of Φ_u: Φ(x, y) = (x − x³, y) has
+   Φ(0) = 0, DΦ(0) = I and Φ(1, 0) = 0. On a whole box the equality of zero sets needs Φ_u(s) = 0 only for s = 0 on the
+   range of Ŝ, the parenthesis's "vanishes exactly when they all vanish", which is a condition to check and not given.
 2. At that zero the outer Jacobians are related by D_p(r₁|_{r_H=0}) = T̃ (I − G h′)⁻¹ J_s, where J_s = D_p s_M, G =
-   ∂_fŜ₁ (∂_fŜ_H)⁻¹ and h′ = −T_HH⁻¹ T_H1, whenever I − G h′ is invertible. So the zero is simple for one exactly when
-   it is simple for the other.
+   ∂_fŜ₁ (∂_fŜ_H)⁻¹ and h′ = −T_HH⁻¹ T_H1, given a differentiable f^r with r_H(p, f^r(p)) = 0 near the zero (it exists
+   when I − G h′ is invertible) and I − G h′ invertible. So, when p and the harmonic-1 rows have one dimension, the zero
+   is simple for one exactly when it is simple for the other.
 3. The same identity holds for the Schur complement of hier's leakage Jacobian K = D r = T DŜ: the entries of T, such as
    ∂r₁/∂B₅ ≈ 10¹⁷ (the label-5 jump leaking into the harmonic-1 row at finite ξ, with a weight of order
    e^{π(5−1)ω/2}), cancel exactly in it.
@@ -417,6 +422,10 @@ Write 1 for the harmonic-1 rows and H for the rows 3, …, M. Then:
 differentiate Ŝ_H(p, f^r(p)) = h(Ŝ₁(p, f^r(p))) at the zero: with a = D_p(Ŝ₁ on {r_H = 0}), f^r′ = (∂_fŜ_H)⁻¹(h′a −
 ∂_pŜ_H), so a = J_s + G h′ a. For 3, K's Schur complement is D_p of r₁ along the linearised set {K_H du = 0}, which at
 the zero is the tangent of {r_H = 0}; apply 2. ∎
+
+Lemma R is proved in Lean (`lean/DSS/LemmaRAlg.lean`, `LemmaRLocal.lean`, `LemmaRJac.lean`; proof/FORMAL.md row 27):
+part 1 near the zero (`lemmaR_part1_local`), on a box with the added condition (`part1_box`), and the counterexample
+above (`counterexample_global`); part 2 with f^r given (`lemmaR_jacobian`); part 3 in tangent form (`lemmaR_part3`).
 
 h′ is the leakage of label 1 *up* into the rows of higher labels, which carries e^{−π(μ−1)ω/2}, so I − G h′ ≈ I. Lemma R
 is the precise form of the sentence "the weights multiply zero and cancel in the tuning" (B_tail.md §2): the ten to

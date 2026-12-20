@@ -63,8 +63,9 @@ profile lives in X_σ (Σ |f_ν| e^{σν} < ∞, σ < σ_F = 1.428) and the mult
 - **(★)** (§8.4; *conjecture*). For every odd ν ≥ 7, |δ_{ν−2}| ≤ Λ e^{σν} |f^{[ν]}_ν| + (quadratic), with Λ independent
   of ν and σ ≤ 0.736. It is the linear part of (T2), uniformly in ν. The bar 0.736 = ½ ln(1/(4 × 0.0574)) is what
   κ ≤ ¼ needs at the measured profile decay ρ_*² = 0.0574. In angle it asks for paths within 5.5° of the Stokes line.
-- **Lemma R** (§6; *proved* by hand, *conditional* on (H_6a^M) and T_HH invertible). The Schur-corrected residual of
-  `hier.py` has exactly the zeros of s_M, and a zero is simple for one exactly when it is simple for the other. The raw
+- **Lemma R** (proof/B_tail_M7.md §6; *proved* by hand and in Lean, *conditional* on (H_6a^M) and T_HH invertible). Near
+  a zero of s_M, the Schur-corrected residual of `hier.py` has exactly the zeros of s_M, and a zero is simple for one
+  exactly when it is simple for the other. On a whole box this needs a further condition (§6 of that note). The raw
   couplings, such as ∂r₁/∂B₅ ≈ 10¹⁷, cancel exactly in the Schur complement. A consequence the runs test is that the
   zero does not depend on the matching radius ξ₁.
 
