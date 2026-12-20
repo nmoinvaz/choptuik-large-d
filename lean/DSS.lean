@@ -87,3 +87,4 @@ import DSS.EEGMap
 import DSS.LemmaRAlg
 import DSS.LemmaRLocal
 import DSS.LemmaRJac
+import DSS.LemmaRExist
