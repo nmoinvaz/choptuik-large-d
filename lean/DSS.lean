@@ -84,3 +84,6 @@ import DSS.Proposition4Binet
 import DSS.Proposition4Product
 import DSS.EEGProfile
 import DSS.EEGMap
+import DSS.LemmaRAlg
+import DSS.LemmaRLocal
+import DSS.LemmaRJac
