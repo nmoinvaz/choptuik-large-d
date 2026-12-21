@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 451 result · 70 negative · 92 correction · 7 retraction · 41 superseded
+58 discovery · 453 result · 70 negative · 93 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f804"></a>F804 | 2026-12-21 | #360: Theorem A(7) is certified, assuming Braaksma's theorem, on the 0.15 path with X_c the fallback box: 6b1(7) covering on p^ +- 2e-14 (u_in 44, 592 discs, max Lam 0.556), lemma 6a(7) rho_6a 0.148, X_c inside both, with stage 3's lemma S(7). Rerun on the Mac: same margins and verdicts. Not yet independently reviewed; one machine. | certified | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
+| <a id="f803"></a>F803 | 2026-12-21 | #360: at rho = xi1 = 0.15 the M = 7 main box (h 1e-14) fails Krawczyk, B5/C5 margins -0.027/-0.065: the enclosure of Y l W(X) from the matching at 0.15 is ~200x the 0.2/0.3 path's, against true entries ~1e-20; the widths rule reads midpoints and missed it. The registered fallback box (h 1e-15) passes, smallest margin +0.916. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f802"></a>F802 | 2026-12-21 | #1239: on dh370's native avx2 build of main b97a4b18, octo_corrector.py after PR 8 passes planted (od max\|F\| 4.74e-42, \|Delta_od - Delta_qd\| 9.4e-35) and wall (1.83e-41), and all four controls fail as required: --mutate 10 (9.7e-38; wall 5.19e-36, a factor 5 over 1e-36), --mutate_offset qd (5.2e-20) and --qd 0 offset (3.4e-12). | measured | hp | [#1239](https://github.com/nmoinvaz/choptuik-large-d/issues/1239) |
 | <a id="f801"></a>F801 | 2026-12-21 | #364: at the uncertified M = 7 chart centre, Z_max(7, kappa 0.3) = 0.0006948, a factor 1.8120 below M = 5 (forecast 1.8083-1.8503: OK). ln n0(7) ~ 867. On M = 1, 3, 5, 7 the exponent of a + bM^p is 1.85 by least squares, 1.975 through 3, 5, 7; local exponents 0.90, 1.40, 1.68. The M^2 conjecture survives. drop is not caught at M = 7 (F_7 too small); drop2 is. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f800"></a>F800 | 2026-12-21 | #366: in the light-cone gauge at ln n0 = 40 to 44, Lemma LC arc and B8 arc (d0 1e7) close, and (H8)(ii) fails at each (delta_Phi 358.1 down to 203.1), so 45 is the smallest integer (forecast 25 of 27). The arc sector misses Lemma J's segment (1, x*], so (H-J) below 73.89 needs another proof. Four code gaps closed; before them a wrong series passed h8 and lc. | certified | inner problem | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
@@ -602,6 +604,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f805"></a>F805 | 2026-12-21 | #360 checks: corner_d2's midpoint bar (1e-8 \|FD\|) failed clean boxes once the chart cancels entries to ~1e-20; it is now \|FD - mid\| <= 1e-6 rad, with --mutate=mid. c1check's nov control cannot fire below h 1e-13 (inflation 1e-11); the new --mutate=far fires at M = 7. | correction | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f792"></a>F792 | 2026-12-21 | D 100000's h17 change, measured between the converged h17 solve and the k* re-converged h15 (same commit, residual and kmax), is -4.926e-26, not +1.136e-24: the tail's h17 step had also made h15's pending move. err_tail falls 1.283e-24 -> 5.693e-26 and err_sum 2.468e-24 -> 1.242e-24, Delta unchanged; err_tail still fails 2e-26 by h19's step not taken (5.44e-26). | numerical evidence | Delta(D) large D | [#1098](https://github.com/nmoinvaz/choptuik-large-d/issues/1098) |
 | <a id="f781"></a>F781 | 2026-12-21 | #366 review of B8 in arc mode (independent code and runs): sound. B8(1) is certified on \|x\| <= n^0.3 for n >= e^14 in the gauge c(0) = c^K(0), h_V 3.681e7. Its (H8)(ii) holds at ln n0 = 50 and fails at 40 (delta_Phi 340 > 200), so F722's 'B8 does not bind' is withdrawn: the B8 side needs ln n0 in 40-50. The series mutation is not caught. | correction | inner problem | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f766"></a>F766 | 2026-12-20 | #1309: Lemma R (proof/B_tail_M7.md section 6) proved in Lean: the Schur block determinant, the implicit-function step and part 1 near the zero, the Jacobian identity (part 2) and part 3. Part 1 holds on a whole box only with an added condition: Phi(x, y) = (x - x^3, y) meets the note's hypotheses and has a second zero. The note now states part 1 as local. | proved | Lean | [#1309](https://github.com/nmoinvaz/choptuik-large-d/issues/1309) |
