@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 450 result · 70 negative · 92 correction · 7 retraction · 41 superseded
+58 discovery · 451 result · 70 negative · 92 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f802"></a>F802 | 2026-12-21 | #1239: on dh370's native avx2 build of main b97a4b18, octo_corrector.py after PR 8 passes planted (od max\|F\| 4.74e-42, \|Delta_od - Delta_qd\| 9.4e-35) and wall (1.83e-41), and all four controls fail as required: --mutate 10 (9.7e-38; wall 5.19e-36, a factor 5 over 1e-36), --mutate_offset qd (5.2e-20) and --qd 0 offset (3.4e-12). | measured | hp | [#1239](https://github.com/nmoinvaz/choptuik-large-d/issues/1239) |
 | <a id="f801"></a>F801 | 2026-12-21 | #364: at the uncertified M = 7 chart centre, Z_max(7, kappa 0.3) = 0.0006948, a factor 1.8120 below M = 5 (forecast 1.8083-1.8503: OK). ln n0(7) ~ 867. On M = 1, 3, 5, 7 the exponent of a + bM^p is 1.85 by least squares, 1.975 through 3, 5, 7; local exponents 0.90, 1.40, 1.68. The M^2 conjecture survives. drop is not caught at M = 7 (F_7 too small); drop2 is. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f800"></a>F800 | 2026-12-21 | #366: in the light-cone gauge at ln n0 = 40 to 44, Lemma LC arc and B8 arc (d0 1e7) close, and (H8)(ii) fails at each (delta_Phi 358.1 down to 203.1), so 45 is the smallest integer (forecast 25 of 27). The arc sector misses Lemma J's segment (1, x*], so (H-J) below 73.89 needs another proof. Four code gaps closed; before them a wrong series passed h8 and lc. | certified | inner problem | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f799"></a>F799 | 2026-12-21 | #364: Z_max(5, kappa 0.3) = 0.0012589 in double precision at A(5)'s centre, 2.203 times below Z_max(3) (forecast 2.243, range 2.192-3.236: OK). The B(1)-architecture estimate ln n0 = 89.6, 240.7, 492.8 at M = 1, 3, 5: a + bM^2 fits to 2.2 % (b 16.65), a M^p does not (11 %), three-point exponent 1.73. b5_system's limit check now tests O(eps) at every M. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
