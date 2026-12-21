@@ -37,6 +37,7 @@ checks=(
   "solver/proof/check_la_sites.py"
   "hp/import_precision.py --static"
   "make_findings.py check"
+  "make_doc_index.py check"
   "hp/dd_parts.py check"
 )
 if [ "$base" != "$zero" ] && git cat-file -e "$base^{commit}" 2> /dev/null; then

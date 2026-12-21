@@ -329,7 +329,7 @@ jobs:
           grep -q "text missing.*3.2217019446" "$RUNNER_TEMP/planted_readme.out"
 
   text:
-    name: Proof table, README bars, prose width, import precision
+    name: Proof table, README bars, doc index, prose width, import precision
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -362,6 +362,13 @@ jobs:
           python -m pip install -q mpmath==1.3.0
           python import_precision.py --static
           python import_precision.py --selftest
+
+      - name: Every note is in the notes index and every code folder in SOFTWARE.md
+        run: |
+          python make_doc_index.py check
+          for m in note folder title; do
+            rc=0; python make_doc_index.py check --mutate=$m > /dev/null || rc=$?; test $rc -eq 1
+          done
 
       - name: No note gains prose lines over 120 characters
         env:
