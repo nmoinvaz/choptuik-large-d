@@ -22,9 +22,14 @@ data) satisfies N(T0 v)_i <= sum_j Gam_ij N_j(v) with
 point of T0 with N < infinity (a priori: on (1, 1 + delta/2] the same estimates with m = 1 make the affine map with the
 actual endpoint value a contraction in both norms), so v = 0.
 
-    python3 b8m_lcj.py [--log=b8m_lc_K4.log] [--L0=73.89] [--mutate=NAME]
+    python3 b8m_lcj.py [--log=b8m_lc_K4.log] [--L0=73.89] [--outer=full|arc] [--mutate=NAME]
+    --outer: the mode of the LC record to use (a record without the field is full mode). K_h must contain the
+    segment for every n >= n_0. In full mode that is u* <= Z_B = R_out(n_0)^2/n_0 (Lemma D', B_chain.md section 1). In
+    arc mode x* = (n u*)^(1/2) > n^gamma0 for large n, so an arc record is refused (exit 1).
     mutations (the contraction must fail): kernel (the backward factor 1/(1/2 - hH) replaced by the full rate, i.e. the
     fast kernel without decay: Gam_S multiplied by n), Om (the slow coupling |omega| multiplied by 1e4)
+    mutations (a check must refuse, exit 1): ustar (u* = 0.0090 > Z_B: the segment check), outer (records picked by L0
+    alone: on a log whose last record at L0 has the other mode, the mode check)
 """
 import json
 import sys
@@ -38,6 +43,7 @@ B, Q = E.B, E.Q
 up, lo = LC.up, LC.lo
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate", "")
+USTAR = arb("0.0081")
 SEG = ("L", "Na", "Nb", "F")          # the bands that contain the Stokes segment (1, x*]
 COMPS = ("V", "S", "b", "c")
 
@@ -190,16 +196,33 @@ def build_dq(geo, k, h):
 def main():
     K = 4
     L0 = OPTS.get("L0", "73.89")
+    outer = OPTS.get("outer", "full")
+    if outer not in ("full", "arc"):
+        print(f"outer must be full or arc, not {outer!r}")
+        return 2
     rec = None
     for line in open(OPTS.get("log", "b8m_lc_K4.log")):
         r = json.loads(line)
-        if r.get("closes") and abs(r["L0"] - float(L0)) < 1e-9 and not r.get("mutate"):
+        if r.get("closes") and abs(r["L0"] - float(L0)) < 1e-9 and not r.get("mutate") and \
+                (r.get("outer", "full") == outer or MUT == "outer"):
             rec = r
     if rec is None:
-        print("no closing LC record")
+        print(f"no closing LC record in {outer} mode")
         return 2
+    if rec.get("outer", "full") != outer:
+        print(f"the LC record is in {rec.get('outer', 'full')} mode, not {outer}")
+        return 1
+    if outer == "arc":
+        print("arc record refused: x* = (n u*)^(1/2) leaves the sector |x| <= n^gamma0 as n grows (gamma0 < 1/2), so "
+              "K_h does not contain the Stokes segment")
+        return 1
     at = AT.atoms(K, rec["rA"], rec["rW"])
     g = LC.GeoLC(K, L0, xa=rec.get("xa", "1.5"), atoms=at)
+    ustar = arb("0.0090") if MUT == "ustar" else USTAR
+    ZB = g.Rout ** 2 / g.n0
+    if not ustar <= ZB:
+        print(f"u* = {float(ustar)} is not below Z_B = {float(ZB):.6g}: the Stokes segment leaves the domain")
+        return 1
     k = LC.known_lc(g)
     kc = LC.kernel_lc(g, k)
     h = LC.unflat({s: arb(repr(v)) for s, v in rec["hyp"].items()})
