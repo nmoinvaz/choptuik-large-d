@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 439 result · 70 negative · 91 correction · 7 retraction · 41 superseded
+58 discovery · 440 result · 70 negative · 91 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f790"></a>F790 | 2026-12-21 | FORMAL.md row 43 proved in Lean (CentreExist.lean, 44 theorems): the formal centre solution of E1-E4 exists for n + k != 0 (k >= 1) and is unique given b0 = c0 = 1, p1 = a (n != 0, 1). Row 15's split judged large. C_selection 12 named p - m as a slow component, but (p - m)' has the order-n term n C(x^2 - C^2)^-1 u; now B2's zero-eigenvalue coordinates. | proved | Lean | [#1316](https://github.com/nmoinvaz/choptuik-large-d/issues/1316) |
 | <a id="f789"></a>F789 | 2026-12-21 | gamma at W106 (D 3.00759375, 21 nodes), the lowest D read, on #1302's stretched grid at M' 320: lam 9.3609230297257179, gamma 0.10682707216206015 (5 iterations, max\|M x\|/\|x\| 3.2e-24). lam sat 4.2e-4 above the extrapolated sigma 9.3605 (forecast range 9.3590-9.3615). No M' 256 partner yet, so no err. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f788"></a>F788 | 2026-12-21 | #1239 PR 8: newton_od's plain path runs on multisolver's ladder (one octo-double stage with PinnedO's offset), ends 1.5e-108 from the Python loop's and 9.8e-60 from z* at D 73, -4.9% of time; junk_subspace_o on subspace::weak_subspace (sines <= 1.4e-15). Junk mode stays on the Python loop (+31.6% on the ladder). Controls fire. | measured | hp | [#1239](https://github.com/nmoinvaz/choptuik-large-d/issues/1239) |
 | <a id="f787"></a>F787 | 2026-12-21 | FORMAL.md rows 47, 45 and 44 proved in Lean (93 new theorems, standard axioms only): Lemma G, the gluing of the disc coverings (local uniqueness by Gronwall, identity theorem, induction over tiles); Lemmas 4 and 5 of B5(1), the geometry and kernel bounds; Lemma B3.1, Phi a conformal bijection onto \|Im w\| < pi/2 with inverse Psi. | proved | Lean | [#1314](https://github.com/nmoinvaz/choptuik-large-d/issues/1314) |
