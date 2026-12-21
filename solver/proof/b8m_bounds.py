@@ -52,10 +52,14 @@ class Geo:
         self.salpha = la.sin(self.alpha) / self.alpha
         self.phid = (self.delta / 2).asin()
         n = self.n0
+        if outer not in ("full", "arc"):
+            raise ValueError(f"outer must be full or arc, not {outer!r}")
         if outer == "full":
             self.Rout = (self.kappa1 * n / (la.cos(self.kappa) * la.log(n))).sqrt()
         else:
             self.Rout = la.pow_arb(n, self.gamma0)
+            if not self.Rout > self.xF:
+                raise ValueError("n_0^gamma0 below x_F")
         self.outer = outer
         # rho_max(n) = (1 + R_out(n))^2/n is decreasing in n for n >= n_0 (Lemma D of the notes)
         self.rho_max = up((1 + self.Rout) ** 2 / n)
