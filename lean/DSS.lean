@@ -103,3 +103,4 @@ import DSS.LemmaG
 import DSS.B5Geometry
 import DSS.B5Kernels
 import DSS.CharVariable
+import DSS.SuperCrit
