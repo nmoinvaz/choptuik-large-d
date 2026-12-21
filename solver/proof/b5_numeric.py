@@ -519,7 +519,7 @@ def zmax_cmd():
             u2 = zt["a"]["Z"] * math.cos(kap)
             ln_n0b = 1 / (2 * u2) + (1 - mu_plus) * math.log(u2) + REST1 + MARGIN1
             res["vs_M1"][str(kap)] = dict(zmax1=z1, ratio=zm / z1, q=q, z_work=zw, u_star=u, ln_n0=ln_n0,
-                                          domain=KAPPA1 / u, forecast_hit=hit, z_same_rho=zt["a"]["Z"], ln_n0_same_rho=ln_n0b,
+                                          domain=KAPPA1 / u, forecast_hit=bool(hit), z_same_rho=zt["a"]["Z"], ln_n0_same_rho=ln_n0b,
                                           domain_same_rho=KAPPA1 / u2)
             print(f"vs M = 1 at kappa = {kap}: Z_max(1) = {z1:.6g}, Z_max({M})/Z_max(1) = {zm / z1:.4f} (factor {q:.3f}); "
                   f"forecast factor {FORECAST_Q[0]}-{FORECAST_Q[2]}: {'HIT' if hit else 'MISS'}")
@@ -532,6 +532,7 @@ def zmax_cmd():
                 cov = rp * math.sin(math.pi / 4 - kap)
                 print(f"   lemma S({M}) coverage R+ sin(pi/4 - kappa) at R+ = {tag}: {cov:.5f} "
                       f"({'binds' if cov < zw else 'does not bind'} at the working Z)")
+    checks = {k: bool(v) for k, v in checks.items()}
     allok = all(checks.values())
     res["checks"], res["seconds"] = checks, time.time() - t0
     if "json" in OPTS:
