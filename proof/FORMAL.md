@@ -182,7 +182,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 42 | Lemmas O, L, C and identity H ([proof/B_tail_M7.md](B_tail_M7.md) §6) | for index pairs (k, h) closed under the three reasons of the note's induction, "different" implies k ≥ 2M + 4 − \|h\| (O), and at k = 2M + 4 − \|h\|, h ≠ 0 at most one factor differs (L); δ_{M+2} ≤ κ δ_M gives \|s_∞ − s₇\| ≤ κ/(1 − κ) \|δ₅\| (C); g(1) − g(0) = ∫₀¹ g′ (H) | `Finset`/`ℤ` induction, `tsum_geometric_of_lt_one`, `intervalIntegral.integral_eq_sub_of_hasDerivAt` | the expansion of 𝔐_M (O and L are stated on an abstract index set) | S–M, done (#1313) | low–medium: the exactness of hier's truncation through σ_M |
 | 43 | Lemmas B3.2 and B3.3 ([proof/B3_borel.md](B3_borel.md) §2.2–2.3; [notes/NEG_N.md](../notes/NEG_N.md) §1, centre) | if (p, m, b, c)(x) solves the self-similar equations then so does (p, m, b, λ c)(x/λ) for λ ≠ 0; the centre's 2 × 2 system at order j has determinant −(j − 1)(j − 1 + n); the order-j coefficients are rational in n with poles only at n = 0 and n = 1 − j | `HasDerivAt.comp`, `Matrix.det_fin_two_of`, `field_simp`, `PowerSeries` | nothing | S–M, partly (#1312: the scaling and the determinant) | low–medium: where the Taylor coefficients of the centre solution can blow up |
 | 44 | Lemma B3.1 ([proof/B3_borel.md](B3_borel.md) §2.1) | Φ(x) = ½ Log(x²/(1 − x²)) maps {Re x > 0} minus [1, ∞) bijectively and conformally onto \|Im w\| < π/2, (0, 1) onto ℝ, with inverse e^w (1 + e^{2w})^{−1/2} and the stated boundary values | `Complex.log`, `Complex.slitPlane`, `Complex.exp`, `Complex.arg` | the image of a half plane minus a slit under x ↦ x²/(1 − x²) | M | low–medium: the variable of the Borel-plane statements |
-| 45 | Lemmas 4 and 5 ([proof/B5_inner.md](B5_inner.md) §3) | the sector, the backward moves U ↦ U + s d and U ↦ λU, the bounds \|e^{(U_s − U)/2}\| = e^{−as}, \|U\|²/\|U + sd\|² ≤ e^{2c⁺s/\|U\|}, the strict decrease of Re(e^{iβ}U); the three kernel integrals (fast, radial slow, b-mode) bounded by G\|z\|^{q+2}/(a − (q + 2) sin κ Z), G\|z\|^{q+1}/(q + 1), (2/(n + 1)) sup\|t g\| | `Complex.abs_exp`, `intervalIntegral`/`MeasureTheory.integral` bounds, `Real.exp_le_exp` | nothing | S–M | low–medium: the estimates under B5(1) |
+| 45 | Lemmas 4 and 5 ([proof/B5_inner.md](B5_inner.md) §3) | the sector, the backward moves U ↦ U + s d and U ↦ λU, the bounds \|e^{(U_s − U)/2}\| = e^{−as}, \|U\|²/\|U + sd\|² ≤ e^{2c⁺s/\|U\|}, the strict decrease of Re(e^{iβ}U); the three kernel integrals (fast, radial slow, b-mode) bounded by G\|z\|^{q+2}/(a − (q + 2) sin κ Z), G\|z\|^{q+1}/(q + 1), (2/(n + 1)) sup\|t g\| | `Complex.abs_exp`, `intervalIntegral`/`MeasureTheory.integral` bounds, `Real.exp_le_exp` | nothing | S–M, done (#1314) | low–medium: the estimates under B5(1) |
 | 46 | B8's Lemmas D, W and B_chain's Lemma D′ ([proof/B8_constants.md](B8_constants.md) §1.3, §3; [proof/B_chain.md](B_chain.md) §1) | ρ_max(n) = (1 + R′_n)²/n decreasing for n ≥ e; \|p(x)\| ≤ θ^{m₀} X^w Σ_j (Σ_m \|p_jm\|) ρ^j for finite sums with m ≥ m₀, m − 2j ≤ w, θ ≤ 1 ≤ X; a bound that is a sum of terms with exponent e ≤ 0 in n at n₀ holds for all n ≥ n₀ | `Finset.sum` bounds, `Real.rpow` monotonicity | the definition of R′_n | S, done (#1312) | low |
 | 47 | Lemma G, the gluing ([proof/A_certify.md](A_certify.md) §12.3) | analytic y⁺ on G₀ and tiles T_m with analytic solutions f_m of an analytic ODE, each meeting the union so far in a connected set that holds a point where f_m agrees: the solutions glue to one analytic function on G₀ ∪ T₁ ∪ … ∪ T_N | `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`, `ODE_solution_unique`, `IsPreconnected` | uniqueness of a complex-analytic ODE solution at a regular point (the real Picard–Lindelöf is in Mathlib; the complex one is not) | S–M, done (#1314) | low–medium: the logic of the 178-disc covering, not its numbers |
 | 48 | Weak directions ([notes/LARGE_D_WALL.md](../notes/LARGE_D_WALL.md) weak-direction paragraph; [notes/FACTORED_HORIZON.md](../notes/FACTORED_HORIZON.md) §2) | for invertible J and e_Δ: the row ‖e_Δᵀ J⁻¹‖ ≥ \|P_V e_Δ\|/σ₄ with V the span of the four weakest right singular vectors, so σ_min ≤ 1/‖e_Δᵀ J⁻¹‖ ≤ σ₄/\|P_V e_Δ\|; e_Δᵀ J⁻¹ is unchanged when the other unknowns are replaced by an invertible linear function of themselves | `Matrix.l2_opNorm_mulVec`, `Matrix.inv`, `Matrix.IsHermitian.eigenvalues` | singular values as a named notion (use the eigenvalues of JᵀJ) | S, done (#1312) | medium: what a reformulation of the horizon data can and cannot do to the conditioning |
@@ -197,7 +197,7 @@ paragraphs below. A row is *proved in Lean* when its main statement is a theorem
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for
 rows 1–39: 34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40
 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved
-(#1313), row 47 is proved (#1314), 2 are not started. What each proved row leaves out (the trusted transcriptions, the inputs taken as hypotheses)
+(#1313), rows 45 and 47 are proved (#1314), 1 is not started. What each proved row leaves out (the trusted transcriptions, the inputs taken as hypotheses)
 is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -246,7 +246,7 @@ is in the paragraph for that row below.
 | 42 | proved in Lean | `OrderCounting.lean`: `lemmaO`, `lemmaO_trunc`, `lemmaL`, `lemmaL_threshold`, `lemmaL_linear`, `lemmaC`, `lemmaC_M`, `lemmaC_sup`, `identityH`, `hasDerivAt_tuned` | the expansion of 𝔐_M: that its coefficients have the three reasons (`Reasons` is a hypothesis); Lemma L's second half (the difference is linear in the top harmonic of y); (T3); the tuned path's existence and differentiability, s⁰ = s_M, s¹ = s_{M+2}, G(0) = 0 |
 | 43 | partly | `CentreGauge.lean`: `eqs_scale`, `solves_scale`, `det_centreMat`, `centreMat_invertible_iff`, `centreMat_one_ker`; `CentreSeries.lean`: `step`, `data_of_sol`, `coeff_mem`, `coeff_mem_gauge` | the existence of the formal solution (`coeff_mem_gauge` assumes one with b₀ = c₀ = 1); the θ-harmonics and ω of the M-harmonic model (E1–E4 here are the θ-independent equations); that the formal series of Proposition 1 is the expansion at n = ∞; the note's printed operators have another determinant (below) |
 | 44 | not started | none | everything |
-| 45 | not started | none | everything |
+| 45 | proved in Lean | `B5Geometry.lean`: `wcal_sector`, `wcal_norm_ge`, `wcal_z_form`, `mplus_subset`, `wcal_move_d`, `wcal_move_scale`, `norm_exp_move`, `cc_le_sin`, `ratio_le`, `ell_move_d`, `ell_move_scale`; `B5Kernels.lean`: `fast_kernel`, `slow_kernel`, `bmode_kernel` | that the integrands of B5(1) (the differences W and the rates) satisfy \|g(t)\| ≤ G\|t\|^q; the values of κ, γ, κ₁, n, a, Z |
 | 46 | proved in Lean | `ConstantsMonotone.lean`: `rhoMax_antitone`, `sum_le_at_n0`, `bound_transfer`, `rho_le_rhoMax_n0`, `lemmaW` | that every bound of `b8m_bounds.py` is a sum of terms c X^a θ^b n^e (the note's claim about the code); the constants of the certificate (κ, κ₁, n₀) |
 | 47 | proved in Lean | `LemmaG.lean`: `local_unique`, `eqOn_of_solves`, `gluing` | the numbers of the covering (C1–C8 of A_certify.md §12.3 are arb checks); that the f_jk solve the system of lemma 6 and F is analytic along their graphs (Ω is a hypothesis); that G₀ is the open set of the note |
 | 48 | proved in Lean | `WeakDirections.lean`: `rowNorm_sq`, `weak_bound`, `sigmaMin_le`, `grip_invariant`, `reparam_bound` | the number \|P_V e_Δ\|² = 0.99949 (#694) and that the horizon Jacobian's four weak σ are the note's (numerical facts); that the rows are unchanged by a reformulation (F → S F replaces J by S J); a nonlinear change of unknowns is the Jacobian T at a point |
@@ -531,6 +531,31 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   agree to 1.3 × 10⁻¹¹ on every meeting set) and on two wide tiles meeting in two components (f_B = −f_A on the second
   one), with `--mutate=skip_conn`, `bad_q` and `ode` each exiting 1; every theorem uses only propext, Classical.choice
   and Quot.sound (`review/Axioms1314.lean`).
+- Row 45, proved in #1314 (`lean/DSS/B5Geometry.lean`, Lemma 4, and `lean/DSS/B5Kernels.lean`, Lemma 5), for 0 < κ ≤ π/4
+  and 0 < r, 0 < Z (the note's r_n, Z_n); the note's parameters are arbitrary subject to these. Lemma 4, in U = 1/z with
+  d = e^{−iα_z} = (−sin κ, −cos κ): 𝒲 lies in the sector (`wcal_sector`, through `inSector_iff`: the sector is the cone
+  Im U ≤ 0, Re U cos κ − Im U sin κ ≥ 0) and in \|U\| ≥ cos κ/Z (`wcal_norm_ge`, from `cos_mul_le_norm_move`:
+  \|U + s d\| ≥ cos κ \|U\| for U in the sector, s ≥ 0), in z the stated annulus and angles (`wcal_z_form`), and 1/z ∈ 𝒲
+  for z ∈ 𝓜⁺ (`mplus_subset`); closure under the two backward moves (`wcal_move_d`, `wcal_move_scale`);
+  \|e^{(U_s − U)/2}\| = e^{−as} (`norm_exp_move`); c ≤ sin κ (`cc_le_sin`), sin κ ≤ 1/√2
+  (`sin_le_inv_sqrt_two`) and \|U\|²/\|U + s d\|² ≤ e^{2c⁺s/\|U\|} (`ratio_le`; the note's monotone function ln(1 − 2cx + x²)
+  + 2cx is replaced by e^{−t} ≤ 1 − t + t²/2 and 2c² ≤ 1); ℓ strictly decreases (`ell_move_d` for s > 0, `ell_move_scale`
+  for λ > 1, U ≠ 0). Lemma 5: `fast_kernel` (q ≥ −2, ‖1/U‖ ≤ Z, a − (q + 2) sin κ Z > 0; the integral over s ∈ [0, s_e] of
+  \|e^{1/(2t) − 1/(2z)}\| \|g(t_s)\| \|t′(s)\| is ≤ G\|z\|^{q+2}/(a − (q + 2) sin κ Z), with |dt| = ds/\|U_s\|² proved in
+  `norm_deriv_pathF`), `slow_kernel` (q > −1, 0 < r ≤ \|z\|; the radial path t_ρ = (ρ/\|z\|) z has \|t_ρ\| = ρ and
+  \|t′\| = 1), `bmode_kernel` (ε > 0, exponent (1 + ε)/(2ε), any bound S ≥ \|t g(t)\| on the path: the note's \"sup\" is the
+  least such S). G ≥ 0 is not assumed; it follows from the bound at the start of the path. The Lean integrals are
+  interval integrals, which are 0 for a non-integrable integrand, so integrability of g is not needed. Not in Lean:
+  that the integrands of B5(1) satisfy \|g(t)\| ≤ G\|t\|^q, and the values of a, κ, Z, q, n. No discrepancy with the note
+  (the note's \"strict decrease\" needs s > 0 and λ > 1; the note's constants hold as stated). Controls:
+  `sector_control` (the forward move leaves the sector), `ratio_control` (c for c⁺ fails at U = d, s = 1: 1/4 against
+  e^{−2}), `fast_control` (without b > 0 the bound is negative while the integral is not) and `slow_control` (q + 2 for
+  q + 1); `review/MustFail1314b.lean` breaks the 32 non-control theorems of `B5Geometry.lean` (39 errors) and
+  `review/MustFail1314c.lean` the 12 of `B5Kernels.lean` (12 errors); `review/numeric_1314b.py` checks 3356 random
+  samples of Lemma 4 (a fifth at the extreme case U real, s = \|U\| sin κ) and the three integrals by mpmath quad with
+  g = G\|t\|^q (the slow and b-mode bounds are attained to 10⁻³; the fast ratio is 0.17–0.80), with `--mutate=cos_bound`,
+  `ratio_c`, `beta`, `d_plus`, `fast_a`, `slow_den` and `bmode_half` each exiting 1; every theorem uses only propext,
+  Classical.choice and Quot.sound (`review/Axioms1314b.lean`, `Axioms1314c.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
