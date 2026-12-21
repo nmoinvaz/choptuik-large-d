@@ -239,7 +239,7 @@ def part_T(K, rA, rW, N=31, verbose=True):
                 if wt(*k) == sx:
                     lead[(k, h)] = cc
             per[h] = up(tot)
-        out[f] = max(per.values(), key=float)
+        out[f] = max(per.values())
         info[f] = dict(per={h: float(v) for h, v in per.items()}, rem=float(rem), match=worst,
                        lead={f"eps^{k[0]} z^{k[1]} [{h}]": (float(c.real.mid()), float(c.imag.mid()), float(abs(c)))
                              for (k, h), c in lead.items()})
