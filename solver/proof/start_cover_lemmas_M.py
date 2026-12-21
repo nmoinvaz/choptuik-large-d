@@ -76,6 +76,17 @@ RUNS = {
             sector="lemmas_M_runs/lemma6_sector_M5_rp0.08_1e-6.json",
             six_a="RAW/I184-macm3/lemma6a_M5_sub1e-18_phat.json", six_a_box="RAW/I103-macm3/A_M2_6a_M5_sub1e-18.json",
             six_a_x="RAW/I184-macm3/centre_passed.txt", six_a_rp="0.08", six_a_k=20),
+    # M = 7, on the path rho = xi_1 = 0.15 (I360-win2). Two premises differ from M = 3 and 5:
+    #  xhat: lemma S's centre is the --x of its run, p^ = "p" of data/A_M2_chart_M7.json (stage3.sh: P7), not FPM.ZEROS[7],
+    #        which is that p^ rounded to 10 digits. The stored lemma S run does not record its centre.
+    #  six_a_box, six_a_x: lemma 6a's box is the main box's state-box export (certify_M2.py export6a); its centre is the
+    #        export's "p", which the run passed as --x ("@p"), its half-width the export's "h" = 1e-14. There is no
+    #        stored zero x^ and no file of the run's --x.
+    7: dict(ray="RAW/I360-win2/m7_cert015/cover/lemma6b1_runs_M7_cert015/ray.json",
+            sector="RAW/I360-win2/m7_stage3/lemma6_sector_M7_rp0.07_1e-6.json",
+            six_a="RAW/I360-win2/m7_cert015/lemma6a/lemma6a_M7_cert015.json",
+            six_a_box="RAW/I360-win2/m7_cert015/lemma6a/A_M2_6a_M7_cert015.json", six_a_x="@p",
+            six_a_rp="0.075", six_a_k=20, xhat="data/A_M2_chart_M7.json"),
 }
 ZEROS0 = {M: list(v) for M, v in FPM.ZEROS.items()}      # the stored zeros x^, before any run changes FPM.ZEROS
 
@@ -111,14 +122,20 @@ def gather(M, raw, mutate=None):
     ray, sec, six = load(rn["ray"], raw), load(rn["sector"], raw), load(rn["six_a"], raw)
     sbox = load(rn["six_a_box"], raw)
     assert ray["M"] == M and ray.get("c1"), "ray.json is not a C^1 run for this M"
-    xhat = [arb(v) for v in ZEROS0[M]]
+    if rn.get("xhat"):                                        # lemma S's centre is a file's "p" (M = 7), else the stored zero
+        xhats = list(load(rn["xhat"], raw)["p"])
+    else:
+        xhats = list(ZEROS0[M])
+    xhat = [arb(v) for v in xhats]
     c = [arb(v) for v in ray["x"]]
     h = ray["h"]
     g0, rho0 = LCM.CONF[M]["g0"], str(LCM.CONF[M]["rho0"])
     assert float(ray["rho"][0]) == float(rho0), "ray.json was made with another rho0"
     r0 = LCM.START_R0[M]
     # the 6a run: its centre (--x or the stored zero) and its input box (x, or the centre when the file has no x)
-    if rn["six_a_x"]:
+    if rn["six_a_x"] == "@p":                                # the export's own "p", which the run passed as --x
+        cen6s = list(sbox["p"])
+    elif rn["six_a_x"]:
         with open(path_of(rn["six_a_x"], raw)) as fh:
             cen6s = fh.read().strip().split(",")
     else:
@@ -141,7 +158,7 @@ def gather(M, raw, mutate=None):
     elif mutate == "rho0":
         rho0 = str(int(0.9 / (float(r0) * float(r0))))
     cc = arb(CAUCHY)
-    return dict(M=M, mutate=mutate, runs=rn, xhat=xhat, c=c, cs=ray["x"], h=h, rho0=rho0, g0=g0, r0=r0,
+    return dict(M=M, mutate=mutate, runs=rn, xhat=xhat, xhats=xhats, c=c, cs=ray["x"], h=h, rho0=rho0, g0=g0, r0=r0,
                 Xb=[acb(arb(v.mid(), arb(h))) for v in c],
                 SC=[acb(arb(v.mid(), arb(h) + cc), arb(0, cc)) for v in c],
                 sec=sec, six=six, cen6=cen6, cen6s=cen6s, x6=x6, h6=h6, hbox=hbox, sbox_has_x="x" in sbox)
@@ -190,7 +207,8 @@ def check(g, quiet=False):
     six = g["six"]
     a3 = all(bool(abs(g["x6"][i] - g["cen6"][i]) + arb(g["h6"]) <= arb(g["hbox"])) for i in range(m))
     sl6, si6 = slack_in(g["x6"], g["h6"], g["cen6"], g["hbox"])
-    where = "the run's --x" if g["runs"]["six_a_x"] else "the stored zero x^ (no --x)"
+    where = ("the run's --x, the export's p" if g["runs"]["six_a_x"] == "@p" else
+             "the run's --x" if g["runs"]["six_a_x"] else "the stored zero x^ (no --x)")
     say(f"[3] lemma 6a, lemma S and the flat estimate  [{g['runs']['six_a']}]")
     say(f"    in the run: R+ = {g['runs']['six_a_rp']}^2, k = {g['runs']['six_a_k']}, over centre +- {g['hbox']}, the "
         f"centre being {where}: ({', '.join(s[:16] for s in g['cen6s'])}); Z = {six['Z']}, stored Lambda "
@@ -266,7 +284,11 @@ def rerun(g, raw):
         ok = False
     # [2] lemma S over x^ +- box
     sec = g["sec"]
-    S = L6SM.lemma_S_M(M, sec["rp"], int(sec["k"]), sec["box"], verbose=False)
+    FPM.ZEROS[M] = list(g["xhats"])                          # lemma S's centre: the stored zero, or p^ at M = 7
+    try:
+        S = L6SM.lemma_S_M(M, sec["rp"], int(sec["k"]), sec["box"], verbose=False)
+    finally:
+        FPM.ZEROS[M] = list(ZEROS0[M])
     lip, stored = float(S["lip"].upper()), float(arb(sec["lip_S"]).mid())
     good = bool(S["ok"]) and abs(lip - stored) <= 1e-8 * stored and S["N"] == sec["N"]
     print(f"rerun [2]: lemma S({M}) over x^ +- {sec['box']} (R+ = {sec['rp']}^2, k = {sec['k']}): N {S['N']}, "
