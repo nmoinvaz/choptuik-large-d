@@ -187,6 +187,33 @@ rate and the margin's zero over fit windows.
 `largeD_errors.svg`, drawn by `plot_errors.py` as well, is unchanged. Each script prints the numbers section 3 quotes.
 `python3 hp/lowD_tilted_report.py` prints them all in one table.
 
+### The values figure (`hp/lowD_values.svg`)
+
+Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here.
+
+![Below D = 4: every double-double value of Delta and gamma so far against the sqrt(D - 3) formula, and how much Delta moves when the tau resolution is raised](../hp/lowD_values.svg)
+
+**All our values below D = 4.**
+
+- **Where they live.** The best value per D is a row of [`hp/data/delta_all.csv`](../hp/data/delta_all.csv)
+  ([Values](../README.md#values)), with source `lowD-M<M>` and, as its error, the change from the next lower τ
+  resolution M. `hp/export_lowD.py` collects every converged double-double record below D = 8.25, one per D and M with γ
+  where computed, and `hp/plot_lowD_values.py` draws them. Rerun `hp/export_lowD.py`, `hp/export_dd.py` and
+  `hp/export_delta_all.py` as runs land. The tilted-chart rows (#1153, D = 3.00884375–3.043) are in
+  [`hp/data/delta_tilted_lowD.csv`](../hp/data/delta_tilted_lowD.csv), built by `hp/export_tilted_lowD.py` from the
+  raw-data repository. They are not in `delta_all.csv`.
+- **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸, hollow where
+  they do not yet. All 42 points of the double-double table are filled. Of the 103 points of the tilted march, at
+  D = 3.00884375–3.043, four are: D = 3.026, 3.028, 3.0425 and 3.043.
+- **Every point at D ≥ 3.04315** lies within 1.9×10⁻⁵ of the √(D − 3) formula of the
+  [README](../README.md#below-d--4-and-the-limit-d--3). The six lowest, at D = 3.04315–3.045, are off by 1.1–1.9×10⁻⁵,
+  and the rest within 8×10⁻⁶. The tilted points below lie under it, by
+  2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02, outside the range it was fitted on.
+- **Middle panel:** γ, from the exact growth-mode matrix at the largest M.
+- **Right panel:** how much Δ moves when M is raised. The step from M = 80 to 96 grows a hundredfold from D = 3.7 to
+  3.4, while M = 96 → 128 stays at 1–2×10⁻⁹ down to D = 3.4. The tilted march's step from M = 320 to 384 is
+  1.0×10⁻¹⁰ at D = 3.043, 4.0×10⁻⁹ at 3.028 and 1.4×10⁻⁸ at 3.024.
+
 ## 3. README sentences that no longer hold
 
 Line numbers are those of README.md at b39f762d.

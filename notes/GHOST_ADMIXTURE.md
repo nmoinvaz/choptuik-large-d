@@ -14,6 +14,26 @@ two-field model it is the symmetry that rotates φ into ψ: an O(2) rotation for
 rotation (φ, ψ) → (φ cosh s, φ sinh s) for a ghost, which leaves the stress tensor φ'² − ψ'² unchanged. Both give
 a one-parameter family of critical solutions with the same metric, so λ = 0 is marginal, not unstable.
 
+## Summary
+
+Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here.
+
+**A second scalar field adds no unstable mode.** Add a second
+massless scalar ψ that vanishes in the critical solution, either a ghost or an ordinary field. At linear order its
+perturbations do not act back on the metric, and they obey the wave equation on the critical spacetime, the same for
+either sign. A growth rate with Re λ > 0 would be a second unstable mode of the critical solution.
+
+An argument-principle count of the test field's growth rates (`hp/modecount_test.py`, edges refined until their
+verification adds nothing) finds only the exact zero λ = 0, the rotation of the background's own field into ψ. This is
+numerical evidence, and it covers:
+
+- D = 8.25, 16.76, 30.07 and 45.05, for −0.06 < Re λ < 6.18 and |Im λ| < 1.5ω, in two node layouts each. The boxes reach
+  −0.15 and 6.70 at some D.
+- D = 4 near the imaginary axis (−0.114 < Re λ < 0.193, |Im λ| < 6.38), in the second of two layouts.
+
+The first layout at D = 4 showed zeros with Re λ > 0 that the second does not, artifacts of that discretization. The
+real decaying mode at λ = −0.3651 is in both.
+
 ## 1. How det M_ψ(λ) is computed
 
 The ψ equations are the p, m equations of `hp/src/model.rs` with a and c held at the background:

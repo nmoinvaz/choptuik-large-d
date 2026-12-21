@@ -5,6 +5,41 @@ value (`hp/gamma_dd.py`, `find_lam`), so a second unstable mode would have gone 
 the critical exponent. Here the zeros of det M(λ) are counted by the argument principle in boxes of the complex λ plane
 that cover at least −0.08 < Re λ < 6.18 and both symmetry sectors of the perturbations.
 
+## Summary
+
+Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here.
+
+**Checked at D = 30 and 45, and at D = 61 at one resolution: one physical unstable mode.** The zeros of the growth-mode
+determinant were counted by the argument principle, as Hirschmann and Eardley (PRD 52, 5850 (1995)) and Gundlach (PRD
+55, 695 (1997)) counted theirs, in −0.08 < Re λ < 6.18 and a full period in Im λ, which holds the growth rates of both
+symmetry sectors (at D = 61 also to Im λ = 3.5ω and to Re λ = 12, figure below). Besides λ_phys there are only the τ
+translation (λ = 0) and a gauge mode of the formulation at λ = 1 + ⟨c₁⟩ (a change of time coordinate that keeps the
+light cone at x = 1). That gauge rate equals 4πμ/Δ, with μ Reiterer and Trubowitz's parameter (Commun. Math. Phys. 368,
+143 (2019)), so at D = 4 it is the surface gravity of the self-similarity horizon that Gundlach, Hilditch and
+Martín-García give (arXiv:2507.07636), 0.6138552748. It rises to 0.97115850 at D = 244.64 and
+tends to 1 as 1 − 7.4165644/n + 107.5086/n² − 1530/n³ (numerical evidence, a fit over D = 20 to 245; §10). A
+planted-zero test runs a synthetic determinant through the same code and counts what was planted in all 8 cases. A
+second resolution (M = 48) without the high-harmonic cut found one extra pair at D = 30, but on a layout whose centre
+series barely converged. On a fitted layout the full count is 0 in every box (#250, #260). Open:
+
+- Extra zeros at D = 54, 55 and 61 (not at 45 to 53.8). The M = 48 counts have zeros beyond the expected ones, absent
+  at M = 32. At D = 61 there are 24 at the cut 21 and 30 at the cut 23, 8 of them with Re λ between 1.27 and 6.6, so
+  possibly growth rates. At M = 48 a pair crosses into Re λ > 0 between D = 54 and 55. At D = 55 and 61 a third
+  resolution, M = 40, has extras of its own that are not at M = 48's places, and at M = 64 none of the 11 tested
+  positions holds a zero. That is the behaviour of truncation artifacts (section 5).
+- Lower D with complex λ.
+- Re λ > 6.6.
+- Non-spherical perturbations.
+- Collapses evolved above D = 14 ([#358](https://github.com/nmoinvaz/choptuik-large-d/issues/358)) decide nothing yet. A control at D = 14 missed its γ bar, and above D ≈ 20 the evolution code's near-vacuum response does not converge as the grid is refined. So a continuously self-similar solution (Clark and Pimentel, [arXiv:2504.10590](https://arxiv.org/abs/2504.10590)) taking over the threshold is not excluded.
+
+![Counting the unstable modes: the lambda plane at D = 61 with the counting boxes, zeros and poles, and the real growth rates against 1/D](../hp/modecount.svg)
+
+**Counting the unstable modes** (`hp/plot_modecount.py`). Left: the λ plane at D = 61. Each box is labelled with the
+winding of det M(λ) around it (zeros minus poles): +1 for the box holding λ = 0, the gauge mode and λ_phys each, 0 for
+the rest of the real strip, and −7 for each strip of seven poles (resonances of the horizon series at Im λ = ±ω; the
+lower strip is the mirror image of the upper). The grey dots are where det M was evaluated. Right: λ_phys (blue line:
+all 67 double-double points) and the gauge rate at the five D where the count was made.
+
 **Verdict.** At D = 30.07, 45.05 and 61.03 (double-double states at the production resolution, M = 32 points in τ),
 det M has exactly three zeros in −0.08 < Re λ < 6.18 (the boxes reach −0.15 and 6.6 at some D), |Im λ| < 3ω/2:
 

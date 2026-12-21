@@ -16,7 +16,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CRAWL.md](CRAWL.md) | The crawl at the chain's front: where the residual jumps along the Newton step (#700) |
 | [DD_PARTS.md](DD_PARTS.md) | Stored parts read as the doubles they name (#1165) |
 | [DINF_ANALYTIC.md](DINF_ANALYTIC.md) | can the infinite-dimension echo period be derived without numerics? |
-| [DINF_FITS.md](DINF_FITS.md) | The fits for Delta at infinite D: the transseries test and the data range |
+| [DINF_FITS.md](DINF_FITS.md) | The fits for Delta at infinite D: analyticity, the f64 limit, the transseries test and the data range |
 | [DINF_WINDOW.md](DINF_WINDOW.md) | Δ∞ with the fit window to D = 67.77 (#1189 part 1) |
 | [DIRECTION_REVIEW.md](DIRECTION_REVIEW.md) | which lines can still produce a discovery, and what has not been tried |
 | [ECHO_ANALOGUES.md](ECHO_ANALOGUES.md) | Echo analogues in other fields: discrete self-similarity, log-periodicity and the Hopf route |
@@ -85,6 +85,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
 | [PRECISION_SURVEY.md](PRECISION_SURVEY.md) | Decimals read before the precision is set, in solver/proof (#879) |
 | [PROOF_QUEUE.md](PROOF_QUEUE.md) | The queue of work toward a proof of the selection rule |
+| [PUBLISHED_WORK.md](PUBLISHED_WORK.md) | Our values against published work, point by point |
 | [QUADRATIC_FORMULA.md](QUADRATIC_FORMULA.md) | a formula for Δ(D) from a quadratic equation |
 | [QUAD_DOUBLE.md](QUAD_DOUBLE.md) | Quad-double arithmetic in the Rust kernel (`hp/`) |
 | [README_PLAN.md](README_PLAN.md) | README reorganization plan |

@@ -184,7 +184,47 @@ through terms smaller than any power of 1/n.
 
 *Comparison.* Ecker, Ecker & Grumiller (PRL 136, 191401 (2026)) derive a next-to-leading-order condition on the period
 (their Eq. (20)). It turns out not to select Δ, and Proposition 1 stands
-([Relation to published work](README.md#relation-to-ecker-ecker--grumiller)).
+([below](#relation-to-ecker-ecker--grumiller)).
+
+### Relation to Ecker, Ecker & Grumiller
+
+Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here.
+
+Ecker, Ecker & Grumiller (PRL 136, 191401 (2026), [arXiv:2601.14358](https://arxiv.org/abs/2601.14358)) use the same gauge in their large-D expansion. Their f = α/a is our c, with f = 1 at the self-similarity horizon x = 1 for all τ. At leading order they find the same freedom as Proposition 1, which is any periodic profile $`\beta(\tau) = \Pi(0,\tau) \approx \sqrt{2/n}\,F(\omega\tau)`$, with any period. At next order they require f ≤ 1 near the horizon at the zeros of β, which gives β'' + 3β' = 0 there (their Eq. (20)). In our variables that is ω²F'' + 3ω F' = 0 at the zeros of F.
+
+The inequality f ≤ 1 holds for every regular solution, whatever the period. From $`x b_x = b(p^2+m^2) - (n-1)b(b-1)`$
+with b(0) = 1, b can never drop below 1, since at b = 1 the slope is p²+m² ≥ 0. Then $`x c_x = (n-1)c(b-1) \ge 0`$, so c
+≤ c(1) = 1. Its apparent violation at next-to-leading order comes from truncating a perfect square in a window of width
+O(1/n) around each zero. In the formal family of Proposition 1,
+
+```math
+b - 1 = 2\varepsilon^2x^2F(\theta-\delta\theta)^2 + 2\varepsilon^4\omega^2x^4F'^2 + \ldots, \qquad \delta\theta(x) = -\varepsilon\omega x^2\,\frac{3F'+\omega F''}{2F'} .
+```
+
+Their next-to-leading-order term is the cross term, which shifts the field's zero. The square term arrives one order
+later. The discriminant 16ω²x⁶F'⁴ is positive for every F and ω. The double-double solutions bear this out:
+
+- They are far from Eq. (20). The ratio (ω²F''+3ω F')/(3ω F') is 0.98–1.06 at D = 12–60, since F is nearly antisymmetric
+  about its zeros.
+- The zero line of p - m tilts as δθ(x) predicts. Measured over predicted at x = 1 is 0.69, 0.78, 0.84, 0.88 at D = 20,
+  30, 45, 60, and the agreement is about 1% for x ≤ 0.3.
+- The maximum of c at the centre approaches 1 - (ε³/2) ω²F'², their Eq. (22) in this scaling. The ratio rises from 0.36
+  to 0.86 from D = 20 to 60.
+
+So Eq. (20) does not select Δ, and Proposition 1 stands. Lai and Wen ([arXiv:2610.04960](https://arxiv.org/abs/2610.04960)) adopt the same next-to-leading-order condition as selecting the period, and the argument above applies to that use too.
+
+Their conjecture Δ → 0 comes with no rate. Fitted on 10 ≤ D ≤ 45 and compared with 45 < D ≤ 61:
+
+- A power-law approach to 0 ($`D^{-p}`$ times a series in 1/D, p ≥ 0.01) misses the held-out points by 6×10⁻⁸ or more,
+  against 7×10⁻¹³ for the analytic series.
+- A series in $`1/\ln D`$ with zero limit misses them by 1.3×10⁻¹¹ and still gives Δ ≈ 0.88 at D = 10³⁰.
+- Adding a $`c/\ln D`$ term to the analytic series gives c ≈ 4×10⁻⁷ and leaves the limit at 1.6438937.
+
+A power-law approach to 0 is excluded. A logarithmic one is disfavoured but cannot be excluded from D ≤ 61 alone.
+Scripts: [`solver/eeg20/`](solver/eeg20/).
+
+Their supercritical branch and its continuously self-similar checks are in
+[notes/SUPERCRITICAL.md](notes/SUPERCRITICAL.md).
 
 ## Proposition 2: the leading-order problem, solved exactly
 

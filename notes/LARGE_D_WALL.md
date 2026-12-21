@@ -4,6 +4,55 @@ Moved verbatim from README.md (commit ea42b3e, lines 829–882, 931–977) on 20
 [README_PLAN.md](README_PLAN.md); the README keeps a pointer where each block stood. Links were made relative to this
 folder.
 
+## The walls in brief
+
+Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here.
+
+- **Walls in general.** Every wall met so far was the method's: each moved when the digits, the series or the steps
+  changed, and Δ(D) stayed smooth through it. [notes/WALLS.md](WALLS.md) lists them and what they share.
+- **The large-D wall.** The double-double continuation stalls near D = 73 in its working layout and near 78 with the
+  last node moved toward the horizon. The horizon series' radius of convergence falls with the accuracy of the horizon
+  data, R = R₀ + C ln(1/δ)/(n − 1), so Newton needs a guess good to about e^{−0.3 n}, and no predictor from stored
+  points supplies it (below; [notes/QUAD_DOUBLE.md](QUAD_DOUBLE.md),
+  sections 12–13).
+  - An exact Taylor continuation in D (the asymptotic numerical method, with the dimension entered as a jet through the
+    kernel) carries the chain past the wall, to D = 259.899 ([ALGORITHM.md](../ALGORITHM.md), section 3). It does so
+    only with harmonics 5–13 of the centre profile held on a fit of the full solutions. Held on a trend instead, they
+    put Δ 5×10⁻⁸ to 1.4×10⁻⁷ below the 1/D series by D = 85.7 (section 13.19 there), the bias that the fit removes
+    ([notes/BIAS.md](BIAS.md)).
+  - **A fold near D = 259.9.** The chain's Taylor series at eight bases from D = 259.26 to 259.67 place a square-root
+    branch point of Δ on the real axis, where the branch folds back. D* = 259.903 is the median of the sixteen
+    estimates, from 259.900 to 259.905.
+    - Δ's exponent there is 0.45 to 0.48 by Dlog Padé, which returns an isolated planted square root
+      (`hp/singularity_type.py planted --clean`, which judges the isolated plants; the default also judges the
+      contaminated ones and exits 1, as its docstring records), and 0.52 to 0.72 by a ratio fit.
+    - From the chain's own Taylor series near the fold, a differential approximant continued around D* and quadratic
+      Padé agree on D* = 259.90330382883 and Δ* = 1.6323214210731, on an exponent of 1/2 to 8.9×10⁻¹⁵, and on
+      the branch that folds back, the mirror, to 8.0×10⁻⁹ ([`hp/data/fold_mirror.csv`](../hp/data/fold_mirror.csv)).
+    - A plan made at the state, on a base that did not converge, moves D* by +0.010 to +0.011 at the two bases where it
+      was run. Those series miss their own states by 3.2×10⁻⁵, so whether the fold moves with the plan is open.
+    - The 1/n series fitted below D = 245 shows nothing there. It would flag a square root of the continuum anywhere
+      from D = 259 to 270 with a coefficient above 2.2–2.7×10⁻¹⁰, and the chain's fold has 0.035
+      ([`hp/track_c_fold.py`](../hp/track_c_fold.py)).
+    - So the fold belongs to the chain's discrete system, its resolution and truncations with harmonics 5–13 held,
+      not to the continuum as far as the data below 245 show. This is numerical evidence
+      (below, "Where the series is singular" and "Track C";
+      [`hp/data/fold_259.csv`](../hp/data/fold_259.csv)).
+  - **The order-293 chain's wall near D = 265.08.** With its horizon series at order 293 the chain passes the fold and
+    stops at a singularity of its own system near D = 265.078 (below). Full
+    solves at D = 263, 265.08 and 267 match the full solves' fit to about 10⁻²², within bars near 5×10⁻²⁰. Their
+    weakest singular values and Δ's gain vary smoothly through 265.08. Form S with harmonics 5–13 held at the chain's
+    values converges from D = 263.60 to 265.2 with no fold. So this wall belongs to the chain's formulation, which
+    integrates the metric function along x (form A), and not to the continuum. This is numerical evidence (#1087,
+    [`hp/i1087/`](../hp/i1087/), raw `I1087-mm5/`).
+  - The wall is the digits the horizon block needs, which grow linearly with D, not the horizon series itself. In a toy
+    of the horizon's two branches (`hp/horizon_toy.py`), the series keeps the full precision up to D ≈ 200. An integral
+    equation from the horizon converges only after its first (D − 4)/2 Taylor terms are subtracted, and shooting outward
+    from near the horizon loses about 0.7 digits per unit of D
+    ([notes/LARGE_D_LITERATURE.md](LARGE_D_LITERATURE.md), section 1(e)).
+  - Integral formulations are the tool for a certified horizon block, a contraction with explicit bounds, not for more
+    digits.
+
 ![Why the continuation stalls along the weak directions: a model of one Newton step along a weak direction, where a large curvature against a small slope makes Newton land above its start, and each run's step in D diving at the stalls at D = 35.2, 60.96 and 67.75](../hp/newton_stall.svg)
 
 **Why the steps collapse** (`hp/plot_newton_stall.py`, which reads T73's records from folder `T73` of the [raw-data repository](https://github.com/nmoinvaz/choptuik-large-d-raw): run

@@ -84,9 +84,65 @@ correlated. `cd solver/data && python3 ../formula.py` prints the table, the boun
 
 </details>
 
+## The rational formula: coefficients, fit and accuracy
+
+Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here. The formula itself is stated
+there, in [The formula](../README.md#the-formula). Its coefficients:
+
+| k | $`a_k`$ (Δ, numerator) | $`b_k`$ (Δ, denominator) | $`e_k`$ (γ, numerator) | $`f_k`$ (γ, denominator) |
+|---|---|---|---|---|
+| 0 | +1.6438975180 | 1 | +0.5 (fixed) | 1 |
+| 1 | +4.0378045077 × 10¹ | +1.8251453626 × 10¹ | +1.8083629635 × 10¹ | +3.7683686025 × 10¹ |
+| 2 | +2.5233285989 × 10² | +6.8182050167 × 10¹ | +1.5241588758 × 10² | +3.4245505235 × 10² |
+| 3 | +2.0673502321 × 10² |  | −5.2341588541 × 10¹ |  |
+| 4 | −3.5709850575 × 10² |  | +9.9259594505 |  |
+| 5 | +3.1347320996 × 10² |  | −9.8386450353 × 10¹ |  |
+| 6 | −4.1891374574 × 10² |  | +7.4529506074 × 10¹ |  |
+| 7 | +3.2695252782 × 10² |  | −4.8272358903 × 10¹ |  |
+| 8 | −1.6050467699 × 10² |  |  |  |
+
+That is eleven numbers for Δ and nine for γ. Neither has a singularity at any physical D, since the denominators vanish
+only at D = −3.2, −11.0 and D = −13.3, −20.4. They are fitted on every computed point 4 ≤ D ≤ 30.2
+(`solver/formula_all.py`). `solver/rational_fit.py` searches the forms, and for Δ one numerator term beyond the smallest
+adequate form makes the fit ten times tighter. They reproduce each point within its own precision:
+
+| D | Δ: formula − computed | precision of the points | γ: formula − computed | precision of the points |
+|---|---|---|---|---|
+| 4 – 4.3 | 5×10⁻¹⁰ | 3×10⁻⁷ | 3.4×10⁻⁷ | 5×10⁻⁷ |
+| 4.3 – 20 | ≤ 4.3×10⁻⁹ | 3×10⁻¹¹ – 4×10⁻⁹ (up to 4×10⁻¹⁰ at D ≈ 8–10) | ≤ 3.3×10⁻⁸ | ≤ 7×10⁻⁸ |
+| 20 – 30 | ≤ 1×10⁻⁸ | ≤ 3×10⁻⁸ | ≤ 2.3×10⁻⁹ | ~ 10⁻⁷ (assigned 10⁻⁹, but the fits' $`\chi^2/\mathrm{dof}`$ is about 7000 against it) |
+| 30.2 – 67.77, never seen by the fit | ≤ 5.8×10⁻⁸ | ≤ 10⁻¹⁴ (double-double) | ≤ 5×10⁻⁷ up to D = 35.8 | |
+
+The coefficients are the fit of 2026-10-19, kept in `solver/data/formula_coefficients.json`, which every script here
+evaluates (`solver/formula_all.py`). The weighted least squares has a flat valley, and the stored fit stops in it 12%
+(Δ) and 1.3% (γ) above the minimum of the weighted sum of squares. The exact minimizer
+(`python3 ../formula_all.py --exact` from `solver/data`; mpmath, the same on every machine)
+differs from the stored Δ by 9.8×10⁻⁹ on the fitted range, 1.8×10⁻⁷ at D = 61 and 3.4×10⁻⁷ at D = 80, and from the
+stored γ by 2.5×10⁻⁸ on the fitted range. A double-precision refit (`--refit`) stops elsewhere on the valley, at a point
+that depends on the BLAS library. So the table, not a refit, is the formula, and that spread is the extrapolation's
+own uncertainty.
+
+An independent double-double computation ([METHODS.md](../METHODS.md#how-the-points-are-computed)) agrees with the
+formula to 2.7×10⁻⁹ or better on 8.25 ≤ D ≤ 21, 7.5×10⁻⁹ up to D = 30, and 5.8×10⁻⁸ from there to D = 61, which the fit
+never saw.
+
+It also shows that the f64 points at D ≈ 8–10, which use 23 Fourier modes in time, sit up to 4×10⁻¹⁰ above the true
+values. The excess is 1.3×10⁻¹¹ to 3.7×10⁻¹⁰ on 8.25–9.9, within 3×10⁻¹¹ on 10–15.2, and about 6×10⁻¹¹ on 15.6–21. So
+their quoted 3×10⁻¹¹ was optimistic there. That is below the formula's tolerance and does not change it.
+
+At D = 4 the formula gives Δ = 3.4454524 and γ = 0.3739610, the accepted four-dimensional values
+([Relation to published work](../README.md#relation-to-published-work)).
+
+Near D = 4 the points themselves set the limit. The solution needs many Fourier modes in time there, and Δ(4) moves by
+−4.3×10⁻⁴, −3.4×10⁻⁵ and −2.8×10⁻⁶ from 23 to 31 to 39 to 47 modes. So the points below D = 5 are extrapolations in the
+mode count.
+
+Above D ≈ 36 the computed γ scatter by up to 6×10⁻⁵ around both this formula and the power series above, which agree
+with each other. The growth-rate solve is not reliable there.
+
 ## Where the coefficients live (2026-11-04)
 
-The eleven and nine coefficients of the README's table are the fit of 2026-10-19 (commit 6cd88d1, the cloud machine),
+The eleven and nine coefficients of the table above are the fit of 2026-10-19 (commit 6cd88d1, the cloud machine),
 stored as decimal strings in `solver/data/formula_coefficients.json`; `solver/formula_all.py`'s `delta` and `gamma`
 evaluate them, and `hp/taylor_predict.py`, `reproduce.py`, `hp/compare/cmp_ecker.py`, `solver/plot_physics.py` and
 `solver/inner_pert/first_order_fits.py` read the same file. Before that date `delta` refitted the points on every call,
@@ -106,6 +162,37 @@ quantity, `plot_delta.full1_of`'s pinned Δ plus its linearised correction, take
 1×10⁻⁷, its formula limit 1.643898 where the refit's constant gave 1.643897).
 
 ## One formula for every D: a series on the cut plane, and its integral form (2026-11-04)
+
+### The 57-term fit on the cut [−16.2, 3] (#1206)
+
+Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here.
+
+**One formula for every D, and its integral form.** A single expression fits the computed points from D = 3.031 to 5×10⁴
+and matches the six solves down to D = 3.02 that it was not fitted on. It is a Chebyshev series in a variable ζ that
+maps the plane cut along [−16.2, 3] onto a disc, and equivalently a Cauchy integral over that cut, written out in the
+[README](../README.md#the-formula).
+
+- **Coefficients.** Its 57 coefficients are in
+  [`hp/data/formula_cut_refit_ns-18.2_K56_allrows.json`](../hp/data/formula_cut_refit_ns-18.2_K56_allrows.json), fitted
+  at 256 bits by `hp/formula_cut_refit.py` (#1206). Evaluate it with the file's `n_s_exact`, the double nearest −18.2,
+  not with the decimal. The 49-term fit beside it (`_K48_`) is the comparison fit.
+- **Fit.** It reproduces all 1411 points within 1.15 times their errors and gives Δ∞ = 1.6438937451253575137. The cut's
+  lower end, D = −16.2, is where the large-D series in 1/n puts Δ's nearest singularity (#1205).
+- **Accuracy.** With each of the 118 full solves from D = 74 to 215 left out in turn, the fit predicts it within
+  1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.18 of their errors. Below D = 3.02 it
+  extrapolates: at the 58 walk points from D = 3.00915625 to 3.0109375 it lies 3.2×10⁻⁵ to 8.9×10⁻⁵ below the solves,
+  within its own fit uncertainty there but far outside the solves' errors (#1206).
+- **Its error bar.** The gap between the 49- and 57-term fits understates the leave-one-out error near D = 200, by 3.7
+  in rms, so the formula failed its registered test (105 of 118 within three times that gap, against a 95% bar). It is
+  used anyway, because the fit it replaced, made before most of those solves existed, misses them by far more than
+  their errors (#1206). Take the leave-one-out misses as its error there.
+- **What it is not.** It is a fit, not a law. ρ is the series' continuation onto the cut, which the series does not
+  determine, and neither is Δ(3): the two fits give 1.47 and 1.99 there. The integral states the analytic structure the
+  series assumes: Δ is analytic in D everywhere except on that cut, with a finite limit at D = ∞. Taylor discs along
+  the real axis agree with that structure ([notes/TAYLOR_DISCS.md](TAYLOR_DISCS.md)). An independent computation
+  of the jump across the cut would give Δ with no fit, and #1232 is building one.
+
+### The earlier 29-term fit on the cut [−7, 3]
 
 **The form.** With u = (D + 2)/5 and ζ = u − √(u² − 1), which maps the D-plane cut along [−7, 3] onto the unit disc
 (ζ = 0 at D = ∞, ζ = 1 at D = 3),

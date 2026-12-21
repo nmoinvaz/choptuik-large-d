@@ -4,6 +4,26 @@ Moved verbatim from README.md (commit ea42b3e, lines 540–591) on 2026-11-04, i
 [README_PLAN.md](README_PLAN.md); the README keeps a pointer where each block stood. Links were made relative to this
 folder.
 
+## Summary
+
+Moved verbatim from README.md on 2026-12-21; the README keeps the results and links here.
+
+Nine constants were tried as the limit, first on the f64 points and then on the double-double points. Five are constants
+that a product search placed inside the window of the f64 estimate, where about nine such coincidences are expected by
+chance in that search. Four are classical constants. None of them passes the second test. So none of them is Δ∞, given
+that Δ is analytic in 1/D, which the double-double points support
+([DINF_FITS.md](DINF_FITS.md#is-the-period-analytic-in-1d)).
+
+The closest sits 1.3×10⁻⁵ from the limit, about 840 times its uncertainty, and forcing any of them makes the fit predict
+the unseen points at least 100 times worse.
+
+Nor is Δ∞ a product of two of the listed constants with rational prefactor i/j (i, j ≤ 12) and exponents ±1/2, ±1, ±2.
+None of those 514 332 expressions lies in the double-double window. About 0.02 would be expected by chance, so this null
+has little power.
+
+At eight known digits no integer-relation search could support a closed form. Whether Δ∞ has one is open
+([notes/REFEREE_SIM.md](REFEREE_SIM.md) §4), and the D → ∞ limit of the equations is the way to find out.
+
 <details>
 <summary>The two tests, the table, the influence function and the search</summary>
 

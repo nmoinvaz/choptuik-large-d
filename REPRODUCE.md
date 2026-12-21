@@ -41,6 +41,10 @@ python tests/test_bindings.py     # bindings test, after pip install .
 hp/build.sh                       # double-double solver, built for this machine's instruction set
 ```
 
+The [Taylor step benchmark](hp/src/fill_bench.rs) compares two ways to store scratch coefficients. hp's default
+layout groups each lane vector's orders together so that a Cauchy sum touches fewer memory pages, following Goto
+and van de Geijn.[^1] The spectral derivative still reads a full grid at each order.
+
 ## Raw data
 
 The raw output of the runs (solver states, per-point records, attempts files, checkpoints and logs) is in a separate
@@ -57,3 +61,7 @@ git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-r
 
 Files that were moved out of this repository are listed with their new paths in its
 [MOVED_FROM_MAIN.md](https://github.com/nmoinvaz/choptuik-large-d-raw/blob/main/MOVED_FROM_MAIN.md).
+
+[^1]: K. Goto and R. van de Geijn, [On Reducing TLB Misses in Matrix
+    Multiplication](https://www.cs.utexas.edu/ftp/techreports/tr02-55.pdf), FLAME Working Note 9,
+    University of Texas at Austin (2002).

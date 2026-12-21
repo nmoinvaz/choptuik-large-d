@@ -2961,3 +2961,20 @@ In [REF_CHECK.md](REF_CHECK.md), addendum of issue #378. All three are OK.
 - **Not searched.** Later work on the real DSS's imaginary perturbations (Gundlach's "details elsewhere"), and on the
   complex scalar's critical solution in D > 4.
 - **No novelty sentence** was added by this task. The proposed README sentence is in matter/COMPLEX_CRITICAL.md §6.
+
+## Addendum (2026-12-21): the README's list of what is new
+
+The README listed the claims below until 2026-12-21, when it became a list of results; they are kept here, beside
+the verdicts that support them.
+
+What is new, in that the literature searched does not have it:
+
+- Δ(D) from D = 3.02 to 5×10⁴, to about 15 digits up to D = 61 and far more past D = 74 ([Values](../README.md#values)),
+  and a finite limit Δ∞, against the Δ → 0 conjecture.
+- A single formula for Δ(D) and γ(D) for all D ≥ 4, an empirical rational fit. The only earlier fit, Bland et al.'s
+  exponential for γ, has a different form and limit.
+- Propositions 1–4. The 1/D expansion never fixes the period, the light-cone obstruction has a closed form, and it reads
+  as a Stokes multiplier.
+- The selection rule (Conjecture 1) and the value of Δ∞ it gives from the D = ∞ equations alone.
+- The symmetry argument of Proposition 5 for γ∞ = 1/2 in the discretely self-similar solution.
+- The computer-assisted certificate in the one-harmonic model.
