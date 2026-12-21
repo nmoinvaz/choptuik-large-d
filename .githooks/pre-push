@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Fast lints on the commit being pushed to main. Enable once per clone: git config core.hooksPath .githooks
+set -u
+zero=0000000000000000000000000000000000000000
+sha="" base=""
+while read -r _ lsha rref rsha; do
+  if [ "$rref" = refs/heads/main ] && [ "$lsha" != "$zero" ]; then sha=$lsha base=$rsha; fi
+done
+[ -n "$sha" ] || exit 0
+
+root=$(git rev-parse --show-toplevel)
+pick() {
+  for c in "$@"; do
+    [ -n "$c" ] && "$c" -c 'import sys, mpmath; sys.exit(sys.version_info < (3, 12))' > /dev/null 2>&1 && { echo "$c"; return 0; }
+  done
+  return 1
+}
+py=$(pick "${CHOPTUIK_PYTHON:-}" "$(git config --get choptuik.python)" "$root/.venv/bin/python" "$root/.venv/Scripts/python.exe" python3 python) || {
+  echo "pre-push: no Python 3.12+ with mpmath; git config choptuik.python <venv python> (git push --no-verify skips)"
+  exit 1
+}
+
+tmp=$(mktemp -d)
+dir=$root
+if [ "$(git rev-parse HEAD)" != "$sha" ] || ! git diff --quiet HEAD --; then
+  dir=$tmp/tree
+  git worktree add -q --detach "$dir" "$sha" || exit 1
+fi
+cleanup() { [ "$dir" = "$root" ] || git -C "$root" worktree remove --force "$dir"; }
+trap cleanup EXIT
+
+checks=(
+  "check_links.py"
+  "proof_status_lint.py"
+  "check_proof_table.py"
+  "readme_bars.py"
+  "solver/proof/check_la_sites.py"
+  "hp/import_precision.py --static"
+  "make_findings.py check"
+  "hp/dd_parts.py check"
+)
+if [ "$base" != "$zero" ] && git cat-file -e "$base^{commit}" 2> /dev/null; then
+  checks+=("wrap_prose.py --since $base")
+fi
+pids=()
+for i in "${!checks[@]}"; do
+  (cd "$dir" && read -ra argv <<< "${checks[$i]}" && "$py" "${argv[@]}" > "$tmp/$i.log" 2>&1) &
+  pids+=($!)
+done
+fail=0
+for i in "${!checks[@]}"; do
+  if ! wait "${pids[$i]}"; then
+    echo "pre-push: FAIL ${checks[$i]}"; tail -n 15 "$tmp/$i.log"; fail=1
+  fi
+done
+[ $fail = 0 ] && echo "pre-push: ${#checks[@]} checks pass on ${sha:0:8}"
+[ $fail = 0 ] || echo "pre-push: fix the failures above, or push with --no-verify"
+exit $fail

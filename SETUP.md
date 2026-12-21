@@ -93,6 +93,15 @@ python3 check_numbers.py --selftest   # every quoted number against its source; 
 ./reproduce.sh                        # the headline numbers, PASS / FAIL / SKIP per check
 ```
 
+Before a push to main, `.githooks/pre-push` runs the fast lints of the Lint workflow on the commit being pushed, in
+about 15 s. Enable it once per clone; it takes the venv's Python from `.venv`, or from `choptuik.python` when the venv
+is elsewhere:
+
+```sh
+git config core.hooksPath .githooks
+git config choptuik.python ~/venv-314/bin/python   # only when the venv is not .venv
+```
+
 A new build of `hp` is checked against the stored reference files with `hp/highm_check.py ref`, `scaled` and `jets`, as
 AGENTS.md describes.
 

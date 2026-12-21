@@ -165,6 +165,8 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   precision when imported does not count, since only the first check to import it gets that. `python3 check_numbers.py
   --order` reruns every check at 15, 30, 60 and 100 digits and must give the same values; `--mutate=no_own:NAME` drops
   NAME's declaration and must fail.
+- **Pre-push lints:** a clone that pushes to main runs `git config core.hooksPath .githooks` once, so the Lint
+  workflow's fast checks run on each push to main (SETUP.md).
 - **Quoted numbers:** after changing a number in the README, the paper or the proof notes, run
   `python3 check_numbers.py --selftest`; when a new headline number has a machine-readable source, add a check for it.
   Never quote a number that is not in a file in the repository with a script that produces it.
