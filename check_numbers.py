@@ -3980,8 +3980,8 @@ def sigma_ms():
             ("planted Delta - Delta*", float(n["dd_dDelta"]), 1.6e-30, 0.1e-30, tp),
             ("control gamma", float(g["dd_dDelta"]), -6.2e-12, 0.1e-12, [(S, "| Δ − Δ* = −6.2×10⁻¹² |")]),
             ("control sigma_h", float(sh["dd_dDelta"]), 1.3e-10, 0.1e-10, [(S, "| Δ − Δ* = 1.3×10⁻¹⁰ |")]),
-            ("control dropcol", float(dc["dd_F_last"]), 1.65e-28, 0.01e-28, [(S, "|F| = 1.65×10⁻²⁸ after 10 steps")]),
-            ("control qd_state", float(qs["qd_F_last"]), 5.8e-33, 0.1e-33, [(S, "|F| stops at 5.8×10⁻³³")]),
+            ("control dropcol", float(dc["dd_F_last"]), 1.65e-28, 0.01e-28, [(S, r"\|F\| = 1.65×10⁻²⁸ after 10 steps")]),
+            ("control qd_state", float(qs["qd_F_last"]), 5.8e-33, 0.1e-33, [(S, r"\|F\| stops at 5.8×10⁻³³")]),
             ("planted quad-double |F|", float(n["qd_F_last"]), 1.2e-59, 0.1e-59, [(S, "reaches |F| = 1.2×10⁻⁵⁹")]),
             ("planted quad-double minus double-double", abs(float(n["qd_dDelta_dd"])), 4.1e-30, 0.1e-30,
              [(S, "within 4.1×10⁻³⁰ of the")])]
@@ -4974,7 +4974,7 @@ def pinned_qd_table():
             base = mp.mpf(cell[:14])
             return (label, float(mp.mpf(have) - base), float(mp.mpf(cell) - base), 10.0 ** (2 - len(cell)), [])
     items, full1, seen = [], 0, set()
-    for c in table("| D | pin | full-system |F|"):
+    for c in table(r"| D | pin | full-system \|F\|"):
         D, pin = float(c[0]), int(c[1].split()[0])
         r = rows.get((D, pin), {})
         seen.add((D, pin))

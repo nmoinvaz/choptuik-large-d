@@ -709,7 +709,7 @@ then the blocks' response to D with the state held, then Newton at D + dD).
 | 0.75 | 1.5e-55 in 5 steps | +4.3e-17 | 6.0e5 | 8.6e21 |
 | 0.8 | stalls at 4.5e-18 (lam 1/2 halving) | +1.3e-13 | 1.9e-2 | 4.3e9 |
 | 0.85 | stops at 7.0e-14 (the first step moves Delta 1.3e-9) | +9.7e-9 | 2.8e-4 | 2.8e-2 |
-| 0.9 | wanders (|F| 2.6e-3 after 7 steps; stopped) | | | |
+| 0.9 | wanders (\|F\| 2.6e-3 after 7 steps; stopped) | | | |
 
 At 0.85 (u0 = 0.15) the horizon block is linear in dD out to 1e-2, with ks 130 and 200 alike, as the radius
 estimate of 12.2 predicts; at 0.75 it is not. But past 0.75 the Newton no longer converges: its first step leaves
@@ -768,12 +768,12 @@ with the undeflated Newton as the control, are in T84-mac/qd_deflated*.
 **What the quad-double Newton found at D 73.27 (T84-mac, qd_*.py; 2026-10-27 evening).** Every variant stalls, on
 every system and layout tried:
 
-| system, layout | start |F| | ends at | behaviour |
+| system, layout | start \|F\| | ends at | behaviour |
 |---|---|---|---|
 | full (kfreeze 13), last node 0.85: deflated, junk frozen, plain | 1.5e-23 | 4.7e-14, 1.8e-14, 3.2e-17 | step halving at lam 1/2 |
 | full, last node 0.8: deflated, plain | 6.9e-26 | 4.6e-16, 8.1e-17 | the same |
 | harmonics above 7 zeroed (kfreeze 7), 0.7 and 0.8 | 6e-6, 3e-5 | 3e-6, 1.9e-11 | lam 1/32; halving |
-| the pinned system of T73-T85 (`PinnedQ`, T84-mac/qd_pinned.py), 0.7 and 0.8 | 3.5e-23, 6.9e-26 | 7.4e-18, 4.6e-17 | the first step raises |F| by 5-10 orders |
+| the pinned system of T73-T85 (`PinnedQ`, T84-mac/qd_pinned.py), 0.7 and 0.8 | 3.5e-23, 6.9e-26 | 7.4e-18, 4.6e-17 | the first step raises \|F\| by 5-10 orders |
 
 The arithmetic is not at fault: at the 0.8 state the quad-double LU's plain and transposed solves and the Newton
 step satisfy their equations to the quad-double roundoff of |J| |x| (python-flint at 320 bits, qd_luexact.py:
@@ -808,7 +808,7 @@ band, `PinnedQ`) and the full system (kfreeze 13) in quad-double: the LU's small
 |dz|, the residual after the full step and c = |F(z + dz)| / |dz|^2, and the basin sigma^2 / c that |F| must be inside
 for Newton to converge quadratically (the double-double polish of a converged point leaves |F| at the floor column).
 
-| D | system | sigma | c | basin sigma^2/c | the state's |F| | inside |
+| D | system | sigma | c | basin sigma^2/c | the state's \|F\| | inside |
 |---|---|---|---|---|---|---|
 | 67.74 | pinned | 1.6e-11 | 4e4 | 6e-27 | 1.3e-30 | yes |
 | 70.5 | pinned | 1.2e-11 | 1.4e5 | 1e-27 | 2.6e-30 | yes |
@@ -852,7 +852,7 @@ linearised correction dDelta_pin, there in double-double). Delta_full1 is the ex
 parts and the correction's four, and T75's value the exact sum of its two (hp/data/delta_pinned_qd.csv, from
 hp/export_pinned_qd.py):
 
-| D | pin | full-system |F| at the pinned solution | correction | Delta_full1 (quad-double) | T75's double-double Delta_full1 |
+| D | pin | full-system \|F\| at the pinned solution | correction | Delta_full1 (quad-double) | T75's double-double Delta_full1 |
 |---|---|---|---|---|---|
 | 72.4 | 7 | 1.2e-32 | -3.740277e-16 | 1.782342043492341937179 | 1.7823420434923420 (pin 7), ...3418 (pin 5) |
 | 72.4 | 5 (T75's pin 5 state) | 1.1e-31 | +2.976526e-16 | 1.782342043492341937179 | |
@@ -866,7 +866,7 @@ Delta_full1 minus the full system's converged quad-double Delta (hp/data/delta_q
 below at 71.0 and 71.5) is a difference between two computations, not a bound. T75's double-double pairs differ by
 2e-16 typically and 8.6e-15 at 73.1.
 
-| D | Delta_full1 (pin 7 and pin 5) | pin 7 - pin 5 | minus the full system's (7, 5) | the full step's |dz| (7, 5) |
+| D | Delta_full1 (pin 7 and pin 5) | pin 7 - pin 5 | minus the full system's (7, 5) | the full step's \|dz\| (7, 5) |
 |---|---|---|---|---|
 | 71.0 | 1.784984518005292743111 | -5.3e-29 | -2.0e-28, -1.4e-28 | 2e-10, 9e-9 |
 | 71.5 | 1.784029248778231812597 | -7.1e-33 | +3.8e-28, +3.8e-28 | 3e-10, 7e-10 |

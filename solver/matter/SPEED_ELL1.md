@@ -153,12 +153,12 @@ ends), and a grid at that spacing is out of reach.
 | `ell_fastm.py check`, k_c 31, D 10.5, lambda 2.87 (`grid`) | blocks 0-11 at most 2.1e-14, block 12 1.1e-12, ln within 2.7e-10: PASS | `--mutate=nolam`: block 11 1.03, ln off by 98.5, exit 1 |
 | same, `jac` | blocks 0-11 at most 2.0e-14, block 12 1.1e-12, ln within 2.8e-10, 4.8x faster: PASS | |
 | `ell_fastm.py check`, k_c 55, D 18.125, lambda 1.775 (`jac`) | blocks 0-11 at most 9.9e-15; block 12 1.3e-10 and the float64 sign differ: FAIL | |
-| `ell_fastm.py check`, k_c 103, D 22.125, lambda 0.4875 | blocks 0-11 at most 4.4e-15; block 12 2.2e-9, float64 ln|det| off by 0.34 (same sign): FAIL | |
+| `ell_fastm.py check`, k_c 103, D 22.125, lambda 0.4875 | blocks 0-11 at most 4.4e-15; block 12 2.2e-9, float64 ln\|det\| off by 0.34 (same sign): FAIL | |
 | `ell_fastdd.py selftest`: d/dtau basis rows; block 12 against `ell_ddm`, lambda 0 and 0.9 | 4.6e-31; 4.1e-29, 2.6e-29 (bar 1e-20) | `nolam`: 1.3e-1; `jround`: 1.2e-17; both exit 1 |
-| `ell_fastdd.py check`, k_c 55, lambda 1.775, with the hybrid | 8.0e-27; hybrid ln|det| equal to all digits: PASS | |
+| `ell_fastdd.py check`, k_c 55, lambda 1.775, with the hybrid | 8.0e-27; hybrid ln\|det\| equal to all digits: PASS | |
 | `ell_fastdd.py check`, k_c 103, lambda 0.4875 | 4.2e-25: PASS | |
 | `d18_secant.py selftest`, planted cases C1-C4 | all as written | `half`, `norobust`, `nosigncheck`: exit 1 each |
-| `d18_hybsign.py` (blob e089207a) rerun here on the k_c 55 state at 1.77 | ln|det| -1617.4278109138, the scan record to all printed digits | |
+| `d18_hybsign.py` (blob e089207a) rerun here on the k_c 55 state at 1.77 | ln\|det\| -1617.4278109138, the scan record to all printed digits | |
 
 The k_c 55 check fails as written, on block 12 and the float64 determinant only. The float64 block 12 is wrong by
 1.5e-10 in both codes (against `ell_ddm`'s double-double block: 1.52e-10 fast, 1.56e-10 complex step, at 1.77). Two

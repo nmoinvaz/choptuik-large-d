@@ -385,7 +385,7 @@ With at most 30 products per step (now the default, `driver.GMRES`; `--max_produ
 | 45.05 | 36.5 s, 9 | 15.3 s (2.4×), 9; 168 | 19.6 s (1.9×), 9; 127 |
 | 50.01 | 28.2 s, 7 | 16.7 s (1.7×), 8; 169 | 20.8 s (1.4×), 8; 124 |
 | 55.04 | 25.5 s, 7 | 16.3 s (1.6×), 8; 200 | 16.1 s (1.6×), 7; 118 |
-| 60.00 | 22.9 s, 6 | fails (|F| 3.5×10⁻⁹) | 16.2 s (1.4×), 7; 129 |
+| 60.00 | 22.9 s, 6 | fails (\|F\| 3.5×10⁻⁹) | 16.2 s (1.4×), 7; 129 |
 
 Every converged run's Δ agrees with the dd run's to the level of the dd run's own linearised Δ correction
 (dDelta_est) or, below D = 25 where the plain Newton records none, well inside what the tolerance fixes

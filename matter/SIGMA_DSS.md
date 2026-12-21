@@ -496,8 +496,8 @@ a 10⁻³ perturbation, Newton reaches |F| = 6.5×10⁻³² in 7 steps, with max
 |---|---|
 | κ² of γ's recursion in the Taylor steps scaled by 1 + 2⁻³⁰ | Δ − Δ* = −6.2×10⁻¹² |
 | 2n of a³σ² in 2x a_x scaled by 1 + 2⁻³⁰ | Δ − Δ* = 1.3×10⁻¹⁰ |
-| one Jacobian column without its block derivative | linear convergence: |F| = 1.65×10⁻²⁸ after 10 steps |
-| the quad-double residual reading the state in double-double | the quad-double |F| stops at 5.8×10⁻³³ |
+| one Jacobian column without its block derivative | linear convergence: \|F\| = 1.65×10⁻²⁸ after 10 steps |
+| the quad-double residual reading the state in double-double | the quad-double \|F\| stops at 5.8×10⁻³³ |
 
 The quad-double Newton on the planted problem reaches |F| = 1.2×10⁻⁵⁹, and its Δ is within 4.1×10⁻³⁰ of the
 double-double one. The planted truth itself is exact only to double-double rounding (cond J ≈ 8×10³ here). At M = 16

@@ -112,7 +112,7 @@ the junk was fixed in λ.
 
 Rows from `geom_*.log`. δ is the Δ component of J's right singular vector, and |M(0) x| is for the unit spectral part.
 
-| state | mode | σ | δ | |M(0) x| |
+| state | mode | σ | δ | \|M(0) x\| |
 |---|---|---|---|---|
 | k_c 87, D 21.125 | m0 | 4.327e-11 | +0.0048 | 2.1e-3 |
 | | **m1 (falling)** | 1.391e-10 | **+0.137** | 6.1e-2 |
