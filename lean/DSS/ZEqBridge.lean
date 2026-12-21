@@ -295,6 +295,128 @@ theorem decay_of_split (Q : Polynomial ℝ) (K : ℕ) :
 
 end Eval
 
+/-! ## The four equations at a point -/
+
+section Point
+
+open DSS.SuperCrit
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R] (s : Setup R) (ev : R →+* ℝ)
+
+theorem Psi_polE1 {z0 : ℝ} (hz : ev s.z = z0) (hzi : ev s.zi = z0⁻¹) (e : ℝ) (K : ℕ) (Cc U : R⟦X⟧) :
+    Psi ev e (polE1 s K Cc U) = zE1 z0 (hv ev K e Cc) (hv ev K e (dS s.d Cc)) (hv ev K e U) := by
+  unfold polE1 zE1
+  rw [map_gE1 (Psi ev e)]
+  simp [Psi_C, Psi_tp, U0, cU0, hz, hzi]
+
+theorem Psi_polE2 {z0 b0 : ℝ} (hz : ev s.z = z0) (hzi : ev s.zi = z0⁻¹) (hbi : ev s.bi = b0⁻¹) (n : ℝ) (K : ℕ)
+    (Y U S : R⟦X⟧) :
+    Psi ev n⁻¹ (polE2 s K Y U S)
+      = zE2 n b0 z0 (hv ev K n⁻¹ Y) (hv ev K n⁻¹ U) (hv ev K n⁻¹ (dS s.d U)) (hv ev K n⁻¹ S) := by
+  unfold polE2 zE2
+  rw [map_gE2 (Psi ev n⁻¹)]
+  simp [Psi_C, Psi_X, Psi_tp, p1, p2, cp1, cp2, hz, hzi, hbi]
+
+theorem Psi_polA {z0 b0 : ℝ} (hz : ev s.z = z0) (hzi : ev s.zi = z0⁻¹) (hbi : ev s.bi = b0⁻¹) (n : ℝ) (K : ℕ)
+    (Y Cc U S : R⟦X⟧) :
+    Psi ev n⁻¹ (polA s K Y Cc U S)
+      = zA n b0 (ev (s.D s.b)) z0 (hv ev K n⁻¹ Y) (hv ev K n⁻¹ (dS s.d Y)) (hv ev K n⁻¹ (dS s.D Y))
+          (hv ev K n⁻¹ Cc) (hv ev K n⁻¹ U) (hv ev K n⁻¹ S) (hv ev K n⁻¹ (dS s.d S)) := by
+  unfold polA zA
+  rw [map_gA (Psi ev n⁻¹), map_gLA (Psi ev n⁻¹), map_gMop (Psi ev n⁻¹)]
+  simp [Psi_C, Psi_X, Psi_tp, q1, q2, cq1, cq2, hz, hzi, hbi]
+
+theorem Psi_polB {z0 b0 : ℝ} (hz : ev s.z = z0) (hzi : ev s.zi = z0⁻¹) (hbi : ev s.bi = b0⁻¹) (e : ℝ) (K : ℕ)
+    (Y Cc U S : R⟦X⟧) :
+    Psi ev e (polB s K Y Cc U S)
+      = zB b0 (ev (s.D s.b)) z0 (hv ev K e Y) (hv ev K e (dS s.d Y)) (hv ev K e Cc) (hv ev K e U)
+          (hv ev K e S) (hv ev K e (dS s.d S)) (hv ev K e (dS s.D S)) := by
+  unfold polB zB
+  rw [map_gB (Psi ev e)]
+  simp [Psi_C, Psi_tp, x2, q2, cx2, cq2, hz, hzi, hbi]
+
+end Point
+
+/-! ## Calculus for `HasZD` -/
+
+section HasZDCalc
+
+variable {F G : ℝ → ℝ → ℝ} {Fz FD Gz GD z τ : ℝ}
+
+theorem HasZD.add (hF : HasZD F Fz FD z τ) (hG : HasZD G Gz GD z τ) :
+    HasZD (fun a b => F a b + G a b) (Fz + Gz) (FD + GD) z τ := by
+  unfold HasZD at *
+  have := hF.add hG
+  convert this using 1
+  module
+
+theorem HasZD.mul_const (hF : HasZD F Fz FD z τ) (c : ℝ) :
+    HasZD (fun a b => F a b * c) (Fz * c) (FD * c) z τ := by
+  unfold HasZD at *
+  have := hF.mul_const c
+  convert this using 1
+  ext v <;> simp <;> ring
+
+theorem HasZD.zero : HasZD (fun _ _ => (0 : ℝ)) 0 0 z τ := by
+  unfold HasZD
+  simpa using hasFDerivAt_const (0 : ℝ) ((z, τ) : ℝ × ℝ)
+
+theorem HasZD.sum {G : ℕ → ℝ → ℝ → ℝ} {Gz GD : ℕ → ℝ} (h : ∀ i, HasZD (G i) (Gz i) (GD i) z τ) (m : ℕ) :
+    HasZD (fun a b => ∑ i ∈ range m, G i a b) (∑ i ∈ range m, Gz i) (∑ i ∈ range m, GD i) z τ := by
+  induction m with
+  | zero => simpa using (HasZD.zero (z := z) (τ := τ))
+  | succ m ih =>
+    simp only [sum_range_succ]
+    exact ih.add (h m)
+
+end HasZDCalc
+
+/-! ## The smooth instance -/
+
+section Smooth
+
+open DSS.SuperCrit
+
+/-- Evaluation at a point of the (s, τ) plane. -/
+def evAt (p : ℝ × ℝ) : SmoothR →+* ℝ where
+  toFun f := f.1 p
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+/-- g̃(z, τ) = g(ln z, τ): an element of `SmoothR` as a function of (z, τ). -/
+def tilde (g : SmoothR) (z τ : ℝ) : ℝ := g.1 (Real.log z, τ)
+
+/-- Σ_{i ≤ K} g̃_i(z, τ) eⁱ: the truncation of a series as a function of (z, τ) at ε = e. -/
+def hatF (K : ℕ) (e : ℝ) (F : SmoothR⟦X⟧) (z τ : ℝ) : ℝ := ∑ i ∈ range (K + 1), tilde (coeff i F) z τ * e ^ i
+
+theorem hv_evAt (K : ℕ) (e : ℝ) (F : SmoothR⟦X⟧) (z τ : ℝ) :
+    hv (evAt (Real.log z, τ)) K e F = hatF K e F z τ := rfl
+
+variable (β γ : ℝ → ℝ) (hβ : ContDiff ℝ ∞ β) (hγ : ContDiff ℝ ∞ γ) (hβ0 : ∀ τ, 0 < β τ) (hγ0 : ∀ τ, 0 < γ τ)
+
+local notation "sS" => smoothSetup β γ hβ hγ hβ0 hγ0
+
+/-- ∂_z g̃ = (d g)~ and ∂_τ g̃ = (D g)~, for d = e⁻ˢ ∂_s and D = ∂_τ of the smooth instance. -/
+theorem hasZD_tilde (g : SmoothR) {z : ℝ} (hz : 0 < z) (τ : ℝ) :
+    HasZD (tilde g) (tilde (sS.d g) z τ) (tilde (sS.D g) z τ) z τ := by
+  have hp : HasFDerivAt g.1 (fderiv ℝ g.1 (Real.log z, τ)) (Real.log z, τ) :=
+    ((SmoothR.contDiff g).differentiable (by simp) _).hasFDerivAt
+  have h1 : HasFDerivAt (fun q : ℝ × ℝ => Real.log q.1) _ (z, τ) :=
+    (Real.hasDerivAt_log hz.ne').hasFDerivAt.comp (z, τ) (hasFDerivAt_fst (𝕜 := ℝ) (p := (z, τ)))
+  have h2 := h1.prodMk (hasFDerivAt_snd (𝕜 := ℝ) (p := (z, τ)))
+  have h3 := hp.comp (z, τ) h2
+  unfold HasZD
+  convert h3 using 1
+  ext v
+  · have e : (z⁻¹ * v.1, v.2) = (z⁻¹ * v.1) • ((1 : ℝ), (0 : ℝ)) + v.2 • ((0 : ℝ), (1 : ℝ)) := by
+      ext <;> simp
+    simp [tilde, smoothSetup, smoothDer, Derivation.mk', e, Real.exp_neg, Real.exp_log hz]
+    sorry
+
+end Smooth
+
 end
 
 end DSS.ZEq
