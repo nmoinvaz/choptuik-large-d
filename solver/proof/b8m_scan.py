@@ -36,10 +36,9 @@ kw = {k: OPTS[k] for k in ("outer", "kappa", "kappa1", "gamma0", "delta", "xF", 
 log = OPTS.get("log")
 t0 = time.time()
 at = AT.atoms(K, OPTS.get("rA", "0"), OPTS.get("rW", "0"))
-rc = {}
-AT.atoms(K, "0", "0", rems_out=rc)
-if not all(v < arb("1e-50") for v in rc.values()):
-    sys.exit("structural zeros of Lemma F fail at the centre: " + str({k: float(v) for k, v in rc.items()}))
+ok0, rc = AT.centre_zeros(K)
+if not ok0:
+    sys.exit("structural zeros of Lemma F fail at the centre: " + str(rc))
 b = dict(V=arb(0), S=arb(0), b=arb(0), c=arb(0))
 for L in Ls:
     g = MB.Geo(K, repr(L), atoms=at, **kw)
