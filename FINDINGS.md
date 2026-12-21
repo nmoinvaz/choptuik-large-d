@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 441 result · 70 negative · 91 correction · 7 retraction · 41 superseded
+58 discovery · 442 result · 70 negative · 92 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f793"></a>F793 | 2026-12-21 | The math paper states Proposition 3 with data past the leading order that vary with n and stay bounded (proposition3_bdd, proved in Lean), with its two controls: a tail of size n^2 in b leaves h^2 e^(n Phi) dE3 -> -1 at x = 1/2, A = 1, and tails of size n make both residuals vanish where eq:transport fails. | proved | Lean | [#1305](https://github.com/nmoinvaz/choptuik-large-d/issues/1305) |
 | <a id="f791"></a>F791 | 2026-12-21 | #1302 stage 4 walk W115-W126 (D 3.0073125 to 3.00696875) pass P1-P3, each from a parabola start with 1 Newton call of 5,910 to 6,001 s; the walk ends, 24 of 24 points pass. \|F\| 1.21e-29 to 1.20e-27; margin 1.891e-3 to 1.836e-3 (bar 4e-4); starts off by at most 1.95e-9 (bar 1e-7). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f790"></a>F790 | 2026-12-21 | FORMAL.md row 43 proved in Lean (CentreExist.lean, 44 theorems): the formal centre solution of E1-E4 exists for n + k != 0 (k >= 1) and is unique given b0 = c0 = 1, p1 = a (n != 0, 1). Row 15's split judged large. C_selection 12 named p - m as a slow component, but (p - m)' has the order-n term n C(x^2 - C^2)^-1 u; now B2's zero-eigenvalue coordinates. | proved | Lean | [#1316](https://github.com/nmoinvaz/choptuik-large-d/issues/1316) |
 | <a id="f789"></a>F789 | 2026-12-21 | gamma at W106 (D 3.00759375, 21 nodes), the lowest D read, on #1302's stretched grid at M' 320: lam 9.3609230297257179, gamma 0.10682707216206015 (5 iterations, max\|M x\|/\|x\| 3.2e-24). lam sat 4.2e-4 above the extrapolated sigma 9.3605 (forecast range 9.3590-9.3615). No M' 256 partner yet, so no err. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
@@ -592,6 +593,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f792"></a>F792 | 2026-12-21 | D 100000's h17 change, measured between the converged h17 solve and the k* re-converged h15 (same commit, residual and kmax), is -4.926e-26, not +1.136e-24: the tail's h17 step had also made h15's pending move. err_tail falls 1.283e-24 -> 5.693e-26 and err_sum 2.468e-24 -> 1.242e-24, Delta unchanged; err_tail still fails 2e-26 by h19's step not taken (5.44e-26). | numerical evidence | Delta(D) large D | [#1098](https://github.com/nmoinvaz/choptuik-large-d/issues/1098) |
 | <a id="f781"></a>F781 | 2026-12-21 | #366 review of B8 in arc mode (independent code and runs): sound. B8(1) is certified on \|x\| <= n^0.3 for n >= e^14 in the gauge c(0) = c^K(0), h_V 3.681e7. Its (H8)(ii) holds at ln n0 = 50 and fails at 40 (delta_Phi 340 > 200), so F722's 'B8 does not bind' is withdrawn: the B8 side needs ln n0 in 40-50. The series mutation is not caught. | correction | inner problem | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f766"></a>F766 | 2026-12-20 | #1309: Lemma R (proof/B_tail_M7.md section 6) proved in Lean: the Schur block determinant, the implicit-function step and part 1 near the zero, the Jacobian identity (part 2) and part 3. Part 1 holds on a whole box only with an added condition: Phi(x, y) = (x - x^3, y) meets the note's hypotheses and has a second zero. The note now states part 1 as local. | proved | Lean | [#1309](https://github.com/nmoinvaz/choptuik-large-d/issues/1309) |
 | <a id="f761"></a>F761 | 2026-12-20 | #1307: lean/DSS/M1arb.lean and M1arbWide.lean stopped regenerating byte for byte at 0954b4ad (#1159), which takes Gamma of a ball in krawczyk.normalization from detla.gamma for platform-identical bits. g and J midpoints moved one ulp of 320 bits, radii equal. Both files regenerated; the kernel's check holds, and all 12 instance files regenerate identically on arm64 and x86-64. | correction | Lean | [#1307](https://github.com/nmoinvaz/choptuik-large-d/issues/1307) |
