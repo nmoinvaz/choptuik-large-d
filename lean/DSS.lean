@@ -99,3 +99,5 @@ import DSS.KolExponents
 import DSS.KellerSegel
 import DSS.FreeFieldFacts
 import DSS.LemmaG
+import DSS.B5Geometry
+import DSS.B5Kernels
