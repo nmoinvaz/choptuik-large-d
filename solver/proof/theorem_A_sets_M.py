@@ -28,11 +28,14 @@ HOLD (exit 0) when all four hold, FAIL (exit 1) with the failing part otherwise.
 M = 3. X_c is the certificate's whole box and X_b = c +- 1.1e-9 with slack near 1e-9, so the rounding plays no part:
 only (2) is checked, for the hull of the run's arb ball (the Krawczyk test on that box is proof/A_M.md 6.2's).
 
+M = 7. As at M = 3, with the box and the covering's ray.json given: X_c is the C2 box (h = 1e-14) and X_b = p^ +- 2e-14.
+
     python3 theorem_A_sets_M.py --M=5 --raw=../../../choptuik-large-d-raw     (ray.json and the 6a input are raw output)
     python3 theorem_A_sets_M.py --M=3
     python3 theorem_A_sets_M.py --M=3 --cert=BOX.json --ray=RUNS/ray.json [--selftest]
         another M = 3 certificate (its box JSON) against another covering (lemma6b1_cover_M.py --x= --tag=; its
         ray.json): the excited zeros of #1079
+    python3 theorem_A_sets_M.py --M=7 --cert=BOX.json --ray=RUNS/ray.json [--selftest]     (both are raw output)
     python3 theorem_A_sets_M.py --M=5 --raw=.. --mutate=decimal|old|centre|kbox|six_a
         decimal  X_b's radius replaced by the exact decimal 1e-18: a null mutation, the check must still HOLD
         old      the X_c of #871, outer half-width 1e-18, with X_b's decimal radius: (2) must fail, by |p^ - c|
@@ -72,8 +75,9 @@ def check(M, raw, mutate=None, quiet=False, cert=None, ray_path=None):
     m = M + 1
     names = SL.pnames(M)
     say = (lambda *a: None) if quiet else print
-    rn = SL.RUNS[M]
-    assert M == 3 or not (cert or ray_path), "--cert and --ray are for M = 3"
+    rn = SL.RUNS.get(M, {})
+    assert M in (3, 7) or not (cert or ray_path), "--cert and --ray are for M = 3 and 7"
+    assert M != 7 or (cert and ray_path), "M = 7 needs --cert and --ray"
     if ray_path:
         with open(ray_path) as fh:
             ray = json.load(fh)
@@ -100,7 +104,7 @@ def check(M, raw, mutate=None, quiet=False, cert=None, ray_path=None):
         f"{ray['h']} + {fl(rb - arb(ray['h'])):.3e}")
     say(f"    c against the certificate's p^ [{label}]: |p^ - c| = " + ", ".join(f"{names[i]} {off[i]:.2e}"
                                                                                   for i in range(m)))
-    if M == 3:
+    if M in (3, 7):
         ce = SC.cert_data(bx)
         ctx.prec = PREC
         hull = ce["hull"]
