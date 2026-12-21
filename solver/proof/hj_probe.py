@@ -49,24 +49,28 @@ def cmd_segment():
 def cmd_route2():
     L0 = ARGS[1]
     out = os.path.expanduser(OPTS.get("dir", "~/out366j"))
-    tag = f"route2_L{L0}"
+    tag = f"route2_L{L0}" + (f"_zb{OPTS['zb']}" if "zb" in OPTS else "")
     log, lip = os.path.join(out, tag + ".log"), os.path.join(out, tag + "_lip.json")
     sys.argv = ["b8m_lc.py", "4", L0, "--rA=2e-6", "--rW=2e-6", f"--log={log}", f"--lipout={lip}"] + \
         (["--lip"] if "nolip" not in OPTS else [])
     import b8m_lc as LC
     from flint import arb
     orig = LC.GeoLC
-    k1 = arb("0.6") * arb(L0) / arb(str(ZB_L0))
+    if "zb" in OPTS:
+        k1 = arb(OPTS["zb"]) * arb.cos(arb("0.3")) * arb(L0)        # Z_B = kappa1 / (cos(0.3) L0) set to --zb
+    else:
+        k1 = arb("0.6") * arb(L0) / arb(str(ZB_L0))
 
     def pinned(*a, **kw):
         kw["kappa1"] = k1
         return orig(*a, **kw)
     LC.GeoLC = pinned
-    rc = LC.main()
+    rc = 0 if "jonly" in OPTS else LC.main()
     print(f"b8m_lc closure exit {rc}", flush=True)
-    if rc != 0:
+    if rc != 0 or "noj" in OPTS:
         return rc
-    sys.argv = ["b8m_lcj.py", f"--log={log}", f"--L0={L0}", f"--json={os.path.join(out, tag + '_lcj.json')}"]
+    sys.argv = ["b8m_lcj.py", f"--log={log}", f"--L0={L0}", f"--json={os.path.join(out, tag + ('_jmut_' + OPTS['jmut'] if 'jmut' in OPTS else '') + '_lcj.json')}"] + \
+        ([f"--mutate={OPTS['jmut']}"] if "jmut" in OPTS else [])
     import b8m_lcj as J
     rc = J.main()
     print(f"b8m_lcj exit {rc}")
