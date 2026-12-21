@@ -25,7 +25,9 @@ hypothesis `Reasons`, and it is not proved here: that is the expansion of 𝔐_M
   (f_ν^{(k)} equal for k ≤ 2M + 2 − ν) and `sigma_same_trunc` (σ_j for j < M) are read off it.
 * `lemmaL`: a product of factors (k_i, h_i) with total order k < 2M + 4 has at most one different factor, so in
   particular at k = 2M + 4 − |h| with h = Σ h_i ≠ 0 (`lemmaL_threshold`). The note's second half of Lemma L, that the
-  difference is then a linear functional of the top-degree harmonic of y, is about the expansion and is not proved.
+  difference is then a linear functional of the top-degree harmonic of y, is about the expansion and is not proved;
+  `lemmaL_linear` is its product-level core: the two products are equal, or differ by one factor's difference times
+  the other, common, factors (`prod_sub_prod_one`).
 * `lemmaC`: for a sequence s (s_M, M = 5 + 2j) in a complete normed space with ‖δ_{j+1}‖ ≤ κ ‖δ_j‖, 0 ≤ κ < 1,
   δ_j = s_{j+1} − s_j: s converges and the limit is within κ/(1 − κ) ‖δ₀‖ of s₁ (`lemmaC`, `lemmaC_M` in the note's
   indexing, M odd, s₇ and δ₅); `lemmaC_sup` is the form with a bound D_M for sup_B |δ_M| and gives the uniform tail.
@@ -207,6 +209,36 @@ theorem lemmaL_threshold {ι : Type*} [DecidableEq ι] {M : ℕ} {D : ℕ → �
   apply lemmaL hR s k h
   have := abs_pos.mpr hne
   linarith
+
+/-- The difference of two products that agree in every factor but one is that factor's difference times the common
+factors. -/
+theorem prod_sub_prod_one {ι R : Type*} [DecidableEq ι] [CommRing R] (s : Finset ι) (a b : ι → R) {j : ι}
+    (hj : j ∈ s) (h : ∀ i ∈ s, i ≠ j → a i = b i) :
+    ∏ i ∈ s, a i - ∏ i ∈ s, b i = (a j - b j) * ∏ i ∈ s.erase j, a i := by
+  rw [← Finset.mul_prod_erase s a hj, ← Finset.mul_prod_erase s b hj]
+  have : ∏ i ∈ s.erase j, b i = ∏ i ∈ s.erase j, a i :=
+    Finset.prod_congr rfl (fun i hi => (h i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi)).symm)
+  rw [this]; ring
+
+/-- **Lemma L, the linear form of a product.** Let A and B be the coefficients of the two expansions and "different"
+mean A k h ≠ B k h. For a product of factors of total order k < 2M + 4 (in particular at the threshold) the two
+products are equal, or their difference is the difference of one factor times the other factors (of the
+untruncated expansion): at the threshold the difference is linear in one different factor. -/
+theorem lemmaL_linear {ι R : Type*} [DecidableEq ι] [CommRing R] {M : ℕ} {D : ℕ → ℤ → Prop}
+    (hR : Reasons (Outside M) D) (A B : ℕ → ℤ → R) (hAB : ∀ k h, D k h ↔ A k h ≠ B k h) (s : Finset ι)
+    (k : ι → ℕ) (h : ι → ℤ) (htot : ((∑ i ∈ s, k i : ℕ) : ℤ) < 2 * M + 4) :
+    ∏ i ∈ s, A (k i) (h i) = ∏ i ∈ s, B (k i) (h i) ∨
+      ∃ j ∈ s, ∏ i ∈ s, A (k i) (h i) - ∏ i ∈ s, B (k i) (h i) =
+        (A (k j) (h j) - B (k j) (h j)) * ∏ i ∈ s.erase j, A (k i) (h i) := by
+  by_cases hall : ∀ i ∈ s, A (k i) (h i) = B (k i) (h i)
+  · left; exact Finset.prod_congr rfl hall
+  · right
+    push Not at hall
+    obtain ⟨j, hj, hne⟩ := hall
+    refine ⟨j, hj, prod_sub_prod_one s (fun i => A (k i) (h i)) (fun i => B (k i) (h i)) hj ?_⟩
+    intro i hi hij
+    by_contra hne'
+    exact hij (lemmaL hR s k h htot i hi j hj ((hAB _ _).2 hne') ((hAB _ _).2 hne))
 
 /-- Control of Lemma L: at h = 0 (k = 2M + 4) two factors can differ: with M = 1, (3, 3) and (3, −3) are both
 outside, k = 6 = 2M + 4 and h = 3 − 3 = 0. -/

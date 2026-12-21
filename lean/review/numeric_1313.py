@@ -13,6 +13,8 @@ Checks:
  (b) Lemma L. At k = 2M + 4 − |h|, h ≠ 0, no split k = k1 + k2, h = h1 + h2 has both (k1, h1) and (k2, h2) in D;
      at h = 0 (k = 2M + 4) there is one: (M + 2, M + 2) and (M + 2, −(M + 2)). Also no split of k < 2M + 4 into three
      parts has two different parts.
+ (b') the linear form (`lemmaL_linear`): for integer tables A, B that differ exactly on D, products of factors of
+     total order < 2M + 4 have at most one different factor and ∏A − ∏B = (A_j − B_j) ∏_{i ≠ j} A_i.
  (c) Lemma C. For random increments with |δ_{j+1}| ≤ κ |δ_j|, the sum s_∞ − s_7 = Σ_{j ≥ 1} δ_{5+2j} is within
      κ/(1 − κ) |δ_5| (mpmath, 60 digits, tail summed to 400 terms), with equality for δ_{j+1} = κ δ_j.
  (d) Identity H. Ŝ_H(λ, f) = 0 for f ∈ ℝ² (two tuning rows) and Ŝ₁(λ, f), polynomial test functions. f(λ) is solved
@@ -25,6 +27,7 @@ Mutations, each of which must exit 1:
     --mutate=loose_order  (a) reason (ii) with |h − h1| ≤ k − k1 + 2 (the other factors' order short by 2)
     --mutate=claim_plus   (a) the claimed minimum 2M + 5
     --mutate=l_with_zero  (b) Lemma L also at h = 0
+    --mutate=lin_sign     (b') the product difference with the sign of the factor's difference reversed
     --mutate=c_kappa      (c) the bound κ |δ_5| in place of κ/(1 − κ) |δ_5|
     --mutate=h_plus       (d) the Schur term with a plus sign
     --mutate=h_noinv      (d) without the inverse of ∂_f Ŝ_H
@@ -138,6 +141,38 @@ for M in (1, 3, 5, 7):
                         if len(dif) >= 2:
                             fail("M=%d: three parts of order %d with two different parts %s" % (M, k, kk))
 print("(a), (b): closure for M = 1, 3, 5, 7 done")
+
+# (b') the linear form: coefficient tables A, B that differ exactly on D, products of total order < 2M + 4
+rng0 = __import__("random").Random(7)
+for M in (1, 3):
+    D, allp = closure(M)
+    A = {p: rng0.randint(-5, 5) for p in allp}
+    B = {p: (A[p] + rng0.choice([-3, -2, -1, 1, 2, 3]) if p in D else A[p]) for p in allp}
+    for trial in range(400):
+        r = rng0.randint(1, 4)
+        fac = [rng0.choice(allp) for _ in range(r)]
+        if sum(p[0] for p in fac) >= 2 * M + 4:
+            continue
+        pa = 1
+        pb = 1
+        for p in fac:
+            pa *= A[p]
+            pb *= B[p]
+        diff = [i for i, p in enumerate(fac) if A[p] != B[p]]
+        if len(diff) > 1:
+            fail("M=%d: two different factors in a product of order %d" % (M, sum(p[0] for p in fac)))
+        if diff:
+            j = diff[0]
+            rest = 1
+            for i, p in enumerate(fac):
+                if i != j:
+                    rest *= A[p]
+            sign = -1 if mut == "lin_sign" else 1
+            if pa - pb != sign * (A[fac[j]] - B[fac[j]]) * rest:
+                fail("M=%d: the product difference is not linear in the different factor" % M)
+        elif pa != pb:
+            fail("M=%d: equal factors, different products" % M)
+print("(b'): the linear form of a product's difference checked")
 
 # (c) Lemma C
 mp.mp.dps = 60

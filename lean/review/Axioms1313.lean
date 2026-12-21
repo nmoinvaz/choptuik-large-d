@@ -20,6 +20,8 @@ Axioms of the #1313 lemmas (proof/FORMAL.md row 42: Lemmas O, L, C and Identity 
 #print axioms DSS.OrderCounting.order_ge
 #print axioms DSS.OrderCounting.lemmaL
 #print axioms DSS.OrderCounting.lemmaL_threshold
+#print axioms DSS.OrderCounting.prod_sub_prod_one
+#print axioms DSS.OrderCounting.lemmaL_linear
 #print axioms DSS.OrderCounting.lemmaL_control_zero
 #print axioms DSS.OrderCounting.lemmaC
 #print axioms DSS.OrderCounting.lemmaC_M

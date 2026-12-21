@@ -1,15 +1,15 @@
 import DSS
 
 /-!
-#1313: 17 mutated statements under the proof scripts of the true ones in `DSS/OrderCounting.lean` (Lemmas O, L, C and
+#1313: 19 mutated statements under the proof scripts of the true ones in `DSS/OrderCounting.lean` (Lemmas O, L, C and
 Identity H of proof/B_tail_M7.md §6, proof/FORMAL.md row 42). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail1313.lean     -- exit 1, with 17 errors
+    lake env lean review/MustFail1313.lean     -- exit 1, with 20 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. The controls of the library file are proved false there and
 are not broken here. Made by copying the true theorems and changing one thing in each statement (the threshold 2M + 4
-raised, the Schur term's sign, the factor κ/(1 − κ) cut to κ, ...).
+raised, the Schur term's sign, the factor κ/(1 − κ) cut to κ, ...). `wrong_lemmaL_linear` gives two errors.
 -/
 
 set_option autoImplicit false
@@ -118,6 +118,30 @@ theorem wrong_lemmaL_threshold {ι : Type*} [DecidableEq ι] {M : ℕ} {D : ℕ 
   apply lemmaL hR s k h
   have := abs_pos.mpr hne
   linarith
+
+theorem wrong_prod_sub_prod_one {ι R : Type*} [DecidableEq ι] [CommRing R] (s : Finset ι) (a b : ι → R) {j : ι}
+    (hj : j ∈ s) (h : ∀ i ∈ s, i ≠ j → a i = b i) :
+    ∏ i ∈ s, a i - ∏ i ∈ s, b i = (b j - a j) * ∏ i ∈ s.erase j, a i := by
+  rw [← Finset.mul_prod_erase s a hj, ← Finset.mul_prod_erase s b hj]
+  have : ∏ i ∈ s.erase j, b i = ∏ i ∈ s.erase j, a i :=
+    Finset.prod_congr rfl (fun i hi => (h i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi)).symm)
+  rw [this]; ring
+
+theorem wrong_lemmaL_linear {ι R : Type*} [DecidableEq ι] [CommRing R] {M : ℕ} {D : ℕ → ℤ → Prop}
+    (hR : Reasons (Outside M) D) (A B : ℕ → ℤ → R) (hAB : ∀ k h, D k h ↔ A k h ≠ B k h) (s : Finset ι)
+    (k : ι → ℕ) (h : ι → ℤ) (htot : ((∑ i ∈ s, k i : ℕ) : ℤ) < 2 * M + 4) :
+    ∏ i ∈ s, A (k i) (h i) = ∏ i ∈ s, B (k i) (h i) ∨
+      ∃ j ∈ s, ∏ i ∈ s, A (k i) (h i) - ∏ i ∈ s, B (k i) (h i) =
+        (B (k j) (h j) - A (k j) (h j)) * ∏ i ∈ s.erase j, A (k i) (h i) := by
+  by_cases hall : ∀ i ∈ s, A (k i) (h i) = B (k i) (h i)
+  · left; exact Finset.prod_congr rfl hall
+  · right
+    push Not at hall
+    obtain ⟨j, hj, hne⟩ := hall
+    refine ⟨j, hj, prod_sub_prod_one s (fun i => A (k i) (h i)) (fun i => B (k i) (h i)) hj ?_⟩
+    intro i hi hij
+    by_contra hne'
+    exact hij (lemmaL hR s k h htot i hi j hj ((hAB _ _).2 hne') ((hAB _ _).2 hne))
 
 theorem wrong_lemmaC {E : Type*} [NormedAddCommGroup E] [CompleteSpace E] (s : ℕ → E) {κ : ℝ} (hκ0 : 0 ≤ κ)
     (hκ1 : κ < 1) (hr : ∀ j, ‖s (j + 2) - s (j + 1)‖ ≤ κ * ‖s (j + 1) - s j‖) :
