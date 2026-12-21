@@ -20,7 +20,8 @@ B5(1), proof/B5_inner.md section 3) or n^gamma0 ("arc").
     must NOT be used to claim closure; instead it is checked that the kernel constant K_F changes), drop_rho2 (the
     S-residual dropped: the bound b_S must fall below the numerically observed remainder, see b8m_numcheck.py),
     gain2 (Lemma K's gains gamma_N0, gamma_N1, gamma_F doubled), ray_sign (Lemma K.1 with the sign of Re(lambda dx)
-    flipped, growth along the ray: s_* = -sin kappa - sup ||H'||).
+    flipped, growth along the ray: s_* = -sin kappa - sup ||H'||), nan (||H'|| of the first cell of N1 made NaN:
+    kernel_consts must refuse).
 """
 import sys
 from flint import arb, acb, ctx
@@ -216,6 +217,8 @@ def kernel_consts(geo, k, nsub=1500):
             if not mr > 0:
                 raise ValueError("arc distance to the light cone")
             Hp = up(Ueta / ((1 - Ug) * mr))
+            if MUT == "nan" and i == 0 and float(a) == float(geo.r1):
+                Hp = arb("nan")
             Qa = up(1 + 2 * rr * rr * sk + rr ** 4)
             Np = lo((n0 - 1) * rr * rr / Qa)
             opt1 = up(Hp * al)
@@ -229,6 +232,8 @@ def kernel_consts(geo, k, nsub=1500):
             arcp = arc1 if arc2 is None or arc1 < arc2 else arc2
             Kr = up(la.exp(lnK))
             g = up(Kr * Qa.sqrt() / ((n0 - 1) * sstar) + arcp)
+            if not g.is_finite():
+                raise ValueError("kernel cell not finite")
             reg = "N0" if float(b) <= float(geo.r1) + 1e-15 else "N1"
             gN[reg] = g if g > gN[reg] else gN[reg]
             KN = Kr if Kr > KN else KN
