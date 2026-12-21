@@ -184,7 +184,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 44 | Lemma B3.1 ([proof/B3_borel.md](B3_borel.md) §2.1) | Φ(x) = ½ Log(x²/(1 − x²)) maps {Re x > 0} minus [1, ∞) bijectively and conformally onto \|Im w\| < π/2, (0, 1) onto ℝ, with inverse e^w (1 + e^{2w})^{−1/2} and the stated boundary values | `Complex.log`, `Complex.slitPlane`, `Complex.exp`, `Complex.arg` | the image of a half plane minus a slit under x ↦ x²/(1 − x²) | M | low–medium: the variable of the Borel-plane statements |
 | 45 | Lemmas 4 and 5 ([proof/B5_inner.md](B5_inner.md) §3) | the sector, the backward moves U ↦ U + s d and U ↦ λU, the bounds \|e^{(U_s − U)/2}\| = e^{−as}, \|U\|²/\|U + sd\|² ≤ e^{2c⁺s/\|U\|}, the strict decrease of Re(e^{iβ}U); the three kernel integrals (fast, radial slow, b-mode) bounded by G\|z\|^{q+2}/(a − (q + 2) sin κ Z), G\|z\|^{q+1}/(q + 1), (2/(n + 1)) sup\|t g\| | `Complex.abs_exp`, `intervalIntegral`/`MeasureTheory.integral` bounds, `Real.exp_le_exp` | nothing | S–M | low–medium: the estimates under B5(1) |
 | 46 | B8's Lemmas D, W and B_chain's Lemma D′ ([proof/B8_constants.md](B8_constants.md) §1.3, §3; [proof/B_chain.md](B_chain.md) §1) | ρ_max(n) = (1 + R′_n)²/n decreasing for n ≥ e; \|p(x)\| ≤ θ^{m₀} X^w Σ_j (Σ_m \|p_jm\|) ρ^j for finite sums with m ≥ m₀, m − 2j ≤ w, θ ≤ 1 ≤ X; a bound that is a sum of terms with exponent e ≤ 0 in n at n₀ holds for all n ≥ n₀ | `Finset.sum` bounds, `Real.rpow` monotonicity | the definition of R′_n | S, done (#1312) | low |
-| 47 | Lemma G, the gluing ([proof/A_certify.md](A_certify.md) §12.3) | analytic y⁺ on G₀ and tiles T_m with analytic solutions f_m of an analytic ODE, each meeting the union so far in a connected set that holds a point where f_m agrees: the solutions glue to one analytic function on G₀ ∪ T₁ ∪ … ∪ T_N | `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`, `ODE_solution_unique`, `IsPreconnected` | uniqueness of a complex-analytic ODE solution at a regular point (the real Picard–Lindelöf is in Mathlib; the complex one is not) | S–M | low–medium: the logic of the 178-disc covering, not its numbers |
+| 47 | Lemma G, the gluing ([proof/A_certify.md](A_certify.md) §12.3) | analytic y⁺ on G₀ and tiles T_m with analytic solutions f_m of an analytic ODE, each meeting the union so far in a connected set that holds a point where f_m agrees: the solutions glue to one analytic function on G₀ ∪ T₁ ∪ … ∪ T_N | `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`, `ODE_solution_unique`, `IsPreconnected` | uniqueness of a complex-analytic ODE solution at a regular point (the real Picard–Lindelöf is in Mathlib; the complex one is not) | S–M, done (#1314) | low–medium: the logic of the 178-disc covering, not its numbers |
 | 48 | Weak directions ([notes/LARGE_D_WALL.md](../notes/LARGE_D_WALL.md) weak-direction paragraph; [notes/FACTORED_HORIZON.md](../notes/FACTORED_HORIZON.md) §2) | for invertible J and e_Δ: the row ‖e_Δᵀ J⁻¹‖ ≥ \|P_V e_Δ\|/σ₄ with V the span of the four weakest right singular vectors, so σ_min ≤ 1/‖e_Δᵀ J⁻¹‖ ≤ σ₄/\|P_V e_Δ\|; e_Δᵀ J⁻¹ is unchanged when the other unknowns are replaced by an invertible linear function of themselves | `Matrix.l2_opNorm_mulVec`, `Matrix.inv`, `Matrix.IsHermitian.eigenvalues` | singular values as a named notion (use the eigenvalues of JᵀJ) | S, done (#1312) | medium: what a reformulation of the horizon data can and cannot do to the conditioning |
 | 49 | Kol's exponents ([notes/KOL_MERGER.md](../notes/KOL_MERGER.md) §1–2) | P(s) = s² + (D − 2)s + 2(D − 2) has roots s± = (−n ± √(n² − 8n))/2 for n = D − 2 ≥ 8, and s₊ = −2 − 4/n − 16/n² − 80/n³ + O(n⁻⁴); P(s)/n → s + 2 as n → ∞ | `Real.sqrt`, `quadratic_eq_zero_iff`, `Asymptotics.IsBigO` | nothing | S, done (#1313) | low–medium: the merger's γ = 1/2 rests on this series |
 | 50 | The explicit Keller–Segel profile ([notes/HARMONY.md](../notes/HARMONY.md) Keller–Segel section) | S₀ = 4/(D − 2 + x²) solves the profile equation, crosses α = 2 at z = 2D/(D − 2), and ψ_g = 2S₀ + xS₀′ solves ψ″ + ((D + 1)/x)ψ′ + (S₀ − 1)xψ′ + (2DS₀ + xS₀′ − 2 − 2λ)ψ = 0 at λ = 1 and not at λ = 1.3 | `HasDerivAt` calculus, `field_simp` | the profile equation transcribed from the note's script | S, done (#1313) | low–medium: the exact testbed for the winding count |
@@ -197,7 +197,7 @@ paragraphs below. A row is *proved in Lean* when its main statement is a theorem
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for
 rows 1–39: 34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40
 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved
-(#1313), 3 are not started. What each proved row leaves out (the trusted transcriptions, the inputs taken as hypotheses)
+(#1313), row 47 is proved (#1314), 2 are not started. What each proved row leaves out (the trusted transcriptions, the inputs taken as hypotheses)
 is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -248,7 +248,7 @@ is in the paragraph for that row below.
 | 44 | not started | none | everything |
 | 45 | not started | none | everything |
 | 46 | proved in Lean | `ConstantsMonotone.lean`: `rhoMax_antitone`, `sum_le_at_n0`, `bound_transfer`, `rho_le_rhoMax_n0`, `lemmaW` | that every bound of `b8m_bounds.py` is a sum of terms c X^a θ^b n^e (the note's claim about the code); the constants of the certificate (κ, κ₁, n₀) |
-| 47 | not started | none | everything |
+| 47 | proved in Lean | `LemmaG.lean`: `local_unique`, `eqOn_of_solves`, `gluing` | the numbers of the covering (C1–C8 of A_certify.md §12.3 are arb checks); that the f_jk solve the system of lemma 6 and F is analytic along their graphs (Ω is a hypothesis); that G₀ is the open set of the note |
 | 48 | proved in Lean | `WeakDirections.lean`: `rowNorm_sq`, `weak_bound`, `sigmaMin_le`, `grip_invariant`, `reparam_bound` | the number \|P_V e_Δ\|² = 0.99949 (#694) and that the horizon Jacobian's four weak σ are the note's (numerical facts); that the rows are unchanged by a reformulation (F → S F replaces J by S J); a nonlinear change of unknowns is the Jacobian T at a point |
 | 49 | proved in Lean | `KolExponents.lean`: `P_eq_zero_iff`, `roots_D`, `sPlus_sub_le`, `sPlus_asymptotic`, `P_div_tendsto` | that P(s) is the indicial polynomial of the linearized Ricci-flat equations (the note's sympy derivation, §1) |
 | 50 | proved in Lean | `KellerSegel.lean`: `profile_eq`, `profile_residual`, `crossing`, `x2S0_tendsto`, `linRes_eq`, `linRes_one`, `linRes_not_solution` | that the equations are the Keller–Segel ones: they are transcribed from `sp_bvp2.py` (SC02 (97)) and the note's scripts; the winding count itself |
@@ -507,6 +507,30 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   `review/sympy_1313.py` checks |C(1, iμω)| ≥ 0.126 for μ = 1, 3, 5, ω = 0.3 … 4 and the series for N = 0 … 9, with
   `--mutate=kappa2` and `series_N` exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
   (`review/Axioms1313d.lean`).
+- Row 47, proved in #1314 (`lean/DSS/LemmaG.lean`), for a system y′ = F(u, y) on a complex normed space. `local_unique`: two
+  solutions of y′ = F(u, y) near q with the same value at q, F analytic at (q, y(q)), agree near q (F is strictly
+  differentiable there, so Lipschitz in y; the difference w has ‖w′‖ ≤ L‖w‖ and Grönwall,
+  `norm_le_gronwallBound_of_norm_deriv_right_le`, along the segment from q gives w = 0). `eqOn_of_solves`: analytic
+  solutions on a preconnected open set that agree at one point agree on it
+  (`AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`). `gluing`: for G₀ and T 0, …, T (N − 1) open (the note's
+  T₁, …, T_N), y and each f m analytic solutions on G₀ and T m, M m = T m ∩ (G₀ ∪ ⋃_{l < m} T l) preconnected and
+  holding a point q where f m agrees with y (q ∈ G₀) or with f l (q ∈ T l, l < m), there is g analytic on G₀ ∪ ⋃ T m
+  with g = y on G₀ and g = f m on T m (induction over the tiles; the new function is f m on T m and g elsewhere, which is
+  g on the whole union so far because f m = g on M m). What the covering's numbers supply is listed in the file's
+  docstring (C2: T_m ⊂ D_m; C7: M_m connected; C3, C5, C6: the point q). Three points where Lean's statement differs
+  from the note's. (1) The solutions need only be analytic on T_m, not on the disc D_m ⊃ T_m. (2) F must be analytic at
+  every (u, f(u)) on the graphs (`Ω` is a hypothesis); the note says the system "is regular for u ≠ 0", which holds in the
+  variable ξ (polynomial in the unknowns, rational in ξ, A_certify.md §1) but u = 1/(2ξ²) makes F depend on u through
+  ξ = (2u)^(−1/2), analytic on a slit domain: the region of the covering (|u| ≥ 18.9, arg u between −3π/4 − 0.4 and a
+  little above 0) stays away from the negative real axis, which is not checked in Lean. (3) The note's "f is y⁺ (if q_m ∈ G₀) or the f_l of an earlier tile" is
+  stated as a disjunction; the glued function equals each, so one case is enough. Controls: `connected_control`
+  (G₀ = {\|Re u\| > 1}, y = 1 on the right and 0 on the left, T₀ a disc meeting both, f₀ = 0 agrees with y at a point of
+  the left part and no glued function exists) and `agreement_control` (y = 0, f₀ = 1 on the same disc);
+  `review/MustFail1314.lean` breaks the 6 other theorems (7 errors); `review/numeric_1314.py` integrates y′ = 1/(2y)
+  (Runge–Kutta 4, no closed form) on a chain of five annular-sector tiles with connected meeting sets (the solutions
+  agree to 1.3 × 10⁻¹¹ on every meeting set) and on two wide tiles meeting in two components (f_B = −f_A on the second
+  one), with `--mutate=skip_conn`, `bad_q` and `ode` each exiting 1; every theorem uses only propext, Classical.choice
+  and Quot.sound (`review/Axioms1314.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
