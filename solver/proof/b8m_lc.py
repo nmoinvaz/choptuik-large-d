@@ -32,6 +32,8 @@ holomorphic in the parameters.
     mutation: rho2L (the residual rho2 dropped from G on the light-cone region L): the certificate still closes, but
     its bound on R_S in L must then fall below the numerically observed remainder (b8m_lc_numcheck.py with the
     mutated log must fail); b8m_lc_numcheck.py has its own mutations (d0, weight).
+    Lemma F's structural zeros are checked at the box centre before the closure, as in b8m_scan.py; mutation series
+    (b8m_atoms: S^K's eps^1 coefficient scaled by 1.01) must fail it: exit 1 with no record.
 """
 import json
 import sys
@@ -746,6 +748,10 @@ def main():
     L0 = pos[1] if len(pos) > 1 else "73.89"
     t0 = time.time()
     at = AT.atoms(K, OPTS.get("rA", "0"), OPTS.get("rW", "0"))
+    ok0, rc = AT.centre_zeros(K)
+    if not ok0:
+        print("structural zeros of Lemma F fail at the centre: " + str(rc))
+        return 1
     g = GeoLC(K, L0, xa=OPTS.get("xa", "1.5"), atoms=at, outer=OPTS.get("outer", "full"),
               gamma0=OPTS.get("gamma0", "0.3"))
     ok, h, Ph, k, kc, rec = closure(g, iters=int(OPTS.get("iters", "200")))

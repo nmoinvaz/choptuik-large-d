@@ -280,6 +280,18 @@ def atoms(K, rA="0", rW="0", prec=256, verbose=False, rems_out=None):
     return D, consts
 
 
+ZERO_BOUND = "1e-50"
+
+
+def centre_zeros(K):
+    """Lemma F's structural zeros at the box centre: every entry atoms() removes must be below ZERO_BOUND there
+    (rounding noise at 256 bits is about 1e-66). Over the box they are balls around 0 and cannot be checked.
+    Returns (ok, the removed entries as floats)."""
+    rc = {}
+    atoms(K, "0", "0", rems_out=rc)
+    return all(v < arb(ZERO_BOUND) for v in rc.values()), {k: float(v) for k, v in rc.items()}
+
+
 def wv(d, rho):
     return sum((c * rho ** j for (j, m), c in d["coef"].items()), arb(0))
 

@@ -32,6 +32,8 @@ by W = (Y_out - T) + (T - Z_in), T the outer series truncated at eps^K and conve
     python3 b8m_h8.py K L0 --log=b8m_scan_....log [--rA=2e-6 --rW=2e-6] [--W=2.6] [--gamma=0.3]
            [--centre]  (validation of the structural cancellation at the box centre only)
            [--mutate=xc]  (drops [x c' P] from Phi: the eps^0 part no longer matches the inner series; must fail)
+           [--mutate=series]  (b8m_atoms: S^K's eps^1 coefficient scaled by 1.01; Lemma F's structural zeros at the
+                               box centre, checked first as in b8m_scan.py, must fail: exit 1 with no record)
     exit status 0 iff (H8)(ii) is proved with delta <= delta_ref = (1, 200, 10, 20).
 """
 import json
@@ -314,6 +316,10 @@ def main():
         print("no closing hypothesis in the log for this K, L0")
         return 2
     at = AT.atoms(K, rA, rW)
+    ok0, rc = AT.centre_zeros(K)
+    if not ok0:
+        print("structural zeros of Lemma F fail at the centre: " + str(rc))
+        return 1
     closes, Pb, dR, kc = part_R(K, L0, hyp, kw, at, gamma)
     dT, info = part_T(K, rA, rW)
     dE = eta_part(L0, arb(gamma))
