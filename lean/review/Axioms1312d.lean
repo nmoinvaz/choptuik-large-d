@@ -30,5 +30,11 @@ Axioms of the #1312 lemmas of row 43's rational dependence on n (`DSS/CentreSeri
 #print axioms DSS.CentreSeries.solve2
 #print axioms DSS.CentreSeries.step
 #print axioms DSS.CentreSeries.coeff_mem
+#print axioms DSS.CentreSeries.coeff_one_mul
+#print axioms DSS.CentreSeries.coeff_X_X_d1
+#print axioms DSS.CentreSeries.coeff_X_c_d1
+#print axioms DSS.CentreSeries.coeff_X_d1
+#print axioms DSS.CentreSeries.data_of_sol
+#print axioms DSS.CentreSeries.coeff_mem_gauge
 #print axioms DSS.CentreSeries.control_split_drop
 #print axioms DSS.CentreSeries.control_solve2_plus

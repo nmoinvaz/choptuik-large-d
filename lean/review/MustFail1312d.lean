@@ -1,16 +1,16 @@
 import DSS
 
 /-!
-#1312: 23 mutated statements under the proof scripts of the true ones in `DSS/CentreSeries.lean` (the rational
+#1312: 29 mutated statements under the proof scripts of the true ones in `DSS/CentreSeries.lean` (the rational
 dependence of the centre solution's Taylor coefficients on n, proof/FORMAL.md row 43). This file must NOT compile. From
 `lean/`:
 
-    lake env lean review/MustFail1312d.lean     -- exit 1, with 26 errors
+    lake env lean review/MustFail1312d.lean     -- exit 1, with 32 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. The two controls of the library file are proved false there
 and are not broken here. Made by copying the true theorems and changing one thing in each statement (a membership
-shifted by 1, an inequality reversed, a factor 2, a sign, the order of two conjuncts, a conjunct coeff j p = 0 added to the last theorem, ...).
+shifted by 1, an inequality reversed, a factor 2, a sign, the order of two conjuncts, S n a (j − 1) for S n a j, ...).
 -/
 
 set_option autoImplicit false
@@ -220,6 +220,78 @@ theorem wrong_step {b c p m : K⟦X⟧} (h : Sol n b c p m) (k : ℕ)
   refine ⟨hbT, hcT, ?_, ?_⟩
   · rw [hp]; exact mul_mem (sub_mem (mul_mem hDT hR3T) (mul_mem hBT hR4T)) hdinv
   · rw [hm]; exact mul_mem (sub_mem (mul_mem hAT hR4T) (mul_mem hnh hR3T)) hdinv
+
+omit [CharZero K] in
+theorem wrong_coeff_one_mul (f g : K⟦X⟧) :
+    coeff 1 (f * g) = coeff 0 f * coeff 1 g + 2 * coeff 1 f * coeff 0 g := by
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_succ]
+  simp
+
+omit [CharZero K] in
+theorem wrong_coeff_X_X_d1 (f : K⟦X⟧) : coeff 1 (X * (X * d⁄dX f)) = 1 := by
+  simp
+
+omit [CharZero K] in
+theorem wrong_coeff_X_c_d1 (c f : K⟦X⟧) : coeff 1 (X * (c * d⁄dX f)) = coeff 1 c * coeff 1 f := by
+  simp [coeff_zero_mul', coeff_derivative]
+
+omit [CharZero K] in
+theorem wrong_coeff_X_d1 (f : K⟦X⟧) : coeff 1 (X * d⁄dX f) = 2 * coeff 1 f := by
+  simp [coeff_derivative]
+
+theorem wrong_data_of_sol {n : K} (hn0 : n ≠ 0) (hn1 : n ≠ 1) {b c p m : K⟦X⟧} (h : Sol n b c p m)
+    (hb0 : coeff 0 b = 1) (hc0 : coeff 0 c = 1) :
+    coeff 0 p = 0 ∧ coeff 0 m = 0 ∧ coeff 1 b = 0 ∧ coeff 1 c = 0 ∧ coeff 1 m = coeff 1 p := by
+  have hbb0 : coeff 0 (b - 1) = 0 := by rw [map_sub, hb0, coeff_one]; simp
+  have hbb1 : coeff 1 (b - 1) = coeff 1 b := by rw [map_sub, coeff_one]; simp
+  have hG0 : coeff 0 (Gs n b c) = 0 := by rw [Gs, coeff_C_mul, coeff_zero_mul', hbb0, mul_zero, mul_zero]
+  have E3 := congrArg (coeff 0) h.e3
+  have E4 := congrArg (coeff 0) h.e4
+  rw [mul_assoc, coeff_zero_X_mul] at E3 E4
+  simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_zero_mul', hc0, hG0] at E3 E4
+  have hpm : coeff 0 m = coeff 0 p := by linear_combination (-1 : K) * E3 - E4
+  have hp0 : coeff 0 p = 0 := by
+    rw [hpm] at E3
+    have : (n - 1) * coeff 0 p = 0 := by linear_combination (-1 : K) * E3
+    rcases mul_eq_zero.mp this with h' | h'
+    · exact absurd (sub_eq_zero.mp h') hn1
+    · exact h'
+  have hm0 : coeff 0 m = 0 := by rw [hpm, hp0]
+  -- order 1
+  have hs0 : coeff 0 (p ^ 2 + m ^ 2) = 0 := by
+    rw [map_add, pow_two, pow_two, coeff_zero_mul', coeff_zero_mul', hp0, hm0]; ring
+  have hs1 : coeff 1 (p ^ 2 + m ^ 2) = 0 := by
+    rw [map_add, pow_two, pow_two, coeff_one_mul, coeff_one_mul, hp0, hm0]; ring
+  have E2 := congrArg (coeff 1) h.e2
+  rw [coeff_X_d1, map_sub, coeff_C_mul, coeff_one_mul b, coeff_one_mul b (b - 1), hs0, hs1, hbb0, hbb1, hb0] at E2
+  have hb1 : coeff 1 b = 0 := by
+    have : n * coeff 1 b = 0 := by linear_combination E2
+    rcases mul_eq_zero.mp this with h' | h'
+    · exact absurd h' hn0
+    · exact h'
+  have E1 := congrArg (coeff 1) h.e1
+  rw [coeff_X_d1, Gs, coeff_C_mul, coeff_one_mul c (b - 1), hbb0, hbb1, hc0] at E1
+  have hc1 : coeff 1 c = 0 := by linear_combination E1 + (n - 1) * hb1
+  have E3' := congrArg (coeff 1) h.e3
+  have hL3 : X * (X - c) * d⁄dX p = X * (X * d⁄dX p) - X * (c * d⁄dX p) := by ring
+  rw [hL3] at E3'
+  simp only [map_add, map_sub, coeff_C_mul] at E3'
+  rw [coeff_X_X_d1, coeff_X_c_d1, coeff_one_mul (Gs n b c) p, coeff_one_mul c p, coeff_one_mul c (p + m)] at E3'
+  simp only [map_add, hc0, hG0, hp0, hm0, hc1] at E3'
+  have hm1 : coeff 1 m = -coeff 1 p := by
+    have : n / 2 * (coeff 1 p + coeff 1 m) = 0 := by linear_combination (-1 : K) * E3'
+    rcases mul_eq_zero.mp this with h' | h'
+    · exact absurd (by simpa using h') hn0
+    · linear_combination h'
+  exact ⟨hp0, hm0, hb1, hc1, hm1⟩
+
+theorem wrong_coeff_mem_gauge {n : K} {b c p m : K⟦X⟧} (h : Sol n b c p m)
+    (hn0 : n ≠ 0) (hn1 : n ≠ 1) (hb0 : coeff 0 b = 1) (hc0 : coeff 0 c = 1)
+    (J : ℕ) (hn : ∀ k < J, n + (k : K) ≠ 0) :
+    ∀ j ≤ J + 1, coeff j b ∈ S n (coeff 1 p) j ∧ coeff j c ∈ S n (coeff 1 p) j ∧ coeff j p ∈ S n (coeff 1 p) j ∧
+      coeff j m ∈ S n (coeff 1 p) j := by
+  obtain ⟨hp0, hm0, hb1, hc1, hm1⟩ := data_of_sol hn0 hn1 h hb0 hc0
+  exact coeff_mem h hb0 hb1 hc0 hc1 hp0 rfl hm0 hm1 J hn
 
 theorem wrong_coeff_mem {n a : K} {b c p m : K⟦X⟧} (h : Sol n b c p m)
     (hb0 : coeff 0 b = 1) (hb1 : coeff 1 b = 0) (hc0 : coeff 0 c = 1) (hc1 : coeff 1 c = 0)
