@@ -27,12 +27,14 @@ Checks (random complex points, mpmath at 60 digits; each must be ~1e-50, and eac
     python3 b5_system.py --mutate=theta     (1+eps) -> (1-eps) in h: the model check must fail
     python3 b5_system.py --mutate=t5        drops the eps(1-eps)(Cop' Bop + Cop Bop')P term of Phi': the Phi' check
                                             and the eps -> 0 limit check must fail
-    python3 b5_system.py --M=3              the same checks for the 3-harmonic model (any odd M; the mutations too).
-                                            At M = 3 the fourth check gives 127.7, above its bound of 100 (set at
-                                            M = 1), and exits 1; the value is O(eps) (proof/B3_scope.md section 7)
+    python3 b5_system.py --mutate=cvt       drops the [C vt]/2 part of f_0's C' (an O(1) difference): the eps -> 0
+                                            limit check must fail
+    python3 b5_system.py --M=3              the same checks for the 3-harmonic model (any odd M; the mutations too)
 Further checks: Phi' of f_eps (state (P, Phi, C, vt), vt = Theta - [P P]/2) equals the total derivative of the Phi
 relation along the flow; and f_eps -> f_0 as eps -> 0 with vt held arbitrary, i.e. P' and Phi' of the limit do not
-depend on vt (the O(1) vt-terms cancel; proof/B5_inner.md section 2).
+depend on vt (the O(1) vt-terms cancel; proof/B5_inner.md section 2). The limit check asks that f_eps - f_0 be O(eps):
+q(eps) = max |f_eps - f_0| |z|^2/eps at eps = 1e-30 and 1e-40 must agree to a relative 1e-10, whatever its size (14.9
+at M = 1, 127.7 at M = 3). An O(1) part would change q by 1e10 between the two, an O(eps^p) part by 10^(10(1 - p)).
 The vector fields f_eps and f_0 are used by b5_numeric.py.
 """
 import sys
@@ -225,7 +227,7 @@ class Model:
         Q0 = self.solve(Cop, [a + b for a, b in zip(Phv, self.mv(Dg, Pv))])
         CE = proj(C, E0, EVEN)
         dC0 = {k: CE[k] / 2 for k in EVEN}
-        Cvt = proj(C, vt, EVEN) if vt is not None else {k: 0 for k in EVEN}
+        Cvt = proj(C, vt, EVEN) if vt is not None and self.mut != "cvt" else {k: 0 for k in EVEN}   # MUTATION cvt
         dC = {k: dC0[k] + Cvt[k] / 2 for k in EVEN}
         C2 = self.mm(Cop, Cop)
         g1 = [(a - b) / (2 * z * z) for a, b in zip(self.mv(C2, Phv), Phv)]
@@ -264,9 +266,9 @@ def check_phi_rate(npts=5, dps=50):
     return worst
 
 
-def check_limit(npts=5, dps=80):
-    """f_eps -> f_0 as eps -> 0 at fixed state (P, Phi, C, vt), vt arbitrary (so f_0 does not depend on vt): the
-    difference at eps = 1e-30 must be O(eps/|z|^2)"""
+def check_limit(eps="1e-30", npts=5, dps=80):
+    """f_eps -> f_0 as eps -> 0 at fixed state (P, Phi, C, vt), vt arbitrary (so f_0 does not depend on vt): q(eps) =
+    max |f_eps - f_0| |z|^2/eps, which tends to a constant if the difference is O(eps)"""
     mp.mp.dps = dps
     rnd = random.Random(99)
     worst = mp.mpf(0)
@@ -278,7 +280,7 @@ def check_limit(npts=5, dps=80):
         Phi = {mu: cr() * z for mu in ODD}
         C = {k: (1 if k == 0 else 0) + 0.1 * cr() for k in EVEN}
         vt = {k: cr() for k in EVEN}
-        eps = mp.mpf("1e-30")
+        eps = mp.mpf(eps)
         a = Model(w, eps, mp, MUT).f_eps(z, P, Phi, C, vt)
         b = Model(w, 0, mp, MUT).f_0(z, P, Phi, C, vt)
         for i in range(3):
@@ -422,19 +424,21 @@ if __name__ == "__main__":
     wm = check_model()
     wi = check_inner_limit()
     wr = check_phi_rate()
-    wl = check_limit()
+    wl, wl2 = check_limit("1e-30"), check_limit("1e-40")
+    dl = abs(wl2 / wl - 1) if wl else abs(wl2)
     ok_m = wm < mp.mpf("1e-45")
     ok_i = wi < mp.mpf("1e-30")
     ok_r = wr < mp.mpf("1e-30")
-    ok_l = wl < 100
+    ok_l = dl < mp.mpf("1e-10")
     print(f"M = {M}: model (P, Q, C, Theta) form vs the outer equations in inner variables, worst scaled residual "
           f"{mp.nstr(wm, 3)} ({'PASS' if ok_m else 'FAIL'}, threshold 1e-45)")
     print(f"        eps = 0 limit vs fixed_point.py's inner system, worst difference {mp.nstr(wi, 3)} "
           f"({'PASS' if ok_i else 'FAIL'}, threshold 1e-30)")
     print(f"        Phi' formula of f_eps vs the total derivative of the Phi relation along the flow, worst relative "
           f"difference {mp.nstr(wr, 3)} ({'PASS' if ok_r else 'FAIL'}, threshold 1e-30)")
-    print(f"        f_eps - f_0 at eps = 1e-30 with vt arbitrary, worst |difference| |z|^2/eps = {mp.nstr(wl, 3)} "
-          f"({'PASS' if ok_l else 'FAIL'}: bounded, threshold 100; an O(1) vt-dependence of the limit would give 1e30)")
+    print(f"        f_eps - f_0 with vt arbitrary, worst |difference| |z|^2/eps = {mp.nstr(wl, 6)} at eps = 1e-30 and "
+          f"{mp.nstr(wl2, 6)} at 1e-40, relative difference {mp.nstr(dl, 3)} ({'PASS' if ok_l else 'FAIL'}: O(eps), "
+          f"threshold 1e-10; an O(1) vt-dependence of the limit would give 1e10)")
     allok = ok_m and ok_i and ok_r and ok_l
     if MUT:
         bad = not (ok_m and ok_r and ok_l)
