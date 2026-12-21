@@ -799,9 +799,10 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   - `certify_M.fpm_zeros()` is never called, and the §6 scripts read `FPM.ZEROS[M]`, which has no M = 7 entry.
 - **Status.** The M = 7 point certificate is *certified*, assuming Braaksma's theorem (through lemma FP(7)): g has
   exactly one zero in p(X), and Dg is non-singular there. The chart, the width rule, the corner check and the hier
-  control are not part of the proof. The full box runs ran on x86-64 Linux only. Theorem A(7) is *numerical
-  evidence*: it also needs (H1) lemma S(7) and 6b₀(7), (H2) a 6b₁(7) covering and (H3) lemma 6a(7) on the exported
-  state box ([A_lemmas_M.md](../proof/A_lemmas_M.md) §6), none of which has run.
+  control are not part of the proof. The full box runs ran on x86-64 Linux only. That path cannot give Theorem A(7):
+  at M = 7 the 6b₁ covering reaches only |ξ| ≤ 0.15076, inside its arc at 0.2. On the path ρ_arc = ξ₁ = 0.15, with
+  the kit's fallback box as X_c, every hypothesis (H0)–(H3) has run, so Theorem A(7) is *certified*, assuming
+  Braaksma's theorem, with no independent review yet ([A_lemmas_M.md](../proof/A_lemmas_M.md) §6.2, #360).
 
 ## 9. Xie–Tanveer against gap (b) (#365)
 
