@@ -2,7 +2,8 @@
 """octo_corrector.newton_od's plain path on multisolver's ladder (engine "rust": Solver.newton_ladder, one octo-double
 stage with the trial's own correction rule on F - c) against its Python loop (engine "py"), on a planted pinned root.
 
-    cd hp && python3 newton_od_check.py [--cases=plain,junk] [--state=STATE.npz] [--threads=4] [--mutate=offset]
+    cd hp && python3 newton_od_check.py [--cases=plain,junk,fallback] [--state=STATE.npz] [--threads=4]
+        [--mutate=offset|cap]
 
 Planted root: z* is T81/conv_pin5_D73.0000_D73.000000.npz of the raw-data repository (--state; quad-double, D 73.0,
 M 32, its four parts and four zero ones) on scan_qd.py's solver (kfreeze 13, the Taylor steps planned from z* at tol
@@ -23,11 +24,19 @@ Cases:
              max |z_rust - z_py| <= 10 max(dz_rust, dz_py, 1e-100) + 1e-13 J0,
          J0 = max |V V^T dz0| the junk part of the start's first pinned correction: removing it in f64 leaves about
          3e-15 of it per step (#1239, PR 3's sel case), which moves the Python loop's end along V.
+         Then the rust run again with it_max its own step count k: the ladder tests the correction before a step only,
+         so the iterate after the last step is judged as the Python loop judges it. Pass: converged, end bit for bit
+         the first rust run's.
+  fallback  plain's start and bound, with the ladder (octo_corrector._newton_qd_ladder) replaced by one that raises
+         ValueError, as multisolver's does on a trial's residual error. Pass: engine "auto" calls it once, falls back
+         to the Python loop and converges within plain's bound, its records without the rust mark; engine "rust"
+         raises the error.
 Sized, not bits: PinnedO's step is the kernel's newton_o step plus J^-1 c by a second solve, and its residual F - c adds
 the offset as double-double or octo-double; the ladder solves J dz = -(F - c) once. The rust run's records must carry
 its mark, so that a fallback to the Python loop is not taken for a pass.
-Control (--mutate=offset, must make every case fail): the rust run's offset has 1e-30 (plain) or 1e-26 (junk, whose
-bound is near 1e-30) added to its first entry, so its root is not z*.
+Controls: --mutate=offset (must make every case fail): the rust run's offset (fallback: the auto run's) has 1e-30
+(plain, fallback) or 1e-26 (junk, whose bound is near 1e-30) added to its first entry, so its root is not z*.
+--mutate=cap (must make junk fail): the second rust run's tol_dz is 100 times smaller, below its last correction.
 """
 import argparse
 import os
@@ -85,7 +94,7 @@ def run_case(name, s, zs, c8, mutate):
         print(f"  {name}: {V.shape[1]} junk directions (sigma {lo:.1e}..{hi:.1e}), {len(sd)} weak ones with Delta "
               f"content, J0 {J0:.2e}", flush=True)
     print(f"  {name}: start max |z0 - z*| {max_err(z0, zs):.2e}", flush=True)
-    bad, ends, dzs = [], {}, {}
+    bad, ends, dzs, nsteps = [], {}, {}, {}
     if name == "junk" and not V.shape[1]:
         bad.append("junk: no junk direction, nothing tested")
     for engine in ("py", "rust"):
@@ -98,6 +107,7 @@ def run_case(name, s, zs, c8, mutate):
         err, dz = max_err(z, zs), last_dz(hist)
         dzs[engine] = dz
         steps = sum(1 for r in hist if r.get("lam", 0) > 0)
+        nsteps[engine] = steps
         lams = [r.get("lam") for r in hist if "lam" in r]
         F_last = hist[-1].get("F_new", hist[-1].get("F")) if hist else float("nan")
         line = (f"  {name} {engine:4}: {steps} steps, lam {lams}, converged {conv}, last max |F| {F_last:.2e}, "
@@ -126,15 +136,68 @@ def run_case(name, s, zs, c8, mutate):
         if not gap <= bound:
             bad.append(f"{name}: max |z_rust - z_py| {gap:.1e} above the bound {bound:.1e}")
     print(line, flush=True)
+    if name == "junk":
+        k = nsteps["rust"]
+        kc = dict(kw, tol_dz=kw["tol_dz"] / 100) if mutate == "cap" else kw
+        so = PinnedO(s, c8[0], c8[1], c8=[p.copy() for p in c8])
+        z, hist, conv = newton_od(so, [p.copy() for p in z0], tol=1e-60, it_max=k, verbose=False, engine="rust", **kc)
+        same = max_err(z, ends["rust"])
+        print(f"  {name} rust, it_max {k}: converged {conv}, max |z - z_rust| {same:.1e}", flush=True)
+        if not conv:
+            bad.append(f"{name} rust at it_max {k}: not converged")
+        elif same != 0.0:
+            bad.append(f"{name} rust at it_max {k}: end {same:.1e} from the first rust run's")
+    return bad
+
+
+def run_fallback(s, zs, c8, mutate):
+    """the differences of the fallback case (none: it passes)"""
+    import octo_corrector as oc
+    z0 = [zs[0].copy(), zs[1].copy()] + [np.zeros_like(zs[0]) for _ in range(6)]
+    real, calls, bad = oc._newton_qd_ladder, [], []
+
+    def planted(*a, **k):
+        calls.append(1)
+        raise ValueError("planted ladder error")
+    oc._newton_qd_ladder = planted
+    try:
+        c = [p.copy() for p in c8]
+        if mutate == "offset":
+            c[0][0] += 1e-30
+        t0 = time.time()
+        z, hist, conv = newton_od(PinnedO(s, c[0], c[1], c8=c), [p.copy() for p in z0], tol=1e-60, it_max=12,
+                                  verbose=False, engine="auto")
+        err, dz = max_err(z, zs), last_dz(hist)
+        bound = 10 * max(dz, 1e-100)
+        print(f"  fallback auto: ladder calls {len(calls)}, converged {conv}, max |z - z*| {err:.1e} (bound "
+              f"{bound:.1e}) ({time.time() - t0:.0f} s)", flush=True)
+        if len(calls) != 1:
+            bad.append(f"fallback: auto called the ladder {len(calls)} times, not once")
+        if not conv:
+            bad.append("fallback auto: not converged")
+        if not err <= bound:
+            bad.append(f"fallback auto: max |z - z*| {err:.1e} above the bound {bound:.1e}")
+        if any(r.get("engine") == "rust" for r in hist):
+            bad.append("fallback auto: records carry the rust mark")
+        try:
+            newton_od(PinnedO(s, c8[0], c8[1], c8=[p.copy() for p in c8]), [p.copy() for p in z0], tol=1e-60,
+                      it_max=12, verbose=False, engine="rust")
+            bad.append("fallback rust: no error raised")
+        except ValueError as e:
+            print(f"  fallback rust: raised ({e})", flush=True)
+            if "planted" not in str(e):
+                bad.append(f"fallback rust: another error, {e}")
+    finally:
+        oc._newton_qd_ladder = real
     return bad
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--cases", default="plain,junk")
+    ap.add_argument("--cases", default="plain,junk,fallback")
     ap.add_argument("--state", default=STATE)
     ap.add_argument("--threads", type=int, default=4)
-    ap.add_argument("--mutate", default="", choices=["", "offset"])
+    ap.add_argument("--mutate", default="", choices=["", "offset", "cap"])
     a = ap.parse_args()
     if not os.path.exists(a.state):
         sys.exit(f"newton_od_check: no state {a.state}; clone the raw-data repository beside this checkout")
@@ -149,9 +212,9 @@ def main():
     print(f"planted root: D {meta['D']}, M {meta['M']}, L {len(zs[0])}, max |c| {np.abs(c8[0]).max():.2e}", flush=True)
     bad = []
     for name in a.cases.split(","):
-        if name not in ("plain", "junk"):
+        if name not in ("plain", "junk", "fallback"):
             sys.exit(f"newton_od_check: unknown case {name!r}")
-        diff = run_case(name, s, zs, c8, a.mutate)
+        diff = run_fallback(s, zs, c8, a.mutate) if name == "fallback" else run_case(name, s, zs, c8, a.mutate)
         print(f"{name}: {'PASS' if not diff else 'FAIL'}", flush=True)
         bad += diff
     for x in bad:

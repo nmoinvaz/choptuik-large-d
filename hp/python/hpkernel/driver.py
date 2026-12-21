@@ -1596,11 +1596,15 @@ def _newton_qd_ladder(s, z, tol, it_max, max_halvings, verbose, mutate, w, junk,
             if verbose:
                 print(f"  qn: |F| {F_end:.2e}: no trial step accepted in phase '{modes[k]}' ({stop})"
                       f"{'; phase ' + repr(modes[k + 1]) if not last else ', stopping'}", flush=True)
-    if conv:
+    # the ladder tests the correction only before a step; newton_od's loop also at the iterate after the last one
+    capped = (parts == 8 and not conv and modes == ["sel"] and recs[-1][1][0] == "max_iter" and bool(hist)
+              and hist[-1].get("dz_new", float("inf")) < tol_dz)
+    if conv or capped:
+        conv = True
         stop, F_end = recs[-1][1][0], recs[-1][2][-1]
         dz = hist[-1]["dz_new"] if hist else float("nan")
         rec = dict(it=len(hist), F=F_end, dz=dz, mode=modes[len(recs) - 1], engine="rust")
-        if stop == "tol_dz":
+        if stop == "tol_dz" or capped:
             rec["junk_floor"] = True
         hist.append(rec)
         if verbose:

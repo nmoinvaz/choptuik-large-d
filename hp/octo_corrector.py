@@ -509,9 +509,16 @@ def newton_od(s, z, tol=1e-40, it_max=12, max_halvings=8, verbose=True, mutate=0
                 if verbose:
                     print(f"  od: {V.shape[1]} junk directions frozen (sigma {sk.min() if len(sk) else 0:.0e}.."
                           f"{sk.max() if len(sk) else 0:.0e}), {len(sd)} weak ones with Delta content kept", flush=True)
-            return _newton_qd_ladder(s.s, z, tol, it_max, max_halvings, verbose, 0, 0, False, delta_max,
-                                     tol_dz if V is not None and V.shape[1] else 0.0, "dz", V, parts=8, offset=c)
-        if engine == "rust":
+            try:
+                return _newton_qd_ladder(s.s, z, tol, it_max, max_halvings, verbose, 0, 0, False, delta_max,
+                                         tol_dz if V is not None and V.shape[1] else 0.0, "dz", V, parts=8, offset=c)
+            except ValueError as e:     # the ladder stops on a trial's residual error, which this loop refuses
+                if engine == "rust":
+                    raise
+                if verbose:
+                    print(f"  od: multisolver's ladder stopped ({e}); newton_od runs its Python loop from the start",
+                          flush=True)
+        elif engine == "rust":
             raise ValueError(f"engine 'rust': {why}")
     if broyden and (accept != "natural" or junk_w or scale_c is not None or trace is not None):
         raise ValueError("newton_od: broyden needs accept='natural', junk_w 0, no scale_c and no trace")
