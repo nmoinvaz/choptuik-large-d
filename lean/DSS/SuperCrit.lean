@@ -21,7 +21,7 @@ orders Y₀ = β, C₀ = f, U₀ = (z + 1)/z, S₀ = 0. Where n appears the equa
 
 The proof works with Σ, S = εΣ, so that every unknown has a new coefficient at order k; `Pt` is the first-order
 perturbation calculus that reads off the order-k part of each residual. What the theorem proves is the formal
-statement over `R`; the smooth instance (R the smooth functions of (z, τ)) is not built here.
+statement over `R`; the smooth instance (R the smooth functions of (z, τ)) is `SuperCritSmooth.lean`.
 -/
 
 open PowerSeries
