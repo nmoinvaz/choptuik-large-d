@@ -110,16 +110,17 @@ with Y₀ = β, C₀ = f, U₀ = (z+1)/z, S₁ = −(β+β′)/(f z²). The equa
 fixed x is D + 2(β′/β)(z+1)∂_z, with D = ∂_τ at fixed z), and at order k ≥ 1:
 
 - E2 gives U_k algebraically;
-- (B) reduces to −2f((z+1)/z)(zY_k)′ = (known): the C_k terms cancel identically, because (B) is homogeneous of degree
-  one in c at leading order, so Y_k = z⁻¹[∫(…)dz + A_k(τ)];
+- (B), with E2's U_k put in, reduces to −2f((z+1)/z)(zY_k)′ = (known): the C_k terms cancel identically, because
+  (B) is homogeneous of degree one in c at leading order, so Y_k = z⁻¹[∫(…)dz + A_k(τ)];
 - E1 reduces to 2(z+1)C_k′ = (known), so C_k = ∫(…)dz + B_k(τ);
 - (A) at the next order gives S_{k+1} algebraically.
 
 **Proposition S** (*proved* by hand). For any smooth β(τ) > 0, f(τ) > 0 and any functions A_k(τ), B_k(τ), there is
 exactly one formal solution of this form, every order defined on all of 0 < z < ∞. No step has a solvability
 condition: the ODEs for zY_k and C_k have no singular point on z > 0 (in particular none at the self-similarity
-horizon x = c, which in this scaling enters only through the O(ε) term x²∂_x(p+m)), and U_k, S_{k+1} need only division
-by z f. The homogeneous parts are first-order changes of the leading order: A_k/z in Y_k is β → β − ε^k A_k, and B_k
+horizon x = c, which in this scaling enters only through the O(ε) term x²∂_x(p+m)), and U_k needs only division by z
+and β, S_{k+1} only by z f. The homogeneous parts are first-order changes of the leading order: A_k/z in Y_k is
+β → β − ε^k A_k, and B_k
 is f → f + ε^k B_k (`expand.py 1`, the free run, checks this at k = 1 symbolically: `[True, True, True]`). The
 "zero" normalization A_k = B_k = 0 (zY_k and C_k have no z⁰ term in their expansion at z = 0 apart from logarithms)
 defines β and f beyond leading order.
