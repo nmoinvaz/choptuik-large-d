@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 431 result · 70 negative · 90 correction · 7 retraction · 41 superseded
+58 discovery · 431 result · 70 negative · 91 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -582,6 +582,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f781"></a>F781 | 2026-12-21 | #366 review of B8 in arc mode (independent code and runs): sound. B8(1) is certified on \|x\| <= n^0.3 for n >= e^14 in the gauge c(0) = c^K(0), h_V 3.681e7. Its (H8)(ii) holds at ln n0 = 50 and fails at 40 (delta_Phi 340 > 200), so F722's 'B8 does not bind' is withdrawn: the B8 side needs ln n0 in 40-50. The series mutation is not caught. | correction | inner problem | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f766"></a>F766 | 2026-12-20 | #1309: Lemma R (proof/B_tail_M7.md section 6) proved in Lean: the Schur block determinant, the implicit-function step and part 1 near the zero, the Jacobian identity (part 2) and part 3. Part 1 holds on a whole box only with an added condition: Phi(x, y) = (x - x^3, y) meets the note's hypotheses and has a second zero. The note now states part 1 as local. | proved | Lean | [#1309](https://github.com/nmoinvaz/choptuik-large-d/issues/1309) |
 | <a id="f761"></a>F761 | 2026-12-20 | #1307: lean/DSS/M1arb.lean and M1arbWide.lean stopped regenerating byte for byte at 0954b4ad (#1159), which takes Gamma of a ball in krawczyk.normalization from detla.gamma for platform-identical bits. g and J midpoints moved one ulp of 320 bits, radii equal. Both files regenerated; the kernel's check holds, and all 12 instance files regenerate identically on arm64 and x86-64. | correction | Lean | [#1307](https://github.com/nmoinvaz/choptuik-large-d/issues/1307) |
 | <a id="f736"></a>F736 | 2026-12-19 | #1302: the two M' 384 solves at W66 (mm5 from the resampled state, dh610 from map_start) differ in Delta by 5.2e-16, not 1e-20 as registered. Cross-evaluation on mm5: dh610's state gives its own \|F\| 3.87e-27; dh610's plan leaves mm5's \|F\| at 5.68e-28; dh610's chart (h' up to 1.9e-16 apart) raises it to 1.42e-14. The chart's last digits, not the platform or plan. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
