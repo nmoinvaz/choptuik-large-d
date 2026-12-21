@@ -460,6 +460,13 @@ needs k″ ≥ τ(ν − μ) and k′ ≥ |μ|, which gives the same bound, and 
 0). For h = 1, k ≥ 2M + 3, i.e. relative order A^{2M+2}: σ_{M+1}. For `amp_trunc.py` the first dropped harmonic is the
 even M + 1, at order M + 1, and the same induction with τ′(h) = 2M + 2 − |h| gives σ_M. ∎
 
+*Gap in this proof* (found by its Lean proof, [FORMAL.md](FORMAL.md) row 42, #1313). The induction in (ii) and (iii)
+needs the different factor to be of lower order, k₁ < k (and k′ < k in (iii)), and the proof does not show it. A factor
+of order 0, such as the background constants c₀ in c₀σ_{M+2} of identity H's remark, allows (k₁, h₁) = (k, h). In (iii),
+μ = ν allows k″ = 0. The abstract claim with k₁ ≤ k is false (`order_bound_control_le`: the set {(0, 0)} meets the other
+hypotheses). What is missing is that the order-k unknowns are fixed by the order-k equation and the tuning from the
+lower orders alone, the same way in both expansions. Lean takes k₁ < k as part of its hypothesis `Reasons`.
+
 (The multipliers here are the mathematical ones, defined order by order by lateral Borel sums; a late-order fit reads
 them to its own accuracy, ~10⁻¹⁰.)
 
