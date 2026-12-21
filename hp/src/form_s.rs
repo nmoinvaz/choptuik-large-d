@@ -96,6 +96,18 @@ pub const FS_MUT_SPLIT: u8 = 57;
 /// left unplaced
 pub const FS_MUT_CHUNK_DROP: u8 = 58;
 
+/// `Ctx::mutate`, the control of the mode matrix (`mode_matrix_s_in`): the slaving solves at rate zero
+pub const FS_MUT_SLAVE_RATE: u8 = 59;
+
+/// the slaving solves' rate in a pass at `rate`
+fn slave_rate<const B: usize>(ctx: &Ctx<B>, rate: Rate) -> Rate {
+    if ctx.mutate == FS_MUT_SLAVE_RATE {
+        Rate::ZERO
+    } else {
+        rate
+    }
+}
+
 /// One Cauchy product x y of the Moebius series: its order-k sums by multidouble's relaxed product (`Relaxed`, when
 /// `Ctx::hrelax` is set and the lane has fast squares) or term by term (`cs_range`, bitwise the sums before)
 struct Prod<T: Lane, const B: usize>(Option<Relaxed<T, B>>);
@@ -238,18 +250,18 @@ impl<const B: usize> Ctx<B> {
     }
 }
 
-/// The factors of omega D_e + diag kappa (M x M) at the values (multishoot's `PeriodicLu::factor`), with the slaving
-/// solves' refinement steps (`slave_refine`)
-pub fn slave_lu<const B: usize>(de: &DMat<B>, omega: DD, kappa: &[DD]) -> Result<PeriodicLu, String> {
-    let mut lu = PeriodicLu::factor(de, omega, kappa)?;
+/// The factors of omega D_e + diag kappa (M x M) at the values and of its tangents' systems at a mode matrix's rate
+/// (multishoot's `PeriodicLu::factor_rate`), with the slaving solves' refinement steps (`slave_refine`)
+pub fn slave_lu<const B: usize>(de: &DMat<B>, omega: DD, kappa: &[DD], rate: Rate) -> Result<PeriodicLu, String> {
+    let mut lu = PeriodicLu::factor_rate(de, omega, kappa, rate)?;
     let (qd, od) = slave_refine();
     lu.refine = Refine { qd, od };
     Ok(lu)
 }
 
 /// (omega D_e + diag kappa) f = rhs in the lane by the slaving factors (`model::psolve`'s solve, on D_e with its
-/// remainder dec and at rate zero): refined to the lane's precision on quad- and octo-double lanes, a tangent's
-/// system A f_d = r_d - omega_d D_e f_v - kappa_d f_v, a jet's order by order
+/// remainder dec and at the factors' rate): refined to the lane's precision on quad- and octo-double lanes, a tangent's
+/// system (A + rate) f_d = r_d - omega_d D_e f_v - kappa_d f_v, a jet's order by order
 fn ssolve<T: Lane, const B: usize>(de: &DMat<B>, dec: Option<&DMat<B>>, lu: &PeriodicLu, kappa: &Fl<T, B>, rhs: &Fl<T, B>, omega: T) -> Fl<T, B> {
     ssolve_t(de, dec, lu, kappa, rhs, omega, None)
 }
@@ -287,7 +299,6 @@ fn inv_at<T: Lane, const B: usize>(bb: &[Fl<T, B>], ia: &[Fl<T, B>], k: usize) -
 pub fn taylor_coeffs_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
     let kt = w.kt;
     let rate = w.rate;
-    debug_assert!(rate.is_zero(), "form S: no mode matrix");
     let [p, m, c] = &mut w.c[..] else { unreachable!("three fields") };
     let [bb, ia, q, q2, d2, g, pth, mth, ww, vv] = &mut w.aux[..NAUX_S] else { unreachable!("ten scratch series") };
     let n1 = dim::<T, B>(ctx) - T::P::one();
@@ -322,7 +333,7 @@ pub fn taylor_coeffs_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, x0: 
         }
         if k == 0 {
             kap0 = (-q[0]).addp(-n1);
-            let lu0 = slave_lu(de, omega.val().lane(0), &vals(&kap0)).expect("form S: the slaving LU of a Taylor step");
+            let lu0 = slave_lu(de, omega.val().lane(0), &vals(&kap0), slave_rate(ctx, rate)).expect("form S: the slaving LU of a Taylor step");
             bb[0] = ssolve(de, ctx.dec.as_ref(), &lu0, &kap0, &(-(one.mulp(n1))), omega);
             lu = Some(lu0);
         } else {
@@ -381,9 +392,9 @@ pub fn taylor_coeffs_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, x0: 
 }
 
 /// Centre-series coefficients of p, m, c in the scaled variable x / sigma (model::centre_series's, a's recursion
-/// replaced by the slaving of B with q_0 = 0, lu_c the LU of omega D_e - (n - 1))
+/// replaced by the slaving of B with q_0 = 0, lu_c the LU of omega D_e - (n - 1), whose rate the series takes)
 pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c: &PeriodicLu, p1: &Fl<T, B>, c0: &Fl<T, B>, omega: T) -> [Vec<Fl<T, B>>; 3] {
-    let rate = Rate::ZERO;
+    let rate = lu_c.rate();
     let sig = series_scale(ctx.nodes[0]);
     let isig = 1.0 / sig;
     let n = dim::<T, B>(ctx);
@@ -469,8 +480,8 @@ pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c
 /// Horizon-series coefficients of p, m, c in the scaled variable u / sigma (model::horizon_series's, a's recursion
 /// replaced by the slaving of B: q_0 = 2 m_h^2, lu_h the LU of omega D_e - (n - 1) - q_0 at the values)
 pub fn horizon_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &SPrep, m0: &Fl<T, B>, omega: T) -> [Vec<Fl<T, B>>; 3] {
-    let rate = Rate::ZERO;
     let lu_h = prep.lu_h.as_ref().expect("form S: the horizon's slaving LU");
+    let rate = lu_h.rate();
     let sig = series_scale(ctx.u0().hi);
     let isig = 1.0 / sig;
     let n1 = dim::<T, B>(ctx) - T::P::one();
@@ -636,8 +647,8 @@ impl<T: Lane, const B: usize> std::ops::IndexMut<usize> for Hist<T, B> {
 /// x_l, the sums of orders 0..=ks. The series' constants are formed in octo-double and applied in the lane's precision
 /// (`Cst`).
 pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &SPrep, m0: &Fl<T, B>, omega: T) -> [Fl<T, B>; 3] {
-    let rate = Rate::ZERO;
     let lu_h = prep.lu_h.as_ref().expect("form S: the horizon's slaving LU");
+    let rate = lu_h.rate();
     let one_p = T::P::one();
     let n1 = dim::<T, B>(ctx) - one_p;
     let nh1 = dim::<T, B>(ctx).mul_f(0.5) - one_p;
@@ -959,7 +970,7 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
 }
 
 /// The preparation of one form-S evaluation: the horizon LUs of `model::horizon_lus` at a_h = B_0^-1/2, B_0 slaved
-/// from the state's double-double m_h, and the slaving LUs at the horizon and the centre
+/// from the state's double-double m_h, and the slaving LUs at the horizon and the centre, all at one rate
 #[derive(Default)]
 pub struct SPrep {
     pub h: HPrep,
@@ -968,8 +979,8 @@ pub struct SPrep {
 }
 
 /// B_0 = 1/a_h^2 at the horizon from the double-double m_h and Delta: (omega D_e - (n - 1) - 2 m_h^2) B_0 = -(n - 1),
-/// and that operator's LU
-pub fn horizon_b0<const B: usize>(ctx: &Ctx<B>, mh: &Fl<DV, B>, delta: DD) -> Result<(Vec<DD>, PeriodicLu), String> {
+/// and that operator's LU at the rate
+pub fn horizon_b0<const B: usize>(ctx: &Ctx<B>, mh: &Fl<DV, B>, delta: DD, rate: Rate) -> Result<(Vec<DD>, PeriodicLu), String> {
     let de = ctx.de.as_ref().ok_or("form S needs the even-sector d/dtheta (Solver.set_dmat_even)")?;
     let m = 8 * B;
     let omega = DD::TWO_PI / delta;
@@ -980,7 +991,7 @@ pub fn horizon_b0<const B: usize>(ctx: &Ctx<B>, mh: &Fl<DV, B>, delta: DD) -> Re
             -(n1 + (v * v).mul_f(2.0))
         })
         .collect();
-    let lu = slave_lu(de, omega, &kap)?;
+    let lu = slave_lu(de, omega, &kap, slave_rate(ctx, rate))?;
     let mut b = vec![-n1; m];
     lu.lu().solve(&mut b);
     Ok((b, lu))
@@ -1007,12 +1018,16 @@ impl<const B: usize> Equations<B> for DssS<'_, B> {
     }
 
     fn try_prepare(&self, zh: &[f64], zl: &[f64]) -> Result<SPrep, String> {
+        self.try_prepare_rate(zh, zl, Rate::ZERO)
+    }
+
+    fn try_prepare_rate(&self, zh: &[f64], zl: &[f64], rate: Rate) -> Result<SPrep, String> {
         let _sp = crate::trace::span("prepare", 0);
         let ctx = self.0;
         let de = ctx.de.as_ref().ok_or("form S needs the even-sector d/dtheta (Solver.set_dmat_even)")?;
         let delta = delta_of(zh, zl);
         let mh = ctx.fld(zh, zl, ctx.off_mh_s());
-        let (b0, lu_h) = horizon_b0(ctx, &mh, delta)?;
+        let (b0, lu_h) = horizon_b0(ctx, &mh, delta, rate)?;
         let m = 8 * B;
         let (ah_h, ah_l): (Vec<f64>, Vec<f64>) = b0
             .iter()
@@ -1022,17 +1037,10 @@ impl<const B: usize> Equations<B> for DssS<'_, B> {
             })
             .unzip();
         let ah = Fl::<DV, B>::load(&ah_h, &ah_l);
-        let lus = horizon_lus(ctx, &ah, delta, true, multishoot::Rate::ZERO)?;
+        let lus = horizon_lus(ctx, &ah, delta, true, rate)?;
         let n1 = ctx.n - DD::ONE;
-        let lu_c = slave_lu(de, DD::TWO_PI / delta, &vec![-n1; m])?;
+        let lu_c = slave_lu(de, DD::TWO_PI / delta, &vec![-n1; m], slave_rate(ctx, rate))?;
         Ok(SPrep { h: HPrep::of(lus), lu_h: Some(lu_h), lu_c: Some(lu_c) })
-    }
-
-    fn try_prepare_rate(&self, zh: &[f64], zl: &[f64], rate: Rate) -> Result<SPrep, String> {
-        if !rate.is_zero() {
-            return Err("form S: no mode matrix".to_string());
-        }
-        self.try_prepare(zh, zl)
     }
 
     fn taylor_coeffs<T: Lane>(&self, x0: f64, g: &[T], w: &mut Work<T, B>) {
@@ -1185,6 +1193,37 @@ pub fn residual_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[
     let r = ctx.shooting_s().residual::<P>(z, par);
     crate::trace::end();
     r
+}
+
+/// form S's mode matrix M(lam) at a real growth rate in P (multishoot's `mode_matrix_real`): the linearization for
+/// perturbations ~ exp(lam tau), Delta held fixed, over the block rows and the unknowns before Delta. B's
+/// perturbation grows at the same rate, so its slaving solves are shifted too. (PARTS column-major part arrays, ld)
+pub fn mode_matrix_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], lam: DD, par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+    ctx.shooting_s().mode_matrix_real::<P>(z, lam, par)
+}
+
+/// (sign, ln|det|, min and max |u_kk|) of `mode_matrix_s_in`'s M(lam), by the partial-pivoting LU in double-double (z
+/// two parts) or quad-double (four)
+pub fn mode_det_s<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], lam: DD, par: bool) -> Result<(f64, f64, f64, f64), String> {
+    use crate::linalg::{DDLu, QDLu};
+    use multidouble::precision::{Double, Quad};
+    let n = ctx.len_s() - 1;
+    let ((sg, la), (lo, hi)) = match z.len() {
+        2 => {
+            let (c, ld) = mode_matrix_s_in::<Double, B>(ctx, z, lam, par)?;
+            let [h, l]: [Vec<f64>; 2] = c.try_into().map_err(|_| "mode_det_s: two parts".to_string())?;
+            let lu = DDLu::factor(n, ld, h, l, par)?;
+            (lu.logdet(), lu.pivot_range())
+        }
+        4 => {
+            let (c, ld) = mode_matrix_s_in::<Quad, B>(ctx, z, lam, par)?;
+            let c: [Vec<f64>; 4] = c.try_into().map_err(|_| "mode_det_s: four parts".to_string())?;
+            let lu = QDLu::factor(n, ld, c, par)?;
+            (lu.logdet(), lu.pivot_range())
+        }
+        k => return Err(format!("mode_det_s: z must be 2 or 4 part arrays, not {k}")),
+    };
+    Ok((sg, la, lo, hi))
 }
 
 /// form S's exact Jacobian in P (PARTS column-major part arrays with leading dimension ld, ld)
