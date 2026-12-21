@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""#1302 stage 3: the walk's points on the stretched grid (M' 320, map arctan s0 1.94 L 0.42), from walk_s3.py's
+"""#1302 stages 3 and 4: the walk's points on the stretched grid (M' 320, map arctan s0 1.94 L 0.42), from walk_s3.py's
 points.csv in the raw-data repository, each row checked against its solve record, into data/stretched_walk.csv.
 
     python3 i1302/walk_csv.py RAW [--csv data/stretched_walk.csv] [--mutate=delta|margin]
 
-RAW is a checkout of the raw-data repository with I1302-dh610/stage3/walk/. For each row of points.csv the record
+RAW is a checkout of the raw-data repository with I1302-dh610/stage3/walk/ and stage4/walk/ (stage 4 walks on the
+re-noded W102, tilted segment [0.0025, 0.02]). Stage 3's e320_estimate is points.csv's (walk_s3.py's law through the
+old-node M' checks); stage 4's is e320 of the re-noded W102's M' check, data/stretched_w102s4_mconv.csv (Delta(384) -
+Delta(320) over 1 - its ratio), held for every stage 4 point until the next check: points.csv's column there came from
+the old-node checks. e320_basis says which. For each row of points.csv the record
 (the row's record file, read from that folder) must hold the same D (as a double), Delta (50 digits) and |F|, be converged, and
 meet the walk's bars as recomputed here: P1 |F| <= 1e-20, P2 margin_min >= 4e-4, P3 on parabola starts
 |Delta - Delta0| <= 1e-7 (exact decimals). A row whose verdict is PASS and fails one of these, or a mismatch, exits 1.
@@ -18,9 +22,17 @@ import sys
 from decimal import Decimal, getcontext
 
 getcontext().prec = 60
-FOLDER = "I1302-dh610/stage3/walk"
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STAGES = (("3", "I1302-dh610/stage3/walk", None), ("4", "I1302-dh610/stage4/walk", "stretched_w102s4_mconv.csv"))
 COLS = ["k", "W", "D", "start", "kind", "Delta", "minus_Delta0", "F", "margin_min", "newton_calls", "wall_s",
-        "e320_estimate", "verdict", "source"]
+        "e320_estimate", "verdict", "source", "stage", "e320_basis"]
+
+
+def check_e320(name):
+    """e320 = Delta(inf) - Delta(320) of an M' check table: Delta(384) - Delta(320) over 1 - its ratio"""
+    rows = {r["M"]: r for r in csv.DictReader(open(os.path.join(HERE, "data", name)))}
+    d, r = Decimal(rows["384"]["Delta"]) - Decimal(rows["320"]["Delta"]), Decimal(rows["384"]["dDelta_ratio"])
+    return d / (1 - r)
 
 
 def main():
@@ -30,10 +42,14 @@ def main():
                                                   "data", "stretched_walk.csv"))
     ap.add_argument("--mutate", default="", choices=["", "delta", "margin"])
     a = ap.parse_args()
-    folder = os.path.join(a.raw, FOLDER)
-    rows = list(csv.DictReader(open(os.path.join(folder, "points.csv"))))
+    rows = []
+    for stage, sub, check in STAGES:
+        e320 = (f"{check_e320(check):+.3e}", f"the re-noded W102's M' check, data/{check}") if check else None
+        for r in csv.DictReader(open(os.path.join(a.raw, sub, "points.csv"))):
+            rows.append((stage, sub, e320, r))
     bad, out = [], []
-    for i, r in enumerate(rows):
+    for i, (stage, sub, e320, r) in enumerate(rows):
+        folder = os.path.join(a.raw, sub)
         name = os.path.basename(r["record"])
         rec = json.load(open(os.path.join(folder, name)))
         if i == 0 and a.mutate == "delta":
@@ -55,8 +71,10 @@ def main():
             bad.append(f"{w}: PASS in points.csv, but P1 {p1}, P2 {p2}, P3 {p3}")
         out.append(dict(k=r["k"], W=r["W"], D=r["D"], start=r["start"], kind=r["kind"], Delta=rec["Delta_str"],
                         minus_Delta0=f"{float(dd0):.4e}", F=rec["F"], margin_min=rec["margin_min"],
-                        newton_calls=r["newton_calls"], wall_s=r["wall_s"], e320_estimate=r["e320_estimate"],
-                        verdict=r["verdict"], source=f"{FOLDER}/{name}"))
+                        newton_calls=r["newton_calls"], wall_s=r["wall_s"],
+                        e320_estimate=e320[0] if e320 else r["e320_estimate"], verdict=r["verdict"],
+                        source=f"{sub}/{name}", stage=stage,
+                        e320_basis=e320[1] if e320 else "points.csv: walk_s3.py's law through the old-node M' checks"))
         print(f"{w:4} D {r['D']:<11} {r['kind']:8} Delta {rec['Delta_str'][:22]}  |F| {float(rec['F']):.2e}  "
               f"margin {float(rec['margin_min']):.3e}  Delta-Delta0 {float(dd0):+.2e}  {r['verdict']}")
     for b in bad:
