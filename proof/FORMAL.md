@@ -181,7 +181,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 45 | Lemmas 4 and 5 ([proof/B5_inner.md](B5_inner.md) §3) | the sector, the backward moves U ↦ U + s d and U ↦ λU, the bounds \|e^{(U_s − U)/2}\| = e^{−as}, \|U\|²/\|U + sd\|² ≤ e^{2c⁺s/\|U\|}, the strict decrease of Re(e^{iβ}U); the three kernel integrals (fast, radial slow, b-mode) bounded by G\|z\|^{q+2}/(a − (q + 2) sin κ Z), G\|z\|^{q+1}/(q + 1), (2/(n + 1)) sup\|t g\| | `Complex.abs_exp`, `intervalIntegral`/`MeasureTheory.integral` bounds, `Real.exp_le_exp` | nothing | S–M | low–medium: the estimates under B5(1) |
 | 46 | B8's Lemmas D, W and B_chain's Lemma D′ ([proof/B8_constants.md](B8_constants.md) §1.3, §3; [proof/B_chain.md](B_chain.md) §1) | ρ_max(n) = (1 + R′_n)²/n decreasing for n ≥ e; \|p(x)\| ≤ θ^{m₀} X^w Σ_j (Σ_m \|p_jm\|) ρ^j for finite sums with m ≥ m₀, m − 2j ≤ w, θ ≤ 1 ≤ X; a bound that is a sum of terms with exponent e ≤ 0 in n at n₀ holds for all n ≥ n₀ | `Finset.sum` bounds, `Real.rpow` monotonicity | the definition of R′_n | S | low |
 | 47 | Lemma G, the gluing ([proof/A_certify.md](A_certify.md) §12.3) | analytic y⁺ on G₀ and tiles T_m with analytic solutions f_m of an analytic ODE, each meeting the union so far in a connected set that holds a point where f_m agrees: the solutions glue to one analytic function on G₀ ∪ T₁ ∪ … ∪ T_N | `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`, `ODE_solution_unique`, `IsPreconnected` | uniqueness of a complex-analytic ODE solution at a regular point (the real Picard–Lindelöf is in Mathlib; the complex one is not) | S–M | low–medium: the logic of the 178-disc covering, not its numbers |
-| 48 | Weak directions ([notes/LARGE_D_WALL.md](../notes/LARGE_D_WALL.md) weak-direction paragraph; [notes/FACTORED_HORIZON.md](../notes/FACTORED_HORIZON.md) §2) | for invertible J and e_Δ: the row ‖e_Δᵀ J⁻¹‖ ≥ \|P_V e_Δ\|/σ₄ with V the span of the four weakest right singular vectors, so σ_min ≤ 1/‖e_Δᵀ J⁻¹‖ ≤ σ₄/\|P_V e_Δ\|; e_Δᵀ J⁻¹ is unchanged when the other unknowns are replaced by an invertible linear function of themselves | `Matrix.l2_opNorm_mulVec`, `Matrix.inv`, `Matrix.IsHermitian.eigenvalues` | singular values as a named notion (use the eigenvalues of JᵀJ) | S | medium: what a reformulation of the horizon data can and cannot do to the conditioning |
+| 48 | Weak directions ([notes/LARGE_D_WALL.md](../notes/LARGE_D_WALL.md) weak-direction paragraph; [notes/FACTORED_HORIZON.md](../notes/FACTORED_HORIZON.md) §2) | for invertible J and e_Δ: the row ‖e_Δᵀ J⁻¹‖ ≥ \|P_V e_Δ\|/σ₄ with V the span of the four weakest right singular vectors, so σ_min ≤ 1/‖e_Δᵀ J⁻¹‖ ≤ σ₄/\|P_V e_Δ\|; e_Δᵀ J⁻¹ is unchanged when the other unknowns are replaced by an invertible linear function of themselves | `Matrix.l2_opNorm_mulVec`, `Matrix.inv`, `Matrix.IsHermitian.eigenvalues` | singular values as a named notion (use the eigenvalues of JᵀJ) | S, done (#1312) | medium: what a reformulation of the horizon data can and cannot do to the conditioning |
 | 49 | Kol's exponents ([notes/KOL_MERGER.md](../notes/KOL_MERGER.md) §1–2) | P(s) = s² + (D − 2)s + 2(D − 2) has roots s± = (−n ± √(n² − 8n))/2 for n = D − 2 ≥ 8, and s₊ = −2 − 4/n − 16/n² − 80/n³ + O(n⁻⁴); P(s)/n → s + 2 as n → ∞ | `Real.sqrt`, `quadratic_eq_zero_iff`, `Asymptotics.IsBigO` | nothing | S | low–medium: the merger's γ = 1/2 rests on this series |
 | 50 | The explicit Keller–Segel profile ([notes/HARMONY.md](../notes/HARMONY.md) Keller–Segel section) | S₀ = 4/(D − 2 + x²) solves the profile equation, crosses α = 2 at z = 2D/(D − 2), and ψ_g = 2S₀ + xS₀′ solves ψ″ + ((D + 1)/x)ψ′ + (S₀ − 1)xψ′ + (2DS₀ + xS₀′ − 2 − 2λ)ψ = 0 at λ = 1 and not at λ = 1.3 | `HasDerivAt` calculus, `field_simp` | the profile equation transcribed from the note's script | S | low–medium: the exact testbed for the winding count |
 | 51 | Two free-field facts ([notes/LOW_D.md](../notes/LOW_D.md) §6; [notes/LARGE_D_FACTORED.md](../notes/LARGE_D_FACTORED.md) §3) | C(1, s) = Γ(s + ½)/(Γ((1 + s)/2)Γ(1 + s/2)) is finite and non-zero for s = iμω, ω ≠ 0 real, μ odd; Σ_{k ≥ N} C(k, N) λ^{k−N} = (1 − λ)^{−N−1} for \|λ\| < 1 | `Complex.Gamma_ne_zero`, `Complex.Gamma_eq_zero_iff`, `hasSum_choose_mul_geometric_of_norm_lt_one'` | nothing | S | low: row 2 starts at n ≥ 2; the gain is the 2^{n/2} of form A |
@@ -191,7 +191,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 Read from `lean/DSS/*.lean` (every file is imported by `lean/DSS.lean`), `lean/README.md`'s check list, and the
 paragraphs below. A row is *proved in Lean* when its main statement is a theorem named here. *Partly* says what is
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for rows 1–39:
-34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved, 10 are not started. What each proved row leaves out (the trusted
+34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved (#1311), row 48 is proved (#1312), 9 are not started. What each proved row leaves out (the trusted
 transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -243,7 +243,7 @@ transcriptions, the inputs taken as hypotheses) is in the paragraph for that row
 | 45 | not started | none | everything |
 | 46 | not started | none | everything |
 | 47 | not started | none | everything |
-| 48 | not started | none | everything |
+| 48 | proved in Lean | `WeakDirections.lean`: `rowNorm_sq`, `weak_bound`, `sigmaMin_le`, `grip_invariant`, `reparam_bound` | the number \|P_V e_Δ\|² = 0.99949 (#694) and that the horizon Jacobian's four weak σ are the note's (numerical facts); that the rows are unchanged by a reformulation (F → S F replaces J by S J); a nonlinear change of unknowns is the Jacobian T at a point |
 | 49 | not started | none | everything |
 | 50 | not started | none | everything |
 | 51 | not started | none | everything |
@@ -344,6 +344,25 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   with n symbolic, that the jet formulas equal the chain rule, and the control point, with `--mutate=sign`,
   `drop_coupling`, `swap_xc` and `jet_drop` each exiting 1; every theorem uses only propext, Classical.choice and
   Quot.sound (`review/Axioms1311b.lean`).
+- Row 48, proved in #1312 (`lean/DSS/WeakDirections.lean`), over ℝ and any finite index type. Mathlib has no singular values,
+  so the right singular vectors vᵢ of J are the orthonormal eigenbasis of JᵀJ (`Matrix.IsHermitian.eigenvectorBasis`), σᵢ² its
+  eigenvalues (`lam_pos`: all positive for J invertible), σᵢ = `sv J i`, unsorted, and σ₁ = `sigmaMin J` the smallest.
+  `rowNorm_sq`: ‖eᵀ J⁻¹‖² = Σᵢ (vᵢ · e)²/σᵢ² (by (JᵀJ)⁻¹ = J⁻¹ J⁻ᵀ and Parseval in the eigenbasis). `weak_bound`: for any
+  finset S of directions with σᵢ ≤ s on S and V their span, |P_V e| ≤ s ‖eᵀ J⁻¹‖, where P_V e = `projV J S e` is the
+  orthogonal projection (`projV_mem`, `projV_orth`; `weak_bound_div` is the note's "‖e_Δᵀ J⁻¹‖ ≥ |P_V e_Δ|/σ₄"). It takes S
+  of any size and any s bounding S's singular values; the note's case is S the four weakest and s = σ₄, and the proof
+  does not use that S holds the smallest ones. `sigmaMin_le`: for |e| = 1, σ₁(J) ‖eᵀ J⁻¹‖ ≤ 1, from the same sum with every
+  σᵢ ≥ σ₁. `grip_invariant`: for T invertible with eᵀ T = eᵀ, eᵀ (J T)⁻¹ = eᵀ J⁻¹ (S6 of the note). `reparam_bound`: σ₁(J T) ≤
+  s/|P_V e| when P_V e ≠ 0, the note's "no reparameterization of the horizon data can lift the smallest σ above the old σ₄
+  by more than 0.03%": with |P_V e|² = 0.99949 the factor 1/|P_V e| − 1 is 0.0255% (`numeric_1312.py` (f)). Not in Lean: that
+  number (#694) and the four weak σ of the horizon Jacobian; that the rows are unchanged (a change F → S F replaces J by
+  S J, and the bound is then the one for S J); for a nonlinear change of unknowns z(y) with z_Δ = y_Δ, T is its Jacobian,
+  so the statement holds at a point, as the note says. Controls: `control_grip` (without eᵀ T = eᵀ the row changes: J = 1,
+  T = diag(2, 1)), `control_weak_half` and `control_sigmaMin_half` (the bounds with s/2 and 1/2 are false at J = 1);
+  `review/MustFail1312.lean` breaks the 21 other theorems (22 errors); `review/numeric_1312.py` checks the identity and the
+  bounds exactly over ℚ on J = U diag(σ) Vᵀ with rational orthogonal U, V (equality at e = v_k), with `--mutate=sigma_sq`,
+  `small_s`, `sigma_max`, `keep_T`, `half` and `pct` each exiting 1; every theorem uses only propext, Classical.choice and
+  Quot.sound (`review/Axioms1312.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
