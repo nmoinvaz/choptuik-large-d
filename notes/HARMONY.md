@@ -409,7 +409,7 @@ and `ks_eig_scan.py` (modes along it). Raw output is in the raw-data folders `AC
 
 **D = 3.** `ks_profile2.py` gives the three crossings of α = 2 at 110 and 150 bits with the same 25 digits: z = 6,
 1814.357885871210126270700 and 167280.6751533805806219463. The first is the explicit profile S₀ = 4/(D − 2 + x²), with
-z = 2D/(D − 2) at every D (checked symbolically, `AC23-sprite1/explicit_profile.py`).
+z = 2D/(D − 2) at every D > 2 (checked symbolically, `AC23-sprite1/explicit_profile.py`).
 
 **Continuation.** `ks_continue.py` steps D by 0.1 or 0.25 from D = 3 and solves each step at 110 and 150 bits, with a
 linear predictor in (ln z, A). `data/ks_continuation.csv` holds 35 steps of profile 2, to D = 9.75, and 30 of profile
