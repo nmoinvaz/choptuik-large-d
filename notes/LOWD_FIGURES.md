@@ -100,9 +100,10 @@ and one Newton step there moves Δ by 2.6×10⁻¹⁵. The re-noded and other pi
 `hp/data/gamma_tilted_lowD.csv` (`hp/export_gamma_tilted.py`, new) holds γ = 1/λ of the growing mode on the tilted
 table's states, one reading per (D, M), from the residual inverse iteration of `hp/i1274/rii.py` on the mode matrix
 (dense, or in block storage). It reads the rii.py outputs that `hp/data/raw_sources.csv` registers for it (roles
-`rii_row` and `rii_check`), at raw commit 1c8f13c74. The table holds 41 readings, from D 3.043 down to 3.00884375;
+`rii_row` and `rii_check`), at raw commit 2cd748abc. The table holds 41 readings, from D 3.043 down to 3.00884375;
 `hp/plot_gamma_tilted.py` draws them and prints the table. Readings on #1302's stretched grid (a state whose meta has a
-map [s0, L]) go to `hp/data/gamma_stretched_lowD.csv` instead, one per (D, M′): so far D 3.00915625 at M′ 256 (W56).
+map [s0, L]) go to `hp/data/gamma_stretched_lowD.csv` instead, one per (D, M′): so far D 3.00915625 (W56) at M′ 256
+and 320.
 
 - From M 320 to 384, γ moves by 5.8×10⁻¹⁰ (relative) at D 3.043, 7.0×10⁻¹⁰ at D 3.0425, 8.9×10⁻⁹ at D 3.028
   (dh170), 1.7×10⁻⁸ at D 3.024 (dh370) and 6.8×10⁻⁸ at D 3.022 (macm3), each state on its own plan. The change grows
