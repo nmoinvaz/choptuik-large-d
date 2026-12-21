@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 425 result · 68 negative · 90 correction · 7 retraction · 41 superseded
+58 discovery · 426 result · 68 negative · 90 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f773"></a>F773 | 2026-12-21 | gamma on #1302's stretched grid, lower D: re-noded W102 (D 3.00771875) gives 0.10712176891032572 at M' 320, 1.49e-9 from M' 256 (W56's pair: 1.33e-9), so its err is 1.5e-9; W98 (D 3.00784375, 22 nodes) gives 0.10741409814888264 at M' 320, no partner yet. Each took 4-5 iterations, mode residual at most 3.5e-22. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f772"></a>F772 | 2026-12-21 | gamma at D 3.00915625 (W56) on #1302's stretched grid: M' 320 gives 0.11035378464976143268, 1.33e-9 from M' 256 (lambda 1.2e-8 relative), so gamma's err there is 1.3e-9. The uniform grid moved gamma by 2.2e-6 from M 320 to 384 at this D and its M 384 reading is 1.45e-7 off. 4 iterations, mode residual 5.4e-27. The runner's lambda forecast from the uniform ladder missed by 4.1e-5. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f771"></a>F771 | 2026-12-21 | #1311: 61 hand-proved or symbolically checked results surveyed; 22 Lean-statable ones without a row became FORMAL.md rows 40-51. Proved in Lean: row 40, the J-M relation det J = k (e_p.t) (det M)'(0) (bordered determinant for singular A, Jacobi's formula, rank-one adjugate), and row 41, x M' = -(n-1) b M along E1-E4 with K' = 0 for every n. Axioms clean, MustFail 7 + 6. | proved | Lean | [#1311](https://github.com/nmoinvaz/choptuik-large-d/issues/1311) |
 | <a id="f770"></a>F770 | 2026-12-21 | D 100000's k* re-converge (win2): the harmonic-15 system went from \|F\| 6.0e-58 to 4.2e-74 and moved Delta by +1.19e-24, under the 2.2e-24 bar, not the floor record's pending -2.2e-23. The record's err_resid falls 2.32e-23 -> 1.19e-24 and its err_sum 2.45e-23 -> 2.47e-24; Delta 1.643997495140069416806709667938901419842 unchanged. err_tail (estimator) now dominates. | numerical evidence | Delta(D) large D | [#1098](https://github.com/nmoinvaz/choptuik-large-d/issues/1098) |
