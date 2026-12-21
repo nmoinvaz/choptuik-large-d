@@ -10,7 +10,7 @@ rigorous).
 
 **Status in one paragraph.** All four steps run, and the certificate passes (§9). An independent review
 ([A_review.md](A_review.md), with test scripts in [`solver/proof/review/`](../solver/proof/review/)) reproduced every
-input of the final test by separate methods and found no error in any enclosure, but it narrows what is proved. Proved:
+input of the final test by separate methods and found no error in any enclosure, but it narrows what is certified. Certified:
 with y⁺ continued from the start ray arg ξ = 3π/8 along that ray to radius 0.3 and then along the arc of radius 0.3,
 the D-component of the jump at ξ₁ = 0.3, $`J_D = D^+_{+1}(0.3) - \overline{D^+_{-1}(0.3)}`$, has exactly one zero in the box
 (A, ω/ω∞) = (2.5421480475, 0.7769940136) ± 10⁻⁹, and it is simple. Two lemmas are needed to turn that into the
@@ -1068,14 +1068,14 @@ Times are wall-clock on the shared 2-core machine (load 8–10), single process 
 
 | item | status | key numbers |
 |---|---|---|
-| certificate on the lower path (11.2) | **proved** | K(X) ⊂ int X, margins 8.57×10⁻¹⁰, 9.71×10⁻¹⁰ |
-| lemma S, start values on a domain reaching the real axis (11.3) | **proved** | contraction ≤ 0.4903 |
-| lemma 6b near 0: y⁺ analytic for 0 < \|ξ\| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8 (11.4) | **proved** | |
-| lemma 6b on the annulus 0.0624 ≤ \|ξ\| ≤ 0.2 (11.4) | **open** here (numerical evidence only); proved in §12 | validated sweeps attempted, see 11.4 |
-| lemma 6a, J_D(0.3) = 0 ⇔ y⁺ ≡ y⁻ (11.5) | **proved, given 6b** | ρ₆ₐ = 4.2×10⁻³ < 1 |
+| certificate on the lower path (11.2) | **certified** | K(X) ⊂ int X, margins 8.57×10⁻¹⁰, 9.71×10⁻¹⁰ |
+| lemma S, start values on a domain reaching the real axis (11.3) | **certified** | contraction ≤ 0.4903 |
+| lemma 6b near 0: y⁺ analytic for 0 < \|ξ\| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8 (11.4) | **certified** | |
+| lemma 6b on the annulus 0.0624 ≤ \|ξ\| ≤ 0.2 (11.4) | **open** here (numerical evidence only); certified in §12 | validated sweeps attempted, see 11.4 |
+| lemma 6a, J_D(0.3) = 0 ⇔ y⁺ ≡ y⁻ (11.5) | **certified, given 6b** | ρ₆ₐ = 4.2×10⁻³ < 1 |
 | mutation tests (11.6) | two caught, one not caught (explained) | |
 
-So the theorem about the selection condition (11.7) is proved **conditionally on the annulus part of lemma 6b**.
+So the theorem about the selection condition (11.7) is certified **conditionally on the annulus part of lemma 6b**.
 
 ### 11.1 Definitions
 
@@ -1231,7 +1231,7 @@ continuation of y⁺ on the whole sector.
 
 ### 11.4 Lemma 6b
 
-**What is proved.** D contains the directions 0 ≤ arg z ≤ 3π/4 − 0.4 up to a radius of at least R₊ sin 0.4 = 0.003894, and the sector
+**What is certified.** D contains the directions 0 ≤ arg z ≤ 3π/4 − 0.4 up to a radius of at least R₊ sin 0.4 = 0.003894, and the sector
 lemma covers 3π/4 − 0.4 ≤ arg z ≤ 3π/4 up to |z| = 0.01. So:
 
 **Lemma 6b₀.** For every x ∈ X, y⁺ extends analytically to the interior of Ω₀ = {0 < |ξ| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8},
@@ -1454,9 +1454,9 @@ single process under `nice`.
 |---|---|---|
 | route assessment (12.1) | double precision, not a proof | route-1 loop gain 3.1 at \|ξ\| = 0.2 |
 | disc lemma (12.2) | proved | |
-| lemma 6b₁ (12.3, 12.4) | **proved** | 178 discs in 12 rows; contraction ≤ 0.439 |
+| lemma 6b₁ (12.3, 12.4) | **certified** | 178 discs in 12 rows; contraction ≤ 0.439 |
 | mutation tests and a negative control (12.5) | all caught | |
-| Theorem A(M = 1) (12.6) | **proved**, given Braaksma's theorem | |
+| Theorem A(M = 1) (12.6) | **certified**, given Braaksma's theorem | |
 
 ### 12.1 Which route, and why
 
@@ -1699,7 +1699,7 @@ comes within 5.7 of u*. The total is 6073 Lohner steps, about 44 minutes of wall
 **The check** (`lemma6b1_cover.py check`, 1 s) passes all of C1–C8. The meeting sets of the 178 tiles consist of 566
 polar rectangles joined by 450 proven links. The result is saved in `lemma6b1_check_1e-9.json`.
 
-**Lemma 6b₁ (proved).** For every x ∈ X, y⁺ extends analytically to the open set G = G₀ ∪ ⋃ T_jk. G contains the
+**Lemma 6b₁ (certified).** For every x ∈ X, y⁺ extends analytically to the open set G = G₀ ∪ ⋃ T_jk. G contains the
 annular sector A₁ = {25 ≤ |u| ≤ 260, −3π/4 ≤ arg u ≤ 0}, that is 0.0620 ≤ |ξ| ≤ 0.2, 0 ≤ arg ξ ≤ 3π/8. It also
 contains a neighbourhood of A₁: the bands reach 0.0602 < |ξ| < 0.2298, and the tiles reach past both edge rays. On
 each tile, y⁺ is enclosed by the Taylor model of its disc.
