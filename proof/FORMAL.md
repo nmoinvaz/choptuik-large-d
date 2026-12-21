@@ -181,7 +181,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 41 | The momentum constraint along E1–E4 ([notes/SUPERCRITICAL.md](../notes/SUPERCRITICAL.md) §2.6; `brady_map.py` checks 2, 2b) | for M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²) and the derivatives of E1–E4: x M′ = −(n − 1) b M for every n; κ_B ∝ c(p − m)/x − (p + m) has κ_B′ = 0 (the note's check is at n = 2) | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S, done (#1311) | medium: a CSS solution of E1–E4 meets the constraint everywhere once at one point |
 | 42 | Lemmas O, L, C and identity H ([proof/B_tail_M7.md](B_tail_M7.md) §6) | for index pairs (k, h) closed under the three reasons of the note's induction, "different" implies k ≥ 2M + 4 − \|h\| (O), and at k = 2M + 4 − \|h\|, h ≠ 0 at most one factor differs (L); δ_{M+2} ≤ κ δ_M gives \|s_∞ − s₇\| ≤ κ/(1 − κ) \|δ₅\| (C); g(1) − g(0) = ∫₀¹ g′ (H) | `Finset`/`ℤ` induction, `tsum_geometric_of_lt_one`, `intervalIntegral.integral_eq_sub_of_hasDerivAt` | the expansion of 𝔐_M (O and L are stated on an abstract index set) | S–M, done (#1313) | low–medium: the exactness of hier's truncation through σ_M |
 | 43 | Lemmas B3.2 and B3.3 ([proof/B3_borel.md](B3_borel.md) §2.2–2.3; [notes/NEG_N.md](../notes/NEG_N.md) §1, centre) | if (p, m, b, c)(x) solves the self-similar equations then so does (p, m, b, λ c)(x/λ) for λ ≠ 0; the centre's 2 × 2 system at order j has determinant −(j − 1)(j − 1 + n); the order-j coefficients are rational in n with poles only at n = 0 and n = 1 − j | `HasDerivAt.comp`, `Matrix.det_fin_two_of`, `field_simp`, `PowerSeries` | nothing | S–M, partly (#1312: the scaling and the determinant) | low–medium: where the Taylor coefficients of the centre solution can blow up |
-| 44 | Lemma B3.1 ([proof/B3_borel.md](B3_borel.md) §2.1) | Φ(x) = ½ Log(x²/(1 − x²)) maps {Re x > 0} minus [1, ∞) bijectively and conformally onto \|Im w\| < π/2, (0, 1) onto ℝ, with inverse e^w (1 + e^{2w})^{−1/2} and the stated boundary values | `Complex.log`, `Complex.slitPlane`, `Complex.exp`, `Complex.arg` | the image of a half plane minus a slit under x ↦ x²/(1 − x²) | M | low–medium: the variable of the Borel-plane statements |
+| 44 | Lemma B3.1 ([proof/B3_borel.md](B3_borel.md) §2.1) | Φ(x) = ½ Log(x²/(1 − x²)) maps {Re x > 0} minus [1, ∞) bijectively and conformally onto \|Im w\| < π/2, (0, 1) onto ℝ, with inverse e^w (1 + e^{2w})^{−1/2} and the stated boundary values | `Complex.log`, `Complex.slitPlane`, `Complex.exp`, `Complex.arg` | the image of a half plane minus a slit under x ↦ x²/(1 − x²) | M, done (#1314) | low–medium: the variable of the Borel-plane statements |
 | 45 | Lemmas 4 and 5 ([proof/B5_inner.md](B5_inner.md) §3) | the sector, the backward moves U ↦ U + s d and U ↦ λU, the bounds \|e^{(U_s − U)/2}\| = e^{−as}, \|U\|²/\|U + sd\|² ≤ e^{2c⁺s/\|U\|}, the strict decrease of Re(e^{iβ}U); the three kernel integrals (fast, radial slow, b-mode) bounded by G\|z\|^{q+2}/(a − (q + 2) sin κ Z), G\|z\|^{q+1}/(q + 1), (2/(n + 1)) sup\|t g\| | `Complex.abs_exp`, `intervalIntegral`/`MeasureTheory.integral` bounds, `Real.exp_le_exp` | nothing | S–M, done (#1314) | low–medium: the estimates under B5(1) |
 | 46 | B8's Lemmas D, W and B_chain's Lemma D′ ([proof/B8_constants.md](B8_constants.md) §1.3, §3; [proof/B_chain.md](B_chain.md) §1) | ρ_max(n) = (1 + R′_n)²/n decreasing for n ≥ e; \|p(x)\| ≤ θ^{m₀} X^w Σ_j (Σ_m \|p_jm\|) ρ^j for finite sums with m ≥ m₀, m − 2j ≤ w, θ ≤ 1 ≤ X; a bound that is a sum of terms with exponent e ≤ 0 in n at n₀ holds for all n ≥ n₀ | `Finset.sum` bounds, `Real.rpow` monotonicity | the definition of R′_n | S, done (#1312) | low |
 | 47 | Lemma G, the gluing ([proof/A_certify.md](A_certify.md) §12.3) | analytic y⁺ on G₀ and tiles T_m with analytic solutions f_m of an analytic ODE, each meeting the union so far in a connected set that holds a point where f_m agrees: the solutions glue to one analytic function on G₀ ∪ T₁ ∪ … ∪ T_N | `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`, `ODE_solution_unique`, `IsPreconnected` | uniqueness of a complex-analytic ODE solution at a regular point (the real Picard–Lindelöf is in Mathlib; the complex one is not) | S–M, done (#1314) | low–medium: the logic of the 178-disc covering, not its numbers |
@@ -197,7 +197,7 @@ paragraphs below. A row is *proved in Lean* when its main statement is a theorem
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for
 rows 1–39: 34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40
 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved
-(#1313), rows 45 and 47 are proved (#1314), 1 is not started. What each proved row leaves out (the trusted transcriptions, the inputs taken as hypotheses)
+(#1313), rows 44, 45 and 47 are proved (#1314). What each proved row leaves out (the trusted transcriptions, the inputs taken as hypotheses)
 is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -245,7 +245,7 @@ is in the paragraph for that row below.
 | 41 | proved in Lean | `CssConstraint.lean`: `jet_M`, `jet_K`, `hasDerivAt_Mc`, `hasDerivAt_Kc` | the map to Brady's equations (`brady_map.py` check 3); the integration of x M′ = −(n − 1) b M; that E1–E4 are the Einstein–scalar equations |
 | 42 | proved in Lean | `OrderCounting.lean`: `lemmaO`, `lemmaO_trunc`, `lemmaL`, `lemmaL_threshold`, `lemmaL_linear`, `lemmaC`, `lemmaC_M`, `lemmaC_sup`, `identityH`, `hasDerivAt_tuned` | the expansion of 𝔐_M: that its coefficients have the three reasons (`Reasons` is a hypothesis); Lemma L's second half (the difference is linear in the top harmonic of y); (T3); the tuned path's existence and differentiability, s⁰ = s_M, s¹ = s_{M+2}, G(0) = 0 |
 | 43 | partly | `CentreGauge.lean`: `eqs_scale`, `solves_scale`, `det_centreMat`, `centreMat_invertible_iff`, `centreMat_one_ker`; `CentreSeries.lean`: `step`, `data_of_sol`, `coeff_mem`, `coeff_mem_gauge` | the existence of the formal solution (`coeff_mem_gauge` assumes one with b₀ = c₀ = 1); the θ-harmonics and ω of the M-harmonic model (E1–E4 here are the θ-independent equations); that the formal series of Proposition 1 is the expansion at n = ∞; the note's printed operators have another determinant (below) |
-| 44 | not started | none | everything |
+| 44 | proved in Lean | `CharVariable.lean`: `Phi_mem_Sigma`, `hasDerivAt_Phi`, `Phi_injOn`, `Phi_Psi`, `Psi_mem_Omega`, `Psi_Phi`, `Phi_bijOn`, `Psi_bijOn`, `phiR_bijOn`, `Phi_imag_axis`, `Phi_imag_axis_neg`, `Phi_slit_above`, `Phi_slit_below` | x = ∞ ↔ ±iπ/2; the analytic continuation of Ψ to w ∉ iπ(ℤ + ½) (the branch points); that the note's w(x) ± iπ/2 "of B5.1(1)" is the slit's boundary value |
 | 45 | proved in Lean | `B5Geometry.lean`: `wcal_sector`, `wcal_norm_ge`, `wcal_z_form`, `mplus_subset`, `wcal_move_d`, `wcal_move_scale`, `norm_exp_move`, `cc_le_sin`, `ratio_le`, `ell_move_d`, `ell_move_scale`; `B5Kernels.lean`: `fast_kernel`, `slow_kernel`, `bmode_kernel` | that the integrands of B5(1) (the differences W and the rates) satisfy \|g(t)\| ≤ G\|t\|^q; the values of κ, γ, κ₁, n, a, Z |
 | 46 | proved in Lean | `ConstantsMonotone.lean`: `rhoMax_antitone`, `sum_le_at_n0`, `bound_transfer`, `rho_le_rhoMax_n0`, `lemmaW` | that every bound of `b8m_bounds.py` is a sum of terms c X^a θ^b n^e (the note's claim about the code); the constants of the certificate (κ, κ₁, n₀) |
 | 47 | proved in Lean | `LemmaG.lean`: `local_unique`, `eqOn_of_solves`, `gluing` | the numbers of the covering (C1–C8 of A_certify.md §12.3 are arb checks); that the f_jk solve the system of lemma 6 and F is analytic along their graphs (Ω is a hypothesis); that G₀ is the open set of the note |
@@ -556,6 +556,28 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   g = G\|t\|^q (the slow and b-mode bounds are attained to 10⁻³; the fast ratio is 0.17–0.80), with `--mutate=cos_bound`,
   `ratio_c`, `beta`, `d_plus`, `fast_a`, `slow_den` and `bmode_half` each exiting 1; every theorem uses only propext,
   Classical.choice and Quot.sound (`review/Axioms1314b.lean`, `Axioms1314c.lean`).
+- Row 44, proved in #1314 (`lean/DSS/CharVariable.lean`). Ω = {Re x > 0} ∖ [1, ∞), Σ = {\|Im w\| < π/2}, T(x) = x²/(1 − x²),
+  Φ = ½ Log T, Ψ(w) = e^w (1 + e^{2w})^{−1/2} (principal power). `T_mem_slitPlane`: T(x) is never in (−∞, 0] for x ∈ Ω
+  (Im T = 2 Re x Im x/\|1 − x²\|², and on the real axis x < 1), so `Phi_mem_Sigma`: \|Im Φ\| = \|arg T\|/2 < π/2.
+  `hasDerivAt_Phi`: Φ′ = 1/(x(1 − x²)), non-zero, so Φ is conformal. `Phi_injOn`: e^{2Φ} = T and T(x₁) = T(x₂) gives
+  x₁² = x₂², hence x₁ = x₂ for Re > 0. `Phi_Psi`: Φ(Ψ(w)) = w for w ∈ Σ, since Ψ(w)² = e^{2w}/(1 + e^{2w}) gives
+  T(Ψ(w)) = e^{2w} and Log e^{2w} = 2w for \|Im 2w\| < π. `Psi_mem_Omega`: Re Ψ(w) > 0 (the argument of e^w is b = Im w
+  and that of (1 + e^{2w})^{−1/2} is −p/2, p = arg(1 + e^{2w}) of the sign of b and \|p\| < π, so b − p/2 ∈ (−π/2, π/2)), and
+  Ψ(w) ∉ [1, ∞) (it would make e^{2w} real and negative). Hence `Phi_bijOn`, `Psi_bijOn`, `Psi_Phi`: Φ : Ω → Σ is a
+  conformal bijection with inverse Ψ. The note's proof goes through the simply connected Ω and the principal logarithm
+  of ℂ ∖ (−∞, 0]; the Lean proof shows directly that Log T is defined on Ω. `phiR_bijOn`, `Phi_real`, `Psi_real`,
+  `psiR_mem`: on (0, 1), Φ = ½ ln(x²/(1 − x²)) is a bijection onto ℝ with inverse e^w/√(1 + e^{2w}) ∈ (0, 1). Boundary
+  values, as limits inside Ω from the stated side: `Phi_imag_axis` (x → it from Im x > 0: ½ ln(t²/(1 + t²)) + iπ/2, real
+  part < 0), `Phi_imag_axis_neg` (x → −it from Im x < 0: the same with −iπ/2), `Phi_slit_above` and `Phi_slit_below`
+  (x → x₀ > 1: ½ ln(x₀²/(x₀² − 1)) ± iπ/2, real part > 0). Not in Lean: x = ∞ ↔ ±iπ/2; the continuation of Ψ to
+  every w except iπ(ℤ + ½) (the note's part 2, second sentence); that the note's \"w(x) ± iπ/2 as in B5.1(1)\" is this
+  boundary value (a statement about B5.1). Controls: `slit_control` (Im Φ(2) = π/2, so Φ(2) ∉ Σ) and `bij_control`
+  (Φ is even, hence not injective on {Re x ≠ 0}); `review/MustFail1314d.lean` breaks the 35 other theorems (45 errors);
+  `review/numeric_1314c.py` checks Φ′ by sympy, Φ(x) ∈ Σ and Ψ(Φ(x)) = x for 20000 random points of Ω (near the slit,
+  the imaginary axis and ∞) and Ψ(w) ∈ Ω, Φ(Ψ(w)) = w for 20000 points of Σ at 60 digits, the real case and the
+  boundary values at ε = 10⁻³⁰, with `--mutate=deriv_sign`, `denominator`, `psi_plus`, `no_slit`, `axis_sign` and
+  `slit_re` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
+  (`review/Axioms1314d.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
