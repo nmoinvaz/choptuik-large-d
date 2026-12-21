@@ -305,6 +305,7 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/Axioms1316.lean       # #1316 row 43, the formal centre solution exists and is unique: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1316.lean     # #1316 row 43, the formal centre solution exists and is unique: must fail (53 errors)
     cd lean && python3 review/sympy_1316.py               # #1316: the Lean recursion in exact arithmetic against sp.solve order by order, the residuals of E1-E4 and the determinants through order 7; exit 0 (`--mutate=sumd` and four more: exit 1)
+    cd lean && python3 review/sympy_1316b.py              # #1316: row 15's split in the linear one-harmonic case: v' = p' - m' has the term n c u/(x² - c²) for v = p - m, and the slow coordinate is v - (x/c)u; exit 0 (`--mutate=literal`, `sign`, `nodrop`: exit 1)
     cd lean && lake env lean review/Theorems.lean         # the library's 3123 theorems, as Lean lists them (exit 0)
     cd lean && lake env lean review/Axioms1135cov.lean    # #1135, the 40 theorems no other Axioms file prints: propext, Classical.choice, Quot.sound
     cd lean && python3 review/ci_review.py                # all of the review files above, judged; every theorem printed, and broken or listed in review/coverage.txt; with controls (CI)
