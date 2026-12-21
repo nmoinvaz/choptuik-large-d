@@ -139,7 +139,7 @@ def bsup_r(b, r):
 
 
 def bsup(b, regions):
-    return max((bsup_r(b, r) for r in regions), key=lambda v: float(v))
+    return max(bsup_r(b, r) for r in regions)
 
 
 def inv_lo(lob):

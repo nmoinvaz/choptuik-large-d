@@ -328,11 +328,11 @@ def improve(geo, k, kc, b, verbose=False, full=False):
     loc = G1.v * iwS
     integ = (G1.d + x.v * W2.v) * iwS
     gam = {"N0": kc["gN0"], "N1": kc["gN1"], "F": kc["gF"]}
-    bS = max((up(E.bsup_r(loc, r) + gam[r] * E.bsup(integ, PATH_P[r])) for r in XREG), key=float)
+    bS = max(up(E.bsup_r(loc, r) + gam[r] * E.bsup(integ, PATH_P[r])) for r in XREG)
     gl = gb.v * B.mono(nf, eN=-1) * iwS
     gi = gb.d * B.mono(nf, eN=-1) * iwS
     fac = up(nf / n0 + geo.phid)          # radial part: int_0^r (t/r)^(n-1) dt/t = 1/(n-1) <= nf/n_0
-    bbn = max((up(E.bsup_r(gl, r) + fac * E.bsup(gi, PATH_Q[r])) for r in XREG), key=float)
+    bbn = max(up(E.bsup_r(gl, r) + fac * E.bsup(gi, PATH_Q[r])) for r in XREG)
     slow = up(arb(1) / (2 * K + 2) + geo.phid)
     bV = up(absw * slow * b["S"])
     bc = up(slow * E.bsup((Rc.v * R2["beta"].v + cK.v * R2["Rb"].v + rho4.v) * iwS, ("N0", "N1", "F")))
