@@ -18,10 +18,15 @@ even harmonics |nu| <= M + 1 (c's perturbation odd, up to M + 2). A shift of lam
 det S = det S_HH det Sch: S_HH the harmonics above the lowest (nested elimination), Sch the Schur complement on nu = +-1 (or
 nu = 0) from directions deflated at lam (first_order_hier.sch_lam's method). Each factor's winding is counted by itself.
 
+The jump is read at one radius xi1, where it also has nodes in xi: det S then vanishes at a lam that is no rate, near
+lam xi1 = 2.3-2.5 in the even class (14.8, 11.9, 10.0 at xi1 0.17, 0.2, 0.23, M = 1). A rate does not move with xi1 (`root` at
+two xi1), and a box must end below 2/xi1.
+
     python3 growth_count.py check M                  S against first_order_hier.sch_lam at real lam, the exact rates 0 and 1,
                                                      and det S analytic at complex lam (Cauchy's mean value)
     python3 growth_count.py count M [--box=a,b,h]    zeros with a < Re lam < b, |Im lam| < h (h in units of omega)
     python3 growth_count.py root M re,im             the zero of det S from there (Muller's method)
+    python3 growth_count.py table OUT.csv FILE.json [...]   the counts and roots of those --out files, one row each
         [--parity=odd|even] [--xi1=0.2] [--n=24] [--dmax=0.7] [--procs=1] [--plant=x,y] [--mutate=coarse|reflect]
         [--x=A,w/w0,...] [--rtol=1e-12] [--margin=12] [--out=FILE]
 
@@ -29,6 +34,7 @@ nu = 0) from directions deflated at lam (first_order_hier.sch_lam's method). Eac
 points a side with no refinement and must fail the count's own test, that every step of the argument is below --dmax;
 --mutate=reflect leaves out the reflection of lam (conj lam -> lam) and must fail `check`.
 """
+import csv
 import json
 import os
 import sys
@@ -238,7 +244,37 @@ def opt(name, default=None):
     return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
 
 
+COLS = ("what M parity xi1 rtol re_lo re_hi im_max plant zeros zeros_Sch zeros_SHH points max_step lam_re lam_im last_step ok "
+        "source").split()
+
+
+def table(out, files):
+    """one row per --out file: a count (its box and zeros) or a root (its lam)"""
+    rows = []
+    for f in files:
+        with open(f) as fh:
+            d = json.load(fh)
+        r = dict(M=d["M"], parity=d["parity"], xi1=d["xi1"], ok=int(d["ok"]), source=os.path.basename(f))
+        if "box" in d:
+            r.update(what="count", rtol=d["rtol"], re_lo=d["box"][0], re_hi=d["box"][1], im_max=repr(d["box"][2]),
+                     plant="" if not d["plant"] else "{}+-{}i".format(*d["plant"]), zeros=round(d["zeros"]),
+                     zeros_Sch=round(d["zeros_Sch"]), zeros_SHH=round(d["zeros_SHH"]), points=d["points"],
+                     max_step=f"{d['max_step']:.3f}")
+        else:
+            r.update(what="root", lam_re=f"{d['lam'][0]:.10f}", lam_im=f"{abs(d['lam'][1]):.10f}", last_step=f"{d['last_step']:.1e}")
+        rows.append(r)
+    rows.sort(key=lambda r: (r["what"], r["M"], r["parity"] == "even", r["xi1"], r.get("plant", ""), r["source"]))
+    with open(out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, COLS, restval="", lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{out}: {len(rows)} rows")
+    return 0
+
+
 def main():
+    if len(sys.argv) > 3 and sys.argv[1] == "table":
+        return table(sys.argv[2], sys.argv[3:])
     if len(sys.argv) < 3 or sys.argv[1] not in ("check", "count", "root"):
         sys.exit(__doc__)
     cmd, M = sys.argv[1], int(sys.argv[2])
@@ -252,6 +288,10 @@ def main():
         z, dz, r = muller(g, complex(*(float(v) for v in sys.argv[3].split(","))))
         print(f"M {M} xi1 {xi1} {g.parity}: lam {z.real:.10f} {z.imag:+.10f}i ({z.imag / g.w:+.6f} omega), last step {dz:.1e}, "
               f"|det S| {r:.1e} of its size at the start [{time.time() - t0:.0f} s]")
+        if opt("out"):
+            with open(opt("out"), "w") as fh:
+                json.dump(dict(M=M, parity=g.parity, xi1=xi1, omega=g.w, lam=[z.real, z.imag], last_step=dz, det_ratio=r,
+                               ok=bool(dz < 1e-6)), fh)
         return 0 if dz < 1e-6 else 1
     if cmd == "check":
         # sch_lam's real basis (sin, cos) to e^{+-i theta}, with its rows' |Kp| scaling, so compare det / |scales|
@@ -299,6 +339,8 @@ def main():
     nz = [2 * t / (2 * np.pi) for t in tot]
     rH = max(v[2] for v in val.values())
     N = nz[0] + nz[1]
+    if b * xi1 > 2.05:
+        print(f"note: the box reaches Re lam {b} > 2/xi1 = {2 / xi1:.1f}, where the jump's nodes count as zeros")
     ok = worst <= dmax and all(abs(v - round(v)) < 1e-3 for v in nz)
     rec = dict(M=M, parity=g.parity, x=x, xi1=xi1, box=[a, b, H1], omega=g.w, rtol=g.rtol, margin=g.margin, zeros=N, zeros_Sch=nz[0], zeros_SHH=nz[1], points=len(pts),
                max_step=worst, dmax=dmax, max_rH=rH, solves=g.solves, plant=plant, mutate=mutate, ok=bool(ok),
