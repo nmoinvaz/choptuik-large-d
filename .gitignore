@@ -13,3 +13,5 @@ __pycache__/
 /video/media/
 /video/dist/
 /reproduce_out/
+.DS_Store
+/uv.lock

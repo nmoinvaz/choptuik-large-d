@@ -5,3 +5,5 @@ main.pdf
 main.toc
 mainNotes.bib
 build*.log
+main.bbl
+main.blg
