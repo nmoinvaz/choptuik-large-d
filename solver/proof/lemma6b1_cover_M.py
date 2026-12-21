@@ -563,9 +563,9 @@ def ray_run_c1(M, h, resume=False):
     return out
 
 
-C1_TOL = 1e-11       # inflation of c1check's sets for the double-precision error; also where no mutation can fire
+C1_TOL = 1e-11       # inflation of c1check's sets for the double-precision error; also where nov cannot fire
 C1_TOL_REL = 0.1     # for C1_HMIN <= h <= 10 C1_TOL: C1_TOL_REL * h
-C1_HMIN = 1e-13      # below it 0.1 h is within 1.5 of M = 5's double-precision error (6.5e-15): no mutation can fire
+C1_HMIN = 1e-13      # below it 0.1 h is within 1.5 of M = 5's double-precision error (6.5e-15): nov cannot fire
 C1_FAR = 1000        # --mutate=far moves the off-centre points by C1_FAR times the inflation instead of h
 
 
