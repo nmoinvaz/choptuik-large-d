@@ -5,7 +5,7 @@ Critical collapse in D dimensions: the echo period and critical exponent, from n
 A collapsing scalar field tuned to the threshold of black-hole formation approaches Choptuik's critical solution, which
 repeats itself on ever smaller scales. Each echo is a copy of the last, shrunk by a factor e^Δ, and just above the
 threshold the black hole's size scales like (p − p*)^γ in the tuning parameter p. This repository computes the echo
-period Δ and the critical exponent γ as functions of the spacetime dimension D, from D = 3.02 to 5×10⁴. It asks whether
+period Δ and the critical exponent γ as functions of the spacetime dimension D, from D = 3.02 to 10⁵. It asks whether
 Δ tends to zero or to a finite limit as D → ∞, finds Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ if Δ is analytic in 1/D (an
 estimator range, not a bound), explains why γ → 1/2, and works toward deriving and proving Δ∞ from the equations at
 D = ∞ alone.
@@ -130,7 +130,7 @@ What the symbols and the shading are: [METHODS.md](METHODS.md#the-points-of-the-
 | ∞ | 1.6438937454 ± 0.0000000030 | 1/2 (free fits: to about 5×10⁻⁷) |
 | ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | |
 
-Every value of Δ we computed, from D = 3.04315 to 5×10⁴, is in [`hp/data/delta_all.csv`](hp/data/delta_all.csv), one
+Every value of Δ we computed, from D = 3.04315 to 10⁵, is in [`hp/data/delta_all.csv`](hp/data/delta_all.csv), one
 row per D. Each row has Δ in up to four parts (their sum is the value), the kind of computation, an error estimate and
 what that estimate is, a published value at that D where one exists (with our Δ minus it), and the source run and state
 in the [raw data](REPRODUCE.md#raw-data). The tilted-chart rows below D = 3.04315 are in
