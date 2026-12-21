@@ -90,3 +90,4 @@ import DSS.LemmaRJac
 import DSS.LemmaRExist
 import DSS.BorderedJacobi
 import DSS.CssConstraint
+import DSS.WeakDirections
