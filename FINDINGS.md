@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 430 result · 68 negative · 90 correction · 7 retraction · 41 superseded
+58 discovery · 430 result · 69 negative · 90 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -506,6 +506,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f778"></a>F778 | 2026-12-21 | At M = 7 y+ has singularities beside the point certificate's arc \|xi\| = 0.2: the root-test radius is 0.33 at u = 25e^{-0.1i} and 1.1 on the real axis at u = 25 and 30, against 9.4-13.2 at M = 5 and 21-26 at M = 3; 256 bits agree to 3 digits. Lemma 6b1's M = 5 covering design fails its probe at M = 7, so its run stopped before the rows. | numerical evidence | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f741"></a>F741 | 2026-12-19 | #1272 step 8: under the converged runs' rules the nested M = 7 run stalled at it 13. At H5-tuned points the equilibrated cond of Dg reached 1e16-3e21 (3.7e14 and 4.4e15 at the converged zeros), and Newton jumped 1e-2 from max\|g\| 3.5e-19. Residuals 3.5e-19 and 7.6e-15 at points 1e-2 apart. No M = 7 second zero; #1272 rests undecided. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f740"></a>F740 | 2026-12-19 | #1272 step 7: resuming the nested M = 7 schedule, it 4 (max\|g\| 2.1e-15) proposed a full step of 2.9e-4 against the rule's 10\|s\|^2 = 6.3e-8, as Dg there is near singular (equilibrated cond 1.9e19; 3.7e14 and 4.4e15 at the converged zeros). The step clause also misses on both converged runs (7 of 11, 4 of 6 full steps): the rule was wrong. No M = 7 zero yet. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f738"></a>F738 | 2026-12-19 | #1272: second S1 zero at M = 7: from the M = 5 zero with the M = 7 harmonics tuned at radius 0.10, every first step tried (full step, a tenth of it, H step at radius 0.11) raises max\|g\| 1.5e6-1.6e8-fold. The residual is quadratic along the step (\|Q\| 1e-2 against 8.5e-11), whatever the radius. M = 7 not reached; still undecided by #1027's rule. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
