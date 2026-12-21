@@ -22,6 +22,7 @@ comment on #366) were opened. Section 7 compares them.
 - [7. Comparison with the stored scan](#7-comparison-with-the-stored-scan)
 - [8. Proposed text](#8-proposed-text)
 - [9. Reproduce](#9-reproduce)
+- [10. Follow-ups F3 to F7](#10-follow-ups-f3-to-f7)
 
 ## Verdict
 
@@ -403,3 +404,87 @@ From `solver/proof`, with the raw-data folder as OUT (two processes at a time):
 
 `run_review.sh` lists every run of §§4–7, and its outputs are in `I366-mac/arc_review/` (raw-data commit 29528aaa) with
 python-flint 0.9.0, FLINT 3.6.0 and mpmath 1.3.0. `review_366/arc_numbers.py` prints the derived numbers quoted above.
+
+## 10. Follow-ups F3 to F7
+
+Branch `fix/i366-followups`, one commit per finding. Raw output: folder `I366-mac/followups/` of the raw-data
+repository (commit e6f23da59), whose README.md lists every command.
+
+**Invariance.** After each of the five commits the stored rows were rerun: the arc row at ln n₀ = 14, the arc rows
+73.89 to 16 and the full row at 73.89. Every record is identical to the one in `arc_review/` once the field `time` is
+dropped (`inv_F4/` to `inv_F7/`, `inv_F3/`). The comparison catches a change of h_S by one ulp
+(`invariance_control.out`).
+
+| finding | change | control | result |
+|---|---|---|---|
+| F4 | `b8m_scan.py` recomputes the atoms at the box centre and exits with no record if an entry removed as a structural zero of Lemma F exceeds 10⁻⁵⁰ | `--mutate=series` at 14 | exits 1, on τ_D 15.08, τ_b 11.66 and τ_v 0.0797 |
+| F5 | `b8_alg.bsup` and the two maxima of `improve` compare exact points, with no key | `review_366/max_check.py --mutate=float_key` | the check passes; the control fails both parts: a planted pair 1 and 1 + 2⁻⁸⁰, and a keyed max in the scanned source |
+| F6 | `kernel_consts` refuses a cell gain that is not finite | `--mutate=nan` at 14: ‖H′‖ of the first cell of N1 is NaN | fails with "kernel cell not finite". Before the check, the same mutation gave the record of `base_L14` |
+| F7 | `Geo` refuses an `outer` other than full and arc, and in arc mode n₀^γ ≤ x_F | `--outer=Arc` at 14; `--gamma0=0.2` at 13.75 | both exit 1 |
+| F3 | `b8m_lc.py --outer=arc [--gamma0=0.3]`: the outer radius n^γ, with the guards n₀^γ > x_F and γ < 1/2 | `--outer=Arc`, `--gamma0=0.5`, arc mode at ln n₀ = 9 | each exits 1 |
+
+The review's NaN probe confirms F6: unmutated it sees no non-finite ball, and with its own NaN (`--mutate=nan`)
+`kernel_consts` now raises (`F6_nan_probe_L14.out`).
+
+**F7 refuses F9's γ = 0.2 run.** Its first row, ln n₀ = 13.75 at γ = 0.2, is the second control of F7: there n₀^γ is
+below x_F, and the far region is empty. So `gamma02_L13.75_L13.jsonl` cannot be rerun as stored. Its reading in F9
+stands for the code that made it. A rerun would need an x_F below n₀^γ, which changes the regions.
+
+**F3: Lemma LC in arc mode at ln n₀ = 50.** `b8m_lc.py 4 50 --outer=arc --rA=2e-6 --rW=2e-6 --lip`
+(`F3_lc_arc_L50.log`, 85 s on one process, so no Linux runner was needed):
+- the closure P̂(h) < h holds in every component and band, with ratios at most 0.990, after 4 iterations from 0;
+- the gauge offset is d₀ = 3.586×10⁶ ≤ 10⁷;
+- the Lipschitz matrix has Perron root 1.8×10⁻⁴ and certified θ = 0.0479 < 1.
+
+d₀ is the same to all printed digits as in full mode at 73.89. It is bounded from the bands N0, Na and L, whose
+paths do not reach the far region, and those constants agree between the two records to 2.2×10⁻⁶ or better
+(`F3_lc_bands_compare.out`). The far region does change: h_S on F is 1.89×10⁵ in arc mode at 50, against 4.12×10⁷ in
+full mode at 73.89.
+
+Two checks of the new mode:
+- its far-region kernel (s_*, H_F, N_F, K_F, γ_F) is identical to that of the B8 arc row at 50, and differs from the
+  row at 40 (`F3_kernel_compare.out`), so the two arc modes use the same hypotheses;
+- full mode is unchanged: `b8m_lc.py 4 73.89 --rA=2e-6 --rW=2e-6 --lip` reproduces `b8m_lc_K4.log` and
+  `b8m_lc_lip.json` exactly, apart from the time fields (`F3_lc_full_compare.out`).
+
+So Lemma LC holds on the arc sector {0 ≤ arg x ≤ α, |x| ≤ n^0.3}, which contains L, for every n ≥ e⁵⁰, with
+|d|₁ ≤ 10⁷n⁻⁵. This is *certified* by `b8m_lc.py` in arc mode, with the assumptions of the full-mode lemma and Lemma D
+for n^γ (F8). The arc mode of `b8m_lc.py` has had no independent review. With it, the light-cone-gauge solution at
+ln n₀ ≥ 50 is B8's solution for a normalization with |d|₁ ≤ 10⁷n⁻⁵. What the chain needs next was not run: B8 in arc
+mode with `--d0=1e7` at 50 (the review's d₀ = 10⁷ rows are at 14, 16 and 20) and (H8)(ii) from those constants.
+
+**Left.**
+- `b8m_scan.py 4 50 --outer=arc --rA=2e-6 --rW=2e-6 --d0=1e7 --log=FILE`, then `b8m_h8.py 4 50 --log=FILE
+  --outer=arc --rA=2e-6 --rW=2e-6 --d0=1e7`: whether (H8)(ii) still holds at 50 with the light-cone offset.
+- `b8m_lcj.py` and `b8m_lc_numcheck.py` pick a record by L0 and build `GeoLC` in full mode, so an arc record must not
+  share a log with full-mode records until they read `outer`.
+- `b8m_h8.py` and `b8m_lc.py` compute their own atoms and do not repeat F4's check.
+- `b8m_lc.py` keeps float-keyed maxima (F5's pattern). `b8m_bounds.Geo` has no γ < 1/2 guard in arc mode.
+- Lemma LC is stated in [B_chain.md](B_chain.md) §13, not in B8_constants.md, so its arc-mode text is proposed for
+  B_chain.md below.
+
+**Proposed text** (t5 applies it).
+
+For [P7_scope.md](../notes/P7_scope.md) 4.4.7:
+- "Controls" bullet, append: "In arc mode at 14, `--mutate=gain2`, `ray_sign`, `series` and `nan` and
+  `--gamma0=0.33` refuse (proof/B8_arc_review.md §§4 and 10)."
+- "Status" bullet, append: "The scan checks Lemma F's structural zeros at the box centre before it runs."
+- "What it changes" bullet, replace the last sentence ("The light-cone normalization … only at ln n₀ = 73.89.") by:
+  "Lemma LC in arc mode (`b8m_lc.py --outer=arc`) holds at ln n₀ = 50 with d₀ = 3.59×10⁶ and θ = 0.048
+  (proof/B8_arc_review.md §10), so at ln n₀ ≥ 50 the light-cone-gauge solution is B8's for a normalization with
+  |d|₁ ≤ 10⁷n⁻⁵. B8 and (H8)(ii) with that offset have not been run at 50."
+
+For [B8_constants.md](B8_constants.md):
+- §1.3, after Lemma D: "In arc mode (`Geo(outer="arc")`: R_out = n^γ, which needs n₀^γ > x_F), ρ_max(n) =
+  (1 + n^γ)²/n is decreasing for γ < 1/2, since its derivative is (1 + n^γ)n⁻²((2γ − 1)n^γ − 1) < 0."
+- §2, last paragraph, after "(≤ 1.8×10⁻⁶⁶; `b8m_atoms_K4.log`)": "`b8m_scan.py` repeats this check before every run
+  and exits with no record if a removed entry exceeds 10⁻⁵⁰. With S's first order scaled by 1.01 (`--mutate=series`)
+  it exits on τ_D = 15.08."
+- §9, the row "structural zeros of the atoms at the centre", mutation column: "S's first order × 1.01
+  (`b8m_scan.py --mutate=series`): τ_D 15.08, the scan exits". A new row: "near-region cells of Lemma K finite |
+  `b8m_bounds.kernel_consts` | refuses a cell that is not finite | ‖H′‖ of one cell NaN (`--mutate=nan`): refuses".
+
+For [B_chain.md](B_chain.md) §13.4, a closing paragraph: "*Arc mode.* `b8m_lc.py --outer=arc` cuts Σ_n at
+|x| = n^0.3, as B8's arc mode does. At ln n₀ = 50 it closes with ratios at most 0.990, d₀ = 3.59×10⁶ and θ = 0.0479
+(raw `I366-mac/followups/F3_lc_arc_L50.log`), so the lemma holds on that sector for every n ≥ e⁵⁰ with the same bound
+|d|₁ ≤ 10⁷n⁻⁵. d₀ is unchanged, since it comes from the bands N0, Na and L, which the far region does not enter."
