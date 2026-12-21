@@ -12,12 +12,17 @@ Shares with the certificate: the chart (p^, C, Gamma), certify_M_sys.SysM, certi
 certify_M.numerics_point), the saved Lohner sets and the assembly of Y and Y l W(X) (certify_M2.assemble). Does not
 share: secondvar, the C^2 step and its remainders, the start values' second derivatives.
 
-    python3 review_360/corner_d2.py BOX.json CHART.json CORNER_PREFIX          from solver/proof
+    python3 review_360/corner_d2.py BOX.json CHART.json CORNER_PREFIX [--mutate=mid]     from solver/proof
 
-Pass (exit 0): every entry of the k = 0, 1 columns lies in the enclosure (|FD - mid| <= rad), and |FD - mid| <= 1e-8 |FD|
-everywhere (the midpoint form: the radius left out). The bar 1e-8 was set after the clean run gave 3.5e-10. On the
-stored M = 7 boxes (raw I360-dh610/ord28/, 2130d173a) the main and the fallback box pass, and the lin2, w0 and chart
-boxes fail the midpoint form by 2e6 to 7e6 (the containment form alone passes them, as D2's does).
+Pass (exit 0): every entry of the k = 0, 1 columns lies in the enclosure (|FD - mid| <= rad), and |FD - mid| <= 1e-6 rad
+everywhere. --mutate=mid moves every midpoint by 1e-3 rad, inside the enclosure: only the second bar can catch it.
+
+The second bar replaced |FD - mid| <= 1e-8 |FD| after the run on the path rho = xi1 = 0.15 (raw
+I360-win2/m7_cert015/kit). Its chart cancels the (inner, outer-outer) entries to about 1e-20 against radii near 1e-3,
+so the midpoints there are rounding noise and the relative bar failed the clean boxes (|FD - mid| / |FD| about 1). The
+bar 1e-6 rad was set after seeing both paths' runs: the clean boxes give at most 7.1e-9 (the fallback box of raw
+I360-dh610/ord28/, 2130d173a) and 7.5e-15 (0.15 path); the lin2, w0 and chart boxes give 1.2e-4 to 0.94 on the old
+path, where all their entries lie inside the enclosure, and 1.8e1 to 1.2e7 on the 0.15 path, where 20 to 128 lie outside.
 """
 import glob
 import json
@@ -30,7 +35,8 @@ import certify_M as CM  # noqa: E402
 import certify_M2 as C2M  # noqa: E402
 import certify_M2_fd as CFD  # noqa: E402
 
-MID_BAR = 1e-8
+RAD_BAR = 1e-6
+MID_SHIFT = 1e-3        # --mutate=mid: the midpoints moved by this fraction of the radius
 
 
 def corner_Dgt(d, T, G, m):
@@ -47,7 +53,7 @@ def corner_Dgt(d, T, G, m):
     return Dg * Dp, arb(d["delta"])
 
 
-def main(box_file, chart_file, prefix):
+def main(box_file, chart_file, prefix, mutate=None):
     bx = json.load(open(box_file))
     M = bx["M"]
     m = M + 1
@@ -79,6 +85,8 @@ def main(box_file, chart_file, prefix):
             for j in range(m):
                 z = A["G2"][i][pidx[(j, k)]]
                 fdv, mid, rad = float(YD[i, j].mid()), float(z.mid()), float(z.rad())
+                if mutate == "mid":
+                    mid += MID_SHIFT * rad
                 r = abs(fdv - mid) / rad if rad > 0 else float("inf")
                 nout += r > 1
                 worst_rad = max(worst_rad, r)
@@ -86,14 +94,17 @@ def main(box_file, chart_file, prefix):
                 if i >= 2 and j < 2 and j <= k:
                     share = (1 if j == k else 2) * rad * w[j] * w[k] / w[i]
                     print(f"   ({names[i]:3s}, {j}{k})             {fdv:+.5e}  {mid:+.5e}  {rad:.3e}  {r:11.3e}  {share:.2e}")
-    ok = nout == 0 and worst_rel <= MID_BAR
-    print(f"corner_d2: {2 * m * m} entries; outside the enclosure {nout} (worst |FD - mid| / rad {worst_rad:.3e}); "
-          f"midpoint form worst |FD - mid| / |FD| {worst_rel:.3e} (bar {MID_BAR:g}): {'PASS' if ok else 'FAIL'}")
+    ok = nout == 0 and worst_rad <= RAD_BAR
+    print(f"corner_d2{' MUTATION ' + mutate if mutate else ''}: {2 * m * m} entries; outside the enclosure {nout}; worst "
+          f"|FD - mid| / rad {worst_rad:.3e} (bar {RAD_BAR:g}); worst |FD - mid| / |FD| {worst_rel:.3e} (reported "
+          f"only): {'PASS' if ok else 'FAIL'}")
     return ok
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    muts = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")]
+    if len(args) != 3 or len(muts) > 1 or muts not in ([], ["mid"]):
         print(__doc__)
         sys.exit(2)
-    sys.exit(0 if main(*sys.argv[1:4]) else 1)
+    sys.exit(0 if main(*args, mutate=muts[0] if muts else None) else 1)

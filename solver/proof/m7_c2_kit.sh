@@ -18,7 +18,7 @@
 #           the stored finite differences and chart of the path (the boxes use the stored chart)
 #   checks  on the boxes: the Krawczyk test (--shrink --hier: hier control (a7), (b7)), its two hier mutations, C0-C8,
 #           D2 and its four controls, review_M2_d2mid.py, the mpmath recheck and its mutation, export6a; the corner
-#           check and its control; review_360/corner_d2.py on both boxes and its three controls (the outer pairs of
+#           check and its control; review_360/corner_d2.py on both boxes and its four controls (the outer pairs of
 #           Y D2 g, which D2 cannot resolve); every verdict against the expected one in OUT/summary.txt
 # Environment: CERTIFY_M_RHO, CERTIFY_M_XI1 (the path: arc radius and real leg's end, default 0.2 and 0.3; every
 # script the kit calls reads them, and the stored centre, finite differences and chart of another path carry the
@@ -165,6 +165,7 @@ corner_d2_fallback|0|: PASS|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_fallback
 corner_d2_w0|1|: FAIL|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_w0.json $CHART $OUT/corner/M7_
 corner_d2_chart|1|: FAIL|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_chart.json $CHART $OUT/corner/M7_
 corner_d2_lin2|1|: FAIL|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_lin2.json $CHART $OUT/corner/M7_
+corner_d2_mutate_mid|1|: FAIL|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_main.json $CHART $OUT/corner/M7_ --mutate=mid
 widths_rule|any|-|$CAP_CHECK|$PY certify_M2_fd.py widths 7 --centre=$CENTRE --fd=$FD --chart=$CHART --h=$H && $PY certify_M2_fd.py widths 7 --centre=$CENTRE --fd=$FD --chart=$CHART --box=$H,$W
 EOF
   pool "$L"
