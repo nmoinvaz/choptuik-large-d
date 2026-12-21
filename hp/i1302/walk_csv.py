@@ -6,9 +6,10 @@ points.csv in the raw-data repository, each row checked against its solve record
 
 RAW is a checkout of the raw-data repository with I1302-dh610/stage3/walk/ and stage4/walk/ (stage 4 walks on the
 re-noded W102, tilted segment [0.0025, 0.02]). Stage 3's e320_estimate is points.csv's (walk_s3.py's law through the
-old-node M' checks); stage 4's is e320 of the re-noded W102's M' check, data/stretched_w102s4_mconv.csv (Delta(384) -
-Delta(320) over 1 - its ratio), held for every stage 4 point until the next check: points.csv's column there came from
-the old-node checks. e320_basis says which. For each row of points.csv the record
+old-node M' checks); stage 4's comes from the M' checks at its two ends, the re-noded W102 and W126
+(data/stretched_w102s4_mconv.csv and stretched_w126s4_mconv.csv; each e320 is Delta(384) - Delta(320) over 1 - its
+ratio), interpolated linearly in ln e320 against W: points.csv's column there came from the old-node checks.
+e320_basis says which. For each row of points.csv the record
 (the row's record file, read from that folder) must hold the same D (as a double), Delta (50 digits) and |F|, be converged, and
 meet the walk's bars as recomputed here: P1 |F| <= 1e-20, P2 margin_min >= 4e-4, P3 on parabola starts
 |Delta - Delta0| <= 1e-7 (exact decimals). A row whose verdict is PASS and fails one of these, or a mismatch, exits 1.
@@ -23,7 +24,8 @@ from decimal import Decimal, getcontext
 
 getcontext().prec = 60
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STAGES = (("3", "I1302-dh610/stage3/walk", None), ("4", "I1302-dh610/stage4/walk", "stretched_w102s4_mconv.csv"))
+STAGES = (("3", "I1302-dh610/stage3/walk", None),
+          ("4", "I1302-dh610/stage4/walk", ((102, "stretched_w102s4_mconv.csv"), (126, "stretched_w126s4_mconv.csv"))))
 COLS = ["k", "W", "D", "start", "kind", "Delta", "minus_Delta0", "F", "margin_min", "newton_calls", "wall_s",
         "e320_estimate", "verdict", "source", "stage", "e320_basis"]
 
@@ -35,6 +37,16 @@ def check_e320(name):
     return d / (1 - r)
 
 
+def e320_between(checks, w):
+    """e320 at walk point w, from two checks (W, table) on either side, linear in ln e320"""
+    (wa, ta), (wb, tb) = checks
+    ea, eb = float(check_e320(ta)), float(check_e320(tb))
+    if not (ea > 0 and eb > 0 and wa <= w <= wb):
+        raise SystemExit(f"W{w}: no log interpolation between W{wa} ({ea:+.3e}) and W{wb} ({eb:+.3e})")
+    e = ea * (eb / ea) ** ((w - wa) / (wb - wa))
+    return f"{e:+.3e}", f"between the M' checks of W{wa} and W{wb}, data/{ta} and data/{tb}, linear in ln e320"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("raw")
@@ -44,9 +56,8 @@ def main():
     a = ap.parse_args()
     rows = []
     for stage, sub, check in STAGES:
-        e320 = (f"{check_e320(check):+.3e}", f"the re-noded W102's M' check, data/{check}") if check else None
         for r in csv.DictReader(open(os.path.join(a.raw, sub, "points.csv"))):
-            rows.append((stage, sub, e320, r))
+            rows.append((stage, sub, e320_between(check, int(r["W"])) if check else None, r))
     bad, out = [], []
     for i, (stage, sub, e320, r) in enumerate(rows):
         folder = os.path.join(a.raw, sub)
