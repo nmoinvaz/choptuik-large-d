@@ -16,6 +16,7 @@ Contents
 - [6. Discrepancies](#6-discrepancies)
 - [7. Z_max(3) measured in double precision](#7-z_max3-measured-in-double-precision)
 - [8. Z_max(5) and the growth of ln n₀(M)](#8-z_max5-and-the-growth-of-ln-nm)
+- [9. Z_max(7) and the growth of ln n₀(M) with four points](#9-z_max7-and-the-growth-of-ln-nm-with-four-points)
 - [Progress](#progress)
 
 ## 1. Where the chain starts at M = 3
@@ -444,6 +445,154 @@ python3 n0_growth.py fit $OUT/zmax_M1.json $OUT3/zmax_M3.json $OUT/zmax_M5.json 
 python3 b5_system.py --M=5                                      # and --M=1, --M=3; --mutate=cvt: exit 0 when caught
 ```
 
+## 9. Z_max(7) and the growth of ln n₀(M) with four points
+
+The test of §4's M² conjecture with a fourth point, M = 7, done on 2026-12-21. As in §7 and §8, everything is *numerical
+evidence* in double precision, ln n₀ is an estimate, and nothing is a bound. The command is `b5_numeric.py zmax --M=7`.
+Its parameter point is the chart centre p of `data/A_M2_chart_M7.json`, the zero of `data/M7_zero_mp.json` (Newton
+residual max|g| 3.1×10⁻⁶⁰), rounded to 18 digits. **That point is not a certified zero**: Theorem A(7) is being
+certified under #360. ZEROS[7] of `fixed_point_M.py` is the same point, rounded to 9 and 12 decimal places. The raw
+output is in the raw-data repository, folder `I364-mac/zmax7/` (commit c0df1c7d4). Its README holds the forecast,
+written and pushed before the M = 7 run (47e244918).
+
+**The forecast** (`forecast_zmax7.py`). This is §8's block model, calibrated by the measured Z_max(5) (r₅ = 0.9949 at
+κ = 0.3). The t = 0 coefficients at M = 7 are g = 370.228 for Φ ← P and f = 26.798 for Φ ← Φ. At κ = 0.3 the forecast
+factor Z_max(5)/Z_max(7) was 1.8175, in a range of 1.8083 to 1.8503 (M = 3's calibration to the block alone). The
+forecast ln n₀(7) was 870, and the forecast exponent of a least-squares a + bM^p through four points was 1.86.
+
+**Checks.**
+- `b5_system.py --M=7` passes its four checks: 5.99×10⁻⁶², 2.08×10⁻³⁹, 4.88×10⁻⁵¹, and q = 682.642 at ε = 10⁻³⁰ and
+  10⁻⁴⁰ with a relative difference of 3.0×10⁻²⁹. Its control `--mutate=cvt` is caught, with a relative difference of
+  1.0×10¹⁰ (`b5_system_M7.out`, `b5_system_M7_cvt.out`).
+- The planted M = 1 run, rerun with the M = 7 code, gives §7's bisection brackets at every κ, bit for bit, and K1
+  passes (`zmax_M1.out`).
+- At M = 7, K2 to K4 pass at every κ: K2 ≤ 4.6×10⁻⁸ and K3 ≤ 8.3×10⁻¹⁴ (`zmax_M7.out`). The 12 × 25 grid leaves the
+  bisection's bracket the same at every κ and changes the sampled root at its lower end by at most 1.6×10⁻⁸
+  (`zmax_M7_fine.out`, `summary7.log`).
+
+**Controls at M = 7.** By the script's convention they exit 0 when a check catches them and 3 when none does.
+
+| control | what it changes | exit | caught by |
+|---|---|---|---|
+| `--mutate=jac` | doubles the sampled Φ ← P coefficients | 0 | K2 |
+| `--mutate=drop` | drops F_{±7} from the inner series | **3** | none |
+| `--mutate=trunc` | cuts the inner series to 4 terms | 0 | K3 |
+| `--mutate=drop2` (new) | drops F_{±5} from the inner series | 0 | K2 |
+
+`drop` is not caught at M = 7. It moves K2 from 4.1×10⁻⁸ to 5.39×10⁻⁶, below K2's bar of 10⁻⁵, and it leaves
+Z_max's bisection bracket unchanged (`ctl_M7_drop.out`). The cause is the size of the top harmonic, not the check.
+|F_M| is 7.2×10⁻², 4.3×10⁻³ and 2.4×10⁻⁴ at M = 3, 5 and 7. Dropping it changes the closed form of K2 by 7.4×10⁻³,
+1.8×10⁻⁴ and 5.39×10⁻⁶ of the largest entry (`drop_desk.out`). At M = 7 that predicted change equals the control's
+K2, which shows that the code uses F_{±7}. So at M = 7, dropping F_{±7} moves Z_max by less than the bisection's
+relative 10⁻⁵. K2's bar was kept, since a bar set after seeing the data would be tuned to it. The new control
+`drop2` drops F_{±(M−2)} instead. It is caught by K2 at
+M = 3, 5 and 7, with K2 = 0.136, 3.14×10⁻³ and 9.43×10⁻⁵ (K4 also fails at M = 3), each exit 0. At M = 1 it
+is not defined and exits 2 (`ctl_M{1,3,5,7}_drop2.out`).
+
+**Result** (`zmax_M7.out`, grid 6 × 9; `summary7.log`).
+
+| κ | Z_max(1) | Z_max(3) | Z_max(5) | Z_max(7) | Z_max(5)/Z_max(7) | Z_max(1)/Z_max(7) |
+|---|---|---|---|---|---|---|
+| 0.2 | 0.0065166 | 0.0018749 | 0.0008478 | 0.0004672 | 1.8148 | 13.949 |
+| 0.25 | 0.0079943 | 0.0023286 | 0.0010549 | 0.0005817 | 1.8133 | 13.742 |
+| 0.3 | 0.0094060 | 0.0027738 | 0.0012589 | 0.0006948 | 1.8120 | 13.539 |
+| 0.35 | 0.0107501 | 0.0032095 | 0.0014594 | 0.0008058 | 1.8111 | 13.340 |
+| 0.4 | 0.0120263 | 0.0036348 | 0.0016560 | 0.0009148 | 1.8102 | 13.146 |
+| 0.5 | 0.0143761 | 0.0044497 | 0.0020352 | 0.0011253 | 1.8085 | 12.775 |
+| 0.6 | 0.0164649 | 0.0052114 | 0.0023930 | 0.0013244 | 1.8069 | 12.432 |
+
+**The forecast, scored.** At κ = 0.3 the factor is 1.8120, inside the forecast's range of 1.8083 to 1.8503 and
+0.20 % above its lower end: OK. The central value 1.8175 is 0.30 % above the measured one. The forecast's Z_max(7)
+is 0.20 % to 0.46 % below the measured one over the four κ. The calibration at M = 7 is r₇ = 0.9980, above r₅. The
+forecast ln n₀(7), 869.7, is 2.5 above the estimate below. The forecast exponents, 1.858 by least squares and 1.991
+through M = 3, 5, 7, are 0.009 and 0.017 above the measured ones.
+
+**What sets Z_max(7)** (`loops_M7.out`, `loops_compare57.out`; κ = 0.3).
+- The top harmonic sets it more strongly still: the μ = ±7 block of P and Φ alone gives a Z_max 0.16 % above the full
+  one (0.40 % at M = 5, 1.9 % at M = 3). The forecast's block, with the t = 0 coefficients, is 0.04 % above the
+  sampled one.
+- Without Φ ← Φ the P and Φ rows give a Z_max 14.6 % above the full one (20.1 % at M = 5).
+- Without the C rows the Z_max is 0.07 % above the full one (0.17 % at M = 5).
+- The shares of the Perron root are 0.466 (P ← Φ), 0.465 (Φ ← P at |μ| = 7) and 0.068 (Φ ← Φ at |μ| = 7; 0.090 at
+  M = 5). In the block model the Φ ← Φ term's share of 1/Z_max, f/(f + g/2), is 12.6 % (16.5 % at M = 5).
+- The Φ ← P coefficient grows from 194.7 to 370.3, and the Φ ← Φ coefficient from 19.25 to 26.86.
+
+**ln n₀(7) in B(1)'s architecture** (the estimate of §7, with x_Φ, ‖V⁻¹‖ and B7's margin at their M = 1 values and
+μ₊ = 2.21797 at t = 0).
+- At κ = 0.3 the working Z is 0.00062784 at B(1)'s fraction of Z_max, or 0.00061506 at B(1)'s sampled root. ln n₀(7)
+  is then 867.1 or 884.5, against 492.8 or 501.0 at M = 5. Of the 867.1, 1/(2u*) is 833.6.
+- No coverage of lemma S(7) is certified, so the working Z is not capped by limit (a), and no estimate with κ chosen
+  anew is made. At M = 3 and 5 the certified coverage was 1.88 and 2.67 times the working Z.
+
+**The growth with M** (`n0_growth.py`; `growth.out`). `n0_growth.py fit` now takes four runs. It adds a least-squares
+a + bM^p (a and b by `la.lstsq` at each p, p by a scan and a golden-section search), the exponent of a + bM^p through
+the last three points, and the local exponents ln(y₂/y₁)/ln(M₂/M₁). Its planted check (`growth_planted.out`) adds seven
+cases, among them 60 + 15M^1.8 at M = 1, 3, 5, 7, whose least-squares p must be 1.8, and a least-squares fit through
+three points, which must equal the three-point exponent. All twelve cases pass. The mutations
+`col`, `pow`, `ratio` and the new `pcol`, which takes the M^p column as M² at every p, are each caught (exit 0); an
+unknown name exits 2.
+
+| M | ln n₀ (B(1)'s fraction of Z_max) | ln n₀ (B(1)'s sampled root) | 1/Z_max |
+|---|---|---|---|
+| 1 | 89.57 | 89.57 | 106.3 |
+| 3 | 240.7 | 243.4 | 360.5 |
+| 5 | 492.8 | 501.0 | 794.3 |
+| 7 | 867.1 | 884.5 | 1439.4 |
+
+| form | ln n₀ (fraction) | residuals |
+|---|---|---|
+| a + bM² | a = 85.52, b = 16.05 | −12.0, +10.8, +6.1, −4.8 (1.4 % of the largest value; two degrees of freedom) |
+| a·M^p | a = 82.24, p = 1.140 | +0.085, −0.178, −0.044, +0.137 in the logarithm of ln n₀ |
+| a + bM^p by least squares | p = 1.850, a = 69.76, b = 21.77 | −2.0, +4.9, −4.2, +1.3 (one degree of freedom) |
+| a + bM^p through M = 3, 5, 7 | p = 1.975, a = 96.01, b = 16.54 | none (three parameters) |
+
+The local exponents ln(y₂/y₁)/ln(M₂/M₁) are 0.900, 1.403 and 1.679. The column of the sampled root gives the same
+picture: p = 1.856 by least squares and 1.980 through M = 3, 5, 7. So does 1/Z_max: 1.870 and 1.978.
+
+**Reading.**
+- A pure power law fails more clearly than with three points: its residuals reach 0.18 in the logarithm.
+- a + bM² fits to 1.4 % with two degrees of freedom, but its residuals are not noise. Their signs, −, +, +, −, are
+  those that a + bM^p with p below 2 leaves: on exact a + bM^1.85 data, a + bM² leaves −10.0, +5.9, +10.3, −6.1
+  (`summary7.log`). They are also larger than the spread over the two working Z at M = 1 and 3 (0 and 2.6), though not
+  at M = 5 and 7 (8.2 and 17.3).
+- The least-squares a + bM^p has p = 1.85, and it still leaves residuals of alternating sign. One exponent does not
+  fit all four points, because the local exponent keeps rising: 0.90, 1.40, 1.68. Through M = 3, 5 and 7 alone the
+  exponent is 1.975. M = 1 is the outlier in kind: there the C loops and the Φ ← Φ term matter most (§7).
+- The rise is the one §8 predicted from the block model. 1/Z_max ≈ (f + g/2)/a_κ, where the Φ ← Φ term f grows like
+  M and the Φ ← P term g like M². f's share falls from 32.5 % at M = 1 to 22.7 %, 16.5 % and 12.6 %, so the exponent
+  approaches 2 from below.
+- So the M² conjecture survives as a *conjecture*, and four points support it more strongly than three. The exponent
+  through the three largest M is 1.975 for ln n₀ and 1.978 for 1/Z_max, and every measure of it rose with M. Four
+  points do not prove an asymptotic exponent. The estimate rests on three M = 1 terms, and the M = 7 point is not a
+  certified zero.
+
+**What this decides.** In the architecture of B(1), ln n₀(7) is near 870 to 885, against 492.8 at M = 5 and
+89.57 at M = 1, and its growth is close to M². This confirms §7 and §8: the fixed-sector form of B5(1)
+(notes/P7_scope.md §4.2) comes before a port of the chain to any M > 1.
+
+**Found on the way** (reported, not fixed).
+1. The control `drop` of §7 and §8 loses its power with M. §7 and §8 say that K2 catches it at M = 3 and 5, which holds
+   because F_{±M} is large enough there. |F_M| falls by a factor of about 17 per step of 2 in M, so at M = 7 a missing
+   top harmonic is below K2's bar (above, `drop_desk.out`). `drop2` still bites at M = 7: its K2 is 9.4 times the bar.
+2. `n0_growth.py`'s `ratio` mutation set the last M to 4, which is "the last M less 1" only for M = 1, 3, 5. It now
+   subtracts 1 from the last M, so it also applies to four runs.
+
+**Reproduce** (in `solver/proof/`; `$OUT` is the raw folder `I364-mac/zmax7/`, `$OUT5` is `I364-mac/zmax5/`, `$OUT3` is
+`I364-mac/zmax3/`):
+
+```
+python3 b5_system.py --M=7                                      # --mutate=cvt: exit 0 when caught
+python3 b5_numeric.py zmax --M=1 --planted --kappas=0.2,0.25,0.3,0.35,0.4,0.5,0.6 --ref=$OUT3/zmax_M1.json --json=$OUT/zmax_M1.json
+python3 b5_numeric.py zmax --M=7 --kappas=0.2,0.25,0.3,0.35,0.4,0.5,0.6 --ref=$OUT/zmax_M1.json --json=$OUT/zmax_M7.json   # ~5 min
+python3 b5_numeric.py zmax --M=7 --kappas=0.2,0.25,0.3,0.35,0.4,0.5,0.6 --nr=12 --na=25 --json=$OUT/zmax_M7_fine.json    # ~10 min
+python3 b5_numeric.py zmax --M=7 --kappas=0.3 --mutate=jac      # also trunc (exit 0) and drop (exit 3)
+python3 b5_numeric.py zmax --M=7 --kappas=0.3 --mutate=drop2    # also --M=3 and --M=5: exit 0 when caught
+python3 $OUT/drop_desk.py                                       # the drop control's effect on K2 at M = 3, 5, 7
+python3 $OUT/loops.py 7 $OUT/loops_M7.json                      # the parts of L
+python3 n0_growth.py planted                                    # exit 0; --mutate=col|pow|ratio|pcol: exit 0 when caught
+python3 n0_growth.py fit $OUT/zmax_M1.json $OUT3/zmax_M3.json $OUT5/zmax_M5.json $OUT/zmax_M7.json --json=$OUT/growth.json
+```
+
 ## Progress
 
 - 2026-12-18 11:07 UTC. Read the chain notes; reran the M = 1 scripts that take under 5 minutes (raw `I364-mac/`).
@@ -459,3 +608,7 @@ python3 b5_system.py --M=5                                      # and --M=1, --M
 - 2026-12-21 18:50 UTC. M = 5 measured: Z_max(5, 0.3) = 0.0012589, factor 2.203, inside the forecast's range.
   `b5_system.py`'s limit check made M-independent.
 - 2026-12-21 19:02 UTC. Controls, loop split, 12 × 25 grid, κ scan and the growth fits done. §8 written.
+- 2026-12-21 19:33 UTC. `b5_system.py --M=7` passes; forecast of Z_max(7) pushed before the M = 7 run (raw 47e244918).
+- 2026-12-21 19:39 UTC. M = 7 measured: Z_max(7, 0.3) = 0.0006948, factor 1.8120, inside the forecast's range.
+- 2026-12-21 19:55 UTC. Controls (`drop` not caught at M = 7; the new `drop2` caught at M = 3, 5, 7), loop split,
+  12 × 25 grid and the four-point growth fits done. §9 written.
