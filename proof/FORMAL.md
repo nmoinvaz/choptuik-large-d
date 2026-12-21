@@ -4,7 +4,8 @@ This page compares this project with [anthropics/formal-math](https://github.com
 repository of machine-checked Lean 4 formalizations. It asks three questions:
 
 - which of our results could be stated and proved in Lean 4 with Mathlib;
-- how the computer-assisted certificate of layer A ([A_certify.md](A_certify.md)) could be connected to a proof assistant;
+- how the computer-assisted certificate of layer A ([A_certify.md](A_certify.md)) could be connected to a proof
+  assistant;
 - what we can adopt from how that repository presents AI-written mathematics.
 
 It was written by Claude (Anthropic) on 21 October 2026, from formal-math at commit
@@ -98,12 +99,15 @@ submitted to Palomar. This is the template for §4–5 below.
 **Reusable pieces.** zeta23 also proves things our programme needs and Mathlib lacks:
 
 - a digamma series and a Weierstrass product for 1/Γ (`Zeta23/GammaFacts/Series.lean`);
-- complex Stirling asymptotics for ψ on vertical lines (`Zeta23/Analytic/Stirling.lean`, `GammaFacts/StirlingVert.lean`);
-- a weighted argument principle on rectangles (`Zeta23.Analytic.rectangleIntegral'_mul_logDeriv`, used in `Zeta23/RvM/`).
+- complex Stirling asymptotics for ψ on vertical lines (`Zeta23/Analytic/Stirling.lean`,
+  `GammaFacts/StirlingVert.lean`);
+- a weighted argument principle on rectangles (`Zeta23.Analytic.rectangleIntegral'_mul_logDeriv`, used in
+  `Zeta23/RvM/`).
 
 They are Apache-2.0 and could be ported with attribution, as zeta23 itself ported files from PrimeNumberTheoremAnd.
 
-**Contributions.** Both project READMEs say: "Research artifact. Not maintained and not accepting contributions." See §7.
+**Contributions.** Both project READMEs say: "Research artifact. Not maintained and not accepting contributions." See
+§7.
 
 **Text addressed to AI agents.** None was found in the repository. The files mention Claude only as the author of the
 Lean code.
@@ -115,8 +119,8 @@ Lean code.
    A_certify §9 can move into the Lean kernel exactly as PairCeiling's row checks did. The enclosure step becomes an
    `EnclOK` hypothesis, produced independently by `validated_int.py` (arb) and by the CAPD re-check (A_certify.md §10).
    This is the most valuable parallel (§4–5).
-2. **An unconditional formal core.** Several of our results are algebraic or special-function identities that Mathlib can
-   already express: Proposition 1's parity induction, Proposition 2's reduction to Gauss's equation, the duplication
+2. **An unconditional formal core.** Several of our results are algebraic or special-function identities that Mathlib
+   can already express: Proposition 1's parity induction, Proposition 2's reduction to Gauss's equation, the duplication
    identity, and the series and symmetry identities behind λ∞ = 2. Mathlib `v4.33.1` now has ₂F₁ as a power series, the
    digamma function, Pochhammer symbols and Legendre's duplication formula. These could become Palomar-style
    Challenge/Solution pairs with no hypotheses (§3).
@@ -190,9 +194,11 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 
 Read from `lean/DSS/*.lean` (every file is imported by `lean/DSS.lean`), `lean/README.md`'s check list, and the
 paragraphs below. A row is *proved in Lean* when its main statement is a theorem named here. *Partly* says what is
-missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for rows 1–39:
-34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved (#1313), 3 are not started. What each proved row leaves out (the trusted
-transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
+missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for
+rows 1–39: 34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40
+and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved
+(#1313), 3 are not started. What each proved row leaves out (the trusted transcriptions, the inputs taken as hypotheses)
+is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
 |---|---|---|---|
@@ -248,38 +254,45 @@ transcriptions, the inputs taken as hypotheses) is in the paragraph for that row
 | 50 | proved in Lean | `KellerSegel.lean`: `profile_eq`, `profile_residual`, `crossing`, `x2S0_tendsto`, `linRes_eq`, `linRes_one`, `linRes_not_solution` | that the equations are the Keller–Segel ones: they are transcribed from `sp_bvp2.py` (SC02 (97)) and the note's scripts; the winding count itself |
 | 51 | proved in Lean | `FreeFieldFacts.lean`: `C1_ne_zero`, `C1_eq_Cns`, `binom_series`, `binom_series_ge`, `half_series` | that C(1, s) is the light-cone coefficient of the regular solution (`Proposition2*.lean` proves it for every n; the numerical check at 40 digits stays in the note); the size of the gain at n = 98 |
 
-Rows 19–29 were added on 23 November 2026 by the coordinator, from the status words in `notes/` and `proof/`. Their Mathlib columns were not checked, except for rows 25–28, which #1308 judged on 20 December 2026 against Mathlib v4.34.1 (names checked in the sources under `lean/.lake/packages/mathlib/Mathlib/`, with the file given for the first of each group).
+Rows 19–29 were added on 23 November 2026 by the coordinator, from the status words in `notes/` and `proof/`. Their
+Mathlib columns were not checked, except for rows 25–28, which #1308 judged on 20 December 2026 against Mathlib v4.34.1
+(names checked in the sources under `lean/.lake/packages/mathlib/Mathlib/`, with the file given for the first of each
+group).
 
-Rows 40–51 were added on 20 December 2026 (#1311) from a survey of the results in `proof/*.md` and `notes/*.md` whose status is *proved* or *checked symbolically* and that had no row: 61 results found, 17 already covered by rows 1–39, 22 gathered into these 12 rows, 22 not Lean-statable as stated (bespoke operator algebra, Borel-plane analysis, certified computations, words). Their Mathlib names were checked in the sources of v4.34.1 (under `lean/.lake/packages/mathlib/Mathlib/`). Effort and Value are the author's estimates, as for the other rows.
+Rows 40–51 were added on 20 December 2026 (#1311) from a survey of the results in `proof/*.md` and `notes/*.md` whose
+status is *proved* or *checked symbolically* and that had no row: 61 results found, 17 already covered by rows 1–39, 22
+gathered into these 12 rows, 22 not Lean-statable as stated (bespoke operator algebra, Borel-plane analysis, certified
+computations, words). Their Mathlib names were checked in the sources of v4.34.1 (under
+`lean/.lake/packages/mathlib/Mathlib/`). Effort and Value are the author's estimates, as for the other rows.
 
 Every theorem of `lean/DSS` is printed by an Axioms file, and each one that is not a control is broken by a MustFail
 file or listed in `lean/review/coverage.txt` with its reason; `lean/review/ci_review.py` checks this in CI (#1135).
 
 Rows 30–36 are proved in `lean/` with Mathlib v4.34.1 (#1130): `DSS/MomentumConstraint.lean` (rows 30–32),
 `DSS/FactoredFormS.lean` (33–35) and `DSS/MobiusForm.lean` (36). Their sources are notes/LIT_GAPS_DSS.md with
-`solver/lit_gaps_dss/mc_check.py`, and notes/FACTORED_FORM_S.md with `solver/factored_s/derive_s.py`. Each identity is stated in jet variables, every
-partial derivative at the point an independent number and the equations and their differential consequences
-hypotheses. Every hand-written derivative (∂_x H_rhs, ∂_τ H_rhs, ∂_x flux, ∂_x E, ∂_τ H, B_τ, E_x, the G-frame rows,
-the x^s jet) is proved to be the true derivative by a `HasDerivAt` lemma, and `formA_fields`, `formS_fields` state
-rows 30–31 for differentiable fields of (τ, x), with `deriv`, the equations holding near the point. Equal mixed partials
-∂_x a_τ = ∂_τ a_x stay a hypothesis (true for C² fields). Each identity and each derivative lemma has a control, a
-mutated statement proved false at a point that meets its hypotheses. Every theorem uses only propext, Classical.choice
-and Quot.sound.
+`solver/lit_gaps_dss/mc_check.py`, and notes/FACTORED_FORM_S.md with `solver/factored_s/derive_s.py`. Each identity is
+stated in jet variables, every partial derivative at the point an independent number and the equations and their
+differential consequences hypotheses. Every hand-written derivative (∂_x H_rhs, ∂_τ H_rhs, ∂_x flux, ∂_x E, ∂_τ H, B_τ,
+E_x, the G-frame rows, the x^s jet) is proved to be the true derivative by a `HasDerivAt` lemma, and `formA_fields`,
+`formS_fields` state rows 30–31 for differentiable fields of (τ, x), with `deriv`, the equations holding near the point.
+Equal mixed partials ∂_x a_τ = ∂_τ a_x stay a hypothesis (true for C² fields). Each identity and each derivative lemma
+has a control, a mutated statement proved false at a point that meets its hypotheses. Every theorem uses only propext,
+Classical.choice and Quot.sound.
 
 Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources). Rows 25 and 28 are proved in
 `lean/DSS/EEGProfile.lean` and `lean/DSS/EEGMap.lean`; row 27 is proved in #1309 (see its bullet); row 26 is not.
 
 - Row 25: for |q| < 1 (the note has 0 ≤ q < 1) and every real A, δ, θ, forms (R), (H), (F), (E) and (P) are equal:
-  `betaH_eq`, `betaE_eq`, `betaE'_eq`, `betaP_eq` and `hasSum_termF` (the series' sum, in `HasSum` form). The two
-  steps the note's sympy check assumes are theorems: D_q > 0 (`Dq_pos`) and h ≠ 0 (`hosc_ne_zero`). (E)'s two
-  readings hold for every real q, and (P) needs only 1 − q² ≠ 0. (ODE) is `ode`, h″ + h = 0 is `hosc_ode` and
-  g g″ = 2 g′² + g² is `g_ode`. Each has a control proved false at a rational point (a sign of q, the series with q^k,
-  (1 + q) in (E), the kernel without the shift by π, D_q at |q| = 1, d² − 1, h″ − h, −g²), and `review/MustFail1308.lean`
-  breaks all 30 non-control lemmas under their true proof scripts (32 errors). An independent check,
-  `review/sympy_1308.py`, writes the six forms again from the note as rational functions of e^(iθ), e^(iδ/2) and q,
-  and checks them with the exact remainder of the Fourier series after five terms. It shares with the Lean proof only
-  the note's text of the forms; its seven mutations each exit 1. Every theorem uses only propext, Classical.choice
-  and Quot.sound (`review/Axioms1308.lean`).
+  `betaH_eq`, `betaE_eq`, `betaE'_eq`, `betaP_eq` and `hasSum_termF` (the series' sum, in `HasSum` form). The two steps
+  the note's sympy check assumes are theorems: D_q > 0 (`Dq_pos`) and h ≠ 0 (`hosc_ne_zero`). (E)'s two readings hold
+  for every real q, and (P) needs only 1 − q² ≠ 0. (ODE) is `ode`, h″ + h = 0 is `hosc_ode` and g g″ = 2 g′² + g² is
+  `g_ode`. Each has a control proved false at a rational point (a sign of q, the series with q^k, (1 + q) in (E), the
+  kernel without the shift by π, D_q at |q| = 1, d² − 1, h″ − h, −g²), and `review/MustFail1308.lean` breaks all 30
+  non-control lemmas under their true proof scripts (32 errors). An independent check, `review/sympy_1308.py`, writes
+  the six forms again from the note as rational functions of e^(iθ), e^(iδ/2) and q, and checks them with the exact
+  remainder of the Fourier series after five terms. It shares with the Lean proof only the note's text of the forms; its
+  seven mutations each exit 1. Every theorem uses only propext, Classical.choice and Quot.sound
+  (`review/Axioms1308.lean`).
 - What row 25 does not cover: the note's (M), (PF), (SEC) and (INT); the poles, zeros, extrema and the norm; the
   parameter statements ((q, δ) ~ (−q, δ + π), time reversal, that no shift of θ removes δ); that every solution of the
   linear equation (ODE) has the ratio −w; and the remainder bound A q^(N+1)/(1 − q) after N terms. The Fourier series
@@ -297,46 +310,45 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   gives Ŝ_H = h(Ŝ₁) only in a neighbourhood of Ŝ = 0, so the equality of zero sets on a whole box needs
   "r(u) = 0 only if Ŝ(u) = 0" as well, which the note's hypotheses state in a sentence and not as a condition. The
   size of ∂r₁/∂B₅ (10¹⁷) and the radius independence (2×10⁻⁴) are numbers of runs, not part of it.
-- Row 27, proved in #1309 (`lean/DSS/LemmaRAlg.lean`, `LemmaRLocal.lean`, `LemmaRJac.lean`), under (H_6a^M)'s formal list
-  and T_HH invertible, as the note's proof assumes. (a) `det_T_eq`: det T = det T_HH · det T̃ for matrices on
-  `Fin m ⊕ Fin n`, and `schur_equiv` the same invertibility for continuous linear maps on E × F, E and F finite-dimensional
-  (`EuclideanSpace ℝ (Fin m)` is one). (b) `graph_exists`: near 0 the set {Φ_H = 0} is the graph of a C¹ map h with
-  h(0) = 0 and h′(0) = −T_HH⁻¹ T_H1, by the inverse function theorem on (s₁, s_H) ↦ (s₁, Φ_H s); `tau_exists`:
-  τ(x) = Φ₁(x, h x) is C¹ with τ(0) = 0 and τ′(0) = T̃, equals Φ₁ on the graph, and vanishes only at 0 near 0.
-  (c) `lemmaR_jacobian`: for a differentiable f^r with r_H(p, f^r(p)) = 0 near p₀ and Ŝ(p₀, f₀) = 0, the derivative of
-  p ↦ r₁(p, f^r(p)) is T̃ (I − G h′)⁻¹ J_s with G = ∂_fŜ₁ (∂_fŜ_H)⁻¹ and J_s = ∂_pŜ₁ − G ∂_pŜ_H; `lemmaR_part3` the
-  same for the Schur complement of K = T DŜ; `simple_iff` the zero is simple for one iff for the other;
-  `constraint_equiv` and `LemmaRAlg.sylvester_unit` give D − h′B = (I − h′G) D, so f^r exists exactly when I − G h′ is
-  invertible.
-  Scope of part 1: `lemmaR_part1_local` and `part1_local_u` prove, for Ŝ continuous at a zero, that for u near it
-  r(u) = 0 iff Ŝ(u) = 0 and, on {r_H = 0}, r₁ = 0 iff Ŝ₁ = 0. On a whole box this is `part1_box` and needs "Φ s = 0
-  only if s = 0" as an added hypothesis; `counterexample_global` (Φ(x, y) = (x − x³, y), C^∞, Φ(0) = 0, DΦ(0) = id,
-  Φ(1, 0) = 0) shows the formal list does not give it. Controls: `LemmaRAlg.control_no_schur` and
-  `control_sylvester`, proved false at rational points; `review/MustFail1309.lean` breaks the other 32 theorems
-  (35 errors); `review/numeric_1309.py` checks (a), the Sylvester step and (c) on 50 random draws (m, n ≤ 9) by numpy,
-  with `--mutate=drop_schur`, `swap_Gh` and `t11_for_tilde` each exiting 1; every theorem uses only propext,
-  Classical.choice and Quot.sound (`review/Axioms1309.lean`).
-- Row 40, proved in #1311 (`lean/DSS/BorderedJacobi.lean`), over ℝ and any finite index type. `bordered_det`: det [[A, b],
-  [cᵀ, 0]] = −cᵀ adj(A) b for every square A, singular or not; `bordered_det_of_unit` is the case det A ≠ 0 by the Schur
-  complement, and the general case follows because the identity holds on {A + s·1 invertible}, whose complement is the
-  finite root set of the monic polynomial charpoly(−A), and both sides are continuous in s (Mathlib's matrix determinant
-  lemma needs a unit determinant; its adjugate version is a TODO there). `hasDerivAt_det`: Jacobi's formula (det M)′ =
-  tr(adj M · M′) for a path differentiable at a point, from the permutation expansion and `HasDerivAt.fun_finsetProd`.
-  `adjugate_rankone`: if ker A = ℝ t with t ≠ 0, then adj A = t wᵀ. `det_J`: for M(0) t = 0, ker M(0) = ℝ t and b =
-  −k M′(0) t, det J = k (c · t) (det M)′(0), which is the note's displayed formula with k = 2π/Δ² and c = e_p.
-  `det_J_factor`: if det M(s) = s (s − l) g(s) with g differentiable at 0, det J = −k (c · t) l g(0); `det_J_eq_zero_iff`:
-  for k, c · t and g(0) all non-zero, J is singular exactly when l = 0. That is the note's "J becomes singular exactly
-  when a root of det M reaches the translation root", with the "generic, Jordan-type" condition g(0) ≠ 0 stated. Not in
-  Lean: that the matrices of `dss_ell.py` satisfy (R1)–(R4) (the note checks them numerically, §1), and that J's
-  smallest singular value carries the factor (the note says the determinant does not say which one does). Controls:
-  `control_bordered_sign`, `control_jacobi_no_adj`, `control_detJ_sign`, each proved false at a rational point;
-  `review/MustFail1311.lean` breaks the seven other theorems (7 errors); `review/numeric_1311.py` checks the bordered
-  determinant (singular and generic A), Jacobi's formula, the rank-one adjugate and det J on 60 random draws (n ≤ 8) by
-  numpy, with `--mutate=sign_b`, `bordered_plus`, `drop_adj` and `drop_ct` each exiting 1; every theorem uses only propext,
-  Classical.choice and Quot.sound (`review/Axioms1311.lean`).
-- Row 41, proved in #1311 (`lean/DSS/CssConstraint.lean`). With E1–E4 as the note writes them (G = (n − 1) c (b − 1)) and
-  M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²): `jet_M` says x M′ = −(n − 1) b M in jet variables (the derivatives of
-  b, c, p, m at a point as numbers satisfying E1–E4, with x, x − c, x + c non-zero) and `hasDerivAt_Mc` for fields
+- Row 27, proved in #1309 (`lean/DSS/LemmaRAlg.lean`, `LemmaRLocal.lean`, `LemmaRJac.lean`), under (H_6a^M)'s formal
+  list and T_HH invertible, as the note's proof assumes. (a) `det_T_eq`: det T = det T_HH · det T̃ for matrices on
+  `Fin m ⊕ Fin n`, and `schur_equiv` the same invertibility for continuous linear maps on E × F, E and F
+  finite-dimensional (`EuclideanSpace ℝ (Fin m)` is one). (b) `graph_exists`: near 0 the set {Φ_H = 0} is the graph of a
+  C¹ map h with h(0) = 0 and h′(0) = −T_HH⁻¹ T_H1, by the inverse function theorem on (s₁, s_H) ↦ (s₁, Φ_H s);
+  `tau_exists`: τ(x) = Φ₁(x, h x) is C¹ with τ(0) = 0 and τ′(0) = T̃, equals Φ₁ on the graph, and vanishes only at 0
+  near 0. (c) `lemmaR_jacobian`: for a differentiable f^r with r_H(p, f^r(p)) = 0 near p₀ and Ŝ(p₀, f₀) = 0, the
+  derivative of p ↦ r₁(p, f^r(p)) is T̃ (I − G h′)⁻¹ J_s with G = ∂_fŜ₁ (∂_fŜ_H)⁻¹ and J_s = ∂_pŜ₁ − G ∂_pŜ_H;
+  `lemmaR_part3` the same for the Schur complement of K = T DŜ; `simple_iff` the zero is simple for one iff for the
+  other; `constraint_equiv` and `LemmaRAlg.sylvester_unit` give D − h′B = (I − h′G) D, so f^r exists exactly when I − G
+  h′ is invertible. Scope of part 1: `lemmaR_part1_local` and `part1_local_u` prove, for Ŝ continuous at a zero, that
+  for u near it r(u) = 0 iff Ŝ(u) = 0 and, on {r_H = 0}, r₁ = 0 iff Ŝ₁ = 0. On a whole box this is `part1_box` and needs
+  "Φ s = 0 only if s = 0" as an added hypothesis; `counterexample_global` (Φ(x, y) = (x − x³, y), C^∞, Φ(0) = 0, DΦ(0) =
+  id, Φ(1, 0) = 0) shows the formal list does not give it. Controls: `LemmaRAlg.control_no_schur` and
+  `control_sylvester`, proved false at rational points; `review/MustFail1309.lean` breaks the other 32 theorems (35
+  errors); `review/numeric_1309.py` checks (a), the Sylvester step and (c) on 50 random draws (m, n ≤ 9) by numpy, with
+  `--mutate=drop_schur`, `swap_Gh` and `t11_for_tilde` each exiting 1; every theorem uses only propext, Classical.choice
+  and Quot.sound (`review/Axioms1309.lean`).
+- Row 40, proved in #1311 (`lean/DSS/BorderedJacobi.lean`), over ℝ and any finite index type. `bordered_det`: det [[A,
+  b], [cᵀ, 0]] = −cᵀ adj(A) b for every square A, singular or not; `bordered_det_of_unit` is the case det A ≠ 0 by the
+  Schur complement, and the general case follows because the identity holds on {A + s·1 invertible}, whose complement is
+  the finite root set of the monic polynomial charpoly(−A), and both sides are continuous in s (Mathlib's matrix
+  determinant lemma needs a unit determinant; its adjugate version is a TODO there). `hasDerivAt_det`: Jacobi's formula
+  (det M)′ = tr(adj M · M′) for a path differentiable at a point, from the permutation expansion and
+  `HasDerivAt.fun_finsetProd`. `adjugate_rankone`: if ker A = ℝ t with t ≠ 0, then adj A = t wᵀ. `det_J`: for M(0) t =
+  0, ker M(0) = ℝ t and b = −k M′(0) t, det J = k (c · t) (det M)′(0), which is the note's displayed formula with k =
+  2π/Δ² and c = e_p. `det_J_factor`: if det M(s) = s (s − l) g(s) with g differentiable at 0, det J = −k (c · t) l g(0);
+  `det_J_eq_zero_iff`: for k, c · t and g(0) all non-zero, J is singular exactly when l = 0. That is the note's "J
+  becomes singular exactly when a root of det M reaches the translation root", with the "generic, Jordan-type" condition
+  g(0) ≠ 0 stated. Not in Lean: that the matrices of `dss_ell.py` satisfy (R1)–(R4) (the note checks them numerically,
+  §1), and that J's smallest singular value carries the factor (the note says the determinant does not say which one
+  does). Controls: `control_bordered_sign`, `control_jacobi_no_adj`, `control_detJ_sign`, each proved false at a
+  rational point; `review/MustFail1311.lean` breaks the seven other theorems (7 errors); `review/numeric_1311.py` checks
+  the bordered determinant (singular and generic A), Jacobi's formula, the rank-one adjugate and det J on 60 random
+  draws (n ≤ 8) by numpy, with `--mutate=sign_b`, `bordered_plus`, `drop_adj` and `drop_ct` each exiting 1; every
+  theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1311.lean`).
+- Row 41, proved in #1311 (`lean/DSS/CssConstraint.lean`). With E1–E4 as the note writes them (G = (n − 1) c (b − 1))
+  and M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²): `jet_M` says x M′ = −(n − 1) b M in jet variables (the derivatives
+  of b, c, p, m at a point as numbers satisfying E1–E4, with x, x − c, x + c non-zero) and `hasDerivAt_Mc` for fields
   differentiable at x, with `HasDerivAt`. `jet_K` and `hasDerivAt_Kc`: c (p − m)/x − (p + m) has derivative 0. The note
   (`brady_map.py` check 2) states this at n = 2; sympy and Lean give it for every n, with b free. Controls:
   `control_jet_M_sign` and `control_jet_K_const`, proved false at n = 2, x = 1, b = 3, c = m = 0, p = 1;
@@ -344,146 +356,157 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   with n symbolic, that the jet formulas equal the chain rule, and the control point, with `--mutate=sign`,
   `drop_coupling`, `swap_xc` and `jet_drop` each exiting 1; every theorem uses only propext, Classical.choice and
   Quot.sound (`review/Axioms1311b.lean`).
-- Row 48, proved in #1312 (`lean/DSS/WeakDirections.lean`), over ℝ and any finite index type. Mathlib has no singular values,
-  so the right singular vectors vᵢ of J are the orthonormal eigenbasis of JᵀJ (`Matrix.IsHermitian.eigenvectorBasis`), σᵢ² its
-  eigenvalues (`lam_pos`: all positive for J invertible), σᵢ = `sv J i`, unsorted, and σ₁ = `sigmaMin J` the smallest.
-  `rowNorm_sq`: ‖eᵀ J⁻¹‖² = Σᵢ (vᵢ · e)²/σᵢ² (by (JᵀJ)⁻¹ = J⁻¹ J⁻ᵀ and Parseval in the eigenbasis). `weak_bound`: for any
-  finset S of directions with σᵢ ≤ s on S and V their span, |P_V e| ≤ s ‖eᵀ J⁻¹‖, where P_V e = `projV J S e` is the
-  orthogonal projection (`projV_mem`, `projV_orth`; `weak_bound_div` is the note's "‖e_Δᵀ J⁻¹‖ ≥ |P_V e_Δ|/σ₄"). It takes S
-  of any size and any s bounding S's singular values; the note's case is S the four weakest and s = σ₄, and the proof
-  does not use that S holds the smallest ones. `sigmaMin_le`: for |e| = 1, σ₁(J) ‖eᵀ J⁻¹‖ ≤ 1, from the same sum with every
-  σᵢ ≥ σ₁. `grip_invariant`: for T invertible with eᵀ T = eᵀ, eᵀ (J T)⁻¹ = eᵀ J⁻¹ (S6 of the note). `reparam_bound`: σ₁(J T) ≤
-  s/|P_V e| when P_V e ≠ 0, the note's "no reparameterization of the horizon data can lift the smallest σ above the old σ₄
-  by more than 0.03%": with |P_V e|² = 0.99949 the factor 1/|P_V e| − 1 is 0.0255% (`numeric_1312.py` (f)). Not in Lean: that
-  number (#694) and the four weak σ of the horizon Jacobian; that the rows are unchanged (a change F → S F replaces J by
-  S J, and the bound is then the one for S J); for a nonlinear change of unknowns z(y) with z_Δ = y_Δ, T is its Jacobian,
-  so the statement holds at a point, as the note says. Controls: `control_grip` (without eᵀ T = eᵀ the row changes: J = 1,
-  T = diag(2, 1)), `control_weak_half` and `control_sigmaMin_half` (the bounds with s/2 and 1/2 are false at J = 1);
-  `review/MustFail1312.lean` breaks the 21 other theorems (22 errors); `review/numeric_1312.py` checks the identity and the
-  bounds exactly over ℚ on J = U diag(σ) Vᵀ with rational orthogonal U, V (equality at e = v_k), with `--mutate=sigma_sq`,
-  `small_s`, `sigma_max`, `keep_T`, `half` and `pct` each exiting 1; every theorem uses only propext, Classical.choice and
-  Quot.sound (`review/Axioms1312.lean`).
+- Row 48, proved in #1312 (`lean/DSS/WeakDirections.lean`), over ℝ and any finite index type. Mathlib has no singular
+  values, so the right singular vectors vᵢ of J are the orthonormal eigenbasis of JᵀJ
+  (`Matrix.IsHermitian.eigenvectorBasis`), σᵢ² its eigenvalues (`lam_pos`: all positive for J invertible), σᵢ =
+  `sv J i`, unsorted, and σ₁ = `sigmaMin J` the smallest. `rowNorm_sq`: ‖eᵀ J⁻¹‖² = Σᵢ (vᵢ · e)²/σᵢ² (by (JᵀJ)⁻¹ = J⁻¹
+  J⁻ᵀ and Parseval in the eigenbasis). `weak_bound`: for any finset S of directions with σᵢ ≤ s on S and V their span,
+  |P_V e| ≤ s ‖eᵀ J⁻¹‖, where P_V e = `projV J S e` is the orthogonal projection (`projV_mem`, `projV_orth`;
+  `weak_bound_div` is the note's "‖e_Δᵀ J⁻¹‖ ≥ |P_V e_Δ|/σ₄"). It takes S of any size and any s bounding S's singular
+  values; the note's case is S the four weakest and s = σ₄, and the proof does not use that S holds the smallest ones.
+  `sigmaMin_le`: for |e| = 1, σ₁(J) ‖eᵀ J⁻¹‖ ≤ 1, from the same sum with every σᵢ ≥ σ₁. `grip_invariant`: for T
+  invertible with eᵀ T = eᵀ, eᵀ (J T)⁻¹ = eᵀ J⁻¹ (S6 of the note). `reparam_bound`: σ₁(J T) ≤ s/|P_V e| when P_V e ≠ 0,
+  the note's "no reparameterization of the horizon data can lift the smallest σ above the old σ₄ by more than 0.03%":
+  with |P_V e|² = 0.99949 the factor 1/|P_V e| − 1 is 0.0255% (`numeric_1312.py` (f)). Not in Lean: that number (#694)
+  and the four weak σ of the horizon Jacobian; that the rows are unchanged (a change F → S F replaces J by S J, and the
+  bound is then the one for S J); for a nonlinear change of unknowns z(y) with z_Δ = y_Δ, T is its Jacobian, so the
+  statement holds at a point, as the note says. Controls: `control_grip` (without eᵀ T = eᵀ the row changes: J = 1, T =
+  diag(2, 1)), `control_weak_half` and `control_sigmaMin_half` (the bounds with s/2 and 1/2 are false at J = 1);
+  `review/MustFail1312.lean` breaks the 21 other theorems (22 errors); `review/numeric_1312.py` checks the identity and
+  the bounds exactly over ℚ on J = U diag(σ) Vᵀ with rational orthogonal U, V (equality at e = v_k), with
+  `--mutate=sigma_sq`, `small_s`, `sigma_max`, `keep_T`, `half` and `pct` each exiting 1; every theorem uses only
+  propext, Classical.choice and Quot.sound (`review/Axioms1312.lean`).
 - Row 43, partly proved in #1312 (`lean/DSS/CentreGauge.lean`), over ℝ, with E1–E4 the equations of `CssConstraint.lean`
-  (`CssConstraint.Eqs`). `eqs_scale` and `solves_scale` (Lemma B3.2): if (p, m, b, c) solves E1–E4 at x/λ, then
-  (p, m, b, λ c)(x/λ) solves them at x, for λ ≠ 0 and every n, in jet variables (derivatives b′/λ, c′, p′/λ, m′/λ) and for fields
-  differentiable at the point (`HasDerivAt.scomp`). `centreMat`, `indicial_pow`, `det_centreMat` (Lemma B3.3's 2 × 2 system):
-  at the centre c = 1, b = 1, G = 0, and with the terms that raise the power of x dropped, E3 reads −x p′ + p − (n/2)(p + m) = 0
-  and E4 reads x m′ − m + (n/2)(p + m) = 0; on x^j (α, β) they give the matrix [[1 − j − n/2, −n/2], [n/2, j − 1 + n/2]],
-  with determinant −(j − 1)(j − 1 + n), invertible exactly when j ≠ 1 and n ≠ 1 − j (`centreMat_invertible_iff`), and at
-  j = 1 (n ≠ 0) the kernel α = −β, the free datum p₁ = −m₁ (`centreMat_one_ker`). `coeff_mem` (`lean/DSS/CentreSeries.lean`, the induction of Lemma B3.3, over a field K of characteristic 0 and formal power
-  series): let b, c, p, m ∈ K⟦X⟧ solve E1–E4 (`Sol`, with G = (n − 1) c (b − 1) and `PowerSeries.derivative`) with b₀ = c₀ = 1,
-  p₀ = m₀ = 0, p₁ = a, m₁ = −a, b₁ = c₁ = 0 (for n ≠ 0, 1 and b₀ = c₀ = 1 the equations at orders 0 and 1 force the others:
-  `data_of_sol`; `coeff_mem_gauge` is `coeff_mem` with only b₀ = c₀ = 1, n ≠ 0, 1 and a = p₁), and n + k ≠ 0 for k < J. Then for every j ≤ J, b_j, c_j, p_j, m_j lie in the
-  ℚ-algebra generated by n, a and the inverses (n + k)⁻¹, k < j: polynomials in the datum a with coefficients rational in n and
-  poles only at n = −k, k < j, that is n = 0 and n = 1 − j′ for 2 ≤ j′ ≤ j, the note's statement. `step` is one order: at j = k + 2
-  the coefficient of E2 gives (n + (k + 1)) b_j = (middle terms of lower order), E1 gives j c_j = (n − 1)(b_j + ...), and E3, E4 give
-  the 2 × 2 system with the matrix of `centreMat n j`, solved by `solve2` with the determinant −(j − 1)(j − 1 + n), a unit in the
-  algebra. The coefficient equations come from `coeff_mul_split` (the end terms and the middle of a Cauchy product), `coeff_X_d`,
-  `coeff_XX_d` and `coeff_X_c_d`. **Not proved:** the existence of the formal solution (assumed; the recursion constructs it,
-  since the matrices are invertible), the θ-harmonics and ω of the M-harmonic model, and that the formal series of Proposition 1
-  is the expansion of this solution at n = ∞. `review/sympy_1312d.py` solves E1–E4 order by order for symbolic n and a through
-  order 6, checks that the residuals vanish, that the determinants are −(j − 1)(j − 1 + n), and that every pole of the order-j
-  coefficients is at n = −k with k < j: the poles found are odd, n = −1 at orders 2 and 3, −3 at 4 and 5, −5 at 6, so the bound
-  n = 1 − j is attained at even orders only, as the note's check for M = 1 says ("only the poles n = −1 and −3, spacing 2");
-  Lean proves the bound, not the absence of the poles at even n = −k. **Discrepancy with the note, corrected:** the operators
-  printed in the proof of B3.3 had the signs of their lower-order terms flipped, "−x p_x − p + (n/2)(p + m)" and
-  "x m_x + m − (n/2)(p + m)", whose determinant on x^j is −(j + 1)(j + 1 − n) (`det_note_printed`, `control_note_printed`,
-  `sympy_1312.py` (d)), not the stated −(j − 1)(j − 1 + n). E3 and E4 of proof/C_selection.md §1 give the stated one, and
-  the note now prints those operators; the lemma was right. Controls:
-  `control_scale_no_c` (without the factor λ on c), `control_det_sign`, `control_note_printed` and, in `CentreSeries.lean`,
-  `control_split_drop` and `control_solve2_plus`; `review/MustFail1312b.lean` breaks the eleven other theorems of `CentreGauge.lean`
-  (14 errors) and `review/MustFail1312d.lean` the twenty-nine of `CentreSeries.lean` (32 errors); `review/sympy_1312.py` checks the scaling on jets and on an exact solution
-  (p = m = 0, b = 1/(1 + K x^(1−n)), c = C(1 + K x^(1−n))), the indicial matrix of E3, E4 and its determinant, with
-  `--mutate=scale_c`, `det_sign`, `swap_coupling` and `printed` each exiting 1, and `sympy_1312d.py` with `--mutate=coupling`
-  and `allowed` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1312b.lean`,
-  `review/Axioms1312d.lean`).
-- Row 46, proved in #1312 (`lean/DSS/ConstantsMonotone.lean`), over ℝ and ℂ, for R′_n = (a n/ln n)^(1/2) with a = κ₁/cos κ > 0.
-  `rhoMax_antitone` (B8 Lemma D): ρ_max(n) = (1 + R′_n)²/n is decreasing; it holds for every n > 1, the note's "n ≥ e" is
-  sufficient, not sharp (`rhoMax_eq`: ρ_max(n) = (1/√n + √(a/ln n))²). `sum_le_at_n0`, `bound_transfer` (Lemma D, second
-  sentence): a sum of terms c_i n^(e_i) with c_i ≥ 0 and e_i ≤ 0 is at most its value at n₀ for n ≥ n₀ > 0, so a bound proved at n₀
-  at every point of a region that does not depend on n holds for every n ≥ n₀. `Rp_sq_le`, `rho_le_rhoMax_n0` (B_chain Lemma
-  D′): with Z_B = a/ln n₀ = R′²_{n₀}/n₀, R′_n² ≤ Z_B n for n ≥ n₀ and (1 + |x|)²/n ≤ ρ_max(n₀) for |x| ≤ R′_n (through
-  `rhoZ_antitone`: (1 + (Z n)^(1/2))²/n is decreasing). `lemmaW` (B8 Lemma W): for a finite sum Σ_{j<J, m<M} p_{jm} ε^j x^m with
-  ε = 1/n, p_{jm} in a normed ℂ-space (vectors or operators), p_{jm} ≠ 0 only for m ≥ m₀ and m − 2j ≤ w (w ∈ ℤ),
-  ‖p(x)‖ ≤ θ^{m₀} X^w Σ_j (Σ_m ‖p_{jm}‖) ρ^j with X = 1 + |x|, θ = |x|/X, ρ = X²/n, for every x and n > 0. Not in Lean: that every
-  bound of `b8m_bounds.py` is a sum of terms c X^a θ^b n^e with e ≤ 0 (the note's claim about the code), and the constants;
-  `numeric_1312c.py` checks Z_B = κ₁/(cos κ ln n₀) = 0.0085 and Z_B cos κ = 0.008120 at κ = 0.3, κ₁ = 0.6, ln n₀ = 73.89 to the
-  digits the note gives. Controls: `control_rhoZ_monotone`, `control_sum_pos_exponent` and `control_W_w_minus_one`;
-  `review/MustFail1312c.lean` breaks the eleven other theorems (11 errors); `review/numeric_1312c.py` checks Lemma W on 300
-  random sums and the tight case, ρ_max on a grid, random sums with e ≤ 0 and Lemma D′'s numbers, with `--mutate=W_minus_one`,
-  `ln_up`, `pos_exponent` and `kappa1` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
+  (`CssConstraint.Eqs`). `eqs_scale` and `solves_scale` (Lemma B3.2): if (p, m, b, c) solves E1–E4 at x/λ, then (p, m,
+  b, λ c)(x/λ) solves them at x, for λ ≠ 0 and every n, in jet variables (derivatives b′/λ, c′, p′/λ, m′/λ) and for
+  fields differentiable at the point (`HasDerivAt.scomp`). `centreMat`, `indicial_pow`, `det_centreMat` (Lemma B3.3's 2
+  × 2 system): at the centre c = 1, b = 1, G = 0, and with the terms that raise the power of x dropped, E3 reads −x p′ +
+  p − (n/2)(p + m) = 0 and E4 reads x m′ − m + (n/2)(p + m) = 0; on x^j (α, β) they give the matrix [[1 − j − n/2,
+  −n/2], [n/2, j − 1 + n/2]], with determinant −(j − 1)(j − 1 + n), invertible exactly when j ≠ 1 and n ≠ 1 − j
+  (`centreMat_invertible_iff`), and at j = 1 (n ≠ 0) the kernel α = −β, the free datum p₁ = −m₁ (`centreMat_one_ker`).
+  `coeff_mem` (`lean/DSS/CentreSeries.lean`, the induction of Lemma B3.3, over a field K of characteristic 0 and formal
+  power series): let b, c, p, m ∈ K⟦X⟧ solve E1–E4 (`Sol`, with G = (n − 1) c (b − 1) and `PowerSeries.derivative`) with
+  b₀ = c₀ = 1, p₀ = m₀ = 0, p₁ = a, m₁ = −a, b₁ = c₁ = 0 (for n ≠ 0, 1 and b₀ = c₀ = 1 the equations at orders 0 and 1
+  force the others: `data_of_sol`; `coeff_mem_gauge` is `coeff_mem` with only b₀ = c₀ = 1, n ≠ 0, 1 and a = p₁), and n +
+  k ≠ 0 for k < J. Then for every j ≤ J, b_j, c_j, p_j, m_j lie in the ℚ-algebra generated by n, a and the inverses (n +
+  k)⁻¹, k < j: polynomials in the datum a with coefficients rational in n and poles only at n = −k, k < j, that is n = 0
+  and n = 1 − j′ for 2 ≤ j′ ≤ j, the note's statement. `step` is one order: at j = k + 2 the coefficient of E2 gives (n
+  + (k + 1)) b_j = (middle terms of lower order), E1 gives j c_j = (n − 1)(b_j + ...), and E3, E4 give the 2 × 2 system
+  with the matrix of `centreMat n j`, solved by `solve2` with the determinant −(j − 1)(j − 1 + n), a unit in the
+  algebra. The coefficient equations come from `coeff_mul_split` (the end terms and the middle of a Cauchy product),
+  `coeff_X_d`, `coeff_XX_d` and `coeff_X_c_d`. **Not proved:** the existence of the formal solution (assumed; the
+  recursion constructs it, since the matrices are invertible), the θ-harmonics and ω of the M-harmonic model, and that
+  the formal series of Proposition 1 is the expansion of this solution at n = ∞. `review/sympy_1312d.py` solves E1–E4
+  order by order for symbolic n and a through order 6, checks that the residuals vanish, that the determinants are −(j −
+  1)(j − 1 + n), and that every pole of the order-j coefficients is at n = −k with k < j: the poles found are odd, n =
+  −1 at orders 2 and 3, −3 at 4 and 5, −5 at 6, so the bound n = 1 − j is attained at even orders only, as the note's
+  check for M = 1 says ("only the poles n = −1 and −3, spacing 2"); Lean proves the bound, not the absence of the poles
+  at even n = −k. **Discrepancy with the note, corrected:** the operators printed in the proof of B3.3 had the signs of
+  their lower-order terms flipped, "−x p_x − p + (n/2)(p + m)" and "x m_x + m − (n/2)(p + m)", whose determinant on x^j
+  is −(j + 1)(j + 1 − n) (`det_note_printed`, `control_note_printed`, `sympy_1312.py` (d)), not the stated −(j − 1)(j −
+  1 + n). E3 and E4 of proof/C_selection.md §1 give the stated one, and the note now prints those operators; the lemma
+  was right. Controls: `control_scale_no_c` (without the factor λ on c), `control_det_sign`, `control_note_printed` and,
+  in `CentreSeries.lean`, `control_split_drop` and `control_solve2_plus`; `review/MustFail1312b.lean` breaks the eleven
+  other theorems of `CentreGauge.lean` (14 errors) and `review/MustFail1312d.lean` the twenty-nine of
+  `CentreSeries.lean` (32 errors); `review/sympy_1312.py` checks the scaling on jets and on an exact solution (p = m =
+  0, b = 1/(1 + K x^(1−n)), c = C(1 + K x^(1−n))), the indicial matrix of E3, E4 and its determinant, with
+  `--mutate=scale_c`, `det_sign`, `swap_coupling` and `printed` each exiting 1, and `sympy_1312d.py` with
+  `--mutate=coupling` and `allowed` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
+  (`review/Axioms1312b.lean`, `review/Axioms1312d.lean`).
+- Row 46, proved in #1312 (`lean/DSS/ConstantsMonotone.lean`), over ℝ and ℂ, for R′_n = (a n/ln n)^(1/2) with a = κ₁/cos
+  κ > 0. `rhoMax_antitone` (B8 Lemma D): ρ_max(n) = (1 + R′_n)²/n is decreasing; it holds for every n > 1, the note's "n
+  ≥ e" is sufficient, not sharp (`rhoMax_eq`: ρ_max(n) = (1/√n + √(a/ln n))²). `sum_le_at_n0`, `bound_transfer` (Lemma
+  D, second sentence): a sum of terms c_i n^(e_i) with c_i ≥ 0 and e_i ≤ 0 is at most its value at n₀ for n ≥ n₀ > 0, so
+  a bound proved at n₀ at every point of a region that does not depend on n holds for every n ≥ n₀. `Rp_sq_le`,
+  `rho_le_rhoMax_n0` (B_chain Lemma D′): with Z_B = a/ln n₀ = R′²_{n₀}/n₀, R′_n² ≤ Z_B n for n ≥ n₀ and (1 + |x|)²/n ≤
+  ρ_max(n₀) for |x| ≤ R′_n (through `rhoZ_antitone`: (1 + (Z n)^(1/2))²/n is decreasing). `lemmaW` (B8 Lemma W): for a
+  finite sum Σ_{j<J, m<M} p_{jm} ε^j x^m with ε = 1/n, p_{jm} in a normed ℂ-space (vectors or operators), p_{jm} ≠ 0
+  only for m ≥ m₀ and m − 2j ≤ w (w ∈ ℤ), ‖p(x)‖ ≤ θ^{m₀} X^w Σ_j (Σ_m ‖p_{jm}‖) ρ^j with X = 1 + |x|, θ = |x|/X, ρ =
+  X²/n, for every x and n > 0. Not in Lean: that every bound of `b8m_bounds.py` is a sum of terms c X^a θ^b n^e with e ≤
+  0 (the note's claim about the code), and the constants; `numeric_1312c.py` checks Z_B = κ₁/(cos κ ln n₀) = 0.0085 and
+  Z_B cos κ = 0.008120 at κ = 0.3, κ₁ = 0.6, ln n₀ = 73.89 to the digits the note gives. Controls:
+  `control_rhoZ_monotone`, `control_sum_pos_exponent` and `control_W_w_minus_one`; `review/MustFail1312c.lean` breaks
+  the eleven other theorems (11 errors); `review/numeric_1312c.py` checks Lemma W on 300 random sums and the tight case,
+  ρ_max on a grid, random sums with e ≤ 0 and Lemma D′'s numbers, with `--mutate=W_minus_one`, `ln_up`, `pos_exponent`
+  and `kappa1` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
   (`review/Axioms1312c.lean`).
-- Row 42, proved in #1313 (`lean/DSS/OrderCounting.lean`), over ℝ and ℤ, on an abstract index set. A predicate "different" `D k h` on
-  pairs (k, h), k ∈ ℕ, h ∈ ℤ, |h| ≤ k, h ≡ k (mod 2), that holds for one of the note's three reasons (`Reasons`: (i) h is
-  outside the space, odd |h| ≥ M + 2 or even |h| ≥ M + 3; (ii) a different factor (k₁, h₁), k₁ < k, the other factors having
-  total order k − k₁ ≥ |h − h₁|; (iii) a tuned term, k = k′ + k″, with a different (k′, μ) and k″ ≥ |h − μ|, or the mirror, a
-  different (k″, h − μ) and k′ ≥ |μ|) satisfies `order_bound` (k + |h| ≥ T if outside forces 2|h| ≥ T, by strong induction on
-  k), hence `lemmaO`: k ≥ 2M + 4 − |h|, and `lemmaO_trunc`: k ≥ 2M + 2 − |h| for `amp_trunc.py` (its even harmonics stop at
-  M − 1, so the first one outside is M + 1). Read off it: `sigma_same` (σ_j^{[M]} = σ_j for j ≤ M, σ_j at k = 2j + 1, h = 1),
-  `sigma_same_trunc` (j < M, so σ_M is the first that can change in `amp_trunc.py`) and `f_same` (f_ν^{(k)} for k ≤ 2M + 2 − ν).
-  `lemmaL`: in a product of factors (k_i, h_i) of total order k < 2M + 4 at most one factor is different (each has k_i ≥ M + 2,
-  `order_ge`); `lemmaL_threshold` is the note's case k = 2M + 4 − |h|, h = Σ h_i ≠ 0; `lemmaL_linear`: for coefficients A, B with "different" meaning A ≠ B, the two
-  products are equal or differ by one factor's difference times the common factors (`prod_sub_prod_one`). `lemmaC`: for s in a complete normed
-  space with ‖δ_{j+1}‖ ≤ κ ‖δ_j‖, 0 ≤ κ < 1, s converges and ‖s_∞ − s₁‖ ≤ κ/(1 − κ) ‖s₁ − s₀‖ (`lemmaC_M` in the note's
-  indexing, s₇ and δ₅; `lemmaC_sup` for sup bounds D_M, with the uniform tail D₅ κ^j/(1 − κ)). `hasDerivAt_tuned`, `identityH`:
-  for a tuned path f(λ) (Ŝ_H(λ, f(λ)) = 0 near [0, 1], differentiable) with ∂_f Ŝ_H invertible, d/dλ Ŝ₁(λ, f(λ)) = G(λ), G the
-  note's Schur complement ∂_λŜ₁ − ∂_fŜ₁ (∂_fŜ_H)⁻¹ ∂_λŜ_H, and s¹ − s⁰ = ∫₀¹ G; `identityH_ftc` is g(1) − g(0) = ∫₀¹ g′.
-  Two points where Lean's statement is sharper than the note's text. (1) The note's step (ii) says "by induction"; a strong
-  induction needs k₁ < k, which the note does not state, and a factor of order 0 (the constants c₀ of the background, as in
-  c₀σ_{M+2}) allows (k₁, h₁) = (k, h). With k₁ ≤ k the claim is false (`order_bound_control_le`: D = {(0, 0)} meets every
-  other hypothesis). In the expansion the same-order unknown is fixed by lower orders and the tuning, which is reason (iii);
-  `Reasons` states that as k₁ < k. (iii) has the same shape as (ii) (a different factor of order k′ and the others of order
-  k″ ≥ |h − μ|). (2) Lemma L's second sentence (Δσ_{M+1} is a real-linear functional of y^{(M+2)}_{±(M+2)}) needs the
-  expansion, and only its product-level core, "at most one factor differs" and the linearity of a product's difference in it, is proved here; `lemmaL_control_zero` shows the
-  restriction h ≠ 0 is needed (at h = 0, k = 2M + 4: (M + 2, M + 2) and (M + 2, −(M + 2)) both differ). Lemma C is true
-  without (T3) in a complete space; (T3) only says the limit is the untruncated s_∞. Identity H takes the tuned path as
-  given (the implicit function theorem gives it locally; its continuation over [0, 1] is what "(H_T) holds along the path"
-  assumes), and G(0) = 0 is not proved. Controls: `order_bound_control` (the bound 2M + 5 fails: the threshold is sharp, at
-  (M + 2, M + 2) with M = 1), `order_bound_control_le`, `lemmaL_control_zero`, `lemmaC_control` (κ = 1) and
-  `hasDerivAt_tuned_control` (the Schur term with a plus sign); `review/MustFail1313.lean` breaks the 19 other theorems (20
-  errors); `review/numeric_1313.py` computes the least set closed under the three reasons for M = 1, 3, 5, 7 (its minimum of
-  k + |h| is 2M + 4, or 2M + 2 for `amp_trunc.py`, and it is exactly {k + |h| ≥ 2M + 4}, so the three reasons give nothing
-  beyond the bound), checks Lemma L by brute force, Lemma C on random increments and Identity H by Newton and Gauss–Legendre
-  at 40 digits, with `--mutate=out_low`, `loose_order`, `claim_plus`, `l_with_zero`, `c_kappa`, `h_plus`, `h_noinv`, `h_transpose` and
-  `lin_sign` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1313.lean`).
-- Row 49, proved in #1313 (`lean/DSS/KolExponents.lean`), over ℝ. P(s) = s² + n s + 2n with n = D − 2 (the note's P(s), whose
-  derivation from the Ricci tensor is the note's sympy check): for n ≥ 8, P(s) = 0 exactly at s± = (−n ± √(n² − 8n))/2
-  (`P_eq_zero_iff`, `roots_D` for D ≥ 10; the roots meet only at n = 8, `sPlus_eq_sMinus_iff`). `sPlus_sub_le`: for n ≥ 16,
+- Row 42, proved in #1313 (`lean/DSS/OrderCounting.lean`), over ℝ and ℤ, on an abstract index set. A predicate
+  "different" `D k h` on pairs (k, h), k ∈ ℕ, h ∈ ℤ, |h| ≤ k, h ≡ k (mod 2), that holds for one of the note's three
+  reasons (`Reasons`: (i) h is outside the space, odd |h| ≥ M + 2 or even |h| ≥ M + 3; (ii) a different factor (k₁, h₁),
+  k₁ < k, the other factors having total order k − k₁ ≥ |h − h₁|; (iii) a tuned term, k = k′ + k″, with a different (k′,
+  μ) and k″ ≥ |h − μ|, or the mirror, a different (k″, h − μ) and k′ ≥ |μ|) satisfies `order_bound` (k + |h| ≥ T if
+  outside forces 2|h| ≥ T, by strong induction on k), hence `lemmaO`: k ≥ 2M + 4 − |h|, and `lemmaO_trunc`: k ≥ 2M + 2 −
+  |h| for `amp_trunc.py` (its even harmonics stop at M − 1, so the first one outside is M + 1). Read off it:
+  `sigma_same` (σ_j^{[M]} = σ_j for j ≤ M, σ_j at k = 2j + 1, h = 1), `sigma_same_trunc` (j < M, so σ_M is the first
+  that can change in `amp_trunc.py`) and `f_same` (f_ν^{(k)} for k ≤ 2M + 2 − ν). `lemmaL`: in a product of factors
+  (k_i, h_i) of total order k < 2M + 4 at most one factor is different (each has k_i ≥ M + 2, `order_ge`);
+  `lemmaL_threshold` is the note's case k = 2M + 4 − |h|, h = Σ h_i ≠ 0; `lemmaL_linear`: for coefficients A, B with
+  "different" meaning A ≠ B, the two products are equal or differ by one factor's difference times the common factors
+  (`prod_sub_prod_one`). `lemmaC`: for s in a complete normed space with ‖δ_{j+1}‖ ≤ κ ‖δ_j‖, 0 ≤ κ < 1, s converges and
+  ‖s_∞ − s₁‖ ≤ κ/(1 − κ) ‖s₁ − s₀‖ (`lemmaC_M` in the note's indexing, s₇ and δ₅; `lemmaC_sup` for sup bounds D_M, with
+  the uniform tail D₅ κ^j/(1 − κ)). `hasDerivAt_tuned`, `identityH`: for a tuned path f(λ) (Ŝ_H(λ, f(λ)) = 0 near [0,
+  1], differentiable) with ∂_f Ŝ_H invertible, d/dλ Ŝ₁(λ, f(λ)) = G(λ), G the note's Schur complement ∂_λŜ₁ − ∂_fŜ₁
+  (∂_fŜ_H)⁻¹ ∂_λŜ_H, and s¹ − s⁰ = ∫₀¹ G; `identityH_ftc` is g(1) − g(0) = ∫₀¹ g′. Two points where Lean's statement is
+  sharper than the note's text. (1) The note's step (ii) says "by induction"; a strong induction needs k₁ < k, which the
+  note does not state, and a factor of order 0 (the constants c₀ of the background, as in c₀σ_{M+2}) allows (k₁, h₁) =
+  (k, h). With k₁ ≤ k the claim is false (`order_bound_control_le`: D = {(0, 0)} meets every other hypothesis). In the
+  expansion the same-order unknown is fixed by lower orders and the tuning, which is reason (iii); `Reasons` states that
+  as k₁ < k. (iii) has the same shape as (ii) (a different factor of order k′ and the others of order k″ ≥ |h − μ|). (2)
+  Lemma L's second sentence (Δσ_{M+1} is a real-linear functional of y^{(M+2)}_{±(M+2)}) needs the expansion, and only
+  its product-level core, "at most one factor differs" and the linearity of a product's difference in it, is proved
+  here; `lemmaL_control_zero` shows the restriction h ≠ 0 is needed (at h = 0, k = 2M + 4: (M + 2, M + 2) and (M + 2,
+  −(M + 2)) both differ). Lemma C is true without (T3) in a complete space; (T3) only says the limit is the untruncated
+  s_∞. Identity H takes the tuned path as given (the implicit function theorem gives it locally; its continuation over
+  [0, 1] is what "(H_T) holds along the path" assumes), and G(0) = 0 is not proved. Controls: `order_bound_control` (the
+  bound 2M + 5 fails: the threshold is sharp, at (M + 2, M + 2) with M = 1), `order_bound_control_le`,
+  `lemmaL_control_zero`, `lemmaC_control` (κ = 1) and `hasDerivAt_tuned_control` (the Schur term with a plus sign);
+  `review/MustFail1313.lean` breaks the 19 other theorems (20 errors); `review/numeric_1313.py` computes the least set
+  closed under the three reasons for M = 1, 3, 5, 7 (its minimum of k + |h| is 2M + 4, or 2M + 2 for `amp_trunc.py`, and
+  it is exactly {k + |h| ≥ 2M + 4}, so the three reasons give nothing beyond the bound), checks Lemma L by brute force,
+  Lemma C on random increments and Identity H by Newton and Gauss–Legendre at 40 digits, with `--mutate=out_low`,
+  `loose_order`, `claim_plus`, `l_with_zero`, `c_kappa`, `h_plus`, `h_noinv`, `h_transpose` and `lin_sign` each exiting
+  1; every theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1313.lean`).
+- Row 49, proved in #1313 (`lean/DSS/KolExponents.lean`), over ℝ. P(s) = s² + n s + 2n with n = D − 2 (the note's P(s),
+  whose derivation from the Ricci tensor is the note's sympy check): for n ≥ 8, P(s) = 0 exactly at s± = (−n ± √(n² −
+  8n))/2 (`P_eq_zero_iff`, `roots_D` for D ≥ 10; the roots meet only at n = 8, `sPlus_eq_sMinus_iff`). `sPlus_sub_le`:
+  for n ≥ 16,
   |s₊ + 2 + 4/n + 16/n² + 80/n³| ≤ 1032/n⁴ (from (a − s₊)(a + n + s₊) = P(a) and P(a) = 448/n³ + 896/n⁴ + 2560/n⁵ + 6400/n⁶ at
-  a = −2 − 4/n − 16/n² − 80/n³), so `sPlus_asymptotic`: s₊ = −2 − 4/n − 16/n² − 80/n³ + O(n⁻⁴) as n → ∞; the next coefficient
-  is −448 (`review/sympy_1313.py`, not in Lean). `P_div_tendsto`: P(s)/n → s + 2 at fixed s. Controls: `roots_control` (n < 8),
-  `sPlus_asymptotic_control` (79 for 80) and `P_div_tendsto_control`; `review/MustFail1313b.lean` breaks the 13 other theorems
-  (15 errors); `review/sympy_1313.py` expands s₊ by sympy and by the fixed point s = −2 − s²/n to n⁻⁹, checks the bound and the
-  limit −448 in mpmath, with `--mutate=coef80`, `bound_small` and `limit_s` exiting 1 (and five more for rows 50–51); every
-  theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1313b.lean`).
-- Row 50, proved in #1313 (`lean/DSS/KellerSegel.lean`), over ℝ, for D > 2. The equations are transcribed, not derived: the profile
-  equation S″ = αS − DS² + xS′(1 − S) − (D + 1)S′/x of `solver/harmony/brownian/sp_bvp2.py` (SC02 (97)), which is the
-  residual of the note's `explicit_profile.py` at α = 2, and the linearization of `linearization_check.py` (both in the raw-data
-  folder `AC23-sprite1/`, read at commit e31035b; the scripts are not in this repository). `hasDerivAt_S0`, `hasDerivAt_S1`,
-  `hasDerivAt_S2`: S₀ = 4/(D − 2 + x²) has derivatives S₀′, S₀″, S₀‴ of the closed forms. `profile_eq`: S₀ solves the profile
-  equation at α = 2 for x ≠ 0 (at x = 0 the term S′/x is 0/0, which Lean divides to 0; the equation holds there as a limit, not
-  literally); `profile_residual`: at a general α the residual is −(α − 2) S₀, so α = 2 is forced. `crossing`,
-  `crossing_unique`: S₀(0) = 2z/D holds exactly at z = 2D/(D − 2), with S₀′(0) = 0 (`S0_zero`); `x2S0_tendsto`: x² S₀ → 4, the
-  decay A x^(−α) with α = 2. `hasDerivAt_psi`, `hasDerivAt_psi1`, `psi_eq`: ψ_g = 2S₀ + xS₀′ = 8(D − 2)/q² with the derivatives
-  used; `linRes_eq`: the linearized residual of ψ_g at λ is −2(λ − 1)ψ_g, so `linRes_one` it solves the equation at λ = 1 and
-  `linRes_not_solution` at λ = 1.3 the residual is −(24/5)(D − 2)/q², non-zero, the sympy output of the note's script. The
-  note's "z = 2D/(D − 2) at every D" holds for D > 2 (for D ≤ 2 the profile has a pole on the real axis). Controls:
-  `profile_control` (D for D + 1, the note's `--mutate=geom`), `linRes_control` and `crossing_control`;
-  `review/MustFail1313c.lean` breaks the 17 other theorems (17 errors); `review/sympy_1313.py` recomputes the residuals by sympy,
-  with `--mutate=geom`, `lam13` and `cross` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
-  (`review/Axioms1313c.lean`).
-- Row 51, proved in #1313 (`lean/DSS/FreeFieldFacts.lean`). `C1_ne_zero`: for ω ≠ 0 real, μ odd and s = iμω, none of s + ½,
-  (1 + s)/2 and 1 + s/2 is a pole of Γ, each Γ is differentiable there and non-zero, and C(1, s) = Γ(s + ½)/(Γ((1 + s)/2)
-  Γ(1 + s/2)) ≠ 0 (Lean's Γ is 0 at a pole, so finiteness is stated as "not a pole" and "differentiable"). `C1_eq_Cns`: it is
-  `Proposition2.Cns` at n = 1, so the first fact is the case n = 1 of row 2's `Cns_ne_zero`, which is stated for every n : ℕ, while
-  the paper's Proposition 2 and row 2's text start at n ≥ 2. `binom_series`, `binom_series_zpow`,
-  `binom_series_ge`: Σ_{k ≥ N} C(k, N) λ^(k−N) = (1 − λ)^(−N−1) for ‖λ‖ < 1 in any normed field (from
-  `hasSum_choose_mul_geometric_of_norm_lt_one'`); `half_series`: 2^(N+1) at λ = 1/2, the gain of form A. Not in Lean: that
-  C(1, s) is the light-cone coefficient (`review/sympy_1313.py` checks it against mpmath's ₂F₁ at t = 1 − 10⁻⁴⁰; row 5 proves the
-  connection formula) and the note's numbers at n = 98. Controls: `C1_control` (s = −½, a pole of Γ(s + ½)) and `binom_control`
-  (the power −N); `review/MustFail1313d.lean` breaks the 6 other theorems (6 errors); `review/sympy_1313.py` checks |C(1, iμω)| ≥
-  0.126 for μ = 1, 3, 5, ω = 0.3 … 4 and the series for N = 0 … 9, with `--mutate=kappa2` and `series_N` exiting 1; every theorem
-  uses only propext, Classical.choice and Quot.sound (`review/Axioms1313d.lean`).
+  a = −2 − 4/n − 16/n² − 80/n³), so `sPlus_asymptotic`: s₊ = −2 − 4/n − 16/n² − 80/n³ + O(n⁻⁴) as n → ∞; the next
+  coefficient is −448 (`review/sympy_1313.py`, not in Lean). `P_div_tendsto`: P(s)/n → s + 2 at fixed s. Controls:
+  `roots_control` (n < 8), `sPlus_asymptotic_control` (79 for 80) and `P_div_tendsto_control`;
+  `review/MustFail1313b.lean` breaks the 13 other theorems (15 errors); `review/sympy_1313.py` expands s₊ by sympy and
+  by the fixed point s = −2 − s²/n to n⁻⁹, checks the bound and the limit −448 in mpmath, with `--mutate=coef80`,
+  `bound_small` and `limit_s` exiting 1 (and five more for rows 50–51); every theorem uses only propext,
+  Classical.choice and Quot.sound (`review/Axioms1313b.lean`).
+- Row 50, proved in #1313 (`lean/DSS/KellerSegel.lean`), over ℝ, for D > 2. The equations are transcribed, not derived:
+  the profile equation S″ = αS − DS² + xS′(1 − S) − (D + 1)S′/x of `solver/harmony/brownian/sp_bvp2.py` (SC02 (97)),
+  which is the residual of the note's `explicit_profile.py` at α = 2, and the linearization of `linearization_check.py`
+  (both in the raw-data folder `AC23-sprite1/`, read at commit e31035b; the scripts are not in this repository).
+  `hasDerivAt_S0`, `hasDerivAt_S1`, `hasDerivAt_S2`: S₀ = 4/(D − 2 + x²) has derivatives S₀′, S₀″, S₀‴ of the closed
+  forms. `profile_eq`: S₀ solves the profile equation at α = 2 for x ≠ 0 (at x = 0 the term S′/x is 0/0, which Lean
+  divides to 0; the equation holds there as a limit, not literally); `profile_residual`: at a general α the residual is
+  −(α − 2) S₀, so α = 2 is forced. `crossing`, `crossing_unique`: S₀(0) = 2z/D holds exactly at z = 2D/(D − 2), with
+  S₀′(0) = 0 (`S0_zero`); `x2S0_tendsto`: x² S₀ → 4, the decay A x^(−α) with α = 2. `hasDerivAt_psi`, `hasDerivAt_psi1`,
+  `psi_eq`: ψ_g = 2S₀ + xS₀′ = 8(D − 2)/q² with the derivatives used; `linRes_eq`: the linearized residual of ψ_g at λ
+  is −2(λ − 1)ψ_g, so `linRes_one` it solves the equation at λ = 1 and `linRes_not_solution` at λ = 1.3 the residual is
+  −(24/5)(D − 2)/q², non-zero, the sympy output of the note's script. The note's "z = 2D/(D − 2) at every D" holds for D
+  > 2 (for D ≤ 2 the profile has a pole on the real axis). Controls: `profile_control` (D for D + 1, the note's
+  `--mutate=geom`), `linRes_control` and `crossing_control`; `review/MustFail1313c.lean` breaks the 17 other theorems
+  (17 errors); `review/sympy_1313.py` recomputes the residuals by sympy, with `--mutate=geom`, `lam13` and `cross` each
+  exiting 1; every theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1313c.lean`).
+- Row 51, proved in #1313 (`lean/DSS/FreeFieldFacts.lean`). `C1_ne_zero`: for ω ≠ 0 real, μ odd and s = iμω, none of s +
+  ½, (1 + s)/2 and 1 + s/2 is a pole of Γ, each Γ is differentiable there and non-zero, and C(1, s) = Γ(s + ½)/(Γ((1 +
+  s)/2) Γ(1 + s/2)) ≠ 0 (Lean's Γ is 0 at a pole, so finiteness is stated as "not a pole" and "differentiable").
+  `C1_eq_Cns`: it is `Proposition2.Cns` at n = 1, so the first fact is the case n = 1 of row 2's `Cns_ne_zero`, which is
+  stated for every n : ℕ, while the paper's Proposition 2 and row 2's text start at n ≥ 2. `binom_series`,
+  `binom_series_zpow`, `binom_series_ge`: Σ_{k ≥ N} C(k, N) λ^(k−N) = (1 − λ)^(−N−1) for ‖λ‖ < 1 in any normed field
+  (from `hasSum_choose_mul_geometric_of_norm_lt_one'`); `half_series`: 2^(N+1) at λ = 1/2, the gain of form A. Not in
+  Lean: that C(1, s) is the light-cone coefficient (`review/sympy_1313.py` checks it against mpmath's ₂F₁ at t = 1 −
+  10⁻⁴⁰; row 5 proves the connection formula) and the note's numbers at n = 98. Controls: `C1_control` (s = −½, a pole
+  of Γ(s + ½)) and `binom_control` (the power −N); `review/MustFail1313d.lean` breaks the 6 other theorems (6 errors);
+  `review/sympy_1313.py` checks |C(1, iμω)| ≥ 0.126 for μ = 1, 3, 5, ω = 0.3 … 4 and the series for N = 0 … 9, with
+  `--mutate=kappa2` and `series_N` exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
+  (`review/Axioms1313d.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
@@ -1153,15 +1176,15 @@ which is what "smaller by 1/n" in the proof says.
 
 Not proved for row 7 in this file: the size ε^(3/2)e^(−nΦ) of δb and δc (an input here; `Proposition3Orders.lean`,
 below, proves it from eq:E12 at every WKB order) and the orders of the background (an input, from Proposition 1), the
-transcription of eq:E3 and eq:E4 (the trusted step), uniformity of the tails in the point (x, θ) (the tails are
-fixed as n grows in this file; `Proposition3Bdd.lean`, below, lets them vary with n at one point), the regularity of a₁ and b₁ in (x, θ) (they are chosen point
-by point; their derivatives enter only Q3 and Q4), and the numbers after the proof (consequences (i) and (iii) are in
-`Proposition3Cons.lean`, below). Controls
-proved false: the O(n) system without Φ′ ≠ 0 (`control_slow`), eq:transport with the sign of its θ term flipped as the
-solvability condition (`control_transport_sign`), the exponential of eq:transportsol without the prefactor x/(1 − x)
-(`control_prefactor`) and item 2's expansion with δc of size ε^(1/2)e^(−nΦ) (`control_dc_scale`).
-`review/MustFail1135k.lean` restates all 42 lemmas with breaks under the true proof scripts (51 errors). Every theorem
-uses only propext, Classical.choice and Quot.sound.
+transcription of eq:E3 and eq:E4 (the trusted step), uniformity of the tails in the point (x, θ) (the tails are fixed as
+n grows in this file; `Proposition3Bdd.lean`, below, lets them vary with n at one point), the regularity of a₁ and b₁ in
+(x, θ) (they are chosen point by point; their derivatives enter only Q3 and Q4), and the numbers after the proof
+(consequences (i) and (iii) are in `Proposition3Cons.lean`, below). Controls proved false: the O(n) system without Φ′ ≠
+0 (`control_slow`), eq:transport with the sign of its θ term flipped as the solvability condition
+(`control_transport_sign`), the exponential of eq:transportsol without the prefactor x/(1 − x) (`control_prefactor`) and
+item 2's expansion with δc of size ε^(1/2)e^(−nΦ) (`control_dc_scale`). `review/MustFail1135k.lean` restates all 42
+lemmas with breaks under the true proof scripts (51 errors). Every theorem uses only propext, Classical.choice and
+Quot.sound.
 
 Row 7 with tails that vary with n is *proved in Lean* in `lean/DSS/Proposition3Bdd.lean` with Lean and Mathlib v4.34.1
 (#1305). The leading data of a jet J at a point (x, θ) are fixed: x, ω, Φ′, the amplitudes A, B with their derivatives,
@@ -1204,14 +1227,15 @@ solution as boundedness of the leading-order term at fixed n, while the WKB expa
 Lean statements take the boundedness as their hypothesis. The step also needs n > 2: at n = 2 a bounded fast mode
 allows A₀ ≠ 0 (`control_n2`).
 
-Not proved here: that step, and the factor of about 40 in (i). `Proposition3Orders.lean` (below) carries (iii) to
-every WKB order, so the step left open is the one from a regular solution to bounded terms of its WKB series.
-⟨F²⟩ = 3.7234 for the paper's profile is proved in `Proposition3Mean.lean` (below). For that profile the independent check (raw `I1135-mac/p3c`, numerical evidence) gives
-⟨F²⟩ = 3.7234 and the ratio of maxima 41.48, the same as solver/largeD_fast_transport.py, with the factor along
-single characteristics between 21.76 and 41.80 over 64 values of θ₀. Controls proved false: item 2's remainder without
-ω ≠ 0 (`control_w0`) and with the sign of ⟨F²⟩ flipped (`control_exponent_sign`), (iii) at n = 2 (`control_n2`) and the
-centre limit with x^(n−1) (`control_centre_power`). `review/MustFail1135zb.lean` restates all 30 lemmas with breaks
-under the true proof scripts (36 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+Not proved here: that step, and the factor of about 40 in (i). `Proposition3Orders.lean` (below) carries (iii) to every
+WKB order, so the step left open is the one from a regular solution to bounded terms of its WKB series. ⟨F²⟩ = 3.7234
+for the paper's profile is proved in `Proposition3Mean.lean` (below). For that profile the independent check (raw
+`I1135-mac/p3c`, numerical evidence) gives ⟨F²⟩ = 3.7234 and the ratio of maxima 41.48, the same as
+solver/largeD_fast_transport.py, with the factor along single characteristics between 21.76 and 41.80 over 64 values of
+θ₀. Controls proved false: item 2's remainder without ω ≠ 0 (`control_w0`) and with the sign of ⟨F²⟩ flipped
+(`control_exponent_sign`), (iii) at n = 2 (`control_n2`) and the centre limit with x^(n−1) (`control_centre_power`).
+`review/MustFail1135zb.lean` restates all 30 lemmas with breaks under the true proof scripts (36 errors). Every theorem
+uses only propext, Classical.choice and Quot.sound.
 
 ⟨F²⟩ of a trigonometric polynomial is proved in `lean/DSS/Proposition3Mean.lean` with Mathlib v4.34.1 (#1135).
 
@@ -1963,9 +1987,10 @@ kernels.
 
 **Further out** (all from memory, not checked in this session):
 
-- Lean 4 has at least one verified floating-point interval-arithmetic library (Geoffrey Irving's `interval`, used for his
-  Mandelbrot-set formalization).
-- Isabelle/HOL has Immler's verified ODE solver, which re-checked Tucker's computer-assisted proof of the Lorenz attractor.
+- Lean 4 has at least one verified floating-point interval-arithmetic library (Geoffrey Irving's `interval`, used for
+  his Mandelbrot-set formalization).
+- Isabelle/HOL has Immler's verified ODE solver, which re-checked Tucker's computer-assisted proof of the Lorenz
+  attractor.
 - Coq has Melquiond's CoqInterval.
 
 Only the Isabelle route integrates ODEs inside a prover, as far as is known here. Bringing step (ii) into Lean would be
@@ -1974,11 +1999,12 @@ a research project of its own (row 18 above). The realistic plan is the split ab
 ## 5. Recommended first target
 
 **Done (#1077, Lean and Mathlib v4.34.1).** Rows 1, 17 and 24 are proved in `lean/` (`DSS/InnerConstant.lean`,
-`DSS/Krawczyk.lean`, `DSS/KrawczykN.lean`), with the instances of Theorem A at M = 1 (CAPD's and arb's enclosures), 3 and
-5 decided by the kernel and their controls decided false; every theorem uses only propext, Classical.choice and
+`DSS/Krawczyk.lean`, `DSS/KrawczykN.lean`), with the instances of Theorem A at M = 1 (CAPD's and arb's enclosures), 3
+and 5 decided by the kernel and their controls decided false; every theorem uses only propext, Classical.choice and
 Quot.sound. At M = 3 and 5 the hypotheses are enclosures of the products Y g and Y Dg formed in arb, so they are part of
 `EnclOK`. An independent review (notes/LEAN_REVIEW_1077.md) found no error and its checks are in `lean/review/`. The
-Palomar layout and comparator are not set up. The excited M = 3 zeros (#1079, A_lemmas_M.md §7.1) have instances `M3exc1` and `M3exc2`, decided the same way. The sketches below are kept as written.
+Palomar layout and comparator are not set up. The excited M = 3 zeros (#1079, A_lemmas_M.md §7.1) have instances
+`M3exc1` and `M3exc2`, decided the same way. The sketches below are kept as written.
 
 **Step 0, a warm-up (hours).** Set up one Lake project in the Palomar layout: `Challenge.lean`, `Solution.lean`,
 `comparator.json`, `lean-toolchain` pinned to formal-math's `v4.33.1`. Prove row 1 in it. This exercises the whole
@@ -2114,7 +2140,8 @@ It costs nothing to adopt in Markdown, and it makes a later move to Lean mechani
 - The root README has a "To add a project" recipe (a lakefile, a Mathlib-only `Challenge`, a `Solution`, a Comparator
   configuration, a row in the table). Read with the per-project notices, this is the maintainers' own procedure, not an
   invitation.
-- GitHub metadata, such as whether issues are enabled and who opens pull requests, could not be queried from this session.
+- GitHub metadata, such as whether issues are enabled and who opens pull requests, could not be queried from this
+  session.
 
 The practical route for us is a separate Lean project of our own in the same Palomar layout. Once it has an
 unconditional Challenge/Solution pair, it could be submitted to the [Palomar registry](https://palomar-registry.org/), the

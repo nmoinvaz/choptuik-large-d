@@ -101,9 +101,9 @@ The excited M = 3 zeros (#1079) have instances `M3exc1` and `M3exc2` (with `Wide
 at `CERTIFY_M_NTAY=28 CERTIFY_M_NJAC=16` (branch `feat/certify-excited`). From the repository root, with the raw-data
 repository cloned beside it (`git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw`):
 
-    D=../choptuik-large-d-raw/I1079-macm3/levers/data
-    python3 lean/tools/export_krawczyk.py certM $D/A_M_box_M3x1E2_h1e-12_w1e-13.json M3exc1 lean/DSS/M3exc1.lean \
-        --point=$D/A_M_point_M3x1E2.json --proof=solver/proof --label="raw I1079-macm3/levers/data (choptuik-large-d-raw 143d4d5b)"
+    D=../choptuik-large-d-raw/I1079-macm3/levers/data python3 lean/tools/export_krawczyk.py certM
+    $D/A_M_box_M3x1E2_h1e-12_w1e-13.json M3exc1 lean/DSS/M3exc1.lean \ --point=$D/A_M_point_M3x1E2.json
+    --proof=solver/proof --label="raw I1079-macm3/levers/data (choptuik-large-d-raw 143d4d5b)"
     # M3exc2: raw I1081-dh610/record_c/A_M_box_M3x2E2_h1e-13_w1e-13.json and its A_M_point_M3x2E2.json (label
     # "raw I1081-dh610/record_c (choptuik-large-d-raw b4b2b018)"), the certificate of record (#1081); the controls
     # with --widen=1000000
@@ -120,172 +120,193 @@ catches a transposed YJ at `M3exc2`.
 
 Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the repository root unless stated:
 
-    cd lean && python3 review/reproduce.py all            # each instance from its source by two routes; PASS
-    cd lean && python3 review/reproduce.py controls       # 23 mutations of Y, YJ, J, g, w: all fire
-    cd lean && python3 review/reproduce.py all --raw=../../choptuik-large-d-raw      # and M3exc1, M3exc2 from the raw-data clone
-    cd lean && python3 review/reproduce.py controls --raw=../../choptuik-large-d-raw # 44 mutations (21 at the excited zeros)
-    bash lean/review/regen_check.sh WORKDIR [PYTHON]       # the exporter regenerates the 8 files byte for byte
-    bash lean/review/regen_check.sh WORKDIR PYTHON RAW     # and, from the raw-data clone RAW, the 4 excited files (12)
-    cd lean/review && python3 planted.py WORKDIR          # a planted affine map through the capd path
-    cd lean && lake env lean review/Mutations.lean        # 41 mutated instances decided by the kernel (exit 0)
-    cd lean && lake env lean review/MustFail.lean         # must fail (7 errors)
-    cd lean && lake env lean review/Axioms1130.lean       # #1130: every theorem uses propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1130.lean     # #1130: must fail (5 errors)
-    cd lean && lake env lean review/Axioms1133.lean       # #1133: every theorem uses propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1133.lean     # #1133: must fail (9 errors)
-    cd lean && lake env lean review/Axioms1135.lean       # #1135: every theorem uses propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135.lean     # #1135: must fail (23 errors)
-    cd lean && lake env lean review/Axioms1135b.lean      # #1135 row 21: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135b.lean    # #1135 row 21: must fail (41 errors)
-    cd lean && lake env lean review/Axioms1135c.lean      # #1135 rows 2-5: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135c.lean    # #1135 rows 2-5: must fail (61 errors)
-    cd lean && lake env lean review/Axioms1135d.lean      # #1135 row 5, connection: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135d.lean    # #1135 row 5, connection: must fail (34 errors)
-    cd lean && lake env lean review/Axioms1135e.lean      # #1135 row 5, selection: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135e.lean    # #1135 row 5, selection: must fail (37 errors)
-    cd lean && lake env lean review/Axioms1135ga.lean     # #1135 row 5, Euler, A and Gauss's sum: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135ga.lean   # #1135 row 5, Euler, A and Gauss's sum: must fail (27 errors)
-    cd lean && lake env lean review/Axioms1135bi.lean     # #1135 row 8, Binet's series, step (iv): propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135bi.lean   # #1135 row 8, step (iv), the formal exponential: must fail (19 errors)
-    cd lean && lake env lean review/MustFail1135bj.lean   # #1135 row 8, step (iv), Binet's density: must fail (29 errors)
-    cd lean && lake env lean review/MustFail1135bk.lean   # #1135 row 8, step (iv), representation and series: must fail (27 errors)
-    cd lean && lake env lean review/Axioms1135pa.lean     # #1135 row 8, step (v) and eq:prop4: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135pa.lean   # #1135 row 8, step (v), series and the bound on c: must fail (15 errors)
-    cd lean && lake env lean review/MustFail1135pb.lean   # #1135 row 8, step (v), y's series and nonvanishing: must fail (17 errors)
-    cd lean && lake env lean review/MustFail1135pc.lean   # #1135 row 8, step (vi) and eq:prop4: must fail (18 errors)
-    cd lean && lake env lean review/Axioms1135f.lean      # #1135 row 11: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135f.lean    # #1135 row 11: must fail (16 errors)
-    cd lean && lake env lean review/Axioms1135g.lean      # #1135 row 19: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135g.lean    # #1135 row 19: must fail (34 errors)
-    cd lean && lake env lean review/Axioms1135h.lean      # #1135 row 20: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135h.lean    # #1135 row 20: must fail (44 errors)
-    cd lean && lake env lean review/Axioms1135i.lean      # #1135 row 22: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135i.lean    # #1135 row 22: must fail (24 errors)
-    cd lean && lake env lean review/Axioms1135j.lean      # #1135 row 23: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135j.lean    # #1135 row 23: must fail (59 errors)
-    cd lean && lake env lean review/Axioms1135k.lean      # #1135 row 7: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135k.lean    # #1135 row 7: must fail (51 errors)
-    cd lean && lake env lean review/Axioms1135l.lean      # #1135 row 10: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135l.lean    # #1135 row 10: must fail (56 errors)
-    cd lean && lake env lean review/Axioms1135m.lean      # #1135 row 12: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135m.lean    # #1135 row 12: must fail (15 errors)
-    cd lean && lake env lean review/Axioms1135n.lean      # #1135 row 13: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135n.lean    # #1135 row 13: must fail (37 errors)
-    cd lean && lake env lean review/Axioms1135o.lean      # #1135 row 14: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135o.lean    # #1135 row 14: must fail (78 errors)
-    cd lean && lake env lean review/Axioms1135p.lean      # #1135 row 9: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135p.lean    # #1135 row 9: must fail (47 errors)
-    cd lean && lake env lean review/Axioms1135q.lean      # #1135 row 16: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135q.lean    # #1135 row 16: must fail (72 errors)
-    cd lean && lake env lean review/Axioms1135u.lean      # #1135 row 16 part B: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135u.lean    # #1135 row 16 part B, ψ, F, C₂: must fail (64 errors)
-    cd lean && lake env lean review/MustFail1135v.lean    # #1135 row 16 part B, C₃: must fail (41 errors)
-    cd lean && lake env lean review/Axioms1135x.lean      # #1135 row 16 part B, C₃ at §6.5's ω: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135x.lean    # #1135 row 16 part B, C₃ at §6.5's ω: must fail (17 errors)
-    cd lean && lake env lean review/Axioms1135w.lean      # #1135 row 21, r_j: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135w.lean    # #1135 row 21, r_j: must fail (33 errors)
-    cd lean && lake env lean review/Axioms1135zv.lean     # #1135 row 21, the head enclosures: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zv.lean   # #1135 row 21, the head: the balls, their operations and ω: must fail (41 errors)
-    cd lean && lake env lean review/MustFail1135zw.lean   # #1135 row 21, the head: the lists of balls and the recursion's factors: must fail (42 errors)
-    cd lean && lake env lean review/MustFail1135zx.lean   # #1135 row 21, the head: convolutions, de-mixing, ψ and the sums: must fail (23 errors)
-    cd lean && lake env lean review/MustFail1135zy.lean   # #1135 row 21, the head: the per-term bounds past the head: must fail (31 errors)
-    cd lean && lake env lean review/MustFail1135zz.lean   # #1135 row 21, the head bound: must fail (28 errors)
-    cd lean && lake env lean review/Axioms1135wa.lean     # #1135 row 21, the linearity in p and the whole sum: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135wa.lean   # #1135 row 21, the linearity in p: must fail (19 errors)
-    cd lean && lake env lean review/MustFail1135wb.lean   # #1135 row 21, the tails for every p, the join and the whole sum: must fail (17 errors)
-    cd lean && lake env lean review/Axioms1135y.lean      # #1135 row 6, def:Mmodel's projection: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135y.lean    # #1135 row 6, def:Mmodel's projection: must fail (48 errors)
-    cd lean && lake env lean review/Axioms1135z.lean      # #1135 row 13, B5.1 (3)–(4) and κ: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135z.lean    # #1135 row 13, B5.1 (3)–(4) and κ: must fail (45 errors)
-    cd lean && lake env lean review/Axioms1135za.lean     # #1135 row 11, Lemma B2(M): propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135za.lean   # #1135 row 11, Lemma B2(M): must fail (46 errors)
-    cd lean && lake env lean review/Axioms1135zb.lean     # #1135 row 7, Proposition 3's (i), (iii): propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zb.lean   # #1135 row 7, Proposition 3's (i), (iii): must fail (36 errors)
-    cd lean && lake env lean review/Axioms1135zc.lean     # #1135 row 21, the split: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zc.lean   # #1135 row 21, the split: must fail (45 errors)
-    cd lean && lake env lean review/Axioms1135zd.lean     # #1135 row 8, the rates of steps (vi) and (iv): propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zd.lean   # #1135 row 8, the rates of steps (vi) and (iv): must fail (50 errors)
-    cd lean && lake env lean review/Axioms1135ze.lean     # #1135 row 8, Euler's integral, step (i): propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135ze.lean   # #1135 row 8, Euler's integral, step (i): must fail (26 errors)
-    cd lean && lake env lean review/Axioms1135zf.lean     # #1135 row 8, Watson's lemma, step (ii): propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zf.lean   # #1135 row 8, Watson's lemma, step (ii): must fail (26 errors)
-    cd lean && lake env lean review/Axioms1135zg.lean     # #1135 row 11, Lemma B2(M), the real system: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zg.lean   # #1135 row 11, Lemma B2(M), the real system: must fail (44 errors)
-    cd lean && lake env lean review/Axioms1135zh.lean     # #1135 row 7, ⟨F²⟩ and the profile of (i): propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zh.lean   # #1135 row 7, ⟨F²⟩ and the profile of (i): must fail (14 errors)
-    cd lean && lake env lean review/Axioms1135zi.lean     # #1135 row 21, B6's weight W: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zi.lean   # #1135 row 21, B6's weight W: must fail (27 errors)
-    cd lean && lake env lean review/Axioms1135zj.lean     # #1135 row 21, hC's family ν of μ = ν: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zj.lean   # #1135 row 21, hC's family ν of μ = ν: must fail (35 errors)
-    cd lean && lake env lean review/Axioms1135zk.lean     # #1135 row 21, hC's other six families: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zk.lean   # #1135 row 21, hC: shared lemmas, controls' lemmas, μ = ν − 2: must fail (42 errors)
-    cd lean && lake env lean review/MustFail1135zl.lean   # #1135 row 21, hC: μ = ν and μ = ν + 2: must fail (52 errors)
-    cd lean && lake env lean review/MustFail1135zm.lean   # #1135 row 21, hC: μ = ν − 2's cover rows: must fail (42 errors)
-    cd lean && lake env lean review/MustFail1135zn.lean   # #1135 row 21, hC: μ = ν's cover rows: must fail (54 errors)
-    cd lean && lake env lean review/MustFail1135zo.lean   # #1135 row 21, hC: μ = ν + 2's cover rows: must fail (78 errors)
-    cd lean && lake env lean review/Axioms1135zp.lean     # #1135 row 8, Darboux's theorem, step (iii): propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zp.lean   # #1135 row 8, Darboux's theorem in general: must fail (52 errors)
-    cd lean && lake env lean review/MustFail1135zq.lean   # #1135 row 8, step (iii) for H: must fail (31 errors)
-    cd lean && lake env lean review/Axioms1135r.lean      # #1135 row 10 (c): propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135r.lean    # #1135 row 10 (c): must fail (51 errors)
-    cd lean && lake env lean review/Axioms1135zr.lean     # #1135 row 7, (iii) at every WKB order: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zr.lean   # #1135 row 7, (iii) at every WKB order, sections 1-3: must fail (26 errors)
-    cd lean && lake env lean review/MustFail1135zs.lean   # #1135 row 7, (iii) at every WKB order, sections 4-5: must fail (34 errors)
-    cd lean && lake env lean review/Axioms1135zt.lean     # #1135 row 11, Lemma B2(M), the real kernel and eigenvectors: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135zt.lean   # #1135 row 11, the real fields, [c ·] and the basis map: must fail (17 errors)
-    cd lean && lake env lean review/MustFail1135zu.lean   # #1135 row 11, the eigen-equations, the kernel, the basis and the controls' lemmas: must fail (22 errors)
-    cd lean && lake env lean review/Axioms1135s.lean      # #1135 row 15: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135s.lean    # #1135 row 15: must fail (41 errors)
-    cd lean && lake env lean review/Axioms1135ba.lean     # #1135 row 15, Lemma B6′ in full: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135ba.lean   # #1135 row 15, the Volterra equation: must fail (10 errors)
-    cd lean && lake env lean review/MustFail1135bb.lean   # #1135 row 15, the transport's U: must fail (7 errors)
-    cd lean && lake env lean review/MustFail1135bc.lean   # #1135 row 15, t^(𝓣₀) for a diagonalizable 𝓣₀: must fail (8 errors)
-    cd lean && lake env lean review/MustFail1135bd.lean   # #1135 row 15, the solution and its bounds: must fail (8 errors)
-    cd lean && lake env lean review/Axioms1135t.lean      # #1135 row 8: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135t.lean    # #1135 row 8: must fail (81 errors)
-    cd lean && lake env lean review/Axioms1305.lean       # #1305 row 7, Proposition 3 with bounded tails: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1305.lean     # #1305 row 7, Proposition 3 with bounded tails: must fail (28 errors)
-    cd lean && python3 review/sympy_1305.py              # #1305: the closed forms of the two controls, by sympy; exit 0 (`--mutate=closed_h4` and five more: exit 1)
-    cd lean && lake env lean review/Axioms1308.lean       # #1308 row 25, the echo profile's closed forms: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1308.lean     # #1308 row 25, the echo profile's closed forms: must fail (32 errors)
-    cd lean && python3 review/sympy_1308.py              # #1308: the six forms and the three equations of row 25, by sympy; exit 0 (`--mutate=sign_q` and six more: exit 1)
-    cd lean && lake env lean review/Axioms1308b.lean      # #1308 row 28, EEG's equations as E1-E4: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1308b.lean    # #1308 row 28, EEG's equations as E1-E4: must fail (26 errors)
-    cd lean && python3 review/sympy_1308b.py             # #1308: the map of row 28 in jet variables, by sympy; exit 0 (`--mutate=eps` and five more: exit 1)
-    cd lean && lake env lean review/Axioms1309.lean       # #1309 row 27, Lemma R: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1309.lean     # #1309 row 27, Lemma R: must fail (35 errors)
-    cd lean && python3 review/numeric_1309.py            # #1309: the algebra of Lemma R on random matrices, by numpy; exit 0 (`--mutate=drop_schur` and two more: exit 1)
-    cd lean && lake env lean review/Axioms1310.lean       # #1310 row 27, the existence of f^r in Lemma R: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1310.lean     # #1310 row 27, the existence of f^r in Lemma R: must fail (8 errors)
-    cd lean && python3 review/numeric_1310.py            # #1310: the fiber map, its inverse, f^r by Newton and the derivative of r_1 on random maps, by numpy; exit 0 (`--mutate=drop_Winv` and four more: exit 1)
-    cd lean && lake env lean review/Axioms1311.lean       # #1311 row 40, the J–M relation: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1311.lean     # #1311 row 40, the J–M relation: must fail (7 errors)
-    cd lean && python3 review/numeric_1311.py             # #1311: the bordered determinant, Jacobi's formula, rank-one adjugate and det J on random matrices, by numpy; exit 0 (`--mutate=sign_b` and three more: exit 1)
-    cd lean && lake env lean review/Axioms1311b.lean      # #1311 row 41, the momentum constraint along E1-E4: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1311b.lean    # #1311 row 41, the momentum constraint along E1-E4: must fail (6 errors)
-    cd lean && python3 review/sympy_1311.py              # #1311: x M' = -(n-1) b M and K' = 0 along E1-E4, and the jet formulas, by sympy; exit 0 (`--mutate=sign` and three more: exit 1)
-    cd lean && lake env lean review/Axioms1312.lean       # #1312 row 48, the weak directions and the grip on Δ: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1312.lean     # #1312 row 48, the weak directions and the grip on Δ: must fail (22 errors)
-    cd lean && python3 review/numeric_1312.py             # #1312: the identity, the bounds and the invariance, exactly over ℚ with rational singular values (sympy, mpmath for σ₁(J T)); exit 0 (`--mutate=sigma_sq` and five more: exit 1)
-    cd lean && lake env lean review/Axioms1312b.lean      # #1312 row 43, the scaling symmetry and the centre's indicial matrix: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1312b.lean    # #1312 row 43, the scaling symmetry and the centre's indicial matrix: must fail (14 errors)
-    cd lean && python3 review/sympy_1312.py              # #1312: the scaling of E1-E4 (jets and an exact solution), the indicial matrix of E3, E4 and its determinant, and the operators with flipped signs, by sympy; exit 0 (`--mutate=scale_c` and three more: exit 1)
-    cd lean && lake env lean review/Axioms1312c.lean      # #1312 row 46, the n-monotonicity of B8's constants: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1312c.lean    # #1312 row 46, the n-monotonicity of B8's constants: must fail (11 errors)
-    cd lean && python3 review/numeric_1312c.py            # #1312: Lemma W on random sums, rho_max decreasing, sums with e <= 0, and Z_B = 0.0085, by mpmath; exit 0 (`--mutate=W_minus_one` and three more: exit 1)
-    cd lean && lake env lean review/Axioms1312d.lean      # #1312 row 43, the rational dependence of the centre coefficients on n: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1312d.lean    # #1312 row 43, the rational dependence of the centre coefficients on n: must fail (32 errors)
-    cd lean && python3 review/sympy_1312d.py             # #1312: the centre solution of E1-E4 order by order for symbolic n and a, its residuals, the order-j determinants and the poles in n, by sympy; exit 0 (`--mutate=coupling` and `allowed`: exit 1)
-    cd lean && lake env lean review/Axioms1313.lean       # #1313 row 42, Lemmas O, L, C and Identity H: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1313.lean     # #1313 row 42, Lemmas O, L, C and Identity H: must fail (20 errors)
-    cd lean && lake env lean review/Axioms1313b.lean      # #1313 row 49, Kol's exponents: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1313b.lean    # #1313 row 49, Kol's exponents: must fail (15 errors)
-    cd lean && lake env lean review/Axioms1313c.lean      # #1313 row 50, the explicit Keller–Segel profile: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1313c.lean    # #1313 row 50, the explicit Keller–Segel profile: must fail (17 errors)
-    cd lean && lake env lean review/Axioms1313d.lean      # #1313 row 51, two free-field facts: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1313d.lean    # #1313 row 51, two free-field facts: must fail (6 errors)
-    cd lean && python3 review/numeric_1313.py             # #1313: Lemmas O and L by the closure of the three reasons for M = 1, 3, 5, 7 (min k + |h| = 2M + 4, 2M + 2 for amp_trunc, D = {k + |h| ≥ T}), Lemma C on random increments, Identity H by Newton and Gauss–Legendre in mpmath; exit 0 (`--mutate=out_low` and eight more: exit 1)
-    cd lean && python3 review/sympy_1313.py              # #1313: Kol's series to n⁻⁹ by sympy and by a fixed point, the bound 1032/n⁴ and the limit −448, the Keller–Segel residuals by sympy, C(1, s) as the light-cone coefficient of 2F1 and the binomial series by mpmath; exit 0 (`--mutate=coef80` and seven more: exit 1)
-    cd lean && lake env lean review/Theorems.lean         # the library's 2986 theorems, as Lean lists them (exit 0)
-    cd lean && lake env lean review/Axioms1135cov.lean    # #1135, the 40 theorems no other Axioms file prints: propext, Classical.choice, Quot.sound
-    cd lean && python3 review/ci_review.py                # all of the review files above, judged; every theorem printed, and broken or listed in review/coverage.txt; with controls (CI)
+    cd lean && python3 review/reproduce.py all            # each instance from its source by two routes; PASS cd lean &&
+    python3 review/reproduce.py controls       # 23 mutations of Y, YJ, J, g, w: all fire cd lean && python3
+    review/reproduce.py all --raw=../../choptuik-large-d-raw      # and M3exc1, M3exc2 from the raw-data clone cd lean
+    && python3 review/reproduce.py controls --raw=../../choptuik-large-d-raw # 44 mutations (21 at the excited zeros)
+    bash lean/review/regen_check.sh WORKDIR [PYTHON]       # the exporter regenerates the 8 files byte for byte bash
+    lean/review/regen_check.sh WORKDIR PYTHON RAW     # and, from the raw-data clone RAW, the 4 excited files (12) cd
+    lean/review && python3 planted.py WORKDIR          # a planted affine map through the capd path cd lean && lake env
+    lean review/Mutations.lean        # 41 mutated instances decided by the kernel (exit 0) cd lean && lake env lean
+    review/MustFail.lean         # must fail (7 errors) cd lean && lake env lean review/Axioms1130.lean       # #1130:
+    every theorem uses propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1130.lean     #
+    #1130: must fail (5 errors) cd lean && lake env lean review/Axioms1133.lean       # #1133: every theorem uses
+    propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1133.lean     # #1133: must fail (9
+    errors) cd lean && lake env lean review/Axioms1135.lean       # #1135: every theorem uses propext, Classical.choice,
+    Quot.sound cd lean && lake env lean review/MustFail1135.lean     # #1135: must fail (23 errors) cd lean && lake env
+    lean review/Axioms1135b.lean      # #1135 row 21: propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1135b.lean    # #1135 row 21: must fail (41 errors) cd lean && lake env lean review/Axioms1135c.lean
+    # #1135 rows 2-5: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135c.lean    #
+    #1135 rows 2-5: must fail (61 errors) cd lean && lake env lean review/Axioms1135d.lean      # #1135 row 5,
+    connection: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135d.lean    # #1135 row
+    5, connection: must fail (34 errors) cd lean && lake env lean review/Axioms1135e.lean      # #1135 row 5, selection:
+    propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135e.lean    # #1135 row 5,
+    selection: must fail (37 errors) cd lean && lake env lean review/Axioms1135ga.lean     # #1135 row 5, Euler, A and
+    Gauss's sum: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135ga.lean   # #1135 row
+    5, Euler, A and Gauss's sum: must fail (27 errors) cd lean && lake env lean review/Axioms1135bi.lean     # #1135 row
+    8, Binet's series, step (iv): propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1135bi.lean   # #1135 row 8, step (iv), the formal exponential: must fail (19 errors) cd lean && lake
+    env lean review/MustFail1135bj.lean   # #1135 row 8, step (iv), Binet's density: must fail (29 errors) cd lean &&
+    lake env lean review/MustFail1135bk.lean   # #1135 row 8, step (iv), representation and series: must fail (27
+    errors) cd lean && lake env lean review/Axioms1135pa.lean     # #1135 row 8, step (v) and eq:prop4: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135pa.lean   # #1135 row 8, step (v), series
+    and the bound on c: must fail (15 errors) cd lean && lake env lean review/MustFail1135pb.lean   # #1135 row 8, step
+    (v), y's series and nonvanishing: must fail (17 errors) cd lean && lake env lean review/MustFail1135pc.lean   #
+    #1135 row 8, step (vi) and eq:prop4: must fail (18 errors) cd lean && lake env lean review/Axioms1135f.lean      #
+    #1135 row 11: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135f.lean    # #1135
+    row 11: must fail (16 errors) cd lean && lake env lean review/Axioms1135g.lean      # #1135 row 19: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135g.lean    # #1135 row 19: must fail (34
+    errors) cd lean && lake env lean review/Axioms1135h.lean      # #1135 row 20: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135h.lean    # #1135 row 20: must fail (44 errors) cd lean && lake env lean
+    review/Axioms1135i.lean      # #1135 row 22: propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1135i.lean    # #1135 row 22: must fail (24 errors) cd lean && lake env lean review/Axioms1135j.lean
+    # #1135 row 23: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135j.lean    # #1135
+    row 23: must fail (59 errors) cd lean && lake env lean review/Axioms1135k.lean      # #1135 row 7: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135k.lean    # #1135 row 7: must fail (51
+    errors) cd lean && lake env lean review/Axioms1135l.lean      # #1135 row 10: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135l.lean    # #1135 row 10: must fail (56 errors) cd lean && lake env lean
+    review/Axioms1135m.lean      # #1135 row 12: propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1135m.lean    # #1135 row 12: must fail (15 errors) cd lean && lake env lean review/Axioms1135n.lean
+    # #1135 row 13: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135n.lean    # #1135
+    row 13: must fail (37 errors) cd lean && lake env lean review/Axioms1135o.lean      # #1135 row 14: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135o.lean    # #1135 row 14: must fail (78
+    errors) cd lean && lake env lean review/Axioms1135p.lean      # #1135 row 9: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135p.lean    # #1135 row 9: must fail (47 errors) cd lean && lake env lean
+    review/Axioms1135q.lean      # #1135 row 16: propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1135q.lean    # #1135 row 16: must fail (72 errors) cd lean && lake env lean review/Axioms1135u.lean
+    # #1135 row 16 part B: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135u.lean    #
+    #1135 row 16 part B, ψ, F, C₂: must fail (64 errors) cd lean && lake env lean review/MustFail1135v.lean    # #1135
+    row 16 part B, C₃: must fail (41 errors) cd lean && lake env lean review/Axioms1135x.lean      # #1135 row 16 part
+    B, C₃ at §6.5's ω: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135x.lean    #
+    #1135 row 16 part B, C₃ at §6.5's ω: must fail (17 errors) cd lean && lake env lean review/Axioms1135w.lean      #
+    #1135 row 21, r_j: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135w.lean    #
+    #1135 row 21, r_j: must fail (33 errors) cd lean && lake env lean review/Axioms1135zv.lean     # #1135 row 21, the
+    head enclosures: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135zv.lean   # #1135
+    row 21, the head: the balls, their operations and ω: must fail (41 errors) cd lean && lake env lean
+    review/MustFail1135zw.lean   # #1135 row 21, the head: the lists of balls and the recursion's factors: must fail (42
+    errors) cd lean && lake env lean review/MustFail1135zx.lean   # #1135 row 21, the head: convolutions, de-mixing, ψ
+    and the sums: must fail (23 errors) cd lean && lake env lean review/MustFail1135zy.lean   # #1135 row 21, the head:
+    the per-term bounds past the head: must fail (31 errors) cd lean && lake env lean review/MustFail1135zz.lean   #
+    #1135 row 21, the head bound: must fail (28 errors) cd lean && lake env lean review/Axioms1135wa.lean     # #1135
+    row 21, the linearity in p and the whole sum: propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1135wa.lean   # #1135 row 21, the linearity in p: must fail (19 errors) cd lean && lake env lean
+    review/MustFail1135wb.lean   # #1135 row 21, the tails for every p, the join and the whole sum: must fail (17
+    errors) cd lean && lake env lean review/Axioms1135y.lean      # #1135 row 6, def:Mmodel's projection: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135y.lean    # #1135 row 6, def:Mmodel's
+    projection: must fail (48 errors) cd lean && lake env lean review/Axioms1135z.lean      # #1135 row 13, B5.1 (3)–(4)
+    and κ: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135z.lean    # #1135 row 13,
+    B5.1 (3)–(4) and κ: must fail (45 errors) cd lean && lake env lean review/Axioms1135za.lean     # #1135 row 11,
+    Lemma B2(M): propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135za.lean   # #1135 row
+    11, Lemma B2(M): must fail (46 errors) cd lean && lake env lean review/Axioms1135zb.lean     # #1135 row 7,
+    Proposition 3's (i), (iii): propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1135zb.lean   # #1135 row 7, Proposition 3's (i), (iii): must fail (36 errors) cd lean && lake env
+    lean review/Axioms1135zc.lean     # #1135 row 21, the split: propext, Classical.choice, Quot.sound cd lean && lake
+    env lean review/MustFail1135zc.lean   # #1135 row 21, the split: must fail (45 errors) cd lean && lake env lean
+    review/Axioms1135zd.lean     # #1135 row 8, the rates of steps (vi) and (iv): propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135zd.lean   # #1135 row 8, the rates of steps (vi) and (iv): must fail (50
+    errors) cd lean && lake env lean review/Axioms1135ze.lean     # #1135 row 8, Euler's integral, step (i): propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135ze.lean   # #1135 row 8, Euler's integral,
+    step (i): must fail (26 errors) cd lean && lake env lean review/Axioms1135zf.lean     # #1135 row 8, Watson's lemma,
+    step (ii): propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135zf.lean   # #1135 row
+    8, Watson's lemma, step (ii): must fail (26 errors) cd lean && lake env lean review/Axioms1135zg.lean     # #1135
+    row 11, Lemma B2(M), the real system: propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1135zg.lean   # #1135 row 11, Lemma B2(M), the real system: must fail (44 errors) cd lean && lake env
+    lean review/Axioms1135zh.lean     # #1135 row 7, ⟨F²⟩ and the profile of (i): propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135zh.lean   # #1135 row 7, ⟨F²⟩ and the profile of (i): must fail (14
+    errors) cd lean && lake env lean review/Axioms1135zi.lean     # #1135 row 21, B6's weight W: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135zi.lean   # #1135 row 21, B6's weight W:
+    must fail (27 errors) cd lean && lake env lean review/Axioms1135zj.lean     # #1135 row 21, hC's family ν of μ = ν:
+    propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135zj.lean   # #1135 row 21, hC's
+    family ν of μ = ν: must fail (35 errors) cd lean && lake env lean review/Axioms1135zk.lean     # #1135 row 21, hC's
+    other six families: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135zk.lean   #
+    #1135 row 21, hC: shared lemmas, controls' lemmas, μ = ν − 2: must fail (42 errors) cd lean && lake env lean
+    review/MustFail1135zl.lean   # #1135 row 21, hC: μ = ν and μ = ν + 2: must fail (52 errors) cd lean && lake env lean
+    review/MustFail1135zm.lean   # #1135 row 21, hC: μ = ν − 2's cover rows: must fail (42 errors) cd lean && lake env
+    lean review/MustFail1135zn.lean   # #1135 row 21, hC: μ = ν's cover rows: must fail (54 errors) cd lean && lake env
+    lean review/MustFail1135zo.lean   # #1135 row 21, hC: μ = ν + 2's cover rows: must fail (78 errors) cd lean && lake
+    env lean review/Axioms1135zp.lean     # #1135 row 8, Darboux's theorem, step (iii): propext, Classical.choice,
+    Quot.sound cd lean && lake env lean review/MustFail1135zp.lean   # #1135 row 8, Darboux's theorem in general: must
+    fail (52 errors) cd lean && lake env lean review/MustFail1135zq.lean   # #1135 row 8, step (iii) for H: must fail
+    (31 errors) cd lean && lake env lean review/Axioms1135r.lean      # #1135 row 10 (c): propext, Classical.choice,
+    Quot.sound cd lean && lake env lean review/MustFail1135r.lean    # #1135 row 10 (c): must fail (51 errors) cd lean
+    && lake env lean review/Axioms1135zr.lean     # #1135 row 7, (iii) at every WKB order: propext, Classical.choice,
+    Quot.sound cd lean && lake env lean review/MustFail1135zr.lean   # #1135 row 7, (iii) at every WKB order, sections
+    1-3: must fail (26 errors) cd lean && lake env lean review/MustFail1135zs.lean   # #1135 row 7, (iii) at every WKB
+    order, sections 4-5: must fail (34 errors) cd lean && lake env lean review/Axioms1135zt.lean     # #1135 row 11,
+    Lemma B2(M), the real kernel and eigenvectors: propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1135zt.lean   # #1135 row 11, the real fields, [c ·] and the basis map: must fail (17 errors) cd lean
+    && lake env lean review/MustFail1135zu.lean   # #1135 row 11, the eigen-equations, the kernel, the basis and the
+    controls' lemmas: must fail (22 errors) cd lean && lake env lean review/Axioms1135s.lean      # #1135 row 15:
+    propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135s.lean    # #1135 row 15: must
+    fail (41 errors) cd lean && lake env lean review/Axioms1135ba.lean     # #1135 row 15, Lemma B6′ in full: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135ba.lean   # #1135 row 15, the Volterra
+    equation: must fail (10 errors) cd lean && lake env lean review/MustFail1135bb.lean   # #1135 row 15, the
+    transport's U: must fail (7 errors) cd lean && lake env lean review/MustFail1135bc.lean   # #1135 row 15, t^(𝓣₀) for
+    a diagonalizable 𝓣₀: must fail (8 errors) cd lean && lake env lean review/MustFail1135bd.lean   # #1135 row 15, the
+    solution and its bounds: must fail (8 errors) cd lean && lake env lean review/Axioms1135t.lean      # #1135 row 8:
+    propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1135t.lean    # #1135 row 8: must fail
+    (81 errors) cd lean && lake env lean review/Axioms1305.lean       # #1305 row 7, Proposition 3 with bounded tails:
+    propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1305.lean     # #1305 row 7,
+    Proposition 3 with bounded tails: must fail (28 errors) cd lean && python3 review/sympy_1305.py              #
+    #1305: the closed forms of the two controls, by sympy; exit 0 (`--mutate=closed_h4` and five more: exit 1) cd lean
+    && lake env lean review/Axioms1308.lean       # #1308 row 25, the echo profile's closed forms: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1308.lean     # #1308 row 25, the echo
+    profile's closed forms: must fail (32 errors) cd lean && python3 review/sympy_1308.py              # #1308: the six
+    forms and the three equations of row 25, by sympy; exit 0 (`--mutate=sign_q` and six more: exit 1) cd lean && lake
+    env lean review/Axioms1308b.lean      # #1308 row 28, EEG's equations as E1-E4: propext, Classical.choice,
+    Quot.sound cd lean && lake env lean review/MustFail1308b.lean    # #1308 row 28, EEG's equations as E1-E4: must fail
+    (26 errors) cd lean && python3 review/sympy_1308b.py             # #1308: the map of row 28 in jet variables, by
+    sympy; exit 0 (`--mutate=eps` and five more: exit 1) cd lean && lake env lean review/Axioms1309.lean       # #1309
+    row 27, Lemma R: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1309.lean     # #1309
+    row 27, Lemma R: must fail (35 errors) cd lean && python3 review/numeric_1309.py            # #1309: the algebra of
+    Lemma R on random matrices, by numpy; exit 0 (`--mutate=drop_schur` and two more: exit 1) cd lean && lake env lean
+    review/Axioms1310.lean       # #1310 row 27, the existence of f^r in Lemma R: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1310.lean     # #1310 row 27, the existence of f^r in Lemma R: must fail (8
+    errors) cd lean && python3 review/numeric_1310.py            # #1310: the fiber map, its inverse, f^r by Newton and
+    the derivative of r_1 on random maps, by numpy; exit 0 (`--mutate=drop_Winv` and four more: exit 1) cd lean && lake
+    env lean review/Axioms1311.lean       # #1311 row 40, the J–M relation: propext, Classical.choice, Quot.sound cd
+    lean && lake env lean review/MustFail1311.lean     # #1311 row 40, the J–M relation: must fail (7 errors) cd lean &&
+    python3 review/numeric_1311.py             # #1311: the bordered determinant, Jacobi's formula, rank-one adjugate
+    and det J on random matrices, by numpy; exit 0 (`--mutate=sign_b` and three more: exit 1) cd lean && lake env lean
+    review/Axioms1311b.lean      # #1311 row 41, the momentum constraint along E1-E4: propext, Classical.choice,
+    Quot.sound cd lean && lake env lean review/MustFail1311b.lean    # #1311 row 41, the momentum constraint along
+    E1-E4: must fail (6 errors) cd lean && python3 review/sympy_1311.py              # #1311: x M' = -(n-1) b M and K' =
+    0 along E1-E4, and the jet formulas, by sympy; exit 0 (`--mutate=sign` and three more: exit 1) cd lean && lake env
+    lean review/Axioms1312.lean       # #1312 row 48, the weak directions and the grip on Δ: propext, Classical.choice,
+    Quot.sound cd lean && lake env lean review/MustFail1312.lean     # #1312 row 48, the weak directions and the grip on
+    Δ: must fail (22 errors) cd lean && python3 review/numeric_1312.py             # #1312: the identity, the bounds and
+    the invariance, exactly over ℚ with rational singular values (sympy, mpmath for σ₁(J T)); exit 0
+    (`--mutate=sigma_sq` and five more: exit 1) cd lean && lake env lean review/Axioms1312b.lean      # #1312 row 43,
+    the scaling symmetry and the centre's indicial matrix: propext, Classical.choice, Quot.sound cd lean && lake env
+    lean review/MustFail1312b.lean    # #1312 row 43, the scaling symmetry and the centre's indicial matrix: must fail
+    (14 errors) cd lean && python3 review/sympy_1312.py              # #1312: the scaling of E1-E4 (jets and an exact
+    solution), the indicial matrix of E3, E4 and its determinant, and the operators with flipped signs, by sympy; exit 0
+    (`--mutate=scale_c` and three more: exit 1) cd lean && lake env lean review/Axioms1312c.lean      # #1312 row 46,
+    the n-monotonicity of B8's constants: propext, Classical.choice, Quot.sound cd lean && lake env lean
+    review/MustFail1312c.lean    # #1312 row 46, the n-monotonicity of B8's constants: must fail (11 errors) cd lean &&
+    python3 review/numeric_1312c.py            # #1312: Lemma W on random sums, rho_max decreasing, sums with e <= 0,
+    and Z_B = 0.0085, by mpmath; exit 0 (`--mutate=W_minus_one` and three more: exit 1) cd lean && lake env lean
+    review/Axioms1312d.lean      # #1312 row 43, the rational dependence of the centre coefficients on n: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1312d.lean    # #1312 row 43, the rational
+    dependence of the centre coefficients on n: must fail (32 errors) cd lean && python3 review/sympy_1312d.py
+    # #1312: the centre solution of E1-E4 order by order for symbolic n and a, its residuals, the order-j determinants
+    and the poles in n, by sympy; exit 0 (`--mutate=coupling` and `allowed`: exit 1) cd lean && lake env lean
+    review/Axioms1313.lean       # #1313 row 42, Lemmas O, L, C and Identity H: propext, Classical.choice, Quot.sound cd
+    lean && lake env lean review/MustFail1313.lean     # #1313 row 42, Lemmas O, L, C and Identity H: must fail (20
+    errors) cd lean && lake env lean review/Axioms1313b.lean      # #1313 row 49, Kol's exponents: propext,
+    Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1313b.lean    # #1313 row 49, Kol's exponents:
+    must fail (15 errors) cd lean && lake env lean review/Axioms1313c.lean      # #1313 row 50, the explicit
+    Keller–Segel profile: propext, Classical.choice, Quot.sound cd lean && lake env lean review/MustFail1313c.lean    #
+    #1313 row 50, the explicit Keller–Segel profile: must fail (17 errors) cd lean && lake env lean
+    review/Axioms1313d.lean      # #1313 row 51, two free-field facts: propext, Classical.choice, Quot.sound cd lean &&
+    lake env lean review/MustFail1313d.lean    # #1313 row 51, two free-field facts: must fail (6 errors) cd lean &&
+    python3 review/numeric_1313.py             # #1313: Lemmas O and L by the closure of the three reasons for M = 1, 3,
+    5, 7 (min k + |h| = 2M + 4, 2M + 2 for amp_trunc, D = {k + |h| ≥ T}), Lemma C on random increments, Identity H by
+    Newton and Gauss–Legendre in mpmath; exit 0 (`--mutate=out_low` and eight more: exit 1) cd lean && python3
+    review/sympy_1313.py              # #1313: Kol's series to n⁻⁹ by sympy and by a fixed point, the bound 1032/n⁴ and
+    the limit −448, the Keller–Segel residuals by sympy, C(1, s) as the light-cone coefficient of 2F1 and the binomial
+    series by mpmath; exit 0 (`--mutate=coef80` and seven more: exit 1) cd lean && lake env lean review/Theorems.lean
+    # the library's 2986 theorems, as Lean lists them (exit 0) cd lean && lake env lean review/Axioms1135cov.lean    #
+    #1135, the 40 theorems no other Axioms file prints: propext, Classical.choice, Quot.sound cd lean && python3
+    review/ci_review.py                # all of the review files above, judged; every theorem printed, and broken or
+    listed in review/coverage.txt; with controls (CI)
