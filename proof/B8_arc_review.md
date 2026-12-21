@@ -612,10 +612,10 @@ bound that must not be too small. No double was off in the runs below (the invar
 The Perron weights of `perron` come from float64 power iteration, and any positive weights give a valid θ, so they are
 not a site. `min(ws)` in `b8m_h8.py:83` takes exact Fractions.
 
-*Fixes* (one commit per script, as 9b5e1d2c did for `b8m_lc.py`): caac8284 `b8m_h8.py`, 47a0f959 `b8m_lcj.py`. Each
+*Fixes* (one commit per script, as 9b5e1d2c did for `b8m_lc.py`): b1db7ecb `b8m_h8.py`, ca18778e `b8m_lcj.py`. Each
 `key=float` is removed.
 
-*Control.* `review_366/max_check.py` (d5403d8e) scans `b8_alg.py`, `b8m_bounds.py`, `b8m_lc.py`, `b8m_h8.py` and
+*Control.* `review_366/max_check.py` (6dd17d5f) scans `b8_alg.py`, `b8m_bounds.py`, `b8m_lc.py`, `b8m_h8.py` and
 `b8m_lcj.py`, and now flags a keyed `min` as well as a keyed `max`.
 
 | Command, from `solver/proof/review_366` | Exit | Decisive line |
@@ -626,7 +626,7 @@ not a site. `min(ws)` in `b8m_h8.py:83` takes exact Fractions.
 | `max_check.py --mutate=float_key_lc` and `--mutate=float_key` | 1 and 1 | `FAIL` (unchanged) |
 
 *Invariance.* The old code is `git archive` of origin/main (ea3ca738) in a temporary directory, with `key=float` still
-at `b8m_h8.py:242` and five times in `b8m_lcj.py`. The new code is d5403d8e. Both ran on the same inputs:
+at `b8m_h8.py:242` and five times in `b8m_lcj.py`. The new code is 6dd17d5f. Both ran on the same inputs:
 `b8m_h8.py 4 L --log=I366-mac/lc_chain/arcL_d0.jsonl --outer=arc --rA=2e-6 --rW=2e-6 --d0=1e7` for L = 40, 45 and 50,
 and `b8m_lcj.py --log=b8m_lc_K4.log --json=...` (ln n₀ = 73.89, as B_chain.md §14). The forecast was identical records.
 
