@@ -168,7 +168,7 @@ def mult_op(g):
     return {(mu, nu): g.get(mu - nu, {}) for mu in O for nu in O}
 
 
-def atoms(K, rA="0", rW="0", prec=256, verbose=False):
+def atoms(K, rA="0", rW="0", prec=256, verbose=False, rems_out=None):
     ctx.prec = prec
     F, om = MF.params(rA, rW, M=1)
     fs = MF.formal(K + 1, F, om, M=1)          # K+1 orders computed; truncation at K
@@ -275,6 +275,8 @@ def atoms(K, rA="0", rW="0", prec=256, verbose=False):
     if verbose:
         print("removed structural entries (should be rounding noise at a point):",
               {k: float(v) for k, v in rems.items()})
+    if rems_out is not None:
+        rems_out.update(rems)
     return D, consts
 
 

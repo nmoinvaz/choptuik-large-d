@@ -8,6 +8,10 @@ an iterate from below), so the test descends from above: h_0 = s b*, h_{k+1} = (
 first k with (1 + eps) P(h_k) <= h_k, i.e. P(h_k) < h_k strictly (s in --slacks, eps = --eps, at most --down steps).
 The run is appended to the log as JSON lines.
 
+Lemma F's structural zeros, which b8m_atoms imposes, are checked first at the box centre: every removed entry must be
+below 1e-50 (rounding noise at 256 bits is about 1e-66), or the scan exits with no record. Over the box they are balls
+around 0 and cannot be checked.
+
     python3 b8m_scan.py K L0,L0,... [--outer=full|arc] [--slacks=1.1,1.5] [--eps=0.01] [--down=25] [--iters=120]
             [--log=file]
             [b8m_bounds options: --kappa --kappa1 --gamma0 --delta --xF --r1 --rA --rW --d0]
@@ -32,6 +36,10 @@ kw = {k: OPTS[k] for k in ("outer", "kappa", "kappa1", "gamma0", "delta", "xF", 
 log = OPTS.get("log")
 t0 = time.time()
 at = AT.atoms(K, OPTS.get("rA", "0"), OPTS.get("rW", "0"))
+rc = {}
+AT.atoms(K, "0", "0", rems_out=rc)
+if not all(v < arb("1e-50") for v in rc.values()):
+    sys.exit("structural zeros of Lemma F fail at the centre: " + str({k: float(v) for k, v in rc.items()}))
 b = dict(V=arb(0), S=arb(0), b=arb(0), c=arb(0))
 for L in Ls:
     g = MB.Geo(K, repr(L), atoms=at, **kw)
