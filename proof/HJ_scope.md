@@ -83,11 +83,12 @@ Statuses are of the statement "this route gives (H-J) for ln n₀ in [45, 73.89]
 
 ### Route 1. B5(1)'s state bound, with a new flat estimate for the jump on the real segment
 
-*Idea.* B5(1) gives |W_j| ≤ x_j m_j/n for W = Y_out − Z_in on 𝒲⁺_n, which contains the real segment
-z ∈ [n^{−0.4}, Z cos κ = 0.00812] ⊃ (n^0.3, x*] in x. So both Y⁺ and Y⁻ lie within O(1/n) of the inner lateral sums
-there, and the secant coefficients of Ψ_out are those of the inner variational equation (B5's Jacobian blocks) plus
-O(1/n). The contraction of T₀ then has to be proved in B5's variables on the real segment, with the fast kernel
-e^{−(1/(2z) − 1/(2u))} integrated backward from u*, and glued at |x| = n^0.3 to the arc-mode certificate on (1, n^0.3].
+*Idea.* B5(1) gives |W_j| ≤ x_j m_j/n for W = Y_out − Z_in on 𝒲⁺_n, which contains the real segment z ∈ [n^{−0.4}, Z cos
+κ = 0.00812], that is x ∈ [n^0.3, 0.0901 n^{1/2}], which contains (n^0.3, x*]. So both Y⁺ and Y⁻ lie within O(1/n) of
+the inner lateral sums there, and the secant coefficients of Ψ_out are those of the inner variational equation (B5's
+Jacobian blocks) plus O(1/n). The contraction of T₀ then has to be proved in B5's variables on the real segment, with
+the fast kernel e^{−(1/(2z) − 1/(2u))} integrated backward from u*, and glued at |x| = n^0.3 to the arc-mode certificate
+on (1, n^0.3].
 
 - **Certified:** B5(1) for ln n ≥ 73.89 (B5_inner.md §5.2); lemma L for the inner jump (B_chain.md §2); Lemma J's
   structure on (1, n^0.3] only after `b8m_lcj.py` is changed to accept an arc record for that part.
