@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Resolve every markdown link in the given files, by default every .md file git tracks. A relative file must
 exist, and a #anchor must match a heading of the target file or an <a id> or <a name> in it. Exits 1 on a broken
-link.
+link, or on a table row whose number of cells is not its header's: GitHub splits a cell at every | not written \\|,
+inside a code span too, and drops the cells past the header's.
 
     python3 check_links.py [FILE ...]
-    python3 check_links.py --selftest [--mutate=keep_no|no_proposal|proposal_everywhere]
+    python3 check_links.py --selftest [--mutate=keep_no|no_proposal|proposal_everywhere|all_bars]
 
 Heading anchors follow github-slugger 2.0.0 (github.com/Flet/github-slugger at 3461c43, index.js and
 script/generate-regex.js), which slugs headings as GitHub does. It lower-cases the heading's text, drops every
@@ -38,7 +39,7 @@ import unicodedata
 from urllib.parse import unquote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-MUTATE = ""  # selftest controls: keep_no, no_proposal, proposal_everywhere
+MUTATE = ""  # selftest controls: keep_no, no_proposal, proposal_everywhere, all_bars
 
 # General categories that github-slugger's script/generate-regex.js strips.
 DROP = {"No", "Pd", "Ps", "Pe", "Pi", "Pf", "Po", "Sm", "Sc", "Sk", "So", "Cc", "Cf", "Co", "Cn", "Zs", "Zl", "Zp"}
@@ -291,6 +292,34 @@ def links(path):
     return out
 
 
+DELIMITER = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
+
+
+def cells(line):
+    """the number of cells of a table row"""
+    bars = [i for i, c in enumerate(line) if c == "|" and (MUTATE == "all_bars" or not escaped(line, i))]
+    lead = line.lstrip().startswith("|")
+    tail = len(bars) > lead and bars[-1] == len(line.rstrip()) - 1
+    return len(bars) + 1 - lead - tail
+
+
+def split_rows(path):
+    """(line number, cells, the table's columns) of every row, header included, that does not have one cell a column"""
+    lines = open(path, encoding="utf-8").read().split("\n")
+    code, want, out = fenced(lines), None, []
+    for i, line in enumerate(lines):
+        if i in code or "|" not in line:
+            want = None
+        elif want is None:
+            if i and DELIMITER.match(line) and "|" in lines[i - 1]:
+                want = cells(line)
+                if cells(lines[i - 1]) != want:                            # GitHub then renders no table
+                    out.append((i, cells(lines[i - 1]), want))
+        elif cells(line) != want:
+            out.append((i + 1, cells(line), want))
+    return out
+
+
 def check(files, root):
     """Returns (number of links checked, number in quoted proposal text, [(file, line, target, why)])."""
     bad, n, nprop, cache = [], 0, 0, {}
@@ -445,6 +474,29 @@ Replace "the old sentence" by "ok: [rooted](proof/X.md), in double quotes".
 """
 
 
+# Planted rows: the text of the first cell says whether the row must fail.
+TABLES = r"""| a | b |
+|---|---|
+| ok | 1 |
+| ok, escaped | \|F\| = 1 |
+| ok, escaped in code | `a \| b` |
+| fails | |F| = 1 |
+| fails, bar in code | `a | b` |
+| fails, short |
+
+```
+| fenced | not | a | table |
+|---|---|
+| fenced |
+```
+| no delimiter row | x | y |
+
+| fails, header | |F| |
+|---|---|
+| ok | 1 |
+"""
+
+
 def selftest():
     d = tempfile.mkdtemp(prefix="check_links_selftest_")
     try:
@@ -480,8 +532,16 @@ def selftest():
         if n != nok + len(expect):
             print(f"FAIL links read: {n}, planted {nok + len(expect)}")
             fails += 1
+        c = os.path.join(d, "notes", "C.md")
+        with open(c, "w", encoding="utf-8") as fh:
+            fh.write(TABLES)
+        want = [i + 1 for i, x in enumerate(TABLES.split("\n")) if x.startswith("| fails")]
+        rows = [ln for ln, _, _ in split_rows(c)]
+        if rows != want:
+            print(f"FAIL table rows: expected lines {want}, got {rows}")
+            fails += 1
         print(f"selftest: {len(PLANT_GITHUB)} GitHub anchors, {n} planted links ({len(expect)} must fail, "
-              f"{nprop} in quoted proposal text): {'FAIL, ' + str(fails) + ' mismatches' if fails else 'pass'}"
+              f"{nprop} in quoted proposal text), {len(want)} split table rows: {'FAIL, ' + str(fails) + ' mismatches' if fails else 'pass'}"
               + (f" [mutate={MUTATE}]" if MUTATE else ""))
         return 1 if fails else 0
     finally:
@@ -494,7 +554,7 @@ def main():
     for x in [x for x in args if x.startswith("--mutate=")]:
         MUTATE = x.split("=", 1)[1]
         args.remove(x)
-        if MUTATE not in ("keep_no", "no_proposal", "proposal_everywhere"):
+        if MUTATE not in ("keep_no", "no_proposal", "proposal_everywhere", "all_bars"):
             sys.exit(f"unknown mutation {MUTATE!r}")
     if "--selftest" in args:
         sys.exit(selftest())
@@ -509,8 +569,12 @@ def main():
     n, nprop, bad = check(files, ROOT)
     for f, ln, t, why in bad:
         print(f"{f}:{ln}: {t}: {why}")
-    print(f"{n} links checked, {len(bad)} broken ({nprop} in quoted proposal text, also resolved from the root)")
-    sys.exit(1 if bad else 0)
+    split = [(f, r) for f in files for r in split_rows(os.path.join(ROOT, f))]
+    for f, (ln, got, want) in split:
+        print(f"{f}:{ln}: table row with {got} cells in a table of {want} columns (write a bar inside a cell as \\|)")
+    print(f"{n} links checked, {len(bad)} broken ({nprop} in quoted proposal text, also resolved from the root); "
+          f"{len(split)} split table rows")
+    sys.exit(1 if bad or split else 0)
 
 
 if __name__ == "__main__":

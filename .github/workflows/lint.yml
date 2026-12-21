@@ -228,7 +228,7 @@ jobs:
       # unknown mutation name also exits 1, so the exit status alone would not tell the two apart.
       - name: Mutated selftests fail
         run: |
-          for m in keep_no no_proposal proposal_everywhere; do
+          for m in keep_no no_proposal proposal_everywhere all_bars; do
             set +e; python check_links.py --selftest --mutate=$m > "$RUNNER_TEMP/links_$m.out" 2>&1; rc=$?; set -e
             cat "$RUNNER_TEMP/links_$m.out"
             if [ $rc -ne 1 ] || ! grep -qE "FAIL, [0-9]+ mismatches.*\[mutate=$m\]" "$RUNNER_TEMP/links_$m.out"; then
