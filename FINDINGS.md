@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 423 result · 68 negative · 90 correction · 7 retraction · 41 superseded
+58 discovery · 424 result · 68 negative · 90 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f771"></a>F771 | 2026-12-21 | #1311: 61 hand-proved or symbolically checked results surveyed; 22 Lean-statable ones without a row became FORMAL.md rows 40-51. Proved in Lean: row 40, the J-M relation det J = k (e_p.t) (det M)'(0) (bordered determinant for singular A, Jacobi's formula, rank-one adjugate), and row 41, x M' = -(n-1) b M along E1-E4 with K' = 0 for every n. Axioms clean, MustFail 7 + 6. | proved | Lean | [#1311](https://github.com/nmoinvaz/choptuik-large-d/issues/1311) |
 | <a id="f770"></a>F770 | 2026-12-21 | D 100000's k* re-converge (win2): the harmonic-15 system went from \|F\| 6.0e-58 to 4.2e-74 and moved Delta by +1.19e-24, under the 2.2e-24 bar, not the floor record's pending -2.2e-23. The record's err_resid falls 2.32e-23 -> 1.19e-24 and its err_sum 2.45e-23 -> 2.47e-24; Delta 1.643997495140069416806709667938901419842 unchanged. err_tail (estimator) now dominates. | numerical evidence | Delta(D) large D | [#1098](https://github.com/nmoinvaz/choptuik-large-d/issues/1098) |
 | <a id="f769"></a>F769 | 2026-12-21 | #1302 stage 4 walk on the re-noded W102: W103-W106 (D 3.0076875 to 3.00759375) pass P1-P4. \|F\| 1.5e-27 to 5.9e-27; margin 1.949e-3 to 1.935e-3 (bar 4e-4), falling 4.7e-6 per point; parabola start W106 off by 6.4e-10 (bar 1e-7). Predicted starts take 1 Newton call, about 5,900 s. In hp/data/stretched_walk.csv with stage 4's e320 from the re-noded W102 check. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f768"></a>F768 | 2026-12-20 | #1310: proof/FORMAL.md now gives each of its 39 rows a status: 34 proved in Lean, 2 partly (15, 16), 1 not started (26), 2 not Lean candidates (18, 29). Row 27 is now proved: LemmaRExist.lean shows f^r exists when I - G h' is invertible and S is C1 at the zero, so Lemma R's Jacobian identity needs no f^r given. The note's part 2 now derives f^r. | proved | Lean | [#1310](https://github.com/nmoinvaz/choptuik-large-d/issues/1310) |
