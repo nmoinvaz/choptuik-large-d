@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 448 result · 70 negative · 92 correction · 7 retraction · 41 superseded
+58 discovery · 449 result · 70 negative · 92 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f800"></a>F800 | 2026-12-21 | #366: in the light-cone gauge at ln n0 = 40 to 44, Lemma LC arc and B8 arc (d0 1e7) close, and (H8)(ii) fails at each (delta_Phi 358.1 down to 203.1), so 45 is the smallest integer (forecast 25 of 27). The arc sector misses Lemma J's segment (1, x*], so (H-J) below 73.89 needs another proof. Four code gaps closed; before them a wrong series passed h8 and lc. | certified | inner problem | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f799"></a>F799 | 2026-12-21 | #364: Z_max(5, kappa 0.3) = 0.0012589 in double precision at A(5)'s centre, 2.203 times below Z_max(3) (forecast 2.243, range 2.192-3.236: OK). The B(1)-architecture estimate ln n0 = 89.6, 240.7, 492.8 at M = 1, 3, 5: a + bM^2 fits to 2.2 % (b 16.65), a M^p does not (11 %), three-point exponent 1.73. b5_system's limit check now tests O(eps) at every M. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f798"></a>F798 | 2026-12-21 | FORMAL.md row 26(a)'s change of variables proved in Lean: the paper's E1-E4 in (x, tau) are expand.py's sum and difference form for n != 1 (ZEqSumDiff.lean), and at a point with z = beta^2 x^2 - 1 > 0 they hold iff SuperCrit.lean's z-equations vanish, with no factor, sign or term different (ZEqChange.lean, zvars_iff). Row 26 stays partly: the series-to-function bridge is #1322. | proved | Lean | [#1321](https://github.com/nmoinvaz/choptuik-large-d/issues/1321) |
 | <a id="f797"></a>F797 | 2026-12-21 | #1302 M' check at W126 (D 3.00696875), stage 4's last point on the re-noded layout: M' 256, 320, 384 converge (\|F\| 1.1e-27, 3.6e-28, 2.4e-27), seed PASS with r 0.0725 (forecast 0.006, MISS: Delta converges slower in M'). e320 +6.04e-11, an estimate, hits its forecast +5.6e-11; fields converge as at W102. Stage 4's e320 column now runs between W102 and W126. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
