@@ -175,23 +175,23 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 39 | The split's binomial map (FACTORED_FORM_S.md §2; `derive_band1.py` check 4) | for every natural N, the coefficients y_k of E_N A_1 with A_1 = Σ b_i t^i vanish for k \< N; y_(N+j) = (1 + a)^N Σ_(i ≤ j) b_i C(N + j − i − 1, j − i); b_j = (1 + a)^(−N) Σ_(l ≤ j) (−1)^l C(N, l) y_(N+j−l), the two maps mutually inverse for a ≠ −1; b_0 = y_N/(1 + a)^N; the y_k are E_N A_1's Taylor coefficients on \|t\| \< 1 | `PowerSeries`, `invOneSubPow`, `HasSum` | nothing | S, done (#1133) | medium: the split of a series into bands is unique and explicit |
 | 40 | The J–M relation ([notes/L1_BRANCH_OVERLAP.md](../notes/L1_BRANCH_OVERLAP.md) §1, Result) | for M(λ) differentiable on ℝ with M(0) t = 0, t ≠ 0 spanning its kernel, J = [[M(0), b], [e_pᵀ, 0]] and b = −(2π/Δ²) M′(0) t: det J = −e_pᵀ adj M(0) b (bordered determinant), (d/dλ) det M = tr(adj M · M′) (Jacobi), adj M(0) = t ŵᵀ, hence det J = (2π/Δ²)(e_p·t)(d/dλ) det M(0) | `Matrix.adjugate`, `Matrix.cramer`, `Matrix.det_apply`, `Matrix.det_updateCol_sum`, `HasDerivAt.finsetProd`, `Matrix.det_fromBlocks₁₁`, `Continuous.matrix_adjugate` | the bordered determinant for singular A, Jacobi's formula (Mathlib's matrix determinant lemma is stated for a unit determinant, with the adjugate version as a TODO) | S–M, done (#1311) | medium–high: why J is singular exactly when a root of det M reaches the translation root |
 | 41 | The momentum constraint along E1–E4 ([notes/SUPERCRITICAL.md](../notes/SUPERCRITICAL.md) §2.6; `brady_map.py` checks 2, 2b) | for M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²) and the derivatives of E1–E4: x M′ = −(n − 1) b M for every n; κ_B ∝ c(p − m)/x − (p + m) has κ_B′ = 0 (the note's check is at n = 2) | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S, done (#1311) | medium: a CSS solution of E1–E4 meets the constraint everywhere once at one point |
-| 42 | Lemmas O, L, C and identity H ([proof/B_tail_M7.md](B_tail_M7.md) §6) | for index pairs (k, h) closed under the three reasons of the note's induction, "different" implies k ≥ 2M + 4 − \|h\| (O), and at k = 2M + 4 − \|h\|, h ≠ 0 at most one factor differs (L); δ_{M+2} ≤ κ δ_M gives \|s_∞ − s₇\| ≤ κ/(1 − κ) \|δ₅\| (C); g(1) − g(0) = ∫₀¹ g′ (H) | `Finset`/`ℤ` induction, `tsum_geometric_of_lt_one`, `intervalIntegral.integral_eq_sub_of_hasDerivAt` | the expansion of 𝔐_M (O and L are stated on an abstract index set) | S–M | low–medium: the exactness of hier's truncation through σ_M |
+| 42 | Lemmas O, L, C and identity H ([proof/B_tail_M7.md](B_tail_M7.md) §6) | for index pairs (k, h) closed under the three reasons of the note's induction, "different" implies k ≥ 2M + 4 − \|h\| (O), and at k = 2M + 4 − \|h\|, h ≠ 0 at most one factor differs (L); δ_{M+2} ≤ κ δ_M gives \|s_∞ − s₇\| ≤ κ/(1 − κ) \|δ₅\| (C); g(1) − g(0) = ∫₀¹ g′ (H) | `Finset`/`ℤ` induction, `tsum_geometric_of_lt_one`, `intervalIntegral.integral_eq_sub_of_hasDerivAt` | the expansion of 𝔐_M (O and L are stated on an abstract index set) | S–M, done (#1313) | low–medium: the exactness of hier's truncation through σ_M |
 | 43 | Lemmas B3.2 and B3.3 ([proof/B3_borel.md](B3_borel.md) §2.2–2.3; [notes/NEG_N.md](../notes/NEG_N.md) §1, centre) | if (p, m, b, c)(x) solves the self-similar equations then so does (p, m, b, λ c)(x/λ) for λ ≠ 0; the centre's 2 × 2 system at order j has determinant −(j − 1)(j − 1 + n); the order-j coefficients are rational in n with poles only at n = 0 and n = 1 − j | `HasDerivAt.comp`, `Matrix.det_fin_two_of`, `field_simp`, `PowerSeries` | nothing | S–M, partly (#1312: the scaling and the determinant) | low–medium: where the Taylor coefficients of the centre solution can blow up |
 | 44 | Lemma B3.1 ([proof/B3_borel.md](B3_borel.md) §2.1) | Φ(x) = ½ Log(x²/(1 − x²)) maps {Re x > 0} minus [1, ∞) bijectively and conformally onto \|Im w\| < π/2, (0, 1) onto ℝ, with inverse e^w (1 + e^{2w})^{−1/2} and the stated boundary values | `Complex.log`, `Complex.slitPlane`, `Complex.exp`, `Complex.arg` | the image of a half plane minus a slit under x ↦ x²/(1 − x²) | M | low–medium: the variable of the Borel-plane statements |
 | 45 | Lemmas 4 and 5 ([proof/B5_inner.md](B5_inner.md) §3) | the sector, the backward moves U ↦ U + s d and U ↦ λU, the bounds \|e^{(U_s − U)/2}\| = e^{−as}, \|U\|²/\|U + sd\|² ≤ e^{2c⁺s/\|U\|}, the strict decrease of Re(e^{iβ}U); the three kernel integrals (fast, radial slow, b-mode) bounded by G\|z\|^{q+2}/(a − (q + 2) sin κ Z), G\|z\|^{q+1}/(q + 1), (2/(n + 1)) sup\|t g\| | `Complex.abs_exp`, `intervalIntegral`/`MeasureTheory.integral` bounds, `Real.exp_le_exp` | nothing | S–M | low–medium: the estimates under B5(1) |
 | 46 | B8's Lemmas D, W and B_chain's Lemma D′ ([proof/B8_constants.md](B8_constants.md) §1.3, §3; [proof/B_chain.md](B_chain.md) §1) | ρ_max(n) = (1 + R′_n)²/n decreasing for n ≥ e; \|p(x)\| ≤ θ^{m₀} X^w Σ_j (Σ_m \|p_jm\|) ρ^j for finite sums with m ≥ m₀, m − 2j ≤ w, θ ≤ 1 ≤ X; a bound that is a sum of terms with exponent e ≤ 0 in n at n₀ holds for all n ≥ n₀ | `Finset.sum` bounds, `Real.rpow` monotonicity | the definition of R′_n | S, done (#1312) | low |
 | 47 | Lemma G, the gluing ([proof/A_certify.md](A_certify.md) §12.3) | analytic y⁺ on G₀ and tiles T_m with analytic solutions f_m of an analytic ODE, each meeting the union so far in a connected set that holds a point where f_m agrees: the solutions glue to one analytic function on G₀ ∪ T₁ ∪ … ∪ T_N | `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`, `ODE_solution_unique`, `IsPreconnected` | uniqueness of a complex-analytic ODE solution at a regular point (the real Picard–Lindelöf is in Mathlib; the complex one is not) | S–M | low–medium: the logic of the 178-disc covering, not its numbers |
 | 48 | Weak directions ([notes/LARGE_D_WALL.md](../notes/LARGE_D_WALL.md) weak-direction paragraph; [notes/FACTORED_HORIZON.md](../notes/FACTORED_HORIZON.md) §2) | for invertible J and e_Δ: the row ‖e_Δᵀ J⁻¹‖ ≥ \|P_V e_Δ\|/σ₄ with V the span of the four weakest right singular vectors, so σ_min ≤ 1/‖e_Δᵀ J⁻¹‖ ≤ σ₄/\|P_V e_Δ\|; e_Δᵀ J⁻¹ is unchanged when the other unknowns are replaced by an invertible linear function of themselves | `Matrix.l2_opNorm_mulVec`, `Matrix.inv`, `Matrix.IsHermitian.eigenvalues` | singular values as a named notion (use the eigenvalues of JᵀJ) | S, done (#1312) | medium: what a reformulation of the horizon data can and cannot do to the conditioning |
-| 49 | Kol's exponents ([notes/KOL_MERGER.md](../notes/KOL_MERGER.md) §1–2) | P(s) = s² + (D − 2)s + 2(D − 2) has roots s± = (−n ± √(n² − 8n))/2 for n = D − 2 ≥ 8, and s₊ = −2 − 4/n − 16/n² − 80/n³ + O(n⁻⁴); P(s)/n → s + 2 as n → ∞ | `Real.sqrt`, `quadratic_eq_zero_iff`, `Asymptotics.IsBigO` | nothing | S | low–medium: the merger's γ = 1/2 rests on this series |
-| 50 | The explicit Keller–Segel profile ([notes/HARMONY.md](../notes/HARMONY.md) Keller–Segel section) | S₀ = 4/(D − 2 + x²) solves the profile equation, crosses α = 2 at z = 2D/(D − 2), and ψ_g = 2S₀ + xS₀′ solves ψ″ + ((D + 1)/x)ψ′ + (S₀ − 1)xψ′ + (2DS₀ + xS₀′ − 2 − 2λ)ψ = 0 at λ = 1 and not at λ = 1.3 | `HasDerivAt` calculus, `field_simp` | the profile equation transcribed from the note's script | S | low–medium: the exact testbed for the winding count |
-| 51 | Two free-field facts ([notes/LOW_D.md](../notes/LOW_D.md) §6; [notes/LARGE_D_FACTORED.md](../notes/LARGE_D_FACTORED.md) §3) | C(1, s) = Γ(s + ½)/(Γ((1 + s)/2)Γ(1 + s/2)) is finite and non-zero for s = iμω, ω ≠ 0 real, μ odd; Σ_{k ≥ N} C(k, N) λ^{k−N} = (1 − λ)^{−N−1} for \|λ\| < 1 | `Complex.Gamma_ne_zero`, `Complex.Gamma_eq_zero_iff`, `hasSum_choose_mul_geometric_of_norm_lt_one'` | nothing | S | low: row 2 starts at n ≥ 2; the gain is the 2^{n/2} of form A |
+| 49 | Kol's exponents ([notes/KOL_MERGER.md](../notes/KOL_MERGER.md) §1–2) | P(s) = s² + (D − 2)s + 2(D − 2) has roots s± = (−n ± √(n² − 8n))/2 for n = D − 2 ≥ 8, and s₊ = −2 − 4/n − 16/n² − 80/n³ + O(n⁻⁴); P(s)/n → s + 2 as n → ∞ | `Real.sqrt`, `quadratic_eq_zero_iff`, `Asymptotics.IsBigO` | nothing | S, done (#1313) | low–medium: the merger's γ = 1/2 rests on this series |
+| 50 | The explicit Keller–Segel profile ([notes/HARMONY.md](../notes/HARMONY.md) Keller–Segel section) | S₀ = 4/(D − 2 + x²) solves the profile equation, crosses α = 2 at z = 2D/(D − 2), and ψ_g = 2S₀ + xS₀′ solves ψ″ + ((D + 1)/x)ψ′ + (S₀ − 1)xψ′ + (2DS₀ + xS₀′ − 2 − 2λ)ψ = 0 at λ = 1 and not at λ = 1.3 | `HasDerivAt` calculus, `field_simp` | the profile equation transcribed from the note's script | S, done (#1313) | low–medium: the exact testbed for the winding count |
+| 51 | Two free-field facts ([notes/LOW_D.md](../notes/LOW_D.md) §6; [notes/LARGE_D_FACTORED.md](../notes/LARGE_D_FACTORED.md) §3) | C(1, s) = Γ(s + ½)/(Γ((1 + s)/2)Γ(1 + s/2)) is finite and non-zero for s = iμω, ω ≠ 0 real, μ odd; Σ_{k ≥ N} C(k, N) λ^{k−N} = (1 − λ)^{−N−1} for \|λ\| < 1 | `Complex.Gamma_ne_zero`, `Complex.Gamma_eq_zero_iff`, `hasSum_choose_mul_geometric_of_norm_lt_one'` | nothing | S, done (#1313) | low: row 2 starts at n ≥ 2; the gain is the 2^{n/2} of form A |
 
 ### Status of each row (#1310, 20 December 2026)
 
 Read from `lean/DSS/*.lean` (every file is imported by `lean/DSS.lean`), `lean/README.md`'s check list, and the
 paragraphs below. A row is *proved in Lean* when its main statement is a theorem named here. *Partly* says what is
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for rows 1–39:
-34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), 7 are not started. What each proved row leaves out (the trusted
+34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved (#1313), 3 are not started. What each proved row leaves out (the trusted
 transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -237,16 +237,16 @@ transcriptions, the inputs taken as hypotheses) is in the paragraph for that row
 | 39 | proved in Lean | `FactoredBand1.lean`: `split_map`, `split_inv`, `splitB_splitY`, `splitY_splitB`, `split_b0`, `hasSum_ENps_mul` | |
 | 40 | proved in Lean | `BorderedJacobi.lean`: `bordered_det`, `hasDerivAt_det`, `adjugate_rankone`, `det_J`, `det_J_factor`, `det_J_eq_zero_iff` | that `dss_ell.py`'s J and M(λ) satisfy (R1)–(R4) (numerical facts of the note); M(λ) differentiable is a hypothesis |
 | 41 | proved in Lean | `CssConstraint.lean`: `jet_M`, `jet_K`, `hasDerivAt_Mc`, `hasDerivAt_Kc` | the map to Brady's equations (`brady_map.py` check 3); the integration of x M′ = −(n − 1) b M; that E1–E4 are the Einstein–scalar equations |
-| 42 | not started | none | everything |
+| 42 | proved in Lean | `OrderCounting.lean`: `lemmaO`, `lemmaO_trunc`, `lemmaL`, `lemmaL_threshold`, `lemmaL_linear`, `lemmaC`, `lemmaC_M`, `lemmaC_sup`, `identityH`, `hasDerivAt_tuned` | the expansion of 𝔐_M: that its coefficients have the three reasons (`Reasons` is a hypothesis); Lemma L's second half (the difference is linear in the top harmonic of y); (T3); the tuned path's existence and differentiability, s⁰ = s_M, s¹ = s_{M+2}, G(0) = 0 |
 | 43 | partly | `CentreGauge.lean`: `eqs_scale`, `solves_scale`, `det_centreMat`, `centreMat_invertible_iff`, `centreMat_one_ker`; `CentreSeries.lean`: `step`, `data_of_sol`, `coeff_mem`, `coeff_mem_gauge` | the existence of the formal solution (`coeff_mem_gauge` assumes one with b₀ = c₀ = 1); the θ-harmonics and ω of the M-harmonic model (E1–E4 here are the θ-independent equations); that the formal series of Proposition 1 is the expansion at n = ∞; the note's printed operators have another determinant (below) |
 | 44 | not started | none | everything |
 | 45 | not started | none | everything |
 | 46 | proved in Lean | `ConstantsMonotone.lean`: `rhoMax_antitone`, `sum_le_at_n0`, `bound_transfer`, `rho_le_rhoMax_n0`, `lemmaW` | that every bound of `b8m_bounds.py` is a sum of terms c X^a θ^b n^e (the note's claim about the code); the constants of the certificate (κ, κ₁, n₀) |
 | 47 | not started | none | everything |
 | 48 | proved in Lean | `WeakDirections.lean`: `rowNorm_sq`, `weak_bound`, `sigmaMin_le`, `grip_invariant`, `reparam_bound` | the number \|P_V e_Δ\|² = 0.99949 (#694) and that the horizon Jacobian's four weak σ are the note's (numerical facts); that the rows are unchanged by a reformulation (F → S F replaces J by S J); a nonlinear change of unknowns is the Jacobian T at a point |
-| 49 | not started | none | everything |
-| 50 | not started | none | everything |
-| 51 | not started | none | everything |
+| 49 | proved in Lean | `KolExponents.lean`: `P_eq_zero_iff`, `roots_D`, `sPlus_sub_le`, `sPlus_asymptotic`, `P_div_tendsto` | that P(s) is the indicial polynomial of the linearized Ricci-flat equations (the note's sympy derivation, §1) |
+| 50 | proved in Lean | `KellerSegel.lean`: `profile_eq`, `profile_residual`, `crossing`, `x2S0_tendsto`, `linRes_eq`, `linRes_one`, `linRes_not_solution` | that the equations are the Keller–Segel ones: they are transcribed from `sp_bvp2.py` (SC02 (97)) and the note's scripts; the winding count itself |
+| 51 | proved in Lean | `FreeFieldFacts.lean`: `C1_ne_zero`, `C1_eq_Cns`, `binom_series`, `binom_series_ge`, `half_series` | that C(1, s) is the light-cone coefficient of the regular solution (`Proposition2*.lean` proves it for every n; the numerical check at 40 digits stays in the note); the size of the gain at n = 98 |
 
 Rows 19–29 were added on 23 November 2026 by the coordinator, from the status words in `notes/` and `proof/`. Their Mathlib columns were not checked, except for rows 25–28, which #1308 judged on 20 December 2026 against Mathlib v4.34.1 (names checked in the sources under `lean/.lake/packages/mathlib/Mathlib/`, with the file given for the first of each group).
 
@@ -413,6 +413,77 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   random sums and the tight case, ρ_max on a grid, random sums with e ≤ 0 and Lemma D′'s numbers, with `--mutate=W_minus_one`,
   `ln_up`, `pos_exponent` and `kappa1` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
   (`review/Axioms1312c.lean`).
+- Row 42, proved in #1313 (`lean/DSS/OrderCounting.lean`), over ℝ and ℤ, on an abstract index set. A predicate "different" `D k h` on
+  pairs (k, h), k ∈ ℕ, h ∈ ℤ, |h| ≤ k, h ≡ k (mod 2), that holds for one of the note's three reasons (`Reasons`: (i) h is
+  outside the space, odd |h| ≥ M + 2 or even |h| ≥ M + 3; (ii) a different factor (k₁, h₁), k₁ < k, the other factors having
+  total order k − k₁ ≥ |h − h₁|; (iii) a tuned term, k = k′ + k″, with a different (k′, μ) and k″ ≥ |h − μ|, or the mirror, a
+  different (k″, h − μ) and k′ ≥ |μ|) satisfies `order_bound` (k + |h| ≥ T if outside forces 2|h| ≥ T, by strong induction on
+  k), hence `lemmaO`: k ≥ 2M + 4 − |h|, and `lemmaO_trunc`: k ≥ 2M + 2 − |h| for `amp_trunc.py` (its even harmonics stop at
+  M − 1, so the first one outside is M + 1). Read off it: `sigma_same` (σ_j^{[M]} = σ_j for j ≤ M, σ_j at k = 2j + 1, h = 1),
+  `sigma_same_trunc` (j < M, so σ_M is the first that can change in `amp_trunc.py`) and `f_same` (f_ν^{(k)} for k ≤ 2M + 2 − ν).
+  `lemmaL`: in a product of factors (k_i, h_i) of total order k < 2M + 4 at most one factor is different (each has k_i ≥ M + 2,
+  `order_ge`); `lemmaL_threshold` is the note's case k = 2M + 4 − |h|, h = Σ h_i ≠ 0; `lemmaL_linear`: for coefficients A, B with "different" meaning A ≠ B, the two
+  products are equal or differ by one factor's difference times the common factors (`prod_sub_prod_one`). `lemmaC`: for s in a complete normed
+  space with ‖δ_{j+1}‖ ≤ κ ‖δ_j‖, 0 ≤ κ < 1, s converges and ‖s_∞ − s₁‖ ≤ κ/(1 − κ) ‖s₁ − s₀‖ (`lemmaC_M` in the note's
+  indexing, s₇ and δ₅; `lemmaC_sup` for sup bounds D_M, with the uniform tail D₅ κ^j/(1 − κ)). `hasDerivAt_tuned`, `identityH`:
+  for a tuned path f(λ) (Ŝ_H(λ, f(λ)) = 0 near [0, 1], differentiable) with ∂_f Ŝ_H invertible, d/dλ Ŝ₁(λ, f(λ)) = G(λ), G the
+  note's Schur complement ∂_λŜ₁ − ∂_fŜ₁ (∂_fŜ_H)⁻¹ ∂_λŜ_H, and s¹ − s⁰ = ∫₀¹ G; `identityH_ftc` is g(1) − g(0) = ∫₀¹ g′.
+  Two points where Lean's statement is sharper than the note's text. (1) The note's step (ii) says "by induction"; a strong
+  induction needs k₁ < k, which the note does not state, and a factor of order 0 (the constants c₀ of the background, as in
+  c₀σ_{M+2}) allows (k₁, h₁) = (k, h). With k₁ ≤ k the claim is false (`order_bound_control_le`: D = {(0, 0)} meets every
+  other hypothesis). In the expansion the same-order unknown is fixed by lower orders and the tuning, which is reason (iii);
+  `Reasons` states that as k₁ < k. (iii) has the same shape as (ii) (a different factor of order k′ and the others of order
+  k″ ≥ |h − μ|). (2) Lemma L's second sentence (Δσ_{M+1} is a real-linear functional of y^{(M+2)}_{±(M+2)}) needs the
+  expansion, and only its product-level core, "at most one factor differs" and the linearity of a product's difference in it, is proved here; `lemmaL_control_zero` shows the
+  restriction h ≠ 0 is needed (at h = 0, k = 2M + 4: (M + 2, M + 2) and (M + 2, −(M + 2)) both differ). Lemma C is true
+  without (T3) in a complete space; (T3) only says the limit is the untruncated s_∞. Identity H takes the tuned path as
+  given (the implicit function theorem gives it locally; its continuation over [0, 1] is what "(H_T) holds along the path"
+  assumes), and G(0) = 0 is not proved. Controls: `order_bound_control` (the bound 2M + 5 fails: the threshold is sharp, at
+  (M + 2, M + 2) with M = 1), `order_bound_control_le`, `lemmaL_control_zero`, `lemmaC_control` (κ = 1) and
+  `hasDerivAt_tuned_control` (the Schur term with a plus sign); `review/MustFail1313.lean` breaks the 19 other theorems (20
+  errors); `review/numeric_1313.py` computes the least set closed under the three reasons for M = 1, 3, 5, 7 (its minimum of
+  k + |h| is 2M + 4, or 2M + 2 for `amp_trunc.py`, and it is exactly {k + |h| ≥ 2M + 4}, so the three reasons give nothing
+  beyond the bound), checks Lemma L by brute force, Lemma C on random increments and Identity H by Newton and Gauss–Legendre
+  at 40 digits, with `--mutate=out_low`, `loose_order`, `claim_plus`, `l_with_zero`, `c_kappa`, `h_plus`, `h_noinv`, `h_transpose` and
+  `lin_sign` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1313.lean`).
+- Row 49, proved in #1313 (`lean/DSS/KolExponents.lean`), over ℝ. P(s) = s² + n s + 2n with n = D − 2 (the note's P(s), whose
+  derivation from the Ricci tensor is the note's sympy check): for n ≥ 8, P(s) = 0 exactly at s± = (−n ± √(n² − 8n))/2
+  (`P_eq_zero_iff`, `roots_D` for D ≥ 10; the roots meet only at n = 8, `sPlus_eq_sMinus_iff`). `sPlus_sub_le`: for n ≥ 16,
+  |s₊ + 2 + 4/n + 16/n² + 80/n³| ≤ 1032/n⁴ (from (a − s₊)(a + n + s₊) = P(a) and P(a) = 448/n³ + 896/n⁴ + 2560/n⁵ + 6400/n⁶ at
+  a = −2 − 4/n − 16/n² − 80/n³), so `sPlus_asymptotic`: s₊ = −2 − 4/n − 16/n² − 80/n³ + O(n⁻⁴) as n → ∞; the next coefficient
+  is −448 (`review/sympy_1313.py`, not in Lean). `P_div_tendsto`: P(s)/n → s + 2 at fixed s. Controls: `roots_control` (n < 8),
+  `sPlus_asymptotic_control` (79 for 80) and `P_div_tendsto_control`; `review/MustFail1313b.lean` breaks the 13 other theorems
+  (15 errors); `review/sympy_1313.py` expands s₊ by sympy and by the fixed point s = −2 − s²/n to n⁻⁹, checks the bound and the
+  limit −448 in mpmath, with `--mutate=coef80`, `bound_small` and `limit_s` exiting 1 (and five more for rows 50–51); every
+  theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1313b.lean`).
+- Row 50, proved in #1313 (`lean/DSS/KellerSegel.lean`), over ℝ, for D > 2. The equations are transcribed, not derived: the profile
+  equation S″ = αS − DS² + xS′(1 − S) − (D + 1)S′/x of `solver/harmony/brownian/sp_bvp2.py` (SC02 (97)), which is the
+  residual of the note's `explicit_profile.py` at α = 2, and the linearization of `linearization_check.py` (both in the raw-data
+  folder `AC23-sprite1/`, read at commit e31035b; the scripts are not in this repository). `hasDerivAt_S0`, `hasDerivAt_S1`,
+  `hasDerivAt_S2`: S₀ = 4/(D − 2 + x²) has derivatives S₀′, S₀″, S₀‴ of the closed forms. `profile_eq`: S₀ solves the profile
+  equation at α = 2 for x ≠ 0 (at x = 0 the term S′/x is 0/0, which Lean divides to 0; the equation holds there as a limit, not
+  literally); `profile_residual`: at a general α the residual is −(α − 2) S₀, so α = 2 is forced. `crossing`,
+  `crossing_unique`: S₀(0) = 2z/D holds exactly at z = 2D/(D − 2), with S₀′(0) = 0 (`S0_zero`); `x2S0_tendsto`: x² S₀ → 4, the
+  decay A x^(−α) with α = 2. `hasDerivAt_psi`, `hasDerivAt_psi1`, `psi_eq`: ψ_g = 2S₀ + xS₀′ = 8(D − 2)/q² with the derivatives
+  used; `linRes_eq`: the linearized residual of ψ_g at λ is −2(λ − 1)ψ_g, so `linRes_one` it solves the equation at λ = 1 and
+  `linRes_not_solution` at λ = 1.3 the residual is −(24/5)(D − 2)/q², non-zero, the sympy output of the note's script. The
+  note's "z = 2D/(D − 2) at every D" holds for D > 2 (for D ≤ 2 the profile has a pole on the real axis). Controls:
+  `profile_control` (D for D + 1, the note's `--mutate=geom`), `linRes_control` and `crossing_control`;
+  `review/MustFail1313c.lean` breaks the 17 other theorems (17 errors); `review/sympy_1313.py` recomputes the residuals by sympy,
+  with `--mutate=geom`, `lam13` and `cross` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
+  (`review/Axioms1313c.lean`).
+- Row 51, proved in #1313 (`lean/DSS/FreeFieldFacts.lean`). `C1_ne_zero`: for ω ≠ 0 real, μ odd and s = iμω, none of s + ½,
+  (1 + s)/2 and 1 + s/2 is a pole of Γ, each Γ is differentiable there and non-zero, and C(1, s) = Γ(s + ½)/(Γ((1 + s)/2)
+  Γ(1 + s/2)) ≠ 0 (Lean's Γ is 0 at a pole, so finiteness is stated as "not a pole" and "differentiable"). `C1_eq_Cns`: it is
+  `Proposition2.Cns` at n = 1, so the first fact is the case n = 1 of row 2's `Cns_ne_zero`, which is stated for every n : ℕ: the
+  row's remark "row 2 starts at n ≥ 2" does not describe the Lean statement. `binom_series`, `binom_series_zpow`,
+  `binom_series_ge`: Σ_{k ≥ N} C(k, N) λ^(k−N) = (1 − λ)^(−N−1) for ‖λ‖ < 1 in any normed field (from
+  `hasSum_choose_mul_geometric_of_norm_lt_one'`); `half_series`: 2^(N+1) at λ = 1/2, the gain of form A. Not in Lean: that
+  C(1, s) is the light-cone coefficient (`review/sympy_1313.py` checks it against mpmath's ₂F₁ at t = 1 − 10⁻⁴⁰; row 5 proves the
+  connection formula) and the note's numbers at n = 98. Controls: `C1_control` (s = −½, a pole of Γ(s + ½)) and `binom_control`
+  (the power −N); `review/MustFail1313d.lean` breaks the 6 other theorems (6 errors); `review/sympy_1313.py` checks |C(1, iμω)| ≥
+  0.126 for μ = 1, 3, 5, ω = 0.3 … 4 and the series for N = 0 … 9, with `--mutate=kappa2` and `series_N` exiting 1; every theorem
+  uses only propext, Classical.choice and Quot.sound (`review/Axioms1313d.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
