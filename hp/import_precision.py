@@ -2,7 +2,7 @@
 """Import-time precision side effects (#831): a module that other modules import must not change mpmath's working
 precision when it is imported, and importing reseed must leave each of its importers' precision as it was.
 
-    cd hp && python3 import_precision.py [--selftest] [--root=..]
+    cd hp && python3 import_precision.py [--selftest] [--static] [--root=..]
 
 (A) Static, over the modules of hp/, solver/, matter/ and the repository root. A module sets the precision at import
 when a statement at its module level (not in a function, a class or the `if __name__ == "__main__"` block) assigns
@@ -14,7 +14,7 @@ entries no longer offending are reported, so that the list only shrinks.
 reseed; the check fails when mp.dps or mp.prec changes across reseed's import.
 (C) Reseeder keeps D: at the default 15 digits, Reseeder(meta, D) with D_str as a string, and with D parsed at 60
 digits, stores D within 1e-45 of D_str.
-Exit 1 when any of them fails. (B) and (C) need hpkernel (PYTHONPATH of a build). --selftest runs (A) and (B) on a
+Exit 1 when any of them fails. (B) and (C) need hpkernel (PYTHONPATH of a build); --static runs (A) only. --selftest runs (A) and (B) on a
 planted directory, a module that sets the precision at import, one that imports it at module level, one that imports
 it in a function and one that sets it only under its main guard: (A) must list the first two and (B) the third, and
 nothing else."""
@@ -202,7 +202,7 @@ print("ERR", mp.nstr(max(errs), 3), int(max(errs) < mp.mpf(10) ** -45))
     return ok == "1", f"|D - D_str| {err} (bound 1e-45)"
 
 
-def check(root):
+def check(root, static=False):
     mods = scan(root)
     off, lib = offenders(mods)
     # a library module fails when a module that sets the precision directly, on its module-level import chain or
@@ -216,6 +216,9 @@ def check(root):
     for p in gone:
         print(f"    in KNOWN but no longer setting it: {p} (remove it from KNOWN)")
     ok_a = not new
+    if static:
+        print(f"import_precision: (A) {'pass' if ok_a else 'FAIL'} (static only)")
+        return 0 if ok_a else 1
     target = "hp/reseed.py"
     imp = importers_of(mods, target)
     dyn = dynamic(root, imp, target)
@@ -261,4 +264,4 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv[1:]:
         sys.exit(selftest())
     root = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--root=")), os.path.dirname(HERE))
-    sys.exit(check(root))
+    sys.exit(check(root, static="--static" in sys.argv[1:]))
