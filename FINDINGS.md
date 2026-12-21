@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 430 result · 69 negative · 90 correction · 7 retraction · 41 superseded
+58 discovery · 431 result · 70 negative · 90 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f779"></a>F779 | 2026-12-21 | Lemmas S(7) and 6b0(7) hold over p^ +- 1e-6 of the M = 7 point certificate (lemma6_sector_M.py, arb): rp 0.07, k 20, contraction 0.7505; the old sector lemma at radius 0.07 (0.4617), which now only needs r_O^2 >= R+ sin 0.4 (0.1 does not contract at M = 7); flat estimate 0.4450. Controls rp 0.13, r_O 0.04 and the series mutation fail. | certified | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f777"></a>F777 | 2026-12-21 | The README is now a list of results: 1137 lines down to 634, each result with its number, the kind of its bar, its status word and a link. The detail passages moved into their notes (METHODS.md, FORMULA_FORMS, DINF_FITS, LARGE_D_WALL, MODE_COUNT, a new PUBLISHED_WORK.md, and others); all 3196 checks and every pin follow their text. | measured | numerics method |  |
 | <a id="f776"></a>F776 | 2026-12-21 | gamma at W102 (D 3.00771875) on #1302's stretched grid at a third size: M' 384 gives 0.10712176885632163, -5.40e-11 from M' 320, after -1.49e-9 from 256 to 320. Each 64 in M' shrinks the change by 0.036 (forecast 0.006, range 0.0005-0.2), so M' 320's 1.5e-9 err overstates its error about 27-fold; the 384 row carries 5.4e-11. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f775"></a>F775 | 2026-12-21 | #1312: FORMAL.md rows 48 and 46 proved in Lean, row 43 partly. Row 48: \|e^T J^-1\|^2 = sum (v_i.e)^2/sigma_i^2, \|P_V e\| <= s \|e^T J^-1\|, sigma_1 <= 1/\|e^T J^-1\|, invariant under T with e^T T = e^T. Row 46: B8's Lemmas D, D', W. Row 43: B3.2 scaling, B3.3 det -(j-1)(j-1+n), order-j coefficients rational in n. B3_borel.md's printed operator signs corrected. | proved | Lean | [#1312](https://github.com/nmoinvaz/choptuik-large-d/issues/1312) |
@@ -506,6 +507,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f780"></a>F780 | 2026-12-21 | Lemma 6a(7) is not established at xi1 = 0.3: the backward flow to 0.0625 ends with B's largest radius 20.7 (2e-3 at M = 3) and G_slow not proved invertible (\|\|I - R G_slow\|\| <= 208.6). The real segment crosses u = 20-40, where y+'s singularities lie within about 1 of the axis (F778), so at M = 7 xi1 and the arc need to move to about 0.15. | negative result | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f778"></a>F778 | 2026-12-21 | At M = 7 y+ has singularities beside the point certificate's arc \|xi\| = 0.2: the root-test radius is 0.33 at u = 25e^{-0.1i} and 1.1 on the real axis at u = 25 and 30, against 9.4-13.2 at M = 5 and 21-26 at M = 3; 256 bits agree to 3 digits. Lemma 6b1's M = 5 covering design fails its probe at M = 7, so its run stopped before the rows. | numerical evidence | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f741"></a>F741 | 2026-12-19 | #1272 step 8: under the converged runs' rules the nested M = 7 run stalled at it 13. At H5-tuned points the equilibrated cond of Dg reached 1e16-3e21 (3.7e14 and 4.4e15 at the converged zeros), and Newton jumped 1e-2 from max\|g\| 3.5e-19. Residuals 3.5e-19 and 7.6e-15 at points 1e-2 apart. No M = 7 second zero; #1272 rests undecided. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f740"></a>F740 | 2026-12-19 | #1272 step 7: resuming the nested M = 7 schedule, it 4 (max\|g\| 2.1e-15) proposed a full step of 2.9e-4 against the rule's 10\|s\|^2 = 6.3e-8, as Dg there is near singular (equilibrated cond 1.9e19; 3.7e14 and 4.4e15 at the converged zeros). The step clause also misses on both converged runs (7 of 11, 4 of 6 full steps): the rule was wrong. No M = 7 zero yet. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
