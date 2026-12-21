@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 434 result · 70 negative · 91 correction · 7 retraction · 41 superseded
+58 discovery · 435 result · 70 negative · 91 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f785"></a>F785 | 2026-12-21 | gamma at W66 (D 3.00884375) on #1302's stretched grid at M' 256: lam 9.1179371731396308, gamma 0.10967392964122217 (4 iterations, max\|M x\|/\|x\| 1.9e-27). lam sits 1.97e-4 above the uniform M 320 reading 9.11774, as at W56 (1.68e-4). Its M' 320 partner (dh370) gives the row's err. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f784"></a>F784 | 2026-12-21 | #366: in the chain's light-cone gauge the B8 side holds from ln n0 = 45: Lemma LC in arc mode closes at 45 and 50 (d0 3.586e6 <= 1e7, theta 0.0483, 0.0479), and with that offset B8 in arc mode closes and (H8)(ii) is proved at 45 and 50 (delta_Phi 180.1, 114.7) and fails at 40 (358.1). The review's fixes F3-F7 are in, each with a control that fires; stored rows unchanged. | certified | inner problem | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f783"></a>F783 | 2026-12-21 | FORMAL.md rows 42, 49, 50, 51 proved in Lean (68 theorems, standard axioms only): Lemmas O, L, C and identity H on an abstract index set, Kol's exponents to O(n^-4), the explicit Keller-Segel profile, C(1, iμω) != 0 and form A's binomial series. Lean found that Lemma O's hand induction needs the different factor of lower order (k1 < k), which the proof does not show. | proved | Lean | [#1313](https://github.com/nmoinvaz/choptuik-large-d/issues/1313) |
 | <a id="f782"></a>F782 | 2026-12-21 | #366: with #1061's sharper arc-mode bootstrap h, every (H8)(ii) bound at ln n0 = 40 is below its reference (delta_Phi 199.37 < 200) and at 30 delta_Phi is 1020, so a reviewed sharper B8 would move the B8 side from (40, 50] to (30, 40], overlapping but not clearing the estimate 26.5-32.7. Not proved: the certificate's map does not re-verify that h (P(h)_S 6.02e5 > 1.89e5). | numerical evidence | inner problem | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) [#1061](https://github.com/nmoinvaz/choptuik-large-d/issues/1061) |
