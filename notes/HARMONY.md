@@ -41,8 +41,8 @@ gauge mode to 3e-12):
 
 The ratio peaks at D = 6 and falls steadily to 0.98680 at D = ∞ (#1275): the two periods are close at every D, and not
 equal in any limit. D 10 and ∞ are #377's points (raw `I377-mac`), D 8–40 the rest of #1275's (raw `I1275-mac`); D 20
-and 40 were solved by both and agree in κ_c to 1e-11 and 1e-9. `hopf_vs_delta.py` builds the table from the raw folders and
-`plot_hopf_vs_delta.py` draws it:
+and 40 were solved by both and agree in κ_c to 1e-11 and 1e-9. `hopf_vs_delta.py` builds the table from the raw folders
+and `plot_hopf_vs_delta.py` draws it:
 
 ![The kappa-model Hopf period against Delta/2](../solver/harmony/dss_explosions/data/hopf_vs_delta.svg)
 

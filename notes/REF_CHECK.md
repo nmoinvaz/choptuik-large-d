@@ -351,8 +351,8 @@ equation number.
 
 ## Addendum (2026-12-09, issue #1233): references of `hp/taylor_discs.py`
 
-Checked by search on 2026-12-08, as recorded in section 9 of `I1233-mm5/criteria.md` of the raw-data repository. No page was
-read beyond its record. What was not verified is marked *(unverified)*.
+Checked by search on 2026-12-08, as recorded in section 9 of `I1233-mm5/criteria.md` of the raw-data repository. No page
+was read beyond its record. What was not verified is marked *(unverified)*.
 
 | Entry | Source and locator | Verdict |
 |---|---|---|

@@ -31,10 +31,10 @@ direction; not reviewed. Status words as in AGENTS.md.
   (|δ| = 0.137, 0.145 and 0.138 at the three states; 0.002 to 0.010 for the others, with one exception at k_c 79 noted
   in §3). It carries 95 to 99% of |J⁻ᵀ e_Δ|², the records' `dDelta_dF` (§3).
 - **The period mode's link to λ₁ is *conditional*.** By Cramer's rule, |J⁻ᵀ e_Δ| = |c_Δ| / |det J|, with c_Δ the
-  cofactors of J's Δ column. So σ_m1 ≈ |δ_m1| |det J| / |c_Δ| carries (0 − λ₁) through det J. The falling mode would then
-  vanish at λ₁ = 0 if two conditions hold: |c_Δ| stays finite there, which is the generic, Jordan-type crossing, and the
-  mode keeps carrying |J⁻ᵀ e_Δ|. At k_c 79 a second mode with a Δ component sits at the numerical cutoff (§3), so the
-  second condition is not secure.
+  cofactors of J's Δ column. So σ_m1 ≈ |δ_m1| |det J| / |c_Δ| carries (0 − λ₁) through det J. The falling mode would
+  then vanish at λ₁ = 0 if two conditions hold: |c_Δ| stays finite there, which is the generic, Jordan-type crossing,
+  and the mode keeps carrying |J⁻ᵀ e_Δ|. At k_c 79 a second mode with a Δ component sits at the numerical cutoff (§3),
+  so the second condition is not secure.
 - **Crossing D: an extrapolation, not a result.** λ₁ = 0 extrapolates to D 23.2 to 23.4 at k_c 87: 23.205 by the
   parabola through the last three readings and 23.390 by the line through the last two (§5). J is singular there by the
   identity, and the falling mode vanishes there too under the conditional mechanism.

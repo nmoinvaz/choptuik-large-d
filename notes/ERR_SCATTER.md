@@ -138,9 +138,9 @@ about smooth local fits is only 3-7e-18 at D = 45-60.1".
 ### What the qd err contains and does not
 
 The qd rows' err is the build-to-build gap of the same discrete system (2.4e-23, `kernel`) plus the freezing cut
-(`kernel + cut`, below). The gap's scatter is 4.8e-24. They are solved with the same freezing (kfreeze 13) as the dd rows
-above D 35, whose err carries the cut, except the 25 rows of D 68.0 to 70.114552: their Δ is the kfreeze 21 polish and
-their err is the gap plus |c21| plus the route difference (`kernel + c21 + route`, 2.8e-23, below). Stored terms of
+(`kernel + cut`, below). The gap's scatter is 4.8e-24. They are solved with the same freezing (kfreeze 13) as the dd
+rows above D 35, whose err carries the cut, except the 25 rows of D 68.0 to 70.114552: their Δ is the kfreeze 21 polish
+and their err is the gap plus |c21| plus the route difference (`kernel + c21 + route`, 2.8e-23, below). Stored terms of
 the discretization, all but the cut outside the qd err:
 
 | term | value | source | status |
@@ -184,14 +184,15 @@ was changed.
 
 ### The err_terms companion table (#1178 section 6)
 
-The terms each err is formed from are not columns of `hp/data/delta_all.csv`. They are in `hp/data/delta_err_terms.csv`: one row per
-row of `delta_all.csv`, in its order, keyed by `D` (unique in both files), with `err_bound`, `err_estimator`, `err_xcheck`,
-`err_rule`, `err_class` and `err_terms` after the key. The reason is size. With the six columns `delta_all.csv` was 654 KB, and
-GitHub states "Our rendering only works for files up to 512KB" (docs.github.com, "Working with non-code files"), so the table
-stopped rendering. Without them it is 452 KB, byte for byte what it was before the columns. `export_delta_all.py` writes both files and
-`--verify` checks both (`--mutate=companion` drops the companion's first row). `err_classes.py` reads the companion by `D` and fails
-on a row in one file only, a repeated `D` or a different order (C13; its control `companion` drops the first row).
-`check_numbers.py` keeps both files under 524288 bytes (`delta_table_size`; its `--selftest` mutation pads `delta_all.csv` over it).
+The terms each err is formed from are not columns of `hp/data/delta_all.csv`. They are in `hp/data/delta_err_terms.csv`:
+one row per row of `delta_all.csv`, in its order, keyed by `D` (unique in both files), with `err_bound`,
+`err_estimator`, `err_xcheck`, `err_rule`, `err_class` and `err_terms` after the key. The reason is size. With the six
+columns `delta_all.csv` was 654 KB, and GitHub states "Our rendering only works for files up to 512KB" (docs.github.com,
+"Working with non-code files"), so the table stopped rendering. Without them it is 452 KB, byte for byte what it was
+before the columns. `export_delta_all.py` writes both files and `--verify` checks both (`--mutate=companion` drops the
+companion's first row). `err_classes.py` reads the companion by `D` and fails on a row in one file only, a repeated `D`
+or a different order (C13; its control `companion` drops the first row). `check_numbers.py` keeps both files under
+524288 bytes (`delta_table_size`; its `--selftest` mutation pads `delta_all.csv` over it).
 
 ### The gamma table (#1178 section 6b)
 

@@ -426,7 +426,8 @@ All for real ω and real labels. a^λ_m = (m + α_λ)(m + β_λ)/(m + 1) is the 
   |m + α_λ|² = (m + ½)² + λ²ω²/4 and |m + β_λ|² = (m + 1)² + λ²ω²/4 both increase with |λ|, and
   |a^λ_m| ≥ (m + ½)(m + 1)/(m + 1). ∎ (*proved*)
 - **B2 (weights).** ρ^λ_l = T^λ_l/T^ν_l has ρ_0 = 1 and |ρ_{l+1}/ρ_l| = |a^λ_l|/|a^ν_l|.
-  - (i) For |λ| ≤ |ν|, |ρ^λ_l| ≤ 1 and it does not increase in l, by B1 (B3 uses λ = ±ν; proved in Lean, FORMAL.md row 20).
+  - (i) For |λ| ≤ |ν|, |ρ^λ_l| ≤ 1 and it does not increase in l, by B1 (B3 uses λ = ±ν; proved in Lean, FORMAL.md row
+    20).
   - (ii) For λ = ν + 2 with ν > 0 it increases, to P_{ν+2} = |Γ(α_ν)Γ(β_ν)/(Γ(α_{ν+2})Γ(β_{ν+2}))|. That limit follows
     from ∏_{m<L}(m + α′)/(m + α) = Γ(L + α′)Γ(α)/(Γ(L + α)Γ(α′)) and |Γ(L + α′)/Γ(L + α)| → |L^{iω}| = 1, since α′ − α =
     iω. With α_ν = ½ + iνω/2, β_ν = 1 + iνω/2, |Γ(½ + iy)|² = π/cosh πy and |Γ(1 + iy)|² = πy/sinh πy (DLMF §5.4), one
@@ -442,12 +443,12 @@ All for real ω and real labels. a^λ_m = (m + α_λ)(m + β_λ)/(m + 1) is the 
 - **B4 (prefactors).** For j ≥ κν and x = 1/j, |c^ν_j| = |2j + 2 + iνω|/(4(j + 1)) ≤ (2 + 2x + ω/κ)/(4(1 + x)). For
   |λ| ≤ ν + 2, |2l + 1 + iλω| ≤ 2l + 1 + (ν + 2)ω. ∎ (*proved*)
 - **B5 (the interior).** B3 turns every interior sum into the ν = 1 sums of D_entire.md §6.3, with B4's prefactors in
-  place of ν = 1's. That section's log-convexity grouping applies unchanged: r_m increases for m ≥ 1 at the ω used (`Cr_sup` checks it in arb; for ω² ≤ 20 it holds for every m ≥ 1,
-  `DarbouxSigma.r_mono`), so Σ_l t_l t_{n−l}
-  ≤ (2 + t₁) t_n and t_{j−k}/t_{j+1} ≤ ∏_{q≤k}(j − q + ½)^{−1}. The grouping covers i = 3, 4 ≤ i ≤ j − 3, j − 2, j − 1
-  and j in Ss, the corresponding Sd terms, and g_{j+1}'s inner terms. `Cr_sup` assembles it in arb over x ∈ [0, 1/J₀]
-  and checks r_m's monotonicity as D_entire.md does. Every interior term is O(j⁻³), except Ss at i = j, whose factor (1
-  + (ν + 2)ω) makes it O(ν/j³). So the bound is written as j²|r_j|/(νP_μ|p|) ≤ Cr. (*certified*)
+  place of ν = 1's. That section's log-convexity grouping applies unchanged: r_m increases for m ≥ 1 at the ω used
+  (`Cr_sup` checks it in arb; for ω² ≤ 20 it holds for every m ≥ 1, `DarbouxSigma.r_mono`), so Σ_l t_l t_{n−l} ≤ (2 +
+  t₁) t_n and t_{j−k}/t_{j+1} ≤ ∏_{q≤k}(j − q + ½)^{−1}. The grouping covers i = 3, 4 ≤ i ≤ j − 3, j − 2, j − 1 and j in
+  Ss, the corresponding Sd terms, and g_{j+1}'s inner terms. `Cr_sup` assembles it in arb over x ∈ [0, 1/J₀] and checks
+  r_m's monotonicity as D_entire.md does. Every interior term is O(j⁻³), except Ss at i = j, whose factor (1 + (ν + 2)ω)
+  makes it O(ν/j³). So the bound is written as j²|r_j|/(νP_μ|p|) ≤ Cr. (*certified*)
 - **B6 (the families ±1).** By B2(i), |ρ^{±1}_j| ≤ |ρ^{±1}_{j₀}| for j ≥ j₀. W = sup over odd ν ≥ 3 of ν|ρ^{±1}_{j₀(ν)}|
   combines two pieces. For ν ≤ 99 it is an arb product. For ν ≥ 101 it is the hand bound ν q^M, with M = ⌊νω/4⌋ ≤ j₀ and
   q = ((νω/4 + 1)² + ω²/4)/(ν²ω²/4) < e^{−1}. That bound decreases in ν, and each step factor below M is at most q.

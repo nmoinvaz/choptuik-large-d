@@ -783,9 +783,9 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
     expected.
   - The zero, endpoints rounded outward: A ∈ [2.71923774123696, 2.71923774123697], ω/ω∞ ∈ [1.00002556319903,
     1.00002556319904].
-- **The independent review** (#360; `solver/proof/review_360/`, raw `I360-mac/review_360/`, 50201bde3) found no rigor defect in
-  the trusted path: the box run, the assembly, the Krawczyk test and the Lohner step are generic in M and unchanged
-  since the M = 5 review, and a pass at M = 7 adds only the M = 7 start tables, which agree with §6's path
+- **The independent review** (#360; `solver/proof/review_360/`, raw `I360-mac/review_360/`, 50201bde3) found no rigor
+  defect in the trusted path: the box run, the assembly, the Krawczyk test and the Lohner step are generic in M and
+  unchanged since the M = 5 review, and a pass at M = 7 adds only the M = 7 start tables, which agree with §6's path
   conditions. The Taylor orders reach only the box run, whose remainders hold at any order. Its other findings:
   - D2 and d2mid cannot resolve the pairs with an outer index, which carry about 28% of the margin used on B5.
     `review_360/corner_d2.py` compares those columns of Y l W(X) with the corner points: all 128 entries inside on
@@ -952,4 +952,5 @@ changes §§1–8 of this note.
 - 2026-12-18 10:36: read ARMA §§1–4 and CPAM §§1 and 4; records checked on Crossref and zbMATH.
 - 2026-12-18 10:42: raw read log pushed (`I365-mac`, caff84f8b); LIT_REVIEW.md read log and §6.2 committed.
 - 2026-12-18 10:44: this section drafted.
-- 2026-12-18 10:49: checks run (`check_numbers.py --selftest`: 3190 of 3190 pass; `wrap_prose.py`: no new long lines); handed back.
+- 2026-12-18 10:49: checks run (`check_numbers.py --selftest`: 3190 of 3190 pass; `wrap_prose.py`: no new long lines);
+  handed back.

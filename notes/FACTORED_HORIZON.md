@@ -68,9 +68,9 @@ k_g ≈ Re s, peak near order 190–211 and fall again.
 - The model of section 4 puts the peak within 2.6% of #693's at all 33 states (M2).
 
 **The weak directions.** At the D 242.5 starts they span four dimensions with a clean gap (#529). The Δ axis lies in
-that span, |P_V e_Δ|² = 0.99949, and the right vectors hold Δ, p1, m_h and node 4's p and m at harmonics 1 and 3. The left vectors
-sit on the last matching, half on the Taylor arrival at node 4 and half on the horizon series there, on p and m at
-harmonics 1 and 3 and on a at harmonics 0, 2 and 4 (#694, [REDUCED_CUBIC.md](REDUCED_CUBIC.md) 10.6).
+that span, |P_V e_Δ|² = 0.99949, and the right vectors hold Δ, p1, m_h and node 4's p and m at harmonics 1 and 3. The
+left vectors sit on the last matching, half on the Taylor arrival at node 4 and half on the horizon series there, on p
+and m at harmonics 1 and 3 and on a at harmonics 0, 2 and 4 (#694, [REDUCED_CUBIC.md](REDUCED_CUBIC.md) 10.6).
 - Theorem B counts one complex condition per solved harmonic, μ = 1 and 3 here (kfreeze = 3), on F₁, F₃ and Δ less
   the phase. That is four real directions, so the weak directions are the selection conditions (inferred).
 - #693's transient lives on the same harmonics: p and m at 1, 3 and 5, a and c at 0, 2 and 4.
@@ -340,26 +340,26 @@ quarter of one order (numerical evidence, one plan and one layout).
 5 steps (max|F| 3.2×10⁻⁸², 1.6×10⁻⁹⁰, 5.3×10⁻⁹¹, no failed projection), so #744's stall at w = 1/2 came from the size of
 its step, not from a missing root. Δ − Δ(w = 1/4) is +8.76×10⁻¹⁴, +9.37×10⁻¹⁴ and +8.80×10⁻¹⁴ there. The order-132
 term's effect thus levels off near 1.06×10⁻¹² from w = 0, most of it gained by w = 1/4. Two rungs between (#797; raw
-`I797-win2/` 4ecf7009) converge in 5 steps each and put Δ − Δ(w = 1/4) at 8.761, 9.256, 9.368, 9.192 and 8.799×10⁻¹⁴
-for w = 3/8, 13/32, 7/16, 15/32 and 1/2: a smooth turn with its peak near w = 7/16, 6×10⁻¹⁵ high, against a last step's
-dΔ of at most 4×10⁻⁵¹ at each rung. #796 (raw `I796-win2/` 378653ca and 20070baf) climbed on: w = 5/8 converges in 5 steps; w = 3/4 stalls at the 20-step cap with
-θ falling about 8 times per step, and resumed from its own base it converges in 4 more; 7/8 converges in 5 and w = 1 in
-19 (λ down to 1/32 in its first 8 steps, 18 failed projections all at blown-up trials). A cold polish of the w = 1 base
-at w = 1 converges in 1 step to 6.9×10⁻⁷⁵. **So the climb gives a converged order-132 state at D 245.14, the first past
-ks 131, and Δ(132) − Δ(131) = 9.262×10⁻¹³ there**, after Δ(w) peaked near w = 1/2 at 1.058×10⁻¹² (not monotone in w).
-Track A climbs the whole tail the same way (4.7).
+`I797-win2/` 4ecf7009) converge in 5 steps each and put Δ − Δ(w = 1/4) at 8.761, 9.256, 9.368, 9.192 and 8.799×10⁻¹⁴ for
+w = 3/8, 13/32, 7/16, 15/32 and 1/2: a smooth turn with its peak near w = 7/16, 6×10⁻¹⁵ high, against a last step's dΔ
+of at most 4×10⁻⁵¹ at each rung. #796 (raw `I796-win2/` 378653ca and 20070baf) climbed on: w = 5/8 converges in 5 steps;
+w = 3/4 stalls at the 20-step cap with θ falling about 8 times per step, and resumed from its own base it converges in 4
+more; 7/8 converges in 5 and w = 1 in 19 (λ down to 1/32 in its first 8 steps, 18 failed projections all at blown-up
+trials). A cold polish of the w = 1 base at w = 1 converges in 1 step to 6.9×10⁻⁷⁵. **So the climb gives a converged
+order-132 state at D 245.14, the first past ks 131, and Δ(132) − Δ(131) = 9.262×10⁻¹³ there**, after Δ(w) peaked near w
+= 1/2 at 1.058×10⁻¹² (not monotone in w). Track A climbs the whole tail the same way (4.7).
 
 ### 4.7 Track A: the tail homotopy (#800; design, criteria fixed before any code)
 
 **Why the tail and not the jump.** By 4.2–4.3 the weak σ fall in D at the rate the truncation at ks = 130 loses the
 selection's grip, so raising ks to about 1.9 Re s (4.4) should restore the grip and the conditioning together. The jump
-does not get there: from the ks-130 state the first Newton step at ks 132 reaches max|F| 1e20 and at ks 300 the run never
-leaves its start (#696). The weighted climb in one order converges rung by rung (#744, #783, #796). So the first stage
-generalizes it from one order to the whole tail.
+does not get there: from the ks-130 state the first Newton step at ks 132 reaches max|F| 1e20 and at ks 300 the run
+never leaves its start (#696). The weighted climb in one order converges rung by rung (#744, #783, #796). So the first
+stage generalizes it from one order to the whole tail.
 
 **The option.** `Ctx` gets `ks_w_from`: the horizon series' orders ks_w_from..ks are multiplied by ks_w (today's
-`--ks_w` is the case ks_w_from = ks). At ks_w = 0 the system is the order-(ks_w_from − 1) truncation bit for bit, and at 1
-the order-ks one. A rung from w to w' changes the residual by (w' − w) times the tail's terms, about 2×10⁻¹² in the p
+`--ks_w` is the case ks_w_from = ks). At ks_w = 0 the system is the order-(ks_w_from − 1) truncation bit for bit, and at
+1 the order-ks one. A rung from w to w' changes the residual by (w' − w) times the tail's terms, about 2×10⁻¹² in the p
 rows at D 253.8 (#693), so the rungs stay small where the weak σ is small and may grow as the grip returns.
 
 **Stage 1, at D 245.1366** (win2's build of wip/i744, extended): the tail 131..250 climbed in w from #696's r130k base
@@ -369,8 +369,8 @@ estimate of T_omit/σ_∞ (4.3, M5: 2.7×10⁻¹² at D 245.14, a conjecture goo
 at w = 0, 1/2 and 1: the reading of 4.3 holds if σ₃ rises with w by the model's −ln f (μ = 1) within 30%, and fails if
 it changes by less than a factor 2.
 
-**Stage 2, at the fold** (only if stage 1 meets (2) and (4)): the same climb at #603's state D 259.4928 to ks ≈ 1.9 Re s,
-then the series there (#776's command) and #782's estimators. The fold is the truncation's if D* moves by more than
+**Stage 2, at the fold** (only if stage 1 meets (2) and (4)): the same climb at #603's state D 259.4928 to ks ≈ 1.9 Re
+s, then the series there (#776's command) and #782's estimators. The fold is the truncation's if D* moves by more than
 0.05 or the exponent leaves the square-root band; it is the continuum's if D* stays within the two plans' 0.01.
 
 **Stage 3** (only if stage 2 removes the fold or moves it past the chain's reach): the chain run on with the climbed ks.
@@ -384,9 +384,9 @@ the WKB error, O(1/n), and would need its own planted tests. It stays the fallba
   but differ in their segments. t0 started at |F| 6.05×10⁻³⁶, and its first correction moved Δ by +4.70×10⁻¹³ through
   pivots down to 1.1×10⁻²⁶. That is a plan's effect at D 245.14, twenty times r130k's own re-plan (2.4×10⁻¹⁴, 4.6),
   as large as order 131's term, and 2% of #805's envelope there (2.0×10⁻¹¹).
-- **(2), the first rung, failed in its first step.** The tail of orders 131 to 250 adds 1.3×10⁻¹⁷ to the horizon rows
-  at t0's base, in octo-double on the chain's solver (`diag800b.py`), and `horizon_radius.py` reads the same.
-  F(w) − F(0) is linear in w. So w = 1/64 starts near 2×10⁻¹⁹. Its first full step reached max|F| 9.4×10⁴⁴ (|dw| 3.9×10⁴⁴), where
+- **(2), the first rung, failed in its first step.** The tail of orders 131 to 250 adds 1.3×10⁻¹⁷ to the horizon rows at
+  t0's base, in octo-double on the chain's solver (`diag800b.py`), and `horizon_radius.py` reads the same. F(w) − F(0)
+  is linear in w. So w = 1/64 starts near 2×10⁻¹⁹. Its first full step reached max|F| 9.4×10⁴⁴ (|dw| 3.9×10⁴⁴), where
   t0's reached 4.2×10⁻²⁶, and every trial from λ = 1 down to 1/128 was refused.
 - **The corrector's basin, not the tail's size, ends the climb.** A rung's start residual is Δw times the tail.
   #744's order-132 climb gives the basin's scale. That order's term is about 4×10⁻²⁹ at u₀ (t₁₃₀ at this base), so its
@@ -507,9 +507,9 @@ old ones up to hp's rounding of 1/k.
 
 **What this leaves.** The factored segment removes G only through an inner solve, and this one costs 21 to 32 sweeps,
 each 1.3 to 2.5 times the old series in the prototype (noisy timings on the shared Mac). Quad-double in place of
-octo-double gains 6.5 to 9 per operation (OCTO_DOUBLE.md 3), so the horizon block would cost three to twelve times what it
-does now (an estimate from these ratios). Jacobian columns and jet orders iterate alike, and they have no warm start. A
-Newton step on the coupled system in place of the sweeps needs the Jacobian of q in B, with (K + 1) M = 4224 unknowns
+octo-double gains 6.5 to 9 per operation (OCTO_DOUBLE.md 3), so the horizon block would cost three to twelve times what
+it does now (an estimate from these ratios). Jacobian columns and jet orders iterate alike, and they have no warm start.
+A Newton step on the coupled system in place of the sweeps needs the Jacobian of q in B, with (K + 1) M = 4224 unknowns
 per evaluation, which costs more than the whole horizon block. Stage 2 as designed is therefore not recommended. The
 reach past D ≈ 295 rests on the other routes, the truncation of section 4 or a 16-part type. Two predictions of 3.6 are
 untested here, the factored rows' floor of ε·O(1) and the larger basin (P2, P4).
@@ -782,9 +782,9 @@ kernel). The selftest passes 19 of 19 there, and `--mutate=nopred` exits 1.
 
 **Stage 3's result: it does not pass** (dh610, 2026-11-22, raw `I1035-dh610/stage2/` b780eef8; #1035).
 - The control passed: the ks 293 polish and one chain step at D 262.0099, under leg 14's arguments.
-- The factored raise (`real`) did not converge: exit 1 after 6665 s and 11 trials. The projection failed at every staging
-  up to 16. Its first step had max|F| 4.21×10⁻³⁰ and |dz| 9.96×10⁻¹⁵, and the predictor's t² check failed at every τ
-  pair (0.94, 0.94, 0.31 against 0.1), so the step went without its t² term.
+- The factored raise (`real`) did not converge: exit 1 after 6665 s and 11 trials. The projection failed at every
+  staging up to 16. Its first step had max|F| 4.21×10⁻³⁰ and |dz| 9.96×10⁻¹⁵, and the predictor's t² check failed at
+  every τ pair (0.94, 0.94, 0.31 against 0.1), so the step went without its t² term.
 - `real_old` and `real_linear` exited 1, as they must. polish315, step315 and the Δ comparison were not run, and stage
   3b was not run.
 - hp's own raise at the same base with `--proj_o_bar 2e-34` also fails: its first step lands at max|F| 2.88×10¹¹

@@ -2537,8 +2537,8 @@ stops Newton converging, so the mutation fires.
 - Along a weak direction e of J, |Je| is far below |J||e|. A product good to 2⁻¹⁰⁶ of its terms is then off by about
   2⁻¹⁰⁶κ relative along e. Once the quadratic term is smaller, each Newton step contracts the error by about that
   factor instead of squaring it.
-- `rt_run.py --solver mp` keeps the arb products by default, and `--prod dd` selects the dd products, for D below
-  about 50. The runs of sections 9 to 15 used the arb products, and their commands quoted in this note carry `--prod arb`.
+- `rt_run.py --solver mp` keeps the arb products by default, and `--prod dd` selects the dd products, for D below about
+  50. The runs of sections 9 to 15 used the arb products, and their commands quoted in this note carry `--prod arb`.
 
 ### 16.2 Planted truth first
 

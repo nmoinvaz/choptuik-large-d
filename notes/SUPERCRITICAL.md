@@ -304,10 +304,10 @@ x̃₀ = −dr_s/dt, the velocity of the singular sphere), the leading order of 
 ```
 
 quasi-static in τ (τ-derivatives at fixed η are n^{−1/2} smaller). These are Rozali and Way's D = ∞ equations
-(LARGE_D.md, Proposition 5(i): Y_t = cS, S_t = c(Y_s + Y³/4), c_s = cY²/4) for a front moving in s = r²/(2n), without the
-linear term (y ≫ 1). Since C_η Y = CY³/2, the middle equation is (x̃₀S − CY)_η = 0: **x̃₀ S − C Y = −√2 f**
-exactly (the constant from the outer region). Scaling η = (|x̃₀|/f)θ, Y = (f/|x̃₀|)^{1/2}Y₁, C = √(f|x̃₀|)C₁ removes x̃₀
-and f; the universal problem is
+(LARGE_D.md, Proposition 5(i): Y_t = cS, S_t = c(Y_s + Y³/4), c_s = cY²/4) for a front moving in s = r²/(2n), without
+the linear term (y ≫ 1). Since C_η Y = CY³/2, the middle equation is (x̃₀S − CY)_η = 0: **x̃₀ S − C Y = −√2 f** exactly
+(the constant from the outer region). Scaling η = (|x̃₀|/f)θ, Y = (f/|x̃₀|)^{1/2}Y₁, C = √(f|x̃₀|)C₁ removes x̃₀ and f;
+the universal problem is
 
 ```math
 Y_1' = C_1\,(C_1Y_1 - \sqrt2),\qquad C_1' = \tfrac12 C_1Y_1^2,\qquad

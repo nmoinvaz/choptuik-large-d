@@ -2822,9 +2822,10 @@ search of the literature.
 
 ## Addendum (2026-12-09, issue #1233): the ratio and series-analysis works behind `hp/taylor_discs.py`
 
-**No novelty claim is made.** None of the works below was read: only their records were checked (REF_CHECK.md, addendum of this
-date). The code and its report (`notes/TAYLOR_DISCS.md`) claim the ratio method as Domb and Sykes's and say nothing about
-whether method B (a recurrence least squares in s = √(D − 3), written in Prony's idea) is in the literature.
+**No novelty claim is made.** None of the works below was read: only their records were checked (REF_CHECK.md, addendum
+of this date). The code and its report (`notes/TAYLOR_DISCS.md`) claim the ratio method as Domb and Sykes's and say
+nothing about whether method B (a recurrence least squares in s = √(D − 3), written in Prony's idea) is in the
+literature.
 
 | Work | Metadata checked | Read | Contains | Does not contain |
 |---|---|---|---|---|

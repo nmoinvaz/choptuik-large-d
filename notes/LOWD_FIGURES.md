@@ -6,10 +6,10 @@ text below is proposed, and `check_numbers.py`'s item `lowD_tilted` binds the nu
 them. When the text lands in the README, point that item's texts at README.md.
 
 Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at 1b591d645, folders
-`I1153-dh610/` (`pilot/`, `renode/`, `march/`, `rn384/`, `m319/`, `m318b/`, `m317/`, `nh/`), `I1153-macm3/` (`m384/`, `rn/`, `nh/`) and `I1231-mm5/`
-(the M 512 lifts at D 3.04355, 3.04375, 3.044375, 3.0475 and 3.05). Machine mm5, 2026-12-09. The D 3.011 row is the
-state re-solved on a fresh plan by dh610 (`I1153-dh610/nh/D3.0110f/`), within 1.0×10⁻³⁰ of the re-solve in
-`I1274-mac/resolved/` (2026-12-12, below).
+`I1153-dh610/` (`pilot/`, `renode/`, `march/`, `rn384/`, `m319/`, `m318b/`, `m317/`, `nh/`), `I1153-macm3/` (`m384/`,
+`rn/`, `nh/`) and `I1231-mm5/` (the M 512 lifts at D 3.04355, 3.04375, 3.044375, 3.0475 and 3.05). Machine mm5,
+2026-12-09. The D 3.011 row is the state re-solved on a fresh plan by dh610 (`I1153-dh610/nh/D3.0110f/`), within
+1.0×10⁻³⁰ of the re-solve in `I1274-mac/resolved/` (2026-12-12, below).
 
 ## 1. Data that changed
 
@@ -74,8 +74,8 @@ commit f02bedab16); `--mutate=accept` (a loosened acceptance cut), `--mutate=dto
 replaced re-noded rows kept), `--mutate=noreplace` (the solves a re-solve replaces kept) and `--mutate=nohorizon` (the
 half-node rows a horizon-node row replaces kept) must fail it, and so must `--mutate=walkchart` (one walk row's h moved
 by one ulp). The column `walk_chart` numbers the charts of the 22-node walk (R1fin, F, W, W2, ...), read from each
-state's layout, h and h′ (the fields of `chart_same.py --no_segs`), in the order met going down in D; a row taken after a
-chart renewal is on chart 2.
+state's layout, h and h′ (the fields of `chart_same.py --no_segs`), in the order met going down in D; a row taken after
+a chart renewal is on chart 2.
 
 ### The half-node rows' integration steps
 
@@ -197,9 +197,9 @@ Old: "A point is filled where the two largest M agree to 10⁻⁸ (or M = 80 alo
 hollow where they do not yet."
 
 New value: no point stands on M = 80 alone any more. The largest M at D ≥ 3.7 is 160 to 256. Of 59 D values, 42 are
-double-double points and all 42 are resolved. Of the 21 tilted points 4 are (D 3.026, 3.028, 3.0425 and 3.043); 17 are not,
-because their M 320 and M 384 differ by more than 10⁻⁸ or only one of them is stored. M 80 → 96 is still 1.2×10⁻⁹ at
-D 3.7. Printed by `plot_lowD_values.py`.
+double-double points and all 42 are resolved. Of the 21 tilted points 4 are (D 3.026, 3.028, 3.0425 and 3.043); 17 are
+not, because their M 320 and M 384 differ by more than 10⁻⁸ or only one of them is stored. M 80 → 96 is still 1.2×10⁻⁹
+at D 3.7. Printed by `plot_lowD_values.py`.
 
 Proposed:
 
@@ -213,8 +213,9 @@ Old: "`hp/export_lowD.py` collects every converged double-double record below D 
 
 Proposed addition after that sentence:
 
-> The tilted-chart rows (#1153, D = 3.02–3.043) are in [`hp/data/delta_tilted_lowD.csv`](../hp/data/delta_tilted_lowD.csv),
-> built by `hp/export_tilted_lowD.py` from the raw-data repository. They are not in `delta_all.csv`.
+> The tilted-chart rows (#1153, D = 3.02–3.043) are in
+> [`hp/data/delta_tilted_lowD.csv`](../hp/data/delta_tilted_lowD.csv), built by `hp/export_tilted_lowD.py` from the
+> raw-data repository. They are not in `delta_all.csv`.
 
 ### 3.3 Distance from the formula (line 417)
 
@@ -279,8 +280,8 @@ New values (`hp/lowD_logslope.py`):
 | prediction, D 3.0425 | formula 0.1441 | measured 0.1442 at D 3.04275, where the formula gives 0.1443 |
 | prediction, D 3.04 | formula 0.1418 | measured 0.1410 at D 3.039375, where the formula gives 0.1412 |
 
-The test the old text announces is done: L keeps falling below D = 3.044, to 0.072 at D = 3.008859375, so it does not turn
-back up.
+The test the old text announces is done: L keeps falling below D = 3.044, to 0.072 at D = 3.008859375, so it does not
+turn back up.
 
 Proposed (the figure's alt text becomes "our points rise to 0.163 near D = 3.1 and fall to 0.113 at 3.021"):
 

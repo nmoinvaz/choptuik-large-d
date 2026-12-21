@@ -90,17 +90,18 @@ The eleven and nine coefficients of the README's table are the fit of 2026-10-19
 stored as decimal strings in `solver/data/formula_coefficients.json`; `solver/formula_all.py`'s `delta` and `gamma`
 evaluate them, and `hp/taylor_predict.py`, `reproduce.py`, `hp/compare/cmp_ecker.py`, `solver/plot_physics.py` and
 `solver/inner_pert/first_order_fits.py` read the same file. Before that date `delta` refitted the points on every call,
-and the fit is not reproducible to the printed digits across environments: on the Mac (numpy and scipy of 2026-11)
-the same data give coefficients 0.7% away, values 9.5×10⁻¹⁰ (Δ) and 6×10⁻⁹ (γ) away on 4 ≤ D ≤ 30.2, and Δ 6×10⁻⁸
-lower at D = 61 and 1.1×10⁻⁷ lower at D = 80. The valley of the weighted least squares is that flat. The README's
-sentences on the double-double agreement had followed the Mac refit (9.6×10⁻⁸ above D = 30.2) while its table and the
-paper kept the stored fit (5.8×10⁻⁸); they are on the table's numbers again, `check_numbers.py` compares both tables
-to the file (`formula_table`) and pins the exact minimizer's distance from the stored formula (`formula_refit`). `python3 ../formula_all.py --refit` from `solver/data` prints the fresh fit and its distance.
-One more number followed: the README's agreement of the formula with the pinned runs T73 and T75 (the amber diamonds,
-Δ after one full-system Newton step, 1054 records above D = 67.77, the line `T73 and T75 ... against the formula` that
-`python3 ../plot_delta.py --raw DIR` prints) read 7.4×10⁻⁸, the Mac refit's number (7.35×10⁻⁸); the stored formula
-gives 4.3×10⁻⁸ (median 2.6×10⁻⁸), which the README quotes now. (For a few hours on 2026-11-04 it read 1.3×10⁻⁷, a
-different quantity, `plot_delta.full1_of`'s pinned Δ plus its linearised correction, taken for the same one.) The graph
+and the fit is not reproducible to the printed digits across environments: on the Mac (numpy and scipy of 2026-11) the
+same data give coefficients 0.7% away, values 9.5×10⁻¹⁰ (Δ) and 6×10⁻⁹ (γ) away on 4 ≤ D ≤ 30.2, and Δ 6×10⁻⁸ lower at D
+= 61 and 1.1×10⁻⁷ lower at D = 80. The valley of the weighted least squares is that flat. The README's sentences on the
+double-double agreement had followed the Mac refit (9.6×10⁻⁸ above D = 30.2) while its table and the paper kept the
+stored fit (5.8×10⁻⁸); they are on the table's numbers again, `check_numbers.py` compares both tables to the file
+(`formula_table`) and pins the exact minimizer's distance from the stored formula (`formula_refit`).
+`python3 ../formula_all.py --refit` from `solver/data` prints the fresh fit and its distance. One more number followed:
+the README's agreement of the formula with the pinned runs T73 and T75 (the amber diamonds, Δ after one full-system
+Newton step, 1054 records above D = 67.77, the line `T73 and T75 ... against the formula` that
+`python3 ../plot_delta.py --raw DIR` prints) read 7.4×10⁻⁸, the Mac refit's number (7.35×10⁻⁸); the stored formula gives
+4.3×10⁻⁸ (median 2.6×10⁻⁸), which the README quotes now. (For a few hours on 2026-11-04 it read 1.3×10⁻⁷, a different
+quantity, `plot_delta.full1_of`'s pinned Δ plus its linearised correction, taken for the same one.) The graph
 `solver/delta.svg` was redrawn with the stored formula (its caption's double-double agreement 6×10⁻⁸ where it read
 1×10⁻⁷, its formula limit 1.643898 where the refit's constant gave 1.643897).
 

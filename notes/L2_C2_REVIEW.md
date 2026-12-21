@@ -186,14 +186,14 @@ Written before reading §9, as the points to compare.
    of every homogeneous solution. (0, Φₛ) is a derivative of the selected background, so its lateral sums agree if the
    background's do.
 3. **A residual gauge family.** The slices t → t + e s Y₂ ε(t), with the compensating spatial diffeomorphism that keeps
-   the shift zero, give L = s Y₂ (εc)ₜ, P = s Y₂ εΦₜ and V₁ + V₂ = 0 at leading order, for every ε(t). They solve the two
-   rows (check H). Under the conjugation they are the time reparametrisations of the ℓ = 0 problem. So the ℓ = 2 problem
-   in the gauge V₁ + V₂ = 0 has the same pure-gauge family as ℓ = 0 has, and the conjugated mode ∂ₛZ₀ has a lapse part
-   cₛ that does not vanish at the centre, as in ℓ = 0. L2_MODE.md §8.4 item 4 says ℓ = 2 "needs no gauge step". My
-   expectation is that this is not so: either a centre condition on the lapse part is imposed and the mode needs the
-   same reparametrisation step as ℓ = 0, or none is imposed and the map from the data to the multiplier has the gauge
-   family in its kernel. In the full problem the family has zero multiplier and the answer does not depend on the
-   choice. In an M-harmonic model the reparametrisation is not a symmetry, so c₂(M) can depend on it.
+   the shift zero, give L = s Y₂ (εc)ₜ, P = s Y₂ εΦₜ and V₁ + V₂ = 0 at leading order, for every ε(t). They solve the
+   two rows (check H). Under the conjugation they are the time reparametrisations of the ℓ = 0 problem. So the ℓ = 2
+   problem in the gauge V₁ + V₂ = 0 has the same pure-gauge family as ℓ = 0 has, and the conjugated mode ∂ₛZ₀ has a
+   lapse part cₛ that does not vanish at the centre, as in ℓ = 0. L2_MODE.md §8.4 item 4 says ℓ = 2 "needs no gauge
+   step". My expectation is that this is not so: either a centre condition on the lapse part is imposed and the mode
+   needs the same reparametrisation step as ℓ = 0, or none is imposed and the map from the data to the multiplier has
+   the gauge family in its kernel. In the full problem the family has zero multiplier and the answer does not depend on
+   the choice. In an M-harmonic model the reparametrisation is not a symmetry, so c₂(M) can depend on it.
 4. **The truncated models are not singular at λ = 2.** FIRST_ORDER.md §4 says that in a truncated model 𝓢(2) is not
    singular and its symmetry-route number "is not a model quantity". The conjugated ℓ = 2 problem at λ = 0 is the
    ℓ = 0 problem at λ = 2. So I expect c₂(M) to need a convention, and the comparison "c₂(M) against λ₁(M)" to be a test

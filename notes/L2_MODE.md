@@ -72,10 +72,10 @@ fibre equations are of order 1/n. They give
 c_s = \frac{\kappa\,\Phi_t^2}{c},\qquad \Phi_s = \frac1c\Big(\frac{\Phi_t}{c}\Big)_t,\qquad \mu = \frac{2s\,c_s}{c},
 ```
 
-with μ_t = 4κ s Φ_s Φ_t (E^t_s) following from them. At κ = 1 this is Proposition 5's system in the form of
-`rw_map.py` (LARGE_D.md, Proposition 5, "the same system as Rozali and Way's"). Reduced on shell, every background residual
-vanishes at its natural order (`--check`, first line). The script eliminates μ and every s-derivative of c and Φ, using
-s as the evolution variable.
+with μ_t = 4κ s Φ_s Φ_t (E^t_s) following from them. At κ = 1 this is Proposition 5's system in the form of `rw_map.py`
+(LARGE_D.md, Proposition 5, "the same system as Rozali and Way's"). Reduced on shell, every background residual vanishes
+at its natural order (`--check`, first line). The script eliminates μ and every s-derivative of c and Φ, using s as the
+evolution variable.
 
 ## 3. Calibration: the ℓ = 0 shift
 
@@ -242,10 +242,11 @@ and the momentum constraints E^t_s, E^t_χ and the O(1/n) spatial rows bring in 
 W[sY\gamma, sY\psi] = sY\,W^{(0)}[\gamma,\psi],\qquad E^t_t[sY\gamma, sY\psi] = sY\,E^{t(0)}_t[\gamma,\psi],
 ```
 
-the ℓ = 0 operator (`--first-order`, item 6, exact in sympy). Control: with cos²χ in place of cos 2χ, which is not an
-ℓ = 2 harmonic, the differences are ψ/2 in W and −γ/(2c) in E^t_t (proved in Lean, FORMAL.md row 22). So on the lapse and the scalar the ℓ = 2 problem at n = ∞ is the
-ℓ = 0 problem conjugated by sY, which is the review's λ = 2 − ℓ in operator form. Whether the constraint rows allow
-V₁ + V₂ = 0 for every ℓ = 2 perturbation, and not only for the deformation, is not shown here (§8.5).
+the ℓ = 0 operator (`--first-order`, item 6, exact in sympy). Control: with cos²χ in place of cos 2χ, which is not an ℓ
+= 2 harmonic, the differences are ψ/2 in W and −γ/(2c) in E^t_t (proved in Lean, FORMAL.md row 22). So on the lapse and
+the scalar the ℓ = 2 problem at n = ∞ is the ℓ = 0 problem conjugated by sY, which is the review's λ = 2 − ℓ in operator
+form. Whether the constraint rows allow V₁ + V₂ = 0 for every ℓ = 2 perturbation, and not only for the deformation, is
+not shown here (§8.5).
 
 **The forcing** (`--first-order --print` prints every component). Per unit e, on shell, with κ = 1 and Y = cos 2χ:
 

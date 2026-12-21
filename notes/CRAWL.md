@@ -663,11 +663,11 @@ ended too (2.1×10⁻¹⁷ apart). The next correction, 1.1×10⁻⁵ in Δ at a
     6.5×10¹³. At 252.6135 it settles toward a quadratic (p 1.6481, 1.9772), with dev / rel² −1.13×10⁸⁹ to −2.67×10⁸⁹, as
     the move's change of the smallest pivot falls from 4.1×10⁻² to 4.2×10⁻⁴. Below that it is quadratic (#856; raw
     `I856-mac/` 064359c1): p 1.9978 and 1.9998 over rel 10⁻⁶⁷ to 10⁻⁶⁹, with dev / rel² = −2.686175×10⁸⁹ changing by
-    5.1×10⁻⁴ in the last decade, so #850's "neither" came from its 10⁻⁶⁵ pair only. So the ratio is the second-order term,
-    not a failure of the step's linear part, which these rels do not reach. That term would equal a once-the-move
-    linear return at rel 1.5×10⁻⁸¹ (240.1) and 6.3×10⁻⁹⁰ (252.6), an extrapolation. These are steps of the plain
-    pinned Newton (`PinnedO.newton_o`, no projection), not of the chain's ElimO corrector. The checks reproduce #840's
-    centre and Δ controls as doubles, and the no-op control fails on max|F| (its dΔ alone was equal as a double).
+    5.1×10⁻⁴ in the last decade, so #850's "neither" came from its 10⁻⁶⁵ pair only. So the ratio is the second-order
+    term, not a failure of the step's linear part, which these rels do not reach. That term would equal a once-the-move
+    linear return at rel 1.5×10⁻⁸¹ (240.1) and 6.3×10⁻⁹⁰ (252.6), an extrapolation. These are steps of the plain pinned
+    Newton (`PinnedO.newton_o`, no projection), not of the chain's ElimO corrector. The checks reproduce #840's centre
+    and Δ controls as doubles, and the no-op control fails on max|F| (its dΔ alone was equal as a double).
   - **From the stored truth, Newton removes a horizon move in two steps, with no contraction at the first (#852; raw
     `I852-mac/` df307f7c, `step_spread.py --steps`).** At D 240.1244, with m_h and a_h moved by rel 10⁻⁹⁰, 10⁻⁹³
     and 10⁻⁹⁶, the first step multiplies the move by 9.31×10³ at every rel. At 10⁻⁹⁰ it adds #840's quadratic part,
@@ -693,13 +693,13 @@ ended too (2.1×10⁻¹⁷ apart). The next correction, 1.1×10⁻⁵ in Δ at a
     #874's state, the gain divided by rel is 7.5556×10⁹² at 10⁻⁹⁰ and 10⁻⁹³, #840's quadratic part. At 10⁻⁹⁶ the gain
     is 1.99×10⁻³, below 1, where the step's own floor sets e₁. So #852's prediction holds from a root: contraction
     at 10⁻⁹⁶, none at 10⁻⁹⁰. #852's gain less #875's is 9.3060×10³ at all three rels, the stored truth's cross term.
-  - **Keeping the projected iterate does not remove the crawl (#854; raw `I854-mac/` cc964d9a, code on
-    `wip/m752-854` 394e45b0, not merged).** With `keep_projected`, newton_od under ElimO steps from the projected point.
-    At D 252.6 it ran 7 steps before it was stopped, ending at max|F| 2.9×10⁻¹³ and |Δ − truth| 2.0×10⁻¹². Every
-    full-step trial is A_s1's, since the projection moves only m_h and a_h, and none of the 16 full-step trials of the
-    two runs projected. Its refused shorter trials lie on 5.36×10⁶⁴·move⁴ within 0.3%. So the crawl is the failure of the
-    full step's projection, decided by where the trial's horizon data start, not by the iterate kept. #839's table
-    paired each step's printed pivot, which is the accepted point's, with the step's starting |dz|. With the point's own
+  - **Keeping the projected iterate does not remove the crawl (#854; raw `I854-mac/` cc964d9a, code on `wip/m752-854`
+    394e45b0, not merged).** With `keep_projected`, newton_od under ElimO steps from the projected point. At D 252.6 it
+    ran 7 steps before it was stopped, ending at max|F| 2.9×10⁻¹³ and |Δ − truth| 2.0×10⁻¹². Every full-step trial is
+    A_s1's, since the projection moves only m_h and a_h, and none of the 16 full-step trials of the two runs projected.
+    Its refused shorter trials lie on 5.36×10⁶⁴·move⁴ within 0.3%. So the crawl is the failure of the full step's
+    projection, decided by where the trial's horizon data start, not by the iterate kept. #839's table paired each
+    step's printed pivot, which is the accepted point's, with the step's starting |dz|. With the point's own
     |dz| the smallest pivot is 0.0102–0.0108 |dz| at all 16 accepted points.
 - **The horizon rows' linear range in Δ shrinks slowly with D (#832; raw `I832-mac/` 9a901063).** It is 1.8×10⁻²⁴ at
   D 200 and 2.3×10⁻²⁷ at 253.7, falling 0.119 per unit D and easing to 0.083 at the top. That is far below the weak

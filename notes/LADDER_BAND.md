@@ -1,20 +1,33 @@
 # The ladder fit's rows in the band D 253 to 260 (#1177 step 3, option C)
 
-The band D 253.07 to 259.9 held 138 chain_fit rows with err above 10⁻⁶ (a weak pivot's envelope, 3×10⁻⁶ to 1.5; the chain's states are fixed by the pinned system's weak pivot near a fold of the order-130 system, which the full system
-does not have: [findings F458](../findings.csv), `I1177-win2`). Five of those D have a direct solve (D 255.055, 258.068 and 259.8994 of the pilot, `I1177-win2/pilot_records`, and D 253.068 and 256.569, the held-out checks below, `I1177-win2/pilot253` and `I1177-win2/check256_records`) and keep it. The other 133 take the ladder fit's value, kind
-`ladder_fit`, err_kind `ladder fit`, err = E of the fit at that D (an estimator, calibrated on planted truths and checked against the direct solves below). The 138 chain_fit rows they replace are kept in
-`hp/data/delta_replaced.csv` (the table's columns and `replaced_by`), which the exporter rebuilds from the chains and `--verify` compares; `check_numbers.py` and `hp/plot_solver_limits.py` read the chain's rows from both files.
+The band D 253.07 to 259.9 held 138 chain_fit rows with err above 10⁻⁶ (a weak pivot's envelope, 3×10⁻⁶ to 1.5; the
+chain's states are fixed by the pinned system's weak pivot near a fold of the order-130 system, which the full system
+does not have: [findings F458](../findings.csv), `I1177-win2`). Five of those D have a direct solve (D 255.055, 258.068
+and 259.8994 of the pilot, `I1177-win2/pilot_records`, and D 253.068 and 256.569, the held-out checks below,
+`I1177-win2/pilot253` and `I1177-win2/check256_records`) and keep it. The other 133 take the ladder fit's value, kind
+`ladder_fit`, err_kind `ladder fit`, err = E of the fit at that D (an estimator, calibrated on planted truths and
+checked against the direct solves below). The 138 chain_fit rows they replace are kept in `hp/data/delta_replaced.csv`
+(the table's columns and `replaced_by`), which the exporter rebuilds from the chains and `--verify` compares;
+`check_numbers.py` and `hp/plot_solver_limits.py` read the chain's rows from both files.
 
 ## What the value and E are
 
-`hp/i1087/predict.py` runs the rule of `hp/ladder_fit.py` on the 23 ladder records of `I1098-mac-a/ladder_records` (the full solves D 250 to 32000), evaluates its 12 candidates (a variable 1/D, 1/(D−1) or 1/(D−2), a D_min level and a degree K, each analytic in 1/n) at the target D,
-takes the central one as the value, h the half range of the candidates, s the central fit's propagated data error, and E = F_t max(h, s) with F_t the largest |error| / max(h, s) of its planted truths (T1 to T3 analytic in 1/n, seeds 1 to 40), floored at 1.
-`hp/i1087/ladder_band.py` writes `hp/data/ladder_fit_band.csv` from its output (143 targets in one run: the 133 rows and 10 checks, F_t 1.00 at every one, the rows' E from 7.0×10⁻²⁰ at D 259.899 to 1.33×10⁻¹⁹ at D 253.210, and 1.35×10⁻¹⁹ at D 253.068, a check; the series and held-bias rows below come from four more runs, `--shift_record` naming the record the shift control moves); the exporter
-reads that file. The run's coverage check (T1 to T3 at least 90%) passes, its control "E/10" fires and its control "D 300 moved by 10 E" is seen by the prediction. The file records a fingerprint of the ladder records; `--verify` fails if they change.
+`hp/i1087/predict.py` runs the rule of `hp/ladder_fit.py` on the 23 ladder records of `I1098-mac-a/ladder_records` (the
+full solves D 250 to 32000), evaluates its 12 candidates (a variable 1/D, 1/(D−1) or 1/(D−2), a D_min level and a degree
+K, each analytic in 1/n) at the target D, takes the central one as the value, h the half range of the candidates, s the
+central fit's propagated data error, and E = F_t max(h, s) with F_t the largest |error| / max(h, s) of its planted
+truths (T1 to T3 analytic in 1/n, seeds 1 to 40), floored at 1. `hp/i1087/ladder_band.py` writes
+`hp/data/ladder_fit_band.csv` from its output (143 targets in one run: the 133 rows and 10 checks, F_t 1.00 at every
+one, the rows' E from 7.0×10⁻²⁰ at D 259.899 to 1.33×10⁻¹⁹ at D 253.210, and 1.35×10⁻¹⁹ at D 253.068, a check; the
+series and held-bias rows below come from four more runs, `--shift_record` naming the record the shift control moves);
+the exporter reads that file. The run's coverage check (T1 to T3 at least 90%) passes, its control "E/10" fires and its
+control "D 300 moved by 10 E" is seen by the prediction. The file records a fingerprint of the ladder records;
+`--verify` fails if they change.
 
 ## Checked against the direct solves
 
-The fourteen direct solves in and around the band, none of them among the fit's records (D 250 to 32000), against the fit's value at their D in the same file (`check_numbers.py ladder_fit_band`):
+The fourteen direct solves in and around the band, none of them among the fit's records (D 250 to 32000), against the
+fit's value at their D in the same file (`check_numbers.py ladder_fit_band`):
 
 | D | direct − fit | E | err_sum of the solve |
 |---|---|---|---|
@@ -33,45 +46,75 @@ The fourteen direct solves in and around the band, none of them among the fit's 
 | 267 | −1.55×10⁻²² | 3.38×10⁻²⁰ | 2.4×10⁻²⁰ |
 | 330 | −1.63×10⁻²³ | 2.12×10⁻²² | 1.9×10⁻²⁰ |
 
-The largest |direct − fit| is 1.9×10⁻²² from D 253 up, 0.3% of E at its D and 0.5% at most; the three below the fit's lowest record are 1.6×10⁻²¹ (D 245.637, 0.6% of E), 4.3×10⁻²⁰ (D 228.131, 3.2%) and 2.1×10⁻¹⁹ (D 216.131, 5.3%; the section below). The difference has one sign and varies smoothly with D: the fit is a smooth 1 to 2×10⁻²² above the solves, which E, set by the spread of the candidates, does not describe.
+The largest |direct − fit| is 1.9×10⁻²² from D 253 up, 0.3% of E at its D and 0.5% at most; the three below the fit's
+lowest record are 1.6×10⁻²¹ (D 245.637, 0.6% of E), 4.3×10⁻²⁰ (D 228.131, 3.2%) and 2.1×10⁻¹⁹ (D 216.131, 5.3%; the
+section below). The difference has one sign and varies smoothly with D: the fit is a smooth 1 to 2×10⁻²² above the
+solves, which E, set by the spread of the candidates, does not describe.
 
 ## What it does not show
 
-E bounds nothing: it is the fit's own spread and planted calibration, an estimator conditional on Δ analytic in 1/D between D 250 and 263. A non-analytic term the 12 candidates do not contain (the planted exponentially small terms T4 and T5 are
-reported, not calibrated) would move all the rows together. The checks run from D 253.068 to 267. Two were held out, each with its value and the bar |direct − fit| ≤ E written before the run: D 253.068, the low end of the band
-(`I1177-win2/step3/pilot253_criteria.md`, win2), which came 1.21×10⁻²² from the fit, 0.09% of E (`pilot253_result.md`); and D 256.569, the middle (`I1177-dh170/check256/criteria.md`, dh170),
-which came 1.84×10⁻²² from it, 0.19% of E (`I1177-dh170/check256/D256.5686101485725/grade.txt`). Three of mm5's, at D 245.637, 228.131 and 216.131, are below the fit's lowest record (the next section).
+E bounds nothing: it is the fit's own spread and planted calibration, an estimator conditional on Δ analytic in 1/D
+between D 250 and 263. A non-analytic term the 12 candidates do not contain (the planted exponentially small terms T4
+and T5 are reported, not calibrated) would move all the rows together. The checks run from D 253.068 to 267. Two were
+held out, each with its value and the bar |direct − fit| ≤ E written before the run: D 253.068, the low end of the band
+(`I1177-win2/step3/pilot253_criteria.md`, win2), which came 1.21×10⁻²² from the fit, 0.09% of E (`pilot253_result.md`);
+and D 256.569, the middle (`I1177-dh170/check256/criteria.md`, dh170), which came 1.84×10⁻²² from it, 0.19% of E
+(`I1177-dh170/check256/D256.5686101485725/grade.txt`). Three of mm5's, at D 245.637, 228.131 and 216.131, are below the
+fit's lowest record (the next section).
 
 ## Below D 250 and just above: the checks at D 245.637, 228.131 and 216.131 and the rows from D 216.13 to 252.61
 
-The fit's data begin at D 250, its lowest record, so below it the fit is extrapolated. mm5's full solve at D 245.6366177558899 (pilot 1 of `I1177-mm5/below250`, graded against bars written before the run; its record
-is copied to `I1177-win2/below250_records`) is a check 4.4 below that record. C, the fit's value there, is 1.685676920135983106926948124304622839045 with E = 2.76×10⁻¹⁹ (F_t 1.00, the central candidate 1/D, level 0, K 13;
-the coverage check passes, T1 to T3 covered 100% with planted errors up to 7.4×10⁻¹⁹; both controls fire). The solve gave 1.685676920135983106925320333861601737127, err_sum 2.6×10⁻²⁰ (`ladder_record.py`): direct − C is
-−1.63×10⁻²¹, 0.0059 of E and 0.0054 of E + err_sum (the row in the table above). The chain row it outranks (err 4.0×10⁻¹¹, fits d10 interp, kept in `delta_replaced.csv`) lay 2.36×10⁻¹¹ from the direct solve, 0.59 of its own err.
+The fit's data begin at D 250, its lowest record, so below it the fit is extrapolated. mm5's full solve at D
+245.6366177558899 (pilot 1 of `I1177-mm5/below250`, graded against bars written before the run; its record is copied to
+`I1177-win2/below250_records`) is a check 4.4 below that record. C, the fit's value there, is
+1.685676920135983106926948124304622839045 with E = 2.76×10⁻¹⁹ (F_t 1.00, the central candidate 1/D, level 0, K 13; the
+coverage check passes, T1 to T3 covered 100% with planted errors up to 7.4×10⁻¹⁹; both controls fire). The solve gave
+1.685676920135983106925320333861601737127, err_sum 2.6×10⁻²⁰ (`ladder_record.py`): direct − C is −1.63×10⁻²¹, 0.0059 of
+E and 0.0054 of E + err_sum (the row in the table above). The chain row it outranks (err 4.0×10⁻¹¹, fits d10 interp,
+kept in `delta_replaced.csv`) lay 2.36×10⁻¹¹ from the direct solve, 0.59 of its own err.
 
-mm5's pilots 2 and 3 are two more checks, 21.9 and 33.9 below the lowest record. At D 228.13125 C is 1.688846839837873778653815906749909397687 with E = 1.37×10⁻¹⁸ (the coverage check passes, controls fire); the solve gave
-1.688846839837873778610112945047632363212, err_sum 5.6×10⁻²⁰: direct − C is −4.37×10⁻²⁰, 0.032 of E. At D 216.13125 C is 1.691313033268326428071554788413618648812 with E = 4.04×10⁻¹⁸; the solve gave 1.691313033268326427860391403972281625552,
-err_sum 5.3×10⁻²⁰: −2.11×10⁻¹⁹, 0.052 of E (the rows in the table above). The share of E grows as D falls, 0.0059, 0.032 and 0.052 at 4.4, 21.9 and 33.9 below D 250, with one sign. The chain rows they outrank lay 4.09×10⁻¹² and 3.06×10⁻¹² from the solves,
-0.105 and 0.090 of their own err (3.9×10⁻¹¹ and 3.4×10⁻¹¹).
+mm5's pilots 2 and 3 are two more checks, 21.9 and 33.9 below the lowest record. At D 228.13125 C is
+1.688846839837873778653815906749909397687 with E = 1.37×10⁻¹⁸ (the coverage check passes, controls fire); the solve gave
+1.688846839837873778610112945047632363212, err_sum 5.6×10⁻²⁰: direct − C is −4.37×10⁻²⁰, 0.032 of E. At D 216.13125 C is
+1.691313033268326428071554788413618648812 with E = 4.04×10⁻¹⁸; the solve gave 1.691313033268326427860391403972281625552,
+err_sum 5.3×10⁻²⁰: −2.11×10⁻¹⁹, 0.052 of E (the rows in the table above). The share of E grows as D falls, 0.0059, 0.032
+and 0.052 at 4.4, 21.9 and 33.9 below D 250, with one sign. The chain rows they outrank
+lay 4.09×10⁻¹² and 3.06×10⁻¹² from the solves, 0.105 and 0.090 of their own err (3.9×10⁻¹¹ and 3.4×10⁻¹¹).
 
-Then the 34 spread rows of D 217.13 to 245.14, whose err was the spread over the fit's degree (2.9×10⁻¹¹ to 4.0×10⁻¹¹, kind `chain_fit`), take the fit's value the same way: the 36 chain_fit rows of D 216.13 to 245.14 are kept in `delta_replaced.csv`, two of them under the direct rows
-of P3 and P2 and 34 under `ladder_fit` rows. The E of the fit is 2.9×10⁻¹⁹ to 3.6×10⁻¹⁸ there, and the rows lay from 2.9×10⁻¹³ to 4.4×10⁻¹² from it, 0.008 to 0.115 of their own err, every one inside it. The fit is not used below D 216.13: there E rests on the trend of
+Then the 34 spread rows of D 217.13 to 245.14, whose err was the spread over the fit's degree (2.9×10⁻¹¹ to 4.0×10⁻¹¹,
+kind `chain_fit`), take the fit's value the same way: the 36 chain_fit rows of D 216.13 to 245.14 are kept in
+`delta_replaced.csv`, two of them under the direct rows of P3 and P2 and 34 under `ladder_fit` rows. The
+E of the fit is 2.9×10⁻¹⁹ to 3.6×10⁻¹⁸ there, and the rows lay from 2.9×10⁻¹³ to 4.4×10⁻¹² from it,
+0.008 to 0.115 of their own err, every one inside it. The fit is not used below D 216.13: there E rests on the trend of
 three solves, and the table's rows below it stay the chain's.
 
-So the 8 weak-pivot rows of D 246.26 to 249.87 (their err 2.1×10⁻¹⁰ to 2.3×10⁻⁸, a weak pivot's envelope) take the fit's value as the band's rows do (kind `ladder_fit`, err_kind `ladder fit`). The E of the fit is 1.8×10⁻¹⁹ to 2.6×10⁻¹⁹ there,
-and the rows lay from 6.0×10⁻¹¹ to 4.9×10⁻⁹ from it, 0.06 to 0.48 of their own err, every one inside it. One solve checks the fit below D 250, at the low end of that range; the 8 rows lie between it and D 250, nearer the records.
-The 7 weak-pivot rows of D 250.17 to 252.61 (err 4.1×10⁻⁸ to 6.0×10⁻⁷) lie above the lowest record, inside the fit's data, and take its value the same way. The E of the fit is 1.4×10⁻¹⁹ to 1.8×10⁻¹⁹ there,
-and the rows lay from 1.8×10⁻⁹ to 3.0×10⁻⁷ from it, 0.04 to 0.50 of their own err (the largest share, 0.502, at D 252.61), every one inside it. With them the table holds no weak-pivot chain row: the 153 rows of D 246.26 to 259.9
-are in `delta_replaced.csv`, and `--verify` still checks their err against track C's series (153 of 153 within it, the largest |chain − series|/err 0.649 at D 255.055).
+So the 8 weak-pivot rows of D 246.26 to 249.87 (their err 2.1×10⁻¹⁰ to 2.3×10⁻⁸, a weak pivot's envelope) take the fit's
+value as the band's rows do (kind `ladder_fit`, err_kind `ladder fit`). The
+E of the fit is 1.8×10⁻¹⁹ to 2.6×10⁻¹⁹ there, and the rows lay from 6.0×10⁻¹¹ to 4.9×10⁻⁹ from it,
+0.06 to 0.48 of their own err, every one inside it. One solve checks the fit below D 250, at the low end of that range;
+the 8 rows lie between it and D 250, nearer the records. The 7 weak-pivot rows of D 250.17 to 252.61 (err 4.1×10⁻⁸ to
+6.0×10⁻⁷) lie above the lowest record, inside the fit's data, and take its value the same way. The
+E of the fit is 1.4×10⁻¹⁹ to 1.8×10⁻¹⁹ there, and the rows lay from 1.8×10⁻⁹ to 3.0×10⁻⁷ from it,
+0.04 to 0.50 of their own err (the largest share, 0.502, at D 252.61), every one inside it. With them the table holds no
+weak-pivot chain row: the 153 rows of D 246.26 to 259.9 are in `delta_replaced.csv`, and `--verify` still checks their
+err against track C's series (153 of 153 within it, the largest |chain − series|/err 0.649 at D 255.055).
 
 ## The series rows and the held-bias rows (#1177, item 4)
 
-Past the band the same fit takes rows with a far larger err. The 12 rows of kind series, D 260 to 390 (track C's 1/n series, fitted to the dd, qd and chain_fit rows to D 245.64), take its value (11 of them kind `ladder_fit`; D 330 holds dh170's full solve, the check of the fit there: direct − fit −1.64×10⁻²³, 0.077 of E, `I1177-dh170/check330`), as in the band, and so do the held-bias direct rows at D 400, 2828.43 and 5656.85 (the harmonics held at D 2000's first-order values, `I1088-dh610` and `I1088-dh370`). `delta_replaced.csv`
-keeps the 12 and the 3 with the 138 chain rows of the band and the 52 of the section above (D 216.13 to 252.61) the 4 below it (D 100, 150, 180 and 206) and the 149 of D 74 to 215 that the #1220 full solves replaced, 358 rows in all. `data/delta_series.csv` itself stays (track C's estimate, the README's Δ(250) to Δ(400)). None of the four held-bias D is one of the fit's 23 records
-(D 2828.43 is not D 2828). The series' data and the fit's are disjoint: the rows below D 245.64, and the 23 full solves from D 250.
+Past the band the same fit takes rows with a far larger err. The 12 rows of kind series, D 260 to 390 (track C's 1/n
+series, fitted to the dd, qd and chain_fit rows to D 245.64), take its value (11 of them kind `ladder_fit`; D 330 holds
+dh170's full solve, the check of the fit there: direct − fit −1.64×10⁻²³, 0.077 of E, `I1177-dh170/check330`), as in the
+band, and so do the held-bias direct rows at D 400, 2828.43 and 5656.85 (the harmonics held at D 2000's first-order
+values, `I1088-dh610` and `I1088-dh370`). `delta_replaced.csv` keeps the 12 and the 3 with the 138 chain rows of the
+band and the 52 of the section above (D 216.13 to 252.61) the 4 below it (D 100, 150, 180 and 206) and the 149 of D 74
+to 215 that the #1220 full solves replaced, 358 rows in all. `data/delta_series.csv` itself stays (track C's estimate,
+the README's Δ(250) to Δ(400)). None of the four held-bias D is one of the fit's 23 records (D 2828.43 is not D 2828).
+The series' data and the fit's are disjoint: the rows below D 245.64, and the 23 full solves from D 250.
 
-The fit's E at the 12 series D is 6.9×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390, where the rows' err is 9.75×10⁻¹¹ to 2.71×10⁻¹⁰. The series row lies above the fit by 7.0×10⁻¹² at D 260 to 2.1×10⁻¹¹ at D 390,
-at most 0.08 of its own err at every D (one sign, smooth). The coverage check passes at every D and both controls fire (`predict.py`, 13 targets, D 260 to 400, exit 0).
+The fit's E at the 12 series D is 6.9×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390, where the rows' err is 9.75×10⁻¹¹ to
+2.71×10⁻¹⁰. The series row lies above the fit by 7.0×10⁻¹² at D 260 to 2.1×10⁻¹¹ at D 390,
+at most 0.08 of its own err at every D (one sign, smooth). The coverage check passes at every D and both controls fire
+(`predict.py`, 13 targets, D 260 to 400, exit 0).
 
 | D | held-bias row − fit | row's err | share of its err | E of the fit |
 |---|---|---|---|---|
@@ -80,25 +123,34 @@ at most 0.08 of its own err at every D (one sign, smooth). The coverage check pa
 | 2828.43 | −4.50×10⁻¹⁰ | 5.1×10⁻¹⁰ | 0.88 | 9.0×10⁻²⁶ |
 | 5656.85 | −5.38×10⁻¹⁰ | 5.1×10⁻¹⁰ | 1.06 | 7.0×10⁻²⁶ |
 
-**A discrepancy.** At D 5656.85 the held-bias row lies 1.06 of its own err from the fit, so its err (a first-order estimate with the harmonics held at D 2000's values, not a bound) is 6% short there, and at D 2828.43
-the row lies 0.88 of its err from it. The err of the three replaced rows is 10¹⁴ to 10¹⁶ times the fit's E, so they cannot check the fit.
+**A discrepancy.** At D 5656.85 the held-bias row lies 1.06 of its own err from the fit, so its err (a first-order
+estimate with the harmonics held at D 2000's values, not a bound) is 6% short there, and at D 2828.43
+the row lies 0.88 of its err from it. The err of the three replaced rows is 10¹⁴ to 10¹⁶ times the fit's E, so they
+cannot check the fit.
 
-**Open: D 1414.** The fit's coverage check fails there: its planted truths T1, T2 and T3 are covered 80%, 79% and 70% against the 90% bar, and the planted errors reach 1.5×10⁻²⁵ against E = 8.2×10⁻²⁶ (F_t 1.56), so E is about
-twice too small. It is a control firing on the estimator, so the held-bias row stays in the table (err 5.3×10⁻¹⁰, 0.57 of it from the fit) until the cause is known. The fit's value and E there are in
-`hp/data/ladder_fit_band.csv` (use `open`), not in the table. The coverage check passes at D 400, 2828.43 and 5656.85 (`I1220-win2/table_branch2/band23`, the logs of the runs on the 23 records, in the raw-data repository; those on 22 are in `I1177-win2/step3/item4`).
+**Open: D 1414.** The fit's coverage check fails there: its planted truths T1, T2 and T3 are covered 80%, 79% and 70%
+against the 90% bar, and the planted errors reach 1.5×10⁻²⁵ against E = 8.2×10⁻²⁶ (F_t 1.56), so E is about twice too
+small. It is a control firing on the estimator, so the held-bias row stays in the table (err 5.3×10⁻¹⁰, 0.57 of it from
+the fit) until the cause is known. The fit's value and E there are in `hp/data/ladder_fit_band.csv` (use `open`), not in
+the table. The coverage check passes at D 400, 2828.43 and 5656.85 (`I1220-win2/table_branch2/band23`, the logs of the
+runs on the 23 records, in the raw-data repository; those on 22 are in `I1177-win2/step3/item4`).
 
-`predict.py`'s shift control moves the D 300 record and asks that every target's prediction move by more than its E; a record that far from D 1414 and up cannot, so those D are run with `--shift_record` naming a
-record near them (D 2828, 5555, 1291), and the control fires in each run.
+`predict.py`'s shift control moves the D 300 record and asks that every target's prediction move by more than its E; a
+record that far from D 1414 and up cannot, so those D are run with `--shift_record` naming a record near them (D 2828,
+5555, 1291), and the control fires in each run.
 
-Readers of the series rows: `jump.py series_delta(D)` (the guess of a new solve at D 260 to 390) reads `delta_replaced.csv` where the table has no series row, and `jump.py series_check` compares it with
-`delta_series.csv` at every D (`--mutate=old`, which reads the table alone, exits 1); `plot_solver_limits.py` reads the replaced rows, and its figure is unchanged; `err_classes.py`'s planted series row is
-synthetic, and its control `--mutate=terms` still trips C11; `check_numbers.py series_rows` and track C read `delta_series.csv`.
+Readers of the series rows: `jump.py series_delta(D)` (the guess of a new solve at D 260 to 390) reads
+`delta_replaced.csv` where the table has no series row, and `jump.py series_check` compares it with `delta_series.csv`
+at every D (`--mutate=old`, which reads the table alone, exits 1); `plot_solver_limits.py` reads the replaced rows, and
+its figure is unchanged; `err_classes.py`'s planted series row is synthetic, and its control `--mutate=terms` still
+trips C11; `check_numbers.py series_rows` and track C read `delta_series.csv`.
 
 ## Scripts that read the chain_fit rows of `delta_all.csv`
 
-The table lost 138 chain_fit rows (D 253.07 to 259.9: 112 weak pivot, 26 fits extrapolated at D 258.996 to 259.715, err 0.03 to 0.14); the 205 that remain end at D 252.61.
-`delta_replaced.csv` holds the 138. 31 tracked scripts name chain_fit. Output compared by running each on the tree before the band's rows and on this one,
-the same raw tree (the figures' SVG byte for byte); "none" means the output does not change.
+The table lost 138 chain_fit rows (D 253.07 to 259.9: 112 weak pivot, 26 fits extrapolated at D 258.996 to 259.715, err
+0.03 to 0.14); the 205 that remain end at D 252.61. `delta_replaced.csv` holds the 138. 31 tracked scripts name
+chain_fit. Output compared by running each on the tree before the band's rows and on this one, the same raw tree (the
+figures' SVG byte for byte); "none" means the output does not change.
 
 | script | what it makes | quoted or shown | the 138 rows change its output | action |
 |---|---|---|---|---|

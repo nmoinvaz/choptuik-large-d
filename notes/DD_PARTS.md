@@ -18,9 +18,10 @@ built to be read as one. Neither is the artifact.
 ## The helper and its check
 
 `hp/dd_parts.py`: `part(text)` is the double a part's text names, `total(row, names)` the sum of a row's parts (an empty
-part is 0), `text_total` the old reading, kept for the controls. Eight files use it (`make_all_values.py`, `track_c.py`, `track_c_fold.py`,
-`chain_vs_series.py`, `qd_remainder.py`, `form_s.py`, `jump.py`, `check_numbers.py`). `solver/basics/eeg_gap.py` stays
-standalone and converts with `float()` on the line, as `solver/quadform/algfit.py` does.
+part is 0), `text_total` the old reading, kept for the controls. Eight files use it (`make_all_values.py`, `track_c.py`,
+`track_c_fold.py`, `chain_vs_series.py`, `qd_remainder.py`, `form_s.py`, `jump.py`, `check_numbers.py`).
+`solver/basics/eeg_gap.py` stays standalone and converts with `float()` on the line, as `solver/quadform/algfit.py`
+does.
 
 `python3 hp/dd_parts.py check` (and `check_numbers.py`, check `parts_exact`):
 

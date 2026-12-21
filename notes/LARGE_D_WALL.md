@@ -466,12 +466,12 @@ dh610 measured that step at both starts with #688's `uf688.py` (#772, #785, #786
 `I785-dh610/` b8cbfd37, `I786-dh610/` 8c9f7389, `I790-dh610/` f6e36595). The pinned first step reproduces the base
 polish's (2.517×10⁻¹ and 1.030×10⁻¹). The four weakest directions carry all of it at 0.975, 0.80 and 0.92, but the
 weakest one alone carries less as the last node moves in: v₁'s share of the step's squared norm is 0.934, 0.427 and
-0.612, and v₃ carries 41% and 38% at 0.80 and 0.92. The residual sits wholly in the n3>n4 matching block, in all its
-128 rows at about 5×10⁻³⁷, against at most 5×10⁻⁹⁹ in every other block. u₁ has half its weight there and half in the
+0.612, and v₃ carries 41% and 38% at 0.80 and 0.92. The residual sits wholly in the n3>n4 matching block, in all its 128
+rows at about 5×10⁻³⁷, against at most 5×10⁻⁹⁹ in every other block. u₁ has half its weight there and half in the
 horizon block, as #772 predicted, but u₁ᵀr comes wholly from n3>n4, so the prediction that both blocks share it failed.
 Within that block u₁ᵀr is the small remainder of a cancellation between the p and m rows (shares −50.3 and +48.9 at
-0.80, −1877 and +1878 at 0.92), and r itself is almost purely r_p − r_m, its k = 1 amplitude 69 to 77 times that of
-r_p + r_m. So the re-noded starts' residual is a mismatch of p − m at node 4, and the first step answers it along the weak
+0.80, −1877 and +1878 at 0.92), and r itself is almost purely r_p − r_m, its k = 1 amplitude 69 to 77 times that of r_p
++ r_m. So the re-noded starts' residual is a mismatch of p − m at node 4, and the first step answers it along the weak
 directions (numerical evidence, one build). That the mismatch is the renode's interpolation error is a reading, not
 tested.
 
@@ -501,18 +501,21 @@ and 0.0% of |259.95 − D₀|, so every bar fixed before the run is met. At the 
 square-root point and a pole to 10% in a plant matched to that base, reads Δ's exponent there as +0.54 (ratio fit) and
 +0.47 (Dlog Padé), with D* at 259.903 and 259.904, and all 24 rows' ratio fits give D* 259.903.
 
-**So the chain's branch has a square-root branch point at D* ≈ 259.903, where it folds back rather than ends** (numerical
-evidence: one layout and one plan per base, and one discretization, M = 32 with the horizon series to order 130 and
-harmonics 5 to 13 held, so the fold may belong to that system rather than to the continuum; the exponents' spreads, 0.14
-and 0.15, are over one method's windows and approximants). #794 (win2, #603's own build; raw `I794-win2/` 7617827d) adds D₀ 259.5183 and 259.5702, where Δ's Dlog exponent is +0.466
-and +0.472 (spread 0.06) and Padé puts D* at 259.913 and 259.912. With the plan made at the state (#795, dh370; raw
-`I795-dh370/` 5ee0ec47) the exponent holds (0.54 and 0.47 at D₀ 259.4928 on both plans) while D* moves by +0.010 to
-+0.011, the bar of 0.01 just failing. Cut at 12 to 24 orders, each plan's D* is fixed to 10⁻³ and Δ's coefficients
-change between the plans by about 0.018 per order, so the two plans place one square-root point about 0.010 apart. The
-new plan's base did not converge, so whether that offset is the plan's or the unconverged base's is not separated. D*
-is thus 259.90 to 259.92. Nearer still, at D₀ 259.6306 and 259.6657, 0.27 and 0.24 from it (#799, dh370; raw `I799-dh370/` d3658d62), the
-kept plan's series put D* at 259.9032 to 259.9036 by both estimators, with exponents +0.52 (ratio) and +0.47 to +0.48
-(Dlog). So on #603's plan D* = 259.903 from six bases between 259.49 and 259.67, and #792 (dh610; raw `I792-dh610/` 8f7b2dcf) adds 259.5502 and 259.5901 with D* 259.903 to 259.904 and exponents +0.53 (ratio) and +0.47 (Dlog), Padé's real pole at 259.910 to 259.912. The root-test bar, fixed at
+**So the chain's branch has a square-root branch point at D* ≈ 259.903, where it folds back rather than ends**
+(numerical evidence: one layout and one plan per base, and one discretization, M = 32 with the horizon series to order
+130 and harmonics 5 to 13 held, so the fold may belong to that system rather than to the continuum; the exponents'
+spreads, 0.14 and 0.15, are over one method's windows and approximants). #794 (win2, #603's own build; raw `I794-win2/`
+7617827d) adds D₀ 259.5183 and 259.5702, where Δ's Dlog exponent is +0.466 and +0.472 (spread 0.06) and Padé puts D* at
+259.913 and 259.912. With the plan made at the state (#795, dh370; raw `I795-dh370/` 5ee0ec47) the exponent holds (0.54
+and 0.47 at D₀ 259.4928 on both plans) while D* moves by +0.010 to +0.011, the bar of 0.01 just failing. Cut at 12 to 24
+orders, each plan's D* is fixed to 10⁻³ and Δ's coefficients change between the plans by about 0.018 per order, so the
+two plans place one square-root point about 0.010 apart. The new plan's base did not converge, so whether that offset is
+the plan's or the unconverged base's is not separated. D* is thus 259.90 to 259.92. Nearer still, at D₀ 259.6306 and
+259.6657, 0.27 and 0.24 from it (#799, dh370; raw `I799-dh370/` d3658d62), the kept plan's series put D* at 259.9032 to
+259.9036 by both estimators, with exponents +0.52 (ratio) and +0.47 to +0.48 (Dlog). So on #603's plan D* = 259.903 from
+six bases between 259.49 and 259.67, and #792 (dh610; raw `I792-dh610/` 8f7b2dcf) adds 259.5502 and 259.5901 with D*
+259.903 to 259.904 and exponents +0.53 (ratio) and +0.47 (Dlog), Padé's real pole at 259.910 to 259.912. The root-test
+bar, fixed at
 |259.95 − D₀| before D* was known, fails at 259.6657 by 0.1% (−5.1% against 5%).
 
 **The fold belongs to the order-130 system (#1008, #966).** ks_chain3b, at horizon order 293 on the same layout,
@@ -636,8 +639,8 @@ amendments made on planted functions before any fit to the real data.
   - **Why they moved.** #608's newer comparison chains changed the err of the chain_fit rows below 245.64, which weight
     the fit. That moved the values from #801's by at most 2×10⁻¹², well inside E, and the central fit's residuals with
     them.
-  - **Why they moved again.** The twelve chain_fit rows at D 239.03–245.64 are fitted at their own D, not at D rounded to
-    6 decimals (#1229). That moved Δ(250), Δ(300), Δ(400) and the limit by −2.7×10⁻¹², −1.8×10⁻¹², −3.3×10⁻¹² and
+  - **Why they moved again.** The twelve chain_fit rows at D 239.03–245.64 are fitted at their own D, not at D rounded
+    to 6 decimals (#1229). That moved Δ(250), Δ(300), Δ(400) and the limit by −2.7×10⁻¹², −1.8×10⁻¹², −3.3×10⁻¹² and
     −4.8×10⁻¹¹, 0.01–0.03 E, and E up by 2–18%.
 
 - **Against D = ∞.** The limit lies inside the fitted Δ∞ = 1.6438937454 ± 3.0×10⁻⁹, and inside the inner problem's
@@ -1125,8 +1128,8 @@ with its pivots 5×10⁵ to 6×10⁶ times #603's (#903).
 - **The corrector is not the limit.** `--od_junk 4` cannot help, since the weak directions carry Δ. `--od_weak_first 1`
   (the first step's weakest directions held to its strong part) converges order 150 at a = 0.125 in 11 steps, with
   the stored states at D 233.125 and 226 met to 3.7×10⁻⁴⁸ and 5.4×10⁻⁹¹, and fails where the default fails.
-- **The Δ mode against the order (#941).** `near_null.py --k=6` at the order-tied chain's converged order-240 states, the
-  order-160 chain's and an order-135 control (dh370, raw `I941-dh370/` 9da736f7). The ratio is order 240's σ_Δ over
+- **The Δ mode against the order (#941).** `near_null.py --k=6` at the order-tied chain's converged order-240 states,
+  the order-160 chain's and an order-135 control (dh370, raw `I941-dh370/` 9da736f7). The ratio is order 240's σ_Δ over
   order 160's, interpolated log-linearly in D except at 232.0, where both have a state.
 
 | D | σ_Δ, order 240 | ratio to order 160 | σ_pair, order 240 | σ_pair, order 160 |
