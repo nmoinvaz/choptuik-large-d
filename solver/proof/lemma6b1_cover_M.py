@@ -46,6 +46,9 @@ the disc radii and orders, set by the distance to the singularities of y+ (lemma
                                                               lie in them. The sets are inflated by c1_tol(h); --c1tol=T
                                                               replaces it (1e-11, the earlier fixed value, fails the
                                                               control at h <= 1e-11)
+    python3 lemma6b1_cover_M.py c1check --mutate=far ...     the off-centre points moved by 1000 times the inflation:
+                                                              they must lie outside the sets (the control below
+                                                              h = 1e-13, where nov cannot fire)
 Runs are saved in lemma6b1_runs_M<M><tag>/ (ray.json, row_JJ.json, and row_JJ_inputs.json: every disc's certify
 arguments, exactly, written before row_JJ.json since #415). `recheck --inputs=DIR` reads the inputs of rows saved
 before then from DIR (row_JJ_inputs.json or row_JJ.json, the files of review_39/dump_inputs.py: raw I39-mac/disc_inputs/
@@ -563,6 +566,7 @@ def ray_run_c1(M, h, resume=False):
 C1_TOL = 1e-11       # inflation of c1check's sets for the double-precision error; also where no mutation can fire
 C1_TOL_REL = 0.1     # for C1_HMIN <= h <= 10 C1_TOL: C1_TOL_REL * h
 C1_HMIN = 1e-13      # below it 0.1 h is within 1.5 of M = 5's double-precision error (6.5e-15): no mutation can fire
+C1_FAR = 1000        # --mutate=far moves the off-centre points by C1_FAR times the inflation instead of h
 
 
 def c1_tol(h):
@@ -581,13 +585,13 @@ def c1_tol(h):
     return C1_TOL if h < C1_HMIN else min(C1_TOL, C1_TOL_REL * h)
 
 
-def c1_values(M, h, rows_to):
-    """y+ at x^ and at x^ +- h e_i, in double precision (series at rho0, then the ray, lemma6b1_estimate_M): the points
-    (name, x) and vals[name][j] for the rows j in rows_to."""
+def c1_values(M, h, rows_to, step=None):
+    """y+ at x^ and at x^ +- h e_i (x^ +- step e_i if step is given), in double precision (series at rho0, then the
+    ray, lemma6b1_estimate_M): the points (name, x) and vals[name][j] for the rows j in rows_to."""
     import lemma6b1_estimate_M as EST
     design_rows = design(M)
     xs0 = list(FPM.ZEROS[M])
-    hh = float(h)
+    hh = float(h if step is None else step)
     pts = [("centre", [float(v) for v in xs0])]
     for i in range(M + 1):
         for sg in (+1, -1):
@@ -622,16 +626,18 @@ def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=None):
     x = x^ +- h e_i (each parameter), computed by the double-precision path of lemma6b1_estimate_M (series at rho0, the
     ray), must lie in the saved set over X at s_j, inflated by tol (c1_tol(h)) for the double-precision error.
     mutate='nov': the derivative columns dropped (the centre set only, inflated by tol): the off-centre points must
-    fall outside."""
+    fall outside. mutate='far': the off-centre points at x^ +- C1_FAR tol e_i, outside X, and the full sets: they must
+    fall outside and the centre inside. It fires wherever a move of C1_FAR tol leaves the sets, so also where nov
+    cannot (h below C1_HMIN, where a move of h stays inside the inflation)."""
     tol = c1_tol(h) if tol is None else tol
     from flint import arb_mat
     with open(os.path.join(runs_dir(M), "ray.json")) as fh:
         ray = json.load(fh)
     assert ray.get("c1"), "c1check needs a --c1 ray run"
     design_rows = design(M)
-    pts, vals = c1_values(M, h, rows_to)
+    pts, vals = c1_values(M, h, rows_to, step=C1_FAR * tol if mutate == "far" else None)
     nd = UM.SysUM(M).nd
-    allin, offout = True, True
+    allin, offout, cin = True, True, True
     worst, least = 0.0, float("inf")      # the largest excess of a point over its set, the smallest of an off-centre one
     for j in rows_to:
         lo = lohner_restore(M, ray["sets"][str(j)])
@@ -652,8 +658,9 @@ def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=None):
             inside = all(Xb[i].contains(acb(y[i].real, y[i].imag)) for i in range(nd))
             if name == "centre":
                 allin = allin and inside
+                cin = cin and inside
             else:
-                allin = allin and (inside or mutate == "nov")
+                allin = allin and (inside or mutate in ("nov", "far"))
                 offout = offout and not inside
         print(f"row {j} (|u| = {design_rows[j]['rho']}): set radius {maxrad(Xb, nd):.2e}; "
               + ", ".join(f"{name} {'in' if all(Xb[i].contains(acb(vals[name][j][i].real, vals[name][j][i].imag)) for i in range(nd)) else 'OUT'}"
@@ -662,6 +669,12 @@ def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=None):
         print(f"smallest excess of an off-centre point over the centre set: {least:.1e}, inflation {tol:.1e}")
         print(f"MUTATION nov (derivative columns dropped): every off-centre point outside: {offout} (must be True)")
         return offout
+    if mutate == "far":
+        print(f"smallest excess of an off-centre point over its set: {least:.1e}, inflation {tol:.1e}, move "
+              f"{C1_FAR * tol:.1e}")
+        print(f"MUTATION far (points moved by {C1_FAR * tol:.1e}, outside X): every off-centre point outside: {offout}, "
+              f"the centre inside: {cin} (both must be True)")
+        return offout and cin
     print(f"largest excess of a point over its set: {worst:.1e}, inflation {tol:.1e}")
     print(f"C1 PLANTED TRUTH: every point inside its set: {allin}")
     return allin
