@@ -206,8 +206,8 @@ in the inner region. Whether it can is a scoping question for after stage 5.
 
 Section 4.4 estimates the combined threshold after each lever in double precision (#366): ln n₀ ≈ 26.5–32.7 after
 the exact inner flow to |z| = 0.04 and a box of 10⁻⁶, with B8 in arc mode, which closes for ln n₀ ≥ 14 (4.4.7)
-(*numerical evidence* and *conjecture* for the levers). B8's (H8)(ii) from the arc constants holds only from ln n₀
-between 40 and 50 (4.4.7).
+(*numerical evidence* and *conjecture* for the levers). B8's (H8)(ii) in arc mode holds from ln n₀ = 45 in the
+light-cone gauge and fails at 40 (4.4.7).
 
 ### 4.4 Lever estimates (#366)
 
@@ -433,18 +433,26 @@ the fix, the five rows of `b8m_scan_K4_box.log` rerun to the same kernel, ρ_max
   that condition fires below ρ_max = 0.0042, while full mode closes up to ρ_max = 0.0101. The conjecture of 4.4.4(d)
   assumed the same closing radius for both. With γ = 0.2, ln n₀ = 13.75 closes and 13 fails, so the threshold is mostly
   a condition on n₀ through the near regions, not a closing radius; #1061's bootstrap, with finer cells there, closes
-  down to 12 ([proof/B8_arc_review.md](../proof/B8_arc_review.md) F9).
-- **Controls.** `--outer=full` at 73.89 closes and at 58 fails, as stored.
+  down to 12 ([proof/B8_arc_review.md](../proof/B8_arc_review.md) F9). The γ = 0.2 row at 13.75 had n₀^0.2 below x_F, so
+  an empty far region, which `b8m_bounds.Geo` now refuses (F7).
+- **Controls.** `--outer=full` at 73.89 closes and at 58 fails, as stored. In arc mode at 14, `--mutate=gain2`,
+  `ray_sign`, `series` and `nan` and `--gamma0=0.33` refuse (proof/B8_arc_review.md §§4 and 10).
 - **Status.** *Certified* (`b8m_scan.py`, `b8m_bounds.py`; reviewed in #366,
   [proof/B8_arc_review.md](../proof/B8_arc_review.md)): for every n ≥ e¹⁴ and every parameter in the box of 7.1, the
   centre-regular solution with c(0) = c^K(0) continues to 𝒟ₙᵃʳᶜ = {|x| ≤ n^0.3, 0 ≤ arg x ≤ π/4 + κ/2} minus |x − 1| <
   δ/2, with B8's four bounds and h = (3.681×10⁷, 9.381×10⁷, 4.875×10⁶, 9.699×10⁵). Lemmas W, R, K and B8.a–b hold on
-  𝒟ₙᵃʳᶜ as on 𝒟_n, and (1 + n^γ)²/n decreases for γ < 1/2.
+  𝒟ₙᵃʳᶜ as on 𝒟_n, and (1 + n^γ)²/n decreases for γ < 1/2. The scan checks Lemma F's structural zeros at the box
+  centre before it runs.
 - **What it changes.** B8's closure is not what binds. (H8)(ii) from these constants (`b8m_h8.py --outer=arc`) holds at
   ln n₀ = 50 and fails at 40 (δ_Φ = 340 > 200), so with γ = 0.3 and K = 4 the B8 side needs ln n₀ between 40 and 50,
   above the best estimate of 4.4.4 (section 7, item 5). That is for the certificate's h: #1061's bootstrap closes with
-  h_S = 1.891×10⁵ at 40, against 6.080×10⁵, which would lower it. Both rows are for c(0) = c^K(0). The light-cone
-  normalization also closes with d₀ = 10⁷, but d₀ is certified only at ln n₀ = 73.89.
+  h_S = 1.891×10⁵ at 40, against 6.080×10⁵. With that h every (H8)(ii) bound at 40 is below its reference (δ_Φ = 199.37)
+  and δ_Φ is 1020 at 30, so a reviewed sharper bootstrap would put the B8 side in (30, 40] (numerical evidence: the
+  certificate's map does not re-verify that h; raw `I366-mac/h8_sharp/`). Both rows are for c(0) = c^K(0). Lemma LC in
+  arc mode (`b8m_lc.py --outer=arc`) holds at ln n₀ = 50 with d₀ = 3.59×10⁶ and θ = 0.048 (proof/B8_arc_review.md
+  §10), and at 45 with d₀ = 3.59×10⁶ and θ = 0.048. In that gauge (`--d0=1e7`) B8 in arc mode closes and (H8)(ii) is
+  proved at ln n₀ = 50 and 45 (δ_Φ = 114.7 and 180.1) and fails at 40 (358.1; raw `I366-mac/lc_chain/`). So in the
+  chain's light-cone gauge the B8 side holds from ln n₀ = 45.
 
 #### Progress (#366)
 
@@ -507,4 +515,5 @@ For [PROOF.md](../PROOF.md) §6, in place of the second bullet's last sentence:
    them apart is not a test of (HC) (3.4).
 5. 4.4.7 said B8's threshold in arc mode, about 14, does not bind the best estimate 26.5–32.7 of 4.4.4. What B5(1)
    takes from B8 is (H8)(ii), and from the certificate's constants it holds at ln n₀ = 50 and fails at 40
-   ([proof/B8_arc_review.md](../proof/B8_arc_review.md) F2, #366). The estimate of 4.4.4 does not include this.
+   ([proof/B8_arc_review.md](../proof/B8_arc_review.md) F2, #366); in the light-cone gauge it holds from 45. The
+   estimate of 4.4.4 does not include this.

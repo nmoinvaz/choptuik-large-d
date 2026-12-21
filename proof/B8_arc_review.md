@@ -488,3 +488,18 @@ For [B_chain.md](B_chain.md) §13.4, a closing paragraph: "*Arc mode.* `b8m_lc.p
 |x| = n^0.3, as B8's arc mode does. At ln n₀ = 50 it closes with ratios at most 0.990, d₀ = 3.59×10⁶ and θ = 0.0479
 (raw `I366-mac/followups/F3_lc_arc_L50.log`), so the lemma holds on that sector for every n ≥ e⁵⁰ with the same bound
 |d|₁ ≤ 10⁷n⁻⁵. d₀ is unchanged, since it comes from the bands N0, Na and L, which the far region does not enter."
+
+**t5's check of the follow-ups** (main, raw `I366-mac/lc_chain/` 37c90a8bc). The code of F3 to F7 was read: the maxima
+of F5 compare exact points (every value is an `up()` point), and `b8m_lc.py`'s arc mode changes only R_out and ρ_max, as
+`b8m_bounds.py`'s does. Rerun on the Mac at 67d32049: the three invariance sets are identical apart from `time`,
+`--mutate=series` and `--outer=Arc` exit 1, and `b8m_lc.py 4 50 --outer=arc` reproduces `F3_lc_arc_L50.log` apart from
+the times. The link left open above was then run:
+
+| ln n₀ | Lemma LC, arc: d₀, θ | B8 arc, `--d0=1e7` | (H8)(ii): δ_Φ (δ_ref 200) |
+|---|---|---|---|
+| 50 | 3.586×10⁶, 0.0479 | closes, re-verified | 114.664, proved |
+| 45 | 3.586×10⁶, 0.0483 | closes, re-verified | 180.125, proved |
+| 40 | not run | closes, re-verified | 358.117, not proved |
+
+So in the light-cone gauge the B8 side of the chain holds from ln n₀ = 45 (certified by `b8m_scan.py`, `b8m_bounds.py`,
+`b8m_lc.py` and `b8m_h8.py` in arc mode; `b8m_lc.py`'s arc mode has no second implementation).

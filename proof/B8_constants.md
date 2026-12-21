@@ -140,6 +140,9 @@ Weights: X = 1 + |x|, θ = |x|/X, ρ = X²/n. Regions (all n ≥ n₀ at once; `
 **Lemma D (monotonicity in n).** ρ_max(n) = (1 + R'_n)²/n is decreasing for n ≥ e. Every bound below is a sum of terms
 c X^a θ^b n^e with e ≤ 0 on a region whose box does not grow with n. So a bound proved at n₀ holds for every n ≥ n₀. ∎
 
+In arc mode (`Geo(outer="arc")`: R_out = n^γ, which needs n₀^γ > x_F), ρ_max(n) = (1 + n^γ)²/n is decreasing for
+γ < 1/2, since its derivative is (1 + n^γ)n⁻²((2γ − 1)n^γ − 1) < 0.
+
 **Paths** (Lemma B8.1 of C_selection.md §11, with the low path added).
 - P_x (fast path): from 0 along the ray arg = α to radius |x|, then along the arc of radius |x| to arg x.
 - Q_x (low path): from 0 radially at angle max(arg x, φ_δ) to radius |x|, then along the arc of radius |x| (angle at
@@ -176,6 +179,8 @@ coefficients agree with `series_arb.py` to 1.35×10⁻⁷⁴ (relative; 3.7×10�
 In the bounds, the structural zeros of Lemma F (parity, vanishing order at x = 0, ε-order of the residuals) are imposed
 exactly. At the box centre the removed entries are rounding noise (≤ 1.8×10⁻⁶⁶; `b8m_atoms_K4.log`); over the box they
 are balls containing 0 whose radius reflects the box width, and Lemma F (an identity in the parameters) removes them.
+`b8m_scan.py` repeats the check at the centre before every run and exits with no record if a removed entry exceeds
+10⁻⁵⁰. With S's first order scaled by 1.01 (`--mutate=series`) it exits on τ_D = 15.08.
 
 ## 3. Weighted bounds and the bound algebra (Lemma W)
 
@@ -538,7 +543,8 @@ requires.
 |---|---|---|---|
 | reduced system = original model, M = 1, 3, 5 | `b8m_model.py` | 10⁻⁴⁸ | Ω sign flipped: fails |
 | truncated series: residual decay n^{−(K+1)}, n^{−K}; top degree = inner series | `b8m_formal.py --check` | exponents within 0.15; 1.35×10⁻⁷⁴ | Ω Δ-term × 1.001: both fail |
-| structural zeros of the atoms at the centre | `b8m_atoms.py 4 0 0` | removed entries ≤ 1.8×10⁻⁶⁶ | |
+| structural zeros of the atoms at the centre | `b8m_atoms.py 4 0 0` | removed entries ≤ 1.8×10⁻⁶⁶ | S's first order × 1.01 (`b8m_scan.py --mutate=series`): τ_D 15.08, the scan exits |
+| near-region cells of Lemma K finite | `b8m_bounds.kernel_consts` | refuses a cell that is not finite | ‖H′‖ of one cell NaN (`--mutate=nan`): refuses |
 | identities I1 to I4 (M = 1, K = 3, 4; M = 3, K = 2) | `b8m_identities.py` | ≤ 3×10⁻⁷⁷ | old ρ₂: I1 fails (0.07 to 0.36); q without (I+e)⁻¹: I2, I3 fail |
 | series part of (H8) vs B5's leading data; ε⁰ part vs the inner series | `b8m_h8.py --centre` | 76.5602, 3.23126, 6.46252; 10⁻⁶⁹ (`b8m_h8_centre.log`) | Φ without [xc′P]: the ε⁰ part no longer matches, fails |
 | (A1) actual remainder R at n = 10³ on the ray and 4 arcs (79 points) vs the next formal orders ε^{5..8}Z_k (in the solution's gauge), where ρ ≤ 0.03 | `b8m_numcheck.py 1000 4` | 2.0×10⁻³ (limit 0.1; the largest value is at \|x\| = 0.02, set by the start at x₀ = 10⁻³) | τ_S × 1.01 moves it to 6.0×10⁻³, below this check's resolution; caught by (A2) |

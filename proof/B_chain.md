@@ -929,6 +929,14 @@ are homotopic, so T(U) is analytic across (0, 1). The estimates are those for p 
 too. Its unique fixed point restricts to the solution above on each half. For real p, its mirror image is also a fixed
 point, so it is σ-symmetric.
 
+*Arc mode.* `b8m_lc.py --outer=arc` cuts Σ_n at |x| = n^0.3, as B8's arc mode does. At ln n₀ = 50 it closes with
+ratios at most 0.990, d₀ = 3.59×10⁶ and θ = 0.0479 (raw `I366-mac/followups/F3_lc_arc_L50.log`), so the lemma holds
+on that sector for every n ≥ e⁵⁰ with the same bound |d|₁ ≤ 10⁷n⁻⁵. d₀ is unchanged, since it comes from the bands
+N0, Na and L, which the far region does not enter. At ln n₀ = 45 it closes with d₀ = 3.59×10⁶ and θ = 0.0483, and
+with that offset (`--d0=1e7`) B8 in arc mode closes and (H8)(ii) is proved at 45 and 50 (raw `I366-mac/lc_chain/`). The
+arc mode was reviewed by reading it against `b8m_bounds.py`'s
+arc mode (#366); it has no second implementation.
+
 ### 13.5 Checks
 
 The checks are run by `b8m_lc_numcheck.py` at n = 10³, at the box centre. They compare against the light-cone-gauge
