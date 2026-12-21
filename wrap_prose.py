@@ -3,17 +3,23 @@
 
     python3 wrap_prose.py [--write] [--width 120] FILE ...        default: the markdown of DOCS
     python3 wrap_prose.py --since REV [--mutate=long] [FILE ...]
+    python3 wrap_prose.py --selftest [--mutate=code]
 
 Without --write it lists every prose line over the width and exits 1 if there is one. With --write it re-wraps only
 the paragraphs that hold such a line, leaving every other line byte for byte. Left alone: fenced blocks (``` and
-```math), tables, images, HTML, headings, lines with URLs and footnote definitions. Inline math $`...`$, code
+```math), indented code blocks (after a blank line, indented 4 spaces past the list item they sit in, if any), tables,
+images, HTML, headings, lines with URLs and footnote definitions. Inline math $`...`$, code
 `...` spans and links are never split across lines. Phrases that check_numbers.py pins must stay findable: its single-line string
 literals are kept on one line, and a paragraph that contains one of its multi-line literals (a pin that encodes the
 present line break) is not touched.
 
 With --since it fails (exit 1) only when a file has more over-long prose lines than at git revision REV, and lists
 those files: the older lines are a backlog that --write cannot always clear. --mutate=long adds one over-long line to
-every file's count, so the check must then fail."""
+every file's count, so the check must then fail.
+
+--selftest runs paragraphs() on a planted note whose prose, list item and list continuation are over-long and whose
+indented code block is too; it passes when exactly the three prose lines are listed. --mutate=code turns the
+code-block rule off, so the selftest must then fail."""
 import ast
 import glob
 import os
@@ -47,14 +53,29 @@ def skip(line):
     return (not s or s.startswith(("|", "![", "<", "#", "[^")) or "http" in line)
 
 
-def paragraphs(lines):
-    """(start, end) of each prose paragraph, fences and skipped lines excluded; a list item starts a paragraph"""
-    out, fence, start = [], False, None
+def paragraphs(lines, code_rule=True):
+    """(start, end) of each prose paragraph, fences, indented code blocks and skipped lines excluded; a list item starts
+    a paragraph"""
+    out, fence, start, code, item = [], False, None, None, None
     for i, l in enumerate(lines + [""]):
         if bare(l).startswith("```"):
             fence = not fence
             if start is not None:
                 out.append((start, i)); start = None
+            continue
+        ind = len(l) - len(l.lstrip(" "))
+        if code is not None and not fence:
+            if not l.strip() or ind >= code:
+                continue
+            code = None
+        m = ITEM.match(l)
+        if m:
+            item = len(m.group(0))
+        elif start is None and l.strip() and ind == 0:
+            item = None
+        # CommonMark: a code block cannot interrupt a paragraph, and inside a list item it is indented past the item's text
+        if code_rule and not fence and start is None and l.strip() and not m and not l.startswith(">") and ind >= (item or 0) + 4:
+            code = (item or 0) + 4
             continue
         if fence or skip(l):
             if start is not None:
@@ -90,8 +111,8 @@ def rewrap(block, width, protect):
     return [pre + l.replace(NB, " ") for l in out]
 
 
-def long_lines(lines, width):
-    return [(a + k + 1, len(l)) for a, b in paragraphs(lines) for k, l in enumerate(lines[a:b]) if len(l) > width]
+def long_lines(lines, width, code_rule=True):
+    return [(a + k + 1, len(l)) for a, b in paragraphs(lines, code_rule) for k, l in enumerate(lines[a:b]) if len(l) > width]
 
 
 def grown(files, width, rev, mutate=False):
@@ -107,8 +128,22 @@ def grown(files, width, rev, mutate=False):
     return out
 
 
+SAMPLE = ["Prose " + "word " * 30, "", "    cd lean && python3 check.py  " + "# a comment " * 12, "    second command",
+          "", "- item " + "text " * 30, "", "  continuation " + "more " * 30, "", "Closing line."]
+
+
+def selftest(mutate):
+    found = [k for k, _ in long_lines(SAMPLE, 120, mutate != "code")]
+    ok = found == [1, 6, 8]
+    print(f"selftest: over-long prose lines {found}, expected [1, 6, 8]: {'PASS' if ok else 'FAIL'}"
+          + (f" (control {mutate})" if mutate else ""))
+    sys.exit(0 if ok else 1)
+
+
 def main():
     args = sys.argv[1:]
+    if "--selftest" in args:
+        selftest(next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), ""))
     write = "--write" in args
     width = 120
     if "--width" in args:
