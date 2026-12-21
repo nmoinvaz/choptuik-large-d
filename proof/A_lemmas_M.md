@@ -1366,6 +1366,66 @@ radii and margins, which is why a rerun on another machine agrees to the radii's
 **Status: certified**, in the sense of AGENTS.md: computer-assisted, with the trusted code above, python-flint 0.9.0 and
 FLINT 3.6.0, and Braaksma's theorem. Reproduce: §10 and [A_M2.md](A_M2.md) §7.
 
+### 6.2 Theorem A(M = 7) on the path ρ_arc = ξ₁ = 0.15 (#360)
+
+Every run below is in raw `I360-win2/` (Windows 11, x86-64, python-flint 0.9.0, FLINT 3.6.0); its README registers each
+step, with its forecasts, before the run. x = (A, ω/ω∞, B₃, C₃, B₅, C₅, B₇, C₇), and p̂ is the centre of
+`data/A_M2_chart_M7_r0.15_x0.15.json`, which is also that of `data/A_M2_chart_M7.json`. The certificate's path is the
+ray at 5π/16 from r₀ = 0.0545 to 0.15, then the arc |ξ| = 0.15 to the real axis, with ξ₁ = 0.15 and no real leg. It lies
+in Ω = {0 < |ξ| ≤ 0.15076, 0 ≤ arg ξ ≤ 3π/8} (§5.1, §6). The box runs use Taylor orders 28/16.
+
+**X_c** = p(X), with X = [−10⁻¹⁵, 10⁻¹⁵]² × [−10⁻³⁰, 10⁻³⁰]² × [−10⁻³², 10⁻³²]² × [−10⁻³³, 10⁻³³]², the kit's
+fallback box. The kit's main box (all widths 10 times larger) fails its Krawczyk test on this path; see below.
+
+| hypothesis | run (raw `I360-win2/`) | result |
+|---|---|---|
+| point certificate on X_c | `m7_cert015/kit/`, `krawczyk_fallback` | K(X) ⊂ int X; relative margins +1.000, +1.000, +0.990, +0.990, +0.916, +0.916, +0.931, +0.931; the mpmath recheck agrees |
+| (H0) step (i) on the start sets | the box runs' start-data calls | each call raises unless the fixed point holds; all five box runs exit 0 |
+| (H1) lemma S(7), 6b₀(7) on p̂ ± 10⁻⁶ | `m7_stage3/lemma6_sector_M7_rp0.07_1e-6.log` | ALL CHECKS PASS: R₊ = 0.07², contraction 0.7505, old sector lemma at r_O = 0.07, D reaches \|u\| ≥ 524.1 |
+| (H2) a 6b₁(7) covering on p̂ ± 2×10⁻¹⁴ | `m7_cert015/cover/` (4f5b53c6) | LEMMA 6b_1 CHECK: PASS; 592 discs over 22 rows, A₁ = {44 ≤ \|u\| ≤ 525} covered, largest Λ 0.556 |
+| (H2) X_c ⊂ p̂ ± 2×10⁻¹⁴ | `m7_cert015/xc/sets.log` (`theorem_A_sets_M.py --M=7`) | exit 0, HOLD: slack +1.9×10⁻¹⁴ in A |
+| (H3) lemma 6a(7) on a state box over X ⊇ X_c | `m7_cert015/lemma6a/` | ρ₆ₐ = 0.14805 < 1 (arb ball, radius 2.6×10⁻⁹⁷), on the main box's export; 618 steps from 0.15 to 0.0625 |
+| X_c inside lemma 6a's box | `m7_cert015/xc/sets.log` | the same chart and smaller half-widths, in exact fractions: True |
+
+**Theorem A(7)** (certified, assuming Braaksma's theorem; see the open items). S₁ = S₃ = S₅ = S₇ = 0 holds at
+exactly one point x* of X_c, and the real 8 × 8 Jacobian of (Re S_μ, Im S_μ) is non-singular at x*. The point x* lies
+in (endpoints rounded outward)
+
+A ∈ [2.71923774123696, 2.71923774123697], ω/ω∞ ∈ [1.00002556319903, 1.00002556319904],
+B₃ ∈ [0.148980081765815, 0.148980081765816], C₃ ∈ [0.0147709109019161, 0.0147709109019162],
+B₅ ∈ [0.00842441670924801, 0.00842441670924802], C₅ ∈ [0.00151122567855477, 0.00151122567855478],
+B₇ ∈ [0.000474221876922253, 0.000474221876922254], C₇ ∈ [0.000121684325435763, 0.000121684325435764].
+
+**Controls, each of which must fail and did** (exit code in brackets):
+- the certificate: C1, C2, C5, C7 and C8 of `controls_fallback` (exit 0, CONTROLS ALL AS EXPECTED, with the null
+  controls C0, C3, C4, C6 and C6b passing), `recheck_fallback_mutate` (1), and the hier mutations hier (1) and
+  mpzero (1);
+- the covering: `check --mutate=droprow:21` (3: the bands stop at 49.62) and `--mutate=g0` (3);
+- the C¹ planted truth: `c1check --mutate=far` (0, fires). `--mutate=nov` does not fire (exit 3). Below h = 10⁻¹³ its
+  inflation is 10⁻¹¹, and a step of h = 2×10⁻¹⁴ moves y⁺ by only about 2.8×10⁻¹⁵, so at this h c1check tests the sets to
+  about 10⁻¹¹;
+- lemma 6a: `--mutate=swap` (0, the flow fails), `partial` (0, G_slow is 17 × 23) and `Bscale` (0, ρ₆ₐ = 5.44);
+- the sets: `--mutate=centre` and `--mutate=six_a` of `theorem_A_sets_M.py --selftest` (exit 0: both fail).
+
+**The main box fails on this path.** Its relative margins are +1.000, +1.000, +0.879, +0.875, −0.027, −0.065, +0.150,
++0.123 (`krawczyk_main.log`; the mpmath recheck gives the same). In the rows B₅ and C₅ the first-order term is 0.077 and
+the outer-outer pair terms reach 0.51. On the path 0.2/0.3 they were 3.7×10⁻⁴ and 0.015. The pair terms are the radius
+of Y l W(X). The corner points give the true (inner, outer-outer) entries of Y D²g̃ as about 10⁻²⁰, since the chart
+cancels them, against a radius of 8.9×10⁻⁴. The raw radii at ξ₁ are smaller than on the old path, so the growth comes
+from the matching at ξ₁ = 0.15, through Y. The widths rule uses the midpoints of Y D²g̃ only and could not see it: it
+gave max P_i = 6.9×10⁻⁴. The search over sub-boxes of the main run finds one that passes, with outer half-width
+5×10⁻¹⁵ (smallest margin +0.714).
+
+`corner_d2`'s second bar was changed after this run, to |FD − mid| ≤ 10⁻⁶ rad (`review_360/corner_d2.py`). The former
+bar, |FD − mid| ≤ 10⁻⁸ |FD|, failed the clean boxes here on rounding noise, since their true entries are about 10⁻²⁰.
+
+**Open items.** These are why the result is not yet relied on.
+- No independent review yet of the M = 7 lemma runs or of their new settings (`CONF[7]`, `disc_params` at M = 7, r_O =
+  0.07) and checks (`c1check --mutate=far`, corner_d2's bar, `theorem_A_sets_M.py` at M = 7).
+- `start_cover_lemmas_M.py` (#864) has no M = 7 entry, so the lemmas' own start sets are not re-derived from the stored
+  runs as at M = 3 and 5.
+- Every run is from one machine: there is no second platform and no bit-for-bit comparison.
+
 ## 7. What waits for the point certificate
 
 **Result at M = 3 (added after the certificate).** The certificate's M = 3 run at h = 10⁻¹⁰ ([A_M.md](A_M.md) §6.2)
