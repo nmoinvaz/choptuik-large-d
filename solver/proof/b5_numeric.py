@@ -1,21 +1,38 @@
 #!/usr/bin/env python3
-"""Lemma B5(1) (proof/B5_inner.md): double-precision assessment, NOT rigorous. Three things:
+"""Lemma B5(1) (proof/B5_inner.md): double-precision assessment, NOT rigorous. Four things:
 
   lip       the Lipschitz coefficients of the W-system (W = Y_out - Z_in in the state (P, Phi, C, vt)) along the M = 1
             inner solution, and the contraction constant Lambda(Z, kappa) of the fixed-point map of section 3 (kernel
             factors exactly as in b5_bounds.py), with Perron weights; for choosing (Z, kappa) before the rigorous run.
+  zmax      Z_max(M, kappa), the largest Z at which the same sampled map still contracts (Perron root of L below 1),
+            by bisection in Z; the Perron root is bracketed by Collatz-Wielandt bounds. Numerical evidence, not a
+            certificate: the coefficients are sampled at points, not enclosed over cells, the eps-parts and the vt row
+            are dropped (both are below 1e-13 at the n0 of B5_inner.md 5.1), and lemma S's coverage is not imposed.
+            Checks (exit 1 if one fails): K1 (M = 1 only, the planted check) the stored sampled 0.9371 at Z = 0.0085,
+            kappa = 0.3, and the sampled root below every certified Lambda of b5_bounds_scan.log, and Z_max(1, 0.3) in
+            [0.0090, 0.0100]; K2 the sampled Phi <- P coefficients at |z| <= 1e-7 against the closed form at t = 0;
+            K3 the truncated inner series solves the inner system at |z| = Z_max; K4 the bisection's bracket, and the
+            Perron root nondecreasing in Z over the bisection's points. Mutations (exit 0 when a check catches them,
+            3 when none does, 2 for an unknown name): --mutate=jac doubles the sampled Phi <- P coefficients;
+            --mutate=drop drops the profile's top harmonic F_{+-M} from the inner series; --mutate=trunc cuts the
+            inner series to 4 terms.
   residual  the residual of the inner solution in the exact model, f_eps(Z_in) - Z_in', on a ray z -> 0 at fixed
             eps: the Phi component must be O(eps/|z|) (|r| |z|/eps bounded), not O(eps/|z|^2).
             --mutate=offsol evaluates it at Z_in + 1e-2 z (off the solution): |r| |z|/eps must then grow like 1/|z|.
   sizes     sup over |z| <= Z, 0 <= arg z <= pi/2 + kappa of the inner quantities that enter the bounds.
 
 The inner solution is the formal series truncated at N terms (mpmath, the M = 1 zero x^ of proof/A_certify.md), which
-on |z| <= 0.012 is within e^{-1/(2|z|)} ~ 1e-18 of the lateral sum: adequate for an assessment.
+on |z| <= 0.012 is within e^{-1/(2|z|)} ~ 1e-18 of the lateral sum: adequate for an assessment. --M=3 uses the
+3-harmonic model (b5_system.set_M) at Theorem A(3)'s centre p^ (proof/A_M.md 6.2) in every command.
 
-    python3 b5_numeric.py lip [--Z=0.008] [--kappa=0.2]
-    python3 b5_numeric.py residual [--mutate=offsol]
-    python3 b5_numeric.py sizes [--Z=0.008] [--kappa=0.2]
+    python3 b5_numeric.py lip [--Z=0.008] [--kappa=0.2] [--M=1]
+    python3 b5_numeric.py residual [--mutate=offsol] [--M=1]
+    python3 b5_numeric.py sizes [--Z=0.008] [--kappa=0.2] [--M=1]
+    python3 b5_numeric.py zmax [--M=1] [--kappas=0.3] [--nr=6] [--na=9] [--ref=zmax_M1.json] [--json=out.json]
+                               [--mutate=jac|drop|trunc]
+        --ref: a zmax run at M = 1 on the same grid, for the ratio Z_max(M)/Z_max(1) and the implied ln n0(M)
 """
+import math
 import os
 import sys
 
@@ -27,21 +44,38 @@ import b5_system as BS  # noqa: E402
 from series_arb import SeriesArb  # noqa: E402
 from flint import acb, arb, ctx  # noqa: E402
 
-ODD, EVEN = BS.ODD, BS.EVEN
 A_STAR, WF_STAR = "2.5421480475", "0.7769940136"
+# the parameter point of each M: Theorem A(1)'s zero (proof/A_certify.md) and Theorem A(3)'s centre (proof/A_M.md 6.2)
+CENTRES = {1: [A_STAR, WF_STAR],
+           3: ["2.72647588563088004", "1.01560309485773330", "0.144419478470076894", "0.0110874258881167086"]}
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
+M = int(OPTS.get("M", "1"))
+if M not in CENTRES:
+    print(f"no parameter point for M = {M}; known: {sorted(CENTRES)}")
+    sys.exit(2)
+BS.set_M(M)
+ODD, EVEN = BS.ODD, BS.EVEN
+MUT = OPTS.get("mutate")
 COMPS = [("P", m) for m in ODD] + [("F", m) for m in ODD] + [("C", k) for k in EVEN] + [("v", k) for k in EVEN]
 
 
 def omega():
-    return float(2 * mp.pi / mp.mpf("1.64389375") * mp.mpf(WF_STAR))
+    return float(2 * mp.pi / mp.mpf("1.64389375") * mp.mpf(CENTRES[M][1]))
 
 
 def inner_series(J=120):
+    if M > 1:
+        import fixed_point_M as FPM
     ctx.prec = 256
     W0 = 2 * arb.pi() / arb("1.64389375")
-    A = arb(A_STAR)
-    sa = SeriesArb({1: acb(0, -A / 2), -1: acb(0, A / 2)}, acb(W0 * arb(WF_STAR)))
+    if M == 1:
+        A = arb(A_STAR)
+        Fh = {1: acb(0, -A / 2), -1: acb(0, A / 2)}
+    else:
+        Fh = FPM.fh_from(CENTRES[M], M)
+    if MUT == "drop":                                   # MUTATION: the profile's top harmonic F_{+-M} dropped
+        Fh = {m: (acb(0) if abs(m) == M else v) for m, v in Fh.items()}
+    sa = SeriesArb(Fh, acb(W0 * arb(CENTRES[M][1])), M=M)
     d, s, g = sa.series(J)
     cx = lambda c: complex(float(c.real.mid()), float(c.imag.mid()))
     D = [{m: cx(dj[m]) for m in ODD} for dj in d]
@@ -131,14 +165,11 @@ def sample_domain(Z, kappa, nr=6, na=9):
             yield r * np.exp(1j * th)
 
 
-def lip(Z, kappa, verbose=True):
-    w = omega()
-    inner = Inner()
-    npm = NP(w)
-    # scaled coefficients: Phi row  |z| |dG/dY| (all sources; the Phi source carries an extra |t| in its weight),
-    # C row |dg/dY|
+def coeff_sups(inner, npm, w, Z, kappa, nr=6, na=9):
+    """scaled coefficients, sup over the sampled sector: Phi row |z| |dG/dY| (all sources; the Phi source carries an
+    extra |t| in its weight), C row |dg/dY|"""
     gam = {}
-    for z in sample_domain(Z, kappa):
+    for z in sample_domain(Z, kappa, nr, na):
         Y, _ = state_in(inner, z, w)
         J = jac(npm.rhs0, z, Y)
         for (ci, cj), v in J.items():
@@ -146,6 +177,13 @@ def lip(Z, kappa, verbose=True):
                 continue
             sc = abs(z) * abs(v) if ci[0] == "F" else abs(v)
             gam[(ci, cj)] = max(gam.get((ci, cj), 0.0), sc)
+    if MUT == "jac":                                    # MUTATION: the Phi <- P coefficients doubled
+        gam = {k: (2 * v if k[0][0] == "F" and k[1][0] == "P" else v) for k, v in gam.items()}
+    return gam
+
+
+def assemble(gam, Z, kappa):
+    """the matrix L of proof/B5_inner.md section 4 from the coefficients, without the eps-parts and the vt row"""
     a = np.sin(kappa) / 2
     sk = np.sin(kappa)
     n = len(COMPS)
@@ -162,6 +200,17 @@ def lip(Z, kappa, verbose=True):
                 L[i, j] = g / (a - sk * Z)               # integrand g |t|^-1, fast kernel, weight |z|
         elif ci[0] == "C":
             L[i, j] = g * Z                              # radial slow integral of an O(1) integrand, weight 1
+    return L, idx
+
+
+def lip(Z, kappa, verbose=True):
+    w = omega()
+    inner = Inner()
+    npm = NP(w)
+    gam = coeff_sups(inner, npm, w, Z, kappa)
+    L, idx = assemble(gam, Z, kappa)
+    a = np.sin(kappa) / 2
+    n = len(COMPS)
     ev = np.linalg.eigvals(L)
     rho = max(abs(ev))
     # Perron weights (positive eigenvector of L + tiny), weighted max-row-sum norm
@@ -228,6 +277,274 @@ def sizes(Z, kappa):
     return mx
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# zmax: the largest Z at which the sampled map still contracts
+# ----------------------------------------------------------------------------------------------------------------------
+LIP_STORED = 0.9371                 # b5_numeric_lip.log: lip at M = 1, Z = 0.0085, kappa = 0.3, default grid
+Z_WORK1 = 0.0085                    # B(1)'s working radius (proof/B5_inner.md 5.2)
+# the terms of ln n0 that forecast_n0.py (choptuik-large-d-raw I364-mac/desk/; proof/B3_scope.md 4) keeps at their
+# M = 1 values: ln(||V^-1|| (x_Phi,-1 + x_Phi,+1)) and B7's margin 89.75 - 76.942; and kappa1 of B5(1)'s domain condition
+REST1, MARGIN1, KAPPA1 = math.log(1.481 * (39861 + 38849)), 89.75 - 76.942, 0.6
+FORECAST_Q = (3.529, 4.306, 5.774)  # proof/B3_scope.md 4: |3 + 2 s_mu|, Perron root, largest entry, M = 3 over M = 1
+# lemma S(3)'s R+ (proof/B3_scope.md 4): certified over the real box, and extrapolated to contraction 1
+RP3 = {"certified 0.1^2": 0.01, "extrapolated 0.1077^2": 0.1077 ** 2}
+
+
+def perron(L, tol=1e-12, itmax=200000):
+    """Collatz-Wielandt bracket lo <= rho(L) <= hi of the nonnegative L on the P, Phi, C components (the vt rows are 0
+    here, so vt adds only the eigenvalue 0), by power iteration on B + I, whose Perron root is rho(B) + 1; also the
+    right and left Perron vectors"""
+    keep = [i for i, c in enumerate(COMPS) if c[0] != "v"]
+    B = L[np.ix_(keep, keep)]
+    vecs = []
+    for Bm in (B, B.T):
+        x = np.ones(len(keep))
+        for it in range(1, itmax + 1):
+            y = Bm @ x + x
+            r = y / x
+            lo, hi = r.min() - 1, r.max() - 1
+            x = y / y.max()
+            if hi - lo <= tol * hi:
+                break
+        vecs.append((lo, hi, it, x))
+    (lo, hi, it, xr), (_, _, _, xl) = vecs
+    return lo, hi, it, keep, xr, xl
+
+
+def elasticities(L, keep, xr, xl):
+    """the share of each entry in the Perron root, L_ij y_i x_j / (rho y.x) (they sum to 1), by block and harmonic"""
+    B = L[np.ix_(keep, keep)]
+    rho = xl @ B @ xr / (xl @ xr)
+    E = np.outer(xl, xr) * B / (rho * (xl @ xr))
+    out = {}
+    for a, i in enumerate(keep):
+        for b, j in enumerate(keep):
+            if E[a, b] > 0:
+                ci, cj = COMPS[i], COMPS[j]
+                key = f"{ci[0]}<-{cj[0]}" + (f" |mu|={abs(ci[1])}" if ci[0] == "F" else "")
+                out[key] = out.get(key, 0.0) + float(E[a, b])
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
+def rho_at(cx, Z, kappa):
+    gam = coeff_sups(cx["inner"], cx["npm"], cx["w"], Z, kappa, cx["nr"], cx["na"])
+    L, idx = assemble(gam, Z, kappa)
+    lo, hi, it, keep, xr, xl = perron(L)
+    return dict(Z=Z, lo=float(lo), hi=float(hi), it=it, L=L, gam=gam, keep=keep, xr=xr, xl=xl)
+
+
+def zcross(cx, kappa, target=1.0, zlo=1e-4, zhi=0.03, rtol=1e-5):
+    """geometric bisection for the Z at which the sampled Perron root crosses target"""
+    a, b = rho_at(cx, zlo, kappa), rho_at(cx, zhi, kappa)
+    pts = [a, b]
+    if not (a["hi"] < target < b["lo"]):
+        return dict(ok=False, a=a, b=b, pts=pts)
+    while zhi / zlo - 1 > rtol:
+        zm = math.sqrt(zlo * zhi)
+        r = rho_at(cx, zm, kappa)
+        pts.append(r)
+        if r["hi"] < target:
+            zlo, a = zm, r
+        elif r["lo"] > target:
+            zhi, b = zm, r
+        else:
+            break
+    return dict(ok=True, a=a, b=b, pts=pts)
+
+
+def t0_closed(w):
+    """d(t G0_mu)/dP_nu at t = 0 in closed form (C = 1, Phi = 0, P = 2F; proof/B5_inner.md Lemma 2; the formula of
+    choptuik-large-d-raw I364-mac/desk/coeffs_t0.py): ([E0 dP] + [[P dP] P] - D2 D dP)_mu / 2, E0 = [P P]/2. Its
+    own product and profile, not b5_system's"""
+    x = [float(v) for v in CENTRES[M]]
+    F = {m: 0j for m in ODD}
+    F[1], F[-1] = -0.5j * x[0], 0.5j * x[0]
+    for i, nu in enumerate(range(3, M + 1, 2)):
+        F[nu], F[-nu] = -0.5j * x[2 + 2 * i] + 0.5 * x[3 + 2 * i], 0.5j * x[2 + 2 * i] + 0.5 * x[3 + 2 * i]
+
+    def prod(f, g, keep):
+        out = {k: 0j for k in keep}
+        for i, a in f.items():
+            for j, b in g.items():
+                if i + j in out:
+                    out[i + j] += a * b
+        return out
+
+    P = {m: 2 * F[m] for m in ODD}
+    E0 = {k: v / 2 for k, v in prod(P, P, EVEN).items()}
+    F2 = prod(F, F, EVEN)
+    Bt, G = {}, np.zeros((len(ODD), len(ODD)), complex)
+    for c, nu in enumerate(ODD):
+        dP = {m: (1.0 if m == nu else 0.0) for m in ODD}
+        t1, t2, t3 = prod(E0, dP, ODD), prod(prod(P, dP, EVEN), P, ODD), prod(F2, dP, ODD)
+        for r, mu in enumerate(ODD):
+            s = 1j * mu * w
+            Bt[(mu, nu)] = (t1[mu] + t2[mu] - (2 + s) * (1 + s) * dP[mu]) / 2
+            G[r, c] = t3[mu] - (1.5 + s) * dP[mu]
+    mu_plus = float(max(np.linalg.eigvals(G).real))      # lemma L's mu_+ (proof/B_chain.md 2.1)
+    return Bt, mu_plus
+
+
+def series_residual(inner, w, Z, kappa, na):
+    """the truncated inner series in the inner system at |z| = Z (eps = 0, Theta = [P P]/2): 2 z P' = Phi,
+    2 z^2 Q' = Cop Phi - z D2 Q + z [[C E0] P], C' = [C E0]/2, each relative to the size of its terms"""
+    worst = 0.0
+    for th in np.linspace(0, np.pi / 2 + kappa, na):
+        z = Z * np.exp(1j * th)
+        _, q = state_in(inner, z, w)
+        P, Q, C, dP, dQ, dC, Phi = (q[k] for k in ("P", "Q", "C", "dP", "dQ", "dC", "Phi"))
+        E0 = {k: v / 2 for k, v in BS.proj(P, P, EVEN).items()}
+        CE = BS.proj(C, E0, EVEN)
+        CPhi, BP = BS.proj(C, Phi, ODD), BS.proj(CE, P, ODD)
+        for m in ODD:
+            D2 = 2 + 1j * m * w
+            worst = max(worst, abs(2 * z * dP[m] - Phi[m]) / (abs(Phi[m]) + abs(2 * z * dP[m]) + 1e-300))
+            rhs = [CPhi[m], -z * D2 * Q[m], z * BP[m]]
+            worst = max(worst, abs(2 * z * z * dQ[m] - sum(rhs)) / sum(abs(t) for t in rhs))
+        for k in EVEN:
+            worst = max(worst, abs(dC[k] - CE[k] / 2) / (abs(CE[k] / 2) + 1e-300))
+    return worst
+
+
+def certified_rows():
+    """(kappa, Z, Lambda) of the certified scan b5_bounds_scan.log"""
+    import re
+    rows, cur = [], None
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "b5_bounds_scan.log")) as f:
+        for line in f:
+            m = re.match(r"kappa = ([0-9.]+), Z = ([0-9.]+) ", line)
+            if m:
+                cur = (float(m.group(1)), float(m.group(2)))
+            m = re.search(r"Lambda <= ([0-9.]+);", line)
+            if m and cur:
+                rows.append((cur[0], cur[1], float(m.group(1))))
+                cur = None
+    return rows
+
+
+def zmax_cmd():
+    import json
+    import time
+    if MUT not in (None, "jac", "drop", "trunc"):
+        print(f"unknown mutation {MUT}")
+        sys.exit(2)
+    t0 = time.time()
+    w = omega()
+    nr, na = int(OPTS.get("nr", "6")), int(OPTS.get("na", "9"))
+    cx = dict(inner=Inner(N=4 if MUT == "trunc" else None), npm=NP(w), w=w, nr=nr, na=na)
+    kappas = [float(k) for k in OPTS.get("kappas", "0.3").split(",")]
+    ref = json.load(open(OPTS["ref"])) if "ref" in OPTS else None
+    Bt, mu_plus = t0_closed(w)
+    print(f"M = {M}, centre {CENTRES[M]}, omega = {w:.6f}, mu_+ = {mu_plus:.5f}; grid {nr} radii x {na} angles"
+          + (f"  [MUTATION {MUT}]" if MUT else ""))
+    checks, res = {}, dict(M=M, centre=CENTRES[M], omega=w, mu_plus=mu_plus, nr=nr, na=na, mutate=MUT, kappa={})
+    for kap in kappas:
+        zc = zcross(cx, kap)
+        a, b = zc["a"], zc["b"]
+        ev = float(max(abs(np.linalg.eigvals(a["L"]))))
+        r = dict(ok=zc["ok"], zlo=a["Z"], zhi=b["Z"], rho_lo=[a["lo"], a["hi"]], rho_hi=[b["lo"], b["hi"]],
+                 rho_numpy=ev, steps=len(zc["pts"]))
+        print(f"kappa = {kap}: bracket {'found' if zc['ok'] else 'NOT FOUND'}; Z_max in [{a['Z']:.6g}, {b['Z']:.6g}] "
+              f"(rho {a['lo']:.6f}..{a['hi']:.6f} at the lower end, {b['lo']:.6f}..{b['hi']:.6f} at the upper; "
+              f"numpy's eigvals {ev:.6f}; {len(zc['pts'])} evaluations)")
+        idx = {c: i for i, c in enumerate(COMPS)}
+        big = sorted(((a["L"][idx[ci], idx[cj]], ci, cj) for (ci, cj) in a["gam"]), reverse=True)[:8]
+        print("   largest entries of L at Z_max: " + "; ".join(f"{ci[0]}{ci[1]:+d}<-{cj[0]}{cj[1]:+d} {v:.3g}"
+                                                         for v, ci, cj in big))
+        el = elasticities(a["L"], a["keep"], a["xr"], a["xl"])
+        r["elasticities"] = el
+        print("   shares of the Perron root at Z_max: " + ", ".join(f"{k} {v:.3f}" for k, v in el.items() if v >= 0.005))
+        r["coeff_max"] = {t: max(v for (ci, cj), v in a["gam"].items() if ci[0] == "F" and cj[0] == t)
+                          for t in ("P", "F", "C")}
+        r["coeff_max_C"] = {t: max(v for (ci, cj), v in a["gam"].items() if ci[0] == "C" and cj[0] == t)
+                            for t in ("P", "C")}
+        print("   Phi-row coefficients |z||dG/dY| (max): " + ", ".join(f"<-{t} {v:.4g}" for t, v in r["coeff_max"].items())
+              + "; C-row |dg/dY| (max): " + ", ".join(f"<-{t} {v:.4g}" for t, v in r["coeff_max_C"].items()))
+        # K4: the bracket, and the root nondecreasing in Z over the bisection's points
+        pts = sorted(zc["pts"], key=lambda p: p["Z"])
+        mono = all(q["hi"] >= p["lo"] * (1 - 1e-9) for p, q in zip(pts, pts[1:]))
+        checks[f"K4 kappa={kap}"] = zc["ok"] and mono
+        print(f"   K4 bracket {'ok' if zc['ok'] else 'missing'}, root nondecreasing over {len(pts)} points: {mono} "
+              f"({'PASS' if checks[f'K4 kappa={kap}'] else 'FAIL'})")
+        # K2: the sampled Phi <- P coefficients at |z| <= 1e-7 against the closed form at t = 0
+        g0 = coeff_sups(cx["inner"], cx["npm"], w, 1e-7, kap, nr, na)
+        bmax = max(abs(v) for v in Bt.values())
+        e2 = max(abs(g0[(("F", mu), ("P", nu))] - abs(Bt[(mu, nu)])) for (mu, nu) in Bt) / bmax
+        checks[f"K2 kappa={kap}"] = e2 < 1e-5
+        r["t0_err"] = e2
+        print(f"   K2 sampled |z d(G0)/dP| at |z| <= 1e-7 vs the closed form at t = 0 (largest {bmax:.4f}): worst "
+              f"difference {e2:.2e} of the largest ({'PASS' if e2 < 1e-5 else 'FAIL'}, bar 1e-5)")
+        # K3: the truncated series solves the inner system on the ring |z| = Z_max
+        e3 = series_residual(cx["inner"], w, a["Z"], kap, max(na, 9))
+        checks[f"K3 kappa={kap}"] = e3 < 1e-9
+        r["series_residual"] = e3
+        print(f"   K3 inner series in the inner system at |z| = Z_max: worst relative residual {e3:.2e} "
+              f"({'PASS' if e3 < 1e-9 else 'FAIL'}, bar 1e-9)")
+        if M == 1:
+            rw = rho_at(cx, Z_WORK1, kap)
+            r["rho_work"] = [rw["lo"], rw["hi"]]
+            print(f"   sampled root at the working Z = {Z_WORK1}: {rw['lo']:.6f}..{rw['hi']:.6f}")
+        res["kappa"][str(kap)] = r
+    if M == 1 and "planted" in OPTS:
+        # K1: the planted check, against the stored double-precision value and the certified scan
+        r3 = rho_at(cx, Z_WORK1, 0.3)
+        k1a = abs(r3["hi"] - LIP_STORED) < 1e-4
+        print(f"K1a sampled root at Z = {Z_WORK1}, kappa = 0.3: {r3['hi']:.6f} against the stored {LIP_STORED} "
+              f"({'PASS' if k1a else 'FAIL'}, bar 1e-4)")
+        k1b = True
+        for kap, Z, lam in certified_rows():
+            rr = rho_at(cx, Z, kap)
+            ok = rr["hi"] <= lam
+            k1b &= ok
+            print(f"K1b kappa = {kap}, Z = {Z}: sampled {rr['hi']:.4f} <= certified {lam:.4f}: {ok}")
+        print(f"K1b sampled root below every certified Lambda of b5_bounds_scan.log: {'PASS' if k1b else 'FAIL'}")
+        z3 = zcross(cx, 0.3)
+        k1c = z3["ok"] and 0.0090 <= z3["a"]["Z"] and z3["b"]["Z"] <= 0.0100
+        print(f"K1c Z_max(1, kappa = 0.3) = {z3['a']['Z']:.6g} in [0.0090, 0.0100] (the certified scan closes at 0.009 "
+              f"and fails at 0.0091): {'PASS' if k1c else 'FAIL'}")
+        checks.update({"K1a": k1a, "K1b": k1b, "K1c": k1c})
+    if ref:
+        res["vs_M1"] = {}
+        for kap in kappas:
+            rk = ref["kappa"].get(str(kap))
+            if rk is None or ref["nr"] != nr or ref["na"] != na:
+                continue
+            zm, z1 = res["kappa"][str(kap)]["zlo"], rk["zlo"]
+            q = z1 / zm
+            zw = zm * Z_WORK1 / z1                       # the same fraction of Z_max as B(1)'s working Z
+            u = zw * math.cos(kap)
+            ln_n0 = 1 / (2 * u) + (1 - mu_plus) * math.log(u) + REST1 + MARGIN1
+            hit = FORECAST_Q[0] <= q <= FORECAST_Q[2]
+            zt = zcross(cx, kap, target=rk["rho_work"][1])
+            u2 = zt["a"]["Z"] * math.cos(kap)
+            ln_n0b = 1 / (2 * u2) + (1 - mu_plus) * math.log(u2) + REST1 + MARGIN1
+            res["vs_M1"][str(kap)] = dict(zmax1=z1, ratio=zm / z1, q=q, z_work=zw, u_star=u, ln_n0=ln_n0,
+                                          domain=KAPPA1 / u, forecast_hit=hit, z_same_rho=zt["a"]["Z"], ln_n0_same_rho=ln_n0b,
+                                          domain_same_rho=KAPPA1 / u2)
+            print(f"vs M = 1 at kappa = {kap}: Z_max(1) = {z1:.6g}, Z_max({M})/Z_max(1) = {zm / z1:.4f} (factor {q:.3f}); "
+                  f"forecast factor {FORECAST_Q[0]}-{FORECAST_Q[2]}: {'HIT' if hit else 'MISS'}")
+            print(f"   working Z at the same fraction of Z_max as M = 1 (0.0085): {zw:.6g}, u* = {u:.6g}, 1/(2u*) = "
+                  f"{1 / (2 * u):.1f}, ln n0 ~ {ln_n0:.1f} (forecast_n0's formula, mu_+ = {mu_plus:.5f}); "
+                  f"B5(1)'s domain condition kappa1/(Z cos kappa) = {KAPPA1 / u:.1f}")
+            print(f"   working Z at M = 1's sampled root {rk['rho_work'][1]:.4f}: {zt['a']['Z']:.6g}, 1/(2u*) = "
+                  f"{1 / (2 * u2):.1f}, ln n0 ~ {ln_n0b:.1f}; domain condition {KAPPA1 / u2:.1f}")
+            for tag, rp in RP3.items():
+                cov = rp * math.sin(math.pi / 4 - kap)
+                print(f"   lemma S({M}) coverage R+ sin(pi/4 - kappa) at R+ = {tag}: {cov:.5f} "
+                      f"({'binds' if cov < zw else 'does not bind'} at the working Z)")
+    allok = all(checks.values())
+    res["checks"], res["seconds"] = checks, time.time() - t0
+    if "json" in OPTS:
+        with open(OPTS["json"], "w") as f:
+            json.dump(res, f, indent=1)
+    print(f"checks: {', '.join(f'{k} ' + ('PASS' if v else 'FAIL') for k, v in checks.items())}; "
+          f"{'ALL PASS' if allok else 'SOME FAIL'}  [{time.time() - t0:.0f} s]")
+    if MUT:
+        print(f"MUTATION {MUT}: {'caught' if not allok else 'NOT caught'}")
+        sys.exit(0 if not allok else 3)
+    sys.exit(0 if allok else 1)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "lip"
     Z = float(OPTS.get("Z", "0.008"))
@@ -245,3 +562,5 @@ if __name__ == "__main__":
         sys.exit(0 if growth < 3 else 1)
     elif cmd == "sizes":
         sizes(Z, kap)
+    elif cmd == "zmax":
+        zmax_cmd()

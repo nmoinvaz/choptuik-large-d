@@ -27,6 +27,7 @@ Checks (random complex points, mpmath at 60 digits; each must be ~1e-50, and eac
     python3 b5_system.py --mutate=theta     (1+eps) -> (1-eps) in h: the model check must fail
     python3 b5_system.py --mutate=t5        drops the eps(1-eps)(Cop' Bop + Cop Bop')P term of Phi': the Phi' check
                                             and the eps -> 0 limit check must fail
+    python3 b5_system.py --M=3              the same checks for the 3-harmonic model (any odd M; the mutations too)
 Further checks: Phi' of f_eps (state (P, Phi, C, vt), vt = Theta - [P P]/2) equals the total derivative of the Phi
 relation along the flow; and f_eps -> f_0 as eps -> 0 with vt held arbitrary, i.e. P' and Phi' of the limit do not
 depend on vt (the O(1) vt-terms cancel; proof/B5_inner.md section 2).
@@ -42,6 +43,14 @@ M = 1
 ODD = [mu for mu in range(-M, M + 1) if mu % 2]
 EVEN = [nu for nu in range(-(M + 1), M + 2) if nu % 2 == 0]
 MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
+
+
+def set_M(m):
+    """the m-harmonic model; ODD and EVEN change in place, so modules that imported them follow"""
+    global M
+    M = m
+    ODD[:] = [mu for mu in range(-m, m + 1) if mu % 2]
+    EVEN[:] = [nu for nu in range(-(m + 1), m + 2) if nu % 2 == 0]
 
 
 def proj(A, B, keep, zero=0):
@@ -405,6 +414,9 @@ def check_inner_limit(npts=6, dps=40):
 
 
 if __name__ == "__main__":
+    MARG = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--M=")), None)
+    if MARG:
+        set_M(int(MARG))
     wm = check_model()
     wi = check_inner_limit()
     wr = check_phi_rate()
