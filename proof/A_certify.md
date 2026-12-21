@@ -1637,8 +1637,9 @@ q_m ∈ G₀) or the f_l of an earlier tile T_l ∋ q_m. Then y⁺ extends analy
 on T_m.
 
 *Proof.* By induction on m. f_m and the function built so far both solve the system on the connected open set M_m and
-agree at q_m. So they agree near q_m (uniqueness for the system, which is regular for u ≠ 0), hence on M_m (identity
-theorem). ∎
+agree at q_m. So they agree near q_m (uniqueness for the system: in the variables of `lemma6_usys.py`, which the runs
+integrate, its right side is polynomial in the state and in 1/u, so it is regular for u ≠ 0), hence on M_m (identity
+theorem). f_m need only be analytic on T_m. ∎
 
 Here G₀ = {|u| > 257, −3π/4 − 0.4 < arg u < 0}, and y⁺ is analytic on it:
 

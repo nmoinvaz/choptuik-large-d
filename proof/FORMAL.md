@@ -519,17 +519,15 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   whole union so far because f m = g on M m). What the covering's numbers supply is listed in the file's docstring (C2:
   T_m ⊂ D_m; C7: M_m connected; C3, C5, C6: the point q). Three points where Lean's statement differs from the note's.
   (1) The solutions need only be analytic on T_m, not on the disc D_m ⊃ T_m. (2) F must be analytic at every (u, f(u))
-  on the graphs (`Ω` is a hypothesis); the note says the system "is regular for u ≠ 0", which holds in the variable ξ
-  (polynomial in the unknowns, rational in ξ, A_certify.md §1) but u = 1/(2ξ²) makes F depend on u through ξ =
-  (2u)^(−1/2), analytic on a slit domain: the region of the covering (|u| ≥ 18.9, arg u between −3π/4 − 0.4 and a little
-  above 0) stays away from the negative real axis, which is not checked in Lean. (3) The note's "f is y⁺ (if q_m ∈ G₀)
-  or the f_l of an earlier tile" is stated as a disjunction; the glued function equals each, so one case is enough.
-  Controls: `connected_control` (G₀ = {\|Re u\| > 1}, y = 1 on the right and 0 on the left, T₀ a disc meeting both, f₀ =
-  0 agrees with y at a point of the left part and no glued function exists) and `agreement_control` (y = 0, f₀ = 1 on
-  the same disc); `review/MustFail1314.lean` breaks the 6 other theorems (7 errors); `review/numeric_1314.py` integrates
-  y′ = 1/(2y) (Runge–Kutta 4, no closed form) on a chain of five annular-sector tiles with connected meeting sets (the
-  solutions agree to 1.3 × 10⁻¹¹ on every meeting set) and on two wide tiles meeting in two components (f_B = −f_A on
-  the second one), with `--mutate=skip_conn`, `bad_q` and `ode` each exiting 1; every theorem uses only propext,
+  on the graphs (`Ω` is a hypothesis). The covering's system meets this: the certificate integrates `lemma6_usys.SysU`,
+  whose right side is polynomial in the state and in z = 1/u, so it is analytic for every u ≠ 0. (3) The note's "f is y⁺
+  (if q_m ∈ G₀) or the f_l of an earlier tile" is stated as a disjunction; the glued function equals each, so one case
+  is enough. Controls: `connected_control` (G₀ = {\|Re u\| > 1}, y = 1 on the right and 0 on the left, T₀ a disc meeting
+  both, f₀ = 0 agrees with y at a point of the left part and no glued function exists) and `agreement_control` (y = 0,
+  f₀ = 1 on the same disc); `review/MustFail1314.lean` breaks the 6 other theorems (7 errors); `review/numeric_1314.py`
+  integrates y′ = 1/(2y) (Runge–Kutta 4, no closed form) on a chain of five annular-sector tiles with connected meeting
+  sets (the solutions agree to 1.3 × 10⁻¹¹ on every meeting set) and on two wide tiles meeting in two components (f_B =
+  −f_A on the second one), with `--mutate=skip_conn`, `bad_q` and `ode` each exiting 1; every theorem uses only propext,
   Classical.choice and Quot.sound (`review/Axioms1314.lean`).
 - Row 45, proved in #1314 (`lean/DSS/B5Geometry.lean`, Lemma 4, and `lean/DSS/B5Kernels.lean`, Lemma 5), for 0 < κ ≤ π/4
   and 0 < r, 0 < Z (the note's r_n, Z_n); the note's parameters are arbitrary subject to these. Lemma 4, in U = 1/z with
