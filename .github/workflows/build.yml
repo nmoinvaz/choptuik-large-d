@@ -76,3 +76,15 @@ jobs:
       - name: Check modecount_cx
         working-directory: hp/modecount_cx
         run: cargo check --locked
+
+      - name: Check sigma_ms with its Python bindings
+        working-directory: matter/sigma_ms
+        run: cargo check --locked --all-targets --features python
+
+      - name: Check ellrs
+        working-directory: solver/matter/ellrs
+        run: cargo check --locked --all-targets
+
+      - name: Check gpu_probe
+        working-directory: hp/gpu_probe
+        run: cargo check --locked --all-targets
