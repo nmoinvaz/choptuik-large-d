@@ -385,10 +385,11 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   order 6, checks that the residuals vanish, that the determinants are −(j − 1)(j − 1 + n), and that every pole of the order-j
   coefficients is at n = −k with k < j: the poles found are odd, n = −1 at orders 2 and 3, −3 at 4 and 5, −5 at 6, so the bound
   n = 1 − j is attained at even orders only, as the note's check for M = 1 says ("only the poles n = −1 and −3, spacing 2");
-  Lean proves the bound, not the absence of the poles at even n = −k. **Discrepancy with the note (not edited):** the operators printed in the proof of
-  B3.3, "−x p_x − p + (n/2)(p + m)" and "x m_x + m − (n/2)(p + m)", have determinant −(j + 1)(j + 1 − n) on x^j
-  (`det_note_printed`, `control_note_printed`, `sympy_1312.py` (d)), not the −(j − 1)(j − 1 + n) the note states; E3 and E4 of
-  proof/C_selection.md §1 give the stated one, so the lemma is right and the printed signs of the lower terms are not. Controls:
+  Lean proves the bound, not the absence of the poles at even n = −k. **Discrepancy with the note, corrected:** the operators
+  printed in the proof of B3.3 had the signs of their lower-order terms flipped, "−x p_x − p + (n/2)(p + m)" and
+  "x m_x + m − (n/2)(p + m)", whose determinant on x^j is −(j + 1)(j + 1 − n) (`det_note_printed`, `control_note_printed`,
+  `sympy_1312.py` (d)), not the stated −(j − 1)(j − 1 + n). E3 and E4 of proof/C_selection.md §1 give the stated one, and
+  the note now prints those operators; the lemma was right. Controls:
   `control_scale_no_c` (without the factor λ on c), `control_det_sign`, `control_note_printed` and, in `CentreSeries.lean`,
   `control_split_drop` and `control_solve2_plus`; `review/MustFail1312b.lean` breaks the eleven other theorems of `CentreGauge.lean`
   (14 errors) and `review/MustFail1312d.lean` the twenty-nine of `CentreSeries.lean` (32 errors); `review/sympy_1312.py` checks the scaling on jets and on an exact solution

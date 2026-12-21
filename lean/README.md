@@ -265,7 +265,7 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && python3 review/numeric_1312.py             # #1312: the identity, the bounds and the invariance, exactly over ℚ with rational singular values (sympy, mpmath for σ₁(J T)); exit 0 (`--mutate=sigma_sq` and five more: exit 1)
     cd lean && lake env lean review/Axioms1312b.lean      # #1312 row 43, the scaling symmetry and the centre's indicial matrix: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1312b.lean    # #1312 row 43, the scaling symmetry and the centre's indicial matrix: must fail (14 errors)
-    cd lean && python3 review/sympy_1312.py              # #1312: the scaling of E1-E4 (jets and an exact solution), the indicial matrix of E3, E4 and its determinant, and the note's printed operators, by sympy; exit 0 (`--mutate=scale_c` and three more: exit 1)
+    cd lean && python3 review/sympy_1312.py              # #1312: the scaling of E1-E4 (jets and an exact solution), the indicial matrix of E3, E4 and its determinant, and the operators with flipped signs, by sympy; exit 0 (`--mutate=scale_c` and three more: exit 1)
     cd lean && lake env lean review/Axioms1312c.lean      # #1312 row 46, the n-monotonicity of B8's constants: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1312c.lean    # #1312 row 46, the n-monotonicity of B8's constants: must fail (11 errors)
     cd lean && python3 review/numeric_1312c.py            # #1312: Lemma W on random sums, rho_max decreasing, sums with e <= 0, and Z_B = 0.0085, by mpmath; exit 0 (`--mutate=W_minus_one` and three more: exit 1)

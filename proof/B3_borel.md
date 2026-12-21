@@ -202,8 +202,8 @@ that rational function, so it converges, and its Borel transform is entire.
 except through the indicial terms:
 - c: $`j\,c_j = (n-1)[c(b-1)]_j`$;
 - b: $`(j + n - 1)\,b_j = \dots`$;
-- (p, m): a 2 × 2 system with determinant −(j − 1)(j − 1 + n), from $`-x p_x - p + \tfrac n2 (p+m)`$ and
-  $`x m_x + m - \tfrac n2 (p+m)`$.
+- (p, m): a 2 × 2 system with determinant −(j − 1)(j − 1 + n), from $`-x p_x + p - \tfrac n2 (p+m)`$ and
+  $`x m_x - m + \tfrac n2 (p+m)`$.
 
 The terms $`\omega x\partial_\theta`$, $`x^2\partial_x`$ and G·p raise the power of x, so they enter the right-hand sides only. j = 1
 is the free datum F̃; c₀ = 1 and b₀ = 1. By induction each coefficient is rational in n with the stated denominators.

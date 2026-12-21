@@ -24,10 +24,10 @@ E1–E4 are the equations of `DSS/CssConstraint.lean` (`CssConstraint.Eqs`, for 
 Not in Lean here: that the full recursion (the other terms of E1–E4, the θ-harmonics and ω of the note's M-harmonic model)
 has this matrix as its indicial part, and the rational dependence of the coefficients on n (Lemma B3.3's induction).
 
-The note prints the two operators of the (p, m) system as "−x p_x − p + (n/2)(p + m)" and "x m_x + m − (n/2)(p + m)".
-Their determinant on x^j is −(j + 1)(j + 1 − n), not the −(j − 1)(j − 1 + n) the note states, and E3, E4 give the stated one
-(`det_note_printed`, a mutated statement that shows the difference). The lemma is right; the printed signs of the lower
-terms are not those of E3 and E4 (proof/C_selection.md §1). Each theorem that is not a control has a mutation in
+With the signs of their lower-order terms flipped, the operators of the (p, m) system read "−x p_x − p + (n/2)(p + m)"
+and "x m_x + m − (n/2)(p + m)". Their determinant on x^j is −(j + 1)(j + 1 − n), not the −(j − 1)(j − 1 + n) that E3, E4
+give (`det_note_printed`, a mutated statement that shows the difference), so the determinant fixes the signs printed in
+the note's proof of B3.3 (proof/C_selection.md §1 gives E3, E4). Each theorem that is not a control has a mutation in
 `review/MustFail1312b.lean`; the controls are mutated statements proved false.
 -/
 
@@ -140,7 +140,7 @@ theorem centreMat_one_ker (n : ℝ) (hn : n ≠ 0) (α β : ℝ) :
     subst h
     constructor <;> ring
 
-/-- The operators as the note prints them, on x^j (α, β): determinant −(j + 1)(j + 1 − n). -/
+/-- The operators with the lower-order signs flipped, on x^j (α, β): determinant −(j + 1)(j + 1 − n). -/
 def notePrinted (n : ℝ) (j : ℕ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![-(j : ℝ) - 1 + n / 2, n / 2; -(n / 2), j + 1 - n / 2]
 
@@ -165,7 +165,7 @@ theorem control_det_sign : ¬ ∀ (n : ℝ) (j : ℕ), (centreMat n j).det = -((
   rw [det_centreMat] at this
   norm_num at this
 
-/-- Control: the matrix of the note's printed operators is not the one of E3, E4 (at n = 1, j = 2 the determinants are
+/-- Control: the matrix of the flipped operators is not the one of E3, E4 (at n = 1, j = 2 the determinants are
 −2 and −6). -/
 theorem control_note_printed : ¬ ∀ (n : ℝ) (j : ℕ), (notePrinted n j).det = (centreMat n j).det := by
   intro h

@@ -12,8 +12,8 @@ Checks (n, lambda symbolic):
      (b(x/lam), lam c(x/lam));
  (c) at the centre (c = 1, b = 1, p = alpha x^j, m = beta x^j) the lowest power of x in E3, E4 is x^j with the matrix
      [[1-j-n/2, -n/2], [n/2, j-1+n/2]], whose determinant is -(j-1)(j-1+n);
- (d) the note's printed operators (-x p_x - p + (n/2)(p+m), x m_x + m - (n/2)(p+m)) give -(j+1)(j+1-n) instead, which differs
-     from (c) (the discrepancy reported in the note's proof of B3.3);
+ (d) the operators with their lower-order signs flipped (-x p_x - p + (n/2)(p+m), x m_x + m - (n/2)(p+m)) give
+     -(j+1)(j+1-n) instead, which differs from (c), so the determinant fixes the signs printed in B3.3's proof;
  (e) at j = 1 the matrix has the kernel alpha = -beta.
 
 Run from lean/:   ~/venv/bin/python review/sympy_1312.py            exit 0
@@ -21,7 +21,7 @@ Mutations, each of which must exit 1:
     --mutate=scale_c    (a), (b) with c unscaled
     --mutate=det_sign   (c) against -(j-1)(j+1+n)
     --mutate=swap_coupling   E3's coupling term (n/2) c (p+m) with the opposite sign
-    --mutate=printed    (c) against the note's printed operators
+    --mutate=printed    (c) against the flipped operators of (d)
 """
 import sys
 import sympy as sp
@@ -82,7 +82,7 @@ target = {None: -(j - 1) * (j - 1 + n), "det_sign": -(j - 1) * (j + 1 + n),
 print("   matrix:", A.tolist(), " det:", sp.factor(A.det()))
 check("(c) det of the indicial matrix of E3, E4 is -(j-1)(j-1+n)", sp.simplify(A.det() - target) == 0)
 B = sp.Matrix([[-j - 1 + n / 2, n / 2], [-n / 2, j + 1 - n / 2]])
-check("(d) the note's printed operators give -(j+1)(j+1-n), not the same", sp.simplify(B.det() + (j + 1) * (j + 1 - n)) == 0
+check("(d) the flipped operators give -(j+1)(j+1-n), not the same", sp.simplify(B.det() + (j + 1) * (j + 1 - n)) == 0
       and sp.simplify(B.det() - A.det()) != 0)
 A1 = A.subs(j, 1)
 check("(e) at j = 1 the kernel is alpha = -beta", sp.simplify(A1 * sp.Matrix([al, -al])) == sp.zeros(2, 1)
