@@ -14,8 +14,9 @@ old sector lemma of fixed_point_M over X, diag splitting) and G0, whose radius c
 the disc radii and orders, set by the distance to the singularities of y+ (lemma6b1_estimate_M.py).
 
     python3 lemma6b1_cover_M.py design --M=3                  rows and tiles (no computation)
-    python3 lemma6b1_cover_M.py probe --M=3                   NOT rigorous: discs at double-precision centre values
-                                                              (inflated boxes), to choose disc radii and orders
+    python3 lemma6b1_cover_M.py probe --M=3 [--rows=J,..] [--alts=r:n,..]   NOT rigorous: discs at double-precision
+                                                              centre values (inflated boxes), to choose disc radii and
+                                                              orders; --alts: the (r, n) tried at every probed row
     python3 lemma6b1_cover_M.py ray --M=3 [--h=1e-6]          start box and the Lohner run along the start ray
     python3 lemma6b1_cover_M.py row --M=3 --j=J [--h=1e-6]    arc j: Lohner run and its disc certificates
     python3 lemma6b1_cover_M.py rows --M=3 [--from=J] [--only=J1,J2]   every row not yet saved
@@ -919,9 +920,10 @@ def recheck(M, h, inputs_dir=None, only=None, discs=None, procs=1, mutate=None):
     return out
 
 
-def probe(M, rad="1e-7", only=None):
+def probe(M, rad="1e-7", only=None, alts=None):
     """NOT rigorous: certify discs of the design (and alternatives) around double-precision values of y+ at the start
-    ray and real-axis centres of chosen rows, with the boxes inflated by rad; for choosing disc radii and orders"""
+    ray and real-axis centres of chosen rows, with the boxes inflated by rad; for choosing disc radii and orders.
+    alts: the (r, n) to try at every probed row in place of the design's and its two neighbours"""
     import lemma6b1_estimate_M as EST
     y0, w, N = EST.start(M, CONF[M]["rho0"])
     E3 = np.exp(-3j * np.pi / 4)
@@ -941,7 +943,7 @@ def probe(M, rad="1e-7", only=None):
             yv = EST.val(sa, t)
             Y0 = [acb(arb(v.real, float(rad)), arb(v.imag, float(rad))) for v in yv]
             c = acb(rho * np.cos(t), rho * np.sin(t))
-            for (r, n) in sorted({(rw["r"], rw["n"]), (rw["r"], rw["n"] + 10), (max(rw["r"] - 2, 4), rw["n"])}):
+            for (r, n) in alts or sorted({(rw["r"], rw["n"]), (rw["r"], rw["n"] + 10), (max(rw["r"] - 2, 4), rw["n"])}):
                 t0 = time.time()
                 res = LDM.certify(M, c, Y0, wb, str(r), n)
                 print(f"probe M = {M} row {rw['j']} |u| = {rho} ({tag}): r = {r}, n = {n}: ok {res['ok']}, Lam "
@@ -975,7 +977,8 @@ def main():
                   f"{rw['alpha']:.4f}, arc length {L:.0f}")
         print(f"M = {M}: total arc length {tot:.0f}; discs {sum(rw['K'] + 1 for rw in design(M))}")
     elif cmd == "probe":
-        probe(M, opts.get("rad", "1e-7"), [int(v) for v in opts["rows"].split(",")] if "rows" in opts else None)
+        alts = [tuple(int(v) for v in a.split(":")) for a in opts["alts"].split(",")] if "alts" in opts else None
+        probe(M, opts.get("rad", "1e-7"), [int(v) for v in opts["rows"].split(",")] if "rows" in opts else None, alts)
     elif cmd == "ray":
         if "c1" in opts:
             ray_run_c1(M, h, resume="resume" in opts)
