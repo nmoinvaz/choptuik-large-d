@@ -873,13 +873,17 @@ Code: `solver/proof/lemma6b1_cover_M.py` (design, runs, check), `lemma6b1_disc_M
 
 **Lemma 6b₁(M).** Suppose every run of the covering design of `lemma6b1_cover_M.py` for M and X succeeds (all discs
 certified) and the check passes (C1–C7 of §12.3, and C8 with g₀ of §5.2). Then for every x ∈ X, y⁺ extends analytically
-to an open set G = G₀ ∪ ⋃ T_jk that contains the annular sector A₁ = {25 ≤ |u| ≤ u₁, −3π/4 ≤ arg u ≤ 0}, where
-u₁ = max(260, g₀). Here G₀ = {|u| > g₀, −3π/4 − 0.4 < arg u < 0}, where y⁺ is analytic by lemma 6b₀(M).
+to an open set G = G₀ ∪ ⋃ T_jk that contains the annular sector A₁ = {u_in ≤ |u| ≤ u₁, −3π/4 ≤ arg u ≤ 0}, where
+u₁ = max(260, g₀) and u_in is the design's inner radius (`CONF[M]`: 25 up to M = 5, 44 at M = 7). Here
+G₀ = {|u| > g₀, −3π/4 − 0.4 < arg u < 0}, where y⁺ is analytic by lemma 6b₀(M).
 
 - At M = 1 and 3, g₀ = 257 and u₁ = 260, so A₁ is 0.062 ≤ |ξ| ≤ 0.2, 0 ≤ arg ξ ≤ 3π/8.
 - At M = 5, g₀ = 402 and u₁ = 402, so A₁ is 1/√402 ≤ |ξ| ≤ 0.2, 0 ≤ arg ξ ≤ 3π/8, where 1/√402 = 0.049875 to six
   decimals. It meets lemma 6b₀(5)'s region 0 < |ξ| ≤ 0.0499 (|u| ≥ 401.2, §3.3), so the two lemmas cover
   0 < |ξ| ≤ 0.2.
+- At M = 7, u_in = 44, so the two lemmas cover only 0 < |ξ| ≤ 1/√44 = 0.15076 to five decimals: the point
+  certificate's arc must lie inside, and at M = 7 it runs at ρ_arc = ξ₁ = 0.15 (|u| = 44.4). The rows inside
+  |u| = 155 need discs smaller than r = 24 (`disc_params`; the probe of raw `I360-win2/m7_cert015/pilot6/`).
 
 ### 5.2 Proof
 
@@ -1215,8 +1219,8 @@ band then starts at a₁₆ = 26.52, not below 25.
 Let x̂ be a centre: the double-precision zero (§2.4), or the centre p̂ of another certificate (the excited zeros of
 §7.1). Let X_c be the box of the point certificate, and ξ₁ and ρ_arc its matching radius and arc radius. Assume the
 certificate passes along a path of the kind used in §11.2: the start ray at an angle θ ∈ [3π/8 − 0.2, 3π/8] from a
-radius r₀ ≤ 0.1, that ray out to ρ_arc ≤ 0.2, the arc |ξ| = ρ_arc to the real axis, and then (if ξ₁ > ρ_arc) the real
-axis to ξ₁.
+radius r₀ ≤ 0.1, that ray out to ρ_arc ≤ r_Ω, the arc |ξ| = ρ_arc to the real axis, and then (if ξ₁ > ρ_arc) the real
+axis to ξ₁. Here r_Ω = u_in^{−1/2} is the inner edge of the 6b₁ covering (§5.1): 0.2 up to M = 5, 0.15076 at M = 7.
 
 **Theorem A(M) (conditional).** Assume Braaksma's theorem (Lemma B4(M)). Suppose the point certificate proves that
 x ↦ (J^path_{D,μ}(ξ₁; x))_{μ = 1, 3, …, M} has exactly one zero in X_c and that it is simple. Suppose further:
@@ -1239,7 +1243,7 @@ the real (M + 1) × (M + 1) Jacobian of (Re S_μ, Im S_μ)_μ is non-singular at
 
 *Proof.* The steps are those of §12.6 in order.
 
-1. Lemma 6b₀(M) (from H1) and lemma 6b₁(M) (from H2) make y⁺ analytic on Ω = {0 < |ξ| ≤ 0.2, 0 ≤ arg ξ ≤ 3π/8}. The
+1. Lemma 6b₀(M) (from H1) and lemma 6b₁(M) (from H2) make y⁺ analytic on Ω = {0 < |ξ| ≤ r_Ω, 0 ≤ arg ξ ≤ 3π/8}. The
    certificate's path lies in Ω up to the real leg, and its start value on the 5π/16 ray is y⁺ by the start-value fixed
    point (step (i), §2, from H0). So the path continuation is the continuation along the real axis, and J^path = J.
 2. The certificate gives one simple zero of J in X_c.
