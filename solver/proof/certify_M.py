@@ -127,6 +127,34 @@ def path_for(M):
     return (R0[M], phi0, rho, xi1)
 
 
+def path_rec(M):
+    """path_for(M) as the run files record it: [r0, arg, rho, xi1]"""
+    r0, _, rho, xi1 = path_for(M)
+    return [r0, ARG[M], rho, xi1]
+
+
+def record_path(f):
+    """the path a record was made on: its own "path", else (a chart or finite differences from before they recorded
+    it) that of its centre record, read from the working directory or from this folder; None if neither has one"""
+    with open(f) as fh:
+        d = json.load(fh)
+    if "path" in d:
+        return d["path"]
+    c = d.get("centre")
+    for g in ([c, os.path.join(HERE, c)] if isinstance(c, str) else []):
+        if os.path.exists(g):
+            with open(g) as fh:
+                return json.load(fh).get("path")
+    return None
+
+
+def refuse_other_path(found, want, what):
+    """exit 2 when a record made on the path found is used on the path want (None: not recorded, nothing to test)"""
+    if found is not None and want is not None and list(found) != list(want):
+        print(f"{what} was made on the path {list(found)}, not on {list(want)}: refused", flush=True)
+        sys.exit(2)
+
+
 def orders(M):
     return (24, 24) if M == 1 else (NTAY, NJAC)
 

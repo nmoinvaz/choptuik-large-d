@@ -16,7 +16,8 @@ outer Schur complement is about 1e-16 in raw units, so an inner residual spoils 
 with steps of the higher harmonics alone (--modes=H,full,full,full,H,full,H,full,...; notes/P6_scope.md 8.1).
 
 --M=5 (or 3) runs run, check and structure on that M's system (certify_M.py's, from certify_M.START[M] by default);
-compare is M = 7 only. The default is M = 7.
+compare is M = 7 only. The default is M = 7. Without --rho and --xi1, CERTIFY_M_RHO and CERTIFY_M_XI1 set the
+path when they are set (as for certify_M.py), else the defaults below.
 
     python3 m7_zero_mp.py run [--M=7] [--rho=0.12] [--xi1=RHO] [--mixed] [--p=A,wf,B3,C3,B5,C5,B7,C7] [--modes=H,full]
                               [--auto_h=1e-9] [--max_iters=8] [--resume] --out=data/M7_zero_mp.json
@@ -85,8 +86,9 @@ def opts_of(argv):
 
 
 def set_path(o, default_rho, default_xi1=None):
-    rho = str(o.get("rho", default_rho))
-    xi1 = str(o.get("xi1", default_xi1 or rho))
+    """--rho and --xi1, else CERTIFY_M_RHO and CERTIFY_M_XI1, else the defaults"""
+    rho = str(o.get("rho", os.environ.get("CERTIFY_M_RHO", default_rho)))
+    xi1 = str(o.get("xi1", os.environ.get("CERTIFY_M_XI1", default_xi1 or rho)))
     os.environ["CERTIFY_M_RHO"], os.environ["CERTIFY_M_XI1"] = rho, xi1
     return CM.path_for(M)
 
