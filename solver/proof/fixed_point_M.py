@@ -81,6 +81,8 @@ ZEROS = {
     5: ["2.718579189", "0.999228404", "0.149203574672", "0.014719052460", "0.008405346879", "0.001470345176"],
                                                                                  # hier.py --schur, then
                                                                                  # refine_zero_M.py (zero_M5.json)
+    7: ["2.719237741", "1.000025563", "0.148980081766", "0.014770910902", "0.008424416709", "0.001511225679",
+        "0.000474221877", "0.000121684325"],                                     # data/A_M2_chart_M7.json's p, rounded
 }
 
 
@@ -719,7 +721,7 @@ def table(Ms=(3, 5), out_json=None):
     return rows
 
 
-R0_38 = {1: "0.1", 3: "0.085", 5: "0.07"}     # recommended start radius on the ray 3pi/8 (diag), per M
+R0_38 = {1: "0.1", 3: "0.085", 5: "0.07", 7: "0.07"}     # recommended start radius on the ray 3pi/8 (diag), per M
 
 
 def data_table(Ms=(3, 5), out_json=None):
