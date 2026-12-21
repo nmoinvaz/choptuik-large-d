@@ -459,7 +459,7 @@ mode with `--d0=1e7` at 50 (the review's d₀ = 10⁷ rows are at 14, 16 and 20)
 - `b8m_lcj.py` and `b8m_lc_numcheck.py` pick a record by L0 and build `GeoLC` in full mode, so an arc record must not
   share a log with full-mode records until they read `outer`.
 - `b8m_h8.py` and `b8m_lc.py` compute their own atoms and do not repeat F4's check.
-- `b8m_lc.py` keeps float-keyed maxima (F5's pattern). `b8m_bounds.Geo` has no γ < 1/2 guard in arc mode.
+- `b8m_bounds.Geo` has no γ < 1/2 guard in arc mode. (The float-keyed maxima of F5's pattern are gone: §11.)
 - Lemma LC is stated in [B_chain.md](B_chain.md) §13, not in B8_constants.md, so its arc-mode text is proposed for
   B_chain.md below.
 
@@ -594,9 +594,9 @@ For §13.5, append: "`b8m_lc_numcheck.py 1000 --outer=arc` on the arc record at 
 ## 11. Follow-up F5, remaining sites: `b8m_h8.py` and `b8m_lcj.py` (#366)
 
 §10 left float-keyed maxima in `b8m_h8.py` and `b8m_lcj.py`. Each site was read first. Every value compared there is an
-exact point (radius 0): `up(...)` or `E.bsup_r`, which rounds each partial sum up. So a plain `max` or `min` of arb points
-compares them exactly, and the float key could only change the result when two distinct values share a double. Then it
-returned the first of them.
+exact point (radius 0): `up(...)` or `E.bsup_r`, which rounds each partial sum up. So a plain `max` or `min` of arb
+points compares them exactly, and the float key could only change the result when two distinct values share a double.
+Then it returned the first of them.
 
 | Site (main ea3ca738) | Values ordered | Feeds | Effect of the float key |
 |---|---|---|---|
@@ -625,10 +625,10 @@ not a site. `min(ws)` in `b8m_h8.py:83` takes exact Fractions.
 | `max_check.py --mutate=float_key_lcj` | 1 | `keyed max/min calls: b8m_lcj.py:362`, `FAIL` |
 | `max_check.py --mutate=float_key_lc` and `--mutate=float_key` | 1 and 1 | `FAIL` (unchanged) |
 
-*Invariance.* The old code is `git archive` of origin/main (ea3ca738) in a temporary directory, with `key=float` still at
-`b8m_h8.py:242` and five times in `b8m_lcj.py`. The new code is d5403d8e. Both ran on the same inputs: `b8m_h8.py 4 L
---log=I366-mac/lc_chain/arcL_d0.jsonl --outer=arc --rA=2e-6 --rW=2e-6 --d0=1e7` for L = 40, 45 and 50, and `b8m_lcj.py
---log=b8m_lc_K4.log --json=...` (ln n₀ = 73.89, as B_chain.md §14). The forecast was identical records.
+*Invariance.* The old code is `git archive` of origin/main (ea3ca738) in a temporary directory, with `key=float` still
+at `b8m_h8.py:242` and five times in `b8m_lcj.py`. The new code is d5403d8e. Both ran on the same inputs:
+`b8m_h8.py 4 L --log=I366-mac/lc_chain/arcL_d0.jsonl --outer=arc --rA=2e-6 --rW=2e-6 --d0=1e7` for L = 40, 45 and 50,
+and `b8m_lcj.py --log=b8m_lc_K4.log --json=...` (ln n₀ = 73.89, as B_chain.md §14). The forecast was identical records.
 
 | Run | Exit, old and new | stdout, stderr, json old vs new | Decisive line |
 |---|---|---|---|

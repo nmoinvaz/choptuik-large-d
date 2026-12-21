@@ -1419,11 +1419,13 @@ gave max P_i = 6.9×10⁻⁴. The search over sub-boxes of the main run finds on
 `corner_d2`'s second bar was changed after this run, to |FD − mid| ≤ 10⁻⁶ rad (`review_360/corner_d2.py`). The former
 bar, |FD − mid| ≤ 10⁻⁸ |FD|, failed the clean boxes here on rounding noise, since their true entries are about 10⁻²⁰.
 
+*The lemmas' own start sets.* `start_cover_lemmas_M.py --M=7` rebuilds them from the stored runs, as at M = 3 and 5:
+COVERED, and `--rerun` passes. Lemma S's centre is p̂ here, which its run's json does not record; that rests on
+`stage3.sh`.
+
 **Open items.** These are why the result is not yet relied on.
 - No independent review yet of the M = 7 lemma runs or of their new settings (`CONF[7]`, `disc_params` at M = 7, r_O =
   0.07) and checks (`c1check --mutate=far`, corner_d2's bar, `theorem_A_sets_M.py` at M = 7).
-- `start_cover_lemmas_M.py` (#864) has no M = 7 entry, so the lemmas' own start sets are not re-derived from the stored
-  runs as at M = 3 and 5.
 - Every run is from one machine: there is no second platform and no bit-for-bit comparison.
 
 ## 7. What waits for the point certificate
@@ -1692,6 +1694,7 @@ python3 start_cover_lemmas_M.py --M=3 --rerun              # the lemmas' own sta
 git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../../../choptuik-large-d-raw    # once, beside the checkout
 python3 start_cover_lemmas_M.py --M=5 --raw=../../../choptuik-large-d-raw --rerun     # the same at M = 5, 15 s
 python3 start_cover_lemmas_M.py --M=5 --raw=../../../choptuik-large-d-raw --selftest  # 5 mutations not covered: PASS
+python3 start_cover_lemmas_M.py --M=7 --raw=../../../choptuik-large-d-raw --rerun     # the same at M = 7, 40 s
 python3 theorem_A_sets_M.py --M=5 --raw=../../../choptuik-large-d-raw             # X_c and X_b at M = 5: HOLD, exit 0
 python3 theorem_A_sets_M.py --M=5 --raw=../../../choptuik-large-d-raw --selftest  # decimal holds, 4 fail: PASS
 python3 lemma6_sector_M.py --M=3 --scan --json=lemmas_M_runs/lemmaS_scan_M3.json      # lemma S over (r+, k), ~10 min
