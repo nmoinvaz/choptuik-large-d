@@ -31,7 +31,7 @@ fails. `digits` checks delta_digits, the 40-digit Delta anm_run.py prints (#556)
 import json
 
 import numpy as np
-from hpkernel.driver import Solver, qmax, qparts
+from hpkernel.driver import Solver, _ladder_own, _newton_qd_ladder, qmax, qparts
 from multidouble import qd_add_dd
 
 
@@ -188,6 +188,31 @@ class PinnedO:
         return d, F[0], F[1], pmin, pmax
 
 
+def _od_ladder_why(s, mutate, accept, junk_w, lam_stall, on_first, scale_c, trace, strong_chord, full_drop,
+                   abort_theta, weak_first, floor_delta, broyden, info, times):
+    """None when newton_od's call can run on the ladder (Solver.newton_ladder with an offset), else why not"""
+    # a wrapper's newton_ladder would solve the wrapped equations: only PinnedO itself over a bare Solver
+    if type(s) is not PinnedO or not isinstance(s.s, Solver):
+        return f"the ladder runs PinnedO over a bare Solver only, not a {type(s).__name__}"
+    if s.mutate_offset or mutate:
+        return "mutate and mutate_offset are the Python loop's controls"
+    if accept != "own":
+        return f"accept {accept!r} runs in the Python loop"
+    opts = dict(junk_w=junk_w, lam_stall=lam_stall, strong_chord=strong_chord, full_drop=full_drop,
+                abort_theta=abort_theta, weak_first=weak_first, floor_delta=floor_delta, broyden=broyden, times=times)
+    on = [k for k, v in opts.items() if v] + [k for k, v in dict(on_first=on_first, scale_c=scale_c, trace=trace,
+                                                                 info=info).items() if v is not None]
+    if on:
+        return f"{', '.join(on)} run in the Python loop"
+    if not _ladder_own(s.s, offset=True):
+        if "newton_ladder_od" not in _NOTICED:
+            _NOTICED.add("newton_ladder_od")
+            print("  note: this hpkernel has no Solver.newton_ladder with an offset; newton_od runs its Python loop",
+                  flush=True)
+        return "this hpkernel has no Solver.newton_ladder with an offset"
+    return None
+
+
 def chord_strong(s, z, d, k, it_max=10, tol=1e-40, tol_dz=1e-45, mutate=0, verbose=True):
     """#528/#674: the full first step z + d, then the strong rows solved by the chord through the LU factored at z
     (s's last newton_o), keeping the step's weak coordinates. V: the k weakest right singular directions of J0
@@ -307,7 +332,7 @@ def junk_subspace_o(s, w, delta_max=1e-2, iters=6, seed=0):
 def newton_od(s, z, tol=1e-40, it_max=12, max_halvings=8, verbose=True, mutate=0, junk_w=0, delta_max=1e-2, tol_dz=1e-45,
               lam_stall=0.0, on_first=None, scale_c=None, trace=None, accept="own", strong_chord=0, chord_it=10,
               full_drop=0.0, abort_theta=0.0, abort_it=1, weak_first=0, floor_delta=0.0, floor_F=1e-30, floor_dz=1e-30,
-              broyden=0, broyden_theta=0.5, broyden_max=20, info=None, times=0):
+              broyden=0, broyden_theta=0.5, broyden_max=20, info=None, times=0, engine="auto"):
     """Newton in octo-double from the eight-part state z on s (PinnedO, or ElimO around it): newton_qd's mode 'full'
     one level up (hpkernel.driver.newton_qd, its acceptance rule). A trial z + lam dz (lam = 1, 1/2, ...,
     2^-max_halvings) is accepted when the Newton correction there, with its own Jacobian, is smaller than dz (max norms
@@ -388,9 +413,26 @@ def newton_od(s, z, tol=1e-40, it_max=12, max_halvings=8, verbose=True, mutate=0
     times=1 (anm_run.py --od_times 1): the line "od times: ..." at the end, the seconds of the factorizations (newton_o;
     on ElimO the start's and the strong chord's include their point's projection), of the trials' projections, of their
     residuals and solves, and of the updates' vector operations (_qn_dot, _qn_axpy), with their counts. The seconds are
-    only measured and printed. 0 (the default) prints nothing."""
+    only measured and printed. 0 (the default) prints nothing.
+
+    engine: "auto" runs the plain path (a PinnedO over a bare Solver, accept "own", none of the options above) on
+    multisolver's ladder, one octo-double stage with the trial's own correction rule on F - c (Solver.newton_ladder
+    with PinnedO's offset; driver._newton_qd_ladder), where the build has it, and this loop otherwise; "py" this loop;
+    "rust" the ladder or an error. The two agree to the solve's tolerance, not bit for bit: the ladder solves J dz =
+    -(F - c) once, where PinnedO adds J^-1 c to the kernel's step (hp/newton_od_check.py)."""
     import time
     from multidouble import od_axpy
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    if engine != "py":
+        why = _od_ladder_why(s, mutate, accept, junk_w, lam_stall, on_first, scale_c, trace, strong_chord, full_drop,
+                             abort_theta, weak_first, floor_delta, broyden, info, times)
+        if why is None:
+            c = s.c8 if s.c8 is not None else (s.ch, s.cl)
+            return _newton_qd_ladder(s.s, z, tol, it_max, max_halvings, verbose, 0, 0, False, delta_max, tol_dz, "dz",
+                                     None, parts=8, offset=c)
+        if engine == "rust":
+            raise ValueError(f"engine 'rust': {why}")
     if broyden and (accept != "natural" or junk_w or scale_c is not None or trace is not None):
         raise ValueError("newton_od: broyden needs accept='natural', junk_w 0, no scale_c and no trace")
     if broyden and not 0.0 < broyden_theta <= 0.5:
