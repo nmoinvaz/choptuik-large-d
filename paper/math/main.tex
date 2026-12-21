@@ -473,6 +473,21 @@ and $\int (1+x)/(x(1-x^2))\,\dd x = \ln\big(x/(1-x)\big)$ gives the prefactor. P
 $\delta c$ follows from \eqref{eq:E12} (\repo{lean/DSS/Proposition3Orders.lean}; Appendix~\ref{app:lean}).
 \end{proof}
 
+The data past the leading order need not be fixed. Let the background $p$, $m$ and their derivatives, the parts of $b$
+and $c$ of order $\eps^2$, the second corrections $(a_2, b_2)$, the derivatives of $a_1$ and $b_1$, and the amplitudes
+of $\delta b$ and $\delta c$ depend on $n$, each staying bounded as $n \to \infty$. Write $\delta E_3$ and $\delta E_4$
+for the residuals of the linearized \eqref{eq:E3} and \eqref{eq:E4}. At a point with $0 < x < 1$,
+$x(1-x^2)\,\Phi' = 1$ and $B = A(1-x)/(1+x)$, the corrections $a_1$ and $b_1$ can then be chosen so that
+$e^{n\Phi}\delta E_3$ and $e^{n\Phi}\delta E_4$ both tend to $0$ exactly when $A$ satisfies \eqref{eq:transport} there.
+With $h = n^{-1/2}$, $h^2e^{n\Phi}\delta E_3$ is the sum of a term of order $1$ and a term of order $h^2$, both from the
+leading data only, and $h^4$ times a polynomial in $h$ whose coefficients stay bounded; the same holds for
+$\delta E_4$. Proved in Lean (\repo{lean/DSS/Proposition3Bdd.lean}). Boundedness cannot be dropped. If the part of $b$
+of order $\eps^2$ grows like $n^2$, so that $b - 1$ is of order $1$, then $e^{n\Phi}\delta E_3$ need not tend to $0$
+when $A$ satisfies \eqref{eq:transport}: at $x = 1/2$ with $A = 1$, $h^2e^{n\Phi}\delta E_3$ tends to $-1$ for every
+choice of $a_1$ and $b_1$. If the derivatives of $a_1$ and $b_1$ grow like $n$, both residuals vanish at a point where
+$A$ does not satisfy \eqref{eq:transport}. The statement holds at one point and does not bound the data uniformly in
+$(x, \theta)$.
+
 Without gravity a harmonic $A = \alpha(x)e^{\iu\mu\theta}$ gives $\alpha = x(1-x)^{-1}(1-x^2)^{-s}$ and
 $\delta p - \delta m = 2x^{2-n}(1-x^2)^{n/2-1-s}$: exactly the second solution of Proposition~\ref{prop:2}, with its
 exponents at the centre and at the light cone. A symbolic repetition of the derivation from the exact equations, with
@@ -2355,7 +2370,7 @@ Result & Lean file & Taken as given \\
 Proposition~\ref{prop:1}, Lemma~\ref{lem:B1} & \repo{Proposition1.lean}\newline\repo{Proposition1Proj.lean} & nothing \\
 Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Connection.lean}\newline\repo{Proposition2Selection.lean}\newline\repo{Proposition2Gauss.lean} &
 nothing \\
-Proposition~\ref{prop:3} & \repo{Proposition3.lean}\newline\repo{Proposition3Cons.lean}\newline\repo{Proposition3Mean.lean}\newline\repo{Proposition3Orders.lean} & uniformity in $n$; in (iii), the step from a regular solution to bounded terms of its WKB series; the factor of about $40$ in (i) (a numerical integration) \\
+Proposition~\ref{prop:3} & \repo{Proposition3.lean}\newline\repo{Proposition3Bdd.lean}\newline\repo{Proposition3Cons.lean}\newline\repo{Proposition3Mean.lean}\newline\repo{Proposition3Orders.lean} & bounds on the data past the leading order that hold uniformly in $(x, \theta)$; in (iii), the step from a regular solution to bounded terms of its WKB series; the factor of about $40$ in (i) (a numerical integration) \\
 Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{Proposition4.lean}\newline\repo{Proposition4Rate.lean}\newline\repo{Proposition4Euler.lean}\newline\repo{Proposition4Watson.lean}\newline\repo{DarbouxCoeff.lean}\newline\repo{DarbouxH.lean}\newline\repo{Proposition4Binet.lean}\newline\repo{Proposition4Product.lean} & the case $|\Phi| > (\sqrt3/2)\pi$ \\
 Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean}\newline\repo{Lambda2Linear.lean} & the inner system \eqref{eq:inner} \\
 Proposition~\ref{prop:5}(ii) & \repo{Lambda2Linear.lean}\newline\repo{Lambda2Mode.lean} & the leading profile \eqref{eq:f}; the parity of the $P\,X$ terms \\
