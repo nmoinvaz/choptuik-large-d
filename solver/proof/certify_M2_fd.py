@@ -75,6 +75,7 @@ def gamma_xx(G, x0, x1):
 
 
 def run_point(M, centre_file, use_out, k, s, delta, out, chart=None):
+    CM.refuse_other_path(CM.record_path(chart or centre_file), CM.path_rec(M), chart or centre_file)
     ctx.prec = CM.KPREC
     if chart:
         pstr, T, G = chart2(chart, M)
@@ -93,7 +94,8 @@ def run_point(M, centre_file, use_out, k, s, delta, out, chart=None):
     t0 = time.time()
     g, Dg, steps = CM.numerics_point(M, ps)
     nd = 40 if M <= 5 else 60      # M = 7: the differences over delta 1e-25 need the extra digits of Dg (up to 1e22)
-    res = {"M": M, "k": k, "s": s, "delta": delta, "p": ps, "p_hat": pstr, "chart": chart, "g": [x.str(nd) for x in g],
+    res = {"M": M, "k": k, "s": s, "delta": delta, "path": CM.path_rec(M), "p": ps, "p_hat": pstr, "chart": chart,
+           "g": [x.str(nd) for x in g],
            "Dg": [[x.str(nd) for x in r] for r in Dg], "steps": steps, "sec": time.time() - t0,
            "note": "numerics (certify_M.numerics_point), not rigorous"}
     with open(out, "w") as fh:
@@ -111,8 +113,11 @@ def combine(M, centre_file, use_out, prefix, out=None, verbose=True):
     # precision the rounding of Dgt alone would be 1e19 in D2); only the results are converted to floats
     Tm = arb_mat(T)
     pts = {}
+    path = CM.record_path(centre_file)
     for f in globmod.glob(prefix + "*.json"):
         d = json.load(open(f))
+        CM.refuse_other_path(d.get("path"), path, f)
+        path = path or d.get("path")
         Dg = arb_mat([[arb(arb(x).mid()) for x in r] for r in d["Dg"]])
         pts[(d["k"], d["s"])] = (arb(d["delta"]), Dg * Tm)
 
@@ -141,7 +146,7 @@ def combine(M, centre_file, use_out, prefix, out=None, verbose=True):
             for i in range(m):
                 for j in range(m):
                     D2s[i][j][k] = R[i, j].mid().str(45, radius=False)
-    res = {"M": M, "centre": centre_file, "D2": D2.tolist(), "err": err.tolist(), "T": Tn.tolist(),
+    res = {"M": M, "centre": centre_file, "path": path, "D2": D2.tolist(), "err": err.tolist(), "T": Tn.tolist(),
            "points": sorted([list(k) for k in pts]), "note": "numerics (central differences), not rigorous"}
     if D2s is not None:
         res["D2_str"] = D2s
@@ -333,11 +338,13 @@ def corner(M, chart_file, prefix, box, target, mutate=None):
           f"w = {', '.join(f'{x:g}' for x in box[1:])}; V_i = sum_j |Y (Dgt(x) - Dgt(0))|_ij w_j / w_i, "
           f"then |Y gt(x) - x|_i / w_i")
     ok, n = True, 0
+    cpath = CM.record_path(chart_file)
     for f in sorted(globmod.glob(prefix + "*.json")):
         with open(f) as fh:
             d = json.load(fh)
         if d.get("chart") is None or d["k"] > 1:
             continue
+        CM.refuse_other_path(d.get("path"), cpath, f)
         n += 1
         ctx.prec = CM.KPREC
         x = arb(d["delta"]) * d["s"]

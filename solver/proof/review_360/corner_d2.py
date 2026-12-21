@@ -53,11 +53,13 @@ def main(box_file, chart_file, prefix):
     m = M + 1
     A = C2M.assemble(bx)
     ctx.prec = CM.KPREC
+    CM.refuse_other_path(CM.record_path(chart_file), bx["path"], f"the chart {chart_file}")
     _, T, G = CFD.chart2(chart_file, M)
     pts = {}
     for f in glob.glob(prefix + "*.json"):
         d = json.load(open(f))
         if d.get("chart") is not None and d["k"] <= 1:
+            CM.refuse_other_path(d.get("path"), bx["path"], f)
             pts[(d["k"], d["s"])] = d
     if sorted(pts) != [(0, -1), (0, 1), (1, -1), (1, 1)]:
         raise SystemExit(f"need the four corner points x = +-h e_0, +-h e_1 (found {sorted(pts)})")

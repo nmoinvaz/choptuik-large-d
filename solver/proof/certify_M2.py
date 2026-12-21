@@ -241,6 +241,7 @@ def start_data2(M, pstr, Cm, G, widths, verbose=True):
 # ---------------------------------------------------------------- the run
 
 def box2_run(M, chart_file, h, ws, out, log=None, max_steps=None, verbose=False):
+    CM.refuse_other_path(CM.record_path(chart_file), CM.path_rec(M), f"the chart {chart_file}")
     t0 = time.time()
     pstr, Cm, G, rec = load_chart(chart_file)
     m = M + 1
@@ -595,6 +596,7 @@ def d2check(bx, fdfile, verbose=True, mutate=None):
     Returns (all pass, the worst ratio |Y FD - mid| / tolerance, the worst relative deviation, the worst midpoint ratio)."""
     M = bx["M"]
     m = M + 1
+    CM.refuse_other_path(CM.record_path(fdfile), bx["path"], f"the finite differences {fdfile}")
     A = assemble(bx)
     fd = json.load(open(fdfile))
     D2 = np.array(fd["D2"])
@@ -667,6 +669,9 @@ def make_chart(M, centre, use_out, fdfile, out, mp=None):
     if use_out:
         o["use_out"] = True
     pstr, Cm = CM.centre_and_tilt(o, M)
+    path = CM.record_path(centre)
+    if fdfile:
+        CM.refuse_other_path(CM.record_path(fdfile), path, f"the finite differences {fdfile}")
     m = M + 1
     G = []
     if M > 1 and not fdfile:
@@ -705,7 +710,7 @@ def make_chart(M, centre, use_out, fdfile, out, mp=None):
                 G[i][slot] = g[i]
         G = [[repr(float(x)) for x in r] for r in G]
     d = {"M": M, "p": list(pstr), "C": [[x.str(60) for x in r] for r in Cm], "Gamma": G, "centre": centre,
-         "fd": fdfile, "note": "chart p(x) = p^ + T x + (0, Gamma[x_o, x_o]/2); Gamma rows [g_00, g_01, g_11] "
+         "fd": fdfile, "path": path, "note": "chart p(x) = p^ + T x + (0, Gamma[x_o, x_o]/2); Gamma rows [g_00, g_01, g_11] "
                                "(numerics; any chart is allowed)"}
     if mp and M > 1 and fdfile:
         d["gamma"] = "arb at KPREC (certify_M2.make_chart, mp)"
