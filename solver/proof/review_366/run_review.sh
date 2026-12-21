@@ -37,6 +37,10 @@ cd review_366
 $N $PY arc_p2b8.py --log=$OUT/arc_rows_K4.jsonl --L0=14,16 --out=$OUT/p2b8_arc_L14_L16.json > $OUT/p2b8_arc_L14_L16.out 2>&1
 $N $PY arc_p2b8.py --log=$OUT/arc_rows_K4.jsonl --L0=14 --gamma=33/100 --out=$OUT/p2b8_arc_L14_gamma033.json \
   > $OUT/p2b8_arc_L14_gamma033.out 2>&1
+$N $PY arc_p2c.py --L0=14,13.75 --json=$OUT/p2c_arc_L14_L13.75.json > $OUT/p2c_arc_L14_L13.75.out 2>&1 &
+$N $PY arc_p2c.py --L0=13,12,11 --json=$OUT/p2c_arc_L13_L11.json > $OUT/p2c_arc_L13_L11.out 2>&1
+wait
+$N $PY arc_p2c.py --L0=40,30,20 --json=$OUT/p2c_arc_L40_L20.json > $OUT/p2c_arc_L40_L20.out 2>&1
 $N $PY nan_probe.py --log=$OUT/arc_rows_K4.jsonl --L0=14 > $OUT/nan_probe_L14.out 2>&1
 $N $PY nan_probe.py --log=$OUT/arc_rows_K4.jsonl --L0=14 --mutate=nan > $OUT/nan_probe_L14_mut_nan.out 2>&1
 $PY arc_numbers.py $OUT > $OUT/arc_numbers.out

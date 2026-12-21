@@ -29,7 +29,7 @@ comment on #366) were opened. Section 7 compares them.
 the arc mode uses no inequality beyond those of B8_constants.md §§1–6 and one line of monotonicity (F8). Two second
 implementations confirm the closure (§5). P2's mpmath-interval code, at the scan's h, gives the kernel constants within
 2×10⁻⁶ and P(h) within 7×10⁻⁶ of `b8m_scan.py`'s at ln n₀ = 14. #1061's bootstrap, written from the statements and cut
-at n^0.3 here, closes with its own h at 14 and down to 12. What the code proves is:
+at n^0.3 here, closes with its own h at 14 and down to 12 (not at 11). What the code proves is:
 
 > For K = 4, κ = 0.3, δ = 0.05, x_F = 20, r₁ = 0.05, γ = 0.3, every (A, ω/ω∞) in the rectangle of half-width
 > 2×10⁻⁶ in real and imaginary part around (2.5421480475, 0.7769940136), and every n ≥ e¹⁴: the centre-regular solution
@@ -50,7 +50,8 @@ pow. The box contains B5(1)'s 𝒦 (`box_check.out`).
 - **F2.** "B8's own threshold, about 14, … does not bind" (4.4.7, and the best estimate of 4.4.4 and 4.3) does not
   follow. What B5(1) takes from B8 is (H8)(ii) on the inner arc. With the arc-mode constants, `b8m_h8.py --outer=arc`
   proves it at ln n₀ = 50 and fails at 40, where δ_Φ = 340 exceeds δ_ref = 200, and at every lower row (§6). With
-  γ = 0.3 and K = 4, the B8 side of the chain needs ln n₀ between 40 and 50, above the estimate 26.5–32.7.
+  γ = 0.3 and K = 4, the B8 side of the chain needs ln n₀ between 40 and 50, above the estimate 26.5–32.7. That is
+  for the certificate's h. #1061's sharper bootstrap would lower it, but that run is not done.
 - **F3.** The scan is in the gauge c(0) = c^K(0). The chain uses the light-cone normalization with
   |c(0) − c^K(0)|₁ ≤ d₀n⁻⁵, and d₀ = 10⁷ is certified only at ln n₀ = 73.89 (Lemma LC). Arc mode also closes with
   `--d0=1e7` at ln n₀ = 14, 16 and 20, but d₀ at those n₀ is not certified.
@@ -64,9 +65,11 @@ certificate stands, but the scan cannot fail on a wrong series. F5–F12 are *mi
 | hypothesis | improvement (B8.a) | verdict |
 |---|---|---|
 | h_V (slow) | P_V = \|ω\|(1/10 + φ_δ) h_S, along Q_x | proved; second computation agrees to 1.3×10⁻⁹ |
-| h_S (fast) | local term plus Lemma K's gains γ_N0, γ_N1, γ_F along P_x | proved; the arc-dependent inputs (ρ_max, N_F, γ_F's ray term) recomputed independently |
+| h_S (fast) | local term plus Lemma K's gains γ_N0, γ_N1, γ_F along P_x | proved; the arc-dependent inputs (ρ_max, N_F, γ_F's ray term) recomputed independently; P_S agrees to 4.5×10⁻⁶ |
 | h_β (b-mode) | ĝ/(n − 1) plus (1/(n₀ − 1) + φ_δ) times the integrand, along Q_x | proved; agrees to 7×10⁻⁶ at 14, 3.2×10⁻⁴ at 16 |
 | h_c (slow) | (1/10 + φ_δ) times the c-integrand, with the c lower bound | proved; agrees to 1.6×10⁻⁶ |
+
+#1061's bootstrap closes all four at ln n₀ = 14 with its own, smaller h (§5(b)).
 
 **The claim as a whole.** The code proves exactly the quoted statement: B8(1) on 𝒟ₙᵃʳᶜ for every n ≥ e¹⁴, in the gauge
 c(0) = c^K(0). It does not prove (H8)(ii) at that n₀ (F2), nor B8 for the light-cone-normalized solution there (F3).
@@ -83,10 +86,10 @@ c(0) = c^K(0). It does not prove (H8)(ii) at that n₀ (F2), nor B8 for the ligh
 | parameters rA, rW, K, γ, n range | OK: box ⊇ 𝒦; one row at ln n₀ = 14 covers n ≥ e¹⁴ by Lemma D | F7 (minor) |
 | path and radius geometry | OK: P_x, Q_x ⊂ 𝒟ₙᵃʳᶜ; regions and light-cone arcs as in full mode | — |
 | statement written down | missing | F1 (gap) |
-| what B5(1) receives | (H8)(ii) fails below ln n₀ = 50 | F2 (gap) |
+| what B5(1) receives | (H8)(ii) proved at ln n₀ = 50, fails at 40 and below | F2 (gap) |
 | normalization of the chain | d = 0 only | F3 (gap) |
 | Lemma F's zeros checked in the run | no: a wrong series passes | F4 (gap) |
-| mutation controls | 4 of 5 caught; the series control is not | F4 |
+| mutation controls | the scan refuses 3 of 4 (not the series control); both controls of the review's tools fire | F4, F6 |
 | second computations | P2's code closes at 14 and 16 at the scan's h; #1061's closes at 14 to 12 with its own h | F9 |
 | reproduction of the stored rows | every row reproduced; h identical except warm-start digits | F10 (minor) |
 
@@ -137,9 +140,8 @@ narrowest cells are δ/500 wide, far above the tolerance 10⁻¹², so no cell i
 **The python-flint 0.9.0 pitfall.** In this version `arb(0, r)**k` is NaN for k = 2, 3 and also 4 (checked). Every
 power in `b8m_bounds.py` and `b8_alg.py` has a positive base: X_lo, θ bounds, ρ boxes, n₀ and the cell interval `rr`.
 The first cell's `rr` touches 0, but `union` gives it the midpoint 5×10⁻⁵, and its powers are finite
-(`pitfall_check.out`). A probe that wraps
-`up()` and `lo()` (`review_366/nan_probe.py`) saw 570 360 calls in one closure test at ln n₀ = 14 and no non-finite
-ball. Its control is F6.
+(`pitfall_check.out`). A probe that wraps `up()` and `lo()` (`review_366/nan_probe.py`) saw 570 360 calls in one
+closure test at ln n₀ = 14 and no non-finite ball. Its control is F6.
 
 **Parameters.** The command of 4.4.7 and of `arc_scan/PLAN.md` passes K = 4, `--outer=arc`, rA = rW = 2×10⁻⁶. κ, δ,
 x_F, r₁ and γ are the defaults of `Geo`: 0.3, 0.05, 20, 0.05 and 0.3. `b8m_formal.params` builds the rectangle
@@ -168,8 +170,12 @@ on the ray beyond x_F are in F. N_r ≥ N_F and |D_r| ≤ r²√q_F need r ≥ x
    threshold that matters for the chain, with γ = 0.3 and K = 4, lies between 40 and 50. That is above 4.4.4's best
    estimate 26.5–32.7 (*numerical evidence*), which assumed B8 does not bind there. The levers are a larger K (each
    order gains n^{−(1−2γ)} = n^{−0.4} in this term) or a smaller γ, and both need new runs. A B5(1) built with a larger
-   δ_ref would also absorb part of it, at the cost of a larger x_Φ. 4.3's summary and 4.4.4's last paragraph carry the
-   same claim. This is a discrepancy to report in P7_scope.md §7.
+   δ_ref would also absorb part of it, at the cost of a larger x_Φ. The table uses the certificate's own h. #1061's
+   bootstrap closes with h_S = 1.891×10⁵ at 40, 2.029×10⁵ at 30 and 3.153×10⁵ at 20, against the certificate's
+   6.080×10⁵, 6.113×10⁵ and 1.106×10⁶ (§5(b)). δ_Φ's remainder part is linear in h to first order, so a sharper
+   bootstrap would move this threshold down. (H8)(ii) was not computed from those h, since `b8m_h8.py` re-verifies the
+   closure in the certificate's algebra. 4.3's summary and 4.4.4's last paragraph carry the same claim. This is a
+   discrepancy to report in P7_scope.md §7.
 3. **F3 (gap): normalization.** `b8m_scan.py` without `--d0` proves B8 for c(0) = c^K(0). The chain's solution is
    light-cone normalized, with |d|₁ ≤ d₀n⁻⁵ and d₀ = 10⁷ (P2_review.md §2.1, from Lemma LC at ln n₀ = 73.89). Arc mode
    with `--d0=1e7` closes at ln n₀ = 14, 16 and 20 (`d0_1e7_rows.jsonl`; at 14, h = (1.520×10⁹, 3.761×10⁹,
@@ -183,8 +189,9 @@ on the ray beyond x_F are in F. N_r ≥ N_F and |D_r| ≤ r²√q_F need r ≥ x
    `atoms_centre.out`). The control `b8m_atoms.py --mutate=series` (S₁ scaled by 1.01) gives 15.08 for τ_D at the
    centre (`atoms_centre_mut_series.out`). Yet `b8m_scan.py --mutate=series` closes at ln n₀ = 14 with ratios
    (0.9466, 0.9840, 0.9659, 0.9779): the scan certifies bounds for a wrong series. Lemma F is proved, and
-   `p2b_series.py` verified its orders exactly over B8's box (P2b_review.md), so the stored certificate is not
-   affected. The scan should still refuse a wrong series. Fix (not applied in this branch):
+   `p2b_series.py` verified its orders exactly as polynomials in (A, ω) (P2b_review.md). `p2c_b8_series.py`'s check of
+   the structure passes in this review's runs too (§5(b)). So the stored certificate is not affected, but the scan
+   should still refuse a wrong series. Fix (not applied in this branch):
 
    ```diff
    --- a/solver/proof/b8m_atoms.py
@@ -260,8 +267,8 @@ on the ray beyond x_F are in F. N_r ≥ N_F and |D_r| ≤ r²√q_F need r ≥ x
    yet ln n₀ = 13.75 closes (ρ_max 2.96×10⁻⁴) and 13 still fails (4.73×10⁻⁴; `gamma02_L13.75_L13.jsonl`). The
    threshold near 13–14 is mostly a condition on n₀ itself, through the near regions (§1: N1 carries P_S at 14), with a
    small part from F. It is also a limit of the certificate's design, not of B8: #1061's bootstrap, with radial cells
-   on N1, closes in arc mode at 13.75, 13 and 12 (§5(b)). The verdict HIGHER and the numbers of 4.4.7 are right for
-   `b8m_scan.py`. Only the "Why" needs this.
+   on N1, closes in arc mode at 13.75, 13 and 12 and fails at 11 (§5(b)). The verdict HIGHER and the numbers of 4.4.7
+   are right for `b8m_scan.py`. Only the "Why" needs this.
 10. **F10 (minor): records.** `arc_scan/run.log` says the scan ran on "main 4bc8d4db + the b8m_scan.py record fix
     (uncommitted at run time)". The fix is 0f91c731, and this review's rerun at 6a85d7fc reproduces the stored rows
     (§7). `arc_scan/` has no README.md, and `I366-mac/README.md` does not list it.
@@ -290,11 +297,11 @@ against `base_L14.jsonl`; `unmut_full_L73.89.jsonl` against the stored `b8m_scan
 
 ## 5. Second computations
 
-**(a) P2's interval code at the scan's h.** `review_366/arc_p2b8.py` recomputes the arc-mode closure at the h of `b8m_scan.py`'s rows with the P2 review's code
-in mpmath interval arithmetic (`review_p2/p2_b8.py`, `p2_alg.py`, `p2_atoms.py`, `p2_lc.py`; left unfinished when that
-agent was stopped, commit 456f7f5b, and run here as is). It replaces the far box with ρ_max = (1 + n₀^{3/10})²/n₀, where
-γ = 3/10 is an exact rational and ln n₀ is exact. It checks P(h) < h and the agreement of P(h) and of the kernel
-constants with the `b8m_scan.py` record (`p2b8_arc_L14_L16.out`):
+**(a) P2's interval code at the scan's h.** `review_366/arc_p2b8.py` recomputes the arc-mode closure at the h of
+`b8m_scan.py`'s rows with the P2 review's code in mpmath interval arithmetic (`review_p2/p2_b8.py`, `p2_alg.py`,
+`p2_atoms.py`, `p2_lc.py`; left unfinished when that agent was stopped, commit 456f7f5b, and run here as is). It
+replaces the far box with ρ_max = (1 + n₀^{3/10})²/n₀, where γ = 3/10 is an exact rational and ln n₀ is exact. It checks
+P(h) < h and the agreement of P(h) and of the kernel constants with the `b8m_scan.py` record (`p2b8_arc_L14_L16.out`):
 
 | ln n₀ | closure | kernel constants, largest relative difference | P(h), relative differences (V, S, β, c) |
 |---|---|---|---|
@@ -320,14 +327,18 @@ implementation of B8.a's map, written from B8_constants.md §§3–7 before the 
 differs: radial cells on N0, N1 and the ray, each with its own Lemma K gain; bounds affine in h; closure tested at
 h* + tu. `review_366/arc_p2c.py` replaces its outer radius R′_n by n₀^{3/10} (γ an exact rational) and runs its
 `run_L0` unchanged. It first checks Lemma F's structural zeros itself (PASS). It takes no constant from `b8m_scan.py`
-(`p2c_arc_L14_L13.75.out`, `p2c_arc_L13_L11.out`):
+(`p2c_arc_L40_L20.out`, `p2c_arc_L14_L13.75.out`, `p2c_arc_L13_L11.out`):
 
 | ln n₀ | ρ_max | closes | its h (V, S, β, c) |
 |---|---|---|---|
+| 40 | 1.13×10⁻⁷ | yes | 7.019×10⁴, 1.891×10⁵, 2.200×10⁵, 4.943×10⁴ |
+| 30 | 6.15×10⁻⁶ | yes | 7.532×10⁴, 2.029×10⁵, 2.200×10⁵, 4.944×10⁴ |
+| 20 | 3.37×10⁻⁴ | yes | 1.170×10⁵, 3.153×10⁵, 2.226×10⁵, 4.996×10⁴ |
 | 14 | 3.81×10⁻³ | yes | 3.570×10⁵, 9.615×10⁵, 2.605×10⁵, 5.875×10⁴ |
 | 13.75 | 4.22×10⁻³ | yes | 3.963×10⁵, 1.067×10⁶, 2.669×10⁵, 6.040×10⁴ |
 | 13 | 5.74×10⁻³ | yes | 5.953×10⁵, 1.603×10⁶, 2.978×10⁵, 6.883×10⁴ |
 | 12 | 8.69×10⁻³ | yes | 1.791×10⁶, 4.823×10⁶, 4.592×10⁵, 1.194×10⁵ |
+| 11 | 1.32×10⁻² | no: the iterate passes 10¹¹ | — |
 
 At 14 its far-region constants agree with the certificate's: s_* 0.25023, K_F 1.2492, H_F 13.141, N_F 262.11 and
 γ_F 0.17798, against 0.25023, 1.2491, 13.140, 262.11 and 0.17797. Its h is much smaller than the certificate's
@@ -376,11 +387,13 @@ here):
 >   (1 + n^γ)²/n decreases for γ < 1/2.
 > - **What it changes.** B8's closure is not what binds. (H8)(ii) from these constants (`b8m_h8.py --outer=arc`)
 >   holds at ln n₀ = 50 and fails at 40 (δ_Φ = 340 > 200), so with γ = 0.3 and K = 4 the B8 side needs ln n₀ between
->   40 and 50, above the best estimate of 4.4.4. Both rows are for c(0) = c^K(0). The light-cone normalization also
->   closes with d₀ = 10⁷, but d₀ is certified only at ln n₀ = 73.89.
+>   40 and 50, above the best estimate of 4.4.4. That is for the certificate's h: #1061's bootstrap closes with
+>   h_S = 1.891×10⁵ at 40, against 6.080×10⁵, which would lower it. Both rows are for c(0) = c^K(0). The light-cone
+>   normalization also closes with d₀ = 10⁷, but d₀ is certified only at ln n₀ = 73.89.
 
 For the "Why" bullet: "with γ = 0.2, ln n₀ = 13.75 closes and 13 fails, so the threshold is mostly a condition on n₀
-through the near regions, not a closing radius" (F9). For P7_scope.md §7, the discrepancy of F2.
+through the near regions, not a closing radius; #1061's bootstrap, with finer cells there, closes down to 12" (F9).
+For P7_scope.md §7, the discrepancy of F2.
 
 ## 9. Reproduce
 
