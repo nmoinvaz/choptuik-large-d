@@ -256,10 +256,9 @@ hp/                 double-double solver (crate hpkernel)
 ├── data/local/     the second machine's runs (scan_up*.jsonl), folded into delta_dd.csv by export_dd.py
 └── data/seeds/     saved solver states to restart continuation from
 hp/largeD_*.py      large-D scaling of the solutions (profiles, F(theta), harmonic content, light-cone exponent)
-comms.txt           task log between the cloud and the local machines (win, mac)
-comms_watch.py      waits for comms entries addressed to one local machine (its session runs it in the background)
 util_report.py      cpu and memory of a runner's machine for its posts
-AGENTS.md           conventions for the AI sessions that run computations here (which scripts to use, thread budget, comms)
+AGENTS.md           conventions for the AI sessions that run computations here (which scripts to use, how results
+                    are checked, where raw output goes)
 paper/physics/      the physics paper (main.tex, built as dss_physics.pdf with make)
 paper/math/         the mathematics paper (main.tex, built as dss_math.pdf with make)
 paper/figures/      the PDF figures both papers share (conversions of the repo's SVG figures; make figures in paper/)
