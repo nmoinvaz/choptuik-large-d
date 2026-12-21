@@ -90,8 +90,8 @@ CONF = {
     1: dict(rho0=262, u_in=25, u_out=260, g0="257", rp="0.1"),
     3: dict(rho0=262, u_in=25, u_out=260, g0="257", rp="0.1"),     # lemma S at R+ = 0.01 holds at M = 3 (lemma6_sector_M.py)
     5: dict(rho0=405, u_in=25, u_out=260, g0="402", rp="0.08"),    # R+ = rp^2 = 0.0064 at M = 5 (g0 >= 401.2)
-    7: dict(rho0=528, u_in=25, u_out=260, g0="525", rp="0.07"),    # R+ = 0.0049 at M = 7 (g0 >= 524.07)
-}
+    7: dict(rho0=528, u_in=44, u_out=260, g0="525", rp="0.07"),    # R+ = 0.0049 at M = 7 (g0 >= 524.07); u_in 44:
+}                                                                  # the certificate's arc at |xi| = 0.15 (|u| = 44.4)
 # g0 is 1/(R+ sin 0.4) rounded up to an integer (256.79 -> 257, 401.24 -> 402) at lemma S's rp (stored runs at M = 3, 5:
 # lemmas_M_runs/lemma6_sector_M<M>_rp<rp>_1e-6.json); g0_problem proves lemma S at rp again. A1 runs to max(u_out, g0).
 
@@ -171,6 +171,11 @@ def disc_params(M, rho):
     inner rows use smaller discs (chosen with `probe`, lemmas_M_runs/probe_M3.log)."""
     if M == 1:
         return LC.disc_params(rho)
+    if M == 7:                       # probe (raw I360-win2/m7_cert015/pilot6): r = 24 fails at 128.4 e^{-3 i pi/4},
+        for lo, r, n in ((150, 24, 70), (128, 20, 70), (100, 16, 60), (80, 14, 60), (60, 12, 60)):   # 20 at 101.8,
+            if rho >= lo:                                                                         # 14 at 61.4 and
+                return r, n                                                                       # 12 at 46.7
+        return 8, 50
     if rho >= 100:
         return 24, 70
     if rho >= 50:
