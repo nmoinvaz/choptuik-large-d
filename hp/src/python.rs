@@ -169,6 +169,10 @@ trait Api: Send + Sync {
     /// parts (for olu_solve)
     #[allow(clippy::type_complexity)]
     fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODMixedLu>), String>;
+    /// form S's mode matrix at a real rate in z's precision (form_s::mode_matrix_s_in)
+    fn mode_matrix_s(&mut self, z: &[&[f64]], lam: DD) -> Result<(Vec<Vec<f64>>, usize), String>;
+    /// form S's (sign, ln|det M(lam)|, min and max pivot) in z's precision (form_s::mode_det_s)
+    fn mode_det_s(&mut self, z: &[&[f64]], lam: DD, mutate: u8) -> Result<(f64, f64, f64, f64), String>;
 }
 
 /// f on the context as Ctx<4>, Ctx<6> or Ctx<8> (M = 32, 48 or 64), with Ctx::mutate set for the call: form S is
@@ -744,6 +748,18 @@ impl<const B: usize> Api for Ctx<B> {
             8 => newton_s_o::<_>(c, z, true, tangents).map(|st| (st.dz, od_part_vecs(&st.f), st.lu.pivot_range(), Some(st.lu))),
             n => Err(format!("newton_s: z must be 2, 4 or 8 part arrays, not {n}")),
         })
+    }
+    fn mode_matrix_s(&mut self, z: &[&[f64]], lam: DD) -> Result<(Vec<Vec<f64>>, usize), String> {
+        use crate::form_s::mode_matrix_s_in;
+        fs_sizes!(self, 0, |c| match z.len() {
+            2 => mode_matrix_s_in::<Double, _>(c, z, lam, true),
+            4 => mode_matrix_s_in::<Quad, _>(c, z, lam, true),
+            8 => mode_matrix_s_in::<Octo, _>(c, z, lam, true),
+            n => Err(format!("mode_matrix_s: z must be 2, 4 or 8 part arrays, not {n}")),
+        })
+    }
+    fn mode_det_s(&mut self, z: &[&[f64]], lam: DD, mutate: u8) -> Result<(f64, f64, f64, f64), String> {
+        fs_sizes!(self, mutate, |c| crate::form_s::mode_det_s(c, z, lam, true))
     }
 }
 
@@ -2397,6 +2413,27 @@ impl Solver {
             self.olu = Some(OctoLast { lu, z: bits, mutate, tangents, f: fo, keep_jacobian: false });
         }
         Ok((dz.into_iter().map(|v| arr(py, v)).collect(), f.into_iter().map(|v| arr(py, v)).collect(), pmin, pmax))
+    }
+
+    /// form S's mode matrix M(lam) at z (2, 4 or 8 part arrays of length size_s), Delta fixed and no phase row, as
+    /// that many (size_s - 1, size_s - 1) arrays (form_s::mode_matrix_s_in)
+    fn mode_matrix_s<'py>(&mut self, py: Python<'py>, z: Vec<PyReadonlyArray1<'py, f64>>, lam_hi: f64, lam_lo: f64) -> PyResult<Vec<Bound<'py, PyArray2<f64>>>> {
+        let n = self.api.len_s() - 1;
+        let zs: Vec<&[f64]> = z.iter().map(|a| slice(a, "z")).collect::<PyResult<_>>()?;
+        let (api, pool) = (&mut self.api, &self.pool);
+        let lam = DD::new(lam_hi, lam_lo);
+        let (c, ld) = py.detach(|| pool.install(|| api.mode_matrix_s(&zs, lam))).map_err(PyValueError::new_err)?;
+        Ok(c.iter().map(|p| Array2::from_shape_fn((n, n), |(i, j)| p[j * ld + i]).into_pyarray(py)).collect())
+    }
+
+    /// (sign, ln|det M(lam)|, min and max |u_kk|) of mode_matrix_s at z, two or four part arrays (form_s::mode_det_s).
+    /// mutate: form_s::FS_MUT_SLAVE_RATE (a control)
+    #[pyo3(signature = (z, lam_hi, lam_lo, mutate=0))]
+    fn mode_det_s(&mut self, py: Python<'_>, z: Vec<PyReadonlyArray1<'_, f64>>, lam_hi: f64, lam_lo: f64, mutate: u8) -> PyResult<(f64, f64, f64, f64)> {
+        let zs: Vec<&[f64]> = z.iter().map(|a| slice(a, "z")).collect::<PyResult<_>>()?;
+        let (api, pool) = (&mut self.api, &self.pool);
+        let lam = DD::new(lam_hi, lam_lo);
+        py.detach(|| pool.install(|| api.mode_det_s(&zs, lam, mutate))).map_err(PyValueError::new_err)
     }
 
     /// x with J x = b (J^T x = b with transpose) by the octo-double LU of the last newton_o, refined as its step was
