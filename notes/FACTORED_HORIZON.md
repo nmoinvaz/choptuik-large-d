@@ -68,7 +68,7 @@ k_g ≈ Re s, peak near order 190–211 and fall again.
 - The model of section 4 puts the peak within 2.6% of #693's at all 33 states (M2).
 
 **The weak directions.** At the D 242.5 starts they span four dimensions with a clean gap (#529). The Δ axis lies in
-that span to 0.9995, and the right vectors hold Δ, p1, m_h and node 4's p and m at harmonics 1 and 3. The left vectors
+that span, |P_V e_Δ|² = 0.99949, and the right vectors hold Δ, p1, m_h and node 4's p and m at harmonics 1 and 3. The left vectors
 sit on the last matching, half on the Taylor arrival at node 4 and half on the horizon series there, on p and m at
 harmonics 1 and 3 and on a at harmonics 0, 2 and 4 (#694, [REDUCED_CUBIC.md](REDUCED_CUBIC.md) 10.6).
 - Theorem B counts one complex condition per solved harmonic, μ = 1 and 3 here (kfreeze = 3), on F₁, F₃ and Δ less

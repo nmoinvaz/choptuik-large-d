@@ -162,7 +162,8 @@ evidence at four starts. #674 tests the corrector.
 The weak left vectors live on the last matching, half on the Taylor arrival at the last node and half on the horizon
 series there, with that node's state cancelled; within it, on the harmonics the freeze keeps matched (#694,
 [REDUCED_CUBIC.md](REDUCED_CUBIC.md) 10). None of their rows is affine, and Q and T − 3S are cancellations between the
-horizon series' rows. The Δ axis lies in span(V) to 0.9995. This fits "only the last node is felt" (below).
+horizon series' rows. The Δ axis lies in span(V), |P_V e_Δ|² = 0.99949
+(#694). This fits "only the last node is felt" (below).
 Followed further along a/|a| by #677's chord (#698, [REDUCED_CUBIC.md](REDUCED_CUBIC.md) 11), the map at REF stays
 quadratic to 3×10⁻¹⁸ and has a resolved cubic, 19.2 |B a|/|a| per unit |c|², of the size its quadratic implies.
 Neither the chord (beyond about 10⁻¹⁸) nor Newton with a refactored LU (at 10⁻⁶) reaches |c| of 10⁻³, and the chord's
