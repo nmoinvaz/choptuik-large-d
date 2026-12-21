@@ -3383,9 +3383,10 @@ impl Solver {
     /// subspace::weak_subspace: inverse subspace iteration on (J^T J)^-1 from a deterministic start (seed), iters
     /// products, each solved with the LU and its transpose and rounded to f64, then Rayleigh-Ritz on the subspace. lu
     /// "dd": the dense double-double LU of the last newton, newton_mixed in dense storage, lm_steps or newton_loop; "qd":
-    /// the quad-double LU of the last newton_q. Returns (basis, sigma): the orthonormal f64 directions, weakest first,
-    /// as the columns of an (L, w) array, and their singular values (NaN where Rayleigh-Ritz gave no positive
-    /// eigenvalue). The products of an iteration run in parallel; the result does not depend on it.
+    /// the quad-double LU of the last newton_q; "od": the octo-double LU of the last newton_o. Returns (basis, sigma):
+    /// the orthonormal f64 directions, weakest first, as the columns of an (L, w) array, and their singular values (NaN
+    /// where Rayleigh-Ritz gave no positive eigenvalue). The products of an iteration run in parallel; the result does
+    /// not depend on it.
     #[pyo3(signature = (w, iters=8, seed=1, lu="dd"))]
     fn weak_subspace<'py>(
         &mut self,
@@ -3421,7 +3422,22 @@ impl Solver {
                 self.qlu = Some(f.lu);
                 r
             }
-            _ => return Err(PyValueError::new_err(format!("weak_subspace: lu is \"dd\" or \"qd\", not {lu:?}"))),
+            "od" => {
+                let o = self.olu.take().ok_or_else(|| PyValueError::new_err("weak_subspace: no octo-double LU (newton_o first)"))?;
+                if o.lu.n != n {
+                    let m = o.lu.n;
+                    self.olu = Some(o);
+                    return Err(PyValueError::new_err(format!(
+                        "weak_subspace: the stored octo-double LU has order {m}, not the state's {n} \
+                         (newton_s's form S; newton_o first)"
+                    )));
+                }
+                let f = Factors::<Octo> { n, lu: o.lu, norm1: f64::NAN };
+                let r = py.detach(|| pool.install(|| sub_weak(&f, w, iters, seed)));
+                self.olu = Some(OctoLast { lu: f.lu, ..o });
+                r
+            }
+            _ => return Err(PyValueError::new_err(format!("weak_subspace: lu is \"dd\", \"qd\" or \"od\", not {lu:?}"))),
         };
         let v = Array2::from_shape_fn((n, w), |(i, j)| basis[j][i]);
         Ok((v.into_pyarray(py), sigma))

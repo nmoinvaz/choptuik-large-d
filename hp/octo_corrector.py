@@ -31,7 +31,7 @@ fails. `digits` checks delta_digits, the 40-digit Delta anm_run.py prints (#556)
 import json
 
 import numpy as np
-from hpkernel.driver import Solver, _ladder_own, _newton_qd_ladder, qmax, qparts
+from hpkernel.driver import Solver, _ladder_own, _newton_qd_ladder, _weak_rust, qmax, qparts
 from multidouble import qd_add_dd
 
 
@@ -303,23 +303,82 @@ def _qn_axpy(c, x, y=None):
     return o8(od_axpy(cl, *x, *r)) if cl != 0.0 else r
 
 
-def junk_subspace_o(s, w, delta_max=1e-2, iters=6, seed=0):
-    """the w weakest right singular directions of the Jacobian of s's last octo-double LU (subspace iteration on
-    (J^T J)^-1 by olu_solve, transposed then plain, in the leading part), Rayleigh-Ritz, keeping those whose Delta
-    component is below delta_max ("junk": at large D p1's highest harmonics, which carry no Delta;
-    notes/QUAD_DOUBLE.md 13.29), orthonormal; with the kept and the other singular values (junk_subspace_q's octo twin)"""
+def _olu_owner(s):
+    """the Solver whose octo-double LU s's olu_solve solves with: s itself, or the Solver under wrappers that pass
+    olu_solve on to it (PinnedO, ElimO); None when a class on the way has an olu_solve of its own"""
+    while not isinstance(s, Solver):
+        own = getattr(s, "__dict__", {})
+        if "olu_solve" in own or any("olu_solve" in vars(c) for c in type(s).__mro__):
+            return None
+        s = own.get("so", own.get("s"))
+        if s is None:
+            return None
+    return s
+
+
+def _weak_o(s, w, iters, seed, engine):
+    """(basis, sigma) of Solver.weak_subspace on the octo-double LU (multisolver's subspace::weak_subspace, lu "od",
+    driver._weak_rust) for weak_subspace_o and junk_subspace_o, or None for their Python iteration: "auto" takes it
+    where the build has it and s solves with its Solver's LU (_olu_owner), "rust" takes it or raises"""
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    if engine == "py":
+        return None
+    base = _olu_owner(s)
+    if base is not None and hasattr(base, "weak_subspace") and '"od"' not in (type(base).weak_subspace.__doc__ or ""):
+        if engine == "rust":
+            raise ValueError("engine 'rust': this hpkernel's Solver.weak_subspace takes no octo-double LU")
+        if "weak_subspace_od" not in _NOTICED:
+            _NOTICED.add("weak_subspace_od")
+            print("  note: this hpkernel's Solver.weak_subspace takes no octo-double LU; the octo-double weak "
+                  "directions come from the Python iteration", flush=True)
+        return None
+    return _weak_rust(base if base is not None else s, w, iters, seed, engine, "od")
+
+
+def weak_subspace_o(s, w, iters=6, seed=0, engine="auto"):
+    """orthonormal basis (L, w) of the w weakest right singular directions of the Jacobian of s's last octo-double LU:
+    subspace iteration on (J^T J)^-1 by olu_solve, transposed then plain, each product's leading part (f64
+    directions). engine (_weak_o): "auto" multisolver's subspace::weak_subspace on that LU where it can, else the
+    iteration here; "py" the iteration here; "rust" the binding or an error. They agree to the iteration's
+    convergence, not bit for bit (hp/subspace_check.py --cases=od); multisolver's basis is its Rayleigh-Ritz vectors,
+    weakest first."""
+    r = _weak_o(s, w, iters, seed, engine)
+    if r is not None:
+        return r[0]
     L = s.size
     zero = np.zeros(L)
-    rng = np.random.default_rng(seed)
+    V = np.linalg.qr(np.random.default_rng(seed).standard_normal((L, w)))[0]
+    for _ in range(iters):
+        V = np.linalg.qr(_olu_normal(s, V, zero))[0]
+    return V
 
+
+def _olu_normal(s, V, zero):
+    """(J^T J)^-1 V column by column with s's octo-double LU, as weak_subspace_o's products: the transposed solve's
+    leading part, then the plain solve's"""
     def apply(v):
         y = s.olu_solve([np.ascontiguousarray(v)] + [zero] * 7, True)
         return np.asarray(s.olu_solve([np.ascontiguousarray(np.asarray(y[0]))] + [zero] * 7, False)[0])
+    return np.column_stack([apply(V[:, j]) for j in range(V.shape[1])])
 
-    V = np.linalg.qr(rng.standard_normal((L, w)))[0]
-    for _ in range(iters):
-        V = np.linalg.qr(np.column_stack([apply(V[:, j]) for j in range(w)]))[0]
-    W = np.column_stack([apply(V[:, j]) for j in range(w)])
+
+def junk_subspace_o(s, w, delta_max=1e-2, iters=6, seed=0, engine="auto"):
+    """the w weakest right singular directions of the Jacobian of s's last octo-double LU (weak_subspace_o),
+    Rayleigh-Ritz, keeping those whose Delta component is below delta_max ("junk": at large D p1's highest harmonics,
+    which carry no Delta; notes/QUAD_DOUBLE.md 13.29), orthonormal; with the kept and the other singular values
+    (junk_subspace_q's octo twin). engine: as weak_subspace_o's; multisolver's directions are already its
+    Rayleigh-Ritz vectors, and a direction whose Rayleigh-Ritz eigenvalue is not positive is not weak and is in
+    neither list, as in junk_subspace_q."""
+    L = s.size
+    r = _weak_o(s, w, iters, seed, engine)
+    if r is not None:
+        X, sig = r
+        weak = np.isfinite(sig)
+        keep = weak & (np.abs(X[-1, :]) < delta_max)
+        return (np.linalg.qr(X[:, keep])[0] if keep.any() else np.zeros((L, 0))), sig[keep], sig[weak & ~keep]
+    V = weak_subspace_o(s, w, iters=iters, seed=seed, engine="py")
+    W = _olu_normal(s, V, np.zeros(L))
     H = V.T @ W
     ev, U = np.linalg.eigh((H + H.T) / 2)
     X = V @ U

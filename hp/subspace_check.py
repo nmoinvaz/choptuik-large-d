@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""weak_subspace and weak_subspace_q on multisolver (engine "rust", Solver.weak_subspace) against their Python
-iterations (engine "py"): the same weakest directions and singular values of a stored state's Jacobian.
+"""weak_subspace, weak_subspace_q and octo_corrector.weak_subspace_o on multisolver (engine "rust",
+Solver.weak_subspace) against their Python iterations (engine "py"): the same weakest directions and singular values of
+a stored state's Jacobian.
 
-    cd hp && python3 subspace_check.py [--cases=dd,qd] [--threads=4] [--mutate=lu|sign|seed]
+    cd hp && python3 subspace_check.py [--cases=dd,qd,od,od_s] [--threads=4] [--mutate=lu|sign|seed|order]
 
 The check is sized, not bit for bit: the two iterations start from different vectors (numpy's generator, multisolver's
 xorshift), orthonormalize differently (QR, Gram-Schmidt twice) and round each product's transpose solve differently, so
@@ -21,21 +22,27 @@ b_k <= 1e-6 is checked, of which there must be one: the sine of the largest prin
 k weakest Ritz vectors of the two engines, ||(I - Qa Qa^T) Qb||_2, and each of their k weakest singular values
 (relative to the rust value's size, one by one: a singular value needs no gap), are at most b_k; every rust singular
 value must be positive.
-The Python engine's Ritz pairs are formed here from its basis with Python's own products (driver._normal_solve, or the
-quad-double solves of weak_subspace_q), the Gram matrix Q^T (J^T J)^-1 Q in f64 and its eigenvalues in 40 digits
-(mpmath); the rust engine's are its own. numpy's f64 eigh of that Gram matrix (the Rayleigh-Ritz of driver.junk_subspace
-and junk_subspace_q) has an error of about u / sigma_1^2, which relative to 1 / sigma_k^2 is u (sigma_k / sigma_1)^2:
-it squares the condition, and on the qd state it loses sigma_7 and sigma_8 (raw I1239-mac/rulings/pr6/sigma_diag.log).
+The Python engine's Ritz pairs are formed here from its basis with Python's own products (driver._normal_solve, the
+quad-double solves of weak_subspace_q, or the octo-double ones of weak_subspace_o), the Gram matrix Q^T (J^T J)^-1 Q in
+f64 and its eigenvalues in 40 digits (mpmath); the rust engine's are its own. numpy's f64 eigh of that Gram matrix
+(the Rayleigh-Ritz of driver.junk_subspace and junk_subspace_q) has an error of about u / sigma_1^2, which relative to
+1 / sigma_k^2 is u (sigma_k / sigma_1)^2: it squares the condition, and on the qd state it loses sigma_7 and sigma_8
+(raw I1239-mac/rulings/pr6/sigma_diag.log).
 Its values are printed beside the others, not judged.
 Cases: dd  hp/data/lowD_states/lowD_D4.0000_M48.npz, the LU of Solver.newton at the state (planned from itself);
        qd  T81/conv_pin7_D72.8000_D72.800000.npz of the raw-data repository (--qd_state), the LU of Solver.newton_q.
+       od  the qd case's state (M 32) in eight parts, its lower four zero, the LU of Solver.newton_o.
+       od_s  the od case's state in form S (form_s.a_to_s) on form_s.make_solver_s: Solver.newton_s keeps an
+           octo-double LU of form S's order, and Solver.weak_subspace(lu="od") must refuse it with an error that names
+           the order.
 Both engines solve with the same stored LU. Each case then calls the routine with engine "auto" and seed None and with
 a numpy Generator (seeds the binding cannot take, which go to the Python iteration), w 2 and 1 iteration, and each must
 return an (L, 2) basis; with engine "rust" and seed None it must raise ValueError.
 Controls (each must make the check fail): --mutate=lu, the rust engine runs on the LU of the state with Delta moved by
 1e-3 (newton, or newton_q, there), a stale LU; --mutate=sign, the rust singular values negated (their ratios, and so
 the clusters and bounds, unchanged); --mutate=seed, the driver passes every seed to the binding plus 1, as before seeds
-were sorted, so seed None fails in the auto engine.
+were sorted, so seed None fails in the auto engine; --mutate=order (od_s), the LU of Solver.newton_o in form A,
+which the binding takes.
 """
 import argparse
 import sys
@@ -45,6 +52,7 @@ import mpmath as mp
 import numpy as np
 
 from hpkernel import driver as drv
+from octo_corrector import _olu_normal, o8_of_q, weak_subspace_o
 
 DD_STATE = "data/lowD_states/lowD_D4.0000_M48.npz"
 QD_STATE = "../../choptuik-large-d-raw/T81/conv_pin7_D72.8000_D72.800000.npz"
@@ -118,6 +126,8 @@ def case(name, path, w, iters, threads, mutate):
         z = (zh, zl)
     else:
         z, meta = drv.load_q(path)
+        if name == "od":
+            z = o8_of_q(z)
     s = drv.make_solver(meta["D"], meta["M"], nodes=list(meta["nodes"]), kt=meta["kt"], kc=meta["kc"], ks=meta["ks"],
                         segs=meta.get("segs"), threads=threads, kfreeze=meta.get("kfreeze"))
     if not meta.get("segs"):
@@ -127,6 +137,9 @@ def case(name, path, w, iters, threads, mutate):
     if name == "dd":
         form = lambda x: s.newton(x[0], x[1])  # noqa: E731
         weak, apply = drv.weak_subspace, lambda V: drv._normal_solve(s, V)  # noqa: E731
+    elif name == "od":
+        form = lambda x: s.newton_o([np.ascontiguousarray(p) for p in x])  # noqa: E731
+        weak, apply = weak_subspace_o, lambda V: _olu_normal(s, V, np.zeros(V.shape[0]))  # noqa: E731
     else:
         form = lambda x: s.newton_q(*x)  # noqa: E731
         weak, apply = drv.weak_subspace_q, lambda V: qd_apply(s, V)  # noqa: E731
@@ -178,23 +191,50 @@ def case(name, path, w, iters, threads, mutate):
     return out, line
 
 
+def case_order(path, threads, mutate):
+    """the od_s case: its differences (none: the binding refused form S's LU) and a line"""
+    from form_s import a_to_s, make_solver_s
+    zq, meta = drv.load_q(path)
+    z = o8_of_q(zq)
+    M, nodes = meta["M"], list(meta["nodes"])
+    s = make_solver_s(meta["D"], M, nodes, kt=meta["kt"], kc=meta["kc"], ks=meta["ks"], threads=threads,
+                      kfreeze=meta.get("kfreeze"), segs=meta.get("segs"))
+    if not meta.get("segs"):
+        s.set_segs(s.plan(z[0], z[1], 1e-32, 0.05))
+    t0 = time.time()
+    if mutate == "order":
+        s.newton_o([np.ascontiguousarray(p) for p in z])
+    else:
+        s.newton_s([np.ascontiguousarray(p) for p in a_to_s(z, M, len(nodes))])
+    head = f"od_s M {M} D {meta['D']}: form A order {s.size}"
+    try:
+        s.weak_subspace(2, 1, seed=1, lu="od")
+    except ValueError as e:
+        line = f"{head}, refused: {e} ({time.time() - t0:.0f} s)"
+        return ([] if "order" in str(e) else [f"refused for another reason: {e}"]), line
+    return ["Solver.weak_subspace took the stored LU"], f"{head}, taken ({time.time() - t0:.0f} s)"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--cases", default="dd,qd")
+    ap.add_argument("--cases", default="dd,qd,od,od_s")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--w", type=int, default=8)
     ap.add_argument("--iters", type=int, default=8)
     ap.add_argument("--dd_state", default=DD_STATE)
     ap.add_argument("--qd_state", default=QD_STATE)
-    ap.add_argument("--mutate", default="", choices=["", "lu", "sign", "seed"])
+    ap.add_argument("--mutate", default="", choices=["", "lu", "sign", "seed", "order"])
     a = ap.parse_args()
     s0 = drv.make_solver(4.0, 8, threads=1)
     if not hasattr(s0, "weak_subspace"):
         sys.exit("subspace_check: this hpkernel has no Solver.weak_subspace")
     bad = 0
     for name in a.cases.split(","):
-        path = {"dd": a.dd_state, "qd": a.qd_state}[name]
-        diff, line = case(name, path, a.w, a.iters, a.threads, a.mutate)
+        path = {"dd": a.dd_state, "qd": a.qd_state, "od": a.qd_state, "od_s": a.qd_state}[name]
+        if name == "od_s":
+            diff, line = case_order(path, a.threads, a.mutate)
+        else:
+            diff, line = case(name, path, a.w, a.iters, a.threads, a.mutate)
         head, _, rest = line.partition("\n")
         print(f"{head}: {'within the bounds' if not diff else 'DIFFERS'}" + ("\n" + rest if rest else ""), flush=True)
         for x in diff:
