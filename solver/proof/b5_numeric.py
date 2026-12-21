@@ -14,7 +14,8 @@
             K3 the truncated inner series solves the inner system at |z| = Z_max; K4 the bisection's bracket, and the
             Perron root nondecreasing in Z over the bisection's points. Mutations (exit 0 when a check catches them,
             3 when none does, 2 for an unknown name): --mutate=jac doubles the sampled Phi <- P coefficients;
-            --mutate=drop drops the profile's top harmonic F_{+-M} from the inner series; --mutate=trunc cuts the
+            --mutate=drop drops the profile's top harmonic F_{+-M} from the inner series (at M = 7 its effect on K2,
+            5e-6, is below K2's bar); --mutate=drop2 drops F_{+-(M-2)} instead (M >= 3); --mutate=trunc cuts the
             inner series to 4 terms.
   residual  the residual of the inner solution in the exact model, f_eps(Z_in) - Z_in', on a ray z -> 0 at fixed
             eps: the Phi component must be O(eps/|z|) (|r| |z|/eps bounded), not O(eps/|z|^2).
@@ -30,7 +31,7 @@ command; --M=7 uses it at the uncertified chart centre of data/A_M2_chart_M7.jso
     python3 b5_numeric.py residual [--mutate=offsol] [--M=1]
     python3 b5_numeric.py sizes [--Z=0.008] [--kappa=0.2] [--M=1]
     python3 b5_numeric.py zmax [--M=1|3|5|7] [--kappas=0.3] [--nr=6] [--na=9] [--ref=zmax_M1.json] [--json=out.json]
-                               [--mutate=jac|drop|trunc]
+                               [--mutate=jac|drop|drop2|trunc]
         --ref: a zmax run at M = 1 on the same grid, for the ratio Z_max(M)/Z_max(1) and the implied ln n0(M)
 """
 import math
@@ -81,8 +82,9 @@ def inner_series(J=120):
         Fh = {1: acb(0, -A / 2), -1: acb(0, A / 2)}
     else:
         Fh = FPM.fh_from(CENTRES[M], M)
-    if MUT == "drop":                                   # MUTATION: the profile's top harmonic F_{+-M} dropped
-        Fh = {m: (acb(0) if abs(m) == M else v) for m, v in Fh.items()}
+    if MUT in ("drop", "drop2"):                        # MUTATION: the profile's harmonic F_{+-M} or F_{+-(M-2)} dropped
+        top = M if MUT == "drop" else M - 2
+        Fh = {m: (acb(0) if abs(m) == top else v) for m, v in Fh.items()}
     sa = SeriesArb(Fh, acb(W0 * arb(CENTRES[M][1])), M=M)
     d, s, g = sa.series(J)
     cx = lambda c: complex(float(c.real.mid()), float(c.imag.mid()))
@@ -438,8 +440,8 @@ def certified_rows():
 def zmax_cmd():
     import json
     import time
-    if MUT not in (None, "jac", "drop", "trunc"):
-        print(f"unknown mutation {MUT}")
+    if MUT not in (None, "jac", "drop", "drop2", "trunc") or (MUT == "drop2" and M < 3):
+        print(f"unknown mutation {MUT}" + (" at M = 1" if MUT == "drop2" else ""))
         sys.exit(2)
     t0 = time.time()
     w = omega()
