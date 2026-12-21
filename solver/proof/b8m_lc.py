@@ -3,7 +3,8 @@
 
 Setting as b8m_bounds.py (proof/B8_constants.md), with these changes (B_chain.md section 12.3):
   - the domain is the whole closed sector 0 <= arg x <= alpha, |x| <= R'_n (B8's domain plus the closed upper half
-    of the light-cone disc, region L = {|x - 1| <= delta/2, Im x >= 0});
+    of the light-cone disc, region L = {|x - 1| <= delta/2, Im x >= 0}); with --outer=arc, |x| <= n^gamma0 instead,
+    as in b8m_bounds.py's arc mode (n_0^gamma0 > x_F, and gamma0 < 1/2 so that (1 + n^gamma0)^2/n decreases in n);
   - the gauge is c(1) = 1 (R_c(1) = 0); d := R_c(0) = -int_0^1 x R_c'(s) ds/s is part of the fixed point, and
     R_V(0) = [d 2F] (as in B8_constants.md 8.4);
   - the hypothesis constants are per radial band: N0 (|x| <= r1), Na (r1 <= |x| <= x_a, off the disc), L, Nb
@@ -23,7 +24,8 @@ lipschitz: slopes of the convex majorant, as exact ball-mode secants per candida
 M v < theta v, theta < 1: T is a contraction on K_h, so the light-cone-gauge solution exists, is unique in K_h and is
 holomorphic in the parameters.
 
-    python3 b8m_lc.py K L0 [--rA=2e-6 --rW=2e-6] [--xa=1.5] [--iters=200] [--log=file] [--mutate=NAME]
+    python3 b8m_lc.py K L0 [--rA=2e-6 --rW=2e-6] [--outer=full|arc] [--gamma0=0.3] [--xa=1.5] [--iters=200]
+                      [--log=file] [--mutate=NAME]
                       [--lip [--eta=1e-6] [--lipfloor=1e-50] [--lipout=b8m_lc_lip.json]]
     --lipfloor: a matrix entry below it is written as it, still an upper bound (function lipschitz; 0 for none), so
     that the saved matrix is the same from run to run (b8m_lc_liprep.py).
@@ -68,21 +70,30 @@ PATH_Q = {"N0": ("N0",), "Na": ("N0", "Na"), "L": ("N0", "Na", "L"), "Nb": ("N0"
 
 class GeoLC:
     def __init__(self, K, L0, kappa="0.3", kappa1="0.6", delta="0.05", xF="20", r1="0.05", xa="1.5",
-                 rA="0", rW="0", atoms=None):
+                 rA="0", rW="0", atoms=None, outer="full", gamma0="0.3"):
         self.K = K
         self.L0 = arb(L0)
         self.n0 = la.exp(self.L0)
         self.kappa, self.kappa1, self.delta, self.xF = arb(kappa), arb(kappa1), arb(delta), arb(xF)
         self.r1, self.xa = arb(r1), arb(xa)
-        self.gamma0 = arb("0.3")
+        self.gamma0 = arb(gamma0)
         self.XF = 1 + self.xF
         self.alpha = PI / 4 + self.kappa / 2
         self.sk = la.sin(self.kappa)
         self.salpha = la.sin(self.alpha) / self.alpha
         self.phid = (self.delta / 2).asin()
         n = self.n0
-        self.Rout = (self.kappa1 * n / (la.cos(self.kappa) * la.log(n))).sqrt()
-        self.outer = "full"
+        if outer not in ("full", "arc"):
+            raise ValueError(f"outer must be full or arc, not {outer!r}")
+        if outer == "full":
+            self.Rout = (self.kappa1 * n / (la.cos(self.kappa) * la.log(n))).sqrt()
+        else:
+            if not self.gamma0 < arb("0.5"):
+                raise ValueError("gamma0 must be below 1/2")
+            self.Rout = la.pow_arb(n, self.gamma0)
+            if not self.Rout > self.xF:
+                raise ValueError("n_0^gamma0 below x_F")
+        self.outer = outer
         self.rho_max = up((1 + self.Rout) ** 2 / n)
         d2 = self.d2 = self.delta / 2
         r1, xa = self.r1, self.xa
@@ -735,7 +746,8 @@ def main():
     L0 = pos[1] if len(pos) > 1 else "73.89"
     t0 = time.time()
     at = AT.atoms(K, OPTS.get("rA", "0"), OPTS.get("rW", "0"))
-    g = GeoLC(K, L0, xa=OPTS.get("xa", "1.5"), atoms=at)
+    g = GeoLC(K, L0, xa=OPTS.get("xa", "1.5"), atoms=at, outer=OPTS.get("outer", "full"),
+              gamma0=OPTS.get("gamma0", "0.3"))
     ok, h, Ph, k, kc, rec = closure(g, iters=int(OPTS.get("iters", "200")))
     if ok and "lip" in OPTS:
         t1 = time.time()
@@ -762,6 +774,8 @@ def main():
                           time=round(time.time() - t1, 1))
     rec.update(K=K, L0=float(L0), rA=OPTS.get("rA", "0"), rW=OPTS.get("rW", "0"), xa=OPTS.get("xa", "1.5"),
                mutate=MUT or None, time=round(time.time() - t0, 1))
+    if g.outer == "arc":
+        rec.update(outer="arc", gamma0=OPTS.get("gamma0", "0.3"))
     line = json.dumps(rec)
     print(line, flush=True)
     if "log" in OPTS:
