@@ -5,8 +5,8 @@ against the status tables. notes/CONSISTENCY_AUDIT.md, Part 2 (findings P2-5 to 
     python3 proof_status_lint.py [--rev REV] [--verbose]
     python3 proof_status_lint.py --selftest [--mutate=word]
 
-The reference is the README's two status tables ("Main results", and "What is proved, and how" with its Reviews and
-Where columns) and PROOF.md's "| Layer B item | Status |" table, which the README points to for results it does not list
+The reference is the README's status tables ("Main results", and the two of "What is proved, and how", which hold the
+Where and Reviews columns) and PROOF.md's "| Layer B item | Status |" table, which the README points to for results it does not list
 itself. (H8) takes the status of PROOF.md's row for the global continuation B8, which states it. A result's status words
 are AGENTS.md's (proved, checked symbolically, certified, conditional, conjecture, numerical evidence) and open, as its
 Status cell has them; a Reviews cell records a review when it names a review note, an issue, a re-implementation or
@@ -121,7 +121,7 @@ def table_rows(text, header_re):
         if on and ln.startswith("|---"):
             continue
         if on and ln.startswith("|"):
-            cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+            cells = [c.strip() for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]
             rows.append(dict(zip(hdr, cells)))
         elif on:
             on = False
@@ -133,12 +133,13 @@ def reference(read):
     ref = {}
     readme = read("README.md")
     tables = (table_rows(readme, r"\|\s*Result\s*\|\s*What it says\s*\|\s*Status")
+              + table_rows(readme, r"\|\s*Result\s*\|\s*How, and what it assumes\s*\|\s*Reviews")
               + table_rows(readme, r"\|\s*Result\s*\|\s*Value\s*\|\s*Status"))
     for r in tables:
         where = re.findall(r"\((proof/[A-Za-z0-9_]+\.md)\)", r.get("Where", ""))
         for k in names_of(r["Result"]):
             e = ref.setdefault(k, dict(words=set(), reviews="", where=set(), source="README.md"))
-            e["words"] |= {w for w in WORDS if w in r["Status"].lower()}
+            e["words"] |= {w for w in WORDS if w in r.get("Status", "").lower()}
             e["reviews"] = e["reviews"] or r.get("Reviews", "")
             e["where"] |= set(where)
     proof = read("PROOF.md")
