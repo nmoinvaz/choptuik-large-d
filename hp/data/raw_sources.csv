@@ -201,3 +201,4 @@ I1274-dh170/d300915625_a320_h22/rii_a320_block,export_gamma_tilted,rii_row,1,#12
 I1274-dh370/d300784375_a320_h22/rii_a320_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00784375 M' 320 on #1302's stretched-grid walk state W98 (arctan s0 1.94, L 0.42, 22 nodes) (raw 4c53a1e03)"
 I1274-macm3/d300771875_a256_h21/rii_a256_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00771875 M' 256 on #1302's re-noded W102 state (stage 4, 21 nodes) (raw 778c7f9a8)"
 I1274-win2/d300771875_a320_h21/rii_a320_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00771875 M' 320 on #1302's re-noded W102 seed (stage 4, 21 nodes) (raw 2b590b931)"
+I1274-win2/d300771875_a384_h21/rii_a384_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00771875 M' 384 on #1302's re-noded W102 state (stage 4, 21 nodes), the third grid size (raw dea698816)"
