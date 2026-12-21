@@ -53,27 +53,32 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
 ## Large-D structure (session of 2026-10-18)
 - Delta-selection strength s_Delta (Schur complement of dF/dDelta, resolution- and regularisation-independent):
   1.5e-3 (D=4.1), 2e-4 (5), 4.2e-5 (6), 6.8e-6 (7), 2.1e-6 (8), 1.1e-6 (8.5), 4e-7 (9.2), 1.7e-7 (9.85): ~e^{-1.4 D}.
-- Mechanism: horizon-singular piece ~ (1-x)^{s0}, s0 = n/(2 lambda_g) - 1. Moving the last node x_K: s_Delta ~ (1-x_K)^{2.5} at D=6
-  (s0=2.2) and (1-x_K)^{4.1} at D=8 (s0=3.6); the |F| floor scales the same way, so Delta precision ~|F|/s_Delta is intrinsic:
-  ~5e-8 (D=6), 3e-5 (D=8), 1.3e-4 (D=9.85), 8e-4 (D=10.1), >1e-2 beyond D=10.4 in double precision.
-- Solver fixes: RK4 step counts depended on Delta via ceil() (1e-9 jumps) -> freeze_steps; central-difference Jacobian with
-  eps=3e-7 (horizon segment strongly nonlinear in a_SSH); Levenberg-Marquardt (spec_c.lm_solve). Near-null Jacobian directions
-  are top harmonics of the centre data (numerical), not physical.
+- Mechanism: horizon-singular piece ~ (1-x)^{s0}, s0 = n/(2 lambda_g) - 1. Moving the last node x_K: s_Delta ~
+  (1-x_K)^{2.5} at D=6 (s0=2.2) and (1-x_K)^{4.1} at D=8 (s0=3.6); the |F| floor scales the same way, so Delta precision
+  ~|F|/s_Delta is intrinsic: ~5e-8 (D=6), 3e-5 (D=8), 1.3e-4 (D=9.85), 8e-4 (D=10.1), >1e-2 beyond D=10.4 in double
+  precision.
+- Solver fixes: RK4 step counts depended on Delta via ceil() (1e-9 jumps) -> freeze_steps; central-difference Jacobian
+  with eps=3e-7 (horizon segment strongly nonlinear in a_SSH); Levenberg-Marquardt (spec_c.lm_solve). Near-null Jacobian
+  directions are top harmonics of the centre data (numerical), not physical.
 - gamma sensitivity along the weak Delta direction: dgamma/dDelta ~ 0.16.
-- Out-of-sample fits (train D<=8, predict to 10.1):
-  gamma = 1/2 - n^-1/2 (0.0677 + 0.307 n^-1/2 - 0.597/n + 0.543 n^-3/2): prediction error 1.9e-5 (1/n series: 1e-3).
-  Delta = n^-1/4 (4.76 - 4.04 n^-1/2 + 10.1/n - 8.1 n^-3/2): prediction error ~5e-4; exponent 1/4 not pinned by free fits.
-  Adding e^{-kappa n} terms did not improve predictions (kappa unstable).
-- EEG NLO condition beta''+3beta'=0 at beta=0 (B''/B' = -3): measured +1.8 (D=5) -> ~+0.8..1.4 (D=8..10), noisy; inconclusive.
+- Out-of-sample fits (train D<=8, predict to 10.1): gamma = 1/2 - n^-1/2 (0.0677 + 0.307 n^-1/2 - 0.597/n + 0.543
+  n^-3/2): prediction error 1.9e-5 (1/n series: 1e-3). Delta = n^-1/4 (4.76 - 4.04 n^-1/2 + 10.1/n - 8.1 n^-3/2):
+  prediction error ~5e-4; exponent 1/4 not pinned by free fits. Adding e^{-kappa n} terms did not improve predictions
+  (kappa unstable).
+- EEG NLO condition beta''+3beta'=0 at beta=0 (B''/B' = -3): measured +1.8 (D=5) -> ~+0.8..1.4 (D=8..10), noisy;
+  inconclusive.
 
 ## Attempt to derive the first gamma coefficient (2026-10-18)
-- Growth mode at D=6-8 is not an amplitude/phase change of the background (corr with B, B' small) and varies strongly with x.
-- In the reformulated equations the SSH constraint is identically implied at x=1; with r = s/n slaved, the 1/n expansion never
-  sees the characteristic singularity at the SSH. The singular branch ~ (1-x)^{n/(2 lambda_g)} is exponentially small in n.
-  => every order of the regular 1/n expansion leaves a periodic function B(tau) (and any growth rate) free, apart from local
-  conditions at zero crossings of B (EEG's NLO condition is the first). Delta, the profile and lambda0 are fixed beyond all orders.
-- Natural expansion parameter mu = (2 pi/Delta)^2 / n: 1.66 (D=4), 1.27 (5), 1.09 (6), 0.98 (7), 0.89 (8). Not small in the data
-  range; mu ~ 1.74/sqrt(n) -> mu = 0.1 needs n ~ 300. The fitted c0 = 0.0677 is a pre-asymptotic interpolation coefficient.
+- Growth mode at D=6-8 is not an amplitude/phase change of the background (corr with B, B' small) and varies strongly
+  with x.
+- In the reformulated equations the SSH constraint is identically implied at x=1; with r = s/n slaved, the 1/n expansion
+  never sees the characteristic singularity at the SSH. The singular branch ~ (1-x)^{n/(2 lambda_g)} is exponentially
+  small in n. => every order of the regular 1/n expansion leaves a periodic function B(tau) (and any growth rate) free,
+  apart from local conditions at zero crossings of B (EEG's NLO condition is the first). Delta, the profile and lambda0
+  are fixed beyond all orders.
+- Natural expansion parameter mu = (2 pi/Delta)^2 / n: 1.66 (D=4), 1.27 (5), 1.09 (6), 0.98 (7), 0.89 (8). Not small in
+  the data range; mu ~ 1.74/sqrt(n) -> mu = 0.1 needs n ~ 300. The fitted c0 = 0.0677 is a pre-asymptotic interpolation
+  coefficient.
 
 ## Zero-crossing condition at next order (2026-10-18, /home/claude/largeD)
 - verify_eqs.py: E1-E4 follow exactly from the DSS equations (sympy residuals 0).
@@ -83,46 +88,52 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
 - nnlo_zero.py: near a zero, through eps^2: 2B'^2 d^2 + 2eps B'(B''+3B') d + 2eps^2[((B''+3B')/2)^2 + B'^2];
   minimum = +2 eps^2 B'^2 > 0 for ANY profile. At NLO-only truncation minimum = -(eps^2/2)(B''+3B')^2 -> EEG's
   condition B''+3B'=0 is a truncation artifact; positivity imposes no condition at any order.
-- zero_shift.py (exact solutions, B_c = centre value): B_c''/B_c' at zeros = -1.49 (D=4), -1.86 (5), -1.74 (6), -1.66 (7),
-  -1.46 (8), -1.10 (9.2) [10.1 noisy]: not -3 and drifting away from it. Zero shift horizon-centre: +0.24, +0.03, -0.044,
-  -0.072, -0.083, -0.087 vs first-order prediction -(eps/2)(B''/B'+3): -0.38, -0.19, -0.157, -0.134, -0.129, -0.132.
-  Same sign from D>=6, ratio 0.28 -> 0.66 rising with D (pre-asymptotic: mu ~ 1).
-- Conclusion: the regular 1/D expansion has no constraint at any order (centre regularity, SSH regularity, positivity all
-  automatic). Profile, Delta and lambda0 are selected only by the exponentially small horizon branch.
+- zero_shift.py (exact solutions, B_c = centre value): B_c''/B_c' at zeros = -1.49 (D=4), -1.86 (5), -1.74 (6), -1.66
+  (7), -1.46 (8), -1.10 (9.2) [10.1 noisy]: not -3 and drifting away from it. Zero shift horizon-centre: +0.24, +0.03,
+  -0.044, -0.072, -0.083, -0.087 vs first-order prediction -(eps/2)(B''/B'+3): -0.38, -0.19, -0.157, -0.134, -0.129,
+  -0.132. Same sign from D>=6, ratio 0.28 -> 0.66 rising with D (pre-asymptotic: mu ~ 1).
+- Conclusion: the regular 1/D expansion has no constraint at any order (centre regularity, SSH regularity, positivity
+  all automatic). Profile, Delta and lambda0 are selected only by the exponentially small horizon branch.
 
 ## Long-series scan to D=18.2 and the Delta(D->inf) limit (2026-10-18 evening)
-- Long horizon series (spec_long.py, x_K=0.6, Ks=60) validated: D=4 agrees with standard kc23 to 3e-9; kc31 vs kc23 at D=8: 5e-9,
-  at D=16.3: 1.1e-8; x_K=0.5/Ks=90 vs x_K=0.6 Delta agree to 1.2e-8 (D=14) and 1e-10 (D=17.3). Scan stopped at D=18.2 (residual
-  floor ~1e-9 in junk directions; Delta unaffected).
-- Delta levels off: Delta = L + a/n + b/n^1.5 + c/n^2 (no n^-1/2 term; free quartic gives its coefficient -0.14) fits D>=8 to ~1e-6;
-  L = 1.6346 (D>=8), 1.6343 (D>=10), 1.6348 (D>=12), 1.63-1.64 with one more term; a ~ 12.2. Local exponent of Delta peaked 0.259 at
-  D~7 and falls to 0.195 at D=18. Contradicts the expectation Delta -> 0. Plot: delta_graph.png.
-- gamma above D~14 is NOT reliable yet: determinant roots and regularised sigma_min dips differ between x_K=0.6 and 0.5 by
-  delta-lambda ~ 0.004 at D=14 (gamma ~1e-3); gamma non-monotonic beyond D~17. Junk near-null directions contaminate det M(lambda).
-- formula_zoo.py: no standard family extrapolates gamma (D<=11 -> 11..17.4) better than ~3e-4, Delta worse when D<4 included.
+- Long horizon series (spec_long.py, x_K=0.6, Ks=60) validated: D=4 agrees with standard kc23 to 3e-9; kc31 vs kc23 at
+  D=8: 5e-9, at D=16.3: 1.1e-8; x_K=0.5/Ks=90 vs x_K=0.6 Delta agree to 1.2e-8 (D=14) and 1e-10 (D=17.3). Scan stopped
+  at D=18.2 (residual floor ~1e-9 in junk directions; Delta unaffected).
+- Delta levels off: Delta = L + a/n + b/n^1.5 + c/n^2 (no n^-1/2 term; free quartic gives its coefficient -0.14) fits
+  D>=8 to ~1e-6; L = 1.6346 (D>=8), 1.6343 (D>=10), 1.6348 (D>=12), 1.63-1.64 with one more term; a ~ 12.2. Local
+  exponent of Delta peaked 0.259 at D~7 and falls to 0.195 at D=18. Contradicts the expectation Delta -> 0. Plot:
+  delta_graph.png.
+- gamma above D~14 is NOT reliable yet: determinant roots and regularised sigma_min dips differ between x_K=0.6 and 0.5
+  by delta-lambda ~ 0.004 at D=14 (gamma ~1e-3); gamma non-monotonic beyond D~17. Junk near-null directions contaminate
+  det M(lambda).
+- formula_zoo.py: no standard family extrapolates gamma (D<=11 -> 11..17.4) better than ~3e-4, Delta worse when D<4
+  included.
 
 ## Jacobian accuracy fix (2026-10-18 night)
 - The residual floor above D~17 was a solver artefact: the central-difference Jacobian (eps=3e-7) of the horizon-series
-  block has error ~ eps^2 * F''' ~ 6 (|J|~1.6e4) at D=19.8 (interior blocks fine at 1e-8). Function noise is only ~2e-12.
-- Fix: complex-step derivative of the SSH-series block (spec_c.horizon_block_cs / jacobian_cs; _D_unit, trunc, phys, spec
-  wrapped to act on Re/Im separately) + chord-corrected LM (spec_c.lm_svd2: one SVD per Jacobian, damping grid, up to 3 chord
-  corrections per trial).  D=19.846: |F| 6e-9 -> 6e-13 in 3 Jacobians.
+  block has error ~ eps^2 * F''' ~ 6 (|J|~1.6e4) at D=19.8 (interior blocks fine at 1e-8). Function noise is only
+  ~2e-12.
+- Fix: complex-step derivative of the SSH-series block (spec_c.horizon_block_cs / jacobian_cs; _D_unit, trunc, phys,
+  spec wrapped to act on Re/Im separately) + chord-corrected LM (spec_c.lm_svd2: one SVD per Jacobian, damping grid, up
+  to 3 chord corrections per trial).  D=19.846: |F| 6e-9 -> 6e-13 in 3 Jacobians.
 - Consequence: old scan Delta values at D>~18 were off by up to ~1e-5 (D=19.846: old 2.115439137, converged 2.115425952;
   x_K=0.5/Ks=90 converged 2.115425924, setups agree to 3e-8).
 - Near-null structure at D~20: profile harmonics k=3,5,7,... are weakly determined (sigma/smax 1e-9, 3e-11, 1e-12, ...),
   i.e. the shape is fixed only by the exponentially weak horizon condition; Delta direction sigma ~2e-7 relative.
 - Same horizon-block FD error affects the mode matrix (eps=1e-6, error ~70!) -> explains unreliable gamma above D~14.
-  spec_c.mode_matrix_cs replaces the horizon block by complex step. D=8 check: sign change and sigma_min dip at 2.2385-2.2390.
+  spec_c.mode_matrix_cs replaces the horizon block by complex step. D=8 check: sign change and sigma_min dip at
+  2.2385-2.2390.
 
 ## Speed (2026-10-18 evening)
-- Profile: one residual = ~160k numpy calls on 72-point arrays; Python dispatch dominates (batch of 100 costs 9x less per
-  point than single calls). numpy/OpenBLAS already SIMD (Haswell kernels) -- SIMD is not the bottleneck.
+- Profile: one residual = ~160k numpy calls on 72-point arrays; Python dispatch dominates (batch of 100 costs 9x less
+  per point than single calls). numpy/OpenBLAS already SIMD (Haswell kernels) -- SIMD is not the bottleneck.
 - fast.py (fast.install()): SSH series O(K^3)->O(K^2) (cached A^2, P^2+M^2, tau-derivatives; einsum Cauchy products),
-  batched periodic solves, tau-derivative and truncation as dense 72x72 GEMMs. Verified: F at solution identical to 7e-17,
-  J to 2e-14 relative. jacobian_cs 9.1s -> 4.4s, batched F 2.1x.
+  batched periodic solves, tau-derivative and truncation as dense 72x72 GEMMs. Verified: F at solution identical to
+  7e-17, J to 2e-14 relative. jacobian_cs 9.1s -> 4.4s, batched F 2.1x.
 - fast.lm_svd3: all damping trials and chord corrections batched; stops on stagnation. Scan step D=19.85->20.15:
   converged to 1.5e-11 in 2 Jacobians / 48 s total (old solver: >1 h without finishing).
-- Porting pitfall (my bug in fast.py, fixed before use): in the m-step the P+M sum must include the freshly computed P[K].
+- Porting pitfall (my bug in fast.py, fixed before use): in the m-step the P+M sum must include the freshly computed
+  P[K].
 - Seed 19.489 re-solved: Delta differs by 5e-9 between two converged runs at |F|~1e-11 -> Delta noise ~5e-9 there.
 
 ## D>26: the asymptotic fit breaks (2026-10-18 late)
@@ -131,7 +142,8 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
   extremely sensitive to the horizon data: quadratic predictor |F|~0.2, cubic ~1e-2, constant 1e12).
 - Fits Delta_inf + sum c_k n^-k/2 made on D<=24-27 miss D>27 by up to 4-7e-4 (smooth, growing). Local exponent
   q=-dlnDelta/dln n: slope dq/dln n steady -0.093 for D=17-25, then decays to ~-0.03 at D=30-31 (q flattening ~0.145).
-  g=n^2|dDelta/dn| accelerates again after D~27 (7.59 at 26 -> 8.20 at 30.85). c0_min (centre lapse ratio) peaks at D~26.4.
+  g=n^2|dDelta/dn| accelerates again after D~27 (7.59 at 26 -> 8.20 at 30.85). c0_min (centre lapse ratio) peaks at
+  D~26.4.
 - Numerical checks at D=30.05 (Delta changes): Ks 60->90->120: <1e-10; RK4 steps x2, x4: 2e-10; kc 23->31: 9.5e-8;
   stripping centre high-harmonic junk: ~5e-6; matching x_K 0.6->0.7: -1.2e-5 (x_K=0.7 converges to |F|=2e-10).
   All << 4e-4: the bend is not a resolution artefact of these kinds.
@@ -208,23 +220,24 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
 ## NE scans and the junk ambiguity (2026-10-18, ~23:20)
 - scan_ne.py runs: re-solve of all stored seeds (D = 7.75-23.3) and continuation with NE (x_K = 0.6 from 23.3, x_K = 0.7
   from 24.0), ~15 s per point, gamma per point. LM pre-solve needed for continuation predictors (|F| ~ 1e-2).
-- Below D ~ 17.5 NE agrees with the old data to 1e-13. Above, the old values were higher by 1e-6 (D = 18) to 1.2e-5 (D = 23).
-- BUT the NE answer is not unique either: at D = 23.038 (x_K = 0.7) NE from the seed gives Delta 2.0546921187 (|F| 9e-14,
-  junk 1e-14), LM then NE gives 2.0546996221 (|F| 1.2e-12, junk 1.1e-12). junk_delta.py: the two differ by 0.097 in the 16
-  junk directions (centre p harmonics k ~ 7-19, changes 1e-2..5e-2), 5e-4 in the weak ones. Junk coordinates move F by
-  only ~1e-12 but move Delta by 7.5e-6: Delta resolution needs junk residual << 1e-14.
+- Below D ~ 17.5 NE agrees with the old data to 1e-13. Above, the old values were higher by 1e-6 (D = 18) to 1.2e-5 (D =
+  23).
+- BUT the NE answer is not unique either: at D = 23.038 (x_K = 0.7) NE from the seed gives Delta 2.0546921187 (|F|
+  9e-14, junk 1e-14), LM then NE gives 2.0546996221 (|F| 1.2e-12, junk 1.1e-12). junk_delta.py: the two differ by 0.097
+  in the 16 junk directions (centre p harmonics k ~ 7-19, changes 1e-2..5e-2), 5e-4 in the weak ones. Junk coordinates
+  move F by only ~1e-12 but move Delta by 7.5e-6: Delta resolution needs junk residual << 1e-14.
 - ne_dd.py (double-double z and residual, DD central differences for J V_o in the 22 weak+junk directions, Schur
   complement): strong residual -> 1e-25..1e-28, but the outer Newton step does not reduce the junk residual (1.0e-14 and
   1.1e-12 stay); Delta of the second moves only to 2.0546984. Open.
-- x_K = 0.7 minus x_K = 0.6 (both NE continuation, cmp_setups.py): +8e-6 (D = 23) .. +1.6e-5 (24.5); gamma -1e-6 .. -2e-6.
-  This spread is the current error bar on Delta above D ~ 18.
+- x_K = 0.7 minus x_K = 0.6 (both NE continuation, cmp_setups.py): +8e-6 (D = 23) .. +1.6e-5 (24.5); gamma -1e-6 ..
+  -2e-6. This spread is the current error bar on Delta above D ~ 18.
 
 ## Junk sector: what it is not (2026-10-19, ~00:10)
 - Matching at x_K = 0.4 with Ks = 150 (xk04_dbg.py, D = 23.04): the x_K = 0.6 NE solution leaves 2.2e-6 in the series
   block (singular content seen ~150x more strongly at u = 0.6), but the junk band of J does NOT move (smallest s/smax
-  still 2e-14 .. 2e-18; weak band slightly lifted to 1e-10 .. 2e-11). Also the horizon series is not converged at u = 0.6
-  with 150 terms: |c_k| u^k = 5e-11 at k = 150 (ratio ~0.886 per term, radius ~0.68), would need Ks ~ 260.
-  So the junk is not controlled by the strength of horizon regularity; x_K = 0.4 is not the fix.
+  still 2e-14 .. 2e-18; weak band slightly lifted to 1e-10 .. 2e-11). Also the horizon series is not converged at u =
+  0.6 with 150 terms: |c_k| u^k = 5e-11 at k = 150 (ratio ~0.886 per term, radius ~0.68), would need Ks ~ 260. So the
+  junk is not controlled by the strength of horizon regularity; x_K = 0.4 is not the fix.
 - mode_spectrum.py (D = 23.04): the smallest singular values of M(lambda) are 1e-17..1e-18 relative for EVERY real
   lambda in [-3, 0.3]: no isolated weakly damped modes; the near-null sector is lambda-independent (high-k sector,
   where d/dtau ~ i k omega >> lambda). Origin still open (candidates: centre-regular and horizon-regular high-k
@@ -266,12 +279,12 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
   17.2, 3e-8 above). Converge (chi2/dof 0.6-0.9) at degree 9-10: c0 = 1.64407-1.64409, c1 = 10.35, c2 ~ -47 (1/n);
   c0 stable for Dmax 25.5 / 29 / 32 and lower cuts 8-12 (1.6432-1.6445 across all variants). 1/sqrt(n) series unstable
   (half-integer powers not supported by the data).
-- Hold-out: the D <= 25.5 series predicts the kc 31 smoothed points at D = 28, 30, 32 to 1e-7..2e-7 (1/(D-1) series: 2e-8
-  at 28 and 30). Forcing Delta_inf = pi^2/6 (chi2/dof 1.0 on the fit range) misses by +6.6e-7, 1.7e-6, 3.6e-6; the
-  half-integer family (L = 1.6418) by -1.1e-6, -2.7e-6, -4.9e-6. Forcing 2pi/j11 or sqrt(e): chi2/dof 25-70.
-  => Delta_inf ~ 1.6441 (pending the x_K = 0.5 / 0.4 values above D = 26). c1/c0 = 6.295 (2 pi = 6.283).
-- gamma_series.py: gamma = g0 + c1/n + ... on D = 8..25.5 (Rust gamma below 17.2, NE above), hold-out kc 31 smoothed
-  D = 25.5..33: free g0 -> 0.4997..0.4998 (1/n, 1/(D-1)), with g0 = 1/2 fixed: c1 = -0.755 (-0.7550 1/n, -0.7552 1/(D-1)),
+- Hold-out: the D <= 25.5 series predicts the kc 31 smoothed points at D = 28, 30, 32 to 1e-7..2e-7 (1/(D-1) series:
+  2e-8 at 28 and 30). Forcing Delta_inf = pi^2/6 (chi2/dof 1.0 on the fit range) misses by +6.6e-7, 1.7e-6, 3.6e-6; the
+  half-integer family (L = 1.6418) by -1.1e-6, -2.7e-6, -4.9e-6. Forcing 2pi/j11 or sqrt(e): chi2/dof 25-70. =>
+  Delta_inf ~ 1.6441 (pending the x_K = 0.5 / 0.4 values above D = 26). c1/c0 = 6.295 (2 pi = 6.283).
+- gamma_series.py: gamma = g0 + c1/n + ... on D = 8..25.5 (Rust gamma below 17.2, NE above), hold-out kc 31 smoothed D =
+  25.5..33: free g0 -> 0.4997..0.4998 (1/n, 1/(D-1)), with g0 = 1/2 fixed: c1 = -0.755 (-0.7550 1/n, -0.7552 1/(D-1)),
   c2 ~ +9, c3 ~ -120; hold-out max 1.1e-7..1.5e-7. Forcing c1 = -3/4 makes the hold-out worse (1-2e-6).
 - pade_fit.py (rational in x = 1/n, fit D = 8..25.5): Delta [4/3]: Delta_inf = 1.643883, fit rms 2e-8, hold-out max
   2.1e-7; [3/3]: 1.644131 (hold-out 2.6e-6). gamma [3/3]: gamma_inf = 0.499995, fit rms 1e-9, hold-out 1.6e-7.
@@ -290,9 +303,9 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
   Delta = 2.0304571464.
 
 ## The horizon series' radius shrinks with D (2026-10-19, ~01:30)
-- Radius of convergence (in u = 1 - x) of the regular horizon series, from coefficient growth (k = 60..160), the same for
-  every tau-harmonic (so a property of the solution): 0.70 (D = 23), 0.60 (25.7), 0.47 (30.1), 0.49 (33.1), 0.43 (36.0);
-  roughly r ~ 2.5 / sqrt(n) above D ~ 30 (a near-horizon layer of width ~ n^-1/2).
+- Radius of convergence (in u = 1 - x) of the regular horizon series, from coefficient growth (k = 60..160), the same
+  for every tau-harmonic (so a property of the solution): 0.70 (D = 23), 0.60 (25.7), 0.47 (30.1), 0.49 (33.1), 0.43
+  (36.0); roughly r ~ 2.5 / sqrt(n) above D ~ 30 (a near-horizon layer of width ~ n^-1/2).
 - Consequences: x_K = 0.4 (u = 0.6) is outside the radius above D ~ 25.5, x_K = 0.5 above ~29 (at D = 34 the x_K = 0.5
   residual from the x_K = 0.6 solution is 6e3), and x_K = 0.6 (u = 0.4) approaches it by D ~ 36 (u/r = 0.92): this is
   why the kc 31 smoothed x_K = 0.6 scan departs from the D <= 25.5 series above D ~ 32 (-1e-6 at 34, -4e-6 at 36) and
@@ -301,20 +314,21 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
   pointless above D ~ 25 / 29.
 
 ## RK step error (2026-10-19, ~01:30-02:00, cloud + local)
-- x_K 0.7 junk-solved at D = 29.326 vs J1 (x_K 0.6): RK x1 -7.9e-6, x2 -3.7e-7 (consistent with h^4), x4 -1.0e-5 but with
-  junk 2e-13 (unconverged, spoiled). Local runner T1 is settling it (RK 1, 2, 3, 4, 6, junk <= 1e-15). Option NE_RK.
+- x_K 0.7 junk-solved at D = 29.326 vs J1 (x_K 0.6): RK x1 -7.9e-6, x2 -3.7e-7 (consistent with h^4), x4 -1.0e-5 but
+  with junk 2e-13 (unconverged, spoiled). Local runner T1 is settling it (RK 1, 2, 3, 4, 6, junk <= 1e-15). Option
+  NE_RK.
 - RK x2 re-solve of the fit set D = 7.75-17.3 (x_K 0.6, kc 23): RK2 - RK1 oscillates +-2e-8 with D (period ~4 in D: the
   ceil() in freeze_steps). RK2 data are smooth: series fits D = 8-17.3 to rms 1e-9 (1/n) and 2e-10 (1/(D-1)), 3e-11 with
   D >= 10 and Richardson (RK2 + (RK2 - RK1)/15).
 - Limit from the step-converged D <= 17.3 data alone, across variables 1/D, 1/(D-1), 1/(D-3/2), 1/n and cuts D >= 8-11:
-  1.6441-1.6450 (1/D lowest, 1/n highest): Delta_inf = 1.6446 +- 0.0004; pi^2/6 inside again. The earlier 1.6441 used RK x1
-  data to 25.5. Step-converged D = 17-30.5 data (cloud: 17-25.5 RK2 junk-solved; local T4: 25.5-30.5) will narrow it.
+  1.6441-1.6450 (1/D lowest, 1/n highest): Delta_inf = 1.6446 +- 0.0004; pi^2/6 inside again. The earlier 1.6441 used RK
+  x1 data to 25.5. Step-converged D = 17-30.5 data (cloud: 17-25.5 RK2 junk-solved; local T4: 25.5-30.5) will narrow it.
 - CORRECTION (02:20): the "1.6446 +- 0.0004 / pi^2/6 inside" numbers above came from unscaled Vandermonde fits of degree
   7-10 (x ~ 0.05-0.17, so x^10 ~ 1e-13), which lose ~1e-9 and made the limit wander. refit_rk.py, series_factory.py and
-  constr_test.py now fit in x / max(x). On the step-converged set D = 8-22.4 (RK x2 + Richardson; RK x2 junk-solved above
-  17.2): fit rms 2e-11 (D >= 10), limit 1.64389-1.64407 for x = 1/D, 1/(D-1), 1/n. Forcing pi^2/6 raises the rms 3-13x
-  (6.9e-11 .. 2.6e-10); forcing 1.6440 does not (2.1-2.2e-11). D <= 17.3 alone does not constrain the limit at degree 10.
-  => Delta_inf = 1.6440 +- 0.0002; pi^2/6 disfavored. Step-converged D = 22.4-30.5 still to come.
+  constr_test.py now fit in x / max(x). On the step-converged set D = 8-22.4 (RK x2 + Richardson; RK x2 junk-solved
+  above 17.2): fit rms 2e-11 (D >= 10), limit 1.64389-1.64407 for x = 1/D, 1/(D-1), 1/n. Forcing pi^2/6 raises the rms
+  3-13x (6.9e-11 .. 2.6e-10); forcing 1.6440 does not (2.1-2.2e-11). D <= 17.3 alone does not constrain the limit at
+  degree 10. => Delta_inf = 1.6440 +- 0.0002; pi^2/6 disfavored. Step-converged D = 22.4-30.5 still to come.
 
 ## Step-converged fit to D = 30 (2026-10-19, ~04:30)
 - Data: x_K 0.6 RK x2 (Richardson with RK x1 where available; junk-solved above 17.2): cloud D = 8-24.5, local T4
@@ -327,11 +341,11 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
 - gamma on the same points (D >= 10): free gamma_inf = 0.49995-0.50016; with gamma_inf = 1/2 the 1/D coefficient is
   -0.7577 +- 0.0005.
 - Precision floor at D ~ 29 (local T1 + DD test): two x_K 0.7 RK x4 junk-solved fixed points 1.5e-7 apart in Delta
-  (1.9718774140 J1 lineage, 1.9718773020 long7 lineage). Smaller junk-Jacobian steps (h = 1e-3) walk one onto the
-  other (RK x6 h = 1e-3: 1.9718774115). With double-double z and residual (ne_dd) the strong residual drops to 1e-25..1e-28
+  (1.9718774140 J1 lineage, 1.9718773020 long7 lineage). Smaller junk-Jacobian steps (h = 1e-3) walk one onto the other
+  (RK x6 h = 1e-3: 1.9718774115). With double-double z and residual (ne_dd) the strong residual drops to 1e-25..1e-28
   but the weak+junk residual stays at ~1.5e-15 and neither point moves: a nonlinear valley flat to ~1.5e-15 along which
-  Delta varies by >= 1.1e-7. ~1e-7 is the intrinsic precision of this discretisation at D ~ 29. Runs from here use
-  NE_RK = 3 and NE_JUNK_H = 1e-3 (cloud D 30-45, local T2 D 23-31).
+  Delta varies by >= 1.1e-7. ~1e-7 is the intrinsic precision of this discretisation at D ~ 29. Runs from here use NE_RK
+  = 3 and NE_JUNK_H = 1e-3 (cloud D 30-45, local T2 D 23-31).
 
 ## The junk stall above D ~ 27-31 and its fix (2026-10-19, ~06:00-08:05, cloud + local)
 - Symptom: the junk solve (finite-difference Gauss-Newton, steps 1e-2, 3e-3, 1e-3) stalls at junk 1.7-4e-14 and takes
@@ -405,8 +419,9 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
 - So Delta_inf = 1.64395 +- 0.00008 holds under analyticity in 1/D at D = infinity (natural: no other scale in the
   large-D expansion, only the D ~ -9 pole in the data; not proven: the period is selected beyond all orders, and EEG
   argue Delta -> 0). The candidate exclusions are conditional on it. plot_extrapolation.py / extrapolation.svg.
-- Influence function of the forced-limit fits (power series): forced - free = (candidate - free limit) h(D), h ~ 1e-7 for
-  D <= 22, ~1e-5 at 24-28 (error bars step up at 22 and 29.5), h(30) 7.5e-5, h(40) 3.8e-3, h(100) 0.17, h(1000) 0.85.
+- Influence function of the forced-limit fits (power series): forced - free = (candidate - free limit) h(D), h ~ 1e-7
+  for D <= 22, ~1e-5 at 24-28 (error bars step up at 22 and 29.5), h(30) 7.5e-5, h(40) 3.8e-3, h(100) 0.17, h(1000)
+  0.85.
 
 ## Towards the D -> infinity problem (2026-10-19, ~13:00-14:30)
 - Amplitude scaling (scratch/largeD_amp.py, centre value B = c q / x at x = 0.02 of the converged solutions): the first
@@ -488,8 +503,8 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
   accepted by the Delta-correction rule) sit 1-9e-15 off their neighbours (dd_fits_mp.py --clean drops them); the
   kfreeze-13 points 35.35-37 carry the cut's truncation, 4.6e-15 at 35.35 decaying to ~0 by 37. After cleaning, fits
   reach 3.5-4e-15.
-- Fits (dd_fits_mp.py, Chebyshev basis at 60 digits), fitted on 10-37.5 (cleaned), error at the held-out D = 45.1:
-  1/D deg 16 +1.0e-12, deg 18 +2.5e-12, 1/n deg 18 +1.6e-12, n^-1/2 deg 20 +6.7e-12, D^-1/2 deg 20 -4.9e-12. Half-integer
+- Fits (dd_fits_mp.py, Chebyshev basis at 60 digits), fitted on 10-37.5 (cleaned), error at the held-out D = 45.1: 1/D
+  deg 16 +1.0e-12, deg 18 +2.5e-12, 1/n deg 18 +1.6e-12, n^-1/2 deg 20 +6.7e-12, D^-1/2 deg 20 -4.9e-12. Half-integer
   series limits are unstable (deg 20: 1.636 / 1.215; deg 24+: -100 and worse). Predictions D = 50: all within 1.3e-10
   (1.84165950301); D = 60: 1/D 1.80988946002-1.80988946011, n^-1/2 +5e-10, D^-1/2 -5e-9.
 - All cleaned points 10-45.3: 1/D and 1/n deg 16-20 limits 1.64389375-1.64389393 -> Delta_inf = 1.6438938 +- 2e-7
@@ -568,16 +583,16 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
   claims and the nonlinear late-order singulant.
 - Fork A (inner problem): xi = x/sqrt(n) gives I1-I3 (README), n-free; the inner series reproduces the outer top-degree
   coefficients to 2e-13 (orders 1-10). Linear: 2F0(a, b; ; 2 xi^2); C(n,s) = -2 pi i 2^(-s-1/2)/(Gamma(a)Gamma(b))
-  (n+1)^(s+1/2) e^(-i pi lambda)(1 + O(s^2/n)) (ratio 1.00014 at n = 1e5); Dingle constant of the linear late orders
-  K = e^(-i pi(1+s)) 2^(-s-1/2)/(Gamma(a)Gamma(b)) verified to 6e-4 (x = 0.9), 1e-3 (0.95) after Richardson; g = -(s+1/2)
+  (n+1)^(s+1/2) e^(-i pi lambda)(1 + O(s^2/n)) (ratio 1.00014 at n = 1e5); Dingle constant of the linear late orders K =
+  e^(-i pi(1+s)) 2^(-s-1/2)/(Gamma(a)Gamma(b)) verified to 6e-4 (x = 0.9), 1e-3 (0.95) after Richardson; g = -(s+1/2)
   exact. Im theta = -pi omega remark withdrawn (branch bookkeeping). With gravity: inner series growth dominated by high
   harmonics (ratio/j 6.8 -> 4.2), harmonic-1 fast constant below double-precision floor; one-harmonic Galerkin hints at
   +-omega mixing. Fork A continues: direct multiplier with gravity (lateral solutions / Borel-Pade).
 - Fork B (checks): Prop 3 transport re-derived in sympy with db, dc (enter at eps^3/2) - exact; full-background check
   n*err 62 -> 51.7. Local exponent formula verified (c_x(1) = G(1) to 1.7e-14 on DD states); n<G(1)>/2 = 2.04..2.96 vs
   <F^2> 6.16..4.42 at D = 20..60, both extrapolate to ~3.70. Proposition 4 (README): exact pole sum of the linear late
-  orders (1e-49..1e-91), Poisson summation gives the singulant tower Phi + i pi (l + 1/2) and g = -(s+1/2); weights
-  1 : 1.6e-4 : 1e-14 at x = 0.5. Truncated series vs exact inside x < 1: no fast mode (4e-40 vs 7e-21 at x = 0.9, n = 60).
+  orders (1e-49..1e-91), Poisson summation gives the singulant tower Phi + i pi (l + 1/2) and g = -(s+1/2); weights 1 :
+  1.6e-4 : 1e-14 at x = 0.5. Truncated series vs exact inside x < 1: no fast mode (4e-40 vs 7e-21 at x = 0.9, n = 60).
   Nonlinear late orders: rate x-independent (7-8.5 at x = 0.25..1), dominant harmonic ~0.55 k: free-data divergence, not
   a heat-type (x-dependent) singulant - that hypothesis refuted.
 

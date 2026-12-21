@@ -23,12 +23,12 @@ number types, and why their precision has to grow with D.
   ([Below D = 4](README.md#below-d--4-and-the-limit-d--3)).
 - **The continuation in D** runs with a quad-double corrector from D 74 to 214.5. There the quad-double floor rises
   above 10⁻²⁸, and an octo-double corrector carries it to 259.899, below the fold of the discrete system at D* = 259.90.
-- **Full solves** of the whole system at one D each run from D = 74 to 5×10⁴ ([Values](README.md#values)), and replace the
-  continuation's rows except 31 at D = 166 to 215.13.
-- **The error panel** shows each row's err: a change of resolution, a fit spread, a gap between pins or starts, or
-  the weak pivot near the fold. Each is an estimate, not a bound, and the weak pivot's rises to 1.5 at the fold. The full system has no fold there (a full
-  solve at D = 259.903, 3×10⁻⁴ below D*, is smooth; [findings](findings.csv) F458), and from D = 253.07 the table holds
-  full solves and the ladder fit in place of the chain's weak rows.
+- **Full solves** of the whole system at one D each run from D = 74 to 5×10⁴ ([Values](README.md#values)), and replace
+  the continuation's rows except 31 at D = 166 to 215.13.
+- **The error panel** shows each row's err: a change of resolution, a fit spread, a gap between pins or starts, or the
+  weak pivot near the fold. Each is an estimate, not a bound, and the weak pivot's rises to 1.5 at the fold. The full
+  system has no fold there (a full solve at D = 259.903, 3×10⁻⁴ below D*, is smooth; [findings](findings.csv) F458), and
+  from D = 253.07 the table holds full solves and the ladder fit in place of the chain's weak rows.
 
 ## Checks of the solver (`hp/`)
 

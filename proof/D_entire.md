@@ -8,9 +8,9 @@ them so. Section 6 replaces the late-order fit by an exact telescoping formula a
 studies the Borel arc behind the exponential type.
 
 
-*Note added: a planted-truth test ([notes/PLANTED_SELECTION.md](../notes/PLANTED_SELECTION.md)) finds that the factored series G
-is biased high by 2.6–6.4×10⁻⁴ on functions of this class at twelve orders, and that twelve coefficients do not exclude
-further zeros within |x| ≈ 9; a converged σ₁₃ (to about 10⁻¹⁰) is needed.*
+*Note added: a planted-truth test ([notes/PLANTED_SELECTION.md](../notes/PLANTED_SELECTION.md)) finds that the factored
+series G is biased high by 2.6–6.4×10⁻⁴ on functions of this class at twelve orders, and that twelve coefficients do not
+exclude further zeros within |x| ≈ 9; a converged σ₁₃ (to about 10⁻¹⁰) is needed.*
 ## Summary
 
 - **S₁ is (numerically) an entire function of exponential type in x = A².** The ratios obey
@@ -53,11 +53,11 @@ The fit window is k = 6–11 and the law holds there. Past k ≈ 12 it drifts: t
 `solver/inner_amp/scan45J1500/sigF_w1.0000_K45_J1500_p1280.json`). So 1.675 is an effective type at intermediate k, not
 a limit, and the far end of the Borel support lies past it (section 7.4).
 
-A constant increment means k!σ_k grows like κ⋆^k times a power, so |σ_k| ≈ C|κ⋆|^k/Γ(k + β): S₁ is entire of order
-1 and type ≈ 1.67 in x (≈ 6.7 in h = ⟨F²⟩/2 ≈ x/4). By the Pólya representation, an entire function of exponential type is a
-Laplace transform of its Borel transform B(t) = Σ k!σ_k t^{−k−1} around the conjugate indicator diagram, whose
-singular support here is the arc found by Prony (m = 3, 4, 5 terms: residuals 8×10⁻⁴, 1×10⁻⁵, 3×10⁻⁸; the exponents
-shift and multiply as m grows, which is the signature of a continuous density, not of a finite sum).
+A constant increment means k!σ_k grows like κ⋆^k times a power, so |σ_k| ≈ C|κ⋆|^k/Γ(k + β): S₁ is entire of order 1 and
+type ≈ 1.67 in x (≈ 6.7 in h = ⟨F²⟩/2 ≈ x/4). By the Pólya representation, an entire function of exponential type is a
+Laplace transform of its Borel transform B(t) = Σ k!σ_k t^{−k−1} around the conjugate indicator diagram, whose singular
+support here is the arc found by Prony (m = 3, 4, 5 terms: residuals 8×10⁻⁴, 1×10⁻⁵, 3×10⁻⁸; the exponents shift and
+multiply as m grows, which is the signature of a continuous density, not of a finite sum).
 
 Where the type comes from is not settled. In the recursion, the amplitude enters products polynomially, which by
 itself would give a finite radius, not 1/k!. The 1/k! must come from the amplitude entering exponents: the fast
@@ -85,8 +85,8 @@ Terms of G₁₂ at x₀: 1.0, 1.1, 0.83, 0.76, 0.40, 0.23, 0.12, 0.038, 0.024, 
 
 Two equivalent formulations.
 
-- **Rouché in x at fixed ω.** On the circle |x − x₀| = ρ, the minimum of |G₁₂| is 5.7×10⁻⁵ (ρ = 0.001), 5.7×10⁻⁴
-  (ρ = 0.01) and 5.6×10⁻³ (ρ = 0.1). If the coefficient errors plus the tail are below that on the circle, G has exactly one
+- **Rouché in x at fixed ω.** On the circle |x − x₀| = ρ, the minimum of |G₁₂| is 5.7×10⁻⁵ (ρ = 0.001), 5.7×10⁻⁴ (ρ =
+  0.01) and 5.6×10⁻³ (ρ = 0.1). If the coefficient errors plus the tail are below that on the circle, G has exactly one
   zero inside it.
 - **Krawczyk or Miranda in (A, ω/ω∞)** for (Re G, Im G) = 0. The Jacobian at the zero, from the three ω scans with a
   common κ̄, is
@@ -116,9 +116,9 @@ the analytic selection theorem.
    enclosure. This is the Baldomá–Capiński–Guardia–Seara pattern applied order by order; K ≈ 14 orders and |ν| ≤ K
    harmonics.
 2. **The tail bound (the hard part).** Two ways:
-   - **Cauchy estimates on one circle.** If |G(x)| ≤ M for |x| = R, then |g_k| ≤ M/R^k for every k and the tail at x₀
-     is at most M (x₀/R)^{K+1}/(1 − x₀/R). With the observed type, R ≈ 15–20 and K = 12 give ≈ 2×10⁻³; K = 14 gives
-     ≈ 2×10⁻⁴. This needs a rigorous bound on the multiplier at complex amplitude |A| ≈ 4–4.5. For that, the tuned family
+   - **Cauchy estimates on one circle.** If |G(x)| ≤ M for |x| = R, then |g_k| ≤ M/R^k for every k and the tail at x₀ is
+     at most M (x₀/R)^{K+1}/(1 − x₀/R). With the observed type, R ≈ 15–20 and K = 12 give ≈ 2×10⁻³; K = 14 gives ≈
+     2×10⁻⁴. This needs a rigorous bound on the multiplier at complex amplitude |A| ≈ 4–4.5. For that, the tuned family
      and the inner solution must exist there. Whether they do is a nonlinear existence question; the observed type says
      yes for the series, but that is evidence, not proof.
    - **A representation proof of exponential type.** Find the path behind the arc (section 1) and write S₁(x) as a
@@ -161,8 +161,8 @@ $`s = i\omega`$, $`a = (1+s)/2`$, $`b = (2+s)/2`$, and
 a_j=\frac{(j+a)(j+b)}{j+1},\qquad T_j=\frac{(a)_j(b)_j}{j!}=\prod_{m\lt j}a_m,\qquad c_j=\frac{2j+2+s}{4(j+1)},\qquad K=\frac{1}{\Gamma(a)\Gamma(b)} .
 ```
 
-Order 1 is $`\tilde d^{(1)}_j=d_0T_j`$ with $`d_0=-i`$. The −1 harmonic is the complex conjugate: $`T^-_j=\overline{T_j}`$
-for real ω. At order 3 the two s-steps of the recursion combine into one first-order recursion,
+Order 1 is $`\tilde d^{(1)}_j=d_0T_j`$ with $`d_0=-i`$. The −1 harmonic is the complex conjugate:
+$`T^-_j=\overline{T_j}`$ for real ω. At order 3 the two s-steps of the recursion combine into one first-order recursion,
 
 ```math
 \tilde d^{(3)}_{j+1}=a_j\,\tilde d^{(3)}_j-b_j,\qquad b_j=c_j\,\mathcal S^s_j+\mathcal S^d_{j+1},\qquad
@@ -175,8 +175,9 @@ $`g^{[\nu]}_m`$ is the order-2 lapse coefficient, $`\tfrac{1}{8m}`$ times a conv
 recursion solves exactly in Darboux form, as the brief suggested: $`\tilde d^{(3)}_j=-T_j\sum_{i\lt j}b_i/T_{i+1}`$
 (here $`d_0=0`$ at order 3).
 
-The multiplier sequence of `AmpPar._ys` is $`R_j=\mathrm{base}_j\,(\tilde d^{(3)}_j+E_2\tilde d^{(1)}_j[-1])+h_2\,(\psi(a+j)+\psi(b+j))\,d_0K`$,
-with $`E_2=1/(8i\omega)`$ and $`h_2=1/4`$. Since $`\mathrm{base}_j\,T_j=K`$ exactly, it becomes
+The multiplier sequence of `AmpPar._ys` is
+$`R_j=\mathrm{base}_j\,(\tilde d^{(3)}_j+E_2\tilde d^{(1)}_j[-1])+h_2\,(\psi(a+j)+\psi(b+j))\,d_0K`$, with
+$`E_2=1/(8i\omega)`$ and $`h_2=1/4`$. Since $`\mathrm{base}_j\,T_j=K`$ exactly, it becomes
 
 ```math
 \frac{R_j}{K}=-\sum_{i\lt j}\frac{b_i}{T_{i+1}}+E_2\,d_0^-\,\rho_j+h_2\,d_0\,\bigl(\psi(a+j)+\psi(b+j)\bigr),\qquad \rho_j=\frac{T^-_j}{T_j},\quad |\rho_j|=1 .
@@ -215,20 +216,20 @@ The O(1/j) parts cancel exactly in two pairs:
 - In the −1 family, the i = 1 terms, +1/(8j) each, cancel the de-mixing, −1/(4j), through
   $`a^-_j-a_j=-i\omega(2j+\tfrac32)/(j+1)`$.
 
-Hence $`|\Delta R_j|=O(j^{-2})`$. This is why $`R_J`$ converges at all, at rate 1/J: an O(1/j) increment would make
-it drift like log J. Because
-$`\rho_j\sim j^{-2i\omega}`$ rotates, $`j^2|\Delta R_j/K|`$ oscillates. The measured values are 1.92, 2.48, 2.56,
-2.05 and 1.04 at j = 50, 100, 200, 400 and 800. They lie inside the predicted range $`|F_\infty|\pm|G_\infty|`$ = 0.06 to 2.63.
+Hence $`|\Delta R_j|=O(j^{-2})`$. This is why $`R_J`$ converges at all, at rate 1/J: an O(1/j) increment would make it
+drift like log J. Because $`\rho_j\sim j^{-2i\omega}`$ rotates, $`j^2|\Delta R_j/K|`$ oscillates. The measured values
+are 1.92, 2.48, 2.56, 2.05 and 1.04 at j = 50, 100, 200, 400 and 800. They lie inside the predicted range
+$`|F_\infty|\pm|G_\infty|`$ = 0.06 to 2.63.
 
 ### 6.3 The remainder bound (log-convexity)
 
 Let $`t_l=|T_l|=\prod_{m\lt l}r_m`$ with $`r_m=|a_m|`$. Two facts drive the bound.
 
-**$`r_m`$ is increasing for m ≥ 1 when ω² ≤ 20** (proved, `lean/DSS/DarbouxSigma.lean`, `r_mono`; this covers
-ω/ω∞ ∈ [0.99, 1.01]). It is not increasing from m = 0: at ω∞, $`r_0=4.26 > r_1=3.36`$. Nor for every ω: at ω = 6,
+**$`r_m`$ is increasing for m ≥ 1 when ω² ≤ 20** (proved, `lean/DSS/DarbouxSigma.lean`, `r_mono`; this covers ω/ω∞ ∈
+[0.99, 1.01]). It is not increasing from m = 0: at ω∞, $`r_0=4.26 > r_1=3.36`$. Nor for every ω: at ω = 6,
 $`r_1 > r_2`$. `remainder_sup` also checks it in arb at the ω it is run at, for $`m\le\lfloor\omega^2/2\rfloor+2`$;
-beyond that range, $`r_{m+1}\ge m+\tfrac32 > m+1+\omega^2/(4(m+1))\ge r_m`$. Hence $`t_l`$ is log-convex on l ≥ 1, and for every n
-the product $`t_lt_{n-l}`$ decreases from both ends toward the middle on $`1\le l\le n-1`$.
+beyond that range, $`r_{m+1}\ge m+\tfrac32 > m+1+\omega^2/(4(m+1))\ge r_m`$. Hence $`t_l`$ is log-convex on l ≥ 1, and
+for every n the product $`t_lt_{n-l}`$ decreases from both ends toward the middle on $`1\le l\le n-1`$.
 
 **Two consequences.**
 - For all i, $`|g^{[\nu]}_i|\le n_\nu(2+t_1)\,t_{i-1}/(8i)`$, where $`n_0=2`$ and $`n_2=1`$.
@@ -289,8 +290,8 @@ plus three ingredients:
 - the summation-by-parts identity, with its remainder bound;
 - the log-convexity remainder bound.
 
-The only inputs are the definitions of $`R_j`$, meaning the de-mixing constant $`E_2`$, the normalisation $`h_2`$ and the
-recursion, which are taken from `amp_flint` as the definition of the multiplier.
+The only inputs are the definitions of $`R_j`$, meaning the de-mixing constant $`E_2`$, the normalisation $`h_2`$ and
+the recursion, which are taken from `amp_flint` as the definition of the multiplier.
 
 **Not yet.** Uniformity in ω over a box is not done. With ω given as a ball, the enclosure is already useless at radius
 10⁻⁷ in ω/ω∞ ($`R_J`$ half-width 2×10³), and it is NaN at 10⁻⁵. The rectangular complex balls wrap through J
@@ -378,8 +379,9 @@ it, the computed σ_k cannot certify the tail. **No rigorous type bound was obta
 ### 7.3 Where the arc comes from: tested and open
 
 **Not the transport-exponent map.** $`u(\theta)=(\theta-\tfrac12\sin2\theta)/(2\omega)`$ is the lapse exponent
-$`\int y_1^2\,d\xi/(2\xi)`$ along the characteristics θ = ω log ξ + const of $`L=\xi^2\partial_\xi+\omega\xi\partial_\theta`$.
-Its range does not match the arc, in position or in ω-dependence. The far end would scale like 1/ω; it does not.
+$`\int y_1^2\,d\xi/(2\xi)`$ along the characteristics θ = ω log ξ + const of
+$`L=\xi^2\partial_\xi+\omega\xi\partial_\theta`$. Its range does not match the arc, in position or in ω-dependence. The
+far end would scale like 1/ω; it does not.
 
 **Not a single exponential factor.** The de-mixing factor $`e^{\Pi}`$ (Π ∝ x) and the finite part of the lapse exponent
 each give one point in the Borel plane, not a cut. By the Leibniz rule for alien derivatives, a factor
@@ -484,15 +486,16 @@ chord.
 - **The near end does not account for it (#689), and the zero factor accounts for its size only (#702).** On plants
   matched to σ₀–σ₁₂, a near-end exponent of ±0.25 or ±0.5, or #541's extrapolated near end, costs the κ⋆ twin 11–15
   terms, with χ ≤ 0.012 at 22 terms. The planted control on the exponent failed (17 terms where 19 were required), so
-  the real twins were not refitted with a changed near end. The plants' zero factor sits at x_ref = 7.400 at ω∞, and
-  the real series' own zero lies 5–7×10⁻³ from it at every node. With the zero there, located by fit or removed, the
-  real chord twin still needs all 23 terms at every node. But its misfit at 22 terms falls from 9×10⁴ to 256–430, and
-  with the zero located no 20-term twin exists near it (l2 at least 1490 times √23). With the zero located again
-  together with it, the far end at the ratio-law κ no longer lowers the misfit. So most of the misfit quoted above is the zero's offset, and what is left, a few hundred
-  error units, needs an ingredient the chord class with P0 and κ⋆ lacks (notes/PADE_FAR_END.md §13–14). The bullets
-  above compare twins whose zero factor sits at x_ref. #672's conclusion survives in all three classes with the zero
-  located in each or removed (#705: no stepped-arc or smooth-arc twin of 20 terms, l2 at 20 terms at least 1920 times
-  √23), and #684's in the chord class, but #667's margin for a set near P0 + κ⋆ does not (notes/PADE_FAR_END.md §14.7).
+  the real twins were not refitted with a changed near end. The plants' zero factor sits at x_ref = 7.400 at ω∞, and the
+  real series' own zero lies 5–7×10⁻³ from it at every node. With the zero there, located by fit or removed, the real
+  chord twin still needs all 23 terms at every node. But its misfit at 22 terms falls from 9×10⁴ to 256–430, and with
+  the zero located no 20-term twin exists near it (l2 at least 1490 times √23). With the zero located again together
+  with it, the far end at the ratio-law κ no longer lowers the misfit. So most of the misfit quoted above is the zero's
+  offset, and what is left, a few hundred error units, needs an ingredient the chord class with P0 and κ⋆ lacks
+  (notes/PADE_FAR_END.md §13–14). The bullets above compare twins whose zero factor sits at x_ref. #672's conclusion
+  survives in all three classes with the zero located in each or removed (#705: no stepped-arc or smooth-arc twin of 20
+  terms, l2 at 20 terms at least 1920 times √23), and #684's in the chord class, but #667's margin for a set near P0 +
+  κ⋆ does not (notes/PADE_FAR_END.md §14.7).
 - **With the zero in place, a set near P0 + κ⋆ gives two of the three features (#703).** #667's plants were rebuilt
   with their zero factor at the real series' located zero and judged against the real κ⋆ chord misfit there (402 at
   ω∞). 35 plants match both the approximants' scatter and that misfit, within a factor 10, at all three nodes. Each
@@ -516,8 +519,8 @@ chord.
   strength the tolerance is below the noise, as the plant's own poles move by 0.04–0.06 under noise at the measured
   errors, and the judge was validated only at strengths of σ₂₂ and above. So the pass fits the real series' noise draw,
   and locates nothing. Nothing passes at 30% of σ₂₂ or more (notes/PADE_FAR_END.md §18).
-- **The real poles reach the chord sooner than either plant.** At k = 10 the poles with s ≤ 0.71 lie within 0.015 of
-  the chord, and the last one, at s = 0.88, lies 0.074 from it, on the side away from the arc. J 1250 and J 1500 agree to
+- **The real poles reach the chord sooner than either plant.** At k = 10 the poles with s ≤ 0.71 lie within 0.015 of the
+  chord, and the last one, at s = 0.88, lies 0.074 from it, on the side away from the arc. J 1250 and J 1500 agree to
   0.03 in R. k = 11 is not determined by the data.
 - **A discrepancy with sections 1 and 7.1.** From k = 8 on, each real approximant has a pole past κ⋆, at
   1.355 + 1.051i, 1.407 + 1.061i and 1.457 + 1.069i for k = 8, 9 and 10. Their moduli are 1.715, 1.762 and 1.806. The

@@ -58,8 +58,8 @@ Contents
     lemma; `fixed_point_M.py` now checks the structural vanishing orders.
   - `hier.py` prints (B_ν, C_ν) only at intermediate iterates; `refine_zero_M.py` gives them at the final (A, ω).
   - The coords mutation of 6a is not caught at M = 1 (ρ₆ₐ = 0.12), on the pilot's state box at M = 3 (0.866), or on the
-    certificate's own state box at M = 3 (0.928 since #413; 1.058 with `acb_mat.inv`'s looser inverse, A_M_review.md F8).
-    It is caught at M = 5 (1.715). What guards the normalization is `lemma6_usys_M.py`'s test (c).
+    certificate's own state box at M = 3 (0.928 since #413; 1.058 with `acb_mat.inv`'s looser inverse, A_M_review.md
+    F8). It is caught at M = 5 (1.715). What guards the normalization is `lemma6_usys_M.py`'s test (c).
 
 ## 1. The M-harmonic setting
 
@@ -85,16 +85,16 @@ C' = \tfrac12\,[C\hat E] .
 Two structural facts organize everything below.
 
 - **The fast eigenvalue repeats across harmonics.** The only rank-one singular term is V/(2z²), the same scalar on every
-  V_μ. So the inverse operator of step (i), its domains, its kernel bounds and the rate a are exactly those of M = 1, and
-  so are the Stokes directions: every label has the same exponential $`e^{-1/(2z)}`$, the Borel singularities sit at the
-  same places, and y± are defined on the same sectors as at M = 1 ([C_selection.md](C_selection.md) Lemma B4(M)).
-  It is also why Costin's rank-one theorems do not apply as stated and Braaksma's theorem is the one cited.
+  V_μ. So the inverse operator of step (i), its domains, its kernel bounds and the rate a are exactly those of M = 1,
+  and so are the Stokes directions: every label has the same exponential $`e^{-1/(2z)}`$, the Borel singularities sit at
+  the same places, and y± are defined on the same sectors as at M = 1 ([C_selection.md](C_selection.md) Lemma B4(M)). It
+  is also why Costin's rank-one theorems do not apply as stated and Braaksma's theorem is the one cited.
 - **The labels enter only through s_μ = iμω in the O(1/z) terms.** The fast mode of label μ is
   $`e^{-1/(2z)}z^{-(3+2s_\mu)/2}`$ to leading order (times $`z^{\langle F^2\rangle}`$ with gravity), and
   $`\lvert z^{-s_\mu}\rvert = e^{\mu\omega\arg z}`$. On a ray from 0 this factor is the same at both ends of every
-  integral, so it cancels; on any other path it does not, and its size, up to $`e^{3\pi\lvert\mu\rvert\omega/4}`$ over the
-  sector, is the label weight (the $`e^{\pi\mu\omega/2}`$ of PROOF.md). Where the weights cannot be cancelled they are
-  carried as perturbations of size |s_μ| |z|, which grow like Mω.
+  integral, so it cancels; on any other path it does not, and its size, up to $`e^{3\pi\lvert\mu\rvert\omega/4}`$ over
+  the sector, is the label weight (the $`e^{\pi\mu\omega/2}`$ of PROOF.md). Where the weights cannot be cancelled they
+  are carried as perturbations of size |s_μ| |z|, which grow like Mω.
 
 The selection condition is y⁺ ≡ y⁻, equivalently that the (M + 1)/2 complex Stokes multipliers S_1, S_3, …, S_M all
 vanish: M + 1 real conditions on the M + 1 real parameters.
@@ -131,10 +131,10 @@ at N terms, N optimal at the centre of X. Suppose the computation of `fixed_poin
 - every coefficient of the residual numerators below its structural first nonzero order is a ball containing 0;
 - the integral operator T has weighted Lipschitz constant Λ < 1 on the ball of radius ρ, and ‖T(0)‖ + Λρ < ρ.
 
-Then for every x ∈ X, on the ray arg ξ = θ, 0 < |ξ| ≤ r₀, the truncated M-harmonic system has a solution
-Y = Y_N + η with ‖η‖ ≤ ρ, and it is the only one in that ball. Every solution with η = o(|z|^{k+1}) along the ray is this
-one, and the same holds on the conjugate ray. So y⁺ is the solution on arg ξ = θ and y⁻ the one on arg ξ = −θ. With
-`--sector=d` the same holds on every ray |arg ξ − θ| ≤ d, and the fixed points there form one analytic function.
+Then for every x ∈ X, on the ray arg ξ = θ, 0 < |ξ| ≤ r₀, the truncated M-harmonic system has a solution Y = Y_N + η
+with ‖η‖ ≤ ρ, and it is the only one in that ball. Every solution with η = o(|z|^{k+1}) along the ray is this one, and
+the same holds on the conjugate ray. So y⁺ is the solution on arg ξ = θ and y⁻ the one on arg ξ = −θ. With `--sector=d`
+the same holds on every ray |arg ξ − θ| ≤ d, and the fixed points there form one analytic function.
 
 ### 2.2 Proof
 
@@ -154,9 +154,9 @@ of the convolutions.
 **What is new: the fast row.** Two splittings are proved.
 
 *Plain* (the splitting of §4.4). The principal part is V/(2z²), the kernel is $`e^{1/(2t)-1/(2z)}`$, and on the ray
-$`\lvert e^{1/(2t)-1/(2z)}\rvert = e^{-a(1/\lvert t\rvert - 1/\lvert z\rvert)}`$. The label terms −(3 + 2s_μ)V/(2z) stay in
-Φ_v. Their Lipschitz entries are |3 + 2s_μ|/2 times the weighted bound of $`t^{k-1}`$, min(1/k, R/a). At M = 5,
-μ = ±5, |3 + 2s_μ|/2 = 19.1 and the entry is 0.48 at k = 40. That is why the plain contraction degrades with M (§2.4).
+$`\lvert e^{1/(2t)-1/(2z)}\rvert = e^{-a(1/\lvert t\rvert - 1/\lvert z\rvert)}`$. The label terms −(3 + 2s_μ)V/(2z) stay
+in Φ_v. Their Lipschitz entries are |3 + 2s_μ|/2 times the weighted bound of $`t^{k-1}`$, min(1/k, R/a). At M = 5, μ =
+±5, |3 + 2s_μ|/2 = 19.1 and the entry is 0.48 at k = 40. That is why the plain contraction degrades with M (§2.4).
 
 *Diag* (rays only). The principal part is V/(2z²) − (3 + 2s_μ)V/(2z). With
 
@@ -164,16 +164,18 @@ $`\lvert e^{1/(2t)-1/(2z)}\rvert = e^{-a(1/\lvert t\rvert - 1/\lvert z\rvert)}`$
 (2+s)\,Q + (1+s)\,W = (3+2s)\,V + (2+s)(1+s)\,P + (1+s)\,[(C-1)Q],
 ```
 
-the remainder is $`\Phi_v = \frac{[(C-1)Q] + [(C-1)W]}{2z^2} + \frac{-(2+s)(1+s)P - (1+s)[(C-1)Q] + [C\hat EP]}{2z} + \rho_v`$.
-The homogeneous solution is $`\varphi_\mu(z) = e^{-1/(2z)}z^{-(3+2s_\mu)/2}`$ (principal branch on the ray), and
+the remainder is
+$`\Phi_v = \frac{[(C-1)Q] + [(C-1)W]}{2z^2} + \frac{-(2+s)(1+s)P - (1+s)[(C-1)Q] + [C\hat EP]}{2z} + \rho_v`$. The
+homogeneous solution is $`\varphi_\mu(z) = e^{-1/(2z)}z^{-(3+2s_\mu)/2}`$ (principal branch on the ray), and
 
 ```math
 v(z) = \int_0^z K_\mu(t, z)\,\Phi_v(t)\,dt, \qquad K_\mu(t, z) = e^{\frac{1}{2t}-\frac{1}{2z}}\Big(\frac tz\Big)^{(3+2s_\mu)/2} .
 ```
 
 On a ray t/z = ϱ/r ∈ (0, 1] is real and positive, so $`\lvert(t/z)^{s_\mu}\rvert = 1`$ for every label when ω is real.
-(Over the complex Cauchy box that supplies the derivative columns, $`\lvert(t/z)^{(3+2s_\mu)/2}\rvert = (t/z)^{3/2 - \mu\,\mathrm{Im}\,\omega} \le 1`$
-needs $`\lvert\mu\,\mathrm{Im}\,\omega\rvert \le 3/2`$; at M = 3 it is at most 0.0115, A_M_review.md F3.) Then
+(Over the complex Cauchy box that supplies the derivative columns,
+$`\lvert(t/z)^{(3+2s_\mu)/2}\rvert = (t/z)^{3/2 - \mu\,\mathrm{Im}\,\omega} \le 1`$ needs
+$`\lvert\mu\,\mathrm{Im}\,\omega\rvert \le 3/2`$; at M = 3 it is at most 0.0115, A_M_review.md F3.) Then
 
 ```math
 \lvert K_\mu(t, z)\rvert = e^{-a\left(\frac1\varrho - \frac1r\right)}\Big(\frac\varrho r\Big)^{3/2} \le e^{-a\left(\frac1\varrho - \frac1r\right)} .
@@ -182,16 +184,17 @@ needs $`\lvert\mu\,\mathrm{Im}\,\omega\rvert \le 3/2`$; at M = 3 it is at most 0
 So both kernel bounds of §4.4 hold unchanged (∫ ≤ r^{m+2}/a for m ≥ −2, and ∫ ≤ r^{m+1}/(m+1) from |K| ≤ 1), and the
 label-dependent diagonal entries leave the Lipschitz matrix.
 
-- *Uniqueness.* A solution with η = o(r^k) satisfies the integral equation: $`\lvert\varphi_\mu(z)\rvert = e^{a/\lvert z\rvert}\lvert z\rvert^{-3/2}`$
-  grows faster than every power as z → 0 along the ray, so the homogeneous component must vanish. This is the
-  boundary-term argument of §4.4, with φ_μ in place of $`e^{-1/(2z)}`$.
+- *Uniqueness.* A solution with η = o(r^k) satisfies the integral equation:
+  $`\lvert\varphi_\mu(z)\rvert = e^{a/\lvert z\rvert}\lvert z\rvert^{-3/2}`$ grows faster than every power as z → 0
+  along the ray, so the homogeneous component must vanish. This is the boundary-term argument of §4.4, with φ_μ in place
+  of $`e^{-1/(2z)}`$.
 - *Sector.* The ray integrals from 0 are path-independent in the sector: $`K_\mu(t, z)\Phi_v(t)`$ is analytic in t there
   (one continuous branch of the power), and it decays as t → 0 because Re(1/t) → −∞ uniformly in the sector. This is
   the argument of §11.3, last paragraph. ∎
 
-The diag splitting is not valid on other paths. There $`\lvert(t/z)^{s_\mu}\rvert = e^{-\mu\omega(\arg t - \arg z)}`$, the label
-weight, which reaches $`e^{3\pi\lvert\mu\rvert\omega/4}`$ on the paths of lemma S. The code refuses to combine the diag
-splitting with lemma S's kernel bound (mutation `diagpath`, §8).
+The diag splitting is not valid on other paths. There $`\lvert(t/z)^{s_\mu}\rvert = e^{-\mu\omega(\arg t - \arg z)}`$,
+the label weight, which reaches $`e^{3\pi\lvert\mu\rvert\omega/4}`$ on the paths of lemma S. The code refuses to combine
+the diag splitting with lemma S's kernel bound (mutation `diagpath`, §8).
 
 ### 2.3 Start data with parameter derivatives
 
@@ -216,7 +219,8 @@ those components, valid over X. ω∞ = 2π/1.64389375, as in the solvers.
 
 ### 2.4 Results
 
-**M = 1 reproduces fixed_point.py** (`python3 fixed_point_M.py --check-m1`, exit status 0, `lemmas_M_runs/check_m1.log`):
+**M = 1 reproduces fixed_point.py** (`python3 fixed_point_M.py --check-m1`, exit status 0,
+`lemmas_M_runs/check_m1.log`):
 
 | | fixed_point.py | fixed_point_M.py at M = 1 |
 |---|---|---|
@@ -1208,9 +1212,10 @@ band then starts at a₁₆ = 26.52, not below 25.
 ## 6. Theorem A(M), conditional on the point certificate
 
 Let x̂ be a centre: the double-precision zero (§2.4), or the centre p̂ of another certificate (the excited zeros of
-§7.1). Let X_c be the box of the point certificate, and ξ₁ and ρ_arc its matching radius and arc radius. Assume the certificate passes along a path of the kind used in §11.2: the start ray at an angle
-θ ∈ [3π/8 − 0.2, 3π/8] from a radius r₀ ≤ 0.1, that ray out to ρ_arc ≤ 0.2, the arc |ξ| = ρ_arc to the real axis, and
-then (if ξ₁ > ρ_arc) the real axis to ξ₁.
+§7.1). Let X_c be the box of the point certificate, and ξ₁ and ρ_arc its matching radius and arc radius. Assume the
+certificate passes along a path of the kind used in §11.2: the start ray at an angle θ ∈ [3π/8 − 0.2, 3π/8] from a
+radius r₀ ≤ 0.1, that ray out to ρ_arc ≤ 0.2, the arc |ξ| = ρ_arc to the real axis, and then (if ξ₁ > ρ_arc) the real
+axis to ξ₁.
 
 **Theorem A(M) (conditional).** Assume Braaksma's theorem (Lemma B4(M)). Suppose the point certificate proves that
 x ↦ (J^path_{D,μ}(ξ₁; x))_{μ = 1, 3, …, M} has exactly one zero in X_c and that it is simple. Suppose further:
@@ -1220,9 +1225,10 @@ x ↦ (J^path_{D,μ}(ξ₁; x))_{μ = 1, 3, …, M} has exactly one zero in X_c 
   each (`start_cover_M2.py`);
 - (H1) X_c ⊂ X₆ = x̂ ± 10⁻⁶, the box over which lemma S(M), and with it lemma 6b₀(M), is proved (§3.3,
   `lemma6_sector_M.py --box=1e-6`, with `--x` for another centre);
-- (H2) X_c ⊂ X_b, the box of a complete 6b₁ covering run at its own centre (`lemma6b1_cover_M.py check`, with `--x`
-  for another centre), whose own run proves its start set by the old sector lemma: at M = 3, X_b = p̂ ± 1.1×10⁻⁹ (§5.3), certified; at M = 5, X_b is the ball of radius
-  10⁻¹⁸ + 2.19×10⁻²⁷ around p̂ cut at 39 decimals (§7, `theorem_A_sets_M.py`);
+- (H2) X_c ⊂ X_b, the box of a complete 6b₁ covering run at its own centre (`lemma6b1_cover_M.py check`, with `--x` for
+  another centre), whose own run proves its start set by the old sector lemma: at M = 3, X_b = p̂ ± 1.1×10⁻⁹ (§5.3),
+  certified; at M = 5, X_b is the ball of radius 10⁻¹⁸ + 2.19×10⁻²⁷ around p̂ cut at 39 decimals (§7,
+  `theorem_A_sets_M.py`);
 - (H3) lemma 6a(M) holds with B₁ the certificate's state box at ξ₁ over X_c, or over a box that contains X_c
   (`lemma6_jump_M.py --box=`). Its run proves
   lemma S(M) and the flat estimate over its own box, x̂ ± 10⁻⁶ at M = 3 and p̂ ± 10⁻⁶ at M = 5, which contains X_c.
@@ -1475,11 +1481,11 @@ fundamental zero, the status is *certified*. The trusted code is the fundamental
 They pass where they are loaded (Linux and macOS). Each box run depends on the last bits of its Lohner frames, the
 float64 matrices Q, and not on the working precision: at 384 bits the margins equal those at 256 to the printed digits
 (#1081). At the first zero every rerun passed: three machines, and six runs with the frames moved by one unit in the
-last place. The second zero's first certificate, on the box (10⁻¹², 10⁻¹²), passed on three machines but in only 2 of
-6 runs with the frames moved (smallest margin −0.774). Its certificate of record, on (10⁻¹³, 10⁻¹³), passes in 6 of 6
-such runs with every margin above +0.82. So its reruns reproduce it, and its zero enclosure is narrower: A in
-[3.52647305669571, 3.52647305669572], ω/ω∞ in [0.211497981391210, 0.211497981391221]. The review is notes/EXCITED_REVIEW_1079.md, with its checks in
-`solver/proof/review_1079/`; the Linux rerun is raw `I1079-dh610/`.
+last place. The second zero's first certificate, on the box (10⁻¹², 10⁻¹²), passed on three machines but in only 2 of 6
+runs with the frames moved (smallest margin −0.774). Its certificate of record, on (10⁻¹³, 10⁻¹³), passes in 6 of 6 such
+runs with every margin above +0.82. So its reruns reproduce it, and its zero enclosure is narrower: A in
+[3.52647305669571, 3.52647305669572], ω/ω∞ in [0.211497981391210, 0.211497981391221]. The review is
+notes/EXCITED_REVIEW_1079.md, with its checks in `solver/proof/review_1079/`; the Linux rerun is raw `I1079-dh610/`.
 
 Whether these zeros persist as M grows is not settled (#1080). The three earlier M = 3 candidates of #1020 did not
 (#1026, #1027).
@@ -1522,9 +1528,9 @@ of `python3 mutations_M.py`), `mutations_cover.log` (5) and `mutations_jump.log`
 - `cover_droprow_M3`, and with `--raw` the M = 5 pair `cover_check_M5` (passes) and `cover_droprow_M5` (fails at C8,
   b₁ = 392.76 < g₀ = 402), were added with C8's outer radius u₁ (§5.2) and run with `--only` (raw
   `I414-mac/mutations_c8.log`; §5.3).
-- `fp_series_M3`, `fp_series_M5` and `fp_cdrop_M3` were first seen *not* to fire. Without the structural vanishing check, the harness lowered the weight
-  exponent to fit the mutated polynomial and proved a weaker, true lemma about it. The check was added and the entry
-  rerun (§2.2).
+- `fp_series_M3`, `fp_series_M5` and `fp_cdrop_M3` were first seen *not* to fire. Without the structural vanishing
+  check, the harness lowered the weight exponent to fit the mutated polynomial and proved a weaker, true lemma about it.
+  The check was added and the entry rerun (§2.2).
 - `S_series_M3` fired only at a point until #865 (found on the Pi in #861). Over a box the residual numerators' lower
   coefficients need only contain 0, which wide balls always do, and the vanishing orders came from an unmutated centre
   run. `lemma_S_M` now runs the centre with the same series code and requires its identity checks over a box as well.

@@ -31,8 +31,8 @@ Notation:
 - G(x, t) = e^{−κ̄x} S₁/S₁⁽¹⁾ = e^{−κ̄x} Σ σ_k(t) xᵏ, with κ̄ = 1.05123 + 0.320662i fixed.
 - G_K is the truncation of G at xᴷ, with K = 22.
 
-**Statement (conditional).** Assume (H₀), (H_σ), (H_T) at the three nodes and (H_ω), as stated in section 2. Then S₁(A, ω)
-has exactly one zero with A real in the box
+**Statement (conditional).** Assume (H₀), (H_σ), (H_T) at the three nodes and (H_ω), as stated in section 2. Then S₁(A,
+ω) has exactly one zero with A real in the box
 
 ```math
 |A - 2.719205325327| \le 10^{-4},\qquad |w - 0.9999999925260| \le 10^{-4},
@@ -58,8 +58,8 @@ Krawczyk image encloses it, with endpoints rounded outward:
 - The Krawczyk test is K(X) = y − Y F(y) + (I − Y F′(X))(X − y) ⊂ int X, with F = (Re G, Im G)(A², w) (Krawczyk 1969,
   `krawczyk.krawczyk`).
 - S₁⁽¹⁾ = −i/(Γ(a)Γ(b)), with a = (1 + iω)/2 and b = (2 + iω)/2, is the linear term of `amp_flint.py`'s construction
-  (its j = 0 factor 1/(Γ(a + j)Γ(b + j))). Its derivation is not written out. The code's fitted linear multiplier
-  equals it to 10⁻³⁵⁴ at ω = 4 ([DINF_ANALYTIC.md](../notes/DINF_ANALYTIC.md) §2.2). It has no zeros at real ω, since Re a = ½,
+  (its j = 0 factor 1/(Γ(a + j)Γ(b + j))). Its derivation is not written out. The code's fitted linear multiplier equals
+  it to 10⁻³⁵⁴ at ω = 4 ([DINF_ANALYTIC.md](../notes/DINF_ANALYTIC.md) §2.2). It has no zeros at real ω, since Re a = ½,
   Re b = 1 and 1/Γ vanishes only at 0, −1, −2, …. Nor has e^{−κ̄x}, so G and S₁ have the same zeros.
 
 **What it does not prove.**
@@ -272,7 +272,13 @@ real zero is within 2.4×10⁻⁶ of ω∞, conditionally.
 
 For notes/PROOF_QUEUE.md, row P5, after "the step across ω (H_ω) is next":
 
-> the (A, ω) step is done (2026-11-28, #353, `solver/proof/entire_cert_omega.py`, [proof/P5_cert.md](../proof/P5_cert.md)): given (H₀), (H_σ), (H_T) at the three nodes (C 46.8, r 0.890, b 4.79, κ̄ 1.05123 + 0.320662i) and (H_ω) (G analytic on |ω/ω∞ − 1| ≤ 0.1 with |G| ≤ 0.107), S₁ has exactly one zero, simple, in |A − 2.719205325| ≤ 10⁻⁴, |ω/ω∞ − 0.99999999| ≤ 10⁻⁴, inside A ∈ [2.719201396, 2.719209255], ω/ω∞ ∈ [0.9999976, 1.0000024]; held-out σ₂₃, σ₂₄ at 0.04–0.09 of the type bound (evidence at the J-spread level), held-out nodes 0.995, 1.005 at 0.017 of the (H_ω) remainder; planted test and ten mutations; reviewed with a second implementation ([proof/P5_cert_review.md](../proof/P5_cert_review.md))
+> the (A, ω) step is done (2026-11-28, #353, `solver/proof/entire_cert_omega.py`,
+> [proof/P5_cert.md](../proof/P5_cert.md)): given (H₀), (H_σ), (H_T) at the three nodes (C 46.8, r 0.890, b 4.79, κ̄
+> 1.05123 + 0.320662i) and (H_ω) (G analytic on |ω/ω∞ − 1| ≤ 0.1 with |G| ≤ 0.107), S₁ has exactly one zero, simple, in
+> |A − 2.719205325| ≤ 10⁻⁴, |ω/ω∞ − 0.99999999| ≤ 10⁻⁴, inside A ∈ [2.719201396, 2.719209255], ω/ω∞ ∈ [0.9999976,
+> 1.0000024]; held-out σ₂₃, σ₂₄ at 0.04–0.09 of the type bound (evidence at the J-spread level), held-out nodes 0.995,
+> 1.005 at 0.017 of the (H_ω) remainder; planted test and ten mutations; reviewed with a second implementation
+> ([proof/P5_cert_review.md](../proof/P5_cert_review.md))
 
 For the README's layer A paragraph, if the author wants one sentence:
 

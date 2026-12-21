@@ -183,47 +183,47 @@ Held-out orders and nodes test the hypotheses. P5_cert.md has the numbers, the c
    the explicit box and the explicit constants (C_G, r, b, margin) of (H_T). Cost: 2–4 days of coordinator or cloud
    work; runs in seconds. This is D_entire.md §5's "feasible now, modulo engineering", with (H_σ) as a hypothesis in
    place of rigorous coefficients.
-2. **(H_ω) by more nodes, measured first.** The Mac computes σ₀…σ₁₇ at ω/ω∞ = 0.995 and 1.005 (T86's recipe at two
-   more nodes, about 4 h each with 2 processes; a task for after T88 if the author prefers it to σ₂₀). The planted
-   check: predict σ_k(1.00) from the four other nodes and compare with the computed value; the miss, over k, is the
+2. **(H_ω) by more nodes, measured first.** The Mac computes σ₀…σ₁₇ at ω/ω∞ = 0.995 and 1.005 (T86's recipe at two more
+   nodes, about 4 h each with 2 processes; a task for after T88 if the author prefers it to σ₂₀). The planted check:
+   predict σ_k(1.00) from the four other nodes and compare with the computed value; the miss, over k, is the
    interpolation error that (H_ω) must cover, and it says how many nodes a box of radius 10⁻⁴ needs. Alternative,
-   cheaper in computer time and dearer in work: ∂σ_k/∂ω from the amplitude recursion with ω as a jet (the recursion
-   is polynomial in ω), enclosed by the same late-order fit; not started.
-   **Procedure for the measurement, fixed 2026-10-31 10:25 UTC, before T93's files were read.** T93 computed σ₀…σ₁₉ at
-   ω/ω∞ = 0.995 and 1.005 (K 39, J 1250, 960 bits); with the J 1250 files at 0.99 and 1.01 (`scan41J1250`, 1280 bits) and
-   1.00 (`scan39J1250p960`, 960 bits) that is five nodes 0.005 apart, all at J 1250 (the precision mix enters at the
-   plateau-error level, 10⁻¹¹ of σ₁₉ at most, far below anything measured here). `solver/proof/homega_interp.py real`
-   reports, for each k ≤ 19, in t = (ω/ω∞ − 1)/0.01: the relative miss of the cubic through the four outer nodes at the
-   centre (m3, the four-node interpolation error), the misses of the quadratic through 0.99, 1.00, 1.01 at 0.995 and 1.005
-   (m2∓, how wrong the three-node interpolation every estimator uses is halfway between its nodes), the radius of
-   analyticity R = |a₃/a₄| from the degree-4 interpolant (exact for a simple pole: the aliasing cancels in that ratio on
-   these symmetric nodes; √|a₂/a₄| beside it, against what a pure pole at R aliases to, as the consistency check of the
-   single-pole picture at 30%), and the number of nodes a box of radius 10⁻⁴ in ω/ω∞ needs for a relative interpolation
-   error below 10⁻⁶ under the single-pole picture (the single-pole function through the five node values, Chebyshev
-   interpolation on n + 1 nodes, the smallest count whose error on the box is below 10⁻⁶; given only when the
-   consistency check passes). No threshold is set on the real data: the deliverable is the table, read at k = 19 (the
-   worst order) for the node count, and the m2 column as the measured (H_ω) error of the present three-node setup. The
-   planted stage (`homega_interp.py planted`: a simple pole at t = 3 and at t = 1.5 on the real σ_k(1.00) scale) ran
-   first and passed: R recovered exactly, the node count equal to the brute-force minimum at every k for both poles,
-   and the control (σ_k(0.995) scaled by 1 + 10⁻⁶) moving m2− by 10⁻⁶; the real run repeats the control with
-   `--mutate` and reports the shift. Two design changes were made on the planted data before any real file was read: a
-   closed-form node-count formula (gain 1/R per node) overestimated the count by five nodes and was replaced by the
-   brute-force count on the single-pole function; and √|a₂/a₄| as a second radius estimate aliases by a third for a pole
-   at t = 1.5 and became a consistency check against its own aliasing instead. Output: `solver/proof/logs/homega_interp.json`.
-   **Result (2026-10-31 11:24 UTC; T93-mac 05b9c87, raw_check passed, the two files copied into `scan39J1250p960/`).** The
-   three-node interpolation error halfway between the nodes rises from 9.2×10⁻⁸ of σ₁ to 1.52×10⁻⁵ and 1.55×10⁻⁵ of σ₁₉
-   (at 0.995 and 1.005), above 10⁻⁶ from k = 5 on: the three nodes 0.01 apart fix σ_k(ω) between them to 10⁻⁵, not
-   better, which is the (H_ω) error of the present setup. The four-node error at the centre is 5.5×10⁻¹⁰ of σ₁ and
-   1.66×10⁻⁷ of σ₁₉. The radius of analyticity |a₃/a₄| is 62–71 node spacings for k = 11…19 (61.8 at k = 19, settling
-   near 62: |ω/ω∞ − 1| ≈ 0.62, a common nearest singularity of the late coefficients; 93–170 at k = 5…10), and √|a₂/a₄|
-   agrees with the single-pole picture (54.3 against 61.8 at k = 19; inconsistent only at k = 0, where σ₀ is constant, and
+   cheaper in computer time and dearer in work: ∂σ_k/∂ω from the amplitude recursion with ω as a jet (the recursion is
+   polynomial in ω), enclosed by the same late-order fit; not started. **Procedure for the measurement, fixed 2026-10-31
+   10:25 UTC, before T93's files were read.** T93 computed σ₀…σ₁₉ at ω/ω∞ = 0.995 and 1.005 (K 39, J 1250, 960 bits);
+   with the J 1250 files at 0.99 and 1.01 (`scan41J1250`, 1280 bits) and 1.00 (`scan39J1250p960`, 960 bits) that is five
+   nodes 0.005 apart, all at J 1250 (the precision mix enters at the plateau-error level, 10⁻¹¹ of σ₁₉ at most, far
+   below anything measured here). `solver/proof/homega_interp.py real` reports, for each k ≤ 19, in t = (ω/ω∞ − 1)/0.01:
+   the relative miss of the cubic through the four outer nodes at the centre (m3, the four-node interpolation error),
+   the misses of the quadratic through 0.99, 1.00, 1.01 at 0.995 and 1.005 (m2∓, how wrong the three-node interpolation
+   every estimator uses is halfway between its nodes), the radius of analyticity R = |a₃/a₄| from the degree-4
+   interpolant (exact for a simple pole: the aliasing cancels in that ratio on these symmetric nodes; √|a₂/a₄| beside
+   it, against what a pure pole at R aliases to, as the consistency check of the single-pole picture at 30%), and the
+   number of nodes a box of radius 10⁻⁴ in ω/ω∞ needs for a relative interpolation error below 10⁻⁶ under the
+   single-pole picture (the single-pole function through the five node values, Chebyshev interpolation on n + 1 nodes,
+   the smallest count whose error on the box is below 10⁻⁶; given only when the consistency check passes). No threshold
+   is set on the real data: the deliverable is the table, read at k = 19 (the worst order) for the node count, and the
+   m2 column as the measured (H_ω) error of the present three-node setup. The planted stage (`homega_interp.py planted`:
+   a simple pole at t = 3 and at t = 1.5 on the real σ_k(1.00) scale) ran first and passed: R recovered exactly, the
+   node count equal to the brute-force minimum at every k for both poles, and the control (σ_k(0.995) scaled by 1 +
+   10⁻⁶) moving m2− by 10⁻⁶; the real run repeats the control with `--mutate` and reports the shift. Two design changes
+   were made on the planted data before any real file was read: a closed-form node-count formula (gain 1/R per node)
+   overestimated the count by five nodes and was replaced by the brute-force count on the single-pole function; and
+   √|a₂/a₄| as a second radius estimate aliases by a third for a pole at t = 1.5 and became a consistency check against
+   its own aliasing instead. Output: `solver/proof/logs/homega_interp.json`. **Result (2026-10-31 11:24 UTC; T93-mac
+   05b9c87, raw_check passed, the two files copied into `scan39J1250p960/`).** The three-node interpolation error
+   halfway between the nodes rises from 9.2×10⁻⁸ of σ₁ to 1.52×10⁻⁵ and 1.55×10⁻⁵ of σ₁₉ (at 0.995 and 1.005),
+   above 10⁻⁶ from k = 5 on: the three nodes 0.01 apart fix σ_k(ω) between them to 10⁻⁵, not better, which is the (H_ω)
+   error of the present setup. The four-node error at the centre is 5.5×10⁻¹⁰ of σ₁ and 1.66×10⁻⁷ of σ₁₉. The radius of
+   analyticity |a₃/a₄| is 62–71 node spacings for k = 11…19 (61.8 at k = 19, settling near 62: |ω/ω∞ − 1| ≈ 0.62, a
+   common nearest singularity of the late coefficients; 93–170 at k = 5…10), and √|a₂/a₄| agrees with the single-pole
+   picture (54.3 against 61.8 at k = 19; inconsistent only at k = 0, where σ₀ is constant, and
    at k = 3, 4). Under that picture a box of radius 10⁻⁴ in ω/ω∞ needs **3 nodes** at every k ≤ 19 for a 10⁻⁶ relative
    interpolation error: the nodes the project already has, because the error there scales with the product of the
    distances to the nodes (0.01 of the spacing), not with the midpoint error. So (H_ω) for the Krawczyk box is not a
    question of more nodes but of bounding the third ω-derivative of σ_k, for which the measured radius 0.6 is the
-   evidence and not a proof. **Amendment of the control (2026-10-31 11:24 UTC, after the real data).** The control as first
-   written (the modulus of the miss at 0.995 shifting by at least 5×10⁻⁷ when σ_k(0.995) is scaled by 1 + 10⁻⁶) fired
-   on the real data: the shift was 3.9×10⁻⁷ at one order, because the modulus of a complex miss moves by the
+   evidence and not a proof. **Amendment of the control (2026-10-31 11:24 UTC, after the real data).** The control as
+   first written (the modulus of the miss at 0.995 shifting by at least 5×10⁻⁷ when σ_k(0.995) is scaled by 1 + 10⁻⁶)
+   fired on the real data: the shift was 3.9×10⁻⁷ at one order, because the modulus of a complex miss moves by the
    perturbation's projection on it. The control now reads the complex miss itself, which the quadratic does not use that
    node for, so it must move by exactly the perturbation; it does, to 10⁻⁹, in the planted and in the real run
    (`logs/homega_interp_mutate.json`). The measured table is unchanged by this; the cause was in the control's

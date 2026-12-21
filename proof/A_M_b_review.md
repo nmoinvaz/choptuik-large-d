@@ -108,8 +108,8 @@ order N − 1, because order j of the C equation needs g_{j+1}.
 A majorant is a polynomial in t = |z| with nonnegative coefficients, carried with its derivatives in the components of
 η. I read every line of `MJ`, `mconv`, `Setup._sups` and `Setup.lipschitz` against the system.
 
-- |P_N + p| ≤ Σ|d_j|R^j + w_p t^k, |V_N + v| ≤ t Σ_{j≥1}|V_j|R^{j−1} + w_v t^k and |C_N − δ + c| ≤ t Σ_{j≥1}|g_j|R^{j−1} +
-  w_c t^{k+1} hold on |z| ≤ R. The constant terms of V_N and of C_N − δ vanish identically, as the code assumes.
+- |P_N + p| ≤ Σ|d_j|R^j + w_p t^k, |V_N + v| ≤ t Σ_{j≥1}|V_j|R^{j−1} + w_v t^k and |C_N − δ + c| ≤ t Σ_{j≥1}|g_j|R^{j−1}
+  + w_c t^{k+1} hold on |z| ≤ R. The constant terms of V_N and of C_N − δ vanish identically, as the code assumes.
 - The product rule in `MJ.__mul__` and the rows of Φ_P, Φ_V and Φ_C are those of §1, with |1 + s| and |(2 + s)(1 + s)|
   taken as upper bounds over the parameter set. The label term (3 + 2s)V is in the principal part and not in the rows.
 - The slow rows integrate term by term, and `slow_norm` refuses an exponent below the weight.

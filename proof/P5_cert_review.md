@@ -69,8 +69,8 @@ Severity: **blocking** (the claim is wrong as stated), **should fix**, **minor**
    - The probes ran that test on the first code, and it passes:
      - Q1: `hermite()` against the exact remainder of e^{x−x_c}/(15 − t) gives |true|/bound of 0.0799 for E and dE/dt,
        and 0.00382 for dE/dx. The control (bounds / 30) fires.
-     - Q2: `Model` with the P4 constants contains the exact G, dG/dA and dG/dw at 27 values. The control (σ₁₁ × (1 + 10⁻⁹))
-       fires.
+     - Q2: `Model` with the P4 constants contains the exact G, dG/dA and dG/dw at 27 values. The control (σ₁₁ × (1 +
+       10⁻⁹)) fires.
    - Recommend moving Q1 and Q2 into the planted stage.
 
 4. **Minor. The (H_σ) text omits one case of the rule.** P5_cert.md:69.

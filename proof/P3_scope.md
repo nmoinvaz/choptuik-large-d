@@ -104,16 +104,16 @@ run prints every 25 steps, so its arc value is the last printed line, t = 0.95 o
 The point run's state radii grow from 9×10⁻³² (ray) through 1.2×10⁻²¹, 1.3×10⁻²⁰, 3.0×10⁻¹⁹ (the three arc rows)
 and 3.3×10⁻¹⁶ to 9.0×10⁻¹⁴ at ξ₁, and its g at ξ₁ has radius 1.2×10⁻¹⁴ (the centre's |g| ≤ 2.5×10⁻²⁹).
 
-Neither reading above as written: 12 is not 10⁸ and not 10⁻⁵. What the table separates is this. The box run's radii
-are 3×10⁶–3×10⁷ times the point run's at every checkpoint, a factor set by the initial set over the box, while
-along the path the two runs grow alike (×250–300 over the last fifth of the arc, ×3–7×10⁷ over the real leg,
-10¹⁹–10²⁰ from the ray's first checkpoint to ξ₁). So the amplification along the path is the enclosure's own handling
-of the fast directions, present with no box at all, and the box only sets the excess it starts from. The point run's 12 is
-itself too large: scaled from the box run (Y Dg̃(X) radius 9.3×10⁷ at derivative radius 3.2×10⁸) it gives a Krawczyk
-radius of about 3, above the 1 the test needs, so no treatment of the box alone (design 1) can pass, and the fix has
-to start with the amplification. **Decision:** design 2 first (the fast-direction-aware sets), judged by this same
-point run (target: a derivative radius at ξ₁ of 10⁻⁵, as the M = 3 point runs had); design 3 beside it for the
-harmonic-5 rows; design 1 only if the box run after design 2 still fails by a margin that scales with h.
+Neither reading above as written: 12 is not 10⁸ and not 10⁻⁵. What the table separates is this. The box run's radii are
+3×10⁶–3×10⁷ times the point run's at every checkpoint, a factor set by the initial set over the box, while along the
+path the two runs grow alike (×250–300 over the last fifth of the arc, ×3–7×10⁷ over the real leg, 10¹⁹–10²⁰ from the
+ray's first checkpoint to ξ₁). So the amplification along the path is the enclosure's own handling of the fast
+directions, present with no box at all, and the box only sets the excess it starts from. The point run's 12 is itself
+too large: scaled from the box run (Y Dg̃(X) radius 9.3×10⁷ at derivative radius 3.2×10⁸) it gives a Krawczyk radius of
+about 3, above the 1 the test needs, so no treatment of the box alone (design 1) can pass, and the fix has to start with
+the amplification. **Decision:** design 2 first (the fast-direction-aware sets), judged by this same point run (target:
+a derivative radius at ξ₁ of 10⁻⁵, as the M = 3 point runs had); design 3 beside it for the harmonic-5 rows; design 1
+only if the box run after design 2 still fails by a margin that scales with h.
 
 ## 5. Order of work
 

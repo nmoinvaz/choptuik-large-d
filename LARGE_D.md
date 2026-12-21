@@ -4,11 +4,11 @@ The theory behind the results at large D. The [README](README.md#what-is-proved-
 status.
 
 
-The double-double points fix Δ∞ numerically ([above](README.md#is-the-period-analytic-in-1d)). This section asks where the
-number comes from in the equations. The answer so far is that **the period is not determined at any finite order of
-the 1/D expansion of the field equations**. That holds within the natural ansatz of Proposition 1, integer powers of
-1/n with the measured scalings. So the period is selected by effects smaller than every power of 1/D. Finding that
-selection rule is open, and the last part of the section lists what is known about it.
+The double-double points fix Δ∞ numerically ([above](README.md#is-the-period-analytic-in-1d)). This section asks where
+the number comes from in the equations. The answer so far is that **the period is not determined at any finite order of
+the 1/D expansion of the field equations**. That holds within the natural ansatz of Proposition 1, integer powers of 1/n
+with the measured scalings. So the period is selected by effects smaller than every power of 1/D. Finding that selection
+rule is open, and the last part of the section lists what is known about it.
 
 The results, in order:
 
@@ -414,10 +414,10 @@ x₋ < x < x₊ with x∓ = (1 + e^(±√3π))^(−1/2), about 0.0657 and 0.9978
 y_k = x^2(1-x^2)^{-1-s}\,\Gamma(k+s+\tfrac12)\bigg(\frac{K}{\tau_0^{\,k+s+\frac12}} + \frac{K'}{\tau_{-1}^{\,k+s+\frac12}}\bigg)\big(1 + O(1/k)\big), \qquad K = e^{-i\pi(1+s)}\,\frac{2^{-s-1/2}}{\Gamma(\alpha)\Gamma(\beta)}, \quad K' = e^{i\pi(1+s)}\,\frac{2^{-s-1/2}}{\Gamma(\alpha)\Gamma(\beta)} .
 ```
 
-For μω > 0 the ℓ = 0 term dominates: the ℓ = −1 term is $`e^{-2\mu\omega(\pi - \arg\tau_{-1})}`$ times it in modulus, for
-every k, from 8×10⁻⁵ (x = 0.5) to 5×10⁻⁸ (x = 0.95) at μ = 1. For μω < 0 the series is the complex conjugate of the series
-at −μ, and the ℓ = −1 term dominates. If $`\lvert\Phi\rvert > (\sqrt3/2)\pi`$ the late orders are governed instead by the x-independent
-singularities ±iπ.
+For μω > 0 the ℓ = 0 term dominates: the ℓ = −1 term is $`e^{-2\mu\omega(\pi - \arg\tau_{-1})}`$ times it in modulus,
+for every k, from 8×10⁻⁵ (x = 0.5) to 5×10⁻⁸ (x = 0.95) at μ = 1. For μω < 0 the series is the complex conjugate of the
+series at −μ, and the ℓ = −1 term dominates. If $`\lvert\Phi\rvert > (\sqrt3/2)\pi`$ the late orders are governed
+instead by the x-independent singularities ±iπ.
 
 <details>
 <summary>Proof of Proposition 4 (Euler integral, Watson's lemma, Darboux's method)</summary>
@@ -464,8 +464,8 @@ dominates.
 - The derived constant equals K to 1 + s(1 − s)/(4k), that is 1 + (3.65 + 0.96i)/k at μ = 1, at x = 0.5, 0.8, 0.9.
 - At x = 0.999 and 0.9999 the measured singulant is −3.135i → −iπ, not Φ − iπ/2, as the statement predicts.
 
-Closer to the light cone than x = 0.9978 the late orders are dominated by the x-independent singularities ±iπ, which come
-from the Γ-function prefactor and the endpoint factor $`(1-e^{-2\tau})^{\beta-1}`$. Their exponentials
+Closer to the light cone than x = 0.9978 the late orders are dominated by the x-independent singularities ±iπ, which
+come from the Γ-function prefactor and the endpoint factor $`(1-e^{-2\tau})^{\beta-1}`$. Their exponentials
 $`e^{\mp i\pi n}`$ are pure phases, not exponentially small terms. So they do not affect the Stokes-line argument below,
 which concerns the $`\tau_\ell`$.
 

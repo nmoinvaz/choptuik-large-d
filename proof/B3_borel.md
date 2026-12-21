@@ -134,20 +134,20 @@ singularity reaches the origin (Φ(1/√2) = 0).
 ## 2. The outer Borel plane: structure
 
 Notation as in C_selection.md §1: n = D − 2, ε = 1/n, the M-harmonic model, and Proposition 1's formal solution
-$`Y(x;\varepsilon) = \sum_k \varepsilon^k Y_k(x)`$ with polynomial $`Y_k`$ of degree ≤ 2k + 1. Its Borel transform at fixed x is
-$`\hat Y(\zeta, x) = \sum_{k\ge1} Y_k(x)\,\zeta^{k-1}/(k-1)!`$.
+$`Y(x;\varepsilon) = \sum_k \varepsilon^k Y_k(x)`$ with polynomial $`Y_k`$ of degree ≤ 2k + 1. Its Borel transform at
+fixed x is $`\hat Y(\zeta, x) = \sum_{k\ge1} Y_k(x)\,\zeta^{k-1}/(k-1)!`$.
 
 ### 2.1 Lemma B3.1 (the characteristic variables; proved)
 
 Let Ω = {Re x > 0} \ [1, ∞) and Σ = {w : |Im w| < π/2}.
 
-1. $`\Phi(x) = \ln x - \tfrac12\ln(1 - x^2) = \tfrac12\,\mathrm{Log}\big(x^2/(1-x^2)\big)`$ maps Ω conformally onto Σ, and (0, 1) onto ℝ. The
-   boundary correspondence is:
+1. $`\Phi(x) = \ln x - \tfrac12\ln(1 - x^2) = \tfrac12\,\mathrm{Log}\big(x^2/(1-x^2)\big)`$ maps Ω conformally onto Σ,
+   and (0, 1) onto ℝ. The boundary correspondence is:
    - the imaginary half-axes ↔ the boundary lines Im w = ±π/2 with Re w < 0;
    - the two sides of the slit x > 1 ↔ Im w = ±π/2 with Re w > 0, where Φ = w(x) ± iπ/2 as in B5.1(1);
    - x = ∞ ↔ the boundary points ±iπ/2.
-2. The inverse is $`\Phi^{-1}(w) = e^{w}(1 + e^{2w})^{-1/2}`$. It continues analytically to every w except the branch points
-   w ∈ iπ(ℤ + ½), the images of x = ∞.
+2. The inverse is $`\Phi^{-1}(w) = e^{w}(1 + e^{2w})^{-1/2}`$. It continues analytically to every w except the branch
+   points w ∈ iπ(ℤ + ½), the images of x = ∞.
 3. ln x maps {Re x > 0} conformally onto Σ, and its inverse $`e^w`$ is entire.
 
 *Proof.*
@@ -181,10 +181,10 @@ $`P_M`$ acts on θ only, so the truncated models inherit the symmetry. $`\square
 **Consequences.**
 - *Centre gauge.* Call Y_ce the formal solution of Proposition 1 with the gauge G_k(0) = 0 instead of G_k(1) = 0, i.e.
   c(0) = 1, with profile F̃ and coefficient of x in p − m equal to 2F̃/√n.
-- *Light-cone gauge at M = 1.* b and c have only the harmonic 0 when M = 1. The light-cone-gauge series with profile F is
-  then Y_ce composed with x ↦ x/c₀(ε) and F̃ = c₀(ε)F (c multiplied by c₀). Here $`c_0(\varepsilon) = 1 - \sum_k G_k(0)\varepsilon^k`$ is
-  the light-cone-gauge series of c(0), fixed by c₀ C(1/c₀) = 1, i.e. by the light-cone position X* = 1/c₀ in the centre
-  gauge, C(X*) = X*.
+- *Light-cone gauge at M = 1.* b and c have only the harmonic 0 when M = 1. The light-cone-gauge series with profile F
+  is then Y_ce composed with x ↦ x/c₀(ε) and F̃ = c₀(ε)F (c multiplied by c₀). Here
+  $`c_0(\varepsilon) = 1 - \sum_k G_k(0)\varepsilon^k`$ is the light-cone-gauge series of c(0), fixed by c₀ C(1/c₀) = 1,
+  i.e. by the light-cone position X* = 1/c₀ in the centre gauge, C(X*) = X*.
   - So at M = 1, everything in the light-cone-gauge Borel plane that is not in the centre gauge comes from one scalar
     series c₀(ε).
 - *M ≥ 3.* The light-cone gauge c(1, θ) = 1 for all θ is θ-dependent, and no scaling achieves it. The even harmonics of
@@ -205,11 +205,11 @@ except through the indicial terms:
 - (p, m): a 2 × 2 system with determinant −(j − 1)(j − 1 + n), from $`-x p_x + p - \tfrac n2 (p+m)`$ and
   $`x m_x - m + \tfrac n2 (p+m)`$.
 
-The terms $`\omega x\partial_\theta`$, $`x^2\partial_x`$ and G·p raise the power of x, so they enter the right-hand sides only. j = 1
-is the free datum F̃; c₀ = 1 and b₀ = 1. By induction each coefficient is rational in n with the stated denominators.
-The formal series solves the same recursion order by order in ε. The recursion has a unique solution in formal Laurent
-series in ε, because the determinants are invertible there. So the two agree, and the rational functions are bounded at
-n = ∞, since Proposition 1 has no negative powers of ε. $`\square`$
+The terms $`\omega x\partial_\theta`$, $`x^2\partial_x`$ and G·p raise the power of x, so they enter the right-hand
+sides only. j = 1 is the free datum F̃; c₀ = 1 and b₀ = 1. By induction each coefficient is rational in n with the
+stated denominators. The formal series solves the same recursion order by order in ε. The recursion has a unique
+solution in formal Laurent series in ε, because the determinants are invertible there. So the two agree, and the
+rational functions are bounded at n = ∞, since Proposition 1 has no negative powers of ε. $`\square`$
 
 *Meaning.* In the centre gauge an x-independent Borel singularity has zero strength at every fixed order in x. It can
 come only from the summation over the Taylor index.
@@ -250,23 +250,26 @@ y/x = P(\kappa)\cdot 2\!\int_0^\infty e^{-n\tau}\,\tau^{\beta-1}H(\tau)\,d\tau, 
 with $`\tau^{\beta-1}H(\tau) = e^{(2\beta-1)\tau}(1-e^{-2\tau})^{\beta-1}(1 - z + ze^{-2\tau})^{-\alpha}`$ and z = x².
 
 1. *H.* H is analytic except at the zeros τ_ℓ of $`1 - z + ze^{-2\tau}`$ and at iπm, m ≠ 0.
-   - On a closed sub-strip |Im τ| ≤ π/2 − δ, $`ze^{-2\tau}`$ lies in the sector |arg| ≤ π − 2δ. Its sum with 1 − z ≥ 0 is bounded
-     away from 0, relative to |ze^{−2τ}|, so |H| ≤ C e^{C|τ|} there, uniformly for z ∈ [x₀², 1].
-2. *The factor $`n^\beta`$ times the integral.* Its Borel transform is $`\Psi(\zeta) = 2\sum_{m\ge1} H_m\frac{\Gamma(m+\beta)}{\Gamma(m)}\zeta^{m-1}`$. From
-   $`\frac{\Gamma(m+\beta)}{\Gamma(m+2)}\zeta^{m+1} = \frac1{\Gamma(2-\beta)}\int_0^\zeta(\zeta-s)^{1-\beta}s^{m+\beta-1}ds`$ (valid since Re(2 − β) = 1 > 0) one gets the
-   formula (B3.4a) below. The weights in it have modulus 1, since Re β = 1. So Ψ is analytic wherever H is analytic on
-   the segment [0, ζ], in particular on the strip, with exponential bounds.
+   - On a closed sub-strip |Im τ| ≤ π/2 − δ, $`ze^{-2\tau}`$ lies in the sector |arg| ≤ π − 2δ. Its sum with 1 − z ≥ 0
+     is bounded away from 0, relative to |ze^{−2τ}|, so |H| ≤ C e^{C|τ|} there, uniformly for z ∈ [x₀², 1].
+2. *The factor $`n^\beta`$ times the integral.* Its Borel transform is
+   $`\Psi(\zeta) = 2\sum_{m\ge1} H_m\frac{\Gamma(m+\beta)}{\Gamma(m)}\zeta^{m-1}`$. From
+   $`\frac{\Gamma(m+\beta)}{\Gamma(m+2)}\zeta^{m+1} = \frac1{\Gamma(2-\beta)}\int_0^\zeta(\zeta-s)^{1-\beta}s^{m+\beta-1}ds`$
+   (valid since Re(2 − β) = 1 > 0) one gets the formula (B3.4a) below. The weights in it have modulus 1, since Re β = 1.
+   So Ψ is analytic wherever H is analytic on the segment [0, ζ], in particular on the strip, with exponential bounds.
 3. *The factor $`P\,n^{-\beta}`$.* By Binet's formula
    $`\ln\Gamma(z) = (z-\tfrac12)\ln z - z + \tfrac12\ln 2\pi + \int_0^\infty \varphi(t)e^{-zt}dt/t`$, with
    $`\varphi(t) = 1/(e^t-1) - 1/t + \tfrac12`$ (Re z > 0):
-   - $`\ln\frac{\Gamma(\kappa)}{\Gamma(\kappa-\beta)} - \beta\ln\kappa`$ is a series in 1/κ convergent for |κ| > |β|, plus the Laplace transform of
-     $`\varphi(t)(1 - e^{\beta t})/t`$;
+   - $`\ln\frac{\Gamma(\kappa)}{\Gamma(\kappa-\beta)} - \beta\ln\kappa`$ is a series in 1/κ convergent for |κ| > |β|,
+     plus the Laplace transform of $`\varphi(t)(1 - e^{\beta t})/t`$;
    - that function is analytic except at t = 2πim, m ≠ 0, with exponential bounds;
-   - in n (κ = (n+1)/2) the singular points become τ = t/2 = iπm, and $`(\kappa/n)^\beta = 2^{-\beta}(1+\varepsilon)^\beta`$ converges.
+   - in n (κ = (n+1)/2) the singular points become τ = t/2 = iπm, and
+     $`(\kappa/n)^\beta = 2^{-\beta}(1+\varepsilon)^\beta`$ converges.
 4. *Exponential and products.* The exponential of a series whose Borel transform f is analytic in a star-shaped domain,
-   with |f| ≤ ‖f‖e^{ν|ζ|}, has Borel transform Σ_k f^{*k}/k!. Since $`\lvert f^{*k}(\zeta)\rvert \le \lVert f\rVert^k e^{\nu\lvert\zeta\rvert}\lvert\zeta\rvert^{k-1}/(k-1)!`$ (convolution along
-   the segment, by induction), it is analytic there with growth $`e^{(\nu+\lVert f\rVert)\lvert\zeta\rvert}`$. Products are convolutions
-   (Lemma B3.5).
+   with |f| ≤ ‖f‖e^{ν|ζ|}, has Borel transform Σ_k f^{*k}/k!. Since
+   $`\lvert f^{*k}(\zeta)\rvert \le \lVert f\rVert^k e^{\nu\lvert\zeta\rvert}\lvert\zeta\rvert^{k-1}/(k-1)!`$
+   (convolution along the segment, by induction), it is analytic there with growth
+   $`e^{(\nu+\lVert f\rVert)\lvert\zeta\rvert}`$. Products are convolutions (Lemma B3.5).
 5. *Conclusion.* All factors are analytic on the open strip, which is star-shaped from 0. Each factor is an actual
    Laplace transform for Re n large, so the product is the Laplace transform of the convolution. $`\square`$
 
@@ -300,16 +303,18 @@ the contour [0, ζ]. As ζ → 2Φ they meet without pinching the contour. So th
 
 ### 2.6 Lemma B3.6 (the fast transport in the Borel plane; proved for the scalar model)
 
-Consider the scalar fast equation $`\varepsilon\,a(x)\,u' = -u + \varepsilon h(x,\varepsilon)`$, with $`h = \sum_{k\ge0}h_k\varepsilon^k`$ whose coefficients are entire in x
-(polynomials, as in Proposition 1). Its formal solution $`u = \sum_{k\ge1}u_k\varepsilon^k`$ ($`u_1 = h_0`$, $`u_{k+1} = h_k - a u_k'`$) has a Borel
-transform û that solves a transport equation and is given by characteristics:
+Consider the scalar fast equation $`\varepsilon\,a(x)\,u' = -u + \varepsilon h(x,\varepsilon)`$, with
+$`h = \sum_{k\ge0}h_k\varepsilon^k`$ whose coefficients are entire in x (polynomials, as in Proposition 1). Its formal
+solution $`u = \sum_{k\ge1}u_k\varepsilon^k`$ ($`u_1 = h_0`$, $`u_{k+1} = h_k - a u_k'`$) has a Borel transform û that
+solves a transport equation and is given by characteristics:
 
 ```math
 \partial_\zeta \hat u + a(x)\,\partial_x \hat u = \hat h, \qquad \hat u(0, x) = h_0(x), \qquad
 \hat u(\zeta, x) = h_0\big(X(0)\big) + \int_0^\zeta \hat h\big(\zeta', X(\zeta')\big)\,d\zeta' ,
 ```
 
-with $`A(X(\zeta')) = A(x) - \zeta + \zeta'`$ and A′ = 1/a. (Check: $`\partial_\zeta\hat u = \sum_k u_{k+1}\zeta^{k-1}/(k-1)! = \hat h - a\,\partial_x\hat u`$.)
+with $`A(X(\zeta')) = A(x) - \zeta + \zeta'`$ and A′ = 1/a. (Check:
+$`\partial_\zeta\hat u = \sum_k u_{k+1}\zeta^{k-1}/(k-1)! = \hat h - a\,\partial_x\hat u`$.)
 
 - For the u-mode, a = x(1 − x²) and A = Φ. By Lemma B3.1, X(ζ′) = Φ⁻¹(Φ(x) − ζ + ζ′) is analytic in ζ except where
   Φ(x) − ζ + ζ′ ∈ iπ(ℤ + ½).
@@ -340,16 +345,18 @@ gauge for every ρ ≥ 1, hence on every disc. So the Borel transform Ŷ(ζ, x) 
 
 **Proof.**
 
-*1. Norm.* For a trigonometric polynomial in θ with polynomial coefficients in x, $`f = \sum f_{\mu j}e^{i\mu\theta}x^j`$, put
-$`\lVert f\rVert = \sum_{\mu,j}\lvert f_{\mu j}\rvert\rho^j`$. Then:
+*1. Norm.* For a trigonometric polynomial in θ with polynomial coefficients in x,
+$`f = \sum f_{\mu j}e^{i\mu\theta}x^j`$, put $`\lVert f\rVert = \sum_{\mu,j}\lvert f_{\mu j}\rvert\rho^j`$. Then:
 - $`\lvert f(x,\theta)\rvert \le \lVert f\rVert`$ for |x| ≤ ρ and real θ;
 - $`\lVert fg\rVert \le \lVert f\rVert\lVert g\rVert`$ and $`\lVert P_M f\rVert \le \lVert f\rVert`$;
-- $`\lVert xf\rVert = \rho\lVert f\rVert`$, $`\lVert x\partial_x f\rVert \le \deg(f)\lVert f\rVert`$, and $`\lVert\partial_\theta f\rVert \le M\lVert f\rVert`$.
+- $`\lVert xf\rVert = \rho\lVert f\rVert`$, $`\lVert x\partial_x f\rVert \le \deg(f)\lVert f\rVert`$, and
+  $`\lVert\partial_\theta f\rVert \le M\lVert f\rVert`$.
 
 *2. Majorants.* Take the recursion of Proposition 1, as implemented in `b3_outer_m1.py` / `b3_outer_M.py`:
 - B_{k+1} from [bQ]_{k−1}, x B_k′ and products of B's;
 - G_k = −∫(rhs)/x, plus the gauge constant;
-- S_k from the projected equation $`P_M[(1-\varepsilon)cbS]_k = P_M[x^2D_{k-1}' - x(cS')_{k-1} + \omega x\partial_\theta D_{k-1}]`$;
+- S_k from the projected equation
+  $`P_M[(1-\varepsilon)cbS]_k = P_M[x^2D_{k-1}' - x(cS')_{k-1} + \omega x\partial_\theta D_{k-1}]`$;
 - D_k from $`(x\partial_x - 1)D_k = R_k`$.
 
 Bound every term by the rules above, using:
@@ -360,18 +367,20 @@ Bound every term by the rules above, using:
 
 In the light-cone gauge with ρ ≥ 1 the constant −g(1) of G_k obeys |g(1)| ≤ ‖g‖, so ‖G_k‖ ≤ 2‖g‖.
 
-The result is a recursion of inequalities for majorants $`m_k \ge \lVert D_k\rVert`$, $`s_k \ge \lVert S_k\rVert`$, $`g_k \ge \lVert G_k\rVert`$,
-$`\beta_k \ge \lVert B_k\rVert`$, $`\mu_k \ge \lVert[c(b-1)]_k\rVert`$, $`\kappa_k \ge \lVert[cb]_k\rVert`$, $`q_k \ge \lVert Q_k\rVert`$. Every right-hand side is a nonnegative
-polynomial in lower-order majorants, with factors at most linear in k from the degree bounds. The terms are listed in
-the docstring of `b3_gevrey_certificate.py` and in step 3.
+The result is a recursion of inequalities for majorants $`m_k \ge \lVert D_k\rVert`$, $`s_k \ge \lVert S_k\rVert`$,
+$`g_k \ge \lVert G_k\rVert`$, $`\beta_k \ge \lVert B_k\rVert`$, $`\mu_k \ge \lVert[c(b-1)]_k\rVert`$,
+$`\kappa_k \ge \lVert[cb]_k\rVert`$, $`q_k \ge \lVert Q_k\rVert`$. Every right-hand side is a nonnegative polynomial in
+lower-order majorants, with factors at most linear in k from the degree bounds. The terms are listed in the docstring of
+`b3_gevrey_certificate.py` and in step 3.
 
-*3. Normalization turns the recursion into an algebraic system.* Divide by k!, using $`\tilde\beta_k = \beta_{k+1}/k!`$ and
-$`\tilde\mu_k = \mu_{k+1}/k!`$. Then:
+*3. Normalization turns the recursion into an algebraic system.* Divide by k!, using $`\tilde\beta_k = \beta_{k+1}/k!`$
+and $`\tilde\mu_k = \mu_{k+1}/k!`$. Then:
 - a derivative loss, (ak + b)·x_{k−1}/k! ≤ (a + b)·x̂_{k−1}, becomes multiplication by t;
-- an ordinary convolution obeys $`\sum_i x_i y_{k-i}/k! \le \sum_i \hat x_i\hat y_{k-i}`$, because i!(k − i)! ≤ k!, and becomes a product.
+- an ordinary convolution obeys $`\sum_i x_i y_{k-i}/k! \le \sum_i \hat x_i\hat y_{k-i}`$, because i!(k − i)! ≤ k!, and
+  becomes a product.
 
-So the generating functions $`B_x(t) = \sum_k \hat x_k t^k`$ are bounded coefficientwise by the minimal solution of a positive
-polynomial system V = Φ(t, V). For M = 1, in the centre gauge (ω_M = ω):
+So the generating functions $`B_x(t) = \sum_k \hat x_k t^k`$ are bounded coefficientwise by the minimal solution of a
+positive polynomial system V = Φ(t, V). For M = 1, in the centre gauge (ω_M = ω):
 
 ```math
 \begin{aligned}
@@ -385,8 +394,8 @@ s &= (2\rho + \omega_M\rho)\,t\,m + 2t(1+g)\,s + (g + t\beta + tg\beta)\,s + t(1
 Here m₀ = ‖D₀‖ and γ = ½ (centre gauge) or 1 (light-cone gauge).
 - In this M = 1 instance the norm is taken on the harmonic +1 coefficient, so m₀ = Aρ and q = s² + m².
 - For general M, use the full norm of step 1: m₀ = 2ρ‖F‖₁, q = (s² + m²)/2, ω_M = Mω; nothing else changes.
-- The coefficient recursion is well-founded: the order-k coefficient of each right-hand side involves only lower orders, or the
-  same order in the acyclic sequence b̃ → μ̃ → g → κ → s → m → q.
+- The coefficient recursion is well-founded: the order-k coefficient of each right-hand side involves only lower orders,
+  or the same order in the acyclic sequence b̃ → μ̃ → g → κ → s → m → q.
 - Every right-hand side has nonnegative coefficients, so Φ is monotone in V and t, and the minimal solution is the limit
   of the iteration from V = 0.
 
@@ -396,7 +405,8 @@ Here m₀ = ‖D₀‖ and γ = ½ (centre gauge) or 1 (light-cone gauge).
   s and β rows vanish at t = 0.
 - By the implicit function theorem the fixed point continues analytically to |t| < t₀ for some t₀ > 0, and for small
   t > 0 it is the minimal solution.
-- So for 0 < t₁ < t₀ the majorants satisfy $`\hat x_k \le V_x(t_1)\,t_1^{-k}`$, i.e. $`\lVert Y_k\rVert \le V(t_1)\,k!\,t_1^{-k}`$. $`\square`$
+- So for 0 < t₁ < t₀ the majorants satisfy $`\hat x_k \le V_x(t_1)\,t_1^{-k}`$, i.e.
+  $`\lVert Y_k\rVert \le V(t_1)\,k!\,t_1^{-k}`$. $`\square`$
 
 **Certified constants** (`b3_gevrey_certificate.py`; logs `b3_gevrey_certificate_*.log`). The certificate is a vector V
 of exact binary numbers with Φ(t₁, V) ≤ V componentwise, checked in arb. By monotonicity the minimal solution at t₁ is
@@ -437,7 +447,8 @@ The last column is an independent check that can fail. With the mutation `--muta
 
 *Proof.* Items 1 and 2 are Nevanlinna's theorem in Sokal's form (Sokal 1980; statement as given by Gillam–Gurarii, see
 References). For a function P of the large variable, these are equivalent:
-- P is analytic in a half-plane and obeys uniform remainder bounds $`\lvert R_N\rvert \le A\sigma^{-N}N!\lvert n\rvert^{-N}`$;
+- P is analytic in a half-plane and obeys uniform remainder bounds
+  $`\lvert R_N\rvert \le A\sigma^{-N}N!\lvert n\rvert^{-N}`$;
 - its Borel transform continues to the σ-neighbourhood of [0, ∞) with exponential bounds, and P is its Laplace
   transform.
 
@@ -462,8 +473,8 @@ References). For a function P of the large variable, these are equivalent:
 
 This is the plan for the Borel-plane fixed point. It is not written with constants.
 
-**Setting.** M = 1, centre gauge. By Lemma B3.2 the light-cone gauge differs by the scalar c₀(ε), treated at the end. The
-unknowns are the Borel transforms Ŝ, Δ̂ (harmonic 1), Ĝ and η̂ = B̂.
+**Setting.** M = 1, centre gauge. By Lemma B3.2 the light-cone gauge differs by the scalar c₀(ε), treated at the end.
+The unknowns are the Borel transforms Ŝ, Δ̂ (harmonic 1), Ĝ and η̂ = B̂.
 
 **1. The equations in the Borel plane.** Substitute Δ̂ = xŜ + (x∂_x − 1)⁻¹(iωxŜ + …) from the D equation into the S
 equation. The terms with x³Ŝ_x combine into the principal part, and the S equation becomes a transport along the
@@ -480,19 +491,22 @@ characteristics ζ − Φ(x) = const:
 - The b equation becomes the transport $`\partial_\zeta\hat\eta + x\partial_x\hat\eta = \dots`$ along ζ − ln x = const.
 - G is slow: x∂_xĜ = … at fixed ζ, integrated from x = 0.
 
-**2. Domain.** Take $`D_{\sigma} = \{(\zeta, x) : \zeta \in S_\sigma,\ \Phi(x) \in W\}`$ with W = {w : |Im w| < σ₁, Re w < Φ(ρ)}, σ + σ₁ < π/2. By
-Lemma B3.1, Φ⁻¹(W) is a horn domain in Ω that touches x = 0 in a sector and stays away from x = 1.
+**2. Domain.** Take $`D_{\sigma} = \{(\zeta, x) : \zeta \in S_\sigma,\ \Phi(x) \in W\}`$ with W = {w : |Im w| < σ₁, Re w
+< Φ(ρ)}, σ + σ₁ < π/2. By Lemma B3.1, Φ⁻¹(W) is a horn domain in Ω that touches x = 0 in a sector and stays away from x
+= 1.
 - The characteristic from (ζ, x) back to ζ′ ∈ [0, ζ] lands at Φ(X) = Φ(x) − (ζ − ζ′), with |Im| < σ₁ + σ and
   Re ≤ Re Φ(x) + σ. Nested domains, or a weight in Re Φ, absorb the drift.
 - The b-characteristic X = x e^{ζ′−ζ} likewise stays in a sector at 0.
 
-**3. Norm.** Use $`\lVert f\rVert_\nu = \sup_{D_\sigma} e^{-\nu\lvert\zeta\rvert}\lvert x\rvert^{-p}\lvert f\rvert`$, with vanishing orders p from Proposition 1.
+**3. Norm.** Use $`\lVert f\rVert_\nu = \sup_{D_\sigma} e^{-\nu\lvert\zeta\rvert}\lvert x\rvert^{-p}\lvert f\rvert`$,
+with vanishing orders p from Proposition 1.
 - Integration along a characteristic gains a factor 1/ν, since |X(ζ′)| ≤ C|x| as X moves toward 0.
-- Convolutions are bounded, $`\lvert f * g\rvert \le \lvert\zeta\rvert e^{\nu\lvert\zeta\rvert}\lVert f\rVert\lVert g\rVert`$. Each appears with an extra integration, so they gain 1/ν too
-  (or use Costin's L¹-type norm along segments, which is submultiplicative).
+- Convolutions are bounded,
+  $`\lvert f * g\rvert \le \lvert\zeta\rvert e^{\nu\lvert\zeta\rvert}\lVert f\rVert\lVert g\rVert`$. Each appears with
+  an extra integration, so they gain 1/ν too (or use Costin's L¹-type norm along segments, which is submultiplicative).
 
-**4. Contraction.** For ν large the map is a contraction on a ball, and the fixed point is the Borel transform. It agrees
-with Ŷ near ζ = 0 by Lemma B3.7.
+**4. Contraction.** For ν large the map is a contraction on a ball, and the fixed point is the Borel transform. It
+agrees with Ŷ near ζ = 0 by Lemma B3.7.
 
 **5. The open technical points.**
 - (a) *Derivative loss from the ε-dependence of the characteristic speed.* The true fast eigenvalue is c²/(x(x² − c²))
@@ -534,13 +548,12 @@ with explicit constants, then (b).
   - pair fit at ±iπ: error 8 × 10⁻⁴.
 
 **A methodological finding.** Genuine singularities of these series show up as Padé poles with a zero very close by:
-pole–zero distances 10⁻¹⁴ to 10⁻⁷. The cause is not established: a planted pair with a comparable exponent
-(Im g = 3.82) has distances near 10⁻², so it is presumably the richer singularity structure of the real series.
-outer_borel.py drops every pole with a zero within 10⁻⁴ as a "Froissart doublet", so it removes exactly the
-singularities it is looking for. The checks
-here drop only exact doublets (zero distance below 10⁻³⁰). A candidate near ℝ⁺ counts only if the approximant from K − 6
-terms has a pole within 5 % of it. That rule was added after one unstable pole at M = 3 (§5.2), and both planted controls
-were rerun under it.
+pole–zero distances 10⁻¹⁴ to 10⁻⁷. The cause is not established: a planted pair with a comparable exponent (Im g = 3.82)
+has distances near 10⁻², so it is presumably the richer singularity structure of the real series. outer_borel.py drops
+every pole with a zero within 10⁻⁴ as a "Froissart doublet", so it removes exactly the singularities it is looking for.
+The checks here drop only exact doublets (zero distance below 10⁻³⁰). A candidate near ℝ⁺ counts only if the approximant
+from K − 6 terms has a pole within 5 % of it. That rule was added after one unstable pole at M = 3 (§5.2), and both
+planted controls were rerun under it.
 
 ### 5.1 M = 1
 
@@ -596,11 +609,11 @@ B3.2 the even harmonics of c(0, θ) it fixes cannot be removed by scaling, and t
 This is not tested: `b3_outer_M.py` has only the light-cone gauge, and a centre-gauge run at M = 3 would decide it.
 Another candidate is the alternating effect of the two θ-derivatives per order, (iμω)² = −(μω)² < 0, which grows with μ.
 
-*Near ℝ⁺.* In the first run of the strip check, B0 at x = 0.8 had one pole at 1.653 − 0.696i. It appears only with
-K = 100 terms and is absent with K = 94, 88, 80 (`b3_pole_stability_M3_B0.log`), so it is drawn by the approximant
-outside the disc of convergence. This is what prompted the stability rule above. Under that rule the M = 3 strip check **passes**
-(`b3_strip_check_M3.log`; D1, D3, B0, B2, G0 at x = 0.5, 0.8, 0.95, 1). No stable Padé pole lies within |Im ζ| < 1 of
-ℝ⁺ or near the origin.
+*Near ℝ⁺.* In the first run of the strip check, B0 at x = 0.8 had one pole at 1.653 − 0.696i. It appears only with K =
+100 terms and is absent with K = 94, 88, 80 (`b3_pole_stability_M3_B0.log`), so it is drawn by the approximant outside
+the disc of convergence. This is what prompted the stability rule above. Under that rule the M = 3 strip check
+**passes** (`b3_strip_check_M3.log`; D1, D3, B0, B2, G0 at x = 0.5, 0.8, 0.95, 1). No stable Padé pole lies within |Im
+ζ| < 1 of ℝ⁺ or near the origin.
 
 Four unstable poles near ℝ⁺ were dropped, each absent from the K − 6 approximant:
 - B0, x = 0.8: 1.653 ± 0.696i;
@@ -639,8 +652,8 @@ M = 5 from these data; Lemma B3.7 covers the disc.
 
 **Two records with no command.** The audit lists these two logs as not reproducible, which is expected: each is the
 printed output of an inline computation on the stored series, and its command was not kept. A recomputation from the
-stored `b3_outer_*.json` (`b3_derive.py` in the raw-data repository's `I1158-dh170/notrepro/`) gives all six lines to the
-digits printed, and fails when a coefficient is changed.
+stored `b3_outer_*.json` (`b3_derive.py` in the raw-data repository's `I1158-dh170/notrepro/`) gives all six lines to
+the digits printed, and fails when a coefficient is changed.
 
 | file | what it holds | why no rerun |
 |---|---|---|
@@ -670,13 +683,13 @@ The natural certificate for "no singularity in a neighbourhood of ℝ⁺" has tw
 
 **Stage 2, the neighbourhood $`S_\sigma`$ of [0, ∞): designed, not run.**
 - The Borel-plane system of §4, integrated along ℝ⁺ in ζ by validated Taylor models in (ζ, x). The x-dependence is
-  carried on a few horn-domain Taylor discs (the technique of `lemma6b1_disc.py`). The ζ-steps are certified Taylor discs
-  whose radius is limited by the distance to the nearest singularity, ≥ σ ≈ 1.5 at M = 1.
+  carried on a few horn-domain Taylor discs (the technique of `lemma6b1_disc.py`). The ζ-steps are certified Taylor
+  discs whose radius is limited by the distance to the nearest singularity, ≥ σ ≈ 1.5 at M = 1.
 - Each ζ-step solves the transport equations by characteristics. The characteristic map Φ⁻¹ is explicit (Lemma B3.1), so
   its enclosures are cheap.
 - The start disc is stage 1.
-- The end condition is an exponential bound $`\lvert\hat Y\rvert \le Ce^{\nu\lvert\zeta\rvert}`$ beyond some ζ₁. It is proved by the contraction
-  of §4 in the weighted norm, where the gain 1/ν is uniform.
+- The end condition is an exponential bound $`\lvert\hat Y\rvert \le Ce^{\nu\lvert\zeta\rvert}`$ beyond some ζ₁. It is
+  proved by the contraction of §4 in the weighted norm, where the gain 1/ν is uniform.
 - The blocking issue is §4(a), the derivative loss. Until it is resolved by hand, a certified integration covers only a
   bounded piece of $`S_\sigma`$, which is not a proof of (H-σ).
 - Size, as a rough guess (not measured): for M = 1, a 6-dimensional system with the x-dependence on about 10 discs and
@@ -727,11 +740,11 @@ without ε. B3 as stated needs:
 - The three parts of B3 are now handled as follows:
   1. *Gevrey-1 of the formal series:* **proved** here (Lemma B3.7), for every M, in both gauges, on discs containing the
      centre and the light cone. No citation is needed.
-  2. *An actual solution with fixed-order asymptotics:* this is the restriction of B8 to the real segment (C_selection.md
-     §11). B8's contraction, with the centre as a regular-singular point and the slow components integrated from
-     x = 0, is the argument C_selection.md §4.2 calls "routine". Writing B8 with constants proves B3 in the form Theorem
-     B(M) uses. The alternative, citing CMS 2007 for the fast subsystem and closing over the slow components by a
-     contraction, needs the same work.
+  2. *An actual solution with fixed-order asymptotics:* this is the restriction of B8 to the real segment
+     (C_selection.md §11). B8's contraction, with the centre as a regular-singular point and the slow components
+     integrated from x = 0, is the argument C_selection.md §4.2 calls "routine". Writing B8 with constants proves B3 in
+     the form Theorem B(M) uses. The alternative, citing CMS 2007 for the fast subsystem and closing over the slow
+     components by a contraction, needs the same work.
   3. *The 1-sum:* this is (H-σ) (§3–4), **open**. For the selection theorem it is not needed (§1).
 
 ### 7.2 Parameter-analyticity of the inner lateral sums (B4)
@@ -749,9 +762,9 @@ without ε. B3 as stated needs:
 | O. Costin, Duke Math. J. 93 (1998) 289–344 | arXiv page rate-limited; not reread | hypotheses (invertible Λ, nonresonance) fail here (C_selection.md §2) | — |
 
 **Hypothesis check for B4.** The inner problem is u²Z′ = H(u, Z) with H polynomial (C_selection.md §4.1). That is
-Braaksma's form with ν = 1, F = H analytic everywhere, and a formal power-series solution (the inner series, unique given
-F). So **summability is covered by Braaksma 1992 as read**. Its only level is 1, and its singular direction is arg u = 0,
-since the only nonzero eigenvalue of the linear part is ½ in 1/u. Parameter dependence is not covered.
+Braaksma's form with ν = 1, F = H analytic everywhere, and a formal power-series solution (the inner series, unique
+given F). So **summability is covered by Braaksma 1992 as read**. Its only level is 1, and its singular direction is arg
+u = 0, since the only nonzero eigenvalue of the linear part is ½ in 1/u. Parameter dependence is not covered.
 
 **Lemma B4.P (analytic dependence of the lateral sums on (F, ω); proved, given Braaksma's theorem).** Let λ = (F's
 harmonics, ω) range over a complex neighbourhood U of a compact set of real data on which the inner recursion's divisors
@@ -771,7 +784,8 @@ harmonics, ω) range over a complex neighbourhood U of a compact set of real dat
 
    For r₀ small this is a contraction on {|η(u)| ≤ C|u|^N}, with constants continuous in λ, hence uniform on compact
    subsets of U.
-5. *Holomorphy.* The Picard iterates are holomorphic in λ and converge uniformly, so η is holomorphic in λ (Weierstrass).
+5. *Holomorphy.* The Picard iterates are holomorphic in λ and converge uniformly, so η is holomorphic in λ
+   (Weierstrass).
 6. *Identification.* Braaksma's lateral sum Z⁺ is asymptotic to Ẑ on a sector containing r_θ, since the 1-sum in any
    direction of (0, π) has Gevrey asymptotics there. So Z⁺ − Ẑ_N = O(u^N), and by step 3, Z⁺ = Ẑ_N + η on r_θ.
 7. *Propagation.* Away from u = 0 the equation is regular, so Z⁺ is holomorphic in λ on its whole sector (analytic
@@ -815,16 +829,17 @@ of Z⁺ and its asymptotics on the sector), as in A_certify.md.
 
 These are proposals for the coordinator; this note does not edit those files.
 
-**C_selection.md §4.2, replacing the paragraph "Borel singularities: two hypotheses to verify" and the H-a1/H-a2 bullets:**
+**C_selection.md §4.2, replacing the paragraph "Borel singularities: two hypotheses to verify" and the H-a1/H-a2
+bullets:**
 
-> **Borel singularities: hypothesis (H-σ).** For the stronger statement that the centre-regular solution is the 1-sum
-> in ε along arg ε = 0, the Borel transform in ε must continue, with exponential bounds, to a neighbourhood
-> S_σ = {dist(ζ, [0, ∞)) < σ} of the positive real axis, uniformly on compacts of (0, 1] (Nevanlinna–Sokal). This is
-> not used by B5–B8, which work with actual solutions and fixed-order truncations. The earlier formulation ("every
-> singularity at |arg| ≥ 0.48π") is false for x > 1/√2, because the u-mode singulant Φ(x) − iπ/2 itself has argument
-> down to −0.30π at x = 0.95, but it lies on Im ζ = −π/2. (H-σ) is proved in the linear case with σ = π/2, and near ζ = 0
-> for every M, where the outer series is Gevrey-1 on every disc in x. That excludes the would-be 2Φ(x) singularity near
-> x = 1/√2. Elsewhere it is supported numerically. See [B3_borel.md](B3_borel.md).
+> **Borel singularities: hypothesis (H-σ).** For the stronger statement that the centre-regular solution is the 1-sum in
+> ε along arg ε = 0, the Borel transform in ε must continue, with exponential bounds, to a neighbourhood S_σ = {dist(ζ,
+> [0, ∞)) < σ} of the positive real axis, uniformly on compacts of (0, 1] (Nevanlinna–Sokal). This is not used by B5–B8,
+> which work with actual solutions and fixed-order truncations. The earlier formulation ("every singularity at |arg| ≥
+> 0.48π") is false for x > 1/√2, because the u-mode singulant Φ(x) − iπ/2 itself has argument down to −0.30π at x =
+> 0.95, but it lies on Im ζ = −π/2. (H-σ) is proved in the linear case with σ = π/2, and near ζ = 0 for every M, where
+> the outer series is Gevrey-1 on every disc in x. That excludes the would-be 2Φ(x) singularity near x = 1/√2. Elsewhere
+> it is supported numerically. See [B3_borel.md](B3_borel.md).
 
 **C_selection.md §4.2, the sentence "A precise citation for the mixed case should be pinned down":**
 
@@ -845,9 +860,10 @@ unreliable. The M = 1 'cluster' is the u-mode singulant itself, which at x = 0.8
 on Im ζ = −π/2. The x-independent singularity is real for M ≥ 3 but lies near the negative real axis (ζ ≈ −1.2 at
 M = 3).*"
 
-**C_selection.md §11, B8.2:** replace "is the upper lateral sum of the slow series on all of $`\Sigma^+_n`$, with no free
-fast mode" by "has no free fast mode on all of $`\Sigma^+_n`$, in the fixed-order sense of Lemma B8 (its identification
-with the upper lateral Borel sum is the complex-x form of hypothesis (H-σ), B3_borel.md, and is not needed)".
+**C_selection.md §11, B8.2:** replace "is the upper lateral sum of the slow series on all of $`\Sigma^+_n`$, with no
+free fast mode" by "has no free fast mode on all of $`\Sigma^+_n`$, in the fixed-order sense of Lemma B8 (its
+identification with the upper lateral Borel sum is the complex-x form of hypothesis (H-σ), B3_borel.md, and is not
+needed)".
 
 **C_selection.md §13, row H-a1/H-a2:** "replaced by (H-σ) (B3_borel.md): proved in the linear case and near ζ = 0 for
 every M (Gevrey-1 on every disc; 2Φ excluded near 1/√2, certified for M = 1); conjecture beyond, with ball-arithmetic

@@ -199,19 +199,19 @@ arithmetic (QR wrapping with Lohner's pivoting, the variational columns as their
 along the ray to ξ₁ = 0.3 and the arc to the real axis (743 steps, state enclosed to 3×10⁻¹⁹, matching double precision
 to 9×10⁻¹⁶). With it the Krawczyk test passes on the box (A, ω/ω∞) = (2.5421480475, 0.7769940136) ± 10⁻⁹. An independent
 review ([proof/A_review.md](proof/A_review.md)) reproduced every input and found no error, and stated precisely what is
-certified: **one component of the jump, J_D at ξ₁ = 0.3 with y⁺ continued along the ray-then-arc path, has exactly one zero
-in the box, and it is simple**, at A ∈ [2.54214804760, 2.54214804763], ω/ω∞ ∈ [0.7769940136011, 0.7769940136183]. Two
-lemmas turn this into "the one-harmonic selection condition has exactly one simple zero there": (6a) that J_D(ξ₁) = 0
-forces the whole jump to vanish (the template's step 4, a contraction for y⁺ − y⁻), and (6b) that the continuation along
-the path is the Borel sum (y⁺ has a singularity between radii 0.30 and 0.35, just outside the swept region). Both hold
-in double precision and both are judged fixable. An independent re-implementation in C++ with CAPD
+certified: **one component of the jump, J_D at ξ₁ = 0.3 with y⁺ continued along the ray-then-arc path, has exactly one
+zero in the box, and it is simple**, at A ∈ [2.54214804760, 2.54214804763], ω/ω∞ ∈ [0.7769940136011, 0.7769940136183].
+Two lemmas turn this into "the one-harmonic selection condition has exactly one simple zero there": (6a) that J_D(ξ₁) =
+0 forces the whole jump to vanish (the template's step 4, a contraction for y⁺ − y⁻), and (6b) that the continuation
+along the path is the Borel sum (y⁺ has a singularity between radii 0.30 and 0.35, just outside the swept region). Both
+hold in double precision and both are judged fixable. An independent re-implementation in C++ with CAPD
 ([proof/A_certify.md](proof/A_certify.md) §10), sharing no integration or test code with the Python proof, confirms the
 result and certifies the box ±10⁻⁸ as well, ten times larger, with the zero enclosed eight to ten times more tightly.
-Since then (§11) lemma 6a is certified, 6b is certified near ξ = 0, and the certificate is redone on a lower path that needs
-analyticity only for |ξ| ≤ 0.2. Lemma 6b₁, the analyticity of y⁺ on the annular sector 0.0624 ≤ |ξ| ≤ 0.2, is certified by
-a covering with 178 validated Taylor discs (§12). **Theorem A(M = 1) is certified**, assuming Braaksma's summability
-theorem: the one-harmonic selection condition has exactly one zero in the box, it is simple, and it lies at A ∈
-[2.54214804761338, 2.54214804761975], ω/ω∞ ∈ [0.776994013607438, 0.776994013612010]. Not yet done: an independent
+Since then (§11) lemma 6a is certified, 6b is certified near ξ = 0, and the certificate is redone on a lower path that
+needs analyticity only for |ξ| ≤ 0.2. Lemma 6b₁, the analyticity of y⁺ on the annular sector 0.0624 ≤ |ξ| ≤ 0.2, is
+certified by a covering with 178 validated Taylor discs (§12). **Theorem A(M = 1) is certified**, assuming Braaksma's
+summability theorem: the one-harmonic selection condition has exactly one zero in the box, it is simple, and it lies at
+A ∈ [2.54214804761338, 2.54214804761975], ω/ω∞ ∈ [0.776994013607438, 0.776994013612010]. Not yet done: an independent
 re-implementation of the disc covering. Larger boxes fail because the interval Jacobian's excess grows like 7×10⁵·h (the
 solution is large where the ray meets the arc), so 10⁻³ boxes need a C² Lohner step; a lower path (ray to 0.2, then the
 real axis) should allow 10⁻⁸. The integration is stiff (fast modes shrink by e⁻³¹, so naive interval Taylor would
@@ -224,22 +224,25 @@ Jacobian, in a box of outer half-width 10⁻¹⁰ about A = 2.7264758856, ω/ω�
 turn a point certificate into the theorem have been generalized to M harmonics: the start-value fixed point with
 parameter derivatives, lemma S, and lemmas 6a, 6b₀ and 6b₁. At M = 3 all of them are certified on boxes that contain the
 point certificate's box, the start-value fixed point at the certificate's truncation N = 95 by its own run and by a
-rerun over x̂ ± 10⁻⁶ (#862), and lemma 6a with that certificate's state box at ξ₁ = 0.3 (ρ₆ₐ = 0.034). So **Theorem A(M = 3) is
-certified**, assuming Braaksma's theorem: the three-harmonic selection condition has exactly one zero in the
+rerun over x̂ ± 10⁻⁶ (#862), and lemma 6a with that certificate's state box at ξ₁ = 0.3 (ρ₆ₐ = 0.034). So **Theorem A(M
+= 3) is certified**, assuming Braaksma's theorem: the three-harmonic selection condition has exactly one zero in the
 certificate's box, and it is simple. At M = 5 the first-order point certificate fails: its derivative enclosures
 overestimate the true variation over the box by 10² to 10⁵ (A_M.md). A second-order chart with C² enclosures, so that
 the Jacobian over the box is enclosed in mean value form (proof/A_M2.md), certifies, assuming Braaksma's theorem,
 exactly one simple zero of the D-jump function in a curved parallelepiped of outer half-width 10⁻¹⁰, with
 A ∈ [2.7185791892117, 2.7185791892118] and ω/ω∞ ∈ [0.99922840320656, 0.99922840320657]. Each run proves the M-harmonic
 start-value lemma on its own start sets, which lie inside the lemma's stored runs (proof/A_M2.md §6.6). A second
-implementation of the lemma, which shares no code with the first, proves its contraction on the certificate's start
-sets and at lemma 6b₁(5)'s start, and reproduces both sets of start data (proof/A_lemmas_M.md §2.5). The same code
-reproduces Theorem A(M = 1) and the M = 3 certificate on boxes 10² to 2×10⁴ times larger. An independent review with
-its own integrator (proof/A_M2_review.md) finds the claim holds; its issues are in the controls.
-Lemmas 6a(5) (at the certificate's p̂, #184, after the review #39 found the first run centred on x̂) and 6b₁(5) (independently reviewed, #39) are certified, so A(M = 5) holds, assuming Braaksma's theorem; a second validated integrator (CAPD, #189, #208) reproduces the flows of both lemmas, every row of 6b₁(5) included. Theorem A(M = 5) is stated once, with the code it trusts, its assumptions and
-the settings fixed only in code, in proof/A_lemmas_M.md §6.1. Independent checks: the M = 3 point certificate, H1–H3 and
-lemma 6a (proof/A_M_review.md); the M = 5 point certificate (proof/A_M2_review.md); lemma 6a and the 6b₁ disc
-certificates (#39). The majorant code of lemmas S and 6b₀ was read (#189) and has no second implementation.
+implementation of the lemma, which shares no code with the first, proves its contraction on the certificate's start sets
+and at lemma 6b₁(5)'s start, and reproduces both sets of start data (proof/A_lemmas_M.md §2.5). The same code reproduces
+Theorem A(M = 1) and the M = 3 certificate on boxes 10² to 2×10⁴ times larger. An independent review with its own
+integrator (proof/A_M2_review.md) finds the claim holds; its issues are in the controls. Lemmas 6a(5) (at the
+certificate's p̂, #184, after the review #39 found the first run centred on x̂) and 6b₁(5) (independently reviewed, #39)
+are certified, so A(M = 5) holds, assuming Braaksma's theorem; a second validated integrator (CAPD, #189, #208)
+reproduces the flows of both lemmas, every row of 6b₁(5) included. Theorem A(M = 5) is stated once, with the code it
+trusts, its assumptions and the settings fixed only in code, in proof/A_lemmas_M.md §6.1. Independent checks: the M = 3
+point certificate, H1–H3 and lemma 6a (proof/A_M_review.md); the M = 5 point certificate (proof/A_M2_review.md); lemma
+6a and the 6b₁ disc certificates (#39). The majorant code of lemmas S and 6b₀ was read (#189) and has no second
+implementation.
 
 Staged targets: **A(M=5)** is done (above); next is **A(∞)**, the untruncated zero, adding A.3, or by the
 entire-function route below.
@@ -295,31 +298,31 @@ centre-regular solution with profile F_n and frequency ω is analytic at the lig
 κ_{n,μ}[S_μ + O(1/n)] = 0 for every odd μ ≤ M, with κ explicit and non-zero; a zero of S that is simple once the phase
 is fixed gives a unique branch with ω_n − ω* = O(1/n), and any convergent sequence of solutions converges to a zero of
 S. Given the lemmas it is the finite-dimensional implicit function theorem, as in Xie–Tanveer. Lemma B2 is checked
-symbolically (`solver/proof/fast_eigenvalues.py`, sympy): the outer system's fast eigenvalues are n·c²/(x(x² − c²)) for p + m (equal
-to −nΦ′ at c = 1) and −n/x for b − 1, with no turning points on the real axis, regular-singular points at the centre and
-the light cone, and the turning point at infinity (x ~ √n) being exactly the inner problem. Gap (c) reduces to Olver's
-error control (the WKB phase and the Frobenius exponent are the same object, since x − c has a simple zero at the light
-cone; the exponents of different harmonics differ by at least 2ω in imaginary part, so no resonance), up to a routine
-block-diagonalization (the Volterra bound B6′ is written). The inner half of gap (a) reduces to a citation: at fixed M
-the inner problem is a finite system with a rank-1 irregular point and is 1-summable by Braaksma's theorem (1992), so
-the multipliers are rigorously defined. Costin's rank-one theorems do not apply as stated: the fast eigenvalue repeats
-across harmonics, and the slow directions have eigenvalue 0. The outer formal series is Gevrey-1 on every disc in x, for
-every M (proved by majorants, constants certified for M = 1; [proof/B3_borel.md](proof/B3_borel.md)). Whether it is
-Borel summable along ℝ⁺ (hypothesis (H-σ), proved in the linear case) is not needed for Theorem B(M), whose outer steps
-use fixed-order truncations only. Further progress ([proof/C_selection.md](proof/C_selection.md) §9–12): in inner
-variables the exact equations are the inner problem plus corrections in integer powers of 1/n only (B5.0,
-`inner_corrections.py`), so the matching error is O(1/n), not O(n^{−1/2}); the change to the fast-mode variable and the
-non-zero matching factor κ are explicit (B5.1, reducing to the linear C(n, s) at F = 0); the outer jump equals κ[S +
-small] given the inner fixed point (B5 part 2); and the Volterra bound of the light-cone lemma is written out (B6′). A
-correction: the inter-harmonic coupling in the light-cone exponents is O(1), not O(1/n), but the gauge e^{Π} removes it
-exactly, and the exponent differences stay at least 6.89 apart in imaginary part (7.26 for M ≥ 3)
-(`lightcone_exponents.py`), so non-resonance holds. B5 part 1, the inner fixed point on the matching domain, is proved
-for each fixed M given B8's bound on the inner arc |x| = n^γ ([proof/B5_inner.md](proof/B5_inner.md)), in the sharper
-form W = O(1/n) relative. For M = 1 every constant is certified in ball arithmetic and the fixed point holds for D ≳
-10³²; the threshold is set by the radius |x²/n| ≈ 0.009 on which a perturbative fixed point around the inner series
-closes. The global continuation B8 is certified for M = 1 and delivers B5 part 1's hypothesis
-([proof/B8_constants.md](proof/B8_constants.md)). The model is the M-harmonic truncation with b and c on the even
-harmonics |ν| ≤ M + 1, the one of Theorem A(M = 1). Uniformity in M (gap (b)) is a separate question.
+symbolically (`solver/proof/fast_eigenvalues.py`, sympy): the outer system's fast eigenvalues are n·c²/(x(x² − c²)) for
+p + m (equal to −nΦ′ at c = 1) and −n/x for b − 1, with no turning points on the real axis, regular-singular points at
+the centre and the light cone, and the turning point at infinity (x ~ √n) being exactly the inner problem. Gap (c)
+reduces to Olver's error control (the WKB phase and the Frobenius exponent are the same object, since x − c has a simple
+zero at the light cone; the exponents of different harmonics differ by at least 2ω in imaginary part, so no resonance),
+up to a routine block-diagonalization (the Volterra bound B6′ is written). The inner half of gap (a) reduces to a
+citation: at fixed M the inner problem is a finite system with a rank-1 irregular point and is 1-summable by Braaksma's
+theorem (1992), so the multipliers are rigorously defined. Costin's rank-one theorems do not apply as stated: the fast
+eigenvalue repeats across harmonics, and the slow directions have eigenvalue 0. The outer formal series is Gevrey-1 on
+every disc in x, for every M (proved by majorants, constants certified for M = 1;
+[proof/B3_borel.md](proof/B3_borel.md)). Whether it is Borel summable along ℝ⁺ (hypothesis (H-σ), proved in the linear
+case) is not needed for Theorem B(M), whose outer steps use fixed-order truncations only. Further progress
+([proof/C_selection.md](proof/C_selection.md) §9–12): in inner variables the exact equations are the inner problem plus
+corrections in integer powers of 1/n only (B5.0, `inner_corrections.py`), so the matching error is O(1/n), not
+O(n^{−1/2}); the change to the fast-mode variable and the non-zero matching factor κ are explicit (B5.1, reducing to the
+linear C(n, s) at F = 0); the outer jump equals κ[S + small] given the inner fixed point (B5 part 2); and the Volterra
+bound of the light-cone lemma is written out (B6′). A correction: the inter-harmonic coupling in the light-cone
+exponents is O(1), not O(1/n), but the gauge e^{Π} removes it exactly, and the exponent differences stay at least 6.89
+apart in imaginary part (7.26 for M ≥ 3) (`lightcone_exponents.py`), so non-resonance holds. B5 part 1, the inner fixed
+point on the matching domain, is proved for each fixed M given B8's bound on the inner arc |x| = n^γ
+([proof/B5_inner.md](proof/B5_inner.md)), in the sharper form W = O(1/n) relative. For M = 1 every constant is certified
+in ball arithmetic and the fixed point holds for D ≳ 10³²; the threshold is set by the radius |x²/n| ≈ 0.009 on which a
+perturbative fixed point around the inner series closes. The global continuation B8 is certified for M = 1 and delivers
+B5 part 1's hypothesis ([proof/B8_constants.md](proof/B8_constants.md)). The model is the M-harmonic truncation with b
+and c on the even harmonics |ν| ≤ M + 1, the one of Theorem A(M = 1). Uniformity in M (gap (b)) is a separate question.
 
 The canonical status, link by link, is [proof/C_selection.md](proof/C_selection.md) §13:
 

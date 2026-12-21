@@ -7,14 +7,13 @@ Conventions for the Claude sessions (cloud and local) that run computations here
 
 - **Inner amplitude series:** use `solver/inner_amp/amp_flint_par.py` (and `scan_omega.py`, which calls it), not
   `amp_flint.py`. It gives the same digits, 26× faster on one process, and `--procs N` adds worker processes (spawn,
-  Windows-safe; threads do not help because python-flint holds the GIL). For anything past σ₄ use `--fit phys` at
-  640 bits (late-order fits with every neighbour family |ν′| ≤ k; the default `legacy` basis, ±2, ±4, ±6 only, biases σ₅
-  and wrecks σ₆–σ₈), e.g. `amp_flint_par.py 1.0 15 750 640 --procs 6 --fit phys --mf 6:12`, and compare two J.
-  Check `sigma_err` in the JSON. `--mf LO:HI` is the range of terms per family the fit scans for its plateau, not a top
-  harmonic. `amp_flint.py` stays as the serial reference for checks.
-  Its output does not depend on `--procs` from 64914d8 on (#246). Files made before that depend on `--procs` in their last
-  digits (the order in which the workers' sums were added, #236), so compare those bit for bit only at the same
-  `--procs` and with the code that made them.
+  Windows-safe; threads do not help because python-flint holds the GIL). For anything past σ₄ use `--fit phys` at 640
+  bits (late-order fits with every neighbour family |ν′| ≤ k; the default `legacy` basis, ±2, ±4, ±6 only, biases σ₅ and
+  wrecks σ₆–σ₈), e.g. `amp_flint_par.py 1.0 15 750 640 --procs 6 --fit phys --mf 6:12`, and compare two J. Check
+  `sigma_err` in the JSON. `--mf LO:HI` is the range of terms per family the fit scans for its plateau, not a top
+  harmonic. `amp_flint.py` stays as the serial reference for checks. Its output does not depend on `--procs` from
+  64914d8 on (#246). Files made before that depend on `--procs` in their last digits (the order in which the workers'
+  sums were added, #236), so compare those bit for bit only at the same `--procs` and with the code that made them.
 - **Inner selection with M harmonics:** use `solver/inner_stokes/hier.py` (hierarchical solve; required for M ≥ 5, where
   `full_M.py`'s homotopy stalls), or `nested.py` for M = 3. Never a joint solve of all conditions: it is ill-conditioned
   (about 10¹⁰) and stops on false near-zeros. hier.py uses 2 processes at most (`--procs 2`), so fill the thread budget
@@ -52,9 +51,9 @@ Conventions for the Claude sessions (cloud and local) that run computations here
     `JetSession` over hp's equations): the same bits as the jets of growing length (`residual_jet_o`) at about a third
     of their cost at D 253 (#914, `hp/jet_by_order_check.py`). `--jet_by_order 0` uses the jets instead, and a build
     without `series_o` falls back to them with a notice.
-  - The octo-double exact Jacobian forms two columns per evaluation by default (`Solver.set_octo_tangents`, multidouble's
-    `Oun<2>`, multishoot's `jacobian_tangents`): the same bits as one at about 1/1.4 of the time at D 253 (#921,
-    `hp/jac_tangents_check.py`). `anm_run.py --od_tangents 1` turns it off, and `newton_o` / `jacobian_o` take
+  - The octo-double exact Jacobian forms two columns per evaluation by default (`Solver.set_octo_tangents`,
+    multidouble's `Oun<2>`, multishoot's `jacobian_tangents`): the same bits as one at about 1/1.4 of the time at D 253
+    (#921, `hp/jac_tangents_check.py`). `anm_run.py --od_tangents 1` turns it off, and `newton_o` / `jacobian_o` take
     `tangents=` per call.
   - The corrector in octo-double is `anm_run.py --corrector od` with `--tol_od` (1e-40; `--qd_it` steps), from
     `hp/octo_corrector.py` (`PinnedO`, `newton_od`, `ElimO`; notes/OCTO_DOUBLE.md 5). Its states have eight parts
@@ -69,13 +68,14 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   `validated_int.py`; Taylor-disc certificates in `lemma6b1_disc.py`. Quote enclosures with endpoints rounded outward.
   A first-order (C¹) family integration only tolerates widths of about 0.1% of the radius here; for analyticity over a
   region, certify Taylor discs at points instead (their radius is limited only by the nearest singularity).
-- **Float64 fits and solves (`solver/proof/la.py`, #1167):** a fit or a solve whose result is quoted goes through `la.lstsq`,
-  `la.polyfit`, `la.dd_solve`, `la.dd_inv` or `la.eigh` (multidouble 6.7.0's double-double, rounded once to float64), not
-  `np.linalg.lstsq`, `np.polyfit` or an SVD: a float64 fit at cond 1e14 and above is off by order 1 (`hp/dd_fits.py` was). They
-  refuse (`IllConditioned`) what double-double cannot keep, and the powers of a design matrix come from `la.fpow_columns`. The
-  package is `requirements-dd.txt` (builds with Rust); `hp/pyproject.toml` names the same commit, so hp's venv serves both.
-  `python3 solver/proof/fit_audit.py script.py` runs a script with numpy's fits instrumented and prints each one's condition
-  number and float64 error; `check_la_sites.py` keeps the scripts of `QUOTED_FITS` free of raw fits.
+- **Float64 fits and solves (`solver/proof/la.py`, #1167):** a fit or a solve whose result is quoted goes through
+  `la.lstsq`, `la.polyfit`, `la.dd_solve`, `la.dd_inv` or `la.eigh` (multidouble 6.7.0's double-double, rounded once to
+  float64), not `np.linalg.lstsq`, `np.polyfit` or an SVD: a float64 fit at cond 1e14 and above is off by order 1
+  (`hp/dd_fits.py` was). They refuse (`IllConditioned`) what double-double cannot keep, and the powers of a design
+  matrix come from `la.fpow_columns`. The package is `requirements-dd.txt` (builds with Rust); `hp/pyproject.toml` names
+  the same commit, so hp's venv serves both. `python3 solver/proof/fit_audit.py script.py` runs a script with numpy's
+  fits instrumented and prints each one's condition number and float64 error; `check_la_sites.py` keeps the scripts of
+  `QUOTED_FITS` free of raw fits.
 - **python-flint pitfall (0.9.0):** `arb(0, r)**k` returns NaN for a ball that contains 0 with r > 0 and k = 2 or 3,
   while `x*x` is correct. Write powers of balls that may contain 0 as products. (`solver/proof/` is unaffected: its
   powers are of exact positive balls. Found by the BootLoops review, notes/BOOTLOOPS.md.)
@@ -85,13 +85,13 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   crashes at exit. The multithreaded AVX-512 (SkylakeX) kernels corrupt the heap, and the AVX2 kernels
   (`OPENBLAS_CORETYPE=Haswell`) pass at 21500 and 23857 (#423, `I423-win/`, raw 5eaddb4b and 572e606d; reported as
   OpenMathLib/OpenBLAS#6252). Run such solves on Windows with one BLAS thread.
-- **Stored D:** read each row's D the way its solve was made (#1224). The direct, ladder_fit and chain rows (D ≥ 74) were
-  solved at the exact decimal of their D string: a fit, a difference or a comparison below 1e-15 parses it exactly
-  (`Fraction(Decimal(s))`, or mpmath or arb from the string), never `float(D)`, since at D 255 half an ulp of D moves Δ by
-  up to 4×10⁻¹⁸, thousands of times the rows' err (#1218, #1219). The qd and kf21 rows (D 67.7–73.1) were solved at the
-  double `float(D)`, and the dd rows at `round(D, 6)` as a double (`hp/scan_hp.py`), so those are read as doubles: at the
-  decimal they scatter by 10⁻¹⁷. The low-D tilted rows (`hp/data/delta_tilted_lowD.csv`, the walk of #1153) were solved
-  at the double too: `hp/i1153/pilot.py` passes `float(meta["D"])` to the solver. The pinned rows' D is untested.
+- **Stored D:** read each row's D the way its solve was made (#1224). The direct, ladder_fit and chain rows (D ≥ 74)
+  were solved at the exact decimal of their D string: a fit, a difference or a comparison below 1e-15 parses it exactly
+  (`Fraction(Decimal(s))`, or mpmath or arb from the string), never `float(D)`, since at D 255 half an ulp of D moves Δ
+  by up to 4×10⁻¹⁸, thousands of times the rows' err (#1218, #1219). The qd and kf21 rows (D 67.7–73.1) were solved at
+  the double `float(D)`, and the dd rows at `round(D, 6)` as a double (`hp/scan_hp.py`), so those are read as doubles:
+  at the decimal they scatter by 10⁻¹⁷. The low-D tilted rows (`hp/data/delta_tilted_lowD.csv`, the walk of #1153) were
+  solved at the double too: `hp/i1153/pilot.py` passes `float(meta["D"])` to the solver. The pinned rows' D is untested.
   `hp/i1087/band_check.py` checks the ladder band at the decimal.
 - **Stored Δ parts:** `delta_all.csv`, `delta_qd.csv` and `delta_series.csv` store each Δ part as the `repr` of an f64.
   Read one with `hp/dd_parts.py` (`part(text)`, `total(row, names)`), never with `mp.mpf(text)`: the decimal is up to
@@ -124,18 +124,18 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   given the same python-flint and FLINT. Check that with `solver/proof/step5_compare.py` on the outputs of
   `step5_run.py`, not by the bounds: every number must match, apart from the timings. A difference is a defect in a
   call site (`check_la_sites.py` lists them), not rounding to accept.
-- **Reproducing a certificate made before #1159 on another machine or build** (#111): the rerun passes when its own bound
-  passes, and the stored enclosures cross-load, so that each machine's enclosure gives the same conclusion on the other.
-  A bound assembled from upper bounds (`arb.upper()`, mag) moves with every radius: with the integration path, which can differ
-  between machines in the last digits, and with each reload of a stored enclosure, since arb rounds a stored radius up
-  to its 30-bit mag. So it is not the enclosure of one number, and its balls from two runs may be disjoint while both
-  are valid (lemma 6a(5): #104, #110, where both machines ran FLINT 3.6.0). Record the python-flint and FLINT versions
-  with every certificate run.
+- **Reproducing a certificate made before #1159 on another machine or build** (#111): the rerun passes when its own
+  bound passes, and the stored enclosures cross-load, so that each machine's enclosure gives the same conclusion on the
+  other. A bound assembled from upper bounds (`arb.upper()`, mag) moves with every radius: with the integration path,
+  which can differ between machines in the last digits, and with each reload of a stored enclosure, since arb rounds a
+  stored radius up to its 30-bit mag. So it is not the enclosure of one number, and its balls from two runs may be
+  disjoint while both are valid (lemma 6a(5): #104, #110, where both machines ran FLINT 3.6.0). Record the python-flint
+  and FLINT versions with every certificate run.
 - **Checks start at one precision.** `check_numbers.py` starts every check at 15 digits of mpmath and 53 bits of
-  python-flint and restores both when it ends. A check that needs more declares it, `@check(dps=60)`: a module that sets the
-  precision when imported does not count, since only the first check to import it gets that. `python3 check_numbers.py
-  --order` reruns every check at 15, 30, 60 and 100 digits and must give the same values; `--mutate=no_own:NAME` drops
-  NAME's declaration and must fail.
+  python-flint and restores both when it ends. A check that needs more declares it, `@check(dps=60)`: a module that sets
+  the precision when imported does not count, since only the first check to import it gets that.
+  `python3 check_numbers.py --order` reruns every check at 15, 30, 60 and 100 digits and must give the same values;
+  `--mutate=no_own:NAME` drops NAME's declaration and must fail.
 - **Pre-push lints:** a clone that pushes to main runs `git config core.hooksPath .githooks` once, so the Lint
   workflow's fast checks run on each push to main (SETUP.md).
 - **Quoted numbers:** after changing a number in the README, the paper or the proof notes, run
@@ -189,24 +189,25 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   once beside your checkout, `git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw`.
   Before the run, make the folder `I<issue>-<machine>/` (the comms-era folders are `T<n>-<machine>/`) with a `README.md`
   whose first line is `# <folder>: <what it holds>`, then the machine and the issue's URL, and point the run's output
-  paths into the folder. At each post and at the end, from that repository's root: `python3 make_index.py && git add <folder>
-  INDEX.md && git commit -m "<folder>: ..." && git pull --rebase && git push`. The rebase keeps its history linear,
-  with no merge commits; on a conflict in INDEX.md, `python3 make_index.py && git add INDEX.md && git rebase
-  --continue`. A pull, rebase or reset rewrites files on disk, so while a job writes into the clone, commit and push
-  from a separate worktree of it (`git worktree add`), with the job's files copied in, and leave the live folder alone
-  until the job ends (two runners lost a live log and an unpushed commit's files this way on 2026-11-10). Only this
-  project's task output goes there: nothing from another project's directories, no credentials or personal files, no
-  file over 90 MB; add to your own folder only, and never force-push. Raw output is never committed to this
-  repository. A script in main that reads raw output takes its directory as an argument, and a documented command
-  that needs one states the clone step. The old `raw/<name>` branches were moved into folders of the same name on
-  2026-10-27 with their commits, so a citation "raw/T76 84517a1" means folder `T76/`, at commit `84517a1` of the
-  raw-data repository; its INDEX.md lists every folder. Its history was made linear on 2026-11-10, which changed every
-  hash, so a raw hash cited
-  before then (in an issue, a comment or an older commit) is found in its HASH_MAP.csv. The long-running writers (`hp/scan_hp.py`, `hp/lowD_highM.py` with `--states`,
+  paths into the folder. At each post and at the end, from that repository's root:
+  `python3 make_index.py && git add <folder> INDEX.md && git commit -m "<folder>: ..." && git pull --rebase && git push`.
+  The rebase keeps its history linear, with no merge commits; on a conflict in INDEX.md,
+  `python3 make_index.py && git add INDEX.md && git rebase --continue`. A pull, rebase or reset rewrites files on disk,
+  so while a job writes into the clone, commit and push from a separate worktree of it (`git worktree add`), with the
+  job's files copied in, and leave the live folder alone until the job ends (two runners lost a live log and an unpushed
+  commit's files this way on 2026-11-10). Only this project's task output goes there: nothing from another project's
+  directories, no credentials or personal files, no file over 90 MB; add to your own folder only, and never force-push.
+  Raw output is never committed to this repository. A script in main that reads raw output takes its directory as an
+  argument, and a documented command that needs one states the clone step. The old `raw/<name>` branches were moved into
+  folders of the same name on 2026-10-27 with their commits, so a citation "raw/T76 84517a1" means folder `T76/`, at
+  commit `84517a1` of the raw-data repository; its INDEX.md lists every folder. Its history was made linear on
+  2026-11-10, which changed every hash, so a raw hash cited before then (in an issue, a comment or an older commit) is
+  found in its HASH_MAP.csv. The long-running writers (`hp/scan_hp.py`, `hp/lowD_highM.py` with `--states`,
   `hp/gamma_batch.py`, `hp/modecount_test_zeros.py`, `hp/modecount_test_axis.py`, `hp/relayout.py`, `hp/scan_qd.py`,
-  `hp/qd_planted.py`, `hp/lowD_highM_leg.py`, `solver/inner_amp/amp_flint_par.py`, `scan_omega.py`, and in `solver/inner_stokes/` `argcount.py` (`--out`, `--cache`),
-  `value_mp.py batch`, `zero_mp.py` and `start_path.py --out`) refuse an output
-  path outside a task folder of that repository (`hp/raw_out.py`; `--allow_unraw` for tests and scratch only).
+  `hp/qd_planted.py`, `hp/lowD_highM_leg.py`, `solver/inner_amp/amp_flint_par.py`, `scan_omega.py`, and in
+  `solver/inner_stokes/` `argcount.py` (`--out`, `--cache`), `value_mp.py batch`, `zero_mp.py` and
+  `start_path.py --out`) refuse an output path outside a task folder of that repository (`hp/raw_out.py`;
+  `--allow_unraw` for tests and scratch only).
 - **Shared cores:** the cloud machine has 2 cores, usually shared by several agents. Run single-process under
   `nice -n 10`, put anything longer than a few minutes in the background with a log file, and keep single runs short.
 - **Web access:** WebSearch reaches any site; to target one, pass `allowed_domains`. WebFetch opens only URLs that

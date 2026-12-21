@@ -7,8 +7,8 @@ for the **M-harmonic model**: the large-D self-similar equations with the θ-dep
 
 It was written by Claude (Anthropic) under Nathan Moinvaziri's direction and has not been checked by a mathematician.
 Statements marked **proved** are proved here or in the README; **cited** means reduced to a published theorem whose
-hypotheses are checked below; **open** means new work is needed. Citations marked *(unverified)* were not checked against
-the published record.
+hypotheses are checked below; **open** means new work is needed. Citations marked *(unverified)* were not checked
+against the published record.
 
 Contents
 
@@ -36,16 +36,17 @@ Contents
 ## Summary
 
 - **The theorem** (Section 6, Theorem B(M)): for n ≥ n₀(M), a discretely self-similar solution of the M-harmonic model
-  that is regular at the centre, analytic at the light cone and asymptotic to the formal 1/n solution exists exactly when
-  $`C_{n,\mu}(F_n, \omega_n) = 0`$ for every odd μ ≤ M. Here $`C_{n,\mu} = \kappa_{n,\mu}\,\big[S_\mu(F, \omega) + O(1/n)\big]`$, with
-  S the inner Stokes multipliers and $`\kappa_{n,\mu}`$ an explicit non-vanishing factor. A zero of S that is simple modulo the
-  phase continues to a unique branch with $`F_n - F_* = O(1/n)`$ and $`\omega_n - \omega_* = O(1/n)`$. The counting is exact: N = (M+1)/2
-  complex conditions against 2N real unknowns (the harmonics of F and ω, less the phase).
+  that is regular at the centre, analytic at the light cone and asymptotic to the formal 1/n solution exists exactly
+  when $`C_{n,\mu}(F_n, \omega_n) = 0`$ for every odd μ ≤ M. Here
+  $`C_{n,\mu} = \kappa_{n,\mu}\,\big[S_\mu(F, \omega) + O(1/n)\big]`$, with S the inner Stokes multipliers and
+  $`\kappa_{n,\mu}`$ an explicit non-vanishing factor. A zero of S that is simple modulo the phase continues to a unique
+  branch with $`F_n - F_* = O(1/n)`$ and $`\omega_n - \omega_* = O(1/n)`$. The counting is exact: N = (M+1)/2 complex
+  conditions against 2N real unknowns (the harmonics of F and ω, less the phase).
 - **The geometry is that of a turning point at infinity** (Lemma B2, proved). The outer system is slow–fast. Its fast
-  eigenvalues are $`-n\Phi'(x) = n c^2/(x(x^2-c^2))`$ for p + m and −n/x for b − 1, and the slow ones (p − m, c) are zero. On the real
-  axis they vanish nowhere and are finite except at the centre x = 0 and the light cone x = c(1) = 1, both
-  regular-singular. As x → ∞ the fast eigenvalue n/x³ falls to the size of the slow terms at x ~ √n, so fast and slow
-  modes merge there. That is exactly where the inner problem lives, and it is the analogue of the turning point in
+  eigenvalues are $`-n\Phi'(x) = n c^2/(x(x^2-c^2))`$ for p + m and −n/x for b − 1, and the slow ones (p − m, c) are
+  zero. On the real axis they vanish nowhere and are finite except at the centre x = 0 and the light cone x = c(1) = 1,
+  both regular-singular. As x → ∞ the fast eigenvalue n/x³ falls to the size of the slow terms at x ~ √n, so fast and
+  slow modes merge there. That is exactly where the inner problem lives, and it is the analogue of the turning point in
   Xie–Tanveer's finger and Kruskal–Segur's dendrite problems.
 - **Gap (a) splits in two.**
   - *Inner problem: reduced to a citation.* For fixed M the inner problem is a finite meromorphic ODE system in
@@ -55,9 +56,9 @@ Contents
     distinct arguments, while here the fast eigenvalue is repeated across harmonics and the slow directions have
     eigenvalue 0.
   - *Outer problem: no Borel sum needed.* The outer formal series is Gevrey-1 on every disc in x, for every M
-    ([B3_borel.md](B3_borel.md), Lemma B3.7). The actual centre-regular solution with fixed-order asymptotics is Lemma B8
-    restricted to the real segment. That it is also the Borel sum of the outer series is hypothesis (H-σ) (Section 4.2),
-    which Theorem B(M) does not use.
+    ([B3_borel.md](B3_borel.md), Lemma B3.7). The actual centre-regular solution with fixed-order asymptotics is Lemma
+    B8 restricted to the real segment. That it is also the Borel sum of the outer series is hypothesis (H-σ) (Section
+    4.2), which Theorem B(M) does not use.
 - **Gap (c): reduced to standard asymptotic integration** (Lemma B6; the structural facts are proved, the error
   estimates are routine but not written).
   - Because x − c has a simple zero at the light cone, the WKB phase and the Frobenius exponent are the same object. The
@@ -65,9 +66,10 @@ Contents
     to and including x = 1, in the sense of Olver's error control.
   - The Frobenius singular branch of exponent Λ_μ is unique, because Λ_μ is not an integer (Im Λ_μ ≠ 0) and the Λ_μ
     differ for different μ.
-  - So the matching constant is well defined, equals 1 + O(1/n), and equals exactly 1 in the linear case (Proposition 3).
-- **The two contractions are written** (Sections 10–11): the global continuation B8 and the inner–outer matching B5(1) are
-  proved for each fixed M and certified with explicit constants for M = 1 ([B8_constants.md](B8_constants.md),
+  - So the matching constant is well defined, equals 1 + O(1/n), and equals exactly 1 in the linear case (Proposition
+    3).
+- **The two contractions are written** (Sections 10–11): the global continuation B8 and the inner–outer matching B5(1)
+  are proved for each fixed M and certified with explicit constants for M = 1 ([B8_constants.md](B8_constants.md),
   [B5_inner.md](B5_inner.md)).
 - **Theorem B(1) is certified for M = 1, assuming Braaksma's theorem**, for every n ≥ e^{89.75}
   ([B_chain.md](B_chain.md) §15; Section 13.1 lists every link with its status and threshold). The theorem is proved
@@ -102,11 +104,11 @@ x(x+c)\,m_x = -\omega x\,m_\theta - G m + c m - \tfrac{n}{2}\,c\,(p+m),
 ```
 
 on 0 ≤ x ≤ 1, regular at x = 0, analytic at x = 1, with c(1) = 1. Let $`P_M`$ be the projection that keeps p and m on
-the odd harmonics $`e^{i\mu\theta}`$, |μ| ≤ M, and b and c on the even harmonics |ν| ≤ M + 1 (the truncation of the inner
-solvers and of Theorem A(M = 1); with |ν| ≤ M − 1 the inner limit would be a different problem, with c on {0} instead of
-{0, ±2} at M = 1). Write [·] for the projection of a product onto the harmonics of its result. The **M-harmonic
-model** truncates p, m, b, c by $`P_M`$ and replaces every binary product by its projection, as the certificates of
-B5_inner.md §1.1 and `b8m_model.py` do:
+the odd harmonics $`e^{i\mu\theta}`$, |μ| ≤ M, and b and c on the even harmonics |ν| ≤ M + 1 (the truncation of the
+inner solvers and of Theorem A(M = 1); with |ν| ≤ M − 1 the inner limit would be a different problem, with c on {0}
+instead of {0, ±2} at M = 1). Write [·] for the projection of a product onto the harmonics of its result. The
+**M-harmonic model** truncates p, m, b, c by $`P_M`$ and replaces every binary product by its projection, as the
+certificates of B5_inner.md §1.1 and `b8m_model.py` do:
 
 ```math
 x c_x = (n-1)[c(b-1)],\qquad x b_x = [b\,[p^2+m^2]] - (n-1)[b(b-1)],
@@ -139,16 +141,16 @@ Three remarks:
 
 1. Reformulate as an integro-differential problem on a complex domain. Drop the symmetry condition to get a
    **half problem**, which has a solution for every value of the selection parameter.
-2. Near the turning point (the complex point where the small-parameter expansion fails), rescale to an n-free
-   **inner equation**. Prove that the half-problem solution matches an inner solution, and that the quantity measuring
-   the symmetry condition is asymptotically $`\tilde S(\alpha)\,e^{-\eta}`$, with $`\tilde S`$ the Stokes constant of the
+2. Near the turning point (the complex point where the small-parameter expansion fails), rescale to an n-free **inner
+   equation**. Prove that the half-problem solution matches an inner solution, and that the quantity measuring the
+   symmetry condition is asymptotically $`\tilde S(\alpha)\,e^{-\eta}`$, with $`\tilde S`$ the Stokes constant of the
    inner equation (Theorem 1.11 in arXiv:1610.00076).
-3. At a zero β₀ of $`\tilde S`$ with $`\tilde S'(\beta_0) \ne 0`$, the implicit function theorem gives an analytic branch β(ε^{2/3}) → β₀
-   on which the symmetry condition holds (Theorem 1.12). In Xie (arXiv:1610.00076) the full "exists iff S = 0"
-   statement is proved at the level of the inner equation, and for the full problem existence near each simple zero. In
-   Xie–Tanveer both directions are proved for the full problem within their function class, pointwise in a (ARMA
-   Theorem 1.11), and Tanveer–Xie show every classical solution near a Saffman–Taylor finger lies in that class (CPAM
-   Theorem 1.3). Neither proves that S̃ has zeros (notes/LIT_REVIEW.md §6.2).
+3. At a zero β₀ of $`\tilde S`$ with $`\tilde S'(\beta_0) \ne 0`$, the implicit function theorem gives an analytic
+   branch β(ε^{2/3}) → β₀ on which the symmetry condition holds (Theorem 1.12). In Xie (arXiv:1610.00076) the full
+   "exists iff S = 0" statement is proved at the level of the inner equation, and for the full problem existence near
+   each simple zero. In Xie–Tanveer both directions are proved for the full problem within their function class,
+   pointwise in a (ARMA Theorem 1.11), and Tanveer–Xie show every classical solution near a Saffman–Taylor finger lies
+   in that class (CPAM Theorem 1.3). Neither proves that S̃ has zeros (notes/LIT_REVIEW.md §6.2).
 
 The map onto our problem:
 
@@ -173,11 +175,11 @@ system is put in the normal form
 y' = f_0(x) - \hat\Lambda\,y - \tfrac1x\,\hat B\,y + g(x, y), \qquad x \to \infty,
 ```
 
-with $`\hat\Lambda`$ invertible, its eigenvalues of pairwise distinct arguments (the nonresonance condition), and $`\hat B`$
-diagonalizable with $`\hat\Lambda`$. Under these hypotheses, transseries solutions are Borel summable in the generalized sense,
-every solution decaying in a sector is the sum of a unique transseries, and across a Stokes line the transseries
-parameter jumps by $`S_\beta`$, a fixed multiple of the Stokes constant. **These hypotheses fail for our inner problem**, for
-two reasons:
+with $`\hat\Lambda`$ invertible, its eigenvalues of pairwise distinct arguments (the nonresonance condition), and
+$`\hat B`$ diagonalizable with $`\hat\Lambda`$. Under these hypotheses, transseries solutions are Borel summable in the
+generalized sense, every solution decaying in a sector is the sum of a unique transseries, and across a Stokes line the
+transseries parameter jumps by $`S_\beta`$, a fixed multiple of the Stokes constant. **These hypotheses fail for our
+inner problem**, for two reasons:
 
 - the fast eigenvalue is the same (½ in the variable 1/u, u = ξ²) for every harmonic;
 - the slow directions, which carry the free data F, have eigenvalue 0.
@@ -196,9 +198,10 @@ doubly singular versions:
 - Canalis-Durand, Ramis, Schäfke & Sibuya, *Gevrey solutions of singularly perturbed differential equations*,
   J. reine angew. Math. 518 (2000) 95–129 *(page numbers unverified)*: Gevrey-1 asymptotics of the formal solution in ε
   on domains without turning points ($`\partial_y f`$ invertible);
-- Canalis-Durand, Mozo-Fernández & Schäfke, *Monomial summability and doubly singular differential equations*,
-  J. Differential Equations 233 (2007) 485–511: for $`\varepsilon^\sigma x^{r+1} y' = f(x, \varepsilon, y)`$ with f(0,0,0) = 0 and
-  $`\partial_y f(0,0,0)`$ invertible, the unique formal solution is summable in the monomial $`\varepsilon^\sigma x^r`$.
+- Canalis-Durand, Mozo-Fernández & Schäfke, *Monomial summability and doubly singular differential equations*, J.
+  Differential Equations 233 (2007) 485–511: for $`\varepsilon^\sigma x^{r+1} y' = f(x, \varepsilon, y)`$ with f(0,0,0)
+  = 0 and $`\partial_y f(0,0,0)`$ invertible, the unique formal solution is summable in the monomial
+  $`\varepsilon^\sigma x^r`$.
 
 **Exact WKB.** Nikolaev, CMP (2023), arXiv:2106.10248: existence and uniqueness of exact WKB solutions, and Borel
 summability of the formal WKB solutions, for second-order linear singularly perturbed ODEs. This is the linear model of
@@ -213,10 +216,10 @@ near a singularity. This is the template for B5.
 
 ### 3.1 Lemma B1(M): the formal solution (proved)
 
-**Lemma B1(M).** For every smooth F with odd harmonics |μ| ≤ M, every ω₀ and every choice of the free data
-(the ω_k and K_k, also truncated), the M-harmonic model has exactly one formal solution, with every order truncated by
-$`P_M`$, with the structure of Proposition 1: integer powers of ε, $`p, m \propto \varepsilon^{1/2}`$, every order polynomial in x, regular at the centre,
-analytic at the light cone, with G_k(1) = 0.
+**Lemma B1(M).** For every smooth F with odd harmonics |μ| ≤ M, every ω₀ and every choice of the free data (the ω_k and
+K_k, also truncated), the M-harmonic model has exactly one formal solution, with every order truncated by $`P_M`$, with
+the structure of Proposition 1: integer powers of ε, $`p, m \propto \varepsilon^{1/2}`$, every order polynomial in x,
+regular at the centre, analytic at the light cone, with G_k(1) = 0.
 
 *Proof.* Repeat the induction of Proposition 1 in the truncated fields. $`P_M`$ is linear and idempotent and acts on the
 θ-dependence only, so it commutes with x∂_x, with multiplication by x, with integration in x and with evaluation at
@@ -233,7 +236,8 @@ orders; the K_k are its 1/n corrections, not extra unknowns.
 ### 3.2 Lemma B2(M): slow–fast structure (proved)
 
 Write the system as $`Y_x = n\,\mathcal F_1(x, Y) + \mathcal F_0(x, Y, \partial_\theta Y)`$, with Y = (p, m, b, c) and
-$`\mathcal F_1`$ collecting the terms of order n. The slow manifold of the formal solution is b = 1 + O(ε²), p + m = O(ε^{3/2}).
+$`\mathcal F_1`$ collecting the terms of order n. The slow manifold of the formal solution is b = 1 + O(ε²), p + m =
+O(ε^{3/2}).
 
 **Lemma B2(M).** Let c be real, let C = [c ·] act on the odd harmonics, and let γ_1, …, γ_2N (2N = M + 1 of them) be the
 eigenvalues of its Hermitian matrix $`(c_{\mu-\nu})`$; each lies between min_θ c and max_θ c. At b = 1, m = −p, for
@@ -244,41 +248,41 @@ x ≠ 0 and x² ≠ γᵢ², the Jacobian of $`\mathcal F_1`$ with respect to (p
 ```
 
 with the multiplicities in parentheses. For constant c every γᵢ is c; on the formal solution c = 1 + O(ε) for bounded x,
-so γᵢ = 1 + O(ε) there. These are not λ_u(c) for each harmonic: for c depending on θ, C couples μ to μ ± 2, ± 4, ….
-Read as coordinates (left eigenvectors, with u = p + m and v = p − m), x δu + 2[[c δb] p] moves by
-Λ_u = ½(A⁻¹ − B⁻¹) C, A = x² − xC, B = x² + xC, whose eigenvalues are the λ_u(γᵢ), and δb at the rate λ_b. If no γᵢ
-is 0, the eigenvalue 0 is semisimple, with the directions δv and δc, so moving along v or c is slow. For an eigenvector a
-of C with eigenvalue γᵢ, the λ_u direction is (δu, δv) = (γᵢ a, x a), which moves v as well as u. For constant c and one
-harmonic, the coordinates of the eigenvalue 0 are x δu − c δv + 2cp δb and c δb + δc (`DSS/FastEigenvalues.lean`). At
-c = 1, $`\lambda_u = -\Phi'(x)`$ with Φ = ln x − ½ ln(1 − x²), the singulant of Proposition 3.
+so γᵢ = 1 + O(ε) there. These are not λ_u(c) for each harmonic: for c depending on θ, C couples μ to μ ± 2, ± 4, …. Read
+as coordinates (left eigenvectors, with u = p + m and v = p − m), x δu + 2[[c δb] p] moves by Λ_u = ½(A⁻¹ − B⁻¹) C, A =
+x² − xC, B = x² + xC, whose eigenvalues are the λ_u(γᵢ), and δb at the rate λ_b. If no γᵢ is 0, the eigenvalue 0 is
+semisimple, with the directions δv and δc, so moving along v or c is slow. For an eigenvector a of C with eigenvalue γᵢ,
+the λ_u direction is (δu, δv) = (γᵢ a, x a), which moves v as well as u. For constant c and one harmonic, the
+coordinates of the eigenvalue 0 are x δu − c δv + 2cp δb and c δb + δc (`DSS/FastEigenvalues.lean`). At c = 1,
+$`\lambda_u = -\Phi'(x)`$ with Φ = ln x − ½ ln(1 − x²), the singulant of Proposition 3.
 
 *Proof.* The terms of order n contain no θ-derivative. Read the four right-hand sides off the equations as functions of
 (p, m, b, c), take the Jacobian, divide by n, take n → ∞, and set b = 1, m = −p. With K δb = [[c δb] p], the result maps
 (δp, δm, δb, δc) to (A⁻¹(K δb + ½ C δu), B⁻¹(K δb − ½ C δu), −δb/x, [c δb]/x). The δu and δb parts of the image depend
 only on δu and δb, through a triangular block with diagonal Λ_u and −1/x, and δv and δc are mapped to 0. Since A and B
-commute with C, Λ_u = C²(x(x² − C²))⁻¹, which gives the list. For a on the odd harmonics,
-⟨Ca, a⟩ = (1/2π) ∫ c |a|² dθ, which places the γᵢ between min c and max c. Proved in Lean over the complex
-coefficients, with both eigenvector bases and the kernel (`lean/DSS/FastEigenvaluesM.lean`, #1135); the step from the
-real fields to their complex coefficients is not formalized. A sympy script for one harmonic and constant c, which prints
-the eigenvalues (c²/(x(x² − c²)), −1/x, 0, 0), is `solver/proof/fast_eigenvalues.py`. $`\square`$
+commute with C, Λ_u = C²(x(x² − C²))⁻¹, which gives the list. For a on the odd harmonics, ⟨Ca, a⟩ = (1/2π) ∫ c |a|² dθ,
+which places the γᵢ between min c and max c. Proved in Lean over the complex coefficients, with both eigenvector bases
+and the kernel (`lean/DSS/FastEigenvaluesM.lean`, #1135); the step from the real fields to their complex coefficients is
+not formalized. A sympy script for one harmonic and constant c, which prints the eigenvalues (c²/(x(x² − c²)), −1/x, 0,
+0), is `solver/proof/fast_eigenvalues.py`. $`\square`$
 
 **Consequences.**
 
-1. **No turning points on the real axis** except at ∞. On 0 < x < 1 and 1 < x < ∞ (with c ≈ 1), λ_u and λ_b are finite and
-   non-zero.
+1. **No turning points on the real axis** except at ∞. On 0 < x < 1 and 1 < x < ∞ (with c ≈ 1), λ_u and λ_b are finite
+   and non-zero.
 2. **x = 0 and x = c(1) = 1 are doubly singular points** of type $`\varepsilon\,(x - x_0)\,y' = f`$. Near x = 0,
-   $`\varepsilon x\,u' \approx -u`$ and $`\varepsilon x\,(b-1)' \approx -(b-1)`$. Near x = 1, $`\varepsilon\,(1 - x)\,u' \approx \tfrac12 u`$. In
-   Canalis-Durand–Mozo-Fernández–Schäfke form these have σ = 1, r = 0 and an invertible linear part in the fast
-   components; the slow coordinates (§3.2: v and c up to multiples of δu and δb) are regular there. This is a mixed system, which their theorem does not cover
-   verbatim (Section 4.2).
+   $`\varepsilon x\,u' \approx -u`$ and $`\varepsilon x\,(b-1)' \approx -(b-1)`$. Near x = 1,
+   $`\varepsilon\,(1 - x)\,u' \approx \tfrac12 u`$. In Canalis-Durand–Mozo-Fernández–Schäfke form these have σ = 1, r =
+   0 and an invertible linear part in the fast components; the slow coordinates (§3.2: v and c up to multiples of δu and
+   δb) are regular there. This is a mixed system, which their theorem does not cover verbatim (Section 4.2).
 3. **x = ∞ is a turning point.** As x → ∞, $`\lambda_u \sim n/x^3`$ and $`\lambda_b = -n/x`$, while the slow terms
    are of size ~1/x (the $`\omega x\,\partial_\theta`$ and $`x^2\partial_x`$ structure) and εx²F² grows. Fast and slow
    become comparable at x ~ √n, where n/x³ ~ 1/x · n/x². That is the inner scaling ξ = x/√n. So the inner problem is
    the turning-point (inner) equation of this singular perturbation problem, as in Xie–Tanveer.
-4. **The fast eigenvalue is repeated across harmonics.** At leading order the fast block is λ_u times the identity on the
-   N odd harmonics. The degeneracy is lifted at order 1 by the θ-transport ($`\omega x\,\partial_\theta`$ and the gravity
-   coupling −2x²F²). This produces the characteristics θ = θ₀ + ω ln(1 − x²) of Proposition 3, and the matrix structure
-   of the multipliers.
+4. **The fast eigenvalue is repeated across harmonics.** At leading order the fast block is λ_u times the identity on
+   the N odd harmonics. The degeneracy is lifted at order 1 by the θ-transport ($`\omega x\,\partial_\theta`$ and the
+   gravity coupling −2x²F²). This produces the characteristics θ = θ₀ + ω ln(1 − x²) of Proposition 3, and the matrix
+   structure of the multipliers.
 
 ## 4. Gap (a): Borel summability
 
@@ -301,12 +305,13 @@ u^2\,\frac{dZ}{du} = H(u, Z), \qquad Z = \big((Y_\mu, \Sigma_\mu)_{\lvert\mu\rve
 ```
 
 with H polynomial in (u, Z); products of fields are convolutions over harmonics, truncated by $`P_M`$. Explicitly, with
-$`\xi\partial_\xi = 2u\,\partial_u`$ and $`\partial_\theta \to i\mu`$, the first equation is $`2uY_u + (1 + i\mu\omega)Y = (C\Sigma)_\mu`$, which is
-regular-singular. The c equation is $`C_u = \tfrac14 (CY^2)`$, which is regular. Eliminating $`Y_u`$ from the second equation
-leaves $`2u^2\Sigma_u = (C^2\Sigma)_\mu + O(u)`$. So u = 0 is an irregular singular point of Poincaré rank 1, the fast
-exponential is $`e^{-1/(2u)}`$ (rate ½ in 1/u for every harmonic at leading order, C = 1 + O(u)), and Y, C are slow. Its formal power-series solution with Y(0) = 2F, C(0) = 1 is the
-inner series of the README, $`y = \sum_j d_j\xi^{2j+1}`$, and so on. It is unique once F is given (proved by the recursion,
-`solver/largeD_inner.py`).
+$`\xi\partial_\xi = 2u\,\partial_u`$ and $`\partial_\theta \to i\mu`$, the first equation is
+$`2uY_u + (1 + i\mu\omega)Y = (C\Sigma)_\mu`$, which is regular-singular. The c equation is $`C_u = \tfrac14 (CY^2)`$,
+which is regular. Eliminating $`Y_u`$ from the second equation leaves $`2u^2\Sigma_u = (C^2\Sigma)_\mu + O(u)`$. So u =
+0 is an irregular singular point of Poincaré rank 1, the fast exponential is $`e^{-1/(2u)}`$ (rate ½ in 1/u for every
+harmonic at leading order, C = 1 + O(u)), and Y, C are slow. Its formal power-series solution with Y(0) = 2F, C(0) = 1
+is the inner series of the README, $`y = \sum_j d_j\xi^{2j+1}`$, and so on. It is unique once F is given (proved by the
+recursion, `solver/largeD_inner.py`).
 
 **Lemma B4(M) (cited).**
 - **Summability.** For fixed M, F and ω, the formal solution is multisummable (Braaksma 1992). Its only exponential is
@@ -314,22 +319,23 @@ inner series of the README, $`y = \sum_j d_j\xi^{2j+1}`$, and so on. It is uniqu
   free data), so the only level is 1, and the series is 1-summable in every direction except arg u = 0.
 - **The multipliers.** Along arg u = 0 (real ξ, i.e. the Stokes line real x > 1) the two lateral sums differ by a
   transseries in $`e^{-1/(2u)}`$. The vector of coefficients of its first term, expressed in a basis of the first-order
-  fast solutions $`e^{-1/(2u)}u^{\langle F^2\rangle}e^{\Pi(\theta)}e^{i\nu\theta_0}`$, is the multiplier vector $`S_\nu(F, \omega)`$.
+  fast solutions $`e^{-1/(2u)}u^{\langle F^2\rangle}e^{\Pi(\theta)}e^{i\nu\theta_0}`$, is the multiplier vector
+  $`S_\nu(F, \omega)`$.
 - **Smoothness.** S depends analytically on (F, ω), since the sums depend analytically on parameters entering H
   analytically (standard for Borel–Laplace sums with uniform bounds).
 
 *Hypothesis check.* Braaksma's theorem needs a meromorphic system at the singular point and a formal power-series
-solution. Both hold (H rational in u, polynomial in Z; the recursion gives the series). The repeated fast eigenvalue
-and the zero eigenvalues that block Costin's sharper theorems do not matter here, because only the formal power series,
-not a general transseries, is summed. Braaksma's theorem (checked against the paper) is stated for
-$`x^{\nu+1}y' = F(x, y)`$ without parameters, and neither it nor the abstract of Ramis–Sibuya (1994) addresses parameter
-dependence. Analytic dependence on (F, ω), which B7 needs, follows from uniqueness on a ray where $`e^{-1/(2u)}`$ is large
-and a contraction uniform in the parameters ([B3_borel.md](B3_borel.md) §7.2, Lemma B4.P, **proved** given Braaksma's
-theorem; carried out for M = 1 on a box in A_certify.md §4.5).
+solution. Both hold (H rational in u, polynomial in Z; the recursion gives the series). The repeated fast eigenvalue and
+the zero eigenvalues that block Costin's sharper theorems do not matter here, because only the formal power series, not
+a general transseries, is summed. Braaksma's theorem (checked against the paper) is stated for $`x^{\nu+1}y' = F(x, y)`$
+without parameters, and neither it nor the abstract of Ramis–Sibuya (1994) addresses parameter dependence. Analytic
+dependence on (F, ω), which B7 needs, follows from uniqueness on a ray where $`e^{-1/(2u)}`$ is large and a contraction
+uniform in the parameters ([B3_borel.md](B3_borel.md) §7.2, Lemma B4.P, **proved** given Braaksma's theorem; carried out
+for M = 1 on a box in A_certify.md §4.5).
 
 *Remark.* The repeated fast eigenvalue makes the first exponential term a vector over harmonics. Its N complex
-coefficients are the $`S_\nu`$, which is the count the selection needs. This is the rigorous version of the README's "the
-multiplier is a matrix over harmonics".
+coefficients are the $`S_\nu`$, which is the count the selection needs. This is the rigorous version of the README's
+"the multiplier is a matrix over harmonics".
 
 ### 4.2 The outer problem: Gevrey asymptotics in ε
 
@@ -343,12 +349,12 @@ on [δ, 1 − δ]: the remainder after K terms is bounded by $`C\,A^K K!\,\varep
   standard theory of singularly perturbed analytic systems without turning points gives Gevrey-1 asymptotics of the slow
   formal solution and an actual solution exponentially close to its optimal truncation, by the Ramis–Sibuya theorem:
   Sibuya 1990 and Canalis-Durand–Ramis–Schäfke–Sibuya 2000. Those results are stated for $`\varepsilon y' = f`$ with
-  $`\partial_y f`$ invertible. Our system mixes fast components (u, b − 1) with slow ones (v, c); the standard reduction is
-  to the slow manifold, whose Gevrey-1 character is the same statement, and then a regular-perturbation problem for
+  $`\partial_y f`$ invertible. Our system mixes fast components (u, b − 1) with slow ones (v, c); the standard reduction
+  is to the slow manifold, whose Gevrey-1 character is the same statement, and then a regular-perturbation problem for
   the slow components. No theorem read covers the mixed case: Canalis-Durand (1993) and
-  Canalis-Durand–Mozo-Fernández–Schäfke (2007) assume every component fast ([B3_borel.md](B3_borel.md) §7.1). The
-  formal half is proved directly (B3_borel.md, Lemma B3.7). The existence half with fixed-order asymptotics is B8
-  restricted to the real segment.
+  Canalis-Durand–Mozo-Fernández–Schäfke (2007) assume every component fast ([B3_borel.md](B3_borel.md) §7.1). The formal
+  half is proved directly (B3_borel.md, Lemma B3.7). The existence half with fixed-order asymptotics is B8 restricted to
+  the real segment.
 - **At x = 0.** The doubly singular structure ($`\varepsilon x\,u' \approx -u`$, invertible) is the setting of
   Canalis-Durand–Mozo-Fernández–Schäfke 2007, with σ = 1, r = 0, so monomial summability reduces to summability in ε.
   It gives the unique solution regular at x = 0 for the fast components.
@@ -361,15 +367,15 @@ on [δ, 1 − δ]: the remainder after K terms is bounded by $`C\,A^K K!\,\varep
   - The uniqueness statement, by a contraction in a weighted space on [0, 1 − δ]: the singular branches $`x^{2-n}`$ and
     $`x^{-(n-1)}`$ are excluded by the weight $`x^{-1}`$ at the centre.
 
-**Borel singularities: hypothesis (H-σ).** For the stronger statement that the centre-regular solution is the 1-sum
-in ε along arg ε = 0, the Borel transform in ε must continue, with exponential bounds, to a neighbourhood
-$`S_\sigma = \{\zeta : \mathrm{dist}(\zeta, [0, \infty)) \lt \sigma\}`$ of the positive real axis, uniformly on compacts of
-(0, 1] (Nevanlinna–Sokal). This is not used by B5–B8, which work with actual solutions and fixed-order truncations.
-The earlier formulation, hypotheses H-a1 and H-a2 ("every singularity at |arg| ≥ 0.48π"), is false for x > 1/√2,
-because the u-mode singulant Φ(x) − iπ/2 itself has argument down to −0.30π at x = 0.95; it is harmless, since that
-singulant lies on Im ζ = −π/2. (H-σ) is proved in the linear case with σ = π/2, and near ζ = 0 for every M, where the
-outer series is Gevrey-1 on every disc in x. That excludes the would-be 2Φ(x) singularity near x = 1/√2. Elsewhere it
-is supported numerically. See [B3_borel.md](B3_borel.md) §§1–5.
+**Borel singularities: hypothesis (H-σ).** For the stronger statement that the centre-regular solution is the 1-sum in ε
+along arg ε = 0, the Borel transform in ε must continue, with exponential bounds, to a neighbourhood
+$`S_\sigma = \{\zeta : \mathrm{dist}(\zeta, [0, \infty)) \lt \sigma\}`$ of the positive real axis, uniformly on compacts
+of (0, 1] (Nevanlinna–Sokal). This is not used by B5–B8, which work with actual solutions and fixed-order truncations.
+The earlier formulation, hypotheses H-a1 and H-a2 ("every singularity at |arg| ≥ 0.48π"), is false for x > 1/√2, because
+the u-mode singulant Φ(x) − iπ/2 itself has argument down to −0.30π at x = 0.95; it is harmless, since that singulant
+lies on Im ζ = −π/2. (H-σ) is proved in the linear case with σ = π/2, and near ζ = 0 for every M, where the outer series
+is Gevrey-1 on every disc in x. That excludes the would-be 2Φ(x) singularity near x = 1/√2. Elsewhere it is supported
+numerically. See [B3_borel.md](B3_borel.md) §§1–5.
 
 ## 5. Gap (c): the light cone
 
@@ -399,23 +405,24 @@ analyticity at the light cone is $`C_{n,\mu} = 0`$ for all μ.
 
 ### 5.2 Lemma B6(M): matching at the light cone (reduced to standard asymptotic integration)
 
-**Lemma B6(M).** Let $`W_\mu`$ be the WKB fast solution with label harmonic μ, normalized at x = ½. Let $`\tilde W_\mu`$ be the
-same solution written with the resummed exponent, i.e. with phase $`n\tilde\Phi`$, where $`\tilde\Phi'`$ is the exact fast
-eigenvalue $`-c^2/(x(x^2-c^2))`$ of the actual background, and with the order-1 transport including ⟨G(1)⟩. Then:
+**Lemma B6(M).** Let $`W_\mu`$ be the WKB fast solution with label harmonic μ, normalized at x = ½. Let $`\tilde W_\mu`$
+be the same solution written with the resummed exponent, i.e. with phase $`n\tilde\Phi`$, where $`\tilde\Phi'`$ is the
+exact fast eigenvalue $`-c^2/(x(x^2-c^2))`$ of the actual background, and with the order-1 transport including ⟨G(1)⟩.
+Then:
 
 1. $`\tilde W_\mu`$ approximates an exact solution of the linearized system with relative error O(1/n), uniformly on
    [½, 1), including the limit x → 1.
-2. That exact solution equals $`k_{n,\mu}\,\phi_\mu`$ + (solution analytic at x = 1), with $`k_{n,\mu} = k_\mu^{(0)}\,(1 + O(1/n))`$ and
-   $`k_\mu^{(0)} \ne 0`$ explicit from the transport.
-3. In the linear case (c = b = 1, one harmonic), $`W_\mu`$ is an exact solution, $`\delta p - \delta m = 2x^{2-n}(1-x^2)^{n/2-1-s}`$,
-   and the identification is exact (Propositions 2–3).
+2. That exact solution equals $`k_{n,\mu}\,\phi_\mu`$ + (solution analytic at x = 1), with
+   $`k_{n,\mu} = k_\mu^{(0)}\,(1 + O(1/n))`$ and $`k_\mu^{(0)} \ne 0`$ explicit from the transport.
+3. In the linear case (c = b = 1, one harmonic), $`W_\mu`$ is an exact solution,
+   $`\delta p - \delta m = 2x^{2-n}(1-x^2)^{n/2-1-s}`$, and the identification is exact (Propositions 2–3).
 
 *Proof sketch.*
 
 - **Step 1: why the plain WKB series is not uniform, and the fix.** The plain WKB series in 1/n is not uniform at x = 1.
   The transport operator is Euler-type there ($`(1-x)\partial_x`$), so the O(1/n) corrections to the exponent appear as
-  terms $`n^{-k}\ln^k(1-x)`$, and the series holds only while |ln(1 − x)| ≪ n. Writing the exponent exactly removes this.
-  Use the phase $`n\tilde\Phi`$ with the true fast eigenvalue of the background, and put ⟨G(1)⟩ into the transport
+  terms $`n^{-k}\ln^k(1-x)`$, and the series holds only while |ln(1 − x)| ≪ n. Writing the exponent exactly removes
+  this. Use the phase $`n\tilde\Phi`$ with the true fast eigenvalue of the background, and put ⟨G(1)⟩ into the transport
   exponent, so that $`\tilde W_\mu \sim (1-x)^{\Lambda_\mu}`$ exactly.
 - **Step 2: the error equation.** The error of the Liouville–Green approximant satisfies a Volterra integral equation
   whose kernel is controlled by the error-control function (Olver, Ch. 10 §§2–4, written for second-order scalar
@@ -439,9 +446,10 @@ explicit Volterra bound for the M-harmonic system. It is routine, but it needs t
 
 ### 5.3 The half-monodromy
 
-Continue $`\tilde W_\mu`$ from x < 1 to x > 1 through the upper or lower half plane. The factor $`(1-x)^{\Lambda_\mu}`$ picks up
-$`e^{\mp i\pi\Lambda_\mu}`$, and the label θ₀ − ω′ln(1 − x) shifts by ∓iπω′, which multiplies harmonic μ by $`e^{\pm\pi\mu\omega'}`$. This is the
-README's map (3). It is an exact identity for the Frobenius branch, so once B6 holds it needs no separate proof.
+Continue $`\tilde W_\mu`$ from x < 1 to x > 1 through the upper or lower half plane. The factor $`(1-x)^{\Lambda_\mu}`$
+picks up $`e^{\mp i\pi\Lambda_\mu}`$, and the label θ₀ − ω′ln(1 − x) shifts by ∓iπω′, which multiplies harmonic μ by
+$`e^{\pm\pi\mu\omega'}`$. This is the README's map (3). It is an exact identity for the Frobenius branch, so once B6
+holds it needs no separate proof.
 
 ## 6. The selection theorem
 
@@ -449,16 +457,16 @@ README's map (3). It is an exact identity for the Frobenius branch, so once B6 h
 at which the Jacobian of (Re S_μ, Im S_μ) with respect to (F's harmonics, ω), with the phase of F₁ fixed, is invertible.
 Assume B3–B6 (Sections 4–5) and the global continuation of Section 7. Then the following hold.
 
-*(1) Characterization.* For n ≥ n₀, the centre-regular solution with data (F_n, ω) near (F*, ω*) is analytic at the light
-cone exactly when, for all odd μ ≤ M,
+*(1) Characterization.* For n ≥ n₀, the centre-regular solution with data (F_n, ω) near (F*, ω*) is analytic at the
+light cone exactly when, for all odd μ ≤ M,
 
 ```math
 C_{n,\mu}(F_n, \omega) = \kappa_{n,\mu}\,\big[S_\mu(F_n^{(0)}, \omega) + R_{n,\mu}(F_n, \omega)\big] = 0 .
 ```
 
-Here $`\kappa_{n,\mu} \ne 0`$ is explicit, and $`R_{n,\mu} = O(1/n)`$ in C¹, uniformly near (F*, ω*). $`F_n^{(0)}`$ is the leading part of
-the profile; the 1/n corrections $`K_k`$ enter only through R. In the linear case the factor is the one in the large-n form
-of C(n, s) (README),
+Here $`\kappa_{n,\mu} \ne 0`$ is explicit, and $`R_{n,\mu} = O(1/n)`$ in C¹, uniformly near (F*, ω*). $`F_n^{(0)}`$ is
+the leading part of the profile; the 1/n corrections $`K_k`$ enter only through R. In the linear case the factor is the
+one in the large-n form of C(n, s) (README),
 
 ```math
 \kappa_{n,\mu} \propto -2\pi i\,(n+1)^{s+1/2}\,e^{-i\pi\Lambda_\mu}, \qquad s = i\mu\omega ,
@@ -467,10 +475,11 @@ of C(n, s) (README),
 times the transport and matching factors of B5–B6.
 
 *(2) Existence and uniqueness of the branch.* There is a unique solution $`(F_n, \omega_n)`$ of these equations near
-(F*, ω*), with $`F_n - F_* = O(1/n)`$ and $`\omega_n - \omega_* = O(1/n)`$. It gives a discretely self-similar solution of the
-M-harmonic model, regular at the centre and analytic at the light cone.
+(F*, ω*), with $`F_n - F_* = O(1/n)`$ and $`\omega_n - \omega_* = O(1/n)`$. It gives a discretely self-similar solution
+of the M-harmonic model, regular at the centre and analytic at the light cone.
 
-*(3) Converse.* If a sequence of such solutions has $`(F_n, \omega_n) \to (F_\infty, \omega_\infty)`$, then $`S(F_\infty, \omega_\infty) = 0`$.
+*(3) Converse.* If a sequence of such solutions has $`(F_n, \omega_n) \to (F_\infty, \omega_\infty)`$, then
+$`S(F_\infty, \omega_\infty) = 0`$.
 
 *Proof given the lemmas.* Divide by $`\kappa_{n,\mu}`$, which is allowed because it is non-zero. The map
 $`Z \mapsto S(Z) + R_n(Z)`$ on a neighbourhood of Z* = (F*, ω*) in ℝ^{2N} is C¹-close to S, which has an invertible
@@ -494,8 +503,8 @@ coefficient; instead it needs the three statements at the light cone of §13.1, 
 *The non-degeneracy hypothesis is what layer A certifies.* Numerically, at M = 5 the Schur-complemented 2×2 outer
 Jacobian has singular values about 6.8×10³ and 3.9×10³, and the inner levels are invertible (hier.py).
 
-*Why O(1/n), not O(n^{−1/2}).* The outer equations depend on n only through n and x², and the inner variable is
-ξ² = x²/n. The inner expansion therefore proceeds in powers of 1/n. In the linear case the correction is $`O(s^2/n)`$, from
+*Why O(1/n), not O(n^{−1/2}).* The outer equations depend on n only through n and x², and the inner variable is ξ² =
+x²/n. The inner expansion therefore proceeds in powers of 1/n. In the linear case the correction is $`O(s^2/n)`$, from
 the large-n form of C(n, s). This matches the double-double finding that Δ(D) is analytic in 1/D.
 
 ## 7. What remains
@@ -510,8 +519,8 @@ the large-n form of C(n, s). This matches the double-double finding that Δ(D) i
   - reach the Stokes line x > 1;
   - extend to |x| ~ √n.
 - The method is a contraction in weighted spaces of functions analytic on $`\mathcal D_n`$. The weights must track the
-  exponentially large fast mode $`e^{-n\Phi}`$ where Re Φ < 0, i.e. x < 1/√2 on the real axis. In Xie–Tanveer this is the
-  longest part of the proof. Their norms carry algebraic weights only; the WKB exponentials are kept bounded by
+  exponentially large fast mode $`e^{-n\Phi}`$ where Re Φ < 0, i.e. x < 1/√2 on the real axis. In Xie–Tanveer this is
+  the longest part of the proof. Their norms carry algebraic weights only; the WKB exponentials are kept bounded by
   integrating along paths on which Re P is monotone (ARMA Lemmas 2.37–2.38).
 - The M-harmonic system adds the N-fold fast block, which by B2 is λ_u times the identity at leading order. So the
   contraction can be set up harmonic by harmonic with order-1 coupling. That is harmless for fixed M; uniformity in M is
@@ -601,9 +610,12 @@ forced response to the u-mode, x Φ′(x) = 1, happens only at x = 0, so the b-m
 𝓘 is the inner problem, and 𝓠₁, 𝓠₂ are polynomials in Z and its first derivatives. Only even powers of ν occur, so the
 corrections are integer powers of 1/n:
 - c equation: $`\xi c_\xi - c\eta`$, with correction $`+\nu^2 c\eta`$ (from n − 1);
-- b equation: $`\eta - \tfrac12 y^2`$, with correction $`\nu^2(\xi\eta_\xi + \eta^2 - \tfrac12\eta y^2 - \eta - \tfrac12\sigma^2)`$ and a ν⁴ term;
-- p − m equation: $`\xi^2 y_\xi + \omega\xi y_\theta - c\sigma`$, with correction $`\nu^2 c\,(\sigma - \xi\sigma_\xi - \eta\sigma)`$ and a ν⁴ term;
-- p + m equation: $`\xi^2\sigma_\xi + \omega\xi\sigma_\theta - c\,\xi y_\xi + c\,(1 - \eta)\,y`$, with correction $`\nu^2 c\eta y`$.
+- b equation: $`\eta - \tfrac12 y^2`$, with correction
+  $`\nu^2(\xi\eta_\xi + \eta^2 - \tfrac12\eta y^2 - \eta - \tfrac12\sigma^2)`$ and a ν⁴ term;
+- p − m equation: $`\xi^2 y_\xi + \omega\xi y_\theta - c\sigma`$, with correction
+  $`\nu^2 c\,(\sigma - \xi\sigma_\xi - \eta\sigma)`$ and a ν⁴ term;
+- p + m equation: $`\xi^2\sigma_\xi + \omega\xi\sigma_\theta - c\,\xi y_\xi + c\,(1 - \eta)\,y`$, with correction
+  $`\nu^2 c\eta y`$.
 
 With η = ½y², the leading equations are exactly the README's inner problem. *Proof:* the computation, done symbolically
 by the script. The brackets [·] of Section 1 are linear and the substitution is linear in the fields, so the same
@@ -650,11 +662,13 @@ lower half plane gives Φ = w ± iπ/2. So $`e^{-n\Phi} = e^{\mp i n\pi/2}\,e^{-
 n w = \frac1{2u} + \frac1{4nu^2} + \frac1{6n^2u^3} + \dots, \qquad e^{-nw} = e^{-1/(2u)}\,\Big(1 + O\big(\tfrac1{n\lvert u\rvert^2}\big)\Big).
 ```
 
-The relative correction is $`O(1/(n\lvert u\rvert^2))`$, not $`O(1/(n\lvert u\rvert))`$. It is small only for $`\lvert u\rvert \gg n^{-1/2}`$, i.e.
-$`\lvert x\rvert \gg n^{1/4}`$, and this sets the inner arc |x| = n^γ, γ > ¼, of the matching domain (below).
+The relative correction is $`O(1/(n\lvert u\rvert^2))`$, not $`O(1/(n\lvert u\rvert))`$. It is small only for
+$`\lvert u\rvert \gg n^{-1/2}`$, i.e. $`\lvert x\rvert \gg n^{1/4}`$, and this sets the inner arc |x| = n^γ, γ > ¼, of
+the matching domain (below).
 
-**(3) The amplitudes.** The fast mode of Proposition 3 has $`\delta p = e^{-n\Phi}A`$ and $`\delta m = e^{-n\Phi}\tfrac{1-x}{1+x}A`$ with
-$`A = A_0(\theta_0)\tfrac{x}{1-x}(\dots)`$. So it contributes to y and σ the factors $`-2x^2/(x^2-1) = -2\,(1 + \tfrac1{nu} + \dots)`$ and
+**(3) The amplitudes.** The fast mode of Proposition 3 has $`\delta p = e^{-n\Phi}A`$ and
+$`\delta m = e^{-n\Phi}\tfrac{1-x}{1+x}A`$ with $`A = A_0(\theta_0)\tfrac{x}{1-x}(\dots)`$. So it contributes to y and σ
+the factors $`-2x^2/(x^2-1) = -2\,(1 + \tfrac1{nu} + \dots)`$ and
 $`-2\sqrt n\,x/(x^2-1) = -2u^{-1/2}(1 + \tfrac1{nu} + \dots)`$. These are again series in 1/n.
 
 **(4) The label and gravity factors.** Along the characteristic, the label continues as
@@ -671,8 +685,9 @@ and the gravity factor contains
 
 Items 2–4 are printed by `inner_corrections.py`.
 
-**Conclusion.** In inner variables, the outer fast mode with label harmonic μ, in the gauge $`\tilde A_0 = A_0e^{-\Pi}`$, is the inner fast
-mode $`e^{-1/(2u)}u^{\langle F^2\rangle}e^{\Pi(\theta)}e^{i\mu\theta_0^{\rm in}}`$ times
+**Conclusion.** In inner variables, the outer fast mode with label harmonic μ, in the gauge
+$`\tilde A_0 = A_0e^{-\Pi}`$, is the inner fast mode
+$`e^{-1/(2u)}u^{\langle F^2\rangle}e^{\Pi(\theta)}e^{i\mu\theta_0^{\rm in}}`$ times
 
 ```math
 \kappa^{\pm}_{n,\mu} = -2\,e^{\mp i n\pi/2}\,e^{\mp i\pi\langle F^2\rangle}\,n^{\langle F^2\rangle - i\mu\omega}\,e^{\mp\pi\mu\omega}\,\Big(1 + O\big(\tfrac1{n\lvert u\rvert^2}\big)\Big),
@@ -681,11 +696,11 @@ mode $`e^{-1/(2u)}u^{\langle F^2\rangle}e^{\Pi(\theta)}e^{i\mu\theta_0^{\rm in}}
 for |u| ≤ 1, which holds on 𝓜^± once ln n ≥ κ₁; for |u| > 1 the error is O(1/(n|u|)). The factor is explicit and
 non-zero.
 - **The M-harmonic model.** There the transport is the Galerkin-truncated system, and the scalar factor
-  $`n^{\langle F^2\rangle - i\mu\omega}`$ becomes the matrix $`n^{\mathcal G_M}`$, with $`\mathcal G_M`$ the truncated generator. This matrix is invertible, and it
-  is diagonal in the gauge up to the truncation error of Section 12 (exponentially small in M at the central
-  harmonics). Invertibility is all Theorem B(M) needs.
-- **Linear check.** At F = 0 the factor is the power $`n^{-s}`$ times the σ-normalization $`n^{1/2}`$, with the half-monodromy
-  phase. This is the large-n form $`(n+1)^{s+1/2}`$ of the linear C(n, s).
+  $`n^{\langle F^2\rangle - i\mu\omega}`$ becomes the matrix $`n^{\mathcal G_M}`$, with $`\mathcal G_M`$ the truncated
+  generator. This matrix is invertible, and it is diagonal in the gauge up to the truncation error of Section 12
+  (exponentially small in M at the central harmonics). Invertibility is all Theorem B(M) needs.
+- **Linear check.** At F = 0 the factor is the power $`n^{-s}`$ times the σ-normalization $`n^{1/2}`$, with the
+  half-monodromy phase. This is the large-n form $`(n+1)^{s+1/2}`$ of the linear C(n, s).
 
 $`\square`$
 
@@ -696,52 +711,57 @@ Fix ¼ < γ < ½, a small angle κ ∈ (0, π/4) and κ₁ > ½.
 - **Inner lateral sums.**
   - In the Borel plane conjugate to 1/u, the inner formal solution has only one singular direction, ℝ⁺. Its non-zero
     linear eigenvalue is ½ for every harmonic (B2 in inner variables), and nonnegative combinations of ½ stay on ℝ⁺.
-  - Braaksma's theorem (B4) then gives two lateral sums. $`Z^+_{\rm in}`$ is analytic and asymptotic to the formal series
-    on $`-\pi/2 \lt \arg u \lt 5\pi/2`$ (on the Riemann surface of log u), and $`Z^-_{\rm in}`$ on $`-5\pi/2 \lt \arg u \lt \pi/2`$.
-  - In particular $`Z^+_{\rm in}`$ is asymptotic to the formal series in the directions $`\pi/2 \lt \arg u \le \pi/2 + \kappa`$, where
-    $`e^{-1/(2u)}`$ is exponentially large. That property characterizes it.
+  - Braaksma's theorem (B4) then gives two lateral sums. $`Z^+_{\rm in}`$ is analytic and asymptotic to the formal
+    series on $`-\pi/2 \lt \arg u \lt 5\pi/2`$ (on the Riemann surface of log u), and $`Z^-_{\rm in}`$ on
+    $`-5\pi/2 \lt \arg u \lt \pi/2`$.
+  - In particular $`Z^+_{\rm in}`$ is asymptotic to the formal series in the directions
+    $`\pi/2 \lt \arg u \le \pi/2 + \kappa`$, where $`e^{-1/(2u)}`$ is exponentially large. That property characterizes
+    it.
 **Matching domains.** The domains are
 
 ```math
 \mathcal M^+ = \big\{u : n^{-1+2\gamma} \le \lvert u\rvert \le \kappa_1/\ln n,\ 0 \le \arg u \le \pi/2 + \kappa\big\}, \qquad \mathcal M^- = \overline{\mathcal M^+}.
 ```
 
-In the outer variable this is $`n^{\gamma} \le \lvert x\rvert \le (\kappa_1 n/\ln n)^{1/2}`$, $`0 \le \arg x \le \pi/4 + \kappa/2`$, a subset of the
-outer domain $`\Sigma^+_n`$ of Section 11. The small-|u| edge lies towards the outer region and the large-|u| edge towards
-the inner one. On $`\mathcal M^\pm`$, the corrections of B5.0 and B5.1 have relative size at most $`n^{1-4\gamma} \to 0`$.
-**Norm.** Let m(u) be the size of $`Z_{\rm in}`$ (polynomial in u near 0). Differences are measured by
+In the outer variable this is $`n^{\gamma} \le \lvert x\rvert \le (\kappa_1 n/\ln n)^{1/2}`$,
+$`0 \le \arg x \le \pi/4 + \kappa/2`$, a subset of the outer domain $`\Sigma^+_n`$ of Section 11. The small-|u| edge
+lies towards the outer region and the large-|u| edge towards the inner one. On $`\mathcal M^\pm`$, the corrections of
+B5.0 and B5.1 have relative size at most $`n^{1-4\gamma} \to 0`$. **Norm.** Let m(u) be the size of $`Z_{\rm in}`$
+(polynomial in u near 0). Differences are measured by
 $`\lVert W\rVert = \sup_{\mathcal M^\pm} n\lvert u\rvert^2\,\lvert W(u)\rvert/m(u)`$.
 
 ### 10.3 Statement and proof
 
-**Lemma B5(M).** Let $`Y^\pm_{\rm out}`$ be the continuation of the centre-regular solution through the upper (lower) half plane,
-as constructed in Section 11, written in inner variables on $`\mathcal M^\pm`$.
+**Lemma B5(M).** Let $`Y^\pm_{\rm out}`$ be the continuation of the centre-regular solution through the upper (lower)
+half plane, as constructed in Section 11, written in inner variables on $`\mathcal M^\pm`$.
 
 *(1) Sectorial identification* ([B5_inner.md](B5_inner.md) §4). Assume (H8) (B5_inner.md §7: $`Y^+_{\rm out}`$ analytic
-on the working domain $`\mathcal W^\pm_n \supset \mathcal M^\pm`$, and within O(1/n) of $`Z^+_{\rm in}`$ on the inner arc |x| = n^γ).
-In the variables (P, Φ = 2uP_u, C, ϑ = Θ − [PP]/2) of B5_inner.md §1, $`W = Y^\pm_{\rm out} - Z^\pm_{\rm in}`$ satisfies
+on the working domain $`\mathcal W^\pm_n \supset \mathcal M^\pm`$, and within O(1/n) of $`Z^+_{\rm in}`$ on the inner
+arc |x| = n^γ). In the variables (P, Φ = 2uP_u, C, ϑ = Θ − [PP]/2) of B5_inner.md §1,
+$`W = Y^\pm_{\rm out} - Z^\pm_{\rm in}`$ satisfies
 
 ```math
 \lvert W_j(u)\rvert \le \frac{x_j\,m_j(u)}{n}, \qquad m_\Phi = \lvert u\rvert,\quad m_j = 1 \text{ otherwise},
 ```
 
 where x is any positive super-solution of the explicit linear inequality b + Lx < x of B5_inner.md §4. A super-solution
-exists for n ≥ n₀(M). For M = 1 it is certified for n ≥ max(e^{73.89}, n₈) (κ = 0.3, κ₁ = 0.6, γ = 0.3), with
-x = (393, 9.2×10⁴, 21, 30); n₈ is B8's threshold, and B8 delivers (H8) for n ≥ e^{73.89} (Section 11). Since |u| ≤ 1 on
-$`\mathcal M^\pm`$, this implies the weaker bound $`\lvert W^\pm(u)\rvert \le C\,m(u)/(n\lvert u\rvert^2)`$ of the first version.
+exists for n ≥ n₀(M). For M = 1 it is certified for n ≥ max(e^{73.89}, n₈) (κ = 0.3, κ₁ = 0.6, γ = 0.3), with x = (393,
+9.2×10⁴, 21, 30); n₈ is B8's threshold, and B8 delivers (H8) for n ≥ e^{73.89} (Section 11). Since |u| ≤ 1 on
+$`\mathcal M^\pm`$, this implies the weaker bound $`\lvert W^\pm(u)\rvert \le C\,m(u)/(n\lvert u\rvert^2)`$ of the first
+version.
 
 *(2) The jump (corrected, see the note below).* On the Stokes line arg u = 0 let
 $`\Psi_{\rm out} = Y^+_{\rm out} - Y^-_{\rm out}`$ and $`\psi_{\rm in} = Z^+_{\rm in} - Z^-_{\rm in}`$, and let
-$`L_u(Y) := e^{1/(2u)}u^{-\mathcal G}Y_\Phi`$ be the label map, with $`\mathcal G = [F^2\,\cdot\,] - \tfrac32 - s`$ the generator of
-the fast modes $`e^{-1/(2u)}u^{\mathcal G}`$ of the Φ-component ([B_chain.md](B_chain.md) §2.1). For every u* in the
-matching domain,
+$`L_u(Y) := e^{1/(2u)}u^{-\mathcal G}Y_\Phi`$ be the label map, with $`\mathcal G = [F^2\,\cdot\,] - \tfrac32 - s`$ the
+generator of the fast modes $`e^{-1/(2u)}u^{\mathcal G}`$ of the Φ-component ([B_chain.md](B_chain.md) §2.1). For every
+u* in the matching domain,
 
 ```math
 L_{u_*}(\Psi_{\rm out}) = \big(I + R(u_*)\big)\,S(F, \omega) + E_n,\qquad \lVert R(u_*)\rVert = O(u_*),\qquad \lvert E_n\rvert = O\Big(\frac{e^{1/(2u_*)}u_*^{1-\mathrm{Re}\,\mathcal G}}{n}\Big),
 ```
 
-uniformly in C¹ near (F*, ω*), where S is the inner multiplier vector, $`S = \lim_{u\to0}L_u(\psi_{\rm in})`$. For M = 1 this is
-**certified** at the fixed point u* = 0.0081 for every n ≥ e^{73.89}, with ‖R‖ ≤ 0.353 (eigen-coordinates) and
+uniformly in C¹ near (F*, ω*), where S is the inner multiplier vector, $`S = \lim_{u\to0}L_u(\psi_{\rm in})`$. For M = 1
+this is **certified** at the fixed point u* = 0.0081 for every n ≥ e^{73.89}, with ‖R‖ ≤ 0.353 (eigen-coordinates) and
 |E_n| ≤ e^{76.94}/n for every normalization |c(0) − c^K(0)|₁ ≤ 10⁷n⁻⁵ (B_chain.md §§2–4, `b5_label.py`,
 `b5_jump.py`). The evaluation point need not move with n: the
 certificates of (1) and of B8 hold on the fixed matching radius |u| ≤ 0.00812 for every n ≥ e^{73.89} (B_chain.md §1),
@@ -753,16 +773,15 @@ variational equation with label function $`J_{n,\mu} = \kappa_{n,\mu}[S_\mu + \d
 jump this is true and is now proved (lemma L of B_chain.md §2: the solutions of the inner secant equation that are flat
 at u = 0 form a two-dimensional space of fast-type solutions, by lemma 6a's flat estimate). For the outer jump it is
 **not proved**: B5(1) bounds $`Y^\pm_{\rm out} - Z^\pm_{\rm in}`$ separately by O(1/n), and B8 bounds the remainders
-polynomially, so neither sees that $`\Psi_{\rm out}`$ is exponentially small or that it is determined by its label.
-What (2) proves is a statement about one value, $`L_{u_*}(\Psi_{\rm out})`$. That $`\Psi_{\rm out}`$ vanishes identically
-exactly when that value vanishes is hypothesis (H-J) of Section 13.1, now **certified** for M = 1 (Lemma J,
-B_chain.md §14, which uses the light-cone-gauge solution of Lemma LC). The identification of
-$`L_{u_*}(\Psi_{\rm out})`$ with the light-cone coefficient through the factor κ_{n,μ} (the transport along x > 1) is not
-needed by Theorem B(1) once the selection function is taken to be $`L_{u_*}(\Psi_{\rm out})`$ (Section 13.1).
-The first version's error model, $`x_\Phi n^{-1+1/(2\kappa_1)}(\ln n/\kappa_1)^{\mathrm{Re}\langle F^2\rangle}`$ (B5_inner.md §7,
-`b5_threshold.py`), used the exponent ⟨F²⟩ = 3.23 instead of Re 𝒢 = ⟨F²⟩ − 3/2 = 1.73 and omitted the weight
-m_Φ = |u| of the Φ-bound; its estimates ln n ≳ 285 (κ₁ = 0.6) and ≳ 104.7 (κ₁ = 0.85) are superseded by the
-certificate above.
+polynomially, so neither sees that $`\Psi_{\rm out}`$ is exponentially small or that it is determined by its label. What
+(2) proves is a statement about one value, $`L_{u_*}(\Psi_{\rm out})`$. That $`\Psi_{\rm out}`$ vanishes identically
+exactly when that value vanishes is hypothesis (H-J) of Section 13.1, now **certified** for M = 1 (Lemma J, B_chain.md
+§14, which uses the light-cone-gauge solution of Lemma LC). The identification of $`L_{u_*}(\Psi_{\rm out})`$ with the
+light-cone coefficient through the factor κ_{n,μ} (the transport along x > 1) is not needed by Theorem B(1) once the
+selection function is taken to be $`L_{u_*}(\Psi_{\rm out})`$ (Section 13.1). The first version's error model,
+$`x_\Phi n^{-1+1/(2\kappa_1)}(\ln n/\kappa_1)^{\mathrm{Re}\langle F^2\rangle}`$ (B5_inner.md §7, `b5_threshold.py`),
+used the exponent ⟨F²⟩ = 3.23 instead of Re 𝒢 = ⟨F²⟩ − 3/2 = 1.73 and omitted the weight m_Φ = |u| of the Φ-bound; its
+estimates ln n ≳ 285 (κ₁ = 0.6) and ≳ 104.7 (κ₁ = 0.85) are superseded by the certificate above.
 
 *Proof of (1).* [B5_inner.md](B5_inner.md) §§2–4: a bootstrap (not a contraction mapping, because the b-mode needs
 radial paths and the fast mode progressive ones) on the working domain, with data on the whole inner arc |x| = n^γ from
@@ -773,8 +792,8 @@ are compared with polynomial accuracy, as in BFGS's matching.
 *Proof of (2).* B_chain.md §3. In short: $`L_{u_*}(\Psi_{\rm out}) = L_{u_*}(\psi_{\rm in}) + L_{u_*}(W^+ - W^-)`$. The
 first term is $`(I + R(u_*))S`$ by lemma L (the inner jump is a fast-type solution of the inner secant equation, and
 lemma L's Volterra and Grönwall bounds give R). The second is bounded by (1) at u*, |W^±_Φ(u*)| ≤ x_Φ u*/n, times
-$`\lVert e^{1/(2u_*)}u_*^{-\mathcal G}\rVert`$. Every term is holomorphic in the parameters on a complex box, so Cauchy's
-estimate gives the C¹ statement. $`\square`$
+$`\lVert e^{1/(2u_*)}u_*^{-\mathcal G}\rVert`$. Every term is holomorphic in the parameters on a complex box, so
+Cauchy's estimate gives the C¹ statement. $`\square`$
 
 ### 10.4 Status of B5
 
@@ -783,8 +802,8 @@ estimate gives the C¹ statement. $`\square`$
   - B5.1, the fast variable, the label continuation and the explicit matching factor κ.
   - Part (2) given part (1), in the corrected form above (a statement about the label of the outer jump at one point);
     **certified** for M = 1 at u* = 0.0081 for every n ≥ e^{73.89} ([B_chain.md](B_chain.md) §§2–3; trusted code
-    `b5_label.py`, `b5_jump.py`, audited by P2, not re-implemented). The earlier estimate of its error (`b5_threshold.py`)
-    used a wrong exponent and is superseded.
+    `b5_label.py`, `b5_jump.py`, audited by P2, not re-implemented). The earlier estimate of its error
+    (`b5_threshold.py`) used a wrong exponent and is superseded.
 - **Part (1).** **Proved conditional on (H8)** for fixed M; **certified** for M = 1 with n₀(1) = max(e^{73.89}, n₈)
   ([B5_inner.md](B5_inner.md); trusted code `b5_bounds.py`, `b5_formulas.py`, not yet independently reviewed). The
   input from B8 is (H8) of B5_inner.md §7: analyticity on the working domain and the O(1/n) bound on the inner arc,
@@ -811,33 +830,36 @@ $`\Sigma^+_n`$ contains:
 
 It avoids the singular points x = 0 (an endpoint), ±1, and x = c(x) ≈ n/F² beyond R_n.
 
-**Lemma B8.1 (progressive paths; proved).** For x ∈ $`\Sigma^+_n`$ let P_x be the path from 0 along the ray arg = α to radius
+**Lemma B8.1 (progressive paths; proved).** For x ∈ $`\Sigma^+_n`$ let P_x be the path from 0 along the ray arg = α to
+radius
 |x|, followed by the arc of radius |x| clockwise to arg x. Then P_x ∖ {0} ⊂ $`\Sigma^+_n`$, and Re Φ is non-decreasing along P_x.
 
-*Proof.* Write r = |x| and $`Q = \lvert 1 - x^2\rvert^2 = 1 - 2r^2\cos 2\varphi + r^4`$, so that $`\mathrm{Re}\,\Phi = \ln r - \tfrac14\ln Q`$.
-- On the ray φ = α, $`\partial_r\mathrm{Re}\,\Phi = (1 - r^2\cos 2\alpha)/(rQ) \gt 0`$, since cos 2α \< 0. Here α ≥ π/4 would do; α > π/4,
-  the boomerang condition, is what puts the directions arg u ∈ (π/2, π/2 + κ] in $`\Sigma^+_n`$.
-- On the arc, $`\partial_\varphi\mathrm{Re}\,\Phi = -r^2\sin 2\varphi/Q \lt 0`$ for 0 \< φ \< π/2. So Re Φ increases as φ decreases from α.
+*Proof.* Write r = |x| and $`Q = \lvert 1 - x^2\rvert^2 = 1 - 2r^2\cos 2\varphi + r^4`$, so that
+$`\mathrm{Re}\,\Phi = \ln r - \tfrac14\ln Q`$.
+- On the ray φ = α, $`\partial_r\mathrm{Re}\,\Phi = (1 - r^2\cos 2\alpha)/(rQ) \gt 0`$, since cos 2α \< 0. Here α ≥ π/4
+  would do; α > π/4, the boomerang condition, is what puts the directions arg u ∈ (π/2, π/2 + κ] in $`\Sigma^+_n`$.
+- On the arc, $`\partial_\varphi\mathrm{Re}\,\Phi = -r^2\sin 2\varphi/Q \lt 0`$ for 0 \< φ \< π/2. So Re Φ increases as
+  φ decreases from α.
 - For r near 1 the arc stops at arg x before reaching the disc |x − 1| \< δ/2, because that disc lies at smaller
   arguments.
 - The b-mode phase n ln x has non-decreasing real part along P_x as well.
 
 $`\square`$
 
-So every fast Volterra kernel $`e^{-n(\Phi(x) - \Phi(s))}`$, with s before x on P_x, has modulus ≤ 1. The transport factor
-contributes at most $`\lvert x/s\rvert^{2\mathrm{Re}\langle F^2\rangle}`$.
+So every fast Volterra kernel $`e^{-n(\Phi(x) - \Phi(s))}`$, with s before x on P_x, has modulus ≤ 1. The transport
+factor contributes at most $`\lvert x/s\rvert^{2\mathrm{Re}\langle F^2\rangle}`$.
 
-**Lemma B8.2 (Stokes geometry; proved).** On $`\Sigma^+_n`$ the anti-Stokes curve Re Φ = 0 runs from x = 1/√2 to ∞ e^{iπ/4}, and
-the only Stokes line is x > 1, where χ = Φ ∓ iπ/2 = w is real and positive. So the continuation of the centre-regular
-solution through the upper half plane has no free fast mode on all of $`\Sigma^+_n`$, in the fixed-order sense of Lemma B8
-(its identification with the upper lateral Borel sum is the complex-x form of hypothesis (H-σ),
+**Lemma B8.2 (Stokes geometry; proved).** On $`\Sigma^+_n`$ the anti-Stokes curve Re Φ = 0 runs from x = 1/√2 to ∞
+e^{iπ/4}, and the only Stokes line is x > 1, where χ = Φ ∓ iπ/2 = w is real and positive. So the continuation of the
+centre-regular solution through the upper half plane has no free fast mode on all of $`\Sigma^+_n`$, in the fixed-order
+sense of Lemma B8 (its identification with the upper lateral Borel sum is the complex-x form of hypothesis (H-σ),
 [B3_borel.md](B3_borel.md), and is not needed). The reasons:
 - it has none near the centre, where $`e^{-n\Phi}`$ is exponentially large;
 - no Stokes line is crossed before x > 1 is reached from above.
 
-Its light-cone singularity is the monodromy of that sum around x = 1. The difference $`Y^+ - Y^-`$ on x > 1 is the Stokes
-jump, and it equals $`C_n(e^{-i\pi\Lambda} - e^{i\pi\Lambda})\phi`$ there (§5.3 with B6). This is the chain used in Section 6, now with the
-domain made explicit.
+Its light-cone singularity is the monodromy of that sum around x = 1. The difference $`Y^+ - Y^-`$ on x > 1 is the
+Stokes jump, and it equals $`C_n(e^{-i\pi\Lambda} - e^{i\pi\Lambda})\phi`$ there (§5.3 with B6). This is the chain used
+in Section 6, now with the domain made explicit.
 
 **Lemma B8 (statement; proof plan below).** For each K₀ ≥ K* and n ≥ n₀ the centre-regular solution continues
 analytically to $`\Sigma^\pm_n`$, and there
@@ -846,19 +868,22 @@ analytically to $`\Sigma^\pm_n`$, and there
 Y^\pm(x) = \sum_{k \le K_0}\varepsilon^k\,Y_k(x) + R^\pm(x), \qquad \lvert R^\pm(x)\rvert \le C_{K_0}\,(1 + \lvert x\rvert)\Big(\frac{(1+\lvert x\rvert)^2}{n}\Big)^{K_0+1} .
 ```
 
-The Y_k are the polynomial coefficients of Proposition 1, of degree ≤ 2k + 1. The bound is that of the first omitted term.
-On $`\Sigma^\pm_n`$ the ratio $`(1+\lvert x\rvert)^2/n \le 2\kappa_1/\ln n`$ is small. In particular $`Y^\pm`$ has no exponentially large fast content
-anywhere on $`\Sigma^\pm_n`$, and at the small-|u| edge of $`\mathcal M^\pm`$ its error is polynomially small. Both are what B5(1)
-uses.
+The Y_k are the polynomial coefficients of Proposition 1, of degree ≤ 2k + 1. The bound is that of the first omitted
+term. On $`\Sigma^\pm_n`$ the ratio $`(1+\lvert x\rvert)^2/n \le 2\kappa_1/\ln n`$ is small. In particular $`Y^\pm`$ has
+no exponentially large fast content anywhere on $`\Sigma^\pm_n`$, and at the small-|u| edge of $`\mathcal M^\pm`$ its
+error is polynomially small. Both are what B5(1) uses.
 
 *Proof plan.*
-- **The contraction.** Use the norm $`\sup_{\Sigma^\pm_n}\lvert R\rvert / [(1+\lvert x\rvert)((1+\lvert x\rvert)^2/n)^{K_0+1}]`$. The residual of the
+- **The contraction.** Use the norm
+  $`\sup_{\Sigma^\pm_n}\lvert R\rvert / [(1+\lvert x\rvert)((1+\lvert x\rvert)^2/n)^{K_0+1}]`$. The residual of the
   truncated series is of the next order by construction.
   - The fast components (p + m per harmonic, and b − 1) are integrated along P_x, with kernels bounded by B8.1. The gain
-    is $`1/(n\lvert\Phi'(x)\rvert\,\lvert x\rvert) \sim \lvert x\rvert^2/n \le \kappa_1/\ln n`$ at large |x|, and O(1/n) on bounded sets.
+    is $`1/(n\lvert\Phi'(x)\rvert\,\lvert x\rvert) \sim \lvert x\rvert^2/n \le \kappa_1/\ln n`$ at large |x|, and O(1/n)
+    on bounded sets.
   - The slow components are integrated from x = 0, where regularity fixes them (B3, centre regular singular point).
 - **The transport loss.** The factor $`\lvert x/s\rvert^{2\mathrm{Re}\langle F^2\rangle}`$ is dominated by the growth
-  $`\lvert s\rvert^{2K_0+3}`$ of the forcing once $`2K_0 + 3 \gt 2\,\mathrm{Re}\langle F^2\rangle + 1`$. This fixes K* (K* = 3 for ⟨F²⟩ ≈ 3.7).
+  $`\lvert s\rvert^{2K_0+3}`$ of the forcing once $`2K_0 + 3 \gt 2\,\mathrm{Re}\langle F^2\rangle + 1`$. This fixes K*
+  (K* = 3 for ⟨F²⟩ ≈ 3.7).
 - **Near the excluded disc.** The structure at x = 1 is B6. On the arc |x − 1| = δ/2 the light-cone term is of size
   $`(\delta/2)^{n/2}`$, far below the bound.
 - **Fixed M.** Every step is finite-dimensional, so the constants depend on M.
@@ -900,9 +925,10 @@ Near x = 1, with t = 1 − x, the transport of Proposition 3 becomes $`t A_t = \
 \mathcal T = -\omega\,\partial_\theta - 1 + F(\theta)^2 .
 ```
 
-Here F² couples the harmonics at order 1. It is the order-1, θ-dependent part of n/(2(1 − G(1)(θ))), since
-G(1) = 2F²/n + O(n⁻²). The coupling is nevertheless removed exactly by the gauge e^{Π}: the equation
-$`(-\omega\partial_\theta + F^2)\psi = \lambda\psi`$ has the periodic solutions $`\psi = e^{\Pi(\theta)}e^{i\mu\theta}`$ with λ = ⟨F²⟩ − iμω. So, untruncated,
+Here F² couples the harmonics at order 1. It is the order-1, θ-dependent part of n/(2(1 − G(1)(θ))), since G(1) = 2F²/n
++ O(n⁻²). The coupling is nevertheless removed exactly by the gauge e^{Π}: the equation
+$`(-\omega\partial_\theta + F^2)\psi = \lambda\psi`$ has the periodic solutions $`\psi = e^{\Pi(\theta)}e^{i\mu\theta}`$
+with λ = ⟨F²⟩ − iμω. So, untruncated,
 
 ```math
 \Lambda_\mu = \tfrac n2 - 1 - i\mu\omega + \langle F^2\rangle + O(1/n)
@@ -911,8 +937,9 @@ $`(-\omega\partial_\theta + F^2)\psi = \lambda\psi`$ has the periodic solutions 
 exactly. The exponents differ pairwise by the non-zero imaginary amounts i(ν − μ)ω, so no two differ by an integer for
 any n. This is the non-resonance B6 needs.
 
-*In the M-harmonic model* 𝓣 is replaced by its Galerkin truncation $`P_M\mathcal T P_M`$, which breaks the gauge step. The script
-uses the M = 5 zero (A = 2.7186, F₃/F₁ = 0.0549 + 0.0054i, F₅/F₁ = 0.0031 + 0.0005i) and tests M = 1, 3, 5, 7, 9, 15, 25.
+*In the M-harmonic model* 𝓣 is replaced by its Galerkin truncation $`P_M\mathcal T P_M`$, which breaks the gauge step.
+The script uses the M = 5 zero (A = 2.7186, F₃/F₁ = 0.0549 + 0.0054i, F₅/F₁ = 0.0031 + 0.0005i) and tests M = 1, 3, 5,
+7, 9, 15, 25.
 - **Central harmonics.** The eigenvalues converge to ⟨F²⟩ − 1 − iμω exponentially in M: errors 1×10⁻², 2×10⁻⁴, 3×10⁻⁶,
   4×10⁻⁸ at M = 3, 5, 7, 9.
 - **Outermost harmonics.** The two eigenvalues for |μ| = M are shifted by about 0.37, almost entirely in the imaginary
@@ -932,8 +959,8 @@ t\,a' = \big(n\,\ell(t)\,I + \mathcal T_0 + t\,\mathcal T_1(t)\big)\,a + t\,Q(t)
 - $`\mathcal T_0 + t\mathcal T_1`$ is the order-1 transport, with $`\mathcal T_0 = P_M\mathcal T P_M`$.
 - Q, R and S are analytic and bounded uniformly in n.
 
-Let U(t) solve the transport $`t\,U' = (\mathcal T_0 + t\mathcal T_1)\,U`$ exactly (Proposition 3 along characteristics), and put $`\psi(t) = \int^t \ell(s)\,ds/s`$.
-Then, for every c, there is a solution
+Let U(t) solve the transport $`t\,U' = (\mathcal T_0 + t\mathcal T_1)\,U`$ exactly (Proposition 3 along
+characteristics), and put $`\psi(t) = \int^t \ell(s)\,ds/s`$. Then, for every c, there is a solution
 
 ```math
 a = e^{n\psi(t)}\,U(t)\,\big(c + r(t)\big), \qquad v = e^{n\psi(t)}\,O(t/n), \qquad \sup_{0\lt t\le t_0}\lvert r(t)\rvert \le C\lvert c\rvert/n ,
@@ -949,20 +976,21 @@ with C depending only on M, F, ω and t₀.
 3. **The remainder equation.** Substituting the ansatz for a, the transport cancels exactly, leaving
    $`r' = e^{-n\psi}U^{-1}Qv = t\,U^{-1}QRU\,(c+r)/(n\ell) + O(t/n^2)`$.
    - Write U(t) = t^{𝓣₀}(I + O(t)).
-   - The entries of $`U(t)^{-1}(QR)\,U(t)`$ are $`O(t^{-\rho})`$, with ρ the largest difference of the real parts of the eigenvalues of
-     𝓣₀.
+   - The entries of $`U(t)^{-1}(QR)\,U(t)`$ are $`O(t^{-\rho})`$, with ρ the largest difference of the real parts of the
+     eigenvalues of 𝓣₀.
    - ρ = 0 untruncated and ρ < 0.02 in the truncations.
-   - So $`\lvert r'(t)\rvert \le C_2\,t^{1-\rho}(\lvert c\rvert + \sup_{(0,t]}\lvert r\rvert)/n`$, which is integrable at 0; the supremum
-     enters because v(t) is an integral over (0, t].
+   - So $`\lvert r'(t)\rvert \le C_2\,t^{1-\rho}(\lvert c\rvert + \sup_{(0,t]}\lvert r\rvert)/n`$, which is integrable
+     at 0; the supremum enters because v(t) is an integral over (0, t].
 4. **Gronwall.** With r(0) = 0, Gronwall's inequality for the running maximum of |r| gives
-   $`\lvert r(t)\rvert \le \lvert c\rvert\,\big(e^{C_2 t_0^{2-\rho}/n} - 1\big) \le C\lvert c\rvert/n`$, uniformly on (0, t₀]. The amplitude at t₀ is
-   c + r(t₀). (Pinning r(t₀) = 0 instead fails: the pinned solution need not exist; proof/FORMAL.md row 15.) $`\square`$
+   $`\lvert r(t)\rvert \le \lvert c\rvert\,\big(e^{C_2 t_0^{2-\rho}/n} - 1\big) \le C\lvert c\rvert/n`$, uniformly on
+   (0, t₀]. The amplitude at t₀ is c + r(t₀). (Pinning r(t₀) = 0 instead fails: the pinned solution need not exist;
+   proof/FORMAL.md row 15.) $`\square`$
 
 **Consequence: B6 holds for each fixed M.**
-- As t → 0, $`a \sim t^{n\ell(0)}\,t^{\mathcal T_0}c`$. This is the Frobenius branch with Λ_μ = n/2 + (eigenvalues of 𝓣₀).
-- So the exact solution that agrees with the WKB mode at t₀ equals $`k_{n,\mu}\phi_\mu`$ plus O(1/n) multiples of the other branches φ_ν, ν ≠ μ, plus a solution analytic at
-  x = 1, with
-  $`k_{n,\mu} = k^{(0)}_\mu(1 + O(1/n))`$.
+- As t → 0, $`a \sim t^{n\ell(0)}\,t^{\mathcal T_0}c`$. This is the Frobenius branch with Λ_μ = n/2 + (eigenvalues of
+  𝓣₀).
+- So the exact solution that agrees with the WKB mode at t₀ equals $`k_{n,\mu}\phi_\mu`$ plus O(1/n) multiples of the
+  other branches φ_ν, ν ≠ μ, plus a solution analytic at x = 1, with $`k_{n,\mu} = k^{(0)}_\mu(1 + O(1/n))`$.
 - Non-resonance makes the singular branch unique.
 - What remains is the routine block-diagonalization of the order-n part on [t₀, 1 − δ] by an analytic transformation
   bounded uniformly in n. This holds because the fast eigenvalue there is simple and non-vanishing (B2).

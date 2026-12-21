@@ -24,7 +24,8 @@ Contents
 ## Verdict
 
 *Note added: the untruncated "bracket" 0.99915–1.00011 used below is not a coverage guarantee, and twelve coefficients
-fix the zero only if S₁ has no other zeros within |x| ≈ 9 ([notes/PLANTED_SELECTION.md](../notes/PLANTED_SELECTION.md)).*
+fix the zero only if S₁ has no other zeros within |x| ≈ 9
+([notes/PLANTED_SELECTION.md](../notes/PLANTED_SELECTION.md)).*
 
 Gap (b) is real but not fatal, and it is narrower than the README's statement of it suggests.
 
@@ -32,30 +33,31 @@ Gap (b) is real but not fatal, and it is narrower than the README's statement of
   label circle and involves F only on the real line (§2). The weights e^{π|ν|ω/2} are the linear connection coefficients
   of each label harmonic. They multiply zero in S ≡ 0, and they cancel in each tuning equation, because the free and
   forced parts of S_ν are jumps of the same mode. The data confirm it:
-  - the tuning ratio q_ν = f_{ν+2}/f_ν (leading order) is O(1) and independent of ν to six digits, q∞ = 0.008524 + 0.000808i;
+  - the tuning ratio q_ν = f_{ν+2}/f_ν (leading order) is O(1) and independent of ν to six digits, q∞ = 0.008524 +
+    0.000808i;
   - the tuned profile decays by 0.0574 per pair of harmonics, so it is analytic in |Im θ| < 1.428;
   - the neighbour-family amplitudes in the late orders fall by 10⁴–10⁸ per pair instead of growing by about 25.
 - **But naive truncation brings the weights back.** Projecting the amplitude recursion onto |μ| ≤ M changes σ_M by about
-  5×10⁻⁴, as order counting predicts. It then gives σ_{M+1} too large by a factor 10⁴–10⁶, worse at M = 5 than at M = 3 (§4).
-  A tail lemma must therefore be proved for the *jump-conditioned* truncation (S₃ = … = S_M = 0 imposed, the higher labels
-  eliminated: `hier.py --schur`), whose sequence converges, not for a Galerkin projection of the equations.
-  (Correction: `hier.py`'s model is also a Galerkin truncation; it differs from `amp_trunc.py`'s in keeping the even
-  harmonic M + 1 of c and E. With that harmonic kept, the amplitude expansion changes σ₄ by 0.12% at M = 3 instead of
-  exploding; see [B_tail_M7.md](B_tail_M7.md) §4.)
-- **Worry 2 (tail size): the needed bound looks provable.** The jump-conditioned sequence alternates and shrinks by
-  r ≈ −0.045 to −0.057 per pair, the profile's own decay times a coupling of 0.7–1.0 (§5). That puts the M > 5 tail at
-  about 4–6 in r₁, the M > 7 tail at 0.2–0.35 and the M > 9 tail at about 0.015. With M = 7 carried explicitly, a 10⁻³ box
-  needs a tail bound below about 4 and has a margin of about 13. Even a proven ratio of 0.25 per pair would suffice.
-  A 10⁻⁴ box needs M = 9 explicit.
-- **The two routes are consistent.** The truncated sequence and the alternation sign put the limit at 0.99923–1.00011. The
-  untruncated bracket at order 12 is 0.99915–1.00011, with the central Padé value 0.99989. They overlap, and both
+  5×10⁻⁴, as order counting predicts. It then gives σ_{M+1} too large by a factor 10⁴–10⁶, worse at M = 5 than at M = 3
+  (§4). A tail lemma must therefore be proved for the *jump-conditioned* truncation (S₃ = … = S_M = 0 imposed, the
+  higher labels eliminated: `hier.py --schur`), whose sequence converges, not for a Galerkin projection of the
+  equations. (Correction: `hier.py`'s model is also a Galerkin truncation; it differs from `amp_trunc.py`'s in keeping
+  the even harmonic M + 1 of c and E. With that harmonic kept, the amplitude expansion changes σ₄ by 0.12% at M = 3
+  instead of exploding; see [B_tail_M7.md](B_tail_M7.md) §4.)
+- **Worry 2 (tail size): the needed bound looks provable.** The jump-conditioned sequence alternates and shrinks by r ≈
+  −0.045 to −0.057 per pair, the profile's own decay times a coupling of 0.7–1.0 (§5). That puts the M > 5 tail at about
+  4–6 in r₁, the M > 7 tail at 0.2–0.35 and the M > 9 tail at about 0.015. With M = 7 carried explicitly, a 10⁻³ box
+  needs a tail bound below about 4 and has a margin of about 13. Even a proven ratio of 0.25 per pair would suffice. A
+  10⁻⁴ box needs M = 9 explicit.
+- **The two routes are consistent.** The truncated sequence and the alternation sign put the limit at 0.99923–1.00011.
+  The untruncated bracket at order 12 is 0.99915–1.00011, with the central Padé value 0.99989. They overlap, and both
   contain 1. M = 7 should land at 0.99997–1.00017, a sharp test when it runs. (It landed at 1.000022, inside the
   prediction; [B_tail_M7.md](B_tail_M7.md) §2.)
 - **Secondary Stokes lines from F's complex singularities: no sign of them.** They are absent at every finite order in
-  A, where each order is a trigonometric polynomial and the late orders contain only fast-mode families. S₁ is numerically
-  entire in A², and the two routes agree. What is not excluded is a non-uniformity in the order of limits (sum in A,
-  then late orders in j). The strings of singular points that F's singularities create in complex ξ, at arg ξ ≈ ∓21°
-  for large |ξ|, have not been located at |ξ| = O(1). A proof should define S₁ order by order through lateral
+  A, where each order is a trigonometric polynomial and the late orders contain only fast-mode families. S₁ is
+  numerically entire in A², and the two routes agree. What is not excluded is a non-uniformity in the order of limits
+  (sum in A, then late orders in j). The strings of singular points that F's singularities create in complex ξ, at arg ξ
+  ≈ ∓21° for large |ξ|, have not been located at |ξ| = O(1). A proof should define S₁ order by order through lateral
   Borel–Laplace sums and sum in A² last (§3).
 
 **Bottom line:** the hard lemma is a Lipschitz bound for the jump-conditioned (Schur-complement) residual in a strip
@@ -67,20 +69,21 @@ is false for the jump-conditioned truncation.
 
 Notation as in the README: F(θ) = A sin θ + Σ_{ν≥3} f_ν(A) e^{iνθ} + c.c. is the D = ∞ echo profile, F₁ = A/(2i), ξ the
 inner variable, s = iνω, and S_ν the fast-type Stokes multiplier of label harmonic ν. The linear multiplier of harmonic
-ν is $`S^{lin}_\nu = 2F_\nu/(\Gamma(\alpha_\nu)\Gamma(\beta_\nu))`$ with α_ν = (1 + iνω)/2, β_ν = (2 + iνω)/2, and by Stirling
+ν is $`S^{lin}_\nu = 2F_\nu/(\Gamma(\alpha_\nu)\Gamma(\beta_\nu))`$ with α_ν = (1 + iνω)/2, β_ν = (2 + iνω)/2, and by
+Stirling
 
 ```math
 \frac{1}{\lvert\Gamma(\alpha_\nu)\Gamma(\beta_\nu)\rvert} \simeq \frac{(\nu\omega/2)^{-1/2}}{2\pi}\,e^{\pi\lvert\nu\rvert\omega/2}, \qquad \frac{\pi\omega_\infty}{2} = 6.004 .
 ```
 
-**Worry 1 (weights against decay).** The tuned harmonics decay like $`\lvert F_{\nu+2}/F_\nu\rvert \approx 0.0574`$, i.e.
-e^{−1.428|ν|} (§2), while the weights grow like e^{6.004|ν|}. Summed over ν, the linear multipliers
-$`\sum_\nu S^{lin}_\nu e^{i\nu\theta_0}`$ are the profile's positive- and negative-frequency parts continued to
-Im θ₀ = ∓πω/2 ≈ ∓6.0, far outside the strip |Im θ| < 1.428 in which F's Fourier series converges.
+**Worry 1 (weights against decay).** The tuned harmonics decay like $`\lvert F_{\nu+2}/F_\nu\rvert \approx 0.0574`$,
+i.e. e^{−1.428|ν|} (§2), while the weights grow like e^{6.004|ν|}. Summed over ν, the linear multipliers
+$`\sum_\nu S^{lin}_\nu e^{i\nu\theta_0}`$ are the profile's positive- and negative-frequency parts continued to Im θ₀ =
+∓πω/2 ≈ ∓6.0, far outside the strip |Im θ| < 1.428 in which F's Fourier series converges.
 
-**Worry 2 (tail size).** Truncating at M = 5 harmonics moves the selected (A, ω) by an amount that corresponds to a change
-of about 60–110 in the harmonic-1 residual r₁ between M = 3 and M = 5, and a certified box of radius 10⁻³ needs the
-contribution of everything above the explicit harmonics enclosed to about 4 in r₁ ([PROOF.md](../PROOF.md) A.4).
+**Worry 2 (tail size).** Truncating at M = 5 harmonics moves the selected (A, ω) by an amount that corresponds to a
+change of about 60–110 in the harmonic-1 residual r₁ between M = 3 and M = 5, and a certified box of radius 10⁻³ needs
+the contribution of everything above the explicit harmonics enclosed to about 4 in r₁ ([PROOF.md](../PROOF.md) A.4).
 
 ## 2. The condition without harmonics, and why the weights cancel
 
@@ -91,8 +94,8 @@ with gravity"), so
 a(\xi,\theta) = \xi^{2\langle F^2\rangle}\,e^{\Pi(\theta)}\,g(\theta_0), \qquad \theta_0 = \theta - 2\omega\ln\xi, \qquad \Pi(\theta) = \frac{1}{\omega}\int^\theta \big(F^2 - \langle F^2\rangle\big),
 ```
 
-and the jump of the inner solution across the Stokes line (real ξ), i.e. the difference of the lateral Borel–Laplace sums
-along arg ξ² = 0±, is
+and the jump of the inner solution across the Stokes line (real ξ), i.e. the difference of the lateral Borel–Laplace
+sums along arg ξ² = 0±, is
 
 ```math
 [y](\xi,\theta) \sim S(\theta_0)\,e^{-1/(2\xi^2)}\,\xi^{2\langle F^2\rangle}\,e^{\Pi(\theta)}\,\big(1 + O(\xi^2)\big), \qquad \xi\to0^+ ,
@@ -103,18 +106,21 @@ involves only real θ and real labels: Π is evaluated on the real circle, where
 and no continuation of F is needed.
 
 **Where the weights enter.** Expanding S in label harmonics, S_ν is the jump carried by label harmonic ν. In the linear
-problem it is the connection coefficient of Weber's equation with parameter iνω, $`S^{lin}_\nu = 2F_\nu/(\Gamma(\alpha_\nu)\Gamma(\beta_\nu))`$:
-a unit amplitude in harmonic ν produces a jump e^{π|ν|ω/2} times larger than in harmonic 1. Summed over ν, this linear map
-is formally F⁺ and F⁻ continued to Im θ₀ = ∓πω/2 (worry 1). But it is only ever applied harmonic by harmonic.
+problem it is the connection coefficient of Weber's equation with parameter iνω,
+$`S^{lin}_\nu = 2F_\nu/(\Gamma(\alpha_\nu)\Gamma(\beta_\nu))`$: a unit amplitude in harmonic ν produces a jump
+e^{π|ν|ω/2} times larger than in harmonic 1. Summed over ν, this linear map is formally F⁺ and F⁻ continued to Im θ₀ =
+∓πω/2 (worry 1). But it is only ever applied harmonic by harmonic.
 
 **The tuning equations are ratios.** For ν ≥ 3 the condition S_ν = 0 fixes f_ν. Its two parts, the linear jump of the
-free harmonic f_ν e^{iνθ} and the jump generated in the same label harmonic by the nonlinear forcing from lower harmonics,
-are jumps of the same label-ν mode, so both carry the same connection factor $`1/(\Gamma(\alpha_\nu)\Gamma(\beta_\nu))`$, and
-it cancels: f_ν = −(forced jump)/(2 × linear coefficient) is an O(1) functional of the lower harmonics. In S ≡ 0 the
-weights multiply zero, and in the tuning they cancel; the weight e^{π|ν|ω/2} never meets the decay e^{−1.428|ν|}.
+free harmonic f_ν e^{iνθ} and the jump generated in the same label harmonic by the nonlinear forcing from lower
+harmonics, are jumps of the same label-ν mode, so both carry the same connection factor
+$`1/(\Gamma(\alpha_\nu)\Gamma(\beta_\nu))`$, and it cancels: f_ν = −(forced jump)/(2 × linear coefficient) is an O(1)
+functional of the lower harmonics. In S ≡ 0 the weights multiply zero, and in the tuning they cancel; the weight
+e^{π|ν|ω/2} never meets the decay e^{−1.428|ν|}.
 
 **Test** (`tail_harmonics.py`, amplitude expansion at ω∞, K = 25, phys fits, A = 2.7196). The leading-order ratio
-$`q_\nu = f^{(\nu+2)}_{\nu+2}/f^{(\nu)}_\nu`$ is O(1) and independent of ν to six digits, with no trace of e^{2·6.004} = 1.6×10⁵:
+$`q_\nu = f^{(\nu+2)}_{\nu+2}/f^{(\nu)}_\nu`$ is O(1) and independent of ν to six digits, with no trace of e^{2·6.004} =
+1.6×10⁵:
 
 | ν | q_ν | \|q_ν\| A² | \|F_ν/F_{ν−2}\| (summed in A) |
 |---|---|---|---|
@@ -126,21 +132,22 @@ $`q_\nu = f^{(\nu+2)}_{\nu+2}/f^{(\nu)}_\nu`$ is O(1) and independent of ν to s
 | 13–23 | 0.008524 + 0.000808i | 0.06333 | 0.0575 (ν ≤ 15; fewer A-terms beyond) |
 
 The A-series of each tuned harmonic converges at the selected amplitude: the ratio of successive terms
-$`\lvert f^{(k+2)}_\nu A^2/f^{(k)}_\nu\rvert`$ settles at about 0.25 for ν = 3–11 (radius of convergence in A about twice A*).
-So the tuned profile is analytic in the strip |Im θ| < σ_F with
+$`\lvert f^{(k+2)}_\nu A^2/f^{(k)}_\nu\rvert`$ settles at about 0.25 for ν = 3–11 (radius of convergence in A about
+twice A*). So the tuned profile is analytic in the strip |Im θ| < σ_F with
 
 ```math
 \sigma_F = \tfrac12\ln\frac{1}{0.0574} = 1.428, \qquad \lvert F_\nu\rvert \simeq \lvert F_1\rvert\,e^{-\sigma_F(\lvert\nu\rvert-1)},
 ```
 
-and the profile is, to leading order, $`F \approx 2\,\mathrm{Re}\big[F_1 e^{i\theta}/(1 - q_\infty A^2 e^{2i\theta})\big]`$ with
-q∞ = 0.008524 + 0.000808i, whose positive-frequency part has simple poles at Im θ = −1.38 (leading order) to −1.43 (summed).
+and the profile is, to leading order,
+$`F \approx 2\,\mathrm{Re}\big[F_1 e^{i\theta}/(1 - q_\infty A^2 e^{2i\theta})\big]`$ with q∞ = 0.008524 + 0.000808i,
+whose positive-frequency part has simple poles at Im θ = −1.38 (leading order) to −1.43 (summed).
 
-**Consequence for worry 1.** The formal sum $`\sum_\nu S^{lin}_\nu e^{i\nu\theta_0}`$ diverges, but it never has to be formed:
-the condition is diagonal (S_ν = 0 for each ν), and the tuned F lives in a space of strip-analytic functions in which the
-tuning map is O(1). Read as a function, the "continuation to Im θ = −6" is the continuation of F⁺, which exists (in the
-leading-order model F⁺ = F₁z/(1 − q A² z²) with z = e^{iθ}, it is meromorphic in z, and at |z| = e^{6} ≈ 400 it lies far
-beyond its pole at |z| ≈ 4); nothing in the selection uses it.
+**Consequence for worry 1.** The formal sum $`\sum_\nu S^{lin}_\nu e^{i\nu\theta_0}`$ diverges, but it never has to be
+formed: the condition is diagonal (S_ν = 0 for each ν), and the tuned F lives in a space of strip-analytic functions in
+which the tuning map is O(1). Read as a function, the "continuation to Im θ = −6" is the continuation of F⁺, which
+exists (in the leading-order model F⁺ = F₁z/(1 − q A² z²) with z = e^{iθ}, it is meromorphic in z, and at |z| = e^{6} ≈
+400 it lies far beyond its pole at |z| ≈ 4); nothing in the selection uses it.
 
 ## 3. F's complex singularities in the inner problem
 
@@ -151,12 +158,12 @@ beyond its pole at |z| ≈ 4); nothing in the selection uses it.
 \arg\xi \to \mp\frac{1.428}{\omega_\infty} = \mp 0.374\ (21.4^\circ), \qquad \lvert\xi\rvert = \exp\Big(\frac{\theta - \mathrm{Re}\,\theta_s + 2\pi m}{\omega}\Big),\quad m\in\mathbb{Z},
 ```
 
-a string of singular points along two directions, spaced by the factor e^{2π/ω} = e^{Δ∞} = 5.18 (the echo). At finite |ξ|
-the nonlinear and ∂_φ terms move them; where they sit at |ξ| ~ 0.2–1 has not been computed. For the fast mode's label
-θ₀ = θ − 2ω ln ξ the corresponding directions are arg ξ = ∓0.187 (10.7°). Both lie inside the sector between the Stokes
-line (real ξ) and the anti-Stokes lines (arg ξ = ±π/4). So the worry is real in principle: continuing the inner solution in
-complex ξ, one can meet singularities that are not those of the fast mode, and with them secondary exponentially small
-terms.
+a string of singular points along two directions, spaced by the factor e^{2π/ω} = e^{Δ∞} = 5.18 (the echo). At finite
+|ξ| the nonlinear and ∂_φ terms move them; where they sit at |ξ| ~ 0.2–1 has not been computed. For the fast mode's
+label θ₀ = θ − 2ω ln ξ the corresponding directions are arg ξ = ∓0.187 (10.7°). Both lie inside the sector between the
+Stokes line (real ξ) and the anti-Stokes lines (arg ξ = ±π/4). So the worry is real in principle: continuing the inner
+solution in complex ξ, one can meet singularities that are not those of the fast mode, and with them secondary
+exponentially small terms.
 
 **At each order in A they are absent.** In the amplitude expansion every order is a trigonometric polynomial in θ, so
 there is no complex θ-singularity at any finite order, and the late orders in j of each order are fitted by the main
@@ -195,15 +202,15 @@ their effect on the selection:
 the onset of the asymptotic regime in j moves out with the order (σ₁₃ does not converge at J = 750). The family test
 shows no growth in |ν′| at the orders probed (k ≤ 11), but it does not prove uniformity in k. A proof should therefore
 (i) define S₁ order by order in A² through lateral Borel–Laplace sums (where the families are just further terms of the
-trans-series), (ii) prove the growth bound on σ_k, and (iii) only then sum in A². In that order of operations F's complex
-singularities never enter. Where the strings of singular points of §3 sit at |ξ| = O(1), and whether the lateral sums can
-be taken between them, is the one place where they could; it has not been computed.
+trans-series), (ii) prove the growth bound on σ_k, and (iii) only then sum in A². In that order of operations F's
+complex singularities never enter. Where the strings of singular points of §3 sit at |ξ| = O(1), and whether the lateral
+sums can be taken between them, is the one place where they could; it has not been computed.
 
 ## 4. The tail, order by order
 
-**Where the omitted harmonics first enter.** Counting orders in the amplitude expansion (each step down by two
-harmonics costs A²), the even harmonic M + 1 of c, e and Π reaches harmonic 1 of y at relative order A^{2M}, i.e. at σ_M,
-and the odd profile harmonic M + 2 at σ_{M+1}. So a truncation at M can change S₁ only from σ_M on.
+**Where the omitted harmonics first enter.** Counting orders in the amplitude expansion (each step down by two harmonics
+costs A²), the even harmonic M + 1 of c, e and Π reaches harmonic 1 of y at relative order A^{2M}, i.e. at σ_M, and the
+odd profile harmonic M + 2 at σ_{M+1}. So a truncation at M can change S₁ only from σ_M on.
 
 **A Galerkin projection of the recursion** (`amp_trunc.py`): the amplitude recursion of `amp_flint.py` with every θ-
 function projected onto |μ| ≤ M, harmonics 3…M tuned, and late-order fits with every family present (shifts up to 2M).
@@ -224,11 +231,11 @@ that order (from about 10⁻³² to 10⁻²⁵ at M = 3). Either the projected s
 late orders no longer have the full system's family structure. In both cases the naive Galerkin truncation is **not** a
 controlled approximation, and it gets worse, not better, with M (2×10⁸ against 1×10⁶ at A* in |Δσ_{M+1}| A*^{2(M+1)}).
 
-This is worry 1 in finite form. In the full problem, the weighted jump of every label ν ≥ 3 is cancelled between its free
-and forced parts (§2). The projection cuts the harmonics through which that cancellation propagates (Π, and the fast
-modes of the projected system are no longer those of e^{Π}). The weights then reappear, at the first order where the
-missing harmonic M + 2 would have been tuned. The hierarchical solver does not do this: it imposes S₃ = … = S_M = 0 on
-the truncated system itself, de-mixes with the truncated Π, and removes the leakage by the Schur complement. Its
+This is worry 1 in finite form. In the full problem, the weighted jump of every label ν ≥ 3 is cancelled between its
+free and forced parts (§2). The projection cuts the harmonics through which that cancellation propagates (Π, and the
+fast modes of the projected system are no longer those of e^{Π}). The weights then reappear, at the first order where
+the missing harmonic M + 2 would have been tuned. The hierarchical solver does not do this: it imposes S₃ = … = S_M = 0
+on the truncated system itself, de-mixes with the truncated Π, and removes the leakage by the Schur complement. Its
 sequence converges (−22%, +1.56%, −0.077%, §5).
 
 **Consequence.** The tail lemma cannot be a statement about Galerkin projections P_M of the equations. It has to be a
@@ -239,8 +246,8 @@ the untruncated amplitude recursion with ν > M.
 ## 5. Reconciling the truncated and untruncated selections
 
 The truncated zeros (`hier.py`, README) are c₁ = 0.776994 (M = 1), c₃ = 1.0156 (M = 3), c₅ = 0.999228 (M = 5); the
-untruncated selection at order 12 lies in 0.99915–1.00011, with the central Padé value 0.99989. If c_M − L alternates with
-a fixed ratio r per pair of harmonics, then L = c₅ + (c₅ − c₃) r/(1 − r) (`reconcile.py`):
+untruncated selection at order 12 lies in 0.99915–1.00011, with the central Padé value 0.99989. If c_M − L alternates
+with a fixed ratio r per pair of harmonics, then L = c₅ + (c₅ − c₃) r/(1 − r) (`reconcile.py`):
 
 | limit L | d₅/d₃ = r | M > 5 tail in ω/ω∞ | in r₁ (×6.7×10³) |
 |---|---|---|---|
@@ -253,7 +260,8 @@ The alternation (−22%, +1.56%, −0.077%) fixes the sign, r < 0, so L lies in 
 0.99923–1.00011. The required ratio, −0.042 to −0.057, is the measured harmonic decay per pair (|F_{ν+2}/F_ν| = 0.0574)
 times a coupling factor 0.73–1.0: the M > 5 tail is just the first omitted harmonic pair, attenuated like the profile.
 With r between −0.045 and −0.057, the prediction for M = 7 is c₇ = 0.99997–1.00017, and the M > 7 tail is 3–5×10⁻⁵ in
-ω/ω∞, i.e. 0.2–0.35 in r₁. The two routes are therefore consistent, and the M = 7 run, when it completes, is a sharp test.
+ω/ω∞, i.e. 0.2–0.35 in r₁. The two routes are therefore consistent, and the M = 7 run, when it completes, is a sharp
+test.
 
 ## 6. A framework for the tail lemma, with constants
 
@@ -263,9 +271,10 @@ With r between −0.045 and −0.057, the prediction for M = 7 is c₇ = 0.99997
 \lVert F\rVert_\sigma = \sum_{\nu\ \mathrm{odd}} \lvert F_\nu\rvert\,e^{\sigma\lvert\nu\rvert} \lt \infty ,
 ```
 
-an algebra under multiplication (‖FG‖_σ ≤ ‖F‖_σ‖G‖_σ) of functions bounded and analytic on |Im θ| < σ. The multipliers S_ν
-are measured with the dual weights $`e^{-\pi\lvert\nu\rvert\omega/2}`$, i.e. one works with the normalised multipliers
-$`\hat S_\nu = \Gamma(\alpha_\nu)\Gamma(\beta_\nu)\,S_\nu`$, in which form the tuning equations are O(1) (§2).
+an algebra under multiplication (‖FG‖_σ ≤ ‖F‖_σ‖G‖_σ) of functions bounded and analytic on |Im θ| < σ. The multipliers
+S_ν are measured with the dual weights $`e^{-\pi\lvert\nu\rvert\omega/2}`$, i.e. one works with the normalised
+multipliers $`\hat S_\nu = \Gamma(\alpha_\nu)\Gamma(\beta_\nu)\,S_\nu`$, in which form the tuning equations are O(1)
+(§2).
 
 **The tuned family as a fixed point.** Write the tuning as f_ν = T_ν(F) for ν ≥ 3. At leading order in A² the map is
 the weighted shift f_{ν+2} = q∞A² f_ν, of norm
@@ -293,10 +302,10 @@ explicitly (with `--schur`, which removes the double-precision barrier of the ha
 0.3, a margin of 13. Even a crude proven ratio ρ² ≤ 0.25 per pair would suffice with M = 7 explicit (bound
 5.9 × 0.25/0.75 ≈ 2 < 4). A box of radius 10⁻⁴ (0.39) needs M = 9 explicit. The lemma to prove is therefore:
 
-> **Tail lemma (target).** In X_σ with σ ≈ 1, the tuned family satisfies ‖(I − P_M)F‖_σ ≤ C₁ (|q∞|A²e^{2σ})^{(M+1)/2}, and
-> the residual of the jump-conditioned M-harmonic problem (S₃ = … = S_M = 0 imposed, higher labels eliminated) differs from
-> the untruncated one by |r₁^{(∞)} − r₁^{(M)}| ≤ L ‖(I − P_M)F‖_σ, with explicit C₁, L, such that the bound at M = 7 is
-> below about 2. It is false for a plain Galerkin projection of the equations (§4).
+> **Tail lemma (target).** In X_σ with σ ≈ 1, the tuned family satisfies ‖(I − P_M)F‖_σ ≤ C₁ (|q∞|A²e^{2σ})^{(M+1)/2},
+> and the residual of the jump-conditioned M-harmonic problem (S₃ = … = S_M = 0 imposed, higher labels eliminated)
+> differs from the untruncated one by |r₁^{(∞)} − r₁^{(M)}| ≤ L ‖(I − P_M)F‖_σ, with explicit C₁, L, such that the bound
+> at M = 7 is below about 2. It is false for a plain Galerkin projection of the equations (§4).
 
 The first half is a contraction estimate of the kind above. The second half is the genuinely new part: L must be
 estimated for the *tuned* system, since the raw sensitivity of r₁ to one harmonic coefficient is about 10¹⁷ (PROOF.md
@@ -305,8 +314,8 @@ finite algebraic recursion order by order (§4).
 
 ## 7. What remains open
 
-1. **The jump-conditioned tail bound itself.** The per-pair ratio −0.045 to −0.057 is measured on three points (M = 1, 3,
-   5), with M = 1 pre-asymptotic. M = 7 (`hier.py 7 … --predict --floor --schur`) was the next data point, with the
+1. **The jump-conditioned tail bound itself.** The per-pair ratio −0.045 to −0.057 is measured on three points (M = 1,
+   3, 5), with M = 1 pre-asymptotic. M = 7 (`hier.py 7 … --predict --floor --schur`) was the next data point, with the
    prediction c₇ = 0.99997–1.00017. It gives 1.000022 and a last ratio of −0.049 ([B_tail_M7.md](B_tail_M7.md) §2–3).
 2. **Why the Galerkin projection explodes at σ_{M+1}.** Either its multiplier is genuinely large or its late orders have
    a family structure outside the fit basis (the fit residual rises). Deciding this is a few hours' work: compute the

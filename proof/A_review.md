@@ -142,9 +142,9 @@ R1 verifies these identities exactly in GF(p). The [C N_p] term vanishes for the
 \mathrm{Re}\Big(\frac{1}{2t}-\frac{1}{2z}\Big) = \frac{\cos\theta}{2}\Big(\frac{1}{\lvert t\rvert}-\frac{1}{\lvert z\rvert}\Big) \le 0 \quad (\cos\theta \lt 0),
 ```
 
-so the kernel's modulus is $`e^{-a(1/|t|-1/|z|)}`$ with a = −cos θ/2 = √2/4 at θ = ±3π/4.
-Over the sector where |θ ∓ 3π/4| ≤ 2d, the smallest a is $`\tfrac{\sqrt2}{4}(\cos 2d-\sin 2d)`$, at θ = ±(3π/4 − 2d). That is
-`set_sector`'s value: 0.18796 for d = 0.2. R2 checks the identity at 2000 random points to 10⁻²⁶. **Verdict: OK.**
+so the kernel's modulus is $`e^{-a(1/|t|-1/|z|)}`$ with a = −cos θ/2 = √2/4 at θ = ±3π/4. Over the sector where |θ ∓
+3π/4| ≤ 2d, the smallest a is $`\tfrac{\sqrt2}{4}(\cos 2d-\sin 2d)`$, at θ = ±(3π/4 − 2d). That is `set_sector`'s value:
+0.18796 for d = 0.2. R2 checks the identity at 2000 random points to 10⁻²⁶. **Verdict: OK.**
 
 **2c. Inverse-operator bounds.** For m ≥ −2, $`\rho^m \le r^{m+2}\rho^{-2}`$ and
 $`\int_0^r e^{-a(1/\rho-1/r)}\rho^{-2}\,d\rho = 1/a`$, so the fast bound is r^{m+2}/a. It is an equality at m = −2. The

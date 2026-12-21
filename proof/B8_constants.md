@@ -92,14 +92,14 @@ x^2m_x + x[c\,m_x] = -\omega x\,m_\theta - (n-1)[[c(b-1)]\,m] + [cm] - \tfrac n2
 ```
 
 The profile enters through the centre: p − m = ε^{1/2}(2F x + O(x³)) at x = 0, ε = 1/n. For M = 1 the profile is
-normalized to F₊₁ = F₋₁ = A/2 (`b8m_formal.params`). The model is invariant under θ ↦ θ + θ₀ (harmonic μ multiplied
-by e^{iμθ₀}), so this differs from the convention F_{±1} = ∓iA/2 of `fixed_point.py` by θ₀ = π/2. Every bound below is on
+normalized to F₊₁ = F₋₁ = A/2 (`b8m_formal.params`). The model is invariant under θ ↦ θ + θ₀ (harmonic μ multiplied by
+e^{iμθ₀}), so this differs from the convention F_{±1} = ∓iA/2 of `fixed_point.py` by θ₀ = π/2. Every bound below is on
 moduli per harmonic and is the same in both conventions.
 
 ### 1.2 Reduced variables
 
-With p = ε^{1/2}P̃, m = ε^{1/2}M̃, put S = P̃ + M̃, Δ = P̃ − M̃, β = (n − 1)(b − 1), and V = ([cΔ] − xS)/x. On odd vectors
-let C f = [cf], 𝔅 f = [[cβ]f] and Ω = diag(iμω). Then, with D = x² − C², Y = V + S and H = ([SS] + [ΔΔ])/2,
+With p = ε^{1/2}P̃, m = ε^{1/2}M̃, put S = P̃ + M̃, Δ = P̃ − M̃, β = (n − 1)(b − 1), and V = ([cΔ] − xS)/x. On odd
+vectors let C f = [cf], 𝔅 f = [[cβ]f] and Ω = diag(iμω). Then, with D = x² − C², Y = V + S and H = ([SS] + [ΔΔ])/2,
 
 ```math
 xV' = \Omega S,\qquad x\,D\,S' = A\,S - x^2B\,V,\qquad x\beta' + (n-1)\beta + [\beta\beta] = (1-\varepsilon)H + \varepsilon[\beta H],\qquad xc' = [c\beta],
@@ -108,11 +108,11 @@ xV' = \Omega S,\qquad x\,D\,S' = A\,S - x^2B\,V,\qquad x\beta' + (n-1)\beta + [\
 A = (n-1)C^2 + C\mathfrak B - x^2\Omega - x^2B,\qquad B = I - \mathfrak B C^{-1} + C\Omega C^{-1},\qquad \Delta = x\,C^{-1}Y .
 ```
 
-*Proof.* The sum of the p- and m-equations gives x²S' − x[cΔ'] = −xΩS + 𝔅Δ − [cΔ]; with xV = [cΔ] − xS and xC' = 𝔅
-this is xV' = ΩS. The difference gives x²Δ' − x[cS'] = −xΩΔ + 𝔅S + (n − 1)[cS]. Substituting Δ = xC⁻¹Y and
-eliminating Δ' with the first identity gives the S-equation (this is identity I1 of section 4 with zero residuals).
-The b- and c-equations are rewritten with b − 1 = β/(n − 1). ∎ Checked numerically at random complex points for M = 1, 3,
-5, against the original equations, to 10⁻⁴⁸ (`b8m_model.py`; `--mutate=sign` fails).
+*Proof.* The sum of the p- and m-equations gives x²S' − x[cΔ'] = −xΩS + 𝔅Δ − [cΔ]; with xV = [cΔ] − xS and xC' = 𝔅 this
+is xV' = ΩS. The difference gives x²Δ' − x[cS'] = −xΩΔ + 𝔅S + (n − 1)[cS]. Substituting Δ = xC⁻¹Y and eliminating Δ'
+with the first identity gives the S-equation (this is identity I1 of section 4 with zero residuals). The b- and
+c-equations are rewritten with b − 1 = β/(n − 1). ∎ Checked numerically at random complex points for M = 1, 3, 5,
+against the original equations, to 10⁻⁴⁸ (`b8m_model.py`; `--mutate=sign` fails).
 
 S and β are the fast components (rates of order n), V and c the slow ones.
 
@@ -157,7 +157,8 @@ xc_k' = [cβ]_k with c_k(1) = 0, V_k = Ω∫₀^x S_k ds/s + [c_k(0)2F], Δ_k fr
 
 **Lemma F.** For every odd M and every K:
 1. Z_k (k ≥ 1) is a polynomial in x of degree ≤ 2k, even (Δ_k odd, of degree ≤ 2k + 1); S_k, β_k = O(x²).
-2. The residuals of Z^K, defined in section 4, are polynomials in (ε, x) with τ_D, τ_b = O(ε^K) and τ_v, ρ₄ = O(ε^{K+1}).
+2. The residuals of Z^K, defined in section 4, are polynomials in (ε, x) with τ_D, τ_b = O(ε^K) and τ_v, ρ₄ =
+   O(ε^{K+1}).
 3. Writing ε^k x^{2j} = ε^{k−j} z^j with z = x²/n, the coefficients with j = k (top degree) are the inner formal series
    of A_certify.md (Theorem A's series), with P(0) = 2F, C(0) = 1.
 
@@ -167,8 +168,8 @@ keeps Δ'(0) = 2F at every order. For 3, substitute x² = nz: the ε⁰ part of 
 the system in z, which is the inner system (B5_inner.md Lemma 1 at ε = 0), with the same data, and its formal solution
 is unique. ∎
 
-*Checks* (`b8m_formal.py --check`): the residual of the original projected equations at the truncated series decays
-like n^{−(K+1)} (sum and c-equations) and n^{−K} (difference and b-equations), fitted exponents within 0.15; the top-degree
+*Checks* (`b8m_formal.py --check`): the residual of the original projected equations at the truncated series decays like
+n^{−(K+1)} (sum and c-equations) and n^{−K} (difference and b-equations), fitted exponents within 0.15; the top-degree
 coefficients agree with `series_arb.py` to 1.35×10⁻⁷⁴ (relative; 3.7×10⁻⁷⁵ before the 2026-12-03 changes of #1159).
 `--mutate=coef` fails both.
 
@@ -185,14 +186,15 @@ nonzero term. Then for every x and n,
 \lvert p(x)\rvert \le \theta^{m_0}X^w\sum_j\Big(\sum_m\lvert p_{jm}\rvert\Big)\rho^j .
 ```
 
-*Proof.* $`\lvert\varepsilon^jx^m\rvert = \theta^mX^m n^{-j} = \theta^m X^{m-2j}\rho^j \le \theta^{m_0}X^{w}\rho^j`$, since θ ≤ 1 ≤ X. ∎
+*Proof.* $`\lvert\varepsilon^jx^m\rvert = \theta^mX^m n^{-j} = \theta^m X^{m-2j}\rho^j \le \theta^{m_0}X^{w}\rho^j`$,
+since θ ≤ 1 ≤ X. ∎
 
 Norms: l¹ over harmonics for vectors; for operators on odd vectors the induced l¹ norm (largest column sum). A
 multiplication operator f ↦ [gf] has norm ≤ |g|₁, and ‖[fg]‖₁ ≤ |f|₁|g|₁.
 
-`b8m_atoms.py` gives these descriptors for the known quantities (and their x d/dx and (x d/dx)²): V, S, S/x², β, β/x²,
-c − 1, [cβ], [cβ]/x², Y, Δ^K, the operators C, Γ = (C² − I)/(x² − 1), det C, the transport η̃ (section 5) and the residuals
-τ_D, τ_v, τ_b, ρ₄. Leading entries at K = 4 (sums over m of the coefficient of ε^j; `b8m_atoms_K4.log`):
+`b8m_atoms.py` gives these descriptors for the known quantities (and their x d/dx and (x d/dx)²): V, S, S/x², β, β/x², c
+− 1, [cβ], [cβ]/x², Y, Δ^K, the operators C, Γ = (C² − I)/(x² − 1), det C, the transport η̃ (section 5) and the
+residuals τ_D, τ_v, τ_b, ρ₄. Leading entries at K = 4 (sums over m of the coefficient of ε^j; `b8m_atoms_K4.log`):
 
 | quantity | j = 0 | j = 1 | j = 2 | j = 3 | j = 4 | j = 5 |
 |---|---|---|---|---|---|---|
@@ -232,8 +234,8 @@ three vanish.
 
 - (I1) $`xD^KS^{K\prime} - A^KS^K + x^2B^KV^K = \rho_2`$, with
   $`\rho_2 = x^2M_{\rho_4}C^{-1}Y - C\tau_D - x^2\tau_v' + x(xc')C^{-1}\tau_v - xC\Omega C^{-1}\tau_v`$ (all at Z^K).
-- (I2) $`xR_S' = \Lambda(R_S + G_1) + xW_2 + D^{-1}\,\mathrm{defect}_S`$, where, with A₀, B₀ the operators A, B evaluated
-  at (β^K + qR_S, c),
+- (I2) $`xR_S' = \Lambda(R_S + G_1) + xW_2 + D^{-1}\,\mathrm{defect}_S`$, where, with A₀, B₀ the operators A, B
+  evaluated at (β^K + qR_S, c),
 
 ```math
 G_1 = (A^K)^{-1}\big[(A_0 - A^K)S - x^2(B_0V - B^KV^K) - \delta D\,D^{-1}(A_0S - x^2B_0V) - \rho_2\big],\qquad
@@ -297,12 +299,13 @@ ln‖E(x, s)‖ ≤ ∫_s^x (Re(λ dt) + |λ dt|‖H'‖), and ‖H'‖ ≤ ‖�
 **Lemma K.**
 1. *(Ray.)* On t ↦ te^{iα}, $`\mathrm{Re}(\lambda\,dx) = -(n-1)\frac{1 + t^2\sin\kappa}{t\lvert D_t\rvert^2}dt`$ with
    $`\lvert D_t\rvert = (1 + 2t^2\sin\kappa + t^4)^{1/2}`$, and (1 + t² sin κ)/|D_t| ≥ sin κ. So for s, x on the ray,
-   $`\lVert E(x,s)\rVert \le \exp\big(-(n-1)s_*\int_{\lvert s\rvert}^{\lvert x\rvert}\frac{dt}{t\lvert D_t\rvert}\big)`$ with the decay
-   margin $`s_* = \sin\kappa - \sup_{\rm ray}\lVert H'\rVert \gt 0`$.
+   $`\lVert E(x,s)\rVert \le \exp\big(-(n-1)s_*\int_{\lvert s\rvert}^{\lvert x\rvert}\frac{dt}{t\lvert D_t\rvert}\big)`$
+   with the decay margin $`s_* = \sin\kappa - \sup_{\rm ray}\lVert H'\rVert \gt 0`$.
 2. *(Arc.)* On |s| = r with arguments φ_s ≥ φ_x, u = φ_s − φ_x ≤ α:
-   $`(n-1)\,\mathrm{Re}(\Phi(x) - \Phi(s)) \le -N_r s_\alpha^2u^2`$, with $`N_r = (n-1)r^2/Q_r`$, $`Q_r = 1 + 2r^2\sin\kappa + r^4`$
-   and s_α = sin α/α; and $`\int\lvert\lambda\,dt\rvert\lVert H'\rVert \le H_ru`$ with
-   $`H_r = \sup\lVert\eta\rVert/((1 - \lVert\Gamma\rVert)\lvert s^2 - 1\rvert)`$. So $`\ln\lVert E\rVert \le H_ru - N_rs_\alpha^2u^2`$.
+   $`(n-1)\,\mathrm{Re}(\Phi(x) - \Phi(s)) \le -N_r s_\alpha^2u^2`$, with $`N_r = (n-1)r^2/Q_r`$,
+   $`Q_r = 1 + 2r^2\sin\kappa + r^4`$ and s_α = sin α/α; and $`\int\lvert\lambda\,dt\rvert\lVert H'\rVert \le H_ru`$
+   with $`H_r = \sup\lVert\eta\rVert/((1 - \lVert\Gamma\rVert)\lvert s^2 - 1\rvert)`$. So
+   $`\ln\lVert E\rVert \le H_ru - N_rs_\alpha^2u^2`$.
 3. *(Gains.)* For a weight w(s) = θρ^{K+1} (increasing in |s|) and g with |s g(s)| ≤ I w(s) on P_x,
    $`\int_{P_x}\lVert E(x,s)\rVert\,\lvert g(s)\rvert\,\lvert ds\rvert \le \gamma\,I\,w(x)`$, where on F
 
@@ -310,16 +313,17 @@ ln‖E(x, s)‖ ≤ ∫_s^x (Re(λ dt) + |λ dt|‖H'‖), and ‖H'‖ ≤ ‖�
 \gamma_F = K_F\,\frac{\sqrt{q_F}\,\rho_{\max}}{s_*}\frac{n_0}{n_0-1} + K_F\sqrt{\frac{\pi}{N_Fs_\alpha^2}},\qquad K_F = \exp\Big(\frac{H_F^2}{4N_Fs_\alpha^2}\Big),
 ```
 
-   $`q_F = 1 + 2\sin\kappa/x_F^2 + x_F^{-4}`$, $`N_F = (1 - 1/n_0)/(\rho_{\max}q_F)`$, $`H_F = \sup_F\lVert\eta\rVert\ell_F/(X^2(1 - \lVert\Gamma\rVert))`$,
-   ℓ_F = X_F/(x_F − 1) ≥ X²/|x² − 1|. On N0 and N1 the same two terms are evaluated on 300 radial cells with the exact
-   r-dependence, and on cells where N_r is too small the arc term α e^{H_rα} is used instead.
+   $`q_F = 1 + 2\sin\kappa/x_F^2 + x_F^{-4}`$, $`N_F = (1 - 1/n_0)/(\rho_{\max}q_F)`$,
+   $`H_F = \sup_F\lVert\eta\rVert\ell_F/(X^2(1 - \lVert\Gamma\rVert))`$, ℓ_F = X_F/(x_F − 1) ≥ X²/|x² − 1|. On N0 and N1
+   the same two terms are evaluated on 300 radial cells with the exact r-dependence, and on cells where N_r is too small
+   the arc term α e^{H_rα} is used instead.
 
 *Proof.*
 1. With e^{2iα} = −sin κ + i cos κ, t²e^{2iα} − 1 = −(1 + t² sin κ) + it² cos κ, which gives Re(λ dx). The inequality
    (1 + t² sin κ)² ≥ sin²κ (1 + 2t² sin κ + t⁴) reduces to cos²κ (1 + 2t² sin κ) ≥ 0. And |λ dx| = (n − 1)dt/(t|D_t|).
-2. $`4\,\mathrm{Re}\,\Phi(re^{i\varphi}) = \ln\big((1 - r^{-2})^2 + 4\sin^2\varphi/r^2\big) = \ln(\lvert s^2-1\rvert^2/r^4)`$. With ln(1 − y) ≤ −y,
-   (n − 1)Re(Φ(x) − Φ(s)) ≤ −(n − 1)r²(sin²φ_s − sin²φ_x)/|s² − 1|², and
-   sin²φ_s − sin²φ_x = sin u sin(φ_s + φ_x) ≥ sin²u ≥ s_α²u² (u ≤ φ_s + φ_x ≤ π − u, concavity of sin on [0, α]).
+2. $`4\,\mathrm{Re}\,\Phi(re^{i\varphi}) = \ln\big((1 - r^{-2})^2 + 4\sin^2\varphi/r^2\big) = \ln(\lvert s^2-1\rvert^2/r^4)`$.
+   With ln(1 − y) ≤ −y, (n − 1)Re(Φ(x) − Φ(s)) ≤ −(n − 1)r²(sin²φ_s − sin²φ_x)/|s² − 1|², and sin²φ_s − sin²φ_x = sin u
+   sin(φ_s + φ_x) ≥ sin²u ≥ s_α²u² (u ≤ φ_s + φ_x ≤ π − u, concavity of sin on [0, α]).
    |s² − 1|² ≤ Q_r because cos 2φ ≥ cos 2α = −sin κ. On the arc |λ dt| = (n − 1)du/|s² − 1|.
 3. Split P_x into the ray (to re^{iα}) and the arc; ‖E(x, s)‖ ≤ ‖E(x, re^{iα})‖‖E(re^{iα}, s)‖. On the arc,
    max_u (H u − N s_α²u²) = H²/(4N s_α²) = ln K, and ∫ e^{Hu − Ns_α²u²}du ≤ K√(π/(Ns_α²)), with w(s) = w(x) and
@@ -361,19 +365,19 @@ P_\beta = \max_r\Big[\sup_r\frac{\lvert\hat g\rvert}{(n-1)w} + \Big(\frac{1}{n_0
 
 *Proof.*
 - **V and c (slow).** R_V(0) = R_c(0) = 0 (section 1.2). Integrate xR_V' = ΩR_S and (I4) along Q_x. On the radial part
-  $`\int_0^r\theta\rho^{K+1}dt/t = n^{-K-1}\int_0^r(1+t)^{2K+1}dt \le \rho(r)^{K+1}/(2K+2)`$; on the arc the integrand is at
-  most w(x) ≤ ρ^{K+1} over an angle ≤ φ_δ.
+  $`\int_0^r\theta\rho^{K+1}dt/t = n^{-K-1}\int_0^r(1+t)^{2K+1}dt \le \rho(r)^{K+1}/(2K+2)`$; on the arc the integrand
+  is at most w(x) ≤ ρ^{K+1} over an angle ≤ φ_δ.
 - **S (fast).** By (I2) and variation of constants from x = 0 along P_x, where R_S(0) = 0 and E(x, s) → 0 as s → 0:
   $`R_S(x) = \int_{P_x}E(x,s)\big[\tfrac{\Lambda(s)}{s}G_1(s) + W_2(s)\big]ds`$. Since ∂_s E(x, s) = −E(x, s)Λ(s)/s,
   integration by parts gives $`R_S(x) = -G_1(x) + \int_{P_x}E(x,s)\big[G_1'(s) + W_2(s)\big]ds`$, and Lemma K.3 bounds
   the integral.
-- **R̂_β (b-mode).** By (I3), $`R̂_\beta(x) = \int_{Q_x}(s/x)^{n-1}\hat g(s)\,ds/s`$, and $`\lvert(s/x)^{n-1}\rvert \le 1`$ on Q_x.
-  Integration by parts with d(s/x)^{n−1} = (n − 1)(s/x)^{n−1}ds/s gives
+- **R̂_β (b-mode).** By (I3), $`R̂_\beta(x) = \int_{Q_x}(s/x)^{n-1}\hat g(s)\,ds/s`$, and
+  $`\lvert(s/x)^{n-1}\rvert \le 1`$ on Q_x. Integration by parts with d(s/x)^{n−1} = (n − 1)(s/x)^{n−1}ds/s gives
   $`R̂_\beta(x) = \frac{\hat g(x)}{n-1} - \frac1{n-1}\int_{Q_x}(s/x)^{n-1}\hat g'(s)\,ds`$. On the radial part
   $`\int_0^r(t/r)^{n-1}dt/t = 1/(n-1) \le 1/(n_0-1)`$; on the arc the factor is the angle, ≤ φ_δ. ∎
 
-**Lemma B8.b (continuation; proved).** If P(h) < h componentwise at n₀ (with the bounds valid for all n ≥ n₀ by Lemma D),
-then for every n ≥ n₀ the centre-regular solution continues analytically along the paths to all of 𝒟_n, analytically
+**Lemma B8.b (continuation; proved).** If P(h) < h componentwise at n₀ (with the bounds valid for all n ≥ n₀ by Lemma
+D), then for every n ≥ n₀ the centre-regular solution continues analytically along the paths to all of 𝒟_n, analytically
 in the parameters, and (B_h) holds on 𝒟_n. It extends analytically to a neighbourhood of 𝒟_n.
 
 *Proof.* Let r* be the supremum of the r ≤ R'_n such that the solution continues to 𝒟_n ∩ {|x| ≤ r} and (B_h) holds
@@ -384,8 +388,8 @@ there.
 - On 𝒟_n ∩ {|x| ≤ r*} the bounds hold by continuity, and the operators C and D stay invertible there (their lower
   bounds are part of P). The right-hand side is analytic near every such point (x ≠ 0, D invertible), so the solution
   continues to a neighbourhood, single-valued because 𝒟_n is simply connected.
-- For a point x with |x| ≤ r*, P_x and Q_x lie in {|s| ≤ |x|}, so Lemma B8.a applies and gives the strict bound P(h) < h at
-  x. By continuity (B_h) holds on 𝒟_n ∩ {|x| ≤ r* + η} for some η > 0. So r* = R'_n.
+- For a point x with |x| ≤ r*, P_x and Q_x lie in {|s| ≤ |x|}, so Lemma B8.a applies and gives the strict bound P(h) < h
+  at x. By continuity (B_h) holds on 𝒟_n ∩ {|x| ≤ r* + η} for some η > 0. So r* = R'_n.
 - The constants are uniform in the parameters, and the solution of an analytic ODE with analytic data is analytic in
   the parameters. ∎
 
@@ -459,9 +463,10 @@ W^R_\vartheta = \frac{R_\beta}{(1-\varepsilon)z} - \tfrac12\big[W^R_P(2P^K + W^R
 ```
 
 bounded in the algebra on the region A (X = 1 + n^γ) from the certified h, with the derivative bounds of pass 1 for
-xR_S' and xR_c'. A term cX^an^e of a bound gives $`n^s cX^an^e \le c(1 + n_0^{-\gamma})^{\max(a,0)}n_0^{\gamma a + e + s}`$ for
-all n ≥ n₀ when γa + e + s ≤ 0 (s = 1 for P, C, ϑ; s = 2 − 2γ for Φ); the script stops otherwise. The Φ-part needs
-K ≥ 4: xR_S' ~ (n/x²)R_S ~ h_Sρ^K, and ρ^K = n^{−(1−2γ)K} must beat n^{−2+2γ}, i.e. 0.4K > 1.4.
+xR_S' and xR_c'. A term cX^an^e of a bound gives
+$`n^s cX^an^e \le c(1 + n_0^{-\gamma})^{\max(a,0)}n_0^{\gamma a + e + s}`$ for all n ≥ n₀ when γa + e + s ≤ 0 (s = 1 for
+P, C, ϑ; s = 2 − 2γ for Φ); the script stops otherwise. The Φ-part needs K ≥ 4: xR_S' ~ (n/x²)R_S ~ h_Sρ^K, and ρ^K =
+n^{−(1−2γ)K} must beat n^{−2+2γ}, i.e. 0.4K > 1.4.
 
 **(T) The series part T − Z_in** (part T). On the arc, ε^k x^{2j} = ε^{k−j}z^j has size n^{−wt} with
 wt = (k − j) + (1 − 2γ)j. T is computed as a Taylor model in (ε, z): the monomials of weight ≤ 2.6 exactly (balls), the
@@ -524,7 +529,8 @@ P(0) = 2F at every order.) **So (H8)(ii) holds for every n ≥ e^{73.89}, every 
 ### 8.5 No exponentially large fast content
 
 At the upper end of the arc a fast component k e^{−1/(2z)} of Y⁺_out relative to Z⁺_in has modulus |k|e^{sin κ/(2r_n)}.
-(ii) bounds W_Φ by 79.04 εr_n, so |k| ≤ 79.04 εr_n e^{−sin κ/(2r_n)}: exponentially small, as C_selection.md §10.4 requires.
+(ii) bounds W_Φ by 79.04 εr_n, so |k| ≤ 79.04 εr_n e^{−sin κ/(2r_n)}: exponentially small, as C_selection.md §10.4
+requires.
 
 ## 9. Checks
 
@@ -550,17 +556,18 @@ independently); the scripts have not been reviewed by a second person.
 
 ## 10. Every fixed M
 
-**Claim (proved, without a numerical n₀(M)).** For every odd M, κ ∈ (0, π/4), κ₁ > 0, δ ∈ (0, ¼), γ ∈ (0, ½) and
-K ≥ K_γ := ⌊(2 − 2γ)/(1 − 2γ)⌋ + 1, the least K with (1 − 2γ)K > 2 − 2γ (K_γ = 4 for γ = 0.3), there is n₀(M) such that Lemma B8(M) and (H8) hold for n ≥ n₀(M),
-with δ = (δ_P, δ_Φ, δ_C, δ_ϑ) any numbers above the leading data (the ε-coefficients of section 8.2 for that M).
+**Claim (proved, without a numerical n₀(M)).** For every odd M, κ ∈ (0, π/4), κ₁ > 0, δ ∈ (0, ¼), γ ∈ (0, ½) and K ≥ K_γ
+:= ⌊(2 − 2γ)/(1 − 2γ)⌋ + 1, the least K with (1 − 2γ)K > 2 − 2γ (K_γ = 4 for γ = 0.3), there is n₀(M) such that Lemma
+B8(M) and (H8) hold for n ≥ n₀(M), with δ = (δ_P, δ_Φ, δ_C, δ_ϑ) any numbers above the leading data (the ε-coefficients
+of section 8.2 for that M).
 
 *Proof.* Every step above is written for operators on the (M + 1)-dimensional odd space; only the numbers depend on M
-(‖Ω‖ = M|ω|, the atoms of the formal series, which exists for every M by Lemma F, and the identities, checked for M = 3).
-As n₀ → ∞ with the atoms fixed:
+(‖Ω‖ = M|ω|, the atoms of the formal series, which exists for every M by Lemma F, and the identities, checked for M =
+3). As n₀ → ∞ with the atoms fixed:
 - the kernel constants: ‖H'‖ ≤ ρ‖η̃‖/(1 − ‖Γ‖) → 0 on the ray, so s_* → sin κ; N_F ∝ 1/ρ_max → ∞, so K_F → 1 and
   γ_F = O(ρ_max^{1/2}) → 0; γ_N1 → 0; γ_N0 → α but multiplies only terms carrying a factor x² ≤ r₁²;
-- every coupling of P(h) between different components either tends to 0 (S ← V, S ← c, S ← β̂ on F and N1, β̂ ← S, β̂ ← c,
-  all through factors ρ, 1/n or γ_F) or is one-directional (V ← S and c ← β̂, S are O(1), but the reverse couplings
+- every coupling of P(h) between different components either tends to 0 (S ← V, S ← c, S ← β̂ on F and N1, β̂ ← S, β̂ ←
+  c, all through factors ρ, 1/n or γ_F) or is one-directional (V ← S and c ← β̂, S are O(1), but the reverse couplings
   vanish);
 - the quadratic terms carry an extra factor ρ^{K+1}.
 
@@ -571,11 +578,11 @@ coefficients. ∎ The scripts are written for M = 1; running them for M = 3, 5 n
 
 ## 11. Discrepancies and caveats
 
-1. **Harmonic truncation.** C_selection.md §1 and the paper's Definition of the M-model keep b, c on |ν| ≤ M − 1. Theorem
-   A(M = 1), B5(1) and this lemma use |ν| ≤ M + 1. `b3_outer_M.py` (commit bcc3eaa, not on main) also uses M − 1, and
-   it projects each equation once after forming full products, where B5(1) and B8 project every binary product; the
-   two projections agree for M = 1 and differ for M ≥ 3 (`b8m_model.py --mutate=proj`). The coordinator should change
-   §1 and the paper.
+1. **Harmonic truncation.** C_selection.md §1 and the paper's Definition of the M-model keep b, c on |ν| ≤ M − 1.
+   Theorem A(M = 1), B5(1) and this lemma use |ν| ≤ M + 1. `b3_outer_M.py` (commit bcc3eaa, not on main) also uses M −
+   1, and it projects each equation once after forming full products, where B5(1) and B8 project every binary product;
+   the two projections agree for M = 1 and differ for M ≥ 3 (`b8m_model.py --mutate=proj`). The coordinator should
+   change §1 and the paper.
 2. **R_n.** C_selection.md §11 defines R_n = (κ₁n/ln n)^{1/2}; B5(1) needs (κ₁n/(cos κ ln n))^{1/2}. B8 is proved on the
    larger domain.
 3. **K\*.** C_selection.md §11 fixes K* = 3 from the transport loss. Here the transport is inside Lemma K and imposes no

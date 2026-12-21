@@ -224,9 +224,9 @@ Re-implemented independently and confirmed:
   forms; T4, B5's Φ. Mutations (ρ₂ without its first term, q without (I + e)⁻¹, g₃ without the ½) are caught.
 - *Contraction* (`p2_perron.py`, exact rationals): the saved 40 × 40 matrix has a Perron weight with θ = 0.70521
   (the certificate's θ = 0.7355 used λ = 0.755). Scaling the matrix by 1/0.7 makes it fail (caught).
-- *Constants of the L region*, recomputed by hand from the formulas: c₁ = 2.5576, N_L = (n₀ − 1)(1 − c₁δ/2)/2 − η_L
-  = 5.758×10³¹, and η_L = 6.17 is consistent with ‖det·η̃‖'s leading descriptor 11.30 (11.30·1.025²/((1 − ‖Γ‖)·0.975·1.975)
-  = 6.17).
+- *Constants of the L region*, recomputed by hand from the formulas: c₁ = 2.5576, N_L = (n₀ − 1)(1 − c₁δ/2)/2 − η_L =
+  5.758×10³¹, and η_L = 6.17 is consistent with ‖det·η̃‖'s leading descriptor 11.30 (11.30·1.025²/((1 −
+  ‖Γ‖)·0.975·1.975) = 6.17).
 
 Not re-implemented: the bound algebra of the closure P̂(h) < h and of the 40 × 40 Lipschitz matrix (`b8_alg.py`,
 `b8m_bounds.known`, `b8m_lc.evaluate`, the kernel constants). They were read line by line against Lemma R and §13
@@ -255,9 +255,9 @@ constants are componentwise no larger, `b8m_lcj.py`'s inputs remain valid.
   would fail visibly otherwise). Finding F5 (C-term exponent). Constants from certified sources only (lemma S over 𝒦).
 - **`b5_jump.py`** (B5(2)): inputs from the B5(1) certificate JSON and the (H8) log, inflated by 10⁻¹² relative for
   the float round trip. Finding F6. Confirmed otherwise.
-- **`b7_adjoint.py`** (Lemma P): §2.3. The adjoint block is the only change to validated_int's step; the double-precision
-  check compares χ at the centre with a forward variational integration (relative 10⁻⁸) and its mutation (transpose)
-  is caught. A second, rigorous implementation (a forward Lohner run or CAPD) was not done.
+- **`b7_adjoint.py`** (Lemma P): §2.3. The adjoint block is the only change to validated_int's step; the
+  double-precision check compares χ at the centre with a forward variational integration (relative 10⁻⁸) and its
+  mutation (transpose) is caught. A second, rigorous implementation (a forward Lohner run or CAPD) was not done.
 - **`b8m_bounds.py --d0`**: the two added terms are exactly those of B8_constants.md §8.4 (§2.1 above).
 - **`b7_ift.py`**: re-implemented (§3.1). In `ell_bound` the bound on |ψ_C| uses u*^{μ₊+3}; it should be u*^{μ₋+3}
   (F6; effect ≤ 2×10⁻⁴ relative on a remainder that is 5 % of ‖ℓ̃‖).

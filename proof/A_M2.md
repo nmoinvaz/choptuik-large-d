@@ -356,10 +356,10 @@ largest pair term is 6.1×10⁻⁴.
 
 > **Certified** (given the start-value lemma `fixed_point_M.start_data_M`, SHA-256 prefix 1f1945fa8089f4b1, and
 > Braaksma's theorem; trusted code certify_M2_lohner.py, certify_M2.py, certify_M_lohner.py, certify_M_sys.py,
-> validated_int.py and python-flint 0.9; certify_M2*.py reviewed in A_M2_review.md): the D-jump function g of A_M.md §1 at M = 5 has
-> exactly one zero in the curved parallelepiped p(X), X = [−10⁻¹⁰, 10⁻¹⁰]² × [−10⁻¹⁸, 10⁻¹⁸]² × [−10⁻¹⁹, 10⁻¹⁹]²,
-> and its Jacobian is non-singular there. The zero lies in (endpoints rounded outward; the smallest passing box,
-> θ = 1.05×10⁻⁴, intersected with the whole box's enclosure):
+> validated_int.py and python-flint 0.9; certify_M2*.py reviewed in A_M2_review.md): the D-jump function g of A_M.md §1
+> at M = 5 has exactly one zero in the curved parallelepiped p(X), X = [−10⁻¹⁰, 10⁻¹⁰]² × [−10⁻¹⁸, 10⁻¹⁸]² × [−10⁻¹⁹,
+> 10⁻¹⁹]², and its Jacobian is non-singular there. The zero lies in (endpoints rounded outward; the smallest passing
+> box, θ = 1.05×10⁻⁴, intersected with the whole box's enclosure):
 >
 > A ∈ [2.71857918921174, 2.71857918921175], ω/ω∞ ∈ [0.999228403206567, 0.999228403206568],
 > B₃ ∈ [0.149203574911447, 0.149203574911448], C₃ ∈ [0.0147190524902513, 0.0147190524902514],

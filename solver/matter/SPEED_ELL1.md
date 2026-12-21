@@ -134,10 +134,10 @@ float64 products (2.5e9 multiply-adds per stage against `ell_ddm`'s 1.8e9) than 
 0.79x in one process while the load fell from 12 to 4, 1.7x per stage in another. So `d18_secant.py` keeps `ell_ddm`'s
 block 12 by default.
 
-The double-double block 12 dominates an evaluation once the float64 matrix is fast. Combining the two k_c 103 checks, the old
-evaluation's matrices cost about 959 + 749 s and the new one's 130 + 749 s, 1.9x. One full evaluation with `ell_fastdd`'s block
-12 took 563 s and 1316 s at k_c 103 (two loads), of which block 12 took 505 s and 1163 s and the three `dd_logdet` 21 s
-and 8 s.
+The double-double block 12 dominates an evaluation once the float64 matrix is fast. Combining the two k_c 103 checks,
+the old evaluation's matrices cost about 959 + 749 s and the new one's 130 + 749 s, 1.9x. One full evaluation with
+`ell_fastdd`'s block 12 took 563 s and 1316 s at k_c 103 (two loads), of which block 12 took 505 s and 1163 s and the
+three `dd_logdet` 21 s and 8 s.
 
 The larger gain is in the number of evaluations. Both refinements below went from the scan's 0.01 bracket to a bracket
 under 1e-6 in 6 evaluations, the two ends included. Bisection needs 14 interior points for the same width (16 with the

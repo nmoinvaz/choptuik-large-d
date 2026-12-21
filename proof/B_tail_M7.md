@@ -1,7 +1,7 @@
 # Gap (b) continued: the M = 7 zero and the tail lemma
 
-This note continues [B_tail.md](B_tail.md) (gap (b) of Conjecture 1, [PROOF.md](../PROOF.md) §4 A.3 and stage 4 of §7). It
-computes the seven-harmonic zero, updates the truncation-sequence analysis with it, states the tail lemma for the
+This note continues [B_tail.md](B_tail.md) (gap (b) of Conjecture 1, [PROOF.md](../PROOF.md) §4 A.3 and stage 4 of §7).
+It computes the seven-harmonic zero, updates the truncation-sequence analysis with it, states the tail lemma for the
 jump-conditioned truncation precisely, proves the parts of it that can be proved by hand, estimates every constant from
 the data, and names the one inequality that needs a new idea. Written by Claude (Anthropic) under Nathan Moinvaziri's
 direction; not reviewed by a mathematician. Status words as in AGENTS.md: *proved* (by hand), *numerical evidence*,
@@ -20,23 +20,24 @@ Scripts (all new; nothing existing was changed):
 
 ## Summary
 
-- **The M = 7 zero: ω/ω∞ = 1.000025563, A = 2.719237741** (multiprecision Newton to its floor; numerical evidence,
-  not certified: `solver/proof/data/M7_zero_mp.json`, made by `solver/proof/m7_zero_mp.py`; notes/P6_scope.md §8).
-  The double-precision solves of §2 gave 1.000022, 2.71922 (±2×10⁻⁵ in each, from their scatter); the multiprecision
-  zero lies inside that ±, and the rest of this item and §3 use it. It lies inside B_tail.md's prediction
-  0.99997–1.00017. The sequence 0.777, 1.0156, 0.999228, 1.0000256 alternates with ratios −0.069 and −0.049 per pair;
-  the second is the profile decay of the added pair (0.0572) times a coupling of 0.85, inside B_tail.md's 0.78–1.0. The
-  geometric limit is 0.999989, inside the untruncated bracket 0.99915–1.00011, and the M > 7 tail is about 4×10⁻⁵ in ω,
-  0.25 in r₁ against 3.9 needed for a 10⁻³ box (margin 16, as predicted). Getting there needed three things beyond `hier.py`: a compiled backend (15–20×
-  faster, equal to scipy's to scipy's own noise), a residual that avoids a pathological arc while the top harmonic is
-  untuned (lazy radii plus a right-hand-side cap; the first cold level-5 solve went from more than 5 hours to about a
-  minute), and the matching radius ξ₁ = 0.15 instead of 0.2, at which the leakage of harmonics 5 and 7 into r₃ and r₁
-  is small enough for level 3 to converge (§1, §2). `hier.py`'s own level-1 Newton still accepts no outer step at M = 7,
-  so the outer Newton is done over complete fixed-(A, ω) solves (`m7_outer.py`).
-- **A correction to B_tail.md §4.** `hier.py`'s model is a Galerkin truncation too; `amp_trunc.py`'s projection drops the
-  even harmonic M + 1, which `hier.py` keeps. The amplitude expansion of `hier.py`'s own model (`amp_trunc_hiermodel.py`)
-  is exact through σ_M (M = 1, 3, 5), as order counting predicts, and changes σ₄ by 0.12% at M = 3 where `amp_trunc.py`
-  gives −399. The lowest-order increments fall by 0.035 (M = 1 → 3) and 0.012 (M = 3 → 5) per pair (§4).
+- **The M = 7 zero: ω/ω∞ = 1.000025563, A = 2.719237741** (multiprecision Newton to its floor; numerical evidence, not
+  certified: `solver/proof/data/M7_zero_mp.json`, made by `solver/proof/m7_zero_mp.py`; notes/P6_scope.md §8). The
+  double-precision solves of §2 gave 1.000022, 2.71922 (±2×10⁻⁵ in each, from their scatter); the multiprecision zero
+  lies inside that ±, and the rest of this item and §3 use it. It lies inside B_tail.md's prediction 0.99997–1.00017.
+  The sequence 0.777, 1.0156, 0.999228, 1.0000256 alternates with ratios −0.069 and −0.049 per pair; the second is the
+  profile decay of the added pair (0.0572) times a coupling of 0.85, inside B_tail.md's 0.78–1.0. The geometric limit is
+  0.999989, inside the untruncated bracket 0.99915–1.00011, and the M > 7 tail is about 4×10⁻⁵ in ω, 0.25 in r₁ against
+  3.9 needed for a 10⁻³ box (margin 16, as predicted). Getting there needed three things beyond `hier.py`: a compiled
+  backend (15–20× faster, equal to scipy's to scipy's own noise), a residual that avoids a pathological arc while the
+  top harmonic is untuned (lazy radii plus a right-hand-side cap; the first cold level-5 solve went from more than 5
+  hours to about a minute), and the matching radius ξ₁ = 0.15 instead of 0.2, at which the leakage of harmonics 5 and 7
+  into r₃ and r₁ is small enough for level 3 to converge (§1, §2). `hier.py`'s own level-1 Newton still accepts no outer
+  step at M = 7, so the outer Newton is done over complete fixed-(A, ω) solves (`m7_outer.py`).
+- **A correction to B_tail.md §4.** `hier.py`'s model is a Galerkin truncation too; `amp_trunc.py`'s projection drops
+  the even harmonic M + 1, which `hier.py` keeps. The amplitude expansion of `hier.py`'s own model
+  (`amp_trunc_hiermodel.py`) is exact through σ_M (M = 1, 3, 5), as order counting predicts, and changes σ₄ by 0.12% at
+  M = 3 where `amp_trunc.py` gives −399. The lowest-order increments fall by 0.035 (M = 1 → 3) and 0.012 (M = 3 → 5) per
+  pair (§4).
 - **The tail lemma, stated** (§5): for consecutive jump-conditioned truncations, in X_σ and its dual, as a profile bound
   (T1), a coupling bound (T2) and consistency (T3), or in ratio form (R). A ratio κ ≤ ¼ per pair, enough with M = 7
   explicit, needs (T2) for some σ ≤ 0.736.
@@ -46,9 +47,9 @@ Scripts (all new; nothing existing was changed):
   σ_{M−1}), Lemma L (the lowest-order increment is linear in the tail), Lemma C (telescoping), identity H (the increment
   as an integral of a Schur-complement coupling), Lemma W (the weight e^{πνω/2} cancels exactly in every tuning step).
 - **The inequality that needs a new idea** (§8.4): (★), a bound on the linearized coupling uniform in the harmonic, in
-  X_σ* with σ ≤ 0.736; geometrically, a representation of the tuned linear response along paths within 5.5° of the Stokes
-  line (the linear weights come from the anti-Stokes line at 45°). The data put the coupling at g₅ = 1.21 and
-  g₇ = 0.85 per pair (effective σ ≈ 0.1 and below 0). The attempt through Lemma W stops at the conditional convergence of
+  X_σ* with σ ≤ 0.736; geometrically, a representation of the tuned linear response along paths within 5.5° of the
+  Stokes line (the linear weights come from the anti-Stokes line at 45°). The data put the coupling at g₅ = 1.21 and g₇
+  = 0.85 per pair (effective σ ≈ 0.1 and below 0). The attempt through Lemma W stops at the conditional convergence of
   its Darboux sums.
 
 ## 1. Making M = 7 affordable
@@ -76,16 +77,16 @@ Two causes, both in the cost of one residual, and two fixes that leave `hier.py`
   a level ν ≥ 5 is in its approach mode, integrates only up to the largest radius whose entries `hier.py` can read (the
   approach radius of that level and the polish radii above it). The radii below that are `hier.py`'s own list, so the
   staged ray segments are the same and every entry read is bit-identical (`hier_nb.py selftest`, all four mode
-  combinations; `--mutate=radius` fails by 290). The only visible difference is the "start residuals" line, which prints 0
-  for the entries not integrated.
+  combinations; `--mutate=radius` fails by 290). The only visible difference is the "start residuals" line, which prints
+  0 for the entries not integrated.
 - **The same arc in polish mode.** The lazy residual does not cover evaluations in which every level is in polish mode
   but the top harmonic has just been moved off its zero, e.g. the first evaluation of a level-5 finite-difference column
   (B₅ moved by 10⁻⁶ relative, F₇ not yet re-tuned). The first full selection started in the cloud spent 40 minutes in
-  one such column of its first level-5 solve and never reached level 3 (`logs/hier_nb_M7_full_cloud_h.log`). `inner_nb.py`
-  therefore caps each ray or arc at 2×10⁵ right-hand sides (normal M = 7 segments need ≤ 6×10³) and returns NaN for a
-  capped segment. `hier.py` reacts to a non-finite residual in `_level` as to a large one (approach mode), and in
-  `_newton` by rejecting the trial, where a finite value would have been compared with |g|; so the path can differ, but
-  only at points far from the tuned set, never at the zero, where no segment comes near the cap.
+  one such column of its first level-5 solve and never reached level 3 (`logs/hier_nb_M7_full_cloud_h.log`).
+  `inner_nb.py` therefore caps each ray or arc at 2×10⁵ right-hand sides (normal M = 7 segments need ≤ 6×10³) and
+  returns NaN for a capped segment. `hier.py` reacts to a non-finite residual in `_level` as to a large one (approach
+  mode), and in `_newton` by rejecting the trial, where a finite value would have been compared with |g|; so the path
+  can differ, but only at points far from the tuned set, never at the zero, where no segment comes near the cap.
   `inner_nb.py capcheck`: at the M = 5 zero with the seed F₇ the arc at ξ = 0.2 comes back NaN and every other radius
   bit-identical to the uncapped evaluation; with a cap so low that every segment hits it (`INNER_NB_MAXFEV=100`) the
   check fails. Instrumented, a level-5 column at the cloud run's start now takes 11–18 residuals and 3–4 s.
@@ -121,8 +122,8 @@ What it gives:
   converged (below). The re-tuning that harmonic 7 causes is ΔF₅/F₁ = (1.2 + 1.6i)×10⁻⁵ and ΔF₃/F₁ = (−4.0 + 2.4i)×10⁻⁵,
   i.e. 0.11 and 0.26 of F₇/F₁: the lower harmonics move by fractions of the new one, not through a slow
   nearest-neighbour cascade.
-- **No converged r₁.** The level-3 Newton went |r₃| 2×10⁷ → 34 → 16 → 9.1 and stopped there by `hier.py`'s own noise-floor
-  rule (a fresh Jacobian no longer halves |r₃|). At |r₃| = 9 the harmonic-1 residual is dominated by leakage
+- **No converged r₁.** The level-3 Newton went |r₃| 2×10⁷ → 34 → 16 → 9.1 and stopped there by `hier.py`'s own
+  noise-floor rule (a fresh Jacobian no longer halves |r₃|). At |r₃| = 9 the harmonic-1 residual is dominated by leakage
   (Schur-corrected r₁ = −9.8×10⁴ − 6.3×10⁴i, raw −6.7×10⁴ − 3.2×10⁴i), so this run does **not** give r₁^{[7]}(p₅); the
   fix follows.
 
@@ -137,14 +138,14 @@ to |r₃| ~ 10⁻¹⁰. Three fixed-(A, ω) reruns at p₅, each from the previo
 | `…_h3_xi015_at_M5zero` | `--h3=1e-4`, ξ₁ = 0.15 | → 4.4×10⁻⁸ → 2.2×10⁻⁸ | 2.2×10⁻⁸ | **−4.49 − 5.26i** |
 
 So two things were wrong at ξ₁ = 0.2. The level-3 finite-difference steps were below the noise (the 100× larger steps
-take |r₃| from 9 to 0.02 in one step), and below that a floor remains near 2–4×10⁻² that a tighter integrator does not
-move. That floor is the noise of the Schur-corrected r₅ (2×10⁻⁷–2×10⁻⁶ at M = 7 and ξ = 0.2, 10³ times M = 5's, set by
-the harmonic-7 leakage) passed into r₃ with the weight |∂r₃/∂B₅|/|∂r₅/∂B₅| ≈ 10¹³/(4×10⁸) ≈ 2.5×10⁴, and r₃'s floor passes
-into r₁ with a weight of order 10⁴, which is why the two ξ₁ = 0.2 runs disagree on r₁ by hundreds. At ξ₁ = 0.15 the
-leakage weights are an order of magnitude smaller per step (`hier.py`'s docstring: one ulp of B₇ moves r₁ by ~200 at
-0.2 and ~15–20 at 0.15), the floors fall to |r₅| ≈ 4×10⁻¹⁰ and |r₇| ≈ 2.5×10⁻¹⁰, and level 3 converges to 2×10⁻⁸. The
-zero does not depend on ξ₁ (Lemma R; the README's M = 3 zero moves by less than 10⁻⁷ between ξ₁ = 0.175 and 0.225), so
-the M = 7 selection is run at ξ₁ = 0.15.
+take |r₃| from 9 to 0.02 in one step), and below that a floor remains near 2–4×10⁻² that a tighter integrator
+does not move. That floor is the noise of the Schur-corrected r₅ (2×10⁻⁷–2×10⁻⁶ at M = 7 and ξ = 0.2, 10³ times M = 5's,
+set by the harmonic-7 leakage) passed into r₃ with the weight |∂r₃/∂B₅|/|∂r₅/∂B₅| ≈ 10¹³/(4×10⁸) ≈ 2.5×10⁴, and r₃'s
+floor passes into r₁ with a weight of order 10⁴, which is why the two ξ₁ = 0.2 runs disagree on r₁ by hundreds. At ξ₁ =
+0.15 the leakage weights are an order of magnitude smaller per step (`hier.py`'s docstring: one ulp of B₇ moves r₁ by
+~200 at 0.2 and ~15–20 at 0.15), the floors fall to |r₅| ≈ 4×10⁻¹⁰ and |r₇| ≈ 2.5×10⁻¹⁰, and level 3 converges to
+2×10⁻⁸. The zero does not depend on ξ₁ (Lemma R; the README's M = 3 zero moves by less than 10⁻⁷ between ξ₁ = 0.175 and
+0.225), so the M = 7 selection is run at ξ₁ = 0.15.
 
 The harmonic-1 residual at p₅, r₁^{[7]}(p₅) = −4.49 − 5.26i (|r₁| = 6.9, at ξ₁ = 0.15), is the increment δ₅ at p₅ in
 r₁ units: B_tail.md §5 estimated the M > 5 tail at 4–6 in r₁ (at ξ₁ = 0.2, whose normalisation differs by an O(1)
@@ -153,8 +154,8 @@ F₇/F₁ = 0.000175 + 0.000045i.
 
 **The outer Newton.** `hier.py`'s level-1 Newton at ξ₁ = 0.15 accepts no step (`logs/hier_nb_M7_full_xi015*.log`): its
 nested level-3 re-solves after an outer step of 10⁻³ stop at |r₃| ~ 10⁻³, whose leakage into r₁ exceeds the step's
-effect, so every trial is rejected. The outer iteration is therefore done over complete fixed-(A, ω) solves at
-ξ₁ = 0.15 (`m7_outer.py`: forward differences, then Broyden), each converging levels 3, 5 and 7 by `hier.py`'s own rules:
+effect, so every trial is rejected. The outer iteration is therefore done over complete fixed-(A, ω) solves at ξ₁ = 0.15
+(`m7_outer.py`: forward differences, then Broyden), each converging levels 3, 5 and 7 by `hier.py`'s own rules:
 
 | point (A, ω/ω∞) | \|r₃\| at the end | Schur-corrected r₁ | log (`logs/hier_nb_M7_fixA_xi015_…`) |
 |---|---|---|---|
@@ -168,27 +169,28 @@ effect, so every trial is rejected. The outer iteration is therefore done over c
 | (2.719181867, 1.000112415) | 5.7×10⁻⁶ | −0.115 + 0.881i | `local_dw` |
 | (2.719228, 1.000028), affine fit of the first converged points | 3.1×10⁻⁷; 1.2×10⁻⁷ | +0.173 + 0.020i; −0.022 + 0.042i | `fit3`, `fit3_repeat` |
 
-`hier.py` stops level 3 by its noise-floor rule anywhere between 10⁻⁸ and 10⁻⁴, and the Schur-corrected r₁ carries an error
-of roughly 10⁵–10⁶ |r₃|: repeated solves at one point agree to 0.1 when |r₃| ≤ 10⁻⁶ (Newton 2: 0.08; the fit point: 0.2)
-and differ by 0.9 when one stops at 1.5×10⁻⁵. So only the six solves with |r₃| < 10⁻⁶ are used. An affine least-squares
-model through them (`python3 m7_outer.py --fit logs/…`, §10) has residuals ≤ 0.12, the size of the repeats' scatter, a
-Jacobian with singular values 1.2×10⁴ and 5.7×10³, and its zero at
+`hier.py` stops level 3 by its noise-floor rule anywhere between 10⁻⁸ and 10⁻⁴, and the Schur-corrected r₁ carries an
+error of roughly 10⁵–10⁶ |r₃|: repeated solves at one point agree to 0.1 when |r₃| ≤ 10⁻⁶ (Newton 2: 0.08; the fit
+point: 0.2) and differ by 0.9 when one stops at 1.5×10⁻⁵. So only the six solves with |r₃| < 10⁻⁶ are used. An affine
+least-squares model through them (`python3 m7_outer.py --fit logs/…`, §10) has residuals ≤ 0.12, the size of the
+repeats' scatter, a Jacobian with singular values 1.2×10⁴ and 5.7×10³, and its zero at
 
 ```math
 A_7 = 2.71922, \qquad \omega_7/\omega_\infty = 1.000022 \qquad (\pm 2\times10^{-5}\ \text{each, the scatter } 0.1 \text{ over the smallest singular value}),
 ```
 
 where the two solves at the fit point itself give r₁ = +0.17 + 0.02i and −0.02 + 0.04i, both zero within the scatter.
-The ± is a noise estimate, not an enclosure. (The multiprecision zero that replaced this fit, (2.719237741, 1.000025563),
-lies 1.8×10⁻⁵ from it, 0.90 of its ± (`m7_zero_mp.py compare`; notes/P6_scope.md §8.1); §3 uses it.) The profile there: F₃/F₁ = 0.054787 + 0.005432i, F₅/F₁ = 0.003098 + 0.000556i,
-F₇/F₁ = 0.000174 + 0.000045i, |F₇/F₅| = 0.0572 (from the 9-decimal state of `fit3_repeat`). Total cost of the M = 7 zero
-in the cloud, at load 7–8: about 14 fixed-(A, ω) solves of 2–3 minutes each.
+The ± is a noise estimate, not an enclosure. (The multiprecision zero that replaced this fit, (2.719237741,
+1.000025563), lies 1.8×10⁻⁵ from it, 0.90 of its ± (`m7_zero_mp.py compare`; notes/P6_scope.md §8.1); §3 uses it.) The
+profile there: F₃/F₁ = 0.054787 + 0.005432i, F₅/F₁ = 0.003098 + 0.000556i, F₇/F₁ = 0.000174 + 0.000045i, |F₇/F₅| =
+0.0572 (from the 9-decimal state of `fit3_repeat`). Total cost of the M = 7 zero in the cloud, at load 7–8: about 14
+fixed-(A, ω) solves of 2–3 minutes each.
 
-**Radius independence: not yet checked to this accuracy.** Lemma R says the zero does not depend on the matching
-radius. Two solves at ξ₁ = 0.165 (`logs/hier_nb_M7_fixA_xi0165_at_{M5zero,zero}.log`) stopped level 3 at |r₃| ≈ 2×10⁻⁵, so
-their r₁ carries errors of order 1: r₁ = −3.83 − 4.30i at p₅ and +0.79 + 0.05i at the ξ₁ = 0.15 zero, i.e. a zero within
-about 1.5×10⁻⁴ of it, consistent but not sharp. At ξ₁ = 0.13 level 3 stopped at 8×10⁻⁵ (`…_xi013_at_newton2.log`). The
-check at the 2×10⁻⁵ level is part of the local task (§3.1).
+**Radius independence: not yet checked to this accuracy.** Lemma R says the zero does not depend on the matching radius.
+Two solves at ξ₁ = 0.165 (`logs/hier_nb_M7_fixA_xi0165_at_{M5zero,zero}.log`) stopped level 3 at |r₃| ≈ 2×10⁻⁵, so their
+r₁ carries errors of order 1: r₁ = −3.83 − 4.30i at p₅ and +0.79 + 0.05i at the ξ₁ = 0.15 zero, i.e. a zero within about
+1.5×10⁻⁴ of it, consistent but not sharp. At ξ₁ = 0.13 level 3 stopped at 8×10⁻⁵ (`…_xi013_at_newton2.log`). The check
+at the 2×10⁻⁵ level is part of the local task (§3.1).
 
 **Rechecked on two architectures, 2026-11-18 (#964–#977).** The local task's solves were rerun on rpi5 (aarch64) and
 win2 (x86), with the compiled backend's checks passing on both. A solve repeated from its own end state is a fixed point
@@ -244,8 +246,8 @@ estimate of §2, ±2×10⁻⁵, and the ±0.0013 it put on κ₇ no longer apply
 - **The tail above M = 7** is c₇ − L ≈ 3.7×10⁻⁵ in ω/ω∞, about 0.25 in r₁ at |∂r₁/∂(ω/ω∞)| = 6.7×10³ (ξ₁ = 0.2
   normalisation, PROOF.md A.4), against 3.9 needed for a 10⁻³ box: the margin of 16 that B_tail.md estimated (13). A
   proven per-pair ratio of ¼ would bound it by 1.8 in r₁, still inside 3.9.
-- **The profile ratio of the added pair converges to the untruncated one**: |F_M/F_{M−2}| = 0.0531, 0.0569, 0.0572 at the
-  M = 3, 5, 7 zeros against 0.0574 untruncated, and F₅ at M = 7 is the untruncated F₅ to the digits available.
+- **The profile ratio of the added pair converges to the untruncated one**: |F_M/F_{M−2}| = 0.0531, 0.0569, 0.0572 at
+  the M = 3, 5, 7 zeros against 0.0574 untruncated, and F₅ at M = 7 is the untruncated F₅ to the digits available.
 - **The lowest-order increments fall faster still** (§4): x²Δσ₄/Δσ₂ and x²Δσ₆/Δσ₄ have moduli 0.035 and 0.012.
 
 ### 3.1 Proposed task for the local 8-thread machine (for the coordinator to queue; not written to comms.txt)
@@ -261,8 +263,8 @@ usual load of 16–24; locally, with 6 busy threads, about a minute each.
 with numba 0.68.0), then `sh inner_nb_checks.sh` on Linux, or on Windows the six commands in it one by one: the checks
 must end with PASS and exit 0, the two mutation controls with FAIL and exit 1. Stop the task otherwise.
 
-**Threads.** 6, below-normal priority, one process per thread: three jobs of `--procs 2` (a mostly idle main process plus
-two workers). Every job is a sequence of fixed-(A, ω) solves; `Z` below stands for the M = 7 zero's state,
+**Threads.** 6, below-normal priority, one process per thread: three jobs of `--procs 2` (a mostly idle main process
+plus two workers). Every job is a sequence of fixed-(A, ω) solves; `Z` below stands for the M = 7 zero's state,
 
 ```
 Z = 2.719219 1.000022 --x=0.148977988,0.014770713,0.008424206,0.001511189,0.000474205,0.00012168
@@ -272,11 +274,12 @@ and `S` for the common options `--pretune --fixA --schur --predict --floor --pro
 
 - *Job A, ξ₁ = 0.14* (four solves): at Z; at Z with A + 2×10⁻⁴; at Z with ω/ω∞ + 10⁻⁴; at Z again from the
   amplitude-expansion seed (omit `--x=`, for the repeat). For example the first:
-  `python -u hier_nb.py 7 2.719219 1.000022 --x=… --xi1=0.14 S > logs/hier_nb_M7_local_xi014_zero.log`, then
-  `…_dA.log`, `…_dw.log`, `…_zero_repeat.log`. Then
+  `python -u hier_nb.py 7 2.719219 1.000022 --x=… --xi1=0.14 S > logs/hier_nb_M7_local_xi014_zero.log`, then `…_dA.log`,
+  `…_dw.log`, `…_zero_repeat.log`. Then
   `python m7_outer.py --local logs/hier_nb_M7_local_xi014_zero.log logs/hier_nb_M7_local_xi014_zero_repeat.log -- logs/hier_nb_M7_local_xi014_dA.log logs/hier_nb_M7_local_xi014_dw.log`.
 - *Job B, ξ₁ = 0.16*: the same with `--xi1=0.16` and `xi016` in the log names.
-- *Job C, M = 9 pilot*: `python -u hier_nb.py 9 2.719219 1.000022 --x=0.148977988,0.014770713,0.008424206,0.001511189,0.000474205,0.00012168 --xi1=0.15 S --verbose=2 > logs/hier_nb_M9_pilot_xi015_at_M7zero.log`
+- *Job C, M = 9 pilot*:
+  `python -u hier_nb.py 9 2.719219 1.000022 --x=0.148977988,0.014770713,0.008424206,0.001511189,0.000474205,0.00012168 --xi1=0.15 S --verbose=2 > logs/hier_nb_M9_pilot_xi015_at_M7zero.log`
   (F₉ from the seed, pretuned); if level 3 ends above 10⁻⁶, repeat with `--xi1=0.13`.
 
 **Stop conditions.** A solve whose `FIXED-A` block shows |r₃| > 10⁻⁶ is repeated once from its own end state (the
@@ -288,8 +291,8 @@ and `S` for the common options `--pretune --fixA --schur --predict --floor --pro
 accuracy; a larger difference is a finding to report, not to average away. Job C: M = 9 converges or it does not; if it
 does, r₁^{[9]}(p₇) should be about κ₉ ≈ −0.05 times r₁^{[7]}(p₅) in size, i.e. a few tenths.
 
-**Push.** `solver/inner_stokes/logs/hier_nb_M7_local_*.log`, `logs/hier_nb_M9_pilot_*.log`, and the printed output of the
-two `m7_outer.py --local` calls (pasted into `logs/m7_outer_local.txt`).
+**Push.** `solver/inner_stokes/logs/hier_nb_M7_local_*.log`, `logs/hier_nb_M9_pilot_*.log`, and the printed output of
+the two `m7_outer.py --local` calls (pasted into `logs/m7_outer_local.txt`).
 
 ## 4. Which truncation: hier's model is a Galerkin truncation too
 
@@ -297,10 +300,10 @@ B_tail.md §4 concludes that a tail lemma "cannot be a statement about Galerkin 
 amplitude recursion with every θ-function projected onto |μ| ≤ M, gives σ_{M+1} too large by 10⁴–10⁶. That conclusion
 needs one correction, reported here and not fixed in B_tail.md:
 
-- `hier.py`'s model 𝔐_M is itself a Galerkin truncation of the inner equations in θ (`inner_np.py`: "Galerkin-truncated in
-  theta"), with the jump conditions imposed on the truncated system. `amp_trunc.py` imposes the same jump conditions
-  (it tunes f₃ … f_M order by order). The two differ in one harmonic: `inner_np.py` keeps the even harmonics of c and E up
-  to |μ| = M + 1, `amp_trunc.py` stops them at M − 1 (amp_flint's truncation |μ| ≤ H with H = M).
+- `hier.py`'s model 𝔐_M is itself a Galerkin truncation of the inner equations in θ (`inner_np.py`: "Galerkin-truncated
+  in theta"), with the jump conditions imposed on the truncated system. `amp_trunc.py` imposes the same jump conditions
+  (it tunes f₃ … f_M order by order). The two differ in one harmonic: `inner_np.py` keeps the even harmonics of c and E
+  up to |μ| = M + 1, `amp_trunc.py` stops them at M − 1 (amp_flint's truncation |μ| ≤ H with H = M).
 - Lemma O (§6) shows that this one harmonic is exactly what moves `amp_trunc.py`'s first change to σ_M: with the even
   harmonic M + 1 dropped the threshold is 2M + 2 − |h| instead of 2M + 4 − |h|. The 5×10⁻⁴ changes of σ₃ (M = 3) and σ₅
   (M = 5) in B_tail.md's table are that harmonic.
@@ -316,19 +319,19 @@ needs one correction, reported here and not fixed in B_tail.md:
 | `amp_trunc.py`, M = 3 | all ≤ 3 | σ₃ changed by 5.3×10⁻⁴ | σ₄ = −399 (true −0.0289 + 0.0108i) | B_tail.md §4 |
 | `amp_trunc.py`, M = 5 | all ≤ 5 | σ₅ changed by 4.4×10⁻⁴ | σ₆ = −1371 (true −0.00028 − 0.00108i) | B_tail.md §4 |
 
-(`python3 trunc_seq_M7.py --amp`.) The sizes of these changes depend on the fit's J. At J = 1000 the M = 3 change in
-σ₄ is 4.1×10⁻⁵, 9% above the 3.74×10⁻⁵ here (#996, raw I996-dh170 82241bef). Runs at J = 1500 and at higher mpmath
-digits are under way, since at M = 7 a 60-digit fit is off by 10⁻⁶ while its residual reads 10⁻⁶¹ (#996). Which
-orders change is not affected. Lemma O's prediction holds exactly in both truncations: hier's model first changes at
-σ_{M+1}, `amp_trunc.py`'s at σ_M. And the explosion is a property of dropping the even harmonic M + 1, not of Galerkin
-truncation (the two runs also differ in the late-order fit basis, neighbour shifts up to 2M + 2 here against 2M there;
+(`python3 trunc_seq_M7.py --amp`.) The sizes of these changes depend on the fit's J. At J = 1000 the M = 3 change in σ₄
+is 4.1×10⁻⁵, 9% above the 3.74×10⁻⁵ here (#996, raw I996-dh170 82241bef). Runs at J = 1500 and at higher mpmath digits
+are under way, since at M = 7 a 60-digit fit is off by 10⁻⁶ while its residual reads 10⁻⁶¹ (#996). Which orders change
+is not affected. Lemma O's prediction holds exactly in both truncations: hier's model first changes at σ_{M+1},
+`amp_trunc.py`'s at σ_M. And the explosion is a property of dropping the even harmonic M + 1, not of Galerkin truncation
+(the two runs also differ in the late-order fit basis, neighbour shifts up to 2M + 2 here against 2M there;
 `amp_trunc.py`'s basis has every family its own model contains, so this should not matter, but it was not tested
 separately): with it kept, σ₄ changes by 0.12% (M = 3) and σ₆ by 7×10⁻⁶ (M = 5), not by factors of 10⁴–10⁶.
-([C_selection.md](C_selection.md) §1, on main since this work began, now defines the M-model this way and notes that with
-the even harmonics stopped at M − 1 the inner limit would be a different problem.) The lowest-order increments themselves
-decrease fast: at A = 2.7196, x² Δσ₄/Δσ₂ = −0.025 + 0.024i (modulus 0.035) and x² Δσ₆/Δσ₄ = −0.010 + 0.005i (modulus
-0.012), against −0.069 for the M = 1 → 3 step of the zeros. The error bar on Δσ₆ is the fit's: σ₁–σ₅ of the same run
-agree with the untruncated values to ≤ 4.2×10⁻¹⁰, so Δσ₆ = (7.7 + 1.9i)×10⁻⁹ is resolved to roughly 10% if the
+([C_selection.md](C_selection.md) §1, on main since this work began, now defines the M-model this way and notes that
+with the even harmonics stopped at M − 1 the inner limit would be a different problem.) The lowest-order increments
+themselves decrease fast: at A = 2.7196, x² Δσ₄/Δσ₂ = −0.025 + 0.024i (modulus 0.035) and x² Δσ₆/Δσ₄ = −0.010 + 0.005i
+(modulus 0.012), against −0.069 for the M = 1 → 3 step of the zeros. The error bar on Δσ₆ is the fit's: σ₁–σ₅ of the
+same run agree with the untruncated values to ≤ 4.2×10⁻¹⁰, so Δσ₆ = (7.7 + 1.9i)×10⁻⁹ is resolved to roughly 10% if the
 order-13 fit is as good (not checked with a second J).
 
 So the distinction that matters for the tail lemma is not "jump-conditioned versus Galerkin" but which harmonics the
@@ -347,14 +350,14 @@ Its data are u = (A, ω, f₃, …, f_M) with F = A sin θ + Σ (B_ν sin νθ +
   [C_selection.md](C_selection.md) B4), and the difference of its lateral sums defines the label multipliers
   S_ν^{[M]}(u), |ν| ≤ M. Normalised: Ŝ_ν = S_ν/(2κ_ν), with κ_ν the linear (Weber) connection coefficient of label ν, so
   that Ŝ_ν = F_ν + (nonlinear terms) and |κ_ν| ≍ e^{π|ν|ω/2}.
-- **Jump-conditioned truncation.** Hypothesis (H_T^M): the Jacobian ∂(Ŝ₃, …, Ŝ_M)/∂(f₃, …, f_M) is invertible on the box.
-  Then the tuned set {Ŝ₃^{[M]} = ⋯ = Ŝ_M^{[M]} = 0} is a graph f = f^{[M]}(A, ω), and
-  s_M(A, ω) = Ŝ₁^{[M]}(A, ω, f^{[M]}(A, ω)). Its zero is p_M = (A_M, ω_M), and c_M = ω_M/ω∞.
+- **Jump-conditioned truncation.** Hypothesis (H_T^M): the Jacobian ∂(Ŝ₃, …, Ŝ_M)/∂(f₃, …, f_M) is invertible on the
+  box. Then the tuned set {Ŝ₃^{[M]} = ⋯ = Ŝ_M^{[M]} = 0} is a graph f = f^{[M]}(A, ω), and s_M(A, ω) = Ŝ₁^{[M]}(A, ω,
+  f^{[M]}(A, ω)). Its zero is p_M = (A_M, ω_M), and c_M = ω_M/ω∞.
 - **Increment.** δ_M = s_{M+2} − s_M, a function on the box: two different models, each on its own tuned set.
 - **Untruncated.** s_∞, under hypothesis (H_∞): the tuned untruncated profile exists in X_σ and its harmonic-1
   multiplier is defined (gaps (a) and (b) at the level of existence; the amplitude expansion defines it order by order).
-- **Norms** (B_tail.md §6). Profile: ‖f‖_σ = Σ_{ν odd ≥ 3} |f_ν| e^{σν} (the space X_σ, σ < σ_F = 1.428). Multipliers, in
-  the dual norm: |Ŝ|*_σ = sup_ν |Ŝ_ν| e^{−σν}, i.e. |S_ν| with the weight e^{−σν}/|κ_ν| ≍ e^{−(σ + πω/2)ν}.
+- **Norms** (B_tail.md §6). Profile: ‖f‖_σ = Σ_{ν odd ≥ 3} |f_ν| e^{σν} (the space X_σ, σ < σ_F = 1.428). Multipliers,
+  in the dual norm: |Ŝ|*_σ = sup_ν |Ŝ_ν| e^{−σν}, i.e. |S_ν| with the weight e^{−σν}/|κ_ν| ≍ e^{−(σ + πω/2)ν}.
 
 ### 5.2 The statement
 
@@ -381,10 +384,11 @@ on |δ_M| as well. With (T3) the bound gives |s_∞ − s₇| ≤ Σ_{M≥7} b_M
 Three remarks fix what the statement is and is not.
 
 1. Both s_M and s_{M+2} are jump-conditioned, each in its own model: no Galerkin projection of one tuned solution onto
-   fewer harmonics appears, only two tuned problems side by side. (T2) is B_tail.md's second half, "|r₁^{(∞)} − r₁^{(M)}|
-   ≤ L ‖(I − P_M)F‖_σ", written for consecutive truncations, so that every quantity in it is one `hier.py` computes.
-2. Λ is the norm of the linearized coupling in the dual space X_σ*: the derivative of the tuned harmonic-1 multiplier with
-   respect to the newly added harmonic pair, the lower harmonics re-tuned (identity H in §6 makes this exact).
+   fewer harmonics appears, only two tuned problems side by side. (T2) is B_tail.md's second half, "|r₁^{(∞)} −
+   r₁^{(M)}| ≤ L ‖(I − P_M)F‖_σ", written for consecutive truncations, so that every quantity in it is one `hier.py`
+   computes.
+2. Λ is the norm of the linearized coupling in the dual space X_σ*: the derivative of the tuned harmonic-1 multiplier
+   with respect to the newly added harmonic pair, the lower harmonics re-tuned (identity H in §6 makes this exact).
 3. The weights e^{π|ν|ω/2} do not appear in (T2). In `hier.py`'s raw residuals they appear as couplings such as
    ∂r₁/∂B₅ ≈ 10¹⁷; Lemma R shows that these are properties of the residual, not of the tuned problem.
 
@@ -397,8 +401,8 @@ coupling of harmonic ν may grow at most like e^{0.736ν}, against e^{πων/2} 
 All by hand, under the hypotheses named; none uses a numerical value.
 
 **Lemma R (the Schur-corrected residual is representation-independent).** Fix M and let r(u) ∈ ℝ^{M+1} be `hier.py`'s
-raw residual (the de-mixed normalised jump at the radii it uses). Hypothesis (H_6a^M): r(u) = Φ_u(Ŝ(u)) with Φ_u a
-C¹ map, Φ_u(0) = 0, T(u) = DΦ_u(0) invertible (the jump at those radii is fixed by the multipliers, vanishes exactly when
+raw residual (the de-mixed normalised jump at the radii it uses). Hypothesis (H_6a^M): r(u) = Φ_u(Ŝ(u)) with Φ_u a C¹
+map, Φ_u(0) = 0, T(u) = DΦ_u(0) invertible (the jump at those radii is fixed by the multipliers, vanishes exactly when
 they all vanish, and is linear in them to first order; for M = 1 this is lemma 6a of [A_certify.md](A_certify.md) §11).
 Write 1 for the harmonic-1 rows and H for the rows 3, …, M. Then:
 
@@ -421,13 +425,13 @@ Write 1 for the harmonic-1 rows and H for the rows 3, …, M. Then:
 Φ₁(Ŝ₁, h(Ŝ₁)) =: τ(Ŝ₁) with τ′(0) = T₁₁ + T₁H h′(0) = T̃, invertible since det T = det T_HH · det T̃. For 2,
 differentiate Ŝ_H(p, f^r(p)) = h(Ŝ₁(p, f^r(p))) at the zero: with a = D_p(Ŝ₁ on {r_H = 0}), f^r′ = (∂_fŜ_H)⁻¹(h′a −
 ∂_pŜ_H), so a = J_s + G h′ a. f^r exists because ∂_f r_H = T_HH (∂_fŜ_H − h′ ∂_fŜ₁) = T_HH (I − h′G) ∂_fŜ_H is
-invertible exactly when I − G h′ is (Sylvester), so the implicit function theorem applies. For 3, K's Schur complement is D_p of r₁ along the linearised set {K_H du = 0}, which at
-the zero is the tangent of {r_H = 0}; apply 2. ∎
+invertible exactly when I − G h′ is (Sylvester), so the implicit function theorem applies. For 3, K's Schur complement
+is D_p of r₁ along the linearised set {K_H du = 0}, which at the zero is the tangent of {r_H = 0}; apply 2. ∎
 
-Lemma R is proved in Lean (`lean/DSS/LemmaRAlg.lean`, `LemmaRLocal.lean`, `LemmaRJac.lean`, `LemmaRExist.lean`; proof/FORMAL.md
-row 27): part 1 near the zero (`lemmaR_part1_local`), on a box with the added condition (`part1_box`), and the
-counterexample above (`counterexample_global`); part 2 with the existence of f^r (`lemmaR_exists`, `lemmaR_full`);
-part 3 in tangent form (`lemmaR_part3`).
+Lemma R is proved in Lean (`lean/DSS/LemmaRAlg.lean`, `LemmaRLocal.lean`, `LemmaRJac.lean`, `LemmaRExist.lean`;
+proof/FORMAL.md row 27): part 1 near the zero (`lemmaR_part1_local`), on a box with the added condition (`part1_box`),
+and the counterexample above (`counterexample_global`); part 2 with the existence of f^r (`lemmaR_exists`,
+`lemmaR_full`); part 3 in tangent form (`lemmaR_part3`).
 
 h′ is the leakage of label 1 *up* into the rows of higher labels, which carries e^{−π(μ−1)ω/2}, so I − G h′ ≈ I. Lemma R
 is the precise form of the sentence "the weights multiply zero and cancel in the tuning" (B_tail.md §2): the ten to
@@ -459,9 +463,9 @@ even M + 1, at order M + 1, and the same induction with τ′(h) = 2M + 2 − |h
 (The multipliers here are the mathematical ones, defined order by order by lateral Borel sums; a late-order fit reads
 them to its own accuracy, ~10⁻¹⁰.)
 
-**Lemma L (the lowest-order increment is linear in the tail).** At the first order where δ_M can be non-zero,
-δ_M = Δσ_{M+1} x^{M+1} + O(x^{M+2}) with Δσ_{M+1} = σ_{M+1} − σ_{M+1}^{[M]}, and Δσ_{M+1} is a real-linear functional of
-the top-degree harmonic ±(M + 2) of the untruncated solution, y^{(M+2)}_{±(M+2)}(ξ) (= 2f^{(M+2)}_{M+2} times the regular
+**Lemma L (the lowest-order increment is linear in the tail).** At the first order where δ_M can be non-zero, δ_M =
+Δσ_{M+1} x^{M+1} + O(x^{M+2}) with Δσ_{M+1} = σ_{M+1} − σ_{M+1}^{[M]}, and Δσ_{M+1} is a real-linear functional of the
+top-degree harmonic ±(M + 2) of the untruncated solution, y^{(M+2)}_{±(M+2)}(ξ) (= 2f^{(M+2)}_{M+2} times the regular
 Kummer series plus the part forced by the lower top-degree harmonics).
 
 *Proof.* In the induction of Lemma O, a coefficient at its threshold (k = τ(h), h ≠ 0) cannot contain two different
@@ -484,12 +488,13 @@ so its tuning gives f_{M+2} = 0, y_new ≡ 0 and s^0 = s_M; at λ = 1, s^1 = s_{
 \delta_M = \int_0^1 G(\lambda)\,d\lambda, \qquad G = \partial_\lambda \hat S_1 - \partial_f \hat S_1\,(\partial_f \hat S_H)^{-1}\,\partial_\lambda \hat S_H \quad (H = 3, \dots, M+2),
 ```
 
-a Schur complement: the rate at which the tuned harmonic-1 multiplier changes as the coupling to the new pair is switched
-on, every other label re-tuned. G(0) = 0: at λ = 0 the new harmonics vanish, so ∂_λ of the back-reaction terms and
-∂Ŝ_old/∂f_{M+2} vanish there. So δ_M is first order in the forcing of the new pair and first order in its back-reaction.
-This is the exact meaning of "the linearized coupling" below. *Proof:* chain rule and the implicit function theorem on
-the tuned set. ∎ (`inner_np.Inner`'s homotopy weight is a different interpolation: it also multiplies the new harmonics'
-linear terms, so at its λ = 0 the new block is degenerate rather than a decoupled tuned problem.)
+a Schur complement: the rate at which the tuned harmonic-1 multiplier changes as the coupling to the new pair is
+switched on, every other label re-tuned. G(0) = 0: at λ = 0 the new harmonics vanish, so ∂_λ of the back-reaction terms
+and ∂Ŝ_old/∂f_{M+2} vanish there. So δ_M is first order in the forcing of the new pair and first order in its
+back-reaction. This is the exact meaning of "the linearized coupling" below. *Proof:* chain rule and the implicit
+function theorem on the tuned set. ∎ (`inner_np.Inner`'s homotopy weight is a different interpolation: it also
+multiplies the new harmonics' linear terms, so at its λ = 0 the new block is degenerate rather than a decoupled tuned
+problem.)
 
 ## 7. Constants from the data
 
@@ -521,10 +526,10 @@ Two measurements bear on (★), both *numerical evidence*:
   ½ ln 1.21 ≈ 0.1 and ½ ln 0.85 < 0, far below the 0.736 that κ ≤ ¼ needs. The M = 1 → 3 step was pre-asymptotic.
 - **Structure.** Adding harmonic 7 at p₅ (§2) moves the re-tuned lower harmonics by |ΔF₅| ≈ 0.11 |F₇| and
   |ΔF₃| ≈ 0.28 |F₇| (from the converged ξ₁ = 0.15 solve at p₅: F₃/F₁ = 0.054841 + 0.005441i, ΔF₃/F₁ =
-  (−4.2 + 2.7i)×10⁻⁵; the pilot, stopped at |r₃| = 9, gave 0.26). The lower harmonics move by O(1) fractions of
-  the new one, and harmonic 3 moves more than harmonic 5: the effect is not a nearest-neighbour cascade down the tuning
-  chain but a direct O(1) coupling of the new pair to the low harmonics in normalised units, as (T2) with a ν-independent
-  Λ assumes.
+  (−4.2 + 2.7i)×10⁻⁵; the pilot, stopped at |r₃| = 9, gave 0.26). The lower harmonics move by O(1) fractions of the new
+  one, and harmonic 3 moves more than harmonic 5: the effect is not a nearest-neighbour cascade down the tuning chain
+  but a direct O(1) coupling of the new pair to the low harmonics in normalised units, as (T2) with a ν-independent Λ
+  assumes.
 
 So the data are consistent with the simplest form of (★): the linearized coupling Λ_ν is O(1) and roughly independent of
 ν, as the tuning ratio q_ν is.
@@ -552,8 +557,8 @@ normalised order-k multiplier is
 ```
 
 where C_j collects the de-mixing and ⟨F²⟩-normalisation terms (explicit in D_entire.md §6.1 for k = 3). K_ν ≍ e^{πνω/2}
-appears nowhere: B_tail.md §2's "the weights cancel in the tuning" is this identity. Moreover every denominator only grows
-with ν: |T^{(ν)}_i| = Π_{m<i} |m + α_ν| |m + β_ν|/(m + 1) is increasing in ν for each i, so term by term
+appears nowhere: B_tail.md §2's "the weights cancel in the tuning" is this identity. Moreover every denominator only
+grows with ν: |T^{(ν)}_i| = Π_{m<i} |m + α_ν| |m + β_ν|/(m + 1) is increasing in ν for each i, so term by term
 |b_i/T^{(ν)}_{i+1}| ≤ |b_i|/(½)_{i+1}. ∎
 
 **Why this does not yet give (★).** The sum converges only through cancellations: D_entire.md §6.1 needs two exact
@@ -567,14 +572,15 @@ to six digits (B_tail.md §2), so the tuning steps are uniform in fact.
 
 ### 8.3 Why the lowest order does not settle the ratio at A*
 
-Suppose (U) were proved, so that the lowest-order increments obey |Δσ_{M+3}| x² ≤ κ_lo |Δσ_{M+1}| with an explicit
-κ_lo (measured: 0.035 and 0.012 for M = 1 → 3 and 3 → 5, §4). That is a statement about one coefficient of each
-increment's series in x = A², at a value x* = 7.4 where the series of S₁ itself is far from its first terms (|σ_k| x*^k grows to about 240 at
-k = 9 before decaying; PROOF.md route A1). The increments δ_M(x) = Σ_{k ≥ M+1} Δσ_k^{[M]} x^k are series of the same kind,
-so their first terms neither bound them nor fix their ratios: the measured ratios differ by a factor two (0.035 at lowest
-order, 0.069 for the zeros). Controlling δ_M at x* needs the whole series, i.e. the entire-function bounds of route A3
-([D_entire.md](D_entire.md)) applied to the increments, or an argument at finite amplitude. The lowest order is therefore
-a consistency check and a formal (order-by-order) version of (R), not a route to the certificate.
+Suppose (U) were proved, so that the lowest-order increments obey |Δσ_{M+3}| x² ≤ κ_lo |Δσ_{M+1}| with an explicit κ_lo
+(measured: 0.035 and 0.012 for M = 1 → 3 and 3 → 5, §4). That is a statement about one coefficient of each increment's
+series in x = A², at a value x* = 7.4 where the series of S₁ itself is far from its first terms (|σ_k| x*^k grows to
+about 240 at k = 9 before decaying; PROOF.md route A1). The increments δ_M(x) = Σ_{k ≥ M+1} Δσ_k^{[M]} x^k are series of
+the same kind, so their first terms neither bound them nor fix their ratios: the measured ratios differ by a factor two
+(0.035 at lowest order, 0.069 for the zeros). Controlling δ_M at x* needs the whole series, i.e. the entire-function
+bounds of route A3 ([D_entire.md](D_entire.md)) applied to the increments, or an argument at finite amplitude. The
+lowest order is therefore a consistency check and a formal (order-by-order) version of (R), not a route to the
+certificate.
 
 ### 8.4 The inequality that needs a new idea
 
@@ -585,9 +591,9 @@ a consistency check and a formal (order-by-order) version of (R), not a route to
 This is the linear part of (T2), uniformly in ν.
 
 Everything else in Lemma T is either proved above (R, O, L, C, H), a contraction estimate of a standard kind (T1, in
-X_σ, B_tail.md §6), or a consistency statement (T3) that follows from (★), (T1) and (H_∞). The data say (★) holds with room to
-spare: the coupling per pair is g₅ ≈ 1.2 and g₇ ≈ 0.85, i.e. an effective σ of ½ ln g ≈ 0.1 and below 0, while 0.736
-is needed. The naive bound, through the linear connection coefficients, is e^{πων/2} = e^{6.0ν}.
+X_σ, B_tail.md §6), or a consistency statement (T3) that follows from (★), (T1) and (H_∞). The data say (★) holds with
+room to spare: the coupling per pair is g₅ ≈ 1.2 and g₇ ≈ 0.85, i.e. an effective σ of ½ ln g ≈ 0.1 and below 0, while
+0.736 is needed. The naive bound, through the linear connection coefficients, is e^{πων/2} = e^{6.0ν}.
 
 **Where the weights come from, as an angle.** On a ray ξ = |ξ| e^{iβ} the label harmonic is
 e^{iνθ₀} = e^{iν(θ − 2ω ln|ξ|)} e^{2νωβ}. So:
@@ -609,9 +615,9 @@ individual labels, and so meets e^{πνω/2} before the cancellation. Two candid
    real ζ axis is what has to be bounded. In the label variable that is a Costin–Tanveer strip-analytic Borel estimate
    (PROOF.md §3) with a strip of half-width 2ωβ ≈ 0.74 inside the analyticity strip 1.43.
 2. **The coupling as one operator.** If the map from the new pair's data to the re-tuned low harmonics is, for large ν,
-   the same operator up to a shift in label space (as the tuning ratio q_ν is the same number for every ν to six digits),
-   (★) reduces to a bound on one operator instead of on infinitely many Schur complements. The measured coupling (≈ 1,
-   §8.1) and the ν-independence of q_ν both suggest that this limit exists.
+   the same operator up to a shift in label space (as the tuning ratio q_ν is the same number for every ν to six
+   digits), (★) reduces to a bound on one operator instead of on infinitely many Schur complements. The measured
+   coupling (≈ 1, §8.1) and the ν-independence of q_ν both suggest that this limit exists.
 
 ## 9. Status
 
@@ -691,8 +697,8 @@ and in *Where that leaves it*, replace "The five-harmonic truncation gives 0.999
 section, "or M = 7, which evaluates the multiplier at real amplitude with no series to resum (being fixed)" → "… (done:
 1.0000256)"; in the conclusions, "What remains is to converge these further (M = 7; the amplitude series …" → "… further
 (M = 9 and radius checks of M = 7; the amplitude series …"; the figure caption's "with the M = 7 prediction" would need
-the M = 7 point added to the bottom-left panel (c₇ = 1.0000256, offset +2.6×10⁻⁵). The sentence "M = 7 and an untruncated
-computation are not done" about the fitted ω₁, Δ₁, λ₁ stays true: those fits were not run at M = 7.
+the M = 7 point added to the bottom-left panel (c₇ = 1.0000256, offset +2.6×10⁻⁵). The sentence "M = 7 and an
+untruncated computation are not done" about the fitted ω₁, Δ₁, λ₁ stays true: those fits were not run at M = 7.
 
 **PROOF.md** §4 A.3, after "Prediction for M = 7: ω/ω∞ = 0.99997–1.00017.", add "M = 7 gives 1.0000256
 ([proof/B_tail_M7.md](proof/B_tail_M7.md), the multiprecision zero), inside the prediction."
@@ -713,7 +719,7 @@ computation are not done" about the fitted ω₁, Δ₁, λ₁ stays true: those
 > harmonic M + 1 of c and E. With that harmonic kept, the amplitude expansion changes σ₄ by 0.12% at M = 3 instead of
 > exploding; see [B_tail_M7.md](B_tail_M7.md) §4.)
 
-**check_numbers.py**: checks with machine-readable sources, if the coordinator quotes these numbers: the M = 7 zero
-(A = 2.719237741, ω/ω∞ = 1.000025563: `solver/proof/data/M7_zero_mp.json`, compared at the quoted digits), the
-M = 7 ratio −0.0487 and limit 0.999989 (`trunc_seq_M7.py --c7=…` on that zero), and Δσ₄ of hier's M = 3 model (|Δσ₄| = 3.74×10⁻⁵, from
-`solver/proof/trunc_hier_M3_K9_J500_w1.0000.json` and the README's σ₄).
+**check_numbers.py**: checks with machine-readable sources, if the coordinator quotes these numbers: the M = 7 zero (A =
+2.719237741, ω/ω∞ = 1.000025563: `solver/proof/data/M7_zero_mp.json`, compared at the quoted digits), the M = 7 ratio
+−0.0487 and limit 0.999989 (`trunc_seq_M7.py --c7=…` on that zero), and Δσ₄ of hier's M = 3 model (|Δσ₄| = 3.74×10⁻⁵,
+from `solver/proof/trunc_hier_M3_K9_J500_w1.0000.json` and the README's σ₄).

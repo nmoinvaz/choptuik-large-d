@@ -51,22 +51,23 @@ pip install .                              # rustkernel, the f64 solver's residu
 hp/build.sh                                # hpkernel and multidouble's Python package (optional)
 ```
 
-The double-double fits of `solver/proof/la.py` (`la.lstsq`, `la.polyfit`, `la.dd_solve`, `la.dd_inv`, `la.eigh`) need multidouble's Python package from
-6.7.0 on, which [requirements-dd.txt](requirements-dd.txt) pins at its 7.2.0 tag. `hp/pyproject.toml` names the same commit, so `hp/build.sh`
-reinstalls the same package and one venv serves both. The package needs Rust, like hpkernel. These need only the package, with no
-hpkernel: `check_numbers.py`, `hp/gamma_compare.py`, `hp/values_table.py`, `hp/lowD_max.py`, `hp/dd_fits.py`, `solver/matter/css_fit.py`,
-`hp/near_amp.py` (with a raw-data clone) and `solver/inner_amp/pade_twin_peak.py`; they run as they are in the venv below. Without the
-package `check_numbers.py` stops with an ImportError, since its fits go through `la.lstsq`.
+The double-double fits of `solver/proof/la.py` (`la.lstsq`, `la.polyfit`, `la.dd_solve`, `la.dd_inv`, `la.eigh`) need
+multidouble's Python package from 6.7.0 on, which [requirements-dd.txt](requirements-dd.txt) pins at its 7.2.0 tag.
+`hp/pyproject.toml` names the same commit, so `hp/build.sh` reinstalls the same package and one venv serves both. The
+package needs Rust, like hpkernel. These need only the package, with no hpkernel: `check_numbers.py`,
+`hp/gamma_compare.py`, `hp/values_table.py`, `hp/lowD_max.py`, `hp/dd_fits.py`, `solver/matter/css_fit.py`,
+`hp/near_amp.py` (with a raw-data clone) and `solver/inner_amp/pade_twin_peak.py`; they run as they are in the venv
+below. Without the package `check_numbers.py` stops with an ImportError, since its fits go through `la.lstsq`.
 
 ```sh
 uv venv --seed --python 3.14 .venv-dd && source .venv-dd/bin/activate
 uv pip install -r requirements.txt -r requirements-dd.txt
 ```
 
-Most commands need none of the raw data. `hp/export_delta_all.py` scans the whole raw clone (a recursive search for every state and record), so it
-needs the full clone. `solver/plot_delta.py --raw` and `I200-mac/identity_check.py` read four folders, and a sparse clone of those replaces the raw
-clone line above with 61 MB (clone 3 s, checkout 3 s; the SVG it gives is byte-identical to the one from the full clone, and a clone without `T85-mac`
-stops with "missing"):
+Most commands need none of the raw data. `hp/export_delta_all.py` scans the whole raw clone (a recursive search for
+every state and record), so it needs the full clone. `solver/plot_delta.py --raw` and `I200-mac/identity_check.py` read
+four folders, and a sparse clone of those replaces the raw clone line above with 61 MB (clone 3 s, checkout 3 s; the SVG
+it gives is byte-identical to the one from the full clone, and a clone without `T85-mac` stops with "missing"):
 
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw

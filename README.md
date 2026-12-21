@@ -79,8 +79,8 @@ How it is done:
   solved at each D ([How the points are computed](METHODS.md#how-the-points-are-computed)).
 - **Theory.** The large-D expansion, its Stokes multipliers and the inner problem at D = ∞ are in
   [LARGE_D.md](LARGE_D.md), with the scripts that check each step.
-- **Layout.** The results are in this file. The methods are in [METHODS.md](METHODS.md), and the software and raw data in
-  [REPRODUCE.md](REPRODUCE.md).
+- **Layout.** The results are in this file. The methods are in [METHODS.md](METHODS.md), and the software and raw data
+  in [REPRODUCE.md](REPRODUCE.md).
 - **Authorship.** The computations, derivations and text were produced by Claude (Anthropic) under Nathan Moinvaziri's
   direction, and have not yet been reviewed by an expert ([Computations and checks](#computations-and-checks)).
 
@@ -188,9 +188,9 @@ the M = 3 zero count, and four rows not yet judged.
 **Reading the graph.** The echo period Δ(D) and the critical exponent γ(D), for every dimension computed.
 
 - **Dots:** the f64 solver in [`solver/`](solver/), whose residual is the Rust kernel of
-  [Software](REPRODUCE.md#software-the-rust-kernel). Its points are "step-converged". The integration-step error is extrapolated
-  out, the solver's near-null directions are resolved, and low D gets enough Fourier modes in time. Hollow points are
-  held out of the fit.
+  [Software](REPRODUCE.md#software-the-rust-kernel). Its points are "step-converged". The integration-step error is
+  extrapolated out, the solver's near-null directions are resolved, and low D gets enough Fourier modes in time. Hollow
+  points are held out of the fit.
 - **Dashed curves:** one rational formula in 1/(D−2) for every D ≥ 4 ([below](#the-formula)), fitted on the f64 points
   4 ≤ D ≤ 30.2.
 - **Green diamonds:** the double-double solver in [`hp/`](hp/), from D = 3.045 to 67.77. Below D = 4 the formula does
@@ -269,12 +269,13 @@ adequate form makes the fit ten times tighter. They reproduce each point within 
 | 30.2 – 67.77, never seen by the fit | ≤ 5.8×10⁻⁸ | ≤ 10⁻¹⁴ (double-double) | ≤ 5×10⁻⁷ up to D = 35.8 | |
 
 The coefficients are the fit of 2026-10-19, kept in `solver/data/formula_coefficients.json`, which every script here
-evaluates (`solver/formula_all.py`). The weighted least squares has a flat valley, and the stored fit stops in it 12% (Δ) and 1.3% (γ)
-above the minimum of the weighted sum of squares. The exact minimizer (`python3 ../formula_all.py --exact` from
-`solver/data`; mpmath, the same on every machine) differs from the stored Δ by 9.8×10⁻⁹ on the fitted range, 1.8×10⁻⁷
-at D = 61 and 3.4×10⁻⁷ at D = 80, and from the stored γ by 2.5×10⁻⁸ on the fitted range. A double-precision refit
-(`--refit`) stops elsewhere on the valley, at a point that depends on the BLAS library. So the table, not a refit, is
-the formula, and that spread is the extrapolation's own uncertainty.
+evaluates (`solver/formula_all.py`). The weighted least squares has a flat valley, and the stored fit stops in it 12%
+(Δ) and 1.3% (γ) above the minimum of the weighted sum of squares. The exact minimizer
+(`python3 ../formula_all.py --exact` from `solver/data`; mpmath, the same on every machine)
+differs from the stored Δ by 9.8×10⁻⁹ on the fitted range, 1.8×10⁻⁷ at D = 61 and 3.4×10⁻⁷ at D = 80, and from the
+stored γ by 2.5×10⁻⁸ on the fitted range. A double-precision refit (`--refit`) stops elsewhere on the valley, at a point
+that depends on the BLAS library. So the table, not a refit, is the formula, and that spread is the extrapolation's
+own uncertainty.
 
 The shorter forms of the formula for each range of D, and the earlier power series with its table, are in
 [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md).
@@ -369,7 +370,8 @@ So γ∞ = 1/2 to about 5×10⁻⁷, a spread over fit choices and not a bound, 
 it extrapolates.
 
 1/2 is also the value conjectured in the literature ([below](#relation-to-published-work)). Like Δ∞, it is not fixed at
-any finite order of the 1/n expansion ([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact)).
+any finite order of the 1/n expansion
+([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact)).
 
 Δ∞ comes from fits of all the double-double points. The fits, their residuals and the error bar are in
 [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d). The f64 points gave 1.64395 ± 0.00008, the centre and
@@ -483,8 +485,8 @@ above the closing his values agree with ours within 1.7 of his error bars
 **The local exponent already separates them** (`hp/plot_lowD_logslope.py`, its table from `hp/lowD_logslope.py`). A
 power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α for every D. Ours is not constant:
 
-- it rises to 0.163 near D = 3.1 and falls to 0.072 at D = 3.008859375. It lies below the 0.15 that Ecker et al. read as a
-  lower bound at every point from D = 3.049 down;
+- it rises to 0.163 near D = 3.1 and falls to 0.072 at D = 3.008859375. It lies below the 0.15 that Ecker et al. read as
+  a lower bound at every point from D = 3.049 down;
 - the √(D − 3) formula follows it to 6.8×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
 - a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.008859375, and the
   measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412.
@@ -512,15 +514,16 @@ power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α f
 | ∞ | 1.6438937454 ± 0.0000000030 | 1/2 (free fits: to about 5×10⁻⁷) |
 | ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | |
 
-**Every value of Δ** we computed, from D = 3.04315 to 5×10⁴, is in
-[`hp/data/delta_all.csv`](hp/data/delta_all.csv), one row per D. Each row has Δ in up to four parts (their sum is the
-value), the kind of computation, an error estimate and what that estimate is, a published value at that D where one
-exists (with our Δ minus it), and the source run and state in the [raw data](REPRODUCE.md#raw-data). The tilted-chart rows below
-D = 3.04315 are in [`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv). Every published value,
-including Ecker, Ecker and Grumiller's table to D = 200[^23], is compared with ours in
-[`hp/data/delta_published_compare.csv`](hp/data/delta_published_compare.csv). The published values for the other matter models
-([below](LARGE_D.md#other-matter-at-large-d)) are in [`matter/published_values.csv`](matter/published_values.csv), each with a
-link to its paper, and are compared with ours in [`matter/published_compare.csv`](matter/published_compare.csv).
+**Every value of Δ** we computed, from D = 3.04315 to 5×10⁴, is in [`hp/data/delta_all.csv`](hp/data/delta_all.csv), one
+row per D. Each row has Δ in up to four parts (their sum is the value), the kind of computation, an error estimate and
+what that estimate is, a published value at that D where one exists (with our Δ minus it), and the source run and state
+in the [raw data](REPRODUCE.md#raw-data). The tilted-chart rows below D = 3.04315 are in
+[`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv). Every published value, including Ecker, Ecker and
+Grumiller's table to D = 200[^23], is compared with ours in
+[`hp/data/delta_published_compare.csv`](hp/data/delta_published_compare.csv). The published values for the other matter
+models ([below](LARGE_D.md#other-matter-at-large-d)) are in
+[`matter/published_values.csv`](matter/published_values.csv), each with a link to its paper, and are compared with ours
+in [`matter/published_compare.csv`](matter/published_compare.csv).
 
 The kinds of computation are:
 
@@ -536,8 +539,9 @@ The kinds of computation are:
   ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "The chain past the comparison frontier"). From D = 216.13 to
   259.9 its 190 rows are replaced, by full solves at D = 216.13, 228.13, 245.64, 253.068, 255.055, 256.569, 258.068 and
   259.8994 and by the ladder fit's value at the other 182 (two bullets down); the chain's rows stay in
-  `hp/data/delta_replaced.csv`. From D = 74 to 215 full solves (next bullet) replace all of its rows; at D = 166, 167, 170–172 and 176 the full
-  solve is at M 64, since the one at M 48 missed its error target.
+  `hp/data/delta_replaced.csv`. From D = 74 to 215 full solves (next bullet)
+  replace all of its rows; at D = 166, 167, 170–172 and 176 the full solve is at M 64, since the one at M 48 missed its
+  error target.
 - full solves of the whole system at one D each (kind direct), from D = 74 to 5×10⁴, in quad- and octo-double, with
   the metric function set by the momentum constraint as in Gundlach's construction[^3] (form S). Their error column
   is an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them, no bound
@@ -547,21 +551,20 @@ The kinds of computation are:
   D = 400, 2828.43 and 5656.85, and the one at D = 1414 stays, the fit's coverage check failing there
   ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));
 - the ladder fit's value at the 34 rows of D = 217.13 to 245.14, at the 8 weak-pivot rows of D = 246.26 to 249.87,
-  at the 7 of D = 250.17 to 252.61, at the other 133, D = 253.21 to 259.899, at the 12 series rows, D = 260 to 390,
-  and at the three held-bias rows (kind ladder_fit): the central of 12
-  analytic fits in 1/D to the 23 full solves of D = 250 to 3.2×10⁴ (`hp/i1087/predict.py`). Its error column is the fit's
-  E, 7.0×10⁻²⁰ to 3.6×10⁻¹⁸ (err_kind "ladder fit"): the half range of the candidates times a factor calibrated on
-  planted truths, an estimator conditional on Δ analytic in 1/D. The ten full solves from D = 253.07 to 267 differ
-  from it by at most 1.9×10⁻²². The two at D = 253.068 and 256.569 were held out, with the bar |direct − fit| ≤ E written
-  before each run. The full solve at D = 245.64, below the fit's lowest record (D = 250), lies 1.6×10⁻²¹ from it (0.6% of
-  E = 2.8×10⁻¹⁹), and the 15 rows from D = 246.26 to 252.61 lay 0.04 to 0.50 of their own error from it. The full solves at D = 228.13 and
-  216.13 lie 4.4×10⁻²⁰ and 2.1×10⁻¹⁹ from it (0.032 and 0.052 of E = 1.4×10⁻¹⁸ and 4.0×10⁻¹⁸), and the 34 rows between lay 0.008 to
-  0.115 of their own error from it (their error was 2.9×10⁻¹¹ to 4.0×10⁻¹¹); the fit is not used below D = 216.13. At D = 330, one of
-  the 12 series rows, a full solve lies 1.6×10⁻²³ from the fit (0.077 of E = 2.1×10⁻²²).
-  At the 12 series rows E is 1.3×10⁻²³ to 7.0×10⁻²⁰, where their error column is 9.75×10⁻¹¹ to
-  2.71×10⁻¹⁰, and they lie at most 0.08 of that error from the fit. The held-bias row at D = 5656.85 lies 1.06 of its own error
-  from it (that error is 6% short), the one at D = 2828.43 0.88 of its own
-  ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));
+  at the 7 of D = 250.17 to 252.61, at the other 133, D = 253.21 to 259.899, at the 12 series rows, D = 260 to 390, and
+  at the three held-bias rows (kind ladder_fit): the central of 12 analytic fits in 1/D to the 23 full solves of D = 250
+  to 3.2×10⁴ (`hp/i1087/predict.py`). Its error column is the fit's E, 7.0×10⁻²⁰ to 3.6×10⁻¹⁸ (err_kind "ladder fit"):
+  the half range of the candidates times a factor calibrated on planted truths, an estimator conditional on Δ analytic
+  in 1/D. The ten full solves from D = 253.07 to 267 differ from it by at most 1.9×10⁻²². The two at D = 253.068 and
+  256.569 were held out, with the bar |direct − fit| ≤ E written before each run. The full solve at D = 245.64, below
+  the fit's lowest record (D = 250), lies 1.6×10⁻²¹ from it (0.6% of E = 2.8×10⁻¹⁹), and the 15 rows from D = 246.26 to
+  252.61 lay 0.04 to 0.50 of their own error from it. The full solves at D = 228.13 and 216.13 lie 4.4×10⁻²⁰ and
+  2.1×10⁻¹⁹ from it (0.032 and 0.052 of E = 1.4×10⁻¹⁸ and 4.0×10⁻¹⁸), and the 34 rows between lay
+  0.008 to 0.115 of their own error from it (their error was 2.9×10⁻¹¹ to 4.0×10⁻¹¹); the fit is not used below D =
+  216.13. At D = 330, one of the 12 series rows, a full solve lies 1.6×10⁻²³ from the fit (0.077 of E = 2.1×10⁻²²). At
+  the 12 series rows E is 1.3×10⁻²³ to 7.0×10⁻²⁰, where their error column is 9.75×10⁻¹¹ to 2.71×10⁻¹⁰, and they lie
+  at most 0.08 of that error from the fit. The held-bias row at D = 5656.85 lies 1.06 of its own error from it (that
+  error is 6% short), the one at D = 2828.43 0.88 of its own ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));
 - the 1/n series fitted to these rows up to D = 245.64 (track C), every 10 from D = 260 to 390 where no full solve was
   made (kind series). No row of that kind is left: the ladder fit's rows replace them, and
   `hp/data/delta_replaced.csv` keeps them.
@@ -696,9 +699,9 @@ the footnotes.
   first node is moved to x = 0.005 and its last to 0.8, because the series there converge ever more slowly as D falls.
   Ecker et al. (2026) give 3.4652005 and 0.3486503 there. The f64 points below D = 4 (47 Fourier modes) are 2–5×10⁻⁶
   high in Δ. At D = 3.5 the double-double solver gives γ = 0.3223856, which moves by 3.8×10⁻⁹ from M = 96 to 128 in τ,
-  in agreement with Ecker et al.'s 0.32239 and not with Bland et al.'s 0.349 ± 0.003. The modes needed grow from about 73 at D = 4 to about 110 at 3.5 and several
-  hundred near 3.05. At D = 3 the scalar decouples from gravity in these equations, so the family cannot reach a regular
-  D = 3 limit.
+  in agreement with Ecker et al.'s 0.32239 and not with Bland et al.'s 0.349 ± 0.003. The modes needed grow from about
+  73 at D = 4 to about 110 at 3.5 and several hundred near 3.05. At D = 3 the scalar decouples from gravity in these
+  equations, so the family cannot reach a regular D = 3 limit.
 - **Large D.** Ecker, Ecker & Grumiller (2026) and Ecker et al. (2026) conjecture Δ → 0 as D → ∞. Bland's 2007 PhD
   thesis (University of Manitoba) hypothesizes Δ∞ = 5/2, which the data exclude (Δ(14) = 2.29 and decreasing). The
   double-double points give a finite Δ∞ ([The formula](#the-formula)) if Δ is analytic in 1/D. Up to D = 61 they show
@@ -853,10 +856,10 @@ A second test with a truth not made by the fitting code (the rational formula, w
 with independent noise per band, and with a coherent 3×10⁻¹⁵ added above D = 60.1) puts the planted limit inside the
 range in all three, with the centre 3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it
 ([`hp/review/rv2_planted.py`](hp/review/rv2_planted.py) with `--window=67.767091`). The corrected value is within the
-bar of the planted limit in all three, the farthest 2.6×10⁻⁹ from it. The margin is thin, and the offset depends on the noise
-structure: the first plant would fall outside the bar without the correction. The bar is conditional on the points above
-D = 60.1 being good to about 3×10⁻¹⁵, since a coherent error ten times larger puts the centre 1.8×10⁻⁸ below the planted
-limit.
+bar of the planted limit in all three, the farthest 2.6×10⁻⁹ from it. The margin is thin, and the offset depends on the
+noise structure: the first plant would fall outside the bar without the correction. The bar is conditional on the points
+above D = 60.1 being good to about 3×10⁻¹⁵, since a coherent error ten times larger puts the centre 1.8×10⁻⁸ below the
+planted limit.
 
 The junk criterion, which is not part of the pass rule, holds in one of the three seeds. The cleaning step misses the
 one planted junk point placed at its 10⁻¹⁵ threshold in the other two. That is a limit of the cleaning, not of the bar.
@@ -865,9 +868,9 @@ These limits are the Δ∞ quoted in [The formula](#the-formula) and [Values](#v
 
 **The limit from the full solves.** Full solves of the whole system at one D each (kind direct in
 [`hp/data/delta_all.csv`](hp/data/delta_all.csv)) reach from D = 74 to 5×10⁴. [`hp/ladder_fit.py`](hp/ladder_fit.py)
-fits those from D = 250 up by a rule fixed on planted truths before any real point was fitted: polynomials in 1/D, 1/(D − 1) and
-1/(D − 2), the degree and the lowest point chosen by nested tests, and the value the median of up to 12 candidate
-fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
+fits those from D = 250 up by a rule fixed on planted truths before any real point was fitted: polynomials in 1/D, 1/(D
+− 1) and 1/(D − 2), the degree and the lowest point chosen by nested tests, and the value the median of up to 12
+candidate fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
 ([`hp/data/ladder_fit_real.json`](hp/data/ladder_fit_real.json)),
 
 ```math
@@ -902,8 +905,8 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
   points supplies it ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md); [notes/QUAD_DOUBLE.md](notes/QUAD_DOUBLE.md),
   sections 12–13).
   - An exact Taylor continuation in D (the asymptotic numerical method, with the dimension entered as a jet through the
-    kernel) carries the chain past the wall, to D = 259.899 ([ALGORITHM.md](ALGORITHM.md), section 3). It does so only with
-    harmonics 5–13 of the centre profile held on a fit of the full solutions. Held on a trend instead, they put Δ
+    kernel) carries the chain past the wall, to D = 259.899 ([ALGORITHM.md](ALGORITHM.md), section 3). It does so only
+    with harmonics 5–13 of the centre profile held on a fit of the full solutions. Held on a trend instead, they put Δ
     5×10⁻⁸ to 1.4×10⁻⁷ below the 1/D series by D = 85.7 (section 13.19 there), the bias that the fit removes
     ([notes/BIAS.md](notes/BIAS.md)).
   - **A fold near D = 259.9.** The chain's Taylor series at eight bases from D = 259.26 to 259.67 place a square-root
@@ -943,8 +946,10 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
   (held-out predictions, a planted-truth test, a transseries term excluded over a range) but do not prove it
   ([Is the period analytic in 1/D?](#is-the-period-analytic-in-1d), [notes/DINF_FITS.md](notes/DINF_FITS.md)).
 - **The limit D → 3.** Our polynomial in √(D − 3) keeps Δ(3) finite, between 1.72 and 1.80 over the fit degrees. Ecker
-  et al. read a power law Δ → 0. The readings separate below D ≈ 3.04. The double-double family ends at its sonic closing,
-  D ≈ 3.0431, and the tilted-chart march (#1153) continues past it to D = 3.02 ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md); [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3), the limit graph).
+  et al. read a power law Δ → 0. The readings separate below D ≈ 3.04. The double-double family ends at its sonic
+  closing, D ≈ 3.0431, and the tilted-chart march (#1153) continues past it to D = 3.02
+  ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md); [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3), the
+  limit graph).
 - **The proof status.** The selection rule is a conjecture with hypotheses H1–H2 and gaps (a)–(c). The one-harmonic
   theorem B(1) is certified assuming Braaksma's theorem, with a threshold far beyond any computed D (below), so it does
   not yet identify the computed branch ([PROOF.md](PROOF.md), [notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md)).
@@ -980,10 +985,11 @@ What is known about the selection, and what is open:
   in other arithmetic, and the first one's seven corrections, now applied, change no constant or threshold. The
   threshold is far beyond any D a solver reaches, so the theorem does not yet identify the computed branch
   ([notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md), P7). The canonical status, link by link, is C_selection.md §13.
-- **The critical exponent, and why γ∞ = 1/2: [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact).**
-  λ = 1/γ is also selected beyond all orders. In the inner problem λ = 0, 1 and 2 are exact, from symmetries, and the λ
-  = 2 mode, from the r²-shift of the inner heat equation, explains γ∞ = 1/2. The 1/n coefficient 3.0324 is reproduced to
-  0.3% by the five-harmonic O(1/n) inner problem. Open: that λ = 2 is the only unstable mode at D = ∞.
+- **The critical exponent, and why γ∞ = 1/2:
+  [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact).** λ = 1/γ is also selected beyond
+  all orders. In the inner problem λ = 0, 1 and 2 are exact, from symmetries, and the λ = 2 mode, from the r²-shift of
+  the inner heat equation, explains γ∞ = 1/2. The 1/n coefficient 3.0324 is reproduced to 0.3% by the five-harmonic
+  O(1/n) inner problem. Open: that λ = 2 is the only unstable mode at D = ∞.
 - **For the free complex scalar the critical solution is the real DSS, not the CSS.** The real DSS is critical at every
   D checked, 4 to 67: its imaginary sector, a free test field on the DSS metric, has no growing mode, as Gundlach found
   at D = 4[^3]. Hirschmann and Eardley's CSS keeps a second, oscillatory pair of unstable modes[^24] at every D checked
@@ -1003,18 +1009,18 @@ What is known about the selection, and what is open:
 
   That would be an equation for ω∞ and F∞ alone, from which Δ∞ would follow to any precision.
 - **Checked at D = 30 and 45, and at D = 61 at one resolution: one physical unstable mode.** The zeros of the
-  growth-mode determinant were counted by the argument principle, as Hirschmann and Eardley[^24] and Gundlach[^3] counted
-  theirs, in −0.08 < Re λ < 6.18 and a full period in Im λ, which
-  holds the growth rates of both symmetry sectors ([notes/MODE_COUNT.md](notes/MODE_COUNT.md); at D = 61 also to Im λ =
-  3.5ω and to Re λ = 12, figure below). Besides λ_phys there are only the τ translation (λ = 0) and a gauge mode of the
-  formulation at λ = 1 + ⟨c₁⟩ (a change of time coordinate that keeps the light cone at x = 1). That gauge rate equals
-  4πμ/Δ, with μ Reiterer and Trubowitz's parameter[^10], so at D = 4 it is the surface gravity of the self-similarity
-  horizon that Gundlach, Hilditch and Martín-García give[^9], 0.6138552748. It rises to 0.97115850 at D = 244.64 and
+  growth-mode determinant were counted by the argument principle, as Hirschmann and Eardley[^24] and Gundlach[^3]
+  counted theirs, in −0.08 < Re λ < 6.18 and a full period in Im λ, which holds the growth rates of both symmetry
+  sectors ([notes/MODE_COUNT.md](notes/MODE_COUNT.md); at D = 61 also to Im λ = 3.5ω and to Re λ = 12, figure below).
+  Besides λ_phys there are only the τ translation (λ = 0) and a gauge mode of the formulation at λ = 1 + ⟨c₁⟩ (a change
+  of time coordinate that keeps the light cone at x = 1). That gauge rate equals 4πμ/Δ, with μ Reiterer and Trubowitz's
+  parameter[^10], so at D = 4 it is the surface gravity of the self-similarity horizon that Gundlach, Hilditch and
+  Martín-García give[^9], 0.6138552748. It rises to 0.97115850 at D = 244.64 and
   tends to 1 as 1 − 7.4165644/n + 107.5086/n² − 1530/n³ (numerical evidence, a fit over D = 20 to 245;
-  [notes/MODE_COUNT.md](notes/MODE_COUNT.md) §10). A planted-zero test runs
-  a synthetic determinant through the same code and counts what was planted in all 8 cases. A second resolution (M = 48)
-  without the high-harmonic cut found one extra pair at D = 30, but on a layout whose centre series barely converged. On
-  a fitted layout the full count is 0 in every box (#250, #260). Open:
+  [notes/MODE_COUNT.md](notes/MODE_COUNT.md) §10). A planted-zero test runs a synthetic determinant through the same
+  code and counts what was planted in all 8 cases. A second resolution (M = 48) without the high-harmonic cut found one
+  extra pair at D = 30, but on a layout whose centre series barely converged. On a fitted layout the full count is 0 in
+  every box (#250, #260). Open:
   - Extra zeros at D = 54, 55 and 61 (not at 45 to 53.8). The M = 48 counts have zeros beyond the expected ones, absent
     at M = 32. At D = 61 there are 24 at the cut 21 and 30 at the cut 23, 8 of them with Re λ between 1.27 and 6.6, so
     possibly growth rates. At M = 48 a pair crosses into Re λ > 0 between D = 54 and 55. At D = 55 and 61 a third

@@ -10,11 +10,11 @@ rigorous).
 
 **Status in one paragraph.** All four steps run, and the certificate passes (§9). An independent review
 ([A_review.md](A_review.md), with test scripts in [`solver/proof/review/`](../solver/proof/review/)) reproduced every
-input of the final test by separate methods and found no error in any enclosure, but it narrows what is certified. Certified:
-with y⁺ continued from the start ray arg ξ = 3π/8 along that ray to radius 0.3 and then along the arc of radius 0.3,
-the D-component of the jump at ξ₁ = 0.3, $`J_D = D^+_{+1}(0.3) - \overline{D^+_{-1}(0.3)}`$, has exactly one zero in the box
-(A, ω/ω∞) = (2.5421480475, 0.7769940136) ± 10⁻⁹, and it is simple. Two lemmas are needed to turn that into the
-statement about the selection condition (review §6a and §6b, both judged fixable):
+input of the final test by separate methods and found no error in any enclosure, but it narrows what is certified.
+Certified: with y⁺ continued from the start ray arg ξ = 3π/8 along that ray to radius 0.3 and then along the arc of
+radius 0.3, the D-component of the jump at ξ₁ = 0.3, $`J_D = D^+_{+1}(0.3) - \overline{D^+_{-1}(0.3)}`$, has exactly one
+zero in the box (A, ω/ω∞) = (2.5421480475, 0.7769940136) ± 10⁻⁹, and it is simple. Two lemmas are needed to turn that
+into the statement about the selection condition (review §6a and §6b, both judged fixable):
 - **6a: one component at one point is the whole jump.** The template's step 4 (a contraction for the difference
   y⁺ − y⁻, which is one complex Stokes constant times the fast modes) would show J_D(ξ₁) = 0 ⇔ y⁺ ≡ y⁻. In double
   precision every component of the jump vanishes at the certified zero, at ξ₁ = 0.25 and 0.3.
@@ -38,11 +38,11 @@ So the theorem holds, assuming Braaksma's summability theorem: **the M = 1 selec
 the box, and it is simple**, at A ∈ [2.54214804761338, 2.54214804761975], ω/ω∞ ∈ [0.776994013607438,
 0.776994013612010] (§11.7).
 
-**Since then (§12):** lemma 6b₁ is certified. The annulus is covered by 178 validated Taylor discs (radius 10–24 in
-u = 1/ξ², orders 40–70). Their centre values come from single-trajectory Lohner runs along the start ray and 12 arcs,
-and the disc functions glue to one analytic continuation of y⁺. With §11 this gives **Theorem A(M = 1)** without
-conditions, given Braaksma's theorem for the existence of y⁺ (§12.6): the M = 1 selection condition has exactly one
-zero in the box, it is simple, at A ∈ [2.54214804761338, 2.54214804761975], ω/ω∞ ∈ [0.776994013607438, 0.776994013612010].
+**Since then (§12):** lemma 6b₁ is certified. The annulus is covered by 178 validated Taylor discs (radius 10–24 in u =
+1/ξ², orders 40–70). Their centre values come from single-trajectory Lohner runs along the start ray and 12 arcs, and
+the disc functions glue to one analytic continuation of y⁺. With §11 this gives **Theorem A(M = 1)** without conditions,
+given Braaksma's theorem for the existence of y⁺ (§12.6): the M = 1 selection condition has exactly one zero in the box,
+it is simple, at A ∈ [2.54214804761338, 2.54214804761975], ω/ω∞ ∈ [0.776994013607438, 0.776994013612010].
 
 Contents
 
@@ -80,9 +80,9 @@ Contents
 ## 1. The template
 
 Baldomá, Capiński, Guardia and Seara, "Breakdown of heteroclinic connections in the analytic Hopf-zero singularity:
-rigorous computation of the Stokes constant", J. Nonlinear Sci. (2023), doi:10.1007/s00332-022-09882-x. (also arXiv:2206.13840,
-confirmed by a search that returns that arXiv PDF under this title.) Their pipeline, for an inner equation $`\Psi' = A(s)\Psi + S(\Psi, s)`$ with
-A(s) = diag(−iα + 1/s, iα + 1/s):
+rigorous computation of the Stokes constant", J. Nonlinear Sci. (2023), doi:10.1007/s00332-022-09882-x. (also
+arXiv:2206.13840, confirmed by a search that returns that arXiv PDF under this title.) Their pipeline, for an inner
+equation $`\Psi' = A(s)\Psi + S(\Psi, s)`$ with A(s) = diag(−iα + 1/s, iα + 1/s):
 
 1. **Two solutions on two domains.** ψ± are defined on $`D^\pm_\rho`$ (sectors at s → ±∞ minus a neighbourhood of the
    origin), each characterized by ψ± → 0 at its own infinity.
@@ -99,7 +99,8 @@ non-vanishing, so an interval Newton or Poincaré–Miranda step is added.
 
 ## 2. The M = 1 inner problem
 
-Inner equations (README, "The inner problem at large x"), with y = Dd, $`L = \xi^2\partial_\xi + \omega\xi\partial_\theta`$:
+Inner equations (README, "The inner problem at large x"), with y = Dd,
+$`L = \xi^2\partial_\xi + \omega\xi\partial_\theta`$:
 
 ```math
 L\,y = c\,\sigma, \qquad L\,\sigma = c\,\xi\,\partial_\xi y + c\,\big(\tfrac12 y^2 - 1\big)\,y, \qquad \xi\,\partial_\xi c = \tfrac12\,c\,y^2 .
@@ -194,9 +195,9 @@ so small that even a crude contraction constant yields an enclosure of y⁺(ξ�
 integral equation built from the linear fundamental solutions, a weighted sup norm, explicit bounds on the inverse
 operator and on the Lipschitz constant, and a contraction checked in arb.
 
-**Lemma (start values, M = 1).** Let (A, ω/ω∞) be the dry-run zero x̂ of §5, or any point of the complex box around it of
-half-width 3×10⁻² in each parameter (real and imaginary parts). Let Y_N be the formal series truncated at N = 53 terms.
-On each ray arg ξ = ±3π/8 with 0 < |ξ| ≤ 0.1, the truncated system has a solution Y with Y − Y_N in an explicit
+**Lemma (start values, M = 1).** Let (A, ω/ω∞) be the dry-run zero x̂ of §5, or any point of the complex box around it
+of half-width 3×10⁻² in each parameter (real and imaginary parts). Let Y_N be the formal series truncated at N = 53
+terms. On each ray arg ξ = ±3π/8 with 0 < |ξ| ≤ 0.1, the truncated system has a solution Y with Y − Y_N in an explicit
 ball of the weighted space below, and it is the only solution in that ball. Every solution with
 $`Y - Y_N = o(\lvert\xi\rvert^{82})`$ along the ray is this one. The lateral solution y⁺ is such a solution on the upper
 ray and y⁻ on the lower ray, so Y = y⁺ and Y = y⁻ there. At ξ₀ = 0.1e^{3iπ/8} and x̂,
@@ -254,9 +255,10 @@ powers of r at the cost of the factor 1/a. On a ray at angle θ the rate is a = 
 \lVert p\rVert = \sup_{0 \lt r \le R} r^{-k}\lvert p\rvert, \qquad \lVert v\rVert = \sup_{0 \lt r \le R} r^{-k}\lvert v\rvert, \qquad \lVert c\rVert = \sup_{0 \lt r \le R} r^{-k-1}\lvert c\rvert ,
 ```
 
-for each of the 7 components. The space norm is the weighted maximum $`\lVert\eta\rVert = \max_j w_j\lVert\eta_j\rVert`$,
-with the weights taken from the Perron vector of the Lipschitz matrix. Any positive weights are valid; these make the
-weighted row sums close to the spectral radius (Collatz–Wielandt).
+for each of the 7 components. The space norm is the weighted maximum
+$`\lVert\eta\rVert = \max_j w_j\lVert\eta_j\rVert`$, with the weights taken from the Perron vector of the Lipschitz
+matrix. Any positive weights are valid; these make the weighted row sums close to the spectral radius
+(Collatz–Wielandt).
 
 **Bounds.** Every function on 0 < |t| ≤ R is bounded by a majorant K|t|^q, with K a sum of |coefficient| × R^power.
 Sums, products and the harmonic convolutions are bounded by the triangle inequality. The Lipschitz matrix L_ij bounds
@@ -282,21 +284,24 @@ T maps the ball into itself and contracts, so it has exactly one fixed point in 
 | the zero, every ray \|arg ξ ∓ 3π/8\| ≤ 0.2 | 53 | 0.5107 | 1.32×10⁴⁸ | 1.08×10⁴⁹ | 6.80×10⁴⁸ |
 | the zero, r₀ = 0.08 | 80 | 0.1951 | 2.93×10⁴³ | 1.46×10⁴⁴ | 5.78×10⁴³ |
 
-F and ϱ are in the weighted norm, so they carry the factor $`R^{-k} = 10^{80}`$. In absolute terms the ball at the zero is
+F and ϱ are in the weighted norm, so they carry the factor $`R^{-k} = 10^{80}`$. In absolute terms the ball at the zero
+is
 |η| ≤ 5.3×10⁻³² in the (p, v, c) variables. The estimate "≈ 0.3" of the earlier draft is now the bound 0.292. Its
 largest entries are the couplings of v to p (0.67 and 0.26 before weighting), of v to itself (0.20) and of v to c
-(0.15). Unweighted, the v rows sum to 1.47; the weights bring the largest weighted row sum down to 0.292. On boxes, N and the vanishing orders come from the box centre. That is valid because the vanishing
-is algebraic and holds for every parameter value at fixed N.
+(0.15). Unweighted, the v rows sum to 1.47; the weights bring the largest weighted row sum down to 0.292. On boxes, N
+and the vanishing orders come from the box centre. That is valid because the vanishing is algebraic and holds for every
+parameter value at fixed N.
 
 **Uniqueness and identification.** Every bound is non-decreasing in R, so for each R′ ≤ R the contraction also holds on
 (0, R′]. The operator is of Volterra type, so the fixed point on (0, R] restricted to (0, R′] is the fixed point there.
 Any solution with p, v = o(rᵏ) and c = o(rᵏ⁺¹) satisfies the integral equation. The boundary terms vanish because
-$`e^{1/(2\epsilon)} \to 0`$ as ε → 0 along the ray, where the fast mode is exponentially large. Its weighted norm on (0, R′] tends
-to 0, so for small R′ it lies in the ball and equals the fixed point. By uniqueness for the regular ODE it then equals
-the fixed point on all of (0, R]. The lateral solution y⁺ is asymptotic to the formal series on a sector containing the
-upper ray (§2; Braaksma's 1-summability theorem, as in PA3), so $`y^+ - Y_N = O(z^{53})`$, and y⁺ is this solution. The lower
-ray gives y⁻ in the same way. The two enclosures obey $`D_{-1}(\bar\xi_0) = \overline{D_{+1}(\xi_0)}`$ and the analogous
-identities for S and C, as the real-F symmetry requires.
+$`e^{1/(2\epsilon)} \to 0`$ as ε → 0 along the ray, where the fast mode is exponentially large. Its weighted norm on (0,
+R′] tends to 0, so for small R′ it lies in the ball and equals the fixed point. By uniqueness for the regular ODE it
+then equals the fixed point on all of (0, R]. The lateral solution y⁺ is asymptotic to the formal series on a sector
+containing the upper ray (§2; Braaksma's 1-summability theorem, as in PA3), so $`y^+ - Y_N = O(z^{53})`$, and y⁺ is this
+solution. The lower ray gives y⁻ in the same way. The two enclosures obey
+$`D_{-1}(\bar\xi_0) = \overline{D_{+1}(\xi_0)}`$ and the analogous identities for S and C, as the real-F symmetry
+requires.
 
 **Enclosures at the start point** (the zero, ξ₀ = 0.1e^{3iπ/8}; each value ± the stated radius in its real and its
 imaginary part):
@@ -340,8 +345,8 @@ X, so
 
 Over a box the value bound on η is inflated by ball arithmetic in the residual: the forcing over a box is 10²⁰–10²²
 times the forcing at the point. That does no harm. The test needs values only at the box centre, where they are known to
-6×10⁻³⁴, and derivatives over the box, whose added uncertainty at ξ₀ is below 10⁻⁸. That is far inside the budget at
-ξ₁ = 0.3 (10⁻² in ∂J_D, §5.1). At ξ₁ = 0.2 (8×10⁻⁷) it fits only if the flow from ξ₀ amplifies it by less than about 100.
+6×10⁻³⁴, and derivatives over the box, whose added uncertainty at ξ₀ is below 10⁻⁸. That is far inside the budget at ξ₁
+= 0.3 (10⁻² in ∂J_D, §5.1). At ξ₁ = 0.2 (8×10⁻⁷) it fits only if the flow from ξ₀ amplifies it by less than about 100.
 
 ## 5. What the certificate must reach (dry run)
 
@@ -381,9 +386,9 @@ g(x) = \kappa\,J_D(x), \qquad J_D(x) = D^+_{+1}(\xi_1; x) - \overline{D^+_{-1}(\
 
 read as a map ℝ² → ℝ² through its real and imaginary parts. κ is a non-zero constant, computed rigorously in arb as in
 `lin_check.py`. So g vanishes exactly where J₁(ξ₁) = 0, which is the selection condition of §2. The dry-run map of §5 is
-$`G = R_1\,\xi_1^{-A^2} = \varphi(x)\,g(x)`$, with φ smooth, non-vanishing and φ(x̂) = 1. So at a zero at x̂ the Jacobians of g and G
-coincide, and the dry-run Jacobian is the right planning proxy. The test needs no derivative of the normalization or
-of $`\xi_1^{-A^2}`$. For real x, the derivative of the conjugate is the conjugate of the derivative.
+$`G = R_1\,\xi_1^{-A^2} = \varphi(x)\,g(x)`$, with φ smooth, non-vanishing and φ(x̂) = 1. So at a zero at x̂ the
+Jacobians of g and G coincide, and the dry-run Jacobian is the right planning proxy. The test needs no derivative of the
+normalization or of $`\xi_1^{-A^2}`$. For real x, the derivative of the conjugate is the conjugate of the derivative.
 
 **The Jacobian over the box.** Carry the parameters through the validated integration as constant state variables
 (x′ = 0), together with the 2 × 14 real partials ∂Y/∂x, which obey the variational equations
@@ -464,8 +469,9 @@ The validated integration (step ii) is being built separately. This is what the 
   below 10⁻⁸ on top of the true variation over X.
 
 Call it as `start_data(A, wf, r0="0.1", theta_sign=+1, cauchy=arb("1e-3"))`, where A and wf are real balls created at
-320 bits or more (decimal strings are safest for the centre; a ball made at 53 bits is a box of width 10⁻¹⁶). The parameter is ω/ω∞, with ω∞ = 2π/1.64389375 as in the solver. The lemma also holds on every
-ray with |arg ξ − 3π/8| ≤ 0.2, so the start angle can move if the integration prefers another one.
+320 bits or more (decimal strings are safest for the centre; a ball made at 53 bits is a box of width 10⁻¹⁶). The
+parameter is ω/ω∞, with ω∞ = 2π/1.64389375 as in the solver. The lemma also holds on every ray with |arg ξ − 3π/8| ≤
+0.2, so the start angle can move if the integration prefers another one.
 
 **Output (two runs of the validated integration).** Both use the path from ξ₀: the ray arg ξ = 3π/8 out to |ξ| = ξ₁,
 then the arc |ξ| = ξ₁ down to the real axis, with ξ₁ = 0.3.
@@ -511,7 +517,8 @@ All values are python-flint acb balls. If `ok`, the M = 1 multiplier has exactly
    (`series_arb.py` already accepts balls). For Krawczyk, add (A, ω) as constant state variables so the Lohner
    Jacobian contains ∂/∂(A, ω); §5.2 specifies the input, the output and the radii.
 
-Rough effort: (1) is done; (2) is the main work, about 1–2 weeks with CAPD or about 2–3 weeks for a custom arb Lohner. The run itself is small: each G evaluation is about 1.5 s in double precision.
+Rough effort: (1) is done; (2) is the main work, about 1–2 weeks with CAPD or about 2–3 weeks for a custom arb Lohner.
+The run itself is small: each G evaluation is about 1.5 s in double precision.
 
 ## 7. From M = 1 to M = 5
 
@@ -527,25 +534,25 @@ Rough effort: (1) is done; (2) is the main work, about 1–2 weeks with CAPD or 
   10⁻³ box needs r₁ to about 4 (`solver/proof/feasibility.py`).
 - **Beyond M = 5:** certifying the untruncated zero needs a rigorous bound on the harmonic tail (gap (b) of PROOF.md);
   that is not a computer-assisted step.
-- **The point certificate at M = 3** ([A_M.md](A_M.md)). The same validated integration and Krawczyk test, on the
-  M + 1 = 4 real D-jump conditions at ξ₁ = 0.3 (path: ray 5π/16 from 0.0741, arc at 0.2, real axis), show that the D-jump
-  function has exactly one zero in a parallelepiped of outer half-width 10⁻¹⁰ about (A, ω/ω∞, B₃, C₃) =
-  (2.7264758856, 1.0156030949, 0.1444194785, 0.0110874259), with a non-singular Jacobian there. A separate assembly in
-  mpmath intervals gives the same verdict; at M = 1 the same code reproduces Theorem A(1)'s box. The M = 5 box runs are a
-  local-machine task (A_M.md §7); those runs failed, and M = 5 needs a second-order design. An independent review
+- **The point certificate at M = 3** ([A_M.md](A_M.md)). The same validated integration and Krawczyk test, on the M + 1
+  = 4 real D-jump conditions at ξ₁ = 0.3 (path: ray 5π/16 from 0.0741, arc at 0.2, real axis), show that the D-jump
+  function has exactly one zero in a parallelepiped of outer half-width 10⁻¹⁰ about (A, ω/ω∞, B₃, C₃) = (2.7264758856,
+  1.0156030949, 0.1444194785, 0.0110874259), with a non-singular Jacobian there. A separate assembly in mpmath intervals
+  gives the same verdict; at M = 1 the same code reproduces Theorem A(1)'s box. The M = 5 box runs are a local-machine
+  task (A_M.md §7); those runs failed, and M = 5 needs a second-order design. An independent review
   ([A_M_review.md](A_M_review.md)) confirms the M = 3 certificate.
-- **The lemmas around the point certificate** ([A_lemmas_M.md](A_lemmas_M.md)). Step (i), lemma S, lemma 6b₀, the
-  flat estimate of 6a and the disc lemma of 6b₁ carry over to M harmonics with the same proofs. The fast eigenvalue
-  repeats across harmonics, so the inverse operator, its domains and the kernel bounds are those of M = 1. The labels
-  enter through s_μ = iμω in the O(1/z) terms. On rays their weight cancels exactly, since |(t/z)^{s_μ}| = 1, and a
-  second splitting of the fast row ("diag") removes them from the contraction. On lemma S's paths they remain
-  perturbations of size |s_μ|R₊. Step (i) is certified at M = 3 and 5 at `hier.py`'s zeros, at points and over boxes,
-  with start data in all M + 1 parameters (`fixed_point_M.py`); M = 1 reproduces `fixed_point.py` bit for bit.
-  At M = 3, lemma S, lemma 6b₀ and the flat estimate of 6a are certified over x̂ ± 10⁻⁶, and lemma 6b₁ is certified
-  on the point certificate's box p̂ ± 1.1×10⁻⁹ by a covering with 183 discs in a C¹ mean-value form. The M = 1
-  covering method fails on the innermost row at M = 3. The backward step of 6a with the certificate's state box at
-  ξ₁ = 0.3 passes (ρ₆ₐ = 0.034), so **Theorem A(3) is certified**, assuming Braaksma's theorem (A_lemmas_M.md §7). At M = 5, lemma S, 6b₀ and the flat estimate are certified, and
-  6b₁ is a local-machine task.
+- **The lemmas around the point certificate** ([A_lemmas_M.md](A_lemmas_M.md)). Step (i), lemma S, lemma 6b₀, the flat
+  estimate of 6a and the disc lemma of 6b₁ carry over to M harmonics with the same proofs. The fast eigenvalue repeats
+  across harmonics, so the inverse operator, its domains and the kernel bounds are those of M = 1. The labels enter
+  through s_μ = iμω in the O(1/z) terms. On rays their weight cancels exactly, since |(t/z)^{s_μ}| = 1, and a second
+  splitting of the fast row ("diag") removes them from the contraction. On lemma S's paths they remain perturbations of
+  size |s_μ|R₊. Step (i) is certified at M = 3 and 5 at `hier.py`'s zeros, at points and over boxes, with start data in
+  all M + 1 parameters (`fixed_point_M.py`); M = 1 reproduces `fixed_point.py` bit for bit. At M = 3, lemma S, lemma 6b₀
+  and the flat estimate of 6a are certified over x̂ ± 10⁻⁶, and lemma 6b₁ is certified on the point certificate's box p̂
+  ± 1.1×10⁻⁹ by a covering with 183 discs in a C¹ mean-value form. The M = 1 covering method fails on the innermost row
+  at M = 3. The backward step of 6a with the certificate's state box at ξ₁ = 0.3 passes (ρ₆ₐ = 0.034), so **Theorem A(3)
+  is certified**, assuming Braaksma's theorem (A_lemmas_M.md §7). At M = 5, lemma S, 6b₀ and the flat estimate are
+  certified, and 6b₁ is a local-machine task.
 
 ## 8. Reproduce
 
@@ -617,8 +624,8 @@ The obstacle is the derivative enclosures over a box: their excess grows like 10
 ```
 
 Every step is a multiple of 2⁻³⁰, so every node t is exact in binary; r₀, ξ₁ and π are arb balls. The state is the 7
-complex unknowns in `lateral_np.py`'s order [D₋₁, D₊₁, S₋₁, S₊₁, C₋₂, C₀, C₊₂], plus ω and A as constant states. ω enters
-the right-hand side; A enters only through the start data. So the step Jacobian contains the ω-derivatives.
+complex unknowns in `lateral_np.py`'s order [D₋₁, D₊₁, S₋₁, S₊₁, C₋₂, C₀, C₊₂], plus ω and A as constant states. ω
+enters the right-hand side; A enters only through the start data. So the step Jacobian contains the ω-derivatives.
 
 **The set.** A QR-Lohner set (Lohner 1987; Nedialkov and Jackson) in real coordinates: the state is
 c + (Qq)₁…ₙ + i(Qq)ₙ₊₁…₂ₙ, with c a complex point, Q a real 18 × 18 matrix and q a real box. One step of size h:
@@ -774,7 +781,8 @@ Until now the Krawczyk test had only been seen to pass. A check that has never b
 `mutation_controls.py` mutates the *function*, reruns the full assembly from the saved runs, and compares each verdict
 with one written down before the controls were first run. (A mutation of J(X) alone is not a meaningful control: the
 test's soundness assumes J(X) encloses the true derivative, so a wrong J(X) can make it pass or fail either way.) The
-design follows the planted-truth discipline that the BootLoops review recommended ([notes/BOOTLOOPS.md](../notes/BOOTLOOPS.md)).
+design follows the planted-truth discipline that the BootLoops review recommended
+([notes/BOOTLOOPS.md](../notes/BOOTLOOPS.md)).
 
 | control | mutation | expected | result |
 |---|---|---|---|
@@ -1079,11 +1087,11 @@ So the theorem about the selection condition (11.7) is certified **conditionally
 
 ### 11.1 Definitions
 
-The system is the truncated M = 1 system of §2 with real parameters x ∈ X. With z = ξ², the lateral solution y⁺ is
-the solution asymptotic to the formal series on a sector of small radius containing 0 ≤ arg z ≤ 3π/4 (Braaksma's
-1-summability, as in §4.4 and review 2f; this is the one fact assumed, not proved, here). The reflection
-σ(y)_μ = conj(y₋μ) (and the same for the S and C components) maps solutions to solutions under ξ ↦ ξ̄ and fixes the formal series, so
-y⁻(ξ) = σ(y⁺(ξ̄)) is the lateral solution from below.
+The system is the truncated M = 1 system of §2 with real parameters x ∈ X. With z = ξ², the lateral solution y⁺ is the
+solution asymptotic to the formal series on a sector of small radius containing 0 ≤ arg z ≤ 3π/4 (Braaksma's
+1-summability, as in §4.4 and review 2f; this is the one fact assumed, not proved, here). The reflection σ(y)_μ =
+conj(y₋μ) (and the same for the S and C components) maps solutions to solutions under ξ ↦ ξ̄ and fixes the formal
+series, so y⁻(ξ) = σ(y⁺(ξ̄)) is the lateral solution from below.
 
 The **selection condition** is y⁺ ≡ y⁻. Both continue along the real axis from near 0; write y⁺_ℝ for the continuation
 of the germ y⁺ along the real axis, and
@@ -1138,10 +1146,10 @@ from the stored one in the same way as the point: state radius 5.1991×10⁻¹�
 against 1.133×10⁻³, and all 53 of its balls overlap the stored ones. The box run takes 161 s on the same core. The
 numbers below are from the regenerated point and box.
 
-J_D(x̂) = 1.0547397×10⁻¹² − 3.4904294×10⁻¹²i (radius 5.6×10⁻¹⁷), the same as on the upper path (§9.3) to the digits shown there.
-The Krawczyk test of §5.1 passes: K(X) ⊂ int X with margins 8.574×10⁻¹⁰ and 9.716×10⁻¹⁰. J(X) also encloses the
-Jacobian over every sub-box centred at x̂, and the test passes on x̂ ± 1.2×10⁻¹⁰ as well. Hence, with endpoints rounded
-outward,
+J_D(x̂) = 1.0547397×10⁻¹² − 3.4904294×10⁻¹²i (radius 5.6×10⁻¹⁷), the same as on the upper path (§9.3) to the digits
+shown there. The Krawczyk test of §5.1 passes: K(X) ⊂ int X with margins 8.574×10⁻¹⁰ and 9.716×10⁻¹⁰. J(X) also encloses
+the Jacobian over every sub-box centred at x̂, and the test passes on x̂ ± 1.2×10⁻¹⁰ as well. Hence, with endpoints
+rounded outward,
 
 ```math
 J_D^{\rm path}(0.3;\,\cdot\,) \text{ has exactly one zero in } X, \text{ it is simple, and it lies in } A \in [2.54214804761338,\ 2.54214804761975], \quad \omega/\omega_\infty \in [0.776994013607438,\ 0.776994013612010]
@@ -1191,8 +1199,8 @@ at most 1. Hence
 \int_{\gamma_z} \Big|e^{\frac{1}{2t}-\frac{1}{2z}}\Big|\,|t|^m\,|dt| \le |z|^{m+2} \int_0^\infty e^{-as + (m+2)\frac{c}{|u|}s}\,ds \le \frac{|z|^{m+2}}{a - (m+2)R_+/2} .
 ```
 
-For an integrand $`K|t|^q`$ with q ≥ k − 2, write $`|t|^q \le R_+^{q-k+2}|t|^{k-2}`$. In the weighted norm of §4.4 the fast bound
-becomes $`K R_+^{q+2-k}/a_{\rm eff}`$ with
+For an integrand $`K|t|^q`$ with q ≥ k − 2, write $`|t|^q \le R_+^{q-k+2}|t|^{k-2}`$. In the weighted norm of §4.4 the
+fast bound becomes $`K R_+^{q+2-k}/a_{\rm eff}`$ with
 
 ```math
 a_{\rm eff} = \frac{\sqrt2}{4} - \frac{k R_+}{2} ,
@@ -1217,12 +1225,12 @@ valid), so that σ maps the ball to itself (needed in 11.5).
 **Lemma S.** For every x ∈ X the truncated system has a solution Y = Y_N + η on D, with η analytic in the interior of D
 and in the weighted ball above; it is unique in that ball, and it is y⁺.
 
-*Proof of the identification.* The domains D(U₀′) = {1/z ∈ U₀′ + K} decrease as U₀′ grows, the operator on D(U₀′)
-only uses values on D(U₀′) (paths and segments stay inside), and every bound is non-decreasing in R₊. So the
-contraction holds on each D(U₀′), U₀′ ≥ U₀. For large U₀′, D(U₀′) lies in the sector of asymptoticity of y⁺, where
-$`y^+ - Y_N = O(|z|^{53})`$. So y⁺ − Y_N satisfies the integral equation on D(U₀′): the boundary terms of p and c vanish at 0,
-and that of v is $`e^{-as}`$ times a bounded function. Its weighted norm on D(U₀′) tends to 0, so it lies in the ball and
-equals the fixed point there. Both are solutions of the ODE on the connected set D, so they agree on D. ∎
+*Proof of the identification.* The domains D(U₀′) = {1/z ∈ U₀′ + K} decrease as U₀′ grows, the operator on D(U₀′) only
+uses values on D(U₀′) (paths and segments stay inside), and every bound is non-decreasing in R₊. So the contraction
+holds on each D(U₀′), U₀′ ≥ U₀. For large U₀′, D(U₀′) lies in the sector of asymptoticity of y⁺, where
+$`y^+ - Y_N = O(|z|^{53})`$. So y⁺ − Y_N satisfies the integral equation on D(U₀′): the boundary terms of p and c vanish
+at 0, and that of v is $`e^{-as}`$ times a bounded function. Its weighted norm on D(U₀′) tends to 0, so it lies in the
+ball and equals the fixed point there. Both are solutions of the ODE on the connected set D, so they agree on D. ∎
 
 The same run re-proves the sector lemma of §4.4 (`--sector=0.2`) over X (contraction 0.5107). Its fixed points on the
 rays |arg ξ − 3π/8| ≤ 0.2 form one analytic function on that sector: the ray integrals from 0 are path-independent
@@ -1231,8 +1239,8 @@ continuation of y⁺ on the whole sector.
 
 ### 11.4 Lemma 6b
 
-**What is certified.** D contains the directions 0 ≤ arg z ≤ 3π/4 − 0.4 up to a radius of at least R₊ sin 0.4 = 0.003894, and the sector
-lemma covers 3π/4 − 0.4 ≤ arg z ≤ 3π/4 up to |z| = 0.01. So:
+**What is certified.** D contains the directions 0 ≤ arg z ≤ 3π/4 − 0.4 up to a radius of at least R₊ sin 0.4 =
+0.003894, and the sector lemma covers 3π/4 − 0.4 ≤ arg z ≤ 3π/4 up to |z| = 0.01. So:
 
 **Lemma 6b₀.** For every x ∈ X, y⁺ extends analytically to the interior of Ω₀ = {0 < |ξ| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8},
 continuously up to its boundary, and to the real segment 0 < ξ ≤ 0.0840, where it is enclosed by lemma S.
@@ -1315,7 +1323,8 @@ reflection and the symmetric weights, y⁻ = Y_N + σ(η⁺) is in the same ball
 Here T₀ integrates the difference of the perturbation terms (linear in ψ by the mean value theorem on the ball):
 
 - p and c are integrated from 0, which is valid because ψ = O(z^k);
-- v is integrated backward from Z, by variation of constants: $`v(z) = e^{1/(2Z)-1/(2z)}v(Z) + \int_Z^z e^{1/(2t)-1/(2z)}\Phi_v\,dt`$.
+- v is integrated backward from Z, by variation of constants:
+  $`v(z) = e^{1/(2Z)-1/(2z)}v(Z) + \int_Z^z e^{1/(2t)-1/(2z)}\Phi_v\,dt`$.
 
 The backward kernel obeys, for n + 2 ≥ 0 and (n + 2)Z < 1/2,
 
@@ -1323,9 +1332,9 @@ The backward kernel obeys, for n + 2 ≥ 0 and (n + 2)Z < 1/2,
 \int_z^Z e^{-\frac12\left(\frac1z-\frac1t\right)}\,t^n\,dt \le \frac{z^{n+2}}{\tfrac12 - (n+2)Z} .
 ```
 
-To see this, substitute u = 1/t and use $`(U/u)^{n+2} \le e^{(n+2)Z(U-u)}`$. The weighted fast bound is therefore $`K Z^{q+2-k}/a_{\rm eff}`$
-with a_eff = 1/2 − kZ = 0.3653. With the derivative majorants of `fixed_point.lipschitz_and_forcing` over the ball of
-lemma S, the operator norm is
+To see this, substitute u = 1/t and use $`(U/u)^{n+2} \le e^{(n+2)Z(U-u)}`$. The weighted fast bound is therefore
+$`K Z^{q+2-k}/a_{\rm eff}`$ with a_eff = 1/2 − kZ = 0.3653. With the derivative majorants of
+`fixed_point.lipschitz_and_forcing` over the ball of lemma S, the operator norm is
 
 ```math
 \lVert T_0\rVert \le \Lambda = 0.1513 ,
@@ -1339,11 +1348,11 @@ $`\lVert b\rVert = Z^{-k}\max_\mu w_{v,\mu}|\beta_\mu|`$. Hence ε := ‖ψ − 
 ```
 
 **Step 2: the backward flow.** If J_D(0.3) = 0, then ψ(0.3) = (0, 0, u) with u = (ψ_S, ψ_C) ∈ ℂ⁵. The C¹ Lohner
-integrator runs backward along the real axis from 0.3 to ξ_a, where the fast modes decay by about $`e^{-106}`$. It starts
-from the hull of B₁ and σ(B₁), with the 7 identity columns as variational columns. The resulting enclosure B ∋ DΦ(y)
-holds for every y in that hull (291 steps, 61 s, max radius of B 2.1×10⁻⁶). By the mean value theorem
-ψ(ξ_a) ∈ B ψ(0.3). In the (p, v, c) variables at ξ_a, with T_a the exact change of variables
-(p = D/ξ, v = S/ξ² − (1 + iμω)D/ξ, c = C) and G = T_a B restricted to the columns of u:
+integrator runs backward along the real axis from 0.3 to ξ_a, where the fast modes decay by about $`e^{-106}`$. It
+starts from the hull of B₁ and σ(B₁), with the 7 identity columns as variational columns. The resulting enclosure B ∋
+DΦ(y) holds for every y in that hull (291 steps, 61 s, max radius of B 2.1×10⁻⁶). By the mean value theorem ψ(ξ_a) ∈ B
+ψ(0.3). In the (p, v, c) variables at ξ_a, with T_a the exact change of variables (p = D/ξ, v = S/ξ² − (1 + iμω)D/ξ, c =
+C) and G = T_a B restricted to the columns of u:
 
 ```math
 (p, c)(Z) = G_{\rm slow}\,u, \qquad \beta = G_{\rm fast}\,u .

@@ -11,19 +11,19 @@ point is being written separately (`solver/proof/fixed_point_M.py`, notes in `pr
 **Status.** M = 1: this code path reproduces Theorem A(M = 1)'s box (§6.1). M = 3: **certified**, assuming Braaksma's
 theorem, on a parallelepiped of outer half-width 10⁻¹⁰ (§6.2). Its start data are proved in the run by the M-harmonic
 start-value lemma `fixed_point_M.start_data_M` (§6.2). M = 5: **not certified by this note's first-order code**. The
-centre is refined (numerical evidence), but the
-four box runs of §7 on the local machine all failed: at h = 3×10⁻¹¹ and 10⁻¹² (twice) the derivative radius grew past
-order one on the arc, and the one run that finished (h = 10⁻¹³) fails the Krawczyk test (margins −13.8, −12.3, +0.36,
-+0.37, −487, −483; `logs/A_M_krawczyk_M5_1e-13.log`). The design change of §7, a second-order chart with C² enclosures,
-is [A_M2.md](A_M2.md): with it M = 5 is **certified** (given the same lemma and Braaksma's theorem; the new code reviewed in
-[A_M2_review.md](A_M2_review.md)) on a curved parallelepiped of outer half-width 10⁻¹⁰ (A_M2.md §6.4). An independent review
-([A_M_review.md](A_M_review.md)) confirms the M = 3 certificate. With lemma 6a run on this certificate's state box
-(ρ₆ₐ = 0.034) and the other lemmas of [A_lemmas_M.md](A_lemmas_M.md), **Theorem A(3) is certified** (A_lemmas_M.md §7).
+centre is refined (numerical evidence), but the four box runs of §7 on the local machine all failed: at h = 3×10⁻¹¹ and
+10⁻¹² (twice) the derivative radius grew past order one on the arc, and the one run that finished (h = 10⁻¹³) fails the
+Krawczyk test (margins −13.8, −12.3, +0.36, +0.37, −487, −483; `logs/A_M_krawczyk_M5_1e-13.log`). The design change of
+§7, a second-order chart with C² enclosures, is [A_M2.md](A_M2.md): with it M = 5 is **certified** (given the same lemma
+and Braaksma's theorem; the new code reviewed in [A_M2_review.md](A_M2_review.md)) on a curved parallelepiped of outer
+half-width 10⁻¹⁰ (A_M2.md §6.4). An independent review ([A_M_review.md](A_M_review.md)) confirms the M = 3 certificate.
+With lemma 6a run on this certificate's state box (ρ₆ₐ = 0.034) and the other lemmas of [A_lemmas_M.md](A_lemmas_M.md),
+**Theorem A(3) is certified** (A_lemmas_M.md §7).
 
 Code: [`solver/proof/certify_M.py`](../solver/proof/certify_M.py) (driver, the Krawczyk test, refinement, controls),
-[`certify_M_lohner.py`](../solver/proof/certify_M_lohner.py) (the runs), [`certify_M_sys.py`](../solver/proof/certify_M_sys.py)
-(the M-harmonic system, path legs, formal series with parameter jets, placeholder start values, self-test). Data and
-logs: `solver/proof/data/A_M_*`, `solver/proof/logs/A_M_*`.
+[`certify_M_lohner.py`](../solver/proof/certify_M_lohner.py) (the runs),
+[`certify_M_sys.py`](../solver/proof/certify_M_sys.py) (the M-harmonic system, path legs, formal series with parameter
+jets, placeholder start values, self-test). Data and logs: `solver/proof/data/A_M_*`, `solver/proof/logs/A_M_*`.
 
 Contents
 
@@ -39,11 +39,11 @@ Contents
 
 ## 1. The function and what is certified
 
-**System.** The truncated inner system of A_certify.md §2 with M harmonics, exactly as
-`solver/inner_stokes/inner_np.py` and `lateral_np.py` integrate it: D, S on the odd harmonics |μ| ≤ M, C on the even
-harmonics |ν| ≤ M + 1, every product projected onto its result's harmonics; n = 3M + 4 complex unknowns (7, 13, 19 for
-M = 1, 3, 5). The profile F = A sin θ + Σ_{ν ≥ 3}(B_ν sin νθ + C_ν cos νθ) enters only the start values; ω = wf·ω∞ enters
-the right-hand side, with ω∞ := 2π/1.64389375 exactly (the codes' convention).
+**System.** The truncated inner system of A_certify.md §2 with M harmonics, exactly as `solver/inner_stokes/inner_np.py`
+and `lateral_np.py` integrate it: D, S on the odd harmonics |μ| ≤ M, C on the even harmonics |ν| ≤ M + 1, every product
+projected onto its result's harmonics; n = 3M + 4 complex unknowns (7, 13, 19 for M = 1, 3, 5). The profile F = A sin θ
++ Σ_{ν ≥ 3}(B_ν sin νθ + C_ν cos νθ) enters only the start values; ω = wf·ω∞ enters the right-hand side, with ω∞ :=
+2π/1.64389375 exactly (the codes' convention).
 
 **Parameters and conditions.** p = (A, wf, B₃, C₃, …, B_M, C_M) ∈ ℝ^{M+1}, and
 
@@ -63,11 +63,11 @@ with y⁺ continued from the start ray along the path below. At M = 1 this is th
 | 3 | 5π/16 | 0.0741 | hier.py's / inner_np.py's start ray and radius (r0_for); the M-harmonic start-value lemma holds there with derivative bounds 6×10⁻¹⁴ |
 | 5 | 5π/16 | 0.0622 | the same; derivative bounds 4×10⁻²⁰, while on 3π/8 they are 5.3 (useless) |
 
-The derivative bounds are those of `fixed_point_M.py`'s table (`solver/proof/lemmas_M_runs/fixed_point_M_table_M3.log` and `_M5.log`, the Cauchy-box |η| divided by the
-Cauchy radius 10⁻³). Up to ρ = 0.2 the path is hier.py's; hier.py stops at ξ₁ = 0.2 on the real axis, this certificate
-continues along the real axis to 0.3, where the outer signal is about 2×10⁴ times larger in absolute terms while the
-state stays of order one (as at M = 1, A_certify.md §5.1). The zero set is the same as at 0.2 if lemma 6a holds at both
-radii; the real leg needs no analyticity beyond the real axis.
+The derivative bounds are those of `fixed_point_M.py`'s table (`solver/proof/lemmas_M_runs/fixed_point_M_table_M3.log`
+and `_M5.log`, the Cauchy-box |η| divided by the Cauchy radius 10⁻³). Up to ρ = 0.2 the path is hier.py's; hier.py stops
+at ξ₁ = 0.2 on the real axis, this certificate continues along the real axis to 0.3, where the outer signal is about
+2×10⁴ times larger in absolute terms while the state stays of order one (as at M = 1, A_certify.md §5.1). The zero set
+is the same as at 0.2 if lemma 6a holds at both radii; the real leg needs no analyticity beyond the real axis.
 
 **What the code proves (the claim, kept separate from the theorem it serves).** Given enclosures of y⁺ and of its
 parameter derivatives at the start point (the start-value lemma), the code proves:
@@ -81,16 +81,17 @@ or anything about M > 5 or the untruncated problem.
 **Assumed facts.**
 
 - Braaksma's 1-summability theorem, for the existence of y⁺ and its asymptotics on its sector (as in Theorem A(M = 1)).
-- The start-value lemma for the M-harmonic system: at M = 1 this is `fixed_point.start_data` (proved, A_certify.md §4.4–4.5).
-  At M ≥ 3 it is `fixed_point_M.start_data_M` (notes in `proof/A_lemmas_M.md` §2; reviewed at M = 3 in
-  `proof/A_M_review.md` §4). certify_M.py imports it when it is importable (next to it after the merge, or
-  from the directory in the environment variable `CERTIFY_M_FPM_DIR`) and records the file's path and SHA-256 in every
-  run; otherwise it falls back to a **non-rigorous placeholder** (the series truncated at its smallest term plus an
-  assumed error ball, `certify_M_sys.placeholder_start`), and a result obtained that way is numerical evidence produced
-  by the certificate's code path, not a certificate. `python3 certify_M.py startcheck M` checks that the lemma's
-  enclosure contains this file's own series (independent code; at M = 3 they agree to 4×10⁻⁷⁶).
+- The start-value lemma for the M-harmonic system: at M = 1 this is `fixed_point.start_data` (proved, A_certify.md
+  §4.4–4.5). At M ≥ 3 it is `fixed_point_M.start_data_M` (notes in `proof/A_lemmas_M.md` §2; reviewed at M = 3 in
+  `proof/A_M_review.md` §4). certify_M.py imports it when it is importable (next to it after the merge, or from the
+  directory in the environment variable `CERTIFY_M_FPM_DIR`) and records the file's path and SHA-256 in every run;
+  otherwise it falls back to a **non-rigorous placeholder** (the series truncated at its smallest term plus an assumed
+  error ball, `certify_M_sys.placeholder_start`), and a result obtained that way is numerical evidence produced by the
+  certificate's code path, not a certificate. `python3 certify_M.py startcheck M` checks that the lemma's enclosure
+  contains this file's own series (independent code; at M = 3 they agree to 4×10⁻⁷⁶).
 - The correctness of the code: python-flint 0.9 (arb/acb), validated_int.py's Lohner step (reviewed,
-  [A_review.md](A_review.md)), and the new files above (reviewed with the M = 3 certificate, [A_M_review.md](A_M_review.md)).
+  [A_review.md](A_review.md)), and the new files above (reviewed with the M = 3 certificate,
+  [A_M_review.md](A_M_review.md)).
 
 ## 2. Design: the Schur-corrected Krawczyk test in a tilted box
 
@@ -140,11 +141,11 @@ Y = \begin{pmatrix} S^{-1} & -S^{-1}L \\ 0 & (\partial_{p_H} g_H)^{-1} \end{pmat
 S = \partial_o g_o - L\,\partial_o g_H, \quad L = \partial_H g_o\,(\partial_H g_H)^{-1} ,
 ```
 
-  so the outer rows of Y g are S⁻¹(g_o − L g_H), the Schur-corrected outer condition (hier.py's correction
-  r_l − K_lH K_HH⁻¹ r_H), and the inner rows are the interval Newton step for the higher-harmonic unknowns. The de-mixing
-  of hier.py (multiplication by e^{−Π} and the K′ normalizations) is a fixed invertible linear map of the conditions;
-  the Krawczyk test is invariant under such maps (they are absorbed into Y), so posing the test on the raw J_ν with
-  this Y is posing it on the de-mixed, Schur-corrected conditions.
+  so the outer rows of Y g are S⁻¹(g_o − L g_H), the Schur-corrected outer condition (hier.py's correction r_l − K_lH
+  K_HH⁻¹ r_H), and the inner rows are the interval Newton step for the higher-harmonic unknowns. The de-mixing of
+  hier.py (multiplication by e^{−Π} and the K′ normalizations) is a fixed invertible linear map of the conditions; the
+  Krawczyk test is invariant under such maps (they are absorbed into Y), so posing the test on the raw J_ν with this Y
+  is posing it on the de-mixed, Schur-corrected conditions.
 - **No hull before the cancellation.** The validated integration delivers the final state and the derivative columns
   ∂y/∂x_k as Lohner sets c + Qq (Q an exact float matrix, q a ball vector). Y g(p̂) and Y Dg̃(X) are evaluated as
   (Yℓ)c + ((Yℓ)Q)q, where ℓ is the real matrix of the jump functionals: the leakage cancels in the point matrix Yℓ
@@ -158,8 +159,9 @@ K(X) = -\,Y\,\tilde g(0) + \big(I - Y\,D\tilde g(X)\big)\,X \subset \mathrm{int}
 \;\Rightarrow\; \tilde g \text{ has exactly one zero in } X, \text{ and } D\tilde g \text{ is non-singular there}
 ```
 
-(Krawczyk 1969; Moore 1977; Neumaier, *Interval Methods for Systems of Equations*, 1990; as in A_certify.md §5.1), hence g has exactly one zero in
-P = p̂ + T X, and it is simple (T is invertible). The zero is reported in p-coordinates as p̂ + T·K(X).
+(Krawczyk 1969; Moore 1977; Neumaier, *Interval Methods for Systems of Equations*, 1990; as in A_certify.md §5.1), hence
+g has exactly one zero in P = p̂ + T X, and it is simple (T is invertible). The zero is reported in p-coordinates as p̂
++ T·K(X).
 
 **Why this is "inner interval Newton, then the outer 2×2".** The inner rows of K are the interval Newton operator for
 the higher-harmonic unknowns over the whole box (they enclose x_H at the zeros of g_H for every outer point), the outer
@@ -185,10 +187,18 @@ third order in h and the Jacobian is enclosed in mean value form; that is not at
 |x_o − x_o*| ≪ h and the inner coordinates to ≪ w. hier.py's zeros are good to about 2×10⁻¹¹ (the spread between two
 solves), far from the 10⁻¹⁶–10⁻²⁰ the inner coordinates need. The centre is refined by Newton steps from
 `certify_M_lohner.numerics_run`, a plain Taylor integrator at 256 bits (order 30, steps from the Taylor coefficients and
-‖A₀‖h ≤ 2, and from the Taylor coefficients of the derivative columns; non-rigorous, and it need not be: any centre is allowed, the test is what is rigorous). (A first version took its steps from the trajectory alone, which is a slow solution: 98 steps for the whole path at M = 3. Its Dg was then accurate to only about 10⁻⁹ relative, because the derivative columns carry the large Stokes-switched fast components, and with the 10⁶-fold cancellation in the Schur complement the outer Newton steps converged only linearly, by a factor of about 80 per step; `logs/A_M_refine_M3_a.log`. A second version still accumulated t in double precision, so every step restarted the series about 10⁻¹⁶ off the true time; the Stokes switching amplifies such slow-direction errors by about 10⁷ at M = 3, which left a noise floor of 1.4×10⁻¹⁰ in J₃ (10⁻¹⁷ in B₃) and stalled the Newton iteration at 3–4×10⁻¹³ in the outer coordinates; `logs/A_M_refine_M3_b.log`. The steps now lie on the exact grid 2⁻⁴⁰ℤ, as the rigorous integrator's lie on 2⁻³⁰ℤ.) The steps alternate:
-a Newton step in the higher harmonics alone at fixed (A, wf), then a full Newton step. (A full step from an untuned
-centre would leak the inner quadratic error into the outer coordinates through L.) The last refinement also gives the
-tilt C (from its Dg).
+‖A₀‖h ≤ 2, and from the Taylor coefficients of the derivative columns; non-rigorous, and it need not be: any centre is
+allowed, the test is what is rigorous). (A first version took its steps from the trajectory alone, which is a slow
+solution: 98 steps for the whole path at M = 3. Its Dg was then accurate to only about 10⁻⁹ relative, because the
+derivative columns carry the large Stokes-switched fast components, and with the 10⁶-fold cancellation in the Schur
+complement the outer Newton steps converged only linearly, by a factor of about 80 per step; `logs/A_M_refine_M3_a.log`.
+A second version still accumulated t in double precision, so every step restarted the series about 10⁻¹⁶ off the true
+time; the Stokes switching amplifies such slow-direction errors by about 10⁷ at M = 3, which left a noise floor of
+1.4×10⁻¹⁰ in J₃ (10⁻¹⁷ in B₃) and stalled the Newton iteration at 3–4×10⁻¹³ in the outer coordinates;
+`logs/A_M_refine_M3_b.log`. The steps now lie on the exact grid 2⁻⁴⁰ℤ, as the rigorous integrator's lie on 2⁻³⁰ℤ.) The
+steps alternate: a Newton step in the higher harmonics alone at fixed (A, wf), then a full Newton step. (A full step
+from an untuned centre would leak the inner quadratic error into the outer coordinates through L.) The last refinement
+also gives the tilt C (from its Dg).
 
 At M = 5 the higher-harmonic Newton step at ξ₁ = 0.3 converges only linearly at first: the harmonic-5 state at ξ₁
 changes by about 3×10¹⁴ per unit of B₅ (the singular values of Dg_HH), so a step of 4.6×10⁻¹⁶ in B₅ is 15% of its
@@ -221,7 +231,12 @@ All runs use `validated_int.Lohner` (A_certify.md §9.1) through `certify_M_lohn
   (λh)^{NJ+1}/(NJ+1)!, far below the width the parameter box gives it. M = 1 uses N = NJ = 24 (validated_int's
   choice); M ≥ 3 uses N = 20, NJ = 12.
 
-**Checkpoints.** A box run saves its exact Lohner sets, the leg, t and the step size about every ten minutes and at the end of each leg (`data/...json.ckpt`, written atomically) and resumes from them when restarted with the same parameters (a key of M, p̂, C, h, w, the path, the orders and the start-data source must match). A resumed run continues from the saved balls, so its result is an enclosure; on a test path it agreed with an uninterrupted run in every midpoint and radius. Background commands on the cloud machine are stopped after two hours, so the long runs are relaunched until they finish.
+**Checkpoints.** A box run saves its exact Lohner sets, the leg, t and the step size about every ten minutes and at the
+end of each leg (`data/...json.ckpt`, written atomically) and resumes from them when restarted with the same parameters
+(a key of M, p̂, C, h, w, the path, the orders and the start-data source must match). A resumed run continues from the
+saved balls, so its result is an enclosure; on a test path it agreed with an uninterrupted run in every midpoint and
+radius. Background commands on the cloud machine are stopped after two hours, so the long runs are relaunched until they
+finish.
 
 At M = 1 one step of LohnerM and one step of validated_int.Lohner from the same set give identical midpoints and radii
 (`certify_M_sys.py selftest`). One step costs about 1.5 s at M = 5 on an idle core (python-flint; 4–13 s on the shared
@@ -262,9 +277,9 @@ of Theorem A(M = 1) (A_certify.md §12.6); `--mutate=m1ref` shifts the reference
 
 ## 5. Controls, written down before the runs
 
-Every check below has a runnable mutation, with the verdict it must give. The Krawczyk controls follow A_certify.md §9.5:
-they mutate the function or plant a zero, never an enclosure alone (a wrong J(X) can make the test pass or fail either
-way), except C7, which widens g(p̂) and must make it fail.
+Every check below has a runnable mutation, with the verdict it must give. The Krawczyk controls follow A_certify.md
+§9.5: they mutate the function or plant a zero, never an enclosure alone (a wrong J(X) can make the test pass or fail
+either way), except C7, which widens g(p̂) and must make it fail.
 
 | check | control | how to run | expected |
 |---|---|---|---|
@@ -309,9 +324,12 @@ Dg̃(X) unchanged.
 
 The enclosure lies inside Theorem A(M = 1)'s (endpoints rounded outward). The test here is posed on g = J_D without κ
 and with Y from the box run's own column midpoints, so the agreement checks the generic assembly, the tilted-box code
-with an empty inner block, and LohnerM against validated_int. The independent assembly `certify_M_recheck.py` (mpmath interval arithmetic, its own jump functionals and its own preconditioner, sharing only the saved Lohner sets) gives the same verdict and margins (0.863, 0.976) and the enclosure A ∈ [2.5421480475960, 2.5421480476371]. With Theorem A's A-interval shifted by 10⁻¹¹
-(`--mutate=m1ref`) the check reports NOT REPRODUCED. All M = 1 controls give their expected verdict
-(`logs/A_M_controls_M1.log`); C1 and C2 have absolute margins −59, −22 and −2.0, −0.35, the same as A_certify.md §9.5.
+with an empty inner block, and LohnerM against validated_int. The independent assembly `certify_M_recheck.py` (mpmath
+interval arithmetic, its own jump functionals and its own preconditioner, sharing only the saved Lohner sets) gives the
+same verdict and margins (0.863, 0.976) and the enclosure A ∈ [2.5421480475960, 2.5421480476371]. With Theorem A's
+A-interval shifted by 10⁻¹¹ (`--mutate=m1ref`) the check reports NOT REPRODUCED. All M = 1 controls give their expected
+verdict (`logs/A_M_controls_M1.log`); C1 and C2 have absolute margins −59, −22 and −2.0, −0.35, the same as A_certify.md
+§9.5.
 
 ### 6.2 M = 3: certified (given the M-harmonic start-value lemma)
 
@@ -325,19 +343,18 @@ with an empty inner block, and LohnerM against validated_int. The independent as
 4.7×10⁷.
 
 **The run** (`data/A_M_box_M3_1e-10.json`, log `logs/A_M_box_M3_1e-10.log`): h = 10⁻¹⁰, w = 4×10⁻¹⁶, start data from
-`fixed_point_M.start_data_M` (SHA-256 prefix 1f1945fa8089f4b1; the box is regenerated with that file, raw `I1159-mm5/step5-MC`,
-3f4e3a91e), 955 + 552 + 72 steps (the first run of this box took 55 minutes of run time at load about 20, in one
-uninterrupted run; the regenerated run took 3.4 minutes on the Mac, its log).
+`fixed_point_M.start_data_M` (SHA-256 prefix 1f1945fa8089f4b1; the box is regenerated with that file, raw
+`I1159-mm5/step5-MC`, 3f4e3a91e), 955 + 552 + 72 steps (the first run of this box took 55 minutes of run time at load
+about 20, in one uninterrupted run; the regenerated run took 3.4 minutes on the Mac, its log).
 
-**The test** (`python3 certify_M.py krawczyk --box=data/A_M_box_M3_1e-10.json --hier`, `logs/A_M_krawczyk_M3_1e-10.log`):
-K(X) ⊂ int X on the run's whole box, relative margins 0.995, 0.997, 0.778, 0.778; radius of g(p̂) 1.7×10⁻¹⁶, largest
-radius in Y Dg̃(X) 0.23.
+**The test** (`python3 certify_M.py krawczyk --box=data/A_M_box_M3_1e-10.json --hier`,
+`logs/A_M_krawczyk_M3_1e-10.log`): K(X) ⊂ int X on the run's whole box, relative margins 0.995, 0.997, 0.778, 0.778;
+radius of g(p̂) 1.7×10⁻¹⁶, largest radius in Y Dg̃(X) 0.23.
 
 > **Certified** (given the start-value lemma `fixed_point_M.start_data_M` and Braaksma's theorem; trusted code
-> certify_M*.py, validated_int.py and python-flint 0.9; the new files reviewed in [A_M_review.md](A_M_review.md)): the D-jump function g of §1 at
-> M = 3 has exactly one zero in the parallelepiped
-> P = p̂ + T·([−10⁻¹⁰, 10⁻¹⁰]² × [−4×10⁻¹⁶, 4×10⁻¹⁶]²), and its Jacobian is non-singular there. The zero lies in
-> (endpoints rounded outward):
+> certify_M*.py, validated_int.py and python-flint 0.9; the new files reviewed in [A_M_review.md](A_M_review.md)): the
+> D-jump function g of §1 at M = 3 has exactly one zero in the parallelepiped P = p̂ + T·([−10⁻¹⁰, 10⁻¹⁰]² × [−4×10⁻¹⁶,
+> 4×10⁻¹⁶]²), and its Jacobian is non-singular there. The zero lies in (endpoints rounded outward):
 >
 > A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01560309485803],
 > B₃ ∈ [0.144419478469929, 0.144419478470225], C₃ ∈ [0.0110874258881082, 0.0110874258881252].
@@ -373,16 +390,16 @@ is of the kind A_lemmas_M.md §6 assumes, and all (M + 1)/2 complex D-jumps are 
 
 **The first run** (h = 10⁻⁹, w = 10⁻¹⁶; `data/A_M_box_M3_1e-9.json`, `logs/A_M_krawczyk_M3_1e-9.log`,
 `logs/A_M_controls_M3_1e-9.log`, `logs/A_M_hier_M3_1e-9.log`, `logs/A_M_recheck_M3_1e-9.log`). It was centred at
-`data/A_M_refine_M3_a.json`'s `p_out` (step 5's `c1box_1e-9` rebuilds it with that centre). On its own box the outer rows
-pass (0.946, 0.971) but the inner rows fail (|K_z| ≈ 89 w): the outer columns' enclosure excess in the J₃ components
-reaches 30–60 at ξ₁ (interval excess in slow harmonic-3 directions is amplified by the Stokes switching on the real leg),
-so the inner rows of Y Dg̃(X) have radii 3–6×10⁻⁶ in the outer columns. Since Dg̃(X) encloses the Jacobian on every sub-box, the test passes on outer half-widths
-up to 9.7×10⁻¹² (inner widths kept; margins 0.918, 0.966, 0.100, 0.057), a box contained in the one above. On that
-sub-box C6 did not give its expected verdict (its planted inner shift w/4 exceeded the clean inner margins); this is
-recorded, not changed, and is why C6b (CAPD's rule, half the clean margins) was added. The run at h = 10⁻¹⁰ removes
-the problem the way the scale estimate of §2 says it should: the excess scales with the run's box (the derivative
-radius in the progress lines at step 50 of the real leg is 2.78×10¹ in the first run's log and 2.78 in this one's), while
-w is four times larger.
+`data/A_M_refine_M3_a.json`'s `p_out` (step 5's `c1box_1e-9` rebuilds it with that centre). On its own box the outer
+rows pass (0.946, 0.971) but the inner rows fail (|K_z| ≈ 89 w): the outer columns' enclosure excess in the J₃
+components reaches 30–60 at ξ₁ (interval excess in slow harmonic-3 directions is amplified by the Stokes switching on
+the real leg), so the inner rows of Y Dg̃(X) have radii 3–6×10⁻⁶ in the outer columns. Since Dg̃(X) encloses the
+Jacobian on every sub-box, the test passes on outer half-widths up to 9.7×10⁻¹² (inner widths kept; margins 0.918,
+0.966, 0.100, 0.057), a box contained in the one above. On that sub-box C6 did not give its expected verdict (its
+planted inner shift w/4 exceeded the clean inner margins); this is recorded, not changed, and is why C6b (CAPD's rule,
+half the clean margins) was added. The run at h = 10⁻¹⁰ removes the problem the way the scale estimate of §2 says it
+should: the excess scales with the run's box (the derivative radius in the progress lines at step 50 of the real leg is
+2.78×10¹ in the first run's log and 2.78 in this one's), while w is four times larger.
 
 #### The start data against the stored runs of the start-value lemma
 
@@ -457,8 +474,8 @@ can use.
 **Structure** (`logs/A_M_plan_M5_it0.log`): outer Schur complement S with singular values 0.383 and 0.204; Dg_HH with
 singular values 3.2×10¹⁴ (twice, harmonic 5) and 1.07×10⁷ (twice, harmonic 3); raw outer block up to 6.9×10¹⁰; leakage
 at most 0.18; condition of Dg 1.6×10¹⁵. `plan` forms S exactly, through `la.py` (arb): the float64 value this log held
-before, 5.45 and 0.248, was rounding noise (S is a difference of numbers up to 7×10¹⁰ that comes out near 0.4) and changed
-with the BLAS kernel.
+before, 5.45 and 0.248, was rounding noise (S is a difference of numbers up to 7×10¹⁰ that comes out near 0.4) and
+changed with the BLAS kernel.
 
 **The pilot** (`logs/A_M_pilot_M5.log`, `data/A_M_pilot_M5.json`): the box run at h = 10⁻¹², w = (10⁻¹⁸, 10⁻²²),
 stopped after 40 steps (ray t = 0.0059): 147 s including the start data at load about 4, state radius 5.9×10⁻¹⁴,
@@ -467,15 +484,15 @@ r₀ = 0.0741; the ray from r₀ = 0.0622 is longer in step count by about (0.07
 low load and more at the usual load of 15–25. Following the coordinator's rule for runs of hours, the M = 5 box runs are
 the local-machine task of §7; none was run here.
 
-**What decides the box at M = 5** (scale estimates, not measured). The inner rows for (B₅, C₅) need
-w₅ > |(Y Dg̃(X))_{z₅,o}|·h; that entry is the enclosure excess of the outer columns in the J₅ components divided by
-about 3×10¹⁴, and at M = 3 the corresponding excess grew in proportion to the run's outer width (§6.2). Against that, the
-state's width over the box is about 3×10¹⁴·w₅ from the harmonic-5 coordinates alone, which must stay well below the
-0.1% a C¹ family integration tolerates (AGENTS.md). Since the M = 5 growth factors are unknown, §7 runs four (h, w)
-pairs in parallel. hier.py's two M = 5 solves (`HIER[5]` in certify_M.py) lie 1.8×10⁻¹¹ and 9×10⁻¹³ from the refined
-centre in A, so statement (a) of the hier.py check (inside the hull of P) can hold for both only on a box with
-h ≥ 2×10⁻¹¹; on the smaller boxes only statement (b) (agreement within 3× hier's spread) is meaningful, and
-`krawczyk --hier` exits non-zero there because of (a).
+**What decides the box at M = 5** (scale estimates, not measured). The inner rows for (B₅, C₅) need w₅ > |(Y
+Dg̃(X))_{z₅,o}|·h; that entry is the enclosure excess of the outer columns in the J₅ components divided by about 3×10¹⁴,
+and at M = 3 the corresponding excess grew in proportion to the run's outer width (§6.2). Against that, the state's
+width over the box is about 3×10¹⁴·w₅ from the harmonic-5 coordinates alone, which must stay well below the 0.1% a C¹
+family integration tolerates (AGENTS.md). Since the M = 5 growth factors are unknown, §7 runs four (h, w) pairs in
+parallel. hier.py's two M = 5 solves (`HIER[5]` in certify_M.py) lie 1.8×10⁻¹¹ and 9×10⁻¹³ from the refined centre in A,
+so statement (a) of the hier.py check (inside the hull of P) can hold for both only on a box with h ≥ 2×10⁻¹¹; on the
+smaller boxes only statement (b) (agreement within 3× hier's spread) is meaningful, and `krawczyk --hier` exits non-zero
+there because of (a).
 
 ## 7. Cost, and a proposed task for the local machine
 
@@ -579,10 +596,10 @@ passes on the Mac.
 
 **The plan logs and the refine logs.** The audit read these nine logs as having no recorded command. Each command is
 recoverable: `refine` takes its start from the first `p_in` of the file's `history` (`--p=`) with the recorded
-`--iters`, `--modes` and `--mixed`, and `plan` takes the stored centre. A rerun uses a new `--tag`, so the centres, which
-are inputs, stay as they are (`step5_inventory.py`'s `refine_test` runs the same commands under the tags `s5a`–`s5d`).
-Rerun at main 640c3ee6 on x86-64 Linux (python-flint 0.9.0), one process each, and for the refine logs also by the
-step-5 run F3 on a second machine (same text):
+`--iters`, `--modes` and `--mixed`, and `plan` takes the stored centre. A rerun uses a new `--tag`, so the centres,
+which are inputs, stay as they are (`step5_inventory.py`'s `refine_test` runs the same commands under the tags
+`s5a`–`s5d`). Rerun at main 640c3ee6 on x86-64 Linux (python-flint 0.9.0), one process each, and for the refine logs
+also by the step-5 run F3 on a second machine (same text):
 
 | file | command | rerun |
 |---|---|---|
@@ -595,8 +612,8 @@ step-5 run F3 on a second machine (same text):
 | `logs/A_M_refine_M5_c.log` | `refine 5 --iters=2 --modes=full,full --mixed --p=<first p_in>` (above) | equal |
 | `logs/A_M_refine_M5_d.log` | `refine 5 --iters=1 --modes=full --mixed --p=<first p_in>` | equal |
 
-The `_stdout.log` files of M3_c and M5_a–d are equal too, and the reruns' JSON equals each stored centre except that main
-writes three more keys (`mixed`, `g_mixed`, `full_step_xi1`) in the files made without `--mixed`; no shared value
+The `_stdout.log` files of M3_c and M5_a–d are equal too, and the reruns' JSON equals each stored centre except that
+main writes three more keys (`mixed`, `g_mixed`, `full_step_xi1`) in the files made without `--mixed`; no shared value
 differs. The two b3 logs of `B3_borel.md` are in the table at the end of its §5.3.
 
 ## 9. Proposed text for README.md, PROOF.md and A_certify.md
@@ -615,12 +632,13 @@ parallelepiped of outer half-width 10⁻¹⁰, with A ∈ [2.72647588563034, 2.7
 its hypotheses H2 (the 6b₁ covering) and H3 (lemma 6a(3) on this run's state box) are discharged. M = 5 is not
 certified yet: its box runs are a queued local-machine task (A_M.md §7)."
 
-**A_certify.md §7 ("From M = 1 to M = 5"), a closing line:** "Done at M = 3 in [A_M.md](A_M.md): the de-mixing and the Schur
-correction are a choice of preconditioner, the inner unknowns are measured from the linearized zero manifold, and one
-Krawczyk test on the whole system does what the nested test would. Multiprecision is needed for the preconditioner
+**A_certify.md §7 ("From M = 1 to M = 5"), a closing line:** "Done at M = 3 in [A_M.md](A_M.md): the de-mixing and the
+Schur correction are a choice of preconditioner, the inner unknowns are measured from the linearized zero manifold, and
+one Krawczyk test on the whole system does what the nested test would. Multiprecision is needed for the preconditioner
 (condition about 10⁷ at M = 3 in raw jump units) but not for the integration, which runs at 256 bits as at M = 1."
 
-**README, where the M = 3 and M = 5 zeros are quoted (the selection-rule section):** "At M = 3 the zero is certified (computer-assisted, given the M-harmonic start-value lemma; proof/A_M.md §6.2):
-A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01560309485803]. hier.py's and nested.py's
-zeros agree with it to within their own spread (at most 1.2×10⁻¹¹). At M = 5 the zero is numerical evidence (hier.py,
-refined by Newton steps in proof/A_M.md §6.3); its certificate runs are queued."
+**README, where the M = 3 and M = 5 zeros are quoted (the selection-rule section):** "At M = 3 the zero is certified
+(computer-assisted, given the M-harmonic start-value lemma; proof/A_M.md §6.2):
+A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01560309485803]. hier.py's and nested.py's zeros
+agree with it to within their own spread (at most 1.2×10⁻¹¹). At M = 5 the zero is numerical evidence (hier.py, refined
+by Newton steps in proof/A_M.md §6.3); its certificate runs are queued."
