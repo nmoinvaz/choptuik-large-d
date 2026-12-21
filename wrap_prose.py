@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-wrap over-long prose lines of the markdown notes at 120 characters (AGENTS.md, "Writing").
 
-    python3 wrap_prose.py [--write] [--width 120] FILE ...        default: notes/*.md
+    python3 wrap_prose.py [--write] [--width 120] FILE ...        default: the markdown of DOCS
     python3 wrap_prose.py --since REV [--mutate=long] [FILE ...]
 
 Without --write it lists every prose line over the width and exits 1 if there is one. With --write it re-wraps only
@@ -23,6 +23,8 @@ import sys
 import textwrap
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+DOCS = ("*.md", "notes/*.md", "proof/*.md", "lean/*.md", "solver/**/*.md")
+GENERATED = {"FINDINGS.md"}   # make_findings.py writes it
 SPAN = re.compile(r"\$`.*?`\$|`[^`\n]*`|\[[^\]\n]*\]\([^)\n]*\)")   # math, code, links stay on one line
 ITEM = re.compile(r"^(\s*)([-*]|\d+\.)\s+")
 NB = "\x00"
@@ -114,7 +116,8 @@ def main():
     rev = None
     if "--since" in args:
         i = args.index("--since"); rev = args[i + 1]; del args[i:i + 2]
-    files = [a for a in args if not a.startswith("--")] or sorted(glob.glob(os.path.join(ROOT, "notes", "*.md")))
+    files = [a for a in args if not a.startswith("--")] or sorted({f for g in DOCS for f in glob.glob(os.path.join(ROOT, g), recursive=True)
+                                                          if os.path.relpath(f, ROOT) not in GENERATED})
     if rev is not None:
         out = grown(files, width, rev, mutate="--mutate=long" in args)
         for rel, before, now in out:
