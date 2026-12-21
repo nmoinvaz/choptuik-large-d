@@ -24,12 +24,12 @@
 The inner solution is the formal series truncated at N terms (mpmath, the M = 1 zero x^ of proof/A_certify.md), which
 on |z| <= 0.012 is within e^{-1/(2|z|)} ~ 1e-18 of the lateral sum: adequate for an assessment. --M=3 and --M=5 use
 the M-harmonic model (b5_system.set_M) at Theorem A(M)'s centre p^ (proof/A_M.md 6.2, proof/A_M2.md 6.4) in every
-command.
+command; --M=7 uses it at the uncertified chart centre of data/A_M2_chart_M7.json.
 
     python3 b5_numeric.py lip [--Z=0.008] [--kappa=0.2] [--M=1]
     python3 b5_numeric.py residual [--mutate=offsol] [--M=1]
     python3 b5_numeric.py sizes [--Z=0.008] [--kappa=0.2] [--M=1]
-    python3 b5_numeric.py zmax [--M=1|3|5] [--kappas=0.3] [--nr=6] [--na=9] [--ref=zmax_M1.json] [--json=out.json]
+    python3 b5_numeric.py zmax [--M=1|3|5|7] [--kappas=0.3] [--nr=6] [--na=9] [--ref=zmax_M1.json] [--json=out.json]
                                [--mutate=jac|drop|trunc]
         --ref: a zmax run at M = 1 on the same grid, for the ratio Z_max(M)/Z_max(1) and the implied ln n0(M)
 """
@@ -46,12 +46,16 @@ from series_arb import SeriesArb  # noqa: E402
 from flint import acb, arb, ctx  # noqa: E402
 
 A_STAR, WF_STAR = "2.5421480475", "0.7769940136"
-# the parameter point of each M: Theorem A(1)'s zero (proof/A_certify.md), Theorem A(3)'s centre (proof/A_M.md 6.2) and
-# Theorem A(5)'s centre p^ of data/A_M2_chart_M5.json (proof/A_M2.md 6.4), rounded to 18 digits
+# the parameter point of each M: Theorem A(1)'s zero (proof/A_certify.md), Theorem A(3)'s centre (proof/A_M.md 6.2),
+# Theorem A(5)'s centre p^ of data/A_M2_chart_M5.json (proof/A_M2.md 6.4), and at M = 7 the chart centre p of
+# data/A_M2_chart_M7.json (data/M7_zero_mp.json's zero, max|g| 3e-60), which is not a certified zero; rounded to 18 digits
 CENTRES = {1: [A_STAR, WF_STAR],
            3: ["2.72647588563088004", "1.01560309485773330", "0.144419478470076894", "0.0110874258881167086"],
            5: ["2.71857918921174241", "0.999228403206567783", "0.149203574911447506", "0.0147190524902513529",
-               "0.00840534690576166107", "0.00147034518159157803"]}
+               "0.00840534690576166107", "0.00147034518159157803"],
+           7: ["2.71923774123696315", "1.00002556319903343", "0.148980081765815358", "0.0147709109019161642",
+               "0.00842441670924801111", "0.00151122567855477607", "0.000474221876922253351",
+               "0.000121684325435763527"]}
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 M = int(OPTS.get("M", "1"))
 if M not in CENTRES:
@@ -291,10 +295,12 @@ Z_WORK1 = 0.0085                    # B(1)'s working radius (proof/B5_inner.md 5
 REST1, MARGIN1, KAPPA1 = math.log(1.481 * (39861 + 38849)), 89.75 - 76.942, 0.6
 FORECAST_Q = (3.529, 4.306, 5.774)  # proof/B3_scope.md 4: |3 + 2 s_mu|, Perron root, largest entry, M = 3 over M = 1
 # lemma S(M)'s R+, the certified one first: over B5(1)'s complex box at M = 1 (proof/B5_inner.md 5.4), over the real box
-# x^ +- 1e-6 at M = 3 and 5 (proof/A_lemmas_M.md 3.3), and at M = 3 extrapolated to contraction 1 (proof/B3_scope.md 4)
+# x^ +- 1e-6 at M = 3 and 5 (proof/A_lemmas_M.md 3.3), and at M = 3 extrapolated to contraction 1 (proof/B3_scope.md 4).
+# None is certified at M = 7, so the working Z there is not capped and no smallest ln n0 over kappa is given
 RP = {1: {"certified 0.14^2": 0.14 ** 2},
       3: {"certified 0.1^2": 0.01, "extrapolated 0.1077^2": 0.1077 ** 2},
-      5: {"certified 0.08^2": 0.0064}}
+      5: {"certified 0.08^2": 0.0064},
+      7: {}}
 
 
 def perron(L, tol=1e-12, itmax=200000):
@@ -531,17 +537,21 @@ def zmax_cmd():
                 zt = zcross(cx, kap, target=rho1)["a"]["Z"]
                 u = zt * math.cos(kap)
                 cov = {tag: rp * math.sin(math.pi / 4 - kap) for tag, rp in RP[M].items()}
-                cert = next(iter(RP[M]))
-                zu = min(zt, cov[cert])                      # limit (b) or lemma S's coverage (a), the smaller
-                uu = zu * math.cos(kap)
+                cert = next(iter(RP[M]), None)
                 d = dict(zmax1=z1, ratio=zm / z1, q=q, z_work=zt, u_star=u, ln_n0=chain(u), domain=KAPPA1 / u,
-                         coverage=cov, covered=bool(cov[cert] >= zt), z_use=zu, ln_n0_use=chain(uu))
-                print(f"kappa = {kap}: Z_max(1) = {z1:.6g}, Z_max({M}) = {zm:.6g}, ratio {zm / z1:.4f}, factor {q:.3f}; "
-                      f"working Z (sampled root {rho1:.4f}) {zt:.6g}, u* = {u:.6g}, 1/(2u*) = {1 / (2 * u):.1f}, "
-                      f"ln n0 ~ {chain(u):.1f}; kappa1/(Z cos kappa) = {KAPPA1 / u:.1f}; lemma S({M})'s coverage "
-                      + ", ".join(f"{v:.5f} at R+ = {t}" for t, v in cov.items())
-                      + f" ({'covers' if d['covered'] else 'does NOT cover'} the working Z at R+ = {cert}; with the "
-                      f"smaller of the two, Z = {zu:.6g}, ln n0 ~ {chain(uu):.1f})")
+                         coverage=cov)
+                line = (f"kappa = {kap}: Z_max(1) = {z1:.6g}, Z_max({M}) = {zm:.6g}, ratio {zm / z1:.4f}, factor "
+                        f"{q:.3f}; working Z (sampled root {rho1:.4f}) {zt:.6g}, u* = {u:.6g}, 1/(2u*) = "
+                        f"{1 / (2 * u):.1f}, ln n0 ~ {chain(u):.1f}; kappa1/(Z cos kappa) = {KAPPA1 / u:.1f}; ")
+                if cert is None:
+                    print(line + f"lemma S({M})'s coverage: none certified, so no cap on the working Z")
+                else:
+                    zu = min(zt, cov[cert])                  # limit (b) or lemma S's coverage (a), the smaller
+                    uu = zu * math.cos(kap)
+                    d.update(covered=bool(cov[cert] >= zt), z_use=zu, ln_n0_use=chain(uu))
+                    print(line + f"lemma S({M})'s coverage " + ", ".join(f"{v:.5f} at R+ = {t}" for t, v in cov.items())
+                          + f" ({'covers' if d['covered'] else 'does NOT cover'} the working Z at R+ = {cert}; with "
+                          f"the smaller of the two, Z = {zu:.6g}, ln n0 ~ {chain(uu):.1f})")
                 if kap == 0.3 and rk:
                     zw = zm * Z_WORK1 / z1
                     uw = zw * math.cos(kap)
@@ -555,13 +565,15 @@ def zmax_cmd():
                           f"1/(2u*) = {1 / (2 * uw):.1f}, (1 - mu_+) ln u* = {(1 - mu_plus) * math.log(uw):.2f}, "
                           f"ln n0 ~ {chain(uw):.1f} (mu_+ = {mu_plus:.5f}; REST {REST1:.3f}, B7's margin {MARGIN1:.3f} "
                           f"at M = 1's values); kappa1/(Z cos kappa) = {KAPPA1 / uw:.1f}")
-                if best is None or d["ln_n0_use"] < best[1]["ln_n0_use"]:
+                if cert is not None and (best is None or d["ln_n0_use"] < best[1]["ln_n0_use"]):
                     best = (kap, d)
                 res["vs_M1"][str(kap)] = d
             if best:
                 print(f"smallest ln n0 over the scan, Z the smaller of limit (b) and lemma S({M})'s certified coverage: "
                       f"{best[1]['ln_n0_use']:.1f} at kappa = {best[0]} (Z = {best[1]['z_use']:.6g})")
                 res["best_kappa"] = best[0]
+            elif not RP[M]:
+                print(f"no smallest ln n0 over kappa: lemma S({M})'s coverage is not certified")
     checks = {k: bool(v) for k, v in checks.items()}
     allok = all(checks.values())
     res["checks"], res["seconds"] = checks, time.time() - t0
