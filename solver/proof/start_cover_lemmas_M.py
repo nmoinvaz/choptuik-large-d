@@ -3,7 +3,7 @@
 Theorem A(M) cites use step (i) (proof/A_lemmas_M.md 2), and is each use proved on a set that contains what the run
 needs? The counterpart, for the lemmas, of start_cover_M2.py (the point certificate's start data, hypothesis (H0)).
 
-The uses, read off the two lemma scripts (M = 3 and 5 alike):
+The uses, read off the two lemma scripts (M = 3, 5 and 7 alike):
   [1] lemma 6b_1, the start set at s0 = rho0 e^{-3 i pi/4} (lemma6b1_cover_M.start_data_u, C^1 mode): the old sector
       lemma (fixed_point_M.run_M on the rays |arg xi - 3pi/8| <= 0.2, |xi| <= START_R0[M], diag splitting) at the
       covering's centre c and on the complex box c +- (h + 1e-3), imaginary parts +- 1e-3. start_data_u raises unless
@@ -18,8 +18,21 @@ The uses, read off the two lemma scripts (M = 3 and 5 alike):
       stored zero x^. The script runs both and exits unless they hold and unless its input box x +- h lies inside
       (its "inside" test), so this use is PROVED IN THE RUN. It does not use the old sector lemma.
 
-The stored runs (RUNS below) are those proof/A_lemmas_M.md cites for Theorem A(3) and A(5). Every set is rebuilt in
-arb at 320 bits by the expressions of the code that ran it. Tests, per use:
+The stored runs (RUNS below) are those proof/A_lemmas_M.md cites for Theorem A(3), A(5) and A(7) (on the path
+rho = xi_1 = 0.15). Every set is rebuilt in arb at 320 bits by the expressions of the code that ran it.
+
+M = 7 differs from M = 3 and 5 in two premises, and the tests are the same ones:
+  - The centre of lemma S (use [2]) is p^ = "p" of data/A_M2_chart_M7.json, the --x of the stage 3 run (stage3.sh: P7),
+    not the stored zero fixed_point_M.ZEROS[7], which is p^ rounded to 10 digits. The run's json does not record its
+    centre, so that it was p^ rests on stage3.sh. p^ is also the covering's centre (ray.json "x") and the 6a
+    export's "p" (the three strings are equal).
+  - Lemma 6a's box (use [3]) is the state-box export of the main box (certify_M2.py export6a), not a stored box file
+    with a zero x^ behind it. Its centre is the export's "p", which the run passed as --x, and its half-width the
+    export's "h" = 1e-14 in every parameter (the hull of the tilted box). The export has no "x": its "p" is the centre.
+  Not covered at M = 7: lemma 6a runs on the main box's export, and the certificate's own box X_c (the fallback box)
+  lies inside that and inside p^ +- 2e-14; those are theorem_A_sets_M.py's (2) and (3).
+
+Tests, per use:
   [1] (a) X_b lies in the complex box (ball in ball); (b) the diag side condition there, M W0 sup|Im w/w_inf| <= 3/2
       (A_M_review.md F3); (c) the start point: 1/rho0 < START_R0[M]^2.
   [2] (a) g0 >= 1/(R+ sin 0.4) and rho0 > g0; (b) the stored lemma S run holds (ok_S) and X_b lies in its box
@@ -28,7 +41,8 @@ arb at 320 bits by the expressions of the code that ran it. Tests, per use:
 Verdict COVERED (exit 0) when every test holds, NOT COVERED (exit 1) with the failing parts otherwise.
 
     python3 start_cover_lemmas_M.py --M=3
-    python3 start_cover_lemmas_M.py --M=5 --raw=../../../choptuik-large-d-raw     (the M = 5 runs are raw output)
+    python3 start_cover_lemmas_M.py --M=5 --raw=../../../choptuik-large-d-raw     (the M = 5 and 7 runs are raw output;
+                                                                                  M = 7 needs the folder I360-win2)
     python3 start_cover_lemmas_M.py --M=.. --rerun
         also reruns each use on its own sets (one process, under a minute per M):
         [1] start_data_u at the stored centre: its two fixed points must hold, and its values and derivative columns
