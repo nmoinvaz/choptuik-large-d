@@ -198,8 +198,8 @@ def _od_ladder_why(s, mutate, accept, junk_w, lam_stall, on_first, scale_c, trac
         return "mutate and mutate_offset are the Python loop's controls"
     if accept != "own":
         return f"accept {accept!r} runs in the Python loop"
-    opts = dict(junk_w=junk_w, lam_stall=lam_stall, strong_chord=strong_chord, full_drop=full_drop,
-                abort_theta=abort_theta, weak_first=weak_first, floor_delta=floor_delta, broyden=broyden, times=times)
+    opts = dict(lam_stall=lam_stall, strong_chord=strong_chord, full_drop=full_drop, abort_theta=abort_theta,
+                weak_first=weak_first, floor_delta=floor_delta, broyden=broyden, times=times)
     on = [k for k, v in opts.items() if v] + [k for k, v in dict(on_first=on_first, scale_c=scale_c, trace=trace,
                                                                  info=info).items() if v is not None]
     if on:
@@ -210,6 +210,12 @@ def _od_ladder_why(s, mutate, accept, junk_w, lam_stall, on_first, scale_c, trac
             print("  note: this hpkernel has no Solver.newton_ladder with an offset; newton_od runs its Python loop",
                   flush=True)
         return "this hpkernel has no Solver.newton_ladder with an offset"
+    if junk_w and "8, 8, od" not in (type(s.s).newton_ladder.__doc__ or ""):
+        if "newton_ladder_od_basis" not in _NOTICED:
+            _NOTICED.add("newton_ladder_od_basis")
+            print("  note: this hpkernel's Solver.newton_ladder removes directions in quad-double only; newton_od's "
+                  "junk_w runs its Python loop", flush=True)
+        return "this hpkernel's Solver.newton_ladder removes directions in quad-double only"
     return None
 
 
@@ -474,11 +480,13 @@ def newton_od(s, z, tol=1e-40, it_max=12, max_halvings=8, verbose=True, mutate=0
     residuals and solves, and of the updates' vector operations (_qn_dot, _qn_axpy), with their counts. The seconds are
     only measured and printed. 0 (the default) prints nothing.
 
-    engine: "auto" runs the plain path (a PinnedO over a bare Solver, accept "own", none of the options above) on
-    multisolver's ladder, one octo-double stage with the trial's own correction rule on F - c (Solver.newton_ladder
-    with PinnedO's offset; driver._newton_qd_ladder), where the build has it, and this loop otherwise; "py" this loop;
-    "rust" the ladder or an error. The two agree to the solve's tolerance, not bit for bit: the ladder solves J dz =
-    -(F - c) once, where PinnedO adds J^-1 c to the kernel's step (hp/newton_od_check.py)."""
+    engine: "auto" runs the plain path (a PinnedO over a bare Solver, accept "own", none of the options above but
+    junk_w) on multisolver's ladder, one octo-double stage with the trial's own correction rule on F - c
+    (Solver.newton_ladder with PinnedO's offset; driver._newton_qd_ladder), where the build has it, and this loop
+    otherwise; "py" this loop; "rust" the ladder or an error. With junk_w the stage removes junk_subspace_o's
+    directions of the start's Jacobian from every correction in octo-double, where this loop removes them in f64, and
+    ends converged at a correction at most tol_dz. The two agree to the solve's tolerance, not bit for bit: the ladder
+    solves J dz = -(F - c) once, where PinnedO adds J^-1 c to the kernel's step (hp/newton_od_check.py)."""
     import time
     from multidouble import od_axpy
     if engine not in ("auto", "py", "rust"):
@@ -488,8 +496,15 @@ def newton_od(s, z, tol=1e-40, it_max=12, max_halvings=8, verbose=True, mutate=0
                              abort_theta, weak_first, floor_delta, broyden, info, times)
         if why is None:
             c = s.c8 if s.c8 is not None else (s.ch, s.cl)
-            return _newton_qd_ladder(s.s, z, tol, it_max, max_halvings, verbose, 0, 0, False, delta_max, tol_dz, "dz",
-                                     None, parts=8, offset=c)
+            V = None
+            if junk_w:
+                s.s.newton_o(list(o8(z)))
+                V, sk, sd = junk_subspace_o(s.s, junk_w, delta_max)
+                if verbose:
+                    print(f"  od: {V.shape[1]} junk directions frozen (sigma {sk.min() if len(sk) else 0:.0e}.."
+                          f"{sk.max() if len(sk) else 0:.0e}), {len(sd)} weak ones with Delta content kept", flush=True)
+            return _newton_qd_ladder(s.s, z, tol, it_max, max_halvings, verbose, 0, 0, False, delta_max,
+                                     tol_dz if V is not None and V.shape[1] else 0.0, "dz", V, parts=8, offset=c)
         if engine == "rust":
             raise ValueError(f"engine 'rust': {why}")
     if broyden and (accept != "natural" or junk_w or scale_c is not None or trace is not None):

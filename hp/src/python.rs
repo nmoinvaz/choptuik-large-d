@@ -1215,6 +1215,28 @@ struct ApiLadder<'a, 'b> {
     offset: Option<&'a [Vec<f64>]>,
 }
 
+/// The factors of a basis stage of Solver.newton_ladder, quad- or octo-double, with the basis removed from their solves
+enum BasisLu {
+    Quad(Deflated<FactorsIn<Quad>>),
+    // boxed, as the octo-double LU is several times the quad-double one's size
+    Octo(Box<Deflated<FactorsIn<Octo>>>),
+}
+
+impl<P: Precision<Native>> Factored<P> for BasisLu {
+    fn solve_neg(&self, r: &[P::Scalar]) -> Vec<P::Scalar> {
+        match self {
+            BasisLu::Quad(f) => Factored::<P>::solve_neg(f, r),
+            BasisLu::Octo(f) => Factored::<P>::solve_neg(&**f, r),
+        }
+    }
+    fn try_solve_neg(&self, r: &[P::Scalar]) -> Result<Vec<P::Scalar>, String> {
+        match self {
+            BasisLu::Quad(f) => Factored::<P>::try_solve_neg(f, r),
+            BasisLu::Octo(f) => Factored::<P>::try_solve_neg(&**f, r),
+        }
+    }
+}
+
 /// f - c, c's leading parts (zero parts added) as scalars of P
 fn minus_offset<P: Precision<Native>>(mut f: Vec<P::Scalar>, c: Option<&[Vec<f64>]>) -> Vec<P::Scalar> {
     if let Some(c) = c {
@@ -2875,12 +2897,12 @@ impl Solver {
     /// own correction). damping "own" is the trial's own correction rule: a trial is accepted when the Newton correction
     /// there, with factors formed there, is smaller than dz in the max norm, or when its max |F| <= tol; tol_dz then
     /// ends a stage converged at an iterate whose correction is at most tol_dz. basis, an (L, w) array, removes its
-    /// directions from every correction of the stages listed in basis_stages, which must solve in quad-double from
-    /// quad-double Jacobians (subspace::Deflated over the factors of jacobian_q). stall, (stage, ratio) pairs, ends that
-    /// stage after a step that leaves max |F| above ratio times its value before the step; the next stage goes on from
-    /// there. offset, 2 to 8 part arrays c: every residual is F - c (a pinned system's, octo_corrector.PinnedO's), the
-    /// Jacobian unchanged. Also returns one record per step taken, (stage, step, max |F| before, after, lam, max |dz|,
-    /// fresh, Delta's leading two parts after).
+    /// directions from every correction of the stages listed in basis_stages, each a stage of 4, 4, qd or 8, 8, od
+    /// (subspace::Deflated over the factors of jacobian_q or jacobian_o, the directions removed in the stage's
+    /// precision). stall, (stage, ratio) pairs, ends that stage after a step that leaves max |F| above ratio times its
+    /// value before the step; the next stage goes on from there. offset, 2 to 8 part arrays c: every residual is F - c
+    /// (a pinned system's, octo_corrector.PinnedO's), the Jacobian unchanged. Also returns one record per step taken,
+    /// (stage, step, max |F| before, after, lam, max |dz|, fresh, Delta's leading two parts after).
     #[pyo3(signature = (z, stages, tol, tol_dz=0.0, floor_cut=0.0, floor_dz=1e-12, max_halvings=10, damping="correction",
                         armijo=1e-4, lambda0=1.0, mutate=0, tangents=None, basis=None, basis_stages=vec![],
                         stall=vec![], offset=None))]
@@ -2967,10 +2989,14 @@ impl Solver {
             None => None,
         };
         for &k in &basis_stages {
-            if cols.is_none() || st.get(k).is_none_or(|s| s.res != Prec::Quad || s.jac != Prec::Quad || s.solve != LSolve::Quad) {
-                return Err(PyValueError::new_err(format!("newton_ladder: basis stage {k} needs a basis and a stage of 4, 4, qd")));
+            let ok = st.get(k).is_some_and(|s| {
+                matches!((s.res, s.jac, s.solve), (Prec::Quad, Prec::Quad, LSolve::Quad) | (Prec::Octo, Prec::Octo, LSolve::Octo))
+            });
+            if cols.is_none() || !ok {
+                return Err(PyValueError::new_err(format!("newton_ladder: basis stage {k} needs a basis and a stage of 4, 4, qd or 8, 8, od")));
             }
         }
+        let octo: Vec<bool> = st.iter().map(|s| s.solve == LSolve::Octo).collect();
         // max_iter is each stage's own
         let opts = NewtonOpts { tol, tol_dz, floor_cut, floor_dz, max_iter: 0, max_halvings, lambda0, armijo, damping, par: true, ..Default::default() };
         let tangents = tangents.unwrap_or(self.octo_tangents);
@@ -2981,11 +3007,17 @@ impl Solver {
                 pool.install(|| {
                     let cell = RefCell::new(api.as_mut());
                     let pr = ApiLadder { api: &cell, mutate, tangents, offset: offset.as_deref() };
-                    // the basis stages' factors: the quad-double LU of jacobian_q with the basis removed from its solves
-                    let mut fac = |s: usize, z: &[&[f64]]| -> Result<Option<(Deflated<FactorsIn<Quad>>, bool)>, String> {
+                    // the basis stages' factors: the LU of jacobian_q or jacobian_o with the basis removed from its solves
+                    let mut fac = |s: usize, z: &[&[f64]]| -> Result<Option<(BasisLu, bool)>, String> {
                         let Some(b) = cols.as_ref().filter(|_| basis_stages.contains(&s)) else { return Ok(None) };
-                        let (c, ld) = Problem::<Quad>::jacobian(&pr, z, true)?;
-                        Ok(Some((Deflated { inner: FactorsIn::<Quad>::factor(n, ld, c, true)?, basis: b.clone() }, true)))
+                        let f = if octo[s] {
+                            let (c, ld) = Problem::<Octo>::jacobian(&pr, z, true)?;
+                            BasisLu::Octo(Box::new(Deflated { inner: FactorsIn::<Octo>::factor(n, ld, c, true)?, basis: b.clone() }))
+                        } else {
+                            let (c, ld) = Problem::<Quad>::jacobian(&pr, z, true)?;
+                            BasisLu::Quad(Deflated { inner: FactorsIn::<Quad>::factor(n, ld, c, true)?, basis: b.clone() })
+                        };
+                        Ok(Some((f, true)))
                     };
                     let mut obs = |e: &LadderStep| {
                         steps.push((e.stage, e.it, e.fnorm, e.fnorm_new, e.lam, e.dz, e.fresh, e.z[0][n - 1], e.z.get(1).map_or(0.0, |l| l[n - 1])));

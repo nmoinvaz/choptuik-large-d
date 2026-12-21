@@ -2,20 +2,32 @@
 """octo_corrector.newton_od's plain path on multisolver's ladder (engine "rust": Solver.newton_ladder, one octo-double
 stage with the trial's own correction rule on F - c) against its Python loop (engine "py"), on a planted pinned root.
 
-    cd hp && python3 newton_od_check.py [--state=STATE.npz] [--threads=4] [--mutate=offset]
+    cd hp && python3 newton_od_check.py [--cases=plain,junk] [--state=STATE.npz] [--threads=4] [--mutate=offset]
 
 Planted root: z* is T81/conv_pin5_D73.0000_D73.000000.npz of the raw-data repository (--state; quad-double, D 73.0,
 M 32, its four parts and four zero ones) on scan_qd.py's solver (kfreeze 13, the Taylor steps planned from z* at tol
 1e-32, hmax 0.05), and the offset c is Solver.residual_o at z* in eight parts: PinnedO(s, c8=c) has the exact root z*,
-since F(z*) - c is formed from the same residual. Start: z* rounded to double-double (max |z0 - z*| about 6e-33). Both
-engines run newton_od with tol 1e-60 and it_max 12.
+since F(z*) - c is formed from the same residual. Both engines run newton_od with tol 1e-60 and it_max 12.
+Cases:
+  plain  start z* rounded to double-double (max |z0 - z*| about 6e-33). Pass: each run converges,
+         and its end is within
+             max |z - z*| <= 10 max(dz, 1e-100)
+         of the planted root, dz the run's last correction (its error estimate).
+  junk   junk_w 8 (delta_max 1e-2, tol_dz 1e-30): junk_subspace_o's directions V of the start's Jacobian removed from
+         every correction, in octo-double by the ladder and in f64 by the Python loop. Start: plain's, with unknown 0
+         moved by 1e-20 of itself, so that the steps have work outside V. tol_dz is above both engines' floor: V is
+         good to its sines, about 1e-15 (subspace_check.py's od case), and plain's start error lies along V, so a
+         removal in any precision leaves a part of it in each correction. Neither run can reach z* (its steps never
+         move along V), so each is judged against the other and against the start: each converges, V has at least
+         one direction, each end has moved along V by at most 1e-13 J0, and
+             max |z_rust - z_py| <= 10 max(dz_rust, dz_py, 1e-100) + 1e-13 J0,
+         J0 = max |V V^T dz0| the junk part of the start's first pinned correction: removing it in f64 leaves about
+         3e-15 of it per step (#1239, PR 3's sel case), which moves the Python loop's end along V.
 Sized, not bits: PinnedO's step is the kernel's newton_o step plus J^-1 c by a second solve, and its residual F - c adds
-the offset as double-double or octo-double; the ladder solves J dz = -(F - c) once. Pass: each run converges, and its
-end is within
-    max |z - z*| <= 10 max(dz, 1e-100)
-of the planted root, dz the run's last correction (its error estimate). The rust run's records must carry its mark.
-Control (--mutate=offset, must make the check fail): the rust run's offset has 1e-30 added to its first entry, so its
-root is not z*.
+the offset as double-double or octo-double; the ladder solves J dz = -(F - c) once. The rust run's records must carry
+its mark, so that a fallback to the Python loop is not taken for a pass.
+Control (--mutate=offset, must make every case fail): the rust run's offset has 1e-30 (plain) or 1e-26 (junk, whose
+bound is near 1e-30) added to its first entry, so its root is not z*.
 """
 import argparse
 import os
@@ -46,8 +58,80 @@ def last_dz(hist):
     return 0.0
 
 
+def delta_diff(z, zs):
+    """Delta(z) - Delta(zs), the last entries' parts' differences summed"""
+    return float(sum(float(np.asarray(a)[-1]) - float(np.asarray(b)[-1]) for a, b in zip(z, zs)))
+
+
+def along(V, z, z0):
+    """max |V^T (z - z0)|, the move along V's directions, the parts' differences summed"""
+    d = sum(np.asarray(a, dtype=float) - np.asarray(b, dtype=float) for a, b in zip(z, z0))
+    return float(np.abs(V.T @ d).max()) if V.shape[1] else 0.0
+
+
+def run_case(name, s, zs, c8, mutate):
+    """the differences of one case (none: it passes) and its ends"""
+    from octo_corrector import junk_subspace_o
+    z0 = [zs[0].copy(), zs[1].copy()] + [np.zeros_like(zs[0]) for _ in range(6)]
+    kw = {} if name == "plain" else dict(junk_w=8, delta_max=1e-2, tol_dz=1e-30)
+    if name == "junk":
+        z0[1][0] += 1e-20 * z0[0][0]
+    V = J0 = None
+    if name == "junk":
+        d0 = PinnedO(s, c8[0], c8[1], c8=[p.copy() for p in c8]).newton_o(z0)[0]
+        V, sk, sd = junk_subspace_o(s, 8, 1e-2)
+        J0 = float(np.abs(V @ (V.T @ (np.asarray(d0[0]) + np.asarray(d0[1])))).max()) if V.shape[1] else 0.0
+        lo, hi = (sk.min(), sk.max()) if len(sk) else (0, 0)
+        print(f"  {name}: {V.shape[1]} junk directions (sigma {lo:.1e}..{hi:.1e}), {len(sd)} weak ones with Delta "
+              f"content, J0 {J0:.2e}", flush=True)
+    print(f"  {name}: start max |z0 - z*| {max_err(z0, zs):.2e}", flush=True)
+    bad, ends, dzs = [], {}, {}
+    if name == "junk" and not V.shape[1]:
+        bad.append("junk: no junk direction, nothing tested")
+    for engine in ("py", "rust"):
+        c = [p.copy() for p in c8]
+        if engine == "rust" and mutate == "offset":
+            c[0][0] += 1e-30 if name == "plain" else 1e-26
+        so = PinnedO(s, c[0], c[1], c8=c)
+        t0 = time.time()
+        z, hist, conv = newton_od(so, [p.copy() for p in z0], tol=1e-60, it_max=12, verbose=False, engine=engine, **kw)
+        err, dz = max_err(z, zs), last_dz(hist)
+        dzs[engine] = dz
+        steps = sum(1 for r in hist if r.get("lam", 0) > 0)
+        lams = [r.get("lam") for r in hist if "lam" in r]
+        F_last = hist[-1].get("F_new", hist[-1].get("F")) if hist else float("nan")
+        line = (f"  {name} {engine:4}: {steps} steps, lam {lams}, converged {conv}, last max |F| {F_last:.2e}, "
+                f"last dz {dz:.1e}, max |z - z*| {err:.1e}")
+        if name == "plain":
+            bound = 10 * max(dz, 1e-100)
+            line += f" (bound {bound:.1e})"
+            if not err <= bound:
+                bad.append(f"{name} {engine}: max |z - z*| {err:.1e} above the bound {bound:.1e}")
+        else:
+            mv = along(V, z, z0)
+            line += f", Delta - Delta* {delta_diff(z, zs):+.2e}, move along V {mv:.1e} (bound {1e-13 * J0:.1e})"
+            if not mv <= 1e-13 * J0:
+                bad.append(f"{name} {engine}: moved along V by {mv:.1e}, above 1e-13 J0 = {1e-13 * J0:.1e}")
+        print(line + f" ({time.time() - t0:.0f} s)", flush=True)
+        if not conv:
+            bad.append(f"{name} {engine}: not converged")
+        if engine == "rust" and not any(r.get("engine") == "rust" for r in hist):
+            bad.append(f"{name}: the rust run's records carry no rust mark")
+        ends[engine] = z
+    gap = max_err(ends["rust"], ends["py"])
+    line = f"  {name}: max |z_rust - z_py| {gap:.1e}, Delta_rust - Delta_py {delta_diff(ends['rust'], ends['py']):+.2e}"
+    if name == "junk":
+        bound = 10 * max(dzs["rust"], dzs["py"], 1e-100) + 1e-13 * J0
+        line += f" (bound {bound:.1e})"
+        if not gap <= bound:
+            bad.append(f"{name}: max |z_rust - z_py| {gap:.1e} above the bound {bound:.1e}")
+    print(line, flush=True)
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--cases", default="plain,junk")
     ap.add_argument("--state", default=STATE)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--mutate", default="", choices=["", "offset"])
@@ -62,37 +146,20 @@ def main():
     s.set_segs(s.plan(zq[0], zq[1], 1e-32, 0.05))
     zs = [np.ascontiguousarray(np.asarray(p, dtype=float)) for p in o8_of_q(zq)]
     c8 = [np.ascontiguousarray(np.asarray(p, dtype=float)) for p in s.residual_o(zs)]
-    z0 = [zs[0].copy(), zs[1].copy()] + [np.zeros_like(zs[0]) for _ in range(6)]
-    print(f"planted root: D {meta['D']}, M {meta['M']}, L {len(zs[0])}, max |c| {np.abs(c8[0]).max():.2e}, start "
-          f"max |z0 - z*| {max_err(z0, zs):.2e}", flush=True)
-    bad, ends = [], {}
-    for engine in ("py", "rust"):
-        c = [p.copy() for p in c8]
-        if engine == "rust" and a.mutate == "offset":
-            c[0][0] += 1e-30
-        so = PinnedO(s, c[0], c[1], c8=c)
-        t0 = time.time()
-        z, hist, conv = newton_od(so, [p.copy() for p in z0], tol=1e-60, it_max=12, verbose=False, engine=engine)
-        err, dz = max_err(z, zs), last_dz(hist)
-        bound = 10 * max(dz, 1e-100)
-        steps = sum(1 for r in hist if r.get("lam", 0) > 0)
-        print(f"{engine:4}: {steps} steps, lam {[r.get('lam') for r in hist if 'lam' in r]}, converged {conv}, last "
-              f"max |F| {hist[-1].get('F_new', hist[-1].get('F')) if hist else float('nan'):.2e}, last dz {dz:.1e}, "
-              f"max |z - z*| {err:.1e} (bound {bound:.1e}) ({time.time() - t0:.0f} s)", flush=True)
-        if not conv:
-            bad.append(f"{engine}: not converged")
-        if not err <= bound:
-            bad.append(f"{engine}: max |z - z*| {err:.1e} above the bound {bound:.1e}")
-        if engine == "rust" and not any(r.get("engine") == "rust" for r in hist):
-            bad.append("the rust run's records carry no rust mark")
-        ends[engine] = z
-    print(f"max |z_rust - z_py| {max_err(ends['rust'], ends['py']):.1e}")
+    print(f"planted root: D {meta['D']}, M {meta['M']}, L {len(zs[0])}, max |c| {np.abs(c8[0]).max():.2e}", flush=True)
+    bad = []
+    for name in a.cases.split(","):
+        if name not in ("plain", "junk"):
+            sys.exit(f"newton_od_check: unknown case {name!r}")
+        diff = run_case(name, s, zs, c8, a.mutate)
+        print(f"{name}: {'PASS' if not diff else 'FAIL'}", flush=True)
+        bad += diff
     for x in bad:
         print("    " + x)
     if bad:
         print(f"FAIL: {len(bad)} difference(s)" + (f" (control {a.mutate}: fires)" if a.mutate else ""))
         sys.exit(1)
-    print("PASS: both engines reach the planted root" + (f" (control {a.mutate} did NOT fire)" if a.mutate else ""))
+    print("PASS: both engines agree in every case" + (f" (control {a.mutate} did NOT fire)" if a.mutate else ""))
     sys.exit(0)
 
 
