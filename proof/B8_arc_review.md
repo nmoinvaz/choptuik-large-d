@@ -590,3 +590,52 @@ For §13.5, append: "`b8m_lc_numcheck.py 1000 --outer=arc` on the arc record at 
 --rW=2e-6 --d0=1e7 --log=...` and `b8m_h8.py 4 L --log=... --outer=arc --rA=2e-6 --rW=2e-6 --d0=1e7` for 41 to 44),
 `python3 $OUT/score.py $OUT $OUT/../lc_chain` scores it; `$OUT/gap1.sh`, `gap2.sh`, `gap4.sh` run the controls, and
 `$OUT/inv.sh TAG scan h8 lc lcj` the invariance sets.
+
+## 11. Follow-up F5, remaining sites: `b8m_h8.py` and `b8m_lcj.py` (#366)
+
+§10 left float-keyed maxima in `b8m_h8.py` and `b8m_lcj.py`. Each site was read first. Every value compared there is an
+exact point (radius 0): `up(...)` or `E.bsup_r`, which rounds each partial sum up. So a plain `max` or `min` of arb points
+compares them exactly, and the float key could only change the result when two distinct values share a double. Then it
+returned the first of them.
+
+| Site (main ea3ca738) | Values ordered | Feeds | Effect of the float key |
+|---|---|---|---|
+| `b8m_h8.py:242` `out[f] = max(per.values())` | the bounds of one field's harmonics | δ_f, compared with δ_ref in (H8)(ii) | could return a bound that is smaller than another by under one double: too small |
+| `b8m_lcj.py:249` `supseg` | a coefficient's bound over the segment regions | the entries Γ_ij | too small |
+| `b8m_lcj.py:269` `hH` | ‖H′‖ over the segment regions | hH, the backward factor kb, Γ | too small |
+| `b8m_lcj.py:311` `min(opts)` | the two b-row bounds of a band (1/ρ and 1/(nρ²)) | the b-row | a larger option: too loose but sound |
+| `b8m_lcj.py:312` `max(best)` | the b-row bounds over the bands | Γ_bj | too small |
+| `b8m_lcj.py:334` θ | the row sums of Γ under the Perron weights | θ < 1 | too small |
+
+Line numbers are those of ea3ca738; the task's list (226, 246, 288, 289, 311) had moved. Five of the six sites feed a
+bound that must not be too small. No double was off in the runs below (the invariance), so no stored number is wrong.
+The Perron weights of `perron` come from float64 power iteration, and any positive weights give a valid θ, so they are
+not a site. `min(ws)` in `b8m_h8.py:83` takes exact Fractions.
+
+*Fixes* (one commit per script, as 9b5e1d2c did for `b8m_lc.py`): caac8284 `b8m_h8.py`, 47a0f959 `b8m_lcj.py`. Each
+`key=float` is removed.
+
+*Control.* `review_366/max_check.py` (d5403d8e) scans `b8_alg.py`, `b8m_bounds.py`, `b8m_lc.py`, `b8m_h8.py` and
+`b8m_lcj.py`, and now flags a keyed `min` as well as a keyed `max`.
+
+| Command, from `solver/proof/review_366` | Exit | Decisive line |
+|---|---|---|
+| `max_check.py` | 0 | `keyed max/min calls: none`, `PASS` |
+| `max_check.py --mutate=float_key_h8` | 1 | `keyed max/min calls: b8m_h8.py:349`, `FAIL` |
+| `max_check.py --mutate=float_key_lcj` | 1 | `keyed max/min calls: b8m_lcj.py:362`, `FAIL` |
+| `max_check.py --mutate=float_key_lc` and `--mutate=float_key` | 1 and 1 | `FAIL` (unchanged) |
+
+*Invariance.* The old code is `git archive` of origin/main (ea3ca738) in a temporary directory, with `key=float` still at
+`b8m_h8.py:242` and five times in `b8m_lcj.py`. The new code is d5403d8e. Both ran on the same inputs: `b8m_h8.py 4 L
+--log=I366-mac/lc_chain/arcL_d0.jsonl --outer=arc --rA=2e-6 --rW=2e-6 --d0=1e7` for L = 40, 45 and 50, and `b8m_lcj.py
+--log=b8m_lc_K4.log --json=...` (ln n₀ = 73.89, as B_chain.md §14). The forecast was identical records.
+
+| Run | Exit, old and new | stdout, stderr, json old vs new | Decisive line |
+|---|---|---|---|
+| `b8m_h8.py` at 40 | 1 and 1 | `cmp` identical | δ_Φ 358.117, NOT PROVED |
+| `b8m_h8.py` at 45 | 0 and 0 | identical | δ_Φ 180.125, PROVED |
+| `b8m_h8.py` at 50 | 0 and 0 | identical | δ_Φ 114.664, PROVED |
+| `b8m_lcj.py` | 0 and 0 | identical, and `lcj.json` equals the stored `b8m_lcj.json` | θ = 0.17593, θ₀ = 5.8367×10⁻⁵, PROVED |
+
+The three `b8m_h8.py` outputs also equal `I366-mac/lc_chain/h8_{40,45,50}_d0.out`. There are no time fields in these
+outputs. No record changed, so the fixes close the pattern without changing a quoted number.
