@@ -197,8 +197,8 @@ paragraphs below. A row is *proved in Lean* when its main statement is a theorem
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for
 rows 1–39: 34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40
 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved
-(#1313), rows 44, 45 and 47 are proved (#1314). What each proved row leaves out (the trusted transcriptions, the inputs taken as hypotheses)
-is in the paragraph for that row below.
+(#1313), rows 44, 45 and 47 are proved (#1314). What each proved row leaves out (the trusted transcriptions, the inputs
+taken as hypotheses) is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
 |---|---|---|---|
@@ -507,77 +507,76 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   `review/sympy_1313.py` checks |C(1, iμω)| ≥ 0.126 for μ = 1, 3, 5, ω = 0.3 … 4 and the series for N = 0 … 9, with
   `--mutate=kappa2` and `series_N` exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
   (`review/Axioms1313d.lean`).
-- Row 47, proved in #1314 (`lean/DSS/LemmaG.lean`), for a system y′ = F(u, y) on a complex normed space. `local_unique`: two
-  solutions of y′ = F(u, y) near q with the same value at q, F analytic at (q, y(q)), agree near q (F is strictly
+- Row 47, proved in #1314 (`lean/DSS/LemmaG.lean`), for a system y′ = F(u, y) on a complex normed space. `local_unique`:
+  two solutions of y′ = F(u, y) near q with the same value at q, F analytic at (q, y(q)), agree near q (F is strictly
   differentiable there, so Lipschitz in y; the difference w has ‖w′‖ ≤ L‖w‖ and Grönwall,
   `norm_le_gronwallBound_of_norm_deriv_right_le`, along the segment from q gives w = 0). `eqOn_of_solves`: analytic
   solutions on a preconnected open set that agree at one point agree on it
-  (`AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`). `gluing`: for G₀ and T 0, …, T (N − 1) open (the note's
-  T₁, …, T_N), y and each f m analytic solutions on G₀ and T m, M m = T m ∩ (G₀ ∪ ⋃_{l < m} T l) preconnected and
-  holding a point q where f m agrees with y (q ∈ G₀) or with f l (q ∈ T l, l < m), there is g analytic on G₀ ∪ ⋃ T m
-  with g = y on G₀ and g = f m on T m (induction over the tiles; the new function is f m on T m and g elsewhere, which is
-  g on the whole union so far because f m = g on M m). What the covering's numbers supply is listed in the file's
-  docstring (C2: T_m ⊂ D_m; C7: M_m connected; C3, C5, C6: the point q). Three points where Lean's statement differs
-  from the note's. (1) The solutions need only be analytic on T_m, not on the disc D_m ⊃ T_m. (2) F must be analytic at
-  every (u, f(u)) on the graphs (`Ω` is a hypothesis); the note says the system "is regular for u ≠ 0", which holds in the
-  variable ξ (polynomial in the unknowns, rational in ξ, A_certify.md §1) but u = 1/(2ξ²) makes F depend on u through
-  ξ = (2u)^(−1/2), analytic on a slit domain: the region of the covering (|u| ≥ 18.9, arg u between −3π/4 − 0.4 and a
-  little above 0) stays away from the negative real axis, which is not checked in Lean. (3) The note's "f is y⁺ (if q_m ∈ G₀) or the f_l of an earlier tile" is
-  stated as a disjunction; the glued function equals each, so one case is enough. Controls: `connected_control`
-  (G₀ = {\|Re u\| > 1}, y = 1 on the right and 0 on the left, T₀ a disc meeting both, f₀ = 0 agrees with y at a point of
-  the left part and no glued function exists) and `agreement_control` (y = 0, f₀ = 1 on the same disc);
-  `review/MustFail1314.lean` breaks the 6 other theorems (7 errors); `review/numeric_1314.py` integrates y′ = 1/(2y)
-  (Runge–Kutta 4, no closed form) on a chain of five annular-sector tiles with connected meeting sets (the solutions
-  agree to 1.3 × 10⁻¹¹ on every meeting set) and on two wide tiles meeting in two components (f_B = −f_A on the second
-  one), with `--mutate=skip_conn`, `bad_q` and `ode` each exiting 1; every theorem uses only propext, Classical.choice
-  and Quot.sound (`review/Axioms1314.lean`).
+  (`AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`). `gluing`: for G₀ and T 0, …, T (N − 1) open (the note's T₁, …,
+  T_N), y and each f m analytic solutions on G₀ and T m, M m = T m ∩ (G₀ ∪ ⋃_{l < m} T l) preconnected and holding a
+  point q where f m agrees with y (q ∈ G₀) or with f l (q ∈ T l, l < m), there is g analytic on G₀ ∪ ⋃ T m with g = y on
+  G₀ and g = f m on T m (induction over the tiles; the new function is f m on T m and g elsewhere, which is g on the
+  whole union so far because f m = g on M m). What the covering's numbers supply is listed in the file's docstring (C2:
+  T_m ⊂ D_m; C7: M_m connected; C3, C5, C6: the point q). Three points where Lean's statement differs from the note's.
+  (1) The solutions need only be analytic on T_m, not on the disc D_m ⊃ T_m. (2) F must be analytic at every (u, f(u))
+  on the graphs (`Ω` is a hypothesis); the note says the system "is regular for u ≠ 0", which holds in the variable ξ
+  (polynomial in the unknowns, rational in ξ, A_certify.md §1) but u = 1/(2ξ²) makes F depend on u through ξ =
+  (2u)^(−1/2), analytic on a slit domain: the region of the covering (|u| ≥ 18.9, arg u between −3π/4 − 0.4 and a little
+  above 0) stays away from the negative real axis, which is not checked in Lean. (3) The note's "f is y⁺ (if q_m ∈ G₀)
+  or the f_l of an earlier tile" is stated as a disjunction; the glued function equals each, so one case is enough.
+  Controls: `connected_control` (G₀ = {\|Re u\| > 1}, y = 1 on the right and 0 on the left, T₀ a disc meeting both, f₀ =
+  0 agrees with y at a point of the left part and no glued function exists) and `agreement_control` (y = 0, f₀ = 1 on
+  the same disc); `review/MustFail1314.lean` breaks the 6 other theorems (7 errors); `review/numeric_1314.py` integrates
+  y′ = 1/(2y) (Runge–Kutta 4, no closed form) on a chain of five annular-sector tiles with connected meeting sets (the
+  solutions agree to 1.3 × 10⁻¹¹ on every meeting set) and on two wide tiles meeting in two components (f_B = −f_A on
+  the second one), with `--mutate=skip_conn`, `bad_q` and `ode` each exiting 1; every theorem uses only propext,
+  Classical.choice and Quot.sound (`review/Axioms1314.lean`).
 - Row 45, proved in #1314 (`lean/DSS/B5Geometry.lean`, Lemma 4, and `lean/DSS/B5Kernels.lean`, Lemma 5), for 0 < κ ≤ π/4
   and 0 < r, 0 < Z (the note's r_n, Z_n); the note's parameters are arbitrary subject to these. Lemma 4, in U = 1/z with
   d = e^{−iα_z} = (−sin κ, −cos κ): 𝒲 lies in the sector (`wcal_sector`, through `inSector_iff`: the sector is the cone
-  Im U ≤ 0, Re U cos κ − Im U sin κ ≥ 0) and in \|U\| ≥ cos κ/Z (`wcal_norm_ge`, from `cos_mul_le_norm_move`:
-  \|U + s d\| ≥ cos κ \|U\| for U in the sector, s ≥ 0), in z the stated annulus and angles (`wcal_z_form`), and 1/z ∈ 𝒲
-  for z ∈ 𝓜⁺ (`mplus_subset`); closure under the two backward moves (`wcal_move_d`, `wcal_move_scale`);
-  \|e^{(U_s − U)/2}\| = e^{−as} (`norm_exp_move`); c ≤ sin κ (`cc_le_sin`), sin κ ≤ 1/√2
-  (`sin_le_inv_sqrt_two`) and \|U\|²/\|U + s d\|² ≤ e^{2c⁺s/\|U\|} (`ratio_le`; the note's monotone function ln(1 − 2cx + x²)
-  + 2cx is replaced by e^{−t} ≤ 1 − t + t²/2 and 2c² ≤ 1); ℓ strictly decreases (`ell_move_d` for s > 0, `ell_move_scale`
-  for λ > 1, U ≠ 0). Lemma 5: `fast_kernel` (q ≥ −2, ‖1/U‖ ≤ Z, a − (q + 2) sin κ Z > 0; the integral over s ∈ [0, s_e] of
-  \|e^{1/(2t) − 1/(2z)}\| \|g(t_s)\| \|t′(s)\| is ≤ G\|z\|^{q+2}/(a − (q + 2) sin κ Z), with |dt| = ds/\|U_s\|² proved in
-  `norm_deriv_pathF`), `slow_kernel` (q > −1, 0 < r ≤ \|z\|; the radial path t_ρ = (ρ/\|z\|) z has \|t_ρ\| = ρ and
-  \|t′\| = 1), `bmode_kernel` (ε > 0, exponent (1 + ε)/(2ε), any bound S ≥ \|t g(t)\| on the path: the note's \"sup\" is the
-  least such S). G ≥ 0 is not assumed; it follows from the bound at the start of the path. The Lean integrals are
-  interval integrals, which are 0 for a non-integrable integrand, so integrability of g is not needed. Not in Lean:
-  that the integrands of B5(1) satisfy \|g(t)\| ≤ G\|t\|^q, and the values of a, κ, Z, q, n. No discrepancy with the note
-  (the note's \"strict decrease\" needs s > 0 and λ > 1; the note's constants hold as stated). Controls:
-  `sector_control` (the forward move leaves the sector), `ratio_control` (c for c⁺ fails at U = d, s = 1: 1/4 against
-  e^{−2}), `fast_control` (without b > 0 the bound is negative while the integral is not) and `slow_control` (q + 2 for
-  q + 1); `review/MustFail1314b.lean` breaks the 32 non-control theorems of `B5Geometry.lean` (39 errors) and
+  Im U ≤ 0, Re U cos κ − Im U sin κ ≥ 0) and in \|U\| ≥ cos κ/Z (`wcal_norm_ge`, from `cos_mul_le_norm_move`: \|U + s
+  d\| ≥ cos κ \|U\| for U in the sector, s ≥ 0), in z the stated annulus and angles (`wcal_z_form`), and 1/z ∈ 𝒲 for z ∈
+  𝓜⁺ (`mplus_subset`); closure under the two backward moves (`wcal_move_d`, `wcal_move_scale`); \|e^{(U_s − U)/2}\| =
+  e^{−as} (`norm_exp_move`); c ≤ sin κ (`cc_le_sin`), sin κ ≤ 1/√2 (`sin_le_inv_sqrt_two`) and \|U\|²/\|U + s d\|² ≤
+  e^{2c⁺s/\|U\|} (`ratio_le`; the note's monotone function ln(1 − 2cx + x²) + 2cx is replaced by e^{−t} ≤ 1 − t + t²/2
+  and 2c² ≤ 1); ℓ strictly decreases (`ell_move_d` for s > 0, `ell_move_scale` for λ > 1, U ≠ 0). Lemma 5: `fast_kernel`
+  (q ≥ −2, ‖1/U‖ ≤ Z, a − (q + 2) sin κ Z > 0; the integral over s ∈ [0, s_e] of \|e^{1/(2t) − 1/(2z)}\| \|g(t_s)\|
+  \|t′(s)\| is ≤ G\|z\|^{q+2}/(a − (q + 2) sin κ Z), with |dt| = ds/\|U_s\|² proved in `norm_deriv_pathF`),
+  `slow_kernel` (q > −1, 0 < r ≤ \|z\|; the radial path t_ρ = (ρ/\|z\|) z has \|t_ρ\| = ρ and \|t′\| = 1),
+  `bmode_kernel` (ε > 0, exponent (1 + ε)/(2ε), any bound S ≥ \|t g(t)\| on the path: the note's \"sup\" is the least
+  such S). G ≥ 0 is not assumed; it follows from the bound at the start of the path. The Lean integrals are interval
+  integrals, which are 0 for a non-integrable integrand, so integrability of g is not needed. Not in Lean: that the
+  integrands of B5(1) satisfy \|g(t)\| ≤ G\|t\|^q, and the values of a, κ, Z, q, n. No discrepancy with the note (the
+  note's \"strict decrease\" needs s > 0 and λ > 1; the note's constants hold as stated). Controls: `sector_control`
+  (the forward move leaves the sector), `ratio_control` (c for c⁺ fails at U = d, s = 1: 1/4 against e^{−2}),
+  `fast_control` (without b > 0 the bound is negative while the integral is not) and `slow_control` (q + 2 for q + 1);
+  `review/MustFail1314b.lean` breaks the 32 non-control theorems of `B5Geometry.lean` (39 errors) and
   `review/MustFail1314c.lean` the 12 of `B5Kernels.lean` (12 errors); `review/numeric_1314b.py` checks 3356 random
-  samples of Lemma 4 (a fifth at the extreme case U real, s = \|U\| sin κ) and the three integrals by mpmath quad with
-  g = G\|t\|^q (the slow and b-mode bounds are attained to 10⁻³; the fast ratio is 0.17–0.80), with `--mutate=cos_bound`,
+  samples of Lemma 4 (a fifth at the extreme case U real, s = \|U\| sin κ) and the three integrals by mpmath quad with g
+  = G\|t\|^q (the slow and b-mode bounds are attained to 10⁻³; the fast ratio is 0.17–0.80), with `--mutate=cos_bound`,
   `ratio_c`, `beta`, `d_plus`, `fast_a`, `slow_den` and `bmode_half` each exiting 1; every theorem uses only propext,
   Classical.choice and Quot.sound (`review/Axioms1314b.lean`, `Axioms1314c.lean`).
-- Row 44, proved in #1314 (`lean/DSS/CharVariable.lean`). Ω = {Re x > 0} ∖ [1, ∞), Σ = {\|Im w\| < π/2}, T(x) = x²/(1 − x²),
-  Φ = ½ Log T, Ψ(w) = e^w (1 + e^{2w})^{−1/2} (principal power). `T_mem_slitPlane`: T(x) is never in (−∞, 0] for x ∈ Ω
-  (Im T = 2 Re x Im x/\|1 − x²\|², and on the real axis x < 1), so `Phi_mem_Sigma`: \|Im Φ\| = \|arg T\|/2 < π/2.
-  `hasDerivAt_Phi`: Φ′ = 1/(x(1 − x²)), non-zero, so Φ is conformal. `Phi_injOn`: e^{2Φ} = T and T(x₁) = T(x₂) gives
-  x₁² = x₂², hence x₁ = x₂ for Re > 0. `Phi_Psi`: Φ(Ψ(w)) = w for w ∈ Σ, since Ψ(w)² = e^{2w}/(1 + e^{2w}) gives
-  T(Ψ(w)) = e^{2w} and Log e^{2w} = 2w for \|Im 2w\| < π. `Psi_mem_Omega`: Re Ψ(w) > 0 (the argument of e^w is b = Im w
-  and that of (1 + e^{2w})^{−1/2} is −p/2, p = arg(1 + e^{2w}) of the sign of b and \|p\| < π, so b − p/2 ∈ (−π/2, π/2)), and
+- Row 44, proved in #1314 (`lean/DSS/CharVariable.lean`). Ω = {Re x > 0} ∖ [1, ∞), Σ = {\|Im w\| < π/2}, T(x) = x²/(1 −
+  x²), Φ = ½ Log T, Ψ(w) = e^w (1 + e^{2w})^{−1/2} (principal power). `T_mem_slitPlane`: T(x) is never in (−∞, 0] for x
+  ∈ Ω (Im T = 2 Re x Im x/\|1 − x²\|², and on the real axis x < 1), so `Phi_mem_Sigma`: \|Im Φ\| = \|arg T\|/2 < π/2.
+  `hasDerivAt_Phi`: Φ′ = 1/(x(1 − x²)), non-zero, so Φ is conformal. `Phi_injOn`: e^{2Φ} = T and T(x₁) = T(x₂) gives x₁²
+  = x₂², hence x₁ = x₂ for Re > 0. `Phi_Psi`: Φ(Ψ(w)) = w for w ∈ Σ, since Ψ(w)² = e^{2w}/(1 + e^{2w}) gives T(Ψ(w)) =
+  e^{2w} and Log e^{2w} = 2w for \|Im 2w\| < π. `Psi_mem_Omega`: Re Ψ(w) > 0 (the argument of e^w is b = Im w and that
+  of (1 + e^{2w})^{−1/2} is −p/2, p = arg(1 + e^{2w}) of the sign of b and \|p\| < π, so b − p/2 ∈ (−π/2, π/2)), and
   Ψ(w) ∉ [1, ∞) (it would make e^{2w} real and negative). Hence `Phi_bijOn`, `Psi_bijOn`, `Psi_Phi`: Φ : Ω → Σ is a
   conformal bijection with inverse Ψ. The note's proof goes through the simply connected Ω and the principal logarithm
   of ℂ ∖ (−∞, 0]; the Lean proof shows directly that Log T is defined on Ω. `phiR_bijOn`, `Phi_real`, `Psi_real`,
   `psiR_mem`: on (0, 1), Φ = ½ ln(x²/(1 − x²)) is a bijection onto ℝ with inverse e^w/√(1 + e^{2w}) ∈ (0, 1). Boundary
   values, as limits inside Ω from the stated side: `Phi_imag_axis` (x → it from Im x > 0: ½ ln(t²/(1 + t²)) + iπ/2, real
-  part < 0), `Phi_imag_axis_neg` (x → −it from Im x < 0: the same with −iπ/2), `Phi_slit_above` and `Phi_slit_below`
-  (x → x₀ > 1: ½ ln(x₀²/(x₀² − 1)) ± iπ/2, real part > 0). Not in Lean: x = ∞ ↔ ±iπ/2; the continuation of Ψ to
-  every w except iπ(ℤ + ½) (the note's part 2, second sentence); that the note's \"w(x) ± iπ/2 as in B5.1(1)\" is this
-  boundary value (a statement about B5.1). Controls: `slit_control` (Im Φ(2) = π/2, so Φ(2) ∉ Σ) and `bij_control`
-  (Φ is even, hence not injective on {Re x ≠ 0}); `review/MustFail1314d.lean` breaks the 35 other theorems (45 errors);
+  part < 0), `Phi_imag_axis_neg` (x → −it from Im x < 0: the same with −iπ/2), `Phi_slit_above` and `Phi_slit_below` (x
+  → x₀ > 1: ½ ln(x₀²/(x₀² − 1)) ± iπ/2, real part > 0). Not in Lean: x = ∞ ↔ ±iπ/2; the continuation of Ψ to every w
+  except iπ(ℤ + ½) (the note's part 2, second sentence); that the note's \"w(x) ± iπ/2 as in B5.1(1)\" is this boundary
+  value (a statement about B5.1). Controls: `slit_control` (Im Φ(2) = π/2, so Φ(2) ∉ Σ) and `bij_control` (Φ is even,
+  hence not injective on {Re x ≠ 0}); `review/MustFail1314d.lean` breaks the 35 other theorems (45 errors);
   `review/numeric_1314c.py` checks Φ′ by sympy, Φ(x) ∈ Σ and Ψ(Φ(x)) = x for 20000 random points of Ω (near the slit,
-  the imaginary axis and ∞) and Ψ(w) ∈ Ω, Φ(Ψ(w)) = w for 20000 points of Σ at 60 digits, the real case and the
-  boundary values at ε = 10⁻³⁰, with `--mutate=deriv_sign`, `denominator`, `psi_plus`, `no_slit`, `axis_sign` and
-  `slit_re` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
-  (`review/Axioms1314d.lean`).
+  the imaginary axis and ∞) and Ψ(w) ∈ Ω, Φ(Ψ(w)) = w for 20000 points of Σ at 60 digits, the real case and the boundary
+  values at ε = 10⁻³⁰, with `--mutate=deriv_sign`, `denominator`, `psi_plus`, `no_slit`, `axis_sign` and `slit_re` each
+  exiting 1; every theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1314d.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
