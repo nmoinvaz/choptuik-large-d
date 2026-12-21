@@ -503,3 +503,90 @@ the times. The link left open above was then run:
 
 So in the light-cone gauge the B8 side of the chain holds from ln n₀ = 45 (certified by `b8m_scan.py`, `b8m_bounds.py`,
 `b8m_lc.py` and `b8m_h8.py` in arc mode; `b8m_lc.py`'s arc mode has no second implementation).
+
+**The gaps left above, and ln n₀ from 40 to 45** (branch `wip/i366-lc4045`, one commit per gap; raw
+`I366-mac/lc_40_45/`, raw-data commit 93f5891ef, whose README.md lists every command). All four "Left" items above are
+closed.
+
+| gap | change | control | result |
+|---|---|---|---|
+| 1 | `b8m_lcj.py` and `b8m_lc_numcheck.py` take `--outer=full\|arc` and refuse a record of the other mode. `b8m_lcj.py` refuses an arc record, and in full mode checks u* ≤ Z_B = R′²_{n₀}/n₀ = 0.0085 (Lemma D′) | `--mutate=ustar` (u* = 0.009), `--outer=arc` on `lc_chain/lc50.log`, `--mutate=outer` on a log with the full and then an arc record at 73.89 | each exits 1. On that log the old `b8m_lcj.py` took the arc record and failed its recheck, and the old `b8m_lc_numcheck.py` used it with no notice |
+| 2 | `b8m_atoms.centre_zeros` (Lemma F's structural zeros at the box centre, bound 10⁻⁵⁰), called by `b8m_scan.py`, `b8m_h8.py` and `b8m_lc.py` before any bound | `--mutate=series`: the scan at 14, `b8m_h8.py` at 45, `b8m_lc.py` at 50 | each exits 1 with no record, on τ_D 15.08. Before, `b8m_h8.py` proved (H8)(ii) at 45 and `b8m_lc.py` closed at 50 with the wrong series |
+| 3 | `b8m_lc.py`'s maxima (the candidates, s_*, J_arc, the printed matrix entries) compare exact points; `review_366/max_check.py` scans `b8m_lc.py` too | `max_check.py --mutate=float_key_lc` | the check passes and the control fails; on the old `b8m_lc.py` the check finds its five keyed maxima |
+| 4 | `b8m_bounds.Geo` refuses γ ≥ 1/2 in arc mode and with the arc region A of `b8m_h8.py` | `--gamma0=0.5` (scan and `b8m_bounds.py` at 14), `--gamma=0.5` (`b8m_h8.py` at 45) | each exits 1. The old code wrote a failed scan record at 14 |
+
+*Why gap 1 refuses arc records.* Lemma J (B_chain.md §14) needs Y^± in 𝒦_h on the whole Stokes segment (1, x*],
+x* = (nu*)^{1/2}. The arc sector ends at n^0.3, and x*/n^0.3 = u*^{1/2}n^{0.2} grows without bound, so the arc-mode
+certificate does not contain the segment. `b8m_lc_numcheck.py` samples only N0, Na and L (|x| ≤ 1.02), inside either
+domain; on the arc record at 45 its three checks pass.
+
+*Invariance.* After gap 1, `b8m_lcj.py` and `b8m_lc_numcheck.py 1000` reproduce `b8m_lcj.log`, `b8m_lcj.json` and
+`b8m_lc_numcheck_n1e3.log` exactly, also from the mixed log, and `--mutate=kernel` and `Om` give the stored verdicts.
+After each of gaps 2 to 4, the sets that touch the changed code were rerun: the B8 rows (arc 14, arc 73.89 to 16, full
+73.89) against `arc_review/`, `b8m_h8.py` at 40, 45 and 50 with d₀ = 10⁷ against `lc_chain/`, Lemma LC full at 73.89
+and arc at 50 with their matrices against `b8m_lc_K4.log`, `b8m_lc_lip.json` and `followups/F3_lc_arc_L50*`, and
+Lemma J. Every record is identical apart from the time fields.
+
+*The scan.* The forecast was pushed before any run (raw 4fde44817, `forecast.py`): verdicts as at 40 and 45, and
+δ_Φ = remainder + series + η with the series part linear in ln n₀ and the remainder log-linear between 40 and 45. Its
+stored rate is d ln R/d ln n₀ = −0.200, so the remainder goes like n₀^(−1/5). At the code of gap 4 (a1da6cfd):
+
+| ln n₀ | Lemma LC, arc: d₀, θ | B8 arc, `--d0=1e7` | δ_Φ (δ_ref 200) | forecast δ_Φ | (H8)(ii) |
+|---|---|---|---|---|---|
+| 40 | 3.586×10⁶, 0.0494 | closes (stored) | 358.117 (stored) | | not proved |
+| 41 | 3.586×10⁶, 0.0491 | closes, re-verified | 307.065 | 307.072 | not proved |
+| 42 | 3.586×10⁶, 0.0489 | closes, re-verified | 265.274 | 265.282 | not proved |
+| 43 | 3.586×10⁶, 0.0486 | closes, re-verified | 231.063 | 231.068 | not proved |
+| 44 | 3.586×10⁶, 0.0485 | closes, re-verified | 203.055 | 203.058 | not proved |
+
+Every Lemma LC row closes after 4 iterations, with ratios at most 0.990. The forecast scores 25 of 27 (`score.out`):
+every verdict and every δ_Φ is a hit, and θ at 40 and 41 is a miss (forecast 0.0487 and 0.0486, from a linear
+extrapolation of 45 and 50). So in the light-cone gauge the B8 side of the chain holds at ln n₀ = 45 and not at any
+integer from 40 to 44: 45 is the smallest integer at which it holds. At 44 δ_Φ = 203.055 is just above 200. By the
+forecast's form δ_Φ crosses 200 at ln n₀ = 44.12 (an interpolation, not a run). This is *certified* by `b8m_scan.py`,
+`b8m_bounds.py`, `b8m_lc.py` and `b8m_h8.py` in arc mode for the rows that hold; `b8m_lc.py`'s arc mode still has no
+second implementation.
+
+*Found.* The arc-mode chain has no (H-J). 4.4.7 of P7_scope.md, B_chain.md §13.4 and #366 say that the B8 side
+holds from 45, which is right for Lemma LC, B8 and (H8)(ii). Lemma J is certified only from the full-mode record at
+73.89, and by the paragraph above an arc record cannot serve it. Theorem B(1)'s chain below 73.89 needs another proof
+of (H-J), for example on (n^0.3, x*] from B5(1)'s bounds.
+
+**Proposed text** (t5 applies it).
+
+For [P7_scope.md](../notes/P7_scope.md) 4.4.7, "What it changes" bullet, replace from "Lemma LC in arc mode
+(`b8m_lc.py --outer=arc`) holds at ln n₀ = 50" to the end by: "Lemma LC in arc mode (`b8m_lc.py --outer=arc`) holds
+at ln n₀ = 50 and at every integer from 40 to 45, with d₀ = 3.59×10⁶ and θ at most 0.0494 (proof/B8_arc_review.md
+§10). In that gauge (`--d0=1e7`) B8 in arc mode closes there, and (H8)(ii) is proved at ln n₀ = 50 and 45 (δ_Φ = 114.7
+and 180.1) and fails at every integer from 40 to 44 (δ_Φ = 358.1 down to 203.1; raw `I366-mac/lc_chain/`,
+`I366-mac/lc_40_45/`). So in the chain's light-cone gauge the B8 side holds from ln n₀ = 45, the smallest integer at
+which it does. Lemma J is not part of this: the arc sector does not contain its segment (1, x*], so (H-J) below 73.89
+needs another proof." For §7, a new item: "6. 4.4.7 and B_chain.md §13.4 say the B8 side of the chain holds from
+ln n₀ = 45 in the light-cone gauge. That covers Lemma LC, B8 and (H8)(ii), not (H-J): Lemma J needs 𝒦_h on (1, x*],
+x* = (nu*)^{1/2}, beyond the arc sector |x| ≤ n^0.3 ([proof/B8_arc_review.md](../proof/B8_arc_review.md) §10, #366)."
+
+For [B8_constants.md](B8_constants.md):
+- §1.3, the arc-mode paragraph after Lemma D, append: "`Geo` refuses γ ≥ 1/2, in arc mode and for the arc region A
+  of `b8m_h8.py`."
+- §2, replace the sentences from "`b8m_scan.py` repeats the check" by: "`b8m_scan.py`, `b8m_h8.py` and `b8m_lc.py`
+  repeat the check (`b8m_atoms.centre_zeros`) before every run and exit with no record if a removed entry exceeds
+  10⁻⁵⁰. With S's first order scaled by 1.01 (`--mutate=series`) each exits on τ_D = 15.08; before the check,
+  `b8m_h8.py` proved (H8)(ii) at ln n₀ = 45 and `b8m_lc.py` closed at 50 with that series."
+- §9, the row "structural zeros of the atoms at the centre", mutation column: "S's first order × 1.01
+  (`--mutate=series` in `b8m_scan.py`, `b8m_h8.py`, `b8m_lc.py`): τ_D 15.08, each exits".
+
+For [B_chain.md](B_chain.md) §13.4, the *Arc mode* paragraph, replace from "At ln n₀ = 45 it closes" to the end by: "It
+closes at every integer ln n₀ from 40 to 45 with d₀ = 3.59×10⁶ and θ at most 0.0494 (raw `I366-mac/lc_40_45/`). With
+that offset (`--d0=1e7`) B8 in arc mode closes there, and (H8)(ii) is proved at 45 and 50 and fails from 40 to 44 (raw
+`I366-mac/lc_chain/`, `I366-mac/lc_40_45/`), so the B8 side holds from ln n₀ = 45. The arc sector does not contain the
+segment (1, x*] of §14, since x*/n^0.3 = u*^{1/2}n^{0.2} grows, so Lemma J does not apply to the arc-mode certificate
+and `b8m_lcj.py` refuses an arc record. `b8m_lc.py` checks Lemma F's structural zeros at the centre before it runs.
+The arc mode was reviewed by reading it against `b8m_bounds.py`'s arc mode (#366); it has no second implementation."
+For §13.5, append: "`b8m_lc_numcheck.py 1000 --outer=arc` on the arc record at ln n₀ = 45 passes all three checks
+(raw `I366-mac/lc_40_45/gap1/numcheck_arc_L45.out`)."
+
+*Commands* (from `solver/proof`, with the raw-data folder `I366-mac/lc_40_45/` as `OUT`): `$OUT/scan.sh` runs the scan
+(`b8m_lc.py 4 L --outer=arc --rA=2e-6 --rW=2e-6 --lip` for L = 40 to 44, then `b8m_scan.py 4 L --outer=arc --rA=2e-6
+--rW=2e-6 --d0=1e7 --log=...` and `b8m_h8.py 4 L --log=... --outer=arc --rA=2e-6 --rW=2e-6 --d0=1e7` for 41 to 44),
+`python3 $OUT/score.py $OUT $OUT/../lc_chain` scores it; `$OUT/gap1.sh`, `gap2.sh`, `gap4.sh` run the controls, and
+`$OUT/inv.sh TAG scan h8 lc lcj` the invariance sets.
