@@ -504,34 +504,55 @@ def zmax_cmd():
               f"and fails at 0.0091): {'PASS' if k1c else 'FAIL'}")
         checks.update({"K1a": k1a, "K1b": k1b, "K1c": k1c})
     if ref:
+        # the ratio to M = 1 per kappa; the forecast is scored at kappa = 0.3, the kappa of B(1) and of B3_scope.md 4.
+        # The working Z: (i) at kappa = 0.3, the same fraction of Z_max as B(1)'s Z = 0.0085 (forecast_n0.py's
+        # construction); (ii) at every kappa, the Z at which the sampled root equals B(1)'s working value at
+        # (0.0085, 0.3). ln n0 is B7's competition of forecast_n0.py with the M = 1 terms REST1 and MARGIN1
         res["vs_M1"] = {}
-        for kap in kappas:
-            rk = ref["kappa"].get(str(kap))
-            if rk is None or ref["nr"] != nr or ref["na"] != na:
-                continue
-            zm, z1 = res["kappa"][str(kap)]["zlo"], rk["zlo"]
-            q = z1 / zm
-            zw = zm * Z_WORK1 / z1                       # the same fraction of Z_max as B(1)'s working Z
-            u = zw * math.cos(kap)
-            ln_n0 = 1 / (2 * u) + (1 - mu_plus) * math.log(u) + REST1 + MARGIN1
-            hit = FORECAST_Q[0] <= q <= FORECAST_Q[2]
-            zt = zcross(cx, kap, target=rk["rho_work"][1])
-            u2 = zt["a"]["Z"] * math.cos(kap)
-            ln_n0b = 1 / (2 * u2) + (1 - mu_plus) * math.log(u2) + REST1 + MARGIN1
-            res["vs_M1"][str(kap)] = dict(zmax1=z1, ratio=zm / z1, q=q, z_work=zw, u_star=u, ln_n0=ln_n0,
-                                          domain=KAPPA1 / u, forecast_hit=bool(hit), z_same_rho=zt["a"]["Z"], ln_n0_same_rho=ln_n0b,
-                                          domain_same_rho=KAPPA1 / u2)
-            print(f"vs M = 1 at kappa = {kap}: Z_max(1) = {z1:.6g}, Z_max({M})/Z_max(1) = {zm / z1:.4f} (factor {q:.3f}); "
-                  f"forecast factor {FORECAST_Q[0]}-{FORECAST_Q[2]}: {'HIT' if hit else 'MISS'}")
-            print(f"   working Z at the same fraction of Z_max as M = 1 (0.0085): {zw:.6g}, u* = {u:.6g}, 1/(2u*) = "
-                  f"{1 / (2 * u):.1f}, ln n0 ~ {ln_n0:.1f} (forecast_n0's formula, mu_+ = {mu_plus:.5f}); "
-                  f"B5(1)'s domain condition kappa1/(Z cos kappa) = {KAPPA1 / u:.1f}")
-            print(f"   working Z at M = 1's sampled root {rk['rho_work'][1]:.4f}: {zt['a']['Z']:.6g}, 1/(2u*) = "
-                  f"{1 / (2 * u2):.1f}, ln n0 ~ {ln_n0b:.1f}; domain condition {KAPPA1 / u2:.1f}")
-            for tag, rp in RP3.items():
-                cov = rp * math.sin(math.pi / 4 - kap)
-                print(f"   lemma S({M}) coverage R+ sin(pi/4 - kappa) at R+ = {tag}: {cov:.5f} "
-                      f"({'binds' if cov < zw else 'does not bind'} at the working Z)")
+        same = ref["nr"] == nr and ref["na"] == na
+        rho1 = ref["kappa"].get("0.3", {}).get("rho_work", [None, None])[1]
+        if not same or rho1 is None:
+            print("--ref: not a kappa = 0.3 run on the same grid; no comparison")
+        else:
+            chain = lambda u: 1 / (2 * u) + (1 - mu_plus) * math.log(u) + REST1 + MARGIN1
+            best = None
+            for kap in kappas:
+                rk = ref["kappa"].get(str(kap))
+                if rk is None:
+                    continue
+                zm, z1 = res["kappa"][str(kap)]["zlo"], rk["zlo"]
+                q = z1 / zm
+                zt = zcross(cx, kap, target=rho1)["a"]["Z"]
+                u = zt * math.cos(kap)
+                cov = {tag: rp * math.sin(math.pi / 4 - kap) for tag, rp in RP3.items()}
+                zu = min(zt, cov["certified 0.1^2"])         # limit (b) or lemma S's coverage (a), the smaller
+                uu = zu * math.cos(kap)
+                d = dict(zmax1=z1, ratio=zm / z1, q=q, z_work=zt, u_star=u, ln_n0=chain(u), domain=KAPPA1 / u,
+                         coverage=cov, covered=bool(cov["certified 0.1^2"] >= zt), z_use=zu, ln_n0_use=chain(uu))
+                print(f"kappa = {kap}: Z_max(1) = {z1:.6g}, Z_max({M}) = {zm:.6g}, ratio {zm / z1:.4f}, factor {q:.3f}; "
+                      f"working Z (sampled root {rho1:.4f}) {zt:.6g}, u* = {u:.6g}, 1/(2u*) = {1 / (2 * u):.1f}, "
+                      f"ln n0 ~ {chain(u):.1f}; kappa1/(Z cos kappa) = {KAPPA1 / u:.1f}; lemma S({M})'s coverage "
+                      + ", ".join(f"{v:.5f} at R+ = {t}" for t, v in cov.items())
+                      + f" ({'covers' if d['covered'] else 'does NOT cover'} the working Z at R+ = 0.01; with the "
+                      f"smaller of the two, Z = {zu:.6g}, ln n0 ~ {chain(uu):.1f})")
+                if kap == 0.3:
+                    zw = zm * Z_WORK1 / z1
+                    uw = zw * math.cos(kap)
+                    hit = FORECAST_Q[0] <= q <= FORECAST_Q[2]
+                    d.update(forecast_hit=bool(hit), z_frac=zw, u_frac=uw, ln_n0_frac=chain(uw), domain_frac=KAPPA1 / uw)
+                    print(f"   forecast (B3_scope.md 4, kappa = 0.3): factor {FORECAST_Q[0]}-{FORECAST_Q[2]}, measured "
+                          f"{q:.3f}: {'HIT' if hit else 'MISS'} ({'milder' if q < FORECAST_Q[0] else 'worse' if q > FORECAST_Q[2] else 'inside'})")
+                    print(f"   working Z at the same fraction of Z_max as B(1)'s 0.0085: {zw:.6g}, u* = {uw:.6g}, "
+                          f"1/(2u*) = {1 / (2 * uw):.1f}, (1 - mu_+) ln u* = {(1 - mu_plus) * math.log(uw):.2f}, "
+                          f"ln n0 ~ {chain(uw):.1f} (mu_+ = {mu_plus:.5f}; REST {REST1:.3f}, B7's margin {MARGIN1:.3f} "
+                          f"at M = 1's values); kappa1/(Z cos kappa) = {KAPPA1 / uw:.1f}")
+                if best is None or d["ln_n0_use"] < best[1]["ln_n0_use"]:
+                    best = (kap, d)
+                res["vs_M1"][str(kap)] = d
+            if best:
+                print(f"smallest ln n0 over the scan, Z the smaller of limit (b) and lemma S({M})'s certified coverage: "
+                      f"{best[1]['ln_n0_use']:.1f} at kappa = {best[0]} (Z = {best[1]['z_use']:.6g})")
+                res["best_kappa"] = best[0]
     checks = {k: bool(v) for k, v in checks.items()}
     allok = all(checks.values())
     res["checks"], res["seconds"] = checks, time.time() - t0
