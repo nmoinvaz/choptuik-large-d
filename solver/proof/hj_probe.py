@@ -25,6 +25,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import la  # noqa: E402
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate", "")
@@ -34,8 +35,9 @@ ZB_L0 = 73.89          # the certified run: kappa1 = 0.6 at ln n0 = 73.89, so Z_
 
 def segment(L):
     import math
-    n03 = math.exp(0.3 * L)
-    xs = math.sqrt(USTAR) * math.exp(L / 2)
+    from flint import arb
+    n03 = float(la.exp(arb(0.3 * L)))
+    xs = math.sqrt(USTAR) * float(la.exp(arb(L / 2)))
     return dict(L=L, n03=n03, xstar=xs, ratio=xs / n03)
 
 
@@ -57,7 +59,7 @@ def cmd_route2():
     from flint import arb
     orig = LC.GeoLC
     if "zb" in OPTS:
-        k1 = arb(OPTS["zb"]) * arb.cos(arb("0.3")) * arb(L0)        # Z_B = kappa1 / (cos(0.3) L0) set to --zb
+        k1 = arb(OPTS["zb"]) * la.cos(arb("0.3")) * arb(L0)        # Z_B = kappa1 / (cos(0.3) L0) set to --zb
     else:
         k1 = arb("0.6") * arb(L0) / arb(str(ZB_L0))
 
