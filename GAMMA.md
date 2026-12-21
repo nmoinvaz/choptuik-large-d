@@ -236,10 +236,7 @@ found, and the run must exit 1. A pair closer than the step is found by the ρ t
 The scan has no control for a zero it cannot see, so the limits below stand.
 
 **What the scan cannot see.**
-- **Complex λ.** S is a real map of real profiles. A complex scan needs complex profiles and the harmonics e^{iνθ}
-  shifted by λ + iνω, then a winding count on a box, as `solver/matter/css_inf_count.py` does for the entire Stokes-jump
-  determinant of the κ = 0 model. `series_pert` takes complex λ, but the deflated jets and `pert_matrix` are real. New
-  code, cost unknown, at least 2 days. Do it only if the real scan finds exactly two.
+- **Complex λ.** S is a real map of real profiles there. The count at complex λ is below.
 - **The outer region.** The inner problem assumes the outer region contributes only invertible factors
   (notes/FIRST_ORDER.md sections 3 and 7). A mode that lives in the outer region shows only in a finite-D count, which
   is unresolved past D 54.
@@ -254,10 +251,42 @@ evaluations. The driver is about 40 lines around `sch_lam`.
 1.000000001 and 2.006804459 at M = 3, and 0.999984 and 1.999668 at M = 5, the second of each pair being λ*(M) of the
 stored JSONs (the zero near 1 sits 1.6×10⁻⁵ off the exact mode at M = 5, the noise floor of its deflated jets). The
 planted control passed with the bounded factor and the `--coarse` mutation exited 1. So no second real growth rate with
-Re λ in (0.05, 12) exists in the M = 3 and 5 models: *numerical evidence*, truncated, real λ only. The complex plane and
-the outer region are untouched (above). Reproduce from the raw folder:
+Re λ in (0.05, 12) exists in the M = 3 and 5 models: *numerical evidence*, truncated, real λ only. The outer region is
+untouched (above). Reproduce from the raw folder:
 `python3 lam_scan.py eval REPO scan.jsonl --part=0/1`, then `refine`, `controls` and `report` (its docstring). The 240
 evaluations took 39 min of CPU (11 min at M = 3, 28 min at M = 5), against the 2.5 h estimated above from the logs.
+
+**The count at complex λ (#1324, 2026-12-21).** In the M = 1, 3 and 5 models λ* is the only growth rate with Re λ > 0
+besides the gauge mode, over −0.5 < Re λ < 11.5 and every Im λ: *numerical evidence*, truncated.
+
+`solver/inner_pert/growth_count.py` builds S(λ) at complex λ. The lower lateral solution at λ is the reflection of the
+upper one at λ̄, so one λ costs two lateral solves. The zeros of det S are counted by the argument principle. A shift of
+λ by iω exchanges the perturbations with the solution's parity (odd harmonics) and those of the opposite parity (even
+harmonics), so the strips |Im λ| ≤ ω/2 of both classes hold every rate once, up to the truncation.
+
+| M | solution's parity | opposite parity |
+|---|---|---|
+| 1 | 3: λ = 0, 1 and λ* = 1.7691220 | 2: the decaying pair −0.1687920 ± 0.7500551i |
+| 3 | 3: λ = 0, 1 and λ* = 2.0068045 | 0 |
+| 5 | 3: λ = 0, 1 and λ* = 1.99967 | 0 |
+
+The counts are the same with the jump read at ξ₁ = 0.17 (to Re λ = 11.5) and 0.2 (to Re λ = 8). Table:
+`solver/inner_pert/data/growth_count.csv`; runs: raw `I1324-win2/`.
+
+*Zeros that are not rates.* The jump is read at one radius ξ₁, and at large λ it has nodes in ξ. In the opposite parity
+det S therefore vanishes at λ = 14.787, 11.896 and 9.982 for ξ₁ = 0.17, 0.2 and 0.23 (M = 1), close to 2.4/ξ₁. A growth
+rate does not depend on ξ₁: λ* is the same to 10⁻⁹ at M = 1 and 3, and to 2×10⁻⁶ at M = 5. So a box must end below 2/ξ₁.
+
+*Checks* (`growth_count.py check M`).
+- At real λ, S equals `sch_lam`'s to 4×10⁻¹⁰ (M = 3) and 7×10⁻⁶ (M = 5).
+- det S at complex λ equals its mean on a circle to 10⁻⁹ (M = 3) and 2×10⁻⁸ (M = 5). With the reflection of λ left out
+  (`--mutate=reflect`) it is off by 0.26 and 0.76.
+- A planted pair at 3 ± 0.7i raises each count by 2, and `--mutate=coarse` reports itself unresolved.
+- **Not passed at M = 5:** |det S| at the exact rate λ = 0 is 2.2×10⁻⁴ of its size between the rates, against a bar of
+  10⁻⁴ set before the run. Over four choices of ξ₁ and tolerance it scatters from 0.8 to 4.4×10⁻⁴, so it is the rounding
+  floor of the M = 5 jets, which the scan above also met at λ = 1. The contour stays 0.5 away from every zero.
+
+*Limits.* M = 7 is out of reach of double precision (S is off by 20% there). Re λ > 11.5 is not covered.
 
 ## 7. Scripts
 

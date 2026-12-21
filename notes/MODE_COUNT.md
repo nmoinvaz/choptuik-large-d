@@ -638,7 +638,8 @@ D = 16.76 and 8.25 were counted in #69.
   analytic 1 + ⟨c₁⟩, and its real sign change is the only one besides λ_phys.
 - **What is not addressed.** Non-spherical perturbations; competition with other self-similar solutions (the CSS
   solutions of Clark and Pimentel); evolutions above D = 14. The count shows only that the DSS branch has one physical
-  unstable spherical mode in this region at these D.
+  unstable spherical mode in this region at these D. The count of the D = ∞ inner models at complex λ is in
+  [GAMMA.md](../GAMMA.md) §6.1.
 
 ## 7. Not done here: proposed for the local machine
 
