@@ -307,6 +307,11 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1316.lean     # #1316 row 43, the formal centre solution exists and is unique: must fail (53 errors)
     cd lean && python3 review/sympy_1316.py               # #1316: the Lean recursion in exact arithmetic against sp.solve order by order, the residuals of E1-E4 and the determinants through order 7; exit 0 (`--mutate=sumd` and four more: exit 1)
     cd lean && python3 review/sympy_1316b.py              # #1316: row 15's split in the linear one-harmonic case: v' = p' - m' has the term n c u/(x² - c²) for v = p - m, and the slow coordinate is v - (x/c)u; exit 0 (`--mutate=literal`, `sign`, `nodrop`: exit 1)
-    cd lean && lake env lean review/Theorems.lean         # the library's 3123 theorems, as Lean lists them (exit 0)
+    cd lean && lake env lean review/Axioms1317.lean       # #1317 row 26(a), Proposition S's recursion at every order: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1317.lean     # #1317 row 26(a), Proposition S's recursion at every order: must fail (50 errors)
+    cd lean && python3 review/sympy_1317.py css           # #1317: the Lean recursion in exact sympy against expand.py's CSS NNLO series (Y_k, C_k, U_k, S_(k+1) through k = 2), the four public equations on it, S_1; exit 0 (`--mutate=no_fbr2` and four more: exit 1)
+    cd lean && python3 review/sympy_1317.py free          # #1317: the same at NLO for general β(τ), f(τ) with A_1, B_1 free, against expand_K1_free.pkl; exit 0 (`--mutate=no_q1`: exit 1)
+    cd lean && python3 review/sympy_1317.py general       # #1317: the same at NNLO for general β(τ), f(τ) (A_k = B_k = 0), against expand_K2_zero.pkl, which `expand.py` did not reproduce; about 7 minutes; exit 0
+    cd lean && lake env lean review/Theorems.lean         # the library's 3168 theorems, as Lean lists them (exit 0)
     cd lean && lake env lean review/Axioms1135cov.lean    # #1135, the 40 theorems no other Axioms file prints: propext, Classical.choice, Quot.sound
     cd lean && python3 review/ci_review.py                # all of the review files above, judged; every theorem printed, and broken or listed in review/coverage.txt; with controls (CI)
