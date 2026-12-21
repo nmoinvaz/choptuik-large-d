@@ -27,9 +27,10 @@ fresh Jacobian[^kk]:
   residual. hp exposes no form-S jvp: `Solver.jvp` is form A's, in double-double. multishoot's `Shooting::jvp::<P>` is
   generic over the precision, so an exact form-S jvp is a short Rust change, but it needs a release build of hp. The
   difference jvp needs none, so the fastmul7 builds of the far points run it as they are. The exact product is
-  `Solver.jvp_s` (draft PR #1118, c21ba40d plus jvp_s only), used by `--nk_jvp exact` (`form_s_nk.JvpExact`, quad-double
-  duals at the state's leading four parts). It costs one dual pass per block, K + 1 = 6 at M 32, where the Jacobian
-  costs about 289 two-column passes.
+  `Solver.jvp_s` on the branch of PR #1118 (c21ba40d plus jvp_s only), used by `--nk_jvp exact` (`form_s_nk.JvpExact`,
+  quad-double duals at the state's leading four parts). It costs one dual pass per block, K + 1 = 6 at M 32, where the
+  Jacobian costs about 289 two-column passes. The PR was closed unmerged, so main's hp has no `jvp_s`: timed on dh610,
+  it was neither cheaper nor more accurate than the difference product (#1118's closing comment).
 - **Stopping rule of the linear solve:** |r| ≤ η |b|, together with an update |c u| ≤ 10⁻¹² |x| (the residual barely
   shows an error along a weak direction, notes/MIXED_PRECISION.md item 7). The forcing term is η = min(10⁻³, max(10⁻²⁶,
   0.1 tol / max |F|)). Products are capped at 25. There is no stall stop: the residual can sit on a plateau for as many
