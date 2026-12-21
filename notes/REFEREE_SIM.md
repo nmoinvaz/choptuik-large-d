@@ -162,7 +162,7 @@ Distances of the nine candidates from $`\Delta_\infty = 1.64389375`$, in units o
     about 2 digits, far below the protocol's "many tens". Even a hit in the $`\pm1.5\times10^{-8}`$ window (expected
     0.0017) would have been a weak result, not a recognition.
   - *No controls.* The search has no positive control (a known constant recovered through the same code) and no
-    negative control (a random number). [solver/scratch/closed_form.py](../solver/scratch/closed_form.py) has a random
+    negative control (a random number). [solver/closed_form.py](../solver/closed_form.py) has a random
     control, but for $`D = 4`$ and with PSLQ.
   - Proposed wording: "The constant is not a product of two of the listed constants with rational prefactor ($`i/j`$,
     $`i,j\le12`$) and exponents $`\pm\tfrac12,\pm1,\pm2`$ (514 332 expressions, about 0.02 expected by chance in the

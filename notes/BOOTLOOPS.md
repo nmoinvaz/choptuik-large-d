@@ -161,7 +161,7 @@ Items 1, 2 and 4 are concrete and cheap. Item 3 is moderate. Items 5–7 are min
      import-time precision, and imports that reset `mp.dps`. I did not run the linter.
 5. **Integer-relation discipline for closed-form searches.** Low value now; high later if the selection rule is
    proved.
-   - **What we do.** [`solver/scratch/closed_form.py`](../solver/scratch/closed_form.py) uses raw `mp.pslq` on about
+   - **What we do.** [`solver/closed_form.py`](../solver/closed_form.py) uses raw `mp.pslq` on about
      9 digits, with a random-number control. The README's candidate search is a product search over a declared list of
      constants ([`solver/candidates.py`](../solver/candidates.py)).
    - **The BootLoops discipline** ([Lockpick GUIDE][lockpick], [RECIPES][recipes] "Weight-graded PSLQ closure

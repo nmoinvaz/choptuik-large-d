@@ -1,5 +1,5 @@
 """Initial guess for the l-multiplet BVP from a near-critical evolution (ell_collapse.py), following the project's
-ell = 0 route (solver/scratch/guess.py):
+ell = 0 route (solver/dss_guess.py):
 
  1. pass 1: the subcritical run just below threshold, central history only: zero crossings T_k of chi(T, 0) in central
     proper time T give the accumulation time T* (geometric extrapolation) and Delta (crossings are Delta/2 apart);
