@@ -932,10 +932,13 @@ point, so it is σ-symmetric.
 *Arc mode.* `b8m_lc.py --outer=arc` cuts Σ_n at |x| = n^0.3, as B8's arc mode does. At ln n₀ = 50 it closes with
 ratios at most 0.990, d₀ = 3.59×10⁶ and θ = 0.0479 (raw `I366-mac/followups/F3_lc_arc_L50.log`), so the lemma holds
 on that sector for every n ≥ e⁵⁰ with the same bound |d|₁ ≤ 10⁷n⁻⁵. d₀ is unchanged, since it comes from the bands
-N0, Na and L, which the far region does not enter. At ln n₀ = 45 it closes with d₀ = 3.59×10⁶ and θ = 0.0483, and
-with that offset (`--d0=1e7`) B8 in arc mode closes and (H8)(ii) is proved at 45 and 50 (raw `I366-mac/lc_chain/`). The
-arc mode was reviewed by reading it against `b8m_bounds.py`'s
-arc mode (#366); it has no second implementation.
+N0, Na and L, which the far region does not enter. It closes at every integer ln n₀ from 40 to 45 with d₀ = 3.59×10⁶
+and θ at most 0.0494 (raw `I366-mac/lc_40_45/`). With that offset (`--d0=1e7`) B8 in arc mode closes there, and
+(H8)(ii) is proved at 45 and 50 and fails from 40 to 44 (raw `I366-mac/lc_chain/`, `I366-mac/lc_40_45/`), so the B8
+side holds from ln n₀ = 45. The arc sector does not contain the segment (1, x*] of §14, since x*/n^0.3 = u*^{1/2}n^{0.2}
+grows, so Lemma J does not apply to the arc-mode certificate and `b8m_lcj.py` refuses an arc record. `b8m_lc.py` checks
+Lemma F's structural zeros at the centre before it runs. The arc mode was reviewed by reading it against
+`b8m_bounds.py`'s arc mode (#366); it has no second implementation.
 
 ### 13.5 Checks
 
@@ -959,6 +962,9 @@ The certificate is for n ≥ e^{73.89}, so this tests the form of the bounds, no
 - the weight ρ⁶ instead of ρ⁵: check 2 fails (ratios up to 205);
 - the residual ρ₂ dropped from G on L (`b8m_lc.py --mutate=rho2L`): the mutated certificate still closes, with
   h_{S,L} = 3×10⁻⁸, but check 2 fails on L (ratio 1.4×10¹⁰).
+
+`b8m_lc_numcheck.py 1000 --outer=arc` on the arc record at ln n₀ = 45 passes all three checks (raw
+`I366-mac/lc_40_45/gap1/numcheck_arc_L45.out`).
 
 ## 14. Lemma J: the outer jump is determined by its label (certified)
 

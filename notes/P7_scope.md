@@ -449,10 +449,12 @@ the fix, the five rows of `b8m_scan_K4_box.log` rerun to the same kernel, ρ_max
   h_S = 1.891×10⁵ at 40, against 6.080×10⁵. With that h every (H8)(ii) bound at 40 is below its reference (δ_Φ = 199.37)
   and δ_Φ is 1020 at 30, so a reviewed sharper bootstrap would put the B8 side in (30, 40] (numerical evidence: the
   certificate's map does not re-verify that h; raw `I366-mac/h8_sharp/`). Both rows are for c(0) = c^K(0). Lemma LC in
-  arc mode (`b8m_lc.py --outer=arc`) holds at ln n₀ = 50 with d₀ = 3.59×10⁶ and θ = 0.048 (proof/B8_arc_review.md
-  §10), and at 45 with d₀ = 3.59×10⁶ and θ = 0.048. In that gauge (`--d0=1e7`) B8 in arc mode closes and (H8)(ii) is
-  proved at ln n₀ = 50 and 45 (δ_Φ = 114.7 and 180.1) and fails at 40 (358.1; raw `I366-mac/lc_chain/`). So in the
-  chain's light-cone gauge the B8 side holds from ln n₀ = 45.
+  arc mode (`b8m_lc.py --outer=arc`) holds at ln n₀ = 50 and at every integer from 40 to 45, with d₀ = 3.59×10⁶ and θ
+  at most 0.0494 (proof/B8_arc_review.md §10). In that gauge (`--d0=1e7`) B8 in arc mode closes there, and (H8)(ii) is
+  proved at ln n₀ = 50 and 45 (δ_Φ = 114.7 and 180.1) and fails at every integer from 40 to 44 (δ_Φ = 358.1 down to
+  203.1; raw `I366-mac/lc_chain/`, `I366-mac/lc_40_45/`). So in the chain's light-cone gauge the B8 side holds from
+  ln n₀ = 45, the smallest integer at which it does. Lemma J is not part of this: the arc sector does not contain its
+  segment (1, x*], so (H-J) below 73.89 needs another proof.
 
 #### Progress (#366)
 
@@ -517,3 +519,6 @@ For [PROOF.md](../PROOF.md) §6, in place of the second bullet's last sentence:
    takes from B8 is (H8)(ii), and from the certificate's constants it holds at ln n₀ = 50 and fails at 40
    ([proof/B8_arc_review.md](../proof/B8_arc_review.md) F2, #366); in the light-cone gauge it holds from 45. The
    estimate of 4.4.4 does not include this.
+6. 4.4.7 and B_chain.md §13.4 say the B8 side of the chain holds from ln n₀ = 45 in the light-cone gauge. That covers
+   Lemma LC, B8 and (H8)(ii), not (H-J): Lemma J needs 𝒦_h on (1, x*], x* = (nu*)^{1/2}, beyond the arc sector
+   |x| ≤ n^0.3 ([proof/B8_arc_review.md](../proof/B8_arc_review.md) §10, #366).
