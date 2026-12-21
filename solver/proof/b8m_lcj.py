@@ -246,7 +246,7 @@ def main():
         absw = absw * 10000
 
     def supseg(b, regs=SEG):
-        return max((E.bsup_r(b, r) for r in regs), key=float)
+        return max(E.bsup_r(b, r) for r in regs)
 
     def coef(node, j, regs=SEG):
         gj = node.g.get(j)
@@ -266,7 +266,7 @@ def main():
 
     # hH = sup ||H'|| on the segment, ||H'|| <= ||eta|| / ((n-1)(1 - ||Gamma||))
     eta = k["x2"] * k["etaT"]
-    hH = max((up(E.bsup_r(eta.v * B.mono(nf, eN=-1), r) / (1 - E.bsup_r(k["Gam"].v, r))) for r in SEG), key=float)
+    hH = max(up(E.bsup_r(eta.v * B.mono(nf, eN=-1), r) / (1 - E.bsup_r(k["Gam"].v, r))) for r in SEG)
     if not hH < arb("0.5"):
         raise ValueError("hH >= 1/2")
     kb = up((1 + hH) / (arb("0.5") - hH))
@@ -308,8 +308,8 @@ def main():
                     pass
             if not opts:
                 raise ValueError(f"b-row unbounded on {r}")
-            best.append(min(opts, key=float))
-        Gam["b"][j] = up(nf * max(best, key=float))
+            best.append(min(opts))
+        Gam["b"][j] = up(nf * max(best))
     Gam["V"]["S"] = up(Gam["V"]["S"] + 2 * absw * nf)
     # the a priori norm (m = 1 on (1, 1 + delta/2], s_V = s_c = 1): for the identification of the jump
     sig0 = {"S": one, "V": one, "c": one, "b": B.mono(1, eN=-1)}
@@ -331,7 +331,7 @@ def main():
             mx = max(nw.values())
             w = {i: max(nw[i] / mx, 1e-12) for i in idx}
         wa = {i: arb(w[i]) for i in idx}
-        th = max((up(sum((Gm[i][j] * wa[j] for j in idx), arb(0)) / wa[i]) for i in idx), key=float)
+        th = max(up(sum((Gm[i][j] * wa[j] for j in idx), arb(0)) / wa[i]) for i in idx)
         return th, w
 
     th, w = perron(Gam)
