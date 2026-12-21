@@ -26,53 +26,24 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   notes/LARGE_D_MIXED.md sets the same in PowerShell), and CI only checks hp, generic, with no release build.
   multidouble relaxes its forced inlining only where the build has the lane features (aarch64, or AVX2 on x86; #1122),
   so a generic build is not the code we run. A running far point keeps its kernel until its next rebuild. Its
-  arithmetic is the crate multidouble (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multidouble,
-  release tags X.Y.Z), and its multiple-shooting engine (residual, exact Jacobians, jets, jvp, mode matrix, the exact
-  freeze projector) is the crate multishoot (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multishoot;
-  hp's `model.rs` supplies the equations, #523), and the solvers over that engine (Newton's step, chord, GMRES-refined
-  Newton, Levenberg-Marquardt, ANM series, predictors, weak subspaces, the winding count) are the crate multisolver
-  (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multisolver): cargo fetches all three on the first
-  build (needs access to crates.io). A change to the arithmetic, the engine or the solvers goes into that repository
-  and a release first, then the version here is bumped. A bump is not bit-checked on our machines (Nathan, 2026-12-10):
-  multidouble's own CI checks its arithmetic's bits, and hp's bit-identity checks run in the workflow
-  `.github/workflows/hp_bits.yml` on GitHub's runners (Ubuntu, Windows, arm64 macOS), on a pull request that changes
-  hp's crate versions and by hand with `gh workflow run hp_bits.yml` (`-f checks=ref -f ms=8,16` for a part). Those
-  checks are `highm_check.py` against the stored reference files of the raw-data repository: `ref
-  --compare=<I1281-mac/ref/ref_md900.json> --Ms=8,16,32,48,64,80,96,128`, `scaled
-  --compare=<I1281-mac/scaled/scaled_md900.json>`, `lu --inputs=<I1281-mac/jets/jets_md900.json>
-  --compare=<I1281-mac/lu/lu_md900.json>` (its control `--mutate=norefine --Ms=32` must fail) and `jets
-  --compare=<I1281-mac/jets/jets_md900.json>` (its control `--mutate=kappa` must fail). All four were saved on
-  multidouble 9.0.0 (#1281), on the plans and inputs of `I1169-dh170/jets_md680`. Their folder's README gives how many
-  outputs differ from the references of multidouble 8.0.0 (`I1276-mac`), and that folder's README does the same for the
-  earlier ones (`I1169-dh370/ref_md690`, `T81/scaled_main.json`, `I1169-dh170/jets_md680`, `I1238-mac/lu/lu_md720.json`)
-  and says why `scaled` no longer compares against an unscaled build. hp's planner (`model::plan_path`) takes its step
-  roots from multidouble's `DD::powr` (6.9.0), with no libm call, and `resample_z` resamples in exact integer arithmetic
-  (#1179), so every M starts from the same bits and has the same plan on every platform; `--resample=numpy` restores
-  numpy's FFT path, whose rounding differs between platforms, and is the control (notes/HIGH_M.md 9.5). 9.0.0's divide
-  moved those roots at M 48, 64 and 80, so the plan changed there, and `ref_md900.json` is the reference of the new
-  plans, as `ref_md800.json` and `ref_md690.json` were of theirs. `ref_resample_exact.json`, `T81/ref_main.json` and
-  `T45-win/scratch/t45/diag/ref_new.json` hold the plans of libm's `pow` and differ from `ref_md800.json` in the `segs`
-  hash at every M (122 of 192 outputs; 48 of 72 at M 48, 64 and 80).
-  The jets and LU files run on the plans and inputs stored with them. hp's Python driver takes its double-double
-  helpers (`dd_add`, `dd_scale`, `dd_axpy`, ...) from multidouble's Python package, which `hp/build.sh` installs from
-  the repository at the commit `hp/pyproject.toml` names (it builds with maturin, so it needs Rust and access to
-  GitHub); `hpkernel.dd_op` and `dd_solve` are now that package's. Memory: the release build of hp (fat LTO, one codegen
-  unit) needs more than the
-  cloud machine's 6.27 GB, and with `CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16` it peaked
-  at 6.09 GB on 2026-10-25 (5.7 GB with multidouble 1.0.0), so Nathan's rule: build hp's release module only on the
-  local machines, never on the cloud; `cargo check` and multidouble's own tests are fine there, and for a pull request
-  the CI's `cargo check --locked --all-targets` of hp and hp/modecount_cx on Linux, Windows and macOS (build.yml, since
-  #1172; no earlier workflow built hp) is the build check. Since #523 (multishoot) the release build takes about 31 min
-  and 24 GB on macOS and on Linux, but about 150 min and 29–31 GB on an idle Windows machine, with fat LTO or the
-  low-memory recipe alike, and the two give the same bits (#600, #604). On win2 beside other jobs it took 250 min and
-  34.7 GB (fat, #935) and 378 min and 32.3 GB (low-memory, 4 jobs at below-normal priority, #962). Build it on Windows
-  only when a task needs it there. Since multishoot 5 the build is much lighter: with multishoot 5.3.2 (#1157,
-  2026-12-04) the fat build took 51 min with a 5.9 GB rustc peak on win2 beside a far point, and the low-memory recipe
-  15 min and 8.1 GB (cgroup peak) on dh170, and the fat build 19 min with a 15.1 GB largest process on an M5 Pro Mac
-  (macOS, NEON); an older far-point commit (16166226) still ran out of memory at 27.9 GB on
-  dh170, so the peak depends on the commit built. γ(D) comes from `hp/gamma_dd.py` / `hp/gamma_batch.py --procs N`. Its
-  root search is local (around the formula's value): to count unstable modes, use a winding count of det M(λ)
-  (notes/MODE_COUNT.md, if present).
+  arithmetic, its multiple-shooting engine (residual, exact Jacobians, jets) and the solvers over that engine (Newton,
+  chord, GMRES, Levenberg-Marquardt, ANM, the winding count) are the crates multidouble, multishoot and multisolver
+  (crates.io, versions in `hp/Cargo.toml`, sources and release notes at github.com/nmoinvaz; hp's `model.rs` supplies
+  the equations, #523). A change to one of them goes into its repository and a release first, then the version here
+  is bumped. A bump is not bit-checked on our machines (Nathan, 2026-12-10): multidouble's own CI checks its
+  arithmetic's bits, and hp's bit-identity checks run in the workflow `.github/workflows/hp_bits.yml` on GitHub's
+  runners (Ubuntu, Windows, arm64 macOS), on a pull request that changes hp's crate versions and by hand with `gh
+  workflow run hp_bits.yml` (`-f checks=ref -f ms=8,16` for a part). They compare `highm_check.py` `ref`, `scaled`,
+  `lu` and `jets` with the reference files of `I1281-mac/` in the raw-data repository, and the controls of `lu` and
+  `jets` must fail. hp's Python driver takes its double-double helpers (`dd_add`, `dd_scale`, `dd_axpy`, ...) from
+  multidouble's Python package, which `hp/build.sh` installs from the repository at the commit `hp/pyproject.toml`
+  names (it builds with maturin, so it needs Rust and access to GitHub). Nathan's rule: build hp's release module only
+  on the local machines, never on the cloud, and on Windows only when a task needs it there; `cargo check` and
+  multidouble's own tests are fine anywhere, and CI's `cargo check --locked --all-targets` (build.yml) is a pull
+  request's build check. notes/SOLVER_HP.md, "Builds, crates and bit checks", gives the check commands, the history
+  of the reference files, why every platform gets the same plan, and the build times and memory peaks. γ(D) comes
+  from `hp/gamma_dd.py` / `hp/gamma_batch.py --procs N`. Its root search is local (around the formula's value): to
+  count unstable modes, use a winding count of det M(λ) (notes/MODE_COUNT.md, if present).
 - **Octo-double kernel:** `Solver.residual_o`, `residual_jet_o`, `jacobian_o`, `newton_o` and `olu_solve` (sequences of
   eight parts, M = 32 only), `anm_run.py --jet_o 1` and `hp/ojet_check.py` (notes/OCTO_DOUBLE.md). Its Python helpers
   `od_add_dd` and `od_axpy` come from multidouble's Python package at the commit `hp/pyproject.toml` names, so import
