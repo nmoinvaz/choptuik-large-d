@@ -518,9 +518,8 @@ def zmax_cmd():
             best = None
             for kap in kappas:
                 rk = ref["kappa"].get(str(kap))
-                if rk is None:
-                    continue
-                zm, z1 = res["kappa"][str(kap)]["zlo"], rk["zlo"]
+                zm = res["kappa"][str(kap)]["zlo"]
+                z1 = rk["zlo"] if rk else float("nan")             # no M = 1 run at this kappa: no ratio
                 q = z1 / zm
                 zt = zcross(cx, kap, target=rho1)["a"]["Z"]
                 u = zt * math.cos(kap)
@@ -535,7 +534,7 @@ def zmax_cmd():
                       + ", ".join(f"{v:.5f} at R+ = {t}" for t, v in cov.items())
                       + f" ({'covers' if d['covered'] else 'does NOT cover'} the working Z at R+ = 0.01; with the "
                       f"smaller of the two, Z = {zu:.6g}, ln n0 ~ {chain(uu):.1f})")
-                if kap == 0.3:
+                if kap == 0.3 and rk:
                     zw = zm * Z_WORK1 / z1
                     uw = zw * math.cos(kap)
                     hit = FORECAST_Q[0] <= q <= FORECAST_Q[2]
