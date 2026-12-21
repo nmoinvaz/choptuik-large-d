@@ -2,17 +2,23 @@
 """Re-wrap over-long prose lines of the markdown notes at 120 characters (AGENTS.md, "Writing").
 
     python3 wrap_prose.py [--write] [--width 120] FILE ...        default: notes/*.md
+    python3 wrap_prose.py --since REV [--mutate=long] [FILE ...]
 
 Without --write it lists every prose line over the width and exits 1 if there is one. With --write it re-wraps only
 the paragraphs that hold such a line, leaving every other line byte for byte. Left alone: fenced blocks (``` and
 ```math), tables, images, HTML, headings, lines with URLs and footnote definitions. Inline math $`...`$, code
 `...` spans and links are never split across lines. Phrases that check_numbers.py pins must stay findable: its single-line string
 literals are kept on one line, and a paragraph that contains one of its multi-line literals (a pin that encodes the
-present line break) is not touched."""
+present line break) is not touched.
+
+With --since it fails (exit 1) only when a file has more over-long prose lines than at git revision REV, and lists
+those files: the older lines are a backlog that --write cannot always clear. --mutate=long adds one over-long line to
+every file's count, so the check must then fail."""
 import ast
 import glob
 import os
 import re
+import subprocess
 import sys
 import textwrap
 
@@ -82,13 +88,39 @@ def rewrap(block, width, protect):
     return [pre + l.replace(NB, " ") for l in out]
 
 
+def long_lines(lines, width):
+    return [(a + k + 1, len(l)) for a, b in paragraphs(lines) for k, l in enumerate(lines[a:b]) if len(l) > width]
+
+
+def grown(files, width, rev, mutate=False):
+    """(file, count at rev, count now) for each file with more over-long prose lines than at rev"""
+    out = []
+    for f in files:
+        rel = os.path.relpath(f, ROOT)
+        r = subprocess.run(["git", "-C", ROOT, "show", f"{rev}:{rel}"], capture_output=True, encoding="utf-8")
+        before = len(long_lines(r.stdout.split("\n"), width)) if r.returncode == 0 else 0
+        now = len(long_lines(open(f, encoding="utf-8").read().split("\n"), width)) + (1 if mutate else 0)
+        if now > before:
+            out.append((rel, before, now))
+    return out
+
+
 def main():
     args = sys.argv[1:]
     write = "--write" in args
     width = 120
     if "--width" in args:
         i = args.index("--width"); width = int(args[i + 1]); del args[i:i + 2]
+    rev = None
+    if "--since" in args:
+        i = args.index("--since"); rev = args[i + 1]; del args[i:i + 2]
     files = [a for a in args if not a.startswith("--")] or sorted(glob.glob(os.path.join(ROOT, "notes", "*.md")))
+    if rev is not None:
+        out = grown(files, width, rev, mutate="--mutate=long" in args)
+        for rel, before, now in out:
+            print(f"{rel}: {now} prose lines over {width}, {before} at {rev}")
+        print(f"{len(out)} of {len(files)} files gained prose lines over {width} since {rev}")
+        sys.exit(1 if out else 0)
     single, multi = pins()
     n_long, n_wrapped, n_kept = 0, 0, 0
     for f in files:
