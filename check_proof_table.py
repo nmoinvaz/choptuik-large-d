@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Check that the README's table "What is proved, and how" has a row for every named result.
+"""Check that the first table of the README's "What is proved, and how", which states each result, has a row for every
+named result.
 
     python3 check_proof_table.py [--mutate=drop_row]
 
 The names are those of the form Proposition N, Theorem A(M = k), Theorem B(k), Theorem B(M), Lemma X (any case),
-Conjecture N and Corollary C, in README.md (outside the table) and PROOF.md. A row covers a name when its first column
+Conjecture N and Corollary C, in README.md (outside that section) and PROOF.md. A row covers a name when its first column
 names it: "Lemmas S, 6b₀" covers lemma S and lemma 6b₀, and a lemma's harmonic count, as in 6a(5), is dropped.
 Exits 1 when a name has no row. --mutate=drop_row removes the table's first row before the comparison (the control:
 the check must then fail).
@@ -13,6 +14,7 @@ import re
 import sys
 
 HEAD = "### What is proved, and how"
+COLUMNS = "| Result | What it says | Status |"
 NAME = re.compile(r"\b(Proposition [1-9]|Theorem A\(M ?= ?\d\)|Theorem B\((?:\d|M)\)|[Ll]emmas? [A-Z0-9][A-Za-z0-9₀-₉]*(?:\.\d)?"
                   r"|Conjecture \d|Corollary C)")
 NOT_NAMES = {"is", "of", "to", "by", "and", "must", "gives", "B"}
@@ -30,11 +32,15 @@ def norm(name):
 
 
 def table(text):
-    """the first column of the table under HEAD, and the text without the table"""
+    """the first column of the table with COLUMNS under HEAD, and the text without HEAD's section"""
     i = text.index(HEAD)
     j = text.find("\n#", i + len(HEAD))
     block = text[i:j if j > 0 else len(text)]
-    rows = [ln for ln in block.splitlines() if ln.startswith("| ") and not ln.startswith("| Result") and not ln.startswith("|---")]
+    rows = []
+    for ln in block[block.index(COLUMNS):].splitlines()[2:]:
+        if not ln.startswith("|"):
+            break
+        rows.append(ln)
     return [r.split("|")[1].strip() for r in rows], text[:i] + text[i + len(block):]
 
 
