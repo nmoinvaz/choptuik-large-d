@@ -401,5 +401,5 @@ From `solver/proof`, with the raw-data folder as OUT (two processes at a time):
 
     OUT=<raw-data clone>/I366-mac/arc_review PY=python3 ./review_366/run_review.sh
 
-`run_review.sh` lists every run of §§4–7, and its outputs are in `I366-mac/arc_review/` with python-flint 0.9.0, FLINT
-3.6.0 and mpmath 1.3.0. `review_366/arc_numbers.py` prints the derived numbers quoted above.
+`run_review.sh` lists every run of §§4–7, and its outputs are in `I366-mac/arc_review/` (raw-data commit 29528aaa) with
+python-flint 0.9.0, FLINT 3.6.0 and mpmath 1.3.0. `review_366/arc_numbers.py` prints the derived numbers quoted above.
