@@ -27,7 +27,9 @@ Checks (random complex points, mpmath at 60 digits; each must be ~1e-50, and eac
     python3 b5_system.py --mutate=theta     (1+eps) -> (1-eps) in h: the model check must fail
     python3 b5_system.py --mutate=t5        drops the eps(1-eps)(Cop' Bop + Cop Bop')P term of Phi': the Phi' check
                                             and the eps -> 0 limit check must fail
-    python3 b5_system.py --M=3              the same checks for the 3-harmonic model (any odd M; the mutations too)
+    python3 b5_system.py --M=3              the same checks for the 3-harmonic model (any odd M; the mutations too).
+                                            At M = 3 the fourth check gives 127.7, above its bound of 100 (set at
+                                            M = 1), and exits 1; the value is O(eps) (proof/B3_scope.md section 7)
 Further checks: Phi' of f_eps (state (P, Phi, C, vt), vt = Theta - [P P]/2) equals the total derivative of the Phi
 relation along the flow; and f_eps -> f_0 as eps -> 0 with vt held arbitrary, i.e. P' and Phi' of the limit do not
 depend on vt (the O(1) vt-terms cancel; proof/B5_inner.md section 2).
