@@ -22,6 +22,7 @@ B5(1), proof/B5_inner.md section 3) or n^gamma0 ("arc").
     gain2 (Lemma K's gains gamma_N0, gamma_N1, gamma_F doubled), ray_sign (Lemma K.1 with the sign of Re(lambda dx)
     flipped, growth along the ray: s_* = -sin kappa - sup ||H'||), nan (||H'|| of the first cell of N1 made NaN:
     kernel_consts must refuse).
+    In arc mode and with the arc region A, Geo refuses gamma0 >= 1/2: (1 + n^gamma0)^2/n must decrease in n.
 """
 import sys
 from flint import arb, acb, ctx
@@ -54,6 +55,8 @@ class Geo:
         n = self.n0
         if outer not in ("full", "arc"):
             raise ValueError(f"outer must be full or arc, not {outer!r}")
+        if (outer == "arc" or arc) and not self.gamma0 < arb("0.5"):
+            raise ValueError("gamma0 must be below 1/2")
         if outer == "full":
             self.Rout = (self.kappa1 * n / (la.cos(self.kappa) * la.log(n))).sqrt()
         else:
