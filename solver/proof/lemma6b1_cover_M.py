@@ -89,7 +89,7 @@ CONF = {
     1: dict(rho0=262, u_in=25, u_out=260, g0="257", rp="0.1"),
     3: dict(rho0=262, u_in=25, u_out=260, g0="257", rp="0.1"),     # lemma S at R+ = 0.01 holds at M = 3 (lemma6_sector_M.py)
     5: dict(rho0=405, u_in=25, u_out=260, g0="402", rp="0.08"),    # R+ = rp^2 = 0.0064 at M = 5 (g0 >= 401.2)
-    7: dict(rho0=405, u_in=25, u_out=260, g0="402", rp="0.08"),    # lemma S holds at rp = 0.08, k = 20 at M = 7 too
+    7: dict(rho0=528, u_in=25, u_out=260, g0="525", rp="0.07"),    # R+ = 0.0049 at M = 7 (g0 >= 524.07)
 }
 # g0 is 1/(R+ sin 0.4) rounded up to an integer (256.79 -> 257, 401.24 -> 402) at lemma S's rp (stored runs at M = 3, 5:
 # lemmas_M_runs/lemma6_sector_M<M>_rp<rp>_1e-6.json); g0_problem proves lemma S at rp again. A1 runs to max(u_out, g0).

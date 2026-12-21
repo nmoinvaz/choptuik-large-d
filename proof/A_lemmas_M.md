@@ -551,7 +551,8 @@ F + Λρ < ρ. Then for every x ∈ X the truncated M-harmonic system has a solu
 the interior of D and in the weighted ball. It is unique in that ball, and it is y⁺.
 
 **Lemma 6b₀(M).** If lemma S(M) holds with R₊ and the old sector lemma (Lemma FP(M) with `--sector=0.2` at θ = 3π/8 and
-radius 0.1) holds for X, then for every x ∈ X, y⁺ extends analytically to the interior of
+a radius r_O with r_O² ≥ R₊ sin 0.4: 0.1 up to M = 5, 0.07 at M = 7) holds for X, then for every x ∈ X, y⁺ extends
+analytically to the interior of
 Ω₀ = {0 < |ξ| ≤ (R₊ sin 0.4)^{1/2}, 0 ≤ arg ξ ≤ 3π/8}, continuously to its boundary, and to the real segment
 0 < ξ ≤ (R₊/√2)^{1/2}.
 
@@ -567,8 +568,8 @@ radius 0.1) holds for X, then for every x ∈ X, y⁺ extends analytically to th
   that sector is the same for every M (§1).
 
 Lemma 6b₀(M) follows from lemma S(M) and the old sector lemma exactly as in §11.4: D contains the directions
-0 ≤ arg z ≤ 3π/4 − 0.4 up to radius R₊ sin 0.4; the sector lemma covers 3π/4 − 0.4 ≤ arg z ≤ 3π/4 up to |z| = 0.01; and
-the two overlap in a connected set where both are y⁺.
+0 ≤ arg z ≤ 3π/4 − 0.4 up to radius R₊ sin 0.4; the sector lemma covers 3π/4 − 0.4 ≤ arg z ≤ 3π/4 up to
+|z| = r_O² ≥ R₊ sin 0.4; and the two overlap in a connected set where both are y⁺.
 
 **What changes.** The path of lemma S is not a ray, so the splitting must be plain, and the label terms are
 perturbations with Lipschitz entries |3 + 2s_μ|R₊/(2a_eff). These grow like |μ|ω, so lemma S needs R₊ roughly

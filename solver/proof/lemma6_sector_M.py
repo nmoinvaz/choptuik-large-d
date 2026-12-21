@@ -9,14 +9,15 @@ Rigorous (python-flint arb/acb). Statements and proofs: proof/A_lemmas_M.md, sec
      path, the kernel bound and a_eff do not depend on M: the fast eigenvalue repeats across harmonics. What depends
      on M is the Lipschitz matrix, whose diagonal fast entries |3 + 2 s_mu| R+ / (2 a_eff) grow like |mu| w, so the
      contraction needs R+ roughly proportional to 1/(M w).
-(O)  The old sector lemma (fixed_point_M.py --sector=d): rays |arg xi - 3pi/8| <= d, |xi| <= r0; on rays the "diag"
-     splitting is valid and removes the label-dependent diagonal terms.
+(O)  The old sector lemma (fixed_point_M.py --sector=d): rays |arg xi - 3pi/8| <= d, |xi| <= rO; on rays the "diag"
+     splitting is valid and removes the label-dependent diagonal terms. Lemma 6b0 needs rO^2 >= R+ sin 0.4, so that
+     the sector reaches lemma S's radius; rO is 0.1 up to M = 5 and 0.07 at M = 7, where 0.1 does not contract.
 (R)  The flat estimate on the real segment (0, Z] (for lemma 6a): psi = y+ - y- satisfies psi = b + T0 psi, slow
      components from 0, fast ones backward from Z, kernel bound z^{n+2} / (1/2 - (n+2) Z), a_r = 1/2 - k Z ("plain"),
      or with the label terms in the principal part (the real axis is a ray: |(t/z)^{s_mu}| = 1, and (t/z)^{3/2} <=
      (Z/z)^{3/2} shifts n by 3/2), a_r = 1/2 - (k + 3/2) Z ("diag").
 
-    python3 lemma6_sector_M.py --M=3 [--rp=0.06] [--k=30] [--box=1e-6] [--Z=...] [--json=f.json] [--x=A,wf,B3,C3,...]
+    python3 lemma6_sector_M.py --M=3 [--rp=0.06] [--k=30] [--box=1e-6] [--Z=...] [--rO=0.1] [--json=f.json] [--x=A,wf,..]
         lemma S, the old sector lemma and the flat estimate at the hier.py zero (or over the real box x +- box)
     python3 lemma6_sector_M.py --M=3 --scan        lemma S over a grid of (rp, k): where the contraction closes
     python3 lemma6_sector_M.py --M=3 --mutate=series   one coefficient of the top harmonic's series off by a relative
@@ -34,6 +35,7 @@ import fixed_point as FP  # noqa: E402
 import fixed_point_M as FPM  # noqa: E402
 import lemma6_sector as L6S  # noqa: E402
 from flint import arb, acb, ctx  # noqa: E402
+import la  # noqa: E402
 import math
 
 
@@ -82,6 +84,9 @@ def lemma_S_M(M, rp, k, box="0", verbose=True, mutate=None):
         print(f"  D covers the real segment 0 < xi <= {math.sqrt(Rf / math.sqrt(2)):.5f}, and directions arg z <= 3pi/4 - 0.4 "
               f"up to |xi| = {math.sqrt(Rf * 0.389418):.5f} (|u| >= {1 / (Rf * 0.389418342):.1f})")
     return out
+
+
+R_O = {7: "0.07"}   # the old sector lemma's radius where it is not 0.1
 
 
 def sector_old_M(M, box="0", d="0.2", r0="0.1", diag=True, verbose=True):
@@ -164,7 +169,7 @@ def main():
             with open(opts["json"], "w") as fh:
                 json.dump(res, fh, indent=1)
         return 0
-    rp = opts.get("rp", {1: "0.1", 3: "0.06", 5: "0.05"}.get(M, "0.05"))
+    rp = opts.get("rp", {1: "0.1", 3: "0.06", 5: "0.05", 7: "0.07"}.get(M, "0.05"))
     k = int(opts.get("k", "30"))
     mut = opts.get("mutate")
     if mut == "series":
@@ -172,19 +177,22 @@ def main():
         print(f"MUTATION series (top harmonic's coefficient off by 1e-6): lemma S holds: {S['ok']} (must be False)")
         return 0 if not S["ok"] else 3
     S = lemma_S_M(M, rp, k, box)
-    O = sector_old_M(M, box, diag=True)
+    rO = opts.get("rO", R_O.get(M, "0.1"))
+    O = sector_old_M(M, box, r0=rO, diag=True)
+    reach = bool(arb(rO) * arb(rO) >= arb(rp) * arb(rp) * la.sin(arb("0.4")))
+    print(f"old sector radius rO = {rO} reaches lemma S's radius (rO^2 >= R+ sin 0.4): {reach}")
     Rp = float((arb(rp) ** 2).mid())
     Z = opts.get("Z", f"{0.98 * Rp / math.sqrt(2):.6f}")
     Rr = flat_estimate_M(S, Z, diag=False)
     Rd = flat_estimate_M(S, Z, diag=True)
-    allok = S["ok"] and O["ok"] and (Rr["ok"] or Rd["ok"])
+    allok = S["ok"] and O["ok"] and reach and (Rr["ok"] or Rd["ok"])
     print(f"ALL CHECKS PASS (M = {M}): {allok}")
     if "json" in opts:
         with open(opts["json"], "w") as fh:
             json.dump(({"x": list(FPM.ZEROS[M])} if "x" in opts else {}) |
                       {"M": M, "rp": rp, "box": box, "k": k, "N": S["N"], "lip_S": S["lip"].str(10),
                        "rho_S": S["rho"].str(10), "F_S": S["F"].str(10), "ok_S": S["ok"], "a_eff": S["a_eff"].str(10),
-                       "wts_S": S["wts"], "lip_old": O["lip"].str(10), "ok_old": O["ok"], "Z": Z,
+                       "wts_S": S["wts"], "rO": rO, "lip_old": O["lip"].str(10), "ok_old": O["ok"], "reach": reach, "Z": Z,
                        "Lambda_plain": Rr["lam"].str(10), "Lambda_diag": Rd["lam"].str(10), "wts_R_plain": Rr["wts"],
                        "wts_R_diag": Rd["wts"], "ok": allok}, fh, indent=1)
     return 0 if allok else 2
