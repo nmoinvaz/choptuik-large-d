@@ -345,7 +345,9 @@ As D → ∞ (ε → 0):
 \qquad
 \omega_\infty = \frac{2\pi}{\Delta_\infty} = 3.822135904 \pm 0.000000007,
 \qquad
-\gamma_\infty = \frac{1}{2} .
+\gamma_\infty = \frac{1}{2}
+\qquad
+\text{(estimator ranges, not bounds)} .
 ```
 
 γ∞ = 1/2 is imposed in both γ fits, whose constant term is fixed. It is not derived there. The evidence for it:
@@ -590,7 +592,7 @@ Where the values in the table come from:
   ([Is the period analytic in 1/D?](#is-the-period-analytic-in-1d)).
 - **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py real`): 1.684955205947
   ± 8.70×10⁻¹¹ at D = 250, 1.678171015413 ± 1.45×10⁻¹⁰ at 300 and 1.669658064102 ± 2.86×10⁻¹⁰ at 400. Its limit,
-  1.6438937452 ± 2.66×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
+  1.6438937452 ± 2.66×10⁻⁹, lies inside the Δ∞ above. Each bar is a spread over fit choices, calibrated on planted
   functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
   small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C"). The full solves at D = 250, 300 and 400 lie
   inside these bars, and the full solves' Δ∞ inside the limit's.
@@ -869,7 +871,7 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
 ([`hp/data/ladder_fit_real.json`](hp/data/ladder_fit_real.json)),
 
 ```math
-\Delta_\infty = 1.643893745125357513722869 \pm 5.9\times10^{-24} .
+\Delta_\infty = 1.643893745125357513722869 \pm 5.9\times10^{-24} \qquad \text{(an estimator, not a bound)} .
 ```
 
 - **The bar** is the larger of the candidates' half range and the central fit's propagated data error, times a factor
