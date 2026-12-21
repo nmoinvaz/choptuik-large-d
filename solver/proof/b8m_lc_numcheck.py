@@ -14,9 +14,14 @@ R' = J R + tau + N (b8m_numcheck.integrate_R) is integrated along the real axis 
   (3) on the sample points, |R|/bound < 1 for the per-band constants h of the certificate (shape check: the certificate
       is for n >= n_0, the check at moderate n tests the form of the bound), and on L |x R_S'| <= h_Sp n w.
 Mutations: --mutate=d0 (the bound d0 replaced by 0: (2) must fail); --mutate=weight (the weight rho^(K+2) instead of
-rho^(K+1): (3) must fail); --mutlc with the log of b8m_lc.py --mutate=rho2L (the residual dropped on L: (3) must fail).
+rho^(K+1): (3) must fail); --mutlc with the log of b8m_lc.py --mutate=rho2L (the residual dropped on L: (3) must fail);
+--mutate=outer (records picked by L0 alone: on a log whose last record at L0 has the other mode, the mode check must
+refuse, exit 1).
 
-    python3 b8m_lc_numcheck.py n --log=b8m_lc_K4.log [--L0=73.89] [--mutate=...]
+--outer: the mode of the LC record to use (a record without the field is full mode). The sample points lie in N0, Na
+and L, inside the domain of either mode.
+
+    python3 b8m_lc_numcheck.py n --log=b8m_lc_K4.log [--L0=73.89] [--outer=full|arc] [--mutate=...]
 """
 import json
 import sys
@@ -62,15 +67,22 @@ def main():
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     n = float(pos[0])
     K = 4
+    outer = OPTS.get("outer", "full")
+    if outer not in ("full", "arc"):
+        print(f"outer must be full or arc, not {outer!r}")
+        return 2
     hyp, d0, rec = None, None, None
     for line in open(OPTS["log"]):
         r = json.loads(line)
         if r.get("closes") and abs(r["L0"] - float(OPTS.get("L0", "73.89"))) < 1e-9 and \
-                (bool(r.get("mutate")) == ("mutlc" in OPTS)):
+                (bool(r.get("mutate")) == ("mutlc" in OPTS)) and (r.get("outer", "full") == outer or MUT == "outer"):
             hyp, d0, rec = r["hyp"], r["diag"]["d0"], r
     if hyp is None:
-        print("no closing LC record in the log")
+        print(f"no closing LC record in {outer} mode in the log")
         return 2
+    if rec.get("outer", "full") != outer:
+        print(f"the LC record is in {rec.get('outer', 'full')} mode, not {outer}")
+        return 1
     if MUT == "d0":
         d0 = 0.0
     ser = SeriesLC(K, n)
