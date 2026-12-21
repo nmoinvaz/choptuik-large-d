@@ -176,7 +176,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 40 | The J–M relation ([notes/L1_BRANCH_OVERLAP.md](../notes/L1_BRANCH_OVERLAP.md) §1, Result) | for M(λ) differentiable on ℝ with M(0) t = 0, t ≠ 0 spanning its kernel, J = [[M(0), b], [e_pᵀ, 0]] and b = −(2π/Δ²) M′(0) t: det J = −e_pᵀ adj M(0) b (bordered determinant), (d/dλ) det M = tr(adj M · M′) (Jacobi), adj M(0) = t ŵᵀ, hence det J = (2π/Δ²)(e_p·t)(d/dλ) det M(0) | `Matrix.adjugate`, `Matrix.cramer`, `Matrix.det_apply`, `Matrix.det_updateCol_sum`, `HasDerivAt.finsetProd`, `Matrix.det_fromBlocks₁₁`, `Continuous.matrix_adjugate` | the bordered determinant for singular A, Jacobi's formula (Mathlib's matrix determinant lemma is stated for a unit determinant, with the adjugate version as a TODO) | S–M, done (#1311) | medium–high: why J is singular exactly when a root of det M reaches the translation root |
 | 41 | The momentum constraint along E1–E4 ([notes/SUPERCRITICAL.md](../notes/SUPERCRITICAL.md) §2.6; `brady_map.py` checks 2, 2b) | for M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²) and the derivatives of E1–E4: x M′ = −(n − 1) b M for every n; κ_B ∝ c(p − m)/x − (p + m) has κ_B′ = 0 (the note's check is at n = 2) | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S, done (#1311) | medium: a CSS solution of E1–E4 meets the constraint everywhere once at one point |
 | 42 | Lemmas O, L, C and identity H ([proof/B_tail_M7.md](B_tail_M7.md) §6) | for index pairs (k, h) closed under the three reasons of the note's induction, "different" implies k ≥ 2M + 4 − \|h\| (O), and at k = 2M + 4 − \|h\|, h ≠ 0 at most one factor differs (L); δ_{M+2} ≤ κ δ_M gives \|s_∞ − s₇\| ≤ κ/(1 − κ) \|δ₅\| (C); g(1) − g(0) = ∫₀¹ g′ (H) | `Finset`/`ℤ` induction, `tsum_geometric_of_lt_one`, `intervalIntegral.integral_eq_sub_of_hasDerivAt` | the expansion of 𝔐_M (O and L are stated on an abstract index set) | S–M | low–medium: the exactness of hier's truncation through σ_M |
-| 43 | Lemmas B3.2 and B3.3 ([proof/B3_borel.md](B3_borel.md) §2.2–2.3; [notes/NEG_N.md](../notes/NEG_N.md) §1, centre) | if (p, m, b, c)(x) solves the self-similar equations then so does (p, m, b, λ c)(x/λ) for λ ≠ 0; the centre's 2 × 2 system at order j has determinant −(j − 1)(j − 1 + n); the order-j coefficients are rational in n with poles only at n = 0 and n = 1 − j | `HasDerivAt.comp`, `Matrix.det_fin_two_of`, `field_simp`, `PowerSeries` | nothing | S–M | low–medium: where the Taylor coefficients of the centre solution can blow up |
+| 43 | Lemmas B3.2 and B3.3 ([proof/B3_borel.md](B3_borel.md) §2.2–2.3; [notes/NEG_N.md](../notes/NEG_N.md) §1, centre) | if (p, m, b, c)(x) solves the self-similar equations then so does (p, m, b, λ c)(x/λ) for λ ≠ 0; the centre's 2 × 2 system at order j has determinant −(j − 1)(j − 1 + n); the order-j coefficients are rational in n with poles only at n = 0 and n = 1 − j | `HasDerivAt.comp`, `Matrix.det_fin_two_of`, `field_simp`, `PowerSeries` | nothing | S–M, partly (#1312: the scaling and the determinant) | low–medium: where the Taylor coefficients of the centre solution can blow up |
 | 44 | Lemma B3.1 ([proof/B3_borel.md](B3_borel.md) §2.1) | Φ(x) = ½ Log(x²/(1 − x²)) maps {Re x > 0} minus [1, ∞) bijectively and conformally onto \|Im w\| < π/2, (0, 1) onto ℝ, with inverse e^w (1 + e^{2w})^{−1/2} and the stated boundary values | `Complex.log`, `Complex.slitPlane`, `Complex.exp`, `Complex.arg` | the image of a half plane minus a slit under x ↦ x²/(1 − x²) | M | low–medium: the variable of the Borel-plane statements |
 | 45 | Lemmas 4 and 5 ([proof/B5_inner.md](B5_inner.md) §3) | the sector, the backward moves U ↦ U + s d and U ↦ λU, the bounds \|e^{(U_s − U)/2}\| = e^{−as}, \|U\|²/\|U + sd\|² ≤ e^{2c⁺s/\|U\|}, the strict decrease of Re(e^{iβ}U); the three kernel integrals (fast, radial slow, b-mode) bounded by G\|z\|^{q+2}/(a − (q + 2) sin κ Z), G\|z\|^{q+1}/(q + 1), (2/(n + 1)) sup\|t g\| | `Complex.abs_exp`, `intervalIntegral`/`MeasureTheory.integral` bounds, `Real.exp_le_exp` | nothing | S–M | low–medium: the estimates under B5(1) |
 | 46 | B8's Lemmas D, W and B_chain's Lemma D′ ([proof/B8_constants.md](B8_constants.md) §1.3, §3; [proof/B_chain.md](B_chain.md) §1) | ρ_max(n) = (1 + R′_n)²/n decreasing for n ≥ e; \|p(x)\| ≤ θ^{m₀} X^w Σ_j (Σ_m \|p_jm\|) ρ^j for finite sums with m ≥ m₀, m − 2j ≤ w, θ ≤ 1 ≤ X; a bound that is a sum of terms with exponent e ≤ 0 in n at n₀ holds for all n ≥ n₀ | `Finset.sum` bounds, `Real.rpow` monotonicity | the definition of R′_n | S | low |
@@ -191,7 +191,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 Read from `lean/DSS/*.lean` (every file is imported by `lean/DSS.lean`), `lean/README.md`'s check list, and the
 paragraphs below. A row is *proved in Lean* when its main statement is a theorem named here. *Partly* says what is
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for rows 1–39:
-34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved (#1311), row 48 is proved (#1312), 9 are not started. What each proved row leaves out (the trusted
+34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved (#1311), row 48 is proved and row 43 partly (#1312), 8 are not started. What each proved row leaves out (the trusted
 transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -238,7 +238,7 @@ transcriptions, the inputs taken as hypotheses) is in the paragraph for that row
 | 40 | proved in Lean | `BorderedJacobi.lean`: `bordered_det`, `hasDerivAt_det`, `adjugate_rankone`, `det_J`, `det_J_factor`, `det_J_eq_zero_iff` | that `dss_ell.py`'s J and M(λ) satisfy (R1)–(R4) (numerical facts of the note); M(λ) differentiable is a hypothesis |
 | 41 | proved in Lean | `CssConstraint.lean`: `jet_M`, `jet_K`, `hasDerivAt_Mc`, `hasDerivAt_Kc` | the map to Brady's equations (`brady_map.py` check 3); the integration of x M′ = −(n − 1) b M; that E1–E4 are the Einstein–scalar equations |
 | 42 | not started | none | everything |
-| 43 | not started | none | everything |
+| 43 | partly | `CentreGauge.lean`: `eqs_scale`, `solves_scale`, `det_centreMat`, `centreMat_invertible_iff`, `centreMat_one_ker` | the rational dependence of the order-j coefficients on n with poles only at n = 0 and n = 1 − j (the induction of Lemma B3.3); that the indicial matrix is the leading part of the full recursion with the θ-harmonics and ω; the note's printed operators have another determinant (below) |
 | 44 | not started | none | everything |
 | 45 | not started | none | everything |
 | 46 | not started | none | everything |
@@ -363,6 +363,28 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   bounds exactly over ℚ on J = U diag(σ) Vᵀ with rational orthogonal U, V (equality at e = v_k), with `--mutate=sigma_sq`,
   `small_s`, `sigma_max`, `keep_T`, `half` and `pct` each exiting 1; every theorem uses only propext, Classical.choice and
   Quot.sound (`review/Axioms1312.lean`).
+- Row 43, partly proved in #1312 (`lean/DSS/CentreGauge.lean`), over ℝ, with E1–E4 the equations of `CssConstraint.lean`
+  (`CssConstraint.Eqs`). `eqs_scale` and `solves_scale` (Lemma B3.2): if (p, m, b, c) solves E1–E4 at x/λ, then
+  (p, m, b, λ c)(x/λ) solves them at x, for λ ≠ 0 and every n, in jet variables (derivatives b′/λ, c′, p′/λ, m′/λ) and for fields
+  differentiable at the point (`HasDerivAt.scomp`). `centreMat`, `indicial_pow`, `det_centreMat` (Lemma B3.3's 2 × 2 system):
+  at the centre c = 1, b = 1, G = 0, and with the terms that raise the power of x dropped, E3 reads −x p′ + p − (n/2)(p + m) = 0
+  and E4 reads x m′ − m + (n/2)(p + m) = 0; on x^j (α, β) they give the matrix [[1 − j − n/2, −n/2], [n/2, j − 1 + n/2]],
+  with determinant −(j − 1)(j − 1 + n), invertible exactly when j ≠ 1 and n ≠ 1 − j (`centreMat_invertible_iff`), and at
+  j = 1 (n ≠ 0) the kernel α = −β, the free datum p₁ = −m₁ (`centreMat_one_ker`). **Not proved: the rational dependence on n**
+  (the induction over the order, with the poles at n = 0 and n = 1 − j for 2 ≤ j ≤ the order), the existence and uniqueness of the
+  formal solution it rests on, and that the indicial matrix is the leading part of the full M-harmonic recursion. A plan for the
+  first: over the field ℝ(n), a formal solution of E1–E4 with b₀ = c₀ = 1, p₀ = m₀ = 0, p₁ = a has, order by order, b_j from
+  (j + n − 1) b_j = (lower terms), then c_j from j c_j = (n − 1)[c (b − 1)]_j, then (p_j, m_j) by the inverse of `centreMat n j`, so
+  each coefficient lies in the ring generated by ℝ[n, a] and (n + i)⁻¹, 1 ≤ i < j; the work is the extraction of the coefficient
+  equations from the power-series equation. **Discrepancy with the note (not edited):** the operators printed in the proof of
+  B3.3, "−x p_x − p + (n/2)(p + m)" and "x m_x + m − (n/2)(p + m)", have determinant −(j + 1)(j + 1 − n) on x^j
+  (`det_note_printed`, `control_note_printed`, `sympy_1312.py` (d)), not the −(j − 1)(j − 1 + n) the note states; E3 and E4 of
+  proof/C_selection.md §1 give the stated one, so the lemma is right and the printed signs of the lower terms are not. Controls:
+  `control_scale_no_c` (without the factor λ on c), `control_det_sign` and `control_note_printed`; `review/MustFail1312b.lean`
+  breaks the eleven other theorems (14 errors); `review/sympy_1312.py` checks the scaling on jets and on an exact solution
+  (p = m = 0, b = 1/(1 + K x^(1−n)), c = C(1 + K x^(1−n))), the indicial matrix of E3, E4 and its determinant, with
+  `--mutate=scale_c`, `det_sign`, `swap_coupling` and `printed` each exiting 1; every theorem uses only propext,
+  Classical.choice and Quot.sound (`review/Axioms1312b.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
