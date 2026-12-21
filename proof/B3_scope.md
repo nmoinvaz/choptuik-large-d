@@ -15,6 +15,7 @@ Contents
 - [5. Checks of the map: the M = 1 scripts rerun](#5-checks-of-the-map-the-m--1-scripts-rerun)
 - [6. Discrepancies](#6-discrepancies)
 - [7. Z_max(3) measured in double precision](#7-z_max3-measured-in-double-precision)
+- [8. Z_max(5) and the growth of ln n₀(M)](#8-z_max5-and-the-growth-of-ln-nm)
 - [Progress](#progress)
 
 ## 1. Where the chain starts at M = 3
@@ -305,12 +306,143 @@ B5(1) (notes/P7_scope.md §4.2) should come before the port of the chain.
 1. `b5_system.py --M=3` passes its first three checks: 2.77×10⁻⁶², 1.47×10⁻³⁹ and 4.8×10⁻⁵¹. It exits 1 on the fourth,
    since |f_ε − f₀||z|²/ε = 127.7 is above that check's bound of 100, which was set at M = 1 (14.9 there). The value is
    the same at ε = 10⁻³⁰ and 10⁻⁴⁰ (`limit_scaling_M3.out`). So the difference is O(ε), and the limit does not depend
-   on ϑ at M = 3 either. The bound needs to grow with M, or the check needs to compare two values of ε.
+   on ϑ at M = 3 either. The bound needs to grow with M, or the check needs to compare two values of ε. The check
+   now compares two values of ε (§8).
 2. B5_inner.md's summary says that the contraction's constant is dominated by the loops through the fast row, Φ ← P
    and Φ ← C, and §5.4(b) names both coefficients, about 14 and 34. In the sampled L at M = 1, Φ ← C has the largest
    entries (243 at Z_max), but its loops carry shares of only 0.021 (Φ ← C) and 0.021 (C ← P) of the Perron root
    (`zmax_M1.out`). Removing the C rows raises Z_max(1) by 3.6 % (`loops_M1.out`, `summary.log`). The loop through
    Φ ← P, with Φ ← Φ, carries the rest.
+
+## 8. Z_max(5) and the growth of ln n₀(M)
+
+The test of §4's conjecture that ln n₀(M) grows like M², done on 2026-12-21 with a third point, M = 5. As in §7,
+everything is *numerical evidence* in double precision, ln n₀ is an estimate, and nothing is a bound. The command is
+`b5_numeric.py zmax --M=5`, at Theorem A(5)'s centre p̂ (`data/A_M2_chart_M5.json`, A_M2.md §6.4). The raw output is
+in the raw-data repository, folder `I364-mac/zmax5/` (commit 8de1d6d06). Its README holds the forecast, written and
+pushed before the M = 5 run (16fc5235c).
+
+**The forecast.** At M = 3 the P → Φ → P loop of the top harmonic sets Z_max (§7). The forecast solved that 2 × 2
+block of L for the Z at which its root is 1, with the t = 0 values of its two coefficients at each M: the Φ ← P
+coefficient, the μ = M diagonal of |∂(tG⁰)/∂P| (79.911 at M = 3, 194.556 at M = 5), and the Φ ← Φ coefficient
+|3 + 2s_M|/2 (11.742 and 19.155). The block was calibrated by the measured Z_max(3). The forecast at κ = 0.3 was a
+factor Z_max(3)/Z_max(5) of 2.243, in a range of 2.192 to 3.236, and ln n₀(5) ≈ 501.
+
+**Checks.**
+- The planted M = 1 run, rerun with the M = 5 code, gives Z_max(1, κ) equal to §7's at every κ in every digit, and K1
+  passes (`zmax_M1.out`).
+- At M = 5, K2 to K4 pass at every κ: K2 ≤ 6.9×10⁻⁸, K3 ≤ 5.7×10⁻¹⁴ (`zmax_M5.out`). The 12 × 25 grid changes the
+  sampled root at the bracket's lower end by at most 1.0×10⁻⁷ and leaves the bisection's bracket the same at every κ
+  (`zmax_M5_fine.out`, `summary5.log`).
+- The controls at M = 5 exit 0: `--mutate=jac` and `--mutate=drop` are caught by K2, `--mutate=trunc` by K3
+  (`ctl_M5_*.out`).
+
+**Result** (`zmax_M5.out`, grid 6 × 9; `summary5.log`).
+
+| κ | Z_max(1) | Z_max(3) | Z_max(5) | Z_max(3)/Z_max(5) | Z_max(1)/Z_max(5) |
+|---|---|---|---|---|---|
+| 0.2 | 0.0065166 | 0.0018749 | 0.0008478 | 2.211 | 7.686 |
+| 0.25 | 0.0079943 | 0.0023286 | 0.0010549 | 2.207 | 7.579 |
+| 0.3 | 0.0094060 | 0.0027738 | 0.0012589 | 2.203 | 7.472 |
+| 0.35 | 0.0107501 | 0.0032096 | 0.0014594 | 2.199 | 7.366 |
+| 0.4 | 0.0120263 | 0.0036348 | 0.0016560 | 2.195 | 7.262 |
+| 0.5 | 0.0143761 | 0.0044497 | 0.0020352 | 2.186 | 7.064 |
+| 0.6 | 0.0164649 | 0.0052114 | 0.0023930 | 2.178 | 6.881 |
+
+**The forecast, scored.** At κ = 0.3 the factor is 2.203, inside the forecast's range of 2.192 to 3.236, 0.5 % above
+its lower end: OK. The central value 2.243 is 1.8 % above the measured one. The forecast's Z_max(5) is 1.8 % below
+the measured one at κ = 0.3, and 1.5 % to 2.6 % below over the four κ. The forecast's ln n₀(5), 501.2, is 8.3 above
+the estimate below.
+
+**What sets Z_max(5)** (`loops_M5.out`, `loops_compare35.out`; κ = 0.3).
+- The top harmonic sets it more strongly than at M = 3: the μ = ±5 block of P and Φ alone gives a Z_max 0.40 % above
+  the full one (1.9 % at M = 3). The forecast's block, with the t = 0 coefficients, is 0.11 % above the sampled one.
+- Without Φ ← Φ the P and Φ rows give a Z_max 20.1 % above the full one (31.1 % at M = 3).
+- Without the C rows the Z_max is 0.17 % above the full one (0.62 % at M = 3).
+- The shares of the Perron root are 0.454 (P ← Φ), 0.452 (Φ ← P at |μ| = 5) and 0.090 (Φ ← Φ at |μ| = 5).
+- The Φ ← P coefficient grows from 80.07 to 194.7, and the Φ ← Φ coefficient from 11.92 to 19.25.
+
+**ln n₀(5) in B(1)'s architecture** (the estimate of §7, with x_Φ, ‖V⁻¹‖ and B7's margin at their M = 1 values and
+μ₊ = 2.21623).
+- At κ = 0.3 the working Z is 0.0011377 at B(1)'s fraction of Z_max, or 0.0011178 at B(1)'s sampled root. ln n₀(5) is
+  then 492.8 or 501.0, against 240.7 or 243.4 at M = 3. Of the 492.8, 1/(2u*) is 460.1.
+- Lemma S(5)'s certified coverage over the real box (R₊ = 0.0064, A_lemmas_M.md §3.3) is 0.00299 at κ = 0.3, 2.67
+  times the working Z. So limit (b) binds first, as at M = 3.
+- With κ chosen anew and the working Z capped by that coverage, the smallest value on the scans is 348.5, at κ = 0.50,
+  where the coverage just caps the working Z (`zmax_M5_kappa.out`, κ = 0.44 to 0.54 in steps of 0.02). At M = 3 it
+  was 192.9, at κ = 0.42.
+
+**The growth with M** (`n0_growth.py`; `growth.out`). The fit code ran first on synthetic data with known answers
+(`n0_growth.py planted`): a + bM² recovers 70 + 20M², a·M^p recovers 90M^1.4, the three-point exponent recovers 2 and
+1.5, and a + bM² shows its misfit on 50 + 10M^1.5. All five pass. The mutations `col`, `pow` and `ratio`, one per fit,
+are each caught (exit 0). The fits use `la.lstsq`. ln n₀(1) is the same estimate at M = 1, 89.57, against the
+certified 89.75.
+
+| M | ln n₀ (B(1)'s fraction of Z_max) | ln n₀ (B(1)'s sampled root) | 1/Z_max |
+|---|---|---|---|
+| 1 | 89.57 | 89.57 | 106.3 |
+| 3 | 240.7 | 243.4 | 360.5 |
+| 5 | 492.8 | 501.0 | 794.3 |
+
+| form | ln n₀ (fraction) | residuals |
+|---|---|---|
+| a + bM² | a = 80.09, b = 16.65 | −7.2, +10.8, −3.6 (2.2 % of the largest value) |
+| a·M^p | a = 86.44, p = 1.034 | +0.036, −0.112, +0.076 in the logarithm of ln n₀ |
+| a + bM^p through the three points | p = 1.728, a = 62.94, b = 26.62 | none (three parameters) |
+
+The column of the sampled root gives the same picture: residuals of 2.1 % for a + bM², p = 1.044, and a three-point
+exponent of 1.735. Three points fix two parameters loosely: one degree of freedom is left, and no error bar on a or b
+is meaningful.
+
+**Reading.**
+- A pure power law does not fit: its residuals reach 0.11 in the logarithm, about 11 % of ln n₀, and the local
+  exponent rises from 0.90 (M = 1 to 3) to 1.40 (M = 3 to 5).
+- a + bM² fits to 2.2 %, with an offset of about 80. Its largest residual, 10.8, is larger than the spread over the
+  two working Z (2.63 at M = 3, 8.20 at M = 5). With one degree of freedom the residuals are always in the ratio
+  2 : −3 : 1, so only their size carries information.
+- With the exponent free, the three points give 1.73. In the block model 1/Z_max ≈ (f + g/2)/a_κ, a_κ = sin(κ)/2,
+  the Φ ← Φ term f = |3 + 2s_M|/2 grows like M and the Φ ← P term g like M². f's share falls from 32.5 % at M = 1 to
+  22.7 % at M = 3 and 16.5 % at M = 5, so the exponent should rise toward 2 with M (a *conjecture*). ω also differs:
+  2.970 at M = 1 against 3.882 and 3.819.
+- So the conjecture survives as a *conjecture*: ln n₀(M) ≈ a + bM² describes M ≤ 5 to 2.2 %, and the leading part of
+  the coefficient that sets Z_max, |(2 + s_M)(1 + s_M)|/2, grows like M². Three points do not fix the exponent, and
+  the estimate rests on three M = 1 terms.
+
+**b5_system.py's limit check** (§7, item 1). The check compared q = |f_ε − f₀||z|²/ε at ε = 10⁻³⁰ with a bound of 100
+set at M = 1. It now asks that q agree at ε = 10⁻³⁰ and 10⁻⁴⁰ to a relative 10⁻¹⁰, which holds at every M if the
+difference is O(ε). An O(1) part would change q by a factor 10¹⁰ between the two.
+- q is 14.8772, 127.702 and 287.654 at M = 1, 3 and 5, with relative differences of 1.5×10⁻²⁸, 4.5×10⁻²⁹ and
+  3.6×10⁻²⁹. All four checks of `b5_system.py` pass at the three M (`b5_system_M{1,3,5}.out`).
+- The new control `--mutate=cvt` drops the [C ϑ]/2 part of f₀'s C′, an O(1) difference. It is caught at the three M,
+  with a relative difference of 1.0×10¹⁰ (`b5_system_M{1,3,5}_cvt.out`). The old control `--mutate=t5` is still
+  caught by this check. `b5_system.log` and the `b5_system.py` blocks of `b5_mutations.log` are regenerated.
+
+**What this decides.** ln n₀(5) near 490 to 500 in the architecture of B(1), twice M = 3's, confirms §7: the
+fixed-sector form of B5(1) (notes/P7_scope.md §4.2) comes before a port of the chain to any M > 1.
+
+**Found on the way** (reported, not fixed).
+1. The estimate's term ln(‖V⁻¹‖ x_Φ) (`b5_numeric.py`'s REST1, `forecast_n0.py`) takes x_Φ = (39861, 38849) of d₀ = 0
+   (`b5_jump.log`), while B7's margin 89.75 − 76.942 takes C_E of d₀ = 10⁷. The x_Φ of d₀ = 10⁷ (`b5_jump_d0_1e7.log`)
+   would add 0.0254 to every ln n₀ of §4, §7 and this section (`summary5.log`). The margin also holds `b7_ift.py`'s grid
+   step, 0.118 (notes/P7_scope.md §4.4.1). Both are the same at every M, so they move only the offset a of the fits.
+2. §2's row B5.0, B5.1 lists the symbolic checks at M = 3 as missing. `b5_system.py --M=3` and `--M=5` now pass all
+   four of its checks. `b5_formulas.py` was not run at M > 1.
+3. The 12 × 25 grid check cannot see a change of Z_max below the bisection's relative 10⁻⁵. At M = 5 the root moves by
+   10⁻⁷ at most, so the grid's effect on Z_max is bounded by the bracket's width rather than measured.
+
+**Reproduce** (in `solver/proof/`; `$OUT` is the raw folder `I364-mac/zmax5/`, `$OUT3` is `I364-mac/zmax3/`):
+
+```
+python3 b5_numeric.py zmax --M=1 --planted --kappas=0.2,0.25,0.3,0.35,0.4,0.5,0.6 --ref=$OUT3/zmax_M1.json --json=$OUT/zmax_M1.json
+python3 b5_numeric.py zmax --M=5 --kappas=0.2,0.25,0.3,0.35,0.4,0.5,0.6 --ref=$OUT/zmax_M1.json --json=$OUT/zmax_M5.json   # ~5 min
+python3 b5_numeric.py zmax --M=5 --kappas=0.2,0.25,0.3,0.35,0.4,0.5,0.6 --nr=12 --na=25 --json=$OUT/zmax_M5_fine.json    # ~5 min
+python3 b5_numeric.py zmax --M=5 --kappas=0.3 --mutate=jac      # also drop, trunc: exit 0 when caught
+python3 b5_numeric.py zmax --M=5 --kappas=0.44,0.46,0.48,0.5,0.52,0.54 --ref=$OUT/zmax_M1.json --json=$OUT/zmax_M5_kappa.json
+python3 $OUT/loops.py 5 $OUT/loops_M5.json                      # the parts of L
+python3 n0_growth.py planted                                    # exit 0; --mutate=col|pow|ratio: exit 0 when caught
+python3 n0_growth.py fit $OUT/zmax_M1.json $OUT3/zmax_M3.json $OUT/zmax_M5.json --json=$OUT/growth.json
+python3 b5_system.py --M=5                                      # and --M=1, --M=3; --mutate=cvt: exit 0 when caught
+```
 
 ## Progress
 
@@ -323,3 +455,7 @@ B5(1) (notes/P7_scope.md §4.2) should come before the port of the chain.
   `I364-mac/zmax3/`).
 - 2026-12-21 16:25 UTC. Forecast of Z_max(3) pushed before the M = 3 run (raw 502960fb0).
 - 2026-12-21 16:30 UTC. M = 3 measured: Z_max(3, 0.3) = 0.0027738, factor 3.391, a miss on the mild side. §7 written.
+- 2026-12-21 18:43 UTC. Forecast of Z_max(5) pushed before the M = 5 run (raw 16fc5235c).
+- 2026-12-21 18:50 UTC. M = 5 measured: Z_max(5, 0.3) = 0.0012589, factor 2.203, inside the forecast's range.
+  `b5_system.py`'s limit check made M-independent.
+- 2026-12-21 19:02 UTC. Controls, loop split, 12 × 25 grid, κ scan and the growth fits done. §8 written.
