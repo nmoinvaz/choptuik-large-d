@@ -29,13 +29,16 @@ M = 3. X_c is the certificate's whole box and X_b = c +- 1.1e-9 with slack near 
 only (2) is checked, for the hull of the run's arb ball (the Krawczyk test on that box is proof/A_M.md 6.2's).
 
 M = 7. As at M = 3, with the box and the covering's ray.json given: X_c is the C2 box (h = 1e-14) and X_b = p^ +- 2e-14.
+With --six_a=EXPORT.json (the export6a file lemma 6a ran on) it also checks (3), exactly (decimal strings as fractions):
+X_c lies in the box whose state set lemma 6a used, i.e. the same chart (p^, C, Gamma) and half-widths no larger.
 
     python3 theorem_A_sets_M.py --M=5 --raw=../../../choptuik-large-d-raw     (ray.json and the 6a input are raw output)
     python3 theorem_A_sets_M.py --M=3
     python3 theorem_A_sets_M.py --M=3 --cert=BOX.json --ray=RUNS/ray.json [--selftest]
         another M = 3 certificate (its box JSON) against another covering (lemma6b1_cover_M.py --x= --tag=; its
         ray.json): the excited zeros of #1079
-    python3 theorem_A_sets_M.py --M=7 --cert=BOX.json --ray=RUNS/ray.json [--selftest]     (both are raw output)
+    python3 theorem_A_sets_M.py --M=7 --cert=BOX.json --ray=RUNS/ray.json [--six_a=EXPORT.json] [--selftest]
+        (all raw output); --mutate=centre must fail (2), --mutate=six_a (X_c's outer half-width twice the export's) (3)
     python3 theorem_A_sets_M.py --M=5 --raw=.. --mutate=decimal|old|centre|kbox|six_a
         decimal  X_b's radius replaced by the exact decimal 1e-18: a null mutation, the check must still HOLD
         old      the X_c of #871, outer half-width 1e-18, with X_b's decimal radius: (2) must fail, by |p^ - c|
@@ -48,6 +51,7 @@ M = 7. As at M = 3, with the box and the covering's ray.json given: X_c is the C
 import json
 import os
 import sys
+from fractions import Fraction
 
 import flint
 from flint import arb, ctx
@@ -70,7 +74,7 @@ def fl(x):
     return float(arb(x).mid())
 
 
-def check(M, raw, mutate=None, quiet=False, cert=None, ray_path=None):
+def check(M, raw, mutate=None, quiet=False, cert=None, ray_path=None, six_a=None):
     ctx.prec = PREC
     m = M + 1
     names = SL.pnames(M)
@@ -116,6 +120,18 @@ def check(M, raw, mutate=None, quiet=False, cert=None, ray_path=None):
         say(f"(2) the hull of the certificate's ball inside X_b: {ok2} (slack {sl[i2]:+.3e} at {names[i2]})")
         if not ok2:
             fails.append("(2) X_c outside X_b")
+        if six_a:
+            with open(six_a) as fh:
+                ex = json.load(fh)
+            same = all(bx[k] == ex[k] for k in ("p", "C", "Gamma")) and int(ex["M"]) == M
+            hc = Fraction(bx["h"]) * (2 * Fraction(ex["h"]) / Fraction(bx["h"]) if mutate == "six_a" else 1)
+            pairs = [(hc, Fraction(ex["h"]))] + [(Fraction(a), Fraction(b)) for a, b in zip(bx["w"], ex["w"])]
+            narrow = len(bx["w"]) == len(ex["w"]) and all(a <= b for a, b in pairs)
+            ok3 = same and narrow
+            say(f"(3) X_c inside the box of lemma 6a's state set [{six_a}]: the same chart (p^, C, Gamma) {same}; "
+                f"half-widths h {float(hc):.3g} <= {ex['h']}, w {bx['w']} <= {ex['w']}: {narrow}; {ok3}")
+            if not ok3:
+                fails.append("(3) X_c not inside lemma 6a's box")
         return not fails, fails
     # ---- M = 5: the ball is the sub-box of the stored lemma 6a input; X_c is the decimal box XC inside it
     sbox = SL.load(rn["six_a_box"], raw)
@@ -172,18 +188,18 @@ def check(M, raw, mutate=None, quiet=False, cert=None, ray_path=None):
     return not fails, fails
 
 
-def verdict(M, raw, mutate=None, quiet=False, cert=None, ray_path=None):
-    ok, fails = check(M, raw, mutate, quiet, cert, ray_path)
+def verdict(M, raw, mutate=None, quiet=False, cert=None, ray_path=None, six_a=None):
+    ok, fails = check(M, raw, mutate, quiet, cert, ray_path, six_a)
     print(f"THEOREM A SETS (M = {M}, mutation {mutate}): " + ("HOLD" if ok else "FAIL: " + "; ".join(fails)))
     return ok
 
 
-def selftest(M, raw, cert=None, ray_path=None):
+def selftest(M, raw, cert=None, ray_path=None, six_a=None):
     res = []
     cases = [(None, True)] + ([(mu, True) for mu in MUST_HOLD] + [(mu, False) for mu in MUTATIONS] if M == 5
-                              else [("centre", False)])
+                              else [("centre", False)] + ([("six_a", False)] if six_a else []))
     for mut, want in cases:
-        ok = verdict(M, raw, mut, quiet=True, cert=cert, ray_path=ray_path)
+        ok = verdict(M, raw, mut, quiet=True, cert=cert, ray_path=ray_path, six_a=six_a)
         res.append(ok == want)
         print(f"  mutation {mut}: holds {ok} (must be {want}): {'ok' if ok == want else 'WRONG'}")
     print(f"SELFTEST (M = {M}): {'PASS' if all(res) else 'FAIL'}")
@@ -195,10 +211,11 @@ def main():
     M = int(opts.get("M", "5"))
     raw = opts.get("raw")
     print(f"python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, {PREC} bits")
-    cert, ray_path = opts.get("cert"), opts.get("ray")
+    cert, ray_path, six_a = opts.get("cert"), opts.get("ray"), opts.get("six_a")
+    assert M == 7 or not six_a, "--six_a is for M = 7"
     if "selftest" in opts:
-        sys.exit(0 if selftest(M, raw, cert, ray_path) else 1)
-    sys.exit(0 if verdict(M, raw, opts.get("mutate"), cert=cert, ray_path=ray_path) else 1)
+        sys.exit(0 if selftest(M, raw, cert, ray_path, six_a) else 1)
+    sys.exit(0 if verdict(M, raw, opts.get("mutate"), cert=cert, ray_path=ray_path, six_a=six_a) else 1)
 
 
 if __name__ == "__main__":
