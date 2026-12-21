@@ -197,7 +197,8 @@ paragraphs below. A row is *proved in Lean* when its main statement is a theorem
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for
 rows 1–39: 34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40
 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved
-(#1313), rows 44, 45 and 47 are proved (#1314), and row 43, partly proved by #1312, is proved (#1316). What each proved
+(#1313), rows 44, 45 and 47 are proved (#1314), row 43, partly proved by #1312, is proved (#1316), and row 26, not
+started, is partly proved (#1317: (a) all of it for the formal series, (b) its definitional half). What each proved
 row leaves out (the trusted transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -227,7 +228,7 @@ row leaves out (the trusted transcriptions, the inputs taken as hypotheses) is i
 | 23 | proved in Lean | `L2Forcing.lean`: `sum_W`, `sum_E`, `G_W_heat`, `G_E_heat` | that the stored F̃ are the O(1/n) residuals (trusted transcription) |
 | 24 | proved in Lean | `KrawczykN.lean`: `krawczyk_box`; `M3cert.lean`: `M3cert_unique_simple_zero`; `M5cert.lean`: `M5cert_unique_simple_zero`; `M3exc1.lean`, `M3exc2.lean` | `EnclOK` for the products Y g, Y Dg |
 | 25 | proved in Lean | `EEGProfile.lean`: `betaH_eq`, `betaE_eq`, `betaP_eq`, `hasSum_termF`, `ode`, `g_ode` | the note's (M), (PF), (SEC), (INT); poles, extrema, parameters |
-| 26 | not started | none | (a) Proposition S at every order; (b) the Roberts statement |
+| 26 | partly | `SuperCrit.lean`: `solve_unique`, `exists_sol`, `IsSol.eq_solQ`, `solveLin`, `stage`, `lin_E2`, `lin_B`, `lin_E1`, `lin_A`, `sig1`; `SuperCritSmooth.lean`: `proposition_S_smooth`, `contDiff_integral_unit`, `smoothI_contDiff`; `RobertsXi.lean`: `xi_ratio`, `xi_eq_zero_of_ratio`, `not_ratio_of_xi_ne` | (a) that the equations in z are E1–E4 in (x, τ) (the change of variables and x∂_x = 2(z + 1)∂_z); the closed forms (polynomials in ln z), and τ in a bounded interval (the instance has every τ ∈ ℝ); (b) that ξψ = −√n fβ ≠ 0 on the branch (`lo_check.py`), the list of Roberts' families, and the limit κ → 0 |
 | 27 | proved in Lean | `LemmaRAlg.lean`: `det_T_eq`; `LemmaRLocal.lean`: `schur_equiv`, `graph_exists`, `tau_exists`, `lemmaR_part1_local`; `LemmaRJac.lean`: `lemmaR_jacobian`, `lemmaR_part3`; `LemmaRExist.lean`: `lemmaR_exists`, `lemmaR_full` (#1310) | part 1 on a whole box (`part1_box` takes "Φ s = 0 only if s = 0" as a hypothesis); (H_6a^M) |
 | 28 | proved in Lean | `EEGMap.lean`: `map_3a`, `map_3b`, `map_3c`, `map_3d`, `map_AB`, `map_BB`, `map_b` | that the residuals are the equations of EEG's papers |
 | 29 | not a Lean candidate | none; the row names an arb certificate as the practical target (XL in Lean) | everything |
@@ -280,7 +281,8 @@ has a control, a mutated statement proved false at a point that meets its hypoth
 Classical.choice and Quot.sound.
 
 Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources). Rows 25 and 28 are proved in
-`lean/DSS/EEGProfile.lean` and `lean/DSS/EEGMap.lean`; row 27 is proved in #1309 (see its bullet); row 26 is not.
+`lean/DSS/EEGProfile.lean` and `lean/DSS/EEGMap.lean`; rows 26 and 27 are proved in #1317 and #1309 (see their bullets),
+row 26 only in part.
 
 - Row 25: for |q| < 1 (the note has 0 ≤ q < 1) and every real A, δ, θ, forms (R), (H), (F), (E) and (P) are equal:
   `betaH_eq`, `betaE_eq`, `betaE'_eq`, `betaP_eq` and `hasSum_termF` (the series' sum, in `HasSum` form). The two steps
@@ -299,12 +301,50 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   is a `HasSum` of the terms for fixed real θ, which is the note's convergence for |q| < 1 on the real axis; the strip
   of convergence off the axis is not stated. The other statements of the note are as the note has them: *checked
   symbolically* or *numerically*.
-- Row 26: Proposition S is not stated in Lean. Its "known" terms are the order-k part of E1–E4 after the change to
-  z = β²x² − 1, which the note defines by running `expand.py`, so a Lean statement needs that expansion written out
-  first, and the smoothness in τ of each integral. The Roberts statement is a fact about the list of papers' families
-  (ξφ = 0), not about equations in the note, and it holds for any φ(t/r) at once. The leading-order statement ψ =
-  √n fβ τ + O(n^(−1/2)) behind "ξψ ≠ 0" is *checked symbolically* only (`lo_check.py`), and the limit κ → 0 of the
-  Roberts-type solutions is an argument in words.
+- Row 26, partly proved in #1317. (a) is proved (`lean/DSS/SuperCrit.lean`, `lean/DSS/SuperCritSmooth.lean`); of (b)
+  only the definitional half is. **(a), the statement.** `Setup R`: R a commutative ℚ-algebra with derivations `d` (∂_z)
+  and `D` (∂_τ at fixed z), elements z, β, f with chosen inverses (and one of z + 1), `d z = 1`, `d β = d f = 0`, and an
+  antiderivative `I` with `d (I g) = g`. `resA`, `resB`, `resE1`, `resE2` are the four equations of `expand.py`'s
+  docstring in R⟦ε⟧, left side minus right side, with (A) and E2 multiplied by ε, so ε(n − 1 + U) = 1 − ε + εU.
+  `solve_unique`: for any A_k, B_k with `d A_k = d B_k = 0` there is exactly one (Y, C, U, S) with Y₀ = β, C₀ = f, U₀ =
+  (z + 1)/z, S₀ = 0 that solves them with z Y_k − A_k and C_k − B_k in the image of `I` for k ≥ 1 (`exists_sol`: the
+  series built order by order, `lev`; `IsSol.eq_solQ`: every solution is that one). `sig1`: S₁ = −(β + D β)/(f z²).
+  **The proof** is the note's, written for S = εΣ so that every unknown gains a coefficient at each order. `lin_E2`,
+  `lin_B`, `lin_E1` and `lin_A` read off the order-k part of each residual by a first-order perturbation calculus
+  (`Pt`). At order k, E2 gives U_k = 2(z + 1)/(β z) Y_k − (known); (B) is then −2f((z + 1)/z) d(z Y_k) = −(known), the
+  C_k terms cancelling because their coefficient is (B)'s leading-order bracket, −(−β/z + 2(z + 1) d β + (U₀ − 1)β),
+  which is 0 by `d β = 0` and U₀ − 1 = 1/z (the note's "homogeneous of degree one in c"; U_k's Y_k part from E2 must be
+  put in first); E1 is 2(z + 1) d C_k = (known); (A) gives S_(k+1) = (z f)⁻¹ (known). `solveLin`: this scalar system has
+  exactly one solution with the normalizations; `stage` ties it to the coefficients. No order has a solvability
+  condition: the divisions are by z, z + 1, β, f and 2. `D z = 0` and `d D = D d` are not used, and `d f = 0` only at
+  order 0. **The smooth instance.** `smoothSetup`: R the C^∞ functions of (s, τ) ∈ ℝ² with z = eˢ, so 0 < z < ∞ is all
+  of ℝ; `d` = e⁻ˢ ∂_s, `D` = ∂_τ, I g = ∫₀ˢ eσ g dσ = ∫₁ᶻ g dz. Mathlib has differentiation under the integral sign once
+  (`hasFDerivAt_integral_of_dominated_of_fderiv_le''`) and no smooth version: `contDiff_integral_unit` is the induction
+  on the order, over [0, 1] and for a proper parameter space, and `smoothI_contDiff` applies it to ∫₀ˢ = s ∫₀¹.
+  `proposition_S_smooth`: for smooth β > 0, f > 0 and smooth A_k(τ), B_k(τ) the formal solution is unique and every
+  coefficient is a smooth function of (z, τ) on 0 < z < ∞ × ℝ. **(a), not proved:** that the equations in z are E1–E4 in
+  (x, τ) (the note's change of variables, with x∂_x = 2(z + 1)∂_z and ∂_τ|ₓ = D + 2(β′/β)(z + 1)∂_z; the note checks it
+  by `formal_check.py`, which differentiates the truncated series in (x, τ) numerically: *numerical evidence*); the
+  closed forms, polynomials in ln z with Laurent coefficients, and that no ln(1 + z) or dilogarithm occurs at any order
+  (the note says so only through NNLO); a bounded τ-interval (the instance takes every τ ∈ ℝ, and the note's statement
+  is local in τ); that the series is the expansion of an exact solution, which the note puts beyond all orders. The
+  normalization "zero" of the note (no z⁰ term) and `I` = ∫₁ᶻ are two choices of A_k, B_k, not the same one. **(a),
+  checks.** `review/sympy_1317.py` writes the Lean recursion (`resE2`, `resB`, `resE1`, `resA'`, `gv`, `yv`, `uv`, `hv`,
+  `cv`, `sv`, `Sig0`, `lev`) in exact sympy, with I the term-by-term antiderivative, and compares Y_k, C_k, U_k, S_(k+1)
+  with `expand.py`'s pickles: CSS NNLO with `expand_K2_zero_css.pkl`; general β(τ), f(τ) at NLO with A₁, B₁ free with
+  `expand_K1_free.pkl`; general β(τ), f(τ) at NNLO with `expand_K2_zero.pkl`, which `expand.py` did not finish (the
+  note's §2.4) and `expand_fast.py` made, so the general-β NNLO series now has a second computation. It also checks that
+  the four public equations vanish through the truncation and that S₁ = −(β + β′)/(f z²). `--mutate=no_fbr2`, `usign`,
+  `no_half`, `no_c` and `bx2` (CSS) and `no_q1` (general) each exit 1. Controls: `control_I_ne_one` and
+  `control_A_matters` (no value of I is 1, so the solutions for A_1 and A_1 + 1 differ: the free functions are free);
+  `review/MustFail1317.lean` breaks the 45 theorems of `SuperCrit.lean` (50 errors), `review/MustFail1317b.lean` the 7
+  non-control ones of `SuperCritSmooth.lean` (7 errors); every theorem uses only propext, Classical.choice and
+  Quot.sound (`review/Axioms1317.lean`, `Axioms1317b.lean`). **(b).** `xi_ratio`: t ∂_t h(t/r) + r ∂_r h(t/r) = 0 for r
+  ≠ 0 and h differentiable at t/r, `xi_eq_zero_of_ratio` for a field equal to g(t/r) at every r ≠ 0, and
+  `not_ratio_of_xi_ne`: ξφ ≠ 0 at a point rules out that form (`review/MustFail1317c.lean`, 3 errors;
+  `Axioms1317c.lean`). **(b), not in Lean:** that ξψ = −√n fβ ≠ 0 on the branch, which is known only to O(n^(−1/2)) and
+  *checked symbolically* (`lo_check.py`); that the six papers' families are of the form h(t/r), which is the
+  literature's list, not a theorem; and the limit κ → 0 of the Roberts-type solutions, an argument in words.
 - Row 27: Lemma R is *proved* by hand under (H_6a^M), which is *certified* for M = 1, 3 and 5 only, so a Lean proof
   would be conditional as the note is. Its "exactly the zeros" holds near the zero: the implicit function theorem
   gives Ŝ_H = h(Ŝ₁) only in a neighbourhood of Ŝ = 0, so the equality of zero sets on a whole box needs
