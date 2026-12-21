@@ -351,6 +351,116 @@ solver/largeD_late_structure.py  where the nonlinear late-order growth lives (x,
 
 </details>
 
+The tree above names the main files. The table below lists every folder that holds code, made by
+`python3 make_doc_index.py write`.
+
+<!-- folders: make_doc_index.py write -->
+
+<details>
+<summary>Every folder with code, and what its README or first docstring says</summary>
+
+| folder | files | what it holds |
+|---|---|---|
+| `hp/` | 389 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
+| `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
+| `hp/data/multidouble/` | 1 | The driver's old numpy double-double helpers against multidouble's package: bitwise equal on random inputs (with signs, wide exponents, zeros and the edge of … |
+| `hp/data/step_test/pilot/diag/` | 5 | T43 pilot diagnosis: why node06 fails every step from D 60.0020 while base converges. |
+| `hp/gpu_probe/` | 1 | Instruction counts of the gpu_probe kernels (notes/GPU_FEASIBILITY.md), from an aarch64 disassembly. |
+| `hp/gpu_probe/src/` | 2 | One lane operation per exported function, so that `count.py` can count its instructions in the disassembly of the cdylib (branch-free lane code: the static … |
+| `hp/horizon_toy_nl/` | 5 | Task 1: the toy's radius law, by hp/pole_test.py's estimator. |
+| `hp/i1067/` | 1 | Planted families for the ratio fit of Delta's Taylor series in D at D0 3.0475, and the M 512 and M 384 series read against them (#1067; the plan in … |
+| `hp/i1080/` | 2 | #1080: a Newton walk's convergence as an SVG: the size of each iteration's step and the iterate's distance from a known target (panel 1), and \|R1\| at each … |
+| `hp/i1087/` | 11 | data/ladder_fit_band.csv re-evaluated: the ladder fit's value at the D of each row, by predict.py's rule on the ladder records (#1219). |
+| `hp/i1095/` | 2 | #1095: the tables of record from the output of run_probes.sh OUT, written beside this script: - probe_*.csv: copies of OUT's probe tables (ladder_fit.py … |
+| `hp/i1107/` | 15 | Where each C5 solve of #1107 ended (notes/NEG_N.md 2.9), as rows of negn_c5.csv: n, max\|F\|, Delta, Delta - #1098's series, C5's bar, the series' last term … |
+| `hp/i1108/` | 7 | hp/i1108: the ladder fit in a conformal variable (#1108) |
+| `hp/i1153/` | 35 | #1153: step down in D at one M with the quadratic predictor, one pilot.py solve per D (the M 384 track). |
+| `hp/i1162/` | 11 | Shared by #1162's scripts: the released form-S states, their blocks, and their scaled values at 160 digits. |
+| `hp/i1163/` | 12 | Shared by #1162's scripts: the released form-S states, their blocks, and their scaled values at 160 digits. |
+| `hp/i1231/` | 1 | Where a stalled lift's residual sits: for each state, its residual's largest entry per node block, the centre and horizon series' tails (lowD_dd.tails) and … |
+| `hp/i1274/` | 3 | A mode's growth rate lam (gamma = 1 / lam) by residual inverse iteration on the mode matrix M(lam) (Neumaier, SIAM J. |
+| `hp/i1295/` | 1 | One mixed Newton step (Solver.newton_mixed, as i1274/rii.py --newton runs it) on a state, timed, with the step's parts saved, so that two builds can be timed … |
+| `hp/i1302/` | 8 | #1302 stage 2's control C failed: Delta(U320) - Delta(W56) = +3.38e-8 at M 320, where W56 is the walk's chart and U320 the same state on rechart.py's smooth … |
+| `hp/modecount_cx/src/` | 2 | det M(lambda) of the double-double DSS kernel (hp/) at complex lambda, and the same for a test scalar field. |
+| `hp/monitor/` | 1 | The chain monitor as one local HTML file: the dashboard's page (index.html) with its data embedded and a small stand-in for the dashboard runtime (dash.data, … |
+| `hp/proto/` | 6 | f64 prototype of the high-precision solver's building blocks (checks the recursions before the Rust port). |
+| `hp/python/hpkernel/` | 2 | Driver for the double-double solver: set-up (grid, d/dtheta, phase row), seeds from the f64 solutions, Newton. |
+| `hp/review/` | 10 | Review RV2: audit of hp/data/delta_dd.csv against the run files it is built from. |
+| `hp/src/` | 24 | Double-double DSS solver kernel. |
+| `hp/trackb2/` | 45 | B2's real problem (no manufactured source) solved by plain Newton from a stored full solve resampled to M 8 (stored_start.py), #1154 step 0 … |
+| `lean/review/` | 15 | Run the Lean review files the way lean/README.md documents them, and judge each one (CI and local use). |
+| `lean/tools/` | 2 | Write a Krawczyk instance as a Lean file of exact rationals for DSS/Krawczyk.lean (#1077). |
+| `matter/sigma_ms/` | 13 | A chain of run_eta.py runs in eps = 1/eta at one M: each coupling seeded by the secant through the two previous states (the first two from a given state and … |
+| `matter/sigma_ms/python/sigmams/` | 1 | The sigma-model DSS kernel on multishoot (matter/sigma_ms): Solver and isa. |
+| `matter/sigma_ms/review_922/` | 4 | Review of smdriver.newton_band (#922): the reviewer's mutations of the function, run through the author's planted test. |
+| `matter/sigma_ms/src/` | 5 | The self-gravitating hedgehog sigma-model's DSS (echoing) critical solution on the multishoot engine. |
+| `paper/` | 1 | An SVG figure to PDF with cairosvg, its text set in one font that has every glyph the figures use (Greek, ∞, →, super- and subscripts). |
+| `python/rustkernel/` | 1 | Rust port of the DSSSpec multiple-shooting residual F(z) (spec_long.make_long variant with spec_c.freeze_steps step counts). |
+| `solver/` | 108 | DSS solver (Python side) |
+| `solver/basics/` | 8 | Symbolic checks of the large-D structure of the DSS equations (#1086, notes/LARGE_D_BASICS.md). |
+| `solver/beyond_lc/` | 7 | Where the double-double solver matches decides its conditioning: a test on the full equations. |
+| `solver/complexd/` | 28 | Error of the real branch against N (#1232, criteria.md A22, I1232-dh370): e_N(D) = \|Delta_N - Delta_dd\| for N 32, 48, 64 on the real axis, against the stored … |
+| `solver/eeg20/` | 7 | Ecker-Ecker-Grumiller Eq. |
+| `solver/eeg_profile/` | 10 | The selection rule's amplitude against the gauge rate's 1/n coefficient (#638; notes/DIRECTION_REVIEW.md 2.4). |
+| `solver/factored/` | 19 | How the horizon series amplifies rounding near the order sigma ~ n/2 (#1088, notes/LARGE_D_FACTORED.md section 4). |
+| `solver/factored_s/` | 9 | Step 3 of #1126, band 0: the order the slow factor A_0 needs for --bar (1e-64) at form S's last node. |
+| `solver/factored_s/connection/` | 4 | #1131 check X1: b_0(a) by the transform of the a = 1 series against the order-N coefficient of a series computed directly at that a (#1129's ampl.py), … |
+| `solver/harmony/brownian/` | 32 | Nearest singularity of alpha_max(u) from the Taylor coefficients about u = c (series_center.py b_*.csv), by the differential approximants of sing.py; the … |
+| `solver/harmony/dss_explosions/` | 7 | Tables: the kappa = 0 CSS oscillatory mode in D, and the Hopf points kappa_c(D), against Choptuik's Delta(D) (hp/data/delta_all.csv). |
+| `solver/harmony/implosion/` | 21 | E_l(lam) for the polar (acoustic) sector, l >= 1, of the linearised self-similar Euler equations about HARMONY's gamma-law profile. |
+| `solver/harmony/implosion/nr2/` | 26 | Chebyshev collocation of the polar non-radial system (derive.py) for l >= 1, float64. |
+| `solver/harmony/larson_penston/` | 24 | Convert our values to Maeda-Harada's (Q0 = ln(4 pi G t^2 rho_c) = ln(2 rho0), z_s = -1/y*) and Shu's (A = 2C); Richardson-extrapolate the far-field constants … |
+| `solver/harmony/magnetism/` | 14 | Symbolic checks for the magnetism/geometric-flow comparison (sympy). |
+| `solver/harmony/nlw/` | 10 | Independent check of nlw_ss.py: the spectrum of the same radial problem by Chebyshev collocation (numpy, float64). |
+| `solver/harmony/stokes/` | 12 | Homoclinic orbits of saddle-centers: the values eps_n where the oscillating tail of a localized wave vanishes. |
+| `solver/independent_eeg_effect/` | 5 | Alternative reading of effect.py's measure: rms over tau in [0, Delta(D)) instead of one period of beta~. |
+| `solver/independent_eeg_eq16/` | 2 | Independent check of a write-up on Eq. |
+| `solver/independent_eeg_nnlo/` | 3 | Order-by-order check of the large-D series of C. |
+| `solver/independent_second_zero/` | 15 | Planted family of issue #214: a Laplace integral over a curved arc, fitted to the data, with a known zero crossing. |
+| `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
+| `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
+| `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
+| `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
+| `solver/inner_pert/` | 37 | The D = infinity amplitude of the finite-D states against the selection's (agent-comms#54, notes/EEG_PROFILE.md 3.5.1). |
+| `solver/inner_stokes/` | 29 | Adaptive winding count of the zeros of the selection multiplier R_1(A, w/w_inf) (issue #995, notes/DIRECTION_REVIEW.md 2.3): excited echoing solutions at D = … |
+| `solver/largeD_prop4/` | 3 | Rigorous route to Proposition 4: Euler integral -> Laplace transform in 1/eps -> Watson + Darboux. |
+| `solver/lit_gaps/` | 5 | How well do Chebyshev polynomials of degree N contain the horizon branch (1 - xi)^sigma on [-1, 1]? (#1089) |
+| `solver/lit_gaps_dss/` | 3 | How a constraint violation propagates in two first-order forms of the DSS equations (notes/LIT_GAPS_DSS.md, lead 1). |
+| `solver/lowd_form/` | 5 | Is the top band of two solves of one D the solution's? (notes/LOW_D_FORM_S.md, section 4) |
+| `solver/lowd_law/` | 11 | Float64 (numpy QR) against double-double (la.lstsq) on the pipeline's own fits, which fit_audit.py cannot see inside: it instruments numpy.linalg.lstsq, … |
+| `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
+| `solver/matter/` | 145 | Every published value of matter/published_values.csv against ours, in matter/published_compare.csv. |
+| `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
+| `solver/proof/` | 144 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
+| `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |
+| `solver/proof/review/` | 8 | Review check R7 (agent RV): fixed_point.py's maxima over balls, monotonicity in R, and growth with the parameter box. |
+| `solver/proof/review_1079/` | 9 | Review of #1079, check 3: every number quoted in the issue's result comments against the raw logs and JSON files. |
+| `solver/proof/review_189/` | 6 | Compare capd_m5's enclosures with the stored certificate boxes (#189 review). |
+| `solver/proof/review_354/` | 4 | Term-by-term comparison of b3_gevrey_certificate.py's Phi with this review's Phi' (issue #354, step 4). |
+| `solver/proof/review_354/discs_m3/` | 4 | Lemma 6b1(3)'s discs: this review's records (disc_m3.py) against the stored rows (lemma6b1_runs_M3_cert), disc by disc (notes/P2_remaining.md 10, step D4). |
+| `solver/proof/review_354/sector_m3/` | 7 | (P5) term audit and (P5b) group check of the M = 3 lemma S review (#354), in double precision (a test, not a proof). |
+| `solver/proof/review_360/` | 2 | Review of #360: the C^2 box run's second derivatives along the outer axes against the corner points. |
+| `solver/proof/review_39/` | 9 | A double-precision control of lemma 6a's stored backward enclosure B (#39 review; NOT rigorous). |
+| `solver/proof/review_867/` | 4 | Review of fixed_point_M_b.py (#867), check K4: the precision at which the command line reads its point. |
+| `solver/proof/review_894/` | 1 | Review of lemma LC's matrix floor (#894): b8m_lc.lipschitz writes every entry of the Lipschitz matrix below --lipfloor (1e-50) as the floor (#891). |
+| `solver/proof/review_a3/` | 4 | Review A3, check K3: the inclusions that Theorem A(3) (proof/A_lemmas_M.md sections 6-7) needs between the point certificate's parallelepiped P and the boxes … |
+| `solver/proof/review_p2/` | 11 | P2 review: a bound algebra for the independent Lemma LC check (p2_lc.py), written from B8_constants.md sections 3-5 and B_chain.md section 13, not from … |
+| `solver/proof/review_p2b/` | 7 | P2b review: the bound algebra used by p2b_lc.py and p2b_lcj.py, written from the statements (B8_constants.md 1.3, 3, 5; B_chain.md 13), not from … |
+| `solver/proof/review_p2c/` | 13 | P2c review (#1019): Lemma B5(1) (B5_inner.md sections 1-4) recomputed independently (P2_remaining.md section 6). |
+| `solver/proof/review_p6/` | 8 | PC1 of notes/P6_route3_review.md: the review's model against amp_flint.py's own passes and S_at. |
+| `solver/quadform/` | 5 | Algebraic approximants of Delta(D) fitted to points: sum_k A_k(eps) Delta^k = 0, eps = 1 / (D - 2). |
+| `solver/rt/` | 39 | The map from our gauge (hp/src/model.rs: x, tau, p, m, a, c, Delta) to the Reiterer-Trubowitz gauge (t, xi, mu, omega_i), applied to an hp state. |
+| `solver/supercrit/` | 24 | The full coordinate map from this repository's CSS solutions at D = 4 (n = 2) to Brady's homothetic family (P. |
+| `src/` | 7 | Rust port of the DSSSpec multiple-shooting residual. |
+| `src/simd/` | 3 | Explicit SIMD backends for AVX2 (4 f64 lanes) and NEON (2 lanes), written once over a lane type. |
+| `tests/` | 1 | Bindings test: a synthetic production-sized configuration (36 folded tau points, 941 unknowns) must give bitwise the same residual on every backend this CPU … |
+| `tests/gmpy2_backend/` | 3 | Run check_numbers.main() with the given arguments and log every value it evaluates. |
+| `video/` | 3 | The harmonics of the centre field p1 at two full-system solutions, for the film's scenes on harmonics. |
+
+</details>
+<!-- /folders -->
+
 ### Limits
 
 <details>

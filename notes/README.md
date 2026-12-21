@@ -1,0 +1,108 @@
+# Notes
+
+One row per note, with its title. `python3 make_doc_index.py write` makes this file from the notes, and
+`make_doc_index.py check` fails when it is out of date.
+
+| note | title |
+|---|---|
+| [BAND1_CONNECTION.md](BAND1_CONNECTION.md) | Band 1's amplitude and Prop. 4's light-cone coefficient (#1131) |
+| [BEYOND_LIGHT_CONE.md](BEYOND_LIGHT_CONE.md) | A solver beyond the light cone: feasibility study |
+| [BIAS.md](BIAS.md) | The held harmonics' bias |
+| [BOOTLOOPS.md](BOOTLOOPS.md) | BootLoops: what it is, and what it offers this project |
+| [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
+| [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
+| [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
+| [CORRECTOR_BASIN.md](CORRECTOR_BASIN.md) | The corrector's basin: Kantorovich estimates of the chain's attempts (#655) |
+| [CRAWL.md](CRAWL.md) | The crawl at the chain's front: where the residual jumps along the Newton step (#700) |
+| [DD_PARTS.md](DD_PARTS.md) | Stored parts read as the doubles they name (#1165) |
+| [DINF_ANALYTIC.md](DINF_ANALYTIC.md) | can the infinite-dimension echo period be derived without numerics? |
+| [DINF_FITS.md](DINF_FITS.md) | The fits for Delta at infinite D: the transseries test and the data range |
+| [DINF_WINDOW.md](DINF_WINDOW.md) | Δ∞ with the fit window to D = 67.77 (#1189 part 1) |
+| [DIRECTION_REVIEW.md](DIRECTION_REVIEW.md) | which lines can still produce a discovery, and what has not been tried |
+| [ECHO_ANALOGUES.md](ECHO_ANALOGUES.md) | Echo analogues in other fields: discrete self-similarity, log-periodicity and the Hopf route |
+| [EEG_PROFILE.md](EEG_PROFILE.md) | the large-D echo-profile model of arXiv:2611.07007, Eq. (16) |
+| [ERR_SCATTER.md](ERR_SCATTER.md) | The err of the qd rows and of dd run up6 (#1106) |
+| [EXACT_RECIP.md](EXACT_RECIP.md) | The horizon series' exact 1/k (#1043) |
+| [EXCITED_REVIEW_1079.md](EXCITED_REVIEW_1079.md) | independent review of the two excited M = 3 zeros' certificates (#1079) |
+| [EXCITED_ZEROS_M3.md](EXCITED_ZEROS_M3.md) | proposed text for DIRECTION_REVIEW.md on #1021's M ≥ 5 tests of the excited M = 3 zeros |
+| [FACTORED_FORM_S.md](FACTORED_FORM_S.md) | Form S with the fast mode factored out (#1126) |
+| [FACTORED_HORIZON.md](FACTORED_HORIZON.md) | The factored horizon segment: which factor, and what a reformulation can change (#491) |
+| [FAR_D_SCRIPTS.md](FAR_D_SCRIPTS.md) | The far-D scripts of #1162 and #1163 |
+| [FIRST_ORDER.md](FIRST_ORDER.md) | The 1/n coefficients of ω and γ from the inner problem |
+| [FORMULA_FORMS.md](FORMULA_FORMS.md) | The formula's shorter forms by range, and the earlier power series |
+| [FORMULA_REFIT.md](FORMULA_REFIT.md) | The rational form for Δ refitted on the double-double rows (#1189 part 2) |
+| [FORM_S_NK.md](FORM_S_NK.md) | Form S releases by Newton–Krylov with a reused Jacobian (#1117) |
+| [GHOST_ADMIXTURE.md](GHOST_ADMIXTURE.md) | Ghost admixture: growth rates of a test scalar field on the DSS solution |
+| [GPU_FEASIBILITY.md](GPU_FEASIBILITY.md) | GPUs for multidouble's arithmetic: a feasibility study for the solver (2026-11-05) |
+| [HARMONY.md](HARMONY.md) | what neighbouring fields and this project can do for each other (2026-11-07) |
+| [HELD_HARMONICS.md](HELD_HARMONICS.md) | Held harmonics: what holding them costs Δ at large D, and a better way to hold them (2026-11-06) |
+| [HIGH_M.md](HIGH_M.md) | Larger τ resolutions for the double-double solver (`hp/`), and how far toward D = 3 they get |
+| [HORIZON_RADIUS.md](HORIZON_RADIUS.md) | The horizon series' radius at the chain's front (#693) |
+| [INNER_STOKES.md](INNER_STOKES.md) | The inner problem: its properties and the M = 1, 3, 5, 7 computations |
+| [ISSUE_NUMBERS.md](ISSUE_NUMBERS.md) | Issue numbers: the tasks made again as issues on 2026-11-10 |
+| [KOL_MERGER.md](KOL_MERGER.md) | is the merger's λ → 2 at infinite D the weight of a symmetry? (issue #429) |
+| [L1_BRANCH_OVERLAP.md](L1_BRANCH_OVERLAP.md) | is the falling Jacobian mode of the ℓ = 1 legs the λ₁ eigenmode? |
+| [L2_C2_REVIEW.md](L2_C2_REVIEW.md) | independent review of c₂ = −λ₁ (#1010) |
+| [L2_MODE.md](L2_MODE.md) | is the ℓ = 2 mode exactly marginal at D = ∞? |
+| [LADDER_BAND.md](LADDER_BAND.md) | The ladder fit's rows in the band D 253 to 260 (#1177 step 3, option C) |
+| [LARGE_D_BASICS.md](LARGE_D_BASICS.md) | the large-D DSS problem from basics, set against our solver and EEG26b |
+| [LARGE_D_FACTORED.md](LARGE_D_FACTORED.md) | a series formulation of the large-D problem, form S, and what still grows with D (#1088) |
+| [LARGE_D_INNER.md](LARGE_D_INNER.md) | a horizon variable whose rounding does not grow with D (#1090) |
+| [LARGE_D_LITERATURE.md](LARGE_D_LITERATURE.md) | Literature search: ways to continue the branch to large D (2026-11-03) |
+| [LARGE_D_MIXED.md](LARGE_D_MIXED.md) | The mixed-precision Newton step at large D (`hp/`) |
+| [LARGE_D_TRACKB2.md](LARGE_D_TRACKB2.md) | Track B2: the selection read on the inner Stokes line, at finite D |
+| [LARGE_D_WALL.md](LARGE_D_WALL.md) | Why the continuation stalls at large D: the weak directions, the drop-offs and the horizon-series wall |
+| [LAYER_B_DOCS.md](LAYER_B_DOCS.md) | Layer B documentation pass (2026-10-22) |
+| [LEAN_REVIEW_1077.md](LEAN_REVIEW_1077.md) | independent review of the Lean Krawczyk step (#1077) |
+| [LIT_GAPS_DSS.md](LIT_GAPS_DSS.md) | how DSS critical solutions are constructed and proved, read against the large-D problem |
+| [LIT_GAPS_EEG.md](LIT_GAPS_EEG.md) | the large-D papers of Ecker, Ecker and Grumiller and their inputs, read for the large-D quest |
+| [LIT_GAPS_LARGED.md](LIT_GAPS_LARGED.md) | large-D gravity methods and asymptotics against the DSS problem |
+| [LIT_REVIEW.md](LIT_REVIEW.md) | Literature review of the novelty and priority claims |
+| [LOADER_FIX.md](LOADER_FIX.md) | Loader fix: `dd_fits_mp.load_points` reads the doubles, not their decimal strings |
+| [LOWD_FIGURES.md](LOWD_FIGURES.md) | The low-D figures after the tilted march (#1234) |
+| [LOW_D.md](LOW_D.md) | Low D: how close to D = 3 the solvers get |
+| [LOW_D_ANM.md](LOW_D_ANM.md) | Low D by the Taylor continuation in D: a design and a pilot (#927) |
+| [LOW_D_BELOW.md](LOW_D_BELOW.md) | what is critical below the sonic closing, 3 < D < D* (#1152) |
+| [LOW_D_CONTINUE.md](LOW_D_CONTINUE.md) | continuing the family through the sonic closing toward D = 3 (#1153) |
+| [LOW_D_FORM_S.md](LOW_D_FORM_S.md) | is there a low-D analogue of form S? (#1153) |
+| [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
+| [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
+| [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |
+| [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
+| [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
+| [MULTIDOUBLE_AUDIT.md](MULTIDOUBLE_AUDIT.md) | What of hp could move into multidouble (audit of 2026-11-04) |
+| [NEG_N.md](NEG_N.md) | Form S at negative n = D − 2 (#1107) |
+| [NUMERICS_REVIEW.md](NUMERICS_REVIEW.md) | Independent review of the numerics behind Δ∞ |
+| [OCTO_DOUBLE.md](OCTO_DOUBLE.md) | The Taylor series in octo-double (2026-11-06) |
+| [P2_remaining.md](P2_remaining.md) | P2's remaining items: a review plan, and Lemma J's θ₀ checked independently |
+| [P6_route3.md](P6_route3.md) | P6 route 3: are Lemma W's O(1/j) cancellations identities in ν? |
+| [P6_route3_review.md](P6_route3_review.md) | P6 route 3: an independent review of the tail bound (#990) and the head (#1015) |
+| [P6_scope.md](P6_scope.md) | P6 scoping note: uniformity in the number of harmonics |
+| [P7_scope.md](P7_scope.md) | P7 scoping note: what Corollary C needs, after the RT root set at D 40.02 |
+| [PADE_FAR_END.md](PADE_FAR_END.md) | The Borel geometry of S₁ from 23 coefficients: the far end (#547), and chord against arc (#548) |
+| [PAPER_CROSSCHECK.md](PAPER_CROSSCHECK.md) | Cross-check of the physics and mathematics papers |
+| [PAPER_FIXES.md](PAPER_FIXES.md) | Fixes applied to the two papers from notes/PAPER_CROSSCHECK.md |
+| [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
+| [PRECISION_SURVEY.md](PRECISION_SURVEY.md) | Decimals read before the precision is set, in solver/proof (#879) |
+| [PROOF_QUEUE.md](PROOF_QUEUE.md) | The queue of work toward a proof of the selection rule |
+| [QUADRATIC_FORMULA.md](QUADRATIC_FORMULA.md) | a formula for Δ(D) from a quadratic equation |
+| [QUAD_DOUBLE.md](QUAD_DOUBLE.md) | Quad-double arithmetic in the Rust kernel (`hp/`) |
+| [README_PLAN.md](README_PLAN.md) | README reorganization plan |
+| [README_REDUNDANCY.md](README_REDUNDANCY.md) | README redundancy audit |
+| [REDUCED_CUBIC.md](REDUCED_CUBIC.md) | The strong-row term S of the reduced cubic at the D 242.5 starts (#528) |
+| [REFEREE_SIM.md](REFEREE_SIM.md) | Referee simulation: "Choptuik's echo period at large dimension" |
+| [REF_CHECK.md](REF_CHECK.md) | Reference check: paper, README, PROOF.md |
+| [REPRODUCTION.md](REPRODUCTION.md) | Reproduction test of the README's commands |
+| [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
+| [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
+| [RT_FORMULATION.md](RT_FORMULATION.md) | the Reiterer–Trubowitz formulation of arXiv:2611.07007, evaluated for the large-D chain |
+| [SECOND_ORDER.md](SECOND_ORDER.md) | The 1/n² coefficients of Δ and γ from the inner problem, and EEG's NNLO |
+| [SIGMA_XCHECK.md](SIGMA_XCHECK.md) | Cross-check of #82's amplitude coefficients against K 33 runs (#395) |
+| [SOLVER_HP.md](SOLVER_HP.md) | The double-double solver: how it works, benchmarks, spacing, a sample of points, error indicators |
+| [SOLVER_SURVEY.md](SOLVER_SURVEY.md) | Survey: the double-double solver (`hp/`) against existing tools, and whether to split it out |
+| [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
+| [STOKES_LINES.md](STOKES_LINES.md) | do the zeros of S₁ follow a two-endpoint law in the amplitude down to the physical one? (#357) |
+| [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
+| [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |
+| [WALLS.md](WALLS.md) | Walls of the continuation in D |
+| [YANG_MILLS_AI.md](YANG_MILLS_AI.md) | Yang–Mills results made with AI, 2024–2026, and what they mean for this project |
