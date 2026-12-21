@@ -5,9 +5,13 @@ Shares with expand.py and with the Lean files only the text of paper/math/main.t
 equations as printed in its docstring). Every derivative here is sympy's own `diff` of explicit field expressions.
 
     python3 review/sympy_1321.py part1     # sum and difference form (DSS/ZEqSumDiff.lean)
+    python3 review/sympy_1321.py part2     # the change of variables (DSS/ZEqChange.lean)
     python3 review/sympy_1321.py part1 --mutate=NAME     # exit 1 for each NAME below
 
 part1 mutations: sign_G, swap_AB, no_half, no_n1, wrong_P, dropped_c.
+part2 mutations: x_not_2, no_beta_t, w_for_z, no_q1, sigma_x, no_eps, e2_eps, c_sq.
+part2 prints one line per identity: sympy differentiates the composite fields by its own chain rule (Subs objects are
+turned into the symbols F, F_z, F_D), so nothing of the Lean derivative lemmas or of expand.py's operators is shared.
 """
 import sys
 import sympy as sp
@@ -70,7 +74,77 @@ if mode == "part1":
     check("E3 = ((A) + (B))/2", r3 - h * (A + B))
     check("E4 = ((B) - (A))/2", r4 - h * (B - A))
 else:
-    raise SystemExit("part2 is added with DSS/ZEqChange.lean")
+    sqrt2 = sp.sqrt(2)
+    beta = sp.Function("beta")(tau)
+    bp = sp.diff(beta, tau)
+    zz = beta ** 2 * x ** 2 - 1
+    w = sp.sqrt(zz)
+    Fn = {nm: sp.Function(nm) for nm in ("Yh", "Ch", "Uh", "Sh")}
+
+    def symbolize(e):
+        """sympy's chain-rule output -> symbols F, F_z (d/dz), F_D (d/dtau at fixed z) for each hat field"""
+        def sub_to_sym(sb):
+            d = sb.expr
+            f = d.expr if isinstance(d, sp.Derivative) else d
+            var = d.variables[0]
+            pos = 0 if var == f.args[0] else 1
+            return sp.Symbol(f.func.__name__ + ("_z" if pos == 0 else "_D"))
+        e = e.replace(lambda a: isinstance(a, sp.Subs), sub_to_sym)
+        for nm, F in Fn.items():
+            e = e.subs(F(zz, tau), sp.Symbol(nm))
+        return e
+
+    Y, C, U, S = (sp.Symbol(nm) for nm in ("Yh", "Ch", "Uh", "Sh"))
+    Yz, Cz, Uz, Sz = (sp.Symbol(nm + "_z") for nm in ("Yh", "Ch", "Uh", "Sh"))
+    YD, SD = sp.Symbol("Yh_D"), sp.Symbol("Sh_D")
+
+    # the two derivative rules, by sympy's own chain rule
+    F = sp.Function("F")
+    Fzs, FDs = sp.Symbol("F_z"), sp.Symbol("F_D")
+    Fn["F"] = F
+    dx = symbolize(sp.diff(F(zz, tau), x))
+    dt = symbolize(sp.diff(F(zz, tau), tau))
+    k = 1 if mut == "x_not_2" else 2
+    check("x d/dx F(z(x,tau),tau) = 2 (z+1) F_z", x * dx - k * (zz + 1) * Fzs)
+    check("d/dtau|x F = F_D + 2 (beta'/beta)(z+1) F_z",
+          dt - (FDs + (0 if mut == "no_beta_t" else 1) * 2 * bp / beta * (zz + 1) * Fzs))
+
+    # the fields, and the paper's four equations on them
+    y = sqrt2 * (x / w) * Fn["Yh"](zz, tau)
+    c = (w ** 2 if mut == "c_sq" else w) * Fn["Ch"](zz, tau)
+    u = Fn["Uh"](zz, tau)
+    s = (x if mut == "sigma_x" else x ** 2) * sqrt2 * Fn["Sh"](zz, tau)
+    p, m, b = (s + y) / 2, (s - y) / 2, 1 + u / (n - 1)
+    r1, r2, r3, r4 = (symbolize(r) for r in paper(p, m, b, c))
+
+    z = zz
+    # expand.py's docstring, with beta' = bp
+    q1 = bp / beta * (z + 1) / z
+    q2 = 2 * bp / beta * (z + 1)
+    P = (z + 1) / (beta ** 2 * z) * Y ** 2 + (z + 1) ** 2 / beta ** 4 * S ** 2
+    E1d = (z + 1) / z * C + 2 * (z + 1) * Cz - C * U
+    E2d = 2 * (z + 1) * Uz - (n - 1 + U) * (P - U)
+    Ad = (-Y / z + 2 * (z + 1) * Yz - (0 if mut == "no_q1" else q1 * Y) + YD + q2 * Yz) \
+        - (w if mut == "w_for_z" else z) * C * (2 * S + 2 * (z + 1) * Sz) - z * C * (n - 1 + U) * S
+    Bd = (z + 1) / beta ** 2 * (2 * S + 2 * (z + 1) * Sz + SD + q2 * Sz) - C * (-Y / z + 2 * (z + 1) * Yz) \
+        - C * (U - 1) * Y
+    # SuperCrit.lean's residuals at eps = 1/n (generic gA, gB, gE1, gE2 of ZEqChange.lean)
+    e = 1 / n
+    LAY = -Y / z + 2 * (z + 1) * Yz - q1 * Y + YD + q2 * Yz
+    MS = 2 * S + 2 * (z + 1) * Sz
+    resA = e * (LAY - z * C * MS) - z * C * ((1 - e + e * U) if mut != "no_eps" else (n - 1 + U)) * S
+    resB = (z + 1) / beta ** 2 * (MS + SD + q2 * Sz) - C * (-Y / z + 2 * (z + 1) * Yz) - C * (U - 1) * Y
+    resE1 = (z + 1) / z * C + 2 * (z + 1) * Cz - C * U
+    resE2 = (e * (2 * (z + 1) * Uz) if mut != "e2_eps" else 2 * (z + 1) * Uz) \
+        - (1 - e + e * U) * (P - U)
+    check("E1 (paper, physical) = w * E1 (docstring)", r1 - w * E1d)
+    check("(n-1) E2b (paper) = E2 (docstring)", (n - 1) * r2 - E2d)
+    check("E3 - E4 = sqrt2 x^2/w * (A) (docstring)", (r3 - r4) - sqrt2 * x ** 2 / w * Ad)
+    check("E3 + E4 = sqrt2 x * (B) (docstring)", (r3 + r4) - sqrt2 * x * Bd)
+    check("E1 (docstring) = resE1 (Lean)", E1d - resE1)
+    check("E2 (docstring) = n * resE2 (Lean, eps = 1/n)", E2d - n * resE2)
+    check("(A) (docstring) = n * resA (Lean, eps = 1/n)", Ad - n * resA)
+    check("(B) (docstring) = resB (Lean)", Bd - resB)
 
 if fails:
     print("FAILED:", ", ".join(fails))

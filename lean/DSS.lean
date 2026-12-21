@@ -107,3 +107,4 @@ import DSS.SuperCrit
 import DSS.SuperCritSmooth
 import DSS.RobertsXi
 import DSS.ZEqSumDiff
+import DSS.ZEqChange
