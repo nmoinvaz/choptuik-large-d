@@ -246,21 +246,24 @@ priority, at most 6 at a time, output to the logs named.
 
 - **A (pilot and chain, 1 process).** M = 96 at 3.7, then continuation in steps of 0.05:
 
-      python -u hp/lowD_dd.py hp/data/lowD_dd_local.jsonl --start hp/data/lowD_states/lowDv_D3.7000_M80.npz --nodes
-      0.005,0.01,0.02,0.05,0.1,0.16,0.23,0.3,0.4,0.5,0.6,0.7,0.8 --Ms 96 --kcs 100 --ks 250 --tol_step 1e-30 --it_max 30
-      --threads 1 --tag lowDv --resume --auto_nodes --Dlist 3.65,3.6,3.55,3.5,3.45,3.4,3.35,3.3 >
-      hp/data/lowD_logs/local_A.log 2>&1
+      python -u hp/lowD_dd.py hp/data/lowD_dd_local.jsonl --allow_unraw --states hp/data/lowD_states \
+        --start hp/data/lowD_states/lowDv_D3.7000_M80.npz \
+        --nodes 0.005,0.01,0.02,0.05,0.1,0.16,0.23,0.3,0.4,0.5,0.6,0.7,0.8 --Ms 96 --kcs 100 --ks 250 \
+        --tol_step 1e-30 --it_max 30 --threads 1 --tag lowDv --resume --auto_nodes \
+        --Dlist 3.65,3.6,3.55,3.5,3.45,3.4,3.35,3.3 > hp/data/lowD_logs/local_A.log 2>&1
 
   Pilot rule: after 3.65, report the time per Newton iteration (expected about 15 min, a point in 4-6) and stop if the
   projected total exceeds 24 h. It stops by itself when a step below 0.005 fails; it restarts with the same command.
 - **B (as A's points appear, up to 4 processes).** For each new state S = hp/data/lowD_states/<tag>_D<D>_M96.npz at
   D = 3.6, 3.5, 3.4, 3.3 (use the nodes and tag that S was solved with; auto_nodes changes them, the tag says how):
 
-      python -u hp/lowD_dd.py hp/data/lowD_dd_local.jsonl --start S --nodes <S's nodes> --Ms 128 --kcs 100 --ks 250
-      --tol_step 1e-30 --it_max 30 --threads 1 --tag <S's tag> --resume > hp/data/lowD_logs/local_B_<D>.log 2>&1 python
-      -u hp/lowD_dd.py hp/data/lowD_dd_local.jsonl --start S --nodes <S's nodes> --Ms 80 --kcs 100 --ks 250 --tol_step
-      1e-30 --it_max 30 --threads 1 --tag <S's tag> --resume >> hp/data/lowD_logs/local_B_<D>.log 2>&1 python -u
-      hp/lowD_gamma.py hp/data/lowD_gamma_local.jsonl S --threads=1 > hp/data/lowD_logs/local_G_<D>.log 2>&1
+      python -u hp/lowD_dd.py hp/data/lowD_dd_local.jsonl --allow_unraw --states hp/data/lowD_states \
+        --start S --nodes <S's nodes> --Ms 128 --kcs 100 --ks 250 --tol_step 1e-30 --it_max 30 --threads 1 \
+        --tag <S's tag> --resume > hp/data/lowD_logs/local_B_<D>.log 2>&1
+      python -u hp/lowD_dd.py hp/data/lowD_dd_local.jsonl --allow_unraw --states hp/data/lowD_states \
+        --start S --nodes <S's nodes> --Ms 80 --kcs 100 --ks 250 --tol_step 1e-30 --it_max 30 --threads 1 \
+        --tag <S's tag> --resume >> hp/data/lowD_logs/local_B_<D>.log 2>&1
+      python -u hp/lowD_gamma.py hp/data/lowD_gamma_local.jsonl S --threads=1 > hp/data/lowD_logs/local_G_<D>.log 2>&1
 
   M = 128 is about 35 min per iteration locally (3-4 h per D); gamma about 8 determinants at M = 96 (2 h).
 - **C (optional, 1 process):** f64 kc 55 / 63 at D = 3.7 from the double-double state, to see whether the f64 solver

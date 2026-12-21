@@ -28,7 +28,8 @@ about 1e-7 relative; notes/MIXED_PRECISION.md).
 Each M appends one record to OUT.jsonl: Delta (hi, lo), |F|, iterations, seconds, the steps of the Taylor plan,
 max |dDelta/dF| per block, the series tails, the linearised Delta correction, and the centre slope's odd harmonics
 |F_k| (k = 1, 3, ..., M - 1; F = sqrt(D - 2) dp/dx at x = 0, normalised as amplitudes of cos/sin pairs). The state is saved
-as hp/data/lowD_states/<tag>_D<D>_M<M>.npz.
+as <tag>_D<D>_M<M>.npz in --states (default: OUT's folder). OUT and --states must be in a task folder of the raw-data
+repository (raw_out.py; --allow_unraw writes anyway).
 """
 import argparse
 import hashlib
@@ -43,6 +44,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np  # noqa: E402
 
 sys.path.insert(0, HERE)
+from raw_out import FLAG, HELP, require_raw  # noqa: E402
 from hpkernel.driver import (dd_add, deflated_newton, delta_correction, load, lm_solve, make_solver, newton_solve, predict,  # noqa: E402
                              renode, resample_z, save, seed_from_f64, weak_subspace, _normal_solve)
 
@@ -511,11 +513,14 @@ def main():
                     "data (reintegrate)")
     ap.add_argument("--svd", type=int, default=0)
     ap.add_argument("--lm", type=int, default=0)
+    ap.add_argument("--states", default="", help="folder of the state files (default: OUT's folder)")
+    ap.add_argument(FLAG, action="store_true", help=HELP)
     ap.add_argument("--jac", default="dd", choices=["dd", "f64"], help="f64: mixed-precision Newton (Solver.newton_mixed)")
     a = ap.parse_args()
     nodes = [float(v) for v in a.nodes.split(",")] if a.nodes else NL
     Ms = [int(m) for m in a.Ms.split(",")]
-    outdir = os.path.join(HERE, "data", "lowD_states")
+    outdir = a.states or os.path.dirname(os.path.abspath(a.out))
+    require_raw(a.out, os.path.join(outdir, "x"), allow=a.allow_unraw)
     os.makedirs(outdir, exist_ok=True)
     log = lambda m: print(m, flush=True)
 
