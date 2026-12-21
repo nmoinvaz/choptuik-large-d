@@ -948,8 +948,10 @@ The script uses the M = 5 zero (A = 2.7186, F₃/F₁ = 0.0549 + 0.0054i, F₅/F
   models are non-resonant with a wide margin too.
 
 **Lemma B6′ (the Volterra bound).** Work on t ∈ (0, t₀], t₀ = ½. Split the linearized M-harmonic system into fast
-components a (the p + m direction of B2, one per odd harmonic) and slow components v (p − m, b − 1 and c, after
-eliminating b − 1 along its own fast direction). The system reads
+components a (the p + m direction of B2, one per odd harmonic) and slow components v (b − 1 eliminated along its own
+fast direction, then B2's coordinates of the eigenvalue 0: for one harmonic and constant c, x δu − c δv + 2cp δb and
+c δb + δc). The slow components are not p − m itself: with u = p + m, (p − m)′ has the order-n term n C(x² − C²)⁻¹ u,
+and that would make R of order n (`lean/review/sympy_1316b.py`, one harmonic and constant c). The system reads
 
 ```math
 t\,a' = \big(n\,\ell(t)\,I + \mathcal T_0 + t\,\mathcal T_1(t)\big)\,a + t\,Q(t)\,v, \qquad v' = R(t)\,a + S(t)\,v .
