@@ -18,7 +18,9 @@ B5(1), proof/B5_inner.md section 3) or n^gamma0 ("arc").
     L0 = ln(n_0).  --scan prints the smallest L0 (in steps) for which the bootstrap closes.
     mutations (each must make the bootstrap fail to close at an L0 where it closes): eta2 (the transport norm halved:
     must NOT be used to claim closure; instead it is checked that the kernel constant K_F changes), drop_rho2 (the
-    S-residual dropped: the bound b_S must fall below the numerically observed remainder, see b8m_numcheck.py).
+    S-residual dropped: the bound b_S must fall below the numerically observed remainder, see b8m_numcheck.py),
+    gain2 (Lemma K's gains gamma_N0, gamma_N1, gamma_F doubled), ray_sign (Lemma K.1 with the sign of Re(lambda dx)
+    flipped, growth along the ray: s_* = -sin kappa - sup ||H'||).
 """
 import sys
 from flint import arb, acb, ctx
@@ -178,7 +180,7 @@ def kernel_consts(geo, k, nsub=1500):
     eta = k["x2"] * k["etaT"]
     gmax = {r: E.bsup_r(k["Gam"].v, r) for r in REG}
     hp = {r: up(E.bsup_r(eta.v * B.mono(nf, eN=-1), r) / (1 - gmax[r])) for r in ("R", "F")}
-    sstar = lo(geo.sk - max(hp.values()))
+    sstar = lo((-geo.sk if MUT == "ray_sign" else geo.sk) - max(hp.values()))
     if not sstar > 0:
         raise ValueError("ray decay margin s_* not positive")
     HF = up(E.bsup_r(eta.v * B.mono(1, eX=-2), "F") * geo.ell["F"] / (1 - gmax["F"]))
@@ -230,6 +232,8 @@ def kernel_consts(geo, k, nsub=1500):
             reg = "N0" if float(b) <= float(geo.r1) + 1e-15 else "N1"
             gN[reg] = g if g > gN[reg] else gN[reg]
             KN = Kr if Kr > KN else KN
+    if MUT == "gain2":
+        gF, gN = up(2 * gF), {r: up(2 * v) for r, v in gN.items()}
     return dict(sstar=sstar, HF=HF, NF=NF, KF=KF, gF=gF, gN0=gN["N0"], gN1=gN["N1"], KN=KN)
 
 

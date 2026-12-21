@@ -18,12 +18,16 @@ Quantities (K = truncation order; Z^K = sum_{k<=K} eps^k Z_k from b8m_formal.py)
 Structural zeros (Lemma F: parity, vanishing order at x = 0, eps-order of the residuals) are imposed after checking at
 the centre that the removed entries are rounding noise.
 
-    python3 b8m_atoms.py [K] [rA] [rW]
+    python3 b8m_atoms.py [K] [rA] [rW] [--mutate=series]
+    mutation series: S^K's eps^1 coefficient scaled by 1.01 before the residuals are formed, so that they lose the
+    structural zeros of Lemma F (the removed entries printed here are then far above rounding noise).
 """
 import sys
 from flint import acb, arb, acb_poly, ctx
 import b8_formal as BF          # bivariate polynomial helpers ({j: acb_poly})
 import b8m_formal as MF
+
+MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
 
 X1 = acb_poly([0, 1])
 O, E = [-1, 1], [-2, 0, 2]
@@ -170,6 +174,8 @@ def atoms(K, rA="0", rW="0", prec=256, verbose=False):
     fs = MF.formal(K + 1, F, om, M=1)          # K+1 orders computed; truncation at K
     V = {m: comp_bp(fs["V"], m, K) for m in O}
     S = {m: comp_bp(fs["S"], m, K) for m in O}
+    if MUT == "series":
+        S = {m: {j: (p * acb("1.01") if j == 1 else p) for j, p in S[m].items()} for m in O}
     Dl = {m: comp_bp(fs["Dl"], m, K) for m in O}
     be = {k: comp_bp(fs["be"], k, K) for k in E}
     c = {k: comp_bp(fs["c"], k, K) for k in E}
@@ -277,9 +283,10 @@ def wv(d, rho):
 
 
 if __name__ == "__main__":
-    K = int(sys.argv[1]) if len(sys.argv) > 1 else 3
-    rA = sys.argv[2] if len(sys.argv) > 2 else "0"
-    rW = sys.argv[3] if len(sys.argv) > 3 else "0"
+    pos = [a for a in sys.argv[1:] if not a.startswith("--")]
+    K = int(pos[0]) if len(pos) > 0 else 3
+    rA = pos[1] if len(pos) > 1 else "0"
+    rW = pos[2] if len(pos) > 2 else "0"
     D, C = atoms(K, rA, rW, verbose=True)
     print(f"K = {K}, polydisc rA = {rA}, rW = {rW}; |omega| <= {float(C['absw']):.6f}")
     for k, d in D.items():
