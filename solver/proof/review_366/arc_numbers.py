@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Issue #366 review (proof/B8_arc_review.md): the derived numbers the review quotes, from the raw logs of its runs.
+"""Issue #366 review of B8's arc mode (proof/B8_arc_review.md): its scripts and runner. This one prints the derived
+numbers the review quotes, from the raw logs of its runs.
 
     python3 arc_numbers.py DIR      (DIR = the raw-data folder I366-mac/arc_review)
 """

@@ -17,7 +17,7 @@ comment on #366) were opened. Section 7 compares them.
 - [2. Rigor points](#2-rigor-points)
 - [3. Findings](#3-findings)
 - [4. Mutation controls](#4-mutation-controls)
-- [5. Second computation](#5-second-computation)
+- [5. Second computations](#5-second-computations)
 - [6. What B8 in arc mode delivers to B5(1)](#6-what-b8-in-arc-mode-delivers-to-b51)
 - [7. Comparison with the stored scan](#7-comparison-with-the-stored-scan)
 - [8. Proposed text](#8-proposed-text)
@@ -26,9 +26,10 @@ comment on #366) were opened. Section 7 compares them.
 ## Verdict
 
 **The arc-mode certificate is sound for what it computes.** No enclosure that enters the closure test is wrong, and
-the arc mode uses no inequality beyond those of B8_constants.md §§1–6 and one line of monotonicity (F8). The closure
-at ln n₀ = 14 was reproduced by a second implementation in mpmath interval arithmetic (§5), with the kernel constants
-within 2×10⁻⁶ and P(h) within 7×10⁻⁶ of `b8m_scan.py`'s. What the code proves is:
+the arc mode uses no inequality beyond those of B8_constants.md §§1–6 and one line of monotonicity (F8). Two second
+implementations confirm the closure (§5). P2's mpmath-interval code, at the scan's h, gives the kernel constants within
+2×10⁻⁶ and P(h) within 7×10⁻⁶ of `b8m_scan.py`'s at ln n₀ = 14. #1061's bootstrap, written from the statements and cut
+at n^0.3 here, closes with its own h at 14 and down to 12. What the code proves is:
 
 > For K = 4, κ = 0.3, δ = 0.05, x_F = 20, r₁ = 0.05, γ = 0.3, every (A, ω/ω∞) in the rectangle of half-width
 > 2×10⁻⁶ in real and imaginary part around (2.5421480475, 0.7769940136), and every n ≥ e¹⁴: the centre-regular solution
@@ -86,7 +87,7 @@ c(0) = c^K(0). It does not prove (H8)(ii) at that n₀ (F2), nor B8 for the ligh
 | normalization of the chain | d = 0 only | F3 (gap) |
 | Lemma F's zeros checked in the run | no: a wrong series passes | F4 (gap) |
 | mutation controls | 4 of 5 caught; the series control is not | F4 |
-| second computation | closes at 14 and 16, agrees with `b8m_scan.py` | — |
+| second computations | P2's code closes at 14 and 16 at the scan's h; #1061's closes at 14 to 12 with its own h | F9 |
 | reproduction of the stored rows | every row reproduced; h identical except warm-start digits | F10 (minor) |
 
 ## 1. What arc mode changes
@@ -96,7 +97,8 @@ c(0) = c^K(0). It does not prove (H8)(ii) at that n₀ (F2), nor B8 for the ligh
 `b8m_scan.py` depends on the mode. The P2 review's Lemma D′ (P2_review.md §2.5) found that the outer radius enters only
 through ρ_max. That is confirmed here for arc mode. ρ_max enters in three places:
 
-- the far region's box, X ≥ 21 and ρ ≤ ρ_max, which the algebra uses as X^{a+2e}ρ^{−e} ≤ 21^{a+2e}ρ_max^{−e} (`b8_alg.term_sup`);
+- the far region's box, X ≥ 21 and ρ ≤ ρ_max, which the algebra uses as X^{a+2e}ρ^{−e} ≤ 21^{a+2e}ρ_max^{−e}
+  (`b8_alg.term_sup`);
 - N_F = (1 − 1/n₀)/(ρ_max q_F), from r² ≤ (1 + r)² = nρ ≤ nρ_max (Lemma K.2 on F);
 - the ray term of γ_F, from |D_r| ≤ r²√q_F ≤ nρ_max√q_F (Lemma K.3).
 
@@ -257,7 +259,9 @@ on the ray beyond x_F are in F. N_r ≥ N_F and |D_r| ≤ r²√q_F need r ≥ x
    ρ_max = 0.0042", as if arc mode had a closing radius. With γ = 0.2 (`--gamma0=0.2`) ρ_max is ten times smaller,
    yet ln n₀ = 13.75 closes (ρ_max 2.96×10⁻⁴) and 13 still fails (4.73×10⁻⁴; `gamma02_L13.75_L13.jsonl`). The
    threshold near 13–14 is mostly a condition on n₀ itself, through the near regions (§1: N1 carries P_S at 14), with a
-   small part from F. The verdict HIGHER and the numbers of 4.4.7 are right. Only the "Why" needs this.
+   small part from F. It is also a limit of the certificate's design, not of B8: #1061's bootstrap, with radial cells
+   on N1, closes in arc mode at 13.75, 13 and 12 (§5(b)). The verdict HIGHER and the numbers of 4.4.7 are right for
+   `b8m_scan.py`. Only the "Why" needs this.
 10. **F10 (minor): records.** `arc_scan/run.log` says the scan ran on "main 4bc8d4db + the b8m_scan.py record fix
     (uncommitted at run time)". The fix is 0f91c731, and this review's rerun at 6a85d7fc reproduces the stored rows
     (§7). `arc_scan/` has no README.md, and `I366-mac/README.md` does not list it.
@@ -284,18 +288,18 @@ against `base_L14.jsonl`; `unmut_full_L73.89.jsonl` against the stored `b8m_scan
 | `arc_p2b8.py --gamma=33/100` | the second computation's far box past the bound | caught: P(h) < h fails, agreement fails | §5 |
 | `nan_probe.py --mutate=nan` | one NaN in a near-region cell | the probe reports it | `kernel_consts` does not (F6) |
 
-## 5. Second computation
+## 5. Second computations
 
-`review_366/arc_p2b8.py` recomputes the arc-mode closure at the h of `b8m_scan.py`'s rows with the P2 review's code in
-mpmath interval arithmetic (`review_p2/p2_b8.py`, `p2_alg.py`, `p2_atoms.py`, `p2_lc.py`; left unfinished when that agent
-was stopped, commit 456f7f5b, and run here as is). It replaces the far box with ρ_max = (1 + n₀^{3/10})²/n₀, where
+**(a) P2's interval code at the scan's h.** `review_366/arc_p2b8.py` recomputes the arc-mode closure at the h of `b8m_scan.py`'s rows with the P2 review's code
+in mpmath interval arithmetic (`review_p2/p2_b8.py`, `p2_alg.py`, `p2_atoms.py`, `p2_lc.py`; left unfinished when that
+agent was stopped, commit 456f7f5b, and run here as is). It replaces the far box with ρ_max = (1 + n₀^{3/10})²/n₀, where
 γ = 3/10 is an exact rational and ln n₀ is exact. It checks P(h) < h and the agreement of P(h) and of the kernel
 constants with the `b8m_scan.py` record (`p2b8_arc_L14_L16.out`):
 
 | ln n₀ | closure | kernel constants, largest relative difference | P(h), relative differences (V, S, β, c) |
 |---|---|---|---|
 | 14 | P(h) < h | 1.9×10⁻⁶ (H_F) | −1.3×10⁻⁹, −4.5×10⁻⁶, −6.7×10⁻⁶, +1.6×10⁻⁶ |
-| 16 | P(h) < h | see the log | −1.3×10⁻⁹, −2.8×10⁻⁵, −3.2×10⁻⁴, −5.5×10⁻⁵ |
+| 16 | P(h) < h | 1.9×10⁻⁶ (H_F) | −1.3×10⁻⁹, −2.8×10⁻⁵, −3.2×10⁻⁴, −5.5×10⁻⁵ |
 
 Its control, the far box at γ = 33/100, fails both checks (`p2b8_arc_L14_gamma033.out`).
 
@@ -308,8 +312,29 @@ Its control, the far box at γ = 33/100, fails both checks (`p2b8_arc_L14_gamma0
 
 **What it does not share.** The arithmetic (mpmath intervals, not arb), the formal series and atoms (P2's own
 recursion from the original equations), the bound algebra, the region boxes, ρ_max and the kernel constants. One bound
-differs on purpose: `p2_b8` bounds |xc′| by |xc^K′| + |xR_c′| (P2's F3), not by |[cβ]|. The two agree because both
-are valid for the solution. The disagreements stay below 3.2×10⁻⁴.
+differs on purpose: `p2_b8` bounds |xc′| by |xc^K′| + |xR_c′| (P2's F3), not by |[cβ]|. Both are valid for the
+solution, and the disagreements stay below 3.2×10⁻⁴.
+
+**(b) #1061's bootstrap with its own h.** `review_p2c/p2c_b8_boot.py` (notes/P2_remaining.md §7) is a second
+implementation of B8.a's map, written from B8_constants.md §§3–7 before the certificate code was opened. Its design
+differs: radial cells on N0, N1 and the ray, each with its own Lemma K gain; bounds affine in h; closure tested at
+h* + tu. `review_366/arc_p2c.py` replaces its outer radius R′_n by n₀^{3/10} (γ an exact rational) and runs its
+`run_L0` unchanged. It first checks Lemma F's structural zeros itself (PASS). It takes no constant from `b8m_scan.py`
+(`p2c_arc_L14_L13.75.out`, `p2c_arc_L13_L11.out`):
+
+| ln n₀ | ρ_max | closes | its h (V, S, β, c) |
+|---|---|---|---|
+| 14 | 3.81×10⁻³ | yes | 3.570×10⁵, 9.615×10⁵, 2.605×10⁵, 5.875×10⁴ |
+| 13.75 | 4.22×10⁻³ | yes | 3.963×10⁵, 1.067×10⁶, 2.669×10⁵, 6.040×10⁴ |
+| 13 | 5.74×10⁻³ | yes | 5.953×10⁵, 1.603×10⁶, 2.978×10⁵, 6.883×10⁴ |
+| 12 | 8.69×10⁻³ | yes | 1.791×10⁶, 4.823×10⁶, 4.592×10⁵, 1.194×10⁵ |
+
+At 14 its far-region constants agree with the certificate's: s_* 0.25023, K_F 1.2492, H_F 13.141, N_F 262.11 and
+γ_F 0.17798, against 0.25023, 1.2491, 13.140, 262.11 and 0.17797. Its h is much smaller than the certificate's
+(h_S 9.615×10⁵ against 9.381×10⁷), because its cells resolve N1, where the certificate's one box binds (§1). It shares
+with `b8m_scan.py` the statements, the settings and python-flint 0.9.0 with FLINT 3.6.0. It shares no code: its series
+(`p2c_b8_series.py`), arithmetic (`p2c_b8_alg.py`), cells and kernel gains are its own. Its own review is still open
+(notes/P2_remaining.md §7.5, "Not done").
 
 ## 6. What B8 in arc mode delivers to B5(1)
 
