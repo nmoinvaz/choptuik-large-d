@@ -310,7 +310,8 @@ MPIV = ("a review script on mpmath.iv (pure Python, outward rounding: no FLINT, 
         "(.exp, .log, .sin, .cos, .matmul) from a ball's, and no ENTRY or step 5 command runs it")
 EXEMPT.update({(f, None): MPIV for f in (
     "entire_cert_omega_check.py", "review_p2/p2_b7.py", "review_p2/p2_b8.py", "review_p2/p2_common.py", "review_p2b/p2b_alg.py",
-    "review_p2c/p2c_b5.py", "review_p2c/p2c_cover.py", "review_p6/constants.py", "review_p6/head.py", "review_p6/interior.py")})
+    "review_p2c/p2c_b5.py", "review_p2c/p2c_cover.py", "review_p6/constants.py", "review_p6/head.py", "review_p6/interior.py",
+    "review_366/arc_p2b8.py")})
 # float64 sites in review scripts that otherwise run on mpmath: each only picks a candidate, a count or a step, or formats a number
 EXEMPT.update({
     ("review_p2c/p2c_cover.py", "g4_cells", k): "float64 cell centres only order the discs tried first (the six nearest); each cell "
@@ -346,7 +347,11 @@ EXEMPT.update({(f, None): REVIEW for f in (
     "review_1079/sets_check.py", "review_189/stored.py", "review_39/b_float.py", "review_39/controls.py",
     "review_39/lohner_float.py", "review_867/rv_system.py", "review_M2_misc.py", "review_M2_remainder.py",
     "review_a3/rv3_lohner_step.py", "review_p2c/p2c_b5_compare.py",
-    "review_p2c/p2c_b8_alg.py", "review_p2c/p2c_disc.py", "review_p2c/p2c_disc_11_1_growth.py", "review_p2c/p2c_h8.py")})
+    "review_p2c/p2c_b8_alg.py", "review_p2c/p2c_disc.py", "review_p2c/p2c_disc_11_1_growth.py", "review_p2c/p2c_h8.py",
+    "review_366/arc_p2c.py")})
+EXEMPT[("review_366/arc_numbers.py", None)] = (
+    "a review script that prints numbers derived from stored scan records (n0^0.3, P_S by region, margins) for the #366 note; "
+    "no ENTRY or step 5 command runs it, and its printed values are not bit-checked")
 # review_M2_d2mid.py, which step 5 runs for the M = 5 w0 and chart controls, imports review_M2_indep.py and calls its jump_rows,
 # lohner_apply and assemble. Those have no site, so this file is exempt by function, and a site added to them is reported
 _funcs("review_M2_indep.py", REVIEW.replace("no ENTRY or step 5 command runs it", "no ENTRY or step 5 command runs this function"),
