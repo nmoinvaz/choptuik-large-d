@@ -206,7 +206,8 @@ in the inner region. Whether it can is a scoping question for after stage 5.
 
 Section 4.4 estimates the combined threshold after each lever in double precision (#366): ln n₀ ≈ 26.5–32.7 after
 the exact inner flow to |z| = 0.04 and a box of 10⁻⁶, with B8 in arc mode, which closes for ln n₀ ≥ 14 (4.4.7)
-(*numerical evidence* and *conjecture* for the levers).
+(*numerical evidence* and *conjecture* for the levers). B8's (H8)(ii) from the arc constants holds only from ln n₀
+between 40 and 50 (4.4.7).
 
 ### 4.4 Lever estimates (#366)
 
@@ -347,7 +348,7 @@ f = 1 to f = f₁ and its midpoint.
 | (a) exact inner flow on \|z\| ≤ 0.04, jump at u* = 0.04 | 1/(2u*) 61.7 → 12.5; x_Φ sum 8.1×10⁴ → 178 f; ‖R‖ 0.649 → 0.190; B5(1)'s κ₁ condition gone | 32.3–38.5 (35.4) | B7's margin (11.9) beside 1/(2u*) + ln x_Φ. B8 must reach Z_b: only in arc mode, (d) |
 | (c) box h = 10⁻⁹ → 10⁻⁶ | min_∂X \|J_D\| × 1137; Lemma P's box grown with X | 26.5–32.7 (29.6) | Krawczyk's term ‖ℓ̃‖\|E\|/r_C with the jump's Cauchy radius r_C = 10⁻⁶ (the degree test alone: 25.3) |
 | (b) S^{(1)} known | error O(n⁻²): its crossing 14.5–17.5. But the zero moves by J⁻¹S^{(1)}/n, which must stay in 𝒦 | 26.2–32.4 (29.3) | the shift: 𝒦 would have to grow by e^{11.8} before the n⁻² term binds |
-| (d) B8's γ_F | B8's radius condition Z_b ≤ ρ_max, not a condition on n | Z_b ≤ 0.0101 as certified; < 0.021 at best with a smaller γ_F; arc mode closes for ln n ≥ 14 (4.4.7) | arc mode run, unreviewed |
+| (d) B8's γ_F | B8's radius condition Z_b ≤ ρ_max, not a condition on n | Z_b ≤ 0.0101 as certified; < 0.021 at best with a smaller γ_F; arc mode closes for ln n ≥ 14 (4.4.7) | arc mode run, reviewed ([proof/B8_arc_review.md](../proof/B8_arc_review.md)) |
 
 By Z_b, with (a), then (a) and (c), then all three:
 
@@ -430,11 +431,20 @@ the fix, the five rows of `b8m_scan_K4_box.log` rerun to the same kernel, ρ_max
   were added after the registered runs.
 - **Why.** Every failing row fails on the c lower bound, the condition that stops full mode at ln n₀ = 58. In arc mode
   that condition fires below ρ_max = 0.0042, while full mode closes up to ρ_max = 0.0101. The conjecture of 4.4.4(d)
-  assumed the same closing radius for both.
+  assumed the same closing radius for both. With γ = 0.2, ln n₀ = 13.75 closes and 13 fails, so the threshold is mostly
+  a condition on n₀ through the near regions, not a closing radius; #1061's bootstrap, with finer cells there, closes
+  down to 12 ([proof/B8_arc_review.md](../proof/B8_arc_review.md) F9).
 - **Controls.** `--outer=full` at 73.89 closes and at 58 fails, as stored.
-- **Status.** B8 in arc mode at ln n₀ ≥ 14 is *certified* by `b8m_scan.py` with `b8m_bounds.py`'s arc hypotheses
-  (B8 only out to |x| = n^0.3). The arc path has no independent review yet (P2).
-- **What it changes.** B8's own threshold, about 14, stays below the best estimate 26.5–32.7, so it does not bind it.
+- **Status.** *Certified* (`b8m_scan.py`, `b8m_bounds.py`; reviewed in #366,
+  [proof/B8_arc_review.md](../proof/B8_arc_review.md)): for every n ≥ e¹⁴ and every parameter in the box of 7.1, the
+  centre-regular solution with c(0) = c^K(0) continues to 𝒟ₙᵃʳᶜ = {|x| ≤ n^0.3, 0 ≤ arg x ≤ π/4 + κ/2} minus |x − 1| <
+  δ/2, with B8's four bounds and h = (3.681×10⁷, 9.381×10⁷, 4.875×10⁶, 9.699×10⁵). Lemmas W, R, K and B8.a–b hold on
+  𝒟ₙᵃʳᶜ as on 𝒟_n, and (1 + n^γ)²/n decreases for γ < 1/2.
+- **What it changes.** B8's closure is not what binds. (H8)(ii) from these constants (`b8m_h8.py --outer=arc`) holds at
+  ln n₀ = 50 and fails at 40 (δ_Φ = 340 > 200), so with γ = 0.3 and K = 4 the B8 side needs ln n₀ between 40 and 50,
+  above the best estimate of 4.4.4 (section 7, item 5). That is for the certificate's h: #1061's bootstrap closes with
+  h_S = 1.891×10⁵ at 40, against 6.080×10⁵, which would lower it. Both rows are for c(0) = c^K(0). The light-cone
+  normalization also closes with d₀ = 10⁷, but d₀ is certified only at ln n₀ = 73.89.
 
 #### Progress (#366)
 
@@ -495,3 +505,6 @@ For [PROOF.md](../PROOF.md) §6, in place of the second bullet's last sentence:
 3. PROOF.md §1 states Corollary C for D = 8.25–67.77. The large-D chain now reaches past D 250 (CORRECTOR_BASIN.md).
 4. #163's constraint check (§13.7) compared two roots with no control move, so its finding that Ω₅⁺ does not tell
    them apart is not a test of (HC) (3.4).
+5. 4.4.7 said B8's threshold in arc mode, about 14, does not bind the best estimate 26.5–32.7 of 4.4.4. What B5(1)
+   takes from B8 is (H8)(ii), and from the certificate's constants it holds at ln n₀ = 50 and fails at 40
+   ([proof/B8_arc_review.md](../proof/B8_arc_review.md) F2, #366). The estimate of 4.4.4 does not include this.
