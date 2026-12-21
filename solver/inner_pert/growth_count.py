@@ -23,7 +23,7 @@ nu = 0) from directions deflated at lam (first_order_hier.sch_lam's method). Eac
     python3 growth_count.py count M [--box=a,b,h]    zeros with a < Re lam < b, |Im lam| < h (h in units of omega)
     python3 growth_count.py root M re,im             the zero of det S from there (Muller's method)
         [--parity=odd|even] [--xi1=0.2] [--n=24] [--dmax=0.7] [--procs=1] [--plant=x,y] [--mutate=coarse|reflect]
-        [--x=A,w/w0,...] [--out=FILE]
+        [--x=A,w/w0,...] [--rtol=1e-12] [--margin=12] [--out=FILE]
 
 --plant multiplies a row by (lam - p)(lam - conj p)/(1 + |lam - p|^2): the count must rise by 2. --mutate=coarse takes 3
 points a side with no refinement and must fail the count's own test, that every step of the argument is below --dmax;
@@ -245,7 +245,7 @@ def main():
     x = [float(v) for v in opt("x").split(",")] if opt("x") else zero_x(M)
     xi1, mutate = float(opt("xi1", "0.2")), opt("mutate", "")
     plant = tuple(float(v) for v in opt("plant").split(",")) if opt("plant") else None
-    g = Growth(x, M, xi1, mutate=mutate, plant=plant, margin=float(opt("margin", "12")),
+    g = Growth(x, M, xi1, mutate=mutate, plant=plant, margin=float(opt("margin", "12")), rtol=float(opt("rtol", "1e-12")),
                parity=opt("parity", "odd"))
     t0 = time.time()
     if cmd == "root":
@@ -270,6 +270,7 @@ def main():
         lams = [0.0, 1.0, 0.5, 1.5, 0.5 + 0.5j]
         F = [f[0] for f in g.factors(lams)]
         ref = min(abs(v) for v in F[2:])
+        print(f"|det Sch| at the exact rates {abs(F[0]):.3e}, {abs(F[1]):.3e}; between them at least {ref:.3e}")
         for lam, v in zip(lams[:2], F):
             e = abs(v) / ref
             bad += e > 1e-4
@@ -299,7 +300,7 @@ def main():
     rH = max(v[2] for v in val.values())
     N = nz[0] + nz[1]
     ok = worst <= dmax and all(abs(v - round(v)) < 1e-3 for v in nz)
-    rec = dict(M=M, parity=g.parity, x=x, xi1=xi1, box=[a, b, H1], omega=g.w, zeros=N, zeros_Sch=nz[0], zeros_SHH=nz[1], points=len(pts),
+    rec = dict(M=M, parity=g.parity, x=x, xi1=xi1, box=[a, b, H1], omega=g.w, rtol=g.rtol, margin=g.margin, zeros=N, zeros_Sch=nz[0], zeros_SHH=nz[1], points=len(pts),
                max_step=worst, dmax=dmax, max_rH=rH, solves=g.solves, plant=plant, mutate=mutate, ok=bool(ok),
                seconds=round(time.time() - t0, 1))
     print(f"M {M} xi1 {xi1} {g.parity}: {a} < Re lam < {b}, |Im lam| < {H1:.4f} ({h} omega): {N:+.6f} zeros (Sch {nz[0]:+.6f}, S_HH "
