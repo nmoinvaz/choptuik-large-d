@@ -180,7 +180,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 40 | The J–M relation ([notes/L1_BRANCH_OVERLAP.md](../notes/L1_BRANCH_OVERLAP.md) §1, Result) | for M(λ) differentiable on ℝ with M(0) t = 0, t ≠ 0 spanning its kernel, J = [[M(0), b], [e_pᵀ, 0]] and b = −(2π/Δ²) M′(0) t: det J = −e_pᵀ adj M(0) b (bordered determinant), (d/dλ) det M = tr(adj M · M′) (Jacobi), adj M(0) = t ŵᵀ, hence det J = (2π/Δ²)(e_p·t)(d/dλ) det M(0) | `Matrix.adjugate`, `Matrix.cramer`, `Matrix.det_apply`, `Matrix.det_updateCol_sum`, `HasDerivAt.finsetProd`, `Matrix.det_fromBlocks₁₁`, `Continuous.matrix_adjugate` | the bordered determinant for singular A, Jacobi's formula (Mathlib's matrix determinant lemma is stated for a unit determinant, with the adjugate version as a TODO) | S–M, done (#1311) | medium–high: why J is singular exactly when a root of det M reaches the translation root |
 | 41 | The momentum constraint along E1–E4 ([notes/SUPERCRITICAL.md](../notes/SUPERCRITICAL.md) §2.6; `brady_map.py` checks 2, 2b) | for M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²) and the derivatives of E1–E4: x M′ = −(n − 1) b M for every n; κ_B ∝ c(p − m)/x − (p + m) has κ_B′ = 0 (the note's check is at n = 2) | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S, done (#1311) | medium: a CSS solution of E1–E4 meets the constraint everywhere once at one point |
 | 42 | Lemmas O, L, C and identity H ([proof/B_tail_M7.md](B_tail_M7.md) §6) | for index pairs (k, h) closed under the three reasons of the note's induction, "different" implies k ≥ 2M + 4 − \|h\| (O), and at k = 2M + 4 − \|h\|, h ≠ 0 at most one factor differs (L); δ_{M+2} ≤ κ δ_M gives \|s_∞ − s₇\| ≤ κ/(1 − κ) \|δ₅\| (C); g(1) − g(0) = ∫₀¹ g′ (H) | `Finset`/`ℤ` induction, `tsum_geometric_of_lt_one`, `intervalIntegral.integral_eq_sub_of_hasDerivAt` | the expansion of 𝔐_M (O and L are stated on an abstract index set) | S–M, done (#1313) | low–medium: the exactness of hier's truncation through σ_M |
-| 43 | Lemmas B3.2 and B3.3 ([proof/B3_borel.md](B3_borel.md) §2.2–2.3; [notes/NEG_N.md](../notes/NEG_N.md) §1, centre) | if (p, m, b, c)(x) solves the self-similar equations then so does (p, m, b, λ c)(x/λ) for λ ≠ 0; the centre's 2 × 2 system at order j has determinant −(j − 1)(j − 1 + n); the order-j coefficients are rational in n with poles only at n = 0 and n = 1 − j | `HasDerivAt.comp`, `Matrix.det_fin_two_of`, `field_simp`, `PowerSeries` | nothing | S–M, partly (#1312: the scaling and the determinant) | low–medium: where the Taylor coefficients of the centre solution can blow up |
+| 43 | Lemmas B3.2 and B3.3 ([proof/B3_borel.md](B3_borel.md) §2.2–2.3; [notes/NEG_N.md](../notes/NEG_N.md) §1, centre) | if (p, m, b, c)(x) solves the self-similar equations then so does (p, m, b, λ c)(x/λ) for λ ≠ 0; the centre's 2 × 2 system at order j has determinant −(j − 1)(j − 1 + n); the order-j coefficients are rational in n with poles only at n = 0 and n = 1 − j | `HasDerivAt.comp`, `Matrix.det_fin_two_of`, `field_simp`, `PowerSeries` | nothing | S–M, *proved in Lean* (#1312: the scaling, the determinant and the induction on the order; #1316: the existence and uniqueness of the formal solution) | low–medium: where the Taylor coefficients of the centre solution can blow up |
 | 44 | Lemma B3.1 ([proof/B3_borel.md](B3_borel.md) §2.1) | Φ(x) = ½ Log(x²/(1 − x²)) maps {Re x > 0} minus [1, ∞) bijectively and conformally onto \|Im w\| < π/2, (0, 1) onto ℝ, with inverse e^w (1 + e^{2w})^{−1/2} and the stated boundary values | `Complex.log`, `Complex.slitPlane`, `Complex.exp`, `Complex.arg` | the image of a half plane minus a slit under x ↦ x²/(1 − x²) | M, done (#1314) | low–medium: the variable of the Borel-plane statements |
 | 45 | Lemmas 4 and 5 ([proof/B5_inner.md](B5_inner.md) §3) | the sector, the backward moves U ↦ U + s d and U ↦ λU, the bounds \|e^{(U_s − U)/2}\| = e^{−as}, \|U\|²/\|U + sd\|² ≤ e^{2c⁺s/\|U\|}, the strict decrease of Re(e^{iβ}U); the three kernel integrals (fast, radial slow, b-mode) bounded by G\|z\|^{q+2}/(a − (q + 2) sin κ Z), G\|z\|^{q+1}/(q + 1), (2/(n + 1)) sup\|t g\| | `Complex.abs_exp`, `intervalIntegral`/`MeasureTheory.integral` bounds, `Real.exp_le_exp` | nothing | S–M, done (#1314) | low–medium: the estimates under B5(1) |
 | 46 | B8's Lemmas D, W and B_chain's Lemma D′ ([proof/B8_constants.md](B8_constants.md) §1.3, §3; [proof/B_chain.md](B_chain.md) §1) | ρ_max(n) = (1 + R′_n)²/n decreasing for n ≥ e; \|p(x)\| ≤ θ^{m₀} X^w Σ_j (Σ_m \|p_jm\|) ρ^j for finite sums with m ≥ m₀, m − 2j ≤ w, θ ≤ 1 ≤ X; a bound that is a sum of terms with exponent e ≤ 0 in n at n₀ holds for all n ≥ n₀ | `Finset.sum` bounds, `Real.rpow` monotonicity | the definition of R′_n | S, done (#1312) | low |
@@ -197,8 +197,8 @@ paragraphs below. A row is *proved in Lean* when its main statement is a theorem
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for
 rows 1–39: 34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40
 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved
-(#1313), rows 44, 45 and 47 are proved (#1314). What each proved row leaves out (the trusted transcriptions, the inputs
-taken as hypotheses) is in the paragraph for that row below.
+(#1313), rows 44, 45 and 47 are proved (#1314), and row 43, partly proved by #1312, is proved (#1316). What each proved
+row leaves out (the trusted transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
 |---|---|---|---|
@@ -244,7 +244,7 @@ taken as hypotheses) is in the paragraph for that row below.
 | 40 | proved in Lean | `BorderedJacobi.lean`: `bordered_det`, `hasDerivAt_det`, `adjugate_rankone`, `det_J`, `det_J_factor`, `det_J_eq_zero_iff` | that `dss_ell.py`'s J and M(λ) satisfy (R1)–(R4) (numerical facts of the note); M(λ) differentiable is a hypothesis |
 | 41 | proved in Lean | `CssConstraint.lean`: `jet_M`, `jet_K`, `hasDerivAt_Mc`, `hasDerivAt_Kc` | the map to Brady's equations (`brady_map.py` check 3); the integration of x M′ = −(n − 1) b M; that E1–E4 are the Einstein–scalar equations |
 | 42 | proved in Lean | `OrderCounting.lean`: `lemmaO`, `lemmaO_trunc`, `lemmaL`, `lemmaL_threshold`, `lemmaL_linear`, `lemmaC`, `lemmaC_M`, `lemmaC_sup`, `identityH`, `hasDerivAt_tuned` | the expansion of 𝔐_M: that its coefficients have the three reasons (`Reasons` is a hypothesis); Lemma L's second half (the difference is linear in the top harmonic of y); (T3); the tuned path's existence and differentiability, s⁰ = s_M, s¹ = s_{M+2}, G(0) = 0 |
-| 43 | partly | `CentreGauge.lean`: `eqs_scale`, `solves_scale`, `det_centreMat`, `centreMat_invertible_iff`, `centreMat_one_ker`; `CentreSeries.lean`: `step`, `data_of_sol`, `coeff_mem`, `coeff_mem_gauge` | the existence of the formal solution (`coeff_mem_gauge` assumes one with b₀ = c₀ = 1); the θ-harmonics and ω of the M-harmonic model (E1–E4 here are the θ-independent equations); that the formal series of Proposition 1 is the expansion at n = ∞; the note's printed operators have another determinant (below) |
+| 43 | proved in Lean | `CentreGauge.lean`: `eqs_scale`, `solves_scale`, `det_centreMat`, `centreMat_invertible_iff`, `centreMat_one_ker`; `CentreSeries.lean`: `step`, `data_of_sol`, `coeff_mem`, `coeff_mem_gauge`; `CentreExist.lean`: `sol_coeff_vals`, `vals_coeff_eqs`, `centre_sol`, `centre_unique`, `centre_exists_unique`, `centre_coeff_mem`, `centre_gauge_exists` | the θ-harmonics and ω of the M-harmonic model (E1–E4 here are the θ-independent equations); that the formal series of Proposition 1 is the expansion at n = ∞; the note's printed operators have another determinant (below) |
 | 44 | proved in Lean | `CharVariable.lean`: `Phi_mem_Sigma`, `hasDerivAt_Phi`, `Phi_injOn`, `Phi_Psi`, `Psi_mem_Omega`, `Psi_Phi`, `Phi_bijOn`, `Psi_bijOn`, `phiR_bijOn`, `Phi_imag_axis`, `Phi_imag_axis_neg`, `Phi_slit_above`, `Phi_slit_below` | x = ∞ ↔ ±iπ/2; the analytic continuation of Ψ to w ∉ iπ(ℤ + ½) (the branch points); that the note's w(x) ± iπ/2 "of B5.1(1)" is the slit's boundary value |
 | 45 | proved in Lean | `B5Geometry.lean`: `wcal_sector`, `wcal_norm_ge`, `wcal_z_form`, `mplus_subset`, `wcal_move_d`, `wcal_move_scale`, `norm_exp_move`, `cc_le_sin`, `ratio_le`, `ell_move_d`, `ell_move_scale`; `B5Kernels.lean`: `fast_kernel`, `slow_kernel`, `bmode_kernel` | that the integrands of B5(1) (the differences W and the rates) satisfy \|g(t)\| ≤ G\|t\|^q; the values of κ, γ, κ₁, n, a, Z |
 | 46 | proved in Lean | `ConstantsMonotone.lean`: `rhoMax_antitone`, `sum_le_at_n0`, `bound_transfer`, `rho_le_rhoMax_n0`, `lemmaW` | that every bound of `b8m_bounds.py` is a sum of terms c X^a θ^b n^e (the note's claim about the code); the constants of the certificate (κ, κ₁, n₀) |
@@ -376,43 +376,71 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   the bounds exactly over ℚ on J = U diag(σ) Vᵀ with rational orthogonal U, V (equality at e = v_k), with
   `--mutate=sigma_sq`, `small_s`, `sigma_max`, `keep_T`, `half` and `pct` each exiting 1; every theorem uses only
   propext, Classical.choice and Quot.sound (`review/Axioms1312.lean`).
-- Row 43, partly proved in #1312 (`lean/DSS/CentreGauge.lean`), over ℝ, with E1–E4 the equations of `CssConstraint.lean`
-  (`CssConstraint.Eqs`). `eqs_scale` and `solves_scale` (Lemma B3.2): if (p, m, b, c) solves E1–E4 at x/λ, then (p, m,
-  b, λ c)(x/λ) solves them at x, for λ ≠ 0 and every n, in jet variables (derivatives b′/λ, c′, p′/λ, m′/λ) and for
-  fields differentiable at the point (`HasDerivAt.scomp`). `centreMat`, `indicial_pow`, `det_centreMat` (Lemma B3.3's 2
-  × 2 system): at the centre c = 1, b = 1, G = 0, and with the terms that raise the power of x dropped, E3 reads −x p′ +
-  p − (n/2)(p + m) = 0 and E4 reads x m′ − m + (n/2)(p + m) = 0; on x^j (α, β) they give the matrix [[1 − j − n/2,
-  −n/2], [n/2, j − 1 + n/2]], with determinant −(j − 1)(j − 1 + n), invertible exactly when j ≠ 1 and n ≠ 1 − j
-  (`centreMat_invertible_iff`), and at j = 1 (n ≠ 0) the kernel α = −β, the free datum p₁ = −m₁ (`centreMat_one_ker`).
-  `coeff_mem` (`lean/DSS/CentreSeries.lean`, the induction of Lemma B3.3, over a field K of characteristic 0 and formal
-  power series): let b, c, p, m ∈ K⟦X⟧ solve E1–E4 (`Sol`, with G = (n − 1) c (b − 1) and `PowerSeries.derivative`) with
-  b₀ = c₀ = 1, p₀ = m₀ = 0, p₁ = a, m₁ = −a, b₁ = c₁ = 0 (for n ≠ 0, 1 and b₀ = c₀ = 1 the equations at orders 0 and 1
-  force the others: `data_of_sol`; `coeff_mem_gauge` is `coeff_mem` with only b₀ = c₀ = 1, n ≠ 0, 1 and a = p₁), and n +
-  k ≠ 0 for k < J. Then for every j ≤ J, b_j, c_j, p_j, m_j lie in the ℚ-algebra generated by n, a and the inverses (n +
-  k)⁻¹, k < j: polynomials in the datum a with coefficients rational in n and poles only at n = −k, k < j, that is n = 0
-  and n = 1 − j′ for 2 ≤ j′ ≤ j, the note's statement. `step` is one order: at j = k + 2 the coefficient of E2 gives (n
-  + (k + 1)) b_j = (middle terms of lower order), E1 gives j c_j = (n − 1)(b_j + ...), and E3, E4 give the 2 × 2 system
-  with the matrix of `centreMat n j`, solved by `solve2` with the determinant −(j − 1)(j − 1 + n), a unit in the
-  algebra. The coefficient equations come from `coeff_mul_split` (the end terms and the middle of a Cauchy product),
-  `coeff_X_d`, `coeff_XX_d` and `coeff_X_c_d`. **Not proved:** the existence of the formal solution (assumed; the
-  recursion constructs it, since the matrices are invertible), the θ-harmonics and ω of the M-harmonic model, and that
-  the formal series of Proposition 1 is the expansion of this solution at n = ∞. `review/sympy_1312d.py` solves E1–E4
-  order by order for symbolic n and a through order 6, checks that the residuals vanish, that the determinants are −(j −
-  1)(j − 1 + n), and that every pole of the order-j coefficients is at n = −k with k < j: the poles found are odd, n =
-  −1 at orders 2 and 3, −3 at 4 and 5, −5 at 6, so the bound n = 1 − j is attained at even orders only, as the note's
-  check for M = 1 says ("only the poles n = −1 and −3, spacing 2"); Lean proves the bound, not the absence of the poles
-  at even n = −k. **Discrepancy with the note, corrected:** the operators printed in the proof of B3.3 had the signs of
-  their lower-order terms flipped, "−x p_x − p + (n/2)(p + m)" and "x m_x + m − (n/2)(p + m)", whose determinant on x^j
-  is −(j + 1)(j + 1 − n) (`det_note_printed`, `control_note_printed`, `sympy_1312.py` (d)), not the stated −(j − 1)(j −
-  1 + n). E3 and E4 of proof/C_selection.md §1 give the stated one, and the note now prints those operators; the lemma
-  was right. Controls: `control_scale_no_c` (without the factor λ on c), `control_det_sign`, `control_note_printed` and,
-  in `CentreSeries.lean`, `control_split_drop` and `control_solve2_plus`; `review/MustFail1312b.lean` breaks the eleven
-  other theorems of `CentreGauge.lean` (14 errors) and `review/MustFail1312d.lean` the twenty-nine of
-  `CentreSeries.lean` (32 errors); `review/sympy_1312.py` checks the scaling on jets and on an exact solution (p = m =
-  0, b = 1/(1 + K x^(1−n)), c = C(1 + K x^(1−n))), the indicial matrix of E3, E4 and its determinant, with
-  `--mutate=scale_c`, `det_sign`, `swap_coupling` and `printed` each exiting 1, and `sympy_1312d.py` with
-  `--mutate=coupling` and `allowed` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
-  (`review/Axioms1312b.lean`, `review/Axioms1312d.lean`).
+- Row 43, proved in #1312 (`lean/DSS/CentreGauge.lean`, `CentreSeries.lean`) and #1316 (`CentreExist.lean`, the next
+  bullet), over ℝ, with E1–E4 the equations of `CssConstraint.lean` (`CssConstraint.Eqs`). `eqs_scale` and
+  `solves_scale` (Lemma B3.2): if (p, m, b, c) solves E1–E4 at x/λ, then (p, m, b, λ c)(x/λ) solves them at x, for λ ≠ 0
+  and every n, in jet variables (derivatives b′/λ, c′, p′/λ, m′/λ) and for fields differentiable at the point
+  (`HasDerivAt.scomp`). `centreMat`, `indicial_pow`, `det_centreMat` (Lemma B3.3's 2 × 2 system): at the centre c = 1, b
+  = 1, G = 0, and with the terms that raise the power of x dropped, E3 reads −x p′ + p − (n/2)(p + m) = 0 and E4 reads x
+  m′ − m + (n/2)(p + m) = 0; on x^j (α, β) they give the matrix [[1 − j − n/2, −n/2], [n/2, j − 1 + n/2]], with
+  determinant −(j − 1)(j − 1 + n), invertible exactly when j ≠ 1 and n ≠ 1 − j (`centreMat_invertible_iff`), and at j =
+  1 (n ≠ 0) the kernel α = −β, the free datum p₁ = −m₁ (`centreMat_one_ker`). `coeff_mem` (`lean/DSS/CentreSeries.lean`,
+  the induction of Lemma B3.3, over a field K of characteristic 0 and formal power series): let b, c, p, m ∈ K⟦X⟧ solve
+  E1–E4 (`Sol`, with G = (n − 1) c (b − 1) and `PowerSeries.derivative`) with b₀ = c₀ = 1, p₀ = m₀ = 0, p₁ = a, m₁ = −a,
+  b₁ = c₁ = 0 (for n ≠ 0, 1 and b₀ = c₀ = 1 the equations at orders 0 and 1 force the others: `data_of_sol`;
+  `coeff_mem_gauge` is `coeff_mem` with only b₀ = c₀ = 1, n ≠ 0, 1 and a = p₁), and n + k ≠ 0 for k < J. Then for every
+  j ≤ J, b_j, c_j, p_j, m_j lie in the ℚ-algebra generated by n, a and the inverses (n + k)⁻¹, k < j: polynomials in the
+  datum a with coefficients rational in n and poles only at n = −k, k < j, that is n = 0 and n = 1 − j′ for 2 ≤ j′ ≤ j,
+  the note's statement. `step` is one order: at j = k + 2 the coefficient of E2 gives (n + (k + 1)) b_j = (middle terms
+  of lower order), E1 gives j c_j = (n − 1)(b_j + ...), and E3, E4 give the 2 × 2 system with the matrix of
+  `centreMat n j`, solved by `solve2` with the determinant −(j − 1)(j − 1 + n), a unit in the algebra. The coefficient
+  equations come from `coeff_mul_split` (the end terms and the middle of a Cauchy product), `coeff_X_d`, `coeff_XX_d`
+  and `coeff_X_c_d`. **Not proved here (see the next bullet for the existence):** the θ-harmonics and ω of the
+  M-harmonic model, and that the formal series of Proposition 1 is the expansion of this solution at n = ∞.
+  `review/sympy_1312d.py` solves E1–E4 order by order for symbolic n and a through order 6, checks that the residuals
+  vanish, that the determinants are −(j − 1)(j − 1 + n), and that every pole of the order-j coefficients is at n = −k
+  with k < j: the poles found are odd, n = −1 at orders 2 and 3, −3 at 4 and 5, −5 at 6, so the bound n = 1 − j is
+  attained at even orders only, as the note's check for M = 1 says ("only the poles n = −1 and −3, spacing 2"); Lean
+  proves the bound, not the absence of the poles at even n = −k. **Discrepancy with the note, corrected:** the operators
+  printed in the proof of B3.3 had the signs of their lower-order terms flipped, "−x p_x − p + (n/2)(p + m)" and "x m_x
+  + m − (n/2)(p + m)", whose determinant on x^j is −(j + 1)(j + 1 − n) (`det_note_printed`, `control_note_printed`,
+  `sympy_1312.py` (d)), not the stated −(j − 1)(j − 1 + n). E3 and E4 of proof/C_selection.md §1 give the stated one,
+  and the note now prints those operators; the lemma was right. Controls: `control_scale_no_c` (without the factor λ on
+  c), `control_det_sign`, `control_note_printed` and, in `CentreSeries.lean`, `control_split_drop` and
+  `control_solve2_plus`; `review/MustFail1312b.lean` breaks the eleven other theorems of `CentreGauge.lean` (14 errors)
+  and `review/MustFail1312d.lean` the twenty-nine of `CentreSeries.lean` (32 errors); `review/sympy_1312.py` checks the
+  scaling on jets and on an exact solution (p = m = 0, b = 1/(1 + K x^(1−n)), c = C(1 + K x^(1−n))), the indicial matrix
+  of E3, E4 and its determinant, with `--mutate=scale_c`, `det_sign`, `swap_coupling` and `printed` each exiting 1, and
+  `sympy_1312d.py` with `--mutate=coupling` and `allowed` each exiting 1; every theorem uses only propext,
+  Classical.choice and Quot.sound (`review/Axioms1312b.lean`, `review/Axioms1312d.lean`).
+- Row 43, the existence and uniqueness of the formal solution, proved in #1316 (`lean/DSS/CentreExist.lean`), over a
+  field K of characteristic 0, for n with n + k ≠ 0 for every k ≥ 1 and any a ∈ K. `sol_coeff_vals` and `vals_coeff_eqs`
+  (`coef_e1` to `coef_e4`): with b₀ = c₀ = 1 and p₀ = m₀ = 0, the coefficients of E1–E4 at order k + 2 hold exactly when
+  b, c, p, m there equal `bval`, `cval`, `pval`, `mval`, which are the formulas of `step`: (n + k + 1) b = (middle terms
+  of lower order), (k + 2) c = (n − 1)(b + ...), and the 2 × 2 system of `centreMat n (k + 2)` solved by the formula of
+  `solve2` (`solve2_conv` is its converse) with the determinant −(k + 1)(n + k + 1) (`dt_eq`, `dt_ne`). `step` itself
+  proves only membership in the algebra and not the values, so its coefficient computation is repeated as an
+  equivalence. The formulas use only the coefficients below order k + 2 (`Agree`, `mid_congr`, `bval_congr` and the
+  other `*_congr`). `st` builds the series by stages: stage j holds the four truncations below order j, and stage k + 3
+  adds the order k + 2 coefficients, from the formulas, to stage k + 2. `bS`, `cS`, `pS`, `mS` take the order-i
+  coefficient of stage i + 1 (`st_zero`, `st_stable`, `agree_st`, `built_vals`). `centre_sol`: they solve E1–E4 (`Sol`)
+  with b₀ = c₀ = 1, b₁ = c₁ = 0, p₀ = m₀ = 0, p₁ = a, m₁ = −a; orders 0 and 1 (`sol_low`) need no condition on n, and
+  order k + 2 needs n + (k + 1) ≠ 0. `centre_unique`: for n ≠ 0, 1 every solution with b₀ = c₀ = 1 and p₁ = a is the
+  built one (`data_of_sol` gives the rest of the data at orders 0 and 1, then induction on the order with the formulas).
+  `centre_exists_unique` states both as ∃!. `centre_coeff_mem` applies `coeff_mem` to the built series, and
+  `centre_gauge_exists` is `coeff_mem_gauge` for it: a solution exists, is unique given b₀ = c₀ = 1 and p₁ = a, and its
+  order-j coefficients lie in the ℚ-algebra of `S n a j`, with no solution assumed. The hypothesis n + k ≠ 0 for every k
+  ≥ 1 is the note's list of poles taken over all orders: at n = −(k + 1) the order-(k + 2) coefficient of E2 reads 0·b =
+  (middle terms), which is an obstruction unless the right side vanishes, and Lean does not treat that case.
+  `review/sympy_1316.py` writes the recursion in exact sympy over ℚ(n, a), as `st` does, and compares it with `sp.solve`
+  on the coefficient of x^j of E1–E4 through order 7: the two agree coefficient by coefficient, the residuals of E1–E4
+  vanish, the determinants are −(j − 1)(n + j − 1), the order-0 and order-1 data are as stated, and b₂ has the pole n =
+  −1; `--mutate=sumd`, `detsign`, `cdiv`, `ndiv` and `lowdata` each exit 1. Controls: `control_unique_no_datum` (without
+  p₁ = a the series for a = 0 and a = 1 differ) and `control_dt_pos` (the determinant has the sign −(j − 1)(j − 1 + n));
+  `review/MustFail1316.lean` breaks the forty-two other theorems of `CentreExist.lean` (53 errors); every theorem uses
+  only propext, Classical.choice and Quot.sound (`review/Axioms1316.lean`). **Not proved:** the θ-harmonics and ω of the
+  M-harmonic model, and that the formal series of Proposition 1 is the expansion of this solution at n = ∞ (the status
+  "proved" is for E1–E4 as in the row's statement).
 - Row 46, proved in #1312 (`lean/DSS/ConstantsMonotone.lean`), over ℝ and ℂ, for R′_n = (a n/ln n)^(1/2) with a = κ₁/cos
   κ > 0. `rhoMax_antitone` (B8 Lemma D): ρ_max(n) = (1 + R′_n)²/n is decreasing; it holds for every n > 1, the note's "n
   ≥ e" is sufficient, not sharp (`rhoMax_eq`: ρ_max(n) = (1/√n + √(a/ln n))²). `sum_le_at_n0`, `bound_transfer` (Lemma
