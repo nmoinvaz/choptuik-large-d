@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 445 result · 70 negative · 92 correction · 7 retraction · 41 superseded
+58 discovery · 446 result · 70 negative · 92 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f797"></a>F797 | 2026-12-21 | #1302 M' check at W126 (D 3.00696875), stage 4's last point on the re-noded layout: M' 256, 320, 384 converge (\|F\| 1.1e-27, 3.6e-28, 2.4e-27), seed PASS with r 0.0725 (forecast 0.006, MISS: Delta converges slower in M'). e320 +6.04e-11, an estimate, hits its forecast +5.6e-11; fields converge as at W102. Stage 4's e320 column now runs between W102 and W126. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f796"></a>F796 | 2026-12-21 | FORMAL.md row 26 partly proved in Lean: Proposition S's recursion has exactly one formal solution at every order over a differential ring (SuperCrit.lean), smooth on 0 < z < inf for smooth beta, f > 0 (SuperCritSmooth.lean), and t d_t + r d_r kills h(t/r) (RobertsXi.lean). Its sympy check is a second computation of the general-beta NNLO series. Note 2.1: U_k divides by z and beta, not z f. | proved | Lean | [#1317](https://github.com/nmoinvaz/choptuik-large-d/issues/1317) |
 | <a id="f795"></a>F795 | 2026-12-21 | #364: Z_max(3), the radius where B5(1)'s sampled fixed point closes at M = 3, is 0.0027738 at kappa = 0.3 in double precision (Z_max(1) 0.009406; planted check and controls pass). Factor 3.391, a mild miss of the forecast 3.529-5.774. In B(1)'s architecture ln n0(3) is about 241 (193 at kappa 0.42) against 89.75, so the fixed-sector B5(1) comes first. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f794"></a>F794 | 2026-12-21 | #1274: gamma at W66 (D 3.00884375) on the stretched grid at M' 320 is 0.10967392798952962, 4 iterations, residual 2.0e-27, 13.5 h on dh370. It lies 1.65e-9 below the M' 256 reading, which the row carries as its err (gamma dM, a cross-check, not a bound). Every registered forecast landed in its range. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
