@@ -194,7 +194,7 @@ def kernel_lc(geo, k, nsub=1500):
     eta = k["x2"] * k["etaT"]
     gmax = {r: E.bsup_r(k["Gam"].v, r) for r in E.REG}
     hp = {r: up(E.bsup_r(eta.v * B.mono(nf, eN=-1), r) / (1 - gmax[r])) for r in ("Ra", "Rb", "F")}
-    sstar = lo(geo.sk - max(hp.values(), key=float))
+    sstar = lo(geo.sk - max(hp.values()))
     if not sstar > 0:
         raise ValueError("ray decay margin s_* not positive")
     HF = up(E.bsup_r(eta.v * B.mono(1, eX=-2), "F") * geo.ell["F"] / (1 - gmax["F"]))
@@ -492,9 +492,9 @@ def evaluate(geo, k, kc, h, Dinp=None, verbose=False, want_der=False):
             cand[("c", r)] = [up(d0 + sl * E.bsup_r(Fc2.v * iwS, s)) for s in PATH_Q[r]]
     P = {s: {} for s in COMPS}
     for (cp, r), lst in cand.items():
-        P[cp][r] = max(lst, key=float)
-    P["Sp"] = max(candSp, key=float)
-    diag = dict(d0=d0, r4=r4, Jarc=max(jarcs, key=float), supGd=supGd, lDt=L2["lDt"], ddv=L2["ddv"], NL=NL)
+        P[cp][r] = max(lst)
+    P["Sp"] = max(candSp)
+    diag = dict(d0=d0, r4=r4, Jarc=max(jarcs), supGd=supGd, lDt=L2["lDt"], ddv=L2["ddv"], NL=NL)
     if verbose:
         for r in ("N0", "Na", "Nb", "F"):
             diag[f"loc_{r}"] = E.bsup_r(loc, r)
@@ -605,8 +605,8 @@ def lipschitz(geo, k, kc, h, eta="1e-6", verbose=False, floor=LIP_FLOOR):
                 o = evaluate(geo, k, kc, h, Dinp=De, want_der=True)
                 M[c] = slopes(o, obz)
             if verbose:
-                big = max(M[c].items(), key=lambda kv: float(kv[1]))
-                print(f"  column {c}: largest entry {big[0]} {float(big[1]):.3e}", flush=True)
+                bv, br = max((v, r) for r, v in M[c].items())
+                print(f"  column {c}: largest entry {br} {float(bv):.3e}", flush=True)
         fl = lip_floor(floor)
         if fl is not None:
             M = {c: {r: (v if v > fl else fl) for r, v in M[c].items()} for c in cols}
