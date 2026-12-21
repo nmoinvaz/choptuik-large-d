@@ -179,7 +179,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 43 | Lemmas B3.2 and B3.3 ([proof/B3_borel.md](B3_borel.md) §2.2–2.3; [notes/NEG_N.md](../notes/NEG_N.md) §1, centre) | if (p, m, b, c)(x) solves the self-similar equations then so does (p, m, b, λ c)(x/λ) for λ ≠ 0; the centre's 2 × 2 system at order j has determinant −(j − 1)(j − 1 + n); the order-j coefficients are rational in n with poles only at n = 0 and n = 1 − j | `HasDerivAt.comp`, `Matrix.det_fin_two_of`, `field_simp`, `PowerSeries` | nothing | S–M, partly (#1312: the scaling and the determinant) | low–medium: where the Taylor coefficients of the centre solution can blow up |
 | 44 | Lemma B3.1 ([proof/B3_borel.md](B3_borel.md) §2.1) | Φ(x) = ½ Log(x²/(1 − x²)) maps {Re x > 0} minus [1, ∞) bijectively and conformally onto \|Im w\| < π/2, (0, 1) onto ℝ, with inverse e^w (1 + e^{2w})^{−1/2} and the stated boundary values | `Complex.log`, `Complex.slitPlane`, `Complex.exp`, `Complex.arg` | the image of a half plane minus a slit under x ↦ x²/(1 − x²) | M | low–medium: the variable of the Borel-plane statements |
 | 45 | Lemmas 4 and 5 ([proof/B5_inner.md](B5_inner.md) §3) | the sector, the backward moves U ↦ U + s d and U ↦ λU, the bounds \|e^{(U_s − U)/2}\| = e^{−as}, \|U\|²/\|U + sd\|² ≤ e^{2c⁺s/\|U\|}, the strict decrease of Re(e^{iβ}U); the three kernel integrals (fast, radial slow, b-mode) bounded by G\|z\|^{q+2}/(a − (q + 2) sin κ Z), G\|z\|^{q+1}/(q + 1), (2/(n + 1)) sup\|t g\| | `Complex.abs_exp`, `intervalIntegral`/`MeasureTheory.integral` bounds, `Real.exp_le_exp` | nothing | S–M | low–medium: the estimates under B5(1) |
-| 46 | B8's Lemmas D, W and B_chain's Lemma D′ ([proof/B8_constants.md](B8_constants.md) §1.3, §3; [proof/B_chain.md](B_chain.md) §1) | ρ_max(n) = (1 + R′_n)²/n decreasing for n ≥ e; \|p(x)\| ≤ θ^{m₀} X^w Σ_j (Σ_m \|p_jm\|) ρ^j for finite sums with m ≥ m₀, m − 2j ≤ w, θ ≤ 1 ≤ X; a bound that is a sum of terms with exponent e ≤ 0 in n at n₀ holds for all n ≥ n₀ | `Finset.sum` bounds, `Real.rpow` monotonicity | the definition of R′_n | S | low |
+| 46 | B8's Lemmas D, W and B_chain's Lemma D′ ([proof/B8_constants.md](B8_constants.md) §1.3, §3; [proof/B_chain.md](B_chain.md) §1) | ρ_max(n) = (1 + R′_n)²/n decreasing for n ≥ e; \|p(x)\| ≤ θ^{m₀} X^w Σ_j (Σ_m \|p_jm\|) ρ^j for finite sums with m ≥ m₀, m − 2j ≤ w, θ ≤ 1 ≤ X; a bound that is a sum of terms with exponent e ≤ 0 in n at n₀ holds for all n ≥ n₀ | `Finset.sum` bounds, `Real.rpow` monotonicity | the definition of R′_n | S, done (#1312) | low |
 | 47 | Lemma G, the gluing ([proof/A_certify.md](A_certify.md) §12.3) | analytic y⁺ on G₀ and tiles T_m with analytic solutions f_m of an analytic ODE, each meeting the union so far in a connected set that holds a point where f_m agrees: the solutions glue to one analytic function on G₀ ∪ T₁ ∪ … ∪ T_N | `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`, `ODE_solution_unique`, `IsPreconnected` | uniqueness of a complex-analytic ODE solution at a regular point (the real Picard–Lindelöf is in Mathlib; the complex one is not) | S–M | low–medium: the logic of the 178-disc covering, not its numbers |
 | 48 | Weak directions ([notes/LARGE_D_WALL.md](../notes/LARGE_D_WALL.md) weak-direction paragraph; [notes/FACTORED_HORIZON.md](../notes/FACTORED_HORIZON.md) §2) | for invertible J and e_Δ: the row ‖e_Δᵀ J⁻¹‖ ≥ \|P_V e_Δ\|/σ₄ with V the span of the four weakest right singular vectors, so σ_min ≤ 1/‖e_Δᵀ J⁻¹‖ ≤ σ₄/\|P_V e_Δ\|; e_Δᵀ J⁻¹ is unchanged when the other unknowns are replaced by an invertible linear function of themselves | `Matrix.l2_opNorm_mulVec`, `Matrix.inv`, `Matrix.IsHermitian.eigenvalues` | singular values as a named notion (use the eigenvalues of JᵀJ) | S, done (#1312) | medium: what a reformulation of the horizon data can and cannot do to the conditioning |
 | 49 | Kol's exponents ([notes/KOL_MERGER.md](../notes/KOL_MERGER.md) §1–2) | P(s) = s² + (D − 2)s + 2(D − 2) has roots s± = (−n ± √(n² − 8n))/2 for n = D − 2 ≥ 8, and s₊ = −2 − 4/n − 16/n² − 80/n³ + O(n⁻⁴); P(s)/n → s + 2 as n → ∞ | `Real.sqrt`, `quadratic_eq_zero_iff`, `Asymptotics.IsBigO` | nothing | S | low–medium: the merger's γ = 1/2 rests on this series |
@@ -191,7 +191,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 Read from `lean/DSS/*.lean` (every file is imported by `lean/DSS.lean`), `lean/README.md`'s check list, and the
 paragraphs below. A row is *proved in Lean* when its main statement is a theorem named here. *Partly* says what is
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for rows 1–39:
-34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved (#1311), row 48 is proved and row 43 partly (#1312), 8 are not started. What each proved row leaves out (the trusted
+34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), 7 are not started. What each proved row leaves out (the trusted
 transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -241,7 +241,7 @@ transcriptions, the inputs taken as hypotheses) is in the paragraph for that row
 | 43 | partly | `CentreGauge.lean`: `eqs_scale`, `solves_scale`, `det_centreMat`, `centreMat_invertible_iff`, `centreMat_one_ker` | the rational dependence of the order-j coefficients on n with poles only at n = 0 and n = 1 − j (the induction of Lemma B3.3); that the indicial matrix is the leading part of the full recursion with the θ-harmonics and ω; the note's printed operators have another determinant (below) |
 | 44 | not started | none | everything |
 | 45 | not started | none | everything |
-| 46 | not started | none | everything |
+| 46 | proved in Lean | `ConstantsMonotone.lean`: `rhoMax_antitone`, `sum_le_at_n0`, `bound_transfer`, `rho_le_rhoMax_n0`, `lemmaW` | that every bound of `b8m_bounds.py` is a sum of terms c X^a θ^b n^e (the note's claim about the code); the constants of the certificate (κ, κ₁, n₀) |
 | 47 | not started | none | everything |
 | 48 | proved in Lean | `WeakDirections.lean`: `rowNorm_sq`, `weak_bound`, `sigmaMin_le`, `grip_invariant`, `reparam_bound` | the number \|P_V e_Δ\|² = 0.99949 (#694) and that the horizon Jacobian's four weak σ are the note's (numerical facts); that the rows are unchanged by a reformulation (F → S F replaces J by S J); a nonlinear change of unknowns is the Jacobian T at a point |
 | 49 | not started | none | everything |
@@ -385,6 +385,22 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   (p = m = 0, b = 1/(1 + K x^(1−n)), c = C(1 + K x^(1−n))), the indicial matrix of E3, E4 and its determinant, with
   `--mutate=scale_c`, `det_sign`, `swap_coupling` and `printed` each exiting 1; every theorem uses only propext,
   Classical.choice and Quot.sound (`review/Axioms1312b.lean`).
+- Row 46, proved in #1312 (`lean/DSS/ConstantsMonotone.lean`), over ℝ and ℂ, for R′_n = (a n/ln n)^(1/2) with a = κ₁/cos κ > 0.
+  `rhoMax_antitone` (B8 Lemma D): ρ_max(n) = (1 + R′_n)²/n is decreasing; it holds for every n > 1, the note's "n ≥ e" is
+  sufficient, not sharp (`rhoMax_eq`: ρ_max(n) = (1/√n + √(a/ln n))²). `sum_le_at_n0`, `bound_transfer` (Lemma D, second
+  sentence): a sum of terms c_i n^(e_i) with c_i ≥ 0 and e_i ≤ 0 is at most its value at n₀ for n ≥ n₀ > 0, so a bound proved at n₀
+  at every point of a region that does not depend on n holds for every n ≥ n₀. `Rp_sq_le`, `rho_le_rhoMax_n0` (B_chain Lemma
+  D′): with Z_B = a/ln n₀ = R′²_{n₀}/n₀, R′_n² ≤ Z_B n for n ≥ n₀ and (1 + |x|)²/n ≤ ρ_max(n₀) for |x| ≤ R′_n (through
+  `rhoZ_antitone`: (1 + (Z n)^(1/2))²/n is decreasing). `lemmaW` (B8 Lemma W): for a finite sum Σ_{j<J, m<M} p_{jm} ε^j x^m with
+  ε = 1/n, p_{jm} in a normed ℂ-space (vectors or operators), p_{jm} ≠ 0 only for m ≥ m₀ and m − 2j ≤ w (w ∈ ℤ),
+  ‖p(x)‖ ≤ θ^{m₀} X^w Σ_j (Σ_m ‖p_{jm}‖) ρ^j with X = 1 + |x|, θ = |x|/X, ρ = X²/n, for every x and n > 0. Not in Lean: that every
+  bound of `b8m_bounds.py` is a sum of terms c X^a θ^b n^e with e ≤ 0 (the note's claim about the code), and the constants;
+  `numeric_1312c.py` checks Z_B = κ₁/(cos κ ln n₀) = 0.0085 and Z_B cos κ = 0.008120 at κ = 0.3, κ₁ = 0.6, ln n₀ = 73.89 to the
+  digits the note gives. Controls: `control_rhoZ_monotone`, `control_sum_pos_exponent` and `control_W_w_minus_one`;
+  `review/MustFail1312c.lean` breaks the eleven other theorems (11 errors); `review/numeric_1312c.py` checks Lemma W on 300
+  random sums and the tight case, ρ_max on a grid, random sums with e ≤ 0 and Lemma D′'s numbers, with `--mutate=W_minus_one`,
+  `ln_up`, `pos_exponent` and `kappa1` each exiting 1; every theorem uses only propext, Classical.choice and Quot.sound
+  (`review/Axioms1312c.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
