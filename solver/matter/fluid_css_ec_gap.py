@@ -4,6 +4,7 @@ and of one sign, a focus when complex).  On the EC branch they stay real and cro
 import os, sys, json, glob, csv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fluid_css_core as fc
+fc.use_precision()
 from fluid_css_solve import make_par
 import mpmath as mp
 rows=[]

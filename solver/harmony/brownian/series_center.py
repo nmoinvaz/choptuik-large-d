@@ -18,9 +18,10 @@ import sys, json, os
 import mpmath as mp
 import sing
 
-mp.mp.dps = 90
-TOL_VALUE = mp.mpf('1e-20')   # set before the real run: aliasing (r/rho)^M is 1e-21 to 1e-23 at r/rho = 0.47, M = 64
-TOL_COEF = mp.mpf('1e-8')
+DPS = 90  # set under the main guard, so that an import leaves the caller's precision alone
+with mp.workdps(DPS):
+    TOL_VALUE = mp.mpf('1e-20')   # set before the real run: aliasing (r/rho)^M is 1e-21 to 1e-23 at r/rho = 0.47, M = 64
+    TOL_COEF = mp.mpf('1e-8')
 
 
 def load_circle(files):
@@ -160,4 +161,5 @@ def main():
 
 
 if __name__ == '__main__':
+    mp.mp.dps = DPS
     main()

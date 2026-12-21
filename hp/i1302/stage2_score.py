@@ -32,7 +32,7 @@ sys.path.insert(0, HP)
 sys.path.insert(0, os.path.join(HP, "i1153"))
 from mpmath import mp  # noqa: E402
 
-mp.dps = 50
+DPS = 50  # set in main(), so that an import leaves the caller's precision alone
 MUTATE = ""
 COLS = ["case", "grid", "M", "converged", "reason", "F", "Delta", "minus_U320", "minus_B384", "newton_calls", "steps",
         "steps_tilted", "wall_s", "record"]
@@ -87,6 +87,7 @@ def selftest():
 
 def main():
     global MUTATE
+    mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("--u320")
     ap.add_argument("--a256")

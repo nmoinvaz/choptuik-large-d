@@ -52,8 +52,9 @@ sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
-mp.mp.dps = 40
-SHIFT = mp.mpf("1e-9")
+DPS = 40  # set in main(), so that an import leaves the caller's precision alone
+with mp.workdps(DPS):
+    SHIFT = mp.mpf("1e-9")
 
 
 def split1(x):
@@ -225,6 +226,7 @@ def build(a, log):
 
 
 def main():
+    mp.mp.dps = DPS
     if len(sys.argv) > 1 and sys.argv[1] == "planted":
         ap = argparse.ArgumentParser()
         ap.add_argument("which")

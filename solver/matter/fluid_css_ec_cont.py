@@ -197,6 +197,7 @@ def tangent(J, prev=None):
 
 
 if __name__ == '__main__':
+    fc.use_precision()
     import numpy as np
     out, k0, y0, R00, kend, ds = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5]), float(sys.argv[6])
     zmfrac = float(sys.argv[7]) if len(sys.argv) > 7 else 0.5

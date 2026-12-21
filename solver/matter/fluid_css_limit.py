@@ -16,11 +16,12 @@ import os
 import random
 import mpmath as mp
 
-mp.mp.dps = 60
-NOISE = mp.mpf('1e-20')          # stated accuracy of the stored y (refine stops at 1e-24; two z_a agree to 1e-26)
+DPS = 60  # set in main(), so that an import leaves the caller's precision alone
+with mp.workdps(DPS):
+    NOISE = mp.mpf('1e-20')          # stated accuracy of the stored y (refine stops at 1e-24; two z_a agree to 1e-26)
+    YN = mp.mpf('0.73907275734887182806408141878')     # Newtonian Hunter A y_s (solver/harmony/larson_penston, gamma = 1)
+    R0N = mp.mpf('865.2439100132279')
 NOISE_FACTOR = 30
-YN = mp.mpf('0.73907275734887182806408141878')     # Newtonian Hunter A y_s (solver/harmony/larson_penston, gamma = 1)
-R0N = mp.mpf('865.2439100132279')
 
 
 def fit(ks, ys, J, kmax=None, logterm=False):
@@ -145,7 +146,8 @@ def planted(verbose=True, scale=1):
     return ok
 
 
-SIGMA_N = mp.mpf('9.463694623877225257764499895497857251')     # Newtonian Hunter A mode (notes/HARMONY.md)
+with mp.workdps(DPS):
+    SIGMA_N = mp.mpf('9.463694623877225257764499895497857251')     # Newtonian Hunter A mode (notes/HARMONY.md)
 
 
 def load_kappa(table, idx=0):
@@ -169,6 +171,7 @@ def load(d, key='ys_z'):
 
 
 def main():
+    mp.mp.dps = DPS
     cmd = sys.argv[1]
     if cmd == 'planted':
         global NOISE

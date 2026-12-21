@@ -12,6 +12,7 @@ import json
 import numpy as np
 import mpmath as mp
 import fluid_css_limit as fl
+mp.mp.dps = fl.DPS
 
 SIGMA_A = mp.mpf('9.463694623877225257764499895497857251')
 SIGMA_B = (mp.mpf('5.48799'), mp.mpf('57.3887'))        # notes/HARMONY.md (larson_penston/pert.py): 6 and 6 digits
@@ -20,6 +21,8 @@ SIGMA_B = (mp.mpf('5.48799'), mp.mpf('57.3887'))        # notes/HARMONY.md (lars
 def zeros(out, res, files):
     import fluid_css_det as fd
     import fluid_css_count as cnt
+    from fluid_css_core import use_precision
+    use_precision()
     from scipy.optimize import brentq
     rows = []
     for f in files:

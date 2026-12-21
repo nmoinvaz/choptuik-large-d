@@ -6,6 +6,8 @@ import csv
 import json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fluid_css_det as fd
+from fluid_css_core import use_precision
+use_precision()
 
 out = []
 for sf in sys.argv[2:]:

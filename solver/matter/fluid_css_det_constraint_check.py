@@ -7,6 +7,8 @@ import os
 import sys
 import numpy as np
 import fluid_css_det as fd
+from fluid_css_core import use_precision
+use_precision()
 import fluid_css_modes as fm
 
 solfile = sys.argv[1]

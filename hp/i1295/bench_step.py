@@ -64,7 +64,9 @@ def step(a):
     sys.path.insert(0, os.getcwd())
     sys.path.insert(0, os.path.join(os.getcwd(), "i1274"))
     import mode_matched as MMD
+    import mpmath as mp
     import rii
+    mp.mp.dps = getattr(rii, "DPS", mp.mp.dps)  # a build whose rii sets 40 at import has no DPS
     from raw_out import require_raw
 
     for p in (a.out + ".npz", a.out + ".json"):

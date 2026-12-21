@@ -99,6 +99,7 @@ class Background:
 
     def __init__(self, kk, zs, which, R0, xa, dl, za, nsonic=28, nstep=28, ncentre=30, tol=26.0):
         import fluid_css_core as fc
+        fc.use_precision()
         from flint import arb
         self.fc = fc
         fc.TOL[0] = tol
@@ -270,6 +271,7 @@ def constraint_residual(bg, y, kappa, xn, info):
 def build(solfile, tol=26.0, nsonic=28, nstep=28, ncentre=30, cn=None):
     """Background of a stored solution (a fluid_css_solve / fluid_css_hunter JSON): redo its trajectory for (R0, x_a, l_a)."""
     import fluid_css_core as fc
+    fc.use_precision()
     from fluid_css_solve import make_par
     from flint import arb
     sol = __import__('json').load(open(solfile))

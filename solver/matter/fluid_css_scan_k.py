@@ -3,6 +3,7 @@ usage: scan_k.py K OUT.jsonl YLO YHI STEP [WHICH ...]"""
 import os, sys, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fluid_css_core as fc
+fc.use_precision()
 from fluid_css_solve import make_par
 from flint import arb
 import mpmath as mp

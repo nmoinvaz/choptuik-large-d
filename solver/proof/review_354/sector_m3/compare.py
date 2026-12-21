@@ -33,6 +33,7 @@ sys.path.insert(0, HERE)
 from mpmath import iv, mpf              # noqa: E402
 
 import common as cm                     # noqa: E402
+cm.use_precision()
 import maj as mj                        # noqa: E402
 import series as se                     # noqa: E402
 

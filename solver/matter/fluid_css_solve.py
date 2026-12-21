@@ -80,6 +80,7 @@ def solution_data(r, p, x):
 
 
 if __name__ == '__main__':
+    fc.use_precision()
     ks, which, lo, hi = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4])
     za = float(sys.argv[5]) if len(sys.argv) > 5 else 5e-2
     digits = int(sys.argv[6]) if len(sys.argv) > 6 else 26

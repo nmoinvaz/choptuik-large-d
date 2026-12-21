@@ -19,7 +19,11 @@ addition) and the double-precision values of the audit (Num).
 from mpmath import iv, mp, mpf
 import numpy as np
 
-mp.prec = 1024       # hi() and lo() read interval endpoints exactly (iv.prec is at most 256 here)
+PREC = 1024       # hi() and lo() read interval endpoints exactly (iv.prec is at most 256 here); set by use_precision()
+
+
+def use_precision():
+    mp.prec = PREC
 
 
 def hi(x):

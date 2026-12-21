@@ -8,6 +8,7 @@ import numpy as np
 from flint import ctx
 import fluid_css_comoving as cm
 import fluid_css_core
+fluid_css_core.use_precision()
 import fluid_css_modes as fm
 
 sol = sys.argv[1]

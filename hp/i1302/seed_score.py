@@ -28,7 +28,7 @@ import sys
 
 from mpmath import mp
 
-mp.dps = 50
+DPS = 50  # set in main(), so that an import leaves the caller's precision alone
 MUTATE = ""
 COLS = ["D", "M", "Delta", "F", "converged", "reason", "steps", "wall_s", "record"]
 
@@ -83,6 +83,7 @@ def selftest():
 
 def main():
     global MUTATE
+    mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("--a256")
     ap.add_argument("--a320")

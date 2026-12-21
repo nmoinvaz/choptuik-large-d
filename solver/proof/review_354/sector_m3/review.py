@@ -36,6 +36,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import audit as au      # noqa: E402
+from common import use_precision  # noqa: E402
+use_precision()
 import common as cm     # noqa: E402
 import geom             # noqa: E402
 import maj as mj        # noqa: E402

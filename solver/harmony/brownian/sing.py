@@ -19,7 +19,7 @@ circles with noise sigma, runs `cauchy` and `da_singularity`, and checks locatio
 import sys, math, random
 import mpmath as mp
 
-mp.mp.dps = 90
+DPS = 90  # set under the main guard, so that an import leaves the caller's precision alone
 
 
 # --- coefficients from circles -----------------------------------------------------------------------------
@@ -344,6 +344,7 @@ def run_planted_center(circles, sigma, K, scale, mutate=None, verbose=True, tol_
 
 
 if __name__ == '__main__':
+    mp.mp.dps = DPS
     opt = lambda name, d: next((x.split('=', 1)[1] for x in sys.argv if x.startswith('--%s=' % name)), d)
     if opt('centers', None):
         cl = [(mp.mpf(t.split(':')[0]), mp.mpf(t.split(':')[1]), int(t.split(':')[2])) for t in opt('centers', '').split(',')]

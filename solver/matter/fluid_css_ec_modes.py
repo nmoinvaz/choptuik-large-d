@@ -5,6 +5,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import fluid_css_modes as fm
 import fluid_css_det as fd
+from fluid_css_core import use_precision
+use_precision()
 import fluid_css_count as cnt
 import fluid_css_core as fc
 import mpmath as mp

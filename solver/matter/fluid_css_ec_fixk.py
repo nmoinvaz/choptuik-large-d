@@ -4,6 +4,8 @@ import os, sys, json, math, glob, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import fluid_css_ec_cont as ec
+from fluid_css_core import use_precision
+use_precision()
 from flint import arb
 import fluid_css_core as fc
 

@@ -17,7 +17,11 @@ from flint import arb, arb_series, ctx
 
 ctx.prec = 128
 ctx.cap = 80
-mp.mp.dps = 40
+DPS = 40  # set by use_precision(), so that an import leaves the caller's precision alone
+
+
+def use_precision():
+    mp.mp.dps = DPS
 
 
 def mid(c):

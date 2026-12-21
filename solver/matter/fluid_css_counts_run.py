@@ -15,6 +15,8 @@ import numpy as np
 import os
 from flint import ctx
 import fluid_css_det as fd
+from fluid_css_core import use_precision
+use_precision()
 import fluid_css_count as cnt
 
 ctx.prec = int(os.environ.get('FCS_PREC', ctx.prec))     # bits of the arb background (128 unless set)

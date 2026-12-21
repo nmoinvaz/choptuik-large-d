@@ -28,7 +28,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from stage2_score import mp, refs  # noqa: E402
+from stage2_score import DPS, mp, refs  # noqa: E402
 
 MUTATE = ""
 
@@ -77,6 +77,7 @@ def selftest():
 
 def main():
     global MUTATE
+    mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("--u320")
     ap.add_argument("--u384")

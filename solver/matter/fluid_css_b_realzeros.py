@@ -6,6 +6,8 @@ import csv
 import json
 import numpy as np
 import fluid_css_det as fd
+from fluid_css_core import use_precision
+use_precision()
 import fluid_css_count as cnt
 from scipy.optimize import brentq
 import os

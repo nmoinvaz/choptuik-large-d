@@ -236,4 +236,6 @@ def main():
 
 
 if __name__ == '__main__':
+    from fluid_css_core import use_precision
+    use_precision()
     main()

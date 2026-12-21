@@ -120,7 +120,9 @@ def log(msg):
 
 def solvers(a):
     """the dense and the FFT solver of a.state, set up as i1274/rii.py's main does, and the state"""
+    import mpmath as mp
     import rii
+    mp.mp.dps = rii.DPS
     ra = argparse.Namespace(state=a.state, tilt=a.tilt, match=a.match, threads=a.threads, mutate="", A=1.45e-3,
                             kappa=5.5, plan=a.plan, hmax=0.05, sigma="", tol=0.0)
     (s0, zh, zl, *_), (s1, *_) = both(lambda: rii.build(ra, log))

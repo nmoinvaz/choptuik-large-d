@@ -8,6 +8,8 @@ import json
 import math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fluid_css_ec_cont as ec
+from fluid_css_core import use_precision
+use_precision()
 from flint import arb
 
 os.environ.setdefault('ECH', '1e-10')

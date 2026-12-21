@@ -409,4 +409,5 @@ def main():
 
 
 if __name__ == '__main__':
+    fc.use_precision()
     main()

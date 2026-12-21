@@ -194,6 +194,8 @@ def selftest_stage4():
 def seed_estimate(paths):
     """seed_score.py's verdict on an M' check (records M' 256, 320, 384): (verdict, D, e320, rate a, the M' 320 record)"""
     import seed_score
+    from mpmath import mp
+    mp.dps = seed_score.DPS
     recs = {m: json.load(open(p)) for m, p in zip((256, 320, 384), paths)}
     v, ok, _, est = seed_score.verdict(recs)
     if not ok:

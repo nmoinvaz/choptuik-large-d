@@ -13,6 +13,7 @@ import json
 import time
 import os
 from fluid_css_core import *
+use_precision()
 import fluid_css_core as fc
 from fluid_css_solve import make_par, refine, solution_data
 

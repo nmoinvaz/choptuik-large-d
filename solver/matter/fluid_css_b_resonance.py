@@ -35,6 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mpmath as mp
 from flint import arb, arb_series, ctx
 import fluid_css_core as fc
+fc.use_precision()
 
 DPS = 60
 
