@@ -39,7 +39,8 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md",
-                     "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md", "notes/P6_scope.md")}
+                     "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md", "notes/P6_scope.md",
+                     "notes/DINF_FITS.md", "notes/PUBLISHED_WORK.md")}
 
 # The README's methods, large-D theory and reproduction sections live in these files; a quote checked
 # against "README.md" may sit in any of them.
@@ -232,9 +233,9 @@ def formula_dd():
     finally:
         os.chdir(cwd)
     txt = [("README.md", "above D = 30.2 it matches them to 5.8×10⁻⁸"),
-           ("README.md", "| 30.2 – 67.77, never seen by the fit | ≤ 5.8×10⁻⁸ |"),
+           ("notes/FORMULA_FORMS.md", "| 30.2 – 67.77, never seen by the fit | ≤ 5.8×10⁻⁸ |"),
            ("paper/physics/main.tex", "$5.8\\times10^{-8}$ to $D = 61$")]
-    t2 = [("README.md", "2.7×10⁻⁹ or better on 8.25 ≤ D ≤ 21, 7.5×10⁻⁹ up to D = 30, and 5.8×10⁻⁸ from there to"),
+    t2 = [("notes/FORMULA_FORMS.md", "2.7×10⁻⁹ or better on 8.25 ≤ D ≤ 21, 7.5×10⁻⁹ up to D = 30, and 5.8×10⁻⁸ from there to"),
           ("paper/physics.main.tex".replace(".main", "/main"), "the formula holds to $2.7\\times10^{-9}$ on\n$8.25$--$21$, $7.5\\times10^{-9}$ to $D = 30$")]
     return [("formula against the double-double points, D 30.2-67.77", err, 5.8e-8, 1e-9, txt),
             ("formula against the double-double points, D 8.25-21", bands[0], 2.7e-9, 1e-10, t2),
@@ -282,10 +283,10 @@ def d5_two_codes():
     log = open(os.path.join(ROOT, "hp/compare/dd_D5.log")).read()
     dd = {int(m.group(1)): float(m.group(2)) + float(m.group(3))
           for m in re.finditer(r"^D 5\.0 M (\d+): Delta ([0-9.]+) \(\+([-0-9.e]+)\)", log, re.M)}
-    t1 = [("README.md", "mode count (3.221701945 ± 7×10⁻¹¹, the size of that extrapolation step")]
-    t2 = [("README.md", "collocation points (3.22170194461806,\n    3.22170194462672), which agree with each other to 10⁻¹¹")]
-    t3 = [("README.md", "comes from two independent codes, which agree to 2×10⁻¹⁰")]
-    t4 = [("README.md", "The f64 value lies 1.5×10⁻¹⁰ above the M = 64 value,\n    about twice its estimate")]
+    t1 = [("notes/PUBLISHED_WORK.md", "mode count (3.221701945 ± 7×10⁻¹¹, the size of that extrapolation step")]
+    t2 = [("notes/PUBLISHED_WORK.md", "collocation points (3.22170194461806,\n    3.22170194462672), which agree with each other to 10⁻¹¹")]
+    t3 = [("notes/PUBLISHED_WORK.md", "comes from two independent codes, which agree to 2×10⁻¹⁰")]
+    t4 = [("notes/PUBLISHED_WORK.md", "The f64 value lies 1.5×10⁻¹⁰ above the M = 64 value,\n    about twice its estimate")]
     return [("f64 Delta(5)", f64, 3.221701945, 1e-9, t1),
             ("f64 Delta(5) estimate, the extrapolation step", est, 7e-11, 1e-11, t1),
             ("double-double Delta(5) at M 48", dd[48], 3.22170194461806, 1e-14, t2),
@@ -645,8 +646,8 @@ def hopf_law():
 
 @check
 def formula_table():
-    """README "The formula" and paper/physics Table "Coefficients": every tabulated coefficient equals the stored one
-    (solver/data/formula_coefficients.json) in units of its last printed digit"""
+    """notes/FORMULA_FORMS.md "The rational formula" and paper/physics Table "Coefficients": every tabulated coefficient
+    equals the stored one (solver/data/formula_coefficients.json) in units of its last printed digit"""
     C = json.load(open(os.path.join(ROOT, "solver/data/formula_coefficients.json")))
     want = {"a": C["a"], "b": ["1"] + C["b"], "e": C["e"], "f": ["1"] + C["f"]}
 
@@ -663,9 +664,12 @@ def formula_table():
         return abs(float(printed) - float(exact)) / 10.0 ** (ex - len(frac))
 
     out = []
-    for doc, pat in (("README.md", r"^\| (\d) \| ([^|]*) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$"),
-                     ("paper/physics/main.tex", r"^(\d)\s*&\s*([^&]*?)\s*&\s*([^&]*?)\s*&\s*([^&]*?)\s*&\s*([^&]*?)\s*\\\\$")):
-        rows = [m for m in (re.match(pat, l) for l in DOCS[doc].split("\n")) if m]
+    F = "notes/FORMULA_FORMS.md"
+    sec = DOCS[F][DOCS[F].index("## The rational formula: coefficients"):].split("\n## ", 1)[0]
+    for doc, text, pat in ((F, sec, r"^\| (\d) \| ([^|]*) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$"),
+                           ("paper/physics/main.tex", DOCS["paper/physics/main.tex"],
+                            r"^(\d)\s*&\s*([^&]*?)\s*&\s*([^&]*?)\s*&\s*([^&]*?)\s*&\s*([^&]*?)\s*\\\\$")):
+        rows = [m for m in (re.match(pat, l) for l in text.split("\n")) if m]
         rows = [m for m in rows if parse(m.group(2)) and re.match(r"[+-]\d\.\d{6,}", parse(m.group(2)))]
         worst, n = 0.0, 0
         for m in rows:
@@ -704,7 +708,7 @@ def formula_refit():
             ("weighted sum of squares of the stored gamma formula on 4-30.2", r["S_gamma_stored"], 2.2424, 1e-4, []),
             ("weighted sum of squares of the exact gamma minimizer", r["S_gamma_exact"], 2.2128, 1e-4, []),
             ("exact Delta minimizer - stored Delta, largest on 4-30.2", r["delta_fit_range"], 9.8e-9, 1e-10,
-             [("README.md", "differs from the stored Δ by 9.8×10⁻⁹ on the fitted range")]),
+             [("notes/FORMULA_FORMS.md", "differs from the stored Δ by 9.8×10⁻⁹ on the fitted range")]),
             ("exact Delta minimizer - stored Delta at D = 61", r["delta_61"], 1.76e-7, 1e-9, []),
             ("exact Delta minimizer - stored Delta at D = 80", r["delta_80"], 3.36e-7, 1e-9, []),
             ("exact gamma minimizer - stored gamma, largest on 4-30.2", r["gamma_fit_range"], 2.49e-8, 1e-10, []),
@@ -886,10 +890,11 @@ def other_matter_sigma():
 
 @check
 def formula_cut():
-    """README "One formula for every D": the cut-plane series of hp/data/formula_cut_refit_ns-18.2_K56_allrows.json and its
-    49-term comparison fit (_K48_; hp/formula_cut_refit.py, 256 bits, #1206 Amendment 10): rows, coefficients, the largest
-    residual in units of the rows' errors, Delta_inf = sum (-1)^k c_k recomputed from the coefficients, the cut's lower end,
-    the leave-one-out record of the 118 full solves, the six low-D solves' z, and the two fits' Delta(3)"""
+    """README "The formula" and notes/FORMULA_FORMS.md "The 57-term fit": the cut-plane series of
+    hp/data/formula_cut_refit_ns-18.2_K56_allrows.json and its 49-term comparison fit (_K48_; hp/formula_cut_refit.py,
+    256 bits, #1206 Amendment 10): rows, coefficients, the largest residual in units of the rows' errors,
+    Delta_inf = sum (-1)^k c_k recomputed from the coefficients, the cut's lower end, the leave-one-out record of the 118
+    full solves, the six low-D solves' z, and the two fits' Delta(3)"""
     import json
     from mpmath import mp
     J = {K: json.load(open(os.path.join(ROOT, f"hp/data/formula_cut_refit_ns-18.2_K{K}_allrows.json"))) for K in (48, 56)}
@@ -900,13 +905,14 @@ def formula_cut():
     z = max(abs(r["z"]) for r in J[56]["lowD"]["rows"])                            # the formula of record, not _K48_
     walk = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/formula_cut_score.csv"))) if "/h22/" in r["source"]]
     t = lambda *x: [("README.md", y) for y in x]
-    fit = t("It reproduces all 1411 points within 1.15 times their errors and gives Δ∞ = 1.6438937451253575137",
-            "lower end, D = −16.2, is where")
-    co = t("Its 57 coefficients are in", "The 49-term fit beside it")
-    acc = t("1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.18 of their errors.")
-    ext = t("at the 58 walk points from D = 3.00915625 to 3.0109375 it lies 3.2×10⁻⁵ to 8.9×10⁻⁵ below the solves",
-            "from D = 3.031 to 5×10⁴")
-    bar = t("by 3.7\n  in rms", "105 of 118 within three times that gap")
+    tf = lambda *x: [("notes/FORMULA_FORMS.md", y) for y in x]
+    fit = tf("It reproduces all 1411 points within 1.15 times their errors and gives Δ∞ = 1.6438937451253575137",
+             "lower end, D = −16.2, is where")
+    co = t("Its 57 coefficients are in") + tf("The 49-term fit beside it")
+    acc = tf("1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.18 of their errors.")
+    ext = tf("at the 58 walk points from D = 3.00915625 to 3.0109375 it lies 3.2×10⁻⁵ to 8.9×10⁻⁵ below the solves") + t(
+        "from D = 3.031 to 5×10⁴")
+    bar = tf("by 3.7\n  in rms", "105 of 118 within three times that gap")
     d3 = t("the two fits give 1.47 and 1.99 there")
     return [("rows of the fit", J[56]["rows"], 1411, 0.5, fit),
             ("largest |r|/sigma", J[56]["max_abs_residual_over_sigma"], 1.15, 0.01, fit),
@@ -944,8 +950,8 @@ def f64_dinf_range():
         os.chdir(cwd)
     lo, hi = min(ok), max(ok)
     up = math.ceil(round((hi - lo) / 2 / 1e-5, 6)) * 1e-5
-    txt = [("README.md", "The f64 points gave 1.64395 ± 0.00008, the centre and\nhalf-width, rounded up, of the range"),
-           ("README.md", "(variable 1/D, 1/(D − 1) or 1/(D − 2), degree 8–11,\nfrom D ≥ 10 or 12 to 30.2, χ²/dof ≤ 1)")]
+    txt = [("notes/DINF_FITS.md", "The f64 points gave 1.64395 ± 0.00008, the centre and\nhalf-width, rounded up, of the range"),
+           ("notes/DINF_FITS.md", "(variable 1/D, 1/(D − 1) or 1/(D − 2), degree 8–11,\nfrom D ≥ 10 or 12 to 30.2, χ²/dof ≤ 1)")]
     audit = [("notes/CONSISTENCY_AUDIT.md", "the range 1.643882–1.644027 of the free limit c₀ over the 19 of 24 fits")]
     return [("fit choices", len(rows), 24, 1, audit),
             ("fits with chi2/dof <= 1", len(ok), 19, 1, audit),
@@ -1075,7 +1081,7 @@ def lowD_37_steps():
             if float(r["D"]) == 3.7 and r["status"] == "clean"}
     step = lambda M: float(rows[M]["change_from_lower_M"])                    # noqa: E731
     t = [("notes/LOW_D.md", "-9.35e-7, -2.83e-8 (ratio 0.030")]
-    r = [("README.md", "Δ(3.7) = 3.46520048 ± 3×10⁻⁸")]
+    r = [("notes/PUBLISHED_WORK.md", "Δ(3.7) = 3.46520048 ± 3×10⁻⁸")]
     return [("Delta(3.7) at M 80", float(rows[80]["Delta_hi"]) + float(rows[80]["Delta_lo"]), 3.46520048, 1e-8, r),
             ("its last M step, M 64 to 80", abs(step(80)), 3e-8, 1e-8, r),
             ("M 48 to 64", step(64), -9.35e-7, 1e-9, t),
@@ -1096,25 +1102,26 @@ def lowD_tilted(shift=0.0, tilted_L=True):
     N = {k: v[0] for k, v in R.numbers(shift=shift, tilted_L=tilted_L).items()}
     F = "README.md"
     t = lambda *s: [(F, x) for x in s]
-    left = t("All 42 points of the double-double table are filled")
-    gap = t("2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02")
-    step = t("1.0×10⁻¹⁰ at D = 3.043, 4.0×10⁻⁹ at 3.028 and 1.4×10⁻⁸ at 3.024")
+    tf = lambda *s: [("notes/LOWD_FIGURES.md", x) for x in s]
+    left = tf("All 42 points of the double-double table are filled")
+    gap = tf("2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02")
+    step = tf("1.0×10⁻¹⁰ at D = 3.043, 4.0×10⁻⁹ at 3.028 and 1.4×10⁻⁸ at 3.024")
     near = t("Δ = 2.2033 (M = 320, not yet resolved)", "0.046 (2.1%) above their power law", "0.32 (17%) above the exponent 0.3",
              "It lies 0.12 below our Δ(3.02), 5.0 of his error bars")
     ser = [("notes/LOWD_FIGURES.md", x) for x in ("gave 2.2033449 at D 3.02 and 2.3132683 at",
                                                   "the measured values are 4.0×10⁻⁵ and 5.6×10⁻⁷ below them")]
     ex = t("falls to 0.072 at D = 3.008859375", "it rises to 0.163 near D = 3.1", "lower bound at every point from D = 3.049 down", "follows it to 6.8×10⁻³",
            "measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412")
-    res = t("four are: D = 3.026, 3.028, 3.0425 and 3.043")
+    res = tf("four are: D = 3.026, 3.028, 3.0425 and 3.043")
     return [("double-double points", N["double-double D values, D <= 4"], 42, 1, left),
             ("double-double points resolved", N["double-double D values resolved"], 42, 1, left),
-            ("tilted points", N["tilted D values"], 103, 1, t("Of the 103 points of the tilted march")),
+            ("tilted points", N["tilted D values"], 103, 1, tf("Of the 103 points of the tilted march")),
             ("tilted points resolved", N["tilted D values resolved"], 4, 1, res),
             ("resolved tilted D, first", N["tilted resolved D #1"], 3.026, 1e-3, res),
             ("resolved tilted D, second", N["tilted resolved D #2"], 3.028, 1e-3, res),
             ("resolved tilted D, third", N["tilted resolved D #3"], 3.0425, 1e-4, res),
             ("resolved tilted D, fourth", N["tilted resolved D #4"], 3.043, 1e-3, res),
-            ("lowest D", N["lowest D"], 3.00884375, 1e-8, t("D = 3.00884375–3.043, four are")),
+            ("lowest D", N["lowest D"], 3.00884375, 1e-8, tf("D = 3.00884375–3.043, four are")),
             ("formula - Delta at 3.043", -N["formula - Delta at 3.043"], 2.0e-5, 1e-6, gap),
             ("formula - Delta at 3.04", -N["formula - Delta at 3.04"], 4.1e-5, 1e-6, gap),
             ("Delta at 3.02", N["Delta at 3.02"], 2.2033, 1e-4, near),
@@ -1162,8 +1169,8 @@ def lowD_formula_bound():
         if D <= 4.0 and (D not in best or M > best[D][0]):
             best[D] = (M, float(r["Delta_hi"]) + float(r["Delta_lo"] or 0))
     err = sorted(abs(P.formula(P.C_DELTA, D) - v) for D, (M, v) in best.items())
-    return [("worst point against the sqrt(D - 3) formula, D <= 4", err[-1], 1.9e-5, 1e-6, [("README.md", "lies within 1.9×10⁻⁵ of the √(D − 3) formula")]),
-            ("seventh worst point (the rest)", err[-7], 8e-6, 1e-6, [("README.md", "the rest within 8×10⁻⁶")])]
+    return [("worst point against the sqrt(D - 3) formula, D <= 4", err[-1], 1.9e-5, 1e-6, [("notes/LOWD_FIGURES.md", "lies within 1.9×10⁻⁵ of the √(D − 3) formula")]),
+            ("seventh worst point (the rest)", err[-7], 8e-6, 1e-6, [("notes/LOWD_FIGURES.md", "the rest within 8×10⁻⁶")])]
 
 
 @check
@@ -1288,32 +1295,32 @@ def dinf_quotes():
     t = json.load(open(os.path.join(ROOT, W67)))
     lo, hi = float(t["real"]["lo"]), float(t["real"]["hi"])
     centre = (lo + hi) / 2
-    readme = [("README.md", "1.6438937450–1.6438937506")]
+    readme = [("notes/DINF_FITS.md", "1.6438937450–1.6438937506")]
     # the spread of the 24 fits of each upper end, the old window's (D <= 61.03) from the stored run of dinf_budget.py on it
     old = float(re.search(r"D <= 61\.03 \(all data\)\s+24 fits:.*?spread ([0-9.e+-]+)",
                           open(os.path.join(ROOT, "hp/data/loader_fix/R8_dinf_budget.log"), encoding="utf-8").read()).group(1))
     items = [("fit range, low end", lo, RANGE[0], 1e-10, readme), ("fit range, high end", hi, RANGE[1], 1e-10, readme),
-             ("centre of the fit range", centre, 1.6438937478, 1e-10, [("README.md", "centred on 1.6438937478")]),
-             ("planted offset, seed 1, lowest of T1-T5", min(rep), 1.7e-9, 0.1e-9, [("README.md", "centre comes out 1.7–2.6×10⁻⁹ too high")]),
-             ("planted offset, seed 1, highest of T1-T5", max(rep), 2.6e-9, 0.1e-9, [("README.md", "centre comes out 1.7–2.6×10⁻⁹ too high")]),
-             ("correction o = the mean planted offset", t["o"], BIAS, 1e-12, [("README.md", "the centre less 2.4×10⁻⁹:")]),
-             ("correction, quoted", BIAS, 2.4e-9, 0.1e-9, [("README.md", "2.4×10⁻⁹ on")]),
+             ("centre of the fit range", centre, 1.6438937478, 1e-10, [("notes/DINF_FITS.md", "centred on 1.6438937478")]),
+             ("planted offset, seed 1, lowest of T1-T5", min(rep), 1.7e-9, 0.1e-9, [("notes/DINF_FITS.md", "centre comes out 1.7–2.6×10⁻⁹ too high")]),
+             ("planted offset, seed 1, highest of T1-T5", max(rep), 2.6e-9, 0.1e-9, [("notes/DINF_FITS.md", "centre comes out 1.7–2.6×10⁻⁹ too high")]),
+             ("correction o = the mean planted offset", t["o"], BIAS, 1e-12, [("notes/DINF_FITS.md", "the centre less 2.4×10⁻⁹:")]),
+             ("correction, quoted", BIAS, 2.4e-9, 0.1e-9, [("notes/DINF_FITS.md", "2.4×10⁻⁹ on")]),
              ("correction within the measured offsets", min(max(BIAS, min(rep)), max(rep)), BIAS, 1e-12, []),
              ("Delta_inf = centre less the correction", centre - BIAS, DINF, 1e-10, readme),
              ("bar reaches the bottom of the fit range", max(DINF - BAR, RANGE[0]), RANGE[0], 1e-12, []),
-             ("fit range above the bar (quoted 2.2e-9)", RANGE[1] - (DINF + BAR), 2.2e-9, 0.1e-9, [("README.md", "except its top 2.2×10⁻⁹")]),
+             ("fit range above the bar (quoted 2.2e-9)", RANGE[1] - (DINF + BAR), 2.2e-9, 0.1e-9, [("notes/DINF_FITS.md", "except its top 2.2×10⁻⁹")]),
              ("bar contains every graded plant", max(BAR, max(abs(o - BIAS) for o in rep + [rev[k] for k in ("N1", "N2", "N3")])), BAR, 1e-12, []),
-             ("largest deviation of the seed-1 offsets from o", max(abs(o - BIAS) for o in rep), 7e-10, 1e-10, [("README.md", "(7×10⁻¹⁰), rounded up to one figure")]),
-             ("largest |centre - o - L| of the ten held-out runs", held, 8.6e-10, 0.1e-10, [("README.md", "at most 8.6×10⁻¹⁰ away")]),
-             ("independent test N1: centre about the planted limit", rev["N1"], 3.4e-9, 0.1e-9, [("README.md", "3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it")]),
-             ("independent test N2", rev["N2"], -1.6e-10, 0.1e-10, [("README.md", "3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it")]),
-             ("independent test N3", rev["N3"], 5e-11, 1e-11, [("README.md", "3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it")]),
+             ("largest deviation of the seed-1 offsets from o", max(abs(o - BIAS) for o in rep), 7e-10, 1e-10, [("notes/DINF_FITS.md", "(7×10⁻¹⁰), rounded up to one figure")]),
+             ("largest |centre - o - L| of the ten held-out runs", held, 8.6e-10, 0.1e-10, [("notes/DINF_FITS.md", "at most 8.6×10⁻¹⁰ away")]),
+             ("independent test N1: centre about the planted limit", rev["N1"], 3.4e-9, 0.1e-9, [("notes/DINF_FITS.md", "3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it")]),
+             ("independent test N2", rev["N2"], -1.6e-10, 0.1e-10, [("notes/DINF_FITS.md", "3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it")]),
+             ("independent test N3", rev["N3"], 5e-11, 1e-11, [("notes/DINF_FITS.md", "3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it")]),
              ("independent test: the worst |centre - o - L| of N1-N3", max(abs(rev[k] - BIAS) for k in ("N1", "N2", "N3")), 2.6e-9, 0.1e-9,
-              [("README.md", "the farthest 2.6×10⁻⁹ from it")]),
-             ("independent test N4 (ten times N3's error): centre below the planted limit", -rev["N4"], 1.8e-8, 0.1e-8, [("README.md", "puts the centre 1.8×10⁻⁸ below the")]),
-             ("spread of the 24 fits of upper end D <= 61.03", old, 1.2e-8, 0.1e-8, [("README.md", "spread 1.2×10⁻⁸ on D ≤ 61.03")]),
-             ("spread of the 24 fits of upper end D <= 65.0", t["real"]["spread_65.0"], 5.5e-9, 0.1e-9, [("README.md", "5.5×10⁻⁹ on D ≤ 65.0")]),
-             ("spread of the 24 fits of upper end D <= 67.767091", t["real"]["spread_67.767091"], 2.3e-9, 0.1e-9, [("README.md", "2.3×10⁻⁹ on D ≤ 67.77")])]
+              [("notes/DINF_FITS.md", "the farthest 2.6×10⁻⁹ from it")]),
+             ("independent test N4 (ten times N3's error): centre below the planted limit", -rev["N4"], 1.8e-8, 0.1e-8, [("notes/DINF_FITS.md", "puts the centre 1.8×10⁻⁸ below the")]),
+             ("spread of the 24 fits of upper end D <= 61.03", old, 1.2e-8, 0.1e-8, [("notes/DINF_FITS.md", "spread 1.2×10⁻⁸ on D ≤ 61.03")]),
+             ("spread of the 24 fits of upper end D <= 65.0", t["real"]["spread_65.0"], 5.5e-9, 0.1e-9, [("notes/DINF_FITS.md", "5.5×10⁻⁹ on D ≤ 65.0")]),
+             ("spread of the 24 fits of upper end D <= 67.767091", t["real"]["spread_67.767091"], 2.3e-9, 0.1e-9, [("notes/DINF_FITS.md", "2.3×10⁻⁹ on D ≤ 67.77")])]
     pat = re.compile(r"1\.6438937454\s*(?:±|\\pm)\s*([0-9.]+)(?:\s*(?:×|\\times)\s*10\^?\{?([⁻\-−]?[0-9⁰¹²³⁴⁵⁶⁷⁸⁹]+)\}?)?")
     old_q = re.compile(r"1\.64389375\s*(?:±|\\pm)|1\.643893746")
     sup = str.maketrans("⁻⁰¹²³⁴⁵⁶⁷⁸⁹−", "-0123456789-")
@@ -3484,7 +3491,7 @@ def gamma_35():
     g = {int(r["M"]): float(r["gamma"]) for r in csv.DictReader(l for l in open(os.path.join(ROOT, "hp/data/delta_dd_lowD.csv"))
                                                                   if not l.startswith("#"))
          if abs(float(r["D"]) - 3.5) < 1e-9 and r["gamma"]}
-    txt = [("README.md", "At D = 3.5 the double-double solver gives γ = 0.3223856, which moves by 3.8×10⁻⁹ from M = 96 to 128")]
+    txt = [("notes/PUBLISHED_WORK.md", "At D = 3.5 the double-double solver gives γ = 0.3223856, which moves by 3.8×10⁻⁹ from M = 96 to 128")]
     return [("gamma(3.5) at M 128", g[128], 0.3223856, 1e-7, txt),
             ("gamma(3.5), M 96 to 128", g[128] - g[96], 3.8e-9, 1e-10, txt)]
 
@@ -4158,16 +4165,16 @@ def proposed_readme():
            for e in ("ratio", "dlog")]
     t_reach = [(W, "an octo-double corrector carries it to 259.899, below the fold of the discrete system at D* = 259.90"),
                (W, "the chain now\nreaches 259.899)."),
-               (W, "carries the chain past the wall, to D = 259.89")]
+               ("notes/LARGE_D_WALL.md", "carries the chain past the wall, to D = 259.89")]
     t_fits = [(W, "comparison ends. To D = 245.64 its error column is the spread over the fit's degree"),
               (W, "Past 245.64 the chain leaves the 1/n series of the next bullet")]
     t_wp = [(W, "column is 4.4×10⁻³⁷/p_min (err_kind \"weak pivot\")")]
     t_ser = [(W, "1.684955205947\n  ± 8.70×10⁻¹¹ at D = 250, 1.678171015413 ± 1.45×10⁻¹⁰ at 300 and 1.669658064102 ± 2.86×10⁻¹⁰ at 400.")]
     t_lim = [(W, "1.6438937452 ± 2.66×10⁻⁹, lies inside the Δ∞ above.")]
-    t_fold = [(W, "at eight bases from D = 259.26 to 259.67 place a square-root"),
-              (W, "D* = 259.903 is the median of the sixteen\n    estimates, from 259.900 to 259.905.")]
-    t_mu = [(W, "Δ's exponent there is 0.45 to 0.48 by Dlog Padé"), (W, "and 0.52 to 0.72 by a ratio fit.")]
-    t_new = [(W, "moves D* by +0.010 to +0.011 at the two bases where it")]
+    t_fold = [("notes/LARGE_D_WALL.md", "at eight bases from D = 259.26 to 259.67 place a square-root"),
+              ("notes/LARGE_D_WALL.md", "D* = 259.903 is the median of the sixteen\n    estimates, from 259.900 to 259.905.")]
+    t_mu = [("notes/LARGE_D_WALL.md", "Δ's exponent there is 0.45 to 0.48 by Dlog Padé"), ("notes/LARGE_D_WALL.md", "and 0.52 to 0.72 by a ratio fit.")]
+    t_new = [("notes/LARGE_D_WALL.md", "moves D* by +0.010 to +0.011 at the two bases where it")]
     return [("the chain's reach", reach, 259.899, 0.001, t_reach),
             ("the fold's D*, to 0.01", statistics.median(est), 259.90, 0.01, t_reach),
             ("the highest chain_fit row with the fits err", fits_top, 245.64, 0.01, t_fits),
@@ -4253,18 +4260,18 @@ def full_solves():
               (P, "$\\Dinf = 1.643893745125357513722869 \\pm 5.9\\times10^{-24}$, inside that bar."),
               (P, "\\Dinf = 1.643893745125357513722869 \\pm 5.9\\times10^{-24},"),
               (M, "$\\Dinf = 1.643893745125357513722869 \\pm 5.9\\times10^{-24}$ (a spread over fit choices")]
-    t_F = [(R, "times a factor of 2.7 calibrated on planted truths"), (R, "F = 2.7 calibrated on planted truths"),
+    t_F = [(R, "times a factor of 2.7 calibrated on planted truths"), ("notes/DINF_FITS.md", "F = 2.7 calibrated on planted truths"),
            (P, "times a factor $2.7$ calibrated on planted truths")]
-    t_22 = [(R, "give the same 25 digits, with a bar of 1.9×10⁻²⁴ (F = 3.21,"),
+    t_22 = [("notes/DINF_FITS.md", "give the same 25 digits, with a bar of 1.9×10⁻²⁴ (F = 3.21,"),
             (P, "$1.9\\times10^{-24}$ (\\texttt{hp/data/ladder\\_fit\\_real22.json})")]
-    t_loo = [(R, "+0.44 at D = 10⁴ and −0.35 at 2×10⁴"), (P, "by $+0.44$ and $-0.35$ times its spread")]
-    t_10k = [(R, "Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶)"),
+    t_loo = [("notes/DINF_FITS.md", "+0.44 at D = 10⁴ and −0.35 at 2×10⁴"), (P, "by $+0.44$ and $-0.35$ times its spread")]
+    t_10k = [("notes/DINF_FITS.md", "Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶)"),
              (P, "$\\Delta = 1.644930989750304408592326$ (error sum $4.4\\times10^{-26}$)")]
-    t_20k = [(R, "Δ = 1.644412438391850587614423 (1.8×10⁻²⁵)"),
+    t_20k = [("notes/DINF_FITS.md", "Δ = 1.644412438391850587614423 (1.8×10⁻²⁵)"),
              (P, "$\\Delta = 1.644412438391850587614423$ ($1.8\\times10^{-25}$)")]
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
-    t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
-    t_32k = [(R, "Δ = 1.644217945056575517198659 (error sum 2.5×10⁻²⁵)")]
+    t_50k = [("notes/DINF_FITS.md", "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
+    t_32k = [("notes/DINF_FITS.md", "Δ = 1.644217945056575517198659 (error sum 2.5×10⁻²⁵)")]
     t_n = [(R, "195 full solves, D = 74–10⁵"), (P, "reach from $D = 74$ to $10^5$"),
            (M, "and by full solves to $D = 10^5$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
@@ -4316,7 +4323,7 @@ def full_solves():
             ("largest Delta_inf shift that a planted c n^(-1/2) term hides from the checks (#1095)",
              max(float(r["shift_max"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/i1095/probe_sqrt_fine.csv")))
                  if r["shift_max"]), 1.7e-21, 0.1e-21,
-             [(R, "terms that move Δ∞ by up to 1.7×10⁻²¹ pass them")])]
+             [("notes/DINF_FITS.md", "terms that move Δ∞ by up to 1.7×10⁻²¹ pass them")])]
 
 
 @check
@@ -5104,8 +5111,8 @@ def d4_ladder():
     dec = lambda x: Decimal(Fraction(float(x)).numerator) / Decimal(Fraction(float(x)).denominator)  # noqa: E731
     v192 = dec(rows[192]["Delta_hi"]) + dec(rows[192]["Delta_lo"])
     q = "3.4454524022278213499715"
-    txt = [("README.md", f"Δ =\n  {q} at M = 192 τ points"),
-           ("README.md", "are\n  −1.3×10⁻¹¹, −9.0×10⁻¹⁴, −2.8×10⁻¹⁸ and +1.1×10⁻²²")]
+    txt = [("notes/PUBLISHED_WORK.md", f"Δ =\n  {q} at M = 192 τ points"),
+           ("notes/PUBLISHED_WORK.md", "are\n  −1.3×10⁻¹¹, −9.0×10⁻¹⁴, −2.8×10⁻¹⁸ and +1.1×10⁻²²")]
     tv = [("README.md", "| 4 | 3.445452402 | 0.37396072 |"), ("paper/physics/main.tex", "4 & 3.445452402 & 0.37396072")]
     ch = {M: float(rows[M]["change_from_lower_M"]) for M in (96, 128, 160, 192)}
     return [("Delta(4) at M 192 minus the quoted 22 decimals", float(v192 - Decimal(q)), 0.0, 1e-22, txt),
@@ -5497,9 +5504,9 @@ def fold_mirror():
     t_tab = lambda nm: [(N, "| %s |" % nm)]                                 # noqa: E731
     R = "README.md"
     out = [("M1 against M2 on the mirror", re_["diff"], 8.0e-9, 1e-10, [(N, "8.0×10⁻⁹ over D 259.64–259.90"),
-                                                                        (R, "the mirror, to 8.0×10⁻⁹")]),
+                                                                        ("notes/LARGE_D_WALL.md", "the mirror, to 8.0×10⁻⁹")]),
            ("M1's largest |mu - 1/2|", max(abs(x - 0.5) for x in co("M1", 6)), 8.9e-15, 1e-16,
-            [(N, "1/2 to 8.9×10⁻¹⁵ at every base"), (R, "exponent of 1/2 to 8.9×10⁻¹⁵")]),
+            [(N, "1/2 to 8.9×10⁻¹⁵ at every base"), ("notes/LARGE_D_WALL.md", "exponent of 1/2 to 8.9×10⁻¹⁵")]),
            ("the plant's noise", pl["noise"], 1e-30, 1e-31, [(N, "relative 10⁻³⁰, above the jets' own")]),
            ("the jets' noise, low", min(nz["noise"]), 5.7e-35, 1e-36, [(N, "5.7×10⁻³⁵ to 7.2×10⁻³⁴.")]),
            ("the jets' noise, high", max(nz["noise"]), 7.2e-34, 1e-35, [(N, "5.7×10⁻³⁵ to 7.2×10⁻³⁴.")]),
@@ -5530,11 +5537,11 @@ def fold_mirror():
            ("spread over error, M1", ph["spread_over_error"]["M1"], 44, 1, [(N, "the largest spread was 44 (M1) and 116 (M2)")]),
            ("spread over error, M2", ph["spread_over_error"]["M2"], 116, 1, [(N, "the largest spread was 44 (M1) and 116 (M2)")]),
            ("D*", val(0), 259.90330382883, 1e-11, t_tab("D* | 259.90330382883 | below 10⁻¹³ | below 10⁻¹³")
-            + [(R, "D* = 259.90330382883")]),
+            + [("notes/LARGE_D_WALL.md", "D* = 259.90330382883")]),
            ("D*'s spread below 1e-13", float(spr(0) < 1e-13), 1, 1, t_tab("D* | 259.90330382883 | below 10⁻¹³")),
            ("D*'s plant error below 1e-13", float(wst("Dstar") < 1e-13), 1, 1, t_tab("D* | 259.90330382883 | below 10⁻¹³ | below 10⁻¹³")),
            ("Delta*", val(1), 1.6323214210731, 1e-13, t_tab("Δ* | 1.6323214210731 | below 10⁻¹⁵ | 2.2×10⁻¹⁶")
-            + [(R, "Δ* = 1.6323214210731")]),
+            + [("notes/LARGE_D_WALL.md", "Δ* = 1.6323214210731")]),
            ("Delta*'s spread below 1e-15", float(spr(1) < 1e-15), 1, 1, t_tab("Δ* | 1.6323214210731 | below 10⁻¹⁵")),
            ("Delta*'s plant error", wst("Delta*"), 2.2e-16, 1e-17, t_tab("Δ* | 1.6323214210731 | below 10⁻¹⁵ | 2.2×10⁻¹⁶"))]
     for i, nm, v, s_, w in ((2, "a₁", 0.035020554885, 2.3e-15, 3.9e-14), (3, "a₂", -0.008654817400, 2.1e-14, 3.4e-13),
@@ -5618,7 +5625,7 @@ def track_c_fold():
     rs = [r["at09"]["resid_max"] for r in rec]
     fa = [r["first_any"] for r in rec]
     setters = set(tuple(r["setters"]) for r in rec)
-    tR = [("README.md", "coefficient above 2.2–2.7×10⁻¹⁰")]
+    tR = [("notes/LARGE_D_WALL.md", "coefficient above 2.2–2.7×10⁻¹⁰")]
     return [("smallest bound", min(am), 2.2e-10, 1e-11, t1 + tR), ("largest bound", max(am), 2.7e-10, 1e-11, t1 + tR),
             ("bound at 259.903, a > 0", c["+"]["amax"], 2.3e-10, 1e-11, t2),
             ("bound at 259.903, a < 0", c["-"]["amax"], 2.2e-10, 1e-11, t2),
