@@ -11,21 +11,21 @@ MUTATION stokes: the bound must be violated: caught
 M = 1: model (P, Q, C, Theta) form vs the outer equations in inner variables, worst scaled residual 0.000905 (FAIL, threshold 1e-45)
         eps = 0 limit vs fixed_point.py's inner system, worst difference 1.64e-39 (PASS, threshold 1e-30)
         Phi' formula of f_eps vs the total derivative of the Phi relation along the flow, worst relative difference 2.24 (FAIL, threshold 1e-30)
-        f_eps - f_0 at eps = 1e-30 with vt arbitrary, worst |difference| |z|^2/eps = 14.8 (PASS: bounded, threshold 100; an O(1) vt-dependence of the limit would give 1e30)
+        f_eps - f_0 with vt arbitrary, worst |difference| |z|^2/eps = 14.8283 at eps = 1e-30 and 14.8283 at 1e-40, relative difference 1.5e-28 (PASS: O(eps), threshold 1e-10; an O(1) vt-dependence of the limit would give 1e10)
 MUTATION epsCB: some check must FAIL: caught
    exit 0
 == python3 b5_system.py --mutate=theta
 M = 1: model (P, Q, C, Theta) form vs the outer equations in inner variables, worst scaled residual 0.000381 (FAIL, threshold 1e-45)
         eps = 0 limit vs fixed_point.py's inner system, worst difference 1.64e-39 (PASS, threshold 1e-30)
         Phi' formula of f_eps vs the total derivative of the Phi relation along the flow, worst relative difference 1.3e-50 (PASS, threshold 1e-30)
-        f_eps - f_0 at eps = 1e-30 with vt arbitrary, worst |difference| |z|^2/eps = 14.9 (PASS: bounded, threshold 100; an O(1) vt-dependence of the limit would give 1e30)
+        f_eps - f_0 with vt arbitrary, worst |difference| |z|^2/eps = 14.9297 at eps = 1e-30 and 14.9297 at 1e-40, relative difference 1.5e-28 (PASS: O(eps), threshold 1e-10; an O(1) vt-dependence of the limit would give 1e10)
 MUTATION theta: some check must FAIL: caught
    exit 0
 == python3 b5_system.py --mutate=t5
 M = 1: model (P, Q, C, Theta) form vs the outer equations in inner variables, worst scaled residual 6.42e-63 (PASS, threshold 1e-45)
         eps = 0 limit vs fixed_point.py's inner system, worst difference 1.64e-39 (PASS, threshold 1e-30)
         Phi' formula of f_eps vs the total derivative of the Phi relation along the flow, worst relative difference 0.702 (FAIL, threshold 1e-30)
-        f_eps - f_0 at eps = 1e-30 with vt arbitrary, worst |difference| |z|^2/eps = 6.02e+28 (FAIL: bounded, threshold 100; an O(1) vt-dependence of the limit would give 1e30)
+        f_eps - f_0 with vt arbitrary, worst |difference| |z|^2/eps = 6.02184e+28 at eps = 1e-30 and 6.02184e+38 at 1e-40, relative difference 1.0e+10 (FAIL: O(eps), threshold 1e-10; an O(1) vt-dependence of the limit would give 1e10)
 MUTATION t5: some check must FAIL: caught
    exit 0
 == python3 b5_formulas.py --mutate=res
