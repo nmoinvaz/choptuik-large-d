@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 428 result · 68 negative · 90 correction · 7 retraction · 41 superseded
+58 discovery · 429 result · 68 negative · 90 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f776"></a>F776 | 2026-12-21 | gamma at W102 (D 3.00771875) on #1302's stretched grid at a third size: M' 384 gives 0.10712176885632163, -5.40e-11 from M' 320, after -1.49e-9 from 256 to 320. Each 64 in M' shrinks the change by 0.036 (forecast 0.006, range 0.0005-0.2), so M' 320's 1.5e-9 err overstates its error about 27-fold; the 384 row carries 5.4e-11. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f775"></a>F775 | 2026-12-21 | #1312: FORMAL.md rows 48 and 46 proved in Lean, row 43 partly. Row 48: \|e^T J^-1\|^2 = sum (v_i.e)^2/sigma_i^2, \|P_V e\| <= s \|e^T J^-1\|, sigma_1 <= 1/\|e^T J^-1\|, invariant under T with e^T T = e^T. Row 46: B8's Lemmas D, D', W. Row 43: B3.2 scaling, B3.3 det -(j-1)(j-1+n), order-j coefficients rational in n. B3_borel.md's printed operator signs corrected. | proved | Lean | [#1312](https://github.com/nmoinvaz/choptuik-large-d/issues/1312) |
 | <a id="f774"></a>F774 | 2026-12-21 | #1302 stage 4 walk W107-W114 (D 3.0075625 to 3.00734375) pass P1-P3, each from a parabola start with 1 Newton call of 5,845 to 5,934 s. \|F\| 1.58e-28 to 9.38e-27; margin 1.930e-3 to 1.896e-3 (bar 4e-4); starts off by at most 5.43e-10 (bar 1e-7). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f773"></a>F773 | 2026-12-21 | gamma on #1302's stretched grid, lower D: re-noded W102 (D 3.00771875) gives 0.10712176891032572 at M' 320, 1.49e-9 from M' 256 (W56's pair: 1.33e-9), so its err is 1.5e-9; W98 (D 3.00784375, 22 nodes) gives 0.10741409814888264 at M' 320, no partner yet. Each took 4-5 iterations, mode residual at most 3.5e-22. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
