@@ -5674,7 +5674,7 @@ def theorem_A5():
     src = open(os.path.join(P, "lemma6b1_cover_M.py"), encoding="utf-8").read()
     conf = re.search(r"^    5: dict\(rho0=([0-9]+), u_in=([0-9]+), u_out=([0-9]+), g0=\"([0-9]+)\"[^)]*\)", src, re.M)
     rho0, g0 = float(conf.group(1)), float(conf.group(4))
-    r0 = float(re.search(r'^START_R0 = \{1: "0.1", 3: "0.1", 5: "([0-9.]+)"\}', src, re.M).group(1))
+    r0 = float(re.search(r'^START_R0 = \{1: "0.1", 3: "0.1", 5: "([0-9.]+)"[^}]*\}', src, re.M).group(1))
     order = float(re.search(r"^ORDER = ([0-9]+)", src, re.M).group(1))
     bits = float(re.search(r"^DISC_PREC = ([0-9]+)", src, re.M).group(1))
     need = 1 / (float(sec["rp"]) ** 2 * math.sin(0.4))
