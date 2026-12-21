@@ -19,7 +19,7 @@ det S = det S_HH det Sch: S_HH the harmonics above the lowest (nested eliminatio
 nu = 0) from directions deflated at lam (first_order_hier.sch_lam's method). Each factor's winding is counted by itself.
 
     python3 growth_count.py check M                  S against first_order_hier.sch_lam at real lam, the exact rates 0 and 1,
-                                                     and det S analytic at complex lam (Cauchy-Riemann)
+                                                     and det S analytic at complex lam (Cauchy's mean value)
     python3 growth_count.py count M [--box=a,b,h]    zeros with a < Re lam < b, |Im lam| < h (h in units of omega)
     python3 growth_count.py root M re,im             the zero of det S from there (Muller's method)
         [--parity=odd|even] [--xi1=0.2] [--n=24] [--dmax=0.7] [--procs=1] [--plant=x,y] [--mutate=coarse|reflect]
@@ -153,7 +153,7 @@ class Growth:
             out.append(Y)
         return out
 
-    def factors(self, lams, passes=3):
+    def factors(self, lams, passes=5):
         """per lam: (det Sch, det S_HH, Sch, |r_H| of the deflated directions relative to the pass-1 rows)"""
         n, nb, o = len(lams), self.nb, self.out
         S = self.jumps(lams, [np.eye(nb, dtype=complex)] * n)
@@ -172,6 +172,7 @@ class Growth:
         best = [None] * n
         for it in range(passes):
             Y = self.jumps(lams, [np.vstack([np.eye(o), c]) for c in C])
+            last = max(b[3] for b in best) if it else np.inf
             for i in range(n):
                 rH = np.abs(Y[i][o:]).max()
                 dC = np.linalg.solve(HH[i], Y[i][o:])
@@ -179,6 +180,8 @@ class Growth:
                 if best[i] is None or rH < best[i][3]:
                     best[i] = (np.linalg.det(Sch), nested(HH[i]), Sch, rH)
                 C[i] = C[i] - dC
+            if max(np.abs(y[o:]).max() for y in Y) > 0.1 * last:
+                break
         return best
 
 
@@ -271,11 +274,13 @@ def main():
             e = abs(v) / ref
             bad += e > 1e-4
             print(f"lam {lam}: |det Sch| / its size between the exact rates {e:.1e} ({'ok' if e <= 1e-4 else 'BAD'})")
-        z, h = 0.7 + 0.9j, 1e-3
-        v = [f[0] * f[1] for f in g.factors([z + h, z - h, z + 1j * h, z - 1j * h])]
-        e = abs((v[0] - v[1]) - (v[2] - v[3]) / 1j) / abs(v[0] - v[1])
+        # Cauchy's mean value: 8 points of a circle average to the centre's value, to the 8th Taylor term
+        z, rad = 0.7 + 0.9j, 0.2
+        v = [f[0] * f[1] for f in g.factors([z] + [z + rad * np.exp(2j * np.pi * k / 8) for k in range(8)])]
+        e = abs(np.mean(v[1:]) / v[0] - 1)
         bad += e > 1e-4
-        print(f"lam {z}: d det S along Re lam and Im lam differ by {e:.1e} ({'ok' if e <= 1e-4 else 'BAD'})")
+        print(f"lam {z}: the mean of det S on a circle of radius {rad} is off its centre's value by {e:.1e} "
+              f"({'ok' if e <= 1e-4 else 'BAD'})")
         print(f"check M {M} xi1 {xi1}: {'pass' if not bad else 'FAIL'} [{time.time() - t0:.0f} s]")
         return 1 if bad else 0
     a, b, h = (float(v) for v in opt("box", "-0.5,8,1").split(","))
