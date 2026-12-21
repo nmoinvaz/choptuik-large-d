@@ -174,7 +174,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 38 | Band 1's operator (FACTORED_FORM_S.md §2; `derive_band1.py` check 3, its ε¹ part) | L[E_N f] = E_N L_E[f] for a first-order operator L in (t, θ) with arbitrary coefficient functions, L_E being L with d/dt → d/dt + N/(t (1 − t)); the ε-derivative at 0 of a nonlinear row Φ(Y, Y_t, Y_θ) along Y_0 + ε E_N f is E_N L_E[f], with L's coefficients read off Φ's derivative; for natural N, and for real N on a > −1, 0 \< t \< 1 | `HasFDerivAt` chain rule, `deriv` | nothing | S, done (#1133) | medium: band 1 is E_N times an E_N-free equation |
 | 39 | The split's binomial map (FACTORED_FORM_S.md §2; `derive_band1.py` check 4) | for every natural N, the coefficients y_k of E_N A_1 with A_1 = Σ b_i t^i vanish for k \< N; y_(N+j) = (1 + a)^N Σ_(i ≤ j) b_i C(N + j − i − 1, j − i); b_j = (1 + a)^(−N) Σ_(l ≤ j) (−1)^l C(N, l) y_(N+j−l), the two maps mutually inverse for a ≠ −1; b_0 = y_N/(1 + a)^N; the y_k are E_N A_1's Taylor coefficients on \|t\| \< 1 | `PowerSeries`, `invOneSubPow`, `HasSum` | nothing | S, done (#1133) | medium: the split of a series into bands is unique and explicit |
 | 40 | The J–M relation ([notes/L1_BRANCH_OVERLAP.md](../notes/L1_BRANCH_OVERLAP.md) §1, Result) | for M(λ) differentiable on ℝ with M(0) t = 0, t ≠ 0 spanning its kernel, J = [[M(0), b], [e_pᵀ, 0]] and b = −(2π/Δ²) M′(0) t: det J = −e_pᵀ adj M(0) b (bordered determinant), (d/dλ) det M = tr(adj M · M′) (Jacobi), adj M(0) = t ŵᵀ, hence det J = (2π/Δ²)(e_p·t)(d/dλ) det M(0) | `Matrix.adjugate`, `Matrix.cramer`, `Matrix.det_apply`, `Matrix.det_updateCol_sum`, `HasDerivAt.finsetProd`, `Matrix.det_fromBlocks₁₁`, `Continuous.matrix_adjugate` | the bordered determinant for singular A, Jacobi's formula (Mathlib's matrix determinant lemma is stated for a unit determinant, with the adjugate version as a TODO) | S–M, done (#1311) | medium–high: why J is singular exactly when a root of det M reaches the translation root |
-| 41 | The momentum constraint along E1–E4 ([notes/SUPERCRITICAL.md](../notes/SUPERCRITICAL.md) §2.6; `brady_map.py` checks 2, 2b) | for M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²) and the derivatives of E1–E4: x M′ = −(n − 1) b M for every n; at n = 2, κ_B = [c(p − m)/x − (p + m)]/(2√(2π)) has κ_B′ = 0 | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S | medium: a CSS solution of E1–E4 meets the constraint everywhere once at one point |
+| 41 | The momentum constraint along E1–E4 ([notes/SUPERCRITICAL.md](../notes/SUPERCRITICAL.md) §2.6; `brady_map.py` checks 2, 2b) | for M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²) and the derivatives of E1–E4: x M′ = −(n − 1) b M for every n; κ_B ∝ c(p − m)/x − (p + m) has κ_B′ = 0 (the note's check is at n = 2) | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S, done (#1311) | medium: a CSS solution of E1–E4 meets the constraint everywhere once at one point |
 | 42 | Lemmas O, L, C and identity H ([proof/B_tail_M7.md](B_tail_M7.md) §6) | for index pairs (k, h) closed under the three reasons of the note's induction, "different" implies k ≥ 2M + 4 − \|h\| (O), and at k = 2M + 4 − \|h\|, h ≠ 0 at most one factor differs (L); δ_{M+2} ≤ κ δ_M gives \|s_∞ − s₇\| ≤ κ/(1 − κ) \|δ₅\| (C); g(1) − g(0) = ∫₀¹ g′ (H) | `Finset`/`ℤ` induction, `tsum_geometric_of_lt_one`, `intervalIntegral.integral_eq_sub_of_hasDerivAt` | the expansion of 𝔐_M (O and L are stated on an abstract index set) | S–M | low–medium: the exactness of hier's truncation through σ_M |
 | 43 | Lemmas B3.2 and B3.3 ([proof/B3_borel.md](B3_borel.md) §2.2–2.3; [notes/NEG_N.md](../notes/NEG_N.md) §1, centre) | if (p, m, b, c)(x) solves the self-similar equations then so does (p, m, b, λ c)(x/λ) for λ ≠ 0; the centre's 2 × 2 system at order j has determinant −(j − 1)(j − 1 + n); the order-j coefficients are rational in n with poles only at n = 0 and n = 1 − j | `HasDerivAt.comp`, `Matrix.det_fin_two_of`, `field_simp`, `PowerSeries` | nothing | S–M | low–medium: where the Taylor coefficients of the centre solution can blow up |
 | 44 | Lemma B3.1 ([proof/B3_borel.md](B3_borel.md) §2.1) | Φ(x) = ½ Log(x²/(1 − x²)) maps {Re x > 0} minus [1, ∞) bijectively and conformally onto \|Im w\| < π/2, (0, 1) onto ℝ, with inverse e^w (1 + e^{2w})^{−1/2} and the stated boundary values | `Complex.log`, `Complex.slitPlane`, `Complex.exp`, `Complex.arg` | the image of a half plane minus a slit under x ↦ x²/(1 − x²) | M | low–medium: the variable of the Borel-plane statements |
@@ -191,7 +191,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 Read from `lean/DSS/*.lean` (every file is imported by `lean/DSS.lean`), `lean/README.md`'s check list, and the
 paragraphs below. A row is *proved in Lean* when its main statement is a theorem named here. *Partly* says what is
 missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself keeps the step outside Lean. Counts for rows 1–39:
-34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); row 40 is proved, 11 are not started. What each proved row leaves out (the trusted
+34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40 and 41 are proved, 10 are not started. What each proved row leaves out (the trusted
 transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -236,7 +236,7 @@ transcriptions, the inputs taken as hypotheses) is in the paragraph for that row
 | 38 | proved in Lean | `FactoredBand1.lean`: `conj_EN`, `eps_part_EN`, `conj_ENr`, `eps_part_ENr` | check 3's ε² to ε⁴ parts and check 5 stay in sympy |
 | 39 | proved in Lean | `FactoredBand1.lean`: `split_map`, `split_inv`, `splitB_splitY`, `splitY_splitB`, `split_b0`, `hasSum_ENps_mul` | |
 | 40 | proved in Lean | `BorderedJacobi.lean`: `bordered_det`, `hasDerivAt_det`, `adjugate_rankone`, `det_J`, `det_J_factor`, `det_J_eq_zero_iff` | that `dss_ell.py`'s J and M(λ) satisfy (R1)–(R4) (numerical facts of the note); M(λ) differentiable is a hypothesis |
-| 41 | not started | none | everything |
+| 41 | proved in Lean | `CssConstraint.lean`: `jet_M`, `jet_K`, `hasDerivAt_Mc`, `hasDerivAt_Kc` | the map to Brady's equations (`brady_map.py` check 3); the integration of x M′ = −(n − 1) b M; that E1–E4 are the Einstein–scalar equations |
 | 42 | not started | none | everything |
 | 43 | not started | none | everything |
 | 44 | not started | none | everything |
@@ -334,6 +334,16 @@ Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources
   determinant (singular and generic A), Jacobi's formula, the rank-one adjugate and det J on 60 random draws (n ≤ 8) by
   numpy, with `--mutate=sign_b`, `bordered_plus`, `drop_adj` and `drop_ct` each exiting 1; every theorem uses only propext,
   Classical.choice and Quot.sound (`review/Axioms1311.lean`).
+- Row 41, proved in #1311 (`lean/DSS/CssConstraint.lean`). With E1–E4 as the note writes them (G = (n − 1) c (b − 1)) and
+  M = (n − 1)(b − 1) − p² − m² + (c/x)(p² − m²): `jet_M` says x M′ = −(n − 1) b M in jet variables (the derivatives of
+  b, c, p, m at a point as numbers satisfying E1–E4, with x, x − c, x + c non-zero) and `hasDerivAt_Mc` for fields
+  differentiable at x, with `HasDerivAt`. `jet_K` and `hasDerivAt_Kc`: c (p − m)/x − (p + m) has derivative 0. The note
+  (`brady_map.py` check 2) states this at n = 2; sympy and Lean give it for every n, with b free. Controls:
+  `control_jet_M_sign` and `control_jet_K_const`, proved false at n = 2, x = 1, b = 3, c = m = 0, p = 1;
+  `review/MustFail1311b.lean` breaks the six other theorems (6 errors); `review/sympy_1311.py` checks both identities
+  with n symbolic, that the jet formulas equal the chain rule, and the control point, with `--mutate=sign`,
+  `drop_coupling`, `swap_xc` and `jet_drop` each exiting 1; every theorem uses only propext, Classical.choice and
+  Quot.sound (`review/Axioms1311b.lean`).
 - Row 27, the existence of f^r, proved in #1310 (`lean/DSS/LemmaRExist.lean`). The note's part 2 takes a
   differentiable f^r with r_H(p, f^r(p)) = 0 and says it exists when I − G h′ is invertible. `fiberEquiv`: with
   W = I − G h′ invertible, ∂_f r_H = T_H1 B + T_HH D = T_HH (D − h′B) is invertible, with inverse
