@@ -198,7 +198,8 @@ missing. *Not started* has no Lean file. *Not a Lean candidate*: the row itself 
 rows 1–39: 34 proved, 2 partly, 1 not started, 2 not a Lean candidate. Rows 40–51 were added by #1311 (below); rows 40
 and 41 are proved (#1311), rows 46 and 48 are proved and row 43 partly (#1312), rows 42, 49, 50 and 51 are proved
 (#1313), rows 44, 45 and 47 are proved (#1314), row 43, partly proved by #1312, is proved (#1316), and row 26, not
-started, is partly proved (#1317: (a) all of it for the formal series, (b) its definitional half). What each proved
+started, is partly proved (#1317: (a) all of it for the formal series, (b) its definitional half; #1321: (a)'s change
+of variables). What each proved
 row leaves out (the trusted transcriptions, the inputs taken as hypotheses) is in the paragraph for that row below.
 
 | # | Status | Lean files and main theorems | Not in Lean |
@@ -228,7 +229,7 @@ row leaves out (the trusted transcriptions, the inputs taken as hypotheses) is i
 | 23 | proved in Lean | `L2Forcing.lean`: `sum_W`, `sum_E`, `G_W_heat`, `G_E_heat` | that the stored F̃ are the O(1/n) residuals (trusted transcription) |
 | 24 | proved in Lean | `KrawczykN.lean`: `krawczyk_box`; `M3cert.lean`: `M3cert_unique_simple_zero`; `M5cert.lean`: `M5cert_unique_simple_zero`; `M3exc1.lean`, `M3exc2.lean` | `EnclOK` for the products Y g, Y Dg |
 | 25 | proved in Lean | `EEGProfile.lean`: `betaH_eq`, `betaE_eq`, `betaP_eq`, `hasSum_termF`, `ode`, `g_ode` | the note's (M), (PF), (SEC), (INT); poles, extrema, parameters |
-| 26 | partly | `SuperCrit.lean`: `solve_unique`, `exists_sol`, `IsSol.eq_solQ`, `solveLin`, `stage`, `lin_E2`, `lin_B`, `lin_E1`, `lin_A`, `sig1`; `SuperCritSmooth.lean`: `proposition_S_smooth`, `contDiff_integral_unit`, `smoothI_contDiff`; `RobertsXi.lean`: `xi_ratio`, `xi_eq_zero_of_ratio`, `not_ratio_of_xi_ne` | (a) that the equations in z are E1–E4 in (x, τ) (the change of variables and x∂_x = 2(z + 1)∂_z); the closed forms (polynomials in ln z), and τ in a bounded interval (the instance has every τ ∈ ℝ); (b) that ξψ = −√n fβ ≠ 0 on the branch (`lo_check.py`), the list of Roberts' families, and the limit κ → 0 |
+| 26 | partly | `SuperCrit.lean`: `solve_unique`, `exists_sol`, `IsSol.eq_solQ`, `solveLin`, `stage`, `lin_E2`, `lin_B`, `lin_E1`, `lin_A`, `sig1`; `SuperCritSmooth.lean`: `proposition_S_smooth`, `contDiff_integral_unit`, `smoothI_contDiff`; `ZEqSumDiff.lean`: `pe1_iff`, `pe2_iff`, `pe34_iff`, `sumdiff`, `sumdiff_ysu`; `ZEqChange.lean`: `x_dx_rule`, `dt_rule`, `zvars_iff`, `dict_resA`, `dict_resB`, `dict_resE1`, `dict_resE2`; `RobertsXi.lean`: `xi_ratio`, `xi_eq_zero_of_ratio`, `not_ratio_of_xi_ne` | (a) that the formal series of `SuperCrit.lean` are the expansion in ε of functions Ŷ(z, τ) of the point statement (the two meet at the equations only); the closed forms (polynomials in ln z), and τ in a bounded interval (the instance has every τ ∈ ℝ); (b) that ξψ = −√n fβ ≠ 0 on the branch (`lo_check.py`), the list of Roberts' families, and the limit κ → 0 |
 | 27 | proved in Lean | `LemmaRAlg.lean`: `det_T_eq`; `LemmaRLocal.lean`: `schur_equiv`, `graph_exists`, `tau_exists`, `lemmaR_part1_local`; `LemmaRJac.lean`: `lemmaR_jacobian`, `lemmaR_part3`; `LemmaRExist.lean`: `lemmaR_exists`, `lemmaR_full` (#1310) | part 1 on a whole box (`part1_box` takes "Φ s = 0 only if s = 0" as a hypothesis); (H_6a^M) |
 | 28 | proved in Lean | `EEGMap.lean`: `map_3a`, `map_3b`, `map_3c`, `map_3d`, `map_AB`, `map_BB`, `map_b` | that the residuals are the equations of EEG's papers |
 | 29 | not a Lean candidate | none; the row names an arb certificate as the practical target (XL in Lean) | everything |
@@ -282,7 +283,7 @@ Classical.choice and Quot.sound.
 
 Rows 25–28 were judged in #1308 (Mathlib v4.34.1, names checked in its sources). Rows 25 and 28 are proved in
 `lean/DSS/EEGProfile.lean` and `lean/DSS/EEGMap.lean`; rows 26 and 27 are proved in #1317 and #1309 (see their bullets),
-row 26 only in part.
+row 26 only in part (#1321 adds the change of variables of (a)).
 
 - Row 25: for |q| < 1 (the note has 0 ≤ q < 1) and every real A, δ, θ, forms (R), (H), (F), (E) and (P) are equal:
   `betaH_eq`, `betaE_eq`, `betaE'_eq`, `betaP_eq` and `hasSum_termF` (the series' sum, in `HasSum` form). The two steps
@@ -322,25 +323,54 @@ row 26 only in part.
   (`hasFDerivAt_integral_of_dominated_of_fderiv_le''`) and no smooth version: `contDiff_integral_unit` is the induction
   on the order, over [0, 1] and for a proper parameter space, and `smoothI_contDiff` applies it to ∫₀ˢ = s ∫₀¹.
   `proposition_S_smooth`: for smooth β > 0, f > 0 and smooth A_k(τ), B_k(τ) the formal solution is unique and every
-  coefficient is a smooth function of (z, τ) on 0 < z < ∞ × ℝ. **(a), not proved:** that the equations in z are E1–E4 in
-  (x, τ) (the note's change of variables, with x∂_x = 2(z + 1)∂_z and ∂_τ|ₓ = D + 2(β′/β)(z + 1)∂_z; the note checks it
-  by `formal_check.py`, which differentiates the truncated series in (x, τ) numerically: *numerical evidence*); the
-  closed forms, polynomials in ln z with Laurent coefficients, and that no ln(1 + z) or dilogarithm occurs at any order
-  (the note says so only through NNLO); a bounded τ-interval (the instance takes every τ ∈ ℝ, and the note's statement
-  is local in τ); that the series is the expansion of an exact solution, which the note puts beyond all orders. The
-  normalization "zero" of the note (no z⁰ term) and `I` = ∫₁ᶻ are two choices of A_k, B_k, not the same one. **(a),
-  checks.** `review/sympy_1317.py` writes the Lean recursion (`resE2`, `resB`, `resE1`, `resA'`, `gv`, `yv`, `uv`, `hv`,
-  `cv`, `sv`, `Sig0`, `lev`) in exact sympy, with I the term-by-term antiderivative, and compares Y_k, C_k, U_k, S_(k+1)
-  with `expand.py`'s pickles: CSS NNLO with `expand_K2_zero_css.pkl`; general β(τ), f(τ) at NLO with A₁, B₁ free with
-  `expand_K1_free.pkl`; general β(τ), f(τ) at NNLO with `expand_K2_zero.pkl`, which `expand.py` did not finish (the
-  note's §2.4) and `expand_fast.py` made, so the general-β NNLO series now has a second computation. It also checks that
-  the four public equations vanish through the truncation and that S₁ = −(β + β′)/(f z²). `--mutate=no_fbr2`, `usign`,
-  `no_half`, `no_c` and `bx2` (CSS) and `no_q1` (general) each exit 1. Controls: `control_I_ne_one` and
+  coefficient is a smooth function of (z, τ) on 0 < z < ∞ × ℝ. **(a), the change of variables (#1321).**
+  `lean/DSS/ZEqSumDiff.lean`: for jets of the paper's p, m, b, c (eq:E12, eq:E3, eq:E4, with G = (n − 1)c(b − 1) and ∂_τ
+  for ω∂_θ) and y = p − m, σ = p + m, u = (n − 1)(b − 1), the first equation of eq:E12 is E1, the second is E2 divided
+  by n − 1 (`pe2_iff`, n ≠ 1), E3 − E4 is (A) and E3 + E4 is (B), so the four equations are equivalent to those of
+  `expand.py`'s docstring (`sumdiff`, and in y, σ, u, c: `sumdiff_ysu`). No x > 0 and no c ≠ 0 is needed.
+  `lean/DSS/ZEqChange.lean`: at a point (x, τ) with z = β(τ)²x² − 1 > 0, β differentiable at τ and Ŷ, Ĉ, Û, Ŝ
+  differentiable at (z, τ) (`HasZD`, a Fréchet derivative: the chain rule in τ needs it jointly), x∂_x[F(z(x, τ), τ)] =
+  2(z + 1)F_z and ∂_τ at fixed x is F_D + 2(β′/β)(z + 1)F_z (`x_dx_rule`, `dt_rule`). The fields y = √2(x/w)Ŷ, c = wĈ, u
+  = Û, σ = √2x²Ŝ have the derivatives of `hasDerivAt_yF_x` to `hasDerivAt_sF_t`, and `zvars_iff`: for n ≠ 0, 1 the
+  paper's four equations for p = (σ + y)/2, m = (σ − y)/2, b = 1 + u/(n − 1) and c hold at (x, τ) exactly when `zE1`,
+  `zE2`, `zA`, `zB` vanish. The factors are E1 = w·zE1, E2 = n·zE2, (A) = (√2x²/w)·n·zA and (B) = √2x·zB (`core_E1` to
+  `core_B`). **The link to `SuperCrit.lean`.** `resA`, `resB`, `resE1`, `resE2`, their parts `LA`, `Mop` and the
+  coefficients `U0`, `q1`, `q2`, `p1`, `p2`, `x2` equal generic expressions over any commutative ring by `rfl`
+  (`dict_*`: `gA`, `gB`, `gE1`, `gE2`, `gLA`, `gMop`, `cU0`, `cq1`, ...; ε is the series variable there), and `zE1`,
+  `zE2`, `zA`, `zB` are the same generic expressions over ℝ with ε = 1/n, the coefficients written by the same `cq1`,
+  ... at (z, z⁻¹, β⁻¹, β′), with `d` read as F_z and `D` as F_D. So the z-equations that the change of variables
+  produces are those of `SuperCrit.lean`, symbol for symbol; no factor, sign or term differs. The only bookkeeping is
+  the factor ε where n appears, ε(n − 1 + U) = 1 − ε + εU. **(a), not proved:** that a truncated formal series of
+  `SuperCrit.lean` is a function Ŷ(z, τ) of this statement with the n-dependence of its partial sum, so that its
+  residual at finite n is the sum of the coefficients' residuals (`formal_check.py` checks the decay n^−(K+1)
+  numerically); the closed forms, polynomials in ln z with Laurent coefficients, and that no ln(1 + z) or dilogarithm
+  occurs at any order (the note says so only through NNLO); a bounded τ-interval (the instance takes every τ ∈ ℝ, and
+  the note's statement is local in τ); that the series is the expansion of an exact solution, which the note puts beyond
+  all orders. The normalization "zero" of the note (no z⁰ term) and `I` = ∫₁ᶻ are two choices of A_k, B_k, not the same
+  one. **(a), checks.** `review/sympy_1317.py` writes the Lean recursion (`resE2`, `resB`, `resE1`, `resA'`, `gv`, `yv`,
+  `uv`, `hv`, `cv`, `sv`, `Sig0`, `lev`) in exact sympy, with I the term-by-term antiderivative, and compares Y_k, C_k,
+  U_k, S_(k+1) with `expand.py`'s pickles: CSS NNLO with `expand_K2_zero_css.pkl`; general β(τ), f(τ) at NLO with A₁, B₁
+  free with `expand_K1_free.pkl`; general β(τ), f(τ) at NNLO with `expand_K2_zero.pkl`, which `expand.py` did not finish
+  (the note's §2.4) and `expand_fast.py` made, so the general-β NNLO series now has a second computation. It also checks
+  that the four public equations vanish through the truncation and that S₁ = −(β + β′)/(f z²). `--mutate=no_fbr2`,
+  `usign`, `no_half`, `no_c` and `bx2` (CSS) and `no_q1` (general) each exit 1. Controls: `control_I_ne_one` and
   `control_A_matters` (no value of I is 1, so the solutions for A_1 and A_1 + 1 differ: the free functions are free);
   `review/MustFail1317.lean` breaks the 45 theorems of `SuperCrit.lean` (50 errors), `review/MustFail1317b.lean` the 7
   non-control ones of `SuperCritSmooth.lean` (7 errors); every theorem uses only propext, Classical.choice and
-  Quot.sound (`review/Axioms1317.lean`, `Axioms1317b.lean`). **(b).** `xi_ratio`: t ∂_t h(t/r) + r ∂_r h(t/r) = 0 for r
-  ≠ 0 and h differentiable at t/r, `xi_eq_zero_of_ratio` for a field equal to g(t/r) at every r ≠ 0, and
+  Quot.sound (`review/Axioms1317.lean`, `Axioms1317b.lean`). **(a), checks of the change of variables.**
+  `review/sympy_1321.py part1` writes the paper's equations on the fields p, m, b, c with sympy's own derivatives and
+  compares E1, (n − 1) times the b equation, E3 − E4 and E3 + E4 with the docstring's four forms; `part2` differentiates
+  the composite fields F(z(x, τ), τ) by sympy's chain rule (turning its `Subs` objects into the symbols F, F_z, F_D),
+  checks the two derivative rules, compares the paper's equations with the docstring's forms times the factors above,
+  and the docstring's forms with Lean's residuals at ε = 1/n. It shares with `expand.py` and the Lean files the text of
+  eq:E12 to eq:E4 and of the docstring's equations. `--mutate=sign_G`, `swap_AB`, `no_half`, `no_n1`, `wrong_P`,
+  `dropped_c` (part 1) and `x_not_2`, `no_beta_t`, `w_for_z`, `no_q1`, `sigma_x`, `no_eps`, `e2_eps`, `c_sq` (part 2)
+  each exit 1. Controls: n ≠ 1 cannot be dropped from `pe2_iff`, E3 + E4 for E3 − E4 and the reverse, G with b for b −
+  1, G's sign in E4, no factor 2 in `x_dx_rule`, no β′ term in `dt_rule`, U₀ = 1/z, ε = 1 for ε = 1/n.
+  `review/MustFail1321.lean` breaks the 10 non-control theorems of `ZEqSumDiff.lean` (12 errors) and
+  `review/MustFail1321b.lean` the 37 of `ZEqChange.lean` (49 errors); every theorem uses only propext, Classical.choice
+  and Quot.sound (`review/Axioms1321.lean`, `Axioms1321b.lean`). **(b).** `xi_ratio`: t ∂_t h(t/r) + r ∂_r h(t/r) = 0
+  for r ≠ 0 and h differentiable at t/r, `xi_eq_zero_of_ratio` for a field equal to g(t/r) at every r ≠ 0, and
   `not_ratio_of_xi_ne`: ξφ ≠ 0 at a point rules out that form (`review/MustFail1317c.lean`, 3 errors;
   `Axioms1317c.lean`). **(b), not in Lean:** that ξψ = −√n fβ ≠ 0 on the branch, which is known only to O(n^(−1/2)) and
   *checked symbolically* (`lo_check.py`); that the six papers' families are of the form h(t/r), which is the
