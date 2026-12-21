@@ -333,6 +333,11 @@ WEIGHT = ("a review script: a float64 eigenvalue, solve or power iteration only 
 EXEMPT.update({(f, None): WEIGHT for f in (
     "review_p2/p2_lc.py", "review_p2/p2_perron.py", "review_p2b/p2b_lc.py", "review_p2b/p2b_lcj.py", "review_p2c/p2c_theta0.py",
     "review_p2c/p2c_b8_boot.py")})
+EXEMPT[("m7_wind.py", None)] = (
+    "numerics, not a certificate (its docstring; #1272): float64 phases of the tuned outer residual r1 count its winding on an "
+    "(A, w) grid, and a count is reported only when every phase step is below the run's max_step bar in degrees (UNDECIDED "
+    "above it), so one ulp of a phase moves no count; math.degrees only prints or compares with that bar; no ENTRY or step 5 "
+    "command runs it")
 REVIEW = ("a review script, an independent implementation by design (AGENTS.md): it shares no code with la.py or the ENTRIES, no "
           "ENTRY or step 5 command runs it, and its balls and double-precision cross-checks are NOT bit-checked; its verdict is "
           "the pass of its own bound")
