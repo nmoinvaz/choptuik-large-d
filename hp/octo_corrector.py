@@ -189,7 +189,7 @@ class PinnedO:
 
 
 def _od_ladder_why(s, mutate, accept, junk_w, lam_stall, on_first, scale_c, trace, strong_chord, full_drop,
-                   abort_theta, weak_first, floor_delta, broyden, info, times):
+                   abort_theta, weak_first, floor_delta, broyden, info, times, it_max):
     """None when newton_od's call can run on the ladder (Solver.newton_ladder with an offset), else why not"""
     # a wrapper's newton_ladder would solve the wrapped equations: only PinnedO itself over a bare Solver
     if type(s) is not PinnedO or not isinstance(s.s, Solver):
@@ -198,6 +198,8 @@ def _od_ladder_why(s, mutate, accept, junk_w, lam_stall, on_first, scale_c, trac
         return "mutate and mutate_offset are the Python loop's controls"
     if accept != "own":
         return f"accept {accept!r} runs in the Python loop"
+    if it_max < 1:
+        return "it_max 0: the Python loop judges the start, which the ladder does not"
     opts = dict(lam_stall=lam_stall, strong_chord=strong_chord, full_drop=full_drop, abort_theta=abort_theta,
                 weak_first=weak_first, floor_delta=floor_delta, broyden=broyden, times=times)
     on = [k for k, v in opts.items() if v] + [k for k, v in dict(on_first=on_first, scale_c=scale_c, trace=trace,
@@ -480,20 +482,24 @@ def newton_od(s, z, tol=1e-40, it_max=12, max_halvings=8, verbose=True, mutate=0
     residuals and solves, and of the updates' vector operations (_qn_dot, _qn_axpy), with their counts. The seconds are
     only measured and printed. 0 (the default) prints nothing.
 
-    engine: "auto" runs the plain path (a PinnedO over a bare Solver, accept "own", none of the options above but
-    junk_w) on multisolver's ladder, one octo-double stage with the trial's own correction rule on F - c
+    engine: "auto" runs the plain path (a PinnedO over a bare Solver, accept "own", none of the options above,
+    junk_w 0) on multisolver's ladder, one octo-double stage with the trial's own correction rule on F - c
     (Solver.newton_ladder with PinnedO's offset; driver._newton_qd_ladder), where the build has it, and this loop
-    otherwise; "py" this loop; "rust" the ladder or an error. With junk_w the stage removes junk_subspace_o's
-    directions of the start's Jacobian from every correction in octo-double, where this loop removes them in f64, and
-    ends converged at a correction at most tol_dz. The two agree to the solve's tolerance, not bit for bit: the ladder
-    solves J dz = -(F - c) once, where PinnedO adds J^-1 c to the kernel's step (hp/newton_od_check.py)."""
+    otherwise; "py" this loop; "rust" the ladder or an error. junk_w runs on the ladder only with "rust": there the
+    start's Jacobian is factored twice and the stage stops on tol_dz alone. With junk_w the stage removes
+    junk_subspace_o's directions of the start's Jacobian from every correction in octo-double, where this loop
+    removes them in f64, and ends converged at a correction at most tol_dz. The two agree to the solve's tolerance,
+    not bit for bit: the ladder solves J dz = -(F - c) once, where PinnedO adds J^-1 c to the kernel's step
+    (hp/newton_od_check.py)."""
     import time
     from multidouble import od_axpy
     if engine not in ("auto", "py", "rust"):
         raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
     if engine != "py":
         why = _od_ladder_why(s, mutate, accept, junk_w, lam_stall, on_first, scale_c, trace, strong_chord, full_drop,
-                             abort_theta, weak_first, floor_delta, broyden, info, times)
+                             abort_theta, weak_first, floor_delta, broyden, info, times, it_max)
+        if why is None and junk_w and engine == "auto":
+            why = "junk_w"
         if why is None:
             c = s.c8 if s.c8 is not None else (s.ch, s.cl)
             V = None
