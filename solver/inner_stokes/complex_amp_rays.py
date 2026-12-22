@@ -6,8 +6,9 @@ Every accepted step passes complex_amp.continue_path's tests and one on S_1 itse
 extrapolation| <= SJUMP, since a move of F_3 by 1e-3 can already be another root of the tuning equations at |x| ~ 10.
 
     python3 complex_amp_rays.py run R K J DIR [--dx=0.12]       sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl
-    python3 complex_amp_rays.py join R K DIR [--mutate=swap]    the junctions, sup |S_1|, sup |G|, the Cauchy coefficients; exit 1 on a miss
---mutate=swap exchanges F_3 and F_-3 at the end of sector 0: join must fail.
+    python3 complex_amp_rays.py sens R K DIR [--every=8]        kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
+    python3 complex_amp_rays.py join R K DIR [--mutate=swap]    the junctions, sup |S_1|, sup |G|, the Cauchy coefficients -> data/complex_amp_rays*.csv; exit 1 on a miss
+--mutate=swap exchanges F_3 and F_-3 at the end of sector 0, --mutate=xshift moves its end point by 1e-3 R: join must fail on each.
 """
 import json
 import os
@@ -48,10 +49,11 @@ def walk(T, state, target_x, dx_max, log, out, stage):
             S, sp = S_of(x, u[3])
             jump = max(abs(v[3][c] - guess[3][c]) / abs(guess[3][c]) for c in (0, 1)) if len(state["u"]) >= 3 else 0.0
             sj = 0.0
-            if len(state["S"]) >= 2:
+            if len(state["S"]) >= 2 and np.isfinite(S) and S != 0:
                 (xa, Sa), (xb, Sb) = state["S"][-2:]
                 sj = abs(np.log(S / Sb) - np.log(Sb / Sa) * (x - xb) / (xb - xa))
-            why = (f"rho {bad:.1e}" if not bad < 1e-6 else f"F_3 jumped {jump:.1e}" if jump > C.JUMP else f"ln S_1 jumped {sj:.2f}" if sj > SJUMP else "")
+            why = (f"rho {bad:.1e}" if not bad < 1e-6 else "S_1 not finite" if not np.isfinite(S) or S == 0
+                   else f"F_3 jumped {jump:.1e}" if jump > C.JUMP else f"ln S_1 jumped {sj:.2f}" if sj > SJUMP else "")
         except Exception as e:                                       # noqa: BLE001
             why = repr(e)[:120]
         if why:
@@ -95,41 +97,111 @@ def run(R, K, j, d, dx):
     log(f"SECTOR {j} DONE: {C.NEV[0]} residuals, {time.time() - C.T0:.0f} s")
 
 
-def join(R, K, d, mutate=""):
+CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "complex_amp_rays.csv")
+PTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "complex_amp_rays_points_R{R:g}_K{K}.csv")
+
+
+def load_sectors(R, K, d):
+    recs = []
+    for j in range(K):
+        fn = os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
+        if not os.path.exists(fn):
+            raise SystemExit(f"FAIL: no file for sector {j} ({fn})")
+        recs.append([json.loads(l) for l in open(fn)])
+    return recs
+
+
+def sens(R, K, d, every=8):
+    """the tuning's error (kappa rho) and the fit spread at every EVERY-th grid point, and at the maxima of |S_1| and |G|"""
+    import complex_amp_sens as SN
     c = lambda z: complex(*z)
-    recs = [[json.loads(l) for l in open(os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl"))] for j in range(K)]
-    ends, starts, grid = [], [], []
-    for r in recs:
+    grid = build(load_sectors(R, K, d))[2]
+    x, S = np.array([c(q["x"]) for q in grid]), np.array([c(q["S"]) for q in grid])
+    G = np.abs(S * np.exp(-F.KBAR * x))
+    idx = sorted(set(range(0, len(grid), every)) | {int(np.abs(S).argmax()), int(G.argmax())})
+    path = CSV.replace(".csv", f"_sens_R{R:g}_K{K}.csv")
+    with open(path, "w") as f:
+        f.write("m,x_re,x_im,rho,kappa,kappa_rho,abs_S,fit_spread_rel,abs_G\n")
+        for m in idx:
+            q, A = grid[m], np.sqrt(x[m])
+            v = {3: (c(q["u"][0]) * A, c(q["u"][1]) * A)}
+            k, S0, sp = SN.kappa(M, x[m], v)
+            f.write(f"{m},{x[m].real},{x[m].imag},{q['rho']},{k},{k * q['rho']},{abs(S0)},{sp / abs(S0)},{G[m]}\n")
+            f.flush()
+            print(f"m {m} x {x[m]:.3f} rho {q['rho']:.1e} kappa {k:.2e} kappa*rho {k * q['rho']:.1e} spread/|S| {sp / abs(S0):.1e} |G| {G[m]:.2f}", flush=True)
+
+
+def build(recs):
+    """(ends, starts, grid, ns) of the sectors' records; exits on an unfinished sector"""
+    ends, starts, grid, ns = [], [], [], []
+    for j, r in enumerate(recs):
         arc = [q for q in r if q["stage"].startswith("arc")]
+        ray = [q for q in r if q["stage"] == "ray"]
+        if not arc or not ray:
+            raise SystemExit(f"FAIL: sector {j} has no {'arc' if not arc else 'ray'} records (not finished)")
         n = int(arc[0]["stage"].split("/")[1])
         on = [q for q in arc if q["t"] > 1 - 1e-9]
         if len(on) != n:
-            raise SystemExit(f"FAIL: a sector has {len(on)} of its {n} arc points")
-        starts.append([q for q in r if q["stage"] == "ray"][-1])
+            raise SystemExit(f"FAIL: sector {j} has {len(on)} of its {n} arc points")
+        ns.append(n)
+        starts.append(ray[-1])
         ends.append(on[-1])
-        grid += [starts[-1]] + on[:-1]
+        grid += [dict(q, sector=j) for q in [starts[-1]] + on[:-1]]
+    if len(set(ns)) != 1:
+        raise SystemExit(f"FAIL: the sectors' arc grids differ: {ns}")
+    return ends, starts, grid, ns
+
+
+def join(R, K, d, mutate=""):
+    c = lambda z: complex(*z)
+    ends, starts, grid, ns = build(load_sectors(R, K, d))
     ok = True
+    jd = []
     for j in range(K):
         a, b = ends[j], starts[(j + 1) % K]
         ua = a["u"][::-1] if mutate == "swap" and j == 0 else a["u"]
+        xa = c(a["x"]) * (1 + 1e-3 if mutate == "xshift" and j == 0 else 1)
+        dx = abs(xa - c(b["x"])) / R
         dF = max(abs(c(p) - c(q)) / abs(c(q)) for p, q in zip(ua, b["u"]))
         dS = abs(c(a["S"]) - c(b["S"])) / abs(c(b["S"]))
-        good = dF < BAR_F and dS < BAR_S
+        good = dF < BAR_F and dS < BAR_S and dx < 1e-9
         ok &= good
-        print(f"junction {j}: x {c(b['x']):.4f}  F_+-3 {dF:.1e} (bar {BAR_F:.0e})  S_1 {dS:.1e} (bar {BAR_S:.0e})  {'agree' if good else 'MISS'}")
+        jd.append((dF, dS))
+        print(f"junction {j}: x {c(b['x']):.4f}  |dx|/R {dx:.0e}  F_+-3 {dF:.1e} (bar {BAR_F:.0e})  S_1 {dS:.1e} (bar {BAR_S:.0e})  "
+              f"{'agree' if good else 'MISS'}")
     x, S = np.array([c(q["x"]) for q in grid]), np.array([c(q["S"]) for q in grid])
     N = len(x)
+    if not np.allclose(x, R * np.exp(2j * np.pi * np.arange(N) / N), rtol=0, atol=1e-9 * R):
+        print("FAIL: the grid is not R e^{2 pi i m/N}")
+        ok = False
     sig = C.sigma_series()
     G = np.abs(S * np.exp(-F.KBAR * x))
     ck = np.fft.fft(S) / N
     dev = " ".join(f"{abs(ck[k] / R ** k - sig[k]) / abs(sig[k]):.1e}" for k in range(13))
     al = 2.6e-3 * (1 - F.X0 / R) / (F.X0 / R) ** 23 if R > F.X0 else float("nan")
+    step = np.angle(np.roll(S, -1) / S)
+    wind = float(step.sum() / (2 * np.pi))
+    if abs(wind - round(wind)) > 1e-3 or np.abs(step).max() > np.pi / 2:
+        print(f"FAIL: winding {wind:.4f} is not an integer or a step of arg S_1 exceeds pi/2 ({np.abs(step).max():.2f}): grid too coarse")
+        ok = False
     out = dict(R=R, K=K, N=N, sup_S=float(np.abs(S).max()), arg_S=float(np.angle(x[np.abs(S).argmax()])), sup_G=float(G.max()),
-               arg_G=float(np.angle(x[G.argmax()])), allowed_G_K22=al, winding=round(float(np.angle(np.roll(S, -1) / S).sum() / (2 * np.pi)), 6),
+               arg_G=float(np.angle(x[G.argmax()])), allowed_G_K22=al, winding=round(wind, 6), max_dargS=float(np.abs(step).max()),
                c_neg_max=float(max(abs(ck[-k]) for k in range(1, min(32, N // 2))) / np.abs(S).max()),
-               rho_max=max(q["rho"] for q in grid), spread_max=float(max(q["spread"] / abs(c(q["S"])) for q in grid)))
+               rho_max=max(q["rho"] for q in grid), spread_max=float(max(q["spread"] / abs(c(q["S"])) for q in grid)),
+               junction_F_max=max(a for a, _ in jd), junction_S_max=max(b for _, b in jd), closes=bool(ok))
     print(json.dumps(out))
     print("c_k against the stored sigma_k, k = 0..12:", dev)
+    if not mutate:
+        rows = []
+        if os.path.exists(CSV):
+            rows = [l for l in open(CSV).read().splitlines()[1:] if not l.startswith(f"{R:g},{K},")]
+        with open(CSV, "w") as f:
+            f.write("R,K,N," + ",".join(k for k in out if k not in ("R", "K", "N")) + "\n")
+            f.write("\n".join(rows + [",".join(str(v) for v in out.values())]) + "\n")
+        with open(PTS.format(R=R, K=K), "w") as f:
+            f.write("R,K,m,sector,x_re,x_im,S_re,S_im,abs_S,abs_G,rho,fit_spread\n")
+            for m, q in enumerate(grid):
+                f.write(f"{R:g},{K},{m},{q['sector']},{x[m].real},{x[m].imag},{S[m].real},{S[m].imag},{abs(S[m])},{G[m]},{q['rho']},{q['spread']}\n")
     print("CIRCLE CLOSES" if ok else "FAIL: a junction misses")
     return ok
 
@@ -137,7 +209,9 @@ def join(R, K, d, mutate=""):
 if __name__ == "__main__":
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
-    if pos[0] == "run":
+    if pos[0] == "sens":
+        sens(float(pos[1]), int(pos[2]), pos[3], int(opt.get("every", 8)))
+    elif pos[0] == "run":
         run(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], float(opt.get("dx", 0.12)))
     else:
         sys.exit(0 if join(float(pos[1]), int(pos[2]), pos[3], opt.get("mutate", "")) else 1)
