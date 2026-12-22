@@ -9,12 +9,14 @@ and changes none of them. Outputs (all in hp/data, named by this script):
     formula_cut_lowD_plants.csv    the planted truths through the same code
     formula_cut_lowD_exponent.csv  the exponent at D = 3 that the low-D rows prefer, free, with its plants
     formula_cut_lowD_predict.csv   predictions at D = 3.0069375 - 0.0000625 k, k = 0..24, with their spreads
+    formula_cut_lowD_retro.csv     the m = 10, 20, 30, 40 lowest rows predicted from the rest: miss against the spread over cells
+    formula_cut_lowD_curves.csv    the held fits and form P on D 3 to 3.0148, for the plot
     formula_cut_lowD_ns{n}_K{K}.json  the selected fit's coefficients
 
     cd hp && python3 formula_cut_lowD.py [step0|reader|rows|scan|plants|exponent|final|all] [--raw ROOT]
     ROOT: a clone of the raw-data repository with I1206-dh610/step1/tilted_points_a7.csv (default ../../choptuik-large-d-raw)
     cd hp && python3 formula_cut_lowD.py step0 --mutate=coef --raw ROOT      step 0 must fail (exit 1)
-    cd hp && python3 formula_cut_lowD.py scan --mutate=row20 --raw ROOT      rule (a) must fail at the selected cell (exit 1)
+    cd hp && python3 formula_cut_lowD.py scan --mutate=row20 --raw ROOT      rule (a) must fail at (n_s -14, K 64) (exit 1)
 
 THE RULES (written and committed before any fit on the new rows ran; the tables are main 972dbf4b)
 ================================================================================================
@@ -69,7 +71,7 @@ in {1, K/2, K}, one at a time, on seed 1 of each held plant: each must fail the 
 script prints which of (a) to (e) fire as well. A control that fires on real data stops the work.
 
 Exponent at D = 3: Delta(D) = a_0 + sum_{j=1..J} a_j x^j + x^beta sum_{j=0..J} b_j x^j, x = (D - 3)/0.03, fitted to the rows below D 3.031
-at their sigmas, 256 bits, J = 2, 3, 4, beta on a grid of 0.005 from 0.30 to 0.95. The profile chi^2(beta) gives beta and its
+at their sigmas, 256 bits, J = 2, 3, 4, beta on a grid of 0.005 from 0.05 to 0.95 (Amendment 5; the registered grid began at 0.30). The profile chi^2(beta) gives beta and its
 interval chi^2 - chi^2_min <= 1 (a fit spread under the quoted sigmas, not a bound). The same on the three plants.
 
 Reader step: form P's 1411 rows refitted at K 56, n_s -18.2 twice: D as P's reader took it, and D as the solves read it; P's stored
@@ -88,6 +90,10 @@ the rows (chi2/dof 6.6e4 and 30) and every best beta sits at the grid's edge 0.3
 Amendment 4 (2026-12-22 04:50 UTC, after the first plant run): on the plants' Gaussian noise rule (e) at 3.5 fails the exactly representable
 square-root plant in 2 of 5 seeds at every K (max |r|/sigma 3.75 and 4.06, the maximum of 1596 normal residuals being about 3.4), so for the
 plants rule (e)'s bar is 4.5 (P of exceeding it in 1596 rows is 0.011). The real-data bar stays 3.5.
+
+Amendment 5 (2026-12-22 04:58 UTC, after the first exponent and scan runs): the exponent grid starts at 0.05, not 0.30 (the real rows' best beta sat at the
+0.30 edge). A retrodiction is added to calibrate the predictions: the m = 10, 20, 30, 40 lowest rows are left out, every other row fitted, and
+every cell that holds the rows predicts them; the selected cell's miss is printed against the spread over cells and its predictive sd.
 
 Controls (--mutate=): coef (c_0 of P moved by 1e-30: step 0 must fail), row20 (one ho10 row moved by 20 sigma: rule (a) must fail
 at the selected cell), plantmut (printed in the plants step).
@@ -255,15 +261,23 @@ def build_rows(raw):
     return rows, calib
 
 
-def write_rows(rows):
+def write_rows(rows, cell=None):
+    """the rows CSV; with the selected Cell, each row's miss (formula - Delta) of that fit and of form P, at the row's D as it was read"""
     kind = {"dd": "table err (floor 1e-15)", "direct": "ladder err_sum (floor 1e-25)", "tilt_a7": "P's sigma (model3x or pair)",
             "tilt_dM": "|M 320 -> 384 change|", "floor": "|change| with interp_err", "tilt_law": "3 s(D) on M 320, s(D) on M 384 (assumed law)",
             "str_e320": "|e320 estimate| (modeled change to M infinity)", "str_M384": "|M 320 -> 384 change|"}
+    Pc = [arb(x) for x in json.load(open(P_FILE))["c"]]
     with open(ROWS_CSV, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["D", "class", "role", "Delta", "sigma", "sigma_is", "source"])
-        for r in sorted(rows, key=lambda r: (r.D, r.group)):
-            w.writerow([r.Ds, r.group, r.role, r.y.mid().str(30, radius=False), f"{r.sigma:.6g}", kind[r.group], r.tag])
+        w.writerow(["D", "class", "role", "Delta", "sigma", "sigma_is", "source"] + (["miss_selected", "miss_P"] if cell else []))
+        order = sorted(range(len(rows)), key=lambda i: (rows[i].D, rows[i].group))
+        for i in order:
+            r = rows[i]
+            extra = []
+            if cell:
+                ctx.prec = 1024
+                extra = [f"{float(cell.sf.value(cell.cf, i) - r.y):.6g}", f"{float(formula_at(Pc, -18.2, 56, dexact(r), 1024) - r.y):.6g}"]
+            w.writerow([r.Ds, r.group, r.role, r.y.mid().str(30, radius=False), f"{r.sigma:.6g}", kind[r.group], r.tag] + extra)
 
 
 # ----------------------------------------------------------------------------------------------------------------- fits
@@ -310,7 +324,11 @@ class Cell:
             z, ix = self.z(role)
             d["z_" + role] = float(np.abs(z).max())
             d["D_" + role] = self.rows[ix[int(np.abs(z).argmax())]].D
+        ix10 = idx(self.rows, ("ho10",))
+        d["abs_miss_ho10"] = float(np.abs(self.st.absres(self.ct, ix10, self.y)).max())
+        d["r_ho10"] = float(np.abs(self.st.resid(self.ct, ix10, self.y)).max())
         rf = self.sf.resid(self.cf, range(len(self.rows)), self.y)
+        d["by_class"] = {g: float(np.abs(rf[[i for i, r in enumerate(self.rows) if r.group == g]]).max()) for g in sorted({r.group for r in self.rows})}
         d["max_r"] = float(np.abs(rf).max())
         d["D_max_r"] = self.rows[int(np.abs(rf).argmax())].D
         ctx.prec = self.bits
@@ -380,7 +398,7 @@ def choose(cells, ns_list=NSS, ks=KS):
 
 def scan_csv(cells, path, E):
     cols = ["n_s", "K", "z_ho10", "D_ho10", "z_ho4", "D_ho4", "z_hod", "D_hod", "max_r_over_sigma", "D_max_r", "chi2_per_dof", "Delta_inf_minus_ladder",
-            "Delta_inf_over_E", "formal_sigma_Delta_inf", "Delta_3", "precision_valid", "a", "b", "c", "d", "e", "PASS", "W"]
+            "Delta_inf_over_E", "formal_sigma_Delta_inf", "Delta_3", "abs_miss_ho10", "r_ho10_over_sigma", "precision_valid", "a", "b", "c", "d", "e", "PASS", "W"]
     with open(path, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(cols)
@@ -388,7 +406,7 @@ def scan_csv(cells, path, E):
             s, fl = c["st"], c["flags"]
             w.writerow([ns, K, f"{s['z_ho10']:.4g}", s["D_ho10"], f"{s['z_ho4']:.4g}", s["D_ho4"], f"{s['z_hod']:.4g}", s["D_hod"], f"{s['max_r']:.4g}",
                         s["D_max_r"], f"{s['chi2dof']:.4g}", f"{s['ddinf']:.4g}", f"{s['ddinf'] / E:.4g}", f"{s['formal_dinf']:.4g}",
-                        s["d3"].mid().str(15, radius=False), int(c["valid"])] + [int(fl[k]) for k in "abcde"] + [int(fl["pass"]), f"{c['W']:.4g}"])
+                        s["d3"].mid().str(15, radius=False), f"{s['abs_miss_ho10']:.4g}", f"{s['r_ho10']:.4g}", int(c["valid"])] + [int(fl[k]) for k in "abcde"] + [int(fl["pass"]), f"{c['W']:.4g}"])
 
 
 # ----------------------------------------------------------------------------------------------------------------- value at a D
@@ -634,8 +652,10 @@ def final_stage(rows, cells, sel, passed, dref, E):
              Delta_inf_minus_ladder=st["ddinf"], ladder_E=E, produced_by="hp/formula_cut_lowD.py (python-flint, 1024 bits)",
              command="cd hp && python3 formula_cut_lowD.py all --raw RAW")
     json.dump(J, open(os.path.join(DATA, out), "w"), indent=1)
+    write_rows(rows, cell)
     print(f"final fit n_s {ns:g} K {K}: {len(rows)} rows, max |r|/sigma {st['max_r']:.3g} at D {st['D_max_r']:g}, chi2/dof {st['chi2dof']:.3g}, "
           f"Delta_inf - ladder {st['ddinf']:.3g} ({st['ddinf'] / E:.3g} E), Delta(3) {J['Delta_3']}; written {out}")
+    print("  largest |r|/sigma by class: " + ", ".join(f"{g} {v:.3g}" for g, v in st["by_class"].items()) + f"; ho10: |miss| {st['abs_miss_ho10']:.3g}, |r|/sigma {st['r_ho10']:.3g}")
     # sensitivity of the selected cell to the sigmas
     for name, scale in (("tilt_law x 1/3", {"tilt_law": 1 / 3}), ("tilt_law x 3", {"tilt_law": 3.0}), ("stretched x 3", {"str_e320": 3.0, "str_M384": 3.0})):
         q = Cell(with_sigma(rows, scale), ns, K, 1024)
@@ -688,6 +708,60 @@ def predict_stage(cells, sel, good, path, passing):
                         "Delta at the double of D: the selected fit; cells = every fit holding every row and the held-out z rules (a spread over fit "
                         "choices); sd_fit = the selected fit's formal 1 sigma under the rows' sigmas. Not a bound."])
     print(f"predictions written to {os.path.relpath(path, HERE)} ({PRED_N} rows, {len(ks)} cells in the spread)")
+    cpath = os.path.join(DATA, "formula_cut_lowD_curves.csv")
+    with open(cpath, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["fit", "D", "Delta"])
+        for j in range(0, 60):
+            Dd = arb(3) + arb(j) * arb("0.00025")
+            for key in [sel] + [k for k in ks if k != sel]:
+                w.writerow([f"n_s {key[0]:g} K {key[1]}", f"{3 + j * 0.00025:.5f}", formula_at(cells[key]["cell"].cf, key[0], key[1], Dd, 1024).mid().str(12, radius=False)])
+            w.writerow(["P", f"{3 + j * 0.00025:.5f}", formula_at(Pc, -18.2, 56, Dd, 1024).mid().str(12, radius=False)])
+    print(f"curves written to {os.path.relpath(cpath, HERE)}")
+
+
+def retro_stage(rows, cells, good, sel, path, ms=(10, 20, 30, 40)):
+    """retrodiction: the m lowest rows left out (every other row fitted), predicted by every good cell; the selected cell's miss against
+    the spread over cells and its predictive sd, per row, by distance below the lowest fitted D"""
+    import copy
+    srt = sorted(range(len(rows)), key=lambda i: rows[i].D)
+    out = []
+    for m in ms:
+        held = set(srt[:m])
+        rr = []
+        for i, r in enumerate(rows):
+            q = copy.copy(r)
+            q.role = "ho10" if i in held else "fit"
+            rr.append(q)
+        Dlow = min(q.D for q in rr if q.role == "fit")
+        ix = idx(rr, ("ho10",))
+        vals = {}
+        for key in good:
+            c = Cell(rr, key[0], key[1], 1024)
+            if c.ct is None:
+                continue
+            vals[key] = (c, [c.st.value(c.ct, i) for i in ix])
+        if sel not in vals:
+            continue
+        c0, v0 = vals[sel]
+        pv = c0.st.pred_var(ix)
+        for j, i in enumerate(ix):
+            others = [float(v[1][j] - v0[j]) for v in vals.values()]
+            miss = float(v0[j] - rr[i].y)
+            sp = max(others) - min(others)
+            sd = rr[i].sigma * math.sqrt(1 + pv[j])
+            out.append(dict(m=m, D=rr[i].D, distance=Dlow - rr[i].D, miss_selected=miss, spread_cells=sp, n_cells=len(vals),
+                            sigma_pred_selected=sd, z=miss / sd, miss_over_spread=abs(miss) / sp if sp else float("nan")))
+        sub = [o for o in out if o["m"] == m]
+        print(f"  retro m {m}: lowest fitted D {Dlow:g}, held-out D {min(o['D'] for o in sub):g} to {max(o['D'] for o in sub):g}; max |miss| {max(abs(o['miss_selected']) for o in sub):.3g}, "
+              f"max spread over {len(vals)} cells {max(o['spread_cells'] for o in sub):.3g}, max |z| {max(abs(o['z']) for o in sub):.3g}, "
+              f"max |miss| / spread {max(o['miss_over_spread'] for o in sub if o['spread_cells']):.3g}")
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(out[0]), lineterminator="\n")
+        w.writeheader()
+        for o in out:
+            w.writerow({k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in o.items()})
+    return out
 
 
 def plants_stage(rows, path):
@@ -711,7 +785,7 @@ def plants_stage(rows, path):
 
 
 def exponent_stage(rows, path, final_cell=None, log=print):
-    grid = [round(0.30 + 0.005 * i, 3) for i in range(131)]
+    grid = [round(0.05 + 0.005 * i, 3) for i in range(181)]
     out = []
     ctx.prec = 1024
     sets = [("real", [r.y for r in rows])]
@@ -773,9 +847,15 @@ def main():
         exponent_stage(rows, os.path.join(DATA, "formula_cut_lowD_exponent.csv"))
         return
     if mutate == "row20":
+        ns_c, K_c = (float(x) for x in arg("--cell", "-14,64").split(","))
         r = next(r for r in sorted(rows, key=lambda r: r.D) if r.role == "ho10")
         ctx.prec = 256
         r.y = r.y + 20 * arb(r.sigma)
+        dref, E = ladder()
+        st = Cell(rows, ns_c, int(K_c), 1024).stats(dref, E)
+        print(f"control row20: the lowest held-out row moved by 20 sigma: z ho10 {st['z_ho10']:.3g} at n_s {ns_c:g} K {int(K_c)}; rule (a) {'holds' if st['z_ho10'] <= BAR else 'fails'} "
+              "(must fail)")
+        sys.exit(1 if st["z_ho10"] > BAR else 0)
     print("scan:")
     cells, dref, E = scan(rows, NSS + NSS_EXT)
     scan_csv(cells, os.path.join(DATA, "formula_cut_lowD_scan.csv"), E)
@@ -787,16 +867,13 @@ def main():
     print(f"selected on the registered grid (n_s, K) = {sel}, passed {passed}, W {cells[sel]['W']:.3g}")
     print(f"selected on the extended grid (n_s, K) = {sel_x}, passed {passed_x}, W {cells[sel_x]['W']:.3g}")
     print(f"passing cells {passing}; cells holding every row and the held-out z rules: {len(good)}")
-    if mutate == "row20":
-        fl = cells[sel]["flags"]
-        print(f"control row20: rule a at the selected cell: {fl['a']} (must be False)")
-        sys.exit(1 if not fl["a"] else 0)
     if cmd == "scan":
         return
     final_stage(rows, cells, sel, passed, dref, E)
     spread_report(cells, good, passing)
     print("formula's own exponent at D = 3 (d ln(Delta - Delta(3))/d ln(D - 3), at D - 3 = 1e-3, 1e-5, 1e-7):", [f"{x:.6f}" for x in formula_exponent(cells[sel]["cell"])])
     predict_stage(cells, sel, good, os.path.join(DATA, "formula_cut_lowD_predict.csv"), passing)
+    retro_stage(rows, cells, good, sel, os.path.join(DATA, "formula_cut_lowD_retro.csv"))
     if cmd == "all":
         plants_stage(rows, os.path.join(DATA, "formula_cut_lowD_plants.csv"))
         exponent_stage(rows, os.path.join(DATA, "formula_cut_lowD_exponent.csv"))
