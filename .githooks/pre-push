@@ -38,6 +38,7 @@ checks=(
   "hp/import_precision.py --static"
   "make_findings.py check"
   "make_doc_index.py check"
+  "check_csv_makers.py"
   "hp/dd_parts.py check"
 )
 if [ "$base" != "$zero" ] && git cat-file -e "$base^{commit}" 2> /dev/null; then
