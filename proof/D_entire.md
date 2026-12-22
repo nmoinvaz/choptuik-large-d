@@ -121,6 +121,8 @@ the analytic selection theorem.
      2×10⁻⁴. This needs a rigorous bound on the multiplier at complex amplitude |A| ≈ 4–4.5. For that, the tuned family
      and the inner solution must exist there. Whether they do is a nonlinear existence question; the observed type says
      yes for the series, but that is evidence, not proof.
+     [P5_scope.md](P5_scope.md) §7 looks at this numerically: S₁ is single-valued on |x| = 2 and 5, and with K = 22 the
+     bound needs a circle of R ≥ 12, which has not been closed.
    - **A representation proof of exponential type.** Find the path behind the arc (section 1) and write S₁(x) as a
      Laplace-type integral of e^{xφ} times a density analytic in x with at most polynomial growth. Paley–Wiener–Pólya
      then gives |g_k| ≤ C r^k/k! with explicit C, r. A Grönwall estimate along a complex path of the inner ODE at
