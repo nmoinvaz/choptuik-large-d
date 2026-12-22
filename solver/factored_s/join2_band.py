@@ -140,6 +140,20 @@ def left_share(u, M, mut=""):
     return float(sum((u[i] + sg * u[M + i]) ** 2 for i in range(M)) / 2)
 
 
+def urows_T(M, E, mut="", num=mpfr):
+    """the row map (p, m, c, phase) -> (U/E, W, c, phase) with U = (p + m)/sqrt 2, W = (p - m)/sqrt 2 (the mutation leaves U alone)"""
+    L = 3 * M + 1
+    T = np.full((L, L), num(0), dtype=object)
+    r2 = num(2) ** 0.5
+    e = num(1) if mut == "urows" else E
+    for i in range(M):
+        T[i, i], T[i, M + i] = 1 / r2 / e, 1 / r2 / e
+        T[M + i, i], T[M + i, M + i] = 1 / r2, -1 / r2
+    for i in range(2 * M, L):
+        T[i, i] = num(1)
+    return T
+
+
 def analyse(Jn, z, mut=""):
     """the spectrum, left vector and band size at z"""
     M, n = Jn.M, Jn.n
@@ -153,6 +167,14 @@ def analyse(Jn, z, mut=""):
         spec[how] = [mp.nstr(x, 12) for x in S]
         if how == "hp":
             Shp, Vthp, Uhp = S, Vt, U
+    # the p + m rows (the combination U) divided by E(x_l), the band's own size, on hp's scaling: the rows that carry the band
+    zl = Jn.xl ** 2
+    lnE = (Jn.n / 2) * gmpy2.log((1 - zl) / zl)
+    Js = scaled(J, n, M, "hp")
+    Tm = urows_T(M, gmpy2.exp(lnE), mut)
+    Ju = np.dot(Tm, Js)
+    Su, _, _ = jm.svd(Ju)
+    spec["Uresc"] = [mp.nstr(x, 12) for x in Su]
     res["sigma"] = spec
     # small ones: below 0.1 of sigma_max (hp scaling); mutation nullcount counts above instead
     smax = Shp[0]
@@ -409,7 +431,7 @@ def table(o, files):
             recs.append(d)
     recs.sort(key=lambda d: (d["M"], d["kind"], str(d["xl"]), d["D"]))
     cols = ["kind", "D", "n", "M", "xl", "ks", "K", "bits", "steps", "F", "Delta_M", "sigma_min_hp", "sigma_2_hp", "sigma_3_hp",
-            "sigma_4_hp", "sigma_min_raw", "sigma_min_equil", "n_small", "sigma_A0_min", "ret_1e-3", "ret_1e-6", "steps_1e-3",
+            "sigma_4_hp", "sigma_min_raw", "sigma_min_equil", "sigma_min_Uresc", "n_small", "sigma_A0_min", "ret_1e-3", "ret_1e-6", "steps_1e-3",
             "steps_1e-6", "left_pm_share", "left_U_share", "right_Delta_share", "lnE_xl", "band_dDelta_hp", "band_dmh_hp",
             "band_first_dDelta_hp", "band_value_max", "tail_horizon", "tail_centre", "Delta_M_minus_ladder"]
     w = csv.writer(open(o["csv"], "w"), lineterminator="\n")
@@ -420,7 +442,7 @@ def table(o, files):
         p = d.get("perturbed", {})
         w.writerow([d["kind"], d["D"], d["D"] - 2, d["M"], str(d["xl"])[:8], d["ks"], d["K"], d.get("bits", 420), d.get("steps", ""),
                     "%.3e" % d["F"], d.get("Delta_M", "")[:30], s[-1], s[-2], s[-3], s[-4] if L > 3 else "", d["sigma"]["raw"][-1],
-                    d["sigma"]["equil"][-1], d["nsmall"], d["sigma_A0"][-1], p.get("1e-3", {}).get("returned", ""),
+                    d["sigma"]["equil"][-1], d["sigma"].get("Uresc", [""])[-1], d["nsmall"], d["sigma_A0"][-1], p.get("1e-3", {}).get("returned", ""),
                     p.get("1e-6", {}).get("returned", ""), p.get("1e-3", {}).get("steps", ""), p.get("1e-6", {}).get("steps", ""),
                     "%.4f" % d["left"]["pm_sum"], "%.4f" % d["left"]["U_combination"], "%.3e" % d["right"]["Delta"],
                     "%.3f" % d["band"]["lnE_xl"], "%.3e" % d["band"]["dDelta_scaled"], "%.3e" % d["band"]["dmh_scaled"],
@@ -565,6 +587,17 @@ def selftest(mut):
     share = left_share(u, M, mut)
     print("5 planted left vector's p + m share: %.4f (planted 1)" % share)
     ok &= abs(share - 1) < 1e-12
+    # 6 the U-rows rescale: a planted matrix B (singular values 1 x 7, 1e-3 x 3) whose U rows were multiplied by E = 1e3 comes back
+    Tinv = np.linalg.inv(np.array(urows_T(M, 1.0, "", float), dtype=float))
+    # the planted J: the rotation back of diag(E on U, 1 elsewhere) B
+    Bm = Q1 @ np.diag(np.array([1.0] * 7 + [1e-3] * 3)) @ Q2.T
+    Dg = np.ones(L)
+    Dg[:M] = 1e3
+    Jplant = Tinv @ (Dg[:, None] * Bm)
+    Sres = np.linalg.svd(np.array(urows_T(M, 1e3, mut, float), dtype=float) @ Jplant, compute_uv=False)
+    err6 = abs(Sres[-1] - 1e-3) / 1e-3
+    print("6 U rows divided by E: weakest planted 1e-3 comes back with relative error %.2e" % err6)
+    ok &= bool(err6 < 1e-8)
     print("selftest: %s mutate=%s" % ("PASS" if ok else "FAIL", mut or "none"))
     return 0 if ok else 1
 
