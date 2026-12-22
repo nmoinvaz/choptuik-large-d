@@ -41,7 +41,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Result | Value | Status | Where |
 |---|---|---|---|
 | Δ(D) computed | 1199 double-double points, D = 8.25–67.77; 195 full solves, D = 74–10⁵ | numerical evidence | [Values](#values) |
-| Δ(D) at low D | points below D = 4 to 3.044, and to 3.02 in a tilted chart | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D) at low D | points below D = 4 to 3.044, and to 3.0088 in a tilted chart | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | γ(D) computed | 67 values | numerical evidence | [Values](#values) |
 | One formula for D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (a fit) | [The formula](#the-formula) |
 | One series for every computed D | 57 Chebyshev coefficients for Δ, D = 3.02–5×10⁴ | numerical evidence (a fit) | [The formula](#the-formula) |
