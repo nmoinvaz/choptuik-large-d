@@ -2,11 +2,11 @@
 """Inputs of capd_flow from the stored runs, and the comparison of its enclosures with theirs, for any odd M. Exact
 rational arithmetic (../review_189/stored.py's readers); no python-flint and no code of the runs under test.
 
-    flow_io.py start6b1 <ray.json> <out> [--set=J] [--perturb=i:delta] [--frame]
-        the covering's C^1 set at |u| = rho_J on the start ray (J = 0: the start data; J > 0: the arb ray's own set):
-        x = the box of c + Q q, C = the derivative columns V = cV + QV qV, r0 = dx, in capd_flow's variables. --frame
-        keeps the frame, B = Q and r = q, instead of taking the box of Q q: at M = 5 Q q is a needle, 1e-12 long and
-        1e-22 thin, and its box grows to 92 times the stored radii along row 17
+    flow_io.py start6b1 <ray.json> <out> [--set=J] [--perturb=i:delta] [--mutate=box]
+        the covering's C^1 set at |u| = rho_J on the start ray (0: the start data, else the arb ray's set):
+        x = c, C = the derivative columns V = cV + QV qV, r0 = dx, B = Q, r = q, in capd_flow's variables.
+        --mutate=box puts the box of Q q into x instead. At M = 5 Q q is a needle, 1e-12 long and 1e-22 thin, and its
+        box grows to 92 times the stored radii along row 17: every component overlaps, and run_full.py's width rule fails
     flow_io.py path6b1 <ray.json> <row_JJ_inputs.json> <out> [--from=I] [--rayonly=K] [--stops=N]
         the ray legs I+1 .. J (tags ray<i>), then row J's arc with a stop at each disc (tags arc<J>_<k>), or at the
         first N; --rayonly=K: the legs I+1 .. K alone
@@ -76,7 +76,7 @@ def start6b1(ray, out, opt):
     q = [S.arb_str(v) for v in st["q"]]
     qV = [[S.arb_str(v) for v in r] for r in st["qV"]]
     frame = []
-    if "frame" in opt:                    # as many columns of Q as the state has components, longest first
+    if opt.get("mutate") != "box":        # as many columns of Q as the state has components, longest first
         frame = sorted(range(2 * n), key=lambda j: -S.rad(q[j]))[:2 * nc + 1]
     Qq = matvec(Q, [(Fraction(0),) * 2 if j in frame else v for j, v in enumerate(q)])
     cols = [matvec(QV, [qV[i][j] for i in range(2 * n)]) for j in range(m)]
@@ -108,8 +108,9 @@ def start6b1(ray, out, opt):
             fh.write(f"r {j} {S.iv_line(q[k])}\n")
         for j in range(m):
             fh.write(f"r0 {j} {S.iv_line(S.arb_str(st['dx'][j][0]))}\n")
-    print(f"start6b1: M = {M}, set {J} at |u| = {d['rho'][int(J)]}: centre box radius "
-          f"{max(float(S.rad(v)) for v in x[:-1]):.2e}, dx radius {float(S.arb_str(st['dx'][0][0])[1]):.3e}")
+    print(f"start6b1: M = {M}, set {J} at |u| = {d['rho'][int(J)]}: box radius of x "
+          f"{max(float(S.rad(v)) for v in x[:-1]):.2e}, longest side of Q q {max(float(S.rad(v)) for v in q):.2e}, "
+          f"dx radius {float(S.arb_str(st['dx'][0][0])[1]):.3e}")
     return 0
 
 
