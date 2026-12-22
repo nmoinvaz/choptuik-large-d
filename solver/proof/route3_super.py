@@ -290,8 +290,23 @@ def peak(path):
     return True
 
 
+def tailconst(N0, Qs):
+    """the constants of the tail bound of 10.15.2: C = x_N0 Q^(-N0/2), ||h||_1 = sum_{m <= N0} X_m(0) Q^(-m/2), and ||h||_1^50 (pigeonhole, n = 51 factors)"""
+    Q = parse_q(Qs)
+    M = make_arb(25)
+    for nu in range(3, N0 + 1, 2):
+        M.add_order(nu)
+    rq = Q.sqrt()
+    C = M.X[N0][0] * rq ** (-N0)
+    h = sum((M.X[m][0] * rq ** (-m) for m in range(1, N0 + 1, 2)), arb(0))
+    print(f"Q = {Q.str(6, radius=False)}: C = {C.upper().str(6, radius=False)}, ||h||_1 = {h.upper().str(6, radius=False)}, ||h||_1^50 = {(h ** 50).upper().str(4, radius=False)}")
+    return True
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--mutate=")]
+    if args[:1] == ["--tailconst"]:
+        return tailconst(int(args[1]), args[2])
     if args[:1] == ["--l0drift"]:
         return l0drift(int(args[1]), [int(a) for a in args[2:]])
     if args[:1] == ["--peak"]:
