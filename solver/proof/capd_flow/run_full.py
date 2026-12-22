@@ -5,8 +5,10 @@ stop compared with the stored enclosure as it is written. The first miss stops e
     python3 run_full.py forecast <cover dir> [--rate=S]
     python3 run_full.py settings                            the covering's capd_flow settings, for pilot.sh
     python3 run_full.py run <cover dir> <box.json> <box start dir> <outdir> [--procs=9] [--rate=S] [--rows=0-21]
-                            [--parts=controls,cover,box] [--mutate=stored]
+                            [--parts=controls,cover,box] [--mutate=stored|wide]
                             [--cover=FLAGS] [--point=FLAGS] [--c1=FLAGS]
+    python3 run_full.py replay <cover dir> <row or "ray"> <log> [--mutate=stored|wide]
+                                                            judge a stored log's stops by the rules below; runs nothing
 
 <cover dir>      the stored covering (ray.json, row_JJ_inputs.json)
 <box.json>       the stored box run whose centre and end state are the reference
@@ -25,11 +27,23 @@ output; sets/, the exact sets a run resumes from; summary.json.
 Resume: the same command. A job goes on from its last saved set, and a finished one is not run again. The command
 refuses to start while a flow of an earlier one still runs.
 
-Pass criterion for a stop: capd_flow's interval and the stored one overlap in every real component (both enclose the
-same solutions). The controls pass when their mutated run misses: the sign of [[C E] P], and the 2 of -(2 + s) Q changed
-to 2.000001. At the end of the box path box_test.py's Krawczyk test must pass as well.
---mutate=stored shifts one stored component of the first row's second disc by its own size: the run must stop there.
-Exit status: 0 everything passed, 3 a miss (or a control that did not miss), 4 a run failed without a miss, 2 usage.
+Verdict of a stop, over its real components:
+  miss          some component's interval is disjoint from the stored one. Both enclose the same solutions, so one of
+                them is wrong: everything stops
+  agree         every component overlaps, and none of capd_flow's radii is more than WIDTH = 2 times the stored one
+  overlap only  every component overlaps, but a radius breaks that rule. The run goes on, and the stop does not count
+                as agreement: an interval that has blown up overlaps anything
+WIDTH comes from the pilots at M = 7. With these settings the largest ratio of radii is 1.012, over the first 10 stops
+of row 21, all that had run when the rule was set. The same row reached 139 in 128 bits without the scales, and 2.2e3
+with them in double precision, although every component overlapped. A factor 2 leaves room for the rows that had no
+pilot, and is far below either failure.
+On the box path the start values are far narrower than any flow, so its stops may read "overlap only"; box_test.py's
+Krawczyk test at the end decides there, and it must pass.
+The controls pass when their mutated run misses: the sign of [[C E] P], and the 2 of -(2 + s) Q changed to 2.000001.
+--mutate=stored shifts one stored component of the first row's second disc by its own size (a miss); --mutate=wide
+widens one component of capd_flow's interval there by 1e6 (overlap only).
+Exit status: 0 no miss, 3 a miss (or a control that did not miss), 4 a run failed without a miss, 2 usage. replay: 0
+when every stop agrees, 5 when some only overlap, 3 for a miss.
 """
 import csv
 import fcntl
@@ -39,6 +53,7 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from fractions import Fraction
 
@@ -52,6 +67,7 @@ COVER = ["--num=mp", "--prec=128", "--order=24", "--tol=1e-20"]
 POINT = ["--num=mp", "--prec=160", "--order=39", "--tol=1e-34"]
 C1 = ["--num=mp", "--prec=128", "--order=32", "--tol=1e-28"]
 SCALES = ["--kv=0.125", "--kc=128"]
+WIDTH = 2
 MUTATIONS = {"sign": "sign", "eps": "eps:2.000001"}
 # steps of the pilots: mean step in |u| on row 21's arc, and its power law in |u| (proof/A_lemmas_M.md 6.2)
 STEP21, POWER, RATE = 1.09, 0.37, 15.0
@@ -202,24 +218,29 @@ class Job:
         r = dict(tag=tag, utc=utc(), steps=int(w[w.index("steps") + 1]), cpu_part=cpu, cpu_total=round(self.cpu, 1))
         tallies = self.check(tag, box, jac)
         if tallies is None:
-            r.update(ok=True, compared=0)
+            r.update(ok=True, compared=0, verdict="not compared")
         else:
-            miss = sum(len(t.miss) for t in tallies)
+            miss, parts = sum(len(t.miss) for t in tallies), [t.record() for t in tallies]
+            wide = max(p["worst_ratio"] for p in parts) > WIDTH
             r.update(ok=miss == 0 if self.expect == "overlap" else (miss > 0 or tag != self.last()),
-                     compared=sum(t.n for t in tallies), missed=miss, parts=[t.record() for t in tallies])
+                     verdict="miss" if miss else "overlap only" if wide else "agree",
+                     compared=sum(t.n for t in tallies), missed=miss, parts=parts)
         self.seen[tag] = r
         self.missed = self.missed or not r["ok"]
         with open(self.rec, "a") as fh:
             fh.write(json.dumps(r) + "\n")
         n = r["compared"]
-        part = f"{n - r['missed']} of {n} overlap" if tallies else "no stored enclosure here"
-        bad = "" if r["ok"] else " -- MISS" if self.expect == "overlap" else " -- THE CONTROL DID NOT MISS"
+        part = "no stored enclosure here"
+        if tallies:
+            q = max(p["worst_ratio"] for p in parts)
+            part = f"{n - r['missed']} of {n} overlap, radii at most {q:.4g} times the stored ones: {r['verdict']}"
+        bad = "" if r["ok"] else " -- STOP" if self.expect == "overlap" else " -- THE CONTROL DID NOT MISS"
         print(f"{utc()} {self.name} {tag}: {part}{bad}; {r['cpu_total']:.0f} CPU s", flush=True)
 
 
 # ------------------------------------------------------------------------------------------------ comparisons
-def cover_check(d, row, mutate=None):
-    """ray stops against ray.json "starts", arc stops against the disc boxes of the row's inputs"""
+def cover_check(d, row, mutate=(None, None)):
+    """ray stops against ray.json "starts", arc stops against the disc boxes of the row's inputs; mutate: (kind, tag)"""
     M, nc, S = d["M"], F.ncomp(d["M"]), F.S
 
     def check(tag, box, _):
@@ -231,13 +252,50 @@ def cover_check(d, row, mutate=None):
         t = F.Tally()
         for k in range(nc):
             for part in (0, 1):
-                a = F.scale(ref[k][part], F.unit(M, k))
-                if mutate and tag == mutate and k == part == 0:
-                    a = (a[0] + abs(a[0]), a[1] + abs(a[0]))
-                t.add(T.comp_name(M, 2 * k + part), box[2 * k + part], a)
+                a, b = F.scale(ref[k][part], F.unit(M, k)), box[2 * k + part]
+                if tag == mutate[1] and k == part == 0:
+                    if mutate[0] == "stored":
+                        a = (a[0] + abs(a[0]), a[1] + abs(a[0]))
+                    elif mutate[0] == "wide":
+                        b = (F.S.mid(b) - 10 ** 6 * F.S.rad(b), F.S.mid(b) + 10 ** 6 * F.S.rad(b))
+                t.add(T.comp_name(M, 2 * k + part), b, a)
         t.add("w", box[2 * nc], ref[nc][0])
         return [t]
     return check
+
+
+def tally_stops(jobs):
+    """the verdicts of all compared stops but the controls', and where the worst radius and midpoint are"""
+    n, worst = dict(agree=0, overlap_only=0, miss=0), dict(worst_ratio=(0.0, None), worst_sep=(0.0, None))
+    for j in jobs:
+        for tag, r in j.seen.items():
+            if j.expect != "overlap" or not r["compared"]:
+                continue
+            n[r["verdict"].replace(" ", "_")] += 1
+            for p in r["parts"]:
+                for k in worst:
+                    if p[k] > worst[k][0]:
+                        worst[k] = (p[k], f"{j.name} {tag} {p[k + '_at']}")
+    line = (f"{sum(n.values())} stops: {n['agree']} agree, {n['overlap_only']} overlap only, {n['miss']} miss; largest "
+            f"ratio of radii {worst['worst_ratio'][0]:.4g} ({worst['worst_ratio'][1]}), largest |mid diff| / (sum of "
+            f"radii) {worst['worst_sep'][0]:.2e} ({worst['worst_sep'][1]})")
+    return dict(stops=n, **{k: dict(value=v, at=at) for k, (v, at) in worst.items()}), line
+
+
+def replay(cover, row, log, mutate):
+    d = F.load(os.path.join(cover, "ray.json"))
+    ray = row == "ray"
+    inp = None if ray else F.load(os.path.join(cover, f"row_{int(row):02d}_inputs.json"))
+    with tempfile.TemporaryDirectory() as tmp:
+        os.mkdir(os.path.join(tmp, "rows"))
+        chk = cover_check(d, inp, (mutate, "ray1" if ray else f"arc{int(row)}_1"))
+        job = Job(tmp, "ray" if ray else f"row_{int(row):02d}", d["M"], "c0", [], Path("phi 3 4"), "", chk)
+        job.log, job.at = log, None
+        job.poll()
+    n, line = tally_stops([job])
+    print(line)
+    n = n["stops"]
+    return 3 if n["miss"] else 5 if n["overlap_only"] or not n["agree"] else 0
 
 
 def box_check(M, at, end, c1):
@@ -297,6 +355,8 @@ def main():
     if args == ["settings"]:
         print(" ".join(COVER + SCALES))
         return 0
+    if len(args) == 4 and args[0] == "replay":
+        return replay(*args[1:], opt.get("mutate"))
     if not args or args[0] not in ("run", "forecast") or len(args) != (5 if args[0] == "run" else 2):
         print(__doc__)
         return 2
@@ -354,7 +414,7 @@ def main():
             cover.append(Job(out, "ray", M, "c0", flags, pth, s, cover_check(d, None), save=True))
         for j in rows:
             start = s if j == 0 else os.path.join(out, "sets", f"ray_ray{j}.set")
-            mut = f"arc{j}_1" if opt.get("mutate") == "stored" and j == rows[0] else None
+            mut = (opt.get("mutate"), f"arc{j}_1" if j == rows[0] else None)
             pth = Path(text(F.path6b1, ray, inputs[j], {"from": str(j)}))
             cover.append(Job(out, f"row_{j:02d}", M, "c0", flags, pth, start, cover_check(d, F.load(inputs[j]), mut)))
     if "box" in parts:
@@ -411,11 +471,15 @@ def main():
     if rc == 0 and "box" in parts:
         rc = T.zero(os.path.join(out, "logs", "box_point.log"), os.path.join(out, "logs", "box_c1.log"), last,
                     os.path.join(bdir, "chart.json"))
+    n, line = tally_stops(jobs)
     with open(os.path.join(out, "summary.json"), "w") as fh:
-        rec = dict(utc=utc(), miss=miss, unfinished=left, exit=rc, cpu_h={j.name: j.cpu / 3600 for j in jobs})
+        rec = dict(utc=utc(), miss=miss, unfinished=left, exit=rc, **n, cpu_h={j.name: j.cpu / 3600 for j in jobs})
         json.dump(rec, fh, indent=1)
-    print(f"{utc()} " + (f"MISS in {', '.join(miss)}: everything stopped" if miss else
-                         f"UNFINISHED: {', '.join(left)}" if left else "ALL FLOWS: " + ("PASS" if rc == 0 else "FAIL")))
+    print(line)
+    n = n["stops"]
+    end = (f"MISS in {', '.join(miss)}: everything stopped" if miss else
+           f"UNFINISHED: {', '.join(left)}" if left else "ALL FLOWS: " + ("PASS" if rc == 0 else "FAIL"))
+    print(f"{utc()} {end} ({n['agree']} stops agree, {n['overlap_only']} overlap only, {n['miss']} miss)")
     return rc
 
 

@@ -20,6 +20,7 @@ many of capd_flow's intervals lie inside the stored ones, and the ratio of the r
         radii be within the factor. Equal intervals are counted and not required
 """
 import json
+import math
 import os
 import re
 import sys
@@ -145,6 +146,7 @@ class Tally:
     def __init__(self):
         self.n = self.inside = 0
         self.miss, self.ratio, self.sep, self.r, self.r0 = [], 0.0, 0.0, 0.0, 0.0
+        self.ratio_at = self.sep_at = None
 
     def add(self, name, mine, ref):
         self.n += 1
@@ -153,10 +155,14 @@ class Tally:
             self.miss.append(name)
         a, b = float(S.rad(mine)), float(S.rad(ref))
         self.r, self.r0 = max(self.r, a), max(self.r0, b)
-        if b > 0:
-            self.ratio = max(self.ratio, a / b)
+        if a > 0:
+            q = a / b if b > 0 else math.inf
+            if q > self.ratio:
+                self.ratio, self.ratio_at = q, name
         if a + b > 0:
-            self.sep = max(self.sep, float(abs(S.mid(mine) - S.mid(ref)) / (S.rad(mine) + S.rad(ref))))
+            q = float(abs(S.mid(mine) - S.mid(ref)) / (S.rad(mine) + S.rad(ref)))
+            if q > self.sep:
+                self.sep, self.sep_at = q, name
 
     def line(self):
         return (f"overlap {self.n - len(self.miss)}/{self.n}, inside {self.inside}/{self.n}; largest radius "
@@ -165,7 +171,8 @@ class Tally:
 
     def record(self):
         return dict(n=self.n, missed=len(self.miss), first_missed=self.miss[:6], inside=self.inside, radius=self.r,
-                    radius_stored=self.r0, worst_ratio=self.ratio, worst_sep=self.sep)
+                    radius_stored=self.r0, worst_ratio=self.ratio, worst_ratio_at=self.ratio_at, worst_sep=self.sep,
+                    worst_sep_at=self.sep_at)
 
 
 def verdict(tot, failed, stops, opt, rec):
