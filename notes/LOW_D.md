@@ -963,6 +963,9 @@ holds the 32 pairs of states behind this:
 | 3.0145 to 3.022, six pairs | uniform, 320 | +4.7×10⁻⁵ to +1.1×10⁻⁴ | uniform, 384 |
 | 3.04315 to 3.0475, three pairs | uniform, 384 | at most 4.2×10⁻⁸ in size | uniform, 512 |
 
+The M 384 states at D 3.0145 and 3.015 stopped at |F| 2.4×10⁻¹¹ and 2.8×10⁻¹¹ and no row reads them. The other states of
+the pairs are converged.
+
 `solver/lowD_spectrum.py` takes the stretched grid's map out before it reads the harmonics in θ. The same field on both
 grids at D 3.00915625 gives y to 6×10⁻⁸, and leaving the map in moves it by 0.22. The M error of |F₁| is at most
 7.6×10⁻⁶ relative on every pair, so no row is dropped for |F₁|.
