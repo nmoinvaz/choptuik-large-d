@@ -54,7 +54,7 @@ C1 = ["--num=mp", "--prec=128", "--order=32", "--tol=1e-28"]
 SCALES = ["--kv=0.125", "--kc=128"]
 MUTATIONS = {"sign": "sign", "eps": "eps:2.000001"}
 # steps of the pilots: mean step in |u| on row 21's arc, and its power law in |u| (proof/A_lemmas_M.md 6.2)
-STEP21, POWER, RATE = 0.93, 0.37, 15.3
+STEP21, POWER, RATE = 1.09, 0.37, 15.0
 LOCK = None
 POLL = float(os.environ.get("RUN_FULL_POLL", "5"))
 
