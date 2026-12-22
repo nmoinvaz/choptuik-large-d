@@ -2489,6 +2489,13 @@ on m = 60 to 3N/4. On the planted branch it returns 21.0 to 21.2 with an rms of 
 family an rms of 2.7 to 2.9. Forecast for p_1 to p_6 on 32 × 141: Re λ within 2 of the root's λ₄, and an rms of at most
 0.5.
 
+**Interim: 32 × 101 and 141, and a forecast for Δ** (03:50 UTC, before any 320-bit result on 32 × 121 or 161 was seen).
+Both roots converged. On 141, G_1 to G_4 are 0.49, 3.0, 1.1 and 2.3 times the forecast, the counts are 6 and 2 as
+forecast, and T1 to T5 meet the branch's bars between these two grids. The two Δ differ by 1.99×10⁻¹⁵, which is a
+truncation error divided by a small gain: with τ_N the root's max|F| on 241 points, τ_101 / G_1 = 7.6×10⁻¹⁶. The same
+ratio, with the geometric means of τ and G_1 for N = 121, gives |Δ_121 − Δ_141| ≈ 2×10⁻²² and |Δ_141 − Δ_161| ≈ 2×10⁻²⁹,
+each within a factor 100.
+
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
 Issue #424. Task agent of t5 on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the
