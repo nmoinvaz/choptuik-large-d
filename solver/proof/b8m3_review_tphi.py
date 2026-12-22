@@ -8,9 +8,9 @@ T_Phi = the largest modulus over the harmonics of that coefficient (b8m3_h8.py t
 terms are the only ones of that weight).  Also checked: the e^0 z^j part of Phi for j <= 4 equals 2 j times the inner series
 P_j (an independent recursion in z, from the model's e -> 0 limit, below), the matching Lemma F.3 asserts.
 
-    python3 b8m3_review_tphi.py [--mutate=A1001|nm1|xc]
+    python3 b8m3_review_tphi.py [--mutate=A1001|xc]
     prints T_Phi, its harmonics, the inner-series check; exit 0 iff T_Phi agrees with 181.395 to 1e-4 relative and the matching holds
-    --mutate=A1001  A x 1.001 (T_Phi must move by more than 1e-4);  nm1: n instead of n - 1 in the model (rho_b's (1 - e) -> 1);
+    --mutate=A1001  A x 1.001 (T_Phi must move by more than 1e-4);
     --mutate=xc  drop [x c' P] from Phi: T_Phi must change
 """
 import os

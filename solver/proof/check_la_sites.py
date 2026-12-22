@@ -186,6 +186,10 @@ DD364G = ("double-precision numerics of #364 (B8's bootstrap and its kernel gain
           "their norms at sample points, a 4 x 4 eigenvalue problem and a 6 x 6 determinant check; scipy's Nelder-Mead searches weights; "
           "numerical evidence, certifies nothing, and writes CSVs of its own numbers into solver/proof/data")
 EXEMPT[("b8_gain.py", None)] = DD364G
+DD364R = ("double-precision numerics of the review of #364 (proof/B8_M3_review.md): scipy's Radau integrates the original ODEs, numpy and math "
+          "evaluate a few sample points and a 4 x 4 solve, mpmath powers a 50-digit value; numerical evidence, certifies nothing, "
+          "prints and writes only a CSV of its own ratios into solver/proof/data")
+EXEMPT.update({(f, None): DD364R for f in ("b8m3_review_direct.py", "b8m3_review_ode.py", "b8m3_review_eta.py", "b8m3_review_kernel.py")})
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})

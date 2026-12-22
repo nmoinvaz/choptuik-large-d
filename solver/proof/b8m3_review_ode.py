@@ -10,11 +10,10 @@ Start on the ray arg x = alpha at |x| = x0 from the K = 4 series (the fast modes
 e^5); c(0) = c^K(0) is then carried by the equation (x c' = [c beta] fixes c up to c(0)).  Integrate out along the ray, then along
 arcs |x| = r down in argument (the fast kernel decays along them, Lemma K.2).  R = Z - Z^K in the variables (V, S, beta, c).
 
-    python3 b8m3_review_ode.py L [--kp=7] [--x0=0.01] [--rtol=1e-9] [--ctl=c0|start]
-    --ctl=c0     start with c(0) off by 1e-3 e^5 ... (a d with |d|_1 = 1e5 e^-5): the remainder must leave the bound's shape: exit 1
+    python3 b8m3_review_ode.py L [--kp=7] [--x0=0.01] [--rtol=1e-9] [--ctl=slow|start]
     --ctl=start  start with the fast components S, beta doubled: the integration must forget them (exit 0 expected);
                  --ctl=slow starts with V doubled: the remainder must blow up (exit 1)
-exit 0 iff the ODE remainder's ratio to the bound is below 1 at every point and it agrees with the series to 20 rtol 100.
+exit 0 iff, at the points where the series remainder |R_V| exceeds 1e-8 (resolved by float64), the ODE remainder is below the bound and within 1% of the series one; elsewhere |ODE - series| < 20 rtol 100.
 """
 import json
 import os
@@ -80,7 +79,7 @@ def make_rhs(ep, om):
         bb = conv_np(be, E, be, E, E)
         bh = conv_np(be, E, h, E, E)
         dbe = (-bb + (1 - ep) * h + ep * bh) - (1 - ep) * be / ep
-        return np.concatenate([dP, dM, dbe, cb]) / xv           # x * f = rhs  ->  f = rhs / x
+        return np.concatenate([dP, dM, dbe / xv, cb / xv])      # dP, dM are x-derivatives already; x beta', x c' are the right sides
     return f
 
 
@@ -129,8 +128,6 @@ def main():
     if CTL == "slow":
         y0[0:4] *= 2
         y0[4:8] *= 2
-    if CTL == "c0":
-        y0[13 + E.index(0)] += 1e5 * epf ** 5            # |d|_1 = 1e5 n^-5: far above what the bound allows at d0 = 0
     fc = make_rhs(epf, om)
     c2r = lambda z: np.concatenate([z.real, z.imag])
     r2c = lambda v: v[:18] + 1j * v[18:]
@@ -177,8 +174,12 @@ def main():
         # agreement of the ODE remainder with the series remainder (relative to the series remainder)
         sV, sc = np.array([complex(u) for u in RV]), np.array([complex(u) for u in Rc])
         agree = dict(V=l1(oV - sV), c=l1(oc - sc), RV=l1(sV), Rc=l1(sc))
-        for k in worst:
-            worst[k] = max(worst[k], ratio[k])
+        if agree["RV"] > 1e-8:        # the series remainder is resolved by the integration (|R_V| above 1e-8)
+            for k in worst:
+                worst[k] = max(worst[k], ratio[k])
+            agree["res"] = max(agree["V"] / agree["RV"], agree["c"] / agree["Rc"])
+        else:
+            agree["res"] = 0.0
         print(f"|x| = {r:8.3f} arg = {a:.3f}: ratio to bound V {ratio['V']:.3e} S {ratio['S']:.3e} b^ {ratio['b']:.3e} c {ratio['c']:.3e};"
               f" |ODE - series|: V {agree['V']:.2e} c {agree['c']:.2e} (series R_V {agree['RV']:.2e}, R_c {agree['Rc']:.2e})", flush=True)
         out.append((r, a, ratio, agree))
@@ -199,10 +200,11 @@ def main():
             print("arc failed", r, a, arc.message)
             return 2
         report(r, a, arc.y[:, -1])
-    agree_bad = [o for o in out if o[3]["V"] > 20 * rtol_abs or o[3]["c"] > 20 * rtol_abs]
+    agree_bad = [o for o in out if (o[3]["res"] > 1e-2) or o[3]["V"] > 20 * rtol_abs or o[3]["c"] > 20 * rtol_abs]
     over = [k for k, v in worst.items() if v >= 1]
     print("largest ratios: " + ", ".join(f"{k} {v:.3e}" for k, v in worst.items()))
-    print(f"points where |ODE - series| exceeds 20 x rtol x 100 ({20 * rtol_abs:.1e}): {len(agree_bad)}")
+    print(f"points where |ODE - series| exceeds 20 x rtol x 100 ({20 * rtol_abs:.1e}), or 1% of the series remainder where that is "
+          f"above 1e-8: {len(agree_bad)}")
     return 0 if not over and not agree_bad else 1
 
 

@@ -9,6 +9,8 @@ b8_gain.py are not used), the decoupled beta remainder R^_beta = R_beta - q R_S 
 arg x = alpha and arcs |x| = r, 0 <= arg x <= alpha, in the arc domain |x| <= n^0.3 minus |x - 1| < delta/2.
 
     python3 b8m3_review_direct.py L,L,... [--h=json] [--kp=9] [--ctl=NAME] [--csv=out.csv]
+    data/b8m3_review_direct.csv: `python3 b8m3_review_direct.py 15,20 --kp=9 --csv=data/b8m3_review_direct.csv`, then the rows of
+    `... 30,50,70 --kp=6 --csv=...` appended without their header (53 points per ln n)
     --h=FILE   a b8m3_scan_*.json record list (default b8m3_scan_K4_arc_zero.json: the box `zero`, closing h of each L)
     --ctl=hdiv    divide every h by 2 / (the largest ratio found): that ratio is then 2 (exit 1)
     --ctl=weight  weights rho^6 for rho^5 (the note's own control of B8_constants.md 9): must fail
