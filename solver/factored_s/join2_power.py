@@ -617,8 +617,13 @@ def follow(eval_, L, y, s, tau, h, step0, y0, F0, tolc, o, log, out, final, jm):
         x = xp.copy()
         ok = False
         nH_prev = None
-        for it in range(30):
-            G, _ = eval_(x[:L], jac=False)
+        newton_corr = o.get("corr") == "newton"
+        for it in range(8 if newton_corr else 30):
+            if newton_corr:
+                G, Jx = eval_(x[:L])
+                Ainv = jm.solve_mat(bordered(Jx, tau), np.eye(L + 1, dtype=object) * mpfr(1) + jm.zeros(L + 1, L + 1))
+            else:
+                G, _ = eval_(x[:L], jac=False)
             H = G - (1 - x[L]) * F0
             nH = jm.maxabs(H)
             cons = sum(tau[i] * (x[i] - xp[i]) for i in range(L + 1))
@@ -668,14 +673,17 @@ def follow(eval_, L, y, s, tau, h, step0, y0, F0, tolc, o, log, out, final, jm):
             step, rec["s"], float(h), float(tnew[L]), rec["ymax"], its, float(nH), rec["seconds"]))
         tau_prev, h_prev = tau, h
         tau, ds_prev = tnew, tnew[L]
-        h = h * (mpfr("1.6") if its <= 14 else (mpfr("0.6") if its >= 24 else 1))
+        if newton_corr:
+            h = h * (mpfr("3") if its <= 4 else (mpfr("0.5") if its >= 7 else 1))
+        else:
+            h = h * (mpfr("1.6") if its <= 14 else (mpfr("0.6") if its >= 24 else 1))
         if h > mpfr(o.get("hmax", "1e6")):
             h = mpfr(o.get("hmax", "1e6"))
         if step % 3 == 0:
             json.dump(dict(y=[mp.nstr(jm.to_mp(v), 100) for v in y], s=mp.nstr(jm.to_mp(s), 100), tau=[mp.nstr(jm.to_mp(v), 100) for v in tau],
                            y0=[mp.nstr(jm.to_mp(v), 100) for v in y0], F0s=[mp.nstr(jm.to_mp(v), 100) for v in F0], h=mp.nstr(jm.to_mp(h), 20),
                            step=step), open(out + "_ckpt.json", "w"))
-        if s > mpfr("0.98"):
+        if s > mpfr("0.98") and not o.get("nofinal"):
             res = final(y, s)
             if res is not None:
                 result = res
