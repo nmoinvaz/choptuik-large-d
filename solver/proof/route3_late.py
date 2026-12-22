@@ -39,9 +39,9 @@ THE STAGES (each a bound of |rest_j|; S = sum over j0 <= j < J, j0 = max(2 nu, 1
   L1   |rho_{j+1}| Lam_nu / j^2                   R1
   L1x  |rho_{j+1}| Sbar_j with xi = X_m           the same envelope, exact sums in place of the sup constants Theta (the loss of the closed form)
   L2   |rho_{j+1}| Sbar_j with xi = a_m + E_m / (l+1)        R1 + R2
-  L2e  as L2 with y_m exact for l < L1 (L1 = 4)               R1 + R2, an envelope that keeps the table's first coefficients
-  L3   as L2 with the phased leading lapse       R1 + R2 + R3
-  L3e  as L2e with the phased leading lapse
+  L2e  as L2 with |u_m| exact for l < L1 = 16, E_inf beyond   R1 + R2, an envelope that keeps the table first coefficients
+  L3   as L2 with the q-products phased (2b)     R1 + R2 + R3 as stated
+  L3e  as L2e with the phased end terms x_{a,0} q_b + q_a x_{b,0} (2b)
   TRUE sum_j |rest_j| and sum_j |DR_j / K_nu| from the tables
 Units (c(S) = S (j0 - 1) / U, U per unit, so c is the constant of S <= c U / (j0 - 1), the sum of C U / j^2 over j >= j0):
   late    U = nu Xlate_{nu-2}                      the task's unit (10.10.5)
@@ -62,9 +62,17 @@ RULES (written before any envelope, majorant or ladder was computed on the real 
  1. Valid before small (gating). Every stage's bound must be at least the exact value it bounds, at every nu = 3, 5, .., 11 and every j0 <= j <= 800
     (or every l, i for the sequences): |x_{m,l}| <= xi_m(l) t_l; |g^{(k)}_i| <= ghat_k(i) t_{i-1}; |s_{m,l}| <= shat_m(l) t_l; |rest_j| <=
     |rho_{j+1}| Sbar_j. A violation is |actual| > bound (1 + 1e-9) + 1e-300. The closed form B8+ is checked against the tables at all i.
- 2. The late amplitude is exact. a_m = |q_m|, q_1 = -i, Q = q_1 eps e^P, P_k = 2 g^{(k)}_1 / (i k w) (g_1 = F^2/2, P_k = F^2_k / (i k w)); q_m must
-    equal the late u_m(J) to 1e-3 relative (the O(1/l) of u_m at l = 800). E_m is converged if its max over l <= J/2 is at least 0.97 of the max over l <= J;
-    otherwise the two-part form is not the table's shape at that m and the stage using it is flagged, not read.
+ 2. The late amplitude is exact. a_m = |q_m|, q_1 = -i, Q = q_1 eps e^P, P_k = 2 g^{(k)}_1 / (i k w) (g_1 = F^2/2, P_k = F^2_k / (i k w)). Test: the Richardson
+    extrapolation u_m(l) = q + c / (l + 1) from l = 400 and 800, (801 u(800) - 401 u(400)) / 400, equals q_m to 1e-4 relative. (This rule first asked
+    u_m(J) = q_m to 1e-3 relative. The first look at the tables, before any stage was computed, showed that u_m(J) differs from q_m by 0.27, 1.0, 2.0, 3.2, 4.5
+    percent at m = 3..11, which is the 1/l term (l+1)|u - q| -> E_inf = 0.069, 4.9e-3, 1.7e-4, 4.2e-6, so the rule tested the wrong estimator. Changed here.)
+    The shape of the tables, seen in that look: (l+1)|u_m(l) - q_m| has a bump at l = 3..9, 4 to 130 times its late value E_inf, and |u_m(0)| is 0.26 to 0.03 of
+    |q_m|. A pure two-part E (the max, at the bump) is then far above the table at l = 0, which the lapse's end terms read. So the envelope is also tried with
+    the first L1 = 16 coefficients exact (|u_m(l)| for l < L1) and E_inf, the max of (l+1)|u - q| over l >= L1, beyond. E is converged (rule: the max over
+    l <= J/2 is at least 0.97 of the max over l <= J); otherwise the stage is flagged, not read.
+ 2b. R3 as the task states it (the q-products phased, y_m = x_m - q_m T^1 in absolute values) puts sum |q||q'| against |sum q q'| (T^1 * T^1)_n. The tables show
+    that the leading part of (x_a * x_b)_n at large n is (x_{a,0} q_b + q_a x_{b,0}) T^1_n, with x_{a,0} = u_a(0) 0.03 to 0.26 of q_a, not q_a q_b (T * T)_n,
+    so the q-split adds cancelling pieces. Both are run: L3 (literal) and L3e (the phased end terms, exact x_{m,0} and q_m, absolute values for the rest).
  3. Weighted Lemma C (gating, arb): for n <= 3000, C0 <= tau, C1 <= c1, C2 <= c2/(n+1), N_01 = 2 N_00/i; sharper sups are printed (evaluated, not proved).
  4. Per-step factors are read at nu = 7, 9, 11 from the table of c(S); the verdict compares each with 4.36 and says which stage first passes.
     Passes = every one of the three steps is at most 4.36. A trend beyond nu = 11 is read from the last two steps and from the exact weight
