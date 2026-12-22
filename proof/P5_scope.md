@@ -957,6 +957,10 @@ numbers in `solver/inner_stokes/data/complex_amp_jac_*.csv` and `complex_amp_mp.
   radius 0.35 around x = 7.61 − 7.61i (f = 0.8, 16 steps) returns to its start to 2.5×10⁻¹⁴: no branch point of odd
   order inside. The "root moves by 7 for 1×10⁻⁴ of r₁" of 7.9.3 item 3 is this crossing (`rho` command, column
   `dz_per_dr1_1e-4`).
+- **Past that stall the root does not depend on the arc's radius.** At |x| = 10.70, 11.61 and 11.90 on the ray, the
+  Newton step from the recorded root is at most 1.3×10⁻⁹ of it for f = 0.6, 0.7, 0.8 and 0.9, and 3 to 5 % for f = 1
+  (`arcs` command, `complex_amp_jac_arcs.csv`; asking f = 1 to agree too exits 1). So the singularity lies between 0.9
+  r₁ and r₁, and no other one lies between 0.6 and 0.9.
 - **Arc at arg 0.47 (10.72 + 5.40i): the basin, passed.** The arc's residual does not depend on f (identical at 1.0 to
   0.6). The exact Jacobian and a Hermite predictor (du/dx from the exact ∂F/∂x) pass arg 0.466 and go on to 10.12 +
   6.45i (arg 0.565, |S₁| = 1.9×10⁵, ρ ≤ 4.5×10⁻⁹), at 0.01 to 0.25 in |x| a point and then at 0.01 to 0.06 (1.5 to 3
