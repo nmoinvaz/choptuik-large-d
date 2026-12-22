@@ -378,6 +378,17 @@ class V:
         return complex(math.cos(self.ph - o.ph), math.sin(self.ph - o.ph)) * math.exp(max(-700.0, min(700.0, self.lm - o.lm)))
 
 
+def detx(Y, prec):
+    """det of an acb_mat with exact entries, at the precision that leaves a ball clear of zero"""
+    for mult in (1, 2, 4, 8):
+        ctx.prec = prec * mult
+        d = Y.det()
+        if d.rel_accuracy_bits() > 20 or mult == 8:
+            ctx.prec = prec
+            return d
+    ctx.prec = prec
+
+
 def conj_acb(z):
     return z.conjugate()
 
@@ -391,10 +402,13 @@ class GrowthMP:
         self.xs = [str(v) for v in (xs if xs is not None else x)]
         self.M, self.xi1, self.prec, self.p, self.r0, self.margin = M, xi1, prec, p, r0, margin
         self.parity, self.mutate, self.round_start = parity, mutate, round_start
-        self.log, self.cache, self.plant = [], {}, None
+        self.log, self.cache, self.plant, self.Acache = [], {}, None, {}
 
-    def A(self, lam, mj_cache=None):
+    def A(self, lam):
         """the matrix D+[e_j, lam] over (nus, j) at xi1 (nb x nb acb_mat), and the run's stats"""
+        key = (float(lam.real), float(lam.imag))
+        if key in self.Acache:
+            return self.Acache[key]
         ctx.prec = self.prec
         g = self.g
         mj = MPJets(self.M, self.xs, g.nus, self.parity)
@@ -404,7 +418,8 @@ class GrowthMP:
         K = len(cols)
         out = [mj.D_at(flat, c, K, nu) for nu in g.nus for c in range(K)]
         self.mj = mj
-        return acb_mat(K, K, out), st
+        self.Acache[key] = (acb_mat(K, K, out), st)
+        return self.Acache[key]
 
     def S(self, lam):
         """the demixed, scaled S(lam) (acb_mat) and its stats; lam a complex"""
@@ -440,7 +455,7 @@ class GrowthMP:
                 v.z = None
             else:
                 Y, A1, J, st = self.S(lam)
-                v = V(Y.det())
+                v = V(detx(Y, self.prec))
                 self.log.append((key, v.lm, v.ph, st.get("sec_total")))
             if self.plant is not None:
                 pl = complex(*self.plant)
@@ -495,7 +510,7 @@ def smeas(M):
                 Ym[i, j] = mpm.mpc(mpm.mpf(Y[i, j].real.str(40, radius=False)), mpm.mpf(Y[i, j].imag.str(40, radius=False)))
         sv = mpm.svd_c(Ym, compute_uv=False)
         svf = sorted([float(v) for v in sv], reverse=True)
-        det = Y.det()
+        det = detx(Y, gm.prec)
         colnorm = 1.0
         for j in range(n):
             colnorm *= math.sqrt(sum(float(abs(Y[i, j])) ** 2 for i in range(n)))
