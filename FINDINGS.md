@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 463 result · 70 negative · 95 correction · 7 retraction · 41 superseded
+58 discovery · 464 result · 70 negative · 95 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f818"></a>F818 | 2026-12-22 | 138 of the 204 npz, log and jsonl files added after 2026-10-27 (477 kB) moved to I1318-moved/ of the raw-data repository, each copy equal to its file by sha256. 66 stay because CI or a script reads them, and 1993 older ones stay. The Lint workflow and the pre-push hook now fail on a tracked file of these types that data/raw_type_allow.csv does not list. | measured | numerics method | [#1318](https://github.com/nmoinvaz/choptuik-large-d/issues/1318) |
 | <a id="f817"></a>F817 | 2026-12-22 | γ(D) is one Chebyshev series on the cut variable of Δ's formula with γ(∞) = 1/2 imposed: it fits 155 values from D 3.0076 to 2000, and 13 predictions made without their readings all fell inside their spread over fit choices, down to D 3.00703125 (miss 1.3e-9). It does not determine γ(3): planted truths that are 0 there are read as 0.015 and 0.069, and the real fit reads 0.068. | numerical evidence | gamma | [#1207](https://github.com/nmoinvaz/choptuik-large-d/issues/1207) |
 | <a id="f816"></a>F816 | 2026-12-22 | An independent script (hp/nec_angle.py) reproduces the angle of the null-energy-condition lines at D 3.04315, 4, 8, 250 and 1000 from the stored states: within 4.3e-10 of F364's table, and 1.1e-9 (D 4) and 1.7e-13 (D 1000) from 2 arccot(D-1). At D 3.04315 and 3.5 the difference is 1.5 and 2.4 times the node-drop error, not the resolution change. | numerical evidence | Delta(D) large D | [#1319](https://github.com/nmoinvaz/choptuik-large-d/issues/1319) [#1150](https://github.com/nmoinvaz/choptuik-large-d/issues/1150) |
 | <a id="f815"></a>F815 | 2026-12-22 | Form S's slaving solve L(B-1) = q: the L2 norm of its inverse is at most 1/(n-1+q_min), and so is the sup norm of the continuous inverse; explicit bounds hold on dB and d2B in p, m, c. It needs only q_min > -(n-1); nine states at D 250-32000 have q_min >= -4.8e-6. Proved by hand, not reviewed. The collocation matrix's own sup norm is 1.72/(n-1) at D 250. | proved | numerics method | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
