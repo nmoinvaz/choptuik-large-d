@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 465 result · 70 negative · 95 correction · 7 retraction · 41 superseded
+58 discovery · 466 result · 70 negative · 95 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f820"></a>F820 | 2026-12-22 | A second reading of form S's slaving bound, with its own code, confirms its four lemmas (784 L2, 70 sup, 59 strip, 240 l1 and 24 derivative cases, n-1 from 1 to 1e4). One remark was false: the slaved B is positive if and only if n-1 + mean(q) > 0. No route to Corollary C is within reach: the near-null directions have no bound uniform in D. | proved | numerics method | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f819"></a>F819 | 2026-12-22 | An independent review of Lemma D' for Lemmas LC and J at the fixed radius 0.6/73.89 finds every step right: (H-J) holds at ln n0 = 45. B5(1) with the (H8) data is certified at 45 too, once the a priori radius of the state cells is 1e6 and not 1e12. Theorem B(1)'s threshold stays e^89.75: B7 sets it. The reader of a Lemma LC record now refuses one with no contraction or a smaller box. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f818"></a>F818 | 2026-12-22 | 138 of the 204 npz, log and jsonl files added after 2026-10-27 (477 kB) moved to I1318-moved/ of the raw-data repository, each copy equal to its file by sha256. 66 stay because CI or a script reads them, and 1993 older ones stay. The Lint workflow and the pre-push hook now fail on a tracked file of these types that data/raw_type_allow.csv does not list. | measured | numerics method | [#1318](https://github.com/nmoinvaz/choptuik-large-d/issues/1318) |
 | <a id="f817"></a>F817 | 2026-12-22 | γ(D) is one Chebyshev series on the cut variable of Δ's formula with γ(∞) = 1/2 imposed: it fits 155 values from D 3.0076 to 2000, and 13 predictions made without their readings all fell inside their spread over fit choices, down to D 3.00703125 (miss 1.3e-9). It does not determine γ(3): planted truths that are 0 there are read as 0.015 and 0.069, and the real fit reads 0.068. | numerical evidence | gamma | [#1207](https://github.com/nmoinvaz/choptuik-large-d/issues/1207) |
