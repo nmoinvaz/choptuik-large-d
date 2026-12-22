@@ -1451,10 +1451,11 @@ Both runs enclose the same solutions, so a component whose two intervals are dis
 |---|---|---|---|---|---|
 | row 21 (\|u\| = 45.54), all 14 discs | 14 | 14 | 0 | 0 | 1.76 |
 | row 0 (\|u\| = 528), its first 4 discs | 4 | 4 | 0 | 0 | 1.00 |
-| the ray, \|u\| = 528 to 501.36 | 1 | 1 | 0 | 0 | 1.02 |
+| the ray, \|u\| = 528 to 501.36 (unscaled) | 1 | 1 | 0 | 0 | 1.02 |
+| the ray, \|u\| = 54.42 to 45.54 | 1 | 1 | 0 | 0 | 1.005 |
 
-The ray's leg ran without scaling. Row 21 and row 0 ran with V/8 and 128 c inside the integrator, as the full covering
-will. Unscaled, row 21 agrees at 3 of its 14 discs and only overlaps at 11, with ratios up to 139.
+All but the first leg of the ray ran with V/8 and 128 c inside the integrator, the settings meant for the whole covering.
+Unscaled, row 21 agrees at 3 of its 14 discs and only overlaps at 11, with ratios up to 139.
 
 *A miss at M = 5, and its cause.* Row 17 of 6b₁(5) (|u| = 23.46, 128 bits, order 28, tolerance 10⁻²⁴), started from
 the stored set, first agreed at only 1 of its 10 discs. All 390 components overlapped, with ratios of radii up to 92.
@@ -1469,16 +1470,27 @@ would be at most 3.2×10⁻⁵ of the parameter spread in every component, over 
 part is the longest, this was run: the ray's last leg and the row's first disc from CAPD's own saved set agree, with
 ratios of at most 1.005, and the saved set, loaded and saved again, is unchanged.
 
-On the first leg of the box path (|ξ| = 0.0545 to 0.056), over the box p̂ + T X′ with half-widths 10⁻²⁰ in A and ω and
-10⁻²⁶ to 10⁻²⁸ in the outer coordinates, the 51 components of y and the 408 of dy/dx overlap the enclosures that step
-(i)'s second implementation gives at |ξ| = 0.056 by a contraction of its own.
+*The box path.* CAPD's box p̂ + T X′ is not the stored certificate's box p̂ + T X. Both have the same center and the
+same chart, and X′ lies inside X:
 
-The method for the whole box path was tested where the zero is known. At M = 3 CAPD's flows from |ξ| = 0.0741 to
-ξ₁ = 0.3, the center at 128 bits and the derivatives over X′ = [−10⁻¹⁶, 10⁻¹⁶]² × [−10⁻²², 10⁻²²]², pass the Krawczyk
-test of `box_test.py`: exactly one zero in p̂ + T X′ (**certified**, trusting CAPD, `capd_flow.cpp`,
-`fixed_point_M_b.py` and `box_test.py`; not reviewed). X′ lies inside the stored certificate's X = [−10⁻⁸, 10⁻⁸]² ×
-[−10⁻¹³, 10⁻¹³]², in the same chart, so this proves again that a zero exists there and that J is non-singular on X′. It
-does not prove again that the zero is the only one in X. The state and the first derivatives at p̂ overlap the stored
+| half-widths | A, ω | B₃, C₃ | B₅, C₅ | B₇, C₇ |
+|---|---|---|---|---|
+| M = 7, stored X | 10⁻¹⁵ | 10⁻³⁰ | 10⁻³² | 10⁻³³ |
+| M = 7, CAPD's X′ | 10⁻²⁸ | 10⁻³⁴ | 10⁻³⁵ | 10⁻³⁶ |
+| M = 3, stored X | 10⁻⁸ | 10⁻¹³ | | |
+| M = 3, CAPD's X′ | 10⁻¹⁶ | 10⁻²² | | |
+
+A Krawczyk test over X′ can prove that J is non-singular on X′ and that p̂ + T X′ holds exactly one zero. Uniqueness
+in X rests on the stored certificate alone.
+
+At M = 7 only the first leg has run (|ξ| = 0.0545 to 0.056; center at 192 bits, derivatives over X′ at 128 bits). The
+51 components of y and the 408 of dy/dx overlap the enclosures that step (i)'s second implementation gives at |ξ| =
+0.056 by a contraction of its own. This proves nothing yet about a zero.
+
+At M = 3, where the zero is known, the whole path ran from |ξ| = 0.0741 to ξ₁ = 0.3, the center and the derivatives at
+128 bits. The Krawczyk test of `box_test.py` passes: there is a zero in p̂ + T X′, exactly one, and J is non-singular
+on X′ (**certified**, trusting CAPD, `capd_flow.cpp`, `fixed_point_M_b.py` and `box_test.py`; not reviewed).
+Uniqueness in X rests on the stored certificate alone. The state and the first derivatives at p̂ overlap the stored
 run's in all 135 components.
 
 Controls that must fail, and did: the sign of [[C E] P] flipped, and the 2 of (2 + s) Q changed to 2.000001, each
@@ -1487,6 +1499,14 @@ one stored number shifted by its own size (exit 3); one interval widened by 10�
 
 Double precision is not enough at M = 7. Row 21 then overlaps at all 14 discs and agrees at one, with radii up to 2166
 times the stored ones, and the center of the box path ends at ξ₁ = 0.15 with radius 0.54.
+
+Reproduce, from `solver/proof/capd_flow/` with the raw-data repository cloned beside this one (it judges the stored
+output of row 21 again and exits 0; `build.sh` builds the integrator, `run_full.py` runs the covering and the box path):
+
+```
+R=../../../../choptuik-large-d-raw
+python3 run_full.py replay $R/I360-win2/m7_cert015/cover/lemma6b1_runs_M7_cert015 21 $R/I360-mac-capd/m7/row21_mp_k.log
+```
 
 **Open items.**
 - The box runs and the covering's flows have run on one machine only. A second integrator has repeated the parts in the

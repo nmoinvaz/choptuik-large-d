@@ -12,6 +12,9 @@ python-flint and no code of the certificate.
         the Krawczyk test of J(x) = 0 on X': K = -Y J(0) + (1 - Y J'(X')) X' in the interior of X', with
         J_nu = P_nu - conj(P_-nu) at the real end point (xi_1 J is the certificate's g). If it passes, J has exactly one
         zero in p^ + T X', and J' is non-singular there
+    box_test.py inside <chart.json> <box2.json> [--mutate=wide]
+        whether p^ + T X' lies in the stored certificate's box, the image of X under p^ + C x + Gamma[x, x] / 2. "zero"
+        then proves again that a zero exists there, not that X has only one. --mutate=wide: x_0 up to 10 times X's
 Exit 0 if the test gives what is expected, 3 otherwise.
 """
 import json
@@ -175,9 +178,31 @@ def zero(point, c1, tag, chart):
     return 0 if ok else 3
 
 
+def inside(chart, ref):
+    ch, d = F.load(chart), F.load(ref)
+    X1, X = [Fraction(v) for v in ch["X"]], [Fraction(d["h"])] * 2 + [Fraction(w) for w in d["w"] for _ in range(2)]
+    if opt("mutate") == "wide":
+        X1[0] = 10 * X[0]
+    ok = ch["p"] == d["p"]
+    print(f"the same centre: {ok}")
+    for i in range(len(X)):
+        size = X1[i]
+        if i >= 2:
+            T, C, G = (r[i - 2] for r in (ch["T"][2:], d["C"], d["Gamma"]))
+            size += sum(max(map(abs, S.iadd((Fraction(a),) * 2, neg(S.arb_str(b))))) * h for a, b, h in zip(T, C, X1))
+            g = [max(map(abs, S.arb_str(v))) for v in G]
+            size += (g[0] * X1[0] ** 2 + 2 * g[1] * X1[0] * X1[1] + g[2] * X1[1] ** 2) / 2
+        good = size < X[i]
+        ok = ok and good
+        print(f"  x_{i}: X' reaches {float(size):.4e} in the stored chart, X {float(X[i]):.0e}: "
+              f"{'inside' if good else 'NOT inside'}")
+    print(f"X' IN X: {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 3
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    cmd = {"at": (at, 3), "end": (end, 4), "zero": (zero, 4)}.get(args[0] if args else "")
+    cmd = {"at": (at, 3), "end": (end, 4), "zero": (zero, 4), "inside": (inside, 2)}.get(args[0] if args else "")
     if not cmd or len(args) != cmd[1] + 1:
         print(__doc__)
         return 2
