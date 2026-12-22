@@ -475,7 +475,8 @@ def run_measure(o):
                 ja = max(mv)
                 row = dict(border=bkey, field=f, comp=i, order=k, colnorm_R=nrm[0].str(4, radius=False),
                            **{"colnorm_%s" % r.str(2, radius=False): n_.str(4, radius=False) for r, n_ in zip(rhos, nrm[1:])},
-                           join_rho_z=(jz / rhos[-1] ** k).str(4, radius=False), join_rho_all=(ja / rhos[-1] ** k).str(4, radius=False),
+                           **{"join_z_%s" % r.str(2, radius=False): (jz / r ** k).str(4, radius=False) for r in rhos},
+                           **{"join_all_%s" % r.str(2, radius=False): (ja / r ** k).str(4, radius=False) for r in rhos},
                            nY=nY.str(4, radius=False))
                 same = True
                 if ref is not None and bkey == "none":
@@ -525,6 +526,72 @@ def run_newton(o):
     return 0 if conv_ok else 1
 
 
+# ---------------------------------------------------------------- where the growth sits
+
+def run_profile(o):
+    """the response of the recurrence to one unit impulse (field:comp:order) as a function of the order q, max over the four fields
+    and the samples, and the product of ||L_q^-1||_2 along the orders after the impulse (--border as in --measure)"""
+    K.setprec(int(o.get("bits", 1700)))
+    z0, _ = K.load_z(o["state"])
+    Jn = K.make_join(o, "", tail=False)
+    M = Jn.M
+    ser = series_values(Jn, z0)
+    border = make_border(Jn, z0, parse_border(o.get("border", "none")), "", ser)
+    base, bser = hor_rows(Jn, z0, border)
+    eps = arb(10) ** -200
+    rows = []
+    for imp in o["impulses"].split(","):
+        f, i, k = imp.split(":")
+        i, k = int(i), int(k)
+        inj = {g: np.full((Jn.ks + 4, M), arb(0), dtype=object) for g in ("Q", "P", "c", "X")}
+        inj[f][k, i] = eps
+        v1, s1 = hor_rows(Jn, z0, border, inj)
+        prod = 1.0
+        for q in range(Jn.ks + 1):
+            mag = max(abs((s1[g].v[q, m] - bser[g].v[q, m]).mid() / eps).upper() for g in "UVcX" for m in range(M))
+            if q >= k and q < 400:
+                Lq = Lk_float(Jn, z0, q, ser)
+                prod *= np.linalg.norm(np.linalg.inv(Lq), 2)
+            rows.append(dict(border=o.get("border", "none"), impulse=imp, q=q, resp=mag.str(4, radius=False), resp_rho54=(mag * arb("0.54") ** q).str(4, radius=False),
+                             prod_Linv="%.4e" % prod))
+    with open(o["csv"], "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    return 0
+
+
+def run_diag(o):
+    """conditioning of L_q (float64 midpoints) for q = 0..qmax at the stored point: singular values, kappa, ||L^-1||_2, and ||D L^-1 D^-1||_2
+    at the best positive diagonal D (Nelder-Mead on the logs), with cumulative products from --from"""
+    from scipy.optimize import minimize
+    K.setprec(int(o.get("bits", 1700)))
+    z0, _ = K.load_z(o["state"])
+    Jn = K.make_join(o, "", tail=False)
+    ser = series_values(Jn, z0)
+    q0 = int(o.get("from", 12))
+    rows, p1, p2 = [], 1.0, 1.0
+    for q in range(0, int(o.get("qmax", 40)) + 1):
+        Lq = Lk_float(Jn, z0, q, ser)
+        Li = np.linalg.inv(Lq)
+        sv = np.linalg.svd(Lq, compute_uv=False)
+        fun = lambda t: np.linalg.norm(np.diag(np.exp(t[:3])).dot(Li).dot(np.diag(np.exp(-t[:3]))), 2)
+        best = min((minimize(fun, x0, method="Nelder-Mead", options=dict(xatol=1e-6, fatol=1e-12)).fun for x0 in (np.zeros(3), np.array([1., 0, -1]), np.array([-1., 0, 1]))))
+        best = min(best, fun(np.zeros(3)))
+        if q >= q0:
+            p1 *= np.linalg.norm(Li, 2)
+            p2 *= best
+        rows.append(dict(q=q, smin="%.4e" % sv[-1], smax="%.4e" % sv[0], kappa="%.4e" % (sv[0] / sv[-1]), Linv="%.4e" % np.linalg.norm(Li, 2),
+                         Linv_diag="%.4e" % best, prod_Linv="%.4e" % p1, prod_Linv_diag="%.4e" % p2))
+    with open(o["csv"], "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    for r in rows:
+        print(r, flush=True)
+    return 0
+
+
 def main(argv):
     o = K.opts(argv)
     if "check" in o:
@@ -533,6 +600,10 @@ def main(argv):
         return run_measure(o)
     if "newton" in o:
         return run_newton(o)
+    if "profile" in o:
+        return run_profile(o)
+    if "diag" in o:
+        return run_diag(o)
     print(__doc__)
     return 2
 
