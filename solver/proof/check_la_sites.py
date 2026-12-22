@@ -296,6 +296,12 @@ _funcs("entire_cert_omega.py", "mpmath mpf ** an integer (pure Python): the scan
 _funcs("entire_cert_omega.py", "python-flint's version string for the header", {"run": ["__import__()"]})
 _funcs("entire_cert_omega_probe.py", "python-flint's version string for the header", {"main": ["__import__()"]})
 _funcs("route3_tuned.py", "os.path through __import__ to set sys.path", {"<module>": ["__import__()"]})
+# route3_late.py (#361): float64 majorants of a proved inequality chain, not a certificate. Every bound carries the factor 1 + 1e-9 and its
+# weights t_l t_{n-l} / t_n come from cumulative logs (relative error below 1e-12), so a platform's ulp moves no verdict; the exact lapse,
+# rest and increments it compares with are acb balls
+EXEMPT[("route3_late.py", None)] = ("float64 majorants (numpy, math) of an inequality chain checked against acb balls: every bound carries the factor "
+    "1 + 1e-9 and the weights come from cumulative logs with relative error below 1e-12, so a platform's ulp moves no verdict; no ENTRY or step 5 "
+    "command runs it, and it is not a certificate")
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
 # the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits
