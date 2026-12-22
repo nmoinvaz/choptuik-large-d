@@ -45,6 +45,7 @@ R1 = 0.2
 RADII = (0.18, 0.2, 0.25)
 TOL = 3e-10
 JUMP = 3e-3          # largest accepted relative move of F_nu from its extrapolation
+FD_H, FD_CENTRAL = 1e-6, False   # step of the Jacobian's finite differences (relative to F_nu) and whether they are central
 FLOOR_RHO = 1e-6      # a Newton step that gains less than 2x below this relative residual ends the solve
 
 
@@ -204,10 +205,15 @@ class Tuner:
             """full 2 x 2 Jacobian by forward differences (the off-diagonal entries are not small at large |x|)"""
             J = np.zeros((2, 2), complex)
             for j in range(2):
-                h = 1e-6 * max(abs(p[j]), 1e-3)
+                h = FD_H * max(abs(p[j]), 1e-3)
                 dp = p.copy()
                 dp[j] += h
-                J[:, j] = (f(dp)[1] - F) / h
+                if FD_CENTRAL:
+                    dm = p.copy()
+                    dm[j] -= h
+                    J[:, j] = (f(dp)[1] - f(dm)[1]) / (2 * h)
+                else:
+                    J[:, j] = (f(dp)[1] - F) / h
             return J
         rho = lambda F, J, p: float(np.max(np.abs(F) / (np.abs(np.diag(J)) * np.abs(p))))
         Jd = self.Jd.get(nu)
