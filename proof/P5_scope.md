@@ -880,8 +880,8 @@ were found, in the order the runs met them.
    tolerance 10⁻¹² → 10⁻¹³; margin 12 → 16); the series length and start radius (r₀ = 0.0507, 200 terms) are the same as
    before it (`diag/switch_exp.log`). A Jacobian made at every point (`--fresh`) does not help at this point, at −6.09 −
    10.34i or at 7.7 − 7.7i (ρ at the first attempt 2×10⁻⁴, 4×10⁻², 0.45; after halving 8×10⁻⁴ and 3×10⁻²). A restart of
-   the −π/4 ray with steps of 0.03 in |x| (`--rdx=0.03`) fails at the first attempt as well (ρ 0.23). That two paths
-   stop at one point. Decided in 7.10: it is the basin, not a singular point (the exact Jacobian with a Hermite
+   the −π/4 ray with steps of 0.03 in |x| (`--rdx=0.03`) fails at the first attempt as well (ρ 0.23). Two paths
+   stop at this point. Decided in 7.10: it is the basin, not a singular point (the exact Jacobian with a Hermite
    predictor passes it, and a loop of radius 0.32 around it closes to 4×10⁻¹²). The stall of the ray at arg −π/4 (items
    2, 3) is another thing: a singularity of the lower lateral sum crossing the integration arc (7.10).
 5. **Rate.** Past the stall points a ray advances 0.02 to 0.05 in |x| a point at 20 to 50 s (K = 4 sectors 1, 3 beyond

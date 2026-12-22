@@ -846,7 +846,7 @@ if __name__ == "__main__":
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     VERB = "verbose" in opt
     ARC_FRAC = float(opt.get("arcfrac", 1.0))
-    RAW = os.path.expanduser(opt.get("raw", "~/raw363e/choptuik-large-d-raw/I363-r12-sprite"))
+    RAW = opt.get("raw", os.path.join(HERE, "..", "..", "..", "choptuik-large-d-raw", "I363-r12-sprite"))
     if pos[0] == "check":
         ok, rows = check(RAW)
         if not MUT:
