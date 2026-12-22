@@ -261,15 +261,19 @@ def ladder():
 
 
 class Cell:
-    """one (n_s, K) at one precision: the held-out fit (roles fit) and the final fit (every row)"""
+    """one (n_s, K) at one precision: the held-out fit (roles fit) and the final fit (every row). like= shares the bases and normal
+    matrices of another Cell of the same rows, n_s, K and bits, so that another right-hand side y is a solve"""
 
-    def __init__(self, rows, ns, K, bits, y=None):
+    def __init__(self, rows, ns, K, bits, y=None, like=None):
         self.rows, self.ns, self.K, self.bits = rows, ns, K, bits
         ctx.prec = bits
-        self.T = R.basis(rows, ns, K, bits)
+        if like is not None:
+            self.T, self.st, self.sf = like.T, like.st, like.sf
+        else:
+            self.T = R.basis(rows, ns, K, bits)
+            self.st = R.System(rows, self.T, idx(rows, ("fit",)), K, bits)
+            self.sf = R.System(rows, self.T, range(len(rows)), K, bits)
         self.y = y
-        self.st = R.System(rows, self.T, idx(rows, ("fit",)), K, bits)
-        self.sf = R.System(rows, self.T, range(len(rows)), K, bits)
         self.ok = True
         try:
             self.ct, self.cf = self.st.solve(y), self.sf.solve(y)
@@ -278,9 +282,9 @@ class Cell:
             self.ct = self.cf = None
             self.ok = False
 
-    def z(self, role):
+    def z(self, role, ct=None):
         ix = idx(self.rows, (role,))
-        r = self.st.resid(self.ct, ix, self.y)
+        r = self.st.resid(self.ct if ct is None else ct, ix, self.y)
         return r / np.sqrt(1 + self.st.pred_var(ix)), ix
 
     def stats(self, dinf_ref, E):
@@ -434,11 +438,10 @@ def plant_run(rows, kind, K, log=print, bits=1024):
     sj, _ = base.sf.formal()
     pd = plant_dinf(kind, bits)
     c0 = base.cf
-    sjt = base.st.formal()[0]
     out, nheld = [], 0
     for seed in PLANT_SEEDS:
         y = noisy(rows, y0, seed)
-        c = Cell(rows, -18.2, K, bits, y)
+        c = Cell(rows, -18.2, K, bits, y, like=base)
         st = c.stats(pd, E)
         fl, _ = rules(st, E, True)
         coef = max(abs(float(c.cf[j] - c0[j])) / sj[j] for j in range(K + 1))
@@ -446,14 +449,22 @@ def plant_run(rows, kind, K, log=print, bits=1024):
         held = fl["a"] and fl["b"] and fl["c"] and fl["d"] and fl["e"] and fl["f"]
         nheld += held
         out.append(dict(plant=kind, K=K, seed=seed, z_ho10=st["z_ho10"], z_ho4=st["z_ho4"], z_hod=st["z_hod"], max_r=st["max_r"], ddinf_over_E=st["ddinf"] / E,
-                        coef_max_sigma=coef, held=int(held), mutation=""))
+                        coef_max_sigma=coef, held=int(held), mutation="", fired=""))
         if seed == 1:
             for j in sorted({1, K // 2, K}):
-                cm = list(c.cf)
+                fired = ["coef"]                              # by construction: the move is 10 formal sigma
                 ctx.prec = bits
+                cm, ctm = list(c.cf), list(c.ct)
                 cm[j] = cm[j] + 10 * arb(sj[j])
-                r = c.sf.resid(cm, range(len(rows)), y)
-                fired = [name for name, v in (("coef", True), ("e", np.abs(r).max() > BAR), ("d", abs(float(c.sf.delta_inf(cm) - pd)) > E)) if v]
+                ctm[j] = ctm[j] + 10 * arb(sj[j])
+                for role, name in (("ho10", "a"), ("ho4", "b"), ("hod", "c")):
+                    z, _ = c.z(role, ctm)
+                    if np.abs(z).max() > BAR:
+                        fired.append(name)
+                if abs(float(c.sf.delta_inf(cm) - pd)) > E:
+                    fired.append("d")
+                if np.abs(c.sf.resid(cm, range(len(rows)), y)).max() > BAR:
+                    fired.append("e")
                 out.append(dict(plant=kind, K=K, seed=seed, mutation=f"c_{j} + 10 sigma_j", fired=" ".join(fired), held=0))
     for o in out:
         o["held_in_seeds"] = nheld
@@ -575,8 +586,149 @@ def step_reader(path):
     return out
 
 
+def good_cells(cells):
+    """the cells whose final fit holds every row and whose held-out z rules (a), (b), (c) pass, at a valid precision"""
+    return [k for k, c in cells.items() if c["flags"]["a"] and c["flags"]["b"] and c["flags"]["c"] and c["flags"]["e"] and c["valid"]]
+
+
+def with_sigma(rows, scale):
+    """copies of the rows with the sigma of each class multiplied by scale[class]"""
+    import copy
+    out = []
+    for r in rows:
+        q = copy.copy(r)
+        q.sigma = r.sigma * scale.get(r.group, 1.0)
+        out.append(q)
+    return out
+
+
+def final_stage(rows, cells, sel, passed, dref, E):
+    ns, K = sel
+    cell = cells[sel]["cell"]
+    st = cells[sel]["st"]
+    ctx.prec = 1024
+    c = cell.cf
+    out = f"formula_cut_lowD_ns{ns:g}_K{K}.json"
+    J = dict(form="Delta(D) = sum_k c_k T_k(2 zeta - 1); zeta = u - sqrt(u^2 - 1); u = (2 (D - 2) - (1 + n_s)) / (1 - n_s)", n_s=ns,
+             n_s_exact=str(Decimal(ns)), D_cut=[ns + 2, 3.0], K=K, bits=1024, c=[x.mid().str(50, radius=False) for x in c],
+             Delta_inf=st["dinf"].mid().str(25, radius=False), Delta_3=st["d3"].mid().str(15, radius=False), formal_sigma_Delta_inf=st["formal_dinf"],
+             rows=len(rows), max_abs_residual_over_sigma=st["max_r"], chi2_per_dof=st["chi2dof"], data_commit=DATA_COMMIT, passed_all_rules=passed,
+             Delta_inf_minus_ladder=st["ddinf"], ladder_E=E, produced_by="hp/formula_cut_lowD.py (python-flint, 1024 bits)",
+             command="cd hp && python3 formula_cut_lowD.py all --raw RAW")
+    json.dump(J, open(os.path.join(DATA, out), "w"), indent=1)
+    print(f"final fit n_s {ns:g} K {K}: {len(rows)} rows, max |r|/sigma {st['max_r']:.3g} at D {st['D_max_r']:g}, chi2/dof {st['chi2dof']:.3g}, "
+          f"Delta_inf - ladder {st['ddinf']:.3g} ({st['ddinf'] / E:.3g} E), Delta(3) {J['Delta_3']}; written {out}")
+    # sensitivity of the selected cell to the sigmas
+    for name, scale in (("tilt_law x 1/3", {"tilt_law": 1 / 3}), ("tilt_law x 3", {"tilt_law": 3.0}), ("stretched x 3", {"str_e320": 3.0, "str_M384": 3.0})):
+        q = Cell(with_sigma(rows, scale), ns, K, 1024)
+        s2 = q.stats(dref, E)
+        print(f"  sigma sensitivity {name}: z ho10 {s2['z_ho10']:.3g}, ho4 {s2['z_ho4']:.3g}, hod {s2['z_hod']:.3g}, max|r| {s2['max_r']:.3g}, "
+              f"Delta_inf - ladder {s2['ddinf'] / E:.3g} E, Delta(3) {s2['d3'].mid().str(10, radius=False)}")
+    # real-data mutation: c_j + 10 sigma_j in the held-out fit
+    sj, _ = cell.st.formal()
+    for j in sorted({1, K // 2, K}):
+        ctm = list(cell.ct)
+        ctx.prec = 1024
+        ctm[j] = ctm[j] + 10 * arb(sj[j])
+        fired = [n for role, n in (("ho10", "a"), ("ho4", "b"), ("hod", "c")) if np.abs(cell.z(role, ctm)[0]).max() > BAR]
+        print(f"  real mutation c_{j} + 10 sigma_j fires rules {' '.join(fired) or 'none'}")
+    return J
+
+
+def spread_report(cells, good, passing):
+    d3 = {k: float(cells[k]["st"]["d3"]) for k in cells}
+    dinf = {k: float(cells[k]["st"]["dinf"] - cells[k]["cell"].sf.delta_inf(cells[k]["cell"].cf)) for k in cells}
+    for name, ks in (("every cell", list(cells)), ("cells holding every row and the held-out z rules", good), ("cells passing every rule", passing)):
+        if ks:
+            v = [d3[k] for k in ks]
+            print(f"  Delta(3) over {name} ({len(ks)}): {min(v):.6g} to {max(v):.6g}")
+        else:
+            print(f"  Delta(3) over {name}: no cell")
+
+
+def predict_stage(cells, sel, good, path, passing):
+    ns0, K0 = sel
+    ks = good if good else [sel]
+    Ds = [PRED_D0 - PRED_STEP * k for k in range(PRED_N)]
+    P = json.load(open(P_FILE))
+    Pc = [arb(x) for x in P["c"]]
+    sdc = cells[sel]["cell"]
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["k", "D", "pred_selected", "pred_min_cells", "pred_max_cells", "spread_cells", "spread_K_at_selected_ns", "sd_fit_formal", "pred_P_form",
+                    "n_cells", "selected_n_s", "selected_K", "what"])
+        for k, Dfr in enumerate(Ds):
+            D = frac_arb(Dfr)
+            Dd = arb(float(Dfr))                       # the walk solves at the double of D
+            v = {key: formula_at(cells[key]["cell"].cf, key[0], key[1], Dd, 1024) for key in set(ks) | {sel}}
+            vals = [float(x - v[sel]) for key, x in v.items() if key in ks]
+            vk = [float(x - v[sel]) for key, x in v.items() if key[0] == ns0 and key in ks]
+            sd = sd_at(sdc, Dd)
+            w.writerow([k, f"{Dfr.numerator / Dfr.denominator:.10f}", v[sel].mid().str(15, radius=False), f"{float(v[sel]) + min(vals):.10f}",
+                        f"{float(v[sel]) + max(vals):.10f}", f"{max(vals) - min(vals):.4g}", f"{(max(vk) - min(vk)) if vk else 0:.4g}", f"{sd:.4g}",
+                        formula_at(Pc, -18.2, 56, Dd, 1024).mid().str(15, radius=False), len(ks), ns0, K0,
+                        "Delta at the double of D: the selected fit; cells = every fit holding every row and the held-out z rules (a spread over fit "
+                        "choices); sd_fit = the selected fit's formal 1 sigma under the rows' sigmas. Not a bound."])
+    print(f"predictions written to {os.path.relpath(path, HERE)} ({PRED_N} rows, {len(ks)} cells in the spread)")
+
+
+def plants_stage(rows, path):
+    allr = []
+    for kind in PLANTS:
+        for K in KS:
+            allr += plant_run(rows, kind, K)
+    cols = ["plant", "K", "seed", "z_ho10", "z_ho4", "z_hod", "max_r", "ddinf_over_E", "coef_max_sigma", "held", "held_in_seeds", "mutation", "fired"]
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
+        w.writeheader()
+        for o in allr:
+            w.writerow({k: (f"{v:.4g}" if isinstance(v, float) else v) for k, v in o.items() if k in cols})
+    for kind in PLANTS:
+        held = {K: next(o["held_in_seeds"] for o in allr if o["plant"] == kind and o["K"] == K) for K in KS}
+        print(f"plant {kind}: seeds held per K: {held}")
+        mut = [o for o in allr if o["plant"] == kind and o["mutation"]]
+        print(f"  mutations: {len(mut)}, all fire the coefficient rule: {all('coef' in o['fired'] for o in mut)}; also fire a-c: "
+              f"{sum(1 for o in mut if set(o['fired']) & set('abc'))}")
+    return allr
+
+
+def exponent_stage(rows, path, final_cell=None, log=print):
+    grid = [round(0.30 + 0.005 * i, 3) for i in range(131)]
+    out = []
+    ctx.prec = 1024
+    sets = [("real", [r.y for r in rows])]
+    for kind in PLANTS:
+        sets.append((f"plant {kind}", noisy(rows, plant_values(rows, kind), 1)))
+    for name, y in sets:
+        for J in (2, 3, 4):
+            prof, n, npar = exponent_profile(rows, y, J, grid)
+            sm = profile_summary(prof, n, npar)
+            out.append(dict(data=name, J=J, rows=n, params=npar, beta_best=sm["beta"], beta_lo=sm["lo"], beta_hi=sm["hi"], chi2=sm["chi2"], dof=sm["dof"],
+                            dchi2_at_half=sm["dchi_half"], Delta3_local=sm["a0"]))
+            log(f"  exponent {name} J {J}: beta {sm['beta']:.3f} [{sm['lo']:.3f}, {sm['hi']:.3f}], chi2 {sm['chi2']:.4g} for {sm['dof']} dof, chi2(1/2) - min "
+                f"{sm['dchi_half']:.4g}, Delta(3) {sm['a0']:.6f}")
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(out[0]), lineterminator="\n")
+        w.writeheader()
+        for o in out:
+            w.writerow({k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in o.items()})
+    return out
+
+
+def formula_exponent(cell):
+    """the selected formula's own d ln(Delta - Delta(3)) / d ln(D - 3) at D - 3 = 1e-3, 1e-5, 1e-7 (1/2 by its construction)"""
+    d3 = sum(cell.cf, arb(0))
+    out = []
+    for e in (3, 5, 7):
+        x = arb(10) ** (-e)
+        v1 = formula_at(cell.cf, cell.ns, cell.K, 3 + x, 1024) - d3
+        v2 = formula_at(cell.cf, cell.ns, cell.K, 3 + 2 * x, 1024) - d3
+        out.append(float((v2 / v1).log() / arb(2).log()))
+    return out
+
+
 def main():
-    cmd = next((a for a in sys.argv[1:] if not a.startswith("-") and a not in (arg("--raw"),)), "all")
+    cmd = next((a for a in sys.argv[1:] if not a.startswith("-") and a != arg("--raw") and a != arg("--mutate")), "all")
     mutate = arg("--mutate", "")
     if cmd == "step0":
         _, _, ok = step0(mutate)
@@ -593,18 +745,36 @@ def main():
     write_rows(rows)
     if cmd == "rows":
         return
+    if cmd == "plants":
+        plants_stage(rows, os.path.join(DATA, "formula_cut_lowD_plants.csv"))
+        return
+    if cmd == "exponent":
+        exponent_stage(rows, os.path.join(DATA, "formula_cut_lowD_exponent.csv"))
+        return
     if mutate == "row20":
         r = next(r for r in sorted(rows, key=lambda r: r.D) if r.role == "ho10")
         ctx.prec = 256
         r.y = r.y + 20 * arb(r.sigma)
+    print("scan:")
     cells, dref, E = scan(rows)
     scan_csv(cells, os.path.join(DATA, "formula_cut_lowD_scan.csv"), E)
     sel, passed = choose(cells)
-    print(f"selected (n_s, K) = {sel}, passed {passed}, W {cells[sel]['W']:.3g}")
+    good = good_cells(cells)
+    passing = [k for k, c in cells.items() if c["flags"]["pass"]]
+    print(f"selected (n_s, K) = {sel}, passed {passed}, W {cells[sel]['W']:.3g}; passing cells {passing}; good cells {len(good)}")
     if mutate == "row20":
         fl = cells[sel]["flags"]
         print(f"control row20: rule a at the selected cell: {fl['a']} (must be False)")
         sys.exit(1 if not fl["a"] else 0)
+    if cmd == "scan":
+        return
+    final_stage(rows, cells, sel, passed, dref, E)
+    spread_report(cells, good, passing)
+    print("formula's own exponent at D = 3 (d ln(Delta - Delta(3))/d ln(D - 3), at D - 3 = 1e-3, 1e-5, 1e-7):", [f"{x:.6f}" for x in formula_exponent(cells[sel]["cell"])])
+    predict_stage(cells, sel, good, os.path.join(DATA, "formula_cut_lowD_predict.csv"), passing)
+    if cmd == "all":
+        plants_stage(rows, os.path.join(DATA, "formula_cut_lowD_plants.csv"))
+        exponent_stage(rows, os.path.join(DATA, "formula_cut_lowD_exponent.csv"))
 
 
 if __name__ == "__main__":
