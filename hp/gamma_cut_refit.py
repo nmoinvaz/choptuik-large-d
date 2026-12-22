@@ -10,7 +10,9 @@ the score of hp/gamma_cut_fit.py's posted predictions.
     cd hp && python3 gamma_cut_refit.py register                                       held-out predictions, no measured value read
     cd hp && python3 gamma_cut_refit.py real [--mutate=row|limit]                      the refit, D = 3, the 1/n coefficients
     cd hp && python3 gamma_cut_refit.py heldout [--mutate=shift]                       the registered predictions scored
-    cd hp && python3 gamma_cut_refit.py structure [--mutate=cut]                       gamma against Delta: cut end, terms
+    cd hp && python3 gamma_cut_refit.py frontier                                       predictions below the lowest D, on the plants too
+    cd hp && python3 gamma_cut_refit.py frontier-score [--mutate=shift]                them against data/gamma_all.csv
+    cd hp && python3 gamma_cut_refit.py structure [--mutate=cut|agree]                       gamma against Delta: cut end, terms
     cd hp && python3 gamma_cut_refit.py verify [--mutate=cell]                         every part recomputed against the CSV
 score, register, real, heldout and structure each write their rows of data/gamma_cut_refit.csv (column part). Each exits 1 when
 one of its rules fails, and each --mutate must make it exit 1. The fits are weighted least squares by the normal equations at
@@ -55,12 +57,22 @@ Rules, written before any fit of this script to real data:
           value, and `heldout` scores them. The form extrapolates below its fitted range only if all eight are within the half range
           and every half range is at most 0.01. Forecast (2026-12-22): it does not, more than half of the eight miss. The same
           run on the four plants says what a hit or a miss means.
+  FRONTIER  Written 2026-12-22 03:14 UTC, before main past ad96b298 was fetched (its gamma tables are this table's sources). The 24
+          fits of all rows predict gamma at D 3.00703125 and 3.00696875, below the lowest row, 3.00759375. Inside when the miss is at most
+          the half range; since the reading's own error is about 2e-9, a miss of at most 3 times that is "inside the reading's
+          error" when the half range is smaller. Forecast: both inside. The same two D on the four plants say how often a truth of each
+          kind passes.
   STRUCTURE  (cut end) the same reading for gamma, lambda and Delta at the same D with the same sigma: a series in 1/n on D >= 24, the
           ratios r_k = a_k / a_(k-1) of its readable orders, a line in 1/k over their upper half, its intercept n_s. Plants
           sqrt(1 - n_s/n) with n_s -13, -18.2 and -24, 40 noise draws each. "Same cut end" if gamma's reading minus Delta's is smaller than
           half the distance between neighbouring plants' readings; --mutate=cut replaces gamma by the -13 plant and must fail.
+          Amendment A1 (2026-12-22, after a first run on the real rows read Delta at -26.4): an order is readable only if it agrees
+          between the fits K and K + 1 to 1% and its formal standard error is at most 1% of it. Without the second condition the rule
+          took orders whose error exceeds 100%, since two over-long neighbouring fits carry the same noise (--mutate=agree is that
+          first rule: Delta's reading must then miss #1205's -18.0 by more than half the plants' distance, and the run exits 1).
           (terms) the smallest K whose fit has max |r| / sigma <= 3.5, for gamma and for Delta at the same D >= 3.044375, sigma and
-          n_s. "Same count" if the two differ by at most 2.
+          n_s. "Same count" if the two differ by at most 2. Post hoc: Delta again with sigma times the ratio of the two curves' ranges
+          over those D, and gamma on all its D.
 """
 import ast
 import csv
@@ -93,6 +105,7 @@ GRID_REV = "3cd85afb0"
 LARGE = "I1207-mac/gamma_largeD.jsonl"
 LOW_CUT = 3.02
 LOWEST = ["3.015", "3.011", "3.01", "3.00915625", "3.00884375", "3.00784375", "3.00771875", "3.00759375"]
+FRONTIER = ["3.00703125", "3.00696875"]
 TARGETS = ["3.0", "3.002", "3.005", "3.013", "3.0175", "3.0325", "3.0475", "3.0875", "3.25", "3.55", "3.85", "4.1", "100"]
 COEF = ("l1", "l2")
 POSTED = [("3.05", "0.163266", 4.0e-4), ("3.1", "0.200477", 8.2e-4), ("3.2", "0.248606", 2.0e-4), ("3.3", "0.280712", 4.0e-5),
@@ -383,7 +396,7 @@ def g10(x, n=12):
 
 def write(part, new):
     old = list(csv.DictReader(open(OUT))) if os.path.exists(OUT) else []
-    order = ["score", "register", "heldout", "real", "coefficients", "structure"]
+    order = ["score", "register", "heldout", "real", "coefficients", "structure", "frontier", "frontier-score"]
     keep = [r for r in old if r["part"] not in {n["part"] for n in new} and r["part"] != part] + new
     keep.sort(key=lambda r: order.index(r["part"]))
     with open(OUT, "w", newline="") as f:
@@ -556,6 +569,42 @@ def cmd_heldout():
     return ok if MUT else True
 
 
+def cmd_frontier():
+    rows = load()
+    p = predict(choices(rows), FRONTIER)
+    out = [rec("frontier", f"gamma({t})", *p[t], note=f"predicted from all {len(rows)} rows, the lowest at D {rows[0].D}") for t in FRONTIER]
+    if VERIFYING is None and MUT is None:
+        rng = random.Random(1207)
+        for name, (at, _co) in truths().items():
+            q = predict(choices(planted_rows(rows, at, rng)), FRONTIER)
+            print(f"  {name}:", "; ".join(f"{t}: off {float(q[t][0] - at(t)):.2e}, half {float(q[t][1]):.2e}" for t in FRONTIER))
+    for r in out:
+        print(f"  {r['item']:18s} {r['value']:>16s} +- {r['half']}  {r['note']}")
+    finish("frontier", out)
+    return True
+
+
+def cmd_frontier_score():
+    reg = [r for r in csv.DictReader(open(OUT)) if r["part"] == "frontier"]
+    out, ok = [], True
+    for r in reg:
+        D = r["item"][6:-1]
+        meas = [m for m in rows_of("gamma_all.csv") if m["D"] == D]
+        if not meas:
+            print(f"  {r['item']}: no reading in data/gamma_all.csv")
+            continue
+        m = max(meas, key=lambda x: int(x["M"]))
+        v, h = arb(r["value"]) + (3 * max(float(r["half"]), 6e-9) if MUT == "shift" else 0), float(r["half"])
+        miss = abs(float(v - arb(m["gamma"])))
+        verdict = "inside" if miss <= h else "inside the reading's error" if miss <= 6e-9 else "missed"
+        ok &= verdict != "missed"
+        out.append(rec("frontier-score", r["item"], v, h, arb(m["gamma"]), verdict, f"{m['kind']} grid M {m['M']}, err {m['err'] or 'none'}; {m['source']}"))
+        x = out[-1]
+        print(f"  {r['item']:18s} predicted {g10(v)} +- {h:.1e}  measured {x['reference']}  miss {x['miss']} = {x['miss_over_half']} half ranges  {verdict}")
+    finish("frontier-score", out)
+    return ok and bool(out)
+
+
 def cmd_real():
     rows = load()
     if MUT == "row":
@@ -599,11 +648,14 @@ def ratio_reading(pts, kmax=26):
             At = A.transpose()
             c = mids(mids(At * A).solve(mids(At * b)))
             r = A * c - b
-            fits.append(([c[i, 0] for i in range(k + 1)], max(abs(float(r[i, 0])) for i in range(r.nrows()))))
+            I = mids(At * A).inv()
+            fits.append(([c[i, 0] for i in range(k + 1)], max(abs(float(r[i, 0])) for i in range(r.nrows())),
+                         [float(I[i, i].mid().sqrt()) for i in range(k + 1)]))
         if fits[0][1] <= MAXR:
-            a, b = fits[0][0], fits[1][0]
+            a, b, sd = fits[0][0], fits[1][0], fits[1][2]
             N = 0
-            while N + 1 < K and abs(float((a[N + 1] - b[N + 1]) / b[N + 1])) <= 0.01:
+            while N + 1 < K and abs(float((a[N + 1] - b[N + 1]) / b[N + 1])) <= 0.01 and \
+                    (MUT == "agree" or sd[N + 1] <= 0.01 * abs(float(b[N + 1]))):
                 N += 1
             if best is None or N > best[0]:
                 best = (N, b)
@@ -617,8 +669,8 @@ def ratio_reading(pts, kmax=26):
     return my - slope * mx, N
 
 
-def kmin(rows, ns, values, limit):
-    F = Fits(rows, ns, [r.sigma for r in rows], limit=limit, values=values, kmax=60)
+def kmin(rows, ns, values, limit, scale=1.0):
+    F = Fits(rows, ns, [r.sigma * scale for r in rows], limit=limit, values=values, kmax=60)
     for K in range(4, 60):
         if max(abs(x) for x in F.solve(K)[1]) <= MAXR:
             return K
@@ -632,7 +684,7 @@ def cmd_structure():
     out = []
 
     def plant(s, noise):
-        x = arb(s)
+        x = arb(s)                                             # its readings are (n_s, orders)
         return [((arb(r.d) - 2), ((1 - x / (arb(r.d) - 2)).sqrt() / 2 + arb(rng.gauss(0, 1) * noise) * arb(r.sigma)).mid(), r.sigma) for r in far]
     bands = {}
     for s in ("-13", "-18.2", "-24"):
@@ -658,6 +710,15 @@ def cmd_structure():
         out.append(dict(part="structure", item=f"terms at n_s {s}", value=str(kg), half="", reference=str(kd), miss=str(kg - kd), miss_over_half="",
                         verdict="same count" if abs(kg - kd) <= 2 else "different counts",
                         note=f"smallest K with max |r|/sigma <= 3.5, gamma against Delta, {len(rows)} D from {rows[0].D}, gamma's sigma"))
+    span = [max(v) - min(v) for v in ([float(r.y) for r in rows], [float(r.delta) for r in rows])]
+    everything = load()
+    for s in NSS:
+        kd = kmin(rows, ns_of(s), [r.delta for r in rows], None, span[1] / span[0])
+        kg = kmin(everything, ns_of(s), None, "0.5")
+        out.append(dict(part="structure", item=f"terms at n_s {s}, post hoc", value=str(kg), half="", reference=str(kd), miss="", miss_over_half="",
+                        verdict="", note=f"value: gamma on all {len(everything)} D; reference: Delta with sigma times {span[1] / span[0]:.2f}, the ratio of the ranges"))
+    if MUT == "agree":
+        same = abs(read["Delta"] + 18.0) <= step
     for r in out:
         print(f"  {r['item']:32s} {r['value']:>18s} {r['half']:>9s} {r['reference']:>8s} {r['miss']:>9s} {r['verdict']}  {r['note']}")
     finish("structure", out)
@@ -668,7 +729,7 @@ def cmd_verify():
     global VERIFYING
     stored = list(csv.DictReader(open(OUT)))
     VERIFYING = []
-    for f in (cmd_score, cmd_register, cmd_heldout, cmd_real, cmd_structure):
+    for f in (cmd_score, cmd_register, cmd_heldout, cmd_real, cmd_structure, cmd_frontier, cmd_frontier_score):
         f()
     new = [{k: str(v) for k, v in r.items()} for r in VERIFYING]
     VERIFYING = None
@@ -683,7 +744,9 @@ def cmd_verify():
 
 def main():
     cmds = dict(table=cmd_table, score=cmd_score, plants=cmd_plants, register=cmd_register, real=cmd_real, heldout=cmd_heldout,
-                structure=cmd_structure, verify=cmd_verify)
+                structure=cmd_structure, frontier=cmd_frontier,
+                verify=cmd_verify)
+    cmds["frontier-score"] = cmd_frontier_score
     name = next((a for a in sys.argv[1:] if a in cmds), None)
     if name is None:
         sys.exit(__doc__)
