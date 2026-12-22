@@ -57,7 +57,7 @@
 <circle cx="113.0" cy="342.1" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="122.9" y1="341.3" x2="163.0" y2="338.1" stroke="#0b0b0b" stroke-width="1"/>
 <text x="167.0" y="342.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">diamonds: read on planted truths with γ(3) = 0: 0.0147 (power); 0.0689 (logarithm)</text>
-<text x="16.0" y="426.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Predictions made without their reading: 13 of 13 inside their spread, the largest miss 0.26 of it</text>
+<text x="16.0" y="426.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Predictions made without their reading: 14 of 14 inside their spread, the largest miss 0.26 of it</text>
 <text x="16.0" y="442.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">mark: |predicted − measured|; the bar above it: the ± quoted with the prediction (half the range over fit choices)</text>
 <line x1="169.0" y1="486.0" x2="169.0" y2="756.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="169.0" y="771.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.01</text>
@@ -159,8 +159,11 @@
 <g><rect x="163.5" y="636.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01: predicted 0.112135125492 ± 3.83e-06, measured 0.112135366024, miss -2.41e-07</title></g>
 <g><rect x="177.1" y="641.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.011: predicted 0.114150822829 ± 2.14e-06, measured 0.114150996208, miss -1.73e-07</title></g>
 <g><rect x="221.4" y="667.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.015: predicted 0.121426162134 ± 1.90e-07, measured 0.121426190265, miss -2.81e-08</title></g>
+<line x1="117.4" y1="675.3" x2="117.4" y2="717.2" stroke="#1baf7a" stroke-width="1"/>
+<line x1="112.4" y1="675.3" x2="122.4" y2="675.3" stroke="#1baf7a" stroke-width="2"/>
 <line x1="118.7" y1="677.6" x2="118.7" y2="718.5" stroke="#1baf7a" stroke-width="1"/>
 <line x1="113.7" y1="677.6" x2="123.7" y2="677.6" stroke="#1baf7a" stroke-width="2"/>
+<g><polygon points="117.4,710.7 123.9,717.2 117.4,723.7 110.9,717.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00696875: predicted 0.105315889793 ± 2.46e-08, measured 0.105315888382, miss 1.41e-09</title></g>
 <g><polygon points="118.7,712.0 125.2,718.5 118.7,725.0 112.2,718.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00703125: predicted 0.105469973724 ± 2.10e-08, measured 0.105469972431, miss 1.29e-09</title></g>
 <text x="692.0" y="503.6" font-size="11" fill="#2a78d6" text-anchor="end" font-weight="normal">posted 2026-12-05 (fits of D 3.044 to 61)</text>
 <text x="240.5" y="610.8" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">held out below D 3.02</text>
@@ -171,6 +174,6 @@
 <line x1="96.0" y1="712.1" x2="696.0" y2="712.1" stroke="#52514e" stroke-width="1"/>
 <text x="692.0" y="707.1" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">2e-9, the lowest readings' own error</text>
 <text x="16.0" y="836.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">fitted at 640 bits (python-flint) on Apple M5, 32 GB, macOS 27.0.1</text>
-<text x="16.0" y="822.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/gamma_cut_refit.csv and gamma_cut_inputs.csv at choptuik-large-d 8488ff4f7 (hp/gamma_cut_refit.py)</text>
+<text x="16.0" y="822.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/gamma_cut_refit.csv and gamma_cut_inputs.csv at choptuik-large-d 23b32646b+ (hp/gamma_cut_refit.py)</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="836" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>
