@@ -4,6 +4,8 @@
 A run's folder is <which>_D<D>/ (known: the control, second: the solution at the second zero of S_1). Its stages are the held
 solve (harmonics 5 and up at their seeds), then harmonics 5, 7, ... released one by one. Harmonics above `released` are held,
 at 0 past 13, so a row's residual F does not bound their effect on Delta: `step`, the change from the stage before, shows it.
+walk_<which>/D<D>/ holds the same stages at the points of the walk down from D 1291 (hp/second_walk.py's starts); `held_step` is
+the first-order change of Delta from freeing the held harmonics up to 13, stored with each held solve.
 
     python3 second_solution_csv.py RAW/I1326-win2 --csv=data/second_solution.csv
     python3 second_solution_csv.py RAW/I1326-win2 --check=data/second_solution.csv [--mutate=low]
@@ -20,7 +22,7 @@ import sys
 import mpmath as mp
 import numpy as np
 
-COLS = ["solution", "D", "M", "released", "Delta", "step", "F", "ks", "kc"]
+COLS = ["solution", "D", "M", "released", "Delta", "step", "held_step", "F", "ks", "kc"]
 PARTS = ("zh", "zl", "z2", "z3", "z4", "z5", "z6", "z7")
 
 
@@ -34,7 +36,7 @@ def state(path, parts=PARTS):
 def residuals(folder):
     """harmonic -> max |F| of its accepted solve"""
     out = {}
-    for f in glob.glob(os.path.join(folder, "*", "release_ls.jsonl")):
+    for f in glob.glob(os.path.join(folder, "release_ls.jsonl")):
         for line in open(f):
             r = json.loads(line)
             if r.get("done"):
@@ -44,19 +46,22 @@ def residuals(folder):
 
 def rows(raw, parts):
     out = []
-    for folder in sorted(glob.glob(os.path.join(raw, "*_D*"))):
-        m = re.fullmatch(r"(known|second)_D(\d+)", os.path.basename(folder))
+    folders = glob.glob(os.path.join(raw, "*_D*")) + glob.glob(os.path.join(raw, "walk_*", "D*"))
+    for folder in sorted(folders):
+        m = re.fullmatch(r"(?:walk_)?(known|second)[_/]D(\d+)", os.path.relpath(folder, raw).replace(os.sep, "/"))
         if not m:
             continue
-        F, prev = residuals(folder), None
-        held = glob.glob(os.path.join(folder, "jump", "jump_s_D*[0-9].npz"))
-        rel = [p for p in glob.glob(os.path.join(folder, "*", "release_ls_h*_D*.npz")) if not p.endswith("_step.npz")]
+        sub = "" if "walk_" in folder else "*"
+        F, prev = residuals(os.path.join(folder, sub)), None
+        held = glob.glob(os.path.join(folder, "jump" if sub else "", "jump_s_D*[0-9].npz"))
+        rel = [p for p in glob.glob(os.path.join(folder, sub, "release_ls_h*_D*.npz")) if not p.endswith("_step.npz")]
         st = [(int(re.search(r"_h(\d+)_", os.path.basename(p)).group(1)), p) for p in rel]
         st = [(3, p) for p in held] + sorted(st, key=lambda s: (s[0], "tail" in os.path.dirname(s[1])))
         for h, p in st:
             d, meta = state(p, parts)
             f = F.get((os.path.dirname(p), h))
             out.append([m[1], m[2], str(meta["M"]), str(h), mp.nstr(d, 40, strip_zeros=False), "" if prev is None else mp.nstr(d - prev, 4),
+                        f"{meta['full_dDelta_first_order']:.3e}" if h == 3 and "full_dDelta_first_order" in meta else "",
                         "" if f is None else f"{f:.3e}", str(meta["ks"]), str(meta["kc"])])
             prev = d
     return sorted(out, key=lambda r: (int(r[1]), r[0]))

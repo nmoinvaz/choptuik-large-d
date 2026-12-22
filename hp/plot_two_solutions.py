@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The two echoing solutions at D 1291: the field at the centre over several echoes, and Delta(D) of both.
+"""The two echoing solutions: the field at the centre over several echoes at D 1291, and Delta(D) of both.
 
 p(tau, x) ~ p1(tau) x near x = 0; p1 is the first M entries of a stored state (plot_echo.py), here times sqrt(D - 2), the
 scale in which its first harmonic tends to the inner problem's amplitude A as D grows. Each curve is the state's own
@@ -7,7 +7,8 @@ Fourier series, with its largest value put at tau = 0.
 
     python3 plot_two_solutions.py RAW/I1326-win2 [-o data/two_solutions.svg]
 
-It also writes data/two_solutions.csv, the table it prints.
+The second solution's Delta(D) comes from data/second_solution.csv (second_solution_csv.py). It also writes
+data/two_solutions.csv, the table it prints.
 """
 import argparse
 import csv
@@ -61,7 +62,10 @@ def main():
         v = field(c, th)
         rows.append(dict(name=name, D=D, M=M, Delta=delta, c=c, th0=th[int(np.argmax(v))], peak=float(v.max()), state=f))
     with open(os.path.join(HERE, "data", "delta_all.csv"), newline="") as f:
-        known = sorted((float(r["D"]), float(r["Delta"])) for r in csv.DictReader(f) if float(r["D"]) >= 250)
+        known = sorted((float(r["D"]), float(r["Delta"])) for r in csv.DictReader(f) if float(r["D"]) >= 240)
+    with open(os.path.join(HERE, "data", "second_solution.csv"), newline="") as f:
+        last_stage = {float(r["D"]): float(r["Delta"]) for r in csv.DictReader(f) if r["solution"] == "second"}
+    second = sorted(last_stage.items())
 
     svg = Svg(900)
     X, W = 70, 780
@@ -85,10 +89,10 @@ def main():
     callout(svg, xm(k3), ym(rows[0]["peak"]), f"{k3:.2f}", dx=22, dy=-24)
 
     y2 = y + H + 78
-    y3 = caption(svg, 16, y2, "b. The echo period against D: a second branch, solved at one D so far",
+    y3 = caption(svg, 16, y2, f"b. The echo period against D: the second branch, solved at {len(second)} dimensions from {second[0][0]:,g} to {second[-1][0]:,g}",
                  "The hollow marker and the dashed line are the selection rule's forecasts for the second solution, not solutions of the full equations.")
     H2 = 250
-    xm, ym = axes(svg, X, y3, W, H2, (200, 130000, "log"), (1.46, 1.70), "dimension D (log scale)", "echo period Δ",
+    xm, ym = axes(svg, X, y3, W, H2, (200, 130000, "log"), (1.46, 1.72), "dimension D (log scale)", "echo period Δ",
                   xfmt=lambda v: f"{v:,.0f}", yfmt=lambda v: f"{v:.2f}")
     svg.add(f'<path d="{path(xm, ym, *zip(*known))}" fill="none" stroke="{SERIES[0]}" stroke-width="2"/>')
     last = 0
@@ -100,12 +104,15 @@ def main():
             f'stroke-dasharray="7 5"><title>forecast limit {FORECAST_LIMIT}</title></line>')
     lo, mid, hi = FORECAST_8000
     svg.add(f'<circle cx="{xm(8000):.1f}" cy="{ym(mid):.1f}" r="5.5" fill="{SURFACE}" stroke="{SERIES[1]}" stroke-width="2.2"><title>forecast at D 8000: {lo} to {hi}</title></circle>')
-    marker(svg, "diamond", xm(1291), ym(rows[1]["Delta"]), SERIES[1], f"second: D 1291, Δ {rows[1]['Delta']:.9f}")
+    svg.add(f'<path d="{path(xm, ym, *zip(*second))}" fill="none" stroke="{SERIES[1]}" stroke-width="2"/>')
+    for D, dl in second:
+        marker(svg, "diamond", xm(D), ym(dl), SERIES[1], f"second: D {D:g}, Δ {dl:.9f}")
     svg.text(xm(8000), ym(mid) - 14, "forecast at D 8,000: 1.498", size=11, anchor="middle")
     svg.text(xm(125000), ym(FORECAST_LIMIT) + 18, "forecast limit, 1.496", size=11, anchor="end")
-    callout(svg, xm(1291), ym(rows[1]["Delta"]), "found: 1.5091", dx=-26, dy=-26)
+    callout(svg, xm(1291), ym(rows[1]["Delta"]), "found first: 1.5091", dx=26, dy=-26)
+    callout(svg, xm(second[0][0]), ym(second[0][1]), f"D {second[0][0]:g}: {second[0][1]:.4f}", dx=30, dy=-22)
     svg.text(xm(125000), ym(known[-1][1]) - 12, "known solution, limit 1.6439", size=11, anchor="end")
-    height = footnote(svg, ["states: I1326-win2 (known, harmonics to 13; second, to 15)", "known Δ(D): hp/data/delta_all.csv"], host_specs(), [], y3 + H2 + 46, REPO)
+    height = footnote(svg, ["states: I1326-win2 (known, harmonics to 13; second, to 15)", "known Δ(D): hp/data/delta_all.csv; second: hp/data/second_solution.csv"], host_specs(), [], y3 + H2 + 46, REPO)
     open(a.o, "w").write(svg.finish(height))
 
     cols = ["solution", "D", "M", "Delta", "peak"] + [f"h{k}" for k in range(1, KMAX + 1, 2)] + ["state"]
