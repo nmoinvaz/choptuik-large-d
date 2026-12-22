@@ -3,7 +3,7 @@
 
 Setting. Y+ is the light-cone-gauge solution of Lemma LC (b8m_lc.py) on the closed upper sector, Y- its mirror image,
 both with remainders R+-, Z^K + R+- , in the class K_h of the LC certificate (b8m_lc_K4.log) on the Stokes segment
-(1, x*], x* = (n u*)^(1/2), u* = 0.0081. The jump v = Y+ - Y- = R+ - R- solves the secant system (differences of the
+(1, x*], x* = (n u*)^(1/2), u* = --ustar (default 0.0081). The jump v = Y+ - Y- = R+ - R- solves the secant system (differences of the
 remainder equations of B8_constants.md Lemma R in the bounded form of Lemma LC):
     x v_V' = Om v_S,  x v_S' = Lambda (v_S + dG),  x v_b' + (n - 1) v_b = dg,  x v_c' = dFc,
 with dG = G(R+) - G(R-) (G = G1 + G2), dg, dFc the differences of g^ and of the (I4) forcing. Their secant coefficients
@@ -23,7 +23,9 @@ point of T0 with N < infinity (a priori: on (1, 1 + delta/2] the same estimates 
 actual endpoint value a contraction in both norms), so v = 0.
 
     python3 b8m_lcj.py [--log=b8m_lc_K4.log] [--L0=73.89] [--outer=full|arc] [--kappa1=A/B | --kappa1=A | --zb=Z]
-                       [--mutate=NAME]
+                       [--ustar=0.0081] [--mutate=NAME]
+    --ustar: the end of the Stokes segment in z (the flow chain of B_chain.md section 16 uses 0.00850084); only u* <= Z_B and
+    u* n_0 > x_F^2 read it, and the record carries it.
     --outer: the mode of the LC record to use (a record without the field is full mode). K_h must contain the
     segment for every n >= n_0. In full mode that is u* <= Z_B = R_out(n_0)^2/n_0 (Lemma D', B_chain.md section 1). In
     arc mode x* = (n u*)^(1/2) > n^gamma0 for large n, so an arc record is refused (exit 1).
@@ -53,7 +55,7 @@ B, Q = E.B, E.Q
 up, lo = LC.up, LC.lo
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate", "")
-USTAR = arb("0.0081")
+USTAR = arb(OPTS.get("ustar", "0.0081"))
 BOX = Decimal("2e-6")                 # the half-widths in A and omega/omega_inf that the certificates take the zero in
 SEG = ("L", "Na", "Nb", "F")          # the bands that contain the Stokes segment (1, x*]
 COMPS = ("V", "S", "b", "c")
@@ -392,7 +394,8 @@ def main():
               f"{'covers' if covers else 'does NOT cover'} B5(1)'s working domain")
     out = dict(L0=float(L0), hH=float(hH), kb=float(kb), Linv=float(Linv), Phim=float(Phim), theta=float(th),
                theta0=float(th0), Gamma={i: {j: float(Gam[i][j]) for j in COMPS} for i in COMPS},
-               Gamma0={i: {j: float(Gam0[i][j]) for j in COMPS} for i in COMPS}, ok=ok, mutate=MUT or None)
+               Gamma0={i: {j: float(Gam0[i][j]) for j in COMPS} for i in COMPS}, ok=ok, mutate=MUT or None,
+               ustar=OPTS.get("ustar", "0.0081"))
     if spec is not None:
         out.update(kappa1_spec=spec, kappa1=float(g.kappa1), Z_B=float(ZB.upper()), covers_B5=covers)
     if "json" in OPTS:

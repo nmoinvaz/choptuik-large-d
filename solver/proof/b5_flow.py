@@ -15,11 +15,13 @@ disc of radius --rcf h) and the tube of lemma S and the bootstrap ball (Cauchy o
 THEOREM (what the numbers prove). Let n >= e^{L0}, L0 >= 73.89, and p in K_f (half-width --boxre, --boxim round x^, default 1.2e-9,
 a box that contains Theorem A's box X). Assume
   (H8)   the data delta of --h8log (B8's, for the offset d0 = 1e7) and Braaksma's theorem as in B5(1);
-  (B5)   Lemma B5(1) at Z = 0.0085 (b5_bounds_k0.3_Z0.0085.json): |W_j| <= x^c_j m_j / n on the sector, and its constants
-         R_Phi, R_C, T_F, ell (the crude ball, the forcing, the eps-parts);
-  (B5')  Lemma B5(1) at the outer radius Z' = z0 (the run of b5_bounds.py with --Z=z0 that this script makes): |W_j(z0 e^{i alpha})|
-         <= x'_j m_j / n. Lemma B5(1)'s proof uses Z_n only through the shape of the working domain, so it holds for it (not rerun in
-         B5_inner.md).
+  (B5)   Lemma B5(1) at the working radius Z_B of --b5 (default b5_bounds_k0.3_Z0.0089.json, Z_B = 0.0089): |W_j| <= x^c_j m_j / n on
+         the region of its edge Z_B cos(kappa), and its constants R_Phi, R_C, T_F, ell (the crude ball, the forcing, the eps-parts).
+         The whole path (the ray to u*, the arc |z| = u*) is on that region: u* <= Z_B cos(kappa), checked in ball arithmetic;
+  (B5')  Lemma B5(1) with the fixed outer edge z0 (B5_inner.md section 4), whose working radius is Z' = z0 / cos(kappa) rounded up
+         to 7 decimals (0.0020936; the run b5_bounds.py makes inside this script, stored with --b5p): |W_j(z0 e^{i alpha})| <=
+         x'_j m_j / n. Its edge is Z' cos(kappa) >= z0, checked in ball arithmetic: the start of the path is on the ray of the region.
+         With Z' = z0 (--mutate=oldradius) the ray reaches only |z| = z0 cos(kappa) = 0.00191 and the script exits 1.
 Then for every p in K_f,  n |W_j(z)| <= x_j(z) on the path, in particular at u*, with x the vector in the output.
 Proof. On the path W solves W' = F_eps(Y_in + W) - F_0(Y_in) exactly. Split it into [F_0(Y_in + W) - F_0(Y_in)] + [eps-parts of
 the difference] + eps f(z), f the residual of Lemma 3. The first bracket is (int_0^1 DF_0(Y_in + tW) dt) W. DF_0 is evaluated at
@@ -29,18 +31,32 @@ ball, and it is inside the entrywise radius radB. The eps-parts, the residual an
 B5(1)) enter the forcing Fb as B5(1)'s own matrix L has them. Variation of constants on a panel gives
 |W(z_end)| <= |T| |W(z_start)| + int |X| Fb |ds|, T and X from the enclosures of the series. Induction from x_0. QED.
 
-    python3 b5_flow.py [--L0=85] [--z0=0.002] [--ustar=0.0081] [--dU=16] [--dth=0.15] [--L=80] [--rcf=1.5] [--rY=0.2] [--pp=640]
-                       [--h8log=b8m_h8_K4_L73.89_d0_1e7.log] [--json=out.json] [--csv=data/b5_flow.csv] [--nocompare]
+    python3 b5_flow.py [--L0=84] [--z0=0.002] [--ustar=0.00850084] [--dU=16] [--dth=0.15] [--L=80] [--rcf=1.5] [--rY=0.2] [--pp=640]
+                       [--b5=b5_bounds_k0.3_Z0.0089.json] [--h8log=b8m_h8_K4_L73.89_d0_1e7_zb0.0089.json] [--json=out.json]
+                       [--csv=data/b5_flow.csv] [--flowcsv=data/n0_flow.csv] [--b5p=B5' record] [--node=0.5] [--nodearc=0.01]
+                       [--jacpts=20] [--jaconly] [--nocompare]
+        The defaults are the record of B_chain.md section 16 (u* = 0.00850084; for u* = 0.0081 pass --L0=85 --ustar=0.0081
+        --b5=b5_bounds_k0.3_Z0.0085.json --h8log=b8m_h8_K4_L73.89_d0_1e7.log --flowcsv=data/n0_flow.csv). --node and --nodearc are
+        the widths (in U on a ray panel, in rad on an arc panel) of the pieces on which |X| is enclosed for the forcing integral:
+        smaller pieces give a smaller bound and a longer run.
+        The first thing the run does, after the region checks, is the Jacobian check: the flow's matrix (the series of each panel
+        at sigma = 0, h/2, h in turn, and the cell matrix of the sup bound) against central differences of the field
+        (b5_formulas.zG0, P' = Phi/(2z), C' = [C E0]/2, with the fast term left out) at --jacpts points of the path, block by block
+        (P, Phi, C rows and columns), at the box centre; each block's relative error must be at most 1e-12 (it is 1e-20 at most,
+        the series truncation), else exit 1. --jaconly stops after it.
         exit 0 when the checks pass: x >= n0_flow's value (data/n0_flow.csv, sup_cert row) and x >= the actual |Z1| of n0_inner.py
         at every panel end; the forcing bound >= the true forcing (n0_inner's values); the Cauchy allowance of the tube >= the
         actual sensitivity of B; x < the majorant's sum of x_Phi/u* (b5_jump.py without --flow); the flags of the inputs
     data/n0_flow_u0.0085.csv and data/n0_flow_u0.0087_0.0091.csv are n0_flow.py's output (run --M=1 --ustar=0.00850084 --cert --mode=sup
     --csv=...; run --M=1 --ustar=0.0087,0.0091 --mode=sup, then merge), the reference rows of the check at those u*
     python3 b5_flow.py estimate     ln n0 at u* = 0.0087, 0.0091 from the stored inputs (conjecture; prints 83.4 and 80.9)
-    python3 b5_flow.py --mutate=fastsign|noC|noeps|droppanel|q10
+    python3 b5_flow.py --mutate=fastsign|noC|noeps|droppanel|q10|oldradius|dropCC|dropPF|rcf09
         fastsign: sign of the fast term; noC: the C-row forcing dropped; droppanel: one panel missing (the path has a hole);
-        q10: the tube allowance (the second derivative) divided by 10. Each exits 1 (caught); noeps (ell and the eps0 term dropped)
-        exits 0 when the sum moves by less than 1e-6 relative: they do not matter at n >= e^{85}
+        q10: the tube allowance (the second derivative) divided by 10; oldradius: B5' at Z' = z0 (the start of the path is outside
+        the region); dropCC: the C <- C block of the Jacobian zeroed (series and cell matrix); dropPF: the P <- Phi coupling
+        zeroed; rcf09: --rcf = 0.9 (a series disc inside the panel; any --rcf <= 1 is refused). Each exits 1 (caught); noeps (ell and
+        the eps0 term dropped) exits 0 when the sum moves by less than 1e-6 relative to --base (default b5_flow_u0.0085.json): they
+        do not matter at n >= e^{84}
 """
 import json
 import math
@@ -747,7 +763,7 @@ def checks(rec):
     flow = None
     import csv
     for r in csv.DictReader(open(os.path.join(HERE, OPTS.get("flowcsv", "data/n0_flow.csv")))):
-        if r["M"] == "1" and r["ustar"] == OPTS.get("ustar", "0.0081") and r["mode"] == "sup_cert":
+        if r["M"] == "1" and r["ustar"] == OPTS.get("ustar", "0.00850084") and r["mode"] == "sup_cert":
             flow = float(r["x_sum"])
             act = float(r["actual_sum"])
     s = rec["xPhi_sum"]
@@ -782,7 +798,7 @@ def write_csv(path, rec, bad):
     import csv
     flow = None
     for r in csv.DictReader(open(os.path.join(HERE, OPTS.get("flowcsv", "data/n0_flow.csv")))):
-        if r["M"] == "1" and r["ustar"] == OPTS.get("ustar", "0.0081") and r["mode"] == "sup_cert":
+        if r["M"] == "1" and r["ustar"] == OPTS.get("ustar", "0.00850084") and r["mode"] == "sup_cert":
             flow = r["x_sum"]
     row = dict(ustar=rec["ustar"], L0=rec["L0"], z0=rec["z0"], box=OPTS.get("boxre", "1.2e-9"), panels=rec["panels"], dU=rec["dU"], dth=rec["dth"],
                L=OPTS.get("L", "80"), rY=OPTS.get("rY", "0.2"), xPhi_m1="%.6g" % rec["xPhi"][0], xPhi_p1="%.6g" % rec["xPhi"][1],
@@ -851,7 +867,7 @@ def main():
         print(f"MUTATION {MUT}: caught (exit 1)" if MUT else "checks: FAIL")
         return 1
     if MUT == "noeps":
-        base = json.load(open(os.path.join(HERE, "b5_flow_u0.0081.json")))
+        base = json.load(open(os.path.join(HERE, OPTS.get("base", "b5_flow_u0.0085.json"))))
         rel = abs(rec["xPhi_sum"] - base["xPhi_sum"]) / base["xPhi_sum"]
         print(f"MUTATION noeps: the eps-parts (ell, the C-row eps term) dropped change sum x_Phi by a relative {rel:.2e}: "
               + ("they do not matter at this n (bar 1e-6)" if rel < 1e-6 else "they matter"))

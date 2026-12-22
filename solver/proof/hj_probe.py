@@ -2,7 +2,7 @@
 """(H-J) below ln n0 = 73.89 (#366; proof/HJ_scope.md): numerical probe.  Numerical evidence, not a certificate.
 
 Lemma J (proof/B_chain.md section 14, solver/proof/b8m_lcj.py) needs, on the Stokes segment (1, x*], x* = (n u*)^(1/2),
-u* = 0.0081, the class K_h of Lemma LC (b8m_lc.py) in the bands L, Na, Nb, F. The arc-mode record of Lemma LC at ln n0
+u* = 0.0081 (--ustar=U for another), the class K_h of Lemma LC (b8m_lc.py) in the bands L, Na, Nb, F. The arc-mode record of Lemma LC at ln n0
 from 45 stops at |x| = n^0.3, and x*/n^0.3 = u*^(1/2) n^0.2. Subcommands:
 
   segment            the segment's geometry at ln n = 45, 50, 73.89 (analytic)
@@ -31,7 +31,8 @@ import la  # noqa: E402
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate", "")
-USTAR = 0.0081
+USTAR_S = OPTS.get("ustar", "0.0081")      # u*: 0.00850084 for the flow chain of B_chain.md section 16
+USTAR = float(USTAR_S)
 ZB_L0 = "73.89"          # the certified run: kappa1 = 0.6 at ln n0 = 73.89, so Z_B = 0.6 / (cos(0.3) 73.89) = 0.0085
 
 
@@ -64,7 +65,7 @@ def cmd_route2():
     print(f"b8m_lc closure exit {rc}", flush=True)
     if rc != 0 or "noj" in OPTS:
         return rc
-    sys.argv = ["b8m_lcj.py", f"--log={log}", f"--L0={L0}", rad,
+    sys.argv = ["b8m_lcj.py", f"--log={log}", f"--L0={L0}", rad, f"--ustar={USTAR_S}",
                 f"--json={os.path.join(out, tag + ('_jmut_' + OPTS['jmut'] if 'jmut' in OPTS else '') + '_lcj.json')}"] + \
         ([f"--mutate={OPTS['jmut']}"] if "jmut" in OPTS else [])
     import b8m_lcj as J
@@ -151,7 +152,7 @@ def seg_points(L, npts=9):
     """geometric points on (n^0.3, x*], ending at x*"""
     import mpmath as mp
     n = mp.exp(mp.mpf(L))
-    lo, hi = mp.mpf(0.3) * mp.mpf(L), mp.log(mp.sqrt(mp.mpf("0.0081") * n))
+    lo, hi = mp.mpf(0.3) * mp.mpf(L), mp.log(mp.sqrt(mp.mpf(USTAR_S) * n))
     return n, [mp.exp(lo + (hi - lo) * i / (npts - 1)) for i in range(1, npts)]
 
 
@@ -240,7 +241,7 @@ def cmd_report():
         s = segment(L)
         n = mp.exp(mp.mpf(L))
         print(f"\nln n = {L}: n^0.3 = {s['n03']:.3e}, x* = {s['xstar']:.3e}, x*/n^0.3 = {s['ratio']:.3e}")
-        d = lemmaJ_data(st4, mp.sqrt(mp.mpf("0.0081") * n), n)
+        d = lemmaJ_data(st4, mp.sqrt(mp.mpf(USTAR_S) * n), n)
         print("  series state at x* (K = 4): " + ", ".join(f"{k} {d[k]:.4g} ({d[k] / cert[k]:.2f} of cert)" for k in cert))
         recs = {"full 73.89 (certified)": load_rec(os.path.join(HERE, "b8m_lc_K4.log"), 73.89)}
         p = os.path.join(ROUTE2_DIR, f"route2_L{L}.log")
@@ -295,7 +296,7 @@ def cmd_check():
     # vacuously (the certificate is within a factor 2 for Linv and hH)
     L = 73.89
     n = mp.exp(mp.mpf(L))
-    d = lemmaJ_data(st4, mp.sqrt(mp.mpf("0.0081") * n), n)
+    d = lemmaJ_data(st4, mp.sqrt(mp.mpf(USTAR_S) * n), n)
     if MUT == "scale":
         d["Linv"] *= 100
     for k in cert:
@@ -303,7 +304,7 @@ def cmd_check():
             f"{d[k]:.4g} vs {cert[k]:.4g}")
     # C1b: the same at 45 (fixed z: n-independent up to eps)
     n45 = mp.exp(mp.mpf(45))
-    d45 = lemmaJ_data(st4, mp.sqrt(mp.mpf("0.0081") * n45), n45)
+    d45 = lemmaJ_data(st4, mp.sqrt(mp.mpf(USTAR_S) * n45), n45)
     chk("C1b series data at 45 equal those at 73.89 to 1e-9", all(abs(d45[k] - d[k]) <= 1e-9 * abs(d[k]) for k in cert),
         ", ".join(f"{k} {d45[k]:.6g}" for k in cert))
     # C2: the series solves the model: the residual of b8m_formal's check falls like n^-(K+1) (n^-K for diff + b)
