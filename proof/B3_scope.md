@@ -1614,6 +1614,12 @@ x_j/m_j, θ = max_i ∫Σ_l|Φ_il|q_l|ds|/m_i (over the end points), closing for
 | (d) q against the quadratic remainder of F_0, random W, 3 path points | 0.961 | ≤ 1.05 |
 | tolerance halved (10⁻⁸ to 5×10⁻⁹, forward 10⁻¹¹ to 5×10⁻¹²): f at M = 1; M = 3 (u* 0.0125, 0.0275), largest change of x, of θ | 6×10⁻¹⁰; 7×10⁻¹⁰, 1.7×10⁻⁹; 3×10⁻¹⁰, 9.7×10⁻⁹ | 10⁻³ |
 
+**A second route agrees.** `n0_flow_forward.py` integrates the fundamental matrix forward on many short panels,
+multiplies them and sums the integral at Gauss nodes. It shares the model, the forcing and the data with `n0_flow.py`,
+and not the integrator, its direction or the quadrature. Its Σ x_Φ/u* agrees with `n0_flow.csv` to 3×10⁻⁶ relative at M
+= 1 (u* 0.0081) and M = 3 (u* 0.0125, 0.0275 and 0.035), for both forcings. With the panels multiplied in the wrong
+order (`--mutate=order`) it is off by 14 % and exits 1.
+
 The controls `--mutate=` fastsign (sign of A's fast term), noforce (Φ forcing dropped), transpose (Ψᵀ) and qscale (q/10)
 each exit 1 (caught) with `check` itself at exit 0. `noforce` fails (c) only, at 0.196: (a) still holds without the Φ
 forcing (f falls from 16.2 to 3.3), so (c) is the test of the forcing. The flow shares the model and Y_in with
@@ -1658,6 +1664,7 @@ In `solver/proof/` (M = 1 `check` 3 min; an M = 3 row 10 to 12 min, an M = 5 row
 ```
 python3 n0_flow.py check --M=1                      # exit 0; --mutate=fastsign|noforce|transpose|qscale: exit 1; `merge` writes the CSV
 python3 n0_flow.py run --M=3 --ustar=0.0125 --ends=r:0.006,a:1.0,a:0.4 --out=$OUT/flow_M3_u0.0125.json   # --rtol=5e-9 --frtol=5e-12 halves
+python3 n0_flow_forward.py --M=1 --ustar=0.0081    # the second route, exit 0; --mutate=order: exit 1; also --M=3, 5 at a row of the CSV
 python3 n0_flow.py run --M=1 --ustar=0.0081 --cert --mode=sup --out=$OUT/flow_M1_cert.json
 python3 n0_levers.py levers --M=3 --terms --rscale=r|inv --f1=1 --inner=<I364-sprite/inner_M3_u*.json> --inner1=inner_M1_withV.json \
     --margin=margin/margin_M3.json --mbox=svd_1e-09 --margin_cal --margin1=margin/margin_M1.json --out=$OUT/levers/lev_r_f1.json

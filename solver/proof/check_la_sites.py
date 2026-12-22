@@ -181,6 +181,7 @@ DD364F = ("double-precision numerics of #364 (the exact-flow bound on W at M har
           "propagator of at most 19 x 19, scipy's expm for a planted 3 x 3 check, and a finite-difference Jacobian; numerical evidence, "
           "certifies nothing, and writes a CSV of its own numbers into solver/proof/data and JSON into the raw-data repository")
 EXEMPT[("n0_flow.py", None)] = DD364F
+EXEMPT[("n0_flow_forward.py", None)] = DD364F
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
