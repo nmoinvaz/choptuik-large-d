@@ -21,6 +21,7 @@ import math
 import os
 import sys
 import time
+from contextlib import nullcontext
 
 from flint import acb, acb_mat, arb, ctx
 
@@ -134,6 +135,7 @@ class MPJets:
             self.D1 = self.E
             self.C1 = Space([k for k in range(-L, L + 1) if k % 2], L)
         self.stats = {}
+        self.round_start = False
 
     # ---- helpers on 2L+1 vectors
     def vec(self, sp, flat, col=0, K=1):
@@ -313,6 +315,7 @@ class MPJets:
             Y1 = (ev(d1), ev(s1), ev(c1))
             x = x + h
             steps += 1
+            self._ymax = max(self._ymax, max(float(abs(t).log()) for t in Y1[0]), max(float(abs(t).log()) for t in Y0[0]))
             if os.environ.get('MPV'):
                 print(f'  step {steps} x {complex(x):.4f} h {float(abs(h)):.2e} log10 a0 {la0/2.3026:.1f} ap {lap/2.3026:.1f}', flush=True)
 
@@ -328,8 +331,13 @@ class MPJets:
         r0 = acb(r0)
         u = acb(0, phi).exp()
         t0 = time.time()
+        self._ymax = -1e9
         Y0, Y1 = self.series(r0 * u, cols, J=int(1.2 / (2 * float(r0.real) ** 2)) + 40)
         t1 = time.time()
+        if self.round_start:
+            rd = lambda H: [acb(complex(t)) for t in H]
+            Y0, Y1 = tuple(rd(H) for H in Y0), tuple(rd(H) for H in Y1)
+        self.stats['start_log10'] = max(float(abs(t).log()) for t in Y1[0]) / 2.302585
         r1a = acb(r1)
         Y0, Y1, n1 = self.advance(r0 * u, r1a * u, Y0, Y1, lams, p, tol)
         nseg = max(1, int(math.ceil(float(phi) / ARC_DT)))
@@ -339,7 +347,7 @@ class MPJets:
             xb = r1a * acb(0, tn).exp() if kseg < nseg - 1 else r1a
             Y0, Y1, nk = self.advance(r1a * acb(0, t).exp(), xb, Y0, Y1, lams, p, tol)
             steps, t = steps + nk, tn
-        self.stats.update(steps=steps, sec_series=t1 - t0, sec_total=time.time() - t0)
+        self.stats.update(steps=steps, sec_series=t1 - t0, sec_total=time.time() - t0, ymax_log10=self._ymax / 2.302585)
         self.Y0end, self.Y1end = Y0, Y1
         return Y1[0], self.stats
 
@@ -359,9 +367,316 @@ def identity_cols(nus, lam):
     return [(lam, [acb(1) if i == j else ZERO for i in range(n)]) for j in range(n)]
 
 
+class V:
+    """a determinant kept as log |det| and arg: the argument principle only needs the angle between two values"""
+
+    def __init__(self, z):
+        self.lm, self.ph = float(abs(z).log()), float(z.arg())
+        self.z = complex(z) if abs(self.lm) < 600 else None
+
+    def __truediv__(self, o):
+        return complex(math.cos(self.ph - o.ph), math.sin(self.ph - o.ph)) * math.exp(max(-700.0, min(700.0, self.lm - o.lm)))
+
+
+def conj_acb(z):
+    return z.conjugate()
+
+
+class GrowthMP:
+    """growth_count.Growth with the lateral solves in multiprecision: S(lam) as an acb_mat, its determinant"""
+
+    def __init__(self, x, M, xi1=0.2, parity="odd", prec=128, p=100, r0=None, xs=None, margin=12.0, mutate="", round_start=False):
+        import growth_count as G
+        self.g = G.Growth([float(v) for v in x], M, xi1, parity=parity, margin=margin, mutate=mutate)
+        self.xs = [str(v) for v in (xs if xs is not None else x)]
+        self.M, self.xi1, self.prec, self.p, self.r0, self.margin = M, xi1, prec, p, r0, margin
+        self.parity, self.mutate, self.round_start = parity, mutate, round_start
+        self.log, self.cache, self.plant = [], {}, None
+
+    def A(self, lam, mj_cache=None):
+        """the matrix D+[e_j, lam] over (nus, j) at xi1 (nb x nb acb_mat), and the run's stats"""
+        ctx.prec = self.prec
+        g = self.g
+        mj = MPJets(self.M, self.xs, g.nus, self.parity)
+        mj.round_start = self.round_start
+        cols = identity_cols(g.nus, lam)
+        flat, st = mj.jumps_D(cols, repr(self.xi1), p=self.p, margin=self.margin, r0=self.r0)
+        K = len(cols)
+        out = [mj.D_at(flat, c, K, nu) for nu in g.nus for c in range(K)]
+        self.mj = mj
+        return acb_mat(K, K, out), st
+
+    def S(self, lam):
+        """the demixed, scaled S(lam) (acb_mat) and its stats; lam a complex"""
+        import numpy as np
+        g = self.g
+        ctx.prec = self.prec
+        lamb = acb(lam.real, lam.imag)
+        A1, st = self.A(lamb)
+        if self.mutate == "reflect":
+            A2 = A1
+        elif lam.imag == 0:
+            A2 = A1
+        else:
+            A2, st2 = self.A(acb(lam.real, -lam.imag))
+            st["sec_total"] += st2["sec_total"]
+        n = g.nb
+        fl = g.flip
+        J = acb_mat(n, n, [A1[i, j] - A2[fl[i], fl[j]].conjugate() for i in range(n) for j in range(n)])
+        mix = acb_mat(n, n, [acb(float(m.real), float(m.imag)) for m in g.mix.ravel()])
+        sc = g.scale(lam)
+        Y = mix * J
+        Y = acb_mat(n, n, [acb(float(sc[i].real), float(sc[i].imag)) * Y[i, j] for i in range(n) for j in range(n)])
+        return Y, A1, J, st
+
+    def factors(self, lams):
+        out = []
+        for lam in lams:
+            lam = complex(lam)
+            key = (round(lam.real, 12), round(lam.imag, 12))
+            if key in self.cache:
+                v = V.__new__(V)
+                v.lm, v.ph = self.cache[key]
+                v.z = None
+            else:
+                Y, A1, J, st = self.S(lam)
+                v = V(Y.det())
+                self.log.append((key, v.lm, v.ph, st.get("sec_total")))
+            if self.plant is not None:
+                pl = complex(*self.plant)
+                f = (lam - pl) * (lam - pl.conjugate()) / (1 + abs(lam - pl) ** 2)
+                v = V.__new__(V)
+                v.lm, v.ph, v.z = self.cache_or_last(key, f)
+            out.append((v, 1.0 + 0j, None, 0.0))
+        return out
+
+    def cache_or_last(self, key, f):
+        lm, ph = self.cache[key] if key in self.cache else (self.log[-1][1], self.log[-1][2])
+        return lm + math.log(abs(f)), ph + math.atan2(f.imag, f.real), None
+
+
+def zero_json_x(path):
+    import json
+    with open(path) as fh:
+        return json.load(fh)["zero"]
+
+
+def getx(M):
+    import growth_count as G
+    if opt("zero"):
+        return zero_json_x(opt("zero"))
+    if opt("x"):
+        return opt("x").split(",")
+    return [repr(v) for v in G.zero_x(M)]
+
+
+def smeas(M):
+    """S at the given real or complex lam: sizes, conditioning, and S against the double-precision one"""
+    import json
+    import mpmath as mpm
+    import numpy as np
+    xs = getx(M)
+    xd = [float(v) for v in xs] if not opt("xdouble") else [float(v) for v in xs]
+    if opt("xdouble"):
+        xs = [repr(float(v)) for v in xs]
+    gm = GrowthMP(xd, M, float(opt("xi1", "0.2")), opt("parity", "odd"), int(opt("prec", "128")), int(opt("p", "100")),
+                  r0=opt("r0"), xs=xs, round_start=bool(opt("round_start")))
+    rec = []
+    for ls in opt("lams", "0,1").split(";"):
+        lam = complex(*(float(v) for v in ls.split(",")))
+        t = time.time()
+        Y, A1, J, st = gm.S(lam)
+        n = gm.g.nb
+        mpm.mp.dps = 40
+        sz = lambda Mt: max(float(abs(Mt[i, j])) for i in range(n) for j in range(n))
+        Ym = mpm.matrix(n, n)
+        for i in range(n):
+            for j in range(n):
+                Ym[i, j] = mpm.mpc(mpm.mpf(Y[i, j].real.str(40, radius=False)), mpm.mpf(Y[i, j].imag.str(40, radius=False)))
+        sv = mpm.svd_c(Ym, compute_uv=False)
+        svf = sorted([float(v) for v in sv], reverse=True)
+        det = Y.det()
+        colnorm = 1.0
+        for j in range(n):
+            colnorm *= math.sqrt(sum(float(abs(Y[i, j])) ** 2 for i in range(n)))
+        Sd = gm.g.jumps([lam], [np.eye(n, dtype=complex)])[0]
+        Yd = np.array([[complex(Y[i, j].real, Y[i, j].imag) for j in range(n)] for i in range(n)])
+        e_dbl = np.abs(Sd - Yd).max() / np.abs(Yd).max()
+        r = dict(M=M, lam=[lam.real, lam.imag], prec=gm.prec, p=gm.p, parity=gm.parity, xi1=gm.xi1, round_start=gm.round_start,
+                 xdouble=bool(opt("xdouble")), terr=st["terr"], jt=st["jt"], steps=st["steps"], start_log10=st["start_log10"],
+                 ymax_log10=st["ymax_log10"], maxA=sz(A1), maxJ=sz(J), maxY=sz(Y), sv_max=svf[0], sv_min=svf[-1],
+                 cond=svf[0] / svf[-1], log10_det=float(abs(det).log()) / 2.302585,
+                 log10_hadamard=math.log10(colnorm), det_cancel_digits=math.log10(colnorm) - float(abs(det).log()) / 2.302585,
+                 sv_all=svf, err_double_S=float(e_dbl), cond_double=float(np.linalg.cond(Sd)),
+                 sec=time.time() - t, Y=[[Y[i, j].real.str(45, radius=False), Y[i, j].imag.str(45, radius=False)]
+                                          for i in range(n) for j in range(n)],
+                 det=[det.real.str(45, radius=False), det.imag.str(45, radius=False)])
+        print(f"M {M} lam {lam} prec {gm.prec} p {gm.p}: terr {r['terr']:.1e}, steps {r['steps']}, max|Y| on the path "
+              f"1e{r['ymax_log10']:.1f}, max|A| {r['maxA']:.1e}, max|J| {r['maxJ']:.1e}, max|S| {r['maxY']:.1e}, cond S {r['cond']:.1e} "
+              f"(double's {r['cond_double']:.1e}), det cancels {r['det_cancel_digits']:.1f} digits, double S off by {e_dbl:.1e} "
+              f"[{r['sec']:.0f} s]", flush=True)
+        rec.append(r)
+    if opt("out"):
+        with open(opt("out"), "w") as fh:
+            json.dump(rec, fh)
+    return 0
+
+
+def make(M):
+    import json
+    xs = getx(M)
+    gm = GrowthMP([float(v) for v in xs], M, float(opt("xi1", "0.2")), opt("parity", "odd"), int(opt("prec", "192")),
+                  int(opt("p", "120")), r0=opt("r0"), xs=xs, mutate=opt("mutate", ""))
+    if opt("plant"):
+        gm.plant = tuple(float(v) for v in opt("plant").split(","))
+    for f in (opt("cache") or "").split(","):
+        if f:
+            with open(f) as fh:
+                for r in json.load(fh)["evals"]:
+                    gm.cache[(r[0], r[1])] = (r[2], r[3])
+    return gm
+
+
+def dump_evals(gm):
+    return [[k[0], k[1], lm, ph, sec] for k, lm, ph, sec in gm.log]
+
+
+def pool_factors(gm, procs):
+    """gm.factors over a pool, the evaluations of the workers added to gm.log"""
+    return None
+
+
+def check(M):
+    gm = make(M)
+    lams = [0.0, 1.0, 0.5, 1.5, 0.5 + 0.5j]
+    t0 = time.time()
+    procs = int(opt("procs", "1"))
+    from multiprocessing import Pool
+    with (Pool(procs) if procs > 1 else nullcontext()) as pool:
+        fs = list((pool.map if pool else map)(lambda_one(gm), lams))
+    lm = [f[0] for f in fs]
+    ref = min(v.lm for v in lm[2:])
+    bad = 0
+    for lam, v in zip(lams, lm):
+        print(f"lam {lam}: log10 |det S| {v.lm / 2.302585:.2f}", flush=True)
+    for lam, v in zip(lams[:2], lm):
+        e = math.exp(min(v.lm - ref, 700))
+        bad += e > 1e-4
+        print(f"lam {lam}: |det S| / its smallest size between the exact rates {e:.1e} ({'ok' if e <= 1e-4 else 'BAD'})")
+    print(f"check M {M} xi1 {gm.xi1} prec {gm.prec} p {gm.p}: {'pass' if not bad else 'FAIL'} [{time.time() - t0:.0f} s]")
+    return 1 if bad else 0
+
+
+class lambda_one:
+    def __init__(self, gm):
+        self.gm = gm
+
+    def __call__(self, lam):
+        return self.gm.factors([lam])[0]
+
+
+def count(M):
+    import json
+    import numpy as np
+    import growth_count as G
+    gm = make(M)
+    xi1 = gm.xi1
+    a, b, h = (float(v) for v in opt("box", "-0.5,8,1").split(","))
+    n = int(opt("n", "12"))
+    mutate = opt("mutate", "")
+    if mutate == "coarse":
+        n = 3
+    H1 = h * gm.g.w
+    per = [n, max(3, n // 2), n]
+    path = np.concatenate([b + 1j * np.linspace(0, H1, per[1]), np.linspace(b, a, per[0])[1:] + 1j * H1,
+                           a + 1j * np.linspace(H1, 0, per[2])[1:]])
+    dmax = float(opt("dmax", "0.7"))
+    procs = int(opt("procs", "1"))
+    t0 = time.time()
+    from multiprocessing import Pool
+    with (Pool(procs) if procs > 1 else nullcontext()) as pool:
+        tot, worst, pts, val = G.winding(_Wrap(gm), path, dmax, coarse=mutate == "coarse", batch=1, pool=pool)
+    nz = [2 * t / (2 * np.pi) for t in tot]
+    N = nz[0] + nz[1]
+    ok = worst <= dmax and all(abs(v - round(v)) < 1e-3 for v in nz)
+    rec = dict(M=M, parity=gm.parity, x=gm.xs, xi1=xi1, box=[a, b, H1], omega=gm.g.w, rtol=10.0 ** -(gm.prec * 0.30103),
+               zeros=N, zeros_Sch=nz[0], zeros_SHH=nz[1], points=len(pts), max_step=worst, dmax=dmax, plant=gm.plant,
+               mutate=mutate, ok=bool(ok), seconds=round(time.time() - t0, 1), prec=gm.prec, p=gm.p, r0=opt("r0"),
+               path=[[complex(z).real, complex(z).imag, val[z][0].lm, val[z][0].ph] for z in map(complex, pts)],
+               evals=[[round(complex(z).real, 12), round(complex(z).imag, 12), val[z][0].lm, val[z][0].ph] for z in map(complex, pts)])
+    print(f"M {M} xi1 {xi1} {gm.parity} prec {gm.prec}: {a} < Re lam < {b}, |Im lam| < {H1:.4f} ({h} omega): {N:+.6f} zeros; "
+          f"{len(pts)} points, largest step {worst:.2f} rad {'ok' if ok else 'NOT RESOLVED'} [{rec['seconds']} s]")
+    if opt("out"):
+        with open(opt("out"), "w") as fh:
+            json.dump(rec, fh)
+    return 0 if ok else 1
+
+
+class _Wrap:
+    """picklable factors for winding"""
+
+    def __init__(self, gm):
+        self.gm = gm
+
+    def factors(self, lams):
+        return [f for f in self.gm.factors(lams)]
+
+    def __call__(self, lams):
+        return self.factors(lams)
+
+
+def root(M):
+    import json
+    gm = make(M)
+    z0 = complex(*(float(v) for v in sys.argv[3].split(",")))
+    h = float(opt("h", "0.02"))
+    t0 = time.time()
+    lm0 = [None]
+
+    def f(zs):
+        out = []
+        for z in zs:
+            v = gm.factors([z])[0][0]
+            if lm0[0] is None:
+                lm0[0] = v.lm
+            out.append(complex(math.cos(v.ph), math.sin(v.ph)) * math.exp(max(-700.0, min(700.0, v.lm - lm0[0]))))
+            print(f"  lam {z:.10f}: log10|det| {v.lm / 2.302585:.2f} [{time.time() - t0:.0f} s]", flush=True)
+        return out
+    zs = [z0 - h, z0 + 1j * h, z0]
+    fs = f(zs)
+    f0 = max(abs(v) for v in fs)
+    dz = 1.0
+    for _ in range(int(opt("iters", "12"))):
+        (a, b, c), (fa, fb, fc) = zs[-3:], (v / f0 for v in fs[-3:])
+        d1, d2 = (fc - fb) / (c - b), (fb - fa) / (b - a)
+        q2 = (d1 - d2) / (c - a)
+        q1 = d1 + q2 * (c - b)
+        r = (q1 * q1 - 4 * fc * q2) ** 0.5
+        dz = -2 * fc / max(q1 + r, q1 - r, key=abs)
+        dz *= min(1.0, 0.3 / max(abs(dz), 1e-300))
+        zs.append(c + dz)
+        fs += f([c + dz])
+        if abs(dz) < float(opt("tol", "1e-9")) or fs[-1] == 0:
+            break
+    z = zs[-1]
+    print(f"M {M} xi1 {gm.xi1} {gm.parity}: lam {z.real:.10f} {z.imag:+.10f}i, last step {abs(dz):.1e}, |det S| {abs(fs[-1]) / f0:.1e} "
+          f"of its size at the start [{time.time() - t0:.0f} s]")
+    if opt("out"):
+        with open(opt("out"), "w") as fh:
+            json.dump(dict(M=M, parity=gm.parity, xi1=gm.xi1, omega=gm.g.w, lam=[z.real, z.imag], last_step=abs(dz),
+                           det_ratio=abs(fs[-1]) / f0, ok=bool(abs(dz) < 1e-6), prec=gm.prec, p=gm.p,
+                           hist=[[w.real, w.imag] for w in zs]), fh)
+    return 0 if abs(dz) < 1e-6 else 1
+
+
 def main():
     import numpy as np
     import growth_count as G
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "smeas":
+        return smeas(int(sys.argv[2]))
+    if cmd in ("check", "count", "root"):
+        return {"check": check, "count": count, "root": root}[cmd](int(sys.argv[2]))
     if len(sys.argv) < 3 or sys.argv[1] not in ("compare",):
         sys.exit(__doc__)
     M = int(sys.argv[2])
