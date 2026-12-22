@@ -688,8 +688,9 @@ F_ν from its extrapolation by more than 3×10⁻³; more than 8 halvings in a r
   at x = 10, and is 879 at 0.196. R = 15: 30 records, the real axis to x = 11.25 (ρ ≤ 10⁻⁹), then the unresolved point
   at 11.89 above. Neither run reached the stop rule; both were stopped at the time cap (about 25 minutes each).
 
-Nothing here is a pole of the inner solution crossing the path, a fold of the tuning (Newton converged on every accepted
-point; the singular values of the full Jacobian were not recorded) or a branch point (both circles closed).
+None of these stops shows a fold of the tuning (Newton converged on every accepted point; the singular values of the
+full Jacobian were not recorded) or a branch point (both circles closed). A singularity of the inner solution crossing
+the path was not tested for here; it is what stops the ray at arg −π/4 on the way to |x| = 12 (7.10).
 
 ### 7.6 What a proof would need
 
@@ -761,15 +762,17 @@ certificate, no proof, and no bound on σ_k is proved. Code `solver/inner_stokes
 `solver/inner_stokes/data/complex_amp_rays*.csv`, raw records in `I363-r12-sprite/` of the raw-data repository.
 
 **Verdict. The circle |x| = 12 was not closed, so the route to a bound on σ_k is neither closed nor refuted.** Two
-things stand in the way. Whether a stall marks a singular point of the tuned family was not decided (7.9.3).
+things stand in the way. Two of the three stalls are explained in 7.10, and neither is a branch point of the tuned
+family; the third is open.
 
 - **The continuation stalls on parts of the circle.** Of the 16 (K = 16) or 4 (K = 4) sectors, K = 16 sectors 0 and 15
   were finished (arc −0.39 to 0 to 0.39 and the real ray to x = 12), and the two meet at x = 12 to F_{±3} 9×10⁻¹⁰ and S₁
   2×10⁻³, by two different paths. The other sectors stopped or crawled where Newton's solve of the tuning stops
   converging: the ray at arg x = −π/4 at x = 7.54 − 7.54i (|x| = 10.7, |S₁| = 1.2×10⁵), the arc of sector 2 at arg x =
   −2.10, and the two imaginary rays, which advance 0.02 to 0.05 in |x| a point beyond 10.7i. The cause of those stalls
-  was not found (7.9.3). Central differences in the Jacobian removed the stall beyond 9.3i; a fixed matching radius, a
-  quadratic predictor, a Jacobian made at every point and steps of 0.03 did not remove these.
+  was not found here (7.9.3; 7.10 finds it for the ray at −π/4). Central differences in the Jacobian removed the stall
+  beyond 9.3i; a fixed matching radius, a quadratic predictor, a Jacobian made at every point and steps of 0.03 did not
+  remove these.
 - **S₁ cannot be read on most of the circle.** The late-order fit has a spread above 30 % of |S₁| on the arcs reached
   from arg x = 0.11 to 0.47 and from −3.0 to −2.1, and on the +i ray beyond 5i (7.9.4). The forecast puts sup|G| = 17.6
   at arg x = 2.0 to 2.6, which was not reached and lies on the same side as the +i ray. A closed circle would
@@ -868,11 +871,11 @@ were found, in the order the runs met them.
    The arc of sector 2 stops at x = −6.09 − 10.34i after 84 good pieces (the 85th did not converge at 0.002 in |x|, ρ
    6×10⁻⁵ to 2×10⁻³; points made before the Jacobian fix, ρ ≥ 10⁻⁷, were discarded and the arc retried from the last
    good one).
-3. **The matching radius moves the root.** From the converged F_3 at 7.54 − 7.54i and r₁ = 0.2354, a tune at r₁ = 0.2355
-   does not converge (ρ 5×10⁻² after 10 steps), and at 0.2364 and 0.2454 neither (ρ 8×10⁻⁵, 0.26; the iterates end 1 %
-   and 4 % from the start). So F_3 at a given x is a function of r₁ as well, at the level of the Newton basin; where S₁
-   is large this is a contamination of the tuned condition at finite r₁ that was not measured as such. The effect of r₁
-   on S₁ itself was not isolated (the r₁ = 0.3 run stalled early and was stopped).
+3. **The matching radius moves the root** (explained in 7.10: the arc moves with r₁ and crosses a singularity). From the
+   converged F_3 at 7.54 − 7.54i and r₁ = 0.2354, a tune at r₁ = 0.2355 does not converge (ρ 5×10⁻² after 10 steps), and
+   at 0.2364 and 0.2454 neither (ρ 8×10⁻⁵, 0.26; the iterates end 1 % and 4 % from the start). With the arc moved in to
+   0.6 to 0.9 of r₁ the root no longer depends on where the arc is (7.10). The effect of r₁ on S₁ itself was not
+   isolated (the r₁ = 0.3 run stalled early and was stopped).
 4. **The stalls are places, with a sharp onset.** K = 4 sector 0 (the real ray, then the arc) and K = 16 sector 1 (the
    ray at arg 0.393, then the arc) are different paths, and both stop at arg x = 0.47 of the circle: ρ is 5×10⁻¹¹ at arg
    0.442 and 7×10⁻⁷ at 0.448, and stays at 10⁻⁶ after it, while |du/dx| of F_{±3}/A moves by 1 % over those points. At
