@@ -34,7 +34,7 @@ actual endpoint value a contraction in both norms), so v = 0.
     fast kernel without decay: Gam_S multiplied by n), Om (the slow coupling |omega| multiplied by 1e4)
     mutations (a check must refuse, exit 1): ustar (u* = 0.0090 > Z_B: the segment check), outer (records picked by L0
     alone: on a log whose last record at L0 has the other mode, the mode check), radius (this run's kappa_1 and Z_B
-    times 1.001: the radius check)
+    times 1.001: the radius check), xF (u* = 1e-30: x* below x_F, so not in the band F)
 """
 import json
 import sys
@@ -232,10 +232,13 @@ def main():
         return 1
     g = LC.GeoLC(K, L0, xa=rec.get("xa", "1.5"), atoms=at,
                  **({} if spec is None else dict(kappa1=LC.radius_kappa1(spec, L0))))
-    ustar = arb("0.0090") if MUT == "ustar" else USTAR
+    ustar = arb("0.0090") if MUT == "ustar" else arb("1e-30") if MUT == "xF" else USTAR
     ZB = g.Rout ** 2 / g.n0
     if not ustar <= ZB:
         print(f"u* = {float(ustar)} is not below Z_B = {float(ZB):.6g}: the Stokes segment leaves the domain")
+        return 1
+    if not ustar * g.n0 > g.xF ** 2:          # the endpoint terms are read in the band F, |x*| >= x_F, for every n >= n_0
+        print(f"x*(n_0)^2 = u* n_0 = {float(ustar * g.n0):.4g} is not above x_F^2 = {float(g.xF ** 2):.4g}: x* is not in F")
         return 1
     k = LC.known_lc(g)
     kc = LC.kernel_lc(g, k)

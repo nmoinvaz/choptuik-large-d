@@ -14,6 +14,9 @@ from 45 stops at |x| = n^0.3, and x*/n^0.3 = u*^(1/2) n^0.2. Subcommands:
                      b8m_formal's series with no bound algebra: ||Lambda^-1(x*)||, |Phi^-(x*)|, sup||H'|| ; and the
                      remainder proxy R_K' = Z^K' - Z^K along the segment against h w of a record
   b5                 B5(1)'s state bound on the segment: W = Z_out^K' - Z_in in B5's variables against x_j m_j / n
+  monotone           the signs that make b8m_lc.py's n-evaluations (kernel_lc, d0) monotone in n: coefficients c >= 0 and
+                     n^-j with j >= 0 in Neta, det-1, Gamma, and j >= K + 1 in rho4 (HJ_scope.md 3.6); --mutate=jneg
+                     lowers every j by 2 and must fail
   check              the planted case and the controls (exit 0 only if every check passes and every mutation is caught)
 
     python3 hj_probe.py check [--mutate=NAME]
@@ -256,6 +259,24 @@ def cmd_report():
         print("  |W_j| / (x_j m_j / n) over the segment (B5(1)): max " + ", ".join(f"{j} {mx[j]:.3g}" for j in mx))
 
 
+def cmd_monotone():
+    """the coefficient dictionaries b8m_lc.py evaluates at n0 as sum c n0^-j m^..: each term must not grow with n"""
+    import b8m_atoms as AT
+    D, _ = AT.atoms(4, "2e-6", "2e-6")
+    shift = 2 if MUT == "jneg" else 0
+    need = dict(Neta=0, **{"det-1": 0, "Gamma": 0, "rho4": 4 + 1})       # lowest allowed j (K = 4: rho4 is O(n^-(K+1)))
+    bad = []
+    for nm, jmin in need.items():
+        cf = D[nm]["coef"]
+        for (j, m), c in cf.items():
+            if j - shift < jmin or not c.lower() >= 0:
+                bad.append((nm, j - shift, m))
+        print(f"{'ok  ' if not any(b[0] == nm for b in bad) else 'FAIL'} {nm}: {len(cf)} terms, j in "
+              f"[{min(j for j, _ in cf) - shift}, {max(j for j, _ in cf) - shift}] (need >= {jmin}), min c {float(min(c.lower() for c in cf.values())):.4g}")
+    print("exit 1" if bad else "exit 0")
+    return 1 if bad else 0
+
+
 def cmd_check():
     import mpmath as mp
     bad = []
@@ -313,4 +334,5 @@ def cmd_check():
 
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "check"
-    sys.exit({"segment": cmd_segment, "route2": cmd_route2, "report": cmd_report, "check": cmd_check}.get(cmd, lambda: 2)() or 0)
+    sys.exit({"segment": cmd_segment, "route2": cmd_route2, "report": cmd_report, "check": cmd_check,
+                "monotone": cmd_monotone}.get(cmd, lambda: 2)() or 0)
