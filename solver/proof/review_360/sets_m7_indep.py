@@ -181,7 +181,7 @@ def main(argv):
     rnd = random.Random(360)
     hw = halfwidths(h, w)
     pts = [[s * hw[k] for k, s in enumerate(sg)] for sg in
-           ([(1 if (i >> k) & 1 else -1) for k in range(m)] for i in range(2 ** m))]
+           ([(1 if (i >> k) & 1 else -1) for k in range(m)] for i in range(1 << m))]
     pts += [[Fr(rnd.uniform(-1, 1)) * hw[k] for k in range(m)] for _ in range(2000)]
     worst = max(max(abs(y - c[k]) for k, y in enumerate(chart_point(p, C, G, x))) for x in pts)
     ok2s = worst + SLACK <= XB_H
