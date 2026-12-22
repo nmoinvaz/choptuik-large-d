@@ -227,7 +227,8 @@ def cover(R, K, d):
     g = F.gco(C.sigma_series()[:23], F.KBAR)
     rows = []
     for j in range(K):
-        for q in read_records(os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")):
+        fn = os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
+        for q in read_records(fn) if os.path.exists(fn) else []:
             x, S = c(q["x"]), c(q["S"])
             fore = np.exp(F.KBAR * x) * np.polyval(g[::-1], x)
             rows.append((j, q["stage"], x, S, fore, q["spread"] / abs(S), q["rho"]))
@@ -236,7 +237,7 @@ def cover(R, K, d):
         f.write("sector,stage,x_re,x_im,abs_S,abs_forecast,ratio,fit_spread_rel,rho\n")
         for j, st, x, S, fo, sp, rho in rows:
             f.write(f"{j},{st.split(' ')[0]},{x.real},{x.imag},{abs(S)},{abs(fo)},{abs(S) / abs(fo)},{sp},{rho}\n")
-    for j in range(K):
+    for j in sorted({t[0] for t in rows}):
         r = [t for t in rows if t[0] == j]
         arcs = [t for t in r if t[1].startswith("arc")]
         far = [t for t in r if abs(t[2]) > 9.99 * R / 12]
@@ -248,10 +249,16 @@ def cover(R, K, d):
             if r:
                 ra = np.array([abs(t[3]) / abs(t[4]) for t in r])
                 print(f"{name}, {label}: {len(r)} records, |S_1|/forecast median {np.median(ra):.3f}, from {ra.min():.3f} to {ra.max():.3f}")
-    Gm = [(abs(t[3] * np.exp(-F.KBAR * t[2])), t) for t in rows if t[5] < 0.3]
+    allG = [(abs(t[3] * np.exp(-F.KBAR * t[2])), t) for t in rows]
+    Gm = [z for z in allG if z[1][5] < 0.3]
     gm, t = max(Gm, key=lambda z: z[0])
+    ga, ta = max(allG, key=lambda z: z[0])
     sm = max(rows, key=lambda t: abs(t[3]))
-    print(f"sup |S_1| over the reached points {abs(sm[3]):.4g} at x = {sm[2]:.3f}; sup |G| over those with fit spread < 30% {gm:.3f} at x = {t[2]:.3f}")
+    big = [z for z in allG if z[0] > 68]
+    print(f"sup |S_1| over the reached points {abs(sm[3]):.4g} at x = {sm[2]:.3f}")
+    print(f"sup |G| over the points with fit spread < 30% ({len(Gm)}): {gm:.3f} at x = {t[2]:.3f}; over all {len(allG)}: {ga:.4g} at x = {ta[2]:.3f} "
+          f"(fit spread {ta[5]:.1f} of |S_1|); points with |G| > 68: {len(big)}, all with fit spread > 30%: {all(z[1][5] >= 0.3 for z in big)}")
+    print(f"the reading's error in G is its fit spread times |G|: at the largest resolved |G| it is {t[5] * gm:.3g}")
 
 
 def build(recs):
