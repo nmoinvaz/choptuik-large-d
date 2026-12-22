@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Inner numerics for the lever estimates of notes/P7_scope.md 4.4 (#366): double precision, NOT rigorous.
+"""Inner numerics for the lever estimates of notes/P7_scope.md 4.4 (#366) and proof/B3_scope.md 10 (#364): double
+precision, NOT rigorous.
 
-At Theorem A(M = 1)'s centre x^, for matching points u* on the Stokes line (z = x^2/n real), it computes:
+At Theorem A(M)'s centre p^ (M = 1 by default; --M=3 or 5 uses b5_numeric.CENTRES' point, as b5_numeric.py --M= does), for matching points u* on the Stokes line (z = x^2/n real), it computes:
 
   Y_in     the lateral inner solution Y+ = (P, Phi, C) at u*, integrated from the formal series at |z| = z0 along the ray
            arg z = pi/2 + kappa (kappa = 0.3) out to |z| = u*, then along the arc |z| = u* down to arg z = 0: the path of
@@ -18,14 +19,20 @@ At Theorem A(M = 1)'s centre x^, for matching points u* on the Stokes line (z = 
            model, with the b-mode slaved to second order (h(Theta) = eps [P Phi] + 2 eps^2 z v1', solved by iteration);
            start data zero (the second-order data of (H8) are not known). x2_Phi(u*) := max_mu |Z2_Phi,mu(u*)|/u*.
 
-    python3 n0_inner.py [--ustar=0.0081,0.02,0.04,0.0528,0.09] [--z0=2e-3] [--z2] [--out=file.json]
+    python3 n0_inner.py [--M=1|3|5] [--ustar=0.0081,0.02,0.04,0.0528,0.09] [--z0=2e-3] [--z2] [--out=file.json]
     python3 n0_inner.py label --in=file.json   the direct label of Z1 and Z2 at u* against the chain's bound of it
-    python3 n0_inner.py check          (1) Y_in by the path vs the formal series at z = 0.0081 and 0.004 (< 1e-9);
+    python3 n0_inner.py check [--M=3]  (1) Y_in by the path vs the formal series at z = 0.0081 and 0.004 (< 1e-9);
                                         (2) Z1 at u* = 0.0081 vs n (Y_out - Y_in) of the exact model at n = 1e8 integrated
                                         along the same path (shares the model, not the linearization; < 1e-3);
-                                        (3) r(0.0081) against b5_label_check.log's 0.0541 (within 15 %);
+                                        (3) r(0.0081) against b5_label_check.log's 0.0541 (within 15 %). At M > 1 there is
+                                            no stored r: it compares z_s = 1e-4 with z_s = 3e-4 (within 5 %) and mu_+ of the
+                                            transport generator with b5_numeric's (np.linalg.eigvals of the t = 0 matrix);
                                         (4) the real-axis Y_in at z = 0.006 vs the series (< 1e-8)
     python3 n0_inner.py check --mutate=sign   the eps-forcing of the Z1 equation with the wrong sign: check (2) must fail
+
+At M > 1 the O(1/n) start data come from solver/inner_pert/first_order_jet.py (M-generic, as b5_data.py's cross-check):
+P^(1) = (phi_1/2) z, Phi^(1) = phi_1 z, C^(1)(0) = -[F^2], with the actual profile (K_1 = 0). At M = 1 the stored phi_1 of
+b5_data.log is used, so the default output is the same bit for bit as before --M existed.
 """
 import json
 import math
@@ -46,12 +53,35 @@ OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a 
 POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = OPTS.get("mutate")
 ODD, EVEN = BS.ODD, BS.EVEN
+M = BN.M                                                        # the harmonics of the model (b5_numeric reads --M=)
+NO, NE = len(ODD), len(EVEN)
 KAPPA = 0.3
 ALPHA = math.pi / 2 + KAPPA
-PHI1 = {1: 74.9299 + 15.7144j, -1: 74.9299 - 15.7144j}       # b5_data.log
+PHI1 = {1: 74.9299 + 15.7144j, -1: 74.9299 - 15.7144j}       # b5_data.log (M = 1)
 A = float(BN.A_STAR)
-F2 = {0: A * A / 2, 2: -A * A / 4, -2: -A * A / 4}            # [F^2], F = -i A/2 sin-profile
-NY = 7                                                          # P(2), Phi(2), C(3)
+F2 = {0: A * A / 2, 2: -A * A / 4, -2: -A * A / 4}            # [F^2], F = -i A/2 sin-profile (M = 1)
+NY = 2 * NO + NE                                                # P, Phi (M + 1 each), C (M + 2): 7 at M = 1
+
+
+def jet_start():
+    """M > 1: the O(1/n) start data from first_order_jet.py (an O(1/n) jet recursion that shares no code with
+    b5_system): phi_1 with P^(1) = (phi_1/2) z + ..., Phi^(1) = phi_1 z + ..., and [F^2] (the gauge c^(1)(0) = -[F^2]),
+    for the profile of b5_numeric's centre; as b5_data.jet_cross_check does at M = 1"""
+    for sub in ("inner_pert", "inner_stokes", "inner_borel", ""):
+        sys.path.insert(0, os.path.join(HERE, "..", sub))
+    from first_order_jet import JetModel, Dir, F2h, W0 as JW0
+    import fixed_point_M as FPM
+    Fh = {m: complex(float(v.real.mid()), float(v.imag.mid())) for m, v in FPM.fh_from(BN.CENTRES[M], M).items()}
+    g1 = F2h(Fh, M)
+    gauge = {k: -v for k, v in g1.items()}
+    jm = JetModel(M, JW0 * float(BN.CENTRES[M][1]), Fh, [Dir("n", q1=True)], [0, 1], {1: ({}, gauge)})
+    jm.series_at(1.0, 4, stop=False)
+    phi1 = {m: 2 * complex(jm.ser["D"][1][1][m + jm.L]) for m in ODD}
+    return phi1, {k: g1.get(k, 0) for k in EVEN}
+
+
+if M > 1:
+    PHI1, F2 = jet_start()
 
 
 def cis(t):
@@ -71,20 +101,45 @@ class Cramer:
         return [(a[1][1] * b[0] - a[0][1] * b[1]) / det, (a[0][0] * b[1] - a[1][0] * b[0]) / det]
 
 
+class Gauss:
+    """the same solves for M > 1: Gaussian elimination with partial pivoting, plain complex arithmetic"""
+
+    @staticmethod
+    def matrix(a):
+        return a
+
+    @staticmethod
+    def lu_solve(a, b):
+        n = len(b)
+        m = [list(a[i]) + [b[i]] for i in range(n)]
+        for c in range(n):
+            piv = max(range(c, n), key=lambda r: abs(m[r][c]))
+            m[c], m[piv] = m[piv], m[c]
+            for r in range(c + 1, n):
+                f = m[r][c] / m[c][c]
+                for k in range(c, n + 1):
+                    m[r][k] = m[r][k] - f * m[c][k]
+        x = [0j] * n
+        for r in range(n - 1, -1, -1):
+            x[r] = (m[r][n] - sum(m[r][k] * x[k] for k in range(r + 1, n))) / m[r][r]
+        return x
+
+
+LIN = Cramer if NO == 2 else Gauss
 W = BN.omega()
-M0 = BS.Model(W, 0, mp_=Cramer)
+M0 = BS.Model(W, 0, mp_=LIN)
 MODELS = {}
 
 
 def model(eps):
     if eps not in MODELS:
-        MODELS[eps] = BS.Model(W, eps, mp_=Cramer)
+        MODELS[eps] = BS.Model(W, eps, mp_=LIN)
     return MODELS[eps]
 
 
 def split(v):
     """complex 7-vector -> dicts P, Phi, C"""
-    return dict(zip(ODD, v[0:2])), dict(zip(ODD, v[2:4])), dict(zip(EVEN, v[4:7]))
+    return dict(zip(ODD, v[0:NO])), dict(zip(ODD, v[NO:2 * NO])), dict(zip(EVEN, v[2 * NO:NY]))
 
 
 def join(P, Phi, C):
@@ -261,7 +316,7 @@ def lateral(ustar, z0, with_z2=False, eps_exact=None):
     with eps_exact the exact model at that eps instead (state Y_out, slaved b-mode), for the cross-check"""
     z0c = z0 * cis(ALPHA)
     Y0 = series_state(z0c)
-    Z10 = [PHI1[m] * z0c / 2 for m in ODD] + [PHI1[m] * z0c for m in ODD] + [-F2[k] for k in EVEN]
+    Z10 = [PHI1[m] * z0c / 2 for m in ODD] + [PHI1[m] * z0c for m in ODD] + [-F2.get(k, 0) for k in EVEN]
     nv = 3 if with_z2 else 2
     if eps_exact is not None:
         vs = [[a + eps_exact * b for a, b in zip(Y0, Z10)]]
@@ -295,9 +350,9 @@ def lateral(ustar, z0, with_z2=False, eps_exact=None):
             for s, yy, _ in steps:
                 parts = unpack(yy, nv)
                 z = zf(s)
-                sup["x1"] = max(sup["x1"], max(abs(parts[1][i]) for i in (2, 3)) / abs(z))
+                sup["x1"] = max(sup["x1"], max(abs(parts[1][i]) for i in range(NO, 2 * NO)) / abs(z))
                 if with_z2:
-                    sup["x2"] = max(sup["x2"], max(abs(parts[2][i]) for i in (2, 3)) / abs(z))
+                    sup["x2"] = max(sup["x2"], max(abs(parts[2][i]) for i in range(NO, 2 * NO)) / abs(z))
     return unpack(y, nv), sup, nst
 
 
@@ -308,8 +363,21 @@ ZS_SERIES = 0.006
 
 
 def transport():
-    """G = [F^2 .] - (3/2 + s) at z = 0, its eigenvalues and unit eigenvectors (closed form, mpmath)"""
+    """G = [F^2 .] - (3/2 + s) at z = 0, its eigenvalues and unit eigenvectors (M = 1: closed form, mpmath; M > 1:
+    mpmath's eig, the eigenvalues in the order of decreasing real part)"""
     G = [[F2.get(a - b, 0) - ((1.5 + 1j * a * W) if a == b else 0) for b in ODD] for a in ODD]
+    if NO > 2:
+        ev, er = mp.eig(mp.matrix(G))
+        order = sorted(range(NO), key=lambda j: -float(mp.re(ev[j])))
+        lam = [complex(ev[j]) for j in order]
+        Vm = [[complex(er[r, j]) for j in order] for r in range(NO)]
+        for j in range(NO):
+            nrm = math.sqrt(sum(abs(Vm[r][j]) ** 2 for r in range(NO)))
+            for r in range(NO):
+                Vm[r][j] = Vm[r][j] / nrm
+        Vi = mp.inverse(mp.matrix(Vm))
+        Vi = [[complex(Vi[r, c]) for c in range(NO)] for r in range(NO)]
+        return G, lam, Vm, Vi
     tr, det = G[0][0] + G[1][1], G[0][0] * G[1][1] - G[0][1] * G[1][0]
     disc = complex(mp.sqrt(mp.mpc(tr * tr - 4 * det)))
     lam = [(tr + disc) / 2, (tr - disc) / 2]
@@ -359,12 +427,12 @@ def label_distortion(ustar, Yu, zs=1e-4):
         t = 1e-7 / max(abs(x) for x in du)
         rp, rm = g0rows(z, [a + t * b for a, b in zip(v, du)]), g0rows(z, [a - t * b for a, b in zip(v, du)])
         d = [(a - b) / (2 * t) for a, b in zip(rp, rm)]
-        return [d[i] - (0 if i in (2, 3) else du[i] / (2 * z * z)) for i in range(NY)]
+        return [d[i] - (0 if NO <= i < 2 * NO else du[i] / (2 * z * z)) for i in range(NY)]
 
     cols = []
-    for i in range(2):
-        uF = [V[0][i] * zpow(zs, lam[i]), V[1][i] * zpow(zs, lam[i])]
-        u0 = [zs * uF[0], zs * uF[1], uF[0], uF[1], 0j, 0j, 0j]
+    for i in range(NO):
+        uF = [V[r][i] * zpow(zs, lam[i]) for r in range(NO)]
+        u0 = [zs * x for x in uF] + uF + [0j] * NE
         U0 = 1 / zs
 
         def f(s, y):
@@ -374,14 +442,17 @@ def label_distortion(ustar, Yu, zs=1e-4):
             return pack([[z * z * x for x in r]])
         y, _, _ = dopri(f, 0.0, U0 - 1 / ustar, pack([u0]), rtol=1e-10, atol=1e-14)
         cols.append(unpack(y, 1)[0])
-    Rt = [[0j, 0j], [0j, 0j]]
-    for i in range(2):
-        uPhi = cols[i][2:4]
-        w = [Vi[0][0] * uPhi[0] + Vi[0][1] * uPhi[1], Vi[1][0] * uPhi[0] + Vi[1][1] * uPhi[1]]
-        a = [w[0] / zpow(ustar, lam[0]), w[1] / zpow(ustar, lam[1])]
-        for r in range(2):
+    Rt = [[0j] * NO for _ in range(NO)]
+    for i in range(NO):
+        uPhi = cols[i][NO:2 * NO]
+        if NO == 2:
+            w = [Vi[0][0] * uPhi[0] + Vi[0][1] * uPhi[1], Vi[1][0] * uPhi[0] + Vi[1][1] * uPhi[1]]
+        else:
+            w = [sum(Vi[r][c] * uPhi[c] for c in range(NO)) for r in range(NO)]
+        a = [w[r] / zpow(ustar, lam[r]) for r in range(NO)]
+        for r in range(NO):
             Rt[r][i] = a[r] - (1 if r == i else 0)
-    return max(abs(Rt[r][0]) + abs(Rt[r][1]) for r in range(2)), Rt, Yat
+    return max(sum(abs(Rt[r][c]) for c in range(NO)) for r in range(NO)), Rt, Yat
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -393,16 +464,18 @@ def run(ustars, z0, with_z2):
         Y, Z1 = parts[0], parts[1]
         r, Rt, _ = label_distortion(u, Y)
         rec = dict(ustar=u, z0=z0, Y=[[c.real, c.imag] for c in Y], Z1=[[c.real, c.imag] for c in Z1],
-                   x1=max(abs(Z1[2]), abs(Z1[3])) / u, x1_mu=[abs(Z1[2]) / u, abs(Z1[3]) / u], x1_sup_path=sup["x1"],
+                   x1=max(abs(c) for c in Z1[NO:2 * NO]) / u, x1_mu=[abs(c) / u for c in Z1[NO:2 * NO]],
+                   x1_sup_path=sup["x1"],
                    r=r, Rt=[[[c.real, c.imag] for c in row] for row in Rt], steps=nst)
         if with_z2:
             Z2 = parts[2]
-            rec.update(Z2=[[c.real, c.imag] for c in Z2], x2=max(abs(Z2[2]), abs(Z2[3])) / u,
-                       x2_mu=[abs(Z2[2]) / u, abs(Z2[3]) / u], x2_sup_path=sup["x2"])
+            rec.update(Z2=[[c.real, c.imag] for c in Z2], x2=max(abs(c) for c in Z2[NO:2 * NO]) / u,
+                       x2_mu=[abs(c) / u for c in Z2[NO:2 * NO]], x2_sup_path=sup["x2"])
         rec["sec"] = round(time.time() - t0, 1)
         out.append(rec)
-        line = (f"u* = {u:<7}: x_Phi = max|Z1_Phi|/u* = {rec['x1']:10.4g} (mu -1, +1: {rec['x1_mu'][0]:.4g}, "
-                f"{rec['x1_mu'][1]:.4g}; sup on the path {sup['x1']:.4g}), label distortion r = {r:.4f}")
+        line = (f"u* = {u:<7}: x_Phi = max|Z1_Phi|/u* = {rec['x1']:10.4g} (mu {', '.join(f'{m:+d}' for m in ODD)}: "
+                f"{', '.join(f'{x:.4g}' for x in rec['x1_mu'])}; sup on the path {sup['x1']:.4g}), "
+                f"label distortion r = {r:.4f}")
         if with_z2:
             line += f", x2 = max|Z2_Phi|/u* = {rec['x2']:.4g} (sup on the path {sup['x2']:.4g})"
         print(line + f"  [{nst} steps, {rec['sec']} s]", flush=True)
@@ -427,14 +500,30 @@ def check():
     d = max(abs(a - b) for a, b in zip(nW, Z1)) / max(abs(b) for b in Z1)
     print(f"(2) Z1 at u* = {u}: linear equation vs n (Y_out - Y_in) of the exact model at n = {n:.0e}: relative {d:.2e} "
           f"(< 1e-3): {d < 1e-3}" + (f"   [MUTATION {MUT}]" if MUT else ""))
-    print(f"    x_Phi = {max(abs(Z1[2]), abs(Z1[3])) / u:.4g} (linear), {max(abs(nW[2]), abs(nW[3])) / u:.4g} (exact)")
+    print(f"    x_Phi = {max(abs(c) for c in Z1[NO:2 * NO]) / u:.4g} (linear), "
+          f"{max(abs(c) for c in nW[NO:2 * NO]) / u:.4g} (exact)")
     ok &= d < 1e-3
     # (3) the label distortion against b5_label_check.log (from z0 = 1e-4 there)
     r, _, Yat = label_distortion(u, Y, zs=1e-4)
-    d3 = math.fabs(r - 0.0541) / 0.0541
-    print(f"(3) label distortion at u* = {u} from z_s = 1e-4: r = {r:.4f}, b5_label_check.log 0.0541: relative "
-          f"{d3:.3f} (< 0.15): {d3 < 0.15}")
-    ok &= d3 < 0.15
+    if M == 1:
+        d3 = math.fabs(r - 0.0541) / 0.0541
+        print(f"(3) label distortion at u* = {u} from z_s = 1e-4: r = {r:.4f}, b5_label_check.log 0.0541: relative "
+              f"{d3:.3f} (< 0.15): {d3 < 0.15}")
+        ok &= d3 < 0.15
+    else:
+        # no stored r at M > 1: the start z_s moved (a start error would show), and mu_+ of the transport generator
+        # against b5_numeric.t0_closed's (np.linalg.eigvals of the t = 0 matrix, shares no code with transport())
+        r2 = label_distortion(u, Y, zs=3e-4)[0]
+        d3 = math.fabs(r - r2) / r
+        print(f"(3) label distortion at u* = {u}: r = {r:.4f} from z_s = 1e-4, {r2:.4f} from z_s = 3e-4: relative "
+              f"{d3:.3f} (< 0.05): {d3 < 0.05}")
+        ok &= d3 < 0.05
+        mu = max(x.real for x in transport()[1])
+        mu_b = BN.t0_closed(W)[1]
+        d3b = math.fabs(mu - mu_b)
+        print(f"(3b) mu_+ of the transport generator {mu:.6f} against b5_numeric.t0_closed {mu_b:.6f}: "
+              f"{d3b:.1e} (< 1e-9): {d3b < 1e-9}")
+        ok &= d3b < 1e-9
     # (4) the backward real-axis Y_in against the series at z = ZS_SERIES and 0.004
     parts, _, _ = lateral(0.02, 2e-3)
     Yat = inner_real(0.02, parts[0])
@@ -452,12 +541,12 @@ def label_ratio(rec, key):
     e^{1/(2u*)} u*^-mu+ ||V^-1|| |Z_Phi|_1 (the same V): their ratio, <= 1"""
     _, lam, _, Vi = transport()
     u = rec["ustar"]
-    Zp = [complex(*rec[key][2]), complex(*rec[key][3])]
-    a = [Vi[i][0] * Zp[0] + Vi[i][1] * Zp[1] for i in range(2)]
-    direct = max(abs(a[i] / zpow(u, lam[i])) for i in range(2))
+    Zp = [complex(*rec[key][NO + j]) for j in range(NO)]
+    a = [sum(Vi[i][j] * Zp[j] for j in range(NO)) for i in range(NO)]
+    direct = max(abs(a[i] / zpow(u, lam[i])) for i in range(NO))
     mu = max(x.real for x in lam)
-    vin = max(abs(Vi[i][0]) + abs(Vi[i][1]) for i in range(2))
-    return direct / (la.fpow(u, -mu) * vin * (abs(Zp[0]) + abs(Zp[1]))), mu
+    vin = max(sum(abs(x) for x in Vi[i]) for i in range(NO))
+    return direct / (la.fpow(u, -mu) * vin * sum(abs(x) for x in Zp)), mu
 
 
 if __name__ == "__main__":
@@ -477,5 +566,11 @@ if __name__ == "__main__":
     us = [float(x) for x in OPTS.get("ustar", "0.0081,0.02,0.04,0.0528,0.09").split(",")]
     res = run(us, float(OPTS.get("z0", "2e-3")), "z2" in OPTS)
     if "out" in OPTS:
+        meta = dict(kappa=KAPPA, A=A, w=W)
+        if M > 1:                           # the transport generator's data at z = 0 (unit-length columns, inf-norms)
+            _, lam, Vm, Vi = transport()
+            meta.update(M=M, centre=BN.CENTRES[M], mu_plus=max(x.real for x in lam), lam=[[x.real, x.imag] for x in lam],
+                        V_norm=max(sum(abs(x) for x in row) for row in Vm),
+                        Vinv_norm=max(sum(abs(x) for x in row) for row in Vi))
         with open(OPTS["out"], "w") as fh:
-            json.dump(dict(kappa=KAPPA, A=A, w=W, rows=res), fh, indent=1)
+            json.dump(dict(meta, rows=res), fh, indent=1)

@@ -22,6 +22,14 @@ The planted check: the recomputation must land on the certified 89.75 (b7_ift.js
                                                   the lever table of P7_scope.md 4.4.3 from n0_inner.py's outputs. Its
                                                   control: u* = 0.0081 at f = f1 (the certified x_Phi) must give back the
                                                   reproduction's crossings; --mutate=lever_ustar (u* 5 % high) must fail it
+    python3 n0_levers.py levers --M=3 --inner=m3a.json[,m3b.json] --inner1=m1.json [--out=levers_M3.json]
+                                                  the same table for the M-harmonic inner numerics of n0_inner.py --M=3.
+                                                  mu_+, ||V||, ||V^-1|| and r(u*) are the M = 3 values stored in the inner
+                                                  files; the certified x_Phi, B5(1)'s own condition, B7's ||l~||, J_D and
+                                                  J(X), the box and B8 are held at their M = 1 values (--inner1: the M = 1
+                                                  inner file that holds u* = 0.0081, from which f1 = 487 is taken). The
+                                                  control is the M = 1 one, on --inner1's rows; a row with r >= 1 has no
+                                                  crossing (B7's 1 - ||R|| <= 0) and prints inf
 """
 import json
 import math
@@ -270,6 +278,8 @@ FINITE_D = [("5e4", 5e4, "README: full solves to D = 5x10^4 (far points; numeric
 def crossings(c, lnCE, order, Rh, h, rP):
     """continuous ln n where B7's degree and Krawczyk tests start to pass, for a jump error C_E / n^order"""
     L, Vn, Vinv, rC = c["L"], c["Vn"], c["Vinv"], 1e-6
+    if Rh >= 1:                                                 # 1 - ||R|| <= 0: no ln n passes B7's test
+        return math.inf, math.inf, math.inf
     epsL = Rh / (Vn * Vinv)                                     # the label distortion, as lemma L's eps_L
     mbd = min_bd_JD(c["JD"], c["JX"], h)
     deg = (lnCE + ln(Vn * Vinv * L / ((1 - Rh) * mbd))) / order
@@ -305,34 +315,51 @@ def b8_reading():
 
 
 def levers(paths):
-    c = chain()
+    c = c1 = chain()
+    M = int(OPTS.get("M", "1"))
     rows = {}
     for p in paths:
         for r in json.load(open(p))["rows"]:
             rows[r["ustar"]] = r
+    rows1 = rows
+    if M > 1:                                     # M-harmonic inner numerics; everything of B7 and B5(1) held at M = 1
+        meta = json.load(open(paths[0]))
+        assert meta.get("M") == M, f"{paths[0]} was made at M = {meta.get('M', 1)}"
+        c = dict(c1, mu=meta["mu_plus"], Vn=meta["V_norm"], Vinv=meta["Vinv_norm"])
+        rows1 = {r["ustar"]: r for r in json.load(open(OPTS["inner1"]))["rows"]}
+    strict = OPTS.get("rscale") == "strict"      # ||R|| = ||V|| ||V^-1|| r (eps_L = r) instead of the stand-in ||R|| = r
     us = sorted(rows)
     if MUT == "lever_ustar":
         rows = {u: rows[u] for u in us}
         for u in us:
             rows[u] = dict(rows[u], ustar=u * 1.05)
+        if M == 1:
+            rows1 = rows
     mu, Vinv, rP0 = c["mu"], c["Vinv"], 1e-8
-    xcert = c["xphi"][-1] + c["xphi"][1]
+    xcert = c1["xphi"][-1] + c1["xphi"][1]
     x1 = {u: sum(rows[u]["x1_mu"]) for u in us}
     x2 = {u: sum(rows[u]["x2_mu"]) for u in us if "x2_mu" in rows[u]}
-    f1 = xcert / x1[0.0081]
+    x1_ref = sum(rows1[0.0081]["x1_mu"])          # the M = 1 actual size at u* = 0.0081, whose certified size is xcert
+    f1 = xcert / x1_ref
     b8 = b8_reading()
 
     def lnCE(u, x, f):
         uu = rows[u]["ustar"]
         return 1 / (2 * uu) + (1 - mu) * ln(uu) + ln(Vinv) + ln(f * x)
-    print("Lever estimates for Theorem B(1)'s ln n0 (double precision; numerical evidence and conjecture, not bounds)")
-    print(f"  f1 = certified x_Phi sum / actual at u* = 0.0081 = {xcert:.4g} / {x1[0.0081]:.4g} = {f1:.1f} "
+    print(f"Lever estimates for Theorem B({M})'s ln n0 (double precision; numerical evidence and conjecture, not bounds)")
+    print(f"  f1 = certified x_Phi sum / actual at u* = 0.0081{' (M = 1)' if M > 1 else ''} = {xcert:.4g} / {x1_ref:.4g} = {f1:.1f} "
           f"(ln f1 = {ln(f1):.2f})")
+    if M > 1:
+        print(f"  M = {M}: mu+ = {c['mu']:.6f}, ||V|| = {c['Vn']:.4f}, ||V^-1|| = {c['Vinv']:.4f} (inner files); held at M = 1: "
+              f"||l~|| = {c['L']:.4e}, J_D, J(X), box h; r(u*) stands in for "
+              + ("eps_L, ||R|| = ||V|| ||V^-1|| r (strict)" if strict else "both ||R|| and eps_L (as at M = 1)"))
     # the control: u* = 0.0081 at f = f1 with the certified ||R|| and box must give back the reproduction
-    d0, k0, _ = crossings(c, lnCE(0.0081, x1[0.0081], f1), 1, c["Rh"], c["h"], rP0)
-    ok = math.fabs(d0 - c["deg"]) < 0.01 and math.fabs(k0 - c["kraw"]) < 0.01
-    print(f"  control (u* = 0.0081, f = f1, ||R|| = {c['Rh']:.3f}, h = 1e-9): degree {d0:.3f}, Krawczyk {k0:.3f}; "
-          f"reproduction {c['deg']:.3f}, {c['kraw']:.3f}: {'PASS' if ok else 'FAIL'}"
+    uu0 = rows1[0.0081]["ustar"]
+    lc0 = 1 / (2 * uu0) + (1 - c1["mu"]) * ln(uu0) + ln(c1["Vinv"]) + ln(f1 * x1_ref)
+    d0, k0, _ = crossings(c1, lc0, 1, c1["Rh"], c1["h"], rP0)
+    ok = math.fabs(d0 - c1["deg"]) < 0.01 and math.fabs(k0 - c1["kraw"]) < 0.01
+    print(f"  control ({'M = 1: ' if M > 1 else ''}u* = 0.0081, f = f1, ||R|| = {c1['Rh']:.3f}, h = 1e-9): degree {d0:.3f}, Krawczyk {k0:.3f}; "
+          f"reproduction {c1['deg']:.3f}, {c1['kraw']:.3f}: {'PASS' if ok else 'FAIL'}"
           + (f"   [MUTATION {MUT}]" if MUT else ""))
     out = dict(f1=f1, control_ok=ok, rows=[])
     print(f"  B8: closes to rho_max = {b8['close']:.5f}, fails at {b8['fail']:.5f}; s_* = {b8['s_icpt']:.4f} "
@@ -341,7 +368,7 @@ def levers(paths):
     print("   Z_b      r(u*) | (a) f=1   f=f1  B5own | (a)+(c) f=1  f=f1 | (a)+(c)+(b) f=1  f=f1 (2nd order, shift)"
           " | B8")
     for u in us:
-        R = rows[u]["r"]
+        R = rows[u]["r"] * (c["Vn"] * c["Vinv"] if strict else 1.0)
         rec = dict(ustar=u, r=R)
         for tag, f in (("1", 1.0), ("f1", f1)):
             la_ = lnCE(u, x1[u], f)
