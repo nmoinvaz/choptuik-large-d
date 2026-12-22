@@ -2509,6 +2509,16 @@ planted k = 5/2 was off by 0.16) to c + λ ln s + b₁s + … + b₅s⁵. Bars: 
 branch, with an analytic factor and mixed among the pairs, on the same grid, and must return λ₄. The mutation `shift`
 plants Re λ = 18 and must exit 1.
 
+**T9 fails, for a wrong premise, and T8 gets its phase** (written before the phase is read). `amplitude` on 32 × 141
+returns λ = 1.55 − 2.67i, 0 and 0 for the three pairs. The directions do not vanish at ξ = −1: a solution of the
+linearized equations is an analytic part plus the branch, and s²¹ is far below the analytic part near s = 0. Only the
+Chebyshev tail separates the two. A fit of the tail with free λ and the first orders of the analytic factor does not
+recover a planted λ (it takes λ − 1 as well), so it is dropped. What is left is the leading order with its phase:
+`rt_ladder.py exponent` takes (−1)^m out of c_m, the sign of a singularity at ξ = −1, and reads λ from the modulus and
+the phase, which advances by 2k/(μm) per m. Bars on 32 × 141: Im λ within 20% of −k/μ and Re λ within 5 of λ₄ for the
+three pairs. Re λ is not blind, since T8 gave 17.6 to 18.6. The planted copies return Im λ to 2% and Re λ to 0.6. The
+mutation `plus` plants the branch at ξ = +1 and exits 1.
+
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
 Issue #424. Task agent of t5 on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the
