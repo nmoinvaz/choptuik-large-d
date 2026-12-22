@@ -6,20 +6,22 @@ the full-mode record of Lemma LC at ln n₀ = 73.89. Below that, Lemma LC runs i
 ([B8_arc_review.md](B8_arc_review.md) §10). This note says what Lemma J reads on the segment, lists the routes to (H-J)
 for ln n₀ from 45 to 73.89, and gives the numbers of a probe. It is a scoping note, not a proof. Written by Claude
 (Anthropic) under Nathan Moinvaziri's direction and not checked by a mathematician. Status words as in
-[AGENTS.md](../AGENTS.md). Scripts: `solver/proof/hj_probe.py` (new) and the unchanged `b8m_lc.py`, `b8m_lcj.py`.
+[AGENTS.md](../AGENTS.md). Scripts: `solver/proof/hj_probe.py` and `b8m_lc.py`, `b8m_lcj.py`, `b8m_lc_numcheck.py`,
+which since #366 take the outer radius as an option (`--kappa1=`, `--zb=`; §3.6, §3.7).
 
 ## Verdict
 
 - **Lemma J needs Lemma LC's class 𝒦_h on every band of (1, x*], and the far band F is the only one that reaches past
   |x| = 20.** In arc mode F ends at n^0.3, where ρ = (1 + x)²/n is n^{−0.4} (e^{−18} at ln n₀ = 45). x* has ρ = 0.0081.
   *Proved* (by reading `b8m_lcj.py`, §1).
-- **Route 2 (full-mode Lemma LC with the outer radius held at Z_B = 0.0085, Lemma D′ of B_chain.md §1) gives (H-J) at
-  every ln n₀ tried from 14 to 50, with the unchanged certificate code and one changed parameter.** Lemma J's
-  contraction constant is θ = 0.17593 at ln n₀ = 45 and 50, equal to its value at 73.89 to 7 digits. Lemma LC closes
-  there with ratios at most 0.990, d₀ = 3.586×10⁶ and Lipschitz θ = 0.7355 (45 and 50). *Numerical evidence*: the
-  parameter reaches `GeoLC` through a patch in `hj_probe.py`, because `b8m_lc.py` and `b8m_lcj.py` have no option for
-  it. It becomes *certified* with that option, a written Lemma D′ for `b8m_lc.py` and `b8m_lcj.py`, and a review (§2,
-  §4).
+- **Route 2 (full-mode Lemma LC with the outer radius held at Z_B = 0.00849981, Lemma D′ of B_chain.md §1) gives (H-J)
+  at ln n₀ = 73.89, 50, 45, 40, 30 and 20 (§3.7), and every n ≥ n₀.** The closure and the Lipschitz matrix pass (ratios
+  at most 0.990; θ = 0.7355 at 73.89 to 30, 0.7365 at 20) and Lemma J's θ is 0.17593 at 73.89 to 30 and 0.17617 at 20
+  (θ₀ at most 2.3×10⁻³). The run at 73.89 reproduces the stored record, Lipschitz file and Lemma J file bit for bit
+  apart from the radius fields and times; the run without the option does too. Lemma D′ for Lemma LC and Lemma J is
+  written (§3.6). The status is *certified* (computer-assisted; trusted code `b8m_lc.py`, `b8m_lcj.py`, the lemma of
+  §3.6). It was reviewed in [P2_review.md](P2_review.md) at 73.89 only and is **not reviewed** below 73.89 or for the
+  option. The probe's numbers at 14 and 16 (§3.3) were not rerun with the option and stay *numerical evidence*.
 - **The route stops at u* near 0.01, not at n₀.** At ln n₀ = 45 full-mode Lemma LC closes at ρ_max = Z_B =
   0.0085, 0.0090 and 0.0095 and fails on "c lower bound" at 0.0101 and above (§3.3). The levers of P7_scope.md 4.4
   (u* = 0.04) need a route that does not use the F band of B8: Route 1.
@@ -28,15 +30,15 @@ for ln n₀ from 45 to 73.89, and gives the numbers of a probe. It is a scoping 
   by max(ε₀, τ₀). With ρ_W = 10⁶ it is certified at 50 and 45 with the same Perron norm (0.9664) (§3.4). B7's margin
   sets 89.75 with the present constants (B_chain.md §8.3, not rerun). Both are *numerical evidence* and not in the
   notes.
-- **Decision:** try Route 2 first. Its smallest remaining run is the plumbed command `b8m_lc.py 4 45 --kappa1=… --lip`
-  followed by `b8m_lcj.py --L0=45`, with a control at 73.89 that must reproduce `b8m_lc_K4.log` (§4).
+- **Decision:** Route 2 is done for (H-J) at ln n₀ ≥ 20 (§3.7, §4). What binds the chain below 89.75 is B5(2) and B7,
+  not (H-J).
 
 ## 1. What Lemma J uses on (1, x*]
 
-All line numbers are `solver/proof/b8m_lcj.py`.
+All line numbers are `solver/proof/b8m_lcj.py` as of the commit that added the radius option (#366).
 
 **The class.** `rec["hyp"]` holds Lemma LC's constants h per band and component (V, S, b = R̂_β, c) for the bands N0,
-Na, L, Nb, F. Line 47: `SEG = ("L", "Na", "Nb", "F")`, the bands that contain (1, x*]. `build_dq` (line 111) rebuilds
+Na, L, Nb, F. Line 52: `SEG = ("L", "Na", "Nb", "F")`, the bands that contain (1, x*]. `build_dq` (line 116) rebuilds
 the nodes G (= G₁ + G₂, with the L form of B_chain.md §13.3 on L), ĝ, F_c and [xc′P] of the remainder equations, with
 each remainder R_j replaced by its class bound h_{j,r}w (`LC.wB`), and forward-differentiates them. A node `DQ.g[j]` is
 the coefficient ℓ_j of |v_j| in the secant bound |δnode| ≤ Σ_j ℓ_j|v_j|, v = Ψ_out = R⁺ − R⁻. The inverses' lower bounds
@@ -46,25 +48,25 @@ are held fixed. So the class enters only as the size at which the secant coeffic
 
 | quantity | where | value at 73.89 (`b8m_lcj.log`) | bands | depends on h |
 |---|---|---|---|---|
-| ℓ_{G,j}, ℓ_{F_c,j}, ℓ_{ĝ,j}, j ∈ {V, S, b, c}, times the shape s_j | `supseg` (248), rows of Γ (296–304) | Γ_{S,S} 0.046, Γ_{S,c} 0.024, Γ_{S,V} 1.4×10⁻³, Γ_{c,S} 0.109, Γ_{b,c} 34.3 | sup over L, Na, Nb, F | yes |
-| the pseudo-component sup_{[1,x]}\|v_c′\| (cp) | `cpL` (276) | enters Γ_{S,j} and Γ_{c,j} on L | L | yes |
-| hH = sup‖H′‖ ≤ ‖η‖/((n − 1)(1 − ‖Γ‖)), and kb = (1 + hH)/(1/2 − hH) | 269–271 | 0.1080, 2.827 | sup over SEG | no (series data) |
-| ‖Λ⁻¹(x*)‖ = ‖(A^K)⁻¹D^K‖ | 282 | 9.533×10⁻³ | F | no |
-| \|Φ⁻(x*)\|, with \|xR_S′\| from the derivative bound D0["S"] of `LC.evaluate` | 283–284 | 2.000 | F | yes (through D0, S, c, β) |
-| endpoint coefficients e_j at x* | 290–294 | enter Γ_{S,j} | F | yes |
-| Γ₀ (the a priori norm on (1, 1 + δ/2]) | 316–325 | θ₀ = 5.8×10⁻⁵ | L | yes |
-| u* ≤ Z_B = R_out(n₀)²/n₀ | 222 | 0.0081 ≤ 0.0085 | geometry | no |
+| ℓ_{G,j}, ℓ_{F_c,j}, ℓ_{ĝ,j}, j ∈ {V, S, b, c}, times the shape s_j | `supseg` (265), rows of Γ (313–321) | Γ_{S,S} 0.046, Γ_{S,c} 0.024, Γ_{S,V} 1.4×10⁻³, Γ_{c,S} 0.109, Γ_{b,c} 34.3 | sup over L, Na, Nb, F | yes |
+| the pseudo-component sup_{[1,x]}\|v_c′\| (cp) | `cpL` (293) | enters Γ_{S,j} and Γ_{c,j} on L | L | yes |
+| hH = sup‖H′‖ ≤ ‖η‖/((n − 1)(1 − ‖Γ‖)), and kb = (1 + hH)/(1/2 − hH) | 286–288 | 0.1080, 2.827 | sup over SEG | no (series data) |
+| ‖Λ⁻¹(x*)‖ = ‖(A^K)⁻¹D^K‖ | 299 | 9.533×10⁻³ | F | no |
+| \|Φ⁻(x*)\|, with \|xR_S′\| from the derivative bound D0["S"] of `LC.evaluate` | 300–301 | 2.000 | F | yes (through D0, S, c, β) |
+| endpoint coefficients e_j at x* | 307–311 | enter Γ_{S,j} | F | yes |
+| Γ₀ (the a priori norm on (1, 1 + δ/2]) | 333–342 | θ₀ = 5.8×10⁻⁵ | L | yes |
+| u* ≤ Z_B = R_out(n₀)²/n₀ | 236 | 0.0081 ≤ 0.0085 | geometry | no |
 
 The Perron root of Γ is θ = 0.1759 (weights b 1, V 0.0215, c 1.3×10⁻³, S 6.4×10⁻⁴). The largest loops are S → V → S
 (5.94 × 1.4×10⁻³) and the self-coupling of S (0.046). As far as I read, n₀ enters Lemma J through nf = n₀/(n₀ − 1),
 through `GeoLC` (the bands' boxes) and through h.
 
 **Not used.** No constant of B5(1) or B5(2) is read by `b8m_lcj.py`. B5's variables enter only through the definition of
-the label (Φ = C⁻¹(xY′ − [xc′P]), line 284). Lemma J is therefore a statement about Lemma LC's class on (1, x*].
+the label (Φ = C⁻¹(xY′ − [xc′P]), line 301). Lemma J is therefore a statement about Lemma LC's class on (1, x*].
 
 **Why an arc record cannot serve** (*proved*). In arc mode the band F is {20 ≤ |x| ≤ n^γ₀}, γ₀ = 0.3, with ρ_max = (1 +
 n^γ₀)²/n. The segment leaves it at |x| = n^0.3, where x*/n^0.3 = u*^{1/2}n^{0.2} (table below). The endpoint terms
-(Linv, Φ⁻, e_j) are read at x*, which is outside. `b8m_lcj.py` refuses an arc record (line 216) for this reason.
+(Linv, Φ⁻, e_j) are read at x*, which is outside. `b8m_lcj.py` refuses an arc record (line 225) for this reason.
 
 | ln n₀ | n^0.3 | x* | x*/n^0.3 | ρ at n^0.3 | ρ at x* |
 |---|---|---|---|---|---|
@@ -115,20 +117,20 @@ grows as ln n₀ falls (κ₁ = 0.6 fixed). Lemma D′ (B_chain.md §1) fixes R_
 n ≥ n₀. Lemma LC and Lemma J are rerun unchanged at the lower ln n₀.
 
 - **Certified:** Lemma LC (θ = 0.7355) and Lemma J (θ = 0.1759) at ln n₀ = 73.89, where κ₁ = 0.6 is this choice.
-- **Run here (§3):** the unchanged closure, Lipschitz matrix and Lemma J, with `GeoLC`'s `kappa1` set by a patch of the
-  module attribute. Closure at 14, 16, 20, 30, 40, 45, 50; Lipschitz θ at 45 and 50; Lemma J at 14, 16, 20, 30, 40, 45,
-  50. The patched runner at 73.89 reproduces `b8m_lc_K4.log`'s record and `b8m_lcj.json` bit for bit apart from `time`.
-- **Missing:** (a) an option for κ₁ (or Z_B) in `b8m_lc.py`, `b8m_lcj.py`, `b8m_lc_numcheck.py` (about 3 lines each; I
-  may not edit them here); (b) Lemma D′ stated for Lemma LC and Lemma J. B_chain.md §1 proves it for `b8m_bounds.py`
-  from the fact that the outer radius enters only through ρ_max. In `b8m_lc.py` R_out is read at lines 91, 95 and 99
-  (ρ_max, and the F box at line 121 and the kernel constants at 202 and 205 through ρ_max). In `b8m_lcj.py` it is read
-  once, in the check u* ≤ Z_B (line 222). That is the same shape, so the proof should carry over, but it is not written;
-  (c) the Lipschitz matrix for each ln n₀ the chain uses (run here at 45 and 50 only); (d) the review of P2 and P2b
-  re-read for the new parameter; (e) `b8m_lc_numcheck.py` at the new parameter.
-- **Cost:** about an hour of code and text. Runs per ln n₀, one process: closure with `--lip` 185 s, Lemma J 60 s.
+- **Run in the probe (§3.3):** the unchanged closure, Lipschitz matrix and Lemma J, with `GeoLC`'s `kappa1` set by a
+  patch of the module attribute (since replaced by the option, §3.7). Closure at 14, 16, 20, 30, 40, 45, 50.
+- **Done in #366 (§3.6, §3.7):** (a) the option `--kappa1=A/B` (or `--zb=Z`) in `b8m_lc.py`, `b8m_lcj.py` and
+  `b8m_lc_numcheck.py`, with κ₁ and Z_B in the records and a refusal of a record with another radius; (b) Lemma D′
+  stated and read against every use of n₀, nf, ln n and R_out; (c) the closure with `--lip` and Lemma J at 73.89, 50,
+  45, 40, 30 and 20; (e) `b8m_lc_numcheck.py` at 45.
+- **Missing:** the independent review of (b) and of the radius check (d); the closure below 20 with `--lip`; the chain's
+  other links (§4).
+- **Cost:** about an hour of code and text, as forecast. Runs per ln n₀, one process: closure with `--lip` 260 s with
+  four jobs at once, Lemma J 5 s.
 - **Limit:** u* ≤ Z_B, and Z_B itself is limited by Lemma LC's closure (§3.3).
-- **Status:** *numerical evidence* now (the unchanged certified code, one patched parameter, all of its own checks
-  passing); *certified* after (a) to (e).
+- **Status:** *certified* (computer-assisted; trusted code `b8m_lc.py`, `b8m_lcj.py`, `b8_alg.py`, and the lemma of
+  §3.6) for ln n₀ = 73.89, 50, 45, 40, 30, 20; it was reviewed in [P2_review.md](P2_review.md) at 73.89 only. **Not
+  reviewed** for the option and §3.6. Below 20 it is *numerical evidence*.
 
 ### Route 3. A separate continuation from n^0.3 to x*
 
@@ -262,34 +264,140 @@ Mutations (each must exit non-zero):
 | `check --mutate=coef` (b8m_formal's Ω Δ term × 1.001) | exit 1, C2 and C3 fail (Φ 76.618 against 76.560) |
 | `check --mutate=member` (R × 10⁶) | exit 1, C4 and C4b fail (max ratio 4.04×10⁴) |
 
+### 3.6 Lemma D′ for Lemma LC and Lemma J
+
+*Statement.* Let κ = 0.3 and Z_B := 0.6/(cos κ · 73.89) = 0.00849981 (B_chain.md §1's Z_B = 0.0085, rounded up). Let L₀
+= ln n₀ be one of the values of §3.7, for which `b8m_lc.py 4 L₀ --kappa1=0.6/73.89 --lip` closes (κ₁ = 0.6 L₀/73.89, so
+R_out(n₀)² = Z_B n₀). Then, for every n ≥ n₀:
+1. Lemma LC (B_chain.md §13.1, parts 1 to 3, the double sector included) holds with the constants h, h_Sp, d₀ and the
+   Lipschitz bound θ of that record, on the sector with |x|² ≤ Z_B n;
+2. Lemma J (§14) holds with the θ and θ₀ of `b8m_lcj.py --kappa1=0.6/73.89` at L₀, at every u* ≤ Z_B with u* n₀ > x_F²
+   (u* = 0.0081, x_F = 20).
+
+*Proof.* Read from `b8m_lc.py`, `b8m_lcj.py`, `b8_alg.py` and `b8m_bounds.known` (every use of `n0`, `nf`, `la.log(n)`,
+`Rout` and `rho_max` in them; `b8m_atoms.atoms(K, rA, rW)` takes no n).
+
+(a) *The radius.* R_out is read at `b8m_lc.py` 153 (full mode; `la.log(n)` there is ln n₀ = L₀, which cancels κ₁'s
+factor L₀), 157 and 158 (arc mode, which the option refuses) and 161 (ρ_max = (1 + R_out)²/n₀). ρ_max is the ρ of the F
+box (183). That box's ρ enters `b8_alg.from_desc` as ρ^{j−j_min} (j ≥ j_min) and the second option of `term_sup` on F,
+and `kernel_lc` at 264 (N_F) and 267 (g_F). `b8m_lcj.py` reads R_out once, at 236 (u* ≤ Z_B). Nothing else reads it.
+
+(b) *ρ ≤ ρ_max on F for every n ≥ n₀.* For |x|² ≤ Z_B n, ρ = (1 + |x|)²/n ≤ (n^{−1/2} + Z_B^{1/2})², which falls in n,
+and its value at n₀ is ρ_max. This is where R_out(n₀)² = Z_B n₀ is used. Any κ₁ gives a Z_B := R_out(n₀)²/n₀ and the
+same argument; κ₁ ∝ L₀ makes Z_B the same for every L₀, so that u* ≤ Z_B holds and ρ_max stays at 0.0085. Nothing needs
+more than ρ ≤ ρ_max on F: the other boxes have X ≤ X_hi, so ρ = X²/n ≤ X_hi²/n₀.
+
+(c) *Every other n.* The bound algebra keeps terms c X^a θ^b n^e and evaluates a sup only for e ≤ 0 (`term_sup` returns
+None, hence "unbounded", otherwise): n^e ≤ n₀^e, and on F, X^a n^e = X^{a+2e}ρ^{−e} ≤ X_lo^{a+2e}ρ_max^{−e} (a + 2e ≤
+0). So the n of the bound algebra is monotone by construction. The n that is outside it:
+
+| where | n enters as | for n ≥ n₀ |
+|---|---|---|
+| `b8m_lc.py` 255, 336; `b8m_lcj.py` 253 (nf, used at 258, 523, 286, 315, 329, 330, 340) | n₀/(n₀ − 1) | 1/(n − 1) ≤ nf/n and n/(n − 1) ≤ nf |
+| 264 N_F, 267 g_F | (1 − 1/n₀), ρ_max, nf | lower bound of (n − 1)r²/Q_r for r ≥ x_F with ρ ≤ ρ_max, and \|D_r\| ≤ nρ_max q_F^{1/2}; (b) |
+| 280 | Σ c n₀^{−j} r^m for Neta, det − 1, Γ | c ≥ 0 and j ≥ 0 in all 306 terms (`hj_probe.py monotone`) |
+| 294, 305 | N_p = (n₀ − 1)r²/Q, K_r, g | H_p falls, N_p and s_* rise with n, so K_r and g fall |
+| 318 N_L, 518 h_Sp | (n₀ − 1)(1 − c₁δ/2)/2 − η_L | N_L rises, η_L falls |
+| 523 | nf/n₀ = 1/(n₀ − 1) | ∫₀ʳ(t/r)^{n−1}dt/t = 1/(n − 1) |
+| 539 (d₀) | Σ \|c\| n₀^{K+1−j}/m for ρ₄ | j ≥ K + 1 = 5 in all 26 terms (`hj_probe.py monotone`) |
+| `lipschitz` | the same terms, perturbed | the entries are slopes of sums of terms with nonnegative coefficients, each no larger at n |
+| `b8m_lcj.py` Γ, Γ₀ | nf, h_H = ‖η‖nf/(n(1 − ‖Γ‖)) | every entry is no larger at n; so is θ at the fixed Perron weights |
+| `b8m_lcj.py` 236 | u* ≤ Z_B | x*(n) = (nu*)^{1/2} ≤ (Z_B n)^{1/2} = R_out(n), so the segment stays in the sector |
+| `b8m_lcj.py` 240 (new) | u* n₀ > x_F² | x*(n) ≥ x*(n₀) > x_F, so the endpoint terms are read in F; the check is new |
+| `b8m_lc_numcheck.py` | n = 1000, explicit | not part of the certificate; the radius only picks the record |
+
+(d) *Conclusion.* The closure P(h) < h, the Lipschitz matrix and Lemma J's Γ are computed with upper bounds at n₀ of
+quantities that are monotone in n as in (c), on a domain that (b) puts inside the F box. So they hold for every n ≥ n₀,
+and the class K_h(n) is mapped into itself by T with Lipschitz constant θ < 1. ∎
+
+*No constant fails to be monotone.* The record's constants themselves differ by n₀ (h_Sp is 6.0×10⁻⁷, 0.092, 1.12 at ln
+n₀ = 73.89, 50, 45, and 3×10⁵ at 20), but each is an upper bound valid from its own n₀ on, and it is the larger at the
+lower n₀ because N_L(n₀) is smaller.
+
+*Numerical cross-check* (`~/out366k/mono_check.py`, not a proof): the closure map P evaluated with the h of the ln n₀ =
+45 record at ln n₀′ = 50, 73.89, 100 and 200 (same Z_B) is nowhere above its value at 45, and the kernel constants
+(g_F, K_F, H_F, g_Na, g_Nb, η_L) are nowhere above and s_* is nowhere below theirs. At ln n₀′ = 40 and 30, the control,
+21 entries of P at 30 and 9 at 40 exceed it (by up to 1.8×10³ and 12) and the kernel constants move the wrong way.
+
+*What the lemma does not cover.*
+- Other links of the chain. B5(1) below ln n₀ = 54 needs ρ_W lowered (§3.4); B5(2) and B7 set 89.75 (B_chain.md §8.3).
+  B_chain.md §13 and §14 state the lemmas for n₀ = e^{73.89}; this section is where they are extended, and those
+  sections were not edited.
+- u* above Z_B. The closure fails at Z_B = 0.0101 at ln n₀ = 45 (§3.7).
+- The script's own arithmetic: the decimals "0.6" and "73.89" are balls that contain them, ρ_max takes the upper end of
+  the ball of R_out, so the sector of the lemma contains {|x|² ≤ Z_B n} for the exact Z_B; Lemma J's check is on the
+  ball (`u* <= Z_B` is true only if u* is below its lower end).
+- Review. Nobody has read (c) against the code but this note's author; an independent reading of each row is open.
+- ln n₀ below 20 (14 and 16 are in §3.3 as numerical evidence only), above 73.89 (monotone by (c), not run), and the
+  Lipschitz floor (B_chain.md §13.4), which is unchanged.
+
+### 3.7 The runs of #366 (`--kappa1=0.6/73.89`)
+
+Clock: runs started 2026-12-22 02:19 UTC and ended 02:28 (four at a time, one process each, `nice -n 10`). Commands,
+from `solver/proof`, with `RAD=--kappa1=0.6/73.89`:
+
+```
+python3 b8m_lc.py 4 L0 --rA=2e-6 --rW=2e-6 --lip --log=L.log --lipout=L_lip.json $RAD
+python3 b8m_lcj.py --log=L.log --L0=L0 --json=L_lcj.json $RAD
+python3 b8m_lc_numcheck.py 1000 --log=L45.log --L0=45 $RAD
+```
+
+| ln n₀ | closure | d₀ | Lipschitz θ | Lemma J θ (θ₀), h_H | closure + `--lip` (s) |
+|---|---|---|---|---|---|
+| 73.89, no option | closes, ratios ≤ 0.9901 | 3.5863×10⁶ | 0.73547 | 0.1759297 (5.84×10⁻⁵), 0.10801 | 271 |
+| 73.89 | same | 3.5863×10⁶ | 0.73547 | 0.1759297 (5.84×10⁻⁵), 0.10801 | 271 |
+| 50 | same | 3.5863×10⁶ | 0.73547 | 0.1759297 (5.84×10⁻⁵), 0.10801 | 270 |
+| 45 | same | 3.5863×10⁶ | 0.73547 | 0.1759297 (5.84×10⁻⁵), 0.10801 | 271 |
+| 40 | same | 3.5863×10⁶ | 0.73547 | 0.1759297 (5.84×10⁻⁵), 0.10801 | 257 |
+| 30 | same | 3.5863×10⁶ | 0.73547 | 0.1759313 (2.33×10⁻³), 0.10801 | 257 |
+| 20 | same | 3.5866×10⁶ | 0.73648 | 0.1761729 (4.46×10⁻⁴), 0.10813 | 257 |
+
+(The times are with four jobs on 8 cores; Lemma J takes 5 s, not 60.) Raw files: `~/out366k/` (t5 moves them to the
+raw-data repository).
+
+Controls:
+- *The default is unchanged.* Without the option at 73.89 the record equals `b8m_lc_K4.log`'s, `b8m_lc_lip.json` and
+  `b8m_lcj.json` equal the stored files, and `b8m_lcj.log` and the closure's printed lines equal the stored ones, in
+  every field but `time` (the stored text files end in a line `exit 0` that the scripts do not print). With
+  `--kappa1=0.6/73.89` at 73.89 the same holds, plus the fields `kappa1_spec`, `kappa1`, `Z_B` and one printed line of
+  Lemma J. (`b8m_lc_numcheck.py 1000` without the option prints the stored log's lines except "jump of the two
+  continuations at 1 + eta: 1.40e-20", which the unchanged `origin/main` code also prints as 1.20e-20 here: the stored
+  log differs from a rerun on this machine, not from this change.)
+- *The radius check refuses.* On the 45 record `b8m_lcj.py` without the option (Z_B 0.01396), with `--zb=0.0090` and
+  with `--mutate=radius` (κ₁ and Z_B × 1.001) each exit 1 with "record refused"; the same for `b8m_lc_numcheck.py`
+  (default and `--mutate=radius`). Crossed at 73.89 (a default record read with `--kappa1=0.6/73.89` and the reverse) is
+  accepted, exit 0, since the radius is the same.
+- *Z_B = 0.0101 at ln n₀ = 45* (`b8m_lc.py 4 45 --zb=0.0101`) fails, exit 1, `ValueError: c lower bound on F`; no
+  record.
+- *Lemma J's other checks.* `--mutate=kernel` and `--mutate=Om` at 45 are caught (exit 0 as defined), `--mutate=ustar`
+  exits 1 (u* = 0.009 > Z_B = 0.00849981), and the new `--mutate=xF` (u* = 10⁻³⁰) exits 1.
+- *`b8m_lc_numcheck.py 1000` at 45 passes all three checks*: |R_c(1)| = 4.94×10⁻⁸|d|, |d|n⁵ = 1.212×10⁵ ≤ d₀ =
+  3.586×10⁶, and
+  |R|/bound at most 0.425 (b on L); `--mutate=d0` and `--mutate=weight` are caught.
+- *`hj_probe.py monotone`* exits 0; with `--mutate=jneg` it exits 1.
+
 ## 4. Decision
 
-**Try Route 2 first.** It is the only route whose pieces are all in place: the same certified code, one parameter. Its
-total cost to a certificate is under a day, against weeks for Route 1.
-
-The smallest run that would show it fails is the plumbed certificate command itself, at the lowest ln n₀ the chain will
-use (45, where B8's (H8)(ii) first holds):
+**Route 2 is the route.** It used the same certified code and one parameter. The plumbed command at the lowest ln n₀
+the chain will use (45, where B8's (H8)(ii) first holds) closed:
 
 ```
-b8m_lc.py 4 45 --kappa1=0.36541 ... --lip          (about 3 min, one process)
-b8m_lcj.py --L0=45 --kappa1=…                      (about 1 min)
+b8m_lc.py 4 45 --rA=2e-6 --rW=2e-6 --kappa1=0.6/73.89 --lip     (271 s, one process of four)
+b8m_lcj.py --L0=45 --kappa1=0.6/73.89                            (5 s)
 ```
 
-with κ₁ = 0.6·45/73.89. It would fail if Lemma D′ fails for Lemma LC (it has not shown that: the patched run closes), or
-if a reviewer finds a use of the outer radius other than through ρ_max. The control at 73.89 (κ₁ = 0.6) must reproduce
-`b8m_lc_K4.log` and `b8m_lcj.json` bit for bit; the patched runner does.
-
-What the probe already ruled out: that Route 2 fails at 45 or 50, at any n₀ down to 14 through closure and Lemma J.
-What it did not rule out: a failure of Lemma LC's contraction below 45, or an error in the reading of Lemma D′.
+with κ₁ = 0.6·45/73.89 = 0.365408. The control at 73.89 reproduces `b8m_lc_K4.log`, `b8m_lc_lip.json` and `b8m_lcj.json`
+(§3.7). The reading of Lemma D′ found no use of the outer radius other than through ρ_max, and no constant that is not
+monotone in n (§3.6). What is left is the review, and a run below 20 if the chain needs one.
 
 **Do not spend Route 1 effort for (H-J) alone.** It is needed only if u* has to exceed Z_B (§3.3: Lemma LC's closure
 fails at 0.0101), that is, with the levers of P7_scope.md 4.4. Its first step, B5(1) at the lower ln n, is the
 lower radius ρ_W of §3.4.
 
-**Order for the chain between 45 and 73.89:** (H-J) by Route 2, B8 and (H8)(ii) in arc mode from 45, B5(1) from 45 once
-its radius ρ_W is lowered (§3.4). With the present constants B5(2) and B7 set ln n₀ = 89.75 (B_chain.md §8.3), so no ln
-n₀ below 89.75 holds for the whole chain until their constants (the lever of u*) change. That is the premise of this
-task, and it was not checked here.
+**Order for the chain between 45 and 73.89:** (H-J) by Route 2 (§3.6, §3.7), B8 and (H8)(ii) in arc mode from 45, B5(1)
+from 45 once its radius ρ_W is lowered (§3.4). With the present constants B5(2) and B7 set ln n₀ = 89.75 (B_chain.md
+§8.3), so no ln n₀ below 89.75 holds for the whole chain until their constants (the lever of u*) change. That was not
+checked here.
 
 ## 5. Discrepancies (reported, not fixed)
 
@@ -308,6 +416,14 @@ task, and it was not checked here.
    10¹². B5(1) as certified is therefore not available to ln n₀ = 45 without a new run with a lower radius.
 5. `b5_bounds.py` at `--n0exp=45` ends in a Python exception rather than a verdict.
 
+6. HJ_scope.md's earlier text called the pinned radius Z_B = 0.0085. The run pins κ₁ = 0.6 L₀/73.89, which gives Z_B =
+   0.00849981; 0.0085 is its rounding up (B_chain.md §1 also writes 0.0085). A script with `--zb=0.0085` has a different
+   radius from the certified one at 73.89.
+7. The stored `b8m_lc_numcheck_n1e3.log` says "jump of the two continuations at 1 + eta: 1.40e-20"; `origin/main`'s code
+   and this branch's both print 1.20e-20 here (rounding of the integration on another machine; the checks pass in both).
+8. `b8m_lcj.py` had no check that x*(n₀) is inside the band F (|x| ≥ x_F). It holds at every ln n₀ ≥ 14 by hand
+   (x*(n₀) = 98.7 at 14); a check now stops a record where it fails (§3.6).
+
 ## 6. Reproduce
 
 From `solver/proof`, with `~/venv/bin/python` (python-flint 0.9.0, FLINT 3.6.0, mpmath 1.3.0):
@@ -317,9 +433,15 @@ python3 hj_probe.py segment
 python3 hj_probe.py check                                   # exit 0
 python3 hj_probe.py check --mutate=ustar                    # exit 1 (also scale, coef, member)
 python3 hj_probe.py report
-python3 hj_probe.py route2 45 --dir=OUT                     # closure, --lip, Lemma J; about 4 min
-python3 hj_probe.py route2 73.89 --dir=OUT                  # reproduces b8m_lc_K4.log and b8m_lcj.json
-python3 hj_probe.py route2 45 --nolip --noj --zb=0.011      # fails on "c lower bound on F"
+python3 hj_probe.py monotone                                # exit 0; --mutate=jneg exit 1
+python3 hj_probe.py route2 45 --dir=OUT                     # closure, --lip, Lemma J; about 5 min
+python3 hj_probe.py route2 73.89 --dir=OUT                  # the record equals b8m_lc_K4.log's but for time and the radius fields
+python3 hj_probe.py route2 45 --nolip --noj --zb=0.0101 --dir=OUT   # exit 1: "c lower bound on F"
+python3 b8m_lc.py 4 45 --rA=2e-6 --rW=2e-6 --lip --log=L45.log --lipout=L45_lip.json --kappa1=0.6/73.89
+python3 b8m_lcj.py --log=L45.log --L0=45 --kappa1=0.6/73.89            # (H-J): PROVED for these data
+python3 b8m_lcj.py --log=L45.log --L0=45                               # exit 1: record refused (other radius)
+python3 b8m_lcj.py --log=L45.log --L0=45 --kappa1=0.6/73.89 --mutate=radius   # exit 1 (also xF, ustar)
+python3 b8m_lc_numcheck.py 1000 --log=L45.log --L0=45 --kappa1=0.6/73.89      # ALL CHECKS OK; --mutate=radius exit 1
 python3 b5_bounds.py --kappa=0.3 --Z=0.0085 --n0exp=54     # certified; 53 not
 ```
 
