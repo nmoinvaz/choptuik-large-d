@@ -352,6 +352,47 @@ rate does not depend on ξ₁: λ* is the same to 10⁻⁹ at M = 1 and 3, and t
 
 *Limits.* M = 7 is out of reach of double precision (S is off by 20% there). Re λ > 11.5 is not covered.
 
+**The count at the second zero (#1326, 2026-12-22).** At M = 3 the second echoing zero has three growing modes besides
+the exact rates: a real λ = 1.978 and a complex pair 2.438 ± 1.175i (each ±0.003, below), against the known zero's
+one. The M = 5 count is below the double-precision floor and is not quoted: *numerical evidence*, truncated, M = 3
+only.
+
+Input: #1272's M = 3 zero, (A, ω/ω∞) = (3.770594581, 1.128592505), polished by `first_order_hier.py 3 --zero-only`
+from `hier.py`'s 9-digit zero, with B₃, C₃ = 0.28036654628721996, 0.010353516673120233 (|r_H| 2.2×10⁻⁶,
+Schur-corrected |r₁| 6×10⁻³; the known zero's are 10⁻¹⁰ and 2×10⁻⁸). With the 9-digit x, the exact rates are not zeros
+of det S (0.96 and 0.09 of its size between them) and the count is 7. At A ± 0.002 `hier.py --fixA` gives |r₁| 2.0×10⁴
+and 2.1×10⁴, against 0.29 at A. The box is |Im λ| < ω/2 = 2.157.
+
+| class | ξ₁ | Re λ box | zeros | roots (Im ≥ 0) |
+|---|---|---|---|---|
+| solution's parity | 0.2 | −0.5 to 8 | 5 | 0, 1, 1.9783673218, 2.4376084043 + 1.1750907423i |
+| solution's parity | 0.17 | −0.5 to 11.5 | 5 | 1.9783673194, 2.4376084046 + 1.1750907436i |
+| opposite parity | 0.2 and 0.17 | −0.5 to 8, 11.5 | 0 | none |
+
+The roots agree between ξ₁ to 2.4×10⁻⁹ and between `--rtol` 10⁻¹² and 10⁻¹³ to 1.2×10⁻⁸, so they are rates, not nodes
+of the jump. `find_lam`'s real-basis Newton gives 1.9783673283. The exact rates are found at −5×10⁻⁷ and 0.99999994.
+Their dependence on the profile is steep: A + 10⁻⁸ moves the real rate by +0.052 and the pair by +0.010 (dλ/dA 5×10⁶
+and 10⁶; the known zero's rate moves 4.8×10⁻³ for 10⁻⁶). The r₁ floor fixes A to about 6×10⁻¹⁰, so the rates are good
+to ±0.003, an estimate from that slope, not an enclosure. The counts do not change: no zero is within 0.5 of the
+contour. Rows: `solver/inner_pert/data/growth_count.csv`, source `z2_*`; runs: raw `I1326-sprite/`.
+
+*Checks at the second zero (M = 3).*
+- `check 3` passes: S against `sch_lam` to 7×10⁻⁸ and 1.5×10⁻⁹; |det Sch| at λ = 0 and 1 is 9×10⁻⁷ and 2×10⁻⁷ of its
+  size between them (the bar is 10⁻⁴); det S against its circle mean to 3×10⁻⁸.
+- A planted pair at 3 ± 0.7i raises the count by 2 in both classes (5 to 7, 0 to 2).
+- `--mutate=coarse` ends NOT RESOLVED (7 points, step 3.05 rad, exit 1); `--mutate=reflect` fails `check` (off by
+  0.28, exit 1).
+
+*M = 5 is not counted.* The profile there is the multiprecision zero of #1272 (A, ω/ω∞) = (3.6619102406,
+1.1029741827), which has |g| 6×10⁻⁶⁴ at radius 0.12 and 2×10⁻³⁶ on the path at 0.2 and ξ₁ 0.3 (raw
+`I1272-mac-mp/m5/`). In double precision at ξ₁ 0.2 its residuals are |r₅| 2.7 and |r₃| 84 (`hier.py --fixA --schur`),
+and `first_order_hier.py 5 --zero-only` stops at |r_H| 26. `check 5` fails on both: S differs from `sch_lam` by 2×10⁻²
+and |det Sch| at λ = 0 and 1 is 1.2 and 0.08 of its size between the rates, so det S's zeros there are not rates.
+
+*Limits.* The pair is not confirmed at M = 5 or 7. The known zero's M = 1 pair was a truncation artifact that vanished
+at M = 3, so this one may be too. The opposite-parity deflation residual is large (10² to 10³), though the planted
+pair is found there.
+
 ## 7. Scripts
 
 | Script | What it does | Time |
