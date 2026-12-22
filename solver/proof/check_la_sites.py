@@ -182,6 +182,10 @@ DD364F = ("double-precision numerics of #364 (the exact-flow bound on W at M har
           "certifies nothing, and writes a CSV of its own numbers into solver/proof/data and JSON into the raw-data repository")
 EXEMPT[("n0_flow.py", None)] = DD364F
 EXEMPT[("n0_flow_forward.py", None)] = DD364F
+DD364G = ("double-precision numerics of #364 (B8's bootstrap and its kernel gain at M harmonics): numpy evaluates exact polynomials and "
+          "their norms at sample points, a 4 x 4 eigenvalue problem and a 6 x 6 determinant check; scipy's Nelder-Mead searches weights; "
+          "numerical evidence, certifies nothing, and writes CSVs of its own numbers into solver/proof/data")
+EXEMPT[("b8_gain.py", None)] = DD364G
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
