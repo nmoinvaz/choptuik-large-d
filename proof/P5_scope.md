@@ -881,8 +881,9 @@ were found, in the order the runs met them.
    before it (`diag/switch_exp.log`). A Jacobian made at every point (`--fresh`) does not help at this point, at −6.09 −
    10.34i or at 7.7 − 7.7i (ρ at the first attempt 2×10⁻⁴, 4×10⁻², 0.45; after halving 8×10⁻⁴ and 3×10⁻²). A restart of
    the −π/4 ray with steps of 0.03 in |x| (`--rdx=0.03`) fails at the first attempt as well (ρ 0.23). That two paths
-   stop at one point fits a singular point of the tuned family, or of the residual, near x = 10.7 + 5.4i, and it fits a
-   basin that closes there; approaching the point from the other side (arg x above 0.47) was not done.
+   stop at one point. Decided in 7.10: it is the basin, not a singular point (the exact Jacobian with a Hermite
+   predictor passes it, and a loop of radius 0.32 around it closes to 4×10⁻¹²). The stall of the ray at arg −π/4 (items
+   2, 3) is another thing: a singularity of the lower lateral sum crossing the integration arc (7.10).
 5. **Rate.** Past the stall points a ray advances 0.02 to 0.05 in |x| a point at 20 to 50 s (K = 4 sectors 1, 3 beyond
    10i).
 
@@ -938,3 +939,71 @@ the next thing to measure: a Newton step in the weak direction first, or the sam
 other family; the late orders at higher precision, or the −1 family subtracted exactly). For a proof: the truncation M =
 3 (S₁ differs from the all-harmonic series by 1.7 % at |x| = 5, more beyond), the points between samples (not measured
 at R = 12), and an enclosure of each S₁ (7.6). None of this is measured at R = 12.
+
+### 7.10 What stops the tuning on |x| = 12 (#363, 2026-12-22)
+
+*Numerical evidence* only, at M = 3 and ω∞. Code `solver/inner_stokes/complex_amp_jac.py` (and `complex_amp_mp.py`),
+numbers in `solver/inner_stokes/data/complex_amp_jac_*.csv` and `complex_amp_mp.csv`, raw records in
+`I363-stall-sprite/` of the raw-data repository.
+
+**Verdict: not decided for the circle, decided for two of the three stalls, and neither of those is a branch point.**
+
+- **Ray at arg −π/4, |x| = 10.7 (7.54 − 7.54i): a singularity of the lower lateral sum crosses the integration arc.** It
+  is not a singular point of F_{±3}(x) and not the Newton basin. From the last converged point the residual at the
+  predicted point jumps from 1.5×10⁻⁵ to 2.5 to 4.4×10⁵ at h = 0, 0.002, 0.03 along the ray with the arc at |ξ| = r₁,
+  and is 2×10⁻⁶, 2.5, 4.9×10² with the arc at 0.9 r₁ and below (`complex_amp_jac_contour.csv`: the same for 0.8 and
+  0.6). The arc of radius f r₁ is followed by a leg out the real axis to r₁. With f = 0.8 the exact-Jacobian Newton
+  passes: the ray went on to |x| = 11.90, |S₁| = 6.3×10⁵, ρ ≤ 1.8×10⁻⁹ (`data/complex_amp_jac_walks.csv`). A loop of
+  radius 0.35 around x = 7.61 − 7.61i (f = 0.8, 16 steps) returns to its start to 2.5×10⁻¹⁴: no branch point of odd
+  order inside. The "root moves by 7 for 1×10⁻⁴ of r₁" of 7.9.3 item 3 is this crossing (`rho` command, column
+  `dz_per_dr1_1e-4`).
+- **Arc at arg 0.47 (10.72 + 5.40i): the basin, passed.** The arc's residual does not depend on f (identical at 1.0 to
+  0.6). The exact Jacobian and a Hermite predictor (du/dx from the exact ∂F/∂x) pass arg 0.466 and go on to 10.12 +
+  6.45i (arg 0.565, |S₁| = 1.9×10⁵, ρ ≤ 4.5×10⁻⁹), at 0.01 to 0.25 in |x| a point and then at 0.01 to 0.06 (1.5 to 3
+  minutes a point). A loop of radius 0.32 around 10.81 + 5.22i closes to 4.0×10⁻¹² (3 halved steps).
+- **Arc at arg −2.10 (−6.09 − 10.34i): not decided.** The residual of the contour f = 1 does not agree with that of f ≤
+  0.97 once |S₁| > 2: it steps at f = 0.95 to 0.96 (|S₁| = 5.1), 0.97 to 0.98 (20) and 0.99 to 1.0 (28.6, the stall), so
+  a singularity of the lower sum moves out to the arc as |S₁| grows (`complex_amp_jac_fraction.csv`). Arcs at 1.1 and
+  1.25 r₁ are not at a root at the stall record (Newton step 0.16 and 0.34), and the f = 0.8 arc from |S₁| = 0.94 crawls
+  from |S₁| = 2.5. The loop was stopped at 2.7 of 6.28 rad (steps of 10⁻⁴ rad).
+- **The control for the loops.** The same `loop_run` on F = F₀ + c √(x − x_p) returns to the other root with x_p inside
+  (0.47 away from the start after one turn, 10⁻¹⁵ after two) and to the same root with x_p outside (1×10⁻¹¹); the
+  verdict with the geometry inverted exits 1. The loop around the regular point x = 5 (radius 0.25) closes to 9.7×10⁻¹².
+- **The sectors were not joined.** K = 16 sector 14 (the ray, then 4.7 of arc) needs about two hours at the pace past
+  10.7; sector 15 and 0 are in 7.9.
+
+#### 7.10.1 The Jacobian without differences
+
+`jac_eval` carries two (three with ∂/∂A) complex tangents through the formal series (`series_jvp`), both lateral rays,
+both arcs and the demixing; r₀, the series length and its truncation are those of the base point.
+`complex_amp_jac.py check` against central differences at relative steps 10⁻⁶ and 10⁻⁷ (x = 1, 5 and 8.99i, the nearest
+record to 9i; an entry passes within 3 times the two differences' disagreement plus 10⁻⁶ of its row maximum): the
+diagonal entries agree to 1.2×10⁻⁸, 1.3×10⁻⁸ and 2.3×10⁻⁶, exit 0 (`complex_amp_jac_check.csv`). Each dropped term fails
+with exit 1: `dC` (dC·S in dD′), `dgrav` (the variation of E, cE), `demix`, `norm`, `series`; the worst ratio to the
+tolerance is 2.6×10³, 1.8×10⁴, 33, 2.3 and 1.4×10⁵. The tolerance is a difference quotient's, not a bound on the exact
+Jacobian.
+
+#### 7.10.2 The stall points (`complex_amp_jac_rho.csv`, last record with ρ < 10⁻⁸)
+
+| path | σ strong, σ weak (per relative change of F_{±3}) | cond | basin estimate σ_weak / (change of J per unit step) |
+|---|---|---|---|
+| ray −π/4, 7.54 − 7.54i | 3.7×10⁸, 3.5×10² | 1.1×10⁶ | 3.9×10⁻⁶ |
+| arc, 10.85 + 5.13i | 6.6×10⁹, 1.0×10⁵ | 6.6×10⁴ | 2.4×10⁻⁵ |
+| arc, −6.09 − 10.34i | 4.4×10⁻², 1.9×10⁻⁶ | 2.4×10⁴ | 6.1×10⁻⁵ |
+
+ρ (the tuner's measure) is 7×10⁻¹⁰, 5×10⁻¹¹ and 2×10⁻¹⁰ there, and the full Newton step 1.2×10⁻⁸, 1.3×10⁻¹⁰ and
+4.8×10⁻⁹. The basin estimate is the size of a step in F_{±3} over which the Jacobian changes by its weak singular value:
+it is not a bound. Residual noise is not the limit: changing the integration tolerance from 10⁻¹² to 10⁻¹¹ or 10⁻¹³
+moves the root by at most 5×10⁻¹² of itself (`complex_amp_jac_noise.csv`). Double precision is not the limit either:
+`complex_amp_mp.py compare` (30 digits, Taylor order 30, 438 s) at the first stall record gives the same Newton step
+from the double root, 1.2328×10⁻⁸ relative (mp) against 1.2328×10⁻⁸ (double), so a root exists there to the double's own
+convergence; the residuals differ by 0.9 % and 0.5 %, in the part the step does not use (`complex_amp_mp.csv`).
+
+#### 7.10.3 Scoring the forecast, and what is left
+
+`forecast.md` gave 25 % that any of the three passes at the old r₁ rule: the arc at arg 0.47 did, and the ray passed
+only with the arc moved in, which the forecast did not have; its r₁-contamination hypothesis for the ray was not
+supported (the contour moves the root, not r₁). |S₁| on the ray at |x| = 11.9 is 0.68 of the 22-term forecast (7.9: 0.76
+to 1.15 where it was read); not separated into M = 3's truncation and the forecast. Left: the third path (singularities
+of the lateral sum on both sides of r₁), the ray to 12 and the 32 arc points of sector 14 (K = 16), and the other 13
+sectors. A proof needs the contour to be certified free of singularities: nothing here does that.

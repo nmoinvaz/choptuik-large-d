@@ -1,4 +1,7 @@
 file,points,theta_end,name,closed,dist_turn1,dist_turn2
+RESULT_loop_path0.json,,,ray -pi/4; x = 7.54 - 7.54i,True,2.4961566317355237e-14,
+RESULT_loop_path1.json,,,arc; x = 10.72 + 5.40i,True,4.000767807136724e-12,
 RESULT_loop_planted_0.1.json,,,planted sqrt; x_p at 0.1 from the centre,True,0.4667478134320299,1.0682846470246565e-15
 RESULT_loop_planted_0.1_mut.json,,,planted sqrt; x_p at 0.1 from the centre (verdict inverted),True,0.4667478134320299,1.0682846470246565e-15
 RESULT_loop_planted_0.6.json,,,planted sqrt; x_p at 0.6 from the centre,True,1.3957923667450476e-11,1.3958205712490612e-11
+RESULT_loop_regular.json,,,regular x = 5,True,9.736288196158311e-12,
