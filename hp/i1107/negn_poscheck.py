@@ -17,14 +17,17 @@ import sys
 
 import mpmath as mp
 
-mp.mp.dps = 40
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import dd_parts  # noqa: E402  (D_mp: a row's D as its solve read it)
+
+mp.mp.dps = 40
 
 
 def table(path):
     rows = {}
     for r in csv.DictReader(open(path)):
-        D = mp.mpf(r["D"])
+        D = dd_parts.D_mp(r)
         e = 1 / (D - 2)
         rows[r["D"]] = (e, mp.mpf(r["Delta"]))
     return sorted(rows.values())
