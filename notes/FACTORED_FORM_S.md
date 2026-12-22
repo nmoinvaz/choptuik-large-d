@@ -806,3 +806,281 @@ error estimate.
 
 `python3 join2_band.py osc --csv=join2_band_fine.csv --with=join2_band.csv` prints the table and the fits;
 `--selftest --mutate=phase` (the sign of κ) and `--mutate=drift` (the sign of b) exit 1.
+
+## 13. A Krawczyk test of the M = 3 truncated join at D 50 (#89)
+
+**Verdict** (certified, computer-assisted, with the trusted code named in 13.7; M = 3 truncated; D 50, x_l = 0.7). The
+10 rows of §11.1 have exactly one zero in the box of scaled radius 10⁻²⁰⁰ around the stored solution, and Δ at that zero
+lies in [1.777351768187273025596049618294133876905160650759782637991(46), …(47)], a width of 10⁻²⁰⁴ (endpoints rounded
+outward, `join2_krawczyk.csv`). The test is Krawczyk's with the Jacobian over the box in arb at 1700 bits, and the tails
+of both series, values and tangents, are bounded by a theorem about the series' own equations (13.3). It is *not* the
+box the task asked for: at radius 10⁻³⁰ the first quantity to fail is ‖I − YJ‖∞, 1.85·10¹⁰⁰ (series to order 220 with
+the TH tails; with the theorem the series over the box is too wide for the inverse of 1 + X to be formed: ‖X − X₀‖ =
+3.6·10¹³³ at weight 0.6) against a bound of 1, because ball arithmetic widens the horizon series by about 4.6 per order
+(13.4), so the box is 10⁻²⁰⁰. No resonance or logarithm is dropped at order N (13.2). The statement is about the M = 3
+truncated system only: the truncation in the harmonics is not controlled, and nothing here is a certificate for the full
+equations.
+
+This section certifies a statement about the M = 3 collocation system of form S only: the 3M + 1 = 10 rows of §11.1 at D
+50. The truncation in the harmonics is not controlled, so nothing here says that the full equations have a solution near
+this point, and the point is not a certified critical solution. "M = 3 truncated" goes with every use of the word
+solution below.
+
+### 13.1 What is solved
+
+n = D − 2 = 48, N = n/2 = 24, ω = 2π/Δ, z = x², t = 1 − z. The fields are p, m (odd in θ), c and B = 1/a² (even) at the
+M = 3 samples θ_i = iπ/M, D_o and D_e the d/dθ matrices of the folded grid (real, antisymmetric: `dmat`). The system is
+form S's, in the form `eq_residual` of join2_mp.py evaluates:
+
+```math
+(\omega D_e - (n-1) - q)\,B = -(n-1),\quad q = \tfrac{(x-c)p^2 + (x+c)m^2}{x},\quad G = (n-1)\,c\,(1/B - 1)
+```
+
+```math
+x c_x = G,\qquad x(x-c)p_x + \omega x D_o p - G p + c p - \tfrac n2 c(p+m) = 0,\qquad
+x(x+c)m_x + \omega x D_o m + G m - c m + \tfrac n2 c(p+m) = 0
+```
+
+After collocation in θ these are 3M first-order equations in x for (p_i, m_i, c_i). B is slaved: the matrix of its
+equation has real part −(n − 1 + q_i) per component (D_e is antisymmetric), so it is invertible and B is analytic in the
+other fields.
+
+- **x = 0, the centre.** The coefficient of p_x and m_x is ∓c₀x. The recurrence of the regular solution has the divisor
+  −(k − 1)(k − 1 + n) at order k ≥ 2 (exponents 1 and 1 − n), so the regular solution is p = p₁x + …, m = −p₁x + …,
+  c = c₀ + …, with M + M free numbers (p₁, c₀) and no other freedom. Its coefficients depend on (p₁, c₀, ω) and n.
+- **x = 1, the horizon (t = 0).** The leading matrix of (U′, V′) with U = p + m, xV = p − m is singular at t = 0, where
+  x = c = 1 (the second row, (AB) of §13.2, is algebraic there). Its regular solution is a power series in t with M free
+  numbers m_h = m(1); p(1) is slaved. Its coefficients depend on (m_h, ω) and n only. Δ enters both series through ω.
+- **The rows.** F = (F_h − F_c at x_l in p, m, c; Σ_i sin θ_i p₁,i), the join of §11.1 with the horizon series in t
+  (Möbius a = 0) carried to every order ks, so the band E¹A₁ of orders ≥ N is in it.
+
+### 13.2 The divisors, and the question whether something is dropped at order N
+
+Let c = Σc_k t^k, G the series of G. Order k of the horizon recurrence (`horizon`) divides by:
+
+- X_k: M₀ = ωD_e − (n − 1) − diag q₀, with q₀,i = (U₀,i − V₀,i)²/2 ≥ 0 (z₀ = c₀ = 1). Re⟨v, M₀v⟩ = −Σ(n − 1 +
+  q₀,i)|v_i|², so
+  |M₀v| ≥ (n − 1)|v| = 47|v|, the same matrix at every order.
+- G_k: 1 + X₀. |X₀| ≤ 0.0046 (an arb bound on the solution), so 1 + X₀ > 0.
+- c_{k+1} and Q_{k+1} = U_{k+1} − V_{k+1}: the numbers k + 1 and 2(k + 1).
+- P_k = U_k + V_k: **L_k = ωD_o + diag(kα_i − β_i)** with α_i = 1 + 2c₁,i and β_i = G₀,i + N − 1. This is the family
+  that can vanish. Re⟨v, L_kv⟩ = Σ(kα_i − β_i)|v_i|², so L_k is invertible with ‖L_k⁻¹‖₂ ≤ 1/(kα_min − β_max) for every
+  k > β_max/α_min, an inequality for every order. At the solution α_min = 0.7870 and β_max = 23.213, so every k ≥ 30.
+  Below that the diagonal changes sign: it vanishes at k_i = β_i/α_i = 29.495, 24.543, 25.511, none within 0.45 of an
+  integer, and the arb inverse of L_k exists for every k ≤ ks, with σ_min(L_k) ≥ 1/‖L_k⁻¹‖_F ≥ 0.0595 at its smallest (k
+  = 27, where the diagonal's sign has just changed): k = 24, 25, 26, 27, 28, 29, 30 give 1.37, 0.865, 0.379, 0.0595,
+  0.482, 0.933, 1.42 (`divisors_D50.log`).
+
+The centre recurrence divides by −(k − 1)(k − 1 + n) ≠ 0 for k ≥ 2, by the constant matrix ωD_e − (n − 1) (the same
+real-part bound), by k, and by c₀ > 0.
+
+**Nothing is dropped at order N.** No divisor vanishes at any order, so the formal series has no free parameter and no
+logarithm at k = N or anywhere else: for each m_h it is the unique formal solution, and (by the tail theorem of 13.3)
+the Taylor series of the analytic solution of the ODE system regular at t = 0. The band E¹A₁ is part of it (orders ≥ 24
+are formed). The theorem is not false for this reason. The M-fold truncation of the ODE system is the only truncation,
+and it is §11's.
+
+### 13.3 The tails of the two series: a theorem
+
+Both series are summed to a finite order (horizon ks = 320, centre K = 520) in ball arithmetic. What lies beyond is
+bounded by a theorem about the series' own equations, not by an assumption. (An earlier version of this run assumed a
+geometric bound, "TH":
+|S_{cut + j}| ≤ B λʲ. It is kept as `tail="th"`; `--thcheck` prints its checks. The plain induction on the recurrence, in which every
+sum is replaced by its triangle bound, cannot prove it: it grows 2.2 (horizon) and 2.3 (centre) per order, radius 0.46
+and 0.44 < t_l = 0.51 and < x_l = 0.7 (`--majorant`, float64).)
+
+**The equations without derivatives on the right.** Take Q = U − V, P = U + V, c and X = B − 1 as the horizon's
+unknowns, with γ̃ = (c − 1)/t, d = 1 + 2γ̃, a = 1 + c − (c − 1)/d, G = −(n − 1) c X/(1 + X) and S₂ = ωD_o(U + zV) − G P
+− (n − 1) c U + zV. Then (A) and (AB) of 13.1 read
+
+```math
+Q' = \frac1a\Big[\frac{\omega D_oU - GV}{z} - \frac{\tilde\gamma S_2}{zd}\Big],\qquad
+tP' = \frac{tQ'}{d} - \frac{S_2}{zd},\qquad c' = -\frac{G}{2z},\qquad (\omega D_e - (n-1) - \mathrm{diag}\,q)X = q
+```
+
+with q = (U² + zV²)/2 − cUV. The centre's are x∂ₓp = [Gp − cp + Nc(p + m) − ωxD_op]/(x − c), x∂ₓm = [−Gm + cm − Nc(p +
+m) − ωxD_om]/(x + c), x∂ₓc = G with the same X. Every series that is inverted (z, d, a, 1 + X, x ∓ c) has a constant
+term of order one (d₀ = 1 − G₀ ≥ 0.787, a₀ = 2, c₀ ≥ 0.868).
+
+**T.** Coefficient k of these equations gives y_k = T(y)_k, with T strictly causal (T(y)_k depends on y_j, j < k). Q_k
+and c_k are coefficient k − 1 of an integral over k; X_k comes from q_k, which depends on P_k with a coefficient that
+vanishes identically (c₀ = z₀ = 1); P_k = M_k⁻¹ G^rem_k with M_k = k − A_PP and A_PP = −diag(1/(1 − G₀))(ωD_o − diag(G₀
++ N − 1)), the matrix of §13.2 (M_k = α⁻¹L_k), G^rem the right side with the order-zero part of its dependence on P
+taken out *before* any norm is taken. The centre's M_k is [[k − 1 + N, N], [N, k − 1 + N]], determinant (k − 1)(k − 1 +
+n), with p₁ and −p₁ imposed at k = 1.
+
+**The invariant ball.** Let ‖a‖ = Σ|a_k|R^k, R = t_l for the horizon and x_l for the centre (a Banach algebra: ‖ab‖ ≤
+‖a‖‖b‖), y* the formal solution, ŷ the computed series to order K0 and w = y* − ŷ (supported on orders > K0). *If* ‖(T(ŷ
++ e) − ŷ)_{>K0}‖ ≤ r for every e supported on orders > K0 with ‖e‖ ≤ r, *then* ‖w‖ ≤ r. Proof: for m ≥ K0 let w⁽ᵐ⁾ be w
+cut at order m, and assume ‖w⁽ᵐ⁾‖ ≤ r. By causality w_k = T(ŷ + w⁽ᵐ⁾)_k for k ≤ m + 1, so Σ_{K0 < k ≤ m+1}|w_k|R^k ≤
+‖(T(ŷ + w⁽ᵐ⁾) − ŷ)_{>K0}‖ ≤ r; start from w⁽ᴷ⁰⁾ = 0. The value of the series at R then differs from its sum to order K0
+by at most r, and the tangent in each parameter by at most r_t (the same argument on the series' tangents, which T
+carries as dual numbers).
+
+**What `th_tail` computes.** It applies T to ŷ + e in a calculus of truncated series with a bound for the error: the
+elements are (polynomial, error bound at weight R, first order the error can occupy, tangents), and the operations are
+the sum, the product (the truncated part of the product goes into the error, as a sum of absolute values; the cross
+terms are ‖a‖‖e_b‖ + ‖e_a‖‖b‖ + ‖e_a‖‖e_b‖), multiplication by t (×R), division by t (÷R), a constant matrix, the
+integral (the error times R/(s + 1) for support from s), the inverse of a series with constant term a₀ (Neumann: ‖1/a‖ ≤
+1/(|a₀| − ‖a − a₀‖), the error ‖1/(a + ε) − 1/a‖ ≤ ‖1/a‖²‖ε‖/(1 − ‖1/a‖‖ε‖), the part of 1/a beyond the stored degree P
+at most (R/R₂)^(P+1)/(|a₀| − ‖a − a₀‖_{R₂}) from the Neumann bound at the larger weight R₂) and M_k⁻¹ (‖(k − A)⁻¹‖ ≤
+1/(k − ‖A‖) from the support k ≥ s). P is chosen so that (R/R₂)^(P+1) < 10^−210 (horizon R₂ = 0.9, P = 854 at the point,
+1529 over the box; centre R₂ = 0.76, P = 5882, which is the largest R₂ for which |c₀| = 0.868 > R₂ + ‖c − c₀‖_{R₂}). It
+then looks for r_v (values) and r_t (tangents, every parameter) with the image's orders > K0 within r_v, r_t: it applies
+T at (0, 0), at ten times the image, and accepts when the image is below the input.
+
+Two checks sit inside it. (1) Orders ≤ K0 of T(ŷ) must agree with ŷ, every difference ball containing 0, values and
+tangents: this ties the series of `horizon` and `centre` (a different algebraic form of the same equations, with its own
+tangents) to the equations above, at every order up to K0. (2) The contraction factor of T on the tail must be below 1,
+which it is for K0 ≥ about 300 (horizon) and K0 ≥ about 500 (centre): at K0 = 60 the factors are 25 (horizon) and 6.3
+(centre) and fall as 1/K0.
+
+The numbers (`join2_krawczyk.csv`'s run, `final_check.log`, `final_cert_r200.log`):
+
+| | horizon (ks 320, weight t_l = 0.51) | centre (K 620, weight x_l = 0.7) |
+|---|---|---|
+| contraction factor of T on the tail | 0.811 | 0.606 (0.72 at K 520) |
+| at the point z₀: R₂, P | 0.90, 854 | 0.76, 5882 |
+| at the point: tail of the values, r_v | 8.5·10⁻²¹¹ | 4.7·10⁻²¹⁰ |
+| over the box 10⁻²⁰⁰: R₂, P | 0.70, 1529 | 0.76, 5882 |
+| over the box: r_v, tangents r_t | 8.9·10⁻⁵¹, 1.2·10⁻⁴⁷ | 6.1·10⁻²⁰⁶, 7.0·10⁻¹³⁷ |
+
+The tail of F at the point (10⁻²¹⁰) is what limits the box from below (|Y F| < r needs 10⁻²⁰⁴ at ‖Y‖ = 1.1·10⁵); the
+tangents' tail over the box (10⁻⁴⁷) and the widening of the balls limit it from above. R₂ falls from 0.9 to 0.7 over the
+box because the ball series' norm at the larger weight is too large for the Neumann condition (`th_tail_auto`).
+
+### 13.4 The test
+
+Working precision is 1500 bits (the task's 420 gives coefficient balls of radius 10⁻²⁰ at order 106: with ball
+parameters the balls of the recurrence grow by about 4.6 per order); the theorem's polynomial arithmetic runs at 949
+bits. F_s(z₀) is formed from the series at the point with ks_F = 320, K_F = 520 and the theorem's tails; J_s over the
+box from the series with ball parameters at the same orders and the theorem's tails, values and tangents. z₀ is the
+midpoint of Newton's solution at those orders (`--polish`, tails not included) in the scaled unknowns of §11.1 (hp's
+`scale_s`), Y the inverse of the midpoint of J_s(z₀), and X the box |Δy_j| ≤ r. With E = I − Y J_s(X) the test is |Y
+F_s(z₀)|_i + Σ_j|E_ij| r < r for every i: it gives a zero of F in X and shows it is the only one there (J_s(X) is
+invertible).
+
+**The box is small.** With the box as ball parameters the horizon series' balls widen by about 4.6 per order against the
+tangents' true growth 1.16, so J over a box of radius r has radius about 10159 r at these orders. At r = 10⁻³⁰, the
+task's start, the first quantity to fail is ‖E‖∞ = 1.85·10¹⁰⁰ (TH tails, order 220; it must be below 1; with the theorem
+the inverse of 1 + X over the box cannot be formed, ‖X − X₀‖ = 3.6·10¹³³). The largest r that passes at a given order of
+the series (TH tails, `--scan`, 1000 bits, ks_J = ks of the series J is formed from, K_J = 380) falls as the order
+falls:
+
+| order ks_J | largest r that passes | ‖I − YJ‖∞ there |
+|---|---|---|
+| 220 | 10⁻¹⁴⁰ | 8.5·10⁻¹⁶ |
+| 180 | 10⁻¹²⁰ | 8.5·10⁻¹⁰ |
+| 140 | 10⁻¹⁰⁰ | 1.3·10⁻⁴ |
+| 100 | 10⁻⁸⁰ | 0.65 |
+| 80 | none (the TH tail alone gives ‖I − YJ‖∞ ≥ 6.8) | |
+
+and the order the theorem needs (K0 ≥ 300 horizon, 500 centre) fixes ks = 320, K = 520, so r has to be about 10⁻¹⁷⁰. A
+larger box needs second derivatives of F with bounds that do not widen along the recurrence (Taylor models, or the
+invariant-ball argument of 13.3 applied to the second tangents); this note does not have them.
+
+Results (`join2_krawczyk.csv`; D 50, x_l 0.7, ks = 320 horizon, K = 620 centre, 1700 bits, theorem prec 949 bits, digits
+210):
+
+| r | ‖Y‖∞ | ‖Y F_s(z₀)‖∞ | ‖I − Y J_s(X)‖∞ | result |
+|---|---|---|---|---|
+| 10⁻²⁰⁰ | 1.13·10⁵ | 4.28·10⁻²⁰⁴ | 1.93·10⁻⁴¹ | passes: a unique zero in the box |
+| 10⁻³⁰ | | | not formed | fails: the theorem's inverse of 1 + X over the box has norm bound 3.6·10¹³³ |
+
+The enclosure of Δ is z₀,Δ ± 4.3·10⁻²⁰⁴ + ‖E‖ r: Δ ∈ [1.77735176818727302559604961829413387690516065075978263799146,
+…147] (outward rounded, 60 digits; the midpoint is 1.777351768187273025596049618294133876905160650759782637991465…). Δ_M
+− Δ(D) is −7.9·10⁻² at D 80 and −8.3·10⁻² at D 200 (§12.2): this is the M = 3 value, not Δ(50) of the full equations.
+One pass takes 9 minutes (series with tangents 3.5 min, the horizon theorem with 4 tangents 1 min, the centre's with 7
+about 4 min).
+
+### 13.5 Checks
+
+`python3 join2_krawczyk.py --check --state=Z.json --bits=1500 --digits=180` (exit 0). Each bar was fixed before the run.
+
+| check | result | bar |
+|---|---|---|
+| 1 F_s and J_s against `join2_mp.py` (mpfr, 420 bits; ks 60, K 100; tails off both) | 2.2·10⁻⁹¹ (F), 8.1·10⁻¹²⁰ (J) | 10⁻⁵⁰ |
+| 2 the series against E1, E3, E4 (own residual, B from E5) at x 0.8, 0.9 (horizon) and 0.2, 0.45, 0.6 (centre) | 1.9·10⁻³⁰⁷ at 0.8, 3.9·10⁻²⁶¹ at 0.6, zero to the arithmetic elsewhere | 10⁻⁶⁰ |
+| 3 J against central differences of F (all 10 columns, step 10⁻¹⁰⁰, ks 100, K 160) | 2.6·10⁻¹⁹⁸ | 10⁻⁶⁰ |
+| 4 divisors (13.2) | σ_min(L_k) ≥ 0.0595 at k = 27, real part positive from k > 29.5 | > 10⁻³ |
+| 5 the tail theorem closes for both series' values at the solution, T(series) = series on every order ≤ K0 | horizon r_v 8.5·10⁻²¹¹ (P 854, factor 0.811), centre r_v 4.7·10⁻²¹⁰ (P 5882, factor 0.606), F's ball radius 5.6·10⁻²¹⁰ | closes |
+
+Mutations (`--mutate=NAME`, each exits 1; the lines that fail):
+
+| mutation | what it breaks | failing checks |
+|---|---|---|
+| `centre` | a sign in the centre recurrence | 1 (F off by 5·10²⁸), 2 (c rows 1.2), 5 |
+| `hsign` | the sign of the (n − 1) c U term of the horizon's P row | 1, 2 (horizon rows 1.0), 5 |
+| `horizon` | the horizon's z₁ times 1 + 10⁻³⁰ | 1 (3·10⁻²), 2 (7·10⁻³¹), 5 (T(series) differs from the series) |
+| `divisor` | a wrong divisor at order 30 of the P row | 1, 2, 5 (T(series) differs) |
+| `tail` | the tails dropped | 5 (no theorem was formed) |
+| `jac` | the sign of J's Δ column | 1 (J off by 8·10⁻²), 3 (2.0) |
+| `state` | the sign of x_l in p and m | 1 |
+| `tsign` | a sign in the operator T of the theorem | 5 (T(series) differs from the series, 10²⁸⁴ times the radius) |
+
+(b) **A box centred 10⁻³ away must fail.** `--certify --mutate=box`: |Y F_s(z₀)| = 2.4·10⁻³ is not below r = 10⁻²⁰⁰, the
+test fails before J is formed (exit 1). (c) **Two places, and an independent solution.** the solutions of the truncated
+systems at x_l 0.7, 0.65 and 0.75 (ks 320, K 520, tails not included) differ by 2.5·10⁻¹⁷⁹ (0.7 against 0.65) and
+1.1·10⁻¹⁶⁵ (0.7 against 0.75), the size of the tails there. The independent solution is `join2_mp.py`'s (mpfr, 1000
+bits, the Newton step that `join2_band.py` calls): at x_l = 0.65 with ks 480, K 520 it gives Δ within 1.0·10⁻¹⁸³ of the
+certified midpoint. That is **not inside** the enclosure (10⁻²⁰⁴ wide): the mpfr system carries no tails, and its own
+tails at x_l = 0.65, K = 520 are of that size. It shows that the two implementations solve the same system to 10⁻¹⁸³,
+and it is not a containment. At x_l = 0.75 (ks 320, K 520) the mpfr solution and the arb solution of the same truncated
+system agree to 4.8·10⁻²⁰⁰. A second certified enclosure was not made: at x_l = 0.65 the theorem needs ks 480 and tails
+of 10⁻²²⁵ (bits 2300, P in the thousands), at 0.75 the centre's inverse of x − c (c₀ = 0.868) cannot be bounded at
+weights above R₂ = 0.76 (d) **Half the working precision.** `--bits=850`: the series' balls are too wide, F_s's ball
+radius is 9.3·10⁻¹⁰⁴, |Y F_s(z₀)| = 1.5·10⁻⁹⁹ is not below r, the test fails (exit 1): it widens, it does not pass with
+another value
+
+### 13.6 Forecast and score
+
+Written before the runs (`forecast.md`), scored here.
+
+| quantity | forecast (12:53, TH) | measured | |
+|---|---|---|---|
+| bits needed | 1000 (420 fails) | 420 fails; 1000 is enough for TH tails of 10⁻⁷⁰, 1700 for the theorem's 10⁻²¹⁰ | met |
+| radius of the plain induction | 0.45 horizon, x_l not inside | 0.46 and 0.44 (centre too) | met |
+| ‖I − YJ‖∞ at r = 10⁻³⁰ | 10⁻²⁰ to 10⁻²⁴ | 1.85·10¹⁰⁰ | wrong by 120 decades |
+| Krawczyk at r = 10⁻³⁰ | passes | fails | wrong |
+| one J over a box at ks 220, K 380 | 35 s | 30 s without the theorem | met |
+| σ_min(L_k) over k ≤ ks | about 0.2 | 0.0595 (k = 27) | 3× below |
+| centre theorem at K0 520 | closes, factor 0.7 (second forecast, 13:42) | closes, 0.72 at K 520, 0.61 at 620 | met |
+| largest box radius that passes with the theorem | 10⁻¹⁷⁰ to 10⁻¹⁹⁰ | 10⁻²⁰⁰ passes; larger radii not run (the tail of F, 10⁻²¹⁰, is what sets the lower end) | partly |
+| ‖I − YJ‖∞ at r = 10⁻²⁰⁰ | 10⁻⁴⁰ | 1.9·10⁻⁴¹ | met |
+| Δ's enclosure | width 2·10⁻¹⁵⁰ | 10⁻²⁰⁴ (set by digits 210, not by the method) | tighter |
+| one Krawczyk pass | 10 to 15 min | 9 min | met |
+| x_l = 0.65 closes the theorem at ks 320 | yes | no: needs ks 480 | wrong |
+
+### 13.7 Not done, what the notes say that is wrong, commands
+
+- **Not done.** (1) A box larger than 10⁻¹⁷⁰: it needs a bound on J's variation over the box that does not widen along
+  the recurrence (second tangents with the 13.3 argument, or Taylor models). (2) A proof that `horizon` and `centre` are
+  the Taylor coefficients of the equations of 13.3: the theorem's step "T(series) = series on every order ≤ K0, values
+  and tangents" checks it to ball radius at every order, which is not a proof. (3) D 300: forecast below, not run. (4)
+  Any statement about M > 3 or the full equations; the truncation in the harmonics is §11's and §12's. (5) The second
+  place x_l = 0.65 with the theorem (it needs ks 480 and 10⁻²²⁵ tails: not done). (6) hp's own 2π (§11.2 check 2) and
+  d/dθ matrices are not in this join.
+- **D 300 forecast.** n = 298, N = 149: ks ≈ 13 N = 1900, K ≈ 22 N = 3200; the series with tangents cost O(ks² + K²), 39
+  times D 50's; the balls widen by 4.6 per order, so 2.2 bits an order: about 5000 bits against 1700, 5 times the cost;
+  the theorem's polynomial length P (floors 10⁻²¹⁰ with R/R₂ = 0.92) is the same 5000, with 7 tangents for the centre.
+  One Krawczyk pass then costs about 20 hours at this machine's speed (D 50: 9 minutes for one pass), so it was not run.
+- **Notes that read differently.** (1) §12.2's table gives σ_min 2.0·10⁻⁵ at D 50, x_l = 0.7 and the stored solution
+  `m3a_D50_M3_xl0.7.json` is the solution of the ks = 82 truncated system (its series tails are 2·10⁻⁶⁸): Newton at ks
+  320, K 520 moves it by 4·10⁻⁶⁵ in the scaled unknowns. (2) §11.6 and §12.1 say the band E¹A₁ is "in" the a = 0 series
+  at orders ≥ N: at the solution its amplitude is zero to the order the arithmetic reads (U_k falls by 0.44 per order to
+  10⁻¹⁰⁷ at k = 220); the band is the *response* to a change of (m_h, Δ), the tangent coefficients growing 1.16 per
+  order from order 24, which is where §12.4's band columns come from. (3) The solution does not depend on x_l (§12.3):
+  the solutions at x_l 0.7, 0.65 and 0.75 of the truncated systems differ by 1.1·10⁻¹⁶⁵ (0.7 against 0.75) and
+  7.8·10⁻¹⁷⁸ (0.7 against 0.65), the size of the tails.
+- **Commands** (from `solver/factored_s/`; STATE0 is `m3a_D50_M3_xl0.7.json` of `I89-sprite/` in the raw-data
+  repository, Z the polished state it makes):
+
+```
+python3 join2_krawczyk.py --polish --state=STATE0 --ks=320 --K=620 --steps=4 --bits=1700 --out=Z.json    # F_s 10⁻³⁶⁵ (tails not included)
+python3 join2_krawczyk.py --divisors --state=Z.json
+python3 join2_krawczyk.py --check --state=Z.json --K=620 --bits=1700 --digits=210      # 5 checks, exit 0; --mutate=NAME exit 1
+python3 join2_krawczyk.py --certify --state=Z.json --K=620 --KF=620 --r=1e-200 --bits=1700 --digits=210 --iters=1 --csv=join2_krawczyk.csv
+python3 join2_krawczyk.py --scan --state=Z.json --ksJ=220,180,140,100 --exps=30,40,60,80,100,120,140       # TH tails
+python3 join2_krawczyk.py --majorant --state=Z.json      # the plain induction's radius, float64
+python3 join2_krawczyk.py --thcheck --state=Z.json       # evidence for TH
+```
