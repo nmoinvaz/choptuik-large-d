@@ -188,6 +188,45 @@ It has a zero at M = 7, but |F₇/F₅| there is 0.53, where the rule needs it b
   excluded. The harmonics are still large at M = 7, so the truncation is not controlled there. M = 9 was not tried. The
   failed rule does not show that no D = ∞ solution lies near x2.
 
+**A third zero? (#1326).** The count at M = 3 over A 3.9–5.5 × ω/ω∞ 0.95–1.5 finds two zeros, (4.32420, 1.12626) and
+(5.00362, 1.40365). Neither is decided by #1027's rule: the M = 5 zero of the first has not been reached (below), and
+the second has no M = 5 solve. Numerical evidence for the two M = 3 zeros; the region is not fully covered.
+- **Where S₁'s next zeros are expected.** The two-endpoint law (STOKES_LINES.md) gives zeros x = A² spaced by about 5.4
+  in Re x (x₀ 7.394, x₁ 12.755 + 1.116i at ω∞), and Im x_j falls with ω at 7.7 (x₀) to 11 (x₁) per unit, so x₂ ≈ 18 and
+  x₃ ≈ 23 would turn real near ω/ω∞ 1.12–1.3. The Borel–Padé sums disagree beyond |x| ≈ 16, so this is a forecast, not
+  data.
+- **Why a zero must pass #1027's rule.** The truncated problem can have zeros that its next harmonics do not confirm:
+  the two low-ω M = 5 zeros of #1026 had |F₇/F₅| 0.63–0.68 and no M = 7 zero. A zero counts when |F₅/F₃| and |F₇/F₅| are
+  under about 0.2–0.3 and its shift shrinks from M 3 → 5 to M 5 → 7.
+- **Method.** `solver/inner_stokes/third_zero.py` wraps `m7_wind.py` (M = 3, tuned r₁, ξ₁ 0.12) at 128 bits, Taylor
+  order 20 and local tolerance 1e-22. Its r₁ at the second zero's place equals the 256-bit order-30 value to 7 digits,
+  in a quarter of the time: 20 s per solve and 3.0–3.3 solves per point, 64–74 s per point, the same at every A from
+  3.75 to 5.75. At 80 bits r₁ hits its floor (5×10⁻²⁴). A cell is CLEAR (winding 0, largest boundary phase step ≤ 60°),
+  ZERO (winding ≠ 0, steps < 170°), REFINE (larger steps; split in four when its midpoints are valued) or INCOMPLETE (a
+  corner missing, or its tuned harmonics moved over 10⁻³ from the predicted start).
+- **Known good points.** A 5 × 9 grid (A 3.74–3.80 by 0.015, ω/ω∞ 1.04–1.16 by 0.015) has box winding +1 in one cell
+  around the second zero (3.770595, 1.128593), whose bilinear zero is 0.02 cells from it, and 0 in the box beside it
+  (largest step 33°).
+- **The count.** 267 points (one coarse pass at 0.1 × 0.05, then midpoints of REFINE cells, strip first), 259 with a
+  value. By area of the 0.88 searched: CLEAR 60.5%, REFINE 25.3%, INCOMPLETE 13.1%, ZERO 1.1% (2 cells). In the strip A
+  3.9–4.8 × ω/ω∞ 1.05–1.35: CLEAR 75.9%, INCOMPLETE 16.7%, REFINE 5.6%, ZERO 1.9%. A front where r₁'s phase turns by
+  100–180° between neighbours runs from (4.3, 1.1) to (5.1, 1.4); the REFINE cells lie along it, and both zeros sit on
+  it. The cells left, with the reason of each, are `data/third_zero_cells.csv`, and every point is
+  `data/third_zero_points.csv`. The 8 points with no value moved their harmonics over 10⁻³ (mostly the ω/ω∞ 0.95 row and
+  A 4.0 at 1.10).
+- **The first zero** (A 4.3–4.4 × ω/ω∞ 1.10–1.15, winding +1, largest step 115°). Newton on r₁ (`locate`) gives
+  (4.3241998, 1.1262555) at ξ₁ 0.12 and the same place to 10⁻⁹ at 0.2. Its r₁ at 512 bits (order 40, 1e-50) equals the
+  128-bit value to 6×10⁻⁷ (|r₁| 4×10⁻³²; the grid's r₁ are 10⁻²¹). At M = 5, fixed-(A, ω/ω∞) solves at (4.35, 1.125) and
+  (4.3638, 1.1946) give |F₅/F₃| = 0.103 and 0.094, under 0.2. M = 5 Newton from the M = 3 zero (M = 3's Jacobian,
+  Broyden) took |r₁| from 1.8×10⁻²¹ to 1.1×10⁻²² in six steps, along increasing ω, and had not converged when time ran
+  out, so its M 3 → 5 shift is not known (roughly +0.04, +0.07 if it ends where the last steps point).
+- **The second zero** (A 5.0–5.1 × ω/ω∞ 1.40–1.45, winding +1, largest step 122°) lies at (5.003616, 1.403651), |r₁|
+  2×10⁻²⁷ after Newton. It has no M = 5 solve, and is outside the strip that was to be done first.
+- **Checks.** A zero planted at (4.05, 1.325) in a CLEAR cell is counted (3 ZERO cells); with the plant left out of the
+  check the run fails (exit 1). With every third point dropped, 156 of 179 cells are reported INCOMPLETE and no zero is
+  claimed. `third_zero_checks.sh` runs them. Not done: M = 5 and 7 grids, the second zero's ξ₁ 0.2 place, the REFINE
+  cells (223 midpoints).
+
 ## What we can give them
 
 | field | their open item | our pilot (agreement between runs) | next step, cost |
