@@ -207,6 +207,6 @@
 <g><polygon points="586.0,513.5 592.5,525.5 579.5,525.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>PW1</title></g>
 <text x="597.0" y="524.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">PW1, c·e^p(1 + a√e): Q 1.44, H 4.1, not admissible</text>
 <text x="16.0" y="796.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">fits on an Apple M5 Mac</text>
-<text x="16.0" y="782.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/f1_beta_resolved_lowD.csv (k 21–63) and beta_forms_resolved_lowD.csv at choptuik-large-d d5d5820a9+ (solver/lowD_beta_resolved.py)</text>
+<text x="16.0" y="782.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/f1_beta_resolved_lowD.csv (k 21–63) and beta_forms_resolved_lowD.csv at choptuik-large-d 10fc55834 (solver/lowD_beta_resolved.py)</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="796" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>
