@@ -325,3 +325,24 @@ python3 heldm.py D10000_converged_step.npz A0.npz                         # --pl
 python3 interior_s.py STATE.npz --K 300 --out D.json                      # --mutate=n|g|seed|steps must fail
 python3 cost_s.py --interior I1126-mac/interior --band0 I1126-mac/band0 --states DIR   # --mutate=today must fail
 ```
+
+## 11. The two-series join at small M (#1128)
+
+**Verdict.** Not yet written: the forecast below was committed before any solve of the M-truncated system.
+
+**What is solved.** The unknowns are p₁, c₀, m_h (each M samples on the half period at θ_i = iπ/M) and Δ, 3M + 1 numbers.
+The rows are the join at x_l = 0.7 in p, m and c between one centre series F₀ (order 220, form S's regular series) and the
+horizon element A₀ (a = 1, order 170), and hp's phase row Σ sin(θ_i) p₁,i. No harmonic is pinned and no node is interior.
+`solver/factored_s/join2_mp.py` forms both series in 126 digits (gmpy2 mpfr) with forward-mode tangents, so the Jacobian is
+exact.
+
+**Forecast** (`~/out1128j/forecast.md`, written before the first solve). From the −1.03 per harmonic of section 5's
+neighbour note and the e^{−4.2k} fall of the selection directions (SLAVING_REVIEW.md section 5), not from a solve:
+
+| M | highest odd harmonic held | Δ_M − Δ at D 1000 | scaled σ_min |
+|---|---|---|---|
+| 3 | 3 (the grid's Nyquist, cos only) | 1e-2 (1e-3 to 1e-1) | 1e-5 (1e-7 to 1e-3) |
+| 5 | 5 (Nyquist) | 2e-4 (1e-5 to 1e-2) | 1e-9 (1e-11 to 1e-7) |
+| 8 | 7 | 1e-6 (1e-8 to 1e-4) | 1e-14 (1e-17 to 1e-11) |
+
+σ_min at M 8 stays above 1e-40, so the stop rule's first arm does not fire.
