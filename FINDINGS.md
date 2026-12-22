@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 457 result · 70 negative · 94 correction · 7 retraction · 41 superseded
+58 discovery · 459 result · 70 negative · 95 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f813"></a>F813 | 2026-12-22 | gamma(3.00703125) = 0.10546997243 at M' 320 on the stretched grid (lambda 9.4813715881, residual 2.3e-24), the lowest D read so far. It lies inside the range registered before the run, 9.4805 to 9.4820. No partner at another M', so it has no error bar yet. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
+| <a id="f812"></a>F812 | 2026-12-22 | Review of the Theorem B reduction (P6_scope 9.3): it needs four named open problems, not three. The fourth is an implicit function theorem that tolerates losing two theta-derivatives per order of 1/n (counted to order 4). The condition at finite n is S + R_n = 0, not S = 0, and Lemma B2 does not use the truncation. | checked symbolically | selection rule | [#365](https://github.com/nmoinvaz/choptuik-large-d/issues/365) |
 | <a id="f810"></a>F810 | 2026-12-22 | #360: an independent review of Theorem A(7) on the 0.15 path finds no error. On x86-64 Linux lemma 6a's ball is bit for bit win2's, all 592 disc certificates pass, a second sets check agrees and an independent disc check certifies 21 discs. The derivative columns pass at h 1e-9. The box runs and the covering's flows have one machine and one integrator. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f809"></a>F809 | 2026-12-21 | #366: full-mode Lemma LC with the outer radius fixed at 0.0085, and Lemma J, close at ln n0 = 45 and 50 with the unchanged code (theta_J 0.17593, as at 73.89), and closure and Lemma J down to 14. So (H-J) does not set the threshold below 73.89. LC fails at radius 0.0101 at ln n0 = 45. The parameter is patched in; the lemma for a fixed radius is not written for LC and J, and there is no review. | numerical evidence | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f807"></a>F807 | 2026-12-21 | #360: the start sets of the lemmas S, 6a and 6b1 at M = 7 lie inside the sets the stored runs on the 0.15 path cover (start_cover_lemmas_M.py --M=7: COVERED; the mutations g0 and widen fail). M = 3 is unchanged. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
@@ -608,6 +610,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f811"></a>F811 | 2026-12-22 | Seven readers of the Delta tables took a row's D as the wrong number: dd, qd and pinned rows at the decimal, up to 7e-15 from the double they were solved at, or chain_fit rows at the double. They now read dd_parts.D_exact. Stored outputs move by at most 4.0e-13 and no verdict changes. dd_parts.py check fails on a new raw reader. | correction | numerics method | [#1320](https://github.com/nmoinvaz/choptuik-large-d/issues/1320) |
 | <a id="f808"></a>F808 | 2026-12-21 | #366 F5: b8m_h8.py and b8m_lcj.py ordered bounds by their doubles, which could return a bound too small by under one double. They now compare the exact points; max_check.py scans both files and its two new mutations fail. The reruns equal the stored outputs. | correction | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f805"></a>F805 | 2026-12-21 | #360 checks: corner_d2's midpoint bar (1e-8 \|FD\|) failed clean boxes once the chart cancels entries to ~1e-20; it is now \|FD - mid\| <= 1e-6 rad, with --mutate=mid. c1check's nov control cannot fire below h 1e-13 (inflation 1e-11); the new --mutate=far fires at M = 7. | correction | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f792"></a>F792 | 2026-12-21 | D 100000's h17 change, measured between the converged h17 solve and the k* re-converged h15 (same commit, residual and kmax), is -4.926e-26, not +1.136e-24: the tail's h17 step had also made h15's pending move. err_tail falls 1.283e-24 -> 5.693e-26 and err_sum 2.468e-24 -> 1.242e-24, Delta unchanged; err_tail still fails 2e-26 by h19's step not taken (5.44e-26). | numerical evidence | Delta(D) large D | [#1098](https://github.com/nmoinvaz/choptuik-large-d/issues/1098) |
