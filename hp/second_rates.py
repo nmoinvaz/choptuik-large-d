@@ -17,6 +17,10 @@ the zeros it brackets (#1326). The determinant, its secant root and the exact ra
         control: the root near LAM must lie within tol of LAM, and det M's zero at the exact rate 0 within tol of 0.
         Exits 1 when either fails. --mutate=slave leaves the rate out of the slaving solves; --mutate=delta puts the
         other state's Delta in place of this one's. Both must exit 1
+    python3 second_rates.py rootcheck [--mutate=secant|onesign]
+        planted roots: det's of a known zero with a trend of e^(70 lam) and 10 per cent noise, through bracket_root. Exits 1
+        when a zero is missed. --mutate=secant uses form_s_gamma's secant from the ends of the interval, --mutate=onesign a
+        function that never changes sign; both must exit 1
     python3 second_rates.py qd STATE.npz --lams=a,b,c
         the same determinant in 2 and in 4 parts at each lam: signs equal and ln|det| within --tol (1e-6); exits 1 if not
 
@@ -39,7 +43,7 @@ from form_s_gamma import FS_MUT_SLAVE_RATE, det_s, hilo, root  # noqa: E402
 from octo_corrector import load_o  # noqa: E402
 
 DEFAULTS = dict(threads="3", parts="2", kfreeze="state", mutate="none", delta_from="", lo="0.1", hi="12", n="40",
-                lams="", refine="0", scan="", tol="1e-14", expect="", ctol="1e-6")
+                lams="", refine="0", scan="", tol="1e-14", rtol="1e-9", expect="", ctol="1e-6")
 
 
 def setup(path, o):
@@ -59,6 +63,74 @@ def setup(path, o):
                       segs=meta["segs"], mob=float(meta.get("hmob", 0.0)))
     z = [np.ascontiguousarray(p) for p in z8[:int(o["parts"])]]
     return s, z, meta, Ds, z8, kf
+
+
+def bracket_root(f, a, fa, b, fb, tol=1e-9, it_max=40, log=print):
+    """the zero of f in (a, b), f returning (sign, ln|f|) with opposite signs at the ends: (lam, width, evaluations, last ln).
+    The trend of ln|f| between the ends is divided out, then regula falsi with the Illinois weights, and a bisection
+    whenever two steps have not halved the interval. It never leaves the interval; width is the last bracket's or step's"""
+    a, b = mp.mpf(a), mp.mpf(b)
+    if fa[0] * fb[0] >= 0:
+        raise ValueError(f"no sign change between {float(a)} and {float(b)}")
+    c0 = (mp.mpf(fb[1]) - mp.mpf(fa[1])) / (b - a)
+    a0, l0 = a, mp.mpf(fa[1])
+
+    def g(lam, v):
+        return v[0] * mp.exp(mp.mpf(v[1]) - l0 - c0 * (lam - a0))
+    ga, gb = g(a, fa), g(b, fb)
+    n, side, hist, last, ln = 0, 0, [b - a], b - a, fb[1]
+    prev = None
+    while n < it_max and b - a > tol:
+        slow = len(hist) > 2 and hist[-1] > hist[-3] / 2
+        x = (a + b) / 2 if slow or n == 0 else (a * gb - b * ga) / (gb - ga)
+        v = f(x)
+        n, ln = n + 1, v[1]
+        gx = g(x, v)
+        if prev is not None:
+            last = abs(x - prev)
+        prev = x
+        log(f"    lam {mp.nstr(x, 18)}  ln|det| {v[1]:.4f} sign {v[0]:+.0f}  bracket {float(b - a):.2e} step {float(last):.1e}")
+        if gx == 0:
+            return x, 0.0, n, ln
+        if gx * gb > 0:
+            b, gb = x, gx
+            if side == 1:
+                ga /= 2
+            side = 1
+        else:
+            a, ga = x, gx
+            if side == -1:
+                gb /= 2
+            side = -1
+        hist.append(b - a)
+        if last < tol:
+            break
+    return prev, float(min(last, b - a)), n, ln
+
+
+def cmd_rootcheck(argv):
+    _, o = opts(argv, DEFAULTS)
+    rng = np.random.default_rng(1326)
+    ok = True
+    for z0, lo, hi in ((1.93, 1.2, 2.3), (6.6999, 5.6, 6.7), (8.9002, 8.9, 10.0), (10.5, 10.0, 11.1), (0.98966, 0.1, 1.2)):
+        def f(lam, z0=z0):
+            x = float(lam) - z0
+            s = 1.0 if o["mutate"] == "onesign" else math.copysign(1.0, x)
+            return s, math.log(abs(x) + 1e-300) + 70 * float(lam) - 560 + float(rng.uniform(-0.1, 0.1))
+        try:
+            if o["mutate"] == "secant":
+                r, w, n = root(f, lo, hi, tol=1e-9, log=lambda *_: None)
+            else:
+                r, w, n, _ = bracket_root(f, lo, f(lo), hi, f(hi), log=lambda *_: None)
+        except ValueError as ex:
+            print(f"  FAIL planted {z0}: {ex}")
+            ok = False
+            continue
+        good = abs(float(r) - z0) < 1e-6
+        ok &= good
+        print(f"  {'PASS' if good else 'FAIL'} planted {z0}: found {float(r):.9f}, width {w:.1e}, {n} determinants")
+    print("ROOTCHECK " + ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
 
 
 def mut_of(o):
@@ -170,9 +242,9 @@ def cmd_roots(argv):
             r = det_s(s, z, lam, 0)
             calls.append((float(lam), r[0], r[1]))
             return r[0], r[1]
-        lam, step, nd = root(f, a["lam"], b["lam"], tol=float(o["tol"]))
-        lr = f(lam)
-        name = "gauge" if abs(lam - lg) < 1e-6 else "growth" if lam > 1.5 else "other"
+        lam, step, nd, lnr = bracket_root(f, a["lam"], (a["sign"], a["lndet"]), b["lam"], (b["sign"], b["lndet"]), tol=float(o["rtol"]))
+        lr = (0, lnr)
+        name = "NOT CONVERGED" if step > 1e-6 else "gauge" if abs(lam - lg) < 1e-6 else "real rate"
         found.append(dict(lam=lam, step=step, nd=nd, ends=(a, b), lnroot=lr[1], name=name, sec=time.time() - t))
         print(f"  root {mp.nstr(lam, 20)} in ({a['lam']:.5f}, {b['lam']:.5f}) last step {step:.1e} {nd} dets, {name}, "
               f"ln|det| ends {a['lndet']:.3f} {b['lndet']:.3f} root {lr[1]:.3f}", flush=True)
@@ -189,7 +261,7 @@ def cmd_roots(argv):
         D = mp.nstr(Ds, 12)
         for r in found:
             a, b = r["ends"]
-            w.writerow([D, os.path.basename(path), "secant", mp.nstr(r["lam"], 20), r["name"], f"{a['sign']:+.0f}", f"{b['sign']:+.0f}",
+            w.writerow([D, os.path.basename(path), "bracketed", mp.nstr(r["lam"], 20), r["name"], f"{a['sign']:+.0f}", f"{b['sign']:+.0f}",
                         f"{a['lndet']:.4f}", f"{b['lndet']:.4f}", f"{r['lnroot']:.4f}", f"{r['step']:.1e}", r["nd"], o["parts"], kf,
                         f"bracket ({a['lam']:.5f}, {b['lam']:.5f}); gauge lam_g {mp.nstr(lg, 17)}"])
         w.writerow([D, os.path.basename(path), "two dets at 0 and 1e-9", f"{float(zero):.3e}", "phase", f"{s0:+.0f}", f"{s1:+.0f}",
@@ -244,8 +316,8 @@ def cmd_qd(argv):
 
 
 def main():
-    cmds = dict(gauge=cmd_gauge, scan=cmd_scan, roots=cmd_roots, check=cmd_check, qd=cmd_qd)
-    if len(sys.argv) < 3 or sys.argv[1] not in cmds:
+    cmds = dict(gauge=cmd_gauge, scan=cmd_scan, roots=cmd_roots, check=cmd_check, qd=cmd_qd, rootcheck=cmd_rootcheck)
+    if len(sys.argv) < 2 or sys.argv[1] not in cmds or (len(sys.argv) < 3 and sys.argv[1] != "rootcheck"):
         sys.exit(__doc__)
     with mp.workdps(60):
         return cmds[sys.argv[1]](sys.argv[2:])
