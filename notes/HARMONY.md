@@ -159,7 +159,8 @@ this one, found by winding counts, not walks.
 With harmonics 3, 5 and 7 tuned at its M = 5 zero, |F₇/F₅| is 0.49, where the rule needs 0.2 at most and fails at 0.3.
 - |F₃/F₁| and |F₅/F₃| there are 0.31 and 0.45. |F₅/F₃| was already 0.436 at the M = 5 zero.
 - The tune is at radius 0.12 (`m7_wind.py tune --num_rate=4`, started with F₇ = F₅²/F₃). One full Newton step from the
-  tuned point (`m7_zero_mp.py`) moves (A, ω/ω∞) by (+0.024, −0.027).
+  tuned point (`m7_zero_mp.py`) moves (A, ω/ω∞) by (+0.024, −0.027). Tuned again there, at (3.4712, 0.2043), |r₁|
+  is 0.15 of its value at the M = 5 zero and |F₇/F₅| is 0.52.
 - The tune repeated at 320 bits and local tolerance 10⁻³⁶ gives the same r₁ to all 25 printed digits.
 - With F₇ started at zero the tune diverges: after five evaluations its steps in harmonics 5 and 7 are about 1.
 - The M = 3 zero is (A, ω/ω∞) = (3.526473, 0.211498), the M = 5 zero (3.447306, 0.230840), a shift of 0.0815.
