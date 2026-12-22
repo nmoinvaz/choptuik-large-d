@@ -530,8 +530,9 @@ truncations of the inner problem; the stored σ_k are for all harmonics.
 ### 7.0 Verdict
 
 **On the circles |x| = 2 and 5 (x = A²) the tuned solution exists, S₁ is single-valued, and nothing shows a singularity
-inside. The Cauchy route needs a circle of R ≥ 12, with K = 22. No such circle has been closed, and nothing seen so far
-rules one out.**
+inside. The Cauchy route needs a circle of R ≥ 12, with K = 22. No such circle has been closed: R = 12 was run in
+sectors (7.9) and stopped where Newton's solve of the tuning does not converge, and the late-order read of S₁ is not
+resolved on most of the circle. Nothing seen so far rules a circle out.**
 
 - **Closes: R = 2 and R = 5, full loops of 128 grid points** (132 and 139 records, none failed). After the loop S₁
   returns to its start value to 4×10⁻¹⁰ (R = 2) and 5×10⁻¹⁰ (R = 5), and the tuned F_{±3} to 4×10⁻¹² and 7×10⁻¹⁴
@@ -547,11 +548,14 @@ rules one out.**
   R = 15 the real axis to x = 11.25. Both runs were ended by their time cap (about 25 minutes each), not by a wall. At
   the points sampled up to there (every second) the error the tuning leaves in S₁ is at most 2.4×10⁻³ (κρ, 7.5), so
   double precision had not run out. The difficulty is the step: near x = 10, steps in x of 0.25 to 0.6 often fail to
-  converge or land on another root of the tuning equations, and those accepted were 0.12 to 0.28 (7.5).
+  converge or land on another root of the tuning equations, and those accepted were 0.12 to 0.28 (7.5). The R = 12
+  sectors (7.9) followed the real axis to x = 12 with a guard on S₁, central differences in the Jacobian and a quadratic
+  predictor (13 minutes), and stalled elsewhere (7.9.3): those stops were not time caps.
 - **Is the bound small enough?** Only a circle with R > x₀ gives a tail bound. With K = 22 the form G = e^{−κ̄x}S₁ needs
   sup\|G\| ≤ 68 at R = 12 and ≤ 481 at R = 13; the 22-term series gives 18 and 26, and is converged there (7.3). At
   R = 11 it needs 7.8 against 12, so the route opens between R = 11 and 12. K = 12 does not close at any R tried.
-- **What a proof would need.** See 7.6. The first step is the R = 12 or 13 circle as numerics.
+- **What a proof would need.** See 7.6. The first step is the R = 12 or 13 circle as numerics (7.9: not closed, and what
+  stands in the way).
 
 ### 7.1 What was run
 
@@ -603,7 +607,7 @@ for G = e^{−κ̄x}S₁, κ̄ = 0.893 + 0.550i (D_entire.md §2).
 | 5 | 129.6 (129.6) | −0.817 | 127.34 | −0.834 | 2.26 | no tail (R < x₀) |
 | 10 | 6.3×10⁴ (6.4×10⁴) | −0.79 | not reached | | 8.9 | 0.034, 0.70 |
 | 11 | 2.4×10⁵ (2.6×10⁵) | −0.79 | not reached | | 12.4 | 0.15, 7.8 |
-| 12 | 9.2×10⁵ (1.06×10⁶) | −0.78 | not reached | | 17.6 | 0.54, 68 |
+| 12 | 9.2×10⁵ (1.06×10⁶) | −0.78 | not closed (7.9): 2.2×10⁵ on the arcs reached | −0.39 | 17.6 | 0.54, 68 |
 | 13 | 3.5×10⁶ (4.5×10⁶) | −0.78 | not reached | | 26.1 | 1.7, 481 |
 | 15 | 4.4×10⁷ (9.1×10⁷), not converged | −0.77 | not reached | | 73, not converged | 13, 1.5×10⁴ |
 | 20 | 1.2×10¹⁰ (2.4×10¹¹), not converged | −0.76 | not reached | | 7×10³, not converged | 680, 1.4×10⁷ |
@@ -677,7 +681,7 @@ F_ν from its extrapolation by more than 3×10⁻³; more than 8 halvings in a r
   15, twice, with and without the 3×10⁻³ guard on F_ν) and at arg x = 0.2 (R = 10, before the guard). That is another
   root of S₃ = S₋₃ = 0, not a continuation. The guard rejects the larger moves of F₃ and not this one, which moves F₃ by
   less than 3×10⁻³: with κ ≈ 10⁶ a relative move of 10⁻³ in F₃ is enough. A guard on S₁ itself (late-order read, 0.5 s)
-  would catch it; it was not added, and a longer run needs it. The values of T beyond x = 11.25 on the real axis are
+  would catch it; it is in `complex_amp_rays.py` (7.9). The values of T beyond x = 11.25 on the real axis are
   therefore not to be used.
 - R = 10: 33 records, the real axis to x = 10 and the circle to arg x = 0.196 (ρ 2×10⁻¹¹ to 8×10⁻¹⁰, 19 halvings in all,
   37 residuals at the worst point, 52 s); T (the finite-ξ₁ jump) has a smooth minimum of 110 at arg x = 0.147, from 2310
@@ -689,10 +693,12 @@ point; the singular values of the full Jacobian were not recorded) or a branch p
 
 ### 7.6 What a proof would need
 
-1. **The circle at R = 12 or 13 (K = 22) first, as numerics.** It needs the guard on S₁ of 7.5 and steps of about 0.12
-   in \|x\|, so about 630 tuned points at R = 12. The last ten points at R = 10 took 19 s each (median, one process of
-   the sprite), so it is a run of several hours, longer with the halved steps. Double precision may be enough: κρ stayed
-   below 3×10⁻³ where it was measured, but κ on the rest of the circle is not known.
+1. **The circle at R = 12 or 13 (K = 22) first, as numerics.** 7.9 tried it. A K = 16 sector that does not stall takes
+   25 to 35 minutes (a point 8 to 20 s on a ray, 13 s on an arc), so 16 of them are two hours on 4 processes, and two
+   such sectors were finished and agree at x = 12. The others stalled (7.9.3), and S₁ cannot be read to 30 % on most of
+   the circle by the late-order fit (7.9.4). Double precision was enough for the part reached (κρ at most 1.8×10⁻³), not
+   shown to be enough for the rest. What is needed first is a tuning that passes |S₁| ≳ 10⁵ at arg x = −π/4 and a read
+   of S₁ that works where it is small.
 2. **Then the proof.** A validated version of this computation: the tuned family F_{±3}(x) (and the higher F_ν, for M =
    ∞ an infinite system, so the harmonic tail of PROOF.md gap (b) comes back in another form) certified along |x| = R,
    with S₁ and hence G bounded on the circle. By D_entire.md §4 and AGENTS.md ("certify Taylor discs at points"), a disc
@@ -730,6 +736,205 @@ python3 complex_amp_circles.py M=3 R=2,5 --procs=1 DIR               # data/comp
 python3 complex_amp_sens.py DIR                                      # data/complex_amp_arcs.csv
 ```
 
+The sector runs of 7.9 (folder `I363-r12-sprite/` of the same repository; each `run` is one process, at most 4 at a
+time):
+
+```
+python3 complex_amp_rays.py run 5 4 J DIR --dx=0.25                    # J = 0..3, 7 min each
+python3 complex_amp_rays.py join 5 4 DIR                               # exit 0; --mutate=swap, --mutate=xshift: exit 1
+python3 complex_amp_rays.py run 12 16 J DIR --dx=0.15 --rdx=0.25       # J = 0, 15: 25 to 35 min; --resume continues a killed run
+python3 complex_amp_rays.py wedge 12 16 DIR 15                         # sector 15's arc end against sector 0's ray end: exit 0
+python3 complex_amp_rays.py cover 12 4 DIR_K4                          # what the sectors reached against the forecast
+python3 complex_amp_rays.py sens 12 4 DIR_K4 --sectors=0,1,2,3        # kappa rho and the fit spread, every 8th record
+python3 complex_amp_rays.py compare 5 DIR_A 4 3 DIR_B 4 3              # the same sector at two steps (--ray: the rays)
+python3 complex_amp_rays.py join 12 4 DIR_K4                           # exit 1: sector 0 has 38 of its 128 arc points
+```
+
 DIR is the folder `I363-sprite/circle/` of the raw-data repository (choptuik-large-d-raw). It holds the records of this
 run (`circle_M3_R*_N*.jsonl`), the logs and the discarded earlier runs. Times are for one process of an 8-core cloud
 machine.
+
+### 7.9 The circle |x| = 12 by sectors (#363, 2026-12-22)
+
+*Numerical evidence* only, at M = 3 and ω∞; no
+certificate, no proof, and no bound on σ_k is proved. Code `solver/inner_stokes/complex_amp_rays.py`, numbers in
+`solver/inner_stokes/data/complex_amp_rays*.csv`, raw records in `I363-r12-sprite/` of the raw-data repository.
+
+**Verdict. The circle |x| = 12 was not closed, so the route to a bound on σ_k is neither closed nor refuted.** Two
+things stand in the way. Whether a stall marks a singular point of the tuned family was not decided (7.9.3).
+
+- **The continuation stalls on parts of the circle.** Of the 16 (K = 16) or 4 (K = 4) sectors, K = 16 sectors 0 and 15
+  were finished (arc −0.39 to 0 to 0.39 and the real ray to x = 12), and the two meet at x = 12 to F_{±3} 9×10⁻¹⁰ and S₁
+  2×10⁻³, by two different paths. The other sectors stopped or crawled where Newton's solve of the tuning stops
+  converging: the ray at arg x = −π/4 at x = 7.54 − 7.54i (|x| = 10.7, |S₁| = 1.2×10⁵), the arc of sector 2 at arg x =
+  −2.10, and the two imaginary rays, which advance 0.02 to 0.05 in |x| a point beyond 10.7i. The cause of those stalls
+  was not found (7.9.3). Central differences in the Jacobian removed the stall beyond 9.3i; a fixed matching radius, a
+  quadratic predictor, a Jacobian made at every point and steps of 0.03 did not remove these.
+- **S₁ cannot be read on most of the circle.** The late-order fit has a spread above 30 % of |S₁| on the arcs reached
+  from arg x = 0.11 to 0.47 and from −3.0 to −2.1, and on the +i ray beyond 5i (7.9.4). The forecast puts sup|G| = 17.6
+  at arg x = 2.0 to 2.6, which was not reached and lies on the same side as the +i ray. A closed circle would
+  probably not have given sup|G| there with this read.
+- **What was measured agrees with the forecast.** Where the 22-term forecast is good (|G₂₂| > 0.5) and the fit spread is
+  under 30 %, |S₁| is 1.000 of it (median; 0.76 to 1.15 over 136 records of the K = 16 runs, 27 of them past |x| = 9).
+  The exception is the negative real axis past −9 (K = 4, sector 2): the measured |G| is 3.2 against 0.7 from the
+  forecast, a factor 5 with a fit spread of 0.16, from M = 3's truncation or from the forecast; the two were not
+  separated. Over the points whose fit spread is under 30 %, sup|G| is 2.3 (K = 16) and 4.1 (K = 4, at x = −10.8i); the
+  allowed value is 68. That is a part of the circle, not the circle.
+
+#### 7.9.1 The control: R = 5 with K = 4
+
+Four sectors (dx 0.25, 32 arc points each, 128 on the circle), 7 minutes each on 4 processes (`join 5 4`, exit 0):
+
+| junction | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| F_{±3}, bar 10⁻⁶ | 2.1×10⁻¹⁰ | 3.3×10⁻¹² | 2.7×10⁻¹⁰ | 3.2×10⁻¹¹ |
+| S₁, bar 10⁻² | 1.3×10⁻⁶ | 4.7×10⁻¹⁰ | 3.9×10⁻⁷ | 1.7×10⁻⁷ |
+
+sup\|S₁\| = 127.339 at arg x = −0.834, with a fit spread of 2.5×10⁻³ there (±0.3), against 127.34 in 7.4. The winding
+number of S₁ is 0, the Cauchy coefficients c_{−k}, k = 1 to 31, are at most 6.7×10⁻⁶ of sup\|S₁\|, ρ is at most 9×10⁻¹⁰.
+The controls: `join --mutate=swap` (F_3 and F_{−3} exchanged at the end of sector 0) exit 1, `--mutate=xshift` (end
+point moved by 10⁻³ R) exit 1, `wedge --mutate=swap` exit 1.
+
+**Half the step.** Sector 3 of R = 5 again at dx 0.125 (`compare`): at the 32 arc points the two share, F_{±3} differ by
+7×10⁻¹¹ (median) and 7×10⁻¹⁰ (largest), S₁ by 4×10⁻⁷ and 1.1×10⁻⁵, against a fit spread of 2×10⁻³: the same root.
+
+#### 7.9.2 R = 12: what was run, and what it cost
+
+K = 16, N = 32 per sector (K·N = 512, spacing 0.147 in |x|), rays at steps of at most 0.25, then K = 4, N = 128 (the
+same grid). A tuned point costs (median, one process):
+
+| path | \|x\| 0 to 5 | 5 to 9 | 9 to 13 |
+|---|---|---|---|
+| ray, K = 16 sectors 0 and 15 | 8.0 s | 9.7 s | 18.4 s |
+| arc, K = 16 sectors 0 and 15 | | | 13.5 s |
+| ray, K = 4 sectors 0 to 3 | 7.1 s | 9.9 s | 20.7 s |
+
+A K = 16 sector that does not stall (0, 15) takes 25 to 35 minutes, and the circle would be 16 of them, two hours on 4
+processes. The forecast said 20 to 25 minutes a sector and 3 hours for the lot. K = 4 was started because a ray costs
+the same whatever K is and the pilot showed 45 minutes for the sectors that stalled; it did not finish either.
+
+| run | reached |
+|---|---|
+| K = 16, sector 15 | ray to x = 11.09 − 4.59i, all 32 arc points to x = 12 (arg 0); ρ ≤ 1×10⁻⁹ |
+| K = 16, sector 0 | real ray to 12, all 32 arc points to arg 0.393 (x = 11.09 + 4.59i); ρ ≤ 5×10⁻⁹ |
+| K = 16, sector 14 | ray at arg −π/4 to 7.54 − 7.54i (\|S₁\| = 1.2×10⁵); stalled |
+| K = 4, sector 0 | real ray to 12; 38 of 128 arc pieces to arg 0.466 (x = 10.72 + 5.40i), ρ 10⁻⁶ from arg 0.448; stopped by hand |
+| K = 16, sector 1 | ray at arg 0.393 to 12, 7 of 32 arc pieces to arg 0.471 (x = 10.69 + 5.44i), the same stall; stopped by hand |
+| K = 4, sector 1 | ray to 10.72i, at 0.02 to 0.05 in \|x\| a point; stopped by hand |
+| K = 4, sector 2 | negative real ray to −12; 85 of 128 arc pieces (arg −2.10, x = −6.09 − 10.34i); stalled |
+| K = 4, sector 3 | ray to −10.82i, same slow pace; stopped by hand |
+
+`join 12 4` exits 1: "sector 0 has 38 of its 128 arc points".
+
+**The junction that exists.** `wedge 12 16 DIR 15`: sector 15's arc end against sector 0's ray end, both at x = 12:
+|dx|/R 2×10⁻¹⁶, F_{±3} 9.1×10⁻¹⁰ (bar 10⁻⁶), S₁ 2.3×10⁻³ (bar 10⁻², fit spread 2.9×10⁻²), agree. The two paths (the real
+axis; the ray at arg x = −0.393 and the arc) enclose the wedge between them, and nothing in it shows a branch point.
+
+**Half the step at R = 12.** The arcs of sectors 15 and 0 were run again at half the step (64 pieces, spacing 0.074; the
+ray was shared, since a ray at half the step costs 50 minutes) and compared at the 32 points the two runs share
+(`compare`):
+
+| sector | F_{±3}, median / largest | S₁, median / largest | median fit spread of S₁ |
+|---|---|---|---|
+| 15 (arg −0.39 to 0) | 1.1×10⁻¹⁰ / 9.5×10⁻¹⁰ | 3.6×10⁻⁵ / 2.4×10⁻³ | 2.6×10⁻² |
+| 0 (arg 0 to 0.39) | 8.1×10⁻¹¹ / 4.3×10⁻¹⁰ | 1.1×10⁻⁴ / 4.2×10⁻³ | 3.3 (unresolved past arg 0.1) |
+
+The same root, and S₁ to the fit spread. The junction 15|0 at half step: F_{±3} 2.0×10⁻¹⁰, S₁ 7.5×10⁻⁴. The ray at arg
+−π/4 (sector 14) at steps 0.25 and 0.125 with r₁ held at 0.2354, to |x| = 10.7: F_{±3} agree to 1.1×10⁻⁸ (median
+3.6×10⁻⁹ past |x| = 10) and S₁ to 7.5×10⁻⁷, against a fit spread of 1.8×10⁻² (`compare --ray`).
+
+#### 7.9.3 Why the sectors stall
+
+The tuned family is smooth where it stalls: F_3/A moves by |du/dx| = 2.8×10⁻³ (flat) along the ray at arg −π/4 from |x|
+= 7 to 10.7, and du/dx does not grow toward the stall (the records give no sign of a branch point; item 4). Five things
+were found, in the order the runs met them.
+
+1. **Forward differences in the Jacobian (fixed).** On the +i ray ρ is 10⁻¹⁰ up to x = 9i, 4×10⁻⁸ at 9.1 to 9.3i and
+   8×10⁻⁷ at 9.3 to 9.6i, and the steps shrink to 0.01. At 9.508i the 2 × 2 Jacobian is [[1.76, 214], [521, 6.45×10⁴]]
+   (singular values 6.5×10⁴ and 3.3×10⁻² per unit of F_3) and is curved over 10⁻⁵ of F_3: one Newton step from the same
+   start cuts |F| by 0.75 with the tuner's forward difference at 10⁻⁶ of F_3, by 0.09 at 10⁻⁷, 0.01 at 10⁻⁸, and by
+   5×10⁻⁴ with a central difference at 3×10⁻⁸. `complex_amp_rays.py` now uses central differences at 10⁻⁷ (`C.FD_H`,
+   `C.FD_CENTRAL`; the defaults of `complex_amp.py` are unchanged and its `check` still exits 0). Both imaginary rays
+   then pass 10i (ρ 6×10⁻¹⁰ at 9.63i, 7×10⁻¹¹ at −10.0i). The Jacobian's condition number rises like e^{1.2 Im x}:
+   8.8×10³ (6i), 1.7×10⁵ (8i), 7.9×10⁵ (9i), 1.9×10⁶ (9.5i), 2.9×10⁶ (9.75i), with the weak singular value falling only
+   from 1.5×10⁻² to 3.7×10⁻³ (per relative change of F_3).
+2. **What remains after that.** The ray at arg −π/4 stops at 7.54 − 7.54i: from the converged point the quadratic
+   prediction for 7.72 − 7.72i leaves |F| = 2×10⁶ with the matching radius r₁ following `r1_of` (0.2354 to 0.2372) and
+   2×10⁴ with r₁ held at 0.2354; the largest singular value of the Jacobian is 10⁸; plain Newton with central
+   differences diverges from either (|F| grows from 2×10⁴ to 5×10⁶ in the first step at fixed r₁). The same stall occurs
+   with r₁ fixed along the whole path (`--r1=0.2354`, coarse and half step, ρ 0.27 at 7.60 − 7.60i), so the moving r₁ is
+   not the cause. The residual is not noise-limited there: at |S₁| = 10⁵ the residual changes by 1.7×10⁻⁶ when the
+   integration tolerance goes from 10⁻¹² to 10⁻¹³, which is 5×10⁻⁹ of the weak singular value (2×10⁻¹¹ at |S₁| = 10³).
+   The arc of sector 2 stops at x = −6.09 − 10.34i after 84 good pieces (the 85th did not converge at 0.002 in |x|, ρ
+   6×10⁻⁵ to 2×10⁻³; points made before the Jacobian fix, ρ ≥ 10⁻⁷, were discarded and the arc retried from the last
+   good one).
+3. **The matching radius moves the root.** From the converged F_3 at 7.54 − 7.54i and r₁ = 0.2354, a tune at r₁ = 0.2355
+   does not converge (ρ 5×10⁻² after 10 steps), and at 0.2364 and 0.2454 neither (ρ 8×10⁻⁵, 0.26; the iterates end 1 %
+   and 4 % from the start). So F_3 at a given x is a function of r₁ as well, at the level of the Newton basin; where S₁
+   is large this is a contamination of the tuned condition at finite r₁ that was not measured as such. The effect of r₁
+   on S₁ itself was not isolated (the r₁ = 0.3 run stalled early and was stopped).
+4. **The stalls are places, with a sharp onset.** K = 4 sector 0 (the real ray, then the arc) and K = 16 sector 1 (the
+   ray at arg 0.393, then the arc) are different paths, and both stop at arg x = 0.47 of the circle: ρ is 5×10⁻¹¹ at arg
+   0.442 and 7×10⁻⁷ at 0.448, and stays at 10⁻⁶ after it, while |du/dx| of F_{±3}/A moves by 1 % over those points. At
+   arg 0.448 the residual at the accepted F is 36, against 2×10⁻³ at arg 0.442 and a noise of 10⁻⁵ (integration
+   tolerance 10⁻¹² → 10⁻¹³; margin 12 → 16); the series length and start radius (r₀ = 0.0507, 200 terms) are the same as
+   before it (`diag/switch_exp.log`). A Jacobian made at every point (`--fresh`) does not help at this point, at −6.09 −
+   10.34i or at 7.7 − 7.7i (ρ at the first attempt 2×10⁻⁴, 4×10⁻², 0.45; after halving 8×10⁻⁴ and 3×10⁻²). A restart of
+   the −π/4 ray with steps of 0.03 in |x| (`--rdx=0.03`) fails at the first attempt as well (ρ 0.23). That two paths
+   stop at one point fits a singular point of the tuned family, or of the residual, near x = 10.7 + 5.4i, and it fits a
+   basin that closes there; approaching the point from the other side (arg x above 0.47) was not done.
+5. **Rate.** Past the stall points a ray advances 0.02 to 0.05 in |x| a point at 20 to 50 s (K = 4 sectors 1, 3 beyond
+   10i).
+
+#### 7.9.4 The reading of S₁ and what it leaves for sup|G|
+
+The two errors in S₁ are the tuning's, κρ (κ the response of the late-order S₁ to a relative change of F_{±3}, as in
+7.5), and the fit spread (median over six fits of the late orders, a fit-choice spread and not a bound). Every 8th point
+(`sens`, `data/complex_amp_rays_sens_*.csv`):
+
+| where | κρ, largest | fit spread / \|S₁\| |
+|---|---|---|
+| K = 16, arc −0.39 to 0.39 and real ray (sectors 15, 0), 26 points | 1.8×10⁻³ | 3×10⁻² to arg 0.04, then 0.28 (arg 0.11), 3.7 (0.21), 12 (0.30) |
+| K = 4, negative real axis −2.25 to −11.9 | 6×10⁻⁹ | 8×10⁻⁴ to 0.16 |
+| K = 4, −i axis −1.5i to −10.8i | 1×10⁻² (ρ 4×10⁻⁷ to 9×10⁻⁷, before the fix); 4×10⁻⁶ after | 3×10⁻⁴ to 0.17 |
+| K = 4, +i axis 1.5i, 3.5i, 5.5i, 7.5i and beyond | 3×10⁻¹ at ρ 9×10⁻⁷ (9.5i); 6×10⁻⁵ after | 2×10⁻⁴, 4×10⁻³, 0.34, 18 to 23 |
+| K = 4, arc arg π to −2.10 | 2×10⁻⁶ | 0.33, 2.7, then 6 to 17 |
+
+On the circle itself (|x| = 12), the arcs reached and the share of their points with a fit spread under 30 %:
+
+| arg x | points | resolved | max \|G\| among the resolved |
+|---|---|---|---|
+| −3.14 to −2.36 | 69 | 6 | 3.2 |
+| −2.36 to −2.10 | 29 | 0 | |
+| −0.39 to 0 | 33 | 33 | 0.88 |
+| 0 to 0.47 | 112 | 37 | 0.07 |
+
+Not reached: arg −2.10 to −0.39 (the arc through arg −0.78, where the forecast puts sup|S₁| = 9.2×10⁵), 0.47 to π (the
+upper half circle, where it puts sup|G| = 17.6). So:
+
+- **sup|G| is not known on the circle.** Where S₁ was read to 30 % (arg x = −0.39 to 0.1, and the end of the negative
+  real axis) |G| ≤ 3.2 at |x| = 12, and 4.1 on the −i ray at 10.8i. On every point with |G| > 68 (84 of 457 in the K = 4
+  records) the fit spread exceeds 30 % of |S₁|, up to 23 times; there the read is not a measurement.
+- **The late-order read breaks down there, it does not just get noisy.** At 10.72i the fit's residual is 0.05 to 0.34
+  with two terms in each family and the fitted S₁ runs over 10⁻¹ to 10⁴ as the terms and the start order change (J =
+  1500; J = 3000 overflows; `diag/fit_exp_final.log` in the raw folder). The model R_j = S(…) + j^{−2iω}(b₀ + …) does
+  not describe R_j there.
+- **The error of G from the fit is the relative spread times |G|.** At the largest resolved |G| it is 0.05 (K = 16) and
+  0.69 (K = 4); the tuning's contribution, κρ times |G|, is under 10⁻⁴ there.
+
+#### 7.9.5 Scoring the forecast
+
+A K = 16 sector that did not stall took 25 to 35 minutes (forecast 20 to 25). The sup|S₁|
+(forecast 9.2×10⁵ at arg −0.78) was not reached; the largest measured is 2.2×10⁵ at arg −0.39. The winding number, the
+junctions other than 15|0, the Cauchy coefficients and c_{−k} do not exist for R = 12. The M = 3 truncation at the
+reached points: |S₁|/forecast = 1.000 median where the forecast is good, against 0.983 at |x| = 5 (7.4); the K = 16
+points differ by up to 15 %, the K = 4 ones by up to a factor 5 on the negative real axis (7.9 verdict).
+
+#### 7.9.6 What is missing
+
+For the circle: a tuning that passes |S₁| ≳ 10⁵ on the diagonal rays and the ±10.8i rays (the Jacobian's curvature is
+the next thing to measure: a Newton step in the weak direction first, or the same solve in double-double through the
+`hp` solver), and a read of S₁ that works where the fit spread is above 30 % (an exponentially small S₁ next to the
+other family; the late orders at higher precision, or the −1 family subtracted exactly). For a proof: the truncation M =
+3 (S₁ differs from the all-harmonic series by 1.7 % at |x| = 5, more beyond), the points between samples (not measured
+at R = 12), and an enclosure of each S₁ (7.6). None of this is measured at R = 12.
