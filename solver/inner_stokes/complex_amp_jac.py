@@ -125,19 +125,23 @@ class JInner(C.CInner):
         return sol.y[:, -1]
 
 
-def jac_eval(A, F3, Fm3, r1, wf=1.0, NTH=64, rtol=1e-12, full=False):
+def jac_eval(A, F3, Fm3, r1, wf=1.0, NTH=64, rtol=1e-12, full=False, withA=False):
     """r_{+-3} at the matching radius r1 and the exact Jacobian d(r_3, r_-3)/d(F_3, F_-3).
-    Returns (F (2,), Jac (2, 2)) and with full=True also r_1 and its two derivatives."""
+    Returns (F (2,), Jac (2, 2)); with full=True the rows are r_3, r_-3, r_1; with withA=True a third column d/dA (F_{+-1} = +-A/2i
+    vary with A), from which dF/dx = (1/2A) dF/dA."""
     NEV[0] += 1
     w = I.W0 * wf
     Fh = C.Fh_make(A, {3: (F3, Fm3)}, M)
     m = JInner(M, w, Fh)
-    mu_t = (3, -3)
-    sc_t = [max(abs(F3), 1e-300), max(abs(Fm3), 1e-300)]            # tangent i is the variation F_{mu_i} -> F_{mu_i} + sc_i
+    dirs = [({3: 1.0}, max(abs(F3), 1e-300)), ({-3: 1.0}, max(abs(Fm3), 1e-300))]      # (harmonic -> weight, scale)
+    if withA:
+        dirs.append(({1: 1 / 2j, -1: -1 / 2j}, 1.0))
+    nt = len(dirs)
     dF = []
-    for mu, s in zip(mu_t, sc_t):
+    for d, s_ in dirs:
         v = np.zeros_like(m.F)
-        v[mu + m.L] = s
+        for mu, c in d.items():
+            v[mu + m.L] = c * s_
         dF.append(v)
     F2 = C.f2mean_arr(m.F)
     r0 = C.r0_adapt(M, w, F2)
@@ -162,11 +166,11 @@ def jac_eval(A, F3, Fm3, r1, wf=1.0, NTH=64, rtol=1e-12, full=False):
                 Z0 = [Y0]
             Z0.append(m.pack(xi0 * dD[:jt].sum(axis=0), q * dS[:jt].sum(axis=0), dG[:jt].sum(axis=0)))
         Z = np.concatenate(Z0)
-        Z = m.integrate_aug(Z, 2, "ray", r0, r1, sgn * phi, rtol)
-        Z = m.integrate_aug(Z, 2, "arc", sgn * phi, 0.0, r1, rtol)
-        n = len(Z) // 3
-        sides[sgn] = [m.unpack(Z[i * n:(i + 1) * n])[0] for i in range(3)]
-    Jd = [sides[1][i] - sides[-1][i] for i in range(3)]          # jump and its two variations (harmonic arrays)
+        Z = m.integrate_aug(Z, nt, "ray", r0, r1, sgn * phi, rtol)
+        Z = m.integrate_aug(Z, nt, "arc", sgn * phi, 0.0, r1, rtol)
+        n = len(Z) // (nt + 1)
+        sides[sgn] = [m.unpack(Z[i * n:(i + 1) * n])[0] for i in range(nt + 1)]
+    Jd = [sides[1][i] - sides[-1][i] for i in range(nt + 1)]          # jump and its variations (harmonic arrays)
     th = 2 * np.pi * np.arange(NTH) / NTH
     kk = np.fft.fftfreq(NTH, 1 / NTH)
     ph = lambda arr: sum(arr[k + m.L] * np.exp(1j * k * th) for k in range(-M, M + 1) if k % 2)
@@ -182,15 +186,16 @@ def jac_eval(A, F3, Fm3, r1, wf=1.0, NTH=64, rtol=1e-12, full=False):
     pref = lambda nu: r1 ** (2j * nu * w) / (2 * np.pi * abs(I.Kp(1j * nu * w)))
     nus = (3, -3, 1)
     Fv = np.array([q0[nu % NTH] * pref(nu) * sc for nu in nus])
-    Jac = np.zeros((3, 2), complex)
-    for t, (mu, s) in enumerate(zip(mu_t, sc_t)):
-        dFth = s * np.exp(1j * mu * th)
+    Jac = np.zeros((3, nt), complex)
+    for t, (d, s_) in enumerate(dirs):
+        dh = {mu: c * s_ for mu, c in d.items()}
+        dFth = sum(c * np.exp(1j * mu * th) for mu, c in dh.items())
         dPi = Pi_of(2 * Fth * dFth) if "demix" not in MUT else 0 * Pi
         dq = np.fft.fft((ph(Jd[t + 1]) - Jth * dPi) * ePi) / NTH
-        dF2 = 2 * s * Fh[-mu]                                    # d<F^2> = sum_mu (dF_mu F_-mu + F_mu dF_-mu)
+        dF2 = 2 * sum(c * Fh[-mu] for mu, c in dh.items())             # d<F^2> = sum_mu (dF_mu F_-mu + F_mu dF_-mu)
         dsc = sc * (-2 * np.log(r1)) * dF2 if "norm" not in MUT else 0
         for i, nu in enumerate(nus):
-            Jac[i, t] = (dq[nu % NTH] * sc + q0[nu % NTH] * dsc) * pref(nu) / s
+            Jac[i, t] = (dq[nu % NTH] * sc + q0[nu % NTH] * dsc) * pref(nu) / s_
     if full:
         return Fv, Jac
     return Fv[:2], Jac[:2]
@@ -383,18 +388,75 @@ TOL = 1e-8          # the relative length of the Newton step at an accepted poin
 SJUMP = 0.5
 
 
-def predict(hist, x):
-    """quadratic (cubic when the history is long) extrapolation of u = F_{+-3}/A in x through the newest points, each older one at
-    least 0.4 |x - newest| from the one before (u is entire in x where the family is, so the path's direction does not matter)"""
-    import complex_amp_rays as R
-    return R.extrapolate2(hist, x)
+class Prob:
+    """the tuning at one x and one matching radius: F and the exact J, and dF/dx kept from the last Jacobian evaluation"""
+
+    def __init__(self, x, r1):
+        self.x, self.A, self.r1 = complex(x), np.sqrt(complex(x)), r1
+        self.FA = None
+
+    def fj(self, p):
+        F, J = jac_eval(self.A, p[0], p[1], self.r1, full=True, withA=True)
+        self.FA = J[:2, 2] / (2 * self.A)          # dF/dx at fixed p
+        return F[:2], J[:2, :2]
+
+    def f(self, p):
+        return f_plain(self.A, p, self.r1)
+
+    def to_p(self, u):
+        return np.array(u) * self.A
+
+    def du_dx(self, p, J):
+        return du_dx(self, p, J)
 
 
-def tune_point(x, guess_u, r1, log=None, cap=0.3, tol=TOL):
-    A = np.sqrt(complex(x))
-    p0 = np.array([guess_u[0] * A, guess_u[1] * A])
-    res = newton(lambda p: f_jac(A, p, r1), lambda p: f_plain(A, p, r1), p0, tol=tol, cap=cap, log=log)
+class Planted:
+    """control: the branch p_k = F0_k + c_k sqrt(x - x_p) as the roots of G_k = (p_k - F0_k)^2 - c_k^2 (x - x_p), with the Newton and
+    the continuation code of the inner problem unchanged"""
+    F0 = np.array([0.7 + 0.2j, -0.4 + 0.5j])
+    c = np.array([0.3 - 0.1j, 0.2 + 0.2j])
+    xp = 0.0
+
+    def __init__(self, x, r1=None):
+        self.x = complex(x)
+        self.FA = -self.c ** 2
+
+    def fj(self, p):
+        return (p - self.F0) ** 2 - self.c ** 2 * (self.x - self.xp), np.diag(2 * (p - self.F0))
+
+    def f(self, p):
+        return self.fj(p)[0]
+
+    def to_p(self, u):
+        return np.array(u)
+
+    def du_dx(self, p, J):
+        return -np.linalg.solve(J, self.FA)
+
+
+def du_dx(prob, p, J):
+    """du/dx of u = p / A along the family: dp/dx = -J^-1 dF/dx, du/dx = (dp/dx - p / (2 A^2) * A... ) written out"""
+    dp = -np.linalg.solve(J, prob.FA)
+    A = prob.A
+    return dp / A - p / (2 * A * A * A)
+
+
+def hermite(h0, h1, x):
+    """cubic Hermite extrapolation of the pair u = (u_3, u_-3) through (x0, u0, d0) and (x1, u1, d1)"""
+    (x0, u0, d0), (x1, u1, d1) = h0, h1
+    D = x1 - x0
+    t = (x - x0) / D
+    h00, h10, h01, h11 = 2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t, -2 * t ** 3 + 3 * t ** 2, t ** 3 - t ** 2
+    return h00 * u0 + h10 * D * d0 + h01 * u1 + h11 * D * d1
+
+
+def tune_point(x, guess_u, r1, log=None, cap=0.3, tol=TOL, cls=None):
+    pr = (cls or Prob)(x, r1)
+    p0 = pr.to_p(guess_u)
+    res = newton(pr.fj, pr.f, p0, tol=tol, cap=cap, log=log)
+    A = getattr(pr, "A", 1.0)
     res["x"], res["A"], res["u"] = x, A, res["p"] / A
+    res["du"] = pr.du_dx(res["p"], res["J"]) if res["ok"] else None
     return res
 
 
@@ -403,24 +465,50 @@ def read_S(x, u):
     return R.S_of(x, u)
 
 
-def walk_path(raw, name, out, dx0=0.05, dxmax=0.25, tmax=3600.0, xend=None, log=print, cap=0.3):
-    """continue a stalled path from its last converged records with the exact-Jacobian Newton: the same geometry as the sector run
-    (a ray in its direction to |x| = xend, or the arc of its radius onward), steps halved on a failure, up to 9 in a row"""
-    recs = stall_state(raw, name)
-    hist = [(complex(*q["x"]), {3: (complex(*q["u"][0]), complex(*q["u"][1]))}) for q in recs]
-    hist = [(x, u) for x, u in hist]
+def predictor(hist, x):
+    """Hermite through the last two points when both carry du/dx; else the tangent of the last point; else the quadratic of the history"""
+    d = [h for h in hist if h[2] is not None]
+    if len(d) >= 2 and d[-1] is hist[-1] and d[-2] is hist[-2]:
+        return hermite(d[-2], d[-1], x)
+    if d and d[-1] is hist[-1]:
+        x1, u1, d1 = d[-1]
+        return u1 + (x - x1) * d1
+    import complex_amp_rays as R
+    uu = R.extrapolate2([(a, {3: tuple(b)}) for a, b, _ in hist], x)[3]
+    return np.array(uu)
+
+
+def walk_path(raw, name, out, dx0=0.03, dxmax=0.25, tmax=3600.0, xend=None, log=print, cap=0.3, r1rule=None, start=None):
+    """continue a stalled path from its last converged records with the exact-Jacobian Newton and a Hermite predictor (du/dx from the
+    exact dF/dx): the same geometry as the sector run (a ray in its direction, or the arc of its radius onward), steps halved on a
+    failure, up to 9 in a row. r1rule(x, S) -> r1 replaces complex_amp.r1_of."""
+    recs = stall_state(raw, name) if start is None else start
+    hist = [(complex(*q["x"]), np.array([complex(*q["u"][0]), complex(*q["u"][1])]), None) for q in recs]
     x1, x0 = hist[-1][0], hist[-2][0]
-    kind = STALLS[name][1]
+    kind = STALLS[name][1] if name in STALLS else name
     if kind == "ray":
         e = x1 / abs(x1)
-        pos = lambda s: x1 + e * s              # s: distance along the ray from the last point
+        pos = lambda s: x1 + e * s
     else:
         R = abs(x1)
         sg = np.sign(np.angle(x1 / x0))
         pos = lambda s: x1 * np.exp(1j * sg * s / R)
-    s, dx, halv, t0 = 0.0, dx0, 0, time.time()
-    prevS = []
+    S_last = complex(*recs[-1]["S"])
+    rr = r1rule or (lambda x, S: C.r1_of(x))
     f = open(out, "a")
+    c2 = lambda z: [float(z.real), float(z.imag)]
+    t0 = time.time()
+    # the derivative at the starting point (and a check that the record is a root at this r1)
+    r1 = rr(x1, S_last)
+    res = tune_point(x1, hist[-1][1], r1, log=log)
+    log(f"start x {x1:.4f} r1 {r1}: ok {res['ok']} newton step {res['ndz']:.1e} rho {res['rho']:.1e} its {res['its']}")
+    if not res["ok"]:
+        log(f"STOP: the starting record is not a root at r1 {r1}: {res['why']}")
+        return None
+    hist[-1] = (x1, res["u"], res["du"])
+    s, dx, halv = 0.0, dx0, 0
+    prevS = [(x1, S_last, True)]
+    xnow = x1
     while time.time() - t0 < tmax:
         if xend is not None and abs(pos(s)) >= xend - 1e-12:
             log(f"reached |x| = {abs(pos(s)):.3f}")
@@ -430,20 +518,19 @@ def walk_path(raw, name, out, dx0=0.05, dxmax=0.25, tmax=3600.0, xend=None, log=
         if kind == "ray" and xend is not None and abs(x) > xend:
             x = e * xend
             h = abs(x - x1) - s
-        r1 = C.r1_of(x)
-        uh = {3: tuple(predict([(a, {3: b[3]}) for a, b in hist], x)[3])}
-        u_guess = uh[3]
+        r1 = rr(x, prevS[-1][1])
+        u_guess = predictor(hist, x)
         t1 = time.time()
         n0 = NEV[0]
         try:
-            res = tune_point(x, u_guess, r1, cap=cap)
+            res = tune_point(x, u_guess, r1)
             why = "" if res["ok"] else res["why"]
         except Exception as e_:                      # noqa: BLE001
             res, why = None, repr(e_)[:120]
         S = sp = None
         if res is not None and res["ok"]:
-            u = (res["u"][0], res["u"][1])
-            jump = max(abs(u[c] - u_guess[c]) / abs(u_guess[c]) for c in (0, 1))
+            u = res["u"]
+            jump = float(np.max(np.abs(u - u_guess) / np.abs(u_guess)))
             S, sp = read_S(x, u)
             if jump > 3e-3 and len(hist) >= 3:
                 why = f"F_3 jumped {jump:.1e} from the prediction"
@@ -456,7 +543,7 @@ def walk_path(raw, name, out, dx0=0.05, dxmax=0.25, tmax=3600.0, xend=None, log=
         if why:
             halv += 1
             log(f"   halving at s {s + h:.4f} x {x:.4f} (|x| {abs(x):.3f}): {why} ({halv}); {time.time() - t1:.0f} s")
-            f.write(json.dumps(dict(stage="fail", x=[x.real, x.imag], dx=h, why=why, sec=round(time.time() - t1, 1))) + "\n")
+            f.write(json.dumps(dict(stage="fail", x=c2(x), dx=h, r1=r1, why=why, sec=round(time.time() - t1, 1))) + "\n")
             f.flush()
             dx = h / 2
             if halv > 8:
@@ -464,20 +551,125 @@ def walk_path(raw, name, out, dx0=0.05, dxmax=0.25, tmax=3600.0, xend=None, log=
                 break
             continue
         halv = 0
-        c2 = lambda z: [float(z.real), float(z.imag)]
-        f.write(json.dumps(dict(stage=kind, t=1.0, x=c2(x), u=[c2(u[0]), c2(u[1])], S=c2(S), spread=float(sp), rho=res["rho"], ndz=res["ndz"],
-                                evals=NEV[0] - n0, its=res["its"], dx=h, sec=round(time.time() - t1, 1))) + "\n")
+        f.write(json.dumps(dict(stage=kind, t=1.0, x=c2(x), r1=r1, u=[c2(u[0]), c2(u[1])], du=[c2(res["du"][0]), c2(res["du"][1])], S=c2(S),
+                                spread=float(sp), rho=res["rho"], ndz=res["ndz"], evals=NEV[0] - n0, its=res["its"], dx=h,
+                                guess_err=float(np.max(np.abs(u - u_guess) / np.abs(u))), sec=round(time.time() - t1, 1))) + "\n")
         f.flush()
-        log(f"   x {x:.4f} (|x| {abs(x):.3f}) dx {h:.3f}: |S_1| {abs(S):.4g} spread {sp / abs(S):.2g} rho {res['rho']:.1e} newton step {res['ndz']:.1e} "
-            f"its {res['its']}  {time.time() - t1:.0f} s")
-        hist.append((x, {3: u}))
+        log(f"   x {x:.4f} (|x| {abs(x):.3f}) dx {h:.3f} r1 {r1}: |S_1| {abs(S):.4g} spread {sp / abs(S):.2g} rho {res['rho']:.1e} newton step {res['ndz']:.1e} "
+            f"its {res['its']} predictor error {np.max(np.abs(u - u_guess) / np.abs(u)):.1e}  {time.time() - t1:.0f} s")
+        hist.append((x, u, res["du"]))
         hist = hist[-12:]
         prevS = (prevS + [(x, S, sp < 0.3 * abs(S))])[-2:]
         s += h
-        x1_ = x
+        xnow = x
         dx = min(dxmax, h * 1.5)
     f.close()
-    return abs(x), time.time() - t0
+    return abs(xnow), time.time() - t0
+
+
+# ---------------- the branch-point test: continue the tuned roots once (or twice) around a closed loop
+def loop_run(cls, xc, rad, theta0, u0, r1, turns=1, N=24, log=print, out=None, tol=1e-9, max_halv=9, cap=0.3):
+    """x(theta) = xc + rad e^{i theta}, theta from theta0 counterclockwise through `turns` turns, from the root u0 at its start.
+    Steps of 2 pi / N, halved on a failure (up to max_halv in a row), with the Hermite predictor of the walk. Returns the list of
+    the roots at the end of each turn (the start point is solved again first, so that all are roots of the same Newton)."""
+    x_of = lambda th: xc + rad * np.exp(1j * th)
+    x0 = x_of(theta0)
+    res = tune_point(x0, u0, r1, cls=cls, tol=tol, cap=cap)
+    if not res["ok"]:
+        raise SystemExit(f"FAIL: the start of the loop is not a root: {res['why']}")
+    start = res["u"]
+    hist = [(x0, res["u"], res["du"])]
+    th, dth, halv, ends, nfail = theta0, 2 * np.pi / N, 0, [], 0
+    t0 = time.time()
+    while len(ends) < turns:
+        tgt = theta0 + 2 * np.pi * (len(ends) + 1)
+        step = min(dth, tgt - th)
+        x = x_of(th + step)
+        g = predictor(hist, x)
+        t1 = time.time()
+        try:
+            r = tune_point(x, g, r1, cls=cls, tol=tol, cap=cap)
+            why = "" if r["ok"] else r["why"]
+        except Exception as e_:                      # noqa: BLE001
+            r, why = None, repr(e_)[:120]
+        if not why:
+            jump = float(np.max(np.abs(r["u"] - g) / np.abs(r["u"])))
+            if jump > 3e-3:
+                why = f"u jumped {jump:.1e} from its prediction"
+        if why:
+            halv += 1
+            nfail += 1
+            log(f"   halving at theta {th + step:.4f}: {why} ({halv}); {time.time() - t1:.0f} s")
+            if halv >= max_halv:
+                log(f"STOP: more than {max_halv} halvings in a row at theta {th + step:.4f}")
+                return dict(closed=False, ends=ends, theta=th, why=why, nfail=nfail)
+            dth = step / 2
+            continue
+        halv = 0
+        th += step
+        hist = (hist + [(x, r["u"], r["du"])])[-12:]
+        if out:
+            out.write(json.dumps(dict(theta=th, x=[x.real, x.imag], u=[[z.real, z.imag] for z in r["u"]], rho=r["rho"], ndz=r["ndz"],
+                                      its=r["its"], sec=round(time.time() - t1, 1))) + "\n")
+            out.flush()
+        log(f"   theta {th:.4f} ({th - theta0:.3f} rad), x {x:.4f}: newton step {r['ndz']:.1e} its {r['its']}  {time.time() - t1:.0f} s")
+        dth = min(2 * np.pi / N, step * 1.5)
+        if abs(th - tgt) < 1e-12:
+            ends.append(r["u"])
+            d = float(np.max(np.abs(r["u"] - start) / np.abs(start)))
+            log(f"   END OF TURN {len(ends)}: u {r['u']}, relative distance from the start {d:.2e}")
+    return dict(closed=True, ends=ends, start=start, nfail=nfail, sec=time.time() - t0)
+
+
+def loop_verdict(r, bar=1e-6):
+    """per turn: the relative distance of the root at the end from the start; closes when below bar"""
+    return [float(np.max(np.abs(e - r["start"]) / np.abs(r["start"]))) for e in r["ends"]]
+
+
+def r1_scan(raw, name, out, r1_end, dr0=2e-4, tmax=1500.0, log=print):
+    """the root at the stall point as the matching radius r1 moves: Newton with the exact Jacobian and the tangent predictor
+    dp/dr1 = -J^-1 dF/dr1 (central difference of the plain residual, 1e-6 in r1); r1 from the path's value down to r1_end"""
+    recs = stall_state(raw, name)
+    x, A, F3, Fm3, r1 = rec_point(recs[-1])
+    p = np.array([F3, Fm3])
+    res = tune_point(x, p / A, r1)
+    log(f"{name}: x {x:.4f} r1 {r1}: start ok {res['ok']} step {res['ndz']:.1e}")
+    p = res["p"]
+    J = res["J"]
+    f = open(out, "a")
+    p0 = p.copy()
+    t0 = time.time()
+    dr, halv = -dr0 if r1_end < r1 else dr0, 0
+    while time.time() - t0 < tmax and (r1 - r1_end) * np.sign(dr) * -1 < 0:
+        pr = Prob(x, r1)
+        h = 1e-6
+        dF = (f_plain(A, p, r1 + h) - f_plain(A, p, r1 - h)) / (2 * h)
+        dp = -np.linalg.solve(J, dF)
+        step = dr if (r1 + dr - r1_end) * np.sign(dr) <= 0 else r1_end - r1
+        r1n = r1 + step
+        t1 = time.time()
+        pr = Prob(x, r1n)
+        sc = np.abs(p)
+        r = newton(pr.fj, pr.f, p + dp * step, tol=1e-8, cap=0.3)
+        if not r["ok"] or float(np.max(np.abs(r["p"] - (p + dp * step)) / sc)) > 0.2:
+            halv += 1
+            log(f"   halving at r1 {r1n:.6f}: {r['why'] or 'moved ' + format(np.max(np.abs(r['p'] - (p + dp * step)) / sc), '.1e')} ({halv}) {time.time() - t1:.0f} s")
+            dr = step / 2
+            if halv > 12:
+                log("STOP: more than 12 halvings")
+                break
+            continue
+        halv = 0
+        p, J, r1 = r["p"], r["J"], r1n
+        S, sp = read_S(x, p / A)
+        move = float(np.max(np.abs(p - p0) / np.abs(p0)))
+        f.write(json.dumps(dict(r1=r1, p=[[z.real, z.imag] for z in p], move_from_start=move, dpdr1_rel=float(np.max(np.abs(dp) / np.abs(p))), S=[S.real, S.imag],
+                                spread=float(sp), ndz=r["ndz"], its=r["its"])) + "\n")
+        f.flush()
+        log(f"   r1 {r1:.6f}: root moved {move:.2e} (relative) from the start's, |dp/dr1|/|p| {np.max(np.abs(dp) / np.abs(p)):.2e}, |S_1| {abs(S):.4g} "
+            f"(spread {sp / abs(S):.1e}), step {r['ndz']:.1e} its {r['its']}  {time.time() - t1:.0f} s")
+        dr = np.sign(dr) * min(abs(step) * 1.5, 2e-3)
+    f.close()
 
 
 if __name__ == "__main__":
@@ -489,10 +681,56 @@ if __name__ == "__main__":
     if pos[0] == "check":
         ok, _ = check(RAW)
         sys.exit(0 if ok else 1)
+    elif pos[0] == "ploop":
+        # planted control: x_p at distance dist from the loop's centre (inside when dist < rad); exit 1 unless the verdict is right
+        dist, rad = float(pos[1]), float(opt.get("rad", 0.3))
+        Planted.xp = 5.0 + dist
+        xc = 5.0
+        th0 = np.pi
+        x0 = xc + rad * np.exp(1j * th0)
+        u0 = Planted.F0 + Planted.c * np.sqrt(x0 - Planted.xp)
+        mut = "mutate_inside" in opt
+        r = loop_run(Planted, xc, rad, th0, u0, None, turns=2, N=int(opt.get("N", 24)))
+        dd = loop_verdict(r)
+        inside = dist < rad
+        if mut:                                 # the control that must fail: the verdict compared against the wrong geometry
+            inside = not inside
+        right = (dd[0] > 1e-3 and dd[1] < 1e-6) if inside else (dd[0] < 1e-6)
+        print(f"planted: x_p at {dist} from the centre, radius {rad}: distance after one turn {dd[0]:.2e}, after two {dd[1]:.2e}: "
+              f"{'returns to the other root, then the same' if dd[0] > 1e-3 else 'returns to the same root'}; verdict {'right' if right else 'WRONG'}")
+        sys.exit(0 if right else 1)
+    elif pos[0] == "loop":
+        which = pos[1]
+        rad, off, turns, N = float(opt.get("rad", 0.3)), float(opt.get("off", 0.1)), int(opt.get("turns", 1)), int(opt.get("N", 24))
+        if which == "reg":                                  # a regular point: x = 5 on the real axis, root from the R = 5 control's record
+            recs = [q for q in records(os.path.join(RAW, "R5K4", "sector_R5_K4_0.jsonl")) if q["stage"] == "ray"]
+            xs, xc = 5.0 + 0j, 5.0 + 0j
+            rec = nearest(recs, xc - rad)
+            name = "regular x = 5"
+        else:
+            name = list(STALLS)[int(which)]
+            recs = stall_state(RAW, name)
+            xs = complex(*recs[-1]["x"])
+            d = (complex(*recs[-1]["x"]) - complex(*recs[-2]["x"]))
+            d = d / abs(d)
+            xc = xs + off * d                               # the loop is centred a little ahead of the last converged point
+            rec = min(recs, key=lambda q: abs(abs(complex(*q["x"]) - xc) - rad))
+        xk = complex(*rec["x"])
+        rad = abs(xk - xc)
+        th0 = float(np.angle(xk - xc))
+        r1 = float(opt["r1"]) if "r1" in opt else C.r1_of(xk)
+        u0 = np.array([complex(*rec["u"][0]), complex(*rec["u"][1])])
+        print(f"{name}: centre {xc:.4f}, radius {rad:.4f} (through the record at x {xk:.4f}), r1 {r1}, {turns} turn(s), N {N}", flush=True)
+        with open(pos[2], "a") as fo:
+            r = loop_run(Prob, xc, rad, th0, u0, r1, turns=turns, N=N, out=fo)
+        dd = loop_verdict(r) if r["closed"] else None
+        print("RESULT", json.dumps(dict(name=name, xc=[xc.real, xc.imag], rad=rad, r1=r1, closed=r["closed"], dist_per_turn=dd, nfail=r.get("nfail"))))
+    elif pos[0] == "r1scan":
+        r1_scan(RAW, list(STALLS)[int(pos[1])], pos[2], float(pos[3]), tmax=float(opt.get("tmax", 1500)))
     elif pos[0] == "walk":
         name = list(STALLS)[int(pos[1])]
         print(name, flush=True)
-        walk_path(RAW, name, pos[2], dx0=float(opt.get("dx", 0.05)), dxmax=float(opt.get("dxmax", 0.25)), tmax=float(opt.get("tmax", 3600)),
+        walk_path(RAW, name, pos[2], dx0=float(opt.get("dx", 0.03)), dxmax=float(opt.get("dxmax", 0.25)), tmax=float(opt.get("tmax", 3600)),
                   xend=float(opt["xend"]) if "xend" in opt else None, cap=float(opt.get("cap", 0.3)))
     elif pos[0] == "rho":
         import csv
