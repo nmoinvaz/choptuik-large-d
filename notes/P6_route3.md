@@ -1226,7 +1226,8 @@ The identity (a) is done, for every ν, given (A) and (B). What remains:
    order by order), and the interior. §10.10.5 bounds the first, second and last, as C^rest_ν: it falls with ν in
    absolute units and in (H2′)'s own unit, over ν X̄_{ν−2} (×0.012 per step of 2 over ν = 5 to 13, §10.11, *numerical
    evidence*). Only over the late envelope ν X̄^late does it grow, like e^{3.2ν}. The q′_m part (the i = 1 and de-mixing
-   O(j⁻²) terms) is not bounded. §10.8's measured late constant, 2.6 to 3.2×10⁻⁶ over ν = 5 to 11, is bounded.
+   O(j⁻²) terms) is bounded in §10.12, under its hypotheses (E1), (E2). §10.8's measured late constant, 2.6 to 3.2×10⁻⁶
+   over ν = 5 to 11, is bounded.
 3. The first tuned order only. At later orders the ψ term and the log j powers of D_entire.md §6.6 enter, and the late
    families carry powers of log j, so (A) is not the right form.
 4. The head j < 2ν, and ν > 11 for the numbers. The lemma and the proposition do not use a bound on ν.
@@ -1640,8 +1641,8 @@ E_m/(l + 1) for l ≥ 16 and every l > 800, with the measured E_m (converged to 
 0.087, 0.0050, 1.7×10⁻⁴, 4.2×10⁻⁶, 9.0×10⁻⁸ at m = 3 to 11); (d) the sups over j
 > 800 of the weighted sums of 10.11.2, which are not certified. For both: (e) the rest part is one part of C₂: the i = 1
 > near-end
-and de-mixing j⁻² terms and the head j < j₀ for tuned inputs stay open (§10.9.6 item 2, §11.5). In the late unit, which
-asks the inputs to be at their late amplitude where the increments read them, nothing follows.
+and de-mixing j⁻² terms and the head j < j₀ for tuned inputs stay open (§10.9.6 item 2, §11.5; §10.12 bounds both). In
+the late unit, which asks the inputs to be at their late amplitude where the increments read them, nothing follows.
 
 #### 10.11.1 The weight (item 2)
 
@@ -1864,6 +1865,495 @@ python3 route3_late.py --check T13.json                  # 13 s; PASS (--mutate=
 python3 route3_late.py --verdict T13.json                # 13 s; the tables of this section (--mutate=Wsmall: exit 1)
 ```
 
+### 10.12 The i = 1 near end, the de-mixing j⁻² terms and the tuned head, in the unit of (H2′) (#361)
+
+Script `solver/proof/route3_open.py`, on `route3_late.py`'s tables and ladders and `route3_rest.py`'s constants. Written
+2026-12-22 for issue #361. Status words as in AGENTS.md. Every table is in the unit of (H2′), U_ν = ν X̄_{ν−2}, with
+X̄_μ = sup_l |x_{μ,l}|/|T^μ_l| (§10.4, attained at l = 0, X̄_1 = 1), unless its caption says "late". Logs, tables and
+the dump are in `I361-sprite/open/` of the raw-data repository.
+
+**Verdict.** (H2′) follows at ν = 3 to 13, in its own unit, for the model of §10.10.4 and under the hypotheses listed
+below the table (*conditional*; the inputs X_m, f_m, ε_m, d_m are *numerical evidence*). The two parts that no bound
+covered are now bounded: the i = 1 near-end and de-mixing j⁻² terms for j ≥ j₀ (their constant falls ×0.011 to ×0.014
+per step), and the tuned head j < j₀ (the lemmas as they stand fail the unit, ×9.5 to ×39 per step; with the first three
+coefficients of each input exact it passes at ×1.41 to ×1.47). (H2′) itself concerns j ≥ j₀ (§10.4), and there every
+part falls with ν, so one C₂ serves every ν = 3 to 13. The head is not part of (H2′): it belongs to the whole Darboux
+sum, which route 3 also needs and which grows by ×1.4 per step. What is still open for every ν is what the bounds are
+built from: the tuned constants f_m and the peaks X_m of the inputs, which are the measured tables (*numerical evidence*
+to ν = 13; the stretch run repeats the table to ν = 17, 10.12.6). Nothing here bounds them for ν ≥ 15, and an induction
+in ν that uses absolute values does not produce them (10.12.6, Conjecture C). Parts of C₂(ν), per-step factors c(ν)/c(ν
+− 2) at ν = 7 to 13, against 4.36:
+
+| part of C₂(ν) | bound | factors of the bound | factors of the truth | status |
+|---|---|---|---|---|
+| 1/j part, j ≥ j₀ | 0 | — | 0 to rounding (≤ 10⁻³⁹ of U) | *proved* (§10.9), identity *checked* here |
+| rest, i ≥ 2 (B9, §10.10) | C^rest | 0.0117, 0.0117, 0.012, 0.0124 | 4.1, 3.9, 3.3, 2.9 ×10⁻⁴ | *proved* given the numbers X_m |
+| i = 1 near end and de-mixing j⁻² terms (new) | C^end | 0.0111, 0.0137, 0.0141, 0.0143 | 1.3, 0.51, 0.32, 0.24 ×10⁻³ | *proved* given X_m and (E1), (E2); (E) *numerical evidence* |
+| head j < j₀, the lemmas as they stand (H_X) | peak X_m | 9.5, 12.8, 22.5, 38.6 | 1.46, 1.45, 1.43, 1.41 | **fails the unit** |
+| head, with the first three coefficients of each input exact (H₃) | | 1.47, 1.44, 1.42, 1.41 | same | *proved* given X_m and x_{m,0..2} |
+| whole Darboux sum, Σ_j abs(ΔR_j)/U | B9 + end + H₃ | 1.47, 1.44, 1.42, 1.41 | 1.46, 1.45, 1.43, 1.41 | head-dominated |
+
+Hypotheses behind the verdict, each named. (a) The model of §10.10.4: the first tuned order, top-degree tables only, no
+ψ term, real ω = 2π/1.64389375, the tuned multipliers vanish exactly. (b) The numbers X_m = sup_l |u_m(l)|, u_m =
+x_m/T^1, are the maxima over l ≤ 800 of the tables, and no larger value occurs beyond (Proposition D below gives
+|u_m(l)| ≤ |q_m| + ε_m/(l + 1) there, with ε_m below). (c) The tuned constants f_m (so E_k, g^{(k)}_1 and x_{m,0..2})
+are those of the 640-bit phys fit, whose error is at most 5×10⁻²⁹ of f (§10.7). (d) (E1), (E2) of 10.12.3 for the end
+terms: measured at l < 800, and implied for all l by Proposition D given the pointwise increment bounds of the lower
+orders. (e) The sups of the end bounds over j > 800 are read from probes at j up to 1.6×10⁶, within 0.1% of the table's
+maximum. (f) ν ≤ 13.
+
+#### 10.12.1 The exact list, and the identity
+
+At the first tuned order ΔR_j/K_ν = near_j + dem_j + rest_j for every j ≥ 0, where near_j are the i = 1 terms of Ss_j
+and Sd_{j+1}, dem_j the de-mixing and rest_j the i ≥ 2 terms of §10.10.1 (the far end i = j + 1 of Sd is in rest). With
+u_m(l) = x_{m,l}/T^1_l, q_m = q_1[ε^{m−1}]e^P exact (§10.9.3), δ_m = u_m − q_m, Θ_m(l) = Ss_{m,l}/T^1_l, a^λ_j the
+Kummer step, P_j = (a^1_j − a^ν_j)/a^ν_j, Φ_j(m) = c_j(2j − 1 + imω)/a^1_{j−1}, ν1_j(m) = (Φ_j(m) + 1)/a^ν_j − 2/j and
+μ1_j = P_j − iω(1 − ν)/j, the identity for j ≥ 1 is
+
+```math
+\frac{\Delta R_j}{K_\nu}=\underbrace{A_j}_{=0}+\mathrm{rest}_j+\sum_k\big(N1+N2+N3+N4+M1+M2+M3\big)_k ,
+```
+
+per channel (k, m = ν − k), with ρ_j = T^1_j/T^ν_j:
+
+| term | value | what it is |
+|---|---|---|
+| A_j | (ρ_j/j)[−2 Σ_k g_1 q_m + iω(1 − ν) Σ_k E_k q_m] | the 1/j part: near-end lead plus de-mixing lead, 0 by §10.9 |
+| N1 | −ρ_j g_1 q_m ν1_j(m) | rational part of the near end, exact q_m |
+| N2, N3 | −ρ_j g_1 Φ_j(m) δ_m(j − 1)/a^ν_j, −ρ_j g_1 δ_m(j)/a^ν_j | the 1/l correction of u at j − 1 and j |
+| N4 | +ρ_j g_1 c_jΘ_m(j − 1)/(a^1_{j−1}a^ν_j) | the i ≥ 2 part of Ss in the near end |
+| M1 | +ρ_j E_k q_m μ1_j | rational part of the de-mixing |
+| M2 | +ρ_j E_k P_j δ_m(j + 1) | cross term |
+| M3 | +ρ_j E_k (u_m(j + 1) − u_m(j)) | the q′_m part of §10.9.6 item 2 |
+
+*Proof* (equalities, 10.12.2 L1). x_{m,l} = T^1_lu_m(l), s_{m,l} = T^1_l[(2l + 1 + imω)u_m(l) − Θ_m(l)], T^1_{j−1} =
+T^1_j/a^1_{j−1}, T^ν_{j+1} = a^ν_jT^ν_j and ρ_{j+1} = ρ_ja^1_j/a^ν_j turn near_j and dem_j into ρ_j times brackets in
+u_m and Θ_m. Then u = q + δ. ∎
+
+**What no bound covered before:** N1 to N4 and M1 to M3, that is the i = 1 near end and the de-mixing minus their 1/j
+leads. §10.10's rest part covers nothing of them (its sums start at i = 2), §10.9 covers only A_j. Nothing else is
+missing: there is no far-end term outside rest_j, no ψ term at this order, and no i = 2 near-end term outside rest_j.
+The head j < j₀ is the other open part (10.12.5).
+
+`python3 route3_open.py --identity F` (J = 800, K = 13 dump with 75-digit strings, tables at 256 bits; the 45-digit dump
+of §10.11 gave 3×10⁻²³ at ν = 11, j = 200, the digits of the strings times a cancellation of 3×10²²). Bar 10⁻³⁰ of
+|ΔR_j|; ΔR_j is `route3_tuned`'s exact recursion (dump) for 2 ≤ j ≤ 200; for 0 ≤ j ≤ 200 the increment of R_j/K = (x_ν +
+Σ E x_m)_j/T^ν_j from the table x_ν is the other reference:
+
+| ν | worst \|ΔR − (near + dem + rest)\|/\|ΔR\| | worst \|ΔR − (A + rest + list)\|/\|ΔR\| | worst \|A\|/\|near lead\| | near + dem + rest against the x_ν increment, 0 ≤ j ≤ 200 |
+|---|---|---|---|---|
+| 3 | 4.24×10⁻⁵⁸ | 1.65×10⁻⁵⁹ | 1.68×10⁻⁶¹ | 4.28×10⁻⁵⁸ |
+| 5 | 2.66×10⁻⁵² | 1.03×10⁻⁵³ | 2.58×10⁻⁵⁵ | 2.69×10⁻⁵² |
+| 7 | 1.32×10⁻⁴⁷ | 5.60×10⁻⁴⁹ | 1.31×10⁻⁵⁰ | 1.33×10⁻⁴⁷ |
+| 9 | 1.56×10⁻⁴³ | 6.83×10⁻⁴⁵ | 1.09×10⁻⁴⁶ | 1.57×10⁻⁴³ |
+| 11 | 3.45×10⁻⁴⁰ | 2.02×10⁻⁴¹ | 2.02×10⁻⁴³ | 3.46×10⁻⁴⁰ |
+
+**Controls** (each exits 1): `--mutate=drop_N4`, `drop_M2`, `dup_N3` (N3 counted twice), `rest_i1` (rest from i = 1,
+which counts the near end twice) and `drop_Ldem` (the de-mixing lead left out of A). At ν = 11 the worst relative
+differences become 3.0, 24, 6.9, 34 and 45. At ν = 3 the first three do not fire, since the only input is the
+background, u_1 = −i exactly, so N2, N3, N4, M2 and M3 are 0 there; from ν = 5 they do.
+
+#### 10.12.2 The lemmas (hand proofs; every ≤ is an upper bound on the exact value on its left)
+
+Notation of §10.10.1. m = ν − k, r_l = |a^1_l| = t_{l+1}/t_l, X_m = sup_l |u_m(l)|, ς_m of B8s, γ_k and G_k of B8.
+
+**L2 (the head, near end, any j ≥ 0).** |near_j| ≤ |ρ_{j+1}| Σ_k |g^{(k)}_1| [ 1_{j≥1}|c_j|((2j − 1 + mω)X_m +
+ς_m)/(r_{j−1}r_j) + X_m/r_j ], and |g^{(k)}_1| ≤ γ_k. *Proof.* B8s at l = j − 1: |s_{m,j−1}| ≤ ((2j − 1 + mω)X_m +
+ς_m)t_{j−1}. Also |x_{m,j}| ≤ X_mt_j, 1/|T^ν_{j+1}| = |ρ_{j+1}|/t_{j+1}, t_{j−1}/t_{j+1} = 1/(r_{j−1}r_j) and
+t_j/t_{j+1} = 1/r_j. ∎
+
+**L3 (the head, de-mixing, any j ≥ 0).** |dem_j| ≤ Σ_k |E_k| X_m (|ρ_{j+1}| + |ρ_j|). *Proof.* x_{m,l}/T^ν_l =
+ρ_lu_m(l). ∎
+
+**L4 (the head, rest, any j ≥ 0; B9's per-j form).** |rest_j| ≤ |ρ_{j+1}| Σ_k G_k [ |c_j|(X_m(U_j + mωV′_j) + ς_mV′_j) +
+X_mV_j ], with U_j, V′_j, V_j the finite sums of B9. *Proof.* B9's proof up to "each channel gives at most" uses B8, B8s
+and |T^ν_{j+1}| = t_{j+1}/|ρ_{j+1}| only. Its later lines replace |c_j| by c̄ and mω/j by ω/κ (both need j ≥ κν) and
+U_j, V′_j, V_j by sups over j ≥ J₀. For j < j₀ the exact |c_j| and the exact finite sums stay. ∎
+
+**Small numbers** (`--lemmas F`, ν = 3, 5; j = 1, 5, 10). Directions: |ρ_{j+1}| ≤ |ρ_j| (B2(i)); exact |near_j|,
+|dem_j|, |rest_j| ≤ their bounds H_X (L2 to L4: peak X_m, γ_k, G_k, ς_m) and H_e (the L2e envelope). At j = 1 the dump
+has no ΔR (it starts at j = 2), so the last column is empty there; the identity at j = 0, 1 is in 10.12.1's last column.
+
+| ν | j | abs(ρ_j) | abs(ρ_{j+1}) (<= abs(ρ_j), B2(i)) | abs(near_j) | H_X near | H_e near | abs(dem_j) | H_X dem | H_e dem | abs(rest_j) | H_X rest | H_e rest | abs(ΔR − (near+dem+rest)) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | 1 | 0.1272 | 0.02376 | 0.002122 | 0.002402 | 0.002402 | 0.003715 | 0.004937 | 0.004937 | 0.0008838 | 0.002767 | 0.0008838 | n/a (j = 1 is not in the dump) |
+| 3 | 5 | 0.001168 | 0.0006493 | 2.985×10⁻⁵ | 3.578×10⁻⁵ | 3.578×10⁻⁵ | 3.057×10⁻⁵ | 5.942×10⁻⁵ | 5.942×10⁻⁵ | 6.301×10⁻⁵ | 0.0002053 | 0.0001031 | 3.1×10⁻⁷⁹ |
+| 3 | 10 | 0.0001576 | 0.0001265 | 3.045×10⁻⁶ | 3.365×10⁻⁶ | 3.365×10⁻⁶ | 3.029×10⁻⁶ | 9.293×10⁻⁶ | 9.293×10⁻⁶ | 1.12×10⁻⁶ | 8.69×10⁻⁶ | 3.952×10⁻⁶ | 4.5×10⁻⁷⁹ |
+| 5 | 1 | 0.04635 | 0.003299 | 1.836×10⁻⁵ | 0.0003507 | 2.015×10⁻⁵ | 5.619×10⁻⁵ | 0.0002019 | 9.553×10⁻⁵ | 8.44×10⁻⁶ | 0.0002817 | 8.627×10⁻⁶ | n/a (j = 1 is not in the dump) |
+| 5 | 5 | 1.438×10⁻⁵ | 4.239×10⁻⁶ | 1.395×10⁻⁸ | 1.368×10⁻⁷ | 5.446×10⁻⁸ | 2.155×10⁻⁸ | 7.573×10⁻⁸ | 3.92×10⁻⁸ | 1.055×10⁻⁷ | 1.52×10⁻⁶ | 2.082×10⁻⁷ | 2.7×10⁻⁸² |
+| 5 | 10 | 1.618×10⁻⁷ | 9.321×10⁻⁸ | 7.48×10⁻¹¹ | 1.082×10⁻⁹ | 1.737×10⁻¹⁰ | 5.458×10⁻¹¹ | 1.037×10⁻⁹ | 3.605×10⁻¹⁰ | 7.13×10⁻¹¹ | 5.829×10⁻⁹ | 5.054×10⁻¹⁰ | 1.8×10⁻⁸³ |
+
+So B8, B8s and B9's per-j inequality hold for j < j₀ as they stand; only B9's uniform constant needs j ≥ j₀. The 1/j
+part has no head in this sense: its identity A_j = 0 is exact for every j ≥ 1, but the two leads are only the leading
+terms, and for j < j₀ the remainders N and M are not small (the bump of (l + 1)|δ_m(l)| at l = 3 to 9 is 4 to 130 times
+its late value, §10.11.3). So near_j and dem_j are bounded as wholes by L2 and L3, with no cancellation.
+
+**L5 (the end terms, j ≥ j₀).** Let (E1) |δ_m(l)| ≤ ε_m/(l + 1) and (E2) |u_m(l + 1) − u_m(l)| ≤ d_m/((l + 1)(l + 2))
+for l ≥ j − 1, let ρ̄ ≥ |ρ_j| (B2(i): ρ̄ = |ρ_{j₀}|; keeping |ρ_j| in its place gives the pointwise form L6 uses), and
+|Θ_m| ≤ ς_m (B8s: |Ss_{m,l}| ≤ ς_mt_l). Then
+
+```math
+|N1+M1|=|\rho_j|\Big|\sum_k(-g_1q_m\,\nu1_j(m)+E_kq_m\,\mu1_j)\Big|\ \text{(exact)},\quad
+|N2|\le\bar\rho\sum_k\frac{|g_1||\Phi_j(m)|\,\varepsilon_m}{j\,|a^\nu_j|},\quad |N3|\le\bar\rho\sum_k\frac{|g_1|\,\varepsilon_m}{(j+1)|a^\nu_j|},
+```
+
+```math
+|N4|\le\bar\rho\sum_k\frac{|g_1||c_j|\,\varsigma_m}{|a^1_{j-1}||a^\nu_j|},\quad |M2|\le\bar\rho\sum_k\frac{|E_k||P_j|\,\varepsilon_m}{j+2},\quad |M3|\le\bar\rho\sum_k\frac{|E_k|\,d_m}{(j+1)(j+2)} .
+```
+
+*Proof.* Triangle inequality over k, then (E1) at l = j − 1, j, j + 1 for N2, N3, M2 and (E2) at l = j for M3, then
+|ρ_j| ≤ ρ̄. N1 + M1 carries no δ: it is exact in the constants g_1, E_k, q_m and rational in j, so its complex sum over
+k is taken before the modulus. ∎
+
+**Small numbers for L5** (`--lemmas F`; ν = 3, 5, at j = j₀ = 10, the first j where its envelope is valid; exact ≤ bound
+is the direction; at ν = 3 the only input is the background, u_1 = −i, so every term but N1 + M1 is 0 up to rounding,
+and N4's bound is exactly 0 since ς_1 = 0):
+
+| ν | term | exact | bound | exact <= bound |
+|---|---|---|---|---|
+| 3 | N1M1 | 5.713×10⁻⁷ | 5.713×10⁻⁷ | yes |
+| 3 | N2 | 7.718×10⁻⁸¹ | 4.629×10⁻⁷² | yes |
+| 3 | N3 | 6.474×10⁻⁸¹ | 3.799×10⁻⁷² | yes |
+| 3 | N4 | 1.625×10⁻⁸¹ | 0 | yes |
+| 3 | M2 | 2.267×10⁻⁸⁰ | 7.224×10⁻⁷² | yes |
+| 3 | M3 | 5.407×10⁻⁸⁰ | 1.784×10⁻⁶⁹ | yes |
+| 3 | sum | 5.713×10⁻⁷ | 5.713×10⁻⁷ | yes |
+| 5 | N1M1 | 6.541×10⁻¹² | 6.541×10⁻¹² | yes |
+| 5 | N2 | 1.445×10⁻¹¹ | 1.445×10⁻¹¹ | yes |
+| 5 | N3 | 8.198×10⁻¹² | 8.817×10⁻¹² | yes |
+| 5 | N4 | 1.103×10⁻¹¹ | 1.491×10⁻¹⁰ | yes |
+| 5 | M2 | 3.422×10⁻¹¹ | 3.58×10⁻¹¹ | yes |
+| 5 | M3 | 4.781×10⁻¹² | 1.066×10⁻¹¹ | yes |
+| 5 | sum | 2.283×10⁻¹¹ | 2.253×10⁻¹⁰ | yes |
+
+**L6 (Proposition D: the envelopes follow from the increments below).** Let m ≥ 3 be odd, R^{(m)}_j → 0, and
+|ΔR^{(m)}_i/K_m| ≤ B_m|ρ^{(m)}_i|/i² for i ≥ i₀ (the pointwise form of (H2′) with the weight kept, which B9's
+|ρ_{j+1}|Λ/j² and L5 give, since |ρ_{j+1}| ≤ |ρ_j|). Then for l ≥ i₀, with δ_1 = 0,
+
+```math
+|\delta_m(l)|\le\sum_{m'\lt m}|E_{m-m'}||\delta_{m'}(l)|+\frac{B_m}{l-1},\qquad
+|u_m(l+1)-u_m(l)|\le\sum_{m'\lt m}|E_{m-m'}||u_{m'}(l+1)-u_{m'}(l)|+B_m\Big[\frac{|a^m_l/a^1_l|}{l^2}+\frac{|a^m_l/a^1_l-1|}{l-1}\Big].
+```
+
+*Proof.* R_l/K_m = (x_{m,l} + Σ E x_{m',l})/T^m_l = ρ^{(m)}_l[u_m(l) + Σ_{m'}E_{m−m'}u_{m'}(l)], and the tuning relation
+q_m + ΣE q_{m'} = 0 (§10.9.3) turns this into δ_m(l) + ΣEδ_{m'}(l) = R_l/(Kρ_l). Next R_l/K = −Σ_{i≥l}ΔR_i/K, |ρ_i| ≤
+|ρ_l| for i ≥ l, and Σ_{i≥l}i⁻² ≤ 1/(l − 1), so |R_l/(Kρ_l)| ≤ B_m/(l − 1). For the difference, R_{l+1}/(Kρ_{l+1}) −
+R_l/(Kρ_l) = ΔR_l/(Kρ_{l+1}) + (R_l/(Kρ_l))(ρ_l/ρ_{l+1} − 1), and ρ_l/ρ_{l+1} = a^m_l/a^1_l. ∎
+
+Consequence: (E1), (E2) at the orders m ≤ ν − 2 for l ≥ 2ν − 1 (≥ j₀(m), as m ≤ ν − 2) follow from the pointwise bounds
+B_{m′}, m′ ≤ m, of the lower orders and nothing about the tables beyond l = 800. That is the induction in ν of 10.12.6.
+One exception: at ν = 5 the first j = 10 reads l = 9 < i₀(3) = 10, which the table covers and L6 does not (for ν ≥ 7, j₀
+− 1 = 2ν − 1 ≥ 2m + 3).
+
+#### 10.12.3 The end terms for j ≥ j₀ (item 2)
+
+**Forecast first** (`forecast.md`, written before any run): C^end falls per step by 0.003 to 0.05 in the unit of (H2′),
+since ρ̄_ν falls by about 10⁻³ per step and X̄_{ν−2} by 8.6×10⁻³, and it grows by about 25 per step in the late unit.
+
+(E1) and (E2) are measured for l ≥ j₀ − 1 over l < 800: ε_m = max (l + 1)|δ_m(l)|, d_m = max (l + 1)(l + 2)|u_m(l + 1) −
+u_m(l)|. They had settled: the maxima over l < 400 are at least 0.976 of those over l < 800 at every ν (gate 0.9). ς_m
+is B8s's (*proved*), not measured. `python3 route3_open.py --bound F`; caption: in the unit of (H2′), U = ν X̄_{ν−2}.
+
+| ν | j0 | ρ̄ = abs(ρ_{j0}) | Xbar_{ν−2} | ε_{ν−2} | d_{ν−2} | ε, d settled (max over l < J/2 / max over l < J) | ρ monotone |
+|---|---|---|---|---|---|---|---|
+| 3 | 10 | 0.0001576 | 1 | 2.862×10⁻⁶⁵ | 4.57×10⁻⁶² | 1.000 | yes |
+| 5 | 10 | 1.618×10⁻⁷ | 0.008576 | 0.09017 | 0.2659 | 1.000 | yes |
+| 7 | 14 | 3.273×10⁻¹¹ | 7.336×10⁻⁵ | 0.004965 | 0.005009 | 1.000 | yes |
+| 9 | 18 | 6.078×10⁻¹⁵ | 6.28×10⁻⁷ | 0.0001685 | 0.000168 | 0.994 | yes |
+| 11 | 22 | 1.079×10⁻¹⁸ | 5.377×10⁻⁹ | 4.244×10⁻⁶ | 4.214×10⁻⁶ | 0.986 | yes |
+| 13 | 26 | 1.863×10⁻²² | 4.604×10⁻¹¹ | 8.957×10⁻⁸ | 8.85×10⁻⁸ | 0.976 | yes |
+
+Every one of the six bounds of L5 is at least the exact term at every ν = 3 to 13 and j₀ ≤ j ≤ 798, and so is their sum
+against the exact list (worst ratio 1 for N1 + M1, at j = j₀, where |ρ_j| = ρ̄; 1, 0.93, 0.96 and 0.45 at ν = 5 for N2,
+N3, M2 and M3). Caption: the constants, max over j of j²·(term)/U in the unit of (H2′), U = ν X̄_{ν−2}, as bound \|
+exact; the last columns are the sum of the bounds and the exact list:
+
+| ν | N1 + M1 | N2 | N3 | N4 | M2 | M3 | sum of bounds | exact list | bound / exact | scaled bound at j = J−2 / its max |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | 2.529×10⁻⁵ \| 1.904×10⁻⁵ | 1.878×10⁻⁷⁰ \| 1.646×10⁻⁷¹ | 1.876×10⁻⁷⁰ \| 1.656×10⁻⁷¹ | 0 \| 1.68×10⁻⁷⁸ | 3.746×10⁻⁷⁰ \| 3.294×10⁻⁷¹ | 7.822×10⁻⁶⁸ \| 6.838×10⁻⁶⁹ | 2.529×10⁻⁵ | 1.904×10⁻⁵ | 1.328 | 1 |
+| 5 | 2.461×10⁻⁸ \| 1.526×10⁻⁸ | 4.251×10⁻⁸ \| 3.37×10⁻⁸ | 4.245×10⁻⁸ \| 1.912×10⁻⁸ | 4.869×10⁻⁷ \| 2.573×10⁻⁸ | 1.695×10⁻⁷ \| 7.98×10⁻⁸ | 3.27×10⁻⁸ \| 1.115×10⁻⁸ | 7.98×10⁻⁷ | 5.325×10⁻⁸ | 14.99 | 1 |
+| 7 | 2.338×10⁻¹¹ \| 2.064×10⁻¹¹ | 5.158×10⁻¹¹ \| 3.751×10⁻¹¹ | 5.15×10⁻¹¹ \| 2.334×10⁻¹¹ | 8.396×10⁻⁹ \| 2.1×10⁻¹¹ | 3.097×10⁻¹⁰ \| 1.083×10⁻¹⁰ | 1.402×10⁻¹¹ \| 5.623×10⁻¹² | 8.845×10⁻⁹ | 6.668×10⁻¹¹ | 132.6 | 1 |
+| 9 | 1.628×10⁻¹⁴ \| 1.348×10⁻¹⁴ | 3.66×10⁻¹⁴ \| 2.266×10⁻¹⁴ | 3.654×10⁻¹⁴ \| 1.426×10⁻¹⁴ | 1.206×10⁻¹⁰ \| 9.093×10⁻¹⁵ | 2.979×10⁻¹³ \| 5.998×10⁻¹⁴ | 9.886×10⁻¹⁵ \| 1.924×10⁻¹⁵ | 1.21×10⁻¹⁰ | 3.374×10⁻¹⁴ | 3588 | 1 |
+| 11 | 7.81×10⁻¹⁸ \| 6.213×10⁻¹⁸ | 1.922×10⁻¹⁷ \| 1.02×10⁻¹⁷ | 1.919×10⁻¹⁷ \| 6.47×10⁻¹⁸ | 1.709×10⁻¹² \| 3.132×10⁻¹⁸ | 2.008×10⁻¹⁶ \| 2.3×10⁻¹⁷ | 5.27×10⁻¹⁸ \| 4.443×10⁻¹⁹ | 1.709×10⁻¹² | 1.096×10⁻¹⁷ | 1.56×10⁵ | 1 |
+| 13 | 3.062×10⁻²¹ \| 2.381×10⁻²¹ | 8.325×10⁻²¹ \| 3.888×10⁻²¹ | 8.309×10⁻²¹ \| 2.472×10⁻²¹ | 2.438×10⁻¹⁴ \| 9.474×10⁻²² | 1.082×10⁻¹⁹ \| 7.42×10⁻²¹ | 2.35×10⁻²¹ \| 1.183×10⁻²² | 2.438×10⁻¹⁴ | 2.659×10⁻²¹ | 9.168×10⁶ | 1 |
+
+The bound's scaled value rises to a limit, so the table's maximum is at its last j. For j > 800 the pieces are rational
+in j with ε, d fixed, and the value at j = 1600, …, 1.6×10⁶ is within 0.1% of the table's maximum (the constants above
+are the larger of the two). Caption: j²·(sum of the six bounds)/U, the unit of (H2′):
+
+| ν | max over table range | j = 1600 | 6400 | 25600 | 102400 | 409600 | 1638400 | sup (table and probes) / table max |
+|---|---|---|---|---|---|---|---|---|
+| 3 | 2.529×10⁻⁵ | 2.53×10⁻⁵ | 2.531×10⁻⁵ | 2.531×10⁻⁵ | 2.531×10⁻⁵ | 2.531×10⁻⁵ | 2.531×10⁻⁵ | 1.0010 |
+| 5 | 7.98×10⁻⁷ | 7.984×10⁻⁷ | 7.987×10⁻⁷ | 7.987×10⁻⁷ | 7.988×10⁻⁷ | 7.988×10⁻⁷ | 7.988×10⁻⁷ | 1.0010 |
+| 7 | 8.845×10⁻⁹ | 8.846×10⁻⁹ | 8.847×10⁻⁹ | 8.847×10⁻⁹ | 8.847×10⁻⁹ | 8.847×10⁻⁹ | 8.847×10⁻⁹ | 1.0003 |
+| 9 | 1.21×10⁻¹⁰ | 1.211×10⁻¹⁰ | 1.211×10⁻¹⁰ | 1.211×10⁻¹⁰ | 1.211×10⁻¹⁰ | 1.211×10⁻¹⁰ | 1.211×10⁻¹⁰ | 1.0002 |
+| 11 | 1.709×10⁻¹² | 1.71×10⁻¹² | 1.71×10⁻¹² | 1.71×10⁻¹² | 1.71×10⁻¹² | 1.71×10⁻¹² | 1.71×10⁻¹² | 1.0004 |
+| 13 | 2.438×10⁻¹⁴ | 2.439×10⁻¹⁴ | 2.439×10⁻¹⁴ | 2.439×10⁻¹⁴ | 2.439×10⁻¹⁴ | 2.439×10⁻¹⁴ | 2.439×10⁻¹⁴ | 1.0005 |
+
+- C^end bound, unit of (H2'): 7: 0.01108, 9: 0.01368, 11: 0.01412, 13: 0.01427; slope s = -2.158 (e^(2s) = 0.01335 per
+  step); passes 4.36
+- C^end exact, unit of (H2'): 7: 0.001252, 9: 0.0005059, 11: 0.0003247, 13: 0.0002428; slope s = -3.844 (e^(2s) =
+  0.0004584 per step); passes 4.36
+- C^end bound, late unit (not (H2')'s): 7: 539.9, 9: 781.7, 11: 854, 13: 873.3; slope s = 3.318 (e^(2s) = 762.1 per
+  step); FAILS 4.36
+
+**Reading.** In the unit of (H2′) the end bound falls by 0.011 to 0.014 per step, against 4.36 allowed, and the exact
+list by 2.4×10⁻⁴ to 1.3×10⁻³. In the late unit the same bound grows 540 to 870 per step and fails, as the rest does
+(§10.11): the causes found there (the weight ρ̄_ν against the late |ρ|, the peak of the input against its late
+amplitude) belong to the unit, not to the bound, and are not separated again here. The sum of the bounds is 15 to 10⁷
+times the exact list at ν ≥ 5 and growing: N4 (B8s's ς_m against the actual Θ_m, 0.07 to 5×10⁻⁸ of it) dominates the
+bound from ν = 5, and the exact N2 to M3 largely cancel one another and N1 + M1 (§10.12.1 table). The bound passes with
+a margin of 300 per step, so this loss is harmless in the unit.
+
+**Controls** (exit 1): `--mutate=eps_small` (ε/3), `d_small` (d/3), `var_small` (ς/20) and `plant` (3× the bound added
+to the exact list at five j): each is caught by the gate of rule 3, at ν = 5 to 13.
+
+#### 10.12.4 Proposition D against the tables
+
+L6 is *proved* by hand. Its inequalities are tested with B_m measured from the tables of each order m (the exact
+ΔR^{(m)}, with its own weight ρ^{(m)}); ε_m and d_m are the maxima over j₀(m) ≤ l < 800, and the right sides use the
+measured ε_{m′}, d_{m′} of the lower orders and the exact E_k (`--lemmas`; direction: measured ≤ right side):
+
+| m | j0(m) | B_m | eps_m (measured) | bound | d_m (measured) | bound |
+|---|---|---|---|---|---|---|
+| 3 | 10 | 0.5563 | 0.08827 | 0.6799 | 0.1192 | 6.887 |
+| 5 | 10 | 0.05686 | 0.005677 | 0.07238 | 0.02138 | 1.438 |
+| 7 | 14 | 0.00172 | 0.0001685 | 0.002221 | 0.000168 | 0.05925 |
+| 9 | 18 | 3.501×10⁻⁵ | 4.244×10⁻⁶ | 4.865×10⁻⁵ | 4.214×10⁻⁶ | 0.001511 |
+| 11 | 22 | 5.787×10⁻⁷ | 8.957×10⁻⁸ | 9.299×10⁻⁷ | 8.85×10⁻⁸ | 3.007×10⁻⁵ |
+
+The ε bound is 8 to 13 times the measured ε_m, the d bound 58 to 360 times d_m. So (E1) is nearly the content of the
+lower orders' increment bounds, and the end terms of order ν are bounded by the increments of the orders below. The
+right sides are the numbers an induction in ν carries (10.12.6).
+
+#### 10.12.5 The tuned head j < j₀ (item 3)
+
+**Which lemma holds as it stands.** B8 and B8s hold for every i and l. B9's per-j inequality (L4) and B7h for the near
+end and de-mixing (L2, L3) hold for every j ≥ 0, with exact finite sums. What is not available for j < j₀ is B9's
+uniform constant (it needs j ≥ κν and the sups over j ≥ J₀) and any cancellation of the 1/j part. The head is then
+bounded termwise by L2 to L4, with the peak X_m of every input (H_X), or with an envelope that keeps early coefficients
+exact (H_L, H_e).
+
+**Truth and bounds** (`--head F`). Caption: Σ_{0≤j<j₀} |ΔR_j/K_ν| over U = ν X̄_{ν−2}, the unit of (H2′), j₀ = max(2ν,
+10). H_X: L2 to L4 with the peak X_m and γ_k, G_k, ς_m. H_e: the L2e ladder of §10.11 (first 16 coefficients of each u_m
+exact, E_∞ beyond) with L2 and L3 in its envelope. Both are at least the exact head at every part and every j (gate).
+
+| ν | j0 | truth / U | near | dem | rest (each / U) | H_X / U | H_e / U | H_X / truth | H_e / truth | worst exact / bound, H_X, H_e |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | 10 | 0.01113 | 0.002237 | 0.01127 | 0.0007624 | 0.01924 | 0.01773 | 1.729 | 1.593 | 1, 1 |
+| 5 | 10 | 0.01592 | 0.001347 | 0.01687 | 0.000375 | 0.1355 | 0.02626 | 8.512 | 1.649 | 0.543, 1 |
+| 7 | 14 | 0.02323 | 0.0009722 | 0.02421 | 0.0002539 | 1.291 | 0.0387 | 55.57 | 1.666 | 0.606, 1 |
+| 9 | 18 | 0.03359 | 0.0007593 | 0.03432 | 0.0001932 | 16.53 | 0.05585 | 492.1 | 1.663 | 0.613, 1 |
+| 11 | 22 | 0.04798 | 0.0006225 | 0.04839 | 0.0001565 | 372.7 | 0.07926 | 7768 | 1.652 | 0.613, 1 |
+| 13 | 26 | 0.06769 | 0.0005273 | 0.0678 | 0.0001316 | 1.438×10⁴ | 0.1109 | 2.124×10⁵ | 1.639 | 0.605, 1 |
+
+- head truth, unit of (H2'): 7: 1.459, 9: 1.446, 11: 1.428, 13: 1.411; slope s = 0.181 (e^(2s) = 1.436 per step); passes
+  4.36
+- head H_X (the lemmas as they stand, peak X_m), unit of (H2'): 7: 9.524, 9: 12.81, 11: 22.55, 13: 38.57; slope s =
+  1.440 (e^(2s) = 17.83 per step); FAILS 4.36
+- head H_e (first 16 coefficients exact), unit of (H2'): 7: 1.474, 9: 1.443, 11: 1.419, 13: 1.4; slope s = 0.180 (e^(2s)
+  = 1.433 per step); passes 4.36
+
+**What fails, and what repairs it.** The lemmas as they stand fail the unit: H_X grows by 9.5, 13, 23 and 39 per step,
+and H_X/truth by 8.5, 56, 490, 7800 and 2×10⁵ at ν = 5 to 13. The loss is the peak X_m (0.1 to 7×10⁻⁵ against the tuned
+constant |x_{m,0}| = X̄_m, a ratio of 12, 150, 1600 and 14000 at m = 3 to 9): in the head the inputs enter at l = 0, 1,
+2, where the weights |ρ_l| are largest (1 at l = 0, then falling steeply) and the true |u_m(l)| is far below the peak,
+so the peak is used where the true size is the tuned constant's. Keeping |u_m(l)| exact for l < L and the peak beyond
+(H_L) shows how little is needed. The peak against the tuned constant first:
+
+| ν | X_{ν−2} (peak) | Xbar_{ν−2} | ratio |
+|---|---|---|---|
+| 3 | 1 | 1 | 1 |
+| 5 | 0.1069 | 0.008576 | 12.47 |
+| 7 | 0.01094 | 7.336×10⁻⁵ | 149.2 |
+| 9 | 0.0009806 | 6.28×10⁻⁷ | 1561 |
+| 11 | 7.656×10⁻⁵ | 5.377×10⁻⁹ | 1.424×10⁴ |
+| 13 | 5.269×10⁻⁶ | 4.604×10⁻¹¹ | 1.145×10⁵ |
+
+and then H_L / U, the unit of (H2′), U = ν X̄_{ν−2} (the ladder with exact weighted sums, valid for the envelope it is
+given):
+
+| ν | H_X (L = 0) / U | L = 1 | L = 2 | L = 3 | L = 5 | L = 8 | truth / U |
+|---|---|---|---|---|---|---|---|
+| 3 | 0.01924 | 0.01773 | 0.01773 | 0.01773 | 0.01773 | 0.01773 | 0.01113 |
+| 5 | 0.1355 | 0.03195 | 0.02641 | 0.02626 | 0.02626 | 0.02626 | 0.01592 |
+| 7 | 1.291 | 0.07629 | 0.03966 | 0.03872 | 0.0387 | 0.0387 | 0.02323 |
+| 9 | 16.53 | 0.2614 | 0.05994 | 0.05595 | 0.05585 | 0.05585 | 0.03359 |
+| 11 | 372.7 | 1.148 | 0.09485 | 0.07958 | 0.07926 | 0.07926 | 0.04798 |
+| 13 | 1.438×10⁴ | 5.475 | 0.1687 | 0.1119 | 0.1109 | 0.1109 | 0.06769 |
+
+- head H_L, L = 1: 7: 2.388, 9: 3.427, 11: 4.392, 13: 4.768; slope s = 0.650 (e^(2s) = 3.669 per step); FAILS 4.36
+- head H_L, L = 2: 7: 1.502, 9: 1.511, 11: 1.582, 13: 1.779; slope s = 0.229 (e^(2s) = 1.581 per step); passes 4.36
+- head H_L, L = 3: 7: 1.474, 9: 1.445, 11: 1.422, 13: 1.406; slope s = 0.181 (e^(2s) = 1.436 per step); passes 4.36
+- head H_L, L = 5: 7: 1.474, 9: 1.443, 11: 1.419, 13: 1.4; slope s = 0.180 (e^(2s) = 1.433 per step); passes 4.36
+- head H_L, L = 8: 7: 1.474, 9: 1.443, 11: 1.419, 13: 1.4; slope s = 0.180 (e^(2s) = 1.433 per step); passes 4.36
+
+L = 3 passes, within a factor 1.65 of the truth, and L = 2 passes with a rising factor (1.50 to 1.78). **What is
+missing, for the head, is the first three coefficients u_m(0), u_m(1), u_m(2) of every input, as functions of the tuned
+constants.** They are not hypotheses about unmeasured behaviour: x_{m,0} = 2f_m, and the table obeys the forward
+recursion x_{m,l+1} = a^m_lx_{m,l} − b^{(m)}_l (B7's proof; b^{(m)} is built from the lower tables and lapses, with no
+de-mixing in it; `--lemmas` checks it to 10⁻⁷³ for ν = 3 to 9, j = 0 to 10), so x_{m,1} and x_{m,2} follow from x_{m,0}
+and the lower tables' first coefficients in two steps of factors |a^m_l| (297 and 150 at m = 9). A proof for every ν
+would carry these three numbers per input through the induction.
+
+**The head is the de-mixing of the background input.** Its channel (k = ν − 1, m = 1) has u_1 = −i exactly, so
+dem^{(1)}_j = −iE_{ν−1}(ρ_{j+1} − ρ_j) and Σ_{j<j₀}|dem^{(1)}_j| = |E_{ν−1}| Σ|ρ_{j+1} − ρ_j| ≥ |E_{ν−1}|(1 − |ρ_{j₀}|),
+as the total variation of ρ is at least its drop from ρ_0 = 1 (*proved*, one line). It is 59 to 101% of the head at ν =
+3 to 13 (101% at ν = 3, where the near and rest parts cancel against it a little):
+
+| ν | abs(E_{ν−1}) | abs(E_{ν−1}) / Xbar_{ν−2} | that head / U | share of the whole head |
+|---|---|---|---|---|
+| 3 | 0.0327 | 0.0327 | 0.01127 | 1.0122 |
+| 5 | 0.0005698 | 0.06645 | 0.01343 | 0.8433 |
+| 7 | 8.809×10⁻⁶ | 0.1201 | 0.01724 | 0.7424 |
+| 9 | 1.277×10⁻⁷ | 0.2033 | 0.02266 | 0.6746 |
+| 11 | 1.769×10⁻⁹ | 0.329 | 0.02997 | 0.6247 |
+| 13 | 2.368×10⁻¹¹ | 0.5144 | 0.03963 | 0.5856 |
+
+- abs(E_{ν−1}) / Xbar_{ν−2}: 7: 1.807, 9: 1.693, 11: 1.618, 13: 1.564; slope s = 0.255 (e^(2s) = 1.665 per step); passes
+  4.36
+
+So the head of (H2′) is set by |E_{ν−1}|, a polynomial in the tuned constants f_1, …, f_{ν−2} (E = e^{−P}, P_k =
+F²_k/(ikω), and E_{ν−1} contains −2F_1f_{ν−2}/(i(ν − 1)ω), the class-B part, linearly). Its ratio to X̄_{ν−2} grows by
+1.8, 1.7, 1.6 and 1.56 per step, falling.
+
+#### 10.12.6 The truth, the table of parts, and what is open (items 4 and 5)
+
+**The actual maxima** (`--truth F`), exact recursion, ν = 3 to 13, J = 800. Caption: max over j₀ ≤ j ≤ 798 of j²|P_j|/U,
+in the unit of (H2′), U = ν X̄_{ν−2}; the last column is the late unit (U = ν X̄^late, X̄^late the maximum of
+|x_l|/|T^μ_l| over [J/2, J]), which is not (H2′)'s.
+
+| ν | rest | the list (end terms) | 1/j part A | whole increment | the list / whole | late unit: whole (U late = ν Xlate) |
+|---|---|---|---|---|---|---|
+| 3 | 3.735×10⁻⁵ | 1.904×10⁻⁵ | 7.03×10⁻⁵⁸ | 2.685×10⁻⁵ | 0.7091 | 2.685×10⁻⁵ |
+| 5 | 1.663×10⁻⁷ | 5.325×10⁻⁸ | 6.52×10⁻⁵² | 1.309×10⁻⁷ | 0.4069 | 0.003036 |
+| 7 | 6.849×10⁻¹¹ | 6.668×10⁻¹¹ | 1.11×10⁻⁴⁷ | 2.731×10⁻¹¹ | 2.442 | 0.03088 |
+| 9 | 2.643×10⁻¹⁴ | 3.374×10⁻¹⁴ | 2.76×10⁻⁴⁴ | 7.693×10⁻¹⁵ | 4.385 | 0.4969 |
+| 11 | 8.635×10⁻¹⁸ | 1.096×10⁻¹⁷ | 9.07×10⁻⁴² | 2.913×10⁻¹⁸ | 3.76 | 11.38 |
+| 13 | 2.535×10⁻²¹ | 2.659×10⁻²¹ | 6.07×10⁻⁴⁰ | 9.257×10⁻²² | 2.873 | 221.3 |
+
+- truth, rest, unit of (H2'): 7: 0.0004119, 9: 0.0003859, 11: 0.0003267, 13: 0.0002935; slope s = -3.976 (e^(2s) =
+  0.0003521 per step); passes 4.36
+- truth, list, unit of (H2'): 7: 0.001252, 9: 0.0005059, 11: 0.0003247, 13: 0.0002428; slope s = -3.844 (e^(2s) =
+  0.0004584 per step); passes 4.36
+- truth, whole, unit of (H2'): 7: 0.0002087, 9: 0.0002817, 11: 0.0003787, 13: 0.0003177; slope s = -4.061 (e^(2s) =
+  0.000297 per step); passes 4.36
+- truth, whole, late unit: 7: 10.17, 9: 16.09, 11: 22.9, 13: 19.45; slope s = 1.415 (e^(2s) = 16.95 per step); FAILS
+  4.36
+
+**The table of parts** (`--verdict F`). Caption: each part of C₂(ν) in the unit of (H2′), U = ν X̄_{ν−2}; pointwise
+parts are max_j j²|P_j|/U, heads and whole sums are Σ/U with Σ over j < j₀ or over all j, in the order bound | truth.
+Per-step factors c(ν)/c(ν − 2) against 4.36 = e^{2×0.736}; the gate is ν = 7 to 13, and ν = 5 (a step from ν = 3, which
+has no tuned input) is printed.
+
+| part | ν = 5 | ν = 7 | ν = 9 | ν = 11 | ν = 13 | factors of the bound, ν = 5 / 7 / 9 / 11 / 13 | factors of the truth | bound passes | truth passes |
+|---|---|---|---|---|---|---|---|---|---|
+| 1/j part A_j (j >= j0) | 0 \| 6.52×10⁻⁵² | 0 \| 1.11×10⁻⁴⁷ | 0 \| 2.76×10⁻⁴⁴ | 0 \| 9.07×10⁻⁴² | 0 \| 6.07×10⁻⁴⁰ | — / — / — / — / — | 9.27×10⁵ / 1.7×10⁴ / 2.49×10³ / 329 / 66.9 | yes | yes |
+| rest, B9 (L0) | 4.59×10⁻⁵ \| 1.66×10⁻⁷ | 5.37×10⁻⁷ \| 6.85×10⁻¹¹ | 6.28×10⁻⁹ \| 2.64×10⁻¹⁴ | 7.55×10⁻¹¹ \| 8.64×10⁻¹⁸ | 9.36×10⁻¹³ \| 2.53×10⁻²¹ | 0.0565 / 0.0117 / 0.0117 / 0.012 / 0.0124 | 0.00445 / 0.000412 / 0.000386 / 0.000327 / 0.000294 | yes | yes |
+| rest, ladder L2e | 1.18×10⁻⁶ \| 1.66×10⁻⁷ | 8.83×10⁻¹⁰ \| 6.85×10⁻¹¹ | 5.48×10⁻¹³ \| 2.64×10⁻¹⁴ | 2.98×10⁻¹⁶ \| 8.64×10⁻¹⁸ | 1.3×10⁻¹⁹ \| 2.53×10⁻²¹ | 0.00895 / 0.000749 / 0.00062 / 0.000544 / 0.000437 | 0.00445 / 0.000412 / 0.000386 / 0.000327 / 0.000294 | yes | yes |
+| end list N1..M3 | 7.98×10⁻⁷ \| 5.32×10⁻⁸ | 8.84×10⁻⁹ \| 6.67×10⁻¹¹ | 1.21×10⁻¹⁰ \| 3.37×10⁻¹⁴ | 1.71×10⁻¹² \| 1.1×10⁻¹⁷ | 2.44×10⁻¹⁴ \| 2.66×10⁻²¹ | 0.0316 / 0.0111 / 0.0137 / 0.0141 / 0.0143 | 0.0028 / 0.00125 / 0.000506 / 0.000325 / 0.000243 | yes | yes |
+| head sum, H_X (lemmas as they stand) | 0.136 \| 0.0159 | 1.29 \| 0.0232 | 16.5 \| 0.0336 | 373 \| 0.048 | 1.44×10⁴ \| 0.0677 | 7.04 / 9.52 / 12.8 / 22.5 / 38.6 | 1.43 / 1.46 / 1.45 / 1.43 / 1.41 | NO | yes |
+| head sum, H_3 (first 3 coefficients exact, peak beyond) | 0.0263 \| 0.0159 | 0.0387 \| 0.0232 | 0.0559 \| 0.0336 | 0.0796 \| 0.048 | 0.112 \| 0.0677 | 1.48 / 1.47 / 1.44 / 1.42 / 1.41 | 1.43 / 1.46 / 1.45 / 1.43 / 1.41 | yes | yes |
+| head sum, H_e (first 16 exact, two-part tail) | 0.0263 \| 0.0159 | 0.0387 \| 0.0232 | 0.0558 \| 0.0336 | 0.0793 \| 0.048 | 0.111 \| 0.0677 | 1.48 / 1.47 / 1.44 / 1.42 / 1.4 | 1.43 / 1.46 / 1.45 / 1.43 / 1.41 | yes | yes |
+| whole sum, B9 + end + H_X | 0.136 \| 0.0159 | 1.29 \| 0.0232 | 16.5 \| 0.0336 | 373 \| 0.048 | 1.44×10⁴ \| 0.0677 | 7.01 / 9.52 / 12.8 / 22.5 / 38.6 | 1.43 / 1.46 / 1.45 / 1.43 / 1.41 | NO | yes |
+| whole sum, B9 + end + H_3 | 0.0263 \| 0.0159 | 0.0387 \| 0.0232 | 0.0559 \| 0.0336 | 0.0796 \| 0.048 | 0.112 \| 0.0677 | 1.47 / 1.47 / 1.44 / 1.42 / 1.41 | 1.43 / 1.46 / 1.45 / 1.43 / 1.41 | yes | yes |
+
+The whole Darboux sum in the unit is head-dominated (the tail part is divided by j₀ − 1 and is at most 2×10⁻⁴ of the
+head): 0.0111, 0.0159, 0.0232, 0.0336, 0.0480 and 0.0677 at ν = 3 to 13 for the truth.
+
+**The cancellation that sets the tuned constant.** From R_J → 0 (tuning), exact:  x_{ν,0} = −Σ_m E_{ν−m}x_{m,0} −
+Σ_{j≥0}ΔR_j/K_ν (`--head`, last table: |R_J/K| = 10⁻¹⁰ to 10⁻⁴⁴, the telescoping identity holds to 10⁻⁵⁵ and better).
+Its three terms, over X̄_{ν−2}:
+
+| ν | θ_ν measured | abs(sum E x_{m,0}) / Xbar | S_ν / Xbar, exact sum of abs(ΔR_j) (head + j >= j0, j < J) | bound of S_ν / Xbar (B9 + end + H_3) |
+|---|---|---|---|---|
+| 3 | 0.008576 | 0.0327 | 0.0334 | 0.05347 |
+| 5 | 0.008554 | 0.08414 | 0.0796 | 0.1313 |
+| 7 | 0.008561 | 0.1668 | 0.1626 | 0.271 |
+| 9 | 0.008562 | 0.3008 | 0.3023 | 0.5035 |
+| 11 | 0.008562 | 0.517 | 0.5278 | 0.8754 |
+| 13 | 0.008562 | 0.8577 | 0.8799 | 1.455 |
+
+|x_{ν,0}|/X̄_{ν−2} = θ_ν is 0.0085545, 0.0085607, 0.0085619, 0.0085622 and 0.0085623 at ν = 5 to 13, while |ΣE x_{m,0}|/X̄ is 0.084 to 0.86 and Σ|ΔR_j|/X̄ is within 1 to 3% of |R_0/K|/X̄: the increments are nearly in phase, so
+the Darboux sum does not cancel inside itself, and the tuned constant is the 1% residue of two terms 100 times larger at
+ν = 13, with the ratio growing by 1.66 per step.
+
+**The induction in ν that the pieces support, and where it stops.** Fix the tuned constants f_m and the peaks X_m for m
+≤ ν − 2. Then L2 to L5 and B9 bound every part of ΔR^{(ν)} (head by H₃ given x_{m,0..2}; j ≥ j₀ by B9 and L5), L6 turns
+the pointwise bounds of the orders ≤ ν − 2 into (E1), (E2) for the end terms of order ν, and the pointwise bound at
+order ν feeds L6 at order ν + 2. So **for every ν the increments are bounded by the lower orders' tuned constants and
+peaks, with nothing measured beyond them** (conditional on the model). What the step does not produce is f_ν and X_ν. A
+recursion that bounds them with absolute values, X_ν ≤ Σ|E_{ν−m}|X_m + Σ_{i≥0} S̄^{(ν)}_i (from the backward form
+x_{ν,l} = −ΣE x_{m,l} − T^ν_lΣ_{i≥l}ΔR_i/K), overestimates by the factor above: it cannot see a cancellation of 100 that
+grows 1.66 per step, and H_X/truth already grows 6.5 to 27 per step (the same loss). So estimates of this kind do not
+close the tuned constants; they are the open input for every ν.
+
+**Conjecture C (geometric tuned constants).** θ_ν = |x_{ν,0}|/|x_{ν−2,0}| converges, to θ_∞ = 0.0085624 (1/116.79; the
+series Σ f_mε^m would have radius 10.81 in ε), and |E_{ν−1}|/X̄_{ν−2} grows by a factor that falls toward 1. Given C,
+the parts of C₂(ν) in the unit are: rest and end falling like (absolute ratio ≈ 1.2 to 1.3×10⁻⁴ per step, §10.10.5)/θ_∞
+= 0.014 to 0.015, head growing like |E_{ν−1}|/X̄ (1.8 → 1.56 per step, ×(ν − 2)/ν for the ν in U), all below 4.36.
+**Numerical test, fixed before the run** (`forecast.md`, K = 17, J = 300): θ_15, θ_17 = 0.008562 ± 2×10⁻⁶ (forecast
+written as 0.008562); |E_{ν−1}|/X̄_{ν−2} = 0.77 and 1.15; head/U = 0.095 and 0.13. Result: these hit, to 2%; the fourth,
+|ΣE x_{m,0}|/X̄ = 2.3 at ν = 17, missed by 6% (2.16). At K = 17, J = 300 (`I361-sprite/open/`, 952 s): θ_15 = θ_17 =
+0.0085624 (θ_13 = 0.0085623), |E_{ν−1}|/X̄_{ν−2} = 0.783 and 1.165, the head over U is 0.0944 and 0.130 (per step 1.395
+and 1.379, from 0.0677 at ν = 13), and the whole-sum truth grows 1.39 and 1.38 per step. The bounds follow: rest (B9)
+×0.0128 and ×0.0131 per step, end bound ×0.0143 and ×0.0144, H₃ ×1.40 and ×1.40, H_X ×50 and ×56, so the verdict of the
+table above holds at ν = 15 and 17 numerically, with the same lemmas. At J = 300 the end-term envelope at ν = 17 has not
+settled (the maxima over l < 150 are 0.881 of those over l < 300, below the gate 0.9) and that row is flagged and not
+read; ν = 15 settles (0.910). Nothing here proves any of it: it is the same tables' trend, one and two steps further.
+
+**Open for every ν.** (1) The tuned constants f_m and the peaks X_m, so E_k, g^{(k)}_1, x_{m,0..2}: nothing here bounds
+them for ν ≥ 15, and the induction above does not produce them (Conjecture C is the statement that would). (2) The
+lemmas are proved for the model of §10.10.4 only: the first tuned order, real ω, the exact vanishing of the tuned
+multipliers. (3) The sups over j > 800 of the end bounds are read from probes (0.1%); the same sups of B9 are certified
+(§10.10.2). (4) ω is the physical value only.
+
+#### 10.12.7 Forecast scored, not covered, discrepancies
+
+**Forecast, scored** (`forecast.md`). Hits: the identity holds at every ν and each mutation fires (from ν = 5); A_j = 0
+to rounding (1.7×10⁻⁶¹ of the near lead at ν = 3, 2×10⁻⁴³ at ν = 11); C^end falls 0.011 to 0.014 per step (forecast
+0.003 to 0.05); H_X fails the unit from ν = 7 (forecast ×10 per step; measured 9.5, 13, 23, 39); H_e passes within 1.7
+of the truth (forecast within 3); the K = 17 numbers but one and its time, 952 s (forecast 15 to 40 min; 10.12.6).
+Misses: C^end in the late unit grows 540 to 870 per step, the forecast was about 25 (the weight ρ̄/ρ_∞ alone is 25 per
+step, §10.11.6; the rest of the factor comes from the unit and is not separated here); the head truth does not fall or
+stay flat per step (forecast 0.5 to 1.2): it grows by 1.41 to 1.46, because |E_{ν−1}|/X̄ grows by 1.56 to 1.8; the dump
+took 642 s (forecast 12 to 20 min); the identity came out at 3×10⁻⁴⁰ (forecast about 10⁻³⁸); in the list at ν ≥ 5
+neither N1 + M1 nor M3 leads: the de-mixing cross term M2 is the largest single term (exact, 1.1×10⁻¹⁰ against the
+list's 6.7×10⁻¹¹ at ν = 7) and M3 is the smallest, 0.2 to 0.04 of the list.
+
+**Not covered.** ν ≥ 15 (the stretch run is in 10.12.6); j > 800 beyond the probes; any ω but the physical one; the
+later orders (ψ term, log j powers, §10.9.6 item 3); a proof of (E1), (E2) for the order-ν input from anything but the
+lower orders (that is L6); the first three coefficients of the inputs as functions of f_m (the head needs them,
+10.12.5); the closure of f_ν and X_ν (Conjecture C).
+
+**Discrepancies.** (1) §10.9.6 item 2 and §10.11's (e) said the i = 1 near-end and de-mixing j⁻² terms are not bounded;
+here they are, under (E1), (E2), and those places now point to this section. (2) §11.5 said the head for tuned inputs
+"is not certified"; here the lemmas as they stand (L2 to L4) bound it but fail the unit by ×9.5 to ×39 per step, and the
+repair needs three exact coefficients per input. §11.5 now says so. (3) §10.11's "C₂(ν) falling ×0.012 per step" is the
+rest part alone. With the end terms it falls ×0.012 to ×0.014. The whole sum, with the head, grows by 1.4 per step in
+the unit (still below 4.36). (4) The 45-digit dump of §10.11 is too short for an identity at ν = 11, j = 200 (3×10⁻²³,
+from 45 digits times a cancellation of 10²²); this section uses 75-digit strings. No number of §10.11 is changed by it.
+
+#### Reproduce
+
+From `solver/proof/` with the venv (python-flint 0.9.0, mpmath 1.3.0), on the sprite (x86-64 Linux, `nice -n 10`). F is
+the dump of the first command (K = 13, J = 800, 642 s, 0.6 GB).
+
+```
+python3 route3_open.py --dump F 13 800                    # 11 min
+python3 route3_open.py --identity F                       # item 1; PASS (--mutate=drop_N4, drop_M2, dup_N3, rest_i1, drop_Ldem: exit 1)
+python3 route3_open.py --lemmas F                         # small numbers, Proposition D; PASS
+python3 route3_open.py --bound F                          # item 2; PASS (--mutate=eps_small, d_small, var_small, plant: exit 1)
+python3 route3_open.py --head F                           # item 3; PASS (--mutate=hsmall: exit 1)
+python3 route3_open.py --truth F                          # item 4; PASS
+python3 route3_open.py --verdict F --csv=data/route3_open.csv # item 5; PASS, and writes the table of parts
+python3 route3_open.py --planted                          # PASS (--mutate=nonu: exit 1)
+python3 route3_open.py --dump F17 17 300                  # 16 min; --head, --bound, --verdict on F17 give the K = 17 numbers
+```
+
+`--bound F17` exits 1 by its own gate: at ν = 17, J = 300 the envelope has not settled (0.881 of its maximum, gate 0.9),
+so that row is flagged, not read.
+
 ## 11. The head j < 2ν (#1015)
 
 Script `solver/proof/route3_head.py`, on `route3_cancel.py`'s exact recursion (`dr_builder`) and §10's lemmas. The
@@ -2019,7 +2509,8 @@ The same limits as §10.5 items 2 to 4 apply:
 Under (H1), B7's convolution and de-mixing parts hold with |p| replaced by X̄_μ, but its ψ term (μ = ν) does not. That
 term uses ψ(α_ν + j + 1) − ψ(α_ν + j) = 1/(α_ν + j), which holds only when the input's ratio X_j/T^ν_j is constant
 (the review, §7). The head needs no cancellation, so (H2) is not used, but the head for tuned inputs is not certified
-either.
+either. §10.12.5 bounds it: by the lemmas as they stand, which fail the unit of (H2′), and with three exact
+coefficients per input, which pass.
 
 ### 11.6 Reproduce
 
