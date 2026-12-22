@@ -1,0 +1,2 @@
+M,ustar,Z,z0,rtol,frtol,mode,actual_sum,x_sum,f,eta,theta,ln_n_close,dominates_all,min_slack,ends
+1,0.00850084,0.00889827,0.002,1e-08,1e-11,sup_cert,166.886,5003.48,29.9814,3074.09,4655.85,17.8629,True,1.033,4
