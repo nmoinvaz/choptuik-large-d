@@ -1019,6 +1019,235 @@ python3 route3_split.py 7 800 --fit=phys --dps=130                  # the parts 
 python3 route3_split.py --mechanism=F                               # the tables above, from a dump
 ```
 
+### 10.9 The 1/j identity of the tuned increments (#361)
+
+Script `solver/proof/route3_partner.py`. Written 2026-12-22 for issue #361. Status words as in AGENTS.md.
+
+**Verdict.** Part (a) of §10.8 holds for every odd ν ≥ 3, as an identity between power series, under two hypotheses on the
+inputs' late orders, (A) and (B) below. The coefficient of ρ_j/j in the increment is i(1 − κ)ω q_ν for inputs whose late
+family is κ, and it is 0 for κ = 1. Its pieces are not zero one at a time: the explicit part carries −(ν − 3)/8 times
+the input's late amplitude, exactly, and the outside carries +(ν − 3)/8. The late family κ = 1 follows by induction on ν
+from the same lemma.
+
+| claim | status |
+|---|---|
+| the identity, given the closed forms of 10.9.2 and the tuning relation (10.9.3, step 3) | *proved* by hand, in full |
+| the identity at ν = 3 to 11, with f_m symbolic | *checked symbolically* (sympy; four mutations fail) |
+| the closed forms against the real tables, ν = 3 to 11, with the 1/j correction fitted | *numerical evidence* |
+| the closed forms of 10.9.2 themselves (the terms O(j⁻²), the near-end and de-mixing asymptotics) | *proved* by hand, *conditional* on (A) and (B) |
+| (B) for the lapses of order ≥ 4 and for the tuned inputs' own Ss | a hypothesis: **a gap**; it is *numerical evidence* at ν ≤ 11 |
+| κ = 1 for every tuned input, by induction on ν | *proved* by hand, *conditional* on (A) at the base and (B) at every ν′ ≤ ν |
+
+#### 10.9.1 The lemma
+
+Notation of §1 and §10.8. The target is harmonic ν (odd, ≥ 3) at its first tuned order ν, T = T^ν, K = K_ν. The inputs are
+the top-degree tables x_m = d^(m)[m], s_m = s^(m)[m], m = 1, 3, …, ν − 2 (x_1 = d₀T^1, d₀ = −i, s_1 = (2l + 1 + iω)x_1),
+and for every even k ≤ ν − 1 the top-degree lapse g^(k)_i = g^(k)[k]_i with its first coefficient g^(k)_1 = F²^(k)[k]/2
+(from `pass_even`: g_1 = e_1/2, e_1 = D_0/4, D_0 = 4F²). With P_k = F²^(k)[k]/(ikω) and E_k = E^(k)[k] of `theta_series`,
+
+```math
+kE_k=-\sum_{m=2,4,\dots}^{k} mP_mE_{k-m},\qquad E_0=1 .
+```
+
+There is no ψ term: it multiplies the order-(ν − 2n) table in harmonic ν, which is empty. The increment is
+ΔR_j/K = −b_j/T_{j+1} + Σ_m E_{ν−m}(x_{m,j+1}/T_{j+1} − x_{m,j}/T_j), b_j = c_jSs_j + Sd_{j+1} (§1, D_entire.md §6.1).
+Write ρ_j = T^1_j/T^ν_j. Then |ρ_j| tends to a positive limit and ρ_{j+1}/ρ_j = a^1_j/a^ν_j = 1 + O(1/j) (B1, B2).
+
+**Hypotheses.**
+
+- **(A) late form of the inputs, one family.** For odd m ≤ ν − 2, x_{m,l} = T^1_l u_m(l) with u_m(l) = q_m + O(1/l) and
+  u_m(l + 1) − u_m(l) = O(l⁻²), and s_{m,l} = (2l + 1 + imω)x_{m,l} + O(|T^1_l|).
+- **(B) the rest is small.** Call the i = 1 terms of both convolutions (Ss_j, Sd_{j+1}, every channel k) the *near end*, and
+  the E-terms the *de-mixing*. Then the other terms, the i ≥ 2 near end, the far end and the interior of every channel,
+  together are O(j⁻²) (times ρ), and the i ≥ 2 part of Ss_{m,l} of every input is O(|T^1_l|).
+
+(B) is proved for the one-step class (B3 to B5 of §10.1, whose triples have the factors x_1 and X). For the other channels
+(lapses g^(k), k ≥ 4, and the nested lapses) it is assumed.
+
+**Lemma.** Under (A) and (B), ΔR_j/K = C_1 ρ_j/j + O(j⁻²) with
+
+```math
+C_1 = i\omega\sum_{m=1,3,\dots}^{\nu-2} q_m\big[-kP_k + (1-\nu)E_k\big]_{k=\nu-m},
+```
+
+and if the q_m obey the tuning relation Σ_{m ≤ ν′} E_{ν′−m} q_m = 0 for every odd ν′ with 3 ≤ ν′ ≤ ν − 2, then C_1 = 0,
+so |ΔR_j/K| = O(j⁻²). For a model whose inputs are all of one family κ and obey the same relation, C_1 = iω Σ_m q_m[−kP_k +
+(κ − ν)E_k] = iω(1 − κ) q_ν, where q_ν := −Σ_{m ≤ ν−2} E_{ν−m} q_m.
+
+#### 10.9.2 The 1/j coefficient of each term
+
+All as coefficients of ρ_j/j, per input x_m with k = ν − m.
+
+| term | coefficient | where |
+|---|---|---|
+| near end i = 1, Ss and Sd, channel k | −2 g^(k)_1 q_m = −iωkP_k q_m | step 1 |
+| near end i = 2, both convolutions | 0 | g^(k)_2 s_{m,j−2}/T_{j+1} = O(j⁻²) |
+| far end: the outer terms l = 0, j of g_{j+1}, and i near j | 0 | (B) |
+| interior, i ≥ 3 | 0 | (B), B3 to B5 for the class |
+| nested lapse g^(k′) * e^(k″) | 0: its g_1 is 0, since e_0 = 0 and g_0^(k′) = 0 | `pass_even` |
+| class A (k = 2, input X = x_{ν−2}) | −2iωP_2 q_X | |
+| class B (k = ν − 1, the pair part, input x_1) | −2F_1 f_{ν−2} q_1 | g_1^pair = F_1 f_{ν−2} |
+| channels k = 4 … ν − 3 | −iωkP_k q_{ν−k} | |
+| non-class lapse of k = ν − 1 | −(iω(ν − 1)P_{ν−1} − 2F_1 f_{ν−2}) q_1 | its pairs k′ = 3 … ν − 4 |
+| de-mixing E_k | iω(1 − ν) E_k q_m | step 2 |
+| E_2 q_X and E^cl q_1, E^cl = −2F_1 f_{ν−2}/(i(ν − 1)ω) | iω(1 − ν)(E_2 q_X + E^cl q_1) | |
+| the other de-mixing terms | iω(1 − ν)(Σ_{m=3}^{ν−4} E_{ν−m} q_m + (E_{ν−1} − E^cl) q_1) | |
+
+Here F_1 = −i/2, f_m = F^(m)[m] = x_{m,0}/2 (m ≥ 3), and q_1 = 2F_1 = −i. The sum of the first three groups is the
+explicit part of §10.8, and the rest is its outside. In closed form the explicit part is C_1^expl = iω(ν − 3)P_2 q_X, since
+the two class-B lines cancel. With iωP_2 = F_1²/2 = −1/8 it is −(ν − 3)/8 · q_X, which is §10.8's (3 − ν)/8, now exact. The
+outside carries the opposite, +(ν − 3)/8 · q_X, since C_1 = 0.
+
+#### 10.9.3 The proof
+
+*Step 1, the near end.* c_j = (2j + 2 + iνω)/(4(j + 1)) = ½ + O(1/j). By (A), s_{m,j−1} = (2j − 1 + imω)x_{m,j−1} + O(|T^1_{j−1}|)
+= 2jT^1_{j−1}(q_m + O(1/j)), and T^1_{j−1} = T^1_j/a^1_{j−1} with a^1_{j−1} = j + O(1). So c_j s_{m,j−1} = T^1_j(q_m + O(1/j)),
+and x_{m,j} = T^1_j(q_m + O(1/j)). With T_{j+1} = a^ν_j T_j and a^ν_j = j + O(1), the i = 1 terms of channel k are
+−2g^(k)_1 q_m ρ_j/j + O(j⁻²).
+
+*Step 2, the de-mixing.* x_{m,l}/T_l = ρ_l u_m(l). So x_{m,j+1}/T_{j+1} − x_{m,j}/T_j = (ρ_{j+1} − ρ_j)u_m(j+1) +
+ρ_j(u_m(j + 1) − u_m(j)) = ρ_j (a^1_j − a^ν_j)/a^ν_j · (q_m + O(1/j)) + O(j⁻²). Since a^κ_j = (j + α_κ)(j + β_κ)/(j + 1) and
+α_κ + β_κ = 3/2 + iκω, a^1_j − a^ν_j = iω(1 − ν) + O(1/j). So the de-mixing of input m is iω(1 − ν)E_k q_m ρ_j/j + O(j⁻²).
+
+*Step 3, the tuning relation.* For a tuned ν′ ≥ 3, R_j → 0, and R_j/K_{ν′} = (x_{ν′,j} + Σ_{m<ν′} E_{ν′−m} x_{m,j})/T^{ν′}_j.
+Dividing by ρ^{(ν′)}_j = T^1_j/T^{ν′}_j (bounded and bounded away from 0) and using (A) for x_{ν′} too, which 10.9.4 shows by
+induction, the limit gives q_{ν′} + Σ_{m<ν′} E_{ν′−m} q_m = 0. (This is how the amplitude of a tuned input is fixed by the
+lower ones.) Define
+the series P(ε) = Σ P_kε^k, E(ε) = Σ E_kε^k, Q(ε) = Σ q_mε^m, in ε, k even, m odd, with q_1 = −i and q_ν := −Σ_{m<ν} E_{ν−m} q_m.
+
+- (i) E = e^{−P}. The coefficient of ε^k in εE′ is kE_k, and in εP′E it is Σ mP_mE_{k−m}. So εE′ = −εP′E with E_0 = 1.
+- (ii) QE = q_1 ε. The coefficient of ε^ν, ν odd ≥ 3, is Σ_{m≤ν} E_{ν−m}q_m = 0 by the definition of q_ν, and that of ε is q_1.
+  Even coefficients vanish by parity. So Q = q_1 ε G with G = e^P = Σ G_nε^n, and q_ν = q_1 G_{ν−1}.
+- (iii) The sum. For κ = 1 write C_1/(iω) = −Σ_{m≤ν−2} q_m kP_k + (1 − ν)Σ_{m≤ν−2} q_m E_k. The first is −[ε^ν](Q·εP′),
+  and Q·εP′ = q_1 ε² P′ e^P = q_1 ε² G′, whose ε^ν coefficient is q_1(ν − 1)G_{ν−1} = (ν − 1)q_ν. The second sum is
+  [ε^ν](QE) − q_νE_0 = −q_ν. So C_1/(iω) = −(ν − 1)q_ν + (ν − 1)q_ν = 0. With κ in place of 1 the second sum carries
+  (κ − ν) in place of (1 − ν), and C_1 = iω(1 − κ)q_ν. ∎
+
+The structural reason is the one the task named. The lapse's first coefficient is the harmonic-weighted P (g_1 = (ikω/2)P_k),
+the de-mixing is the same P through e^{−P}, and the partner of Q·εP′ is a total derivative, ε²(e^P)′, of the series that the
+tuning makes equal to q_1ε/E. The shift by one in ε² against ε is the 1 in (1 − κ), so the families κ = 1 and only they cancel.
+
+*A check by hand at ν = 5.* P_2 = F_1²/(2iω) = i/(8ω), E_2 = −P_2, q_1 = −i, q_3 = −E_2q_1 = 1/(8ω). P_4 is the pair part
+alone, so E_4 − E^cl = P_2²/2. The explicit part is iω(5 − 3)P_2 q_3 = −q_3/4 (the class-B lines cancel). The outside is the
+non-class de-mixing alone, iω(1 − 5)(P_2²/2)q_1 = −2iωP_2² q_1 = i q_1/(32ω) = 1/(32ω) = q_3/4. They sum to 0.
+
+#### 10.9.4 The late family of the tuned inputs
+
+**Proposition.** Assume (B) for every odd ν′ with 3 ≤ ν′ ≤ ν and that the tuned multipliers vanish: R^{(ν′)}_j → 0. Then (A)
+holds for x_{ν′} with κ = 1 and q_{ν′} = −Σ_{m<ν′} E_{ν′−m} q_m, for every odd ν′ ≤ ν.
+
+*Proof.* By induction on ν′. Base: x_1 = d₀T^1, so u_1 = d₀ and s_1 = (2l + 1 + iω)x_1 exactly. Step: (A) holds for m < ν′ by
+the induction hypothesis, so the lemma gives |ΔR^{(ν′)}_j/K| = O(j⁻²), and R^{(ν′)}_j/K = −Σ_{i≥j} ΔR_i/K = O(1/j) because
+R_j → 0 (the sum converges). From R/K = (x_{ν′,j} + Σ E x_{m,j})/T^{ν′}_j,
+
+```math
+u_{\nu'}(j) = \frac{x_{\nu',j}}{T^1_j} = -\sum_{m<\nu'} E_{\nu'-m}\,u_m(j) + \frac{R_j/K}{\rho_j} .
+```
+
+The last term is O(1/j), so u_{ν′} → q_{ν′} = −Σ E q. Its difference is (ΔR_j/K)/ρ_{j+1} + (R_j/K)(1/ρ_{j+1} − 1/ρ_j) = O(j⁻²)
++ O(1/j)·O(1/j). So u_{ν′}(j + 1) − u_{ν′}(j) = O(j⁻²). Finally s_{ν′,l} = (2l + 1 + iν′ω)x_{ν′,l} − Ss_{ν′,l} with Ss =
+O(|T^1_l|) by (B). ∎
+
+Why the induction works: a tuned harmonic's own family ν′ cannot be present at amplitude above O(1/j), since R_j → 0
+removes it (|T^{ν′}_j/T^1_j| is bounded and bounded away from 0, so one family cannot hide behind another), and what is left of
+x_{ν′} is minus the de-mixing of lower harmonics, which are family 1 by induction. The same argument with a family κ ≠ 1
+and no source gives Q^{(κ)}E = 0, hence Q^{(κ)} = 0: no other family can be present at leading order. This is
+the reading of §5 item 1 turned into a statement, and it reproduces the measured q_m (below).
+
+The assumptions, all of them: (1) (A) at the base, which holds exactly; (2) (B) at every ν′ ≤ ν; (3) the multipliers of the
+tuned harmonics vanish exactly. The tuned f of the runs carries a fit error (at most 5×10⁻²⁹ of f, §10.7), which leaves a
+Kummer input of the harmonic's own family, of that size. (4) The convergence of Σ ΔR_i, which is the lemma with (B). (5) Real
+ω (|ρ| bounded away from 0 and ∞, B2). Nothing else.
+
+#### 10.9.5 The checks
+
+`python3 route3_partner.py --symbolic 11` (11 s). sympy, with f_1, f_3, …, f_9 and ω symbols. For each ν = 3 to 11 it
+forms the closed forms of 10.9.2 with E and q from their recursions and finds:
+
+- the total C_1 is 0;
+- the explicit part is iω(ν − 3)P_2 q_X;
+- with κ symbolic, C_1(κ) = iω(1 − κ)q_ν;
+- q_ν = q_1[ε^{ν−1}]e^P.
+
+Exit 0. The mutations make it fail, exit 1 each: `near` (−2g_1 × 3/2), `demix` (E × 3/2), `chan` (the channels
+dropped; it fails from ν = 7, where the first channel appears), `kappa` (κ = 3 in the de-mixing).
+
+`python3 route3_partner.py --dump F` reads a `route3_split.py --dump=F` file. f_m is x_{m,0}/2 of the dump, with no fit.
+It compares R^P_j = jP_j/(X_j/T^ν_j) with C_1^P/q_X. The limit R_∞ is from a 3-point exact solve of R(j) = R_∞ + r_1/j + r_2/j²
+(mpmath) at j = J/4, J/2, J − 2, and R(j₂), R(j₃) are printed so that the two j can be compared. The rules were written into
+the docstring before the dumps were read: pass at |R_∞ − predicted| ≤ 0.01 S_ν, S_ν = max((ν − 3)/8, 1/8), and at 10⁻³
+for the late amplitudes. All pass.
+
+| dump | rows | worst \|R_∞ − predicted\|/S_ν | worst relative error of q_m | mutations (near, demix, chan, kappa) |
+|---|---|---|---|---|
+| K = 7, J = 800 | 21 | 1.09×10⁻⁴ | 2.75×10⁻⁶ | exit 1 each |
+| K = 9, J = 800 | 28 | 2.76×10⁻⁴ | 4.72×10⁻⁶ | |
+| K = 11, J = 800 | 20 | 4.4×10⁻⁴ | 5.72×10⁻⁶ | |
+| K = 11, J = 1600 | 20 | 5.53×10⁻⁵ | 6.32×10⁻⁷ | exit 1 each (6 to 14 rows fail) |
+
+The K = 7 and K = 9 dumps carry the outside's components. R_∞ of each group against the closed form (C_1^P/q_X):
+
+| ν | group | predicted | R_∞ | R(j₂) | R(j₃) |
+|---|---|---|---|---|---|
+| 5 | explicit | −0.25 | −0.25 − 1.4×10⁻⁵i | −0.24981 + 0.011941i | −0.25002 + 0.0059862i |
+| 5 | outside = de-mixing | 0.25 | 0.25 + 6×10⁻⁶i | 0.25056 − 0.0076i | 0.25033 − 0.0038i |
+| 7 | channel k = 4 | 0.12189 − 0.18369i | 0.12192 − 0.1837i | 0.10953 − 0.18454i | 0.11568 − 0.18426i |
+| 7 | non-class lapse | −0.02174 − 0.019047i | −0.021746 − 0.019049i | −0.020001 − 0.016573i | −0.020884 − 0.017778i |
+| 7 | de-mixing | 0.39985 + 0.20274i | 0.39982 + 0.20279i | 0.41304 + 0.17859i | 0.40674 + 0.1908i |
+| 9 | channels k = 4, 6 | 0.14659 − 0.34056i | 0.14665 − 0.34061i | 0.1211 − 0.33584i | 0.13366 − 0.33854i |
+| 9 | non-class lapse | −0.029114 + 0.0025568i | −0.029126 + 0.0025677i | −0.024647 + 0.0033924i | −0.026846 + 0.0030414i |
+| 9 | de-mixing | 0.63253 + 0.338i | 0.63247 + 0.3382i | 0.65615 + 0.28464i | 0.64522 + 0.3116i |
+
+(ν = 5 and 7 from the K = 7 run at J = 800, j = 400, 798; ν = 9 from the K = 9 run at J = 800.) The raw R(j) is off by
+about r_1/j, with |r_1| from 0.5 to 33 over the groups and ν, which halves from j₂ to j₃. The total and the interior extrapolate
+to 0: |R_∞| of the total is at most 1.4×10⁻⁴ at J = 800 and 1.8×10⁻⁵ at J = 1600, and of the interior at most 2.7×10⁻⁵ and
+3.3×10⁻⁶ (S_ν ≥ 0.125). The values in §10.8 (0.2503; 0.41 + 0.19i, 0.12 − 0.18i, −0.02 − 0.02i) are R(j₃) of this table, so
+they are the closed forms' values up to the 1/j correction.
+
+Each number is one computed value: a prediction from the dump's own f_m, or the exact solve of three values. Nothing here
+is an error bar. The ± bars of the pass rules are bars on |R_∞ − predicted|, an estimator range of the extrapolation, not an
+enclosure.
+
+#### 10.9.6 What remains of (H2′)
+
+The identity (a) is done, for every ν, given (A) and (B). What remains:
+
+1. **(B), beyond the one-step class.** The interior, far end and i ≥ 2 near end of the channels k ≥ 4, of the nested lapses
+   and of the non-class pairs of the lapse k = ν − 1 are O(j⁻²) only by assumption. It has the same form as (H1), now for
+   the lapses g^(k), k ≥ 4, which are products of three or more sequences. The data are consistent: the interior part
+   extrapolates to 0 (≤ 2.7×10⁻⁵), the channels and the non-class lapse match their i = 1 closed forms to 3×10⁻⁴ S_ν, and
+   the whole sum is O(j⁻²). No proof of (B) is given. It needs the log-convexity grouping of B5 for products of r ≥ 3 factors.
+2. **(b), the j⁻² remainder with a ν-uniform constant.** After the lemma the increment is ρ_j (C_2/j² + …). C_2 collects the
+   i = 2 near end, the far end, the 1/j corrections of u_m (q′_m, which the tuning relation also fixes order by order), and
+   the interior. Its ν growth is the question of (H2′). §10.8's measured late constant, 2.6 to 3.2×10⁻⁶ over ν = 5 to 11, is
+   bounded. A proof of a ν-uniform bound is not attempted here.
+3. The first tuned order only. At later orders the ψ term and the log j powers of D_entire.md §6.6 enter, and the late
+   families carry powers of log j, so (A) is not the right form.
+4. The head j < 2ν, and ν > 11 for the numbers. The lemma and the proposition do not use a bound on ν.
+
+The cheaper statement that the lemma supports is §10.8's: the explicit and outside parts together are O(j⁻²) with a
+constant bounded by the j⁻² terms of the same list, so that part (b) is the only open piece of (H2′), conditional on (B).
+
+#### Discrepancies
+
+1. §5 item 1 ("My reading, not checked") is now checked: the one-step pairing leaves (κ − λ)/8 · X_j/(jT_j) per class, and
+   the other terms carry the partner exactly. The sentence there is not edited.
+2. §10.8, last paragraph of "What a proof of (H2′) would have to bound": "Part (a) needs the late families of the tuned
+   inputs, which is the open (H1) side." It no longer is, given (B): 10.9.4. The sentence is not edited.
+
+#### Reproduce
+
+From `solver/proof/` with the venv, on the sprite (x86-64 Linux, `nice -n 10`). The dumps are those of `route3_split.py
+… --dump=F` (K = 7 and 9 at J = 800 with the components, K = 11 at J = 800 and 1600), in the raw-data repository.
+
+```
+python3 route3_partner.py --symbolic 11                 # 11 s; PASS, exit 0
+python3 route3_partner.py --symbolic 11 --mutate=near   # FAIL, exit 1 (also demix, chan, kappa)
+python3 route3_partner.py --dump dump_K7_J800.json      # < 1 s; PASS, exit 0
+python3 route3_partner.py --dump dump_K11_J1600.json    # PASS, exit 0
+python3 route3_partner.py --dump dump_K11_J1600.json --mutate=kappa   # FAIL, exit 1 (also near, demix, chan)
+```
+
 ## 11. The head j < 2ν (#1015)
 
 Script `solver/proof/route3_head.py`, on `route3_cancel.py`'s exact recursion (`dr_builder`) and §10's lemmas. The
