@@ -17,7 +17,7 @@ raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of t
                             --cells=cells.csv [--need=list.txt] [--depth=3] [--clear=60] [--zero_max=170]
                             [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds] [--expect=n] [--mutate=noplant]
     python3 third_zero.py points --grid=D/T_grid.jsonl [--grid=...] --list=list.txt --out=D/T_grid.jsonl --dir=D/pts
-                            [--procs=4] [tune options]
+                            [--procs=4] [--ordered] [tune options]
         tunes the points of the list (A,w per line) each from the nearest valued point; appends records to --out
         r1's phase on every cell of the grids (several grids may overlap: the later one's point wins), one CSV row per
         point (A, w, evals, seconds, r1, phase) and per cell: winding W of r1's phase around its boundary and the largest
@@ -115,10 +115,9 @@ def cells(argv):
         if cl == "REFINE" and lev < depth:
             xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
             mids = [(R(xm), R(y0)), (R(x1), R(ym)), (R(xm), R(y1)), (R(x0), R(ym)), (R(xm), R(ym))]
-            miss = [k for k in mids if k not in val and why.get(k) is None]
-            if miss or any(k in why for k in mids):
+            if not any(k in val for k in mids):
                 need.update(k for k in mids if k not in val)
-                leaves.append((x0, x1, y0, y1, lev, wd, round(s, 1), "REFINE", "midpoints " + ("missing" if miss else "invalid")))
+                leaves.append((x0, x1, y0, y1, lev, wd, round(s, 1), "REFINE", "no midpoint valued"))
                 return
             for (p0, p1) in ((x0, xm), (xm, x1)):
                 for (q0, q1) in ((y0, ym), (ym, y1)):
@@ -194,7 +193,8 @@ def points(argv):
     print(f"{len(pend)} points to tune, procs {procs}", flush=True)
     while pend or running:
         while pend and len(running) < procs:
-            k = min(pend, key=lambda k: (lambda q: ((q[0] - k[0]) / scale[0]) ** 2 + ((q[1] - k[1]) / scale[1]) ** 2)(src(k)))
+            k = pend[0] if "ordered" in o else min(
+                pend, key=lambda k: (lambda q: ((q[0] - k[0]) / scale[0]) ** 2 + ((q[1] - k[1]) / scale[1]) ** 2)(src(k)))
             pend.remove(k)
             q = src(k)
             if q is None:
