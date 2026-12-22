@@ -1030,6 +1030,33 @@ def chk_gauge(sts):
           "; ".join("D %g: n<c_x(1)> %.4f, n max c_x(1) %.4f, bound n 2 max m_h^2 %.4f" % r for r in rows))
 
 
+
+def print_sizes():
+    """the size of a certificate's finite part: unknowns, the precision a dense interval inverse needs (log2 kappa + 30 bits,
+    rounded up to a multiple of 64) and its memory (48 + 8 limbs + 16 bytes an entry above 128 bits). The kappas are
+    quoted from the notes named; the D 250 and RT rows are extrapolations, marked."""
+    import math
+    entry = lambda bits: 48 if bits <= 128 else 48 + 8 * (-(-bits // 64)) + 16
+    bits_for = lambda kap: 64 * math.ceil((math.log2(kap) + 30) / 64)
+    piv100, piv200 = 6.9e19, 5e39                      # LU pivot ratios of the pinned chain, RT_FORMULATION.md section 4
+    slope = math.log(piv200 / piv100) / 100.0
+    rows = []
+    rows.append(("form S, D 60: M 32, K 5", 577, 1.7e31, "measured, form A at D 60, M 32, k > 13 frozen (T76)"))
+    rows.append(("form S, D 250: M 32, K 5", 577, piv200 * math.exp(slope * 50), "extrapolated from the pivot ratios at D 100, 200"))
+    rows.append(("two-series join, D 250 to 1000: M 32", 97, piv200 * math.exp(slope * 50), "same kappa, not measured for this layout"))
+    rows.append(("two-series join: M 48", 145, piv200 * math.exp(slope * 50), "same"))
+    kap41 = 7.4e16                                      # 32 x 41 at D 60, kappa after the first step (not a grid that holds Delta)
+    for D in (60, 250):
+        p = 10.2 + 1.4 * (D - 10)
+        kap = kap41 * (101.0 / 41.0) ** p
+        rows.append(("RT 32 x 101, D %d" % D, 11425, kap, "extrapolated: sigma_min ~ N^-p, p = 10.2 + 1.4 (D - 10), from 32 x 41; D 250: grid unknown, L a lower bound"))
+    print("\n  sizes of a certificate's finite part (unknowns L, kappa, bits, bytes an entry, one dense L x L matrix):")
+    for name, L, kap, src in rows:
+        b = bits_for(kap)
+        print("  %-40s L %6d  kappa %.1e  bits %4d  %3d B/entry  %9.3f GB  [%s]" % (name, L, kap, b, entry(b), L * L * entry(b) / 1e9, src))
+    return rows
+
+
 def part_map():
     pat = OPT.get("states", os.path.expanduser("~/states/release_ls_h*_D*.0000.npz"))
     Ds = [float(d) for d in OPT.get("Ds", "250,1000,4000,32000").split(",")]
@@ -1051,6 +1078,7 @@ def part_map():
         print("  D %-8g M %-3d L %-5d kfreeze %-3s delta_gain %.3e  F %.2e  full_F %.2e" % (
             st["D"], st["M"], 3 * st["M"] * (len(st["nodes"]) + 1) + 1, st["kfreeze"], st["gain"] or float("nan"), st["F"] or float("nan"), st["fullF"] or float("nan")))
     model = chk_memory()
+    print_sizes()
     print("\n%d checks, %d failed%s" % (len(ROWS), len(FAILS), (": " + ", ".join(FAILS)) if FAILS else ""))
     return 1 if FAILS else 0
 
