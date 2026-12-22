@@ -75,6 +75,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [NUMERICS_REVIEW.md](NUMERICS_REVIEW.md) | Independent review of the numerics behind Δ∞ |
 | [OCTO_DOUBLE.md](OCTO_DOUBLE.md) | The Taylor series in octo-double (2026-11-06) |
 | [P2_remaining.md](P2_remaining.md) | P2's remaining items: a review plan, and Lemma J's θ₀ checked independently |
+| [P6_REVIEW_93.md](P6_REVIEW_93.md) | Review of the draft reduction in P6_scope.md §9.3 (#365) |
 | [P6_route3.md](P6_route3.md) | P6 route 3: are Lemma W's O(1/j) cancellations identities in ν? |
 | [P6_route3_review.md](P6_route3_review.md) | P6 route 3: an independent review of the tail bound (#990) and the head (#1015) |
 | [P6_scope.md](P6_scope.md) | P6 scoping note: uniformity in the number of harmonics |

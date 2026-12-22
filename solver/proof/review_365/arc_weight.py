@@ -39,8 +39,8 @@ def main():
     ap.add_argument("--mutate", default="")
     a = ap.parse_args()
     k = 1 if a.mutate == "label" else 2
-    xi = lambda r, beta: r * mp.e ** (1j * beta)
-    fast = lambda r, beta: abs(mp.e ** (-1 / (2 * xi(r, beta) ** 2)))
+    xi = lambda r, beta: r * mp.exp(1j * beta)
+    fast = lambda r, beta: abs(mp.exp(-1 / (2 * xi(r, beta) ** 2)))
 
     # 1. anti-Stokes line: |e^{-1/(2u)}| = 1 for u = xi^2 = |u| e^{2 i beta}; root of cos(2 beta)
     beta_as = mp.findroot(lambda b: mp.re(1 / xi(1, b) ** 2), mp.mpf("0.7"))
