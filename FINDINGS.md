@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 471 result · 70 negative · 97 correction · 7 retraction · 41 superseded
+58 discovery · 472 result · 70 negative · 97 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f828"></a>F828 | 2026-12-22 | gamma at large D from form S's stored states, 15 readings at D 250-4000: 1/gamma = 2 + 3.0324521676/n - 34.3813/n^2 + ..., n = D - 2, and the free limit lies within 1e-22 of 2 (four fits agree to 2.6e-23). So gamma(infinity) = 1/2 to about 3e-23, a spread over fits in powers of 1/n; a log(n)/n^2 term is below 1e-14. The 10 tabled forecasts held; a first one at D 2000 missed, at 1.2 bars. | numerical evidence | gamma | [#1323](https://github.com/nmoinvaz/choptuik-large-d/issues/1323) |
 | <a id="f827"></a>F827 | 2026-12-22 | Form P (57 terms) misses the ten lowest rows of Delta(D) by 19.5 predictive sigma; the same form with 65 terms holds all 1596 rows within 1.6 sigma. It does not fix Delta(3) (-44.1 to 2.32 over 16 fits) or the exponent at D = 3. At six walk points solved later (D 3.0069 to 3.0066) it misses by 9e-11 to 1.5e-9, 1.1 to 1.9 times its quoted spread. | numerical evidence | low D | [#1206](https://github.com/nmoinvaz/choptuik-large-d/issues/1206) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f826"></a>F826 | 2026-12-22 | Route 3: the 1/j part of a tuned increment cancels exactly at every odd nu >= 3. For inputs of late family kappa its coefficient is i(1 - kappa) omega q_nu, a total derivative of the series the tuning fixes, so it is 0 at kappa = 1; that family follows by induction. Conditional on (B): the other terms are O(1/j^2), proved only in the one-step class. | conditional | inner problem | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f825"></a>F825 | 2026-12-22 | Route 3, tuned increments split at (nu, nu), nu = 5 to 11, j to 1600: the one-step class's explicit part is not O(1/j^2). j times it tends to (3 - nu)/8 X_j/T_j (4 digits), and the terms outside the class cancel that. So (H2') fails for the class alone and C_2 does not exist. Every tuned harmonic's late orders follow family 1, not mu - 2 (two codes). A proof must bound the two parts together. | numerical evidence | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
