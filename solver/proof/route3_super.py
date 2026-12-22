@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""P6 route 3: the plain majorant for every order nu, a super-solution and the late level (notes/P6_route3.md section 10.15, #361).
+
+WHAT IT CHECKS (and what it does not).  Everything is about the plain majorant X_nu(l) of 10.14.3 (Lemma M), which is conditional on H1 (the late level).
+It does NOT prove the majorant's per-step ratio for every nu, and it does NOT prove H1 above nu = 17.  It certifies a finite range and shows where the
+infinite range would have to be closed.
+
+MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless the mode says float)
+    --referee DUMP     the referee checks of Lemma P and Lemma M on a route3_open dump (float64 on 75-digit tables; acb for the recursion):
+                       (a) x_{l+1} = a^nu_l x_l - b_l with b built from the DUMPED g and s (no E term), defect <= 1e-60, nu = 3..K, l < 120;
+                       (b) the dump's g and s equal the recursions of 10.10.1 (route3_late.true_tables), defect <= 1e-60;
+                       (c) the self-contained majorant (float, L0 = 25) dominates |x_{nu,l}| for every l < 25, nu <= K.
+                       --mutate=flip_b (b of the wrong sign) and --mutate=drop_k2 (the k = 2 channel left out of the majorant) exit 1.
+    --table N          arb majorant from x_1 alone to nu = N (L0 = 25): per-step upper bound sup over nu = 21..N against the bar r_max^2 = 0.0373.
+                       --mutate=level_big (every level X_b taken 1e30 times larger) and --mutate=grow (seed amplitude A with A^2 chosen so the
+                       table grows at 0.04 per step) exit 1.
+    --template N0 N1 Q P INFL
+                       arb: the template X_m(l) <= x_{N0} Q^((m-N0)/2) (N0/m)^P u_l m^(2l)  (m > N0, u_l the sup over the exact table nu = 61..N0 of
+                       X_m(l)/(x_m m^(2l)) times INFL) closes for every odd nu in (N0, N1]: the majorant of order nu built from the exact table and
+                       the templates below nu, with the late level X_b t_{L0} := template(L0), is at most template(l) for every l < L0.  Finite range
+                       only.  --mutate=q_low (Q = 0.009, below the majorant's own rate 0.00923) and --mutate=grow exit 1.
+    --h1scan DUMP N L0...
+                       float: the H1 level that moves X_nu(0) by 1 percent (Ymax = 0.01 X_nu(0)[no boundary] t_{L0}/prod|a|, in units of t_{L0}),
+                       against the fixed-point level X_b and, for nu <= K, the true |x_{nu,L0}|/t_{L0} of the dump.  Gate: the true value is at most
+                       Ymax for every nu <= K and every L0 given.  --mutate=level_big (level 1e30 X_b against Ymax) exits 1.
+Exit 0 when the mode passes, 1 when a gate fails.
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import numpy as np                                                     # noqa: E402
+from flint import acb, arb, ctx                                        # noqa: E402
+
+import route3_late as RL                                               # noqa: E402
+import route3_open as RO                                               # noqa: E402
+import route3_signed as RS                                             # noqa: E402
+
+MUT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
+BAR = 0.0373                                                           # r_max^2 (10.14)
+W = 2 * math.pi / 1.64389375
+
+
+def fl(z):
+    return RL.fl(z)
+
+
+# ------------------------------------------------------------------------------------------------------------------------ the referee modes
+def referee(path):
+    tab = RO.Tab(path)
+    K, J = tab.K, tab.J
+    I, w = acb(0, 1), tab.wacb
+    ok = True
+
+    def a_(lam, j):
+        al, be = (1 + I * lam * w) / 2, (2 + I * lam * w) / 2
+        return (j + al) * (j + be) / (j + 1)
+
+    sgn = -1 if MUT == "flip_b" else 1
+    print(f"(a) x_{{l+1}} = a_l x_l - b_l with b from the dumped g, s (no E), {path}, K = {K}")
+    worst = 0.0
+    for nu in range(3, K + 1, 2):
+        wc = 0.0
+        for l in range(0, min(J - 2, 120)):
+            c = (2 * l + 2 + I * nu * w) / (4 * (l + 1))
+            b = acb(0)
+            for k in range(2, nu, 2):
+                m = nu - k
+                for i in range(1, l + 1):
+                    b += c * tab.g[k][i] * tab.s[m][l - i]
+                for i in range(1, l + 2):
+                    b += tab.g[k][i] * tab.x[m][l + 1 - i]
+            res = tab.x[nu][l + 1] - a_(nu, l) * tab.x[nu][l] + sgn * b
+            sc = max(fl(tab.x[nu][l + 1]), fl(a_(nu, l) * tab.x[nu][l]), fl(b))
+            wc = max(wc, fl(res) / sc if sc > 0 else 0.0)
+        worst = max(worst, wc)
+    good = worst <= 1e-60
+    ok &= good
+    print(f"    worst relative defect over nu = 3..{K}, l < 120: {worst:.2e} ({'ok' if good else 'FAILS'}, bar 1e-60)")
+
+    print("(b) the dump's g and s against the recursions of 10.10.1")
+    x = {m: tab.x[m][:60] for m in range(1, K - 1, 2)}
+    g, _, s = RL.true_tables(x, K, 50, w)
+    wd = max(fl(g[k][i] - tab.g[k][i]) / max(fl(tab.g[k][i]), 1e-300) for k in g for i in range(1, 50))
+    ws = max(fl(s[m][l] - tab.s[m][l]) / max(fl(tab.s[m][l]), 1e-300) for m in s for l in range(50))
+    good = max(wd, ws) <= 1e-60
+    ok &= good
+    print(f"    g: {wd:.2e}, s: {ws:.2e} ({'ok' if good else 'FAILS'}, bar 1e-60)")
+
+    print("(c) the self-contained majorant (float, L0 = 25) against the true |x_nu,l|, l < 25")
+    M = RS.Maj(float(tab.w), 25)
+    M.start()
+    wmin = 1e300
+    for nu in range(3, K + 1, 2):
+        M.add_order(nu)
+        r = min(M.X[nu][l] / fl(tab.x[nu][l]) for l in range(25))
+        wmin = min(wmin, r)
+        print(f"    nu = {nu:2d}: min over l of X/|x| = {r:.4f}")
+    good = wmin >= 1.0
+    ok &= good
+    print(f"    smallest ratio {wmin:.4f} ({'ok' if good else 'FAILS'}, bar 1)")
+    return ok
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ the arb table
+class MajB(RS.MajA):
+    """MajA with the late level in closed form.  The backward recursion is affine in the level: X(l) = Xbeta(l) + Xb B(l), B(l) = t_L0 / prod_{i=l}^{L0-1}
+    |a_i|, so the smallest level with max_{l<L0} X(l)/t_l <= Xb is Xb* = max_l [Xbeta(l)/t_l] / (1 - B(l)/t_l) (every B(l)/t_l < 1 is asserted).  No float
+    enters, so the level can fall below 1e-308 (nu > 450).  The level used is Xb* raised by 2^-100, and the peak is re-checked in arb."""
+
+    def add_order(self, nu):
+        for k in range(2, nu, 2):
+            if k not in self.gh:
+                self.build_lapse(k)
+        beta = self.beta(nu)
+        L0 = self.L0
+        Xz = self.step(nu, arb(0), beta)
+        pk = arb(0)
+        prod = arb(1)
+        Bt = [None] * L0
+        for l in range(L0 - 1, -1, -1):
+            prod = prod * self.amod(nu, l)
+            Bt[l] = self.t[L0] / (self.t[l] * prod)
+        for l in range(L0):
+            d = 1 - Bt[l]
+            if not d.lower() > 0:
+                raise RuntimeError("B(l)/t_l >= 1: no consistent level")
+            pk = max(pk, (Xz[l] / self.t[l] / d).upper())
+        Xb = pk * (1 + arb(2) ** -100)
+        if MUT == "level_big":
+            Xb = Xb * arb(10) ** 30
+        Xn, peak = self.peak(nu, Xb, beta)
+        if MUT != "level_big" and not peak <= Xb:
+            raise RuntimeError("late level is not self-consistent")
+        self.X[nu] = Xn
+        self.bnd[nu] = Xb
+        self.build_S(nu)
+        return Xn
+
+
+def make_arb(L0=25, seed=None):
+    M = MajB(L0)
+    if seed is not None:
+        M.X[1] = [seed * v for v in M.X[1]]
+        M.Sh[1] = [seed * v for v in M.Sh[1]]
+    return M
+
+
+def seed_for_growth(rate=0.04):
+    return arb(rate / 0.009226).sqrt()
+
+
+def table(N):
+    seed = seed_for_growth() if MUT == "grow" else None
+    M = make_arb(25, seed)
+    print(f"arb 200 bits, plain majorant from x_1 alone, L0 = 25, nu <= {N}; omega = {M.w.str(15, radius=False)}")
+    prev, worst, wnu = None, 0.0, 0
+    rows = []
+    for nu in range(3, N + 1, 2):
+        Xn = M.add_order(nu)
+        x0 = Xn[0]
+        if prev is not None and nu >= 21:
+            rr = x0.upper() / prev.lower()
+            st = float(rr.mid().str(12, radius=False)) if rr.is_finite() else float('inf')
+            if st > worst:
+                worst, wnu = st, nu
+            if nu in (21, 31, 51, 99, 151, 201, 301, 401, 501, 701, 1001) or nu == N:
+                rows.append((nu, x0.upper().str(8, radius=False), st))
+        prev = x0
+    print("| nu | X_nu(0) (upper) | per step (upper/lower) |")
+    print("|---|---|---|")
+    for nu, v, st in rows:
+        print(f"| {nu} | {v} | {st:.7f} |")
+    ok = worst <= BAR
+    print(f"largest per-step bound over nu = 21..{N}: {worst:.7f} (at nu = {wnu}) against {BAR} (= r_max^2): {'ok' if ok else 'FAILS'}")
+    return ok
+
+
+# --------------------------------------------------------------------------------------------------------------------------- the template
+def parse_q(s):
+    if "/" in s:
+        a, b = s.split("/")
+        return arb(int(a)) / int(b)
+    return arb(s)
+
+
+def template(N0, N1, Qs, P, infl):
+    Q = parse_q(Qs)
+    if MUT == "q_low":
+        Q = arb("0.009")
+    seed = seed_for_growth() if MUT == "grow" else None
+    M = make_arb(25, seed)
+    L0, N = M.L0, M.N
+    for nu in range(3, N0 + 1, 2):
+        M.add_order(nu)
+    xN = M.X[N0][0].upper()
+    ls = range(N)
+    u = []
+    for l in ls:
+        v = max(float((M.X[m][l] / (M.X[m][0] * arb(m) ** (2 * l))).upper().str(17, radius=False)) for m in range(61, N0 + 1, 2))
+        u.append(arb(v * infl))
+    print(f"template: N0 = {N0}, N1 = {N1}, Q = {Q.str(8, radius=False)}, P = {P}, INFL = {infl}; x_N0 = {xN.str(8, radius=False)}; u_0..4 = "
+          + ", ".join(v.str(6, radius=False) for v in u[:5]))
+    worst0, worstS, first = 0.0, 0.0, None
+    for nu in range(N0 + 2, N1 + 1, 2):
+        T = [xN * Q ** ((nu - N0) // 2) * (arb(N0) / nu) ** P * u[l] * arb(nu) ** (2 * l) for l in ls]
+        for k in range(2, nu, 2):
+            if k not in M.gh:
+                M.build_lapse(k)
+        beta = M.beta(nu)
+        Xb = T[L0] / M.t[L0]
+        Xn = M.step(nu, Xb, beta)
+        r0 = float((Xn[0].upper() / T[0].lower()).mid().str(10, radius=False))
+        rs = max(float((Xn[l].upper() / T[l].lower()).mid().str(10, radius=False)) for l in range(L0))
+        worst0, worstS = max(worst0, r0), max(worstS, rs)
+        if (max(r0, rs) > 1.0) and first is None:
+            first = (nu, r0, rs)
+        if nu in (N0 + 2, N0 + 4, N0 + 22, N0 + 102, N0 + 202, 301, 401, 501) or nu == N1:
+            print(f"  nu = {nu}: X_nu(0)/template = {r0:.5g}, worst X(l)/template(l) over l < {L0} = {rs:.5g}")
+        M.X[nu] = T
+        M.build_S(nu)
+    ok = first is None
+    print(f"worst X(0)/template over the range: {worst0:.5g}; worst shape ratio: {worstS:.5g}"
+          + ("" if ok else f"; FIRST FAILURE at nu = {first[0]} (X0 ratio {first[1]:.5g}, shape ratio {first[2]:.5g})"))
+    print(("closes" if ok else "does not close") + f" for every odd nu in ({N0}, {N1}] (finite range; conditional on H1 at L0 = {L0} with the level template(L0))")
+    return ok
+
+
+# --------------------------------------------------------------------------------------------------------------------------------- H1 scan
+def h1scan(path, N, L0s):
+    tab = RO.Tab(path)
+    K, J = tab.K, tab.J
+    ok = True
+    for L0 in L0s:
+        M = RS.Maj(float(tab.w), L0)
+        M.start()
+        print(f"L0 = {L0}: Ymax = level (units of t_L0) that moves X_nu(0) by 1%; Xb = the fixed point; true = |x_nu,L0| / t_L0 (dump, nu <= {K})")
+        print("| nu | X_nu(0) | Ymax | Xb | Ymax/Xb | true | true/Ymax |")
+        print("|---|---|---|---|---|---|---|")
+        for nu in range(3, N + 1, 2):
+            M.add_order(nu)
+            beta = M.beta(nu)
+            Xz = M.step(nu, 0.0, beta)[0][0]
+            B = M.t[L0] / float(np.prod([M.amod(nu, l) for l in range(L0)]))
+            Ymax = 0.01 * Xz / B
+            Xb = float(max(M.X[nu][:L0] / M.t[:L0])) * (1e30 if MUT == "level_big" else 1.0)
+            tr = fl(tab.x[nu][L0] / tab.T1[L0]) if nu <= K and L0 < J else None
+            good = Xb <= Ymax and (tr is None or tr <= Ymax)
+            ok &= good
+            if nu in (3, 9, 17, 21, 41, 61, 81, 99) or nu == N:
+                print(f"| {nu} | {Xz:.3e} | {Ymax:.3e} | {Xb:.3e} | {Ymax / Xb:.2e}{'' if good else ' FAILS'} | {'' if tr is None else format(tr, '.3e')} | {'' if tr is None else format(tr / Ymax, '.1e')} |")
+    return ok
+
+
+def l0drift(N, L0s):
+    """the self-contained float majorant at several L0: the per-step ratio and the drift of X_nu(0) and of the late levels (10.15, item 3)"""
+    ok = True
+    print("| L0 | max per-step ratio nu = 21..N | X_3(0) | X_N(0) | Xb_3 | Xb_5 |")
+    print("|---|---|---|---|---|---|")
+    for L0 in L0s:
+        with np.errstate(all="ignore"):
+            M = RS.Maj(W, L0)
+            M.start()
+            for nu in range(3, N + 1, 2):
+                M.add_order(nu)
+            r = max(M.X[nu][0] / M.X[nu - 2][0] for nu in range(21, N + 1, 2))
+            xb3 = float(max(M.X[3][:L0] / M.t[:L0]))
+            xb5 = float(max(M.X[5][:L0] / M.t[:L0]))
+        good = bool(np.isfinite(r)) and r <= BAR
+        ok &= good
+        print(f"| {L0} | {r:.7f}{'' if good else ' FAILS'} | {M.X[3][0]:.6e} | {M.X[N][0]:.6e} | {xb3:.4f} | {xb5:.4f} |")
+    return ok
+
+
+def peak(path):
+    """where the true u_nu(l) = x_{nu,l} / T^1_l peaks, against the arb run's L0 = 25 (item 4)"""
+    tab = RO.Tab(path)
+    M = RS.Maj(float(tab.w), 25)
+    M.start()
+    print("| nu | true peak l* | peak / Xb | u(25) / Xb | u(J-1) / Xb | majorant peak l |")
+    print("|---|---|---|---|---|---|")
+    for nu in range(3, tab.K + 1, 2):
+        M.add_order(nu)
+        Xb = float(max(M.X[nu][:25] / M.t[:25]))
+        u = np.array([fl(tab.x[nu][l] / tab.T1[l]) for l in range(tab.J)])
+        ls = int(np.argmax(u))
+        print(f"| {nu} | {ls} | {u[ls] / Xb:.3g} | {u[25] / Xb:.3g} | {u[-1] / Xb:.3g} | {int(np.argmax(M.X[nu][:25] / M.t[:25]))} |")
+    return True
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--mutate=")]
+    if args[:1] == ["--l0drift"]:
+        return l0drift(int(args[1]), [int(a) for a in args[2:]])
+    if args[:1] == ["--peak"]:
+        return peak(args[1])
+    if args[:1] == ["--referee"]:
+        if MUT == "drop_k2":
+            RS.MUT = "maj_dropk2"
+        return referee(args[1])
+    if args[:1] == ["--table"]:
+        return table(int(args[1]))
+    if args[:1] == ["--template"]:
+        return template(int(args[1]), int(args[2]), args[3], int(args[4]), float(args[5]))
+    if args[:1] == ["--h1scan"]:
+        return h1scan(args[1], int(args[2]), [int(a) for a in args[3:]])
+    print(__doc__)
+    return True
+
+
+if __name__ == "__main__":
+    sys.exit(0 if main() else 1)
