@@ -408,7 +408,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/eeg20/` | 7 | Ecker-Ecker-Grumiller Eq. |
 | `solver/eeg_profile/` | 10 | The selection rule's amplitude against the gauge rate's 1/n coefficient (#638; notes/DIRECTION_REVIEW.md 2.4). |
 | `solver/factored/` | 19 | How the horizon series amplifies rounding near the order sigma ~ n/2 (#1088, notes/LARGE_D_FACTORED.md section 4). |
-| `solver/factored_s/` | 9 | Step 3 of #1126, band 0: the order the slow factor A_0 needs for --bar (1e-64) at form S's last node. |
+| `solver/factored_s/` | 11 | Step 3 of #1126, band 0: the order the slow factor A_0 needs for --bar (1e-64) at form S's last node. |
 | `solver/factored_s/connection/` | 4 | #1131 check X1: b_0(a) by the transform of the a = 1 series against the order-N coefficient of a series computed directly at that a (#1129's ampl.py), … |
 | `solver/harmony/brownian/` | 32 | Nearest singularity of alpha_max(u) from the Taylor coefficients about u = c (series_center.py b_*.csv), by the differential approximants of sing.py; the … |
 | `solver/harmony/dss_explosions/` | 7 | Tables: the kappa = 0 CSS oscillatory mode in D, and the Hopf points kappa_c(D), against Choptuik's Delta(D) (hp/data/delta_all.csv). |
@@ -436,7 +436,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
 | `solver/matter/` | 145 | Every published value of matter/published_values.csv against ours, in matter/published_compare.csv. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/proof/` | 152 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
+| `solver/proof/` | 153 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
 | `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |
 | `solver/proof/review/` | 8 | Review check R7 (agent RV): fixed_point.py's maxima over balls, monotonicity in R, and growth with the parameter box. |
 | `solver/proof/review_1079/` | 9 | Review of #1079, check 3: every number quoted in the issue's result comments against the raw logs and JSON files. |
