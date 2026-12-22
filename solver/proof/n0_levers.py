@@ -365,6 +365,8 @@ def levers(paths):
     x2 = {u: sum(rows[u]["x2_mu"]) for u in us if "x2_mu" in rows[u]}
     x1_ref = sum(rows1[0.0081]["x1_mu"])          # the M = 1 actual size at u* = 0.0081, whose certified size is xcert
     f1 = xcert / x1_ref
+    f1m = float(OPTS["f1"]) if "f1" in OPTS else f1         # --f1=: the f = f1 columns use this value (the control keeps M = 1's)
+    floor = float(OPTS["b8floor"]) if "b8floor" in OPTS else None
     b8 = b8_reading()
 
     def lnCE(u, x, f):
@@ -404,7 +406,7 @@ def levers(paths):
         if rscale == "inv":                      # the R with 1/(1 - R) = ||(I + R)^-1||: 0 where that norm is below 1
             R = max(0.0, 1 - 1 / rows[u]["inv_norm"])
         rec = dict(ustar=u, r=R)
-        for tag, f in (("1", 1.0), ("f1", f1)):
+        for tag, f in (("1", 1.0), ("f1", f1m)):
             la_ = lnCE(u, x1[u], f)
             da, ka, _ = crossings(c, la_, 1, R, c["h"], rP0)
             dc, kc, mbd_c = crossings(c, la_, 1, R, H_CAP, H_CAP)
@@ -425,7 +427,7 @@ def levers(paths):
               f"{rec['c_1']:10.2f} {rec['c_f1']:6.2f} | {bb} | "
               + ("certified radius" if rec["b8"] is None else f"arc {rec['b8']:.2f}"))
     if "terms" in OPTS or mlev:                                 # lever (a), term by term (f = 1; f1 adds ln f1)
-        print("  lever (a), term by term at f = 1 (f = f1 adds ln f1 = %.2f to ln(x_Phi sum)); h = 1e-9" % ln(f1))
+        print("  lever (a), term by term at f = 1 (f = f1 adds ln f1 = %.2f to ln(x_Phi sum)); h = 1e-9" % ln(f1m))
         print("   Z_b      1/(2u*)  (1-mu+)ln u*  ln||V^-1||  ln x_Phi   B7 margin | degree  Krawczyk | ln n0 (a)"
               + ("  f = f1" if mlev else ""))
         for u in us:
@@ -437,7 +439,21 @@ def levers(paths):
             da, ka, _ = crossings(c, lc, 1, R, c["h"], rP0)
             print(f"  {u:<7} {1 / (2 * uu):8.3f} {(1 - mu) * ln(uu):12.3f} {ln(Vinv):11.3f} {ln(x1[u]):9.3f} "
                   f"{da - lc:11.3f} | {da:7.2f} {ka:8.2f} | {max(da, ka):7.2f}"
-                  + (f"  {max(da, ka) + ln(f1):7.2f}" if mlev else ""))
+                  + (f"  {max(da, ka) + ln(f1m):7.2f}" if mlev else "")
+                  + (f"  | floor {floor:g}: {max(max(da, ka), floor):7.2f} {max(max(da, ka) + ln(f1m), floor):7.2f}"
+                     if floor is not None else ""))
+            if floor is not None or "f1" in OPTS:
+                out.setdefault("terms", []).append(dict(ustar=u, inv_x=1 / (2 * uu), a1=max(da, ka), af1=max(da, ka) + ln(f1m),
+                                                        margin=da - lc, ln_x=ln(x1[u]), R=R))
+        if floor is not None or "f1" in OPTS:             # best row, with the measured f1 and the floor of B8 (new flags only)
+            fin = [t for t in out.get("terms", []) if t["a1"] < math.inf]
+            if fin:
+                b1, bf = min(fin, key=lambda t: t["a1"]), min(fin, key=lambda t: t["af1"])
+                print(f"  best over Z_b, f1 = {f1m:.4g} (ln f1 = {ln(f1m):.2f}): f = 1: {b1['a1']:.2f} at Z_b = {b1['ustar']}; "
+                      f"f = f1: {bf['af1']:.2f} at Z_b = {bf['ustar']}"
+                      + (f"; with the B8 floor {floor:g}: {max(b1['a1'], floor):.2f} (f = 1), {max(bf['af1'], floor):.2f} (f = f1)"
+                         if floor is not None else ""))
+                out["best"] = dict(f1=f1m, a1=b1["a1"], a1_at=b1["ustar"], af1=bf["af1"], af1_at=bf["ustar"], floor=floor)
     if 0.04 in rows and not mlev:                                            # lever (c): the box size, at Z_b = 0.04 and f = 1
         la_ = lnCE(0.04, x1[0.04], 1.0)
         for h in (1e-9, 1e-8, 1e-7, 3e-7, 1e-6):
