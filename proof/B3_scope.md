@@ -641,6 +641,26 @@ u* = 0.09, 0.027 from z*). Forecast: z*(3) at \|z*\| ≈ 0.10 (0.07 to 0.13); th
 - B5(1)'s own condition, B8 in arc mode (n₀ ≥ e^{14}, and e^{45} for (H8)(ii) in the light-cone gauge) and lemma 6b₁'s
   discs: stated as conditions, not added.
 
+### 10.2 The M = 5 forecast, written after the M = 3 runs and before any M = 5 run (2026-12-22 03:36 UTC)
+
+Measured at M = 3 first (10.3 below holds the tables): r(u*) = 0.578, 0.750, 0.923, 0.970 at u* = 0.0081, 0.0101, 0.012,
+0.0125, so r reaches 1 at u* ≈ 0.0128; x_Φ at the end of the path stays near 500 up to u* = 0.02 and then explodes
+(2.6×10⁴ at 0.03); `n0_branch.py` puts the branch point at 0.086 e^{2.18i}. The explosion fits a growth of the harmonic-M
+fast mode along the arc: its amplitude e^{−cos θ/(2ρ) − Mωθ} changes by e^{−(1 − cos α)/(2ρ) + Mωα} from θ = α = π/2 + κ to
+0, which is 1 at ρ_S = (1 − cos α)/(2Mωα) = 0.1166, 0.0297, 0.0181 at M = 1, 3, 5.
+
+| quantity at M = 5 | forecast | how |
+|---|---|---|
+| r(0.0081) | 1.6 (1.1 to 3.0) | M = 3's 0.578 times the growth of the coefficient that sets Z_max, 2.2, with a range to 5 |
+| u* where r = 1 | 0.0045 (0.0030 to 0.0060) | r grows about linearly in u* (M = 3: 0.578 to 0.970 over 0.0081 to 0.0125) |
+| Stokes limit ρ_S | 0.0181 (the formula; it fixed 0.0297 at M = 3 to 1 %) | above |
+| z* | 0.075 e^{2.2i} (\|z*\| 0.05 to 0.09) | 0.1034 at M = 1, 0.086 at M = 3 |
+| ln n₀(5), lever (a), f = 1, reading r | 135 (115 to 170), at u* ≈ 0.0045 | 1/(2u*) = 111 plus M = 3's other terms |
+| ln n₀(5), lever (a), f = 1, reading inv | 58 (50 to 70), at u* ≈ 0.017 | 1/(2u*) = 29 plus M = 3's other terms, x_Φ near its explosion |
+
+The two readings are those of 10.3. Forecast of the trend: ln n₀(M) of the fixed-sector form at the best Z_b grows like 1/(2u*_max(M))
+with u*_max ∝ 1/M (reading inv) or ∝ 1/M^1.5 or faster (reading r), so it does not stop growing with M.
+
 ## Progress
 
 - 2026-12-18 11:07 UTC. Read the chain notes; reran the M = 1 scripts that take under 5 minutes (raw `I364-mac/`).
@@ -661,3 +681,4 @@ u* = 0.09, 0.027 from z*). Forecast: z*(3) at \|z*\| ≈ 0.10 (0.07 to 0.13); th
 - 2026-12-21 19:55 UTC. Controls (`drop` not caught at M = 7; the new `drop2` caught at M = 3, 5, 7), loop split,
   12 × 25 grid and the four-point growth fits done. §9 written.
 - 2026-12-22 03:10 UTC. §10.1: the forecast for the fixed-sector form at M = 3, written before any M = 3 inner run.
+- 2026-12-22 03:36 UTC. M = 3 inner runs and checks done (10.3); §10.2: the forecast for M = 5, written before any M = 5 run.

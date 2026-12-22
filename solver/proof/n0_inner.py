@@ -19,7 +19,9 @@ At Theorem A(M)'s centre p^ (M = 1 by default; --M=3 or 5 uses b5_numeric.CENTRE
            model, with the b-mode slaved to second order (h(Theta) = eps [P Phi] + 2 eps^2 z v1', solved by iteration);
            start data zero (the second-order data of (H8) are not known). x2_Phi(u*) := max_mu |Z2_Phi,mu(u*)|/u*.
 
-    python3 n0_inner.py [--M=1|3|5] [--ustar=0.0081,0.02,0.04,0.0528,0.09] [--z0=2e-3] [--z2] [--out=file.json]
+    python3 n0_inner.py [--M=1|3|5] [--ustar=0.0081,0.02,0.04,0.0528,0.09] [--z0=2e-3] [--z2] [--out=file.json] [--withV]
+        --withV: the file also holds the transport generator's V, V^-1 and eigenvalues (always at M > 1; at M = 1 only with
+        the flag, so that the default file stays the same)
     python3 n0_inner.py label --in=file.json   the direct label of Z1 and Z2 at u* against the chain's bound of it
     python3 n0_inner.py check [--M=3]  (1) Y_in by the path vs the formal series at z = 0.0081 and 0.004 (< 1e-9);
                                         (2) Z1 at u* = 0.0081 vs n (Y_out - Y_in) of the exact model at n = 1e8 integrated
@@ -567,10 +569,11 @@ if __name__ == "__main__":
     res = run(us, float(OPTS.get("z0", "2e-3")), "z2" in OPTS)
     if "out" in OPTS:
         meta = dict(kappa=KAPPA, A=A, w=W)
-        if M > 1:                           # the transport generator's data at z = 0 (unit-length columns, inf-norms)
-            _, lam, Vm, Vi = transport()
+        if M > 1 or "withV" in OPTS:        # the transport generator's data at z = 0 (unit-length columns, inf-norms);
+            _, lam, Vm, Vi = transport()    # at M = 1 only with --withV, so that the default output is unchanged
             meta.update(M=M, centre=BN.CENTRES[M], mu_plus=max(x.real for x in lam), lam=[[x.real, x.imag] for x in lam],
                         V_norm=max(sum(abs(x) for x in row) for row in Vm),
-                        Vinv_norm=max(sum(abs(x) for x in row) for row in Vi))
+                        Vinv_norm=max(sum(abs(x) for x in row) for row in Vi),
+                        V=[[[x.real, x.imag] for x in row] for row in Vm], Vinv=[[[x.real, x.imag] for x in row] for row in Vi])
         with open(OPTS["out"], "w") as fh:
             json.dump(dict(meta, rows=res), fh, indent=1)

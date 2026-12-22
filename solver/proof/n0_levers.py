@@ -322,12 +322,24 @@ def levers(paths):
         for r in json.load(open(p))["rows"]:
             rows[r["ustar"]] = r
     rows1 = rows
+    meta = json.load(open(paths[0]))
     if M > 1:                                     # M-harmonic inner numerics; everything of B7 and B5(1) held at M = 1
-        meta = json.load(open(paths[0]))
         assert meta.get("M") == M, f"{paths[0]} was made at M = {meta.get('M', 1)}"
         c = dict(c1, mu=meta["mu_plus"], Vn=meta["V_norm"], Vinv=meta["Vinv_norm"])
         rows1 = {r["ustar"]: r for r in json.load(open(OPTS["inner1"]))["rows"]}
-    strict = OPTS.get("rscale") == "strict"      # ||R|| = ||V|| ||V^-1|| r (eps_L = r) instead of the stand-in ||R|| = r
+    rscale = OPTS.get("rscale", "r")             # r: ||R|| = r (as at M = 1); strict: ||R|| = ||V|| ||V^-1|| r;
+    strict = rscale == "strict"                  # inv: 1/(1 - ||R||) = the actual ||(I + R)^-1||_inf, R = V R~ V^-1
+    if rscale == "inv":
+        assert "V" in meta, "--rscale=inv needs inner files made with --withV (always there at M > 1)"
+        import mpmath as mp
+        cx = lambda a: mp.matrix([[mp.mpc(*x) for x in row] for row in a])
+        Vm, Vim = cx(meta["V"]), cx(meta["Vinv"])
+        for r_ in rows.values():
+            Rt = cx(r_["Rt"])
+            Rf = Vm * Rt * Vim
+            Iv = mp.inverse(mp.eye(Rf.rows) + Rf)
+            r_["inv_norm"] = float(max(sum(abs(Iv[i, j]) for j in range(Iv.cols)) for i in range(Iv.rows)))
+            r_["R_full"] = float(max(sum(abs(Rf[i, j]) for j in range(Rf.cols)) for i in range(Rf.rows)))
     us = sorted(rows)
     if MUT == "lever_ustar":
         rows = {u: rows[u] for u in us}
@@ -352,7 +364,9 @@ def levers(paths):
     if M > 1:
         print(f"  M = {M}: mu+ = {c['mu']:.6f}, ||V|| = {c['Vn']:.4f}, ||V^-1|| = {c['Vinv']:.4f} (inner files); held at M = 1: "
               f"||l~|| = {c['L']:.4e}, J_D, J(X), box h; r(u*) stands in for "
-              + ("eps_L, ||R|| = ||V|| ||V^-1|| r (strict)" if strict else "both ||R|| and eps_L (as at M = 1)"))
+              + {"strict": "eps_L, ||R|| = ||V|| ||V^-1|| r (strict)",
+                 "inv": "eps_L, and 1/(1 - ||R||) is the actual ||(I + R)^-1||_inf of R = V R~ V^-1 (inv)"}.get(
+                  rscale, "both ||R|| and eps_L (as at M = 1)"))
     # the control: u* = 0.0081 at f = f1 with the certified ||R|| and box must give back the reproduction
     uu0 = rows1[0.0081]["ustar"]
     lc0 = 1 / (2 * uu0) + (1 - c1["mu"]) * ln(uu0) + ln(c1["Vinv"]) + ln(f1 * x1_ref)
@@ -369,6 +383,8 @@ def levers(paths):
           " | B8")
     for u in us:
         R = rows[u]["r"] * (c["Vn"] * c["Vinv"] if strict else 1.0)
+        if rscale == "inv":                      # the R with 1/(1 - R) = ||(I + R)^-1||: 0 where that norm is below 1
+            R = max(0.0, 1 - 1 / rows[u]["inv_norm"])
         rec = dict(ustar=u, r=R)
         for tag, f in (("1", 1.0), ("f1", f1)):
             la_ = lnCE(u, x1[u], f)
@@ -387,9 +403,21 @@ def levers(paths):
         bb = (f"{rec['b_1']:6.2f} {rec['b_f1']:6.2f} ({rec['b2_1']:.2f}, {rec['bs_1']:.2f}; f1: {rec['b2_f1']:.2f}, "
               f"{rec['bs_f1']:.2f})" if "b_1" in rec
               else "   -      -")
-        print(f"  {u:<7} {R:7.4f} | {rec['a_1']:6.2f} {rec['a_f1']:6.2f} {rec['b5own'] or 0:5.2f} | "
+        print(f"  {u:<7} {R:7.4f} | {rec['a_1']:6.2f} {rec['a_f1']:6.2f} {('%5.2f' % rec['b5own']) if rec['b5own'] is not None else '    -'} | "
               f"{rec['c_1']:10.2f} {rec['c_f1']:6.2f} | {bb} | "
               + ("certified radius" if rec["b8"] is None else f"arc {rec['b8']:.2f}"))
+    if "terms" in OPTS:                                         # lever (a), term by term (f = 1; f1 adds ln f1)
+        print("  lever (a), term by term at f = 1 (f = f1 adds ln f1 = %.2f to ln(x_Phi sum)); h = 1e-9" % ln(f1))
+        print("   Z_b      1/(2u*)  (1-mu+)ln u*  ln||V^-1||  ln x_Phi   B7 margin | degree  Krawczyk | ln n0 (a)")
+        for u in us:
+            R = rows[u]["r"] * (c["Vn"] * c["Vinv"] if strict else 1.0)
+            if rscale == "inv":
+                R = max(0.0, 1 - 1 / rows[u]["inv_norm"])
+            uu = rows[u]["ustar"]
+            lc = lnCE(u, x1[u], 1.0)
+            da, ka, _ = crossings(c, lc, 1, R, c["h"], rP0)
+            print(f"  {u:<7} {1 / (2 * uu):8.3f} {(1 - mu) * ln(uu):12.3f} {ln(Vinv):11.3f} {ln(x1[u]):9.3f} "
+                  f"{da - lc:11.3f} | {da:7.2f} {ka:8.2f} | {max(da, ka):7.2f}")
     if 0.04 in rows:                                            # lever (c): the box size, at Z_b = 0.04 and f = 1
         la_ = lnCE(0.04, x1[0.04], 1.0)
         for h in (1e-9, 1e-8, 1e-7, 3e-7, 1e-6):
