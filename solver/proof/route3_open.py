@@ -95,6 +95,7 @@ import mpmath as mp                                                    # noqa: E
 import numpy as np                                                     # noqa: E402
 from flint import acb, acb_poly, arb, ctx                              # noqa: E402
 
+import la                                                               # noqa: E402
 import route3_late as RL                                               # noqa: E402
 import route3_rest as RR                                               # noqa: E402
 
@@ -507,7 +508,7 @@ def collect(R, tab, verbose=True):
         # the tuned-head identity: sum_{j < J} DR_j = R_J / K - R_0 / K, and R_0 / K = x_{nu,0} + sum E x_{m,0}
         R0 = tab.x[nu][0] + sum((O.E[k] * tab.x[nu - k][0] for k in O.ks), acb(0))
         RJ = (tab.x[nu][J] + sum((O.E[k] * tab.x[nu - k][J] for k in O.ks), acb(0))) / O.Tn[J]
-        out[nu] = {"j0": j0, "U": U, "Ulate": Ul, "rho_bar": rbar, "Xpeak": d["Xpeak"], "Xlate": d["Xlate"], "mono": mono,
+        out[nu] = {"j0": j0, "U": U, "Ulate": Ul, "rho_bar": rbar, "Xpeak": d["Xpeak"], "Xlate": d["Xlate"], "mono": mono, "Xpk1": R["X"].get(nu - 2, 1.0),
                    "eps_last": eps.get(nu - 2, 0.0), "d_last": dd.get(nu - 2, 0.0), "conv": conv, "gate": gate, "sgate": sgate,
                    "c_end_b": c_end_b, "c_end_t": c_end_t, "cpart_b": cpart_b, "cpart_t": cpart_t, "end_tail": end_tail, "probes": probes,
                    "c_rest_t": c_rest_t, "c_L0": c_L0, "c_L2e": c_L2e, "c_whole_t": c_whole_t,
@@ -528,7 +529,7 @@ def steps(cs, nus):
 
 def slope(cs, lo=5):
     ns = [n for n in sorted(cs) if n >= lo and cs[n] > 0]
-    return float(np.polyfit(np.array(ns, float), np.log([cs[n] for n in ns]), 1)[0])
+    return float(la.polyfit(np.array(ns, float), np.log([cs[n] for n in ns]), 1)[0])
 
 
 def fmt(v):
@@ -603,6 +604,10 @@ def head_mode(path, C=None, R=None):
     for nm, key in (("truth", "H_t"), ("H_X (the lemmas as they stand, peak X_m)", "H_X"), ("H_e (first 16 coefficients exact)", "H_e")):
         cs = {nu: c[key] / c["U"] for nu, c in C.items()}
         print(read_steps("head " + nm + ", unit of (H2')", cs)[1])
+    print("\nThe peak against the tuned constant: X_{ν−2} = max_l abs(u_{ν−2}(l)) and Xbar_{ν−2} = abs(x_{ν−2,0})")
+    print("| ν | X_{ν−2} (peak) | Xbar_{ν−2} | ratio |\n|---|---|---|---|")
+    for nu, c in C.items():
+        print(f"| {nu} | {fmt(c['Xpk1'])} | {fmt(c['Xpeak'])} | {fmt(c['Xpk1'] / c['Xpeak'])} |")
     print("\nHow many exact early coefficients make the peak envelope pass: H_L = the head bound with |u_m(l)| exact for l < L and the peak X_m for l >= L (ladder with exact weighted sums), / U")
     print("| ν | H_X (L = 0) / U | " + " | ".join(f"L = {L}" for L in HEAD_L) + " | truth / U |\n|---|---|" + "---|" * (len(HEAD_L) + 1))
     for nu, c in C.items():
@@ -644,18 +649,18 @@ def parts_table(C):
         cb = {nu: (bfun(C[nu]) if bfun else C[nu][bkey]) for nu in nus}
         ct = {nu: (tfun(C[nu]) if tfun else C[nu][tkey]) for nu in nus}
         return {"part": name, "bound": cb, "truth": ct, "sb": steps(cb, (5, 7, 9, 11, 13)), "st": steps(ct, (5, 7, 9, 11, 13))}
-    rows.append(row("1/j part A_j (j >= j0): 0 | rounding", None, None, lambda c: 0.0, lambda c: max(c["c_A"], 1e-300)))
-    rows.append(row("rest, B9 (L0) | exact", "c_L0", "c_rest_t"))
-    rows.append(row("rest, ladder L2e | exact", "c_L2e", "c_rest_t"))
-    rows.append(row("end list N1..M3 | exact", "c_end_b", "c_end_t"))
-    rows.append(row("head sum, H_X (lemmas as they stand) | exact", None, None, lambda c: c["H_X"] / c["U"], lambda c: c["H_t"] / c["U"]))
-    rows.append(row("head sum, H_3 (first 3 coefficients exact, peak beyond) | exact", None, None, lambda c: c["H_L"][3] / c["U"], lambda c: c["H_t"] / c["U"]))
-    rows.append(row("head sum, H_e (first 16 coefficients exact, two-part tail) | exact", None, None, lambda c: c["H_e"] / c["U"], lambda c: c["H_t"] / c["U"]))
+    rows.append(row("1/j part A_j (j >= j0)", None, None, lambda c: 0.0, lambda c: max(c["c_A"], 1e-300)))
+    rows.append(row("rest, B9 (L0)", "c_L0", "c_rest_t"))
+    rows.append(row("rest, ladder L2e", "c_L2e", "c_rest_t"))
+    rows.append(row("end list N1..M3", "c_end_b", "c_end_t"))
+    rows.append(row("head sum, H_X (lemmas as they stand)", None, None, lambda c: c["H_X"] / c["U"], lambda c: c["H_t"] / c["U"]))
+    rows.append(row("head sum, H_3 (first 3 coefficients exact, peak beyond)", None, None, lambda c: c["H_L"][3] / c["U"], lambda c: c["H_t"] / c["U"]))
+    rows.append(row("head sum, H_e (first 16 exact, two-part tail)", None, None, lambda c: c["H_e"] / c["U"], lambda c: c["H_t"] / c["U"]))
     # the Darboux sum of the whole increment: head + (rest + list) / (j0 - 1), unit of (H2')
-    rows.append(row("whole sum, B9 + end + H_X | exact", None, None,
+    rows.append(row("whole sum, B9 + end + H_X", None, None,
                     lambda c: c["H_X"] / c["U"] + (c["c_L0"] + c["c_end_b"]) / (c["j0"] - 1),
                     lambda c: c["H_t"] / c["U"] + c["c_whole_t"] / (c["j0"] - 1)))
-    rows.append(row("whole sum, B9 + end + H_3 | exact", None, None,
+    rows.append(row("whole sum, B9 + end + H_3", None, None,
                     lambda c: c["H_L"][3] / c["U"] + (c["c_L0"] + c["c_end_b"]) / (c["j0"] - 1),
                     lambda c: c["H_t"] / c["U"] + c["c_whole_t"] / (c["j0"] - 1)))
     return rows
@@ -693,7 +698,7 @@ def lemmas(path):
     t, r = tseq(tab, tab.J + 4)
     ok = True
     print("Small numbers for the hand inequalities of 10.12 (nu = 3, 5; j = 1, 5, 10). 'exact' <= 'bound' is the direction of every row.")
-    print("| ν | j | |ρ_j| | |ρ_{j+1}| (<= |ρ_j|, B2(i)) | |near_j| | H_X near | H_e near | |dem_j| | H_X dem | H_e dem | |rest_j| | H_X rest | H_e rest | identity: |ΔR − (near+dem+rest)| |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    print("| ν | j | abs(ρ_j) | abs(ρ_{j+1}) (<= abs(ρ_j), B2(i)) | abs(near_j) | H_X near | H_e near | abs(dem_j) | H_X dem | H_e dem | abs(rest_j) | H_X rest | H_e rest | abs(ΔR − (near+dem+rest)) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for nu in (3, 5):
         O = Order(tab, nu)
         rho = R["nu"][nu]["rho"]
@@ -703,9 +708,9 @@ def lemmas(path):
             hx, he = head_terms(R, tab, O, nu, j, t, r, rho, sb)
             nr, dm, rs = RL.fl(O.near(j)), RL.fl(O.dem(j)), RL.fl(rest[j])
             good = (rho[j + 1] <= rho[j]) and nr <= hx["near"] and nr <= he["near"] and dm <= hx["dem"] and dm <= he["dem"] and rs <= hx["rest"] * (1 + 1e-9) and rs <= he["rest"] * (1 + 1e-9)
-            idn = RL.fl(tab.dR[nu][j - 2] - (O.near(j) + O.dem(j) + rest[j])) if j >= 2 else 0.0
+            idn = RL.fl(tab.dR[nu][j - 2] - (O.near(j) + O.dem(j) + rest[j])) if j >= 2 else None
             ok &= good
-            print(f"| {nu} | {j} | {rho[j]:.4g} | {rho[j + 1]:.4g} | {nr:.4g} | {hx['near']:.4g} | {he['near']:.4g} | {dm:.4g} | {hx['dem']:.4g} | {he['dem']:.4g} | {rs:.4g} | {hx['rest']:.4g} | {he['rest']:.4g} | {idn:.1e}{'' if good else ' VIOLATION'} |")
+            print(f"| {nu} | {j} | {rho[j]:.4g} | {rho[j + 1]:.4g} | {nr:.4g} | {hx['near']:.4g} | {he['near']:.4g} | {dm:.4g} | {hx['dem']:.4g} | {he['dem']:.4g} | {rs:.4g} | {hx['rest']:.4g} | {he['rest']:.4g} | {'n/a (j = 1 is not in the dump)' if idn is None else format(idn, '.1e')}{'' if good else ' VIOLATION'} |")
     print("\nThe end pieces at j = j0 = 10 (the first j of the range), nu = 3, 5: exact abs(term), and the bound of rule 3 with eps, d of that nu")
     for nu in (3, 5):
         O = Order(tab, nu)
