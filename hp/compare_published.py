@@ -21,6 +21,8 @@ from collections import defaultdict
 
 import mpmath as mp
 
+import dd_parts
+
 mp.mp.dps = 50
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -54,7 +56,7 @@ def main():
     by_d = {round(float(r["D"]), 6): r for r in rows}
     kinds = defaultdict(list)
     for r in rows:
-        kinds[r["kind"]].append((mp.mpf(r["D"]), value(r)))
+        kinds[r["kind"]].append((dd_parts.D_mp(r), value(r)))      # the D the row was solved at
     pub = []
     for line in open(os.path.join(HERE, "data", "published_delta.csv")):
         if line.startswith("#") or line.startswith("D,"):
