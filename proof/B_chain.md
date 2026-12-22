@@ -1086,7 +1086,7 @@ residual of Lemma 3. (2) B5(1) at Z = Z_B (certified) gives the crude ball |W_j|
 the region of its edge Z_B cos κ = 0.0085025, which holds the ray to u* and the arc |z| = u* (u* = 0.00850084 ≤ Z_B cos
 κ, checked by `b5_flow.py` in ball arithmetic; it exits 1 otherwise). The forcing has them as B5(1)'s matrix L does: Φ
 rows (R_Φ + Σℓx^c)/|z|; C rows R_C + ε₀(10 + 1)Σx^c + ½|C|x^c_ϑ (x^c_ϑ from the b-mode bound). Nothing is dropped: the
-eps-parts move the sum by 2×10⁻¹³ (`--mutate=noeps`). (3) *The bootstrap ball and the second derivative.* The first
+eps-parts move the sum by 8×10⁻¹³ (`--mutate=noeps`). (3) *The bootstrap ball and the second derivative.* The first
 bracket is (∫DF_0(Y_in + tW)dt)W. DF_0 is taken at Y_N, the formal series, in exact series arithmetic; the difference to
 DF_0 at Y_in + tW (the tube η of lemma S and the ball x^cε) is bounded by Cauchy's estimate on a polydisc of radius r_Y
 = 0.2, with the sup over the polydisc and a disc of the path variable (which also bounds the tail of the series): ≤
@@ -1125,7 +1125,9 @@ region), `dropCC` (the C ← C block of the Jacobian dropped: the Jacobian check
 coupling dropped: 1.0 at P ← Φ), `rcf09` (`--rcf=0.9`, a series disc inside the panel; every `--rcf` ≤ 1 is refused);
 `noeps` exits 0 by design. B7 `--mutate=JD` and B5(2) `--mutate=sum` are caught at 0.0085. The second computation
 `b5_flow_check.py` (no shared code with `b5_flow.py`; a value with a step-halving difference, not a certificate) on the
-record of 0.0085: SECOND.
+record of 0.0085: chain 8375.0 and exact flow 5535.7, both below the record's 8605.1 (record/chain 1.027, record/exact
+flow 1.554; step halving changes them by 2.7×10⁻⁹; `b5_flow_check_u0.0085.json`, exit 0). Its controls `fastsign`,
+`noforce`, `dropP` and `hole` exit 1 on this record.
 
 ### 16.4 The chain at u\* = 0.00850084 (every step with its record; all exit 0)
 
@@ -1174,8 +1176,8 @@ chain here gives 84.60 at 0.0085).
 
 From `solver/proof`; the 0.0081 chain is the same with
 `--L0=85 --ustar=0.0081 --b5=b5_bounds_k0.3_Z0.0085.json --h8log=b8m_h8_K4_L73.89_d0_1e7.log --flowcsv=data/n0_flow.csv`
-(pieces 0.5 and 0.01, 2.5 min), `b5_label.json`, `b7_adjoint.json` and no `--step`. The defaults of `b5_flow.py` are the
-options below; the first command takes 8.3 min on one core.
+(pieces 0.5 and 0.01, 2.5 min; `--b5p=b5_bounds_k0.3_Z0.0020936_L85.json`), `b5_label.json`, `b7_adjoint.json` and
+`--step=5`. The defaults of `b5_flow.py` are the options below; the first command takes 8.3 min on one core.
 
 ```
 python3 b5_flow.py --node=0.1 --nodearc=0.002 --b5p=b5_bounds_k0.3_Z0.0020936.json --flowcsv=data/n0_flow_u0.0085.csv \
