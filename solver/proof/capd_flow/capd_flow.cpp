@@ -16,8 +16,8 @@
 //     ray <ra> <rb> <tag>                 u = (ra + (rb - ra) s) e^{-i phi0}, s in [0, 1]
 //     arc <rho> <s0> <s1> <tag1> ...      u = rho e^{-i phi0 (1 - s)}, s from s0, a stop at each s_k
 //     real <ra> <rb> <tag>                a ray with phi0 = 0
-// A number is a decimal or p/q. The first line of a path file is "phi <p> <q>": phi0 = p pi / q. A solver is started
-// afresh at every stop, so a run cut at a stop and resumed from its saved set gives the same steps.
+// A number is a decimal or p/q. The first line of a path file is "phi <p> <q>": phi0 = p pi / q. A run
+// resumed from a saved set chooses its first steps afresh, so its enclosures differ from the uncut run's; both are valid.
 //
 //   capd_flow <M> field <points.txt> [--prec=B] [--mutate=..]    the right-hand sides at points, for field_check.py
 //   capd_flow <M> c0|c1 <start.txt> <path.txt> [--num=mp|double] [--prec=B] [--order=N] [--tol=x] [--save=PREFIX]
@@ -44,7 +44,6 @@
 #include "capd/mpcapdlib.h"
 #include "capd/dynsys/MpStepControl.h"
 #include "capd/dynsys/OdeSolver.hpp"
-#include "capd/poincare/TimeMap.hpp"
 
 using capd::MpFloat;
 using capd::autodiff::Node;
@@ -224,7 +223,6 @@ struct DTypes {
   typedef capd::IMatrix Mat;
   typedef capd::IMap Map;
   typedef capd::IOdeSolver Solver;
-  typedef capd::ITimeMap TimeMap;
   typedef capd::C0Rect2Set C0;
   typedef capd::C1Rect2Set C1;
 };
@@ -234,7 +232,6 @@ struct MpTypes {
   typedef capd::MpIMatrix Mat;
   typedef capd::MpIMap Map;
   typedef capd::dynsys::OdeSolver<capd::MpIMap, capd::dynsys::MpLastTermsStepControl> Solver;
-  typedef capd::poincare::TimeMap<Solver> TimeMap;
   typedef capd::MpC0Rect2Set C0;
   typedef capd::MpC1Rect2Set C1;
 };
@@ -443,6 +440,21 @@ template <class T> struct Handle1 {
 
 static const int progress = std::getenv("CAPD_FLOW_PROGRESS") ? std::atoi(std::getenv("CAPD_FLOW_PROGRESS")) : 0;
 
+// one validated step of at most `rest`; a failed enclosure is tried again with a shorter one, as in CAPD's TimeMap
+template <class T, class Set> static void moveSet(typename T::Solver& solver, Set& set, typename T::Itv rest) {
+  while (true) {
+    try {
+      solver.setMaxStep(rest);
+      solver(set);
+      return;
+    } catch (std::exception&) {
+      rest = rest / typename T::Itv(1.5);
+      solver.clearCoefficients();
+      if (rest.leftBound() < 1e-7) throw;
+    }
+  }
+}
+
 template <class T, class H> static int run(Start& st, const std::vector<Leg>& legs, int p, int q, const Opt& o) {
   typedef typename T::Itv Itv;
   typedef typename T::Vec Vec;
@@ -482,15 +494,21 @@ template <class T, class H> static int run(Start& st, const std::vector<Leg>& le
     setParams<T>(f, L, p, q, o);
     Itv t0 = L.kind != "arc" ? Itv(0.) : num<Itv>(L.b);
     set.setCurrentTime(t0);
+    typename T::Solver solver(f, o.order);
+    if (o.tol > 0) { solver.setAbsoluteTolerance(o.tol); solver.setRelativeTolerance(o.tol); }
+    bool fresh = true;
+    Itv step(0.);                                        // the last step that no stop has cut
     for (size_t k = 0; k < L.stops.size(); ++k) {
       Itv S = num<Itv>(L.stops[k]);
       if (S.leftBound() > t0.rightBound()) {
-        typename T::Solver solver(f, o.order);
-        if (o.tol > 0) { solver.setAbsoluteTolerance(o.tol); solver.setRelativeTolerance(o.tol); }
-        typename T::TimeMap tm(solver);
-        tm.stopAfterStep(true);
-        do {
-          tm(S, set);
+        if (fresh) solver.getStepControl().init(solver, set.getCurrentTime(), set);
+        fresh = false;
+        while (set.getCurrentTime() < S) {
+          Itv rest = S - set.getCurrentTime();
+          bool cut = rest.rightBound() < 2 * step.leftBound();
+          if (cut && rest.leftBound() > step.rightBound()) rest = Itv((rest / Itv(2.)).leftBound());
+          moveSet<T>(solver, set, rest);
+          if (!cut) step = solver.getStep();
           ++total;
           if (progress > 0 && total % progress == 0) {
             double rj;
@@ -498,7 +516,7 @@ template <class T, class H> static int run(Start& st, const std::vector<Leg>& le
             cerr << "  step " << total << " s = " << toMp(set.getCurrentTime().leftBound()) << " maxrad " << radius((Vec)set)
                  << " jacrad " << rj << " cpu " << cpu() << endl;
           }
-        } while (!tm.completed());
+        }
         t0 = S;
         set.setCurrentTime(S);
       }
