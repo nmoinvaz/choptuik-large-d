@@ -2474,6 +2474,13 @@ only an upper bound, since its stored gain on 101 sits at the dd limit.
 
 The last row says that the rule's d = 4 and 6 came from the dd limit on pair 1. T6 and T7 are forecast to pass.
 
+**Amendment on K = 7** (03:32 UTC, before any K = 7 run). The planted test of this reading showed that it is weaker than
+the design assumed. On s y′ − λy on 101 points, the 7 Taylor rows raise the gain of the copy of s^21.13 by a factor of
+about 4, as expected. They raise that of s^5.32, which the row of order 6 formally excludes (13.2), by only 53 at k = ½ and
+2.6 at k = 3/2. So the rows, scaled as in the code, hardly act on a polynomial copy of either branch. A deep pair that
+survives K = 7 says that the absence of these rows does not make it. It does not say that no row at ξ = −1 could remove
+it. The planted case that must read *confirmed* is now an operator that truly lacks a row next to ξ = −1.
+
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
 Issue #424. Task agent of t5 on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the

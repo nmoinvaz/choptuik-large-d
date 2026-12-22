@@ -5,7 +5,8 @@
     python3 solver/rt/rt_ladder.py dirs ROOT.npz --out DIR [--rough 8] [--smooth 2]
     python3 solver/rt/rt_ladder.py read DIR101 DIR121 DIR141 [--second ROOT2.npz] [--out OUT.json]
     python3 solver/rt/rt_ladder.py forecast DIR141 --to 161
-    python3 solver/rt/rt_ladder.py planted CASE [--mutate=lambda2|samegrid|noise]      CASE: branch, family, grid
+    python3 solver/rt/rt_ladder.py rows DIR101 DIR101K7
+    python3 solver/rt/rt_ladder.py planted CASE [--mutate=lambda2|samegrid|noise]      CASE: branch, family, grid, rows
     python3 solver/rt/rt_ladder.py same START.npz
 
 root   Newton in arb at --prec bits (320) from a stored double-double state (resampled exactly in xi with --N). Full
@@ -13,7 +14,10 @@ root   Newton in arb at --prec bits (320) from a stored double-double state (res
 dirs   x = J^-1 v at a root for the first --rough right-hand sides of rt_sigma.py and for --smooth analytic ones, each
        kept at full precision in its own file, so a stopped run goes on where it was.
 read   the tests T1 to T5 and T7 of 14.2 on a sequence of grids, and T6 with --second.
-planted   the same readings on operators whose answer is known.
+rows   the gains of pairs 1 and 2 with the horizon's Taylor rows (K > 0) over those without, on one grid.
+planted   the same readings on operators whose answer is known. For rows: 7 Taylor rows must leave the branch of exponent
+       21.13 and must cure an operator that lacks a row next to xi = -1. That of exponent 5.32 is printed beside them.
+       --mutate=norows leaves the Taylor rows out.
 same   the fast residual and solver against rt_mp's and rt_mpsolve's.
 
 The products are rt_mp.RTmp.residual_m's, with its matrix products done by flint's arb_mat (class Mat); the inner solver is
@@ -256,6 +260,11 @@ class RTsys:
         rf = self.cache[N][0] if N != self.N else RTfast(self.D, self.Nt, N, prec=self.rm.prec)
         return mps.jv_central(rf.residual_m, z, y)
 
+    def tau(self):
+        """the truncation in xi: max|F| of the root, taken as polynomials, on the FINE grid"""
+        z = self.interp(self.z, FINE)
+        return mps.amax(self.cache[FINE][0].residual_m(z))
+
     def smooth(self, i, f64=False):
         return smooth_v(self.rm, i, f64)
 
@@ -361,12 +370,13 @@ class Model:
              finitely smooth;
     family   s y' - (n + c s / (xi - 1.5)) y, n = 3, 4, .., whose solution s^n (1.5 - xi)^c is analytic, and whose
              range misses one analytic v; two copies for each n;
+    missing  s y' + 3 y, regular, whose row next to xi = -1 repeats its neighbour to 1e-35;
     grid     s y' + 3 y, regular, with the modes T_(N - 2 i) of block i made null (1e-35, 1e-32, 1e-29) on the grid."""
     LAM, MU = 21.1275, 0.129106
 
-    def __init__(self, case, N, prec=PREC):
+    def __init__(self, case, N, prec=PREC, lam=LAM, K=0):
         flint.ctx.prec = prec
-        self.case, self.N, self.prec, self.nb = case, N, prec, PAIRS + 1
+        self.case, self.N, self.prec, self.nb, self.lam, self.K = case, N, prec, PAIRS + 1, lam, K
         rm = RTfast(5.0, 2, N, prec=prec)
         self.xm, self.D1 = rm.xm, np.asarray(rm.DxT).T
         self.L = 2 * (N + 1) * self.nb
@@ -380,8 +390,16 @@ class Model:
         s = np.array([1 + v for v in x], dtype=object)[:, None]
         if self.case == "branch":
             om = arb(i + 0.5) / arb(self.MU)
-            d = s * D1 - arb(self.LAM) * I
-            return np.block([[d, om * I], [-om * I, d]])
+            d, e = s * D1 - arb(self.lam) * I, I.copy()
+            if own:
+                self.taylor_rows(d, e, D1, self.lam)
+            return np.block([[d, om * e], [-om * e, d]])
+        if self.case == "missing":
+            d, e = s * D1 + 3 * I, I.copy()
+            if own:
+                d[n - 2] = d[n - 3] + arb("1e-35") * d[n - 2]
+                self.taylor_rows(d, e, D1, -3)
+            return np.block([[d, Z], [Z, d]])
         if self.case == "family":
             c = arb("0.7") * (i + 1)
             a = np.array([i + 3 + c * (1 + v) / (v - arb("1.5")) for v in x], dtype=object)[:, None]
@@ -395,6 +413,15 @@ class Model:
             qq = (q * q).sum()
             d = d - np.outer(r, q) / qq
         return np.block([[d, Z], [Z, d]])
+
+    def taylor_rows(self, d, e, D1, lam):
+        """the rows next to xi = -1 as in RTmp's horizon rows: orders 1 .. K of s y' - lam y (in d) and of y (in e)"""
+        n = len(d)
+        r = np.array([arb(0)] * (n - 1) + [arb(1)], dtype=object)
+        for k in range(1, self.K + 1):
+            r = r.dot(D1) / k
+            w = arb(float(n - 1) ** 2 / mps.amax(r))
+            d[n - 1 - k], e[n - 1 - k] = w * (k - arb(lam)) * r, w * r
 
     def solve_all(self, vs):
         n = 2 * (self.N + 1)
@@ -443,7 +470,7 @@ class Model:
         return mps.obj(mps.to_f64(v)) if f64 else v
 
     def exponent(self):
-        return self.LAM, self.MU
+        return self.lam, self.MU
 
     def harmonics(self, x):
         f = np.abs(mps.to_f64(x)).reshape(self.nb, -1) ** 2
@@ -453,8 +480,8 @@ class Model:
         return None
 
 
-def build_model(case, N, rough=8, smooth=2, f64=False):
-    s = Model(case, N)
+def build_model(case, N, rough=8, smooth=2, f64=False, **kw):
+    s = Model(case, N, **kw)
     s.V = rough_vs(s.L, rough)
     sv = [s.smooth(i, f64) for i in range(smooth)]
     xs = s.solve_all(s.V + sv)
@@ -522,6 +549,9 @@ def read(systems, second=None, mutate=None, log=print):
         log(f"32 x {s.N}: lambda_4 {lam:.4f}, mu {mu:.6f}, {len(s.X)} rough v; g <= 1e-31: {rec['deep_1e31']}, "
             f"within 1e4 of the first: {rec['count_rel']}")
         log("  gains " + " ".join(f"{g:.2e}" for g in rec["gains"]))
+        if hasattr(s, "tau"):
+            rec["tau"] = s.tau()
+            log(f"  tau, max|F| of the root on {FINE} points {rec['tau']:.2e} (on its own {s.maxF:.1e})")
         fine = s.N if mutate == "samegrid" else FINE
         for j in range(J):
             w, _ = tail(s, s.p[j])
@@ -634,10 +664,34 @@ def forecast(s, to, log=print):
     return out
 
 
+def rows(a, b, log=print):
+    """REFUTED: the horizon rows leave pairs 1 and 2 deep, so their absence is not what makes them"""
+    ladder(a)
+    ladder(b)
+    q = []
+    for i in range(2):
+        ga, gb = (np.sqrt(s.g[2 * i] * s.g[2 * i + 1]) for s in (a, b))
+        sn = [sine(b, b.p[2 * i + r], a, 2 * i + 4) for r in (0, 1)]
+        q.append(gb / ga)
+        log(f"pair {i + 1}: gains {a.g[2 * i]:.2e} {a.g[2 * i + 1]:.2e} with K = {a.K}, {b.g[2 * i]:.2e} "
+            f"{b.g[2 * i + 1]:.2e} with K = {b.K}, ratio {q[-1]:.3g}; sines to the first span {sn[0]:.1e} {sn[1]:.1e}")
+    r = "REFUTED" if max(q) <= 1e3 else "CONFIRMED" if min(q) >= 1e6 else "UNDECIDED"
+    log(f"\"the K = 0 system lacks the horizon rows\": {r}")
+    return r
+
+
 EXPECT = {"branch": "HORIZON BRANCH", "family": "ANALYTIC SET", "grid": "MADE BY THE GRID"}
 
 
 def planted(case, mutate=None, log=print):
+    if case == "rows":
+        ok = True
+        for case, lam, want in (("branch", Model.LAM, "REFUTED"), ("missing", -3, "CONFIRMED"), ("branch", 5.32, None)):
+            log(f"{case}, exponent {lam}, expected {want or 'nothing (printed only)'}:")
+            r = rows(*(build_model(case, 101, lam=lam, K=0 if mutate == "norows" else K) for K in (0, 7)), log=log)
+            ok &= want is None or r == want
+        log(f"planted rows{' --mutate=' + mutate if mutate else ''}: {'PASS' if ok else 'FAIL'}")
+        return ok
     systems = [build_model(case, N, f64=mutate == "noise") for N in (101, 121, 141)]
     r = read(systems, mutate=mutate, log=log)
     ok = r["verdict"] == EXPECT[case]
@@ -677,7 +731,7 @@ def same(start, prec=PREC, log=print):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["root", "dirs", "read", "forecast", "planted", "same"])
+    ap.add_argument("what", choices=["root", "dirs", "read", "forecast", "rows", "planted", "same"])
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--out")
     ap.add_argument("--N", type=int)
@@ -687,7 +741,7 @@ def main():
     ap.add_argument("--smooth", type=int, default=2)
     ap.add_argument("--second")
     ap.add_argument("--to", type=int, default=161)
-    ap.add_argument("--mutate", choices=["lambda2", "samegrid", "noise"])
+    ap.add_argument("--mutate", choices=["lambda2", "samegrid", "noise", "norows"])
     a = ap.parse_args()
     flint.ctx.prec = a.prec
     if a.what == "root":
@@ -698,6 +752,8 @@ def main():
         ok = planted(a.paths[0], a.mutate)
     elif a.what == "same":
         ok = same(a.paths[0], a.prec)
+    elif a.what == "rows":
+        ok = rows(*(load_dirs(p, a.prec) for p in a.paths)) != "UNDECIDED"
     elif a.what == "forecast":
         forecast(load_dirs(a.paths[0], a.prec), a.to)
         ok = True
