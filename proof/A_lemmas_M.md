@@ -100,7 +100,8 @@ The selection condition is y⁺ ≡ y⁻, equivalently that the (M + 1)/2 comple
 vanish: M + 1 real conditions on the M + 1 real parameters.
 
 The system code is checked once, here, and then shared by every lemma (`lemma6_usys_M.py`, exit status 0 only if all
-pass, run at M = 3 and 5):
+pass, run at M = 3 and 5; at M = 7 all pass too, the largest exact-arithmetic difference 1.7×10⁻⁵⁵, raw
+`I360-sprite1/`):
 
 | test | what is compared | M = 3 | M = 5 |
 |---|---|---|---|
@@ -1369,7 +1370,9 @@ FLINT 3.6.0, and Braaksma's theorem. Reproduce: §10 and [A_M2.md](A_M2.md) §7.
 ### 6.2 Theorem A(M = 7) on the path ρ_arc = ξ₁ = 0.15 (#360)
 
 Every run below is in raw `I360-win2/` (Windows 11, x86-64, python-flint 0.9.0, FLINT 3.6.0); its README registers each
-step, with its forecasts, before the run. x = (A, ω/ω∞, B₃, C₃, B₅, C₅, B₇, C₇), and p̂ is the centre of
+step, with its forecasts, before the run. The code of each run is on `wip/i360-cert015`: the covering and lemma 6a at
+4f5b53c6, `c1check`'s controls at 4bfd2283, the kit at a825e563 and the sets check at 0e4f1dfd. Main's rigorous code is
+the same ([A7_review.md](A7_review.md), finding 4). x = (A, ω/ω∞, B₃, C₃, B₅, C₅, B₇, C₇), and p̂ is the centre of
 `data/A_M2_chart_M7_r0.15_x0.15.json`, which is also that of `data/A_M2_chart_M7.json`. The certificate's path is the
 ray at 5π/16 from r₀ = 0.0545 to 0.15, then the arc |ξ| = 0.15 to the real axis, with ξ₁ = 0.15 and no real leg. It lies
 in Ω = {0 < |ξ| ≤ 0.15076, 0 ≤ arg ξ ≤ 3π/8} (§5.1, §6). The box runs use Taylor orders 28/16.
@@ -1403,7 +1406,8 @@ B₇ ∈ [0.000474221876922253, 0.000474221876922254], C₇ ∈ [0.0001216843254
 - the covering: `check --mutate=droprow:21` (3: the bands stop at 49.62) and `--mutate=g0` (3);
 - the C¹ planted truth: `c1check --mutate=far` (0, fires). `--mutate=nov` does not fire (exit 3). Below h = 10⁻¹³ its
   inflation is 10⁻¹¹, and a step of h = 2×10⁻¹⁴ moves y⁺ by only about 2.8×10⁻¹⁵, so at this h c1check tests the sets to
-  about 10⁻¹¹;
+  about 10⁻¹¹ and not the derivative columns. Those are tested at h = 10⁻⁹ on rows 0 to 11 (raw `I360-sprite1/`): the
+  clean run passes, and `nov` fires with the centre inside;
 - lemma 6a: `--mutate=swap` (0, the flow fails), `partial` (0, G_slow is 17 × 23) and `Bscale` (0, ρ₆ₐ = 5.44);
 - the sets: `--mutate=centre` and `--mutate=six_a` of `theorem_A_sets_M.py --selftest` (exit 0: both fail).
 
@@ -1418,15 +1422,23 @@ gave max P_i = 6.9×10⁻⁴. The search over sub-boxes of the main run finds on
 
 `corner_d2`'s second bar was changed after this run, to |FD − mid| ≤ 10⁻⁶ rad (`review_360/corner_d2.py`). The former
 bar, |FD − mid| ≤ 10⁻⁸ |FD|, failed the clean boxes here on rounding noise, since their true entries are about 10⁻²⁰.
+For the fallback box its corner points are the main box's, ten times outside X_c. The check is not part of the proof.
 
 *The lemmas' own start sets.* `start_cover_lemmas_M.py --M=7` rebuilds them from the stored runs, as at M = 3 and 5:
 COVERED, and `--rerun` passes. Lemma S's centre is p̂ here, which its run's json does not record; that rests on
 `stage3.sh`.
 
-**Open items.** These are why the result is not yet relied on.
-- No independent review yet of the M = 7 lemma runs or of their new settings (`CONF[7]`, `disc_params` at M = 7, r_O =
-  0.07) and checks (`c1check --mutate=far`, corner_d2's bar, `theorem_A_sets_M.py` at M = 7).
-- Every run is from one machine: there is no second platform and no bit-for-bit comparison.
+*Two domains for lemma S.* (H1) and the covering use lemma S at R₊ = 0.07², and lemma 6a proves its own at R₊ = 0.075²,
+since it needs ξ_a² = 0.0625² ≤ R₊/√2. Both fixed points are y⁺ (§3.2).
+
+**Review.** An independent review ([A7_review.md](A7_review.md)) finds no error. On x86-64 Linux it reruns lemma S,
+lemma 6a (its ball is bit for bit win2's), the covering's check and all 592 disc certificates, and the checks on X_c. A
+second implementation of the sets check agrees, and #39's independent disc check certifies 21 of the 592 discs.
+
+**Open items.**
+- The box runs and the covering's flows have run on one machine only, and have no second integrator at M = 7 (CAPD was
+  used at M = 5).
+- Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
 ## 7. What waits for the point certificate
 

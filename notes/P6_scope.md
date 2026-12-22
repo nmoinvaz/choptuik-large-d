@@ -802,7 +802,8 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   control are not part of the proof. The full box runs ran on x86-64 Linux only. That path cannot give Theorem A(7):
   at M = 7 the 6b₁ covering reaches only |ξ| ≤ 0.15076, inside its arc at 0.2. On the path ρ_arc = ξ₁ = 0.15, with
   the kit's fallback box as X_c, every hypothesis (H0)–(H3) has run, so Theorem A(7) is *certified*, assuming
-  Braaksma's theorem, with no independent review yet ([A_lemmas_M.md](../proof/A_lemmas_M.md) §6.2, #360).
+  Braaksma's theorem, and an independent review finds no error ([A_lemmas_M.md](../proof/A_lemmas_M.md) §6.2,
+  [A7_review.md](../proof/A7_review.md), #360).
 
 ## 9. Xie–Tanveer against gap (b) (#365)
 

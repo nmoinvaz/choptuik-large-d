@@ -440,7 +440,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/proof/review_354/` | 4 | Term-by-term comparison of b3_gevrey_certificate.py's Phi with this review's Phi' (issue #354, step 4). |
 | `solver/proof/review_354/discs_m3/` | 4 | Lemma 6b1(3)'s discs: this review's records (disc_m3.py) against the stored rows (lemma6b1_runs_M3_cert), disc by disc (notes/P2_remaining.md 10, step D4). |
 | `solver/proof/review_354/sector_m3/` | 7 | (P5) term audit and (P5b) group check of the M = 3 lemma S review (#354), in double precision (a test, not a proof). |
-| `solver/proof/review_360/` | 2 | Review of #360: the C^2 box run's second derivatives along the outer axes against the corner points. |
+| `solver/proof/review_360/` | 4 | Lemma D, disc by disc, at M = 7, by review_39/check_6b1.py's independent implementation (mpmath intervals; it imports neither python-flint nor the code under … |
 | `solver/proof/review_366/` | 5 | Issue #366 review of B8's arc mode (proof/B8_arc_review.md): its scripts and runner. |
 | `solver/proof/review_39/` | 9 | A double-precision control of lemma 6a's stored backward enclosure B (#39 review; NOT rigorous). |
 | `solver/proof/review_867/` | 4 | Review of fixed_point_M_b.py (#867), check K4: the precision at which the command line reads its point. |

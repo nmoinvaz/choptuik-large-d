@@ -51,7 +51,7 @@ Each ± says what kind of bar it is.
 | The one-harmonic selection theorem B(1) | exactly one solution for n ≥ e^{89.75} | certified, assuming Braaksma's theorem (ball arithmetic; proof/B_chain.md) | rigorous enclosures | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
 | Theorems A(M = 1), A(M = 3) | the selection condition has one simple zero | certified (M = 1 reviewed; M = 3 reviewed in part) | rigorous enclosures | [PROOF.md](PROOF.md) |
 | The five-harmonic point certificate | one simple zero, ω/ω∞ ∈ [0.99922840320656, 0.99922840320657] | certified, assuming Braaksma's theorem; each run proves the start-value lemma on its own start sets (proof/A_M2.md §6.6); reviewed (proof/A_M2_review.md); lemmas 6a(5) and 6b₁(5) are certified at it (#184, #39), so Theorem A(M = 5) holds under the same assumption; a second validated integrator (CAPD) reproduces its flows (#189, #208) | rigorous enclosures | [PROOF.md](PROOF.md) |
-| The seven-harmonic point certificate | one simple zero, ω/ω∞ ∈ [1.00002556319903, 1.00002556319904] | certified, assuming Braaksma's theorem; independently reviewed (#360); Theorem A(M = 7) is numerical evidence until lemmas S, 6b₀, 6b₁ and 6a are run at M = 7 | rigorous enclosures | [notes/P6_scope.md](notes/P6_scope.md#87-step-2-what-the-full-c-run-at-m--7-needs) |
+| The seven-harmonic point certificate | one simple zero, ω/ω∞ ∈ [1.00002556319903, 1.00002556319904] | certified, assuming Braaksma's theorem; independently reviewed (#360); lemmas S, 6b₀, 6b₁ and 6a are certified at it, so Theorem A(M = 7) holds under the same assumption | rigorous enclosures | [notes/P6_scope.md](notes/P6_scope.md#87-step-2-what-the-full-c-run-at-m--7-needs) |
 | Proofs in Lean 4 | 33 of the 39 results that proof/FORMAL.md §3 lists, among them Propositions 1–4, Proposition 5's heat form and λ = 2 mode, and the last step of Theorems A(M = 1, 3, 5) | proved in Lean, each taking as given what its row there names | Lean's kernel, standard axioms only | [What is proved, and how](#what-is-proved-and-how) |
 | D = 4 and the maximum of Δ | agreement with the published values; the maximum at D = 3.755725 | numerical evidence | published uncertainty; fit spread | [Relation to published work](#relation-to-published-work) |
 | The limit D → 3 | a finite Δ(3) or Δ → 0: open, and no fit fixes Δ(3); the local exponent falls to 0.072 at D = 3.008859375, where a power law Δ → 0 with exponent 0.15 needs it to turn back up | open (two readings) | fit-degree spread | [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3) |
@@ -73,15 +73,15 @@ and who has checked it. [PROOF.md](PROOF.md) and the notes in [proof/](proof/) a
 | Proposition 5 | the inner problem is an autonomous nonlinear heat equation in s = r²/(2n), and its r² shift is an exact λ = 2 mode | proved; checked symbolically | [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
 | γ∞ = 1/2 | the critical exponent's limit | conditional on Conjecture 1 and one unstable mode | [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
 | Conjecture 1 | the selection rule: Δ∞ is set by the zero of the inner Stokes multiplier | conjecture; its value numerical evidence | [The inner problem at large x](LARGE_D.md#the-inner-problem-at-large-x) |
-| Lemmas A.1, A.2, A.4 | the three computer-assisted steps of Theorem A: the start-value lemma, a start from the formal series with its derivatives in the parameters (A.1), the validated integration to the matching radius (A.2) and the Krawczyk test (A.4) | certified (M = 1, 3, 5) | [PROOF.md](PROOF.md) 4, [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 2 |
+| Lemmas A.1, A.2, A.4 | the three computer-assisted steps of Theorem A: the start-value lemma, a start from the formal series with its derivatives in the parameters (A.1), the validated integration to the matching radius (A.2) and the Krawczyk test (A.4) | certified (M = 1, 3, 5, 7) | [PROOF.md](PROOF.md) 4, [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 2 |
 | Lemma A.3 | a bound on how much the omitted harmonics \|ν\| > M move the zero, which Theorem A(∞) needs | open | [PROOF.md](PROOF.md) 4, [proof/B_tail.md](proof/B_tail.md) |
-| Lemmas S, 6b₀ | start values on a domain that reaches the real axis; y⁺ analytic near ξ = 0 | certified (M = 1, 3, 5) | [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 3 |
-| Lemma 6a | one component of the jump vanishing forces the whole jump to vanish | certified (M = 1, 3, 5) | [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 4 |
-| Lemma 6b₁ | y⁺ is analytic on the annular sector, so the continuation is the Borel sum | certified (M = 1: 178 discs; M = 3; M = 5: 366 discs) | [proof/A_certify.md](proof/A_certify.md) 12, [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 5 |
+| Lemmas S, 6b₀ | start values on a domain that reaches the real axis; y⁺ analytic near ξ = 0 | certified (M = 1, 3, 5, 7) | [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 3 |
+| Lemma 6a | one component of the jump vanishing forces the whole jump to vanish | certified (M = 1, 3, 5, 7) | [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 4 |
+| Lemma 6b₁ | y⁺ is analytic on the annular sector, so the continuation is the Borel sum | certified (M = 1: 178 discs; M = 3; M = 5: 366 discs; M = 7: 592 discs) | [proof/A_certify.md](proof/A_certify.md) 12, [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 5 |
 | Theorem A(M = 1) | the one-harmonic selection condition has exactly one zero in the box, and it is simple | certified | [proof/A_certify.md](proof/A_certify.md) |
 | Theorem A(M = 3) | the same with three harmonics | certified | [proof/A_M.md](proof/A_M.md) |
 | Theorem A(M = 5) | the same with five harmonics | certified | [proof/A_M2.md](proof/A_M2.md) |
-| Theorem A(M = 7) | the same with seven harmonics | numerical evidence; its point certificate is certified | [notes/P6_scope.md](notes/P6_scope.md#87-step-2-what-the-full-c-run-at-m--7-needs) |
+| Theorem A(M = 7) | the same with seven harmonics | certified | [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 6.2 |
 | Lemma B.3 | inner–outer matching: the outer late-order constant equals the inner Stokes multiplier | proved in the linear case (Proposition 4 with the Weber constant); the nonlinear matching is open | [PROOF.md](PROOF.md) 5 |
 | Lemma B2 | the outer system's fast eigenvalues, with no turning points on the real axis | checked symbolically | [PROOF.md](PROOF.md) 5 |
 | Lemmas L, B5(2), P, LC, J; B7 | the links of Theorem B(1) | certified (python-flint) | [proof/B_chain.md](proof/B_chain.md) |
@@ -103,12 +103,12 @@ How each was established and checked (the two open results are left out):
 | Conjecture 1 | the amplitude expansion of the D = ∞ inner problem | — |
 | Lemmas A.1, A.2, A.4 | contraction in a weighted ball; Lohner-type integration in ball arithmetic; interval Newton. Code: [`fixed_point.py`](solver/proof/fixed_point.py), [`fixed_point_M.py`](solver/proof/fixed_point_M.py), [`validated_int.py`](solver/proof/validated_int.py), [`krawczyk.py`](solver/proof/krawczyk.py) | as Theorem A(M) below |
 | Lemmas S, 6b₀ | majorants in ball arithmetic | M = 3 majorant code not yet reviewed |
-| Lemma 6a | contraction for y⁺ − y⁻ | M = 3: proof/A_M_review.md; M = 5: #184 after #39 |
-| Lemma 6b₁ | validated Taylor discs | M = 5: #39 disc by disc, CAPD flows (#189, #208); M = 1: a re-implementation of the covering not yet done; M = 3: not yet reviewed |
+| Lemma 6a | contraction for y⁺ − y⁻ | M = 3: proof/A_M_review.md; M = 5: #184 after #39; M = 7: proof/A7_review.md |
+| Lemma 6b₁ | validated Taylor discs | M = 5: #39 disc by disc, CAPD flows (#189, #208); M = 1: a re-implementation of the covering not yet done; M = 3: not yet reviewed; M = 7: proof/A7_review.md |
 | Theorem A(M = 1) | Lohner integration ([`validated_int.py`](solver/proof/validated_int.py)), Krawczyk test ([`krawczyk.py`](solver/proof/krawczyk.py)), lemmas above. Assumes Braaksma's summability theorem | proof/A_review.md; CAPD re-implementation |
 | Theorem A(M = 3) | point certificate, lemmas above, the start-value lemma proved in each run. Assumes Braaksma's theorem | proof/A_M_review.md (point certificate, H1–H3, lemma 6a); a second implementation of the start-value lemma reproduces its start data (proof/A_lemmas_M.md §2.5) |
 | Theorem A(M = 5) | second-order chart with C² enclosures, the start-value lemma proved in each run. Assumes Braaksma's theorem | proof/A_M2_review.md; CAPD (#189, #208); the start-value lemma's code reviewed at M = 3 (proof/A_M_review.md §4), and a second implementation reproduces its start data and lemma 6b₁(5)'s (proof/A_lemmas_M.md §2.5) |
-| Theorem A(M = 7) | second-order chart with C² enclosures, the start-value lemma proved in each run. Assumes Braaksma's theorem | the point certificate's code (#360, [`review_360`](solver/proof/review_360/)); lemmas S, 6b₀, 6b₁ and 6a not run at M = 7 |
+| Theorem A(M = 7) | second-order chart with C² enclosures, the start-value lemma proved in each run. Assumes Braaksma's theorem | proof/A7_review.md; the point certificate's code (#360, [`review_360`](solver/proof/review_360/)); the box runs and the covering's flows have no second integrator |
 | Lemma B.3 | Euler integral, Watson's lemma; Baldomá–Fontich–Guardia–Seara for the nonlinear case | — |
 | Lemma B2 | sympy. Code: [`fast_eigenvalues.py`](solver/proof/fast_eigenvalues.py) | — |
 | Lemmas L, B5(2), P, LC, J; B7 | contractions and a Krawczyk test | B7, LC, J re-implemented by two reviews |
@@ -484,7 +484,7 @@ The large-D theory credits:
   ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) find that it stands as stated.
   The threshold is far beyond any D a solver reaches, so the theorem does not yet identify the computed branch
   ([notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md), P7). The canonical status, link by link, is C_selection.md §13.
-- Theorems A(M = 1, 3, 5) are certified, assuming Braaksma's theorem, and A(M = 7) has a certified point certificate
+- Theorems A(M = 1, 3, 5, 7) are certified, assuming Braaksma's theorem
   ([What is proved, and how](#what-is-proved-and-how), [PROOF.md](PROOF.md)).
 
 ### Unstable modes
