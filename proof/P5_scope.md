@@ -967,7 +967,8 @@ numbers in `solver/inner_stokes/data/complex_amp_jac_*.csv` and `complex_amp_mp.
 - **Arc at arg 0.47 (10.72 + 5.40i): the basin, passed.** The arc's residual does not depend on f (identical at 1.0 to
   0.6). The exact Jacobian and a Hermite predictor (du/dx from the exact ∂F/∂x) pass arg 0.466 and go on to 10.12 +
   6.45i (arg 0.565, |S₁| = 1.9×10⁵, ρ ≤ 4.5×10⁻⁹), at 0.01 to 0.25 in |x| a point and then at 0.01 to 0.06 (1.5 to 3
-  minutes a point). A loop of radius 0.32 around 10.81 + 5.22i closes to 4.0×10⁻¹² (3 halved steps).
+  minutes a point). A loop of radius 0.32 around 10.81 + 5.22i closes to 4.0×10⁻¹² with 16 steps (`--N=16`, 3 halved)
+  and to 1.6×10⁻¹¹ with the default 24 (2 halved).
 - **Arc at arg −2.10 (−6.09 − 10.34i): not decided.** The residual of the contour f = 1 does not agree with that of f ≤
   0.97 once |S₁| > 2: it steps at f = 0.95 to 0.96 (|S₁| = 5.1), 0.97 to 0.98 (20) and 0.99 to 1.0 (28.6, the stall), so
   a singularity of the lower sum moves out to the arc as |S₁| grows (`complex_amp_jac_fraction.csv`). Arcs at 1.1 and
