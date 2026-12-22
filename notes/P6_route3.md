@@ -2599,6 +2599,108 @@ Discrepancies. (1) §10.12.6 says an induction with absolute values loses a fact
 the lemmas it is worse: the loss grows with ν (10.13.3 loss table), so there is no per-step factor. (2) The J = 300 rows
 ν = 15, 17 of `--check` use envelopes that have not settled (§10.12.3); they pass with a margin of 10⁹ and are flagged.
 
+### 10.14 The end terms with their signs kept (#361)
+
+Script `solver/proof/route3_signed.py` (float64, and arb at 200 bits where it says so), on `route3_open.py`'s dumps (K =
+13, J = 800 and K = 17, J = 300, 75 digits). Written 2026-12-22 for issue #361. Status words as in AGENTS.md. Logs go to
+folder `I361-sprite/signed/` of the raw-data repository. k′ = ν − m′, G = e^P, E = 1/G, r_max = 0.19317, r_max² =
+0.0373.
+
+**Verdict.** The cancellation is the de-mixing, an exact discrete derivative. Summed by parts it is gone, and what
+remains has no cancellation left. A bound that keeps it is the plain majorant below. I prove it one step at a time and I
+do not prove its closure.
+
+- **Where it is** (*proved*; checked to 10⁻⁴⁰). The table of order ν solves x_{l+1} = a^ν_l x_l − b_l with no E in b
+  (Lemma P), so x_{ν,0} = −Σ_{j<j₁}(near_j + rest_j) + ρ_{j₁}u_ν(j₁) and Σ_j dem_j = B_J − Σ_k E_k x_{m,0}. Σ_k E_k
+  x_{m,0} is 3.8 to 100 times
+  |x_{ν,0}| (ν = 3 to 13) and cancels exactly against Σ dem. Left: Σ|near| + Σ|rest| = 1.053, 1.007, 1.003, 1.001, 1.001, 1.001 of |x_{ν,0}|.
+- **A bound that keeps it** (Lemma M, *proved* by the triangle inequality, *conditional* on H1: the late level). The
+  all-absolute-value majorant of the plain recursion, from x₁ alone, in arb: X_ν(0)/|x_{ν,0}| = 1.08 at ν = 3 and 1.80
+  at ν = 17, and X_ν(0)/X_{ν−2}(0) ≤ 0.009227 for ν = 21 to 99 (*certified* for the majorant; truth 0.00856, bar r_max²
+  = 0.0373). Per unit of ν: 0.0961 against 0.1932. For ν > 99 and as a bound on f_ν it is *numerical evidence*: the
+  ratio is constant to 4 digits (series pole at x = 108.4 from x₁, 115.6 from the tables).
+- **The route that keeps the tails' signs fails** (Lemma S, 10.14.2): P̄₂/r_max² = 0.876 > ln 2, *proved*.
+- **No convolution equation for F closes** (10.14.4).
+
+#### 10.14.1 Which sums cancel, and the identities
+
+(1) Σ_j dem_j against Σ_k E_k x_{m,0}: equal and opposite, exactly (`--sums`: 3.81, 9.84, 19.5, 35.1, 60.4, 100 times
+|x_{ν,0}|; Σ|dem_j| is 3.94 to 103). (2) Pointwise, j ≥ j₀: Y (below), rest, N4 and N1+M1 cancel in ΔR_ν; at ν = 13, j =
+795, Y and rest are 5.7 and 5.2 times ΔR in the unit j²/|ρ_j| (2.45 and 2.64 at ν = 9; `--parts`). (3) Inside N2..M3 the
+terms carrying ω(ν − 1) cancel: M2 + M3 against N2 + N3. Identities (series in ε, *proved*; `--structure`, defects ≤
+6×10⁻³⁹ for ν ≤ 13, j < 200; `--mutate=flip_dem` exits 1):
+
+- I1: E(ε)U(ε, l) = Θ(ε, l), θ_m(l) = u_m + Σ E_k u_{m−k} = R^{(m)}_l/(K ρ^{(m)}_l), θ₁ = q₁. So u_m = Σ_{m′≤m}
+  G_{m−m′}θ_{m′}.
+- I2: Σ_k E_k u_{ν−k} = −q_ν − Σ_{m′≥3} G_{k′}θ_{m′}, so dem_j = −q_ν(ρ_{j+1} − ρ_j) − Σ G_{k′}[ρ_{j+1}θ_{m′}(j+1) −
+  ρ_jθ_{m′}(j)].
+- I3: Σ_k g₁^{(k)}u_{ν−k} = (iω/2)Σ k′G_{k′}θ_{m′} and Σ_k k g₁^{(k)}u_{ν−k} = (iω/2)Σ H_{k′}θ_{m′}, H = (D²P)G, D = ε
+  d/dε.
+
+#### 10.14.2 Lemma S, and the first inequality that fails
+
+**Lemma S** (*proved*; `--lemmaS`, defects ≤ 5×10⁻⁴⁰; `--mutate=drop_gamma`, `flip_beta`, `drop_H` exit 1). For j ≥ 3,
+N2 + N3 + M2 + M3 = Σ_{m′=3}^{ν−2}[α ρ_jθ_{m′}(j) + β ΔR^{(m′)}_j/K + γ ΔR^{(m′)}_{j−1}/K], β =
+−G_{k′}T^{m′}_{j+1}/T^ν_{j+1}, and α, γ are explicit in G, H, a^λ_j, c_j (`kernels`). *Proof.* I2, I3, and θ(j ± 1) from
+θ(j) and ΔR by R_{l+1} = R_l + ΔR_l. ∎ The factor ν − 1 of M2 is gone: (ν − 1) − (m′ − 1) = k′ and N cancels the rest at
+order 1/j. j²|α| ≤ 1.4, 2.4, 3.3, 4.2, 5.2 (ν = 5 to 13). Y := Σβ ΔR_j is 0.997 to 1.001 of N2..M3 at j = 795 and 0.62
+to 0.95 at j₀ = 2ν. The majorant of Lemma S is B_ν ≤ s_ν + Σ_{k′≥2}|G_{k′}|B_{ν−k′} (all terms ≥ 0), with radius ε*:
+Ḡ(ε*) = 2, Ḡ = e^{P̄}, P̄₂ = 1/(8ω) = 0.032704 (ω = 3.82213589362426, arb). **First inequality that fails:** Ḡ(1/r_max)
+≥ exp(P̄₂/r_max²) = e^{0.8764} = 2.402 > 2 (`--gbar`; `--mutate=gbar_small` exits 1). So ε* ≤ √(8ω ln 2) = 4.604 and the
+rate is at least 0.2172 > 0.1932. With all of P̄ (tables to ν = 17, θ_∞ beyond, an extrapolation): ε* = 4.235, rate
+0.2361, Ḡ(1/r_max) = 3.12. Inverting by E removes the pole but leaves Y against rest, which cancel 5.7 : 1 at ν = 13 and
+rising; keeping that needs the sign of rest, and I found no bound that does.
+
+#### 10.14.3 The plain majorant
+
+**Lemma P** (*proved*). By 10.9.1 the E-terms of ΔR_j are the same on both sides of R_{j+1} − R_j, so x_{ν,j+1}/T_{j+1}
+− x_{ν,j}/T_j = −b_j/T_{j+1} (`--sums`: x_{ν,0} = R_J − B_J − Σnear − Σrest to 10⁻⁴⁰). **Lemma M** (*proved*). Let
+X_m(l) ≥ |x_{m,l}| for m < ν and l ≤ L0 + 1, and |x_{ν,L0}| ≤ X_b t_{L0} (H1). Then |x_{ν,l}| ≤ X_ν(l) := (X_ν(l+1) +
+β_ν(l))/|a^ν_l| backwards from X_ν(L0) = X_b t_{L0}, with β_ν(j) = Σ_k[|c_j|Σ_{i=1}^{j}ĝ^{(k)}_iŜ_{ν−k}(j−i) +
+Σ_{i=1}^{j+1}ĝ^{(k)}_iX_{ν−k}(j+1−i)], Ŝ_m(l) = |2l+1+imω|X_m(l) + Σ_kΣ_i ĝ^{(k)}_iŜ_{m−k}(l−i), ĝ from the majorants by
+the recursion of `true_tables`. *Proof.* x_l = (x_{l+1} + b_l)/a_l, then the triangle inequality at every sum. ∎ X_b is
+the smallest level with max_{l<L0}X_ν(l)/t_l ≤ X_b.
+
+| check | result |
+|---|---|
+| one step from the exact tables, lapse rebuilt from abs (`--majorant`, ν = 3..17) | ĝ, Ŝ ≥ the dump's \|g\|, \|s\|; above the table, X_ν(0)/\|x_{ν,0}\| = 1.076, 1.053, 1.052 (ν ≥ 7); X(2)/x(2) 1.27 to 1.40 |
+| from the tables of ν ≤ 17, to ν = 99 | per step 0.00865 (ν ≥ 21), reader: x* = 115.645, g = +1.003, pole; with K = 13 0.00867 |
+| from x₁ alone, float64 (`--self`) and arb (`--self_arb`) | ratio to table 1.08, 1.15, 1.24, 1.34, 1.44, 1.55, 1.67, 1.80 (ν = 3..17); per step ≤ 0.009227 |
+| L0 = 25, 40, 60, 90 | X_ν(0) unchanged to 5 digits; boundary share of X_ν(0) 10⁻³ (ν = 3), 10⁻⁶ (5), 10⁻²⁷ (ν ≥ 71) |
+| H1 on the tables (`--h1`) | true late peak / X_b = 0.12 (ν = 3) to 1.4×10⁻⁷ (17); slack before X_ν(0) moves 1%: 10 to 2×10¹⁵ |
+| who carries X_ν(0) (`--shares`) | k = 2: 0.047, 0.022, 0.009, 0.0025; middle 4..ν−3: 0.795, 0.877, 0.929, 0.965 (ν = 19, 31, 51, 99) |
+
+The middle channels carry the sum, so the ratio 0.00865 is a nonlinear fixed point (a pole of a generating function),
+not a linear coupling, and a ν-uniform closure is a statement about that system. 10.13's three failures do not enter: no
+B8s, no L6, no peak X_m.
+
+#### 10.14.4 Does F's equation close?
+
+No. (i) ν enters the kernels as a^ν_l = (l + α_ν)(l + β_ν)/(l + 1), so T^ν_l is a polynomial of degree 2l in ν = ε d/dε:
+the equation for Σ x_{ν,l}ε^ν is a differential-difference system in (ε, l), not a convolution in F. (ii) E = e^{−P(F)}
+is nonlinear in F: if F has a simple pole at x*, P = ∫F²/(iωε) has one too and E an essential singularity, so Θ(ε, 0) =
+2F e^{−P} is not meromorphic at x*. That agrees with Σ|E x|/|f| growing by 2.6, 2.0, 1.8, 1.72, 1.66 per step (a ratio
+falling toward 1, not constant); it is not a proof. What closes is the majorant system of 10.14.3, whose series Σ X_ν(0)
+x^{(ν−1)/2} has a pole at 108.4 (from x₁; 115.6 from the tables), beyond the disc of radius 26.8 that 0.1932 needs.
+Reader (`--planted`, windows n = 50..79, bar |g − 1| < 0.02): pole 116.79 read 116.790, g = 1.000; branch point at 60
+read 60.006, g = 0.512 (branch); branch at 60 beside the pole read 60.006; second pole at 90 beside it read 90.000.
+The tables' nine terms (10.13.6) cannot do this: a nearer
+second singularity is not excluded for f_ν itself. *Numerical evidence.*
+
+#### 10.14.5 Run, not covered, discrepancies
+
+Run from `solver/proof` (`nice -n 10`; F = `route3_open.py --dump F 13 800`, F17 = `--dump F17 17 300`): the modes of
+10.14.1 to 10.14.4 and `--planted_scale F17` (exact homogeneity X_ν → A^νX_ν, 4×10⁻¹⁶). Controls, each exit 1:
+`flip_dem`, `flip_sum`, `drop_gamma`, `flip_beta`, `drop_H`, `gbar_small`, `maj_dropk2`, `arb_gate`, `h1_small`,
+`shares_off`, `parts_off`, `nobranch`, `scale_off`.
+
+Not covered: a ν-uniform proof that the majorant system keeps 0.0092 (nothing is proved for all ν); H1 for ν > 17 (slack
+10⁴ to 10²⁷, a crude late bound at small |ρ_{L0}| would discharge it, not done); the model of 10.10.4 only; a lower
+bound on |f_ν| (10.13.1 compares with the true r_t^ν); the sign of rest (10.14.2). Discrepancies: (1) 10.12.6 and 10.13
+say an induction in absolute values cannot produce f_ν. It cannot for the R, ΔR form; for the plain recursion it does,
+to 1.001 of |x_{ν,0}|. (2) 10.13's third failure (peaks fall 0.054 per step, above 0.0373) does not block the plain
+route: the peaks enter only through H1. The forecast of this section is scored in `forecast.md`.
+
 ## 11. The head j < 2ν (#1015)
 
 Script `solver/proof/route3_head.py`, on `route3_cancel.py`'s exact recursion (`dr_builder`) and §10's lemmas. The
