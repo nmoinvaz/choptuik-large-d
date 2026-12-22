@@ -2354,6 +2354,226 @@ python3 route3_open.py --dump F17 17 300                  # 16 min; --head, --bo
 `--bound F17` exits 1 by its own gate: at ν = 17, J = 300 the envelope has not settled (0.881 of its maximum, gate 0.9),
 so that row is flagged, not read.
 
+### 10.13 Bounds on the tuned constants f_ν in absolute units (#361)
+
+Script `solver/proof/route3_abs.py`, on `route3_rest.py`'s constants and `route3_open.py`'s tables (K = 13, J = 800 and
+K = 17, J = 300, 75 digits). Written 2026-12-22 for issue #361. Status words as in AGENTS.md. **Unit: absolute**, the
+top-degree coefficients at A = 1: φ_m = |x_{m,0}| = 2|f_m| (φ_1 = 1), the peak X_m = sup_l |x_{m,l}|/t_l, and B_m the
+pointwise constant of the increments,
+|ΔR_j/K_m| ≤ B_m|ρ_j|/j² (j ≥ j₀). The recursion below is a forecast: float64, sups on a grid j₀ to 10⁷, nothing in arb. Logs and the
+table are in `solver/proof/data/route3_abs.csv`; the logs go to folder `I361-sprite/abs/` of the raw-data repository.
+
+**Verdict.** The induction in absolute values does **not** close, with B8, B8s, B9 and L2 to L6 as they stand, and the
+loss matters in absolute units. Three failures, two of them proved by hand from the recursion's own definitions.
+
+- **What (★) allows** (10.13.1, *conditional* on the reading named there): r_max = r_t e^{0.736} = **0.1932 per unit of
+  ν**, against the truth r_t = 0.09253, so a lossy bound may lose a factor 2.09 per unit of ν (4.36 per step of 2). A
+  polynomial factor in m does not matter below r_max.
+- **First failure, B8s.** vs_m ≥ a₂ vs_{m−2} with a₂ = γ₂/r₁ + G₂B_b = 0.24998 per step (*proved*, all terms are
+  nonnegative). The near end at j = 1, k = 2 puts vs_{ν−2} into the bound of f_ν, so the bound of f_ν decays no faster
+  than 0.49998 per unit of ν, even if every other input were exact. Against r_max² = 0.0373 per step the gain is 6.7. It
+  fails at every ν (10.13.4).
+- **Second failure, L6 into L5.** B_ν ≥ (ν − 3)/8 · B_{ν−2} (*proved*): the de-mixing M3 term carries d_{ν−2} ≥
+  ω(ν−3)B_{ν−2}, and Ē₂ = 1/(8ω). So B_ν grows faster than any geometric sequence, X_ν ≥ B_ν/(2ν − 1) with it, and φ_ν ≥
+  Ē₂X_{ν−2}. Run from the tables at m₀ = 13 to ν = 99 the bound of f_ν rises from 3.5×10⁻⁶ (ν = 15; table 3.4×10⁻¹⁵) to
+  11.2 (ν = 17) and 9.5×10⁴⁷ (ν = 99), by ×25 per step at ν = 99 (10.13.3).
+- **Third, the inputs themselves.** The tables' own peaks X_m fall by 0.0614, 0.0574, 0.0543 per step at m = 13, 15, 17,
+  above r_max² = 0.0373. The bound L3 of the de-mixing head gives a bound of f_ν of at least Ē₂X_{ν−2}. Whether the
+  peaks reach 0.0373 is not known (*numerical evidence*, three ratios falling by 0.004, 0.003).
+- Side question (10.13.6): θ_ν = f_ν/f_{ν−2} → 0.008562392 (1/θ = 116.790); the fitted branch exponent is 0.0009
+  (planted series of the same length read s = ±0.05 as branches, bar 0.02). The differences fall by 0.19 to 0.42 per
+  step, rising, so one extra singularity does not describe them. *Numerical evidence*, not a proof of a pole.
+- What stays open is Conjecture C of 10.12.6, unchanged: no bound on f_ν for ν ≥ 15 follows from the lemmas.
+
+#### 10.13.1 What (★) needs, in absolute units
+
+(★) of proof/B_tail_M7.md 8.4 lets the coupling grow like Λe^{σν}, σ ≤ 0.736, against the tuned constant |f_ν| of the
+same order. The Darboux sum S_ν = Σ_j|ΔR_j/K_ν| is the coupling of the inputs of order < ν on f_ν, since x_{ν,0} = −Σ_m
+E_{ν−m}x_{m,0} − Σ_j ΔR_j/K_ν (exact, 10.12.6). Reading used here, the one the route's own accounting uses (10.11,
+10.12: "against 4.36 = e^{2×0.736} per step"):
+
+```math
+S_\nu\le\Lambda\,e^{0.736\nu}\,|f_\nu^{\rm true}|,\qquad |f_\nu^{\rm true}|\sim r_t^{\nu},\quad r_t=\sqrt{0.0085624}=0.0925 .
+```
+
+With |x_{m,l}| ≤ C r^m|T^m_l| every lapse term (labels m₁ + m₂ + m₃ = ν) is bounded by C³r^ν times a one-step constant,
+and there are polynomially many such terms. The one-step constant per unit amplitude does not grow with ν (the head
+falls, the tail is C_μν/(j₀ − 1) ≤ 0.6C_μ; 17.2, 34.7 and 2.9×10⁶ for μ = ν − 2, ν, ν + 2, with the head's ν = 3 values;
+`--rmax`), so σ_S = 0 and the route closes iff r < e^{0.736}r_t:
+
+| quantity | value |
+|---|---|
+| r_t at ν = 17 (θ_17 = 0.0085624) | 0.09253 per unit of ν |
+| r_max = r_t e^{0.736 − σ_S}, σ_S = 0 | **0.19317** per unit, r_max² = 0.03731 per step |
+| ratio form (R), (r A*e^σ)² ≤ ¼, A* = 2.719237741, σ = 0 / 0.1 / 0.736 | 0.18388 / 0.16638 / 0.08808 per unit (A = 1) |
+
+Caption: absolute units, A = 1. The two readings agree at σ = 0 (0.184 against 0.193). The second one at σ = 0.736 is
+below r_t: the note defines 0.736 by the profile ratio 0.0574, not by the top-degree 0.0633 = 0.00856 A*². A polynomial
+factor ν^a changes S_ν/(e^{0.736ν}f_ν) by ν^a, which no r < r_max sees (planted: r = 0.15 with ν³ closes, r = 0.12
+closes, r = 0.25 and 0.5 do not; with σ_S = 0.5 the same readings fail, exit 1). Only at r = r_max does the exponent of
+the polynomial decide. This is a statement about the route's accounting, not a theorem: it needs the one-step constants
+for tuned inputs, which is (H1) with (H2′), conditional.
+
+#### 10.13.2 The map (f₁, …, f_{ν−2}) → f_ν with absolute values
+
+Every inequality is one of the lemmas of 10.10 to 10.12; every right side is an upper bound of the exact value on its
+left. Known for odd m ≤ ν − 2: φ_m, X_m; derived: F_m = φ_m/2 (F₁ = ½),
+
+| object | bound | lemma |
+|---|---|---|
+| P̄_k, Ē_k (k even) | P̄_k = (1/(kω))Σ_{k₁+k₂=k}F_{k₁}F_{k₂}; Ē = exp(P̄), kĒ_k = Σ_m mP̄_mĒ_{k−m} ≥ \|E_k\|; \|q_m\| ≤ Ē_{m−1}; \|g^{(k)}_1\| ≤ g̃_k = (kω/2)P̄_k | 10.9.3, 10.10.1 (E = e^{−P}, Q = q₁εe^{P}) |
+| γ_k, G_k, vs_m | B8, B8s of 10.10.1 from X_m | B8, B8s |
+| head, j < j₀ = max(2ν, 10) | Σ_j (near_j + dem_j + rest_j) with g̃_k, Ē_k, G_k, X_m, vs_m and the exact finite sums U_j, V′_j, V_j | L2, L3, L4 |
+| rest, j ≥ j₀ | \|ρ_j\|Λ_ν/j², Λ_ν = Σ_k G_k[c̄(Θ_sX_{ν−k} + Θ_v vs_{ν−k}) + Θ_dX_{ν−k}] | B9 |
+| end terms, j ≥ j₀ | the seven pieces of L5 summed over k, with N1, M1 by the triangle inequality and ε_m, d_m from L6 | L5, L6 |
+| envelopes | ε_m ≤ ΣĒ_{m−m′}ε_{m′} + B_m ν/(ν−1); d_m ≤ ΣĒ_{m−m′}d_{m′} + B_m sup_{l ≥ 2ν−1}(l+1)(l+2)[\|a^m_l/a^1_l\|/l² + \|a^m_l/a^1_l − 1\|/(l−1)] | L6 |
+| S_ν, B_ν | S_ν = head + ρ̄_ν(Λ_ν + E_ν)/(j₀ − 1), B_ν = Λ_ν + E_ν, E_ν = sup_j j²(end pieces, \|ρ_j\| → 1) | |
+| **f_ν** | φ_ν ≤ Σ_{m<ν}Ē_{ν−m}φ_m + S_ν | x_{ν,0} = −ΣE x_{m,0} − ΣΔR (exact) |
+| **X_ν** | X_ν ≤ Σ_{m<ν}Ē_{ν−m}X_m + max_l \|ρ_l\|⁻¹ Σ_{i ≥ l} bound_i | u_ν = −ΣE u_m + R_l/(Kρ_l) |
+
+Caption: absolute units. No measured X_m or f_m enters above the cut-off m₀. The tables enter for m ≤ m₀ only.
+
+#### 10.13.3 The checks, and the forecast from m₀ = 13 to ν = 99
+
+**Soundness of one step** (`--check`, 1 s, exit 0; tables below ν; bound ≥ table is the direction, ratio = bound/table).
+Gates: φ, X peak, B (sup j²|ΔR_j/K|/|ρ_j|, j ≥ j₀), |ΔR_j/K| at every 2 ≤ j < J, near, dem and rest of every j < j₀, the
+six end pieces at eight j, the exact Σ E x_{m,0}, Ē ≥ |E|, g̃ ≥ |g₁|, Ē ≥ |q|. The first run failed at j = 1 (V₁ was
+missing from the sums of B9, which start at j = 1 for the rest bound: found by the gate, fixed). Rows ν = 15, 17 are
+from J = 300 (flagged; the end envelopes have not settled there).
+
+| ν | φ table, bound, ratio | X peak, bound, ratio | B table, bound, ratio |
+|---|---|---|---|
+| 7 | 6.28e-07, 6.64e-04, 1.1e3 | 9.81e-04, 6.61, 6.7e3 | 1.72e-03, 85.96, 5.0e4 |
+| 9 | 5.38e-09, 8.62e-05, 1.6e4 | 7.66e-05, 12.96, 1.7e5 | 3.50e-05, 220.4, 6.3e6 |
+| 11 | 4.60e-11, 1.90e-05, 4.1e5 | 5.27e-06, 32.0, 6.1e6 | 5.79e-07, 672.1, 1.2e9 |
+| 13 | 3.94e-13, 7.11e-06, 1.8e7 | 3.24e-07, 95.9, 3.0e8 | 8.40e-09, 2398, 2.9e11 |
+| 15 | 3.38e-15, 3.45e-06, 1.0e9 | 1.86e-08, 338.5, 1.8e10 | 9.52e-11, 9815, 1.0e14 |
+| 17 | 2.89e-17, 1.87e-06, 6.5e10 | 1.01e-09, 1375, 1.4e12 | 1.15e-12, 4.5e4, 3.9e16 |
+
+Caption: one step with the tables below ν, absolute units (ν = 5 passes too and is printed in the log). The bound grows
+from the table by ×15, ×26, ×44, ×57, ×63 per step in φ (ν = 7 to 17): the loss of the lemmas is itself growing.
+Controls (each exit 1): `abs_noE` (the E sum dropped: g6), `abs_gsmall` (rest/100: g8), `abs_eps` (ε, d / 10⁵: g5),
+`abs_Bsmall` (B/10⁶: g3, g4).
+
+**Where the loss is** (`--loss`, tables below each row; ratio = bound/table, and its growth per step). Absolute units.
+
+| m | vs_m: bound, table, ratio, per step | G_{m−1}: bound, table, ratio, per step | B_m: bound, table, ratio, per step |
+|---|---|---|---|
+| 5 | 2.07, 0.104, 19.9, 4.89 | 0.490, 0.0982, 4.99, 2.84 | 39.8, 0.0564, 705, 19.8 |
+| 9 | 1.47, 1.58e-3, 928, 7.73 | 0.180, 1.55e-3, 117, 5.53 | 220, 3.33e-5, 6.6e6, 129 |
+| 13 | 1.03, 1.06e-5, 9.7e4, 11.1 | 0.0661, 1.09e-5, 6.1e3, 7.66 | 2398, 7.44e-9, 3.2e11, 255 |
+| 15 | 0.861, 7.09e-7, 1.2e6, 12.5 | 0.0400, 7.70e-7, 5.2e4, 8.58 | 9815, 9.52e-11, 1.0e14, 320 |
+
+The loss per step grows by about 1.5 (vs), 1.0 (G) and 60 (B) per step of 2: it is not constant, so no geometric
+majorant fits it. Against the 4.36 per step that the route can pay in total, vs already loses 4.89 at m = 5.
+
+**The forecast** (`--forecast F F17 --m0=13 --nmax=99`, 4 s; csv `data/route3_abs.csv`). Absolute units; the first row
+is the first step above the cut-off.
+
+| ν | φ bound | X bound | B bound | φ_ν/φ_{ν−2} | B_ν/B_{ν−2} | per unit of ν: φ |
+|---|---|---|---|---|---|---|
+| 15 | 3.45e-06 | 3.39e+02 | 9.82e+03 | 8.8e6 | 4.09 | 2960 |
+| 17 | 1.12e+01 | 1.86e+03 | 6.11e+04 | 3.3e6 | 6.22 | 1804 |
+| 19 | 6.25e+01 | 1.14e+04 | 4.19e+05 | 5.56 | 6.85 | 2.36 |
+| 41 | 6.39e+11 | 2.15e+14 | 1.73e+16 | 10.6 | 11.7 | 3.25 |
+| 99 | 9.47e+47 | 7.50e+50 | 1.48e+53 | 25.4 | 26.5 | 5.04 |
+
+The bound of f_ν exceeds 1 at ν = 17, and its per-unit rate rises linearly (2.4 at ν = 19, 5.0 at ν = 99):
+superexponential, far above r_max = 0.1932. Two variants isolate the cause. **Generous** (φ, X, B, vs and G of the
+tables kept for every m ≤ 13): the bound of f₁₅ is 2.0×10⁻⁸ (table 3.4×10⁻¹⁵), φ_{ν}/φ_{ν−2} = 131 (ν = 17), 5.8 (19),
+25.4 (99); X_ν passes 10⁶ times the table's last peak at ν = 25; the dem term is 84 to 100% of the step. **Conditional
+on the peaks** (X_ν = X₁₃x^{(ν−13)/2}, x = 0.0614 or 0.0154, an assumption): the bound of f_ν is 5.9×10⁻¹² at ν = 99,
+per unit 0.77 (ν = 17) rising to 0.887 (ν = 99), the same for both x, and 95% of the step is the near end: vs_{ν−2}, fed
+by the tables' G_k for k ≤ 12 (its root is 0.915 per unit, 10.10.5). So with the peaks given the f-step still fails by a
+factor 4.6 per unit.
+
+#### 10.13.4 The first inequality that fails, by hand
+
+Weights of the majorant test (`--closure`): state for m ≤ 13 from the tables, for 13 < m ≤ ν − 2 the sequence
+q₁₃r^{m−13}, q = φ, X, B; w = (step bound at ν)/(q₁₃r^{ν−13}) must be ≤ 1 (the sum of products C²r^ν times weights of
+the task). Absolute units.
+
+| r | ν | w_φ | w_X | w_B | w_vs |
+|---|---|---|---|---|---|
+| r_max = 0.1932 | 15 | 2.35e8 | 2.8e10 | 110 | 1 |
+| | 17 | 3.41e9 | 6.7e10 | 298 | 22.4 |
+| | 31 | 1.43e18 | 1.43e17 | 1.18e9 | 6.4e10 |
+| | 99 | 3.67e62 | 3.69e62 | 9.8e54 | 5.6e56 |
+| r = 0.5 | 17 | 7.6e7 | 5.0e9 | 22.2 | 3.35 |
+| | 99 | 1.11e27 | 1.11e27 | 3.0e19 | 1.1e22 |
+
+Every weight is above 1 from the first step at every r tried (r_t, r_max, 0.3, 0.5); the log has the four. Two of the
+failures are elementary:
+
+**Lemma G1 (the loop L6 into L5).** For every odd ν ≥ 5, B_ν ≥ ((ν − 3)/8) B_{ν−2}. *Proof.* E₂ = −P₂ and P̄₂ = F₁²/(2ω)
+= 1/(8ω), so Ē₂ = 1/(8ω). The recursion for d_m has the nonnegative term B_m sup_l(l+1)(l+2)\|a^m_l/a^1_l − 1\|/(l−1).
+With α_m + β_m = 3/2 + imω, the numerator of a^m_l/a^1_l − 1 is l·iω(m−1) + (3iω(m−1) − ω²(m²−1))/4, the two parts
+orthogonal, so its modulus is at least lω(m−1); the denominator is at most (l+1)² + ω²/4. Then (l+1)(l+2)
+l/((l−1)((l+1)² + ω²/4)) ≥ 1 for l ≥ 2 (the difference of the cubics is 2l² − 0.65l + 4.65 > 0), so the term is at least
+ω(m−1)B_m, and d_{ν−2} ≥ ω(ν−3)B_{ν−2}. The piece M3 of channel k = 2 is Ē₂d_{ν−2}/((j+1)(j+2)), and j²/((j+1)(j+2)) →
+1, so E_ν ≥ Ē₂d_{ν−2} ≥ (ν−3)B_{ν−2}/8 and B_ν ≥ E_ν. ∎ (*proved*; `--lemmas` checks the inequality of the cubics, the
+bound on d and the gain at ν = 7 to 99: smallest value of B_ν/B_{ν−2} over (ν−3)/8 is 2.21, the recursion's gain is 26
+at ν = 99.) *Consequence.* B_ν ≤ Cr^ν needs B_ν/B_{ν−2} ≤ r², but the ratio is at least (ν − 3)/8, which exceeds r² for
+ν > 8r² + 3, so no geometric majorant exists for B_ν for any r. Since the tail of the X step is B_ν/(2ν − 1) (the l ≥ j₀
+value, kept as such in `one`) and the dem part of the head is at least Ē₂X_{ν−2}(1 + ρ₁) ≥ 0.0327X_{ν−2}, neither X_ν
+nor φ_ν has one.
+
+**Lemma G2 (B8s).** vs_m ≥ a₂ vs_{m−2} for every odd m ≥ 5, with a₂ = γ₂/r₁ + G₂B_b, γ₂ = X₁²/8 = 1/8, G₂ = τγ₂: a
+constant, 0.249982 from the arb constants of 10.10.2. *Proof.* All terms of the B8s recursion are nonnegative, and the
+term k = 2, m′ = m − 2 is vs_{m−2}[γ₂/r₁ + G₂B_b]. ∎ The bound of the near end at j = 1, channel k = 2 is at least
+ρ₂(1/8)|c₁|vs_{ν−2}/(r₀r₁) (L2 with the vs term only), where g̃₂ = 1/8 and ρ₂ = |ρ₂^{(ν)}|. Hence φ_ν^{bound} ≥ w(ν) vs₃
+a₂^{(ν−5)/2} with w(ν) = ρ₂|c₁|/(8r₀r₁), polynomial in ν (2.6×10⁻⁶ at ν = 15, 9.2×10⁻⁹ at ν = 99). The rate is at least
+√a₂ = 0.49998 per unit, against r_max = 0.193. (*Proved*; `--lemmas` checks the lower bound against the conditional run
+at ν = 15, 21, 51, 99, and `--mutate=abs_a2`, a₂ × 10, makes it fail, exit 1.) The measured vs rate is 0.915 per unit.
+
+**What follows, and what it does not.** The two failures are of these lemmas as they stand, not of the statement about
+f_ν. They say that a proof of |f_ν| ≤ Cr^ν for r ≤ r_max needs (i) a bound of the late increments' envelope (E1), (E2)
+whose own recursion has gain below 1, and (ii) a bound of Ss_{m,l} that decays at least like r_max² per step. The
+tables' Ss peaks (0.508, 0.104, 0.0147, 1.6×10⁻³, 1.4×10⁻⁴, 1.1×10⁻⁵, 7.1×10⁻⁷ at m = 3 to 15) fall by 0.2, 0.14, 0.11,
+0.089, 0.076, 0.067 per step, above 0.0373 so far. Nothing here shows they get below.
+
+#### 10.13.5 What was run
+
+| command (from `solver/proof`) | exit | decisive line |
+|---|---|---|
+| `route3_abs.py --lemmas F` | 0 | Ē₂ = 1/(8ω); D ≥ ω(m−1); loop gain ≥ (ν−3)/8 (2.21 smallest); lower bound ≤ conditional run, ν = 15 to 99 |
+| `route3_abs.py --lemmas F --mutate=abs_a2` | 1 | lower bound 5.3e-4 > φ bound 3.5e-6 at ν = 15 |
+| `route3_abs.py --check F F17` | 0 | every gated row ok |
+| `--check F F17 --mutate=abs_noE` / `abs_gsmall` / `abs_eps` / `abs_Bsmall` | 1 each | VIOLATION rows: 8, 3, 4, 5 |
+| `route3_abs.py --rmax F17` | 0 | r_max = 0.19317 per unit |
+| `--rmax F17 --mutate=abs_sigma` | 1 | r_max 0.11716; planted r = 0.15 and 0.12 no longer close |
+| `route3_abs.py --forecast F F17 --m0=13 --nmax=99 --csv=data/route3_abs.csv` | 0 | φ bound at ν = 99: 9.47e47 |
+| `route3_abs.py --forecast F17 --m0=17 --nmax=99` | 0 | the same, from ν = 19 |
+| `route3_abs.py --closure F --m0=13 --nmax=99` | 0 | every weight above 1 at ν = 15, all four r |
+| `route3_abs.py --loss F17` | 0 | the table above |
+| `route3_abs.py --planted` | 0 | per-unit rates 0.0925, 0.2, 0.9 read to 10⁻⁵ |
+| `route3_abs.py --planted --mutate=abs_nolog` | 1 | reads r² for r |
+| `route3_abs.py --pole F F17` | 0 | s = 0.0009; planted s = ±0.05 read as branch |
+| `route3_abs.py --pole F F17 --mutate=abs_sbar` | 1 | planted pole read as branch |
+
+#### 10.13.6 Side question: pole or branch point
+
+θ_ν = |f_ν/f_{ν−2}|, ν = 5 to 17 (`--pole`): 0.008554472, 0.008560718, 0.008561899, 0.008562217, 0.008562323,
+0.008562363, 0.008562380. The differences fall 6.2×10⁻⁶, 1.2×10⁻⁶, 3.2×10⁻⁷, 1.1×10⁻⁷, 4.1×10⁻⁸, 1.7×10⁻⁸ (ν = 7 to 17),
+and their successive ratios rise, 0.189, 0.269, 0.334, 0.383, 0.419. A branch point f_ν ~ θ^{ν/2}ν^{−s} would give
+differences falling like ν⁻² (ratio 0.78 at ν = 15) and a fitted exponent; the fit gives s = 0.0009 over ν = 7 to 17
+(la.lstsq). Planted series of the same length, with a second singularity whose amplitude is set so that θ₇ − θ₅ equals
+the tables', read back s = 0.0034 (pole), 0.503 and −0.497, 1.503 (branch), 0.053 and −0.047 (branch, |s| = 0.05); the
+bar is 0.02. Aitken on the last three: θ_∞ = 0.008562392, 1/θ_∞ = 116.790. Reading: no branch exponent above the bar.
+The ratios of the differences are not constant, so a single further singularity does not describe them, and a nearer
+second singularity is not excluded; six points. *Numerical evidence.*
+
+#### 10.13.7 Not covered, discrepancies
+
+Not covered: the sups over j are on a grid (not certified); the physical ω only; the first tuned order only; the reading
+of (★) in 10.13.1 (stated, not derived from the lemmas of B_tail_M7.md); ν ≥ 19 for the tables; whether the tables'
+peaks X_m and Ss peaks fall below r_max² per step; the repairs of the two failures (an envelope recursion with gain
+below 1, a decaying bound of Ss).
+
+Discrepancies. (1) §10.12.6 says an induction with absolute values loses a factor 1.66 per step against the truth. In
+the lemmas it is worse: the loss grows with ν (10.13.3 loss table), so there is no per-step factor. (2) The J = 300 rows
+ν = 15, 17 of `--check` use envelopes that have not settled (§10.12.3); they pass with a margin of 10⁹ and are flagged.
+
 ## 11. The head j < 2ν (#1015)
 
 Script `solver/proof/route3_head.py`, on `route3_cancel.py`'s exact recursion (`dr_builder`) and §10's lemmas. The

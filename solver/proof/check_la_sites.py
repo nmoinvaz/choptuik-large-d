@@ -315,6 +315,10 @@ EXEMPT[("route3_late.py", None)] = ("float64 majorants (numpy, math) of an inequ
 EXEMPT[("route3_open.py", None)] = ("float64 majorants (numpy, math) of an inequality chain checked against acb balls: every bound carries the factor "
     "1 + 1e-9 and the weights come from cumulative logs with relative error below 1e-12, so a platform's ulp moves no verdict; the slope of ln c on nu "
     "(a quoted fit) goes through la.polyfit; no ENTRY or step 5 command runs it, and it is not a certificate")
+# route3_abs.py (#361): a forecast, not a certificate. The recursion is float64 (numpy, math) with sups on a grid; its soundness gates compare every bound with
+# acb tables at the factor 1 + 1e-9; the slopes, the rate readers and the pole fit go through la.polyfit and la.lstsq; the planted series are exact powers of a float
+EXEMPT[("route3_abs.py", None)] = ("float64 recursion of absolute-value bounds (numpy, math), a forecast checked against acb tables at the factor 1 + 1e-9; "
+    "every quoted fit goes through la.polyfit or la.lstsq; the planted series are exact powers of a float; no ENTRY or step 5 command runs it, and it is not a certificate")
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
 # the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits

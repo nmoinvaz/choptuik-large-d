@@ -75,7 +75,7 @@ ADDED AFTER THE FIRST RUNS (the soundness gate and the forecast had been read; n
 12. --closure replaces the majorant state above m0 by q_m0 r^(m - m0) for phi, X, B and reports the weights of rule 5 at each nu for r = r_t, r_max, 0.3, 0.5.
 13. --pole: the planted series carry a second singularity whose amplitude is chosen so that theta_7 - theta_5 equals the tables'; the reader calls a fitted
     exponent below 0.02 a pole.  --csv writes solver/proof/data/route3_abs.csv (forecast).
-FORECASTS: ~/out361h/forecast.md, written before the first run.
+FORECASTS: forecast.md in the run's folder, written before the first run.
 """
 import csv
 import json
@@ -602,6 +602,7 @@ def forecast_mode(path, m0, nmax, csvp, path17=None):
         top = max(Rc.part)
         o = Rc.part[top]
         pr = math.sqrt(Rc.phi[top] / Rc.phi[top - 2])
+        print(f"  conditional x = {xr:.4f}: per unit of nu at nu = " + ", ".join(f"{n}: {math.sqrt(Rc.phi[n] / Rc.phi[n - 2]):.4f}" for n in (m0 + 4, 25, 51, 75, 99) if n <= top))
         print(f"CONDITIONAL on X_nu = X_{m0} x^((nu-{m0})/2), x = {xr:.4f} (assumed, not derived): phi bound at nu = {top} = {Rc.phi[top]:.3e}, per unit {pr:.4f}; "
               f"parts: sum E phi {o['sumEphi']:.2e}, near {o['head_parts']['near']:.2e}, dem {o['head_parts']['dem']:.2e}, rest {o['head_parts']['rest']:.2e}, tail {o['tail']:.1e}")
     Rg = run_generous(T, m0, nmax, c)
@@ -614,8 +615,8 @@ def forecast_mode(path, m0, nmax, csvp, path17=None):
         parts = {"sum E phi": o["sumEphi"], "near": o["head_parts"]["near"], "dem": o["head_parts"]["dem"], "rest": o["head_parts"]["rest"], "tail": o["tail"]}
         dom = max(parts, key=parts.get)
         print(f"| {nu} | {Rg.phi[nu]:.3e} | {Rg.X[nu]:.3e} | {Rg.B[nu]:.3e} | {Rg.vs.get(nu - 2, float('nan')):.3e} | {Rg.phi[nu] / Rg.phi[nu - 2]:.4g} | {Rg.B[nu] / Rg.B[nu - 2]:.4g} | {dom} ({parts[dom] / o['phi']:.2f}) |")
-    xr_ = [n for n in sorted(Rg.part) if n > m0 and Rg.X[n] < 1.0]
-    print(f"  X_nu (generous) stays below 1 up to nu = {max(xr_) if xr_ else m0}; the first nu above m0 where X_nu exceeds the table's last peak times 1e6: " + str(next((n for n in sorted(Rg.part) if n > m0 and Rg.X[n] > 1e6 * T.X[m0]), None)))
+    first_x = next((n for n in sorted(Rg.part) if n > m0 and Rg.X[n] > 1e6 * T.X[m0]), None)
+    print(f"  first nu above m0 where the generous X bound exceeds 1e6 times the table's last peak ({T.X[m0]:.3e}): {first_x}")
     a2 = Rec(c, 9).a2()
     print(f"B8s homogeneous gain at k = 2: a2 = gamma_2 / r_1 + G_2 B_b = {a2:.5f} per step (>= {math.sqrt(a2):.4f} per unit), against r_max^2 = {r_max ** 2:.5f}")
     if csvp:
