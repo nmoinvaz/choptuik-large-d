@@ -34,6 +34,7 @@ MODES
     --forecast F [--m0=13] [--nmax=99] [--csv=P]   rule 4: the recursion from the tables at m <= m0 to nu = nmax, per-unit rates
     --closure F [--m0=13] [--nmax=99]   rule 5: the least (C, r) with phi_nu <= C r^nu, X_nu <= C_X r^nu on the forecast; the first failing step
     --lemmas                  rule 6: directions at small numbers (nu = 3, 5), planted objects
+    --loss F17                the lemmas' G_k, vs_m, B_nu against the tables' own, per step
     --pole F F17              rule 7 (item 6): pole against branch point on the ratios f_nu / f_{nu-2}, planted series first
     --planted                 rule 8: the rate reader on synthetic sequences with known rates
 
@@ -57,6 +58,23 @@ RULES (written before any run)
     abs_eps (envelopes / 10), abs_rhohalf (rho-bar halved), --rmax --mutate=abs_sigma (sigma_S = 0.5: r_max falls below r_t e^0.2 and the planted
     classification fails), --planted --mutate=abs_nolog (the rate reader without the 1/nu^p: misreads).
  9. Every number quoted comes from this script's output; times from `date -u`.  Output paths are arguments.  Status words as in AGENTS.md.
+ADDED AFTER THE FIRST RUNS (the soundness gate and the forecast had been read; none of these loosens a gate)
+10. The first --check failed at j = 1: U_j, V'_j, V_j were summed from j = 2 and V_1 (one term, i = 2) was missing from the rest bound.  Fixed; the
+    gate is what found it.  Gates of --check, each with a direction (exact <= bound): g1 phi, g2 X peak, g3 B (the table's sup j^2 |Delta R_j / K| /
+    |rho_j|, j >= j0), g4 |Delta R_j / K| for 2 <= j < J (head bound hb_j below j0, |rho_j| (Lam + endsup)/j^2 from j0), g5 the six end terms against the
+    exact ones of route3_open.Order at j0, j0 + 1, j0 + 3, j0 + 10, j0 + 40, 200, 400, J - 3 (N1 + M1 by the triangle inequality against the exact
+    complex sum), g6 the exact |sum_m E_{nu-m} x_{m,0}| <= sum Ebar phi, g7 Ebar_k >= |E_k|, gt_k >= |g_1^(k)|, Ebar_{m-1} >= |q_m|, g8 near, dem, rest
+    of every j < j0 against the exact parts (rest = Delta R - near - dem).  A part that is zero up to rounding (rest at j = 0) is skipped below
+    1e-30 |Delta R_j|.  Controls (each exits 1): abs_noE (the E sum left out: g6), abs_gsmall (the rest bound / 100: g8), abs_eps (eps, d / 1e5: g5),
+    abs_Bsmall (B / 1e6: g3, g4).  --rmax --mutate=abs_sigma (sigma_S = 0.5), --planted --mutate=abs_nolog (the reader without the square root) and
+    --pole --mutate=abs_sbar (the exponent bar 0) fire the readers.  The first versions of abs_eps (/ 10) and abs_Bsmall (/ 1000) fired only at nu = 5, which is
+    printed, not gated, so the factors were raised.
+11. --forecast also runs the recursion CONDITIONALLY: X_nu = X_m0 x^((nu - m0)/2), x the tables' last per-step ratio of the peaks and 0.0154, an
+    assumption and labelled so.  Hand bounds, tested in --lemmas: Ebar_2 = 1/(8 w) exactly; (l+1)(l+2)|a^m_l / a^1_l - 1|/(l-1) >= w (m - 1) for l >= 2;
+    so d_m >= w (m - 1) B_m and B_nu >= Ebar_2 d_{nu-2} >= (nu - 3) B_{nu-2} / 8; and vs_m >= a2 vs_{m-2}, a2 = gamma_2 / r_1 + G_2 B_b.
+12. --closure replaces the majorant state above m0 by q_m0 r^(m - m0) for phi, X, B and reports the weights of rule 5 at each nu for r = r_t, r_max, 0.3, 0.5.
+13. --pole: the planted series carry a second singularity whose amplitude is chosen so that theta_7 - theta_5 equals the tables'; the reader calls a fitted
+    exponent below 0.02 a pole.  --csv writes solver/proof/data/route3_abs.csv (forecast).
 FORECASTS: ~/out361h/forecast.md, written before the first run.
 """
 import csv
@@ -114,6 +132,37 @@ class Tables:
         self.dR = {nu: np.array([abs(RO.cx(z)) for z in tab.dR[nu]]) for nu in tab.dR}   # index j - 2
 
 
+def measured(T, c):
+    """the tables' own values of B8's G_k, B8s's vs_m and the pointwise constant B_nu (floats; tables allowed below the cut-off)"""
+    import route3_open as RO
+    tab = T.tab
+    R = Rec(c, 80)
+    G, vs, B = {}, {1: 0.0}, {}
+    for k in sorted(tab.g):
+        if k < 2:
+            continue
+        mx = 0.0
+        for i in range(2, min(tab.J, 400)):
+            tm = math.exp(R.lt[i - 1]) if i - 1 < 150 else None
+            if tm is None:
+                break
+            mx = max(mx, abs(RO.cx(tab.g[k][i])) * i / tm)
+        G[k] = mx
+    for m in sorted(tab.x):
+        if m < 3 or m not in tab.s:                         # the dump has s for m <= K - 2
+            continue
+        mx = 0.0
+        for l in range(0, min(tab.J, 150)):
+            ss = (2 * l + 1 + 1j * m * R.w) * RO.cx(tab.x[m][l]) - RO.cx(tab.s[m][l])
+            mx = max(mx, abs(ss) / math.exp(R.lt[l]))
+        vs[m] = mx
+    for nu in sorted(tab.dR):
+        j0 = max(KAPPA * nu, J0)
+        lr = R.lrho(nu, tab.J + 3)
+        B[nu] = max(j * j * T.dR[nu][j - 2] / math.exp(lr[j]) for j in range(j0, tab.J - 1))
+    return G, vs, B
+
+
 # ---------------------------------------------------------------------------------------------- the recursion
 
 class Rec:
@@ -129,6 +178,7 @@ class Rec:
         self.lt = np.concatenate([[0.0], np.cumsum(self.la1)])                                                     # ln t_l
         self.r = np.exp(self.la1)
         self.phi, self.X, self.vs, self.B = {1: 1.0}, {1: 1.0}, {1: 0.0}, {}
+        self.Gpre, self.Bpre = {}, {}                  # the tables' own G_k, B_nu below the cut-off (the generous run)
         self.Pb, self.Eb, self.gt, self.gam, self.G = {}, {0: 1.0}, {}, {}, {}
         self.part = {}
         self.UVj()
@@ -169,6 +219,8 @@ class Rec:
             else:
                 self.gam[k] = sum(self.X[k1] * self.X[k - k1] for k1 in range(1, k, 2)) / 8
             self.G[k] = c["tau"] * self.gam[k] + c["c_S"] * c["tau"] * sum(self.G[k1] * self.gam[k - k1] for k1 in range(2, k - 1, 2))
+            if k in self.Gpre:
+                self.G[k] = self.Gpre[k]
         for m in range(3, nu - 1, 2):
             if m in self.vs:
                 continue
@@ -283,7 +335,7 @@ class Rec:
     def advance(self, nu, table=None, Xassume=None):
         """order nu; the state takes the table's phi, X when given (below the cut-off), an assumed X when Xassume is, else the bound's"""
         o = self.one(nu)
-        self.B[nu] = o["Bnu"]
+        self.B[nu] = self.Bpre.get(nu, o["Bnu"])
         self.part[nu] = o
         if table is not None:
             self.phi[nu], self.X[nu] = table[0], table[1]
@@ -295,7 +347,21 @@ class Rec:
     def a2(self):
         """the gain of the homogeneous part of B8s at k = 2: vs_m >= a2 vs_{m-2} (every term of vs is nonnegative)"""
         c = self.c
-        return (1 / 8) / c["r1"] + c["tau"] * (1 / 8) * c["B_b"]
+        return ((1 / 8) / c["r1"] + c["tau"] * (1 / 8) * c["B_b"]) * (10 if MUT == "abs_a2" else 1)
+
+
+def run_generous(T, m0, nmax, c):
+    """the recursion with phi, X, B, vs and G of the tables kept for every m <= m0 (the most the cut-off allows), the bound's own values above"""
+    G, vs, B = measured(T, c)
+    R = Rec(c, nmax)
+    R.Gpre = {k: v for k, v in G.items() if k <= m0 - 1}
+    R.Bpre = {k: v for k, v in B.items() if k <= m0}
+    for m in vs:
+        if 3 <= m <= m0:
+            R.vs[m] = vs[m]
+    for nu in range(3, nmax + 1, 2):
+        R.advance(nu, (T.phi[nu], T.X[nu]) if nu <= m0 else None)
+    return R
 
 
 def run_forecast(T, m0, nmax, c, xr=None):
@@ -333,7 +399,7 @@ def closes(S, f_true, lo=21, hi=99):
     """the route closes on a sequence S_nu (nu odd) if S_nu / (e^{0.736 nu} f_true_nu) does not grow: slope of the log over lo..hi below 0.02 per unit"""
     import la
     xs = [n for n in range(lo, hi + 1, 2)]
-    ys = [math.log(S[n] / (math.exp(0.736 * n) * f_true[n])) for n in xs]
+    ys = [math.log(S[n] / (math.exp((0.736 - SIGMA_S) * n) * f_true[n])) for n in xs]
     return float(la.polyfit([float(x) for x in xs], ys, 1)[0]) < 0.02
 
 
@@ -538,76 +604,83 @@ def forecast_mode(path, m0, nmax, csvp, path17=None):
         pr = math.sqrt(Rc.phi[top] / Rc.phi[top - 2])
         print(f"CONDITIONAL on X_nu = X_{m0} x^((nu-{m0})/2), x = {xr:.4f} (assumed, not derived): phi bound at nu = {top} = {Rc.phi[top]:.3e}, per unit {pr:.4f}; "
               f"parts: sum E phi {o['sumEphi']:.2e}, near {o['head_parts']['near']:.2e}, dem {o['head_parts']['dem']:.2e}, rest {o['head_parts']['rest']:.2e}, tail {o['tail']:.1e}")
+    Rg = run_generous(T, m0, nmax, c)
+    top = max(Rg.part)
+    print(f"GENEROUS run: phi, X, B, vs and G of the tables kept for every m <= {m0}; the bound's own values above:")
+    print("| nu | phi bound | X bound | B bound | vs | phi_nu / phi_(nu-2) | B_nu / B_(nu-2) | largest part of the phi step |")
+    print("|---|---|---|---|---|---|---|---|")
+    for nu in [n for n in (m0 + 2, m0 + 4, m0 + 6, m0 + 10, m0 + 20, 51, 75, 99) if n <= top]:
+        o = Rg.part[nu]
+        parts = {"sum E phi": o["sumEphi"], "near": o["head_parts"]["near"], "dem": o["head_parts"]["dem"], "rest": o["head_parts"]["rest"], "tail": o["tail"]}
+        dom = max(parts, key=parts.get)
+        print(f"| {nu} | {Rg.phi[nu]:.3e} | {Rg.X[nu]:.3e} | {Rg.B[nu]:.3e} | {Rg.vs.get(nu - 2, float('nan')):.3e} | {Rg.phi[nu] / Rg.phi[nu - 2]:.4g} | {Rg.B[nu] / Rg.B[nu - 2]:.4g} | {dom} ({parts[dom] / o['phi']:.2f}) |")
+    xr_ = [n for n in sorted(Rg.part) if n > m0 and Rg.X[n] < 1.0]
+    print(f"  X_nu (generous) stays below 1 up to nu = {max(xr_) if xr_ else m0}; the first nu above m0 where X_nu exceeds the table's last peak times 1e6: " + str(next((n for n in sorted(Rg.part) if n > m0 and Rg.X[n] > 1e6 * T.X[m0]), None)))
     a2 = Rec(c, 9).a2()
     print(f"B8s homogeneous gain at k = 2: a2 = gamma_2 / r_1 + G_2 B_b = {a2:.5f} per step (>= {math.sqrt(a2):.4f} per unit), against r_max^2 = {r_max ** 2:.5f}")
     if csvp:
         os.makedirs(os.path.dirname(os.path.abspath(csvp)), exist_ok=True)
         with open(csvp, "w", newline="") as fh:
             wri = csv.writer(fh)
-            wri.writerow(["nu", "m0", "phi_bound", "X_bound", "B_bound", "sumEphi", "head", "tail", "Lam", "endsup", "phi_table", "X_table", "cond_phi_x0.0544"])
+            wri.writerow(["nu", "m0", "phi_bound", "X_bound", "B_bound", "sumEphi", "head", "tail", "Lam", "endsup", "phi_table", "X_table", "phi_cond_Xlast"])
             xr0 = T.X[m0] / T.X[m0 - 2]
+            fx = lambda v: repr(float(v)) if v != "" else ""
             for nu in sorted(R.part):
                 o = R.part[nu]
                 co = cond[xr0].part.get(nu, {}).get("phi", "")
-                wri.writerow([nu, m0, repr(o["phi"]), repr(o["X"]), repr(o["Bnu"]), repr(o["sumEphi"]), repr(o["head"]), repr(o["tail"]), repr(o["Lam"]), repr(o["endsup"]),
-                              repr(T.phi.get(nu, "")), repr(T.X.get(nu, "")), repr(co)])
+                wri.writerow([nu, m0, fx(o["phi"]), fx(o["X"]), fx(o["Bnu"]), fx(o["sumEphi"]), fx(o["head"]), fx(o["tail"]), fx(o["Lam"]), fx(o["endsup"]),
+                              fx(T.phi.get(nu, "")), fx(T.X.get(nu, "")), fx(co)])
         print(f"wrote {csvp}")
     return ovf is None or True
 
 
 def closure_mode(path, m0, nmax):
-    """item 4: C, r with phi_m <= C r^m, X_m <= C_X r^m, B_m <= C_B r^m, vs_m <= C_s r^m for m <= nu - 2 implies the same at nu"""
+    """item 4: does (C, r) with phi_m <= C r^m, X_m <= C_X r^m, B_m <= C_B r^m for m0 < m <= nu - 2 give the same at nu?  The weights w = step / majorant must be <= 1."""
     c = constants()
     T = Tables(path)
-    th = T.phi[m0] / T.phi[m0 - 2]
-    rt = math.sqrt(th)
+    rt = math.sqrt(T.phi[m0] / T.phi[m0 - 2])
     rm = rmax_value(rt)
-    print(f"majorant test.  State for m <= {m0}: the tables (and the bound's B, vs at the tables' state).  For m > {m0}: C r^m, with C fixed at m = {m0}: C_q = q_{m0} / r^{m0}.")
-    print(f"r_t = {rt:.5f}, r_max = {rm:.5f}; the weight w = (step bound at nu with the majorant state) / (C r^nu) must be <= 1 for every nu > m0.")
     R0 = Rec(c, nmax)
     for nu in range(3, m0 + 1, 2):
         R0.advance(nu, (T.phi[nu], T.X[nu]))
-    base = {"phi": R0.phi[m0], "X": R0.X[m0], "B": R0.B[m0], "vs": R0.vs[m0]}
-    allok = True
-    for r in (rt, 0.15, rm, 0.3, 0.5):
-        print(f"r = {r:.5f}:")
-        print("| nu | w_phi | w_X | w_B | w_vs | which part of phi dominates |")
+    R0.series(m0 + 2)
+    base = {"phi": R0.phi[m0], "X": R0.X[m0], "B": R0.B[m0]}
+    a2 = R0.a2()
+    print(f"majorant test (absolute units).  State for m <= {m0}: the tables.  For {m0} < m <= nu - 2: q_m = q_{m0} (r)^(m - {m0}) for q = phi, X, B (vs and the series follow from them).")
+    print(f"w_q = (the step's bound of q at nu with that state) / (q_{m0} r^(nu - {m0})); w_vs = vs_(nu-2) / (vs_{m0} r^(nu - 2 - {m0})); a hand bound: vs_m >= a2 vs_(m-2), a2 = {a2:.5f}.")
+    print(f"r_t = {rt:.5f}, r_max = {rm:.5f}.  Required: every w <= 1 at every nu > {m0}.")
+    firsts = {}
+    for r in (rt, rm, 0.3, 0.5):
+        print(f"\nr = {r:.5f}  (r^2 = {r * r:.5f} per step; a2 / r^2 = {a2 / r ** 2:.3g}):")
+        print("| nu | w_phi | w_X | w_B | w_vs | largest part of the phi step |")
         print("|---|---|---|---|---|---|")
         R = Rec(c, nmax)
         for nu in range(3, m0 + 1, 2):
             R.advance(nu, (T.phi[nu], T.X[nu]))
         first = None
         for nu in range(m0 + 2, nmax + 1, 2):
-            # majorant state: m0 + 1.. nu - 2 at C r^m
             for m in range(m0 + 2, nu, 2):
-                R.phi[m], R.X[m], R.B[m] = base["phi"] * (r / 1) ** (m - m0), base["X"] * r ** (m - m0), base["B"] * r ** (m - m0)
+                R.phi[m], R.X[m], R.B[m] = base["phi"] * r ** (m - m0), base["X"] * r ** (m - m0), base["B"] * r ** (m - m0)
                 R.vs.pop(m, None)
             for k in list(R.Pb):
-                if k >= m0:
+                if k > m0:
                     for d_ in (R.Pb, R.gt, R.gam, R.G, R.Eb):
                         d_.pop(k, None)
-            R.Eb[0] = 1.0
             with np.errstate(all="ignore"):
                 o = R.one(nu)
-            vs_nu = None
-            # vs at nu - 2 is the one the step reads; compute vs_nu (needs the state to nu - 1)
-            R.series(nu + 2) if False else None
-            w = {"phi": o["phi"] / (base["phi"] * r ** (nu - m0)), "X": o["X"] / (base["X"] * r ** (nu - m0)), "B": o["Bnu"] / (base["B"] * r ** (nu - m0))}
-            vsn = R.vs.get(nu - 2)
-            wvs = (R.vs[nu - 2] / R.vs[nu - 4]) / (r * r) if (nu - 4) in R.vs and R.vs[nu - 4] > 0 else float("nan")
-            parts = {"sumE phi": o["sumEphi"], "near": o["head_parts"]["near"], "dem": o["head_parts"]["dem"], "rest": o["head_parts"]["rest"], "tail": o["tail"]}
+            den = lambda q: base[q] * r ** (nu - m0)
+            w = {"phi": o["phi"] / den("phi"), "X": o["X"] / den("X"), "B": o["Bnu"] / den("B")}
+            wvs = R.vs[nu - 2] / (R0.vs[m0] * r ** (nu - 2 - m0))
+            parts = {"sum E phi": o["sumEphi"], "near": o["head_parts"]["near"], "dem": o["head_parts"]["dem"], "rest": o["head_parts"]["rest"], "tail": o["tail"]}
             dom = max(parts, key=parts.get)
-            if first is None and (w["phi"] > 1 or w["X"] > 1 or w["B"] > 1 or wvs > 1):
-                first = (nu, w, wvs)
+            if first is None and max(w.values()) > 1:
+                first = (nu, dict(w), wvs)
             if nu in (m0 + 2, m0 + 4, 21, 31, 51, 75, 99) and nu <= nmax:
-                print(f"| {nu} | {w['phi']:.3g} | {w['X']:.3g} | {w['B']:.3g} | {wvs:.3g} | {dom} ({parts[dom] / o['phi']:.2f} of phi) |")
-        if first:
-            print(f"  first step above 1: nu = {first[0]}: w_phi = {first[1]['phi']:.3g}, w_X = {first[1]['X']:.3g}, w_B = {first[1]['B']:.3g}, w_vs = {first[2]:.3g}")
-            allok = allok and False
-        else:
-            print("  every weight <= 1: closes")
-    print(f"B8s's own step: vs_m / vs_{{m-2}} >= a2 = {R0.a2():.5f} for every m (nonnegative terms), so w_vs >= a2 / r^2: at r_max {R0.a2() / rm ** 2:.3g}, at r_t {R0.a2() / rt ** 2:.3g}; it exceeds 1 for r < sqrt(a2) = {math.sqrt(R0.a2()):.4f}")
-    return not allok  # the closure FAILS: report exit 0 when the numbers are printed; the verdict is in the text
+                print(f"| {nu} | {w['phi']:.3g} | {w['X']:.3g} | {w['B']:.3g} | {wvs:.3g} | {dom} ({parts[dom] / o['phi']:.2f}) |")
+        firsts[r] = first
+        print(f"  first nu with a weight above 1: " + (f"{first[0]}: w_phi {first[1]['phi']:.3g}, w_X {first[1]['X']:.3g}, w_B {first[1]['B']:.3g}, w_vs {first[2]:.3g}" if first else "none"))
+    print(f"\nB8s alone: vs_m >= a2 vs_(m-2) with a2 = {a2:.5f} for every m, so w_vs >= (a2 / r^2)^((m - m0)/2) vs the majorant: above 1 for every r < sqrt(a2) = {math.sqrt(a2):.4f}, which includes r_max = {rm:.4f}.")
+    return all(f is not None for f in firsts.values())
 
 
 # ---------------------------------------------------------------------------------------------- --lemmas
@@ -666,69 +739,119 @@ def lemmas_mode(path):
         ok &= gain >= (nu - 3) / 8 * (1 - 1e-9)
     a2 = Rec(c, 9).a2()
     print(f"  a2 = gamma_2/r_1 + G_2 B_b = {a2:.6f} (1/4 = 0.25)")
+    # the two lower bounds on the recursion's own output (directions: lower bound <= the recursion's value)
+    Rf = run_forecast(T, 13, 99, c)
+    worst = min((Rf.B[n] / Rf.B[n - 2]) / ((n - 3) / 8) for n in range(15, 100, 2))
+    print(f"  B_nu / B_(nu-2) of the recursion divided by (nu - 3)/8, smallest over nu = 15 .. 99: {worst:.4f} {flag(worst >= 1 - 1e-9)}   (the loop gain; > 1 means the bound grows faster)")
+    ok &= worst >= 1 - 1e-9
+    Rc = run_forecast(T, 13, 99, c, xr=0.0614)
+    r0, r1 = Rc.r[0], Rc.r[1]
+    for nu in (15, 21, 51, 99):
+        w = math.exp(Rc.lrho(nu, 5)[2]) * abs(Rc.cj(nu, 1)) / (8 * r0 * r1)
+        lb = w * Rc.vs[3] * a2 ** ((nu - 5) / 2)
+        good = lb <= Rc.phi[nu]
+        ok &= good
+        print(f"  nu = {nu}: w(nu) = rho_2 |c_1| / (8 r_0 r_1) = {w:.3e}, lower bound w vs_3 a2^((nu-5)/2) = {lb:.3e} <= phi bound (conditional run) = {Rc.phi[nu]:.3e} {flag(good)}")
     return ok
+
+
+# ---------------------------------------------------------------------------------------------- --loss
+
+def loss_mode(path17):
+    """the bounds B8 (G_k), B8s (vs_m) and the pointwise constant B_nu against the tables' own values, with the tables below each: the loss per object"""
+    c = constants()
+    T = Tables(path17)
+    G, vs, B = measured(T, c)
+    R = Rec(c, T.K)
+    for m in range(3, T.K + 1, 2):
+        R.advance(m, (T.phi[m], T.X[m]))
+    R.series(T.K + 2)
+    print("loss of the lemmas against the tables (tables below each row; absolute units; bound / table, and its per-step growth)")
+    print("| m | vs_m bound (B8s) | max abs(Ss_m)/t, table | ratio | per step | G_(m-1) bound (B8) | G_(m-1) table | ratio | per step | B_m bound | B_m table | ratio | per step |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    prev = {}
+    for m in range(3, T.K + 1, 2):
+        row = []
+        rv = R.vs[m] / vs[m] if m in vs and vs[m] > 0 else None
+        k = m - 1
+        rg = R.G[k] / G[k] if k in G and G[k] > 0 else None
+        o = R.part[m]
+        rb = o["Bnu"] / B[m] if m in B and B[m] > 0 else None
+        cells = []
+        for key, r_, b_, t_ in (("v", rv, R.vs.get(m), vs.get(m)), ("g", rg, R.G.get(k), G.get(k)), ("b", rb, o["Bnu"], B.get(m))):
+            st = r_ / prev[key] if (r_ is not None and key in prev and prev[key]) else None
+            if r_ is not None:
+                prev[key] = r_
+            cells += [f"{b_:.3e}" if b_ is not None else "—", f"{t_:.3e}" if t_ is not None else "—", f"{r_:.3g}" if r_ is not None else "—", f"{st:.3g}" if st else "—"]
+        print(f"| {m} | " + " | ".join(cells) + " |")
+    return True
 
 
 # ---------------------------------------------------------------------------------------------- --pole (item 6) and --planted
 
 def fit_models(th, nus):
-    """th: {nu: ratio theta_nu = f_nu / f_{nu-2}} over nus.  Branch model theta_nu = theta_inf (nu / (nu - 2))^(-s) (a power nu^-s in f);
-    pole model: differences geometric, d_nu = theta_nu - theta_{nu-2} = b lambda^nu.  Returns the fitted s, its max relative residual, lambda, residual."""
+    """th: {nu: ratio theta_nu = f_nu / f_{nu-2}} over nus.  Branch model theta_nu = theta_inf (nu / (nu - 2))^(-s) (a factor nu^-s in f_nu), fitted
+    for (ln theta_inf, s) by la.lstsq; pole model: the differences d_nu = theta_nu - theta_{nu-2} = b lambda^nu, fitted on ln|d_nu|."""
     import la
     xs = [n for n in nus if n - 2 in th]
     A = np.array([[1.0, -math.log(n / (n - 2))] for n in xs])
     y = np.array([math.log(th[n]) for n in xs])
     sol = la.lstsq(A, y, cov=False, rtol=1e-6).x
-    res_b = float(np.max(np.abs(A @ sol - y)))
     ds = [(n, th[n] - th[n - 2]) for n in xs if n - 4 in th]
     yd = np.array([math.log(abs(d)) for _, d in ds])
     Ad = np.array([[1.0, float(n)] for n, _ in ds])
     sd = la.lstsq(Ad, yd, cov=False, rtol=1e-6).x
-    res_p = float(np.max(np.abs(Ad @ sd - yd)))
-    return {"s": float(sol[1]), "res_branch": res_b, "lam2": math.exp(2 * float(sd[1])), "res_pole": res_p, "theta_inf_branch": math.exp(float(sol[0]))}
+    return {"s": float(sol[1]), "lam2": math.exp(2 * float(sd[1])), "theta_inf_branch": math.exp(float(sol[0])),
+            "res_pole": float(np.max(np.abs(Ad @ sd - yd))), "res_branch": float(np.max(np.abs(A @ sol - y)))}
+
+
+S_BAR = 0.0 if MUT == "abs_sbar" else 0.02                                                  # a fitted exponent below this reads as a pole
 
 
 def classify(th, nus):
     f = fit_models(th, nus)
-    # pole: the differences fall geometrically with a ratio below (nu/(nu+2))^2 at the last nu, and the branch fit leaves a larger residual than the pole fit
-    last = max(nus)
-    pole = f["lam2"] < 0.5 and f["res_pole"] < f["res_branch"] * 0.0 + 0.5
-    return ("pole" if pole else "branch"), f
+    return ("pole" if abs(f["s"]) < S_BAR else "branch"), f
 
 
-def planted_series(kind, nus, theta=0.0085624):
-    """f_nu on odd nu: pole + a convergent correction (two singularities), or a branch point of exponent s"""
-    f = {}
-    for n in nus:
-        if kind == "pole":
-            f[n] = theta ** (n / 2) * (1 + 0.6 * (0.3 ** (n / 2)))
-        else:
-            s = {"branch-0.5": 0.5, "branch+0.5": -0.5, "branch-1.5": 1.5}[kind]
-            f[n] = theta ** (n / 2) * n ** (-s) * (1 + 0.6 * (0.3 ** (n / 2)))
-    return f
+def planted_series(s, nus, a, theta=0.0085624, lam=0.35 ** 0.5):
+    """f_nu = theta^(nu/2) nu^(-s) (1 + a lam^nu): s = 0 is a simple pole with one more singularity farther out, s != 0 a branch point"""
+    return {n: theta ** (n / 2) * n ** (-s) * (1 + a * lam ** n) for n in nus}
+
+
+def calibrate(d7=6.246e-06, theta=0.0085624, lam=0.35 ** 0.5):
+    """a such that the first difference theta_7 - theta_5 of the planted pole equals the tables' (a bisection)"""
+    lo, hi = 0.0, 50.0
+    for _ in range(200):
+        a = (lo + hi) / 2
+        f = planted_series(0.0, [5, 7], a, theta, lam)
+        d = abs(f[7] / f[5] - theta)
+        lo, hi = (a, hi) if d < d7 else (lo, a)
+    return (lo + hi) / 2
 
 
 def pole_mode(path17):
     T = Tables(path17)
-    nus = [n for n in sorted(T.phi) if n >= 7]
     ph = {n: T.phi[n] for n in T.phi}
     th = {n: ph[n] / ph[n - 2] for n in ph if n - 2 in ph and n >= 5}
     ok = True
-    print("planted series first (same length: nu = 5 .. 17), the reader's classification, before the tables are read")
-    for kind in ("pole", "branch-0.5", "branch+0.5", "branch-1.5"):
-        f = planted_series(kind, list(range(3, 18, 2)))
+    a = calibrate(th[7] - th[5])
+    print(f"planted series first (nu = 3 .. 17, the tables' length), with the second singularity's amplitude a = {a:.4g} chosen so that theta_7 - theta_5 equals the tables'")
+    for s in (0.0, 0.5, -0.5, 1.5, 0.05, -0.05):
+        f = planted_series(s, list(range(3, 18, 2)), a)
         thp = {n: f[n] / f[n - 2] for n in f if n - 2 in f and n >= 5}
-        want = "pole" if kind == "pole" else "branch"
+        want = "pole" if s == 0.0 else "branch"
         cls, fm = classify(thp, [n for n in thp if n >= 7])
-        print(f"  {kind}: read as {cls} (lambda^2 = {fm['lam2']:.3g}, s = {fm['s']:.3f}, residuals pole {fm['res_pole']:.2g} branch {fm['res_branch']:.2g}) expected {want} {flag(cls == want)}")
+        print(f"  s = {s:+.2f}: read {cls} (fitted s = {fm['s']:+.4f}) expected {want} {flag(cls == want)}")
         ok &= cls == want
     cls, fm = classify(th, [n for n in th if n >= 7])
-    print("tables (K = 17):  theta_nu = " + ", ".join(f"{n}: {th[n]:.8f}" for n in sorted(th)))
     dif = {n: th[n] - th[n - 2] for n in th if n - 2 in th}
+    print("tables (K = 17):  theta_nu = " + ", ".join(f"{n}: {th[n]:.9f}" for n in sorted(th)))
     print("  differences: " + ", ".join(f"{n}: {dif[n]:.3e}" for n in sorted(dif)) + "; successive ratios " + ", ".join(f"{n}: {dif[n] / dif[n - 2]:.3f}" for n in sorted(dif) if n - 2 in dif))
-    print(f"  read as {cls}: lambda^2 = {fm['lam2']:.4g} per step, the branch exponent fit s = {fm['s']:.4f} (an exponent s gives differences falling like nu^-2: ratio (nu/(nu+2))^2 = 0.72 at nu = 13);")
-    print(f"  theta_inf from the last two ratios and the geometric tail: {th[max(th)] + dif[max(th)] * fm['lam2'] / (1 - fm['lam2']):.9f} (pole reading), 1/theta_inf = {1 / (th[max(th)] + dif[max(th)] * fm['lam2'] / (1 - fm['lam2'])):.3f}")
-    print("  status: numerical evidence; a simple pole of sum f_nu eps^nu at eps^2 = 1/theta_inf is the reading that fits, not a proof.")
+    tinf = th[max(th)] + dif[max(th)] * dif[max(th)] / (dif[max(th) - 2] - dif[max(th)])          # Aitken
+    print(f"  read as {cls}: fitted branch exponent s = {fm['s']:+.5f} over nu = 7 .. 17 (bar {S_BAR}); the geometric fit of the differences has ratio {fm['lam2']:.3f} per step and residual {fm['res_pole']:.2f} in ln;")
+    print(f"  the successive ratios of the differences are not constant (they rise), so one extra singularity does not describe them; a power law would give (nu/(nu+2))^2 = {(15 / 17) ** 2:.2f} at nu = 15")
+    print(f"  Aitken limit of theta_nu: {tinf:.9f}, 1/theta_inf = {1 / tinf:.3f}")
+    print("  status: numerical evidence only; the fit does not exclude a branch point with |s| below the bar, nor a nearer second singularity.")
     return ok
 
 
@@ -739,8 +862,9 @@ def planted_mode():
         v = {n: n ** a * r ** n for n in range(21, 100, 2)}
         got = slope_rate(v, 41, 99)
         if MUT == "abs_nolog":
-            got = per_unit({n: v[n] for n in v})[99]
-        want_lo, want_hi = (r * 0.97, r * 1.12) if a else (r * 0.9999, r * 1.0001)
+            got = v[99] / v[97]                                     # the reader that forgets the square root: a step ratio, not a rate per unit
+        e1, e2 = r * math.exp(a / 99), r * math.exp(a / 41)           # a polynomial factor n^a shifts the fitted slope between these (lo = 41, hi = 99)
+        want_lo, want_hi = min(e1, e2) * 0.9999, max(e1, e2) * 1.0001
         good = want_lo <= got <= want_hi
         print(f"  r = {r}, poly nu^{a}: read {got:.5f} {flag(good)}")
         ok &= good
@@ -770,6 +894,8 @@ def main():
         closure_mode(pos[0], m0, nmax)
     elif "--lemmas" in flags:
         ok = lemmas_mode(pos[0])
+    elif "--loss" in flags:
+        ok = loss_mode(pos[-1])
     elif "--pole" in flags:
         ok = pole_mode(pos[1] if len(pos) > 1 else pos[0])
     elif "--planted" in flags:
