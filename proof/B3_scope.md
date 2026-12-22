@@ -5,8 +5,10 @@ This is a scoping note that no second reader has checked. It maps each piece of 
 lists what exists and what is missing for M = 3. No M = 3 certificate was run for it, and no certificate code was
 written. Section 10 estimates the fixed-sector form of B5(1) at M = 3 and 5 in double precision (*numerical evidence*
 and *conjecture*, no bound), and section 11 measures B7's margin there, Lemma P in double precision (*numerical
-evidence*, no bound). Status words follow [AGENTS.md](../AGENTS.md). Scripts are in `solver/proof/`. The raw output of
-the checks and of the two desk scripts of §4 is in the raw-data repository, folder `I364-mac/` (commit e6639b4e4).
+evidence*, no bound), and section 12 measures the last two held inputs, B8's data and the tail factor f₁ (*numerical
+evidence* and *conjecture*, no bound). Status words follow [AGENTS.md](../AGENTS.md). Scripts are in `solver/proof/`.
+The raw output of the checks and of the two desk scripts of §4 is in the raw-data repository, folder `I364-mac/` (commit
+e6639b4e4).
 
 Contents
 
@@ -21,6 +23,7 @@ Contents
 - [9. Z_max(7) and the growth of ln n₀(M) with four points](#9-z_max7-and-the-growth-of-ln-nm-with-four-points)
 - [10. The fixed-sector form of B5(1) at M = 3](#10-the-fixed-sector-form-of-b51-at-m--3-364)
 - [11. B7's margin at M = 3 and 5](#11-b7s-margin-at-m--3-and-5-364)
+- [12. The last two held inputs: f₁ and B8's data at M = 3](#12-the-last-two-held-inputs-f-and-b8s-data-at-m--3-364)
 - [Progress](#progress)
 
 ## 1. Where the chain starts at M = 3
@@ -1293,6 +1296,245 @@ python3 n0_levers.py levers --M=3 --rscale=r|inv --inner=<inner_M3_u*.json> --in
 
 The inner files are those of §10 (`I364-sprite/inner_M{1,3,5}*.json`).
 
+## 12. The last two held inputs: f₁ and B8's data at M = 3 (#364)
+
+Everything here is *numerical evidence* in double precision, or *conjecture*. Nothing is a bound, and no certificate
+code was written. The script is `solver/proof/n0_held.py`, with two new flags in `n0_levers.py` (`--f1=`, `--b8floor=`).
+Raw output is in `I364-sprite/held/` (README there). The forecast of the task was written before any M = 3 run of it
+(`forecast.md`, 06:41 UTC; addendum 06:45 UTC).
+
+### 12.1 Verdict
+
+- **f₁ does not grow with M, but the method that defines it does not reach the lever's Z_b.** B5(1)'s super-solution,
+  rebuilt in double precision, gives f₁(3) = 502 against 486 at M = 1 (ratio 1.03) at the same distance from Z_max
+  (Perron root 0.945 and 0.936), and f₁(5) = 594 at root 0.952. Over the three distances tried the intrinsic
+  overestimate follows f ≈ 12/(1 − root) at M = 1 and 3 alike. But the sampled root of L is 1.96 at Z_b = 0.0081, 2.57
+  at 0.0128 (u* = 0.0122, next to the best row 0.0125 of reading r) and 4.76 at 0.0289 (u* = 0.0276, next to the best
+  row 0.0275 of reading inv), so at those Z_b the method has no solution and f is not finite. Lever (a) at M = 3 needs a
+  different validated flow, whose f is not measured here. f ≥ 1 is all that is known.
+- **B8's data grow from M = 1 to 3 and then stop.** The leading data δ_Φ go 76.6, 181.4, 174.9 at M = 1, 3, 5, δ_C 3.23,
+  3.73, 3.71. The actual series constants go up by a factor 10 (h_S), 28 (h_V), 5 (h_c) and 6 (d₀) from M = 1 to 3, and
+  by 1.2, 1.6, 1.2, 2.0 from 3 to 5. With B8's certified remainder scaled by h_S (*conjecture*), (H8)(ii) in the
+  light-cone gauge holds from ln n = 65.0 at M = 3 and 64.4 at M = 5, against 44.1 at M = 1 (the certified integer is
+  45). That is for δ_ref = 200. **The floor is not a wall**: δ_ref is a free choice of B5(1), and δ_ref = 1000 lowers it
+  to 46.1 at M = 3 for an increase of 0.17 in ln x_Φ.
+- **ln n₀(3) with nothing held** (lever (a), B7's margin measured, f₁ and B8 measured; best Z_b), and its ratio to M =
+  1's:
+
+| reading | δ_ref | f = 1 | ratio to M = 1 | f = f₁ | ratio to M = 1 |
+|---|---|---|---|---|---|
+| r | 200 (certified) | 66.13 | 1.50 | 72.35 | 1.64 |
+| inv | 200 (certified) | 64.97 (B8's floor) | 1.47 | 64.97 (B8's floor) | 1.47 |
+| r | free (best of 200 to 2000) | 66.13 | 2.00 | 72.35 | 1.87 |
+| inv | free | 43.04 | 1.30 | 49.03 | 1.27 |
+
+  M = 1 is 44.12 at δ_ref = 200 (B8's floor, for every f up to about 1.4×10⁵), and 33.05 (f = 1) and 38.70 (f = f₁) with
+  δ_ref free. In B(1)'s architecture with x_Φ, μ₊ and ‖V⁻¹‖ measured (B7's margin held), ln n₀(3) is 241.7, a ratio of
+  2.70 to 89.63. So the growth shrinks again, to 1.3 to 2.0 by reading, and it **does not disappear**: at M = 5 the same
+  rows are 157.3 (r) and 59.8 (inv), ratios 4.8 and 1.8 to M = 1's 33.05.
+- **What dominates.** At M = 3 in reading r: the cap r = 1 on Z_b (§10.5), then f₁ (+6.2). In reading inv at the
+  certified δ_ref: B8's floor (+22.3 over the lever's 42.7), and with δ_ref free the lever's own terms (at u* = 0.0275:
+  18.2 from 1/(2u*), 4.4 from (1 − μ₊) ln u*, 8.5 from ln x_Φ at the Stokes limit, 11.1 from B7's margin). f₁ is +6.2 in
+  every row and is the same at every M tried.
+- **The threshold is worth certifying only if the exact-flow B5(1) can be made to close at Z_b of 0.0125 to 0.03 at M =
+  3.** That, not B8 or f₁, is the first cost (12.8). With the method of today (B(1)'s architecture) ln n₀(3) is 242.
+
+### 12.2 The inputs, one table
+
+| input | definition | what depends on M | M = 1 certified value, file |
+|---|---|---|---|
+| δ = (δ_P, δ_Φ, δ_C, δ_ϑ) | the data of (H8)(ii) on the inner arc, series part T plus remainder R | T: the O(1/n) inner data φ₁ and [F²] (profile, ω). R: h and the derivative bound | (8.23×10⁻⁵, 122.309, 3.2313, 6.4632) at d₀ = 10⁷ (`b8m_h8_K4_L73.89_d0_1e7.log`); T = (8.2×10⁻⁵, 76.568, 3.2313, 6.4632) |
+| h = (h_V, h_S, h_β, h_c) | B8's bootstrap constants, \|R_V\| ≤ h_V ρ⁵, ... | the atoms (norms of the series coefficients), ‖Ω‖ = M\|ω\|, the kernel cells | (2.415×10⁶, 6.270×10⁶, 6.166×10⁵, 1.666×10⁵) at ln n₀ = 73.89 (`b8m_scan_K4_box.log`); (5.617×10⁷, 6.62×10⁵, 6.715×10⁵, 1.117×10⁷) in arc mode with d₀ = 10⁷ at ln n₀ = 45 and 50 (`held/scan_arc_d0_1e7.log`) |
+| d₀ | the light-cone gauge offset of Lemma LC, \|c(0) − c^K(0)\| ≤ d₀ n⁻⁵ | the series, the Lipschitz matrix of the light-cone solution | 3.586×10⁶ (`b8m_lc_K4.log`); (H8) is run at d₀ = 10⁷ |
+| B8's thresholds | closure of the bootstrap: e⁶² (full), e¹⁴ (arc); (H8)(ii) in the light-cone gauge: e⁴⁵ | γ_F and the kernel cells (closure), h and δ_ref (H8) | P7_scope.md 4.4.7; `held/h8_arc_d0_1e7_L45.out` and `_L50.out` rerun here |
+| f₁ | certified x_Φ sum over the actual, at u* = 0.0081 | L (the Jacobian blocks along the inner solution), the forcing R_Φ, R_C, T_F, δ, and the actual Z¹ | 80732.9 (`b5_jump_d0_1e7.json`) over 166.07 (`inner_M1_withV.json`) = 486.2 |
+| design constants x_F = 20, r₁ = δ = 0.05, κ, κ₁, γ, K = 4 | choices of the B8 and B5 scripts | none | `b8m_scan.py` defaults |
+
+Every input depends on M, so there is nothing to prove in two lines. The design constants of the last row do not depend
+on it, by construction. The d₀ of Lemma LC at M = 3 and the closure thresholds are not measured (12.8).
+
+### 12.3 What was computed, and its checks
+
+`n0_held.py` has seven commands. `lead` is first_order_jet.py's φ₁ and [F²]. `outer` runs `b8m_formal.py`'s series at
+the centre of A(M), with the profile rotated to B8's convention, and reports d₀ = |c₅(0)|₁ (light-cone gauge), the
+constants h (c(0) = c^K(0) gauge, the supremum over the sector of |V₅|/(1 + |x|)¹⁰ and the like, l¹ over harmonics), and
+the remainder part of δ_Φ on the arc. `floor` and `dref` turn those into the (H8)(ii) threshold, `f1` is the majorant,
+`arch` is B(1)'s competition, and `check` runs the planted checks. Planted checks at M = 1, bars fixed in `forecast.md`
+before the run, mutations each caught (exit 1):
+
+| check | M = 1 result | bar | control (exit) |
+|---|---|---|---|
+| φ₁, [F²] against `b5_data.log` | 4.5×10⁻⁶, 2.6×10⁻⁶ | 10⁻⁵ | `lead_sign` (1) |
+| d₀ = \|c₅(0)\|₁ | 1.227×10⁵ | 3.6×10² to 3.586×10⁶ | `d0_scale` (1) |
+| h_V, h_S, h_c against the certified | 5.2×10⁴, 1.77×10⁵, 2.35×10⁴ against 2.4×10⁶, 6.3×10⁶, 1.7×10⁵ | between cert/10⁴ and cert | `h_cert` (1) |
+| top-degree coefficients of orders 1 to 5 against `series_arb.py` | 0 (equal in doubles) | 10⁻⁶ | `h_scale` (1) |
+| the original projected model's residual decays like n⁻⁵ and n⁻⁴ (`b8m_formal.check_model_residual`, this M's profile) | exponents within 0.002 of 5 and 4, at M = 1, 3 and 5 | 0.15 | |
+| Z_max(M, 0.3) | 0.009406038 | 0.0090 to 0.0100 | `jac` (1) |
+| sampled root of L at Z = 0.0085 | 0.9371 (the stored value) | | |
+| five right-hand sides of `b5_bounds_k0.3_Z0.0085.json` | sampled/certified 0.20, 0.63, 0.41, 0.55, 0.42 | 0.1 to 1.01 | `no_forcing`, `jac4` (1 each) |
+| (H8)(ii) threshold L_H8(1) | 44.12 | in (44, 45] | `rcert_scale` (1) |
+| `arch` at u* = 0.0081 | 89.63 | 89.632 ± 0.2 | `arch_slack` (1) |
+
+Two bars of the forecast failed at M = 1 and were changed before any M = 3 run (addendum of `forecast.md`).
+1. **f₁'s lower bar was cert/3, now cert/10.** The forcing row is 0.20 of the certified: the sampled R_Φ is 43.2 against
+   91.6, and the certified Perron-weighted norm 0.9664 against 0.9371. The total at u* = 0.0081 is 32108 against 80733,
+   so the *certification slack* is s(1) = 2.51 (1.6 to 4.9 over the five rows), and f₁(1) = 2.51 × 193.3.
+2. **dPhiR's bar "certified/actual ≤ 10³" is dropped.** The actual remainder part of δ_Φ is 2.0×10⁻⁶ at L = 45 and the
+   certified is 103.6. The certified derivative bound is h_S ρ⁴ where the actual is ρ⁵, so no actual size predicts B8's
+   (H8)(ii) threshold. Its scale is taken from h_S instead (a *conjecture*, 12.5).
+
+I reran B8's two (H8)(ii) points at M = 1 (`b8m_scan.py 4 50,45 --outer=arc --d0=1e7`, `b8m_h8.py`): δ_Φ = 114.664 and
+180.125, remainder 38.10 and 103.56, equal to P7_scope.md 4.4.7's 114.7 and 180.1. The remainder falls like n⁻⁰·² (slope
+0.2000 between the two points), and at d₀ = 0 it is 35.6 and 96.9: d₀ barely matters, h_S sets it.
+
+### 12.4 The forecast, scored
+
+| quantity | forecast | measured | |
+|---|---|---|---|
+| δ_Φ(3) | 150 (90 to 300) | 181.4 (±3: 181.4, ±1: 165.9) | in range |
+| δ_C(3) | 3.7 (3.3 to 4.3) | 3.727 | in range |
+| d₀(3)/d₀(1) | 100 (10 to 3000) | 6.1 | **miss**, below |
+| h(3)/h(1), V, S, c | 100 (10 to 3000) | 27.9, 9.75, 5.33 | V in, S at the edge, c below: partial miss |
+| L_H8(3) | 70 (55 to 90) | 65.0 (S), 70.3 (V) | in range |
+| sampled root of L at Z = 0.0125 | 3 (1.5 to 10) | 2.57 (at 0.0128) | in range |
+| f_samp(3) at u* = 0.0024 | 600 (150 to 6000) | 199.6 | in range, a third of the central value |
+| f₁(3) | 1500 (400 to 15000) | 501.8 | in range, at the low end |
+| f₁(3)/f₁(1) | 3 (1 to 30) | 1.03 | in range, at the edge |
+| ln n₀(3), nothing held, δ_ref = 200 | inv 72 (60 to 100), r 75 (65 to 100) | 64.97, 72.35 | in range |
+| growth | 1.6 (1.3 to 2.2) | 1.47 (inv), 1.64 (r, f₁) | in range |
+| δ_Φ(5) | 200 (100 to 500) | 174.9 | in range |
+| h(5)/h(1) | 3000 (100 to 10⁵) | S 11.8, V 43.5, c 6.2 | **miss**, below |
+| which input dominates | B8's floor, then f₁ | B8's floor (reading inv, δ_ref = 200), the r cap (reading r) | right for inv |
+
+The reason of the misses: I took the series coefficients to carry Ω^k = (Mω)^k, which gives 3⁵ = 243. The measured
+growth of the S series by order is 15.9, 232, 3.0×10³, 2.7×10⁴, 1.8×10⁵ at M = 1 and 25, 528, 9.7×10³, 1.4×10⁵, 1.7×10⁶
+at M = 3, so the ratio between M = 3 and 1 grows with the order (1.6, 2.3, 3.2, 5.3, 9.7), and from M = 3 to 5 it is 1.0
+to 1.2 at orders 1 to 5. The coefficients saturate in M. I did not find why.
+
+### 12.5 B8's data at M = 1, 3, 5
+
+| | M = 1 | M = 3 | M = 5 |
+|---|---|---|---|
+| δ_Φ, the leading φ₁ (max over harmonics) | 76.56 | 181.4 | 174.9 |
+| δ_C = max \|[F²]\|, δ_ϑ = 2 δ_C | 3.2313, 6.4625 | 3.7273, 7.4547 | 3.7066, 7.4132 |
+| d₀ = \|c₅(0)\|₁ | 1.227×10⁵ | 7.464×10⁵ | 1.487×10⁶ |
+| h_V, h_S, h_c (supremum over the sector) | 5.25×10⁴, 1.77×10⁵, 2.35×10⁴ | 1.46×10⁶, 1.72×10⁶, 1.25×10⁵ | 2.28×10⁶, 2.09×10⁶, 1.47×10⁵ |
+| h_V, h_S, h_c on \|x\| ≤ 21 (B8's N1) | 3.19×10⁴, 1.13×10⁵, 1.43×10⁴ | 9.03×10⁵, 1.11×10⁶, 7.64×10⁴ | 1.46×10⁶, 1.37×10⁶, 8.97×10⁴ |
+| (H8)(ii) from ln n (δ_ref = 200), h_S scaling / h_V scaling | 44.12 / 44.12 | 64.97 / 70.30 | 64.44 / 71.21 |
+| the same at δ_ref = 1000 (S) | 34.06 | 46.05 | 46.97 |
+
+The certified h_S in arc mode (6.62×10⁵) is 3.7 times the actual (far) and 5.9 times the actual on N1, the certified h_c
+(1.1×10⁷, set by d₀ = 10⁷) is 480 times, and h_V (5.6×10⁷) 1100 times. The scaling used for L_H8 is that of the S part,
+R_cert(M, L) = (h_S(M)/h_S(1)) R_cert(1, L), with the certified remainder 1.27 h_S n⁻⁰·² at M = 1. It was checked at M =
+1 only. The floor depends on δ_ref and on nothing else that was varied.
+
+At M = 3 the margin δ_ref − δ_Φ is 18.6 at δ_ref = 200, against 123.4 at M = 1. That is where the floor comes from: not
+from a larger remainder, 10 times larger, which costs 5 ln 10 = 11.5 in ln n, but from a margin that is 6.6 times
+smaller.
+
+### 12.6 f₁ at M = 1, 3, 5
+
+The majorant is B5(1)'s x = (I − L)⁻¹(F + δ) with L the sampled matrix of `b5_numeric.py` (ε-parts and ϑ row dropped),
+the sampled forcing, and the leading data of 12.5. f_samp is Σ_μ x_Φ,μ over Σ_μ of the actual |Z¹_Φ,μ|/u* of
+`n0_inner.py` (`z0 = 5×10⁻⁴` at M = 3, 3×10⁻⁴ at M = 5, 2×10⁻³ at M = 1, which moves the actual by 0.4 %). The grids 6 ×
+9 and 12 × 25 agree to 4×10⁻⁴ (M = 1) and 4×10⁻⁵ (M = 3).
+
+| M | u* | Z/Z_max | sampled root | Σ x_Φ majorant | Σ actual | f_samp | f₁ = 2.514 f_samp |
+|---|---|---|---|---|---|---|---|
+| 1 | 0.0044 | 0.49 | 0.6435 | 5726 | 158.9 | 36.0 | 90.6 |
+| 1 | 0.0068 | 0.76 | 0.8381 | 12429 | 163.4 | 76.1 | 191.2 |
+| 1 | 0.0081 | 0.90 | 0.9356 | 31252 | 166.1 | 188.2 | 473.2 (with the certified data: 193.3 and 486.2) |
+| 3 | 0.0013 | 0.49 | 0.6708 | 26402 | 660.1 | 40.0 | 100.6 |
+| 3 | 0.0020 | 0.75 | 0.8523 | 51205 | 642.5 | 79.7 | 200.4 |
+| 3 | 0.0024 | 0.91 | 0.9450 | 126317 | 632.9 | 199.6 | 501.8 |
+| 5 | 0.0011 | 0.91 | 0.9524 | 194396 | 822.8 | 236.3 | 594.1 |
+
+f_samp × (1 − root) is 12.8, 12.3, 12.1 at M = 1, 13.2, 11.8, 11.0 at M = 3 and 11.2 at M = 5. The slack
+s(1) = 2.514 is the certified Σ x_Φ over the M = 1 majorant with the certified data; that it is the same at M = 3 is an
+assumption (*conjecture*). Its spread over the five right-hand sides, 1.6 to 4.9, is the ± on f₁(3), a spread over
+certification choices and not an enclosure: f₁(3) is between 320 and 980.
+
+The root at the lever's rows (M = 3, sampled, `f1_M3_bigZ.json`): 1.96 at Z = 0.0085 (u* = 0.0081), 2.57 at 0.0128
+(0.0122), 2.81 at 0.0145, 4.76 at 0.0289 (0.0276). Z_max(3, 0.3) = 0.0027738.
+
+B(1)'s architecture with this x_Φ (`arch`): at u* = 0.0024, 1/(2u*) = 208.3, (1 − μ₊) ln u* = 7.5, ln(‖V⁻¹‖ x_cert) =
+13.2, B7's margin 12.7 (held): ln n₀(3) = 241.7 (417 and 283 at the smaller Z of the table). At M = 5: 489.1.
+
+### 12.7 ln n₀ with nothing held: the change from each input
+
+M = 3, lever (a), the best Z_b of 11 rows, B7's margin measured on the box of §11.7 and calibrated. Columns: reading r |
+reading inv.
+
+| step | r | inv |
+|---|---|---|
+| §11.7: f = 1, B8 not counted | 66.13 (Z_b 0.0125) | 42.69 (0.0275) |
+| f₁ held at 486 (§10) | 72.32 (+6.19) | 48.87 (+6.18) |
+| f₁ measured, 501.8 | 72.35 (+0.03) | 48.90 (+0.03) |
+| B8's floor, δ_ref = 200, h_S scaling (65.0), on f = 1 | 66.13 (+0) | 64.97 (+22.28) |
+| the same with the V scaling (70.3) | 70.30 (+4.17) | 70.30 (+27.61) |
+| f₁ measured and the floor | 72.35 | 64.97 |
+| δ_ref free (best of 200 to 2000), f = 1 | 66.13 | 43.04 |
+| δ_ref free, f₁ measured | 72.35 | 49.03 |
+
+M = 5 (Z_b 0.004 for r and 0.0165 for inv): f = 1 157.34 and 59.71, f₁ = 594: 163.72 and 66.10, the floor 64.44 (+4.7 on
+the lever in inv), δ_ref free 157.4 and 59.75 (f = 1). M = 1 (Z_b = 0.04): 32.28, 38.47, the floor 44.12, δ_ref free
+33.05 and 38.70. The lever rows are those of §10.6 and §11.7 rerun with the same code (`default_identity/`: the four
+default commands of `n0_levers.py` give the same output byte for byte before and after the two new flags).
+
+What is not in the table. B7's Krawczyk test in ℝ⁴ and Lemma P on the complex polydisc (§11), B8's closure threshold and
+d₀(3) (12.8), lemma 6b₁'s discs and the label step of Lemma L (§10.9, items 1 and 5), and the cost of δ_ref beyond the
+majorant's linear response.
+
+### 12.8 What a certificate of Theorem B(3) would have to enclose, in order of cost, highest first
+
+1. **B5(1) on a fixed sector with the exact inner flow, at M = 3, up to Z_b ≈ 0.0125 (reading r) to 0.03 (reading
+   inv).** The majorant of today has root 2.6 to 4.8 there (12.6), so it is a different method, and its f is unknown
+   (P7_scope.md 4.2 lists it as not started). Every e-fold of f adds 1, up to B8's floor. Plus the label step bounded by
+   the propagator and not by 1 − ‖R‖ (§10.9, item 1).
+2. **B8(3).** The atoms and kernel cells at M = 3, a port of `b8m_atoms.py` (it hard-codes the 2 × 2 determinant) and
+   `b8m_bounds.py` with ‖Ω‖ = 3|ω|. Weeks (§2). The measured part (12.5) says which numbers to expect: h_S about 10
+   times M = 1's, d₀ about 6 times, and δ_Φ about 181, so a δ_ref above 182 (at the same slack as M = 1, d₀ about
+   2×10⁷). Whether the bootstrap closes with the kernel gain γ_F at M = 3 is not measured, and it is the one unknown on
+   which B8's threshold e¹⁴ (arc) or e⁶² (full) rests.
+3. **Lemma P(3) and B7(3).** Lemma P on a complex polydisc around X(3) and Krawczyk in ℝ⁴ (§11): margin measured, 11.0
+   to 11.4, within 0.4 of M = 1's. Days after items 1 and 2.
+4. **Lemma LC(3), J(3), L(3), B5(2)(3).** Ports after item 2; non-resonance of the μ = ±3 light-cone exponents.
+5. **f₁ and δ_ref** are not costs: f₁ is the same as M = 1's at the same distance from Z_max, and δ_ref is a choice.
+
+### 12.9 Found on the way (reported, not fixed)
+
+1. `n0_levers.py levers` prints "arc mode (gamma0 = 0.3): ln n >= 11.63 (desk)" and `arc 11.63` in the B8 column of
+   every row at u* above B8's closing radius. P7_scope.md 4.4.7 found that arc mode closes only from ln n₀ = 14 (verdict
+   HIGHER), and (H8)(ii) from 45. The desk value is stale.
+2. §10 held f₁ = 486 in the f = f₁ columns at every Z_b, as if B5(1)'s method reached them. It reaches Z ≤ 0.0028 at M =
+   3 (12.6). The held column therefore says what f₁ would add if a method of the same quality closed at Z_b; it is not a
+   measured overestimate.
+3. B5_inner.md §5.2 quotes the double-precision R_Φ as "32–40 on the domain; 35.18 at z → 0". The sampled sup of
+   `n0_held.py` over the 6 × 9 sector grid (|z| ≤ 0.0085, arg z from 0 to π/2 + κ) is 43.2 (R_C 3.33, T_F 3.89), above
+   the quoted 40. I did not find the source of the quoted range. The certified 91.6 is above both.
+4. The M = 1 identity of B8's (H8)(ii) points is exact: P7_scope.md 4.4.7's 114.7 and 180.1 are 114.664 and 180.125
+   here.
+
+### 12.10 Reproduce
+
+In `solver/proof/`, with `$OUT` the raw folder `I364-sprite/held/`:
+
+```
+python3 n0_held.py check --M=1                          # exit 0, 25 s; --mutate=lead_sign|d0_scale|h_scale|h_cert|no_forcing|jac4|jac: exit 1
+python3 n0_held.py lead --M=3 --out=$OUT/lead_M3.json   # also --M=1, 5
+python3 n0_held.py outer --M=3 --L=45,50,60,70,80 --model --out=$OUT/outer_M3.json
+python3 b8m_scan.py 4 50,45 --outer=arc --d0=1e7 --rA=2e-6 --rW=2e-6 --log=$OUT/scan_arc_d0_1e7.log
+python3 b8m_h8.py 4 45 --log=$OUT/scan_arc_d0_1e7.log --d0=1e7 --outer=arc --rA=2e-6 --rW=2e-6     # also 50
+python3 n0_held.py floor --M=3 --h8out=$OUT/h8_arc_d0_1e7_L45.out,$OUT/h8_arc_d0_1e7_L50.out --lead1=$OUT/lead_M1.json \
+    --lead=$OUT/lead_M3.json --outer1=$OUT/outer_M1.json --outer=$OUT/outer_M3.json      # M = 1 is the planted run; rcert_scale: exit 1
+python3 n0_held.py dref --M=3 --ustar=0.0024 <the same files> --drefs=200,400,1000,2000 --lever=r_f1:66.13,inv_f1:42.69
+python3 n0_inner.py --M=3 --ustar=0.0013,0.002,0.0024 --z0=5e-4 --out=$OUT/inner_M3_small_u.json    # 10 min; M = 5: 10 min per point
+python3 n0_held.py f1 --M=3 --ustars=0.0013,0.002,0.0024 --inner=$OUT/inner_M3_small_u.json --out=$OUT/f1_M3_fracs.json
+python3 n0_held.py arch --M=3 --f1json=$OUT/f1_M3_fracs.json --f1json1=$OUT/f1_M1_certdata.json --inner=<inner_M3_u0.0081.json>
+python3 n0_levers.py levers --M=3 --terms --rscale=r|inv --f1=501.8 --b8floor=64.97 --inner=<inner_M3_u*.json> \
+    --inner1=inner_M1_withV.json --margin=margin_M3.json --mbox=svd_1e-09 --margin_cal --margin1=margin_M1.json
+```
+
 ## Progress
 
 - 2026-12-18 11:07 UTC. Read the chain notes; reran the M = 1 scripts that take under 5 minutes (raw `I364-mac/`).
@@ -1323,3 +1565,8 @@ The inner files are those of §10 (`I364-sprite/inner_M{1,3,5}*.json`).
   written to `forecast.md`, after two exploratory M = 3 runs (§11.4).
 - 2026-12-22 06:03 UTC. M = 3 and M = 5 margins, boxes, trust scans, `n0_levers.py --margin` and checks with six
   mutations done. §11 written; §10.7, §10.9 and the status paragraph corrected (raw `I364-sprite/margin/`).
+- 2026-12-22 06:41 UTC. #364 held-inputs task: forecast and bars written before any M = 3 run (branch `wip/i364-held`).
+- 2026-12-22 06:45 UTC. `n0_held.py` and its M = 1 planted checks done (two bars changed after M = 1, before M = 3,
+  §12.3).
+- 2026-12-22 07:00 UTC. B8's data, the majorant f₁ and the (H8)(ii) floor at M = 3 and 5, the lever tables with `--f1`
+  and `--b8floor`, and the checks with their mutations done. §12 written (raw `I364-sprite/held/`).
