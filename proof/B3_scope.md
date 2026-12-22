@@ -759,8 +759,7 @@ with the one reached by the ray at θ_t: they differ by order 1 only if the sect
 finds z* = 0.1034 e^{2.1198i} at M = 1 (the value 0.1034 e^{2.120i} of A_certify.md §12, within 0.1 %: the planted
 check; the control `--mutate=thetaA` puts the ray past z*, finds nothing and exits 0), and **z*(3) = 0.0860
 e^{2.1825i}**, **z*(5) = 0.0843 e^{2.2307i}** (to the 2⁻¹⁴ bisection of d ≷ 10⁻⁴). Y_in is bounded on the whole arc at
-|z| = 0.04 and 0.07 at M = 3 (largest |P|, |Φ|, |C| of 3.7, 5.5, 1.1 and below at |z| = 0.04, and 1.4, 1.7, 1.15 at the
-end of the arc at |z| = 0.07; `n0_branch_arc_M3_rho*.log`). So the profile's singularity is not what stops M = 3. Its
+|z| = 0.04 and 0.07 at M = 3 (largest |P|, |Φ|, |C| over the arc, from 0.1 rad below its start: 3.7, 5.5, 1.11 at |z| = 0.04 and 4.3, 14.9, 1.16 at |z| = 0.07; `n0_branch_arc_M3_rho*.log`). So the profile's singularity is not what stops M = 3. Its
 path passes at 0.027 from z* when |z| = 0.086 (as at M = 1 when |z| = 0.09, where x_Φ tripled). The two limits above
 come first.
 
