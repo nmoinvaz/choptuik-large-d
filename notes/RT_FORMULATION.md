@@ -2371,8 +2371,8 @@ rt_sigma's 12 starts took 7 min on 32 × 101 and 16 min on 32 × 141. Each held 
 
 ### 14.2 What makes the deep directions (#1023)
 
-**Design and bars** (written 2026-12-22 03:20 UTC, before any run of this subsection). Code: `solver/rt/rt_ladder.py`
-and `solver/rt/rt_rowcount.py`.
+**Design and bars** (committed 2026-12-22 03:08 UTC, df63220f, before any run of this subsection). Code:
+`solver/rt/rt_ladder.py` and `solver/rt/rt_rowcount.py`.
 
 *Seen before the design* (stored files, so not a test).
 - The deep directions of `rt_xcount.py` come in pairs, one per harmonic of the scalar. On 32 × 101, 121 and 141 pair j
@@ -2449,7 +2449,7 @@ must change the reading, exit 1. On the RT system: a random direction and p_1 ro
   rough v: G_1 and G_2 at K = 7 are at most 10³ times those at K = 0. That refutes the hypothesis. At least 10⁶ times
   confirms it. Anything between is undecided.
 
-**Amendment** (03:35 UTC, after the first planted runs and before any run on the RT system).
+**Amendment** (03:12 UTC, a7aa6559, after the first planted runs and before any run on the RT system).
 - T2 now reads h_j itself: it passes at h_j ≤ 10⁻²⁰, and h_j ≥ 10⁻¹⁰ is the grid's bar. The planted family showed that
   the gain on a direction's own grid can lie far below its residual between the points (10⁻⁶⁵ against 10⁻³⁰), although
   both are deep. A random direction reads about 10³ and one rounded to f64 about 10⁻¹³.
@@ -2458,10 +2458,10 @@ must change the reading, exit 1. On the RT system: a random direction and p_1 ro
 - The planted *family* is now s y′ − (n + c s/(ξ − 1.5))y, whose range misses an analytic v. With the first one every v
   had an analytic solution, so T5 could not see the family. That is a limit of T5: it needs T4 and T7 beside it.
 
-**Forecast for 32 × 121, 141 and 161** (03:26 UTC, before any 320-bit direction exists on any grid; the coordinator runs
-these grids on two cloud machines). It replaces the plan to forecast 161 from the 320-bit results on 141. Base: the
-stored gains (dd states) scaled by R_i, pair 2 from N = 101, pair 3 from 141, and pair 4 from 121 and 141. Pair 1 has
-only an upper bound, since its stored gain on 101 sits at the dd limit.
+**Forecast for 32 × 121, 141 and 161** (03:23 UTC, 67f540f8, before any 320-bit direction exists on any grid; the
+coordinator runs these grids on two cloud machines). It replaces the plan to forecast 161 from the 320-bit results on
+141. Base: the stored gains (dd states) scaled by R_i, pair 2 from N = 101, pair 3 from 141, and pair 4 from 121 and
+141. Pair 1 has only an upper bound, since its stored gain on 101 sits at the dd limit.
 
 | | 32 × 121 | 32 × 141 | 32 × 161 | bar |
 |---|---|---|---|---|
@@ -2474,17 +2474,19 @@ only an upper bound, since its stored gain on 101 sits at the dd limit.
 
 The last row says that the rule's d = 4 and 6 came from the dd limit on pair 1. T6 and T7 are forecast to pass.
 
-**Amendment on K = 7** (03:32 UTC, before any K = 7 run). The planted test of this reading showed that it is weaker than
-the design assumed. On s y′ − λy on 101 points, the 7 Taylor rows raise the gain of the copy of s^21.13 by a factor of
-about 4, as expected. They raise that of s^5.32, which the row of order 6 formally excludes (13.2), by only 53 at k = ½
-and 2.6 at k = 3/2. So the rows, scaled as in the code, hardly act on a polynomial copy of either branch. A deep pair
-that survives K = 7 says that the absence of these rows does not make it. It does not say that no row at ξ = −1 could
-remove it. The planted case that must read *confirmed* is now an operator that truly lacks a row next to ξ = −1.
+**Amendment on K = 7** (03:27 UTC, 69d5361d, before any K = 7 run). The planted test of this reading showed that it is
+weaker than the design assumed. On s y′ − λy on 101 points, the 7 Taylor rows raise the gain of the copy of s^21.13 by a
+factor of about 4, as expected. They raise that of s^5.32, which the row of order 6 formally excludes (13.2), by only 53
+at k = ½ and 2.6 at k = 3/2. So the rows, scaled as in the code, hardly act on a polynomial copy of either branch. A
+deep pair that survives K = 7 says that the absence of these rows does not make it. It does not say that no row at ξ =
+−1 could remove it. The planted case that must read *confirmed* is now an operator that truly lacks a row next to ξ =
+−1.
 
-**T8, the exponent itself** (03:40 UTC, written before it is read on any RT direction; it does not enter the rule).
-`rt_ladder.py exponent` finds the Re λ for which the Chebyshev coefficients of p_j follow |Γ(m − λ)/Γ(m + λ + 1)| on m =
-60 to 3N/4. On the planted branch it returns 21.0 to 21.2 with an rms of 0.1 in ln |c_m|, and on the analytic family an
-rms of 2.7 to 2.9. Forecast for p_1 to p_6 on 32 × 141: Re λ within 2 of the root's λ₄, and an rms of at most 0.5.
+**T8, the exponent itself** (03:32 UTC, 519f4f20, written before it is read on any RT direction; it does not enter the
+rule). `rt_ladder.py exponent` finds the Re λ for which the Chebyshev coefficients of p_j follow |Γ(m − λ)/Γ(m + λ + 1)|
+on m = 60 to 3N/4. On the planted branch it returns 21.0 to 21.2 with an rms of 0.1 in ln |c_m|, and on the analytic
+family an rms of 2.7 to 2.9. Forecast for p_1 to p_6 on 32 × 141: Re λ within 2 of the root's λ₄, and an rms of at most
+0.5.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
