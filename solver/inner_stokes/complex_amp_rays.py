@@ -146,6 +146,17 @@ def run(R, K, j, d, dx, rdx=None, resume=False):
         last = recs[-1]
         state = {"u": [(complex(*q["x"]), {3: (complex(*q["u"][0]), complex(*q["u"][1]))}) for q in recs[-12:]],
                  "S": [(complex(*q["x"]), complex(*q["S"]), q["spread"] < RESOLVED * abs(complex(*q["S"]))) for q in recs[-2:]]}
+        for i in range(max(0, len(state["u"]) - 6), len(state["u"])):        # records made with the coarse Jacobian: tune them again
+            q = recs[len(recs) - len(state["u"]) + i]
+            if q["rho"] > 1e-8:
+                xq = complex(*q["x"])
+                Aq = np.sqrt(xq)
+                T.Jd.clear()
+                v, _, bad = T.tune(Aq, {3: (state["u"][i][1][3][0] * Aq, state["u"][i][1][3][1] * Aq)}, C.r1_of(xq))
+                log(f"   polished record at x {xq:.4f}: rho {q['rho']:.1e} -> {bad:.1e}")
+                if bad < 1e-8:
+                    state["u"][i] = (xq, {3: (v[3][0] / Aq, v[3][1] / Aq)})
+        T.Jd.clear()
         xl = complex(*last["x"])
         if last["stage"] == "ray":                       # two ray pieces: the first whose end is at or beyond the last point
             first = next(i for i, g in enumerate(segs) if g[0] == "ray" and abs(g[1](1.0)) >= abs(xl) - 1e-9 * R)
