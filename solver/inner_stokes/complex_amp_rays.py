@@ -7,7 +7,7 @@ extrapolation| <= SJUMP max(|S_1|, |the extrapolated change|), since a move of F
 equations at |x| ~ 10. The guard is relative to S_1 and its change, not to ln S_1: the real ray passes within 0.02 of the zero
 x0 = 7.397, where a guard on the logarithm would reject every step.
 
-    python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX --resume --r1=R1]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
+    python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX --resume --r1=R1 --fresh]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
     python3 complex_amp_rays.py sens R K DIR [--every=8 --sectors=J,..]     kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
     python3 complex_amp_rays.py compare R DIR_A K_A J_A DIR_B K_B J_B  two sectors' shared arc points -> data/complex_amp_rays_compare_*.csv
     python3 complex_amp_rays.py compare R ... --ray                the same for the two runs' rays, by interpolation along |x| -> data/complex_amp_rays_ray_*.csv
@@ -32,6 +32,9 @@ M = 3
 C.FD_H, C.FD_CENTRAL = 1e-7, True
 # a matching radius held fixed along the whole path (--r1=); C.r1_of moves it with Re x, rounded to 1e-4
 RFIX = None
+# tune each point with a Jacobian made at that point (--fresh); C.Tuner keeps the last one, and where the Jacobian changes over a step
+# a stale one stalls Newton at rho ~ 1e-6, which the floor rule of C.solve_level then accepts
+FRESH = False
 SJUMP = 0.5
 BAR_F, BAR_S = 1e-6, 1e-2
 # the guard on S_1 applies only where the fit spread is under this fraction of |S_1|; beyond it the read is noise
@@ -77,6 +80,8 @@ def walk(T, state, target_x, dx_max, log, out, stage):
         t0, n0 = time.time(), C.NEV[0]
         why = ""
         try:
+            if FRESH:
+                T.Jd.clear()
             v, r, bad = T.tune(A, guess, RFIX or C.r1_of(x))
             u = {nu: (p[0] / A, p[1] / A) for nu, p in v.items()}
             S, sp = S_of(x, u[3])
@@ -433,6 +438,7 @@ if __name__ == "__main__":
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in sys.argv[1:] if a.startswith("--"))}
     if "r1" in opt:
         RFIX = float(opt["r1"])
+    FRESH = "fresh" in opt
     if pos[0] == "compare" and "ray" in opt:
         compare_ray(float(pos[1]), pos[2], int(pos[3]), int(pos[4]), pos[5], int(pos[6]), int(pos[7]))
     elif pos[0] == "wedge":

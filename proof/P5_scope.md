@@ -761,15 +761,15 @@ certificate, no proof, and no bound on σ_k is proved. Code `solver/inner_stokes
 `solver/inner_stokes/data/complex_amp_rays*.csv`, raw records in `I363-r12-sprite/` of the raw-data repository.
 
 **Verdict. The circle |x| = 12 was not closed, so the route to a bound on σ_k is neither closed nor refuted.** Two
-things stand in the way; nothing seen shows a singularity of S₁ as one of them.
+things stand in the way. Whether a stall marks a singular point of the tuned family was not decided (7.9.3).
 
 - **The continuation stalls on parts of the circle.** Of the 16 (K = 16) or 4 (K = 4) sectors, K = 16 sectors 0 and 15
   were finished (arc −0.39 to 0 to 0.39 and the real ray to x = 12), and the two meet at x = 12 to F_{±3} 9×10⁻¹⁰ and S₁
   2×10⁻³, by two different paths. The other sectors stopped or crawled where Newton's solve of the tuning stops
   converging: the ray at arg x = −π/4 at x = 7.54 − 7.54i (|x| = 10.7, |S₁| = 1.2×10⁵), the arc of sector 2 at arg x =
   −2.10, and the two imaginary rays, which advance 0.02 to 0.05 in |x| a point beyond 10.7i. The cause of those stalls
-  was not found (7.9.3); a fixed matching radius, central differences in the Jacobian and a quadratic predictor each
-  moved some stalls and none of these.
+  was not found (7.9.3). Central differences in the Jacobian removed the stall beyond 9.3i; a fixed matching radius, a
+  quadratic predictor, a Jacobian made at every point and steps of 0.03 did not remove these.
 - **S₁ cannot be read on most of the circle.** The late-order fit has a spread above 30 % of |S₁| on the arcs reached
   from arg x = 0.11 to 0.47 and from −3.0 to −2.1, and on the +i ray beyond 5i (7.9.4). The forecast puts sup|G| = 17.6
   at arg x = 2.0 to 2.6, which was not reached and lies on the same side as the +i ray. A closed circle would
@@ -819,7 +819,8 @@ that stalled; it did not finish either.
 | K = 16, sector 15 | ray to x = 11.09 − 4.59i, all 32 arc points to x = 12 (arg 0); ρ ≤ 1×10⁻⁹ |
 | K = 16, sector 0 | real ray to 12, all 32 arc points to arg 0.393 (x = 11.09 + 4.59i); ρ ≤ 5×10⁻⁹ |
 | K = 16, sector 14 | ray at arg −π/4 to 7.54 − 7.54i (\|S₁\| = 1.2×10⁵); stalled |
-| K = 4, sector 0 | real ray to 12; 38 of 128 arc pieces (arg 0.47); stopped by hand |
+| K = 4, sector 0 | real ray to 12; 38 of 128 arc pieces to arg 0.466 (x = 10.72 + 5.40i), ρ 10⁻⁶ from arg 0.448; stopped by hand |
+| K = 16, sector 1 | ray at arg 0.393 to 12, 7 of 32 arc pieces to arg 0.471 (x = 10.69 + 5.44i), the same stall; stopped by hand |
 | K = 4, sector 1 | ray to 10.72i, at 0.02 to 0.05 in \|x\| a point; stopped by hand |
 | K = 4, sector 2 | negative real ray to −12; 85 of 128 arc pieces (arg −2.10, x = −6.09 − 10.34i); stalled |
 | K = 4, sector 3 | ray to −10.82i, same slow pace; stopped by hand |
@@ -846,8 +847,8 @@ The same root, and S₁ to the fit spread. The junction 15|0 at half step: F_{±
 #### 7.9.3 Why the sectors stall
 
 The tuned family is smooth where it stalls: F_3/A moves by |du/dx| = 2.8×10⁻³ (flat) along the ray at arg −π/4 from |x|
-= 7 to 10.7, and the records show no sign of a branch point (no growth of du/dx toward the stall). Four things were
-found, in the order the runs met them.
+= 7 to 10.7, and du/dx does not grow toward the stall (the records give no sign of a branch point; item 4). Five things
+were found, in the order the runs met them.
 
 1. **Forward differences in the Jacobian (fixed).** On the +i ray ρ is 10⁻¹⁰ up to x = 9i, 4×10⁻⁸ at 9.1 to 9.3i and
    8×10⁻⁷ at 9.3 to 9.6i, and the steps shrink to 0.01. At 9.508i the 2 × 2 Jacobian is [[1.76, 214], [521, 6.45×10⁴]]
@@ -873,7 +874,17 @@ found, in the order the runs met them.
    and 4 % from the start). So F_3 at a given x is a function of r₁ as well, at the level of the Newton basin; where S₁
    is large this is a contamination of the tuned condition at finite r₁ that was not measured as such. The effect of r₁
    on S₁ itself was not isolated (the r₁ = 0.3 run stalled early and was stopped).
-4. **Rate.** Past the stall points a ray advances 0.02 to 0.05 in |x| a point at 20 to 50 s (K = 4 sectors 1, 3 beyond
+4. **The stalls are places, with a sharp onset.** K = 4 sector 0 (the real ray, then the arc) and K = 16 sector 1 (the
+   ray at arg 0.393, then the arc) are different paths, and both stop at arg x = 0.47 of the circle: ρ is 5×10⁻¹¹ at arg
+   0.442 and 7×10⁻⁷ at 0.448, and stays at 10⁻⁶ after it, while |du/dx| of F_{±3}/A moves by 1 % over those points. At
+   arg 0.448 the residual at the accepted F is 36, against 2×10⁻³ at arg 0.442 and a noise of 10⁻⁵ (integration
+   tolerance 10⁻¹² → 10⁻¹³; margin 12 → 16); the series length and start radius (r₀ = 0.0507, 200 terms) are the same as
+   before it (`diag/switch_exp.log`). A Jacobian made at every point (`--fresh`) does not help at this point, at −6.09 −
+   10.34i or at 7.7 − 7.7i (ρ at the first attempt 2×10⁻⁴, 4×10⁻², 0.45; after halving 8×10⁻⁴ and 3×10⁻²). A restart of
+   the −π/4 ray with steps of 0.03 in |x| (`--rdx=0.03`) fails at the first attempt as well (ρ 0.23). That two paths
+   stop at one point fits a singular point of the tuned family, or of the residual, near x = 10.7 + 5.4i, and it fits a
+   basin that closes there; approaching the point from the other side (arg x above 0.47) was not done.
+5. **Rate.** Past the stall points a ray advances 0.02 to 0.05 in |x| a point at 20 to 50 s (K = 4 sectors 1, 3 beyond
    10i).
 
 #### 7.9.4 The reading of S₁ and what it leaves for sup|G|
