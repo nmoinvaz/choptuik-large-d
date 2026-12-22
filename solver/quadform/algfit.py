@@ -31,10 +31,13 @@ import sys
 import time
 
 import mpmath as mp
-from flint import arb, arb_mat, ctx
+from flint import arb, arb_mat, ctx, fmpq
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "hp"))
+import dd_parts  # noqa: E402  (D_exact: a row's D as its solve read it)
+
 ARGS = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:])
 PREC = int(ARGS.get("prec", 1024))
 ctx.prec = PREC
@@ -46,6 +49,21 @@ DINF = "1.6438937"                 # the plants' limit, a round number near the 
 
 
 # ---------------------------------------------------------------- points
+
+class DX(float):
+    """a row's D: the double for comparisons and printing, and its exact value (dd_parts.D_exact) for arb_D"""
+
+    def __new__(cls, exact):
+        o = float.__new__(cls, float(exact))
+        o.exact = exact
+        return o
+
+
+def arb_D(D):
+    """D as an arb: the exact rational for a row's D, else arb(D)"""
+    e = getattr(D, "exact", None)
+    return arb(D) if e is None else arb(fmpq(e.numerator, e.denominator))
+
 
 def dropped():
     """the continuation points D >= 10 that the production cleaning drops, as hp/formula_cut_fit.py takes them"""
@@ -76,8 +94,8 @@ def load_points():
     if os.path.exists(rep):
         rows += list(csv.DictReader(open(rep)))
     for r in rows:
-        D = float(r["D"])
         k, ek = r["kind"], r["err_kind"]
+        D = DX(dd_parts.D_exact(r))         # chain_fit rows were solved at the decimal of their D string, qd and dd rows at a double
         if D > DMAX + 1e-9:
             continue
         chk = ek.startswith("check") or ek == "unconverged"     # the continuation rows' err_kinds (hp/err_rules.py)
@@ -120,7 +138,7 @@ def plant_fn(name):
         c, ns = [arb(v) for v in f["c"]], arb(f["n_s"])
 
         def fn(D):
-            n = arb(D) - 2
+            n = arb_D(D) - 2
             u = (2 * n - (1 + ns)) / (1 - ns)
             z = u - (u * u - 1).sqrt()
             return sum((ci * t for ci, t in zip(c, _cheb(2 * z - 1, len(c) - 1))), arb(0))
@@ -129,7 +147,7 @@ def plant_fn(name):
         cc = arb("10.375") / 3              # the slope in eps: ((1 - e)/(1 + 9 e))^0.3 = 1 - 3 e + ...
 
         def fn(D):
-            D = arb(D)
+            D = arb_D(D)
             return arb(DINF) + cc * (1 - ((D - 3) / (D + 7)) ** arb("0.3"))
         return fn
     if name == "T_pole":
@@ -137,7 +155,7 @@ def plant_fn(name):
         a, b = [arb(v) for v in f["a"]], [arb(1)] + [arb(v) for v in f["b"]]
 
         def fn(D):
-            e = 1 / (arb(D) - 2)
+            e = 1 / (arb_D(D) - 2)
             return sum((ci * e ** k for k, ci in enumerate(a)), arb(0)) / sum((ci * e ** k for k, ci in enumerate(b)), arb(0))
         return fn
     if name == "T_pole7":
@@ -145,7 +163,7 @@ def plant_fn(name):
         res = ["1", "1.5", "2", "2", "1.875", "1.25", "0.75"]
 
         def fn(D):
-            e = 1 / (arb(D) - 2)
+            e = 1 / (arb_D(D) - 2)
             return arb(DINF) + sum((arb(r) * e / (1 - e * (arb(p) - 2)) for p, r in zip(poles, res)), arb(0))
         return fn
     raise SystemExit(f"unknown plant {name}")
@@ -172,7 +190,7 @@ class Model:
         self.c = None
 
     def trow(self, D):
-        e = 1 / (arb(D) - 2) if D != "inf" else arb(0)
+        e = 1 / (arb_D(D) - 2) if D != "inf" else arb(0)
         return _cheb((2 * e - (self.a + self.b)) / (self.b - self.a), max(max(self.degs), 1))
 
     def brow(self, T, y):
@@ -287,7 +305,7 @@ def _min_eigvec(N):
 
 def fit(pts, degs, uniform=False, verbose=False):
     """fit the form `degs` (degrees of A_0..A_d) to pts [(D, y, sigma, kind)]; returns the Model with .info"""
-    es = [1 / (arb(D) - 2) for D, _, _, _ in pts]
+    es = [1 / (arb_D(D) - 2) for D, _, _, _ in pts]
     M = Model(degs, min(es, key=float), max(es, key=float))
     Ts = [M.trow(D) for D, _, _, _ in pts]
     ys = [y for _, y, _, _ in pts]
