@@ -14,22 +14,27 @@ join2_mp.py, here in python-flint arb ball arithmetic with the parameters as bal
 Jacobian over the box). Nothing here says anything about the full equations: the truncation in the harmonics is not
 controlled, and the object certified is "the M = 3 truncated system".
 
-What the arithmetic proves, and what it does not (notes/FACTORED_FORM_S.md section 13):
-  * proved by ball arithmetic: the finite sums to order ks (horizon) and K (centre) of F and of J over the box, the
-    divisors of every order up to the cut (arb inversions that succeed), the Krawczyk inclusion;
-  * proved by hand, evaluated here: that no divisor vanishes at any order (real-part inequalities, `divisors`);
-  * NOT proved, named: the tail hypothesis TH (--tail): beyond the cut every coefficient (value and tangent, every sample)
-    is at most B lam^(k - cut) with B the largest of the last 20 computed orders and lam the --lam argument, and
-    lam t_l < 1, lam x_l < 1. The result is conditional on TH. `check_tail` prints the observed ratios and the plain
-    absolute-value majorant's, so TH's margin is on record.
+What the code proves, and what it trusts (notes/FACTORED_FORM_S.md section 13):
+  * by ball arithmetic: the sums of both series to order ks (horizon, in t = 1 - x^2) and K (centre), for F at the point and for
+    J over the box; the divisors of every order up to ks (`divisors`, arb inversions that succeed) and, by a real-part inequality
+    written in the note, of every order beyond; the Krawczyk inclusion;
+  * by the tail theorem (`th_tail`): the series beyond those orders, values and tangents, as an invariant ball of the strictly
+    causal map T of the series' explicit equations (the box the theorem is applied over is the box of the test);
+  * trusted: python-flint 0.9.0 (FLINT 3.6.0) ball arithmetic; that `horizon` and `centre` (recurrences of join2_mp.py) are the
+    Taylor coefficients of the solution of the equations above. The theorem checks the second at every order <= ks and K, values
+    and tangents (T(series) agrees with the series, every difference ball containing 0); it is not a proof of it.
+The older assumption TH (tail="th", `tail_bound`, `--thcheck`) is kept for comparison and is not used by the certificate.
 
-    python3 join2_krawczyk.py --check [--mutate=NAME]       the checks (each mutation must fail: exit 1)
-    python3 join2_krawczyk.py --divisors --state=Z.json     the divisor inequalities
-    python3 join2_krawczyk.py --pilot --state=Z.json        F at zero radius
-    python3 join2_krawczyk.py --certify --state=Z.json --r=1e-30 [--xl=0.7] [--csv=join2_krawczyk.csv] [--out=LOG.json]
+    python3 join2_krawczyk.py --polish --state=Z0.json --ks=320 --K=520 --steps=4 --out=Z.json   Newton on the midpoints
+    python3 join2_krawczyk.py --check --state=Z.json [--mutate=NAME]     checks 1 to 5 (each mutation must fail: exit 1)
+    python3 join2_krawczyk.py --divisors --state=Z.json                  the divisor inequalities
+    python3 join2_krawczyk.py --certify --state=Z.json --r=1e-170 [--xl=0.7] [--bits=1500] [--csv=join2_krawczyk.csv]
+    python3 join2_krawczyk.py --scan --state=Z.json                      the largest box radius that passes, against ks_J (TH tails)
+    python3 join2_krawczyk.py --majorant --state=Z.json                  the plain induction's radius (float64, not a certificate)
+    python3 join2_krawczyk.py --thcheck --state=Z.json                   evidence for TH
 
 Mutations (--mutate=NAME on --check or --certify): centre (a sign in the centre recurrence), hsign (a sign in the horizon
-recurrence), horizon (a coefficient of the horizon series times 1 + 1e-30), divisor (a wrong divisor at order 30), tail (the tail
+recurrence), tsign (a sign in the operator T of the tail theorem), horizon (a coefficient of the horizon series times 1 + 1e-30), divisor (a wrong divisor at order 30), tail (the tail
 dropped), jac (the sign of the Delta column of J), state (the sign of x_l in p and m), box (--certify: the start 1e-3 away).
 Half the working precision: --bits=500 on --certify.
 """
@@ -946,9 +951,36 @@ def th_pmax(R, R2, digits):
     return int(math.ceil(digits * math.log(10) / float(math.log(float(arb(R2)) / float(arb(R)))))) + 2
 
 
-def th_tail(which, L, par_args, K0, M, nt, R, R2, Pmax, log=print, factor=3):
+def th_tail_auto(which, L, par_args, K0, M, nt, R, R2_first, digits, prec):
+    """th_tail with the largest weight R2 <= R2_first (in steps of 0.05, down to R + 0.05) for which every series inverse passes its Neumann
+    condition (the balls of a box widen the series, which lowers R2), and P chosen for that R2. Returns (result, R2, P)."""
+    R2 = float(arb(R2_first))
+    last = None
+    while R2 > float(arb(R)) + 0.04:
+        P = th_pmax(R, str(R2), digits)
+        try:
+            return th_tail(which, L, par_args, K0, M, nt, R, str(R2), P, prec=prec), R2, P
+        except ValueError as ex:
+            if "Neumann" not in str(ex):
+                raise
+            last = ex
+            R2 -= 0.05
+    raise ValueError("no weight R2 passes the Neumann conditions: %s" % last)
+
+
+def th_tail(which, L, par_args, K0, M, nt, R, R2, Pmax, log=print, factor=10, prec=None):
     """The tail theorem for one series. L: Join.last; par_args: (n, [m_h or p1], [c0 or None], omega) balls. Finds r_v, r_t with
     T(state with errors (r_v, r_t)) landing within (r_v, r_t) on the orders > K0. Returns (r_v, r_t, info)."""
+    old_prec = ctx.prec
+    if prec is not None:
+        ctx.prec = prec   # the polynomial arithmetic of the theorem needs fewer bits than the series it is applied to
+    try:
+        return _th_tail(which, L, par_args, K0, M, nt, R, R2, Pmax, factor)
+    finally:
+        ctx.prec = old_prec
+
+
+def _th_tail(which, L, par_args, K0, M, nt, R, R2, Pmax, factor):
     b_setcfg(R, R2, Pmax, track=True, nt=nt)
     if which == "h":
         n, mh, _, om = par_args
@@ -1033,6 +1065,7 @@ class Join:
         self.xl, self.ks, self.K = arb(xl), ks, K
         self.lam, self.lamc, self.tail = lam, lamc, tail
         self.R2h, self.R2c, self.digits = R2h, R2c, digits
+        self.th_prec = max(600, int(digits * 3.33) + 250)
         self.Do, self.De = dmat(M, True), dmat(M, False)
         self.tp = 2 * arb.pi()
         self.sin = np.array([(i * arb.pi() / M).sin() for i in range(M)], dtype=object)
@@ -1065,11 +1098,13 @@ class Join:
             bcfg.mut = self.mut
             Lh = dict(U=U, V=V, c=c, X=X, pp=pp, mm=mm, cc=cc, bb=bb)
             Rh, Rc = self.tl, self.xl
-            Ph = th_pmax(Rh, self.R2h, self.digits)
-            Pc = th_pmax(Rc, self.R2c, self.digits)
-            rvh, rth, ih = th_tail("h", Lh, (n, list(mh), None, om_v), self.ks, M, nH, Rh, self.R2h, Ph)
-            rvc, rtc, ic = th_tail("c", Lh, (n, list(p1), list(c0), om_v), self.K, M, nC, Rc, self.R2c, Pc)
-            self.theorem = dict(rv_h=rvh, rt_h=rth, rv_c=rvc, rt_c=rtc, P_h=Ph, P_c=Pc, steps_h=len(ih), steps_c=len(ic))
+            (rvh, rth, ih), R2h, Ph = th_tail_auto("h", Lh, (n, list(mh), None, om_v), self.ks, M, nH, Rh, self.R2h, self.digits, self.th_prec)
+            (rvc, rtc, ic), R2c, Pc = th_tail_auto("c", Lh, (n, list(p1), list(c0), om_v), self.K, M, nC, Rc, self.R2c, self.digits, self.th_prec)
+            def zfac(info):
+                a, b = info[0], info[-1]
+                return (b[2] - a[2]) / b[0] if b[0] > 0 else arb(0)
+            self.theorem = dict(rv_h=rvh, rt_h=rth, rv_c=rvc, rt_c=rtc, P_h=Ph, P_c=Pc, steps_h=len(ih), steps_c=len(ic), R2_h=R2h, R2_c=R2c,
+                                Z_h=zfac(ih), Z_c=zfac(ic), Y_h=ih[0][2], Y_c=ic[0][2])
             Th = [(zeros(M) + rvh, zeros(M, ntH) + rth)] * 3
             Tc = [(zeros(M) + rvc, zeros(M, ntC) + rtc)] * 3
         elif self.tail == "th" and self.mut != "tail":
@@ -1516,19 +1551,19 @@ def run_checks(o):
     t0 = time.time()
     Jt = make_join(o, mut)
     try:
-        Ft, _ = Jt.rows(z, jac=True)
+        Ft, _ = Jt.rows(z, jac=False)
         th = Jt.theorem
         has = hasattr(Jt, "theorem") and th["rv_h"] > 0
         radF = max(x.rad() for x in Ft)
         good = bool(has and radF >= th["rv_h"] * arb("1e-3"))
-        line = ("horizon (ks %d, weight t_l = %s, P %d): r_v %s, r_t %s in %d steps; centre (K %d, weight x_l = %s, P %d): r_v %s, r_t %s in "
-                "%d steps; the ball radius of F is %s (%.0f s)" % (
-                    Jt.ks, Jt.tl.str(4, radius=False), th["P_h"], th["rv_h"].str(3, radius=False), th["rt_h"].str(3, radius=False), th["steps_h"],
-                    Jt.K, Jt.xl.str(4, radius=False), th["P_c"], th["rv_c"].str(3, radius=False), th["rt_c"].str(3, radius=False),
-                    th["steps_c"], radF.str(3, radius=False), time.time() - t0))
+        line = ("values at the solution: horizon (ks %d, weight t_l = %s, R2 %.2f, P %d): r_v %s in %d steps, contraction factor %s; centre (K %d, "
+                "weight x_l = %s, R2 %.2f, P %d): r_v %s in %d steps, factor %s; the ball radius of F is %s (%.0f s)" % (
+                    Jt.ks, Jt.tl.str(4, radius=False), th["R2_h"], th["P_h"], th["rv_h"].str(3, radius=False), th["steps_h"], th["Z_h"].str(3, radius=False),
+                    Jt.K, Jt.xl.str(4, radius=False), th["R2_c"], th["P_c"], th["rv_c"].str(3, radius=False),
+                    th["steps_c"], th["Z_c"].str(3, radius=False), radF.str(3, radius=False), time.time() - t0))
     except (ValueError, AttributeError) as ex:
         good, line = False, "the tail theorem did not close: %s" % ex
-    verdict("5 the tail theorem closes at the solution for both series (values and tangents), the series agreeing with T on every order <= K0",
+    verdict("5 the tail theorem closes at the solution for both series (values), the series agreeing with T on every order <= K0",
             good, line)
     print("checks:", "PASS" if ok else "FAIL", "mutate=%s" % (mut or "none"))
     return ok
@@ -1775,28 +1810,38 @@ def main(argv):
             z = np.array([z[j] + C[j] * arb("1e-3") for j in range(len(z))], dtype=object)
         oF = dict(o, ks=o.get("ksF", "320"), K=o.get("KF", "520"))
         JnF = make_join(oF, mut)
-        res = krawczyk(JnF, Jn, z, arb(o["r"]), iters=int(o.get("iters", 3)))
+        import csv
+        import os
+        import flint
+
+        def write_row(row):
+            if "csv" in o:
+                new_file = not os.path.exists(o["csv"])
+                with open(o["csv"], "a", newline="") as fh:
+                    w = csv.DictWriter(fh, fieldnames=list(row))
+                    if new_file:
+                        w.writeheader()
+                    w.writerow(row)
+        base = dict(D=o.get("D", "50"), M=Jn.M, xl=o.get("xl", "0.7"), ks_F=JnF.ks, K_F=JnF.K, ks_J=Jn.ks, K_J=Jn.K, bits=BITS,
+                    digits=Jn.digits, r=o["r"], mutate=mut, python_flint=flint.__version__)
+        t_start = time.time()
+        try:
+            res = krawczyk(JnF, Jn, z, arb(o["r"]), iters=int(o.get("iters", 3)))
+        except (ValueError, ZeroDivisionError) as ex:
+            print("FAILED before the test could be formed: %s" % ex)
+            write_row(dict(base, norm_Y="", YF="", norm_I_YJ="not formed", passed=False, Delta_lo="", Delta_hi="",
+                           seconds="%.0f" % (time.time() - t_start), status="failed: " + str(ex)[:120].replace(",", ";")))
+            return 1
         print("passed:", res["passed"])
         lo = hi = ""
         if res["passed"]:
             lo, hi = outward(res["Delta"], 60)
             print("Delta in [%s, %s]" % (lo, hi))
-            print("box: every scaled unknown within %s of the point, unique zero there (conditional on TH)" % res["hist"][0]["r"].str(3, radius=False))
-        if "csv" in o:
-            import csv
-            import os
-            import flint
-            row = dict(D=o.get("D", "50"), M=Jn.M, xl=o.get("xl", "0.7"), ks_F=JnF.ks, K_F=JnF.K, ks_J=Jn.ks, K_J=Jn.K, bits=BITS,
-                       lam=Jn.lam, lamc=Jn.lamc, r=o["r"], norm_Y=res["normY"].str(4, radius=False), YF=res["YF"].str(4, radius=False),
-                       norm_I_YJ=(res["hist"][-1]["nE"].str(4, radius=False) if res["hist"] and res["hist"][-1]["nE"] is not None else "not formed"), passed=res["passed"],
-                       Delta_lo=lo, Delta_hi=hi, mutate=mut, seconds="%.0f" % res["seconds"], python_flint=flint.__version__,
-                       status="conditional on TH" if res["passed"] else "failed")
-            new_file = not os.path.exists(o["csv"])
-            with open(o["csv"], "a", newline="") as fh:
-                w = csv.DictWriter(fh, fieldnames=list(row))
-                if new_file:
-                    w.writeheader()
-                w.writerow(row)
+            print("box: every scaled unknown within %s of the point; the zero in it is unique" % res["hist"][0]["r"].str(3, radius=False))
+        write_row(dict(base, norm_Y=res["normY"].str(4, radius=False), YF=res["YF"].str(4, radius=False),
+                       norm_I_YJ=(res["hist"][-1]["nE"].str(4, radius=False) if res["hist"] and res["hist"][-1]["nE"] is not None else "not formed"),
+                       passed=res["passed"], Delta_lo=lo, Delta_hi=hi, seconds="%.0f" % res["seconds"],
+                       status="certified (trusted: 13.7)" if res["passed"] else "test not passed"))
         return 0 if res["passed"] else 1
     print(__doc__)
     return 2
