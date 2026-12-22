@@ -6,7 +6,7 @@ rational arithmetic (../review_189/stored.py's readers); no python-flint and no 
         the covering's C^1 set at |u| = rho_J on the start ray (0: the start data, else the arb ray's set):
         x = c, C = the derivative columns V = cV + QV qV, r0 = dx, B = Q, r = q, in capd_flow's variables.
         --mutate=box puts the box of Q q into x instead. At M = 5 Q q is a needle, 1e-12 long and 1e-22 thin, and its
-        box grows to 92 times the stored radii along row 17: every component overlaps, and run_full.py's width rule fails
+        box grows to 92 times the stored radii along row 17: every component overlaps, and the width rule fails
     flow_io.py path6b1 <ray.json> <row_JJ_inputs.json> <out> [--from=I] [--rayonly=K] [--stops=N]
         the ray legs I+1 .. J (tags ray<i>), then row J's arc with a stop at each disc (tags arc<J>_<k>), or at the
         first N; --rayonly=K: the legs I+1 .. K alone
