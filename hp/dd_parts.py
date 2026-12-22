@@ -7,7 +7,7 @@ half an ulp (1.1e-16 for a first part near 1.7). part() and total() read the dou
 json.loads record's Delta_hi is exact as it is; a "Delta" string written by mp.nstr is a decimal built to be read as one.
 Neither needs this.
 
-    python3 dd_parts.py check [--mutate=text|source|d_decimal|d_dd|d_double|d_unknown] [--root=DIR]    exit 1 on any failure
+    python3 dd_parts.py check [--mutate=text|source|d_decimal|d_dd|d_double|d_unknown|fit_source|fit_new] [--root=DIR]    exit 1 on any failure
     python3 dd_parts.py audit [RAW]                                  every site of #1165, what it reads, the size of the text reading
 
 D_exact(row, kind=None) is a row's D read the way its solve read it (#1224, #1320): a Fraction. Direct, ladder_fit, chain_fit and series
@@ -18,7 +18,7 @@ check: (D) planted rows with a known exact D per kind (written from the D string
 know must raise; (P) planted rows with a known exact sum: total() must equal it exactly and the old reading must miss it by 1e-17
 or more; (S) no tracked .py outside JSON_SITES passes a CSV part's text to mpf (a subscript of a row by the part's name, and its f-string
 forms: OLD) or builds a list of the parts' raw text with row.get (OLD_LIST), and every file in FIXED imports this
-module (INLINE files convert with float() on the line). --mutate=text makes (P) read the text; d_decimal, d_dd, d_double and d_unknown make one branch of D_exact wrong and (D) must fail; --mutate=source adds the
+module (INLINE files convert with float() on the line). --mutate=text makes (P) read the text; d_decimal, d_dd, d_double and d_unknown make one branch of D_exact wrong and (D) must fail; fit_source adds a raw D line to a D_FIXED file and fit_new adds a file with one (S5 and S3 must fail); --mutate=source adds the
 old line to a fixed file's source; each must exit 1. --root=DIR scans another tree, for example an export of the commit
 before the fix.
 """
@@ -230,6 +230,103 @@ def check_D(mutate=None):
     return out
 
 
+# ---------------------------------------------------------------------------------------- the row's D in the sources
+# A file that opens a Delta table (delta_all, delta_qd, delta_series, delta_replaced) and turns a row's D into a number with a raw
+# float(r["D"]), mp.mpf(r["D"]), arb(..), Fraction(..) or Decimal(..) reads the double or the decimal of every row, whatever its
+# solve read (D_exact). The conversion is allowed only in a file named below with the reason it is right; a file that fits or
+# differences rows takes D_exact, D_mp or arb_D instead. Pattern searches, not proofs: a D converted another way is not seen.
+D_FIXED = ["solver/quadform/algfit.py", "solver/quadform/cut_compare.py", "solver/basics/eeg_gap.py", "hp/compare_published.py",
+           "hp/i1107/negn_poscheck.py", "hp/sing_core.py", "hp/sing_noise.py"]       # each uses D_exact, D_mp or arb_D, and no raw D
+D_SITES = {
+    "check_numbers.py": "range cuts, string keys, counts, and checks of 1e-12 or coarser; the one formula-minus-Delta check reads dd rows",
+    "hp/chain_front.py": "the highest chain_fit D, returned with its state's name",
+    "hp/chain_vs_series.py": "qd rows (delta_qd.csv): the double is D_exact; the series fits are delta_dd.csv's",
+    "hp/compare_gamma_published.py": "dictionary key to match a published D",
+    "hp/dd_parts.py": "in_series and audit: range cuts; defines D_exact",
+    "hp/err_classes.py": "smallest and largest D of an err class, printed",
+    "hp/err_scatter.py": "qd and dd rows: doubles, so D_exact is float(D)",
+    "hp/export_delta_all.py": "the exporter: keys, range cuts and TOL_D matches; D strings are copied into the table; err extrapolation is float64",
+    "hp/export_qd.py": "prints D",
+    "hp/form_s.py": "matches a row within 1e-6",
+    "hp/formula_cut_score.py": "own reader: the decimal for direct rows, the double for the rest, which is D_exact",
+    "hp/formula_refit.py": "dd rows only: D_exact is float(D)",
+    "hp/freezing_cut_dd.py": "counts dd rows in a range; the interpolation reads freezing_cut.csv",
+    "hp/frontier_audit.py": "keys and range cuts of chain_fit rows; the mpf of D reads its own JSON table of states",
+    "hp/i1087/held_offset.py": "direct rows read at the decimal, which is D_exact",
+    "hp/jump.py": "matches a series row within 1e-9",
+    "hp/kf21_rows.py": "qd rows: the double is D_exact; keys",
+    "hp/lam_frontier.py": "the D of a raw state's meta (D_str), not of a table row",
+    "hp/lam_gauge.py": "the D of a raw state's meta (D_str), not of a table row",
+    "hp/plot_big_picture.py": "plotting",
+    "hp/plot_conditioning.py": "plotting",
+    "hp/plot_error_methods.py": "plotting",
+    "hp/plot_largeD_times.py": "plotting",
+    "hp/plot_solver_limits.py": "plotting",
+    "hp/qd_remainder.py": "qd rows (delta_qd.csv): the double is D_exact; the series fits are delta_dd.csv's",
+    "hp/taylor_discs.py": "dd rows only: D_exact is float(D)",
+    "hp/track_c.py": "own reader (row_key, DX): the decimal for chain_fit rows and the double for dd and qd, which is D_exact (#1229)",
+    "hp/trackb2/gate1_eps.py": "direct rows only: the decimal is D_exact",
+    "solver/factored_horizon_sympy.py": "float64 interpolation of Delta_q0, which the model uses to 1e-4",
+    "solver/harmony/dss_explosions/compare.py": "float64 interpolation, printed to 6 digits",
+    "solver/harmony/dss_explosions/hopf_vs_delta.py": "float64 interpolation, printed to 8 digits",
+    "solver/rt/rt_run.py": "matches a row within 1e-9",
+    "video/quest_large_d.py": "video",
+}
+TABLE_NAME = re.compile(r"""["'](?:[\w/.]*/)?delta_(?:all|qd|series|replaced)\.csv["']""")
+RAW_D = re.compile(r"""(?<![\w.])(?:float|(?:mp\.)?mpf|arb|Fraction|Decimal)\(\s*\w+\[\s*f?["']D["']\s*\]\s*\)""")
+COMPARES = re.compile(r"^\s*(?:[<>]=?|[!=]=)")                  # float(r["D"]) <= x: a range cut or a match
+SELECTS = re.compile(r"(?:round\(|key=lambda[^:]*:\s*(?:abs\()?)\s*$")     # round(float(..), n) and sort or nearest-row keys
+USES_D_EXACT = re.compile(r"\b(?:D_exact|D_mp|arb_D)\b")
+
+
+def raw_D_lines(text):
+    """[(line no, line)] where a row's D is converted raw and not only compared, rounded for a key or sorted by"""
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("#"):
+            continue
+        for m in RAW_D.finditer(line):
+            if not COMPARES.match(line[m.end():]) and not SELECTS.search(line[:m.start()]):
+                out.append((n, line.strip()))
+                break
+    return out
+
+
+def d_source_hits(root, mutate=None):
+    """(unlisted, stale, fixed_bad): files that open a table and convert D raw but are not in D_SITES; D_SITES files with no such
+    line; D_FIXED files that lack D_exact, D_mp or arb_D, or still convert raw. --mutate=fit_source adds a raw line to a fixed file;
+    fit_new adds a file with a table and a raw line, unlisted"""
+    unlisted, stale, bad, seen = [], [], [], {}
+    texts = {}
+    for rel in py_files(root):
+        rel = rel.replace(os.sep, "/")
+        p = os.path.join(root, rel)
+        if os.path.exists(p):
+            texts[rel] = open(p, encoding="utf-8", errors="replace").read()
+    raw = 'x = mp.mp' + 'f(r["D"])\n'                       # split, so that this line does not match
+    if mutate == "fit_source":
+        texts[D_FIXED[0]] = texts.get(D_FIXED[0], "") + "\n" + raw
+    if mutate == "fit_new":
+        texts["hp/_planted_fit.py"] = 'rows = open("data/delta_all.csv")\n' + raw
+    for rel, text in texts.items():
+        hits = raw_D_lines(text)
+        seen[rel] = hits
+        if rel in D_FIXED:
+            if not USES_D_EXACT.search(text) or hits:
+                bad.append(f"{rel}" + (f":{hits[0][0]}" if hits else " (no D_exact)"))
+        elif hits and TABLE_NAME.search(text) and rel not in D_SITES:
+            unlisted.append(f"{rel}:{hits[0][0]}")
+    for rel in D_SITES:
+        if rel in texts and not seen[rel]:
+            stale.append(rel)
+        if rel not in texts:
+            stale.append(rel + " (missing)")
+    for rel in D_FIXED:
+        if rel not in texts:
+            bad.append(rel + " (missing)")
+    return unlisted, stale, bad
+
+
 def exact(x):
     man, ex = x.man_exp
     return Fraction(int(man)) * Fraction(2) ** int(ex)
@@ -275,6 +372,10 @@ def check(mutate=None, root=ROOT):
                 f"{len(hits)} lines: " + "; ".join(f"{f}:{n}" for f, n, _ in hits[:6]) + (" ..." if len(hits) > 6 else "")))
     out.append(("S2 every fixed file imports dd_parts or converts with float()", not no_import,
                 f"missing in {no_import}" if no_import else f"{len(FIXED) + len(INLINE)} files"))
+    unlisted, stale, bad = d_source_hits(root, mutate)
+    out.append(("S3 no file outside D_SITES opens a Delta table and converts a row's D raw", not unlisted, "; ".join(unlisted[:6]) or f"{len(D_SITES)} listed"))
+    out.append(("S4 every file of D_SITES still converts a row's D raw", not stale, "; ".join(stale[:6]) or "none stale"))
+    out.append(("S5 every file of D_FIXED uses D_exact, D_mp or arb_D and converts no D raw", not bad, "; ".join(bad[:6]) or f"{len(D_FIXED)} files"))
     return out
 
 
