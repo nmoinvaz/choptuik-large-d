@@ -155,6 +155,12 @@ this one, found by winding counts, not walks.
 
 ![The second zero at M = 3, 5 and 7 against S1's](../solver/inner_stokes/data/second_zero_by_M.svg)
 
+**The low-frequency zero x2 at seven harmonics (#1326).** x2 does not pass #1027's rule: |F₅/F₃| is 0.436 at
+its M = 5 zero, above the rule's 0.3.
+- The M = 3 zero is (A, ω/ω∞) = (3.526473, 0.211498), the M = 5 zero (3.447306, 0.230840), a shift of 0.0815.
+- In multiprecision (`solver/proof/m7_zero_mp.py --M=5`, radius 0.12) the M = 5 zero is confirmed: the full Newton
+  step from `hier_nb.py`'s point is 4×10⁻¹⁵.
+
 ## What we can give them
 
 | field | their open item | our pilot (agreement between runs) | next step, cost |
