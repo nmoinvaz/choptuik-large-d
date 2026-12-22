@@ -10,8 +10,8 @@ the secant method on det M / (its size at the bracket's end).
         a form-A state (hp/scan_hp.py, D <= 61): lam from form A's det M and from form S's on the same solution, and the
         exact rates 0 (the phase) and lam_g (the slicing's, hp/lam_gauge.py) as zeros of form S's det M
     python3 form_s_gamma.py run OUT.jsonl STATE.npz [...] [--parts=4] [--threads=4] [--kfreeze=K] [--dlam=1e-3]
-        [--zero=1|only] [--dkt=K] [--a=A --b=B] [--mutate=slave]
-        form-S states: one record per state; --zero=1 also finds det M's zero at the exact rate 0 (only: nothing else), and
+        [--zero=1|only|lin] [--dkt=K] [--a=A --b=B | --start=LAM] [--mutate=slave]
+        form-S states: one record per state; --zero=1 also finds det M's zero at the exact rate 0 (only: nothing else; lin: from two values), and
         --dkt=K takes K more orders in the segments' Taylor series than the state's solve did. The search starts at
         2 + A/n + B/n^2, n = D - 2, the record's forecast
 
@@ -126,7 +126,7 @@ def cmd_check(argv):
 
 def cmd_run(argv):
     from octo_corrector import load_o
-    pos, o = opts(argv, dict(threads="4", mutate="none", parts="4", kfreeze="state", dlam="1e-3", tol="1e-22", zero="0", dkt="0", a="3.0324", b="-34.3"))
+    pos, o = opts(argv, dict(threads="4", mutate="none", parts="4", kfreeze="state", dlam="1e-3", tol="1e-22", zero="0", dkt="0", a="3.0324", b="-34.3", start=""))
     out, paths = pos[0], pos[1:]
     mut = FS_MUT_SLAVE_RATE if o["mutate"] == "slave" else 0
     np_ = int(o["parts"])
@@ -140,6 +140,8 @@ def cmd_run(argv):
         z = [np.ascontiguousarray(p) for p in z8[:np_]]
         n = float(Ds) - 2
         l0 = mp.mpf(2) + mp.mpf(o["a"]) / n + mp.mpf(o["b"]) / n ** 2
+        if o["start"]:
+            l0 = mp.mpf(o["start"])
         rows, t0 = [], time.time()
 
         def f(l):
@@ -153,7 +155,14 @@ def cmd_run(argv):
         if o["zero"] != "only":
             l, step, _ = root(f, l0, l0 + mp.mpf(o["dlam"]) / n, tol=float(o["tol"]))
         zero, zstep = None, None
-        if o["zero"] != "0":
+        if o["zero"] == "lin":
+            # det M is linear over 1e-12: its zero from the values at 0 and 1e-12
+            h = mp.mpf("1e-12")
+            (s0, v0), (s1, v1) = f(mp.mpf(0)), f(h)
+            r0 = s0 * s1 * mp.exp(mp.mpf(v0) - mp.mpf(v1))
+            zero, zstep = r0 * h / (r0 - 1), 0.0
+            print(f"  exact rate 0: det M's zero is off by {float(abs(zero)):.1e} (two dets)", flush=True)
+        elif o["zero"] != "0":
             zero, zstep, _ = root(f, mp.mpf("1e-3") / n, mp.mpf("2e-3") / n, tol=1e-30)
             print(f"  exact rate 0: det M's zero is off by {float(abs(zero)):.1e} (last step {zstep:.1e})", flush=True)
         rec = dict(D=mp.nstr(Ds, 50), M=M, ks=meta["ks"], kfreeze=kf, parts=np_, kt=meta["kt"] + int(o["dkt"]), hmob=meta.get("hmob", 0.0), lam=mp.nstr(l, 30),
