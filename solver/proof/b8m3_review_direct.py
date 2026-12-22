@@ -12,7 +12,9 @@ arg x = alpha and arcs |x| = r, 0 <= arg x <= alpha, in the arc domain |x| <= n^
     --h=FILE   a b8m3_scan_*.json record list (default b8m3_scan_K4_arc_zero.json: the box `zero`, closing h of each L)
     --ctl=hdiv    divide every h by 2 / (the largest ratio found): that ratio is then 2 (exit 1)
     --ctl=weight  weights rho^6 for rho^5 (the note's own control of B8_constants.md 9): must fail
-    --ctl=gauge   the light-cone gauge for k > K as well (c_k(1) = 0): c(0) differs from c^K(0); R_c(0) != 0: must fail
+    --ctl=series  S^K's e^1 coefficient x 1.01 (a wrong series): must fail
+    --ctl=gauge   the light-cone gauge for k > K as well (c_k(1) = 0), the physical normalization: d = sum e^k c_k(0), |c_5(0)|_1 = 7.5e5;
+                  not a failing control: R_c(0) != 0 uses 0.29 of h_c at ln n = 15 (exit 0)
     exit status 0 iff every ratio at every point of every L is below 1.
 The centre used is a 13-digit rounding of A(3)'s centre, inside the box `zero` of proof/B3_scope.md 15.4 (checked below).
 Needs only 64-bit floats for the report; the arithmetic is exact rational plus mpmath at 50 digits.
@@ -209,6 +211,8 @@ def main():
     P, Mm, be, c, mod, omg = series(KP, lightcone_all=(CTL == "gauge"))
     VF, SF, bF, cF, DF = reduced(P, Mm, be, c, KP)
     VT, ST, bT, cT, DT = reduced(P, Mm, be, c, K)
+    if CTL == "series":                     # the control: S^K's e^1 coefficient scaled by 1.01 (a wrong first order)
+        ST = {m: p + REF.at_e(p, 1) * REF.G(Fr(1, 100)) for m, p in ST.items()}
     RV = {m: VF[m] - VT[m] for m in O}
     RS = {m: SF[m] - ST[m] for m in O}
     Rb = {k: bF[k] - bT[k] for k in E}
