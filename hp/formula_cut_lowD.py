@@ -13,7 +13,8 @@ and changes none of them. Outputs (all in hp/data, named by this script):
 
     cd hp && python3 formula_cut_lowD.py [step0|reader|rows|scan|plants|exponent|final|all] [--raw ROOT]
     ROOT: a clone of the raw-data repository with I1206-dh610/step1/tilted_points_a7.csv (default ../../choptuik-large-d-raw)
-    cd hp && python3 formula_cut_lowD.py --selftest          the controls, each must exit 1 (listed at the end of this text)
+    cd hp && python3 formula_cut_lowD.py step0 --mutate=coef --raw ROOT      step 0 must fail (exit 1)
+    cd hp && python3 formula_cut_lowD.py scan --mutate=row20 --raw ROOT      rule (a) must fail at the selected cell (exit 1)
 
 THE RULES (written and committed before any fit on the new rows ran; the tables are main 972dbf4b)
 ================================================================================================
@@ -74,7 +75,13 @@ interval chi^2 - chi^2_min <= 1 (a fit spread under the quoted sigmas, not a bou
 Reader step: form P's 1411 rows refitted at K 56, n_s -18.2 twice: D as P's reader took it, and D as the solves read it; P's stored
 coefficients are reproduced first (57 of 57 strings).
 
-Controls (--selftest): coef (c_0 of P moved by 1e-30: step 0 must fail), row20 (one ho10 row moved by 20 sigma: rule (a) must fail
+Amendment 1 (2026-12-22 04:36 UTC): a timing run of three cells (n_s -18.2, K 56 and 72) printed its held-out z before the rules were
+committed; nothing was changed after it (raw I1206-sprite/criteria.md).
+Amendment 2 (2026-12-22 04:41 UTC, after the first scan on the registered grid): that scan chose n_s -14, the grid's end, so n_s -12, -10
+and -8 (D = -10, -8, -6) are scanned too, with the same rules. The registered selection is the one on the registered grid; the extended grid's is
+reported beside it, and the spreads are over every cell of both.
+
+Controls (--mutate=): coef (c_0 of P moved by 1e-30: step 0 must fail), row20 (one ho10 row moved by 20 sigma: rule (a) must fail
 at the selected cell), plantmut (printed in the plants step).
 """
 import csv
@@ -106,6 +113,7 @@ BAR = 3.5
 HOD = (263.0, 300.0, 432.0, 747.0, 1291.0, 2231.0, 4000.0, 6666.0, 20000.0)
 KS = (40, 48, 56, 64, 72)
 NSS = (-14.0, -16.0, -18.2, -20.0, -24.0)
+NSS_EXT = (-8.0, -10.0, -12.0)               # Amendment 2: added after the first scan chose n_s -14, the grid's end (criteria.md of I1206-sprite)
 LOW_END = 3.031                              # P's lowest fitted D
 S_FACTOR = 3.0                               # tilt_law: sigma = S_FACTOR s on M 320
 STRETCHED_M384 = (("stretched_w56_mconv.csv", "W56", "3.00915625"), ("stretched_w66_mconv.csv", "W66", "3.00884375"),
@@ -756,12 +764,16 @@ def main():
         ctx.prec = 256
         r.y = r.y + 20 * arb(r.sigma)
     print("scan:")
-    cells, dref, E = scan(rows)
+    cells, dref, E = scan(rows, NSS + NSS_EXT)
     scan_csv(cells, os.path.join(DATA, "formula_cut_lowD_scan.csv"), E)
-    sel, passed = choose(cells)
+    reg = {k: c for k, c in cells.items() if k[0] in NSS}
+    sel, passed = choose(reg, NSS)
+    sel_x, passed_x = choose(cells, NSS + NSS_EXT)
     good = good_cells(cells)
     passing = [k for k, c in cells.items() if c["flags"]["pass"]]
-    print(f"selected (n_s, K) = {sel}, passed {passed}, W {cells[sel]['W']:.3g}; passing cells {passing}; good cells {len(good)}")
+    print(f"selected on the registered grid (n_s, K) = {sel}, passed {passed}, W {cells[sel]['W']:.3g}")
+    print(f"selected on the extended grid (n_s, K) = {sel_x}, passed {passed_x}, W {cells[sel_x]['W']:.3g}")
+    print(f"passing cells {passing}; cells holding every row and the held-out z rules: {len(good)}")
     if mutate == "row20":
         fl = cells[sel]["flags"]
         print(f"control row20: rule a at the selected cell: {fl['a']} (must be False)")
