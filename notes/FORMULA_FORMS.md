@@ -408,7 +408,7 @@ smallest W.
 | 10 to 30 | 178 | 0.72 | 0.07 | 0.70 | 7.0×10⁻¹⁶ |
 | 30 to 68 | 987 | 1.15 | 0.54 | 1.15 | 6.2×10⁻¹⁵ |
 | 68 to 216 | 156 | 1.00 | 0.14 | 1.00 | 5.1×10⁻²¹ |
-| 216 to 10⁵ | 39 | 0.61 | 0.19 | 0.57 | 3.0×10⁻¹⁰ |
+| 216 to 10⁵ | 40 | 0.61 | 0.19 | 0.57 | 3.0×10⁻¹⁰ |
 
 **Digits** (`formula_cut_i1206r_digits.csv`). Rounding the coefficients to d decimals moves the formula at a row by at
 most 0.28 σ at d = 26 and 0.032 σ at d = 27, and on 256 points from D 3 + 10⁻⁸ to 3 + 10⁴·⁷⁵ by at most 0.033 σ (σ of

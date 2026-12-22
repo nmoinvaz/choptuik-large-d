@@ -334,12 +334,14 @@ def accuracy_table(rows, Dd, Fpub, Fp, path):
     D = np.array([r.D for r in rows])
     out = []
     for lo, hi in RANGES:
-        m = (D >= lo) & (D < hi)
+        m = (D >= lo) & ((D < hi) | (hi == RANGES[-1][1]))
         if not m.any():
             continue
         out.append(dict(range=f"{lo:g} to {hi:g}", rows=int(m.sum()), new_max_over_sigma=np.abs(new / sg)[m].max(), new_rms_over_sigma=np.sqrt(np.mean((new / sg)[m] ** 2)),
                         new_max_abs=np.abs(new)[m].max(), P_max_over_sigma=np.abs(old / sg)[m].max(), P_rms_over_sigma=np.sqrt(np.mean((old / sg)[m] ** 2)),
                         P_max_abs=np.abs(old)[m].max()))
+    if sum(o["rows"] for o in out) != len(rows):
+        raise SystemExit("the ranges do not cover every row")
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(out[0]), lineterminator="\n")
         w.writeheader()
