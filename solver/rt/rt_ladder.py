@@ -6,6 +6,7 @@
     python3 solver/rt/rt_ladder.py read DIR101 DIR121 DIR141 [--second ROOT2.npz] [--out OUT.json]
     python3 solver/rt/rt_ladder.py forecast DIR141 --to 161
     python3 solver/rt/rt_ladder.py exponent DIR141 [--plant [--mutate=plus]]
+    python3 solver/rt/rt_ladder.py weighted DIR141 [--mutate=kappa1]
     python3 solver/rt/rt_ladder.py rows DIR101 DIR101K7
     python3 solver/rt/rt_ladder.py planted CASE [--mutate=lambda2|samegrid|noise]      CASE: branch, family, grid, rows
     python3 solver/rt/rt_ladder.py same START.npz
@@ -15,6 +16,9 @@ root   Newton in arb at --prec bits (320) from a stored double-double state (res
 dirs   x = J^-1 v at a root for the first --rough right-hand sides of rt_sigma.py and for --smooth analytic ones, each
        kept at full precision in its own file, so a stopped run goes on where it was.
 read   the tests T1 to T5 and T7 of 14.2 on a sequence of grids, and T6 with --second.
+weighted   ||J p_j|| / ||p_j|| in the norm sum |c_m| kappa^m over the Chebyshev coefficients (the largest over t and the
+       fields; J p by its rows Omega_2 to Omega_4), for kappa = 5/4, Reiterer and Trubowitz's kappa_2, and 2. Passes if
+       no p_j is below 1e-3 at kappa = 2. --mutate=kappa1 puts kappa = 1 there and must fail.
 rows   the gains of pairs 1 and 2 with the horizon's Taylor rows (K > 0) over those without, on one grid.
 exponent   the leading order of the Chebyshev tail of omega_4 for pairs 1 to 3: c_m against (-1)^m, the sign of a
        singularity at xi = -1, times m^(-2 lambda - 1), lambda complex. It ignores the branch's analytic factor, so Re
@@ -732,6 +736,31 @@ def exponent(s, plant=False, mutate=None, log=print, m0=75):
     return ok
 
 
+def weighted(s, mutate=None, log=print):
+    ladder(s)
+    N, nf = s.N, s.Nt * (s.N + 1)
+    T = constant([[(arb.pi() * (j * m % (2 * N)) / N).cos() * (arb(1) / 2 if j in (0, N) else 1)
+                   * (arb(1) / 2 if m in (0, N) else 1) * 2 / N for m in range(N + 1)] for j in range(N + 1)])
+
+    def norm(F, kappa):
+        C = np.asarray(constant(F).dot(T))
+        k = [arb(kappa) ** m for m in range(N + 1)]
+        return max(float(sum((abs(v) * q for v, q in zip(r, k)), arb(0)).mid()) for r in C)
+
+    last = 1.0 if mutate == "kappa1" else 2.0
+    low = []
+    for kappa in (1.0, 1.25, last):
+        r = []
+        for j in range(2 * PAIRS):
+            y = np.asarray(s.Jp[j]).ravel()[-3 * nf - 1:-1].reshape(3 * s.Nt, N + 1)
+            r.append(norm(y, kappa) / norm(s.fields(s.p[j])[0], kappa))
+        low.append(min(r))
+        log(f"  kappa {kappa}: " + " ".join(f"{v:.1e}" for v in r))
+    ok = low[-1] >= 1e-3
+    log(f"weighted{' --mutate=' + mutate if mutate else ''}: {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
 def rows(a, b, log=print):
     """REFUTED: the horizon rows leave pairs 1 and 2 deep, so their absence is not what makes them"""
     ladder(a)
@@ -799,7 +828,7 @@ def same(start, prec=PREC, log=print):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["root", "dirs", "read", "forecast", "exponent", "rows", "planted", "same"])
+    ap.add_argument("what", choices=["root", "dirs", "read", "forecast", "exponent", "weighted", "rows", "planted", "same"])
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--out")
     ap.add_argument("--N", type=int)
@@ -810,7 +839,7 @@ def main():
     ap.add_argument("--second")
     ap.add_argument("--plant", action="store_true")
     ap.add_argument("--to", type=int, default=161)
-    ap.add_argument("--mutate", choices=["lambda2", "samegrid", "noise", "norows", "plus"])
+    ap.add_argument("--mutate", choices=["lambda2", "samegrid", "noise", "norows", "plus", "kappa1"])
     a = ap.parse_args()
     flint.ctx.prec = a.prec
     if a.what == "root":
@@ -823,6 +852,8 @@ def main():
         ok = same(a.paths[0], a.prec)
     elif a.what == "exponent":
         ok = exponent(load_dirs(a.paths[0], a.prec), a.plant, a.mutate)
+    elif a.what == "weighted":
+        ok = weighted(load_dirs(a.paths[0], a.prec), a.mutate)
     elif a.what == "rows":
         ok = rows(*(load_dirs(p, a.prec) for p in a.paths)) != "UNDECIDED"
     elif a.what == "forecast":

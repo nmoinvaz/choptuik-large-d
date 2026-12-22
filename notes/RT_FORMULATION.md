@@ -2519,6 +2519,12 @@ the phase, which advances by 2k/(μm) per m. Bars on 32 × 141: Im λ within 20%
 three pairs. Re λ is not blind, since T8 gave 17.6 to 18.6. The planted copies return Im λ to 2% and Re λ to 0.6. The
 mutation `plus` plants the branch at ξ = +1 and exits 1.
 
+**T10, the weighted norm** (written before it is read; it does not enter the rule). RT's norm Σ |c_m| κ₂^m with
+κ₂ = 5/4 per Chebyshev mode excludes the branch, whose c_m falls only like a power of m. So a direction that solves the
+equations up to the grid's last modes must not be deep there once κ₂^N exceeds 1/G. `rt_ladder.py weighted` reads
+‖J p_j‖/‖p_j‖ in that norm. Forecast on 32 × 141: at κ₂ = 5/4 (κ₂^141 = 5×10¹³) still below 10⁻¹⁵ for p_1, and at κ₂ = 2
+(3×10⁴²) at least 10⁻³ for p_1 to p_6. The mutation `kappa1` (κ₂ = 1) must fail.
+
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
 Issue #424. Task agent of t5 on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the
