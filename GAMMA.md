@@ -87,8 +87,9 @@ quad-double arithmetic. `hp/data/gamma_form_s.csv` holds the readings, 15 values
 *numerical evidence*. The mode's harmonics above 23 are left out, since at these D they add only rounding: raising that
 cut from 19 to 23 moves λ at D 250 by 2.7×10⁻²⁵ (raw I1323-win2).
 
-**The readings met forecasts made before them.** Ten of the 15 had a forecast with a bar, posted on #1323 before the
-run started, and all ten fell inside it. Six of those bars were 10⁻¹⁵, and the largest miss against them was 4.8×10⁻¹⁸
+**The readings met forecasts made before them.** Ten of the 15 had a forecast with a bar, posted on #1323 before the run
+started, and all ten fell inside it. An earlier forecast for D 2000, from two readings only, had missed by 1.2 times its
+bar, and a later one replaced it. Six of those bars were 10⁻¹⁵, and the largest miss against them was 4.8×10⁻¹⁸
 (`hp/data/gamma_form_s_forecast.csv`).
 
 ![1/2 − γ falling as 1/n from D 8 to 4000, and the misses of the forecasts against their bars](hp/gamma_form_s.svg)
