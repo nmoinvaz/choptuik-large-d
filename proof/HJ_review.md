@@ -3,7 +3,8 @@
 This note reviews [HJ_scope.md](HJ_scope.md) §3.6, "Lemma D′ for Lemma LC and Lemma J", and the option `--kappa1=A/B`
 (`--zb=Z`) of `b8m_lc.py` and `b8m_lcj.py`. The reviewer did not write §3.6 and made a list of the places where n₀, ln
 n₀, R_out or a constant derived from them enters before reading it. Status words as in [AGENTS.md](../AGENTS.md).
-Scripts are in `solver/proof/`; raw files of the runs are listed in §7.
+Scripts and the logs of the checks are in `solver/proof/`. The records of the runs at ln n₀ = 45 and the edited records
+of §4 and §5 are in the review's raw folder (copied by t5 from the run's output folder).
 
 ## Verdict
 
@@ -34,7 +35,7 @@ this note's author; an independent reading of each row is open." by a pointer to
 
 ## 1. The two lists
 
-My list was made from the five files and B_chain.md §1, §13, §14 (`~/out366r/my_list.md` in the run's output folder).
+My list was made from the five files and B_chain.md §1, §13, §14 (`my_list.md` in the raw folder).
 Compared with §3.6 (a) and the table in (c):
 
 | in both | only in mine | only in §3.6 |
@@ -95,7 +96,7 @@ evaluates by mpmath (160 digits) at 40 radii (log-spaced from x_F = 20 to R_out(
 It shares with the certificate the coefficient tables of Z^K (`b8m_formal.formal`; that file has its own residual
 check against the original equations) and the record's constants. It does not share `b8_alg.py`, the descriptors,
 `term_sup`, `kernel_lc`, `la.py` or the harmonic algebra: its products, matrices and norms are written separately, and
-η = A − (n − 1)(I − Γ) is formed from the definition. The numbers are in `~/out366r/r/check45_lcj.out`. Control: six
+η = A − (n − 1)(I − Γ) is formed from the definition. The output is `hj_review_check.log`. Control: six
 mutations each move one of the record's constants the wrong way (ρ_max × ½, s_*'s margin × ½, H_F × ½, N_F × 2, η_L ×
 ½, Linv × 0.1) and the check exits 1 each time. It also reads the record of the certified 73.89 run: all checks pass.
 
@@ -116,7 +117,7 @@ at 40 is 12.1 times too small and the kernel constants g_Na, g_Nb, N_L are worse
 | R6 | info | rounding in the statement. B_chain.md §1 takes Z_B = 0.0085 and the M⁺ edge Z cos κ = 0.0081204, but the certified Z_B is 0.00849981 and Z_B cos κ = 0.6/73.89 = 0.0081202. The M⁺ edge has to be at most Z_B cos κ for 𝒲⁺ ⊂ 𝒟′_n (it was κ₁/ln n₀ in the original setup). With that edge u* = 0.0081 is still below it, and B5(1)'s certified Z = 0.0085 is larger than needed |
 | R7 | info | the git branch is not "from origin/main": `origin/main..HEAD` holds 8 commits of #366 before this review |
 
-Evidence for R1 and R2 (all `b8m_lcj.py --L0=45`, from `solver/proof`; raw logs in `~/out366r/r/`):
+Evidence for R1 and R2 (all `b8m_lcj.py --L0=45`, from `solver/proof`; records in the raw folder):
 - record from `b8m_lc.py 4 45 --zb=0.008100001` without `--lip` (`zb_0.008100001.log`, no `lip` key): J exits 0,
   "PROVED for these data";
 - the same with `--zb=0.0082`: PROVED;
@@ -125,7 +126,7 @@ Evidence for R1 and R2 (all `b8m_lcj.py --L0=45`, from `solver/proof`; raw logs 
 
 ## 5. Breaking the option
 
-All with ln n₀ = 45, `--rA=2e-6 --rW=2e-6`, records in `~/out366r/r/`.
+All with ln n₀ = 45, `--rA=2e-6 --rW=2e-6`, records in the raw folder.
 
 | attempt | result |
 |---|---|
@@ -160,3 +161,7 @@ python3 hj_review_mono.py --rec=L45.log --L0=45                              # e
 python3 hj_review_mono.py --rec=L45.log --L0=45 --mutate=below               # exit 1
 python3 hj_probe.py monotone                                                 # exit 0
 ```
+
+The logs `hj_review_check.log` and `hj_review_mono.log` hold the runs above (the record `L45.log` of the raw folder is
+the input). The runs of §4 and §5 are `b8m_lc.py` with `--zb=Z` or `--kappa1=A/B` and no `--lip`, then `b8m_lcj.py` on
+the record, and records edited with a script (Z_B, spec, κ₁, L₀, rA, rW).

@@ -378,6 +378,83 @@ Controls:
   |R|/bound at most 0.425 (b on L); `--mutate=d0` and `--mutate=weight` are caught.
 - *`hj_probe.py monotone`* exits 0; with `--mutate=jneg` it exits 1.
 
+### 3.8 B5(1) below ln n₀ = 54, and what the other links give (#366)
+
+Clock: runs of 2026-12-22, 03:35 to 03:58 UTC. Commands from `solver/proof`; the files are `b5_bounds_rhoW.log`,
+`hj_chain_L45.log`, `hj_review_check.log` and `hj_review_mono.log`, and the records of the 45 runs are in the raw
+folder of the review. The review of §3.6 is [HJ_review.md](HJ_review.md).
+
+**The option.** `b5_bounds.py --rhoW=R` sets the a priori radius ρ_W of the state cells (default 10¹², which reproduces
+the stored `b5_bounds_k0.3_Z0.0085.log` and `.json` and the other runs of `b5_bounds.py` as they were, apart from times:
+nine argument sets compared with the unchanged script, all the same). Every state cell is widened by ρ_W max(ε₀, τ₀),
+and the run checks that every component of the super-solution is at most ρ_W. That check is the condition of B5_inner.md
+§4's bootstrap: the points the proof compares with x_jεm_j lie in the padded ball only if x_j ≤ ρ_W. It fires: with
+`--rhoW=1e3` at ln n₀ = 45 four of the six super-solutions fail, among them the one for δ_ref that decides, and the line
+says "largest component 9.196e+04 exceeds rhoW = 1000", exit 1. A cell with a singular matrix (ρ_W = 10¹² at 45, where
+the pad is 1.9) is now a verdict, `ok = False` with a reason and exit 1, not a `ZeroDivisionError`.
+
+*Forecast (written before the runs, `forecast.md` of the raw folder, after I had read the table of §3.4):* 1e6 certified
+at 53, 50, 47 and 45 with Λ about 0.966; the lowest ρ_W near 9×10⁴ to 10⁵, since x_Φ is the largest component. Scored:
+all four certified; the lowest that passes is 9.197×10⁴ (9.196×10⁴ fails), the largest component x_Φ itself.
+
+| ln n₀ | ρ_W | Λ | super-solution for δ_ref | largest x | exit |
+|---|---|---|---|---|---|
+| 54 | 10¹² | 1.0017 | certified | 6.9×10⁵ | 0 |
+| 53 | 10¹² | 1.0322 | not certified | | 1 |
+| 45 | 10¹² | | no bound: the padded cell is singular | | 1 |
+| 53, 50, 47 | 10⁶ | 0.9664 | certified | 9.2×10⁴ | 0 |
+| 45 | 10⁶ | 0.9664 | certified | 9.2×10⁴ | 0 |
+| 45 | 9.197×10⁴ | 0.9664 | certified | 9.196×10⁴ | 0 |
+| 45 | 9.196×10⁴ | 0.9664 | the ρ_W check fires | 9.196×10⁴ | 1 |
+| 45 | 10³ | 0.9664 | the ρ_W check fires (four of six) | | 1 |
+| 35 | 9.3×10⁴ | 0.9667 | certified | 9.3×10⁴ | 0 |
+| 30 | 9.3×10⁴ | 0.9730 | the ρ_W check fires (x 1.13×10⁵) | | 1 |
+| 20 | 9.3×10⁴ | | the padded cell is singular | | 1 |
+
+At ρ_W ≤ 10⁶ the pad is below 10⁻⁵ at 45, and x does not depend on ρ_W beyond the fourth digit. Below 35 the pad
+grows (τ₀ = e^{−0.6 E}) and B5(1) is lost whatever ρ_W is, but B8's (H8)(ii) already stops at 45 (below). *Certified*
+by `b5_bounds.py` for the row's data; the other conditions of B5(1) are in the next table.
+
+**B5(1)'s other conditions at ln n₀ = 45** (B5_inner.md §5.3; B_chain.md §4):
+
+| condition | at ln n = 45 | status, by what |
+|---|---|---|
+| 1. Z_n/cos κ ≤ Z (domain) | holds when the matching edge is held at Z_B cos κ = 0.6/73.89 for every n (B_chain.md §1, Lemma D′) | not run: `b5_bounds.py` reads κ₁ only for a printed line, "domain condition gives ln n₀ ≥ κ₁/(Z cos κ)", which says 73.89 at any `--n0exp` unless `--kappa1=0.6·E/73.89` is given. On the B8 side it is §3.6 and HJ_review.md |
+| 2. ε ≤ ε₀, ε/\|z\| ≤ τ₀ | the run assumes ε₀ = e^{−45}, τ₀ = e^{−27} | certified: the run, monotone in n |
+| 3. r_n ≤ Z_n | e^{−18} = 1.5×10⁻⁸ ≤ 0.0081 | elementary |
+| 4. max x ≤ ρ_W | 9.2×10⁴ ≤ 10⁶ | certified: the run with `--rhoW` |
+| 5. B8 and (H8)(ii), d₀ = 10⁷ | B8 in arc mode closes at 45 (P/h ≤ 0.910); δ = (8.28×10⁻⁵, 180.1, 3.231, 6.463) ≤ δ_ref = (1, 200, 10, 20): proved. At 44 δ_Φ = 203.1 > 200: not proved | certified by `b8m_scan.py 4 45 --outer=arc --d0=1e7` and `b8m_h8.py 4 45 --outer=arc --d0=1e7` (`hj_chain_L45.log`; the stored folders `I366-mac/lc_chain/`, `lc_40_45/` of B_chain.md §13.4 agree; the repository holds no (H8) log at 45, so my rerun shares the code with theirs and is not independent) |
+| the gauge of (H-G), d₀ = 10⁷ n⁻⁵ | Lemma LC gives \|d\| ≤ 3.59×10⁶ n⁻⁵ at 45 (my run, §3.7) | certified, with §3.6 and HJ_review.md |
+
+So B5(1) with its (H8) data is certified at ln n₀ = 45 with ρ_W = 10⁶ (or anything from 9.2×10⁴ to 10⁶ and above,
+until the pad matters), and not below 45 because of (H8)(ii).
+
+**What each link gives today** (ln n₀ from which the link holds, as the files stand; `u*` = 0.0081):
+
+| link | ln n₀ | by | note |
+|---|---|---|---|
+| (H-J): Lemma LC and Lemma J with Z_B fixed | 45; §3.7 has 40, 30 and 20 | §3.6, §3.7, HJ_review.md | reviewed at 45 only; they need nothing from B5(1) |
+| B8 and (H8)(ii), arc mode, d₀ = 10⁷ | 45 | `hj_chain_L45.log` | 44 fails on δ_Φ; B8's bootstrap still closes there |
+| B5(1), stored ρ_W = 10¹² | 54 | §3.4, `b5_bounds_rhoW.log` | |
+| B5(1), ρ_W = 10⁶ | 45 (35 with ρ_W = 9.3×10⁴) | `b5_bounds_rhoW.log` | needs (H8) |
+| B5(2) | no threshold of its own; C_E = e^{76.975} with the (H8) data of 45 (δ_Φ = 180.1), e^{76.942} with those of 73.89, B5(1) at 45 and ρ_W = 10⁶ | `b5_jump.py` on a copy of the folder with the new B5(1) file, `hj_chain_L45.log` | e^{76.9417} stored; B5(2) was not changed or rerun in place |
+| B7 | 89.75, first of its grid of 0.25 where Krawczyk and the degree test pass; the continuous degree crossing is 89.665 (89.632 with the stored C_E); Krawczyk's 88.898 | `b7_ift.py --jump=…` and `n0_levers.py` on the same copy | C₇ = e^{67.873} (e^{67.84} stored) |
+| Theorem B(1) | **89.75** | max of the rows above | |
+
+*How far 89.75 moves.* Not at all on B7's grid. With B5(1)'s constants at ln n₀ = 45 and ρ_W = 10⁶ and the (H8) data of
+45, ln C_E rises by 0.033 (76.942 to 76.975), because δ_Φ rises from 122.3 to 180.1 (x_Φ's two harmonics 40 884 and 39
+848 become 42 262 and 41 193), and the continuous crossing of B7's degree test rises by the same 0.033, from 89.632 to
+89.665, with 0.085 left before the next grid point, 90.00. With the data of 73.89 and B5(1) at 45, C_E = e^{76.942}
+again (40 894 and 39 858, 2×10⁻⁴ more, from the pad) and B7 gives 89.75 and C₇ = e^{67.840}. The competition that sets
+89.75 is B5(2)'s e^{1/(2u*)} = e^{61.73} against 1/n: B5(1)'s ln n₀ enters it only through the data δ and the 10⁻⁴ of
+the pad. To move 89.75, u* has to move (P7_scope.md 4.4; `n0_levers.py --mutate=ustar`), and with u* the constants that
+pin it: Z_B and the radius at which Lemma LC closes (§3.3: it fails at Z_B = 0.0101).
+
+*Not done.* B5(2) and B7 were run on a copy with the new inputs, not changed, and the stored JSON files still carry
+73.89. `b5_bounds.py`'s "domain condition" line is unchanged. The `n0_levers.py` check prints FAIL on the copy (it
+checks the certified 89.75 and e^{76.9417}), which is the point. B5(1) below ln n₀ = 45 needs (H8)(ii) there, which
+fails at 44 with the present constants.
+
 ## 4. Decision
 
 **Route 2 is the route.** It used the same certified code and one parameter. The plumbed command at the lowest ln n₀

@@ -143,7 +143,7 @@ def main():
     for L in Ls:
         n = mp.exp(L)
         Rout = mp.sqrt(zb * n)
-        rs = [XF * (Rout / XF) ** (mp.mpf(i) / 39) for i in range(40)]
+        rs = [XF * mp.power(Rout / XF, mp.mpf(i) / 39) for i in range(40)]
         args = [ALPHA * i / 8 for i in range(9)]
         w = dict(rho=0, NF=mp.inf, HF=0)
         for r in rs:
@@ -159,7 +159,7 @@ def main():
         # the ray, all radii up to R_out: ||H'|| bound of Lemma K.1
         hpmax = 0
         for i in range(60):
-            r = mp.mpf("0.02") * (Rout / mp.mpf("0.02")) ** (mp.mpf(i) / 59)
+            r = mp.mpf("0.02") * mp.power(Rout / mp.mpf("0.02"), mp.mpf(i) / 59)
             o = ops(co, om, r * mp.expjpi(ALPHA / mp.pi), n)
             hpmax = max(hpmax, n1(o["eta"]) / ((n - 1) * (1 - n1(o["Gam"]))))
         # the light-cone disc, upper half
@@ -184,7 +184,7 @@ def main():
             xs = mp.sqrt(mp.mpf("0.0081") * n)
             Lv = hv = 0
             for i in range(30):
-                x = (1 + DELTA / 2) * (xs / (1 + DELTA / 2)) ** (mp.mpf(i) / 29)
+                x = (1 + DELTA / 2) * mp.power(xs / (1 + DELTA / 2), mp.mpf(i) / 29)
                 o = ops(co, om, x, n)
                 hv = max(hv, n1(o["eta"]) * (n0 / (n0 - 1)) / (n * (1 - n1(o["Gam"]))))
                 if x >= XF:
