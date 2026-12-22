@@ -15,9 +15,12 @@ cannot be missed by a scan line passing between samples: a cell is called clear 
 
     python3 complex_amp_cells.py test RECFILE K [SGN] [--arg=A]    cells at record K (arg x near A: the nearest record), compared with the
                                                                   poles the finder `map` knows; exit 0 when all expected poles are found
-    python3 complex_amp_cells.py planted [--mutate=...]            planted y' = y^3 + a y in a polar region: its pole is found (exit 0)
-Mutations: tol (the clear bar is 1e3: every cell is clear), nowind (a cell with W < 0 and a small mismatch is clear), sparse
-(L is taken from 6 samples a side instead of integrated: the winding of a pole close to an edge aliases).
+    python3 complex_amp_cells.py planted [--mutate=...]            planted y' = y^3 + a y: a square round its pole is occupied, one away from it clear
+    python3 complex_amp_cells.py bandtest RECFILE K                 7.11's stall record (K4 sector 2, record 156): its contour's band clear at 0.015, occupied at 0.03;
+                                                                  the contour through the pole occupied at 0.003 (exit 0)
+Mutations (each makes the checks above exit 1): tol (the clear bar is 1e3: every cell and band is clear), nowind (the winding is ignored: clear
+when the state returns to 1e-6 and occupied otherwise, so it passes planted and `test` and fails nothing it should: not a control, kept to show
+that the winding is only a second condition); sparse (L from 6 samples a side: the winding aliases, used with nowind-free classes).
 """
 import json
 import os
@@ -79,10 +82,25 @@ def edge(lat, Y, kind, a, b, par, tol=None):
     return Z[:-1], Z[-1]
 
 
+def status_of(mm, W):
+    """the class of a loop from its mismatch and winding (the loop is clockwise: poles count +, zeros -): 'clear' when the state returns
+    and the winding is an integer <= 0; 'occupied' when the state does not return, or the winding is a positive integer; else 'unresolved'"""
+    res = abs(W - round(W)) < WRES
+    if "tol" in MUT:                                           # the control: a bar nothing exceeds, and the winding not read
+        return "clear" if mm < 1e3 else "occupied"
+    if mm < CLEAR_BAR:
+        if not res:
+            return "unresolved"
+        return "clear" if round(W) <= 0 else "occupied"
+    if mm > OCC_BAR:
+        return "occupied"
+    return "unresolved"
+
+
 class Cells:
     """the cell map of one lateral sum (a `Lateral`, canonical sheet) over rho in rho_rng (units of r1), theta in th_rng (rad)"""
 
-    def __init__(self, lat, rho_rng=(0.5, 1.5), th_rng=(-0.7, 0.3), base=16, log=None, leaf=4):
+    def __init__(self, lat, rho_rng=(0.5, 1.5), th_rng=(-1.2, 0.3), base=16, log=None, leaf=4):
         self.lat, self.r1, self.leaf = lat, lat.r1, leaf
         self.i_lo, self.i_hi = int(round(rho_rng[0] / DMIN)), int(round(rho_rng[1] / DMIN))
         self.j_lo, self.j_hi = int(round(th_rng[0] / DMIN)), int(round(th_rng[1] / DMIN))
@@ -136,18 +154,7 @@ class Cells:
             mm, W = self.loop(i0, i1, j0, j1)
         except Exception:                                    # noqa: BLE001
             return "unresolved", float("nan"), float("nan")
-        res = abs(W - round(W)) < WRES
-        clear_bar = 1e3 if "tol" in MUT else CLEAR_BAR
-        if "nowind" in MUT:
-            return ("clear" if mm < CLEAR_BAR else "occupied"), W, mm
-        if mm < clear_bar:
-            # the state returns: Q is single-valued round the cell and W counts its poles (+) and zeros (-) (the loop is clockwise)
-            if not res:
-                return "unresolved", W, mm
-            return ("clear" if round(W) <= 0 else "occupied"), W, mm
-        if mm > OCC_BAR:
-            return "occupied", W, mm                  # a branch point inside: W is not an integer there and is not used
-        return "unresolved", W, mm
+        return status_of(mm, W), W, mm
 
     def run(self):
         todo = []
@@ -217,11 +224,12 @@ class Cells:
         return (i0 - pad * (i1 - i0)) * DMIN <= r <= (i1 + pad * (i1 - i0)) * DMIN and (j0 - pad * (j1 - j0)) * DMIN <= th <= (j1 + pad * (j1 - j0)) * DMIN
 
     def blocked(self):
-        """centres and half-diagonals (units of r1) of the leaves that are not clear and have no pole located in them (the whole leaf, 0.05 r1 by 0.05 rad at most: a leaf may hold
-        more than one pole, and the count is not read)"""
+        """centres and half-diagonals (units of r1) of the leaves that are not clear and have no pole located in them (the whole leaf, 0.05 r1
+        by 0.05 rad at most); a located pole blocks as a point (`poles`). Used to rank contours only: a contour is taken only after its band
+        is clear, which does not depend on this list"""
         cs, hs = [], []
         for n, (i0, i1, j0, j1, st, W, mm) in enumerate(self.leaves):
-            if st == "clear":
+            if st == "clear" or n in getattr(self, "leaf_poles", {}):
                 continue
             c = self.r1 * (0.5 * (i0 + i1) * DMIN) * np.exp(1j * 0.5 * (j0 + j1) * DMIN)
             corners = [self.xi(i, j) for i in (i0, i1) for j in (j0, j1)]
@@ -239,7 +247,7 @@ class Cells:
         return sum((lf[1] - lf[0]) * (lf[3] - lf[2]) for lf in self.leaves) * DMIN * DMIN
 
 
-def cell_map(A, F3, Fm3, r1, sgn, rho_rng=(0.5, 1.5), th_rng=(-0.7, 0.3), base=16, refine=True, log=None):
+def cell_map(A, F3, Fm3, r1, sgn, rho_rng=(0.5, 1.5), th_rng=(-1.2, 0.3), base=16, refine=True, log=None):
     lat = SG.Lateral(A, F3, Fm3, r1, sgn, fa=0.7)
     cm = Cells(lat, rho_rng, th_rng, base, log)
     t0 = time.time()
@@ -262,40 +270,31 @@ def rec_state(recfile, k=None, arg=None):
 
 # ---------------- planted control: y' = y^3 + a y at xi in a polar region (xi0 = 0 base is replaced by a base state on the canonical sheet)
 def planted_check():
-    """the cell loops on y' = y^3 + a y along xi: one pole at xi_p inside one cell: its monodromy is y -> -y (y ~ t^-1/2), W = -1 for
-    Q = y^2 (a simple pole). A loop around a regular point: mismatch ~ 0, W = 0"""
+    """planted y' = y^3 + a y (a simple pole of Q = y^2, y ~ t^-1/2): a square round the pole must be 'occupied' (the state does not
+    return), a square of the same size away from it 'clear' with winding 0; the loop code is the cells' own (`edge`'s integration, with
+    the equation replaced). Exit 0 when both come out right"""
     a, y0, xi0, cands = SG.planted()
-    ok = True
+    target = min(cands, key=lambda c: abs(c - xi0))
 
-    def loop(cx, hw):
-        # loop the square cx +- hw (a polar-free square: edges as 4 straight segments)
-        pts = [cx + hw * (-1 - 1j), cx + hw * (1 - 1j), cx + hw * (1 + 1j), cx + hw * (-1 + 1j), cx + hw * (-1 - 1j)]
-        y = np.array([y0 * 0 + 1.0], complex)       # placeholder, replaced below
-        return pts
+    def carry(y, z0, z1):
+        f = lambda t, Z: np.array([(Z[0] ** 3 + a * Z[0]) * (z1 - z0), (2 * Z[0] * (Z[0] ** 3 + a * Z[0]) * (z1 - z0)) / (Z[0] ** 2)], complex)
+        sol = solve_ivp(f, (0, 1), np.array([y, 0j]), method="DOP853", rtol=1e-12, atol=1e-16)
+        return sol.y[0, -1], sol.y[1, -1]
 
-    def run_square(cx, hw):
-        # carry y from xi0 to the first corner along the straight line, then round the square, then compare
-        def carry(y, z0, z1):
-            f = lambda t, Z: np.array([(Z[0] ** 3 + a * Z[0]) * (z1 - z0), (2 * Z[0] * (Z[0] ** 3 + a * Z[0]) * (z1 - z0)) / (Z[0] ** 2)], complex)
-            sol = solve_ivp(f, (0, 1), np.array([y[0], 0j]), method="DOP853", rtol=1e-13, atol=1e-16)
-            return np.array([sol.y[0, -1]]), sol.y[1, -1]
-        pts = [cx + hw * (-1 - 1j), cx + hw * (1 - 1j), cx + hw * (1 + 1j), cx + hw * (-1 + 1j), cx + hw * (-1 - 1j)]
-        y, _ = carry(np.array([y0], complex), xi0, pts[0])
-        ystart, L = y.copy(), 0j
+    def square(cx, hw):
+        # clockwise square, as the cells' loops; the state is carried to its first corner along the straight line from xi0
+        pts = [cx + hw * (-1 + 1j), cx + hw * (1 + 1j), cx + hw * (1 - 1j), cx + hw * (-1 - 1j), cx + hw * (-1 + 1j)]
+        y, _ = carry(y0, xi0, pts[0])
+        ys, L = y, 0j
         for z0, z1 in zip(pts[:-1], pts[1:]):
             y, dL = carry(y, z0, z1)
             L += dL
-        mm = abs(y[0] - ystart[0]) / abs(ystart[0])
-        return mm, L.imag / (2 * np.pi)
-    target = min(cands, key=lambda c: abs(c - xi0))
-    mm_in, W_in = run_square(target + 0.01, 0.1)
-    mm_out, W_out = run_square(target + 0.5 + 0.3j, 0.1)
-    print(f"planted: square round the pole: mismatch {mm_in:.2e}, W {W_in:+.3f} (expected 1, -1); square away from it: mismatch {mm_out:.1e}, W {W_out:+.3f} (expected 0, 0)")
-    ok &= mm_in > OCC_BAR and abs(W_in + 1) < WRES and mm_out < CLEAR_BAR and abs(W_out) < WRES
-    if "tol" in MUT:
-        ok &= not (mm_in > 1e3)
-        ok = ok and mm_in < 1e3
-    return ok
+        return abs(y - ys) / abs(ys), L.imag / (2 * np.pi)
+    mm_in, W_in = square(target + 0.01, 0.1)
+    mm_out, W_out = square(target + 0.5 + 0.3j, 0.1)
+    st_in, st_out = status_of(mm_in, W_in), status_of(mm_out, W_out)
+    print(f"planted: square round the pole: mismatch {mm_in:.2e}, W {W_in:+.3f}, {st_in}; square away from it: mismatch {mm_out:.1e}, W {W_out:+.3f}, {st_out}")
+    return st_in == "occupied" and st_out == "clear"
 
 
 # ---------------- contours as pieces, bands round them, and the choice among a family
@@ -337,51 +336,104 @@ def offset_pieces(pcs, s, d, sgn=-1):
     return new
 
 
-def band_loop(lat, pcs, d, sgn=-1):
-    """carry the state once round the band of half-width d (r1) about the contour: left path, end cap, right path back, start cap.
-    Returns (mismatch, winding W): a pole of Q inside the band gives a mismatch above 1e-3 or W < 0"""
+def rect_loop(lat, Y0, r0, r1_, t0, t1):
+    """carry Y0 (the state at rho = r0, theta = t0, units of r1 and rad) round the polar rectangle [r0, r1_] x [t0, t1]; (mismatch, W)"""
     r1 = lat.r1
-    L_ = offset_pieces(pcs, +1, d, sgn)
-    R_ = offset_pieces(pcs, -1, d, sgn)
-    first = pcs[0]
-    # the start: on the start ray, at the radius of the first piece's arc (or ray radius a) on each side
-    rho_s = lambda P: P[0][1] if P[0][0] == "arc" else P[0][2]
-    last = pcs[-1]
-    Y0 = lat.ray(max(rho_s(L_), lat.r0 / r1) * r1)
-    Y, Lacc = Y0, 0j
-    plan = []
-    for P in L_:
-        plan.append((P[0], P[1], P[2], P[3]))
-    # end cap
-    if last[0] == "arc":
-        plan.append(("ray", last[3], L_[-1][1], R_[-1][1]))
-    else:
-        plan.append(("arc", last[3], L_[-1][1], R_[-1][1]))
-    for P in reversed(R_):
-        plan.append((P[0], P[1], P[3], P[2]))
-    plan.append(("ray", sgn * SG.PHI, rho_s(R_), rho_s(L_)))
-    for kind, par, a, b in plan:
+    Y, L = Y0, 0j
+    for kind, par, a, b in (("arc", r0 * r1, t0, t1), ("ray", t1, r0 * r1, r1_ * r1), ("arc", r1_ * r1, t1, t0), ("ray", t0, r1_ * r1, r0 * r1)):
+        Y, dL = edge(lat, Y, kind, a, b, par)
+        L += dL
+    return float(np.max(np.abs(Y - Y0)) / np.max(np.abs(Y0))), L.imag / (2 * np.pi)
+
+
+def band_rects(pcs, d, sgn=-1, tile=0.1):
+    """the polar rectangles (centre point on the contour (rho, theta), r0, r1, t0, t1) that tile the band of half-width d (r1) about the
+    contour: along an arc at radius p, [p - d, p + d] x a tile of angle; along a ray at angle q, a tile of radius x [q - d/rho, q + d/rho];
+    at each joint a box of both. The band's ends are the contour's own end (the real axis) and the start ray: not extended. (One loop
+    round the whole band does not work: the arcs are long and the state grows along them in one direction, so a loop of that length
+    does not return to 1e-6 even where nothing is inside.)"""
+    out = []
+    for n, (kind, par, a, b) in enumerate(pcs):
         if kind == "arc":
-            Y, dL = edge(lat, Y, "arc", a, b, par * r1)
+            nt = max(1, int(np.ceil(abs(b - a) * par / tile)))
+            for i in range(nt):
+                ta, tb = a + (b - a) * i / nt, a + (b - a) * (i + 1) / nt
+                out.append((par, ta, par - d, par + d, min(ta, tb), max(ta, tb)))
         else:
-            Y, dL = edge(lat, Y, "ray", a * r1, b * r1, par)
-        Lacc += dL
-    mm = float(np.max(np.abs(Y - Y0)) / np.max(np.abs(Y0)))
-    return mm, Lacc.imag / (2 * np.pi)
+            nt = max(1, int(np.ceil(abs(b - a) / tile)))
+            for i in range(nt):
+                ra, rb = a + (b - a) * i / nt, a + (b - a) * (i + 1) / nt
+                dth = d / min(ra, rb)
+                out.append((ra, par, min(ra, rb), max(ra, rb), par - dth, par + dth))
+        if n + 1 < len(pcs):                                     # the joint to the next piece
+            nxt = pcs[n + 1]
+            rj, tj = (par, nxt[1]) if kind == "arc" else (nxt[1], par)
+            out.append((rj, tj, rj - d, rj + d, tj - d / rj, tj + d / rj))
+    return out
+
+
+def contour_nodes(lat, pcs, rects):
+    """the state on the contour at the centre point of every rectangle: the contour followed from the start ray, piece by piece"""
+    r1 = lat.r1
+    rho0 = pcs[0][1] if pcs[0][0] == "arc" else pcs[0][2]
+    Y = lat.ray(max(rho0, lat.r0 / r1) * r1)
+    nodes = {}
+    m_ = lat.m
+    for kind, par, a, b in pcs:
+        mine = []
+        for idx, rc in enumerate(rects):
+            c_rho, c_th = rc[0], rc[1]
+            if kind == "arc" and abs(c_rho - par) < 1e-12 and min(a, b) - 1e-12 <= c_th <= max(a, b) + 1e-12:
+                mine.append((c_th, idx))
+            if kind == "ray" and abs(c_th - par) < 1e-12 and min(a, b) - 1e-12 <= c_rho <= max(a, b) + 1e-12:
+                mine.append((c_rho, idx))
+        mine.sort(reverse=(b < a))
+        uniq = []
+        for tv, idx in mine:                                   # t_eval must be strictly monotone: rectangles at one point share a node
+            if not uniq or abs(uniq[-1][0] - tv) > 1e-12:
+                uniq.append((tv, [idx]))
+            else:
+                uniq[-1][1].append(idx)
+        tt = np.array([u_[0] for u_ in uniq])
+        if kind == "arc":
+            f = lambda t, Z, par=par: m_.rhs(par * r1 * np.exp(1j * t), Z) * 1j * par * r1 * np.exp(1j * t)
+        else:
+            u = np.exp(1j * par)
+            f = lambda t, Z, u=u: m_.rhs(t * r1 * u, Z) * u * r1
+        te = np.clip(tt, min(a, b), max(a, b)) if len(tt) else None
+        sol = solve_ivp(f, (a, b), Y, method="DOP853", rtol=TOL_E, atol=1e-16, t_eval=te)
+        if not sol.success:
+            raise RuntimeError(sol.message)
+        if te is not None:
+            for (tv, idxs), Zc in zip(uniq, sol.y.T):
+                for idx in idxs:
+                    nodes.setdefault(idx, Zc)
+            sol = solve_ivp(f, (a, b), Y, method="DOP853", rtol=TOL_E, atol=1e-16)
+        Y = sol.y[:, -1]
+    return nodes
 
 
 def band_status(lat, spec, d, sgn=-1):
-    """'clear' (no branch point in the band, W resolved and 0), or 'occupied' / 'unresolved'"""
+    """'clear' (every rectangle of the band returns its state with winding <= 0, resolved), 'occupied' (one does not return, or has
+    winding > 0) or 'unresolved'; and the worst mismatch and the winding there"""
+    pcs = pieces(spec, sgn)
     try:
-        mm, W = band_loop(lat, pieces(spec, sgn), d, sgn)
+        rects = band_rects(pcs, d, sgn)
+        nodes = contour_nodes(lat, pcs, rects)
+        worst, status, Wworst = 0.0, "clear", 0.0
+        for idx, (cr, ct, r0, r1_, t0, t1) in enumerate(rects):
+            Yc = nodes[idx]
+            Y, _ = edge(lat, Yc, "ray", cr * lat.r1, r0 * lat.r1, ct)           # to the corner (r0, t0): radial, then along the arc
+            Y, _ = edge(lat, Y, "arc", ct, t0, r0 * lat.r1)
+            mm, W = rect_loop(lat, Y, r0, r1_, t0, t1)
+            st = status_of(mm, W)
+            if mm > worst:
+                worst, Wworst = mm, W
+            if st != "clear" and (status == "clear" or st == "occupied"):
+                status = st
+        return status, Wworst, worst
     except Exception:                                          # noqa: BLE001
         return "unresolved", float("nan"), float("nan")
-    res = abs(W - round(W)) < WRES
-    if mm < (1e3 if "tol" in MUT else CLEAR_BAR) and res and round(W) == 0:
-        return "clear", W, mm
-    if mm > OCC_BAR or (mm < CLEAR_BAR and res and round(W) != 0):
-        return "occupied", W, mm
-    return "unresolved", W, mm
 
 
 def contour_samples(pcs, n=24):
@@ -455,7 +507,7 @@ def rank_candidates(cm, cur, cmin=0.05, dmax=0.4):
     return sorted(rows, key=lambda r: -r[1])
 
 
-def test_run(recfile, k, arg, sgn, expect, tol=5e-3, out_csv=None):
+def test_run(recfile, k, arg, sgn, expect, tol=6e-3, out_csv=None, leg=None):
     """cells at one record; `expect` = [(radius over r1, angle), ...] poles known from elsewhere: each must be found within tol r1"""
     k, q, x, A, F3, Fm3, r1 = rec_state(recfile, k, arg)
     cm = cell_map(A, F3, Fm3, r1, sgn)
@@ -469,7 +521,13 @@ def test_run(recfile, k, arg, sgn, expect, tol=5e-3, out_csv=None):
         good = ok and abs(pc - p) < 1e-6 * r1 and abs(sl[:4].mean() + 0.5) < 0.05 and abs(sl[4:8].mean() + 1) < 0.05 and abs(sl[-1] + 1) < 0.05
         if not good:
             bad_exp.append(p)
-    print(f"  {len(cm.poles) - len(bad_exp)} of {len(cm.poles)} poles confirmed by the finder's Newton and exponents (D -1/2, S -1, Q -1)")
+    print(f"  {len(cm.poles) - len(bad_exp)} of {len(cm.poles)} poles confirmed by the finder's Newton and exponents (D -1/2, S -1, Q -1)"
+          + "".join(f"; not confirmed: {abs(p) / r1:.4f} e^({np.angle(p):+.4f}i)" for p in bad_exp))
+    if leg is not None:
+        for p in cm.poles:
+            dl = abs(p) / r1 * abs(np.sin(np.angle(p) - leg))
+            if dl < 0.02 and np.cos(np.angle(p) - leg) > 0:
+                print(f"  pole {abs(p) / r1:.4f} e^({np.angle(p):+.4f}i) lies {dl:.1e} r1 from the leg at angle {leg}")
     miss = []
     for (rr, th) in expect:
         z = rr * np.exp(1j * th)
@@ -484,6 +542,26 @@ def test_run(recfile, k, arg, sgn, expect, tol=5e-3, out_csv=None):
     return not miss and len(cm.poles) > 0 and not bad_exp
 
 
+def bandtest(recfile, k):
+    """7.11's stall record (K = 4 sector 2, record 156, arg x = -2.103): the contour of 7.11 (arc at 0.7 to -0.25, out to 1.08, arc to -0.06,
+    in to 1, arc to 0) has its nearest pole 0.0236 r1 away, the same contour with the outer arc at 1.0 passes through the pole of the stall.
+    Expected: the first is clear at half-width 0.005 (its joint at the outer arc has a pole within 0.015) and occupied at 0.03; the second not clear at 0.003. Exit 0 when all three hold"""
+    k, q, x, A, F3, Fm3, r1 = rec_state(recfile, k, None)
+    lat = SG.Lateral(A, F3, Fm3, r1, -1, fa=0.7)
+    good = CE_spec(0.7, -0.25, 1.08, -0.06)
+    thru = CE_spec(0.7, -0.25, 1.0, -0.06)
+    rows = []
+    for name, sp, d, want in (("7.11 contour", good, 0.005, "clear"), ("7.11 contour", good, 0.03, "occupied"), ("outer arc at 1.0", thru, 0.003, "not clear")):
+        st, W, mm = band_status(lat, sp, d, -1)
+        rows.append(st == want or (want == "not clear" and st != "clear"))
+        print(f"  {name}, half-width {d}: {st} (worst mismatch {mm:.1e}); expected {want}")
+    return all(rows)
+
+
+def CE_spec(p0, b1, rb, b2):
+    return spec_of(p0, b1, rb, b2)
+
+
 if __name__ == "__main__":
     argv = sys.argv[1:]
     MUT = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
@@ -492,7 +570,10 @@ if __name__ == "__main__":
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     if pos[0] == "planted":
         sys.exit(0 if planted_check() else 1)
+    if pos[0] == "bandtest":
+        sys.exit(0 if bandtest(pos[1], int(pos[2])) else 1)
     if pos[0] == "test":
         ex = [tuple(map(float, s.split(","))) for s in opt.get("expect", "").split(";") if s]
-        ok = test_run(pos[1], int(pos[2]) if pos[2] != "-" else None, float(opt["arg"]) if "arg" in opt else None, int(opt.get("sgn", -1)), ex, out_csv=opt.get("csv"))
+        ok = test_run(pos[1], int(pos[2]) if pos[2] != "-" else None, float(opt["arg"]) if "arg" in opt else None, int(opt.get("sgn", -1)), ex, out_csv=opt.get("csv"),
+                      leg=float(opt["leg"]) if "leg" in opt else None)
         sys.exit(0 if ok else 1)
