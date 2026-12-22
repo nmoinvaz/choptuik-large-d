@@ -410,7 +410,7 @@ def join(R, K, d, mutate=""):
     if not mutate:
         rows = []
         if os.path.exists(CSV):
-            rows = [l for l in open(CSV).read().splitlines()[1:] if not l.startswith(f"{R:g},{K},")]
+            rows = [l for l in open(CSV).read().splitlines()[1:] if (float(l.split(",")[0]), int(l.split(",")[1])) != (R, K)]
         with open(CSV, "w") as f:
             f.write("R,K,N," + ",".join(k for k in out if k not in ("R", "K", "N")) + "\n")
             f.write("\n".join(rows + [",".join(str(v) for v in out.values())]) + "\n")
