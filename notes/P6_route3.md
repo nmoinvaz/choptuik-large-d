@@ -165,10 +165,10 @@ not have this blind spot, but it was not written.
 ## 5. What this does not cover
 
 1. **Tuned inputs.** For ν ≥ 5 the inputs at harmonic ν's first tuned order are tuned sequences. Their own family is
-   removed (Ŝ = 0), so their late orders follow other families. My reading, not checked: for an input of θ-label λ whose
-   late orders follow a family κ ≠ λ, the one-step pairing of §2 leaves a term proportional to κ − λ. In the full
-   problem something else cancels it, since the increments at orders 5 to 9 fall like log^k j/j² (D_entire.md §6.6,
-   numerical).
+   removed (Ŝ = 0), so their late orders follow other families. For an input of θ-label λ whose late orders
+   follow a family κ ≠ λ, the one-step pairing of §2 leaves a term proportional to κ − λ. The terms outside the one-step
+   class cancel it exactly at the first tuned order (§10.9, *conditional*). The increments at orders 5 to 9 fall like
+   log^k j/j² (D_entire.md §6.6, numerical).
 2. **Orders beyond one A² step.** Only order 3 is built.
 3. **The early range of j.** The 1/j expansion says nothing for j ≲ ν, or j ≲ ν² in the families ±1 (§3). That range is
    where Lemma W's term-by-term majorant Σ |b_i|/(½)_{i+1} and the ν-monotonicity of |T^{(ν)}_i| would be used.
@@ -981,7 +981,7 @@ C₂′ = 1.5×10⁻⁷, 4.7×10⁻¹¹, 1.3×10⁻¹⁴ and 4.0×10⁻¹⁸ ove
 2.63×10⁻⁶ over X̄^late (bounded: s = −0.14, g = 0.83), the same level as §10.7's Ĉ^late. A proof would split it into
 (a) the identity: the 1/j coefficients of the explicit and outside parts sum to zero, i.e. the partner's coefficient is
 −(κ − λ)/8 × q_κ for each late family κ of the inputs; and (b) the j⁻² remainder of each family, with a ν-uniform
-constant. Part (a) needs the late families of the tuned inputs, which is the open (H1) side.
+constant. Part (a) is done in §10.9, conditional on its hypothesis (B).
 
 **Forecast, scored** (`I361-sprite/forecast.md`, written before the K = 11 runs). Hits: the total's form holds; a_ν at ν
 = 11 (8.77×10⁻⁷ against 8.7×10⁻⁷); Cr_eff (1.50×10⁻¹⁸ against 1.8×10⁻¹⁸); Cr late (7.2×10⁻⁸ against 7.3×10⁻⁸) and its
@@ -1233,13 +1233,6 @@ The identity (a) is done, for every ν, given (A) and (B). What remains:
 The cheaper statement that the lemma supports is §10.8's: the explicit and outside parts together are O(j⁻²) with a
 constant bounded by the j⁻² terms of the same list, so that part (b) is the only open piece of (H2′), conditional on
 (B).
-
-#### Discrepancies
-
-1. §5 item 1 ("My reading, not checked") is now checked: the one-step pairing leaves (κ − λ)/8 · X_j/(jT_j) per class,
-   and the other terms carry the partner exactly. The sentence there is not edited.
-2. §10.8, last paragraph of "What a proof of (H2′) would have to bound": "Part (a) needs the late families of the tuned
-   inputs, which is the open (H1) side." It no longer is, given (B): 10.9.4. The sentence is not edited.
 
 #### Reproduce
 
