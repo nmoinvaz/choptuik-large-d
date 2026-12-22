@@ -15,6 +15,8 @@ import random
 import mpmath as mp
 from flint import arb, arb_mat, ctx
 
+import dd_parts
+
 PREC = 384
 ctx.prec = PREC
 DPS = 80   # set by the scripts' main(), so that an import leaves the caller's precision alone
@@ -25,6 +27,11 @@ def a(v):
 
 
 LOCAL_UP = ("local-up15", "local-up16", "local-up17", "up18", "up20", "up21", "local-up22", "local-up23")
+
+
+def Df(p):
+    """a point's D as a double: the D its solve used"""
+    return float(dd_parts.D_exact(p))
 
 
 def sigma_eff(p):
@@ -42,7 +49,7 @@ def sigma_eff(p):
       rows, a step the kf21 rows' err does not carry;
       chain_fit keeps its err: it scatters by 5e-17 to 7e-17 below D 200, but departs smoothly from the fits to the
       other data by up to 1.6e-12 (a systematic error, inside its err)."""
-    D, k = float(p["D"]), p["kind"]
+    k = p["kind"]
     if k == "ladder" or k == "chain_fit":
         return p["sigma"]
     if k == "qd":
@@ -63,10 +70,10 @@ def sigma_eff(p):
 
 def thin_kind(pts, kind, n):
     """about n of the points of this kind, the nearest to n targets evenly spaced in e"""
-    sel = sorted((p for p in pts if p["kind"] == kind), key=lambda p: 1 / (float(p["D"]) - 2))
+    sel = sorted((p for p in pts if p["kind"] == kind), key=lambda p: 1 / (Df(p) - 2))
     if not n or len(sel) <= n:
         return pts
-    es = [1 / (float(p["D"]) - 2) for p in sel]
+    es = [1 / (Df(p) - 2) for p in sel]
     keep = set()
     for i in range(n):
         tgt = es[0] + (es[-1] - es[0]) * i / (n - 1)
@@ -90,7 +97,7 @@ def load(path, kinds=("ladder", "qd", "dd", "chain_fit"), Dmin=0.0, Dmax=1e9, th
         pts = thin_kind(pts, k, n)
     out = []
     for p in pts:
-        D = mp.mpf(p["D"])
+        D = dd_parts.D_mp(p)        # a point is {kind, D string, ...}: the D its solve used
         out.append(dict(D=D, e=1 / (D - 2), y=mp.mpf(p["Delta"]), sigma=p["sigma"], kind=p["kind"]))
     out.sort(key=lambda p: p["e"])
     return out
