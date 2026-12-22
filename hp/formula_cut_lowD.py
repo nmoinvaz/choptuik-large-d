@@ -837,8 +837,8 @@ def main():
                                               ("dd", "direct", "tilt_a7", "tilt_dM", "floor", "tilt_law", "str_e320", "str_M384")))
     print("roles: " + ", ".join(f"{k} {sum(1 for r in rows if r.role == k)}" for k in ("fit", "ho10", "ho4", "hod")))
     print("calibration of the M law against the stretched M 384 rows (tilted M 320 - stretched M 384) / s: " + ", ".join(f"D {d}: {v:.2f}" for d, v in calib))
-    write_rows(rows)
     if cmd == "rows":
+        write_rows(rows)
         return
     if cmd == "plants":
         plants_stage(rows, os.path.join(DATA, "formula_cut_lowD_plants.csv"))
