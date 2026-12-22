@@ -22,7 +22,8 @@ Checks (each can fail; --mutate=NAME breaks one on purpose):
 Exit 0 if every check passes, 1 if any fails.
 
 Usage: python3 slaving_review.py [--seed=1] [--fast=1] [--states=GLOB] [--mutate=NAME]
-Mutations: qmax nyq nomean strip0 signc rho centre unreduced (each makes a different check fail, exit 1).
+       python3 slaving_review.py --part=map [--Ds=250,1000,4000,32000] [--forecast_out=F | --forecast_in=F]  (the note's part B)
+Mutations: qmax nyq nomean strip0 signc rho centre unreduced (part A); xder weightC (--part=map). Each exits 1.
 """
 import glob
 import json
@@ -590,7 +591,7 @@ def chk_lemma4():
             xs1, (dB,) = march(nm1, w, lq, cq, [lambda t: Bint(t) * dq[0](t.real)])
             dB = dB.real
             # central difference in the direction
-            hh = 1e-4
+            hh = min(1e-4, 0.05 * m0 / (W1 + 1e-300))
             _, _, Bp = Bsolve(lambda t: P(t) + hh * dp[0](t), lambda t: Mf(t) + hh * dm[0](t), lambda t: Cf(t) + hh * dc[0](t))
             _, _, Bm_ = Bsolve(lambda t: P(t) - hh * dp[0](t), lambda t: Mf(t) - hh * dm[0](t), lambda t: Cf(t) - hh * dc[0](t))
             fd = (Bp - Bm_) / (2 * hh)
@@ -633,13 +634,16 @@ def chk_lemma4():
             def Bst(s, t_):
                 return Bsolve(lambda u: P(u) + s * dp[0](u) + t_ * dp[1](u), lambda u: Mf(u) + s * dm[0](u) + t_ * dm[1](u),
                               lambda u: Cf(u) + s * dc[0](u) + t_ * dc[1](u))[2]
-            hs = 2e-3
-            mixed = (Bst(hs, hs) - Bst(hs, -hs) - Bst(-hs, hs) + Bst(-hs, -hs)) / (4 * hs * hs)
-            sc2 = max(np.abs(mixed).max(), 1e-300)
-            e2 = np.abs(mixed - ddB).max() / sc2
+            def mixed_fd(hs):
+                return (Bst(hs, hs) - Bst(hs, -hs) - Bst(-hs, hs) + Bst(-hs, -hs)) / (4 * hs * hs)
+            hs = min(0.02, 0.05 * m0 / (W1 + 1e-300), np.sqrt(0.05 * m0 / (W2 + 1e-300)))       # keeps m0 > 0 over the stencil
+            mixed = (4 * mixed_fd(hs / 2) - mixed_fd(hs)) / 3            # Richardson
+            e2 = np.abs(mixed - ddB).max() / max(np.abs(ddB).max(), 1e-10)
             fd2 = max(fd2, e2)
-            if e2 > 5e-3 and np.abs(mixed).max() > 1e-10:
+            if e2 > 1e-3 and np.abs(ddB).max() > 1e-8:
                 nbad += 1
+            if OPT.get("v"):
+                print("   lemma4 case n-1=%g x=%.3f m0/(n-1)=%.3g e1=%.1e e2=%.1e |ddB|=%.1e |dB|=%.1e" % (nm1, x, m0 / nm1, e, e2, np.abs(ddB).max(), np.abs(dB).max()))
     check("lemma4: L dB = B dq and the second-derivative identity against central differences; sup bounds with W1, W2; c eq",
           nbad == 0, "%d cases, %d violations; first-derivative FD mismatch %.1e, mixed second FD mismatch %.1e; "
           "worst measured/bound: dB %.3f, d1d2B %.3f, d(x c_x/c) %.3f" % (tot, nbad, fd1, fd2, wr1, wr2, wr3))
@@ -779,6 +783,218 @@ def chk_states():
           nbad == 0 and cmax <= 1.0 + 1e-12, "%d states (nodes and horizon), max c = %.9f; %s" % (len(files), cmax, "; ".join(out)))
 
 
+
+# ======================================================================================= part B: the map's checks
+def dfold_odd(M):
+    """folded d/dtheta for odd fields (f(theta + pi) = -f(theta)) on the half grid: the full 2M-point cot sum, second half
+    subtracted"""
+    N = 2 * M
+    D = np.zeros((M, M))
+    for i in range(M):
+        for j in range(M):
+            for jj, sgn in ((j, 1.0), (j + M, -1.0)):
+                if jj != i:
+                    D[i, j] += sgn * 0.5 * (-1) ** (i - jj) / np.tan((i - jj) * np.pi / N)
+    return D
+
+
+def read_state(f):
+    z = np.load(f, allow_pickle=False)
+    meta = json.loads(str(z["meta"]))
+    y = sum(z[k].astype(float) for k in ("zh", "zl", "z2", "z3", "z4", "z5", "z6", "z7") if k in z.files)
+    M, nodes = meta["M"], meta["nodes"]
+    K = len(nodes)
+    n = meta["D"] - 2.0
+    w = 2 * np.pi / y[-1]
+    fields = []
+    for i, x in enumerate(nodes):
+        o = 2 * M + 3 * M * i
+        fields.append((x,) + tuple(y[o + j * M:o + (j + 1) * M] for j in range(3)))
+    return dict(M=M, n=n, w=w, p1=y[:M], c0=y[M:2 * M], nodes=fields, mh=y[2 * M + 3 * M * K:2 * M + 3 * M * K + M],
+                D=meta["D"])
+
+
+def xderivs(st, mutate=""):
+    """p_x, m_x, c_x and B at each node, from the x-equations (which hold on a solution) and the slaved B:
+       x c_x/c = (n-1)(1/B - 1);  (x - c) p_x = -w p_th + c_x p - c p/x + n c (p+m)/(2x);
+       (x + c) m_x = -w m_th - c_x m + c m/x - n c (p+m)/(2x)"""
+    M, n, w = st["M"], st["n"], st["w"]
+    De, Do = dfold(M), dfold_odd(M)
+    out = []
+    sg = -1.0 if mutate == "xder" else 1.0
+    for (x, p, m, c) in st["nodes"]:
+        q = ((x - c) * p * p + (x + c) * m * m) / x
+        A = w * De - np.diag(n - 1 + q)
+        B = 1 + np.linalg.solve(A, q)
+        cx = c * (n - 1) * (1 / B - 1) / x
+        pt, mt = w * Do @ p, w * Do @ m
+        px = (-pt + cx * p - c * p / x + sg * n * c * (p + m) / (2 * x)) / (x - c)
+        mx = (-mt - cx * m + c * m / x - sg * n * c * (p + m) / (2 * x)) / (x + c)
+        out.append((x, p, m, c, B, px, mx, cx))
+    return out
+
+
+def lag_deriv(xs, vals, x0):
+    """derivative at x0 of the Lagrange interpolant through (xs, vals[:, k]) for each column k"""
+    xs = np.asarray(xs)
+    d = np.zeros(vals.shape[1])
+    for i in range(len(xs)):
+        li = 0.0
+        for j in range(len(xs)):
+            if j == i:
+                continue
+            term = 1.0 / (xs[i] - xs[j])
+            for k in range(len(xs)):
+                if k != i and k != j:
+                    term *= (x0 - xs[k]) / (xs[i] - xs[k])
+            li += term
+        d += li * vals[i]
+    return d
+
+
+def wnorm_row(st, mutate=""):
+    """the quantities of section 2 of the note, for one state: sizes of the fields and of their x-derivatives in the weights"""
+    n = st["n"]
+    nd = xderivs(st, mutate)
+    sq = np.sqrt(n)
+    r = {}
+    r["p1"] = np.abs(st["p1"]).max() * sq                                         # the centre datum, x -> 0 of p/x
+    r["Cp"] = max(np.abs(p).max() / x for (x, p, m, c, B, px, mx, cx) in nd) * sq        # sup |p|/x
+    r["Cm"] = max(np.abs(m).max() / x for (x, p, m, c, B, px, mx, cx) in nd) * sq
+    r["Cc"] = max(np.abs(c - st["c0"]).max() / x ** 2 for (x, p, m, c, B, px, mx, cx) in nd) * n   # sup |c - c0|/x^2
+    r["dCp"] = max(np.abs(px - p / x).max() for (x, p, m, c, B, px, mx, cx) in nd) * sq * n      # sup |x d_x(p/x)| n^(3/2)
+    r["dCm"] = max(np.abs(mx - m / x).max() for (x, p, m, c, B, px, mx, cx) in nd) * sq * n
+    # horizon side: R = (1 - x^2) |x f_x| / (n |f|_inf), at the last node, f = p, m
+    x, p, m, c, B, px, mx, cx = nd[-1]
+    r["Hp"] = (1 - x * x) * np.abs(x * px).max() / np.abs(p).max()                # = n * R: O(1) means no fast part
+    r["Hm"] = (1 - x * x) * np.abs(x * mx).max() / np.abs(m).max()
+    r["mh"] = np.abs(st["mh"]).max() * sq
+    # the same on the last node's p, in the weight of the singular exponent: ln of sup |p| x^(n-1)  (the wrong weight)
+    r["wrong_ln"] = float(max(np.log(np.abs(p).max()) + (n - 1) * np.log(x) for (x, p, m, c, B, px, mx, cx) in nd))
+    if mutate == "weightC":
+        r["Cp_ln"] = r["wrong_ln"] + 0.5 * np.log(n)                    # the weight x^(n-1) in place of 1/x
+    return r, nd
+
+
+def chk_xder(sts):
+    """the x-equations' derivatives against the derivative of the degree-4 interpolant through the five nodes, at x = 0.5"""
+    worst = 0.0
+    for st in sts:
+        nd = xderivs(st, MUT)
+        xs = [t[0] for t in nd]
+        if len(xs) != 5:
+            continue
+        for k, (nm, ix) in enumerate((("p", 5), ("m", 6))):
+            vals = np.array([t[ix - 4] for t in nd])                 # p or m at the nodes
+            d_int = lag_deriv(xs, vals, 0.5)
+            d_ode = nd[2][ix]
+            worst = max(worst, np.abs(d_int - d_ode).max() / np.abs(d_ode).max())
+    check("xder: p_x, m_x from the x-equations = derivative of the interpolant through the nodes at x = 0.5 (rel 3e-2)",
+          worst < 3e-2, "worst relative difference %.2e over %d states" % (worst, len(sts)))
+
+
+def chk_centre_state(sts):
+    """p/x at the first node against the centre datum p1: the regular series p = x p1 + O(x^2)"""
+    worst = 0.0
+    for st in sts:
+        x, p, m, c = st["nodes"][0]
+        worst = max(worst, np.abs(p / x - st["p1"]).max() / np.abs(st["p1"]).max())
+    check("centre_state: p(0.3)/0.3 = p1 to the regular series' x^2 term (rel 0.1)", worst < 0.1, "worst %.2e over %d states" % (worst, len(sts)))
+
+
+def chk_weights(sts, fc_in=None, fc_out=None):
+    rows = [wnorm_row(st, MUT)[0] for st in sts]
+    ns = np.array([st["n"] for st in sts])
+    Ds = [st["D"] for st in sts]
+    keys = ["p1", "Cp", "Cm", "Cc", "dCp", "dCm", "Hp", "Hm", "mh"]
+    print("\n  weighted sizes (x sqrt(n) for p, m; x n for c; Hp, Hm are (1-x^2)|x f_x|/|f| at the last node):")
+    print("  " + "D".rjust(8) + "".join(k.rjust(10) for k in keys))
+    for D, r in zip(Ds, rows):
+        print("  " + ("%g" % D).rjust(8) + "".join(("%.4f" % r[k]).rjust(10) for k in keys))
+    ok = True
+    spread = {}
+    for k in keys:
+        if MUT == "weightC" and k == "Cp":
+            lv = np.array([r["Cp_ln"] for r in rows])
+        else:
+            lv = np.log(np.array([r[k] for r in rows]))
+        spread[k] = float(np.expm1(min(lv.max() - lv.min(), 700.0)))
+    # flatness: sizes times the power of n of the claim must not drift by more than 25% over D 250 .. 32000
+    flat = all(spread[k] < 0.25 for k in keys)
+    check("weights: sup |p|/x, |m|/x, |c - c0|/x^2, |x d_x(p/x)| and (1 - x^2)|x f_x|/|f| are flat after the n-power (n^(3/2) for the x-derivative; spread < 25%)",
+          flat, "spreads " + ", ".join("%s %.1e" % (k, spread[k]) for k in keys))
+    # the wrong weight, x^(n-1): ln sup |p| x^(n-1) must drift by far more than the flat quantities
+    lw = np.array([r["wrong_ln"] for r in rows])
+    wrong_flat = (lw.max() - lw.min()) < 1.0
+    check("weights, control: the weight x^(n-1) (the singular exponent) is NOT flat: ln sup |p| x^(n-1) drifts",
+          not wrong_flat, "ln sup = " + ", ".join("%.1f" % v for v in lw) + " at D " + ", ".join("%g" % d for d in Ds))
+    # planted: the singular mode x^(1-n) has an infinite weighted norm at the centre, the regular x p1 a finite one;
+    # the fast mode E = ((1-z)/z)^(n/2) is exactly 1 in the horizon weight
+    n = ns[0]
+    xs = np.array([1e-1, 1e-2, 1e-3])
+    sing = (-n) * np.log(xs)                                         # ln of |x^(1-n)|/x
+    reg = np.abs(xs * 1.0) / xs
+    lnE = lambda x: 0.5 * n * (np.log1p(-x * x) - 2 * np.log(x))
+    xE = 0.7
+    dlnE = (lnE(xE * (1 + 1e-6)) - lnE(xE * (1 - 1e-6))) / (2e-6)       # x d_x ln E
+    Hpl = (1 - xE * xE) * abs(dlnE) / n
+    check("planted: x^(1-n)/x grows toward the centre, x p1/x does not; (1-x^2)|x E_x|/(n E) = 1 for the fast mode",
+          sing[2] > sing[0] + 100 and abs(reg[2] - reg[0]) < 1e-12 and abs(Hpl - 1.0) < 1e-5,
+          "ln singular at x = 0.1, 0.01, 0.001: %.0f, %.0f, %.0f; regular %.1f; fast-mode ratio %.8f" % (sing[0], sing[1], sing[2], reg[0], Hpl))
+    # forecast
+    if fc_out:
+        lastn = float(os.environ.get("FC_N", "31998"))
+        fc = {}
+        for k in keys:
+            v = np.array([r[k] for r in rows])
+            b, a = np.polyfit(np.log(ns), np.log(v), 1)
+            fc[k] = float(np.exp(a + b * np.log(lastn)))
+        json.dump(dict(n=lastn, forecast=fc, fit_from=Ds), open(fc_out, "w"), indent=1)
+        print("  forecast written to", fc_out, json.dumps(fc))
+    if fc_in:
+        fc = json.load(open(fc_in))
+        r = rows[-1]
+        errs = {k: r[k] / fc["forecast"][k] - 1 for k in keys}
+        check("forecast: D %g from the three smaller D, each quantity within 10%%" % Ds[-1],
+              max(abs(e) for e in errs.values()) < 0.10, ", ".join("%s %+.1e" % (k, e) for k, e in errs.items()))
+
+
+def chk_memory():
+    """bytes per arb entry at a given precision, measured in a fresh process, and a dense n x n inverse's memory"""
+    import subprocess
+    code = ("import sys\nfrom flint import arb, arb_mat, ctx\nbits=int(sys.argv[1]); n=int(sys.argv[2]); ctx.prec=bits\n"
+            "r=lambda: int(open('/proc/self/statm').read().split()[1])*4096\nx=arb(1)/arb(3)\n"
+            "vals=[x*(i+1)/(j+2) for i in range(n) for j in range(n)]\nr0=r()\nA=arb_mat(n,n,vals)\nprint((r()-r0)/n/n)\n")
+    res = {}
+    for bits in (128, 256, 512):
+        out = subprocess.run([sys.executable, "-I", "-c", code, str(bits), "400"], capture_output=True, text=True).stdout
+        res[bits] = float(out.strip())
+    model = lambda bits: 48 + (0 if bits <= 128 else 8 * (-(-bits // 64)) + 16)
+    ok = all(abs(res[b] - model(b)) / model(b) < 0.25 for b in res)
+    check("memory: bytes per arb entry = 48 + 8 ceil(bits/64) + 16 above 128 bits (model within 25% of a fresh-process measure)",
+          ok, "; ".join("%d bits: %.0f (model %d)" % (b, res[b], model(b)) for b in sorted(res)))
+    return model
+
+
+def part_map():
+    pat = OPT.get("states", os.path.expanduser("~/states/release_ls_h*_D*.0000.npz"))
+    Ds = [float(d) for d in OPT.get("Ds", "250,1000,4000,32000").split(",")]
+    files = []
+    for D in Ds:
+        g = [f for f in glob.glob(pat) if abs(float(f.split("_D")[1].split(".0000")[0]) - D) < 1e-9]
+        if not g:
+            print("no state for D", D)
+            return 1
+        files.append(g[0])
+    sts = [read_state(f) for f in files]
+    chk_xder(sts)
+    chk_centre_state(sts)
+    chk_weights(sts, fc_in=OPT.get("forecast_in"), fc_out=OPT.get("forecast_out"))
+    model = chk_memory()
+    print("\n%d checks, %d failed%s" % (len(ROWS), len(FAILS), (": " + ", ".join(FAILS)) if FAILS else ""))
+    return 1 if FAILS else 0
+
+
 def main():
     chk_matrix()
     chk_symbolic()
@@ -797,4 +1013,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(part_map() if OPT.get("part") == "map" else main())
