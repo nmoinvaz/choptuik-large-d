@@ -32,6 +32,8 @@ MODES
                                              k <= 10, X_1..X_9, tau, c_S symbols
     python3 route3_rest.py K J [--out=F]     the tables of amp_flint_par (phys fit, 640 bits) through order K at J terms: B8, B8s, B9
                                              at every nu = 3..K, the table of C^rest_nu, the growth readings
+    python3 route3_rest.py --diag F DUMP     where the bound loses: the peak of |x_m|/t against its late value, rho-bar against rho_J
+    python3 route3_rest.py --units F DUMP    the true sup and C^rest in the units of section 10.8 (over nu X-bar^late), DUMP a route3_split --dump
     python3 route3_rest.py --growth F        the growth of C^rest_nu from the X_m of a --out file and, for nu > K, from the
                                              hypothesis X_m <= theta^(m-1), theta = 1/3 (a stated assumption, not a result)
 
@@ -435,9 +437,9 @@ def run_tables(K, J, out):
     print("\nB9 (rule 3) at the first tuned order (nu, nu)")
     vz = {m: mp.mpf(0) for m in X}
     rows, rec = [], {"K": K, "J": J, "X": {str(m): str(X[m]) for m in X}, "Sigma": {str(m): str(Sg[m]) for m in Sg}, "nu": {}}
-    print("| ν | j0 | ρ̄_ν | Λ_ν | C^rest (a priori vs, ρ̄) | C^rest (Σ table, ρ̄) | no ρ̄, a priori vs | worst actual/C^rest at j | worst actual/Λ | "
+    print("| ν | j0 | ρ̄_ν | Λ_ν | C^rest (a priori vs, ρ̄) | C^rest (Σ table, ρ̄) | no ρ̄, a priori vs | worst actual/C^rest at j | worst actual/Λ | worst actual/(\\|ρ_{j+1}\\|Λ/j²) | "
           "true sup j²\\|ΔR/K\\|, j ≥ j0 | over [J/2, J) |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for nu in range(3, K + 1, 2):
         j0 = max(KAPPA * nu, J0)
         rb = arbs(Cn.ratio(nu, j0))
@@ -460,7 +462,7 @@ def run_tables(K, J, out):
             for j in (j0 + 3, j0 + 50, j0 + 100, J // 2, J - 2):
                 rest[j] = rest[j] + acb(float(3 * bound[j]))
         worst, jw = mp.mpf(0), 0
-        wl = mp.mpf(0)
+        wl, ws = mp.mpf(0), mp.mpf(0)
         viol = 0
         for j in range(j0, J):
             a = abs(bi(rest[j]))
@@ -468,19 +470,20 @@ def run_tables(K, J, out):
             if q > worst:
                 worst, jw = q, j
             wl = max(wl, a * j ** 2 / Lam)
+            ws = max(ws, a * j ** 2 / (tt[j + 1] / abs(bi(T[j + 1])) * Lam))
             if q > 1 + mp.mpf("1e-30") + 8 * RT.rad_mp(rest[j]) / bound[j]:
                 viol += 1
         ys, invK, errs = A.R_seq(nu, nu)
         tot = {j: abs((ys[j - 1] - ys[j - 2]) * invK) * j * j for j in range(2, J)}
         sup_all = max(tot[j] for j in range(j0, J))
         sup_late = max(tot[j] for j in range(J // 2 + 1, J))
-        good = viol == 0
+        good = viol == 0 and ws <= 1 + mp.mpf("1e-30")
         ok &= good
         rows.append((nu, Crest, Crest_t, rb * 0 + Lam))
         rec["nu"][str(nu)] = {"rho_bar": str(rb), "Lam": str(Lam), "C": str(Crest), "C_table": str(Crest_t), "worst": str(worst),
                               "sup_all": str(sup_all), "sup_late": str(sup_late)}
         print(f"| {nu} | {j0} | {mp.nstr(rb, 4)} | {mp.nstr(Lam, 5)} | {mp.nstr(Crest, 5)} | {mp.nstr(Crest_t, 5)} | {mp.nstr(Lam, 5)} | "
-              f"{mp.nstr(worst, 4)} ({jw}) | {mp.nstr(wl, 4)} | {mp.nstr(sup_all, 4)} | {mp.nstr(sup_late, 4)} |"
+              f"{mp.nstr(worst, 4)} ({jw}) | {mp.nstr(wl, 4)} | {mp.nstr(ws, 4)} | {mp.nstr(sup_all, 4)} | {mp.nstr(sup_late, 4)} |"
               f"{'' if good else '  VIOLATIONS: ' + str(viol)}", flush=True)
     print(f"B9 {'holds' if ok else 'FAILS'} [{time.time() - t0:.0f} s]")
     # ---- rule 5: growth
@@ -553,7 +556,59 @@ def run_growth(path):
     return True
 
 
+def run_units(path, dump):
+    """C^rest_nu and the true sup of j^2 |DR_j / K_nu| over [J/2, J) in the units of section 10.7/10.8: divided by nu and by the
+    late envelope X-bar^late_{nu-2} (max over [J/2, J] of |x_l| / |T^{nu-2}_l|) of a route3_split.py --dump=F file"""
+    mp.mp.dps = 30
+    rec = json.load(open(path))
+    xl = json.load(open(dump))
+    print("| ν | X̄^late_{ν−2} | true sup over [J/2, J) / (ν X̄^late) | C^rest / (ν X̄^late) | C^rest / true sup (all j ≥ j0) |\n|---|---|---|---|---|")
+    for nu in range(5, rec["K"] + 1, 2):
+        r = rec["nu"][str(nu)]
+        xlate = mp.mpf(xl[str(nu)]["xlate"])
+        late = mp.mpf(r["sup_late"]) / (nu * xlate)
+        cr = mp.mpf(r["C"]) / (nu * xlate)
+        print(f"| {nu} | {mp.nstr(xlate, 4)} | {mp.nstr(late, 4)} | {mp.nstr(cr, 4)} | {mp.nstr(mp.mpf(r['C']) / mp.mpf(r['sup_all']), 4)} |")
+    return True
+
+
+def run_diag(path, dump):
+    """where the bound loses (rule 5): the peak X_m against the late amplitude of x_m, and rho-bar against rho at j = J, from a
+    route3_split --dump=F file (x_{nu-2} at every l) and the --out file of the table run"""
+    import route3_tuned as RT
+    mp.mp.dps = 40
+    rec = json.load(open(path))
+    d = json.load(open(dump))
+    J = d["J"]
+    w = acb(arb(mp.nstr(2 * mp.pi / mp.mpf("1.64389375"), 45)))
+    ctx.prec = 200
+    cx = lambda q: mp.mpc(mp.mpf(q[0]), mp.mpf(q[1]))
+    T1 = [abs(AFto(z)) for z in RT.kummer(1, w, J + 2)]
+    print("| ν | m = ν−2 | X_m (peak of \\|x\\|/t) | late \\|x_J\\|/t_J | X_m / late | ρ̄_ν | \\|ρ_J\\| | ρ̄_ν / \\|ρ_J\\| |\n|---|---|---|---|---|---|---|---|")
+    for nu in range(5, rec["K"] + 1, 2):
+        X = [cx(q) for q in d[str(nu)]["X"]]
+        pk = max(abs(X[l]) / T1[l] for l in range(J + 1))
+        late = abs(X[J]) / T1[J]
+        Tn = RT.kummer(nu, w, J + 2)
+        rho = T1[J] / abs(AFto(Tn[J]))
+        rb = mp.mpf(rec["nu"][str(nu)]["rho_bar"])
+        print(f"| {nu} | {nu - 2} | {mp.nstr(pk, 4)} | {mp.nstr(late, 4)} | {mp.nstr(pk / late, 4)} | {mp.nstr(rb, 4)} | "
+              f"{mp.nstr(rho, 4)} | {mp.nstr(rb / rho, 4)} |")
+    return True
+
+
+def AFto(z):
+    import route3_tuned as RT
+    return RT.AF.to_mp(z)
+
+
 def main():
+    if "--diag" in sys.argv:
+        a = [x for x in sys.argv[1:] if not x.startswith("--")]
+        return run_diag(a[0], a[1])
+    if "--units" in sys.argv:
+        a = [x for x in sys.argv[1:] if not x.startswith("--")]
+        return run_units(a[0], a[1])
     if "--consts" in sys.argv:
         return run_consts()
     if "--symbolic" in sys.argv:
