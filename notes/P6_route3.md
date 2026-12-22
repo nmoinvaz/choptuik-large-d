@@ -1258,9 +1258,9 @@ convolution lemma closes under iteration, and every lapse obeys |g^(k)_i| ≤ G_
 t_{i−1}/i with G_k a polynomial in the X_m (B8). The power of i is the 1/(2i) of `pass_even`. No term of Ss_j or
 Sd_{j+1} fails to fit. Two choices decide the quality of the constants, not the truth of the lemma: the i = 1 term of a
 lapse is bounded apart (|g_1| ≤ γ_k, without the factor τ = 2 + t₁ of the convolution lemma), and the bound of s keeps
-the X part and the Ss part apart. B9 then bounds the rest. The induction of §10.9.4 closes with no hypothesis but the
-exact vanishing of the tuned multipliers (10.10.4). The constant of part (b) is a different matter, and it depends on
-the unit (10.10.5):
+the X part and the Ss part apart. B9 then bounds the rest. The induction of §10.9.4 then closes with no hypothesis on
+the inputs' late orders. It uses the model, real ω and the exact vanishing of the tuned multipliers (10.10.4). The
+constant of part (b) is a different matter, and it depends on the unit (10.10.5):
 
 - in absolute units C^rest_ν falls with ν (e^{−4.3ν} over ν = 3 to 11), and without the weight ρ̄_ν it falls like
   0.85^ν;
@@ -1478,9 +1478,9 @@ order closes.
 
 #### 10.10.5 Part (b): how C^rest_ν depends on ν
 
-**Forecast** (`~/out361e/forecast.md`, before the runs): C^rest_ν falls with ν, without growth, since G_k ~ ε*^{−k} with
-a pole at ε* ≈ 1.3 to 1.5 and X_m falling by about 0.1 per step. It does fall. It does not fall as forecast in size: see
-the score at the end of this section.
+**Forecast** (`forecast.md` of folder I361-sprite, written before the runs): C^rest_ν falls with ν, without growth,
+since G_k ~ ε*^{−k} with a pole at ε* ≈ 1.3 to 1.5 and X_m falling by about 0.1 per step. It does fall. It does not fall
+as forecast in size: see the score at the end of this section.
 
 **Absolute units** (the table of 10.10.3): C^rest_ν = 2.44×10⁻³, 1.97×10⁻⁶, 2.76×10⁻¹⁰, 3.55×10⁻¹⁴, 4.47×10⁻¹⁸ at ν = 3
 to 11. The least-squares slope of ln C on ν is −4.29, so C ~ e^{−4.3ν}; the route affords e^{+0.736ν}. The weight alone
@@ -1524,9 +1524,8 @@ units and exceeds the route's e^{0.736ν} by e^{2.5ν}. The loss is measured (`-
   |ρ_J|, and ρ̄_ν/|ρ_J| grows by about 25 per step. The sharper form |ρ_{j+1}|Λ_ν/j² (checked, last ratio column of
   10.10.3) removes this, and the last column above shows what is left: still growing, ×23, ×29, ×33 per step, e^{1.7ν}.
 - **The peak X_m for every l.** B3 and Lemma C bound |x_{m,l}| by X_m t_l at all l, with X_m the peak of |x_{m,l}|/t_l,
-  at l = 3 to
-  6. The late amplitude is lower by 3.3 to 468, and the ratio grows by about 5 per step. The i = 2 terms, which carry
-     the 1/j² size, read x_{m,j−1}, which is late. So they are overestimated by this ratio.
+  at l = 3 to 6. The late amplitude is lower by 3.3 to 468, and the ratio grows by about 5 per step. The i = 2 terms,
+  which carry the 1/j² size, read x_{m,j−1}, which is late, so this ratio overestimates them.
 - **B8 and the dominant channel.** Λ_ν is dominated by k = ν − 1 with the input x_1 (X_1 = 1), so by G_{ν−1}. The real
   lapse is below its bound G_k t_{i−1}/i by factors 0.57, 0.20, 0.047, 0.0086 and 0.0013 at k = 2 to 10. This loss grows
   with k and makes the absolute C^rest conservative. It is not measured separately in the units comparison.
@@ -1553,13 +1552,11 @@ O(j⁻²) parts of C₂; the later orders; ω other than the physical one (the c
 10; `--consts` takes no other ω); the first tuned order only; a proof of X_m ≤ 3^{1−m}; Lemma C beyond n = 3000 (it is
 proved in D_entire.md §6.3, and rechecked here).
 
-Discrepancies. (1) §10.9.6 item 1 says (B) needs "the log-convexity grouping of B5 for products of r ≥ 3 factors". It
+Discrepancies. (1) §10.9.6 item 1 said (B) needs "the log-convexity grouping of B5 for products of r ≥ 3 factors". It
 does not: the lapse is a convolution of two sequences, and the nested lapses are convolutions of lapses with e, so
 iterating Lemma C closes it. The grouping of B5 is needed only for the final sums over i (Θ, B_a, B_b), which have two
 factors. (2) The hand limit of V′ and V in my first rules was t₁/2; the check showed t₁/2 + 1 (10.10.2). Nothing in the
-notes was wrong there. (3) §10.9.6 item 2 reads §10.8's bounded 2.6 to 3.2×10⁻⁶ as an indication that a ν-uniform bound
-is within reach. In the units it is quoted in, the B9 bound is not uniform (10.10.5): it is the true increments that
-are.
+notes was wrong there.
 
 #### Reproduce
 
