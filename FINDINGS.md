@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 474 result · 71 negative · 98 correction · 7 retraction · 42 superseded
+58 discovery · 475 result · 71 negative · 98 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f834"></a>F834 | 2026-12-22 | gamma(3.00696875) = 0.1053158884 ± 3.2e-9 on the stretched grid (the change from M' 256 to 320), the lowest D read with an error bar. The value predicted from D >= 3.0076 and committed before the reading, 0.1053158898 ± 2.5e-8 (spread over 24 fit choices), misses by 1.4e-9. All 14 such predictions so far held. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1207](https://github.com/nmoinvaz/choptuik-large-d/issues/1207) |
 | <a id="f833"></a>F833 | 2026-12-22 | Theorem B(3)'s last two held inputs, in double precision. f1 is 502 at M = 3 against 486 at M = 1 at equal distance from Z_max, but B5(1)'s method has no solution at the Z_b that B(3) needs (root 2 to 5). B8's (H8)(ii) floor is ln n = 65 at M = 3, 44 at M = 1 (scaled by h_S, a conjecture), and falls with delta_ref. ln n_0(3) is 43 to 73, 1.3 to 2.0 times M = 1's. | numerical evidence | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f830"></a>F830 | 2026-12-22 | B7's margin at M = 3, measured in double precision, is 11.0 against 11.3 at M = 1 (held: 12.74), on a box tilted along J's singular directions; a cube of 1e-9 is outside the linear model. ln n_0(3) falls to 66.1 (reading r) and 42.7 (inv), from 67.5 and 44.0. M = 5: 157.3 and 59.7, box untested. B8's constants and f_1 are held at M = 1's values. | numerical evidence | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f828"></a>F828 | 2026-12-22 | gamma at large D from form S's stored states, 15 readings at D 250-4000: 1/gamma = 2 + 3.0324521676/n - 34.3813/n^2 + ..., n = D - 2, and the free limit lies within 1e-22 of 2 (four fits agree to 2.6e-23). So gamma(infinity) = 1/2 to about 3e-23, a spread over fits in powers of 1/n; a log(n)/n^2 term is below 1e-14. The 10 tabled forecasts held; a first one at D 2000 missed, at 1.2 bars. | numerical evidence | gamma | [#1323](https://github.com/nmoinvaz/choptuik-large-d/issues/1323) |
