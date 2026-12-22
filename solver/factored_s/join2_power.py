@@ -1,21 +1,25 @@
 """Where the n^-3 of the two-series join comes from (#1128, notes/FACTORED_FORM_S.md section 14).
 
-Stages (each writes its own output; the later ones read the earlier ones):
-  dump   : form the raw Jacobian J of join2_mp's M = 3 join (a = 0, the band kept) and the band's part Jb at a stored solution
-           (a json of join2_band.py's sweep or fine scan), at x_l = 1/sqrt 2 (E = 1); writes one json per point.
+join2_power.csv has the columns kind, id, D, value (D is a label where it is not a number). Each stage rewrites its own kinds and keeps
+the others. Stages, in the order they are run (JAC is the dump's folder, a raw output):
 
-    python3 join2_power.py dump --out=DIR [--xl=0.7071067811865475244] [--procs=4] FILE.json ...
-  schur  : the 4 x 4 Schur complement S(n) of the hp-scaled J onto fixed small directions, in the harmonic basis (section 14.2);
-           writes kind S rows of the CSV for every dumped point.
-
-    python3 join2_power.py schur --jac=DIR --csv=join2_power.csv
-  zeros  : the zeros in k of det L_k at each dumped solution (section 14.3); kind zero rows.
-
-    python3 join2_power.py zeros --jac=DIR --csv=join2_power.csv
-  homotopy : Newton homotopy F(z) = (1 - s) F(z0) of the M = 5 join, pseudo-arclength in (y, s) (y hp's scaled unknowns), from the
-           stored M = 3 solution embedded at M = 5; a turning point of s is recorded with the null vector of J there.
-
-    python3 join2_power.py homotopy --M=5 --from=M3SOLUTION.json --out=PREFIX [--D=50] [--xl=0.7] [--K=300] [--h0=1e-2]
+  dump   : J and the band's part Jb of join2_mp's M = 3 join (a = 0) at each stored solution (a json of join2_band.py's sweep or fine
+           scan) at x_l = 1/sqrt 2 (E = 1); one json per D.            --out=JAC [--procs=4] FILE.json ...
+  schur  : the 4 x 4 Schur complement S of the hp-scaled J on fixed harmonic test vectors (14.2).      --jac=JAC --csv=
+           kinds S (id "row|column"), sigmaJ, sigmaS (id 1..4, the least first), sigmaLL, detcheck
+  zeros  : the zeros in k of det L_k, L_k = omega D_o + diag(k alpha_i - beta_i) (14.3).   --jac=JAC --csv=      kind zero
+  fit    : the phase row's powers, the pole test and the residue exponents of the U rows, the singular values' scalings, the assembled
+           S against sigma_min (14.2, 14.4).   --csv=      kinds pfit_phase, pole_fit, assemble, pole_test, pole_exp, sv_scaling
+  phase  : the local frequency of ln sigma_min n^3 in three windows against pi - 2 Im k_+/n (14.3).     --csv=     kinds nu_fit, nu_der
+  band   : the singular values of the band's U block and the overlap of its first left vector with L_k0's null vector (14.2).
+           --jac=JAC --csv=         kinds bandU, bandU_pfit, bandU_nu
+  sym    : sympy checks of det L_k's zeros at constant alpha, beta, of D_o and of the block determinant.
+  homotopy : F(z) = (1 - s) F(z0) of the M = 5 join by pseudo-arclength in (y, s), y hp's scaled unknowns, from the stored M = 3
+           solution embedded at M = 5; each turning point of s is recorded (a cubic Hermite estimate of its s, sigma_min of R J C and
+           the null vector).   --M=5 --from=M3SOLUTION.json --out=PREFIX [--D=] [--xl=0.7] [--K=300] [--h0=1e-2] [--resume=CKPT]
+  jy     : sigma(R J C) and the null vector at the point of a checkpoint.     --D= --ckpt= --out=
+  --selftest [--mutate=rows|scale_power|planted_power|pole_sign|kappa_sign|fold]: exit 0; each mutation exits 1.
+  Mutations of the stages: fit --mutate=pole_shift, phase --mutate=kappa_sign, band --mutate=band_vec|kappa_sign, sym --mutate=sym_wrong.
 """
 import concurrent.futures as cf
 import csv
@@ -635,19 +639,31 @@ def follow(eval_, L, y, s, tau, h, step0, y0, F0, tolc, o, log, out, final, jm):
                 log("STALLED: h below 1e-12 at s = %s" % mp.nstr(jm.to_mp(s), 15))
                 break
             continue
+        s_prev = s
         y, s = x[:L], x[L]
         step += 1
         G, Jy = eval_(y)
         tnew = tangent(Jy, tau)
         turning = bool(tnew[L] * ds_prev < 0)
+        s_fold = None
+        if turning:
+            # the cubic Hermite interpolant of s along the last step (values and tangent components at both ends): its extremum
+            hh = float(h)
+            f0, f1, d0, d1 = float(s_prev), float(s), float(ds_prev), float(tnew[L])
+            hv = lambda u: ((2 * u ** 3 - 3 * u ** 2 + 1) * f0 + (u ** 3 - 2 * u ** 2 + u) * hh * d0 + (-2 * u ** 3 + 3 * u ** 2) * f1
+                            + (u ** 3 - u ** 2) * hh * d1)
+            us = [i / 4000 for i in range(4001)]
+            vals = [hv(u) for u in us]
+            s_fold = max(vals) if d0 > 0 else min(vals)
         rec = dict(step=step, s=mp.nstr(jm.to_mp(s), 20), arc=float(h), its=its, ds=float(tnew[L]), ymax=float(jm.maxabs(y)),
                    H=float(nH), seconds=time.time() - t00)
         if turning:
             S, Vt, U = jm.svd(Jy)
+            rec["s_fold"] = s_fold
             rec["sigma_min_Jy"] = mp.nstr(S[L - 1], 8)
             rec["null_vec"] = [mp.nstr(Vt[L - 1, j], 6) for j in range(L)]
             events.append(rec)
-            log("  TURNING POINT of s at s = %s: sigma_min(J_y) %s" % (rec["s"], rec["sigma_min_Jy"]))
+            log("  TURNING POINT of s at s = %s (cubic Hermite estimate of the fold %.6f): sigma_min(J_y) %s" % (rec["s"], s_fold, rec["sigma_min_Jy"]))
         log("step %d: s %s  h %.2e  ds %.3e  max|y| %.3e  its %d  |H| %.1e  %.0f s" % (
             step, rec["s"], float(h), float(tnew[L]), rec["ymax"], its, float(nH), rec["seconds"]))
         tau_prev, h_prev = tau, h
@@ -827,13 +843,36 @@ def selftest(mut):
     s_expect = [1 - 0.5 / float(F0[0]), 1 - 4.5 / float(F0[0])]
     if mut == "fold":
         s_expect[1] = s_expect[0]
-    got = [float(mpfr(r["s"])) for r in ev]
+    got = [r["s_fold"] for r in ev]
     root = float(res) if res is not None else float("nan")
     print("6 toy continuation: turning points of s %s (exact %s), final root %.10f (the real root of y^3 - 3y + 5/2: %.10f)" % (
         ["%.8f" % g for g in got], ["%.8f" % g for g in s_expect], root, float(np.roots([1, 0, -3, 2.5]).real.min())))
-    ok &= len(got) == 2 and all(abs(a - b) < 1e-3 for a, b in zip(got, s_expect)) and abs(root - float(np.roots([1, 0, -3, 2.5]).real.min())) < 1e-12
+    ok &= len(got) == 2 and all(abs(a - b) < 1e-4 for a, b in zip(got, s_expect)) and abs(root - float(np.roots([1, 0, -3, 2.5]).real.min())) < 1e-12
     print("selftest: %s mutate=%s" % ("PASS" if ok else "FAIL", mut or "none"))
     return 0 if ok else 1
+
+
+def jy_spectrum(o):
+    """sigma(R J C) and the right singular vector of the smallest, at the point y of a homotopy checkpoint (--ckpt) of the M = 5 join
+    at --D (the homotopy's own x_l, ks and K): the null vector of a fold is read here"""
+    import join2_band as jb
+    import join2_mp as jm
+    jm.setprec(int(o.get("bits", 420)))
+    M, D = int(o.get("M", 5)), float(o["D"])
+    r = json.load(open(o["ckpt"]))
+    Jn = jm.Join(D, M, xl=o.get("xl", "0.7"), ks=jb.order_ks(D), K=int(o.get("K", 300)), a=0)
+    y = np.array([mpfr(x) for x in r["y"]], dtype=object)
+    R, C = jm.scale_vectors(Jn.n, M)
+    F, J = Jn.rows(jm.from_scaled(y, Jn.n, M))
+    L = 3 * M + 1
+    Jy = np.array([[R[i] * J[i, j] * C[j] for j in range(L)] for i in range(L)], dtype=object)
+    S, Vt, U = jm.svd(Jy)
+    names = ["p1_%d" % i for i in range(M)] + ["c0_%d" % i for i in range(M)] + ["mh_%d" % i for i in range(M)] + ["Delta"]
+    print("step %s, s = %s" % (r["step"], r["s"][:12]))
+    print("singular values of R J C: " + " ".join(mp.nstr(x, 4) for x in S))
+    v = [Vt[L - 1, j] for j in range(L)]
+    print("right singular vector of the smallest: " + " ".join("%s %s" % (names[j], mp.nstr(v[j], 4)) for j in range(L)))
+    json.dump(dict(step=r["step"], s=r["s"], sigma=[mp.nstr(x, 8) for x in S], null=[mp.nstr(x, 8) for x in v], names=names), open(o["out"], "w"))
 
 
 def main():
@@ -845,6 +884,8 @@ def main():
         dump(o, pos[1:])
     elif cmd == "sym":
         sys.exit(sym_stage(o))
+    elif cmd == "jy":
+        jy_spectrum(o)
     elif cmd == "band":
         sys.exit(band_stage(o))
     elif cmd == "phase":
