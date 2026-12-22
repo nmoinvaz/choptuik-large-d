@@ -62,6 +62,8 @@ import time
 import mpmath as mp
 from flint import acb, acb_poly, arb, ctx
 
+from outward import lo_str, up_str
+
 MUT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
 KAPPA, J0, L0 = 2, 10, 60
 THETA_X = mp.mpf(1) / 3 if MUT != "theta" else mp.mpf(1) / 10      # the stated hypothesis of --growth
@@ -74,6 +76,13 @@ def ub(z):
 
 def maxub(zs):
     return max(zs, key=ub)
+
+
+def arbl(x):
+    """an arb as an mp number, its lower end (rounded down at DIG digits), for a quantity that is divided by"""
+    u = x.lower()
+    m, e = u.mid().man_exp()
+    return mp.ldexp(mp.mpf(int(m)), int(e)) * (1 - mp.power(10, -DIG + 2))
 
 
 def arbs(x):
@@ -255,7 +264,7 @@ class Consts:
 def show(C, c):
     print("constants (upper ends, 128-bit arb; w = 2 pi / 1.64389375):")
     for k in ("t1", "tau", "r1", "cbar", "c_S", "B_a", "B_b", "Theta_s", "Theta_v", "Theta_d"):
-        print(f"  {k:8s} = {mp.nstr(arbs(c[k]) if k != 'w' else 0, 8)}")
+        print(f"  {k:8s} = {up_str(c[k], 8) if k != 'r1' else lo_str(c[k], 8) + ' (lower end)'}")
 
 
 # ---------------------------------------------------------------------- the recursions for G, gamma, Y
@@ -357,6 +366,7 @@ def run_tables(K, J, out):
     Cn = Consts()
     c_arb = Cn.consts()
     c = {k: (arbs(v) if k != "w" else mp.mpf(0)) for k, v in c_arb.items() if k != "w"}
+    c["r1"] = arbl(c_arb["r1"])
     show(Cn, c_arb)
     print(f"[{time.time() - t0:.0f} s] constants")
     mp.mp.dps = 60
@@ -499,6 +509,7 @@ def run_growth(path):
     Cn = Consts()
     ca = Cn.consts()
     c = {k: (arbs(v) if k != "w" else mp.mpf(0)) for k, v in ca.items() if k != "w"}
+    c["r1"] = arbl(ca["r1"])
     c["w"] = 2 * mp.pi / mp.mpf("1.64389375")
     K = rec["K"]
     X = {int(m): mp.mpf(v) for m, v in rec["X"].items()}
