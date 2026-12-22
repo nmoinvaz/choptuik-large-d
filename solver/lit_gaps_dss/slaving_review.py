@@ -23,7 +23,7 @@ Exit 0 if every check passes, 1 if any fails.
 
 Usage: python3 slaving_review.py [--seed=1] [--fast=1] [--states=GLOB] [--mutate=NAME]
        python3 slaving_review.py --part=map [--Ds=250,1000,4000,32000] [--forecast_out=F | --forecast_in=F]  (the note's part B)
-Mutations: qmax nyq nomean strip0 signc rho centre unreduced (part A); xder weightC (--part=map). Each exits 1.
+Mutations: qmax nyq nomean strip0 signc rho centre unreduced (part A); xder weightC theta (--part=map). Each exits 1.
 """
 import glob
 import json
@@ -810,7 +810,7 @@ def read_state(f):
     for i, x in enumerate(nodes):
         o = 2 * M + 3 * M * i
         fields.append((x,) + tuple(y[o + j * M:o + (j + 1) * M] for j in range(3)))
-    return dict(M=M, n=n, w=w, p1=y[:M], c0=y[M:2 * M], nodes=fields, mh=y[2 * M + 3 * M * K:2 * M + 3 * M * K + M],
+    return dict(gain=meta.get("delta_gain"), F=meta.get("F"), fullF=meta.get("full_F"), kfreeze=meta.get("kfreeze"), M=M, n=n, w=w, p1=y[:M], c0=y[M:2 * M], nodes=fields, mh=y[2 * M + 3 * M * K:2 * M + 3 * M * K + M],
                 D=meta["D"])
 
 
@@ -976,6 +976,41 @@ def chk_memory():
     return model
 
 
+
+def theta_slope(v, odd):
+    """slope of ln|a_k| against the harmonic number k of the full period (odd fields have odd k), a least-squares fit over
+    the harmonics but the first and the last three"""
+    M = len(v)
+    full = np.concatenate([v, -v if odd else v])
+    amp = np.abs(np.fft.rfft(full))[1:M + 1] / (2 * M)
+    ks = np.arange(1, M + 1)
+    sel = (ks % 2 == (1 if odd else 0)) if MUT != "theta" else (ks % 2 == (0 if odd else 1))
+    sel &= amp > 1e-300
+    if sel.sum() < 6:
+        return float("nan")
+    return float(np.polyfit(ks[sel][1:-3], np.log(amp[sel][1:-3]), 1)[0])
+
+
+def chk_theta(sts):
+    rows = []
+    for st in sts:
+        rows.append((st["D"], st["M"], theta_slope(st["mh"], True), theta_slope(st["nodes"][2][1], True),
+                     theta_slope(st["nodes"][2][3], False), theta_slope(st["p1"], True)))
+    print("\n  theta spectra: slope of ln|a_k| per harmonic number k (mh, p at x = 0.5, c at x = 0.5, p1)")
+    for r in rows:
+        print("  D %-8g M %-3d" % r[:2] + "".join("%9.3f" % v for v in r[2:]))
+    big = [r for r in rows if r[1] == max(q[1] for q in rows)]
+    ok = len(big) >= 2 and all(np.isfinite(r[2:]).all() for r in rows)
+    spread = 0.0
+    if ok:
+        for j in (2, 3, 5):
+            v = np.array([r[j] for r in big])
+            spread = max(spread, float(np.abs(v).max() / np.abs(v).min() - 1))
+    check("theta: the slope of ln|a_k| against k of m_h, p and p1 is the same at every D with the same M (spread < 10%) and between -0.8 and -2",
+          ok and spread < 0.10 and all(-2.0 < r[j] < -0.8 for r in rows for j in (2, 3, 5)),
+          "M %d: %d states, spread %.1e; slopes of m_h %s" % (big[0][1], len(big), spread, ", ".join("%.3f" % r[2] for r in rows)))
+
+
 def part_map():
     pat = OPT.get("states", os.path.expanduser("~/states/release_ls_h*_D*.0000.npz"))
     Ds = [float(d) for d in OPT.get("Ds", "250,1000,4000,32000").split(",")]
@@ -990,6 +1025,11 @@ def part_map():
     chk_xder(sts)
     chk_centre_state(sts)
     chk_weights(sts, fc_in=OPT.get("forecast_in"), fc_out=OPT.get("forecast_out"))
+    chk_theta(sts)
+    print("\n  stored meta (informational): D, M, L = 3M(K+1)+1, kfreeze, delta_gain, F")
+    for st in sts:
+        print("  D %-8g M %-3d L %-5d kfreeze %-3s delta_gain %.3e  F %.2e  full_F %.2e" % (
+            st["D"], st["M"], 3 * st["M"] * (len(st["nodes"]) + 1) + 1, st["kfreeze"], st["gain"] or float("nan"), st["F"] or float("nan"), st["fullF"] or float("nan")))
     model = chk_memory()
     print("\n%d checks, %d failed%s" % (len(ROWS), len(FAILS), (": " + ", ".join(FAILS)) if FAILS else ""))
     return 1 if FAILS else 0
