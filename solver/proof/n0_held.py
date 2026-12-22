@@ -16,7 +16,7 @@ bound. Nothing is certified here and no certificate code is written. M is set by
                      of the original projected equations (b8m_formal.check_model_residual) with this M's profile
               dPhiR  the remainder part of delta_Phi on the inner arc |x| = n^0.3 at ln n = L (--L=45,50,...), from the
                      order-5 series in the light-cone gauge: n^1.4 max_mu |x d/dx W^R_P|, W^R_P = C^-1 (R_V + R_S - [R_c P^K])
-    python3 n0_held.py f1     --M=3 [--ustars=a,b | --Zs=a,b,c | --fracs=0.5,0.75,0.9037] [--delta=P,F,C,v] [--inner=n0_inner.json[,..]] [--out=f.json]
+    python3 n0_held.py f1     --M=3 [--ustars=a,b | --Zs=a,b,c | --fracs=0.5,0.75,0.9037] [--delta=P,F,C,v] [--nr=6 --na=9] [--inner=n0_inner.json[,..]] [--out=f.json]
               B5(1)'s super-solution method in double precision: the matrix L of b5_numeric.py (sampled coefficients, the
               eps-parts dropped) and the sampled forcing R_Phi, R_C, T_F of b5_bounds.py, x = (I - L)^-1 (F + delta)
               with data delta = the leading data of `lead` (--dscale=1) ; f1 = sum_mu x_Phi,mu / sum_mu actual x_Phi,mu
@@ -34,8 +34,12 @@ Mutations (a must-fail control per measured constant; exit 1 when `check` catche
     no_forcing  the forcing of the super-solution dropped                 (caught by the f1 bar, forcing row)
     jac4        the Phi <- P entries of L multiplied by 4                 (caught by the f1 bar: no solution)
     jac         b5_numeric's own mutation (the sampled Phi <- P entries doubled): moves Z_max (caught by the Z_max check)
+    arch_slack  the certification slack s(1) dropped from `arch`          (caught by its M = 1 check)
     rcert_scale the certified remainder R1(L) of (H8)(ii) multiplied by 10      (caught by `floor --M=1`: L_H8(1) must be 45)
 
+    python3 n0_held.py dref --M=3 --ustar=0.0024 --lead=.. --lead1=.. --outer=.. --outer1=.. --h8out=.. [--drefs=200,..] [--lever=r:72.35,inv:48.90]
+              delta_ref (B5(1)'s bound on the (H8) data) is a free choice: the floor L_H8 and the cost ln c of a larger delta_Phi
+              in the majorant's x_Phi, and ln n0 = max(lever + ln c, L_H8) for the f = f1 rows of the lever table.
     python3 n0_held.py floor --M=3 --h8out=a45.out,a50.out --lead1=lead_M1.json --lead=lead_M3.json --outer1=outer_M1.json
                               --outer=outer_M3.json [--dref=200] [--out=f.json]
               The ln n at which (H8)(ii) in the light-cone gauge holds, L_H8(M), by the scaling conjecture
@@ -70,7 +74,7 @@ CERT_D0 = 3.586e6                                      # b8m_lc_K4.log (B8_const
 CERT_DPHI_LC = {45.0: 180.1, 50.0: 114.7}
 CERT_T_PHI = 76.568                                    # the series part of delta_Phi (b8m_h8_K4_L73.89.log)
 B5_FORCING_JSON = os.path.join(HERE, "b5_bounds_k0.3_Z0.0085.json")
-KNOWN_MUT = (None, "lead_sign", "d0_scale", "h_scale", "h_cert", "no_forcing", "jac4", "rcert_scale", "jac")
+KNOWN_MUT = (None, "lead_sign", "d0_scale", "h_scale", "h_cert", "no_forcing", "jac4", "rcert_scale", "jac", "arch_slack")
 if MUT not in KNOWN_MUT:
     print(f"unknown mutation {MUT}")
     sys.exit(2)
@@ -414,8 +418,9 @@ def f1(delta):
         Zs = [zm * float(v) for v in OPTS.get("fracs", "0.5,0.75,0.9037").split(",")]
     inners = OPTS.get("inner", "").split(",") if "inner" in OPTS else []
     rows = []
+    nr, na = int(OPTS.get("nr", "6")), int(OPTS.get("na", "9"))
     for Z in Zs:
-        L, idx, ev, fo = majorant(inner, npm, w, Z, KAPPA)
+        L, idx, ev, fo = majorant(inner, npm, w, Z, KAPPA, nr, na)
         F = rhs_vectors(Z, KAPPA, fo, delta)
         xm = xphi(L, F, delta)
         us = Z * math.cos(KAPPA)
@@ -427,7 +432,43 @@ def f1(delta):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-def floor_cmd():
+def dref_cmd():
+    """delta_ref is a free choice of B5(1) (H8): a larger delta_Phi lowers the floor L_H8 and raises x_Phi through the unit-data
+    response. For each delta_ref: L_H8 (S_far), the majorant's x_Phi sum relative to the one with the leading data (c), and
+    ln n0 = max(lever + ln c, L_H8) for the best f = f1 rows given in --lever=<label>:<value>,..."""
+    import copy
+    ustar = float(OPTS["ustar"])
+    Z = ustar / math.cos(KAPPA)
+    w = BN.omega()
+    inner, npm = BN.Inner(), BN.NP(w)
+    L, idx, ev, fo = majorant(inner, npm, w, Z, KAPPA)
+    ld = json.load(open(os.path.expanduser(OPTS["lead"])))
+    base = {"P": 0.0, "F": ld["delta_Phi"], "C": ld["delta_C"], "v": ld["delta_vt"]}
+    F = rhs_vectors(Z, KAPPA, fo, base)
+    x0 = sum(xphi(L, F, base).values())
+    levers = {k_: float(v) for k_, v in (p.split(":") for p in OPTS.get("lever", "").split(",") if p)}
+    sub = copy.copy(OPTS)
+    rows = []
+    for dr in [float(v) for v in OPTS.get("drefs", "200,250,300,400,600,1000").split(",")]:
+        dl = dict(base, F=dr)
+        c = sum(xphi(L, F, dl).values()) / x0
+        OPTS["dref"] = str(dr)
+        fl = floor_cmd(quiet=True)
+        row = dict(dref=dr, c=c, ln_c=math.log(c), L_S=fl["L_H8"]["S_far"]["L"], L_V=fl["L_H8"]["V_near"]["L"])
+        row["total"] = {k_: max(v + row["ln_c"], row["L_S"]) for k_, v in levers.items()}
+        row["total_V"] = {k_: max(v + row["ln_c"], row["L_V"]) for k_, v in levers.items()}
+        rows.append(row)
+        print(f"  delta_ref = {dr:g}: x_Phi sum x{c:.3f} (ln {row['ln_c']:.3f}); L_H8 = {row['L_S']:.2f} (S), {row['L_V']:.2f} (V); "
+              + "; ".join(f"{k_}: max({v:.2f} + {row['ln_c']:.2f}, floor) = {row['total'][k_]:.2f} (V floor {row['total_V'][k_]:.2f})"
+                          for k_, v in levers.items()))
+    OPTS.clear()
+    OPTS.update(sub)
+    if "out" in OPTS:
+        json.dump(dict(M=M, ustar=ustar, rows=rows), open(OPTS["out"], "w"), indent=1)
+    return 0
+
+
+def floor_cmd(quiet=False):
     def h8_remainder(path):
         for line in open(os.path.expanduser(path)):
             if line.startswith("{") and '"delta_R"' in line:
@@ -449,6 +490,8 @@ def floor_cmd():
         marg = dref - Tm
         L = L2 + math.log(g * R2 / marg) / slope if marg > 0 else math.inf
         res["L_H8"][tag] = dict(g=g, L=L)
+    if quiet:
+        return res
     print(f"M = {M}: certified remainder at M = 1: R({L1:g}) = {R1:.4g}, R({L2:g}) = {R2:.4g}, slope {slope:.4f} per unit of ln n; "
           f"series part T = {Tm:.4g}, delta_ref = {dref:g}, margin {dref - Tm:.4g}")
     for tag, v in res["L_H8"].items():
@@ -476,6 +519,8 @@ def arch_cmd():
     f1 = json.load(open(os.path.expanduser(OPTS["f1json1"])))
     xc = sum(json.load(open(os.path.join(HERE, "b5_jump_d0_1e7.json")))["xPhi"])
     s1 = xc / f1["rows"][0]["x_major_sum"]
+    if MUT == "arch_slack":                                   # the certification slack of M = 1 dropped
+        s1 = 1.0
     meta = json.load(open(os.path.expanduser(OPTS["inner"])))
     mu, Vinv = meta["mu_plus"], meta["Vinv_norm"]
     out = dict(M=M, s1=s1, rows=[])
@@ -493,6 +538,9 @@ def arch_cmd():
         ok = abs(out["rows"][-1]["ln_n0"] - 89.632) < 0.2
         print(f"planted: M = 1 at u* = 0.0081 gives {out['rows'][-1]['ln_n0']:.2f} against the certified crossing 89.632: "
               f"{'PASS' if ok else 'FAIL'}")
+        if MUT:
+            print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
+            return 1 if not ok else 3
     if "out" in OPTS:
         json.dump(out, open(OPTS["out"], "w"), indent=1)
     return 0
@@ -550,6 +598,8 @@ def main():
         return floor_cmd()
     if cmd == "arch":
         return arch_cmd()
+    if cmd == "dref":
+        return dref_cmd()
     if cmd == "lead":
         out = lead()
         print(f"M = {M}: phi_1 = " + ", ".join(f"mu {k}: {abs(complex(*v)):.5g}" for k, v in out["phi1"].items())
