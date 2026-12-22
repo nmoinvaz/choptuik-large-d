@@ -10,8 +10,8 @@ the secant method on det M / (its size at the bracket's end).
         a form-A state (hp/scan_hp.py, D <= 61): lam from form A's det M and from form S's on the same solution, and the
         exact rates 0 (the phase) and lam_g (the slicing's, hp/lam_gauge.py) as zeros of form S's det M
     python3 form_s_gamma.py run OUT.jsonl STATE.npz [...] [--parts=4] [--threads=4] [--kfreeze=K] [--dlam=1e-3]
-        [--mutate=slave]
-        form-S states: one record per state
+        [--zero=1] [--mutate=slave]
+        form-S states: one record per state; --zero=1 also finds det M's zero at the exact rate 0
 
 --mutate=slave leaves the rate out of the slaving solves (form_s::FS_MUT_SLAVE_RATE) and must fail `check`.
 """
@@ -45,18 +45,20 @@ def det_s(s, z, lam, mutate=0):
 
 
 def root(f, a, b, tol=1e-22, it_max=14, log=print):
-    """the zero of the real f by the secant method from a, b, f returning (sign, ln|f|): (lam, last step, evaluations)"""
+    """the zero of the real f by the secant method from a, b, f returning (sign, ln|f|): (lam, last step, evaluations). Below
+    1e-12 a step that is not 10 times smaller than the one before is rounding, and ends it"""
     a, b = mp.mpf(a), mp.mpf(b)
     fa, fb = f(a), f(b)
-    n = 2
+    n, last = 2, math.inf
     while n < it_max:
         # f(a)/f(b), from the logarithms
         r = fa[0] * fb[0] * mp.exp(mp.mpf(fa[1]) - mp.mpf(fb[1])) if fb[1] > -math.inf else mp.inf
         c = b - (b - a) / (1 - r)
         step = c - b
         log(f"    lam {mp.nstr(b, 24)}  ln|det| {fb[1]:.6f} sign {fb[0]:+.0f}  step {float(step):+.2e}")
-        if abs(step) < tol * abs(c) or abs(step) > 0.5:
+        if abs(step) < tol * abs(c) or abs(step) > 0.5 or (abs(step) < 1e-12 and abs(step) > last / 10):
             return c, float(step), n
+        last = abs(step)
         a, fa, b = b, fb, c
         fb = f(b)
         n += 1
@@ -122,7 +124,7 @@ def cmd_check(argv):
 
 def cmd_run(argv):
     from octo_corrector import load_o
-    pos, o = opts(argv, dict(threads="4", mutate="none", parts="4", kfreeze="state", dlam="1e-3", tol="1e-22"))
+    pos, o = opts(argv, dict(threads="4", mutate="none", parts="4", kfreeze="state", dlam="1e-3", tol="1e-22", zero="0"))
     out, paths = pos[0], pos[1:]
     mut = FS_MUT_SLAVE_RATE if o["mutate"] == "slave" else 0
     np_ = int(o["parts"])
@@ -146,9 +148,13 @@ def cmd_run(argv):
         print(f"{os.path.basename(path)}: D {mp.nstr(Ds, 12)} M {M} ks {meta['ks']} kfreeze {kf} parts {np_}, start lam "
               f"{mp.nstr(l0, 12)}", flush=True)
         l, step, _ = root(f, l0, l0 + mp.mpf(o["dlam"]) / n, tol=float(o["tol"]))
+        zero, zstep = None, None
+        if o["zero"] == "1":
+            zero, zstep, _ = root(f, mp.mpf("1e-3") / n, mp.mpf("2e-3") / n, tol=1e-30)
+            print(f"  exact rate 0: det M's zero is off by {float(abs(zero)):.1e} (last step {zstep:.1e})", flush=True)
         rec = dict(D=mp.nstr(Ds, 50), M=M, ks=meta["ks"], kfreeze=kf, parts=np_, hmob=meta.get("hmob", 0.0), lam=mp.nstr(l, 30),
                    gamma=mp.nstr(1 / l, 30), last_step=step, forecast=mp.nstr(l0, 15), Delta=mp.nstr(sum(map(mp.mpf, (float(p[-1]) for p in z8))), 30),
-                   dets=rows, seconds=round(time.time() - t0, 1), state=os.path.basename(path), mutate=o["mutate"])
+                   zero_off=None if zero is None else float(abs(zero)), dets=rows, seconds=round(time.time() - t0, 1), state=os.path.basename(path), mutate=o["mutate"])
         print(f"  lam {rec['lam']}, gamma {mp.nstr(1 / l, 20)}, last step {step:.1e}, off the forecast by {float(l - l0):+.2e} "
               f"[{rec['seconds']} s, {len(rows)} dets]", flush=True)
         with open(out, "a") as fh:
