@@ -81,6 +81,14 @@ Amendment 2 (2026-12-22 04:41 UTC, after the first scan on the registered grid):
 and -8 (D = -10, -8, -6) are scanned too, with the same rules. The registered selection is the one on the registered grid; the extended grid's is
 reported beside it, and the spreads are over every cell of both.
 
+Amendment 3 (2026-12-22 04:45 UTC, after the first exponent run): at the registered range (D < 3.031) the J = 2 and 3 models do not hold
+the rows (chi2/dof 6.6e4 and 30) and every best beta sits at the grid's edge 0.30; the same profiles are run with the rows below D 3.0145 and
+3.0095 as well.
+
+Amendment 4 (2026-12-22 04:50 UTC, after the first plant run): on the plants' Gaussian noise rule (e) at 3.5 fails the exactly representable
+square-root plant in 2 of 5 seeds at every K (max |r|/sigma 3.75 and 4.06, the maximum of 1596 normal residuals being about 3.4), so for the
+plants rule (e)'s bar is 4.5 (P of exceeding it in 1596 rows is 0.011). The real-data bar stays 3.5.
+
 Controls (--mutate=): coef (c_0 of P moved by 1e-30: step 0 must fail), row20 (one ho10 row moved by 20 sigma: rule (a) must fail
 at the selected cell), plantmut (printed in the plants step).
 """
@@ -120,6 +128,7 @@ STRETCHED_M384 = (("stretched_w56_mconv.csv", "W56", "3.00915625"), ("stretched_
                   ("stretched_w102s4_mconv.csv", "W102", "3.00771875"), ("stretched_w126s4_mconv.csv", "W126", "3.00696875"))
 PRED_D0, PRED_STEP, PRED_N = Fraction(30069375, 10 ** 7), Fraction(625, 10 ** 7), 25
 PLANT_A, PLANT_SEEDS = 10.0, (1, 2, 3, 4, 5)
+PLANT_BAR_E = 4.5                            # Amendment 4: rule (e) on a plant's noise (a Gaussian maximum over 1596 rows is about 3.4)
 PLANTS = ("sqrt", "exp063", "xlogx")
 
 
@@ -452,6 +461,7 @@ def plant_run(rows, kind, K, log=print, bits=1024):
         c = Cell(rows, -18.2, K, bits, y, like=base)
         st = c.stats(pd, E)
         fl, _ = rules(st, E, True)
+        fl["e"] = st["max_r"] <= PLANT_BAR_E
         coef = max(abs(float(c.cf[j] - c0[j])) / sj[j] for j in range(K + 1))
         fl["f"] = coef <= 4.5
         held = fl["a"] and fl["b"] and fl["c"] and fl["d"] and fl["e"] and fl["f"]
@@ -471,7 +481,7 @@ def plant_run(rows, kind, K, log=print, bits=1024):
                         fired.append(name)
                 if abs(float(c.sf.delta_inf(cm) - pd)) > E:
                     fired.append("d")
-                if np.abs(c.sf.resid(cm, range(len(rows)), y)).max() > BAR:
+                if np.abs(c.sf.resid(cm, range(len(rows)), y)).max() > PLANT_BAR_E:
                     fired.append("e")
                 out.append(dict(plant=kind, K=K, seed=seed, mutation=f"c_{j} + 10 sigma_j", fired=" ".join(fired), held=0))
     for o in out:
@@ -496,8 +506,8 @@ def wls(cols, y, sig, bits=256):
     return [c[j, 0] for j in range(m)], chi2
 
 
-def exponent_profile(rows, y, J, grid, bits=256):
-    sub = [i for i, r in enumerate(rows) if r.D < LOW_END]
+def exponent_profile(rows, y, J, grid, bits=256, dmax=LOW_END):
+    sub = [i for i, r in enumerate(rows) if r.D < dmax]
     ctx.prec = bits
     xs = [(arb(rows[i].D) - 3) / arb("0.03") for i in sub]
     ys = [y[i] for i in sub]
@@ -708,13 +718,16 @@ def exponent_stage(rows, path, final_cell=None, log=print):
     for kind in PLANTS:
         sets.append((f"plant {kind}", noisy(rows, plant_values(rows, kind), 1)))
     for name, y in sets:
-        for J in (2, 3, 4):
-            prof, n, npar = exponent_profile(rows, y, J, grid)
-            sm = profile_summary(prof, n, npar)
-            out.append(dict(data=name, J=J, rows=n, params=npar, beta_best=sm["beta"], beta_lo=sm["lo"], beta_hi=sm["hi"], chi2=sm["chi2"], dof=sm["dof"],
-                            dchi2_at_half=sm["dchi_half"], Delta3_local=sm["a0"]))
-            log(f"  exponent {name} J {J}: beta {sm['beta']:.3f} [{sm['lo']:.3f}, {sm['hi']:.3f}], chi2 {sm['chi2']:.4g} for {sm['dof']} dof, chi2(1/2) - min "
-                f"{sm['dchi_half']:.4g}, Delta(3) {sm['a0']:.6f}")
+        for dmax in (LOW_END, 3.0145, 3.0095):         # the registered range, then two narrower ones (Amendment 3: added after the first run)
+            for J in (2, 3, 4):
+                prof, n, npar = exponent_profile(rows, y, J, grid, dmax=dmax)
+                if n <= npar + 3:
+                    continue
+                sm = profile_summary(prof, n, npar)
+                out.append(dict(data=name, D_below=dmax, J=J, rows=n, params=npar, beta_best=sm["beta"], beta_lo=sm["lo"], beta_hi=sm["hi"], chi2=sm["chi2"],
+                                dof=sm["dof"], dchi2_at_half=sm["dchi_half"], Delta3_local=sm["a0"]))
+                log(f"  exponent {name} D < {dmax} J {J}: beta {sm['beta']:.3f} [{sm['lo']:.3f}, {sm['hi']:.3f}], chi2 {sm['chi2']:.4g} for {sm['dof']} dof, "
+                    f"chi2(1/2) - min {sm['dchi_half']:.4g}, Delta(3) {sm['a0']:.6f}")
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(out[0]), lineterminator="\n")
         w.writeheader()
