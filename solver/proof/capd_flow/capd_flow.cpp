@@ -442,7 +442,7 @@ template <class T> struct Handle0 {
     auto x = vecOf<T>(st, "x");
     auto C = matOf<T>(st, "C", false);
     auto r0 = vecOf<T>(st, "r0");
-    if (st.t["B"].empty()) balance<T>(C, r0);
+    if (!st.scaled) balance<T>(C, r0);
     if (st.t["B"].empty()) return Set(x, C, r0, typename T::Itv(0.));
     return Set(x, C, r0, matOf<T>(st, "B", true), vecOf<T>(st, "r"), typename T::Itv(0.));
   }
@@ -457,7 +457,7 @@ template <class T> struct Handle1 {
     auto x = vecOf<T>(st, "x");
     auto C = matOf<T>(st, "C", false);
     auto r0 = vecOf<T>(st, "r0");
-    if (st.t["B"].empty()) balance<T>(C, r0);
+    if (!st.scaled) balance<T>(C, r0);
     auto D = matOf<T>(st, "D", true);
     typename T::Itv t0(0.);
     S0 s0 = st.t["B"].empty() ? S0(x, C, r0) : S0(x, C, r0, matOf<T>(st, "B", true), vecOf<T>(st, "r"));

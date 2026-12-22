@@ -2,9 +2,11 @@
 """Inputs of capd_flow from the stored runs, and the comparison of its enclosures with theirs, for any odd M. Exact
 rational arithmetic (../review_189/stored.py's readers); no python-flint and no code of the runs under test.
 
-    flow_io.py start6b1 <ray.json> <out> [--set=J] [--perturb=i:delta]
+    flow_io.py start6b1 <ray.json> <out> [--set=J] [--perturb=i:delta] [--frame]
         the covering's C^1 set at |u| = rho_J on the start ray (J = 0: the start data; J > 0: the arb ray's own set):
-        x = the box of c + Q q, C = the derivative columns V = cV + QV qV, r0 = dx, in capd_flow's variables
+        x = the box of c + Q q, C = the derivative columns V = cV + QV qV, r0 = dx, in capd_flow's variables. --frame
+        keeps the frame, B = Q and r = q, instead of taking the box of Q q: at M = 5 Q q is a needle, 1e-12 long and
+        1e-22 thin, and its box grows to 92 times the stored radii along row 17
     flow_io.py path6b1 <ray.json> <row_JJ_inputs.json> <out> [--from=I] [--rayonly=K] [--stops=N]
         the ray legs I+1 .. J (tags ray<i>), then row J's arc with a stop at each disc (tags arc<J>_<k>), or at the
         first N; --rayonly=K: the legs I+1 .. K alone
@@ -73,14 +75,18 @@ def start6b1(ray, out, opt):
     Q, QV = ([[S.arb_str(v) for v in r] for r in st[k]] for k in ("Q", "QV"))
     q = [S.arb_str(v) for v in st["q"]]
     qV = [[S.arb_str(v) for v in r] for r in st["qV"]]
-    Qq = matvec(Q, q)
+    frame = []
+    if "frame" in opt:                    # as many columns of Q as the state has components, longest first
+        frame = sorted(range(2 * n), key=lambda j: -S.rad(q[j]))[:2 * nc + 1]
+    Qq = matvec(Q, [(Fraction(0),) * 2 if j in frame else v for j, v in enumerate(q)])
     cols = [matvec(QV, [qV[i][j] for i in range(2 * n)]) for j in range(m)]
-    x, C = [], []
+    x, C, B = [], [], []
     for k in range(nc + 1):                               # the last one is w, real
         f = unit(M, k) if k < nc else Fraction(1)
         for part in range(2 if k < nc else 1):
             x.append(scale(S.iadd(S.arb_str(st["c"][k][part]), Qq[k + part * n]), f))
             C.append([scale(S.iadd(S.arb_str(st["cV"][k][j][part]), cols[j][k + part * n]), f) for j in range(m)])
+            B.append([scale(Q[k + part * n][j], f) for j in frame])
     for j in range(m):
         im = S.iadd(S.arb_str(st["cV"][nc][j][1]), cols[j][nc + n])
         assert im[0] <= 0 <= im[1], "dw/dx must be real"
@@ -95,6 +101,11 @@ def start6b1(ray, out, opt):
             for j, v in enumerate(r):
                 if v != (0, 0):
                     fh.write(f"C {i} {j} {S.iv_line(v)}\n")
+        for i, r in enumerate(B):
+            for j, v in enumerate(r):
+                fh.write(f"B {i} {j} {S.iv_line(v)}\n")
+        for j, k in enumerate(frame):
+            fh.write(f"r {j} {S.iv_line(q[k])}\n")
         for j in range(m):
             fh.write(f"r0 {j} {S.iv_line(S.arb_str(st['dx'][j][0]))}\n")
     print(f"start6b1: M = {M}, set {J} at |u| = {d['rho'][int(J)]}: centre box radius "
