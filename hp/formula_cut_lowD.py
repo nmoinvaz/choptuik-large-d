@@ -34,7 +34,7 @@ that #1205 flagged). New rows, all D < 3.031, each class with the error it carri
                                                               formula_cut_score.py, an assumed model; the 3 covers the ratios of
                                                               the stretched M 384 values to the uniform M 320 rows at D 3.008844
                                                               and 3.009156 (2.4 and 3.0 of s), which the script prints
-  str_e320   stretched_walk.csv rows with verdict PASS        |e320_estimate|: the modeled change from M' 320 to infinity,
+  str_e320   stretched_walk.csv rows with verdict PASS to W126 |e320_estimate|: the modeled change from M' 320 to infinity,
                                                               an estimator of the truncation, not a bound
   str_M384   stretched_*_mconv.csv, M' 384 rows at D 3.008844, 3.009156, 3.007719, 3.006969 (the s4 pair for W102, W126)
                                                               |Delta(384) - Delta(320)|: the dd convention; replaces a walk row
@@ -130,6 +130,7 @@ NSS = (-14.0, -16.0, -18.2, -20.0, -24.0)
 NSS_EXT = (-8.0, -10.0, -12.0)               # Amendment 2: added after the first scan chose n_s -14, the grid's end (criteria.md of I1206-sprite)
 LOW_END = 3.031                              # P's lowest fitted D
 S_FACTOR = 3.0                               # tilt_law: sigma = S_FACTOR s on M 320
+LAST_W = 126  # the walk's points below it score the predictions (formula_cut_lowD_score.py)
 STRETCHED_M384 = (("stretched_w56_mconv.csv", "W56", "3.00915625"), ("stretched_w66_mconv.csv", "W66", "3.00884375"),
                   ("stretched_w102s4_mconv.csv", "W102", "3.00771875"), ("stretched_w126s4_mconv.csv", "W126", "3.00696875"))
 PRED_D0, PRED_STEP, PRED_N = Fraction(30069375, 10 ** 7), Fraction(625, 10 ** 7), 25
@@ -206,7 +207,7 @@ def new_low_rows(raw):
             out.append(double_row(r["D"], arb(r["Delta"]), float(r["sigma"]), "tilt_a7", r["sigma_kind"]))
     stretched = {}
     for r in csv.DictReader(open(os.path.join(DATA, "stretched_walk.csv"))):
-        if r["verdict"] == "PASS":
+        if r["verdict"] == "PASS" and int(r["W"]) <= LAST_W:
             stretched[r["D"]] = double_row(r["D"], arb(r["Delta"]), abs(float(r["e320_estimate"])), "str_e320", "W" + r["W"] + " " + r["source"])
     m384 = {}
     for name, w, Ds in STRETCHED_M384:

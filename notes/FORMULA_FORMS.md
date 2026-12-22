@@ -323,9 +323,9 @@ predict them.
 At every row the miss is at most 0.42, 0.84, 1.17 and 0.51 times the spread over cells (m = 10 to 40). The
 predictions reach 1.5×10⁻³ below the lowest row.
 
-**The predictions scored** (`formula_cut_lowD_score.py`, `formula_cut_lowD_score.csv`). The walk of #1302 solved six of
-the predicted D after its last row used here (W126) and without the fit seeing them. The fit misses each by more than
-the spread it quoted, and by a factor that grows with the distance:
+**The predictions scored** (`formula_cut_lowD_score.py`, `formula_cut_lowD_score.csv`). The walk of #1302 solved twelve
+of the predicted D after its last row used here (W126) and without the fit seeing them. The fit misses each by more than
+the spread it quoted. The ratio grows to 1.96 at D 3.0065 and then falls:
 
 | k | D | fit − walk | miss / quoted spread | walk's M′ error estimate | walk's own starting guess − walk |
 |---|---|---|---|---|---|
@@ -335,10 +335,16 @@ the spread it quoted, and by a factor that grows with the distance:
 | 3 | 3.00675 | 6.7×10⁻¹⁰ | 1.70 | 7.9×10⁻¹¹ | −3.2×10⁻⁹ |
 | 4 | 3.0066875 | 1.0×10⁻⁹ | 1.81 | 8.6×10⁻¹¹ | −3.7×10⁻⁹ |
 | 5 | 3.006625 | 1.5×10⁻⁹ | 1.90 | 9.3×10⁻¹¹ | −4.1×10⁻⁹ |
+| 6 | 3.0065625 | 2.2×10⁻⁹ | 1.96 | 1.0×10⁻¹⁰ | −4.6×10⁻⁹ |
+| 7 | 3.0065 | 2.9×10⁻⁹ | 1.96 | 1.1×10⁻¹⁰ | −5.1×10⁻⁹ |
+| 8 | 3.0064375 | 3.7×10⁻⁹ | 1.91 | 1.2×10⁻¹⁰ | −5.6×10⁻⁹ |
+| 9 | 3.006375 | 4.6×10⁻⁹ | 1.83 | 1.3×10⁻¹⁰ | −6.2×10⁻⁹ |
+| 10 | 3.0063125 | 5.7×10⁻⁹ | 1.75 | 1.4×10⁻¹⁰ | −6.7×10⁻⁹ |
+| 11 | 3.00625 | 6.9×10⁻⁹ | 1.67 | 1.5×10⁻¹⁰ | −7.3×10⁻⁹ |
 
 So the spread over cells is not an envelope of the miss, which the retrodiction had suggested: every cell shares the
 form, and from k = 1 on all of them lie above the walk. The fit is still closer than the walk's own starting guess at
-every point, by a factor 2.7 to 11, and form P misses by 3×10⁻⁴.
+every point, by a factor 11 at k = 1 and 1.06 at k = 11, and form P misses by 3×10⁻⁴ to 5×10⁻⁴.
 
 **What it is not.** A fit, with the choices above. The rows do not fix the cut end or K: 16 cells at eight cut ends hold
 every row and the held-out sets. The 1.45 σ residual of one row and the flat W mean the scan cannot rank them. The rows
