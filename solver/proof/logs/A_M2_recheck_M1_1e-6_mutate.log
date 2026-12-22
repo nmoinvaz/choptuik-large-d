@@ -1,3 +1,0 @@
-recheck, second order (mpmath intervals) [mutated: jump sign] data/A_M2_box_M1_1e-6.json: K(X) in int X: False; relative margins -58856260.588, -21977008.351
-   A        in [-56.314113540104083, -56.314113538338375]
-   w/w_inf  in [-21.200015337011745, -21.200015336313908]
