@@ -42,6 +42,7 @@ T0 = time.time()
 R1 = 0.2
 RADII = (0.18, 0.2, 0.25)
 TOL = 3e-10
+FLOOR_RHO = 1e-6      # a Newton step that gains less than 2x below this relative residual ends the solve
 
 
 def f2mean(Fh):
@@ -50,10 +51,14 @@ def f2mean(Fh):
     return sum(Fh[mu] * Fh[-mu] for mu in Fh)
 
 
-def r0_adapt(M, w, F2, margin=12.0):
+MARGIN = 12.0
+
+
+def r0_adapt(M, w, F2, margin=None):
     """start radius of the ray: the weakest fast mode e^{-1/(2 xi^2)} xi^{2<F^2>-2 i nu w} must still dominate the series' own
     error by e^margin on both rays. inner_np.r0_for has the xi^{-2 i nu w} part; here <F^2> adds |xi|^{2 Re<F^2>} and
     e^{-2 Im<F^2> arg xi} (one of the two rays loses it)."""
+    margin = MARGIN if margin is None else margin
     sd = np.sin(I.DELTA)
     phi0 = (np.pi / 2 + I.DELTA) / 2
     need = M * w * (np.pi / 2 + I.DELTA) + margin + 2 * abs(F2.imag) * phi0
@@ -191,20 +196,28 @@ class Tuner:
             return vv, np.array([r[self.r1][nu], r[self.r1][-nu]]), r
         p = np.array(v[nu], complex)
         vv, F, r = f(p)
+
+        def jac(p, F):
+            """full 2 x 2 Jacobian by forward differences (the off-diagonal entries are not small at large |x|)"""
+            J = np.zeros((2, 2), complex)
+            for j in range(2):
+                h = 1e-6 * max(abs(p[j]), 1e-3)
+                dp = p.copy()
+                dp[j] += h
+                J[:, j] = (f(dp)[1] - F) / h
+            return J
+        rho = lambda F, J, p: float(np.max(np.abs(F) / (np.abs(np.diag(J)) * np.abs(p))))
         Jd = self.Jd.get(nu)
-        if Jd is None:
-            h = 1e-6 * max(abs(p).max(), 1e-3)
-            Jd = (f(p + h)[1] - F) / h
-        rho = lambda F, Jd, p: float(np.max(np.abs(F) / (np.abs(Jd) * np.abs(p))))
+        if Jd is None or Jd.shape != (2, 2):
+            Jd = jac(p, F)
         for it in range(maxit):
             if Jd is not None and rho(F, Jd, p) < tol:
                 break
             improved = False
             for attempt in range(2):
                 if Jd is None:
-                    h = 1e-6 * max(abs(p).max(), 1e-3)
-                    Jd = (f(p + h)[1] - F) / h
-                step = -F / Jd
+                    Jd = jac(p, F)
+                step = -np.linalg.solve(Jd, F)
                 lam = 1.0
                 for _ in range(6):
                     vv2, F2, r2 = f(p + lam * step)
@@ -218,15 +231,14 @@ class Tuner:
             if not improved:
                 break
             slow = np.abs(F2).max() > 0.1 * np.abs(F).max()
-            floor = np.abs(F2).max() > 0.5 * np.abs(F).max() and rho(F2, Jd, p + lam * step) < 1e-6   # gain < 2 near the floor
+            floor = np.abs(F2).max() > 0.5 * np.abs(F).max() and rho(F2, Jd, p + lam * step) < FLOOR_RHO   # gain < 2 near the floor
             p, vv, F, r = p + lam * step, vv2, F2, r2
             if floor:
                 break
             if slow:
                 Jd = None
         if Jd is None:
-            h = 1e-6 * max(abs(p).max(), 1e-3)
-            Jd = (f(p + h)[1] - F) / h
+            Jd = jac(p, F)
         self.Jd[nu] = Jd
         self.rho[nu] = rho(F, Jd, p)
         vv = dict(vv)
@@ -321,10 +333,6 @@ def continue_path(T, M, wf, xfun, ts, cinfo, v0=None, hist=None, out=None, max_h
             guess = {nu: (p[0] * A, p[1] * A) for nu, p in u.items()}
         else:
             guess = v0(A)
-        if len(jh) >= 2 and T.Jd.get(3) is not None:
-            (xa, ja), (xb, jb) = jh[-2], jh[-1]
-            tt = (x - xb) / (xb - xa)
-            T.Jd[3] = jb * (jb / ja) ** tt
         n0, t0 = NEV[0], time.time()
         msg = ""
         try:
@@ -342,9 +350,6 @@ def continue_path(T, M, wf, xfun, ts, cinfo, v0=None, hist=None, out=None, max_h
                 out.flush()
             hist.append((x, {nu: (p[0] / A, p[1] / A) for nu, p in v.items()}))
             hist = hist[-12:]
-            if T.Jd.get(3) is not None:
-                jh.append((x, T.Jd[3]))
-                jh = jh[-2:]
             queue.pop(0)
             t_prev = t
             halv = max(halv - 1, 0)
@@ -355,7 +360,7 @@ def continue_path(T, M, wf, xfun, ts, cinfo, v0=None, hist=None, out=None, max_h
                 fail = dict(t=float(t), x=[x.real, x.imag], A=[A.real, A.imag], halvings=halv,
                             reason=(msg or (f"bad {rec['bad']:.1e}" if rec else "")),
                             last_u=({str(nu): [[z.real, z.imag] for z in p] for nu, p in hist[-1][1].items()} if hist else None),
-                            Jd3=([[z.real, z.imag] for z in T.Jd[3]] if T.Jd.get(3) is not None else None))
+                            Jd3=([[[z.real, z.imag] for z in row] for row in T.Jd[3]] if T.Jd.get(3) is not None else None))
                 break
             queue.insert(0, (t_prev + t) / 2)
             halv += 1
