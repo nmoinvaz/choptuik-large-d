@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 459 result · 70 negative · 95 correction · 7 retraction · 41 superseded
+58 discovery · 461 result · 70 negative · 95 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f815"></a>F815 | 2026-12-22 | Form S's slaving solve L(B-1) = q: the L2 norm of its inverse is at most 1/(n-1+q_min), and so is the sup norm of the continuous inverse; explicit bounds hold on dB and d2B in p, m, c. It needs only q_min > -(n-1); nine states at D 250-32000 have q_min >= -4.8e-6. Proved by hand, not reviewed. The collocation matrix's own sup norm is 1.72/(n-1) at D 250. | proved | numerics method | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
+| <a id="f814"></a>F814 | 2026-12-22 | With the outer radius held at Z_B = 0.00849981 (--kappa1=0.6/73.89), Lemma LC and Lemma J close at ln n0 = 73.89, 50, 45, 40, 30 and 20 for every n >= n0 (Lipschitz theta at most 0.7365, Lemma J theta at most 0.1762). So (H-J) does not set Theorem B(1)'s threshold down to e^20. The lemma for a fixed radius (HJ_scope 3.6) has no independent review yet. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f813"></a>F813 | 2026-12-22 | gamma(3.00703125) = 0.10546997243 at M' 320 on the stretched grid (lambda 9.4813715881, residual 2.3e-24), the lowest D read so far. It lies inside the range registered before the run, 9.4805 to 9.4820. No partner at another M', so it has no error bar yet. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f812"></a>F812 | 2026-12-22 | Review of the Theorem B reduction (P6_scope 9.3): it needs four named open problems, not three. The fourth is an implicit function theorem that tolerates losing two theta-derivatives per order of 1/n (counted to order 4). The condition at finite n is S + R_n = 0, not S = 0, and Lemma B2 does not use the truncation. | checked symbolically | selection rule | [#365](https://github.com/nmoinvaz/choptuik-large-d/issues/365) |
 | <a id="f810"></a>F810 | 2026-12-22 | #360: an independent review of Theorem A(7) on the 0.15 path finds no error. On x86-64 Linux lemma 6a's ball is bit for bit win2's, all 592 disc certificates pass, a second sets check agrees and an independent disc check certifies 21 discs. The derivative columns pass at h 1e-9. The box runs and the covering's flows have one machine and one integrator. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
