@@ -21,7 +21,12 @@ refuse, exit 1).
 --outer: the mode of the LC record to use (a record without the field is full mode). The sample points lie in N0, Na
 and L, inside the domain of either mode.
 
-    python3 b8m_lc_numcheck.py n --log=b8m_lc_K4.log [--L0=73.89] [--outer=full|arc] [--mutate=...]
+    python3 b8m_lc_numcheck.py n --log=b8m_lc_K4.log [--L0=73.89] [--outer=full|arc] [--kappa1=A/B | --kappa1=A | --zb=Z]
+                               [--mutate=...]
+
+--kappa1, --zb: the outer radius of the record to check, as in b8m_lc.py (default kappa_1 = 0.6); a record with another
+radius is refused (exit 1). The sample points do not reach the outer radius, so it only selects the record;
+--mutate=radius (this run's kappa_1 and Z_B times 1.001) must be refused.
 """
 import json
 import sys
@@ -30,6 +35,7 @@ import mpmath as mp
 from flint import ctx
 import b8m_formal as FM
 import b8m_numcheck as NC
+import b8m_lc as LC
 
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate", "")
@@ -71,17 +77,27 @@ def main():
     if outer not in ("full", "arc"):
         print(f"outer must be full or arc, not {outer!r}")
         return 2
-    hyp, d0, rec = None, None, None
+    L0s = OPTS.get("L0", "73.89")
+    spec = LC.radius_spec(OPTS)
+    scale = 1.001 if MUT == "radius" else 1
+    cand = []
     for line in open(OPTS["log"]):
         r = json.loads(line)
-        if r.get("closes") and abs(r["L0"] - float(OPTS.get("L0", "73.89"))) < 1e-9 and \
+        if r.get("closes") and abs(r["L0"] - float(L0s)) < 1e-9 and \
                 (bool(r.get("mutate")) == ("mutlc" in OPTS)) and (r.get("outer", "full") == outer or MUT == "outer"):
-            hyp, d0, rec = r["hyp"], r["diag"]["d0"], r
-    if hyp is None:
+            cand.append(r)
+    if not cand:
         print(f"no closing LC record in {outer} mode in the log")
         return 2
+    # the last record with this run's outer radius; with none, the last one, which the radius check refuses
+    rec = ([r for r in cand if LC.radius_problem(r, spec, L0s, scale) is None] or cand)[-1]
+    hyp, d0 = rec["hyp"], rec["diag"]["d0"]
     if rec.get("outer", "full") != outer:
         print(f"the LC record is in {rec.get('outer', 'full')} mode, not {outer}")
+        return 1
+    why = LC.radius_problem(rec, spec, L0s, scale) if outer == "full" else None
+    if why:
+        print(f"record refused: {why}")
         return 1
     if MUT == "d0":
         d0 = 0.0

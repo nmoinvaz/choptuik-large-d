@@ -22,14 +22,19 @@ data) satisfies N(T0 v)_i <= sum_j Gam_ij N_j(v) with
 point of T0 with N < infinity (a priori: on (1, 1 + delta/2] the same estimates with m = 1 make the affine map with the
 actual endpoint value a contraction in both norms), so v = 0.
 
-    python3 b8m_lcj.py [--log=b8m_lc_K4.log] [--L0=73.89] [--outer=full|arc] [--mutate=NAME]
+    python3 b8m_lcj.py [--log=b8m_lc_K4.log] [--L0=73.89] [--outer=full|arc] [--kappa1=A/B | --kappa1=A | --zb=Z]
+                       [--mutate=NAME]
     --outer: the mode of the LC record to use (a record without the field is full mode). K_h must contain the
     segment for every n >= n_0. In full mode that is u* <= Z_B = R_out(n_0)^2/n_0 (Lemma D', B_chain.md section 1). In
     arc mode x* = (n u*)^(1/2) > n^gamma0 for large n, so an arc record is refused (exit 1).
+    --kappa1, --zb: the outer radius this run assumes, as in b8m_lc.py (default kappa_1 = 0.6). The record must have
+    the same kappa_1 and Z_B (b8m_lc.radius_problem), else it is refused (exit 1); Z_B is read from the geometry built
+    with it.
     mutations (the contraction must fail): kernel (the backward factor 1/(1/2 - hH) replaced by the full rate, i.e. the
     fast kernel without decay: Gam_S multiplied by n), Om (the slow coupling |omega| multiplied by 1e4)
     mutations (a check must refuse, exit 1): ustar (u* = 0.0090 > Z_B: the segment check), outer (records picked by L0
-    alone: on a log whose last record at L0 has the other mode, the mode check)
+    alone: on a log whose last record at L0 has the other mode, the mode check), radius (this run's kappa_1 and Z_B
+    times 1.001: the radius check)
 """
 import json
 import sys
@@ -200,15 +205,19 @@ def main():
     if outer not in ("full", "arc"):
         print(f"outer must be full or arc, not {outer!r}")
         return 2
-    rec = None
+    spec = LC.radius_spec(OPTS)
+    scale = 1.001 if MUT == "radius" else 1
+    cand = []
     for line in open(OPTS.get("log", "b8m_lc_K4.log")):
         r = json.loads(line)
         if r.get("closes") and abs(r["L0"] - float(L0)) < 1e-9 and not r.get("mutate") and \
                 (r.get("outer", "full") == outer or MUT == "outer"):
-            rec = r
-    if rec is None:
+            cand.append(r)
+    if not cand:
         print(f"no closing LC record in {outer} mode")
         return 2
+    # the last record with this run's outer radius; with none, the last one, which the radius check refuses
+    rec = ([r for r in cand if LC.radius_problem(r, spec, L0, scale) is None] or cand)[-1]
     if rec.get("outer", "full") != outer:
         print(f"the LC record is in {rec.get('outer', 'full')} mode, not {outer}")
         return 1
@@ -217,7 +226,12 @@ def main():
               "K_h does not contain the Stokes segment")
         return 1
     at = AT.atoms(K, rec["rA"], rec["rW"])
-    g = LC.GeoLC(K, L0, xa=rec.get("xa", "1.5"), atoms=at)
+    why = LC.radius_problem(rec, spec, L0, scale) if outer == "full" else None
+    if why:
+        print(f"record refused: {why}")
+        return 1
+    g = LC.GeoLC(K, L0, xa=rec.get("xa", "1.5"), atoms=at,
+                 **({} if spec is None else dict(kappa1=LC.radius_kappa1(spec, L0))))
     ustar = arb("0.0090") if MUT == "ustar" else USTAR
     ZB = g.Rout ** 2 / g.n0
     if not ustar <= ZB:
@@ -344,9 +358,13 @@ def main():
         for i in COMPS:
             print("    " + i + ": " + "  ".join(f"{j} {float(Gm[i][j]):.3e}" for j in COMPS))
     print(f"  contraction constants: theta = {float(th):.4e} (weights {w}), theta0 = {float(th0):.4e}")
+    if spec is not None:
+        print(f"  outer radius: kappa_1 = {float(g.kappa1):.10g}, Z_B = {float(ZB.upper()):.10g} ({spec})")
     out = dict(L0=float(L0), hH=float(hH), kb=float(kb), Linv=float(Linv), Phim=float(Phim), theta=float(th),
                theta0=float(th0), Gamma={i: {j: float(Gam[i][j]) for j in COMPS} for i in COMPS},
                Gamma0={i: {j: float(Gam0[i][j]) for j in COMPS} for i in COMPS}, ok=ok, mutate=MUT or None)
+    if spec is not None:
+        out.update(kappa1_spec=spec, kappa1=float(g.kappa1), Z_B=float(ZB.upper()))
     if "json" in OPTS:
         json.dump(out, open(OPTS["json"], "w"), indent=1)
     if MUT:
