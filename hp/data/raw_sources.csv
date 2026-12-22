@@ -208,6 +208,7 @@ I1274-dh370/d300884375_a320_h22/rii_a320_block,export_gamma_tilted,rii_row,1,#12
 I1274-macm3/d300703125_a320_h21/rii_a320_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00703125 M' 320 on #1302's stage 4 walk state W124 (stretched grid, 21 nodes) (raw be786cc8d)"
 I1274-dh370/d300696875_a320_h21/rii_a320_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00696875 M' 320 on #1302's stage 4 walk state W126 (stretched grid, 21 nodes), the lowest D read (raw 3a0e05a4e)"
 I1274-macm3/d300696875_a256_h21/rii_a256_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00696875 M' 256 on #1302's W126 state (stretched grid, 21 nodes), the pair of dh370's M' 320 (raw 271da98d7)"
+I1274-dh170/d300734375_a320_h21/rii_a320_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00734375 M' 320 on #1302's stage 4 walk state W114 (stretched grid, 21 nodes) (raw cb6652775)"
 I1323-win2/g_D250_kf23.jsonl,export_gamma_form_s,reading,0,#1323,growth rates at large D from form S (form_s_gamma.py)
 I1323-win2/g_D1000_kf23.jsonl,export_gamma_form_s,reading,0,#1323,growth rates at large D from form S (form_s_gamma.py)
 I1323-win2/g_ladA.jsonl,export_gamma_form_s,reading,0,#1323,growth rates at large D from form S (form_s_gamma.py)

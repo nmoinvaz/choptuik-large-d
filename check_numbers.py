@@ -1241,16 +1241,16 @@ def gamma_all_counts():
     import csv
     g = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_all.csv"))))
     N = "notes/ERR_SCATTER.md"
-    t = [(N, "186 rows (32 low-D,\n16 at high M between D 3.125 and 3.475, 3 tau-mapped, 41 on the tilted states, 12 on the stretched grid, 67\ncontinuation D"),
+    t = [(N, "187 rows (32 low-D,\n16 at high M between D 3.125 and 3.475, 3 tau-mapped, 41 on the tilted states, 13 on the stretched grid, 67\ncontinuation D"),
          (N, "15 large-D rows")]
     n = lambda k: sum(r["kind"] == k for r in g)                                          # noqa: E731
-    return [("gamma_all.csv rows", len(g), 186, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
+    return [("gamma_all.csv rows", len(g), 187, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
             ("gamma_all.csv high-M rows", n("highM"), 16, 1, t),
-            ("gamma_all.csv tau rows", n("tau"), 3, 1, t), ("gamma_all.csv stretched rows", n("stretched"), 12, 1, t),
+            ("gamma_all.csv tau rows", n("tau"), 3, 1, t), ("gamma_all.csv stretched rows", n("stretched"), 13, 1, t),
             ("gamma_all.csv continuation rows", n("dd"), 67, 1, t), ("gamma_all.csv large-D rows", n("form_s"), 15, 1, t),
             ("gamma_all.csv high-M rows with gamma dM", sum(r["kind"] == "highM" and bool(r["err"]) for r in g), 8, 1,
              [(N, "6 low-D rows, 8 high-M rows")]),
-            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 155, 1, [(N, "not an error bar for gamma: 155 of the 186 rows")])]
+            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 156, 1, [(N, "not an error bar for gamma: 156 of the 187 rows")])]
 
 
 @check
