@@ -7,7 +7,8 @@ spectrum in three scalings, the band's size and the left vector of sigma_min, th
   python3 join2_band.py sweep --M=3 --Ds=300,200,120 [--xl=0.7] [--start=STATE.npz | --from=PREV.json] --out=PREFIX
   python3 join2_band.py pilot --Ds=250,300,519 --state_dir=~/states        # band size at the stored states' low harmonics
   python3 join2_band.py xscan --xls=0.5,0.7071067811865476 PREFIX_D200_M3_xl0.7.json --out=X.json   # J at z* with x_l moved
-  python3 join2_band.py table PREFIX*.json --csv=join2_band.csv            # the sweep's CSV
+  python3 join2_band.py table PREFIX*.json --csv=join2_band.csv            # the sweep's CSV (solves and moved-x_l rows)
+  python3 join2_band.py fit --csv=join2_band.csv [--M=3] [--mutate=sign]   # exponential and power fits of sigma_min against D
   python3 join2_band.py --selftest [--mutate=rowscale|bandcut|nullcount|left]   # exit 0; each mutation exits 1
 
 Scalings of J (rows F_i, columns z_j), the same rule at every D:
@@ -214,7 +215,7 @@ def perturbed(Jn, ystar, eps, tol, log):
                 returned=bool(dist < mpfr("1e-50")))
 
 
-def point(D, M, xl, y0, Dl0, bits, tol, log, pert="1e-3,1e-6", fac=3.4, ks=None, K=300, mut=""):
+def point(D, M, xl, y0, Dl0, bits, tol, log, pert="1e-3,1e-6", fac=3.4, ks=None, K=300, mut="", lm=0):
     """solve at (D, M, xl) from the scaled start y0 (3M + 1) and Delta Dl0; returns (record, y, Delta)"""
     t0 = time.time()
     ks = order_ks(D, fac) if ks is None else ks
@@ -225,7 +226,14 @@ def point(D, M, xl, y0, Dl0, bits, tol, log, pert="1e-3,1e-6", fac=3.4, ks=None,
     log("point D %g M %d xl %s ks %d K %d bits %d  %s" % (D, M, xl, ks, K, jm.BITS, time.strftime("%H:%M:%S", time.gmtime())))
     F0, _ = Jn.rows(z0, jac=False)
     log("  start max|F| %.3e" % jm.maxabs(F0))
-    z, steps, rec = jm.newton(Jn, z0, tol, it_max=24, log=log)
+    if lm:
+        z, steps, rec = jm.newton_lm(Jn, z0, tol, it_max=lm, mu0=mpfr("1e-5"), log=log)
+        Fm, _ = Jn.rows(z, jac=False)
+        if jm.maxabs(Fm) < mpfr("1e-7"):
+            z, st2, rec2 = jm.newton(Jn, z, tol, it_max=24, log=log)
+            steps, rec = steps + st2, rec + rec2
+    else:
+        z, steps, rec = jm.newton(Jn, z0, tol, it_max=24, log=log)
     F, _ = Jn.rows(z, jac=False)
     conv = bool(jm.maxabs(F) < mpfr("1e-60"))
     log("  solution: max|F| %.3e after %d steps (converged %s), tails %.1e %.1e" % (
@@ -323,7 +331,7 @@ def sweep(o):
     ks_override = int(o["ks"]) if "ks" in o else None
     for D in Ds:
         recs, y, Dl = go(D_from, D, M, xl, y, Dl, bits, tol, log, pert=pert, fac=fac, ks=ks_override, K=int(o.get("K", 300)),
-                         mut=o.get("mutate", ""))
+                         mut=o.get("mutate", ""), lm=int(o.get("lm", 0)))
         for r in recs:
             json.dump(r, open("%s_D%g_M%d_xl%s.json" % (out, r["D"], M, xl), "w"), indent=1)
         if not recs[-1]["converged"]:
@@ -388,35 +396,85 @@ def pilot(o):
 
 
 def table(o, files):
+    """one row per converged solve (kind solve) and per moved-x_l evaluation at a stored solution (kind moved)"""
     recs = []
     for f in files:
         d = json.load(open(f))
-        if d.get("converged"):
+        if isinstance(d, list):
+            for r in d:
+                r["kind"] = "moved"
+                recs.append(r)
+        elif d.get("converged"):
+            d["kind"] = "solve"
             recs.append(d)
-    recs.sort(key=lambda d: (d["M"], d["xl"], d["D"]))
-    M = max(d["M"] for d in recs)
-    cols = ["D", "n", "M", "xl", "ks", "K", "bits", "steps", "F", "Delta_M", "sigma_min_hp", "sigma_2_hp", "sigma_3_hp",
+    recs.sort(key=lambda d: (d["M"], d["kind"], str(d["xl"]), d["D"]))
+    cols = ["kind", "D", "n", "M", "xl", "ks", "K", "bits", "steps", "F", "Delta_M", "sigma_min_hp", "sigma_2_hp", "sigma_3_hp",
             "sigma_4_hp", "sigma_min_raw", "sigma_min_equil", "n_small", "sigma_A0_min", "ret_1e-3", "ret_1e-6", "steps_1e-3",
             "steps_1e-6", "left_pm_share", "left_U_share", "right_Delta_share", "lnE_xl", "band_dDelta_hp", "band_dmh_hp",
             "band_first_dDelta_hp", "band_value_max", "tail_horizon", "tail_centre", "Delta_M_minus_ladder"]
-    rows = []
+    w = csv.writer(open(o["csv"], "w"), lineterminator="\n")
+    w.writerow(cols)
     for d in recs:
         s = d["sigma"]["hp"]
         L = len(s)
         p = d.get("perturbed", {})
-        rows.append([d["D"], d["D"] - 2, d["M"], d["xl"], d["ks"], d["K"], d["bits"], d["steps"], "%.3e" % d["F"],
-                     d["Delta_M"][:30], s[-1], s[-2], s[-3], s[-4] if L > 3 else "", d["sigma"]["raw"][-1], d["sigma"]["equil"][-1],
-                     d["nsmall"], d["sigma_A0"][-1], p.get("1e-3", {}).get("returned", ""), p.get("1e-6", {}).get("returned", ""),
-                     p.get("1e-3", {}).get("steps", ""), p.get("1e-6", {}).get("steps", ""), "%.4f" % d["left"]["pm_sum"],
-                     "%.4f" % d["left"]["U_combination"], "%.3e" % d["right"]["Delta"], "%.3f" % d["band"]["lnE_xl"],
-                     "%.3e" % d["band"]["dDelta_scaled"], "%.3e" % d["band"]["dmh_scaled"], "%.3e" % d["band"]["dDelta_first"],
-                     "%.3e" % d["band"]["value_rows_p"], "%.1e" % d["tails"][0], "%.1e" % d["tails"][1],
-                     ("%.4e" % d["dDelta_ladder"]) if d.get("dDelta_ladder", "") != "" else ""])
-    w = csv.writer(open(o["csv"], "w"), lineterminator="\n")
-    w.writerow(cols)
+        w.writerow([d["kind"], d["D"], d["D"] - 2, d["M"], str(d["xl"])[:8], d["ks"], d["K"], d.get("bits", 420), d.get("steps", ""),
+                    "%.3e" % d["F"], d.get("Delta_M", "")[:30], s[-1], s[-2], s[-3], s[-4] if L > 3 else "", d["sigma"]["raw"][-1],
+                    d["sigma"]["equil"][-1], d["nsmall"], d["sigma_A0"][-1], p.get("1e-3", {}).get("returned", ""),
+                    p.get("1e-6", {}).get("returned", ""), p.get("1e-3", {}).get("steps", ""), p.get("1e-6", {}).get("steps", ""),
+                    "%.4f" % d["left"]["pm_sum"], "%.4f" % d["left"]["U_combination"], "%.3e" % d["right"]["Delta"],
+                    "%.3f" % d["band"]["lnE_xl"], "%.3e" % d["band"]["dDelta_scaled"], "%.3e" % d["band"]["dmh_scaled"],
+                    "%.3e" % d["band"]["dDelta_first"], "%.3e" % d["band"]["value_rows_p"], "%.1e" % d["tails"][0],
+                    "%.1e" % d["tails"][1],
+                    ("%.4e" % d["dDelta_ladder"]) if d.get("dDelta_ladder", "") != "" else ""])
+    print("wrote %s: %d rows" % (o["csv"], len(recs)))
+
+
+def windows(n, lo=3):
+    """every run of consecutive indices of length >= lo in range(n)"""
+    return [(i, j) for i in range(n) for j in range(i + lo, n + 1)]
+
+
+def fit(o):
+    """sigma_min (hp) against D from the CSV: ln sigma = a - r D (exponential) and ln sigma = a - p ln n (power), over every
+    window of at least 3 consecutive D. The spread is over windows (fit choices), not a confidence interval."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
+    import la
+    rows = list(csv.DictReader(open(o["csv"])))
+    sets = {}
     for r in rows:
-        w.writerow(r)
-    print("wrote %s: %d rows" % (o["csv"], len(rows)))
+        if r["M"] != o.get("M", "3"):
+            continue
+        key = (r["kind"], "%.3f" % float(r["xl"]) if r["kind"] == "solve" else "E=1")
+        if r["kind"] == "moved" and abs(float(r["xl"]) - 0.7071) > 1e-3:
+            continue
+        sets.setdefault(key, []).append(r)
+    out = {}
+    for key, rs in sorted(sets.items()):
+        rs.sort(key=lambda r: float(r["D"]))
+        if len(rs) < 3:
+            continue
+        D = np.array([float(r["D"]) for r in rs])
+        n = D - 2
+        for qname, qcol, divE in (("sigma_min", "sigma_min_hp", False), ("sigma_min/E", "sigma_min_hp", True),
+                                  ("sigma_min equil", "sigma_min_equil", False), ("sigma_min raw", "sigma_min_raw", False)):
+            y = np.array([math.log(float(r[qcol])) - (float(r["lnE_xl"]) if divE else 0.0) for r in rs])
+            if o.get("mutate") == "sign":
+                y = -y
+            res = {}
+            for law, xs in (("exp", D), ("pow", np.log(n))):
+                bs = []
+                for i, j in windows(len(D)):
+                    c = la.polyfit(xs[i:j], y[i:j], 1)
+                    bs.append((float(-c[0]), D[i], D[j - 1]))
+                allw = [b for b in bs if b[1] == D[0] and b[2] == D[-1]][0][0]
+                res[law] = dict(all=allw, lo=min(b[0] for b in bs), hi=max(b[0] for b in bs), windows=len(bs))
+            out["%s | %s %s" % (key[0], key[1], qname)] = dict(D=list(D), **res)
+            print("%-10s %-6s %-16s D %g..%g (%d pts): exp rate/D all %.4f (windows %.4f..%.4f);  power p all %.2f (windows %.2f..%.2f)" % (
+                key[0], key[1], qname, D[0], D[-1], len(D), res["exp"]["all"], res["exp"]["lo"], res["exp"]["hi"], res["pow"]["all"],
+                res["pow"]["lo"], res["pow"]["hi"]))
+    if "out" in o:
+        json.dump(out, open(o["out"], "w"), indent=1)
 
 
 def main():
@@ -426,6 +484,8 @@ def main():
     cmd = pos[0] if pos else ""
     if cmd == "sweep":
         sweep(o)
+    elif cmd == "fit":
+        fit(o)
     elif cmd == "xscan":
         xscan(o, pos[1:])
     elif cmd == "pilot":
