@@ -25,7 +25,7 @@ z* = xi*^2 = 0.1034 e^{2.120i} (notes/P7_scope.md 4.4.2, proof/A_certify.md 12),
                                              carried from t = a to t = 0 along the arc |z| = rho, stops decaying (its
                                              amplitude changes by exp(-(1 - cos a)/(2 rho) + M w a)). Above rho_S the end
                                              value of |Z1_Phi,-M|/u* grows like that factor: the check asks that the growth
-                                             between consecutive u* >= 0.025 match the factor's within 25 %. --mutate=cossign
+                                             between consecutive u* >= 0.8 rho_S match the factor's within 25 %. --mutate=cossign
                                              takes (1 + cos a)/2 for (1 - cos a)/2 (the exponent 46 % smaller): the
                                              check must fail
     python3 n0_branch.py --mutate=thetaA     route A's ray at theta_A = 2.6, past z*: the loop no longer holds it, so the
@@ -135,7 +135,7 @@ def stokes():
     c = (1 + math.cos(al)) / 2 if MUT == "cossign" else (1 - math.cos(al)) / 2
     rho_s = c / (Mh * w * al)
     print(f"M = {Mh}, omega = {w:.4f}, alpha = {al:.4f}: rho_S = (1 - cos a)/(2 M w a) = {rho_s:.4f}" + (f"   [MUTATION {MUT}]" if MUT else ""))
-    us = [u for u in sorted(rows) if u >= 0.025]
+    us = [u for u in sorted(rows) if u >= 0.8 * rho_s]
     ok = len(us) >= 3
     for u1, u2 in zip(us, us[1:]):
         meas = math.log(rows[u2]["x1_mu"][0] / rows[u1]["x1_mu"][0])        # the harmonic mu = -M

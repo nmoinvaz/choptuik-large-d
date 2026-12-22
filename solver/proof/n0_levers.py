@@ -345,8 +345,7 @@ def levers(paths):
         rows = {u: rows[u] for u in us}
         for u in us:
             rows[u] = dict(rows[u], ustar=u * 1.05)
-        if M == 1:
-            rows1 = rows
+        rows1 = rows if M == 1 else {u: dict(r_, ustar=u * 1.05) for u, r_ in rows1.items()}   # the control's rows too
     mu, Vinv, rP0 = c["mu"], c["Vinv"], 1e-8
     xcert = c1["xphi"][-1] + c1["xphi"][1]
     x1 = {u: sum(rows[u]["x1_mu"]) for u in us}
@@ -393,7 +392,7 @@ def levers(paths):
             rec[f"a_{tag}"], rec[f"c_{tag}"] = max(da, ka), max(dc, kc)
             if u in x2:
                 d2, k2, mbd2 = crossings(c, lnCE(u, x2[u], f), 2, R, H_CAP / 2, H_CAP / 2)
-                shift = la_ + ln(c["inm"] * c["Vn"] * Vinv * c["L"] / ((1 - R) * H_CAP / 2))
+                shift = la_ + ln(c["inm"] * c["Vn"] * Vinv * c["L"] / ((1 - R) * H_CAP / 2)) if R < 1 else math.inf
                 rec[f"b2_{tag}"], rec[f"bs_{tag}"] = max(d2, k2), shift
                 rec[f"b_{tag}"] = max(d2, k2, shift)
                 rec[f"Kgrow_{tag}"] = shift - max(d2, k2)     # ln of the factor K must grow by for the shift to stop binding
