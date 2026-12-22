@@ -2375,13 +2375,14 @@ rt_sigma's 12 starts took 7 min on 32 × 101 and 16 min on 32 × 141. Each held 
 `solver/rt/rt_ladder.py` and `solver/rt/rt_rowcount.py`.
 
 *Seen before the design* (stored files, so not a test).
-- The deep directions of `rt_xcount.py` come in pairs, one per harmonic of the scalar. On 32 × 101, 121 and 141 pair j
-  carries 0.89–0.99 of its ω₄ in the harmonic |k| = j − ½, for j = 1, 2 and 3 (`X_101`, `T1_c`, `X_141`). So "d" is
-  the number of pairs that lie within 10⁴ of the strongest, not a dimension.
+- The deep directions of `rt_xcount.py` come in pairs, one per harmonic of the scalar. On 32 × 101 and 121 pair j
+  carries 0.93–0.99 of its ω₄ in the harmonic |k| = j − ½, for j = 1, 2 and 3 (`X_101`, `T1_c`). On 32 × 141 the stored
+  pairs 1 and 2 are those of k = 3/2 and ½, in this order (`X_141`, 0.94–0.99). So "d" is the number of pairs that lie
+  within 10⁴ of the strongest, not a dimension.
 - The gains of pair 2 fall by about 1.3×10³ from N = 101 to 121, and those of pair 3 by 8×10² and 7×10² at the two
   steps. For a branch s^λ, λ = λ₄ + ik/μ, the Chebyshev coefficient is |c_m| ∝ |Γ(m − λ)/Γ(m + λ + 1)|, about
   m^{−2 Re λ − 1}, which falls by 2.3×10³ and 7.2×10² for k = 3/2 and 2.0×10³ and 6.5×10² for k = 5/2.
-- Every gain so far was read at a state stored in double-double. Its rounding, 10⁻³², limits a gain to about 10⁻³⁶
+- `rt_xcount.py` read every gain at a state stored in double-double. Its rounding, 10⁻³², limits a gain to about 10⁻³⁶
   (#963's rise of the bound with the move), so pair 1 was never resolved.
 - The unheld Newton runs (U0, H1, H2) stopped by the floor rule at a step whose own quadratic term raised max|F|. So no
   run has converged along the deep directions.
