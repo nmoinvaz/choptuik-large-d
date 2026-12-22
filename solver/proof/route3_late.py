@@ -46,6 +46,8 @@ THE STAGES (each a bound of |rest_j|; S = sum over j0 <= j < J, j0 = max(2 nu, 1
   TRUE sum_j |rest_j| and sum_j |DR_j / K_nu| from the tables
 Units (c(S) = S (j0 - 1) / U, U per unit, so c is the constant of S <= c U / (j0 - 1), the sum of C U / j^2 over j >= j0):
   late    U = nu Xlate_{nu-2}                      the task's unit (10.10.5)
+  limit   U = nu |q_{nu-2}| |rho_inf,nu-2|, the limit of |x_{mu,l}| / |T^mu_l| as l -> infinity (added after the first ladder, to take the window [J/2, J]
+          and J out of Xlate: at J = 800 the window of mu = 9 and 11 is not yet late, j_late = 422 and 632)
   peak    U = nu Xpeak_{nu-2}, Xpeak = max_l |x_{mu,l}| / |T^mu_l|    (H1)'s envelope, attained at l = 0
   local   S / (nu sum_{j >= j0} Xloc(j) / j^2), Xloc(j) = |x_{nu-2,j}| / |T^{nu-2}_j|, the input's amplitude at the same j
 Per-step factor f(nu) = c(nu) / c(nu-2), nu = 7, 9, 11, and the least-squares slope s of ln c on nu over nu = 5..11 (c = e^{2 s} per step), against 4.36.
@@ -511,6 +513,15 @@ def analyze(path, verbose=True):
 
 # ---------------------------------------------------------------------------------------------- the stages as arrays over j
 
+def lsinh(x):
+    return x + math.log1p(-math.exp(-2 * x)) - math.log(2)
+
+
+def rho_inf(mu, w):
+    """|rho_inf| = sqrt(mu sinh(pi w) / sinh(pi mu w)) for the pair (T^1, T^mu) (B2(ii), DLMF 5.4, 5.11)"""
+    return math.exp(0.5 * (math.log(mu) + lsinh(math.pi * w) - lsinh(math.pi * mu * w)))
+
+
 def stage(R, nu, name):
     d = R["nu"][nu]
     J, j0 = R["J"], d["j0"]
@@ -549,7 +560,10 @@ def reading(R, nu, name):
     u_peak = nu * d["Xpeak"]
     jj = np.arange(j0, J)
     loc = nu * (d["Xloc"][j0:J] / jj ** 2).sum()
-    return {"S": S, "tail": tail, "c_late": S * (j0 - 1) / u_late, "c_peak": S * (j0 - 1) / u_peak, "c_loc": S / loc}
+    mu = nu - 2
+    xinf = 1.0 if mu == 1 else abs(R["q"][mu]) * rho_inf(mu, float(R["tab"].w))      # the late limit of |x_l|/|T^mu_l|, free of the window
+    return {"S": S, "tail": tail, "c_late": S * (j0 - 1) / u_late, "c_peak": S * (j0 - 1) / u_peak, "c_loc": S / loc,
+            "c_inf": S * (j0 - 1) / (nu * xinf)}
 
 
 def ladder(R):
@@ -711,6 +725,7 @@ def run_verdict(path):
     nus = sorted(R["nu"])
     ok = True
     for unit, key, title in (("late", "c_late", "late unit U = nu Xlate_{nu-2} (the task's)"),
+                             ("inf", "c_inf", "limit unit U = nu |q_{nu-2}| |rho_inf,nu-2|, the late limit of |x_l|/|T^{nu-2}_l| (no window, no J)"),
                              ("peak", "c_peak", "peak unit U = nu Xpeak_{nu-2} ((H1)'s envelope, at l = 0)"),
                              ("local", "c_loc", "local unit: nu sum_j Xloc(j)/j^2, the input's amplitude at the same j")):
         print(f"\n### c(S) = S (j0 - 1) / U in the {title}")
@@ -742,8 +757,6 @@ def run_verdict(path):
     w = float(R["tab"].w)
     pw = math.pi * w
 
-    def lsinh(x):
-        return x + math.log1p(-math.exp(-2 * x)) - math.log(2)
     N = 400000
     print("| nu | j0 | rho-bar | rho_inf | rho-bar / rho_inf | j_late (|rho| <= 2 rho_inf) | nu^2 w^2 / (4 ln 2) | sum_{j>=j0} |rho_{j+1}|/j^2 / (rho-bar / (j0-1)) | sum_{j>=j0} |rho_{j+1}|/j^2 / (rho_inf / j_late) |")
     print("|---|---|---|---|---|---|---|---|---|")
