@@ -173,6 +173,10 @@ DD364 = ("double-precision numerics of #364 (B7's margin at M harmonics): scipy 
          "singular values and a 4 x 4 inverse of condition at most 1e8; numerical evidence, certifies nothing, and writes only a JSON of its "
          "own numbers into the raw-data repository")
 EXEMPT[("n0_margin.py", None)] = DD364
+DD364H = ("double-precision numerics of #364 (B8's data and the majorant f1 at M harmonics): numpy solves a 14 x 14 nonnegative system "
+          "through la.solve and samples sectors with mpmath and numpy; numerical evidence, certifies nothing, and writes only a JSON of "
+          "its own numbers into the raw-data repository")
+EXEMPT[("n0_held.py", None)] = DD364H
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
