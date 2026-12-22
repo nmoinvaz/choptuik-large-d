@@ -430,6 +430,8 @@ NOT_REGEN = {
     "data/A_M_refine_M*_[abcd].json": "the centres p^ (a numerical choice: any centre is allowed, the test is what is rigorous): inputs, "
                                       "kept so that the quoted zero stays the same; the refine runs are comparison-only steps under "
                                       "another tag (stages 2 and 3)",
+    "data/M7_zero_mp*.json": "the M = 7 zero and its check in multiprecision (m7_zero_mp.py, hours): an input, like the centres p^",
+    "data/A_M2_chart_M7*.json": "the M = 7 chart from the stored finite differences (A_M2_fd_M7.json): an input, like the centres p^",
     "lemmas_M_runs/lemma6a_pilot_*.json": "NOT rigorous pilots (double-precision B1)",
     "lemmas_M_runs/estimate_M3.json": "planning (lemma6b1_estimate_M.py prints and stores estimates; exempt in the scan)",
     "lemmas_M_runs/zero_M*.json": "hier.py's double-precision zeros: inputs",

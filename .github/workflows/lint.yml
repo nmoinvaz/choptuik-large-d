@@ -91,6 +91,11 @@ jobs:
           python solver/proof/check_la_sites.py
           python solver/proof/check_la_sites.py --selftest
 
+      # Every stored certificate JSON is a step's output, an input listed with its reason, or pending. The selftest plants an
+      # unlisted file and must find it.
+      - name: Every stored certificate file is in the inventory
+        run: python solver/proof/step5_inventory.py selftest
+
       # The scan must be able to fail: a raw np.linalg.inv in a new file under solver/proof, which no list names, must exit 1 and
       # be named. The file is moved out afterwards.
       - name: Planted raw inverse is reported

@@ -41,6 +41,7 @@ checks=(
   "check_csv_makers.py"
   "hp/dd_parts.py check"
   "raw_type_files.py check"
+  "solver/proof/step5_inventory.py selftest"
 )
 if [ "$base" != "$zero" ] && git cat-file -e "$base^{commit}" 2> /dev/null; then
   checks+=("wrap_prose.py --since $base")
