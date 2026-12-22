@@ -7,7 +7,7 @@ extrapolation| <= SJUMP max(|S_1|, |the extrapolated change|), since a move of F
 equations at |x| ~ 10. The guard is relative to S_1 and its change, not to ln S_1: the real ray passes within 0.02 of the zero
 x0 = 7.397, where a guard on the logarithm would reject every step.
 
-    python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
+    python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX --resume]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
     python3 complex_amp_rays.py sens R K DIR [--every=8]        kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
     python3 complex_amp_rays.py compare R DIR_A K_A J_A DIR_B K_B J_B  two sectors' shared arc points -> data/complex_amp_rays_compare_*.csv
     python3 complex_amp_rays.py join R K DIR [--mutate=swap]    the junctions, sup |S_1|, sup |G|, the Cauchy coefficients -> data/complex_amp_rays*.csv; exit 1 on a miss
@@ -27,6 +27,8 @@ import complex_amp_late as L        # noqa: E402
 M = 3
 SJUMP = 0.5
 BAR_F, BAR_S = 1e-6, 1e-2
+RESOLVED = 0.3     # the guard on S_1 is used only where the fit spread is below this fraction of |S_1|: on the upper half circle S_1 is
+#                    exponentially small against the other family of the late orders and its read is noise
 
 
 def S_of(x, u):
@@ -52,8 +54,8 @@ def walk(T, state, target_x, dx_max, log, out, stage):
             S, sp = S_of(x, u[3])
             jump = max(abs(v[3][c] - guess[3][c]) / abs(guess[3][c]) for c in (0, 1)) if len(state["u"]) >= 3 else 0.0
             sj = 0.0
-            if len(state["S"]) >= 2 and np.isfinite(S) and S != 0:
-                (xa, Sa), (xb, Sb) = state["S"][-2:]
+            if len(state["S"]) >= 2 and np.isfinite(S) and S != 0 and sp < RESOLVED * abs(S) and all(g for _, _, g in state["S"][-2:]):
+                (xa, Sa, _), (xb, Sb, _) = state["S"][-2:]
                 pred = Sb + (Sb - Sa) * (x - xb) / (xb - xa)
                 sj = abs(S - pred) / max(abs(Sb), abs(pred - Sb))
             why = (f"rho {bad:.1e}" if not bad < 1e-6 else "S_1 not finite" if not np.isfinite(S) or S == 0
@@ -72,7 +74,7 @@ def walk(T, state, target_x, dx_max, log, out, stage):
         t += h
         h *= 1.5
         state["u"] = (state["u"] + [(x, u)])[-12:]
-        state["S"] = (state["S"] + [(x, S)])[-2:]
+        state["S"] = (state["S"] + [(x, S, sp < RESOLVED * abs(S))])[-2:]
         c2 = lambda z: [float(z.real), float(z.imag)]
         out.write(json.dumps(dict(stage=stage, t=t, x=c2(x), u=[c2(u[3][0]), c2(u[3][1])], S=c2(S), spread=sp, rho=float(bad),
                                   evals=C.NEV[0] - n0, sec=round(time.time() - t0, 2))) + "\n")
@@ -80,24 +82,53 @@ def walk(T, state, target_x, dx_max, log, out, stage):
     return state
 
 
-def run(R, K, j, d, dx, rdx=None):
+def segments(R, K, j, dx, rdx):
+    """the sector's path in pieces (stage, x(t), step): the unit circle to the ray's angle, the ray in two parts, the arc's pieces"""
     phi0, phi1 = 2 * np.pi * j / K, 2 * np.pi * (j + 1) / K
+    e = np.exp(1j * phi0)
+    segs = [("unit", lambda t: np.exp(1j * phi0 * t), 0.25)] if j else []
+    for a, b, h in ((1.0, min(5.0, R), 0.25), (5.0, R, rdx or dx)):
+        if b > a:
+            segs.append(("ray", lambda t, a=a, b=b: e * (a + (b - a) * t), h))
+    n = max(1, int(np.ceil((phi1 - phi0) * R / dx)))
+    n = 1 << int(np.ceil(np.log2(n)))                     # the arc's grid, the same power of two in every sector
+    for k in range(n):
+        p0, p1 = phi0 + (phi1 - phi0) * k / n, phi0 + (phi1 - phi0) * (k + 1) / n
+        segs.append((f"arc {k + 1}/{n}", lambda t, p0=p0, p1=p1: R * np.exp(1j * (p0 + (p1 - p0) * t)), dx))
+    return segs
+
+
+def run(R, K, j, d, dx, rdx=None, resume=False):
     T = C.Tuner(M, 1.0)
     log = lambda s: print(s, flush=True)
-    v, r, bad = T.tune(1.0 + 0j, C.seed_v(1.0 + 0j, M))
-    state = {"u": [(1.0 + 0j, dict(v))], "S": []}
-    with open(os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl"), "w") as out:
-        if j:
-            walk(T, state, lambda t: np.exp(1j * phi0 * t), 0.25, log, out, "unit")
-        e = np.exp(1j * phi0)
-        for a, b, h in ((1.0, min(5.0, R), 0.25), (5.0, R, rdx or dx)):
-            if b > a:
-                walk(T, state, lambda t: e * (a + (b - a) * t), h, log, out, "ray")
-        n = max(1, int(np.ceil((phi1 - phi0) * R / dx)))
-        n = 1 << int(np.ceil(np.log2(n)))                     # the arc's grid, the same power of two in every sector
-        for k in range(n):
-            p0, p1 = phi0 + (phi1 - phi0) * k / n, phi0 + (phi1 - phi0) * (k + 1) / n
-            walk(T, state, lambda t: R * np.exp(1j * (p0 + (p1 - p0) * t)), dx, log, out, f"arc {k + 1}/{n}")
+    fn = os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
+    segs, first, t_last = segments(R, K, j, dx, rdx), 0, 0.0
+    if resume and os.path.exists(fn):
+        recs = [json.loads(l) for l in open(fn)]
+        last = recs[-1]
+        state = {"u": [(complex(*q["x"]), {3: (complex(*q["u"][0]), complex(*q["u"][1]))}) for q in recs[-12:]],
+                 "S": [(complex(*q["x"]), complex(*q["S"]), q["spread"] < RESOLVED * abs(complex(*q["S"]))) for q in recs[-2:]]}
+        xl = complex(*last["x"])
+        if last["stage"] == "ray":                       # two ray pieces: the first whose end is at or beyond the last point
+            first = next(i for i, g in enumerate(segs) if g[0] == "ray" and abs(g[1](1.0)) >= abs(xl) - 1e-9 * R)
+        else:
+            first = next(i for i, g in enumerate(segs) if g[0] == last["stage"])
+        if last["t"] > 1 - 1e-9:
+            first, t_last = first + 1, 0.0
+        else:                                            # t of a record is relative to its own run: find it again from x
+            ts = np.linspace(0, 1, 20001)
+            t_last = float(ts[np.argmin([abs(segs[first][1](t) - xl) for t in ts])])
+        log(f"RESUME sector {j} at segment {first} ({segs[first][0] if first < len(segs) else 'end'}) t {t_last:.4f} after {len(recs)} records")
+    else:
+        v, r, bad = T.tune(1.0 + 0j, C.seed_v(1.0 + 0j, M))
+        state = {"u": [(1.0 + 0j, dict(v))], "S": []}
+    with open(fn, "a" if resume else "w") as out:
+        for i in range(first, len(segs)):
+            stage, xf, h = segs[i]
+            if i == first and t_last:
+                xf0, tl = xf, t_last
+                xf = lambda t, xf0=xf0, tl=tl: xf0(tl + (1 - tl) * t)
+            walk(T, state, xf, h, log, out, stage)
     log(f"SECTOR {j} DONE: {C.NEV[0]} residuals, {time.time() - C.T0:.0f} s")
 
 
@@ -239,12 +270,12 @@ def join(R, K, d, mutate=""):
 
 if __name__ == "__main__":
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
-    opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
+    opt = {k: v for k, _, v in (a[2:].partition("=") for a in sys.argv[1:] if a.startswith("--"))}
     if pos[0] == "compare":
         compare(float(pos[1]), pos[2], int(pos[3]), int(pos[4]), pos[5], int(pos[6]), int(pos[7]))
     elif pos[0] == "sens":
         sens(float(pos[1]), int(pos[2]), pos[3], int(opt.get("every", 8)))
     elif pos[0] == "run":
-        run(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], float(opt.get("dx", 0.12)), float(opt["rdx"]) if "rdx" in opt else None)
+        run(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], float(opt.get("dx", 0.12)), float(opt["rdx"]) if "rdx" in opt else None, "resume" in opt)
     else:
         sys.exit(0 if join(float(pos[1]), int(pos[2]), pos[3], opt.get("mutate", "")) else 1)
