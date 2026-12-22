@@ -23,7 +23,7 @@ Exit 0 if every check passes, 1 if any fails.
 
 Usage: python3 slaving_review.py [--seed=1] [--fast=1] [--states=GLOB] [--mutate=NAME]
        python3 slaving_review.py --part=map [--Ds=250,1000,4000,32000] [--forecast_out=F | --forecast_in=F]  (the note's part B)
-Mutations: qmax nyq nomean strip0 signc rho centre unreduced (part A); xder weightC theta (--part=map). Each exits 1.
+Mutations: qmax nyq nomean strip0 signc rho centre unreduced (part A); xder weightC theta gauge (--part=map). Each exits 1.
 """
 import glob
 import json
@@ -1011,6 +1011,25 @@ def chk_theta(sts):
           "M %d: %d states, spread %.1e; slopes of m_h %s" % (big[0][1], len(big), spread, ", ".join("%.3f" % r[2] for r in rows)))
 
 
+
+def chk_gauge(sts):
+    """the horizon's surface-gravity mean: lambda = 4 pi mu / Delta = 1 - <c_x(1)>, c_x(1) = (n-1)(a_h^2 - 1) = (n-1)(1/B_h - 1)
+    (RT_FORMULATION.md section 2). Lemma 1 with q_h = 2 m_h^2 >= 0 gives 0 <= c_x(1) <= max q_h = 2 max m_h^2"""
+    ok = True
+    rows = []
+    for st in sts:
+        M, n, w = st["M"], st["n"], st["w"]
+        mh = st["mh"]
+        q = 2 * mh * mh * (-1.0 if MUT == "gauge" else 1.0)
+        B = 1 + np.linalg.solve(w * dfold(M) - np.diag(n - 1 + q), q)
+        cx = (n - 1) * (1 / B - 1)
+        hi = 2 * np.abs(mh).max() ** 2
+        ok &= (cx.min() >= -1e-3 * hi) and (cx.max() <= hi * (1 + 1e-3))     # the grid B is not the continuous one (1e-9 in B)
+        rows.append((st["D"], cx.mean() * n, cx.max() * n, hi * n))
+    check("gauge: 0 <= c_x(1) = (n-1)(a_h^2 - 1) <= 2 max m_h^2 on the states, so lambda - 1 = -<c_x(1)> = O(1/n)", ok,
+          "; ".join("D %g: n<c_x(1)> %.4f, n max c_x(1) %.4f, bound n 2 max m_h^2 %.4f" % r for r in rows))
+
+
 def part_map():
     pat = OPT.get("states", os.path.expanduser("~/states/release_ls_h*_D*.0000.npz"))
     Ds = [float(d) for d in OPT.get("Ds", "250,1000,4000,32000").split(",")]
@@ -1026,6 +1045,7 @@ def part_map():
     chk_centre_state(sts)
     chk_weights(sts, fc_in=OPT.get("forecast_in"), fc_out=OPT.get("forecast_out"))
     chk_theta(sts)
+    chk_gauge(sts)
     print("\n  stored meta (informational): D, M, L = 3M(K+1)+1, kfreeze, delta_gain, F")
     for st in sts:
         print("  D %-8g M %-3d L %-5d kfreeze %-3s delta_gain %.3e  F %.2e  full_F %.2e" % (
