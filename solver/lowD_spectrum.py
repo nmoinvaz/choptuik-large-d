@@ -79,11 +79,11 @@ def theta_harmonics(full, grid, mutate=None):
         c[-1] /= 2                                        # the Nyquist cosine counts once
         f = np.fft.irfft(np.r_[c, np.zeros(n // 2 - M)], n) * (n / 2)
         if tuple(grid) + (n,) not in GRIDS:
-            GRIDS[tuple(grid) + (n,)] = [np.array([float(v) for v in col]) for col in zip(*[
+            th, gp = [np.array([float(v) for v in col]) for col in zip(*[
                 g_and_gp(2 * mp.pi * j / n, mp.mpf(grid[0]), mp.mpf(grid[1])) for j in range(n)])]
-        th, gp = GRIDS[tuple(grid) + (n,)]
-        w = f * (1.0 if mutate == "nogp" else gp)
-        c = np.array([np.sum(w * np.exp(-1j * k * th)) for k in range(M)]) * (2 / n)
+            GRIDS[tuple(grid) + (n,)] = np.exp(-1j * np.outer(np.arange(M), th)), gp
+        E, gp = GRIDS[tuple(grid) + (n,)]
+        c = E @ (f * (1.0 if mutate == "nogp" else gp)) * (2 / n)
     amp = np.abs(c[:M])
     amp[0] /= 2
     return amp
