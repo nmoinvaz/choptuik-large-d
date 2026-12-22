@@ -352,7 +352,7 @@ def sweep(o):
         y = jm.to_scaled(z0, mpfr(D_from) - 2, M)
     ks_override = int(o["ks"]) if "ks" in o else None
     for D in Ds:
-        recs, y, Dl = go(D_from, D, M, xl, y, Dl, bits, tol, log, pert=pert, fac=fac, ks=ks_override, K=int(o.get("K", 300)),
+        recs, y, Dl = go(D_from, D, M, xl, y, Dl, bits, tol, log, depth=3 if "nobisect" in o else 0, pert=pert, fac=fac, ks=ks_override, K=int(o.get("K", 300)),
                          mut=o.get("mutate", ""), lm=int(o.get("lm", 0)))
         for r in recs:
             json.dump(r, open("%s_D%g_M%d_xl%s.json" % (out, r["D"], M, xl), "w"), indent=1)
@@ -454,7 +454,7 @@ def table(o, files):
 
 
 def fit_laws(D, y):
-    """ln sigma = a - r D (exp) and = a - p ln n (pow) over all points and over every window of >= 4 points: the rate, the spread
+    """ln sigma = a - r D (exp) and = a - p ln n (pow) over all points and over every window of >= 4 points whose largest D is at least 3 times its smallest: the rate, the spread
     over windows and the rms of the residual (all points)"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
     import la
@@ -463,6 +463,8 @@ def fit_laws(D, y):
     for law, xs in (("exp", D), ("pow", np.log(n))):
         bs = []
         for i, j in windows(len(D)):
+            if D[j - 1] < 3 * D[i]:
+                continue
             c = la.polyfit(xs[i:j], y[i:j], 1)
             bs.append((float(-c[0]), D[i], D[j - 1]))
         c = la.polyfit(xs, y, 1)
@@ -478,7 +480,7 @@ def windows(n, lo=4):
 
 def fit(o):
     """sigma_min (hp) against D from the CSV: ln sigma = a - r D (exponential) and ln sigma = a - p ln n (power), over every
-    window of at least 4 consecutive D. The spread is over windows (fit choices), not a confidence interval."""
+    window of at least 4 consecutive D spanning a factor 3 or more. The spread is over windows (fit choices), not a confidence interval."""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
     import la
     rows = list(csv.DictReader(open(o["csv"])))
