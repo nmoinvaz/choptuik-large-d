@@ -9,6 +9,9 @@ Stages (each writes its own output; the later ones read the earlier ones):
            writes kind S rows of the CSV for every dumped point.
 
     python3 join2_power.py schur --jac=DIR --csv=join2_power.csv
+  zeros  : the zeros in k of det L_k at each dumped solution (section 14.3); kind zero rows.
+
+    python3 join2_power.py zeros --jac=DIR --csv=join2_power.csv
   homotopy : Newton homotopy F(z) = (1 - s) F(z0) of the M = 5 join, pseudo-arclength in (y, s) (y hp's scaled unknowns), from the
            stored M = 3 solution embedded at M = 5; a turning point of s is recorded with the null vector of J there.
 
@@ -18,6 +21,7 @@ import concurrent.futures as cf
 import csv
 import glob
 import json
+import math
 import os
 import sys
 import time
@@ -196,6 +200,269 @@ def write_csv(path, replace_kinds, rows):
         w.writerows(rows)
 
 
+# ---------------------------------------------------------------- the zeros of det L_k
+
+def horizon_zeros(rec):
+    """The zeros in k of det L_k, L_k = omega D_o + diag(k alpha_i - beta_i), at a stored solution (a = 0 horizon series: c_1 = -G_0/2, so
+    alpha_i = 1 - G_0,i and beta_i = G_0,i + N - 1, with G_0 = -(n - 1) X_0/(1 + X_0) and (omega D_e - (n - 1) - diag q_0) X_0 = q_0,
+    q_0 = 2 m_h^2). Returns (omega, G_0, k_real, k_plus) with k_plus the zero of positive imaginary part."""
+    import gmpy2
+    import join2_mp as jm
+    mp.mp.dps = 50
+    n = mp.mpf(rec["n"])
+    z = [mp.mpf(x) for x in rec["z"]]
+    mh, Dl = z[6:9], z[9]
+    om = 2 * mp.pi / Dl
+    Do = mp.matrix([[mp.mpf(str(x)) for x in row] for row in jm.dmat(3, True)])
+    De = mp.matrix([[mp.mpf(str(x)) for x in row] for row in jm.dmat(3, False)])
+    q0 = [2 * m * m for m in mh]
+    Mx = om * De - (n - 1) * mp.eye(3)
+    for i in range(3):
+        Mx[i, i] -= q0[i]
+    X0 = mp.lu_solve(Mx, mp.matrix(q0))
+    G0 = [-(n - 1) * X0[i] / (1 + X0[i]) for i in range(3)]
+    al = [1 - g for g in G0]
+    be = [g + n / 2 - 1 for g in G0]
+    ks = [mp.mpf(j) for j in range(4)]
+    dets = [mp.det(om * Do + mp.diag([k * al[i] - be[i] for i in range(3)])) for k in ks]
+    # cubic through four points, exact
+    coef = mp.lu_solve(mp.matrix([[k ** j for j in (3, 2, 1, 0)] for k in ks]), mp.matrix(dets))
+    roots = mp.polyroots([coef[i] for i in range(4)], maxsteps=200, extraprec=100)
+    kr = [r for r in roots if abs(mp.im(r)) < mp.mpf("1e-20")][0]
+    kp = [r for r in roots if mp.im(r) > mp.mpf("1e-20")][0]
+    return om, G0, mp.re(kr), kp
+
+
+def zeros_stage(o):
+    rows = []
+    for rec in load_dumps(o["jac"]):
+        om, G0, kr, kp = horizon_zeros(rec)
+        rows += [("zero", "omega", rec["D"], mp.nstr(om, 15)), ("zero", "k_real", rec["D"], mp.nstr(kr, 15)),
+                 ("zero", "k_plus_re", rec["D"], mp.nstr(mp.re(kp), 15)), ("zero", "k_plus_im", rec["D"], mp.nstr(mp.im(kp), 15))]
+        rows += [("zero", "G0_%d" % i, rec["D"], mp.nstr(G0[i], 15)) for i in range(3)]
+        print("D %g: k_real - N %s  k_plus - N %s + %s i  omega %s" % (rec["D"], mp.nstr(kr - rec["n"] / 2, 8), mp.nstr(mp.re(kp) - rec["n"] / 2, 8), mp.nstr(mp.im(kp), 6), mp.nstr(om, 6)), flush=True)
+    write_csv(o["csv"], "zero", rows)
+
+
+# ---------------------------------------------------------------- the fits of S(n) (section 14.2, 14.4)
+
+def read_rows(path):
+    """{kind: {id: {D: float}}} of the CSV (D as float where it parses)"""
+    out = {}
+    for r in csv.DictReader(open(path)):
+        try:
+            d = float(r["D"])
+        except ValueError:
+            d = r["D"]
+        out.setdefault(r["kind"], {}).setdefault(r["id"], {})[d] = float(r["value"]) if r["value"] not in ("",) else float("nan")
+    return out
+
+
+def lstsq(A, y):
+    sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+    import la
+    return np.asarray(la.lstsq(A, y)[0], float)
+
+
+def pole_fit(n, y, k0, a_grid, b_grid, mut=""):
+    """y = rho n^a / sin(pi k0) + tau n^b, weights 1/|y|; (a, b) on the grids, (rho, tau) by la.lstsq: returns (rel rms, a, b, rho, tau)"""
+    sn = np.sin(np.pi * (-k0 if mut == "pole_sign" else k0))
+    w = 1 / np.abs(y)
+    best = None
+    for a in a_grid:
+        c1 = n ** a / sn
+        for b in b_grid:
+            A = np.column_stack([c1, n ** b]) * w[:, None]
+            c = lstsq(A, y * w)
+            rel = float(np.sqrt(np.mean((A @ c - y * w) ** 2)))
+            if best is None or rel < best[0]:
+                best = (rel, float(a), float(b), float(c[0]), float(c[1]))
+    return best
+
+
+def power_fit(n, y, mut=""):
+    """ln |y| = ln g + p ln n + b / n by la.lstsq (y of one sign): returns (p, b, rms of ln)"""
+    A = np.column_stack([np.ones(len(n)), np.log(n), 1 / n])
+    c = lstsq(A, np.log(np.abs(y)))
+    return float(c[1] * (-1 if mut == "power_sign" else 1)), float(c[2]), float(np.sqrt(np.mean((A @ c - np.log(np.abs(y))) ** 2)))
+
+
+ROWS_U = ["U_c1", "U_s1", "U_c3"]
+ENT_U = ["%s|%s" % (r, c) for r in ROWS_U for c in COL_NAMES]
+ENT_P = ["phase|%s" % c for c in COL_NAMES]
+
+
+def model_S(n, k0, par):
+    """the 4 x 4 S at (n, k0) from fitted parameters par[entry] = (a, b, rho, tau) for the U rows and (p, g) for the phase row"""
+    S = np.zeros((4, 4))
+    sn = np.sin(np.pi * k0)
+    for i, r in enumerate(ROWS_U):
+        for j, c in enumerate(COL_NAMES):
+            a, b, rho, tau = par["%s|%s" % (r, c)]
+            S[i, j] = rho * n ** a / sn + tau * n ** b
+    for j, c in enumerate(COL_NAMES):
+        p, g = par["phase|%s" % c]
+        S[3, j] = g * n ** p
+    return S
+
+
+def fit_stage(o):
+    t = read_rows(o["csv"])
+    Ds = np.array(sorted(t["sigmaJ"]["1"]))
+    n = Ds - 2
+    k0 = np.array([t["zero"]["k_real"][d] for d in Ds])
+    Sv = {e: np.array([t["S"][e][d] for d in Ds]) for e in ENT_U + ENT_P}
+    mut = o.get("mutate", "")
+    rows = []
+    # (1) the phase row: power law over D >= lo, spread over lo
+    par = {}
+    for e in ENT_P:
+        for lo in (120, 200, 300):
+            sel = Ds >= lo
+            p, b, rms = power_fit(n[sel], Sv[e][sel], mut)
+            rows.append(("pfit_phase", e, "D>=%d" % lo, "%.4f" % p))
+            rows.append(("pfit_phase_rms", e, "D>=%d" % lo, "%.4g" % rms))
+            if lo == 200:
+                par[e] = (p, float(np.exp(np.polyfit(np.log(n[sel]), np.log(np.abs(Sv[e][sel])), 1)[1])) * np.sign(Sv[e][sel][0]))
+        loc = [(Ds[i], np.log(abs(Sv[e][i + 1] / Sv[e][i])) / np.log(n[i + 1] / n[i])) for i in range(len(Ds) - 1) if Ds[i] in (120, 200, 300, 500.4, 700) and Ds[i + 1] in (200, 202, 300, 500.4, 700, 1000)]
+    # (2) the U rows: pole + regular, over training ranges
+    ag, bg = np.arange(-6.0, -3.49, 0.05), np.arange(-4.5, -1.49, 0.1)
+    for lo, hi, tag in ((50, 204.1, "train"), (80, 1001, "all80"), (50, 1001, "all50"), (120, 1001, "all120")):
+        sel = (Ds >= lo) & (Ds <= hi)
+        for e in ENT_U:
+            rel, a, b, rho, tau = pole_fit(n[sel], Sv[e][sel], k0[sel], ag, bg, mut)
+            rows += [("pole_fit", e + "|a", tag, "%.3f" % a), ("pole_fit", e + "|b", tag, "%.3f" % b), ("pole_fit", e + "|rho", tag, "%.5g" % rho),
+                     ("pole_fit", e + "|tau", tag, "%.5g" % tau), ("pole_fit", e + "|rel_rms", tag, "%.4f" % rel)]
+            if tag == "train":
+                par[e] = (a, b, rho, tau)
+    # (3) the assembled S against the measured sigma_min of S
+    for d in (30, 50, 80, 120, 200, 300, 500.4, 700, 1000):
+        if d not in Ds:
+            continue
+        i = list(Ds).index(d)
+        Sm = model_S(n[i], k0[i], {**par, **{e: (par[e][0], par[e][1]) for e in ENT_P}})
+        sm = np.linalg.svd(Sm, compute_uv=False)
+        sd = np.linalg.svd(np.array([[Sv[r + "|" + c][i] if r != "phase" else Sv["phase|" + c][i] for c in COL_NAMES] for r in ROWS_U + ["phase"]]), compute_uv=False)
+        rows += [("assemble", "sigma_min_model", d, "%.5g" % sm[3]), ("assemble", "sigma_min_S", d, "%.5g" % sd[3]),
+                 ("assemble", "ratio", d, "%.4f" % (sm[3] / sd[3]))]
+        print("D %g: sigma_min model %.4g  measured (S) %.4g  ratio %.3f" % (d, sm[3], sd[3], sm[3] / sd[3]))
+    # (4) the pole test: S sin(pi k0) is smooth where S oscillates (the mutation shifts k0 by 1/2)
+    kk = k0 + (0.5 if mut == "pole_shift" else 0.0)
+    bad = 0
+    for e in ("U_c3|Delta", "U_s1|Delta", "U_c1|Delta", "U_c3|c0_c2", "U_s1|c0_c2", "U_c1|c0_c2"):
+        sel = (Ds >= 88) & (Ds <= 98.5)
+        raw = np.abs(Sv[e][sel] * n[sel] ** 4.5)
+        res = np.abs(Sv[e][sel] * np.sin(np.pi * kk[sel]) * n[sel] ** 4.5)
+        spread_raw, spread_res = float(raw.max() / raw.min()), float(res.max() / res.min())
+        rows += [("pole_test", e + "|spread_S", "88-98.5", "%.3f" % spread_raw), ("pole_test", e + "|spread_S_sin", "88-98.5", "%.3f" % spread_res)]
+        print("pole test %s, D 88-98.5 (%d points): max/min of |S| n^4.5 %.2f, of |S sin(pi k0)| n^4.5 %.3f" % (e, sel.sum(), spread_raw, spread_res))
+        bad += 0 if spread_res < 1.15 else 1
+    # (5) the scalings of the singular values of S and of det S
+    sS = {i: np.array([t["sigmaS"][i][d] for d in Ds]) for i in "1234"}
+    sn = np.abs(np.sin(np.pi * k0))
+    det = sS["1"] * sS["2"] * sS["3"] * sS["4"]
+    for d in (50, 80, 120, 200, 300, 500.4, 700, 1000):
+        if d not in Ds:
+            continue
+        i = list(Ds).index(d)
+        N_ = n[i]
+        for nm, v in (("s4_n^0.5", sS["4"][i] * N_ ** 0.5), ("s3_n^4.5_sin", sS["3"][i] * N_ ** 4.5 * sn[i]), ("s2_n^3", sS["2"][i] * N_ ** 3),
+                      ("s1_n^3", sS["1"][i] * N_ ** 3), ("s1s2_n^6", sS["1"][i] * sS["2"][i] * N_ ** 6), ("det_n^11_sin", det[i] * N_ ** 11 * sn[i])):
+            rows.append(("sv_scaling", nm, d, "%.5g" % v))
+    write_csv(o["csv"], "pfit_phase,pfit_phase_rms,pole_fit,assemble,pole_test,sv_scaling", rows)
+    for r in rows:
+        if r[0] == "pfit_phase":
+            print(r)
+    return 1 if bad else 0
+
+
+# ---------------------------------------------------------------- the phase of the oscillation (section 14.3)
+
+WINDOWS = ((50, 56.1), (80, 108.5), (200, 204.1))
+
+
+def sigma_data():
+    """(n, sigma_min n^3 / E) at x_l = 1/sqrt 2 from the repository's join2_band_fine.csv and join2_band.csv"""
+    pts = []
+    for f in ("join2_band_fine.csv", "join2_band.csv"):
+        for r in csv.DictReader(open(os.path.join(HERE, f))):
+            if r["M"] == "3" and r["kind"] != "unconverged" and abs(float(r["xl"]) - math.sqrt(0.5)) < 1e-5:
+                n = float(r["n"])
+                pts.append((n, float(r["sigma_min_hp"]) * n ** 3 / math.exp(float(r["lnE_xl"]))))
+    pts.sort()
+    return np.array([p[0] for p in pts]), np.log([p[1] for p in pts])
+
+
+def rms_at(n, y, nu, harm, inv_n):
+    """rms of the least-squares fit ln y = a (+ b/n) + harmonics h of the phase nu (n - n_mid)"""
+    p = nu * (n - n.mean())
+    cols = [np.ones(len(n))] + ([1 / n] if inv_n else []) + [g(h * p) for h in harm for g in (np.cos, np.sin)]
+    A = np.column_stack(cols)
+    c = lstsq(A, y)
+    return float(np.sqrt(np.mean((A @ c - y) ** 2)))
+
+
+FIT_CHOICES = (((1, 2), True), ((1, 2), False), ((1, 2, 3), True))
+
+
+def nu_window(n, y, nus):
+    """the local frequency nu = d(phase)/dn of the fit over a window, for each fit choice (harmonics, 1/n term): (best nu, interval
+    where the rms is within 1.5 times its minimum); the two-harmonic fits with fewer parameters than points only"""
+    out = []
+    for harm, inv_n in FIT_CHOICES:
+        if len(n) <= 2 + 2 * len(harm) + inv_n + 1:
+            continue
+        r = np.array([rms_at(n, y, nu, harm, inv_n) for nu in nus])
+        ok = nus[r <= 1.5 * r.min()]
+        out.append((float(nus[int(np.argmin(r))]), float(ok.min()), float(ok.max()), float(r.min())))
+    return out
+
+
+def phase_stage(o):
+    t = read_rows(o["csv"])
+    mut = o.get("mutate", "")
+    Dz = np.array(sorted(t["zero"]["k_real"]))
+    nz = Dz - 2
+    kpi = np.array([t["zero"]["k_plus_im"][d] for d in Dz])
+    k0 = np.array([t["zero"]["k_real"][d] for d in Dz])
+    n, y = sigma_data()
+    nus = np.arange(2.5, 3.5, 0.0005)
+    rows, bad = [], 0
+    for lo, hi in WINDOWS:
+        sel = (n + 2 >= lo) & (n + 2 <= hi)
+        nw, yw = n[sel], y[sel]
+        res = nu_window(nw, yw, nus)
+        best = res[0][0]
+        a, b = min(r[1] for r in res), max(r[2] for r in res)
+        n_mid = float(nw.mean())
+        w = np.argsort(abs(nz - n_mid))[:6]
+        im = float(np.mean(kpi[w]))
+        dk0 = float(lstsq(np.column_stack([np.ones(6), nz[w]]), k0[w])[1])
+        kap = 2 * im * (-1 if mut == "kappa_sign" else 1)
+        nu_c = math.pi - kap / n_mid
+        nu_b = 3 * math.pi - 4 * math.pi * dk0
+        nu_a = 2 * math.pi * dk0
+        tag = "%g-%g" % (lo, hi)
+        okc = a <= nu_c <= b
+        bad += 0 if okc else 1
+        rows += [("nu_fit", "%s|n_mid" % tag, tag, "%.2f" % n_mid), ("nu_fit", "%s|points" % tag, tag, "%d" % len(nw)),
+                 ("nu_fit", "%s|nu_best" % tag, tag, "%.4f" % best), ("nu_fit", "%s|nu_lo" % tag, tag, "%.4f" % a),
+                 ("nu_fit", "%s|nu_hi" % tag, tag, "%.4f" % b),
+                 ("nu_fit", "%s|kappa_pi_best" % tag, tag, "%.2f" % (n_mid * (math.pi - best))),
+                 ("nu_fit", "%s|kappa_pi_lo" % tag, tag, "%.2f" % (n_mid * (math.pi - b))),
+                 ("nu_fit", "%s|kappa_pi_hi" % tag, tag, "%.2f" % (n_mid * (math.pi - a))),
+                 ("nu_der", "%s|kappa_2Im_kplus" % tag, tag, "%.3f" % kap), ("nu_der", "%s|nu_C" % tag, tag, "%.4f" % nu_c),
+                 ("nu_der", "%s|nu_C_inside" % tag, tag, "%d" % okc),
+                 ("nu_der", "%s|nu_A_2pi_dk0" % tag, tag, "%.4f" % nu_a), ("nu_der", "%s|nu_A_inside" % tag, tag, "%d" % (a <= nu_a <= b)),
+                 ("nu_der", "%s|nu_B_3pi_4pi_dk0" % tag, tag, "%.4f" % nu_b), ("nu_der", "%s|nu_B_inside" % tag, tag, "%d" % (a <= nu_b <= b))]
+        print("D %s: n %.1f  nu fit %.4f [%.4f, %.4f] (kappa at f = pi: %.2f [%.2f, %.2f])  derived kappa = 2 Im k+ = %.2f -> nu %.4f %s;"
+              " 2 pi dk0/dn %.4f %s; 3 pi - 4 pi dk0/dn %.4f %s" % (
+                  tag, n_mid, best, a, b, n_mid * (math.pi - best), n_mid * (math.pi - b), n_mid * (math.pi - a), kap, nu_c,
+                  "inside" if okc else "OUTSIDE", nu_a, "inside" if a <= nu_a <= b else "OUTSIDE", nu_b, "inside" if a <= nu_b <= b else "OUTSIDE"))
+    write_csv(o["csv"], "nu_fit,nu_der", rows)
+    return 1 if bad else 0
+
+
 # ---------------------------------------------------------------- the homotopy
 
 def homotopy(o):
@@ -242,7 +509,7 @@ def homotopy(o):
         F0 = np.array([R[i] * Fz[i] for i in range(L)], dtype=object)
         y, s, tau, h, step0 = y0.copy(), mpfr(0), None, mpfr(o.get("h0", "1e-2")), 0
     log("homotopy D %g M %d xl %s ks %d K %d: |F0s| max %.3e  %s" % (D, M, xl, ks, K, float(jm.maxabs(F0)), time.strftime("%H:%M:%S", time.gmtime())))
-    tolc = mpfr(o.get("tolc", "1e-40"))
+    tolc = mpfr(o.get("tolc", "1e-30"))
 
     def eval_(yv, jac=True):
         z = jm.from_scaled(yv, n, M)
@@ -283,7 +550,7 @@ def homotopy(o):
         x = xp.copy()
         ok = False
         nH_prev = None
-        for it in range(10):
+        for it in range(30):
             G, _ = eval_(x[:L], jac=False)
             H = G - (1 - x[L]) * F0
             nH = jm.maxabs(H)
@@ -321,7 +588,7 @@ def homotopy(o):
         log("step %d: s %s  h %.2e  ds %.3e  max|y| %.3e  its %d  |H| %.1e  %.0f s" % (
             step, rec["s"], float(h), float(tnew[L]), rec["ymax"], its, float(nH), rec["seconds"]))
         tau, ds_prev = tnew, tnew[L]
-        h = h * (mpfr("1.5") if its <= 3 else (mpfr("0.6") if its >= 7 else 1))
+        h = h * (mpfr("1.6") if its <= 14 else (mpfr("0.6") if its >= 24 else 1))
         if h > mpfr(o.get("hmax", "1e6")):
             h = mpfr(o.get("hmax", "1e6"))
         if step % 3 == 0:
@@ -347,6 +614,12 @@ def main():
     cmd = pos[0] if pos else ""
     if cmd == "dump":
         dump(o, pos[1:])
+    elif cmd == "phase":
+        sys.exit(phase_stage(o))
+    elif cmd == "fit":
+        sys.exit(fit_stage(o))
+    elif cmd == "zeros":
+        zeros_stage(o)
     elif cmd == "schur":
         schur_stage(o)
     elif cmd == "homotopy":
