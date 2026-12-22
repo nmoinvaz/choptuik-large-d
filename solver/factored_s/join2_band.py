@@ -6,6 +6,7 @@ spectrum in three scalings, the band's size and the left vector of sigma_min, th
 
   python3 join2_band.py sweep --M=3 --Ds=300,200,120 [--xl=0.7] [--start=STATE.npz | --from=PREV.json] --out=PREFIX
   python3 join2_band.py pilot --Ds=250,300,519 --state_dir=~/states        # band size at the stored states' low harmonics
+  python3 join2_band.py xscan --xls=0.5,0.7071067811865476 PREFIX_D200_M3_xl0.7.json --out=X.json   # J at z* with x_l moved
   python3 join2_band.py table PREFIX*.json --csv=join2_band.csv            # the sweep's CSV
   python3 join2_band.py --selftest [--mutate=rowscale|bandcut|nullcount|left]   # exit 0; each mutation exits 1
 
@@ -332,6 +333,29 @@ def sweep(o):
     log("done %s" % time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
 
 
+def xscan(o, files):
+    """spectra of J at each file's solution z* with the join moved to other x_l (z* joins at every x_l where both series
+    converge, so no solve: max |F| there is the check), at the file's ks and K; writes o['out'] as a json list"""
+    jm.setprec(int(o.get("bits", 420)))
+    xls = [x for x in o["xls"].split(",") if x]
+    outs = []
+    for f in files:
+        d = json.load(open(f))
+        M, D = d["M"], d["D"]
+        z = np.array([mpfr(x) for x in d["z"]], dtype=object)
+        for xl in xls:
+            t0 = time.time()
+            Jn = jm.Join(D, M, xl=xl, ks=int(o.get("ks", d["ks"])), K=int(o.get("K", d["K"])), a=0)
+            r = analyse(Jn, z, o.get("mutate", ""))
+            r.update(D=D, M=M, xl=xl, ks=Jn.ks, K=Jn.K, seconds=time.time() - t0)
+            print("D %g M %d xl %s: F %.2e sigma_min %s (hp) %s (raw) %s (equil), small %d, lnE %.2f, tails %.1e %.1e, band dDelta %.3e" % (
+                D, M, xl, r["F"], r["sigma"]["hp"][-1], r["sigma"]["raw"][-1], r["sigma"]["equil"][-1], r["nsmall"],
+                r["band"]["lnE_xl"], r["tails"][0], r["tails"][1], r["band"]["dDelta_scaled"]), flush=True)
+            outs.append(r)
+    if "out" in o:
+        json.dump(outs, open(o["out"], "w"), indent=1)
+
+
 def pilot(o):
     """band size at the start from a stored state's low harmonics (no solve), M = 3"""
     jm.setprec(int(o.get("bits", 420)))
@@ -402,6 +426,8 @@ def main():
     cmd = pos[0] if pos else ""
     if cmd == "sweep":
         sweep(o)
+    elif cmd == "xscan":
+        xscan(o, pos[1:])
     elif cmd == "pilot":
         pilot(o)
     elif cmd == "table":
