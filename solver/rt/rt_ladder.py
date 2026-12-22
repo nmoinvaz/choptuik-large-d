@@ -47,9 +47,11 @@ BARS = dict(tail_ok=1e-15, tail_grid=1e-6, off_ok=1e-20, off_grid=1e-10, sine_ok
 
 # ------------------------------------------------------------------------------------------------ fast products
 class Mat(np.ndarray):
-    """An object array of arb whose .dot is flint's matrix product."""
+    """An object array of arb whose .dot with a matrix is flint's product."""
 
     def dot(self, b):
+        if b.ndim != 2:
+            return np.asarray(self).dot(np.asarray(b))
         A, B = _am(self), _am(b)
         out = np.array((A * B).entries(), dtype=object)
         return out.reshape((self.shape[0], b.shape[1])).view(Mat)
@@ -571,7 +573,8 @@ def read(systems, second=None, mutate=None, log=print):
         for a, b, da, db in zip(systems, systems[1:], ds, ds[1:]):
             log(f"  |Delta_{a.N} - Delta_{b.N}| {abs(float((da - db).mid())):.3e}")
         by = {s.N: d for s, d in zip(systems, ds)}
-        flags["T7"].append(lab(abs(float((by[121] - by[141]).mid())), B["delta_ok"], B["delta_set"]))
+        if 121 in by and 141 in by:
+            flags["T7"].append(lab(abs(float((by[121] - by[141]).mid())), B["delta_ok"], B["delta_set"]))
         if second:
             t = RTsys(second)
             r = next(s for s in systems if s.N == t.N)
