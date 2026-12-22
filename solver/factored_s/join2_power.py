@@ -285,7 +285,7 @@ def power_fit(n, y, mut=""):
     """ln |y| = ln g + p ln n + b / n by la.lstsq (y of one sign): returns (p, b, rms of ln)"""
     A = np.column_stack([np.ones(len(n)), np.log(n), 1 / n])
     c = lstsq(A, np.log(np.abs(y)))
-    return float(c[1] * (-1 if mut == "power_sign" else 1)), float(c[2]), float(np.sqrt(np.mean((A @ c - np.log(np.abs(y))) ** 2)))
+    return float(c[1] * (-1 if mut == "power_sign" else 1)), float(c[2]), float(np.sqrt(np.mean((A @ c - np.log(np.abs(y))) ** 2))), float(c[0])
 
 
 ROWS_U = ["U_c1", "U_s1", "U_c3"]
@@ -320,14 +320,15 @@ def fit_stage(o):
     for e in ENT_P:
         for lo in (120, 200, 300):
             sel = Ds >= lo
-            p, b, rms = power_fit(n[sel], Sv[e][sel], mut)
+            p, b, rms, lng = power_fit(n[sel], Sv[e][sel], mut)
             rows.append(("pfit_phase", e, "D>=%d" % lo, "%.4f" % p))
             rows.append(("pfit_phase_rms", e, "D>=%d" % lo, "%.4g" % rms))
             if lo == 200:
-                par[e] = (p, float(np.exp(np.polyfit(np.log(n[sel]), np.log(np.abs(Sv[e][sel])), 1)[1])) * np.sign(Sv[e][sel][0]))
+                par[e] = (p, float(np.exp(lng)) * float(np.sign(Sv[e][sel][0])))
         loc = [(Ds[i], np.log(abs(Sv[e][i + 1] / Sv[e][i])) / np.log(n[i + 1] / n[i])) for i in range(len(Ds) - 1) if Ds[i] in (120, 200, 300, 500.4, 700) and Ds[i + 1] in (200, 202, 300, 500.4, 700, 1000)]
     # (2) the U rows: pole + regular, over training ranges
     ag, bg = np.arange(-6.0, -3.49, 0.05), np.arange(-4.5, -1.49, 0.1)
+    par80 = {}
     for lo, hi, tag in ((50, 204.1, "train"), (80, 1001, "all80"), (50, 1001, "all50"), (120, 1001, "all120")):
         sel = (Ds >= lo) & (Ds <= hi)
         for e in ENT_U:
@@ -336,6 +337,8 @@ def fit_stage(o):
                      ("pole_fit", e + "|tau", tag, "%.5g" % tau), ("pole_fit", e + "|rel_rms", tag, "%.4f" % rel)]
             if tag == "train":
                 par[e] = (a, b, rho, tau)
+            if tag == "all80":
+                par80[e] = (a, b, rho, tau)
     # (3) the assembled S against the measured sigma_min of S
     for d in (30, 50, 80, 120, 200, 300, 500.4, 700, 1000):
         if d not in Ds:
@@ -344,8 +347,9 @@ def fit_stage(o):
         Sm = model_S(n[i], k0[i], {**par, **{e: (par[e][0], par[e][1]) for e in ENT_P}})
         sm = np.linalg.svd(Sm, compute_uv=False)
         sd = np.linalg.svd(np.array([[Sv[r + "|" + c][i] if r != "phase" else Sv["phase|" + c][i] for c in COL_NAMES] for r in ROWS_U + ["phase"]]), compute_uv=False)
+        sm80 = np.linalg.svd(model_S(n[i], k0[i], {**par80, **{e: (par[e][0], par[e][1]) for e in ENT_P}}), compute_uv=False)
         rows += [("assemble", "sigma_min_model", d, "%.5g" % sm[3]), ("assemble", "sigma_min_S", d, "%.5g" % sd[3]),
-                 ("assemble", "ratio", d, "%.4f" % (sm[3] / sd[3]))]
+                 ("assemble", "ratio", d, "%.4f" % (sm[3] / sd[3])), ("assemble", "ratio_fit_D80_to_1000", d, "%.4f" % (sm80[3] / sd[3]))]
         print("D %g: sigma_min model %.4g  measured (S) %.4g  ratio %.3f" % (d, sm[3], sd[3], sm[3] / sd[3]))
     # (4) the pole test: S sin(pi k0) is smooth where S oscillates (the mutation shifts k0 by 1/2)
     kk = k0 + (0.5 if mut == "pole_shift" else 0.0)
@@ -358,6 +362,12 @@ def fit_stage(o):
         rows += [("pole_test", e + "|spread_S", "88-98.5", "%.3f" % spread_raw), ("pole_test", e + "|spread_S_sin", "88-98.5", "%.3f" % spread_res)]
         print("pole test %s, D 88-98.5 (%d points): max/min of |S| n^4.5 %.2f, of |S sin(pi k0)| n^4.5 %.3f" % (e, sel.sum(), spread_raw, spread_res))
         bad += 0 if spread_res < 1.15 else 1
+    # (4b) local exponents of the residue S sin(pi k0) between the anchor points D 80, 120, 200, 300 (the points with |1/sin| of order 1)
+    anchors = [80, 120, 200, 300]
+    for e in ENT_U:
+        v = [abs(Sv[e][list(Ds).index(d)] * np.sin(np.pi * k0[list(Ds).index(d)])) for d in anchors]
+        for a, b in zip(range(3), range(1, 4)):
+            rows.append(("pole_exp", e, "%d-%d" % (anchors[a], anchors[b]), "%.2f" % (math.log(v[b] / v[a]) / math.log((anchors[b] - 2) / (anchors[a] - 2)))))
     # (5) the scalings of the singular values of S and of det S
     sS = {i: np.array([t["sigmaS"][i][d] for d in Ds]) for i in "1234"}
     sn = np.abs(np.sin(np.pi * k0))
@@ -370,7 +380,7 @@ def fit_stage(o):
         for nm, v in (("s4_n^0.5", sS["4"][i] * N_ ** 0.5), ("s3_n^4.5_sin", sS["3"][i] * N_ ** 4.5 * sn[i]), ("s2_n^3", sS["2"][i] * N_ ** 3),
                       ("s1_n^3", sS["1"][i] * N_ ** 3), ("s1s2_n^6", sS["1"][i] * sS["2"][i] * N_ ** 6), ("det_n^11_sin", det[i] * N_ ** 11 * sn[i])):
             rows.append(("sv_scaling", nm, d, "%.5g" % v))
-    write_csv(o["csv"], "pfit_phase,pfit_phase_rms,pole_fit,assemble,pole_test,sv_scaling", rows)
+    write_csv(o["csv"], "pfit_phase,pfit_phase_rms,pole_fit,assemble,pole_test,sv_scaling,pole_exp", rows)
     for r in rows:
         if r[0] == "pfit_phase":
             print(r)
@@ -462,6 +472,37 @@ def phase_stage(o):
                   "inside" if okc else "OUTSIDE", nu_a, "inside" if a <= nu_a <= b else "OUTSIDE", nu_b, "inside" if a <= nu_b <= b else "OUTSIDE"))
     write_csv(o["csv"], "nu_fit,nu_der", rows)
     return 1 if bad else 0
+
+
+# ---------------------------------------------------------------- symbolic checks (section 14.4)
+
+def sym_stage(o):
+    """sympy checks: (1) D_o of the M = 3 half grid is a [[0, 1, 1], [-1, 0, 1], [-1, -1, 0]] with a = 1/sqrt 3 (against join2_mp.dmat to 1e-50),
+    (2) det(x + w D_o) = x (x^2 + w^2), so the zeros of det L_k at constant alpha, beta are k = beta/alpha and (beta -+ i w)/alpha,
+    (3) det [[A, B], [C, D]] = det D det(A - B D^-1 C) for generic 2 x 2 blocks. The mutation flips one sign of D_o."""
+    import sympy as sp
+    import join2_mp as jm
+    mp.mp.dps = 60
+    jm.setprec(250)
+    a = 1 / sp.sqrt(3)
+    Do = a * sp.Matrix([[0, 1, 1], [-1, 0, 1], [-1, -1, 0]])
+    if o.get("mutate") == "sym_wrong":
+        Do[0, 1] = -Do[0, 1]
+    num = jm.dmat(3, True)
+    e1 = max(abs(mp.mpf(str(num[i, j])) - mp.mpf(str(sp.N(Do[i, j], 60)))) for i in range(3) for j in range(3))
+    x, w, al, be, k = sp.symbols("x w alpha beta k")
+    d2 = sp.expand((x * sp.eye(3) + w * Do).det() - x * (x ** 2 + w ** 2))
+    zs = sp.solve(sp.Eq(((k * al - be) * sp.eye(3) + w * Do).det(), 0), k)
+    want = {sp.simplify(be / al), sp.simplify((be + sp.I * w) / al), sp.simplify((be - sp.I * w) / al)}
+    A_, B_, C_, D_ = (sp.Matrix(2, 2, sp.symbols("%s0:4" % c)) for c in "abcd")
+    big = sp.Matrix(sp.BlockMatrix([[A_, B_], [C_, D_]]))
+    e3 = sp.simplify(big.det() - D_.det() * (A_ - B_ * D_.inv() * C_).det())
+    ok = (e1 < mp.mpf("1e-50")) and d2 == 0 and {sp.simplify(z) for z in zs} == want and e3 == 0
+    print("sym 1: D_o against join2_mp.dmat: %s" % mp.nstr(e1, 3))
+    print("sym 2: det(x + w D_o) - x (x^2 + w^2) = %s; zeros in k: %s" % (d2, sorted(str(sp.simplify(z)) for z in zs)))
+    print("sym 3: block determinant identity residual: %s" % e3)
+    print("sym: %s" % ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
 
 
 # ---------------------------------------------------------------- the homotopy
@@ -668,7 +709,7 @@ def selftest(mut):
     ng = Dg - 2
     pp = -2.0 if mut == "planted_power" else -3.0
     y3 = ng ** pp * (1 + 0.1 * np.cos(np.pi * ng - 6.2 * np.log(ng)))
-    p3, _, r3 = power_fit(ng, y3)
+    p3, _, r3, _ = power_fit(ng, y3)
     print("3 planted n^-3 read back: p %.4f (rms %.3g)" % (p3, r3))
     ok &= abs(p3 + 3) < 0.05
     # 4
@@ -729,6 +770,8 @@ def main():
     cmd = pos[0] if pos else ""
     if cmd == "dump":
         dump(o, pos[1:])
+    elif cmd == "sym":
+        sys.exit(sym_stage(o))
     elif cmd == "phase":
         sys.exit(phase_stage(o))
     elif cmd == "fit":
