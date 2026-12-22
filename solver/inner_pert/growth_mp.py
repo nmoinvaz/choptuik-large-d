@@ -380,6 +380,7 @@ class V:
 
 def detx(Y, prec):
     """det of an acb_mat with exact entries, at the precision that leaves a ball clear of zero"""
+    Y = acb_mat(Y.nrows(), Y.ncols(), [t.mid() for t in Y.entries()])
     for mult in (1, 2, 4, 8):
         ctx.prec = prec * mult
         d = Y.det()
@@ -562,32 +563,36 @@ def pool_factors(gm, procs):
 
 
 def check(M):
+    """the exact rates 0 and 1 are zeros of det S (to 1e-4 of its size between them), and S(conj lam) = R conj(S(lam)) R"""
     gm = make(M)
-    lams = [0.0, 1.0, 0.5, 1.5, 0.5 + 0.5j]
     t0 = time.time()
     procs = int(opt("procs", "1"))
     from multiprocessing import Pool
-    with (Pool(procs) if procs > 1 else nullcontext()) as pool:
-        fs = list((pool.map if pool else map)(lambda_one(gm), lams))
-    lm = [f[0] for f in fs]
-    ref = min(v.lm for v in lm[2:])
+    tasks = [[0.0], [1.0], [0.5], [1.5], [0.5 + 0.5j, 0.5 - 0.5j]]
+    with Pool(procs) if procs > 1 else nullcontext() as pool:
+        res = list((pool.map if pool else map)(_Many(gm), tasks))
+    flat = [(lam, f) for t, r in zip(tasks, res) for lam, f in zip(t, r)]
+    for lam, f in flat:
+        print(f"lam {lam}: log10 |det S| {f.lm / 2.302585:.2f}", flush=True)
+    ref = min(f.lm for lam, f in flat[2:5])
     bad = 0
-    for lam, v in zip(lams, lm):
-        print(f"lam {lam}: log10 |det S| {v.lm / 2.302585:.2f}", flush=True)
-    for lam, v in zip(lams[:2], lm):
-        e = math.exp(min(v.lm - ref, 700))
+    for lam, f in flat[:2]:
+        e = math.exp(min(f.lm - ref, 700))
         bad += e > 1e-4
-        print(f"lam {lam}: |det S| / its smallest size between the exact rates {e:.1e} ({'ok' if e <= 1e-4 else 'BAD'})")
+        print(f"lam {lam}: |det S| / its size between the exact rates {e:.1e} ({'ok' if e <= 1e-4 else 'BAD'})")
+    e = abs(flat[4][1].lm - flat[5][1].lm)
+    bad += e > 1e-3
+    print(f"lam 0.5 +- 0.5i: |det S(lam)| / |det S(conj lam)| differ by {math.expm1(e):.1e} ({'ok' if e <= 1e-3 else 'BAD'})")
     print(f"check M {M} xi1 {gm.xi1} prec {gm.prec} p {gm.p}: {'pass' if not bad else 'FAIL'} [{time.time() - t0:.0f} s]")
     return 1 if bad else 0
 
 
-class lambda_one:
+class _Many:
     def __init__(self, gm):
         self.gm = gm
 
-    def __call__(self, lam):
-        return self.gm.factors([lam])[0]
+    def __call__(self, lams):
+        return [f[0] for f in self.gm.factors(lams)]
 
 
 def count(M):
