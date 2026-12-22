@@ -37,6 +37,24 @@ def S_of(x, u):
     return L.S1_late(C.Fh_make(A, {3: (u[0] * A, u[1] * A)}, M), M, 1.0)
 
 
+def extrapolate2(hist, x):
+    """C.extrapolate with a quadratic through the newest point and two older ones, each at least 0.4 |x - newest| from the one
+    before it (u is entire in x, so the path's direction does not matter); linear while the history is short"""
+    if len(hist) < 3:
+        return C.extrapolate(hist, x)
+    x2, u2 = hist[-1]
+    d = abs(x - x2)
+    older = [h for h in reversed(hist[:-1])]
+    x1, u1 = next(((xi, ui) for xi, ui in older if abs(xi - x2) >= 0.4 * d), hist[0])
+    x0, u0 = next(((xi, ui) for xi, ui in older if abs(xi - x1) >= 0.4 * d and abs(xi - x2) > abs(x1 - x2)), hist[0])
+    if len({x0, x1, x2}) < 3:
+        return C.extrapolate(hist, x)
+    l0 = (x - x1) * (x - x2) / ((x0 - x1) * (x0 - x2))
+    l1 = (x - x0) * (x - x2) / ((x1 - x0) * (x1 - x2))
+    l2 = (x - x0) * (x - x1) / ((x2 - x0) * (x2 - x1))
+    return {nu: tuple(l0 * a + l1 * b + l2 * c for a, b, c in zip(u0[nu], u1[nu], u2[nu])) for nu in u2}
+
+
 def walk(T, state, target_x, dx_max, log, out, stage):
     """from state's last point to target_x(1), t in [0, 1], in steps of at most dx_max in |x|, halved on a failed step"""
     t, h = 0.0, None
@@ -49,7 +67,7 @@ def walk(T, state, target_x, dx_max, log, out, stage):
         cut = h >= 1 - t - 1e-15                             # a step cut short by the end of the piece says nothing on the step size
         x = complex(target_x(t + h))
         A = np.sqrt(x)
-        guess = {nu: (p[0] * A, p[1] * A) for nu, p in C.extrapolate(state["u"], x).items()}
+        guess = {nu: (p[0] * A, p[1] * A) for nu, p in extrapolate2(state["u"], x).items()}
         t0, n0 = time.time(), C.NEV[0]
         why = ""
         try:
