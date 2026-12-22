@@ -446,7 +446,7 @@ def levers(paths):
                 out.setdefault("terms", []).append(dict(ustar=u, inv_x=1 / (2 * uu), a1=max(da, ka), af1=max(da, ka) + ln(f1m),
                                                         margin=da - lc, ln_x=ln(x1[u]), R=R))
         if floor is not None or "f1" in OPTS:             # best row, with the measured f1 and the floor of B8 (new flags only)
-            fin = [t for t in out.get("terms", []) if t["a1"] < math.inf]
+            fin = [t for t in out.get("terms", []) if t["a1"] < math.inf and t["ustar"] <= float(OPTS.get("maxu", "inf"))]
             if fin:
                 b1, bf = min(fin, key=lambda t: t["a1"]), min(fin, key=lambda t: t["af1"])
                 print(f"  best over Z_b, f1 = {f1m:.4g} (ln f1 = {ln(f1m):.2f}): f = 1: {b1['a1']:.2f} at Z_b = {b1['ustar']}; "

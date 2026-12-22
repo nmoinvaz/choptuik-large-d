@@ -33,6 +33,7 @@ Mutations (a must-fail control per measured constant; exit 1 when `check` catche
     h_cert      h_cert replaced by h/10                                   (caught by the h bar)
     no_forcing  the forcing of the super-solution dropped                 (caught by the f1 bar, forcing row)
     jac4        the Phi <- P entries of L multiplied by 4                 (caught by the f1 bar: no solution)
+    jac         b5_numeric's own mutation (the sampled Phi <- P entries doubled): moves Z_max (caught by the Z_max check)
     rcert_scale the certified remainder R1(L) of (H8)(ii) multiplied by 10      (caught by `floor --M=1`: L_H8(1) must be 45)
 
     python3 n0_held.py floor --M=3 --h8out=a45.out,a50.out --lead1=lead_M1.json --lead=lead_M3.json --outer1=outer_M1.json
@@ -69,7 +70,7 @@ CERT_D0 = 3.586e6                                      # b8m_lc_K4.log (B8_const
 CERT_DPHI_LC = {45.0: 180.1, 50.0: 114.7}
 CERT_T_PHI = 76.568                                    # the series part of delta_Phi (b8m_h8_K4_L73.89.log)
 B5_FORCING_JSON = os.path.join(HERE, "b5_bounds_k0.3_Z0.0085.json")
-KNOWN_MUT = (None, "lead_sign", "d0_scale", "h_scale", "h_cert", "no_forcing", "jac4", "rcert_scale")
+KNOWN_MUT = (None, "lead_sign", "d0_scale", "h_scale", "h_cert", "no_forcing", "jac4", "rcert_scale", "jac")
 if MUT not in KNOWN_MUT:
     print(f"unknown mutation {MUT}")
     sys.exit(2)
@@ -464,6 +465,39 @@ def floor_cmd():
     return 0
 
 
+MARGIN_B7 = 12.69          # B7's margin at M = 1 (P7_scope.md 4.4.1: 89.632 - 76.942), held at every M in `arch`
+
+
+def arch_cmd():
+    """ln n0 in B(1)'s architecture (jump at u* = Z cos kappa inside Z_max, B5(1)'s super-solution), with the terms measured:
+    1/(2u*) + (1 - mu+) ln u* + ln(||V^-1|| x_cert) + B7's margin, x_cert = s(1) x_majorant, s(1) = the M = 1 certified
+    x_Phi sum (b5_jump_d0_1e7.json) over the M = 1 majorant (f1 --M=1 --delta=<certified data>). B7's margin is held."""
+    f = json.load(open(os.path.expanduser(OPTS["f1json"])))
+    f1 = json.load(open(os.path.expanduser(OPTS["f1json1"])))
+    xc = sum(json.load(open(os.path.join(HERE, "b5_jump_d0_1e7.json")))["xPhi"])
+    s1 = xc / f1["rows"][0]["x_major_sum"]
+    meta = json.load(open(os.path.expanduser(OPTS["inner"])))
+    mu, Vinv = meta["mu_plus"], meta["Vinv_norm"]
+    out = dict(M=M, s1=s1, rows=[])
+    print(f"M = {M}: s(1) = certified {xc:.6g} / majorant {f1['rows'][0]['x_major_sum']:.6g} = {s1:.4f}; mu+ = {mu:.6f}, ||V^-1|| = {Vinv:.4f}, "
+          f"B7 margin held at {MARGIN_B7}")
+    for r in f["rows"]:
+        if not r["x_major_sum"]:
+            continue
+        u = r["ustar"]
+        t = [1 / (2 * u), (1 - mu) * math.log(u), math.log(Vinv * s1 * r["x_major_sum"]), MARGIN_B7]
+        out["rows"].append(dict(Z=r["Z"], ustar=u, perron=r["perron"], terms=t, ln_n0=sum(t)))
+        print(f"  u* = {u:.5g} (Perron root {r['perron']:.3f}): 1/(2u*) {t[0]:.2f}, (1-mu+) ln u* {t[1]:.2f}, ln(||V^-1|| x_cert) {t[2]:.2f}, "
+              f"margin {t[3]:.2f}: ln n0 = {sum(t):.2f}")
+    if M == 1:
+        ok = abs(out["rows"][-1]["ln_n0"] - 89.632) < 0.2
+        print(f"planted: M = 1 at u* = 0.0081 gives {out['rows'][-1]['ln_n0']:.2f} against the certified crossing 89.632: "
+              f"{'PASS' if ok else 'FAIL'}")
+    if "out" in OPTS:
+        json.dump(out, open(OPTS["out"], "w"), indent=1)
+    return 0
+
+
 def pr(name, val, bar, ok):
     print(f"  {name}: " + (f"{val:.3e} (bar {bar:.0e}): " if val is not None else "") + ("PASS" if ok else "FAIL"))
     return ok
@@ -485,6 +519,13 @@ def cmd_check():
         ok &= pr(name, v, bar, good)
     if MUT in (None, "h_scale", "d0_scale", "h_cert"):
         pass
+    if MUT in (None, "jac"):                              # Z_max(M, 0.3) against B3_scope.md 7 and 8 (M = 1: the certified scan's range)
+        w = BN.omega()
+        zm, zlo, zhi = zmax_of(BN.Inner(), BN.NP(w), w)
+        ref = {1: (0.0090, 0.0100), 3: (0.0027738 * (1 - 1e-4), 0.0027738 * (1 + 1e-4)), 5: (0.0012589 * (1 - 1e-4), 0.0012589 * (1 + 1e-4))}[M]
+        good = ref[0] <= zm <= ref[1]
+        print(f"  Z_max({M}, 0.3) = {zm:.7g} in [{ref[0]:.7g}, {ref[1]:.7g}]: {'PASS' if good else 'FAIL'}")
+        ok &= good
     if M == 1 and MUT in (None, "no_forcing", "jac4"):
         pl = f1_planted()
         print(f"  f1 planted at Z = 0.0085: sampled Perron root {pl['perron']:.4f}; sampled forcing "
@@ -509,6 +550,8 @@ def main():
         return cmd_check()
     if cmd == "floor":
         return floor_cmd()
+    if cmd == "arch":
+        return arch_cmd()
     if cmd == "lead":
         out = lead()
         print(f"M = {M}: phi_1 = " + ", ".join(f"mu {k}: {abs(complex(*v)):.5g}" for k, v in out["phi1"].items())
