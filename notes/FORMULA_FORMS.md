@@ -370,6 +370,67 @@ and the plants' bar for rule (e) were added after the first scan, plant and expo
 `formula_cut_score.py --verify` fails at 972dbf4b (178 rows rebuilt, 167 stored): the tilted table gained 11 rows
 after the CSV was made.
 
+### The refit with the walk's newest rows (#1206, 2026-12-22)
+
+**Verdict (numerical evidence).** A 57-term fit (K 56, cut end n_s −10) holds all 1620 rows within 2.91 σ and predicts
+the 12 lowest-D rows, held out, within 2.73 predictive σ. It replaces form P below D 3.0095, where P misses the walk by
+up to 4.8×10⁻⁴; above D 10 the two agree. The choice is fragile: the 3 σ bar is met by 0.09 σ (W150's M′ 384 row), and
+the rows do not fix K or the cut end. Published in `hp/data/delta_formula.json` (27 decimals), `hp/delta_formula.py`.
+
+**Rules**, fixed before the scan (docstring of `formula_cut_i1206r.py`). Rows: the 1596 above plus W127 to W150 (D
+3.0069375 to 3.00621875), W150 as its M′ 384 row: 1620. Cells: K 56, 64, 72, 80, 88 at n_s −8, −10, −12, −14, −16,
+−18.2, −20, −24. A cell passes when its fit of all rows has max |r|/σ ≤ 3 and the fits without ho3 (every third row
+below D 3.0095) and without new12 (the 12 lowest D) have max |z| ≤ 3.5, a NaN failing. Selected: smallest K, then
+smallest W.
+
+**Scan** (`formula_cut_i1206r_scan.csv`). 16 of 40 cells pass. K 56 at n_s −18.2, P's cell, fails (max |r| 12.3 σ).
+
+| K | cells passing | Δ(3) | max \|r\|/σ |
+|---|---|---|---|
+| 56 | n_s −8, −10 (selected) | 2.0953, 2.1022 | 2.98, 2.91 |
+| 64 | −14, −16, −18.2, −20 | 2.0954 to 2.1024 | 2.90 to 2.98 |
+| 72 | −20, −24 | 2.0960, 2.0962 | 2.98 |
+| 80, 88 | eight cells | 269 to 11642 | 1.4 to 2.5 (they interpolate W150; not used) |
+
+Δ(3) is 2.095 to 2.102 over the sane cells (a spread over fit choices). The selected Δ∞ is 1.643893745125357513722869,
+0.028 E from the ladder's (E its error). χ²/dof is 0.28: the quoted σ exceed the scatter.
+
+**Accuracy** (`formula_cut_i1206r_accuracy.csv`), published digits. P is the README's formula.
+
+| D | rows | new: max \|r\|/σ | new: rms | P: max \|r\|/σ | P: max \|r\| |
+|---|---|---|---|---|---|
+| 3 to 3.0095 | 105 | 2.91 | 1.02 | 8.0×10⁶ | 4.8×10⁻⁴ |
+| 3.0095 to 3.0145 | 55 | 0.88 | 0.74 | 8.8 | 7.3×10⁻⁵ |
+| 3.0145 to 3.031 | 17 | 0.36 | 0.19 | 9.2 | 4.3×10⁻⁶ |
+| 3.031 to 3.1 | 25 | 0.38 | 0.17 | 32 | 8.1×10⁻¹⁰ |
+| 3.1 to 4 | 27 | 0.10 | 0.05 | 49 | 4.9×10⁻¹⁴ |
+| 4 to 10 | 30 | 0.07 | 0.03 | 1.4×10³ | 1.4×10⁻¹² |
+| 10 to 30 | 178 | 0.72 | 0.07 | 0.70 | 7.0×10⁻¹⁶ |
+| 30 to 68 | 987 | 1.15 | 0.54 | 1.15 | 6.2×10⁻¹⁵ |
+| 68 to 216 | 156 | 1.00 | 0.14 | 1.00 | 5.1×10⁻²¹ |
+| 216 to 10⁵ | 39 | 0.61 | 0.19 | 0.57 | 3.0×10⁻¹⁰ |
+
+**Digits** (`formula_cut_i1206r_digits.csv`). Rounding the coefficients to d decimals moves the formula at a row by at
+most 0.28 σ at d = 26 and 0.032 σ at d = 27, and on 256 points from D 3 + 10⁻⁸ to 3 + 10⁴·⁷⁵ by at most 0.033 σ (σ of
+the nearest row in D − 3), so 27 decimals; the worst-case bound (K + 1)·0.5·10⁻ᵈ/σ_min is 0.29 there, so the test
+decides. The decimal evaluator differs from arb by 1.3×10⁻⁴⁶.
+
+**The forecast, scored** (`forecast.md`, written before any fit on the new rows). Wrong on K (K 56 passes; forecast 72),
+the largest residual (2.9 σ; forecast 1.4 to 1.7) and Δ(3) (to 1.2×10⁴ over passing cells; forecast 1.5 to 2.4). The
+five predicted Δ lay 1.1×10⁻⁹, 1.9×10⁻⁹, 3.1×10⁻⁹, 5.6×10⁻⁹ and 3.5×10⁻⁷ above the fit, 3.7 to 8.3 times the forecast's
+spread. The fit's own spread over passing cells (`formula_cut_i1206r_predict.csv`, K 80 and 88 included) is 1.8×10⁻⁹ to
+1.7×10⁻⁸ at the first four D and 1.1×10⁻⁵ at D 3.00471875.
+
+**Controls** (`python3 formula_cut_i1206r.py controls --mutate=NAME`, each exit 1): `row5` (the fit row of D 3.00803
+moved by 5 σ: 5.67 σ); `k56` (P's K 56 fit on the new rows: 8×10⁶ σ); `digit` (the last kept digit of one coefficient
+dropped, each in turn: 2 of 57 move a row past 0.1 σ, the largest 0.11 σ, a weak margin).
+
+```
+cd hp && python3 formula_cut_i1206r.py scan                       # 3 minutes; writes hp/data/formula_cut_i1206r_*
+cd hp && python3 formula_cut_i1206r.py pub                        # 2 minutes; writes delta_formula.json and the digits, accuracy files
+cd hp && python3 delta_formula.py 4                               # 3.4454524022278213504213440305813710272958999436529
+```
+
 ### The earlier 29-term fit on the cut [−7, 3]
 
 **The form.** With u = (D + 2)/5 and ζ = u − √(u² − 1), which maps the D-plane cut along [−7, 3] onto the unit disc
