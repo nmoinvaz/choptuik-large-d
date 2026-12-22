@@ -1823,8 +1823,9 @@ not to the roots themselves.
 - **Section 10's cause.** Section 10 attributes the weak direction to the horizon's singular branch. That is not
   confirmed. The rows exclude λ₂'s branch without changing the outcome, λ₄'s branch cannot be told apart from smooth
   at these N, and the weakest directions measured (13.7) do not follow either exponent in D. Caveat (2026-11-18):
-  those gains are rough bounds read at roots, which §14 found to measure the distance from a set of roots (#963), so a
-  trend in D read from them is not a measurement of a weak direction (notes/P7_scope.md §3.5).
+  those gains are rough bounds read at double-double states, which measure the distance from the root (#963), so a
+  trend in D read from them is not a measurement of a weak direction (notes/P7_scope.md §3.5). At 320 bits the weakest
+  directions at D 40.02 are λ₄'s branch (14.2).
 - **Section 11's N mod 4 families.** They depend on the collocation rows near ξ = −1. With K = 7 Taylor rows there,
   the difference between the families' pairs disappears at D = 60 (13.6).
 - **Starts.** A root of one grid is a root of the next to about 10⁻³⁰. From it, Newton on the other grid jumps to a
@@ -1891,6 +1892,9 @@ python3 solver/rt/rt_sigma.py RAW/I145-mac/cont/cont_32x101_D50.0075_32x101.npz 
 ```
 
 ## 14. The rough bounds at D 40.02 jump under floor-level changes of the root (#671–#951)
+
+*Read 14.2 first: at 320 bits the deep directions are copies of the horizon branch, and the root is isolated on each
+grid. What follows, up to 14.1.1, was read at double-double states.*
 
 **At D 40.02 the rough bounds are not a property of the root: three solves of the same root, apart only at the
 double-double floor, give bound ratios 0.98, 6.06 and 51.8.** Pairs a and b agree to 2.9×10⁻²⁰ (K = 7; 15 of 13,665 f64
@@ -2368,6 +2372,95 @@ rt_sigma's 12 starts took 7 min on 32 × 101 and 16 min on 32 × 141. Each held 
 - 2026-12-18 15:11. 32 × 121 done, with the seed-1024 control; τ_N done (15:11).
 - 2026-12-18 15:28. 32 × 141's six holds (15:06) and its context with four holds (15:28) done.
 - 2026-12-18 15:29. Readings by rt_held_grids.py; raw `I1023-mac/grids/` pushed at 001507dc. Results written.
+
+### 14.2 What makes the deep directions (#1023)
+
+**The deep directions are polynomial copies of the scalar's horizon branch s^λ₄, two for each harmonic, and the RT
+system at D 40.02 has an isolated root on each grid.** These roots converge with N, and no row is missing. The earlier
+"set of roots" (14.1, #963–#1022) was read at double-double states, which cannot resolve gains below about 10⁻³⁶. So
+rows at k = ½ and 3/2 isolate nothing. This is *numerical evidence* at one D and Nt = 32.
+
+Code: `solver/rt/rt_ladder.py` and `solver/rt/rt_rowcount.py`. Raw: `I1023-ladder/`. The design with its bars, its
+amendments and the forecasts were committed before the runs they concern; `design/` there holds those commits with their
+times. The pairs' harmonics and their fall in the stored double-double files had been seen before the design.
+
+**Method.** The root is solved at 320 bits on 32 × 101, 121, 141 and 161 (K = 0), with every Newton step taken in full:
+max|F| rises at one or two steps and then falls to 10⁻⁷⁸ or below. Then J x = v is solved for 8 rough v (12 on 161),
+whose x span the deep directions p_j and give their gains, and for 2 analytic v. G_i is the geometric mean of pair i's
+gains, and p_j runs over pairs 1 to 3.
+
+| test | bar for the branch | read on N = 101, 121, 141 | bar for the other picture |
+|---|---|---|---|
+| T1, p_j's Chebyshev tail above 3N/4 | ≤ 10⁻¹⁵ | ≤ 1.4×10⁻²² | grid ≥ 10⁻⁶ |
+| T2, max\|J p_j\| / max\|p_j\| on 241 points | ≤ 10⁻²⁰ | ≤ 1.9×10⁻²⁵ | grid ≥ 10⁻¹⁰ |
+| T3, sine of p_j's angle to the next grid's directions | ≤ 0.1 | ≤ 2.8×10⁻³ | grid ≥ 0.9 |
+| T4, fall of G_i over the branch's factor R_i | 0.1 to 10 | 0.52 to 1.06 | set ≥ 100 |
+| T5, change of x for analytic v | ≤ 10⁻⁶ | 2.7×10⁻¹⁴, 2.0×10⁻²¹ | set ≥ 0.1 |
+| T6, 32 × 121 from another start | ≤ 10⁻³⁰ | 2.2×10⁻⁵³ | set ≥ 10⁻²⁰ |
+| T7, \|Δ_121 − Δ_141\| | ≤ 10⁻¹⁸ | 4.3×10⁻²³ | set ≥ 10⁻¹⁵ |
+
+The registered reading is HORIZON BRANCH: all seven bars are met, and again with N = 121, 141 and 161, where T5 falls to
+1.1×10⁻²⁷. "Grid" stands for directions made by the discretization, and "set" for an analytic family of roots. R_i is
+the ratio of |Γ(m − λ)/Γ(m + λ + 1)| at m = N + 1 and N′ + 1, λ = λ₄ − ik/μ, which is about m^{−2 Re λ − 1}. It has no
+free parameter: λ₄ = 21.1275 and μ = 0.129106 come from the root.
+
+| pair gains | k | 32 × 101 | 32 × 121 | 32 × 141 | 32 × 161 | over the forecast on 121, 141, 161 |
+|---|---|---|---|---|---|---|
+| G_1 | ½ | 3.6×10⁻³⁶ | 1.6×10⁻³⁹ | 3.7×10⁻⁴² | 1.7×10⁻⁴⁴ | 0.28, 0.49, 0.70 (an upper bound) |
+| G_2 | 3/2 | 8.9×10⁻³¹ | 4.6×10⁻³⁴ | 1.0×10⁻³⁶ | 3.8×10⁻³⁹ | 1.9, 3.0, 3.4 |
+| G_3 | 5/2 | 6.0×10⁻²⁷ | 5.9×10⁻³⁰ | 8.5×10⁻³³ | 3.3×10⁻³⁵ | 1.1, 1.1, 1.2 |
+| G_4 | 7/2 | 1.7×10⁻²⁴ | 2.6×10⁻²⁶ | 2.5×10⁻²⁹ | 4.3×10⁻³² | 5.3, 2.3, 0.98 |
+| directions with g ≤ 10⁻³¹ | | 2 | 4 | 6 | 8 | 4, 6 and 8, as forecast |
+
+The forecasts were made from the stored double-double gains and R_i, with a bar of a factor 10.
+
+- **"d = 2, 4, 6" was the double-double limit on pair 1.** At 320 bits the rule of `rt_xcount.py` (gains within 10⁴ of
+  the smallest) counts 2 on every grid. More pairs become deep as N grows, one for each harmonic.
+- **Where the branch sits.** ω₄'s Chebyshev coefficients carry the sign (−1)^m of a singularity at ξ = −1. Their phase
+  gives Im λ = −3.41, −10.19 and −16.78 for the three pairs on 32 × 161, against −k/μ = −3.87, −11.62 and −19.36, within
+  the bar of 20%. Their modulus gives Re λ = 18.2 to 18.4 on m = 75 to 90, 18.8 to 18.9 on 75 to 105, and 19.0 on 75 to
+  120. This leading-order reading ignores the branch's analytic factor, so it does not test λ₄ = 21.13 closely.
+- **Two forecasts missed.** A first fit of the tail's modulus was forecast within 2 of λ₄ and read 17.6 to 18.6. A
+  reading of ω₄ next to ξ = −1 failed, since its premise was wrong: the directions do not vanish there,
+  because each is an analytic part plus the branch.
+
+**Δ, and the shift of K = 7.** With τ_N the root's max|F| between the grid's points (on 241 points), a grid moves Δ by
+about τ_N / G_1:
+
+| grid | Δ − Δ(32 × 161) | τ_N | τ_N / G_1 |
+|---|---|---|---|
+| 32 × 101, K = 0 | 1.99×10⁻¹⁵ | 2.7×10⁻⁵¹ | 7.6×10⁻¹⁶ |
+| 32 × 101, K = 7 | 7.0×10⁻¹⁶ | 8.8×10⁻⁵⁰ | 3.6×10⁻¹⁵ |
+| 32 × 121 | −4.3×10⁻²³ | 2.4×10⁻⁶¹ | 1.5×10⁻²² |
+| 32 × 141 | −9.9×10⁻³⁰ | 3.5×10⁻⁷¹ | 9.4×10⁻³⁰ |
+
+So the 1.28×10⁻¹⁵ between the K = 0 and K = 7 roots on 32 × 101 is not a second root. It is the difference of two
+truncation errors of that size. For K = 0 the error is 4×10⁻²³ on 32 × 121 (K = 7 was not run there). The forecasts for
+the last two rows were 2×10⁻²² and 2×10⁻²⁹ within a factor 100. The limit, Δ = 1.8884516644906153950 at Nt = 32, is
+1.56×10⁻¹⁵ from hp's stored value, whose err is 2×10⁻¹⁵.
+
+**No row is missing.** `rt_rowcount.py` evaluates the code's own rows in a prime field that holds the grid's points, so
+its rank is exact. At a random state it is full for K = 0 on 8 × 11 (337) and 16 × 21 (1233), and for K = 7 on 16 × 21.
+Its controls drop a horizon row and the phase row, and each reads a deficiency of 1. The K = 7 rows do not remove the
+pairs either: on 32 × 101 they raise G_1 by 6.8 and G_2 by 3.8, below the bar of 10³. That test is weak, since on a
+planted s^5.32, which the rows formally exclude, they raise the gains by only 53 and 2.6.
+
+**What this says about stage 3.** *As written it is dead.* Four rows at k = ½ and 3/2 leave the pairs of k = 5/2 and up,
+which reach 3×10⁻³⁵ on 32 × 161 and go on falling. In place of rows, analyticity has to be imposed, and two things do
+it:
+- **Solve with enough bits.** At 320 bits and no extra row Newton finds the root in 4 or 5 steps, in 4 to 13 minutes on
+  8 cores.
+- **Certify in a norm that the branch does not fit.** Reiterer and Trubowitz's norm (section 1) weighs mode m of
+  Chebyshev by κ₂^m, κ₂ = 5/4, while the branch's coefficients fall like a power of m. On 32 × 141 the smallest ‖J
+  p_j‖/‖p_j‖ over p_1 to p_6 is 3.8×10⁻⁴⁰ without weight, 7.1×10⁻²⁸ at κ₂ = 5/4 and 2.3 at κ₂ = 2 (forecast: below
+  10⁻¹⁵, at least 10⁻³). On 32 × 161 the last is 2.4. τ_N falls by a factor 3.1 per mode, so κ₂ = 2 looks open to the
+  root itself. This bounds the six directions only, not the inverse.
+- A Taylor patch of order above λ₄ at ξ = −1, for all harmonics at once, would be the third way. It is not tested.
+
+**Controls.** `rt_ladder.py planted` returns the known answer for a branch, an analytic family and grid modes, and its
+mutations `lambda2`, `samegrid` and `noise` exit 1. On the RT system `read --mutate=lambda2` (R_i with 5.32) exits 1,
+and a random direction and p_1 rounded to f64 fail T2. The mutations of `rows`, `exponent` and `weighted` (`norows`,
+`plus`, `kappa1`) exit 1. The Mac's and an x86-64 machine's 32 × 101 roots agree to 5×10⁻⁶³.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 

@@ -79,7 +79,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [P6_route3.md](P6_route3.md) | P6 route 3: are Lemma W's O(1/j) cancellations identities in ν? |
 | [P6_route3_review.md](P6_route3_review.md) | P6 route 3: an independent review of the tail bound (#990) and the head (#1015) |
 | [P6_scope.md](P6_scope.md) | P6 scoping note: uniformity in the number of harmonics |
-| [P7_scope.md](P7_scope.md) | P7 scoping note: what Corollary C needs, after the RT root set at D 40.02 |
+| [P7_scope.md](P7_scope.md) | P7 scoping note: what Corollary C needs, and the RT system at D 40.02 |
 | [PADE_FAR_END.md](PADE_FAR_END.md) | The Borel geometry of S₁ from 23 coefficients: the far end (#547), and chord against arc (#548) |
 | [PAPER_CROSSCHECK.md](PAPER_CROSSCHECK.md) | Cross-check of the physics and mathematics papers |
 | [PAPER_FIXES.md](PAPER_FIXES.md) | Fixes applied to the two papers from notes/PAPER_CROSSCHECK.md |
