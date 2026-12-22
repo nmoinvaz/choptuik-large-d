@@ -719,6 +719,11 @@ def run_verdict(path):
             label = {"rest": "TRUE rest", "total": "TRUE total"}.get(name, name)
             print(f"| {label} | " + " | ".join(f"{cs[n]:.3g}" for n in nus) + " | " + " | ".join(f"{f[n]:.3g}" for n in (7, 9, 11))
                   + f" | {sl:.3f}, {math.exp(2 * sl):.3g} | {'yes' if passes else 'no'} |")
+    print("\nThe inputs' amplitudes relative to their own T^mu (mu = nu - 2): Xpeak = max_l, Xlate = max over [J/2, J], Xloc(j0) at j0 = max(2 nu, 10)")
+    print("| nu | mu | j0 | Xpeak (l = 0) | Xlate | Xloc(j0) | Xloc(j0) / Xlate | Xpeak / Xlate |\n|---|---|---|---|---|---|---|---|")
+    for nu in nus:
+        d = R["nu"][nu]
+        print(f"| {nu} | {nu - 2} | {d['j0']} | {d['Xpeak']:.4g} | {d['Xlate']:.4g} | {d['Xloc'][d['j0']]:.4g} | {d['Xloc'][d['j0']] / d['Xlate']:.4g} | {d['Xpeak'] / d['Xlate']:.4g} |")
     # tails
     print("\nTail beyond j = 800 relative to the partial sum (L0, L1 exact bounds; the others hold j^2 b_j flat at j = 799, an extrapolation):")
     print("| stage | " + " | ".join(f"nu = {n}" for n in nus) + " |\n|---|" + "---|" * len(nus))
@@ -760,12 +765,175 @@ def run_verdict(path):
     return ok
 
 
-def run_lemmas():
-    raise SystemExit('todo')
+def run_lemmas(N0=3000):
+    """C+ and N+ of the docstring against the exact sums in arb (rule 3)"""
+    ctx.prec = 128
+    C = RR.Consts(N=N0 + 100)
+    t = C.t
+    t1 = C.t1
+    tau = C.tau
+    c1, c2 = 2 + t1 / 2, 2 + arb(3) / 4 * t1
+    if MUT == "c1small":
+        c1 = c1 / 4
+    if MUT == "c2small":
+        c2 = c2 / 4
+    ok = True
+    s0 = s1 = s2 = arb(0)
+    w0 = w1 = w2 = 0.0
+    viol = [0, 0, 0]
+    t0 = time.time()
+    for n in range(N0 + 1):
+        a0 = a1 = a2 = arb(0)
+        for l in range(n + 1):
+            p_ = t[l] * t[n - l]
+            a0 += p_
+            a1 += p_ / (l + 1)
+            a2 += p_ / ((l + 1) * (n - l + 1))
+        tn = t[n]
+        v0, v1, v2 = a0 / tn, a1 / tn, a2 / tn * (n + 1)
+        if not v0.upper() <= tau.upper() * (1 + arb("1e-30")):
+            viol[0] += 1
+        if not v1.upper() <= c1.upper():
+            viol[1] += 1
+        if (n >= 0) and not v2.upper() <= c2.upper():
+            viol[2] += 1
+        w0, w1, w2 = max(w0, float(v0.upper().mid())), max(w1, float(v1.upper().mid())), max(w2, float(v2.upper().mid()))
+    print(f"C+ for n <= {N0} ({time.time() - t0:.0f} s): sup C0 = {w0:.5f} against tau = {float(tau.mid()):.5f}; sup C1 = {w1:.5f} against c1 = {float(c1.mid()):.5f}; "
+          f"sup (n+1) C2 = {w2:.5f} against c2 = {float(c2.mid()):.5f}")
+    for i, nm in enumerate(("C0 <= tau", "C1 <= c1", "(n+1) C2 <= c2")):
+        print(f"  {nm}: {viol[i]} violations")
+        ok &= viol[i] == 0
+    print("  small numbers (direction: exact <= bound):")
+    for n in (2, 3, 10):
+        v0 = sum((t[l] * t[n - l] for l in range(n + 1)), arb(0)) / t[n]
+        v1 = sum((t[l] * t[n - l] / (l + 1) for l in range(n + 1)), arb(0)) / t[n]
+        v2 = sum((t[l] * t[n - l] / ((l + 1) * (n - l + 1)) for l in range(n + 1)), arb(0)) / t[n] * (n + 1)
+        print(f"    n = {n}: C0 = {float(v0.mid()):.4f} <= tau = {float(tau.mid()):.4f}; C1 = {float(v1.mid()):.4f} <= 1 + 1/(n+1) + t1/2 = "
+              f"{float((1 + arb(1) / (n + 1) + t1 / 2).mid()):.4f}; (n+1) C2 = {float(v2.mid()):.4f} <= 2 + t1 (n+1)/(2n) = {float((2 + t1 * (n + 1) / (2 * n)).mid()):.4f}")
+    # the interior step of the proof: C1(n) <= 1 + 1/(n+1) + t_1/2 and (n+1) C2(n) <= 2 + t_1 (n+1) / (2 n), n >= 2
+    bad_ = 0
+    for n in range(2, 400):
+        a1 = sum((t[l] * t[n - l] / (l + 1) for l in range(n + 1)), arb(0)) / t[n]
+        a2 = sum((t[l] * t[n - l] / ((l + 1) * (n - l + 1)) for l in range(n + 1)), arb(0)) / t[n] * (n + 1)
+        if not a1.upper() <= (1 + arb(1) / (n + 1) + t1 / 2).upper() or not a2.upper() <= (2 + t1 * (n + 1) / (2 * n)).upper():
+            bad_ += 1
+    print(f"  the proof's interior bounds, 2 <= n < 400: {bad_} violations")
+    ok &= bad_ == 0
+    # N_01(i) = 2 N_00(i) / i
+    worst = arb(0)
+    for i in range(2, 301):
+        n00 = sum((t[a - 1] * t[i - 1 - a] / a for a in range(1, i)), arb(0)) / t[i - 1]
+        n01 = sum((t[a - 1] * t[i - 1 - a] / (a * (i - a)) for a in range(1, i)), arb(0)) / t[i - 1]
+        d = (n01 - 2 * n00 / i).abs_upper()
+        worst = max(worst, d, key=lambda z: float(z.mid()))
+    print(f"  N_01(i) = 2 N_00(i) / i, 2 <= i <= 300: worst |difference| = {float(worst.mid()):.2e}")
+    ok &= float(worst.mid()) < 1e-30
+    print("PASS" if ok else "FAIL")
+    return ok
+
+
+def lapse_table(R):
+    """how far each lapse bound is above the table, per k, at the late i (item 4)"""
+    tab, J = R["tab"], R["J"]
+    T1 = tab.T1
+    gr = {k: np.array([0.0] + [fl(tab.g[k][i] / T1[i - 1]) for i in range(1, J + 1)]) for k in tab.g}
+    gam, A, B = closed_form(R, R["envs"]["L2"])
+    ii = np.arange(1, J + 1, dtype=float)
+    rows = {}
+    ks = sorted(gr)
+    print("\nThe lapse: 1 / (actual / bound) of |g^{(k)}_i|, the factor by which the bound is above the table, at i = 700 (late) and its worst (smallest) over 2 <= i <= 800")
+    names = ["B8 (G_k)", "B8+ (A_k + B_k/i)", "L1x", "L2", "L2e", "L3", "L3e"]
+    print("| bound | " + " | ".join(f"k = {k}" for k in ks) + " | per step in k: " + ", ".join(f"{a}->{a + 2}" for a in ks[:-1]) + " |")
+    print("|---|" + "---|" * (len(ks) + 1))
+    for nm in names:
+        lat, steps = [], []
+        for k in ks:
+            if nm == "B8 (G_k)":
+                b = float(R["G"][k]) / ii
+            elif nm.startswith("B8+"):
+                b = (A[k] + B[k] / ii)
+            else:
+                xi, (eps, ghat, shat) = R["builds"][nm]
+                b = ghat[k][1:] * ii
+            act = gr[k][1:] * ii
+            rr = act / b
+            lat.append(1.0 / rr[699])
+            rows[(nm, k)] = (1.0 / rr[699], 1.0 / rr[1:].max())
+        for a, c in zip(lat[:-1], lat[1:]):
+            steps.append(c / a)
+        print(f"| {nm} | " + " | ".join(f"{v:.3g}" for v in lat) + " | " + ", ".join(f"{v:.3g}" for v in steps) + " |")
+    return rows
+
+
+def synthetic_dump(path, K=7, J=100):
+    """planted tables: x_m = c_m T^1_l (1 + beta_m / (l + 1) + gamma_m e^{-l / 4}), the recursion's g and s, zero increments"""
+    mp.mp.dps = 60
+    ctx.prec = 200
+    w = mp.mpf(2) * mp.pi / mp.mpf("1.64389375")
+    wac = acb(arb(mp.nstr(w, 50)))
+    T = Tab.kummer_acb(1, J + 3, wac)
+    cm = {1: acb(0, -1), 3: acb("0.03", "0.01"), 5: acb("0.0006", "-0.0004"), 7: acb("0.00001", "0.00002")}
+    be = {1: 0.0, 3: 0.4, 5: 0.9, 7: 1.5}
+    ga = {1: 0.0, 3: 3.0, 5: 12.0, 7: 40.0}
+    x = {m: [cm[m] * T[l] * (1 + arb(be[m]) / (l + 1) + arb(ga[m]) * arb(-l / 4.0).exp()) for l in range(J + 1)] for m in range(1, K + 1, 2)}
+    g, e, s = true_tables(x, K, J, wac)
+
+    def cs(z):
+        return [str(z.real.mid().str(45, radius=False)), str(z.imag.mid().str(45, radius=False))]
+    rec = {"K": K, "J": J, "w": mp.nstr(w, 50),
+           "x": {m: [cs(z) for z in x[m]] for m in x},
+           "s": {m: [cs(z) for z in s[m]] for m in s},
+           "g": {k: [cs(z) for z in g[k]] for k in g},
+           "dR": {nu: [["0", "0"] for _ in range(J - 2)] for nu in range(3, K + 1, 2)}}
+    json.dump(rec, open(path, "w"))
 
 
 def run_planted():
-    raise SystemExit('todo')
+    ok = True
+    # the readers on known sequences
+    nus = [5, 7, 9, 11]
+    for R_, want in ((3.0, True), (6.0, False), (1.0, True), (4.35, True), (4.37, False)):
+        cs = {n: 2.0 * R_ ** ((n - 5) / 2) for n in nus}
+        f = per_step(cs, (7, 9, 11))
+        sl = slope(nus, [cs[n] for n in nus])
+        good = all(abs(v - R_) < 1e-9 for v in f.values()) and abs(math.exp(2 * sl) - R_) < 1e-9
+        passes = all(v <= STEP_BAR for v in f.values())
+        ok &= good and passes == want
+        print(f"  planted c(nu) = 2 R^((nu-5)/2), R = {R_}: per-step factors {[round(v, 6) for v in f.values()]}, e^(2s) = {math.exp(2 * sl):.6f}, "
+              f"reads {'passes' if passes else 'fails'} 4.36: {'ok' if good and passes == want else 'FAILS'}")
+    # end to end on synthetic tables: the majorants cover, a mutated envelope does not
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        path = os.path.join(td, "syn.json")
+        synthetic_dump(path)
+        R = analyze(path, verbose=False)
+        tab, J = R["tab"], R["J"]
+        T1 = tab.T1
+        wv = 0.0
+        for name in ("L1x", "L2", "L2e", "L3", "L3e"):
+            xi, (eps, ghat, shat) = R["builds"][name]
+            for k in ghat:
+                gq = np.array([fl(tab.g[k][i] / T1[i - 1]) for i in range(1, J + 1)]) / np.maximum(ghat[k][1:], 1e-300)
+                wv = max(wv, gq.max())
+            for nu in R["nu"]:
+                d = R["nu"][nu]
+                j0 = d["j0"]
+                wv = max(wv, (d["Strue"][j0:J] / np.maximum(d["bar"][name][j0:J], 1e-300)).max())
+        cover = not bad(wv, 1.0)
+        # planted violation: three times the stage bound added to the exact rest must be flagged
+        d = R["nu"][7]
+        fac = 0.3 if MUT == "lplant" else 3.0                 # the control: a plant too small to be a violation must make the check fail
+        flagged = bool(np.all([bad(d["Strue"][j] + fac * d["bar"]["L2"][j], d["bar"]["L2"][j]) for j in (20, 30, 50, 70, 90)]))
+        for name in ("L1x", "L2", "L2e", "L3", "L3e"):
+            xi = R["builds"][name][0]
+            for m in xi:
+                if bad(np.abs(np.array(tab.u(m))).max() if False else (np.abs(np.array(tab.u(m))) / np.maximum(xi[m], 1e-300)).max(), 1.0):
+                    cover = False
+        ok &= cover and flagged and R["rec_err"][0] < 1e-30
+        print(f"  synthetic tables (K = 7, J = 100): every majorant covers the exact lapse and rest (worst ratio {wv:.3f}): {'ok' if cover else 'FAILS'}; "
+              f"the planted violation is flagged at five j: {'ok' if flagged else 'FAILS'}")
+    print("PASS" if ok else "FAIL")
+    return ok
 
 
 def main():
