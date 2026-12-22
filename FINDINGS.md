@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 493 result · 75 negative · 99 correction · 7 retraction · 42 superseded
+58 discovery · 493 result · 76 negative · 99 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -569,6 +569,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f858"></a>F858 | 2026-12-22 | Bordering the M = 3 join's horizon series at order 27 (or 24 to 30) at D 50 does not make a uniqueness radius reachable: the series' Green function falls 200x (2.4e4x) and Newton then converges at D* = 50.2759, where det L_27 = 0, but the join's response to an order-19 impulse stays 1.3e15, so \|\|A\|\| >= 1.3e15 (bar 1e12). The growth is the series' own, about 1 + n/q per order. | negative result | P2 certificate | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f848"></a>F848 | 2026-12-22 | At D 50 the M = 3 join still has no certified uniqueness radius beyond 1e-200. A weighted-l1 (radii polynomial) argument stalls on the horizon series: a unit error at order 19 moves the 10 join unknowns by 1.3e15, so 1e-15 is out of reach by it. The exact Jacobian would allow 1.5e-4 at best. The join map has a pole in D at 50.2759, where det L27 = 0; the solution is smooth there. | numerical evidence | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f847"></a>F847 | 2026-12-22 | Reusing one Jacobian along the low-D walk saves no time. At the nearest point (D 3.006375, one step of 1/32000 away) chord and Broyden steps stall at \|F\| 1e-6, and Newton-Krylov gains 1e4 per 40 products: 3e-17 after 7,538 s, so about 15,000 s to 1e-26 by estimate, against 9,628 s for a new Jacobian on the same four cores. Farther points were not run. | negative result | numerics method | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f840"></a>F840 | 2026-12-22 | Route 3 (#361): the lemmas B8, B8s, B9 and L2 to L6, run as an induction in absolute values, can't bound the tuned f_ν. Two reasons are proved by hand: B8s alone keeps the bound above 0.49998 per unit of ν, and the L6-into-L5 loop gains at least (ν − 3)/8 per step. The route can afford 0.193 per unit; the truth is 0.0925. Run in float64 to ν = 99. | negative result | inner problem | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
