@@ -2,10 +2,12 @@
 
 Sector j of K goes from x = 1 along |x| = 1 to angle phi_j = 2 pi j/K, out along that ray to R, then along |x| = R to phi_{j+1}.
 Its end must be the start of sector j + 1: the K junctions together say that the tuned family and S_1 are single-valued on the circle.
-Every accepted step passes complex_amp.continue_path's tests and one on S_1 itself (late-order read): |ln S_1 minus its linear
-extrapolation| <= SJUMP, since a move of F_3 by 1e-3 can already be another root of the tuning equations at |x| ~ 10.
+Every accepted step passes complex_amp.continue_path's tests and one on S_1 itself (late-order read): |S_1 minus its linear
+extrapolation| <= SJUMP max(|S_1|, |the extrapolated change|), since a move of F_3 by 1e-3 can already be another root of the tuning
+equations at |x| ~ 10. The guard is relative to S_1 and its change, not to ln S_1: the real ray passes within 0.02 of the zero
+x0 = 7.397, where a guard on the logarithm would reject every step.
 
-    python3 complex_amp_rays.py run R K J DIR [--dx=0.12]       sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl
+    python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
     python3 complex_amp_rays.py sens R K DIR [--every=8]        kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
     python3 complex_amp_rays.py join R K DIR [--mutate=swap]    the junctions, sup |S_1|, sup |G|, the Cauchy coefficients -> data/complex_amp_rays*.csv; exit 1 on a miss
 --mutate=swap exchanges F_3 and F_-3 at the end of sector 0, --mutate=xshift moves its end point by 1e-3 R: join must fail on each.
@@ -22,7 +24,7 @@ import complex_amp_forecast as F    # noqa: E402
 import complex_amp_late as L        # noqa: E402
 
 M = 3
-SJUMP = 0.7
+SJUMP = 0.5
 BAR_F, BAR_S = 1e-6, 1e-2
 
 
@@ -51,9 +53,10 @@ def walk(T, state, target_x, dx_max, log, out, stage):
             sj = 0.0
             if len(state["S"]) >= 2 and np.isfinite(S) and S != 0:
                 (xa, Sa), (xb, Sb) = state["S"][-2:]
-                sj = abs(np.log(S / Sb) - np.log(Sb / Sa) * (x - xb) / (xb - xa))
+                pred = Sb + (Sb - Sa) * (x - xb) / (xb - xa)
+                sj = abs(S - pred) / max(abs(Sb), abs(pred - Sb))
             why = (f"rho {bad:.1e}" if not bad < 1e-6 else "S_1 not finite" if not np.isfinite(S) or S == 0
-                   else f"F_3 jumped {jump:.1e}" if jump > C.JUMP else f"ln S_1 jumped {sj:.2f}" if sj > SJUMP else "")
+                   else f"F_3 jumped {jump:.1e}" if jump > C.JUMP else f"S_1 left its extrapolation by {sj:.2f}" if sj > SJUMP else "")
         except Exception as e:                                       # noqa: BLE001
             why = repr(e)[:120]
         if why:
@@ -76,7 +79,7 @@ def walk(T, state, target_x, dx_max, log, out, stage):
     return state
 
 
-def run(R, K, j, d, dx):
+def run(R, K, j, d, dx, rdx=None):
     phi0, phi1 = 2 * np.pi * j / K, 2 * np.pi * (j + 1) / K
     T = C.Tuner(M, 1.0)
     log = lambda s: print(s, flush=True)
@@ -86,7 +89,7 @@ def run(R, K, j, d, dx):
         if j:
             walk(T, state, lambda t: np.exp(1j * phi0 * t), 0.25, log, out, "unit")
         e = np.exp(1j * phi0)
-        for a, b, h in ((1.0, min(5.0, R), 0.25), (5.0, R, dx)):
+        for a, b, h in ((1.0, min(5.0, R), 0.25), (5.0, R, rdx or dx)):
             if b > a:
                 walk(T, state, lambda t: e * (a + (b - a) * t), h, log, out, "ray")
         n = max(1, int(np.ceil((phi1 - phi0) * R / dx)))
@@ -212,6 +215,6 @@ if __name__ == "__main__":
     if pos[0] == "sens":
         sens(float(pos[1]), int(pos[2]), pos[3], int(opt.get("every", 8)))
     elif pos[0] == "run":
-        run(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], float(opt.get("dx", 0.12)))
+        run(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], float(opt.get("dx", 0.12)), float(opt["rdx"]) if "rdx" in opt else None)
     else:
         sys.exit(0 if join(float(pos[1]), int(pos[2]), pos[3], opt.get("mutate", "")) else 1)
