@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 461 result · 70 negative · 95 correction · 7 retraction · 41 superseded
+58 discovery · 462 result · 70 negative · 95 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f816"></a>F816 | 2026-12-22 | An independent script (hp/nec_angle.py) reproduces the angle of the null-energy-condition lines at D 3.04315, 4, 8, 250 and 1000 from the stored states: within 4.3e-10 of F364's table, and 1.1e-9 (D 4) and 1.7e-13 (D 1000) from 2 arccot(D-1). At D 3.04315 and 3.5 the difference is 1.5 and 2.4 times the node-drop error, not the resolution change. | numerical evidence | Delta(D) large D | [#1319](https://github.com/nmoinvaz/choptuik-large-d/issues/1319) [#1150](https://github.com/nmoinvaz/choptuik-large-d/issues/1150) |
 | <a id="f815"></a>F815 | 2026-12-22 | Form S's slaving solve L(B-1) = q: the L2 norm of its inverse is at most 1/(n-1+q_min), and so is the sup norm of the continuous inverse; explicit bounds hold on dB and d2B in p, m, c. It needs only q_min > -(n-1); nine states at D 250-32000 have q_min >= -4.8e-6. Proved by hand, not reviewed. The collocation matrix's own sup norm is 1.72/(n-1) at D 250. | proved | numerics method | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f814"></a>F814 | 2026-12-22 | With the outer radius held at Z_B = 0.00849981 (--kappa1=0.6/73.89), Lemma LC and Lemma J close at ln n0 = 73.89, 50, 45, 40, 30 and 20 for every n >= n0 (Lipschitz theta at most 0.7365, Lemma J theta at most 0.1762). So (H-J) does not set Theorem B(1)'s threshold down to e^20. The lemma for a fixed radius (HJ_scope 3.6) has no independent review yet. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f813"></a>F813 | 2026-12-22 | gamma(3.00703125) = 0.10546997243 at M' 320 on the stretched grid (lambda 9.4813715881, residual 2.3e-24), the lowest D read so far. It lies inside the range registered before the run, 9.4805 to 9.4820. No partner at another M', so it has no error bar yet. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
