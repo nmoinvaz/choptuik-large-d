@@ -39,6 +39,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import la  # noqa: E402
 import n0_inner as NI  # noqa: E402
 
 OPTS, POS, MUT = NI.OPTS, NI.POS, NI.MUT
@@ -132,13 +133,13 @@ def stokes():
         rows.update({r["ustar"]: r for r in d["rows"]})
     Mh, w = meta.get("M", 1), meta["w"]
     al = math.pi / 2 + meta["kappa"]
-    c = (1 + math.cos(al)) / 2 if MUT == "cossign" else (1 - math.cos(al)) / 2
+    c = (1 + la.fcos(al)) / 2 if MUT == "cossign" else (1 - la.fcos(al)) / 2
     rho_s = c / (Mh * w * al)
     print(f"M = {Mh}, omega = {w:.4f}, alpha = {al:.4f}: rho_S = (1 - cos a)/(2 M w a) = {rho_s:.4f}" + (f"   [MUTATION {MUT}]" if MUT else ""))
     us = [u for u in sorted(rows) if u >= 0.8 * rho_s]
     ok = len(us) >= 3
     for u1, u2 in zip(us, us[1:]):
-        meas = math.log(rows[u2]["x1_mu"][0] / rows[u1]["x1_mu"][0])        # the harmonic mu = -M
+        meas = la.flog(rows[u2]["x1_mu"][0] / rows[u1]["x1_mu"][0])        # the harmonic mu = -M
         pred = c * (1 / u1 - 1 / u2)
         good = abs(meas / pred - 1) < 0.25
         ok &= good

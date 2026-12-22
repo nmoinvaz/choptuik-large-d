@@ -3,8 +3,10 @@
 This is a scoping note that no second reader has checked. It maps each piece of Theorem B(1)'s certified chain
 ([B_chain.md](B_chain.md)) to the scripts that make its constants, says where the number of harmonics M enters, and
 lists what exists and what is missing for M = 3. No M = 3 certificate was run for it, and no certificate code was
-written. Status words follow [AGENTS.md](../AGENTS.md). Scripts are in `solver/proof/`. The raw output of the checks and
-of the two desk scripts of §4 is in the raw-data repository, folder `I364-mac/` (commit e6639b4e4).
+written. Section 10 estimates the fixed-sector form of B5(1) at M = 3 and 5 in double precision (*numerical evidence*
+and *conjecture*, no bound). Status words follow [AGENTS.md](../AGENTS.md). Scripts are in `solver/proof/`. The raw
+output of the checks and of the two desk scripts of §4 is in the raw-data repository, folder `I364-mac/` (commit
+e6639b4e4).
 
 Contents
 
@@ -596,10 +598,10 @@ python3 n0_growth.py fit $OUT/zmax_M1.json $OUT3/zmax_M3.json $OUT5/zmax_M5.json
 
 ## 10. The fixed-sector form of B5(1) at M = 3 (#364)
 
-Everything here is *numerical evidence* in double precision, or *conjecture*. Nothing is a bound. The lever is the one of
-notes/P7_scope.md §4.2 and §4.4.4(a): B5(1) on a fixed sector |z| ≤ Z_b with the exact inner variational flow, the jump
-at u* = Z_b, so κ₁ drops out. ln n₀ is then the competition of §4 with u* = Z_b, each term recomputed from the inner
-solution along the lateral path (`n0_inner.py`, `n0_levers.py levers`).
+Everything here is *numerical evidence* in double precision, or *conjecture*. Nothing is a bound. The lever is the one
+of notes/P7_scope.md §4.2 and §4.4.4(a): B5(1) on a fixed sector |z| ≤ Z_b with the exact inner variational flow, the
+jump at u* = Z_b, so κ₁ drops out. ln n₀ is then the competition of §4 with u* = Z_b, each term recomputed from the
+inner solution along the lateral path (`n0_inner.py`, `n0_levers.py levers`).
 
 ### 10.1 The forecast, written before any M = 3 inner run (2026-12-22 03:10 UTC)
 
@@ -626,16 +628,16 @@ from the M = 1 values of §4.4.3 and the coefficient ratios of §4 (Perron root 
 | 0.04 | 37 (43) | 33 to 55 | 32.28 (38.47) |
 
 **Forecast of the verdict.** The growth stays in the terms that scale with M, which are logarithms (μ₊, ‖V⁻¹‖, x_Φ, r)
-and r(u*) through B7's 1/(1 − r). The term that gave M² in B(1)'s architecture, 1/(2u*), is now the free choice Z_b. So at
-Z_b = 0.04 I expect ln n₀(3)/ln n₀(1) near 1.15 (1.05 to 1.6) against 2.68: the growth **shrinks**, and it does not
+and r(u*) through B7's 1/(1 − r). The term that gave M² in B(1)'s architecture, 1/(2u*), is now the free choice Z_b. So
+at Z_b = 0.04 I expect ln n₀(3)/ln n₀(1) near 1.15 (1.05 to 1.6) against 2.68: the growth **shrinks**, and it does not
 disappear. The risk is r(u*) near 1 at Z_b = 0.04, which would make the degree test fail and cap Z_b below it.
 
 **The inner solution's reach at M = 3.** At M = 1 the branch point z* = 0.1034 e^{2.120i} sets the limit (x_Φ triples at
 u* = 0.09, 0.027 from z*). Forecast: z*(3) at \|z*\| ≈ 0.10 (0.07 to 0.13); the path to u* = 0.04 is clear.
 
 **What is held at M = 1 and how much it could move the answer.**
-- ‖ℓ̃‖, min\|J_D\| on ∂X, J(X) and the box h: B7's margin. They are those of Theorem A(1), whose M = 3 versions need Lemma
-  P(3). Each factor 10 in the margin moves ln n₀ by 2.3.
+- ‖ℓ̃‖, min\|J_D\| on ∂X, J(X) and the box h: B7's margin. They are those of Theorem A(1), whose M = 3 versions need
+  Lemma P(3). Each factor 10 in the margin moves ln n₀ by 2.3.
 - f₁ = 487: the certified overestimate of x_Φ. At M = 3 the loops through the fast row are stronger, so f₁ is likely
   larger. The f = f₁ column moves by ln(f₁(3)/487).
 - B5(1)'s own condition, B8 in arc mode (n₀ ≥ e^{14}, and e^{45} for (H8)(ii) in the light-cone gauge) and lemma 6b₁'s
@@ -643,11 +645,11 @@ u* = 0.09, 0.027 from z*). Forecast: z*(3) at \|z*\| ≈ 0.10 (0.07 to 0.13); th
 
 ### 10.2 The M = 5 forecast, written after the M = 3 runs and before any M = 5 run (2026-12-22 03:36 UTC)
 
-Measured at M = 3 first (10.3 below holds the tables): r(u*) = 0.578, 0.750, 0.923, 0.970 at u* = 0.0081, 0.0101, 0.012,
+Measured at M = 3 first (10.4 below holds the tables): r(u*) = 0.578, 0.750, 0.923, 0.970 at u* = 0.0081, 0.0101, 0.012,
 0.0125, so r reaches 1 at u* ≈ 0.0128; x_Φ at the end of the path stays near 500 up to u* = 0.02 and then explodes
-(2.6×10⁴ at 0.03); `n0_branch.py` puts the branch point at 0.086 e^{2.18i}. The explosion fits a growth of the harmonic-M
-fast mode along the arc: its amplitude e^{−cos θ/(2ρ) − Mωθ} changes by e^{−(1 − cos α)/(2ρ) + Mωα} from θ = α = π/2 + κ to
-0, which is 1 at ρ_S = (1 − cos α)/(2Mωα) = 0.1166, 0.0297, 0.0181 at M = 1, 3, 5.
+(2.6×10⁴ at 0.03); `n0_branch.py` puts the branch point at 0.086 e^{2.18i}. The explosion fits a growth of the
+harmonic-M fast mode along the arc: its amplitude e^{−cos θ/(2ρ) − Mωθ} changes by e^{−(1 − cos α)/(2ρ) + Mωα} from θ =
+α = π/2 + κ to 0, which is 1 at ρ_S = (1 − cos α)/(2Mωα) = 0.1166, 0.0297, 0.0181 at M = 1, 3, 5.
 
 | quantity at M = 5 | forecast | how |
 |---|---|---|
@@ -658,8 +660,318 @@ fast mode along the arc: its amplitude e^{−cos θ/(2ρ) − Mωθ} changes by 
 | ln n₀(5), lever (a), f = 1, reading r | 135 (115 to 170), at u* ≈ 0.0045 | 1/(2u*) = 111 plus M = 3's other terms |
 | ln n₀(5), lever (a), f = 1, reading inv | 58 (50 to 70), at u* ≈ 0.017 | 1/(2u*) = 29 plus M = 3's other terms, x_Φ near its explosion |
 
-The two readings are those of 10.3. Forecast of the trend: ln n₀(M) of the fixed-sector form at the best Z_b grows like 1/(2u*_max(M))
-with u*_max ∝ 1/M (reading inv) or ∝ 1/M^1.5 or faster (reading r), so it does not stop growing with M.
+The two readings are those of 10.6. Forecast of the trend: ln n₀(M) of the fixed-sector form at the best Z_b grows like
+1/(2u*_max(M)) with u*_max ∝ 1/M (reading inv) or ∝ 1/M^1.5 or faster (reading r), so it does not stop growing with M.
+
+### 10.3 What was computed, and its checks
+
+`n0_inner.py --M=3` is the M = 1 script of #366 with the harmonic count as a parameter (`b5_numeric.py --M=` sets
+`b5_system.set_M`, and the centre is the one of §1). At M > 1 four things change.
+- The 2 × 2 solves of the model are plain Gaussian elimination.
+- The O(1/n) start data, P^{(1)} = (φ₁/2) z, Φ^{(1)} = φ₁ z and C^{(1)}(0) = −[F²], with the actual profile, come from
+  `solver/inner_pert/first_order_jet.py`, as the cross-check of `b5_data.py` does at M = 1.
+- The transport generator 𝒢 = [F² ·] − (3/2 + s) at z = 0 is diagonalized by mpmath. V has unit-length columns and the
+  norms are the maximum row sums, as in `b5_label.py`.
+- The label distortion r(u*) = ‖R̃(u*)‖ follows all M + 1 fast-type solutions, from z_s = 10⁻⁴.
+
+The default output at M = 1 is the same bit for bit as before (below). One M = 3 point takes 85 to 97 s, one M = 1 point
+33 s. Z² is 13 times dearer than Z¹ at M = 1 (452 s against 35 s at u* = 0.0081). The checks of `n0_inner.py check`, at
+both M, in the bars set at M = 1 (`n0_inner_check_M1.log`, `n0_inner_check_M3.log`):
+
+| check | bar | M = 1 | M = 3 |
+|---|---|---|---|
+| (1) Y_in by the path against the formal series at z = 0.004 and 0.0081 | 10⁻⁹ | 1.2×10⁻¹⁴, 4.5×10⁻¹⁵ | 8.9×10⁻¹⁵, 1.1×10⁻¹⁴ |
+| (2) Z¹ at u* = 0.0081 against n (Y_out − Y_in) of the exact model at n = 10⁸ | 10⁻³ | 1.06×10⁻⁵ | 1.11×10⁻⁵ |
+| (4) Y_in on the real axis, integrated back from 0.02, against the series at z = 0.006 and 0.008 | 10⁻⁸ | 2.4×10⁻¹⁴, 2.9×10⁻¹⁴ | 3.8×10⁻¹⁴, 4.9×10⁻¹⁴ |
+| (3) r(0.0081) against `b5_label_check.log`'s 0.0541 | 15 % | 0.0541, relative 0.000 | not available: the log is M = 1's |
+| (3) at M = 3: r from z_s = 10⁻⁴ against r from z_s = 3×10⁻⁴ | 5 % | | 0.5781 and 0.5591, relative 0.033 |
+| (3b) μ₊ of the transport generator against `b5_numeric.t0_closed` (`np.linalg.eigvals` of its own t = 0 matrix) | 10⁻⁹ | | 2.237009 and 2.237009, 4.4×10⁻¹⁶ |
+
+No bar set at M = 1 failed at M = 3. Check (3) has no M = 3 reference, so the two rows above replace it. They are
+weaker: a start error would show in the first, an error in 𝒢 in the second, and an error in the integration of the
+linearized system would show in neither. That integration is the code that matched `b5_label_check.log` at M = 1. The
+3.3 % in the first is the part of r that z_s = 10⁻⁴ leaves out. The control `--mutate=sign` fails check (2) at M = 3,
+with relative 0.254 and x_Φ = 281.6 against the exact model's 174.6, and `check` exits 1
+(`n0_inner_check_M3_mut_sign.log`).
+
+**Bit for bit at M = 1.** `n0_inner.py --ustar=0.0081,0.02,0.04 --z2 --out=…` before and after the edit, on this
+machine: the two JSON files are identical byte for byte once the timing fields are removed (`cmp`, exit 0), and so are
+the logs (steps included) and `check`'s log. The final code against the original on `--ustar=0.0081,0.0528` without Z²
+again gives identical JSON and logs (`m1_identity/`). `jq 'del(.rows[].sec)'` removes the timings.
+
+The independent facts the M = 3 run rests on are the closed-form coefficients of `b5_numeric.py zmax`'s check K2 (§7),
+the model's own checks (`b5_system.py --M=3`, §8), and 𝒢's μ₊ above. The first-order data are from a jet recursion that
+shares no code with `b5_system.py`.
+
+### 10.4 The inner solution at M = 3
+
+`n0_inner.py --M=3`, raw output in `I364-sprite/` (`inner_M3_u*.json`). x_Φ(μ) = |Z¹_{Φ,μ}(u*)|/u* and the sum is over
+the four harmonics, the counterpart of the chain's x_Φ sum (the M = 1 sums are 166.1, 185.0 and 178.3 at u* = 0.0081,
+0.02, 0.04). "Sup" is the largest of |Z¹_Φ|/|z| over the path. μ₊ = 2.237009, ‖V‖ = 1.3991, ‖V⁻¹‖ = 1.6602 (1.243, 1.481
+at M = 1).
+
+| u* | x_Phi per harmonic (mu = -3, -1, 1, 3) | sum | sup on path | r(u*) |
+|---|---|---|---|---|
+| 0.0081 | 90.53, 173.4, 174.6, 92.3 | 530.8 | 369.2 | 0.5781 |
+| 0.0101 | 76.31, 174.2, 175.5, 77.88 | 503.9 | 448.8 | 0.7499 |
+| 0.0111 | 70.16, 174.5, 175.7, 71.63 | 491.9 | 496.9 | 0.8399 |
+| 0.012 | 65.11, 174.6, 175.7, 66.5 | 481.9 | 545.9 | 0.9230 |
+| 0.0125 | 62.49, 174.6, 175.7, 63.84 | 476.6 | 575.8 | 0.9700 |
+| 0.02 | 33.49, 170.5, 171.5, 36.46 | 412 | 1416 | 1.7491 |
+| 0.025 | 517, 140, 155.2, 27.74 | 840 | 2816 | 2.3352 |
+| 0.0275 | 3758, 895.5, 104.9, 24.25 | 4783 | 4023 | 2.6439 |
+| 0.03 | 2.058e+04, 4547, 474.2, 20.35 | 2.562e+04 | 2.058e+04 | 2.9614 |
+| 0.035 | 3.133e+05, 6.649e+04, 6849, 488.9 | 3.871e+05 | 3.133e+05 | 3.6181 |
+| 0.04 | 2.519e+06, 5.316e+05, 5.291e+04, 3706 | 3.108e+06 | 2.519e+06 | 4.2949 |
+
+- r(u*) rises about linearly: 0.578 at 0.0081, 0.970 at 0.0125, 1.749 at 0.02. It is 0.0541, 0.0789 and 0.1159 at M = 1,
+  so 10.7, 12.3 and 15.1 times as large. It reaches 1 at u* = 0.0128 (a linear interpolation between the rows 0.0125 and
+  0.02).
+- x_Φ at the end of the path stays near 500 up to u* = 0.0125, as at M = 1 (166 to 185 over 0.0081 to 0.04), and then
+  grows by a factor 2 to 15 per row: 2.6×10⁴ at 0.03 and 3.1×10⁶ at 0.04. Its largest part is the μ = −3 harmonic.
+- The ±1 harmonics have x_Φ ≈ 175 each at M = 3, against 83 at M = 1.
+
+### 10.5 How far the inner solution can be followed at M = 3
+
+Three limits, from the nearest to the farthest.
+
+**The label distortion.** r(u*) = 1 at u* ≈ 0.0128. The chain's B7 needs 1 − ‖R‖ > 0, and the stand-in of §4.4.4 is ‖R‖
+= r. Past 0.0128 the M = 1 convention gives no crossing at all (`levers_M3_r.log`, "inf"). With ‖R‖ = ‖V‖‖V⁻¹‖r, the
+strict reading of lemma L's ε_L, there is none at any row, since 2.32 r > 1 already at u* = 0.0081
+(`levers_M3_strict.log`).
+
+**The Stokes geometry of the path.** Along the arc |z| = ρ from arg z = α = π/2 + κ down to 0 the fast mode of harmonic
+μ has amplitude e^{−cos θ/(2ρ)} z^{iμω}, which changes by exp(−(1 − cos α)/(2ρ) + |μ|ωα) over the arc. It decays only
+for ρ below ρ_S = (1 − cos α)/(2Mωα): 0.1166, 0.0297 and 0.0181 at M = 1, 3 and 5, so about 1/M. Above ρ_S the
+first-order correction carries that growing mode (table above: x_{Φ,−3} rises from 33 to 2.1×10⁴ between u* = 0.02 and
+0.03). A direct test of the exponent: the growth of x_{Φ,−M} between consecutive u* ≥ 0.8ρ_S equals c(1/u₁ − 1/u₂), c =
+(1 − cos α)/2, to a ratio of 0.84 to 0.90 at M = 3 (`n0_branch.py stokes`, `n0_branch_stokes_M3.log`; the missing 10 to
+16 % is probably the power of ρ that the exponent leaves out). The control `--mutate=cossign`, with (1 + cos α)/2, gives
+ratios 1.55 to 1.64 and fails the 25 % bar (exit 0, `…_mut_cossign.log`). The best α for this limit is 2.33, and it
+lifts ρ_S by 5 % only.
+
+**The branch point of Y_in.** `n0_branch.py` compares the value at (ρ, θ_t) reached by the ray at α and then the arc
+with the one reached by the ray at θ_t: they differ by order 1 only if the sector between them holds a branch point. It
+finds z* = 0.1034 e^{2.1198i} at M = 1 (the value 0.1034 e^{2.120i} of A_certify.md §12, within 0.1 %: the planted
+check; the control `--mutate=thetaA` puts the ray past z*, finds nothing and exits 0), and **z*(3) = 0.0860
+e^{2.1825i}**, **z*(5) = 0.0843 e^{2.2307i}** (to the 2⁻¹⁴ bisection of d ≷ 10⁻⁴). Y_in is bounded on the whole arc at
+|z| = 0.04 and 0.07 at M = 3 (largest |P|, |Φ|, |C| of 3.7, 5.5, 1.1 and below at |z| = 0.04, and 1.4, 1.7, 1.15 at the
+end of the arc at |z| = 0.07; `n0_branch_arc_M3_rho*.log`). So the profile's singularity is not what stops M = 3. Its
+path passes at 0.027 from z* when |z| = 0.086 (as at M = 1 when |z| = 0.09, where x_Φ tripled). The two limits above
+come first.
+
+### 10.6 ln n₀(3) with lever (a) beside M = 1's
+
+`n0_levers.py levers --M=3 --inner=… --inner1=inner_M1_withV.json --terms`, with the M = 1 rows rerun by the same code
+(z₀ = 2×10⁻³, the default; the stored I366 rows have z₀ = 10⁻³ and differ in x_Φ by 0.2 to 0.6 %, 10.10. The table of
+P7_scope.md §4.4.4 is reproduced to its digits, 32.28 and 38.47 at 0.04). Terms as in §4.4.4: ln n₀ = 1/(2u*) + (1 − μ₊)
+ln u* + ln ‖V⁻¹‖ + ln(x_Φ sum) + (B7's margin), the margin by `b7_ift.py`'s degree test with the M = 1 values of ‖ℓ̃‖,
+J_D and J(X), h = 10⁻⁹, and ‖V‖, ‖V⁻¹‖, ε_L and ‖R‖ of the row. Column f = 1 is x_Φ as computed, column f = f₁
+multiplies it by f₁ = 486 (the M = 1 overestimate of the certified x_Φ, ln f₁ = 6.19, held). The x_Φ sum is over all M +
+1 harmonics. Two readings of the factor 1/(1 − ‖R‖) of B7's degree test:
+- **r**, the one of §4.4.4: ‖R‖ = r (the stand-in at M = 1).
+- **inv**: the factor is the actual ‖(I + R)⁻¹‖_∞ of R = V R̃ V⁻¹, from the 4 × 4 matrix R̃ of the run. At M = 1 it
+  makes no difference (‖(I + R)⁻¹‖ < 1 on every row, so 32.07 for 32.28). At M = 3 it matters, since r > 1 does not make
+  I + R singular. It is a sensitivity of the estimate and not what lemma L proves.
+
+| M, reading | Z_b | 1/(2u*) | (1 − μ₊) ln u* | ln‖V⁻¹‖ | ln x_Φ sum | r (R used) | B7's margin | ln n₀, f = 1 | f = f₁ |
+|---|---|---|---|---|---|---|---|---|---|
+| M = 1, r | 0.0081 | 61.73 | 3.52 | 0.39 | 5.11 | 0.054 | 11.70 | 82.45 | 88.64 |
+| M = 1, r | 0.0125 | 40.00 | 3.20 | 0.39 | 5.16 | 0.079 | 11.72 | 60.49 | 66.68 |
+| M = 1, r | 0.03 | 16.67 | 2.56 | 0.39 | 5.23 | 0.156 | 11.81 | 36.67 | 42.86 |
+| M = 1, r | 0.04 | 12.50 | 2.35 | 0.39 | 5.18 | 0.190 | 11.85 | 32.28 | 38.47 |
+| M = 3, r | 0.0081 | 61.73 | 5.96 | 0.51 | 6.27 | 0.578 | 12.74 | 87.21 | 93.40 |
+| M = 3, r | 0.0101 | 49.51 | 5.68 | 0.51 | 6.22 | 0.750 | 13.26 | 75.18 | 81.37 |
+| M = 3, r | 0.0125 | 40.00 | 5.42 | 0.51 | 6.17 | 0.970 | 15.38 | 67.48 | 73.67 |
+| M = 3, r | 0.02 | 25.00 | 4.84 | 0.51 | 6.02 | 1.749 | none (r ≥ 1) | none (r ≥ 1) | none (r ≥ 1) |
+| M = 3, r | 0.04 | 12.50 | 3.98 | 0.51 | 14.95 | 4.295 | none (r ≥ 1) | none (r ≥ 1) | none (r ≥ 1) |
+| M = 3, inv | 0.0081 | 61.73 | 5.96 | 0.51 | 6.27 | 0.174 | 12.07 | 86.53 | 92.72 |
+| M = 3, inv | 0.0125 | 40.00 | 5.42 | 0.51 | 6.17 | 0.254 | 12.17 | 64.26 | 70.45 |
+| M = 3, inv | 0.02 | 25.00 | 4.84 | 0.51 | 6.02 | 0.338 | 12.29 | 48.66 | 54.85 |
+| M = 3, inv | 0.025 | 20.00 | 4.56 | 0.51 | 6.73 | 0.388 | 12.37 | 44.17 | 50.36 |
+| M = 3, inv | 0.0275 | 18.18 | 4.45 | 0.51 | 8.47 | 0.421 | 12.42 | 44.03 | 50.22 |
+| M = 3, inv | 0.03 | 16.67 | 4.34 | 0.51 | 10.15 | 0.444 | 12.46 | 44.13 | 50.32 |
+| M = 3, inv | 0.04 | 12.50 | 3.98 | 0.51 | 14.95 | 0.467 | 12.51 | 44.44 | 50.63 |
+| M = 5, r | 0.003 | 166.67 | 7.07 | 0.52 | 6.59 | 0.667 | 13.00 | 193.85 | 200.04 |
+| M = 5, r | 0.004 | 125.00 | 6.71 | 0.52 | 6.53 | 0.978 | 15.74 | 154.50 | 160.69 |
+| M = 5, r | 0.0081 | 61.73 | 5.86 | 0.52 | 6.32 | 2.853 | none (r ≥ 1) | none (r ≥ 1) | none (r ≥ 1) |
+| M = 5, inv | 0.0081 | 61.73 | 5.86 | 0.52 | 6.32 | 0.163 | 12.08 | 86.51 | 92.70 |
+| M = 5, inv | 0.0125 | 40.00 | 5.33 | 0.52 | 6.16 | 0.268 | 12.22 | 64.23 | 70.42 |
+| M = 5, inv | 0.015 | 33.33 | 5.11 | 0.52 | 6.43 | 0.312 | 12.28 | 57.67 | 63.86 |
+| M = 5, inv | 0.0165 | 30.30 | 4.99 | 0.52 | 8.80 | 0.306 | 12.27 | 56.88 | 63.07 |
+| M = 5, inv | 0.0181 | 27.62 | 4.88 | 0.52 | 11.75 | 0.285 | 12.24 | 57.01 | 63.20 |
+| M = 5, inv | 0.02 | 25.00 | 4.76 | 0.52 | 14.71 | 0.276 | 12.23 | 57.21 | 63.40 |
+
+In the column r, the last number of each row is the r(u*) of the run; for "inv" it is the R with 1/(1 − R) = ‖(I + R)⁻¹‖
+that the reading uses. An x_Φ of 10⁴ or more, in the rows at and past ρ_S, is in the ln x_Φ column.
+
+The best row of each reading, from the rows run (11 rows, u* = 0.0081 to 0.04):
+
+| | lever (a), f = 1 | f = f₁ | at Z_b | what sets it |
+|---|---|---|---|---|
+| M = 1, reading r | 32.28 | 38.47 | 0.04 (lemma 6b₁'s discs) | 25.73 at 0.09 beyond the discs |
+| M = 1, reading inv | 32.07 | 38.26 | 0.04 | |
+| M = 3, reading r | 67.48 | 73.67 | 0.0125 | r = 0.97 against the cap r = 1 at 0.0128 |
+| M = 3, reading inv | 44.03 | 50.22 | 0.0275 | x_Φ at ρ_S = 0.0297: flat from 0.025 to 0.04 (44.0 to 44.4) |
+
+B5(1)'s own condition, ln(10 sup\|Z²_Φ\|/sup\|Z¹_Φ\|) from the Z² of `n0_inner.py --z2`, is 6.61 at u* = 0.0081 and 6.17
+at 0.0125 at M = 3 (6.30 at M = 1 for u* = 0.0081 and 4.79 at 0.04), so it does not bind. Lever (b), the second order,
+gains nothing: the zero's shift binds, as at M = 1 (the (a)+(c)+(b) column is 81.14 against 80.76 of (a)+(c) at 0.0081,
+and 61.41 against 60.44 at 0.0125). Lever (c), the larger box, was not run at M = 3: its first step needs ‖ℓ̃‖ and J_D
+of Theorem A(3).
+
+### 10.7 The answer for M = 3
+
+In B(1)'s architecture ln n₀ goes from 89.57 at M = 1 to 240.7 at M = 3 (§8): a factor 2.69 (2.68 on the certified
+89.75). With lever (a) the factor is
+- **2.09** in reading r (67.5 against 32.3, each at its best Z_b of the rows),
+- **1.37** in reading inv (44.0 against 32.1).
+
+So the growth **shrinks and does not disappear**. What the lever cures is the term that gave M² in B(1)'s architecture,
+1/(2u*) with u* = Z cos κ tied to Z_max(M): in the chain it is 208.8 of 240.7 at M = 3, and here it is 18 to 40 of the
+44 to 67. What it does not cure is the reach of the sector, which now has two M-dependent caps, 0.0128 (r = 1) and 0.030
+(ρ_S) at M = 3, against none below 0.04 at M = 1. The r cap shrinks faster with M than ρ_S does (10.8).
+
+**Held fixed, and what it could change.**
+- B7's ‖ℓ̃‖, J_D, J(X) and the box h = 10⁻⁹ (the margin is 11.7 to 15.4 of the totals). Theorem A(3)'s certified box has
+  half-widths 10⁻¹⁰ and 4×10⁻¹⁶ (§1), so an X(3) of that size would lower min_∂X \|J_D\| and could add up to
+  ln(10⁻⁹/4×10⁻¹⁶) = 14.7 in the inner directions (*conjecture*; X(3) is a new choice). Each e-fold of the margin is one
+  in ln n₀.
+- f₁ = 486. Column f₁ moves by ln(f₁(3)/486). A factor 10 is 2.3. At M = 3 the loops through the fast row are stronger,
+  so f₁(3) is more likely above 486 than below.
+- B8, (H8) and lemma LC at M = 3. At M = 1 they need ln n₀ ≥ 45 (§4.4.7). Their M = 3 thresholds are unknown. If they
+  need more than 44, they bind in reading inv.
+- The path (ray at α = π/2 + 0.3, then the arc), the profile's start z₀ = 2×10⁻³ (z₀ = 10⁻³ moves the x_Φ sum by 0.4 %
+  at M = 3 and r not at all, 10.10), the sum over harmonics for x_Φ, the stand-in for ‖R‖.
+- Lemma 6b₁(3)'s discs reach 0.04 as at M = 1 (A_lemmas_M.md §3.3). No M = 3 lemma was rerun.
+
+**The forecast of 10.1, scored.**
+
+| term | forecast | measured | |
+|---|---|---|---|
+| μ₊ | 2.23701 | 2.237009 | OK |
+| ln ‖V⁻¹‖ | 0.9 (0.4 to 1.8) | 0.507 | OK |
+| x_Φ sum at 0.0081 | 400 to 500 (200 to 3000) | 531 | OK, 6 % above the central range |
+| r at 0.0081 / 0.02 / 0.04 | 0.19 (0.10 to 0.35) / 0.35 (0.2 to 0.8) / 0.6 (0.3 to 1.5) | 0.578 / 1.749 / 4.29 | **miss**, above the range by 1.7, 2.2 and 2.9 times |
+| B7's margin at 0.0081 | 12.4 (12 to 15) | 12.74 | OK |
+| ln n₀(3) at 0.0081 (f = 1) | 86 (83 to 95) | 87.21 | OK |
+| ln n₀(3) at 0.02 and 0.04 | 50 and 37 | no crossing: r > 1 | **miss** |
+| \|z*\| | 0.10 (0.07 to 0.13) | 0.086 | OK |
+| verdict | shrinks, ratio 1.15 at 0.04, "the risk is r near 1" | shrinks, ratio 2.09 or 1.37 at the best Z_b; the risk happened | partly |
+
+The miss is in r: it grows 10.7 times from M = 1 to 3 at u* = 0.0081, where the coefficients of §4 grew 3.5 to 5.8 and
+Z_max fell by 3.39 (§7). I did not find where the extra factor comes from.
+
+### 10.8 M = 5 (step 5) and the trend
+
+The same method at Theorem A(5)'s centre (`data/A_M2_chart_M5.json`). The forecast of 10.2 was written before the M = 5
+runs, and the M = 3 results (10.4) before it. Every value that has a range is inside it:
+
+| quantity at M = 5 | forecast | measured |
+|---|---|---|
+| r(0.0081) | 1.6 (1.1 to 3.0) | 2.854 |
+| u* where r = 1 | 0.0045 (0.0030 to 0.0060) | 0.0041 (r = 0.978 at 0.004) |
+| ρ_S | 0.0181 | x_{Φ,−5} grows from 6.7 (0.0125) to 179 (0.015), 5110 (0.0165), 1.0×10⁵ (0.0181), 1.9×10⁶ (0.02) and 4.7×10⁷ (0.0225); the exponent test of 10.5 gives ratios 0.85 to 0.89 (`n0_branch_stokes_M5.log`), and its control fails |
+| \|z*\| | 0.075 (0.05 to 0.09) | 0.0843 e^{2.2307i} |
+| ln n₀(5), reading r | 135 (115 to 170) | 154.5 at u* = 0.004 |
+| ln n₀(5), reading inv | 58 (50 to 70) | 56.9 at u* = 0.0165 |
+
+The checks of `n0_inner.py check --M=5` pass in the bars of M = 1 (`n0_inner_check_M5.log`): (1) 7.0×10⁻¹⁵ and
+1.4×10⁻¹⁴, (2) 1.11×10⁻⁵, (4) 4.2×10⁻¹⁴ and 5.1×10⁻¹⁴, (3b) μ₊ = 2.216231 against `t0_closed`'s to 1.8×10⁻¹⁵. Check (3),
+z_s = 10⁻⁴ against 3×10⁻⁴, gives relative 0.047 against its bar of 0.05: it passes with 6 % to spare, since r(0.0081) =
+2.85 is large. `--mutate=sign` fails check (2) and `check` exits 1 (`…_mut_sign.log`). μ₊ = 2.216231, ‖V‖ = 1.4177,
+‖V⁻¹‖ = 1.6846.
+
+| u* | x_Phi per harmonic (mu = -5, -3, -1, 1, 3, 5) | sum | sup on path | r(u*) |
+|---|---|---|---|---|
+| 0.003 | 62.88, 137.5, 160.8, 162.2, 139.8, 67.06 | 730.2 | 226.3 | 0.6673 |
+| 0.0035 | 56.4, 131.8, 161.3, 162.8, 134, 60.3 | 706.6 | 236.6 | 0.8169 |
+| 0.004 | 50.54, 126.4, 161.8, 163.3, 128.5, 54.17 | 684.7 | 247.5 | 0.9784 |
+| 0.0081 | 19.44, 89.06, 165.6, 166.8, 90.75, 21.68 | 553.3 | 444.7 | 2.8535 |
+| 0.01 | 12.03, 75.79, 166.7, 167.9, 77.3, 13.9 | 513.6 | 672.4 | 4.1419 |
+| 0.0125 | 6.652, 61.54, 167.4, 168.6, 62.83, 8.073 | 475.1 | 1284 | 6.3548 |
+| 0.015 | 179.1, 41.71, 171.7, 168.6, 51.4, 6.095 | 618.6 | 2755 | 9.2609 |
+| 0.0165 | 5110, 1123, 149.5, 176.1, 45.96, 6.031 | 6611 | 5110 | 11.3868 |
+| 0.0181 | 1.009e+05, 2.286e+04, 2418, 133.5, 58.3, 7.43 | 1.263e+05 | 1.009e+05 | 14.0047 |
+| 0.02 | 1.947e+06, 4.431e+05, 4.925e+04, 4283, 318.6, 28.49 | 2.444e+06 | 1.947e+06 | 17.6208 |
+| 0.0225 | 4.708e+07, 1.078e+07, 1.191e+06, 1.035e+05, 7798, 521.2 | 5.916e+07 | 4.708e+07 | 23.2904 |
+
+| | M = 1 | M = 3 | M = 5 | the M = 1 → 3 and 3 → 5 exponents ln(y₂/y₁)/ln(M₂/M₁) |
+|---|---|---|---|---|
+| \|z*\| | 0.1034 | 0.0860 | 0.0843 | |
+| ρ_S (the formula) | 0.1166 | 0.0297 | 0.0181 | |
+| u* where r = 1 | > 0.09 (r = 0.364 there) | 0.0128 | 0.0041 | |
+| lever (a), reading r, f = 1 / f₁ | 32.28 / 38.47 (0.04) | 67.48 / 73.67 (0.0125) | 154.50 / 160.69 (0.004) | 0.67, 1.62 |
+| lever (a), reading inv, f = 1 / f₁ | 32.07 / 38.26 (0.04) | 44.03 / 50.22 (0.0275) | 56.88 / 63.07 (0.0165) | 0.31, 0.51 |
+| B(1)'s architecture (§7, §8), fraction of Z_max | 89.57 | 240.7 | 492.8 | 0.90, 1.40 |
+
+The M = 1 row is at Z_b = 0.04, the radius of lemma 6b₁'s discs. At 0.09, beyond them, it is 25.73. Three points fix two
+parameters loosely, and the M = 1 point sits on a chosen radius, not a limit of the method. What the rows show:
+- In reading r the growth is the one of B(1)'s architecture, delayed. The cap on Z_b falls like 1/M² or faster (0.0128
+  to 0.0041 over M = 3 to 5, a factor 3.1), so 1/(2u*) ≈ 40 to 125 carries the growth, and the exponent rises (0.67,
+  1.62), as B(1)'s did (0.90, 1.40). *Conjecture*: it tends to 2.
+- In reading inv the cap is the Stokes limit, which falls like 1/M, and the exponent is 0.31 and 0.51. The growth is
+  about linear in M over the three points: +12 and +13 for each step of 2. *Conjecture*, from three points.
+- Either way ln n₀ of the fixed-sector form is 3 to 9 times below B(1)'s architecture at M = 5 (154.5 or 56.9 against
+  492.8).
+
+### 10.9 What would have to be true for a port to M = 3 to be worth writing
+
+The estimate is for lever (a) alone. B7's margin, B8 and f₁ are held at M = 1 (10.7). The best of it is ln n₀(3) ≈ 44
+(reading inv) to 67 (reading r), against B(1)'s certified 89.75 and M = 1's 32 to 38 with the lever. Both are far above
+ln(D − 2) = 10.8 (D = 5×10⁴), so no port brings the threshold into the range of the computed solutions (§4.4.5). What a
+port to M = 3 would give is Theorem B(3) with an explicit n₀(3) of about e^{44} to e^{74}, which is less than B(1)'s
+e^{89.75}, if the following hold.
+1. **B5(1) on the fixed sector with the exact flow is proved at M = 3 up to u* ≈ 0.025 to 0.03**, with the label step
+   bounded by the actual propagator of the linearized flow and not by 1 − ‖R‖. With ‖R‖ = r the sector ends at 0.0128
+   and ln n₀(3) is 67 or more. With the strict ‖R‖ = ‖V‖‖V⁻¹‖r no sector works, since the factor is 1.34 at the
+   certified radius. Lemma L's Grönwall bound ε_L, which exceeds r (0.353 against 0.054 at M = 1), makes it worse still.
+2. **B7(3)'s margin is not far above M = 1's.** It is 11.7 to 15.4 of the total at the radii above. Theorem A(3)'s
+   certified box is 10⁻¹⁰ and 4×10⁻¹⁶ wide, against 10⁻⁹ at M = 1. So X(3) must be a box of 10⁻⁹ in every direction,
+   which needs Lemma P(3) on a larger complex box, or the margin may grow by up to 14.7. This is the largest term not
+   computed.
+3. **B8(3), (H8) and Lemma LC(3) hold from ln n ≈ 45 or lower.** At M = 1 they need 45 in the light-cone gauge (§4.4.7).
+   At M = 3 their constants are unknown. In reading inv they would bind.
+4. **f₁(3) is not much above 486.** A factor 10 on f₁ is 2.3.
+5. **The discs cover the sector up to the Stokes limit 0.030.** Lemma 6b₁(3)'s annulus reaches 0.04 (A_lemmas_M.md
+   §3.3); it was not rerun here.
+
+The cheapest next step is not the port but the one item of the list that sets the margin: Lemma P(3) in double precision
+(J_D(3), ‖ℓ̃‖(3), the box X(3)), which §4 listed among the four things a real forecast needs and which this task did not
+do. At M = 5 the estimate is 57 to 155, and the caps are 0.0165 (Stokes) and 0.0041 (r). By then the conditions of the
+list are harder, and the growth with M, though smaller than in B(1)'s architecture, has not stopped.
+
+### 10.10 Found on the way (reported, not fixed)
+
+1. `n0_inner.py`'s default start is z₀ = 2×10⁻³, but the stored M = 1 rows of #366 (`I366-mac/inner_numeric.json`, and
+   P7_scope.md §4.4.3's table) have z₀ = 10⁻³: `--z0=1e-3` gives their x_Φ (165.76) to all digits, the default 166.07.
+   The lever table of §4.4.4 follows to its digits either way. At M = 3 the same change moves the x_Φ sum by 0.4 %
+   (530.8 to 528.5 at u* = 0.0081, 476.6 to 475.0 at 0.0125) and r not at all (`inner_M3_z0_1e-3.json`).
+2. P7_scope.md §4.4.4 says r(u*) "stands in for both ‖R‖ and ε_L". B_chain.md's ‖R‖ is ‖V‖‖V⁻¹‖ε_L. At M = 1 the
+   difference is a factor 1.84 and the table is not sensitive to it. At M = 3 it decides whether any sector works
+   (10.5).
+3. `n0_levers.py levers` printed a 0.00 in its B5own column for rows without Z²; it now prints "-" (no M = 1 row is
+   affected). Its mutation `lever_ustar` did not bite at M > 1 until the control's rows were mutated too.
+4. The exit codes of the controls differ by script, as before: `n0_inner.py` and `n0_levers.py` exit 1 when a mutated
+   check fails (caught), `n0_branch.py` exits 0 when it is caught and 3 when not (the convention of
+   `b5_numeric.py zmax`).
+
+### 10.11 Reproduce
+
+In `solver/proof/`, with `$OUT` the raw folder `I364-sprite/` (raw-data repository, written by this task and not yet
+pushed):
+
+```
+python3 n0_inner.py check                                        # M = 1 (exit 0); --mutate=sign: exit 1
+python3 n0_inner.py check --M=3                                  # also --M=5; ~5 and ~11 min; --mutate=sign: exit 1
+python3 n0_inner.py --M=3 --ustar=0.0125 --out=$OUT/inner_M3_u0.0125.json   # ~90 s each; --M=5 ~200 s; --z2 ~14 min
+python3 n0_inner.py --M=1 --withV --ustar=0.0081,0.0101,0.0111,0.012,0.0125,0.02,0.03,0.04,0.0528,0.09 --out=$OUT/inner_M1_withV.json
+python3 n0_levers.py levers --M=3 --terms [--rscale=inv|strict] --inner=$OUT/inner_M3_u0.0081.json,... --inner1=$OUT/inner_M1_withV.json
+python3 n0_levers.py levers --M=3 --mutate=lever_ustar --inner=... --inner1=...      # exit 1 when caught
+python3 n0_branch.py [--M=3|5]                                   # z*; M = 1 is the planted check; --mutate=thetaA: exit 0 when caught
+python3 n0_branch.py stokes --M=3 --in=$OUT/inner_M3_u0.025.json,...   # --mutate=cossign: exit 0 when caught
+python3 n0_branch.py arc --M=3 --rho=0.04
+```
 
 ## Progress
 
@@ -681,4 +993,8 @@ with u*_max ∝ 1/M (reading inv) or ∝ 1/M^1.5 or faster (reading r), so it do
 - 2026-12-21 19:55 UTC. Controls (`drop` not caught at M = 7; the new `drop2` caught at M = 3, 5, 7), loop split,
   12 × 25 grid and the four-point growth fits done. §9 written.
 - 2026-12-22 03:10 UTC. §10.1: the forecast for the fixed-sector form at M = 3, written before any M = 3 inner run.
-- 2026-12-22 03:36 UTC. M = 3 inner runs and checks done (10.3); §10.2: the forecast for M = 5, written before any M = 5 run.
+- 2026-12-22 03:36 UTC. M = 3 inner runs and checks done (10.3); §10.2: the forecast for M = 5, written before any M = 5
+  run.
+- 2026-12-22 04:16 UTC. M = 3 and M = 5 inner runs (u* = 0.0081 to 0.04 and 0.003 to 0.0225), their checks and controls,
+  the branch point and Stokes-limit scans, the lever table with two readings of 1 − ‖R‖, and the M = 1 identity of
+  `n0_inner.py` done. §10.3 to 10.11 written (raw `I364-sprite/`, not yet pushed).
