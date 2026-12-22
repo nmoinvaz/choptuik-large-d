@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 490 result · 75 negative · 99 correction · 7 retraction · 42 superseded
+58 discovery · 493 result · 75 negative · 99 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,9 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f857"></a>F857 | 2026-12-22 | Conjecture C's plain majorant: its ratio per step is at most 0.0092270 for odd nu = 21 to 2001, and a geometric template (q = 1/50) closes for odd nu = 101 to 5101, in ball arithmetic, if hypothesis H1 holds, which is checked only to nu = 17. The tail past 5101 and H1 above 17 are not proved, so Conjecture C stays open. | conditional | inner problem | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
+| <a id="f856"></a>F856 | 2026-12-22 | The third stall of the lateral sums on \|x\| = 12 (arg x = -2.10, M = 3) is one pole reaching the arc, not a pinch. The poles are square-root branch points of D (11 measured, exponents to 0.01). A contour with a bulge passes it, to arg x = -1.67, with every piece movable by 0.02 r1. The ray at -pi/4 now reaches \|x\| = 12. The contour was chosen by hand. | numerical evidence | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
+| <a id="f855"></a>F855 | 2026-12-22 | At D = infinity and M = 3 the second echoing zero, (A, omega/omega_inf) = (3.770594581, 1.128592505), has three growing modes besides the exact rates 0 and 1: a real 1.978 and a pair 2.438 +- 1.175i, each to +-0.003 (from a slope, not a bound), and none in the opposite parity. The known zero has one. M = 5 is below double precision's floor there and is not counted. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f854"></a>F854 | 2026-12-22 | B8, the bound on the outer solution's remainder, closes with three harmonics: from ln n = 15 on the fixed sector (M = 1: 14, certified; M = 5: 16) and from 180 on the full domain (62; 330). Its companion (H8)(ii) at delta_ref 200 costs ln n = 65 (M = 1: 44). A weight per harmonic does not help. The M = 3 input is a point, not a box, and is not reviewed. | numerical evidence | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f853"></a>F853 | 2026-12-22 | The sums that build each tuned constant f_nu cancel by an exact telescope; no cancellation is left. A plain absolute-value bound from x_1 alone falls by at most 0.009227 per step of nu, nu = 21-99 (arb; 0.0373 allowed, 0.00856 true). It is conditional on a late-level bound; nothing is proved for nu > 99. Keeping the tails' signs fails: rate at least 0.2172 per unit, above 0.1932. | certified | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f851"></a>F851 | 2026-12-22 | One Delta(D) formula with 57 coefficients (cut end n_s -10) holds all 1620 solved rows from D 3.00622 to 1e5 within 2.91 sigma, where the README's formula is off by up to 4.8e-4 below D 3.0095. It predicts the 12 lowest D, held out, within 2.73 predictive sigma. It does not fix Delta(3), and the choice of cell is fragile (3 sigma bar met by 0.09). | numerical evidence | low D | [#1206](https://github.com/nmoinvaz/choptuik-large-d/issues/1206) |
