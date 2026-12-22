@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""lambda = 1/gamma's limit and 1/n coefficients from the large-D readings (data/gamma_form_s.csv), n = D - 2.
+
+Each fit is the polynomial in 1/n through its points, solved at 60 digits: as many powers as points, with the constant
+free (its value at 1/n = 0 is lambda(infinity)) or fixed at 2. The fits are all points, and all but one of the ends (the
+lowest D, the highest D, both). Their spread is a spread over fit choices, not a bound.
+
+    cd hp && python3 gamma_form_s_fit.py                    prints the fits and writes data/gamma_form_s_fit.csv
+    cd hp && python3 gamma_form_s_fit.py --verify           refits and compares with the committed table
+    cd hp && python3 gamma_form_s_fit.py planted [--mutate=log|noise]
+        the same fits on lambda values made from known coefficients: the readings' own, continued by six more powers that
+        grow by the last ratio, with a constant of 2 + 1e-13 and rounding noise of 1e-21. The constant must come back
+        within twice the spread and within 1e-17. The controls must fail it: log adds 1e-3 log(n)/n^2, noise is 1e-16
+"""
+import csv
+import os
+import sys
+
+import mpmath as mp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, "data", "gamma_form_s.csv")
+OUT = os.path.join(HERE, "data", "gamma_form_s_fit.csv")
+COLS = ["points", "constant", "D_min", "D_max", "powers", "lam_inf_minus_2", "a1", "a2", "a3"]
+mp.mp.dps = 60
+
+
+def readings():
+    with open(SRC, newline="") as fh:
+        return [(mp.mpf(r["D"]), mp.mpf(r["lam"])) for r in csv.DictReader(fh)]
+
+
+def solve(pts, first):
+    """the coefficients of n^-first, n^-(first + 1), ... of lambda - 2 through the points"""
+    K = len(pts)
+    A = mp.matrix(K, K)
+    b = mp.matrix(K, 1)
+    for i, (D, lam) in enumerate(pts):
+        b[i] = lam - 2
+        for j in range(K):
+            A[i, j] = (D - 2) ** -(j + first)
+    return list(mp.lu_solve(A, b))
+
+
+def subsets(pts):
+    return (("all", pts), ("without the lowest D", pts[1:]), ("without the highest D", pts[:-1]), ("without both", pts[1:-1]))
+
+
+def fits(pts):
+    out = []
+    for name, sub in subsets(pts):
+        for const in ("free", "2"):
+            c = solve(sub, 0 if const == "free" else 1)
+            inf, a = (c[0], c[1:]) if const == "free" else (mp.mpf(0), c)
+            out.append(dict(points=name, constant=const, D_min=mp.nstr(sub[0][0], 6).removesuffix(".0"),
+                            D_max=mp.nstr(sub[-1][0], 6).removesuffix(".0"), powers=str(len(sub)),
+                            lam_inf_minus_2=mp.nstr(inf, 3) if const == "free" else "", a1=mp.nstr(a[0], 13), a2=mp.nstr(a[1], 10),
+                            a3=mp.nstr(a[2], 8)))
+    return out
+
+
+def table(rows):
+    print("| points | constant | D | powers | λ(∞) − 2 | a₁ | a₂ | a₃ |\n|---|---|---|---|---|---|---|---|")
+    for r in rows:
+        print(f"| {r['points']} | {r['constant']} | {r['D_min']}–{r['D_max']} | {r['powers']} | {r['lam_inf_minus_2'] or '-'} "
+              f"| {r['a1']} | {r['a2']} | {r['a3']} |")
+
+
+def planted(mutate):
+    import random
+    rng = random.Random(1323)
+    pts = readings()
+    c = solve(pts, 1)
+    ratio = c[-1] / c[-2]
+    for _ in range(6):
+        c.append(c[-1] * ratio)
+    plant = mp.mpf("1e-13")
+    noise = mp.mpf("1e-16" if mutate == "noise" else "1e-21")
+    made = []
+    for D, _ in pts:
+        n = D - 2
+        lam = 2 + plant + mp.fsum(a / n ** (k + 1) for k, a in enumerate(c)) + noise * rng.uniform(-1, 1)
+        if mutate == "log":
+            lam += mp.mpf("1e-3") * mp.log(n) / n ** 2
+        made.append((D, lam))
+    free = [solve(sub, 0)[0] for _, sub in subsets(made)]
+    spread = max(free) - min(free)
+    miss = abs(free[0] - plant)
+    ok = miss <= 2 * spread and miss <= mp.mpf("1e-17")
+    print(f"planted constant 2 + {mp.nstr(plant, 2)}: read {mp.nstr(free[0], 4)}, miss {mp.nstr(miss, 2)}, spread {mp.nstr(spread, 2)} "
+          f"over {len(free)} fits: {'pass' if ok else 'FAIL'}" + (f" (mutate={mutate})" if mutate else ""))
+    return 0 if ok else 1
+
+
+def main():
+    args = sys.argv[1:]
+    mutate = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), "")
+    if mutate not in ("", "log", "noise"):
+        print("--mutate takes log or noise")
+        return 2
+    if "planted" in args:
+        return planted(mutate)
+    rows = fits(readings())
+    if "--verify" in args:
+        with open(OUT, newline="") as fh:
+            same = list(csv.DictReader(fh)) == rows
+        print(f"verify: {len(rows)} fits, {'equal' if same else 'DIFFERENT'}")
+        return 0 if same else 1
+    with open(OUT, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=COLS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    table(rows)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
