@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Start sets of capd_flow for the point certificate's path at M harmonics, and the certified state further along the start
-ray that a run's first leg is compared with.
+"""Start sets of capd_flow for the point certificate's path at M harmonics, and the certified state further along the
+start ray that a run's first leg is compared with.
 
     python3 box_start.py start <box2.json> <outdir> --h=1e-20 [--w=1e-6,1e-7,1e-8] [--mutate=sign]
         X' = [-h, h]^2 x prod [-w_l h, w_l h]^2 around the stored centre p^, in the linear chart p^ + T x, T = the
@@ -157,7 +157,8 @@ def main():
                            V=[[[str(a) for a in v] for v in c] for c in C]), fh)
         return 0
     n = len(x)
-    head = f"# {os.path.basename(args[1])}: p^, X' h = {opt('h', '1e-20')}, w/h = {','.join(ws)}, mutate {opt('mutate')}\n"
+    head = (f"# {os.path.basename(args[1])}: p^, X' h = {opt('h', '1e-20')}, w/h = {','.join(ws)}, "
+            f"mutate {opt('mutate')}\n")
     with open(os.path.join(args[2], "point.txt"), "w") as fh:
         fh.write(head + f"dim {n}\n" + "".join(f"x {i} {S.iv_line(v)}\n" for i, v in enumerate(x)))
         fh.write("".join(f"C {i} {i} 1 1\nr0 {i} 0 0\n" for i in range(n)))

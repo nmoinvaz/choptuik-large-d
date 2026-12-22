@@ -6,9 +6,10 @@
 The independent side evaluates the inner equations as proof/A_certify.md section 2 writes them, in xi, D, S, C:
     L D = C S,  L S = C xi dD/dxi + C (D^2/2 - 1) D,  xi dC/dxi = C D^2/2,  L = xi^2 d/dxi + w xi d/dtheta,
 with every product formed on a grid of 64 angles and projected by a discrete Fourier sum onto its result's harmonics
-(odd |mu| <= M, even |nu| <= M + 1). It is then carried to the integrator's variables by the chain rule. capd_flow has the
-(P, V, C) equations of proof/A_lemmas_M.md section 1 as sums over pairs of harmonics in the variable log u. The two share
-no code. Exit 0 if every component at every point agrees to 1e-30 relative to the point's largest component, 3 otherwise.
+(odd |mu| <= M, even |nu| <= M + 1). It is then carried to the integrator's variables by the chain rule. capd_flow has
+the (P, V, C) equations of proof/A_lemmas_M.md section 1 as sums over pairs of harmonics in the variable log u. The two
+share no code. Exit 0 if every component at every point agrees to 1e-30 relative to the point's largest component, 3
+otherwise.
 """
 import os
 import random
@@ -102,7 +103,8 @@ def main():
         for n, (u, dtau, y) in enumerate(pts):
             z = [mp.mpc(y[2 * k], y[2 * k + 1]) for k in range(nc)]
             no = len(odd)
-            dP, dV, dc = rhs(M, u, y[-1], dict(zip(odd, z[:no])), dict(zip(odd, z[no:2 * no])), dict(zip(even, z[2 * no:])))
+            P, V, c = dict(zip(odd, z[:no])), dict(zip(odd, z[no:2 * no])), dict(zip(even, z[2 * no:]))
+            dP, dV, dc = rhs(M, u, y[-1], P, V, c)
             ref = [dtau * v for v in list(dP.values()) + list(dV.values()) + list(dc.values())]
             size = max(abs(v) for v in ref)
             for k, v in enumerate(ref):
@@ -110,8 +112,8 @@ def main():
             worst = max(worst, abs(got[n, 2 * nc]))
         good = worst < BAR
         ok = ok and good
-        print(f"M = {M}: {npts} random points, {2 * nc + 1} components: largest relative difference {mp.nstr(worst, 3)} "
-              f"({'agree' if good else 'DIFFER'})")
+        print(f"M = {M}: {npts} random points, {2 * nc + 1} components: largest relative difference "
+              f"{mp.nstr(worst, 3)} ({'agree' if good else 'DIFFER'})")
     print(f"FIELD CHECK{' [mutation ' + opt['mutate'] + ']' if 'mutate' in opt else ''}: {'PASS' if ok else 'FAIL'}")
     return 0 if ok else 3
 

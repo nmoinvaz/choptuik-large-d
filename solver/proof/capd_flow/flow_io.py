@@ -11,8 +11,8 @@ rational arithmetic (../review_189/stored.py's readers); no python-flint and no 
     flow_io.py b1 <ray.json> <row_JJ_inputs.json | -> <log> [<log> ...] [--expect=overlap|miss] [--json=f.json]
         each BOX rayJ against ray.json "starts"[J], each BOX arcJ_k against the state box of disc k of row J
 A comparison passes when the boxes overlap in every component at every stop: both enclose the same solution set over X,
-so two valid runs cannot be disjoint. --expect=miss (a mutated run) passes only when some component is disjoint. How many
-of capd_flow's intervals lie inside the stored ones, and the ratio of the radii, are printed and are not criteria.
+so two valid runs cannot be disjoint. --expect=miss (a mutated run) passes only when some component is disjoint. How
+many of capd_flow's intervals lie inside the stored ones, and the ratio of the radii, are printed and are not criteria.
 --perturb adds delta to coordinate i of the start box (a mutation).
 """
 import json
@@ -109,7 +109,8 @@ def path6b1(ray, row, out, opt):
         assert float(r["rho"]) == rho[last]
     lines += [f"ray {rho[i - 1]!r} {rho[i]!r} ray{i}" for i in range(i0 + 1, last + 1)]
     if "rayonly" not in opt:                              # the stops are binary fractions: Decimal prints them exactly
-        lines.append(f"arc {rho[last]!r} 0 " + " ".join(f"{Decimal(float(t)):f} arc{last}_{k}" for k, t in enumerate(r["t"])))
+        stops = " ".join(f"{Decimal(float(t)):f} arc{last}_{k}" for k, t in enumerate(r["t"]))
+        lines.append(f"arc {rho[last]!r} 0 {stops}")
     with open(out, "w") as fh:
         fh.write("\n".join(lines) + "\n")
     print(f"path6b1: {len(lines) - 1} legs -> {out}")
@@ -117,23 +118,22 @@ def path6b1(ray, row, out, opt):
 
 
 def read_log(fn):
-    """(boxes {tag: {i: interval}}, jacobians {tag: {(i, j): interval}}, centres {tag: {i: interval}}, STOP lines, the
-    line that ends a failed run)"""
-    box, jac, cen, stops, failed = {}, {}, {}, {}, None
+    """(boxes {tag: {i: interval}}, jacobians {tag: {(i, j): interval}}, STOP lines, the line that ends a failed run)"""
+    box, jac, stops, failed = {}, {}, {}, None
     with open(fn) as fh:
         for ln in fh:
             p = ln.split()
             if not p:
                 continue
-            if p[0] in ("BOX", "CEN"):
-                (box if p[0] == "BOX" else cen).setdefault(p[1], {})[int(p[2])] = (Fraction(p[3]), Fraction(p[4]))
+            if p[0] == "BOX":
+                box.setdefault(p[1], {})[int(p[2])] = (Fraction(p[3]), Fraction(p[4]))
             elif p[0] == "JAC":
                 jac.setdefault(p[1], {})[int(p[2]), int(p[3])] = (Fraction(p[4]), Fraction(p[5]))
             elif p[0] == "STOP":
                 stops[p[1]] = ln.strip()
             elif p[0] == "FAILED:":
                 failed = ln.strip()
-    return box, jac, cen, stops, failed
+    return box, jac, stops, failed
 
 
 class Tally:
@@ -154,8 +154,9 @@ class Tally:
             self.sep = max(self.sep, float(abs(S.mid(mine) - S.mid(ref)) / (S.rad(mine) + S.rad(ref))))
 
     def line(self):
-        return (f"overlap {self.n - len(self.miss)}/{self.n}, inside {self.inside}/{self.n}; largest radius {self.r:.2e}, "
-                f"stored {self.r0:.2e}; worst radius ratio {self.ratio:.2e}; worst |mid diff|/(r + r) {self.sep:.2e}")
+        return (f"overlap {self.n - len(self.miss)}/{self.n}, inside {self.inside}/{self.n}; largest radius "
+                f"{self.r:.2e}, stored {self.r0:.2e}; "
+                f"worst radius ratio {self.ratio:.2e}; worst |mid diff|/(r + r) {self.sep:.2e}")
 
     def record(self):
         return dict(n=self.n, missed=len(self.miss), first_missed=self.miss[:6], inside=self.inside, radius=self.r,
@@ -172,7 +173,8 @@ def verdict(tot, failed, stops, opt, rec):
     print(f"VERDICT (expected: {expect}): {'PASS' if good else 'FAIL'}")
     if "json" in opt:
         with open(opt["json"], "w") as fh:
-            json.dump(dict(rec, total=tot.record(), stops=stops, failed=failed, expect=expect, passed=good), fh, indent=1)
+            rec = dict(rec, total=tot.record(), stops=stops, failed=failed, expect=expect, passed=good)
+            json.dump(rec, fh, indent=1)
     return 0 if good else 3
 
 
@@ -182,7 +184,7 @@ def compare_b1(ray, row, logs, opt):
     nc = ncomp(M)
     tot, stops, rec, fail = Tally(), 0, [], None
     for log in logs:
-        box, _, _, lines, failed = read_log(log)
+        box, _, lines, failed = read_log(log)
         fail = fail or failed
         for tag, b in box.items():
             m = re.fullmatch(r"ray(\d+)|arc(\d+)_(\d+)", tag)

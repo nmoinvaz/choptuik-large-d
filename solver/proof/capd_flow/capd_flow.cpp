@@ -17,14 +17,16 @@
 //     arc <rho> <s0> <s1> <tag1> ...      u = rho e^{-i phi0 (1 - s)}, s from s0, a stop at each s_k
 //     real <ra> <rb> <tag>                a ray with phi0 = 0
 // A number is a decimal or p/q. The first line of a path file is "phi <p> <q>": phi0 = p pi / q. A run
-// resumed from a saved set chooses its first steps afresh, so its enclosures differ from the uncut run's; both are valid.
+// resumed from a saved set chooses its first steps afresh: its enclosures differ from the uncut run's, and both are
+// valid.
 //
 //   capd_flow <M> field <points.txt> [--prec=B] [--mutate=..]    the right-hand sides at points, for field_check.py
 //   capd_flow <M> c0|c1 <start.txt> <path.txt> [--num=mp|double] [--prec=B] [--order=N] [--tol=x] [--save=PREFIX]
 //             [--mutate=sign|eps:<x>] [--cols=m] [--cpu=<seconds>]
 // c0: doubleton set x + C r0 + B r. c1: the same with the derivative columns D (m of them) carried by the variational
-// equation over the whole set. At every stop: STOP (steps, radii, CPU seconds), BOX (the hull, decimal, rounded outward)
-// and for c1 JAC (the derivative columns). --save writes the exact set at every stop to PREFIX_<tag>.set, a start file.
+// equation over the whole set. At every stop: STOP (steps, radii, CPU seconds), BOX (the hull, decimal, rounded
+// outward) and for c1 JAC (the derivative columns). --save writes the exact set at every stop to PREFIX_<tag>.set, a
+// start file.
 // --cpu ends the run at the first stop after that many CPU seconds (exit status 5).
 // Mutations: sign flips [[C E] P] in G, eps:<x> replaces the 2 in -(2 + s) Q by 2 + x.
 
@@ -55,7 +57,7 @@ using std::endl;
 struct Block {
   Block* next;
 };
-static const size_t QUANTUM = 16, CLASSES = 16;
+static const size_t QUANTUM = 8, CLASSES = 32;  // a limb: a block allocated before main is reused at its own size
 static Block* freeList[CLASSES + 1];
 static size_t classOf(size_t n) { return (n + QUANTUM - 1) / QUANTUM; }
 static void* poolAlloc(size_t n) {
@@ -176,7 +178,8 @@ static void brackets(Node in[], Node params[], CV& W, CV& WcW, CV& G, CV& CE) {
     // G = sgn [[C E] P] - (two Q + W) - i mu w (Q + W)
     Cx qw = Q[a] + W[a];
     Cx t = sc(G[a], params[6]);
-    G[a] = Cx{t.re - params[7] * Q[a].re - W[a].re + mw[a] * qw.im, t.im - params[7] * Q[a].im - W[a].im - mw[a] * qw.re};
+    G[a] = Cx{t.re - params[7] * Q[a].re - W[a].re + mw[a] * qw.im,
+              t.im - params[7] * Q[a].im - W[a].im - mw[a] * qw.re};
   }
 }
 
@@ -279,13 +282,20 @@ static MpFloat toMp(const MpFloat& v) { return v; }
 template <class Itv> static std::string dec2(const Itv& x) {
   return strDec(toMp(x.leftBound()), MpFloat::RoundDown) + " " + strDec(toMp(x.rightBound()), MpFloat::RoundUp);
 }
-template <class Itv> static std::string oct2(const Itv& x) { return strOct(toMp(x.leftBound())) + " " + strOct(toMp(x.rightBound())); }
+template <class Itv> static std::string oct2(const Itv& x) {
+  return strOct(toMp(x.leftBound())) + " " + strOct(toMp(x.rightBound()));
+}
 
 static double diam(const capd::DInterval& x) { return x.rightBound() - x.leftBound(); }
 static double diam(const capd::MpInterval& x) {
   MpFloat d = x.rightBound() - x.leftBound();
   return toDouble(d, MpFloat::RoundUp);
 }
+
+static double leftDouble(const capd::DInterval& x) { return x.leftBound(); }
+static double rightDouble(const capd::DInterval& x) { return x.rightBound(); }
+static double leftDouble(const capd::MpInterval& x) { return toDouble(x.leftBound(), MpFloat::RoundDown); }
+static double rightDouble(const capd::MpInterval& x) { return toDouble(x.rightBound(), MpFloat::RoundUp); }
 
 static double cpu() { return double(std::clock()) / CLOCKS_PER_SEC; }
 
@@ -309,7 +319,10 @@ static Start readStart(const std::string& fn) {
     if (k == "base") st.base = std::atoi(row[0].c_str());
     else if (k == "cols") st.cols = std::atoi(row[0].c_str());
     else if (k == "dim") {
-      if (std::atoi(row[0].c_str()) != DIM) { cerr << fn << ": dim " << row[0] << " is not " << DIM << endl; std::exit(2); }
+      if (std::atoi(row[0].c_str()) != DIM) {
+        cerr << fn << ": dim " << row[0] << " is not " << DIM << endl;
+        std::exit(2);
+      }
     } else st.t[k].push_back(row);
   }
   if ((int)st.t["x"].size() != DIM) { cerr << fn << ": expected " << DIM << " x lines" << endl; std::exit(2); }
@@ -324,7 +337,8 @@ template <class T> static typename T::Mat matOf(Start& st, const char* key, bool
   typename T::Mat m(DIM, DIM);
   if (st.t[key].empty() && identity)
     for (int i = 0; i < DIM; ++i) m[i][i] = typename T::Itv(1.);
-  for (auto& r : st.t[key]) m[std::atoi(r[0].c_str())][std::atoi(r[1].c_str())] = mk<typename T::Itv>(r[2], r[3], st.base);
+  for (auto& r : st.t[key])
+    m[std::atoi(r[0].c_str())][std::atoi(r[1].c_str())] = mk<typename T::Itv>(r[2], r[3], st.base);
   return m;
 }
 
@@ -379,7 +393,8 @@ template <class T> static void setParams(typename T::Map& f, const Leg& L, int p
 template <class Mat> static void saveMat(std::ofstream& f, const char* key, const Mat& m) {
   for (int i = 0; i < DIM; ++i)
     for (int j = 0; j < DIM; ++j)
-      if (!(m[i][j].leftBound() == 0. && m[i][j].rightBound() == 0.)) f << key << " " << i << " " << j << " " << oct2(m[i][j]) << "\n";
+      if (!(m[i][j].leftBound() == 0. && m[i][j].rightBound() == 0.))
+        f << key << " " << i << " " << j << " " << oct2(m[i][j]) << "\n";
 }
 template <class Vec> static void saveVec(std::ofstream& f, const char* key, const Vec& v) {
   for (int i = 0; i < DIM; ++i) f << key << " " << i << " " << oct2(v[i]) << "\n";
@@ -391,12 +406,26 @@ template <class Set> static void save0(std::ofstream& f, const Set& s) {
   saveMat(f, "B", s.get_B());
   saveVec(f, "r", s.get_r());
 }
+// Powers of two moved from the columns of C into r0, so that |C r0| is about |r0|: CAPD folds r0 into a box when r
+// grows past 20 r0, whatever the size of C.
+template <class T> static void balance(typename T::Mat& C, typename T::Vec& r0) {
+  for (int j = 0; j < DIM; ++j) {
+    double a = 0;
+    for (int i = 0; i < DIM; ++i) a = std::max({a, std::fabs(leftDouble(C[i][j])), std::fabs(rightDouble(C[i][j]))});
+    if (a == 0 || !std::isfinite(a)) continue;
+    typename T::Itv s(std::ldexp(1., std::ilogb(a)));
+    for (int i = 0; i < DIM; ++i) C[i][j] = C[i][j] / s;
+    r0[j] = r0[j] * s;
+  }
+}
+
 template <class T> struct Handle0 {
   typedef typename T::C0 Set;
   static Set make(Start& st) {
     auto x = vecOf<T>(st, "x");
     auto C = matOf<T>(st, "C", false);
     auto r0 = vecOf<T>(st, "r0");
+    if (st.t["B"].empty()) balance<T>(C, r0);
     if (st.t["B"].empty()) return Set(x, C, r0, typename T::Itv(0.));
     return Set(x, C, r0, matOf<T>(st, "B", true), vecOf<T>(st, "r"), typename T::Itv(0.));
   }
@@ -411,6 +440,7 @@ template <class T> struct Handle1 {
     auto x = vecOf<T>(st, "x");
     auto C = matOf<T>(st, "C", false);
     auto r0 = vecOf<T>(st, "r0");
+    if (st.t["B"].empty()) balance<T>(C, r0);
     auto D = matOf<T>(st, "D", true);
     typename T::Itv t0(0.);
     S0 s0 = st.t["B"].empty() ? S0(x, C, r0) : S0(x, C, r0, matOf<T>(st, "B", true), vecOf<T>(st, "r"));
@@ -472,13 +502,13 @@ template <class T, class H> static int run(Start& st, const std::vector<Leg>& le
     H::jac(set, "", cols, rj);
     for (int i = 0; i < DIM; ++i) rr = std::max(rr, diam(set.get_r()[i]) / 2);
     bool same = true;                                    // r0 unchanged: C r0 is still the start set's parameter part
+    Vec r0 = set.get_r0();
     for (int i = 0; i < DIM; ++i)
-      same = same && set.get_r0()[i].leftBound() == r0in[i].leftBound() && set.get_r0()[i].rightBound() == r0in[i].rightBound();
-    cout << "STOP " << tag << " steps " << total << " maxrad " << std::scientific << std::setprecision(3) << radius(v)
-         << " r " << rr << " jacrad " << rj << " r0kept " << same << " cpu " << std::fixed << std::setprecision(1) << cpu()
-         << endl;
+      same = same && r0[i].leftBound() == r0in[i].leftBound() && r0[i].rightBound() == r0in[i].rightBound();
+    cout << "STOP " << tag << " steps " << total << std::scientific << std::setprecision(3) << " maxrad " << radius(v)
+         << " r " << rr << " jacrad " << rj << " r0kept " << same;
+    cout << std::fixed << std::setprecision(1) << " cpu " << cpu() << endl;
     for (int i = 0; i < DIM; ++i) cout << "BOX " << tag << " " << i << " " << dec2(v[i]) << "\n";
-    for (int i = 0; i < DIM; ++i) cout << "CEN " << tag << " " << i << " " << dec2(Itv((set.get_x() + set.get_B() * set.get_r())[i])) << "\n";
     H::jac(set, tag, cols, rj);
     if (!o.save.empty() && tag != "start") {
       std::ofstream f(o.save + "_" + tag + ".set");
@@ -513,10 +543,13 @@ template <class T, class H> static int run(Start& st, const std::vector<Leg>& le
           if (progress > 0 && total % progress == 0) {
             double rj;
             H::jac(set, "", cols, rj);
-            cerr << "  step " << total << " s = " << toMp(set.getCurrentTime().leftBound()) << " maxrad " << radius((Vec)set)
-                 << " jacrad " << rj << " cpu " << cpu() << endl;
+            cerr << "  step " << total << " s = " << toMp(set.getCurrentTime().leftBound()) << " maxrad "
+                 << radius((Vec)set) << " jacrad " << rj << " cpu " << cpu() << endl;
           }
         }
+        Itv end = set.getCurrentTime();
+        if (end.leftBound() > S.leftBound() || end.rightBound() < S.rightBound())
+          throw std::runtime_error("a stop time was missed");
         t0 = S;
         set.setCurrentTime(S);
       }
@@ -531,7 +564,7 @@ template <class T, class H> static int run(Start& st, const std::vector<Leg>& le
   return 0;
 }
 
-// points file: "phi p q", then per point "point ray <ra> <rb> <s>" or "point arc <rho> 0 <s>", DIM lines "v i <decimal>"
+// points file: "phi p q", then per point "point ray <ra> <rb> <s>" or "point arc <rho> 0 <s>" and DIM lines "v i <x>"
 static int fieldMode(const std::string& fn, const Opt& o) {
   typedef MpTypes T;
   std::ifstream f(fn);
@@ -591,11 +624,14 @@ int main(int argc, char* argv[]) {
     Start st = readStart(files.at(0));
     int p, q;
     std::vector<Leg> legs = readPath(files.at(1), p, q);
-    cout << "capd_flow M " << M << " " << mode << " num " << o.num << " prec " << o.prec << " order " << o.order << " tol "
-         << o.tol << " sign " << o.sign << " two " << o.two << endl;
-    bool dbl = o.num == "double";
-    if (mode == "c0") return dbl ? run<DTypes, Handle0<DTypes>>(st, legs, p, q, o) : run<MpTypes, Handle0<MpTypes>>(st, legs, p, q, o);
-    if (mode == "c1") return dbl ? run<DTypes, Handle1<DTypes>>(st, legs, p, q, o) : run<MpTypes, Handle1<MpTypes>>(st, legs, p, q, o);
+    cout << "capd_flow M " << M << " " << mode << " num " << o.num << " prec " << o.prec << " order " << o.order
+         << " tol " << o.tol << " sign " << o.sign << " two " << o.two << endl;
+    bool c0 = mode == "c0", dbl = o.num == "double";
+    if (c0 || mode == "c1") {
+      if (dbl)
+        return c0 ? run<DTypes, Handle0<DTypes>>(st, legs, p, q, o) : run<DTypes, Handle1<DTypes>>(st, legs, p, q, o);
+      return c0 ? run<MpTypes, Handle0<MpTypes>>(st, legs, p, q, o) : run<MpTypes, Handle1<MpTypes>>(st, legs, p, q, o);
+    }
   } catch (std::exception& e) {
     cout << "FAILED: " << e.what() << endl;
     return 4;
