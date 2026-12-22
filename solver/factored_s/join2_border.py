@@ -7,18 +7,25 @@ F_b(z, s) = (F, R_k) = 0 in the 10 + |B| unknowns (z, s). The page of 13.9 and b
 All runs: python-flint, one process, tails not included (the series to order --ks, centre to --K), from solver/factored_s/.
 
     --check --state=Z.json [--ks=100 --K=160 --bits=1000 --border=27] [--mutate=NAME]
-        (1) the bordered recurrence with B empty equals join2_krawczyk.horizon (values, tangents) and with B = {k} the same series
-            for s = its own value; (2) Newton on the bordered system from a start moved by 1e-3 in z and 1e-2 (relative) in s ends
-            at the zero Newton on 13.1's system gives, to --tol (1e-200); (3) F_b at the stored point at --ks2/--K2 (320, 620, 1700 bits).
-        --mutate=row: the row R_k dropped (s_k stays at its start); --mutate=vec: the largest singular pair in place of the smallest
-        (the same zero, a larger norm, which is part of the check); --mutate=shift is on --measure: the impulse one order later.
+        (1) the bordered recurrence with B empty equals join2_krawczyk.horizon (F and J); (2) with B = {k}, at its own s, it gives
+        the stored series and R_k = 0; (3) the Schur complement of J_b over the new rows equals 13.1's J; (4) Newton on the bordered
+        system from a start moved by 1e-3 ends at the stored zero; (5) |B2^-1| < 3. Exit 0 iff all pass.
+        --mutate=row: the border rows dropped in Newton; --mutate=vec: the largest singular pair in place of the smallest (the same
+        zero, a larger |B2^-1|, which part (5) catches); --mutate=shift is on --measure: the impulse one order later.
     --measure --state=Z.json --border=none|27|24:30 --orders=12,16,19,20,24,27 [--fields=Q,P,c,X --comps=0 --rho=0.51,0.54]
         the columns of the bordered recurrence's Green function at fixed (z, s) (tangent seeds in the outputs), their weighted norm at
         weights rho over rho^order, and what a unit impulse of weighted norm does to the join unknowns (Y_b dF_b/dy G_b e). --csv.
     --newton --state=DIR/z_D.json --D=50.2759 --border=27 [--unbordered]
         Newton on the bordered system at another D (the start is the stored solution of that D; the vectors u, v are those of L_k at it).
-    --diag --state=Z.json ...  the measurements of 13.9's hypotheses (weights, window, L_k).
+    --diag --state=Z.json --from=12 --qmax=40 --csv=D.csv
+        sigma_min, kappa, |L_q^-1| and its best diagonal scaling for q = 0..qmax, with the products of |L_q^-1| from --from.
+    --profile --state=Z.json --impulses=X:0:12,X:0:19 [--border=none|24:30] --csv=P.csv
+        the response of the recurrence to one unit impulse at each order q (max over the fields), per order and weighted by 0.54^q.
 Each control exits 1 unless said otherwise.
+
+Tables: --measure writes join2_border_measure.csv (orders 12 to 27, --rho=0.51,0.54; borders 27, 24:30, none, appended) and
+join2_border_rho.csv (orders 12, 19 of X, --rho=0.51,0.54,0.57,0.60,0.64,0.68,0.72; borders none, 24:30), --newton
+join2_border_newton.csv, --diag join2_border_diag.csv, --profile join2_border_profile_none.csv and join2_border_profile_b2430.csv.
 """
 import csv
 import json
