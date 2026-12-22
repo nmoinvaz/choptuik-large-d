@@ -1626,11 +1626,12 @@ Reading the table:
 
 **What follows of (H2′), and under what.** B9's object, the rest part of the increments, satisfies |rest_j| ≤ C₂ν
 X̄_{ν−2}/j² with X̄ the sup of |x_l|/|T^{ν−2}_l| (§10.4's definition, attained at l = 0), and C₂(ν) falling ×0.012 per
-step, from B9 of §10.10 alone; with L2e it falls ×5×10⁻⁴. So against e^{0.736ν} there is room of 10⁴ per step in (H1)'s
-own unit. Hypotheses, all of them: (a) §10.10.4's list: the model, real ω, the exact vanishing of the tuned multipliers;
-(b) the two-part tail |u_m(l) − q_m| ≤ E_m/(l + 1) for l ≥ 16 and every l > 800, with the measured E_m (converged to
-1.2% between l ≤ 400 and l ≤ 800 at m ≤ 11); (c) for ν ≥ 15, a_m, E_m and the first 16 coefficients of u_m for m ≥ 13,
-which are not measured (they fall: E_m 0.087, 0.0050, 1.7×10⁻⁴, 4.2×10⁻⁶, 9.0×10⁻⁸ at m = 3 to 11); (d) the sups over j
+step, from B9 of §10.10 alone; with L2e it falls ×5×10⁻⁴. So against 4.36 per step there is room of 4×10² (B9 alone) to
+10⁴ (L2e) in (H1)'s own unit. Hypotheses, all of them: (a) §10.10.4's list: the model, real ω, the exact vanishing of
+the tuned multipliers; (b) the two-part tail |u_m(l) − q_m| ≤ E_m/(l + 1) for l ≥ 16 and every l > 800, with the
+measured E_m (converged to 1.2% between l ≤ 400 and l ≤ 800 at m ≤ 11); (c) for ν ≥ 15, a_m, E_m and the first 16
+coefficients of u_m for m ≥ 13, which are not measured (they fall: E_m 0.087, 0.0050, 1.7×10⁻⁴, 4.2×10⁻⁶, 9.0×10⁻⁸ at m
+= 3 to 11); (d) the sups over j
 > 800 of the weighted sums of 10.11.2, which are not certified; (e) the rest part is one part of C₂: the i = 1 near-end
 and de-mixing j⁻² terms and the head j < j₀ for tuned inputs stay open (§10.9.6 item 2, §11.5). In the late unit, which
 asks the inputs to be at their late amplitude where the increments read them, nothing follows.
