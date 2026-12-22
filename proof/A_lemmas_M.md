@@ -1456,18 +1456,18 @@ Both runs enclose the same solutions, so a component whose two intervals are dis
 The ray's leg ran without scaling. Row 21 and row 0 ran with V/8 and 128 c inside the integrator, as the full covering
 will. Unscaled, row 21 agrees at 3 of its 14 discs and only overlaps at 11, with ratios up to 139.
 
-*A miss at M = 5, and its cause.* Row 17 of 6b₁(5) (|u| = 23.46, 128 bits, order 28, tolerance 10⁻²⁴), started from the
-stored set, first agreed at only 1 of its 10 discs. All 390 components overlapped, with ratios of radii up to 92. The
-converter had handed CAPD the box around the stored set's error part, which is a needle, 8×10⁻¹³ long and as thin as
-10⁻²², so the box is a far larger set. Started from the same set in its own frame, the row agrees at
-all 10 discs, with ratios of at most 1.20. So the miss came from the converter and not from the flow. The box remains as a control, `start6b1 --mutate=box`: every
-component overlaps, and the rule on the radii still catches it.
+*A miss at M = 5, and its cause.* Row 17 of 6b₁(5) (|u| = 23.46, 128 bits, order 28, tolerance 10⁻²⁴), started from
+the stored set, first agreed at only 1 of its 10 discs. All 390 components overlapped, with ratios of radii up to 92.
+The converter had handed CAPD the box around the stored set's error part, which is a needle, 8×10⁻¹³ long and as thin
+as 10⁻²², so the box is a far larger set. Started from the same set in its own frame, the row agrees at all 10 discs,
+with ratios of at most 1.20. So the miss came from the converter and not from the flow. The box remains as a control,
+`start6b1 --mutate=box`: every component overlaps, and the rule on the radii still catches it.
 
 At M = 7 no row starts from such a box. CAPD's ray starts from the stored set at |u| = 528, whose error part is 10⁻⁷⁶
 wide, and each row from CAPD's own set on the ray, read back digit for digit. If the stored sets were boxed, the box
-would be at most 3.2×10⁻⁵ of the parameter spread in every component, over all 22 rows. For row 21, whose stored error part is the longest, this was run: the ray's last leg
-and the row's first disc from CAPD's own saved set agree, with ratios of at most 1.005, and the saved set, loaded and
-saved again, is unchanged.
+would be at most 3.2×10⁻⁵ of the parameter spread in every component, over all 22 rows. For row 21, whose stored error
+part is the longest, this was run: the ray's last leg and the row's first disc from CAPD's own saved set agree, with
+ratios of at most 1.005, and the saved set, loaded and saved again, is unchanged.
 
 On the first leg of the box path (|ξ| = 0.0545 to 0.056), over the box p̂ + T X′ with half-widths 10⁻²⁰ in A and ω and
 10⁻²⁶ to 10⁻²⁸ in the outer coordinates, the 51 components of y and the 408 of dy/dx overlap the enclosures that step
