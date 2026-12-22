@@ -12,7 +12,8 @@ state of section 13.7, and `from solver/factored_s/`.
         ||Y (J_s(z0 + C h r) - J_s(z0))||_inf / r at points, random or coordinate directions h (numerical evidence, not a bound).
     --resolvent --which=h|c --state=Z.json --orders=... --comps=... --csv=R.csv
         the response of the recurrence to a unit impulse in one field at one order (columns of (I - D_y T)^-1 at the point), read
-        at the weight R, divided by R^order. A sample, so a lower bound for the norm of the block. Numerical evidence.
+        at the weight R, divided by R^order: with --orders=0..ks and --comps=0,1,2 (in chunks, 40 orders at a time) every column of the
+        horizon block, otherwise a sample. Arb, so the column norms are enclosures.
     --ddiv --state=Z.json --dline=DIR --lo=49 --hi=51 --w=0.02 --tube=1e-7
         the divisor inequalities of 13.2 in arb on D intervals, in a tube around the cubic through the polished solutions of DIR.
     --assemble --gatecsv=G.csv --fdcsv=fd.csv --rho_h=0.54 --rho_c=0.72 --z2fin=5e4 [--rescsv_h=R.csv --rescsv_c=R.csv --csv=join2_radii.csv]
@@ -522,7 +523,7 @@ def run_assemble(o):
         new = not os.path.exists(o["csv"])
         row = dict(rho_h=o["rho_h"], rho_c=o["rho_c"], K0_h=rh["K0"], K0_c=rc["K0"], normY=rh["normY"], lam_h=rh["lam"], lam_c=rc["lam"],
                    mu_h=rh["mu"], mu_c=rc["mu"], coupling_h=rh["coupling"], coupling_c=rc["coupling"],
-                   resolvent_h_sampled_max="%.3e" % beta.get("h", float("nan")), resolvent_c_sampled_max="%.3e" % beta.get("c", float("nan")),
+                   resolvent_h_max_column="%.3e" % beta.get("h", float("nan")), resolvent_c_sampled_max="%.3e" % beta.get("c", float("nan")),
                    Y0="%.4e" % Y0, lam="%.4f" % lam, coupling="%.4e" % coup, Z1="%.4f" % Z1,
                    Z2fin="%.3e" % z2fin, Z2="%.3e" % Z2, fd_max="%.3e" % fdmax, r_min="%.3e" % rmin, r_max="%.3e" % rmax,
                    status="conditional on H2 (Z2fin) and H3 (the finite-block inverse A and the tail's sensitivity C)" if ok else "check failed",
