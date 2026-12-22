@@ -905,7 +905,7 @@ z_s = 10⁻⁴ against 3×10⁻⁴, gives relative 0.047 against its bar of 0.05
 | ρ_S (the formula) | 0.1166 | 0.0297 | 0.0181 | |
 | u* where r = 1 | > 0.09 (r = 0.364 there) | 0.0128 | 0.0041 | |
 | lever (a), reading r, f = 1 / f₁ | 32.28 / 38.47 (0.04) | 67.48 / 73.67 (0.0125) | 154.50 / 160.69 (0.004) | 0.67, 1.62 |
-| lever (a), reading inv, f = 1 / f₁ | 32.07 / 38.26 (0.04) | 44.03 / 50.22 (0.0275) | 56.88 / 63.07 (0.0165) | 0.31, 0.51 |
+| lever (a), reading inv, f = 1 / f₁ | 32.07 / 38.26 (0.04) | 44.03 / 50.22 (0.0275) | 56.88 / 63.07 (0.0165) | 0.29, 0.50 |
 | B(1)'s architecture (§7, §8), fraction of Z_max | 89.57 | 240.7 | 492.8 | 0.90, 1.40 |
 
 The M = 1 row is at Z_b = 0.04, the radius of lemma 6b₁'s discs. At 0.09, beyond them, it is 25.73. Three points fix two
@@ -913,7 +913,7 @@ parameters loosely, and the M = 1 point sits on a chosen radius, not a limit of 
 - In reading r the growth is the one of B(1)'s architecture, delayed. The cap on Z_b falls like 1/M² or faster (0.0128
   to 0.0041 over M = 3 to 5, a factor 3.1), so 1/(2u*) ≈ 40 to 125 carries the growth, and the exponent rises (0.67,
   1.62), as B(1)'s did (0.90, 1.40). *Conjecture*: it tends to 2.
-- In reading inv the cap is the Stokes limit, which falls like 1/M, and the exponent is 0.31 and 0.51. The growth is
+- In reading inv the cap is the Stokes limit, which falls like 1/M, and the exponent is 0.29 and 0.50. The growth is
   about linear in M over the three points: +12 and +13 for each step of 2. *Conjecture*, from three points.
 - Either way ln n₀ of the fixed-sector form is 3 to 9 times below B(1)'s architecture at M = 5 (154.5 or 56.9 against
   492.8).
