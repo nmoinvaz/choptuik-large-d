@@ -3,7 +3,7 @@
 Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard: `complex_amp_jac.walk_path`'s steps) along its ray to
 |x| = R and then along the arc to the angle of the next sector, with two lateral-sum contours kept clear of every singularity:
 
-    after each accepted point the BAND (half-width BAND r1, 0.03) round the lower sum's contour is carried round once with the argument
+    after each accepted point the BAND (half-width BAND r1, 0.015) round the lower sum's contour is carried round once with the argument
     principle (`complex_amp_cells.band_loop`): clear when the state returns (mismatch < 1e-6) and the winding of Q is 0, resolved;
     the upper sum's contour is checked the same way. If the lower band is not clear, the cells of the region round the contour are
     mapped, the contours of a family are ranked by their clearance from every cell that is not clear, and the nearest one to the present
@@ -11,7 +11,7 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
     root is under 1e-7: a pole between the two contours would move it by O(1)). If no contour of the family qualifies, or the upper
     band is not clear, the run stops with that message.
 
-    python3 complex_amp_sector.py go R K J FILE [--tmax=1100] [--dxmax=0.15] [--band=0.03]
+    python3 complex_amp_sector.py go R K J FILE [--tmax=1100] [--dxmax=0.15] [--band=0.015]
         FILE = the sector's file (complex_amp_rays.py's records, or this script's); the last good record starts the walk, which appends to it
     python3 complex_amp_sector.py join R K DIR [--sectors=8,..,15] [--out=DATA_PREFIX]
         junctions of neighbouring sectors (F_+-3 bar 1e-6, S_1 bar 1e-2), the points of the circle reached, sup |S_1| and sup |G| over the
@@ -36,7 +36,7 @@ import complex_amp_cells as CE      # noqa: E402
 
 MUT = set()
 PLAIN = [("start", 1.0), ("arc", 1.0, 0.0)]
-BAND = 0.03
+BAND = 0.015
 
 
 def c2(z):
@@ -80,7 +80,7 @@ def choose(x, u, r1, cn, log, d=BAND, ntry=6):
     """map the cells round the contour at the accepted point and take the nearest clear contour of the family with the accepted root"""
     A, F3, Fm3 = point_state(x, u, r1)
     cm = CE.cell_map(A, F3, Fm3, r1, -1)
-    rk = CE.rank_candidates(cm, cn.params, cmin=2 * d)
+    rk = CE.rank_candidates(cm, cn.params, cmin=1.5 * d)
     log(f"   cells: {cm.counts()}, {len(cm.poles)} poles, {cm.nloops} loops, {cm.sec:.0f} s; {len(rk)} candidates; present clearance "
         f"{CE.clearance_cells(CE.pieces(cn.spec, -1), *cm.blocked(), [p / r1 for p in cm.poles]):.3f}")
     lat = SG.Lateral(A, F3, Fm3, r1, -1, fa=0.7)
@@ -127,7 +127,18 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print):
     hist[-1] = (x1, res["u"], res["du"])
     s, dx, halv, nsw = 0.0, 0.1, 0, 0
     out = open(fn, "a")
+    if "band" not in MUT:                     # the contour at the start record must be clear too
+        which, info = check_bands(x1, res["u"], C.r1_of(x1), cn, d)
+        log(f"start bands: lower {info['lower']} (mm {info['lower_mm']:.1e}, W {info['lower_W']:+.2f}), upper {info['upper']} (mm {info['upper_mm']:.1e}, W {info['upper_W']:+.2f})")
+        if which == "upper":
+            raise SystemExit("STOP: the upper band at the start record is not clear")
+        if which == "lower":
+            ok, sw = choose(x1, res["u"], C.r1_of(x1), cn, log, d)
+            if not ok:
+                raise SystemExit(f"STOP: no contour of the family at the start record: {sw}")
+            nsw += 1
     xnow = x1
+    done = False
     while time.time() - t0 < tmax:
         if on_ray:
             rem = Rr - abs(xnow)
@@ -141,6 +152,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print):
             rem = Rr * abs(np.angle(x_end / xnow))
             if rem <= 1e-9 * Rr:
                 log(f"SECTOR {j} ARC DONE at {xnow:.5f}")
+                done = True
                 break
             h = min(dx, rem)
             x = xnow * np.exp(1j * h / Rr)
@@ -206,8 +218,8 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print):
         xnow = x
         dx = min(dxmax, h * 1.5)
     out.close()
-    log(f"end at x {xnow:.4f} arg {np.angle(xnow):+.4f}, {nsw} contour switches, {time.time() - t0:.0f} s")
-    return xnow
+    log(f"end at x {xnow:.4f} arg {np.angle(xnow):+.4f}, {nsw} contour switches, {time.time() - t0:.0f} s; sector {'done' if done else 'NOT done'}")
+    return xnow, done
 
 
 if __name__ == "__main__":
@@ -216,8 +228,9 @@ if __name__ == "__main__":
     pos = [a for a in argv if not a.startswith("--")]
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     if pos[0] == "go":
-        go(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], tmax=float(opt.get("tmax", 1100)), dxmax=float(opt.get("dxmax", 0.15)),
-           d=float(opt.get("band", BAND)))
+        _, finished = go(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], tmax=float(opt.get("tmax", 1100)), dxmax=float(opt.get("dxmax", 0.15)),
+                         d=float(opt.get("band", BAND)))
+        sys.exit(0 if finished else 1)
 
 
 # ---------------- the mirror: the upper half of the circle from the lower
@@ -331,3 +344,43 @@ if __name__ == "__main__" and pos[0] == "join":
     js = [int(v) for v in opt["sectors"].split(",")] if "sectors" in opt else list(range(int(pos[2])))
     pre = opt.get("out", os.path.join(HERE, "..", "..", "data", "complex_amp_sector"))
     sys.exit(0 if join(float(pos[1]), int(pos[2]), pos[3], js, pre) else 1)
+
+
+# ---------------- two contours with different clearance give one root
+def twocont(fn, k, d=BAND, out_csv=None, tag=""):
+    """at record k of a sector file: the cell map, the clearance of the record's own contour A, and the contour B of the family with the
+    most clearance among those whose band is clear and that differ from A; the Newton step of B from the record's root (under 1e-7: the
+    same root). Exit 0 when such a B exists and the step passes. A and B are different contours of different clearance."""
+    SG.ProbC.JE = SG.make_jac_eval()
+    recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
+    q = recs[k]
+    x, A, F3, Fm3, r1 = J.rec_point(q)
+    pa = tuple(q["contour"]) if "contour" in q else (1.0, 0.0, 1.0, 0.0)
+    cm = CE.cell_map(A, F3, Fm3, r1, -1)
+    cen, hlf = cm.blocked()
+    pl = [p / r1 for p in cm.poles]
+    ca = CE.clearance_cells(CE.pieces(CE.spec_of(*pa), -1), cen, hlf, pl)
+    rk = CE.rank_candidates(cm, pa, cmin=99.0)               # none qualifies: sorted by clearance
+    lat = SG.Lateral(A, F3, Fm3, r1, -1, fa=0.7)
+    for pb, cb in rk[:12]:
+        if pb == pa or cb < ca + 0.01:
+            continue
+        sp = CE.spec_of(*pb)
+        st, W, mm = CE.band_status(lat, sp, d, -1)
+        if st != "clear":
+            continue
+        SG.CONTOUR.update(spec=sp, f=0.7, fu=1.0, beta=0.0, gam=0.0)
+        F, Jm = SG.ProbC.JE(A, F3, Fm3, r1)
+        step = float(np.max(np.abs(np.linalg.solve(Jm, F) / np.array([F3, Fm3]))))
+        print(f"{tag} record {k} arg {np.angle(x):+.4f}: contour A {pa} clearance {ca:.3f}; contour B {pb} clearance {cb:.3f}; Newton step of B from A's root {step:.1e} "
+              f"({len(cm.poles)} poles, {cm.sec:.0f} s)", flush=True)
+        if out_csv:
+            with open(out_csv, "a") as fo:
+                fo.write(f"{tag},{k},{np.angle(x)},{';'.join(map(str, pa))},{ca},{';'.join(map(str, pb))},{cb},{step}\n")
+        return step < 1e-7
+    print(f"{tag} record {k} arg {np.angle(x):+.4f}: no contour B of more clearance than A = {pa} ({ca:.3f}) with a clear band")
+    return False
+
+
+if __name__ == "__main__" and pos[0] == "twocont":
+    sys.exit(0 if twocont(pos[1], int(pos[2]), out_csv=opt.get("csv"), tag=opt.get("tag", "")) else 1)
