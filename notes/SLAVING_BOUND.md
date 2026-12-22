@@ -5,7 +5,8 @@ proves a bound on that solve's inverse that depends on D only through n − 1 an
 L², sup and weighted-Fourier norms, for B and for its first and second derivatives in p, m and c. It checks the bounds
 against the stored form-S states at D 250 to 32000. It does not bound the rest of form S's linearization (section 6).
 
-Status words are AGENTS.md's. **Every proof here is *proved* by hand and not reviewed.** The symbolic identities are
+Status words are AGENTS.md's. **Every proof here is *proved* by hand;** [SLAVING_REVIEW.md](SLAVING_REVIEW.md)
+is a second reading of them with its own code. The symbolic identities are
 *checked symbolically* by `solver/lit_gaps_dss/slaving_bound.py`. No claim here is new: the L² estimate is the energy
 estimate for a first-order ODE and the sup estimate is its maximum principle. What
 [LIT_GAPS_DSS.md](LIT_GAPS_DSS.md) already holds is in section 0.
@@ -14,15 +15,15 @@ estimate for a first-order ODE and the sup estimate is its maximum principle. Wh
 
 | Question | Answer | Status |
 |---|---|---|
-| L² norm of L⁻¹ | 1/rms(μ) ≤ ‖L⁻¹‖₂ ≤ 1/(n − 1 + q_min), μ = n − 1 + q. Two-sided, and exact for the collocation matrix | proved (not reviewed); holds in all 54 solves |
-| Sup norm of L⁻¹ | continuous operator: ‖L⁻¹‖_∞ = max B/(n − 1) ≤ 1/(n − 1 + q_min), and L⁻¹ is order-reversing | proved (not reviewed); checked on the continuous solve of each state's q |
+| L² norm of L⁻¹ | 1/rms(μ) ≤ ‖L⁻¹‖₂ ≤ 1/(n − 1 + q_min), μ = n − 1 + q. Two-sided, and exact for the collocation matrix | proved; holds in all 54 solves |
+| Sup norm of L⁻¹ | continuous operator: ‖L⁻¹‖_∞ = max B/(n − 1) ≤ 1/(n − 1 + q_min), and L⁻¹ is order-reversing | proved; checked on the continuous solve of each state's q |
 | The collocation matrix's own ∞-norm | **not bounded by that**: 1.72/(n − 1) at D 250 and 1.02/(n − 1) at D 20000 | numerical evidence |
-| Analytic norms | on the strip \|Im θ\| ≤ σ in sup norm: 1/(n − 1 + min Re q); in the weighted ℓ¹ norm: 1/(n − 1 + q̄ − ‖q − q̄‖_σ) | proved (not reviewed); exact on the grid for the ℓ¹ norm |
-| What q must satisfy | one inequality, q_min > −(n − 1). On the states q_min ≥ −4.8×10⁻⁶ against n − 1 ≥ 247, and q = O(1/n) | proved (lemma); numerical evidence (the nodes) |
+| Analytic norms | on the strip \|Im θ\| ≤ σ in sup norm: 1/(n − 1 + min Re q); in the weighted ℓ¹ norm: 1/(n − 1 + q̄ − ‖q − q̄‖_σ) | proved; exact on the grid for the ℓ¹ norm |
+| What q must satisfy | one inequality, q_min > −(n − 1); the ℓ¹ bound also needs ‖q − q̄‖_σ < n − 1 + q̄. On the states q_min ≥ −4.8×10⁻⁶ against n − 1 ≥ 247, and q = O(1/n) | proved (lemma); numerical evidence (the nodes) |
 | Inside the light cone, from the regularity at the centre | q ≥ −½(c² − x²)₊(p + m)²/x² everywhere, and q ≥ −2x²(ω∂_θp₁)²/(n² − 1) + O(x³) near the centre | checked symbolically |
-| The horizon | q = 2m_h² ≥ 0, so the bound is 1/(n − 1) with no hypothesis, and B_h ≤ 1 | proved (not reviewed) |
-| First and second derivatives of B | ‖∂B‖ ≤ (n − 1)W₁/m₀², ‖∂²B‖ ≤ (n − 1)/m₀² [W₂ + 2W₁²/m₀] (section 3) | proved (not reviewed); formulas checked symbolically; bounds hold at every node |
-| Sign and size of B | B > 0 for every periodic solution. B − 1 = O(n⁻²) on the states | proved (not reviewed); numerical evidence |
+| The horizon | q = 2m_h² ≥ 0, so the bound is 1/(n − 1) with no hypothesis, and B_h ≤ 1 | proved |
+| First and second derivatives of B | ‖∂B‖ ≤ (n − 1)W₁/m₀², ‖∂²B‖ ≤ (n − 1)/m₀² [W₂ + 2W₁²/m₀] (section 3) | proved; formulas checked symbolically; bounds hold at every node |
+| Sign and size of B | B > 0 if and only if n − 1 + q̄ > 0. B − 1 = O(n⁻²) on the states | proved; numerical evidence |
 | Certificate | gives the slaving block of the Jacobian and of its second derivative, explicitly (∂B/∂p is O(n^{−3/2})). **Does not** give the p, m, c blocks (section 6) | |
 
 ## 0. What LIT_GAPS_DSS.md already holds
@@ -34,7 +35,7 @@ note gives, in a two-line argument, ‖L⁻¹‖ ≤ 1/(n − 1 − ‖q‖) in 
 - the L² and sup bounds with the exact constant 1/(n − 1 + q_min), which needs no bound on ‖q‖ above, only q's sign
   at its lowest;
 - the two-sided L² statement, so that the measured 0.9987 to 1.0000 is explained and not only observed;
-- the order-reversing property, which gives B > 0 and B's two-sided bounds;
+- the order-reversing property, which gives B's two-sided bounds, and the condition for B > 0;
 - the analytic strip, the mean-shifted ℓ¹ bound (an improvement of lead 5's), and the grid version of both;
 - the first and second derivatives, the horizon, the centre and the c equation;
 - a measurement on the form-S states of D 250 to 32000, which are not the states of `mc_states.py`.
@@ -89,13 +90,15 @@ gives |L⁻¹f| ≤ −‖f‖_∞L⁻¹1 = ‖f‖_∞B/(n − 1), with equalit
 μ(θ*) > 0 and gives B_min = (n − 1)/μ(θ*) ≥ (n − 1)/(n − 1 + q_max). The maximum is the same, with
 μ(θ**) ≥ m₀. ∎
 
-*Remark (B > 0 without m₀ > 0).* The argument of (3) uses only that B is a periodic C¹ solution: at its minimum
-μB = n − 1 > 0, so B_min = (n − 1)/μ(θ*) > 0 for any bounded q. The sign of B needs no hypothesis on q once the
-solution exists.
+*Remark (the sign of B without m₀ > 0).* Let q be continuous and real. If n − 1 + q̄ > 0 the periodic solution is
+B(θ) = ((n − 1)/ω)∫₀^∞ exp(−ω⁻¹∫_θ^{θ+s}μ) ds, which converges and is positive. If n − 1 + q̄ < 0 it is
+B(θ) = −((n − 1)/ω)∫₀^∞ exp(ω⁻¹∫_{θ−s}^{θ}μ) ds, which is negative (q ≡ −2(n − 1) gives B ≡ −1). If n − 1 + q̄ = 0 there
+is none. So B > 0 if and only if n − 1 + q̄ > 0, which is weaker than m₀ > 0.
 
 *Remark (the discrete operator).* The collocation derivative D_e of `hp/form_s.py` is antisymmetric (the cot matrix is,
 and the fold keeps that), so (1) holds for the matrix ωD_e − diag(μ) with the grid inner product, exactly, and ωD_e·1 =
-0 gives the lower bound too. Part (2) does not carry over: the matrix's own ∞-norm is larger than 1/m₀ (section 5).
+0 gives the lower bound too. Parts (2) and (3) do not carry over: the matrix's own ∞-norm is larger than 1/m₀
+(section 5), and the collocation B can leave the interval of (3) by the collocation error.
 
 *Remark (the shifted operator).* For perturbations ∝ e^{λτ} the slaving operator is L_λ = ω∂_θ + λ − (n − 1) − q. The
 same energy estimate gives ‖L_λ⁻¹‖₂ ≤ 1/(n − 1 + q_min − Re λ) when this is positive.
@@ -109,7 +112,7 @@ decays like e^{−m₀s/ω}). Along each horizontal line Im θ = y the modulus o
 exp(−m_σ s/ω), so the integral converges locally uniformly and u is analytic. On the line, u_y = u(· + iy)
 solves ωu_y′ = μ_y u_y + f_y with complex μ_y. At a maximum of |u_y|², Re(ūu′) = 0, so Re(μ_y)|u|² = −Re(ūf) ≤ |u||f|
 and |u| ≤ |f|/Re μ_y ≤ |f|/m_σ. Re q is harmonic and periodic, so its minimum over the strip is on the boundary
-lines, and |u|² is subharmonic, so its maximum over the strip is on them too. ∎
+lines. ∎
 
 **Lemma 3 (weighted ℓ¹).** Let q̄ + n − 1 =: μ̄ > ‖q̃‖_σ. Then L is invertible on ℓ¹_σ and
 ‖L⁻¹‖_σ ≤ 1/(μ̄ − ‖q̃‖_σ). The same holds, with the same constant, for the collocation matrix on the grid, where
@@ -133,7 +136,7 @@ facts about q follow from algebra and regularity.
 2. *Inside the cone,* x < c. With d = p − m and s = p + m, q = ½[(d − (c/x)s)² + (1 − c²/x²)s²] ≥ −½(c² − x²)₊ s²/x². So
    q can be negative only where p + m = 2rφ_r ≠ 0, and the negative part is at most ½(c² − x²)(s/x)². With c ≤ 1 this is
    at most ½(1 − x²)‖(p + m)/x‖²_∞, so m₀ > 0 follows from any bound ‖(p + m)/x‖_∞ < √(2(n − 1)/(1 − x²)). The states
-   have p, m = O(n^{−1/2}) (FACTORED_FORM_S.md §1), so this holds with room.
+   have sup|p|/x and sup|m|/x = 2.6/√n (SLAVING_REVIEW.md §6), so this holds with room.
 3. *At the centre,* p = xp₁ + x²p₂ + …, m = −xp₁ + x²m₂ + …, c = c₀ + c₁x + … (the regular solution of the p and m
    equations of `solver/dss.py`; p₀ = m₀ = 0 and m₁ = −p₁ are the regularity, and p − m = O(x)). The order-x terms of
    the two equations give p₂ + m₂ = 2(p₁ + p₁′)/((n + 1)c₀), with p₁′ = ω∂_θp₁, and then
@@ -151,6 +154,7 @@ facts about q follow from algebra and regularity.
 **Ball version.** If (p′, m′, c′) differs from (p, m, c) by at most r in sup norm, then
 |q′ − q| ≤ ρ(r) := (1 + (‖c‖ + r)/x)(2‖p‖ + 2‖m‖ + 2r)r + r(‖p‖² + ‖m‖²)/x, so Lemma 1 holds on the whole ball with
 m₀ replaced by m₀ − ρ(r). Lemma 1 therefore holds along a Newton–Kantorovich ball whose radius keeps ρ(r) < m₀.
+ρ(r) has a factor 1/x, so near the centre the ball is taken in sup|·|/x.
 
 ## 3. The derivatives
 
@@ -193,7 +197,7 @@ n − 1 does not survive: δ(x c_x/c) = O(W₁) with no factor n. This is the qu
 ## 4. B − 1 and the sign of B
 
 By Lemma 1(3), −q_max/(n − 1 + q_max) ≤ B − 1 ≤ −q_min/(n − 1 + q_min), so |B − 1| ≤ max|q|/(n − 1 − Q₋) where Q₋ =
-max(0, −q_min). B > 0 for every periodic solution (the remark after Lemma 1), and a = B^{−1/2} is real. Where q ≥ 0
+max(0, −q_min). B > 0 when n − 1 + q̄ > 0 (the remark after Lemma 1), and then a = B^{−1/2} is real. Where q ≥ 0
 (outside the cone and at the horizon) B ≤ 1, so a ≥ 1. Inside the cone B can exceed 1 only at points where q < 0 and
 by at most Q₋/(n − 1 − Q₋). From (n − 1)(B − 1) = −q + ωB′ − q(B − 1) the first correction is
 B − 1 = −q/(n − 1) − ωq′/(n − 1)² + O(‖q‖²/n² + ω²‖q″‖/n³) (formal). With q = O(1/n) on the states,
@@ -401,9 +405,9 @@ block of the Z₁ and Z₂ bounds is therefore explicit. It should be taken in L
 the three norms in interval arithmetic. Nothing here has been done in `solver/proof/`.
 
 *For all large D* the constants depend on D only through n − 1 and q's extremes. They are uniform in D provided q_min ≥
-−Q with Q < n − 1 for all x, which follows from p, m = O(n^{−1/2}) and c ≤ 1 by the second fact of section 2. That is
-not proved here: p, m = O(n^{−1/2}) is numerical evidence on nine D ((n − 1)q_max = 12.5 to 13.3), and a property of the
-solution family that this note does not prove.
+−Q with Q < n − 1 for all x, which follows from p/x, m/x = O(n^{−1/2}) and c ≤ 1 by the second fact of section 2. That
+is not proved here: it is numerical evidence on nine D ((n − 1)q_max = 12.5 to 13.3), and a property of the solution
+family that this note does not prove.
 
 **Does not give.** The rest of form S's linearization stays unbounded:
 

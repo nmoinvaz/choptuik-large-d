@@ -212,10 +212,10 @@ x_l the fields' logarithmic derivative is O(1), so a fast component of relative 
 data bound n r ≲ 0.03, r ≲ 10⁻⁶ at D 32000 (numerical evidence; it assumes no cancellation, and E(x_l)'s size makes any
 fast content that large visible).
 
-**Forecast** (`~/out1128b/forecast.md`, written 03:58 UTC from D 250, 1000, 4000 by a power law in n, before D 32000's
-weighted sizes were read; max\|p₁\| at D 32000 had been seen in SLAVING_BOUND.md): all nine quantities within 10%, met.
-Worst misses: (1 − x²)\|x m_x\|/\|m\| −3.4%, (1 − x²)\|x p_x\|/\|p\| −3.1%, √n sup\|m_h\| −2.0%, the n^{3/2} derivative
-of m/x −2.4%.
+**Forecast** (`I1128-review/forecast.md` of the raw-data repository, written 03:58 UTC from D 250, 1000, 4000 by a power
+law in n, before D 32000's weighted sizes were read; max\|p₁\| at D 32000 had been seen in SLAVING_BOUND.md): all nine
+quantities within 10%, met. Worst misses: (1 − x²)\|x m_x\|/\|m\| −3.4%, (1 − x²)\|x p_x\|/\|p\| −3.1%, √n sup\|m_h\|
+−2.0%, the n^{3/2} derivative of m/x −2.4%.
 
 **Control with the wrong weight.** The weight x^{n−1} (the singular exponent) gives ln sup\|p\|x^{n−1} = −90.3, −358.5,
 −1408.9 and −11103.9 at D 250, 1000, 4000, 32000: not flat, and the check refuses it; `--mutate=weightC` puts it in
@@ -306,8 +306,8 @@ looked up by search on 2026-12-22 and are not in [LIT_REVIEW.md](LIT_REVIEW.md).
 Trubowitz (CMP 368, 143 (2019), arXiv:1203.3766) as the computer-assisted incumbent (its lines 185–207), Baldomá,
 Capiński, Guardia and Seara (J. Nonlinear Sci. 33 (2023)) as the precedent for a computer-assisted Stokes constant, and
 Newton–Kantorovich through Keller §2.23–2.24 (line 1863). I did not read the radii-polynomial papers beyond their
-abstracts, so no claim above leans on their contents. Proposed LIT_REVIEW rows for t5: the two radii-polynomial papers
-once verified.
+abstracts, so no claim above leans on their contents. The two radii-polynomial papers go into LIT_REVIEW.md
+once their entries are verified.
 
 ### 10. Reproduction, run times, forecasts and discrepancies
 
@@ -319,14 +319,15 @@ python3 solver/lit_gaps_dss/slaving_review.py --part=map --Ds=250,1000,4000,3200
 cd solver/factored_s && python3 band0_s.py STATE.npz --mobius ../inner_large_d --K 230 --hmob 1      # D 1000 138, 4000 137, 32000 136
 ```
 
-The states are `~/states/release_ls_h*_D*.0000.npz`, the form-S states of SLAVING_BOUND.md §5. Part A takes 140 s on one
+The states are the form-S states of SLAVING_BOUND.md §5, read from `~/states/`. Part A takes 140 s on one
 process at nice 10 with other jobs running (2026-12-22 04:06 to 04:08 UTC); part B takes 1 s. The twelve controls of
 section 4 were run again after the last edit of the script, each exit 1 (part A with `--fast=1`); the unmutated runs
-exit
-0. `band0_s.py` took 5 min at D 1000 on one process; the D 4000 and D 32000 runs ran beside it and finished within 10
-   min. The forecast of section 6 is in `~/out1128b/forecast.md` with its scoring.
+exit 0. `band0_s.py` took 5 min at D 1000 on one process; the D 4000 and D 32000 runs ran beside it and finished within
+10 min. The logs and the forecast with its scoring are in `I1128-review/`.
 
-**Discrepancies, reported and not fixed.** (1) The remark after Lemma 1 (R1). (2) The note's "holds in all 54 solves" is
+R1 to R6 are corrected in SLAVING_BOUND.md; the table of section 3 quotes the text before that.
+
+**Discrepancies.** (1) The remark after Lemma 1 (R1). (2) The note's "holds in all 54 solves" is
 right (my 54). (3) SLAVING_BOUND.md §5 says the states' M is 32 up to D 519 and 48 above, and `kfreeze` is 31, 31, 23 at
 D 250, 1000, 4000 here (meta): the released harmonics are not M. (4) LARGE_D_FACTORED.md §1 says any layout imposing
 analyticity at the horizon carries Taylor orders up to about n; FACTORED_FORM_S.md §5 and §8 find A₀ alone, of order
