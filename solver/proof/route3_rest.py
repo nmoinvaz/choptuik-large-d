@@ -215,6 +215,14 @@ class Consts:
             if not (s <= self.t1 * t[n] if MUT != "tau2" else s + 2 * t[n] <= self.tau * t[n]):
                 ok = False
         print(f"  Lemma C, n = 2..3000: worst (interior sum) / (t_1 t_n) = {float(worst):.6g}  {'ok' if ok else 'FAILS'}")
+        r0, r1_, r2_ = self.r[0], self.r[1], self.r[2]
+        small = [(self.S(2, 3, "a"), 1 / (2 * r1_ * r2_)),                       # U_2: i = 2 only, (2(j-i)+1) = 1
+                 (self.S(2, 3, "b"), 1 / (2 * r1_ * r2_)),                       # V'_2
+                 (self.S(3, 3, "b"), r0 / (2 * r1_ * r2_) + 1 / (3 * r2_)),      # V_2: i = 2, 3
+                 (self.S(2, 2, "a"), 1 / (2 * r1_))]                              # B_a at l = 2
+        sm_ok = all((a - b).abs_upper() < 1e-30 for a, b in small)
+        print(f"  smallest cases of U, V', V, B_a against their closed forms in r_0, r_1, r_2: {'ok' if sm_ok else 'FAILS'}")
+        ok = ok and sm_ok
         gw, gok = 0.0, True
         for kind, d, dM, p in (("a", 0, 1, 2), ("b", 0, 1, 3), ("b", 1, 1, 2), ("a", 0, 0, 0), ("b", 0, 0, 0)):
             for j in range(10, 401):
