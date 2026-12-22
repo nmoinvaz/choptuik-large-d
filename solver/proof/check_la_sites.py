@@ -324,6 +324,12 @@ EXEMPT[("route3_open.py", None)] = ("float64 majorants (numpy, math) of an inequ
 # acb tables at the factor 1 + 1e-9; the slopes, the rate readers and the pole fit go through la.polyfit and la.lstsq; the planted series are exact powers of a float
 EXEMPT[("route3_abs.py", None)] = ("float64 recursion of absolute-value bounds (numpy, math), a forecast checked against acb tables at the factor 1 + 1e-9; "
     "every quoted fit goes through la.polyfit or la.lstsq; the planted series are exact powers of a float; no ENTRY or step 5 command runs it, and it is not a certificate")
+# route3_signed.py (#361): float64 majorants (numpy, math) of the plain recursion of the tuned tables, compared with the dump's tables at the factor 1 - 1e-12
+# and 1 - 1e-9; a platform's ulp moves no verdict (the per-step ratios are 3.7 to 4.3 times below the bar). The numbers that are quoted as certified come from
+# --self_arb (acb and arb balls). The series reader's fit goes through la.lstsq; the planted series are exact powers of a float
+EXEMPT[("route3_signed.py", None)] = ("float64 majorants (numpy, math) of an inequality chain checked against acb tables at the factors 1 - 1e-12 and 1 - 1e-9, "
+    "so a platform's ulp moves no verdict; the certified numbers come from the arb mode (--self_arb); the reader's fit goes through la.lstsq; the planted series "
+    "are exact powers of a float; no ENTRY or step 5 command runs it, and it is not a certificate")
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
 # the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits
