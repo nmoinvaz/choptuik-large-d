@@ -70,13 +70,15 @@ def main():
     ks = sorted({int(r["K"]) for r in scan})
     nss = sorted({float(r["n_s"]) for r in scan})
     d3 = [float(r["Delta_3"]) for r in scan]
-    yr2 = (math.floor(min(d3) * 20) / 20 - 0.02, math.ceil(max(d3) * 20) / 20 + 0.02)
+    yr2 = (1.0, 2.5)                               # cells outside it sit on the edge, their value in the mark's tooltip and the caption
+    outside = [r for r in scan if not yr2[0] <= float(r["Delta_3"]) <= yr2[1]]
     y1 = caption(svg, 16, y1, "Δ(3) from each cell of the scan: it does not settle with K or the cut's end",
-                 "a filled mark: the cell holds every row and the held-out z rules; the nearest data value is Δ = 2.014 at D 3.00697")
+                 "a filled mark: the cell holds every row and the held-out z rules; the nearest data value is Δ = 2.014 at D 3.00697"
+                 + "; off the axis: " + ", ".join(f"n_s {r['n_s']} K {r['K']}: {neg(r['Delta_3'][:7])}" for r in outside))
     xm2, ym2 = axes(svg, X, y1 + 14, PW, PH, (ks[0] - 4, ks[-1] + 10), yr2, "K (terms − 1)", "Δ(3) of the fit", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.2f}")
     items = []
     for i, ns in enumerate(nss):
-        pts = [(xm2(int(r["K"])), ym2(float(r["Delta_3"])), r) for r in scan if float(r["n_s"]) == ns]
+        pts = [(xm2(int(r["K"])), ym2(min(max(float(r["Delta_3"]), yr2[0]), yr2[1])), r) for r in scan if float(r["n_s"]) == ns]
         pts.sort(key=lambda t: t[2]["K"] and int(t[2]["K"]))
         polyline(svg, [(a, b) for a, b, _ in pts], SERIES[i % 9], 1)
         for a, b, r in pts:
