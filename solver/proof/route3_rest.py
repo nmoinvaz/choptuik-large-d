@@ -55,6 +55,7 @@ RULES (fixed before the K = 11 run; the stored X_m, nothing else of this script'
     every printed bound its upper end. mp's 40-digit rounding of the constants is above their upper ends (rounded up).
 """
 import json
+import os
 import sys
 import time
 
@@ -80,7 +81,7 @@ def arbs(x):
     u = x.upper()
     m, e = u.mid().man_exp()
     v = mp.ldexp(mp.mpf(int(m)), int(e))
-    return v * (1 + mp.mpf(10) ** (-DIG + 2))
+    return v * (1 + mp.power(10, -DIG + 2))
 
 
 # ---------------------------------------------------------------------- the constants (arb)
@@ -315,7 +316,7 @@ def run_symbolic():
     for k in range(2, N + 1, 2):
         nested = 0 if MUT == "nested" else sum(G[k1] * gam[k - k1] for k1 in range(2, k - 1, 2))
         G[k] = sp.expand(tau * gam[k] + cS_used * tau * nested)
-    Xs = sum(X[m] * e ** m for m in X)
+    Xs = sum(X[m] * e ** int(m) for m in X)
     Gam = sp.expand(Xs ** 2 / 8)
     ser = sp.series(tau * Gam / (1 - cS * tau * Gam), e, 0, N + 1).removeO()
     ok = True
@@ -470,7 +471,7 @@ def run_tables(K, J, out):
     for name, idx in (("C^rest, a priori vs, with rho-bar", 1), ("C^rest, table Sigma, with rho-bar", 2), ("Lam (no rho-bar), a priori vs", 3)):
         vals = [(r[0], r[idx]) for r in rows]
         sl = slope(vals)
-        print(f"  {name}: values {', '.join(mp.nstr(v, 4) for _, v in vals)}; s = {sl:.4f}, c = {float(mp.e ** sl):.4f}")
+        print(f"  {name}: values {', '.join(mp.nstr(v, 4) for _, v in vals)}; s = {sl:.4f}, c = {float(mp.exp(sl)):.4f}")
     if out:
         json.dump(rec, open(out, "w"))
     return ok
@@ -495,11 +496,11 @@ def run_growth(path):
     X = {int(m): mp.mpf(v) for m, v in rec["X"].items()}
     meas = max(X)
     print(f"measured X_m, m = 1..{meas}; ratio to theta^(m-1), theta = 1/3 (the assumption must hold on them):")
-    print("  " + ", ".join(f"{m}: {mp.nstr(X[m] / THETA_X ** (m - 1), 4)}" for m in X))
-    assert all(X[m] <= THETA_X ** (m - 1) for m in X), "the hypothesis fails on the measured X_m"
+    print("  " + ", ".join(f"{m}: {mp.nstr(X[m] / THETA_X ** int(m - 1), 4)}" for m in X))
+    assert all(X[m] <= THETA_X ** int(m - 1) for m in X), "the hypothesis fails on the measured X_m"
     NU = 41
     for m in range(meas + 2, NU, 2):
-        X[m] = THETA_X ** (m - 1)
+        X[m] = THETA_X ** int(m - 1)
     ks = list(range(2, NU, 2))
     gam, G = make_G(X, c, ks)
     vs = make_vs(X, gam, G, c, list(range(1, NU - 1, 2)))
@@ -518,9 +519,9 @@ def run_growth(path):
     for name, v in (("C^rest", vals), ("Lam (no rho-bar)", vl)):
         for lo in (3, 11, 21):
             vv = [x for x in v if x[0] >= lo]
-            print(f"  {name}, slope of ln v on nu over nu = {lo}..{NU - 1}: s = {slope(vv):.4f}, c = {float(mp.e ** slope(vv)):.4f}")
+            print(f"  {name}, slope of ln v on nu over nu = {lo}..{NU - 1}: s = {slope(vv):.4f}, c = {float(mp.exp(slope(vv))):.4f}")
     # the pole of 1/(1 - c_S tau Gamma): c_S tau X(e)^2 / 8 = 1
-    f = lambda e: c["c_S"] * c["tau"] * sum(X[m] * e ** m for m in X) ** 2 / 8 - 1
+    f = lambda e: c["c_S"] * c["tau"] * sum(X[m] * e ** int(m) for m in X) ** 2 / 8 - 1
     es = mp.findroot(f, 1.0)
     print(f"  pole of tau Gamma/(1 - c_S tau Gamma): e* = {mp.nstr(es, 5)}, so G_k ~ {mp.nstr(1 / es, 5)}^k (per unit of k)")
     return True
@@ -539,7 +540,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     good = main()
     print("PASS" if good else "FAIL")
     sys.exit(0 if good else 1)
