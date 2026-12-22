@@ -41,9 +41,11 @@ def draw(stamp):
         forms = {r["form"]: r for r in csv.DictReader(f)}
     s1b, pw1 = forms["S1B"], forms["PW1"]
     sigma = float(s1b["sigma"])
-    picked = s1b["verdict"]
-    if picked != "pick S1B":
-        sys.exit(f"the rule's verdict is {picked}: the text of this graph is for the pick S1B")
+    picked = s1b["verdict"] == "pick S1B"
+    if not picked and s1b["verdict"] != "no pick (unstable S1B)":
+        sys.exit(f"the rule's verdict on S1B is {s1b['verdict']}: this graph has no text for it")
+    low_e = min(r["e"] for r in rows)
+    n_walk = sum(r["grid"] == "stretched" for r in rows)
     svg = Svg(1000)
     svg.text(16, 24, "Low D: β toward D = 3 on the rows resolved in M", size=14, fill=INK, weight="bold")
     X, W, H = 96, 820, 300
@@ -51,10 +53,10 @@ def draw(stamp):
     y0 = caption(svg, 16, 52, "a. β/√(D − 3): the peak at D 3.0135 and the fall below it were the M 320 grid's truncation",
                  "The rows kept have a measured or estimated M error below 1.7×10⁻⁵, less than a marker. They turn over near "
                  "D 3.010, between the two groups of rows.")
-    xr, xt = (0.0066, 0.042), [0.007, 0.01, 0.015, 0.02, 0.03, 0.04]
+    xr, xt = (0.0058, 0.042), [0.006, 0.007, 0.01, 0.015, 0.02, 0.03, 0.04]
     xm, ym = frame(svg, X, y0, W, H, (*xr, "log"), (0.16285, 0.16535), xt, [0.163, 0.1635, 0.164, 0.1645, 0.165],
                    "D − 3 (log scale)", "β / √(D − 3)", lambda v: f"{v:g}", lambda v: f"{v:.4f}")
-    grid = [math.exp(math.log(0.00697) + k * (math.log(0.042) - math.log(0.00697)) / 200) for k in range(201)]
+    grid = [math.exp(math.log(low_e) + k * (math.log(0.042) - math.log(low_e)) / 200) for k in range(201)]
     curve = [(form_y(s1b, v), v) for v in grid]
     polyline(svg, [(xm(v), ym(q)) for q, v in curve], SERIES[2], 1.8)
     inside = [r for r in rows if r["e"] <= xr[1]]
@@ -76,13 +78,13 @@ def draw(stamp):
     print(f"form's maximum {top:.6f} at D {3 + at:.5f}; lowest row D {low['D']} at {low['y']:.6f}; dropped rows down to {drop['y']:.6f}")
     kx, ky = X + 20, y0 + H - 76
     marker(svg, "circle", kx, ky - 4, SERIES[0], "stretched")
-    svg.text(kx + 12, ky, "stretched θ grid, M′ 320 (the walk: 62 rows, thinned here)", size=11, fill=INK)
+    svg.text(kx + 12, ky, f"stretched θ grid, M′ 320 (the walk: {n_walk} rows, thinned here)", size=11, fill=INK)
     marker(svg, "square", kx, ky + 14, SERIES[1], "uniform")
     svg.text(kx + 12, ky + 18, "uniform grid, M 320–512, D ≥ 3.0193", size=11, fill=INK)
     ring(svg, kx, ky + 32, GRAY, "not used")
     svg.text(kx + 12, ky + 36, "uniform grid, not used: M error above the bar or not measured", size=11, fill=INK)
     polyline(svg, [(kx - 8, ky + 50), (kx + 8, ky + 50)], SERIES[2], 1.8)
-    svg.text(kx + 12, ky + 54, "S1B, β₀ + c√e(1 + a√e) with e = D − 3, the rule's pick", size=11, fill=INK)
+    svg.text(kx + 12, ky + 54, "S1B, β₀ + c√e(1 + a√e) with e = D − 3, " + ("the rule's pick" if picked else "not picked: unstable over the windows"), size=11, fill=INK)
 
     use = [r for r in rows if r["use"]]
     res = {f: [(r, (r["y"] - form_y(forms[f], r["e"])) / math.hypot(sigma, r["err"])) for r in use] for f in ("S1B", "PW1")}
@@ -91,12 +93,12 @@ def draw(stamp):
         print(f"{f}: residuals {min(v):+.2f} to {max(v):+.2f} units; at the lowest D {min(res[f], key=lambda t: t[0]['e'])[1]:+.2f}")
     hb = 210
     worst = min(res["S1B"], key=lambda t: t[0]["e"])[1]
-    y1 = caption(svg, 16, y0 + H + 62, "b. The usable rows on D 3.007–3.1 against S1B, and against the next best form, PW1",
+    y1 = caption(svg, 16, y0 + H + 62, f"b. The usable rows on D {3 + low_e:.3f}–3.1 against S1B, and against the next best form, PW1",
                  f"In units of the tolerance σ = 1.7×10⁻⁵ with the row's own error. S1B's misses are smooth and reach {worst:+.1f} at "
                  "the lowest D, so it interpolates the rows and is not shown to be the law.")
     lim = 4.0
-    xt2 = [0.007, 0.01, 0.02, 0.03, 0.05, 0.1]
-    xm2, ym2 = frame(svg, X, y1, W, hb, (0.0066, 0.107, "log"), (-lim, lim), xt2, [-4, -2, 0, 2, 4], "D − 3 (log scale)",
+    xt2 = [0.006, 0.01, 0.02, 0.03, 0.05, 0.1]
+    xm2, ym2 = frame(svg, X, y1, W, hb, (0.0058, 0.107, "log"), (-lim, lim), xt2, [-4, -2, 0, 2, 4], "D − 3 (log scale)",
                      "(row − form) / unit", lambda v: f"{v:g}", lambda v: f"{v:g}")
     svg.add(f'<rect x="{X}" y="{ym2(1):.1f}" width="{W}" height="{ym2(-1) - ym2(1):.1f}" fill="{INK_SOFT}" opacity="0.12"/>')
     svg.text(X + W - 6, ym2(1) - 5, "±1 unit", size=10, anchor="end")
@@ -109,7 +111,7 @@ def draw(stamp):
     mx = X + 300
     for f, col, shape in (("S1B", SERIES[2], "circle"), ("PW1", SERIES[3], "triangle")):
         marker(svg, shape, mx, y1 + 14, col, f)
-        svg.text(mx + 11, y1 + 18, {"S1B": f"S1B, the pick: Q {float(s1b['Q']):.2f}, H {float(s1b['H']):.1f}",
+        svg.text(mx + 11, y1 + 18, {"S1B": ("S1B, the pick" if picked else "S1B, unstable") + f": Q {float(s1b['Q']):.2f}, H {float(s1b['H']):.1f}",
                                      "PW1": f"PW1, c·e^p(1 + a√e): Q {float(pw1['Q']):.2f}, H {float(pw1['H']):.1f}, "
                                             "not admissible"}[f], size=11, fill=INK)
         mx += 190
