@@ -283,7 +283,7 @@ def newton_root(start, out, N=None, K=None, prec=PREC, it_max=10, log=print):
     D, Nt, N0 = float(d["D"]), int(d["Nt"]), int(d["N"])
     K = (int(d["horizon"]) if "horizon" in d else 0) if K is None else K
     N = N or N0
-    z = unpack_arb(d["z"]) if "z" in d else mps.from_dd(d["zh"], d["zl"])
+    z = mps.from_dd(d["zh"], d["zl"]) if "zh" in d else unpack_arb(d["z"])
     rm = RTfast(D, Nt, N, prec=prec, horizon=K)
     if N != N0:
         src = RTfast(D, Nt, N0, prec=prec)
