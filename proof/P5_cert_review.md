@@ -275,3 +275,6 @@ For P5_cert.md §3, row T1, the result column:
 
 Independent review: this note. The reviewer recommends that the coordinator merge `wip/i353-homega` after findings 1
 and 2 are applied to the note.
+
+A log cited here as `logs/<name>.log` that is not in `solver/proof/logs/` is in the raw-data repository
+(choptuik-large-d-raw) as `I1318-moved/solver/proof/logs/<name>.log`.

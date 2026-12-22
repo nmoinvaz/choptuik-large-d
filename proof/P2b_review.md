@@ -377,3 +377,6 @@ python3 p2b_atoms_cmp.py                                                        
 ```
 
 In `solver/proof/` the reruns of §6 are the commands of B_chain.md §11.
+
+A `p2b_*.log` of `solver/proof/review_p2b/` cited here is in the raw-data repository (choptuik-large-d-raw) as
+`I1318-moved/solver/proof/review_p2b/<name>.log`.

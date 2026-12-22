@@ -974,3 +974,6 @@ changes §§1–8 of this note.
 - 2026-12-18 10:44: this section drafted.
 - 2026-12-18 10:49: checks run (`check_numbers.py --selftest`: 3190 of 3190 pass; `wrap_prose.py`: no new long lines);
   handed back.
+
+A log cited here as `logs/<name>.log` that is not in `solver/proof/logs/` is in the raw-data repository
+(choptuik-large-d-raw) as `I1318-moved/solver/proof/logs/<name>.log`.

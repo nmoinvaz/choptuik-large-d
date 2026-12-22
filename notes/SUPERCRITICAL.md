@@ -811,3 +811,6 @@ the layer coordinate θ. Ahead of the front it follows the outer 1/n series (das
 the front the field settles at Y₁ = 1.8038 and the lapse falls exponentially, so the slicing freezes without trapping.
 Right: the exact self-similar equations, solved at n = 100–6400 for two values of κ = fβ, approach the layer's value
 of (n − 1)(b − 1)/(κ√n) behind the front, 1.627.
+
+The logs of `solver/supercrit/logs/` cited here are in the raw-data repository (choptuik-large-d-raw) as
+`I1318-moved/solver/supercrit/logs/<name>.log`.

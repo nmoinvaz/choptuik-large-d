@@ -1819,3 +1819,6 @@ The coordinator edits those files; this is proposed text only.
 > At M = 5, 6b₁ remains to be run. Theorem A(3) then follows from a point
 > certificate (validated integration and a Krawczyk test on the M + 1 real D-jump conditions at one radius) whose box
 > lies in the boxes used there.
+
+A log cited here as `logs/<name>.log` that is not in `solver/proof/logs/` is in the raw-data repository
+(choptuik-large-d-raw) as `I1318-moved/solver/proof/logs/<name>.log`.

@@ -520,3 +520,6 @@ Two in this section itself:
 - 2026-12-18 10:20 UTC: controls pass: each of the eight mutations fails its checks. check_la_sites 0 left,
   check_numbers 3190 of 3190. No raw output: every number here is reproduced by `order3_borel.py` in minutes.
   Milestone done; handed back.
+
+A log cited here as `logs/<name>.log` that is not in `solver/proof/logs/` is in the raw-data repository
+(choptuik-large-d-raw) as `I1318-moved/solver/proof/logs/<name>.log`.

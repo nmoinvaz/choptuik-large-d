@@ -566,3 +566,6 @@ control fails by its verdict, M = 1 and M = 3 print REPRODUCED, and the six M = 
 same. The stored and the Pi's boxes pass there, and its own boxes pass on the Mac with the same margins. d2check's worst
 ratio is 2.59×10⁻⁷ there. Its logs give `fixed_point_M.py`'s SHA-256 as a44e6c92 rather than 589e5a81, since that
 checkout converts line ends (`core.autocrlf`); the file's git blob is the same.
+
+A log cited here as `logs/<name>.log` that is not in `solver/proof/logs/` is in the raw-data repository
+(choptuik-large-d-raw) as `I1318-moved/solver/proof/logs/<name>.log`.

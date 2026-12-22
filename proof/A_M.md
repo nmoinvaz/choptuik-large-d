@@ -642,3 +642,6 @@ one Krawczyk test on the whole system does what the nested test would. Multiprec
 A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01560309485803]. hier.py's and nested.py's zeros
 agree with it to within their own spread (at most 1.2×10⁻¹¹). At M = 5 the zero is numerical evidence (hier.py, refined
 by Newton steps in proof/A_M.md §6.3); its certificate runs are queued."
+
+A log cited here as `logs/<name>.log` that is not in `solver/proof/logs/` is in the raw-data repository
+(choptuik-large-d-raw) as `I1318-moved/solver/proof/logs/<name>.log`.

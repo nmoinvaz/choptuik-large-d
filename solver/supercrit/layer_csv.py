@@ -4,6 +4,8 @@
     python3 layer_csv.py --cmp logs/layer_tau_cmp_25600.log > layer_tau_cmp.csv
     python3 layer_csv.py --reduced logs/static_front.log > static_front_reduced.csv
     python3 layer_csv.py --finite logs/static_front.log > static_front_finite_n.csv
+
+The logs are in I1318-moved/solver/supercrit/logs/ of the raw-data repository (choptuik-large-d-raw).
 """
 import csv
 import re

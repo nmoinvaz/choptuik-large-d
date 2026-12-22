@@ -285,3 +285,6 @@ For the README's layer A paragraph, if the author wants one sentence:
 > Along the entire-function route, the zero of the untruncated multiplier is certified in a box of half-width 10⁻⁴ in
 > (A, ω/ω∞), conditional on the fitted coefficients, a calibrated type bound and an analyticity bound in ω
 > ([proof/P5_cert.md](proof/P5_cert.md)).
+
+A log cited here as `logs/<name>.log` that is not in `solver/proof/logs/` is in the raw-data repository
+(choptuik-large-d-raw) as `I1318-moved/solver/proof/logs/<name>.log`.

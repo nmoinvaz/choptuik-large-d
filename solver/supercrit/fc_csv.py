@@ -5,6 +5,8 @@ fitted exponent of |R_M| and |R_M| n^(K+2) at the largest n. Exit 1 if a log has
 
     python3 fc_csv.py logs/formal_check_K2_tauf.log logs/formal_check_K2_tauf_mut_drop.log > formal_check.csv
     python3 fc_csv.py --momentum logs/momentum_check_*.log > momentum_check.csv
+
+The logs are in I1318-moved/solver/supercrit/logs/ of the raw-data repository (choptuik-large-d-raw).
 """
 import csv
 import re

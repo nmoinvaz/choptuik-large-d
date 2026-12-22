@@ -1818,3 +1818,6 @@ python3 diag_m3.py shaped --discs=10:1,11:1,8:1,6:1,6:8,5:1 --out=$OUT     # ite
 ```
 
 `run_discs_m3.sh` in `I354-mac/discs_m3/` runs the protocol's part. Times are on a Mac (Mac17,3) at nice 10.
+
+A `p2c_*.log` of `solver/proof/review_p2c/` cited here is in the raw-data repository (choptuik-large-d-raw) as
+`I1318-moved/solver/proof/review_p2c/<name>.log`.

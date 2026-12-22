@@ -1,6 +1,7 @@
 #!/bin/sh
 # P2b review: every run, in order (from solver/proof/review_p2b; one process, nice -n 10). Times on the Mac (M5,
 # shared): the series ~4 s, a box-mode LC run ~15 s, a cell-mode LC run ~3 min, Lemma J ~1 min each.
+# The logs it writes are in I1318-moved/solver/proof/review_p2b/ of the raw-data repository (choptuik-large-d-raw).
 set -e
 PY=${PY:-python3}
 N="nice -n 10"
