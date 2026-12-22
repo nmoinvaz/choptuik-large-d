@@ -726,3 +726,33 @@ if __name__ == "__main__" and POS and POS[0] == "check":
     if MUT:
         print(f"MUTATION {MUT}: a check must FAIL: {'caught' if not good else 'NOT caught'}")
     sys.exit(0 if good else 1)
+
+
+def trust(scales, ncorners, procs=2):
+    """the corner change of the Krawczyk matrix of the singular-direction box as the box is scaled down: nonlinearity falls with
+    the scale, noise in a double-precision J does not (M = 5). Corners: all-ones and ncorners - 1 random sign vectors"""
+    p0 = [float(x) for x in BN.CENTRES[M]]
+    r = path_run(p0)
+    J = g_of(r["sysm"], r["y1"], r["W1"])[2]
+    d = len(p0)
+    U, S_, Vt = np.linalg.svd(J)
+    rng = np.random.default_rng(3)
+    signs = [np.ones(d)] + [rng.choice([-1.0, 1.0], size=d) for _ in range(ncorners - 1)]
+    out = []
+    for lam in scales:
+        h = 1e-9 * lam
+        s = h * S_.min() / S_
+        P = Vt.T
+        B0i = np.linalg.inv(J @ P @ np.diag(s))
+        Js = jacobians([list(np.array(p0) + P @ (s * c)) for c in signs], procs)
+        kc = max(float(rows1(np.eye(d) - B0i @ (Jc @ P @ np.diag(s))).max()) for Jc in Js)
+        out.append((h, kc))
+        print(f"  weakest half-width {h:.1e}: Krawczyk matrix, max row sum over {ncorners} corners {kc:.3g}", flush=True)
+    return out
+
+
+if __name__ == "__main__" and POS and POS[0] == "trust":
+    res = trust([float(x) for x in OPTS.get("scales", "1,1e-2,1e-4,1e-6").split(",")], int(OPTS.get("corners", "6")),
+                int(OPTS.get("procs", "2")))
+    if "out" in OPTS:
+        json.dump(res, open(OPTS["out"], "w"))
