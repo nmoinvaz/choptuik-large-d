@@ -3,7 +3,7 @@
 #
 #   ./pilot.sh <folder> <cover dir> <mac pilot log>
 #
-# <folder>          gets CAPD/ (6.1.0, commit 37057e58, checked), bin/capd_flow and pilot.log; nothing else is written
+# <folder>          gets CAPD/ (6.1.0, commit 37057e58, checked), bin/capd_flow, the logs and pilot.log
 # <cover dir>       the stored covering, raw I360-win2/m7_cert015/cover/lemma6b1_runs_M7_cert015
 # <mac pilot log>   the Mac's log of the same stop, pilot_mac.log in the raw folder of this task
 # Environment: JOBS (default 9) for the build, PY (default python3) with mpmath, CXX (default g++); CPATH and
