@@ -23,6 +23,7 @@ factor in x (about e^{0.3 x} at small x). The zeros of T and of S_1 agree.
 Mutations (--mutate=NAME, each makes the check it targets fail):
     conj   y- = conj(y+_{-mu}) (non-holomorphic at complex A)      abs    <F^2> = sum |F_mu|^2
     norm   drops xi^{-2<F^2>} from the normalization (breaks the real-A reproduction)
+    hshift late-order normalization with h = 0.9 <F^2>/2 (breaks the series comparison at |x| = 1)
 """
 import os
 import sys
@@ -196,7 +197,7 @@ class Tuner:
             Jd = (f(p + h)[1] - F) / h
         rho = lambda F, Jd, p: float(np.max(np.abs(F) / (np.abs(Jd) * np.abs(p))))
         for it in range(maxit):
-            if rho(F, Jd, p) < tol:
+            if Jd is not None and rho(F, Jd, p) < tol:
                 break
             improved = False
             for attempt in range(2):
@@ -217,7 +218,7 @@ class Tuner:
             if not improved:
                 break
             slow = np.abs(F2).max() > 0.1 * np.abs(F).max()
-            floor = np.abs(F2).max() > 0.5 * np.abs(F).max() and rho(F2, Jd, p + lam * step) < 3e-7   # gain < 2 near the floor
+            floor = np.abs(F2).max() > 0.5 * np.abs(F).max() and rho(F2, Jd, p + lam * step) < 1e-6   # gain < 2 near the floor
             p, vv, F, r = p + lam * step, vv2, F2, r2
             if floor:
                 break
@@ -232,11 +233,11 @@ class Tuner:
         vv[nu] = (p[0], p[1])
         return vv, F, r
 
-    def tune(self, A, v0, scale=1.0, r1=R1):
+    def tune(self, A, v0, scale=1.0, r1=R1, tol=1e-9):
         """relative tolerance 1e-9 (see solve_level); the final state is evaluated once more at all radii; returns (v, r, rho)
         with rho the largest relative level residual"""
         self.r1 = r1
-        v, F, r = self.solve_level(A, dict(v0), 3, 1e-9)
+        v, F, r = self.solve_level(A, dict(v0), 3, tol)
         r = self.evalr(A, v, full=True)
         return v, r, max(self.rho.values())
 
@@ -286,22 +287,16 @@ def make_record(M, wf, x, A, v, r, cinfo, sec, evals, r1, bad):
 
 
 def extrapolate(hist, x):
-    """hist: [(x, u)] newest last, u = {nu: (F_nu/A, F_-nu/A)}; Lagrange extrapolation in x through the last 3 (2, 1) points"""
-    xs = [h[0] for h in hist[-3:]]
-    out = {}
-    for nu in hist[-1][1]:
-        vals = []
-        for c in range(2):
-            tot = 0
-            for i, xi in enumerate(xs):
-                w = 1.0
-                for j, xj in enumerate(xs):
-                    if j != i:
-                        w *= (x - xj) / (xi - xj)
-                tot += w * hist[-len(xs) + i][1][nu][c]
-            vals.append(tot)
-        out[nu] = tuple(vals)
-    return out
+    """hist: [(x, u)] newest last, u = {nu: (F_nu/A, F_-nu/A)}. Linear extrapolation in x through the newest point and the
+    latest older one at least 0.4 |x - x_newest| away (noise 3e-7 in u would be amplified by the ratio of the step to the
+    spacing of the two points), or the oldest if none is that far."""
+    x1, u1 = hist[-1]
+    if len(hist) < 2:
+        return u1
+    d = abs(x - x1)
+    x0, u0 = next(((xi, ui) for xi, ui in reversed(hist[:-1]) if abs(xi - x1) >= 0.4 * d), hist[0])
+    t = (x - x1) / (x1 - x0)
+    return {nu: tuple(b + t * (b - a) for a, b in zip(u0[nu], u1[nu])) for nu in u1}
 
 
 def continue_path(T, M, wf, xfun, ts, cinfo, v0=None, hist=None, out=None, max_halve=8, log=print, t_start=None):
@@ -336,7 +331,7 @@ def continue_path(T, M, wf, xfun, ts, cinfo, v0=None, hist=None, out=None, max_h
             r1 = r1_of(x)
             v, r, bad = T.tune(A, guess, scale, r1)
             rec = make_record(M, wf, x, A, v, r, cinfo, time.time() - t0, NEV[0] - n0, r1, bad)
-            ok = bad < 3e-7 and np.isfinite(rec["T"][str(r1)][0])
+            ok = bad < 1e-6 and np.isfinite(rec["T"][str(r1)][0])
             scale = abs(r[r1][1])
         except Exception as e:                                       # noqa: BLE001
             rec, ok, msg = None, False, repr(e)[:200]
@@ -346,7 +341,7 @@ def continue_path(T, M, wf, xfun, ts, cinfo, v0=None, hist=None, out=None, max_h
                 out.write(json.dumps(dict(rec, t=float(t))) + "\n")
                 out.flush()
             hist.append((x, {nu: (p[0] / A, p[1] / A) for nu, p in v.items()}))
-            hist = hist[-3:]
+            hist = hist[-12:]
             if T.Jd.get(3) is not None:
                 jh.append((x, T.Jd[3]))
                 jh = jh[-2:]
@@ -376,8 +371,8 @@ def circle(M, wf, R, N, out_path, log=print):
     cinfo = lin_coeff(M, wf)
     out = open(out_path, "a") if out_path else None
     xs = [1.0]
-    while xs[-1] * 1.4 < R:
-        xs.append(xs[-1] * 1.4)
+    while xs[-1] * (1.4 if xs[-1] < 5 else 1.12) < R:      # finer steps where the tuned F_nu varies fast and the floor is high
+        xs.append(xs[-1] * (1.4 if xs[-1] < 5 else 1.12))
     xs.append(float(R)) if R > 1.0 else xs.__setitem__(0, float(R))
     recs, fail, hist = continue_path(T, M, wf, lambda t: t, xs, cinfo, v0=lambda A: seed_v(A, M), out=out, log=log)
     if fail:
@@ -387,6 +382,29 @@ def circle(M, wf, R, N, out_path, log=print):
     if fail:
         fail["stage"] = "circle"
     return recs + r2, fail
+
+
+def circle_resume(M, wf, R, N, path, log=print):
+    """continue a circle run that was stopped: the on-circle records of `path` give the history and the last phi"""
+    T = Tuner(M, wf)
+    cinfo = lin_coeff(M, wf)
+    recs = [json.loads(l) for l in open(path)]
+    circ = [r for r in recs if abs(abs(complex(*r["x"])) - R) < 1e-9 and not (abs(r["x"][1]) < 1e-12 and abs(r["t"] - R) < 1e-9)]
+    hist = []
+    for r in circ[-12:]:
+        x = complex(*r["x"])
+        A = np.sqrt(x)
+        v = {int(k): (complex(*p[0]), complex(*p[1])) for k, p in r["v"].items()}
+        if hist and abs(A - np.sqrt(hist[-1][0])) > abs(A + np.sqrt(hist[-1][0])):
+            A = -A
+        hist.append((x, {nu: (p[0] / A, p[1] / A) for nu, p in v.items()}))
+    t0 = circ[-1]["t"]
+    ts = [2 * np.pi * k / N for k in range(1, N + 1) if 2 * np.pi * k / N > t0 + 1e-9]
+    out = open(path, "a")
+    r2, fail, hist = continue_path(T, M, wf, lambda t: R * np.exp(1j * t), ts, cinfo, hist=hist, out=out, log=log, t_start=t0)
+    if fail:
+        fail["stage"] = "circle (resumed)"
+    return r2, fail
 
 
 def circle_left(M, wf, R, N, out_path, log=print):
@@ -427,7 +445,7 @@ def check(M):
         import nested
         A = 2.0
         F3, R, r3 = nested.inner(A, wf, (A / 2j) * (0.0532 + 0.0041j), R1)
-        v, r, bad = T.tune(A, seed_v(A, M))
+        v, r, bad = T.tune(A, seed_v(A, M), tol=1e-13)
         d = max(abs(r[R1][1] - R) / abs(R), abs(v[3][0] - F3) / abs(F3), abs(v[3][1] - np.conj(F3)) / abs(F3))
         res.append(("1 real A = nested.py (r_1, F_3, F_-3 = conj F_3)", d < 1e-9, f"max relative difference {d:.2e} (bar 1e-9)"))
     x0, h = 1.6 + 0.9j, 0.01
@@ -453,7 +471,7 @@ def check(M):
         g = seed_v(A, M) if not hist else {nu: (p[0] * A, p[1] * A) for nu, p in hist[-1].items()}
         v, r, bad = T.tune(A, g)
         hist.append({nu: (p[0] / A, p[1] / A) for nu, p in v.items()})
-        S, sp = L.S1_late(Fh_make(A, v, M), M, wf)
+        S, sp = L.S1_late(Fh_make(A, v, M), M, wf, hscale=0.9 if "hshift" in MUT else 1.0)
         worst = max(worst, abs(S - ser(x)) / abs(ser(x)))
     res.append((f"3 S_1 (late-order read) = sum sigma_k x^k at |x| = 1, M = {M}", worst < 1e-3,
                 f"max relative difference over x = 1, i, -1, e^(i pi/3): {worst:.2e} (bar 1e-3: the fit's own spread plus M's truncation)"))
@@ -479,6 +497,38 @@ def main():
         for name, ok, det in rows:
             print(("PASS " if ok else "FAIL ") + name + ": " + det)
         sys.exit(0 if all(ok for _, ok, _ in rows) else 1)
+    elif cmd == "resume":
+        R = float(args[1])
+        recs, fail = circle_resume(M, 1.0, R, 128, outp)
+        print("RESULT", json.dumps(dict(R=R, points=len(recs), failure=fail)))
+    elif cmd == "check5":
+        # M = 5: real A against hier.py (its --fixA --schur run of 2026-12-22: A = 2.72, w_inf), and S_1 at x = 1 for M = 3 and 5
+        import complex_amp_late as L
+        T = Tuner(5, 1.0)
+        A = 2.72
+        v, r, bad = T.tune(A, seed_v(A, 5))
+        f31, f51 = v[3][0] / (A / 2j), v[5][0] / (A / 2j)
+        ref = dict(f31=0.054859 + 0.005407j, f51=0.003089 + 0.000540j, r1_schur=6.4841 + 1.8536j, r1_plain=6.4635 + 1.8380j)
+        print(f"M 5 A 2.72: F3/F1 {f31:.6f} (hier {ref['f31']}), F5/F1 {f51:.6f} (hier {ref['f51']}), r_1 {r[R1][1]:.4f} "
+              f"(hier {ref['r1_schur']} with the Schur step, {ref['r1_plain']} without), rho {bad:.1e}, [{time.time() - T0:.0f} s, {NEV[0]} residuals]", flush=True)
+        ok = abs(f31 - ref["f31"]) < 2e-6 and abs(f51 - ref["f51"]) < 2e-6 and abs(r[R1][1] - ref["r1_plain"]) / abs(ref["r1_plain"]) < 3e-3
+        print(("PASS " if ok else "FAIL ") + "M=5 real A = hier.py (F_3/F_1, F_5/F_1 to 2e-6, r_1 to 3e-3 of hier's value without its Schur step)")
+        out = {}
+        for M_ in (3, 5):
+            Tm = Tuner(M_, 1.0)
+            hist = None
+            for ph in (0.0, np.pi / 2):
+                x = np.exp(1j * ph)
+                A = np.sqrt(x)
+                g = seed_v(A, M_) if hist is None else {nu: (p[0] * A, p[1] * A) for nu, p in hist.items()}
+                v, r, bad = Tm.tune(A, g)
+                hist = {nu: (p[0] / A, p[1] / A) for nu, p in v.items()}
+                S, sp = L.S1_late(Fh_make(A, v, M_), M_, 1.0)
+                out[(M_, ph)] = S
+                print(f"M {M_} x = e^(i {ph:.3f}): S_1 {S:.8f} (fit spread {sp:.1e}), series {ser(x):.8f}, |S - ser|/|ser| {abs(S - ser(x)) / abs(ser(x)):.2e}", flush=True)
+        for ph in (0.0, np.pi / 2):
+            print(f"x = e^(i {ph:.3f}): |S(M=3) - S(M=5)|/|S| = {abs(out[(3, ph)] - out[(5, ph)]) / abs(out[(5, ph)]):.2e}")
+        sys.exit(0 if ok else 1)
     elif cmd == "circle_left":
         R = float(args[1])
         N = int(args[2]) if len(args) > 2 else 128

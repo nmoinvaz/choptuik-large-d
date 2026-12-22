@@ -63,7 +63,7 @@ def lgam_comb(J, a, b, h, q):
     return out
 
 
-def late_R(Fh, M, wf, J=400, NTH=64, dt=complex):
+def late_R(Fh, M, wf, J=400, NTH=64, dt=complex, sgn=1, hscale=1.0):
     """returns R_j/(d~_0[1] K) for j = 0..J (complex array)"""
     import mpmath as mp
     w = I.W0 * wf
@@ -75,23 +75,23 @@ def late_R(Fh, M, wf, J=400, NTH=64, dt=complex):
     Fth = sum(v * np.exp(1j * mu * th) for mu, v in Fh.items())
     F2h = np.fft.fft(Fth ** 2) / NTH
     Pi = np.fft.ifft(np.where(kk != 0, F2h / (1j * kk + (kk == 0)), 0)) * NTH / w
-    h = sum(Fh[mu] * Fh[-mu] for mu in Fh) / 2
-    a, b = (1 + 1j * w) / 2, (2 + 1j * w) / 2
+    h = hscale * sum(Fh[mu] * Fh[-mu] for mu in Fh) / 2
+    a, b = (1 + 1j * sgn * w) / 2, (2 + 1j * sgn * w) / 2
     ph = np.exp(-Pi)
     j = np.arange(J + 1)
     dth = np.einsum("jk,kt->jt", D[:, m.L - M:m.L + M + 1], np.exp(1j * np.arange(-M, M + 1)[:, None] * th[None, :]).astype(dt))
-    q1 = np.einsum("jt,t->j", dth * ph[None, :], np.exp(-1j * th).astype(dt)) / NTH
+    q1 = np.einsum("jt,t->j", dth * ph[None, :], np.exp(-1j * sgn * th).astype(dt)) / NTH
     lsc = lgam_comb(J, a, b, h, q)
     K = complex(mp.rgamma(a) * mp.rgamma(b))
-    d0 = 2 * Fh[1]
+    d0 = 2 * Fh[sgn]
     return (q1 * np.exp(lsc.astype(dt)) / dt(d0 * K)).astype(complex)
 
 
-def fit_S(R, w, j0=100, P=6, Pb=6):
+def fit_S(R, w, j0=100, P=6, Pb=6, sgn=1):
     """R_j = sum_{k<=P} a_k j^-k + j^{-2iw} sum_{k<=Pb} b_k j^-k, least squares over j0 <= j <= J; returns a_0, fit info"""
     J = len(R) - 1
     j = np.arange(j0, J + 1).astype(float)
-    cols = [j ** (-k) for k in range(P + 1)] + [j ** (-2j * w - k) for k in range(Pb + 1)]
+    cols = [j ** (-k) for k in range(P + 1)] + [j ** (-2j * sgn * w - k) for k in range(Pb + 1)]
     Mx = np.array(cols).T
     sc = np.linalg.norm(Mx, axis=0)
     sol, res, rk, sv = np.linalg.lstsq(Mx / sc, R[j0:], rcond=None)
@@ -100,10 +100,10 @@ def fit_S(R, w, j0=100, P=6, Pb=6):
     return sol[0], resid, sv[-1] / sv[0]
 
 
-def S1_late(Fh, M, wf, J=1500):
+def S1_late(Fh, M, wf, J=1500, sgn=1, hscale=1.0):
     """S_1/S_1^(1) from the late-order series: median over fits (j0 in J/6, J/4, J/3; P = 2, 3) and the largest deviation"""
-    R = late_R(Fh, M, wf, J=J)
+    R = late_R(Fh, M, wf, J=J, sgn=sgn, hscale=hscale)
     w = I.W0 * wf
-    vals = np.array([fit_S(R, w, j0, P, P)[0] for j0 in (J // 6, J // 4, J // 3) for P in (2, 3)])
+    vals = np.array([fit_S(R, w, j0, P, P, sgn)[0] for j0 in (J // 6, J // 4, J // 3) for P in (2, 3)])
     med = np.median(vals.real) + 1j * np.median(vals.imag)
     return med, float(np.abs(vals - med).max())

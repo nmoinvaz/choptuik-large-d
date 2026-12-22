@@ -25,18 +25,46 @@ J = 1500
 
 
 def S_late(args):
+    """(S_1, spread_1, S_{-1}, spread_{-1}): S_{-1}(x) = conj S_1(conj x) (the real-analytic partner), so S_1 at the mirror
+    point is conj S_{-1}(x). Note S_1(conj x) is NOT conj S_1(x): the sigma_k are complex."""
     M, wf, x, v = args
     A = np.sqrt(complex(x))
-    return L.S1_late(C.Fh_make(A, v, M), M, wf, J=J)
+    Fh = C.Fh_make(A, v, M)
+    a = L.S1_late(Fh, M, wf, J=J)
+    b = L.S1_late(Fh, M, wf, J=J, sgn=-1)
+    return a[0], a[1], b[0], b[1]
 
 
-def recs_of(path, R, left):
+def on_grid(t, N=128):
+    m = t / (2 * np.pi / N)
+    return abs(m - round(m)) < 1e-7
+
+
+def pick(path, R, left, N):
+    """records at phi_k = 2 pi k/N, k = 0..N/2 (phi ascending), and k = N/2+1..N when present; None if the upper half is
+    incomplete. Halved steps leave extra records between grid points; they are skipped."""
     recs = [json.loads(l) for l in open(path)]
-    if left:
-        sel = [r for r in recs if abs(abs(complex(*r["x"])) - R) < 1e-9]
-        return sel                                     # phi = pi, then the upper half down to 0
-    k0 = next(i for i, r in enumerate(recs) if abs(r["x"][0] - R) < 1e-9 and abs(r["x"][1]) < 1e-12 and abs(r["t"] - R) < 1e-9)
-    return recs[k0:]                                   # the real-axis end point, then phi = 2 pi k/N
+    by = {}
+    if left:               # x = -R (end of the negative axis, phi = pi), then the upper half down to phi = 0
+        end = next((i for i, r in enumerate(recs) if abs(r["x"][0] + R) < 1e-9 and abs(r["x"][1]) < 1e-12), None)
+        if end is None:
+            return None
+        by[N // 2] = recs[end]
+        for r in recs[end + 1:]:
+            if abs(abs(complex(*r["x"])) - R) < 1e-9 and on_grid(r["t"], N):
+                by[int(round(r["t"] / (2 * np.pi / N)))] = r
+    else:
+        k0 = next((i for i, r in enumerate(recs) if abs(r["x"][0] - R) < 1e-9 and abs(r["x"][1]) < 1e-12 and abs(r["t"] - R) < 1e-9), None)
+        if k0 is None:
+            return None
+        by[0] = recs[k0]
+        for r in recs[k0 + 1:]:
+            if on_grid(r["t"], N) and r["t"] > 1e-9:
+                by[int(round(r["t"] / (2 * np.pi / N)))] = r
+    if not all(k in by for k in range(N // 2 + 1)):
+        return None
+    full = (not left) and all(k in by for k in range(1, N + 1))
+    return [by[k] for k in range(N + 1 if full else N // 2 + 1)], full
 
 
 def vof(r):
@@ -50,7 +78,7 @@ def row_of(R, M, S, spread, u3, N=128):
     ax = np.abs(S)
     kmax = int(ax.argmax())
     row = dict(R=R, M=M, sup_S=float(ax.max()), argmax_phi=float(2 * np.pi * kmax / N), sup_S_64=float(np.abs(S[::2]).max()),
-               fit_spread_max=float(spread), S_at_R_imag_over_abs=float(abs(S[0].imag) / abs(S[0])))
+               S_at_R_imag_over_abs=float(abs(S[0].imag) / abs(S[0])))
     pad = np.concatenate([np.fft.fft(S)[:N // 2], np.zeros(N * 7, complex), np.fft.fft(S)[N // 2:]])
     row["sup_S_interp8"] = float(np.abs(np.fft.ifft(pad) * 8).max())
     ck = [np.mean(S * x ** (-k)) for k in range(0, 23)]
@@ -91,33 +119,56 @@ def main():
             path = os.path.join(d, f"circle{'L' if left else ''}_M{M}_R{R:g}_N128.jsonl")
             if not os.path.exists(path):
                 continue
-            recs = recs_of(path, R, left)
-            N = 128
-            need = N // 2 + 1 if left else N + 1
-            if len(recs) < need:
-                print(f"R={R:g} {'left' if left else 'right'}: {len(recs)} of {need} points, no row")
+            got = None
+            for N in (128, 64):
+                got = pick(path, R, left, N)
+                if got:
+                    break
+            if not got:
+                print(f"R={R:g} {'left' if left else 'right'}: upper half incomplete on the 128 and 64 grids, no row")
                 continue
+            use, full = got
+            if left:
+                use = use      # phi ascending already: by[k] for k = 0..N/2
             with mpc.get_context("spawn").Pool(procs) as pool:
-                out = pool.map(S_late, [(M, 1.0, complex(*r["x"]), vof(r)) for r in recs], chunksize=2)
-            Sv = np.array([o[0] for o in out])
-            spread = max(o[1] for o in out)
-            if left:                                    # recs: phi = pi - 2 pi k/N, k = 0..N/2  ->  j = N/2 - k
-                S = np.zeros(N, complex)
-                for k, s in enumerate(Sv):
-                    j = N // 2 - k
-                    S[j] = s
-                    if 0 < j < N // 2:
-                        S[N - j] = np.conj(s)
-                closure = abs(Sv[-1].imag) / abs(Sv[-1])
-            else:                                       # recs: phi = 0, then 2 pi k/N, k = 1..N
-                S = Sv[:N]
-                closure = abs(Sv[-1] - Sv[0]) / abs(Sv[0])
+                out = pool.map(S_late, [(M, 1.0, complex(*r["x"]), vof(r)) for r in use], chunksize=2)
+
+            def clean(vals, sps):
+                vals = np.array(vals)
+                rel = np.array(sps) / np.abs(vals)
+                bad = rel > max(10 * np.median(rel), 1e-3)
+                if bad.any():                  # an outlier fit: replaced by the linear interpolation of its neighbours (flagged)
+                    good = np.nonzero(~bad)[0]
+                    idx = np.arange(len(vals))
+                    vals = np.interp(idx, good, vals.real[good]) + 1j * np.interp(idx, good, vals.imag[good])
+                return vals, int(bad.sum()), float(np.median(np.array(sps)[~bad]))
+            Sv, nbad, spread = clean([o[0] for o in out], [o[1] for o in out])
+            Smv, nbad2, _ = clean([o[2] for o in out], [o[3] for o in out])
+            nbad += nbad2
+            # upper half in phi = 0..pi: Sup[j] at phi = 2 pi j/N (right-entry records start at phi = 0, left-entry at pi)
+            Sup = Sv[:N // 2 + 1]
+            Smu = Smv[:N // 2 + 1]
+            vup = [vof(r) for r in use][:N // 2 + 1]
+            S = np.zeros(N, complex)
+            for j in range(N // 2 + 1):
+                S[j] = Sup[j]
+                if 0 < j < N // 2:
+                    S[N - j] = np.conj(Smu[j])
             row, ck = row_of(R, M, S, spread, None, N)
-            row["kind"] = "left-upper-half+mirror" if left else "full"
-            row["closure_S"] = float(closure)
-            if not left:
-                refl = max(abs(S[k] - np.conj(S[N - k])) / abs(S[k]) for k in range(1, N // 2))
-                row["reflection_S"] = float(refl)
+            row["kind"] = ("left entry, " if left else "right entry, ") + ("full circle" if full else "upper half + mirror") + f", N {N}"
+            row["outlier_fits_replaced"] = nbad
+            row["fit_spread_median"] = spread
+            # closure: the half-circle continuation is single-valued if, at the two real points, the real-analytic partner
+            # relations hold: S_1 = conj S_{-1} and F_{-3} = conj F_3
+            row["closure_S1_at_pi"] = float(abs(Sup[N // 2] - np.conj(Smu[N // 2])) / abs(Sup[N // 2]))
+            row["closure_F3_at_pi"] = float(abs(vup[N // 2][3][1] - np.conj(vup[N // 2][3][0])) / abs(vup[N // 2][3][0]))
+            row["closure_S1_at_0"] = float(abs(Sup[0] - np.conj(Smu[0])) / abs(Sup[0]))
+            row["closure_F3_at_0"] = float(abs(vup[0][3][1] - np.conj(vup[0][3][0])) / abs(vup[0][3][0]))
+            if full:
+                row["closure_S_full_loop"] = float(abs(Sv[-1] - Sv[0]) / abs(Sv[0]))
+                low = Sv[N // 2:N + 1]                  # direct lower half, phi = pi .. 2 pi, against the mirror of the upper half
+                refl = max(abs(Sv[N - k] - np.conj(Smv[k])) / abs(Sv[N - k]) for k in range(1, N // 2))
+                row["reflection_S1_vs_Sm1_direct"] = float(refl)
             rows.append(row)
             np.save(os.path.join(d, f"S_late_M{M}_R{R:g}{'L' if left else ''}.npy"), S)
             print(json.dumps(row))
