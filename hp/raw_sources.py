@@ -17,6 +17,7 @@ data/raw_sources.csv has one row per path of the raw-data repository (a folder, 
            which keep their own names), listed here only for the overlay; its role names that script
            export_gamma_tilted: role rii_row (one rii.py output file, the reading at its D and M) or rii_check (one
            file, a second run at a reading's D and M)
+           export_gamma_form_s: role reading (one form_s_gamma.py output file, a line a D)
            export_mchange_floor: role floor (a folder holding one pilot.py solve that ends at a residual floor, its
            *_D*_M*.json and .jsonl)
            export_fft_checks: role fft_log (one log of hp/fft_dmat_check.py, D's FFT form against the dense products)
@@ -62,12 +63,13 @@ ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts", "tilted"
          "export_tilted_lowD": ("pilot", "re-noded", "half-node", "horizon-node"),
          "pinned_raw": ("export_delta_all", "freezing_cut", "kf21_rows", "export_lowD tau"),
          "export_gamma_tilted": ("rii_row", "rii_check"),
+         "export_gamma_form_s": ("reading",),
          "export_mchange_floor": ("floor",),
          "export_fft_checks": ("fft_log",),
          "export_walk_cost": ("profile",),
          "chart_offsets": ("renewal",)}
 # the roles whose path is one file, which must be in the tree as named
-FILE_ROLES = ("raw_files", "rii_row", "rii_check", "fft_log", "profile")
+FILE_ROLES = ("raw_files", "rii_row", "rii_check", "reading", "fft_log", "profile")
 # what a path of a role must hold (a pattern under it), for add; raw_files names the file itself
 HOLDS = {"raw_tasks": "*points*.jsonl", "relayout": "m64_D*.npz", "lifts": "out/lift_D*_points.jsonl",
          "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json",

@@ -111,6 +111,15 @@ def gamma_dd():
                        source=r["source"])
 
 
+def gamma_form_s():
+    errs = gamma_errs()
+    for r in rd("hp/data/gamma_form_s.csv"):
+        err, err_kind = errs[("form_s", r["D"], r["M"], r["source"])]
+        yield dict(quantity="gamma", model="l0 scalar field", D=r["D"], params=f"M={r['M']}, harmonics above 23 frozen", value=r["gamma"],
+                   err=err, err_kind=err_kind, status="numerical evidence",
+                   method="form S's stored states, secant search on det M", source=f"hp/data/gamma_form_s.csv ({r['source']})")
+
+
 def gamma_published():
     for r in rd("hp/data/gamma_published_compare.csv"):
         if num(r.get("ours")) is None:
@@ -156,7 +165,8 @@ def main():
     rows = []
     n = {}
     for name, gen in (("Delta l0", delta_l0), ("gamma lowD", gamma_lowd), ("gamma tau", gamma_tau),
-                      ("gamma tilted", gamma_tilted), ("gamma stretched", gamma_stretched), ("gamma dd", gamma_dd), ("gamma published", gamma_published),
+                      ("gamma tilted", gamma_tilted), ("gamma stretched", gamma_stretched), ("gamma dd", gamma_dd), ("gamma form S", gamma_form_s),
+                      ("gamma published", gamma_published),
                       ("matter", matter_published), ("l = 1", ell1), ("zeros", named)):
         k = 0
         for r in gen():

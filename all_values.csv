@@ -2698,6 +2698,20 @@ gamma,l0 scalar field,61.021123,M=32,0.4893479002730182,,,,,numerical evidence,"
 gamma,l0 scalar field,61.02252,M=32,0.48934811168300757,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up23_D61.0225.npz
 gamma,l0 scalar field,61.024266,M=32,0.4893483758955658,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up23_D61.0243.npz
 gamma,l0 scalar field,61.026449,M=32,0.4893487062183311,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up23_D61.0264.npz
+gamma,l0 scalar field,250,"M=32, harmonics above 23 frozen",0.497091748583586883231218366842,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_D250_kf23.jsonl)
+gamma,l0 scalar field,300,"M=32, harmonics above 23 frozen",0.497560029999994974268846396069,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladA.jsonl)
+gamma,l0 scalar field,360,"M=32, harmonics above 23 frozen",0.49795508253333122194672468505,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladB.jsonl)
+gamma,l0 scalar field,432,"M=32, harmonics above 23 frozen",0.498287720900135739142397564704,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladA.jsonl)
+gamma,l0 scalar field,519,"M=32, harmonics above 23 frozen",0.498568971778188291835276270574,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladB.jsonl)
+gamma,l0 scalar field,622,"M=48, harmonics above 23 frozen",0.498801936892925910591358759634,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladA.jsonl)
+gamma,l0 scalar field,747,"M=48, harmonics above 23 frozen",0.498999579243403379099528073369,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladB.jsonl)
+gamma,l0 scalar field,896,"M=48, harmonics above 23 frozen",0.499163972645814209980566378779,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladA.jsonl)
+gamma,l0 scalar field,1000,"M=48, harmonics above 23 frozen",0.499249993987938240890265057126,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_D1000_kf23.jsonl)
+gamma,l0 scalar field,1291,"M=48, harmonics above 23 frozen",0.499417651117180560291352273103,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladE.jsonl)
+gamma,l0 scalar field,1549,"M=48, harmonics above 23 frozen",0.499513975613605032475421929998,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladF.jsonl)
+gamma,l0 scalar field,2000,"M=48, harmonics above 23 frozen",0.499622985318640943963268267145,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladC.jsonl)
+gamma,l0 scalar field,2231,"M=48, harmonics above 23 frozen",0.499661833541600512166285662734,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladE.jsonl)
+gamma,l0 scalar field,4000,"M=48, harmonics above 23 frozen",0.499810984105300336803247178794,,,,,numerical evidence,"form S's stored states, secant search on det M",hp/data/gamma_form_s.csv (I1323-win2/g_ladC.jsonl)
 gamma,l0 scalar field,6.0,beside GCD1999,0.4300794812,,,,,numerical evidence,ours beside a published value,hp/data/gamma_published_compare.csv (data/delta_dd_lowD.csv M48)
 gamma_mass,l0 scalar field,6.0,beside GCD1999,1.2902384437,,,,,numerical evidence,ours beside a published value,hp/data/gamma_published_compare.csv (data/delta_dd_lowD.csv M48)
 Delta,l0 scalar field,6.0,beside GCD1999,3.0094832205,,,,,numerical evidence,ours beside a published value,hp/data/gamma_published_compare.csv (data/delta_all.csv)

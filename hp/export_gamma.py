@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""gamma with the terms its error is formed from (#1178 section 6b): hp/data/gamma_all.csv, one row per gamma the project has computed
-at D below 62, in the record format of delta_all.csv (hp/err_classes.py).
+"""gamma with the terms its error is formed from (#1178 section 6b): hp/data/gamma_all.csv, one row per gamma the project has computed,
+in the record format of delta_all.csv (hp/err_classes.py).
 
     cd hp && python3 export_gamma.py                       write data/gamma_all.csv
     cd hp && python3 export_gamma.py --verify [--mutate=terms|missing|gamma|drop]
@@ -14,6 +14,7 @@ Rows, from the files that hold them (no raw-data clone is needed):
          (export_gamma_highM_lowD.py; its state_origin column marks the one state made by a lift)
   dd     data/gamma_dd.jsonl and data/local/gamma_dd.jsonl: gamma(D) from the double-double states, D 8.25 to 61.03, one row per D
          (the local file's where both have it, as check_numbers.py reads them), without the rows that have no gamma
+  form_s data/gamma_form_s.csv: gamma at D 250 and up from form S's stored states (export_gamma_form_s.py)
 
 Columns: D, M, gamma (as the source writes it), kind, source (the file and, for dd, the state), err, err_kind, then err_bound,
 err_estimator, err_xcheck, err_rule, err_class and err_terms as in data/delta_err_terms.csv: err_terms is
@@ -28,7 +29,8 @@ The terms:
               M 48 re-solve (|1/lam48 - 1/lam|, gamma_dd.py --M48)
   gamma root  (xtol + rtol lam) / lam^2, brentq's tolerance on lam carried over to gamma = 1/lam (dd rows; the records do not store
               the tolerance, which is find_lam's default, xtol 1e-14 and rtol 1e-15): an estimator, since it bounds the root of the
-              computed det M(lam), whose sign carries the Jacobian's rounding
+              computed det M(lam), whose sign carries the Jacobian's rounding. On a form_s row it is the search's last step,
+              |root_step| / lam^2
 A row without gamma dM lists "missing:gamma dM" and keeps err empty: the root tolerance alone is not an error bar for gamma. No term
 for the node layout is registered: no code forms one (the highM pairs at D 3.35 and 3.4 change the nodes with M).
 
@@ -148,8 +150,13 @@ def dd_rows():
     return out
 
 
+def form_s_rows():
+    return [make(r["D"], r["M"], r["gamma"], "form_s", r["source"], {"gamma root": abs(float(r["root_step"])) / float(r["lam"]) ** 2},
+                 ["gamma dM"]) for r in err_classes.read(os.path.join(HERE, "data", "gamma_form_s.csv"))]
+
+
 def build():
-    return lowd_rows() + highm_rows() + tau_rows() + tilted_rows() + stretched_rows() + dd_rows()
+    return lowd_rows() + highm_rows() + tau_rows() + tilted_rows() + stretched_rows() + dd_rows() + form_s_rows()
 
 
 def verify(mutate=""):
@@ -176,7 +183,7 @@ def verify(mutate=""):
         if any(h[c] != w[c] for c in COLS):
             bad += 1
             print(f"DIFFERS: {w['kind']} D {w['D']} M {w['M']}: " + "; ".join(f"{c} {h[c]!r} against {w[c]!r}" for c in COLS if h[c] != w[c])[:300])
-    n = {k: sum(r["kind"] == k for r in want) for k in ("lowD", "highM", "tau", "tilted", "stretched", "dd")}
+    n = {k: sum(r["kind"] == k for r in want) for k in ("lowD", "highM", "tau", "tilted", "stretched", "dd", "form_s")}
     print(f"verify: {len(want)} rows ({', '.join(f'{k} {v}' for k, v in n.items())}), {sum(bool(r['err']) for r in want)} with an err, "
           f"{bad} differences" + (f" (mutate={mutate})" if mutate else ""))
     return bad == 0
