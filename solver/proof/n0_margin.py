@@ -436,7 +436,7 @@ def ell_at(r, Y, sysm, ustar):
     fwd_diff = float(np.abs(fwd - ell).max() / np.abs(ell).max())
     l0R = l0 @ (np.eye(len(ed["lam"])) + Rt)
     Rfull = V @ Rt @ Vi
-    return dict(ustar=ustar, chi_max=float(np.abs(chi).max()), chi_fwd_diff=chi_diff, psi_fwd_diff=fwd_diff,
+    return dict(ustar=ustar, chi=[[[c.real, c.imag] for c in row] for row in chi], chi_max=float(np.abs(chi).max()), chi_fwd_diff=chi_diff, psi_fwd_diff=fwd_diff,
                 ell=[[[c.real, c.imag] for c in row] for row in ell], ell_norm_rows=n_nu.tolist(),
                 ell_norm=float(n_nu.max()), ell0_norm_rows=rows1(l0).tolist(), rest_rows=rows1(ell - l0R).tolist(),
                 r=float(rows1(Rt).max()), inv_norm=float(rows1(np.linalg.inv(np.eye(len(Rfull)) + Rfull)).max()),
@@ -493,12 +493,13 @@ def analyze(ustar, h, with_boxes, procs=4, more=()):
         Tm = np.block([[np.eye(2), np.zeros((2, d - 2))], [-np.linalg.solve(JHH, JHo), np.eye(d - 2)]])
         out["tilt_C"] = (-np.linalg.solve(JHH, JHo)).tolist()
         sA = np.array([1e-10, 1e-10] + [4e-16] * (d - 2))
-        add("theoremA", Tm, sA)
+        tname = "theoremA" if M == 3 else "tilted_1e-10"      # M = 3: Theorem A(3)'s own box; else its widths on the same chart
+        add(tname, Tm, sA)
         U, S_, Vt = np.linalg.svd(J)
         sv_s = h * S_.min() / S_
         add(f"svd_{h:g}", Vt.T, sv_s)
         out["svd_P"] = Vt.T.tolist()
-        plist += [("theoremA", Tm, sA), (f"svd_{h:g}", Vt.T, sv_s)]
+        plist += [(tname, Tm, sA), (f"svd_{h:g}", Vt.T, sv_s)]
     out["boxes"] = boxes
     if with_boxes and M > 1:
         for name, P, s in plist:
@@ -691,6 +692,14 @@ def check():
         import b7_ift as B7
         JDc, JXc, hc = B7.theoremA_data()
         Jcert = np.array([[float(JXc[i][j].mid()) for j in range(2)] for i in range(2)])
+        from flint import arb as _arb
+        adj = json.load(open(os.path.join(HERE, "b7_adjoint.json")))
+        cm = [complex(float(_arb(q[0]).mid()), float(_arb(q[1]).mid())) for q in adj["chi"]]
+        mine = [complex(*x) for x in rec["chi"][0]]
+        dchi = max(abs(a - b) for a, b in zip(cm, mine)) / max(abs(x) for x in cm)
+        print(f"(9) chi against b7_adjoint.json's midpoints: relative {dchi:.1e} (< 1e-6; the certified relative radius is "
+              f"{adj['chi_rad_rel']:.2e}), max |chi| mine {max(abs(x) for x in mine):.7e}, certified {max(abs(x) for x in cm):.7e}: {dchi < 1e-6}")
+        ok &= dchi < 1e-6
         d7 = float(np.abs(np.array(rec["J"]) - Jcert).max() / np.abs(Jcert).max())
         print(f"(7) J against Theorem A(1)'s box-run midpoints (lemma6_path_box_1e-9.json): relative {d7:.1e} (< 1e-6): {d7 < 1e-6}")
         ok &= d7 < 1e-6
