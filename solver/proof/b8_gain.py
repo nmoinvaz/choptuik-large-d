@@ -71,6 +71,8 @@ ctx.prec = PREC
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = OPTS.get("mutate", "")
+if np.finfo(np.longdouble).minexp > -16000:
+    sys.exit("b8_gain.py needs an 80-bit np.longdouble (x86-64 Linux): (e^-200)^5 underflows a double")
 KNOWN_MUT = ("", "det_sign", "drop_harmonic", "kernel_sign", "dref_low", "grid", "series", "centre_typo", "lp_nocons")
 if MUT not in KNOWN_MUT:
     print(f"unknown mutation {MUT}")

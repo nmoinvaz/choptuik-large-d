@@ -1675,11 +1675,11 @@ python3 n0_flow.py trial --M=1 --frac=1 --arc --out=$OUT/trial_M1_full.json     
 
 ## 14. Does B8's bootstrap close at M = 3? The kernel gain (#364)
 
-Everything here is *numerical evidence*: float64 sampled suprema, and b8m_bounds.py's bound algebra run on atoms that I
-generalized to odd M, unreviewed and checked at M = 1 (14.2). No certificate code was written. Script
-`solver/proof/b8_gain.py` (its header writes the inequality with every constant named), numbers in
-`solver/proof/data/b8_gain_*.csv`, raw logs in `I364-sprite/b8gain/`. The forecast (`forecast.md`, 20:41 UTC) came after
-the atoms and three M = 3 points (14.3).
+Everything here is *numerical evidence*: sampled suprema in 80-bit floats (`b8_gain.py` needs x86-64 Linux), and
+b8m_bounds.py's bound algebra run on atoms that I generalized to odd M, unreviewed and checked at M = 1 (14.2). No
+certificate code was written. Script `solver/proof/b8_gain.py` (its header writes the inequality with every constant
+named), numbers in `solver/proof/data/b8_gain_*.csv`, raw logs in `I364-sprite/b8gain/`. The forecast (`forecast.md`,
+20:41 UTC) came after the atoms and three M = 3 points (14.3).
 
 ### 14.1 Verdict
 
