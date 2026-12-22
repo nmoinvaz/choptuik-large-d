@@ -5,12 +5,18 @@ Stages (each writes its own output; the later ones read the earlier ones):
            (a json of join2_band.py's sweep or fine scan), at x_l = 1/sqrt 2 (E = 1); writes one json per point.
 
     python3 join2_power.py dump --out=DIR [--xl=0.7071067811865475244] [--procs=4] FILE.json ...
+  schur  : the 4 x 4 Schur complement S(n) of the hp-scaled J onto fixed small directions, in the harmonic basis (section 14.2);
+           writes kind S rows of the CSV for every dumped point.
+
+    python3 join2_power.py schur --jac=DIR --csv=join2_power.csv
   homotopy : Newton homotopy F(z) = (1 - s) F(z0) of the M = 5 join, pseudo-arclength in (y, s) (y hp's scaled unknowns), from the
            stored M = 3 solution embedded at M = 5; a turning point of s is recorded with the null vector of J there.
 
     python3 join2_power.py homotopy --M=5 --from=M3SOLUTION.json --out=PREFIX [--D=50] [--xl=0.7] [--K=300] [--h0=1e-2]
 """
 import concurrent.futures as cf
+import csv
+import glob
 import json
 import os
 import sys
@@ -74,6 +80,120 @@ def dump(o, files):
     else:
         with cf.ProcessPoolExecutor(procs, mp_context=__import__("multiprocessing").get_context("spawn")) as ex:
             list(ex.map(_dump_one, jobs))
+
+
+# ---------------------------------------------------------------- the harmonic basis and the Schur complement
+
+# unknown order of join2_mp's z: p1 (3), c0 (3), m_h (3), Delta; row order p (3), m (3), c (3), phase. Harmonic bases of the M = 3
+# half grid theta_i = i pi/3: odd fields cos t, sin t, cos 3t (the Nyquist), even fields 1, cos 2t, sin 2t; orthonormal on the grid.
+SMALL_ROWS = [0, 1, 2, 9]              # U = (p + m)/sqrt 2 in harmonics (c1, s1, c3), then the phase row
+LARGE_ROWS = [3, 4, 5, 6, 7, 8]        # W = (p - m)/sqrt 2 (3), c (3)
+SMALL_COLS = [0, 1, 2, 3]              # c0 harmonics (1, cos 2, sin 2), Delta
+LARGE_COLS = [4, 5, 6, 7, 8, 9]        # p1 (3), m_h (3)
+ROW_NAMES = ["U_c1", "U_s1", "U_c3", "phase"]
+COL_NAMES = ["c0_1", "c0_c2", "c0_s2", "Delta"]
+
+
+def harmonic_bases():
+    th = [i * mp.pi / 3 for i in range(3)]
+    Bo = mp.matrix([[mp.cos(t), mp.sin(t), mp.cos(3 * t)] for t in th])
+    Be = mp.matrix([[1, mp.cos(2 * t), mp.sin(2 * t)] for t in th])
+    for B in (Bo, Be):
+        for j in range(3):
+            nr = mp.sqrt(sum(B[i, j] ** 2 for i in range(3)))
+            for i in range(3):
+                B[i, j] /= nr
+    return Bo, Be
+
+
+def scaled_J(rec):
+    """hp-scaled J of a dump record as an mpmath matrix (the same rule as join2_mp.scale_vectors)"""
+    n = mp.mpf(rec["n"])
+    sn = mp.sqrt(n)
+    R = [sn] * 6 + [n] * 3 + [mp.mpf(1)]
+    C = [1 / sn] * 3 + [1 / n] * 3 + [1 / sn] * 3 + [mp.mpf(1)]
+    return mp.matrix([[R[i] * mp.mpf(rec["J"][i][j]) * C[j] for j in range(10)] for i in range(10)])
+
+
+def to_harmonic(Js):
+    """Y Js W with Y the rows (U, W, c, phase) in harmonics and W the columns (c0, Delta, p1, m_h) in harmonics: orthogonal maps, so the
+    singular values are Js's"""
+    Bo, Be = harmonic_bases()
+    r2 = mp.sqrt(2)
+    Y = mp.zeros(10, 10)
+    W = mp.zeros(10, 10)
+    for i in range(3):
+        for j in range(3):
+            Y[i, j] = Y[i, 3 + j] = Bo[j, i] / r2
+            Y[3 + i, j] = Bo[j, i] / r2
+            Y[3 + i, 3 + j] = -Bo[j, i] / r2
+            Y[6 + i, 6 + j] = Be[j, i]
+            W[3 + j, i] = Be[j, i]
+            W[j, 4 + i] = Bo[j, i]
+            W[6 + j, 7 + i] = Bo[j, i]
+    Y[9, 9] = 1
+    W[9, 3] = 1
+    return Y * Js * W
+
+
+def schur(Jh, mut=""):
+    """S = J_ss - J_sl J_ll^-1 J_ls on the fixed index sets above; returns S (4 x 4), J_ll's extreme singular values and the
+    determinant check det Jh / (det J_ll det S) up to the permutation's sign. The mutation moves the phase row to the large rows."""
+    rs = [0, 1, 2, 3] if mut == "rows" else SMALL_ROWS
+    rl = [4, 5, 6, 7, 8, 9] if mut == "rows" else LARGE_ROWS
+    sub = lambda r, c: mp.matrix([[Jh[i, j] for j in c] for i in r])
+    A, B, C, Dd = sub(rs, SMALL_COLS), sub(rs, LARGE_COLS), sub(rl, SMALL_COLS), sub(rl, LARGE_COLS)
+    S = A - B * mp.inverse(Dd) * C
+    sv = mp.svd_r(Dd, compute_uv=False)
+    return S, (sv[0], sv[5]), mp.det(Dd) * mp.det(S)
+
+
+def load_dumps(d):
+    recs = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(d, "D*_M3.json")))]
+    return sorted(recs, key=lambda r: r["D"])
+
+
+def schur_stage(o):
+    mp.mp.dps = 50
+    rows = []
+    for rec in load_dumps(o["jac"]):
+        Js = scaled_J(rec)
+        Jh = to_harmonic(Js)
+        S, (dmax, dmin), prod = schur(Jh, o.get("mutate", ""))
+        sJ = mp.svd_r(Js, compute_uv=False)
+        sS = mp.svd_r(S, compute_uv=False)
+        detJ = mp.det(Jh)
+        # row/column permutations of (small, large) change the sign only
+        chk = abs(abs(detJ) / abs(prod) - 1)
+        rec["S"] = S
+        for a in range(4):
+            for b in range(4):
+                rows.append(("S", "%s|%s" % (ROW_NAMES[a], COL_NAMES[b]), rec["D"], mp.nstr(S[a, b], 15)))
+        for k in range(4):
+            rows.append(("sigmaJ", str(k + 1), rec["D"], mp.nstr(sJ[9 - k], 15)))
+            rows.append(("sigmaS", str(k + 1), rec["D"], mp.nstr(sS[3 - k], 15)))
+        rows.append(("sigmaLL", "max", rec["D"], mp.nstr(dmax, 10)))
+        rows.append(("sigmaLL", "min", rec["D"], mp.nstr(dmin, 10)))
+        rows.append(("detcheck", "", rec["D"], mp.nstr(chk, 5)))
+        print("D %g: sigma_min J %s S %s  J_ll [%s, %s]  det check %s" % (
+            rec["D"], mp.nstr(sJ[9], 6), mp.nstr(sS[3], 6), mp.nstr(dmin, 4), mp.nstr(dmax, 4), mp.nstr(chk, 3)), flush=True)
+    write_csv(o["csv"], "S", rows)
+
+
+CSV_HEAD = ["kind", "id", "D", "value"]
+
+
+def write_csv(path, replace_kinds, rows):
+    """rewrite the rows of the given kinds (a string of kind names separated by commas), keeping the others"""
+    kinds = set(replace_kinds.split(","))
+    old = []
+    if os.path.exists(path):
+        old = [r for r in csv.reader(open(path)) if r and r[0] != "kind" and r[0] not in kinds]
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(CSV_HEAD)
+        w.writerows(old)
+        w.writerows(rows)
 
 
 # ---------------------------------------------------------------- the homotopy
@@ -156,40 +276,38 @@ def homotopy(o):
     step, nfail, ds_prev = step0, 0, tau[L]
     t00 = time.time()
     events = []
-    best_s = mpfr(0)
     while step < int(o.get("maxsteps", 4000)):
-        # predictor
+        # predictor; chord corrector with the bordered Jacobian at the last accepted point (one J per step)
         xp = np.concatenate([y, [s]]) + h * tau
+        Ainv = jm.solve_mat(bordered(Jy, tau), np.eye(L + 1, dtype=object) * mpfr(1) + jm.zeros(L + 1, L + 1))
         x = xp.copy()
-        ok, its = False, 0
-        for it in range(7):
-            yv, sv = x[:L], x[L]
-            G, Jy = eval_(yv)
-            H = G - (1 - sv) * F0
+        ok = False
+        nH_prev = None
+        for it in range(10):
+            G, _ = eval_(x[:L], jac=False)
+            H = G - (1 - x[L]) * F0
             nH = jm.maxabs(H)
             cons = sum(tau[i] * (x[i] - xp[i]) for i in range(L + 1))
             if nH < tolc and abs(cons) < tolc:
                 ok = True
                 break
-            A = bordered(Jy, tau)
-            rhs = jm.zeros(L + 1, 1)
-            rhs[:L, 0] = -H
-            rhs[L, 0] = -cons
-            dx = jm.solve_mat(A, rhs)[:, 0]
-            x = x + dx
-            its += 1
-            if jm.maxabs(dx[:L]) > 10 * (1 + h):
+            if nH_prev is not None and nH > nH_prev:
                 break
+            nH_prev = nH
+            rhs = np.concatenate([-H, [-cons]])
+            x = x + Ainv.dot(rhs)
+        its = it
         if not ok:
             h = h / 2
             nfail += 1
-            log("  corrector failed (|H| %.2e): h -> %.3e" % (float(nH), float(h)))
+            log("  corrector failed (|H| %.2e after %d): h -> %.3e" % (float(nH), its, float(h)))
             if h < mpfr("1e-12"):
                 log("STALLED: h below 1e-12 at s = %s" % mp.nstr(jm.to_mp(s), 15))
                 break
             continue
         y, s = x[:L], x[L]
         step += 1
+        G, Jy = eval_(y)
         tnew = tangent(Jy, tau)
         turning = bool(tnew[L] * ds_prev < 0)
         rec = dict(step=step, s=mp.nstr(jm.to_mp(s), 20), arc=float(h), its=its, ds=float(tnew[L]), ymax=float(jm.maxabs(y)),
@@ -203,14 +321,14 @@ def homotopy(o):
         log("step %d: s %s  h %.2e  ds %.3e  max|y| %.3e  its %d  |H| %.1e  %.0f s" % (
             step, rec["s"], float(h), float(tnew[L]), rec["ymax"], its, float(nH), rec["seconds"]))
         tau, ds_prev = tnew, tnew[L]
-        h = h * (mpfr("1.6") if its <= 3 else (mpfr("0.7") if its >= 5 else 1))
+        h = h * (mpfr("1.5") if its <= 3 else (mpfr("0.6") if its >= 7 else 1))
         if h > mpfr(o.get("hmax", "1e6")):
             h = mpfr(o.get("hmax", "1e6"))
-        if step % 5 == 0:
+        if step % 3 == 0:
             json.dump(dict(y=[mp.nstr(jm.to_mp(v), 100) for v in y], s=mp.nstr(jm.to_mp(s), 100), tau=[mp.nstr(jm.to_mp(v), 100) for v in tau],
                            y0=[mp.nstr(jm.to_mp(v), 100) for v in y0], F0s=[mp.nstr(jm.to_mp(v), 100) for v in F0], h=mp.nstr(jm.to_mp(h), 20),
                            step=step), open(out + "_ckpt.json", "w"))
-        if s > 1 or (s > mpfr("0.999") and h > 0):
+        if s > mpfr("0.98"):
             # try Newton on F = 0 from here
             z, st, rr = jm.newton(Jn, jm.from_scaled(y, n, M), mpfr(o.get("tol", "1e-70")), it_max=14, log=log)
             F, _ = Jn.rows(z, jac=False)
@@ -229,6 +347,8 @@ def main():
     cmd = pos[0] if pos else ""
     if cmd == "dump":
         dump(o, pos[1:])
+    elif cmd == "schur":
+        schur_stage(o)
     elif cmd == "homotopy":
         homotopy(o)
     else:
