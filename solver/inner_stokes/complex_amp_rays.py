@@ -7,7 +7,7 @@ extrapolation| <= SJUMP max(|S_1|, |the extrapolated change|), since a move of F
 equations at |x| ~ 10. The guard is relative to S_1 and its change, not to ln S_1: the real ray passes within 0.02 of the zero
 x0 = 7.397, where a guard on the logarithm would reject every step.
 
-    python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX --resume]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
+    python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX --resume --r1=R1]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
     python3 complex_amp_rays.py sens R K DIR [--every=8 --sectors=J,..]     kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
     python3 complex_amp_rays.py compare R DIR_A K_A J_A DIR_B K_B J_B  two sectors' shared arc points -> data/complex_amp_rays_compare_*.csv
     python3 complex_amp_rays.py cover R K DIR                    what the sectors reached against the forecast -> data/complex_amp_rays_cover_R<R>_K<K>.csv
@@ -27,6 +27,8 @@ import complex_amp_late as L        # noqa: E402
 
 M = 3
 C.FD_H, C.FD_CENTRAL = 1e-7, True   # forward differences at 1e-6 of F_3 stall Newton at rho ~ 1e-6 for |Im x| > 9 (the 2 x 2 Jacobian is curved over that step); at 1e-8 they are too noisy
+RFIX = None        # a matching radius held fixed along the whole path (--r1=): C.r1_of moves it with Re x and rounds it to 1e-4, and
+#                    where |S_1| is large a change of 1e-4 moves the tuned F_3 out of Newton's basin
 SJUMP = 0.5
 BAR_F, BAR_S = 1e-6, 1e-2
 RESOLVED = 0.3     # the guard on S_1 is used only where the fit spread is below this fraction of |S_1|: on the upper half circle S_1 is
@@ -72,7 +74,7 @@ def walk(T, state, target_x, dx_max, log, out, stage):
         t0, n0 = time.time(), C.NEV[0]
         why = ""
         try:
-            v, r, bad = T.tune(A, guess, C.r1_of(x))
+            v, r, bad = T.tune(A, guess, RFIX or C.r1_of(x))
             u = {nu: (p[0] / A, p[1] / A) for nu, p in v.items()}
             S, sp = S_of(x, u[3])
             jump = max(abs(v[3][c] - guess[3][c]) / abs(guess[3][c]) for c in (0, 1)) if len(state["u"]) >= 3 else 0.0
@@ -152,7 +154,7 @@ def run(R, K, j, d, dx, rdx=None, resume=False):
                 xq = complex(*q["x"])
                 Aq = np.sqrt(xq)
                 T.Jd.clear()
-                v, _, bad = T.tune(Aq, {3: (state["u"][i][1][3][0] * Aq, state["u"][i][1][3][1] * Aq)}, C.r1_of(xq))
+                v, _, bad = T.tune(Aq, {3: (state["u"][i][1][3][0] * Aq, state["u"][i][1][3][1] * Aq)}, RFIX or C.r1_of(xq))
                 log(f"   polished record at x {xq:.4f}: rho {q['rho']:.1e} -> {bad:.1e}")
                 if bad < 1e-8:
                     state["u"][i] = (xq, {3: (v[3][0] / Aq, v[3][1] / Aq)})
@@ -169,7 +171,7 @@ def run(R, K, j, d, dx, rdx=None, resume=False):
             t_last = float(ts[np.argmin([abs(segs[first][1](t) - xl) for t in ts])])
         log(f"RESUME sector {j} at segment {first} ({segs[first][0] if first < len(segs) else 'end'}) t {t_last:.4f} after {len(recs)} records")
     else:
-        v, r, bad = T.tune(1.0 + 0j, C.seed_v(1.0 + 0j, M))
+        v, r, bad = T.tune(1.0 + 0j, C.seed_v(1.0 + 0j, M), RFIX or C.R1)
         state = {"u": [(1.0 + 0j, dict(v))], "S": []}
     with open(fn, "a" if resume else "w") as out:
         for i in range(first, len(segs)):
@@ -339,6 +341,8 @@ def join(R, K, d, mutate=""):
 if __name__ == "__main__":
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in sys.argv[1:] if a.startswith("--"))}
+    if "r1" in opt:
+        RFIX = float(opt["r1"])
     if pos[0] == "cover":
         cover(float(pos[1]), int(pos[2]), pos[3])
     elif pos[0] == "compare":
