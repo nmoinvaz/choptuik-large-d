@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""P6 route 3: what tuned increments can route 3 afford, in the units of (H2')? Three repairs of B9, with their per-step
+"""P6 route 3: the rest part of the tuned increments in the unit of (H2') and in the late unit. Three repairs of B9, with their per-step
 factors (notes/P6_route3.md section 10.11, #361).
 
-THE QUESTION (task of #361, after section 10.10.5)
+THE QUESTION
 Section 10.10's B9 bounds rest_j (every term of Ss_j and Sd_{j+1} but the i = 1 ones) by |rho_{j+1}| Lam_nu / j^2 <= C^rest_nu / j^2,
-rho = T^1 / T^nu. In the units of (H2') (over nu Xlate_{nu-2}, Xlate_mu = max over J/2 <= l <= J of |x_{mu,l}| / |T^mu_l|) C^rest grows
+rho = T^1 / T^nu. In the late unit (over nu Xlate_{nu-2}, Xlate_mu = max over J/2 <= l <= J of |x_{mu,l}| / |T^mu_l|) C^rest grows
 by 570, 668 and 727 per step of 2 in nu (nu = 5 -> 7 -> 9 -> 11); route 3 can pay e^{0.736 nu}, a factor e^{1.472} = 4.36 per step
 (section 11). The repairs, each of which must be a valid bound before its size is read:
-  R1 weight    keep |rho_{j+1}|: the sum S_nu = sum_{j >= j0} |rho_{j+1}| Lam_nu / j^2 (what (H2') needs, since route 3 sums the
+  R1 weight    keep |rho_{j+1}|: the sum S_nu = sum_{j >= j0} |rho_{j+1}| Lam_nu / j^2 (what route 3 needs, since it sums the
                increments), instead of sup |rho| = rho-bar = |rho_{j0}| times 1 / (j0 - 1).
   R2 envelope  |x_{m,l}| <= xi_m(l) t_l, xi_m(l) = a_m + E_m / (l + 1) (two-part), a_m = |q_m|, E_m = max_l (l+1) |u_m(l) - q_m|,
                u_m(l) = x_{m,l} / T^1_l, in place of X_m t_l.
@@ -45,8 +45,10 @@ THE STAGES (each a bound of |rest_j|; S = sum over j0 <= j < J, j0 = max(2 nu, 1
   L3m  the pointwise minimum of the L2e and L3e lapse bounds (each is a bound, so is the minimum)
   TRUE sum_j |rest_j| and sum_j |DR_j / K_nu| from the tables
 Units (c(S) = S (j0 - 1) / U, U per unit, so c is the constant of S <= c U / (j0 - 1), the sum of C U / j^2 over j >= j0):
-  late    U = nu Xlate_{nu-2}                      the task's unit (10.10.5)
-  peak    U = nu Xpeak_{nu-2}, Xpeak = max_l |x_{mu,l}| / |T^mu_l|    (H1)'s envelope, attained at l = 0
+  late    U = nu Xlate_{nu-2}                      section 10.8's unit (10.10.5)
+  limit   U = nu |q_{nu-2}| |rho_inf,nu-2|, the limit of |x_{mu,l}| / |T^mu_l| as l -> infinity (added after the first ladder, to take the window [J/2, J]
+          and J out of Xlate: at J = 800 the window of mu = 9 and 11 is not yet late, j_late = 422 and 632)
+  peak    U = nu Xpeak_{nu-2}, Xpeak = max_l |x_{mu,l}| / |T^mu_l|    the unit of (H2'), with (H1)'s envelope, attained at l = 0
   local   S / (nu sum_{j >= j0} Xloc(j) / j^2), Xloc(j) = |x_{nu-2,j}| / |T^{nu-2}_j|, the input's amplitude at the same j
 Per-step factor f(nu) = c(nu) / c(nu-2), nu = 7, 9, 11, and the least-squares slope s of ln c on nu over nu = 5..11 (c = e^{2 s} per step), against 4.36.
 For nu = 3 the input is the order-1 background, x_1 = d_0 T^1: a_1 = 1, E_1 = 0, Xlate = Xpeak = 1.
@@ -73,7 +75,7 @@ RULES (written before any envelope, majorant or ladder was computed on the real 
     |q_m|. A pure two-part E (the max, at the bump) is then far above the table at l = 0, which the lapse's end terms read. So the envelope is also tried with
     the first L1 = 16 coefficients exact (|u_m(l)| for l < L1) and E_inf, the max of (l+1)|u - q| over l >= L1, beyond. E is converged (rule: the max over
     l <= J/2 is at least 0.97 of the max over l <= J); otherwise the stage is flagged, not read.
- 2b. R3 as the task states it (the q-products phased, y_m = x_m - q_m T^1 in absolute values) puts sum |q||q'| against |sum q q'| (T^1 * T^1)_n. The tables show
+ 2b. R3 with the q-products phased (L3: y_m = x_m - q_m T^1 in absolute values) puts sum |q||q'| against |sum q q'| (T^1 * T^1)_n. The tables show
     that the leading part of (x_a * x_b)_n at large n is (x_{a,0} q_b + q_a x_{b,0}) T^1_n, with x_{a,0} = u_a(0) 0.03 to 0.26 of q_a, not q_a q_b (T * T)_n,
     so the q-split adds cancelling pieces. Both are run: L3 (literal) and L3e (the phased end terms, exact x_{m,0} and q_m, absolute values for the rest).
  3. Weighted Lemma C (gating, arb): for n <= 3000, C0 <= tau, C1 <= c1, C2 <= c2/(n+1), N_01 = 2 N_00/i; sharper sups are printed (evaluated, not proved).
@@ -92,7 +94,7 @@ RULES (written before any envelope, majorant or ladder was computed on the real 
  8. Status words: the inequalities of C+, N+, B8+ are proved by hand (note 10.11.1); the stage bounds are valid for j <= 800 (checked); the sums are partial
     sums over j0 <= j < 800 with the tail of L0 and L1 bounded exactly (|rho| decreasing) and the others extrapolated (printed apart); E_m, a_m for
     l > 800 are an assumption (the two-part form persists), named as such.
-FORECASTS (written before the run, forecast.md of the task folder): R1 recovers a polynomial factor only, R2 less than the x5 per step of peak / late, R3 part of
+FORECASTS (written before the run, forecast.md of the raw folder): R1 recovers a polynomial factor only, R2 less than the x5 per step of peak / late, R3 part of
 the x4.6; the verdict is no in the late unit, because the true increments over j >= j0 already grow by more than 4.36 per step in that unit.
 """
 import sys
@@ -365,7 +367,7 @@ def eps_plain(M, K):
 
 
 def eps_phased(M, env, kind, C0ex):
-    """kind 'qq': the task's R3 (q-products phased, y in absolute values); kind 'end': the phased end terms x_{a,0} q_b + q_a x_{b,0}.
+    """kind 'qq': the q-products phased, y in absolute values; kind 'end': the phased end terms x_{a,0} q_b + q_a x_{b,0}.
     n = 0 is exact in both: |e_1| = |sum x_{a,0} x_{b,0}| / 4."""
     J = M.J
     one = np.ones(J + 1)
@@ -511,6 +513,15 @@ def analyze(path, verbose=True):
 
 # ---------------------------------------------------------------------------------------------- the stages as arrays over j
 
+def lsinh(x):
+    return x + math.log1p(-math.exp(-2 * x)) - math.log(2)
+
+
+def rho_inf(mu, w):
+    """|rho_inf| = sqrt(mu sinh(pi w) / sinh(pi mu w)) for the pair (T^1, T^mu) (B2(ii), DLMF 5.4, 5.11)"""
+    return math.exp(0.5 * (math.log(mu) + lsinh(math.pi * w) - lsinh(math.pi * mu * w)))
+
+
 def stage(R, nu, name):
     d = R["nu"][nu]
     J, j0 = R["J"], d["j0"]
@@ -549,7 +560,10 @@ def reading(R, nu, name):
     u_peak = nu * d["Xpeak"]
     jj = np.arange(j0, J)
     loc = nu * (d["Xloc"][j0:J] / jj ** 2).sum()
-    return {"S": S, "tail": tail, "c_late": S * (j0 - 1) / u_late, "c_peak": S * (j0 - 1) / u_peak, "c_loc": S / loc}
+    mu = nu - 2
+    xinf = 1.0 if mu == 1 else abs(R["q"][mu]) * rho_inf(mu, float(R["tab"].w))      # the late limit of |x_l|/|T^mu_l|, free of the window
+    return {"S": S, "tail": tail, "c_late": S * (j0 - 1) / u_late, "c_peak": S * (j0 - 1) / u_peak, "c_loc": S / loc,
+            "c_inf": S * (j0 - 1) / (nu * xinf)}
 
 
 def ladder(R):
@@ -595,7 +609,6 @@ def closed_form(R, env):
         alpha = sum(a[x] * a[y] * tau + (a[x] * E[y] + a[y] * E[x]) * c1 for x, y in pairs) / 4
         beta = sum(E[x] * E[y] * c2 for x, y in pairs) / 4
         gam[k] = sum((a[x] + E[x]) * (a[y] + E[y]) for x, y in pairs) / 8
-        nest_a = sum((A[k1] + B[k1]) * 0 for k1 in range(2, k - 1, 2))
         # nested terms need alpha_{k-k1}, beta_{k-k1}
         A[k] = alpha / 2
         B[k] = beta / 2
@@ -710,7 +723,8 @@ def run_verdict(path):
     rows = ladder(R)
     nus = sorted(R["nu"])
     ok = True
-    for unit, key, title in (("late", "c_late", "late unit U = nu Xlate_{nu-2} (the task's)"),
+    for unit, key, title in (("late", "c_late", "late unit U = nu Xlate_{nu-2} (section 10.8)"),
+                             ("inf", "c_inf", "limit unit U = nu |q_{nu-2}| |rho_inf,nu-2|, the late limit of |x_l|/|T^{nu-2}_l| (no window, no J)"),
                              ("peak", "c_peak", "peak unit U = nu Xpeak_{nu-2} ((H1)'s envelope, at l = 0)"),
                              ("local", "c_loc", "local unit: nu sum_j Xloc(j)/j^2, the input's amplitude at the same j")):
         print(f"\n### c(S) = S (j0 - 1) / U in the {title}")
@@ -742,8 +756,6 @@ def run_verdict(path):
     w = float(R["tab"].w)
     pw = math.pi * w
 
-    def lsinh(x):
-        return x + math.log1p(-math.exp(-2 * x)) - math.log(2)
     N = 400000
     print("| nu | j0 | rho-bar | rho_inf | rho-bar / rho_inf | j_late (|rho| <= 2 rho_inf) | nu^2 w^2 / (4 ln 2) | sum_{j>=j0} |rho_{j+1}|/j^2 / (rho-bar / (j0-1)) | sum_{j>=j0} |rho_{j+1}|/j^2 / (rho_inf / j_late) |")
     print("|---|---|---|---|---|---|---|---|---|")
@@ -954,7 +966,7 @@ def run_planted():
         for name in ("L1x", "L2", "L2e", "L3", "L3e", "L3m"):
             xi = R["builds"][name][0]
             for m in xi:
-                if bad(np.abs(np.array(tab.u(m))).max() if False else (np.abs(np.array(tab.u(m))) / np.maximum(xi[m], 1e-300)).max(), 1.0):
+                if bad((np.abs(np.array(tab.u(m))) / np.maximum(xi[m], 1e-300)).max(), 1.0):
                     cover = False
         ok &= cover and flagged and R["rec_err"][0] < 1e-30
         print(f"  synthetic tables (K = 7, J = 100): every majorant covers the exact lapse and rest (worst ratio {wv:.3f}): {'ok' if cover else 'FAILS'}; "

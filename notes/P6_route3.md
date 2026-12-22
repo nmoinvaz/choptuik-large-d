@@ -1593,16 +1593,20 @@ Xloc(j₀)/X̄^late = 10.9, 164, 2517, 3.8×10⁴, 5.6×10⁵ at ν = 5 to 13). 
 (`peak`) and the input's amplitude at the same j (`local`), the repaired bound passes. Per-step factors c(ν)/c(ν − 2) at
 ν = 7, 9, 11 (*numerical evidence*, ν ≤ 11, J = 800; 4.36 = e^{2×0.736}):
 
-| bound of the sum over j ≥ j₀ of \|rest_j\| | late unit (task) | local unit | peak unit |
-|---|---|---|---|
-| L0, B9 as in §10.10 (ρ̄Λ_ν/j²) | 577, 671, 727 | 67.5, 62.8, 62.3 | 0.0118, 0.0117, 0.0120 |
-| L1, R1 (\|ρ_{j+1}\| kept) | 395, 512, 589 | 46.2, 47.9, 50.5 | 0.0081, 0.0090, 0.0098 |
-| L2, R1 + R2 (two-part a_m + E_m/(l+1)) | 178, 192, 210 | 20.8, 18.0, 18.0 | 0.0037, 0.0034, 0.0035 |
-| L2e, R1 + R2 (first 16 coefficients exact) | 27.3, 29.4, 26.5 | 3.20, 2.76, 2.27 | 0.00056, 0.00052, 0.00044 |
-| L3, R1 + R2 + R3 as stated (qq phased) | 180, 157, 138 | 21.0, 14.7, 11.8 | 0.0037, 0.0028, 0.0023 |
-| L3m, R1 + R2 + R3 with the phased end terms | 27.3, 29.3, 26.5 | 3.19, 2.74, 2.27 | 0.00056, 0.00051, 0.00044 |
-| **true** \|rest_j\| | 16.1, 17.2, 16.2 | 1.88, 1.61, 1.39 | 0.00033, 0.00030, 0.00027 |
-| **true** whole increment \|ΔR_j/K_ν\| | 8.6, 12.7, 18.2 | 1.00, 1.19, 1.56 | 0.00018, 0.00022, 0.00030 |
+| bound of the sum over j ≥ j₀ of \|rest_j\| | late unit (task) | limit unit (no window) | local unit | peak unit |
+|---|---|---|---|---|
+| L0, B9 as in §10.10 (ρ̄Λ_ν/j²) | 577, 671, 727 | 661, 823, 957 | 67.5, 62.8, 62.3 | 0.0118, 0.0117, 0.0120 |
+| L1, R1 (\|ρ_{j+1}\| kept) | 395, 512, 589 | 453, 628, 776 | 46.2, 47.9, 50.5 | 0.0081, 0.0090, 0.0098 |
+| L2, R1 + R2 (two-part a_m + E_m/(l+1)) | 178, 192, 210 | 204, 236, 276 | 20.8, 18.0, 18.0 | 0.0037, 0.0034, 0.0035 |
+| L2e, R1 + R2 (first 16 coefficients exact) | 27.3, 29.4, 26.5 | 31.3, 36.1, 34.9 | 3.20, 2.76, 2.27 | 0.00056, 0.00052, 0.00044 |
+| L3, R1 + R2 + R3 as stated (qq phased) | 180, 157, 138 | 206, 193, 182 | 21.0, 14.7, 11.8 | 0.0037, 0.0028, 0.0023 |
+| L3m, R1 + R2 + R3 with the phased end terms | 27.3, 29.3, 26.5 | 31.3, 35.9, 34.9 | 3.19, 2.74, 2.27 | 0.00056, 0.00051, 0.00044 |
+| **true** \|rest_j\| | 16.1, 17.2, 16.2 | 18.5, 21.1, 21.3 | 1.88, 1.61, 1.39 | 0.00033, 0.00030, 0.00027 |
+| **true** whole increment \|ΔR_j/K_ν\| | 8.6, 12.7, 18.2 | 9.8, 15.5, 24.0 | 1.00, 1.19, 1.56 | 0.00018, 0.00022, 0.00030 |
+
+The late unit divides by the late maximum X̄^late over l ∈ [J/2, J] = [400, 800], which for μ = 9, 11 is not yet late
+(j_late = 422, 632). The limit unit divides by the limit of |x_l|/|T^μ_l|,
+|q_μ| |ρ_{∞,μ}| (exact), and has no window: the truth there is 18.5 to 21.5 (rest) and 9.8 to 24.0 (whole) per step, and tends to the weight's 25.4.
 
 Reading the table:
 
