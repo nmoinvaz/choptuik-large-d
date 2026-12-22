@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 469 result · 70 negative · 97 correction · 7 retraction · 41 superseded
+58 discovery · 470 result · 70 negative · 97 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f826"></a>F826 | 2026-12-22 | Route 3: the 1/j part of a tuned increment cancels exactly at every odd nu >= 3. For inputs of late family kappa its coefficient is i(1 - kappa) omega q_nu, a total derivative of the series the tuning fixes, so it is 0 at kappa = 1; that family follows by induction. Conditional on (B): the other terms are O(1/j^2), proved only in the one-step class. | conditional | inner problem | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f825"></a>F825 | 2026-12-22 | Route 3, tuned increments split at (nu, nu), nu = 5 to 11, j to 1600: the one-step class's explicit part is not O(1/j^2). j times it tends to (3 - nu)/8 X_j/T_j (4 digits), and the terms outside the class cancel that. So (H2') fails for the class alone and C_2 does not exist. Every tuned harmonic's late orders follow family 1, not mu - 2 (two codes). A proof must bound the two parts together. | numerical evidence | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f824"></a>F824 | 2026-12-22 | Fixed-sector form of B5(1) at M = 3: ln n_0 = 67.5 (73.7 with the certified overestimate of x_Phi) when the label distortion r stands for \|\|R\|\|, since r = 1 caps the sector at u* = 0.0128. With the actual \|\|(I+R)^-1\|\| it is 44.0 (50.2). M = 1: 32.3 (38.5); M = 5: 154.5 or 56.9. B(1)'s architecture: 89.6, 240.7, 492.8. The growth with M shrinks but stays. B7, B8 held at M = 1. | numerical evidence | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f823"></a>F823 | 2026-12-22 | Extends F539. On the re-noded low-D chart the tiny singular values of the Jacobian were errors of stored integration steps: the weak vector's image grows 92 times at D 3.028 and 5.8e5 at D 3.022 (M 384) on the kernel's steps. On the fixed tilt at D 3.032 it stays 1.33e-8, cause open. The centre series at order 100, an excluded harmonic and the sonic band at the centre are ruled out. | numerical evidence | low D | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
