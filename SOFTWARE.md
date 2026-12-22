@@ -297,6 +297,10 @@ solver/plot_delta.py, plot_extrapolation.py, plot_candidates.py  delta.svg, extr
 reproduce.sh, reproduce.py    one-command check of the headline numbers (PASS/FAIL/SKIP; --full adds Proposition 4)
 check_numbers.py              ties the numbers quoted in the README, paper and proof notes to their source files
                               (--selftest: every check must reject a one-unit shift; --full: the Delta_inf fit grid)
+check_csv_makers.py           every tracked CSV is named by a script or covered by a row of data/csv_makers.csv, which says
+                              what makes it (--mutate=plant|stale|gone: each must exit 1)
+hp/nec_angle.py               the angle of the null-energy-condition lines at the centre of a stored state against
+                              2 arccot(D - 1); reproduces hp/data/nec_angle.csv (--mutate=c0|flip3|formula|nodes: exit 1)
 hp/states.py                  where saved solutions are read from (hp/data/states, else the runs' directory)
 hp/planted_dinf.py            planted-truth test of the Delta_inf error bar (log in hp/data/planted_dinf.log)
 hp/dd_fits.py                 an earlier version of the large-D fits (dd_fits_mp.py supersedes it); la.lstsq since #1167, its float64 fits had errors up to 1
@@ -361,7 +365,7 @@ The tree above names the main files. The table below lists every folder that hol
 
 | folder | files | what it holds |
 |---|---|---|
-| `hp/` | 390 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/` | 391 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
 | `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
 | `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
 | `hp/data/multidouble/` | 1 | The driver's old numpy double-double helpers against multidouble's package: bitwise equal on random inputs (with signs, wide exponents, zeros and the edge of … |

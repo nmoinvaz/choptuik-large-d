@@ -36,6 +36,36 @@ jobs:
           set +e; python proof_status_lint.py --selftest; rc=$?; set -e
           test $rc -eq 1
 
+  csv_makers:
+    name: CSV makers
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Every tracked CSV has its file name in a tracked script or a row of data/csv_makers.csv, every row matches a tracked file,
+      # and every maker it names exists (#1319). It needs only the standard library and git.
+      - name: Every CSV names its maker
+        run: python check_csv_makers.py
+
+      # Each control must exit 1: an unknown mutation name exits 2, so a typo cannot pass for a failing control. plant adds a CSV
+      # that nothing names, stale a registry row that matches nothing, gone a row whose maker does not exist.
+      - name: Planted CSV, stale row and missing maker are reported
+        run: |
+          for m in plant stale gone; do
+            rc=0; python check_csv_makers.py --mutate=$m > /dev/null || rc=$?; test $rc -eq 1
+          done
+
   la_sites:
     name: la.py call sites
     runs-on: ubuntu-latest
