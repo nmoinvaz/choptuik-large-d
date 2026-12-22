@@ -199,10 +199,12 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   job's files copied in, and leave the live folder alone until the job ends (two runners lost a live log and an unpushed
   commit's files this way on 2026-11-10). Only this project's task output goes there: nothing from another project's
   directories, no credentials or personal files, no file over 90 MB; add to your own folder only, and never force-push.
-  Raw output is never committed to this repository. A script in main that reads raw output takes its directory as an
-  argument, and a documented command that needs one states the clone step. The old `raw/<name>` branches were moved into
-  folders of the same name on 2026-10-27 with their commits, so a citation "raw/T76 84517a1" means folder `T76/`, at
-  commit `84517a1` of the raw-data repository; its INDEX.md lists every folder. Its history was made linear on
+  Raw output is never committed to this repository: `python3 raw_type_files.py check` (Lint workflow) fails on a tracked
+  npz, log or jsonl file that `data/raw_type_allow.csv` does not list, and the list holds only files added before
+  2026-10-27 and the few that CI or a certificate reads. A script in main that reads raw output takes its directory as
+  an argument, and a documented command that needs one states the clone step. The old `raw/<name>` branches were moved
+  into folders of the same name on 2026-10-27 with their commits, so a citation "raw/T76 84517a1" means folder `T76/`,
+  at commit `84517a1` of the raw-data repository; its INDEX.md lists every folder. Its history was made linear on
   2026-11-10, which changed every hash, so a raw hash cited before then (in an issue, a comment or an older commit) is
   found in its HASH_MAP.csv. The long-running writers (`hp/scan_hp.py`, `hp/lowD_highM.py` with `--states`,
   `hp/gamma_batch.py`, `hp/modecount_test_zeros.py`, `hp/modecount_test_axis.py`, `hp/relayout.py`, `hp/scan_qd.py`,

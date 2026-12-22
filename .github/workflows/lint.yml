@@ -364,7 +364,7 @@ jobs:
           grep -q "text missing.*3.2217019446" "$RUNNER_TEMP/planted_readme.out"
 
   text:
-    name: Proof table, README bars, doc index, prose width, import precision
+    name: Proof table, README bars, doc index, raw-type files, prose width, import precision
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -403,6 +403,16 @@ jobs:
           python make_doc_index.py check
           for m in note folder title; do
             rc=0; python make_doc_index.py check --mutate=$m > /dev/null || rc=$?; test $rc -eq 1
+          done
+
+      # No npz, log or jsonl file is tracked unless data/raw_type_allow.csv lists it with its class, reader and reason
+      # (#1318), and every listed file is still tracked. It needs only the standard library and git. Each --mutate plants one
+      # violation in memory (a new file, a gone file) and the check must exit 1 on it.
+      - name: Raw-type files are on the allowlist
+        run: |
+          python raw_type_files.py check
+          for m in new gone; do
+            rc=0; python raw_type_files.py check --mutate=$m > /dev/null || rc=$?; test $rc -eq 1
           done
 
       - name: No note gains prose lines over 120 characters
