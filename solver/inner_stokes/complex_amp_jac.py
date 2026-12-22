@@ -11,6 +11,8 @@ lateral rays, both arcs and the demixing. The start radius, the series length an
     python3 complex_amp_jac.py rho RAWDIR                     the Jacobian and rho at the stall points of the records
     python3 complex_amp_jac.py walk RAWDIR OUT                continue each stalled path with the exact Jacobian
     python3 complex_amp_jac.py loop ...                       branch-point loops (see the subcommand)
+    python3 complex_amp_jac.py arcs WALK.jsonl:K [...]        the root of accepted record K against the arc's radius: exit 1 unless
+                                                             0.6 to 0.9 r1 agree and r1 does not (--mutate=full asks r1 to agree too)
 Mutations (each drops one term of the variation; check must exit 1): dC (dC S in the variation of D'), dgrav (the variation of
 the gravity terms E, cE), demix (the variation of the de-mixing phase), norm (the variation of <F^2> in the normalization),
 series (the series start data's variation).
@@ -839,6 +841,34 @@ def fraction_scan(raw, out_csv, recs_idx=(108, 120, 132, 156)):
             f.write(",".join(str(v) for v in r) + "\n")
 
 
+def arc_step(a):
+    """(file, |x|, arc fraction, relative Newton step) at accepted record k of a walk's file, with the arc at frac r1"""
+    global ARC_FRAC
+    path, k, ARC_FRAC = a
+    q = [q for q in (json.loads(l) for l in open(path) if l.strip().endswith("}")) if q["stage"] != "fail"][k]
+    x, r1 = complex(*q["x"]), float(q["r1"])
+    p = np.array([complex(*q["u"][0]), complex(*q["u"][1])]) * np.sqrt(x)
+    F, J = jac_eval(np.sqrt(x), p[0], p[1], r1)
+    return os.path.basename(path), abs(x), ARC_FRAC, float(np.abs(np.linalg.solve(J, F) / p).max())
+
+
+def arcs(points, out_csv, procs=6, bar=1e-8):
+    """a root of one analytic family does not move with the arc; a singularity between two arcs moves it"""
+    from multiprocessing import Pool
+    jobs = [(s.rpartition(":")[0], int(s.rpartition(":")[2]), f) for s in points for f in (1.0, 0.9, 0.8, 0.7, 0.6)]
+    with Pool(procs) as pool:
+        rows = pool.map(arc_step, jobs, chunksize=1)
+    if not MUT:
+        with open(out_csv, "w") as f:
+            f.write("walk,abs_x,arc_fraction,rel_newton_step\n")
+            for r in rows:
+                f.write(",".join(map(str, r)) + "\n")
+    for r in rows:
+        print(f"{r[0]} |x| {r[1]:.4f} arc {r[2]:.1f} r1: relative Newton step {r[3]:.2e}")
+    top = 1.0 if "full" in MUT else 0.9
+    return all(s <= bar for _, _, f, s in rows if f <= top) and all(s > 1e-3 for _, _, f, s in rows if f == 1.0)
+
+
 if __name__ == "__main__":
     argv = sys.argv[1:]
     MUT = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
@@ -910,6 +940,8 @@ if __name__ == "__main__":
         fraction_scan(RAW, os.path.join(HERE, "data", "complex_amp_jac_fraction.csv"))
     elif pos[0] == "summary":
         summarize(pos[1], os.path.join(HERE, "data", "complex_amp_jac_walks.csv"), os.path.join(HERE, "data", "complex_amp_jac_loops.csv"))
+    elif pos[0] == "arcs":
+        sys.exit(0 if arcs(pos[1:], opt.get("csv", os.path.join(HERE, "data", "complex_amp_jac_arcs.csv")), int(opt.get("procs", 6))) else 1)
     elif pos[0] == "contour":
         contour_scan(RAW, os.path.join(HERE, "data", "complex_amp_jac_contour.csv"))
     elif pos[0] == "noise":
@@ -940,3 +972,5 @@ if __name__ == "__main__":
             f.write(",".join(keys) + "\n")
             for r in rows:
                 f.write(",".join(str(r[k]).replace(",", ";") for k in keys) + "\n")
+    else:
+        sys.exit(f"unknown command {pos[0]}")
