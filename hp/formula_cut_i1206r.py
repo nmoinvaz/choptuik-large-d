@@ -255,7 +255,7 @@ def pick_cell(out):
 
 
 def dec_D(r):
-    return Decimal(r.Ds)
+    return Decimal(r.Ds) if r.group == "direct" else Decimal(r.D)
 
 
 def rounded(cs, d, mode=ROUND_HALF_EVEN):
