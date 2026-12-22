@@ -5,37 +5,38 @@ the score of hp/gamma_cut_fit.py's posted predictions.
     gamma(D) = sum_{k=0}^{K} c_k T_k(2 zeta - 1),   zeta and u of hp/gamma_cut_fit.py,   gamma(infinity) = 1/2 imposed.
 
     cd hp && python3 gamma_cut_refit.py table --raw CLONE [--largeD FILE] [--verify]   data/gamma_cut_inputs.csv
-    cd hp && python3 gamma_cut_refit.py score [--mutate=swap]                          the posted predictions
-    cd hp && python3 gamma_cut_refit.py plants [--mutate=truth]                        planted truths (before any real fit)
-    cd hp && python3 gamma_cut_refit.py register                                       held-out predictions, no measured value read
-    cd hp && python3 gamma_cut_refit.py real [--mutate=row|limit]                      the refit, D = 3, the 1/n coefficients
-    cd hp && python3 gamma_cut_refit.py heldout [--mutate=shift]                       the registered predictions scored
-    cd hp && python3 gamma_cut_refit.py frontier                                       predictions below the lowest D, on the plants too
-    cd hp && python3 gamma_cut_refit.py frontier-score [--mutate=shift]                them against data/gamma_all.csv
-    cd hp && python3 gamma_cut_refit.py structure [--mutate=cut|agree]                       gamma against Delta: cut end, terms
-    cd hp && python3 gamma_cut_refit.py verify [--mutate=cell]                         every part recomputed against the CSV
-score, register, real, heldout and structure each write their rows of data/gamma_cut_refit.csv (column part). Each exits 1 when
-one of its rules fails, and each --mutate must make it exit 1. The fits are weighted least squares by the normal equations at
-640 bits (python-flint, midpoints), as hp/formula_cut_refit.py.
+    cd hp && python3 gamma_cut_refit.py score [--mutate=swap]             the posted predictions
+    cd hp && python3 gamma_cut_refit.py plants [--mutate=truth]           planted truths (run before any real fit)
+    cd hp && python3 gamma_cut_refit.py register                          held-out predictions, no measured value read
+    cd hp && python3 gamma_cut_refit.py heldout [--mutate=shift]          the registered predictions scored
+    cd hp && python3 gamma_cut_refit.py real [--mutate=row|limit]         the refit, D = 3, the 1/n coefficients
+    cd hp && python3 gamma_cut_refit.py structure [--mutate=cut|agree]    gamma against Delta: cut end, terms
+    cd hp && python3 gamma_cut_refit.py frontier                          predictions below the lowest D, on the plants too
+    cd hp && python3 gamma_cut_refit.py frontier-score [--mutate=shift]   them against data/gamma_all.csv
+    cd hp && python3 gamma_cut_refit.py verify [--mutate=cell]            every part recomputed against the CSV (5 min)
+Each command but table and verify writes its rows of data/gamma_cut_refit.csv (column part). Each exits 1 when one of its
+rules fails, and each --mutate must make it exit 1. The fits are weighted least squares by the normal equations at 640 bits
+(python-flint, midpoints), as hp/formula_cut_refit.py. frontier-score runs again when the reading at D 3.00696875 is in.
 
-Data. One row per D, the one of smallest sigma: data/gamma_all.csv, #1203's grid (raw I1203-mm5/grid/grid_gamma.csv, tau-mapped
-grid at M' 128) and the values at D 250 to 2000 (raw I1207-mac/gamma_largeD.jsonl). sigma is a stated size of the row's error,
-not a bound:
+Data. One row per D, the one of smallest sigma: data/gamma_all.csv at main ad96b298, #1203's grid (raw
+I1203-mm5/grid/grid_gamma.csv, tau-mapped grid at M' 128) and the values at D 250 to 2000 (raw I1207-mac/gamma_largeD.jsonl).
+sigma is a stated size of the row's error, not a bound:
   own         |gamma(M) - gamma(next lower M)| where the row has it, at least 1e-12
-  tilted      one M only: the M 320 to 384 changes measured at seven D, interpolated log-linearly in D
+  tilted      one M only: the M 320 to 384 changes measured at six D, interpolated log-linearly in D
   stretched   one M' only: 2e-9 (the measured M' 256 to 320 changes are 1.3e-9 to 1.7e-9)
-  M48         one M, D 4.25 to 8.2: ten times Delta's change from M 48 to 64 at that D (measured pairs put gamma's change at 0.4
-              to 10 times Delta's), at least 1e-14
+  M48         one M, D 4.25 to 8.2: ten times Delta's change from M 48 to 64 at that D (measured pairs put gamma's change
+              at 0.4 to 10 times Delta's), at least 1e-14
   M96         D 3.6: 1e-8 (the neighbours' changes are 3.8e-9 and 8.4e-8)
   dd          D 8.25 to 61: 3e-15 below D 56.5 and 6e-14 above, the rows' scatter about a joint fit in 1/n
   floor       D 250 up: 1e-20, the scatter of the values about their own series in 1/n. A floor, not their error
-D is read as the double of its string (the solves' D); at sigma >= 3e-15 the reading does not matter, and D 250 up are integers.
+D is read as the double of its string (the solves' D); at sigma >= 3e-15 the reading does not matter, and D 250 up are
+integers.
 
-Fit choices: n_s in {-14, -16, -18.2, -22} x sigma in {A, B} x K in {K* - 1, K*, K* + 1}. A is the sigma above; B is A floored
-at 1e-10, which stops the large-D rows from setting the low-D fit. K* is the K in 6..44 of smallest leave-one-out rms of
-r / sigma (from the hat matrix, exact for a linear fit). The value is the median of the 24 fits, +- half their range: a spread
-over fit choices, not an error bar. n_s -9 and -11 are not used: the ratios of the large-D rows' own 1/n coefficients, seen
-before this was written, already exceed 15.
+Fit choices: n_s in {-14, -16, -18.2, -22} x sigma in {A, B} x K in {K* - 1, K*, K* + 1}. A is the sigma above; B is A
+floored at 1e-10, which stops the large-D rows from setting the low-D fit. K* is the K in 6..44 of smallest leave-one-out rms
+of r / sigma (from the hat matrix, exact for a linear fit). The value is the median of the 24 fits, +- half their range: a
+spread over fit choices, not an error bar. n_s -9 and -11 are not used: the ratios of the large-D rows' own 1/n coefficients,
+seen before this was written, already exceed 15.
 
 Rules, written before any fit of this script to real data:
   PLANTS  Four truths sampled at the rows' D with gaussian noise of sigma A:
@@ -46,33 +47,34 @@ Rules, written before any fit of this script to real data:
           (a) interior: at each target inside the data's range and for lambda_1 and lambda_2, the recovered value lies within
               the plant run's own half range (floored at 1e-9, for the coefficients at 1e-6) or within 3 times the largest
               sigma of the two rows around the target. A plant that fails stops the refit from being quoted there.
-          (b) D = 3: gamma(3) is quoted as determined only if all four plants recover it within their half range (floored at 1e-9).
-              Otherwise the real run's value is a spread over fit choices and nothing more.
-  CUT     --mutate=truth compares T3's recovered values with T4's truth: (a) must fail.
-  REAL    max |r| / sigma of the median fit at most 3.5. --mutate=row moves the D 3.7 row by 20 sigma and --mutate=limit imposes
-          gamma(infinity) = 0.5 + 1e-6: each must exceed 3.5.
-  COEFFICIENTS  lambda = 1/gamma = 2 + l1/n + l2/n^2 + ...: "reproduced" when the refit's median lies within its half range (at least
-          1e-6) of the value from the large-D rows' own series, and the held-out run without the rows of D >= 250 is scored the same way.
-  HELD OUT  Fits of the rows with D >= 3.02 predict gamma at the eight D of LOWEST; `register` writes them without reading a measured
-          value, and `heldout` scores them. The form extrapolates below its fitted range only if all eight are within the half range
-          and every half range is at most 0.01. Forecast (2026-12-22): it does not, more than half of the eight miss. The same
-          run on the four plants says what a hit or a miss means.
-  FRONTIER  Written 2026-12-22 03:14 UTC, before main past ad96b298 was fetched (its gamma tables are this table's sources). The 24
-          fits of all rows predict gamma at D 3.00703125 and 3.00696875, below the lowest row, 3.00759375. Inside when the miss is at most
-          the half range; since the reading's own error is about 2e-9, a miss of at most 3 times that is "inside the reading's
-          error" when the half range is smaller. Forecast: both inside. The same two D on the four plants say how often a truth of each
-          kind passes.
-  STRUCTURE  (cut end) the same reading for gamma, lambda and Delta at the same D with the same sigma: a series in 1/n on D >= 24, the
-          ratios r_k = a_k / a_(k-1) of its readable orders, a line in 1/k over their upper half, its intercept n_s. Plants
-          sqrt(1 - n_s/n) with n_s -13, -18.2 and -24, 40 noise draws each. "Same cut end" if gamma's reading minus Delta's is smaller than
-          half the distance between neighbouring plants' readings; --mutate=cut replaces gamma by the -13 plant and must fail.
-          Amendment A1 (2026-12-22, after a first run on the real rows read Delta at -26.4): an order is readable only if it agrees
-          between the fits K and K + 1 to 1% and its formal standard error is at most 1% of it. Without the second condition the rule
-          took orders whose error exceeds 100%, since two over-long neighbouring fits carry the same noise (--mutate=agree is that
-          first rule: Delta's reading must then miss #1205's -18.0 by more than half the plants' distance, and the run exits 1).
-          (terms) the smallest K whose fit has max |r| / sigma <= 3.5, for gamma and for Delta at the same D >= 3.044375, sigma and
-          n_s. "Same count" if the two differ by at most 2. Post hoc: Delta again with sigma times the ratio of the two curves' ranges
-          over those D, and gamma on all its D.
+          (b) D = 3: gamma(3) is quoted as determined only if all four plants recover it within their half range (floored at
+              1e-9). Otherwise the real run's value is a spread over fit choices and nothing more.
+          --mutate=truth compares T3's recovered values with T4's truth: (a) must fail.
+  REAL    max |r| / sigma of the median fit at most 3.5. --mutate=row moves the D 3.7 row by 20 sigma and --mutate=limit
+          imposes gamma(infinity) = 0.5 + 1e-6: each must exceed 3.5.
+  COEFFICIENTS  lambda = 1/gamma = 2 + l1/n + l2/n^2 + ...: "reproduced" when the refit's median lies within its half range
+          (at least 1e-6) of the value from the large-D rows' own series. The run without those rows is scored too.
+  HELD OUT  Fits of the rows with D >= 3.02 predict gamma at the eight D of LOWEST; `register` writes them without reading a
+          measured value, and `heldout` scores them. The form extrapolates below its fitted range only if all eight are within
+          the half range and every half range is at most 0.01. Forecast (2026-12-22): it does not, more than half of the eight
+          miss. The same run on the four plants says what a hit or a miss means.
+  FRONTIER  Written 2026-12-22 03:14 UTC, before main past ad96b298 was fetched. The 24 fits of all rows predict gamma at D
+          3.00703125 and 3.00696875, below the lowest row, 3.00759375. Inside when the miss is at most the half range; since
+          the reading's own error is about 2e-9, a miss of at most 3 times that is "inside the reading's error" when the half
+          range is smaller. Forecast: both inside. The same two D on the four plants say how often a truth of each kind passes.
+  STRUCTURE  (cut end) the same reading for gamma, lambda and Delta at the same D with the same sigma: a series in 1/n on
+          D >= 24, the ratios r_k = a_k / a_(k-1) of its readable orders, a line in 1/k over their upper half, its intercept
+          n_s (the ratio method, C. Domb and M. F. Sykes, Proc. R. Soc. Lond. A 240, 214 (1957)). Plants sqrt(1 - n_s/n) with
+          n_s -13, -18.2 and -24, 40 noise draws each. "Same cut end" if gamma's reading minus Delta's is smaller than half
+          the distance between neighbouring plants' readings; --mutate=cut replaces gamma by the -13 plant and must fail.
+          Amendment A1 (2026-12-22, after a first run on the real rows read Delta at -26.4): an order is readable only if it
+          agrees between the fits K and K + 1 to 1% and its formal standard error is at most 1% of it. Without the second
+          condition the rule took orders whose error exceeds 100%, since two over-long neighbouring fits carry the same noise
+          (--mutate=agree is that first rule: Delta's reading must then miss #1205's -18.0 by more than half the plants'
+          distance, and the run exits 1).
+          (terms) the smallest K whose fit has max |r| / sigma <= 3.5, for gamma and for Delta at the same D >= 3.044375,
+          sigma and n_s. "Same count" if the two differ by at most 2. Post hoc: Delta again with sigma times the ratio of the
+          two curves' ranges over those D, and gamma on all its D.
 """
 import ast
 import csv
@@ -100,6 +102,7 @@ MODES = ("A", "B")
 KS = range(6, 45)
 FLOOR_B = 1e-10
 MAXR = 3.5
+DATA_REV = "ad96b298"                                    # main, before the reading at D 3.00703125
 GRID = "I1203-mm5/grid/grid_gamma.csv"
 GRID_REV = "3cd85afb0"
 LARGE = "I1207-mac/gamma_largeD.jsonl"
@@ -124,14 +127,15 @@ def git_show(repo, rev, path):
     return subprocess.run(["git", "-C", repo, "show", f"{rev}:{path}"], capture_output=True, text=True, check=True).stdout
 
 
-def rows_of(name):
-    return list(csv.DictReader(ln for ln in open(os.path.join(HERE, "data", name)) if not ln.startswith("#")))
+def rows_of(name, rev=None):
+    text = git_show(HERE, rev, f"hp/data/{name}") if rev else open(os.path.join(HERE, "data", name)).read()
+    return list(csv.DictReader(ln for ln in text.splitlines() if not ln.startswith("#")))
 
 
 def tilted_law():
     """sigma of a one-M tilted row: the measured |gamma(384) - gamma(320)|, log-linear in D, continued at its ends"""
     pts = sorted((float(r["D"]), math.log(abs(float(r["gamma_change_from_lower_M"]))))
-                 for r in rows_of("gamma_tilted_lowD.csv") if r["gamma_change_from_lower_M"])
+                 for r in rows_of("gamma_tilted_lowD.csv", DATA_REV) if r["gamma_change_from_lower_M"])
 
     def law(D):
         i = max(0, min(len(pts) - 2, sum(p[0] <= D for p in pts) - 1))
@@ -142,7 +146,7 @@ def tilted_law():
 
 def make_table(raw, large):
     law = tilted_law()
-    low = rows_of("delta_dd_lowD.csv")
+    low = rows_of("delta_dd_lowD.csv", DATA_REV)
     d48 = {}
     for r in low:
         d48.setdefault(float(r["D"]), {})[int(r["M"])] = (float(r["Delta_hi"]), float(r["Delta_lo"] or 0))
@@ -150,7 +154,7 @@ def make_table(raw, large):
 
     def put(D, M, g, sigma, rule, kind, source):
         cand.append(dict(D=D, M=M, gamma=g, sigma=f"{sigma:.2e}", sigma_rule=rule, kind=kind, source=source))
-    for r in rows_of("gamma_all.csv"):
+    for r in rows_of("gamma_all.csv", DATA_REV):
         D, own = float(r["D"]), None
         if "gamma dM:cross-check" in r["err_terms"]:
             own = float(r["err_terms"].split("gamma dM:cross-check:")[1].split(";")[0])
@@ -181,7 +185,7 @@ def make_table(raw, large):
         D = round(float(c["D"]), 9)
         if D not in best or float(c["sigma"]) < float(best[D]["sigma"]):
             best[D] = c
-    delta = {round(float(r["D"]), 9): r["Delta"] for r in rows_of("delta_all.csv")}
+    delta = {round(float(r["D"]), 9): r["Delta"] for r in rows_of("delta_all.csv", DATA_REV)}
     out = []
     for D in sorted(best):
         out.append({**best[D], "Delta": delta.get(D, "") if D >= 3.044 else ""})
@@ -396,7 +400,7 @@ def g10(x, n=12):
 
 def write(part, new):
     old = list(csv.DictReader(open(OUT))) if os.path.exists(OUT) else []
-    order = ["score", "register", "heldout", "real", "coefficients", "structure", "frontier", "frontier-score"]
+    order = ["score", "plants", "register", "heldout", "real", "coefficients", "structure", "frontier", "frontier-score"]
     keep = [r for r in old if r["part"] not in {n["part"] for n in new} and r["part"] != part] + new
     keep.sort(key=lambda r: order.index(r["part"]))
     with open(OUT, "w", newline="") as f:
@@ -406,11 +410,12 @@ def write(part, new):
     print(f"wrote {len(new)} rows of {OUT}")
 
 
-def rec(part, item, value, half, reference=None, verdict="", note=""):
+def rec(part, item, value, half, reference=None, verdict="", note="", digits=12):
     """value: an arb, or a decimal string kept as it is written"""
     miss = None if reference is None else arb(value) - reference
     h = float(half)
-    return dict(part=part, item=item, value=g10(value), half=f"{h:.2e}", reference="" if reference is None else g10(reference),
+    return dict(part=part, item=item, value=g10(value, digits), half=f"{h:.2e}",
+                reference="" if reference is None else g10(reference, digits),
                 miss="" if miss is None else f"{float(miss):.2e}", miss_over_half="" if miss is None else f"{float(miss) / h:.3g}",
                 verdict=verdict, note=note)
 
@@ -470,7 +475,7 @@ def cmd_plants():
     rows = load()
     rng = random.Random(1207)
     T = truths()
-    ok, d3 = True, []
+    ok, d3, out = True, [], []
     names = list(T)
     for name in names:
         at, co = T[name]
@@ -496,6 +501,8 @@ def cmd_plants():
             lines.append(f"{t}: off {e:.1e}, half {h:.1e}{'' if good is None else ' ok' if good else ' FAIL'}")
         e3, h3 = abs(float(p['3.0'][0] - tr['3.0'])), max(float(p['3.0'][1]), 1e-9)
         d3.append(e3 <= h3)
+        short = name.split()[0]
+        out.append(rec("plants", f"{short} gamma(3.0)", p["3.0"][0], h3, tr["3.0"], "recovered" if d3[-1] else "NOT recovered", name[3:]))
         ok &= not bad
         print(f"{name}: interior {'PASS' if not bad else 'FAIL at ' + ', '.join(bad)}; gamma(3) truth {g10(tr['3.0'], 6)}, recovered "
               f"{g10(p['3.0'][0], 6)} +- {h3:.1e}: {'inside' if d3[-1] else 'outside'}")
@@ -505,10 +512,14 @@ def cmd_plants():
         if low:
             q = predict(choices(low), LOWEST)
             hits = [abs(float(q[t][0] - tr_)) <= float(q[t][1]) for t in LOWEST for tr_ in [at(t)]]
+            w = max(LOWEST, key=lambda t: abs(float(q[t][0] - at(t))))
+            out.append(rec("plants", f"{short} gamma({w}), held out", *q[w], at(w), f"{sum(hits)} of 8 inside",
+                           "the largest miss of the fit without the rows below 3.02; " + ("interior rule passes" if not bad else "interior rule FAILS")))
             print("    held out below 3.02:", "; ".join(f"{t}: off {abs(float(q[t][0] - at(t))):.1e}, half {float(q[t][1]):.1e}" for t in LOWEST),
                   f"-> {sum(hits)} of 8 inside")
     print(f"(a) interior: {'PASS' if ok else 'FAIL'}; (b) gamma(3) recovered by {sum(d3)} of {len(d3)} plants: "
           f"{'determined' if all(d3) else 'NOT determined by such data'}")
+    finish("plants", out)
     return ok
 
 
@@ -573,11 +584,11 @@ def cmd_frontier():
     rows = load()
     p = predict(choices(rows), FRONTIER)
     out = [rec("frontier", f"gamma({t})", *p[t], note=f"predicted from all {len(rows)} rows, the lowest at D {rows[0].D}") for t in FRONTIER]
-    if VERIFYING is None and MUT is None:
-        rng = random.Random(1207)
-        for name, (at, _co) in truths().items():
-            q = predict(choices(planted_rows(rows, at, rng)), FRONTIER)
-            print(f"  {name}:", "; ".join(f"{t}: off {float(q[t][0] - at(t)):.2e}, half {float(q[t][1]):.2e}" for t in FRONTIER))
+    rng = random.Random(1207)
+    for name, (at, _co) in truths().items():
+        q = predict(choices(planted_rows(rows, at, rng)), FRONTIER)
+        out += [rec("frontier", f"{name.split()[0]} gamma({t})", *q[t], at(t), "inside" if abs(float(q[t][0] - at(t))) <= float(q[t][1])
+                    else "outside", name[3:] + ", all rows planted") for t in FRONTIER]
     for r in out:
         print(f"  {r['item']:18s} {r['value']:>16s} +- {r['half']}  {r['note']}")
     finish("frontier", out)
@@ -585,7 +596,7 @@ def cmd_frontier():
 
 
 def cmd_frontier_score():
-    reg = [r for r in csv.DictReader(open(OUT)) if r["part"] == "frontier"]
+    reg = [r for r in csv.DictReader(open(OUT)) if r["part"] == "frontier" and r["item"].startswith("gamma")]
     out, ok = [], True
     for r in reg:
         D = r["item"][6:-1]
@@ -625,9 +636,9 @@ def cmd_real():
         good = abs(float(v - big[key][0])) <= max(float(h), 1e-6)
         ok &= good
         out.append(rec("coefficients", name, v, h, big[key][0], "reproduced" if good else "not reproduced",
-                       f"reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is {float(big[key][1]):.1e})"))
+                       f"reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is {float(big[key][1]):.1e})", 15))
     v, h = big["limit"]
-    out.append(rec("coefficients", "lambda_infinity, free", v, h, arb(2), "", "8 powers of 1/n on the D >= 250 rows; half: the change from 7 powers"))
+    out.append(rec("coefficients", "lambda_infinity, free", v, h, arb(2), "", "8 powers of 1/n on the D >= 250 rows; half: the change from 7 powers", 18))
     for s in NSS:
         x = [c for c in ch if c[0] == s]
         out.append(rec("real", f"gamma(3.0), n_s {s}", *median_half([ev(c[3], "3.0", ns_of(s)).mid() for c in x]), note=f"K {[c[2] for c in x]}"))
@@ -684,7 +695,7 @@ def cmd_structure():
     out = []
 
     def plant(s, noise):
-        x = arb(s)                                             # its readings are (n_s, orders)
+        x = arb(s)
         return [((arb(r.d) - 2), ((1 - x / (arb(r.d) - 2)).sqrt() / 2 + arb(rng.gauss(0, 1) * noise) * arb(r.sigma)).mid(), r.sigma) for r in far]
     bands = {}
     for s in ("-13", "-18.2", "-24"):
@@ -729,7 +740,7 @@ def cmd_verify():
     global VERIFYING
     stored = list(csv.DictReader(open(OUT)))
     VERIFYING = []
-    for f in (cmd_score, cmd_register, cmd_heldout, cmd_real, cmd_structure, cmd_frontier, cmd_frontier_score):
+    for f in (cmd_score, cmd_plants, cmd_register, cmd_heldout, cmd_real, cmd_structure, cmd_frontier, cmd_frontier_score):
         f()
     new = [{k: str(v) for k, v in r.items()} for r in VERIFYING]
     VERIFYING = None
