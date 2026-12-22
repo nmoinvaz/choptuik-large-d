@@ -11,13 +11,14 @@ r_m = t_{m+1}/t_m, t_1 = r_0, tau = 2 + t_1, X_m = sup_l |x_{m,l}| / t_l.
            G_k = tau gamma_k + c_S tau sum_{k1 even, 2 <= k1 <= k-2} G_{k1} gamma_{k-k1},
            c_S = sup_{i >= 2} (sum_{a=1}^{i-1} t_{a-1} t_{i-1-a} / a) / t_{i-1}.
            (sum over the ordered odd pairs k1 + k2 = k.)
-  B8s      |Ss_{m,l}| <= vs_m t_l and |s_{m,l}| <= (2l + 1 + m w) Y_m t_l, Y_m = X_m + vs_m, Y_1 = 1, vs_1 = 0,
-           vs_m = sum_{k even <= m-1} Y_{m-k} [gamma_k (2 + W/r_1) + G_k (B_a + W B_b)], W = (m - k) w,
-           B_a = sup_{l >= 2} sum_{i=2}^l t_{i-1} t_{l-i} (2(l-i) + 1) / (i t_l), B_b = the same without the factor.
+  B8s      |Ss_{m,l}| <= vs_m t_l and |s_{m,l}| <= (2l + 1 + m w) X_m t_l + vs_m t_l, vs_1 = 0,
+           vs_m = sum_{k even <= m-1} { X_{m'} [gamma_k (2 + W/r_1) + G_k (B_a + W B_b)] + vs_{m'} [gamma_k / r_1 + G_k B_b] },
+           m' = m - k, W = m' w, B_a = sup_{l >= 2} sum_{i=2}^l t_{i-1} t_{l-i} (2(l-i) + 1) / (i t_l), B_b = the same without
+           the factor (2(l-i) + 1).
   B9       for j >= j0 = max(kappa nu, J0), the rest of Delta R_j / K_nu (every term of Ss_j and Sd_{j+1} but the i = 1 ones)
            obeys |rest_j| <= |rho_{j+1}| Lam_nu / j^2 <= C^rest_nu / j^2, where rho = T^1 / T^nu,
-           Lam_nu = sum_{k even <= nu-1} G_k [cbar Theta_s Y_{nu-k} + Theta_d X_{nu-k}], cbar = 1/2 + w / (4 kappa),
-           Theta_s = sup_{j >= J0} (j^2 U_j + (w/kappa) j^3 V'_j), Theta_d = sup_{j >= J0} j^2 V_j,
+           Lam_nu = sum_{k even <= nu-1} G_k [cbar (Theta_s X_m + Theta_v vs_m) + Theta_d X_m], m = nu - k, cbar = 1/2 + w / (4 kappa),
+           Theta_s = sup_{j >= J0} (j^2 U_j + (w/kappa) j^3 V'_j), Theta_v = sup_{j >= J0} j^2 V'_j, Theta_d = sup_{j >= J0} j^2 V_j,
            U_j = sum_{i=2}^j t_{i-1} t_{j-i} (2(j-i) + 1) / (i t_{j+1}), V'_j = the same without (2(j-i) + 1),
            V_j = sum_{i=2}^{j+1} t_{i-1} t_{j+1-i} / (i t_{j+1}),
            C^rest_nu = rho-bar_nu Lam_nu, rho-bar_nu = |rho^1_{j0}| (B2(i): |rho_j| decreases).
@@ -37,15 +38,15 @@ MODES
 RULES (fixed before the K = 11 run; the stored X_m, nothing else of this script's output, had been seen)
  1. B8 (gating): for every nu = 3..K, every even k <= nu - 1 and i = 1..J: |g_i| <= G_k t_{i-1} / i, and |g_1| <= gamma_k.
     A violation is |actual| > bound (1 + 1e-30) + 8 (radius of the ball). The worst ratio actual/bound is printed.
- 2. B8s (gating): for every odd m <= K - 2 and l = 0..J: |Ss_{m,l}| <= vs_m t_l and |s_{m,l}| <= (2l + 1 + m w) Y_m t_l. Ss is the
+ 2. B8s (gating): for every odd m <= K - 2 and l = 0..J: |Ss_{m,l}| <= vs_m t_l and |s_{m,l}| <= (2l + 1 + m w) X_m t_l + vs_m t_l. Ss is the
     table's (2l + 1 + i m w) x_{m,l} - s_{m,l}, the defining identity of s.
  3. B9 (gating): for every nu = 3..K and j0 <= j <= J - 1: |rest_j| <= C^rest_nu / j^2, with rest_j formed from the tables
     (lapses with g_0 = g_1 = 0, convolved with s_m and x_m, over T^nu_{j+1}). Also against the version without rho-bar
-    (|rest_j| <= Lam_nu / j^2) and the table-Sigma version (Y replaced by Sigma_m = sup_l |s_{m,l}| / ((2l + 1 + m w) t_l)).
+    (|rest_j| <= Lam_nu / j^2) and the table-Sigma version (the s-bound replaced by (2l + 1 + m w) Sigma_m t_l, Sigma_m = sup_l |s_{m,l}| / ((2l + 1 + m w) t_l), vs dropped).
  4. Constants (gating): Lemma C for n <= 3000 in arb; grouped >= exact for every 10 <= j <= 400 and every sum; the leading limits
     j^2 U_j -> t_1, j^3 V'_j -> t_1 / 2 + 1, j^2 V_j -> t_1 / 2 + 1 (the i = 2 term and the far end i = j, j + 1) within 50 / j at j = 2*10^4; r_m increasing for 1 <= m <= 200.
  5. Growth (a reading, not a gate): s = least-squares slope of ln C^rest_nu on nu over the tuned nu = 3..K, c = e^s, against
-    the e^{0.736} of the route (section 11). Three versions: with rho-bar and a-priori Y; without rho-bar and a-priori Y;
+    the e^{0.736} of the route (section 11). Three versions: with rho-bar and the a-priori vs; without rho-bar and the a-priori vs;
     with rho-bar and the table Sigma. True sup of j^2 |DR_j / K_nu| over [J/2, J) is printed beside (total of route3_tuned).
  6. Controls (each must exit 1): --mutate=plant (3 x the B9 bound added at five j per nu), Gsmall (G_k / 100), thsmall (Theta / 100),
     gam (gamma_k / 2), tau2 (tau = 2 in G and in Lemma C), group (the interior term dropped from the grouped bound),
@@ -178,6 +179,9 @@ class Consts:
             ex.append(j * j * self.S(j, j + 1, "a") + (w / kappa) * j * j * j * self.S(j, j + 1, "b"))
         gs = self.sup_grouped(lambda x: self.grouped("a", 0, 1, 2, x) + (w / kappa) * self.grouped("b", 0, 1, 3, x))
         out["Theta_s"] = maxub([e.upper() for e in ex] + [gs])
+        ex = [j * j * self.S(j, j + 1, "b") for j in range(J0_, L0_ + 1)]
+        gv = self.sup_grouped(lambda x: self.grouped("b", 0, 1, 2, x))
+        out["Theta_v"] = maxub([e.upper() for e in ex] + [gv])
         ex = [j * j * self.S(j + 1, j + 1, "b") for j in range(J0_, L0_ + 1)]
         gd = self.sup_grouped(lambda x: self.grouped("b", 1, 1, 2, x))
         out["Theta_d"] = maxub([e.upper() for e in ex] + [gd])
@@ -241,7 +245,7 @@ class Consts:
 
 def show(C, c):
     print("constants (upper ends, 128-bit arb; w = 2 pi / 1.64389375):")
-    for k in ("t1", "tau", "r1", "cbar", "c_S", "B_a", "B_b", "Theta_s", "Theta_d"):
+    for k in ("t1", "tau", "r1", "cbar", "c_S", "B_a", "B_b", "Theta_s", "Theta_v", "Theta_d"):
         print(f"  {k:8s} = {mp.nstr(arbs(c[k]) if k != 'w' else 0, 8)}")
 
 
@@ -262,27 +266,27 @@ def make_G(X, c, ks):
     return gam, G
 
 
-def make_Y(X, gam, G, c, ms):
-    """vs_m, Y_m (B8s) for odd m in ms"""
+def make_vs(X, gam, G, c, ms):
+    """vs_m (B8s) for odd m in ms"""
     w = c["w"]
-    Y, vs = {1: mp.mpf(X[1])}, {1: mp.mpf(0)}
+    vs = {1: mp.mpf(0)}
     for m in ms:
         if m == 1:
             continue
         v = mp.mpf(0)
         for k in range(2, m, 2):
-            W = (m - k) * w
-            v += Y[m - k] * (gam[k] * (2 + W / c["r1"]) + G[k] * (c["B_a"] + W * c["B_b"]))
+            mp_ = m - k
+            W = mp_ * w
+            v += X[mp_] * (gam[k] * (2 + W / c["r1"]) + G[k] * (c["B_a"] + W * c["B_b"])) + vs[mp_] * (gam[k] / c["r1"] + G[k] * c["B_b"])
         vs[m] = v
-        Y[m] = X[m] + v
-    return Y, vs
+    return vs
 
 
-def lam_nu(nu, X, Y, G, c):
-    th_s, th_d = c["Theta_s"], c["Theta_d"]
+def lam_nu(nu, X, vs, G, c):
+    th_s, th_v, th_d = c["Theta_s"], c["Theta_v"], c["Theta_d"]
     if MUT == "thsmall":
-        th_s, th_d = th_s / 100, th_d / 100
-    return sum(G[k] * (c["cbar"] * th_s * Y[nu - k] + th_d * X[nu - k]) for k in range(2, nu, 2))
+        th_s, th_v, th_d = th_s / 100, th_v / 100, th_d / 100
+    return sum(G[k] * (c["cbar"] * (th_s * X[nu - k] + th_v * vs[nu - k]) + th_d * X[nu - k]) for k in range(2, nu, 2))
 
 
 # ---------------------------------------------------------------------- --consts, --symbolic
@@ -340,6 +344,7 @@ def run_tables(K, J, out):
     import route3_tuned as RT
     AF = RT.AF
     t0 = time.time()
+    mp.mp.dps = 60
     Cn = Consts()
     c_arb = Cn.consts()
     c = {k: (arbs(v) if k != "w" else mp.mpf(0)) for k, v in c_arb.items() if k != "w"}
@@ -372,7 +377,7 @@ def run_tables(K, J, out):
     ok = True
     ks = list(range(2, K, 2))
     gam, G = make_G(X, c, ks)
-    Y, vs = make_Y(X, gam, G, c, list(range(1, K - 1, 2)))
+    vs = make_vs(X, gam, G, c, list(range(1, K - 1, 2)))
     # ---- rule 1: B8
     print("\nB8 (rule 1): worst actual/bound over i = 1..J")
     print("| k | gamma_k | G_k | worst |g_1|/gamma_k | worst |g_i| i / (G_k t_{i-1}) (at i) |\n|---|---|---|---|---|")
@@ -392,7 +397,7 @@ def run_tables(K, J, out):
     ok &= b8
     # ---- rule 2: B8s
     print("\nB8s (rule 2): worst actual/bound over l = 0..J")
-    print("| m | vs_m | Y_m | worst \\|Ss\\|/(vs_m t_l) | worst \\|s\\|/((2l+1+m w) Y_m t_l) | true max \\|Ss\\|/t_l |\n|---|---|---|---|---|---|")
+    print("| m | vs_m | worst \\|Ss\\|/(vs_m t_l) | worst \\|s\\|/(((2l+1+m w) X_m + vs_m) t_l) | true max \\|Ss\\|/t_l |\n|---|---|---|---|---|")
     b8s = True
     for m in X:
         wr1, wr2, wr3 = mp.mpf(0), mp.mpf(0), mp.mpf(0)
@@ -401,25 +406,25 @@ def run_tables(K, J, out):
             wr3 = max(wr3, abs(ssv) / tt[l])
             if m > 1:
                 wr1 = max(wr1, abs(ssv) / (vs[m] * tt[l]))
-            wr2 = max(wr2, abs(bi(st[m][l])) / ((2 * l + 1 + m * w) * Y[m] * tt[l]))
+            wr2 = max(wr2, abs(bi(st[m][l])) / (((2 * l + 1 + m * w) * X[m] + vs[m]) * tt[l]))
         viol = wr1 > 1 + mp.mpf("1e-30") or wr2 > 1 + mp.mpf("1e-30")
         b8s &= not viol
-        print(f"| {m} | {mp.nstr(vs[m], 5)} | {mp.nstr(Y[m], 5)} | {mp.nstr(wr1, 4) if m > 1 else '—'} | {mp.nstr(wr2, 4)} | {mp.nstr(wr3, 4)} |")
+        print(f"| {m} | {mp.nstr(vs[m], 5)} | {mp.nstr(wr1, 4) if m > 1 else '—'} | {mp.nstr(wr2, 4)} | {mp.nstr(wr3, 4)} |")
     print(f"B8s {'holds' if b8s else 'FAILS'}")
     ok &= b8s
     # ---- rule 3: B9, and the growth table
     print("\nB9 (rule 3) at the first tuned order (nu, nu)")
-    Yt = {m: Sg[m] for m in X}                                    # the table-Sigma version: s <= (2l + 1 + m w) Sigma_m t_l
+    vz = {m: mp.mpf(0) for m in X}
     rows, rec = [], {"K": K, "J": J, "X": {str(m): str(X[m]) for m in X}, "Sigma": {str(m): str(Sg[m]) for m in Sg}, "nu": {}}
-    print("| ν | j0 | ρ̄_ν | Λ_ν | C^rest (a priori Y, ρ̄) | C^rest (Σ table, ρ̄) | no ρ̄, a priori Y | worst actual/C^rest at j | worst actual/Λ | "
+    print("| ν | j0 | ρ̄_ν | Λ_ν | C^rest (a priori vs, ρ̄) | C^rest (Σ table, ρ̄) | no ρ̄, a priori vs | worst actual/C^rest at j | worst actual/Λ | "
           "true sup j²\\|ΔR/K\\|, j ≥ j0 | over [J/2, J) |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
     for nu in range(3, K + 1, 2):
         j0 = max(KAPPA * nu, J0)
         rb = arbs(Cn.ratio(nu, j0))
         ms = list(range(1, nu - 1, 2))
-        Lam = lam_nu(nu, X, Y, G, c)
-        Lam_t = lam_nu(nu, X, Yt, G, c)
+        Lam = lam_nu(nu, X, vs, G, c)
+        Lam_t = lam_nu(nu, Sg, vz, G, c) + sum(G[k] * c['Theta_d'] * (X[nu - k] - Sg[nu - k]) for k in range(2, nu, 2))
         Crest = rb * Lam
         Crest_t = rb * Lam_t
         T = RT.kummer(nu, A.w, J + 2)
@@ -462,10 +467,10 @@ def run_tables(K, J, out):
     # ---- rule 5: growth
     nus = [r[0] for r in rows]
     print("\ngrowth over the tuned nu (rule 5): s = slope of ln v on nu, c = e^s; the route affords e^0.736 = 2.09")
-    for name, idx in (("C^rest, a priori Y, with rho-bar", 1), ("C^rest, table Sigma, with rho-bar", 2), ("Lam (no rho-bar), a priori Y", 3)):
+    for name, idx in (("C^rest, a priori vs, with rho-bar", 1), ("C^rest, table Sigma, with rho-bar", 2), ("Lam (no rho-bar), a priori vs", 3)):
         vals = [(r[0], r[idx]) for r in rows]
         sl = slope(vals)
-        print(f"  {name}: values {', '.join(mp.nstr(v, 4) for _, v in vals)}; s = {sl:.4f}, c = {mp.e ** sl:.4f}")
+        print(f"  {name}: values {', '.join(mp.nstr(v, 4) for _, v in vals)}; s = {sl:.4f}, c = {float(mp.e ** sl):.4f}")
     if out:
         json.dump(rec, open(out, "w"))
     return ok
@@ -497,7 +502,7 @@ def run_growth(path):
         X[m] = THETA_X ** (m - 1)
     ks = list(range(2, NU, 2))
     gam, G = make_G(X, c, ks)
-    Y, vs = make_Y(X, gam, G, c, list(range(1, NU - 1, 2)))
+    vs = make_vs(X, gam, G, c, list(range(1, NU - 1, 2)))
     print("\nC^rest_nu under X_m <= theta^(m-1) for m > %d (an assumption; values for nu <= %d are the measured ones):" % (meas, meas + 2))
     print("| ν | ρ̄_ν | Λ_ν | C^rest = ρ̄ Λ | Λ_ν / Λ_{ν-2} |\n|---|---|---|---|---|")
     vals, vl = [], []
@@ -505,7 +510,7 @@ def run_growth(path):
     for nu in range(3, NU, 2):
         j0 = max(KAPPA * nu, J0)
         rb = arbs(Cn.ratio(nu, j0))
-        Lam = lam_nu(nu, X, Y, G, c)
+        Lam = lam_nu(nu, X, vs, G, c)
         vals.append((nu, rb * Lam))
         vl.append((nu, Lam))
         print(f"| {nu} | {mp.nstr(rb, 4)} | {mp.nstr(Lam, 5)} | {mp.nstr(rb * Lam, 5)} | {mp.nstr(Lam / prev, 4) if prev else '—'} |")
@@ -513,7 +518,7 @@ def run_growth(path):
     for name, v in (("C^rest", vals), ("Lam (no rho-bar)", vl)):
         for lo in (3, 11, 21):
             vv = [x for x in v if x[0] >= lo]
-            print(f"  {name}, slope of ln v on nu over nu = {lo}..{NU - 1}: s = {slope(vv):.4f}, c = {mp.e ** slope(vv):.4f}")
+            print(f"  {name}, slope of ln v on nu over nu = {lo}..{NU - 1}: s = {slope(vv):.4f}, c = {float(mp.e ** slope(vv)):.4f}")
     # the pole of 1/(1 - c_S tau Gamma): c_S tau X(e)^2 / 8 = 1
     f = lambda e: c["c_S"] * c["tau"] * sum(X[m] * e ** m for m in X) ** 2 / 8 - 1
     es = mp.findroot(f, 1.0)
