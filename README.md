@@ -36,26 +36,45 @@ Papers (drafts, not yet reviewed):
 
 Status words as in [AGENTS.md](AGENTS.md): *proved* (by hand), *checked symbolically* (sympy), *certified*
 (computer-assisted, the trusted code named), *conditional* (the hypothesis named), *conjecture*, *numerical evidence*.
-Each ± says what kind of bar it is.
+Each ± says what kind of bar it is, and the second table gives the details.
 
-| Result | Value | Status | The bar | Where |
-|---|---|---|---|---|
-| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044, and to 3.02 in a tilted chart; 195 full solves, D = 74–10⁵ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
-| One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
-| One series for Δ at every computed D | a Chebyshev series in a variable of the plane cut along [−16.2, 3], 57 coefficients, D = 3.02–5×10⁴ | numerical evidence (an empirical fit; it failed its registered error-bar test) | leave-one-out misses | [The formula](#the-formula) |
-| The limit of Δ | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound | [The limit D → ∞](#the-limit-d--) |
-| The limit of Δ from the full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 | conditional on Δ analytic in 1/D | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound | [The limit D → ∞](#the-limit-d--) |
-| The limit of γ | γ∞ = 1/2 to about 5×10⁻⁷ | numerical evidence; explained given Conjecture 1 and one unstable mode | fit spread | [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact), [GAMMA.md](GAMMA.md) |
-| The 1/D expansion fixes no period | Propositions 1–4 | proved (parts checked symbolically) | — | [Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) |
-| The selection rule at D = ∞ | Conjecture 1; its amplitude expansion gives Δ∞ = 1.64387 ± 0.00006 | conjecture; the value numerical evidence | an estimator range over nine orders, tested on planted functions | [The inner problem at large x](LARGE_D.md#the-inner-problem-at-large-x) |
-| The one-harmonic selection theorem B(1) | exactly one solution for n ≥ e^{89.75} | certified, assuming Braaksma's theorem (ball arithmetic; proof/B_chain.md) | rigorous enclosures | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
-| Theorems A(M = 1), A(M = 3) | the selection condition has one simple zero | certified (M = 1 reviewed; M = 3 reviewed in part) | rigorous enclosures | [PROOF.md](PROOF.md) |
-| The five-harmonic point certificate | one simple zero, ω/ω∞ ∈ [0.99922840320656, 0.99922840320657] | certified, assuming Braaksma's theorem; each run proves the start-value lemma on its own start sets (proof/A_M2.md §6.6); reviewed (proof/A_M2_review.md); lemmas 6a(5) and 6b₁(5) are certified at it (#184, #39), so Theorem A(M = 5) holds under the same assumption; a second validated integrator (CAPD) reproduces its flows (#189, #208) | rigorous enclosures | [PROOF.md](PROOF.md) |
-| The seven-harmonic point certificate | one simple zero, ω/ω∞ ∈ [1.00002556319903, 1.00002556319904] | certified, assuming Braaksma's theorem; independently reviewed (#360); lemmas S, 6b₀, 6b₁ and 6a are certified at it, so Theorem A(M = 7) holds under the same assumption | rigorous enclosures | [notes/P6_scope.md](notes/P6_scope.md#87-step-2-what-the-full-c-run-at-m--7-needs) |
-| Proofs in Lean 4 | 33 of the 39 results that proof/FORMAL.md §3 lists, among them Propositions 1–4, Proposition 5's heat form and λ = 2 mode, and the last step of Theorems A(M = 1, 3, 5) | proved in Lean, each taking as given what its row there names | Lean's kernel, standard axioms only | [What is proved, and how](#what-is-proved-and-how) |
-| D = 4 and the maximum of Δ | agreement with the published values; the maximum at D = 3.755725 | numerical evidence | published uncertainty; fit spread | [Relation to published work](#relation-to-published-work) |
-| The limit D → 3 | a finite Δ(3) or Δ → 0: open, and no fit fixes Δ(3); the local exponent falls to 0.072 at D = 3.008859375, where a power law Δ → 0 with exponent 0.15 needs it to turn back up | open (two readings) | fit-degree spread | [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3) |
-| The echo's shape | a single harmonic from D ≈ 45 up (99.2–99.4% of the power), a pulse near D = 3 | numerical evidence | — | [The echo](#the-echo) |
+| Result | Value | Status | Where |
+|---|---|---|---|
+| Δ(D) computed | 1199 double-double points, D = 8.25–67.77; 195 full solves, D = 74–10⁵ | numerical evidence | [Values](#values) |
+| Δ(D) at low D | points below D = 4 to 3.044, and to 3.02 in a tilted chart | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| γ(D) computed | 67 values | numerical evidence | [Values](#values) |
+| One formula for D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (a fit) | [The formula](#the-formula) |
+| One series for every computed D | 57 Chebyshev coefficients for Δ, D = 3.02–5×10⁴ | numerical evidence (a fit) | [The formula](#the-formula) |
+| Limit of Δ, full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 (a scaled spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
+| Limit of Δ, D ≤ 67.77 | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ (a spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
+| Limit of γ | γ∞ = 1/2 to about 5×10⁻⁷ | numerical evidence | [GAMMA.md](GAMMA.md) |
+| The 1/D expansion | fixes no period (Propositions 1–4) | proved | [Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) |
+| Conjecture 1 | the selection rule at D = ∞; its amplitude expansion gives Δ∞ = 1.64387 ± 0.00006 (an estimator range) | conjecture; the value numerical evidence | [The inner problem](LARGE_D.md#the-inner-problem-at-large-x) |
+| Theorems A(M = 1), A(M = 3), A(M = 5), A(M = 7) | with M harmonics kept, the selection condition has exactly one zero in its box, and it is simple | certified | [PROOF.md](PROOF.md) |
+| Theorem B(1) | with one harmonic, exactly one solution for n ≥ e^{89.75} | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
+| Proofs in Lean 4 | 33 of the 39 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
+| Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
+| The limit D → 3 | a finite Δ(3), or Δ → 0 | open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| The echo's shape | a single harmonic from D ≈ 45 up, a pulse near D = 3 | numerical evidence | [The echo](#the-echo) |
+
+What each error bar is, and what limits each result:
+
+| Result | Error bar and limits |
+|---|---|
+| Δ(D) computed | the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them |
+| Δ(D) at low D | below D = 8.25, the change from the next resolution, per point |
+| One formula for D ≥ 4 | an empirical fit; the bar is its misfit on points it never saw |
+| One series for every computed D | an empirical fit in a variable of the plane cut along [−16.2, 3]; the bar is its leave-one-out misses, and it failed its registered error-bar test |
+| Limit of Δ, full solves | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound |
+| Limit of Δ, D ≤ 67.77 | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound |
+| Limit of γ | a spread of fits; [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) explains the value, given Conjecture 1 and one unstable mode |
+| Conjecture 1 | an estimator range over nine orders, tested on planted functions |
+| Theorem A(M = 5) | assumes Braaksma's theorem; its zero lies in the rigorous enclosure ω/ω∞ ∈ [0.99922840320656, 0.99922840320657] |
+| Theorem A(M = 7) | assumes Braaksma's theorem; its zero lies in the rigorous enclosure ω/ω∞ ∈ [1.00002556319903, 1.00002556319904] ([notes/P6_scope.md](notes/P6_scope.md#87-step-2-what-the-full-c-run-at-m--7-needs)) |
+| Theorem B(1) | assumes Braaksma's theorem; rigorous enclosures ([proof/B_chain.md](proof/B_chain.md)) |
+| Δ near D = 4 | the published uncertainty at D = 4; a spread of fits for the maximum |
+| The limit D → 3 | no fit fixes Δ(3): the local exponent falls to 0.072 at D = 3.008859375, where a power law Δ → 0 with exponent 0.15 needs it to turn back up; the bar is the spread over fit degrees |
+| The echo's shape | the single harmonic holds 99.2–99.4% of the power |
 
 ### What is proved, and how
 
