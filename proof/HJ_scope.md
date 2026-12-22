@@ -352,8 +352,9 @@ python3 b8m_lc_numcheck.py 1000 --log=L45.log --L0=45 $RAD
 | 30 | same | 3.5863×10⁶ | 0.73547 | 0.1759313 (2.33×10⁻³), 0.10801 | 257 |
 | 20 | same | 3.5866×10⁶ | 0.73648 | 0.1761729 (4.46×10⁻⁴), 0.10813 | 257 |
 
-(The times are with four jobs on 8 cores; Lemma J takes 5 s, not 60.) Raw files: `~/out366k/` (t5 moves them to the
-raw-data repository).
+(The times are with four jobs on 8 cores; Lemma J takes 5 s, not 60. θ₀ is not monotone in ln n₀ (4.46×10⁻⁴ at 20,
+2.33×10⁻³ at 30): each row is its own certificate, valid from its own n₀. h_Sp grows from 6.0×10⁻⁷ at 73.89 to 3×10⁵ at
+20.) Raw files: `~/out366k/` (t5 moves them to the raw-data repository).
 
 Controls:
 - *The default is unchanged.* Without the option at 73.89 the record equals `b8m_lc_K4.log`'s, `b8m_lc_lip.json` and
