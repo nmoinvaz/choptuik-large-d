@@ -25,7 +25,11 @@ M v < theta v, theta < 1: T is a contraction on K_h, so the light-cone-gauge sol
 holomorphic in the parameters.
 
     python3 b8m_lc.py K L0 [--rA=2e-6 --rW=2e-6] [--outer=full|arc] [--gamma0=0.3] [--xa=1.5] [--iters=200]
-                      [--log=file] [--mutate=NAME]
+                      [--kappa1=A/B | --kappa1=A | --zb=Z] [--log=file] [--mutate=NAME]
+    --kappa1, --zb: the outer radius of the full mode (radius_kappa1). Without them kappa_1 = 0.6, and R_out^2/n_0 =
+    0.6/(cos(kappa) ln n_0) falls as ln n_0 grows. --kappa1=A/B takes kappa_1 = A ln n_0/B, so R_out^2 = Z_B n_0 with
+    Z_B = A/(B cos kappa) for every ln n_0 (Lemma D', B_chain.md section 1; --kappa1=0.6/73.89 is the certified run's
+    Z_B); --zb=Z takes Z_B = Z. With one of them the record carries kappa1_spec, kappa1 and Z_B.
                       [--lip [--eta=1e-6] [--lipfloor=1e-50] [--lipout=b8m_lc_lip.json]]
     --lipfloor: a matrix entry below it is written as it, still an upper bound (function lipschitz; 0 for none), so
     that the saved matrix is the same from run to run (b8m_lc_liprep.py).
@@ -38,6 +42,7 @@ holomorphic in the parameters.
 import json
 import sys
 import time
+from decimal import Decimal
 from flint import arb, ctx
 import b8_alg as E
 import b8m_atoms as AT
@@ -68,6 +73,63 @@ COMPS = ("V", "S", "b", "c")
 PATH_P = {"N0": ("N0",), "Na": ("Ra", "Na"), "Nb": ("Ra", "Rb", "Nb"), "F": ("Ra", "Rb", "F")}
 PATH_Q = {"N0": ("N0",), "Na": ("N0", "Na"), "L": ("N0", "Na", "L"), "Nb": ("N0", "Na", "Nb"),
           "F": ("N0", "Na", "Nb", "F")}
+
+
+def radius_spec(opts):
+    """the outer-radius option as a string: None (GeoLC's kappa_1 = 0.6), "kappa1=A", "kappa1=A/B" or "zb=Z" """
+    if "kappa1" in opts and "zb" in opts:
+        raise ValueError("--kappa1 and --zb both given")
+    if "zb" in opts:
+        return "zb=" + opts["zb"]
+    if "kappa1" in opts:
+        return "kappa1=" + opts["kappa1"]
+    return None
+
+
+def radius_kappa1(spec, L0, kappa="0.3"):
+    """kappa_1 (an arb) of a radius spec at ln n_0 = L0 (a string), for GeoLC's R_out = (kappa_1 n_0/(cos kappa ln n_0))^(1/2).
+    Every number is a ball that contains the exact decimal's value, and rho_max takes the upper end of the ball of
+    R_out, so rho_max is at least that of the exact radius; Lemma J's check u* <= Z_B is made on the ball, so it needs
+    u* <= Z_B's lower end.
+      None       0.6 (GeoLC's default)
+      kappa1=A   A
+      kappa1=A/B A L0/B: R_out^2 = n_0 A/(B cos kappa), the same Z_B at every L0; at L0 = B, arb(A) itself
+      zb=Z       Z cos(kappa) L0: R_out^2 = Z n_0"""
+    if spec is None:
+        return arb("0.6")
+    kind, val = spec.split("=", 1)
+    if kind == "zb":
+        return arb(val) * la.cos(arb(kappa)) * arb(L0)
+    if kind != "kappa1":
+        raise ValueError(f"unknown radius spec {spec!r}")
+    if "/" not in val:
+        return arb(val)
+    a, b = val.split("/", 1)
+    if Decimal(L0) == Decimal(b):
+        return arb(a)
+    return arb(a) * arb(L0) / arb(b)
+
+
+def radius_values(spec, L0, scale=1):
+    """(kappa_1, Z_B = R_out^2/n_0) of a radius spec at ln n_0 = L0, as (float, upper end as float); scale multiplies both"""
+    k1 = radius_kappa1(spec, L0)
+    n = la.exp(arb(L0))
+    zb = (k1 * n / (la.cos(arb("0.3")) * la.log(n))).sqrt() ** 2 / n          # GeoLC's R_out^2/n_0
+    return float(k1) * scale, float(zb.upper()) * scale
+
+
+def radius_problem(rec, spec, L0, scale=1):
+    """None if the LC record's outer radius is the one this script is run with (spec at L0); else the reason. A record
+    without kappa1_spec is the default radius. The stored Z_B must be the one its spec gives."""
+    own = radius_values(spec, L0, scale)
+    got = radius_values(rec.get("kappa1_spec"), str(rec["L0"]))
+    if rec.get("Z_B") is not None and abs(rec["Z_B"] - got[1]) > 1e-12 * got[1]:
+        return f"the record's Z_B {rec['Z_B']:.10g} is not the one its spec {rec.get('kappa1_spec')} gives, {got[1]:.10g}"
+    if any(abs(a - b) > 1e-12 * abs(b) for a, b in zip(got, own)):
+        return (f"the LC record has the outer radius kappa_1 = {got[0]:.10g}, Z_B = {got[1]:.10g} "
+                f"({rec.get('kappa1_spec') or 'default'}); this run has kappa_1 = {own[0]:.10g}, Z_B = {own[1]:.10g} "
+                f"({spec or 'default'})")
+    return None
 
 
 class GeoLC:
@@ -752,8 +814,12 @@ def main():
     if not ok0:
         print("structural zeros of Lemma F fail at the centre: " + str(rc))
         return 1
+    spec = radius_spec(OPTS)
+    if spec is not None and OPTS.get("outer", "full") != "full":
+        print("--kappa1 and --zb set the full mode's outer radius: not with --outer=arc")
+        return 2
     g = GeoLC(K, L0, xa=OPTS.get("xa", "1.5"), atoms=at, outer=OPTS.get("outer", "full"),
-              gamma0=OPTS.get("gamma0", "0.3"))
+              gamma0=OPTS.get("gamma0", "0.3"), **({} if spec is None else dict(kappa1=radius_kappa1(spec, L0))))
     ok, h, Ph, k, kc, rec = closure(g, iters=int(OPTS.get("iters", "200")))
     if ok and "lip" in OPTS:
         t1 = time.time()
@@ -782,6 +848,8 @@ def main():
                mutate=MUT or None, time=round(time.time() - t0, 1))
     if g.outer == "arc":
         rec.update(outer="arc", gamma0=OPTS.get("gamma0", "0.3"))
+    if spec is not None:
+        rec.update(kappa1_spec=spec, kappa1=float(g.kappa1), Z_B=float((g.Rout ** 2 / g.n0).upper()))
     line = json.dumps(rec)
     print(line, flush=True)
     if "log" in OPTS:
