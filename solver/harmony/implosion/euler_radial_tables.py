@@ -2,7 +2,7 @@
 
     python3 euler_radial_tables.py counts DIR OUT.csv        one row per count file DIR/radial_count_*.json
                                                               (euler_radial_checks.py count's JSON line)
-    python3 euler_radial_tables.py roots --n N OUT.csv       the real zeros of E near fixed starts, at two resolutions
+    python3 euler_radial_tables.py roots --n=N OUT.csv       the real zeros of E near fixed starts, at two resolutions
 
 counts exits 1 when a count file is empty or its winding check failed (ok false). roots solves E(lam) = 0 by the secant
 method on E divided by its size at a nearby point, from each start of STARTS[n], at resolution A (K 60, xi_m 0.5, 240 bits)
