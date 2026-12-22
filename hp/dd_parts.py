@@ -257,6 +257,7 @@ D_SITES = {
     "hp/formula_refit.py": "dd rows only: D_exact is float(D)",
     "hp/freezing_cut_dd.py": "counts dd rows in a range; the interpolation reads freezing_cut.csv",
     "hp/frontier_audit.py": "keys and range cuts of chain_fit rows; the mpf of D reads its own JSON table of states",
+    "hp/gamma_cut_refit.py": "matches delta_all.csv rows to gamma rows by D; its fits read the double, under 0.02 sigma from the decimal",
     "hp/i1087/held_offset.py": "direct rows read at the decimal, which is D_exact",
     "hp/jump.py": "matches a series row within 1e-9",
     "hp/kf21_rows.py": "qd rows: the double is D_exact; keys",
