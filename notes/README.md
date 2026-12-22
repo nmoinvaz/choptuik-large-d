@@ -100,6 +100,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RT_FORMULATION.md](RT_FORMULATION.md) | the Reiterer–Trubowitz formulation of arXiv:2611.07007, evaluated for the large-D chain |
 | [SECOND_ORDER.md](SECOND_ORDER.md) | The 1/n² coefficients of Δ and γ from the inner problem, and EEG's NNLO |
 | [SIGMA_XCHECK.md](SIGMA_XCHECK.md) | Cross-check of #82's amplitude coefficients against K 33 runs (#395) |
+| [SLAVING_BOUND.md](SLAVING_BOUND.md) | a D-uniform bound for form S's slaving solve (#1128, question 1) |
 | [SOLVER_HP.md](SOLVER_HP.md) | The double-double solver: how it works, benchmarks, spacing, a sample of points, error indicators |
 | [SOLVER_SURVEY.md](SOLVER_SURVEY.md) | Survey: the double-double solver (`hp/`) against existing tools, and whether to split it out |
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
