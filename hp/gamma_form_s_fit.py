@@ -11,6 +11,10 @@ lowest D, the highest D, both). Their spread is a spread over fit choices, not a
         the same fits on lambda values made from known coefficients: the readings' own, continued by six more powers that
         grow by the last ratio, with a constant of 2 + 1e-13 and rounding noise of 1e-21. The constant must come back
         within twice the spread and within 1e-17. The controls must fail it: log adds 1e-3 log(n)/n^2, noise is 1e-16
+    cd hp && python3 gamma_form_s_fit.py terms [--verify] [--mutate=analytic]
+        data/gamma_form_s_terms.csv: what a term of size 1 outside the series, such as log(n)/n^2, does to the four free
+        constants, and the largest size whose spread still hides in the readings' own. The control puts 1/n^2 in its
+        place, which the series holds, and must fail: it spreads nothing
 """
 import csv
 import os
@@ -21,6 +25,7 @@ import mpmath as mp
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "data", "gamma_form_s.csv")
 OUT = os.path.join(HERE, "data", "gamma_form_s_fit.csv")
+TERMS = os.path.join(HERE, "data", "gamma_form_s_terms.csv")
 COLS = ["points", "constant", "D_min", "D_max", "powers", "lam_inf_minus_2", "a1", "a2", "a3"]
 mp.mp.dps = 60
 
@@ -92,12 +97,54 @@ def planted(mutate):
     return 0 if ok else 1
 
 
+def term_rows(pts, mutate=""):
+    """per outside term: the shift of the all-points constant and the spread of the four, at size 1; linear in the size"""
+    terms = (("n^(-3/2)", lambda n: n ** mp.mpf("-1.5")), ("n^(-5/2)", lambda n: n ** mp.mpf("-2.5")),
+             ("log(n)/n", lambda n: mp.log(n) / n), ("log(n)/n^2", lambda n: mp.log(n) / n ** 2),
+             ("log(n)/n^3", lambda n: mp.log(n) / n ** 3))
+    if mutate == "analytic":
+        terms = (("1/n^2", lambda n: n ** -2),)
+    own = [solve(sub, 0)[0] for _, sub in subsets(pts)]
+    spread = max(own) - min(own)
+    out = []
+    for name, f in terms:
+        c = [solve(sub, 0)[0] for _, sub in subsets([(D, 2 + f(D - 2)) for D, _ in pts])]
+        wide = max(c) - min(c)
+        out.append(dict(term=name, shift=mp.nstr(c[0], 3), spread=mp.nstr(wide, 3), readings_spread=mp.nstr(spread, 3),
+                        size_hidden=mp.nstr(spread / wide, 2) if wide > mp.mpf("1e-40") else "any",
+                        shift_hidden=mp.nstr(abs(c[0]) * spread / wide, 2) if wide > mp.mpf("1e-40") else ""))
+    return out
+
+
+def cmd_terms(verify, mutate):
+    rows = term_rows(readings(), mutate)
+    print("| term of size 1 | shift of λ(∞) | spread | size the readings hide | its shift |\n|---|---|---|---|---|")
+    for r in rows:
+        print(f"| {r['term']} | {r['shift']} | {r['spread']} | {r['size_hidden']} | {r['shift_hidden']} |")
+    seen = all(r["size_hidden"] != "any" and mp.mpf(r["size_hidden"]) < mp.mpf("1e-6") for r in rows)
+    print("terms: every one would show at size 1e-6" if seen else "terms: FAIL, one spreads nothing")
+    if mutate or not seen:
+        return 0 if seen else 1
+    if verify:
+        with open(TERMS, newline="") as fh:
+            same = list(csv.DictReader(fh)) == rows
+        print(f"verify: {len(rows)} terms, {'equal' if same else 'DIFFERENT'}")
+        return 0 if same else 1
+    with open(TERMS, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    return 0
+
+
 def main():
     args = sys.argv[1:]
     mutate = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), "")
-    if mutate not in ("", "log", "noise"):
-        print("--mutate takes log or noise")
+    if mutate not in ("", "log", "noise", "analytic"):
+        print("--mutate takes log, noise or analytic")
         return 2
+    if "terms" in args:
+        return cmd_terms("--verify" in args, mutate)
     if "planted" in args:
         return planted(mutate)
     rows = fits(readings())

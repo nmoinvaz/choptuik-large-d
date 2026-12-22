@@ -1241,15 +1241,16 @@ def gamma_all_counts():
     import csv
     g = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_all.csv"))))
     N = "notes/ERR_SCATTER.md"
-    t = [(N, "169 rows (32 low-D,\n16 at high M between D 3.125 and 3.475, 3 tau-mapped, 41 on the tilted states, 10 on the stretched grid, 67\ncontinuation D")]
+    t = [(N, "183 rows (32 low-D,\n16 at high M between D 3.125 and 3.475, 3 tau-mapped, 41 on the tilted states, 10 on the stretched grid, 67\ncontinuation D"),
+         (N, "14 large-D rows")]
     n = lambda k: sum(r["kind"] == k for r in g)                                          # noqa: E731
-    return [("gamma_all.csv rows", len(g), 169, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
+    return [("gamma_all.csv rows", len(g), 183, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
             ("gamma_all.csv high-M rows", n("highM"), 16, 1, t),
             ("gamma_all.csv tau rows", n("tau"), 3, 1, t), ("gamma_all.csv stretched rows", n("stretched"), 10, 1, t),
-            ("gamma_all.csv continuation rows", n("dd"), 67, 1, t),
+            ("gamma_all.csv continuation rows", n("dd"), 67, 1, t), ("gamma_all.csv large-D rows", n("form_s"), 14, 1, t),
             ("gamma_all.csv high-M rows with gamma dM", sum(r["kind"] == "highM" and bool(r["err"]) for r in g), 8, 1,
              [(N, "6 low-D rows, 8 high-M rows")]),
-            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 139, 1, [(N, "not an error bar for gamma: 139 of the 169 rows")])]
+            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 153, 1, [(N, "not an error bar for gamma: 153 of the 183 rows")])]
 
 
 @check
@@ -3320,6 +3321,74 @@ def gamma_slope():
             ("gamma = 1/2 - (a1/4)/n", a1 / 4, 0.758, 1e-3, [("README.md", "0.758/n")])]
 
 
+@check(dps=60)
+def gamma_large_limit(shift="0", log="0"):
+    """GAMMA.md 1.2 and README: lambda(infinity) and the 1/n coefficients from the large-D readings (hp/data/gamma_form_s.csv),
+    by Neville's scheme and Newton's divided differences here, where hp/gamma_form_s_fit.py solves linear systems. The spread
+    is over all readings and all but one of the ends. A term of size 1 outside the series is read the same way: the size at
+    which its spread equals the readings' own, times its shift, is the most it could hide. shift moves the reading at the
+    highest D and log adds log * log(n)/n^2 to every reading: the controls"""
+    import csv
+    import mpmath as mp
+    pts = [(1 / (mp.mpf(r["D"]) - 2), mp.mpf(r["lam"]) - 2) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_form_s.csv")))]
+    pts = [(x, y + mp.mpf(log) * -mp.log(x) * x ** 2 + (mp.mpf(shift) if i == len(pts) - 1 else 0)) for i, (x, y) in enumerate(pts)]
+
+    def at0(p):
+        x, t = [a for a, _ in p], [b for _, b in p]
+        for k in range(1, len(p)):
+            t = [(x[i] * t[i + 1] - x[i + k] * t[i]) / (x[i] - x[i + k]) for i in range(len(t) - 1)]
+        return t[0]
+
+    def four(p):
+        return [at0(q) for q in (p, p[1:], p[:-1], p[1:-1])]
+    own = four(pts)
+    spread = max(own) - min(own)
+    x, d = [a for a, _ in pts], [b for _, b in pts]
+    for k in range(1, len(pts)):
+        for i in range(len(pts) - 1, k - 1, -1):
+            d[i] = (d[i] - d[i - 1]) / (x[i] - x[i - k])
+    c = [mp.mpf(0)]
+    for i in range(len(pts) - 1, -1, -1):                      # c <- c (x - x_i) + d_i
+        c = [(c[j - 1] if j else 0) - (x[i] * c[j] if j < len(c) else 0) + (d[i] if j == 0 else 0) for j in range(len(c) + 1)]
+    hide, size = 0, {}
+    for name, f in (("3/2", lambda u: u ** 1.5), ("5/2", lambda u: u ** 2.5), ("log1", lambda u: -mp.log(u) * u),
+                    ("log2", lambda u: -mp.log(u) * u ** 2), ("log3", lambda u: -mp.log(u) * u ** 3)):
+        v = four([(u, f(u)) for u, _ in pts])
+        size[name] = spread / (max(v) - min(v))
+        hide = max(hide, abs(v[0]) * size[name])
+    G, R = "GAMMA.md", "README.md"
+    ser = [(R, "λ = 2 + 3.0324521676/n − 34.381300/n² + …"), (G, "\\lambda = 2 + \\frac{3.0324521676}{n} - \\frac{34.381300}{n^2} + \\frac{525.829}{n^3}")]
+    lim = [(G, "λ∞ = 2 to about 10⁻²¹, and γ∞ = 1/2 to about 3×10⁻²²"), (R, "γ∞ = 1/2 to about 3×10⁻²²"), ("LARGE_D.md", "data: 1/2 to 3×10⁻²²")]
+    return [("large-D gamma readings", len(pts), 14, 1, [(R, "14 points, D = 250–4000"), (G, "14 values from D 250 to 4000")]),
+            ("lambda_inf - 2, all readings, in 1e-23", float(own[0] * 10 ** 23), -1.9, 0.1, [(G, "gives λ∞ − 2 = −1.9×10⁻²³")]),
+            ("its largest change over the four fits, in 1e-22", float(max(abs(v - own[0]) for v in own) * 10 ** 22), 4.5, 0.1, [(G, "moves it by at most 4.5×10⁻²²")]),
+            ("lambda_1", float(c[1]), 3.0324521676, 1e-10, ser), ("lambda_2", float(c[2]), -34.381300, 1e-6, ser),
+            ("lambda_3", float(c[3]), 525.829, 1e-3, ser),
+            ("gamma's 1/n coefficient", float(-c[1] / 4), -0.7581130419, 1e-10, [(G, "\\frac{0.7581130419}{n}")]),
+            ("log(n)/n^2 hidden, in 1e-13", float(size["log2"] * 10 ** 13), 1.0, 0.1, [(G, "log(n)/n² of size 10⁻¹³")]),
+            ("n^(-3/2) hidden, in 1e-15", float(size["3/2"] * 10 ** 15), 4.6, 0.5, [(G, "n^(−3/2) of 5×10⁻¹⁵")]),
+            ("largest hidden shift of lambda_inf, in 1e-21", float(hide * 10 ** 21), 1.3, 0.1, [(G, "above 1.3×10⁻²¹")] + lim)]
+
+
+@check
+def gamma_large_forecasts(swap=False):
+    """GAMMA.md 1.2: the forecasts of hp/data/gamma_form_s_forecast.csv against the readings of hp/data/gamma_form_s.csv: how many
+    readings had one, how many fell inside their bar, and the largest miss against the 1e-15 bars. swap scores each forecast
+    against the next reading"""
+    import csv
+    from decimal import Decimal
+    lam = {r["D"]: Decimal(r["lam"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_form_s.csv")))}
+    if swap:
+        lam = dict(zip(lam, list(lam.values())[1:] + list(lam.values())[:1]))
+    fc = [(lam[r["D"]] - Decimal(r["lam"]), Decimal(r["bar"])) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_form_s_forecast.csv"))) if r["D"] in lam]
+    tight = [abs(m) for m, b in fc if b == Decimal("1e-15")]
+    G = "GAMMA.md"
+    return [("large-D gamma readings with a forecast", len(fc), 9, 1, [(G, "Nine of the 14 had a forecast")]),
+            ("of them inside their bar", sum(abs(m) <= b for m, b in fc), 9, 1, [(G, "all nine fell inside it")]),
+            ("forecasts with a bar of 1e-15", len(tight), 5, 1, [(G, "Five of those bars were 10⁻¹⁵")]),
+            ("their largest miss, in 1e-18", float(max(tight) * 10 ** 18), 4.8, 0.1, [(G, "largest miss against them was 4.8×10⁻¹⁸")])]
+
+
 def _gamma_fit_rows():
     """(D, lam) of the double-double gamma rows, one point per 0.5 in D, |F| <= 1e-20 (hp/data/gamma_dd.jsonl, hp/data/local/gamma_dd.jsonl)"""
     import numpy as np
@@ -3336,8 +3405,7 @@ def _gamma_fit_rows():
     return np.array(good), np.array([rows[d]["lam"] for d in good])
 
 
-GAMMA_FIT_TXT = [("README.md", "2.4×10⁻⁴, 6.7×10⁻⁵, 1.9×10⁻⁵, 5.5×10⁻⁶ and (1.6 ± 3.1)×10⁻⁶"),
-                 ("GAMMA.md", "| 2.4×10⁻⁴ | 6.7×10⁻⁵ | 1.9×10⁻⁵ | 5.5×10⁻⁶ | (1.6 ± 3.1)×10⁻⁶ |"),
+GAMMA_FIT_TXT = [("GAMMA.md", "| 2.4×10⁻⁴ | 6.7×10⁻⁵ | 1.9×10⁻⁵ | 5.5×10⁻⁶ | (1.6 ± 3.1)×10⁻⁶ |"),
                  ("paper/physics/main.tex", "$5.5\\times10^{-6}$ and $(1.6 \\pm 3.1)\\times10^{-6}$")]
 GAMMA_FIT_Q = ((4, 2.4e-4, 1e-5), (5, 6.7e-5, 1e-6), (6, 1.9e-5, 1e-6), (7, 5.5e-6, 1e-7), (8, 1.6e-6, 1e-7))
 
@@ -5207,7 +5275,10 @@ def float64_audit_fresh(rename=None, drop=None, requote=None):
 # Input mutations for --selftest: each reruns a check with one input changed and demands that the check then fail.
 MUTATIONS_TILTED = [("lowD_tilted", "the stored Delta at D 3.02 moved by 0.01", lambda: lowD_tilted(shift=0.01)),
                     ("lowD_tilted", "the local exponent drawn from the double-double table alone", lambda: lowD_tilted(tilted_L=False))]
-MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as before the freezing cut",
+MUTATIONS = [("gamma_large_limit", "the reading at the highest D moved by 1e-20", lambda: gamma_large_limit(shift="1e-20")),
+             ("gamma_large_limit", "1e-12 log(n)/n^2 added to every reading", lambda: gamma_large_limit(log="1e-12")),
+             ("gamma_large_forecasts", "each forecast against the next reading", lambda: gamma_large_forecasts(swap=True)),
+             ("table_errs_all", "the qd and pinned rows' err and err_kind as before the freezing cut",
               lambda: table_errs_all(precut=True)),
              ("pinned_frontier", "the pinned rows' err and err_kind as before the freezing cut",
               lambda: pinned_frontier(precut=True)),
