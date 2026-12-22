@@ -39,11 +39,16 @@ Stage 6 (#1302) walks at M' 384 on every second point: --stride S makes the poin
 S^3), and --history_states A,B gives the states (paths without .npz) of points seed_k + S and + 2S on this grid
 (i1302/shift_history.py makes them from another M's). Off M' 320 there is no error estimate and --est is not read.
 
+--lead 1 starts point k from its nearest neighbours k + S, + 2S and + 3S (Delta0 3 y1 - 3 y2 + y3) instead of + 2S, + 3S
+and + 4S, so the points run one at a time whatever --lanes says. --start_max X ends a start whose |F| is not below X before
+any Newton call; a parabola start that ends so is run again from the secant.
+--third STATE (path without .npz, any D on this grid) is the parabola's third state where a point has only two neighbours.
+
 --dry N prints the first N points' commands without running anything. --mutate p3 sets P3's bar to 1e-30 (a parabola
 start must then fail P3: the bar can fire on real data). --selftest checks the Delta0 rule against Lagrange's form through
 the three points' D, in 50 digits, on planted cubic data (exact for a quadratic, so the residual is the cubic term's), and
 the inputs of each point, and bars P1-P3 on planted records (a pass, each bar broken once, P3 skipped on a copy start);
---mutate delta0 (coefficients 6, -8, 2), order (k+2 and k+3 swapped), p3 and est (the two-check estimate's exponent
+--mutate delta0 (coefficients 6, -8, 2), order (k+2 and k+3 swapped), lead (one point further), p3 and est (the two-check estimate's exponent
 negated) must each make it fail.
 """
 import argparse
@@ -64,6 +69,7 @@ SEED_K = 283
 HIST = set()  # points above the seed with a state on this grid (--history)
 TAG = "s3"
 STRIDE = 1
+LEAD = 2
 FLAGS = ["--tol", "1e-26", "--it_max", "8", "--chord_from", "1e-5", "--chord_max", "30", "--gate_calls", "3",
          "--gate_F", "1e-3"]
 P2_BAR, P3_BAR = 4e-4, Decimal("1e-7")
@@ -84,9 +90,11 @@ def inputs(k):
     """(start, prev, prev2) point numbers of point k: points above the seed have a solve on this grid only in HIST"""
     def on(j):
         return j <= SEED_K or j in HIST
-    if k == SEED_K - STRIDE:
-        p, q = SEED_K + STRIDE, SEED_K + 2 * STRIDE
-        return SEED_K, (p if on(p) else None), (q if on(p) and on(q) else None)
+    if k == SEED_K - STRIDE or LEAD == 1:
+        s, p, q = (k + j * STRIDE for j in (1, 2, 3))
+        if MUTATE == "lead":
+            s, p, q = p, q, q + STRIDE
+        return s, (p if on(p) else None), (q if on(p) and on(q) else None)
     s, p, q = (k + j * STRIDE for j in (2, 3, 4))
     if MUTATE == "order":
         s, p = p, s
@@ -95,7 +103,7 @@ def inputs(k):
 
 def delta0(k, y):
     """Delta0 of point k from y (point -> Decimal Delta)"""
-    if k == SEED_K - STRIDE:
+    if k == SEED_K - STRIDE or LEAD == 1:
         return 3 * y[k + STRIDE] - 3 * y[k + 2 * STRIDE] + y[k + 3 * STRIDE]
     c = (6, -8, 2) if MUTATE == "delta0" else (6, -8, 3)
     return sum(ci * y[k + j * STRIDE] for ci, j in zip(c, (2, 3, 4)))
@@ -160,6 +168,7 @@ def selftest():
         print(f"{'ok  ' if good else 'FAIL'} planted record {label}: failed bars {got_bars} (want {want_bars})")
     ok &= selftest_stage4()
     ok &= selftest_stride()
+    ok &= selftest_lead()
     print("selftest", "passed" if ok else "FAILED", f"(mutate {MUTATE or 'none'})")
     return 0 if ok else 1
 
@@ -218,6 +227,36 @@ def selftest_stride():
         SEED_K, HIST, STRIDE = saved
 
 
+def selftest_lead():
+    """--lead 1 from seed 199 with no history state: inputs and Delta0, and the secant after a refused parabola"""
+    global SEED_K, HIST, STRIDE, LEAD
+    saved = SEED_K, set(HIST), STRIDE, LEAD
+    SEED_K, HIST, STRIDE, LEAD = 199, set(), 2, 1
+    try:
+        want = {197: (199, None, None), 195: (197, 199, None), 193: (195, 197, 199), 191: (193, 195, 197)}
+        got = {k: inputs(k) for k in want}
+        ok = got == want
+        print(f"{'ok  ' if ok else 'FAIL'} lead 1 inputs of points 197-191: {got}")
+        x0 = Decimal("3.0062")
+        y = {k: Decimal("2.0004") + 18 * (d_dec(k) - x0) - 900 * (d_dec(k) - x0) ** 2 for k in range(140, 206)}
+        worst = max(abs(delta0(k, y) - y[k]) for k in range(151, 198, 2))
+        good = worst <= Decimal("1e-45")
+        print(f"{'ok  ' if good else 'FAIL'} lead 1 Delta0 on a planted parabola: largest difference {worst:.2e} (bar 1e-45)")
+        cases = [("parabola", 1, dict(reason="start"), True), ("parabola", 1, dict(reason="gate"), False),
+                 ("secant", 1, dict(reason="start"), False), ("parabola", 0, dict(reason="tol"), False),
+                 ("parabola", 124, None, False)]
+        back = [secant_next(kind, rc, rec) for kind, rc, rec, _ in cases] == [c[3] for c in cases]
+        print(f"{'ok  ' if back else 'FAIL'} the secant follows only a parabola start that --start_max refused")
+        return ok and good and back
+    finally:
+        SEED_K, HIST, STRIDE, LEAD = saved
+
+
+def secant_next(kind, rc, rec):
+    """whether a pilot.py run that ended with rc and record rec is run again from the secant"""
+    return kind == "parabola" and rc != 0 and rec is not None and rec.get("reason") == "start"
+
+
 def seed_estimate(paths):
     """seed_score.py's verdict on an M' check (records M' 256, 320, 384): (verdict, D, e320, rate a, the M' 320 record)"""
     import seed_score
@@ -248,7 +287,7 @@ def e_at(k, est):
 
 
 def main():
-    global MUTATE, P3_BAR, SEED_K, TAG, STRIDE
+    global MUTATE, P3_BAR, SEED_K, TAG, STRIDE, LEAD
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed")
     ap.add_argument("--uniform", default="")
@@ -258,6 +297,9 @@ def main():
     ap.add_argument("--est", action="append", default=None, help="R256,R320,R384 (default: the seed's three)")
     ap.add_argument("--tag", default=TAG)
     ap.add_argument("--stride", type=int, default=STRIDE)
+    ap.add_argument("--lead", type=int, default=LEAD, choices=[1, 2])
+    ap.add_argument("--start_max", type=float, default=0)
+    ap.add_argument("--third", default=None)
     ap.add_argument("--M", type=int, default=320)
     ap.add_argument("--p3", type=Decimal, default=P3_BAR)
     ap.add_argument("--history_states", default=None, help="A,B: points seed_k + S and + 2S on this grid")
@@ -268,13 +310,13 @@ def main():
     ap.add_argument("--cap_h", type=float, default=10)
     ap.add_argument("--dry", type=int, default=0)
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--mutate", default="", choices=["", "p3", "delta0", "order", "est"])
+    ap.add_argument("--mutate", default="", choices=["", "p3", "delta0", "order", "est", "lead"])
     sys.path.insert(0, HP)
     from raw_out import FLAG, HELP, require_raw
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     MUTATE = a.mutate
-    SEED_K, TAG, STRIDE, P3_BAR = a.seed_k, a.tag, a.stride, a.p3
+    SEED_K, TAG, STRIDE, P3_BAR, LEAD = a.seed_k, a.tag, a.stride, a.p3, a.lead
     if MUTATE == "p3":
         P3_BAR = Decimal("1e-30")
     if a.selftest:
@@ -356,16 +398,18 @@ def main():
     def name(k, tag=None):
         return os.path.join(out, f"{tag or f'w{w_of(k)}{TAG}'}_D{lowD_dd.dname(float(d_dec(k)))}_M{a.M}")
 
-    def command(k):
+    def command(k, secant=False):
         s, p, q = inputs(k)
-        kind = "parabola" if q else "secant" if p else "copy"
+        prev2 = None if secant or not p else state[q] if q else a.third
+        kind = "parabola" if prev2 else "secant" if p else "copy"
         cmd = [py, "-u", os.path.join(HP, "i1153", "pilot.py"), state[s] + ".npz", out, "--D", str(float(d_dec(k))),
                "--Delta0", str(delta0(k, y)), "--threads", str(a.threads), *FLAGS, "--tag", f"w{w_of(k)}{TAG}"]
+        cmd += ["--start_max", repr(a.start_max)] if a.start_max else []
         cmd += [FLAG] if a.allow_unraw else []
         if p:
             cmd += ["--prev", state[p] + ".npz"]
-        if q:
-            cmd += ["--prev2", state[q] + ".npz"]
+        if prev2:
+            cmd += ["--prev2", prev2 + ".npz"]
         return cmd, kind, s
 
     def ready(k):
@@ -402,6 +446,15 @@ def main():
         return (new if rc == 0 and chk.returncode == 0 else None)
 
     running = {}
+
+    def launch(k, secant=False):
+        cmd, kind, s = command(k, secant)
+        d0 = delta0(k, y)
+        fo = open(os.path.join(out, f"w{w_of(k)}{TAG}.out"), "a")
+        pr = subprocess.Popen(["nice", "-n", "10", "timeout", f"{a.cap_h}h", *cmd], stdout=fo, stderr=subprocess.STDOUT)
+        running[k] = (pr, kind, s, d0, time.time())
+        log(f"point {k} (W{w_of(k)}, D {d_dec(k)}): start, {kind} from {s}, Delta0 {d0}")
+
     stop = False
     while True:
         if not stop:
@@ -410,18 +463,18 @@ def main():
                     break
                 if k in solved or k in running or not ready(k):
                     continue
-                cmd, kind, s = command(k)
-                d0 = delta0(k, y)
-                fo = open(os.path.join(out, f"w{w_of(k)}{TAG}.out"), "a")
-                pr = subprocess.Popen(["nice", "-n", "10", "timeout", f"{a.cap_h}h", *cmd], stdout=fo, stderr=subprocess.STDOUT)
-                running[k] = (pr, kind, s, d0, time.time())
-                log(f"point {k} (W{w_of(k)}, D {d_dec(k)}): start, {kind} from {s}, Delta0 {d0}")
+                launch(k)
         if not running:
             break
         pid, status = os.wait()
         k = next(j for j, v in running.items() if v[0].pid == pid)
         pr, kind, s, d0, t0 = running.pop(k)
         rc = os.waitstatus_to_exitcode(status)
+        ended = json.load(open(record(k))) if rc != 0 and os.path.exists(record(k)) else None
+        if secant_next(kind, rc, ended):
+            log(f"point {k}: the parabola start's |F| {ended['F']:.2e} is not below {a.start_max:g}")
+            launch(k, secant=True)
+            continue
         fails = [f"pilot.py rc {rc}"] if rc != 0 else []
         rec, dl, replanned = None, None, ""
         if not fails:
