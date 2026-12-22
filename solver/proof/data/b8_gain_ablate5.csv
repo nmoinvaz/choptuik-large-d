@@ -1,0 +1,35 @@
+M,outer,d0,variant,threshold,edge
+5,arc,0.0,base,15.614,False
+5,arc,0.0,gF x 0.5,15.145,False
+5,arc,0.0,gF x 0,13.738,False
+5,arc,0.0,"gamma_N0, gamma_N1 x 0.5",15.614,False
+5,arc,0.0,"gamma_N0, gamma_N1 x 0",15.614,False
+5,arc,0.0,"all kernel gains (F, N0, N1) x 0.5",15.145,False
+5,arc,0.0,"all kernel gains (F, N0, N1) x 0",13.035,False
+5,arc,0.0,transport H' x 0.5,14.442,False
+5,arc,0.0,transport H' x 0,13.738,False
+5,arc,0.0,forcing x 0.5,15.614,False
+5,arc,0.0,||Omega|| = |omega| (not 5|omega|),14.442,False
+5,arc,0.0,weights r = 1.1,15.614,False
+5,arc,0.0,weights r = 1.25,15.614,False
+5,arc,0.0,weights r = 1.5,15.614,False
+5,arc,0.0,weights r = 2.0,16.083,False
+5,arc,0.0,weights r = 3.0,18.428,False
+5,arc,0.0,weights r = 5.0,24.759,False
+5,full,0.0,base,292.344,False
+5,full,0.0,gF x 0.5,247.812,False
+5,full,0.0,gF x 0,114.922,False
+5,full,0.0,"gamma_N0, gamma_N1 x 0.5",292.344,False
+5,full,0.0,"gamma_N0, gamma_N1 x 0",292.344,False
+5,full,0.0,"all kernel gains (F, N0, N1) x 0.5",247.812,False
+5,full,0.0,"all kernel gains (F, N0, N1) x 0",114.922,False
+5,full,0.0,transport H' x 0.5,189.453,False
+5,full,0.0,transport H' x 0,143.984,False
+5,full,0.0,forcing x 0.5,292.344,False
+5,full,0.0,||Omega|| = |omega| (not 5|omega|),184.766,False
+5,full,0.0,weights r = 1.1,293.281,False
+5,full,0.0,weights r = 1.25,298.203,False
+5,full,0.0,weights r = 1.5,312.969,False
+5,full,0.0,weights r = 2.0,368.75,False
+5,full,0.0,weights r = 3.0,nan,False
+5,full,0.0,weights r = 5.0,nan,False

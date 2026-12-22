@@ -1,0 +1,12 @@
+check,value,bar,ok
+CENTRES equal b5_numeric.CENTRES (source text),,all strings found,True
+"det and adjugate for 2 x 2, 4 x 4, 6 x 6 (M = 1, 3, 5) against numpy",8.20e-16,1e-9,True
+atoms_M(M = 1) equal to b8m_atoms.atoms (every descriptor coefficient),worst relative difference 0.00e+00,1e-12,True
+"eta from A's definition (numpy inverse) against Neta / det of atoms_M, M = 1, 3, 5",8.30e-16,1e-8,True
+"structural zeros of Lemma F at M = 3, 5 (largest removed entry)",3.35e-65,1e-50,True
+"sampled constants at M = 1 against b8m_scan_K4_box.log (gF, HF, KF, gN0, gN1, b_V..b_c at 73.89 and 62)","largest ratio 1.0000, smallest 0.316","all in [0.2, 1], s_* and N_F at least the certified",True
+bound mode at M = 1 reproduces the kernel constants of b8m_scan_K4_box.log (73.89),0.0e+00,1e-9,True
+"weights: min log w_k over submultiplicative weights, M = 1, 3, 5 (constraints {1: 8, 3: 24, 5: 49})",0.0e+00,1e-7,True
+planted constant-coefficient kernel: true gain <= formula <= 30 x true gain,"eta0 = 0: true 0.2100, formula 0.6778 (K_F 1.000); eta0 = 2000: true 0.2204, formula 1.1134 (K_F 1.610)",both rows,True
+"grid doubled: kernel constants and b_fixed at M = 1 (62), M = 3 (200, 18 arc)",worst relative change 2.84e-05,5e-3,True
+"(H8)(ii) at M = 1, arc, d0 = 1e7, delta_ref = 200.0","ln n = 45: R = 45.93 (certified 103.56), T + R = 122.50; ln n = 50: R = 16.87 (certified 38.1), T + R = 93.44","R in [0.2, 1] x certified; T + R <= delta_ref",True
