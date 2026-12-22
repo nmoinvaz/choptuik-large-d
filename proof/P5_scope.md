@@ -547,10 +547,10 @@ needed.**
   from 0.25 at R = 5 to about 0.1 at x ≈ 10, and a step that moves F₃ by more than 3×10⁻³ from its extrapolation has
   landed on another root (seen twice, 7.5). At R = 10 the real axis was tuned to x = 10 (ρ ≈ 10⁻¹⁰) and the circle only
   to arg x = 0.196 (3 % of it) in the time given; at R = 15 the real axis was tuned to x = 11.25 (ρ ≤ 10⁻⁹), and the
-  next point, x = 11.89, came out at ρ = 3×10⁻⁷ (κρ ≈ 0.4) with T 10³ times larger than at 11.25: unresolved, not used.
-  The stop rule (more than 8 halvings in a row) did not fire in either run; both were stopped at the time cap. No pole
-  of the inner solution, no fold of the tuning and no branch point appeared on any path that was followed. That is no
-  evidence for the route past R = 5 either.
+  next point, x = 11.89, came out at ρ = 3×10⁻⁷ with T and the late-order S₁ about 10³ times larger than at 11.25 (the
+  fit spread of S₁ there exceeds its value): another root, not used. The stop rule (more than 8 halvings in a row) did
+  not fire in either run; both were stopped at the time cap. No pole of the inner solution, no fold of the tuning and no
+  branch point appeared on any path that was followed. That is no evidence for the route past R = 5 either.
 - **Is the bound small enough?** Only a circle with R > x₀ gives a tail bound, and for the G form the allowed sup\|G\|
   is tiny at R = 10 and ample at R = 15 (7.3). K = 22 at R = 10 allows sup\|G\| ≤ 0.70 for the budget of D_entire.md §3
   at radius 0.01, and the 22-term series says 8.9. At R = 15 it allows 1.5×10⁴ (K = 22) or 13 (K = 12), the 22-term
@@ -671,10 +671,11 @@ F_ν from its extrapolation by more than 3×10⁻³; more than 8 halvings in a r
   full 2 × 2 Jacobian removes that stall (one point re-solved from ρ = 3×10⁻⁷ to 9×10⁻¹³), so that wall was the
   solver's, not the problem's. Runs made before it, and the runs that were stopped, are in the raw folder noted in 7.8;
   none of their numbers is quoted here.
-- **Another root.** With the full Jacobian but no guard on the step, T (the finite-ξ₁ jump) jumped by 10⁴ in one step at
-  x = 11.9 (R = 15) and at arg x = 0.2 (R = 10), with ρ at its usual size. That is another root of S₃ = S₋₃ = 0, not a
-  continuation. The 3×10⁻³ guard on F_ν rejects it, and the earlier real-axis values of T beyond x = 11 (from the runs
-  before the guard) are not to be used.
+- **Another root.** T (the finite-ξ₁ jump) jumped by 10³ to 10⁴ in one step, with ρ at its usual size, at x = 11.9 (R =
+  15, twice, with and without the 3×10⁻³ guard on F_ν) and at arg x = 0.2 (R = 10, before the guard). That is another
+  root of S₃ = S₋₃ = 0, not a continuation. The guard rejects the larger moves of F₃ and not this one, which moves F₃ by
+  less than 3×10⁻³: with κ ≈ 10⁶ a relative move of 10⁻³ in F₃ is enough. A guard on S₁ itself (late-order read, 0.5 s)
+  would catch it and was not added. The values of T beyond x = 11.25 on the real axis are therefore not to be used.
 - R = 10: 33 records, the real axis to x = 10 and the circle to arg x = 0.196 (ρ 2×10⁻¹¹ to 8×10⁻¹⁰, 19 halvings in all,
   37 residuals at the worst point, 52 s); T (the finite-ξ₁ jump) has a smooth minimum of 110 at arg x = 0.147, from 2310
   at x = 10, and is 879 at 0.196. R = 15: 30 records, the real axis to x = 11.25 (ρ ≤ 10⁻⁹), then the unresolved point
