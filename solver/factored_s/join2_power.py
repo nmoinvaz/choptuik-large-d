@@ -387,6 +387,75 @@ def fit_stage(o):
     return 1 if bad else 0
 
 
+# ---------------------------------------------------------------- the band's block (section 14.2)
+
+def band_stage(o):
+    """B_U = the band's part Jb of J, hp-scaled and on the harmonic basis, rows U (3) by columns (m_h (3), Delta): its three singular values
+    b_1 >= b_2 >= b_3 and the overlap of its first left singular vector with the null vector of L_k at the real zero k_0 (the mutation uses
+    the real part of the complex zero instead). Writes kind bandU rows; exits 1 if the overlap is below 0.99 at some D in [50, 300]."""
+    mp.mp.dps = 40
+    import join2_mp as jm
+    jm.setprec(200)
+    Do = np.array([[float(mp.mpf(str(x))) for x in r] for r in jm.dmat(3, True)])
+    Bm = harmonic_bases()[0]
+    Bo = np.array([[float(Bm[i, j]) for j in range(3)] for i in range(3)])
+    rows, bad = [], 0
+    mut = o.get("mutate", "")
+    for rec in load_dumps(o["jac"]):
+        D = rec["D"]
+        r2 = dict(rec)
+        r2["J"] = rec["Jb"]
+        Jb = to_harmonic(scaled_J(r2))
+        B = np.array([[float(Jb[i, j]) for j in (7, 8, 9, 3)] for i in range(3)])
+        U, sv, _ = np.linalg.svd(B)
+        om, G0, kr, kp = horizon_zeros(rec)
+        N = rec["n"] / 2
+        al = np.array([float(1 - g) for g in G0])
+        be = np.array([float(g + N - 1) for g in G0])
+        k = complex(mp.re(kp)) if mut == "band_vec" else float(kr)
+        L = float(om) * Do + np.diag(k * al - be)
+        v = np.linalg.svd(L.astype(complex))[2][-1].conj()
+        v = (v / v[np.argmax(abs(v))]).real if mut != "band_vec" else v.real
+        h = Bo.T @ v
+        h = h / np.linalg.norm(h)
+        ov = float(abs(U[:, 0] @ h))
+        n = rec["n"]
+        for nm, val in (("b1", sv[0]), ("b2", sv[1]), ("b3", sv[2]), ("overlap_u1_nullvec_k0", ov)):
+            rows.append(("bandU", nm, D, "%.6g" % val))
+        if 50 <= D <= 300 and ov < 0.99:
+            bad += 1
+    write_csv(o["csv"], "bandU", rows)
+    t = {r[1] + "|" + str(r[2]): float(r[3]) for r in rows}
+    Ds = sorted({r[2] for r in rows})
+    nn = np.array([d - 2 for d in Ds if d >= 50])
+    for nm in ("b2", "b3"):
+        y = np.array([t["%s|%s" % (nm, d)] for d in Ds if d >= 50])
+        for lo in (50, 120, 300):
+            sel = np.array([d >= lo for d in Ds if d >= 50])
+            p, _, rms, _ = power_fit(nn[sel], y[sel])
+            print("band block %s: p = %.3f (D >= %d, rms of ln %.3f)" % (nm, p, lo, rms))
+            rows.append(("bandU_pfit", nm, "D>=%d" % lo, "%.4f" % p))
+    # the oscillation of b_2, b_3 itself: local frequency of ln(b n^3) in the windows of 14.3 against pi - 2 Im k_+/n
+    zt = read_rows(o["csv"]).get("zero", {}).get("k_plus_im", {})
+    nus = np.arange(2.5, 3.5, 0.0005)
+    for lo, hi in WINDOWS[:2]:
+        sel = [d for d in Ds if lo <= d <= hi]
+        nw = np.array([d - 2 for d in sel])
+        for nm in ("b2", "b3"):
+            yw = np.log(np.array([t["%s|%s" % (nm, d)] for d in sel]) * nw ** 3)
+            res = nu_window(nw, yw, nus)
+            best = [r for r in res if True][1]    # two harmonics, no 1/n term
+            cand = math.pi - (-2 if mut == "kappa_sign" else 2) * float(np.mean([zt[d] for d in sel])) / nw.mean()
+            ok = abs(best[0] - cand) <= 0.01
+            bad += 0 if ok else 1
+            rows.append(("bandU_nu", "%s|%g-%g|nu_fit" % (nm, lo, hi), "", "%.4f" % best[0]))
+            rows.append(("bandU_nu", "%s|%g-%g|pi_minus_2Imk_over_n" % (nm, lo, hi), "", "%.4f" % cand))
+            print("band block %s, D %g-%g: nu fit %.4f, pi - 2 Im k+/n = %.4f %s" % (nm, lo, hi, best[0], cand, "agree" if ok else "DISAGREE"))
+    write_csv(o["csv"], "bandU,bandU_pfit,bandU_nu", rows)
+    print("overlap(u1, null vector at k0) over D 50 to 300: min %.5f" % min(float(r[3]) for r in rows if r[1] == "overlap_u1_nullvec_k0" and 50 <= r[2] <= 300))
+    return 1 if bad else 0
+
+
 # ---------------------------------------------------------------- the phase of the oscillation (section 14.3)
 
 WINDOWS = ((50, 56.1), (80, 108.5), (200, 204.1))
@@ -532,11 +601,14 @@ def follow(eval_, L, y, s, tau, h, step0, y0, F0, tolc, o, log, out, final, jm):
         tprev[L] = mpfr(1)
         tau = tangent(Jy, tprev)
     step, nfail, ds_prev = step0, 0, tau[L]
+    tau_prev, h_prev = None, None
     t00 = time.time()
     events = []
     while step < int(o.get("maxsteps", 4000)):
         # predictor; chord corrector with the bordered Jacobian at the last accepted point (one J per step)
         xp = np.concatenate([y, [s]]) + h * tau
+        if tau_prev is not None:
+            xp = xp + (h * h / (2 * h_prev)) * (tau - tau_prev)   # the curvature of the last step, to cut the corrector's iterations
         Ainv = jm.solve_mat(bordered(Jy, tau), np.eye(L + 1, dtype=object) * mpfr(1) + jm.zeros(L + 1, L + 1))
         x = xp.copy()
         ok = False
@@ -578,6 +650,7 @@ def follow(eval_, L, y, s, tau, h, step0, y0, F0, tolc, o, log, out, final, jm):
             log("  TURNING POINT of s at s = %s: sigma_min(J_y) %s" % (rec["s"], rec["sigma_min_Jy"]))
         log("step %d: s %s  h %.2e  ds %.3e  max|y| %.3e  its %d  |H| %.1e  %.0f s" % (
             step, rec["s"], float(h), float(tnew[L]), rec["ymax"], its, float(nH), rec["seconds"]))
+        tau_prev, h_prev = tau, h
         tau, ds_prev = tnew, tnew[L]
         h = h * (mpfr("1.6") if its <= 14 else (mpfr("0.6") if its >= 24 else 1))
         if h > mpfr(o.get("hmax", "1e6")):
@@ -772,6 +845,8 @@ def main():
         dump(o, pos[1:])
     elif cmd == "sym":
         sys.exit(sym_stage(o))
+    elif cmd == "band":
+        sys.exit(band_stage(o))
     elif cmd == "phase":
         sys.exit(phase_stage(o))
     elif cmd == "fit":
