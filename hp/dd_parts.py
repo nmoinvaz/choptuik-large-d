@@ -7,20 +7,25 @@ half an ulp (1.1e-16 for a first part near 1.7). part() and total() read the dou
 json.loads record's Delta_hi is exact as it is; a "Delta" string written by mp.nstr is a decimal built to be read as one.
 Neither needs this.
 
-    python3 dd_parts.py check [--mutate=text|source|d_decimal|d_dd|d_double|d_unknown|fit_source|fit_new] [--root=DIR]    exit 1 on any failure
+    python3 dd_parts.py check [--mutate=NAME] [--root=DIR]           exit 1 on any failure
     python3 dd_parts.py audit [RAW]                                  every site of #1165, what it reads, the size of the text reading
 
-D_exact(row, kind=None) is a row's D read the way its solve read it (#1224, #1320): a Fraction. Direct, ladder_fit, chain_fit and series
-rows: the decimal of the D string. dd rows: round(D, 6) as a double. qd, kf21 and pinned rows: the double float(D). Another kind raises.
-D_mp(row, kind=None) is the same number as an mpf at the current precision.
+D_exact(row, kind=None) is a row's D read the way its solve read it (AGENTS.md "Stored D"): a Fraction. Direct,
+ladder_fit, chain_fit and series rows: the decimal of the D string. dd rows: round(D, 6) as a double. qd, kf21 and
+pinned rows: the double float(D). Another kind raises. D_mp(row, kind=None) is the same number as an mpf at the current
+precision.
 
-check: (D) planted rows with a known exact D per kind (written from the D string by hand, not by D_exact), and a kind it does not
-know must raise; (P) planted rows with a known exact sum: total() must equal it exactly and the old reading must miss it by 1e-17
-or more; (S) no tracked .py outside JSON_SITES passes a CSV part's text to mpf (a subscript of a row by the part's name, and its f-string
-forms: OLD) or builds a list of the parts' raw text with row.get (OLD_LIST), and every file in FIXED imports this
-module (INLINE files convert with float() on the line). --mutate=text makes (P) read the text; d_decimal, d_dd, d_double and d_unknown make one branch of D_exact wrong and (D) must fail; fit_source adds a raw D line to a D_FIXED file and fit_new adds a file with one (S5 and S3 must fail); --mutate=source adds the
-old line to a fixed file's source; each must exit 1. --root=DIR scans another tree, for example an export of the commit
-before the fix.
+check:
+  (D) planted rows with a known exact D per kind, written from the D string by hand, not by D_exact; an unknown kind
+      must raise.
+  (P) planted rows with a known exact sum: total() must equal it and the text reading must miss it by 1e-17 or more.
+  (S) S1: no tracked .py outside JSON_SITES passes a CSV part's text to mpf (OLD) or lists the parts' raw text with
+      row.get (OLD_LIST). S2: every file in FIXED imports this module; INLINE files convert with float() on the line.
+      S3 to S5: no file outside D_SITES opens a Delta table and converts a row's D raw, no entry of D_SITES is stale,
+      and every file of D_FIXED reads D through D_exact, D_mp or arb_D.
+--mutate: text makes (P) read the text; d_decimal, d_dd, d_double and d_unknown make one branch of D_exact wrong, and
+(D) must fail; source, fit_source and fit_new plant a raw reading, and S1, S5 and S3 must fail. Each exits 1.
+--root=DIR scans another tree, for example an export of the commit before the fix.
 """
 import csv
 import json
