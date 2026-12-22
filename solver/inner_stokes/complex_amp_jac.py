@@ -125,6 +125,9 @@ class JInner(C.CInner):
         return sol.y[:, -1]
 
 
+ARC_FRAC = 1.0       # the arc's radius over r1 (--arcfrac): the contour of the lateral sums, see jumps_contour
+
+
 def jac_eval(A, F3, Fm3, r1, wf=1.0, NTH=64, rtol=1e-12, full=False, withA=False):
     """r_{+-3} at the matching radius r1 and the exact Jacobian d(r_3, r_-3)/d(F_3, F_-3).
     Returns (F (2,), Jac (2, 2)); with full=True the rows are r_3, r_-3, r_1; with withA=True a third column d/dA (F_{+-1} = +-A/2i
@@ -166,8 +169,11 @@ def jac_eval(A, F3, Fm3, r1, wf=1.0, NTH=64, rtol=1e-12, full=False, withA=False
                 Z0 = [Y0]
             Z0.append(m.pack(xi0 * dD[:jt].sum(axis=0), q * dS[:jt].sum(axis=0), dG[:jt].sum(axis=0)))
         Z = np.concatenate(Z0)
-        Z = m.integrate_aug(Z, nt, "ray", r0, r1, sgn * phi, rtol)
-        Z = m.integrate_aug(Z, nt, "arc", sgn * phi, 0.0, r1, rtol)
+        ra = ARC_FRAC * r1
+        Z = m.integrate_aug(Z, nt, "ray", r0, ra, sgn * phi, rtol)
+        Z = m.integrate_aug(Z, nt, "arc", sgn * phi, 0.0, ra, rtol)
+        if ra != r1:
+            Z = m.integrate_aug(Z, nt, "ray", ra, r1, 0.0, rtol)
         n = len(Z) // (nt + 1)
         sides[sgn] = [m.unpack(Z[i * n:(i + 1) * n])[0] for i in range(nt + 1)]
     Jd = [sides[1][i] - sides[-1][i] for i in range(nt + 1)]          # jump and its variations (harmonic arrays)
@@ -271,7 +277,49 @@ def check(raw, mutate=""):
 
 
 # ---------------- Newton with the exact Jacobian
+def jumps_contour(m, r1, r_arc, r0, rtol=1e-12):
+    """C.CInner.jumps2 with the arc at radius r_arc <= r1: ray to r_arc, arc to the real axis, then out along the real axis to r1
+    (r_arc = r1 is jumps2). The lateral sums are analytic between the two contours unless a singularity lies between them."""
+    phi = (np.pi / 2 + I.DELTA) / 2
+    Jn = int(1.2 / (2 * r0 * r0)) + 40
+    sides = {}
+    for sgn in (1, -1):
+        Y, jt, terr = m.series_at(r0 * np.exp(1j * sgn * phi), J=Jn)
+        Y = m.integrate(Y, "ray", r0, r_arc, sgn * phi, rtol)
+        Y = m.integrate(Y, "arc", sgn * phi, 0.0, r_arc, rtol)
+        if r_arc != r1:
+            Y = m.integrate(Y, "ray", r_arc, r1, 0.0, rtol)
+        sides[sgn] = m.unpack(Y)[0]
+    return sides[1] - sides[-1]
+
+
+def demix3(m, Fh, Jd, r1, wf=1.0, NTH=64):
+    """the demixed harmonics (3, -3, 1) of a jump array, as complex_amp.demixed"""
+    w = I.W0 * wf
+    th = 2 * np.pi * np.arange(NTH) / NTH
+    kk = np.fft.fftfreq(NTH, 1 / NTH)
+    Fth = sum(v * np.exp(1j * mu * th) for mu, v in Fh.items())
+    F2h = np.fft.fft(Fth ** 2) / NTH
+    Pi = np.fft.ifft(np.where(kk != 0, F2h / (1j * kk + (kk == 0)), 0)) * NTH / w
+    F2 = C.f2mean(Fh)
+    Jth = sum(Jd[k + m.L] * np.exp(1j * k * th) for k in range(-M, M + 1) if k % 2)
+    q = np.fft.fft(Jth * np.exp(-Pi)) / NTH
+    sc = np.exp(1 / (2 * r1 * r1)) * r1 ** (-2 * F2)
+    return np.array([q[nu % NTH] * r1 ** (2j * nu * w) * sc / (2 * np.pi * abs(I.Kp(1j * nu * w))) for nu in (3, -3, 1)])
+
+
+def f_contour(A, p, r1, r_arc, wf=1.0):
+    """r_{+-3} (and r_1) with the arc at radius r_arc (see jumps_contour)"""
+    NEV[0] += 1
+    Fh = C.Fh_make(A, {3: (p[0], p[1])}, M)
+    m = C.CInner(M, I.W0 * wf, Fh)
+    r0 = C.r0_adapt(M, I.W0 * wf, C.f2mean_arr(m.F))
+    return demix3(m, Fh, jumps_contour(m, r1, r_arc, r0), r1, wf)
+
+
 def f_plain(A, p, r1):
+    if ARC_FRAC != 1.0:
+        return f_contour(A, p, r1, ARC_FRAC * r1)[:2]
     r = C.demixed(C.Fh_make(A, {3: (p[0], p[1])}, M), M, 1.0, (r1,))[r1]
     return np.array([r[3], r[-3]])
 
@@ -384,6 +432,7 @@ def rho_report(raw, name, out):
 
 
 # ---------------- continuation with the exact Jacobian
+VERB = False        # print each Newton iteration of a step (--verbose)
 TOL = 1e-8          # the relative length of the Newton step at an accepted point
 SJUMP = 0.5
 
@@ -523,7 +572,7 @@ def walk_path(raw, name, out, dx0=0.03, dxmax=0.25, tmax=3600.0, xend=None, log=
         t1 = time.time()
         n0 = NEV[0]
         try:
-            res = tune_point(x, u_guess, r1)
+            res = tune_point(x, u_guess, r1, log=log if VERB else None)
             why = "" if res["ok"] else res["why"]
         except Exception as e_:                      # noqa: BLE001
             res, why = None, repr(e_)[:120]
@@ -672,11 +721,30 @@ def r1_scan(raw, name, out, r1_end, dr0=2e-4, tmax=1500.0, log=print):
     f.close()
 
 
+def noise_report(raw, name):
+    """the residual's noise at a stall point: F at the integration tolerance 1e-12 and at 1e-13 (and 1e-11), as a relative move of the
+    root along the weak singular vector (|u_w^H dF| / sigma_weak) and along the strong one"""
+    recs = stall_state(raw, name)
+    x, A, F3, Fm3, r1 = rec_point(recs[-1])
+    p = np.array([F3, Fm3])
+    F0, J = jac_eval(A, F3, Fm3, r1, rtol=1e-12)
+    U, S, Vh = svd_rel(J, p)
+    out = []
+    for rt in (1e-11, 1e-13):
+        F1, _ = jac_eval(A, F3, Fm3, r1, rtol=rt)
+        d = U.conj().T @ (F1 - F0)
+        out.append((rt, float(np.abs(F1 - F0).max()), float(abs(d[0]) / S[0]), float(abs(d[1]) / S[1])))
+        print(f"{name}: rtol {rt:g} vs 1e-12: |dF| {out[-1][1]:.2e}, as a relative move of the root: strong {out[-1][2]:.1e}, weak {out[-1][3]:.1e}  (sigma {S[0]:.2e}, {S[1]:.2e}; basin ~ {S[1] / 1e2 / S[0]:.0e})", flush=True)
+    return out
+
+
 if __name__ == "__main__":
     argv = sys.argv[1:]
     MUT = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
     pos = [a for a in argv if not a.startswith("--")]
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
+    VERB = "verbose" in opt
+    ARC_FRAC = float(opt.get("arcfrac", 1.0))
     RAW = os.path.expanduser(opt.get("raw", "~/raw363e/choptuik-large-d-raw/I363-r12-sprite"))
     if pos[0] == "check":
         ok, _ = check(RAW)
@@ -727,11 +795,18 @@ if __name__ == "__main__":
         print("RESULT", json.dumps(dict(name=name, xc=[xc.real, xc.imag], rad=rad, r1=r1, closed=r["closed"], dist_per_turn=dd, nfail=r.get("nfail"))))
     elif pos[0] == "r1scan":
         r1_scan(RAW, list(STALLS)[int(pos[1])], pos[2], float(pos[3]), tmax=float(opt.get("tmax", 1500)))
+    elif pos[0] == "noise":
+        for name in STALLS:
+            noise_report(RAW, name)
     elif pos[0] == "walk":
         name = list(STALLS)[int(pos[1])]
         print(name, flush=True)
-        walk_path(RAW, name, pos[2], dx0=float(opt.get("dx", 0.03)), dxmax=float(opt.get("dxmax", 0.25)), tmax=float(opt.get("tmax", 3600)),
-                  xend=float(opt["xend"]) if "xend" in opt else None, cap=float(opt.get("cap", 0.3)))
+        start = None
+        if "resume" in opt:                                  # start from the last accepted points of an earlier walk's file
+            start = [q for q in (json.loads(l) for l in open(opt["resume"]) if l.strip().endswith("}")) if q["stage"] != "fail"][-12:]
+        walk_path(RAW, name, pos[2], start=start, dx0=float(opt.get("dx", 0.03)), dxmax=float(opt.get("dxmax", 0.25)), tmax=float(opt.get("tmax", 3600)),
+                  xend=float(opt["xend"]) if "xend" in opt else None, cap=float(opt.get("cap", 0.3)),
+                  r1rule=(lambda x, S, r=float(opt["r1"]): r) if "r1" in opt else None)
     elif pos[0] == "rho":
         import csv
         rows = []
