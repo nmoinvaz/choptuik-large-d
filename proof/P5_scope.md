@@ -543,17 +543,22 @@ needed.**
   same on R = 2 and R = 5 to two digits (7.4): they are the truncation, not noise.
 - **Where it stops: the tuning, in double precision, at \|x\| ≈ 8 to 10.** The tuned F₃ is a root of S₃ = 0 whose
   leverage on S₁ is κ = \|d ln S₁/d ln F₃\| = 9×10³ at x = 3.8, 3×10⁴ at x = 5 and 1×10⁶ at x = 7.6 to 10.6 on the real
-  axis (7.5). A Newton solve then has to start within about 10⁻⁶ of the root; the largest step in x it tolerates falls
+  axis (7.5). A Newton solve then has to start within roughly 1/κ of the root; the largest step in x it tolerates falls
   from 0.25 at R = 5 to about 0.1 at x ≈ 10, and a step that moves F₃ by more than 3×10⁻³ from its extrapolation has
-  landed on another root (seen twice, 7.5). R = 10 was not closed. No pole of the inner solution, no fold of the tuning
-  and no branch point appeared on any path that was followed. That is no evidence for the route past R = 5 either.
+  landed on another root (seen twice, 7.5). At R = 10 the real axis was tuned to x = 10 (ρ ≈ 10⁻¹⁰) and the circle only
+  to arg x = 0.196 (3 % of it) in the time given; at R = 15 the real axis was tuned to x = 11.25 (ρ ≤ 10⁻⁹), and the
+  next point, x = 11.89, came out at ρ = 3×10⁻⁷ (κρ ≈ 0.4) with T 10³ times larger than at 11.25: unresolved, not used.
+  The stop rule (more than 8 halvings in a row) did not fire in either run; both were stopped at the time cap. No pole
+  of the inner solution, no fold of the tuning and no branch point appeared on any path that was followed. That is no
+  evidence for the route past R = 5 either.
 - **Is the bound small enough?** Only a circle with R > x₀ gives a tail bound, and for the G form the allowed sup\|G\|
   is tiny at R = 10 and ample at R = 15 (7.3). K = 22 at R = 10 allows sup\|G\| ≤ 0.70 for the budget of D_entire.md §3
   at radius 0.01, and the 22-term series says 8.9. At R = 15 it allows 1.5×10⁴ (K = 22) or 13 (K = 12), the 22-term
   series says 73 (unconverged). So the route has numerical margin at R ≥ 15 with K = 22, and none at R = 10. That circle
   was not reached.
 - **What a proof would need.** See 7.6. The first thing is the circle at R = 15, with the tuning carried in
-  double-double or better (κρ ≲ 10⁻³ with κ ≈ 10⁸ needs ρ ≲ 10⁻¹¹, below the double-precision lateral floor).
+  double-double or better (κρ ≲ 10⁻³ with κ ≈ 10⁸ needs ρ ≲ 10⁻¹¹, at or below what the double-precision lateral
+  integration delivered, 10⁻¹¹ to 10⁻⁹).
 
 ### 7.1 What was run
 
@@ -657,9 +662,9 @@ Every circle was entered from x = 1: along the real axis (steps in x of ratio 1.
 A step is halved when the tuning does not converge (relative residual ρ ≥ 10⁻⁶ after at most ten Newton steps) or moves
 F_ν from its extrapolation by more than 3×10⁻³; more than 8 halvings in a row stops the run (a failure to continue).
 
-- **Real axis.** Tuned to ρ ≈ 10⁻¹⁰ to 10⁻¹² up to x = 10 at M = 3. κ is 9×10³ at x = 3.8, 3×10⁴ at x = 5 and
-  1×10⁶ at x = 7.6 to 10.6 (`data/complex_amp_arcs.csv`, column `kappa`; κ is a difference quotient of the late-order
-  S₁ for F_{±3} → F_{±3}(1 + 10⁻⁸)).
+- **Real axis.** Tuned to ρ ≈ 10⁻¹⁰ to 10⁻¹² up to x = 11.25 (the R = 15 run) at M = 3. κ is 9×10³ at x = 3.8, 3×10⁴ at
+  x = 5 and 1×10⁶ at x = 7.6 to 10.6 (`data/complex_amp_arcs.csv`, column `kappa`; κ is a difference quotient of the
+  late-order S₁ for F_{±3} → F_{±3}(1 + 10⁻⁸)).
 - **Digits.** S₁ is good to κρ. With ρ ≳ 10⁻¹⁰ in double precision, κρ reaches 10⁻⁴ at x = 10 and 1 at κ ≈ 10¹⁰, and the
   Newton solve has to start within roughly 1/κ of the root. Beyond about x = 10 the continuation was first run with a
   diagonal Jacobian and a floor rule, which stalled at ρ = 3×10⁻⁷ (κρ ≈ 1) on the arc 0.3 ≤ arg x ≤ 0.55 of R = 10. A
@@ -670,7 +675,10 @@ F_ν from its extrapolation by more than 3×10⁻³; more than 8 halvings in a r
   x = 11.9 (R = 15) and at arg x = 0.2 (R = 10), with ρ at its usual size. That is another root of S₃ = S₋₃ = 0, not a
   continuation. The 3×10⁻³ guard on F_ν rejects it, and the earlier real-axis values of T beyond x = 11 (from the runs
   before the guard) are not to be used.
-- R = 10: placeholder.
+- R = 10: 33 records, the real axis to x = 10 and the circle to arg x = 0.196 (ρ 2×10⁻¹¹ to 8×10⁻¹⁰, 19 halvings in all,
+  37 residuals at the worst point, 52 s); T (the finite-ξ₁ jump) has a smooth minimum of 110 at arg x = 0.147, from 2310
+  at x = 10, and is 879 at 0.196. R = 15: 30 records, the real axis to x = 11.25 (ρ ≤ 10⁻⁹), then the unresolved point
+  at 11.89 above. Neither run reached the stop rule; both were stopped at the time cap (about 25 minutes each).
 
 Nothing here is a pole of the inner solution crossing the path, a fold of the tuning (Newton converged on every accepted
 point; the singular values of the full Jacobian were not recorded) or a branch point (both circles closed). "Lost

@@ -52,5 +52,5 @@ if __name__ == "__main__" and sys.argv[1] == "arcs":
     d = sys.argv[2]
     items = [("R2_right_full", f"{d}/circle_M3_R2_N128.jsonl", 2), ("R5_right_full", f"{d}/circle_M3_R5_N128.jsonl", 5),
              ("R10_right", f"{d}/circle_M3_R10_N64.jsonl", 10), ("R15_right", f"{d}/circle_M3_R15_N64.jsonl", 15),
-             ("R20_right", f"{d}/circle_M3_R20_N64.jsonl", 20)]
+             ]
     arcs([it for it in items if __import__("os").path.exists(it[1])], sys.argv[3], every=int(sys.argv[4]) if len(sys.argv) > 4 else 4)
