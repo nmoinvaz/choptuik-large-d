@@ -2379,9 +2379,9 @@ system at D 40.02 has an isolated root on each grid.** These roots converge with
 "set of roots" (14.1, #963–#1022) was read at double-double states, which cannot resolve gains below about 10⁻³⁶. So
 rows at k = ½ and 3/2 isolate nothing. This is *numerical evidence* at one D and Nt = 32.
 
-Code: `solver/rt/rt_ladder.py` and `solver/rt/rt_rowcount.py`. Raw: `I1023-ladder/`. The design with its bars was
-committed before the runs (df63220f), and so were its amendments (a7aa6559, 69d5361d) and the forecasts (67f540f8,
-75c9a904). The pairs' harmonics and their fall in the stored double-double files had been seen before the design.
+Code: `solver/rt/rt_ladder.py` and `solver/rt/rt_rowcount.py`. Raw: `I1023-ladder/`. The design with its bars, its
+amendments and the forecasts were committed before the runs they concern; `design/` there holds those commits with their
+times. The pairs' harmonics and their fall in the stored double-double files had been seen before the design.
 
 **Method.** The root is solved at 320 bits on 32 × 101, 121, 141 and 161 (K = 0), with every Newton step taken in full:
 max|F| rises at one or two steps and then falls to 10⁻⁷⁸ or below. Then J x = v is solved for 8 rough v, whose x span
@@ -2418,7 +2418,7 @@ the root.
   the bar of 20%. Their modulus gives Re λ = 18.8 to 18.9 on m = 75 to 105, and 18.2 to 18.4 on m = 75 to 90. This
   leading-order reading ignores the branch's analytic factor, so it does not test λ₄ = 21.13 closely.
 - **Two forecasts missed.** A first fit of the tail's modulus was forecast within 2 of λ₄ and read 17.6 to 18.6. A
-  reading of ω₄ next to ξ = −1 (0ea77cff) failed, since its premise was wrong: the directions do not vanish there,
+  reading of ω₄ next to ξ = −1 failed, since its premise was wrong: the directions do not vanish there,
   because each is an analytic part plus the branch.
 
 **Δ, and the shift of K = 7.** With τ_N the root's max|F| between the grid's points (on 241 points), a grid moves Δ by
