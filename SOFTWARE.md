@@ -436,7 +436,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
 | `solver/matter/` | 145 | Every published value of matter/published_values.csv against ours, in matter/published_compare.csv. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/proof/` | 161 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
+| `solver/proof/` | 162 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
 | `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |
 | `solver/proof/review/` | 8 | Review check R7 (agent RV): fixed_point.py's maxima over balls, monotonicity in R, and growth with the parameter box. |
 | `solver/proof/review_1079/` | 9 | Review of #1079, check 3: every number quoted in the issue's result comments against the raw logs and JSON files. |
