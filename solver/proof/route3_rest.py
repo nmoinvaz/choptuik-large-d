@@ -584,7 +584,7 @@ def run_diag(path, dump):
     ctx.prec = 200
     cx = lambda q: mp.mpc(mp.mpf(q[0]), mp.mpf(q[1]))
     T1 = [abs(AFto(z)) for z in RT.kummer(1, w, J + 2)]
-    print("| ν | m = ν−2 | X_m (peak of \\|x\\|/t) | late \\|x_J\\|/t_J | X_m / late | ρ̄_ν | \\|ρ_J\\| | ρ̄_ν / \\|ρ_J\\| |\n|---|---|---|---|---|---|---|---|")
+    print("| ν | m = ν−2 | X_m (peak of \\|x\\|/t) | late \\|x_J\\|/t_J | X_m / late | ρ̄_ν | \\|ρ_J\\| | ρ̄_ν / \\|ρ_J\\| | \\|ρ_J\\| Λ_ν / (ν X̄^late) |\n|---|---|---|---|---|---|---|---|---|")
     for nu in range(5, rec["K"] + 1, 2):
         X = [cx(q) for q in d[str(nu)]["X"]]
         pk = max(abs(X[l]) / T1[l] for l in range(J + 1))
@@ -593,7 +593,8 @@ def run_diag(path, dump):
         rho = T1[J] / abs(AFto(Tn[J]))
         rb = mp.mpf(rec["nu"][str(nu)]["rho_bar"])
         print(f"| {nu} | {nu - 2} | {mp.nstr(pk, 4)} | {mp.nstr(late, 4)} | {mp.nstr(pk / late, 4)} | {mp.nstr(rb, 4)} | "
-              f"{mp.nstr(rho, 4)} | {mp.nstr(rb / rho, 4)} |")
+              f"{mp.nstr(rho, 4)} | {mp.nstr(rb / rho, 4)} | "
+              f"{mp.nstr(rho * mp.mpf(rec['nu'][str(nu)]['Lam']) / (nu * mp.mpf(d[str(nu)]['xlate'])), 4)} |")
     return True
 
 
