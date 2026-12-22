@@ -25,7 +25,7 @@ import complex_amp_forecast as F    # noqa: E402
 import complex_amp_late as L        # noqa: E402
 
 M = 3
-C.FD_H, C.FD_CENTRAL = 2e-8, False   # forward differences at 1e-6 of F_3 stall Newton at rho ~ 1e-6 for |Im x| > 9: the 2 x 2 Jacobian is curved over that step
+C.FD_H, C.FD_CENTRAL = 1e-7, True   # forward differences at 1e-6 of F_3 stall Newton at rho ~ 1e-6 for |Im x| > 9 (the 2 x 2 Jacobian is curved over that step); at 1e-8 they are too noisy
 SJUMP = 0.5
 BAR_F, BAR_S = 1e-6, 1e-2
 RESOLVED = 0.3     # the guard on S_1 is used only where the fit spread is below this fraction of |S_1|: on the upper half circle S_1 is
