@@ -17,9 +17,14 @@ What is computed (every number an upper bound, rigorous):
      hypothesis (H8)), and the conditions on n.
 
     python3 b5_bounds.py [--kappa=0.3] [--Z=0.008] [--rp=0.14] [--k=12] [--box=1e-9,1e-6] [--n0exp=100] [--gamma=0.3]
-          [--kappa1=0.6] [--json=out.json] [--mutate=NAME]
+          [--kappa1=0.6] [--rhoW=1e12] [--json=out.json] [--mutate=NAME]
       --box=re,im: parameter box x^ + [-re, re]^2 + i[-im, im]^2 (complex, so that Cauchy estimates give C^1)
       --n0exp: the run assumes n >= exp(n0exp) (eps0 = e^-n0exp, t0 = e^-2 gamma n0exp) and checks that it is enough
+      --rhoW: the a priori radius of the state cells: every state cell is widened by rhoW max(eps0, t0), and the run
+          checks that every component of the super-solution is at most rhoW (|W_j|/m_j <= eps0 x_j <= rhoW eps0). A
+          rhoW that is too small fails that check (the line of the super-solution then says so); one that is too
+          large pads the cells until the Perron norm exceeds 1 or a cell matrix is singular (the run then ends with
+          ok = False and a reason, exit 1)
     mutations (each must make the check fail, i.e. Lambda >= 1 or a failed consistency test):
       --mutate=a        fast-kernel rate taken as sin(kappa) instead of sin(kappa)/2 is NOT a mutation of the input
                         (it makes the bound smaller); instead: --mutate=jac doubles the Phi <- P Jacobian block
@@ -461,18 +466,28 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
     wpad = rhoW * (eps0 if eps0 > t0 else t0)          # |W_j|/m_j <= rho eps/w_j; w_j >= 1 after normalization
     J, R_phi, R_C, TF, ell, Gmax = {}, arb(0), arb(0), arb(0), {}, arb(0)
     vt_lip = arb(0)
-    for (z, r1, r2) in cells:
-        q = cell_inner(rep, dp, z, up(r2), wpad)
-        Jc = cell_jac(o, q)
-        for key, v in Jc.items():
-            J[key] = v if key not in J else (v if v > J[key] else J[key])
-        rph, rc, tf = cell_residual(o, q, eps0, t0)
-        R_phi, R_C, TF = max(R_phi, rph, key=float), max(R_C, rc, key=float), max(TF, tf, key=float)
-        el, G = cell_eps_part(o, q, t0)
-        for key, v in el.items():
-            ell[key] = v if key not in ell else max(ell[key], v, key=float)
-        Gmax = max(Gmax, G, key=float)
-        vt_lip = max(vt_lip, cell_vt_lip(o, q, eps0, t0, Z), key=float)
+    try:
+        for (z, r1, r2) in cells:
+            q = cell_inner(rep, dp, z, up(r2), wpad)
+            Jc = cell_jac(o, q)
+            for key, v in Jc.items():
+                J[key] = v if key not in J else (v if v > J[key] else J[key])
+            rph, rc, tf = cell_residual(o, q, eps0, t0)
+            R_phi, R_C, TF = max(R_phi, rph, key=float), max(R_C, rc, key=float), max(TF, tf, key=float)
+            el, G = cell_eps_part(o, q, t0)
+            for key, v in el.items():
+                ell[key] = v if key not in ell else max(ell[key], v, key=float)
+            Gmax = max(Gmax, G, key=float)
+            vt_lip = max(vt_lip, cell_vt_lip(o, q, eps0, t0, Z), key=float)
+    except ZeroDivisionError as ex:
+        # a padded state cell contains a singular matrix (C or a solve in jac_blocks): no bound, a verdict
+        verdict = dict(kappa=kappa, Z=Z, n0exp=n0exp, ok=False,
+                       reason=f"a state cell is singular ({ex}); padding rhoW max(eps0, t0) = {float(wpad.upper()):.3g}")
+        if rhoW != arb("1e12"):
+            verdict["rhoW"] = float(rhoW)
+        if verbose:
+            print(f"kappa = {kappa}, Z = {Z}, n0exp = {n0exp}, rhoW = {float(rhoW):.3g}: NOT certified: " + verdict["reason"])
+        return verdict
     L, idx = assemble(J, ell, Z, kappa, eps0, vt_lip)
     w = perron(L)
     lam = weighted(L, w)
@@ -504,6 +519,7 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
              ("forcing", dict(Fj))]
     cases += [(f"unit_{blk}", {c: (arb(1) if c[0] == blk else zero) for c in COMPS}) for blk in "PFCv"]
     for tag, bdict in cases:
+        too_big = None
         b0 = [bdict[c] for c in COMPS]
         bmax = max(float(v.upper()) for v in b0)
         b = [v + arb(1e-6 * bmax) for v in b0]           # a positive floor, so that every row has slack
@@ -522,10 +538,15 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
                     good = False
             if good and not max(xa, key=float) <= rhoW:
                 good = False
+                too_big = float(max(xa, key=float).upper())
         supsol[tag] = dict(ok=good, x={f"{c[0]}{c[1]:+d}": (float(xa[i].upper()) if good else None)
                                        for i, c in enumerate(COMPS)})
+        if too_big is not None:
+            supsol[tag]["reason"] = f"largest component {too_big:.4g} exceeds rhoW = {float(rhoW):.4g}"
     out["supersolution"] = supsol
     out["delta_ref"] = DELTA_REF
+    if rhoW != arb("1e12"):
+        out["rhoW"] = float(rhoW)
     # the criterion of the bootstrap (proof/B5_inner.md section 3) is the super-solution b + L x < x; for a nonnegative L
     # it implies spectral radius < 1. The Perron-weighted norm lam is reported for information.
     ok = out["lemmaS_ok"] and out["polys_ok"] and dom_ok and supsol["data"]["ok"]
@@ -558,9 +579,11 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
         for tag, ss in out["supersolution"].items():
             lab = {"data": f"forcing + data delta = {DELTA_REF}", "forcing": "forcing only"}.get(tag, f"unit data in {tag[5:]}")
             print(f"  super-solution ({lab}): certified {ss['ok']}: x = "
-                  + (", ".join(f"{k_} {v:.4g}" for k_, v in ss["x"].items()) if ss["ok"] else "-"))
+                  + (", ".join(f"{k_} {v:.4g}" for k_, v in ss["x"].items()) if ss["ok"] else "-")
+                  + (f" [{ss['reason']}]" if "reason" in ss else ""))
         print(f"  => contraction: {ok};  domain condition gives ln n0 >= kappa1/(Z cos kappa) = {out['ln_n0_domain']:.2f} "
-              f"(kappa1 = {kappa1}); the run assumed ln n >= {n0exp}  [{out['time']:.0f} s]")
+              f"(kappa1 = {kappa1}); the run assumed ln n >= {n0exp}"
+              + (f", rhoW = {float(rhoW):.4g}" if rhoW != arb("1e12") else "") + f"  [{out['time']:.0f} s]")
     return out
 
 
@@ -681,7 +704,7 @@ if __name__ == "__main__":
         # by default the run assumes exactly the n0 that the domain condition gives, ln n0 = kappa1/(Z cos kappa)
         n0e = float(OPTS["n0exp"]) if "n0exp" in OPTS else k1 / (Z * la.fcos(kap))
         outs.append(run(kappa=kap, Z=Z, rp=OPTS.get("rp", "0.14"), k=int(OPTS.get("k", "12")), box=box,
-                        n0exp=n0e, gamma=float(OPTS.get("gamma", "0.3")), kappa1=k1))
+                        n0exp=n0e, gamma=float(OPTS.get("gamma", "0.3")), kappa1=k1, rhoW=arb(OPTS.get("rhoW", "1e12"))))
     if "json" in OPTS:
         with open(OPTS["json"], "w") as fh:
             json.dump(outs, fh, indent=1, default=str)
