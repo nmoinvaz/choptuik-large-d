@@ -1,0 +1,4 @@
+file,points,theta_end,name,closed,dist_turn1,dist_turn2
+RESULT_loop_planted_0.1.json,,,planted sqrt; x_p at 0.1 from the centre,True,0.4667478134320299,1.0682846470246565e-15
+RESULT_loop_planted_0.1_mut.json,,,planted sqrt; x_p at 0.1 from the centre (verdict inverted),True,0.4667478134320299,1.0682846470246565e-15
+RESULT_loop_planted_0.6.json,,,planted sqrt; x_p at 0.6 from the centre,True,1.3957923667450476e-11,1.3958205712490612e-11

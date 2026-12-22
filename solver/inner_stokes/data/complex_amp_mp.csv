@@ -1,0 +1,2 @@
+stall,dps,order,seconds,rel_diff_r3,rel_diff_rm3,mp_newton_step_rel,double_newton_step_rel,sigma_strong,sigma_weak
+ray -pi/4; x = 7.54 - 7.54i,30,30,438,0.009094650275993812,0.0054301885815069475,1.2327978967724817e-08,1.2327980563442487e-08,370728703.1659764,349.8678206637
