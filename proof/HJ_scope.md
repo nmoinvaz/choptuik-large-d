@@ -148,7 +148,7 @@ Two readings; neither is worth doing before Route 2.
 ## 3. The probe
 
 `solver/proof/hj_probe.py`. Numerical evidence, not a certificate. Forecast first
-(`~/out366j/forecast.md`, written before the runs and scored there), results after.
+(`I366-hj/forecast.md`, written before the runs and scored there), results after.
 
 ```
 python3 hj_probe.py segment            # §1's table
@@ -192,8 +192,8 @@ the leading datum φ₁ of B8_constants.md §8.2) and only 2.4 times above W_C a
 
 ### 3.3 Route 2: the run
 
-All with `--rA=2e-6 --rW=2e-6`, K = 4, the unchanged `b8m_lc.py` and `b8m_lcj.py`. Raw files in `~/out366j/` (t5 moves
-them to the raw-data repository).
+All with `--rA=2e-6 --rW=2e-6`, K = 4, the unchanged `b8m_lc.py` and `b8m_lcj.py`. Raw files:
+folder `I366-hj/` of the raw-data repository.
 
 | ln n₀ | Z_B | closure | Lemma LC: d₀, Lipschitz θ | Lemma J θ (θ₀) | time (closure, with `--lip`) |
 |---|---|---|---|---|---|
@@ -238,7 +238,7 @@ The loss is the padding. `run` (line 461) widens every state cell by ρ_W·max(�
 n^{−0.6} > ε₀. With ρ_W = 10¹² the pad is 5×10⁻⁸ at E = 73.89 and 8.5×10⁻³ at E = 54. The script checks that every
 component of the super-solution is at most ρ_W (line 523), and the largest, x_Φ, is about 10⁵, so ρ_W = 10⁶ is
 admissible. The last two rows call `b5_bounds.run(..., rhoW=arb("1e6"))` in-process, since the command line has no
-option for ρ_W (`~/out366j/b5_rhoW_test.py`). The ε-part ℓ_j stays at most 5×10⁻⁷ in all rows. *Numerical evidence* (one
+option for ρ_W (`I366-hj/b5_rhoW_test.py`). The ε-part ℓ_j stays at most 5×10⁻⁷ in all rows. *Numerical evidence* (one
 run per row, not reviewed; the other conditions of B5_inner.md §5.3 and the data of B8's (H8)(ii) at 45 were not
 rechecked).
 
@@ -314,10 +314,11 @@ and the class K_h(n) is mapped into itself by T with Lipschitz constant θ < 1. 
 n₀ = 73.89, 50, 45, and 3×10⁵ at 20), but each is an upper bound valid from its own n₀ on, and it is the larger at the
 lower n₀ because N_L(n₀) is smaller.
 
-*Numerical cross-check* (`~/out366k/mono_check.py`, not a proof): the closure map P evaluated with the h of the ln n₀ =
-45 record at ln n₀′ = 50, 73.89, 100 and 200 (same Z_B) is nowhere above its value at 45, and the kernel constants
-(g_F, K_F, H_F, g_Na, g_Nb, η_L) are nowhere above and s_* is nowhere below theirs. At ln n₀′ = 40 and 30, the control,
-21 entries of P at 30 and 9 at 40 exceed it (by up to 1.8×10³ and 12) and the kernel constants move the wrong way.
+*Numerical cross-check* (`mono_check.py` in the raw folder of §3.7, not a proof): the closure map P evaluated with the h
+of the ln n₀ = 45 record at ln n₀′ = 50, 73.89, 100 and 200 (same Z_B) is nowhere above its value at 45, and the kernel
+constants (g_F, K_F, H_F, g_Na, g_Nb, η_L) are nowhere above and s_* is nowhere below theirs. At ln n₀′ = 40 and 30, the
+control, 21 entries of P at 30 and 9 at 40 exceed it (by up to 1.8×10³ and 12) and the kernel constants move the wrong
+way.
 
 *What the lemma does not cover.*
 - Other links of the chain. B5(1) below ln n₀ = 54 needs ρ_W lowered (§3.4); B5(2) and B7 set 89.75 (B_chain.md §8.3).
@@ -354,7 +355,7 @@ python3 b8m_lc_numcheck.py 1000 --log=L45.log --L0=45 $RAD
 
 (The times are with four jobs on 8 cores; Lemma J takes 5 s, not 60. θ₀ is not monotone in ln n₀ (4.46×10⁻⁴ at 20,
 2.33×10⁻³ at 30): each row is its own certificate, valid from its own n₀. h_Sp grows from 6.0×10⁻⁷ at 73.89 to 3×10⁵ at
-20.) Raw files: `~/out366k/` (t5 moves them to the raw-data repository).
+20.) Raw files: folder `I366-kappa1/` of the raw-data repository.
 
 Controls:
 - *The default is unchanged.* Without the option at 73.89 the record equals `b8m_lc_K4.log`'s, `b8m_lc_lip.json` and
@@ -446,5 +447,4 @@ python3 b8m_lc_numcheck.py 1000 --log=L45.log --L0=45 --kappa1=0.6/73.89      # 
 python3 b5_bounds.py --kappa=0.3 --Z=0.0085 --n0exp=54     # certified; 53 not
 ```
 
-Raw output: `~/out366j/` of the run that wrote this note (t5 copies it into a folder `I366-hj/` of the raw-data
-repository).
+Raw output: folders `I366-hj/` (the probe) and `I366-kappa1/` (§3.7) of the raw-data repository.
