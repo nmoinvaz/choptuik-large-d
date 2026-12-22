@@ -59,7 +59,7 @@ def text_total(row, names=QD):
 # files that read a part as a double through this module (the 13 files of #1165 that read CSV text)
 FIXED = ["hp/track_c.py", "hp/track_c_fold.py", "hp/chain_vs_series.py", "hp/qd_remainder.py", "hp/form_s.py",
          "hp/jump.py", "check_numbers.py", "make_all_values.py"]
-INLINE = ["solver/basics/eeg_gap.py"]       # standalone: converts with float() on the line
+INLINE = ["solver/basics/eeg_gap.py"]       # converts the parts with float() on the line (its D comes from D_mp)
 # files that read Delta_hi / Delta_lo from json.loads records, which are doubles (types checked by `audit`)
 JSON_SITES = {
     "hp/chain_dM.py": "gamma_dd.py record: Delta, Delta_lo are float() values",
