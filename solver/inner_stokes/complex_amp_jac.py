@@ -212,7 +212,65 @@ def fd_jac(A, F3, Fm3, r1, h, central=True):
     return Jf
 
 
-def point(x, source):
-    """tuned (A, F3, Fm3, r1) at x: from the tuner continued from a start, or from a record"""
-    A = np.sqrt(complex(x))
-    return A
+def records(path):
+    """the accepted points of a sector file (complex_amp_rays.read_records: skips a line cut short by a kill)"""
+    import complex_amp_rays as R
+    return R.read_records(path)
+
+
+def rec_point(q):
+    """(x, A, F_3, F_-3, r1) of a record: u = F_{+-3}/A with A the principal square root, r1 as the tuner chose it"""
+    x = complex(*q["x"])
+    A = np.sqrt(x)
+    return x, A, complex(*q["u"][0]) * A, complex(*q["u"][1]) * A, C.r1_of(x)
+
+
+def nearest(recs, x):
+    return min(recs, key=lambda q: abs(complex(*q["x"]) - x))
+
+
+def tuned_at_1():
+    T = C.Tuner(M, 1.0)
+    A = 1.0 + 0j
+    v, r, bad = T.tune(A, C.seed_v(A, M), C.R1)
+    return 1.0 + 0j, A, v[3][0], v[3][1], C.R1
+
+
+# ---------------- check: exact Jacobian against central differences
+def check(raw, mutate=""):
+    """x = 1 (tuned here), 5 (R5K4 sector 0, the end of the ray), 9i (R12K4 sector 1): the exact Jacobian against central
+    differences at relative steps 1e-6 and 1e-7. An entry passes when it is within 3 times the two differences' disagreement
+    plus 1e-6 of its row's largest entry (the differences have 1e-12/h noise); the exact Jacobian is the one that is right."""
+    pts = [("x = 1", tuned_at_1())]
+    r5 = records(os.path.join(raw, "R5K4", "sector_R5_K4_0.jsonl"))
+    pts.append(("x = 5", rec_point(nearest([q for q in r5 if q["stage"] == "ray"], 5.0 + 0j))))
+    r9 = records(os.path.join(raw, "R12K4", "sector_R12_K4_1.jsonl"))
+    pts.append(("x = 9i", rec_point(nearest([q for q in r9 if q["stage"] == "ray"], 9j))))
+    rows, ok = [], True
+    for name, (x, A, F3, Fm3, r1) in pts:
+        t0 = time.time()
+        Fv, Je = jac_eval(A, F3, Fm3, r1, full=True)
+        Ja = fd_jac(A, F3, Fm3, r1, 1e-6)
+        Jb = fd_jac(A, F3, Fm3, r1, 1e-7)
+        rowmax = np.abs(Je).max(axis=1, keepdims=True)
+        tol = 3 * np.abs(Ja - Jb) + 1e-6 * rowmax
+        dev = np.abs(Je - Jb)
+        good = bool((dev <= tol).all())
+        diag = max(abs(Je[i, i] - Jb[i, i]) / abs(Jb[i, i]) for i in (0, 1))
+        ok &= good
+        print(f"{'PASS' if good else 'FAIL'} {name} (x {x:.4f}): worst |exact - FD|/tol {np.max(dev / tol):.2f}; diagonal entries "
+              f"differ by {diag:.1e}; FD h 1e-6 vs 1e-7 differ by {np.max(np.abs(Ja - Jb) / rowmax):.1e} of the row max; "
+              f"|J| entries {np.abs(Je[:2]).min():.2e}..{np.abs(Je[:2]).max():.2e}  ({time.time() - t0:.0f} s)", flush=True)
+        rows.append((name, x, diag, float(np.max(dev / tol)), good))
+    return ok, rows
+
+
+if __name__ == "__main__":
+    argv = sys.argv[1:]
+    MUT = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
+    pos = [a for a in argv if not a.startswith("--")]
+    opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
+    RAW = os.path.expanduser(opt.get("raw", "~/raw363e/choptuik-large-d-raw/I363-r12-sprite"))
+    if pos[0] == "check":
+        ok, _ = check(RAW)
+        sys.exit(0 if ok else 1)
