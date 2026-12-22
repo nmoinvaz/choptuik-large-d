@@ -363,6 +363,19 @@ def mechanism(path):
             print(f"| {nu} | {j} | " + " | ".join(mp.nstr(Rr[p], 4) if p in Rr else "—" for p in names)
                   + f" | {mp.nstr(abs(Rr['expl']), 4)} | {mp.nstr(mp.arg(Rr['expl']) / mp.pi, 4)} |")
     print()
+    print("the family of the input's late orders: the change of X_l / T^kappa_l from l = J/2 to J, relative to its size at J "
+          "(near 0 where kappa is the family that carries X's late orders; section 10.7's diagnostic, here for kappa = 1 and nu - 4)")
+    print("| ν | μ = ν − 2 | κ = 1 | κ = ν − 4 | κ = ν − 2 |")
+    print("|---|---|---|---|---|")
+    for nu in range(5, d["K"] + 1, 2):
+        r = d[str(nu)]
+        out = []
+        for kap in (1, nu - 4, nu - 2):
+            Tk = RT.kummer(kap, w, J + 1)
+            qa, qb = cx(r["X"][J // 2]) / AF.to_mp(Tk[J // 2]), cx(r["X"][J]) / AF.to_mp(Tk[J])
+            out.append(mp.nstr(abs(qb - qa) / abs(qb), 3))
+        print(f"| {nu} | {nu - 2} | " + " | ".join(out) + " |")
+    print()
     print("the explicit and outside parts together, C_2'(nu) = max over j0 <= j < J of j^2 |expl_j + outs_j| / (nu X-bar), and "
           "its late form M3 / X-bar^late (the statement of section 10.8)")
     print("| ν | C_2' | at j | C_2' late | window ratios M2/M1, M3/M2 | form |")
