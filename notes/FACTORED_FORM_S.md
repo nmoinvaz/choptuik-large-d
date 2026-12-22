@@ -1103,7 +1103,7 @@ reading (numerical evidence unless marked).
 - **Powers.** Phase row −½ (derived up to a constant), −3/2 (read); det S ≈ 1.0·10⁶ n⁻¹¹/|sin πk₀|. The assembled S
   misses σ_min by 22% and 21% at D 300 and 500 (**step 4's test failed**).
 - **M = 5:** the homotopy from the embedded M = 3 solution does not reach s = 1 at D 50 or D 120 (14.5): D 120 has
-  turning points of s at 0.032 and −0.457, D 50 reaches s = 0.995; no converged point (§12.5 stands).
+  turning points of s at 0.032 and −0.457, D 50 reaches s = 0.996; no converged point (§12.5 stands).
 
 ### 14.1 The ten unknowns and rows (step 1)
 
@@ -1187,13 +1187,13 @@ digits; max |R F(z₀)| = 0.600 at D 50, 0.637 at D 120), pseudo-arclength in hp
 point, one J per step (chord corrector; Newton corrector from s = 0.977 and 0.957). `homotopy` logs each turning point
 of s with σ_min(R J C).
 
-- **D 120** (35 steps): turning points of s at 0.03195 (σ_min(R J C) 3.5·10⁻⁷ at the first point past) and −0.4573
-  (1.4·10⁻⁶); then s rises to 0.9965. The first null vector is c₀ (samples 0 to 4: −0.73, −0.50, −0.13, −0.21, −0.21)
+- **D 120** (38 steps): turning points of s at 0.03195 (σ_min(R J C) 3.5·10⁻⁷ at the first point past) and −0.4573
+  (1.4·10⁻⁶); then s rises to 0.9982. The first null vector is c₀ (samples 0 to 4: −0.73, −0.50, −0.13, −0.21, −0.21)
   with p₁ (0.17, 0.15, 0.05, −0.12, −0.04), m_h (−0.14, −0.10, −0.06, 0.10, 0.05), Δ −2·10⁻⁵: §11.5's weak direction.
-- **D 50** (36 steps): no turning point; s = 0.9951 at the end. ds falls linearly in s (0.0138 at 0.981, 0.0027 at
-  0.9933, 0.0014 at 0.9951), so a turning point near s = 0.997 is likely, not reached. At s = 0.967 σ_min(R J C) =
-  3.9·10⁻⁶. Newton on F from s = 0.981 stalls at max |F| 1.9·10⁻⁴ after 12 steps (§12.5's creep).
-- **No converged M = 5 point** (max |F| ≤ 10⁻⁶⁰; the paths end at max |R F| 2·10⁻³ and 2·10⁻³ at D 50, 120). So no
+- **D 50** (39 steps): no turning point; s = 0.9964 at the end. ds falls linearly in s (0.0138 at 0.981, 0.0014 at
+  0.9951, 5.3·10⁻⁴ at 0.9964), so a turning point near s = 0.9975 is likely, not reached. Newton on F stalls at max |F|
+  1.9·10⁻⁴ from s = 0.981 (12 steps) and from 0.9951 (3 steps; `join2_power.py newton`): §12.5's creep.
+- **No converged M = 5 point** (max |F| ≤ 10⁻⁶⁰; the paths end at max |R F| 2.1·10⁻³, 1.1·10⁻³ at D 50, 120). So no
   continuation in D and no σ_min n³ at M = 5; §12.5 stands.
 
 ### 14.6 Checks, forecast, not done, commands
@@ -1204,8 +1204,8 @@ of s with σ_min(R J C).
   `--mutate=pole_shift` 1. `phase` 0, `--mutate=kappa_sign` 1. `band` 0, `--mutate=band_vec|kappa_sign` 1.
 - **Forecast** (`forecast.md`, before the runs). The dump of 82 Jacobians: 40 min, took 18 (wrong); max|F| 10⁻⁷⁰ to
   10⁻⁸¹ met from D 50, not at D 30 to 44 (1.9·10⁻³² to 7.9·10⁻⁵⁸: the series tail at E = 1). The M = 5 homotopy: s
-  reaches 1 within 150 steps at D 50 (60%), else a turning point (30%): s reached 0.995 in 36 steps and was still short
-  of 1 (partly right: a turning point is likely near 0.997); J at M = 5, D 50: 40 s, measured 45 s.
+  reaches 1 within 150 steps at D 50 (60%), else a turning point (30%): s was 0.996 at step 39, no turning point yet,
+  when I stopped (not scored); J at M = 5, D 50: 40 s forecast, 45 s measured.
 - **Not done.** D above 1000, x_l ≠ 1/√2; the n⁻³; the 2 of κ and its mechanism; the map from b₂, b₃ to σ₁, σ₂.
 - **Notes that read differently.** §12.8's κ = 6.50, 5.90 are one point each of a family (f, κ) of equal ν; its two
   harmonics describe σ_min, not S's entries (poles).

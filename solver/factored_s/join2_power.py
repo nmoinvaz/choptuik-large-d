@@ -18,6 +18,7 @@ the others. Stages, in the order they are run (JAC is the dump's folder, a raw o
            solution embedded at M = 5; each turning point of s is recorded (a cubic Hermite estimate of its s, sigma_min of R J C and
            the null vector).   --M=5 --from=M3SOLUTION.json --out=PREFIX [--D=] [--xl=0.7] [--K=300] [--h0=1e-2] [--resume=CKPT]
   jy     : sigma(R J C) and the null vector at the point of a checkpoint.     --D= --ckpt= --out=
+  newton : Newton on F = 0 from the point of a checkpoint (exit 0 only at max|F| <= 1e-60).     --D= --ckpt= [--its=14]
   --selftest [--mutate=rows|scale_power|planted_power|pole_sign|kappa_sign|fold]: exit 0; each mutation exits 1.
   Mutations of the stages: fit --mutate=pole_shift, phase --mutate=kappa_sign, band --mutate=band_vec|kappa_sign, sym --mutate=sym_wrong.
 """
@@ -186,7 +187,7 @@ def schur_stage(o):
         rows.append(("detcheck", "", rec["D"], mp.nstr(chk, 5)))
         print("D %g: sigma_min J %s S %s  J_ll [%s, %s]  det check %s" % (
             rec["D"], mp.nstr(sJ[9], 6), mp.nstr(sS[3], 6), mp.nstr(dmin, 4), mp.nstr(dmax, 4), mp.nstr(chk, 3)), flush=True)
-    write_csv(o["csv"], "S", rows)
+    write_csv(o["csv"], "S,sigmaJ,sigmaS,sigmaLL,detcheck", rows)
 
 
 CSV_HEAD = ["kind", "id", "D", "value"]
@@ -883,6 +884,22 @@ def jy_spectrum(o):
     json.dump(dict(step=r["step"], s=r["s"], sigma=[mp.nstr(x, 8) for x in S], null=[mp.nstr(x, 8) for x in v], names=names), open(o["out"], "w"))
 
 
+def newton_ckpt(o):
+    """Newton on F = 0 of the M = 5 join from the point y of a homotopy checkpoint (--ckpt), at --D: the last stage of a path that
+    ends near s = 1; prints max|F| at each step and exits 0 only if max|F| <= 1e-60"""
+    import join2_band as jb
+    import join2_mp as jm
+    jm.setprec(int(o.get("bits", 420)))
+    M, D = int(o.get("M", 5)), float(o["D"])
+    r = json.load(open(o["ckpt"]))
+    Jn = jm.Join(D, M, xl=o.get("xl", "0.7"), ks=jb.order_ks(D), K=int(o.get("K", 300)), a=0)
+    y = np.array([mpfr(x) for x in r["y"]], dtype=object)
+    z, st, rr = jm.newton(Jn, jm.from_scaled(y, Jn.n, M), mpfr("1e-70"), it_max=int(o.get("its", 14)), log=print)
+    F, _ = Jn.rows(z, jac=False)
+    print("Newton from the checkpoint (step %s, s = %s): max|F| %.3e after %d steps" % (r["step"], r["s"][:10], float(jm.maxabs(F)), st))
+    return 0 if jm.maxabs(F) <= mpfr("1e-60") else 1
+
+
 def main():
     o, pos = opts(sys.argv[1:])
     if "selftest" in o:
@@ -892,6 +909,8 @@ def main():
         dump(o, pos[1:])
     elif cmd == "sym":
         sys.exit(sym_stage(o))
+    elif cmd == "newton":
+        sys.exit(newton_ckpt(o))
     elif cmd == "jy":
         jy_spectrum(o)
     elif cmd == "band":
