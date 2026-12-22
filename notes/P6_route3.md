@@ -2377,6 +2377,10 @@ loss matters in absolute units. Three failures, two of them proved by hand from 
   ω(ν−3)B_{ν−2}, and Ē₂ = 1/(8ω). So B_ν grows faster than any geometric sequence, X_ν ≥ B_ν/(2ν − 1) with it, and φ_ν ≥
   Ē₂X_{ν−2}. Run from the tables at m₀ = 13 to ν = 99 the bound of f_ν rises from 3.5×10⁻⁶ (ν = 15; table 3.4×10⁻¹⁵) to
   11.2 (ν = 17) and 9.5×10⁴⁷ (ν = 99), by ×25 per step at ν = 99 (10.13.3).
+- **The loop does not need the loose constants.** With the tables' own envelopes ε_m, d_m and B_m in place of the
+  lemmas', the end-term bound of order m + 2 is still 0.07 to 0.6 of B_m per step, against r_max² = 0.0373, and rising
+  (10.13.4, `--loss`). The M2 term carries the factor |a¹_j − a^ν_j| ≈ ω(ν − 1), so an absolute-value bound of the
+  de-mixing end terms gains linearly in ν.
 - **Third, the inputs themselves.** The tables' own peaks X_m fall by 0.0614, 0.0574, 0.0543 per step at m = 13, 15, 17,
   above r_max² = 0.0373. The bound L3 of the de-mixing head gives a bound of f_ν of at least Ē₂X_{ν−2}. Whether the
   peaks reach 0.0373 is not known (*numerical evidence*, three ratios falling by 0.004, 0.003).
@@ -2532,6 +2536,27 @@ whose own recursion has gain below 1, and (ii) a bound of Ss_{m,l} that decays a
 tables' Ss peaks (0.508, 0.104, 0.0147, 1.6×10⁻³, 1.4×10⁻⁴, 1.1×10⁻⁵, 7.1×10⁻⁷ at m = 3 to 15) fall by 0.2, 0.14, 0.11,
 0.089, 0.076, 0.067 per step, above 0.0373 so far. Nothing here shows they get below.
 
+**The same loop with the tables' own envelopes** (`--loss`, second table; K = 17, J = 300). ε_m = max_{l ≥
+2ν−1}(l+1)|u_m(l) − q_m| and d_m = max_{l ≥ 2ν−1}(l+1)(l+2)|u_m(l+1) − u_m(l)| at ν = m + 2, B_m the table's. If the end
+terms of order ν were bounded by these measured envelopes in absolute values, B_ν^{bound} would be at least
+Ē₂ω(ν−1)ε_{ν−2} (piece M2: |P_j|j → ω(ν−1)) plus Ē₂d_{ν−2} (piece M3), that is a fraction of B_{ν−2}^{table}. Absolute
+units.
+
+| m | ν | B_m table | ε_m | d_m | ε_m/B_m | d_m/B_m | M2: (ν−1)/8 · ε/B | M3: Ē₂ d/B | sum |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 | 5 | 5.56e-01 | 9.02e-02 | 2.66e-01 | 0.162 | 0.478 | 0.0810 | 0.0156 | 0.097 |
+| 5 | 7 | 5.64e-02 | 4.97e-03 | 5.01e-03 | 0.088 | 0.089 | 0.0661 | 0.0029 | 0.069 |
+| 7 | 9 | 1.68e-03 | 1.68e-04 | 1.66e-04 | 0.100 | 0.099 | 0.1000 | 0.0033 | 0.103 |
+| 9 | 11 | 3.33e-05 | 4.19e-06 | 4.11e-06 | 0.126 | 0.124 | 0.1576 | 0.0040 | 0.162 |
+| 11 | 13 | 5.32e-07 | 8.78e-08 | 8.50e-08 | 0.165 | 0.160 | 0.2473 | 0.0052 | 0.253 |
+| 13 | 15 | 7.44e-09 | 1.64e-09 | 1.56e-09 | 0.220 | 0.210 | 0.3844 | 0.0069 | 0.391 |
+| 15 | 17 | 9.52e-11 | 2.80e-11 | 2.63e-11 | 0.294 | 0.276 | 0.5888 | 0.0090 | 0.598 |
+
+The sum exceeds r_max² = 0.0373 at every ν = 5 to 17 and rises, since ε_m/B_m rises (0.088 to 0.29) and the factor (ν −
+1)/8 with it; it would pass 1 near ν = 20 if the trend holds (an extrapolation). The table's B_ν falls by 0.013 per step
+at ν = 15 to 17. The loss is the absolute value: the exact N2 to M3 largely cancel one another (§10.12.3), and the
+lemmas cannot see it. A repair needs the signs of the end terms, not smaller constants.
+
 #### 10.13.5 What was run
 
 | command (from `solver/proof`) | exit | decisive line |
@@ -2539,13 +2564,13 @@ tables' Ss peaks (0.508, 0.104, 0.0147, 1.6×10⁻³, 1.4×10⁻⁴, 1.1×10⁻�
 | `route3_abs.py --lemmas F` | 0 | Ē₂ = 1/(8ω); D ≥ ω(m−1); loop gain ≥ (ν−3)/8 (2.21 smallest); lower bound ≤ conditional run, ν = 15 to 99 |
 | `route3_abs.py --lemmas F --mutate=abs_a2` | 1 | lower bound 5.3e-4 > φ bound 3.5e-6 at ν = 15 |
 | `route3_abs.py --check F F17` | 0 | every gated row ok |
-| `--check F F17 --mutate=abs_noE` / `abs_gsmall` / `abs_eps` / `abs_Bsmall` | 1 each | VIOLATION rows: 8, 3, 4, 5 |
+| `--check F F17 --mutate=abs_noE` / `abs_gsmall` / `abs_eps` / `abs_Bsmall` / `abs_plant` | 1 each | VIOLATION rows: 8, 3, 4, 5, 8 |
 | `route3_abs.py --rmax F17` | 0 | r_max = 0.19317 per unit |
 | `--rmax F17 --mutate=abs_sigma` | 1 | r_max 0.11716; planted r = 0.15 and 0.12 no longer close |
 | `route3_abs.py --forecast F F17 --m0=13 --nmax=99 --csv=data/route3_abs.csv` | 0 | φ bound at ν = 99: 9.47e47 |
 | `route3_abs.py --forecast F17 --m0=17 --nmax=99` | 0 | the same, from ν = 19 |
 | `route3_abs.py --closure F --m0=13 --nmax=99` | 0 | every weight above 1 at ν = 15, all four r |
-| `route3_abs.py --loss F17` | 0 | the table above |
+| `route3_abs.py --loss F17` | 0 | the two tables above (loss per object; measured envelopes) |
 | `route3_abs.py --planted` | 0 | per-unit rates 0.0925, 0.2, 0.9 read to 10⁻⁵ |
 | `route3_abs.py --planted --mutate=abs_nolog` | 1 | reads r² for r |
 | `route3_abs.py --pole F F17` | 0 | s = 0.0009; planted s = ±0.05 read as branch |

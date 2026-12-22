@@ -30,7 +30,7 @@ m0: the tables give phi_m, X_m for m <= m0 only.  The sups over j are read on a 
 
 MODES
     --rmax                    rule 1: r_max, its derivation's numbers, the two readings
-    --check F [F17]           rule 3: soundness of one step: tables below nu, bound >= table at nu = 7..13 (15, 17 from F17)
+    --check F [F17]           rule 3 (--mutate=abs_plant adds 3 x bound at four j: must fail): soundness of one step: tables below nu, bound >= table at nu = 7..13 (15, 17 from F17)
     --forecast F [--m0=13] [--nmax=99] [--csv=P]   rule 4: the recursion from the tables at m <= m0 to nu = nmax, per-unit rates
     --closure F [--m0=13] [--nmax=99]   rule 5: the least (C, r) with phi_nu <= C r^nu, X_nu <= C_X r^nu on the forecast; the first failing step
     --lemmas                  rule 6: directions at small numbers (nu = 3, 5), planted objects
@@ -66,7 +66,7 @@ ADDED AFTER THE FIRST RUNS (the soundness gate and the forecast had been read; n
     complex sum), g6 the exact |sum_m E_{nu-m} x_{m,0}| <= sum Ebar phi, g7 Ebar_k >= |E_k|, gt_k >= |g_1^(k)|, Ebar_{m-1} >= |q_m|, g8 near, dem, rest
     of every j < j0 against the exact parts (rest = Delta R - near - dem).  A part that is zero up to rounding (rest at j = 0) is skipped below
     1e-30 |Delta R_j|.  Controls (each exits 1): abs_noE (the E sum left out: g6), abs_gsmall (the rest bound / 100: g8), abs_eps (eps, d / 1e5: g5),
-    abs_Bsmall (B / 1e6: g3, g4).  --rmax --mutate=abs_sigma (sigma_S = 0.5), --planted --mutate=abs_nolog (the reader without the square root) and
+    abs_Bsmall (B / 1e6: g3, g4), abs_plant (the table's phi and |Delta R_j| plus 3 x the bound at four j: g1, g4).  --rmax --mutate=abs_sigma (sigma_S = 0.5), --planted --mutate=abs_nolog (the reader without the square root) and
     --pole --mutate=abs_sbar (the exponent bar 0) fire the readers.  The first versions of abs_eps (/ 10) and abs_Bsmall (/ 1000) fired only at nu = 5, which is
     printed, not gated, so the factors were raised.
 11. --forecast also runs the recursion CONDITIONALLY: X_nu = X_m0 x^((nu - m0)/2), x the tables' last per-step ratio of the peaks and 0.0154, an
@@ -466,17 +466,20 @@ def check_one(T, nu, c, gate=True, jlist=None):
     rec = {}
     bad = lambda a, b: a > b * (1 + 1e-9) + 1e-300
     # g1, g2: phi, X
-    rec["phi"] = (T.phi[nu], o["phi"])
+    pl = 3.0 if MUT == "abs_plant" else 0.0                     # planted violation: the table's value plus three times the bound
+    rec["phi"] = (T.phi[nu] + pl * o["phi"], o["phi"])
     rec["X"] = (T.X[nu], o["X"])
-    ok &= not bad(T.phi[nu], o["phi"]) and not bad(T.X[nu], o["X"])
+    ok &= not bad(T.phi[nu] + pl * o["phi"], o["phi"]) and not bad(T.X[nu], o["X"])
     # g3, g4: the pointwise constant and the per-j bounds
     lr = R.lrho(nu, tab.J + 3)
     Btrue, w = 0.0, 0.0
     for j in range(2, tab.J - 1):
-        a = RL.fl(dR[j]) if False else abs(RO.cx(dR[j]))
+        a = abs(RO.cx(dR[j]))
         b = o["hb"][j] if j < j0 else math.exp(lr[j]) * (o["Lam"] + o["endsup"] / (1e6 if MUT == "abs_Bsmall" else 1)) / j ** 2
         if MUT == "abs_Bsmall" and j >= j0:
             b = math.exp(lr[j]) * o["Bnu"] / j ** 2
+        if pl and j in (j0, j0 + 3, j0 + 10, j0 + 50):
+            a = a + pl * b
         if j >= j0:
             Btrue = max(Btrue, j * j * a / math.exp(lr[j]))
         if bad(a, b):
@@ -742,8 +745,8 @@ def lemmas_mode(path):
     print(f"  a2 = gamma_2/r_1 + G_2 B_b = {a2:.6f} (1/4 = 0.25)")
     # the two lower bounds on the recursion's own output (directions: lower bound <= the recursion's value)
     Rf = run_forecast(T, 13, 99, c)
-    worst = min((Rf.B[n] / Rf.B[n - 2]) / ((n - 3) / 8) for n in range(15, 100, 2))
-    print(f"  B_nu / B_(nu-2) of the recursion divided by (nu - 3)/8, smallest over nu = 15 .. 99: {worst:.4f} {flag(worst >= 1 - 1e-9)}   (the loop gain; > 1 means the bound grows faster)")
+    worst = min((Rf.B[n] / Rf.B[n - 2]) / ((n - 3) / 8) for n in range(7, 100, 2))
+    print(f"  B_nu / B_(nu-2) of the recursion divided by (nu - 3)/8, smallest over nu = 7 .. 99: {worst:.4f} {flag(worst >= 1 - 1e-9)}   (the loop gain; > 1 means the bound grows faster)")
     ok &= worst >= 1 - 1e-9
     Rc = run_forecast(T, 13, 99, c, xr=0.0614)
     r0, r1 = Rc.r[0], Rc.r[1]
@@ -785,6 +788,25 @@ def loss_mode(path17):
                 prev[key] = r_
             cells += [f"{b_:.3e}" if b_ is not None else "—", f"{t_:.3e}" if t_ is not None else "—", f"{r_:.3g}" if r_ is not None else "—", f"{st:.3g}" if st else "—"]
         print(f"| {m} | " + " | ".join(cells) + " |")
+    # the measured envelopes and the loop gain they would give if L5 were iterated with them: M2 gain = Ebar_2 w (nu - 1) eps_m / B_m, M3 gain = Ebar_2 d_m / B_m, nu = m + 2
+    import route3_open as RO
+    tab = T.tab
+    O = RO.Order(tab, T.K)
+    w, E2 = c["w"], 1 / (8 * c["w"])
+    print("\nthe tables' own envelopes at l >= j0(nu) - 1 = 2 nu - 1, nu = m + 2, and the loop gain of one step if the end terms were bounded by them (absolute values)")
+    print("| m | nu | B_m table | eps_m | d_m | eps_m / B_m | d_m / B_m | M2 gain (nu - 1)/8 eps/B | M3 gain Ebar_2 d/B | sum | r_max^2 |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    r2 = rmax_value(math.sqrt(T.phi[T.K] / T.phi[T.K - 2])) ** 2
+    for m in range(3, T.K - 1, 2):
+        nu = m + 2
+        j0 = max(2 * nu, J0)
+        l0 = j0 - 1
+        qm = O.q[m]
+        eps = max((l + 1) * abs(RO.cx(tab.x[m][l] / tab.T1[l] - qm)) for l in range(l0, min(tab.J - 1, 299)))
+        dm = max((l + 1) * (l + 2) * abs(RO.cx(tab.x[m][l + 1] / tab.T1[l + 1] - tab.x[m][l] / tab.T1[l])) for l in range(l0, min(tab.J - 2, 298)))
+        Bm = B[m]
+        g2, g3 = (nu - 1) / 8 * eps / Bm, E2 * dm / Bm
+        print(f"| {m} | {nu} | {Bm:.3e} | {eps:.3e} | {dm:.3e} | {eps / Bm:.3f} | {dm / Bm:.3f} | {g2:.4f} | {g3:.5f} | {g2 + g3:.4f} | {r2:.4f} |")
     return True
 
 
