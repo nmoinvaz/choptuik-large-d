@@ -21,13 +21,15 @@ Two numbers come out, both for  sum_mu x_Phi,mu / u*:
 Shared inputs (data, read from the records): x_0 at z0 (B5(1) at the outer radius, the record's xs_data), the forcing constants
 R_tot and RC_tot of B5(1), and the (H8) data and crude ball for the ThetaC term. Nothing of the integration.
 
-    python3 b5_flow_check.py --out=/path/check.json [--ustar=0.00850084] [--flow=b5_flow_u0.0085.json] [--b5=...Z0.0089.json]
-        exit 0 when: chain >= flow record's x_Phi sum * (1 - 1e-3) is NOT required; the record must lie in
-        [chain, 1.20 chain] (a bound above the value, and not loose), fine <= record, the step-halving change < 1e-6,
-        and the series is converged. Exit 1 otherwise.
+    python3 b5_flow_check.py --out=/path/check.json [--ustar=0.00850084] [--flow=b5_flow_u0.0085.json]
+                             [--jump=b5_jump_flow_u0.0085.json] [--b5=b5_bounds_k0.3_Z0.0089.json] [--nohalf] [--x0=7 values]
+        exit 0 when the record's sum lies in [chain, 1.20 chain] (a bound above the value, and not loose: the bar 1.20 was set
+        after the first run, which gave 1.149), the exact-flow sum is at most the record's, the step-halving change of
+        both sums is below 1e-6, the series is converged and the path has no hole. Exit 1 otherwise. For u* = 0.0081 pass
+        --ustar=0.0081 --flow=b5_flow_u0.0081.json --jump=b5_jump_flow.json --b5=b5_bounds_k0.3_Z0.0085.json
     --mutate=fastsign   sign of the fast term (Phi_z gets -Phi/(2z^2)):                    must exit 1
     --mutate=noforce    the Phi forcing density dropped:                                    must exit 1
-    --mutate=jac10      Jacobian times 1.1 (a wrong derivative):                            must exit 1
+    --mutate=dropP      the P <- Phi entries of the Jacobian zeroed (a wrong derivative):   must exit 1
     --mutate=hole       the panel list loses one panel (the path has a hole):               must exit 1
 """
 import json
@@ -38,10 +40,12 @@ import time
 
 from flint import acb, acb_mat, arb, ctx
 
+import la  # the shared exp/pow of the proof folder (a number routine, none of b5_flow's code)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
-if MUT not in (None, "fastsign", "noforce", "jac10", "hole"):
+if MUT not in (None, "fastsign", "noforce", "dropP", "hole"):
     print(f"unknown mutation {MUT}")
     sys.exit(2)
 ctx.prec = 256
@@ -109,8 +113,9 @@ def jac(z, Y):
         fp, fm = field(z, Yp), field(z, Ym)
         for i in range(7):
             out[i, k] = (fp[i] - fm[i]) / (2 * h)
-    if MUT == "jac10":
-        out = out * acb("1.1")
+    if MUT == "dropP":                                       # the P <- Phi coupling of the Jacobian removed
+        out[0, 2] = acb(0)
+        out[1, 3] = acb(0)
     return out
 
 
@@ -205,6 +210,13 @@ def Y_in(ser, z, N):
 # ---------------------------------------------------------------------------------------------------------------------
 # Gauss-Legendre collocation
 # ---------------------------------------------------------------------------------------------------------------------
+def ipow(x, n):
+    out = x * 0 + 1
+    for _ in range(n):
+        out = out * x
+    return out
+
+
 def gl_tables(s):
     import mpmath as mp
     mp.mp.dps = 90
@@ -219,9 +231,9 @@ def gl_tables(s):
     V = mp.matrix(s, s)
     for i in range(s):
         for k in range(s):
-            V[i, k] = c[i] ** k
+            V[i, k] = ipow(c[i], k)
     Vinv = V ** -1                                           # column j of Vinv: coefficients of l_j
-    a = [[sum(Vinv[k, j] * c[i] ** (k + 1) / (k + 1) for k in range(s)) for j in range(s)] for i in range(s)]
+    a = [[sum(Vinv[k, j] * ipow(c[i], k + 1) / (k + 1) for k in range(s)) for j in range(s)] for i in range(s)]
     b = [sum(Vinv[k, j] / (k + 1) for k in range(s)) for j in range(s)]
     tof = lambda v: arb(mp.nstr(v, 60))
     return [tof(v) for v in c], [[tof(v) for v in row] for row in a], [tof(v) for v in b]
@@ -229,7 +241,7 @@ def gl_tables(s):
 
 class Path:
     def __init__(self, z0, ustar, hU, hth):
-        self.ea = (I * ALPHA).exp()
+        self.ea = la.cexp(I * ALPHA)
         self.Ua, self.Uu, self.u = 1 / arb(z0), 1 / arb(ustar), arb(ustar)
         nr = max(1, int(math.ceil(float(self.Ua - self.Uu) / hU)))
         na = max(1, int(math.ceil(float(ALPHA) / hth)))
@@ -245,7 +257,7 @@ class Path:
             U = va + (vb - va) * q
             return self.ea / U, -self.ea / (U * U) * (vb - va)
         th = va + (vb - va) * q
-        z = self.u * (I * th).exp()
+        z = self.u * la.cexp(I * th)
         return z, I * z * (vb - va)
 
 
@@ -284,7 +296,7 @@ def main():
     A = arb(A_STAR)
     ser = series(A, N)
     zmax = arb(ustar)
-    last = max(float(abs(ser[0][N - 1][m]).mid()) for m in ODD) * float(zmax) ** (N - 1)
+    last = max(float(abs(ser[0][N - 1][m]).mid()) for m in ODD) * float(la.pow_arb(zmax, arb(N - 1)).mid())
     print(f"series: N = {N}, last term at |z| = u*: {last:.2e}  (P scale ~ 2.5)  [{time.time() - t0:.0f} s]", flush=True)
     # the series satisfies the field: P_z = Phi/(2z) and the residual of Q at a test point
     zt = acb("0.004", "0.003")
