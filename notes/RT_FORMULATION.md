@@ -2449,6 +2449,15 @@ must change the reading, exit 1. On the RT system: a random direction and p_1 ro
   rough v: G_1 and G_2 at K = 7 are at most 10³ times those at K = 0. That refutes the hypothesis. At least 10⁶ times
   confirms it. Anything between is undecided.
 
+**Amendment** (03:35 UTC, after the first planted runs and before any run on the RT system).
+- T2 now reads h_j itself: it passes at h_j ≤ 10⁻²⁰, and h_j ≥ 10⁻¹⁰ is the grid's bar. The planted family showed that
+  the gain on a direction's own grid can lie far below its residual between the points (10⁻⁶⁵ against 10⁻³⁰), although
+  both are deep. A random direction reads about 10³ and one rounded to f64 about 10⁻¹³.
+- T3 takes the next grid's first 2i + 2 directions, one pair more, and its bars are 0.1 and 0.9. Neighbouring pairs of
+  the family mix.
+- The planted *family* is now s y′ − (n + c s/(ξ − 1.5))y, whose range misses an analytic v. With the first one every v
+  had an analytic solution, so T5 could not see the family. That is a limit of T5: it needs T4 and T7 beside it.
+
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
 Issue #424. Task agent of t5 on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the
