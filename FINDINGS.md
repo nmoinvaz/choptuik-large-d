@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 478 result · 71 negative · 98 correction · 7 retraction · 42 superseded
+58 discovery · 478 result · 72 negative · 98 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -554,6 +554,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f838"></a>F838 | 2026-12-22 | S₁ (M = 3, ω∞) on the circle \|x\| = 12 of complex amplitude: not closed. R = 5 closes (sup\|S₁\| 127.339). At R = 12 the two sectors from arg −0.39 to 0.39 meet to 9e-10 in F and 2e-3 in S₁; the others stall where Newton's tuning stops converging. The late-order fit resolves S₁ on few of the arcs reached; there sup\|G\| ≤ 3.2 (allowed: 68). | numerical evidence | selection rule | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f831"></a>F831 | 2026-12-22 | The two-series join of form S with A0 alone (D 1000, M 3, 4, 5, 8, 126 digits) does not fix Delta: its Jacobian has rank 2M + 1 of 3M + 1 and Delta lies in the null space, so there is no finite part to certify. With the horizon band E^1 A_1 kept (D 300, M 3) it is regular, sigma_min 1.6e-5. | negative result | P2 certificate | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f780"></a>F780 | 2026-12-21 | Lemma 6a(7) is not established at xi1 = 0.3: the backward flow to 0.0625 ends with B's largest radius 20.7 (2e-3 at M = 3) and G_slow not proved invertible (\|\|I - R G_slow\|\| <= 208.6). The real segment crosses u = 20-40, where y+'s singularities lie within about 1 of the axis (F778), so at M = 7 xi1 and the arc need to move to about 0.15. | negative result | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f778"></a>F778 | 2026-12-21 | At M = 7 y+ has singularities beside the point certificate's arc \|xi\| = 0.2: the root-test radius is 0.33 at u = 25e^{-0.1i} and 1.1 on the real axis at u = 25 and 30, against 9.4-13.2 at M = 5 and 21-26 at M = 3; 256 bits agree to 3 digits. Lemma 6b1's M = 5 covering design fails its probe at M = 7, so its run stopped before the rows. | numerical evidence | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
