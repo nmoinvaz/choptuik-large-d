@@ -3,7 +3,8 @@
 This note reviews [HJ_scope.md](HJ_scope.md) §3.6, "Lemma D′ for Lemma LC and Lemma J", and the option `--kappa1=A/B`
 (`--zb=Z`) of `b8m_lc.py` and `b8m_lcj.py`. The reviewer did not write §3.6 and made a list of the places where n₀, ln
 n₀, R_out or a constant derived from them enters before reading it. Status words as in [AGENTS.md](../AGENTS.md).
-Scripts and the logs of the checks are in `solver/proof/`. The records of the runs at ln n₀ = 45 and the edited records
+The second part of the task, B5(1) below ln n₀ = 54, is in [HJ_scope.md](HJ_scope.md) §3.8. Scripts and the logs of the
+checks are in `solver/proof/`. The records of the runs at ln n₀ = 45 and the edited records
 of §4 and §5 are in the review's raw folder (copied by t5 from the run's output folder).
 
 ## Verdict
@@ -133,8 +134,8 @@ All with ln n₀ = 45, `--rA=2e-6 --rW=2e-6`, records in the raw folder.
 | `--kappa1=0.6/73.89` record, J run with `--kappa1=0.6/50` | "record refused" (κ₁ 0.3654 vs 0.54), exit 1 |
 | same record, J without the option (default κ₁ = 0.6, Z_B 0.01396) | "record refused", exit 1 |
 | `b8m_lc.py --kappa1=0.6/50` (Z_B 0.01256) | closure fails (R3), no record |
-| `--zb=0.008100001` (u* + 10⁻⁹ ≥ u*), J with the same `--zb` | PROVED |
-| `--zb=0.008099999` (below u*), J with the same `--zb` | "u* = 0.0081 is not below Z_B", exit 1 |
+| `--zb=0.008100001` (u* + 10⁻⁹), J with the same `--zb` | PROVED |
+| `--zb=0.008099999` (u* − 10⁻⁹), J with the same `--zb` | "u* = 0.0081 is not below Z_B", exit 1 |
 | record 0.008100001 read with `--zb=0.008099999`, and the reverse | "record refused", exit 1 |
 | record edited: Z_B only; spec only | "the record's Z_B is not the one its spec gives", exit 1 |
 | record edited: Z_B, spec and κ₁ together, then J with the edited value | PROVED (J recomputes the closure at its own radius; only the missing `lip`, R1, is not recomputed) |

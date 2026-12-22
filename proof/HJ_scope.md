@@ -380,7 +380,7 @@ Controls:
 
 ### 3.8 B5(1) below ln n₀ = 54, and what the other links give (#366)
 
-Clock: runs of 2026-12-22, 03:35 to 03:58 UTC. Commands from `solver/proof`; the files are `b5_bounds_rhoW.log`,
+Clock: runs of 2026-12-22, 03:35 to 04:10 UTC. Commands from `solver/proof`; the files are `b5_bounds_rhoW.log`,
 `hj_chain_L45.log`, `hj_review_check.log` and `hj_review_mono.log`, and the records of the 45 runs are in the raw
 folder of the review. The review of §3.6 is [HJ_review.md](HJ_review.md).
 
