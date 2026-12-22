@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 488 result · 75 negative · 98 correction · 7 retraction · 42 superseded
+58 discovery · 488 result · 75 negative · 99 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -644,6 +644,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f852"></a>F852 | 2026-12-22 | Supersedes F822's pick. On 120 rows resolved in M (D 3.00622-3.1) the registered rule picks none of seven forms for beta toward D = 3: b0 + c sqrt(e)(1 + a sqrt(e)), e = D - 3, moves by 4.26 over the fit windows (bar 3, was 2.96). \|F1\| still reads as a logarithm, 66.2 ln(1/e) - 37.6, at the edge: its coefficient moves by 1.99% (bar 2%). Both interpolate; neither is shown to be the law. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) [#1273](https://github.com/nmoinvaz/choptuik-large-d/issues/1273) |
 | <a id="f832"></a>F832 | 2026-12-22 | Corrects F829's last clause: (H2') divides by the supremum of the input, and in that unit route 3's bound on the rest of the tuned increments falls x0.012 per step of 2 in nu (nu = 5 to 13, j <= 800). The growth e^{3.2 nu} is over the late envelope, where the true sums also grow, by 16 to 21 per step. The i = 1 and de-mixing parts of (H2') and the head stay open. | numerical evidence | inner problem | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f822"></a>F822 | 2026-12-22 | Supersedes F667 and F662's peak. On 96 rows resolved in M (D 3.007-3.1) a rule registered before any fit picks beta = b0 + c sqrt(e)(1 + a sqrt(e)), e = D - 3, alone of seven forms: b0 -4.3e-4, c 0.1735, a -0.238. It interpolates and is not shown to be the law at D = 3 (beta < 0 below e = 6e-6). beta/sqrt(e) is largest, 0.1651, near D 3.010; the peak at D 3.0135 was M 320 truncation. | numerical evidence | low D | [#1273](https://github.com/nmoinvaz/choptuik-large-d/issues/1273) |
 | <a id="f821"></a>F821 | 2026-12-22 | RT system at D 40.02, Nt 32: the deep directions are polynomial copies of the scalar's horizon branch s^21.13, two per harmonic, not a set of roots. The 320-bit roots on N = 101 to 161 are isolated and Delta converges (changes 4.3e-23, then 9.9e-30). No condition is missing (exact rank), against F192, so (H4) rows at k = 1/2 and 3/2 are dropped. A certificate needs a weighted norm. | numerical evidence | numerics method | [#1023](https://github.com/nmoinvaz/choptuik-large-d/issues/1023) [#978](https://github.com/nmoinvaz/choptuik-large-d/issues/978) |
