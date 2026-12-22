@@ -1019,16 +1019,17 @@ Mutations (`--mutate=NAME`, each exits 1; the lines that fail):
 | `tsign` | a sign in the operator T of the theorem | 5 (T(series) differs from the series, 10²⁸⁴ times the radius) |
 
 (b) **A box centred 10⁻³ away must fail.** `--certify --mutate=box`: |Y F_s(z₀)| = 2.4·10⁻³ is not below r = 10⁻²⁰⁰, the
-test fails before J is formed (exit 1). (c) **Two places, and an independent solution.** the solutions of the truncated
+test fails before J is formed (exit 1). (c) **Two places, and an independent solution.** The solutions of the truncated
 systems at x_l 0.7, 0.65 and 0.75 (ks 320, K 520, tails not included) differ by 2.5·10⁻¹⁷⁹ (0.7 against 0.65) and
 1.1·10⁻¹⁶⁵ (0.7 against 0.75), the size of the tails there. The independent solution is `join2_mp.py`'s (mpfr, 1000
-bits, the Newton step that `join2_band.py` calls): at x_l = 0.65 with ks 480, K 520 it gives Δ within 1.0·10⁻¹⁸³ of the
-certified midpoint. That is **not inside** the enclosure (10⁻²⁰⁴ wide): the mpfr system carries no tails, and its own
-tails at x_l = 0.65, K = 520 are of that size. It shows that the two implementations solve the same system to 10⁻¹⁸³,
-and it is not a containment. At x_l = 0.75 (ks 320, K 520) the mpfr solution and the arb solution of the same truncated
-system agree to 4.8·10⁻²⁰⁰. A second certified enclosure was not made: at x_l = 0.65 the theorem needs ks 480 and tails
-of 10⁻²²⁵ (bits 2300, P in the thousands), at 0.75 the centre's inverse of x − c (c₀ = 0.868) cannot be bounded at
-weights above R₂ = 0.76 (d) **Half the working precision.** `--bits=850`: the series' balls are too wide, F_s's ball
+bits, the Newton step that `join2_band.py` calls). At x_l = 0.65 with ks 480, K 700 it gives Δ at 4.6·10⁻²¹⁹ from the
+certified midpoint, **inside** the enclosure (±4.3·10⁻²⁰⁴). With K 520 it was 2.9·10⁻²⁰³ away, the size of that system's
+own tail (the centre's orders past 520 at x_l = 0.65), outside the enclosure and explained. At x_l = 0.75 (ks 320, K
+520) the mpfr and arb solutions of the same truncated system agree to 4.8·10⁻²⁰⁰ (`I89-sprite/compare_x_l.txt`). A
+second certified enclosure was not made: at x_l = 0.65 the theorem needs ks 480 and tails of 10⁻²²⁵ (bits 2300, P in the
+thousands), and at 0.75 the centre's inverse of x − c (c₀ = 0.868) cannot be bounded at weights above R₂ = 0.76.
+
+(d) **Half the working precision.** `--bits=850`: the series' balls are too wide, F_s's ball
 radius is 9.3·10⁻¹⁰⁴, |Y F_s(z₀)| = 1.5·10⁻⁹⁹ is not below r, the test fails (exit 1): it widens, it does not pass with
 another value
 
