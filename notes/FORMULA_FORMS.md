@@ -324,23 +324,26 @@ At every row the miss is at most 0.42, 0.84, 1.17 and 0.51 times the spread over
 a fair envelope of the miss, to within 20%, over the 1.3×10⁻³ that the retrodiction reaches; the predictions reach
 1.5×10⁻³ below the lowest row.
 
-**What it is not.** A fit, with the choices above. The cut end and K are not determined by the rows (every cell of the
-table passes). The 1.45 σ residual of one row and the flat W mean the scan cannot rank the cells. The rows near D = 3
-are one family of solves: the stretched M′ 320 rows, whose error is an estimator. Its prediction is tested by new rows,
-not by these.
+**What it is not.** A fit, with the choices above. The rows do not fix the cut end or K: 16 cells at eight cut ends hold
+every row and the held-out sets. The 1.45 σ residual of one row and the flat W mean the scan cannot rank them. The rows
+near D = 3 are one family of solves, the stretched M′ 320 rows, whose error is an estimator.
 
 ```
-cd hp && python3 formula_cut_lowD.py step0 --raw ../../choptuik-large-d-raw     # P's 57 coefficient strings, exit 0
-cd hp && python3 formula_cut_lowD.py reader|final|plants|exponent --raw ROOT    # about 1, 6, 2 and 1 minutes on 8 cores
-cd hp && python3 plot_formula_cut_lowD.py                                       # data/formula_cut_lowD.svg
-cd hp && python3 formula_cut_lowD.py step0 --mutate=coef --raw ROOT             # exit 1: P's c₀ moved by 1e-30
-cd hp && python3 formula_cut_lowD.py scan --mutate=row20 --raw ROOT             # exit 1: one held-out row moved by 20 σ
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw     # once, from the checkout's root
+cd hp && python3 formula_cut_lowD.py step0                    # P's 57 coefficient strings, about 40 s, exit 0
+cd hp && python3 formula_cut_lowD.py reader                   # about 1 minute
+cd hp && python3 formula_cut_lowD.py final                    # scan, selected fit, predictions, retrodiction; about 6 minutes
+cd hp && python3 formula_cut_lowD.py plants                   # about 2 minutes
+cd hp && python3 formula_cut_lowD.py exponent                 # about 1 minute
+cd hp && python3 plot_formula_cut_lowD.py                     # data/formula_cut_lowD.svg
+cd hp && python3 formula_cut_lowD.py step0 --mutate=coef      # exit 1: P's c₀ moved by 1e-30
+cd hp && python3 formula_cut_lowD.py scan --mutate=row20      # exit 1: one held-out row moved by 20 σ
 ```
 
-ROOT is a clone of the raw-data repository with `I1206-dh610/step1/tilted_points_a7.csv`. The rules, five amendments and
-the logs are in its folder `I1206-sprite/`. A timing run printed three cells' held-out z before the rules were committed
-(Amendment 1); nothing was changed after it. The cut ends −12 … −8, the exponent ranges, the retrodiction and the
-plants' bar for rule (e) were added after the first scan, plant and exponent runs (Amendments 2 to 5).
+The commands read `I1206-dh610/step1/tilted_points_a7.csv` of that clone (`--raw DIR` names another). The rules, five
+amendments and the logs are in its folder `I1206-sprite/`. A timing run printed three cells' held-out z before the rules
+were committed (Amendment 1); nothing was changed after it. The cut ends −12 … −8, the exponent ranges, the retrodiction
+and the plants' bar for rule (e) were added after the first scan, plant and exponent runs (Amendments 2 to 5).
 `formula_cut_score.py --verify` fails at this commit (178 rows rebuilt, 167 stored): the tilted table gained 11 rows
 after the CSV was made.
 
