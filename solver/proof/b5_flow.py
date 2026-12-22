@@ -49,6 +49,8 @@ B5(1)) enter the forcing Fb as B5(1)'s own matrix L has them. Variation of const
         actual sensitivity of B; x < the majorant's sum of x_Phi/u* (b5_jump.py without --flow); the flags of the inputs
     data/n0_flow_u0.0085.csv and data/n0_flow_u0.0087_0.0091.csv are n0_flow.py's output (run --M=1 --ustar=0.00850084 --cert --mode=sup
     --csv=...; run --M=1 --ustar=0.0087,0.0091 --mode=sup, then merge), the reference rows of the check at those u*
+    python3 b5_flow.py csvrow --json=record.json --csv=data/b5_flow.csv [--ustar=U --flowcsv=F]
+        adds the row of a stored record to the csv (what a run with --csv= writes)
     python3 b5_flow.py estimate     ln n0 at u* = 0.0087, 0.0091 from the stored inputs (conjecture; prints 83.4 and 80.9)
     python3 b5_flow.py --mutate=fastsign|noC|noeps|droppanel|q10|oldradius|dropCC|dropPF|rcf09
         fastsign: sign of the fast term; noC: the C-row forcing dropped; droppanel: one panel missing (the path has a hole);
@@ -65,6 +67,7 @@ import sys
 import time
 
 from flint import arb, acb, acb_mat, ctx
+from flint import __version__ as FLINT_VERSION
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -718,7 +721,7 @@ def run():
     xsum = (xphi[0] + xphi[1]) / u
     rec = dict(Zp=Zp, ZB=ZB, zp_ok=zp_ok, zb_ok=zb_ok, jac_check=jres, jac_worst=max(jres.values()), node=OPTS.get("node", "0.5"),
                nodearc=OPTS.get("nodearc", "0.01"), rcf=RCF, rY=float(rY.mid()), L=Lser, pp=int(OPTS.get("pp", "640")),
-               flint=__import__("flint").__version__, time_utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()), L0=L0, z0=float(z0), ustar=float(u.mid()), ndata=ok_ref, ok_smallZ=ok_sm, ok_pad=ok_pad, wpad=float(wpad.upper()), panels=len(panels),
+               flint=FLINT_VERSION, time_utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()), L0=L0, z0=float(z0), ustar=float(u.mid()), ndata=ok_ref, ok_smallZ=ok_sm, ok_pad=ok_pad, wpad=float(wpad.upper()), panels=len(panels),
                dU=OPTS.get("dU", "16"), dth=OPTS.get("dth", "0.15"), ns=nsub, maxhnorm=float(maxH.upper()), maxradB=float(maxrad.upper()),
                x_end=[float(v.upper()) for v in x], xPhi=[float((v / u).upper()) for v in xphi], xPhi_sum=float(xsum.upper()),
                majorant_sum=float((xc['F-1'] + xc['F+1']).upper()), R_tot=float(R_tot.upper()), RC_tot=float(RCt.upper()), xs_data=[float(v.upper()) for v in xs.values()],
@@ -790,7 +793,7 @@ def checks(rec):
     return bad, flow
 
 
-CSV_FIELDS = ["ustar", "L0", "z0", "box", "panels", "dU", "dth", "L", "rY", "xPhi_m1", "xPhi_p1", "xPhi_sum", "majorant_sum", "n0_flow_sum",
+CSV_FIELDS = ["ustar", "L0", "z0", "box", "panels", "dU", "dth", "node", "nodearc", "Zp", "L", "rY", "xPhi_m1", "xPhi_p1", "xPhi_sum", "majorant_sum", "n0_flow_sum",
               "max_int_A", "max_radB", "ok", "sec"]
 
 
@@ -801,15 +804,22 @@ def write_csv(path, rec, bad):
         if r["M"] == "1" and r["ustar"] == OPTS.get("ustar", "0.00850084") and r["mode"] == "sup_cert":
             flow = r["x_sum"]
     row = dict(ustar=rec["ustar"], L0=rec["L0"], z0=rec["z0"], box=OPTS.get("boxre", "1.2e-9"), panels=rec["panels"], dU=rec["dU"], dth=rec["dth"],
-               L=OPTS.get("L", "80"), rY=OPTS.get("rY", "0.2"), xPhi_m1="%.6g" % rec["xPhi"][0], xPhi_p1="%.6g" % rec["xPhi"][1],
+               node=rec.get("node", "0.5"), nodearc=rec.get("nodearc", "0.01"), Zp=rec["Zp"], L=OPTS.get("L", "80"), rY=OPTS.get("rY", "0.2"), xPhi_m1="%.6g" % rec["xPhi"][0], xPhi_p1="%.6g" % rec["xPhi"][1],
                xPhi_sum="%.6g" % rec["xPhi_sum"], majorant_sum=rec["majorant_sum"], n0_flow_sum=flow, max_int_A="%.4g" % rec["maxhnorm"],
                max_radB="%.3g" % rec["maxradB"], ok=not bad, sec=rec["sec"])
     old = list(csv.DictReader(open(path))) if os.path.exists(path) else []
-    key = lambda r: (str(r["ustar"]), str(r["L0"]), str(r["dU"]), str(r["dth"]), str(r["L"]), str(r["rY"]), str(r["box"]))
+    for r in old:                                            # rows from before the widths and Z' were recorded: the defaults they ran with
+        r.setdefault("node", "0.5")
+        r.setdefault("nodearc", "0.01")
+        r.setdefault("Zp", "0.002")                          # the working radius of B5' before the repair (the path start outside it)
+        if r["Zp"] == "0.002":
+            r["ok"] = "False"
+    key = lambda r: (str(r["ustar"]), str(r["L0"]), str(r["dU"]), str(r["dth"]), str(r["node"]), str(r["nodearc"]), str(r["Zp"]), str(r["L"]), str(r["rY"]),
+                     str(r["box"]))
     keep = {key(r): r for r in old}
     keep[key(row)] = {k: str(v) for k, v in row.items()}
     with open(path, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=CSV_FIELDS)
+        w = csv.DictWriter(fh, fieldnames=CSV_FIELDS, lineterminator="\n")
         w.writeheader()
         for r in keep.values():
             w.writerow(r)
@@ -841,9 +851,19 @@ def estimate():
     return 0
 
 
+def csv_row():
+    """add the row of a stored record (--json=) to --csv= (the row a run with --csv= would have written)"""
+    path = OPTS["json"] if os.path.isabs(OPTS["json"]) else os.path.join(HERE, OPTS["json"])
+    rec = json.load(open(path))
+    write_csv(os.path.join(HERE, OPTS["csv"]), rec, [] if rec["ok"] else ["record not ok"])
+    return 0
+
+
 def main():
     if "estimate" in sys.argv[1:]:
         return estimate()
+    if "csvrow" in sys.argv[1:]:
+        return csv_row()
     try:
         rec = run()
     except RuntimeError as ex:
