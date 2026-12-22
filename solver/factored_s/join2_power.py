@@ -110,11 +110,12 @@ def harmonic_bases():
     return Bo, Be
 
 
-def scaled_J(rec):
-    """hp-scaled J of a dump record as an mpmath matrix (the same rule as join2_mp.scale_vectors)"""
+def scaled_J(rec, mut=""):
+    """hp-scaled J of a dump record as an mpmath matrix (the same rule as join2_mp.scale_vectors); the mutation scales the c rows by
+    one more power sqrt n"""
     n = mp.mpf(rec["n"])
     sn = mp.sqrt(n)
-    R = [sn] * 6 + [n] * 3 + [mp.mpf(1)]
+    R = [sn] * 6 + [n * (sn if mut == "scale_power" else 1)] * 3 + [mp.mpf(1)]
     C = [1 / sn] * 3 + [1 / n] * 3 + [1 / sn] * 3 + [mp.mpf(1)]
     return mp.matrix([[R[i] * mp.mpf(rec["J"][i][j]) * C[j] for j in range(10)] for i in range(10)])
 
@@ -413,7 +414,7 @@ def nu_window(n, y, nus):
         if len(n) <= 2 + 2 * len(harm) + inv_n + 1:
             continue
         r = np.array([rms_at(n, y, nu, harm, inv_n) for nu in nus])
-        ok = nus[r <= 1.5 * r.min()]
+        ok = nus[r <= max(1.5 * r.min(), r.min() + 1e-4)]
         out.append((float(nus[int(np.argmin(r))]), float(ok.min()), float(ok.max()), float(r.min())))
     return out
 
@@ -465,61 +466,9 @@ def phase_stage(o):
 
 # ---------------------------------------------------------------- the homotopy
 
-def homotopy(o):
-    """Newton homotopy H(y, s) = R F(z(y)) - (1 - s) R F(z0), s: 0 -> 1, followed by pseudo-arclength continuation (Keller's bordered
-    tangent and corrector) in x = (y, s). Every accepted point is logged; a sign change of ds along the path is a turning point of
-    s, recorded with sigma_min of R J C there and its right singular vector. At s >= 1 the run ends with Newton on F = 0."""
-    import join2_band as jb
-    import join2_mp as jm
-    bits = int(o.get("bits", 420))
-    jm.setprec(bits)
-    M = int(o.get("M", 5))
-    d = json.load(open(o["from"]))
-    D = float(o.get("D", d["D"]))
-    xl = o.get("xl", "0.7")
-    K = int(o.get("K", d["K"]))
-    ks = jb.order_ks(D)
-    out = o["out"]
-    logf = open(out + ".log", "a")
-
-    def log(*a):
-        t = " ".join(str(x) for x in a)
-        print(t, flush=True)
-        logf.write(t + "\n")
-        logf.flush()
-
-    Jn = jm.Join(D, M, xl=xl, ks=ks, K=K, a=0)
-    n = Jn.n
-    L = 3 * M + 1
-    R, C = jm.scale_vectors(n, M)
-    z3 = np.array([mpfr(x) for x in d["z"]], dtype=object)
-    if "resume" in o:
-        r = json.load(open(o["resume"]))
-        y = np.array([mpfr(x) for x in r["y"]], dtype=object)
-        s = mpfr(r["s"])
-        tau = np.array([mpfr(x) for x in r["tau"]], dtype=object)
-        y0 = np.array([mpfr(x) for x in r["y0"]], dtype=object)
-        F0 = np.array([mpfr(x) for x in r["F0s"]], dtype=object)
-        h = mpfr(r["h"])
-        step0 = r["step"]
-    else:
-        z0 = jm.start_from_state((z3, d["M"]), M)
-        y0 = jm.to_scaled(z0, n, M)
-        Fz, _ = Jn.rows(jm.from_scaled(y0, n, M), jac=False)
-        F0 = np.array([R[i] * Fz[i] for i in range(L)], dtype=object)
-        y, s, tau, h, step0 = y0.copy(), mpfr(0), None, mpfr(o.get("h0", "1e-2")), 0
-    log("homotopy D %g M %d xl %s ks %d K %d: |F0s| max %.3e  %s" % (D, M, xl, ks, K, float(jm.maxabs(F0)), time.strftime("%H:%M:%S", time.gmtime())))
-    tolc = mpfr(o.get("tolc", "1e-30"))
-
-    def eval_(yv, jac=True):
-        z = jm.from_scaled(yv, n, M)
-        F, J = Jn.rows(z, jac=jac)
-        G = np.array([R[i] * F[i] for i in range(L)], dtype=object)
-        if not jac:
-            return G, None
-        Jy = np.array([[R[i] * J[i, j] * C[j] for j in range(L)] for i in range(L)], dtype=object)
-        return G, Jy
-
+def follow(eval_, L, y, s, tau, h, step0, y0, F0, tolc, o, log, out, final, jm):
+    """pseudo-arclength continuation of H(y, s) = G(y) - (1 - s) F0 = 0 from (y, s) with tangent tau (None: start at s = 0);
+    eval_(y, jac) returns (G, Jy); final(y, s) is tried once s > 0.98 and returns a result or None. Returns (result, events, steps)."""
     def bordered(Jy, t):
         A = jm.zeros(L + 1, L + 1)
         A[:L, :L] = Jy
@@ -534,6 +483,7 @@ def homotopy(o):
         v = jm.solve_mat(A, rhs)[:, 0]
         return v / gmpy2.sqrt(sum(x * x for x in v))
 
+    result = None
     G, Jy = eval_(y)
     if tau is None:
         # start: ds > 0, dy = -Jy^-1 F0 ds (the natural direction)
@@ -596,21 +546,186 @@ def homotopy(o):
                            y0=[mp.nstr(jm.to_mp(v), 100) for v in y0], F0s=[mp.nstr(jm.to_mp(v), 100) for v in F0], h=mp.nstr(jm.to_mp(h), 20),
                            step=step), open(out + "_ckpt.json", "w"))
         if s > mpfr("0.98"):
-            # try Newton on F = 0 from here
-            z, st, rr = jm.newton(Jn, jm.from_scaled(y, n, M), mpfr(o.get("tol", "1e-70")), it_max=14, log=log)
-            F, _ = Jn.rows(z, jac=False)
-            if jm.maxabs(F) < mpfr("1e-60"):
-                log("CONVERGED: max|F| %.3e after %d Newton steps" % (float(jm.maxabs(F)), st))
-                json.dump(dict(D=D, M=M, xl=xl, ks=ks, K=K, bits=bits, z=[mp.nstr(jm.to_mp(v), 80) for v in z], F=float(jm.maxabs(F)), steps=step),
-                          open(out + "_solution.json", "w"))
+            res = final(y, s)
+            if res is not None:
+                result = res
                 break
-            log("  Newton at s = %s did not converge (max|F| %.3e)" % (mp.nstr(jm.to_mp(s), 12), float(jm.maxabs(F))))
+    return result, events, step
+
+
+def homotopy(o):
+    """Newton homotopy H(y, s) = R F(z(y)) - (1 - s) R F(z0), s: 0 -> 1, followed by pseudo-arclength continuation (Keller's bordered
+    tangent and corrector) in x = (y, s). Every accepted point is logged; a sign change of ds along the path is a turning point of
+    s, recorded with sigma_min of R J C there and its right singular vector. At s >= 1 the run ends with Newton on F = 0."""
+    import join2_band as jb
+    import join2_mp as jm
+    bits = int(o.get("bits", 420))
+    jm.setprec(bits)
+    M = int(o.get("M", 5))
+    d = json.load(open(o["from"]))
+    D = float(o.get("D", d["D"]))
+    xl = o.get("xl", "0.7")
+    K = int(o.get("K", d["K"]))
+    ks = jb.order_ks(D)
+    out = o["out"]
+    logf = open(out + ".log", "a")
+
+    def log(*a):
+        t = " ".join(str(x) for x in a)
+        print(t, flush=True)
+        logf.write(t + "\n")
+        logf.flush()
+
+    Jn = jm.Join(D, M, xl=xl, ks=ks, K=K, a=0)
+    n = Jn.n
+    L = 3 * M + 1
+    R, C = jm.scale_vectors(n, M)
+    z3 = np.array([mpfr(x) for x in d["z"]], dtype=object)
+    if "resume" in o:
+        r = json.load(open(o["resume"]))
+        y = np.array([mpfr(x) for x in r["y"]], dtype=object)
+        s = mpfr(r["s"])
+        tau = np.array([mpfr(x) for x in r["tau"]], dtype=object)
+        y0 = np.array([mpfr(x) for x in r["y0"]], dtype=object)
+        F0 = np.array([mpfr(x) for x in r["F0s"]], dtype=object)
+        h = mpfr(r["h"])
+        step0 = r["step"]
+    else:
+        z0 = jm.start_from_state((z3, d["M"]), M)
+        y0 = jm.to_scaled(z0, n, M)
+        Fz, _ = Jn.rows(jm.from_scaled(y0, n, M), jac=False)
+        F0 = np.array([R[i] * Fz[i] for i in range(L)], dtype=object)
+        y, s, tau, h, step0 = y0.copy(), mpfr(0), None, mpfr(o.get("h0", "1e-2")), 0
+    log("homotopy D %g M %d xl %s ks %d K %d: |F0s| max %.3e  %s" % (D, M, xl, ks, K, float(jm.maxabs(F0)), time.strftime("%H:%M:%S", time.gmtime())))
+    tolc = mpfr(o.get("tolc", "1e-30"))
+
+    def eval_(yv, jac=True):
+        z = jm.from_scaled(yv, n, M)
+        F, J = Jn.rows(z, jac=jac)
+        G = np.array([R[i] * F[i] for i in range(L)], dtype=object)
+        if not jac:
+            return G, None
+        Jy = np.array([[R[i] * J[i, j] * C[j] for j in range(L)] for i in range(L)], dtype=object)
+        return G, Jy
+
+    def final(yv, sv):
+        z, st, rr = jm.newton(Jn, jm.from_scaled(yv, n, M), mpfr(o.get("tol", "1e-70")), it_max=14, log=log)
+        F, _ = Jn.rows(z, jac=False)
+        if jm.maxabs(F) < mpfr("1e-60"):
+            log("CONVERGED: max|F| %.3e after %d Newton steps" % (float(jm.maxabs(F)), st))
+            json.dump(dict(D=D, M=M, xl=xl, ks=ks, K=K, bits=bits, z=[mp.nstr(jm.to_mp(v), 80) for v in z], F=float(jm.maxabs(F))),
+                      open(out + "_solution.json", "w"))
+            return z
+        log("  Newton at s = %s did not converge (max|F| %.3e)" % (mp.nstr(jm.to_mp(sv), 12), float(jm.maxabs(F))))
+        return None
+
+    result, events, step = follow(eval_, L, y, s, tau, h, step0, y0, F0, tolc, o, log, out, final, jm)
     json.dump(dict(events=events, steps=step), open(out + "_events.json", "w"))
     log("done %s" % time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
 
 
+def selftest(mut):
+    """checks with a known answer (each can fail; --mutate=rows|scale_power|planted_power|pole_sign|kappa_sign|fold, exit 1): (1) the Schur
+    complement of a planted matrix, (2) the scaling's powers of n, (3) a planted power read back by power_fit, (4) a planted pole read
+    back by pole_fit, (5) a planted phase read back by the window fit and the derived kappa, (6) the continuation on a toy map with two
+    known turning points"""
+    import join2_mp as jm
+    mp.mp.dps = 50
+    ok = True
+    rng = np.random.RandomState(7)
+    # 1
+    Jll = rng.randn(6, 6) + 4 * np.eye(6)
+    Jsl, Jls, St = 0.1 * rng.randn(4, 6), 0.1 * rng.randn(6, 4), rng.randn(4, 4)
+    Jss = St + Jsl @ np.linalg.solve(Jll, Jls)
+    Jh = mp.zeros(10, 10)
+    for a, ra in enumerate(SMALL_ROWS):
+        for b, cb in enumerate(SMALL_COLS):
+            Jh[ra, cb] = Jss[a, b]
+        for b, cb in enumerate(LARGE_COLS):
+            Jh[ra, cb] = Jsl[a, b]
+    for a, ra in enumerate(LARGE_ROWS):
+        for b, cb in enumerate(SMALL_COLS):
+            Jh[ra, cb] = Jls[a, b]
+        for b, cb in enumerate(LARGE_COLS):
+            Jh[ra, cb] = Jll[a, b]
+    S, _, prod = schur(Jh, "rows" if mut == "rows" else "")
+    e1 = max(abs(float(S[i, j]) - St[i, j]) for i in range(4) for j in range(4))
+    print("1 Schur complement of a planted matrix: max error %.2e" % e1)
+    ok &= e1 < 1e-12
+    # 2
+    ex = {}
+    for N_ in (100.0, 400.0):
+        Js = scaled_J(dict(n=N_, J=[["1"] * 10 for _ in range(10)]), "scale_power" if mut == "scale_power" else "")
+        ex[N_] = Js
+    ep = [[float(mp.log(ex[400.0][i, j] / ex[100.0][i, j]) / mp.log(4)) for j in range(10)] for i in range(10)]
+    want = [0.5] * 6 + [1.0] * 3 + [0.0]
+    wcol = [-0.5] * 3 + [-1.0] * 3 + [-0.5] * 3 + [0.0]
+    e2 = max(abs(ep[i][j] - want[i] - wcol[j]) for i in range(10) for j in range(10))
+    print("2 scaling powers (rows 1/2, 1/2, 1, 0; columns -1/2, -1, -1/2, 0): max error %.2e" % e2)
+    ok &= e2 < 1e-9
+    # 3
+    Dg = np.array([120., 150, 200, 250, 300, 400, 500, 700, 1000])
+    ng = Dg - 2
+    pp = -2.0 if mut == "planted_power" else -3.0
+    y3 = ng ** pp * (1 + 0.1 * np.cos(np.pi * ng - 6.2 * np.log(ng)))
+    p3, _, r3 = power_fit(ng, y3)
+    print("3 planted n^-3 read back: p %.4f (rms %.3g)" % (p3, r3))
+    ok &= abs(p3 + 3) < 0.05
+    # 4
+    nd = np.arange(80.0, 130.0, 0.5)
+    k0 = nd / 2 + 0.49 * np.log(nd) + 2.0
+    y4 = 5e5 * nd ** -4.5 / np.sin(np.pi * k0) + 20 * nd ** -3.0
+    r4 = pole_fit(nd, y4, k0, np.arange(-5.0, -4.0, 0.05), np.arange(-3.5, -2.4, 0.1), "pole_sign" if mut == "pole_sign" else "")
+    print("4 planted pole: a %.2f b %.2f rho %.4g tau %.4g (rel rms %.2e)" % (r4[1], r4[2], r4[3], r4[4], r4[0]))
+    ok &= abs(r4[1] + 4.5) < 0.05 and r4[3] > 0 and abs(r4[4] - 20) < 2
+    # 5
+    n5, _ = sigma_data()
+    sg = -1 if mut == "kappa_sign" else 1
+    nus = np.arange(2.5, 3.5, 0.0005)
+    ok5 = True
+    for lo, hi in WINDOWS:
+        w = n5[(n5 + 2 >= lo) & (n5 + 2 <= hi)]
+        y5 = 0.2 * np.cos(np.pi * w - sg * 6.2 * np.log(w)) + 0.05 * np.cos(2 * np.pi * w - sg * 12.4 * np.log(w)) + 0.3 / w
+        res = nu_window(w, y5, nus)
+        a, b = min(r[1] for r in res), max(r[2] for r in res)
+        nu_c = math.pi - 6.2 / w.mean()
+        inside = a <= nu_c <= b
+        print("5 planted phase pi n - 6.2 ln n, D %g-%g: nu fit %.4f [%.4f, %.4f], pi - 6.2/n_mid %.4f %s" % (lo, hi, res[0][0], a, b, nu_c, "inside" if inside else "OUTSIDE"))
+        ok5 &= inside
+    ok &= ok5
+    # 6
+    jm.setprec(200)
+    F = lambda y: y ** 3 - 3 * y + mpfr("2.5")
+    y0 = np.array([mpfr("1.2")], dtype=object)
+    F0 = np.array([F(y0[0])], dtype=object)
+
+    def eval_(yv, jac=True):
+        G = np.array([F(yv[0])], dtype=object)
+        return (G, np.array([[3 * yv[0] ** 2 - 3]], dtype=object)) if jac else (G, None)
+
+    def final(yv, sv):
+        yy = yv[0]
+        for _ in range(30):
+            yy = yy - F(yy) / (3 * yy ** 2 - 3)
+        return yy if abs(F(yy)) < mpfr("1e-60") else None
+
+    res, ev, st = follow(eval_, 1, y0.copy(), mpfr(0), None, mpfr("0.05"), 0, y0, F0, mpfr("1e-30"), dict(maxsteps=400, hmax="2"), lambda *a: None, "/dev/null", final, jm)
+    s_expect = [1 - 0.5 / float(F0[0]), 1 - 4.5 / float(F0[0])]
+    if mut == "fold":
+        s_expect[1] = s_expect[0]
+    got = [float(mpfr(r["s"])) for r in ev]
+    root = float(res) if res is not None else float("nan")
+    print("6 toy continuation: turning points of s %s (exact %s), final root %.10f (the real root of y^3 - 3y + 5/2: %.10f)" % (
+        ["%.8f" % g for g in got], ["%.8f" % g for g in s_expect], root, float(np.roots([1, 0, -3, 2.5]).real.min())))
+    ok &= len(got) == 2 and all(abs(a - b) < 1e-3 for a, b in zip(got, s_expect)) and abs(root - float(np.roots([1, 0, -3, 2.5]).real.min())) < 1e-12
+    print("selftest: %s mutate=%s" % ("PASS" if ok else "FAIL", mut or "none"))
+    return 0 if ok else 1
+
+
 def main():
     o, pos = opts(sys.argv[1:])
+    if "selftest" in o:
+        sys.exit(selftest(o.get("mutate", "")))
     cmd = pos[0] if pos else ""
     if cmd == "dump":
         dump(o, pos[1:])
