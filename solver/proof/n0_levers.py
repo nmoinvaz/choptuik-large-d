@@ -338,6 +338,7 @@ def levers(paths):
                 m1 = json.load(open(OPTS["margin1"]))
                 L_m *= c1["L"] / m1["ell_norm"]
                 mbd_m *= c1["mbd"] / m1["boxes"]["cube_1e-09"]["min_lit_certified"]
+            mbd_m *= float(OPTS.get("mscale", "1"))   # a box scaled by this factor in every direction (the linear model)
             c = dict(c, L=L_m, mbd_ref=mbd_m)
     rscale = OPTS.get("rscale", "r")             # r: ||R|| = r (as at M = 1); strict: ||R|| = ||V|| ||V^-1|| r;
     strict = rscale == "strict"                  # inv: 1/(1 - ||R||) = the actual ||(I + R)^-1||_inf, R = V R~ V^-1

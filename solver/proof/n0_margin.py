@@ -419,16 +419,12 @@ def nonlin(p0, J0, P, s, w, procs=4):
     return worst, worst_img, kc
 
 
-def analyze(ustar, h, with_boxes, procs=4):
-    t0 = time.time()
-    p0 = [float(x) for x in BN.CENTRES[M]]
-    r = path_run(p0)
-    sysm = r["sysm"]
-    Jc0, g0, J = g_of(sysm, r["y1"], r["W1"])
-    Y, y09 = real_axis(r)
-    r["Yu"] = Y(math.sqrt(ustar))
-    chi, nadj = adjoint(sysm, Y)
-    Phi = transfer(sysm, Y)
+def ell_at(r, Y, sysm, ustar):
+    """chi, l~ and the norms at one matching point u*: the adjoint runs back from 0.3 to xi = sqrt(u*)"""
+    xil = math.sqrt(ustar)
+    r = dict(r, Yu=Y(xil))
+    chi, nadj = adjoint(sysm, Y, xil)
+    Phi = transfer(sysm, Y, xil)
     odd = [int(sysm.k[i]) for i in sysm.io]
     nus = list(range(1, M + 1, 2))
     chi_fwd = np.array([Phi[odd.index(nu)] for nu in nus])
@@ -436,24 +432,39 @@ def analyze(ustar, h, with_boxes, procs=4):
     ed = ell_data(r, ustar, chi)
     ell, l0, Rt, V, Vi = ed["ell"], ed["l0"], ed["Rt"], ed["V"], ed["Vi"]
     n_nu = rows1(ell)
-    Lnorm = float(n_nu.max())
     fwd = np.array([[(Phi @ ed["Psi"][:, i])[odd.index(nu)] for i in range(ed["Psi"].shape[1])] for nu in nus])
     fwd_diff = float(np.abs(fwd - ell).max() / np.abs(ell).max())
     l0R = l0 @ (np.eye(len(ed["lam"])) + Rt)
-    rest = rows1(ell - l0R)
     Rfull = V @ Rt @ Vi
-    inv_norm = float(rows1(np.linalg.inv(np.eye(len(Rfull)) + Rfull)).max())
-    rmax = float(rows1(Rt).max())
-    Vn, Vin = float(rows1(V).max()), float(rows1(Vi).max())
+    return dict(ustar=ustar, chi_max=float(np.abs(chi).max()), chi_fwd_diff=chi_diff, psi_fwd_diff=fwd_diff,
+                ell=[[[c.real, c.imag] for c in row] for row in ell], ell_norm_rows=n_nu.tolist(),
+                ell_norm=float(n_nu.max()), ell0_norm_rows=rows1(l0).tolist(), rest_rows=rows1(ell - l0R).tolist(),
+                r=float(rows1(Rt).max()), inv_norm=float(rows1(np.linalg.inv(np.eye(len(Rfull)) + Rfull)).max()),
+                Vn=float(rows1(V).max()), Vinv=float(rows1(Vi).max()),
+                Rt=[[[c.real, c.imag] for c in row] for row in Rt], steps_adj=nadj)
+
+
+def analyze(ustar, h, with_boxes, procs=4, more=()):
+    t0 = time.time()
+    p0 = [float(x) for x in BN.CENTRES[M]]
+    r = path_run(p0)
+    sysm = r["sysm"]
+    Jc0, g0, J = g_of(sysm, r["y1"], r["W1"])
+    Y, y09 = real_axis(r)
+    out = ell_at(r, Y, sysm, ustar)
+    n_nu = np.array(out["ell_norm_rows"])
     sv = np.linalg.svd(J, compute_uv=False)
-    out = dict(M=M, ustar=ustar, p_hat=p0, g_hat=[float(x) for x in g0], J=J.tolist(), sv=sv.tolist(),
-               chi_max=float(np.abs(chi).max()), chi_fwd_diff=chi_diff, psi_fwd_diff=fwd_diff,
-               ell=[[[c.real, c.imag] for c in row] for row in ell], ell_norm_rows=n_nu.tolist(), ell_norm=Lnorm,
-               ell0_norm_rows=rows1(l0).tolist(), rest_rows=rest.tolist(), r=rmax, inv_norm=inv_norm, Vn=Vn, Vinv=Vin,
-               Rt=[[[c.real, c.imag] for c in row] for row in Rt], steps_adj=nadj)
+    out.update(M=M, p_hat=p0, g_hat=[float(x) for x in g0], J=J.tolist(), sv=sv.tolist())
+    out["by_ustar"] = {repr(ustar): {k: out[k] for k in ("ell_norm", "ell_norm_rows", "r", "inv_norm", "Vn", "Vinv")}}
+    for u2 in more:
+        e2 = ell_at(r, Y, sysm, u2)
+        out["by_ustar"][repr(u2)] = {k: e2[k] for k in ("ell_norm", "ell_norm_rows", "r", "inv_norm", "Vn", "Vinv", "chi_fwd_diff", "psi_fwd_diff")}
+        print(f"  u* = {u2}: ||l~|| = {e2['ell_norm']:.4e} (rows {', '.join(f'{x:.3e}' for x in e2['ell_norm_rows'])}), r = {e2['r']:.4f}, "
+              f"||(I + R)^-1|| = {e2['inv_norm']:.4f}, chi vs forward {e2['chi_fwd_diff']:.1e}", flush=True)
     # g(p^) = 0 for M > 1: Theorem A(M)'s centre is the refined zero (1e-25 outer); the double-precision g(p^) is at the
     # noise floor of the integration. At M = 1 the three offsets: computed, certified (lemma6_path_point.json), zero
     d = len(p0)
+    nus = list(range(1, M + 1, 2))
     w_lit, w_row = np.ones(len(nus)), n_nu
     boxes = {}
     if M == 1:
@@ -532,8 +543,8 @@ def report(rec):
 
 
 if __name__ == "__main__" and not POS:
-    rec = analyze(float(OPTS.get("ustar", "0.0081")), float(OPTS.get("h", "1e-9")), "boxes" in OPTS,
-                  int(OPTS.get("procs", "4")))
+    us_ = [float(x) for x in OPTS.get("ustar", "0.0081").split(",")]
+    rec = analyze(us_[0], float(OPTS.get("h", "1e-9")), "boxes" in OPTS, int(OPTS.get("procs", "4")), us_[1:])
     report(rec)
     if "out" in OPTS:
         json.dump(rec, open(OPTS["out"], "w"), indent=1)
@@ -618,9 +629,9 @@ def check():
         err = float(np.abs(fd - J[:, kk]).max() / np.abs(J[:, kk]).max())
         worst = max(worst, err)
         print(f"    column {kk}: |J col| max {np.abs(J[:, kk]).max():.4g}, difference quotient (step {d:.0e}) relative error {err:.1e}")
-    print(f"(2) J against a central difference of g in p along the path: worst column {worst:.1e} (< 1e-3): "
-          f"{worst < 1e-3}" + (f"   [MUTATION {MUT}]" if MUT else ""))
-    ok &= worst < 1e-3
+    print(f"(2) J against a central difference of g in p along the path: worst column {worst:.1e} (< 1e-4): "
+          f"{worst < 1e-4}" + (f"   [MUTATION {MUT}]" if MUT else ""))
+    ok &= worst < 1e-4
     # (3) y+ on the real axis against the formal series at z = 0.006 (xi = 0.0775)
     Y, _ = real_axis(r, xil=0.0775)
     xs = 0.0775
@@ -630,12 +641,18 @@ def check():
           f"(< 1e-8): {d3 < 1e-8}")
     ok &= d3 < 1e-8
     # (4) the rest of the run: chi and l~
-    rec = analyze(float(OPTS.get("ustar", "0.0081")), 1e-9, False, 1)
+    rec = analyze(float(OPTS.get("ustar", "0.0081")), 1e-9, False, 1, (0.0125,))
     c4 = max(rec["chi_fwd_diff"], rec["psi_fwd_diff"])
     print(f"(4) chi by the adjoint equation against the forward transfer matrix, and chi psi_i against the forward flow of psi_i: "
           f"relative {rec['chi_fwd_diff']:.1e}, {rec['psi_fwd_diff']:.1e} (< 1e-8): {c4 < 1e-8}"
           + (f"   [MUTATION {MUT}]" if MUT else ""))
     ok &= c4 < 1e-8
+    lv = [v["ell_norm"] for v in rec["by_ustar"].values()]
+    d8 = abs(lv[1] / lv[0] - 1)
+    print(f"(8) ||l~|| does not depend on u* (the fast-type solutions are fixed by z_s, only their split into l~0 (I + R~) moves): "
+          f"{lv[0]:.5e} at 0.0081, {lv[1]:.5e} at 0.0125, relative {d8:.1e} (< 1e-3): {d8 < 1e-3}"
+          + (f"   [MUTATION {MUT}]" if MUT else ""))
+    ok &= d8 < 1e-3
     rest = max(a / b for a, b in zip(rec["rest_rows"], rec["ell0_norm_rows"]))
     print(f"(5) l~ = l~0 (I + R~) + rest, the rest against l~0: relative {rest:.3g} (< 0.1; the certified bound of the rest is "
           f"0.074 of l~0): {rest < 0.1}" + (f"   [MUTATION {MUT}]" if MUT else ""))
