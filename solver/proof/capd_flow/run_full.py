@@ -5,7 +5,8 @@ stop compared with the stored enclosure as it is written. The first miss stops e
     python3 run_full.py forecast <cover dir> [--rate=S]
     python3 run_full.py settings                            the covering's capd_flow settings, for pilot.sh
     python3 run_full.py run <cover dir> <box.json> <box start dir> <outdir> [--procs=9] [--rate=S] [--rows=0-21]
-                            [--parts=controls,cover,box] [--cover=FLAGS] [--mutate=stored]
+                            [--parts=controls,cover,box] [--mutate=stored]
+                            [--cover=FLAGS] [--point=FLAGS] [--c1=FLAGS]
 
 <cover dir>      the stored covering (ray.json, row_JJ_inputs.json)
 <box.json>       the stored box run whose centre and end state are the reference
@@ -13,7 +14,8 @@ stop compared with the stored enclosure as it is written. The first miss stops e
 --procs          processes for the covering (the ray is one of them); the box path is one more, at the same time
 --rate           CPU seconds per step for the forecast (pilot.sh prints this machine's)
 --rows           a range of rows (the ray runs as far as the last one)
---cover          other capd_flow settings for the covering, comma separated: --cover=num=double,order=20,tol=1e-17
+--cover, --point, --c1    other capd_flow settings for the covering, the centre and the C^1 run, comma separated, such
+                 as --cover=num=double,order=20,tol=1e-17
 
 Order: the controls and the ray first, then row j as soon as the ray's set at |u| = rho_j exists. The box path is run
 for the centre alone, then for X' with its derivatives. Everything runs at nice 10.
@@ -49,7 +51,7 @@ BIN = os.environ.get("CAPD_FLOW", os.path.join(HERE, "build", "capd_flow"))
 COVER = ["--num=mp", "--prec=128", "--order=24", "--tol=1e-20"]
 POINT = ["--num=mp", "--prec=160", "--order=39", "--tol=1e-34"]
 C1 = ["--num=mp", "--prec=128", "--order=32", "--tol=1e-28"]
-SCALES = []
+SCALES = ["--kv=0.125", "--kc=128"]
 MUTATIONS = {"sign": "sign", "eps": "eps:2.000001"}
 # steps of the pilots: mean step in |u| on row 21's arc, and its power law in |u| (proof/A_lemmas_M.md 6.2)
 STEP21, POWER, RATE = 0.93, 0.37, 15.3
@@ -321,7 +323,8 @@ def main():
         print(f"{out}: a flow of an earlier command still runs")
         return 2
     parts = opt.get("parts", "controls,cover,box").split(",")
-    flags = [f"--{f}" for f in opt["cover"].split(",")] if "cover" in opt else COVER
+    flags, fpoint, fc1 = ([f"--{f}" for f in opt[k].split(",")] if k in opt else v
+                          for k, v in (("cover", COVER), ("point", POINT), ("c1", C1)))
 
     def put(name, fn):
         p = os.path.join(out, "sets", name)
@@ -364,10 +367,10 @@ def main():
         chk = [box_check(M, (first, at), (last, (x, V)), c1) for c1 in (False, True)]
         c1, pt = (os.path.join(bdir, f) for f in ("c1.txt", "point.txt"))
         if "controls" in parts:
-            box += [Job(out, f"control_box_{k}", M, "c1", C1 + [f"--mutate={v}"], pth, c1, chk[1], "miss", first)
+            box += [Job(out, f"control_box_{k}", M, "c1", fc1 + [f"--mutate={v}"], pth, c1, chk[1], "miss", first)
                     for k, v in MUTATIONS.items()]
-        box += [Job(out, "box_point", M, "c0", POINT, pth, pt, chk[0]),
-                Job(out, "box_c1", M, "c1", C1, pth, c1, chk[1])]
+        box += [Job(out, "box_point", M, "c0", fpoint, pth, pt, chk[0]),
+                Job(out, "box_c1", M, "c1", fc1, pth, c1, chk[1])]
     jobs = cover + box
     with open(os.path.join(out, "run.log"), "a") as fh:
         fh.write(f"{utc()} {' '.join(sys.argv)}\n")
