@@ -1426,7 +1426,10 @@ to 1.2 at orders 1 to 5. The coefficients saturate in M. I did not find why.
 The certified h_S in arc mode (6.62×10⁵) is 3.7 times the actual (far) and 5.9 times the actual on N1, the certified h_c
 (1.1×10⁷, set by d₀ = 10⁷) is 480 times, and h_V (5.6×10⁷) 1100 times. The scaling used for L_H8 is that of the S part,
 R_cert(M, L) = (h_S(M)/h_S(1)) R_cert(1, L), with the certified remainder 1.27 h_S n⁻⁰·² at M = 1. It was checked at M =
-1 only. The floor depends on δ_ref and on nothing else that was varied.
+1 only, and there across the truncation order: the certified h_S in arc mode at ln n₀ = 50 over the actual (far) is
+3.75, 3.80 and 4.64 at K = 4, 5, 6, while h_S itself goes 6.6×10⁵, 9.2×10⁶, 1.25×10⁸ (`scan_arc_d0_1e7_K5.log`,
+`scan_arc_d0_1e7_K6.log`, `outer_M1_K{4,5,6}.json`). That tests the proportionality, not its dependence on M. The floor
+depends on δ_ref and on nothing else that was varied.
 
 At M = 3 the margin δ_ref − δ_Φ is 18.6 at δ_ref = 200, against 123.4 at M = 1. That is where the floor comes from: not
 from a larger remainder, 10 times larger, which costs 5 ln 10 = 11.5 in ln n, but from a margin that is 6.6 times
