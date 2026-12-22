@@ -26,7 +26,7 @@ Three parts.
 import argparse
 import sys
 
-import numpy as np
+import mpmath as mp
 import sympy as sp
 
 ok = True
@@ -62,27 +62,22 @@ def part_a(mutate):
         check(f"A: eigenvalues at c = {cv}", any(sp.simplify(k - lam) == 0 for k in e) and len(e) == 3)
 
 
-def conv(a, bb, M):
-    """Product of two Fourier vectors a, b indexed by harmonics -M..M (full convolution, no projection)."""
-    return np.convolve(a, bb)
-
-
 def part_b(mutate):
-    M, xv = 3, 0.3
+    mp.mp.dps = 30
+    M, xv = 3, mp.mpf(3) / 10
     odd = list(range(-M, M + 1, 2))
     even = list(range(-(M + 1), M + 2, 2))
-    rng = np.random.default_rng(7)
-    cf = {0: 1.0}
-    for nu in (2, 4):
-        z = 0.03 * (rng.normal() + 1j * rng.normal())
-        cf[nu], cf[-nu] = z, np.conj(z)
-    b0 = {0: 1.0}
+    # c = 1 + 0.03 (z2 w^2 + conj(z2) w^-2 + z4 w^4 + conj(z4) w^-4): fixed pseudo-random z2, z4
+    z = {2: mp.mpc("0.021", "-0.012"), 4: mp.mpc("-0.007", "0.018")}
+    cf = {0: mp.mpf(1)}
+    for nu, v in z.items():
+        cf[nu], cf[-nu] = v, mp.conj(v)
 
     def vec(f, idx):
-        return np.array([f.get(i, 0) for i in idx], dtype=complex)
+        return [f.get(i, mp.mpf(0)) for i in idx]
 
     def prod(u, iu, v, iv, idx_out):
-        out = np.zeros(len(idx_out), dtype=complex)
+        out = [mp.mpc(0)] * len(idx_out)
         for a, ia in zip(u, iu):
             for bb, ib in zip(v, iv):
                 if ia + ib in idx_out:
@@ -90,7 +85,7 @@ def part_b(mutate):
         return out
 
     def toep(cvec, idx_c, idx_f):
-        T = np.zeros((len(idx_f), len(idx_f)), dtype=complex)
+        T = mp.zeros(len(idx_f), len(idx_f))
         for j, mu in enumerate(idx_f):
             for k, nu in enumerate(idx_f):
                 if mu - nu in idx_c:
@@ -99,67 +94,78 @@ def part_b(mutate):
 
     C0 = vec(cf, even)
     CT = toep(C0, even, odd)
-    gam = np.linalg.eigvalsh((CT + CT.conj().T) / 2)
+    gam = sorted(mp.eigh((CT + CT.H) / 2, eigvals_only=True))
     nO, nE = len(odd), len(even)
+    add = lambda u, v: [a + b for a, b in zip(u, v)]
+    sub = lambda u, v: [a - b for a, b in zip(u, v)]
 
     def F1(Y):
         """Order-n right-hand sides (the coefficient of n) of the M = 3 model, on the odd/even harmonic vectors."""
         p, mm, b, c = Y[:nO], Y[nO:2 * nO], Y[2 * nO:2 * nO + nE], Y[2 * nO + nE:]
-        bm1 = b - vec(b0, even)
+        bm1 = sub(b, vec({0: 1}, even))
         cb = prod(c, even, bm1, even, even)
         Gp = prod(cb, even, p, odd, odd)
         Gm = prod(cb, even, mm, odd, odd)
-        cpm = prod(c, even, p + mm, odd, odd)
+        cpm = prod(c, even, add(p, mm), odd, odd)
         bb = prod(b, even, bm1, even, even)
-        return np.concatenate([Gp + 0.5 * cpm, -Gm - 0.5 * cpm, -bb, cb])
+        return ([a + cc / 2 for a, cc in zip(Gp, cpm)] + [-a - cc / 2 for a, cc in zip(Gm, cpm)]
+                + [-t for t in bb] + cb)
 
-    Cm = CT
     sgn = -1 if mutate == "sign" else 1
-    A = xv**2 * np.eye(nO) - sgn * xv * Cm
-    B = xv**2 * np.eye(nO) + xv * Cm
-    Lx = np.zeros((2 * nO + 2 * nE,) * 2, dtype=complex)
-    Lx[:nO, :nO], Lx[nO:2 * nO, nO:2 * nO] = np.linalg.inv(A), np.linalg.inv(B)
-    Lx[2 * nO:2 * nO + nE, 2 * nO:2 * nO + nE] = np.eye(nE) / xv
-    Lx[2 * nO + nE:, 2 * nO + nE:] = np.eye(nE) / xv
+    A = xv**2 * mp.eye(nO) - sgn * xv * CT
+    B = xv**2 * mp.eye(nO) + xv * CT
+    d = 2 * nO + 2 * nE
+    Lx = mp.zeros(d, d)
+    Ai, Bi = A**-1, B**-1
+    for i in range(nO):
+        for j in range(nO):
+            Lx[i, j], Lx[nO + i, nO + j] = Ai[i, j], Bi[i, j]
+    for i in range(2 * nE):
+        Lx[2 * nO + i, 2 * nO + i] = 1 / xv
     # slow manifold: b = 1, m = -p, c given, p generic
-    p0 = vec({1: 0.7 + 0.2j, -1: -0.7 + 0.2j, 3: 0.04, -3: -0.04}, odd)
-    Y0 = np.concatenate([p0, -p0, vec(b0, even), C0])
-    d = len(Y0)
-    J = np.zeros((d, d), dtype=complex)
+    p0 = vec({1: mp.mpc("0.7", "0.2"), -1: mp.mpc("-0.7", "0.2"), 3: mp.mpf("0.04"), -3: mp.mpf("-0.04")}, odd)
+    Y0 = p0 + [-t for t in p0] + vec({0: 1}, even) + C0
+    J = mp.zeros(d, d)
     for j in range(d):          # the map is quadratic, so a central difference with step 1 is exact
-        e = np.zeros(d, dtype=complex)
-        e[j] = 1
-        J[:, j] = (F1(Y0 + e) - F1(Y0 - e)) / 2
-    ev = np.linalg.eigvals(Lx @ J)
-    lam_u = gam**2 / (xv * (xv**2 - gam**2))
-    want = np.concatenate([lam_u, np.full(5, -1 / xv), np.zeros(9)])
+        e = [mp.mpf(0)] * d
+        e[j] = mp.mpf(1)
+        fp, fm = F1(add(Y0, e)), F1(sub(Y0, e))
+        for i in range(d):
+            J[i, j] = (fp[i] - fm[i]) / 2
+    ev = mp.eig(Lx * J, left=False, right=False)
+    lam_u = [g**2 / (xv * (xv**2 - g**2)) for g in gam]
+    want = lam_u + [-1 / xv] * 5 + [mp.mpf(0)] * 9
     check("B: dimension 18 = 4 + 5 + 9", d == 18 and len(want) == 18)
-    srt = lambda z: sorted(z, key=lambda t: (round(t.real, 6), round(t.imag, 6)))
-    dev = max(abs(a - bq) for a, bq in zip(srt(ev), srt(want.astype(complex))))
-    check("B: spectrum of the M = 3 order-n Jacobian = {lambda_u(gamma_i)} + {-1/x}^5 + {0}^9", dev < 1e-9, f"max dev {dev:.2e}")
-    th = np.linspace(0, 2 * np.pi, 4001)
-    cth = np.real(sum(C0[i] * np.exp(1j * nu * th) for i, nu in enumerate(even)))
-    check("B: gamma_i lie in [min c, max c] (Toeplitz compression)", gam.min() >= cth.min() - 1e-12 and gam.max() <= cth.max() + 1e-12,
-          f"gamma in [{gam.min():.5f}, {gam.max():.5f}], c in [{cth.min():.5f}, {cth.max():.5f}]")
+    srt = lambda zs: sorted(zs, key=lambda t: (round(float(mp.re(t)), 6), round(float(mp.im(t)), 6)))
+    dev = max(abs(a - bq) for a, bq in zip(srt(ev), srt(want)))
+    check("B: spectrum of the M = 3 order-n Jacobian = {lambda_u(gamma_i)} + {-1/x}^5 + {0}^9", dev < mp.mpf(10) ** -15,
+          f"max dev {mp.nstr(dev, 3)}")
+    cth = []
+    for t in range(4001):
+        th = 2 * mp.pi * t / 4000
+        cth.append(mp.re(sum(C0[i] * mp.exp(1j * nu * th) for i, nu in enumerate(even))))
+    check("B: gamma_i lie in [min c, max c] (Toeplitz compression)", gam[0] >= min(cth) - mp.mpf(10) ** -12 and gam[-1] <= max(cth) + mp.mpf(10) ** -12,
+          f"gamma in [{mp.nstr(gam[0], 6)}, {mp.nstr(gam[-1], 6)}], c in [{mp.nstr(min(cth), 6)}, {mp.nstr(max(cth), 6)}]")
 
 
 def part_c(mutate):
-    sig = 1.0
-    a = 0.1
+    sig = mp.mpf(1)
+    a = mp.mpf(1) / 10
     k_max = 60
-    poly = np.array([1.0])
-    rad = []
+    poly = [mp.mpf(1)]
+    r = None
     for k in range(1, k_max + 1):
-        poly = np.convolve(poly, np.array([a / 2, 0, a / 2]), mode="full")
-        nu = np.arange(len(poly)) * 2 - 2 * k          # harmonics of (a cos 2 th)^k
-        norm = np.sum(np.abs(poly) * np.exp(sig * np.abs(nu)))
-        rad.append(norm ** (1.0 / k))
-    r = rad[-1]
-    want_strip = a * np.cosh(2 * sig)
-    want_real = a
-    target = want_real if mutate == "realline" else want_strip
-    check("C: spectral radius of 0.1 cos 2 theta on X_1 = 0.1 cosh 2", abs(r - target) < 0.02 * target,
-          f"||(c-1)^k||^(1/k) at k = {k_max}: {r:.5f}; cosh formula {want_strip:.5f}; real-line sup {want_real:.5f}")
+        new = [mp.mpf(0)] * (len(poly) + 2)         # multiply by (a/2)(v + 1/v), v = w^2
+        for i, cf in enumerate(poly):
+            new[i] += cf * a / 2
+            new[i + 2] += cf * a / 2
+        poly = new
+        norm = sum(abs(cf) * mp.exp(sig * abs(2 * i - 2 * k)) for i, cf in enumerate(poly))
+        r = mp.root(norm, k)
+    want_strip = a * mp.cosh(2 * sig)
+    target = a if mutate == "realline" else want_strip
+    check("C: spectral radius of 0.1 cos 2 theta on X_1 = 0.1 cosh 2", abs(r - target) < mp.mpf("0.02") * target,
+          f"||(c-1)^k||^(1/k) at k = {k_max}: {mp.nstr(r, 5)}; cosh formula {mp.nstr(want_strip, 5)}; real-line sup {mp.nstr(a, 5)}")
 
 
 def main():
