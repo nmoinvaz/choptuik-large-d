@@ -9,7 +9,7 @@ x0 = 7.397, where a guard on the logarithm would reject every step.
 
     python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
     python3 complex_amp_rays.py sens R K DIR [--every=8]        kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
-    python3 complex_amp_rays.py compare R K DIR_COARSE DIR_HALF J   sector J of two runs, the shared arc points -> data/complex_amp_rays_half_R<R>_K<K>_<J>.csv
+    python3 complex_amp_rays.py compare R DIR_A K_A J_A DIR_B K_B J_B  two sectors' shared arc points -> data/complex_amp_rays_compare_*.csv
     python3 complex_amp_rays.py join R K DIR [--mutate=swap]    the junctions, sup |S_1|, sup |G|, the Cauchy coefficients -> data/complex_amp_rays*.csv; exit 1 on a miss
 --mutate=swap exchanges F_3 and F_-3 at the end of sector 0, --mutate=xshift moves its end point by 1e-3 R: join must fail on each.
 """
@@ -135,12 +135,13 @@ def sens(R, K, d, every=8):
             print(f"m {m} x {x[m]:.3f} rho {q['rho']:.1e} kappa {k:.2e} kappa*rho {k * q['rho']:.1e} spread/|S| {sp / abs(S0):.1e} |G| {G[m]:.2f}", flush=True)
 
 
-def compare(R, K, dA, dB, j):
-    """sector j of two runs (dA at the coarse step, dB at half of it): F_+-3 and S_1 at the arc points the two share"""
+def compare(R, dA, KA, jA, dB, KB, jB):
+    """sector jA of the run (dA, KA) against sector jB of the run (dB, KB): F_+-3 and S_1 at the arc points they share (a second
+    path, or the same one at another step, to the same points of the circle)"""
     c = lambda z: complex(*z)
-    fn = lambda d: os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
-    ptsA = [q for q in map(json.loads, open(fn(dA))) if q["stage"].startswith("arc") and q["t"] > 1 - 1e-9]
-    ptsB = [q for q in map(json.loads, open(fn(dB))) if q["stage"].startswith("arc") and q["t"] > 1 - 1e-9]
+    fn = lambda d, K, j: os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
+    arcs = lambda d, K, j: [q for q in map(json.loads, open(fn(d, K, j))) if q["stage"].startswith("arc") and q["t"] > 1 - 1e-9]
+    ptsA, ptsB = arcs(dA, KA, jA), arcs(dB, KB, jB)
     rows = []
     for a in ptsA:
         b = min(ptsB, key=lambda q: abs(c(q["x"]) - c(a["x"])))
@@ -149,14 +150,15 @@ def compare(R, K, dA, dB, j):
             rows.append((c(a["x"]), dF, abs(c(a["S"]) - c(b["S"])) / abs(c(b["S"])), a["rho"], b["rho"], a["spread"] / abs(c(a["S"]))))
     if not rows:
         raise SystemExit("FAIL: the two runs share no arc point")
-    path = CSV.replace(".csv", f"_half_R{R:g}_K{K}_{j}.csv")
+    path = CSV.replace(".csv", f"_compare_R{R:g}_K{KA}_{jA}_K{KB}_{jB}.csv")
     with open(path, "w") as f:
-        f.write("x_re,x_im,dF,dS,rho_coarse,rho_fine,fit_spread_rel_coarse\n")
+        f.write("x_re,x_im,dF,dS,rho_A,rho_B,fit_spread_rel_A\n")
         for r in rows:
             f.write(f"{r[0].real},{r[0].imag},{r[1]},{r[2]},{r[3]},{r[4]},{r[5]}\n")
     dFs, dSs = np.array([r[1] for r in rows]), np.array([r[2] for r in rows])
-    print(f"sector {j}: {len(rows)} shared arc points; F_+-3 differ by median {np.median(dFs):.1e}, max {dFs.max():.1e}; "
-          f"S_1 by median {np.median(dSs):.1e}, max {dSs.max():.1e} (coarse fit spread median {np.median([r[5] for r in rows]):.1e})")
+    print(f"K {KA} sector {jA} against K {KB} sector {jB}: {len(rows)} shared arc points; F_+-3 differ by median {np.median(dFs):.1e}, "
+          f"max {dFs.max():.1e}; S_1 by median {np.median(dSs):.1e}, max {dSs.max():.1e} (fit spread of A, median "
+          f"{np.median([r[5] for r in rows]):.1e})")
     return dFs.max(), dSs.max()
 
 
@@ -239,7 +241,7 @@ if __name__ == "__main__":
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
     if pos[0] == "compare":
-        compare(float(pos[1]), int(pos[2]), pos[3], pos[4], int(pos[5]))
+        compare(float(pos[1]), pos[2], int(pos[3]), int(pos[4]), pos[5], int(pos[6]), int(pos[7]))
     elif pos[0] == "sens":
         sens(float(pos[1]), int(pos[2]), pos[3], int(opt.get("every", 8)))
     elif pos[0] == "run":
