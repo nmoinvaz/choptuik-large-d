@@ -1498,8 +1498,9 @@ is what P(ε), Q(ε) of §10.9.3 become when E = e^{−P} is replaced by the ser
 uniform bound when the X_m are bounded by a geometric sequence, and nothing without such a bound on X_m. §10.4's (H1) is
 that bound, and it is not proved here: X_m is the peak of |x_{m,l}|/t_l, and the induction shows it finite, not small.
 
-**Units of (H2′).** (H2′) and §10.8 divide by ν X̄^late_{ν−2}, X̄^late being the late maximum of |x_l|/|T^{ν−2}_l|, an
-envelope relative to T^{ν−2}, not to T^1. In those units (`--units`, with X̄^late from the K = 11 dump of
+**Units of (H2′).** §10.8 divides by ν X̄^late_{ν−2}, X̄^late being the late maximum of |x_l|/|T^{ν−2}_l|, an envelope
+relative to T^{ν−2}, not to T^1. (H2′) of §10.4 divides by X̄_{ν−2}, the sup at l = 0, and in that unit C^rest/(ν X̄)
+falls ×0.012 per step (corrected here, §10.11). In §10.8's units (`--units`, with X̄^late from the K = 11 dump of
 `route3_split.py`):
 
 | ν | X̄^late_{ν−2} | true sup over [J/2, J) / (ν X̄^late) | C^rest / (ν X̄^late) | C^rest / true sup (all j ≥ j₀) |
@@ -1522,7 +1523,8 @@ units and exceeds the route's e^{0.736ν} by e^{2.5ν}. The loss is measured (`-
 
 - **The uniform weight.** B9 bounds |ρ_{j+1}| by ρ̄_ν = |ρ_{j₀}|, to make the bound hold from j₀. The late weight is
   |ρ_J|, and ρ̄_ν/|ρ_J| grows by about 25 per step. The sharper form |ρ_{j+1}|Λ_ν/j² (checked, last ratio column of
-  10.10.3) removes this, and the last column above shows what is left: still growing, ×23, ×29, ×33 per step, e^{1.7ν}.
+  10.10.3) removes this at the one index j = J, and the last column above shows what is left: still growing, ×23, ×29,
+  ×33 per step, e^{1.7ν}. For the sum over j ≥ j₀ it removes a polynomial factor only (corrected here, §10.11.1).
 - **The peak X_m for every l.** B3 and Lemma C bound |x_{m,l}| by X_m t_l at all l, with X_m the peak of |x_{m,l}|/t_l,
   at l = 3 to 6. The late amplitude is lower by 3.3 to 468, and the ratio grows by about 5 per step. The i = 2 terms,
   which carry the 1/j² size, read x_{m,j−1}, which is late, so this ratio overestimates them.
@@ -1573,6 +1575,289 @@ python3 route3_rest.py 7 200 --fit=phys --mutate=plant   # FAIL, exit 1 (also Gs
 python3 route3_rest.py --growth F.json                   # 10.10.5, the hypothesis X_m <= 3^(1-m); PASS (--mutate=theta: exit 1)
 python3 route3_rest.py --units F.json DUMP.json          # 10.10.5
 python3 route3_rest.py --diag F.json DUMP.json           # 10.10.5
+```
+
+### 10.11 What the tuned increments can afford: the weight, the envelope and the phases (#361)
+
+Script `solver/proof/route3_late.py`, on `route3_rest.py`'s constants and the tables of `route3_split.py`'s expansion
+(`amp_flint_par`, phys fit, 640 bits, K = 13, J = 800; `--dump`). Written 2026-12-22 for issue #361. Status words as in
+AGENTS.md. Logs and dumps are in `~/out361f` of the sprite, to be copied to folder I361f-sprite of the raw-data
+repository.
+
+**Verdict.** In the unit the task fixes, over ν X̄^late_{ν−2}, (H2′) does **not** follow with C₂ ≤ c·e^{0.736ν}, and no
+repair of B9 can make it follow, because the true sums already grow faster than 4.36 per step in that unit. The loss
+that stops it is the early range 2ν ≤ j ≲ ν²ω²/(4 ln(1 + ε)), where the weight |ρ_j| stands above its limit: the exact
+factor ρ̄_ν/|ρ_{∞,ν−2}| grows 25.4 per step of 2 in ν (the limit formula is *proved*, the values are computed to ν =
+99), and the input's own amplitude at j₀ over its late value grows about 15 per step (*numerical evidence*,
+Xloc(j₀)/X̄^late = 10.9, 164, 2517, 3.8×10⁴, 5.6×10⁵ at ν = 5 to 13). In the units that cancel it, the sup of (H1)
+(`peak`) and the input's amplitude at the same j (`local`), the repaired bound passes. Per-step factors c(ν)/c(ν − 2) at
+ν = 7, 9, 11 (*numerical evidence*, ν ≤ 11, J = 800; 4.36 = e^{2×0.736}):
+
+| bound of the sum over j ≥ j₀ of \|rest_j\| | late unit (task) | local unit | peak unit |
+|---|---|---|---|
+| L0, B9 as in §10.10 (ρ̄Λ_ν/j²) | 577, 671, 727 | 67.5, 62.8, 62.3 | 0.0118, 0.0117, 0.0120 |
+| L1, R1 (\|ρ_{j+1}\| kept) | 395, 512, 589 | 46.2, 47.9, 50.5 | 0.0081, 0.0090, 0.0098 |
+| L2, R1 + R2 (two-part a_m + E_m/(l+1)) | 178, 192, 210 | 20.8, 18.0, 18.0 | 0.0037, 0.0034, 0.0035 |
+| L2e, R1 + R2 (first 16 coefficients exact) | 27.3, 29.4, 26.5 | 3.20, 2.76, 2.27 | 0.00056, 0.00052, 0.00044 |
+| L3, R1 + R2 + R3 as stated (qq phased) | 180, 157, 138 | 21.0, 14.7, 11.8 | 0.0037, 0.0028, 0.0023 |
+| L3m, R1 + R2 + R3 with the phased end terms | 27.3, 29.3, 26.5 | 3.19, 2.74, 2.27 | 0.00056, 0.00051, 0.00044 |
+| **true** \|rest_j\| | 16.1, 17.2, 16.2 | 1.88, 1.61, 1.39 | 0.00033, 0.00030, 0.00027 |
+| **true** whole increment \|ΔR_j/K_ν\| | 8.6, 12.7, 18.2 | 1.00, 1.19, 1.56 | 0.00018, 0.00022, 0.00030 |
+
+Reading the table:
+
+- **R1 recovers a polynomial factor only** (1.46, 1.31, 1.23 of L0 per step). The sum is dominated by the first j ≥ j₀,
+  where |ρ_{j+1}| ≈ ρ̄ (10.11.1).
+- **R2 as stated** (a two-part envelope with E_m the max of (l + 1)|u_m − q_m|, which sits at a bump at l = 3 to 9)
+  recovers 2.2 to 2.8 of L1 per step, and L2 is worse than the one-part envelope with exact sums (L1x: 105, 122, 126).
+  With the first 16 coefficients of u_m exact and E_∞ beyond (L2e) it recovers 14 to 22. The tables decide it: the
+  lapse's end terms read u_m(0), which is 0.26 to 0.03 of q_m, and a pure E reads the bump there (10.11.3).
+- **R3 recovers nothing that R2e has not.** The q-products phased as the task states (L3) gain 1.0 to 1.5 on L2. The
+  phased end terms (L3m: the pointwise minimum of two valid lapse bounds) equal L2e to 1%. The leading part of the lapse
+  at large i is x_{a,0}q_b + q_ax_{b,0}, not q_aq_b, since x_{m,0} ≠ q_m (10.11.4).
+- **The best repair, L2e, is within 1.7 per step of the truth** (27.3/16.1, 29.4/17.2, 26.5/16.2), and the truth itself
+  is above 4.36 in the late unit. So the stopper is the unit, not the bound.
+- **In the local unit L2e passes at ν = 7, 9, 11, 13** (3.20, 2.76, 2.27, 1.92 per step, falling) and so does the truth
+  (1.9 to 1.3). In the peak unit every stage passes, B9 of §10.10 included, by a factor 4×10² to 10⁴.
+
+**What follows of (H2′), and under what.** B9's object, the rest part of the increments, satisfies |rest_j| ≤ C₂ν
+X̄_{ν−2}/j² with X̄ the sup of |x_l|/|T^{ν−2}_l| (§10.4's definition, attained at l = 0), and C₂(ν) falling ×0.012 per
+step, from B9 of §10.10 alone; with L2e it falls ×5×10⁻⁴. So against e^{0.736ν} there is room of 10⁴ per step in (H1)'s
+own unit. Hypotheses, all of them: (a) §10.10.4's list: the model, real ω, the exact vanishing of the tuned multipliers;
+(b) the two-part tail |u_m(l) − q_m| ≤ E_m/(l + 1) for l ≥ 16 and every l > 800, with the measured E_m (converged to
+1.2% between l ≤ 400 and l ≤ 800 at m ≤ 11); (c) for ν ≥ 15, a_m, E_m and the first 16 coefficients of u_m for m ≥ 13,
+which are not measured (they fall: E_m 0.087, 0.0050, 1.7×10⁻⁴, 4.2×10⁻⁶, 9.0×10⁻⁸ at m = 3 to 11); (d) the sups over j
+> 800 of the weighted sums of 10.11.2, which are not certified; (e) the rest part is one part of C₂: the i = 1 near-end
+and de-mixing j⁻² terms and the head j < j₀ for tuned inputs stay open (§10.9.6 item 2, §11.5). In the late unit, which
+asks the inputs to be at their late amplitude where the increments read them, nothing follows.
+
+#### 10.11.1 The weight (item 2)
+
+With |ρ_j| = t_j/|T^ν_j| and |ρ_{j+1}/ρ_j| = |a^1_j|/|a^ν_j| < 1, B9's pointwise bound is |ρ_{j+1}|Λ_ν/j², and the sum
+that route 3 needs is
+
+```math
+\sum_{j\ge j_0}|\mathrm{rest}_j|\le\Lambda_\nu W_\nu,\qquad W_\nu=\sum_{j\ge j_0}\frac{|\rho_{j+1}|}{j^2},\qquad j_0=\max(2\nu,10).
+```
+
+B9 bounds this by Λ_ν ρ̄_ν/(j₀ − 1), the sup of the weight times Σ1/j². The exact limit is |ρ_∞|² = ν sinh(πω)/sinh(πνω)
+(DLMF §5.4 and §5.11, as in B2(ii)), and |ρ_j|/|ρ_∞| ≈ exp(ν²ω²/(4j)) for j ≫ νω/2. So the **late range**, where the
+weight is within a factor 1 + ε of its limit, starts at j_late ≈ ν²ω²/(4 ln(1 + ε)) (printed: 42, 127, 253, 422, 632 at
+ν = 3 to 11 for ε = 1, against the formula less 5). Below it, in the **early range** 2ν ≤ j ≲ j_late, the weight stands
+above |ρ_∞| by up to ρ̄_ν/|ρ_∞|.
+
+**Lemma W1** (*proved*). For odd ν ≥ 3 and j₀ = max(2ν, 10), with A = (ν² − 1)ω²/(4 + ω²/4),
+
+```math
+W_\nu\le\bar\rho_\nu\,\frac{e^{2A/(j_0^2-1)}-e^{-A/(j_0+1)}}{A}\le 1.36\,\frac{\bar\rho_\nu}{\nu^2-1}.
+```
+
+*Proof.* Put β_m = ln(|a^ν_m|/|a^1_m|). With D = (m + ½)² + ω²/4 and x = (ν² − 1)ω²/(4D), the first half of β_m is ½
+ln(1 + x) ≥ ½ x/(1 + x), and x/(1 + x) = (ν² − 1)ω²/(4(m + ½)² + ν²ω²). The same holds with m + 1 for the second half,
+whose denominator is the larger. So β_m ≥ (ν² − 1)ω²/(4(m + 1)² + ν²ω²). For m ≥ j₀ ≥ 2ν − 1 one has ν ≤ (m + 1)/2, so
+ν²ω² ≤ (m + 1)²ω²/4 and β_m ≥ A/(m + 1)². Then |ρ_{j+1}| ≤ ρ̄ exp(−A Σ_{m=j₀}^{j} (m + 1)⁻²) ≤ ρ̄ exp(−A(1/(j₀ + 1) −
+1/(j + 2))), since (m + 1)⁻² ≥ ∫_{m+1}^{m+2} x⁻² dx. Use 1/(j + 2) ≤ 1/j. The function e^{A/x}/x² decreases, so Σ_{j≥j₀}
+e^{A/j}/j² ≤ ∫_{j₀−1}^∞ e^{A/x}/x² dx = (e^{A/(j₀−1)} − 1)/A. The second form uses 2(ν² − 1)/(4ν² − 1) < ½, which bounds
+the first exponential by e^{ω²/(2(4 + ω²/4))} = 2.60, and (4 + ω²/4)/ω² × 2.60 = 1.36. ∎ (The direction is upper:
+`--verdict` checks hand ≥ exact for every odd ν ≤ 99, smallest ratio 2.02; the control `--mutate=Wsmall` divides the
+hand bound by 8 and exits 1.)
+
+So the sum carries the gain 1.36/(ν² − 1) against 1/(j₀ − 1) ≈ 1/(2ν), a factor 2.7/ν: polynomial. The weight itself
+is not removed: the sum is dominated by the first few j ≥ j₀, where |ρ_{j+1}| ≈ ρ̄.
+
+#### 10.11.2 The lemmas for the envelope (item 3)
+
+Notation of §10.10.1. An *envelope* is a sequence ξ_m(l) ≥ |x_{m,l}|/t_l. B8 and B9 used the constant X_m. Here ξ_m(l) =
+a_m + η_m(l), with a_m = |q_m|, q_1 = −i, q_m = q_1[ε^{m−1}]e^P (§10.9.3), and η_m(l) ≥ |u_m(l) − q_m|, u_m(l) =
+x_{m,l}/T^1_l. The *two-part* form is η_m(l) = E_m/(l + 1). The tables show a bump before the tail (10.11.3), so the
+form is also used with the first L₁ = 16 coefficients exact. Put C₀(n) = Σ_{l=0}^n t_l t_{n−l}/t_n, C₁(n) = Σ_l t_l
+t_{n−l}/((l + 1) t_n) and C₂(n) = Σ_l t_l t_{n−l}/((l + 1)(n − l + 1) t_n).
+
+**C+ (weighted Lemma C, *proved*).** C₀(n) ≤ τ (Lemma C). For n ≥ 2, C₁(n) ≤ 1 + 1/(n + 1) + t₁/2 ≤ c₁ := 2 + t₁/2 and
+(n + 1)C₂(n) ≤ 2 + t₁(n + 1)/(2n) ≤ c₂ := 2 + 3t₁/4. For n = 0, 1 the three hold directly (C₁ = 1, 3/2; (n + 1)C₂ = 1,
+2). *Proof.* Split off l = 0 and l = n. The interior 1 ≤ l ≤ n − 1 has Σ t_l t_{n−l} ≤ t₁t_n (Lemma C), and the weight
+is at most ½ in C₁ and at most 1/(2n) in C₂, since (l + 1)(n − l + 1) ≥ 2n there (concave in l, least at l = 1). The
+ends give t_n(1 + 1/(n + 1)) in C₁ and 2t_n/(n + 1) in C₂. ∎ (Direction: upper bounds. At n = 2, 3, 10: C₀ = 3.268,
+4.284, 3.480 ≤ τ = 6.261; C₁ = 1.967, 2.202, 1.474 ≤ 3.464, 3.380, 3.221; (n + 1)C₂ = 2.951, 3.523, 2.703 ≤ 5.196,
+4.841, 4.343. `--lemmas` checks all n ≤ 3000 in arb at 128 bits: sup C₀ = 4.866, sup C₁ = 2.212, sup (n + 1)C₂ = 3.687,
+no violation. The controls `--mutate=c1small` and `c2small` (c₁, c₂ divided by 4) fail with 98 and 3000 violations, exit
+1.)
+
+**Consequence.** If |x_a| ≤ (a + E/(l + 1))t_l and |x_b| ≤ (b + F/(l + 1))t_l, then |(x_a * x_b)_n| ≤ t_n[abC₀ + (aF +
+bE)C₁ + EF C₂], since Σ t_l t_{n−l}/(n − l + 1) = Σ t_l t_{n−l}/(l + 1) by l ↔ n − l.
+
+**N+ (the nested sums, *proved*).** N_{pq}(i) = Σ_{a=1}^{i−1} t_{a−1}t_{i−1−a}/(a^{1+p}(i − a)^q t_{i−1}). N₀₀ ≤ c_S
+(§10.10.2). N₁₀ ≤ N₀₀ since a⁻² ≤ a⁻¹. N₀₁(i) = 2N₀₀(i)/i, exactly: 1/(a(i − a)) = (1/i)(1/a + 1/(i − a)) and the
+summand's other factor is symmetric under a ↔ i − a. N₁₁ ≤ N₀₁. (`--lemmas`: the identity holds to 7.5×10⁻³⁸ over 2 ≤ i
+≤ 300.)
+
+**B8+ (the lapses with a two-part envelope, *proved*).** With ordered odd pairs (k₁, k − k₁), a = a_{k₁}, a′ = a_{k−k₁},
+E, E′ likewise,
+
+```math
+\gamma_k=\tfrac18\sum(a+E)(a'+E'),\quad \alpha_k=\tfrac14\sum\big[aa'\tau+(aE'+a'E)c_1\big],\quad \beta_k=\tfrac14\sum EE'c_2,
+```
+
+```math
+A_k=\tfrac12\Big[\alpha_k+c_S\sum_{k_1}(A_{k_1}+B_{k_1})\alpha_{k-k_1}\Big],\qquad B_k=\tfrac12\Big[\beta_k+2c_S\sum_{k_1}(A_{k_1}+B_{k_1})\beta_{k-k_1}\Big],
+```
+
+the nested sums over even k₁ with 2 ≤ k₁ ≤ k − 2. Then |g^{(k)}_1| ≤ γ_k and |g^{(k)}_i| ≤ (A_k + B_k/i)t_{i−1}/i for i
+≥ 1. With E = 0 and a = X it is B8 (A_k = G_k). *Proof.* Induction on k. By C+ with n = i − 1, |e_i| ≤ t_{i−1}(α_k +
+β_k/i). At i = 1, |g₁| = |e₁|/2 ≤ γ_k since |x_{m,0}| ≤ a_m + E_m. Also A_k + B_k ≥ γ_k, because ½(α + β) is γ with τ,
+c₁, c₂ ≥ 1 in place of 1. For i ≥ 2 the nested term is bounded by t_{i−1}[(A + B)α′c_S + (A + B)β′·2c_S/i], by N+ and
+the induction (a = 1 uses |g₁| ≤ γ ≤ A + B). Divide by 2i. ∎ (At k = 2, A₂ = τ/8 = 0.78259 = G₂; at k = 4 the formula
+gives A₄ = 0.806, the table's 0.80628. `--check` finds worst |g_i|i/((A_k + B_k/i)t_{i−1}) = 0.57, 0.12, 0.022, 0.0027,
+0.00027 at k = 2 to 10. The controls with c₁ or c₂ divided by 4 move the constants but not the data: see 10.11.7.)
+
+**The bound sequences (*proved*, valid for every l, i, j that the envelope covers).** The closed forms lose a constant
+per use. The ladder uses instead the recursions of the same inequalities, with exact weighted sums in place of c₀, c₁,
+c₂, c_S. With w_n(l) = t_l t_{n−l}/t_n and wconv(F, H)(n) = Σ_l F(l)H(n − l)w_n(l): ε_k(n) = ¼ Σ wconv(ξ_{k₁},
+ξ_{k−k₁})(n) bounds |e^{(k)}_{n+1}|/t_n; ĝ_k(i) = [ε_k(i − 1) + Σ_{k₁} Σ_a ĝ_{k₁}(a)ε_{k−k₁}(i − a −
+1)t_{a−1}t_{i−a−1}/t_{i−1}]/(2i) bounds |g^{(k)}_i|/t_{i−1}; ŝ_m(l) = (2l + 1 + mω)ξ_m(l) + Σ_k Σ_{i=1}^l
+ĝ_k(i)ŝ_{m−k}(l − i)t_{i−1}t_{l−i}/t_l bounds |s_{m,l}|/t_l, by s = (2l + 1 + imω)x − Ss; and
+
+```math
+|\mathrm{rest}_j|\le|\rho_{j+1}|\bar S_j,\quad \bar S_j=\sum_k\frac1{t_{j+1}}\Big[|c_j|\sum_{i=2}^{j}\hat g_k(i)t_{i-1}\hat s_{\nu-k}(j-i)t_{j-i}+\sum_{i=2}^{j+1}\hat g_k(i)t_{i-1}\xi_{\nu-k}(j+1-i)t_{j+1-i}\Big].
+```
+
+This is B9 without the sups Θ. It is the statement for j ≤ J = 800 only. For j > J it needs the sups of these sums over
+j, which are not certified (10.11.7).
+
+**The phased lapse (R3).** For n ≥ 1 and the ordered pairs, x_{a,l} = q_aT^1_l + y_{a,l} with |y_{a,l}| ≤ η_a(l)t_l, so
+Σ(x_a * x_b)_n = T^1_n Σ(x_{a,0}q_b + q_ax_{b,0}) + Σ(x_{a,0}y_{b,n} + y_{a,n}x_{b,0}) + Σ_{l=1}^{n−1}x_{a,l}x_{b,n−l},
+and the first term has modulus |Σ(x_{a,0}q_b + q_ax_{b,0})|t_n (*proved*, an identity). That is the leading part of the
+lapse at large n, with the exact x_{m,0} and q_m. The task's form puts (Σq_aq_b)(T^1 * T^1)_n there, the split x = qT +
+y of the whole sequence (also *proved*). The tables decide between them: x_{m,0} is 0.26, 0.12, 0.058, 0.032 of q_m at m
+= 3 to 9, not q_m.
+
+#### 10.11.3 The envelope the tables show (item 3)
+
+`route3_late.py --check` on the K = 13 dump. The late amplitude q_m is exact: the 3-point extrapolation of u_m(l) = q +
+c₁/(l + 1) + c₂/(l + 1)² from l = 200, 400, 800 equals q_m to 2.1×10⁻⁷, 2.8×10⁻⁶, 6.7×10⁻⁶, 7.9×10⁻⁶ and 3.8×10⁻⁵
+(relative) at m = 3 to 11, with q_m from P_k = 2g^{(k)}_1/(ikω) and e^P (§10.9.3). The control `--mutate=P2` (P₂
+doubled) fails the test at every m, exit 1. The dump's g and s equal the recursions of 10.10.1 applied to its x tables
+to 4×10⁻⁴⁴ (relative, worst).
+
+| m | \|q_m\| | E_m, pure two-part (max at the bump) | E_m, l ≥ 16 (E_∞) | \|u_m(0)\|/\|q_m\| | peak \|u_m\|/\|q_m\| |
+|---|---|---|---|---|---|
+| 3 | 0.032704 | 0.4185 | 0.08653 | 0.262 | 3.27 |
+| 5 | 6.3609×10⁻⁴ | 0.06314 | 0.004965 | 0.115 | 17.2 |
+| 7 | 1.0763×10⁻⁵ | 0.006355 | 1.685×10⁻⁴ | 0.058 | 91.1 |
+| 9 | 1.6748×10⁻⁷ | 5.454×10⁻⁴ | 4.244×10⁻⁶ | 0.032 | 457 |
+| 11 | 2.4611×10⁻⁹ | 4.214×10⁻⁵ | 8.957×10⁻⁸ | 0.0187 | 2141 |
+
+(l + 1)|u_m(l) − q_m| rises to a bump at l = 3 to 9, 4 to 130 times its late value, then settles to E_∞ with the 1/l
+rate of (A). So a pure two-part E is the bump's height, and at l = 0 the envelope a_m + E_m is 13 to 3000 times the
+table's |u_m(0) − q_m|. The lapse's end terms read l = 0 and l = 1 with weight 1 and 1/n, so the pure form is loose
+exactly where it matters. The first 16 coefficients exact (L2e) cure it. Every envelope covers the tables with no
+violation (rule 1, below), and the bound sequences are tight: the worst |rest_j|/(|ρ_{j+1}|S̄_j) at j ≤ 799 is 0.68 (L2,
+ν = 3) and 0.72 (L2e, ν = 5).
+
+#### 10.11.4 The lapses and the phases (item 4)
+
+How far each lapse bound is above the table, worst over 2 ≤ i ≤ 800 (bound/actual; the note's 10.10.3 reads
+actual/bound, 0.57 to 0.0013 for B8):
+
+| bound | k = 2 | k = 4 | k = 6 | k = 8 | k = 10 | k = 12 | per step in k (geometric mean, k = 2 to 10) |
+|---|---|---|---|---|---|---|---|
+| B8, G_k | 1.76 | 4.99 | 21.1 | 117 | 792 | 6060 | 4.6 |
+| B8+, A_k + B_k/i | 1.76 | 8.21 | 44.8 | 367 | 3770 | 44500 | 6.8 |
+| L1x (X_m, exact sums) | 1 | 1.70 | 2.87 | 5.11 | 9.37 | 17.5 | 1.75 |
+| L2 (two-part) | 1 | 3.17 | 7.91 | 24.0 | 71.9 | 221 | 2.9 |
+| L3 (q-products phased, as stated) | 1 | 3.01 | 6.53 | 15.1 | 35.7 | 87.3 | 2.4 |
+| L2e (first 16 exact) | 1 | 1.02 | 1.01 | 1.01 | 1.00 | 1.00 | 1.0 |
+| L3m (phased end terms) | 1 | 1.02 | 1.01 | 1.01 | 1.00 | 1.00 | 1.0 |
+
+Of the ×4.6 per step (ln 4.6 = 1.53), the exact weighted sums with the same X_m already remove 0.97 (to ×1.75, L1x):
+that is the closed form's constants τ and c_S. The other 0.56 is the peak X_m with absolute values. The pure two-part
+envelope (L2) is at ×2.9, worse than L1x, and the phases as stated take it to ×2.4 (L3): **a factor 1.2 per step, no
+more.** The first 16 coefficients exact bring the loss to ×1.0, and the phased end terms add nothing to that (L3m = L2e
+to 1%). At i = 700 the same ordering holds (L2e 1.0 to 1.57 for k = 2 to 12).
+
+Why the task's leading part is the wrong one. The task says the leading part of g^{(k)} is the q-products times
+t_l-convolutions, of size |Σq_aq_b|. That holds when u_m(l) = q_m for all l. At large n the convolution (x_a * x_b)_n is
+dominated by its ends, since t_lt_{n−l}/t_n ~ n^{−min(l, n−l)}, and the ends read x_{a,0} and x_{b,0}, which are the
+tuned constants 2f_a, not q_a. The tables give |x_{m,0}|/|q_m| = 0.26, 0.12, 0.058, 0.032 at m = 3 to 9. So the leading
+coefficient is Σ(x_{a,0}q_b + q_ax_{b,0}) (L3m uses its modulus, with the exact x_{m,0} and q_m), and splitting x = qT +
+y puts the cancelling pieces q and y₀ into absolute values (L3). For the pair (1, ν − 2) of the dominant channel k = ν −
+1 the leading coefficient is x_{1,0}q_{ν−2} + q_1x_{ν−2,0} = q_{ν−2} − i x_{ν−2,0}, and |x_{ν−2,0}| is the peak
+amplitude, not the late one.
+
+#### 10.11.5 The checks
+
+`python3 route3_late.py --check tables_K13_J800.json` (13 s, exit 0).
+
+- **Rule 1b.** The recursions of 10.10.1 from the x tables equal the dump's g and s to 4×10⁻⁴⁴.
+- **Rule 1.** Every stage covers the tables, at ν = 3 to 13 and every l, i, j ≤ 800, with no violation (worst
+  actual/bound 1 at i = 1, where the bounds are exact, and 0.98 for s at l = 800). The closed form B8+ covers the lapses
+  at every i (the table above, 0.57 to 2.2×10⁻⁵).
+- **Rule 5, directions** at ν = 3, 5 and j = 10: the exact |P_j| = 8.85×10⁻³ and 7.65×10⁻⁴ against L2, L2e, L3, L3e, L1x
+  = 3.12×10⁻², 3.12×10⁻², 2.27×10⁻², 3.12×10⁻², 3.12×10⁻² (ν = 3) and 2.79×10⁻², 5.42×10⁻³, 2.32×10⁻², 5.85×10⁻³,
+  1.39×10⁻² (ν = 5), all above the exact; L1's Λ/j² = 0.155, 0.122 above L1x; |ρ_{11}| = 1.27×10⁻⁴, 9.32×10⁻⁸ below ρ̄ =
+  1.58×10⁻⁴, 1.62×10⁻⁷. `--lemmas`: C+ and N+ above.
+- **Controls, each exit 1.** `--check --mutate=Esmall` (E/3: |u| above ξ, 2.98 at m = 9, l = 7), `qsmall` (a_m/2),
+  `phase` (wrong sign pairing: the k = 2 lead cancels, 3×10⁴⁵), `P2`, `lplant` (3× the L2 bound added to the exact rest
+  at five j), `Asmall` (A_k, B_k/100); `--lemmas --mutate=c1small` and `c2small` (98 and 3000 violations);
+  `--verdict --mutate=Wsmall`; `--planted --mutate=qsmall` and `lplant`. `--check --mutate=c1small` and `c2small` exit
+  0: the closed form has slack of ×8 to ×3800 at k = 4 to 10, so only `--lemmas` can fail on them. The planted readers
+  (per-step factor R = 3, 6, 1, 4.35, 4.37 read back exactly and classified against 4.36) and the synthetic tables (K =
+  7, J = 100: every majorant covers the recursion's exact lapse and rest) pass, exit 0.
+- **Rules changed after a first look, and why.** Rule 2 first asked u_m(J) = q_m to 1e-3; the first look at the tables
+  gave 0.27 to 4.5% (the 1/l term), so the test became an extrapolation, and the two-point form left a 1/l² residual of
+  1.8×10⁻⁴ and 6.7×10⁻⁴ at m = 7, 9, so it became the 3-point fit with the same bar 1e-4. Rule 2b (the leading lapse)
+  and the exact-first-coefficients envelope were added after that look. All are marked in the script's docstring.
+
+#### 10.11.6 Beyond ν = 11
+
+- **The weight is exact to ν = 99.** ρ̄_ν/|ρ_{∞,ν−2}| per step: 25.7 (ν = 7, 9, 11), 25.5 (21), 25.4 (41, 99); the
+  early-range cost Σ_{j≥j₀}|ρ_{j+1}|/j² over |ρ_∞|/j_late per step: 26.8, 26.2, 25.9, 25.5, 25.4, 25.4. The limit is
+  e^{3.23} = 25.4, that is e^{1.63ν} against the route's e^{0.736ν}, so the late unit fails for every ν. (*proved* for
+  the limit, numerically to ν = 99.)
+- **The tables to ν = 13 agree** with ν ≤ 11 digit for digit. Local unit, L2e: 3.20, 2.76, 2.27, 1.92 per step at ν = 7
+  to 13; true rest 1.88, 1.61, 1.39, 1.27. Peak unit: L2e 5.6×10⁻⁴, 5.2×10⁻⁴, 4.4×10⁻⁴, 3.7×10⁻⁴. All fall. Late unit at
+  ν = 13: L0 758, L2e 22.9, true rest 15.2, true whole 16.6. The last two are read with a caveat: for μ = 11 the window
+  [J/2, J] = [400, 800] starts below j_late = 632, so X̄^late_{11} is above its late value.
+- **The late range alone is flat** in the true increments (§10.8, 10.10.5: 3.0 to 3.5×10⁻⁶ over ν X̄^late for j ≥ J/2)
+  but starts at j_late ≈ 5.3ν² − 5 for ε = 1, which is beyond J = 800 from ν = 13: the bounds here do not test it.
+
+#### 10.11.7 Not covered, and discrepancies
+
+Not covered: j > 800 (the weighted sums' sups over j, the analogue of Θ; the tails of the stages beyond 800 are printed
+apart and are at most 3.3×10⁻² of L0's partial sum and 2.5×10⁻³ of every other); ν > 13; a closed form for the envelope
+with exact first coefficients (B8+ is for the pure two-part envelope; L2e is the recursion); the other parts of the
+increment (i = 1 near end, de-mixing j⁻², q′_m) and the head j < j₀ for tuned inputs; any ω but the physical one; the
+first tuned order only.
+
+Discrepancies and corrections.
+
+1. §10.10.5, "Units of (H2′)": the unit there is X̄^late, §10.8's, not §10.4's X̄ (the sup, at l = 0). In §10.4's unit
+   C^rest/(ν X̄_{ν−2}) falls ×0.012 per step. Corrected in place.
+2. §10.10.5, the weight bullet says |ρ_{j+1}|Λ_ν/j² "removes this". That holds at the single j = J. For the sum over j ≥
+   j₀ it removes a polynomial factor only (L0 → L1 above). Corrected in place.
+3. The task's item 4 puts q_aq_b at the leading part of the lapse. The tables put x_{a,0}q_b + q_ax_{b,0} there
+   (10.11.4).
+4. The late-unit verdict is a statement about the true sums, not only about B9: any bound ≥ the truth fails it.
+
+**Forecast, scored** (`forecast.md`, written before any table was read). Hits: R1 changes the per-step factor by less
+than 1.5× (1.46, 1.31, 1.23); R2 as stated lands at 178 to 210 (forecast 100 to 300); the verdict no in the late unit;
+the true growth above 4.36; the weight cost e^{3.2} per step (forecast e^{3.1}); B9 falls in the peak unit (0.012 per
+step); the K = 13 run (10.7 min, forecast 12 to 25), L0 at ν = 13 (758, forecast about 750), true rest (15.2, forecast
+15 to 18) and the local L2e (1.92, forecast 1.8 to 2.4). Misses: R1's f(7) = 395 is below the forecast 400 to 700; the
+phases as stated (L3) give 138 to 180, above the forecast 20 to 100 (L3m gives 27 to 29); L2e at ν = 13 in the late unit
+is 22.9, below the forecast 25 to 30 (the window caveat above); the exact-first-coefficients envelope, which closes the
+gap, was not forecast.
+
+#### Reproduce
+
+From `solver/proof/` with the venv, on the sprite (x86-64 Linux, `nice -n 10`):
+
+```
+python3 route3_late.py --dump T13.json 13 800            # 11 min, 0.5 GB (the tables of K = 13)
+python3 route3_late.py --lemmas                          # 5 s; PASS (--mutate=c1small, c2small: exit 1)
+python3 route3_late.py --planted                         # PASS (--mutate=qsmall, lplant: exit 1)
+python3 route3_late.py --check T13.json                  # 13 s; PASS (--mutate=Esmall, qsmall, phase, P2, lplant, Asmall: exit 1)
+python3 route3_late.py --verdict T13.json                # 13 s; the tables of this section (--mutate=Wsmall: exit 1)
 ```
 
 ## 11. The head j < 2ν (#1015)

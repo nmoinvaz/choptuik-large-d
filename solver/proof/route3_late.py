@@ -42,6 +42,7 @@ THE STAGES (each a bound of |rest_j|; S = sum over j0 <= j < J, j0 = max(2 nu, 1
   L2e  as L2 with |u_m| exact for l < L1 = 16, E_inf beyond   R1 + R2, an envelope that keeps the table first coefficients
   L3   as L2 with the q-products phased (2b)     R1 + R2 + R3 as stated
   L3e  as L2e with the phased end terms x_{a,0} q_b + q_a x_{b,0} (2b)
+  L3m  the pointwise minimum of the L2e and L3e lapse bounds (each is a bound, so is the minimum)
   TRUE sum_j |rest_j| and sum_j |DR_j / K_nu| from the tables
 Units (c(S) = S (j0 - 1) / U, U per unit, so c is the constant of S <= c U / (j0 - 1), the sum of C U / j^2 over j >= j0):
   late    U = nu Xlate_{nu-2}                      the task's unit (10.10.5)
@@ -110,7 +111,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import route3_rest as RR                                   # noqa: E402  (its constants, G_k, vs_m, Lam_nu)
 
 TOL = 1e-9                                                 # rule 7: the factor on every float64 bound
-STAGES = ["L0", "L1", "L1x", "L2", "L2e", "L3", "L3e"]
+STAGES = ["L0", "L1", "L1x", "L2", "L2e", "L3", "L3e", "L3m"]
 L1_EXACT = 16                                              # rule 2: the coefficients kept exact in the "e" envelopes
 STEP_BAR = math.exp(2 * 0.736)                             # 4.36, what route 3 pays per step of 2 in nu
 
@@ -442,6 +443,8 @@ def analyze(path, verbose=True):
         builds[name] = (env.xi, M.build(env.xi, eps_plain(M, K), K))
     builds["L3"] = (envs["L2"].xi, M.build(envs["L2"].xi, eps_phased(M, envs["L2"], "qq", C0ex), K))
     builds["L3e"] = (envs["L2e"].xi, M.build(envs["L2e"].xi, eps_phased(M, envs["L2e"], "end", C0ex), K))
+    pl, ph = eps_plain(M, K), eps_phased(M, envs["L2e"], "end", C0ex)
+    builds["L3m"] = (envs["L2e"].xi, M.build(envs["L2e"].xi, lambda k, xi: np.minimum(pl(k, xi), ph(k, xi)), K))
     R["builds"] = builds
     if verbose:
         print(f"[{time.time() - t0:.0f} s] majorants built", flush=True)
@@ -496,7 +499,7 @@ def analyze(path, verbose=True):
             dR[j] = fl(tab.dR[nu][j - 2])
         d = {"j0": j0, "rho": rho, "Xlate": Xl, "Xpeak": Xp, "Xloc": Xloc, "Strue": Sj, "dR": dR, "rho_bar": rho[j0]}
         d["bar"] = {}
-        for name in ("L1x", "L2", "L2e", "L3", "L3e"):
+        for name in ("L1x", "L2", "L2e", "L3", "L3e", "L3m"):
             xi, (eps, ghat, shat) = builds[name]
             d["bar"][name] = M.sbar(nu, xi, ghat, shat, j0, J)
         R["nu"][nu] = d
@@ -633,7 +636,7 @@ def run_check(path):
     sr = {m: np.array([fl(tab.s[m][l] / T1[l]) for l in range(J + 1)]) for m in tab.s}
     print("\nRule 1: the stages against the tables (worst actual / bound, with the place; no violation means <= 1)")
     print("| stage | |u|/xi, all m, l | |g_i|/(ghat t_{i-1}), k, i | |s_{m,l}|/(shat t_l), m, l | |rest_j|/(|rho_{j+1}| Sbar_j), nu, j0 <= j < 800 |\n|---|---|---|---|---|")
-    for name in ("L1x", "L2", "L2e", "L3", "L3e"):
+    for name in ("L1x", "L2", "L2e", "L3", "L3e", "L3m"):
         xi, (eps, ghat, shat) = R["builds"][name]
         wu, wg, ws, wr = (0.0, ""), (0.0, ""), (0.0, ""), (0.0, "")
         for m in xi:
@@ -681,7 +684,7 @@ def run_check(path):
         d = R["nu"][nu]
         j0 = d["j0"]
         jj = np.arange(j0, J)
-        for name in ("L1x", "L2", "L2e", "L3", "L3e"):
+        for name in ("L1x", "L2", "L2e", "L3", "L3e", "L3m"):
             dirok &= not bool(np.any(bad(d["Strue"][j0:J], d["bar"][name][j0:J])))
         dirok &= not bool(np.any(bad(d["bar"]["L1x"][j0:J], R["Lam"][nu] / jj ** 2)))
         dirok &= not bool(np.any(bad(d["rho"][j0 + 1:J + 1], np.full(J - j0, d["rho_bar"]))))
@@ -711,17 +714,19 @@ def run_verdict(path):
                              ("peak", "c_peak", "peak unit U = nu Xpeak_{nu-2} ((H1)'s envelope, at l = 0)"),
                              ("local", "c_loc", "local unit: nu sum_j Xloc(j)/j^2, the input's amplitude at the same j")):
         print(f"\n### c(S) = S (j0 - 1) / U in the {title}")
-        hdr = "| stage | " + " | ".join(f"nu = {n}" for n in nus) + " | f(7) | f(9) | f(11) | slope s (nu 5..11), e^{2s} | passes 4.36 |"
+        fn = [n for n in nus if n >= 7]
+        hdr = "| stage | " + " | ".join(f"nu = {n}" for n in nus) + " | " + " | ".join(f"f({n})" for n in fn) + " | slope s (nu 5..11), e^{2s} | passes 4.36 (nu <= 11) |"
         print(hdr)
-        print("|---|" + "---|" * (len(nus) + 5))
+        print("|---|" + "---|" * (len(nus) + len(fn) + 2))
         for name in STAGES + ["rest", "total"]:
             cs = {n: rows[(n, name)][key] for n in nus}
-            f = per_step(cs, (7, 9, 11))
+            f = per_step(cs, fn)
             sl = slope([5, 7, 9, 11], [cs[n] for n in (5, 7, 9, 11)])
-            passes = all(v <= STEP_BAR for v in f.values())
+            passes = all(f[n] <= STEP_BAR for n in (7, 9, 11))
             label = {"rest": "TRUE rest", "total": "TRUE total"}.get(name, name)
-            print(f"| {label} | " + " | ".join(f"{cs[n]:.3g}" for n in nus) + " | " + " | ".join(f"{f[n]:.3g}" for n in (7, 9, 11))
+            print(f"| {label} | " + " | ".join(f"{cs[n]:.3g}" for n in nus) + " | " + " | ".join(f"{f[n]:.3g}" for n in fn)
                   + f" | {sl:.3f}, {math.exp(2 * sl):.3g} | {'yes' if passes else 'no'} |")
+    print("\nf(13) in the late unit is read with a caveat: for mu = 11 the window [J/2, J] = [400, 800] starts below j_late = 632, so Xlate(13) is not yet the late value")
     print("\nThe inputs' amplitudes relative to their own T^mu (mu = nu - 2): Xpeak = max_l, Xlate = max over [J/2, J], Xloc(j0) at j0 = max(2 nu, 10)")
     print("| nu | mu | j0 | Xpeak (l = 0) | Xlate | Xloc(j0) | Xloc(j0) / Xlate | Xpeak / Xlate |\n|---|---|---|---|---|---|---|---|")
     for nu in nus:
@@ -860,7 +865,7 @@ def lapse_table(R):
     rows = {}
     ks = sorted(gr)
     print("\nThe lapse: 1 / (actual / bound) of |g^{(k)}_i|, the factor by which the bound is above the table, at i = 700 (late) and its worst (smallest) over 2 <= i <= 800")
-    names = ["B8 (G_k)", "B8+ (A_k + B_k/i)", "L1x", "L2", "L2e", "L3", "L3e"]
+    names = ["B8 (G_k)", "B8+ (A_k + B_k/i)", "L1x", "L2", "L2e", "L3", "L3e", "L3m"]
     print("| bound | " + " | ".join(f"k = {k}" for k in ks) + " | per step in k: " + ", ".join(f"{a}->{a + 2}" for a in ks[:-1]) + " |")
     print("|---|" + "---|" * (len(ks) + 1))
     for nm in names:
@@ -932,7 +937,7 @@ def run_planted():
         tab, J = R["tab"], R["J"]
         T1 = tab.T1
         wv = 0.0
-        for name in ("L1x", "L2", "L2e", "L3", "L3e"):
+        for name in ("L1x", "L2", "L2e", "L3", "L3e", "L3m"):
             xi, (eps, ghat, shat) = R["builds"][name]
             for k in ghat:
                 gq = np.array([fl(tab.g[k][i] / T1[i - 1]) for i in range(1, J + 1)]) / np.maximum(ghat[k][1:], 1e-300)
@@ -946,7 +951,7 @@ def run_planted():
         d = R["nu"][7]
         fac = 0.3 if MUT == "lplant" else 3.0                 # the control: a plant too small to be a violation must make the check fail
         flagged = bool(np.all([bad(d["Strue"][j] + fac * d["bar"]["L2"][j], d["bar"]["L2"][j]) for j in (20, 30, 50, 70, 90)]))
-        for name in ("L1x", "L2", "L2e", "L3", "L3e"):
+        for name in ("L1x", "L2", "L2e", "L3", "L3e", "L3m"):
             xi = R["builds"][name][0]
             for m in xi:
                 if bad(np.abs(np.array(tab.u(m))).max() if False else (np.abs(np.array(tab.u(m))) / np.maximum(xi[m], 1e-300)).max(), 1.0):
