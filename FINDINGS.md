@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 485 result · 75 negative · 98 correction · 7 retraction · 42 superseded
+58 discovery · 486 result · 75 negative · 98 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f849"></a>F849 | 2026-12-22 | The growing mode's rate at D 3.00646875, the lowest D read so far, is gamma = 0.10405746552 (stretched grid, M' 320 only, so no error bar). It is 1.8e-9 from the cut formula's prediction made before the run, 2.7% of that prediction's half range. The formula's three predictions below D 3.0071 missed by 1.3e-9 to 1.8e-9, the size of the grid's own change. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1207](https://github.com/nmoinvaz/choptuik-large-d/issues/1207) |
 | <a id="f846"></a>F846 | 2026-12-22 | The exact-flow form of B5(1) closes at M = 3 at all seven matching points tried, u* = 0.0027 to 0.04; the majorant stops at Z = 0.0028. Its bound is 12 to 51 times the actual (at M = 1 with certified inputs 30.6, against 486). ln n0(3) is 70.07 (reading r) and stays 64.97 (reading inv, B8's floor). Double precision, one path, sampled inputs: not a bound. A second program agrees to 3e-6. | numerical evidence | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f845"></a>F845 | 2026-12-22 | At M = 3, two of the three places where the inner tuning stalls on \|x\| = 12 are explained and neither is a branch point: on the ray at arg -pi/4 a singularity crosses the integration arc, and with the arc moved in the ray reaches \|x\| = 11.9 with a root independent of the arc from 0.6 to 0.9 r1 (1.3e-9); at arg 0.47 the Newton basin is tiny. The stall at arg -2.10 is open. | numerical evidence | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f844"></a>F844 | 2026-12-22 | At D 3.00621875 the stretched grid still resolves the solution: Delta moves by 9.4e-9 from M' 256 to 320 and by 1.7e-10 from 320 to 384 (ratio 0.018, bar 0.1), so the walk's M' 320 error is 1.8e-10. p1 falls more slowly (ratio 0.25, bar 0.3), so the walk goes on at M' 384. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
