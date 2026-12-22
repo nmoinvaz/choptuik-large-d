@@ -357,7 +357,7 @@ must fail. `python3 check_numbers.py --selftest` (the whole table) changes only 
   are hollow in the figures. The old-chart M 320 values near D 3.03–3.04 may be under-resolved.
 - macm3's old-chart changes cannot be formed from stored rows at the same D.
 - The γ panel of `lowD_values.svg` draws the four γ of `delta_dd_lowD.csv` (D 3.5, 3.6, 3.7, 4); `hp/lowD_gamma.py`'s
-  values from D 3.15 and #1203's γ(τ) values (D 3.05–3.3) are in no figure.
+  values from D 3.15 are in no figure. #1203's γ(τ) values (D 3.05–3.3) are in `gamma_cut_refit.svg` (GAMMA.md 1.1).
 - The polynomial and the Δ(3) range are not refitted on the tilted points.
 - The grey band "T100's planned points" of `lowD_limits.svg` and `lowD_sqrt.svg` is the older plan's range and is kept.
 
