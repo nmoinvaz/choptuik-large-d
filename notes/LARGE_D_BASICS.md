@@ -302,11 +302,11 @@ harmonic; we hold 5–13.
 
 | D | chain − fit (d16, d18) | EEG − fit |
 |---|---|---|
-| 70 | −1.4×10⁻¹³, +3.1×10⁻¹⁴ | +2.4×10⁻⁷ |
-| 100 | −9.5×10⁻¹², +2.0×10⁻¹² | +5.2×10⁻⁷ |
-| 150 | −8.8×10⁻¹¹, +1.9×10⁻¹¹ | +3.0×10⁻⁶ |
+| 70 | −1.4×10⁻¹³, +3.0×10⁻¹⁴ | +2.4×10⁻⁷ |
+| 100 | −9.3×10⁻¹², +2.2×10⁻¹² | +5.2×10⁻⁷ |
+| 150 | −8.8×10⁻¹¹, +2.0×10⁻¹¹ | +3.0×10⁻⁶ |
 | 175 | −1.5×10⁻¹⁰, +3.4×10⁻¹¹ | +3.8×10⁻⁶ |
-| 200 | −2.3×10⁻¹⁰, +5.2×10⁻¹¹ | +4.3×10⁻⁶ |
+| 200 | −2.3×10⁻¹⁰, +5.0×10⁻¹¹ | +4.3×10⁻⁶ |
 
 Our chain (held harmonics) stays within the two fits' spread to D 200, while EEG's six-digit values sit above by up to
 4.8×10⁻⁶ (4.8 units of their last digit, at D 198). The fit shares our solver but not the held fit, so this is numerical
