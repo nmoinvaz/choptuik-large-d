@@ -109,7 +109,7 @@ by-product of Lemma 1 and holds on the states.
 | `theta` | the wrong parity of harmonic | 1 | theta |
 | `gauge` | the sign of q at the horizon | 1 | gauge |
 
-(The exit codes are from the final run, section 10.)
+(The exit codes are from the final run of section 10.)
 
 ## Part B. The map
 
@@ -319,8 +319,12 @@ python3 solver/lit_gaps_dss/slaving_review.py --part=map --Ds=250,1000,4000,3200
 cd solver/factored_s && python3 band0_s.py STATE.npz --mobius ../inner_large_d --K 230 --hmob 1      # D 1000 138, 4000 137, 32000 136
 ```
 
-The states are `~/states/release_ls_h*_D*.0000.npz`, the form-S states of SLAVING_BOUND.md §5. The run times and exit
-codes are in the report of the session (`~/out1128b/REPORT.md`), from the final run.
+The states are `~/states/release_ls_h*_D*.0000.npz`, the form-S states of SLAVING_BOUND.md §5. Part A takes 140 s on one
+process at nice 10 with other jobs running (2026-12-22 04:06 to 04:08 UTC); part B takes 1 s. The twelve controls of
+section 4 were run again after the last edit of the script, each exit 1 (part A with `--fast=1`); the unmutated runs
+exit
+0. `band0_s.py` took 5 min at D 1000 on one process; the D 4000 and D 32000 runs ran beside it and finished within 10
+   min. The forecast of section 6 is in `~/out1128b/forecast.md` with its scoring.
 
 **Discrepancies, reported and not fixed.** (1) The remark after Lemma 1 (R1). (2) The note's "holds in all 54 solves" is
 right (my 54). (3) SLAVING_BOUND.md §5 says the states' M is 32 up to D 519 and 48 above, and `kfreeze` is 31, 31, 23 at
