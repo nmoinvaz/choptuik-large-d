@@ -2,7 +2,8 @@
 
 An independent review of [P6_scope.md](P6_scope.md) §9.3, "Draft reduction of Theorem B in the strip-analytic setting".
 Written 2026-12-22 by Claude (Anthropic) for t5, as a reviewer who did not write §9.3. It has not been read by a
-mathematician. Status words as in AGENTS.md. Line numbers are those of the checkout at 26792a40.
+mathematician. Status words as in AGENTS.md. Line numbers are those of the checkout at 26792a40, before the
+corrections were made in P6_scope.md.
 
 Read: P6_scope.md §§1, 3, 8, 9; PROOF.md §§1–7; proof/C_selection.md (Summary, §§1–4, 6, 7, 9–13);
 proof/B_chain.md (§§0, 2, 3, 8); proof/B3_borel.md §2.7 and §3; proof/B8_constants.md §§5, 10; proof/B_tail.md §§1–2,
@@ -207,7 +208,9 @@ solution fixed on a sector reaching past arg η = π/2 meets e^{π\|μ\|ω/2} at
 
 Controls: `--mutate=anti` (anti-Stokes line at arg ξ = π/2) and `--mutate=label` (θ − ω ln ξ, no factor 2) both exit 1.
 
-## Discrepancies found in the notes (reported, not fixed)
+## Discrepancies found in the notes
+
+The first two and the corrections of the findings are now in P6_scope.md. The other two are open.
 
 - P6_scope.md §1.2, lines 85–86, and §9.3 line 932: Theorem A(7) is *certified* (§8 and F810), the rows say not done.
 - P6_scope.md line 53 ("the multipliers in its dual") against B_tail.md line 275 ("the dual weights e^{−π\|ν\|ω/2}"):

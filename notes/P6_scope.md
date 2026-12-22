@@ -50,7 +50,8 @@ direction for issue #979; not reviewed. Status words as in AGENTS.md.
 The objects are those of B_tail_M7.md §5.1. 𝔐_M is `hier.py`'s M-harmonic model, with odd harmonics |μ| ≤ M in y and
 σ and even harmonics |μ| ≤ M + 1 in c and E. On its tuned set {Ŝ₃ = ⋯ = Ŝ_M = 0} the normalised harmonic-1 multiplier is
 s_M(A, ω), with zero p_M. The increment δ_M = s_{M+2} − s_M compares two models, each on its own tuned set. The
-profile lives in X_σ (Σ |f_ν| e^{σν} < ∞, σ < σ_F = 1.428) and the multipliers in its dual.
+profile lives in X_σ (Σ |f_ν| e^{σν} < ∞, σ < σ_F = 1.428). The multipliers are normalised as
+Ŝ_ν = Γ(α_ν)Γ(β_ν)S_ν (B_tail.md §6) and measured in W_σ, the same weighted norm Σ |Ŝ_ν| e^{σ|ν|}.
 
 - **Lemma T** (§5.2; *conjecture*, the target). Let B be the box of radius ε about p₇. There are σ ∈ (0, σ_F) and
   explicit Λ, Q, C_f, ρ_* with ρ_*² e^{2σ} ≤ ¼ such that for every odd M ≥ 5 on B:
@@ -82,8 +83,8 @@ weight cancels exactly in every tuning step) is *proved* as algebra, given D_ent
 | (T2), quadratic part | not addressed | an explicit Q. Identity H makes G(0) = 0 and δ_M first order in forcing and back-reaction, so Q is the second-order remainder of ∫G dλ | B_tail_M7.md §6 |
 | (T3), consistency | *conjecture* | (H_∞), that the untruncated tuned profile exists in X_σ and its harmonic-1 multiplier is defined. (T1)–(T2) make s_M Cauchy, so they give a limit, but not that the limit is s_∞ | B_tail_M7.md §5.1 |
 | (H_T^M) for every M ≥ 9 | assumed per M | the tuning Jacobian invertible on B for every M. (T1)'s contraction would give it uniformly | B_tail_M7.md §5.1 |
-| (H_6a^M) | *certified* for M = 1, 3, 5 on the boxes of the Theorem A(M) certificates (lemma 6a; at M = 5 a point box) | M = 7 and M = 9, and a box of radius 10⁻³ | A_lemmas_M.md §4 |
-| Theorem A(M = 7) on B, and sup_B \|δ₅\| | not done. Theorem A(M = 5) is *certified* on a point box of radius about 10⁻¹⁸ | a certified M = 7 zero, and enclosures of s₅ and s₇ over a box of radius 10⁻³. The M = 5 box runs of A_M.md §7 failed, and the certificate that passed is a point certificate with a second-order chart. DINF_ANALYTIC.md §4.2 puts M = 7 at weeks of runs and engineering | PROOF.md §4; A_M2.md |
+| (H_6a^M) | *certified* for M = 1, 3, 5, 7 on the boxes of the Theorem A(M) certificates (lemma 6a; at M = 5 and 7 a point box) | M = 9, and a box of radius 10⁻³ | A_lemmas_M.md §§4, 6.2 |
+| Theorem A(M = 7) on B, and sup_B \|δ₅\| | not done. Theorem A(M = 5) and A(M = 7) are *certified* on point boxes (radius about 10⁻¹⁸ and 10⁻¹⁵) | enclosures of s₅ and s₇ over a box of radius 10⁻³. The M = 5 box runs of A_M.md §7 failed, and the certificate that passed is a point certificate with a second-order chart. DINF_ANALYTIC.md §4.2 puts M = 7 at weeks of runs and engineering | PROOF.md §4; A_M2.md |
 | r₁ against Ŝ₁ | not done at M = 7 | Lemma T is written in normalised multipliers, but the certificate's margin (3.9 for a 10⁻³ box) is in `hier.py`'s r₁. The factor τ′(0) = T̃ of Lemma R must be enclosed, as Lemma P linked the two Jacobians for M = 1 | B_tail_M7.md §6; B_chain.md §8 |
 
 Lemma T serves layer A, the untruncated zero. Gap (b) has a second side in layer B. Theorem B's constants depend on M
@@ -871,26 +872,33 @@ because a scalar problem has no label to move.
 
 **Target** (*conjecture*). There are σ ∈ (0, σ_F) and n₀ such that for n ≥ n₀ the following holds for the untruncated
 large-D self-similar equations, with the θ-dependence in X_σ. A solution that is regular at the centre, analytic at
-the light cone and near the formal 1/n solution exists exactly when the multiplier sequence S(F, ω) vanishes. A zero
-whose derivative, modulo the phase, is an isomorphism between X_σ × ℝ and the weighted multiplier space continues to a
-unique branch with (F_n, ω_n) − (F*, ω*) = O(1/n).
+the light cone and near the formal 1/n solution (its profile in X_σ′, its remainder in B8's norm) exists exactly when
+S(F, ω) + R_n(F, ω) = 0. Here S is the multiplier sequence and R_n is the correction of C_selection.md §6, of relative
+size O(μ²ω²/n) at harmonic μ. A zero of S whose derivative, modulo the phase, is an isomorphism between X_σ × ℝ and the
+multiplier space W_σ (§1.1) continues to a unique branch with (F_n, ω_n) − (F*, ω*) = O(1/n).
+
+An independent review ([P6_REVIEW_93.md](P6_REVIEW_93.md), 2026-12-22) corrected the statements below. "Finding" and
+"question" refer to it.
 
 The lemmas it would need, in the order of Theorem B(M)'s chain (C_selection.md, Summary table):
 
 1. **The formal outer solution in a θ-strip** (B1, B3's formal half). The first K orders of the 1/n expansion in
-   X_{σ′}, σ′ < σ, with bounds uniform in the harmonics.
+   X_{σ′} for every σ′ < σ, with constants that grow like (σ − σ′)^{−2K}.
    - Published: none read. Xie–Tanveer never use an outer expansion; their contraction runs on the exact equation.
    - Here: Proposition 1, and Lemma B3.7 (Gevrey-1 on every disc) for every M, with constants certified for
      M = 1. B3_borel.md §3 doubts that the outer Borel sector (H-σ) stays open uniformly in M, but
      Theorem B(M) uses only fixed orders.
-   - Status: not written for the untruncated model. Whether each order costs strip width, through θ-derivatives of
-     the lower orders, was not checked.
+   - Status: the formal series exists for any F (Proposition 1). Order k carries 2k θ-derivatives, *checked
+     symbolically* to k = 4 (`review_365/outer_derivatives.py`, question 1). So the bounds hold for every σ′ < σ and
+     fail at σ′ = σ. B3.7's proof uses ‖∂_θ f‖ ≤ M‖f‖ and does not carry over.
 2. **The slow–fast structure** (B2).
    - Published: Xie–Tanveer's single phase P and its Properties 1–5 (ARMA Appendix A).
    - Here: Lemma B2, *checked symbolically* (`fast_eigenvalues.py`).
-   - Status: unclear whether B2's computation uses the truncation. Not checked for this note.
+   - Status: B2's computation does not use the truncation, *checked symbolically* (`review_365/b2_untruncated.py`,
+     question 2). On X_σ the fast eigenvalues fill the image of the strip under c, not an interval. B2 does not cover
+     the transport ωx∂_θ, which is unbounded on X_σ.
 3. **The untruncated inner problem and its multipliers** (B4). For (F, ω) ∈ X_σ × ℝ near the zero, a lateral
-   solution y⁺ with values in a θ-strip, and S = (S_μ) as an analytic map into the weighted dual space of §1.1.
+   solution y⁺ with values in a θ-strip, and S = (S_μ), normalised, as an analytic map into W_σ (§1.1).
    - Published: Xie–Tanveer Theorems 4.2 and 4.9, for one scalar ODE. Costin (Duke Math. J. 93 (1998)) and
      Braaksma's theorem for finite systems, and Costin's stated hypotheses already fail here at fixed M
      (C_selection.md §4.1). Costin–Tanveer's Navier–Stokes paper has strip spaces but no Stokes phenomenon
@@ -903,43 +911,53 @@ The lemmas it would need, in the order of Theorem B(M)'s chain (C_selection.md, 
    values in a θ-strip and bounds uniform in the harmonics.
    - Published: ARMA §3 (Theorem 3.18) and CPAM §§2–3, scalar.
    - Here: B8 *proved* for each fixed M without a numerical n₀(M), and *certified* for M = 1 (B8_constants.md).
-   - Status: **open**. Σ_n reaches arg x = α = π/4 + κ/2, past the anti-Stokes direction. Along the way the label
-     moves by an imaginary amount that reaches πω/2, as in item 3. So the domain, the strip or both must change.
+   - Status: **open**. Σ_n reaches arg x = α = π/4 + κ/2, past the anti-Stokes direction. Measured
+     from the centre, the label moves by ω(π − 2 arg x): πω/2 at the anti-Stokes direction, πω on the Stokes line
+     (`review_365/arc_weight.py`). At fixed M, B8 bounds the transport by ‖Ω‖ = M|ω|. Untruncated it needs the exact
+     shift flow of Proposition 3, which costs strip width.
 5. **The inner–outer matching** (B5).
    - Published: ARMA Theorems 4.16 and 4.18, scalar, with data at η₀ and at η₁ past the anti-Stokes direction.
    - Here: B5.0 is *proved* for the exact equations (C_selection.md §9, an algebraic identity in the fields). B5(1)
      is *proved* for each fixed M given (H8), and B5(2) given B5(1). Both are *certified* for M = 1. Their n₀ depends
-     on M.
-   - Status: open uniformly in M.
+     on M. They use Lemma L (the labels of the fast-type solutions) and Lemma D′ (B_chain.md §2).
+   - Status: open uniformly in M. Lemma L's generator is unbounded on X_σ (finding 4).
 6. **The light cone** (B6, or Lemma LC and Lemma J). For every odd μ, the Frobenius branch at x = 1 with exponent Λ_μ,
    with bounds uniform in μ.
    - Published: none read. Xie–Tanveer carry their condition along the imaginary axis by a scalar non-oscillation
      argument (ARMA Lemma 4.21).
    - Here: B6 *proved* for each fixed M up to a routine block-diagonalization (C_selection.md §12). Lemma LC and Lemma
-     J *certified* for M = 1 (B_chain.md §§13–14). Non-resonance is *numerical evidence* for every M tested: exponent
-     differences at least 6.89 apart in imaginary part.
+     J *certified* for M = 1 (B_chain.md §§13–14). Untruncated, the leading exponents are Λ_μ = n/2 − 1 − iμω +
+     ⟨F²⟩ + O(1/n), *proved* (C_selection.md §12), so they differ by at least 2ω = 7.64 in imaginary part. Whether the
+     O(1/n) is uniform in μ is open. For the truncated models the difference is at least 6.89 (*numerical evidence*).
    - Status: open untruncated.
 7. **The implicit function theorem** (B7). The derivative of S at the zero, modulo the phase, an isomorphism from
-   X_σ × ℝ to the weighted multiplier space, with the 1/n correction small in operator norm.
+   X_σ × ℝ to W_σ, with the 1/n correction small as a map from X_σ × ℝ to W_{σ′} for every σ′ < σ. It is not small into
+   W_σ, since its relative size at harmonic μ is O(μ²ω²/n).
    - Published: ARMA Theorem 4.22, in one real parameter.
    - Here: B7 *proved* for each fixed M given B3–B6, and *certified* for M = 1 with Lemma P. Lemma R (§1.1): the
-     Schur-corrected residual has exactly the zeros of s_M. The tuning Jacobian (H_T^M) is assumed for each M.
-   - Status: **open**. In content it is Lemma T's (T1), with its contraction for the tuning map in X_σ, and (★)
-     (§1.2).
+     Schur-corrected residual has exactly the zeros of s_M. The tuning Jacobian (H_T^M) is assumed for each M. Lemma P
+     links Theorem A's Jacobian to the multiplier's, and untruncated it is a backward adjoint in an infinite system.
+   - Status: **open**, in two parts. The isomorphism needs item 8's input, Lemma T with (★) (§1.2). The fixed-point
+     argument must tolerate the loss from σ to σ′, and none is written.
 8. **The input: a simple zero of the untruncated S** (Theorem A(∞)). This is layer A, not part of Theorem B, but
    Theorem B's conclusion needs it.
    - Published: both papers take theirs from Combescot et al.'s numerics.
-   - Here: Theorem A(M) *certified* for M = 1, 3 and 5, assuming Braaksma's theorem. A(∞) through Lemma T (§1) or P5's
-     amplitude-series route (§3, route 4).
+   - Here: Theorem A(M) *certified* for M = 1, 3, 5 and 7, assuming Braaksma's theorem. A(∞) through Lemma T (§1) or
+     P5's amplitude-series route (§3, route 4).
    - Status: *conjecture*, with *numerical evidence*.
 9. **The a priori class**, for layer C. Every DSS solution near the formal one lies in Theorem B's class.
    - Published: CPAM Theorem 1.3, scalar.
    - Here: notes/P7_scope.md.
    - Status: open. Not part of Theorem B itself.
 
-The named open problems are items 3, 4 and 7, with the M-uniform forms of items 1, 5 and 6. Items 3 and 4 share one
-obstacle: a solution is fixed only past the anti-Stokes direction, and getting there moves the label by πω/2 (§9.1).
-Item 7 is (★) under another name. No published argument read so far covers any of the three. Xie–Tanveer's scalar
+**The named open problems** are four, with the M-uniform forms of items 1, 5 and 6:
+1. the untruncated inner multipliers (item 3);
+2. the global continuation with values in a strip (item 4);
+3. the isomorphism of item 7, which needs (★) through item 8's input;
+4. an implicit function theorem that tolerates the loss of two θ-derivatives per order of 1/n (items 1 and 7).
+
+Problems 1 and 2 share one obstacle: a solution is fixed only past the anti-Stokes direction, and getting there moves
+the label by at least πω/2 (§9.1). No published argument read so far covers any of the four. Xie–Tanveer's scalar
 arguments are templates for the fixed-M forms of items 2–7 and 9, and none of them addresses uniformity in M.
 
 ### 9.4 Discrepancies
