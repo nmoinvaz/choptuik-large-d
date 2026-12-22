@@ -436,7 +436,7 @@ def main():
         tot = {j: (ys[j - 1] - ys[j - 2]) * invK for j in range(2, J)}
         P, rad, chk, comp = real_parts(A, nu, J)
         tol, guard = {}, mp.mpf(0)
-        floor = mp.mpf(10) ** (-(dps - 6))
+        floor = mp.mpf(f"1e-{dps - 6}")
         for j in range(2, J):
             rs = sum(rad[p][j] for p in PARTS)
             tol[j] = SUM_BAR * (rs + (errs[j - 1] + errs[j - 2]) * abs(invK) + floor * (abs(ys[j - 1]) + abs(ys[j - 2])) * abs(invK))

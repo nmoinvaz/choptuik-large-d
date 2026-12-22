@@ -853,6 +853,169 @@ python3 route3_tuned.py 9 800 --fits                       # ~1 min: the legacy 
 - 2026-12-18 09:05 UTC: K = 11 at J = 1600 with the phys fit and its control done (255 s, 1.5 GB): every target holds,
   and the control fails every target. Results, discrepancies and reproduction written up; done.
 
+### 10.8 The explicit part alone: C₂ cannot be measured, and the reason (#361)
+
+Script `solver/proof/route3_split.py`, on §10.7's expansion (`amp_flint_par`, phys fit at 640 bits) and
+`route3_tuned.py`'s functions. Written 2026-12-22 for issue #361. Everything here is *numerical evidence*, not a step of
+the proof. Logs are in `~/out361c` of the sprite; t5 files them in the raw-data repository.
+
+**Definitions first.** The note fixes the split ΔR_j/K_ν = Σ_λ C_λ(j) ρ^λ_j + r_j only for the one-step model (lines
+379–388, §1 lines 45–47, Lean `Route3Split`): C_λ are the near-end (i = 1, 2 of both convolutions), far-end (i = j + 1,
+the outer terms l = 0 and l = j of g_{j+1}), de-mixing and ψ terms, and r_j is the interior (3 ≤ i ≤ j, and the inner
+terms of g_{j+1}). That split is exact for any sequences. What the note does not fix is which terms of the *real*
+expansion are in the one-step class: lines 535–537 say only "terms outside the one-step class (two non-background
+factors, nested lapse terms)", and §10.7 (lines 641–643, 816–817) did not separate them. The script takes this
+definition, which is its own choice. At the first tuned order (ν, ν) only the top-degree tables x_m = d^(m)[m] reach
+harmonic ν, there is no ψ term, and with X := x_{ν−2}, d1 := x_1 (the background +1):
+
+| part | terms |
+|---|---|
+| explicit | near end and far end of class A (lapse of (d1, d1), input X) and class B (lapse of the ordered pairs (d1, X), (X, d1), input d1), plus the de-mixing terms E^(2)[2] X and E^cl_1 d1, E^cl_1 = −2F₁f_{ν−2}/(i(ν−1)ω) |
+| interior | the same two classes' i = 3..j terms and the inner terms of g_{j+1}: the model's r_j with the real tables (s_l from the table, not (2l + 1 + iλω) X_l) |
+| outside | everything else: the channels k1 = 4..ν−3 whole, the non-class lapse of k1 = ν − 1 (pairs k′ = 3..ν−4 and nested g_{k2} * e_{ν−1−k2}), and the other de-mixing terms |
+
+At ν = 3 the input is the background and class A is the only triple. A different class (B alone, or the nested lapse put
+in) moves terms between the parts and so moves C₂. The outside is formed from its own pieces, not as a remainder, and
+the lapse of k1 = ν − 1 is checked against the stored table. The rules were committed before any run on real data
+(commit a9502017). Rule 9 (commit 49544e71) and the mechanism reading (`--mechanism`) were added after the K = 9 run, as
+marked in the docstring.
+
+**Verdict.** C₂ of (H2′) is not a constant here, and (H2′) as written is false for the real tuned increments with this
+class. At J = 1600 (ν = 5 to 9 already at J = 800) the explicit part alone is not O(j⁻²) at any tuned ν = 5 to 11. It
+decays like 1/j, with
+
+```math
+\mathrm{expl}_j \approx -\frac{\nu-3}{8}\,\frac{X_j}{j\,T^\nu_j},
+```
+
+to four digits at ν = 5 to 11 (table below). The outside part carries the opposite coefficient, within 0.2%, so the
+whole increment is O(j⁻²) as §10.7 found. The parts add up to `route3_tuned.py`'s ΔR_j at every j of every target. So
+the quantity that can be bounded is not the explicit part. It is the explicit and outside parts together, C₂′, which is
+bounded in the late-envelope reading (2.6 to 3.2×10⁻⁶) and falls with ν over X̄. This does not measure the C₂ of (H2′).
+
+**Checks.**
+
+- *Parts add up.* At J = 1600, K = 11 the worst |explicit + interior + outside − total| is 1.3×10⁻⁵ of its bar (bar = 8
+  × the balls' radii and route3_tuned's error estimate, plus mp's 60-digit rounding). At dps 130 (K = 7, J = 800) the
+  bar is the ball radius and the worst is 6.0×10⁻⁶ of it. The lapse checks agree to 2.5×10⁻²⁴ of their bar. The parts'
+  radius is at most 6×10⁻¹⁰⁹ of |total_j|.
+- *Controls fire.* Flipping the sign of the explicit, interior or outside part gives sum/bar of 10⁵³ and exit 1
+  (K = 5, J = 200; the outside is empty at ν = 3). The planted truth reads as planted (constant C₂ bounded with C₂ in
+  [c, 1.3c]; C₂ = 0.8 ν^{1/2} growing, s = 0.5; an O(1/j) explicit part cancelled by the outside fails the explicit form
+  and leaves the total's), and `--planted --mutate=nonu` and each sign flip misread and exit 1. `--mutate=demix` fails
+  the total's form at every target ν = 3 to 11 at J = 1600 (exit 1) and ν = 3 to 9 at J = 800.
+
+**The explicit part.** `form` is rule 2's window test on g = j²\|expl_j\|/ν. C₂(J) and its late form are the maxima
+without the form's condition, so they are lower bounds of any C₂ valid up to J. "Late" divides M3 by the late envelope
+X̄^late of the input (§10.7), the input's size at the l the late increments see.
+
+| ν | J = 800: M2/M1, M3/M2 | J = 1600: M2/M1, M3/M2 | form at 1600 | C₂(J) over X̄ | C₂(J) late, 800 | C₂(J) late, 1600 | M3(1600)/M3(800) |
+|---|---|---|---|---|---|---|---|
+| 3 | 0.874, 0.934 | 0.934, 0.966 | holds | 2.083×10⁻⁵ | 2.01×10⁻⁶ | 1.94×10⁻⁶ | 0.97 |
+| 5 | 1.62, 1.80 | 1.80, 1.89 | fails | 9.93×10⁻⁸ | 3.27×10⁻⁴ | 6.42×10⁻⁴ | 1.90 |
+| 7 | 1.18, 1.62 | 1.62, 1.80 | fails | 8.53×10⁻¹¹ | 4.14×10⁻⁴ | 8.26×10⁻⁴ | 1.80 |
+| 9 | 0.523, 1.41 | 1.41, 1.68 | fails | 5.02×10⁻¹⁴ | 4.33×10⁻⁴ | 8.94×10⁻⁴ | 1.68 |
+| 11 | 0.267, 0.845 (holds) | 0.846, 1.54 | fails | 1.97×10⁻¹⁷ | 4.17×10⁻⁴ | 9.05×10⁻⁴ | 1.54 |
+
+C₂ by rule 3 is therefore undefined at ν = 5 to 11 at J = 1600, and at ν = 5 to 9 at J = 800. At ν = 11 and J = 800 the
+form holds: the O(1/j) part has not overtaken the j⁻² part by j = 800, as the crossing moves out with ν (§10.3, §10.7).
+It fails at J = 1600. With one defined value no trend can be read. C₂(J) over X̄ is attained at j₀ = max(2ν, 10), where
+the explicit part is far from its tail, and falls by about 3 decades per step in ν. The late C₂(J) rises in J, roughly
+as the window moves (the last column: 2 for a pure 1/j, 1 for a pure j⁻²), so it is not a constant either. The
+four-point trend rule (rule 4) was not applied to a constant that is undefined. It would read the late C₂(J) at fixed J
+as bounded (3.3 to 4.3×10⁻⁴ at J = 800) and as growing in J.
+
+**The interior.** Under (H1) and B3–B5 the interior is predicted to satisfy Cr_eff ≤ Cr = 27.885 (§10.2, μ = ν − 2).
+It does, by six or more orders of magnitude, and it falls with ν over X̄:
+
+| ν | Cr_eff, interior over X̄ | 27.885 / Cr_eff | Cr late, J = 1600 | Cr late, J = 800 |
+|---|---|---|---|---|
+| 3 | 2.39×10⁻⁵ | 1.2×10⁶ | 1.43×10⁻⁸ | 2.99×10⁻⁸ |
+| 5 | 5.42×10⁻⁸ | 5.1×10⁸ | 2.24×10⁻⁸ | 4.84×10⁻⁸ |
+| 7 | 2.11×10⁻¹¹ | 1.3×10¹² | 2.48×10⁻⁸ | 5.55×10⁻⁸ |
+| 9 | 5.99×10⁻¹⁵ | 4.7×10¹⁵ | 2.78×10⁻⁸ | 6.45×10⁻⁸ |
+| 11 | 1.50×10⁻¹⁸ | 1.9×10¹⁹ | 3.00×10⁻⁸ | 7.21×10⁻⁸ |
+
+The late form reads *growing* by rule 4 (s = 0.37 at J = 1600, 0.51 at J = 800, four points), slowly, and with the J
+dependence of a window quantity. The interior is made of early input terms, so over X̄ is its natural reading, and that
+one falls.
+
+**The outside.** Over X̄ its maximum is 1.9×10⁻⁷, 1.3×10⁻¹⁰, 4.7×10⁻¹⁴ and 1.6×10⁻¹⁷ at ν = 5 to 11, close to the
+explicit part's (9.9×10⁻⁸ … 2.0×10⁻¹⁷). Over [J/2, J) its size against the whole increment, f_out =
+max\|outside\|/\|total\|, is 229, 293, 361 and 447 at J = 1600 (115, 147, 182 and 226 at J = 800): the outside is two to
+three hundred times the total at ν = 5 and grows with J and ν, because it and the explicit part both carry the 1/j tail
+that the total does not.
+
+**The mechanism** (exploratory, found after the K = 9 run; `--mechanism=F` on a `--dump`). R^P_j = j P_j/(X_j/T^ν_j) at
+j = 1598, J = 1600:
+
+| ν | R explicit | predicted (3 − ν)/8 | R outside | R interior | R total |
+|---|---|---|---|---|---|
+| 5 | −0.2500 + 0.0030i | −0.25 | 0.2502 − 0.0019i | −3.9×10⁻⁶ | 1.4×10⁻⁴ + 1.1×10⁻³i |
+| 7 | −0.4993 + 0.0064i | −0.5 | 0.5008 − 0.0056i | −6.7×10⁻⁶ | 1.5×10⁻³ + 8×10⁻⁴i |
+| 9 | −0.7492 + 0.0113i | −0.75 | 0.7512 − 0.0119i | −7.9×10⁻⁶ | 2.0×10⁻³ − 6×10⁻⁴i |
+| 11 | −0.9994 + 0.0183i | −1 | 1.001 − 0.0201i | −4.5×10⁻⁶ | 1.3×10⁻³ − 1.8×10⁻³i |
+
+This is §5 item 1's reading, made exact. The one-step pairing of near end (+¼ X_j/(jT_j)) against de-mixing (E^(2)[2] =
+1/(8iω) times iω(κ − ν)/j) cancels when the late family κ of X equals its label λ = ν − 2, and leaves (κ − λ)/8 ·
+X_j/(jT_j) otherwise. The prediction with κ = 1 is (3 − ν)/8. The test of the family (`X_l/T^κ_l` from l = J/2 to J,
+change relative to its size) gives 1.3×10⁻³, 4.8×10⁻³, 9.8×10⁻³ and 1.6×10⁻² for κ = 1 at ν = 5 to 11, against 0.95 to
+2.1 for κ = ν − 4 (from ν = 7) and κ = ν − 2. So the late orders of every x_m are the background family 1, not the
+neighbour μ − 2 that §10.7 reads (the two coincide only at μ = 3). The partner that cancels the leftover sits in the
+outside, in the terms of the lower harmonics whose late family is the same 1: at ν = 5 it is the non-class de-mixing
+(E^(4)[4] − E^cl_1) d1 alone (0.2503 of 0.2503). At ν = 7 (K = 7 run, J = 800) it is shared among the non-class
+de-mixing (0.41 + 0.19i), the channel k1 = 4 (0.12 − 0.18i) and the non-class lapse (−0.02 − 0.02i). That is (H2)'s
+"full de-mixing at every order supplies the partner", seen as a two-level identity.
+
+**What a proof of (H2′) would have to bound.** The explicit part cannot be bounded alone, since its coefficient is
+(3 − ν)/8 times the input's late size. One statement that the data support, with ΔR_j/K_ν − r_j = explicit + outside:
+
+> For every odd ν ≥ 5 and every j ≥ max(2ν, 10): \|ΔR_j/K_ν − r_j\| ≤ C₂′ X̄_{ν−2} ν / j², with C₂′ independent of ν,
+> where r_j is the interior of the one-step class built from the input's tables.
+
+Given (H1) and B3–B5 for r_j, this is the total's form with the constant C₂′ + Cr, so it is what (★) needs through
+route 3, and it asks for the cancellation between the two parts, not for either part. Measured (J = 1600, K = 11):
+C₂′ = 1.5×10⁻⁷, 4.7×10⁻¹¹, 1.3×10⁻¹⁴ and 4.0×10⁻¹⁸ over X̄ at ν = 5 to 11, falling, and 2.96, 3.15, 2.96 and
+2.63×10⁻⁶ over X̄^late (bounded: s = −0.14, g = 0.83), the same level as §10.7's Ĉ^late. A proof would split it into
+(a) the identity: the 1/j coefficients of the explicit and outside parts sum to zero, i.e. the partner's coefficient is
+−(κ − λ)/8 × q_κ for each late family κ of the inputs; and (b) the j⁻² remainder of each family, with a ν-uniform
+constant. Part (a) needs the late families of the tuned inputs, which is the open (H1) side.
+
+**Forecast, scored** (`~/out361c/forecast.md`, written before the K = 11 runs). Hits: the total's form holds; a_ν at ν =
+11 (8.77×10⁻⁷ against 8.7×10⁻⁷); Cr_eff (1.50×10⁻¹⁸ against 1.8×10⁻¹⁸); Cr late (7.2×10⁻⁸ against 7.3×10⁻⁸) and its
+trend (growing, s = 0.51); f_out (226 against 210); the sum bar; the times (386 s against 7 min at J = 800; 810 s
+against 14 min at J = 1600); and the doubling between J = 800 and 1600 (1.54 to 1.90, forecast 1.3 to 2). Misses: the
+explicit form at ν = 11 holds at J = 800 (forecast: fails; it fails at J = 1600), so C₂ is defined there at J = 800; and
+C₂(J) late at J = 800 is 4.2×10⁻⁴, below the forecast 1.0 to 1.4×10⁻³, whose range contradicted the series it was drawn
+from.
+
+**Discrepancies.**
+
+1. §10.7 reads the late family of the inputs as the neighbour μ − 2. The family test above gives 1 at μ = 5, 7, 9.
+2. (H2′) as stated in §10.4 (lines 531–537) does not hold for the explicit part of the real tuned increments, with the
+   class defined above; §10.4 says it is open.
+3. The window rule at J = 800 has no power at ν = 11 for the explicit part either, as for the control (§10.7): the
+   O(1/j) part overtakes only between J = 800 and 1600.
+
+**What is not covered.** ν > 11; j beyond 1600; any ω but the physical one; another class (the definition above is one
+choice); the head j < j₀; the outside's own split by origin beyond ν = 7 (the dump of the components came with the K = 7
+run only); a proof of the coefficient (3 − ν)/8, which is a measured value to four digits.
+
+#### Reproduce
+
+From `solver/proof/` with the venv (python-flint 0.9.0, mpmath 1.3.0), on the sprite (x86-64 Linux, `nice -n 10`):
+
+```
+python3 route3_split.py --planted                                   # PASS, exit 0
+python3 route3_split.py --planted --mutate=flip_interior            # FAIL, exit 1 (also flip_explicit, flip_outside, nonu)
+python3 route3_split.py 9 800 --fit=phys                            # ~3.5 min; PASS, exit 0
+python3 route3_split.py 11 800 --fit=phys --dump=F                  # ~6.5 min; PASS
+python3 route3_split.py 11 1600 --fit=phys --dump=F                 # ~14 min, 1.5 GB; PASS
+python3 route3_split.py 11 1600 --fit=phys --mutate=demix           # FAIL, exit 1
+python3 route3_split.py 7 800 --fit=phys --dps=130                  # the parts to the ball radius; PASS
+python3 route3_split.py --mechanism=F                               # the tables above, from a dump
+```
+
 ## 11. The head j < 2ν (#1015)
 
 Script `solver/proof/route3_head.py`, on `route3_cancel.py`'s exact recursion (`dr_builder`) and §10's lemmas. The
