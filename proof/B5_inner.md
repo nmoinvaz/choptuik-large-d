@@ -378,6 +378,40 @@ B ≠ ∅.
 5. This gives $`\lvert W_j(U^*)\rvert \le \varepsilon m_j(U^*)(b_j + (Lx)_j) \lt \varepsilon m_j(U^*)x_j`$, a
    contradiction. $`\square`$
 
+**Lemma B5(1) with a fixed outer edge (proved; #366).** The matching edge Z_n = κ₁/ln n of section 3 may be replaced by an
+edge Z_e that does not depend on n. Write 𝒲⁺(Z_e) for the set of section 3 built on 𝒩 with Z_n = Z_e, and put the working
+radius Z = Z_e/cos κ in the constants of this section, so that the suprema are over Σ_Z. Let L₀ be given and take
+ε₀ = e^{−L₀} and τ₀ = e^{−2γL₀}. Suppose the inequality b + Lx < x holds for these constants and Z, with (H8) for every n ≥
+e^{L₀}. Then for every n ≥ e^{L₀} with r_n ≤ Z_e,
+
+```math
+\lvert W_j(z)\rvert \le \frac{x_j\,m_j(z)}{n}\quad\text{for } z \in \mathcal W^+(Z_e),
+```
+
+the same x for every such n. Its points are r_n ≤ |z| ≤ Z, 0 ≤ arg z ≤ α_z (Lemma 4.1), and those on the ray arg z = α_z
+have |z| ≤ Z_e = Z cos κ. So a point z₀e^{iα_z} lies in 𝒲⁺(Z_e) when z₀ ≤ Z cos κ, and the run for z₀ has the working radius
+Z = z₀/cos κ, not z₀.
+
+*Proof.* The proof of Lemma B5(1) is unchanged. It uses the outer edge in seven places, and each holds for every n ≥ e^{L₀}
+at a fixed edge:
+- (a) *The shape.* Lemma 4 holds for any edge: 𝒲⁺(Z_e) is closed under both backward moves, lies in −α_z ≤ arg U ≤ 0 and in
+  |U| ≥ cos κ/Z_e, and contains 𝓜⁺ with Z_n = Z_e. The proof of Lemma 4 has no other input than Z_n > 0.
+- (b) *Lemma 5.* It needs |z| ≤ Z and a − (q+2) sin κ Z > 0, a condition on Z alone. Every point of 𝒲⁺(Z_e) has |z| ≤ Z.
+- (c) *The suprema* γ, ℓ, R_Φ, R_C, T_F and Λ_ϑ are over Σ_Z, which contains 𝒲⁺(Z_e), and over the parameter set. A smaller
+  Z lowers each supremum or leaves it, so the constants of the run at Z are the ones to use.
+- (d) *The vector x* comes from the inequality b + Lx < x at Z. It does not involve n.
+- (e) *(H8)(i)*, analyticity of Y⁺_out on a neighbourhood of 𝒲⁺(Z_e): 𝒲⁺(Z_e) ⊂ {|z| ≤ Z}, and B8 gives analyticity on
+  {|z| ≤ Z_B} for any Z ≤ Z_B.
+- (f) *n* enters only through ε₀ = 1/n and τ₀ = n^{−2γ}, as upper bounds: ε ∈ [0, ε₀] and ε/|t| ≤ τ₀ in the cells. Every
+  n ≥ e^{L₀} has ε ≤ e^{−L₀} and τ ≤ e^{−2γL₀}, so one run covers all of them. The ε-parts ℓ_j ≤ 4Gτ₀/(ρ_jτ₁) and the
+  term ε₀(γ + 1)Z of L are increasing in ε₀ and τ₀.
+- (g) *The data on the inner arc A_n* are (H8)(ii), |W_j| ≤ δ_j ε m_j there, with δ_j from B8 for every n ≥ e^{L₀}, and the
+  start of the bootstrap needs x_j > b_j ≥ δ_j. Neither involves the edge.
+
+The bootstrap then runs as before over 𝒲⁺(Z_e). ∎
+
+The record for Z_e = z₀ = 0.002 and Z = 0.0020936 is `b5_bounds_k0.3_Z0.0020936.json` (B_chain.md section 16).
+
 **Existence of x for every fixed M.**
 - As Z → 0 the γ's tend to their values at t = 0, the ε-parts tend to 0, and every loop of L passes through an entry
   proportional to Z. Through P ← Φ: the gain of P → Φ → P is γ_{ΦP}f₁ Z/2. Through C ← ·: the loops P → C → Φ → P

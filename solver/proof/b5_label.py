@@ -374,7 +374,7 @@ def check_main():
     ok &= f_ok
     # certified eps_L vs the numerical label variation (the certified bound must dominate)
     scale = "0.01" if MUT == "scale" else None
-    out, _ = run(ZL="0.0081", ncell=30, verbose=False, scale=scale)
+    out, _ = run(ZL=OPTS.get("ZL", "0.0081"), ncell=30, verbose=False, scale=scale)
     zs = [z for (z, _, _) in out["table"]]
     num = numeric_label_variation(zs)
     worst = 0.0

@@ -21,7 +21,7 @@ Then (real p):
 Derivatives: DQ by the product rule, with |D l~| <= sup_{X_C} |l~| / r_P (Cauchy, r_P the polydisc radius of X_C
 around X) and |D R~| <= eps_L / 1e-6, |D E~| <= C_E / (n 1e-6) (Cauchy on B5(1)'s box, b5_jump.py).
 
-    python3 b7_ift.py [--adj=b7_adjoint.json] [--label=b5_label.json] [--jump=b5_jump_d0_1e6.json] [--json=b7_ift.json]
+    python3 b7_ift.py [--adj=b7_adjoint.json] [--label=b5_label.json] [--jump=b5_jump_d0_1e6.json] [--json=b7_ift.json] [--step=25]
     python3 b7_ift.py --jump=b5_jump_flow.json --ce_deriv=b5_jump_d0_1e7.json
                                       the value |E~| <= C_E/n from the first file (the exact-flow bound, valid on X), the
                                       derivative |dE~| <= C_E'/(n 1e-6) by Cauchy from the second (the majorant, valid on B5(1)'s box)
@@ -191,7 +191,8 @@ def main():
     print(f"B5(2): C_E = e^{jump['lnCE']:.4f}, eps_L = {jump['epsL']:.4f}; harmonic ||R|| <= {float(Rharm.upper()):.4f}")
     first = None
     rows = []
-    for L10 in range(7400, 11001, 25):
+    STEP = int(OPTS.get("step", "25"))                    # the grid of ln n in hundredths (25: 0.25; 5: 0.05)
+    for L10 in range(7400, 11001, STEP):
         lnn = arb(L10) / 100
         En = CE * la.exp(-lnn)
         dEn = CEd * la.exp(-lnn) / rC
@@ -207,7 +208,7 @@ def main():
         rows.append((float(lnn), okK, okD, margins, float(Qb.upper()), float(loc.upper()) if loc is not None else None))
         if okK and okD and first is None:
             first = float(lnn)
-    for r in rows[::4]:
+    for r in rows[::max(1, 100 // STEP)]:
         print(f"   ln n = {r[0]:6.2f}: Krawczyk {r[1]} (margins {r[3][0]:.2e}, {r[3][1]:.2e}), degree {r[2]}, "
               f"|Q| <= {r[4]:.2e}, |p_n - p*| <= {r[5]:.2e}")
     if first is None:
