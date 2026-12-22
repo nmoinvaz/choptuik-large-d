@@ -33,7 +33,7 @@ fits of λ = 1/γ in powers of 1/n (`cd hp && python3 gamma_compare.py data/gamm
 
 Each added power divides λ∞ − 2 by about 3.5, with no sign of levelling off, and at every order fixing λ∞ = 2 fits
 better than leaving it free with the same number of parameters. So these points give λ∞ = 2 to about 10⁻⁶. The
-large-D values of 1.2 give λ∞ = 2 to about 10⁻²¹, and
+large-D values of 1.2 give λ∞ = 2 to about 10⁻²², and
 
 ```math
 \lambda = 2 + \frac{3.0324521676}{n} - \frac{34.381300}{n^2} + \frac{525.829}{n^3} - \dots, \qquad \gamma = \frac12 - \frac{0.7581130419}{n} + \dots
@@ -83,23 +83,24 @@ Drawn by `hp/plot_gamma_cut_refit.py`.
 The stored large-D solutions behind Δ's values also give γ. They are in form S
 ([notes/LARGE_D_FACTORED.md](notes/LARGE_D_FACTORED.md)), which solves for the field B at every step in x.
 `hp/form_s_gamma.py` carries the growth rate λ through those solves and finds the zero of the growth-mode determinant in
-quad-double arithmetic. `hp/data/gamma_form_s.csv` holds the readings, 14 values from D 250 to 4000. All of this is
-*numerical evidence*.
+quad-double arithmetic. `hp/data/gamma_form_s.csv` holds the readings, 15 values from D 250 to 4000. All of this is
+*numerical evidence*. The mode's harmonics above 23 are left out, since at these D they add only rounding: raising that
+cut from 19 to 23 moves λ at D 250 by 2.7×10⁻²⁵ (raw I1323-win2).
 
-**The readings met forecasts made before them.** Nine of the 14 had a forecast with a bar, posted on #1323 before the
-run started, and all nine fell inside it. Five of those bars were 10⁻¹⁵, and the largest miss against them was 4.8×10⁻¹⁸
+**The readings met forecasts made before them.** Ten of the 15 had a forecast with a bar, posted on #1323 before the
+run started, and all ten fell inside it. Six of those bars were 10⁻¹⁵, and the largest miss against them was 4.8×10⁻¹⁸
 (`hp/data/gamma_form_s_forecast.csv`).
 
 ![1/2 − γ falling as 1/n from D 8 to 4000, and the misses of the forecasts against their bars](hp/gamma_form_s.svg)
 
-**The limit.** The polynomial in 1/n through all the readings, with its constant free, gives λ∞ − 2 = −1.9×10⁻²³.
-Leaving out the lowest D, the highest, or both moves it by at most 4.5×10⁻²² (`hp/data/gamma_form_s_fit.csv`). That is
+**The limit.** The polynomial in 1/n through all the readings, with its constant free, gives λ∞ − 2 = −5.7×10⁻²⁵.
+Leaving out the lowest D, the highest, or both moves it by at most 2.6×10⁻²³ (`hp/data/gamma_form_s_fit.csv`). That is
 a spread over fit choices, not a bound.
 
 **It assumes a series in 1/n, and the readings test that.** A term outside the series, such as log(n)/n² or n^(−3/2),
-would make the four fits disagree. Their agreement leaves room for a log(n)/n² of size 10⁻¹³ at most, and for
-an n^(−3/2) of 5×10⁻¹⁵. No term of the five tried could hide a shift of λ∞ above 1.3×10⁻²¹
-(`hp/data/gamma_form_s_terms.csv`). So λ∞ = 2 to about 10⁻²¹, and γ∞ = 1/2 to about 3×10⁻²².
+would make the four fits disagree. Their agreement leaves room for a log(n)/n² of size 10⁻¹⁴ at most, and for
+an n^(−3/2) of 4×10⁻¹⁶. No term of the five tried could hide a shift of λ∞ above 8.9×10⁻²³
+(`hp/data/gamma_form_s_terms.csv`). So λ∞ = 2 to about 10⁻²², and γ∞ = 1/2 to about 3×10⁻²³.
 
 `hp/gamma_form_s_fit.py` makes both tables and `hp/plot_gamma_form_s.py` the graph.
 

@@ -1241,16 +1241,16 @@ def gamma_all_counts():
     import csv
     g = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_all.csv"))))
     N = "notes/ERR_SCATTER.md"
-    t = [(N, "183 rows (32 low-D,\n16 at high M between D 3.125 and 3.475, 3 tau-mapped, 41 on the tilted states, 10 on the stretched grid, 67\ncontinuation D"),
-         (N, "14 large-D rows")]
+    t = [(N, "184 rows (32 low-D,\n16 at high M between D 3.125 and 3.475, 3 tau-mapped, 41 on the tilted states, 10 on the stretched grid, 67\ncontinuation D"),
+         (N, "15 large-D rows")]
     n = lambda k: sum(r["kind"] == k for r in g)                                          # noqa: E731
-    return [("gamma_all.csv rows", len(g), 183, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
+    return [("gamma_all.csv rows", len(g), 184, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
             ("gamma_all.csv high-M rows", n("highM"), 16, 1, t),
             ("gamma_all.csv tau rows", n("tau"), 3, 1, t), ("gamma_all.csv stretched rows", n("stretched"), 10, 1, t),
-            ("gamma_all.csv continuation rows", n("dd"), 67, 1, t), ("gamma_all.csv large-D rows", n("form_s"), 14, 1, t),
+            ("gamma_all.csv continuation rows", n("dd"), 67, 1, t), ("gamma_all.csv large-D rows", n("form_s"), 15, 1, t),
             ("gamma_all.csv high-M rows with gamma dM", sum(r["kind"] == "highM" and bool(r["err"]) for r in g), 8, 1,
              [(N, "6 low-D rows, 8 high-M rows")]),
-            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 153, 1, [(N, "not an error bar for gamma: 153 of the 183 rows")])]
+            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 154, 1, [(N, "not an error bar for gamma: 154 of the 184 rows")])]
 
 
 @check
@@ -3358,16 +3358,16 @@ def gamma_large_limit(shift="0", log="0"):
         hide = max(hide, abs(v[0]) * size[name])
     G, R = "GAMMA.md", "README.md"
     ser = [(R, "λ = 2 + 3.0324521676/n − 34.381300/n² + …"), (G, "\\lambda = 2 + \\frac{3.0324521676}{n} - \\frac{34.381300}{n^2} + \\frac{525.829}{n^3}")]
-    lim = [(G, "λ∞ = 2 to about 10⁻²¹, and γ∞ = 1/2 to about 3×10⁻²²"), (R, "γ∞ = 1/2 to about 3×10⁻²²"), ("LARGE_D.md", "data: 1/2 to 3×10⁻²²")]
-    return [("large-D gamma readings", len(pts), 14, 1, [(R, "14 points, D = 250–4000"), (G, "14 values from D 250 to 4000")]),
-            ("lambda_inf - 2, all readings, in 1e-23", float(own[0] * 10 ** 23), -1.9, 0.1, [(G, "gives λ∞ − 2 = −1.9×10⁻²³")]),
-            ("its largest change over the four fits, in 1e-22", float(max(abs(v - own[0]) for v in own) * 10 ** 22), 4.5, 0.1, [(G, "moves it by at most 4.5×10⁻²²")]),
+    lim = [(G, "λ∞ = 2 to about 10⁻²², and γ∞ = 1/2 to about 3×10⁻²³"), (R, "γ∞ = 1/2 to about 3×10⁻²³"), ("LARGE_D.md", "data: 1/2 to 3×10⁻²³")]
+    return [("large-D gamma readings", len(pts), 15, 1, [(R, "15 points, D = 250–4000"), (G, "15 values from D 250 to 4000")]),
+            ("lambda_inf - 2, all readings, in 1e-25", float(own[0] * 10 ** 25), -5.7, 0.1, [(G, "gives λ∞ − 2 = −5.7×10⁻²⁵")]),
+            ("its largest change over the four fits, in 1e-23", float(max(abs(v - own[0]) for v in own) * 10 ** 23), 2.6, 0.1, [(G, "moves it by at most 2.6×10⁻²³")]),
             ("lambda_1", float(c[1]), 3.0324521676, 1e-10, ser), ("lambda_2", float(c[2]), -34.381300, 1e-6, ser),
             ("lambda_3", float(c[3]), 525.829, 1e-3, ser),
             ("gamma's 1/n coefficient", float(-c[1] / 4), -0.7581130419, 1e-10, [(G, "\\frac{0.7581130419}{n}")]),
-            ("log(n)/n^2 hidden, in 1e-13", float(size["log2"] * 10 ** 13), 1.0, 0.1, [(G, "log(n)/n² of size 10⁻¹³")]),
-            ("n^(-3/2) hidden, in 1e-15", float(size["3/2"] * 10 ** 15), 4.6, 0.5, [(G, "n^(−3/2) of 5×10⁻¹⁵")]),
-            ("largest hidden shift of lambda_inf, in 1e-21", float(hide * 10 ** 21), 1.3, 0.1, [(G, "above 1.3×10⁻²¹")] + lim)]
+            ("log(n)/n^2 hidden, in 1e-14", float(size["log2"] * 10 ** 14), 1.0, 0.1, [(G, "log(n)/n² of size 10⁻¹⁴")]),
+            ("n^(-3/2) hidden, in 1e-16", float(size["3/2"] * 10 ** 16), 4.0, 0.5, [(G, "n^(−3/2) of 4×10⁻¹⁶")]),
+            ("largest hidden shift of lambda_inf, in 1e-23", float(hide * 10 ** 23), 8.9, 0.1, [(G, "above 8.9×10⁻²³")] + lim)]
 
 
 @check
@@ -3383,9 +3383,9 @@ def gamma_large_forecasts(swap=False):
     fc = [(lam[r["D"]] - Decimal(r["lam"]), Decimal(r["bar"])) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_form_s_forecast.csv"))) if r["D"] in lam]
     tight = [abs(m) for m, b in fc if b == Decimal("1e-15")]
     G = "GAMMA.md"
-    return [("large-D gamma readings with a forecast", len(fc), 9, 1, [(G, "Nine of the 14 had a forecast")]),
-            ("of them inside their bar", sum(abs(m) <= b for m, b in fc), 9, 1, [(G, "all nine fell inside it")]),
-            ("forecasts with a bar of 1e-15", len(tight), 5, 1, [(G, "Five of those bars were 10⁻¹⁵")]),
+    return [("large-D gamma readings with a forecast", len(fc), 10, 1, [(G, "Ten of the 15 had a forecast")]),
+            ("of them inside their bar", sum(abs(m) <= b for m, b in fc), 10, 1, [(G, "all ten fell inside it")]),
+            ("forecasts with a bar of 1e-15", len(tight), 6, 1, [(G, "Six of those bars were 10⁻¹⁵")]),
             ("their largest miss, in 1e-18", float(max(tight) * 10 ** 18), 4.8, 0.1, [(G, "largest miss against them was 4.8×10⁻¹⁸")])]
 
 
