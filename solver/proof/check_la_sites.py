@@ -330,6 +330,10 @@ EXEMPT[("route3_abs.py", None)] = ("float64 recursion of absolute-value bounds (
 EXEMPT[("route3_signed.py", None)] = ("float64 majorants (numpy, math) of an inequality chain checked against acb tables at the factors 1 - 1e-12 and 1 - 1e-9, "
     "so a platform's ulp moves no verdict; the certified numbers come from the arb mode (--self_arb); the reader's fit goes through la.lstsq; the planted series "
     "are exact powers of a float; no ENTRY or step 5 command runs it, and it is not a certificate")
+# route3_super.py (#361): the arb modes (--table, --template, --tailconst) raise exact positive balls (arb(m), 1/50, sqrt of them) to integer powers, never a ball
+# that contains 0; the float64 modes (--referee c, --h1scan, --l0drift, --peak) use numpy products and errstate for diagnostics against the dump, and carry no certificate
+EXEMPT[("route3_super.py", None)] = ("arb modes raise exact positive balls to integer powers (the python-flint 0.9.0 pitfall needs a ball containing 0); the float64 modes "
+    "are diagnostics against the dump, checked with margins of many orders; no ENTRY or step 5 command runs it, and it is not a certificate for a fit")
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
 # the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits
