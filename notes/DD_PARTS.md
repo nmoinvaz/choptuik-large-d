@@ -37,6 +37,23 @@ Controls that must exit 1: `--mutate=text` (P1 and P3 fail), `--mutate=source` (
 fails), and `--root=<export of the commit before the fix>` (S1 finds 11 lines in 8 files, S2 finds 8 files). S1 is a
 pattern search: it finds `mpf(<name>["Delta_q0"])` and its f-string forms, not every way to parse a part.
 
+## `D_exact`: a row's D as its solve read it (#1320)
+
+`dd_parts.D_exact(row, kind=None)` returns the D a row's solve used, as a `Fraction` (`D_mp` gives it as an mpf). The
+kind is the row's `kind` column, or `kind=` for `delta_qd.csv` (`qd`) and `delta_series.csv` (`series`). Direct,
+ladder_fit, chain_fit and series rows (and the ladder points of `sing_data.py`) read the decimal of the D string; dd
+rows read `round(D, 6)` as a double; qd, kf21 and pinned rows read the double (the pinned rows' D is untested,
+AGENTS.md; they are read as `anm_run.py` reads a state without `D_str`). Any other kind raises. On the stored tables
+the two readings differ only for direct, ladder_fit, chain_fit and series rows (at most 3.1×10⁻¹³, at D 5657), and on
+a dd or qd row a decimal read as an mpf differs from the double by up to 7×10⁻¹⁵, so a float64 reader loses nothing
+and an mp or arb reader of a D string does. `check` adds D1 to D5 (planted D strings of every kind with exact values
+written by hand; mutations `d_decimal`, `d_dd`, `d_double`, `d_unknown`) and S3 to S5, a source search: a file that
+opens a Delta table and converts a row's D with a raw `float`, `mpf`, `arb`, `Fraction` or `Decimal` must be named in
+`D_SITES` with the reason it is right, a file in `D_FIXED` must use `D_exact`, `D_mp` or `arb_D` and no raw
+conversion, and a `D_SITES` entry with no raw conversion left is stale. Controls `fit_source` and `fit_new` plant a
+raw line in a fixed file and in a new file; each must exit 1. It is a pattern search: a D converted another way is not
+seen.
+
 ## The 19 lines of #1106's list
 
 "max" and "rms" are the difference between the two readings of the sum the site forms, over the rows it reads
