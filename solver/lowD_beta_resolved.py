@@ -17,7 +17,7 @@ mcheck: y, |F_1| and Delta at two M of one D, as differences from the finer solv
 table: one row per D. The walk's stretched state where there is one, else f1_beta_lowD.csv's row, else the uniform state
 the Delta tables cite (STATES.csv: grid, path, record; every record must say converged). y_err estimates the row's M
 error in y, by y_err_how:
-    stretched   the largest |y(320) - y(384)| of the checks at W56, W66, W102 (both node sets) and W126
+    stretched   the largest |y(320) - y(384)| of the checks at W56, W66, W102 (both node sets), W126 and W150
     M 512       the largest |y(384) - y(512)| on D 3.04315-3.0475
     M 384       e^(-64 beta) times E(D), with E the envelope toward low D of |y(320) - y(384)|, linear in ln E between
                 the measured D. Where a finer solve gives the M 384 error itself the ratio of the two is in mcheck's CSV
@@ -107,7 +107,11 @@ PAIRS += [
     ("stretched, stage 4 nodes", 256, _W + "stage4/mcheck126/m256s4_D3.006969_M256.npz",
      _W + "stage4/mcheck126/m384s4_D3.006969_M384.npz"),
     ("stretched, stage 4 nodes", 320, _W + "stage4/walk/w126s4_D3.006969_M320.npz",
-     _W + "stage4/mcheck126/m384s4_D3.006969_M384.npz")]
+     _W + "stage4/mcheck126/m384s4_D3.006969_M384.npz"),
+    ("stretched, stage 5 nodes", 256, _W + "stage5/mcheck150/m256s5_D3.006219_M256.npz",
+     _W + "stage5/mcheck150/m384s5_D3.006219_M384.npz"),
+    ("stretched, stage 5 nodes", 320, _W + "stage5/walk/w150s5_D3.006219_M320.npz",
+     _W + "stage5/mcheck150/m384s5_D3.006219_M384.npz")]
 
 
 def read(path, mutate=None):

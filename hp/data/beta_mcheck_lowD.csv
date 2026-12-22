@@ -1,4 +1,6 @@
 D,case,M,M_ref,dy,dF1_rel,dDelta,beta_ref,state,ref_state
+3.00621875,"stretched, stage 5 nodes",256,384,-3.481e-05,-8.010e-08,-9.563e-09,0.013005,I1302-dh610/stage5/mcheck150/m256s5_D3.006219_M256.npz,I1302-dh610/stage5/mcheck150/m384s5_D3.006219_M384.npz
+3.00621875,"stretched, stage 5 nodes",320,384,2.345e-06,-2.465e-09,-1.730e-10,0.013005,I1302-dh610/stage5/walk/w150s5_D3.006219_M320.npz,I1302-dh610/stage5/mcheck150/m384s5_D3.006219_M384.npz
 3.00696875,"stretched, stage 4 nodes",256,384,4.985e-05,-3.336e-08,-8.286e-10,0.013773,I1302-dh610/stage4/mcheck126/m256s4_D3.006969_M256.npz,I1302-dh610/stage4/mcheck126/m384s4_D3.006969_M384.npz
 3.00696875,"stretched, stage 4 nodes",320,384,-5.860e-07,-7.858e-10,-5.600e-11,0.013773,I1302-dh610/stage4/walk/w126s4_D3.006969_M320.npz,I1302-dh610/stage4/mcheck126/m384s4_D3.006969_M384.npz
 3.00771875,"stretched, stage 3 against stage 4 nodes",384,384,-5.252e-10,-1.727e-11,7.681e-12,0.014499,I1302-dh610/stage3/mcheck/m384w102_D3.007719_M384.npz,I1302-mm5/s4mcheck/m384s4_D3.007719_M384.npz
