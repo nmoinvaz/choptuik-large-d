@@ -270,7 +270,8 @@ spread), of p₁ −1.030, −1.045, −1.059. At D 250, M 32, it is −1.43 (m_
 10⁻¹⁶ needs k ≈ 36 (18 odd harmonics) and 10⁻⁶⁴ k ≈ 143, more than M 48 holds (2M − 1 = 95).
 
 **Caveats.** The count is for the pinned system. The full system's harmonics add near-null directions e^{−4.2k} small;
-the two-series join's conditioning is not measured (FACTORED_FORM_S §9); the horizon element for D < 280 needs the band.
+the two-series join's conditioning is measured at M 3 to 8 (step 1's result below); the horizon element for D < 280
+needs the band.
 
 **Route.** One route within reach, in two steps, and one that is not.
 
@@ -280,6 +281,10 @@ recurrence in float64 and needs an mpmath port), Newton from the stored state's 
 two days of coding, minutes to run. **Stop rule:** stop if Newton from the state (low harmonics, higher ones held at the
 state's values) does not return Δ to 10⁻¹² of the state's at M = 8, or if σ_min at M = 8 is below 10⁻⁴⁰ (then κ outruns
 256 bits plus the margin and the route has no finite part to certify).
+
+**Result: the stop rule fired** (numerical evidence, FACTORED_FORM_S.md section 11). With A₀ alone J has rank 2M + 1 of
+3M + 1 at M = 3, 4, 5 and 8, and Δ's direction lies in its null space, so this join has no finite part to certify. With
+the horizon band E¹A₁ (D 300, M 3) J is regular, σ_min 1.6×10⁻⁵, so step 2 needs a join that keeps the band.
 
 *Step 2: the radii polynomial at that M, in arb, conditional on M3 and M4.* Form J by dual numbers in arb at 512 bits,
 its approximate inverse A (dense, 25 × 25 at 512 bits is 80 kB), Y, Z₁ and Z₂ from Lemma 4 for the slaving part and from
