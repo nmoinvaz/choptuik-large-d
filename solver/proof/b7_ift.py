@@ -21,7 +21,10 @@ Then (real p):
 Derivatives: DQ by the product rule, with |D l~| <= sup_{X_C} |l~| / r_P (Cauchy, r_P the polydisc radius of X_C
 around X) and |D R~| <= eps_L / 1e-6, |D E~| <= C_E / (n 1e-6) (Cauchy on B5(1)'s box, b5_jump.py).
 
-    python3 b7_ift.py [--adj=b7_adjoint.json] [--jump=b5_jump_d0_1e6.json] [--json=b7_ift.json]
+    python3 b7_ift.py [--adj=b7_adjoint.json] [--label=b5_label.json] [--jump=b5_jump_d0_1e6.json] [--json=b7_ift.json]
+    python3 b7_ift.py --jump=b5_jump_flow.json --ce_deriv=b5_jump_d0_1e7.json
+                                      the value |E~| <= C_E/n from the first file (the exact-flow bound, valid on X), the
+                                      derivative |dE~| <= C_E'/(n 1e-6) by Cauchy from the second (the majorant, valid on B5(1)'s box)
     python3 b7_ift.py --mutate=JD    Theorem A's centre value J_D(x^) shifted by 5e-11 (a wrong input: the zero of J_D
                                       then leaves X): no n may pass
 """
@@ -72,7 +75,7 @@ def ell_bound(adj, lab_rep, ustar):
     rowD = acb_mat([[chiD[0], chiD[1]]])
     l0 = rowS * Ci * V * upl * acb(u * ef)                # 1 x 2
     # remainder (lemma L bounds, A <= |S~| e^I):
-    lab = json.load(open(os.path.join(HERE, "b5_label.json")))
+    lab = json.load(open(os.path.join(HERE, OPTS.get("label", "b5_label.json"))))
     I = arb(lab["int_g"])
     mu_lo = arb(lab["mu_lo"]) - arb("1e-12")          # u^(mu + c) decreases with mu (u < 1): inflate downward
     kP, kC = arb(lab["coef_sup"]["kP"]), arb(lab["coef_sup"]["kC"])
@@ -154,7 +157,7 @@ def main():
     adj = json.load(open(os.path.join(HERE, adj_path)))
     box = json.load(open(os.path.join(HERE, adj["box"])))
     jump = json.load(open(os.path.join(HERE, OPTS.get("jump", "b5_jump_d0_1e6.json"))))
-    lab = json.load(open(os.path.join(HERE, "b5_label.json")))
+    lab = json.load(open(os.path.join(HERE, OPTS.get("label", "b5_label.json"))))
     out, rp = LB.run(ZL=lab["ZL"], Zf=lab["Zf"], ncell=lab["ncell"], verbose=False)
     if abs(out["epsL"] - lab["epsL"]) > 1e-12:
         print("lemma L rerun differs from b5_label.json")
@@ -173,6 +176,7 @@ def main():
     epsL = arb(jump["epsL"])
     Vn, Vin = arb(lab["V_norm"]), arb(lab["Vinv_norm"])
     CE = arb(jump["CE"])
+    CEd = arb(json.load(open(os.path.join(HERE, OPTS["ce_deriv"])))["CE"]) if "ce_deriv" in OPTS else CE   # C_E of the derivative bound
     rC = arb(jump["cauchy"])
     L = eb["lnorm"]
     dL = L / rP
@@ -190,7 +194,7 @@ def main():
     for L10 in range(7400, 11001, 25):
         lnn = arb(L10) / 100
         En = CE * la.exp(-lnn)
-        dEn = En / rC
+        dEn = CEd * la.exp(-lnn) / rC
         Qb = L * En / (1 - epsL)
         dQ = dL * En / (1 - epsL) + L * (epsL / rC * En / (1 - epsL) ** 2 + dEn / (1 - epsL))
         Fhat = [JD.real + arb(0, Qb.upper()), JD.imag + arb(0, Qb.upper())]
@@ -224,6 +228,8 @@ def main():
           + (f"   [MUTATION {MUT}]" if MUT else ""))
     res = dict(ln_n0=first, C7=C7, lnC7=la.flog(C7), lnorm=float(L.upper()), dl=float(dL.upper()),
                invJ=float(inm), minbd=float(mbd), rows=rows, adj=adj_path, jump=OPTS.get("jump", "b5_jump_d0_1e6.json"))
+    if "ce_deriv" in OPTS:
+        res["ce_deriv"] = OPTS["ce_deriv"]
     if "json" in OPTS:
         with open(os.path.join(HERE, OPTS["json"]), "w") as fh:
             json.dump(res, fh, indent=1)

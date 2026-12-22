@@ -18,6 +18,9 @@ the polydisc of radius 1e-6 gives |d_j E~| <= C_E/(n 1e-6) and ||d_j R~|| <= eps
 
     python3 b5_jump.py [--label=b5_label.json] [--ustar=0.0081] [--h8log=b8m_h8_K4_L73.89.log] [--json=out.json]
         --h8log: the (H8) record to use, e.g. b8m_h8_K4_L73.89_d0_1e6.log (B8 with the normalization offset d0 = 1e6)
+        --b5=f.json: B5(1)'s certificate to use (default b5_bounds_k0.3_Z0.0085.json), for a u* with another outer radius Z
+        --flow=f.json: replace the majorant's x_Phi by the bound of b5_flow.py (the exact-flow form of B5(1), B_chain.md 16), whose
+                       theorem has the same shape, |W_Phi,mu(u*)| <= x_Phi,mu u*/n; --ustar must be the u* of that file
     python3 b5_jump.py --mutate=sum     drops the forcing term from the superposition: the consistency check against
                                          the directly certified super-solution for delta_ref must then FAIL
 """
@@ -59,7 +62,7 @@ def superpose(ss, delta):
 
 
 def main():
-    with open(os.path.join(HERE, "b5_bounds_k0.3_Z0.0085.json")) as fh:
+    with open(os.path.join(HERE, OPTS.get("b5", "b5_bounds_k0.3_Z0.0085.json"))) as fh:
         b5 = json.load(fh)[0]
     ss = b5["supersolution"]
     if not all(ss[t]["ok"] for t in ("forcing", "unit_P", "unit_F", "unit_C", "unit_v", "data")) or not b5["ok"]:
@@ -74,6 +77,12 @@ def main():
     ok_ref = all(delta[b] <= b5["delta_ref"][b] for b in "PFCv")
     x = superpose(ss, delta)
     xF = {m: x[f"F{m:+d}"] for m in (-1, 1)}
+    if "flow" in OPTS:
+        fl = json.load(open(os.path.join(HERE, OPTS["flow"])))
+        if not (fl.get("ok") and abs(fl["ustar"] - float(OPTS.get("ustar", "0.0081"))) < 1e-12):
+            print("the flow file is not a passing b5_flow.py record for this u*")
+            return 1
+        xF = {-1: arb(fl["xPhi"][0]) * (1 + INFL), 1: arb(fl["xPhi"][1]) * (1 + INFL)}
     # lemma L
     lab_path = os.path.join(HERE, OPTS.get("label", "b5_label.json"))
     with open(lab_path) as fh:
@@ -109,6 +118,8 @@ def main():
     out = dict(h8log=OPTS.get("h8log", "b8m_h8_K4_L73.89.log"), ustar=float(ustar.mid()), Zc=float(Zc.lower()), delta=delta, xPhi=[float(xF[-1].upper()), float(xF[1].upper())],
                epsL=float(epsL.upper()), Vinv=float(Vinv.upper()), mu_hi=float(mu_hi.upper()), CE=float(CE.upper()),
                lnCE=float(lnCE.upper()), cauchy=1e-6, ok=bool(ok))
+    if "flow" in OPTS:
+        out["flow"] = OPTS["flow"]
     if "json" in OPTS:
         with open(os.path.join(HERE, OPTS["json"]), "w") as fh:
             json.dump(out, fh, indent=1)
