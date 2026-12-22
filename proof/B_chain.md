@@ -25,6 +25,7 @@ Contents
 - [13. Lemma LC: the solution up to the light cone in the light-cone gauge (certified)](#13-lemma-lc-the-solution-up-to-the-light-cone-in-the-light-cone-gauge-certified)
 - [14. Lemma J: the outer jump is determined by its label (certified)](#14-lemma-j-the-outer-jump-is-determined-by-its-label-certified)
 - [15. Theorem B(1) (certified, assuming Braaksma's theorem)](#15-theorem-b1-certified-assuming-braaksmas-theorem)
+- [16. The exact-flow form of B5(1) at M = 1 (#366)](#16-the-exact-flow-form-of-b51-at-m--1-366)
 
 ## 0. Summary
 
@@ -1041,3 +1042,104 @@ $`\lvert p_n - p_*\rvert_\infty \le e^{67.84}/n`$, where p* is Theorem A(M = 1)'
 
 Uniqueness holds among light-cone-gauge solutions in the class 𝒦_h, a neighbourhood of the formal series. That is the
 sense of "the" centre-regular solution in the light-cone gauge.
+
+## 16. The exact-flow form of B5(1) at M = 1 (#366)
+
+*Scripts: `solver/proof/b5_flow.py` (new); new options `--flow --b5` of `b5_jump.py`, `--ce_deriv --label` of
+`b7_ift.py` and `--xil` of `b7_adjoint.py`, which leave the stored commands' output as it was. No statement of §§8 and
+15 changes (Theorem B(1) there still reads e^{89.75}); this is a second certified chain, for the review.*
+
+### 16.1 Verdict
+
+- **Certified** (python-flint; assumptions in 16.2): for every n ≥ e^{84.75}, exactly one p_n in X has L_{u*}(Ψ_out) =
+  0, within e^{62.82}/n of p* (was e^{89.75} and e^{67.84}), at **u\* = 0.00850084** (ξ = 0.0922, Z = Z_B = 0.0089). The
+  new link is the flow: |W_{Φ,μ}(u*)| ≤ x_{Φ,μ}u*/n with Σ_μ x_{Φ,μ} = **9579.6**, where the majorant gives 304 484
+  (÷31.8) and the double-precision flow of B3_scope.md 13 gives 5003.5 (the certified bound is ×1.9 above it, the loss
+  of the panel recursion). C_E = e^{71.86}; the majorant at this u* would be e^{75.32} (e^{76.94} at 0.0081).
+- At the old u* = 0.0081 the flow alone gives n₀ = e^{87.50} (C_E = e^{74.79}); the other 2.75 come from moving u* to
+  the edge of what B5(1)'s majorant can still support as the crude ball: Λ = 0.966, 0.9969, 1.012 at Z = 0.0085, 0.0089,
+  0.0091.
+- **Not further:** u* ≤ 0.0086 while the crude ball is the majorant's (Λ < 1 up to Z ≈ 0.0090), u* ≤ 0.0091 from Lemma
+  LC (16.4). With a continuity argument in place of the crude ball (not written): ln n₀ ≈ 80.9 at 0.0091 (*conjecture*).
+- Status: *certified*, conditional on Braaksma's theorem and **R** (16.2). The new code is reviewed by nobody; n0_flow
+  is a check that shares the model equations.
+
+### 16.2 What is proved
+
+**Theorem F.** Let n ≥ e^{L₀} (L₀ = 85 at u* = 0.0081, 84 at 0.00850084), p in K_f (half-width 1.2×10⁻⁹ round x̂,
+containing X), z₀ = 0.002, α = π/2 + 0.3, γ the ray arg z = α from |z| = z₀ to u* and then the arc |z| = u* down to arg
+z = 0, W = Y⁺_out − Z⁺_in. Assume (H8) with the δ of the record `b8m_h8_K4_L73.89_d0_1e7_zb0.0089.json`. Then n|W| ≤ x
+on γ, x the vector of `b5_flow_u0.0085.json`.
+
+*Proof.* (1) On γ ⊂ 𝒲⁺, W′ = F_ε(Y_in + W) − F_0(Y_in) exactly: [F_0(Y_in + W) − F_0(Y_in)] + eps-parts + εf, f the
+residual of Lemma 3. (2) B5(1) at Z (certified) gives the crude ball |W_j| ≤ x^c_j m_j/n, R_Φ, R_C, T_F and ℓ. The
+forcing has them as B5(1)'s matrix L does: Φ rows (R_Φ + Σℓx^c)/|z|; C rows R_C + ε₀(10 + 1)Σx^c + ½|C|x^c_ϑ (x^c_ϑ from
+the b-mode bound). Nothing is dropped: the eps-parts move the sum by 2×10⁻¹³ (`--mutate=noeps`). (3) *The bootstrap ball
+and the second derivative.* The first bracket is (∫DF_0(Y_in + tW)dt)W. DF_0 is taken at Y_N, the formal series, in
+exact series arithmetic; the difference to DF_0 at Y_in + tW (the tube η of lemma S and the ball x^cε) is bounded by
+Cauchy's estimate on a polydisc of radius r_Y = 0.2, with the sup over the polydisc and a disc of the path variable
+(which also bounds the tail of the series): ≤ 9×10⁻¹⁰ per entry. (4) On a panel (ray: 16 in U = 1/|z|; arc: 0.15 rad)
+the flow X′ = X(aE_Φ + B), a = (dz/ds)/(2z²) exact, is a Taylor series with tail e^{∫‖A_m‖σ^m}; |W(z_end)| ≤
+|T||W(z_start)| + ∫|X|Fb|ds|, T = X(h). (5) Induct from z₀, where |W| ≤ x′m/n by **R**: Lemma B5(1) at the outer radius
+Z′ = z₀ (`b5_bounds.py --Z=0.002 --n0exp=L₀ --rhoW=1e6`, superposed for δ). R holds because B5(1)'s proof uses Z_n only
+through the shape of 𝒲⁺, closed under the backward moves for every outer radius ≥ r_n. ∎
+
+The flow holds on K_f ⊇ X only, so B7 takes the value |Ẽ| ≤ C_E/n from it and the derivative from the majorant (Cauchy
+on B5(1)'s box, as before): `--ce_deriv`. Both readings give the same n₀.
+
+### 16.3 Checks and controls (`b5_flow.py`, at u* = 0.0081 and 0.0085; exit codes)
+
+| check | 0.0081 | 0.0085 | bar |
+|---|---|---|---|
+| x ≥ n0_flow's value (`--cert`) | 9348.8 vs 5082.5 | 9579.6 vs 5003.5 | ≥ 0.995 × |
+| x ≥ actual \|Z₁\| at the 37 panel ends (7 components) | min 1.16 | 1.17 | ≥ 1 − 10⁻⁴ |
+| forcing density ≥ \|f_true\|\|dz/ds\| at the midpoints | min 2.15 | 2.26 | ≥ 1 − 10⁻³ |
+| sup Mc of \|B\| ≥ B at 12 points of the disc, state moved 0.9 r_Y | max 0.775 | 0.773 | ≤ 1 |
+
+Controls at 0.0081: `fastsign` exit 1 (x = 3×10⁶⁶); `noC` (C-row forcing dropped) exit 1 (density 0 against the true
+one); `droppanel` exit 1 (a hole in γ); `q10` (Mc, the second derivative, /10) exit 1 (ratio 7.75); `noeps` exit 0 by
+design. B7 `--mutate=JD` and B5(2) `--mutate=sum` are caught at 0.0085.
+
+### 16.4 The chain at u\* = 0.00850084 (every step with its record; all exit 0)
+
+| link | rerun | result |
+|---|---|---|
+| B8 and (H8), κ₁ = 0.6282493 (ρ_max = 0.0089), d₀ = 10⁷ | `b8m_scan.py`, `b8m_h8.py` | closes, ratios ≤ 0.990; δ = (8.2×10⁻⁵, 145.55, 3.231, 6.463) ≤ δ_ref |
+| B5(1), Z = 0.0089 | `b5_bounds.py --kappa1=0.6282493` | Λ = 0.9969, x_Φ(δ_ref) = 3.4×10⁵; R_Φ, R_C, T_F = 97.1, 3.44, 4.22 |
+| Lemma LC, J at Z_B = 0.0089 | `hj_probe.py route2 73.89 --zb=0.0089` | closes (0.990), θ = 0.7870, d₀ = 3.59×10⁶ n⁻⁵; Lemma J θ = 0.1878 |
+| Lemma L | `b5_label.py --ZL=0.00850084` | ε_L = 0.373 (0.353) |
+| Lemma P | `b7_adjoint.py adjoint --xil=0.0922` | χ entries ~10²² |
+| the flow, B5(2), B7 | `b5_flow.py`, `b5_jump.py --flow`, `b7_ift.py` | 9579.6, C_E = e^{71.86}, n₀ = e^{84.75}, C₇ = e^{62.82} |
+
+Missing for u\* up to 0.0091: the crude ball without the majorant (continuity along γ); Lemma LC and J at Z_B up to
+0.0095 (they close to 0.0095 at ln 45 and fail at 0.0101; at 0.0098 and ln 80 a singular matrix); the lemma S
+disc ends at 0.00914 (κ = 0.3, r_p = 0.14), so u* ≤ 0.0087; ε_L = 0.404 at 0.0091 (B7 needs ‖V‖‖V⁻¹‖ε_L < 1, so u* ≤
+0.0115).
+
+### 16.5 What stops u\* and what it would give
+
+Double-precision flow (`data/n0_flow*.csv`, sampled forcing): Σx_Φ/u* = 2689, 2666, 2653 at 0.0081, 0.0087, 0.0091.
+`python3 b5_flow.py estimate` moves the certified n₀ by the terms that change with u* (1/(2u*), (1 − μ₊) ln u*, the
+flow sum, −ln(1 − R); adjoint, J(X), B8 held): **83.4 at 0.0087, 80.9 at 0.0091** (*conjecture*; here 84.75 at 0.0085).
+
+### 16.6 Found on the way (reported, not fixed)
+
+- B3_scope.md 10.6 and `n0_levers.py` use ‖R‖ = r; B7 certifies with ‖V‖‖V⁻¹‖ε_L (1.09 at 0.0125): the M = 1 rows from
+  0.0125 to 0.04 (60.5 to 32.3) have no B7 test.
+- Panels of interval matrices do not certify: the radius of a signed product of 7 × 7 interval matrices grows like
+  e^{∫|A|} with the number of panels, so finer panels gave a worse bound (the first version). Exact Taylor series for B
+  and ∫|A| ≤ 20 per panel avoid it. The arc step 0.15 is not the best: 0.2 rad gives 7799.8 at u* = 0.0081
+  (`data/b5_flow.csv`, r_Y = 0.05, ∫|A| ≤ 26), which would lower C_E by 0.18; larger steps lose the bound to the radius.
+
+### 16.7 Reproduce
+
+From `solver/proof`; the 0.0081 chain is the same with the stored B5(1), `b5_label.json` and `b7_adjoint.json`:
+
+```
+python3 b5_flow.py --L0=84 --dU=16 --dth=0.15 --pp=640 --L=80 --rcf=1.5 --rY=0.2 --ustar=0.00850084 --b5=b5_bounds_k0.3_Z0.0089.json \
+   --h8log=b8m_h8_K4_L73.89_d0_1e7_zb0.0089.json --flowcsv=data/n0_flow_u0.0085.csv --json=b5_flow_u0.0085.json --csv=data/b5_flow.csv
+python3 b5_jump.py --b5=b5_bounds_k0.3_Z0.0089.json --label=b5_label_u0.0085.json --ustar=0.00850084 \
+   --h8log=b8m_h8_K4_L73.89_d0_1e7_zb0.0089.json --flow=b5_flow_u0.0085.json --json=b5_jump_flow_u0.0085.json
+python3 b7_ift.py --adj=b7_adjoint_u0.0085.json --label=b5_label_u0.0085.json --jump=b5_jump_flow_u0.0085.json \
+   --ce_deriv=b5_jump_u0.0085.json --json=b7_ift_flow_u0.0085.json
+```
