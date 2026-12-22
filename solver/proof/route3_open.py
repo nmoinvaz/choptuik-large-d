@@ -46,6 +46,7 @@ MODES
     --truth F        item 4: the actual sums and maxima of every part, nu = 3..13, J = 800, in the unit of (H2')
     --verdict F      item 5: the table of the parts, bounds, truths and per-step factors against 4.36
     --planted        the readers (per-step factor, slope) on synthetic data with known answers
+    --all F          --bound, --head, --truth and --verdict on one analysis of F
 
 RULES (written before any run)
  1. Identity (gating).  For every odd nu = 3..11 and 2 <= j <= 200: |Delta R_j(dump) - [A + rest + list]| <= 10^-30 |Delta R_j(dump)|.
@@ -69,8 +70,9 @@ RULES (written before any run)
     section 10.11's L2e, which is a hypothesis).  Rule 12 below adds H_L.  A bound below the truth is a defect (gating).
  6. Small numbers (printed, directions named): nu = 3, 5 and j = 1, 5, 10: exact |near|, |dem|, |rest| against their bounds.
  7. Planted: synthetic parts with a known C_2(nu) fixed / growing like 5^(nu/2) / falling; the reader must give bounded / growing / falling.
- 8. Controls (each exits 1): the identity mutations of the list above; --mutate=Esmall (eps/3: rule 3 fires), --mutate=dsmall (d/3),
-    --mutate=varsmall (varsigma/20: N4 fires), --mutate=plant (3 x the bound added to the exact list at five j), --planted --mutate=nonu.
+ 8. Controls (each exits 1): the identity mutations of the list above; --mutate=eps_small (eps/3: rule 3 fires), d_small (d/3), var_small
+    (varsigma/20: N4 fires), plant (3 x the bound added to the exact list at five j), hsmall (the head bounds / 100: rule 5 fires),
+    --planted --mutate=nonu (the reader forgets the 1/nu of the unit).
  9. Every number quoted comes from this script's output; times from `date -u`; the dump of the run is written to ~/out361g.
  10. Status words as in AGENTS.md.  Directions of every inequality are named in section 10.12 and tested in --lemmas.
 ADDED AFTER THE FIRST LOOK AT THE TABLES (the identity, the gates and the first --bound, --head, --verdict runs had been read; none of these changes a gate)
@@ -536,7 +538,8 @@ def fmt(v):
     return f"{v:.4g}"
 
 
-def read_steps(name, cs, nus=(7, 9, 11, 13), late=None):
+def read_steps(name, cs, nus=None, late=None):
+    nus = sorted(n for n in cs if n >= 7) if nus is None else nus
     f = steps(cs, nus)
     good = all(v <= STEP_BAR for v in f.values())
     return good, f"{name}: " + ", ".join(f"{n}: {fmt(v)}" for n, v in f.items()) + f"; slope s = {slope(cs):.3f} (e^(2s) = {math.exp(2 * slope(cs)):.4g} per step); {'passes' if good else 'FAILS'} 4.36"
@@ -622,7 +625,7 @@ def head_mode(path, C=None, R=None):
     print("\nThe tuned head identity (exact): sum_{j<J} Delta R_j / K = R_J / K - R_0 / K, with R_0 / K = x_{nu,0} + sum_m E_{nu-m} x_{m,0}; tuning makes R_J tiny")
     print("| ν | abs(R_0 / K) | abs(R_J / K) | abs(x_{ν,0}) | abs(sum E x_{m,0}) | abs(x_{ν,0}) / Xbar_{ν−2} | abs(sum E x_{m,0}) / Xbar_{ν−2} |\n|---|---|---|---|---|---|---|")
     for nu, c in C.items():
-        print(f"| {nu} | {fmt(c['R0'])} | {fmt(c['RJ'])} | {fmt(c['x0'])} | {fmt(c['Edem'])} | {fmt(c['x0'] / c['Xpeak'])} | {fmt(c['Edem'] / c['Xpeak'])} |")
+        print(f"| {nu} | {fmt(c['R0'])} | {fmt(c['RJ'])} | {fmt(c['x0'])} | {fmt(c['Edem'])} | {c['x0'] / c['Xpeak']:.7f} | {fmt(c['Edem'] / c['Xpeak'])} |")
     return ok
 
 
@@ -648,7 +651,7 @@ def parts_table(C):
     def row(name, bkey, tkey, bfun=None, tfun=None):
         cb = {nu: (bfun(C[nu]) if bfun else C[nu][bkey]) for nu in nus}
         ct = {nu: (tfun(C[nu]) if tfun else C[nu][tkey]) for nu in nus}
-        return {"part": name, "bound": cb, "truth": ct, "sb": steps(cb, (5, 7, 9, 11, 13)), "st": steps(ct, (5, 7, 9, 11, 13))}
+        return {"part": name, "bound": cb, "truth": ct, "sb": steps(cb, tuple(range(5, nus[-1] + 1, 2))), "st": steps(ct, tuple(range(5, nus[-1] + 1, 2)))}
     rows.append(row("1/j part A_j (j >= j0)", None, None, lambda c: 0.0, lambda c: max(c["c_A"], 1e-300)))
     rows.append(row("rest, B9 (L0)", "c_L0", "c_rest_t"))
     rows.append(row("rest, ladder L2e", "c_L2e", "c_rest_t"))
@@ -673,13 +676,15 @@ def verdict_mode(path, C=None, R=None):
     rows = parts_table(C)
     ok = True
     print("\nItem 5. Each part of C_2(nu) in the unit of (H2'): U = nu Xbar_{nu-2}; pointwise parts are max over j >= j0 of j^2 abs(P_j) / U, heads and whole sums are sums / U.")
-    print("Per-step factors c(nu)/c(nu-2) against 4.36 = e^(2 x 0.736). ν = 5 steps from ν = 3 (no tuned input) are printed, the gate is ν = 7..13.")
-    print("| part | ν = 5 | 7 | 9 | 11 | 13 | factors of the bound, ν = 5 / 7 / 9 / 11 / 13 | factors of the truth | bound passes | truth passes |\n|---|---|---|---|---|---|---|---|---|---|")
+    print("Per-step factors c(nu)/c(nu-2) against 4.36 = e^(2 x 0.736). ν = 5 steps from ν = 3 (no tuned input) are printed; the pass columns read ν >= 7.")
+    cols = [n for n in sorted(C) if n >= 5]
+    print("| part | " + " | ".join(f"ν = {n}" for n in cols) + " | factors of the bound, ν = " + " / ".join(map(str, cols)) + " | factors of the truth | bound passes | truth passes |")
+    print("|---|" + "---|" * (len(cols) + 4))
     for r in rows:
         bp = all(v <= STEP_BAR for n, v in r["sb"].items() if n >= 7)
         tp = all(v <= STEP_BAR for n, v in r["st"].items() if n >= 7) or r["part"].startswith("1/j")
-        f = lambda d: " / ".join(f"{d[n]:.3g}" if n in d else "—" for n in (5, 7, 9, 11, 13))
-        print(f"| {r['part']} | " + " | ".join(f"{r['bound'][n]:.3g} \\| {r['truth'][n]:.3g}" for n in (5, 7, 9, 11, 13)) + f" | {f(r['sb'])} | {f(r['st'])} | {'yes' if bp else 'NO'} | {'yes' if tp else 'NO'} |")
+        f = lambda d: " / ".join(f"{d[n]:.3g}" if n in d else "—" for n in cols)
+        print(f"| {r['part']} | " + " | ".join(f"{r['bound'][n]:.3g} \\| {r['truth'][n]:.3g}" for n in cols) + f" | {f(r['sb'])} | {f(r['st'])} | {'yes' if bp else 'NO'} | {'yes' if tp else 'NO'} |")
     with open(os.path.expanduser("~/out361g/verdict.json"), "w") as fh:
         json.dump([{k: ({str(n): v for n, v in x.items()} if isinstance(x, dict) else x) for k, x in r.items()} for r in rows], fh)
     # the induction numbers of the conjecture
@@ -711,12 +716,28 @@ def lemmas(path):
             idn = RL.fl(tab.dR[nu][j - 2] - (O.near(j) + O.dem(j) + rest[j])) if j >= 2 else None
             ok &= good
             print(f"| {nu} | {j} | {rho[j]:.4g} | {rho[j + 1]:.4g} | {nr:.4g} | {hx['near']:.4g} | {he['near']:.4g} | {dm:.4g} | {hx['dem']:.4g} | {he['dem']:.4g} | {rs:.4g} | {hx['rest']:.4g} | {he['rest']:.4g} | {'n/a (j = 1 is not in the dump)' if idn is None else format(idn, '.1e')}{'' if good else ' VIOLATION'} |")
-    print("\nThe end pieces at j = j0 = 10 (the first j of the range), nu = 3, 5: exact abs(term), and the bound of rule 3 with eps, d of that nu")
+    print("\nThe end pieces at j = j0 = 10 (the first j of the range), nu = 3, 5: exact abs(term) <= bound of rule 3 (L5), with eps, d measured for l >= j0 - 1 and varsigma of B8s")
+    print("| ν | term | exact | bound | exact <= bound |\n|---|---|---|---|---|")
+    J = tab.J
+    vs = {m: float(R["vs"][m]) for m in R["vs"]}
     for nu in (3, 5):
         O = Order(tab, nu)
-        ls = O.listsum(10)
-        print(f"  nu = {nu}, j = 10: " + ", ".join(f"|{n}| = {RL.fl(v):.4g}" for n, v in ls.items()) + f"; |sum| = {RL.fl(sum(ls.values(), acb(0))):.4g}")
-
+        j0 = 10
+        eps, dd = {}, {}
+        for k in O.ks:
+            m = nu - k
+            eps[m] = max((l + 1) * RL.fl(O.u(m, l) - O.q[m]) for l in range(j0 - 1, J + 1))
+            dd[m] = max((l + 1) * (l + 2) * RL.fl(O.u(m, l + 1) - O.u(m, l)) for l in range(j0 - 1, J))
+        rbar = abs(cx(O.rho(j0)))
+        bp = O.bound_pieces(j0, rbar, eps, dd, vs)
+        ls = O.listsum(j0)
+        exv = {"N1M1": RL.fl(ls["N1"] + ls["M1"]), **{n: RL.fl(ls[n]) for n in ("N2", "N3", "N4", "M2", "M3")}}
+        for n in ("N1M1", "N2", "N3", "N4", "M2", "M3"):
+            good = exv[n] <= bp[n] * (1 + 1e-9) + 1e-30 * exv["N1M1"]
+            ok &= good
+            print(f"| {nu} | {n} | {exv[n]:.4g} | {bp[n]:.4g} | {'yes' if good else 'VIOLATION'} |")
+        tot = RL.fl(sum(ls.values(), acb(0)))
+        print(f"| {nu} | sum | {tot:.4g} | {sum(bp.values()):.4g} | {'yes' if tot <= sum(bp.values()) * (1 + 1e-9) + 1e-30 * exv['N1M1'] else 'VIOLATION'} |")
     print("\nProposition D (envelopes of the inputs from the increments below, 10.12.4): for odd m = 3..11, with B_m = max over i >= j0(m) of i^2 abs(ΔR^{(m)}_i/K) / abs(ρ^{(m)}_i) (measured),")
     print("  eps_m <= sum_m' abs(E_{m-m'}) eps_m' + B_m (j0+1)/(j0-1)  and  d_m <= sum_m' abs(E_{m-m'}) d_m' + B_m sup_l (l+1)(l+2) [abs(a^m_l/a^1_l)/l^2 + abs(a^m_l/a^1_l - 1)/(l-1)],  l >= j0(m); eps, d measured for l >= j0(m) below J")
     print("| m | j0(m) | B_m | eps_m (measured) | bound | d_m (measured) | bound |\n|---|---|---|---|---|---|---|")
@@ -738,6 +759,19 @@ def lemmas(path):
         good = epsd[m] <= be * (1 + 1e-9) and dd_[m] <= bd_ * (1 + 1e-9)
         ok &= good
         print(f"| {m} | {j0} | {Bm:.4g} | {epsd[m]:.4g} | {be:.4g} | {dd_[m]:.4g} | {bd_:.4g}{'' if good else ' VIOLATION'} |")
+
+    print("\nThe forward recursion of the tuned table, x_{nu,j+1} = a^nu_j x_{nu,j} - b_j with b_j = -T_{j+1}(near_j + rest_j) (B7's proof; no de-mixing in it): relative defect abs(x_{j+1} - a x_j + b_j)/abs(x_{j+1})")
+    print("| ν | j = 0 | 1 | 2 | 5 | 10 | abs(a^ν_0), abs(a^ν_1) |\n|---|---|---|---|---|---|---|")
+    for nu in (3, 5, 7, 9):
+        O = Order(tab, nu)
+        rest = O.rest_all()
+        row = []
+        for j in (0, 1, 2, 5, 10):
+            bj = -O.Tn[j + 1] * (O.near(j) + rest[j])
+            d = tab.x[nu][j + 1] - O.a(nu, j) * tab.x[nu][j] + bj
+            row.append(RL.fl(d) / RL.fl(tab.x[nu][j + 1]))
+        ok &= max(row) <= 1e-30
+        print(f"| {nu} | " + " | ".join(f"{v:.2e}" for v in row) + f" | {RL.fl(O.a(nu, 0)):.4g}, {RL.fl(O.a(nu, 1)):.4g} |")
     print("\nThe tuning identity Σ_{j<J} ΔR_j/K + R_0/K = R_J/K (telescoping, exact), nu = 3, 5:")
     for nu in (3, 5):
         O = Order(tab, nu)
