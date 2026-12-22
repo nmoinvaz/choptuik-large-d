@@ -222,6 +222,33 @@ def sens(R, K, d, every=8, sectors=None):
             print(f"m {m} x {x[m]:.3f} rho {q['rho']:.1e} kappa {k:.2e} kappa*rho {k * q['rho']:.1e} spread/|S| {sp / abs(S0):.1e} |G| {G[m]:.2f}", flush=True)
 
 
+def compare(R, dA, KA, jA, dB, KB, jB):
+    """sector jA of the run (dA, KA) against sector jB of the run (dB, KB): F_+-3 and S_1 at the arc points they share (a second
+    path, or the same one at another step, to the same points of the circle)"""
+    c = lambda z: complex(*z)
+    fn = lambda d, K, j: os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
+    arcs = lambda d, K, j: [q for q in read_records(fn(d, K, j)) if q["stage"].startswith("arc") and q["t"] > 1 - 1e-9]
+    ptsA, ptsB = arcs(dA, KA, jA), arcs(dB, KB, jB)
+    rows = []
+    for a in ptsA:
+        b = min(ptsB, key=lambda q: abs(c(q["x"]) - c(a["x"])))
+        if abs(c(b["x"]) - c(a["x"])) < 1e-9 * R:
+            dF = max(abs(c(p) - c(q)) / abs(c(q)) for p, q in zip(a["u"], b["u"]))
+            rows.append((c(a["x"]), dF, abs(c(a["S"]) - c(b["S"])) / abs(c(b["S"])), a["rho"], b["rho"], a["spread"] / abs(c(a["S"]))))
+    if not rows:
+        raise SystemExit("FAIL: the two runs share no arc point")
+    path = CSV.replace(".csv", f"_compare_R{R:g}_K{KA}_{jA}_K{KB}_{jB}.csv")
+    with open(path, "w") as f:
+        f.write("x_re,x_im,dF,dS,rho_A,rho_B,fit_spread_rel_A\n")
+        for r in rows:
+            f.write(f"{r[0].real},{r[0].imag},{r[1]},{r[2]},{r[3]},{r[4]},{r[5]}\n")
+    dFs, dSs = np.array([r[1] for r in rows]), np.array([r[2] for r in rows])
+    print(f"K {KA} sector {jA} against K {KB} sector {jB}: {len(rows)} shared arc points; F_+-3 differ by median {np.median(dFs):.1e}, "
+          f"max {dFs.max():.1e}; S_1 by median {np.median(dSs):.1e}, max {dSs.max():.1e} (fit spread of A, median "
+          f"{np.median([r[5] for r in rows]):.1e})")
+    return dFs.max(), dSs.max()
+
+
 def cover(R, K, d):
     """what the sectors reached, against the forecast S_1 = e^{kbar x} G_22(x) (G's 22-term Taylor sum, converged to the last-term
     size 0.03 at |x| = 12): per record |S_1|, the forecast, the ratio, the fit spread and rho; per sector the reach"""
