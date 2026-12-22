@@ -757,10 +757,25 @@ def run_verdict(path):
         if nu in (3, 5, 7, 9, 11, 21, 41, 99):
             print(f"| {nu} | {j0} | {rb:.4g} | {math.exp(linf):.4g} | {rb / math.exp(linf):.4g} | {jl} | {nu * nu * w * w / (4 * math.log(2)):.0f} | "
                   f"{sumw / (rb / (j0 - 1)):.4g} | {sumw / (math.exp(linf) / jl):.4g} |")
+    # Lemma W1 (hand): W_nu = sum_{j >= j0} |rho_{j+1}| / j^2 <= rho-bar (e^{2A/(j0^2-1)} - e^{-A/(j0+1)}) / A, A = (nu^2-1) w^2 / (4 + w^2/4)
+    wbad, wmin = [], 1e300
+    for nu in range(3, 100, 2):
+        rb, rinf, jl, sumw, j0 = wrows[nu]
+        A_ = (nu * nu - 1) * w * w / (4 + w * w / 4) 
+        hand = rb * (math.exp(2 * A_ / (j0 * j0 - 1)) - math.exp(-A_ / (j0 + 1))) / A_ / (8 if MUT == "Wsmall" else 1)
+        wmin = min(wmin, hand / sumw)
+        if bad(sumw, hand):
+            wbad.append(nu)
+    print(f"Lemma W1 (hand bound of the weighted sum) against the exact sum, odd nu = 3..99: smallest hand/exact = {wmin:.3f}, violations at {wbad if wbad else 'none'}; "
+          f"at nu = 5, 11, 41: hand / exact = " + ", ".join(
+              f"{(wrows[n][0] * (math.exp(2 * ((n * n - 1) * w * w / (4 + w * w / 4)) / (wrows[n][4] ** 2 - 1)) - math.exp(-((n * n - 1) * w * w / (4 + w * w / 4)) / (wrows[n][4] + 1))) / ((n * n - 1) * w * w / (4 + w * w / 4))) / wrows[n][3]:.2f}"
+              for n in (5, 11, 41)))
+    ok &= not wbad
     print("per-step factors of the early-range cost (the last column), nu -> nu + 2:", ", ".join(
         f"{n + 2}: {(wrows[n + 2][3] / (wrows[n + 2][1] / wrows[n + 2][2])) / (wrows[n][3] / (wrows[n][1] / wrows[n][2])):.3g}" for n in (3, 5, 7, 9, 19, 39, 97) if n + 2 in wrows))
     print("exact weight rho-bar_nu / rho_inf,{nu-2} (the input's own limit), nu -> nu + 2:", ", ".join(
         f"{n + 2}: {(wrows[n + 2][0] / wrows[n][1]) / (wrows[n][0] / wrows[n - 2][1]) if n - 2 in wrows else float('nan'):.3g}" for n in (5, 7, 9, 19, 39, 97) if n + 2 in wrows))
+    lapse_table(R)
     print("\nPASS" if ok else "\nFAIL")
     return ok
 
@@ -849,7 +864,7 @@ def lapse_table(R):
         lat, steps = [], []
         for k in ks:
             if nm == "B8 (G_k)":
-                b = float(R["G"][k]) / ii
+                b = np.full(J, float(R["G"][k]))                      # |g_i| i / t_{i-1} <= G_k
             elif nm.startswith("B8+"):
                 b = (A[k] + B[k] / ii)
             else:
@@ -862,6 +877,10 @@ def lapse_table(R):
         for a, c in zip(lat[:-1], lat[1:]):
             steps.append(c / a)
         print(f"| {nm} | " + " | ".join(f"{v:.3g}" for v in lat) + " | " + ", ".join(f"{v:.3g}" for v in steps) + " |")
+    print("\nThe same at the worst i >= 2 (bound / actual at the i where the table is closest to the bound; the note's 10.10.3 reads actual / bound there: 0.57, 0.20, 0.047, 0.0086, 0.0013 for B8)")
+    print("| bound | " + " | ".join(f"k = {k}" for k in ks) + " |\n|---|" + "---|" * len(ks))
+    for nm in names:
+        print(f"| {nm} | " + " | ".join(f"{rows[(nm, k)][1]:.3g}" for k in ks) + " |")
     return rows
 
 
