@@ -335,6 +335,11 @@ def cover(R, K, d):
             if r:
                 ra = np.array([abs(t[3]) / abs(t[4]) for t in r])
                 print(f"{name}, {label}: {len(r)} records, |S_1|/forecast median {np.median(ra):.3f}, from {ra.min():.3f} to {ra.max():.3f}")
+    good = [t for t in rows if abs(np.polyval(g[::-1], t[2])) > 0.5 and t[5] < 0.3]      # forecast good to ~5% where |G_22| > 0.5
+    if good:
+        ra = np.array([abs(t[3]) / abs(t[4]) for t in good])
+        print(f"where the forecast is good (|G_22| > 0.5) and the fit spread < 30%: {len(good)} records, |S_1|/forecast median {np.median(ra):.3f}, "
+              f"from {ra.min():.3f} to {ra.max():.3f}; at |x| > 9: {sum(abs(t[2]) > 9 for t in good)} of them")
     allG = [(abs(t[3] * np.exp(-F.KBAR * t[2])), t) for t in rows]
     Gm = [z for z in allG if z[1][5] < 0.3]
     gm, t = max(Gm, key=lambda z: z[0])
