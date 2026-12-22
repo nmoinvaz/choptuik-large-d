@@ -527,7 +527,7 @@ def predictor(hist, x):
     return np.array(uu)
 
 
-def walk_path(raw, name, out, dx0=0.03, dxmax=0.25, tmax=3600.0, xend=None, log=print, cap=0.3, r1rule=None, start=None):
+def walk_path(raw, name, out, dx0=0.03, dxmax=0.25, tmax=3600.0, xend=None, log=print, cap=0.3, r1rule=None, start=None, arc_to=None):
     """continue a stalled path from its last converged records with the exact-Jacobian Newton and a Hermite predictor (du/dx from the
     exact dF/dx): the same geometry as the sector run (a ray in its direction, or the arc of its radius onward), steps halved on a
     failure, up to 9 in a row. r1rule(x, S) -> r1 replaces complex_amp.r1_of."""
@@ -559,10 +559,26 @@ def walk_path(raw, name, out, dx0=0.03, dxmax=0.25, tmax=3600.0, xend=None, log=
     prevS = [(x1, S_last, True)]
     xnow = x1
     while time.time() - t0 < tmax:
-        if xend is not None and abs(pos(s)) >= xend - 1e-12:
+        if kind == "ray" and xend is not None and abs(pos(s)) >= xend - 1e-12:
             log(f"reached |x| = {abs(pos(s)):.3f}")
+            if arc_to is None:
+                break
+            # go on along the circle through the end of the ray, towards the angle arc_to
+            x1 = hist[-1][0]
+            R = abs(x1)
+            sg = 1.0 if arc_to > np.angle(x1) else -1.0
+            kind, s = "arc", 0.0
+            pos = lambda s, x1=x1, R=R, sg=sg: x1 * np.exp(1j * sg * s / R)
+            s_end = R * abs(arc_to - np.angle(x1))
+            log(f"arc from x {x1:.4f} (|x| {R:.3f}) to angle {arc_to:.4f}: length {s_end:.3f}")
+            dx = min(dx, 0.05)
+            continue
+        if kind == "arc" and arc_to is not None and s >= s_end - 1e-12:
+            log(f"reached angle {arc_to:.4f}")
             break
         h = dx
+        if kind == "arc" and arc_to is not None:
+            h = min(h, s_end - s)
         x = pos(s + h)
         if kind == "ray" and xend is not None and abs(x) > xend:
             x = e * xend
@@ -769,6 +785,60 @@ def contour_scan(raw, out_csv):
             f.write(",".join(str(v).replace(",", ";") for v in r) + "\n")
 
 
+def summarize(d, out_walks, out_loops):
+    """walks (walk_*.jsonl of the raw folder): first and last accepted point, steps, failures, largest |S_1|; loops (loop_*.jsonl):
+    points, and the end-of-turn distances recorded in the loops' logs (path of the log folder in d/../logs is not kept: the verdicts
+    are read from the RESULT lines of the `loop` runs, given as files RESULT_*.json in d)"""
+    import glob
+    with open(out_walks, "w") as f:
+        import complex_amp_forecast as F
+        g = F.gco(C.sigma_series()[:23], F.KBAR)
+        fore = lambda x: np.exp(F.KBAR * x) * np.polyval(g[::-1], x)
+        f.write("file,accepted,failed,first_x_re,first_x_im,last_x_re,last_x_im,last_abs_x,max_abs_S1,last_S1_over_forecast,max_rho,max_predictor_err,seconds\n")
+        for fn in sorted(glob.glob(os.path.join(d, "walk_*.jsonl"))):
+            rows = [json.loads(l) for l in open(fn) if l.strip().endswith("}")]
+            ok = [q for q in rows if q["stage"] != "fail"]
+            if not ok:
+                continue
+            xs = [complex(*q["x"]) for q in ok]
+            f.write(f"{os.path.basename(fn)},{len(ok)},{len(rows) - len(ok)},{xs[0].real},{xs[0].imag},{xs[-1].real},{xs[-1].imag},{abs(xs[-1])},"
+                    f"{max(abs(complex(*q['S'])) for q in ok)},{abs(complex(*ok[-1]['S'])) / abs(fore(xs[-1]))},{max(q['rho'] for q in ok)},{max(q.get('guess_err', 0) for q in ok)},{sum(q['sec'] for q in rows)}\n")
+    with open(out_loops, "w") as f:
+        f.write("file,points,theta_end,name,closed,dist_turn1,dist_turn2\n")
+        for fn in sorted(glob.glob(os.path.join(d, "RESULT_loop_*.json"))):
+            r = json.load(open(fn))
+            dd = r.get("dist_per_turn") or [None, None]
+            f.write(f"{os.path.basename(fn)},,,{r['name'].replace(',', ';')},{r['closed']},{dd[0]},{dd[1] if len(dd) > 1 else ''}\n")
+
+
+def fraction_scan(raw, out_csv, recs_idx=(108, 120, 132, 156)):
+    """records of the third path (R12K4 sector 2, arcs of |x| = 12, S_1 from 0.9 to 29) at the contour 1.0 root: the residual and the
+    relative Newton step it implies, for arcs of radius f r1, f from 1 to 0.8. A step in f means a singularity of the lower lateral sum
+    between the two arcs (the real-axis leg out to r1 does not cross it)."""
+    global ARC_FRAC
+    import complex_amp_rays as R
+    recs = R.read_records(os.path.join(raw, STALLS[list(STALLS)[2]][0]))
+    rows = []
+    for k in recs_idx:
+        q = recs[k]
+        x, A, F3, Fm3, r1 = rec_point(q)
+        p = np.array([F3, Fm3])
+        ARC_FRAC = 1.0
+        F1, Jm = jac_eval(A, F3, Fm3, r1)
+        S = svd_rel(Jm, p)[1]
+        for fr in (1.0, 0.99, 0.98, 0.97, 0.96, 0.95, 0.9, 0.8):
+            ARC_FRAC = fr
+            F = f_plain(A, p, r1)
+            dz = float(np.abs(-np.linalg.solve(Jm * np.abs(p)[None, :], F)).max())
+            rows.append((k, x.real, x.imag, abs(complex(*q["S"])), fr, float(abs(F[0])), float(abs(F[1])), dz, float(S[1])))
+            print(f"rec {k} x {x:.3f} |S1| {abs(complex(*q['S'])):.3g}: arc {fr} r1: |F| {abs(F[0]):.1e} {abs(F[1]):.1e} Newton step {dz:.1e}", flush=True)
+    ARC_FRAC = 1.0
+    with open(out_csv, "w") as f:
+        f.write("record,x_re,x_im,abs_S1,arc_fraction,abs_F3,abs_Fm3,newton_step_rel,sigma_weak\n")
+        for r in rows:
+            f.write(",".join(str(v) for v in r) + "\n")
+
+
 if __name__ == "__main__":
     argv = sys.argv[1:]
     MUT = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
@@ -778,7 +848,12 @@ if __name__ == "__main__":
     ARC_FRAC = float(opt.get("arcfrac", 1.0))
     RAW = os.path.expanduser(opt.get("raw", "~/raw363e/choptuik-large-d-raw/I363-r12-sprite"))
     if pos[0] == "check":
-        ok, _ = check(RAW)
+        ok, rows = check(RAW)
+        if not MUT:
+            with open(os.path.join(HERE, "data", "complex_amp_jac_check.csv"), "w") as f:
+                f.write("point,x_re,x_im,max_diag_rel_diff,worst_dev_over_tol,pass\n")
+                for name, x, diag, w, good in rows:
+                    f.write(f"{name},{x.real},{x.imag},{diag},{w},{good}\n")
         sys.exit(0 if ok else 1)
     elif pos[0] == "ploop":
         # planted control: x_p at distance dist from the loop's centre (inside when dist < rad); exit 1 unless the verdict is right
@@ -797,6 +872,9 @@ if __name__ == "__main__":
         right = (dd[0] > 1e-3 and dd[1] < 1e-6) if inside else (dd[0] < 1e-6)
         print(f"planted: x_p at {dist} from the centre, radius {rad}: distance after one turn {dd[0]:.2e}, after two {dd[1]:.2e}: "
               f"{'returns to the other root, then the same' if dd[0] > 1e-3 else 'returns to the same root'}; verdict {'right' if right else 'WRONG'}")
+        if "out" in opt:
+            json.dump(dict(name=f"planted sqrt, x_p at {dist} from the centre" + (" (verdict inverted)" if mut else ""), closed=True,
+                           dist_per_turn=dd, right=bool(right)), open(os.path.join(opt["out"], f"RESULT_loop_planted_{dist}{'_mut' if mut else ''}.json"), "w"))
         sys.exit(0 if right else 1)
     elif pos[0] == "loop":
         which = pos[1]
@@ -823,21 +901,31 @@ if __name__ == "__main__":
         with open(pos[2], "a") as fo:
             r = loop_run(Prob, xc, rad, th0, u0, r1, turns=turns, N=N, out=fo)
         dd = loop_verdict(r) if r["closed"] else None
-        print("RESULT", json.dumps(dict(name=name, xc=[xc.real, xc.imag], rad=rad, r1=r1, closed=r["closed"], dist_per_turn=dd, nfail=r.get("nfail"))))
+        res_ = dict(name=name, xc=[xc.real, xc.imag], rad=rad, r1=r1, arcfrac=ARC_FRAC, closed=r["closed"], dist_per_turn=dd, nfail=r.get("nfail"))
+        print("RESULT", json.dumps(res_))
+        json.dump(res_, open(os.path.join(os.path.dirname(pos[2]), "RESULT_" + os.path.basename(pos[2]).replace(".jsonl", ".json")), "w"))
     elif pos[0] == "r1scan":
         r1_scan(RAW, list(STALLS)[int(pos[1])], pos[2], float(pos[3]), tmax=float(opt.get("tmax", 1500)))
+    elif pos[0] == "fraction":
+        fraction_scan(RAW, os.path.join(HERE, "data", "complex_amp_jac_fraction.csv"))
+    elif pos[0] == "summary":
+        summarize(pos[1], os.path.join(HERE, "data", "complex_amp_jac_walks.csv"), os.path.join(HERE, "data", "complex_amp_jac_loops.csv"))
     elif pos[0] == "contour":
         contour_scan(RAW, os.path.join(HERE, "data", "complex_amp_jac_contour.csv"))
     elif pos[0] == "noise":
-        for name in STALLS:
-            noise_report(RAW, name)
+        with open(os.path.join(HERE, "data", "complex_amp_jac_noise.csv"), "w") as f:
+            f.write("stall,rtol,abs_dF,strong_rel_move,weak_rel_move\n")
+            for name in STALLS:
+                for rt, dF, ds, dw in noise_report(RAW, name):
+                    f.write(f"{name.replace(',', ';')},{rt},{dF},{ds},{dw}\n")
     elif pos[0] == "walk":
         name = list(STALLS)[int(pos[1])]
         print(name, flush=True)
         start = None
+        arc_to = float(opt["arcto"]) if "arcto" in opt else None
         if "resume" in opt:                                  # start from the last accepted points of an earlier walk's file
             start = [q for q in (json.loads(l) for l in open(opt["resume"]) if l.strip().endswith("}")) if q["stage"] != "fail"][-12:]
-        walk_path(RAW, name, pos[2], start=start, dx0=float(opt.get("dx", 0.03)), dxmax=float(opt.get("dxmax", 0.25)), tmax=float(opt.get("tmax", 3600)),
+        walk_path(RAW, name, pos[2], start=start, arc_to=arc_to, dx0=float(opt.get("dx", 0.03)), dxmax=float(opt.get("dxmax", 0.25)), tmax=float(opt.get("tmax", 3600)),
                   xend=float(opt["xend"]) if "xend" in opt else None, cap=float(opt.get("cap", 0.3)),
                   r1rule=(lambda x, S, r=float(opt["r1"]): r) if "r1" in opt else None)
     elif pos[0] == "rho":

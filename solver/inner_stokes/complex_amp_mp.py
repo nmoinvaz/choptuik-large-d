@@ -85,6 +85,23 @@ def main():
         print(f"{name}: dps {mp.mp.dps} order {opts.get('order', 40)}: {tm:.0f} s; steps {info[1]['steps']} {info[-1]['steps']}; series jt {info[1]['jt']} {info[-1]['jt']}")
         for nm, a, b in (("r_3", r[0], rd[3]), ("r_-3", r[1], rd[-3]), ("r_1", r[2], rd[1])):
             print(f"  {nm}: mp {mp.nstr(a, 12)}  double {complex(b)!r}  |diff|/|double| {float(abs(a - b) / abs(b)):.2e}")
+        # where the root of the mp residual is: one Newton step from the double root with the exact double Jacobian (the step is
+        # dz = -(J diag|p|)^-1 F_mp, relative to |p|), as the distance of the double-precision root from the mp one
+        p = np.array([F3, Fm3])
+        Fd, Jd = J.jac_eval(A, F3, Fm3, r1)
+        Fm = np.array([complex(r[0]), complex(r[1])])
+        dz = -np.linalg.solve(Jd * np.abs(p)[None, :], Fm)
+        dz_d = -np.linalg.solve(Jd * np.abs(p)[None, :], Fd)
+        U, S, Vh = np.linalg.svd(Jd * np.abs(p)[None, :])
+        print(f"  mp Newton step from the double root, relative: {np.abs(dz).max():.2e} (the double's own residual gives {np.abs(dz_d).max():.2e}); "
+              f"sigma {S[0]:.2e} {S[1]:.2e}")
+        csv = os.path.join(HERE, "data", "complex_amp_mp.csv")
+        new = not os.path.exists(csv)
+        with open(csv, "a") as f:
+            if new:
+                f.write("stall,dps,order,seconds,rel_diff_r3,rel_diff_rm3,mp_newton_step_rel,double_newton_step_rel,sigma_strong,sigma_weak\n")
+            f.write(f"{name.replace(',', ';')},{mp.mp.dps},{opts.get('order', 40)},{tm:.0f},{float(abs(r[0] - rd[3]) / abs(rd[3]))},"
+                    f"{float(abs(r[1] - rd[-3]) / abs(rd[-3]))},{np.abs(dz).max()},{np.abs(dz_d).max()},{S[0]},{S[1]}\n")
 
 
 if __name__ == "__main__":
