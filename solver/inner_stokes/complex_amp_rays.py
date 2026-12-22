@@ -8,7 +8,7 @@ equations at |x| ~ 10. The guard is relative to S_1 and its change, not to ln S_
 x0 = 7.397, where a guard on the logarithm would reject every step.
 
     python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX --resume]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
-    python3 complex_amp_rays.py sens R K DIR [--every=8]        kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
+    python3 complex_amp_rays.py sens R K DIR [--every=8 --sectors=J,..]     kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
     python3 complex_amp_rays.py compare R DIR_A K_A J_A DIR_B K_B J_B  two sectors' shared arc points -> data/complex_amp_rays_compare_*.csv
     python3 complex_amp_rays.py cover R K DIR                    what the sectors reached against the forecast -> data/complex_amp_rays_cover_R<R>_K<K>.csv
     python3 complex_amp_rays.py join R K DIR [--mutate=swap]    the junctions, sup |S_1|, sup |G|, the Cauchy coefficients -> data/complex_amp_rays*.csv; exit 1 on a miss
@@ -195,51 +195,29 @@ def load_sectors(R, K, d):
     return recs
 
 
-def sens(R, K, d, every=8):
-    """the tuning's error (kappa rho) and the fit spread at every EVERY-th grid point, and at the maxima of |S_1| and |G|"""
+def sens(R, K, d, every=8, sectors=None):
+    """the tuning's error (kappa rho) and the fit spread at every EVERY-th point (of the circle's grid, or of the records of the
+    listed sectors when the circle is not complete), and at the maxima of |S_1| and |G|"""
     import complex_amp_sens as SN
     c = lambda z: complex(*z)
-    grid = build(load_sectors(R, K, d))[2]
+    if sectors is None:
+        grid = build(load_sectors(R, K, d))[2]
+    else:
+        grid = [dict(q, sector=j) for j in sectors for q in read_records(os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl"))]
     x, S = np.array([c(q["x"]) for q in grid]), np.array([c(q["S"]) for q in grid])
     G = np.abs(S * np.exp(-F.KBAR * x))
     idx = sorted(set(range(0, len(grid), every)) | {int(np.abs(S).argmax()), int(G.argmax())})
-    path = CSV.replace(".csv", f"_sens_R{R:g}_K{K}.csv")
+    tag = "" if sectors is None else "_s" + "-".join(map(str, sectors))
+    path = CSV.replace(".csv", f"_sens_R{R:g}_K{K}{tag}.csv")
     with open(path, "w") as f:
-        f.write("m,x_re,x_im,rho,kappa,kappa_rho,abs_S,fit_spread_rel,abs_G\n")
+        f.write("m,sector,stage,x_re,x_im,rho,kappa,kappa_rho,abs_S,fit_spread_rel,abs_G\n")
         for m in idx:
             q, A = grid[m], np.sqrt(x[m])
             v = {3: (c(q["u"][0]) * A, c(q["u"][1]) * A)}
             k, S0, sp = SN.kappa(M, x[m], v)
-            f.write(f"{m},{x[m].real},{x[m].imag},{q['rho']},{k},{k * q['rho']},{abs(S0)},{sp / abs(S0)},{G[m]}\n")
+            f.write(f"{m},{q['sector']},{q['stage'].split(' ')[0]},{x[m].real},{x[m].imag},{q['rho']},{k},{k * q['rho']},{abs(S0)},{sp / abs(S0)},{G[m]}\n")
             f.flush()
             print(f"m {m} x {x[m]:.3f} rho {q['rho']:.1e} kappa {k:.2e} kappa*rho {k * q['rho']:.1e} spread/|S| {sp / abs(S0):.1e} |G| {G[m]:.2f}", flush=True)
-
-
-def compare(R, dA, KA, jA, dB, KB, jB):
-    """sector jA of the run (dA, KA) against sector jB of the run (dB, KB): F_+-3 and S_1 at the arc points they share (a second
-    path, or the same one at another step, to the same points of the circle)"""
-    c = lambda z: complex(*z)
-    fn = lambda d, K, j: os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
-    arcs = lambda d, K, j: [q for q in read_records(fn(d, K, j)) if q["stage"].startswith("arc") and q["t"] > 1 - 1e-9]
-    ptsA, ptsB = arcs(dA, KA, jA), arcs(dB, KB, jB)
-    rows = []
-    for a in ptsA:
-        b = min(ptsB, key=lambda q: abs(c(q["x"]) - c(a["x"])))
-        if abs(c(b["x"]) - c(a["x"])) < 1e-9 * R:
-            dF = max(abs(c(p) - c(q)) / abs(c(q)) for p, q in zip(a["u"], b["u"]))
-            rows.append((c(a["x"]), dF, abs(c(a["S"]) - c(b["S"])) / abs(c(b["S"])), a["rho"], b["rho"], a["spread"] / abs(c(a["S"]))))
-    if not rows:
-        raise SystemExit("FAIL: the two runs share no arc point")
-    path = CSV.replace(".csv", f"_compare_R{R:g}_K{KA}_{jA}_K{KB}_{jB}.csv")
-    with open(path, "w") as f:
-        f.write("x_re,x_im,dF,dS,rho_A,rho_B,fit_spread_rel_A\n")
-        for r in rows:
-            f.write(f"{r[0].real},{r[0].imag},{r[1]},{r[2]},{r[3]},{r[4]},{r[5]}\n")
-    dFs, dSs = np.array([r[1] for r in rows]), np.array([r[2] for r in rows])
-    print(f"K {KA} sector {jA} against K {KB} sector {jB}: {len(rows)} shared arc points; F_+-3 differ by median {np.median(dFs):.1e}, "
-          f"max {dFs.max():.1e}; S_1 by median {np.median(dSs):.1e}, max {dSs.max():.1e} (fit spread of A, median "
-          f"{np.median([r[5] for r in rows]):.1e})")
-    return dFs.max(), dSs.max()
 
 
 def cover(R, K, d):
@@ -359,7 +337,7 @@ if __name__ == "__main__":
     elif pos[0] == "compare":
         compare(float(pos[1]), pos[2], int(pos[3]), int(pos[4]), pos[5], int(pos[6]), int(pos[7]))
     elif pos[0] == "sens":
-        sens(float(pos[1]), int(pos[2]), pos[3], int(opt.get("every", 8)))
+        sens(float(pos[1]), int(pos[2]), pos[3], int(opt.get("every", 8)), [int(t) for t in opt["sectors"].split(",")] if "sectors" in opt else None)
     elif pos[0] == "run":
         run(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], float(opt.get("dx", 0.12)), float(opt["rdx"]) if "rdx" in opt else None, "resume" in opt)
     else:
