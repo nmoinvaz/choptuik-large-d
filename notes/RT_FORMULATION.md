@@ -2458,10 +2458,10 @@ must change the reading, exit 1. On the RT system: a random direction and p_1 ro
 - The planted *family* is now s y′ − (n + c s/(ξ − 1.5))y, whose range misses an analytic v. With the first one every v
   had an analytic solution, so T5 could not see the family. That is a limit of T5: it needs T4 and T7 beside it.
 
-**Forecast for 32 × 121, 141 and 161** (03:26 UTC, before any 320-bit direction exists on any grid; the coordinator
-runs these grids on two cloud machines). It replaces the plan to forecast 161 from the 320-bit results on 141. Base: the
-stored gains (dd states) scaled by R_i, pair 2 from N = 101, pair 3 from 141, and pair 4 from 121 and 141. Pair 1 has only
-an upper bound, since its stored gain on 101 sits at the dd limit.
+**Forecast for 32 × 121, 141 and 161** (03:26 UTC, before any 320-bit direction exists on any grid; the coordinator runs
+these grids on two cloud machines). It replaces the plan to forecast 161 from the 320-bit results on 141. Base: the
+stored gains (dd states) scaled by R_i, pair 2 from N = 101, pair 3 from 141, and pair 4 from 121 and 141. Pair 1 has
+only an upper bound, since its stored gain on 101 sits at the dd limit.
 
 | | 32 × 121 | 32 × 141 | 32 × 161 | bar |
 |---|---|---|---|---|
