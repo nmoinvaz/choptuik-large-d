@@ -1454,7 +1454,7 @@ Both runs enclose the same solutions, so a component whose two intervals are dis
 | the ray, \|u\| = 528 to 501.36 (unscaled) | 1 | 1 | 0 | 0 | 1.02 |
 | the ray, \|u\| = 54.42 to 45.54 | 1 | 1 | 0 | 0 | 1.005 |
 
-All but the first leg of the ray ran with V/8 and 128 c inside the integrator, the settings meant for the whole covering.
+All but the ray's first leg ran with V/8 and 128 c inside the integrator, the settings meant for the whole covering.
 Unscaled, row 21 agrees at 3 of its 14 discs and only overlaps at 11, with ratios up to 139.
 
 *A miss at M = 5, and its cause.* Row 17 of 6b₁(5) (|u| = 23.46, 128 bits, order 28, tolerance 10⁻²⁴), started from
@@ -1470,8 +1470,10 @@ would be at most 3.2×10⁻⁵ of the parameter spread in every component, over 
 part is the longest, this was run: the ray's last leg and the row's first disc from CAPD's own saved set agree, with
 ratios of at most 1.005, and the saved set, loaded and saved again, is unchanged.
 
-*The box path.* CAPD's box p̂ + T X′ is not the stored certificate's box p̂ + T X. Both have the same center and the
-same chart, and X′ lies inside X:
+*The box path.* CAPD's box p̂ + T X′ is smaller than the stored certificate's box, which is the image of X under
+p̂ + Tx + ½(0, Γ[x_o, x_o]). Both have the same center, and their tilts T agree to 50 decimals, but CAPD's chart has no
+quadratic term. That p̂ + T X′ lies in the stored box is checked in exact fractions, with room of a factor of
+about 1000 or more in every coordinate (`box_test.py inside`; `run_full.py` refuses to start otherwise):
 
 | half-widths | A, ω | B₃, C₃ | B₅, C₅ | B₇, C₇ |
 |---|---|---|---|---|
@@ -1480,8 +1482,12 @@ same chart, and X′ lies inside X:
 | M = 3, stored X | 10⁻⁸ | 10⁻¹³ | | |
 | M = 3, CAPD's X′ | 10⁻¹⁶ | 10⁻²² | | |
 
-A Krawczyk test over X′ can prove that J is non-singular on X′ and that p̂ + T X′ holds exactly one zero. Uniqueness
-in X rests on the stored certificate alone.
+A Krawczyk test over X′ can prove that p̂ + T X′ holds a zero, exactly one, and that J is non-singular there.
+Uniqueness in X rests on the stored certificate alone.
+
+The two proofs share the truncated system of §1, the lemma behind the start values at |ξ| = 0.0545 (step (i),
+N = 171), p̂, the tilt and the path. The start values themselves are computed twice, by `fixed_point_M.py` for the
+certificate and by `fixed_point_M_b.py` for CAPD (§2.5). From there on the integrator is independent.
 
 At M = 7 only the first leg has run (|ξ| = 0.0545 to 0.056; center at 192 bits, derivatives over X′ at 128 bits). The
 51 components of y and the 408 of dy/dx overlap the enclosures that step (i)'s second implementation gives at |ξ| =
@@ -1495,13 +1501,15 @@ run's in all 135 components.
 
 Controls that must fail, and did: the sign of [[C E] P] flipped, and the 2 of (2 + s) Q changed to 2.000001, each
 disjoint at row 21's first disc (50 and 43 of 51 components); the same sign and 2 + 10⁻¹² in the field check (exit 3);
-one stored number shifted by its own size (exit 3); one interval widened by 10⁶ (exit 5, only overlaps).
+one stored number shifted by its own size (exit 3); one interval widened by 10⁶ (exit 5, only overlaps); X′ ten times as
+wide as X in A (`box_test.py inside --mutate=wide`, exit 3).
 
 Double precision is not enough at M = 7. Row 21 then overlaps at all 14 discs and agrees at one, with radii up to 2166
 times the stored ones, and the center of the box path ends at ξ₁ = 0.15 with radius 0.54.
 
-Reproduce, from `solver/proof/capd_flow/` with the raw-data repository cloned beside this one (it judges the stored
-output of row 21 again and exits 0; `build.sh` builds the integrator, `run_full.py` runs the covering and the box path):
+Reproduce, from `solver/proof/capd_flow/` with the raw-data repository cloned beside this one. This judges row 21's
+stored output again and exits 0; `build.sh` builds the integrator, and `run_full.py` runs the covering and the box
+path:
 
 ```
 R=../../../../choptuik-large-d-raw
@@ -1509,8 +1517,8 @@ python3 run_full.py replay $R/I360-win2/m7_cert015/cover/lemma6b1_runs_M7_cert01
 ```
 
 **Open items.**
-- The box runs and the covering's flows have run on one machine only. A second integrator has repeated the parts in the
-  table above and no more: the rest of the ray, rows 1 to 20, row 0 past its fourth disc, the box path past |ξ| = 0.056
+- The box runs and the covering's flows have run on one machine only. A second integrator has repeated the parts
+  listed above and no more: the rest of the ray, rows 1 to 20, row 0 past its fourth disc, the box path past |ξ| = 0.056
   and lemma 6a(7)'s flow have none (at M = 5 CAPD repeated all of the covering's flows).
 - Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
