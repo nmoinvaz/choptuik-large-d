@@ -2496,6 +2496,18 @@ truncation error divided by a small gain: with τ_N the root's max|F| on 241 poi
 ratio, with the geometric means of τ and G_1 for N = 121, gives |Δ_121 − Δ_141| ≈ 2×10⁻²² and |Δ_141 − Δ_161| ≈ 2×10⁻²⁹,
 each within a factor 100.
 
+**T8 on 32 × 141 misses its forecast.** Re λ reads 17.6 to 18.6 for p_1 to p_6, against 21.13 ± 2, with an rms of 0.10
+to 0.21 (`rt_ladder.py exponent`). The planted branch was s^λ alone. The RT branch is s^λ v(t)(1 + a₁s + …), and the
+coefficient of s^{λ+1} over that of s^λ at order m is ((2λ + 2)(2λ + 1)/2) / ((λ + 1)² − m²), −0.3 at m = 60. So T8 can
+be off by its unknown analytic factor, and it does not decide.
+
+**T9, the amplitude at the horizon** (written before it is read on an RT direction; it does not enter the rule).
+`rt_ladder.py amplitude` divides ω₄ of p_1 to p_2i by the branch's periodic factor of 13.1, takes the complex
+combination that leaves e^{ikt} alone at the smallest s, and fits its logarithm on s = 0.06 to 0.3 to c + λ ln s + b₁s +
+… + b₅s⁵. Bars: |Re λ − λ₄| ≤ 0.2 and |Im λ + k/μ| ≤ 0.2 for k = ½, 3/2 and 5/2 on 32 × 141, six numbers with nothing to
+adjust. The planted test puts polynomial copies of a known branch, with an analytic factor and mixed among the pairs, on
+the same grid, and must return λ₄. The mutation `shift` plants Re λ = 18 and must exit 1.
+
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
 Issue #424. Task agent of t5 on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the

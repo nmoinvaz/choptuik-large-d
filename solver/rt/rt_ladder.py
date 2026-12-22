@@ -6,6 +6,7 @@
     python3 solver/rt/rt_ladder.py read DIR101 DIR121 DIR141 [--second ROOT2.npz] [--out OUT.json]
     python3 solver/rt/rt_ladder.py forecast DIR141 --to 161
     python3 solver/rt/rt_ladder.py exponent DIR141
+    python3 solver/rt/rt_ladder.py amplitude DIR141 [--plant [--mutate=shift]]
     python3 solver/rt/rt_ladder.py rows DIR101 DIR101K7
     python3 solver/rt/rt_ladder.py planted CASE [--mutate=lambda2|samegrid|noise]      CASE: branch, family, grid, rows,
                                                                                        exponent
@@ -20,6 +21,8 @@ rows   the gains of pairs 1 and 2 with the horizon's Taylor rows (K > 0) over th
 exponent   Re lambda from the Chebyshev tail of each p_j itself: the value for which |c_m| follows branch_coeff on
        m = 60 .. 3N/4, with the rms of the fit in ln |c_m| (planted: 21.1275 +- 0.5 on the branch, and an rms above 1 or
        a miss by more than 5 on the analytic family). --mutate=lambda2 plants 5.32 and must fail.
+amplitude   lambda (real and imaginary part) of pairs 1 to 3 from omega_4 next to xi = -1, against lambda_4 - i k / mu.
+       --plant puts copies of a known branch in place of the directions; --mutate=shift plants Re lambda = 18, must fail.
 planted   the same readings on operators whose answer is known. For rows: 7 Taylor rows must leave the branch of exponent
        21.13 and must cure an operator that lacks a row next to xi = -1. That of exponent 5.32 is printed beside them.
        --mutate=norows leaves the Taylor rows out.
@@ -691,6 +694,74 @@ def exponent_fit(s, log=print, m0=60):
     return out
 
 
+def horizon_factor(s):
+    """w(t) = exp(-int (a_4 - <a_4>) dt), the periodic factor of the scalar's branch (13.1), f64"""
+    w2, mu = s.rm.unpack_m(s.z)[1], float(s.z[-1].mid())
+    a = -((s.D - 4) * mu - (s.D - 2) * np.array([float(v.mid()) for v in w2[:, 0]])) / 2
+    n = np.fft.fftfreq(s.Nt, 1.0 / s.Nt)
+    g = np.fft.fft(a - a.mean())
+    g[0] = g[s.Nt // 2] = 0
+    g[n != 0] /= 1j * n[n != 0]
+    return np.exp(-np.real(np.fft.ifft(g)))
+
+
+def amplitude(s, plant=False, mutate=None, log=print, lo=0.06, hi=0.3, points=40, order=5):
+    lam4, mu = s.exponent()
+    w, t = horizon_factor(s), np.asarray(s.rm.t, dtype=float)
+    n = 2 * PAIRS
+    if plant:
+        lam = 18.0 if mutate == "shift" else lam4
+        rng = np.random.default_rng(9)
+        f = []
+        for i in range(PAIRS):
+            l = flint.acb(lam, -(i + 0.5) / mu)
+            y = np.array([flint.acb(0) if j == s.N else (l * (1 + x).log()).exp() * (3 * x - x * x).exp()
+                          for j, x in enumerate(s.rm.xm)], dtype=object)
+            for ph in (0.0, 0.5):                                      # two phases: one complex amplitude
+                c = [flint.acb(float(np.cos(a)), float(np.sin(a))) * float(v)
+                     for a, v in zip((i + 0.5) * t + ph * np.pi, w)]
+                f.append(np.array([[(a * b).real for b in y] for a in c], dtype=object))
+        F4 = [sum((float(rng.normal()) * 10.0 ** (-6 * abs(j // 2 - k // 2)) * f[k] for k in range(n)),
+                  0 * f[0]) for j in range(n)]
+    else:
+        ladder(s)
+        F4 = [np.asarray(s.rm.unpack_m(s.p[j])[3]) for j in range(n)]
+    N = s.N
+    x = [arb(math.log(lo) + (math.log(hi) - math.log(lo)) * i / (points - 1)).exp() for i in range(points)]
+    T = constant([[(arb.pi() * (j * m % (2 * N)) / N).cos() * (arb(1) / 2 if j in (0, N) else 1)
+                   * (arb(1) / 2 if m in (0, N) else 1) * 2 / N for m in range(N + 1)] for j in range(N + 1)])
+    E = constant([[(m * (v - 1).acos()).cos() for v in x] for m in range(N + 1)])
+    TE = T.dot(E)
+    ks = [q for i in range(PAIRS) for q in (i + 0.5, -(i + 0.5))]
+    A = np.zeros((n, n, points), dtype=complex)                        # direction, harmonic, s
+    for j in range(n):
+        q = mps.to_f64(np.asarray(constant(F4[j]).dot(TE)).ravel()).reshape(s.Nt, points) / w[:, None]
+        for r, k in enumerate(ks):
+            A[j, r] = (q * np.exp(-1j * k * t)[:, None]).mean(axis=0)
+    sx = np.array([float(v.mid()) for v in x])
+    out, ok = [], True
+    for i in range(PAIRS):
+        M = A[:2 * i + 2, :2 * i + 2, 0].T
+        d = 1 / np.abs(M).max(axis=0)
+        c = d * np.linalg.solve(M * d, np.eye(2 * i + 2)[2 * i])
+        y = np.log(np.abs(c @ A[:2 * i + 2, 2 * i])) + 1j * np.unwrap(np.angle(c @ A[:2 * i + 2, 2 * i]))
+        B = [[arb(1), arb(float(v)).log()] + [arb(float(v)) ** e for e in range(1, order + 1)] for v in sx]
+        Bm = flint.arb_mat(B)
+        BT = Bm.transpose()
+        co = [(BT * Bm).solve(BT * flint.arb_mat([[arb(float(v))] for v in part])) for part in (y.real, y.imag)]
+        rms = float(np.sqrt(np.mean(np.abs(np.array([complex(float((Bm * co[0])[a, 0].mid()), float((Bm * co[1])[a, 0].mid()))
+                                                     for a in range(points)]) - y) ** 2)))
+        re, im, want = float(co[0][1, 0].mid()), float(co[1][1, 0].mid()), -(i + 0.5) / mu
+        good = abs(re - lam4) <= 0.2 and abs(im - want) <= 0.2
+        ok &= good
+        out.append((re, im, rms))
+        b1 = complex(float(co[0][2, 0].mid()), float(co[1][2, 0].mid()))
+        log(f"  k = {i + 0.5}: lambda {re:.4f} {im:+.4f}i, expected {lam4:.4f} {want:+.4f}i, rms {rms:.1e}, b_1 {b1:.2f}, "
+            f"|amplitude| {np.exp(y.real[0]):.1e} to {np.exp(y.real[-1]):.1e}: {'OK' if good else 'BAD'}")
+    log(f"amplitude{' planted' if plant else ''}{' --mutate=' + mutate if mutate else ''}: {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
 def rows(a, b, log=print):
     """REFUTED: the horizon rows leave pairs 1 and 2 deep, so their absence is not what makes them"""
     ladder(a)
@@ -766,7 +837,7 @@ def same(start, prec=PREC, log=print):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["root", "dirs", "read", "forecast", "exponent", "rows", "planted", "same"])
+    ap.add_argument("what", choices=["root", "dirs", "read", "forecast", "exponent", "amplitude", "rows", "planted", "same"])
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--out")
     ap.add_argument("--N", type=int)
@@ -775,8 +846,9 @@ def main():
     ap.add_argument("--rough", type=int, default=8)
     ap.add_argument("--smooth", type=int, default=2)
     ap.add_argument("--second")
+    ap.add_argument("--plant", action="store_true")
     ap.add_argument("--to", type=int, default=161)
-    ap.add_argument("--mutate", choices=["lambda2", "samegrid", "noise", "norows"])
+    ap.add_argument("--mutate", choices=["lambda2", "samegrid", "noise", "norows", "shift"])
     a = ap.parse_args()
     flint.ctx.prec = a.prec
     if a.what == "root":
@@ -792,6 +864,8 @@ def main():
         print(f"{a.paths[0]}: lambda_4 of the root {s.exponent()[0]:.4f}")
         exponent_fit(s)
         ok = True
+    elif a.what == "amplitude":
+        ok = amplitude(load_dirs(a.paths[0], a.prec), a.plant, a.mutate)
     elif a.what == "rows":
         ok = rows(*(load_dirs(p, a.prec) for p in a.paths)) != "UNDECIDED"
     elif a.what == "forecast":
