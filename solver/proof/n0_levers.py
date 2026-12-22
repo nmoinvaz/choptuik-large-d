@@ -281,8 +281,10 @@ def crossings(c, lnCE, order, Rh, h, rP):
     if Rh >= 1:                                                 # 1 - ||R|| <= 0: no ln n passes B7's test
         return math.inf, math.inf, math.inf
     epsL = Rh / (Vn * Vinv)                                     # the label distortion, as lemma L's eps_L
-    mbd = min_bd_JD(c["JD"], c["JX"], h)
+    mbd = c["mbd_ref"] * h / c["h"] if "mbd_ref" in c else min_bd_JD(c["JD"], c["JX"], h)
     deg = (lnCE + ln(Vn * Vinv * L / ((1 - Rh) * mbd))) / order
+    if "mbd_ref" in c:                                          # --margin: the degree test only (no Krawczyk in R^4 here)
+        return deg, deg, mbd
     dL = L / rP
 
     def kraw_ok(lnn):
@@ -327,6 +329,16 @@ def levers(paths):
         assert meta.get("M") == M, f"{paths[0]} was made at M = {meta.get('M', 1)}"
         c = dict(c1, mu=meta["mu_plus"], Vn=meta["V_norm"], Vinv=meta["Vinv_norm"])
         rows1 = {r["ustar"]: r for r in json.load(open(OPTS["inner1"]))["rows"]}
+        if "margin" in OPTS:                      # B7's margin measured at M (n0_margin.py): ||l~|| and min_dX |J_D| replace M = 1's
+            mj = json.load(open(OPTS["margin"]))
+            assert mj["M"] == M, f"{OPTS['margin']} was made at M = {mj['M']}"
+            mbox = OPTS.get("mbox", "svd_1e-09")
+            L_m, mbd_m = mj["ell_norm"], mj["boxes"][mbox]["min_lit_zero"]
+            if "margin_cal" in OPTS:              # the M = 1 measured values scaled onto the certified ones (same factors)
+                m1 = json.load(open(OPTS["margin1"]))
+                L_m *= c1["L"] / m1["ell_norm"]
+                mbd_m *= c1["mbd"] / m1["boxes"]["cube_1e-09"]["min_lit_certified"]
+            c = dict(c, L=L_m, mbd_ref=mbd_m)
     rscale = OPTS.get("rscale", "r")             # r: ||R|| = r (as at M = 1); strict: ||R|| = ||V|| ||V^-1|| r;
     strict = rscale == "strict"                  # inv: 1/(1 - ||R||) = the actual ||(I + R)^-1||_inf, R = V R~ V^-1
     if rscale == "inv":
@@ -362,7 +374,7 @@ def levers(paths):
           f"(ln f1 = {ln(f1):.2f})")
     if M > 1:
         print(f"  M = {M}: mu+ = {c['mu']:.6f}, ||V|| = {c['Vn']:.4f}, ||V^-1|| = {c['Vinv']:.4f} (inner files); held at M = 1: "
-              f"||l~|| = {c['L']:.4e}, J_D, J(X), box h; r(u*) stands in for "
+              f"||l~|| = {c['L']:.4e}, J_D, J(X), box h{' (--margin: replaced, below)' if 'margin' in OPTS else ''}; r(u*) stands in for "
               + {"strict": "eps_L, ||R|| = ||V|| ||V^-1|| r (strict)",
                  "inv": "eps_L, and 1/(1 - ||R||) is the actual ||(I + R)^-1||_inf of R = V R~ V^-1 (inv)"}.get(
                   rscale, "both ||R|| and eps_L (as at M = 1)"))
@@ -378,9 +390,15 @@ def levers(paths):
     print(f"  B8: closes to rho_max = {b8['close']:.5f}, fails at {b8['fail']:.5f}; s_* = {b8['s_icpt']:.4f} "
           f"{b8['s_slope']:+.2f} rho, zero at rho = {b8['rho_s0']:.4f}; arc mode (gamma0 = {GAMMA0}): "
           f"ln n >= {b8['arc_lnn']:.2f} (desk)")
-    print("   Z_b      r(u*) | (a) f=1   f=f1  B5own | (a)+(c) f=1  f=f1 | (a)+(c)+(b) f=1  f=f1 (2nd order, shift)"
-          " | B8")
-    for u in us:
+    mlev = "mbd_ref" in c                         # --margin: only lever (a); (b) and (c) are M = 1's boxes and Jacobian
+    if mlev:
+        print(f"  --margin={OPTS['margin']} box {OPTS.get('mbox', 'svd_1e-09')}{' (calibrated to the certified M = 1)' if 'margin_cal' in OPTS else ''}: "
+              f"||l~|| = {c['L']:.4e}, min over dX of |J_D| = {c['mbd_ref']:.4e} at h = {c['h']:.0e}; degree test only (no Krawczyk "
+              f"in R^{2 * ((M + 1) // 2)}); the (b) and (c) columns are not printed")
+    else:
+        print("   Z_b      r(u*) | (a) f=1   f=f1  B5own | (a)+(c) f=1  f=f1 | (a)+(c)+(b) f=1  f=f1 (2nd order, shift)"
+              " | B8")
+    for u in ([] if mlev else us):
         R = rows[u]["r"] * (c["Vn"] * c["Vinv"] if strict else 1.0)
         if rscale == "inv":                      # the R with 1/(1 - R) = ||(I + R)^-1||: 0 where that norm is below 1
             R = max(0.0, 1 - 1 / rows[u]["inv_norm"])
@@ -405,9 +423,10 @@ def levers(paths):
         print(f"  {u:<7} {R:7.4f} | {rec['a_1']:6.2f} {rec['a_f1']:6.2f} {('%5.2f' % rec['b5own']) if rec['b5own'] is not None else '    -'} | "
               f"{rec['c_1']:10.2f} {rec['c_f1']:6.2f} | {bb} | "
               + ("certified radius" if rec["b8"] is None else f"arc {rec['b8']:.2f}"))
-    if "terms" in OPTS:                                         # lever (a), term by term (f = 1; f1 adds ln f1)
+    if "terms" in OPTS or mlev:                                 # lever (a), term by term (f = 1; f1 adds ln f1)
         print("  lever (a), term by term at f = 1 (f = f1 adds ln f1 = %.2f to ln(x_Phi sum)); h = 1e-9" % ln(f1))
-        print("   Z_b      1/(2u*)  (1-mu+)ln u*  ln||V^-1||  ln x_Phi   B7 margin | degree  Krawczyk | ln n0 (a)")
+        print("   Z_b      1/(2u*)  (1-mu+)ln u*  ln||V^-1||  ln x_Phi   B7 margin | degree  Krawczyk | ln n0 (a)"
+              + ("  f = f1" if mlev else ""))
         for u in us:
             R = rows[u]["r"] * (c["Vn"] * c["Vinv"] if strict else 1.0)
             if rscale == "inv":
@@ -416,8 +435,9 @@ def levers(paths):
             lc = lnCE(u, x1[u], 1.0)
             da, ka, _ = crossings(c, lc, 1, R, c["h"], rP0)
             print(f"  {u:<7} {1 / (2 * uu):8.3f} {(1 - mu) * ln(uu):12.3f} {ln(Vinv):11.3f} {ln(x1[u]):9.3f} "
-                  f"{da - lc:11.3f} | {da:7.2f} {ka:8.2f} | {max(da, ka):7.2f}")
-    if 0.04 in rows:                                            # lever (c): the box size, at Z_b = 0.04 and f = 1
+                  f"{da - lc:11.3f} | {da:7.2f} {ka:8.2f} | {max(da, ka):7.2f}"
+                  + (f"  {max(da, ka) + ln(f1):7.2f}" if mlev else ""))
+    if 0.04 in rows and not mlev:                                            # lever (c): the box size, at Z_b = 0.04 and f = 1
         la_ = lnCE(0.04, x1[0.04], 1.0)
         for h in (1e-9, 1e-8, 1e-7, 3e-7, 1e-6):
             d, k, m = crossings(c, la_, 1, rows[0.04]["r"], h, max(h, rP0))

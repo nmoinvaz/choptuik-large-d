@@ -19,10 +19,10 @@ Double precision, NOT rigorous: numerical evidence, no bound. For Theorem A(M)'s
 
     python3 n0_margin.py --M=1|3|5 [--ustar=0.0081] [--h=1e-9] [--out=file.json]
     python3 n0_margin.py check --M=1|3          the checks, each with a mutation (below)
-    python3 n0_margin.py --M=3 --mutate=transpose|jac|dw|jstart|conv     one planted error each: the checks must fail
+    python3 n0_margin.py --M=3 --mutate=transpose|jac|dw|jstart|conv|dual     one planted error each: the checks must fail
 
 Mutations: transpose (chi by the forward Jacobian in place of its transpose), jac (one coupling term of the Jacobian
-dropped), dw (the dRHS/dw column of the frequency left out of J), jstart (the start derivative in A 0.1 % off), conv (the (1 + s) P term of D, S's conversion dropped).
+dropped), dw (the dRHS/dw column of the frequency left out of J), jstart (the start derivative in A 0.1 % off), conv (the factor z of S = z Q dropped in the conversion), dual (the weights of the closed-form minimum dropped).
 """
 import json
 import math
@@ -329,7 +329,7 @@ def cols_to_dsc(sysm, cols, ustar, Cop, Q):
         P, Phi, Cc = np.array(c[:NO]) * ef, np.array(c[NO:2 * NO]) * ef, np.array(c[2 * NO:]) * ef
         CQ = np.array([sum(Cc[j] * (Q[mus.index(a - nu)] if (a - nu) in mus else 0) for j, nu in enumerate(evens)) for a in mus])
         dQ = np.linalg.solve(Cop, Phi + (0 if MUT == "conv" else 1) * Dg * P - CQ)
-        out.append(np.concatenate([xi * P, ustar * dQ, Cc]))
+        out.append(np.concatenate([xi * P, (1.0 if MUT == "conv" else ustar) * dQ, Cc]))
     return np.array(out).T                                   # n x NO
 
 
@@ -409,12 +409,14 @@ def nonlin(p0, J0, P, s, w, procs=4):
     Js = jacobians([list(np.array(p0) + dp) for dp in dps], procs)
     pairs = d // 2
     Nn = lambda y: max(math.hypot(y[2 * a], y[2 * a + 1]) / w[a] for a in range(pairs))
-    worst, worst_img = 0.0, 0.0
+    worst, worst_img, kc = 0.0, 0.0, 0.0
+    B0i = np.linalg.inv(J0 @ P @ np.diag(s))
     for dp, Jc in zip(dps, Js):
         e = 0.5 * (Jc - J0) @ dp
         worst = max(worst, Nn(e) / Nn(J0 @ dp))
         worst_img = max(worst_img, Nn(e))
-    return worst, worst_img
+        kc = max(kc, float(rows1(np.eye(d) - B0i @ (Jc @ P @ np.diag(s))).max()))
+    return worst, worst_img, kc
 
 
 def analyze(ustar, h, with_boxes, procs=4):
@@ -489,8 +491,8 @@ def analyze(ustar, h, with_boxes, procs=4):
     out["boxes"] = boxes
     if with_boxes and M > 1:
         for name, P, s in plist:
-            wr, wi = nonlin(p0, J, P, s, w_row, procs)
-            boxes[name]["nonlin_ratio"], boxes[name]["nonlin_abs"] = wr, wi
+            wr, wi, kc = nonlin(p0, J, P, s, w_row, procs)
+            boxes[name]["nonlin_ratio"], boxes[name]["nonlin_abs"], boxes[name]["kc"] = wr, wi, kc
             boxes[name]["nonlin_over_min"] = wi / boxes[name]["min_row_zero"]
     out["sec"] = round(time.time() - t0, 1)
     return out
@@ -525,7 +527,8 @@ def report(rec):
                   f"{margin(rec, name, 'lit', g, 'inv'):.3f} / {margin(rec, name, 'row', g, 'inv'):.3f} (reading inv)")
         if "nonlin_ratio" in b:
             print(f"     linear model at the corners: max |e|/|J dp| = {b['nonlin_ratio']:.3g}, max |e| = "
-                  f"{b['nonlin_abs']:.3g} = {b['nonlin_over_min']:.3g} of min_dX")
+                  f"{b['nonlin_abs']:.3g} = {b['nonlin_over_min']:.3g} of min_dX; Krawczyk matrix I - B0^-1 Bc at the corners: "
+                  f"max row sum {b['kc']:.3g}")
 
 
 if __name__ == "__main__" and not POS:
@@ -534,3 +537,166 @@ if __name__ == "__main__" and not POS:
     report(rec)
     if "out" in OPTS:
         json.dump(rec, open(OPTS["out"], "w"), indent=1)
+
+
+def scan(hs, procs=4):
+    """the trusted box: two families of boxes with the outer half-width h and growing h, at u* = 0.0081 (one base run)
+    tilted: T diag(h, h, w, w), w = 4e-16 (Theorem A(3)'s inner width) or 0.4 h^2 if larger; svd: half-widths h sigma_min / sigma_i"""
+    rec = analyze(float(OPTS.get("ustar", "0.0081")), 1e-9, False, procs)
+    J = np.array(rec["J"])
+    p0 = rec["p_hat"]
+    d = len(p0)
+    n_nu = np.array(rec["ell_norm_rows"])
+    JHH, JHo = J[2:, 2:], J[2:, :2]
+    Tm = np.block([[np.eye(2), np.zeros((2, d - 2))], [-np.linalg.solve(JHH, JHo), np.eye(d - 2)]])
+    U, S_, Vt = np.linalg.svd(J)
+    rows = []
+    print("  family  h        half-widths                       min_dX |J_D| (lit)  e/min    Krawczyk max row sum  margin (r, lit)")
+    for fam in ("tilted", "svd"):
+        for h in hs:
+            if fam == "tilted":
+                P, s = Tm, np.array([h, h] + [max(4e-16, 0.4 * h * h)] * (d - 2))
+            else:
+                P, s = Vt.T, h * S_.min() / S_
+            B = J @ P @ np.diag(s)
+            mn = dual_min(B, np.ones(d // 2))
+            mr = dual_min(B, n_nu)
+            wr, wi, kc = nonlin(p0, J, P, s, n_nu, procs)
+            mg = math.log(rec["Vn"] * rec["Vinv"] * rec["ell_norm"] / ((1 - rec["r"]) * mn))
+            rows.append(dict(family=fam, h=h, s=[float(x) for x in s], min_lit=mn, min_row=mr, e_over_min=wi / mr, kc=kc,
+                             margin_r_lit=mg))
+            print(f"  {fam:7s} {h:7.1e}  {', '.join(f'{x:.2g}' for x in s):32s} {mn:.4e}  {wi / mr:8.3g}  {kc:9.3g}  {mg:8.3f}",
+                  flush=True)
+    return rec, rows
+
+
+if __name__ == "__main__" and POS and POS[0] == "scan":
+    rec, rows = scan([float(x) for x in OPTS.get("hs", "1e-10,3e-10,1e-9,3e-9,1e-8,3e-8,1e-7").split(",")],
+                     int(OPTS.get("procs", "4")))
+    if "out" in OPTS:
+        json.dump(dict(base=rec, rows=rows), open(OPTS["out"], "w"), indent=1)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# checks
+# ----------------------------------------------------------------------------------------------------------------------
+def check():
+    ok = True
+    rng = np.random.default_rng(7)
+    p0 = [float(x) for x in BN.CENTRES[M]]
+    sysm = System(M, p0)
+    # (1) the Jacobian of the right-hand side against a central difference of inner_np's rhs, at complex points
+    worst = 0.0
+    for _ in range(4):
+        xi = complex(rng.uniform(0.1, 0.3), rng.uniform(-0.1, 0.1))
+        y = rng.normal(size=sysm.n) + 1j * rng.normal(size=sysm.n)
+        Jr, v = sysm.jac(xi, y, with_w=True)
+        for j in range(sysm.n):
+            e = np.zeros(sysm.n, complex)
+            e[j] = 1e-6
+            fd = (sysm.rhs(xi, y + e) - sysm.rhs(xi, y - e)) / 2e-6
+            worst = max(worst, float(np.abs(fd - Jr[:, j]).max() / (1 + np.abs(Jr[:, j]).max())))
+        wp, wm = p0[1] * (1 + 1e-6), p0[1] * (1 - 1e-6)
+        fd = (System(M, [p0[0], wp] + p0[2:]).rhs(xi, y) - System(M, [p0[0], wm] + p0[2:]).rhs(xi, y)) / (wp - wm)
+        worst = max(worst, float(np.abs(fd - v).max() / (1 + np.abs(v).max())))
+    print(f"(1) Jacobian of the right-hand side (and d/d(w/w_inf)) against a central difference of inner_np.Inner.rhs: "
+          f"worst relative {worst:.1e} (< 1e-7): {worst < 1e-7}" + (f"   [MUTATION {MUT}]" if MUT else ""))
+    ok &= worst < 1e-7
+    # (2) J of the variational equation against a central difference of g along the whole path
+    r = path_run(p0)
+    _, g0, J = g_of(r["sysm"], r["y1"], r["W1"])
+    sv = np.linalg.svd(J, compute_uv=False)
+    worst = 0.0
+    for kk in range(len(p0)):
+        d = float(OPTS.get("fd", "1e-6" if M == 1 else "1e-10")) * max(1.0, abs(p0[kk]))
+        pp, pm = list(p0), list(p0)
+        pp[kk] += d
+        pm[kk] -= d
+        rp, rm = path_run(pp, cols=False), path_run(pm, cols=False)
+        gp, gm = g_of(rp["sysm"], rp["y1"])[1], g_of(rm["sysm"], rm["y1"])[1]
+        fd = (gp - gm) / (2 * d)
+        err = float(np.abs(fd - J[:, kk]).max() / np.abs(J[:, kk]).max())
+        worst = max(worst, err)
+        print(f"    column {kk}: |J col| max {np.abs(J[:, kk]).max():.4g}, difference quotient (step {d:.0e}) relative error {err:.1e}")
+    print(f"(2) J against a central difference of g in p along the path: worst column {worst:.1e} (< 1e-3): "
+          f"{worst < 1e-3}" + (f"   [MUTATION {MUT}]" if MUT else ""))
+    ok &= worst < 1e-3
+    # (3) y+ on the real axis against the formal series at z = 0.006 (xi = 0.0775)
+    Y, _ = real_axis(r, xil=0.0775)
+    xs = 0.0775
+    ys, _, _ = sysm.inner.series_at(xs + 0j, 160)
+    d3 = float(np.abs(Y(xs) - ys).max() / np.abs(ys).max())
+    print(f"(3) y+ on the real axis at xi = {xs}, continued back from 0.2, against the formal series: relative {d3:.1e} "
+          f"(< 1e-8): {d3 < 1e-8}")
+    ok &= d3 < 1e-8
+    # (4) the rest of the run: chi and l~
+    rec = analyze(float(OPTS.get("ustar", "0.0081")), 1e-9, False, 1)
+    c4 = max(rec["chi_fwd_diff"], rec["psi_fwd_diff"])
+    print(f"(4) chi by the adjoint equation against the forward transfer matrix, and chi psi_i against the forward flow of psi_i: "
+          f"relative {rec['chi_fwd_diff']:.1e}, {rec['psi_fwd_diff']:.1e} (< 1e-8): {c4 < 1e-8}"
+          + (f"   [MUTATION {MUT}]" if MUT else ""))
+    ok &= c4 < 1e-8
+    rest = max(a / b for a, b in zip(rec["rest_rows"], rec["ell0_norm_rows"]))
+    print(f"(5) l~ = l~0 (I + R~) + rest, the rest against l~0: relative {rest:.3g} (< 0.1; the certified bound of the rest is "
+          f"0.074 of l~0): {rest < 0.1}" + (f"   [MUTATION {MUT}]" if MUT else ""))
+    ok &= rest < 0.1
+    # (6) the closed form of the minimum on the boundary: attained at its explicit point, and not undercut by boundary points
+    # sampled around that point (the function is convex on each face, so a local minimum is the minimum)
+    B = np.array(rec["J"]) @ np.diag(np.full(len(p0), 1e-9))
+    w = np.array(rec["ell_norm_rows"])
+    wq = np.ones_like(w) if MUT == "dual" else w
+    cf = dual_min(B, wq)
+    Bi = np.linalg.inv(B)
+    pairs = len(p0) // 2
+    sc = [sum(wq[a] * math.hypot(Bi[r_, 2 * a], Bi[r_, 2 * a + 1]) for a in range(pairs)) for r_ in range(len(p0))]
+    r_star = int(np.argmax(sc))
+    ystar = np.zeros(len(p0))
+    for a in range(pairs):
+        v = Bi[r_star, 2 * a:2 * a + 2]
+        ystar[2 * a:2 * a + 2] = w[a] * v / math.hypot(*v)
+    xstar = Bi @ ystar
+    xstar = xstar / np.abs(xstar).max()
+    Nf = lambda x: np.max(np.hypot((x @ B.T)[..., 0::2], (x @ B.T)[..., 1::2]) / w, axis=-1)
+    att = float(Nf(xstar))
+    face = int(np.argmax(np.abs(xstar)))
+    xs_ = xstar + rng.normal(size=(200000, len(p0))) * 1e-3 * rng.choice([1e-3, 1e-2, 1e-1, 1.0], size=(200000, 1))
+    xs_ = np.clip(xs_, -1, 1)
+    xs_[:, face] = np.sign(xstar[face])
+    lo = float(Nf(xs_).min())
+    d6 = att / cf
+    ok6 = abs(d6 - 1) < 1e-6 and lo >= att * (1 - 1e-9)
+    print(f"(6) closed-form min over the boundary of the cube {cf:.4e}; the value of N(B x) at its explicit point {att:.4e} "
+          f"(ratio {d6:.6f}); the smallest of 200000 boundary points around it {lo:.4e} (not below {att:.4e}): "
+          f"{ok6}" + (f"   [MUTATION {MUT}]" if MUT else ""))
+    ok &= ok6
+    if M == 1:
+        pt = json.load(open(os.path.join(HERE, "lemma6_path_point.json")))
+        import b7_ift as B7
+        JDc, JXc, hc = B7.theoremA_data()
+        Jcert = np.array([[float(JXc[i][j].mid()) for j in range(2)] for i in range(2)])
+        d7 = float(np.abs(np.array(rec["J"]) - Jcert).max() / np.abs(Jcert).max())
+        print(f"(7) J against Theorem A(1)'s box-run midpoints (lemma6_path_box_1e-9.json): relative {d7:.1e} (< 1e-6): {d7 < 1e-6}")
+        ok &= d7 < 1e-6
+    else:
+        Jm = np.array(rec["J"])
+        Joo, JoH, JHo, JHH = Jm[:2, :2], Jm[:2, 2:], Jm[2:, :2], Jm[2:, 2:]
+        S = Joo - JoH @ np.linalg.solve(JHH, JHo)
+        ss = np.linalg.svd(S, compute_uv=False)
+        tl = -np.linalg.solve(JHH, JHo)
+        tref = np.array([[0.142, -0.245], [0.004, -0.021]])
+        sh = np.linalg.svd(JHH, compute_uv=False)
+        d7 = max(abs(ss[0] / 0.443 - 1), abs(ss[1] / 0.238 - 1), abs(sh[0] / 1.05e7 - 1), abs(sh[1] / 1.04e7 - 1))
+        d7t = float(np.abs(tl - tref).max())
+        print(f"(7) Theorem A(3)'s structure (A_M.md 6.2): Schur complement's singular values {ss[0]:.4f}, {ss[1]:.4f} (0.443, 0.238), "
+              f"inner block {sh[0]:.3g}, {sh[1]:.3g} (1.05e7, 1.04e7), tilt within {d7t:.1e} of [[0.142, -0.245], [0.004, -0.021]]: "
+              f"{d7 < 0.01 and d7t < 1.5e-3}")
+        ok &= d7 < 0.01 and d7t < 1.5e-3
+    return ok
+
+
+if __name__ == "__main__" and POS and POS[0] == "check":
+    good = check()
+    print(f"checks: {'PASS' if good else 'FAIL'}")
+    if MUT:
+        print(f"MUTATION {MUT}: a check must FAIL: {'caught' if not good else 'NOT caught'}")
+    sys.exit(0 if good else 1)
