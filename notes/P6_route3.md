@@ -1035,7 +1035,7 @@ induction on ν from the same lemma.
 | the identity at ν = 3 to 11, with f_m symbolic | *checked symbolically* (sympy; four mutations fail) |
 | the closed forms against the real tables, ν = 3 to 11, with the 1/j correction fitted | *numerical evidence* |
 | the closed forms of 10.9.2 themselves (the terms O(j⁻²), the near-end and de-mixing asymptotics) | *proved* by hand, *conditional* on (A) and (B) |
-| (B) for the lapses of order ≥ 4 and for the tuned inputs' own Ss | a hypothesis: **a gap**; it is *numerical evidence* at ν ≤ 11 |
+| (B) for the lapses of order ≥ 4 and for the tuned inputs' own Ss | *proved* by hand in §10.10 (B8, B8s, B9), in the numbers X_m; *numerical evidence* at ν ≤ 11 (§10.10.3) |
 | κ = 1 for every tuned input, by induction on ν | *proved* by hand, *conditional* on (A) at the base and (B) at every ν′ ≤ ν |
 
 #### 10.9.1 The lemma
@@ -1063,7 +1063,7 @@ Write ρ_j = T^1_j/T^ν_j. Then |ρ_j| tends to a positive limit and ρ_{j+1}/ρ
   channel, together are O(j⁻²) (times ρ), and the i ≥ 2 part of Ss_{m,l} of every input is O(|T^1_l|).
 
 (B) is proved for the one-step class (B3 to B5 of §10.1, whose triples have the factors x_1 and X). For the other
-channels (lapses g^(k), k ≥ 4, and the nested lapses) it is assumed.
+channels (lapses g^(k), k ≥ 4, and the nested lapses) it was assumed here, and §10.10 proves it.
 
 **Lemma.** Under (A) and (B), ΔR_j/K = C_1 ρ_j/j + O(j⁻²) with
 
@@ -1216,23 +1216,24 @@ extrapolation, not an enclosure.
 
 The identity (a) is done, for every ν, given (A) and (B). What remains:
 
-1. **(B), beyond the one-step class.** The interior, far end and i ≥ 2 near end of the channels k ≥ 4, of the nested
-   lapses and of the non-class pairs of the lapse k = ν − 1 are O(j⁻²) only by assumption. It has the same form as (H1),
-   now for the lapses g^(k), k ≥ 4, which are products of three or more sequences. The data are consistent: the interior
-   part extrapolates to 0 (≤ 2.7×10⁻⁵), the channels and the non-class lapse match their i = 1 closed forms to 3×10⁻⁴
-   S_ν, and the whole sum is O(j⁻²). No proof of (B) is given. It needs the log-convexity grouping of B5 for products of
-   r ≥ 3 factors.
-2. **(b), the j⁻² remainder with a ν-uniform constant.** After the lemma the increment is ρ_j (C_2/j² + …). C_2 collects
-   the i = 2 near end, the far end, the 1/j corrections of u_m (q′_m, which the tuning relation also fixes order by
-   order), and the interior. Its ν growth is the question of (H2′). §10.8's measured late constant, 2.6 to 3.2×10⁻⁶ over
-   ν = 5 to 11, is bounded. A proof of a ν-uniform bound is not attempted here.
+1. **(B), beyond the one-step class: done in §10.10.** B8 (the lapses, |g^(k)_i| ≤ G_k t_{i−1}/i), B8s (Ss and s) and B9
+   (the rest of Ss_j and Sd_{j+1}) prove it at the first tuned order for every odd ν ≥ 3, with constants in the numbers
+   X_m = sup_l |x_{m,l}|/t_l of the lower inputs, which §10.9.4's induction makes finite. The grouping of B5 is not
+   needed for products of r ≥ 3 factors, since a lapse is a convolution of two sequences. What stays assumed is in
+   §10.10.4: the model of §10.8, real ω, and the exact vanishing of the tuned multipliers.
+2. **(b), the j⁻² remainder with a ν-uniform constant: open.** After the lemma the increment is ρ_j (C_2/j² + …). C_2
+   collects the i = 2 near end, the far end, the 1/j corrections of u_m (q′_m, which the tuning relation also fixes
+   order by order), and the interior. §10.10.5 bounds the first, second and last, as C^rest_ν: it falls with ν in
+   absolute units, and in the units of (H2′) (over ν X̄^late) it grows like e^{3.2ν} over ν = 5 to 11, so it does not
+   give a ν-uniform C₂. The q′_m part (the i = 1 and de-mixing O(j⁻²) terms) is not bounded. §10.8's measured late
+   constant, 2.6 to 3.2×10⁻⁶ over ν = 5 to 11, is bounded.
 3. The first tuned order only. At later orders the ψ term and the log j powers of D_entire.md §6.6 enter, and the late
    families carry powers of log j, so (A) is not the right form.
 4. The head j < 2ν, and ν > 11 for the numbers. The lemma and the proposition do not use a bound on ν.
 
 The cheaper statement that the lemma supports is §10.8's: the explicit and outside parts together are O(j⁻²) with a
-constant bounded by the j⁻² terms of the same list, so that part (b) is the only open piece of (H2′), conditional on
-(B).
+constant bounded by the j⁻² terms of the same list, so that part (b) is the only open piece of (H2′), (B) being proved
+in §10.10.
 
 #### Reproduce
 
@@ -1245,6 +1246,336 @@ python3 route3_partner.py --symbolic 11 --mutate=near   # FAIL, exit 1 (also dem
 python3 route3_partner.py --dump dump_K7_J800.json      # < 1 s; PASS, exit 0
 python3 route3_partner.py --dump dump_K11_J1600.json    # PASS, exit 0
 python3 route3_partner.py --dump dump_K11_J1600.json --mutate=kappa   # FAIL, exit 1 (also near, demix, chan)
+```
+
+### 10.10 Hypothesis (B) for every tuned order, with constants (#361)
+
+Script `solver/proof/route3_rest.py`. Written 2026-12-22 for issue #361. Status words as in AGENTS.md.
+
+**Verdict.** (B) of §10.9.1 holds for every odd ν ≥ 3 at the first tuned order. It is *proved* by hand, with explicit
+constants, in the numbers X_m = sup_l |x_{m,l}|/t_l of the lower inputs (m ≤ ν − 2), where t_l = |T^1_l|. The
+coordinator's suggestion works: the convolution lemma closes under iteration, and every lapse obeys |g^(k)_i| ≤ G_k
+t_{i−1}/i with G_k a polynomial in the X_m (B8). The power of i is the 1/(2i) of `pass_even`. No term of Ss_j or
+Sd_{j+1} fails to fit. Two choices decide the quality of the constants, not the truth of the lemma: the i = 1 term of a
+lapse is bounded apart (|g_1| ≤ γ_k, without the factor τ = 2 + t₁ of the convolution lemma), and the bound of s keeps
+the X part and the Ss part apart. B9 then bounds the rest. The induction of §10.9.4 closes with no hypothesis but the
+exact vanishing of the tuned multipliers (10.10.4). The constant of part (b) is a different matter, and it depends on
+the unit (10.10.5):
+
+- in absolute units C^rest_ν falls with ν (e^{−4.3ν} over ν = 3 to 11), and without the weight ρ̄_ν it falls like
+  0.85^ν;
+- in the units of (H2′), over ν X̄^late_{ν−2}, it grows like e^{3.2ν} over ν = 5 to 11, from 1.1 to 2.9×10⁸, while the
+  true increments stay flat at 3.0 to 3.5×10⁻⁶. So B9 gives the right decay in absolute units and does not give (H2′)
+  with C₂ independent of ν.
+
+| claim | status |
+|---|---|
+| B8, B8s, B9 (10.10.1), given Lemma C and the sups of 10.10.2 | *proved* by hand |
+| the sups Θ, B_a, B_b, c_S, and the grouped bound they use | *certified* (arb, `route3_rest.py`) |
+| G_k of B8 is the series of τΓ/(1 − c_SτΓ), k ≤ 10 | *checked symbolically* (two mutations fail) |
+| B8, B8s, B9 against the tables, ν = 3 to 11, every i or j ≤ 800 | *numerical evidence*: no violation |
+| κ = 1 and ΔR_j/K_ν = O(j⁻²) for every tuned input, by §10.9.4's induction | *proved* by hand, *conditional* on 10.10.4's list |
+| C^rest_ν falls with ν in absolute units | *numerical evidence* to ν = 11; *conditional* on X_m ≤ 3^{1−m} beyond |
+| a ν-uniform constant in the units of (H2′) | not obtained (10.10.5) |
+
+#### 10.10.1 The lemmas
+
+**Setting.** ν odd ≥ 3, the first tuned order (ν, ν). The inputs are the top-degree tables of §10.9.1: x_m = d^(m)[m],
+s_m = s^(m)[m] for odd m ≤ ν − 2, and the lapses g^(k), e^(k) of every even k ≤ ν − 1. By `pass_even` and `pass_odd` of
+`amp_flint.py` (top degree only: harmonic k at order k comes from two top-degree factors of the same sign),
+
+```math
+e^{(k)}_i=\tfrac14\sum_{k_1\ \rm odd}(x_{k_1}*x_{k-k_1})_{i-1},\qquad
+g^{(k)}_i=\frac1{2i}\Big(e^{(k)}_i+\sum_{k_1=2,4,\dots}^{k-2}(g^{(k_1)}*e^{(k-k_1)})_i\Big),\qquad e_0=g_0=0,
+```
+
+```math
+s_{m,l}=(2l+1+im\omega)x_{m,l}-\mathrm{Ss}_{m,l},\qquad \mathrm{Ss}_{m,l}=\sum_{k\ \rm even<m}\sum_{i=1}^{l}g^{(k)}_i\,s_{m-k,l-i}.
+```
+
+The rest of ΔR_j/K_ν is every term of Ss_j and Sd_{j+1} except the i = 1 ones,
+
+```math
+\mathrm{rest}_j=-\frac1{T^\nu_{j+1}}\sum_{k}\Big[c_j\sum_{i=2}^{j}g^{(k)}_i s_{\nu-k,j-i}+\sum_{i=2}^{j+1}g^{(k)}_i x_{\nu-k,j+1-i}\Big].
+```
+
+Notation: t_l = |T^1_l|, r_m = t_{m+1}/t_m, τ = 2 + t₁, X_m = sup_l |x_{m,l}|/t_l (finite: 10.10.4), ρ_j = T^1_j/T^ν_j.
+
+- **Lemma C** (D_entire.md §6.3, log-convexity of t_l on l ≥ 1, *proved* there). Σ_{l=0}^{n} t_l t_{n−l} ≤ τ t_n for n ≥
+  0, so the interior Σ_{l=1}^{n−1} t_l t_{n−l} ≤ t₁ t_n for n ≥ 2. (Checked here in arb for n ≤ 3000: the interior sum
+  is at most 0.673 t₁t_n.)
+- **B1, B2** of §10.1: r_m ≥ m + ½, r_m increasing for m ≥ 1, and |ρ_j| non-increasing in j.
+
+**B8 (the lapses).** For even k ≤ ν − 1 let γ_k = ⅛ Σ_{k₁ odd} X_{k₁}X_{k−k₁} and
+G_k = τγ_k + c_S τ Σ_{k₁=2,4,…}^{k−2} G_{k₁} γ_{k−k₁}, c_S = sup_{i≥2} t_{i−1}⁻¹ Σ_{a=1}^{i−1} t_{a−1}t_{i−1−a}/a. Then
+
+```math
+|g^{(k)}_1|\le\gamma_k,\qquad |g^{(k)}_i|\le G_k\,\frac{t_{i-1}}{i}\quad(i\ge1).
+```
+
+G_k is a polynomial in X_1, …, X_{k−1} with nonnegative coefficients, the series of τΓ/(1 − c_SτΓ), Γ(ε) = ⅛(Σ X_mε^m)²
+(*checked symbolically*, k ≤ 10).
+
+*Proof.* Induction on k. (i) By Lemma C, |(x_{k₁}*x_{k₂})_n| ≤ X_{k₁}X_{k₂} τ t_n. So |e_i| ≤ 2τγ_k t_{i−1} for i ≥ 1,
+and at i = 1 exactly |e_1| ≤ 2γ_k, since there is no convolution at n = 0. (ii) |g_1| = |e_1|/2 ≤ γ_k, as the nested sum
+starts at i = 2 (g_0 = e_0 = 0). (iii) For the nested terms, |g^{(k₁)}_a| ≤ G_{k₁}t_{a−1}/a and |e^{(k₂)}_{i−a}| ≤
+2τγ_{k₂}t_{i−a−1}, so
+|Σ_{a=1}^{i−1}g_a e_{i−a}| ≤ 2τ c_S G_{k₁}γ_{k₂} t_{i−1}, by the definition of c_S. (iv) Dividing by 2i gives G_k t_{i−1}/i. ∎ (*proved*)
+
+The power of i is the one in the prefactor 1/(2i) of `pass_even`. The nested term gains a further 1/r_{i−2} from t_{i−2}
+≤ t_{i−1}/r_{i−2}, which c_S absorbs. The ψ and E_k factors of the coordinator's list are not in the lapses: they
+multiply the lower tables in the de-mixing and ψ terms, and the lapses are built from the x_m alone.
+
+**B8s (Ss and s).** Put ς₁ = 0 and, for odd m ≥ 3, with m′ = m − k and W = m′ω,
+
+```math
+\varsigma_m=\sum_{k=2,4,\dots}^{m-1}\Big\{X_{m'}\big[\gamma_k(2+W/r_1)+G_k(B_a+WB_b)\big]+\varsigma_{m'}\big[\gamma_k/r_1+G_kB_b\big]\Big\},
+```
+
+B_a = sup_{l≥2} t_l⁻¹ Σ_{i=2}^{l} t_{i−1}t_{l−i}(2(l−i)+1)/i and B_b = the same sum without (2(l−i)+1). Then for every l
+≥ 0
+
+```math
+|\mathrm{Ss}_{m,l}|\le\varsigma_m t_l,\qquad |s_{m,l}|\le\big((2l+1+m\omega)X_m+\varsigma_m\big)t_l .
+```
+
+*Proof.* The second follows from the first and the definition of s. The first is by induction on m: Ss_{m,l} uses
+s_{m′,·} of lower m′ only. The i = 1 term is |g_1||s_{m′,l−1}| ≤ γ_k[(2l−1+W)X_{m′} + ς_{m′}]t_{l−1}, and t_{l−1}/t_l =
+1/r_{l−1} with (2l−1)/r_{l−1} ≤ 2 (B1) and 1/r_{l−1} ≤ 1/r₁ (r₀ > r₁ and r increasing). The terms i ≥ 2 use B8 and the
+definitions of B_a, B_b. ∎ (*proved*)
+
+**B9 (the rest).** Let κ ≥ 1, J₀ ≥ 10, j₀ = max(κν, J₀), c̄ = ½ + ω/(4κ), and
+
+```math
+\Lambda_\nu=\sum_{k=2,4,\dots}^{\nu-1}G_k\Big[\bar c\big(\Theta_sX_{\nu-k}+\Theta_v\varsigma_{\nu-k}\big)+\Theta_dX_{\nu-k}\Big],
+```
+
+with Θ_s = sup_{j≥J₀}(j²U_j + (ω/κ) j³V′_j), Θ_v = sup_{j≥J₀} j²V′_j, Θ_d = sup_{j≥J₀} j²V_j and
+
+```math
+U_j=\sum_{i=2}^{j}\frac{t_{i-1}t_{j-i}(2(j-i)+1)}{i\,t_{j+1}},\quad V'_j=\sum_{i=2}^{j}\frac{t_{i-1}t_{j-i}}{i\,t_{j+1}},\quad V_j=\sum_{i=2}^{j+1}\frac{t_{i-1}t_{j+1-i}}{i\,t_{j+1}} .
+```
+
+Then for every j ≥ j₀
+
+```math
+|\mathrm{rest}_j|\le|\rho_{j+1}|\frac{\Lambda_\nu}{j^2}\le C^{\rm rest}_\nu\frac1{j^2},\qquad C^{\rm rest}_\nu=\bar\rho_\nu\Lambda_\nu,\quad\bar\rho_\nu=|\rho_{j_0}|.
+```
+
+*Proof.* |T^ν_{j+1}| = t_{j+1}/|ρ_{j+1}|, an identity, and |ρ_{j+1}| ≤ |ρ_{j₀}| by B2(i). By B8 and B8s each channel (k,
+m = ν − k) gives at most G_k|ρ_{j+1}|[|c_j|(X_m(U_j + mωV′_j) + ς_mV′_j) + X_mV_j]. Now |c_j| ≤ ½ + νω/(4(j+1)) ≤ c̄ and
+mω/j ≤ ω/κ for j ≥ κν. ∎ (*proved*, given the sups of 10.10.2)
+
+#### 10.10.2 The constants
+
+`python3 route3_rest.py --consts` (arb, 128 bits, ω = 2π/1.64389375 as a ball, κ = 2, J₀ = 10; seconds). Upper ends
+rounded up, and r₁ the lower end rounded down, since it is divided by:
+
+| constant | value | what it is |
+|---|---|---|
+| t₁ = r₀ | 4.2607101 | |
+| τ = 2 + t₁ | 6.2607101 | Lemma C |
+| r₁ | 3.3602289 | smallest r_m (r₀ > r₁, r_m increasing for m ≥ 1) |
+| c̄ = ½ + ω/(4κ) | 0.97776699 | bound of \|c_j\| for j ≥ κν |
+| c_S | 0.52728949 | B8's nested sup (exact for i ≤ 60, then 1 + t₁/2 + 1/(i − 1) over r_{i−2}) |
+| B_a, B_b | 1.0975310, 0.27189523 | B8s |
+| Θ_s | 15.741172 | j²U_j + (ω/κ) j³V′_j |
+| Θ_v | 0.51984879 | j²V′_j |
+| Θ_d | 4.3798677 | j²V_j |
+
+Each sup is the larger of two parts. For j ≤ 60 (B_a, B_b, c_S: l, i ≤ 60) it is the exact sum in arb. Beyond, it is the
+grouped bound of D_entire.md §6.3 and B5: the terms i = 2, 3, then 4 ≤ i ≤ n − 3 (n − 6 terms, each at most the i = 4
+one, since t_a t_{n−1−a} is log-convex in a ≥ 1 with ratio r_a/r_{n−2−a}), then i = n − 2, n − 1, n. Every t_{n−q}/t_M
+is bounded by ∏(M − p + ½)⁻¹ (B1). The result is evaluated as an interval in x = 1/j on the dyadic ranges [60·2^s,
+60·2^{s+1}] and the tail [60·2^{14}, ∞), where each term is x^e times a ratio of products of (1 + cx), e ≥ 0 by
+construction (an assertion in `grouped`). The leading behaviour is that of the near end i = 2 and, in V′ and V, the far
+end: j²U_j → t₁, and j³V′_j, j²V_j → t₁/2 + 1.
+
+Checks of these (rule 4; all pass): Lemma C for n ≤ 3000, worst interior sum 0.673 t₁t_n; the grouped bound is at least
+the exact sum for each of the five sums at every j = 10 to 400, the worst exact/grouped being 0.990 (so the grouping is
+tight there, and the check can fail: `--mutate=group` drops the interior term and fails it); U_2, V′_2, V_2 and the l =
+2 term of B_a equal their closed forms in r₀, r₁, r₂ (the smallest cases); the three limits above at j = 20000 to 50/j.
+The first run of this check had the limits of V′ and V as t₁/2: the hand limit had missed the far-end terms i = j, j + 1
+(each 1/(j·r r)), and the check found it. `--mutate=tau2` (τ = 2) fails Lemma C.
+
+**By hand, ν = 3 and 5.** At ν = 3 the only input is x_1 = d₀T^1, X_1 = 1, and g^(2)_1 = −1/8 exactly, so γ_2 = 1/8 and
+|g_1|/γ_2 = 1; G_2 = τγ_2 = 0.78259, and g^(2)_2 = −T^1_1/8, of size t₁/8 against G_2t₁/2. At ν = 5, γ_4 = X_3/4 =
+0.026734, G_4 = τγ_4 + c_Sτ G_2γ_2 = 0.16738 + 0.32295 = 0.49033, and the table has |g^(4)_1|/γ_4 = |x_{3,0}|/X_3 =
+0.0802. Then Λ_3 = G_2(c̄Θ_s + Θ_d) = 0.78259 × 19.771 = 15.473, ρ̄_3 = |ρ_{10}| = 1.576×10⁻⁴, and C^rest_3 =
+2.4386×10⁻³, so at j = 10 the bound is 2.4×10⁻⁵ against the table's rest of 1.1×10⁻⁶ (ratio 0.046).
+
+#### 10.10.3 The checks against the exact recursion
+
+`python3 route3_rest.py 11 800 --fit=phys` (amp_flint_par, phys fit, 640 bits, mp at 60 digits for the comparisons; 6.2
+min). The tables x_m, s_m, g^(k) are the real tuned ones. The constants X_m are the maxima over l ≤ 800 of
+|x_{m,l}|/t_l. They are attained (m ≥ 3) at l = 3 to 6, and the late values are lower by 3 to 470, so J = 800
+does not move them.
+
+| m | X_m | Σ_m = max \|s_{m,l}\|/((2l + 1 + mω)t_l) | ς_m (B8s) | max \|Ss_{m,l}\|/t_l, table |
+|---|---|---|---|---|
+| 1 | 1 | 0.997621 | 0 | 2×10⁻⁵⁸ |
+| 3 | 0.106935 | 0.0519778 | 2.0644 | 0.5082 |
+| 5 | 0.0109449 | 0.00456611 | 2.0727 | 0.1044 |
+| 7 | 9.80581×10⁻⁴ | 3.67204×10⁻⁴ | 1.7594 | 0.01466 |
+| 9 | 7.65556×10⁻⁵ | 2.62635×10⁻⁵ | 1.4689 | 0.001583 |
+
+**B8.** No violation at any i = 1 to 800 for k = 2 to 10. Worst |g_i|·i/(G_k t_{i−1}) and worst |g_1|/γ_k:
+
+| k | γ_k | G_k | worst \|g_1\|/γ_k | worst ratio (at i) |
+|---|---|---|---|---|
+| 2 | 0.125 | 0.78259 | 1.0 | 0.5684 (4) |
+| 4 | 0.026734 | 0.49031 | 0.0802 | 0.2003 (5) |
+| 6 | 0.0041656 | 0.29747 | 0.006609 | 0.04745 (6) |
+| 8 | 5.3774×10⁻⁴ | 0.18015 | 5.843×10⁻⁴ | 0.008575 (7) |
+| 10 | 6.0327×10⁻⁵ | 0.1091 | 5.574×10⁻⁵ | 0.001263 (8) |
+
+**B8s.** No violation at any l = 0 to 800: the worst |Ss|/(ς_m t_l) is 0.246, 0.0504, 0.00833 and 0.00108 at m = 3 to 9,
+and the worst |s|/(((2l + 1 + mω)X_m + ς_m)t_l) is 0.299, 0.0539, 0.00772 and 8.5×10⁻⁴.
+
+**B9.** No violation at any j with max(2ν, 10) ≤ j ≤ 799, against C^rest_ν/j², against the table version with Σ_m, and
+against the sharper |ρ_{j+1}|Λ_ν/j² (last ratio column):
+
+| ν | j₀ | ρ̄_ν | Λ_ν | C^rest_ν | C^rest_ν with Σ_m | worst actual/C^rest (at j) | worst actual/(\|ρ_{j+1}\|Λ_ν/j²) | true sup j²\|ΔR_j/K_ν\|, j ≥ j₀ | over [J/2, J) |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 | 10 | 1.576×10⁻⁴ | 15.473 | 2.4386×10⁻³ | 2.4341×10⁻³ | 0.04595 (10) | 0.06124 | 8.056×10⁻⁵ | 6.074×10⁻⁶ |
+| 5 | 10 | 1.618×10⁻⁷ | 12.170 | 1.9692×10⁻⁶ | 1.7263×10⁻⁶ | 0.003621 (10) | 0.006745 | 5.611×10⁻⁹ | 5.852×10⁻¹² |
+| 7 | 14 | 3.273×10⁻¹¹ | 8.4263 | 2.7577×10⁻¹⁰ | 2.155×10⁻¹⁰ | 1.275×10⁻⁴ (14) | 3.88×10⁻⁴ | 1.402×10⁻¹⁴ | 1.573×10⁻¹⁸ |
+| 9 | 18 | 6.078×10⁻¹⁵ | 5.8405 | 3.5499×10⁻¹⁴ | 2.4302×10⁻¹⁴ | 4.208×10⁻⁶ (18) | 1.58×10⁻⁵ | 4.348×10⁻²⁰ | 2.919×10⁻²⁵ |
+| 11 | 22 | 1.079×10⁻¹⁸ | 4.1382 | 4.4651×10⁻¹⁸ | 2.6135×10⁻¹⁸ | 1.144×10⁻⁷ (22) | 5.174×10⁻⁷ | 1.723×10⁻²⁵ | 4.592×10⁻³² |
+
+(C^rest is the a-priori one, built from X_m alone. The "true sup" is j²|ΔR_j/K_ν| of `route3_tuned`'s exact R_j, the
+whole increment, not the rest; it is not divided by ν or X̄.) The worst ratio of B9 is at j = j₀ every time: the bound
+is tightest where ρ̄_ν is the actual weight.
+
+**Controls** (K = 7, J = 200, each exits 1): `--mutate=plant` adds 3× the B9 bound at five j per ν (five violations at
+each of ν = 3, 5, 7); `Gsmall` (G_k/100) fails B8, B8s and B9; `thsmall` (Θ/100) fails B9 at ν = 3; `gam` (γ_k/2) fails
+B8. `--symbolic` with `cS` (c_S/3) or `nested` (the nested term dropped) fails at k = 4 and above, exit 1.
+`--growth --mutate=theta` (θ = 1/10, below the measured X_m) fails its assertion, exit 1.
+
+#### 10.10.4 What is proved, and what is still assumed
+
+**Claim.** Fix an odd ν ≥ 3. Assume (1) the model: at the first tuned order only the top-degree tables reach harmonic ν,
+there is no ψ term, and they obey the recursions of 10.10.1 (§10.8's reduction; the harmonic of a product is at most the
+sum of the harmonics, with equality only for the top degrees); (2) real ω, with r_m increasing for m ≥ 1 (D_entire.md
+§6.3, proved in Lean at the physical ω); (3) the tuned multipliers vanish exactly, R^{(ν′)}_j → 0 for every odd 3 ≤ ν′ ≤
+ν, the constant f of each tuned harmonic being the exact one. Then for every odd ν′ ≤ ν: X_{ν′−2} < ∞, (B) holds with
+the constants of 10.10.1, x_{ν′} has the late form (A) with κ = 1 and q_{ν′} = −Σ E_{ν′−m}q_m, and ΔR^{(ν′)}_j/K =
+O(j⁻²).
+
+*Proof.* Induction on ν′, the induction of §10.9.4 with its hypothesis (B) now proved. Base: x_1 = d₀T^1, u_1 = d₀, X_1
+= 1, and s_1 = (2l + 1 + iω)x_1 exactly. Step: (A) and X_m < ∞ hold for m < ν′ by hypothesis. B8, B8s and B9 give (B) at
+ν′, using nothing else. The lemma of §10.9.1 with the tuning relation of §10.9.3 gives C_1 = 0, so ΔR_j/K = O(j⁻²); the
+sum converges, R_j/K = −Σ_{i≥j}ΔR_i/K = O(1/j) since R_j → 0, and §10.9.4's two lines give u_{ν′}(j) → q_{ν′} with u(j +
+1) − u(j) = O(j⁻²). Since u_{ν′} converges, X_{ν′} = sup_l|u_{ν′}(l)| is finite, and Ss_{ν′,l} = O(t_l) is B8s. ∎
+(*proved*, *conditional* on (1) to (3))
+
+What this does not give. The O-constants of the near end i = 1 and of the de-mixing are not made explicit: they carry
+the 1/l corrections of the u_m, which the induction makes finite but does not bound. So C^rest_ν is a part of the C₂ of
+(H2′), not all of it (10.10.5). The head j < 2ν, and the ψ term and log j powers of the later orders (§10.9.6 item 3),
+are untouched. (2)'s monotonicity of r_m is also asserted in arb for m ≤ 200 by `--consts`. (1) is the note's reading of
+the code. §10.9.4's induction used (B) at every ν′ ≤ ν, and (B) at ν′ used X_m for m ≤ ν′ − 2 only; that is why the
+order closes.
+
+#### 10.10.5 Part (b): how C^rest_ν depends on ν
+
+**Forecast** (`~/out361e/forecast.md`, before the runs): C^rest_ν falls with ν, without growth, since G_k ~ ε*^{−k} with
+a pole at ε* ≈ 1.3 to 1.5 and X_m falling by about 0.1 per step. It does fall. It does not fall as forecast in size: see
+the score at the end of this section.
+
+**Absolute units** (the table of 10.10.3): C^rest_ν = 2.44×10⁻³, 1.97×10⁻⁶, 2.76×10⁻¹⁰, 3.55×10⁻¹⁴, 4.47×10⁻¹⁸ at ν = 3
+to 11. The least-squares slope of ln C on ν is −4.29, so C ~ e^{−4.3ν}; the route affords e^{+0.736ν}. The weight alone
+is ρ̄_ν = |ρ_{j₀}|, j₀ = max(2ν, 10), which falls like e^{−4.1ν} (1.6×10⁻⁴ to 1.1×10⁻¹⁸). Without it, Λ_ν = 15.47,
+12.17, 8.426, 5.841, 4.138, a slope −0.169, c = 0.845 per unit ν. The ratios Λ_ν/Λ_{ν−2} are 0.787, 0.692, 0.693, 0.709
+over ν = 5 to 11.
+
+Beyond ν = 11 the tables stop, so `--growth` states an assumption: X_m ≤ 3^{1−m} for all odd m ≥ 11. It holds on the
+measured X_m, with X_m/3^{1−m} = 1, 0.962, 0.887, 0.715, 0.502 at m = 1 to 9. Under it, over ν = 3 to 39, Λ_ν falls to
+0.182 and the ratio Λ_ν/Λ_{ν−2} rises slowly (0.834 at ν = 39) to its limit. The limit is set by two poles. One is G's
+(ε* = 1.2848 from c_Sτ Γ(ε) = 1, so G_k ~ 0.778^k). The other is the homogeneous part of the ς recursion, whose root is
+e = 1.093, so ς_m ~ 0.915^m. So Λ_ν falls like at most 0.915^ν, and with ρ̄_ν like e^{−4.46ν} (slope over ν = 21 to 40).
+*Conditional* on the assumption. The generating function with absolute values, Λ = [ε^ν] of G·(c̄(Θ_sX + Θ_vς) + Θ_dX),
+is what P(ε), Q(ε) of §10.9.3 become when E = e^{−P} is replaced by the series of the absolute values. It gives a
+uniform bound when the X_m are bounded by a geometric sequence, and nothing without such a bound on X_m. §10.4's (H1) is
+that bound, and it is not proved here: X_m is the peak of |x_{m,l}|/t_l, and the induction shows it finite, not small.
+
+**Units of (H2′).** (H2′) and §10.8 divide by ν X̄^late_{ν−2}, X̄^late being the late maximum of |x_l|/|T^{ν−2}_l|, an
+envelope relative to T^{ν−2}, not to T^1. In those units (`--units`, with X̄^late from the K = 11 dump of
+`route3_split.py`):
+
+| ν | X̄^late_{ν−2} | true sup over [J/2, J) / (ν X̄^late) | C^rest / (ν X̄^late) | C^rest / true sup (all j ≥ j₀) |
+|---|---|---|---|---|
+| 5 | 3.697×10⁻⁷ | 3.166×10⁻⁶ | 1.065 | 350.9 |
+| 7 | 6.488×10⁻¹⁴ | 3.464×10⁻⁶ | 607.2 | 1.966×10⁴ |
+| 9 | 9.724×10⁻²¹ | 3.335×10⁻⁶ | 4.056×10⁵ | 8.164×10⁵ |
+| 11 | 1.377×10⁻²⁷ | 3.031×10⁻⁶ | 2.948×10⁸ | 2.591×10⁷ |
+
+The true column is §10.8's flat 2.6 to 3.2×10⁻⁶ (here 3.0 to 3.5×10⁻⁶: the same quantity over a window and a J that
+differ a little). The bound column grows by 570, 668 and 727 per step of 2, about e^{3.2ν}: it is not ν-uniform in these
+units and exceeds the route's e^{0.736ν} by e^{2.5ν}. The loss is measured (`--diag`):
+
+| ν | X_{ν−2} peak | late value of \|x_J\|/t_J | peak / late | ρ̄_ν / \|ρ_J\| | \|ρ_J\|Λ_ν/(ν X̄^late) |
+|---|---|---|---|---|---|
+| 5 | 0.1069 | 0.03262 | 3.28 | 1.74×10³ | 6.1×10⁻⁴ |
+| 7 | 0.01094 | 6.315×10⁻⁴ | 17.3 | 4.38×10⁴ | 1.39×10⁻² |
+| 9 | 9.806×10⁻⁴ | 1.061×10⁻⁵ | 92.4 | 1.02×10⁶ | 0.399 |
+| 11 | 7.656×10⁻⁵ | 1.637×10⁻⁷ | 467.6 | 2.23×10⁷ | 13.2 |
+
+- **The uniform weight.** B9 bounds |ρ_{j+1}| by ρ̄_ν = |ρ_{j₀}|, to make the bound hold from j₀. The late weight is
+  |ρ_J|, and ρ̄_ν/|ρ_J| grows by about 25 per step. The sharper form |ρ_{j+1}|Λ_ν/j² (checked, last ratio column of
+  10.10.3) removes this, and the last column above shows what is left: still growing, ×23, ×29, ×33 per step, e^{1.7ν}.
+- **The peak X_m for every l.** B3 and Lemma C bound |x_{m,l}| by X_m t_l at all l, with X_m the peak of |x_{m,l}|/t_l,
+  at l = 3 to
+  6. The late amplitude is lower by 3.3 to 468, and the ratio grows by about 5 per step. The i = 2 terms, which carry
+     the 1/j² size, read x_{m,j−1}, which is late. So they are overestimated by this ratio.
+- **B8 and the dominant channel.** Λ_ν is dominated by k = ν − 1 with the input x_1 (X_1 = 1), so by G_{ν−1}. The real
+  lapse is below its bound G_k t_{i−1}/i by factors 0.57, 0.20, 0.047, 0.0086 and 0.0013 at k = 2 to 10. This loss grows
+  with k and makes the absolute C^rest conservative. It is not measured separately in the units comparison.
+
+So the answer to "does it grow like c^ν": no in absolute units, c < 1 (measured 0.845 per unit ν without ρ̄, 0.0138 with
+it); yes in the units of (H2′), c ≈ 25 (e^{3.2}) over ν = 5 to 11. The loss is in the weight ρ̄_ν against the late |ρ|,
+in the peak X_m against the late amplitude, and in B8's absolute values. A generating function with absolute values
+gives a uniform bound in the absolute units (above). It does not repair the units of (H2′): the peak and the late
+amplitude differ by e^{0.8ν} and the weights by e^{1.6ν}. §10.8's C₂′ is bounded because the true increments are.
+
+**Forecast, scored.** Hits: B8, B8s, B9 hold everywhere (forecast: no violation); the worst B8 ratio of the k = 2 lapse,
+0.57, is inside the forecast 0.05 to 0.6; C^rest_3 = 2.4×10⁻³ is inside 10⁻⁴ to 10⁻²; C^rest falls with ν; the amp run
+took 6.2 minutes (forecast about 7); no term fits badly. Misses: Θ_s = 15.7 and Θ_d = 4.38 were forecast 4 to 10 and 2
+to 4; the slope of ln C^rest on ν is −4.3 (forecast −1 to −3), because ρ̄_ν falls faster than I took; the worst B8
+ratios at k ≥ 6 and the B9 ratios at ν ≥ 7 are far below the forecast ranges (0.05 to 0.6 and 10⁻³ to 0.3): the bounds
+are looser than forecast at high ν; the true sup over [J/2, J) is 6.1×10⁻⁶ at ν = 3 as forecast and 5.9×10⁻¹² at ν = 5
+(forecast 10⁻⁵ to 10⁻⁶ for all ν, taken from §10.8, which is over ν X̄^late); the growth in the (H2′) units was not
+forecast at all.
+
+#### 10.10.6 Not covered, and discrepancies
+
+Not covered: ν > 11 for the tables (the assumption of 10.10.5 stands in); the head j < j₀; the i = 1 and de-mixing
+O(j⁻²) parts of C₂; the later orders; ω other than the physical one (the constants are at ω = 2π/1.64389375, κ = 2, J₀ =
+10; `--consts` takes no other ω); the first tuned order only; a proof of X_m ≤ 3^{1−m}; Lemma C beyond n = 3000 (it is
+proved in D_entire.md §6.3, and rechecked here).
+
+Discrepancies. (1) §10.9.6 item 1 says (B) needs "the log-convexity grouping of B5 for products of r ≥ 3 factors". It
+does not: the lapse is a convolution of two sequences, and the nested lapses are convolutions of lapses with e, so
+iterating Lemma C closes it. The grouping of B5 is needed only for the final sums over i (Θ, B_a, B_b), which have two
+factors. (2) The hand limit of V′ and V in my first rules was t₁/2; the check showed t₁/2 + 1 (10.10.2). Nothing in the
+notes was wrong there. (3) §10.9.6 item 2 reads §10.8's bounded 2.6 to 3.2×10⁻⁶ as an indication that a ν-uniform bound
+is within reach. In the units it is quoted in, the B9 bound is not uniform (10.10.5): it is the true increments that
+are.
+
+#### Reproduce
+
+From `solver/proof/` with the venv, on the sprite (x86-64 Linux, `nice -n 10`), logs and the JSON in folder I361-sprite
+of the raw-data repository (`rest_*.log`, `rest_K11_J800.json`; the dump of `route3_split.py 11 800 --fit=phys --dump=F`
+for `--units` and `--diag`):
+
+```
+python3 route3_rest.py --consts                          # 10.10.2; PASS, exit 0
+python3 route3_rest.py --consts --mutate=tau2            # FAIL, exit 1 (also group)
+python3 route3_rest.py --symbolic                        # G_k as a series; PASS (also --mutate=cS, nested: exit 1)
+python3 route3_rest.py 11 800 --fit=phys --out=F.json    # 10.10.3, 6.2 min; PASS
+python3 route3_rest.py 7 200 --fit=phys --mutate=plant   # FAIL, exit 1 (also Gsmall, thsmall, gam)
+python3 route3_rest.py --growth F.json                   # 10.10.5, the hypothesis X_m <= 3^(1-m); PASS (--mutate=theta: exit 1)
+python3 route3_rest.py --units F.json DUMP.json          # 10.10.5
+python3 route3_rest.py --diag F.json DUMP.json           # 10.10.5
 ```
 
 ## 11. The head j < 2ν (#1015)
