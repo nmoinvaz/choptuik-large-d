@@ -1,10 +1,24 @@
-"""Radii of the M = 3 truncated join at D 50 in the weighted l1 space (#89), companion of join2_krawczyk.py.
+"""Radii of the M = 3 truncated join at D 50 in the weighted l1 space (#89), companion of join2_krawczyk.py and of notes/FACTORED_FORM_S.md
+section 13.8. It does not form a uniqueness radius: it measures the blocks of the radii polynomial that can be made at the stored
+point and the quantities that decide the rest. Its table is join2_radii.csv (written by --assemble --csv). All runs take Z.json, the polished
+state of section 13.7, and `from solver/factored_s/`.
 
-    python3 join2_radii.py --fd --state=Z.json --out=fd.csv --seed=1 --dirs=4 --mags=1e-3,1e-6,1e-10 [--ks=320 --K=520 --bits=1700]
-
---fd: how far the join's Jacobian moves. At z0 + C h (h a random scaled direction with max-norm 1, C the scaling of
-join2_krawczyk.scale_vectors) it forms J_s with the series at a point (balls of rounding size only) and writes
-|| Y (J_s(z0 + C h r) - J_s(z0)) ||_inf / r for each magnitude r, and || I - Y J_s ||_inf. This is a measurement at points, not a bound.
+    --gate --state=Z.json --ks=320 --K=620 --bits=1700 --rho_h=0.54 --rho_c=0.72 --csv=G.csv
+        at the point: ||Y||, ||Y F_s||, the weighted norms of the tangent series, and for each weight rho >= R the tail block of the
+        radii polynomial: the point's tail defect Y0 (a floor set by --digits_h/--digits_c), the Lipschitz factor lambda of T on the
+        orders > K0, its curvature mu, the tail-only radius, and the coupling ||A_rows|| (R/rho)^(K0+1). th_tail's calculus, arb.
+        --mutate=tsign (a sign in T: fails), --mutate=box (the start moved by 1e-3 in the scaled unknowns).
+    --fd --state=Z.json --out=fd.csv --seed=1 --dirs=2 --mags=1e-2,1e-4,1e-6 [--coords=0,1,..]
+        ||Y (J_s(z0 + C h r) - J_s(z0))||_inf / r at points, random or coordinate directions h (numerical evidence, not a bound).
+    --resolvent --which=h|c --state=Z.json --orders=... --comps=... --csv=R.csv
+        the response of the recurrence to a unit impulse in one field at one order (columns of (I - D_y T)^-1 at the point), read
+        at the weight R, divided by R^order. A sample, so a lower bound for the norm of the block. Numerical evidence.
+    --ddiv --state=Z.json --dline=DIR --lo=49 --hi=51 --w=0.02 --tube=1e-7
+        the divisor inequalities of 13.2 in arb on D intervals, in a tube around the cubic through the polished solutions of DIR.
+    --assemble --gatecsv=G.csv --fdcsv=fd.csv --rho_h=0.54 --rho_c=0.72 --z2fin=5e4 [--rescsv_h=R.csv --rescsv_c=R.csv --csv=join2_radii.csv]
+        P(r) = Y0 + (Z1 + Z2 - 1) r from the gate rows with the stated Z2fin (hypothesis H2), checked against every --fd row.
+        --mutate=notail (A's tail part dropped), --mutate=z2div (Z2fin / 1e6: the finite-difference check fires), --gate_mutate=box.
+Each control exits 1.
 """
 import csv
 import os
@@ -480,6 +494,12 @@ def run_assemble(o):
     Z1 = 1.0 if mut == "notail" else lam + coup
     Z2 = fnum(rh["mu"]) + fnum(rc["mu"]) + z2fin
     fd = read_rows(o["fdcsv"])
+    beta = {}
+    for w_, key in (("h", "rescsv_h"), ("c", "rescsv_c")):
+        if key in o:
+            import csv as _csv
+            with open(o[key], newline="") as fh:
+                beta[w_] = max(float(r["colnorm"]) for r in _csv.DictReader(fh))
     fdmax = max(fnum(r["dJ_over_r"]) for r in fd if fnum(r["r"]) <= 1e-3)
     print("Y0 %.3e  lambda %.4f  coupling %.3e  Z1 %.4f  Z2 (tail %.2f + finite, stated %.3e) %.3e" % (
         Y0, lam, coup, Z1, fnum(rh["mu"]) + fnum(rc["mu"]), z2fin, Z2))
@@ -500,7 +520,10 @@ def run_assemble(o):
     if "csv" in o:
         import csv as _csv
         new = not os.path.exists(o["csv"])
-        row = dict(rho_h=o["rho_h"], rho_c=o["rho_c"], Y0="%.4e" % Y0, lam="%.4f" % lam, coupling="%.4e" % coup, Z1="%.4f" % Z1,
+        row = dict(rho_h=o["rho_h"], rho_c=o["rho_c"], K0_h=rh["K0"], K0_c=rc["K0"], normY=rh["normY"], lam_h=rh["lam"], lam_c=rc["lam"],
+                   mu_h=rh["mu"], mu_c=rc["mu"], coupling_h=rh["coupling"], coupling_c=rc["coupling"],
+                   resolvent_h_sampled_max="%.3e" % beta.get("h", float("nan")), resolvent_c_sampled_max="%.3e" % beta.get("c", float("nan")),
+                   Y0="%.4e" % Y0, lam="%.4f" % lam, coupling="%.4e" % coup, Z1="%.4f" % Z1,
                    Z2fin="%.3e" % z2fin, Z2="%.3e" % Z2, fd_max="%.3e" % fdmax, r_min="%.3e" % rmin, r_max="%.3e" % rmax,
                    status="conditional on H2 (Z2fin) and H3 (the finite-block inverse A and the tail's sensitivity C)" if ok else "check failed",
                    mutate=mut)

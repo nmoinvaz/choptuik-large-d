@@ -1,0 +1,2 @@
+rho_h,rho_c,K0_h,K0_c,normY,lam_h,lam_c,mu_h,mu_c,coupling_h,coupling_c,resolvent_h_sampled_max,resolvent_c_sampled_max,Y0,lam,coupling,Z1,Z2fin,Z2,fd_max,r_min,r_max,status,mutate
+0.54,0.72,320,620,1.126e+5,0.9301,0.9563,2.04,48.4,0.001211,0.002843,2.670e+13,2.060e+01,5.5820e-101,0.9563,2.8430e-03,0.9591,5.000e+04,5.005e+04,6.735e+03,1.366e-99,8.163e-07,conditional on H2 (Z2fin) and H3 (the finite-block inverse A and the tail's sensitivity C),
