@@ -160,6 +160,8 @@ its M = 5 zero, above the rule's 0.3.
 - The M = 3 zero is (A, ω/ω∞) = (3.526473, 0.211498), the M = 5 zero (3.447306, 0.230840), a shift of 0.0815.
 - In multiprecision (`solver/proof/m7_zero_mp.py --M=5`, radius 0.12) the M = 5 zero is confirmed: the full Newton
   step from `hier_nb.py`'s point is 4×10⁻¹⁵.
+- Control: `solver/proof/m7_wind.py tune` gives #1272's stored r₁ to 2×10⁻¹³ or better at the four corners of the
+  known zero's winding cell (one of them at `--num_rate=4`, in half the integration steps), and the cell winds +1.
 
 ## What we can give them
 
