@@ -129,6 +129,13 @@ def cmd_scan(argv):
                        parts=int(o["parts"]), kfreeze=kf, mutate=o["mutate"])
             with open(out, "a") as fh:
                 fh.write(json.dumps(rec) + "\n")
+            cpath = os.path.splitext(out)[0] + ".csv"
+            new_csv = not os.path.exists(cpath)
+            with open(cpath, "a", newline="") as fh:
+                w = csv.writer(fh)
+                if new_csv:
+                    w.writerow(["state", "D", "lam", "sign", "lndet", "pivots", "sec", "parts", "kfreeze", "mutate"])
+                w.writerow([key, rec["D"], repr(lam), f"{sg:+.0f}", f"{la:.9f}", f"{piv:.3e}", rec["sec"], rec["parts"], kf, o["mutate"]])
             print(f"  lam {lam:9.5f} sign {sg:+.0f} ln|det| {la:14.6f} pivots {piv:.2e} [{rec['sec']} s]", flush=True)
             have.add(round(lam, 12))
         if o["refine"] != "1" or rnd == 1 or o["lams"]:
