@@ -290,6 +290,44 @@ def peak(path):
     return True
 
 
+def linshare(N0, N1, Qs, P, infl):
+    """numerical evidence for 10.15.2: the template-level order nu (late level 0) split by the number of tail factors: none (lam = 0), exactly one
+    (the slope at lam = 1e-3), two or more (the rest at lam = 1); the tail inputs (orders > N0) scaled by lam"""
+    Q = parse_q(Qs)
+    res = {}
+    for lam in (arb(0), arb(1) / 1000, arb(1)):
+        M = make_arb(25)
+        L0, N = M.L0, M.N
+        for nu in range(3, N0 + 1, 2):
+            M.add_order(nu)
+        xN = M.X[N0][0].upper()
+        u = [arb(max(float((M.X[m][l] / (M.X[m][0] * arb(m) ** (2 * l))).upper().str(17, radius=False)) for m in range(61, N0 + 1, 2)) * infl) for l in range(N)]
+        for nu in range(N0 + 2, N1 + 1, 2):
+            T = [xN * Q ** ((nu - N0) // 2) * (arb(N0) / nu) ** P * u[l] * arb(nu) ** (2 * l) for l in range(N)]
+            for k in range(2, nu, 2):
+                if k not in M.gh:
+                    M.build_lapse(k)
+            val = M.step(nu, arb(0), M.beta(nu))[0]
+            if nu in (101, 201, 501, 1001, N1):
+                res[(float(lam.mid().str(3, radius=False)), nu)] = (val, T[0])
+            M.X[nu] = [lam * v for v in T]
+            M.build_S(nu)
+    print("| nu | no tail factor | exactly one | two or more | (shares of the template value x^T_nu) |")
+    print("|---|---|---|---|---|")
+    ok = True
+    for nu in sorted({k[1] for k in res}):
+        v0, T0 = res[(0.0, nu)]
+        v1, _ = res[(0.001, nu)]
+        vf, _ = res[(1.0, nu)]
+        lin = (v1 - v0) / (arb(1) / 1000)
+        quad = vf - v0 - lin
+        f = lambda z: float((z / T0).mid().str(6, radius=False))
+        print(f"| {nu} | {f(v0):.3e} | {f(lin):.3e} | {f(quad):.3e} | |")
+        if nu >= 201:
+            ok &= f(quad) <= 1e-9 * f(lin) and f(v0) <= 1e-9 * f(lin)
+    return ok
+
+
 def tailconst(N0, Qs):
     """the constants of the tail bound of 10.15.2: C = x_N0 Q^(-N0/2), ||h||_1 = sum_{m <= N0} X_m(0) Q^(-m/2), and ||h||_1^50 (pigeonhole, n = 51 factors)"""
     Q = parse_q(Qs)
@@ -305,6 +343,8 @@ def tailconst(N0, Qs):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--mutate=")]
+    if args[:1] == ["--linshare"]:
+        return linshare(int(args[1]), int(args[2]), args[3], int(args[4]), float(args[5]))
     if args[:1] == ["--tailconst"]:
         return tailconst(int(args[1]), args[2])
     if args[:1] == ["--l0drift"]:
