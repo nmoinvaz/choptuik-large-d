@@ -192,6 +192,158 @@ maps the plane cut along [−16.2, 3] onto a disc, and equivalently a Cauchy int
   the real axis agree with that structure ([notes/TAYLOR_DISCS.md](TAYLOR_DISCS.md)). An independent computation
   of the jump across the cut would give Δ with no fit, and #1232 is building one.
 
+### Form P refitted with the low-D rows (#1206, 2026-12-22)
+
+**Verdict.** The same form holds them, with more terms. Form P (57 terms, cut end n_s −18.2) cannot hold the new rows:
+fitted on them it misses one row by 10 σ, and left out, the ten lowest rows are off by 19.5 predictive σ. With 65 terms
+(K 64) at the same cut end (K 72: 73 terms), or at any cut end from −8 to −24 in the table below, every one of 1596 rows
+lies within 1.6 σ, and the held-out rows are predicted within 3.5 of their predictive σ. So the form is not wrong near D
+= 3. It needs 8 to 16 more terms.
+
+Three things the fit does not give:
+
+- **The rows do not test the square-root end.** The form holds the plants with exponent 0.63 and with (D − 3) log(D − 3)
+  as well as it holds a square-root end, from K 56 up (table below).
+- **Δ(3) is not determined.** Over the 16 cells that hold every row it ranges from −44.1 to 2.32. The 16 agree to
+  4.5×10⁻⁷ at D 3.005 and to 7.3×10⁻⁴ at D 3.0025 (1.6×10⁻⁷ and 5.8×10⁻⁵ without the one cell n_s −8, K 72). 13 of them
+  dip to Δ = 1.917 to 1.918 at D 3.00125 and rise toward D = 3; the other three (Δ(3) = 1.19, 1.78 and −44.1) keep
+  falling (`formula_cut_lowD_curves.csv`).
+- **The exponent at D = 3 is not determined** by the rows, with the model used here (below).
+
+Δ∞ stays within the ladder fit's error: the 16 cells are 0.004 to 0.106 E from it (E = 1.87×10⁻²⁴, the ladder fit's own
+error), and the selected cell gives 1.643893745125357513722869 with a formal σ of 2.3×10⁻²⁵ (1.7 to 3.5×10⁻²⁵ over the
+cells).
+
+**Rows and the error each class carries.** 1596 rows: P's dd rows and direct rows read from main 972dbf4b's tables (1236
+and 196, every direct row in, the seven #1205 flagged included), P's 11 tilted rows at D ≥ 3.031, and 153 new rows below
+D 3.031. A row's error bar is a truncation estimate, not a bound. D is read as each solve read it: the decimal for
+direct rows, the double for the others (dd rows after round(D, 6)).
+
+| class | rows | σ | what σ is |
+|---|---|---|---|
+| dd | 1236 | the table's err, at least 1×10⁻¹⁵ | the change from the lower M |
+| direct | 196 | err, at least 1×10⁻²⁵ | the ladder's err_sum |
+| tilt_a7 | 11 | P's σ | 3 × a fitted model of the M change, or the measured pair |
+| tilt_dM | 6 | the M 320 → 384 change | measured; the row's own remaining error is smaller |
+| floor | 3 | that change with the lower-M interpolation error | measured, on 22 nodes |
+| tilt_law | 82 | 3 s(D) on M 320, s(D) on M 384 | an assumed law, s = 3.447×10⁻⁷ × 2^((3.0155 − D)/0.002) |
+| str_e320 | 58 | the modeled change from M′ 320 to infinity | an estimator |
+| str_M384 | 4 | the M′ 320 → 384 change | measured |
+
+The factor 3 on tilt_law is checked against the two stretched M′ 384 values that sit at a tilted row's D (3.008844 and
+3.009156): the uniform M 320 rows are off by 3.07 s and 2.84 s, so 3 s is not generous there. Scaling tilt_law by 1/3
+moves the selected cell's worst held-out z from 1.47 to 3.04 and its max residual to 3.04 σ; by 3 or the stretched σ by
+3 changes nothing that matters (`formula_cut_lowD.py final`).
+
+Held out (fixed before any fit): the ten lowest D (ho10), every fourth row of the others below D 3.031 (ho4, 35 rows),
+and P's nine direct rows D 263 to 20000 (hod). A held-out row's z is (fit − value) / (σ √(1 + v)), v the held-out fit's
+own variance.
+
+**The reader alone.** P's reader took every row's D as the decimal of its string. Refitting P's own 1411 rows at K 56
+with D read as the solves read it (dd and tilted rows at the double) reproduces P's 57 coefficient strings first. Then
+it changes Δ∞ by 8.8×10⁻²⁸ (0.0005 E), Δ(3) from 1.4662 to 1.4826, max residual from 1.1539 to 1.1503 σ, and no row's
+fitted value by more than 0.07 σ. At the 153 new rows it moves P's value by at most 7.0×10⁻⁶, which is 0.058 of P's miss
+there. It does not explain the misses (`formula_cut_lowD_reader.csv`).
+
+**The scan.** Cut end n_s in −8 … −24 (the cut's end at D = n_s + 2) and K in 40 … 72, fitted at 1024 and at 384 bits
+(all 40 cells agree). A cell passes when (a) ho10, (b) ho4 and (c) hod have max z ≤ 3.5, (d) Δ∞ is within E of the
+ladder fit, (e) every row is within 3.5 σ, and (f) the 384-bit fit agrees. The smallest K that passes, per cut end
+(`formula_cut_lowD_scan.csv`):
+
+| n_s | smallest K that passes | z ho10 | max residual / σ | Δ∞ − ladder, in E | Δ(3) | the next smaller K |
+|---|---|---|---|---|---|---|
+| −8 | 56 | 0.59 | 1.45 | 0.057 | 2.19 | 48: z ho10 6.5 |
+| −10 | 56 | 2.76 | 1.54 | 0.051 | 2.13 | 48: z ho10 28 |
+| −12 | 64 | 0.31 | 1.45 | 0.011 | 2.23 | 56: z ho10 4.2 |
+| −14 | 64 | 0.51 | 1.45 | 0.019 | 2.18 | 56: z ho10 5.2 |
+| −16 | 64 | 1.59 | 1.48 | 0.021 | 2.16 | 56: z ho10 8.0 |
+| −18.2 | 64 | 3.02 | 1.56 | 0.035 | 2.12 | 56: z ho10 19.5, max residual 10 σ |
+| −20 | 72 | 0.29 | 1.45 | 0.094 | 2.23 | 64: z ho10 3.8 |
+| −24 | 72 | 0.78 | 1.46 | 0.097 | 2.17 | 64: z ho10 5.2 |
+
+The needed K grows with the distance of the cut end from D = 3. The ho4 z is 1.46 to 1.53 in the 16 cells, and the
+largest residual, 1.44 to 1.56 σ, is the same row (D 3.00775, a stage 3 stretched row) in all of them, so the measure W
+of the rules does not pick a cut end: it is 0.417 to 0.455 at 14 of the 16 (0.79 at n_s −10, K 56 and 0.86 at n_s −18.2,
+K 64). The registered grid (−14 … −24) chose n_s −14, K 64; the grid extended to −12 … −8 after that choice (Amendment
+2) chose n_s −12, K 64. The selected fit is `hp/data/formula_cut_lowD_ns-14_K64.json`. It does not replace form P.
+
+**Planted truth.** Δₚ = 1.64389 + 0.8 z (1 + z/2) + 10 F(z), z = ζ(D) at n_s −18.2, on the same 1596 rows at the same σ
+with noise, seeds 1 to 5; F = 1 − z (a square-root end at D = 3, which the form holds by construction), (1 − z)^1.26
+(exponent 0.63) and (1 − z)² ln(1 − z). Seeds held, of 5:
+
+| K | square root | exponent 0.63 | (D − 3) log(D − 3) |
+|---|---|---|---|
+| 40 | 5 | 0 | 0 |
+| 48 | 5 | 0 | 4 |
+| 56 | 5 | 5 | 5 |
+| 64 | 5 | 5 | 5 |
+| 72 | 5 | 5 | 5 |
+
+Every plant is held from K 56, so holding the real rows at K 64 does not say which end the function has. A plant with
+one coefficient moved by 10 formal σ fails on all 45 mutated formulas (coefficient rule by construction; the held-out
+rules fire as well in all 45). On the real data the selected fit with c₁ or c₃₂ moved by 10 σ fails (a), (b) and (c),
+and with c₆₄ moved fails (c) (`formula_cut_lowD_plants.csv`). Rule (e) is 4.5 σ on the plants, not 3.5 (Amendment 4):
+the largest of 1596 Gaussian residuals is about 3.4.
+
+**The exponent at D = 3.** Δ = a₀ + Σ aⱼ xʲ + x^β Σ bⱼ xʲ, x = (D − 3)/0.03, J = 2, 3, 4, β on a grid from 0.05 to 0.95,
+the rows below D 3.031, 3.0145 and 3.0095 (`formula_cut_lowD_exponent.csv`; the interval is Δχ² ≤ 1 under the quoted σ,
+a fit spread). The model holds the rows at J = 4 below D 3.031 (χ² 63.6 for 143) and at J = 3 below D 3.0145 and 3.0095;
+there the profile is flat, with Δχ² between β = 1/2 and the best of 0.13 and 0.007, and the planted data are as flat. At
+J = 4 below D 3.031 the best β is 0.05 ([0.05, 0.23]) with Δχ² = 5.6 against 1/2, where the square-root plant gives
+0.28. At J = 2 the rows prefer β = 0.05, the grid's edge (a logarithm-like term), over 1/2 by Δχ² = 360 below D 3.0145
+and 45 below D 3.0095, where the square-root plant gives β = 0.55 and 0.43; but J = 3 holds the same rows with a flat
+profile, so that preference is the model's lack of terms. On the widest range J = 2 and 3 do not hold the rows (χ² 2×10⁶
+and 599). On plants the estimator gives 0.49 for the square root, 0.74 for 0.63 and 0.60 for the logarithm at J = 3
+below D 3.031, which is a bias of +0.11 for 0.63. So the rows neither show 1/2 nor exclude it. The fitted form itself
+has the exponent 1/2 at D = 3 by its construction (the series is analytic in ζ and 1 − ζ ∼ √(D − 3)); its measured d
+ln(Δ − Δ(3)) / d ln(D − 3) is 0.416 at D − 3 = 10⁻⁵ and 0.491 at 10⁻⁷.
+
+**Predictions** (`formula_cut_lowD_predict.csv`) at D = 3.0069375 − 0.0000625 k, k = 0 … 24: the selected fit's Δ, the
+spread over the 16 cells that hold every row (a spread over fit choices, not a bound), and its formal sd. The fit
+follows the M′ 320 values of the stretched rows, so it predicts those:
+
+| k | D | Δ | spread over cells | formal sd | form P |
+|---|---|---|---|---|---|
+| 0 | 3.0069375 | 2.01324323401 | 8.7×10⁻¹¹ | 4.3×10⁻¹¹ | 2.01293805 |
+| 6 | 3.0065625 | 2.00660052302 | 1.1×10⁻⁹ | 3.7×10⁻¹⁰ | 2.00621317 |
+| 12 | 3.0061875 | 1.99988173567 | 5.2×10⁻⁹ | 1.6×10⁻⁹ | 1.99938784 |
+| 18 | 3.0058125 | 1.99308988267 | 2.1×10⁻⁸ | 5.3×10⁻⁹ | 1.99245696 |
+| 24 | 3.0054375 | 1.98622986927 | 9.6×10⁻⁸ | 1.5×10⁻⁸ | 1.98541418 |
+
+**Retrodiction** (`formula_cut_lowD_retro.csv`): the m lowest rows left out, every other row fitted, and the 16 cells
+predict them.
+
+| m left out | lowest D fitted | lowest D predicted | largest miss | largest spread over cells | largest z |
+|---|---|---|---|---|---|
+| 10 | 3.00728 | 3.00697 | 1.3×10⁻¹⁰ | 4.1×10⁻¹⁰ | 0.55 |
+| 20 | 3.00759 | 3.00697 | 1.3×10⁻⁹ | 1.4×10⁻⁸ | 1.12 |
+| 30 | 3.00791 | 3.00697 | 4.6×10⁻⁹ | 4.4×10⁻⁸ | 1.68 |
+| 40 | 3.00822 | 3.00697 | 4.6×10⁻⁹ | 1.1×10⁻⁷ | 0.56 |
+
+At every row the miss is at most 0.42, 0.84, 1.17 and 0.51 times the spread over cells (m = 10 to 40). So the spread is
+a fair envelope of the miss, to within 20%, over the 1.3×10⁻³ that the retrodiction reaches; the predictions reach
+1.5×10⁻³ below the lowest row.
+
+**What it is not.** A fit, with the choices above. The cut end and K are not determined by the rows (every cell of the
+table passes). The 1.45 σ residual of one row and the flat W mean the scan cannot rank the cells. The rows near D = 3
+are one family of solves: the stretched M′ 320 rows, whose error is an estimator. Its prediction is tested by new rows,
+not by these.
+
+```
+cd hp && python3 formula_cut_lowD.py step0 --raw ../../choptuik-large-d-raw     # P's 57 coefficient strings, exit 0
+cd hp && python3 formula_cut_lowD.py reader|final|plants|exponent --raw ROOT    # about 1, 6, 2 and 1 minutes on 8 cores
+cd hp && python3 plot_formula_cut_lowD.py                                       # data/formula_cut_lowD.svg
+cd hp && python3 formula_cut_lowD.py step0 --mutate=coef --raw ROOT             # exit 1: P's c₀ moved by 1e-30
+cd hp && python3 formula_cut_lowD.py scan --mutate=row20 --raw ROOT             # exit 1: one held-out row moved by 20 σ
+```
+
+ROOT is a clone of the raw-data repository with `I1206-dh610/step1/tilted_points_a7.csv`. The rules, five amendments and
+the logs are in its folder `I1206-sprite/`. A timing run printed three cells' held-out z before the rules were committed
+(Amendment 1); nothing was changed after it. The cut ends −12 … −8, the exponent ranges, the retrodiction and the
+plants' bar for rule (e) were added after the first scan, plant and exponent runs (Amendments 2 to 5).
+`formula_cut_score.py --verify` fails at this commit (178 rows rebuilt, 167 stored): the tilted table gained 11 rows
+after the CSV was made.
+
 ### The earlier 29-term fit on the cut [−7, 3]
 
 **The form.** With u = (D + 2)/5 and ζ = u − √(u² − 1), which maps the D-plane cut along [−7, 3] onto the unit disc
