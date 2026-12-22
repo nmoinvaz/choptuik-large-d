@@ -1,3 +1,4 @@
 zero,M,A,w_over_winf,F3_over_F1,F5_over_F3,F7_over_F5,shift_from_M_minus_2,method,source
 x2,3,3.526473057,0.211497981,0.2769,,,,"certified zero, Theorem A(M = 3) box",hp/i1080/zeros.csv
 x2,5,3.447305765,0.230840436,0.2952,0.4356,,0.0815,"hier_nb.py walk, iteration 7",hp/i1080/zeros.csv
+x2,7,3.496847948,0.198700046,0.3156,0.4824,0.5290,0.0591,"m7_zero_mp.py Newton, radius 0.12, iteration 6",out-1326x/m7x2/n12.json (macbook-air-m3)
