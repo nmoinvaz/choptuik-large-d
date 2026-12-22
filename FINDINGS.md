@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 467 result · 70 negative · 97 correction · 7 retraction · 41 superseded
+58 discovery · 468 result · 70 negative · 97 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f824"></a>F824 | 2026-12-22 | Fixed-sector form of B5(1) at M = 3: ln n_0 = 67.5 (73.7 with the certified overestimate of x_Phi) when the label distortion r stands for \|\|R\|\|, since r = 1 caps the sector at u* = 0.0128. With the actual \|\|(I+R)^-1\|\| it is 44.0 (50.2). M = 1: 32.3 (38.5); M = 5: 154.5 or 56.9. B(1)'s architecture: 89.6, 240.7, 492.8. The growth with M shrinks but stays. B7, B8 held at M = 1. | numerical evidence | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f823"></a>F823 | 2026-12-22 | Extends F539. On the re-noded low-D chart the tiny singular values of the Jacobian were errors of stored integration steps: the weak vector's image grows 92 times at D 3.028 and 5.8e5 at D 3.022 (M 384) on the kernel's steps. On the fixed tilt at D 3.032 it stays 1.33e-8, cause open. The centre series at order 100, an excluded harmonic and the sonic band at the centre are ruled out. | numerical evidence | low D | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
 | <a id="f820"></a>F820 | 2026-12-22 | A second reading of form S's slaving bound, with its own code, confirms its four lemmas (784 L2, 70 sup, 59 strip, 240 l1 and 24 derivative cases, n-1 from 1 to 1e4). One remark was false: the slaved B is positive if and only if n-1 + mean(q) > 0. No route to Corollary C is within reach: the near-null directions have no bound uniform in D. | proved | numerics method | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f819"></a>F819 | 2026-12-22 | An independent review of Lemma D' for Lemmas LC and J at the fixed radius 0.6/73.89 finds every step right: (H-J) holds at ln n0 = 45. B5(1) with the (H8) data is certified at 45 too, once the a priori radius of the state cells is 1e6 and not 1e12. Theorem B(1)'s threshold stays e^89.75: B7 sets it. The reader of a Lemma LC record now refuses one with no contraction or a smaller box. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
