@@ -328,21 +328,201 @@ python3 cost_s.py --interior I1126-mac/interior --band0 I1126-mac/band0 --states
 
 ## 11. The two-series join at small M (#1128)
 
-**Verdict.** Not yet written: the forecast below was committed before any solve of the M-truncated system.
+**Verdict.** With A₀ alone the M-truncated join has no isolated solution (numerical evidence, D 1000, 126 digits). Its
+Jacobian has rank 2M + 1 of 3M + 1 at M = 3, 4, 5 and 8: M singular values sit at the noise of the series' order and of
+the arithmetic, 2·10⁻⁷⁴ at M 3 and 4.6·10⁻⁶³ at M 8, against the stop rule's 10⁻⁴⁰. The stop rule's two arms both fire,
+at M 3 already. I ran M 5 and 8 as asked and stopped there (no D 4000).
 
-**What is solved.** The unknowns are p₁, c₀, m_h (each M samples on the half period at θ_i = iπ/M) and Δ, 3M + 1 numbers.
-The rows are the join at x_l = 0.7 in p, m and c between one centre series F₀ (order 220, form S's regular series) and the
-horizon element A₀ (a = 1, order 170), and hp's phase row Σ sin(θ_i) p₁,i. No harmonic is pinned and no node is interior.
-`solver/factored_s/join2_mp.py` forms both series in 126 digits (gmpy2 mpfr) with forward-mode tangents, so the Jacobian is
-exact.
+- **Δ is not determined.** Δ's unit vector lies 0.9995, 0.9989 and 0.9983 inside the null space at M 3, 5 and 8. With
+  Δ held at Δ_M + 0.1, the other 3M unknowns solve the 3M + 1 rows to 2·10⁻⁷⁷ (M 3) and 9·10⁻⁷⁴ (M 5).
+- **Newton does not return.** From a start 9·10⁻⁴ (10⁻³ perturbation) or 9·10⁻⁷ away, it lands 5.1 to 6.3 times as far
+  away at every M, in 4 steps, with the rows at 10⁻⁶¹ or below. It moves along the solution family.
+- **Δ_M − Δ is not a truncation error.** −9.1·10⁻⁴, +2.1·10⁻⁶ and −1.3·10⁻⁸ at M 3, 5 and 8 are where Newton came to
+  rest from the stored state's low harmonics, a point of the family. There is no rate per harmonic to give.
+- **Cause** (a reading, supported by 11.5 and 11.6, not proved). The null space's left vectors are the p + m rows, the
+  fast probe U = p + m. Both series are slow solutions (F₀ by the centre's exponents, A₀ by construction), so U is the
+  same function of (V, c) on both sides and the M rows of U say nothing. The slow phase space at x_l is 2M-dimensional
+  (V and c), and the join of a 2M-dimensional centre family with an M-dimensional horizon family in it leaves an
+  M-dimensional solution family. In hp's residual the horizon series carries the band E¹A₁ (orders ≥ N), whose amplitude
+  depends on m_h and Δ. That band is what selects, and A₀ drops it.
+- **Control.** With the band in the horizon series (D 300, a = 0, order 506 = 3.4 N) the same code gives a regular J at
+  M 3: σ_min 1.6·10⁻⁵, κ 2.4·10⁵, and Newton returns from both perturbed starts (section 11.6).
 
-**Forecast** (`~/out1128j/forecast.md`, written before the first solve). From the −1.03 per harmonic of section 5's
-neighbour note and the e^{−4.2k} fall of the selection directions (SLAVING_REVIEW.md section 5), not from a solve:
+No certificate is claimed.
 
-| M | highest odd harmonic held | Δ_M − Δ at D 1000 | scaled σ_min |
+### 11.1 The system and the harmonics each M holds
+
+`solver/factored_s/join2_mp.py`. The unknowns are p₁, c₀, m_h and Δ, 3M + 1 numbers. Each field is M samples at
+θ_i = iπ/M on the half period, as hp's. The rows are the join at x_l = 0.7 in p, m and c between F₀ (the centre
+recurrence of `interior_s.centre0`, order 220) and A₀ (`mobius_mp.py`'s recurrence, a = 1, order 170), then hp's phase
+row Σ sin(θ_i) p₁,i. Both series are in 126 digits (gmpy2 mpfr), each with forward-mode tangents, so J is exact.
+
+| M | p₁, m_h, p, m (odd fields) | c₀, c (even fields) |
+|---|---|---|
+| 3 | k = 1 (cos, sin), 3 (the Nyquist harmonic: cos only) | k = 0, 2 (cos, sin) |
+| 4 | k = 1, 3 (cos, sin) | k = 0, 2 (cos, sin), 4 (Nyquist: cos only) |
+| 5 | k = 1, 3 (cos, sin), 5 (Nyquist: cos only) | k = 0, 2, 4 (cos, sin) |
+| 8 | k = 1, 3, 5, 7 (cos, sin) | k = 0, 2, 4, 6 (cos, sin), 8 (Nyquist: cos only) |
+
+The field is the trigonometric interpolant of its M samples on the 2M-point full period (odd fields change sign under
+θ → θ + π, even fields repeat). d/dθ is the interpolant's derivative, which is zero on the Nyquist harmonic. Products
+are pointwise on the grid, so harmonics above the held ones alias onto them (collocation, no dealiasing). The start is
+the stored M 48 state's p₁, c₀ and m_h interpolated to the M-point grid, keeping the harmonics ≤ M of each parity, with
+the state's Δ. The singular values below are of the scaled system hp's `scale_s` uses: the unknowns √n p₁, n (c₀ − 1),
+√n m_h and Δ, the rows √n (p, m), n c and 1.
+
+### 11.2 Checks
+
+`python3 join2_mp.py --check` (2.5 minutes, exit 0). Bars were fixed before the run and `--mutate` breaks each check.
+
+| check | result | bar |
+|---|---|---|
+| 1a F₀'s p, m, c against form S's rows E1, E3, E4 at x 0.2, 0.45, 0.6 (B solved here from E5) | 10⁻¹²⁰·⁰ to 10⁻¹²⁰·⁸ | 10⁻⁵⁵ |
+| 1a A₀'s rows at x 0.6, 0.7, 0.8, 0.9 | 10⁻⁵⁴·⁷, 10⁻⁷⁸·², 10⁻¹¹¹·¹, 10⁻¹²¹·¹ | 10⁻⁴⁵ |
+| 1b A₀ against `mobius_mp.py` (M 4, order 50) | 1.7·10⁻¹²⁴ | 10⁻¹⁰⁰ |
+| 1b F₀ against `interior_s.centre0` in float64 (M 4, order 60) | 5.6·10⁻¹² | 10⁻⁹ |
+| 2 the stored D 1000 state, M 48, hp's 2π: join rows p (harmonics ≤ 31), m, c | 3.8·10⁻⁵² | 10⁻⁴⁸ |
+| 2 the same rows with exact 2π (control, must miss 10⁻⁴⁸) | 9.8·10⁻³⁷ | above 10⁻⁴⁸, below 10⁻³³ |
+| 3 J against a central difference quotient (M 3, all 10 columns, step 10⁻³⁵) | 2.0·10⁻⁷⁰ | 10⁻⁶⁰ |
+
+The state's recorded residuals are 2.3·10⁻⁵³ (the octo-double ladder, section 5) and 4.7·10⁻²² (its own meta). The rows
+miss the first by 16×. Section 5 finds that a series with hp's 2π and exact d/dθ matrices misses a node of this state by
+10⁻⁵¹·⁷, the size of this miss; this code uses exact matrices (and not hp's −ω D_e·1 term), so I read the miss as that
+and did not check it further. The p rows at the held harmonics 33 to 47 are 4.8·10⁻⁵⁷. Mutations (`--mutate=` and the
+line that fails; each exits 1, section 11.7):
+
+| mutation | what it breaks | failing line |
+|---|---|---|
+| `centre` | the sign of p_k in F₀'s recurrence | 1a centre 10⁰·⁰, 1b centre 2.0 |
+| `horizon` | z₁ of A₀'s Möbius series times 1 + 10⁻³⁰ | 1a horizon 10⁻²⁹·⁶, 1b horizon 6.6·10⁻³⁰ |
+| `state` | x_l's sign in p and m | 2: 1.1·10⁻¹ |
+| `jac` | the sign of J's Δ column | 3 |
+
+### 11.3 Forecast and score
+
+The forecast (committed before any solve, section 11 as first written) and what came out, for the A₀-alone join at
+D 1000:
+
+| quantity | forecast | measured | |
 |---|---|---|---|
-| 3 | 3 (the grid's Nyquist, cos only) | 1e-2 (1e-3 to 1e-1) | 1e-5 (1e-7 to 1e-3) |
-| 5 | 5 (Nyquist) | 2e-4 (1e-5 to 1e-2) | 1e-9 (1e-11 to 1e-7) |
-| 8 | 7 | 1e-6 (1e-8 to 1e-4) | 1e-14 (1e-17 to 1e-11) |
+| Δ_M − Δ at M 3, 5, 8 | 1·10⁻² (10⁻³ to 10⁻¹), 2·10⁻⁴ (10⁻⁵ to 10⁻²), 1·10⁻⁶ (10⁻⁸ to 10⁻⁴) | −9.1·10⁻⁴, 2.1·10⁻⁶, −1.3·10⁻⁸ | M 3 and 5 below range, M 8 inside it; none means anything (11.4) |
+| σ_min (scaled) at M 3, 5, 8 | 10⁻⁵, 10⁻⁹, 10⁻¹⁴ | 2·10⁻⁷⁴, 6·10⁻⁸⁴, 5·10⁻⁶³ | wrong by 60 to 70 decades |
+| σ_min stays above 10⁻⁴⁰ at M 8 | yes | no | wrong |
+| weakest direction in the top harmonic of m_h and p₁ | share above 0.5 | c₀'s k = 0 and 2 (0.84 at M 8) | wrong |
+| Newton from the state converges | at most 8 steps | 4 to 5 steps | met |
+| 10⁻³ and 10⁻⁶ starts return | yes (10⁻⁶ at every M) | no | wrong |
+| time of the runs at M 3, 5, 8 (each with two perturbed starts) | 4, 10, 30 min | 4.7, 11, 26.5 min | met |
 
-σ_min at M 8 stays above 1e-40, so the stop rule's first arm does not fire.
+The forecast took the weak directions to be the selection directions of SLAVING_REVIEW.md section 5 (σ ~ e^{−4.2k}). In
+this join the selection is absent, so the weak directions are exactly null, not small.
+
+### 11.4 Results at D 1000 (A₀ alone)
+
+Newton from the stored state's low harmonics, full steps halved while max |F| does not fall, order 170 (A₀) and 220
+(F₀), 420 bits unless noted. σ are of the scaled J; "null" counts those below 10⁻³⁰ of σ_max.
+
+| M | steps | max \|F\| | Δ_M − Δ | σ_max | null | σ_min | weakest above the null | κ |
+|---|---|---|---|---|---|---|---|---|
+| 3 | 4 (a 5th refused) | 6.7·10⁻⁶⁹ | −9.06·10⁻⁴ | 3.75 | 3 of 3 | 2.2·10⁻⁷⁴ | 1.17·10⁻² | 1.7·10⁷⁴ |
+| 4 | 4 | 1.6·10⁻⁷⁶ | −3.25·10⁻⁷ | 3.76 | 4 of 4 | 3.7·10⁻⁸¹ | 2.37·10⁻² | 1.0·10⁸¹ |
+| 5 | 4 | 2.1·10⁻⁸⁰ | 2.12·10⁻⁶ | 3.77 | 5 of 5 | 5.9·10⁻⁸⁴ | 1.87·10⁻² | 6.4·10⁸³ |
+| 8 | 4 | 5.4·10⁻⁵⁷ | −1.32·10⁻⁸ | 3.80 | 8 of 8 | 4.6·10⁻⁶³ | 2.82·10⁻² | 8.3·10⁶² |
+| 8, 700 bits, order 200 | 4 | 1.8·10⁻⁷² | −1.32·10⁻⁸ | 3.80 | 8 of 8 | 1.7·10⁻⁷⁷ | 2.82·10⁻² | 2.2·10⁷⁷ |
+
+The ladder's Δ(1000) is 1.654240854145891716456558… (err 4.7·10⁻²⁶, `hp/data/delta_all.csv`). M 4 is the pilot run
+(`pilot/M4_D1000.log`). No ± is quoted: the residual column is max |F| at the last accepted step, a floor set by the
+series' order and the arithmetic, not an enclosure or a spread. The null σ are noise, not values, and fall as the order
+and the precision rise: at M 3, 3.0·10⁻³⁰ (order 60, tail 3.8·10⁻³¹), 4.1·10⁻³⁹ (order 100, tail 3.9·10⁻⁵⁰), 2.2·10⁻⁷⁴
+(order 170, tail 2.8·10⁻⁸³) and 3.6·10⁻⁹³ (order 240, 700 bits, tail 7.7·10⁻¹¹⁶); at M 8, 4.6·10⁻⁶³ at 420 bits and
+1.7·10⁻⁷⁷ at 700 bits. So the true σ_min is below every one of these, and the rank is 2M + 1. The unscaled J has the
+same null counts (σ_min 5.2·10⁻⁷⁴, 5.4·10⁻⁸⁴ and 1.6·10⁻⁶² at M 3, 5 and 8, σ_max 1.7, 2.0 and 2.3).
+
+**Perturbed starts** (scaled variables, one fixed random direction, entries in [−1, 1] times the size shown; the start's
+distance from the solution is the max norm). Both Newton with the LU solve and minimum-norm Newton (pseudo-inverse,
+cut 10⁻³⁰) end at the rows' floor in 4 steps and land at the same place:
+
+| M | 10⁻³: start at | lands at | Δ moved | 10⁻⁶: start at | lands at |
+|---|---|---|---|---|---|
+| 3 | 8.9·10⁻⁴ | 5.5·10⁻³ | 8.1·10⁻⁴ | 8.9·10⁻⁷ | 5.5·10⁻⁶ |
+| 5 | 9.5·10⁻⁴ | 4.9·10⁻³ | 5.0·10⁻⁴ | 9.5·10⁻⁷ | 4.9·10⁻⁶ |
+| 8 | 9.5·10⁻⁴ | 6.0·10⁻³ | −5.3·10⁻⁵ | 9.5·10⁻⁷ | 6.0·10⁻⁶ |
+
+**Δ held at a shift.** Minimum-norm Newton on the other 3M unknowns with Δ fixed at Δ_M + s reaches the 3M + 1 rows at
+3.6·10⁻⁸⁴ (s = 10⁻³ and 10⁻², M 3), 1.9·10⁻⁷⁷ (10⁻¹, M 3), 2.9·10⁻⁸⁴, 2.9·10⁻⁸⁴ and 9.4·10⁻⁷⁴ (M 5), and 2.4·10⁻⁸⁷
+(10⁻², M 8, 700 bits). The join accepts any Δ in the range scanned.
+
+### 11.5 What the null space is
+
+| M | null space dimension | p₁ | c₀ | m_h | Δ | left null vectors: p rows, m rows, c rows |
+|---|---|---|---|---|---|---|
+| 3 | 3 | 0.128 | 1.748 | 0.125 | 0.9995 | 1.498, 1.502, 8·10⁻¹¹ |
+| 5 | 5 | 0.328 | 3.373 | 0.300 | 0.9989 | 2.497, 2.503, 1.4·10⁻¹⁰ |
+| 8 | 8 | 0.767 | 5.723 | 0.512 | 0.9983 | 3.995, 4.005, 2.3·10⁻¹⁰ |
+
+The columns p₁ to Δ are the squared norms of each block's part of the null space, which add to its dimension. The left
+vectors are the rows' null combinations: they are the p rows plus the m rows, Σ p_i m_i of their entries is M/2 to three
+digits, and the c rows carry 10⁻¹⁰ and the phase row 10⁻¹¹⁶ or less. So the null combinations of rows are U = p + m. At
+M 8 c₀ holds three quarters of every one of its harmonics' dimensions (k = 0: 0.75, 2: 0.64, 4: 0.72, 6: 0.74, 8: 0.75
+of the dimensions each has), p₁ at most 0.15 of its and m_h at most 0.08, rising with k (p₁ k = 1: 0.03, 7: 0.15). The
+weakest vector is one of the null space's (arbitrary within it); at M 8 it is c₀ k = 0 and 2 at 0.84, p₁ and m_h k = 1
+at 0.04 each.
+
+### 11.6 Control: the horizon series with the band
+
+The same code, same rows, with the horizon series carried past N as hp's own is (a = 0, order 506 = 3.4 N at D 300, tail
+5.5·10⁻¹¹⁵ at M 3; F₀ order 300), and A₀ alone (a = 1, order 140 < N = 149) at the same D, on the stored state
+`release_ls_h31_D300.0000.npz` (M 32; ladder Δ(300) = 1.67817101540087149…). Any difference in J is the band's.
+
+| M | horizon series | J read at | max \|F\| there | σ_max | the 2M + 1 largest end at | the M weakest | κ |
+|---|---|---|---|---|---|---|---|
+| 3 | A₀ alone | its solution | 1.1·10⁻²⁹ | 3.70 | 2.19·10⁻² | 4.2·10⁻³¹, 6.7·10⁻³³, 7.3·10⁻³⁵ | 5·10³⁴ |
+| 3 | band | its solution | 8.4·10⁻⁹⁵ | 3.83 | 2.21·10⁻² | 1.9·10⁻³, 4.8·10⁻⁵, 1.6·10⁻⁵ | 2.4·10⁵ |
+| 4 | band | the start | 1.5·10⁻⁴ | 3.73 | 4.36·10⁻² | 6.4·10⁻⁵, 1.9·10⁻⁶, 8.2·10⁻⁷, 1.1·10⁻⁷ | 3.5·10⁷ |
+| 5 | A₀ alone | its solution | 6.0·10⁻³³ | 3.74 | 3.48·10⁻² | 4.2·10⁻³⁴, 2.7·10⁻³⁵, 1.5·10⁻³⁵, 2.0·10⁻³⁶, 1.9·10⁻³⁷ | 2·10³⁷ |
+| 5 | band | the start | 2.7·10⁻⁴ | 3.74 | 3.48·10⁻² | 2.4·10⁻³, 1.9·10⁻⁴, 8.1·10⁻⁵, 3.2·10⁻⁵, 1.2·10⁻⁶ | 3.1·10⁶ |
+| 6 | band | the start | 1.4·10⁻⁵ | 3.82 | 4.71·10⁻² | 2.2·10⁻⁵, 1.9·10⁻⁶, 1.4·10⁻⁷, 5.9·10⁻⁸, 1.4·10⁻⁸, 2.4·10⁻⁹ | 1.6·10⁹ |
+| 8 | band | the start | 1.3·10⁻⁶ | 4.17 | 5.13·10⁻² | 1.9·10⁻⁵, 1.9·10⁻⁶, 1.7·10⁻⁸, 1.2·10⁻⁸, 5.9·10⁻⁹, 2.7·10⁻⁹, 6.0·10⁻¹⁰, 8.8·10⁻¹¹ | 4.8·10¹⁰ |
+
+With the band the M weakest σ are small but regular, and the 2M + 1 largest do not change (2.2·10⁻² at M 3 either way).
+σ_min with the band falls from 1.6·10⁻⁵ at M 3 to 1.1·10⁻⁷ at M 4, 1.2·10⁻⁶ at M 5, 2.4·10⁻⁹ at M 6 and 8.8·10⁻¹¹ at M 8
+(the rows at the start are read where the start's series tails are 10⁻¹⁸ to 10⁻³⁰ at M 4 to 8, far above those of a
+solution; J at a solution differs from J there by the start's residual over its scale, not checked). The M 3 solution
+has Newton returning from both perturbed starts: from 8.9·10⁻⁴ it ends 7.9·10⁻⁹¹ from its own solution after 6 steps,
+from 8.9·10⁻⁷ it ends 2.0·10⁻⁷⁸ away after 4 steps, with the same landing point for the LU solve and the pseudo-inverse.
+Δ_3 − Δ(300) = −8.20·10⁻² (−4.9%) with the band, where A₀ alone gives −1.09·10⁻² (a point of its family). The ladder's
+Δ(300) has err 1.7·10⁻²⁵.
+
+At D 1000 the band needs order 3 N = 1500 to carry its tail below 10⁻³⁶ at the start (a = 0, M 3): J at the start
+(max |F| 3.3·10⁻²) has σ from 32.4 down to 1.0·10⁻², κ 3.2·10³, no null space (not comparable with the table, since the
+start is far from a solution there).
+
+Newton does not get from the stored state's low harmonics to a band solution at M 5, M 8 or D 1000. At D 300, M 5: 4
+Newton steps, two of them cut to a sixteenth, take max |F| from 2.7·10⁻⁴ to 1.3·10⁻⁵ (stopped there), and 12
+Levenberg-Marquardt steps to 2.4·10⁻⁷, falling 1.5% a step. At D 1000, M 3, order 1500: three Newton steps from 3.3·10⁻²
+to 6.9·10⁻³, 74 to 286 s a step not counting its Jacobian (stopped). At M 8, D 300, two steps with the step cut to a
+quarter (stopped). So the Δ_M − Δ and a rate per harmonic of the band join are not available beyond M 3.
+
+So what the join lacks at D 1000 is the band, and the band is the part of the horizon series whose order grows with D
+(here 3 N to 3.4 N, N = n/2). The factoring of the earlier sections removes that growth by dropping the band. This
+measurement says the selection needs it back, or an equation for A₁ of its own (the horizon's counterpart of section 6's
+F₁ system, with E_N factored out) so that E¹A₁ comes at an order that does not grow with D.
+
+### 11.7 Not done, what is wrong in the notes, commands
+
+- **Not done.** D 4000 and the one more D (the stop rule fired). M above 8. The Jacobian of the M 48 state. Newton from
+  the stored state to a band solution at M 4 to 8 (section 11.6). hp's d/dθ matrices and
+  its −ω D_e·1 term. The certificate (step 2). Any claim about the M → ∞ system.
+- **Notes that read differently now.** Section 9's "the two-series join ... conditioning is not measured" and "Δ's
+  determination with A₀ alone" are measured here: not determined. Section 8's "the rows at x_l stay today's last-node
+  rows ... for D ≥ 280 nothing of order ≥ N is formed" holds for the residual at a converged state (section 5) and fails
+  as the Jacobian of a solve. SLAVING_REVIEW.md section 8, step 1, "σ_min at M 8 is below 10⁻⁴⁰": it is, at every M from
+  3.
+- **Commands** (from `solver/factored_s/`; STATE.npz is the D 1000 state `release_ls_h31_D1000.0000.npz` of
+  `I1098-mac-a/ladder_records/D1000/`; the raw output of these runs is in `I1128-sprite/` of the raw-data repository):
+
+```
+python3 join2_mp.py --check                            # 7 checks, exit 0; --mutate=centre|horizon|state|jac each exit 1
+python3 join2_mp.py --solve --M=5 --D=1000 --state=STATE.npz --pert=1e-3,1e-6 --scan=1e-3,1e-2,1e-1 --out=I1128-sprite/M5
+python3 join2_mp.py --solve --M=3 --D=300 --state=STATE300.npz --a=0 --ks=506 --K=300 --pert=1e-3,1e-6 --out=PREFIX
+python3 join2_table.py I1128-sprite                    # the table of 11.4; --mutate=rank exits 1
+```
