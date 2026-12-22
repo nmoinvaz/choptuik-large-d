@@ -869,12 +869,12 @@ be the slope at their smallest x and not at x = 0; that is not checked. Section 
 ## 21. |F₁| and β toward D = 3, from the tilted states (#1273)
 
 The converged tilted-chart states of #1152 and the 22-node walk of #1153 reach D 3.00915625, and the walk on the
-stretched θ grid of #1302 reaches D 3.00696875, 6.2 times closer to D = 3 in D − 3 than D*. |F₁| and β (window k 21–63)
+stretched θ grid of #1302 reaches D 3.00621875, 6.9 times closer to D = 3 in D − 3 than D*. |F₁| and β (window k 21–63)
 are read into two tables, whose last column names each state's file:
 
 - `hp/data/f1_beta_lowD.csv` (`solver/lowD_endgame.py`): the converged state the Δ tables cite at each D, 117 states
   from D 3.00915625 to 4, all on the uniform θ grid.
-- `hp/data/f1_beta_resolved_lowD.csv` (`solver/lowD_beta_resolved.py`): 198 rows from D 3.00696875 to 4. It adds the
+- `hp/data/f1_beta_resolved_lowD.csv` (`solver/lowD_beta_resolved.py`): 222 rows from D 3.00621875 to 4. It adds the
   stretched walk, takes its state where both grids have one, and gives each row up to D 3.1 its M error in β where that
   is known. The readings of β below are this table's.
 
@@ -936,13 +936,13 @@ the D; that list holds D 4 only. The reader checks a state's length against its 
 The walk was solved at the double nearest each D string (`hp/i1153/pilot.py` passes `float(D)` to `make_solver`), and
 the table's D reads back as that double.
 
-| Reading of the 2026-12-11 rule, and its test | 117 states, to D 3.00915625 | 198 rows, to D 3.00696875 | Verdict |
+| Reading of the 2026-12-11 rule, and its test | 117 states, to D 3.00915625 | 222 rows, to D 3.00621875 | Verdict |
 |---|---|---|---|
-| Local exponent of \|F₁\| at the lowest D, neighbours ≥ 0.0009 apart in D | 0.2202 at D 3.0096 | 0.1962 at D 3.0074 | still falling: power law and exp(s/√(D − 3)) excluded |
-| Logarithm's coefficient on D ≤ 3.05, 3.1, 3.2 (L if within 2%) | 66.96, 67.81, 67.99 (1.5%) | 65.87, 66.60, 67.01 (1.7%) | L |
+| Local exponent of \|F₁\| at the lowest D, neighbours ≥ 0.0009 apart in D | 0.2202 at D 3.0096 | 0.1871 at D 3.0067 | still falling: power law and exp(s/√(D − 3)) excluded |
+| Logarithm's coefficient on D ≤ 3.05, 3.1, 3.2 (L if within 2%) | 66.96, 67.81, 67.99 (1.5%) | 65.23, 66.04, 66.55 (2.02%) | undecided: 0.02 points over the 2% bar |
 | Finite limit's best p (scan 0.20–1.50) | 0.20 in every window | 0.20 in every window | at the edge |
-| Logarithm on D ≤ 3.1, rms residual | 67.81 ln(1/(D − 3)) − 43.58, 0.95 | 66.60 ln(1/(D − 3)) − 39.18, 1.35 | |
-| Its coefficient with a term in D − 3, and in (D − 3) ln(D − 3) too | 63.27, 46.77 | 60.52, 43.50 | not determined |
+| Logarithm on D ≤ 3.1, rms residual | 67.81 ln(1/(D − 3)) − 43.58, 0.95 | 66.04 ln(1/(D − 3)) − 37.04, 1.59 | |
+| Its coefficient with a term in D − 3, and in (D − 3) ln(D − 3) too | 63.27, 46.77 | 59.19, 42.30 | not determined |
 
 The rule's windows drop their end rows: `lowD_endgame.py` fits on float(D) − 3 ≤ 0.05, 0.1 and 0.2, and float(3.1) − 3
 is 0.1 + 9×10⁻¹⁷. So its D ≤ 3.1 window ends at D 3.0875 and its D ≤ 3.2 window leaves out D 3.2. The β fits below keep
@@ -951,15 +951,15 @@ both rows.
 **β on the rows resolved in M (2026-12-22, `solver/lowD_beta_resolved.py`; raw `I1273-mac-close/`).** With e = D − 3 and
 y = β/√e, a row is used only if its M error in y is at most σ = 1.7×10⁻⁵. That error is measured by the change to a
 finer state, or estimated from it: for a uniform M 384 row it is e^(−64β) times the change from M 320 to 384. This
-leaves 96 rows, the 62 of the stretched walk and 34 uniform ones from D 3.0193 to 3.1. `hp/data/beta_mcheck_lowD.csv`
-holds the 32 pairs of states behind this:
+leaves 120 rows, the 86 of the stretched walk and 34 uniform ones from D 3.0193 to 3.1. `hp/data/beta_mcheck_lowD.csv`
+holds the 34 pairs of states behind this:
 
 | D | grid and M | y minus the finer state's | finer state |
 |---|---|---|---|
 | 3.00915625 | uniform, 320 | −9.2×10⁻⁴ and −9.6×10⁻⁴ (two charts) | stretched, M′ 384 |
 | 3.00915625 | uniform, 384 | +4.5×10⁻⁴ | stretched, M′ 384 |
 | 3.00884375 | uniform, 320 | −1.27×10⁻³ | stretched, M′ 384 |
-| 3.00696875 to 3.00915625, five pairs | stretched, M′ 320 | at most 7.7×10⁻⁷ in size | stretched, M′ 384 |
+| 3.00621875 to 3.00915625, six pairs | stretched, M′ 320 | at most 2.3×10⁻⁶ in size (D 3.00621875) | stretched, M′ 384 |
 | 3.0145 to 3.022, six pairs | uniform, 320 | +4.7×10⁻⁵ to +1.1×10⁻⁴ | uniform, 384 |
 | 3.04315 to 3.0475, three pairs | uniform, 384 | at most 4.2×10⁻⁸ in size | uniform, 512 |
 
@@ -972,38 +972,45 @@ grids at D 3.00915625 gives y to 6×10⁻⁸, and leaving the map in moves it by
 
 ![β/√(D − 3) on the resolved rows, and the two best forms](../hp/data/beta_resolved_lowD.svg)
 
+The figure shows the 96 rows to D 3.00696875 and the pick S1B that the rule made on them. Its script stops when the rule
+picks nothing, so it has not been redrawn on the 120 rows.
+
 - **The peak at D 3.0135 and the fall below it were the M 320 grid's truncation.** On the resolved rows y rises with D
-  at every step of the walk, from 0.16499 at D 3.00697 to 0.16508 at D 3.00916, and falls at every step from D 3.0193 to
-  3.1. Its maximum lies in between. Interpolated over the gap it is 0.1651 at D 3.0097 to 3.0104, a spread over fits.
-  The M 320 rows of D 3.0092 to 3.0125 lie 1×10⁻⁴ to 9×10⁻⁴ below that curve. So β's local exponent is slightly above ½
-  below D 3.010, 0.503 at D 3.0072. Numerical evidence.
-- **Of the seven forms registered, the rule picks β = β₀ + c√e(1 + a√e) (S1B).** It has β₀ = −4.3×10⁻⁴, c = 0.1735 and
-  a = −0.238. This is the form named after the fits of 2026-12-17, but not its fit of that day, which lies 1.6×10⁻⁴ to
-  2.7×10⁻⁴ below the 60 walk rows under D 3.0088. The rule and its planted runs were committed before any form met the
-  new rows. Numerical evidence.
+  at every step of the walk (85 of 85), from 0.16491 at D 3.00622 to 0.16508 at D 3.00916, and falls at every step from
+  D 3.0193 to 3.1. Its maximum lies in between. Interpolated over the gap it is 0.1651 at D 3.0099 to 3.0101, a spread
+  over fits. The M 320 rows of D 3.0092 to 3.0125 lie 1×10⁻⁴ to 9×10⁻⁴ below that curve. So β's local exponent is
+  slightly above ½ below D 3.010, 0.504 at D 3.0065. Numerical evidence.
+- **Of the seven forms registered, the rule picks none.** Its one candidate, S1B, β = β₀ + c√e(1 + a√e), has β₀ =
+  −4.2×10⁻⁴, c = 0.1734 and a = −0.237, and is admissible (Q 0.91). Its S, the spread of y(3.005) over three windows,
+  is 4.26 noise std against the bar of 3, so the rule calls it unstable. With the rows to D 3.00696875 S was 2.96 and
+  the rule picked S1B, by a margin of 0.04. The 24 new rows leave the spread of y(3.005) over the windows at 8×10⁻⁵
+  (9×10⁻⁵ before) and cut its noise std from about 3.1×10⁻⁵ to 1.9×10⁻⁵, so S rises. This is the form named after the
+  fits of 2026-12-17, but not its fit of that day, which lies below the walk rows. The rule and its planted runs were
+  committed before any form met the new rows. Numerical evidence.
 
 | form | Q | H | S | P | verdict |
 |---|---|---|---|---|---|
-| S1B: β₀ + c√e(1 + a√e) | 0.74 | 1.9 | 2.96 | 4.8 | picked |
-| PW1: c·e^p(1 + a√e) | 1.44 | 4.1 | 3.6 | 4.7 | not admissible |
-| S2: c√e(1 + a√e + be) | 5.5 | 15.6 | 17 | 21 | not admissible |
-| c√e(1 + a√e), c√e(1 + a/ln(1/e)), c·e^p, c√e(1 + a√e ln(1/e)) | 20 to 47 | 50 to 135 | 117 to 208 | 59 to 133 | not admissible |
+| S1B: β₀ + c√e(1 + a√e) | 0.91 | 2.1 | 4.26 | 5.0 | unstable: no pick |
+| PW1: c·e^p(1 + a√e) | 1.58 | 4.4 | 5.0 | 5.1 | not admissible |
+| S2: c√e(1 + a√e + be) | 6.0 | 16.9 | 21.8 | 22.4 | not admissible |
+| c√e(1 + a√e), c√e(1 + a/ln(1/e)), c·e^p, c√e(1 + a√e ln(1/e)) | 22 to 48 | 55 to 144 | 142 to 234 | 64 to 140 | not admissible |
 
 Scores are in units of σ and the row's own error, added in quadrature. Q is the weighted rms residual on D ≤ 3.1 (a form
 is admissible at Q ≤ 1, or up to 2 with unstructured residuals), and H is the rms miss on the rows held out below D
 3.0135, 3.025 and 3.035. S is the range of y(3.005) over three windows in noise std (bar 3), and P is the rms miss of
 the 2026-12-17 fits on the walk (bar 2).
 
-- **S1B is an interpolation on D 3.007 to 3.1. It is not shown to be the law toward D = 3.** Its β is negative for D −
-  3 under 6×10⁻⁶, and a decay rate is not. Its misses are smooth and grow to +2.1 units at the lowest D. β₀ moves from
-  −4.3×10⁻⁴ to −3.7×10⁻⁴ when the fit is cut to D ≤ 3.03. S is just under its bar: with a row's weight capped at 0.03
-  in ln e in place of 0.1 it is 3.4, and the rule picks nothing. Outside the rule, a polynomial in √e with β₀ = 0 also
-  holds the rows, to 1.3 units with four terms and 0.35 with five (`sens.log`). So β ∝ √(D − 3) at D = 3 is neither
-  shown nor excluded.
+- **S1B is an interpolation on D 3.006 to 3.1. It is not shown to be the law toward D = 3.** Its β is negative for D −
+  3 under 6×10⁻⁶, and a decay rate is not. Its misses are smooth and grow to +2.9 units at the lowest D. β₀ moves from
+  −4.2×10⁻⁴ to −3.7×10⁻⁴ when the fit is cut to D ≤ 3.03. S is over its bar: with no cap on a row's weight in ln e in
+  place of 0.1 it is 2.87 and the rule picks S1B, and with a cap of 0.03 it is 5.4. A pick that one such choice makes
+  and unmakes is not a determination. Outside the rule, a polynomial in √e with β₀ = 0 also holds the rows, to 1.6
+  units with four terms and 0.52 with five (`sens.log`). So β ∝ √(D − 3) at D = 3 is neither shown nor excluded.
 - **A registered check missed.** The M 320 row at D 3.0145 was to lie 6×10⁻⁵ to 1.4×10⁻⁴ above the curve, and lies
   within 1.5×10⁻⁵ of it, as the one at D 3.015 does. The M 384 rows at D 3.0155 and 3.016 lie 4×10⁻⁵ to 6×10⁻⁵ below
   it, up to twice their estimated error. So the M 320 error changes sign there and the estimate is too small near that
-  D. None of these rows is used, and without any uniform row below D 3.024, or below D 3.032, the pick is the same.
+  D. None of these rows is used. Without any uniform row below D 3.024 the rule still picks none, and without any
+  below D 3.032 it picks S1B (S 2.82).
 - **The first registration picked none (`solver/lowD_beta_forms.py`; raw `I1273-mac-beta/`).** Six forms were scored on
   the 117 states on 2026-12-17. Below D 3.02 their misses followed the states' M, which is the truncation above.
   `hp/data/beta_forms_lowD.csv` and [its figure](../hp/data/beta_forms_lowD.svg) hold that scoring.
@@ -1011,15 +1018,17 @@ the 2026-12-17 fits on the walk (bar 2).
 **|F₁|.**
 
 - **|F₁| grows more slowly than any power.** The local exponent −d ln|F₁| / d ln(D − 3) falls from 0.94 at D 3.6 to
-  0.43 at D* and 0.196 at D 3.0074, and it is still falling. The rule picks the logarithm from the four forms (power
-  law, finite limit F₀ − c(D − 3)^p, logarithm, and exp(s/√(D − 3))): |F₁| ≈ 66.6 ln(1/(D − 3)) − 39.2 on D ≤ 3.1. The
-  finite limit's best p sits at the scan's edge, 0.2.
-- **The logarithm's coefficient is not determined.** Its rms residual is 1.35 against values near 200, far above the
-  states' error, and terms in (D − 3) and (D − 3) ln(D − 3) move the coefficient to 60.5 and 43.5. So the states show
+  0.43 at D* and 0.187 at D 3.0067, and it is still falling. The rule reads the four forms (power law, finite limit
+  F₀ − c(D − 3)^p, logarithm, and exp(s/√(D − 3))) as undecided. The logarithm's coefficient moves by 2.02% over the
+  three windows, against the bar of 2%, and it gave 1.73% on the rows to D 3.00696875, where the rule read the
+  logarithm. The finite limit's best p sits at the scan's edge, 0.2, in every window. The logarithm is |F₁| ≈ 66.0
+  ln(1/(D − 3)) − 37.0 on D ≤ 3.1.
+- **The logarithm's coefficient is not determined.** Its rms residual is 1.59 against values near 300, far above the
+  states' error, and terms in (D − 3) and (D − 3) ln(D − 3) move the coefficient to 59.2 and 42.3. So the states show
   growth slower than any power, logarithmic or bounded, and the rule does not decide between the two.
 - **Against a pure logarithm, outside the rule.** A logarithm keeps −d|F₁| / d ln(D − 3) constant. On the states it
-  falls from 70.8 at D 3.029 to 58.3 at D 3.0087 and 55.7 at D 3.0072 (`note_numbers.log`), and the logarithm lies 2.4
-  above the lowest row's 289.16. This is numerical evidence only.
+  falls from 70.8 at D 3.029 to 57.1 at D 3.0080 and 54.1 at D 3.0065 (`note_numbers.log`), and the logarithm lies 3.1
+  above the lowest row's 295.35. This is numerical evidence only.
 - Section 6's (D − 3)^−1.09 therefore does not hold near D = 3. That law, put through our D 3.7 value, gives 440 at D
   3.046, close to section 2's 437 for Ecker et al.'s field. Their row may come from the law and not the field; that is
   not checked.
