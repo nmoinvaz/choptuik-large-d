@@ -762,7 +762,11 @@ def closure(geo, iters=200, slacks=("1.1", "1.5"), eps="0.01", down=40, verbose=
     rec = dict(kernel={a: float(v) for a, v in kc.items()})
     last = None
     for it in range(iters):
-        nh, dg = improve_lc(geo, k, kc, h)
+        try:
+            nh, dg = improve_lc(geo, k, kc, h)
+        except ValueError as ex:
+            rec.update(iters=it + 1, closes=None, fail_iter=str(ex))
+            return False, h, None, k, kc, rec
         f0, f1 = flat(h), flat(nh)
         rel = max(abs(float(f1[s]) - float(f0[s])) / (1e-30 + float(f1[s])) for s in f1)
         h = nh

@@ -29,18 +29,23 @@ actual endpoint value a contraction in both norms), so v = 0.
     arc mode x* = (n u*)^(1/2) > n^gamma0 for large n, so an arc record is refused (exit 1).
     --kappa1, --zb: the outer radius this run assumes, as in b8m_lc.py (default kappa_1 = 0.6). The record must have
     the same kappa_1 and Z_B (b8m_lc.radius_problem), else it is refused (exit 1); Z_B is read from the geometry built
-    with it.
+    with it. The output says whether that Z_B covers B5(1)'s working domain, kappa_1 = 0.6 at ln n_0 = 73.89.
+    A record is also refused (exit 1) without Lemma LC's Lipschitz contraction (b8m_lc.py --lip), at another K, or for a
+    parameter box smaller than BOX (record_problem).
     mutations (the contraction must fail): kernel (the backward factor 1/(1/2 - hH) replaced by the full rate, i.e. the
     fast kernel without decay: Gam_S multiplied by n), Om (the slow coupling |omega| multiplied by 1e4)
     mutations (a check must refuse, exit 1): ustar (u* = 0.0090 > Z_B: the segment check), outer (records picked by L0
     alone: on a log whose last record at L0 has the other mode, the mode check), radius (this run's kappa_1 and Z_B
-    times 1.001: the radius check), xF (u* = 1e-30: x* below x_F, so not in the band F)
+    times 1.001: the radius check), xF (u* = 1e-30: x* below x_F, so not in the band F), nolip (the record's contraction
+    dropped) and box (its box 1e-7): record_problem
 """
 import json
 import sys
+from decimal import Decimal
 from flint import arb, ctx
 import b8_alg as E
 import b8m_atoms as AT
+import la
 import b8m_lc as LC
 ctx.prec = AT.BF.PREC       # the working precision of the B8 chain, stated here (#887)
 
@@ -49,6 +54,7 @@ up, lo = LC.up, LC.lo
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate", "")
 USTAR = arb("0.0081")
+BOX = Decimal("2e-6")                 # the half-widths in A and omega/omega_inf that the certificates take the zero in
 SEG = ("L", "Na", "Nb", "F")          # the bands that contain the Stokes segment (1, x*]
 COMPS = ("V", "S", "b", "c")
 
@@ -198,6 +204,17 @@ def build_dq(geo, k, h):
     return dict(G=G, gb=gb, Fc=Fc, xcP=xcP, iC=iC, c=c, beta=beta, S=S, Y=Y, P=P)
 
 
+def record_problem(rec, K):
+    """None if the LC record proves Lemma LC at K over the box BOX: its closure is recomputed here, its contraction is not"""
+    lip = rec.get("lip") or {}
+    if not (lip.get("contraction") is True and lip.get("theta", 1) < 1):
+        return "it holds no Lipschitz contraction (run b8m_lc.py with --lip)"
+    if rec.get("K") != K:
+        return f"it is at K = {rec.get('K')}, not {K}"
+    small = [k for k in ("rA", "rW") if Decimal(str(rec.get(k, "0"))) < BOX]
+    return f"its box is smaller than {float(BOX):g} in {' and '.join(small)}" if small else None
+
+
 def main():
     K = 4
     L0 = OPTS.get("L0", "73.89")
@@ -224,6 +241,14 @@ def main():
     if outer == "arc":
         print("arc record refused: x* = (n u*)^(1/2) leaves the sector |x| <= n^gamma0 as n grows (gamma0 < 1/2), so "
               "K_h does not contain the Stokes segment")
+        return 1
+    if MUT == "nolip":
+        rec.pop("lip", None)
+    if MUT == "box":
+        rec["rA"] = "1e-7"
+    why = record_problem(rec, K)
+    if why:
+        print(f"record refused: {why}")
         return 1
     at = AT.atoms(K, rec["rA"], rec["rW"])
     why = LC.radius_problem(rec, spec, L0, scale) if outer == "full" else None
@@ -362,12 +387,14 @@ def main():
             print("    " + i + ": " + "  ".join(f"{j} {float(Gm[i][j]):.3e}" for j in COMPS))
     print(f"  contraction constants: theta = {float(th):.4e} (weights {w}), theta0 = {float(th0):.4e}")
     if spec is not None:
-        print(f"  outer radius: kappa_1 = {float(g.kappa1):.10g}, Z_B = {float(ZB.upper()):.10g} ({spec})")
+        covers = bool(ZB >= LC.radius_kappa1(None, L0) / arb("73.89") / la.cos(arb("0.3")) * (1 - arb("1e-15")))
+        print(f"  outer radius: kappa_1 = {float(g.kappa1):.10g}, Z_B = {float(ZB.upper()):.10g} ({spec}), which "
+              f"{'covers' if covers else 'does NOT cover'} B5(1)'s working domain")
     out = dict(L0=float(L0), hH=float(hH), kb=float(kb), Linv=float(Linv), Phim=float(Phim), theta=float(th),
                theta0=float(th0), Gamma={i: {j: float(Gam[i][j]) for j in COMPS} for i in COMPS},
                Gamma0={i: {j: float(Gam0[i][j]) for j in COMPS} for i in COMPS}, ok=ok, mutate=MUT or None)
     if spec is not None:
-        out.update(kappa1_spec=spec, kappa1=float(g.kappa1), Z_B=float(ZB.upper()))
+        out.update(kappa1_spec=spec, kappa1=float(g.kappa1), Z_B=float(ZB.upper()), covers_B5=covers)
     if "json" in OPTS:
         json.dump(out, open(OPTS["json"], "w"), indent=1)
     if MUT:
