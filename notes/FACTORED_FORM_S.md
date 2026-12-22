@@ -1230,3 +1230,134 @@ python3 join2_radii.py --gate --state=Z.json --ks=320 --K=620 --bits=1700 --rho_
 python3 join2_radii.py --green --state=Z.json --ks=320 --K=520 --impulses=X:0:18,X:0:19,X:0:20 --rho_h=0.54 --rescsv=R.csv --csv=join2_radii_green.csv
 python3 join2_radii.py --assemble --gatecsv=G.csv --fdcsv=fd.csv --rho_h=0.54 --rho_c=0.72 --z2fin=5e4 --csv=join2_radii.csv
 ```
+
+## 14. Where the n⁻³ of the join comes from (#1128)
+
+**Verdict.** The n⁻³ is not derived. The structure of the M = 3 join's small block is found; it differs from §12.8's
+reading (numerical evidence unless marked).
+
+- **The small block is a 4 × 4 Schur complement** S on fixed harmonic test vectors: σ_i(S)/σ_i(J) = 1.00 to 1.18 at 82
+  solutions (D 30 to 1000), J_ll in [1.30, 3.75]. Its p + m rows are a pole ρ/sin(πk₀) + regular, k₀ the real zero of
+  det L_k: §12.8's oscillation is k₀'s place among the integers.
+- **The n⁻³ is the band block's.** The band's own U block has three singular values: b₁ is the pole (its left vector is
+  L_{k₀}'s null vector, overlap ≥ 0.995 at D 50 to 300); b₂ and b₃ fall as n^(−2.9 to −3.0). Why −3 is not derived.
+- **The phase.** κ is not fixed by the windows (it trades against the frequency); ν = π − κ/n_mid is. κ = 2 Im k₊ is
+  inside the spread in all three windows; 2πk₀'s frequency is outside in all three. The 2 and the mechanism are read.
+- **Powers.** Phase row −½ (derived up to a constant), −3/2 (read); det S ≈ 1.0·10⁶ n⁻¹¹/|sin πk₀|. The assembled S
+  misses σ_min by 22% and 21% at D 300 and 500 (**step 4's test failed**).
+- **M = 5:** the homotopy from the embedded M = 3 solution does not reach s = 1 at D 50 or D 120 (14.5): D 120 has
+  turning points of s at 0.032 and −0.457, D 50 reaches s = 0.9969 with ds ≈ 5·10⁻⁴; no converged point (§12.5 stands).
+
+### 14.1 The ten unknowns and rows (step 1)
+
+`join2_mp.py`, hp's `scale_s`: J_s = R J C, so a raw J_ij reaches the scaled one as n^(r_i + c_j) (`--selftest` 2 reads
+the exponents back). Fields hold M = 3 samples: odd p₁, m_h (cos θ, sin θ, cos 3θ), even c₀ (1, cos 2θ, sin 2θ).
+Unknowns (3 + 3 + 3 + 1) are √n p₁ (c = −½), n (c₀ − 1) (−1), √n m_h (−½) and Δ (0). Rows (3 + 3 + 3 + 1) are √n (p, m)
+at x_l (r = ½), n c (1) and the phase row Σ sin θ_i p₁,i (0).
+
+### 14.2 The small block (step 2)
+
+Rows (p, m) go to U = (p + m)/√2, W = (p − m)/√2; all go to the grid's orthonormal harmonics (`to_harmonic`,
+orthogonal). Small vectors, fixed: rows U (cos θ, sin θ, cos 3θ) and phase; columns c₀ and Δ. S = J_ss − J_sl J_ll⁻¹
+J_ls, J_ll = (W, c rows) × (p₁, m_h columns). `join2_power.csv` (kind `S`) has S at the 82 stored solutions of §12 at
+x_l = 1/√2 (E = 1): σ(J_ll) ∈ [1.295, 3.749], |det J/(det J_ll det S) − 1| ≤ 3.6·10⁻⁴⁶ (`--selftest` 1 plants S and
+reads it back).
+
+**Phase row** (kind `pfit_phase`; ln|S| = g + p ln n + b/n by `la.lstsq`, D ≥ 300, spread over D ≥ 120, 200, 300 in
+brackets): p = −1.5017 [−1.5050] (c₀ 1), −1.5007 [−1.5018] (cos 2θ), −0.5003 [−0.5012] (sin 2θ), −1.4973 [−1.4897] (Δ).
+
+**U rows** are not n^p(a + b cos φ + c sin φ): entries change sign every ΔD = 2 and spike where k₀ nears an integer. The
+residue is smooth (kind `pole_test`, D 88 to 98.5, 22 points, max/min over the points, the Δ and c₀ cos 2θ entries of
+the three U rows): |S| n^4.5 spreads 5.9 to 6.5, |S sin πk₀| n^4.5 spreads 1.03 to 1.12. Its local exponent (`pole_exp`,
+D 80 to 300, a spread over anchor pairs) is −3.9 to −4.8 in the Δ column, −4.4 to −7.5 in c₀ cos 2θ; the other two
+columns have a regular part as large.
+
+**Band block.** B_U = the band's part Jb of J (hp-scaled, harmonic basis), rows U by columns (m_h, Δ): 3 × 4 (kind
+`bandU`). b₂ n³ = 11.0 to 17.2 and b₃ n³ = 6.3 to 10.5 over D 50 to 1000 (an oscillation, no trend); ln-fits: p = −2.87,
+−2.98 (D ≥ 50), −2.96, −2.97 (D ≥ 120), −4.01, −2.39 (D ≥ 300, ≈ 10 points).
+
+**The four small values** (kind `sv_scaling`): σ₄ is the phase row, σ₃ the pole's rank-1 part.
+
+| D | 50 | 120 | 300 | 700 | 1000 |
+|---|---|---|---|---|---|
+| σ₄ n^½ | 0.516 | 0.449 | 0.423 | 0.413 | 0.411 |
+| σ₃ n^4.5 \|sin πk₀\| | 3.8·10⁵ | 5.8·10⁵ | 6.0·10⁵ | 3.6·10⁵ | 2.9·10⁵ |
+| \|det S\| n¹¹ \|sin πk₀\| | 1.03·10⁶ | 1.13·10⁶ | 0.97·10⁶ | 0.91·10⁶ | 0.93·10⁶ |
+
+σ₁σ₂ n⁶ = det S/(σ₃σ₄) n⁶: 3.8 to 4.5 at D 80 to 500 (5.3 at D 50, 6.1 at 700, 7.8 at 1000, where σ₃ leaves the pole).
+
+### 14.3 The phase (step 3)
+
+With f free, the fit of ln σ_min n³ (a + b/n + two harmonics of f n − κ ln n) cannot tell f from κ: at D 50 to 56 (f, κ)
+= (3.40, 19.75) has rms 0.00218, (π, 6.50) 0.00251. Only ν = f − κ/n_mid is fixed. The spread is the union over three
+fit choices (harmonics 1, 2 with and without b/n; 1, 2, 3) of the ν with rms ≤ 1.5 times the least: not a confidence
+interval. Im k₊ = 3.102, 3.107, 3.062 in the windows (the complex zero of det L_k, `zero` rows).
+
+| window | n_mid | ν fit [spread] | κ at f = π [spread] | κ = 2 Im k₊: ν | 2π dk₀/dn | b₂, b₃: ν of their own |
+|---|---|---|---|---|---|---|
+| D 50 to 56 | 51.0 | 3.0135 [2.9975, 3.0290] | 6.53 [5.74, 7.35] | 6.20: 3.0200 inside | 3.2028 outside | 3.022, 3.022 |
+| D 80 to 108 | 95.1 | 3.0790 [3.0745, 3.0840] | 5.95 [5.48, 6.38] | 6.21: 3.0763 inside | 3.1719 outside | 3.077, 3.079 |
+| D 200 to 204 | 199.5 | 3.1160 [3.1000, 3.1320] | 5.10 [1.91, 8.30] | 6.12: 3.1109 inside | 3.1510 outside | - |
+
+- **The test of step 3 passes** with κ = 2 Im k₊: 6.20 against 6.53 and 6.21 against 5.95, each inside its spread. The
+  pole's own phase 2πk₀ fails in all three. b₂, b₃ oscillate at the same ν (last column, to 0.003).
+- **Not derived:** the 2 (κ = Im k₊ gives ν = 3.0808 at D 50 to 56, outside), the drift (the best κ falls 6.53, 5.95,
+  5.10; the derived stays 6.2, 6.2, 6.1) and the mechanism. ν = 3π − 4π dk₀/dn is also inside (3.0191, 3.0809, 3.1227);
+  I do not read it.
+
+### 14.4 The powers (step 4)
+
+| entry or product | power of n | status |
+|---|---|---|
+| scaled J_ij | r_i + c_j (14.1) | derived (hp's code; `--selftest` 2) |
+| zeros of det L_k: constant α, β; the solution's α_i, β_i; U rows ∝ 1/sin πk₀ | (β, β ± iω)/α; k₀, k₊ | checked symbolically (`sym`: det(x + ωD_o) = x(x² + ω²)); numerical evidence (14.2) |
+| phase row, sin 2θ column | −½: −√(3/2) n^(−½) (J_ll⁻¹ J_lb)_(p₁ sin θ) | derived up to an O(1) factor that σ(J_ll) bounds; fit −0.5003 |
+| phase row, other columns; U residues (Δ) | −3/2; −4.5 | read from the table (U: spread −3.9 to −4.8) |
+| σ₄, σ₃, det S, σ₁σ₂; b₂, b₃ | −½, −4.5, −11, −6; −3 | σ₄ follows the phase row; the rest read |
+| σ₁, σ₂, σ_min | −3 | **not derived**: σ₁/b₃ = 0.11 to 0.15, σ₂/b₂ = 0.26 to 0.47 (D 50 to 1000), a map I did not derive |
+
+- **Tests.** The derived power agrees with its fit to 3·10⁻⁴ (bar 0.05). The held-out assembled S (U entries ρ
+  n^a/sin(πk₀) + τ n^b, phase row g n^p, fitted on D 50 to 204, k₀ from the solutions) has σ_min at 0.782, 1.206, 0.882
+  of the measured at D 300, 500, 1000 (bar 20%: failed at the first two; fitted on D 80 to 1000: 0.50, 0.31, 0.44). A
+  fit, not a derivation.
+- **An error term would need** σ₁, σ₂ ≥ c n⁻³ of the band block once the rank-1 pole is projected out, uniformly in k₀'s
+  phase.
+
+### 14.5 M = 5 (step 5)
+
+Newton homotopy F(z) = (1 − s) F(z₀) from the M = 3 solution embedded at M = 5 (x_l = 0.7, ks = 3.4 N, K = 300, 126
+digits; max |R F(z₀)| = 0.600 at D 50, 0.637 at D 120), pseudo-arclength in hp's scaled unknowns, |H| ≤ 10⁻¹⁵ at every
+point, one J per step (chord corrector; Newton corrector from s = 0.977 and 0.957). `homotopy` logs each turning point
+of s with σ_min(R J C).
+
+- **D 120** (41 steps): turning points of s at 0.03195 (σ_min(R J C) 3.5·10⁻⁷ at the first point past) and −0.4573
+  (1.4·10⁻⁶); then s rises to 0.9994. The first null vector is c₀ (samples 0 to 4: −0.73, −0.50, −0.13, −0.21, −0.21)
+  with p₁ (0.17, 0.15, 0.05, −0.12, −0.04), m_h (−0.14, −0.10, −0.06, 0.10, 0.05), Δ −2·10⁻⁵: §11.5's weak direction.
+- **D 50** (41 steps): no turning point; s = 0.9969 at the end. ds falls from 0.0138 (s = 0.981) to 5.3·10⁻⁴ (0.9964),
+  then stays near 5·10⁻⁴ to 0.9969: s gains 5·10⁻⁴ per unit of arclength, so s = 1 is far. Newton on F stalls at max |F|
+  1.9·10⁻⁴ from s = 0.981 (12 steps) and from 0.9951 (3 steps; `join2_power.py newton`): §12.5's creep.
+- **No converged M = 5 point** (max |F| ≤ 10⁻⁶⁰; the paths end at max |R F| 1.8·10⁻³, 3.6·10⁻⁴ at D 50, 120). So no
+  continuation in D and no σ_min n³ at M = 5; §12.5 stands.
+
+### 14.6 Checks, forecast, not done, commands
+
+- **Checks** (`join2_power.py`). `--selftest` exits 0 (planted Schur block, scaling, n⁻³, pole, phase πn − 6.2 ln n, and
+  a toy map with turning points at s = 0.203822 and −6.165605, found at 0.203816 and −6.165604); `--mutate=` rows,
+  scale_power, planted_power (n⁻²), pole_sign, kappa_sign, fold each exit 1. `sym` 0, `--mutate=sym_wrong` 1. `fit` 0,
+  `--mutate=pole_shift` 1. `phase` 0, `--mutate=kappa_sign` 1. `band` 0, `--mutate=band_vec|kappa_sign` 1.
+- **Forecast** (`forecast.md`, before the runs). The dump of 82 Jacobians: 40 min, took 18 (wrong); max|F| 10⁻⁷⁰ to
+  10⁻⁸¹ met from D 50, not at D 30 to 44 (1.9·10⁻³² to 7.9·10⁻⁵⁸: the series tail at E = 1). The M = 5 homotopy: s
+  reaches 1 within 150 steps at D 50 (60%), else a turning point (30%): s was 0.9969 at step 41 and ds had stopped
+  falling, when I stopped (not scored); J at M = 5, D 50: 40 s forecast, 45 s measured.
+- **Not done.** D above 1000, x_l ≠ 1/√2; the n⁻³; the 2 of κ and its mechanism; the map from b₂, b₃ to σ₁, σ₂.
+- **Notes that read differently.** §12.8's κ = 6.50, 5.90 are one point each of a family (f, κ) of equal ν; its two
+  harmonics describe σ_min, not S's entries (poles).
+- **Commands** (`solver/factored_s/`; JAC the dump's folder, in `I1128-power-sprite/` of the raw-data repository; FILES
+  the 82 `*_M3_*.json` of §12's sweep and fine scan):
+
+```
+python3 join2_power.py dump --out=JAC --procs=4 FILES                       # J, Jb at x_l = 1/√2
+python3 join2_power.py schur --jac=JAC --csv=join2_power.csv                # then zeros, band (--jac), fit, phase (--csv)
+python3 join2_power.py sym; python3 join2_power.py --selftest
+python3 join2_power.py homotopy --M=5 --from=m3a_D50_M3_xl0.7.json --out=PREFIX
+```
