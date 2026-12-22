@@ -17,3 +17,35 @@ register,gamma(250),0.497091748631,1.81e-05,,,,,predicted from the rows with D <
 register,gamma(2000),0.499622985351,3.19e-05,,,,,predicted from the rows with D < 62
 register,lambda_1,3.03245136930,3.65e-01,,,,,predicted from the rows with D < 62
 register,lambda_2,-34.3811070990,2.60e+02,,,,,predicted from the rows with D < 62
+heldout,gamma(3.015),0.121426162134,1.90e-07,0.121426190265,-2.81e-08,-0.148,inside,predicted from the rows with D >= 3.02
+heldout,gamma(3.011),0.114150822829,2.14e-06,0.114150996208,-1.73e-07,-0.081,inside,predicted from the rows with D >= 3.02
+heldout,gamma(3.01),0.112135125492,3.83e-06,0.112135366024,-2.41e-07,-0.0628,inside,predicted from the rows with D >= 3.02
+heldout,gamma(3.00915625),0.110355434222,6.26e-06,0.110353784650,1.65e-06,0.264,inside,predicted from the rows with D >= 3.02
+heldout,gamma(3.00884375),0.109675811075,7.51e-06,0.109673927990,1.88e-06,0.251,inside,predicted from the rows with D >= 3.02
+heldout,gamma(3.00784375),0.107417010928,1.35e-05,0.107414098149,2.91e-06,0.216,inside,predicted from the rows with D >= 3.02
+heldout,gamma(3.00771875),0.107124848491,1.46e-05,0.107121768856,3.08e-06,0.211,inside,predicted from the rows with D >= 3.02
+heldout,gamma(3.00759375),0.106830328980,1.57e-05,0.106827072162,3.26e-06,0.207,inside,predicted from the rows with D >= 3.02
+heldout,gamma(250),0.497091748631,1.81e-05,0.497091748584,4.74e-11,2.62e-06,inside,predicted from the rows with D < 62
+heldout,gamma(2000),0.499622985351,3.19e-05,0.499622985319,3.24e-11,1.01e-06,inside,predicted from the rows with D < 62
+heldout,lambda_1,3.03245136930,3.65e-01,3.03245216758,-7.98e-07,-2.19e-06,inside,predicted from the rows with D < 62
+heldout,lambda_2,-34.3811070990,2.60e+02,-34.3812995268,1.92e-04,7.4e-07,inside,predicted from the rows with D < 62
+real,gamma(3.0),0.0682560596113,2.45e-03,,,,,below the data: extrapolated
+real,gamma(3.002),0.0892517830643,2.67e-05,,,,,below the data: extrapolated
+real,gamma(3.005),0.100047188168,6.24e-07,,,,,below the data: extrapolated
+real,gamma(3.013),0.117926868030,1.83e-08,,,,,inside the data
+real,gamma(3.0175),0.125489912802,1.12e-08,,,,,inside the data
+real,gamma(3.0325),0.145383801098,3.53e-10,,,,,inside the data
+real,gamma(3.0475),0.160935155060,4.36e-10,,,,,inside the data
+real,gamma(3.0875),0.192432328854,1.43e-09,,,,,inside the data
+real,gamma(3.25),0.266031025383,3.64e-09,,,,,inside the data
+real,gamma(3.55),0.329997895281,3.39e-09,,,,,inside the data
+real,gamma(3.85),0.362817681733,4.62e-09,,,,,inside the data
+real,gamma(4.1),0.380161991690,2.14e-09,,,,,inside the data
+real,gamma(100),0.493134109464,3.31e-10,,,,,inside the data
+real,"gamma(3.0), n_s -14",0.0664455296136,1.66e-03,,,,,"K [40, 41, 42, 36, 37, 38]"
+real,"gamma(3.0), n_s -16",0.0681771206754,1.52e-03,,,,,"K [37, 38, 39, 37, 38, 39]"
+real,"gamma(3.0), n_s -18.2",0.0682344121507,1.68e-03,,,,,"K [31, 32, 33, 38, 39, 40]"
+real,"gamma(3.0), n_s -22",0.0692759793170,4.13e-04,,,,,"K [40, 41, 42, 32, 33, 34]"
+coefficients,lambda_1,3.03245216758,4.04e-07,3.03245216758,1.21e-14,3e-08,reproduced,reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is 5.8e-13)
+coefficients,lambda_2,-34.3812995268,1.31e-03,-34.3812995268,-8.36e-11,-6.38e-08,reproduced,reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is 3.4e-09)
+coefficients,"lambda_infinity, free",2.00000000000,2.84e-14,2.00000000000,6.87e-16,0.0242,,8 powers of 1/n on the D >= 250 rows; half: the change from 7 powers
