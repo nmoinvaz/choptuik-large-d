@@ -75,8 +75,13 @@ THE RULES (fixed before any run on real data; the K = 7..11 totals of section 10
     first tuned orders, exit 1 (at nu = 11 only from J = 1600, section 10.7). --planted --mutate=nonu drops the 1/nu of g
     and must misread the fixed-C plant, exit 1.
  8. J = 800 for nu = 3..9 (K = 9), then K = 11 at J = 800 and at J = 1600.
+ 9. Added after the K = 9 run, before K = 11 (the explicit form failed at nu = 5, 7, 9 there, so rule 3 left C_2
+    undefined): the script also prints C_2(J) = max over j0 <= j < J of g^E_j / X-bar and M3^E / X-bar^late without
+    rule 3's condition. Where the explicit form fails it is a lower bound of any C_2 valid up to J, not a constant.
+    Between J = 800 and 1600 at the same nu it doubles if an O(1/j) part survives (g^E ~ j) and stays if it does not.
+    --dump=F writes the parts and the input X to JSON (raw output; keep it outside the repository).
 
-    python3 route3_split.py [K] [J] [--fit=phys] [--dps=N]    default K = 7, J = 800
+    python3 route3_split.py [K] [J] [--fit=phys] [--dps=N] [--dump=F]    default K = 7, J = 800
     python3 route3_split.py --planted
 """
 import sys
@@ -144,12 +149,12 @@ def analyse(P, tot, tol, nu, xbar, xlate, J):
     r = {"sum_ok": sum_ok, "sum_worst": max(diff[j] / tol[j] for j in tot), "g": {}, "M": {}, "form": {}}
     for name, d in (("expl", P["expl"]), ("intr", P["intr"]), ("outs", P["outs"]), ("tot", tot)):
         g = RT.scaled_increments(to_seq(d, J), 1, nu)
+        if max(g.values()) == 0:                            # the part is empty (the outside at nu = 3)
+            r["g"][name], r["M"][name], r["form"][name] = g, (mp.mpf(0),) * 3, None
+            continue
         M1, M2, M3, good = RT.window_test(g, J)
         r["g"][name], r["M"][name], r["form"][name] = g, (M1, M2, M3), good
-        if name != "tot" and max(g.values()) == 0:
-            r["form"][name] = None
-            continue
-        r.setdefault("c", {})[name] = RT.c_hat(g, nu, xbar, J) if max(g.values()) > 0 else (mp.mpf(0), 0)
+        r.setdefault("c", {})[name] = RT.c_hat(g, nu, xbar, J)
         r.setdefault("clate", {})[name] = M3 / xlate
     d1 = {j: abs(P["expl"][j]) * j / nu for j in P["expl"]}
     r["flat"] = window_flat(d1, J)
@@ -296,7 +301,7 @@ def real_parts(A, nu, J):
             for i in range(1, J + 1):
                 enc[i] += c_[i]
         gnc = [acb(0)] + [enc[i] / (2 * i) for i in range(1, J + 1)]
-        chk["lapse g_(nu-1)"] = gap([a + b for a, b in zip(gB, gnc)], g[nu - 1], A.prec)
+        chk["lapse g_(nu-1)"] = gap([2 * a + b for a, b in zip(gB, gnc)], g[nu - 1], A.prec)
         whole(gnc, st[1], d1)
     # de-mixing
     E, _ = A.theta_series(nu)
@@ -333,6 +338,8 @@ def main():
     K = int(args[0]) if args else 7
     J = int(args[1]) if len(args) > 1 else 800
     dps = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--dps=")), 60)
+    dump = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--dump=")), None)
+    rec = {"K": K, "J": J, "fit": RT.FIT, "dps": dps, "mutate": MUT}
     t0 = time.time()
     if RT.FIT == "phys" and RT.BASE is AF.Amp:
         raise SystemExit("--fit=phys needs amp_flint_par (drop --serial)")
@@ -349,7 +356,7 @@ def main():
         print(f"X-bar_1 = {mp.nstr(xb[1], 20)} is not 1: the envelope code does not read the background")
         ok = False
     rows, trend_vals = {}, {"C2": [], "C2l": [], "Cr": [], "Crl": []}
-    print("| ν | X-bar_{ν−2} | late env | worst sum/bar | worst lapse diff | guard | total form | explicit form | "
+    print("| ν | X-bar_{ν−2} | late env | worst sum/bar | worst lapse gap/bar | guard | total form | explicit form | "
           "M2/M1, M3/M2 (explicit) | C_2 | C_2 late | Cr_eff | Cr late | outside C | outside late | f_out | a_ν |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for nu in range(3, K + 1, 2):
@@ -378,6 +385,11 @@ def main():
               f"{fmt(c2)} | {fmt(c2l)} | {mp.nstr(cr, 4)} | {mp.nstr(crl, 4)} | {fmt(co)} | {fmt(col)} | "
               f"{mp.nstr(r['f_out'], 3)} | {mp.nstr(r['a_late'], 4)} |", flush=True)
         rows[nu] = r
+        if dump:
+            q = lambda z: [mp.nstr(z.real, 25), mp.nstr(z.imag, 25)]
+            rec[str(nu)] = {"tot": [q(tot[j]) for j in range(2, J)], **{p: [q(P[p][j]) for j in range(2, J)] for p in PARTS},
+                            "xbar": mp.nstr(xb[nu - 2], 15), "xlate": mp.nstr(xl[nu - 2], 15),
+                            "X": [q(AF.to_mp(row[A.H + nu - 2])) for row in A.d[nu - 2]]}
         if nu >= 5:
             if r["form"]["expl"]:
                 trend_vals["C2"].append((nu, c2))
@@ -386,13 +398,16 @@ def main():
             trend_vals["Crl"].append((nu, crl))
     print(f"[{time.time() - t0:.0f} s]")
     print()
-    print("explicit part, window maxima of g = j^2 |expl_j| / nu and of j |expl_j| / nu (flat: an O(1/j) part survives)")
-    print("| ν | M1 | M2 | M3 | flat M1' | M2' | M3' | M2'/M1', M3'/M2' |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("explicit part, window maxima of g = j^2 |expl_j| / nu and of j |expl_j| / nu (flat: an O(1/j) part survives);")
+    print("C_2(J) and its late form are the same maxima as C_2 without the rule's condition (rule 9: a lower bound of any C_2")
+    print("valid up to J, not a constant where the form fails)")
+    print("| ν | M1 | M2 | M3 | flat M1' | M2' | M3' | M2'/M1', M3'/M2' | C_2(J) | C_2(J) late |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for nu, r in rows.items():
         M, F = r["M"]["expl"], r["flat"]
         print(f"| {nu} | {mp.nstr(M[0], 4)} | {mp.nstr(M[1], 4)} | {mp.nstr(M[2], 4)} | {mp.nstr(F[0], 4)} | {mp.nstr(F[1], 4)} | "
-              f"{mp.nstr(F[2], 4)} | {mp.nstr(F[3], 3)}, {mp.nstr(F[4], 3)} |")
+              f"{mp.nstr(F[2], 4)} | {mp.nstr(F[3], 3)}, {mp.nstr(F[4], 3)} | {mp.nstr(r['c']['expl'][0], 4)} | "
+              f"{mp.nstr(r['clate']['expl'], 4)} |")
     print()
     print(verdict_line("C_2 (explicit, over X-bar)", trend_vals["C2"]))
     print(verdict_line("C_2 late (explicit, over the late envelope)", trend_vals["C2l"]))
@@ -402,6 +417,10 @@ def main():
     print(f"largest Cr_eff over nu >= 5: {mp.nstr(worst, 4)} against the model's {CR_MODEL}: "
           f"{'within' if worst <= CR_MODEL else 'EXCEEDS'}")
     print(f"[{time.time() - t0:.0f} s]")
+    if dump:
+        import json
+        with open(dump, "w") as fh:
+            json.dump(rec, fh)
     return ok
 
 
