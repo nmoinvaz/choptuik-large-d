@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 477 result · 71 negative · 98 correction · 7 retraction · 42 superseded
+58 discovery · 478 result · 71 negative · 98 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f837"></a>F837 | 2026-12-22 | Form S's two-series join with the horizon band kept (M = 3): its smallest singular value at the anti-Stokes line falls like n^-3.01 for D 30 to 1000 (n = D - 2), not exponentially. It also oscillates in D with a period near 2. The least sampled sigma n^3 is 0.69, at D 500, so it stays away from 0; a slow fall is not excluded. M = 5 does not converge. | numerical evidence | numerics method | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f836"></a>F836 | 2026-12-22 | Route 3: the two open parts of (H2') are bounded at nu = 3 to 13, on the measured inputs. The near-end and de-mixing j^-2 terms fall x0.011 to x0.014 per step of 2 in nu, so with the rest part one C_2 serves every nu there. The head j < 2nu of the whole sum grows x1.4 per step (4.36 allowed) if three coefficients per input are kept exact. Open for every nu: the tuned constants. | conditional | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f835"></a>F835 | 2026-12-22 | S₁ (M = 3, ω∞) is single-valued on the circles \|x\| = 2 and 5 of complex amplitude: closure 4e-10 and 5e-10, Cauchy coefficients equal to the stored σ_k up to M = 3's truncation, negative ones at most 9e-5 of the sup. The Cauchy route to a type bound opens at R = 12 with K = 22 (margin 4 on the 22-term series), not at R = 11 or with K = 12. No circle past R = 5 has been closed. | numerical evidence | selection rule | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f834"></a>F834 | 2026-12-22 | gamma(3.00696875) = 0.1053158884 ± 3.2e-9 on the stretched grid (the change from M' 256 to 320), the lowest D read with an error bar. The value predicted from D >= 3.0076 and committed before the reading, 0.1053158898 ± 2.5e-8 (spread over 24 fit choices), misses by 1.4e-9. All 14 such predictions so far held. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1207](https://github.com/nmoinvaz/choptuik-large-d/issues/1207) |
