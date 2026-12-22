@@ -8,8 +8,8 @@
    "65.4,65.5,66,67,70",
    "--box=uniq",
    "--d0=6.1e7",
-   "--out=/home/sprite/out364k/h8_uniq_d0_6.1e7.out",
-   "--json=/home/sprite/out364k/h8_uniq_d0_6.1e7.json"
+   "--out=h8_uniq_d0_6.1e7.out",
+   "--json=h8_uniq_d0_6.1e7.json"
   ]
  },
  "records": [

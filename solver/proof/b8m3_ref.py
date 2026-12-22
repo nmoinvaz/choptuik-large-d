@@ -52,6 +52,10 @@ def harm(M):
     return [m for m in range(-M, M + 1) if m % 2], [k for k in range(-(M + 1), M + 2) if k % 2 == 0]
 
 
+def epow(k):
+    return R({(int(k), 0): QQ_I(QQ(1))})
+
+
 def coef_e(p, k):
     """the coefficient of e^k of p, as a polynomial in x (an element of R without e)"""
     out = R.zero
@@ -68,7 +72,7 @@ def trunc_e(p, k):
 
 def at_e(p, k):
     """the e^k coefficient times e^k"""
-    return coef_e(p, k) * e ** k
+    return coef_e(p, k) * epow(k)
 
 
 def proj(A, B, keep):
@@ -141,11 +145,11 @@ def solve_series(M, F, om, K):
         # S_k from rho_p - rho_m at e^k
         rp, rm, rb, rc = mod.residuals(P, Mm, be, c)
         S = {m: coef_e(rp[m] - rm[m], k) for m in O}
-        P = {m: P[m] + S[m] * half * e ** k for m in O}
-        Mm = {m: Mm[m] + S[m] * half * e ** k for m in O}
+        P = {m: P[m] + S[m] * half * epow(k) for m in O}
+        Mm = {m: Mm[m] + S[m] * half * epow(k) for m in O}
         # beta_k from rho_b at e^k: its e^k coefficient is r_b + beta_k
         rp, rm, rb, rc = mod.residuals(P, Mm, be, c)
-        be = {kk: be[kk] - coef_e(rb[kk], k) * e ** k for kk in E}
+        be = {kk: be[kk] - coef_e(rb[kk], k) * epow(k) for kk in E}
         # c_k: x c_k' = [c beta]_k, c_k(1) = 0
         rp, rm, rb, rc = mod.residuals(P, Mm, be, c)
         for kk in E:
@@ -425,7 +429,7 @@ def cmd_check():
     import b8_gain as BG                              # the first implementation (atoms_M), run with the same argv minus ours
     M = int(OPTS.get("M", "3"))
     K = int(OPTS.get("K", "4"))
-    ok = True
+    ok, rows = True, []
     if MUT in ("drop_harmonic", "det_sign"):          # b8_gain's own controls: the first implementation is mutated
         BG.MUT = MUT
     for ip, pt in enumerate(POINTS[M][:int(OPTS.get("npts", "9"))]):
@@ -447,6 +451,13 @@ def cmd_check():
               f"{len(D2)} descriptors against atoms_M: worst relative difference {mp.nstr(worst, 3)} at {where}; "
               f"constants {'equal' if okc else 'DIFFER'}", flush=True)
         ok &= bool(okp and okc)
+        rows.append([M, K, ip, mp.nstr(worst, 4), where, all(v[0] == 0 for v in info["residual"].values()), okc])
+    if OPTS.get("csv"):
+        import csv
+        with open(OPTS["csv"], "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["M", "K", "point", "worst_relative_difference", "at", "series_residual_orders_ok", "constants_equal"])
+            w.writerows(rows)
     print("EQUAL" if ok else "DIFFERENT")
     return 0 if ok else 1
 

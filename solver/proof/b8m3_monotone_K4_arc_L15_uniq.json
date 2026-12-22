@@ -8,7 +8,7 @@
    "monotone",
    "15",
    "--box=uniq",
-   "--json=/home/sprite/out364k/monotone_L15_uniq.json"
+   "--json=monotone_L15_uniq.json"
   ]
  },
  "records": {

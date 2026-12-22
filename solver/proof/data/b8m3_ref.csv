@@ -1,0 +1,4 @@
+M,K,point,worst_relative_difference,at,series_residual_orders_ok,constants_equal
+3,4,0,4.071e-60,"xcb'(8, 8)",True,True
+3,4,1,4.042e-60,"xtauv'(8, 9)",True,True
+3,4,2,4.483e-60,"det-1(16, 6)",True,True

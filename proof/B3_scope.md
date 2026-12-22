@@ -26,6 +26,7 @@ Contents
 - [11. B7's margin at M = 3 and 5](#11-b7s-margin-at-m--3-and-5-364)
 - [12. The last two held inputs: f₁ and B8's data at M = 3](#12-the-last-two-held-inputs-f-and-b8s-data-at-m--3-364)
 - [13. The exact-flow form of B5(1) at M = 3](#13-the-exact-flow-form-of-b51-at-m--3-364)
+- [15. B8's closure and (H8)(ii) at M = 3](#15-b8s-closure-and-h8ii-at-m--3-in-arc-mode-a-certificate-364)
 - [Progress](#progress)
 
 ## 1. Where the chain starts at M = 3
@@ -1763,6 +1764,93 @@ python3 b8_gain.py check     # exit 0, 30 s; --mutate=det_sign|drop_harmonic|ser
 python3 b8_gain.py sampled 120:200:2 --M=3 --outer=full --csv=data/b8_gain_scan.csv     # 1 to 3 s per ln n; `bound` takes 40 s to 10 min
 ```
 
+## 15. B8's closure and (H8)(ii) at M = 3 in arc mode: a certificate (#364)
+
+*Certified* (computer-assisted, trusted code in 15.4), **not reviewed**. Scripts `solver/proof/b8m3_ref.py`,
+`b8m3_cert.py`, `b8m3_h8.py`, `b8m3_csv.py`; records `b8m3_*.json`, tables `data/b8m3_*.csv`; logs in the raw-data
+folder `I364-sprite/b8cert/`. python-flint 0.9.0, FLINT 3.6.0, 256 bits.
+
+### 15.1 Verdict
+
+**Nothing fails.** The bootstrap closes at M = 3 in arc mode for every n ≥ e¹⁵ (e¹⁴·⁵ does not). (H8)(ii) holds for
+every n ≥ e⁶⁵·⁴ at δ_ref = 200, e⁵³·¹ at 400 and e⁴⁶·⁵ at 1000, with a bound where §14 assumed the M = 1 slack 2.26.
+
+> **Statement.** K = 4, κ = 0.3, δ = 0.05, x_F = 20, r₁ = 0.05, γ = 0.3. For every (A, ω/ω∞, B₃, C₃) in the complex box
+> centre ± (5.4×10⁻¹³, 3.0×10⁻¹³, 1.5×10⁻¹³, 8.5×10⁻¹⁵) (real and imaginary part; it contains A_M.md 6.4's enclosure of
+> A(3)'s zero) and every n ≥ e¹⁵: the centre-regular solution of the M = 3 model, c(0) = c^K(0) + d with |d|₁ ≤ d₀n⁻⁵
+> and d₀ = 0 (6.1×10⁷ also closes), continues analytically to {|x| ≤ n^γ, 0 ≤ arg x ≤ π/4 + κ/2} minus |x − 1| < δ/2,
+> with |R_V| ≤ h_Vρ⁵,
+> |R_S| ≤ h_Sθρ⁵, |R_β − qR_S| ≤ h_βθρ⁵, |R_c| ≤ h_cρ⁵; at e¹⁵ h = (1.83, 1.20, 0.089, 0.016)×10⁸, P(h)/h = 0.955, 0.989,
+> 0.983, 0.987. (H8)(ii): T_Φ = 181.395 (inner series, harmonics ±3), δ_C = 3.727, δ_ϑ = 7.455, δ_P < 10⁻⁶, δ_Φ in 15.5.
+
+### 15.2 M = 1: what is certified, and where it uses M = 1
+
+- `b8m_atoms.py`: the descriptor tables of series and residuals over B5(1)'s box; hard-codes {±1}, {0, ±2}, a 2 × 2
+  determinant.
+- `b8m_bounds.py`, `b8m_scan.py`: P(h) < h for all n ≥ n₀; M enters only through the atoms, ‖Ω‖ = |ω| and |2F|₁.
+- `b8m_h8.py`: (H8)(ii); M = 1 in `part_T` (`params`, `formal`, `SeriesArb`, N = 31), in η (B5(1)'s 5.5×10⁻⁷) and in
+  δ_ref.
+
+### 15.3 The referee read and the second implementation
+
+On paper at M = 3: C_μν = c_{μ−ν} on {±1, ±3} (4 × 4, c_{±6} = 0 by the projection), 𝔅 likewise from [cβ], Ω = iω
+diag(−3, −1, 1, 3), ‖Ω‖₁ = 3|ω|, Γ = (C² − I)/(x² − 1), and with det·C⁻¹ = adj C: Neta = (n−1) det Γ + det C𝔅/x² − det(Ω
++ I) + 𝔅 adj − CΩ adj (`atoms_M`'s t1 to t4 with the commutator); τ_D, τ_v, τ_b, ρ₄ are B8_constants.md 4. Equal to
+`atoms_M` term by term.
+
+`b8m3_ref.py` shares no code with `b8m_formal`, `b8m_atoms`, `b8_formal` or `b8_gain`: exact Gaussian rationals; the
+series is solved from the residual of the **original** (p, m, b, c) equations, not by `b8m_formal`'s recursion; det and
+adjugate by `DomainMatrix` (not Laplace); Neta from its definition; no structural zero imposed. At three rational points
+(the centre to 6 digits; (1, 1/3, 1/5, 2); a complex one), K = 4: the residual vanishes exactly to e⁴ (e⁵ for p + m),
+xV′ = ΩS holds exactly, and all 51 descriptor tables equal `atoms_M`'s, with the same keys, to 4.5×10⁻⁶⁰
+(`data/b8m3_ref.csv`). Shared: the model's equations (`b8m_model.py` exits 0).
+
+### 15.4 The box, the trusted code and the assumptions
+
+A_M.md 6.4's zero enclosure (box `zero`) and the hull of its Krawczyk parallelepiped, 10⁻¹⁰, 10⁻¹⁰, 3.9×10⁻¹¹, 2.5×10⁻¹²
+(`uniq`), give the same constants to the digits shown. The atoms over the box enclose the exact ones, within 0.26 %
+(`check`). With one half-width r in all four parameters (`data/b8m3_widths.csv`) the closure at ln n = 15 holds up to r
+= 7×10⁻² and is lost at 10⁻¹ ("c lower bound"); at ln n = 20 it holds to 0.3, the largest tried. The width does not
+matter, by 8 orders. Trusted code: `atoms_M`, `b8m_bounds.py`, `b8_alg.py`, `b8m_h8.py`, `b8m_formal.py`,
+`series_arb.py`, `la.py`, python-flint. Lemmas F, W, R, K, B8.a, B8.b (B8_constants.md, every odd M, §10) and Lemma D
+for n^γ (B8_arc_review F8). **A1** the structural zeros are identities in the parameters (Lemma F; 10⁻⁶⁶ at the centre,
+exact at three points). **A2** η is lemma S(3)'s (N = 53, k = 20, ρ_S = 2.63×10³⁵, weights ≥ 1.5,
+`lemma6_sector_M3_rp0.1_1e-6.json`), taken as (ρ_S/w)|z|²⁰ on D, with a factor 10⁶ for the change to (P, Φ, C, ϑ) that
+was not redone; η < 4×10⁻³¹ in every row. **A3** d₀ is a parameter: Lemma LC(3) does not exist.
+
+### 15.5 Results
+
+Closure: L = 14.5 fails; 15, 15.5, 16, 17, 18, 20, 30, 50, 70 close (`data/b8m3_scan.csv`; γ_F = 0.298 at 15, 0.044 at
+20).
+
+**Every n ≥ e^L.** `b8m_scan.py` proves P(h) < h at n₀ and Lemma D carries it up; at M = 3 it is the same code. n enters
+the bounds only as n^e with e ≤ 0 (`term_sup` refuses e > 0), through ρ_max(n) = (1 + n^γ)²/n (decreasing for γ < ½),
+and through n₀ in n₀/(n₀ − 1), N_F, K_F, s_* and the cells of γ_N0, γ_N1, γ_F, each monotone. It needs the atoms to
+carry only e-orders j ≥ 0: the minima for Neta, det − 1, Γ are 0, 1, 1. Check: with the h of L = 15, P_n(h) < h at ln n
+= 15.5, 16, 17, 20, 25, 45, 115, 1015 (S ratio 0.73 to 0.058, V 0.955).
+
+(H8)(ii), d₀ = 0 (`data/b8m3_h8.csv`), T_Φ = 181.395:
+
+| ln n | 46 | 46.5 | 53 | 53.1 | 60.714 | 65.3 | 65.4 | 66 | 70 |
+|---|---|---|---|---|---|---|---|---|---|
+| δ_Φ | 1069.3 | 984.8 | 400.4 | 396.0 | 228.2 | 200.1 | 199.7 | 197.7 | 188.7 |
+| R_Φ | 887.9 | 803.5 | 219.0 | 214.6 | 46.8 | 18.7 | 18.3 | 16.3 | 7.3 |
+
+The first ln n tried that proves δ_Φ ≤ δ_ref is 65.4 (200), 53.1 (400), 46.5 (1000); the one before fails (§14 assumed
+65.0, 52.7, 46.1). With d₀ = 6.1×10⁷ it is 66 for 200. **The slack is 2.54, not 2.26**: certified R_Φ = 46.81 against
+the sampled 18.46 at ln n = 60.714 (`data/b8_gain_h8.csv`).
+
+### 15.6 Controls (exit 1 each), and what Theorem B(3) still lacks
+
+`drop_harmonic`, `det_sign` in `atoms_M`: `b8m3_ref.py check` differs by 0.58, 0.79; τ_D × 1.1 in `atoms_M` only, 0.091;
+one adjugate sign in the second code, 4.7×10⁻⁸; c_k(0) = 0 for the gauge refuses. `b8m3_cert.py check` catches the first
+three and radii / 10³. Box 10⁻¹ at ln n = 15: no closure. `monotone --mutate=nmono` (ln n = 13, h of 15): P(h)/h up to
+14.6. `b8m3_h8.py --mutate=dref_low` (δ_ref = 100): not proved. `selftest` reproduces b8m_h8's M = 1 series part (Φ
+76.568) to 10⁻⁵; with A × 1.001, 3.6×10⁻³ off. Forecast scored in the report. Lacking: Lemma LC(3) (which d₀), Lemma
+J(3), B5(2) at M = 3, B5(3)'s box and a lemma S rerun for A2, the full-mode closure (ln n ≥ 180); K = 4 only. Reported,
+not fixed (details in the report): `b8m_scan.py`'s warm start from a non-closing L, §14.2's remark on absf,
+`b8m_formal.py --check`'s F_{±3} = 0.
+
 ## Progress
 
 - 2026-12-18 11:07 UTC. Read the chain notes; reran the M = 1 scripts that take under 5 minutes (raw `I364-mac/`).
@@ -1803,3 +1891,5 @@ python3 b8_gain.py sampled 120:200:2 --M=3 --outer=full --csv=data/b8_gain_scan.
   before any M = 3 run.
 - 2026-12-22 17:12 UTC. M = 3 rows u* = 0.0027 to 0.04 and M = 5 rows, tolerance halved, certified-input row at M = 1,
   arb trial and thresholds done. §13 written; §12.1 and §12.8 corrected (raw `I364-sprite/flow/`).
+- 2026-12-22 22:22 UTC. #364 certificate task (branch `wip/i364-b8cert`): second implementation of the atoms,
+  arc-mode closure over A(3)'s box and (H8)(ii) at M = 3 done. §15 written (raw `I364-sprite/b8cert/`).

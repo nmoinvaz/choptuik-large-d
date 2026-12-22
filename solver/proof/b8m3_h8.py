@@ -12,6 +12,7 @@ b8m_h8.py's two parts, with M = 3 in place of M = 1 (b8m_h8.py hard-codes M = 1 
      (eta < 4e-31 at every ln n_0 >= 25).  That is a named assumption (item A2 of B3_scope 15).
 
     python3 b8m3_h8.py L0,L0,... [--box=uniq|zero|point|R] [--d0=0] [--K=4] [--gamma=0.3] [--W=2.6] [--out=f] [--json=f]
+    python3 b8m3_h8.py selftest [--mutate=A1001]    M = 1 series part against b8m_h8.py's log
     --mutate=dref_low   delta_ref of Phi below T_Phi: the verdict must be NOT PROVED (exit 1)
     exit status 0 iff (H8)(ii) is proved at every L0 with delta_Phi <= --dref (default 200) and the other deltas under DREF.
 """
@@ -130,7 +131,27 @@ def one(at, F, om, K, L, d0, gamma, N, trec):
                 kernel=rec.get("kernel"), time=round(time.time() - t0, 1))
 
 
+def selftest():
+    """planted check: part_T_M at M = 1 over B5(1)'s box reproduces b8m_h8.py's series part at ln n_0 = 73.89 (b8m_h8_K4_L73.89.log:
+    Phi 76.568, C 3.2313, theta 6.4632, P 8.23e-5).  --mutate=A1001 multiplies A by 1.001: must fail."""
+    H8.CT.update(g=Fr("0.3"), s=1 - 2 * Fr("0.3"), W=Fr("2.6"), L0=arb("73.89"))
+    F, om = FM.params("2e-6", "2e-6")
+    if MUT == "A1001":
+        F = {m: v * arb("1.001") for m, v in F.items()}
+    out, info = part_T_M(4, F, om, 1, 31)
+    ref = dict(Phi=76.568, C=3.2313, th=6.4632)
+    ok = True
+    for f, v in ref.items():
+        rel = abs(float(out[f]) - v) / v
+        print(f"  M = 1 series part {f}: {float(out[f]):.6g} against {v} (b8m_h8): relative {rel:.1e}")
+        ok &= rel < 1e-4
+    print("SELFTEST OK" if ok else "SELFTEST FAILED")
+    return 0 if ok else 1
+
+
 def main():
+    if POS and POS[0] == "selftest":
+        return selftest()
     K = int(OPTS.get("K", "4"))
     Ls = [float(v) for v in POS[0].split(",")]
     spec = OPTS.get("box", "uniq")

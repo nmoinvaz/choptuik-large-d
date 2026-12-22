@@ -9,8 +9,8 @@
    "15,16,20",
    "--box=uniq",
    "--d0=6.1e7",
-   "--out=/home/sprite/out364k/scan_arc_uniq_d0.out",
-   "--json=/home/sprite/out364k/scan_arc_uniq_d0_6.1e7.json"
+   "--out=scan_arc_uniq_d0.out",
+   "--json=scan_arc_uniq_d0_6.1e7.json"
   ]
  },
  "records": [
