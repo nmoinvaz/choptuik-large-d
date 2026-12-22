@@ -169,13 +169,17 @@ class Tuner:
     def __init__(self, M, wf):
         self.M, self.wf = M, wf
         self.r1 = R1
+        self.rho = {}
         self.Jd = {}                      # diagonal Jacobian per level (kept between solves)
 
     def evalr(self, A, v, full=False):
         return demixed(Fh_make(A, v, self.M), self.M, self.wf, radii_of(self.r1) if full else (self.r1,))
 
     def solve_level(self, A, v, nu, tol, maxit=10):
-        """returns (v, F, r): F the level's residual pair, r the full residual dict of the final state"""
+        """returns (v, F, r): F the level's residual pair, r the full residual dict of the final state.
+        The convergence measure is relative: rho = max_i |F_i| / (|Jd_i| |p_i|), the relative change in F_{+-nu} the Newton
+        step would make (the jump, and with it every r_nu, shrinks like |xi_1^x| where Re x < 0, so no absolute tolerance
+        means anything over a circle). self.rho[nu] keeps the last value."""
         def f(p):
             vv = dict(v)
             vv[nu] = (p[0], p[1])
@@ -187,8 +191,12 @@ class Tuner:
         p = np.array(v[nu], complex)
         vv, F, r = f(p)
         Jd = self.Jd.get(nu)
+        if Jd is None:
+            h = 1e-6 * max(abs(p).max(), 1e-3)
+            Jd = (f(p + h)[1] - F) / h
+        rho = lambda F, Jd, p: float(np.max(np.abs(F) / (np.abs(Jd) * np.abs(p))))
         for it in range(maxit):
-            if np.abs(F).max() < tol:
+            if rho(F, Jd, p) < tol:
                 break
             improved = False
             for attempt in range(2):
@@ -209,25 +217,28 @@ class Tuner:
             if not improved:
                 break
             slow = np.abs(F2).max() > 0.1 * np.abs(F).max()
-            floor = np.abs(F2).max() > 0.5 * np.abs(F).max() and np.abs(F2).max() < 300 * tol   # gains less than 2x near the noise floor
+            floor = np.abs(F2).max() > 0.5 * np.abs(F).max() and rho(F2, Jd, p + lam * step) < 3e-7   # gain < 2 near the floor
             p, vv, F, r = p + lam * step, vv2, F2, r2
             if floor:
                 break
             if slow:
                 Jd = None
+        if Jd is None:
+            h = 1e-6 * max(abs(p).max(), 1e-3)
+            Jd = (f(p + h)[1] - F) / h
         self.Jd[nu] = Jd
+        self.rho[nu] = rho(F, Jd, p)
         vv = dict(vv)
         vv[nu] = (p[0], p[1])
         return vv, F, r
 
     def tune(self, A, v0, scale=1.0, r1=R1):
-        """tolerance 3e-10 or 1e-12 x scale (scale: |r_1| expected here: the noise of r_nu grows with |S_1|); the final state
-        is evaluated once more at all radii"""
+        """relative tolerance 1e-9 (see solve_level); the final state is evaluated once more at all radii; returns (v, r, rho)
+        with rho the largest relative level residual"""
         self.r1 = r1
-        self.tol = max(TOL, 1e-12 * scale)
-        v, F, r = self.solve_level(A, dict(v0), 3, self.tol)
+        v, F, r = self.solve_level(A, dict(v0), 3, 1e-9)
         r = self.evalr(A, v, full=True)
-        return v, r, bad_of(r, self.M, r1)
+        return v, r, max(self.rho.values())
 
 
 # ---------------- normalization against the stored series
@@ -264,12 +275,12 @@ def lin_coeff(M, wf, r1s=RADII):
     return {r1: _LIN[(M, wf, r1)] for r1 in r1s}
 
 
-def make_record(M, wf, x, A, v, r, cinfo, sec, evals, r1):
+def make_record(M, wf, x, A, v, r, cinfo, sec, evals, r1, bad):
     cinfo = lin_coeff(M, wf, radii_of(r1))
     T = {str(q): r[q][1] / (A * cinfo[q]) for q in radii_of(r1)}
     Tm = {str(q): r[q][-1] / (A * cinfo[q]) for q in radii_of(r1)}
     c2 = lambda z: [float(z.real), float(z.imag)]
-    return dict(x=c2(complex(x)), M=M, wf=wf, r1=r1, bad=float(bad_of(r, M, r1)), evals=evals, sec=round(sec, 2),
+    return dict(x=c2(complex(x)), M=M, wf=wf, r1=r1, bad=float(bad), evals=evals, sec=round(sec, 2),
                 v={str(nu): [c2(p[0]), c2(p[1])] for nu, p in v.items()},
                 T={k: c2(z) for k, z in T.items()}, Tm={k: c2(z) for k, z in Tm.items()})
 
@@ -324,8 +335,8 @@ def continue_path(T, M, wf, xfun, ts, cinfo, v0=None, hist=None, out=None, max_h
         try:
             r1 = r1_of(x)
             v, r, bad = T.tune(A, guess, scale, r1)
-            rec = make_record(M, wf, x, A, v, r, cinfo, time.time() - t0, NEV[0] - n0, r1)
-            ok = bad < max(3e-7, 1e-10 * scale) and np.isfinite(rec["T"][str(r1)][0])
+            rec = make_record(M, wf, x, A, v, r, cinfo, time.time() - t0, NEV[0] - n0, r1, bad)
+            ok = bad < 3e-7 and np.isfinite(rec["T"][str(r1)][0])
             scale = abs(r[r1][1])
         except Exception as e:                                       # noqa: BLE001
             rec, ok, msg = None, False, repr(e)[:200]
@@ -376,6 +387,34 @@ def circle(M, wf, R, N, out_path, log=print):
     if fail:
         fail["stage"] = "circle"
     return recs + r2, fail
+
+
+def circle_left(M, wf, R, N, out_path, log=print):
+    """enter from the left, where the jump is largest and the noise smallest: |x| = 1 from phi = 0 to pi, the negative real
+    axis to x = -R, then the upper half of |x| = R from phi = pi down to 0 (N/2 steps). The lower half is its mirror image
+    (S(conj x) = conj S(x)); the loop closes if S(R) is real"""
+    T = Tuner(M, wf)
+    cinfo = lin_coeff(M, wf)
+    out = open(out_path, "a") if out_path else None
+    recs, fail, hist = continue_path(T, M, wf, lambda t: np.exp(1j * t), [0.0] + [np.pi * k / 8 for k in range(1, 9)], cinfo,
+                                     v0=lambda A: seed_v(A, M), out=out, log=log)
+    if fail:
+        return recs, dict(fail, stage="unit circle")
+    xs = []
+    r = 1.0
+    while r * 1.4 < R:
+        r *= 1.4
+        xs.append(r)
+    xs.append(float(R))
+    r2, fail, hist = continue_path(T, M, wf, lambda t: -t, xs, cinfo, hist=hist, out=out, log=log, t_start=1.0)
+    recs += r2
+    if fail:
+        return recs, dict(fail, stage="negative real axis")
+    r3, fail, hist = continue_path(T, M, wf, lambda t: R * np.exp(1j * t), [np.pi - 2 * np.pi * k / N for k in range(1, N // 2 + 1)],
+                                   cinfo, hist=hist, out=out, log=log, t_start=np.pi)
+    if fail:
+        fail["stage"] = "upper half circle"
+    return recs + r3, fail
 
 
 # ---------------- checks
@@ -440,6 +479,11 @@ def main():
         for name, ok, det in rows:
             print(("PASS " if ok else "FAIL ") + name + ": " + det)
         sys.exit(0 if all(ok for _, ok, _ in rows) else 1)
+    elif cmd == "circle_left":
+        R = float(args[1])
+        N = int(args[2]) if len(args) > 2 else 128
+        recs, fail = circle_left(M, 1.0, R, N, outp)
+        print("RESULT", json.dumps(dict(R=R, N=N, points=len(recs), failure=fail)))
     elif cmd == "circle":
         R = float(args[1])
         N = int(args[2]) if len(args) > 2 else 128
