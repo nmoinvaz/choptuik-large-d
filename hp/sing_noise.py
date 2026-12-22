@@ -27,6 +27,7 @@ import sys
 
 import mpmath as mp
 
+import dd_parts
 import sing_core as S
 
 mp.mp.dps = 50
@@ -37,7 +38,7 @@ BANDS = [(8, 16), (16, 22), (22, 30), (30, 36), (36, 50), (50, 60), (60, 68), (6
 
 
 def deviations(pts):
-    e = [1 / (mp.mpf(p["D"]) - 2) for p in pts]
+    e = [1 / (dd_parts.D_mp(p) - 2) for p in pts]
     y = [mp.mpf(p["Delta"]) for p in pts]
     out = []
     for i in range(len(pts)):
@@ -68,7 +69,7 @@ def junctions(pts):
         sel = A[-J:] + B[:J]
         if len(A) < 3 or len(B) < 3 or len(sel) < K + 4:
             continue
-        e = [1 / (mp.mpf(p["D"]) - 2) for p in sel]
+        e = [1 / (dd_parts.D_mp(p) - 2) for p in sel]
         y = [mp.mpf(p["Delta"]) for p in sel]
         c = (e[0] + e[-1]) / 2
         h = max(abs(x - c) for x in e)
@@ -94,7 +95,7 @@ def main():
     if size:
         rng = random.Random(1)
         for p in pts:
-            p["Delta"] = mp.nstr(S.t1(1 / (mp.mpf(p["D"]) - 2)) + mp.mpf(rng.gauss(0, size)), 40)
+            p["Delta"] = mp.nstr(S.t1(1 / (dd_parts.D_mp(p) - 2)) + mp.mpf(rng.gauss(0, size)), 40)
         print("PLANTED: T1 plus Gaussian noise of %.1e" % size)
     dev = deviations(pts)
     bad = [d for d in dev if abs(d[1]) > THR]
