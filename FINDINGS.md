@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 479 result · 73 negative · 98 correction · 7 retraction · 42 superseded
+58 discovery · 480 result · 73 negative · 98 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f841"></a>F841 | 2026-12-22 | Growth rate at D 3.00734375 (stretched grid, M' 320): gamma = 0.10623033416, lambda = 9.41350705450, inside the forecast written before the run (9.4132, range 9.4115 to 9.4155). The seven other M' 320 readings, interpolated to this D, give the same gamma to 1e-10. One M', so no error bar of its own; the neighbors' M' 256 to 320 changes are 1.3e-9 to 3.2e-9. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f839"></a>F839 | 2026-12-22 | Proposition S's formal series are joined to functions in Lean: at each point z > 0, τ the truncation at order K solves the z-form equations E1, E2, A, B up to a residual of at most M n^−(K+1), M depending on the point. In coordinates ξ = −∂_τ, and ξψ = −√n fβ at leading order, given (∂_τ + x∂_x)ψ = √n c Π as a hypothesis. Row 26 stays partly proved. | proved | Lean | [#1322](https://github.com/nmoinvaz/choptuik-large-d/issues/1322) |
 | <a id="f837"></a>F837 | 2026-12-22 | Form S's two-series join with the horizon band kept (M = 3): its smallest singular value at the anti-Stokes line falls like n^-3.01 for D 30 to 1000 (n = D - 2), not exponentially. It also oscillates in D with a period near 2. The least sampled sigma n^3 is 0.69, at D 500, so it stays away from 0; a slow fall is not excluded. M = 5 does not converge. | numerical evidence | numerics method | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f836"></a>F836 | 2026-12-22 | Route 3: the two open parts of (H2') are bounded at nu = 3 to 13, on the measured inputs. The near-end and de-mixing j^-2 terms fall x0.011 to x0.014 per step of 2 in nu, so with the rest part one C_2 serves every nu there. The head j < 2nu of the whole sum grows x1.4 per step (4.36 allowed) if three coefficients per input are kept exact. Open for every nu: the tuned constants. | conditional | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
