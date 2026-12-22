@@ -310,6 +310,11 @@ _funcs("route3_tuned.py", "os.path through __import__ to set sys.path", {"<modul
 EXEMPT[("route3_late.py", None)] = ("float64 majorants (numpy, math) of an inequality chain checked against acb balls: every bound carries the factor "
     "1 + 1e-9 and the weights come from cumulative logs with relative error below 1e-12, so a platform's ulp moves no verdict; no ENTRY or step 5 "
     "command runs it, and it is not a certificate")
+# route3_open.py (#361): the same kind of float64 majorants as route3_late.py (every bound carries the factor 1 + 1e-9, the weights come from cumulative
+# logs); the slope of ln c on nu goes through la.polyfit, and the planted per-step factors are exact powers of a float
+EXEMPT[("route3_open.py", None)] = ("float64 majorants (numpy, math) of an inequality chain checked against acb balls: every bound carries the factor "
+    "1 + 1e-9 and the weights come from cumulative logs with relative error below 1e-12, so a platform's ulp moves no verdict; the slope of ln c on nu "
+    "(a quoted fit) goes through la.polyfit; no ENTRY or step 5 command runs it, and it is not a certificate")
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
 # the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits
