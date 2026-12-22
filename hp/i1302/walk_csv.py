@@ -6,10 +6,10 @@ points.csv in the raw-data repository, each row checked against its solve record
 
 RAW is a checkout of the raw-data repository with I1302-dh610/stage3/walk/, stage4/walk/ and stage5/walk/ (stages 4 and 5
 walk on the re-noded W102, tilted segment [0.0025, 0.02]). Stage 3's e320_estimate is points.csv's (walk_s3.py's law through the
-old-node M' checks); stage 4's comes from the M' checks at its two ends, the re-noded W102 and W126
-(data/stretched_w102s4_mconv.csv and stretched_w126s4_mconv.csv; each e320 is Delta(384) - Delta(320) over 1 - its
-ratio), interpolated linearly in ln e320 against W: points.csv's column there came from the old-node checks. Stage 5's is
-points.csv's, the same line through W102 and W126 continued below W126: an extrapolation until W150's own check is in.
+old-node M' checks); stage 4's and stage 5's come from the M' checks at each one's two ends, the re-noded W102, W126
+and W150 (data/stretched_w102s4_mconv.csv, stretched_w126s4_mconv.csv, stretched_w150s5_mconv.csv; each e320 is
+Delta(384) - Delta(320) over 1 - its ratio), interpolated linearly in ln e320 against W: points.csv's column there came
+from the old-node checks (stage 4) or from an extrapolation below W126 (stage 5).
 e320_basis says which. For each row of points.csv the record
 (the row's record file, read from that folder) must hold the same D (as a double) and Delta (50 digits), be converged, and meet the walk's bars as recomputed here: P1 |F| <= 1e-20, P2 margin_min >= 4e-4, P3 on parabola starts
 |Delta - Delta0| <= 1e-7 (exact decimals). A row whose verdict is PASS and fails one of these, or a mismatch, exits 1.
@@ -27,9 +27,8 @@ getcontext().prec = 60
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGES = (("3", "I1302-dh610/stage3/walk", None),
           ("4", "I1302-dh610/stage4/walk", ((102, "stretched_w102s4_mconv.csv"), (126, "stretched_w126s4_mconv.csv"))),
-          ("5", "I1302-dh610/stage5/walk", None))
-BASIS = {"3": "points.csv: walk_s3.py's law through the old-node M' checks",
-         "5": "points.csv: extrapolated from the M' checks of W102 and W126, linear in ln e320"}
+          ("5", "I1302-dh610/stage5/walk", ((126, "stretched_w126s4_mconv.csv"), (150, "stretched_w150s5_mconv.csv"))))
+BASIS = {"3": "points.csv: walk_s3.py's law through the old-node M' checks"}
 COLS = ["k", "W", "D", "start", "kind", "Delta", "minus_Delta0", "F", "margin_min", "newton_calls", "wall_s",
         "e320_estimate", "verdict", "source", "stage", "e320_basis"]
 

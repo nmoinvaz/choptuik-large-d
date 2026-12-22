@@ -385,7 +385,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `hp/i1231/` | 1 | Where a stalled lift's residual sits: for each state, its residual's largest entry per node block, the centre and horizon series' tails (lowD_dd.tails) and … |
 | `hp/i1274/` | 3 | A mode's growth rate lam (gamma = 1 / lam) by residual inverse iteration on the mode matrix M(lam) (Neumaier, SIAM J. |
 | `hp/i1295/` | 1 | One mixed Newton step (Solver.newton_mixed, as i1274/rii.py --newton runs it) on a state, timed, with the step's parts saved, so that two builds can be timed … |
-| `hp/i1302/` | 8 | #1302 stage 2's control C failed: Delta(U320) - Delta(W56) = +3.38e-8 at M 320, where W56 is the walk's chart and U320 the same state on rechart.py's smooth … |
+| `hp/i1302/` | 9 | #1302 stage 2's control C failed: Delta(U320) - Delta(W56) = +3.38e-8 at M 320, where W56 is the walk's chart and U320 the same state on rechart.py's smooth … |
 | `hp/modecount_cx/src/` | 2 | det M(lambda) of the double-double DSS kernel (hp/) at complex lambda, and the same for a test scalar field. |
 | `hp/monitor/` | 1 | The chain monitor as one local HTML file: the dashboard's page (index.html) with its data embedded and a small stand-in for the dashboard runtime (dash.data, … |
 | `hp/proto/` | 6 | f64 prototype of the high-precision solver's building blocks (checks the recursions before the Rust port). |

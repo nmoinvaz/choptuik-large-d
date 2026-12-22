@@ -3,9 +3,9 @@
 point, from its three converged solves at M' 256, 320 and 384 and the two comparisons of resample_tilted.py --compare
 (each solve resampled to the next M' against the solve there). Points: W56 (D 3.00915625), W66 (D 3.00884375) and W102
 (D 3.00771875), W102 re-noded for stage 4 (w102s4: node 0.005 deleted, the tilted segment [0.0025, 0.02]), and stage
-4's last point W126 (D 3.00696875) on those nodes (w126s4).
+4's and stage 5's last points W126 (D 3.00696875) and W150 (D 3.00621875) on those nodes (w126s4, w150s5).
 
-    python3 i1302/mconv.py RAW --point w56|w66|w102|w102s4|w126s4 [--csv data/stretched_<point>_mconv.csv] [--mutate=swap]
+    python3 i1302/mconv.py RAW --point w56|w66|w102|w102s4|w126s4|w150s5 [--csv data/stretched_<point>_mconv.csv] [--mutate=swap]
 
 RAW is a checkout of the raw-data repository with the point's folders (POINTS below). Each row:
 Delta (the record's 50-digit Delta_str), its change from the previous M' (exact decimals) and that change's ratio to the
@@ -38,7 +38,10 @@ POINTS = {
                (384, "I1302-mm5/s4mcheck/m384s4_D3.007719_M384.json", "I1302-mm5/s4mcheck/cmp384.out")],
     "w126s4": [(256, "I1302-dh610/stage4/mcheck126/m256s4_D3.006969_M256.json", None),
                (320, "I1302-dh610/stage4/walk/w126s4_D3.006969_M320.json", "I1302-dh610/stage4/mcheck126/cmp320.out"),
-               (384, "I1302-dh610/stage4/mcheck126/m384s4_D3.006969_M384.json", "I1302-dh610/stage4/mcheck126/cmp384.out")]}
+               (384, "I1302-dh610/stage4/mcheck126/m384s4_D3.006969_M384.json", "I1302-dh610/stage4/mcheck126/cmp384.out")],
+    "w150s5": [(256, "I1302-dh610/stage5/mcheck150/m256s5_D3.006219_M256.json", None),
+               (320, "I1302-dh610/stage5/walk/w150s5_D3.006219_M320.json", "I1302-dh610/stage5/mcheck150/cmp320.out"),
+               (384, "I1302-dh610/stage5/mcheck150/m384s5_D3.006219_M384.json", "I1302-dh610/stage5/mcheck150/cmp384.out")]}
 BLOCKS = ("p1", "p[0]", "m[0]")
 COLS = ["M", "Delta", "dDelta", "dDelta_ratio"] + [f"d_{b}" for b in BLOCKS] + [f"d_{b}_ratio" for b in BLOCKS] + [
     "record", "compare"]
