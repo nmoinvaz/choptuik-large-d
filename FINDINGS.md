@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 466 result · 70 negative · 95 correction · 7 retraction · 41 superseded
+58 discovery · 466 result · 70 negative · 96 correction · 7 retraction · 41 superseded
 
 ## Discovery
 
@@ -617,6 +617,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f821"></a>F821 | 2026-12-22 | RT system at D 40.02, Nt 32: the deep directions are polynomial copies of the scalar's horizon branch s^21.13, two per harmonic, not a set of roots. The 320-bit roots on N = 101 to 161 are isolated and Delta converges (changes 4.3e-23, then 9.9e-30). No condition is missing (exact rank), against F192, so (H4) rows at k = 1/2 and 3/2 are dropped. A certificate needs a weighted norm. | numerical evidence | numerics method | [#1023](https://github.com/nmoinvaz/choptuik-large-d/issues/1023) [#978](https://github.com/nmoinvaz/choptuik-large-d/issues/978) |
 | <a id="f811"></a>F811 | 2026-12-22 | Seven readers of the Delta tables took a row's D as the wrong number: dd, qd and pinned rows at the decimal, up to 7e-15 from the double they were solved at, or chain_fit rows at the double. They now read dd_parts.D_exact. Stored outputs move by at most 4.0e-13 and no verdict changes. dd_parts.py check fails on a new raw reader. | correction | numerics method | [#1320](https://github.com/nmoinvaz/choptuik-large-d/issues/1320) |
 | <a id="f808"></a>F808 | 2026-12-21 | #366 F5: b8m_h8.py and b8m_lcj.py ordered bounds by their doubles, which could return a bound too small by under one double. They now compare the exact points; max_check.py scans both files and its two new mutations fail. The reruns equal the stored outputs. | correction | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f805"></a>F805 | 2026-12-21 | #360 checks: corner_d2's midpoint bar (1e-8 \|FD\|) failed clean boxes once the chart cancels entries to ~1e-20; it is now \|FD - mid\| <= 1e-6 rad, with --mutate=mid. c1check's nov control cannot fire below h 1e-13 (inflation 1e-11); the new --mutate=far fires at M = 7. | correction | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
