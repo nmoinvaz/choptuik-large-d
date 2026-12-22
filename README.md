@@ -43,15 +43,15 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Δ(D) computed | 1199 double-double points, D = 8.25–67.77; 195 full solves, D = 74–10⁵ | numerical evidence | [Values](#values) |
 | Δ(D) at low D | points below D = 4 to 3.044, and to 3.0088 in a tilted chart | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | γ(D) computed | 67 values | numerical evidence | [Values](#values) |
-| One formula for D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (a fit) | [The formula](#the-formula) |
-| One series for every computed D | 57 Chebyshev coefficients for Δ, D = 3.02–5×10⁴ | numerical evidence (a fit) | [The formula](#the-formula) |
+| Formula, D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (a fit) | [The formula](#the-formula) |
+| Series, all computed D | 57 Chebyshev coefficients for Δ, D = 3.02–5×10⁴ | numerical evidence (a fit) | [The formula](#the-formula) |
 | Limit of Δ, full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 (a scaled spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
 | Limit of Δ, D ≤ 67.77 | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ (a spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
 | Limit of γ | γ∞ = 1/2 to about 5×10⁻⁷ | numerical evidence | [GAMMA.md](GAMMA.md) |
 | The 1/D expansion | fixes no period (Propositions 1–4) | proved | [Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) |
 | Conjecture 1 | the selection rule at D = ∞; its amplitude expansion gives Δ∞ = 1.64387 ± 0.00006 (an estimator range) | conjecture; the value numerical evidence | [The inner problem](LARGE_D.md#the-inner-problem-at-large-x) |
 | Theorems A(M = 1), A(M = 3), A(M = 5), A(M = 7) | with M harmonics kept, the selection condition has exactly one zero in its box, and it is simple | certified | [PROOF.md](PROOF.md) |
-| Theorem B(1) | with one harmonic, exactly one solution for n ≥ e^{89.75} | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
+| Theorem B(1) | with one harmonic, exactly one solution for n = D − 2 ≥ e<sup>89.75</sup> | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
 | Proofs in Lean 4 | 33 of the 39 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
 | The limit D → 3 | a finite Δ(3), or Δ → 0 | open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
@@ -63,8 +63,8 @@ What each error bar is, and what limits each result:
 |---|---|
 | Δ(D) computed | the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them |
 | Δ(D) at low D | below D = 8.25, the change from the next resolution, per point |
-| One formula for D ≥ 4 | an empirical fit; the bar is its misfit on points it never saw |
-| One series for every computed D | an empirical fit in a variable of the plane cut along [−16.2, 3]; the bar is its leave-one-out misses, and it failed its registered error-bar test |
+| Formula, D ≥ 4 | an empirical fit; the bar is its misfit on points it never saw |
+| Series, all computed D | an empirical fit in a variable of the plane cut along [−16.2, 3]; the bar is its leave-one-out misses, and it failed its registered error-bar test |
 | Limit of Δ, full solves | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound |
 | Limit of Δ, D ≤ 67.77 | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound |
 | Limit of γ | a spread of fits; [Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact) explains the value, given Conjecture 1 and one unstable mode |
@@ -104,7 +104,7 @@ and who has checked it. [PROOF.md](PROOF.md) and the notes in [proof/](proof/) a
 | Lemma B.3 | inner–outer matching: the outer late-order constant equals the inner Stokes multiplier | proved in the linear case (Proposition 4 with the Weber constant); the nonlinear matching is open | [PROOF.md](PROOF.md) 5 |
 | Lemma B2 | the outer system's fast eigenvalues, with no turning points on the real axis | checked symbolically | [PROOF.md](PROOF.md) 5 |
 | Lemmas L, B5(2), P, LC, J; B7 | the links of Theorem B(1) | certified (python-flint) | [proof/B_chain.md](proof/B_chain.md) |
-| Theorem B(1) | for n ≥ e^{89.75}, exactly one parameter in Theorem A's box gives a solution analytic at the light cone, within e^{67.84}/n of Theorem A's zero | certified | [proof/B_chain.md](proof/B_chain.md) 15 |
+| Theorem B(1) | for n ≥ e<sup>89.75</sup>, exactly one parameter in Theorem A's box gives a solution analytic at the light cone, within e<sup>67.84</sup>/n of Theorem A's zero | certified | [proof/B_chain.md](proof/B_chain.md) 15 |
 | Theorem B(M), Corollary C | the selection theorem for M harmonics, and Δ∞ from it | open | [PROOF.md](PROOF.md) 5–7 |
 
 How each was established and checked (the two open results are left out):
@@ -457,7 +457,7 @@ tests and the search are in [notes/CLOSED_FORMS.md](notes/CLOSED_FORMS.md).
 | γ at D = 3.5 | 0.3223856 | 0.32239[^5]; 0.349 ± 0.003[^4] | agrees with the first |
 | Δ∞ | finite (above) | Δ → 0 conjectured[^8][^5]; 5/2 hypothesized (Bland 2007[^4]) | Δ → 0 as a power law and 5/2 excluded |
 | γ∞ | 1/2 | 1/2[^6][^8] | agree |
-| a formula for γ(D) | rational in 1/(D − 2) | 0.466(1 − e^{−0.408 D})[^4]; ½(1 − 1/D) (Emparan and Herzog) | other forms and limits |
+| a formula for γ(D) | rational in 1/(D − 2) | 0.466(1 − e<sup>−0.408 D</sup>)[^4]; ½(1 − 1/D) (Emparan and Herzog) | other forms and limits |
 
 The point-by-point comparison, with the resolution study at D = 5 and the earlier formulas, is in
 [notes/PUBLISHED_WORK.md](notes/PUBLISHED_WORK.md). Every published value of Δ, including Ecker, Ecker and Grumiller's
@@ -497,9 +497,9 @@ The large-D theory credits:
   Borel singularity per harmonic that moves toward 0 as the harmonic grows ([proof/B3_borel.md](proof/B3_borel.md) §5).
 - The selection theorem for a truncated model (layer B). For M harmonics the theorem is reduced to lemmas
   ([proof/C_selection.md](proof/C_selection.md)). **The one-harmonic selection theorem B(1) is certified, assuming
-  Braaksma's theorem:** for every n ≥ e^{89.75}, exactly one parameter p_n = (A_n, ω_n/ω∞) in Theorem A's box gives a
-  centre-regular solution, in the light-cone gauge, that is analytic across the light cone, and
-  |p_n − p*| ≤ e^{67.84}/n ([proof/B_chain.md](proof/B_chain.md) §15). Two independent reviews
+  Braaksma's theorem:** for every n ≥ e<sup>89.75</sup>, exactly one parameter p_n = (A_n, ω_n/ω∞) in Theorem A's box
+  gives a centre-regular solution, in the light-cone gauge, that is analytic across the light cone, and
+  |p_n − p*| ≤ e<sup>67.84</sup>/n ([proof/B_chain.md](proof/B_chain.md) §15). Two independent reviews
   ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) find that it stands as stated.
   The threshold is far beyond any D a solver reaches, so the theorem does not yet identify the computed branch
   ([notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md), P7). The canonical status, link by link, is C_selection.md §13.
