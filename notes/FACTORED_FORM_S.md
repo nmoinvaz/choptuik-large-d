@@ -529,38 +529,40 @@ python3 join2_table.py I1128-sprite                    # the table of 11.4; --mu
 
 ## 12. Does the join's conditioning level off with D once the band is kept? (#1128)
 
-**Verdict** (numerical evidence, M = 3, hp's scaling, 126 digits). The coordinator's exponential reading is not supported, and
-the premise of #1128 does not fail on this join.
+**Verdict** (numerical evidence, M = 3, hp's scaling, 126 digits). The coordinator's exponential reading is not
+supported, and the premise of #1128 does not fail on this join.
 
-- **At the join's place the weakest singular value does not fall.** At x_l = 0.7, σ_min of the scaled J is 7.7·10⁻⁵ at D 30,
-  2.0·10⁻⁵ at D 50, 6.0·10⁻⁶ at D 120 and 6.5·10⁻⁶ at D 200, then rises: 1.6·10⁻⁵ at D 300, 1.2·10⁻⁴ at D 500, 2.7·10⁻³ at D 700
-  and 4.6·10⁻³ at D 1000 (18 D from 30 to 1000, `join2_band.csv`). From D 700 it is saturated (below). Newton returns from both
-  perturbed starts at every D from 50 to 500 (the perturbed starts were not run at D 30 to 44 and above 500).
-- **σ_min is E(x_l) times a power of n.** E = ((1 − x²)/x²)^{n/2}, the factor the band E¹A₁ carries at x_l, ln E = 0.0200 n at
-  x_l = 0.7. Over the 17 D from 30 to 700, σ_min n³/E(x_l) lies between 0.72 and 1.43, with no trend. At D 1000 (E = e^{20}) it is 0.010:
-  hp's σ_min is saturated there (4.6·10⁻³, the band dominates J, 12.3). Moving x_l at fixed D (§12.3) gives the slope 1.01 of ln σ_min
-  against ln E over 98 units of ln E.
-- **Divide E out and what is left falls like a power.** σ_min at E = 1 (x_l = 1/√2, or the p + m rows divided by E) is 5.3·10⁻⁷
-  at D 120, 2.6·10⁻⁹ at D 700 and 1.3·10⁻⁹ at D 1000. Over the 18 D from 30 to 1000 a power n^−3.01 fits it with rms 0.18 in ln σ
-  (3.01, with 2.83 to 3.22 over the windows of 4 or more D spanning a factor 3: a spread over fit choices), an exponential
-  e^{−0.0107 D} with rms 1.34 (0.0046 to 0.055 over the same windows). The D 1000 point was not in the fits that first
-  suggested the power: the power fitted to D ≤ 700 gives 8.6·10⁻¹⁰ there, the exponential 3.5·10⁻¹¹; measured 1.28·10⁻⁹.
-- **A rescaling that levels it off exists, and it is E(x_l) n^−3.** It is a fit, not derived (the exponent is for hp's scaling
-  and M = 3). The M selecting rows (p + m) divided by E(x_l), the band's own size from S₀ alone, remove the dependence on the
-  join's place; the n³ is what is left of the band's amplitude at E = 1.
+- **At the join's place the weakest singular value does not fall.** At x_l = 0.7, σ_min of the scaled J is 7.7·10⁻⁵ at D
+  30, 2.0·10⁻⁵ at D 50, 6.0·10⁻⁶ at D 120 and 6.5·10⁻⁶ at D 200, then rises: 1.6·10⁻⁵ at D 300, 1.2·10⁻⁴ at D 500,
+  2.7·10⁻³ at D 700 and 4.6·10⁻³ at D 1000 (18 D from 30 to 1000, `join2_band.csv`). From D 700 it is saturated (below).
+  Newton returns from both perturbed starts at every D from 50 to 500 (the perturbed starts were not run at D 30 to 44
+  and above 500).
+- **σ_min is E(x_l) times a power of n.** E = ((1 − x²)/x²)^{n/2}, the factor the band E¹A₁ carries at x_l, ln E =
+  0.0200 n at x_l = 0.7. Over the 17 D from 30 to 700, σ_min n³/E(x_l) lies between 0.72 and 1.43, with no trend. At D
+  1000 (E = e^{20}) it is 0.010: hp's σ_min is saturated there (4.6·10⁻³, the band dominates J, 12.3). Moving x_l at
+  fixed D (§12.3) gives the slope 1.01 of ln σ_min against ln E over 98 units of ln E.
+- **Divide E out and what is left falls like a power.** σ_min at E = 1 (x_l = 1/√2, or the p + m rows divided by E) is
+  5.3·10⁻⁷ at D 120, 2.6·10⁻⁹ at D 700 and 1.3·10⁻⁹ at D 1000. Over the 18 D from 30 to 1000 a power n^−3.01 fits it
+  with rms 0.18 in ln σ (3.01, with 2.83 to 3.22 over the windows of 4 or more D spanning a factor 3: a spread over fit
+  choices), an exponential e^{−0.0107 D} with rms 1.34 (0.0046 to 0.055 over the same windows). The D 1000 point was not
+  in the fits that first suggested the power: the power fitted to D ≤ 700 gives 8.6·10⁻¹⁰ there, the exponential
+  3.5·10⁻¹¹; measured 1.28·10⁻⁹.
+- **A rescaling that levels it off exists, and it is E(x_l) n^−3.** It is a fit, not derived (the exponent is for hp's
+  scaling and M = 3). The M selecting rows (p + m) divided by E(x_l), the band's own size from S₀ alone, remove the
+  dependence on the join's place; the n³ is what is left of the band's amplitude at E = 1.
 - **Not shown:** M = 5 does not converge (§12.5). The M = 3 result says nothing yet about M → ∞.
 
 ### 12.1 What was run
 
-`solver/factored_s/join2_band.py` on `join2_mp.py`'s join with a = 0 and ks = ⌈3.4 N⌉ (N = n/2), F₀ to order 300, 420 bits (126
-digits), x_l = 0.7 unless said. Each D is a Newton solve from the neighbouring D's solution in the scaled unknowns (full
-steps halved while max |F| does not fall; where Newton did not converge, D was bisected in ln D). A point counts as converged
-when max |F| < 10⁻⁶⁰; the table's max |F| are 10⁻⁷¹ to 10⁻¹²⁴. The first point, D 300, comes from the stored state's low
-harmonics as in §11.6 (9 steps); its σ spectrum is §11.6's to every digit.
+`solver/factored_s/join2_band.py` on `join2_mp.py`'s join with a = 0 and ks = ⌈3.4 N⌉ (N = n/2), F₀ to order 300, 420
+bits (126 digits), x_l = 0.7 unless said. Each D is a Newton solve from the neighbouring D's solution in the scaled
+unknowns (full steps halved while max |F| does not fall; where Newton did not converge, D was bisected in ln D). A point
+counts as converged when max |F| < 10⁻⁶⁰; the table's max |F| are 10⁻⁷¹ to 10⁻¹²⁴. The first point, D 300, comes from
+the stored state's low harmonics as in §11.6 (9 steps); its σ spectrum is §11.6's to every digit.
 
-The scaling is hp's `scale_s`, the same rule at every D: unknowns √n p₁, n (c₀ − 1), √n m_h, Δ; rows √n (p, m), n c, 1. Other
-scalings: `raw` (J as formed), `equil` (hp's, then every column and row divided by its 2-norm, 3 passes) and `Uresc` (hp's with
-the rows U = (p + m)/√2 divided by E(x_l)). "Small" counts σ below 0.1 σ_max. Δ_M is the join's Δ.
+The scaling is hp's `scale_s`, the same rule at every D: unknowns √n p₁, n (c₀ − 1), √n m_h, Δ; rows √n (p, m), n c, 1.
+Other scalings: `raw` (J as formed), `equil` (hp's, then every column and row divided by its 2-norm, 3 passes) and
+`Uresc` (hp's with the rows U = (p + m)/√2 divided by E(x_l)). "Small" counts σ below 0.1 σ_max. Δ_M is the join's Δ.
 
 ### 12.2 σ against D at x_l = 0.7, M = 3
 
@@ -585,9 +587,9 @@ the rows U = (p + m)/√2 divided by E(x_l)). "Small" counts σ below 0.1 σ_max
 | 700 | 698 | 7 | 1.578040 | 2.7·10⁻³ | 0.0148 | 0.0224 | 0.0955 | 4 | 0.7915 | -, - | 13.96 | 0.782 |
 | 1000 | 998 | 7 | 1.574048 | 4.6·10⁻³ | 0.361 | 0.436 | 1.14 | 4 | 0.0021 | -, - | 19.96 | 0.010 |
 
-All of these have 4 small singular values (M + 1) and 6 large ones (2M) with the p + m left vector of σ_min at 1.0000 up to D 300
-(0.9997 at D 500; at D 700 the share is 0.79, the band-dominated regime of 12.3). Δ_M − Δ(D) is −7.9·10⁻² (D 80), −8.2·10⁻²
-(120), −8.3·10⁻² (200) and −8.2·10⁻² (300): the M = 3 truncation error is D-uniform to 5%.
+All of these have 4 small singular values (M + 1) and 6 large ones (2M) with the p + m left vector of σ_min at 1.0000 up
+to D 300 (0.9997 at D 500; at D 700 the share is 0.79, the band-dominated regime of 12.3). Δ_M − Δ(D) is −7.9·10⁻² (D
+80), −8.2·10⁻² (120), −8.3·10⁻² (200) and −8.2·10⁻² (300): the M = 3 truncation error is D-uniform to 5%.
 
 Fits of ln σ_min(E = 1) against D (`join2_band.py fit`; ± is the spread over windows, not an interval):
 
@@ -601,11 +603,12 @@ The scaling changes the power by 0.2 (hp, equil) to 0.25 (raw) and nowhere appro
 
 ### 12.3 The join's place: σ_min against E(x_l)
 
-The solution of the join does not depend on x_l (both series are slow solutions, so the join holds wherever both converge):
-at x_l = 1/√2, max |F| at the x_l = 0.7 solution is 10⁻⁸¹ to 10⁻⁷⁶ at every D from 80 to 1000 (10⁻⁷⁵ at D 98 and 10⁻⁷¹ at D 88.5, where the
-solutions are less converged); at the other x_l it is 10⁻⁸¹ at 0.75 and 0.8 and 10⁻⁶⁷ to 10⁻⁴¹ at 0.65 to 0.5, where the horizon series' tail sets it. Newton from the D 200
-solution returns in one step at x_l = 0.775 and 0.85. So the scans re-form J at one solution. The rows `moved`
-are those, the rows `solve` the Newton solves at the other x_l. The ratio σ_min n³/E (last column) is 0.69 to 1.35 at E = 1 for D 30 to 1000.
+The solution of the join does not depend on x_l (both series are slow solutions, so the join holds wherever both
+converge): at x_l = 1/√2, max |F| at the x_l = 0.7 solution is 10⁻⁸¹ to 10⁻⁷⁶ at every D from 80 to 1000 (10⁻⁷⁵ at D 98
+and 10⁻⁷¹ at D 88.5, where the solutions are less converged); at the other x_l it is 10⁻⁸¹ at 0.75 and 0.8 and 10⁻⁶⁷ to
+10⁻⁴¹ at 0.65 to 0.5, where the horizon series' tail sets it. Newton from the D 200 solution returns in one step at x_l
+= 0.775 and 0.85. So the scans re-form J at one solution. The rows `moved` are those, the rows `solve` the Newton solves
+at the other x_l. The ratio σ_min n³/E (last column) is 0.69 to 1.35 at E = 1 for D 30 to 1000.
 
 | D | x_l | ln E | σ_min hp | σ_min raw | σ_min equil | σ_min Uresc | small | p + m share | σ_min n³/E |
 |---|---|---|---|---|---|---|---|---|---|
@@ -648,20 +651,21 @@ are those, the rows `solve` the Newton solves at the other x_l. The ratio σ_min
 | 200 | 0.775 (solve) | -40.4 | 2.8·10⁻²⁵ | 4.1·10⁻²⁵ | 7.4·10⁻²⁵ | - | 4 | 1.0000 | 0.760 |
 | 200 | 0.85 (solve) | -94.7 | 2.1·10⁻⁴⁹ | 3.8·10⁻⁴⁹ | 5.0·10⁻⁴⁹ | - | 4 | 1.0000 | 0.228 |
 
-For x_l above the anti-Stokes line (E < 1) σ_min follows E: slope 1.01. For x_l ≤ 0.65 (E above e³¹) the band dominates J: the
-number of small singular values is 9, the p + m share of the left vector is 0.01 to 0.02, σ_min (hp) is stuck at 0.009 to 0.011 and σ_min
-(equil) falls to 10⁻⁹ to 10⁻⁴². With the rows p + m divided by E (`Uresc`) it is 1.1·10⁻⁴⁸ at x_l 0.5, 3.3·10⁻²⁶ at 0.6 and 6.5·10⁻¹⁵ at 0.65 (D 200), against
-1.2·10⁻⁷ at E = 1: the rescale does not repair a band-dominated J. So the trend of σ_min with D at x_l = 0.7
-is the join's, as asked: the hp-scaled σ_min saturates at 3·10⁻³ to 10⁻² once E c(D) reaches the other singular values
-(D 700 and 1000 at x_l 0.7, D 200 and 300 at x_l ≤ 0.65), and below that it is E c(D).
+For x_l above the anti-Stokes line (E < 1) σ_min follows E: slope 1.01. For x_l ≤ 0.65 (E above e³¹) the band dominates
+J: the number of small singular values is 9, the p + m share of the left vector is 0.01 to 0.02, σ_min (hp) is stuck at
+0.009 to 0.011 and σ_min (equil) falls to 10⁻⁹ to 10⁻⁴². With the rows p + m divided by E (`Uresc`) it is 1.1·10⁻⁴⁸ at
+x_l 0.5, 3.3·10⁻²⁶ at 0.6 and 6.5·10⁻¹⁵ at 0.65 (D 200), against 1.2·10⁻⁷ at E = 1: the rescale does not repair a
+band-dominated J. So the trend of σ_min with D at x_l = 0.7 is the join's, as asked: the hp-scaled σ_min saturates at
+3·10⁻³ to 10⁻² once E c(D) reaches the other singular values (D 700 and 1000 at x_l 0.7, D 200 and 300 at x_l ≤ 0.65),
+and below that it is E c(D).
 
 ### 12.4 The null vector's image and the band's size
 
-The left vector of σ_min lies in the p and m rows: the p + m share (the squared norm of its p and m parts) is 1.0000 at every D from 33 to 300
-(0.9999 at D 30), 0.9997 at D 500, and the c rows carry 4·10⁻⁹ at D 300. Its p + m combination U carries 0.9999 of it (D 300). Its right vector is c₀ at 0.93 (D 300),
-with Δ at 10⁻³. The band's size is the norm of the band's columns in J (the horizon series' orders ≥ N summed at t_l, tangents
-in m_h and Δ, hp scaling). At a solution the band's value is 10⁻⁹⁶ (D 300), so these are the band's response, not an amplitude.
-At E = 1:
+The left vector of σ_min lies in the p and m rows: the p + m share (the squared norm of its p and m parts) is 1.0000 at
+every D from 33 to 300 (0.9999 at D 30), 0.9997 at D 500, and the c rows carry 4·10⁻⁹ at D 300. Its p + m combination U
+carries 0.9999 of it (D 300). Its right vector is c₀ at 0.93 (D 300), with Δ at 10⁻³. The band's size is the norm of the
+band's columns in J (the horizon series' orders ≥ N summed at t_l, tangents in m_h and Δ, hp scaling). At a solution the
+band's value is 10⁻⁹⁶ (D 300), so these are the band's response, not an amplitude. At E = 1:
 
 | D | σ_min (E = 1) | band's Δ column (E = 1) | band's m_h columns (E = 1) | σ_min / √(Δ² + m_h² columns) |
 |---|---|---|---|---|
@@ -684,38 +688,44 @@ At E = 1:
 | 700 | 2.6·10⁻⁹ | 9.0·10⁻⁸ | 1.1·10⁻⁷ | 1.81e-02 |
 | 1000 | 1.3·10⁻⁹ | 1.5·10⁻⁸ | 3.3·10⁻⁸ | 3.57e-02 |
 
-The band's Δ column falls as n^−4.8 (4.2·10⁻⁴ at D 120 to 1.5·10⁻⁸ at D 1000), σ_min as n^−3: they do not fall together. The ratio σ_min over the band's
-columns rises from 1.3·10⁻³ (D 120) to 3·10⁻² (D 700), because the weak direction is mostly c₀, which the band reaches only through J's other rows. At x_l = 0.7 the band's columns follow
-E: 4.7·10⁻³ (D 120), 1.8·10⁻³ (200), 2.3·10⁻³ (300), 1.3·10⁻² (500), 0.12 (700).
+The band's Δ column falls as n^−4.8 (4.2·10⁻⁴ at D 120 to 1.5·10⁻⁸ at D 1000), σ_min as n^−3: they do not fall together.
+The ratio σ_min over the band's columns rises from 1.3·10⁻³ (D 120) to 3·10⁻² (D 700), because the weak direction is
+mostly c₀, which the band reaches only through J's other rows. At x_l = 0.7 the band's columns follow E: 4.7·10⁻³ (D
+120), 1.8·10⁻³ (200), 2.3·10⁻³ (300), 1.3·10⁻² (500), 0.12 (700).
 
 ### 12.5 M = 5
 
-Newton from the M = 3 solution embedded at M = 5 (low harmonics kept, the rest zero) does not converge at D 120, 200 or 300:
-max |F| goes from 1.3·10⁻² to 6·10⁻⁵ at D 120 and creeps (lam 1/64, 0.5% a step, 24 steps), and at D 300 it stalls at
-2.1·10⁻⁸ after 13 steps (`m5a_D300_stalled.log`). Levenberg-Marquardt from the same start (μ 10⁻⁵, `m5f_120`, `m5f_200`) reaches
-@@M5NUM@@. So **no converged M = 5 point exists here and the item's three D are not given**. The spectra at those unconverged
-points are in the CSV with kind `moved` and are not solutions: J there differs from J at a solution by about max |F| over σ_min.
+Newton from the M = 3 solution embedded at M = 5 (low harmonics kept, the rest zero) does not converge at D 120, 200 or
+300: max |F| goes from 1.3·10⁻² to 6·10⁻⁵ at D 120 and creeps (lam 1/64, 0.5% a step, 24 steps), and at D 300 it stalls
+at 2.1·10⁻⁸ after 13 steps (`m5a_D300_stalled.log`). Levenberg-Marquardt from the same start (μ 10⁻⁵, `m5f_120`,
+`m5f_200`, 14 steps) reaches max |F| 1.3·10⁻⁷ at D 120 and 2.0·10⁻⁸ at D 200. So **no converged M = 5 point exists here
+and the item's three D are not given**. The spectra at those unconverged points are in the CSV with kind `moved` and are
+not solutions: J there differs from J at a solution by about max |F| over σ_min. There the scaled σ_min is 4.6·10⁻⁸ (D
+120) and 2.1·10⁻⁸ (D 200), 6 small singular values (M + 1) each, against 6.0·10⁻⁶ and 6.5·10⁻⁶ at M 3; no trend in M can
+be read from them.
 
 ### 12.6 What follows for a D-uniform estimate
 
-- **A D-uniform estimate through this join exists in the form σ_min ≥ 0.7 E(x_l) n⁻³** (M = 3, D 30 to 700; the spread is the
-  0.72 to 1.43 of σ_min n³/E, a spread over D and not an error bar). It has a polynomial loss, n³, and no exponential one.
+- **A D-uniform estimate through this join exists in the form σ_min ≥ 0.7 E(x_l) n⁻³** (M = 3, D 30 to 700; the spread
+  is the 0.72 to 1.43 of σ_min n³/E, a spread over D and not an error bar). It has a polynomial loss, n³, and no
+  exponential one.
 - **The place of the join must move with D.** At fixed x_l below the anti-Stokes line E = e^{0.02 n} grows, J becomes
-  band-dominated (D 700: 9 of 10 singular values above 10⁻² and the p + m share of σ_min's left vector 0.79) and hp's σ_min
-  stops being the selection. The join the data support is at E(x_l) = O(1), x_l = x* − d/n with E = e^{2√2 d} (§2).
-- **The rescaling.** The p + m rows divided by E(x_l), which S₀ gives exactly (ln E = (n/2) ln((1 − x²)/x²)), reproduce the
-  E = 1 value to 1% at x_l = 0.7 for D 80 and D 700 (E up to e^{14}), and fail at E = e^{31} (6.5·10⁻¹⁵ at D 200, x_l 0.65;
-  the band also sits in the other rows there). So it levels σ_min where E ≲ e^{14}, and leaves n⁻³.
-- **What a proof would need is the n⁻³.** It is the size of the band's response at E = 1 (A₁'s dependence on the M selecting
-  unknowns), the analogue of the Stokes multiplier of the D = ∞ problem. This note measures it; it does not derive it. The
-  exponent belongs to M = 3 and hp's scaling (raw scaling: 3.09, 12.2).
-- **Open on the other axis.** §11.6 read σ_min at M 4 to 8 at the start, D 300: 1.1·10⁻⁷ to 8.8·10⁻¹¹ (x_l 0.7). A D-uniform
-  statement at fixed M does not give an M-uniform one, and M = 5 did not converge here (12.5).
+  band-dominated (D 700: 9 of 10 singular values above 10⁻² and the p + m share of σ_min's left vector 0.79) and hp's
+  σ_min stops being the selection. The join the data support is at E(x_l) = O(1), x_l = x* − d/n with E = e^{2√2 d}
+  (§2).
+- **The rescaling.** The p + m rows divided by E(x_l), which S₀ gives exactly (ln E = (n/2) ln((1 − x²)/x²)), reproduce
+  the E = 1 value to 1% at x_l = 0.7 for D 80 and D 700 (E up to e^{14}), and fail at E = e^{31} (6.5·10⁻¹⁵ at D 200,
+  x_l 0.65; the band also sits in the other rows there). So it levels σ_min where E ≲ e^{14}, and leaves n⁻³.
+- **What a proof would need is the n⁻³.** It is the size of the band's response at E = 1 (A₁'s dependence on the M
+  selecting unknowns), the analogue of the Stokes multiplier of the D = ∞ problem. This note measures it; it does not
+  derive it. The exponent belongs to M = 3 and hp's scaling (raw scaling: 3.09, 12.2).
+- **Open on the other axis.** §11.6 read σ_min at M 4 to 8 at the start, D 300: 1.1·10⁻⁷ to 8.8·10⁻¹¹ (x_l 0.7). A
+  D-uniform statement at fixed M does not give an M-uniform one, and M = 5 did not converge here (12.5).
 
 ### 12.7 Checks, forecast, not done, notes that read differently, commands
 
-**Forecast** (`forecast.md`, written 06:41 UTC after a pilot of the band's size at the stored states, before any solve; D 30 to 80
-are rows of the table below it, scored here):
+**Forecast** (`forecast.md`, written 06:41 UTC after a pilot of the band's size at the stored states, before any solve;
+D 30 to 80 are rows of the table below it, scored here):
 
 | | forecast | measured | |
 |---|---|---|---|
@@ -726,24 +736,24 @@ are rows of the table below it, scored here):
 | left vector 0.99 or more in p + m | yes | 1.0000 to D 300, 0.9997 at 500, 0.79 at 700 | met to D 500 |
 | small singular values, M + 1 = 4, every D | 4 | 4 at every D 30 to 700 | met |
 | x_l scan, D 200 | σ_min follows E; rises at 0.5, falls at 0.85 | falls with E (slope 1.01); at 0.5 it saturates at 1.1·10⁻² | half |
-| time of a point at D 300, D 500 | 5 min, 15 min | 18 min, 50 min | wrong: J costs 36 s a Newton step at D 300 |
+| time of a point at D 300, D 500 | 5 min, 15 min | 18 min, 40 min | wrong: J costs 36 s a Newton step at D 300 |
 
-**Mutations** (each must fail; `python3 join2_band.py --selftest --mutate=NAME`, exit 1): `rowscale` (hp's row scale of p doubled:
-check 3), `bandcut` (the band summed from beyond the series: check 1), `nullcount` (counts the large instead of the small:
-check 4), `left` (p − m in place of p + m: check 5), `urows` (E not divided out: check 6), `sign` (the fit's sign: check 7).
-The unmutated run exits 0. The selftest's checks 1 to 3 run on the join itself (M 3, D 60); 4 to 7 on planted data through
-the same functions (`count_small`, `left_share`, `urows_T`, `fit_laws`).
+**Mutations** (each must fail; `python3 join2_band.py --selftest --mutate=NAME`, exit 1): `rowscale` (hp's row scale of
+p doubled: check 3), `bandcut` (the band summed from beyond the series: check 1), `nullcount` (counts the large instead
+of the small: check 4), `left` (p − m in place of p + m: check 5), `urows` (E not divided out: check 6), `sign` (the
+fit's sign: check 7). The unmutated run exits 0. The selftest's checks 1 to 3 run on the join itself (M 3, D 60); 4 to 7
+on planted data through the same functions (`count_small`, `left_share`, `urows_T`, `fit_laws`).
 
 **Not done.** M = 5 and above (converged); D above 1000 (the cost of J grows as ks², 36 s at D 300, 100 s at D 1000);
 perturbed starts at D 700 and 1000; D 300 at M = 5 with Levenberg-Marquardt; a derivation of E n⁻³.
 
-**Notes that read differently.** (1) §11.6 says Newton does not get from the stored state's low harmonics to a band solution
-at D 1000 or M 5: at D 1000 and M 3 it does by continuation in D (500 → 1000, 7 steps); at M 5 it still does not. (2) The task's
-"σ_min 1.6·10⁻⁵ at D 300, M 3" is reproduced to every digit (1.61507602·10⁻⁵). (3) §11.6's σ_min at M 4 to 8 are read at a
-start and remain unchecked at a solution.
+**Notes that read differently.** (1) §11.6 says Newton does not get from the stored state's low harmonics to a band
+solution at D 1000 or M 5: at D 1000 and M 3 it does by continuation in D (500 → 1000, 7 steps); at M 5 it still does
+not. (2) The task's "σ_min 1.6·10⁻⁵ at D 300, M 3" is reproduced to every digit (1.61507602·10⁻⁵). (3) §11.6's σ_min at
+M 4 to 8 are read at a start and remain unchecked at a solution.
 
-**Commands** (from `solver/factored_s/`; STATE300 is `release_ls_h31_D300.0000.npz`; raw output in `I1128-band-sprite/` of the
-raw-data repository; D in the file names is `%g`):
+**Commands** (from `solver/factored_s/`; STATE300 is `release_ls_h31_D300.0000.npz`; raw output in `I1128-band-sprite/`
+of the raw-data repository; D in the file names is `%g`):
 
 ```
 python3 join2_band.py --selftest                                 # 7 checks, exit 0; --mutate=rowscale|bandcut|nullcount|left|urows|sign exit 1
