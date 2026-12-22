@@ -21,6 +21,7 @@ variational columns, with [J_k]^-T in place of J_k). Backward along the real axi
 e^-56 between 0.3 and 0.09, so chi grows by about e^56 in the dual fast direction: the direction in which the QR-Lohner
 representation keeps relative accuracy.
 
+    python3 b7_adjoint.py adjoint ... [--xil=0.0922]   the end point xi_L = sqrt(u*) of the backward run (default 0.09)
     python3 b7_adjoint.py box [--hr=1.1e-8] [--hi=1e-8] [--out=b7_box.json]     lower-path run over X_C (state at 0.3)
     python3 b7_adjoint.py adjoint --box=b7_box.json [--out=b7_adjoint.json]       the backward adjoint run
     python3 b7_adjoint.py point [--out=b7_point.json]                             the same two runs at x^ only
@@ -47,6 +48,7 @@ import la  # noqa: E402
 
 AH, WH = "2.5421480475", "0.7769940136"
 R0, RHO, XI1, XIL = "0.1", "0.2", "0.3", "0.09"
+XIL = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--xil=")), XIL)     # the end point xi_L = sqrt(u*), 0.09 as stored
 SIG = [1, 0, 3, 2, 6, 5, 4]              # sigma on [D-1, D+1, S-1, S+1, C-2, C0, C+2]
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
