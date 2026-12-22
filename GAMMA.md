@@ -39,7 +39,47 @@ With λ∞ = 2 fixed,
 \lambda = 2 + \frac{3.0324}{n} - \frac{34.3}{n^2} + \dots, \qquad \gamma = \frac12 - \frac{0.7581}{n} + \dots
 ```
 
-(the 1/n coefficient is stable to about 10⁻³ over fit choices: 3.0313–3.0324).
+(the 1/n coefficient is stable to about 10⁻³ over fit choices: 3.0313–3.0324). The values at D 250 to 2000 sharpen both
+(1.1).
+
+### 1.1 One series for every D, on Δ's cut (#1207)
+
+The README's series for Δ, a Chebyshev series in a variable ζ that maps the plane cut along a segment ending at D = 3
+onto a disc, also fits γ, with γ(∞) = 1/2 imposed. `hp/gamma_cut_refit.py` fits it to 155 values from D = 3.0076 to
+2000. `hp/data/gamma_cut_inputs.csv` lists them with a stated size of error for each, and
+`hp/data/gamma_cut_refit.csv` holds every number below. All of it is *numerical evidence*, and each ± is half the range
+over 24 fit choices (four cut ends, two weightings, three lengths), not an error bar.
+
+**It predicts.** The first four predictions were posted before their readings existed, and the last was committed before
+its reading was opened. The eight in between come from fits that leave known readings out:
+
+| Predictions | Fitted on | Inside their ± | Largest miss | Its ± |
+|---|---|---|---|---|
+| D 3.05, 3.1, 3.2, 3.3 | D 3.044–61 | 4 of 4 | 1.2×10⁻⁵ (D 3.1) | 8.2×10⁻⁴ |
+| eight D from 3.015 down to 3.0076 | D ≥ 3.02 | 8 of 8 | 3.3×10⁻⁶ (D 3.0076) | 1.6×10⁻⁵ |
+| D 3.00703125 | D ≥ 3.0076 | 1 of 1 | 1.3×10⁻⁹ | 2.1×10⁻⁸ |
+
+**The 1/n coefficients.** The eleven values at D 250 to 2000 alone, fitted by nine powers of 1/n, give λ = 2 +
+3.0324521676/n − 34.3812995/n² + … . The cut form returns the two coefficients to 1.2×10⁻¹⁴ and 8.4×10⁻¹¹. Without those
+eleven values the median fit still returns them to 8.0×10⁻⁷ and 1.9×10⁻⁴, though the spread over fit choices is then far
+wider, 0.36 and 260. With λ∞ left free and eight powers, the eleven values give λ∞ − 2 = 7×10⁻¹⁶, and going from seven
+powers to eight moves it by 2.8×10⁻¹⁴.
+
+**Δ and γ share the cut's end.** The ratios of the 1/n coefficients put the nearest singularity at D = −16.0 for γ and
+−16.5 for Δ, read from the same D ≥ 24 with the same weights. On planted cuts ending at D = −11, −16.2 and −22 the same
+reading is off by 0.1 at most. At the same 117 D from 3.044 to 2000, with γ's errors for both and the cut ending at
+D = −16.2, γ needs 24 terms and Δ 29. Most of that gap is size: with the errors scaled to each curve's range, a
+comparison added after the first count was seen, Δ needs 26.
+
+**It does not determine γ(3).** The fits read γ(3) = 0.068 ± 0.002, but that ± means little. Two planted truths that are
+0 at D = 3 were sampled at the same D and fitted the same way. The one that vanishes as a power is read as 0.015 ±
+0.001. The one that vanishes as a logarithm, with constants set to match γ at D 3.0076, is read as 0.069 ± 0.001. Both
+also pass the held-out test below D = 3.02, 8 of 8. So the good predictions down to D = 3.007 say nothing about whether
+γ goes to 0 at D = 3, and neither does this series.
+
+![γ below D 4 with the series carried to D = 3, and the misses of its predictions against their spreads](hp/data/gamma_cut_refit.svg)
+
+Drawn by `hp/plot_gamma_cut_refit.py`.
 
 ## 2. What the literature says
 
@@ -296,3 +336,4 @@ rate does not depend on ξ₁: λ* is the same to 10⁻⁹ at M = 1 and 3, and t
 | `solver/inner_pert/pert_check3.py [M] [J]` | the λ = 2 mode (s-translation + gauge) against the perturbation recursion | 1–2 min |
 | `solver/inner_pert/pert_check2.py` | the λ = 1 mode X Z, same kind of check | seconds |
 | `hp/gamma_dd.py`, `hp/gamma_compare.py` | γ(D) in double-double and the λ∞ fits | see README |
+| `hp/gamma_cut_refit.py verify` | recomputes every row of `hp/data/gamma_cut_refit.csv` (1.1) | about 5 min |
