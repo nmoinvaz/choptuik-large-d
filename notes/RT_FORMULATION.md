@@ -2503,10 +2503,11 @@ be off by its unknown analytic factor, and it does not decide.
 
 **T9, the amplitude at the horizon** (written before it is read on an RT direction; it does not enter the rule).
 `rt_ladder.py amplitude` divides ω₄ of p_1 to p_2i by the branch's periodic factor of 13.1, takes the complex
-combination that leaves e^{ikt} alone at the smallest s, and fits its logarithm on s = 0.06 to 0.3 to c + λ ln s + b₁s +
-… + b₅s⁵. Bars: |Re λ − λ₄| ≤ 0.2 and |Im λ + k/μ| ≤ 0.2 for k = ½, 3/2 and 5/2 on 32 × 141, six numbers with nothing to
-adjust. The planted test puts polynomial copies of a known branch, with an analytic factor and mixed among the pairs, on
-the same grid, and must return λ₄. The mutation `shift` plants Re λ = 18 and must exit 1.
+combination that leaves e^{ikt} alone at the smallest s, and fits its logarithm on s = 0.1 to 0.35 (from 0.06 to 0.3 the
+planted k = 5/2 was off by 0.16) to c + λ ln s + b₁s + … + b₅s⁵. Bars: |Re λ − λ₄| ≤ 0.2 and |Im λ + k/μ| ≤ 0.2 for k =
+½, 3/2 and 5/2 on 32 × 141, six numbers with nothing to adjust. The planted test puts polynomial copies of a known
+branch, with an analytic factor and mixed among the pairs, on the same grid, and must return λ₄. The mutation `shift`
+plants Re λ = 18 and must exit 1.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 

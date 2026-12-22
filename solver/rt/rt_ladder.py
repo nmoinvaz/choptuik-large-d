@@ -37,6 +37,7 @@ for _v in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(_v, "2")
 import sys
 import json
+import math
 import time
 import argparse
 import numpy as np
@@ -705,7 +706,7 @@ def horizon_factor(s):
     return np.exp(-np.real(np.fft.ifft(g)))
 
 
-def amplitude(s, plant=False, mutate=None, log=print, lo=0.06, hi=0.3, points=40, order=5):
+def amplitude(s, plant=False, mutate=None, log=print, lo=0.1, hi=0.35, points=40, order=5):
     lam4, mu = s.exponent()
     w, t = horizon_factor(s), np.asarray(s.rm.t, dtype=float)
     n = 2 * PAIRS
