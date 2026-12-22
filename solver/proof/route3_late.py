@@ -83,8 +83,8 @@ RULES (written before any envelope, majorant or ladder was computed on the real 
     (exact weighted sums against their sups Theta, so the closed form is never smaller); L1 <= L0 termwise (|rho_{j+1}| <= rho-bar, B2(i)). L2, L3 are
     not ordered against L1x: they have a different envelope, and the printed ratio says which is smaller.
  6. Controls (each must exit 1): --mutate=Esmall (E_m / 3: the envelope fails to cover the table, rule 1), --mutate=qsmall (a_m / 2), --mutate=phase (the
-    phased sum taken with the wrong sign pairing, q_{k1} conj(q_{k2}): rule 1 at the k where |sum| changes), --mutate=c1small (c1 / 4 in B8+, --lemmas),
-    --mutate=c2small, --mutate=P2 (P_2 doubled in the exact q: rule 2), --mutate=lplant (3 x the stage-L2 bound added to the exact rest at five j: rule 1).
+    phased sum taken with the wrong sign pairing, q_{k1} conj(q_{k2}): rule 1 at the k where |sum| changes), --mutate=c1small (c1 / 4, --lemmas; --check does not fire on it, the closed form has slack of x8 to x3800 at k = 4 to 10),
+    --mutate=c2small (the same), --mutate=Asmall (A_k, B_k / 100 in B8+: --check), --mutate=Wsmall (Lemma W1's bound / 8: --verdict), --mutate=P2 (P_2 doubled in the exact q: rule 2), --mutate=lplant (3 x the stage-L2 bound added to the exact rest at five j: rule 1).
  7. Precision. Tables as acb at 200 bits from 45-digit strings; the exact rest, the lapse and the convolutions in acb; majorants in float64 with the
     weights t_l t_{n-l} / t_n from cumulative logs (relative error below 1e-12) and a factor 1 + 1e-9 on every bound; the constants of B8+ from arb
     upper ends. Every number quoted comes from this script's output.
@@ -603,6 +603,9 @@ def closed_form(R, env):
             be2 = sum(E[x] * E[y] * c2 for x, y in p2) / 4
             A[k] += cS * (A[k1] + B[k1]) * al2 / 2
             B[k] += 2 * cS * (A[k1] + B[k1]) * be2 / 2
+    if MUT == "Asmall":
+        A = {k: v / 100 for k, v in A.items()}
+        B = {k: v / 100 for k, v in B.items()}
     return gam, A, B
 
 
