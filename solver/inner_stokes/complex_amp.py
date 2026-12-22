@@ -423,8 +423,9 @@ def check(M):
     if M == 3:
         import nested
         A = 2.0
-        F3, R, r3 = nested.inner(A, wf, (A / 2j) * (0.0532 + 0.0041j), R1)
+        F3, _, r3 = nested.inner(A, wf, (A / 2j) * (0.0532 + 0.0041j), R1)
         v, r, bad = T.tune(A, seed_v(A, M), tol=1e-13)
+        R = nested.r1_at(A, wf, v[3][0], R1)    # r_1 grows a change of F_3 about 10^4 times, so both codes take the same F_3
         d = max(abs(r[R1][1] - R) / abs(R), abs(v[3][0] - F3) / abs(F3), abs(v[3][1] - np.conj(F3)) / abs(F3))
         res.append(("1 real A = nested.py (r_1, F_3, F_-3 = conj F_3)", d < 1e-9, f"max relative difference {d:.2e} (bar 1e-9)"))
     x0, h = 1.6 + 0.9j, 0.01

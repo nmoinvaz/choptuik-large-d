@@ -32,6 +32,12 @@ def inner(A, wf, F3, r1):
     return F3n, r[0] + 1j * r[1], np.abs(r[2:]).max()
 
 
+def r1_at(A, wf, F3, r1):
+    """r_1 at a given F3, without solving for it"""
+    r = I.residual_demixed(np.array([A, wf, -2 * F3.imag, 2 * F3.real]), 3, r1=r1)
+    return r[0] + 1j * r[1]
+
+
 def main():
     A, wf = float(sys.argv[1]), float(sys.argv[2])
     r1 = float(sys.argv[3]) if len(sys.argv) > 3 else 0.2
