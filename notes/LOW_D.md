@@ -994,16 +994,16 @@ is admissible at Q ≤ 1, or up to 2 with unstructured residuals), and H is the 
 3.0135, 3.025 and 3.035. S is the range of y(3.005) over three windows in noise std (bar 3), and P is the rms miss of
 the 2026-12-17 fits on the walk (bar 2).
 
-- **S1B is an interpolation on D 3.007 to 3.1. It is not shown to be the law toward D = 3.** Its β is negative
-  for D − 3 under 6×10⁻⁶, and a decay rate is not. Its misses are smooth and grow to +2.1 units at the lowest D. β₀ moves from
-  −4.3×10⁻⁴ to −3.7×10⁻⁴ when the fit is cut to D ≤ 3.03. S is just under its bar: with a row's weight capped at 0.03 in
-  ln e in place of 0.1 it is 3.4, and the rule picks nothing. Outside the rule, a polynomial in √e with β₀ = 0 also
+- **S1B is an interpolation on D 3.007 to 3.1. It is not shown to be the law toward D = 3.** Its β is negative for D −
+  3 under 6×10⁻⁶, and a decay rate is not. Its misses are smooth and grow to +2.1 units at the lowest D. β₀ moves from
+  −4.3×10⁻⁴ to −3.7×10⁻⁴ when the fit is cut to D ≤ 3.03. S is just under its bar: with a row's weight capped at 0.03
+  in ln e in place of 0.1 it is 3.4, and the rule picks nothing. Outside the rule, a polynomial in √e with β₀ = 0 also
   holds the rows, to 1.3 units with four terms and 0.35 with five (`sens.log`). So β ∝ √(D − 3) at D = 3 is neither
   shown nor excluded.
 - **A registered check missed.** The M 320 row at D 3.0145 was to lie 6×10⁻⁵ to 1.4×10⁻⁴ above the curve, and lies
-  within 1.5×10⁻⁵ of it, as the one at D 3.015 does. The M 384 rows at D 3.0155 and 3.016 lie 4×10⁻⁵ to 6×10⁻⁵ below it, up to twice their
-  estimated error. So the M 320 error changes sign there and the estimate is too small near that D. None of these rows
-  is used, and without any uniform row below D 3.024, or below D 3.032, the pick is the same.
+  within 1.5×10⁻⁵ of it, as the one at D 3.015 does. The M 384 rows at D 3.0155 and 3.016 lie 4×10⁻⁵ to 6×10⁻⁵ below
+  it, up to twice their estimated error. So the M 320 error changes sign there and the estimate is too small near that
+  D. None of these rows is used, and without any uniform row below D 3.024, or below D 3.032, the pick is the same.
 - **The first registration picked none (`solver/lowD_beta_forms.py`; raw `I1273-mac-beta/`).** Six forms were scored on
   the 117 states on 2026-12-17. Below D 3.02 their misses followed the states' M, which is the truncation above.
   `hp/data/beta_forms_lowD.csv` and [its figure](../hp/data/beta_forms_lowD.svg) hold that scoring.
