@@ -87,6 +87,19 @@ def walk(T, state, target_x, dx_max, log, out, stage):
     return state
 
 
+def read_records(fn):
+    """the records of a sector file, skipping a line cut short by a kill and keeping the last of two records at one point
+    (a resumed run can repeat the point the stopped one was on)"""
+    out = {}
+    for line in open(fn):
+        try:
+            q = json.loads(line)
+        except ValueError:
+            continue
+        out[(q["stage"], round(q["x"][0], 9), round(q["x"][1], 9))] = q
+    return list(out.values())
+
+
 def segments(R, K, j, dx, rdx):
     """the sector's path in pieces (stage, x(t), step): the unit circle to the ray's angle, the ray in two parts, the arc's pieces"""
     phi0, phi1 = 2 * np.pi * j / K, 2 * np.pi * (j + 1) / K
@@ -109,7 +122,7 @@ def run(R, K, j, d, dx, rdx=None, resume=False):
     fn = os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
     segs, first, t_last = segments(R, K, j, dx, rdx), 0, 0.0
     if resume and os.path.exists(fn):
-        recs = [json.loads(l) for l in open(fn)]
+        recs = read_records(fn)
         last = recs[-1]
         state = {"u": [(complex(*q["x"]), {3: (complex(*q["u"][0]), complex(*q["u"][1]))}) for q in recs[-12:]],
                  "S": [(complex(*q["x"]), complex(*q["S"]), q["spread"] < RESOLVED * abs(complex(*q["S"]))) for q in recs[-2:]]}
@@ -147,7 +160,7 @@ def load_sectors(R, K, d):
         fn = os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
         if not os.path.exists(fn):
             raise SystemExit(f"FAIL: no file for sector {j} ({fn})")
-        recs.append([json.loads(l) for l in open(fn)])
+        recs.append(read_records(fn))
     return recs
 
 
@@ -176,7 +189,7 @@ def compare(R, dA, KA, jA, dB, KB, jB):
     path, or the same one at another step, to the same points of the circle)"""
     c = lambda z: complex(*z)
     fn = lambda d, K, j: os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
-    arcs = lambda d, K, j: [q for q in map(json.loads, open(fn(d, K, j))) if q["stage"].startswith("arc") and q["t"] > 1 - 1e-9]
+    arcs = lambda d, K, j: [q for q in read_records(fn(d, K, j)) if q["stage"].startswith("arc") and q["t"] > 1 - 1e-9]
     ptsA, ptsB = arcs(dA, KA, jA), arcs(dB, KB, jB)
     rows = []
     for a in ptsA:
