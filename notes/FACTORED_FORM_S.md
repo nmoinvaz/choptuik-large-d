@@ -1230,3 +1230,73 @@ python3 join2_radii.py --gate --state=Z.json --ks=320 --K=620 --bits=1700 --rho_
 python3 join2_radii.py --green --state=Z.json --ks=320 --K=520 --impulses=X:0:18,X:0:19,X:0:20 --rho_h=0.54 --rescsv=R.csv --csv=join2_radii_green.csv
 python3 join2_radii.py --assemble --gatecsv=G.csv --fdcsv=fd.csv --rho_h=0.54 --rho_c=0.72 --z2fin=5e4 --csv=join2_radii.csv
 ```
+
+### 13.9 Bordering the horizon series at order 27 (#89)
+
+**Verdict.** Bordering does not remove the large number: ‖A‖ stays at least 1.3·10¹⁵ at ρ_h = 0.54, above the bar of
+10¹², so the idea fails (*numerical evidence*; D 50, M = 3, ks 320, 1700 bits, 13.7's zero). It does what it was built
+for. The finite Green function G falls by 200 (border {27}) and by 2.4·10⁴ ({24 to 30}), to 1.0·10¹² and 9.0·10⁹ at
+0.54, and Newton converges at D* = 50.2759, where the unbordered one does not. But the join's response to an order-19
+impulse (Y ∂F G) does not move: 1.30·10¹⁵ at 0.54 and 3.84·10¹⁵ at 0.51 with no border, {27} and {24 to 30}, equal to 4
+digits. The large number moves from G into Y_b: ‖Y_b‖ = 1.1·10⁵, 4.7·10⁹, 3.4·10¹². The weight does not rescue it
+(below). **What it does not say.** The columns are orders 12 to 27, four fields, component 0: each number bounds ‖A‖
+from below.
+
+**The system** (`join2_border.py`). At order k, L_k P_k + r_k = 0 with L_k = ωD_o + diag(kα_i − β_i). For k in B take
+fixed bases [v | W], [u | U₂] of ℝ³ (v, u the singular pair of σ_min(L_k) at the start, as floats). Write P_k = s_k v +
+W y_k. The new unknown is s_k. The rows U₂ᵀ(L_k P_k + r_k) = 0 give y_k = −B₂⁻¹(U₂ᵀ r_k + s_k U₂ᵀ L_k v), B₂ = U₂ᵀ L_k W
+(|B₂⁻¹| = 0.33 at D 50.28, against 1/σ_min = 1138). The row R_k = uᵀ(L_k P_k + r_k) is added to the join (R_k scaled by
+ρ^k, s_k by ρ^−k). The three rows together say L_k P_k + r_k = 0, so the series, F and R_k = 0 are 13.1's; conversely a
+zero of 13.1's has s_k = e₁ᵀ[v | W]⁻¹ P_k. The zeros correspond one to one, at D* too: L_27 is singular there, the
+series still obeys the recurrence and B₂ is invertible, so F_b is analytic where F has a pole. A wrong (u, v) keeps the
+zero and the small σ in B₂. The Schur complement of J_b over the new rows is 13.1's J, so the z rows of the inverse do
+not change: this explains the equal join responses (it does not prove their digits).
+
+**Checks** (`--check`, D 50.28, ks 100, K 160, 1000 bits, exit 0; `--mutate=row`, `--mutate=vec`, `--mutate=shift` exit
+1): empty border equals 13.1's F and J to 1.0·10⁻²²²; series at its own s equals the stored one to 2.6·10⁻²²⁷ (|R₂₇|
+1.2·10⁻²⁷¹); Schur complement equals J to 1.2·10⁻²³⁴; Newton from 10⁻³ away ends at the stored zero to 1.5·10⁻²³⁴;
+|B₂⁻¹| 0.331. `row` (border rows dropped): z off by 4.4·10⁻¹³. `vec` (largest pair): same zero to 9.7·10⁻²³⁵, |B₂⁻¹| =
+1138.47 fails. `shift` (`--measure`, impulse one order later): column 1.4·10¹³, not 3.0·10¹³. Border none matches 13.8's
+CSV.
+
+**Columns** (`join2_border_measure.csv`; ‖G e‖ at ρ_h = 0.54 / move of the 10 unknowns, max over fields):
+
+| border | order 12 | order 19 | order 27 | ‖Y_b‖ |
+|---|---|---|---|---|
+| none | 6.6·10¹² / 4.3·10¹³ | 2.1·10¹⁴ / 1.3·10¹⁵ | 4.1·10¹⁰ / 2.0·10¹¹ | 1.1·10⁵ |
+| {27} | 5.2·10⁹ / 4.3·10¹³ | 1.0·10¹² / 1.3·10¹⁵ | 6.8·10⁸ / 2.0·10¹¹ | 4.7·10⁹ |
+| {24 to 30} | 1.8·10⁷ / 4.3·10¹³ | 9.0·10⁹ / 1.3·10¹⁵ | 1.7·10⁷ / 2.0·10¹¹ | 3.4·10¹² |
+
+**Newton** (`join2_border_newton.csv`; start 10⁻³ off, seed 1, tolerance 10⁻¹⁵⁰; the stored state at 50.2759 has F_s
+2.5·10⁻⁴, it is not a zero; both borders agree):
+
+| D | unbordered | bordered |
+|---|---|---|
+| 50.27 | F_s 5.1·10⁻³ after 12 steps | 10⁻²⁴⁶ in 8 steps, 7·10⁻²³⁵ from the stored zero |
+| 50.2759 | F_s 7.7·10⁻⁴ after 12 steps | 10⁻²⁴¹ in 9 steps, 5.5·10⁻⁶ from the stored state; 13.1's F_s there 7·10⁻²³⁶ |
+| 50.28 | 10⁻²⁴⁰ in 10 steps | 10⁻²⁴⁷ in 8 steps, 1.5·10⁻²³⁴ from the stored zero |
+
+13.8.5 reports convergence at 50.27 (its start is not repeated here); this start did not converge.
+
+**Where the growth sits** (one measurement per hypothesis). *Product of inverses:* ruled out; Π‖L_q⁻¹‖₂ from order 12 is
+at most 1.6·10⁻⁸ (7·10⁻⁹ at 27; `join2_border_diag.csv`). *Non-normal L_q:* ruled out; κ(L_q) is 1.0 to 1.6 for q ≤ 19,
+87 at 27, and the best diagonal scaling lowers ‖L_27⁻¹‖ from 16.8 to 9.6 (the product by 8.5). *Weight:* a weighted unit
+impulse moves the join by the unweighted move (1.07·10¹⁰ at order 19) over ρ^19, which falls with ρ while ‖G e‖ rises
+(`join2_border_rho.csv`). The larger of the two at order 19 is least on the scan at 0.54 for none (1.3·10¹⁵) and at 0.64
+for {24 to 30} (5.1·10¹³). *What carries it:* the response to an order-12 impulse grows per order by 2.2 at q = 22, 159
+at 26, 3.9 at 34, 2.0 at 48, 1.3 at 100 (`join2_border_profile_none.csv`), near 1 + n/q with n = 48; the weighted
+response peaks at q = 53, near nρ/(1 − ρ) = 56. Bordering {24 to 30} removes the step at 26 to 28 and leaves the ratios
+from 34 on (3.9, 3.0, 2.4, 2.0 at 34, 38, 42, 48 either way). The growth is the series' own, for large n.
+
+**Score** (`forecast.md`): G at 0.51, {27}, forecast 3·10¹², measured 1.5·10¹¹; {24 to 30} 10¹² and 1.2·10⁹; ‖Y_b‖ 10⁶
+and 10⁷, measured 4.7·10⁹ and 3.4·10¹²; the join move 10¹⁴, measured 1.3·10¹⁵. Only "‖A‖ stays above 10¹²" (95%) held.
+The error: a divisor acts on every later order, so one border cut G by 200, not 17; the zero's response is coordinate
+free.
+
+**Not done.** Orders below 12, the {27} border off ρ = 0.54, components 1 and 2, the centre, any radius. Trusted code:
+13.7's and `join2_border.py`'s copy of `horizon`. Commands (`solver/factored_s/`; each takes `--csv`):
+```
+python3 join2_border.py --check --state=Z.json --ks=100 --K=160 --bits=1000 --border=27
+python3 join2_border.py --measure --state=Z.json --ks=320 --bits=1700 --border=24:30 --orders=12,19 --csv=m.csv
+python3 join2_border.py --newton --state=z_50.2759.json --D=50.2759 --ks=100 --K=160 --bits=1000 --border=27 --csv=n.csv
+```
