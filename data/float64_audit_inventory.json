@@ -2248,5 +2248,41 @@
   "census": "{}",
   "note": "Moved from --full into CHECKS (#1185). Added by hand: census and closure not computed.",
   "closure": 0
+ },
+ {
+  "check": "gamma_large_limit",
+  "confidence": "strong",
+  "line": 0,
+  "items": 10,
+  "kind": "S",
+  "producers": "hp/form_s_gamma.py;hp/export_gamma_form_s.py;hp/gamma_form_s_fit.py",
+  "imports": "",
+  "command": "python3 form_s_gamma.py run OUT.jsonl STATE.npz [...] --kfreeze=23 --zero=lin --start=LAM",
+  "inputs": "saved states",
+  "cost": "13 to 80 min a state",
+  "found_by": "docstring",
+  "producer_found": "yes",
+  "reads": "hp/data/gamma_form_s.csv",
+  "census": "{}",
+  "note": "Added by hand: census and closure not computed.",
+  "closure": 0
+ },
+ {
+  "check": "gamma_large_forecasts",
+  "confidence": "strong",
+  "line": 0,
+  "items": 4,
+  "kind": "S",
+  "producers": "hp/form_s_gamma.py;hp/export_gamma_form_s.py",
+  "imports": "",
+  "command": "python3 form_s_gamma.py run OUT.jsonl STATE.npz [...] --kfreeze=23 --zero=lin --start=LAM",
+  "inputs": "saved states",
+  "cost": "13 to 80 min a state",
+  "found_by": "docstring",
+  "producer_found": "yes",
+  "reads": "hp/data/gamma_form_s.csv;hp/data/gamma_form_s_forecast.csv",
+  "census": "{}",
+  "note": "Added by hand: census and closure not computed.",
+  "closure": 0
  }
 ]
