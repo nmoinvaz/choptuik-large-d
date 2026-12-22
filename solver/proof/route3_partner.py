@@ -109,7 +109,7 @@ def symbolic(N):
         dk = sp.simplify(sp.expand(c1 - sp.I * w * (1 - kap) * q[nu]))
         # q_nu from the tuning identity is the amplitude the tuned x_nu has: q_nu = q_1 [e^(nu-1)] exp(P)
         e = sp.Symbol("e")
-        Pe = sum(P[k] * e ** k for k in P)
+        Pe = sum(P[k] * sp.Pow(e, int(k)) for k in P)
         series = sp.series(sp.exp(Pe), e, 0, nu).removeO()
         dq = sp.simplify(sp.expand(q[nu] - q[1] * series.coeff(e, nu - 1)))
         good = tot == 0 and dx == 0 and dk == 0 and dq == 0
