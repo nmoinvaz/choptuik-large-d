@@ -10,6 +10,7 @@ x0 = 7.397, where a guard on the logarithm would reject every step.
     python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX --resume]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
     python3 complex_amp_rays.py sens R K DIR [--every=8]        kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
     python3 complex_amp_rays.py compare R DIR_A K_A J_A DIR_B K_B J_B  two sectors' shared arc points -> data/complex_amp_rays_compare_*.csv
+    python3 complex_amp_rays.py cover R K DIR                    what the sectors reached against the forecast -> data/complex_amp_rays_cover_R<R>_K<K>.csv
     python3 complex_amp_rays.py join R K DIR [--mutate=swap]    the junctions, sup |S_1|, sup |G|, the Cauchy coefficients -> data/complex_amp_rays*.csv; exit 1 on a miss
 --mutate=swap exchanges F_3 and F_-3 at the end of sector 0, --mutate=xshift moves its end point by 1e-3 R: join must fail on each.
 """
@@ -230,6 +231,40 @@ def compare(R, dA, KA, jA, dB, KB, jB):
     return dFs.max(), dSs.max()
 
 
+def cover(R, K, d):
+    """what the sectors reached, against the forecast S_1 = e^{kbar x} G_22(x) (G's 22-term Taylor sum, converged to the last-term
+    size 0.03 at |x| = 12): per record |S_1|, the forecast, the ratio, the fit spread and rho; per sector the reach"""
+    c = lambda z: complex(*z)
+    g = F.gco(C.sigma_series()[:23], F.KBAR)
+    rows = []
+    for j in range(K):
+        for q in read_records(os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")):
+            x, S = c(q["x"]), c(q["S"])
+            fore = np.exp(F.KBAR * x) * np.polyval(g[::-1], x)
+            rows.append((j, q["stage"], x, S, fore, q["spread"] / abs(S), q["rho"]))
+    path = CSV.replace(".csv", f"_cover_R{R:g}_K{K}.csv")
+    with open(path, "w") as f:
+        f.write("sector,stage,x_re,x_im,abs_S,abs_forecast,ratio,fit_spread_rel,rho\n")
+        for j, st, x, S, fo, sp, rho in rows:
+            f.write(f"{j},{st.split(' ')[0]},{x.real},{x.imag},{abs(S)},{abs(fo)},{abs(S) / abs(fo)},{sp},{rho}\n")
+    for j in range(K):
+        r = [t for t in rows if t[0] == j]
+        arcs = [t for t in r if t[1].startswith("arc")]
+        far = [t for t in r if abs(t[2]) > 9.99 * R / 12]
+        print(f"sector {j}: {len(r)} records, {len(arcs)} on the arc, last x {r[-1][2]:.3f} (|x| {abs(r[-1][2]):.2f}, arg {np.angle(r[-1][2]):.3f}), "
+              f"max rho {max(t[6] for t in r):.1e}")
+    for name, sel in (("|x| 1 to 5", lambda x: abs(x) <= 5), ("|x| 5 to 9", lambda x: 5 < abs(x) <= 9), ("|x| above 9", lambda x: abs(x) > 9)):
+        for label, cond in (("fit spread < 30%", lambda t: t[5] < 0.3), ("fit spread >= 30%", lambda t: t[5] >= 0.3)):
+            r = [t for t in rows if sel(t[2]) and cond(t)]
+            if r:
+                ra = np.array([abs(t[3]) / abs(t[4]) for t in r])
+                print(f"{name}, {label}: {len(r)} records, |S_1|/forecast median {np.median(ra):.3f}, from {ra.min():.3f} to {ra.max():.3f}")
+    Gm = [(abs(t[3] * np.exp(-F.KBAR * t[2])), t) for t in rows if t[5] < 0.3]
+    gm, t = max(Gm, key=lambda z: z[0])
+    sm = max(rows, key=lambda t: abs(t[3]))
+    print(f"sup |S_1| over the reached points {abs(sm[3]):.4g} at x = {sm[2]:.3f}; sup |G| over those with fit spread < 30% {gm:.3f} at x = {t[2]:.3f}")
+
+
 def build(recs):
     """(ends, starts, grid, ns) of the sectors' records; exits on an unfinished sector"""
     ends, starts, grid, ns = [], [], [], []
@@ -308,7 +343,9 @@ def join(R, K, d, mutate=""):
 if __name__ == "__main__":
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in sys.argv[1:] if a.startswith("--"))}
-    if pos[0] == "compare":
+    if pos[0] == "cover":
+        cover(float(pos[1]), int(pos[2]), pos[3])
+    elif pos[0] == "compare":
         compare(float(pos[1]), pos[2], int(pos[3]), int(pos[4]), pos[5], int(pos[6]), int(pos[7]))
     elif pos[0] == "sens":
         sens(float(pos[1]), int(pos[2]), pos[3], int(opt.get("every", 8)))
