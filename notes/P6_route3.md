@@ -2701,6 +2701,106 @@ say an induction in absolute values cannot produce f_ν. It cannot for the R, Δ
 to 1.001 of |x_{ν,0}|. (2) 10.13's third failure (peaks fall 0.054 per step, above 0.0373) does not block the plain
 route: the peaks enter only through H1. The forecast of this section is scored in `forecast.md`.
 
+### 10.15 The plain majorant for every order: a super-solution and the late level (#361)
+
+Script `solver/proof/route3_super.py` (python-flint arb, 200 bits; float64 where a mode says so), on 10.14's `MajA` and
+the dump of K = 17, J = 300. Written 2026-12-22 for issue #361. Status words as in AGENTS.md. Logs go to folder
+`I361-sprite/super/` of the raw-data repository. r_max² = 0.0373, N₀ = 99, L0 = 25, t_l = |T¹_l|, u_ν(l) = x_{ν,l}/T¹_l.
+
+**Verdict.** Neither step closes. Conjecture C is not proved, and nothing here proves a bound for every ν.
+
+- **Referee** (10.15.1). Lemma P holds on the dump to 8×10⁻⁷⁴, the dump's g and s are the recursions of 10.10.1 to
+  10⁻⁷³, and the majorant dominates |x_{ν,l}| for l < 25, ν ≤ 17, by at least 1.0755. Two sentences of 10.14 are
+  narrower than written: the L0-independence and the H1 slack (10.15.3).
+- **Step 1, ν > 99: a finite range, not the tail.** The arb table from x₁ alone is ≤ 0.0092270 per step for ν = 21 to
+  2001 (*certified*, conditional on H1). The template of 10.15.2 (q = 1/50, N = 99, w = (99/ν)²) closes for every odd ν
+  in (99, 5101] (*certified*, finite range, conditional on H1 with the level template(L0)): worst X_ν(0)/template 0.4707
+  at ν = 101, 2.1×10⁻⁶ at ν = 5101. q = 0.0095 closes to ν = 501 (w = 1). **The tail ν > 5101 is not proved** (10.15.2).
+- **Step 2, H1 above ν = 17: not proved.** The plain recursion has no minimal solution, so no late bound comes from it
+  (*proved*, 10.15.3), and the majorant's own late level grows with L0. What would suffice is a crude bound of the true
+  |u_ν(L0)| of size 2.5^ν at L0 = 100 (Ymax = 7×10⁴⁰ at ν = 99, an extrapolation puts the late value near 0.0925^ν = 10⁻¹⁰²). Nothing gives it.
+- **Left of Conjecture C** (10.15.4): the model of 10.10.4, H1, the tail, a lower bound on |f_ν|, θ_ν → θ_∞.
+
+#### 10.15.1 Referee: Lemmas P and M from 10.10.4
+
+By hand from 10.10.4: the top-degree tables x_m, s_m and lapses g^(k), e^(k) of 10.10.1 give, for harmonic ν, a^ν_l
+x_{ν,l} − x_{ν,l+1} = b_l = c_lSs_l + Sd_{l+1}, Ss and Sd the lapse sums over k = 2, …, ν − 1 of the tables x_{ν−k},
+s_{ν−k}. The E factors enter only R = x_ν + Σ E x_m, so x_{l+1}/T_{l+1} − x_l/T_l = −b_l/T_{l+1} has none (Lemma P).
+Lemma M is the triangle inequality at every sum, with X_m ≥ |x_m| below, H1 at one index.
+
+| hypothesis of the arb run | covered by | what I checked |
+|---|---|---|
+| X₁ = t_l, Ŝ₁ = \|2l+1+iω\|t_l | x₁ = d₀T¹, \|d₀\| = 1 | exact |
+| the recursion has no E term | 10.9.1 | dump, ν = 3 to 17, l < 120: 8.3×10⁻⁷⁴ (`--referee`; sign flipped: 2.0, exit 1) |
+| g, s are the recursions of 10.10.1 | `true_tables` | dump g 1.3×10⁻⁷³, s 5.3×10⁻⁷⁴ |
+| the lower orders enter at l ≤ L0 − 1 only | β(j), j < L0, reads X(j+1−i), Ŝ(j−i), g_i (i ≤ j+1) | read in `Maj.beta` |
+| X ≥ \|x\| for l < 25 | Lemma M, H1 per order | ratio 1.0755 (ν = 3) to 1.80 (17); channel k = 2 dropped: 0, exit 1 |
+
+#### 10.15.2 Step 1: the template and its tail
+
+Template: X_m(l) ≤ x_{N₀}q^{(m−N₀)/2}(N₀/m)^p u_l m^{2l} for m > N₀, u_l the sup over ν = 61 to 99 of X_m(l)/(x_m
+m^{2l}) times 1.02, late level X_b t_{L0} := template(L0). Order ν is built from the exact table and the templates below
+it, and `--template` checks every l < L0.
+
+| run | worst X_ν(0)/template | at ν | worst shape ratio | result |
+|---|---|---|---|---|
+| q = 1/50, p = 2, ν ≤ 5101 | 0.4707 | 101 | 0.4721 | closes |
+| q = 1/50, p = 0 (w = 1), ν ≤ 1001 | 0.4523 | 101 | 0.4536 | closes |
+| q = 0.0095, p = 0, ν ≤ 501 | 0.9521 | 101 | 0.9549 | closes |
+| q = 0.009, p = 2 (below the rate 0.00923) | 1.046 | 101 | 1.049 | fails, exit 1 |
+| table scaled to 0.04 per step, q = 1/50 | 2.04 | 101 | 2.05 | fails, exit 1 |
+
+**Counting** (*proved*). Every monomial of β_ν(l) has total order ν and at most 2l + 3 ≤ 51 factors X (ĝ_i has at most
+2i, Ŝ(l) at most 2l + 1, by induction on the two recursions). So for ν > 51N₀ = 5049 every monomial has a factor of
+order > N₀, and the run to 5101 covers every ν that has an all-exact monomial. *Numerical evidence*
+(`--linshare 99 501 1/50 2 1.02`): at ν = 501 the monomials with no tail factor give 1.6×10⁻⁷¹ of the template, with
+exactly one 2.2×10⁻⁴, with two or more 4.0×10⁻¹⁹. Each tail factor carries C = x_{N₀}q^{−N₀/2} = 2.4×10⁻¹⁶
+(`--tailconst`); Q = 1/1000 exits 1. So the closure is a linear statement.
+
+**The first inequality I cannot prove** is Lemma Z: for ν > 5101 and l < L0, β^T_ν(l) ≤ |a^ν_l|T_ν(l) − T_ν(l+1), with
+kernels uniform in ν. Its size is not the problem: X_ν(0)/template falls like ν⁻². A pigeonhole bound (one factor of
+order ≥ ν/n) costs ‖h‖₁^{n−1}, with ‖h‖₁ = Σ_{m≤N₀}X_m(0)q^{−m/2} = 13.1, so 7.4×10⁵⁵ against a margin of 4.7×10⁵ at ν =
+5101. What is needed is the linear count: one tail factor and the exact table, summed at ε* = q^{−1/2}, with
+|c_l||2l+1+imω|/|a^ν_l| bounded uniformly in m ≤ ν. That bound loses a factor ν where the Ŝ factor has a small order, as
+in the channel k = ν − 1 (by inspection)..
+
+#### 10.15.3 Step 2: H1
+
+- **No minimal solution** (*proved*). T^ν and T¹ grow alike: |T^ν_l|/t_l = 1/|ρ_l| → a positive limit (B2). The
+  solutions of x_{l+1} = a_lx_l − b_l are x^p + cT^ν, all of one size at large l. The tuning picks c by R/T^ν → 0
+  (10.9.3 step 3), which uses E_k, i.e. the lower f_m. The plain recursion cannot bound x_{ν,L0}, and Σ|b_j|/t_{j+1} ~ Σ
+  1/j diverges.
+- **The majorant's late level is not bounded in L0** (`--l0drift 99 25 40 60 90 150`): X_b of order 3 is 0.277, 0.397,
+  0.565, 0.819, 1.331 and of order 5 0.035, 0.057, 0.111, 0.230, 0.600. X_ν(0) drifts up, 9.2232×10⁻³ to 9.2406×10⁻³ at
+  ν = 3 and 1.917×10⁻¹⁰⁰ to 2.015×10⁻¹⁰⁰ at ν = 99; the per-step maximum goes 0.0092270 to 0.0092362. This contradicts
+  "X_ν(0) unchanged to 5 digits for L0 = 25 to 90" of 10.14.3 for the run from x₁ (it holds for one step from the
+  tables).
+- **The slack of 10.14 is measured past the peak.** The true |u_ν| peaks at l* = 3, 4, 5, 6, 7, 8, 8, 9 for ν = 3 to 17
+  (`--peak`), about ν/2 + 1.5. At L0 = 25 that is past the peak for ν ≤ 17 only, and for ν ≳ 47 it is before it. What
+  carries over is the sensitivity: Ymax, the level that moves X_ν(0) by 1%, over X_b is 10 (ν = 3), 7×10⁸ (9), 2×10¹⁵
+  (17), 10²³ (41), 10²⁵ (99) at L0 = 25 (`--h1scan`). At L0 = 100, Ymax = 7×10⁴⁰ at ν = 99, so |u_ν(100)| ≤ 2.5^ν would
+  suffice; the true values for ν ≤ 17 are ≤ 1.1×10⁻² of Ymax.
+- **First inequality that fails: the explicit O-constants of (A).** The late value u_ν(l) = Σ_{m′}G_{ν−m′}θ_{m′}(l) (I1
+  of 10.14.1), and |u_ν(l)| needs Σ_{j≥l}|ΔR^{(m′)}_j|. Those need the near end and de-mixing after Lemma S, whose
+  constants (10.10.4, last paragraph) are not explicit, and 10.12's head bound H_X grows ×50 per step.
+
+#### 10.15.4 What it would prove, and what is left
+
+If H1 held for every ν and Lemma Z held, then |f_ν| ≤ ½X_ν(0) ≤ C·0.00923^{(ν−1)/2}, a rate 0.0961 per unit of ν against
+r_max = 0.1932. That is the upper half of Conjecture C (10.12.6), for the model of 10.10.4 only: first tuned order, no ψ
+term, real ω (the physical value as a ball). (★) also needs a lower bound on |f_ν| and θ_ν → θ_∞ (10.13.1 compares with
+the true r_t^ν). Conjecture C is not proved.
+
+#### 10.15.5 Run, not covered, discrepancies
+
+Run from `solver/proof` (`nice -n 10`): `--referee F17`, `--table 2001`, `--template 99 5101 1/50 2 1.02`,
+`--linshare 99 501 1/50 2 1.02`, `--tailconst 99 1/50`, `--l0drift 99 25 40 60 90 150`, `--peak F17`,
+`--h1scan F17 99 25 50 100`. Controls, each exit 1: `flip_b`, `drop_k2` (referee), `q_low` and `grow` (template), `grow`
+and `level_big` (table), `level_big` (h1scan), Q = 1/1000 (linshare). A w = 1 control does not exist: p = 0 closes. Not
+covered: Lemma Z, H1 for ν > 17, a second implementation (the float `Maj` and arb agree to 7 digits, same recursion), ω
+off the physical value. Discrepancies: 10.14.3's L0 row and its H1 slack, above; float64 `Maj` underflows at ν ≈ 285 and
+overflows at L0 = 250.
+
 ## 11. The head j < 2ν (#1015)
 
 Script `solver/proof/route3_head.py`, on `route3_cancel.py`'s exact recursion (`dr_builder`) and §10's lemmas. The
