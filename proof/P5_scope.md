@@ -1015,3 +1015,84 @@ supported (the contour moves the root, not r₁). |S₁| on the ray at |x| = 11.
 to 1.15 where it was read); not separated into M = 3's truncation and the forecast. Left: the third path (singularities
 of the lateral sum on both sides of r₁), the ray to 12 and the 32 arc points of sector 14 (K = 16), and the other 13
 sectors. A proof needs the contour to be certified free of singularities: nothing here does that.
+
+### 7.11 Singularities of the lateral sums and a contour past the third stall (#363, 2026-12-22)
+
+*Numerical evidence* only, at M = 3 and ω∞. Code `solver/inner_stokes/complex_amp_sing.py`, numbers in
+`solver/inner_stokes/data/complex_amp_sing_*.csv`, raw records in `I363-contour-sprite/` of the raw-data repository. ξ
+is the integration variable, r₁ = 0.2 the matching radius, angles are in radians and clearances in units of r₁.
+
+**Verdict: the third stall is one pole of the lower sum reaching the arc at arg x = −2.103. It is not a pinch, and the
+tuned family shows no sign of a branch point there. A contour with a bulge has the same root and passes it, and the
+family runs on from the stall record to arg x = −1.67 at |x| = 12 (45 points, ρ ≤ 3×10⁻¹⁰, 1 halving, two outer
+radii). For arg x in [−2.3, −1.9] a contour with clearance ≥ 0.02 exists at each row below. No pinch was seen. The ray
+at −π/4 reaches |x| = 12.**
+
+- **The singularity.** From ξ²D′ ∼ cS, ξ²S′ ∼ cξD′ + cED, ξc′ = cE the leading balance of a movable singularity is D ∼
+  t^(−1/2), S ∼ t^(−1), c ∼ t^(−1/2) (t = ξ − ξ_p): a square-root branch point of D and a simple pole of Q = Σ_k D_k
+  D_(−k). At 11 of them (3 records) the log-slopes are D −0.4975 to −0.5015, S −1.0005 to −0.9994, c −0.4911 to
+  −0.5063, Q −1.0031 to −0.9965 (`_poles.csv`). Newton on 1/Q finds the position. The planted y′ = y³ + a y is found
+  to 1×10⁻¹⁴ from three starts.
+- **The poles.** The upper sum has none near its contour (arcs 0.65 to 1.3 r₁ agree at every record sampled). The
+  lower sum has a string of them at 0.9 to 1.5 r₁ (at arg x = −2.487: 0.947 e^(0.0003i), 1.115 e^(−0.063i), 1.271
+  e^(−0.18i), 1.473 e^(−0.30i)) that drifts in and crosses the real axis. The arc radii that give one value at r₁
+  (`_sheets.csv`) are [0.55, 1.3] to arg x = −2.49, then [0.55, 0.95] and [0.975, 1.3] at −2.467, and [0.6, 0.925],
+  [0.95, 0.975], [1.0, 1.3] at −2.103.
+- **Each contour.** The straight one (arc at 0.7 r₁, out the real axis) does not pass −2.4864 (10 failed steps, then
+  the time cap): the pole at 0.947 r₁ is 3×10⁻⁴ off the leg and crosses it. A leg at angle −0.1 gives the same root to
+  1×10⁻¹¹ and runs to −2.1842 (22 points, ρ ≤ 7×10⁻⁹), where a pole (0.9875 e^(−0.099i), 5×10⁻⁴ from the leg) crosses
+  it; the pole finder missed that one, a scan along the contour found it. The sector run's arc at r₁ has the leg's
+  root from −2.467 to −2.184 (5 records, to 2×10⁻¹¹) and another at −2.135 (Newton step 3.2); legs at ≤ −0.15 keep it.
+- **The stall.** At the last sector record the arc at r₁ passes 2×10⁻⁴ from a pole, 0.9999 e^(−0.118i). Its neighbors
+  on that sheet are 0.9764 e^(−0.004i) and 0.9321 e^(−0.035i) inside, 1.073 e^(−0.39i) and 1.225 e^(−0.16i) outside.
+  The contour *ray, arc at 0.7 r₁ to angle −0.25, out to 1.08 r₁, arc to −0.06, in to r₁, arc to 0* has the root of
+  the f = 1 arc there (Newton step 4.8×10⁻⁹; with the outer arc at 1.15 it does not: a pole lies in 1.10 to 1.15). Its
+  clearance is 0.0236 (to 0.9764 e^(−0.004i)), and 0.058 from the pole of the stall.
+- **Past the stall.** Tuning from the stall record: 35 points on that contour to arg x = −1.7593, where a pole at 1.06
+  r₁ e^(−0.22i) reaches the outer arc (0.005); the outer arc at 1.13 or 1.20 gives the same root there (1.05 or less
+  does not), and 10 points with it go on to −1.675. Median 33 s a point, predictor error ≤ 5×10⁻⁵. The table gives the
+  contour (angle of leg 1, outer radius, angle of leg 2) and whether moving any piece by 0.02 to 0.03 (the arc at 0.7
+  r₁, the legs, the outer arc, the end arc) changes the root (bar 1×10⁻⁷; a pole inside the move changes it by O(1)).
+
+| arg x | contour | pieces whose move changes the root | moved by (clearance ≥) |
+|---|---|---|---|
+| −2.301 | −0.1, 1.04, −0.034 | none | ≥ 0.03 |
+| −2.252 | −0.16, 1.04, −0.034 | none | ≥ 0.02 |
+| −2.197 | −0.2, 1.04, −0.034 | none | ≥ 0.03 |
+| −2.148 | −0.25, 1.04, −0.06 | none | ≥ 0.02 |
+| −2.103 | −0.25, 1.08, −0.06 | none | ≥ 0.02 |
+| −2.056 | −0.25, 1.08, −0.06 | none | ≥ 0.02 |
+| −2.006 | −0.25, 1.08, −0.06 | none | ≥ 0.02 |
+| −1.956 | −0.25, 1.08, −0.06 | none | ≥ 0.02 |
+| −1.906 | −0.25, 1.08, −0.06 | none | ≥ 0.02 |
+
+- **Ray at −π/4.** `complex_amp_jac.py walk 0 … --arcfrac=0.8 --xend=12` from 11.90 reaches |x| = 12.000: \|S₁\| =
+  7.17×10⁵ (fit spread 0.088 of it; 0.78 of the 22-term forecast 9.2×10⁵), ρ = 2×10⁻¹². Arcs 0.6 to 0.9 r₁ agree
+  there, so 0.75 is ≥ 0.15 from the arcs that change the value.
+- **Cost of the circle.** A moved contour is needed on the lower-sum arc from −2.49 to at least −1.67 (K = 16 sectors
+  9, 10, 11) and on the ray at −π/4 past 10.7 (sector 14). It is not needed on the arc 0 to 0.44, the negative real
+  axis or the ±i rays (arcs 0.65 to 1.3 r₁ agree; those stalls are the Jacobian's, 7.9.3). The arcs −1.67 to −0.79 and
+  0.47 to π (9 sectors) were not mapped: 4 to 13 of 16 sectors. A point on the moved contour took 33 s (with the scan
+  along it, 4 processes busy) against 13.5 s on a plain arc (7.9.2), so a moved sector is about 45 min and a plain one
+  25 to 35: 2.3 to 2.8 hours on 4 processes, against 2 hours plain. The contour was chosen by hand per row, as the
+  finder misses a pole when a scan line passes it between samples.
+- **Not done.** `ploop` (no pinch), an automatic choice of contour, S₁ here (7.9.4), the upper half circle, M = 5.
+
+```
+python3 complex_amp_sing.py planted      # in solver/inner_stokes/, RAW = the raw-data clone; 1 s, exit 0; --mutate=exp: exit 1
+python3 complex_amp_sing.py map RAW/I363-stall-sprite/walk_arc08_path2b.jsonl 5 -1 --fa=0.7   # 25 s, exit 0; --mutate=expo: 1
+python3 complex_amp_sing.py shift RAW/I363-r12-sprite/R12K4/sector_R12_K4_2.jsonl OUT.csv t 0.02 156   # 1 min, exit 0
+python3 complex_amp_sing.py walkc RAW/I363-r12-sprite/R12K4/sector_R12_K4_2.jsonl 156 OUT.jsonl -1.85 --spec=-0.25,1.08,-0.06   # 13 min
+```
+
+| check | result | control, exit 1 |
+|---|---|---|
+| planted pole | found to 1×10⁻¹⁴, exit 0 | `--mutate=exp` (Q ∼ t⁻² assumed) |
+| exponents (`map`) | 4 of 4 within 0.05, exit 0 | `--mutate=expo` (D ∼ t^(−1/3) expected) |
+| same root, two contours (`compare`) | 6×10⁻¹² at −2.486; 1×10⁻¹¹, 2×10⁻¹¹ at −2.372, −2.272; exit 0 | `--mutate=cross`: leg across the pole, roots differ by 6 |
+| moved-contour clearance (`shift`) | 9 rows, exit 0 | outer arc through the pole of the stall (`--spec=-0.25,1.0,-0.06`) |
+| 7.10's `check` and `arcs`, rerun | exit 0, exit 0 | its own mutations, not rerun |
+
+Forecast (`forecast.md`): exponents 85 % (yes); poles on both sides of r₁ at −2.10 70 % (yes); clearance ≥ 0.03 at
+every row 50 % (no: 0.02 to 0.03); a pinch 30 % (none); the planted pole to 10⁻⁸ 60 % (10⁻¹⁴); the ray in 30 to 60 min
+(about 35); 6 to 10 sectors moved (4 to 13).
