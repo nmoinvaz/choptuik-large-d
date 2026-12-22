@@ -156,7 +156,7 @@ def main():
                 if 0 < j < N // 2:
                     S[N - j] = np.conj(Smu[j])
             row, ck = row_of(R, M, S, spread, None, N)
-            row["kind"] = ("left entry, " if left else "right entry, ") + ("full circle" if full else "upper half + mirror") + f", N {N}"
+            row["kind"] = ("left entry; " if left else "right entry; ") + ("full circle" if full else "upper half + mirror") + f"; N {N}"
             row["outlier_fits_replaced"] = nbad
             row["fit_spread_median"] = spread
             # closure: the half-circle continuation is single-valued if, at the two real points, the real-analytic partner

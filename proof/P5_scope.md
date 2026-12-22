@@ -521,5 +521,212 @@ Two in this section itself:
   check_numbers 3190 of 3190. No raw output: every number here is reproduced by `order3_borel.py` in minutes.
   Milestone done; handed back.
 
+## 7. Does S₁ exist on a circle of complex amplitude? (#363, option 1 of D_entire.md §4 item 2)
+
+Written 2026-12-22 by Claude (Anthropic) under Nathan Moinvaziri's direction; not reviewed. *Numerical evidence* only:
+no certificate, no proof. M = 3 and 5 are Galerkin truncations of the inner problem; the stored σ_k are for all
+harmonics.
+
+### 7.0 Verdict
+
+**S₁ exists, is single-valued and is a holomorphic function of x = A² on |x| ≤ 5. It is not shown at |x| ≥ 10, and the
+Cauchy route needs |x| ≥ 15. Nothing was seen that closes the route, and the computation does not reach where it is
+needed.**
+
+- **Closes: R = 2 and R = 5, full loops of 128 grid points** (132 and 139 records, none failed). After the loop S₁
+  returns to its start value to 4×10⁻¹⁰ (R = 2) and 5×10⁻¹⁰ (R = 5), and the tuned F_{±3} to 4×10⁻¹² and 7×10⁻¹⁴
+  (relative). The winding number of S₁ about 0 is 0 on both, as it must be with its first zero at x₀ = 7.397. At M = 3,
+  sup\|S₁\| = 6.286 (R = 2) and 127.3 (R = 5), against 6.290 and 129.6 forecast from the 22 stored σ_k (7.3), at the arc
+  where the forecast put it (arg x = −0.74 and −0.83 rad against −0.72 and −0.82).
+- **The Cauchy coefficients on the circle are the stored σ_k up to M = 3's truncation.** The 128-point discrete Cauchy
+  integral of S₁ gives σ₀…σ₃ to 3×10⁻⁶, 2×10⁻⁶, 2×10⁻⁵ and 5×10⁻⁵ (R = 2), and its deviations from σ_k at k ≥ 5 are the
+  same on R = 2 and R = 5 to two digits (7.4): they are the truncation, not noise.
+- **Where it stops: the tuning, in double precision, at \|x\| ≈ 8 to 10.** The tuned F₃ is a root of S₃ = 0 whose
+  leverage on S₁ is κ = \|d ln S₁/d ln F₃\| = 9×10³ at x = 3.8, 3×10⁴ at x = 5 and 1×10⁶ at x = 7.6 to 10.6 on the real
+  axis (7.5). A Newton solve then has to start within about 10⁻⁶ of the root; the largest step in x it tolerates falls
+  from 0.25 at R = 5 to about 0.1 at x ≈ 10, and a step that moves F₃ by more than 3×10⁻³ from its extrapolation has
+  landed on another root (seen twice, 7.5). R = 10 was not closed. No pole of the inner solution, no fold of the tuning
+  and no branch point appeared on any path that was followed. That is no evidence for the route past R = 5 either.
+- **Is the bound small enough?** Only a circle with R > x₀ gives a tail bound, and for the G form the allowed sup\|G\|
+  is tiny at R = 10 and ample at R = 15 (7.3). K = 22 at R = 10 allows sup\|G\| ≤ 0.70 for the budget of D_entire.md §3
+  at radius 0.01, and the 22-term series says 8.9. At R = 15 it allows 1.5×10⁴ (K = 22) or 13 (K = 12), the 22-term
+  series says 73 (unconverged). So the route has numerical margin at R ≥ 15 with K = 22, and none at R = 10. That circle
+  was not reached.
+- **What a proof would need.** See 7.6. The first thing is the circle at R = 15, with the tuning carried in
+  double-double or better (κρ ≲ 10⁻³ with κ ≈ 10⁸ needs ρ ≲ 10⁻¹¹, below the double-precision lateral floor).
+
+### 7.1 What was run
+
+`solver/inner_stokes/complex_amp.py` solves the inner problem of `inner_np.py` at complex A, holomorphically: F = A sin
+θ + Σ F_ν e^{iνθ} with F_{±1} = ±A/(2i) and every F_ν, F_{−ν} (|ν| ≥ 3) an independent unknown. No conjugate or absolute
+value enters. Three places in `inner_np.py` had one: the lower lateral sum (conj of the upper one at real F, here
+integrated on its own ray, arg ξ = −3π/8, from its own series data), ⟨F²⟩ (Σ|F_μ|² there, Σ F_μ F_{−μ} here) and the
+real part of the de-mixing phase Π. Tuning is S_ν = 0 for ν = ±3, …, ±M. M = 3 has unknowns F_{±3} (one 2 × 2 complex
+Newton, full Jacobian); M = 5 adds F_{±5}, solved inside every level-3 evaluation. All runs are at ω = ω∞ (the node of
+the stored σ_k), ξ₁ = 0.2 (pushed out to 0.35 where Re x is large, since the jump is ~ ξ₁^{Re x} e^{−1/(2ξ₁²)} S).
+
+Two facts the task did not have, both found on the way:
+
+1. **r₁ at a finite ξ₁ is not S₁/S₁⁽¹⁾.** At ξ₁ = 0.2 the jump is S₁ times the fast mode's own ξ₁-series, and the
+   amplitude series normalizes by Γ(a + j − ⟨F²⟩/2)Γ(b + j − ⟨F²⟩/2) (`amp_flint.py`, late orders), which r₁ does not.
+   Divided by its linear part, r₁ is 1.27 times Σσ_k x^k at x = 1 and 3.9 + 1.7i times it at x = 4.7 + 1.7i. The zero
+   set is the same, the values are not. So S₁ is read from the late orders of the formal series of each tuned point
+   (`complex_amp_late.py`, J = 1500 coefficients, fits of R_j = S(1 + a₁/j + …) + j^{−2iω}(b₀ + b₁/j + …); the median
+   over six fits, its spread is the quoted ± and is a fit-choice spread, not a bound). Check 3 below shows it reproduces
+   the stored series.
+2. **S₁(x̄) is not conj S₁(x).** The σ_k are complex, so the real axis carries complex values. The real-analytic partner
+   is the harmonic −1: S₋₁(x) = conj S₁(x̄). The half circle |x| = R, 0 ≤ arg x ≤ π gives the lower half through that
+   relation, and a loop closes if and only if the two real points satisfy S₁ = conj S₋₁ and F₋₃/A = conj(F₃/A).
+
+### 7.2 Checks, with the mutation that must fail each
+
+`python3 complex_amp.py --M=3 check` (exit 0, about 2 min), reruns with `--mutate=NAME` (each exit 1):
+
+| check | result | bar | mutation, and what it gives |
+|---|---|---|---|
+| 1 real A = `nested.py` (r₁, F₃, F₋₃ = conj F₃ at A = 2, ω∞) | 9.3×10⁻¹¹ | 10⁻⁹ | `norm` (drops ξ^{−2⟨F²⟩}): 1.0, FAIL |
+| 2 Cauchy–Riemann at x = 1.6 + 0.9i (central quotients along real and imaginary x, h = 0.01) | 6.3×10⁻⁵ | 10⁻³ | `conj` (y⁻ = conj y⁺₋μ): 0.82, FAIL; `abs` (⟨F²⟩ = Σ\|F_μ\|²): 1.7, FAIL |
+| 3 S₁ (late-order read) against Σσ_k x^k at x = 1, i, −1, e^{iπ/3} | 4.2×10⁻⁵ | 10⁻³ | `hshift` (h = 0.9⟨F²⟩/2 in the late-order normalization): 0.52, FAIL; `conj`: 26, FAIL |
+
+`conj` passes check 1 (it is exact at real F) and fails 2 and 3, as it must. `norm` passes 2 and 3: a factor in the
+normalization stays holomorphic and does not move the zeros. The 4.2×10⁻⁵ of check 3 is M = 3's truncation plus the fit
+spread; the M = 3 truncation is read off the circles in 7.4.
+
+### 7.3 The forecast, and what the circles allow
+
+Committed before any complex-amplitude solve (commit 906bc820, `complex_amp_forecast.py`,
+`data/complex_amp_forecast.csv`): sup\|S₁\| on \|x\| = R from the 22 stored σ_k (σ₀…σ₂₂ at ω∞, `scan45J1250`, the file
+`entire_cert.py` reads for K = 22), and the same for G = e^{−κ̄x}S₁, κ̄ = 0.893 + 0.550i (D_entire.md §2).
+
+| R | forecast sup\|S₁\| (22-term sum; with the ratio law past k = 22) | at arg x | measured (M = 3, late order) | at arg x | sup\|G\| forecast | allowed sup\|G\|, K = 12, 22 (ε = 2.6×10⁻³) |
+|---|---|---|---|---|---|---|
+| 2 | 6.290 (6.290) | −0.716 | 6.2856 | −0.736 | 1.32 | no tail (R < x₀) |
+| 5 | 129.6 (129.6) | −0.817 | 127.34 | −0.834 | 2.26 | no tail (R < x₀) |
+| 10 | 6.3×10⁴ (6.4×10⁴) | −0.79 | not reached | | 8.9 | 0.034, 0.70 |
+| 15 | 4.4×10⁷ (9.1×10⁷), not converged | −0.77 | not reached | | 73, not converged | 13, 1.5×10⁴ |
+| 20 | 1.2×10¹⁰ (2.4×10¹¹), not converged | −0.76 | not reached | | 7×10³, not converged | 680, 1.4×10⁷ |
+
+The measured/forecast ratios are 0.9993 (R = 2) and 0.983 (R = 5): M = 3's truncation at \|x\| = 5 is 1.7 % (7.4). The
+forecast's G column at R ≥ 10 is a sum of 22 terms that has not converged at R ≥ 15; its ratio-law extension blows up
+(10¹⁰ at R = 15) because the extended σ_k enter G with e^{−κ̄x} and cancel badly, so it is not used. "Allowed" is
+M(x₀/R)^{K+1}/(1 − x₀/R) ≤ 2.6×10⁻³ (a box of radius 0.01 in D_entire.md §3; ten times less for radius 10⁻³) solved for
+M. So the circle must have R ≥ 13 or so for K = 22 and R ≥ 20 for K = 12, and its sup\|G\| must lie below the allowed
+value.
+
+### 7.4 The two circles that closed
+
+`data/complex_amp_circles.csv` (written by `complex_amp_circles.py`), M = 3, ω∞. Each ± below is a fit-choice spread of
+the late-order read (median over six fits), not a bound.
+
+| | R = 2 | R = 5 |
+|---|---|---|
+| records (128 on the grid, the rest halved steps) | 132 | 139 |
+| S₁(2π) against S₁(0), relative | 3.7×10⁻¹⁰ | 5.3×10⁻¹⁰ |
+| S₁ = conj S₋₁ at x = R and at x = −R, relative | 5×10⁻¹³, 9×10⁻¹² | 1×10⁻¹¹, 3×10⁻⁴ (fit spread 3×10⁻²) |
+| F₋₃/A = conj(F₃/A) at x = R and at x = −R, relative | 4×10⁻¹⁵, 1×10⁻¹¹ | 1×10⁻¹⁵, 2×10⁻⁶ |
+| S₁(x̄) against conj S₋₁(x), the two independent halves, worst of 63 | 2.9×10⁻³ | 2.5×10⁻² |
+| sup\|S₁\| on 128 points / on every other one / trigonometric interpolation ×8 | 6.2856 / 6.2828 / 6.2881 | 127.34 / 127.26 / 127.56 |
+| median fit spread of S₁ / fits replaced by their neighbours' mean | 5×10⁻⁴ / 2 | 3×10⁻² / 34 |
+| aliasing of the 12th Cauchy coefficient, N = 64 against 128 | 2.6×10⁻¹⁰ | 8×10⁻¹³ |
+
+The S₁ closure is the continuation's own: both ends are tuned solves and the 128 steps between them go once around. The
+two end-point relations (S₁ = conj S₋₁, F₋₃/A = conj(F₃/A)) are the real-analytic symmetry at the two real points; they
+hold for a solution that is single-valued on the loop, and they are not implied by the closure at x = R alone.
+
+**Cauchy coefficients against the stored σ_k** (relative \|c_k − σ_k\|/\|σ_k\|, c_k the 128-point discrete Cauchy
+integral of S₁):
+
+| k | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R = 2 | 2.5e-6 | 2.2e-6 | 1.7e-5 | 4.6e-5 | 9.9e-4 | 4.5e-3 | 1.1e-2 | 2.2e-2 | 3.6e-2 | 5.3e-2 | 7.4e-2 | 9.0e-2 | 0.10 |
+| R = 5 | 1.2e-2 | 2.6e-3 | 1.1e-3 | 5.6e-4 | 4.9e-4 | 4.7e-3 | 1.2e-2 | 2.2e-2 | 3.6e-2 | 5.4e-2 | 7.5e-2 | 0.10 | 0.13 |
+
+For k ≥ 5 the two circles, 2.5 times apart in R and with fit spreads 60 times apart, give the same deviation to two
+digits. A measurement noise would scale like R^{−k}; this does not. It is the model: M = 3 has a different S₁ from the
+full one, from x⁴ on. At R = 5 the first five entries are limited by the fit spread (3 % of \|S₁\|), not by the model.
+
+**M-dependence at \|x\| = 1** (a direct run, `complex_amp_late.py` on tuned M = 3 and M = 5 solves;
+`complex_amp.py --M=5 check5` was not completed, see 7.7). S₁ against Σσ_k x^k at x = 1 and x = i, relative: M = 3:
+3.4×10⁻⁵ and 2.8×10⁻⁵; M = 5: 3.8×10⁻⁶ and 4.8×10⁻⁶. \|S₁(M = 3) − S₁(M = 5)\|/\|S₁(M = 5)\| = 3.1×10⁻⁵ and 3.2×10⁻⁵. M
+= 3 leaves out F_ν for \|ν\| ≥ 5 and the projections onto them, M = 5 those for \|ν\| ≥ 7. Going from M = 3 to 5 moves
+S₁ by about the deviation of M = 3 from the series, so the series is the M → ∞ end of these, as it should be.
+
+### 7.5 Where it stops
+
+Every circle was entered from x = 1: along the real axis (steps in x of ratio 1.4 up to 5, 1.12 beyond) and then around.
+A step is halved when the tuning does not converge (relative residual ρ ≥ 10⁻⁶ after at most ten Newton steps) or moves
+F_ν from its extrapolation by more than 3×10⁻³; more than 8 halvings in a row stops the run (a failure to continue).
+
+- **Real axis.** Tuned to ρ ≈ 10⁻¹⁰ to 10⁻¹² up to x = 10 at M = 3. κ is 9×10³ at x = 3.8, 3×10⁴ at x = 5 and
+  1×10⁶ at x = 7.6 to 10.6 (`data/complex_amp_arcs.csv`, column `kappa`; κ is a difference quotient of the late-order
+  S₁ for F_{±3} → F_{±3}(1 + 10⁻⁸)).
+- **Digits.** S₁ is good to κρ. With ρ ≳ 10⁻¹⁰ in double precision, κρ reaches 10⁻⁴ at x = 10 and 1 at κ ≈ 10¹⁰, and the
+  Newton solve has to start within roughly 1/κ of the root. Beyond about x = 10 the continuation was first run with a
+  diagonal Jacobian and a floor rule, which stalled at ρ = 3×10⁻⁷ (κρ ≈ 1) on the arc 0.3 ≤ arg x ≤ 0.55 of R = 10. A
+  full 2 × 2 Jacobian removes that stall (one point re-solved from ρ = 3×10⁻⁷ to 9×10⁻¹³), so that wall was the
+  solver's, not the problem's. Runs made before it, and the runs that were stopped, are in the raw folder noted in 7.8;
+  none of their numbers is quoted here.
+- **Another root.** With the full Jacobian but no guard on the step, T (the finite-ξ₁ jump) jumped by 10⁴ in one step at
+  x = 11.9 (R = 15) and at arg x = 0.2 (R = 10), with ρ at its usual size. That is another root of S₃ = S₋₃ = 0, not a
+  continuation. The 3×10⁻³ guard on F_ν rejects it, and the earlier real-axis values of T beyond x = 11 (from the runs
+  before the guard) are not to be used.
+- R = 10: placeholder.
+
+Nothing here is a pole of the inner solution crossing the path, a fold of the tuning (Newton converged on every accepted
+point; the singular values of the full Jacobian were not recorded) or a branch point (both circles closed). "Lost
+digits" is the only mechanism that was seen, at \|x\| ≈ 10. It is a statement about double precision, and about the
+Newton basin, not about S₁.
+
+### 7.6 What a proof would need
+
+1. **The circle at R ≥ 15 (K = 22) first, as numerics.** Carry the tuning in double-double (`hp/`'s kernel is for
+   another problem; the lateral integrator here is `inner_np.py`'s DOP853, which has no multi-precision version except
+   `inner_mp.py`, much slower) or in python-flint with a Taylor integrator, so that ρ ≈ 10⁻¹⁵ and κρ stays small. κ was
+   about 10⁶ over x = 7.6 to 10.6 on the real axis; its size at 15 is not measured, and 10⁸ to 10⁹ is a guess. Then step
+   in x by 0.05 to 0.1, about 1000 to 2000 tuned points for R = 15, and read sup\|G\|.
+2. **Then the proof.** A validated version of this computation: the tuned family F_{±3}(x) (and the higher F_ν, for M =
+   ∞ an infinite system, so the harmonic tail of PROOF.md gap (b) comes back in another form) certified along |x| = R,
+   with S₁ and hence G bounded on the circle. By D_entire.md §4 and AGENTS.md ("certify Taylor discs at points"), a disc
+   of radius r around each point is a validated lateral integration over a complex 2-dimensional parameter set (F₃, F₋₃)
+   × x, with the inner ODE integrated on both rays; the discs must overlap, so about 2πR/r of them. At r ≈ 0.1 (the step
+   the Newton basin allows near x = 10), R = 15 needs about 10³ discs, each at ≥ 100 bits. That is a guess from widths,
+   not a measured cost.
+3. **Whether it is worth it.** For K = 22 and R = 15 the margin is 200 (allowed 1.5×10⁴ against 73 forecast); for
+   K = 12 it is 0.2. The first place to look is therefore sup\|G\| on \|x\| = 15, and that needs item 1.
+
+### 7.7 What was not done, and what the notes got wrong
+
+- `complex_amp.py --M=5 check5` (M = 5 against `hier.py`'s A = 2.72 result, F₃/F₁ = 0.054859 + 0.005407i) did not finish
+  in 25 minutes: the M = 5 nested solve is slow at a cold start (57 residuals at x = 1, 179 at x = i). It was stopped.
+  The only M = 5 numbers are the four at \|x\| = 1 in 7.4.
+- No M = 5 circle, no ω ≠ ω∞, no R = 15 or 20 circle, no tuned F₃-sensitivity beyond the arcs listed in the arcs CSV.
+- **Correction to the task's premise.** "S₁ agrees with Σσ_k x^k to the truncation of M" holds for the late-order S₁
+  (7.1), not for r₁ at ξ₁ = 0.2, which is the quantity `full_M.py`, `nested.py` and `hier.py` print as r_1 and which
+  differs from it by 27 % at x = 1.
+- **Correction to the plan.** S₁(x̄) ≠ conj S₁(x): the σ_k are complex. A half circle plus reflection does not give the
+  lower half; the partner S₋₁ does, and complex_amp_circles.py uses it.
+- `inner_np.residual_demixed` and `hier.demixed_multi` use Σ|F_μ|², `.real` and conj(y⁺₋μ); they are right at real F and
+  must not be used at complex amplitude. (Not edited.)
+- D_entire.md §4 item 2 says R ≈ 15 to 20 with K = 12 gives a tail of about 2×10⁻³ for G. With the allowed-M column of
+  7.3 that needs sup\|G\| ≤ 13 at R = 15 and 680 at R = 20; the 22-term forecast gives 73 and 7×10³, so K = 12 does not
+  reach it and K = 22 does. (A reading of the note, not an error in it.)
+
+### 7.8 Reproduce
+
+From `solver/inner_stokes/`, all `nice -n 10`, at most 4 processes:
+
+```
+python3 complex_amp.py --M=3 check                                   # about 2 min; exit 0
+python3 complex_amp.py --M=3 --mutate=conj check                     # each of conj, abs, norm, hshift: exit 1
+python3 complex_amp_forecast.py                                      # data/complex_amp_forecast.csv, seconds
+python3 complex_amp.py --M=3 circle 2 128 --out=DIR/circle_M3_R2_N128.jsonl     # 10 min; R = 5: 25 min
+python3 complex_amp_circles.py M=3 R=2,5 --procs=1 DIR               # data/complex_amp_circles.csv, 10 min
+python3 complex_amp_sens.py arcs DIR ../../data/complex_amp_arcs.csv 4          # data/complex_amp_arcs.csv
+```
+
+DIR is a folder of the raw-data repository (`choptuik-large-d-raw`, one task folder); the records of this run
+(`circle_M3_R*_N*.jsonl`, the logs and the discarded earlier runs) are in `~/out363c/raw/` on the sprite that ran them
+and have to be copied there. Times are for one process of the sprite (8 cores, shared).
+
 A log cited here as `logs/<name>.log` that is not in `solver/proof/logs/` is in the raw-data repository
 (choptuik-large-d-raw) as `I1318-moved/solver/proof/logs/<name>.log`.
