@@ -528,13 +528,13 @@ of its inputs, and tuned inputs keep them only under hypotheses.
   (H2) says that the full de-mixing by e^{−Π}, at every order, supplies the partner, so that the full expansion's
   normalised multiplier sequence has no O(1/j) increments.
 
-This does not give the form C ν/j² for tuned inputs (the review, P6_route3_review.md §7 and finding 2). (H1) carries
-the interior bound over, with X̄_μ for |p|. The explicit part's j⁻² rate and its ν-uniform constant come from the
-input's exact Kummer form, and (H2) is qualitative, so it supplies neither. They would follow from a quantitative (H2′):
-the explicit part of the tuned increment is at most C₂ X̄_μ ν/j² for j ≥ j₀, with C₂ independent of ν. (H2′) is open,
-and so is X̄_μ's dependence on ν (§10.7 measures both up to ν = 11). The real first tuned order of harmonic ν ≥ 7 also
-has terms outside the one-step class (two non-background factors, nested lapse terms). So the form for tuned inputs is
-a *conjecture*.
+This does not give the form C ν/j² for tuned inputs (the review, P6_route3_review.md §7 and finding 2). (H1) carries the
+interior bound over, with X̄_μ for |p|. The explicit part's j⁻² rate and its ν-uniform constant come from the input's
+exact Kummer form, and (H2) is qualitative, so it supplies neither. They would follow from a quantitative (H2′): the
+explicit part of the tuned increment is at most C₂ X̄_μ ν/j² for j ≥ j₀, with C₂ independent of ν. For the explicit part
+of the one-step class alone (H2′) fails (§10.8, numerical evidence): it needs the terms outside the class. X̄_μ's
+dependence on ν is measured up to ν = 11 (§10.7). The real first tuned order of harmonic ν ≥ 7 also has terms outside
+the one-step class (two non-background factors, nested lapse terms). So the form for tuned inputs is a *conjecture*.
 
 **The test** (`python3 route3_tuned.py 7 800`, about 10 s since §10.7). It takes `amp_flint.py`'s real expansion to
 order 7, with its tuning, and the exact normalised multiplier sequence R_j of `S_at` for every j ≥ 2, the sequence that
@@ -597,8 +597,8 @@ the constant C₂ of (H2′) and the envelope X̄_μ of (H1), as functions of ν
   at J = 800. With the phys fit at J = 800 it does not fire at (11, 11), so that row needs J = 1600.
 - **(H1)'s envelope is the tuned amplitude.** For every tuned input μ = 3 to 9, the largest |X_l|/|T^μ_l| over
   0 ≤ l ≤ 1600 is at l = 0. So X̄_μ = 2|f_μ^{(μ)}| and x_μ = 1, which the rule reads as bounded. X̄_μ itself falls by a
-  factor 8.55×10⁻³ to 8.56×10⁻³ per step of 2 in μ. Over [J/2, J] the ratio is at the level of the neighbour family
-  μ − 2, from 4.3×10⁻⁵ of X_0 at μ = 3 to 2.6×10⁻¹⁹ at μ = 9 (J = 800).
+  factor 8.55×10⁻³ to 8.56×10⁻³ per step of 2 in μ. Over [J/2, J] the ratio is at the level of the background family
+  1 (§10.8), from 4.3×10⁻⁵ of X_0 at μ = 3 to 2.6×10⁻¹⁹ at μ = 9 (J = 800).
 - **The whole increment's constant Ĉ is bounded, and falls fast**: 1.3×10⁻⁷, 2.7×10⁻¹¹, 7.7×10⁻¹⁵ and 2.9×10⁻¹⁸ at
   ν = 5, 7, 9 and 11, 3.4 to 3.7 decades per step. That is consistent with a C₂ independent of ν, but it does not
   measure C₂, since Ĉ also contains the interior and the terms outside the one-step class.
@@ -693,8 +693,8 @@ The K = 11 run (34 s) passed the window rule at every target and met the four ba
 2.1×10⁻¹⁴ at ν = 9 to 6.9×10⁻¹⁰ at ν = 11, because the late envelope of the input μ = 9 is 2.6×10⁻⁶ of its X_0,
 against 6.9×10⁻¹¹ for μ = 7. A diagnostic then compared the complex ratio X_l/T^μ_l at l = J/2 and l = J:
 
-- for μ = 3 and 5 its phase turns by about 1 radian per doubling of l, as l^{−2iω} does. So the late orders are the
-  neighbour family μ − 2, which the tuning does not remove;
+- for μ = 3 and 5 its phase turns with l, as l^{−i(μ − 1)ω} does. So the late orders are the background family 1, which
+  the tuning does not remove (§10.8);
 - for μ = 7 it changes by 4×10⁻⁴ of itself, and for μ = 9 not at all. So the late orders are the input's own family,
   the part of f^{(μ)}_μ that the legacy fit leaves untuned, at 6.9×10⁻¹¹ and 2.6×10⁻⁶ of f.
 
@@ -703,7 +703,7 @@ tuned input. AGENTS.md asks for the phys fit at 640 bits past σ₄, and order 9
 `route3_tuned.py K 800 --fit=phys` uses it, with every rule above and the added test unchanged, and prints each tuned
 f's fit error, the spread of S over the number of fit terms. K = 9 runs first as its pilot, then K = 11 and its
 `--mutate=demix` control. If the own-family rest is the tuning error, it falls with the phys fit to about that error,
-and a neighbour family takes over where it is larger. That is an expectation, not a bar.
+and another family takes over where it is larger. That is an expectation, not a bar.
 
 #### The results
 
@@ -788,7 +788,7 @@ far below §10's C_{ν−2} = 28.45. The explicit part alone is the whole increm
 Cr X̄_{ν−2} ν/j² with Cr = 27.885 (§10.2), and minus the terms outside the one-step class, which are not separated here.
 So the data are consistent with a C₂ independent of ν but do not measure it. The sharper pattern is Ĉ^late's: the late
 increments are about 3×10⁻⁶ ν/j² times the input's late envelope, at every ν, whichever family carries the late orders
-(the neighbour family with the phys fit, the untuned own family with the legacy fit at μ = 7 and 9).
+(the background family 1 with the phys fit, the untuned own family with the legacy fit at μ = 7 and 9).
 
 #### Discrepancies
 
@@ -857,14 +857,14 @@ python3 route3_tuned.py 9 800 --fits                       # ~1 min: the legacy 
 
 Script `solver/proof/route3_split.py`, on §10.7's expansion (`amp_flint_par`, phys fit at 640 bits) and
 `route3_tuned.py`'s functions. Written 2026-12-22 for issue #361. Everything here is *numerical evidence*, not a step of
-the proof. Logs are in `~/out361c` of the sprite; t5 files them in the raw-data repository.
+the proof. Logs and dumps are in folder I361-sprite of the raw-data repository.
 
-**Definitions first.** The note fixes the split ΔR_j/K_ν = Σ_λ C_λ(j) ρ^λ_j + r_j only for the one-step model (lines
-379–388, §1 lines 45–47, Lean `Route3Split`): C_λ are the near-end (i = 1, 2 of both convolutions), far-end (i = j + 1,
+**Definitions first.** The note fixes the split ΔR_j/K_ν = Σ_λ C_λ(j) ρ^λ_j + r_j only for the one-step model (§1, §2,
+Lean `Route3Split`): C_λ are the near-end (i = 1, 2 of both convolutions), far-end (i = j + 1,
 the outer terms l = 0 and l = j of g_{j+1}), de-mixing and ψ terms, and r_j is the interior (3 ≤ i ≤ j, and the inner
 terms of g_{j+1}). That split is exact for any sequences. What the note does not fix is which terms of the *real*
-expansion are in the one-step class: lines 535–537 say only "terms outside the one-step class (two non-background
-factors, nested lapse terms)", and §10.7 (lines 641–643, 816–817) did not separate them. The script takes this
+expansion are in the one-step class: §10.4 says only "terms outside the one-step class (two non-background
+factors, nested lapse terms)", and §10.7 did not separate them. The script takes this
 definition, which is its own choice. At the first tuned order (ν, ν) only the top-degree tables x_m = d^(m)[m] reach
 harmonic ν, there is no ψ term, and with X := x_{ν−2}, d1 := x_1 (the background +1):
 
@@ -880,9 +880,9 @@ the lapse of k1 = ν − 1 is checked against the stored table. The rules were c
 (commit a9502017). Rule 9 (commit 49544e71) and the mechanism reading (`--mechanism`) were added after the K = 9 run, as
 marked in the docstring.
 
-**Verdict.** C₂ of (H2′) is not a constant here, and (H2′) as written is false for the real tuned increments with this
-class. At J = 1600 (ν = 5 to 9 already at J = 800) the explicit part alone is not O(j⁻²) at any tuned ν = 5 to 11. It
-decays like 1/j, with
+**Verdict.** With this class, (H2′) fails for the real tuned increments, and its C₂ does not exist as a constant. At J =
+1600 (ν = 5 to 9 already at J = 800) the explicit part alone is not O(j⁻²) at any tuned ν = 5 to 11. It decays like 1/j,
+with
 
 ```math
 \mathrm{expl}_j \approx -\frac{\nu-3}{8}\,\frac{X_j}{j\,T^\nu_j},
@@ -961,11 +961,13 @@ This is §5 item 1's reading, made exact. The one-step pairing of near end (+¼ 
 X_j/(jT_j) otherwise. The prediction with κ = 1 is (3 − ν)/8. The test of the family (`X_l/T^κ_l` from l = J/2 to J,
 change relative to its size) gives 1.3×10⁻³, 4.8×10⁻³, 9.8×10⁻³ and 1.6×10⁻² for κ = 1 at ν = 5 to 11, against 0.95 to
 2.1 for κ = ν − 4 (from ν = 7) and κ = ν − 2. So the late orders of every x_m are the background family 1, not the
-neighbour μ − 2 that §10.7 reads (the two coincide only at μ = 3). The partner that cancels the leftover sits in the
-outside, in the terms of the lower harmonics whose late family is the same 1: at ν = 5 it is the non-class de-mixing
-(E^(4)[4] − E^cl_1) d1 alone (0.2503 of 0.2503). At ν = 7 (K = 7 run, J = 800) it is shared among the non-class
-de-mixing (0.41 + 0.19i), the channel k1 = 4 (0.12 − 0.18i) and the non-class lapse (−0.02 − 0.02i). That is (H2)'s
-"full de-mixing at every order supplies the partner", seen as a two-level identity.
+neighbour μ − 2 (the two coincide only at μ = 3). A second code agrees: from the serial expansion (`amp_flint.Amp`, J =
+400) and gamma-function Kummer terms, a fit of harmonic 5's late orders to the families 1, 3 and 5 gives them the sizes
+6.36×10⁻⁴, 1.1×10⁻⁹ and, for the older fit's untuned rest, 3.9×10⁻⁴ at l = J (I361-sprite/review). The partner that
+cancels the leftover sits in the outside, in the terms of the lower harmonics whose late family is the same 1: at ν = 5
+it is the non-class de-mixing (E^(4)[4] − E^cl_1) d1 alone (0.2503 of 0.2503). At ν = 7 (K = 7 run, J = 800) it is
+shared among the non-class de-mixing (0.41 + 0.19i), the channel k1 = 4 (0.12 − 0.18i) and the non-class lapse (−0.02 −
+0.02i). That is (H2)'s "full de-mixing at every order supplies the partner", seen as a two-level identity.
 
 **What a proof of (H2′) would have to bound.** The explicit part cannot be bounded alone, since its coefficient is
 (3 − ν)/8 times the input's late size. One statement that the data support, with ΔR_j/K_ν − r_j = explicit + outside:
@@ -981,8 +983,8 @@ C₂′ = 1.5×10⁻⁷, 4.7×10⁻¹¹, 1.3×10⁻¹⁴ and 4.0×10⁻¹⁸ ove
 −(κ − λ)/8 × q_κ for each late family κ of the inputs; and (b) the j⁻² remainder of each family, with a ν-uniform
 constant. Part (a) needs the late families of the tuned inputs, which is the open (H1) side.
 
-**Forecast, scored** (`~/out361c/forecast.md`, written before the K = 11 runs). Hits: the total's form holds; a_ν at ν =
-11 (8.77×10⁻⁷ against 8.7×10⁻⁷); Cr_eff (1.50×10⁻¹⁸ against 1.8×10⁻¹⁸); Cr late (7.2×10⁻⁸ against 7.3×10⁻⁸) and its
+**Forecast, scored** (`I361-sprite/forecast.md`, written before the K = 11 runs). Hits: the total's form holds; a_ν at ν
+= 11 (8.77×10⁻⁷ against 8.7×10⁻⁷); Cr_eff (1.50×10⁻¹⁸ against 1.8×10⁻¹⁸); Cr late (7.2×10⁻⁸ against 7.3×10⁻⁸) and its
 trend (growing, s = 0.51); f_out (226 against 210); the sum bar; the times (386 s against 7 min at J = 800; 810 s
 against 14 min at J = 1600); and the doubling between J = 800 and 1600 (1.54 to 1.90, forecast 1.3 to 2). Misses: the
 explicit form at ν = 11 holds at J = 800 (forecast: fails; it fails at J = 1600), so C₂ is defined there at J = 800; and
@@ -991,9 +993,10 @@ from.
 
 **Discrepancies.**
 
-1. §10.7 reads the late family of the inputs as the neighbour μ − 2. The family test above gives 1 at μ = 5, 7, 9.
-2. (H2′) as stated in §10.4 (lines 531–537) does not hold for the explicit part of the real tuned increments, with the
-   class defined above; §10.4 says it is open.
+1. §10.7 had read the late family of the inputs as the neighbour μ − 2. The family test above gives 1 at μ = 5, 7, 9,
+   and §10.7 now says so.
+2. (H2′) as stated in §10.4 does not hold for the explicit part of the real tuned increments, with the class defined
+   above. §10.4 now says so.
 3. The window rule at J = 800 has no power at ν = 11 for the explicit part either, as for the control (§10.7): the
    O(1/j) part overtakes only between J = 800 and 1600.
 
