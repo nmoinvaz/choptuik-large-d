@@ -160,6 +160,8 @@ With harmonics 3, 5 and 7 tuned at its M = 5 zero, |F₇/F₅| is 0.49, where th
 - |F₃/F₁| and |F₅/F₃| there are 0.31 and 0.45. |F₅/F₃| was already 0.436 at the M = 5 zero.
 - The tune is at radius 0.12 (`m7_wind.py tune --num_rate=4`, started with F₇ = F₅²/F₃). One full Newton step from the
   tuned point (`m7_zero_mp.py`) moves (A, ω/ω∞) by (+0.024, −0.027).
+- The tune repeated at 320 bits and local tolerance 10⁻³⁶ gives the same r₁ to all 25 printed digits.
+- With F₇ started at zero the tune diverges: after five evaluations its steps in harmonics 5 and 7 are about 1.
 - The M = 3 zero is (A, ω/ω∞) = (3.526473, 0.211498), the M = 5 zero (3.447306, 0.230840), a shift of 0.0815.
 - In multiprecision (`solver/proof/m7_zero_mp.py --M=5`, radius 0.12) the M = 5 zero is confirmed: the full Newton
   step from `hier_nb.py`'s point is 4×10⁻¹⁵.
