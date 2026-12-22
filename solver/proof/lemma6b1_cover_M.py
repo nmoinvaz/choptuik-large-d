@@ -741,7 +741,7 @@ def row_run(M, j, h, mutate=None):
 # the disc radius r (a decimal string) and the Taylor order n. Each ball is stored as the exact (mantissa, exponent)
 # pairs of its midpoint and radius, as review_39/dump_inputs.py stores them.
 
-LAM_TOL = 1e-9       # recheck: largest |Lam - stored Lam| / stored Lam; a stored Lam is the float of an upper bound
+LAM_TOL = 1e-7       # recheck: largest |Lam - stored Lam| / stored Lam; a reloaded radius is rounded up by up to 2^-30
 
 
 def me(x):
