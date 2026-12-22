@@ -508,7 +508,7 @@ def cmd_plants():
               f"{g10(p['3.0'][0], 6)} +- {h3:.1e}: {'inside' if d3[-1] else 'outside'}")
         print("    K", [(s, m, K, round(mr, 2)) for s, m, K, _c, mr, _l in ch if K is not None][1::3])
         print("    " + "; ".join(lines))
-        low = [r for r in planted_rows(rows, at, random.Random(1)) if r.d >= LOW_CUT] if MUT is None else None
+        low = [r for r in planted_rows(rows, at, random.Random(1)) if r.d >= LOW_CUT] if MUT in (None, "cell") else None
         if low:
             q = predict(choices(low), LOWEST)
             hits = [abs(float(q[t][0] - tr_)) <= float(q[t][1]) for t in LOWEST for tr_ in [at(t)]]
