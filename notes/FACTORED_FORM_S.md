@@ -1087,3 +1087,114 @@ python3 join2_krawczyk.py --scan --state=Z.json --ksJ=220,180,140,100 --exps=30,
 python3 join2_krawczyk.py --majorant --state=Z.json      # the plain induction's radius, float64
 python3 join2_krawczyk.py --thcheck --state=Z.json       # evidence for TH
 ```
+
+### 13.8 A radius in the weighted ℓ¹ space, and an interval of D (#89)
+
+**Verdict.** No uniqueness radius is certified, and Δ has no enclosure beyond 13.4's. Z₁ < 1 was reached for the tails
+of both series (*certified*, computer-assisted, at the stored point: 13.8.3). The finite-order block of the approximate
+inverse and Z₂ were not formed, so the radii polynomial of 13.8.1 has no radius. What decides r is the finite-order
+Green function of the horizon recurrence: its column norms reach 2.7·10¹³ at order 20 (centre: 21; *numerical evidence*,
+13.8.4), which puts r near 0.04/(3·10¹³ C₂), C₂ the norm of D²T (not computed): 10⁻³⁰ is not excluded, 10⁻¹⁵ not
+reached. The Jacobian moves slowly, ‖Y(J(z̄ + h) − J(z̄))‖/‖h‖ = 62 to 6.7·10³ over 16 directions, so a test with the
+exact J would pass to about 10⁻⁴ (*numerical evidence*). The join map has a pole at D* = 50.2759 (det L₂₇ = 0). **What
+it does not say.** This is the M = 3 truncated system of 13.1; nothing here says anything about the full
+equations.
+
+### 13.8.1 The argument and its source
+
+Norm ‖a‖_ρ = Σ|a_k|ρ^k, a Banach algebra. X = ℝ¹⁰ × (ℓ¹_{ρ_h})¹² × (ℓ¹_{ρ_c})¹² (4 fields × 3 samples per series), max
+norm, ζ the scaled unknowns of 13.4, ρ_h ≥ t_l, ρ_c ≥ x_l. H(ζ, y) = (F, y_h − T_h(y_h; ζ), y_c − T_c(y_c; ζ)), F the 10
+join rows, linear in y with norm ≤ 1 and ≤ (R/ρ)^{K0+1} on the orders > K0. A zero of H solves 13.1.
+
+**Theorem** (Newton–Kantorovich, radii-polynomial form). Let A: X → X be linear, bounded, injective; Y₀ ≥ ‖A H(x̄)‖, Z₁
+≥ ‖I − A DH(x̄)‖, Z₂(r) ≥ sup_{B_r(x̄)} ‖A(DH(x) − DH(x̄))‖/r, nondecreasing. If P(r) = Y₀ + (Z₁ + Z₂(r) − 1) r < 0 for
+some r, H has exactly one zero in the closed ball B_r(x̄). *Proof.* g = x − A H has H's zeros as fixed points. On B_r,
+g(x₁) − g(x₂) = ∫₀¹ (I − A DH(x₂ + s(x₁ − x₂)))(x₁ − x₂) ds gives ‖g(x₁) − g(x₂)‖ ≤ (Z₁ + Z₂ r)‖x₁ − x₂‖, and ‖g(x) −
+x̄‖ ≤ (Z₁ + Z₂ r) r + Y₀ < r; Banach's theorem gives one zero, unique in B_r. ∎ A zero of F in the z-box has its y*(z)
+in B_r by the same theorem at fixed ζ (the slaved displacement is ‖S‖ r, ‖S‖ = 0.15 to 0.49), so a ball is right.
+
+**Source.** Day–Lessard–Mischaikow, SIAM J. Numer. Anal. 45 (2007) 1398–1424 (checked against the publisher's record);
+Hungria–Lessard–Mireles James, Math. Comp. 85 (2016), the analytic weighted ℓ¹ setting (pages *(unverified)*).
+Krawczyk's test is the finite-dimensional case. LIT_REVIEW.md has neither.
+
+**A, Y₀, Z₁ from point data.** On (ζ, y_{≤K0}) A is the exact inverse Â of the finite block [[∂F/∂ζ, ∂F/∂y], [−∂_ζT,
+I − ∂_yT]]. I − ∂_yT is unit lower triangular (T is strictly causal), so Â is a forward substitution: its ζ-row is
+Y = J_s(z̄)⁻¹, its y-columns the tangent series times Y. On the tail A = I. Then Y₀ = max(‖Y F_s‖, ‖S Y F_s‖,
+‖T(ŷ)_{>K0}‖_ρ) and Z₁ ≤ λ_ρ + ‖Â_rows‖ (R/ρ)^{K0+1} (1 + ‖C‖/(1 − λ_ρ)): λ_ρ the Lipschitz factor of T on the orders
+> K0 at weight ρ, ‖Â_rows‖ = 1.126·10⁵ (the 10 row residuals' columns), C the tail's response to the finite orders. At
+ρ = R the second term is 1.1·10⁵; ρ > R makes it small. Z₂ ≤ ‖A‖ ‖D²T‖, D²T from the algebra's rules (‖ab‖ ≤ ‖a‖‖b‖;
+‖1/a‖ ≤ 1/(|a₀| − ‖a − a₀‖), D²(1/a) = 2(1/a)³(Da)² − (1/a)²D²a; M_k⁻¹ per order from arb inverses; shifts ×ρ, ÷ρ;
+∫ ×ρ/(s+1)) carried as the triple (sup‖q‖, sup‖Dq‖, sup‖D²q‖). *Derived, not implemented.*
+
+### 13.8.2 Forecast and score (`forecast.md`, written before the numbers)
+
+| quantity | forecast | measured | |
+|---|---|---|---|
+| Z₁ < 1, both tails | ρ_h ≤ 0.55, ρ_c ≤ 0.73 | λ 0.930 (ρ_h 0.54), 0.956 (ρ_c 0.72) | met |
+| finite block of A | β C₂ ~ 10⁴ to 10⁸, r ~ 10⁻¹⁰ to 10⁻¹⁴ | β_h ≥ 2.7·10¹³, β_c ≈ 21 | wrong by 10⁶ |
+
+### 13.8.3 Computed at the point (`--gate`, arb 1700 bits, ks 320, K 620, floors 10⁻¹²⁰ h, 10⁻¹⁰⁰ c)
+
+λ: Lipschitz factor of T on the orders > K0 (image of an error of 10⁻⁴⁰, over 10⁻⁴⁰). μ: the excess over λ r at the
+largest radius that closes, over r² (the tail's Z₂). Coupling: 1.126·10⁵ (R/ρ)^{K0+1}. The tail's Y₀ is the floor.
+
+| series, ρ | λ | μ | coupling | tail-only radius |
+|---|---|---|---|---|
+| h, 0.51 (= t_l) | 0.8112 | 1.74 | 1.1·10⁵ | 10⁻² |
+| h, 0.53 | 0.8882 | 1.93 | 0.49 | 10⁻² |
+| h, 0.54 | 0.9301 | 2.04 | 1.2·10⁻³ | 10⁻² |
+| c, 0.70 (= x_l) | 0.6058 | 24.0 | 1.1·10⁵ | 10⁻² |
+| c, 0.72 | 0.9563 | 48.4 | 2.8·10⁻³ | 10⁻⁶ |
+
+At ρ_h 0.54, ρ_c 0.72: Z₁ = 0.959. ‖Y‖∞ = 1.126·10⁵, ‖Y F_s(z̄)‖∞ = 1.0·10⁻²⁹⁹ (finite series).
+Second K0 (ks 400, K 720, 2000 bits): λ_h 0.663 (ρ 0.54), 0.694 (0.55), coupling 1.3·10⁻⁵, 8·10⁻⁹; λ_c 0.8235 (ρ 0.72),
+coupling 1.7·10⁻⁴. λ falls as 1/K0, the tail's Y₀ stays at its floor, ‖Y F_s‖ is 8.3·10⁻²¹⁸ there.
+
+### 13.8.4 Numerical evidence for what was not formed
+
+*Green function* (`--resolvent`): the recurrences of `horizon` and `centre` with a unit impulse in one field at one
+order, the response read at weight R over R^order. Largest column per impulse order:
+
+| order | 0 | 4 | 8 | 12 | 16 | 20 | 24 | 28 | 32 | 40 | 64 | 128 | 320 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| horizon | 17 | 1.6·10⁵ | 1.9·10⁹ | 6.2·10¹¹ | 1.5·10¹³ | **2.7·10¹³** | 2.6·10¹² | 1.0·10⁸ | 1.4·10⁵ | 730 | 20 | 6.0 | 1.5 |
+
+Centre (K 520, orders 2 to 512): 20.6 at order 2, 1.8 to 3.1 from order 24 on. The horizon's peak is the
+divisor window k = 20 to 30 of 13.2 (σ_min(L_k) = 0.06 at k = 27). 271 columns (4 fields, comps 0 to 2, 42 orders): a
+lower bound. The plain majorant of `--majorant` gives 5·10¹⁵ (h) and 10¹²⁸ (c). 13.4's 4.6 per
+order is ball arithmetic's own majorant, not the sensitivity: past order 60 the impulse response grows 1.7 falling to
+1.27. *Jacobian* (`--fd`: J_s at z̄ + C h r, h of max-norm 1; 6 random and 10 coordinate directions, ks 320, K 520): ‖Y
+ΔJ‖/r = 62 to 6.7·10³ (random: 2.5·10³ to 6.7·10³, constant to 3 digits for r = 10⁻⁶ to 10⁻²); ‖I − Y J‖ = 0.25 to 0.67
+at r = 10⁻⁴, 2.5 to 6.7 at 10⁻³. A test with the exact J would pass to r = 1.5·10⁻⁴ at best.
+
+### 13.8.5 An interval of D
+
+`--ddiv` (arb; n a ball on each interval of width 0.02; z in a 10⁻⁷ tube round the cubic through 18 polished solutions,
+ks 100): every L_k, k = 0 to 40, is invertible for D from 49 to 51 except D ∈ (50.24, 50.32), where det L₂₇ changes sign
+at D* = 50.2759 (det 0.0031 at 50.275, −0.0003 at 50.276). Newton converges at 50.27 and 50.28 (F_s 10⁻²³⁸) and not at
+50.2759 (4·10⁻⁴ after 14 steps): F has a pole there, the zeros do not (the scaled step is 1.252·10⁻³ per 0.01 of D on
+both sides). Elsewhere σ_min ≥ 0.0144, the real part is positive from k > 30.01, |X₀| ≤ 0.0047. What holds for every
+real n > 1, N an integer or not: the centre's divisor (k − 1)(k − 1 + n) ≠ 0; Re ⟨v, M₀ v⟩ = −Σ(n − 1 + q₀,i) v_i² < 0;
+Re ⟨v, L_k v⟩ = Σ(k α_i − β_i) v_i² for k > β_max/α_min; the divisors k + 1, 2(k + 1). Nothing happens at k = N: the
+divisor of order k is L_k, and det L_k = 0 is a set that D crosses once in [49, 51]. Half-width: the scaled predictor z̄
++ z₁ (D − 50) errs by |z₂| δ²/2, |z₁| = 0.127, |z₂| = 5.4·10⁻³, so δ(r) = (2r/|z₂|)^{1/2}. With r = 1.5·10⁻⁴ (the true
+radius): δ = 0.24, 5 intervals for 2 units of D, none containing (50.24, 50.32), which needs another argument (rows
+times det L₂₇). With r = 8.2·10⁻⁷ (13.8.6): δ = 0.017, 59 intervals; r = 10⁻¹⁸: δ = 2·10⁻⁸. A forecast: no radius
+exists, no cover was run.
+
+### 13.8.6 Checks, controls, not done
+
+`--assemble` forms P(r) = Y₀ + (Z₁ + Z₂ − 1) r, Z₁ = λ + coupling, Z₂ = μ + Z₂fin, and checks Z₂fin against every FD
+row. Z₂fin = 5·10⁴ is **hypothesis H2** (‖Y D²F‖ on the box, 7.4 × the largest FD value; not proved). Result
+(`join2_radii.csv`): P < 0 for r ∈ (1.4·10⁻⁹⁹, 8.2·10⁻⁷), *conditional* on H2 and H3 (Â and ‖C‖ exist with the stated
+Z₁). Controls, each exit 1: `--gate --mutate=tsign` (T(series) differs from the series by 10¹⁹³ times its radius);
+`--assemble --mutate=notail` (A's tail part dropped: Z₁ = 1); `--mutate=z2div` (Z₂fin/10⁶: the FD check reads 6.7·10³ >
+5·10⁻²); `--gate --mutate=box`, then `--assemble --gate_mutate=box` (start 10⁻³ away: ‖Y F_s‖ = 2.4·10⁻³, discriminant
+−476). **Not done.** (1) Â and ‖Â‖ as bounds: the horizon needs its 3852 columns (about 4.6 hours of arb at 63 columns
+per 4.5 minutes, or a bound beyond order 64), the centre has samples only (7440 columns). (2) The calculus for D²T, and
+‖C‖. (3) Any radius, any D-cover. Trusted code: 13.7's, and join2_radii.py's copies of `horizon`, `centre` with 4 lines
+added. Commands (`solver/factored_s/`, Z = 13.7's state; the others are in the docstring):
+```
+python3 join2_radii.py --gate --state=Z.json --ks=320 --K=620 --bits=1700 --rho_h=0.54 --rho_c=0.72 --digits_c=100 --csv=G.csv
+python3 join2_radii.py --assemble --gatecsv=G.csv --fdcsv=fd.csv --rho_h=0.54 --rho_c=0.72 --z2fin=5e4 --csv=join2_radii.csv
+```
