@@ -1449,13 +1449,15 @@ Both runs enclose the same solutions, so a component whose two intervals are dis
 
 | flow at M = 7 | stops | agree | only overlap | disjoint | largest ratio of radii |
 |---|---|---|---|---|---|
-| row 21 (\|u\| = 45.54), all 14 discs | 14 | 14 | 0 | 0 | 1.76 |
-| row 0 (\|u\| = 528), its first 4 discs | 4 | 4 | 0 | 0 | 1.00 |
-| the ray, \|u\| = 528 to 501.36 (unscaled) | 1 | 1 | 0 | 0 | 1.02 |
-| the ray, \|u\| = 54.42 to 45.54 | 1 | 1 | 0 | 0 | 1.005 |
+| the ray, \|u\| = 528 to 45.54 | 21 | 21 | 0 | 0 | 1.005 |
+| rows 0 to 10 | 406 | 406 | 0 | 0 | 1.56 |
+| rows 11 to 21 | 186 | 174 | 12 | 0 | 6.76 |
+| all | 613 | 601 | 12 | 0 | 6.76 |
 
-All but the ray's first leg ran with V/8 and 128 c inside the integrator, the settings meant for the whole covering.
-Unscaled, row 21 agrees at 3 of its 14 discs and only overlaps at 11, with ratios up to 139.
+This is the whole covering of the stored certificate, every disc of every row, in 54 CPU hours on dh370 (raw
+`I360-dh370/capd7/`). The 12 stops that only overlap are the last disc of rows 11 to 17 and 19, two discs near the end
+of row 20 and two near the end of row 21. All other stops have ratios of at most 1.63. The flows ran with V/8 and 128 c
+inside the integrator. Unscaled, row 21 agrees at 3 of its 14 discs and only overlaps at 11, with ratios up to 139.
 
 *A miss at M = 5, and its cause.* Row 17 of 6b₁(5) (|u| = 23.46, 128 bits, order 28, tolerance 10⁻²⁴), started from
 the stored set, first agreed at only 1 of its 10 discs. All 390 components overlapped, with ratios of radii up to 92.
@@ -1517,9 +1519,9 @@ python3 run_full.py replay $R/I360-win2/m7_cert015/cover/lemma6b1_runs_M7_cert01
 ```
 
 **Open items.**
-- The box runs and the covering's flows have run on one machine only. A second integrator has repeated the parts
-  listed above and no more: the rest of the ray, rows 1 to 20, row 0 past its fourth disc, the box path past |ξ| = 0.056
-  and lemma 6a(7)'s flow have none (at M = 5 CAPD repeated all of the covering's flows).
+- The box runs have run on one machine only. CAPD has repeated the covering's flows at M = 5 and M = 7. The box path
+  past
+  |ξ| = 0.056 at M = 7 and lemma 6a(7)'s flow have no second integrator.
 - Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
 ## 7. What waits for the point certificate
