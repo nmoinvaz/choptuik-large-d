@@ -36,7 +36,7 @@ import certify_M as CM  # noqa: E402
 import certify_M_sys as CS  # noqa: E402
 import certify_M_lohner as CL  # noqa: E402
 
-MUTATE = set()          # drop (no 1/n source terms), q1y (y source sign), q1c (c source off), start (eps start zero)
+MUTATE = set()          # drop (no 1/n source terms), q1y (y source sign), q1c (c source off), start (eps start column sign flipped)
 STATE = {"flags": None}
 
 
@@ -160,7 +160,7 @@ def eps_start(p, M, r0, phi0):
         c0.append(cs[0] if len(cs) > 0 else acb(0))
         c1.append(cs[1] if len(cs) > 1 else acb(0))
     if "start" in MUTATE:
-        c1 = [acb(0) for _ in c1]
+        c1 = [-x for x in c1]
     return c0, c1, n, smallest
 
 
@@ -322,12 +322,25 @@ def report(M, pstr, log=None, out=None):
     return rec
 
 
+def collect(out, runs):
+    """CSV of run records: each --runs entry is zero:rho:prec:file (file a `point` or `check` record)."""
+    rows = ["zero,M,rho,prec_bits,omega1,delta1,omega_star,max_abs_g,seconds"]
+    for r in runs:
+        zero, rho, prec, f = r.split(":", 3)
+        d = json.load(open(f))
+        rows.append(",".join([zero, str(d["M"]), rho, prec, d["omega1"], d["delta1"], d["omega_star"],
+                              f"{d['g_max']:.3g}", f"{d['seconds']:.0f}"]))
+    with open(out, "w") as fh:
+        fh.write("\n".join(rows) + "\n")
+    return 0
+
+
 KNOWN = {3: "first_order_hier_M3_xi0.2.json", 5: "first_order_hier_M5_xi0.2.json"}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["point", "check"])
+    ap.add_argument("cmd", choices=["point", "check", "collect"])
     ap.add_argument("--M", type=int, default=5)
     ap.add_argument("--p")
     ap.add_argument("--rho", default=None)
@@ -339,7 +352,12 @@ def main():
     ap.add_argument("--tol", type=float, default=2e-3)
     ap.add_argument("--out")
     ap.add_argument("--log")
-    a = ap.parse_args()
+    ap.add_argument("--runs", nargs="*", default=[])
+    a, rest = ap.parse_known_args()
+    if a.cmd == "collect":
+        return collect(a.out, a.runs)
+    if rest:
+        ap.error(f"unrecognized arguments: {' '.join(rest)}")
     if a.rho:
         os.environ["CERTIFY_M_RHO"] = a.rho
         os.environ["CERTIFY_M_XI1"] = a.xi1 or a.rho
