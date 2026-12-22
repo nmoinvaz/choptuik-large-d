@@ -1,4 +1,4 @@
-# P7 scoping note: what Corollary C needs, after the RT root set at D 40.02
+# P7 scoping note: what Corollary C needs, and the RT system at D 40.02
 
 Queue item P7 of [PROOF_QUEUE.md](PROOF_QUEUE.md), issue #978. Written 2026-11-18 by Claude (Anthropic) under Nathan
 Moinvaziri's direction. Not reviewed. It is a reading task. Nothing was run for it, and every number is quoted from the
@@ -12,15 +12,14 @@ file or issue named beside it. Status words are those of [AGENTS.md](../AGENTS.m
 - The RT system at D 40.02 imposes neither the light-cone condition nor the constraint. It fixes the phase by a row,
   has no scale freedom, and fixes the gauge by its variables and the centre by parity. Light-cone regularity is left to
   analyticity, which polynomials see only to about N^{−2 Re λ − 1} (section 3).
-- The leading candidate for the two missing conditions is the scalar's horizon branch at its lowest harmonic. Its
-  exponent is λ₄ = 21.12 at D 40, and N = 101 holds its k = ½ copy to 4.6×10⁻⁴⁴. One complex amplitude is two real
-  conditions. The light-cone condition is the one that fixes Δ, so relaxing it moves μ, as the μ-led chords do. A
-  constraint-violating family is the second candidate. Four of the tests that tell them apart read stored data only
-  (section 3.4).
+- No condition is missing (#1023, [RT_FORMULATION.md](RT_FORMULATION.md) §14.2, *numerical evidence*). The deep
+  directions of J are polynomial copies of the scalar's horizon branch, two for each harmonic. At 320 bits each grid has
+  an isolated root, and the roots converge. Sections 3.2 to 3.5 were written before that, when the double-double states
+  read as a set of roots and two conditions were thought missing.
 - Of ln n₀ = 89.75, the factor e^{1/(2u*)} at the matching point u* = 0.0081 contributes 61.73. The proof notes name
   four levers, and the largest moves the matching point outward (B5_inner.md §5.4). None is shown to reach ln n ≈ 5.5,
   where the chain is (section 4).
-- The plan (section 5) starts with stage 0, read-only tests on the stored RT samples that take under an hour.
+- Stages 0 to 3 of the plan (section 5) are done. Stage 4, a certificate plan at one D, is next.
 
 ## 1. What Corollary C must state
 
@@ -482,7 +481,7 @@ Costs are estimates. Times on win are from #969's runs.
 | 0 | read the RT degeneracy from stored data | T0a to T0d (3.4), with a read-only script in the manner of #972's `check_972.py` | under 1 h on one core, no solve | which candidate the chords carry, and whether T1 and T2 are needed |
 | 1 | count the missing conditions at D 40.02 | T1 | a few lines in `rt_sigma.py`, then about 40 min on win | two deep directions with T0d predicting two: (H4) at D 40.02. Otherwise T0c's reading stands |
 | 2 | the onset in D | T2 at D 30 | about 3 h on win | (H4) confirmed or refuted in D |
-| 3 | impose the missing condition | (H4): a horizon patch on [−1, −1 + δ] with Taylor unknowns to an order above λ₄, joined to the Chebyshev bulk in `rt_model.py`. (HC): Ω₅⁺ rows. Then #963's random move and #968's chord move on the new root at D 40.02 | design 1–2 weeks (cloud agent), runs of hours | both moves lift the bound: the system has an isolated root, so go to stage 4 on it. Still a set: the RT route stops for P7, and stage 4 uses hp |
+| 3 | impose the missing condition: closed, no condition is missing | done at D 40.02 (#1023, [RT_FORMULATION.md](RT_FORMULATION.md) §14.2). The deep directions are copies of the scalar's horizon branch s^λ₄ at every harmonic, so (H4)'s rows at k = ½ and 3/2 would leave the others. At 320 bits and with no extra row, the system has an isolated root on each grid, and the roots converge with N (*numerical evidence*) | 4 to 13 min a root on 8 cores | go to stage 4 on this root, in a norm that the branch does not fit: Reiterer and Trubowitz's weighted ℓ¹ norm, with κ₂ = 2 on 32 × 141 |
 | 4 | a certificate plan at one D_c | a scoping note on a radii-polynomial test of stage 3's system with its τ and ξ tails (RT Secs. 1.3 and 5), or on hp's validated mode (SOLVER_SURVEY.md §4 item 1) at an unpinned state | 1–2 days of reading | which formulation to certify, and at which D_c (L4) |
 | 5 | lower n₀ for M = 1 | B5(1) on \|z\| ≤ 0.04 with the exact inner flow from lemma 6b₁'s discs (B5_inner.md §5.4) | weeks, cloud agent | the new ln n₀, and whether L3 can close through B(M). Estimate (4.4, *numerical evidence*): ln n₀ ≈ 26.5–32.7 with a 10⁻⁶ Theorem A box, if B8 closes in arc mode, which needs `b8m_scan.py --outer=arc` first; 64.3–70.5 with B8 as certified |
 | 6 | Theorem B beyond M = 1 | B(3) with constants, from the certified A(3) and B8's M-harmonic proof | months, after P6's scoping note | L2. Script map, dependency order and a forecast ln n₀(3) ≈ 250–390 (*conjecture*): [proof/B3_scope.md](../proof/B3_scope.md) (#364) |
@@ -496,9 +495,8 @@ For the P7 row of [PROOF_QUEUE.md](PROOF_QUEUE.md), Status column:
 
 > scoping note written (2026-11-18, [notes/P7_scope.md](P7_scope.md)). Corollary C needs seven links (§1). A certified
 > finite-D solution is necessary but not sufficient, since Theorem B(1)'s class exists only for n ≥ e^{89.75} and for
-> the one-harmonic model. The RT system at D 40.02 imposes neither the light-cone condition nor the constraint. The
-> scalar's horizon branch at its lowest harmonic, one complex amplitude, is the leading candidate for its two missing
-> conditions. Next is stage 0, read-only tests on the stored samples.
+> the one-harmonic model. The RT system at D 40.02 has an isolated root at 320 bits and lacks no condition
+> (RT_FORMULATION.md §14.2). Next is stage 4, a certificate plan at one D.
 
 For [PROOF.md](../PROOF.md) §6, in place of the second bullet's last sentence:
 
