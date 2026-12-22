@@ -1435,9 +1435,63 @@ since it needs ξ_a² = 0.0625² ≤ R₊/√2. Both fixed points are y⁺ (§3.
 lemma 6a (its ball is bit for bit win2's), the covering's check and all 592 disc certificates, and the checks on X_c. A
 second implementation of the sets check agrees, and #39's independent disc check certifies 21 of the 592 discs.
 
+**A second integrator, pilot.** `solver/proof/capd_flow/` integrates the system for any odd M with CAPD 6.1.0 (commit
+37057e58, its `C0Rect2Set` and `C1Rect2Set`, in MPFR or double-precision intervals). The vector field is written from
+§1's equations in log u and compared at random points with an evaluation in ξ that shares no code with it
+(`field_check.py`, M = 1, 3, 5 and 7, relative difference at most 3×10⁻⁵⁰). Taken as given for the covering: the stored
+set at the start of the leg, the parameter range, the path and the disc centers. For the box path: p̂, the tilt and
+the path; its start values are those of the second implementation of step (i) (§2.5). Nothing else is shared
+with `validated_int.py` or the covering's scripts.
+
+Both runs enclose the same solutions, so a component whose two intervals are disjoint is an error in one of them. A stop
+*agrees* when all 51 components (39 at M = 5) overlap and no radius of CAPD's is more than twice the stored one. It
+*only overlaps* when a radius breaks that rule (`run_full.py`, 128 bits, order 24, tolerance 10⁻²⁰).
+
+| flow at M = 7 | stops | agree | only overlap | disjoint | largest ratio of radii |
+|---|---|---|---|---|---|
+| row 21 (\|u\| = 45.54), all 14 discs | 14 | 14 | 0 | 0 | 1.76 |
+| row 0 (\|u\| = 528), its first 4 discs | 4 | 4 | 0 | 0 | 1.00 |
+| the ray, \|u\| = 528 to 501.36 | 1 | 1 | 0 | 0 | 1.02 |
+
+The ray's leg ran without scaling. Row 21 and row 0 ran with V/8 and 128 c inside the integrator, as the full covering
+will. Unscaled, row 21 agrees at 3 of its 14 discs and only overlaps at 11, with ratios up to 139.
+
+*A miss at M = 5, and its cause.* Row 17 of 6b₁(5) (|u| = 23.46, 128 bits, order 28, tolerance 10⁻²⁴), started from the
+stored set, first agreed at only 1 of its 10 discs. All 390 components overlapped, with ratios of radii up to 92. The
+converter had handed CAPD the box around the stored set's error part, which is a needle, 8×10⁻¹³ long and as thin as
+10⁻²², so the box is a far larger set. Started from the same set in its own frame, the row agrees at
+all 10 discs, with ratios of at most 1.20. So the miss came from the converter and not from the flow. The box remains as a control, `start6b1 --mutate=box`: every
+component overlaps, and the rule on the radii still catches it.
+
+At M = 7 no row starts from such a box. CAPD's ray starts from the stored set at |u| = 528, whose error part is 10⁻⁷⁶
+wide, and each row from CAPD's own set on the ray, read back digit for digit. If the stored sets were boxed, the box
+would be at most 3.2×10⁻⁵ of the parameter spread in every component, over all 22 rows. For row 21, whose stored error part is the longest, this was run: the ray's last leg
+and the row's first disc from CAPD's own saved set agree, with ratios of at most 1.005, and the saved set, loaded and
+saved again, is unchanged.
+
+On the first leg of the box path (|ξ| = 0.0545 to 0.056), over the box p̂ + T X′ with half-widths 10⁻²⁰ in A and ω and
+10⁻²⁶ to 10⁻²⁸ in the outer coordinates, the 51 components of y and the 408 of dy/dx overlap the enclosures that step
+(i)'s second implementation gives at |ξ| = 0.056 by a contraction of its own.
+
+The method for the whole box path was tested where the zero is known. At M = 3 CAPD's flows from |ξ| = 0.0741 to
+ξ₁ = 0.3, the center at 128 bits and the derivatives over X′ = [−10⁻¹⁶, 10⁻¹⁶]² × [−10⁻²², 10⁻²²]², pass the Krawczyk
+test of `box_test.py`: exactly one zero in p̂ + T X′ (**certified**, trusting CAPD, `capd_flow.cpp`,
+`fixed_point_M_b.py` and `box_test.py`; not reviewed). X′ lies inside the stored certificate's X = [−10⁻⁸, 10⁻⁸]² ×
+[−10⁻¹³, 10⁻¹³]², in the same chart, so this proves again that a zero exists there and that J is non-singular on X′. It
+does not prove again that the zero is the only one in X. The state and the first derivatives at p̂ overlap the stored
+run's in all 135 components.
+
+Controls that must fail, and did: the sign of [[C E] P] flipped, and the 2 of (2 + s) Q changed to 2.000001, each
+disjoint at row 21's first disc (50 and 43 of 51 components); the same sign and 2 + 10⁻¹² in the field check (exit 3);
+one stored number shifted by its own size (exit 3); one interval widened by 10⁶ (exit 5, only overlaps).
+
+Double precision is not enough at M = 7. Row 21 then overlaps at all 14 discs and agrees at one, with radii up to 2166
+times the stored ones, and the center of the box path ends at ξ₁ = 0.15 with radius 0.54.
+
 **Open items.**
-- The box runs and the covering's flows have run on one machine only, and have no second integrator at M = 7 (CAPD was
-  used at M = 5).
+- The box runs and the covering's flows have run on one machine only. A second integrator has repeated the parts in the
+  table above and no more: the rest of the ray, rows 1 to 20, row 0 past its fourth disc, the box path past |ξ| = 0.056
+  and lemma 6a(7)'s flow have none (at M = 5 CAPD repeated all of the covering's flows).
 - Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
 ## 7. What waits for the point certificate
