@@ -10,6 +10,7 @@ x0 = 7.397, where a guard on the logarithm would reject every step.
     python3 complex_amp_rays.py run R K J DIR [--dx=0.12 --rdx=DX --resume --r1=R1]  sector J -> DIR/sector_R<R>_K<K>_<J>.jsonl (--rdx: step of the ray beyond |x| = 5, default dx)
     python3 complex_amp_rays.py sens R K DIR [--every=8 --sectors=J,..]     kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
     python3 complex_amp_rays.py compare R DIR_A K_A J_A DIR_B K_B J_B  two sectors' shared arc points -> data/complex_amp_rays_compare_*.csv
+    python3 complex_amp_rays.py compare R ... --ray                the same for the two runs' rays, by interpolation along |x| -> data/complex_amp_rays_ray_*.csv
     python3 complex_amp_rays.py cover R K DIR                    what the sectors reached against the forecast -> data/complex_amp_rays_cover_R<R>_K<K>.csv
     python3 complex_amp_rays.py join R K DIR [--mutate=swap]    the junctions, sup |S_1|, sup |G|, the Cauchy coefficients -> data/complex_amp_rays*.csv; exit 1 on a miss
 --mutate=swap exchanges F_3 and F_-3 at the end of sector 0, --mutate=xshift moves its end point by 1e-3 R: join must fail on each.
@@ -249,6 +250,39 @@ def compare(R, dA, KA, jA, dB, KB, jB):
     return dFs.max(), dSs.max()
 
 
+def compare_ray(R, dA, KA, jA, dB, KB, jB):
+    """the ray of sector jA against the ray of sector jB (the same angle, runs that differ in r1 or in step): S_1 and F_+-3 of A's
+    points against B's interpolated linearly in ln S_1 and in u along |x|; per bin of |x| the largest relative difference"""
+    c = lambda z: complex(*z)
+    fn = lambda d, K, j: os.path.join(d, f"sector_R{R:g}_K{K}_{j}.jsonl")
+    ray = lambda d, K, j: sorted((q for q in read_records(fn(d, K, j)) if q["stage"] == "ray"), key=lambda q: abs(c(q["x"])))
+    A, B = ray(dA, KA, jA), ray(dB, KB, jB)
+    rB = np.array([abs(c(q["x"])) for q in B])
+    lnS = np.array([np.log(c(q["S"])) for q in B])
+    lnS = np.real(lnS) + 1j * np.unwrap(np.imag(lnS))
+    u0 = np.array([c(q["u"][0]) for q in B])
+    u1 = np.array([c(q["u"][1]) for q in B])
+    ip = lambda r, y: np.interp(r, rB, y.real) + 1j * np.interp(r, rB, y.imag)
+    rows = []
+    for a in A:
+        r = abs(c(a["x"]))
+        if r < rB[0] or r > rB[-1] or r < 1.5:
+            continue
+        dS = abs(c(a["S"]) / np.exp(ip(r, lnS)) - 1)
+        dF = max(abs(c(a["u"][0]) / ip(r, u0) - 1), abs(c(a["u"][1]) / ip(r, u1) - 1))
+        rows.append((r, dF, dS, a["rho"], a["spread"] / abs(c(a["S"]))))
+    path = CSV.replace(".csv", f"_ray_R{R:g}_K{KA}_{jA}_{os.path.basename(dA.rstrip('/'))}_vs_{os.path.basename(dB.rstrip('/'))}.csv")
+    with open(path, "w") as f:
+        f.write("abs_x,dF,dS,rho_A,fit_spread_rel_A\n")
+        for r in rows:
+            f.write(",".join(str(v) for v in r) + "\n")
+    for lo, hi in ((1.5, 5), (5, 8), (8, 10), (10, 12.01)):
+        sel = [r for r in rows if lo <= r[0] < hi]
+        if sel:
+            print(f"|x| {lo} to {hi}: {len(sel)} points, F_+-3 differ by median {np.median([r[1] for r in sel]):.1e} max {max(r[1] for r in sel):.1e}; "
+                  f"S_1 by median {np.median([r[2] for r in sel]):.1e} max {max(r[2] for r in sel):.1e} (fit spread of A: median {np.median([r[4] for r in sel]):.1e})")
+
+
 def cover(R, K, d):
     """what the sectors reached, against the forecast S_1 = e^{kbar x} G_22(x) (G's 22-term Taylor sum, converged to the last-term
     size 0.03 at |x| = 12): per record |S_1|, the forecast, the ratio, the fit spread and rho; per sector the reach"""
@@ -370,7 +404,9 @@ if __name__ == "__main__":
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in sys.argv[1:] if a.startswith("--"))}
     if "r1" in opt:
         RFIX = float(opt["r1"])
-    if pos[0] == "cover":
+    if pos[0] == "compare" and "ray" in opt:
+        compare_ray(float(pos[1]), pos[2], int(pos[3]), int(pos[4]), pos[5], int(pos[6]), int(pos[7]))
+    elif pos[0] == "cover":
         cover(float(pos[1]), int(pos[2]), pos[3])
     elif pos[0] == "compare":
         compare(float(pos[1]), pos[2], int(pos[3]), int(pos[4]), pos[5], int(pos[6]), int(pos[7]))
