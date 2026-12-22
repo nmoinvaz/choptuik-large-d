@@ -79,7 +79,8 @@ THE RULES (fixed before any run on real data; the K = 7..11 totals of section 10
     undefined): the script also prints C_2(J) = max over j0 <= j < J of g^E_j / X-bar and M3^E / X-bar^late without
     rule 3's condition. Where the explicit form fails it is a lower bound of any C_2 valid up to J, not a constant.
     Between J = 800 and 1600 at the same nu it doubles if an O(1/j) part survives (g^E ~ j) and stays if it does not.
-    --dump=F writes the parts and the input X to JSON (raw output; keep it outside the repository).
+    --dump=F writes the parts and the input X to JSON (raw output; keep it outside the repository). --mechanism=F reads
+    such a file and prints R^P_j = j P_j / (X_j / T^nu_j) at three late j (exploratory; see mechanism()).
 
     python3 route3_split.py [K] [J] [--fit=phys] [--dps=N] [--dump=F]    default K = 7, J = 800
     python3 route3_split.py --planted
@@ -260,6 +261,7 @@ def real_parts(A, nu, J):
     cj = {j: (2 * j + 2 + acb(0, nu) * w) / (4 * (j + 1)) for j in range(2, J)}
     zero = {j: acb(0) for j in range(2, J)}
     near, far, intr, outs = dict(zero), dict(zero), dict(zero), dict(zero)
+    comp = {"chan": dict(zero), "nc": dict(zero), "dem": dict(zero)}        # the outside by origin (for --dump)
     chk = {}
 
     def triple(u, v, sz, dz, mult):
@@ -277,11 +279,13 @@ def real_parts(A, nu, J):
             intr[j] += -mult * (cj[j] * I3S[j] + I3D[j + 1] - outer * dz[0]) / T[j + 1]
         return gg
 
-    def whole(gg, sz, dz):
+    def whole(gg, sz, dz, tag):
         """-(c Ss + Sd) / T_{j+1} for the lapse list gg (gg_0 = 0), all of it, into outs"""
         SS, SD = cv(gg, sz, J), cv(gg, dz, J)
         for j in range(2, J):
-            outs[j] += -(cj[j] * SS[j] + SD[j + 1]) / T[j + 1]
+            v = -(cj[j] * SS[j] + SD[j + 1]) / T[j + 1]
+            outs[j] += v
+            comp[tag][j] += v
 
     # class A: the lapse of (d1, d1) with z = X
     gA = triple(d1, d1, st[nu - 2], X, 1)
@@ -290,7 +294,7 @@ def real_parts(A, nu, J):
     if nu >= 5:
         gB = triple(d1, X, st[1], d1, 2)                                    # class B, both orders of the pair
         for k1 in range(4, nu - 2, 2):                                      # channels k1 = 4..nu-3, whole
-            whole(g[k1], st[nu - k1], xt[nu - k1])
+            whole(g[k1], st[nu - k1], xt[nu - k1], "chan")
         enc = [acb(0)] * (J + 1)                                            # the non-class lapse of k1 = nu - 1
         for kp in range(3, nu - 3, 2):
             c_ = cv(xt[kp], xt[nu - 1 - kp], J)
@@ -302,7 +306,7 @@ def real_parts(A, nu, J):
                 enc[i] += c_[i]
         gnc = [acb(0)] + [enc[i] / (2 * i) for i in range(1, J + 1)]
         chk["lapse g_(nu-1)"] = gap([2 * a + b for a, b in zip(gB, gnc)], g[nu - 1], A.prec)
-        whole(gnc, st[1], d1)
+        whole(gnc, st[1], d1, "nc")
     # de-mixing
     E, _ = A.theta_series(nu)
     Em = {m: E[nu - m][H + nu - m] * (acb(3) / 2 if "demix" in MUT else 1) for m in range(1, nu - 1, 2)}
@@ -318,6 +322,7 @@ def real_parts(A, nu, J):
         for m, v in rest.items():
             for j in range(2, J):
                 outs_dem[j] += v * (xt[m][j + 1] / T[j + 1] - xt[m][j] / T[j])
+                comp["dem"][j] += v * (xt[m][j + 1] / T[j + 1] - xt[m][j] / T[j])
     for m, v in cl.items():
         for j in range(2, J):
             expl_dem[j] += v * (xt[m][j + 1] / T[j + 1] - xt[m][j] / T[j])
@@ -326,7 +331,58 @@ def real_parts(A, nu, J):
         parts = {"expl": near[j] + far[j] + expl_dem[j], "intr": intr[j], "outs": outs[j] + outs_dem[j]}
         for p in PARTS:
             P[p][j], rad[p][j] = bi(parts[p]), RT.rad_mp(parts[p])
-    return P, rad, chk
+    return P, rad, chk, comp
+
+
+# ---------- the late increments against the input's late orders (exploratory, after the K = 9 run; --mechanism=F)
+
+def mechanism(path):
+    """From a --dump file: R^P_j = j P_j / (X_j / T^nu_j) for the explicit, interior, outside and total parts at the
+    (nu, nu) targets, nu >= 5, X the input of label nu - 2. If the late orders of X follow one neighbour family kappa
+    and the explicit part is the one-step pairing with the wrong partner (note section 5, item 1), the explicit part is
+    (kappa - lambda)/8 times X_j / (j T^nu_j) for the class-A pairing, lambda = nu - 2: R^expl -> -1/4 for kappa = nu - 4,
+    and the outside part cancels it, R^outs -> +1/4. The values at j = J/4, J/2 and J - 1 are printed."""
+    import json
+    mp.mp.dps = 40
+    d = json.load(open(path))
+    J = d["J"]
+    w = acb(arb(mp.nstr(RT.OMEGA, 60)))
+    ctx.prec = 320
+    cx = lambda q: mp.mpc(mp.mpf(q[0]), mp.mpf(q[1]))
+    print(f"late increments over the input's late orders, K = {d['K']}, J = {J}, fit {d['fit']}")
+    names = ("expl", "intr", "outs", "tot", "o_chan", "o_nc", "o_dem")
+    print("| ν | j | R expl | R intr | R outs | R tot | R outs: channels k1 = 4..ν−3 | R outs: non-class lapse | "
+          "R outs: non-class de-mixing | \\|R expl\\| | arg R expl / π |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    for nu in range(5, d["K"] + 1, 2):
+        r = d[str(nu)]
+        T = RT.kummer(nu, w, J + 2)
+        for j in (J // 4, J // 2, J - 2):
+            y = cx(r["X"][j]) / AF.to_mp(T[j])
+            Rr = {p: j * cx(r[p][j - 2]) / y for p in names if p in r}
+            print(f"| {nu} | {j} | " + " | ".join(mp.nstr(Rr[p], 4) if p in Rr else "—" for p in names)
+                  + f" | {mp.nstr(abs(Rr['expl']), 4)} | {mp.nstr(mp.arg(Rr['expl']) / mp.pi, 4)} |")
+    print()
+    print("the explicit and outside parts together, C_2'(nu) = max over j0 <= j < J of j^2 |expl_j + outs_j| / (nu X-bar), and "
+          "its late form M3 / X-bar^late (the statement of section 10.8)")
+    print("| ν | C_2' | at j | C_2' late | window ratios M2/M1, M3/M2 | form |")
+    print("|---|---|---|---|---|---|")
+    v1, v2 = [], []
+    for nu in range(5, d["K"] + 1, 2):
+        r = d[str(nu)]
+        eo = {j: cx(r["expl"][j - 2]) + cx(r["outs"][j - 2]) for j in range(2, J)}
+        g = RT.scaled_increments(to_seq(eo, J), 1, nu)
+        M1, M2, M3, good = RT.window_test(g, J)
+        ch, jm = RT.c_hat(g, nu, mp.mpf(r["xbar"]), J)
+        late = M3 / mp.mpf(r["xlate"])
+        print(f"| {nu} | {mp.nstr(ch, 4)} | {jm} | {mp.nstr(late, 4)} | {mp.nstr(M2 / M1, 3)}, {mp.nstr(M3 / M2, 3)} | "
+              f"{'holds' if good else 'fails'} |")
+        if good:
+            v1.append((nu, ch))
+            v2.append((nu, late))
+    print(verdict_line("C_2'", v1))
+    print(verdict_line("C_2' late", v2))
+    return True
 
 
 # ---------- the run
@@ -334,6 +390,9 @@ def real_parts(A, nu, J):
 def main():
     if "--planted" in sys.argv:
         return planted()
+    mech = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mechanism=")), None)
+    if mech:
+        return mechanism(mech)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     K = int(args[0]) if args else 7
     J = int(args[1]) if len(args) > 1 else 800
@@ -362,7 +421,7 @@ def main():
     for nu in range(3, K + 1, 2):
         ys, invK, errs = A.R_seq(nu, nu)
         tot = {j: (ys[j - 1] - ys[j - 2]) * invK for j in range(2, J)}
-        P, rad, chk = real_parts(A, nu, J)
+        P, rad, chk, comp = real_parts(A, nu, J)
         tol, guard = {}, mp.mpf(0)
         floor = mp.mpf(10) ** (-(dps - 6))
         for j in range(2, J):
@@ -388,7 +447,7 @@ def main():
         if dump:
             q = lambda z: [mp.nstr(z.real, 25), mp.nstr(z.imag, 25)]
             rec[str(nu)] = {"tot": [q(tot[j]) for j in range(2, J)], **{p: [q(P[p][j]) for j in range(2, J)] for p in PARTS},
-                            "xbar": mp.nstr(xb[nu - 2], 15), "xlate": mp.nstr(xl[nu - 2], 15),
+                            **{"o_" + c: [q(AF.to_mp(comp[c][j])) for j in range(2, J)] for c in comp}, "xbar": mp.nstr(xb[nu - 2], 15), "xlate": mp.nstr(xl[nu - 2], 15),
                             "X": [q(AF.to_mp(row[A.H + nu - 2])) for row in A.d[nu - 2]]}
         if nu >= 5:
             if r["form"]["expl"]:
