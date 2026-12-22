@@ -3,9 +3,9 @@
 This note reviews [HJ_scope.md](HJ_scope.md) §3.6, "Lemma D′ for Lemma LC and Lemma J", and the option `--kappa1=A/B`
 (`--zb=Z`) of `b8m_lc.py` and `b8m_lcj.py`. The reviewer did not write §3.6 and made a list of the places where n₀, ln
 n₀, R_out or a constant derived from them enters before reading it. Status words as in [AGENTS.md](../AGENTS.md).
-The second part of the task, B5(1) below ln n₀ = 54, is in [HJ_scope.md](HJ_scope.md) §3.8. Scripts and the logs of the
-checks are in `solver/proof/`. The records of the runs at ln n₀ = 45 and the edited records
-of §4 and §5 are in the review's raw folder (copied by t5 from the run's output folder).
+The second part of the task, B5(1) below ln n₀ = 54, is in [HJ_scope.md](HJ_scope.md) §3.8. The scripts are in
+`solver/proof/`. The logs of the checks, the records of the runs at ln n₀ = 45 and the edited records of §4 and §5 are in
+`I366-review/` of the raw-data repository.
 
 ## Verdict
 
@@ -17,9 +17,9 @@ certificate, evaluates the quantities that ρ_max and the kernel constants bound
 about 530 points per n. Each stays below the record's constant (largest ratio 1.0000 for η_L, which is tight; the others
 at most 0.92), and six mutations of the record's constants are each caught.
 
-I found two process gaps and five remarks (R1 to R7, §4), none of which makes a claimed number wrong. The gaps are in
-the code that reads a record: `b8m_lcj.py` accepts a record without a Lipschitz contraction (R1) and does not check Z_B
-against the working domain of B5(1) (R2).
+I found two process gaps and four remarks (R1 to R6, §4), none of which makes a claimed number wrong. The gaps were in
+the code that reads a record: `b8m_lcj.py` accepted a record without a Lipschitz contraction (R1) and did not check Z_B
+against the working domain of B5(1) (R2). Both are closed, and so is R3.
 
 **What is certified, if this review is accepted.** For every n ≥ e^{45} (HJ_scope.md §3.7 reports the same closure at
 73.89, 50, 40, 30 and 20; this review reran 45 only):
@@ -29,10 +29,6 @@ against the working domain of B5(1) (R2).
 
 *Certified* here means computer-assisted, with the trusted code named in B_chain.md §10 and the reading of §2 below.
 It adds Lemma D′ (B_chain.md §1) for these two lemmas. It does not add B8, (H8), B5(1), B5(2) or B7 at that n₀.
-
-**Proposed status change (not made).** In HJ_scope.md §3.6, replace "Review. Nobody has read (c) against the code but
-this note's author; an independent reading of each row is open." by a pointer to this note, and add rows for
-`b8m_bounds.known` and for the record handling of `b8m_lcj.py` (R1, R2). I leave §3.6 as it is.
 
 ## 1. The two lists
 
@@ -116,7 +112,11 @@ at 40 is 12.1 times too small and the kernel constants g_Na, g_Nb, N_L are worse
 | R4 | info | the record stores `hyp` as `float(ball)`, the nearest double, which can be below the ball by 10⁻¹⁶ relative. `b8m_lcj.py` rechecks the closure with `arb(repr(v))`, so J is sound. The Lipschitz θ = 0.7355 was computed on the balls, with a margin of 26% |
 | R5 | info | the monotonicity in (c) rests on j ≥ 0 (Neta, det − 1, Γ) and j ≥ K + 1 (ρ₄) that `struct_vec` imposes by Lemma F. They are checked at the box centre only (`centre_zeros`, below 10⁻⁵⁰), and over the box the removed entries are balls around 0. `hj_probe.py monotone` checks the kept terms, not the removed ones. This is n-independent and part of the trust in Lemma F |
 | R6 | info | rounding in the statement. B_chain.md §1 takes Z_B = 0.0085 and the M⁺ edge Z cos κ = 0.0081204, but the certified Z_B is 0.00849981 and Z_B cos κ = 0.6/73.89 = 0.0081202. The M⁺ edge has to be at most Z_B cos κ for 𝒲⁺ ⊂ 𝒟′_n (it was κ₁/ln n₀ in the original setup). With that edge u* = 0.0081 is still below it, and B5(1)'s certified Z = 0.0085 is larger than needed |
-| R7 | info | the git branch is not "from origin/main": `origin/main..HEAD` holds 8 commits of #366 before this review |
+
+**What changed after the review.** `b8m_lcj.py` refuses a record without `lip`'s contraction, at another K, or with a box
+below 2×10⁻⁶ (`record_problem`; `--mutate=nolip` and `--mutate=box` exit 1), and its output says whether Z_B covers
+B5(1)'s working domain. `b8m_lc.py`'s closure returns "does not close" with the reason where R3's exception was. The
+outputs at 73.89 and 45 are unchanged. The table above and the evidence below describe the code before that.
 
 Evidence for R1 and R2 (all `b8m_lcj.py --L0=45`, from `solver/proof`; records in the raw folder):
 - record from `b8m_lc.py 4 45 --zb=0.008100001` without `--lip` (`zb_0.008100001.log`, no `lip` key): J exits 0,
@@ -163,6 +163,5 @@ python3 hj_review_mono.py --rec=L45.log --L0=45 --mutate=below               # e
 python3 hj_probe.py monotone                                                 # exit 0
 ```
 
-The logs `hj_review_check.log` and `hj_review_mono.log` hold the runs above (the record `L45.log` of the raw folder is
-the input). The runs of §4 and §5 are `b8m_lc.py` with `--zb=Z` or `--kappa1=A/B` and no `--lip`, then `b8m_lcj.py` on
+`I366-review/logs/` holds the logs of the runs above (the record `lc45.log` of its `r/` is the input). The runs of §4 and §5 are `b8m_lc.py` with `--zb=Z` or `--kappa1=A/B` and no `--lip`, then `b8m_lcj.py` on
 the record, and records edited with a script (Z_B, spec, κ₁, L₀, rA, rW).

@@ -328,7 +328,8 @@ way.
 - The script's own arithmetic: the decimals "0.6" and "73.89" are balls that contain them, ρ_max takes the upper end of
   the ball of R_out, so the sector of the lemma contains {|x|² ≤ Z_B n} for the exact Z_B; Lemma J's check is on the
   ball (`u* <= Z_B` is true only if u* is below its lower end).
-- Review. Nobody has read (c) against the code but this note's author; an independent reading of each row is open.
+- Review. [HJ_review.md](HJ_review.md) reads each row of (c) against the code and checks the bounds at ln n₀ = 45 by a
+  second computation; the Lipschitz matrix was not recomputed independently.
 - ln n₀ below 20 (14 and 16 are in §3.3 as numerical evidence only), above 73.89 (monotone by (c), not run), and the
   Lipschitz floor (B_chain.md §13.4), which is unchanged.
 
@@ -380,9 +381,9 @@ Controls:
 
 ### 3.8 B5(1) below ln n₀ = 54, and what the other links give (#366)
 
-Clock: runs of 2026-12-22, 03:35 to 04:10 UTC. Commands from `solver/proof`; the files are `b5_bounds_rhoW.log`,
-`hj_chain_L45.log`, `hj_review_check.log` and `hj_review_mono.log`, and the records of the 45 runs are in the raw
-folder of the review. The review of §3.6 is [HJ_review.md](HJ_review.md).
+Clock: runs of 2026-12-22, 03:35 to 04:10 UTC. Commands from `solver/proof`; the logs `b5_bounds_rhoW.log`,
+`hj_chain_L45.log`, `hj_review_check.log` and `hj_review_mono.log` and the records of the 45 runs are in
+`I366-review/` of the raw-data repository. The review of §3.6 is [HJ_review.md](HJ_review.md).
 
 **The option.** `b5_bounds.py --rhoW=R` sets the a priori radius ρ_W of the state cells (default 10¹², which reproduces
 the stored `b5_bounds_k0.3_Z0.0085.log` and `.json` and the other runs of `b5_bounds.py` as they were, apart from times:
