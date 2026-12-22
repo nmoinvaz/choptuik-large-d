@@ -42,8 +42,8 @@ B5(1)) enter the forcing Fb as B5(1)'s own matrix L has them. Variation of const
         The first thing the run does, after the region checks, is the Jacobian check: the flow's matrix (the series of each panel
         at sigma = 0, h/2, h in turn, and the cell matrix of the sup bound) against central differences of the field
         (b5_formulas.zG0, P' = Phi/(2z), C' = [C E0]/2, with the fast term left out) at --jacpts points of the path, block by block
-        (P, Phi, C rows and columns), at the box centre; each block's relative error must be at most 1e-12 (it is 1e-20 at most,
-        the series truncation), else exit 1. --jaconly stops after it.
+        (P, Phi, C rows and columns), at the box centre; each block's relative error must be at most 1e-12 (it is 1e-20 at most:
+        ball arithmetic's midpoint at second order in the box width), else exit 1. --jaconly stops after it.
         exit 0 when the checks pass: x >= n0_flow's value (data/n0_flow.csv, sup_cert row) and x >= the actual |Z1| of n0_inner.py
         at every panel end; the forcing bound >= the true forcing (n0_inner's values); the Cauchy allowance of the tube >= the
         actual sensitivity of B; x < the majorant's sum of x_Phi/u* (b5_jump.py without --flow); the flags of the inputs
@@ -51,7 +51,7 @@ B5(1)) enter the forcing Fb as B5(1)'s own matrix L has them. Variation of const
     --csv=...; run --M=1 --ustar=0.0087,0.0091 --mode=sup, then merge), the reference rows of the check at those u*
     python3 b5_flow.py csvrow --json=record.json --csv=data/b5_flow.csv [--ustar=U --flowcsv=F]
         adds the row of a stored record to the csv (what a run with --csv= writes)
-    python3 b5_flow.py estimate     ln n0 at u* = 0.0087, 0.0091 from the stored inputs (conjecture; prints 83.4 and 80.9)
+    python3 b5_flow.py estimate     ln n0 at u* = 0.0087, 0.0091 from the stored 0.0081 chain (conjecture; prints 83.4 and 80.9)
     python3 b5_flow.py --mutate=fastsign|noC|noeps|droppanel|q10|oldradius|dropCC|dropPF|rcf09
         fastsign: sign of the fast term; noC: the C-row forcing dropped; droppanel: one panel missing (the path has a hole);
         q10: the tube allowance (the second derivative) divided by 10; oldradius: B5' at Z' = z0 (the start of the path is outside
@@ -840,7 +840,7 @@ def estimate():
                 rows[float(r["ustar"])] = float(r["x_sum"])
     mu, Vn, Vin, u0 = lab["mu_hi"], lab["V_norm"], lab["Vinv_norm"], 0.0081
     R0 = Vn * Vin * lab["epsL"]
-    print(f"certified at u* = {u0}: ln n0 = {base} (grid 0.25); R = {R0:.4f}")
+    print(f"certified at u* = {u0}: ln n0 = {base} (grid 0.05); R = {R0:.4f}")
     for u in (0.0087, 0.0091):
         out, _ = LB.run(ZL=str(u), Zf=lab["Zf"], ncell=lab["ncell"], verbose=False)
         R = Vn * Vin * out["epsL"]
