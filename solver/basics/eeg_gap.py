@@ -14,9 +14,13 @@ Usage: python3 eeg_gap.py DELTA_ALL_CSV [--deg=16,18] [--at=FILE] [--mutate=shif
   --mutate=shift: control; adds 1e-6 to every fitted point, which must move chain - fit by -1e-6.
 """
 import csv
+import os
 import sys
 
 import mpmath as mp
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp"))
+import dd_parts  # noqa: E402  (D_mp: a row's D as its solve read it)
 
 mp.mp.dps = 60
 
@@ -45,7 +49,7 @@ def main():
     shift = mp.mpf("1e-6") if opts.get("mutate") == "shift" else 0
     rows = list(csv.DictReader(open(args[0])))
     # the CSV parts are repr() of f64: read the doubles, not their decimals
-    pts = [(mp.mpf(r["D"]), mp.mpf(float(r["Delta_q0"])) + mp.mpf(float(r["Delta_q1"] or 0)) + shift)
+    pts = [(dd_parts.D_mp(r), mp.mpf(float(r["Delta_q0"])) + mp.mpf(float(r["Delta_q1"] or 0)) + shift)
            for r in rows if r["kind"] == "dd" and 10 <= float(r["D"]) <= 61.1]
     fits = {d: fit(pts, d) for d in degs}
     print("# %d fitted points; limit D->inf: %s" % (len(pts), "  ".join("deg %d %s" % (d, mp.nstr(fits[d][0], 12))
@@ -64,7 +68,7 @@ def main():
     for r in rows:
         if r["published_ref"] != "EEG2026" or float(r["D"]) < 62:
             continue
-        D = mp.mpf(r["D"])
+        D = dd_parts.D_mp(r)
         ch = mp.mpf(float(r["Delta_q0"])) + mp.mpf(float(r["Delta_q1"] or 0))
         ee = mp.mpf(r["published_Delta"])
         cols = []
