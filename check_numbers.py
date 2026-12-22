@@ -40,7 +40,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md",
                      "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md", "notes/P6_scope.md",
-                     "notes/DINF_FITS.md", "notes/PUBLISHED_WORK.md")}
+                     "notes/DINF_FITS.md", "notes/PUBLISHED_WORK.md", "notes/FACTORED_FORM_S.md")}
 
 # The README's methods, large-D theory and reproduction sections live in these files; a quote checked
 # against "README.md" may sit in any of them.
@@ -5842,6 +5842,26 @@ def wavemap_lambda1_table():
             out.append((f"d {m.group(1)}: {col}", float(r[col]), float(q), 10.0 ** -len(frac), [(E, line)]))
     out.append(("table rows found", len(out) // len(cols), 14, 1, [(E, head)]))
     return out
+
+
+@check
+def join_krawczyk():
+    """notes/FACTORED_FORM_S.md 13: Delta's interval, the three norms of the test and the number of rows that pass, against
+    solver/factored_s/join2_krawczyk.csv (join2_krawczyk.py --certify)"""
+    from fractions import Fraction
+    E = "notes/FACTORED_FORM_S.md"
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "solver/factored_s/join2_krawczyk.csv"), encoding="utf-8")))
+    ok = [r for r in rows if r["passed"] == "True"]
+    r, sec = ok[0], DOCS[E].split("## 13. ", 1)[1]
+    ends = [next(l for l in sec.split("\n") if l.startswith(f"| {w} | 1.777")) for w in ("lower", "upper")]
+    lo, hi = (l.split(" | ")[1].rstrip(" |") for l in ends)
+    row = next(l for l in sec.split("\n") if l.startswith("| 10⁻²⁰⁰ | 1.13·10⁵"))
+    return [("Delta, lower end", Fraction(r["Delta_lo"]), Fraction(lo), Fraction(1, 10**59), [(E, ends[0])]),
+            ("Delta, upper end", Fraction(r["Delta_hi"]), Fraction(hi), Fraction(1, 10**59), [(E, ends[1])]),
+            ("norm of Y", float(r["norm_Y"]), 1.13e5, 1e3, [(E, row)]),
+            ("norm of Y F", float(r["YF"]), 4.28e-204, 1e-206, [(E, "4.28·10⁻²⁰⁴")]),
+            ("norm of I - Y J", float(r["norm_I_YJ"]), 1.93e-41, 1e-43, [(E, "1.93·10⁻⁴¹")]),
+            ("rows that pass, of four", len(ok) / len(rows), 0.25, 0.01, [(E, row)])]
 
 
 @check

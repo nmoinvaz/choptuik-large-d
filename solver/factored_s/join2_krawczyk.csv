@@ -1,0 +1,5 @@
+D,M,xl,ks_F,K_F,ks_J,K_J,bits,digits,r,mutate,python_flint,norm_Y,YF,norm_I_YJ,passed,Delta_lo,Delta_hi,seconds,status
+50,3,0.7,320,620,320,620,1700,210,1e-200,,0.9.0,1.126e+5,4.278e-204,1.930e-41,True,1.77735176818727302559604961829413387690516065075978263799146,1.77735176818727302559604961829413387690516065075978263799147,553,certified (trusted: 13.7)
+50,3,0.7,320,620,320,620,1700,210,1e-30,,0.9.0,,,not formed,False,,,287,failed: no weight R2 passes the Neumann conditions: inverse: Neumann condition fails (|a0| [0.995 +/- 4.89e-4]; rest [3.57e+133 
+50,3,0.7,320,620,320,620,1700,210,1e-200,box,0.9.0,8.472e+4,0.002377,not formed,False,,,285,test not passed
+50,3,0.7,320,620,320,620,850,210,1e-200,,0.9.0,1.126e+5,1.533e-99,not formed,False,,,131,test not passed

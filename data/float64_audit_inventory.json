@@ -2284,5 +2284,23 @@
   "census": "{}",
   "note": "Added by hand: census and closure not computed.",
   "closure": 0
+ },
+ {
+  "check": "join_krawczyk",
+  "confidence": "strong",
+  "line": 0,
+  "items": 6,
+  "kind": "S",
+  "producers": "solver/factored_s/join2_krawczyk.py",
+  "imports": "",
+  "command": "python3 join2_krawczyk.py --certify --state=z50_ks320_K620.json --K=620 --KF=620 --r=1e-200 --bits=1700 --digits=210 --iters=1",
+  "inputs": "raw (I89-sprite)",
+  "cost": "10 min",
+  "found_by": "docstring",
+  "producer_found": "yes",
+  "reads": "solver/factored_s/join2_krawczyk.csv",
+  "census": "{}",
+  "note": "Added by hand: census and closure not computed.",
+  "closure": 0
  }
 ]

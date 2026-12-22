@@ -99,7 +99,8 @@ EXCLUDE = {"f64_dinf_exact": {"f64_route": "the float64 route is the control who
            **{c: {"extrapolate_fits": "it sets the err of the chain_fit rows kept in delta_replaced.csv, which this check does not read: no item moves "
                                       "when the fit is scaled by 1 + 1e-9 or 0.5 or its level raised by 14, which moves items of other checks "
                                       "(extrap_reach.py)"}
-              for c in ("kf21_rows", "lam_gauge_errs", "table_errs_all")}}
+              for c in ("kf21_rows", "lam_gauge_errs", "table_errs_all")},
+           "join_krawczyk": {"th_pmax": "it picks the degree at which the tail theorem cuts its polynomials, an integer: the balls bound what lies past any degree"}}
 if MUTATE == "exclude":
     EXCLUDE = {}
 if MUTATE == "pool":
