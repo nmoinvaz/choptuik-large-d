@@ -2476,10 +2476,15 @@ The last row says that the rule's d = 4 and 6 came from the dd limit on pair 1. 
 
 **Amendment on K = 7** (03:32 UTC, before any K = 7 run). The planted test of this reading showed that it is weaker than
 the design assumed. On s y′ − λy on 101 points, the 7 Taylor rows raise the gain of the copy of s^21.13 by a factor of
-about 4, as expected. They raise that of s^5.32, which the row of order 6 formally excludes (13.2), by only 53 at k = ½ and
-2.6 at k = 3/2. So the rows, scaled as in the code, hardly act on a polynomial copy of either branch. A deep pair that
-survives K = 7 says that the absence of these rows does not make it. It does not say that no row at ξ = −1 could remove
-it. The planted case that must read *confirmed* is now an operator that truly lacks a row next to ξ = −1.
+about 4, as expected. They raise that of s^5.32, which the row of order 6 formally excludes (13.2), by only 53 at k = ½
+and 2.6 at k = 3/2. So the rows, scaled as in the code, hardly act on a polynomial copy of either branch. A deep pair
+that survives K = 7 says that the absence of these rows does not make it. It does not say that no row at ξ = −1 could
+remove it. The planted case that must read *confirmed* is now an operator that truly lacks a row next to ξ = −1.
+
+**T8, the exponent itself** (03:40 UTC, written before it is read on any RT direction; it does not enter the rule).
+`rt_ladder.py exponent` finds the Re λ for which the Chebyshev coefficients of p_j follow |Γ(m − λ)/Γ(m + λ + 1)| on m =
+60 to 3N/4. On the planted branch it returns 21.0 to 21.2 with an rms of 0.1 in ln |c_m|, and on the analytic family an
+rms of 2.7 to 2.9. Forecast for p_1 to p_6 on 32 × 141: Re λ within 2 of the root's λ₄, and an rms of at most 0.5.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 

@@ -5,8 +5,10 @@
     python3 solver/rt/rt_ladder.py dirs ROOT.npz --out DIR [--rough 8] [--smooth 2]
     python3 solver/rt/rt_ladder.py read DIR101 DIR121 DIR141 [--second ROOT2.npz] [--out OUT.json]
     python3 solver/rt/rt_ladder.py forecast DIR141 --to 161
+    python3 solver/rt/rt_ladder.py exponent DIR141
     python3 solver/rt/rt_ladder.py rows DIR101 DIR101K7
-    python3 solver/rt/rt_ladder.py planted CASE [--mutate=lambda2|samegrid|noise]      CASE: branch, family, grid, rows
+    python3 solver/rt/rt_ladder.py planted CASE [--mutate=lambda2|samegrid|noise]      CASE: branch, family, grid, rows,
+                                                                                       exponent
     python3 solver/rt/rt_ladder.py same START.npz
 
 root   Newton in arb at --prec bits (320) from a stored double-double state (resampled exactly in xi with --N). Full
@@ -15,6 +17,9 @@ dirs   x = J^-1 v at a root for the first --rough right-hand sides of rt_sigma.p
        kept at full precision in its own file, so a stopped run goes on where it was.
 read   the tests T1 to T5 and T7 of 14.2 on a sequence of grids, and T6 with --second.
 rows   the gains of pairs 1 and 2 with the horizon's Taylor rows (K > 0) over those without, on one grid.
+exponent   Re lambda from the Chebyshev tail of each p_j itself: the value for which |c_m| follows branch_coeff on
+       m = 60 .. 3N/4, with the rms of the fit in ln |c_m| (planted: 21.1275 +- 0.5 on the branch, and an rms above 1 or
+       a miss by more than 5 on the analytic family). --mutate=lambda2 plants 5.32 and must fail.
 planted   the same readings on operators whose answer is known. For rows: 7 Taylor rows must leave the branch of exponent
        21.13 and must cure an operator that lacks a row next to xi = -1. That of exponent 5.32 is printed beside them.
        --mutate=norows leaves the Taylor rows out.
@@ -664,6 +669,28 @@ def forecast(s, to, log=print):
     return out
 
 
+def exponent_fit(s, log=print, m0=60):
+    """Re lambda per direction from its own Chebyshev coefficients, and the fit's rms in ln |c_m|"""
+    from scipy.optimize import brentq
+    ladder(s)
+    _, mu = s.exponent()
+    m = np.arange(m0, 3 * s.N // 4 + 1)
+    out = []
+    for j in range(2 * PAIRS):
+        y = np.log(tail(s, s.p[j])[1][m])
+        shape = lambda lam: np.array([float(mpmath.log(branch_coeff(int(v), j // 2 + 0.5, lam, mu))) for v in m])
+        x = np.log(m) - np.log(m).mean()
+        slope = lambda f: float((x * (f - f.mean())).sum() / (x * x).sum())
+        f = lambda lam: slope(shape(lam)) - slope(y)
+        lam = brentq(f, 0.5, 55.0) if f(0.5) * f(55.0) < 0 else float("nan")
+        r = y - shape(lam) if lam == lam else y * 0
+        rms = float(np.sqrt(((r - r.mean()) ** 2).mean())) if lam == lam else float("inf")
+        out.append((lam, rms))
+        log(f"  p_{j + 1}: |c_m| from {np.exp(y[0]):.1e} to {np.exp(y[-1]):.1e} on m = {m[0]} .. {m[-1]}, Re lambda "
+            f"{lam:.3f}, rms {rms:.2f}")
+    return out
+
+
 def rows(a, b, log=print):
     """REFUTED: the horizon rows leave pairs 1 and 2 deep, so their absence is not what makes them"""
     ladder(a)
@@ -684,6 +711,14 @@ EXPECT = {"branch": "HORIZON BRANCH", "family": "ANALYTIC SET", "grid": "MADE BY
 
 
 def planted(case, mutate=None, log=print):
+    if case == "exponent":
+        lam = 5.32 if mutate == "lambda2" else Model.LAM
+        a = exponent_fit(build_model("branch", 141, smooth=0, lam=lam), log)
+        b = exponent_fit(build_model("family", 141, smooth=0), log)
+        ok = (all(abs(v - Model.LAM) <= 0.5 for v, _ in a)
+              and all(r > 1 or abs(v - Model.LAM) > 5 or v != v for v, r in b))
+        log(f"planted exponent{' --mutate=' + mutate if mutate else ''}: {'PASS' if ok else 'FAIL'}")
+        return ok
     if case == "rows":
         ok = True
         for case, lam, want in (("branch", Model.LAM, "REFUTED"), ("missing", -3, "CONFIRMED"), ("branch", 5.32, None)):
@@ -731,7 +766,7 @@ def same(start, prec=PREC, log=print):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["root", "dirs", "read", "forecast", "rows", "planted", "same"])
+    ap.add_argument("what", choices=["root", "dirs", "read", "forecast", "exponent", "rows", "planted", "same"])
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--out")
     ap.add_argument("--N", type=int)
@@ -752,6 +787,11 @@ def main():
         ok = planted(a.paths[0], a.mutate)
     elif a.what == "same":
         ok = same(a.paths[0], a.prec)
+    elif a.what == "exponent":
+        s = load_dirs(a.paths[0], a.prec)
+        print(f"{a.paths[0]}: lambda_4 of the root {s.exponent()[0]:.4f}")
+        exponent_fit(s)
+        ok = True
     elif a.what == "rows":
         ok = rows(*(load_dirs(p, a.prec) for p in a.paths)) != "UNDECIDED"
     elif a.what == "forecast":
