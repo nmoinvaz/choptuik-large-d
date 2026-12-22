@@ -513,6 +513,9 @@ def run_newton(o):
     z, border, hist = newton_b(Jn, zs, border, arb(o.get("rho_s", "0.54")), steps=int(o.get("steps", 12)), tol=arb(10) ** -int(o.get("tol", 150)))
     dz = zdiff(z, z0)
     conv_ok = hist[-1] < arb(10) ** -int(o.get("tol", 150))
+    Fu = max(abs(x.mid()) for x in K.scaled_FJ(Jn, z)[0])
+    Fst = max(abs(x.mid()) for x in K.scaled_FJ(Jn, z0)[0])
+    print("13.1's scaled F at the result: %s; at the stored state: %s" % (Fu.str(3, radius=False), Fst.str(3, radius=False)), flush=True)
     print("%s D %s border %s: final max|F| %s, |z - stored| %s -> %s" % ("converged" if conv_ok else "NOT converged", Jn.Ds, ks_b or "none",
                                                                    hist[-1].str(3, radius=False), dz.str(3), "ok"), flush=True)
     if "csv" in o:
@@ -520,9 +523,9 @@ def run_newton(o):
         with open(o["csv"], "a", newline="") as fh:
             w = csv.writer(fh)
             if new:
-                w.writerow(["D", "border", "seed", "delta", "steps", "final_F", "z_minus_stored", "converged"])
+                w.writerow(["D", "border", "seed", "delta", "steps", "final_F", "z_minus_stored", "F_unbordered_at_result", "F_unbordered_at_stored", "converged"])
             w.writerow([Jn.Ds, "+".join(map(str, ks_b)) or "none", o.get("seed", 1), o.get("delta", "1e-3"), len(hist) - 1, hist[-1].str(3, radius=False),
-                        dz.str(3, radius=False), int(conv_ok)])
+                        dz.str(3, radius=False), Fu.str(3, radius=False), Fst.str(3, radius=False), int(conv_ok)])
     return 0 if conv_ok else 1
 
 
