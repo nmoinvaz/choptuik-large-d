@@ -49,3 +49,20 @@ real,"gamma(3.0), n_s -22",0.0692759793170,4.13e-04,,,,,"K [40, 41, 42, 32, 33, 
 coefficients,lambda_1,3.03245216758,4.04e-07,3.03245216758,1.21e-14,3e-08,reproduced,reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is 5.8e-13)
 coefficients,lambda_2,-34.3812995268,1.31e-03,-34.3812995268,-8.36e-11,-6.38e-08,reproduced,reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is 3.4e-09)
 coefficients,"lambda_infinity, free",2.00000000000,2.84e-14,2.00000000000,6.87e-16,0.0242,,8 powers of 1/n on the D >= 250 rows; half: the change from 7 powers
+structure,"cut end read, plant n_s -13",-12.9920309219,5.80e-02,-13.0000000000,7.97e-03,0.137,,40 of 40 draws readable
+structure,"cut end read, plant n_s -18.2",-18.1391465776,1.12e-01,-18.2000000000,6.09e-02,0.543,,40 of 40 draws readable
+structure,"cut end read, plant n_s -24",-23.9037500629,4.74e-01,-24.0000000000,9.62e-02,0.203,,40 of 40 draws readable
+structure,"cut end read, gamma",-17.9849883783,2.57e+00,,,,,"n_s; the ratios of the 1/n series, 9 orders readable; half: half the distance between neighbouring plants' readings"
+structure,"cut end read, lambda",-17.3633280236,2.57e+00,,,,,"n_s; the ratios of the 1/n series, 9 orders readable; half: half the distance between neighbouring plants' readings"
+structure,"cut end read, Delta",-18.4963897605,2.57e+00,,,,,"n_s; the ratios of the 1/n series, 9 orders readable; half: half the distance between neighbouring plants' readings"
+structure,"cut end, gamma minus Delta",0.511401382180,2.57e+00,,,,same cut end,"same D >= 24, same sigma"
+structure,terms at n_s -14,22,,27,-5,,different counts,"smallest K with max |r|/sigma <= 3.5, gamma against Delta, 117 D from 3.044375, gamma's sigma"
+structure,terms at n_s -16,23,,28,-5,,different counts,"smallest K with max |r|/sigma <= 3.5, gamma against Delta, 117 D from 3.044375, gamma's sigma"
+structure,terms at n_s -18.2,24,,29,-5,,different counts,"smallest K with max |r|/sigma <= 3.5, gamma against Delta, 117 D from 3.044375, gamma's sigma"
+structure,terms at n_s -22,25,,30,-5,,different counts,"smallest K with max |r|/sigma <= 3.5, gamma against Delta, 117 D from 3.044375, gamma's sigma"
+structure,"terms at n_s -14, post hoc",29,,25,,,,"value: gamma on all 155 D; reference: Delta with sigma times 5.32, the ratio of the ranges"
+structure,"terms at n_s -16, post hoc",29,,26,,,,"value: gamma on all 155 D; reference: Delta with sigma times 5.32, the ratio of the ranges"
+structure,"terms at n_s -18.2, post hoc",30,,26,,,,"value: gamma on all 155 D; reference: Delta with sigma times 5.32, the ratio of the ranges"
+structure,"terms at n_s -22, post hoc",32,,28,,,,"value: gamma on all 155 D; reference: Delta with sigma times 5.32, the ratio of the ranges"
+frontier,gamma(3.00703125),0.105469973724,2.10e-08,,,,,"predicted from all 155 rows, the lowest at D 3.00759375"
+frontier,gamma(3.00696875),0.105315889793,2.46e-08,,,,,"predicted from all 155 rows, the lowest at D 3.00759375"
