@@ -6,9 +6,10 @@ lists what exists and what is missing for M = 3. No M = 3 certificate was run fo
 written. Section 10 estimates the fixed-sector form of B5(1) at M = 3 and 5 in double precision (*numerical evidence*
 and *conjecture*, no bound), and section 11 measures B7's margin there, Lemma P in double precision (*numerical
 evidence*, no bound), and section 12 measures the last two held inputs, B8's data and the tail factor f₁ (*numerical
-evidence* and *conjecture*, no bound). Status words follow [AGENTS.md](../AGENTS.md). Scripts are in `solver/proof/`.
-The raw output of the checks and of the two desk scripts of §4 is in the raw-data repository, folder `I364-mac/` (commit
-e6639b4e4).
+evidence* and *conjecture*, no bound), and section 13 measures the exact-flow form of B5(1) that §12 asked for
+(*numerical evidence* and *conjecture*, no bound). Status words follow [AGENTS.md](../AGENTS.md). Scripts are in
+`solver/proof/`. The raw output of the checks and of the two desk scripts of §4 is in the raw-data repository, folder
+`I364-mac/` (commit e6639b4e4).
 
 Contents
 
@@ -24,6 +25,7 @@ Contents
 - [10. The fixed-sector form of B5(1) at M = 3](#10-the-fixed-sector-form-of-b51-at-m--3-364)
 - [11. B7's margin at M = 3 and 5](#11-b7s-margin-at-m--3-and-5-364)
 - [12. The last two held inputs: f₁ and B8's data at M = 3](#12-the-last-two-held-inputs-f-and-b8s-data-at-m--3-364)
+- [13. The exact-flow form of B5(1) at M = 3](#13-the-exact-flow-form-of-b51-at-m--3-364)
 - [Progress](#progress)
 
 ## 1. Where the chain starts at M = 3
@@ -1311,7 +1313,8 @@ Raw output is in `I364-sprite/held/` (README there). The forecast was written be
   overestimate follows f ≈ 12/(1 − root) at M = 1 and 3 alike. But the sampled root of L is 1.96 at Z_b = 0.0081, 2.57
   at 0.0128 (u* = 0.0122, next to the best row 0.0125 of reading r) and 4.76 at 0.0289 (u* = 0.0276, next to the best
   row 0.0275 of reading inv), so at those Z_b the method has no solution and f is not finite. Lever (a) at M = 3 needs a
-  different validated flow, whose f is not measured here. f ≥ 1 is all that is known.
+  different flow. §13 measures it: f = 22 to 51 at u* = 0.0027 to 0.0275, and the bound closes there (sampled forcing;
+  *numerical evidence*).
 - **B8's data grow from M = 1 to 3 and then stop.** The leading data δ_Φ go 76.6, 181.4, 174.9 at M = 1, 3, 5, δ_C 3.23,
   3.73, 3.71. The actual series constants go up by a factor 10 (h_S), 28 (h_V), 5 (h_c) and 6 (d₀) from M = 1 to 3, and
   by 1.2, 1.6, 1.2, 2.0 from 3 to 5. With B8's certified remainder scaled by h_S (*conjecture*), (H8)(ii) in the
@@ -1336,8 +1339,11 @@ Raw output is in `I364-sprite/held/` (README there). The forecast was written be
   certified δ_ref: B8's floor (+22.3 over the lever's 42.7), and with δ_ref free the lever's own terms (at u* = 0.0275:
   18.2 from 1/(2u*), 4.4 from (1 − μ₊) ln u*, 8.5 from ln x_Φ at the Stokes limit, 11.1 from B7's margin). f₁ is +6.2 in
   every row and is the same at every M tried.
-- **The threshold is worth certifying only if the exact-flow B5(1) can be made to close at Z_b of 0.0125 to 0.03 at M =
-  3.** That, not B8 or f₁, is the first cost (12.8). With the method of today (B(1)'s architecture) ln n₀(3) is 242.
+- **The exact-flow B5(1) closes at Z_b of 0.0125 to 0.03 at M = 3 in double precision (§13)**, with f = 51 and 51 (the
+  majorant's f₁ is 502 at Z ≤ 0.0028 and has no value beyond). That was ranked first in 12.8, and is now second (after
+  B8(3)): ln n₀(3) is 70.07 in reading r and 65.0 in reading inv at δ_ref = 200 (B8's floor), against 72.35 and 65.0
+  with f₁ held. With the method of §12's majorant (B(1)'s architecture) ln n₀(3) was 242. The cost that remains in front
+  of a certificate is the certificate of the flow bound (13.4), B8(3) and, in reading r, the cap r = 1.
 
 ### 12.2 The inputs, one table
 
@@ -1490,18 +1496,20 @@ majorant's linear response.
 
 ### 12.8 What a certificate of Theorem B(3) would have to enclose, in order of cost, highest first
 
-1. **B5(1) on a fixed sector with the exact inner flow, at M = 3, up to Z_b ≈ 0.0125 (reading r) to 0.03 (reading
-   inv).** The majorant of today has root 2.6 to 4.8 there (12.6), so it is a different method, and its f is unknown
-   (P7_scope.md 4.2 lists it as not started). Every e-fold of f adds 1, up to B8's floor. Plus the label step bounded by
-   the propagator and not by 1 − ‖R‖ (§10.9, item 1).
-2. **B8(3).** The atoms and kernel cells at M = 3, a port of `b8m_atoms.py` (it hard-codes the 2 × 2 determinant) and
+1. **B8(3).** The atoms and kernel cells at M = 3, a port of `b8m_atoms.py` (it hard-codes the 2 × 2 determinant) and
    `b8m_bounds.py` with ‖Ω‖ = 3|ω|. Weeks (§2). The measured part (12.5) says which numbers to expect: h_S about 10
    times M = 1's, d₀ about 6 times, and δ_Φ about 181, so a δ_ref above 182 (at the same slack as M = 1, d₀ about
    2×10⁷). Whether the bootstrap closes with the kernel gain γ_F at M = 3 is not measured, and it is the one unknown on
    which B8's threshold e¹⁴ (arc) or e⁶² (full) rests.
+2. **B5(1) on a fixed sector with the exact inner flow, at M = 3, up to Z_b ≈ 0.0125 (reading r) to 0.03 (reading inv):
+   a certificate of §13's bound.** It closes in double precision with f = 51 (*numerical evidence*). What is missing:
+   the M = 3 port of `validated_int.py`'s system, Φ(z, s) by backward Lohner sweeps (about 1.5 to 3 hours each,
+   *conjecture*, 13.4), enclosures of R_Φ, R_C, T_F and of the second derivative. Every e-fold of f adds 1, up to B8's
+   floor. Plus the label step bounded by the propagator and not by 1 − ‖R‖ (§10.9, item 1). Days of work after the port,
+   so it ranks after B8(3).
 3. **Lemma P(3) and B7(3).** Lemma P on a complex polydisc around X(3) and Krawczyk in ℝ⁴ (§11): margin measured, 11.0
    to 11.4, within 0.4 of M = 1's. Days after items 1 and 2.
-4. **Lemma LC(3), J(3), L(3), B5(2)(3).** Ports after item 2; non-resonance of the μ = ±3 light-cone exponents.
+4. **Lemma LC(3), J(3), L(3), B5(2)(3).** Ports after item 1; non-resonance of the μ = ±3 light-cone exponents.
 5. **f₁ and δ_ref** are not costs: f₁ is the same as M = 1's at the same distance from Z_max, and δ_ref is a choice.
 
 ### 12.9 Found on the way (reported, not fixed)
@@ -1536,6 +1544,126 @@ python3 n0_held.py f1 --M=3 --ustars=0.0013,0.002,0.0024 --inner=$OUT/inner_M3_s
 python3 n0_held.py arch --M=3 --f1json=$OUT/f1_M3_fracs.json --f1json1=$OUT/f1_M1_certdata.json --inner=<inner_M3_u0.0081.json>
 python3 n0_levers.py levers --M=3 --terms --rscale=r|inv --f1=501.8 --b8floor=64.97 --inner=<inner_M3_u*.json> \
     --inner1=inner_M1_withV.json --margin=margin_M3.json --mbox=svd_1e-09 --margin_cal --margin1=margin_M1.json
+```
+
+## 13. The exact-flow form of B5(1) at M = 3 (#364)
+
+Everything here is *numerical evidence* in double precision, or *conjecture*. Nothing is a bound on Theorem B(3), and no
+certificate code was written. The script is `solver/proof/n0_flow.py`, its numbers are in
+`solver/proof/data/n0_flow.csv` and `n0_flow_threshold_M{3,5}.csv`, and the raw output is in `I364-sprite/flow/` (README
+there). The forecast (`forecast.md`) is of 15:40 UTC, before any M = 3 run.
+
+### 13.1 Verdict
+
+**It closes at every row tried at M = 3, from Z_b = 0.0028 (where §12's majorant stops) to u* = 0.04, with f = 12 to 51
+over the actual and a closing ln n of 21 to 36.** At M = 5 it closes too, at u* = 0.004 (f = 48) and 0.0165 (f = 250). f
+is the flow bound x = |Φ(z, z₀)|δ + ∫|Φ(z, s)||F(s)||ds|, summed over the harmonics of x_Φ, over the actual, for the
+inputs of `n0_held.py f1` (sampled sups R_Φ, R_C, T_F over |z| ≤ Z = u*/cos κ, the leading data, no certification slack
+2.514). The closing ln n of 20.7 to 27.9 on the first five rows is far below B8's 65.0, so it is not a floor (the
+ε-parts, dropped as in L, are of relative size 1/(n z₀) ≤ e⁻¹³ there).
+
+| u* (Z) | 0.0027 (0.0028) | 0.0081 (0.0085) | 0.0125 (0.0131) | 0.0275 (0.0288) | 0.03 (0.0314) | 0.035 | 0.04 |
+|---|---|---|---|---|---|---|---|
+| old majorant, Perron root of L | about 1 (Z_max 0.00277) | 1.96 | 2.57 (u* 0.0122) | 4.76 (u* 0.0276) | none | | |
+| f, flow bound | 22.2 | 31.0 | 51.4 | 50.8 | 20.7 | 12.3 | 13.4 |
+| f with the true forcing and data (values) | 9.2 | 9.0 | 11.8 | 11.1 | 5.4 | 3.5 | 3.2 |
+| closing ln n, one Newton–Kantorovich step | 20.7 | 21.5 | 22.4 | 26.6 | 27.9 | 31.8 | 35.8 |
+
+- **Against 486.** With B5(1)'s certified forcing (91.6, 3.43, 4.15) and data (122.309, 3.2313, 6.4632) at M = 1, u* =
+  0.0081, the flow bound is 30.6 times the actual and the majorant 486.2 (15.9 times more). Those inputs raise the
+  sampled f by 1.89 (16.2 to 30.6). If the same holds at M = 3 (*conjecture*), f is 42, 59, 97, 96, 39 on the first five
+  rows. §12's f₁(3) is 502 at u* = 0.0024.
+- **ln n₀(3), the best row of the lever with each row's own f** (`threshold`; the rest as in §12.7), against §12.1's
+  table:
+
+| reading | δ_ref | f = 1 | f₁ = 502 | flow f | flow f × 1.89 |
+|---|---|---|---|---|---|
+| r | 200 | 66.13 | 72.35 | 70.07 (u* 0.0125) | 70.71 |
+| inv | 200 (B8's floor 64.97) | 64.97 | 64.97 | 64.97 | 64.97 |
+| inv | free (2000: floor 42.06) | 43.04 | 49.03 | 45.47 (u* 0.035) | 46.11 |
+
+  At M = 5 (f₁ = 594, then the row's flow f): r 163.72 to 161.20 (u* 0.004), inv 66.10 to 65.23 (u* 0.0165, B8's floor
+  64.44).
+- **What this changes.** §12.8's first cost closes in double precision, at +3.9 in ln n₀ (f = 51) against §12.1's +6.2
+  (f₁). It is no longer the first cost. What stays: in reading r the cap r(u*) = 1 at u* = 0.0128 (§10.5) sets 70.1; in
+  reading inv B8's floor, 65.0 at δ_ref = 200, with δ_ref free the lever's own terms (45.5). δ_ref costs ≤ 0.03 in ln
+  x_Φ here (the P and Φ data are at most 0.3 % of x_Φ at the end), against §12.5's 0.17 at 1000. Then the cost is a
+  certificate of this bound (13.4), with no code yet.
+- **The limit.** The bound is along one path (the ray at arg z = π/2 + κ, then the arc), with the computed Y_in and its
+  Jacobian taken as values, at 4 to 5 end points. B5(1)'s majorant bounds W on the whole sector. The second derivative
+  is at Y_in, not a sup over the bootstrap ball. The bound is as good as the sampled sups R_Φ, R_C, T_F, which rise with
+  Z (54.6 at Z = 0.0028 to 172.6 at 0.0314).
+
+### 13.2 The equation: what is a bound and what is a value
+
+With ε = 1/n and the state (P, Φ, C), ϑ slaved: W = Y_out − Y_in obeys W′ = F_ε(Y_in + W) − F_0(Y_in) = A(z)W + εf(z) +
+N(z, W) on the path of `n0_inner.py`. *Values:* Y_in(z); A = ∂F_0/∂Y at Y_in by central differences (its Φ block holds
+Φ/(2z²), the fast term); q_l = ½Σ|∂²F_l/∂w_j∂w_k| in the weights m_P = m_C = 1, m_Φ = |z|; in `true` mode also f(z) and
+the start data. *Bounds:* in `sup` mode f is R_Φ/|z| (Φ rows), R_C (C rows) and the ϑ column of the C row times x_ϑ =
+2T_F + δ_ϑ; the data at z₀ are δ_Φ z₀ (Φ), δ_Φ z₀/2 (P) and δ_C + R_C z₀ (C), δ_P = 0. One backward sweep of the rows of
+Ψ(s) = Φ(z, s), Ψ′ = −ΨA, from z to z₀ gives x and θ = ∫|Ψ|q|ds|. With u = max n|W_j|/m_j: u ≤ η + θu²/n, η = max
+x_j/m_j, θ = max_i ∫Σ_l|Φ_il|q_l|ds|/m_i (over the end points), closing for n ≥ 4ηθ.
+
+### 13.3 Checks (M = 1; exit codes in `check_exit_codes_*.txt`)
+
+| check | result | bar |
+|---|---|---|
+| (b) a constant 3 × 3 system through the engine against expm: x, θ | 2.2×10⁻¹³, 2.4×10⁻¹³ | 10⁻⁶ |
+| (a) x ≥ the actual \|Z¹\| at 7 end points of the path, u* = 0.0081 (sup, true); Σ x_Φ/u* against B5(1)'s 80732.9 | min x/actual 1.02, 1.01; 2688.7 | ≥ 1; ≤ 80732.9 |
+| (c) Ψ(0)Z¹(z₀) + ∫Ψf dz, without absolute values, against Z¹ at the 7 end points | 6.2×10⁻⁷ | 10⁻⁵ |
+| (d) q against the quadratic remainder of F_0, random W, 3 path points | 0.961 | ≤ 1.05 |
+| tolerance halved (10⁻⁸ to 5×10⁻⁹, forward 10⁻¹¹ to 5×10⁻¹²): f at M = 1; M = 3 (u* 0.0125, 0.0275), largest change of x, of θ | 6×10⁻¹⁰; 7×10⁻¹⁰, 1.7×10⁻⁹; 3×10⁻¹⁰, 9.7×10⁻⁹ | 10⁻³ |
+
+The controls `--mutate=` fastsign (sign of A's fast term), noforce (Φ forcing dropped), transpose (Ψᵀ) and qscale (q/10)
+each exit 1 (caught) with `check` itself at exit 0. `noforce` fails (c) only, at 0.196: (a) still holds without the Φ
+forcing (f falls from 16.2 to 3.3), so (c) is the test of the forcing. The flow shares the model and Y_in with
+`n0_inner.py`. (b) shares nothing, and `n0_inner.py check` (2) compares Z¹ with the exact model at n = 10⁸ (1.1×10⁻⁵ at
+M = 3).
+
+The forecast: all rows were in the forecast's ranges (f 8, 35, 60, 150, 200 forecast against 22, 31, 51, 51, 21; closing
+ln n 20, 23, 25, 30, 32 against 21, 22, 22, 27, 28). The miss is the shape: f is flat from 0.0125 to 0.0275 and then
+falls (the actual jumps 5.4 times to 0.03, the bound 2.2 times). A row took 600 to 700 s, 1.5 times the forecast.
+
+### 13.4 What a certificate would have to enclose
+
+1. Y_in on the path (`validated_int.py`'s QR-Lohner steps, M = 1 only; a port of `Sys` to M = 3, 13 states, is not
+   written), and A(z) and the forcing over that enclosure (`b5_formulas.jac_blocks` at M = 1), with R_Φ, R_C, T_F as
+   enclosures and (H8)'s δ.
+2. Ψ(s) = Φ(z, s) for every s on the path, not only Φ(z, z₀): one backward Lohner sweep of the 9 × 9 variational matrix
+   per end point z.
+3. A bound on the second derivative over the bootstrap ball (Cauchy), and the ε-parts.
+
+*Trial at M = 1* (`n0_flow.py trial`, 256 bits, order 24, the 9 × 9 variational matrix as C¹ columns, ray ξ = 0.05 to
+0.09 at arg ξ = 3π/8, then the arc; A_certify's path, not n0_inner's κ = 0.3): the first tenth of the ray, 161 steps,
+takes 37 s (0.23 s a step). The whole ray is 777 steps and 180 s, the arc 756 steps and 216 s: 400 s a sweep. The
+enclosure radius of the state goes from 10⁻⁷⁸ to 8×10⁻²⁷, 2×10⁻²⁴ and 4×10⁻²³ after the tenth, the ray and the arc, and
+that of the matrix (entries of size 1.9) to 7×10⁻²⁵, 1×10⁻²¹ and 7×10⁻²⁰: after the tenth it grows 1600 times on the
+rest of the ray and 61 times on the arc, so the wrapping costs 7 to 10 of the 77 digits and is no obstacle: the bound
+needs 3 or 4. An M = 3 sweep is about 12 times that (a step costs about 5 times more: 15 against 9 states and 20 against
+6 products, and there are 2.3 times the steps), so 1.5 to 3 hours a sweep (*conjecture*), and 5 sweeps for the end
+points of 13.1: a day of compute after the port.
+
+### 13.5 Corrections and found on the way (reported)
+
+1. §12.1's first and last bullets and §12.8 item 1 made the exact-flow B5(1) the unmeasured first cost; corrected there,
+   pointing here.
+2. §12.1 gives the roots 1.96, 2.57 and 4.76 at Z_b = 0.0081, 0.0128 and 0.0289. §12.6 has them at Z = 0.0085 (u*
+   0.0081), 0.0128 (u* 0.0122) and 0.0289 (u* 0.0276). The rows here are the lever's u* = 0.0081, 0.0125 and 0.0275,
+   with Z = u*/cos κ.
+
+### 13.6 Reproduce
+
+In `solver/proof/` (M = 1 `check` 3 min; an M = 3 row 10 to 12 min, an M = 5 row 22 min, four processes):
+
+```
+python3 n0_flow.py check --M=1                      # exit 0; --mutate=fastsign|noforce|transpose|qscale: exit 1; `merge` writes the CSV
+python3 n0_flow.py run --M=3 --ustar=0.0125 --ends=r:0.006,a:1.0,a:0.4 --out=$OUT/flow_M3_u0.0125.json   # --rtol=5e-9 --frtol=5e-12 halves
+python3 n0_flow.py run --M=1 --ustar=0.0081 --cert --mode=sup --out=$OUT/flow_M1_cert.json
+python3 n0_levers.py levers --M=3 --terms --rscale=r|inv --f1=1 --inner=<I364-sprite/inner_M3_u*.json> --inner1=inner_M1_withV.json \
+    --margin=margin/margin_M3.json --mbox=svd_1e-09 --margin_cal --margin1=margin/margin_M1.json --out=$OUT/levers/lev_r_f1.json
+python3 n0_flow.py threshold --M=3 --csv=data/n0_flow.csv --rows=r=lev_r_f1.json,inv=lev_inv_f1.json --floor=64.97
+python3 n0_flow.py dref --M=3 --json=flow_M3_u0.0275_c.json --dref=held/dref_M3.json --levers=lev_inv_f1.json
+python3 n0_flow.py trial --M=1 --frac=1 --arc --out=$OUT/trial_M1_full.json     # 400 s
 ```
 
 ## Progress
@@ -1573,3 +1701,8 @@ python3 n0_levers.py levers --M=3 --terms --rscale=r|inv --f1=501.8 --b8floor=64
   §12.3).
 - 2026-12-22 07:00 UTC. B8's data, the majorant f₁ and the (H8)(ii) floor at M = 3 and 5, the lever tables with `--f1`
   and `--b8floor`, and the checks with their mutations done. §12 written (raw `I364-sprite/held/`).
+- 2026-12-22 15:29 UTC. #364 exact-flow task started (branch `wip/i364-flow`).
+- 2026-12-22 15:40 UTC. `n0_flow.py` and its M = 1 planted checks done (f 16.2, closing ln n 17.2); forecast written
+  before any M = 3 run.
+- 2026-12-22 17:12 UTC. M = 3 rows u* = 0.0027 to 0.04 and M = 5 rows, tolerance halved, certified-input row at M = 1,
+  arb trial and thresholds done. §13 written; §12.1 and §12.8 corrected (raw `I364-sprite/flow/`).
