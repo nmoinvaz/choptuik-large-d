@@ -14,7 +14,7 @@ with the gauge c(0) = 1 - eps F^2 (c_1(0) = -g_1) and the profile correction K_1
 series is the generic recursion with eps terms (series_eps), and J_n is one extra variational column, forced by
 db = d f / d eps along the unperturbed trajectory (forcing).
 
-    python3 first_order_mp.py point --M=5 --p=A,wf,B3,C3,B5,C5 [--rho=0.12] [--xi1=RHO] [--prec=256] [--out=f.json]
+    python3 first_order_mp.py point --M=5 --p=A,wf,B3,C3,B5,C5 [--rho=0.12] [--xi1=RHO] [--prec=256] [--inttol=1e-32 --N=30] [--out=f.json]
         K, J_n, dx, omega_1 and Delta_1 = -2 pi omega_1 / omega*^2 at p
     python3 first_order_mp.py check --M=5 [--rho=0.12] [--mutate=drop|q1y|q1c|coupling|start]
         the known zero (solver/proof/certify_M.START, converged in multiprecision) against first_order_hier_M{M}_xi0.2.json:
@@ -333,6 +333,8 @@ def main():
     ap.add_argument("--rho", default=None)
     ap.add_argument("--xi1", default=None)
     ap.add_argument("--prec", type=int, default=None)
+    ap.add_argument("--inttol", type=float, default=None)
+    ap.add_argument("--N", type=int, default=None)
     ap.add_argument("--mutate", default=None)
     ap.add_argument("--tol", type=float, default=2e-3)
     ap.add_argument("--out")
@@ -341,6 +343,10 @@ def main():
     if a.rho:
         os.environ["CERTIFY_M_RHO"] = a.rho
         os.environ["CERTIFY_M_XI1"] = a.xi1 or a.rho
+    if a.inttol:
+        CM.NUM_TOL = a.inttol
+    if a.N:
+        CM.NUM_N = a.N
     if a.prec:
         os.environ["CERTIFY_M_PREC"] = str(a.prec)
     if a.mutate:
