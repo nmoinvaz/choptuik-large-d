@@ -19,6 +19,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCAN = os.path.join(HERE, "..", "inner_amp", "scan45J1250")
 KBAR = 0.893 + 0.550j
+X0 = 7.397
 RS = (2, 5, 10, 15, 20)
 
 
@@ -65,12 +66,21 @@ def main():
             m60, p60 = sup_circle(c60, R)
             lead = max(abs(c22[k]) * R ** k for k in range(23))
             rows.append((form, R, m22, p22, m60, p60, lead))
+    # what a tail bound M (x0/R)^{K+1}/(1 - x0/R) <= eps needs of M = sup |G| (proof/D_entire.md 3: eps = 2.6e-3 for a box of
+    # radius 0.01, 2.6e-4 for 1e-3), x0 = 7.397
+    need = {}
+    for R in RS:
+        for K in (12, 22):
+            for eps in (2.6e-3, 2.6e-4):
+                need[(R, K, eps)] = eps * (1 - X0 / R) / (X0 / R) ** (K + 1) if R > X0 else float("nan")
     out = os.path.join(HERE, "..", "..", "data", "complex_amp_forecast.csv")
     with open(out, "w") as f:
-        f.write("form,R,sup22,argmax22,sup_law60,argmax_law60,largest_term22\n")
+        f.write("form,R,sup22,argmax22,sup_law60,argmax_law60,largest_term22,M_allowed_K12_eps2.6e-3,M_allowed_K22_eps2.6e-3,M_allowed_K12_eps2.6e-4,M_allowed_K22_eps2.6e-4\n")
         for r in rows:
-            f.write("%s,%d,%.6e,%.4f,%.6e,%.4f,%.6e\n" % r)
-            print("%s R=%2d  sup22 %.3e at arg %+.3f | law-extended %.3e at arg %+.3f | largest term of the 22 %.2e" % r)
+            nd = [need[(r[1], K, e)] for e in (2.6e-3, 2.6e-4) for K in (12, 22)]
+            nd = [nd[0], nd[1], nd[2], nd[3]]
+            f.write("%s,%d,%.6e,%.4f,%.6e,%.4f,%.6e,%.4e,%.4e,%.4e,%.4e\n" % (r + tuple(nd)))
+            print("%s R=%2d  sup22 %.3e at arg %+.3f | law-extended %.3e at arg %+.3f | largest term of the 22 %.2e | allowed M: %.2e %.2e %.2e %.2e" % (r + tuple(nd)))
 
 
 if __name__ == "__main__":

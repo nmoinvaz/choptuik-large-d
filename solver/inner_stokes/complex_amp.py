@@ -42,6 +42,7 @@ T0 = time.time()
 R1 = 0.2
 RADII = (0.18, 0.2, 0.25)
 TOL = 3e-10
+JUMP = 3e-3          # largest accepted relative move of F_nu from its extrapolation
 FLOOR_RHO = 1e-6      # a Newton step that gains less than 2x below this relative residual ends the solve
 
 
@@ -340,6 +341,11 @@ def continue_path(T, M, wf, xfun, ts, cinfo, v0=None, hist=None, out=None, max_h
             v, r, bad = T.tune(A, guess, scale, r1)
             rec = make_record(M, wf, x, A, v, r, cinfo, time.time() - t0, NEV[0] - n0, r1, bad)
             ok = bad < 1e-6 and np.isfinite(rec["T"][str(r1)][0])
+            # a smooth family does not move from its extrapolation by more than the extrapolation's own error: a larger
+            # move means the Newton solve left the basin and landed on another root of the tuning equations
+            jump = max(abs(v[nu][c] - guess[nu][c]) / abs(guess[nu][c]) for nu in v for c in range(2)) if hist else 0.0
+            if jump > JUMP:
+                ok, msg = False, f"jumped {jump:.1e} from the extrapolation"
             scale = abs(r[r1][1])
         except Exception as e:                                       # noqa: BLE001
             rec, ok, msg = None, False, repr(e)[:200]

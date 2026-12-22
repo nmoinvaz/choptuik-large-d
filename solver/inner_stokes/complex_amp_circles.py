@@ -116,8 +116,9 @@ def main():
     rows = []
     for R in Rs:
         for left in (False, True):
-            path = os.path.join(d, f"circle{'L' if left else ''}_M{M}_R{R:g}_N128.jsonl")
-            if not os.path.exists(path):
+            path = next((q for q in (os.path.join(d, f"circle{'L' if left else ''}_M{M}_R{R:g}_N{n}.jsonl") for n in (128, 64))
+                         if os.path.exists(q)), None)
+            if path is None:
                 continue
             got = None
             for N in (128, 64):
