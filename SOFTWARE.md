@@ -401,7 +401,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `matter/sigma_ms/src/` | 5 | The self-gravitating hedgehog sigma-model's DSS (echoing) critical solution on the multishoot engine. |
 | `paper/` | 1 | An SVG figure to PDF with cairosvg, its text set in one font that has every glyph the figures use (Greek, ∞, →, super- and subscripts). |
 | `python/rustkernel/` | 1 | Rust port of the DSSSpec multiple-shooting residual F(z) (spec_long.make_long variant with spec_c.freeze_steps step counts). |
-| `solver/` | 108 | DSS solver (Python side) |
+| `solver/` | 110 | DSS solver (Python side) |
 | `solver/basics/` | 8 | Symbolic checks of the large-D structure of the DSS equations (#1086, notes/LARGE_D_BASICS.md). |
 | `solver/beyond_lc/` | 7 | Where the double-double solver matches decides its conditioning: a test on the full equations. |
 | `solver/complexd/` | 28 | Error of the real branch against N (#1232, criteria.md A22, I1232-dh370): e_N(D) = \|Delta_N - Delta_dd\| for N 32, 48, 64 on the real axis, against the stored … |
