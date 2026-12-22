@@ -28,13 +28,14 @@ import complex_amp_forecast as F    # noqa: E402
 import complex_amp_late as L        # noqa: E402
 
 M = 3
-C.FD_H, C.FD_CENTRAL = 1e-7, True   # forward differences at 1e-6 of F_3 stall Newton at rho ~ 1e-6 for |Im x| > 9 (the 2 x 2 Jacobian is curved over that step); at 1e-8 they are too noisy
-RFIX = None        # a matching radius held fixed along the whole path (--r1=): C.r1_of moves it with Re x and rounds it to 1e-4, and
-#                    where |S_1| is large a change of 1e-4 moves the tuned F_3 out of Newton's basin
+# the 2 x 2 Jacobian is curved over 1e-6 of F_3 at |Im x| > 9: forward differences at that step stall Newton at rho ~ 1e-6
+C.FD_H, C.FD_CENTRAL = 1e-7, True
+# a matching radius held fixed along the whole path (--r1=); C.r1_of moves it with Re x, rounded to 1e-4
+RFIX = None
 SJUMP = 0.5
 BAR_F, BAR_S = 1e-6, 1e-2
-RESOLVED = 0.3     # the guard on S_1 is used only where the fit spread is below this fraction of |S_1|: on the upper half circle S_1 is
-#                    exponentially small against the other family of the late orders and its read is noise
+# the guard on S_1 applies only where the fit spread is under this fraction of |S_1|; beyond it the read is noise
+RESOLVED = 0.3
 
 
 def S_of(x, u):
