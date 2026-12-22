@@ -6,7 +6,7 @@ solved from the rows U2^T (L_k P_k + r_k) = 0, and the row R_k = u^T (L_k P_k + 
 F_b(z, s) = (F, R_k) = 0 in the 10 + |B| unknowns (z, s). The page of 13.9 and border_system.md give why its zeros are 13.1's.
 All runs: python-flint, one process, tails not included (the series to order --ks, centre to --K), from solver/factored_s/.
 
-    --check --state=Z.json [--ks=100 --K=160 --bits=1000 --border=27] [--mutate=NAME]
+    --check --state=Z.json [--ks= --K= --bits= --D=, default the state's own] [--border=27] [--mutate=NAME]
         (1) the bordered recurrence with B empty equals join2_krawczyk.horizon (F and J); (2) with B = {k}, at its own s, it gives
         the stored series and R_k = 0; (3) the Schur complement of J_b over the new rows equals 13.1's J; (4) Newton on the bordered
         system from a start moved by 1e-3 ends at the stored zero; (5) |B2^-1| < 3. Exit 0 iff all pass.
@@ -365,8 +365,16 @@ def zdiff(a, b):
     return max(abs(x - y).upper() for x, y in zip(a, b))
 
 
+def state_sizes(o):
+    """the options, with D, ks, K and bits of the state file where they are not given"""
+    with open(o["state"]) as fh:
+        d = json.load(fh)
+    return {**{k: str(d[k]) for k in ("D", "ks", "K", "bits") if k in d}, **o}
+
+
 def run_check(o):
     """the checks of the module docstring; exit 0 iff every part passes"""
+    o = state_sizes(o)
     K.setprec(int(o.get("bits", 1000)))
     mut = o.get("mutate", "")
     z0, _ = K.load_z(o["state"])
@@ -504,6 +512,7 @@ def run_measure(o):
 # ---------------------------------------------------------------- Newton at another D
 
 def run_newton(o):
+    o = state_sizes(o)
     K.setprec(int(o.get("bits", 1000)))
     z0, d = K.load_z(o["state"])
     Jn = K.make_join(dict(o, D=o.get("D", d.get("D", "50"))), "", tail=False)
