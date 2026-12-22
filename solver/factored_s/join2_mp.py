@@ -16,14 +16,19 @@ phase_weights).
 
 Arithmetic: gmpy2 mpfr at --bits (default 420, 126 digits), numpy object arrays. The recurrences are mobius_mp.HSeriesT.horizon
 (re-ordered so that h(c - 1) and h c - e are formed once per order, not rebuilt: O(ks^2) in place of O(ks^3)) and
-interior_s.centre0; test_series compares each with its mpmath or float64 original.
+interior_s.centre0; --check compares each with its original (and with form S's rows).
 
-    python3 join2_mp.py --check            # the three checks of the task (series equations, stored state, Jacobian)
-    python3 join2_mp.py --check --mutate=centre|horizon|state|jac    # each must exit 1
-    python3 join2_mp.py --solve M D --state STATE.npz ...            # see main()
+With --a 0 and ks above N = n/2 the horizon series holds the band E A_1 (orders >= N), as hp's own horizon block does: that
+is the control of notes/FACTORED_FORM_S.md section 11.6. With --a 1 and ks < N it is A0 alone.
+
+    python3 join2_mp.py --check [--state STATE.npz] [--mutate=centre|horizon|state|jac]     # exit 0; each mutation exits 1
+    python3 join2_mp.py --solve --M=5 --D=1000 --state=STATE.npz [--a=1 --ks=170 --K=220 --bits=420] [--steps=N]
+        [--pert=1e-3,1e-6] [--scan=1e-3,1e-2,1e-1] [--lm=1] [--out=PREFIX]
+    --steps=0 reads J at the start; --lm=1 takes Levenberg-Marquardt steps in place of Newton's; --pert starts from the solution
+    plus that size in the scaled variables, in one fixed random direction; --scan holds Delta at the solution's plus that and
+    solves the other unknowns by minimum-norm Newton. PREFIX.log and PREFIX.json are the record; join2_table.py reads the json.
 """
 import json
-import math
 import sys
 import time
 
@@ -32,7 +37,6 @@ import mpmath as mp
 import numpy as np
 from gmpy2 import mpfr
 
-MUT = ""
 BITS = 420
 TWO_PI_DD = (6.283185307179586, 2.4492935982947064e-16)
 
@@ -42,10 +46,6 @@ def setprec(bits):
     BITS = bits
     gmpy2.get_context().precision = bits
     mp.mp.prec = bits + 20
-
-
-def F(x):
-    return mpfr(x)
 
 
 # ---------------------------------------------------------------- constants
@@ -348,8 +348,11 @@ def to_mp(x):
 
 def to_fr(x):
     """an mpmath number to mpfr (exact at BITS >= its precision)"""
-    man, ex = x.man, x.exp
-    return mpfr(int(man)) * mpfr(2) ** int(ex) if man else mpfr(0)
+    sign, man, ex, bc = x._mpf_
+    if not man:
+        return mpfr(0)
+    v = mpfr(int(man)) * mpfr(2) ** int(ex)
+    return -v if sign else v
 
 
 class Join:
@@ -783,27 +786,125 @@ def newton(Jn, z, tol, it_max=14, log=print):
     return z, len(rec), rec
 
 
-def weak_direction(Js, M, odd_names=None):
-    """the smallest singular value of the scaled J and what its right singular vector holds: per block (p1, c0, m_h) the
-    squared norm by harmonic k, and Delta's share"""
+def newton_pinv(Jn, z, tol, it_max=8, cut=mpfr("1e-30"), log=print, hold=()):
+    """Newton in the scaled variables with the pseudo-inverse of the scaled J (singular values below cut times the largest
+    dropped): the minimum-norm step. Same halving rule as newton()."""
+    M, n = Jn.M, Jn.n
+    R, C = scale_vectors(n, M)
+    L = 3 * M + 1
+    rec = []
+    F, Jac = Jn.rows(z)
+    f0 = maxabs(F)
+    for it in range(it_max):
+        if f0 < tol:
+            break
+        t0 = time.time()
+        Js = np.array([[R[i] * Jac[i, j] * C[j] if j not in hold else mpfr(0) for j in range(L)] for i in range(L)],
+                      dtype=object)
+        S, Vt, U = svd(Js)
+        Fs = [to_mp(R[i] * F[i]) for i in range(L)]
+        coef = [mp.fsum(U[i, k] * Fs[i] for i in range(L)) / S[k] if S[k] > to_mp(cut) * S[0] else mp.mpf(0)
+                for k in range(L)]
+        dy = [-mp.fsum(Vt[k, j] * coef[k] for k in range(L)) for j in range(L)]
+        dz = np.array([to_fr(dy[j]) * C[j] for j in range(L)], dtype=object)
+        nd = maxabs(dz)
+        lam, acc = mpfr(1), False
+        for _ in range(8):
+            zt = z + lam * dz
+            Ft, _ = Jn.rows(zt, jac=False)
+            if maxabs(Ft) < f0:
+                acc = True
+                break
+            lam /= 2
+        rec.append(dict(step=it, F=float(f0), dz=float(nd), lam=float(lam), F_new=float(maxabs(Ft))))
+        log("  pinv step %d: max|F| %.3e  max|dz| %.3e  lam %g -> max|F| %.3e (%.0f s)" % (
+            it, f0, nd, lam, maxabs(Ft), time.time() - t0))
+        if not acc:
+            break
+        z = zt
+        F, Jac = Jn.rows(z)
+        f0 = maxabs(F)
+    return z, len(rec), rec
+
+
+def newton_lm(Jn, z, tol, it_max=30, mu0=mpfr("1e-3"), log=print):
+    """Levenberg-Marquardt steps in the scaled variables, dy = -V diag(s/(s^2 + mu^2)) U^T F: mu falls by 4 after a step that
+    lowers max |F| and rises by 4 after one that does not (at most 8 tries per Jacobian), as a start where plain Newton's step is
+    large in the weak directions"""
+    M, n = Jn.M, Jn.n
+    R, C = scale_vectors(n, M)
+    L = 3 * M + 1
+    rec = []
+    mu = mu0
+    F, Jac = Jn.rows(z)
+    f0 = maxabs(F)
+    for it in range(it_max):
+        if f0 < tol:
+            break
+        t0 = time.time()
+        Js = np.array([[R[i] * Jac[i, j] * C[j] for j in range(L)] for i in range(L)], dtype=object)
+        S, Vt, U = svd(Js)
+        Fs = [to_mp(R[i] * F[i]) for i in range(L)]
+        cf = [mp.fsum(U[i, k] * Fs[i] for i in range(L)) for k in range(L)]
+        acc = False
+        for _ in range(8):
+            m2 = to_mp(mu) ** 2
+            dy = [-mp.fsum(Vt[k, j] * cf[k] * S[k] / (S[k] ** 2 + m2) for k in range(L)) for j in range(L)]
+            dz = np.array([to_fr(dy[j]) * C[j] for j in range(L)], dtype=object)
+            zt = z + dz
+            Ft, _ = Jn.rows(zt, jac=False)
+            if maxabs(Ft) < f0:
+                acc = True
+                break
+            mu = mu * 4
+        rec.append(dict(step=it, F=float(f0), dz=float(maxabs(dz)), mu=float(mu), F_new=float(maxabs(Ft)), acc=acc))
+        log("  LM step %d: max|F| %.3e  max|dz| %.3e  mu %.1e -> max|F| %.3e (%.0f s)" % (
+            it, f0, maxabs(dz), mu, maxabs(Ft), time.time() - t0))
+        if not acc:
+            break
+        z, mu = zt, max(mu / 4, mpfr("1e-40"))
+        F, Jac = Jn.rows(z)
+        f0 = maxabs(F)
+    return z, len(rec), rec
+
+
+def harmonic_weights(vecs, M):
+    """squared norm of the unit vectors' blocks p1, c0, m_h by harmonic k (summed over the vectors), and Delta's share"""
+    out = {nm: {} for nm in ("p1", "c0", "m_h")}
+    dsh = 0.0
+    for v in vecs:
+        for b, (nm, odd) in enumerate((("p1", True), ("c0", False), ("m_h", True))):
+            blk = np.array([float(v[b * M + i]) for i in range(M)])
+            B, names = fourier_blocks(blk, M, odd)
+            co = B.dot(blk)
+            for (k, ab), c in zip(names, co):
+                # samples -> (a, b): k = 0 and the Nyquist k have one coefficient each; the grid's norm gives the weights
+                wt = M if (k == 0 or (M % 2 == (1 if odd else 0) and k == M)) else M / 2.0
+                out[nm][k] = out[nm].get(k, 0.0) + wt * float(c) ** 2
+        dsh += float(v[3 * M]) ** 2
+    return out, dsh
+
+
+def conditioning(Js, M, cut=mpfr("1e-30")):
+    """singular values of the scaled J, the number of null ones (below cut times the largest) and the null space's content"""
     S, Vt, U = svd(Js)
     L = Js.shape[0]
-    v = [Vt[L - 1, j] for j in range(L)]
-    nv = mp.sqrt(mp.fsum(x * x for x in v))
-    v = [x / nv for x in v]
-    out = {}
-    for b, (nm, odd) in enumerate((("p1", True), ("c0", False), ("m_h", True))):
-        blk = np.array([float(v[b * M + i]) for i in range(M)])
-        B, names = fourier_blocks(blk, M, odd)
-        co = B.dot(blk)
-        # the (a, b) coefficients of orthogonal harmonics: the block's squared norm splits by k with the grid's weights
-        w = {}
-        for (k, ab), c in zip(names, co):
-            wt = M / 2.0 if k not in (0, ) and not (k == M) else (M if k == 0 else M)
-            w[k] = w.get(k, 0.0) + wt * c * c
-        out[nm] = {k: float(x) for k, x in sorted(w.items())}
-    out["Delta"] = float(v[L - 1] ** 2)
-    return S, out, v
+    nnull = sum(1 for x in S if x < to_mp(cut) * S[0])
+    vm = [[Vt[L - 1 - q, j] for j in range(L)] for q in range(1)]
+    vn = [[Vt[L - 1 - q, j] for j in range(L)] for q in range(nnull)]
+    um = [[U[i, L - 1 - q] for i in range(L)] for q in range(nnull)]
+    hw_min, dsh_min = harmonic_weights(vm, M)
+    hw_null, dsh_null = harmonic_weights(vn, M) if nnull else ({}, 0.0)
+    # the null space's left vectors by row block (p, m, c, phase) and the correlation of the p and m parts
+    lw = [0.0, 0.0, 0.0, 0.0]
+    corr = 0.0
+    for u in um:
+        for blk in range(3):
+            lw[blk] += float(sum(u[blk * M + i] ** 2 for i in range(M)))
+        lw[3] += float(u[3 * M] ** 2)
+        corr += float(sum(u[i] * u[M + i] for i in range(M)))
+    return dict(S=S, nnull=nnull, hw_min=hw_min, dsh_min=dsh_min, hw_null=hw_null, dsh_null=dsh_null, left_blocks=lw,
+                left_pm_corr=corr, Vt=Vt, U=U)
 
 
 def solve_cmd(o):
@@ -826,13 +927,17 @@ def solve_cmd(o):
     t00 = time.time()
     log("M %d D %g ks %d K %d bits %d, start from %s (M %d): %s" % (M, D, ks, K, BITS, state, M0,
                                                                 time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())))
-    Jn = Join(D, M, ks=ks, K=K)
+    Jn = Join(D, M, ks=ks, K=K, a=o.get("a", "1"))
+    log("horizon series in t = (1 - z)/(1 + a z) with a = %s, order %d; n/2 = %g" % (o.get("a", "1"), ks, (D - 2) / 2))
     n = Jn.n
     z0 = start_from_state((zs, M0), M)
     R, C = scale_vectors(n, M)
     F, Jac = Jn.rows(z0)
     log("start: max|F| %.3e (the state's low harmonics), Delta %s" % (maxabs(F), mp.nstr(to_mp(z0[3 * M]), 20)))
-    z, steps, rec = newton(Jn, z0, mpfr(o.get("tol", "1e-70")), log=log)
+    if o.get("lm"):
+        z, steps, rec = newton_lm(Jn, z0, mpfr(o.get("tol", "1e-70")), it_max=int(o.get("steps", 30)), log=log)
+    else:
+        z, steps, rec = newton(Jn, z0, mpfr(o.get("tol", "1e-70")), it_max=int(o.get("steps", 14)), log=log)
     F, Jac = Jn.rows(z)
     log("solution: max|F| %.3e after %d Newton steps; series tails %.1e %.1e (horizon, centre)" % (
         maxabs(F), steps, max(Jn.last["tail"]), max(Jn.last["tailc"])))
@@ -845,28 +950,33 @@ def solve_cmd(o):
     # conditioning
     mp.mp.dps = 120
     Js = np.array([[R[i] * Jac[i, j] * C[j] for j in range(3 * M + 1)] for i in range(3 * M + 1)], dtype=object)
-    S, hv, v = weak_direction(Js, M)
+    cd = conditioning(Js, M)
+    S, nn = cd["S"], cd["nnull"]
     Su, _, _ = svd(Jac)
     sv = [float(x) for x in S]
-    log("scaled J (3M+1 = %d): sigma_max %.4e, sigma_min %s, kappa %.3e" % (3 * M + 1, sv[0], mp.nstr(S[len(S) - 1], 8),
-                                                                           float(S[0] / S[len(S) - 1])))
-    log("unscaled J: sigma_max %.4e, sigma_min %s, kappa %.3e" % (float(Su[0]), mp.nstr(Su[len(Su) - 1], 8),
-                                                                  float(Su[0] / Su[len(Su) - 1])))
+    L = 3 * M + 1
+    log("scaled J (3M+1 = %d): sigma_max %.4e, sigma_min %s, kappa %.3e" % (L, sv[0], mp.nstr(S[L - 1], 8), float(S[0] / S[L - 1])))
+    log("unscaled J: sigma_max %.4e, sigma_min %s, kappa %.3e" % (float(Su[0]), mp.nstr(Su[L - 1], 8), float(Su[0] / Su[L - 1])))
     log("scaled singular values: " + " ".join("%.3e" % x for x in sv))
-    log("weakest direction v (unit, scaled variables): Delta share %.3e" % hv["Delta"])
+    log("singular values below 1e-30 sigma_max: %d (2M + 1 = %d are above); the weakest above them %s; the strongest below %s" % (
+        nn, 2 * M + 1, mp.nstr(S[L - nn - 1], 6) if nn < L else "-", mp.nstr(S[L - nn], 6) if nn else "-"))
+    log("weakest direction v (unit, scaled variables): Delta share %.3e" % cd["dsh_min"])
     for nm in ("p1", "c0", "m_h"):
-        log("  %s squared norm by harmonic k: %s" % (nm, " ".join("%d:%.3e" % (k, x) for k, x in hv[nm].items())))
-    tot = {}
-    for nm in ("p1", "c0", "m_h"):
-        for k, x in hv[nm].items():
-            tot[k] = tot.get(k, 0.0) + x
-    log("  all blocks by harmonic k (cos of the angle to the harmonic's subspace squared): " +
-        " ".join("%d:%.3e" % (k, x) for k, x in sorted(tot.items())))
+        log("  %s squared norm by harmonic k: %s" % (nm, " ".join("%d:%.3e" % (k, x) for k, x in cd["hw_min"][nm].items())))
+    if nn:
+        log("null space (%d vectors), squared norms summed over the vectors, by harmonic k; Delta share %.3e (of %d)" % (
+            nn, cd["dsh_null"], nn))
+        for nm in ("p1", "c0", "m_h"):
+            log("  %s: %s" % (nm, " ".join("%d:%.3e" % (k, x) for k, x in cd["hw_null"][nm].items())))
+        log("null space's left vectors (rows): shares p %.3e, m %.3e, c %.3e, phase %.3e; sum of p_i m_i over the vectors %.3e" % (
+            *cd["left_blocks"], cd["left_pm_corr"]))
+    hv = dict(min=cd["hw_min"], delta_min=cd["dsh_min"], null=cd["hw_null"], delta_null=cd["dsh_null"],
+              left=cd["left_blocks"], left_pm=cd["left_pm_corr"], nnull=nn)
     rec_out = dict(M=M, D=D, ks=ks, K=K, bits=BITS, steps=steps, newton=rec, F=float(maxabs(F)),
                    Delta_M=mp.nstr(to_mp(Dl), 60), Delta_ladder=mp.nstr(to_mp(Dref), 60),
                    dDelta=float(dD), sigma_scaled=[mp.nstr(x, 12) for x in S], sigma_unscaled=[mp.nstr(x, 12) for x in Su],
                    kappa_scaled=float(S[0] / S[len(S) - 1]), kappa_unscaled=float(Su[0] / Su[len(Su) - 1]),
-                   weak=hv, tails=[float(max(Jn.last["tail"])), float(max(Jn.last["tailc"]))],
+                   weak=hv, nnull=nn, tails=[float(max(Jn.last["tail"])), float(max(Jn.last["tailc"]))],
                    z=[mp.nstr(to_mp(x), 70) for x in z])
     # perturbed starts, in the scaled variables
     ystar = to_scaled(z, n, M)
@@ -881,8 +991,31 @@ def solve_cmd(o):
         dist = maxabs(to_scaled(zq, n, M) - ystar)
         Fq, _ = Jn.rows(zq, jac=False)
         ret = dist < mpfr("1e-60")
-        log("  returns: %s after %d steps, distance to its own solution %.3e, max|F| %.3e" % (ret, st, dist, maxabs(Fq)))
-        rec_out["perturbed"][eps] = dict(steps=st, dist=float(dist), F=float(maxabs(Fq)), returned=bool(ret), newton=rr)
+        dDq = zq[3 * M] - Dl
+        log("  LU Newton: returns %s after %d steps, distance to its own solution %.3e (scaled variables), Delta moved by %.3e, "
+            "max|F| %.3e" % (ret, st, dist, float(dDq), maxabs(Fq)))
+        zr, st2, rr2 = newton_pinv(Jn, zp, mpfr(o.get("tol", "1e-70")), log=log)
+        dist2 = maxabs(to_scaled(zr, n, M) - ystar)
+        Fr, _ = Jn.rows(zr, jac=False)
+        pert = maxabs(ystar - to_scaled(zp, n, M))
+        log("  pinv Newton: distance %.3e after %d steps (the start was %.3e away), Delta moved by %.3e, max|F| %.3e" % (
+            dist2, st2, pert, float(zr[3 * M] - Dl), maxabs(Fr)))
+        rec_out["perturbed"][eps] = dict(lu=dict(steps=st, dist=float(dist), dDelta=float(dDq), F=float(maxabs(Fq)),
+                                                 returned=bool(ret), newton=rr),
+                                         pinv=dict(steps=st2, dist=float(dist2), dDelta=float(zr[3 * M] - Dl),
+                                                   F=float(maxabs(Fr)), newton=rr2), start_dist=float(pert))
+    # Delta held at a shifted value: the other 3M unknowns solve the 3M + 1 rows by minimum-norm Newton
+    rec_out["delta_scan"] = {}
+    for sh in [e for e in o.get("scan", "").split(",") if e]:
+        zs_ = z.copy()
+        zs_[3 * M] = zs_[3 * M] + mpfr(sh)
+        Fs_, _ = Jn.rows(zs_, jac=False)
+        zq, st, rr = newton_pinv(Jn, zs_, mpfr(o.get("tol", "1e-70")), log=log, hold=(3 * M,))
+        Fq, _ = Jn.rows(zq, jac=False)
+        log("Delta held at Delta_M + %s: max|F| %.3e -> %.3e after %d steps; the unknowns moved by %.3e (scaled)" % (
+            sh, maxabs(Fs_), maxabs(Fq), st, float(maxabs(to_scaled(zq, n, M) - ystar))))
+        rec_out["delta_scan"][sh] = dict(F0=float(maxabs(Fs_)), F=float(maxabs(Fq)), steps=st,
+                                         moved=float(maxabs(to_scaled(zq, n, M) - ystar)), newton=rr)
     log("total %.0f s" % (time.time() - t00))
     if out:
         json.dump(rec_out, open(out + ".json", "w"), indent=1)
@@ -892,8 +1025,8 @@ def opts(argv):
     o, pos = {}, []
     for a in argv:
         if a.startswith("--"):
-            k, _, v = a[2:].partition("=")
-            o[k] = v or "1"
+            k, eq, v = a[2:].partition("=")
+            o[k] = v if eq else "1"
         else:
             pos.append(a)
     return o, pos
