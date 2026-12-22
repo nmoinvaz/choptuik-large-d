@@ -41,8 +41,11 @@ def walk(T, state, target_x, dx_max, log, out, stage):
     t, h = 0.0, None
     length = abs(np.diff([complex(target_x(s)) for s in np.linspace(0, 1, 65)])).sum()
     halv = 0
+    if state.get("hx"):                                      # start at the step the last piece ended on, not at the largest
+        h = min(dx_max, 1.5 * state["hx"]) / length
     while t < 1 - 1e-12:
         h = min(h or dx_max / length, dx_max / length, 1 - t)
+        cut = h >= 1 - t - 1e-15                             # a step cut short by the end of the piece says nothing on the step size
         x = complex(target_x(t + h))
         A = np.sqrt(x)
         guess = {nu: (p[0] * A, p[1] * A) for nu, p in C.extrapolate(state["u"], x).items()}
@@ -72,6 +75,8 @@ def walk(T, state, target_x, dx_max, log, out, stage):
             continue
         halv = 0
         t += h
+        if not cut:
+            state["hx"] = h * length
         h *= 1.5
         state["u"] = (state["u"] + [(x, u)])[-12:]
         state["S"] = (state["S"] + [(x, S, sp < RESOLVED * abs(S))])[-2:]
