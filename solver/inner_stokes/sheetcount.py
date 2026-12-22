@@ -340,6 +340,196 @@ def diag(a):
     return 0
 
 
+# ------------------------------------------------------------------------------------------- real data
+QUARTERS = dict(NW=((3.6623456, 3.7873456), (0.25654321, 0.30654321)), NE=((3.7873456, 3.9123456), (0.25654321, 0.30654321)),
+                SW=((3.6623456, 3.7873456), (0.20654321, 0.25654321)), SE=((3.7873456, 3.9123456), (0.20654321, 0.25654321)))
+GAP_L, GAP_R = 0.239868405312, 0.239874508828
+SIX = [0.21904321, 0.23154321, GAP_L, GAP_R, 0.24404321, 0.25654321]       # the two-root points of A0 in the map
+TOL_REPEAT = 1e-4
+RAW_NAMES = ("fu022mp_jump_map", "fu022mp_jump_width", "fu022mp_corner_r249")
+
+
+def read_rows(path):
+    return [json.loads(l) for l in open(path) if l.strip()] if os.path.exists(path) else []
+
+
+def valued_rows(path, sheet=None):
+    """the valued M = 3 rows of a points file by key (the last row of a key wins); a map file holds the forced pass
+    'L' or 'R', the corner file the recount's own (named by sheet None)"""
+    out = {}
+    for r in read_rows(path):
+        if AC.Multiplier.valued3(r) and math.isfinite(r.get("F3re", float("nan"))) and r.get("r1") == R1:
+            out[AC.Multiplier.key((r["A"], r["wf"]))] = r
+    return out
+
+
+def anchor_sources(raw, sheet):
+    """F_3 of this sheet at the points where the map's forced passes found it (the forced seed of the pass L or R),
+    then the recount's own points at 0.249 (one root there, at the upper corners)"""
+    src = {}
+    for name, f in (("fu022mp_corner_r249", "points_M3_r0.249.jsonl"),
+                    ("fu022mp_jump_map", f"points_M3_r0.249_{sheet}.jsonl"),
+                    ("fu022mp_jump_width", f"points_M3_r0.249_{sheet}.jsonl")):
+        src.update(valued_rows(os.path.join(raw, name, "m3", f)))
+    return {k: complex(r["F3re"], r["F3im"]) for k, r in src.items()}
+
+
+def find_raw(a):
+    if not a.raw:
+        raise SystemExit("--raw=DIR (the folder that holds fu022mp_jump_map, fu022mp_jump_width and fu022mp_corner_r249)")
+    return a.raw
+
+
+def new_pass(a, sheet, name, anchors, mix=None):
+    from raw_out import require_raw
+    os.makedirs(a.out, exist_ok=True)
+    cache = os.path.join(a.out, f"points_M3_r{R1}_{name}.jsonl")
+    require_raw(cache, allow=a.allow_unraw)
+    return SheetMultiplier(3, cache, a.procs, r1=R1, ymax=1e2, m3fix=True, bounds=BOUNDS, anchors=anchors, mix=mix)
+
+
+def repeat(a):
+    """each sheet pass, from its own gap point, along A = A0 to the other five two-root points: F_3 within 1e-4 of the
+    map's root of that sheet (--mutate=swap compares with the other sheet's)"""
+    raw = find_raw(a)
+    sheets = a.sheet.split(",")
+    ok = True
+    for sheet in sheets:
+        maproot = {}
+        for name in ("fu022mp_jump_map", "fu022mp_jump_width"):
+            maproot.update(valued_rows(os.path.join(raw, name, "m3", f"points_M3_r0.249_{sheet}.jsonl")))
+        start = AC.Multiplier.key((A0, GAP_L if sheet == "L" else GAP_R))
+        want = lambda w: maproot[AC.Multiplier.key((A0, w))]
+        if a.mutate == "swap":
+            other = {"L": "R", "R": "L"}[sheet]
+            mo = {}
+            for name in ("fu022mp_jump_map", "fu022mp_jump_width"):
+                mo.update(valued_rows(os.path.join(raw, name, "m3", f"points_M3_r0.249_{other}.jsonl")))
+            want = lambda w, mo=mo: mo[AC.Multiplier.key((A0, w))]
+        anc = {start: complex(maproot[start]["F3re"], maproot[start]["F3im"])}
+        F = new_pass(a, sheet, f"repeat_{sheet}", anc)
+        rows = []
+        for leg in ([GAP_L, 0.24404321, 0.25654321], [GAP_L, 0.23154321, 0.21904321]):
+            if sheet == "R":
+                leg = [GAP_R] + leg[1:]
+            for w0, w1 in zip(leg[:-1], leg[1:]):
+                reached, why, _ = walk(F, (A0, w0), (A0, w1), h0=a.h0, hmax=a.h0, dF3=a.dF3)
+                g = F.f3((A0, w1)) if reached else None
+                r = want(w1)
+                d = abs(g - complex(r["F3re"], r["F3im"])) if g is not None else float("nan")
+                good = d < TOL_REPEAT
+                ok &= good
+                rows.append(dict(sheet=sheet, wf=w1, F3=None if g is None else [g.real, g.imag], map=[r["F3re"], r["F3im"]],
+                                 diff=d, reached=reached, cause=why, ok=good))
+                print(f"repeat sheet {sheet} A {A0} wf {w1:.8f}: F_3 {g}, map {complex(r['F3re'], r['F3im']):.6f}, "
+                      f"|diff| {d:.2e}: {'PASS' if good else 'FAIL'}", flush=True)
+        json.dump(rows, open(os.path.join(a.out, f"repeat_{sheet}.json"), "w"), indent=1)
+    return 0 if ok else 1
+
+
+def chain(a):
+    """follow the sheet from the known zero's neighbourhood to the box by a polyline: the step is at most --h0, and a
+    point that leaves the extrapolated F_3 by more than --dF3 gets no value and the step is halved"""
+    raw = find_raw(a)
+    zero = KNOWN_ZERO
+    start = (round(zero[0] + a.start_offset[0], 7), round(zero[1] + a.start_offset[1], 7))
+    z = (start[0] / 2j) * (0.0532 + 0.0041j)
+    F = new_pass(a, "chain", "chain", {start: z})
+    F.raw([start])
+    f0 = F.f3(start)
+    print(f"chain start {start}: F_3 {f0}, seed {z:.6f}", flush=True)
+    if f0 is None:
+        print("chain: the start point has no value: " + F.note(F.extra[F.key(start)]))
+        return 1
+    way = [start] + [tuple(map(float, w.split(":"))) for w in a.waypoints.split(",")]
+    labels = {sh: anchor_sources(raw, sh) for sh in ("L", "R")}
+    rows, ok = [], True
+    for p, q in zip(way[:-1], way[1:]):
+        reached, why, pts = walk(F, p, q, h0=a.h0, hmax=a.h0, dF3=a.dF3)
+        g = F.f3(q) if reached else None
+        near = {}
+        for sh, d in labels.items():
+            v = d.get(F.key(q))
+            near[sh] = None if (v is None or g is None) else abs(v - g)
+        rows.append(dict(a=list(p), b=list(q), reached=reached, cause=why, points=len(pts), F3=None if g is None else [g.real, g.imag],
+                         dist_to_map=near))
+        print(f"chain leg {p} -> {q}: {'reached' if reached else 'STOPPED: ' + str(why)}, {len(pts)} points, F_3 {g}, "
+              f"distance to the map's L {near['L']}, R {near['R']}", flush=True)
+        ok &= reached
+        if not reached:
+            break
+    json.dump(rows, open(os.path.join(a.out, "chain.json"), "w"), indent=1)
+    return 0 if ok else 1
+
+
+def box(a):
+    raw = find_raw(a)
+    sheets, quarters = a.sheet.split(","), a.quarter.split(",")
+    anchors_all = {sh: anchor_sources(raw, sh) for sh in sheets}
+    pas = []
+    for sheet in sheets:
+        for qn in quarters:
+            (x0, x1), (y0, y1) = QUARTERS[qn]
+            cs = AC.Counter.corners(x0, x1, y0, y1)
+            anc = {c: anchors_all[sheet][AC.Multiplier.key(c)] for c in cs if AC.Multiplier.key(c) in anchors_all[sheet]}
+            missing = [c for c in cs if c not in anc]
+            row = dict(cell=qn, sheet=sheet, anchors=len(anc), missing=missing)
+            tag = f"{sheet}_{qn}"
+            if missing and not a.force:
+                row.update(status="unresolved", broken=f"corner {missing[0]} has no value on sheet {sheet}", winding=None, zeros=None)
+                print(f"box {tag}: {row['broken']}", flush=True)
+                json.dump(row, open(os.path.join(a.out, f"box_{tag}.json"), "w"), indent=1)
+                continue
+            F = new_pass(a, sheet, tag, anc)
+            pas.append(F)
+            AC.Counter = SheetCounter
+            t = time.time()
+            res = AC.count(F, ((x0, x1), (y0, y1)), 1, 1, off=(0.0, 0.0))
+            ct = LAST[-1]
+            why = []
+            for L in res["unresolved"]:
+                for e in ct.cell_edges(*L):
+                    if not ct.edge(*e)[3]:
+                        why.append(dict(cell=L, edge=[list(e[0]), list(e[1])], cause=ct.why_of(*e)))
+            zeros = [dict(W=z["W"], A=z["located"]["A"], wf=z["located"]["wf"], F3=None if F.f3((z["located"]["A"], z["located"]["wf"])) is None
+                          else [F.f3((z["located"]["A"], z["located"]["wf"])).real, F.f3((z["located"]["A"], z["located"]["wf"])).imag]) if z["located"]
+                     else dict(W=z["W"], cell=z["cell"], located=None) for z in res["zeros"]]
+            row.update(status="resolved" if not res["unresolved"] else "unresolved", broken=why, winding=res["boundary_winding"],
+                       leaf_sum=res["leaf_sum"], zeros=zeros, nleaves=res["nleaves"], npoints=res["npoints"],
+                       rejected=len(F.rejected), seconds=time.time() - t)
+            json.dump(row, open(os.path.join(a.out, f"box_{tag}.json"), "w"), indent=1, default=str)
+            print(f"box {tag}: {row['status']}, boundary winding {res['boundary_winding']}, leaf sum {res['leaf_sum']}, zeros "
+                  f"{len(zeros)}, points {res['npoints']}, {time.time() - t:.0f} s", flush=True)
+    for F in pas:
+        F.close()
+    return 0
+
+
+CSV_FIELDS = ["cell", "sheet", "status", "broken_edge", "winding", "zeros"]
+
+
+def write_csv(a):
+    """sheetcount_box.csv from the box_*.json files of --out: one row per (cell, sheet)"""
+    rows = []
+    for f in sorted(os.listdir(a.out)):
+        if not (f.startswith("box_") and f.endswith(".json")):
+            continue
+        r = json.load(open(os.path.join(a.out, f)))
+        b = r["broken"]
+        if isinstance(b, list):
+            b = "; ".join(f"{e['cause']}" for e in b[:2]) if b else ""
+        zs = r.get("zeros")
+        rows.append([r["cell"], r["sheet"], r["status"], b, "" if r.get("winding") is None else f"{r['winding']:.6g}",
+                     "" if zs is None else ";".join(f"({z['A']:.6f} {z['wf']:.8f} W{z['W']:+d})" if "A" in z else f"(not located W{z['W']:+d})" for z in zs) if zs else ("" if zs is None else "none")])
+    import csv
+    with open(a.csv, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(CSV_FIELDS)
+        w.writerows(rows)
+    print(f"{len(rows)} rows to {a.csv}")
+    return 0
+
+
 # ------------------------------------------------------------------------------------------- selftest
 GAP = 0.06 + 0.03j
 _TMP = tempfile.TemporaryDirectory()
@@ -498,6 +688,26 @@ def selftest_branch(mutate):
     return good
 
 
+def selftest_walk(mutate):
+    """a walk along the planted L sheet with a step too big for the first prediction: the first steps land on the
+    other root and are stored without value, the step halves, and the walk ends on the L root"""
+    P = Planted(ZL, ZR)
+    AC.f_M3 = P
+    SMUT.clear()
+    if mutate:
+        SMUT.add(mutate)
+    a, b = (0.4, 0.2), (0.0, 0.2)
+    F = SheetMultiplier(3, _tmp(), 1, r1=R1, ymax=1e2, m3fix=True, anchors={a: P.roots(*a)["L"]})
+    with contextlib.redirect_stdout(io.StringIO()):
+        F.raw([a])
+        reached, why, pts = walk(F, a, b, h0=0.2, hmax=0.2, dF3=0.02, log=lambda *x: None)
+    g = F.f3(b)
+    good = reached and g is not None and abs(g - P.roots(*b)["L"]) < 1e-9
+    print(f"selftest walk: reached {reached}, end F_3 {g}, L root {P.roots(*b)['L']}, points rejected {len(F.rejected)}: "
+          f"{'PASS' if good else 'FAIL'}")
+    return good
+
+
 _ORIG_COUNTER = AC.Counter
 
 
@@ -507,6 +717,7 @@ def selftest(mutate=None):
     ok &= selftest_two_sheets(mutate)
     ok &= selftest_accept(mutate)
     ok &= selftest_branch(mutate)
+    ok &= selftest_walk(mutate)
     print(f"selftest{' --mutate=' + mutate if mutate else ''}: {'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
 
@@ -515,7 +726,7 @@ def main():
     sys.path.append(os.path.join(HERE, "..", "..", "hp"))
     from raw_out import FLAG, HELP
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", nargs="?", choices=["diag"])
+    ap.add_argument("mode", nargs="?", choices=["diag", "repeat", "chain", "box", "csv"])
     ap.add_argument("--out", default=None)
     ap.add_argument("--maps", default=None, help="the jump_width folder (its m3/ holds the L and R roots at A0)")
     ap.add_argument("--rows", default="0.23154321,0.24404321")
@@ -524,14 +735,29 @@ def main():
     ap.add_argument("--hmin", type=float, default=2e-4)
     ap.add_argument("--amax", type=float, default=0.1)
     ap.add_argument("--dF3", type=float, default=0.02)
+    ap.add_argument("--raw", default=None, help="the folder holding fu022mp_jump_map, fu022mp_jump_width, fu022mp_corner_r249")
+    ap.add_argument("--sheet", default="L,R", help="L, R or both, comma separated")
+    ap.add_argument("--quarter", default="NW,SW,SE")
+    ap.add_argument("--force", action="store_true", help="count a quarter whose corners lack an anchor (their seeds are then the nearest)")
+    ap.add_argument("--start_offset", type=lambda x: tuple(map(float, x.split(","))), default=(0.05, 0.0))
+    ap.add_argument("--waypoints", default="3.6623456:0.30654321,3.7873456:0.30654321,3.7873456:0.25654321")
+    ap.add_argument("--csv", default=os.path.join(HERE, "sheetcount_box.csv"))
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument(FLAG, action="store_true", help=HELP)
-    ap.add_argument("--mutate", default=None, choices=["nearest", "nocontinuity", "noaccept", "sheetmix"])
+    ap.add_argument("--mutate", default=None, choices=["nearest", "nocontinuity", "noaccept", "sheetmix", "swap"])
     a = ap.parse_args()
     if a.selftest:
         return selftest(a.mutate)
     if a.mode == "diag":
         return diag(a)
+    if a.mode in ("repeat", "chain", "box", "csv"):
+        if a.mode != "csv" and not a.out:
+            ap.error("--out")
+        if a.mode == "csv":
+            return write_csv(a)
+        if a.mutate in ("nearest", "nocontinuity", "noaccept", "sheetmix"):
+            SMUT.add(a.mutate)
+        return dict(repeat=repeat, chain=chain, box=box)[a.mode](a)
     ap.error("a mode or --selftest")
 
 
