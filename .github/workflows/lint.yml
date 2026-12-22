@@ -197,6 +197,12 @@ jobs:
           cat "$RUNNER_TEMP/dd_parts_source.txt"
           test $rc -eq 1
           grep -q "^FAIL S1" "$RUNNER_TEMP/dd_parts_source.txt"
+          # a row's D is read as its solve read it (#1320): each control makes one branch or the source check wrong
+          for m in d_decimal:D1 d_dd:D1 d_double:D1 d_unknown:D5 fit_source:S5 fit_new:S3; do
+            set +e; python dd_parts.py check --mutate=${m%%:*} > "$RUNNER_TEMP/dd_parts_d.txt" 2>&1; rc=$?; set -e
+            test $rc -eq 1
+            grep -q "^FAIL ${m##*:}" "$RUNNER_TEMP/dd_parts_d.txt"
+          done
 
   links:
     name: Markdown links
