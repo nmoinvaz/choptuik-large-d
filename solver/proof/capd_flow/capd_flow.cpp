@@ -15,8 +15,9 @@
 // Paths, one real time s per leg:
 //     ray <ra> <rb> <tag>                 u = (ra + (rb - ra) s) e^{-i phi0}, s in [0, 1]
 //     arc <rho> <s0> <s1> <tag1> ...      u = rho e^{-i phi0 (1 - s)}, s from s0, a stop at each s_k
-// The first line of a path file is "phi <p> <q>": phi0 = p pi / q. A solver is started afresh at every stop, so a run cut
-// at a stop and resumed from its saved set gives the same steps.
+//     real <ra> <rb> <tag>                a ray with phi0 = 0
+// A number is a decimal or p/q. The first line of a path file is "phi <p> <q>": phi0 = p pi / q. A solver is started
+// afresh at every stop, so a run cut at a stop and resumed from its saved set gives the same steps.
 //
 //   capd_flow <M> field <points.txt> [--prec=B] [--mutate=..]    the right-hand sides at points, for field_check.py
 //   capd_flow <M> c0|c1 <start.txt> <path.txt> [--num=mp|double] [--prec=B] [--order=N] [--tol=x] [--save=PREFIX]
@@ -50,6 +51,37 @@ using capd::autodiff::Node;
 using std::cerr;
 using std::cout;
 using std::endl;
+
+// Free lists for the small blocks MPFR asks for: with the system allocator about a third of a run's time is malloc.
+struct Block {
+  Block* next;
+};
+static const size_t QUANTUM = 16, CLASSES = 16;
+static Block* freeList[CLASSES + 1];
+static size_t classOf(size_t n) { return (n + QUANTUM - 1) / QUANTUM; }
+static void* poolAlloc(size_t n) {
+  size_t c = classOf(n);
+  if (c > CLASSES) return std::malloc(n);
+  Block* b = freeList[c];
+  if (b) {
+    freeList[c] = b->next;
+    return b;
+  }
+  return std::malloc(c * QUANTUM);
+}
+static void poolFree(void* p, size_t n) {
+  size_t c = classOf(n);
+  if (c > CLASSES) return std::free(p);
+  Block* b = static_cast<Block*>(p);
+  b->next = freeList[c];
+  freeList[c] = b;
+}
+static void* poolRealloc(void* p, size_t a, size_t b) {
+  void* q = poolAlloc(b);
+  std::memcpy(q, p, a < b ? a : b);
+  poolFree(p, a);
+  return q;
+}
 
 static int M, NO, NE, NC, DIM;
 static const int NPAR = 9;
@@ -223,6 +255,14 @@ template <> capd::DInterval mk(const std::string& lo, const std::string& hi, int
                          toDouble(mpStr(hi, MpFloat::RoundUp, base, 256), MpFloat::RoundUp));
 }
 
+// a number of a path file: a decimal or p/q
+template <class Itv> static Itv num(const std::string& s) {
+  auto k = s.find('/');
+  if (k == std::string::npos) return mk<Itv>(s, s, 10);
+  std::string p = s.substr(0, k), q = s.substr(k + 1);
+  return mk<Itv>(p, p, 10) / mk<Itv>(q, q, 10);
+}
+
 static std::string trim(std::string s) {
   while (!s.empty() && s.back() == ' ') s.pop_back();
   return s;
@@ -309,7 +349,7 @@ static std::vector<Leg> readPath(const std::string& fn, int& p, int& q) {
     is >> L.kind;
     if (L.kind == "phi") { is >> p >> q; continue; }
     is >> L.a >> L.b;
-    if (L.kind == "ray") {
+    if (L.kind == "ray" || L.kind == "real") {
       L.stops.push_back("1");
       is >> g;
       L.tags.push_back(g);
@@ -330,9 +370,9 @@ struct Opt {
 
 template <class T> static void setParams(typename T::Map& f, const Leg& L, int p, int q, const Opt& o) {
   typedef typename T::Itv Itv;
-  Itv phi = Itv::pi() * Itv(p) / Itv(q);
-  Itv a = mk<Itv>(L.a, L.a, 10), b = mk<Itv>(L.b, L.b, 10);
-  bool ray = L.kind == "ray";
+  Itv phi = L.kind == "real" ? Itv(0.) : Itv::pi() * Itv(p) / Itv(q);
+  Itv a = num<Itv>(L.a), b = num<Itv>(L.b);
+  bool ray = L.kind != "arc";
   Itv par[NPAR] = {cos(phi), sin(phi), phi, ray ? a : Itv(1.), ray ? b : Itv(1.), ray ? Itv(1.) : a,
                    mk<Itv>(o.sign, o.sign, 10), mk<Itv>(o.two, o.two, 10), ray ? Itv(1.) : Itv(1.) / a};
   for (int i = 0; i < NPAR; ++i) f.setParameter(i, par[i]);
@@ -438,12 +478,12 @@ template <class T, class H> static int run(Start& st, const std::vector<Leg>& le
   report("start");
   typename T::Map ray(rayVF, DIM, DIM, NPAR, 1), arc(arcVF, DIM, DIM, NPAR, 1);
   for (const Leg& L : legs) {
-    typename T::Map& f = (L.kind == "ray") ? ray : arc;
+    typename T::Map& f = (L.kind == "arc") ? arc : ray;
     setParams<T>(f, L, p, q, o);
-    Itv t0 = L.kind == "ray" ? Itv(0.) : mk<Itv>(L.b, L.b, 10);
+    Itv t0 = L.kind != "arc" ? Itv(0.) : num<Itv>(L.b);
     set.setCurrentTime(t0);
     for (size_t k = 0; k < L.stops.size(); ++k) {
-      Itv S = mk<Itv>(L.stops[k], L.stops[k], 10);
+      Itv S = num<Itv>(L.stops[k]);
       if (S.leftBound() > t0.rightBound()) {
         typename T::Solver solver(f, o.order);
         if (o.tol > 0) { solver.setAbsoluteTolerance(o.tol); solver.setRelativeTolerance(o.tol); }
@@ -493,7 +533,7 @@ static int fieldMode(const std::string& fn, const Opt& o) {
       f >> v >> j >> d;
       y[j] = mk<T::Itv>(d, d, 10);
     }
-    T::Map& g = (L.kind == "ray") ? ray : arc;
+    T::Map& g = (L.kind == "arc") ? arc : ray;
     setParams<T>(g, L, p, q, o);
     T::Vec r = g(mk<T::Itv>(s, s, 10), y);
     for (int i = 0; i < DIM; ++i) cout << "F " << np << " " << i << " " << dec2(r[i]) << "\n";
@@ -525,6 +565,7 @@ int main(int argc, char* argv[]) {
     else if (k == "--mutate" && v.rfind("eps:", 0) == 0) o.two = v.substr(4);
     else { cerr << "unknown option " << a << endl; return 2; }
   }
+  mp_set_memory_functions(poolAlloc, poolRealloc, poolFree);
   MpFloat::setDefaultPrecision(o.prec);
   MpFloat::setDefaultRndMode(MpFloat::RoundNearest);
   try {
