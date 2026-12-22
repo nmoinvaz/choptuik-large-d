@@ -64,7 +64,7 @@ from flint import acb, acb_poly, arb, ctx
 
 MUT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
 KAPPA, J0, L0 = 2, 10, 60
-THETA_X = mp.mpf(1) / 3                                     # the stated hypothesis of --growth
+THETA_X = mp.mpf(1) / 3 if MUT != "theta" else mp.mpf(1) / 10      # the stated hypothesis of --growth
 DIG = 40
 
 
@@ -532,6 +532,13 @@ def run_growth(path):
     f = lambda e: c["c_S"] * c["tau"] * sum(X[m] * e ** int(m) for m in X) ** 2 / 8 - 1
     es = mp.findroot(f, 1.0)
     print(f"  pole of tau Gamma/(1 - c_S tau Gamma): e* = {mp.nstr(es, 5)}, so G_k ~ {mp.nstr(1 / es, 5)}^k (per unit of k)")
+    # the homogeneous part of the vs recursion, vs_m = sum_k a_k vs_{m-k} + source: its root 1 = sum_k a_k e^k
+    a = {k: gam[k] / c["r1"] + G[k] * c["B_b"] for k in ks}
+    ev = mp.findroot(lambda e: sum(a[k] * e ** int(k) for k in a) - 1, 1.1)
+    print(f"  root of 1 = sum_k a_k e^k (a_k = gamma_k / r_1 + G_k B_b, the homogeneous part of vs): e = {mp.nstr(ev, 5)}, "
+          f"vs_m ~ {mp.nstr(1 / ev, 5)}^m")
+    print(f"  so Lam_nu falls like at most max(1/e*, 1/e_vs)^nu = {mp.nstr(max(1 / es, 1 / ev), 5)}^nu, "
+          f"if X_m <= theta^(m-1) for every m")
     return True
 
 
