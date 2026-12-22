@@ -7,13 +7,18 @@ half an ulp (1.1e-16 for a first part near 1.7). part() and total() read the dou
 json.loads record's Delta_hi is exact as it is; a "Delta" string written by mp.nstr is a decimal built to be read as one.
 Neither needs this.
 
-    python3 dd_parts.py check [--mutate=text|source] [--root=DIR]    exit 1 on any failure
+    python3 dd_parts.py check [--mutate=text|source|d_decimal|d_dd|d_double|d_unknown] [--root=DIR]    exit 1 on any failure
     python3 dd_parts.py audit [RAW]                                  every site of #1165, what it reads, the size of the text reading
 
-check: (P) planted rows with a known exact sum: total() must equal it exactly and the old reading must miss it by 1e-17
+D_exact(row, kind=None) is a row's D read the way its solve read it (#1224, #1320): a Fraction. Direct, ladder_fit, chain_fit and series
+rows: the decimal of the D string. dd rows: round(D, 6) as a double. qd, kf21 and pinned rows: the double float(D). Another kind raises.
+D_mp(row, kind=None) is the same number as an mpf at the current precision.
+
+check: (D) planted rows with a known exact D per kind (written from the D string by hand, not by D_exact), and a kind it does not
+know must raise; (P) planted rows with a known exact sum: total() must equal it exactly and the old reading must miss it by 1e-17
 or more; (S) no tracked .py outside JSON_SITES passes a CSV part's text to mpf (a subscript of a row by the part's name, and its f-string
 forms: OLD) or builds a list of the parts' raw text with row.get (OLD_LIST), and every file in FIXED imports this
-module (INLINE files convert with float() on the line). --mutate=text makes (P) read the text; --mutate=source adds the
+module (INLINE files convert with float() on the line). --mutate=text makes (P) read the text; d_decimal, d_dd, d_double and d_unknown make one branch of D_exact wrong and (D) must fail; --mutate=source adds the
 old line to a fixed file's source; each must exit 1. --root=DIR scans another tree, for example an export of the commit
 before the fix.
 """
@@ -25,6 +30,7 @@ import random
 import re
 import subprocess
 import sys
+from decimal import Decimal
 from fractions import Fraction
 
 import mpmath as mp
@@ -103,6 +109,127 @@ def source_hits(root, mutate=None):
     return hits, no_import
 
 
+# ------------------------------------------------------------------------------------------------------ the row's D
+# The kinds of delta_all.csv, delta_replaced.csv and the tables without a kind column (pass kind=: "qd" for delta_qd.csv, "series" for
+# delta_series.csv), by how the solve behind a row read its D (AGENTS.md "Stored D", #1224).
+def _decimal(s):
+    d = Decimal(s.strip())
+    if not d.is_finite():
+        raise ValueError(f"D {s!r} is not a finite decimal")
+    return Fraction(d)
+
+
+def _finite(s):
+    x = float(s)
+    if not math.isfinite(x):
+        raise ValueError(f"D {s!r} is not finite")
+    return x
+
+
+def _double(s):
+    return Fraction(_finite(s))
+
+
+def _dd(s):
+    return Fraction(round(_finite(s), 6))
+
+
+READERS = {
+    "direct": _decimal, "ladder_fit": _decimal, "chain_fit": _decimal, "chain": _decimal,
+    "series": _decimal,                    # the series' abscissa: the decimal it was evaluated at
+    "ladder": _decimal,                    # sing_data.py's points from a ladder record: its D_str
+    "dd": _dd,                             # scan_hp.py: round(D, 6) as a double
+    "qd": _double, "kf21": _double,        # solved at float(D)
+    "pinned": _double,                     # untested (AGENTS.md); read as anm_run.py reads a state without D_str: the double
+}
+
+
+def D_exact(row, kind=None, readers=None):
+    """The D a row's solve used, as an exact Fraction. kind: the row's "kind" column unless given. An unknown kind raises."""
+    k = kind if kind is not None else row.get("kind")
+    rd = (READERS if readers is None else readers).get(k)
+    if rd is None:
+        raise ValueError(f"D_exact: unknown row kind {k!r}; known: {sorted(READERS)}")
+    return rd(row["D"])
+
+
+def D_mp(row, kind=None):
+    """D_exact as an mpf at the current precision"""
+    f = D_exact(row, kind)
+    return mp.mpf(f.numerator) / f.denominator
+
+
+def _planted_D():
+    """[(kind, D string, exact D)]: the exact value is written from the string by integer arithmetic or float.as_integer_ratio,
+    not through D_exact. Strings chosen so that the decimal, the double and round(D, 6) of a dd row all differ."""
+    def dec(s):
+        a, _, b = s.partition(".")
+        return Fraction(int(a + b), 10 ** len(b))
+
+    def dbl(s):
+        n, d = float(s).as_integer_ratio()
+        return Fraction(n, d)
+
+    out = []
+    for s in ("74.0", "253.06821491606533", "2828.4271247461903", "255.00000000000013", "100000.0", "239.0312345678"):
+        out += [(k, s, dec(s)) for k in ("direct", "ladder_fit", "chain_fit", "series", "ladder")]
+    for s in ("67.742203", "67.8", "73.265722", "70.123456789"):
+        out += [(k, s, dbl(s)) for k in ("qd", "kf21", "pinned")]
+    for s in ("3.04315", "12.3456789", "250.0000004", "8.250001"):
+        out.append(("dd", s, dbl(str(round(float(s), 6)))))
+    return out
+
+
+def _wrong(mutate):
+    """READERS with one branch made wrong: the reading the check exists to catch"""
+    r = dict(READERS)
+    if mutate == "d_decimal":
+        r.update({k: _double for k in ("direct", "ladder_fit", "chain_fit", "chain", "series", "ladder")})
+    elif mutate == "d_dd":
+        r["dd"] = _double
+    elif mutate == "d_double":
+        r.update({k: _decimal for k in ("qd", "kf21", "pinned")})
+    elif mutate == "d_unknown":
+        class Guess(dict):
+            def get(self, k, d=None):
+                return super().get(k, _decimal)
+        return Guess(r)
+    return r
+
+
+def check_D(mutate=None):
+    """[(label, ok, detail)] for D_exact"""
+    rd = _wrong(mutate)
+    pl = _planted_D()
+    bad = [(k, s) for k, s, w in pl if D_exact({"D": s, "kind": k}, readers=rd) != w]
+    out = [("D1 every planted D is read as its kind's solve read it", not bad, f"{len(bad)} of {len(pl)} differ: {bad[:4]}")]
+    # the kind column and the kind argument agree, and kind= wins
+    r = {"D": "67.8", "kind": "direct"}
+    out.append(("D2 kind= overrides the row's column", D_exact(r, "qd", rd) == Fraction(float("67.8")) and D_exact(r, readers=rd) == Fraction(678, 10),
+                f"{D_exact(r, 'qd', rd)} {D_exact(r, readers=rd)}"))
+    # controls: the three readings differ on the planted strings, so a branch read as another would be seen by D1
+    far = {k: max(abs(w - Fraction(float(s))) for kk, s, w in pl if kk == k) for k in ("direct", "qd")}
+    out.append(("D3 control: the decimal and the double differ by 1e-15 or more on the planted decimal rows",
+                far["direct"] >= Fraction(1, 10 ** 15), f"{float(far['direct']):.2e}"))
+    ddd = [abs(w - Fraction(float(s))) for k, s, w in pl if k == "dd"]
+    out.append(("D4 control: round(D, 6) differs from the double on a dd string with more than 6 decimals", max(ddd) > 0, f"{float(max(ddd)):.2e}"))
+    # an unknown kind or a missing one raises; so does a D that is not finite
+    unk = []
+    for k in ("chain_fitx", "", None, "DIRECT", "kf", "tilted"):
+        try:
+            D_exact({"D": "74.0", "kind": k}, readers=rd)
+            unk.append(k)
+        except ValueError:
+            pass
+    try:
+        D_exact({"D": "inf"}, kind="series", readers=rd)
+        unk.append("D inf")
+    except ValueError:
+        pass
+    out.append(("D5 an unknown or missing kind, and a D that is not finite, raise", not unk, f"read without raising: {unk}"))
+    return out
+
+
 def exact(x):
     man, ex = x.man_exp
     return Fraction(int(man)) * Fraction(2) ** int(ex)
@@ -130,7 +257,7 @@ def planted(n=40, seed=1165):
 
 def check(mutate=None, root=ROOT):
     """[(label, ok, detail)]"""
-    out = []
+    out = check_D(mutate)
     read = text_total if mutate == "text" else total
     with mp.workdps(80):                          # 4 parts down to 1e-48 and 53 bits more need about 220 bits
         rows = planted()
