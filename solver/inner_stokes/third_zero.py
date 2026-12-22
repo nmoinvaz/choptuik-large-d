@@ -7,7 +7,25 @@ raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of t
 (--prec, --num_tol, --num_n) and to measure that r1 does not change.
 
     python3 third_zero.py tune|grid|read|noise ...      as m7_wind.py (same options), plus --num_n=N (Taylor order)
+    python3 third_zero.py cells --grid=D/T_grid.jsonl [--grid=...] --csv=points.csv --cells=cells.csv
+                            [--clear=60] [--zero_max=170] [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds]
+                            [--expect=n] [--mutate=noplant]
+        r1's phase on every cell of the grids (several grids may overlap: the later one's point wins), one CSV row per
+        point (A, w, evals, seconds, r1, phase) and per cell: winding W of r1's phase around its boundary and the largest
+        phase step s between corners, and the class
+          CLEAR       W = 0 and s <= --clear degrees: no zero, and no pair of opposite sign, that a phase step of that
+                      size can hide
+          ZERO        W != 0 and s < --zero_max: a zero of sign W inside (to be located by Newton)
+          REFINE      s above those bars: the cell needs a finer grid
+          INCOMPLETE  a corner is missing, not converged, or its tuned harmonics moved more than --max_move from the
+                      predicted start (another branch of the inner conditions is possible)
+        --plant=A0,w0 multiplies r1 by (A - A0) + 2i (w - w0), which adds one zero of sign +1: it must be counted, in
+        the cell holding it, and nowhere else (--expect=n: exit 1 unless n ZERO cells result). --mutate=noplant
+        leaves the plant out of the planted run's check: must FAIL. --drop=thirds removes every third point (by
+        index): the count must report INCOMPLETE cells (exit 1 if none). Exit 0 otherwise; the summary is printed.
 """
+import cmath
+import math
 import os
 import sys
 
@@ -17,8 +35,205 @@ sys.path.insert(0, os.path.normpath(PROOF))
 import m7_wind as W  # noqa: E402
 
 
+def read_points(gs, o, drop=False):
+    """every point of the grids' jsonl files: {(A, w): record}, the later record of a point winning; and the points'
+    values {(A, w): r1} with the reason why a point has none"""
+    import json
+    import math
+    max_move = float(o.get("max_move", 1e-3))
+    key = {}
+    for g in gs:
+        for line in open(g):
+            r = json.loads(line)
+            key[(round(float(r["A"]), 9), round(float(r["w"]), 9))] = r
+    plant = tuple(float(x) for x in o["plant"].split(",")) if "plant" in o else None
+    val, why = {}, {}
+    for n, (k, r) in enumerate(sorted(key.items())):
+        if drop and n % 3 == 1:
+            why[k] = "dropped"
+            continue
+        if r["status"] != "converged":
+            why[k] = "not converged"
+            continue
+        try:
+            with open(r["file"]) as fh:
+                d = json.load(fh)
+            mv = max(abs(float(a) - float(b)) for a, b in zip(d["p_tuned"][2:], d["p_start"][2:]))
+        except (OSError, KeyError, ValueError, TypeError):
+            mv = 0.0
+        if mv > max_move:
+            why[k] = f"harmonics moved {mv:.1e}"
+            continue
+        z = W.r1_of(r)
+        if plant and o.get("mutate") != "noplant":
+            z *= complex(k[0] - plant[0], 2 * (k[1] - plant[1]))
+        val[k] = z
+    return key, val, why
+
+
+def classify(val, a0, a1, w0, w1, clear, zmax):
+    """(winding, largest step in degrees, class) of the cell whose corners are keys of val, or (None, None, None)"""
+    import math
+    c = [(a0, w0), (a1, w0), (a1, w1), (a0, w1)]
+    if not all(k in val for k in c):
+        return None, None, None
+    st = [W.dphi(val[c[k]], val[c[(k + 1) % 4]]) for k in range(4)]
+    wd = round(sum(st) / (2 * math.pi))
+    s = math.degrees(max(abs(x) for x in st))
+    return wd, s, ("ZERO" if wd and s < zmax else "CLEAR" if not wd and s <= clear else "REFINE")
+
+
+def cells(argv):
+    """the quadtree count: base cells from --A=a0,dA,n --w=w0,dw,n, each split in four while it is REFINE and its
+    midpoints are valued, to --depth levels"""
+    gs = [a.split("=", 1)[1] for a in argv if a.startswith("--grid=")]
+    o = W.opts_of([a for a in argv if not a.startswith("--grid=")])
+    clear, zmax, depth = float(o.get("clear", 60)), float(o.get("zero_max", 170)), int(o.get("depth", 3))
+    key, val, why = read_points(gs, o, "drop" in o)
+    a0, da, na = o["A"].split(",")
+    w0, dw, nw = o["w"].split(",")
+    a0, da, na, w0, dw, nw = float(a0), float(da), int(na), float(w0), float(dw), int(nw)
+    R = lambda x: round(x, 9)                                    # noqa: E731
+    leaves, need = [], set()
+
+    def walk(x0, x1, y0, y1, lev):
+        wd, s, cl = classify(val, R(x0), R(x1), R(y0), R(y1), clear, zmax)
+        if cl is None:
+            bad = [f"({k[0]}, {k[1]}): {why.get(k, 'missing')}" for k in
+                   ((R(x0), R(y0)), (R(x1), R(y0)), (R(x1), R(y1)), (R(x0), R(y1))) if k not in val]
+            leaves.append((x0, x1, y0, y1, lev, "", "", "INCOMPLETE", "; ".join(bad)))
+            return
+        if cl == "REFINE" and lev < depth:
+            xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+            mids = [(R(xm), R(y0)), (R(x1), R(ym)), (R(xm), R(y1)), (R(x0), R(ym)), (R(xm), R(ym))]
+            miss = [k for k in mids if k not in val and why.get(k) is None]
+            if miss or any(k in why for k in mids):
+                need.update(k for k in mids if k not in val)
+                leaves.append((x0, x1, y0, y1, lev, wd, round(s, 1), "REFINE", "midpoints " + ("missing" if miss else "invalid")))
+                return
+            for (p0, p1) in ((x0, xm), (xm, x1)):
+                for (q0, q1) in ((y0, ym), (ym, y1)):
+                    walk(p0, p1, q0, q1, lev + 1)
+            return
+        leaves.append((x0, x1, y0, y1, lev, wd, round(s, 1), cl, "" if cl != "REFINE" else "depth limit"))
+
+    for i in range(na - 1):
+        for j in range(nw - 1):
+            walk(a0 + i * da, a0 + (i + 1) * da, w0 + j * dw, w0 + (j + 1) * dw, 0)
+    tally = {}
+    for r in leaves:
+        tally[r[7]] = tally.get(r[7], 0) + 1
+    if "csv" in o:
+        with open(o["csv"], "w") as fh:
+            fh.write("A,w_over_winf,status,evals,seconds,r1_re,r1_im,phase_deg,note\n")
+            for k, r in sorted(key.items()):
+                z = val.get(k)
+                fh.write(f"{k[0]},{k[1]},{r['status']},{r['evals']},{r['sec']},{'' if z is None else z.real:},"
+                         f"{'' if z is None else z.imag:},{'' if z is None else round(math.degrees(cmath.phase(z)), 2)},"
+                         f"{why.get(k, '')}\n")
+    if "cells" in o:
+        with open(o["cells"], "w") as fh:
+            fh.write("A0,A1,w0,w1,level,winding,max_step_deg,class,reason\n")
+            for r in leaves:
+                fh.write(",".join(str(round(x, 9) if isinstance(x, float) else x) for x in r) + "\n")
+    if "need" in o:
+        with open(o["need"], "w") as fh:
+            for k in sorted(need):
+                fh.write(f"{k[0]},{k[1]}\n")
+    zc = [r for r in leaves if r[7] == "ZERO"]
+    print(f"{len(key)} points, {len(val)} valued, {len(leaves)} leaf cells: {tally}; {len(need)} midpoints to compute")
+    for r in zc:
+        print(f"   ZERO cell A {r[0]:.4f}-{r[1]:.4f}, w {r[2]:.4f}-{r[3]:.4f} (level {r[4]}): winding {r[5]:+d}, "
+              f"largest step {r[6]} deg")
+    if "verbose" in o:
+        for r in leaves:
+            if r[7] not in ("CLEAR", "ZERO"):
+                print(f"   {r[7]} A {r[0]:.4f}-{r[1]:.4f}, w {r[2]:.4f}-{r[3]:.4f} (level {r[4]}) {r[8] or r[6]}")
+    rc = 0
+    if "expect" in o and len(zc) != int(o["expect"]):
+        print(f"FAIL: expected {o['expect']} ZERO cells, found {len(zc)}")
+        rc = 1
+    if "drop" in o and not tally.get("INCOMPLETE"):
+        print("FAIL: points were dropped and no cell reports INCOMPLETE")
+        rc = 1
+    return rc
+
+
+def points(argv):
+    """tune the points of --list (lines A,w) from the nearest valued point of the --grid files (the records of a point
+    that is not valid are not used as a start), --procs at a time; each result appended to --out (a grid jsonl)"""
+    import json
+    import subprocess
+    import time
+    gs = [a.split("=", 1)[1] for a in argv if a.startswith("--grid=")]
+    o = W.opts_of([a for a in argv if not a.startswith("--grid=")])
+    key, val, why = read_points(gs, o)
+    todo = [tuple(round(float(x), 9) for x in line.split(",")) for line in open(o["list"]) if line.strip()]
+    todo = [k for k in todo if k not in val]
+    procs = int(o.get("procs", 4))
+    scale = (float(o.get("sa", 0.1)), float(o.get("sw", 0.05)))
+    extra = [f"--{k}={o[k]}" for k in W.TUNE_KEYS + ("num_n",) if k in o]
+    pdir = o["dir"]
+    os.makedirs(pdir, exist_ok=True)
+    good = {k: key[k]["file"] for k in val}
+    running, tried, n = {}, {}, 0
+
+    def src(k):
+        c = [q for q in good if q not in tried.get(k, ())]
+        return min(c, key=lambda q: ((q[0] - k[0]) / scale[0]) ** 2 + ((q[1] - k[1]) / scale[1]) ** 2) if c else None
+    pend = list(todo)
+    print(f"{len(pend)} points to tune, procs {procs}", flush=True)
+    while pend or running:
+        while pend and len(running) < procs:
+            k = min(pend, key=lambda k: (lambda q: ((q[0] - k[0]) / scale[0]) ** 2 + ((q[1] - k[1]) / scale[1]) ** 2)(src(k)))
+            pend.remove(k)
+            q = src(k)
+            if q is None:
+                continue
+            tried.setdefault(k, set()).add(q)
+            n += 1
+            f = os.path.join(pdir, f"p{k[0]:.6f}_{k[1]:.6f}_{len(tried[k])}.json")
+            cmd = ["nice", "-n", "10", sys.executable, "-u", os.path.abspath(__file__), "tune", f"--A={k[0]!r}",
+                   f"--w={k[1]!r}", f"--from={good[q]}", f"--out={f}", f"--log={f[:-5]}.log"] + extra
+            fh = open(f[:-5] + ".stdout", "w")
+            running[k] = (subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT), fh, q, time.time(), f)
+        done = [k for k, v in running.items() if v[0].poll() is not None]
+        if not done:
+            time.sleep(3)
+            continue
+        for k in done:
+            pr, fh, q, ts, f = running.pop(k)
+            fh.close()
+            try:
+                with open(f) as fr:
+                    d = json.load(fr)
+            except (OSError, ValueError):
+                d = {"status": "no record"}
+            rec = {"i": f"p{n}", "j": 0, "A": repr(k[0]), "w": repr(k[1]), "status": d.get("status"), "from": f"{q[0]},{q[1]}",
+                   "file": f, "evals": d.get("evals"), "sec": round(time.time() - ts, 1), "r1": d.get("r1"),
+                   "H_step": d.get("H_step"), "rc": pr.returncode}
+            with open(o["out"], "a") as fo:
+                fo.write(json.dumps(rec) + "\n")
+            ok = rec["status"] == "converged"
+            if ok:
+                try:
+                    mv = max(abs(float(a) - float(b)) for a, b in zip(d["p_tuned"][2:], d["p_start"][2:]))
+                except (KeyError, ValueError, TypeError):
+                    mv = 0.0
+                ok = mv <= float(o.get("max_move", 1e-3))
+            print(f"{time.strftime('%H:%M:%S', time.gmtime())} {k} from {q}: {rec['status']} evals {rec['evals']} "
+                  f"{rec['sec']} s{'' if ok else ' (not usable)'}", flush=True)
+            if ok:
+                good[k] = f
+            elif len(tried[k]) < 2:
+                pend.append(k)
+    return 0
+
+
 def main():
     argv = sys.argv[1:]
+    if argv and argv[0] in ("cells", "points"):
+        return {"cells": cells, "points": points}[argv[0]](argv[1:])
     o = W.opts_of(argv[1:]) if argv else {}
     if "num_n" in o:
         import certify_M as CM
