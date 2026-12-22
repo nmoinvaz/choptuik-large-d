@@ -738,6 +738,37 @@ def noise_report(raw, name):
     return out
 
 
+def contour_scan(raw, out_csv):
+    """at the last converged record of each stalled path, the residual at the point and at the tangent-predicted points h ahead (along
+    the path), for arcs of radius f r1 (the ray to f r1, the arc, the real axis out to r1). A smooth family has |F| ~ h^2 ahead;
+    a singularity of a lateral sum between the contours f r1 and r1 makes it jump."""
+    global ARC_FRAC
+    rows = []
+    for k, name in enumerate(STALLS):
+        recs = stall_state(raw, name)
+        x1 = complex(*recs[-1]["x"])
+        d = x1 - complex(*recs[-2]["x"])
+        e = d / abs(d)
+        kind = STALLS[name][1]
+        ARC_FRAC = 1.0
+        res = tune_point(x1, np.array([complex(*recs[-1]["u"][0]), complex(*recs[-1]["u"][1])]), C.r1_of(x1))
+        u1, du1, r1 = res["u"], res["du"], C.r1_of(x1)
+        for fr in (1.0, 0.9, 0.8, 0.6):
+            ARC_FRAC = fr
+            for h in (0.0, 0.002, 0.01, 0.03):
+                x = x1 + e * h if kind == "ray" else x1 * np.exp(1j * h / abs(x1) * np.sign(np.angle(e / (1j * x1 / abs(x1)))))
+                A = np.sqrt(x)
+                u = u1 + (x - x1) * du1
+                F = f_plain(A, u * A, r1)
+                rows.append((name, fr, h, float(np.abs(F[0])), float(np.abs(F[1]))))
+                print(f"{name}: arc {fr} r1, h {h}: |F| {np.abs(F[0]):.2e} {np.abs(F[1]):.2e}", flush=True)
+    ARC_FRAC = 1.0
+    with open(out_csv, "w") as f:
+        f.write("stall,arc_fraction,h,abs_F3,abs_Fm3\n")
+        for r in rows:
+            f.write(",".join(str(v).replace(",", ";") for v in r) + "\n")
+
+
 if __name__ == "__main__":
     argv = sys.argv[1:]
     MUT = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
@@ -795,6 +826,8 @@ if __name__ == "__main__":
         print("RESULT", json.dumps(dict(name=name, xc=[xc.real, xc.imag], rad=rad, r1=r1, closed=r["closed"], dist_per_turn=dd, nfail=r.get("nfail"))))
     elif pos[0] == "r1scan":
         r1_scan(RAW, list(STALLS)[int(pos[1])], pos[2], float(pos[3]), tmax=float(opt.get("tmax", 1500)))
+    elif pos[0] == "contour":
+        contour_scan(RAW, os.path.join(HERE, "data", "complex_amp_jac_contour.csv"))
     elif pos[0] == "noise":
         for name in STALLS:
             noise_report(RAW, name)
