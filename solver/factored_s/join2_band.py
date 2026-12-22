@@ -251,7 +251,7 @@ def point(D, M, xl, y0, Dl0, bits, tol, log, pert="1e-3,1e-6", fac=3.4, ks=None,
     if lm:
         z, steps, rec = jm.newton_lm(Jn, z0, tol, it_max=lm, mu0=mpfr("1e-5"), log=log)
         Fm, _ = Jn.rows(z, jac=False)
-        if jm.maxabs(Fm) < mpfr("1e-7"):
+        if jm.maxabs(Fm) < mpfr("1e-9"):
             z, st2, rec2 = jm.newton(Jn, z, tol, it_max=24, log=log)
             steps, rec = steps + st2, rec + rec2
     else:
@@ -431,7 +431,7 @@ def table(o, files):
             recs.append(d)
     recs.sort(key=lambda d: (d["M"], d["kind"], str(d["xl"]), d["D"]))
     cols = ["kind", "D", "n", "M", "xl", "ks", "K", "bits", "steps", "F", "Delta_M", "sigma_min_hp", "sigma_2_hp", "sigma_3_hp",
-            "sigma_4_hp", "sigma_min_raw", "sigma_min_equil", "sigma_min_Uresc", "n_small", "sigma_A0_min", "ret_1e-3", "ret_1e-6", "steps_1e-3",
+            "sigma_4_hp", "sigma_min_raw", "sigma_min_equil", "sigma_min_Uresc", "sigma_min_n3_over_E", "n_small", "sigma_A0_min", "ret_1e-3", "ret_1e-6", "steps_1e-3",
             "steps_1e-6", "left_pm_share", "left_U_share", "right_Delta_share", "lnE_xl", "band_dDelta_hp", "band_dmh_hp",
             "band_first_dDelta_hp", "band_value_max", "tail_horizon", "tail_centre", "Delta_M_minus_ladder"]
     w = csv.writer(open(o["csv"], "w"), lineterminator="\n")
@@ -442,7 +442,8 @@ def table(o, files):
         p = d.get("perturbed", {})
         w.writerow([d["kind"], d["D"], d["D"] - 2, d["M"], str(d["xl"])[:8], d["ks"], d["K"], d.get("bits", 420), d.get("steps", ""),
                     "%.3e" % d["F"], d.get("Delta_M", "")[:30], s[-1], s[-2], s[-3], s[-4] if L > 3 else "", d["sigma"]["raw"][-1],
-                    d["sigma"]["equil"][-1], d["sigma"].get("Uresc", [""])[-1], d["nsmall"], d["sigma_A0"][-1], p.get("1e-3", {}).get("returned", ""),
+                    d["sigma"]["equil"][-1], d["sigma"].get("Uresc", [""])[-1],
+                    "%.3f" % (float(mp.mpf(s[-1])) * (d["D"] - 2) ** 3 / math.exp(d["band"]["lnE_xl"])), d["nsmall"], d["sigma_A0"][-1], p.get("1e-3", {}).get("returned", ""),
                     p.get("1e-6", {}).get("returned", ""), p.get("1e-3", {}).get("steps", ""), p.get("1e-6", {}).get("steps", ""),
                     "%.4f" % d["left"]["pm_sum"], "%.4f" % d["left"]["U_combination"], "%.3e" % d["right"]["Delta"],
                     "%.3f" % d["band"]["lnE_xl"], "%.3e" % d["band"]["dDelta_scaled"], "%.3e" % d["band"]["dmh_scaled"],
@@ -452,14 +453,32 @@ def table(o, files):
     print("wrote %s: %d rows" % (o["csv"], len(recs)))
 
 
-def windows(n, lo=3):
+def fit_laws(D, y):
+    """ln sigma = a - r D (exp) and = a - p ln n (pow) over all points and over every window of >= 4 points: the rate, the spread
+    over windows and the rms of the residual (all points)"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
+    import la
+    res = {}
+    n = D - 2
+    for law, xs in (("exp", D), ("pow", np.log(n))):
+        bs = []
+        for i, j in windows(len(D)):
+            c = la.polyfit(xs[i:j], y[i:j], 1)
+            bs.append((float(-c[0]), D[i], D[j - 1]))
+        c = la.polyfit(xs, y, 1)
+        rms = float(np.sqrt(np.mean((y - (c[0] * xs + c[1])) ** 2)))
+        res[law] = dict(all=float(-c[0]), lo=min(b[0] for b in bs), hi=max(b[0] for b in bs), windows=len(bs), rms_ln=rms)
+    return res
+
+
+def windows(n, lo=4):
     """every run of consecutive indices of length >= lo in range(n)"""
     return [(i, j) for i in range(n) for j in range(i + lo, n + 1)]
 
 
 def fit(o):
     """sigma_min (hp) against D from the CSV: ln sigma = a - r D (exponential) and ln sigma = a - p ln n (power), over every
-    window of at least 3 consecutive D. The spread is over windows (fit choices), not a confidence interval."""
+    window of at least 4 consecutive D. The spread is over windows (fit choices), not a confidence interval."""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
     import la
     rows = list(csv.DictReader(open(o["csv"])))
@@ -474,7 +493,7 @@ def fit(o):
     out = {}
     for key, rs in sorted(sets.items()):
         rs.sort(key=lambda r: float(r["D"]))
-        if len(rs) < 3:
+        if len(rs) < 4:
             continue
         D = np.array([float(r["D"]) for r in rs])
         n = D - 2
@@ -483,18 +502,11 @@ def fit(o):
             y = np.array([math.log(float(r[qcol])) - (float(r["lnE_xl"]) if divE else 0.0) for r in rs])
             if o.get("mutate") == "sign":
                 y = -y
-            res = {}
-            for law, xs in (("exp", D), ("pow", np.log(n))):
-                bs = []
-                for i, j in windows(len(D)):
-                    c = la.polyfit(xs[i:j], y[i:j], 1)
-                    bs.append((float(-c[0]), D[i], D[j - 1]))
-                allw = [b for b in bs if b[1] == D[0] and b[2] == D[-1]][0][0]
-                res[law] = dict(all=allw, lo=min(b[0] for b in bs), hi=max(b[0] for b in bs), windows=len(bs))
+            res = fit_laws(D, y)
             out["%s | %s %s" % (key[0], key[1], qname)] = dict(D=list(D), **res)
-            print("%-10s %-6s %-16s D %g..%g (%d pts): exp rate/D all %.4f (windows %.4f..%.4f);  power p all %.2f (windows %.2f..%.2f)" % (
+            print("%-10s %-6s %-16s D %g..%g (%d pts): exp rate/D all %.4f (windows %.4f..%.4f);  power p all %.2f (windows %.2f..%.2f); rms of ln sigma about the fit: exp %.3f, power %.3f" % (
                 key[0], key[1], qname, D[0], D[-1], len(D), res["exp"]["all"], res["exp"]["lo"], res["exp"]["hi"], res["pow"]["all"],
-                res["pow"]["lo"], res["pow"]["hi"]))
+                res["pow"]["lo"], res["pow"]["hi"], res["exp"]["rms_ln"], res["pow"]["rms_ln"]))
     if "out" in o:
         json.dump(out, open(o["out"], "w"), indent=1)
 
@@ -598,6 +610,14 @@ def selftest(mut):
     err6 = abs(Sres[-1] - 1e-3) / 1e-3
     print("6 U rows divided by E: weakest planted 1e-3 comes back with relative error %.2e" % err6)
     ok &= bool(err6 < 1e-8)
+    # 7 the fit on planted data sigma = 0.95 E n^-3 with E = 1: the power law is recovered to 1e-9 and fits better than the exponential
+    Dg = np.array([80., 100., 130., 200., 300., 500., 700., 1000.])
+    yg = np.log(0.95) - 3 * np.log(Dg - 2)
+    if mut == "sign":
+        yg = -yg
+    fl = fit_laws(Dg, yg)
+    print("7 planted power law n^-3: fitted p %.10f (rms %.2e), exponential rms %.3f" % (fl["pow"]["all"], fl["pow"]["rms_ln"], fl["exp"]["rms_ln"]))
+    ok &= bool(abs(fl["pow"]["all"] - 3) < 1e-9 and fl["pow"]["rms_ln"] < 1e-9 and fl["exp"]["rms_ln"] > 0.1)
     print("selftest: %s mutate=%s" % ("PASS" if ok else "FAIL", mut or "none"))
     return 0 if ok else 1
 
