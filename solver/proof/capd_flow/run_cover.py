@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""All flows of a stored lemma 6b1(M) covering with capd_flow: the ray in one process, each row's arc from the ray's saved
-set as soon as it exists, and the comparison with the stored enclosures at the end.
+"""All flows of a stored lemma 6b1(M) covering with capd_flow: the ray in one process, each row's arc from the ray's
+saved set as soon as it exists, and the comparison with the stored enclosures at the end.
 
     python3 run_cover.py <ray.json> <rows dir> <outdir> [--procs=N] [--rows=0-21] [--prec=128] [--order=N] [--tol=x]
                          [--num=mp|double] [--mutate=...]
 
-<rows dir> holds the stored row_JJ_inputs.json. A leg or row whose log ends in DONE is not run again, so the same command
-resumes a stopped run (a ray leg is resumed from the last saved set). Writes ray<j>.log, row<jj>.log, the sets, and
-compare_<jj>.json; exit 0 if every comparison passes.
+<rows dir> holds the stored row_JJ_inputs.json. A leg or row whose log ends in DONE is not run again, so the same
+command resumes a stopped run (a ray leg is resumed from the last saved set). Writes ray<jj>.log, row<jj>.log, the sets
+and compare_<jj>.json; exit 0 if every comparison passes.
 """
 import os
 import subprocess
@@ -53,7 +53,8 @@ def main():
         t = time.time()
         with open(log, "w") as fh:
             rc = subprocess.run([BIN, str(M), "c0", start, path, *flags, f"--save={at(prefix)}"], stdout=fh).returncode
-        print(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} {name}: exit {rc}, {time.time() - t:.0f} s", flush=True)
+        now = time.strftime("%Y-%m-%d %H:%M", time.gmtime())
+        print(f"{now} {name}: exit {rc}, {time.time() - t:.0f} s", flush=True)
         return rc == 0
 
     F.start6b1(ray, at("start.txt"), {})

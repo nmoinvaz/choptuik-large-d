@@ -6,8 +6,8 @@ python-flint and no code of the certificate.
         the state and the derivative columns at a stop against box_start.py's own enclosures there: both enclose y+ and
         dy+/dx over X', so every component must overlap
     box_test.py end <point.log> <c1.log> <tag> <box2.json> [--expect=miss]
-        at the path's end, the point run's state against the stored run's centre set and the C^1 run's columns against its
-        first derivatives at the centre: every component must overlap
+        at the path's end, the point run's state against the stored run's centre set and the C^1 run's columns against
+        its first derivatives at the centre: every component must overlap
     box_test.py zero <point.log> <c1.log> <tag> <chart.json> [--json=f.json]
         the Krawczyk test of J(x) = 0 on X': K = -Y J(0) + (1 - Y J'(X')) X' in the interior of X', with
         J_nu = P_nu - conj(P_-nu) at the real end point (xi_1 J is the certificate's g). If it passes, J has exactly one
@@ -170,8 +170,8 @@ def zero(point, c1, tag, chart):
     print(f"KRAWCZYK ON X' ({tag}): {'PASS: exactly one zero, J non-singular' if ok else 'FAIL'}")
     if opt("json"):
         with open(opt("json"), "w") as fh:
-            json.dump(dict(M=M, tag=tag, rows=rows, passed=ok, point=os.path.basename(point), c1=os.path.basename(c1)), fh,
-                      indent=1)
+            rec = dict(M=M, tag=tag, rows=rows, passed=ok, point=os.path.basename(point), c1=os.path.basename(c1))
+            json.dump(rec, fh, indent=1)
     return 0 if ok else 3
 
 
