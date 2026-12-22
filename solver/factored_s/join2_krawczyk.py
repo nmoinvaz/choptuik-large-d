@@ -1320,6 +1320,12 @@ def krawczyk(JnF, JnJ, z0, r, log=print, iters=3):
     for it in range(iters):
         zb = box_params(z0, C, rr)
         _, Jb, _, _ = scaled_FJ(JnJ, zb)
+        if getattr(JnJ, "theorem", None):
+            th = JnJ.theorem
+            log("  tail theorem over the box: horizon R2 %.2f P %d r_v %s r_t %s (contraction factor %s, %d steps); centre R2 %.2f P %d r_v %s r_t %s "
+                "(factor %s, %d steps)" % (th["R2_h"], th["P_h"], th["rv_h"].str(3, radius=False), th["rt_h"].str(3, radius=False),
+                                           th["Z_h"].str(3, radius=False), th["steps_h"], th["R2_c"], th["P_c"], th["rv_c"].str(3, radius=False),
+                                           th["rt_c"].str(3, radius=False), th["Z_c"].str(3, radius=False), th["steps_c"]))
         E = arb_mat([[1 if i == j else 0 for j in range(L)] for i in range(L)]) - Ymid * to_mat(Jb)
         rows = [sum((abs_up(E[i, j]) for j in range(L)), arb(0)) for i in range(L)]
         nE = max(rows)
