@@ -22,6 +22,7 @@ At Theorem A(M)'s centre p^ (M = 1 by default; --M=3 or 5 uses b5_numeric.CENTRE
     python3 n0_inner.py [--M=1|3|5] [--ustar=0.0081,0.02,0.04,0.0528,0.09] [--z0=2e-3] [--z2] [--out=file.json] [--withV]
         --withV: the file also holds the transport generator's V, V^-1 and eigenvalues (always at M > 1; at M = 1 only with
         the flag, so that the default file stays the same)
+    python3 n0_inner.py rscan [--M=3] [--ustar=0.001,0.002,0.004,0.006]   r(u*) below 0.006 from the series alone (seconds)
     python3 n0_inner.py label --in=file.json   the direct label of Z1 and Z2 at u* against the chain's bound of it
     python3 n0_inner.py check [--M=3]  (1) Y_in by the path vs the formal series at z = 0.0081 and 0.004 (< 1e-9);
                                         (2) Z1 at u* = 0.0081 vs n (Y_out - Y_in) of the exact model at n = 1e8 integrated
@@ -558,6 +559,12 @@ if __name__ == "__main__":
             r2 = label_ratio(rec, "Z2")[0] if "Z2" in rec else float("nan")
             print(f"u* = {rec['ustar']:<7}: direct label / chain bound: Z1 {r1:.4f} (ln {la.flog(r1):.2f}), "
                   f"Z2 {r2:.4f} (ln {la.flog(r2):.2f}); mu+ = {mu:.6f}")
+        sys.exit(0)
+    if POS and POS[0] == "rscan":
+        for u in [float(x) for x in OPTS.get("ustar", "0.001,0.002,0.004,0.006").split(",")]:
+            assert u <= ZS_SERIES, "rscan uses the formal series for Y_in: u* <= 0.006"
+            r = label_distortion(u, series_state(u), zs=1e-4 if u > 5e-4 else 1e-5)[0]
+            print(f"M = {M}: u* = {u}: r = {r:.5f}, r/u* = {r / u:.2f}", flush=True)
         sys.exit(0)
     if POS and POS[0] == "check":
         good = check()

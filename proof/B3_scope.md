@@ -730,6 +730,10 @@ at M = 1).
 - x_Φ at the end of the path stays near 500 up to u* = 0.0125, as at M = 1 (166 to 185 over 0.0081 to 0.04), and then
   grows by a factor 2 to 15 per row: 2.6×10⁴ at 0.03 and 3.1×10⁶ at 0.04. Its largest part is the μ = −3 harmonic.
 - The ±1 harmonics have x_Φ ≈ 175 each at M = 3, against 83 at M = 1.
+- r(u*)/u* is smooth in u*. Below 0.006, where Y_in is the formal series, `n0_inner.py rscan` gives r/u* = 56.6, 60.9,
+  65.1, 68.2 at u* = 0.001, 0.002, 0.004, 0.006 at M = 3, and 71.4 at 0.0081 from the table, so there is no jump where
+  Y_in changes from the series to the backward integration. At M = 1 it is 6.7 to 7.1, and at M = 5 175, 201, 245, 293
+  (`n0_inner_rscan.log`). The slope at small u* is 8 to 10 times M = 1's at M = 3, and 3 to 4 times M = 3's at M = 5.
 
 ### 10.5 How far the inner solution can be followed at M = 3
 
@@ -964,6 +968,7 @@ pushed):
 ```
 python3 n0_inner.py check                                        # M = 1 (exit 0); --mutate=sign: exit 1
 python3 n0_inner.py check --M=3                                  # also --M=5; ~5 and ~11 min; --mutate=sign: exit 1
+python3 n0_inner.py rscan --M=3                                  # r(u*)/u* below 0.006, seconds
 python3 n0_inner.py --M=3 --ustar=0.0125 --out=$OUT/inner_M3_u0.0125.json   # ~90 s each; --M=5 ~200 s; --z2 ~14 min
 python3 n0_inner.py --M=1 --withV --ustar=0.0081,0.0101,0.0111,0.012,0.0125,0.02,0.03,0.04,0.0528,0.09 --out=$OUT/inner_M1_withV.json
 python3 n0_levers.py levers --M=3 --terms [--rscale=inv|strict] --inner=$OUT/inner_M3_u0.0081.json,... --inner1=$OUT/inner_M1_withV.json
