@@ -1027,3 +1027,41 @@ the 2026-12-17 fits on the walk (bar 2).
   harmonic content spreads to ever higher k, and the nearest singularity in τ approaches the real axis. This suggests
   that a D → 3 limit problem (DIRECTION_REVIEW.md §2.6 (c)) rescales τ near that singularity by √(D − 3) and keeps the
   amplitude, rather than rescaling the amplitude.
+
+## 22. Why the tilted chart's Jacobian looked singular below D 3.031 (#1217)
+
+On the fixed tilt at M 320, the smallest singular value σ₁ of the Newton Jacobian was read as 2.8×10⁻⁸ at D 3.031 and
+1.4×10⁻⁹ at D 3.030, with the weak directions in the centre unknowns, and the solve at D 3.030 had stopped. On the
+re-noded chart (node x = 0.01 deleted, tilt redesigned) the still smaller values were errors of the integration steps,
+which had been stored for another state. On the fixed tilt the one value checked is not such an error, and its cause
+was not found. Paths in this section are in the raw-data repository.
+
+The check takes the stored weak direction x₁ and applies the Jacobian to it on the steps the kernel itself asks for.
+The size of the result bounds σ₁ there from above. Numerical evidence.
+
+| D, chart (M 384) | on the stored steps | on the kernel's steps | with those halved |
+|---|---|---|---|
+| 3.032, fixed tilt | 1.330×10⁻⁸ | 1.331×10⁻⁸ | 1.331×10⁻⁸ |
+| 3.028, re-noded | 2.17×10⁻⁹ | 1.99×10⁻⁷ | 1.99×10⁻⁷ |
+| 3.022, re-noded | 8.3×10⁻¹³ | 4.82×10⁻⁷ | 4.82×10⁻⁷ |
+
+At D 3.022 σ₁ itself is 1.38×10⁻⁷ on the kernel's steps. The rule and its controls were written before the values were
+read (`I1217-mac-close/criteria.md`).
+
+| proposed cause | verdict | measurement | file |
+|---|---|---|---|
+| 1. The centre series is cut too early, or converges too slowly | refuted | At hp's order 100 the last term at the first node is at most 2.2×10⁻²⁷ from D 3.0425 to 3.030, and a term falls by a factor of about 22 or more every eight orders. At order 24 the tail does grow 219 times as D falls | `I1217-mac-close/series_read.log`, `I1217-sprite/e1_series.out` |
+| 2. A harmonic that the symmetry excludes | refuted | The unknowns hold only the allowed parity, and the weak vectors are odd harmonics of p₁ | `I1217-sprite/plant_harm.out`, `I1153-mm5/out/weak/*.json` |
+| 3. The weak directions follow the tilt | refuted for the direction, undecided for the size of σ₁ | The fixed tilt has even harmonics, and its k 24 is 1.5×10⁻⁶ of its k 2. On that chart the weak vectors sit at the band edge and move with it: k 367 to 379 at M 384 (D 3.032), 493 to 507 at M 512 (D 3.043). The two charts were never compared at one D | `I1217-sprite/tables.out`, `I1153-mm5/out/weak/` (`k_q384_*`, `t343_*`) |
+| 4. The sonic band reaches the centre | refuted | min c₀ is 9.93×10⁻³ at D 3.031, and its extrapolations vanish at D 2.95 to 3.00 (#1209) | `I1209-dh170/result.md` |
+| 5. The integration steps are too coarse | supported on the re-noded chart, refuted on the fixed tilt at D 3.032 | the table above | `I1217-mac-close/plan_read.log`, `plan_read_v2.log`; `I1153-mm5/out/weak/k7_cross_M384.json` |
+| 6. The cutoff M | supported, as a smooth effect | On converged states at D 3.04315 σ₁ is 5.1×10⁻⁷ at M 384 and 1.8×10⁻⁷ at M 512. The drop of 48 times at D 3.022 was read on resampled states that are not converged | `I1153-mm5/out/weak/` (`t343_*`, `k9_*`) |
+
+- Part of the smallness is a unit. The centre unknown p₁ is a slope, and a weak vector of size 1 at the centre has a
+  size of at most 8.1×10⁻⁴ in all nodes together (`I1217-mac-close/node_profile.log`, read after the fact).
+- Not measured: the two M 320 values above on the kernel's steps, and σ₁ on both charts at one D. The second would
+  settle cause 3. Converged M 320 states at D 3.031 exist on both (`I1153-dh610/pilot/`, `renode/`), and it needs one
+  factorization each.
+- It did not block the walk. The stop at D 3.030 was a stop rule's, and Newton converged from the same state in four
+  calls (`I1153-dh610/pilot/p5y_D3.0300_M320.json`). On later charts the walk reached D 3.00884, and on the stretched
+  grid D 3.00697 with one Newton call per predicted start (`hp/data/stretched_walk.csv` in this repository).
