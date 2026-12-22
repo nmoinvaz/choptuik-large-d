@@ -11,5 +11,6 @@ if [ -d /opt/homebrew/include ]; then EXTRA=(-I/opt/homebrew/include -L/opt/home
 OUT=${1:-$HERE/build/capd_flow}
 mkdir -p "$HERE/build"
 # shellcheck disable=SC2046
-c++ -O3 $("$CFG" --cflags) -o "$OUT" "$HERE/capd_flow.cpp" ${EXTRA[@]+"${EXTRA[@]}"} $("$CFG" --libs) -lmpfr -lgmp
+"${CXX:-c++}" -O3 $("$CFG" --cflags) -o "$OUT" "$HERE/capd_flow.cpp" ${EXTRA[@]+"${EXTRA[@]}"} $("$CFG" --libs) \
+  -lmpfr -lgmp
 echo "built $OUT"

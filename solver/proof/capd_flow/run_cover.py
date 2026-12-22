@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import flow_io as F  # noqa: E402
 
-BIN = os.path.join(HERE, "build", "capd_flow")
+BIN = os.environ.get("CAPD_FLOW", os.path.join(HERE, "build", "capd_flow"))
 
 
 def main():

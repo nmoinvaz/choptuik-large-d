@@ -22,12 +22,15 @@
 //
 //   capd_flow <M> field <points.txt> [--prec=B] [--mutate=..]    the right-hand sides at points, for field_check.py
 //   capd_flow <M> c0|c1 <start.txt> <path.txt> [--num=mp|double] [--prec=B] [--order=N] [--tol=x] [--save=PREFIX]
-//             [--mutate=sign|eps:<x>] [--cols=m] [--cpu=<seconds>]
+//             [--mutate=sign|eps:<x>] [--cols=m] [--cpu=<seconds>] [--reorg=off]
+//             [--kv=K] [--kc=K] [--last=FILE]
 // c0: doubleton set x + C r0 + B r. c1: the same with the derivative columns D (m of them) carried by the variational
 // equation over the whole set. At every stop: STOP (steps, radii, CPU seconds), BOX (the hull, decimal, rounded
 // outward) and for c1 JAC (the derivative columns). --save writes the exact set at every stop to PREFIX_<tag>.set, a
-// start file.
-// --cpu ends the run at the first stop after that many CPU seconds (exit status 5).
+// start file, before it prints the stop; --last writes the latest one alone to FILE.
+// --cpu ends the run at the first stop after that many CPU seconds (exit status 5). --reorg=off keeps CAPD from folding
+// r into r0 (its FactorReorganization). --kv and --kc scale V and c inside the integrator by powers of two; inputs and
+// outputs are unscaled. These choices change the radii only.
 // Mutations: sign flips [[C E] P] in G, eps:<x> replaces the 2 in -(2 + s) Q by 2 + x.
 
 #include <cmath>
@@ -85,6 +88,7 @@ static void* poolRealloc(void* p, size_t a, size_t b) {
 }
 
 static int M, NO, NE, NC, DIM;
+static double KV = 1, KC = 1;                            // the integrator's state is (P, KV V, KC c, w), powers of two
 static const int NPAR = 9;
 // parameters: 0 cos phi0, 1 sin phi0, 2 phi0, 3 ra, 4 rb, 5 rho, 6 sign of [[C E] P], 7 the 2 of -(2 + s) Q, 8 1/rho
 
@@ -157,8 +161,8 @@ static CV halfSquare(const CV& P) {
 static void brackets(Node in[], Node params[], CV& W, CV& WcW, CV& G, CV& CE) {
   CV P(NO), V(NO), c(NE), Q(NO);
   for (int a = 0; a < NO; ++a) P[a] = Cx{in[2 * a], in[2 * a + 1]};
-  for (int a = 0; a < NO; ++a) V[a] = Cx{in[2 * (NO + a)], in[2 * (NO + a) + 1]};
-  for (int b = 0; b < NE; ++b) c[b] = Cx{in[2 * (2 * NO + b)], in[2 * (2 * NO + b) + 1]};
+  for (int a = 0; a < NO; ++a) V[a] = sc(Cx{in[2 * (NO + a)], in[2 * (NO + a) + 1]}, 1 / KV);
+  for (int b = 0; b < NE; ++b) c[b] = sc(Cx{in[2 * (2 * NO + b)], in[2 * (2 * NO + b) + 1]}, 1 / KC);
   Node w = in[2 * NC];
   std::vector<Node> mw(NO);
   for (int a = 0; a < NO; ++a) {
@@ -189,13 +193,13 @@ static void emit(const CV& W, const CV& WcW, const CV& G, const CV& CE, bool dta
   auto mul = [&](const Cx& x) {                          // dtau (real) x, or i dtau x
     return dtauReal ? Cx{x.re * dtau, x.im * dtau} : Cx{-(x.im * dtau), x.re * dtau};
   };
-  auto put = [&](int k, const Cx& x) {
-    out[2 * k] = x.re * -0.5;
-    out[2 * k + 1] = x.im * -0.5;
+  auto put = [&](int k, const Cx& x, double kappa) {
+    out[2 * k] = x.re * (-0.5 * kappa);
+    out[2 * k + 1] = x.im * (-0.5 * kappa);
   };
-  for (int a = 0; a < NO; ++a) put(a, mul(W[a]));
-  for (int a = 0; a < NO; ++a) put(NO + a, WcW[a] * dtu + mul(G[a]));
-  for (int b = 0; b < NE; ++b) put(2 * NO + b, CE[b] * dtz);
+  for (int a = 0; a < NO; ++a) put(a, mul(W[a]), 1);
+  for (int a = 0; a < NO; ++a) put(NO + a, WcW[a] * dtu + mul(G[a]), KV);
+  for (int b = 0; b < NE; ++b) put(2 * NO + b, CE[b] * dtz, KC);
   out[2 * NC] = Node(0.);
 }
 
@@ -303,7 +307,9 @@ static double cpu() { return double(std::clock()) / CLOCKS_PER_SEC; }
 struct Start {
   std::map<std::string, std::vector<std::vector<std::string>>> t;   // key -> rows of tokens
   int base = 10, cols = 0;
+  bool scaled = false;                                   // the state is already the integrator's: a saved set
 };
+static double scaleOf(int i) { return i < 2 * NO ? 1 : i < 4 * NO ? KV : i < 2 * NC ? KC : 1; }
 static Start readStart(const std::string& fn) {
   std::ifstream f(fn);
   if (!f) { cerr << "cannot open " << fn << endl; std::exit(2); }
@@ -318,6 +324,11 @@ static Start readStart(const std::string& fn) {
     while (is >> v) row.push_back(v);
     if (k == "base") st.base = std::atoi(row[0].c_str());
     else if (k == "cols") st.cols = std::atoi(row[0].c_str());
+    else if (k == "scales") {
+      KV = std::atof(row[0].c_str());
+      KC = std::atof(row[1].c_str());
+      st.scaled = true;
+    }
     else if (k == "dim") {
       if (std::atoi(row[0].c_str()) != DIM) {
         cerr << fn << ": dim " << row[0] << " is not " << DIM << endl;
@@ -331,6 +342,8 @@ static Start readStart(const std::string& fn) {
 template <class T> static typename T::Vec vecOf(Start& st, const char* key) {
   typename T::Vec v(DIM);
   for (auto& r : st.t[key]) v[std::atoi(r[0].c_str())] = mk<typename T::Itv>(r[1], r[2], st.base);
+  if (!st.scaled && !std::strcmp(key, "x"))
+    for (int i = 0; i < DIM; ++i) v[i] *= typename T::Itv(scaleOf(i));
   return v;
 }
 template <class T> static typename T::Mat matOf(Start& st, const char* key, bool identity) {
@@ -339,6 +352,9 @@ template <class T> static typename T::Mat matOf(Start& st, const char* key, bool
     for (int i = 0; i < DIM; ++i) m[i][i] = typename T::Itv(1.);
   for (auto& r : st.t[key])
     m[std::atoi(r[0].c_str())][std::atoi(r[1].c_str())] = mk<typename T::Itv>(r[2], r[3], st.base);
+  if (!st.scaled)
+    for (int i = 0; i < DIM; ++i)
+      for (int j = 0; j < DIM; ++j) m[i][j] *= typename T::Itv(scaleOf(i));
   return m;
 }
 
@@ -376,7 +392,8 @@ static std::vector<Leg> readPath(const std::string& fn, int& p, int& q) {
 struct Opt {
   int prec = 160, order = 24, cols = 0;
   double tol = 0, cpu = 0;
-  std::string num = "mp", save, sign = "1", two = "2";
+  bool reorg = true;
+  std::string num = "mp", save, last, sign = "1", two = "2";
 };
 
 template <class T> static void setParams(typename T::Map& f, const Leg& L, int p, int q, const Opt& o) {
@@ -461,10 +478,13 @@ template <class T> struct Handle1 {
     typename T::Mat J = (typename T::Mat)s;
     r = 0;
     for (int i = 0; i < DIM; ++i)
-      for (int j = 0; j < cols; ++j) r = std::max(r, diam(J[i][j]) / 2);
+      for (int j = 0; j < cols; ++j) r = std::max(r, diam(J[i][j]) / 2 / scaleOf(i));
     if (tag.empty()) return;
     for (int i = 0; i < DIM; ++i)
-      for (int j = 0; j < cols; ++j) cout << "JAC " << tag << " " << i << " " << j << " " << dec2(J[i][j]) << "\n";
+      for (int j = 0; j < cols; ++j) {
+        typename T::Itv v = J[i][j] / typename T::Itv(scaleOf(i));
+        cout << "JAC " << tag << " " << i << " " << j << " " << dec2(v) << "\n";
+      }
   }
 };
 
@@ -489,14 +509,25 @@ template <class T, class H> static int run(Start& st, const std::vector<Leg>& le
   typedef typename T::Itv Itv;
   typedef typename T::Vec Vec;
   typename H::Set set = H::make(st);
+  set.onoffReorganization(o.reorg);
   int cols = o.cols ? o.cols : (st.cols ? st.cols : DIM), total = 0;
   Vec r0in = set.get_r0();
   auto radius = [&](const Vec& v) {
     double r = 0;
-    for (int i = 0; i < 2 * NC; ++i) r = std::max(r, diam(v[i]) / 2);
+    for (int i = 0; i < 2 * NC; ++i) r = std::max(r, diam(v[i]) / 2 / scaleOf(i));
     return r;
   };
+  auto write = [&](const std::string& tag, const std::string& fn) {
+    std::string part = fn + ".part";
+    std::ofstream f(part);
+    f << "# " << tag << "\ndim " << DIM << "\nbase 8\nscales " << KV << " " << KC << "\n";
+    H::save(f, set, cols);
+    f.close();
+    if (!f || std::rename(part.c_str(), fn.c_str())) throw std::runtime_error("cannot write " + fn);
+  };
   auto report = [&](const std::string& tag) {
+    if (tag != "start" && !o.save.empty()) write(tag, o.save + "_" + tag + ".set");
+    if (tag != "start" && !o.last.empty()) write(tag, o.last);
     Vec v = (Vec)set;
     double rj = 0, rr = 0;
     H::jac(set, "", cols, rj);
@@ -508,13 +539,8 @@ template <class T, class H> static int run(Start& st, const std::vector<Leg>& le
     cout << "STOP " << tag << " steps " << total << std::scientific << std::setprecision(3) << " maxrad " << radius(v)
          << " r " << rr << " jacrad " << rj << " r0kept " << same;
     cout << std::fixed << std::setprecision(1) << " cpu " << cpu() << endl;
-    for (int i = 0; i < DIM; ++i) cout << "BOX " << tag << " " << i << " " << dec2(v[i]) << "\n";
+    for (int i = 0; i < DIM; ++i) cout << "BOX " << tag << " " << i << " " << dec2(v[i] / Itv(scaleOf(i))) << "\n";
     H::jac(set, tag, cols, rj);
-    if (!o.save.empty() && tag != "start") {
-      std::ofstream f(o.save + "_" + tag + ".set");
-      f << "dim " << DIM << "\nbase 8\n";
-      H::save(f, set, cols);
-    }
     cout.flush();
   };
   report("start");
@@ -582,12 +608,12 @@ static int fieldMode(const std::string& fn, const Opt& o) {
       std::string v, d;
       int j;
       f >> v >> j >> d;
-      y[j] = mk<T::Itv>(d, d, 10);
+      y[j] = mk<T::Itv>(d, d, 10) * T::Itv(scaleOf(j));
     }
     T::Map& g = (L.kind == "arc") ? arc : ray;
     setParams<T>(g, L, p, q, o);
     T::Vec r = g(mk<T::Itv>(s, s, 10), y);
-    for (int i = 0; i < DIM; ++i) cout << "F " << np << " " << i << " " << dec2(r[i]) << "\n";
+    for (int i = 0; i < DIM; ++i) cout << "F " << np << " " << i << " " << dec2(r[i] / T::Itv(scaleOf(i))) << "\n";
     ++np;
   }
   return np > 0 ? 0 : 2;
@@ -610,13 +636,22 @@ int main(int argc, char* argv[]) {
     else if (k == "--order") o.order = std::atoi(v.c_str());
     else if (k == "--tol") o.tol = std::atof(v.c_str());
     else if (k == "--save") o.save = v;
+    else if (k == "--last") o.last = v;
     else if (k == "--cols") o.cols = std::atoi(v.c_str());
     else if (k == "--cpu") o.cpu = std::atof(v.c_str());
+    else if (k == "--kv") KV = std::atof(v.c_str());
+    else if (k == "--kc") KC = std::atof(v.c_str());
+    else if (k == "--reorg") o.reorg = v != "off";
     else if (k == "--mutate" && v == "sign") o.sign = "-1";
     else if (k == "--mutate" && v.rfind("eps:", 0) == 0) o.two = v.substr(4);
     else { cerr << "unknown option " << a << endl; return 2; }
   }
   mp_set_memory_functions(poolAlloc, poolRealloc, poolFree);
+  int ex;
+  if (std::frexp(KV, &ex) != 0.5 || std::frexp(KC, &ex) != 0.5) {
+    cerr << "--kv and --kc must be powers of two" << endl;
+    return 2;
+  }
   MpFloat::setDefaultPrecision(o.prec);
   MpFloat::setDefaultRndMode(MpFloat::RoundNearest);
   try {

@@ -5,15 +5,19 @@ rational arithmetic (../review_189/stored.py's readers); no python-flint and no 
     flow_io.py start6b1 <ray.json> <out> [--set=J] [--perturb=i:delta]
         the covering's C^1 set at |u| = rho_J on the start ray (J = 0: the start data; J > 0: the arb ray's own set):
         x = the box of c + Q q, C = the derivative columns V = cV + QV qV, r0 = dx, in capd_flow's variables
-    flow_io.py path6b1 <ray.json> <row_JJ_inputs.json> <out> [--from=I] [--rayonly=K]
-        the ray legs I+1 .. J (tags ray<i>), then row J's arc with a stop at each disc (tags arc<J>_<k>); --rayonly=K:
-        the legs I+1 .. K alone
+    flow_io.py path6b1 <ray.json> <row_JJ_inputs.json> <out> [--from=I] [--rayonly=K] [--stops=N]
+        the ray legs I+1 .. J (tags ray<i>), then row J's arc with a stop at each disc (tags arc<J>_<k>), or at the
+        first N; --rayonly=K: the legs I+1 .. K alone
     flow_io.py b1 <ray.json> <row_JJ_inputs.json | -> <log> [<log> ...] [--expect=overlap|miss] [--json=f.json]
         each BOX rayJ against ray.json "starts"[J], each BOX arcJ_k against the state box of disc k of row J
 A comparison passes when the boxes overlap in every component at every stop: both enclose the same solution set over X,
 so two valid runs cannot be disjoint. --expect=miss (a mutated run) passes only when some component is disjoint. How
 many of capd_flow's intervals lie inside the stored ones, and the ratio of the radii, are printed and are not criteria.
 --perturb adds delta to coordinate i of the start box (a mutation).
+
+    flow_io.py same <log> <log> [--factor=2]
+        two runs of the same flow, on two machines: at every stop they share, every component must overlap and the two
+        radii be within the factor. Equal intervals are counted and not required
 """
 import json
 import os
@@ -109,7 +113,8 @@ def path6b1(ray, row, out, opt):
         assert float(r["rho"]) == rho[last]
     lines += [f"ray {rho[i - 1]!r} {rho[i]!r} ray{i}" for i in range(i0 + 1, last + 1)]
     if "rayonly" not in opt:                              # the stops are binary fractions: Decimal prints them exactly
-        stops = " ".join(f"{Decimal(float(t)):f} arc{last}_{k}" for k, t in enumerate(r["t"]))
+        at = r["t"][:int(opt.get("stops", "999"))]
+        stops = " ".join(f"{Decimal(float(t)):f} arc{last}_{k}" for k, t in enumerate(at))
         lines.append(f"arc {rho[last]!r} 0 {stops}")
     with open(out, "w") as fh:
         fh.write("\n".join(lines) + "\n")
@@ -209,6 +214,25 @@ def compare_b1(ray, row, logs, opt):
     return verdict(tot, fail, stops, opt, dict(M=M, ray=os.path.basename(ray), rows=rec))
 
 
+def same(a, b, opt):
+    A, B = read_log(a)[0], read_log(b)[0]
+    factor = Fraction(opt.get("factor", "2"))
+    tags = [t for t in A if t in B and t != "start"]
+    ok = bool(tags)
+    for t in tags:
+        rows = [(A[t][i], B[t][i]) for i in A[t]]
+        equal = sum(x == y for x, y in rows)
+        miss = sum(not S.overlaps(x, y) for x, y in rows)
+        r = [(S.rad(x), S.rad(y)) for x, y in rows]
+        far = sum(x > factor * y or y > factor * x for x, y in r)
+        worst = max([float(max(x / y, y / x)) for x, y in r if x and y] or [1.0])
+        ok = ok and len(rows) == len(B[t]) and not miss and not far
+        print(f"{t}: {len(rows) - miss} of {len(rows)} overlap, {equal} equal; radii within a factor {worst:.4f}, "
+              f"{far} beyond {factor}")
+    print(f"SAME FLOW, {len(tags)} stops: {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 3
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in sys.argv[1:] if a.startswith("--"))}
@@ -218,6 +242,8 @@ def main():
         return path6b1(args[1], args[2], args[3], opt)
     if args and args[0] == "b1":
         return compare_b1(args[1], args[2], args[3:], opt)
+    if args and args[0] == "same":
+        return same(args[1], args[2], opt)
     print(__doc__)
     return 2
 

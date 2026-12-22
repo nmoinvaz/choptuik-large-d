@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """capd_flow's vector field against an independent evaluation at random points (not rigorous; numbers, not intervals).
 
-    python3 field_check.py [--M=1,3,5,7] [--points=4] [--mutate=sign|eps:2.000000000001]
+    python3 field_check.py [--M=1,3,5,7] [--points=4] [--kv=K] [--kc=K] [--mutate=sign|eps:2.000000000001]
 
 The independent side evaluates the inner equations as proof/A_certify.md section 2 writes them, in xi, D, S, C:
     L D = C S,  L S = C xi dD/dxi + C (D^2/2 - 1) D,  xi dC/dxi = C D^2/2,  L = xi^2 d/dxi + w xi d/dtheta,
@@ -20,7 +20,7 @@ import tempfile
 import mpmath as mp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BIN = os.path.join(HERE, "build", "capd_flow")
+BIN = os.environ.get("CAPD_FLOW", os.path.join(HERE, "build", "capd_flow"))
 GRID, BAR = 64, 1e-30
 
 
@@ -92,7 +92,8 @@ def main():
             pts.append((u, dtau, [mp.mpf(v) for v in y]))
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as fh:
             fh.write("\n".join(lines) + "\n")
-        cmd = [BIN, str(M), "field", fh.name, "--prec=200"] + ([f"--mutate={opt['mutate']}"] if "mutate" in opt else [])
+        cmd = [BIN, str(M), "field", fh.name, "--prec=200"]
+        cmd += [f"--{k}={opt[k]}" for k in ("mutate", "kv", "kc") if k in opt]
         out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
         os.unlink(fh.name)
         got = {}
