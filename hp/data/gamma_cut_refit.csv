@@ -5,6 +5,14 @@ score,gamma(3.2),0.248606,2.00e-04,0.248604713463,1.29e-06,0.00643,inside,"tau-m
 score,gamma(3.3),0.280712,4.00e-05,0.280712192936,-1.93e-07,-0.00482,inside,"tau-mapped grid M' 128, change from M' 96 1.71e-10; I1203-mm5/grid/grid_gamma.csv:D3.3/step3/root_m128.jsonl"
 score,gamma(3),0.07,1.30e-01,,,,not measured,posted 2026-12-05; no gamma is computed at D = 3
 score,"gamma(3.3), second code",0.280712,4.00e-05,0.280712192936,-1.93e-07,-0.00482,inside,uniform grid M 160 (data/gamma_highM_lowD.csv); I1070-win2/r3_D3.3_M160.jsonl
+plants,T1 gamma(3.0),0.0711945770759,3.54e-03,0.0711945343619,4.27e-08,1.21e-05,recovered,posted fit's series
+plants,"T1 gamma(3.00759375), held out",0.106672898956,7.16e-03,0.106672922529,-2.36e-08,-3.29e-06,8 of 8 inside,the largest miss of the fit without the rows below 3.02; interior rule passes
+plants,T2 gamma(3.0),0.148123003733,4.24e-05,0.148120826508,2.18e-06,0.0513,recovered,rational formula
+plants,"T2 gamma(3.00759375), held out",0.153611991005,1.98e-04,0.153688646575,-7.67e-05,-0.387,8 of 8 inside,the largest miss of the fit without the rows below 3.02; interior rule passes
+plants,T3 gamma(3.0),0.0147274795269,1.27e-03,0,1.47e-02,11.6,NOT recovered,power to zero
+plants,"T3 gamma(3.00759375), held out",0.0705090414487,2.01e-04,0.0705043377750,4.70e-06,0.0234,8 of 8 inside,the largest miss of the fit without the rows below 3.02; interior rule passes
+plants,T4 gamma(3.0),0.0688939675158,9.05e-04,0,6.89e-02,76.2,NOT recovered,logarithm to zero
+plants,"T4 gamma(3.00759375), held out",0.106778598721,2.01e-04,0.106773824076,4.77e-06,0.0237,8 of 8 inside,the largest miss of the fit without the rows below 3.02; interior rule passes
 register,gamma(3.015),0.121426162134,1.90e-07,,,,,predicted from the rows with D >= 3.02
 register,gamma(3.011),0.114150822829,2.14e-06,,,,,predicted from the rows with D >= 3.02
 register,gamma(3.01),0.112135125492,3.83e-06,,,,,predicted from the rows with D >= 3.02
@@ -46,9 +54,9 @@ real,"gamma(3.0), n_s -14",0.0664455296136,1.66e-03,,,,,"K [40, 41, 42, 36, 37, 
 real,"gamma(3.0), n_s -16",0.0681771206754,1.52e-03,,,,,"K [37, 38, 39, 37, 38, 39]"
 real,"gamma(3.0), n_s -18.2",0.0682344121507,1.68e-03,,,,,"K [31, 32, 33, 38, 39, 40]"
 real,"gamma(3.0), n_s -22",0.0692759793170,4.13e-04,,,,,"K [40, 41, 42, 32, 33, 34]"
-coefficients,lambda_1,3.03245216758,4.04e-07,3.03245216758,1.21e-14,3e-08,reproduced,reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is 5.8e-13)
-coefficients,lambda_2,-34.3812995268,1.31e-03,-34.3812995268,-8.36e-11,-6.38e-08,reproduced,reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is 3.4e-09)
-coefficients,"lambda_infinity, free",2.00000000000,2.84e-14,2.00000000000,6.87e-16,0.0242,,8 powers of 1/n on the D >= 250 rows; half: the change from 7 powers
+coefficients,lambda_1,3.03245216758327,4.04e-07,3.03245216758326,1.21e-14,3e-08,reproduced,reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is 5.8e-13)
+coefficients,lambda_2,-34.3812995268458,1.31e-03,-34.3812995267622,-8.36e-11,-6.38e-08,reproduced,reference: the D >= 250 rows' own series of 9 powers of 1/n (the change from 8 powers is 3.4e-09)
+coefficients,"lambda_infinity, free",2.00000000000000069,2.84e-14,2.00000000000000000,6.87e-16,0.0242,,8 powers of 1/n on the D >= 250 rows; half: the change from 7 powers
 structure,"cut end read, plant n_s -13",-12.9920309219,5.80e-02,-13.0000000000,7.97e-03,0.137,,40 of 40 draws readable
 structure,"cut end read, plant n_s -18.2",-18.1391465776,1.12e-01,-18.2000000000,6.09e-02,0.543,,40 of 40 draws readable
 structure,"cut end read, plant n_s -24",-23.9037500629,4.74e-01,-24.0000000000,9.62e-02,0.203,,40 of 40 draws readable
@@ -66,3 +74,12 @@ structure,"terms at n_s -18.2, post hoc",30,,26,,,,"value: gamma on all 155 D; r
 structure,"terms at n_s -22, post hoc",32,,28,,,,"value: gamma on all 155 D; reference: Delta with sigma times 5.32, the ratio of the ranges"
 frontier,gamma(3.00703125),0.105469973724,2.10e-08,,,,,"predicted from all 155 rows, the lowest at D 3.00759375"
 frontier,gamma(3.00696875),0.105315889793,2.46e-08,,,,,"predicted from all 155 rows, the lowest at D 3.00759375"
+frontier,T1 gamma(3.00703125),0.105313665356,5.18e-05,0.105313665367,-1.16e-11,-2.24e-07,inside,"posted fit's series, all rows planted"
+frontier,T1 gamma(3.00696875),0.105159396967,5.60e-05,0.105159396979,-1.15e-11,-2.06e-07,inside,"posted fit's series, all rows planted"
+frontier,T2 gamma(3.00703125),0.153282472416,1.04e-08,0.153282471320,1.10e-09,0.105,inside,"rational formula, all rows planted"
+frontier,T2 gamma(3.00696875),0.153237281064,1.19e-08,0.153237279814,1.25e-09,0.105,inside,"rational formula, all rows planted"
+frontier,T3 gamma(3.00703125),0.0691612818310,6.74e-09,0.0691612889455,-7.11e-09,-1.05,outside,"power to zero, all rows planted"
+frontier,T3 gamma(3.00696875),0.0690071302303,7.95e-09,0.0690071383514,-8.12e-09,-1.02,outside,"power to zero, all rows planted"
+frontier,T4 gamma(3.00703125),0.105955708167,1.83e-08,0.105955693561,1.46e-08,0.8,inside,"logarithm to zero, all rows planted"
+frontier,T4 gamma(3.00696875),0.105861604775,2.13e-08,0.105861587605,1.72e-08,0.807,inside,"logarithm to zero, all rows planted"
+frontier-score,gamma(3.00703125),0.105469973724,2.10e-08,0.105469972431,1.29e-09,0.0616,inside,"stretched grid M 320, err none; I1274-macm3/d300703125_a320_h21/rii_a320_block"
