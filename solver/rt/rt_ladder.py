@@ -613,7 +613,7 @@ def controls(s, log=print):
     for name, p in (("random direction", mps.obj(rng.normal(size=len(s.p[0])))),
                     ("p_1 rounded to f64", mps.obj(mps.to_f64(s.p[0])))):
         v = mps.amax(s.apply_fine(p, FINE)) / mps.amax(p)
-        bad = v >= BARS["off_grid"]
+        bad = v > BARS["off_ok"]
         ok &= bad
         log(f"control, {name}: |J p| / |p| on {FINE} points {v:.1e}, fails T2 as it must: {bad}")
     return ok
