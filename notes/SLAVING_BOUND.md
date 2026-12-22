@@ -204,9 +204,10 @@ B − 1 = O(n⁻²).
 `python3 solver/lit_gaps_dss/slaving_bound.py ~/states/release_ls_h*_D*.npz --rows=1` reads the nine form-S states (D
 250, 300, 519, 1000, 2000, 4000, 8000, 20000, 32000; M 32 up to D 519 and M 48 above; nodes x = 0.3, 0.4, 0.5, 0.6 and
 0.7 to 0.707; eight-part numbers summed in float64; ω = 2π/Δ). For each node and the horizon it builds L by the state's
-own folded collocation (`hp/form_s.py`'s `dmat_even`, in float64), so 54 solves in all. The state files are those named
-in #1128; their raw-data folder is not recorded here. The run took under 11 minutes on one process (03:02 to 03:13 by
-the clock) and its log is `slaving_bound_run.log`. Every number below is from that log. All checks pass (exit 0); L is
+own folded collocation (`hp/form_s.py`'s `dmat_even`, in float64), so 54 solves in all. The state files are
+`I1098-mac-a/ladder_records/D<D>/release_ls_h<h>_D<D>.0000.npz` of the raw-data repository (h 31 at D 250, 300 and
+1000, h 25 at D 2000, h 23 at the others). The run took under 11 minutes on one process and its log is
+`I1128-sprite2/final_run.log` there. Every number below is from that log. All checks pass (exit 0); L is
 well conditioned (σ_max/σ_min of the matrix ≤ 1.10 at every node), so a plain float64 inverse and SVD are used.
 
 **Size of q and of B − 1.** (n − 1) q_max rises slowly from 12.5 at D 250 to 13.3 at D 32000, so q = O(1/n) on this
@@ -371,15 +372,15 @@ and 10⁻⁹ (ℓ¹ at σ = 0.25, rounding of the weights). (2) q = 0.2 + 0.9 co
 The third `flux` check is partly an artifact: the mutant swaps q only in the slaving solve and not in the closed-form
 derivatives. `derive` and `cnode` are the independent catches.
 
-**The forecast, written before the first run** (`~/out1128/forecast.md`). I had printed q's range at every D, including
-8000 and 32000, before writing it, so the forecast was blind in the norms only.
+**The forecast, written before the first run** (`I1128-sprite2/forecast.md`). q's range had been printed at every D,
+including 8000 and 32000, before it was written, so the forecast was blind in the norms only.
 
 | item | forecast | result |
 |---|---|---|
-| (n − 1)‖L⁻¹‖₂ at D 8000, 32000 | 1 − value ≤ 10⁻⁷ and ≤ 10⁻⁸; none above 1 + 10⁻¹² | D 8000: smallest 1 − 1.04×10⁻⁷ (**missed** the 10⁻⁷ by 4%, at the horizon, whose q_max = 1.7×10⁻³ I had seen and not used; the forecast took q_mean/(n − 1) as 10⁻⁹); D 32000: 1 − 6.5×10⁻⁹ (met); largest 1 − 1.0×10⁻⁸ and 1 − 6.5×10⁻¹⁰, none above 1 |
+| (n − 1)‖L⁻¹‖₂ at D 8000, 32000 | 1 − value ≤ 10⁻⁷ and ≤ 10⁻⁸; none above 1 + 10⁻¹² | D 8000: smallest 1 − 1.04×10⁻⁷ (**missed** the 10⁻⁷ by 4%, at the horizon, whose q_max = 1.7×10⁻³ was known and not used; the forecast took q_mean/(n − 1) as 10⁻⁹); D 32000: 1 − 6.5×10⁻⁹ (met); largest 1 − 1.0×10⁻⁸ and 1 − 6.5×10⁻¹⁰, none above 1 |
 | measured/bound at D 8000, 32000 in [1 − 10⁻⁶, 1] | yes | met: 0.99999998965 at D 8000 and 0.99999999935 at D 32000 |
-| q_min/(n − 1) below 10⁻⁸ in size at every node and D | yes | **missed at D 250** (1.9×10⁻⁸, which I had seen); met from D 300 (9×10⁻⁹) to 32000 |
-| ℓ¹ bound holds up to the grid's limit | yes | holds at σ ≤ 0.25 and wherever ‖q̃‖_σ < μ̄ (0.5 at least); the *measurement* is float64-noise-limited at σ = 0.5, which I did not foresee |
+| q_min/(n − 1) below 10⁻⁸ in size at every node and D | yes | **missed at D 250** (1.9×10⁻⁸, already known); met from D 300 (9×10⁻⁹) to 32000 |
+| ℓ¹ bound holds up to the grid's limit | yes | holds at σ ≤ 0.25 and wherever ‖q̃‖_σ < μ̄ (0.5 at least); the *measurement* is float64-noise-limited at σ = 0.5, which was not foreseen |
 | run time under 30 s | yes | under 11 minutes, because the continuous solves were added after the forecast |
 
 ## 6. What this gives for a certificate, and what it does not
