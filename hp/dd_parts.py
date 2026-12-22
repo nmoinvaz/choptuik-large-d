@@ -272,6 +272,7 @@ D_SITES = {
     "hp/taylor_discs.py": "dd rows only: D_exact is float(D)",
     "hp/track_c.py": "own reader (row_key, DX): the decimal for chain_fit rows and the double for dd and qd, which is D_exact (#1229)",
     "hp/trackb2/gate1_eps.py": "direct rows only: the decimal is D_exact",
+    "solver/factored_s/join2_mp.py": "matches a direct row within 1e-9",
     "solver/factored_horizon_sympy.py": "float64 interpolation of Delta_q0, which the model uses to 1e-4",
     "solver/harmony/dss_explosions/compare.py": "float64 interpolation, printed to 6 digits",
     "solver/harmony/dss_explosions/hopf_vs_delta.py": "float64 interpolation, printed to 8 digits",
