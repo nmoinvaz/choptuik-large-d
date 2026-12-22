@@ -1,0 +1,7 @@
+part,item,value,half,reference,miss,miss_over_half,verdict,note
+score,gamma(3.05),0.163266,4.00e-04,0.163260771081,5.23e-06,0.0131,inside,"tau-mapped grid M' 128, change from M' 96 6.57e-09; I1203-mm5/grid/grid_gamma.csv:pilot/step3/root_m128.jsonl"
+score,gamma(3.1),0.200477,8.20e-04,0.200465476694,1.15e-05,0.0141,inside,"tau-mapped grid M' 128, change from M' 96 8.78e-10; I1203-mm5/grid/grid_gamma.csv:D3.1/step3/root_m128.jsonl"
+score,gamma(3.2),0.248606,2.00e-04,0.248604713463,1.29e-06,0.00643,inside,"tau-mapped grid M' 128, change from M' 96 5.12e-09; I1203-mm5/grid/grid_gamma.csv:D3.2/step3/root_m128.jsonl"
+score,gamma(3.3),0.280712,4.00e-05,0.280712192936,-1.93e-07,-0.00482,inside,"tau-mapped grid M' 128, change from M' 96 1.71e-10; I1203-mm5/grid/grid_gamma.csv:D3.3/step3/root_m128.jsonl"
+score,gamma(3),0.07,1.30e-01,,,,not measured,posted 2026-12-05; no gamma is computed at D = 3
+score,"gamma(3.3), second code",0.280712,4.00e-05,0.280712192936,-1.93e-07,-0.00482,inside,uniform grid M 160 (data/gamma_highM_lowD.csv); I1070-win2/r3_D3.3_M160.jsonl
