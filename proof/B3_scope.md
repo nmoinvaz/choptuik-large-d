@@ -50,7 +50,7 @@ agent's working time, review not included. Commands run in `solver/proof/`. "Rer
 | B1, Lemma F | the formal 1/n series to order K | `b8m_formal.py 1 4 --check` (rerun): decay exponents 5 and 4; top-degree coefficients agree with `series_arb.py` to 3.7×10⁻⁷⁵ (B8_constants.md §2; the rerun prints 1.35×10⁻⁷⁴, §6) | every order's harmonics; `formal(K, F, om, M)` takes M | *proved* for every odd M (Lemma F). `b8m_formal.py 3 4 --check` passes, but at the M = 1 zero with F₃ = 0 (the default of `params()`) | A(3)'s zero in `params()`; the inner-series check `check_inner` at M = 3 (M = 1 only now). Hours; no |
 | B2 | the slow–fast structure | `fast_eigenvalues.py` (checked symbolically) | the fast eigenvalues per harmonic | *proved* (C_selection.md §13.1) | nothing specific to M = 3. P6_scope.md §9.3 item 2 leaves open whether the computation uses the truncation. No |
 | B4, B4.P | the multipliers exist and are analytic in p | *cited* (Braaksma); B4.P's contraction certified on a box (A_certify.md §4.5) | M + 1 labels | *cited* for every M; the start-value lemma is certified at M = 3 over complex ±10⁻³(1 + i) boxes (A_lemmas_M.md §2.4) | none; no |
-| B5.0, B5.1 | the inner limit and the n⁻¹𝓠₁ structure of the matching | `b5_system.py` (rerun; 6.42×10⁻⁶³, `b5_system.log`), `b5_formulas.py` (rerun) | `b5_system.py` sets `M = 1` at module level (its ODD and EVEN lists), and `b5_formulas.py` imports them | *proved* by hand for every M (B5_inner.md §8) | the symbolic checks at M = 3: M as a flag, then a rerun. Hours to a day (sympy with 2 + 3 more harmonics). No |
+| B5.0, B5.1 | the inner limit and the n⁻¹𝓠₁ structure of the matching | `b5_system.py` (rerun; 6.42×10⁻⁶³, `b5_system.log`), `b5_formulas.py` (rerun) | `b5_system.py --M=` sets the harmonic lists (default M = 1); `b5_formulas.py` imports the M = 1 lists | *proved* by hand for every M (B5_inner.md §8) | the checks of `b5_system.py` pass at M = 3, 5 and 7 (§8, §9). `b5_formulas.py` at M = 3 is not done. No |
 | B8 (Lemmas W, K, D, B8.a, B8.b) | continuation of the centre-regular solution to 𝒟′_n, remainder bounds h | `b8m_scan.py 4 73.89,70,66,62,58 --rA=2e-6 --rW=2e-6 --log=…` (rerun): closes at ln n₀ = 73.89 down to 62, fails at 58; h = (2.415×10⁶, 6.27×10⁶, 6.165×10⁵, 1.666×10⁵) at 73.89 (`b8m_scan_K4_box.log`) | ‖Ω‖ = M\|ω\| (`b8m_bounds.py` has \|ω\|); the atoms of the series (`b8m_atoms.py` hard-codes the 2×2 determinant); the kernel cells; the (M + 1)-dimensional odd space (B8_constants.md §10) | *proved* for every M, no numerical n₀(M). `b8m_model.py` checks the reduced system at M = 3 (3.18×10⁻⁴⁹, rerun) | M-generic `b8m_atoms.py` and `b8m_bounds.py`, the kernel cells of Lemma K with ‖Ω‖ = 3\|ω\|, on a box around A(3)'s zero. Weeks. No new hypothesis. B8(3)'s own threshold is unknown: B8(1)'s is set by the far-region gain γ_F (B8_constants.md §7.3) |
 | Lemma R | the remainder equations, identities I1 to I4 | `b8m_identities.py` (rerun): ≤ 3×10⁻⁷⁷ (`b8m_identities.log`) | the products and their projections | *checked* at M = 3 with K = 2 (same script) | K = 4 at M = 3. Hours; no |
 | Lemma D′ | B8 and (H8) on the fixed outer radius Z_B = κ₁/(cos κ ln n₀) | *proved* (B_chain.md §1); Z_B = 0.0085 | none in the proof (monotonicity in n); Z_B must match B5(1)'s Z | *proved* for every M | none. Z_B(3) is set by B5(1)'s Z(3). No |
@@ -81,7 +81,7 @@ Theorem B(3)
 │       │   └── lemma S(3) over a complex 𝒦(3)
 │       └── B5(1)(3): super-solution on 𝒲⁺_n; sets Z(3) and u*(3)
 │           ├── lemma S(3) over 𝒦(3)
-│           ├── B5.0 checks at M = 3 (b5_system.py, b5_formulas.py with M as a flag)
+│           ├── B5.0 checks at M = 3 (b5_system.py passes; b5_formulas.py to do)
 │           └── (H8)(3)
 │               └── B8(3) with --d0
 │                   ├── Lemma F at A(3)'s zero (b8m_formal.py params)
@@ -429,8 +429,7 @@ fixed-sector form of B5(1) (notes/P7_scope.md §4.2) comes before a port of the 
    (`b5_jump.log`), while B7's margin 89.75 − 76.942 takes C_E of d₀ = 10⁷. The x_Φ of d₀ = 10⁷ (`b5_jump_d0_1e7.log`)
    would add 0.0254 to every ln n₀ of §4, §7 and this section (`summary5.log`). The margin also holds `b7_ift.py`'s grid
    step, 0.118 (notes/P7_scope.md §4.4.1). Both are the same at every M, so they move only the offset a of the fits.
-2. §2's row B5.0, B5.1 lists the symbolic checks at M = 3 as missing. `b5_system.py --M=3` and `--M=5` now pass all
-   four of its checks. `b5_formulas.py` was not run at M > 1.
+2. `b5_system.py --M=3` and `--M=5` pass all four of its checks. `b5_formulas.py` was not run at M > 1.
 3. The 12 × 25 grid check cannot see a change of Z_max below the bisection's relative 10⁻⁵. At M = 5 the root moves by
    10⁻⁷ at most, so the grid's effect on Z_max is bounded by the bracket's width rather than measured.
 
@@ -961,8 +960,7 @@ list are harder, and the growth with M, though smaller than in B(1)'s architectu
 
 ### 10.11 Reproduce
 
-In `solver/proof/`, with `$OUT` the raw folder `I364-sprite/` (raw-data repository, written by this task and not yet
-pushed):
+In `solver/proof/`, with `$OUT` the raw folder `I364-sprite/` (raw-data repository, aaf644ae4):
 
 ```
 python3 n0_inner.py check                                        # M = 1 (exit 0); --mutate=sign: exit 1
@@ -1001,4 +999,4 @@ python3 n0_branch.py arc --M=3 --rho=0.04
   run.
 - 2026-12-22 04:16 UTC. M = 3 and M = 5 inner runs (u* = 0.0081 to 0.04 and 0.003 to 0.0225), their checks and controls,
   the branch point and Stokes-limit scans, the lever table with two readings of 1 − ‖R‖, and the M = 1 identity of
-  `n0_inner.py` done. §10.3 to 10.11 written (raw `I364-sprite/`, not yet pushed).
+  `n0_inner.py` done. §10.3 to 10.11 written (raw `I364-sprite/`).

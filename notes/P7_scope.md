@@ -312,9 +312,9 @@ second check shares the model and the start data with Z^{(1)}, not its lineariza
 from |z| = 10⁻³ to 2×10⁻³ changes x_Φ by at most 0.6 % (raw `inner_z0.log`) and x^{(2)} by at most 0.7 % at u* = 0.0081
 and 0.04 (raw `inner_z0_z2.log`).
 
-Results (raw `inner_numeric.log`, `inner_numeric_b.log`, `inner_label.log`). x_Φ is |Z^{(1)}_Φ|/u* summed over the two
-harmonics, the actual counterpart of the certified x_Φ sum (80 730 at u* = 0.0081). x^{(2)} is the same for Z^{(2)}'s
-forced part.
+Results at z₀ = 10⁻³, i.e. `--z0=1e-3` (raw `inner_numeric.log`, `inner_numeric_b.log`, `inner_label.log`). x_Φ is
+|Z^{(1)}_Φ|/u* summed over the two harmonics, the actual counterpart of the certified x_Φ sum (80 730 at u* = 0.0081).
+x^{(2)} is the same for Z^{(2)}'s forced part.
 
 | u* | x_Φ sum | x^{(2)} sum | r(u*) | direct label / chain form |
 |---|---|---|---|---|
