@@ -20,7 +20,8 @@ for the centre alone, then for X' with its derivatives. Everything runs at nice 
 
 Files in <outdir>: forecast.csv; rows/<job>.jsonl, one line per stop with its verdict; logs/<job>.log, capd_flow's
 output; sets/, the exact sets a run resumes from; summary.json.
-Resume: the same command. A job goes on from its last saved set, and a finished one is not run again.
+Resume: the same command. A job goes on from its last saved set, and a finished one is not run again. The command
+refuses to start while a flow of an earlier one still runs.
 
 Pass criterion for a stop: capd_flow's interval and the stored one overlap in every real component (both enclose the
 same solutions). The controls pass when their mutated run misses: the sign of [[C E] P], and the 2 of -(2 + s) Q changed
@@ -29,6 +30,7 @@ to 2.000001. At the end of the box path box_test.py's Krawczyk test must pass as
 Exit status: 0 everything passed, 3 a miss (or a control that did not miss), 4 a run failed without a miss, 2 usage.
 """
 import csv
+import fcntl
 import json
 import math
 import os
@@ -51,7 +53,8 @@ SCALES = []
 MUTATIONS = {"sign": "sign", "eps": "eps:2.000001"}
 # steps of the pilots: mean step in |u| on row 21's arc, and its power law in |u| (proof/A_lemmas_M.md 6.2)
 STEP21, POWER, RATE = 0.93, 0.37, 15.3
-POLL = 5
+LOCK = None
+POLL = float(os.environ.get("RUN_FULL_POLL", "5"))
 
 
 def utc():
@@ -152,7 +155,8 @@ class Job:
         self.fh.flush()
         self.pos = self.fh.tell()
         self.stop = None
-        self.proc = subprocess.Popen(cmd, stdout=self.fh, stderr=self.fh, preexec_fn=lambda: os.nice(10))
+        self.proc = subprocess.Popen(["nice", "-n", "10", *cmd], stdout=self.fh, stderr=self.fh,
+                                     pass_fds=[LOCK.fileno()])
         print(f"{utc()} {self.name}: started from {tag or 'the start set'}, pid {self.proc.pid}", flush=True)
 
     def poll(self):
@@ -309,6 +313,13 @@ def main():
         wr = csv.DictWriter(fh, fieldnames=list(fc[0]))
         wr.writeheader()
         wr.writerows(fc)
+    global LOCK
+    LOCK = open(os.path.join(out, "lock"), "w")         # each flow inherits it
+    try:
+        fcntl.flock(LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print(f"{out}: a flow of an earlier command still runs")
+        return 2
     parts = opt.get("parts", "controls,cover,box").split(",")
     flags = [f"--{f}" for f in opt["cover"].split(",")] if "cover" in opt else COVER
 
