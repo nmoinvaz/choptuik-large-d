@@ -8,7 +8,7 @@
    "widths",
    "20",
    "--radii=1e-10,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3,1e-2",
-   "--json=/home/sprite/out364k/widths_L20.json"
+   "--json=widths_L20.json"
   ],
   "sources": [
    "widths_L20.json",

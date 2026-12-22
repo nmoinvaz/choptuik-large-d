@@ -7,8 +7,8 @@
   "argv": [
    "46.5,46.75,53.1,53.25,60.714",
    "--box=uniq",
-   "--out=/home/sprite/out364k/h8_uniq_d0_0e.out",
-   "--json=/home/sprite/out364k/h8_uniq_d0_0e.json"
+   "--out=h8_uniq_d0_0e.out",
+   "--json=h8_uniq_d0_0e.json"
   ],
   "sources": [
    "h8_uniq_d0_0e.json",
