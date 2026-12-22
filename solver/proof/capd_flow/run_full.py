@@ -419,6 +419,9 @@ def main():
             pth = Path(text(F.path6b1, ray, inputs[j], {"from": str(j)}))
             cover.append(Job(out, f"row_{j:02d}", M, "c0", flags, pth, start, cover_check(d, F.load(inputs[j]), mut)))
     if "box" in parts:
+        if T.inside(os.path.join(bdir, "chart.json"), boxfile):
+            print("the box X' is not inside the stored certificate's X: nothing started")
+            return 2
         with open(os.path.join(bdir, "path.txt")) as fh:
             pth = Path(fh.read())
         at = F.load(os.path.join(bdir, "at.json"))
