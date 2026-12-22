@@ -6,7 +6,7 @@ bound. Nothing is certified here and no certificate code is written. M is set by
 
     python3 n0_held.py lead   --M=3 [--out=f.json]   B8's leading (H8) data from first_order_jet.py: phi_1 per harmonic,
                               delta_Phi = max|phi_1|, delta_C = max|[F^2]|, delta_vt = 2 delta_C. M = 1 check: b5_data.log.
-    python3 n0_held.py outer  --M=3 [--out=f.json]   the formal 1/n series (b8m_formal.py) at the centre of Theorem A(M):
+    python3 n0_held.py outer  --M=3 [--out=f.json] [--K=4]   the formal 1/n series (b8m_formal.py) at the centre of Theorem A(M):
               d0     the light-cone gauge offset |c_5(0)|_1 (c_k(1) = 0 at every order), the actual size of what Lemma LC
                      bounds by d0 n^-5 (3.586e6 at M = 1, b8m_lc_K4.log)
               h      the actual remainder constants of the series in the c(0) = c^K(0) gauge, K = 4: sup over the sector
@@ -66,7 +66,8 @@ POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = OPTS.get("mutate")
 M = BN.M
 ODD, EVEN = BS.ODD, BS.EVEN
-KAPPA, GAMMA, K = 0.3, 0.3, 4
+KAPPA, GAMMA = 0.3, 0.3
+K = int(OPTS.get("K", "4"))                              # the truncation order of the series (B8 uses 4)
 ALPHA_X = math.pi / 4 + KAPPA / 2                     # B8's sector arg x in [0, alpha]
 CERT_H = {"V": 2414642.2816111273, "S": 6270361.403328837, "c": 166561.43402355904}   # b8m_scan_K4_box.log, ln n0 = 73.89
 CERT_D0 = 3.586e6                                      # b8m_lc_K4.log (B8_constants.md / B_chain.md 13)
