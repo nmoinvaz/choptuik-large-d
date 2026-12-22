@@ -7,9 +7,18 @@ raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of t
 (--prec, --num_tol, --num_n) and to measure that r1 does not change.
 
     python3 third_zero.py tune|grid|read|noise ...      as m7_wind.py (same options), plus --num_n=N (Taylor order)
-    python3 third_zero.py cells --grid=D/T_grid.jsonl [--grid=...] --csv=points.csv --cells=cells.csv
-                            [--clear=60] [--zero_max=170] [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds]
-                            [--expect=n] [--mutate=noplant]
+    python3 third_zero.py zero --M=3 --rho=R --p=A,w,B3,C3 --out=f.json --log=f.log [--prec= --num_tol= --num_n=]
+        m7_zero_mp.py run (Newton on the full system at radius R) with the integrator's settings of the options
+    python3 third_zero.py locate --start=A,w --from=tuned.json --dir=D [--hA= --hw= --cap= --tol= --iters= --J=a,b,c,d]
+                            [tune options]
+        Newton on r1 of the tuned manifold with finite-difference Jacobians (tune runs at fixed (A, w)), or --J (the
+        row-major Jacobian of another M), then Broyden
+    python3 third_zero.py cells --grid=D/T_grid.jsonl [--grid=...] --A=a0,dA,n --w=w0,dw,n --csv=points.csv
+                            --cells=cells.csv [--need=list.txt] [--depth=3] [--clear=60] [--zero_max=170]
+                            [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds] [--expect=n] [--mutate=noplant]
+    python3 third_zero.py points --grid=D/T_grid.jsonl [--grid=...] --list=list.txt --out=D/T_grid.jsonl --dir=D/pts
+                            [--procs=4] [tune options]
+        tunes the points of the list (A,w per line) each from the nearest valued point; appends records to --out
         r1's phase on every cell of the grids (several grids may overlap: the later one's point wins), one CSV row per
         point (A, w, evals, seconds, r1, phase) and per cell: winding W of r1's phase around its boundary and the largest
         phase step s between corners, and the class
@@ -230,10 +239,92 @@ def points(argv):
     return 0
 
 
+def locate(argv):
+    """Newton's method in (A, w) on r1 of the tuned manifold: forward differences (--h, default 2e-3 in A and 1e-3 in w)
+    from fixed-(A, w) tune runs, three at a time, then Broyden updates; stops when the step is under --tol (1e-6)."""
+    import json
+    import subprocess
+    import time
+    o = W.opts_of(argv)
+    A, w = (float(x) for x in o["start"].split(","))
+    hA, hw = float(o.get("hA", 2e-3)), float(o.get("hw", 1e-3))
+    extra = [f"--{k}={o[k]}" for k in W.TUNE_KEYS + ("num_n",) if k in o]
+    D = o["dir"]
+    os.makedirs(D, exist_ok=True)
+    src = [o["from"]]
+    n = [0]
+    logf = open(os.path.join(D, "locate.jsonl"), "a")
+
+    def evalpts(pl):
+        procs = []
+        for (a, b) in pl:
+            n[0] += 1
+            f = os.path.join(D, f"e{n[0]}.json")
+            cmd = ["nice", "-n", "10", sys.executable, "-u", os.path.abspath(__file__), "tune", f"--A={a!r}", f"--w={b!r}",
+                   f"--from={src[-1]}", f"--out={f}", f"--log={f[:-5]}.log"] + extra
+            procs.append((subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT), f, a, b))
+        out = []
+        for pr, f, a, b in procs:
+            pr.wait()
+            d = json.load(open(f))
+            z = complex(float(d["r1"][0]), float(d["r1"][1]))
+            logf.write(json.dumps({"A": a, "w": b, "status": d["status"], "r1": d["r1"], "file": f}) + "\n")
+            logf.flush()
+            if d["status"] != "converged":
+                raise SystemExit(f"tune at ({a}, {b}) did not converge")
+            out.append((z, f))
+        src.append(out[0][1])
+        return out
+
+    if "J" in o:                                # a Jacobian to start from (d r1 / d (A, w), row-major), no differences
+        j = [float(x) for x in o["J"].split(",")]
+        J = [[j[0], j[1]], [j[2], j[3]]]
+        z0 = evalpts([(A, w)])[0][0]
+        print(f"start (A, w) = ({A}, {w}): r1 = {z0:.6e}; |r1| {abs(z0):.3e}", flush=True)
+    else:
+        z0, z1, z2 = [x[0] for x in evalpts([(A, w), (A + hA, w), (A, w + hw)])]
+        J = [[(z1.real - z0.real) / hA, (z2.real - z0.real) / hw],
+             [(z1.imag - z0.imag) / hA, (z2.imag - z0.imag) / hw]]
+    z, step = z0, None
+    for it in range(int(o.get("iters", 6))):
+        det = J[0][0] * J[1][1] - J[0][1] * J[1][0]
+        dA = -(J[1][1] * z.real - J[0][1] * z.imag) / det
+        dw = -(-J[1][0] * z.real + J[0][0] * z.imag) / det
+        cap = float(o.get("cap", 0.02))
+        sc = min(1.0, cap / max(abs(dA), abs(dw) * 2))
+        dA, dw = dA * sc, dw * sc
+        A, w = A + dA, w + dw
+        zn, f = evalpts([(A, w)])[0]
+        print(f"it {it}: step ({dA:+.3e}, {dw:+.3e}) -> (A, w) = ({A:.9f}, {w:.9f}); |r1| {abs(zn):.3e} (was {abs(z):.3e})",
+              flush=True)
+        if max(abs(dA), abs(dw)) < float(o.get("tol", 1e-6)):
+            break
+        # Broyden
+        df = (zn.real - z.real, zn.imag - z.imag)
+        q = dA * dA + dw * dw
+        for r in (0, 1):
+            e = df[r] - (J[r][0] * dA + J[r][1] * dw)
+            J[r][0] += e * dA / q
+            J[r][1] += e * dw / q
+        z = zn
+    print(f"LOCATED A {A:.9f} w/w_inf {w:.9f}, |r1| {abs(z):.3e}, Jacobian {J}")
+    return 0
+
+
 def main():
     argv = sys.argv[1:]
-    if argv and argv[0] in ("cells", "points"):
-        return {"cells": cells, "points": points}[argv[0]](argv[1:])
+    if argv and argv[0] == "zero":
+        # Newton on the full system at one radius: m7_zero_mp.py run, with --prec, --num_tol, --num_n set here
+        import certify_M as CM
+        o = W.opts_of(argv[1:])
+        CM.PREC = int(o.get("prec", CM.PREC))
+        CM.NUM_TOL = float(o.get("num_tol", CM.NUM_TOL))
+        CM.NUM_N = int(o.get("num_n", CM.NUM_N))
+        import m7_zero_mp as MZ
+        sys.argv = [sys.argv[0], "run"] + [a for a in argv[1:] if a.split("=")[0] not in ("--prec", "--num_tol", "--num_n")]
+        return MZ.main()
+    if argv and argv[0] in ("cells", "points", "locate"):
+        return {"cells": cells, "points": points, "locate": locate}[argv[0]](argv[1:])
     o = W.opts_of(argv[1:]) if argv else {}
     if "num_n" in o:
         import certify_M as CM
