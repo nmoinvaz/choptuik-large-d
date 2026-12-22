@@ -32,7 +32,7 @@ def lohi(xs):
 
 
 def zeta_row(D, K, ns=-9.0):
-    n = arb(D) - 2
+    n = A.arb_D(D) - 2
     u = (2 * n - (1 + arb(ns))) / (1 - arb(ns))
     return A._cheb(2 * (u - (u * u - 1).sqrt()) - 1, K)
 
