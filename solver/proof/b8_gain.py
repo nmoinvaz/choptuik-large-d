@@ -71,8 +71,6 @@ ctx.prec = PREC
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = OPTS.get("mutate", "")
-if np.finfo(np.longdouble).minexp > -16000:
-    sys.exit("b8_gain.py needs an 80-bit np.longdouble (x86-64 Linux): (e^-200)^5 underflows a double")
 KNOWN_MUT = ("", "det_sign", "drop_harmonic", "kernel_sign", "dref_low", "grid", "series", "centre_typo", "lp_nocons")
 if MUT not in KNOWN_MUT:
     print(f"unknown mutation {MUT}")
@@ -379,6 +377,8 @@ class Pts:
     """sample points of the regions N0, N1, R, F for n = e^L0 and the cached powers of z = x^2/n"""
 
     def __init__(self, L0, outer, grid=1, x=None, wr=1.0):
+        if np.finfo(np.longdouble).minexp > -16000:
+            sys.exit("b8_gain.py's sampled parts need an 80-bit np.longdouble (x86-64 Linux): (e^-200)^5 underflows a double")
         self.wr = wr
         self.L0 = L0
         self.n = np.exp(np.longdouble(L0))       # extended precision for the range: rho^(K+1) underflows a double
