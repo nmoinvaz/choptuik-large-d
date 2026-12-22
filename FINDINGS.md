@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 481 result · 73 negative · 98 correction · 7 retraction · 42 superseded
+58 discovery · 483 result · 73 negative · 98 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f844"></a>F844 | 2026-12-22 | At D 3.00621875 the stretched grid still resolves the solution: Delta moves by 9.4e-9 from M' 256 to 320 and by 1.7e-10 from 320 to 384 (ratio 0.018, bar 0.1), so the walk's M' 320 error is 1.8e-10. p1 falls more slowly (ratio 0.25, bar 0.3), so the walk goes on at M' 384. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
+| <a id="f843"></a>F843 | 2026-12-22 | The M = 3 truncated matching system of form S at D 50 has exactly one zero in a box of scaled radius 1e-200 around the stored solution, with Delta = 1.7773517681872730255960496182941338769051606507597826379914(6 to 7), by Krawczyk's test with proved tail bounds for both series. It says nothing about the full equations. | certified | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f842"></a>F842 | 2026-12-22 | #1302 stage 5 of the low-D walk ends 24 of 24, W127-W150: Delta(3.00621875) = 2.00044446995844 at M' 320, \|F\| at most 3.7e-27, margin 1.708e-3. Its M' error is only extrapolated (1.5e-10) until W150's check. The 65-term low-D fit's 12 predictions along it all miss by more than their quoted spread, by 1.07 to 1.96 times; the largest miss is 6.9e-9. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) [#1206](https://github.com/nmoinvaz/choptuik-large-d/issues/1206) |
 | <a id="f841"></a>F841 | 2026-12-22 | Growth rate at D 3.00734375 (stretched grid, M' 320): gamma = 0.10623033416, lambda = 9.41350705450, inside the forecast written before the run (9.4132, range 9.4115 to 9.4155). The seven other M' 320 readings, interpolated to this D, give the same gamma to 1e-10. One M', so no error bar of its own; the neighbors' M' 256 to 320 changes are 1.3e-9 to 3.2e-9. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f839"></a>F839 | 2026-12-22 | Proposition S's formal series are joined to functions in Lean: at each point z > 0, τ the truncation at order K solves the z-form equations E1, E2, A, B up to a residual of at most M n^−(K+1), M depending on the point. In coordinates ξ = −∂_τ, and ξψ = −√n fβ at leading order, given (∂_τ + x∂_x)ψ = √n c Π as a hypothesis. Row 26 stays partly proved. | proved | Lean | [#1322](https://github.com/nmoinvaz/choptuik-large-d/issues/1322) |
