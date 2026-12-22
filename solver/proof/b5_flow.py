@@ -54,7 +54,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
-if MUT not in (None, "fastsign", "noC", "noeps", "droppanel", "q10"):
+if MUT not in (None, "fastsign", "noC", "noeps", "droppanel", "q10", "oldradius", "dropCC", "dropPF", "rcf09"):
     print(f"unknown mutation {MUT}")
     sys.exit(2)
 import la  # noqa: E402
@@ -146,6 +146,16 @@ class Path:
         return z, z * acb(0, -1)
 
 
+def outer_radius(z0a, cosk):
+    """the working radius Z' of Lemma B5(1) for the edge z0 on the ray arg z = alpha_z: z0 / cos(kappa) rounded up to 7 decimals
+    (W+ of the edge Z_n has ray points to |z| = Z_n and all others to Z_n / cos kappa; B5_inner.md section 4). The mutation
+    oldradius takes Z' = z0, the radius the first version used"""
+    if MUT == "oldradius":
+        return float(z0a.mid())
+    ub = float((z0a / cosk).upper())
+    return math.ceil(ub * 1e7) / 1e7
+
+
 def arg_of(z):
     return float(z.arg().mid())
 
@@ -162,7 +172,7 @@ def build_A(o, q):
         for m in ODD:
             A[IDX[("F", m)], IDX[("P", j)]] = colP[m] / z
             A[IDX[("F", m)], IDX[("F", j)]] = colF[m] / z
-        A[IDX[("P", j)], IDX[("F", j)]] = 1 / (2 * z)
+        A[IDX[("P", j)], IDX[("F", j)]] = (0 if MUT == "dropPF" else 1) / (2 * z)
     for j in EVEN:
         colC = BF.jac_blocks(o, z, P, Phi, Pt, Ct, C, dC=unit(EVEN, j))["C"]
         for m in ODD:
@@ -175,7 +185,7 @@ def build_A(o, q):
     for j in EVEN:
         col = {k: v / 2 for k, v in proj(unit(EVEN, j), E0, EVEN, acb(0)).items()}
         for k in EVEN:
-            A[IDX[("C", k)], IDX[("C", j)]] = col[k]
+            A[IDX[("C", k)], IDX[("C", j)]] = col[k] * (0 if MUT == "dropCC" else 1)
     Csum = sum((up(v) for v in C.values()), arb(0))
     return A, Csum
 
@@ -249,7 +259,7 @@ def A_series(rep, dp, o, zs, L):
         for m in ODD:
             A[IDX[("F", m)]][IDX[("P", j)]] = colP[m] * iz
             A[IDX[("F", m)]][IDX[("F", j)]] = colF[m] * iz
-        A[IDX[("P", j)]][IDX[("F", j)]] = iz / 2
+        A[IDX[("P", j)]][IDX[("F", j)]] = iz / 2 if MUT != "dropPF" else zero
     for j in EVEN:
         colC = BF.jac_blocks(o, zs, P, Phi, Pt, Ct, C, dC=unit(EVEN, j))["C"]
         for m in ODD:
@@ -262,7 +272,7 @@ def A_series(rep, dp, o, zs, L):
     for j in EVEN:
         col = {k: v / 2 for k, v in proj(unit(EVEN, j), E0, EVEN, zero).items()}
         for k in EVEN:
-            A[IDX[("C", k)]][IDX[("C", j)]] = col[k]
+            A[IDX[("C", k)]][IDX[("C", j)]] = col[k] if MUT != "dropCC" else zero
     return A, C
 
 
@@ -434,21 +444,123 @@ def dominance(inn, recs, path, alpha):
     return worst, where
 
 
+def eval_ser(sr, sig):
+    """value of an acb_series at sigma (Horner over its coefficients)"""
+    acc = acb(0)
+    for c in reversed(sr.coeffs()):
+        acc = acc * sig + c
+    return acc
+
+
+def eval_poly(poly, z):
+    acc = acb(0)
+    for c in reversed(poly.coeffs()):
+        acc = acc * z + c
+    return acc
+
+
+def mid(v):
+    return acb(v.real.mid(), v.imag.mid())
+
+
+def field_nofast(o, z, Y):
+    """dY/dz of the eps = 0 system without the fast term Phi/(2 z^2), Y in the order of IDX: P' = Phi/(2z), Phi' - Phi/(2z^2) = zG0/z
+    (b5_formulas.zG0, which b5_formulas.checks compares with the model), C' = [C E0]/2. Pt = Phi/z and Ct = (C - 1)/z follow the state"""
+    P = {m: Y[IDX[("P", m)]] for m in ODD}
+    F = {m: Y[IDX[("F", m)]] for m in ODD}
+    C = {k: Y[IDX[("C", k)]] for k in EVEN}
+    Pt = {m: F[m] / z for m in ODD}
+    G, _ = BF.zG0(o, z, P, F, Pt, C)
+    E0 = {k: v / 2 for k, v in proj(P, P, EVEN, acb(0)).items()}
+    Cz = {k: v / 2 for k, v in proj(C, E0, EVEN, acb(0)).items()}
+    out = [acb(0)] * NY
+    for m in ODD:
+        out[IDX[("P", m)]] = F[m] / (2 * z)
+        out[IDX[("F", m)]] = G[m] / z
+    for k in EVEN:
+        out[IDX[("C", k)]] = Cz[k]
+    return out
+
+
+BLOCKS = {"P": (0, 1), "F": (2, 3), "C": (4, 5, 6)}
+
+
+def jac_check(rep, dp, ob, so, path, panels, Lser, npts):
+    """the Jacobian the flow uses against central differences of the field, block by block, at npts points of the path (spread over
+    the panels, at sigma = 0, h/2, h in turn). Two matrices: A_series (the series of each panel, at sigma) and build_A (the cell
+    matrix of the sup bound, at the same state). Values at the box centre (mid of every ball), step 1e-20 at 192 bits. The flow's
+    A (dF_0/dY without the fast term, 7 x 7) must equal the difference quotient entry by entry: the relative error of a block is
+    its largest entry's error over the block's largest entry (absolute where the block is 0). Bar 1e-12. Returns the worst per block"""
+    h = arb("1e-20")
+    w_ = rep["w"]
+    obm = BB.acb_ops(arb(w_.mid()) if isinstance(w_, arb) else acb(w_.real.mid(), w_.imag.mid()))     # omega at the box centre
+    worst = {("series", r, c): 0.0 for r in BLOCKS for c in BLOCKS}
+    worst.update({("cell", r, c): 0.0 for r in BLOCKS for c in BLOCKS})
+    for t in range(npts):
+        kk = round(t * (len(panels) - 1) / max(1, npts - 1))
+        kind, va, vb = panels[kk]
+        hh = arb(abs(va - vb).upper())
+        sig = hh * (t % 3) / 2
+        zser_, dzser_ = path.zser(kind, vb, Lser)
+        Aser, _ = A_series(rep, dp, so, zser_, Lser)
+        z = mid(path.zpt(kind, arb(vb.mid()) + sig))
+        Y = [None] * NY
+        for m in ODD:
+            Y[IDX[("P", m)]] = mid(eval_poly(rep["P"][m], z))
+            Y[IDX[("F", m)]] = z * mid(eval_poly(dp["Pt"][m], z))
+        for k in EVEN:
+            Y[IDX[("C", k)]] = mid(eval_poly(rep["C"][k], z))
+        fd = acb_mat(NY, NY)
+        for j in range(NY):
+            Yp, Ym = list(Y), list(Y)
+            Yp[j] = Yp[j] + h
+            Ym[j] = Ym[j] - h
+            fp, fm = field_nofast(obm, z, Yp), field_nofast(obm, z, Ym)
+            for i in range(NY):
+                fd[i, j] = (fp[i] - fm[i]) / (2 * h)
+        q = dict(z=z, P={m: Y[IDX[("P", m)]] for m in ODD}, Pt={m: mid(eval_poly(dp["Pt"][m], z)) for m in ODD},
+                 C={k: Y[IDX[("C", k)]] for k in EVEN}, Ct={k: mid(eval_poly(dp["Ct"][k], z)) for k in EVEN})
+        Acell, _ = build_A(obm, q)
+        for name, get in (("series", lambda i, j: eval_ser(Aser[i][j], arb(sig.mid()))), ("cell", lambda i, j: Acell[i, j])):
+            for r, ri in BLOCKS.items():
+                for c, ci in BLOCKS.items():
+                    scale = max(float(abs(fd[i, j]).mid()) for i in ri for j in ci)
+                    err = max(float(abs(mid(get(i, j)) - fd[i, j]).mid()) for i in ri for j in ci)
+                    e = err / scale if scale > 1e-12 else err
+                    worst[(name, r, c)] = max(worst[(name, r, c)], e)
+    return {f"{n}:{r}<-{c}": v for (n, r, c), v in worst.items()}
+
+
 def run():
     t0 = time.time()
-    L0 = float(OPTS.get("L0", "85"))
+    L0 = float(OPTS.get("L0", "84"))
     z0 = OPTS.get("z0", "0.002")
-    ustar = OPTS.get("ustar", "0.0081")
+    ustar = OPTS.get("ustar", "0.00850084")
     kappa = 0.3
-    jb = json.load(open(os.path.join(HERE, OPTS.get("b5", "b5_bounds_k0.3_Z0.0085.json"))))[0]
+    jb = json.load(open(os.path.join(HERE, OPTS.get("b5", "b5_bounds_k0.3_Z0.0089.json"))))[0]
     ss = jb["supersolution"]
-    delta = load_delta(OPTS.get("h8log", "b8m_h8_K4_L73.89_d0_1e7.log"))
+    delta = load_delta(OPTS.get("h8log", "b8m_h8_K4_L73.89_d0_1e7_zb0.0089.json"))
     xc = crude(ss, delta)                                     # (B5): crude bound on the sector, units 1/n, weights m
     ok_ref = all(delta[b] <= jb["delta_ref"][b] for b in "PFCv")
     Rphi, RC, TF = arb(jb["R_phi"]) * (1 + INFL), arb(jb["R_C"]) * (1 + INFL), arb(jb["TF"]) * (1 + INFL)
     ell = {k: arb(v) * (1 + INFL) for k, v in jb["ell"].items()}
-    # (B5'): B5(1) at the smaller outer radius z0
-    sm = BB.run(kappa=kappa, Z=float(z0), rp="0.14", k=12, box=(OPTS.get("boxre", "1.2e-9"), OPTS.get("boxim", "1.2e-9")), n0exp=L0, gamma=0.3, kappa1=0.6, rhoW=arb("1e6"), verbose=False)
+    # the working radius of B5' and the region the path uses of each run
+    cosk = la.cos(arb("0.3"))
+    z0a = arb(z0)
+    Zp = outer_radius(z0a, cosk)
+    ZB = float(jb["Z"])
+    zp_ok = bool(arb(Zp) * cosk >= z0a)                       # the start |z| = z0 on arg z = alpha_z lies on W+ of edge Z' cos(kappa)
+    zb_ok = bool(arb(ZB) * cosk >= arb(ustar))                # the whole path (ray to u*, arc |z| = u*) lies on W+ of edge Z_B cos(kappa)
+    if not zp_ok:
+        raise RuntimeError(f"the path starts at |z| = {z0} on arg z = pi/2 + {kappa}, outside the region B5(1) at Z' = {Zp} certifies "
+                           f"there (|z| <= Z' cos kappa = {float((arb(Zp) * cosk).lower()):.9g})")
+    if not zb_ok:
+        raise RuntimeError(f"u* = {ustar} is above Z_B cos kappa = {float((arb(ZB) * cosk).lower()):.9g}: the path leaves the region of B5(1) at Z_B")
+    # (B5'): B5(1) with the working radius Z' (the edge z0 on the ray)
+    sm = BB.run(kappa=kappa, Z=Zp, rp="0.14", k=12, box=(OPTS.get("boxre", "1.2e-9"), OPTS.get("boxim", "1.2e-9")), n0exp=L0, gamma=0.3, kappa1=0.6, rhoW=arb("1e6"), verbose=False)
+    if "b5p" in OPTS:                                          # the record of B5(1) at Z', stored as b5_bounds.py stores a run
+        with open(OPTS["b5p"], "w") as fh:
+            json.dump([sm], fh, default=str)
     ok_sm = bool(sm.get("ok")) and all(sm["supersolution"][t]["ok"] for t in ("forcing", "unit_P", "unit_F", "unit_C", "unit_v", "data"))
     ctx.prec = PREC
     xs = crude(sm["supersolution"], delta) if ok_sm else None
@@ -473,7 +585,7 @@ def run():
     ctx.prec = PREC
     o = BB.acb_ops(rep["w"])
     alpha = arb.pi() / 2 + arb(kappa)
-    path = Path(alpha, z0, ustar, float(OPTS.get("dU", "12")), float(OPTS.get("dth", "0.04")))
+    path = Path(alpha, z0, ustar, float(OPTS.get("dU", "16")), float(OPTS.get("dth", "0.15")))
     panels = path.panels
     if MUT == "droppanel":
         del panels[len(panels) // 3]
@@ -490,14 +602,24 @@ def run():
     x0 = list(x)
     Ts, Hs, Zends = [], [], []
     nsub = int(OPTS.get("ns", "4"))
-    Lser = int(OPTS.get("L", "40"))
-    rY = arb(OPTS.get("rY", "0.5"))
+    Lser = int(OPTS.get("L", "80"))
+    RCF = 0.9 if MUT == "rcf09" else float(OPTS.get("rcf", "1.5"))
+    if not RCF > 1:
+        raise RuntimeError(f"--rcf = {RCF}: the disc of the series (radius rcf h) must contain the panel, rcf > 1")
+    rY = arb(OPTS.get("rY", "0.2"))
     ob = BB.acb_ops(rep["w"])
     rep_t = BB.inner_rep("0.14", 12, "1e-30", "1e-30")        # the tube eta of lemma S alone (no parameter box)
     ctx.prec = PREC
     dp_t = BB.derived_polys(rep_t)
     ctx.prec = PREC
     so = series_ops(rep["w"], Lser)
+    jres = jac_check(rep, dp, ob, so, path, panels, Lser, int(OPTS.get("jacpts", "20")))
+    for key_, v_ in jres.items():
+        print(f"  jacobian {key_:14s} {v_:.2e}")
+    if not max(jres.values()) <= 1e-12:
+        raise RuntimeError(f"the Jacobian differs from a central difference of the field: {max(jres.values()):.3g} at {max(jres, key=jres.get)}")
+    if "jaconly" in OPTS:
+        sys.exit(0)
     maxH, maxrad = arb(0), arb(0)
     xcur = list(x0)
     recs, sup_ratio = [], 0.0
@@ -516,7 +638,6 @@ def run():
         Aser, _ = A_series(rep, dp, so, zser_, Lser)
         Bser = B_coeffs(Aser, dzser_, Lser)
         # tail of the series and the tube of the inner solution: bounded on a disc |sigma| <= Rc around the panel end
-        RCF = float(OPTS.get("rcf", "2"))
         Rc = RCF * h if kind == "arc" else arb(min(float(RCF * h), float(vb) / 2))
         zd, dzd = path.zdisc(kind, vb, Rc)
         qd = BB.cell_inner(rep, dp, zd, up(zd), rY)
@@ -536,6 +657,8 @@ def run():
         t_ = max(rads, key=float) / rY
         rho = sum(rads, arb(0)) / rY / (1 - t_)
         ratio = h / Rc
+        if not ratio < 1:
+            raise RuntimeError(f"the series disc (radius {float(Rc.upper()):.3g}) does not contain the panel (h = {float(h.upper()):.3g})")
         tailr = ratio ** Lser / (1 - ratio)
         radB = max((Mc[i][j] * (rho + tailr) for i in range(NY) for j in range(NY)), key=float)
         if MUT == "q10":
@@ -554,7 +677,7 @@ def run():
         recs.append((kind, va, vb, Fdens, ze_pt))
         if kk % int(OPTS.get("tubeevery", "3")) == 0:
             sup_ratio = max(sup_ratio, sup_check(ob, rep, dp, path, kind, vb, Rc, rY, Mc, kk))
-        ctx.prec = int(OPTS.get("pp", "192"))
+        ctx.prec = int(OPTS.get("pp", "640"))
         T, hk, Ht = panel_flow(Bser, radB, kind, vb, path.u, ae, h, nsub, Fdens)
         ctx.prec = PREC
         maxH, maxrad = max(maxH, Ht, key=float), max(maxrad, radB, key=float)
@@ -577,8 +700,10 @@ def run():
     else:
         dmin = dwhere = None
     xsum = (xphi[0] + xphi[1]) / u
-    rec = dict(L0=L0, z0=float(z0), ustar=float(u.mid()), ndata=ok_ref, ok_smallZ=ok_sm, ok_pad=ok_pad, wpad=float(wpad.upper()), panels=len(panels),
-               dU=OPTS.get("dU", "12"), dth=OPTS.get("dth", "0.04"), ns=nsub, maxhnorm=float(maxH.upper()), maxradB=float(maxrad.upper()),
+    rec = dict(Zp=Zp, ZB=ZB, zp_ok=zp_ok, zb_ok=zb_ok, jac_check=jres, jac_worst=max(jres.values()), node=OPTS.get("node", "0.5"),
+               nodearc=OPTS.get("nodearc", "0.01"), rcf=RCF, rY=float(rY.mid()), L=Lser, pp=int(OPTS.get("pp", "640")),
+               flint=__import__("flint").__version__, time_utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()), L0=L0, z0=float(z0), ustar=float(u.mid()), ndata=ok_ref, ok_smallZ=ok_sm, ok_pad=ok_pad, wpad=float(wpad.upper()), panels=len(panels),
+               dU=OPTS.get("dU", "16"), dth=OPTS.get("dth", "0.15"), ns=nsub, maxhnorm=float(maxH.upper()), maxradB=float(maxrad.upper()),
                x_end=[float(v.upper()) for v in x], xPhi=[float((v / u).upper()) for v in xphi], xPhi_sum=float(xsum.upper()),
                majorant_sum=float((xc['F-1'] + xc['F+1']).upper()), R_tot=float(R_tot.upper()), RC_tot=float(RCt.upper()), xs_data=[float(v.upper()) for v in xs.values()],
                trace=trace, min_ratio=mr, min_where=mw, dom_min=dmin, dom_where=dwhere, sup_ratio=sup_ratio, sec=round(time.time() - t0, 1), mutate=MUT)
@@ -641,6 +766,9 @@ def checks(rec):
         bad.append(f"the forcing bound is below the true forcing: min ratio {rec['dom_min']:.4f} at {rec['dom_where']}")
     if not rec.get("sup_ratio", 0) <= 1:
         bad.append(f"the sup Mc of |B| over the disc and the polydisc (the second derivative over the ball) is below a sampled |B|: ratio {rec['sup_ratio']:.3g}")
+    if not rec["jac_worst"] <= 1e-12:
+        w = max(rec["jac_check"], key=rec["jac_check"].get)
+        bad.append(f"the Jacobian differs from a central difference of the field: {rec['jac_worst']:.3g} at {w}")
     if not (rec["ndata"] and rec["ok_smallZ"] and rec["ok_pad"]):
         bad.append(f"flags: (H8) in delta_ref {rec['ndata']}, B5(1) at z0 {rec['ok_smallZ']}, pad {rec['ok_pad']}")
     return bad, flow
@@ -657,7 +785,7 @@ def write_csv(path, rec, bad):
         if r["M"] == "1" and r["ustar"] == OPTS.get("ustar", "0.0081") and r["mode"] == "sup_cert":
             flow = r["x_sum"]
     row = dict(ustar=rec["ustar"], L0=rec["L0"], z0=rec["z0"], box=OPTS.get("boxre", "1.2e-9"), panels=rec["panels"], dU=rec["dU"], dth=rec["dth"],
-               L=OPTS.get("L", "40"), rY=OPTS.get("rY", "0.05"), xPhi_m1="%.6g" % rec["xPhi"][0], xPhi_p1="%.6g" % rec["xPhi"][1],
+               L=OPTS.get("L", "80"), rY=OPTS.get("rY", "0.2"), xPhi_m1="%.6g" % rec["xPhi"][0], xPhi_p1="%.6g" % rec["xPhi"][1],
                xPhi_sum="%.6g" % rec["xPhi_sum"], majorant_sum=rec["majorant_sum"], n0_flow_sum=flow, max_int_A="%.4g" % rec["maxhnorm"],
                max_radB="%.3g" % rec["maxradB"], ok=not bad, sec=rec["sec"])
     old = list(csv.DictReader(open(path))) if os.path.exists(path) else []
