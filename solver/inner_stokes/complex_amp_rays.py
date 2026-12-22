@@ -11,6 +11,7 @@ x0 = 7.397, where a guard on the logarithm would reject every step.
     python3 complex_amp_rays.py sens R K DIR [--every=8 --sectors=J,..]     kappa*rho and the fit spread at every 8th point -> data/complex_amp_rays_sens_R<R>_K<K>.csv
     python3 complex_amp_rays.py compare R DIR_A K_A J_A DIR_B K_B J_B  two sectors' shared arc points -> data/complex_amp_rays_compare_*.csv
     python3 complex_amp_rays.py compare R ... --ray                the same for the two runs' rays, by interpolation along |x| -> data/complex_amp_rays_ray_*.csv
+    python3 complex_amp_rays.py wedge R K DIR J [--mutate=swap]    one junction (sector J's arc end with sector J+1's ray end); exit 1 on a miss
     python3 complex_amp_rays.py cover R K DIR                    what the sectors reached against the forecast -> data/complex_amp_rays_cover_R<R>_K<K>.csv
     python3 complex_amp_rays.py join R K DIR [--mutate=swap]    the junctions, sup |S_1|, sup |G|, the Cauchy coefficients -> data/complex_amp_rays*.csv; exit 1 on a miss
 --mutate=swap exchanges F_3 and F_-3 at the end of sector 0, --mutate=xshift moves its end point by 1e-3 R: join must fail on each.
@@ -283,6 +284,28 @@ def compare_ray(R, dA, KA, jA, dB, KB, jB):
                   f"S_1 by median {np.median([r[2] for r in sel]):.1e} max {max(r[2] for r in sel):.1e} (fit spread of A: median {np.median([r[4] for r in sel]):.1e})")
 
 
+def wedge(R, K, d, j, mutate=""):
+    """the junction of sector j (the end of its arc) with sector j + 1 (the end of its ray), two paths to one point of the circle:
+    exit 1 on a miss. The K junctions of join, one at a time, for a run in which only some sectors are finished."""
+    c = lambda z: complex(*z)
+    jn = (j + 1) % K
+    rj, rn = (read_records(os.path.join(d, f"sector_R{R:g}_K{K}_{t}.jsonl")) for t in (j, jn))
+    arc = [q for q in rj if q["stage"].startswith("arc")]
+    n = int(arc[0]["stage"].split("/")[1])
+    on = [q for q in arc if q["t"] > 1 - 1e-9]
+    if len(on) != n:
+        raise SystemExit(f"FAIL: sector {j} has {len(on)} of its {n} arc points")
+    a, b = on[-1], [q for q in rn if q["stage"] == "ray"][-1]
+    ua = a["u"][::-1] if mutate == "swap" else a["u"]
+    dx = abs(c(a["x"]) - c(b["x"])) / R
+    dF = max(abs(c(p) - c(q)) / abs(c(q)) for p, q in zip(ua, b["u"]))
+    dS = abs(c(a["S"]) - c(b["S"])) / abs(c(b["S"]))
+    good = dF < BAR_F and dS < BAR_S and dx < 1e-9
+    print(f"sector {j} (arc end) | sector {jn} (ray end): x {c(b['x']):.4f}  |dx|/R {dx:.0e}  F_+-3 {dF:.1e} (bar {BAR_F:.0e})  "
+          f"S_1 {dS:.1e} (bar {BAR_S:.0e}); rho {a['rho']:.0e} and {b['rho']:.0e}; fit spread {a['spread'] / abs(c(a['S'])):.1e}  {'agree' if good else 'MISS'}")
+    return good
+
+
 def cover(R, K, d):
     """what the sectors reached, against the forecast S_1 = e^{kbar x} G_22(x) (G's 22-term Taylor sum, converged to the last-term
     size 0.03 at |x| = 12): per record |S_1|, the forecast, the ratio, the fit spread and rho; per sector the reach"""
@@ -406,6 +429,8 @@ if __name__ == "__main__":
         RFIX = float(opt["r1"])
     if pos[0] == "compare" and "ray" in opt:
         compare_ray(float(pos[1]), pos[2], int(pos[3]), int(pos[4]), pos[5], int(pos[6]), int(pos[7]))
+    elif pos[0] == "wedge":
+        sys.exit(0 if wedge(float(pos[1]), int(pos[2]), pos[3], int(pos[4]), opt.get("mutate", "")) else 1)
     elif pos[0] == "cover":
         cover(float(pos[1]), int(pos[2]), pos[3])
     elif pos[0] == "compare":
