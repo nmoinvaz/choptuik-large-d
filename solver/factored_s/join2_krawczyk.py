@@ -432,6 +432,8 @@ class Join:
             J[r0:r0 + M, 2 * M:3 * M] = hh[1][:, 0:M]
             J[r0:r0 + M, 3 * M] = (hh[1][:, M] - cn[1][:, 2 * M]) * dwdD
         J[3 * M, 0:M] = self.sin
+        if self.mut == "jac":
+            J[:, 3 * M] = -J[:, 3 * M]
         return Fv, J
 
 
@@ -518,3 +520,380 @@ def divisors(Jn, z, log=print):
                                            smin.str(4, radius=False), kat, q0.str(3, radius=False), bool(q0 < 1)))
     out["ok"] = bool(ok)
     return out
+
+
+def outward(x, digits=40):
+    """(lo, hi) decimal strings of an arb x, lo rounded down and hi rounded up at `digits` significant digits of the larger |endpoint|"""
+    from fractions import Fraction
+    out = []
+    for e, up in ((x.lower(), False), (x.upper(), True)):
+        man, ex = e.man_exp()
+        val = Fraction(int(man)) * (Fraction(2) ** int(ex))
+        out.append(val)
+    lo, hi = out
+    mag = max(abs(lo), abs(hi))
+    if mag == 0:
+        return "0", "0"
+    e10 = 0
+    while mag >= 10:
+        mag /= 10
+        e10 += 1
+    while mag < 1:
+        mag *= 10
+        e10 -= 1
+    sc = Fraction(10) ** (digits - 1 - e10)
+    flo = math.floor(lo * sc)
+    fhi = math.ceil(hi * sc)
+
+    def fmt(n):
+        s = "%0*d" % (digits + 1, abs(n)) if n else "0"
+        return ("-" if n < 0 else "") + s
+
+    def dec(n):
+        sgn = "-" if n < 0 else ""
+        n = abs(n)
+        s = str(n).rjust(digits - e10, "0")
+        k = len(s) - (digits - 1 - e10)
+        return sgn + s[:k] + "." + s[k:] if digits - 1 - e10 > 0 else sgn + s + "0" * (-(digits - 1 - e10))
+
+    return dec(flo), dec(fhi)
+
+
+def box_params(z0, C, r):
+    """the ball vector z0 + C [-r, r]"""
+    return np.array([z0[j] + arb(0, (C[j] * r).upper()) for j in range(len(z0))], dtype=object)
+
+
+def abs_up(x):
+    return abs(x).upper()
+
+
+def scaled_F(Jn, z):
+    R, C = scale_vectors(Jn.n, Jn.M)
+    F, _ = Jn.rows(z, jac=False)
+    return np.array([R[i] * F[i] for i in range(len(F))], dtype=object)
+
+
+def krawczyk(JnF, JnJ, z0, r, log=print, iters=3):
+    """Krawczyk test at the point z0 (exact balls of radius 0) over the scaled box |dy_j| <= r. F_s(z0) comes from JnF (a longer
+    series: at a point no ball grows), J_s over the box from JnJ. With Y = (mid J_s(z0))^-1 the operator
+    K(dy) = -Y F_s(z0) + (I - Y J_s(X)) dy maps the box into itself when |Y F_s(z0)|_i + sum_j |I - Y J_s(X)|_ij r < r for every i,
+    which gives a zero in the box, unique there (J_s(X) invertible). Any zero in a box X' lies in K(X'), so the passes after the first
+    shrink the box to the enclosure just found. Returns a dict: passed, ‖I - YJ‖_inf of the last pass, ‖YF‖_inf, Delta's enclosure."""
+    L = len(z0)
+    t0 = time.time()
+    Fs0 = scaled_F(JnF, z0)
+    _, Js0, R, C = scaled_FJ(JnJ, z0)
+    log("  F_s(z0) from ks %d, K %d: max|.| %s;  J_s(z0) from ks %d, K %d  (%.0f s)" % (
+        JnF.ks, JnF.K, max(abs_up(x) for x in Fs0).str(3, radius=False), JnJ.ks, JnJ.K, time.time() - t0))
+    Y = to_mat(mids_mat(Js0)).inv()
+    Ymid = arb_mat([[Y[i, j].mid() for j in range(L)] for i in range(L)])
+    YF = Ymid * arb_mat([[x] for x in Fs0])
+    ynorm = max(abs_up(YF[i, 0]) for i in range(L))
+    normY = max(sum((abs_up(Ymid[i, j]) for j in range(L)), arb(0)) for i in range(L))
+    res = dict(passed=False, r=r, YF=ynorm, normY=normY, hist=[])
+    rr = arb(r)
+    for it in range(iters):
+        zb = box_params(z0, C, rr)
+        _, Jb, _, _ = scaled_FJ(JnJ, zb)
+        E = arb_mat([[1 if i == j else 0 for j in range(L)] for i in range(L)]) - Ymid * to_mat(Jb)
+        rows = [sum((abs_up(E[i, j]) for j in range(L)), arb(0)) for i in range(L)]
+        nE = max(rows)
+        bounds = [abs_up(YF[i, 0]) + rows[i] * rr for i in range(L)]
+        ok = all(b < rr for b in bounds)
+        res["hist"].append(dict(r=rr, nE=nE, bmax=max(bounds), ok=bool(ok)))
+        log("  pass %d: r %s  ‖I - YJ‖_inf %s  max bound %s  %s  (‖Y‖ %s, ‖YF‖ %s)" % (
+            it, rr.str(3, radius=False), nE.str(3, radius=False), max(bounds).str(3, radius=False),
+            "INSIDE" if ok else "NOT inside", normY.str(3, radius=False), ynorm.str(3, radius=False)))
+        if not ok:
+            break
+        res.update(passed=True, nE=nE, bounds=bounds)
+        rr = max(bounds) * 2
+    if res["passed"]:
+        b = res["bounds"]
+        res["zbox"] = [z0[j] + arb(0, (C[j] * b[j]).upper()) for j in range(L)]
+        res["Delta"] = res["zbox"][L - 1]
+    res["seconds"] = time.time() - t0
+    return res
+
+
+# ---------------------------------------------------------------- checks
+
+def eval_poly(S, x, cut):
+    """value and x-derivative-free polynomial value of series S at x (arb), orders <= cut"""
+    pw = np.empty(cut + 1, dtype=object)
+    pw[0] = arb(1)
+    for k in range(1, cut + 1):
+        pw[k] = pw[k - 1] * x
+    v = np.einsum("j,jm->m", pw, S.v[:cut + 1])
+    kw = np.array([arb(0)] + [k * pw[k - 1] for k in range(1, cut + 1)], dtype=object)
+    return v, np.einsum("j,jm->m", kw, S.v[:cut + 1])
+
+
+def ode_rows(p, m, c, px, mx, cx, x, om, n, Do, De):
+    """the rows E1, E3, E4 of the system in the header (B solved from E5 here): each row's largest |term sum| over its largest term.
+    Written from the header's equations, not from the recurrences."""
+    M = len(p)
+    nm1 = n - 1
+    q = np.array([((x - c[i]) * p[i] ** 2 + (x + c[i]) * m[i] ** 2) / x for i in range(M)], dtype=object)
+    Am = om * De - np.diag(nm1 + q)
+    B = solve_vec(Am, -nm1 * (zeros(M) + 1))
+    G = np.array([nm1 * c[i] * (1 / B[i] - 1) for i in range(M)], dtype=object)
+    pt, mt = Do.dot(p), Do.dot(m)
+    res = []
+    for i in range(M):
+        t1 = [x * cx[i], -G[i]]
+        t3 = [x * (x - c[i]) * px[i], om * x * pt[i], -G[i] * p[i], c[i] * p[i], -(n / 2) * c[i] * (p[i] + m[i])]
+        t4 = [x * (x + c[i]) * mx[i], om * x * mt[i], G[i] * m[i], -c[i] * m[i], (n / 2) * c[i] * (p[i] + m[i])]
+        for tl in (t1, t3, t4):
+            tot = sum(tl, arb(0))
+            sc = max(abs_up(t) for t in tl)
+            res.append(abs_up(tot) / sc)
+    return max(res)
+
+
+def check_ode(Jn, z):
+    """the series against the equations: horizon at x 0.8, 0.9 (series in t), centre at x 0.2, 0.45, 0.6"""
+    Jn.rows(z, jac=False, keep=True)
+    L = Jn.last
+    M = Jn.M
+    om = Jn.tp / z[3 * M]
+    out = {}
+    for x in (arb("0.8"), arb("0.9")):
+        t = 1 - x * x
+        u, ut = eval_poly(L["U"], t, Jn.ks)
+        v, vt = eval_poly(L["V"], t, Jn.ks)
+        c, ct = eval_poly(L["c"], t, Jn.ks)
+        dt = -2 * x
+        ux, vx, cx = ut * dt, vt * dt, ct * dt
+        p, m = (u + x * v) / 2, (u - x * v) / 2
+        px, mx = (ux + v + x * vx) / 2, (ux - v - x * vx) / 2
+        out["h%s" % x.str(2, radius=False)] = ode_rows(p, m, c, px, mx, cx, x, om, Jn.n, Jn.Do, Jn.De)
+    for x in (arb("0.2"), arb("0.45"), arb("0.6")):
+        p, px = eval_poly(L["pp"], x, Jn.K)
+        m, mx = eval_poly(L["mm"], x, Jn.K)
+        c, cx = eval_poly(L["cc"], x, Jn.K)
+        out["c%s" % x.str(2, radius=False)] = ode_rows(p, m, c, px, mx, cx, x, om, Jn.n, Jn.Do, Jn.De)
+    return out
+
+
+def check_tail(o, z, cuts_h=(100, 130, 160, 190, 220), cuts_c=(200, 260, 320, 380), extra=60):
+    """TH against the orders it covers: the series is formed `extra` orders past the largest cut; at each cut the bound
+    (tail_bound at that cut) must be at least the actual sum of |S_k| x^k over cut < k <= the end. Also the observed growth
+    ratio (the largest over the last orders of (|S_{k+10}|/|S_k|)^(1/10)) against lam. Returns a list of rows and a pass flag."""
+    ksb, Kb = max(cuts_h) + extra, max(cuts_c) + extra
+    Jn = Join(o.get("D", "50"), int(o.get("M", 3)), o.get("xl", "0.7"), ks=ksb, K=Kb, lam=float(o.get("lam", 1.5)),
+              lamc=float(o.get("lamc", 1.0)), tail=False)
+    Jn.mut = ""
+    Jn.rows(z, jac=True, keep=False)
+    L = Jn.last
+    rows, ok = [], True
+    mutate_tail = o.get("mutate") == "tail"
+    for nm, cuts, x, top, lam in (("U", cuts_h, Jn.tl, ksb, Jn.lam), ("V", cuts_h, Jn.tl, ksb, Jn.lam),
+                                  ("c", cuts_h, Jn.tl, ksb, Jn.lam), ("pp", cuts_c, Jn.xl, Kb, Jn.lamc),
+                                  ("cc", cuts_c, Jn.xl, Kb, Jn.lamc)):
+        S = L[nm]
+        for cut in cuts:
+            tv, tt = tail_bound(S, x, cut, arb(lam))
+            if mutate_tail:
+                tv, tt = tv * 0, tt * 0
+            for i in range(Jn.M):
+                act = sum((abs_up(S.v[k, i]) * x ** k for k in range(cut + 1, top + 1)), arb(0))
+                actt = max([sum((abs_up(S.t[k, i, j]) * x ** k for k in range(cut + 1, top + 1)), arb(0)) for j in range(S.t.shape[2])])
+                tt_i = max(tt[i, j] for j in range(tt.shape[1]))
+                good = bool(act <= tv[i]) and bool(actt <= tt_i)
+                ok &= good
+                if i == 0:
+                    rows.append((nm, cut, float(tv[i].mid()), float(act.mid()), float((tv[i] / act).mid()) if act != 0 else math.inf, good))
+    # observed growth
+    gr = {}
+    for nm, top in (("U", ksb), ("c", ksb), ("pp", Kb), ("cc", Kb)):
+        S = L[nm]
+        r = 0.0
+        for k in range(top - 60, top - 10):
+            a, b = abs_up(S.v[k, 0]), abs_up(S.v[k + 10, 0])
+            if a > 0 and b > 0:
+                r = max(r, float(((b / a).mid()) ** 0.1))
+        gr[nm] = r
+    return rows, gr, ok
+
+
+def cross_mpfr(o, z, ks=60, K=100):
+    """F and J against join2_mp.py (mpfr, 420 bits, an older and separately written arithmetic of the same recurrences):
+    relative differences of every entry of F_s and J_s at z (tails off both sides)"""
+    import gmpy2
+    from gmpy2 import mpfr
+    import join2_mp as jm
+    jm.setprec(420)
+    M = int(o.get("M", 3))
+    Ja = Join(o.get("D", "50"), M, o.get("xl", "0.7"), ks=ks, K=K, tail=False)
+    Fa, Ja_ = Ja.rows(z)
+    Jm = jm.Join(float(o.get("D", "50")), M, xl=o.get("xl", "0.7"), ks=ks, K=K, a=0)
+    zm = np.array([mpfr(x.str(120, radius=False)) for x in z], dtype=object)
+    Fm, Jm_ = Jm.rows(zm)
+    worst = 0.0
+    scl = max(abs(float(x)) for x in Fm.flat)
+    for i in range(len(Fm)):
+        d = abs(float(Fa[i].mid() - arb(str(Fm[i]))))
+        worst = max(worst, d / max(scl, 1e-30))
+    wj = 0.0
+    sj = max(abs(float(x)) for x in Jm_.flat)
+    for i in range(Jm_.shape[0]):
+        for j in range(Jm_.shape[1]):
+            d = abs(float(Ja_[i, j].mid() - arb(str(Jm_[i, j]))))
+            wj = max(wj, d / sj)
+    return worst, wj
+
+
+def check_fd(o, z, ks=100, K=160):
+    """J against central differences of F (arb, step 1e-100 times |z_j| + 1e-3), tails off, every column"""
+    Jn = Join(o.get("D", "50"), int(o.get("M", 3)), o.get("xl", "0.7"), ks=ks, K=K, tail=False)
+    Jn.mut = o.get("mutate", "")
+    F0, J0 = Jn.rows(z)
+    L = len(z)
+    worst = 0.0
+    for j in range(L):
+        h = arb("1e-100") * (abs(z[j]) + arb("1e-3"))
+        zp, zm = z.copy(), z.copy()
+        zp[j] = zp[j] + h
+        zm[j] = zm[j] - h
+        Fp, _ = Jn.rows(zp, jac=False)
+        Fm, _ = Jn.rows(zm, jac=False)
+        sc = max(abs_up(J0[i, j]) for i in range(L))
+        for i in range(L):
+            dq = (Fp[i] - Fm[i]) / (2 * h)
+            worst = max(worst, float(abs_up(dq - J0[i, j]) / sc))
+    return worst
+
+
+def run_checks(o):
+    """the checks; prints PASS/FAIL lines and returns True when every one passes (a mutation named in --mutate must make one fail)"""
+    mut = o.get("mutate", "")
+    z, _ = load_z(o["state"])
+    ok = True
+
+    def verdict(name, good, line):
+        nonlocal ok
+        ok &= bool(good)
+        print("%s %s: %s" % ("PASS" if good else "FAIL", name, line), flush=True)
+
+    t0 = time.time()
+    a, b = cross_mpfr(o, z)
+    mm = a  # the mutated Join is the arb one: build it with the mutation
+    if mut:
+        Ja = Join(o.get("D", "50"), int(o.get("M", 3)), o.get("xl", "0.7"), ks=60, K=100, tail=False)
+        Ja.mut = mut
+        import join2_mp as jm
+        from gmpy2 import mpfr
+        Fa, Jam = Ja.rows(z)
+        Jm = jm.Join(float(o.get("D", "50")), int(o.get("M", 3)), xl=o.get("xl", "0.7"), ks=60, K=100, a=0)
+        zm = np.array([mpfr(x.str(120, radius=False)) for x in z], dtype=object)
+        Fm, Jmm = Jm.rows(zm)
+        sc = max(abs(float(x)) for x in Fm.flat)
+        a = max(abs(float(Fa[i].mid() - arb(str(Fm[i])))) for i in range(len(Fm))) / max(sc, 1e-30)
+        sj = max(abs(float(x)) for x in Jmm.flat)
+        b = max(abs(float(Jam[i, j].mid() - arb(str(Jmm[i, j])))) for i in range(Jmm.shape[0]) for j in range(Jmm.shape[1])) / sj
+    verdict("1 F_s and J_s against join2_mp.py (mpfr, 420 bits; ks 60, K 100; tails off)", max(a, b) < 1e-50,
+            "largest relative difference F %.1e, J %.1e, bar 1e-50 (%.0f s)" % (a, b, time.time() - t0))
+    t0 = time.time()
+    Jn = make_join(o, mut)
+    od = check_ode(Jn, z)
+    verdict("2 the series against the equations E1, E3, E4 (own residual, B from E5)", max(od.values()) < 1e-60,
+            ", ".join("%s %.1e" % kv for kv in od.items()) + ", bar 1e-60 (%.0f s)" % (time.time() - t0))
+    t0 = time.time()
+    fd = check_fd(dict(o), z)
+    verdict("3 J against central differences of F (all 10 columns, step 1e-100; ks 100, K 160)", fd < 1e-60,
+            "largest column error over the column's largest entry %.1e, bar 1e-60 (%.0f s)" % (fd, time.time() - t0))
+    dv = divisors(Jn, z, log=lambda *a: print("   ", *a))
+    verdict("4 divisors: no L_k, M0 or 1 + X_0 singular", dv["ok"] and dv["sigma_min_L"] > 1e-3,
+            "smallest sigma_min(L_k) >= %s at k = %d, Re part positive from k > %s" % (
+                dv["sigma_min_L"].str(3, radius=False), dv["k_at"], dv["k_real_part"].str(4, radius=False)))
+    t0 = time.time()
+    rows, gr, tok = check_tail(o, z)
+    worst = min(r[4] for r in rows)
+    for r in rows:
+        if r[4] == worst:
+            print("    closest to equality: %s cut %d: TH bound %.2e, actual %.2e (ratio %.2f)" % (r[0], r[1], r[2], r[3], r[4]))
+    print("    observed growth ratios (last orders): " + ", ".join("%s %.3f" % kv for kv in gr.items()) + "; TH lam %s, lamc %s" % (
+        o.get("lam", "1.5"), o.get("lamc", "1.0")))
+    verdict("5 TH against the orders it covers (5 horizon cuts, 4 centre cuts, 60 orders past each)", tok,
+            "smallest bound/actual %.2f, the worst observed ratio %.3f below lam (%.0f s)" % (worst, max(gr.values()), time.time() - t0))
+    print("checks:", "PASS" if ok else "FAIL", "mutate=%s" % (mut or "none"))
+    return ok
+
+
+# ---------------------------------------------------------------- command line
+
+def opts(argv):
+    o = {}
+    for a in argv:
+        if a.startswith("--"):
+            k, _, v = a[2:].partition("=")
+            o[k] = v if v != "" else "1"
+    return o
+
+
+def load_z(path):
+    d = json.load(open(path))
+    return np.array([arb(x) for x in d["z"]], dtype=object), d
+
+
+def save_z(path, z, extra=None):
+    d = dict(extra or {})
+    d["z"] = [x.str(300, radius=False) if x.rad() == 0 else x.mid().str(300, radius=False) for x in z]
+    json.dump(d, open(path, "w"), indent=1)
+
+
+def make_join(o, mut=""):
+    Jn = Join(o.get("D", "50"), int(o.get("M", 3)), o.get("xl", "0.7"), ks=int(o.get("ks", 220)), K=int(o.get("K", 380)),
+              lam=float(o.get("lam", 1.5)), lamc=float(o.get("lamc", 1.0)))
+    Jn.mut = mut
+    return Jn
+
+
+def main(argv):
+    o = opts(argv)
+    setprec(int(o.get("bits", BITS)))
+    mut = o.get("mutate", "")
+    if "polish" in o:
+        Jn = make_join(o, mut)
+        z, d = load_z(o["state"])
+        z = newton_polish(Jn, z, steps=int(o.get("steps", 6)))
+        save_z(o["out"], z, dict(D=o.get("D", "50"), M=Jn.M, xl=o.get("xl", "0.7"), ks=Jn.ks, K=Jn.K, bits=BITS))
+        return 0
+    if "check" in o:
+        return 0 if run_checks(o) else 1
+    if "divisors" in o:
+        Jn = make_join(o, mut)
+        z, _ = load_z(o["state"])
+        out = divisors(Jn, z)
+        return 0 if out["ok"] else 1
+    if "pilot" in o:
+        Jn = make_join(o, mut)
+        z, _ = load_z(o["state"])
+        t0 = time.time()
+        F, _ = Jn.rows(z, jac=False)
+        print("pilot: max|F| %s, ball radius %s (%.0f s)" % (max(abs_up(x) for x in F).str(4, radius=False),
+                                                         max(x.rad() for x in F).str(3, radius=False), time.time() - t0))
+        return 0
+    if "certify" in o:
+        Jn = make_join(o, mut)
+        z, d = load_z(o["state"])
+        r = float(o["r"])
+        if mut == "box":
+            C = scale_vectors(Jn.n, Jn.M)[1]
+            z = np.array([z[j] + C[j] * arb("1e-3") for j in range(len(z))], dtype=object)
+        oF = dict(o, ks=o.get("ksF", "320"), K=o.get("KF", "520"))
+        JnF = make_join(oF, mut)
+        res = krawczyk(JnF, Jn, z, arb(o["r"]), iters=int(o.get("iters", 3)))
+        print("passed:", res["passed"])
+        if res["passed"]:
+            lo, hi = outward(res["Delta"], 40)
+            print("Delta in [%s, %s]" % (lo, hi))
+        return 0 if res["passed"] else 1
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
