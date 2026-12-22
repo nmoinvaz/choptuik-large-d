@@ -161,9 +161,12 @@ def main():
             # closure: the half-circle continuation is single-valued if, at the two real points, the real-analytic partner
             # relations hold: S_1 = conj S_{-1} and F_{-3} = conj F_3
             row["closure_S1_at_pi"] = float(abs(Sup[N // 2] - np.conj(Smu[N // 2])) / abs(Sup[N // 2]))
-            row["closure_F3_at_pi"] = float(abs(vup[N // 2][3][1] - np.conj(vup[N // 2][3][0])) / abs(vup[N // 2][3][0]))
+            def uF(j):          # u = F_3/A, F_-3/A: even in A, equal to conj of each other at a real x
+                A = np.sqrt(complex(*use[j]["x"]))
+                return vup[j][3][0] / A, vup[j][3][1] / A
+            row["closure_F3_at_pi"] = float(abs(uF(N // 2)[1] - np.conj(uF(N // 2)[0])) / abs(uF(N // 2)[0]))
             row["closure_S1_at_0"] = float(abs(Sup[0] - np.conj(Smu[0])) / abs(Sup[0]))
-            row["closure_F3_at_0"] = float(abs(vup[0][3][1] - np.conj(vup[0][3][0])) / abs(vup[0][3][0]))
+            row["closure_F3_at_0"] = float(abs(uF(0)[1] - np.conj(uF(0)[0])) / abs(uF(0)[0]))
             if full:
                 row["closure_S_full_loop"] = float(abs(Sv[-1] - Sv[0]) / abs(Sv[0]))
                 low = Sv[N // 2:N + 1]                  # direct lower half, phi = pi .. 2 pi, against the mirror of the upper half
