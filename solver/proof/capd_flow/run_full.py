@@ -69,8 +69,8 @@ C1 = ["--num=mp", "--prec=128", "--order=32", "--tol=1e-28"]
 SCALES = ["--kv=0.125", "--kc=128"]
 WIDTH = 2
 MUTATIONS = {"sign": "sign", "eps": "eps:2.000001"}
-# steps of the pilots: mean step in |u| on row 21's arc, and its power law in |u| (proof/A_lemmas_M.md 6.2)
-STEP21, POWER, RATE = 1.09, 0.37, 15.0
+# the pilots' mean steps in |u|, on row 21's arc and on row 0's first 3 discs, and CPU seconds per step
+STEPS, RATE = ((45.54, 1.07), (528.0, 2.88)), 15.0
 LOCK = None
 POLL = float(os.environ.get("RUN_FULL_POLL", "5"))
 
@@ -132,7 +132,7 @@ class Job:
     def __init__(self, out, name, M, mode, flags, path, start, check, expect="overlap", upto=None, save=False):
         self.name, self.M, self.mode, self.flags, self.path = name, M, mode, flags, path
         self.start, self.check, self.expect, self.upto = start, check, expect, upto
-        self.log, self.rec = (os.path.join(out, d, f"{name}.{e}") for d, e in (("logs", "log"), ("rows", "jsonl")))
+        self.out, self.rec = (os.path.join(out, d, f"{name}.{e}") for d, e in (("logs", "log"), ("rows", "jsonl")))
         self.set, self.work = (os.path.join(out, "sets", f"{name}.{e}") for e in ("set", "path"))
         self.save = os.path.join(out, "sets", name) if save else None
         self.dim = 2 * F.ncomp(M) + 1
@@ -168,7 +168,7 @@ class Job:
                f"--last={self.set}"]
         cmd += [f"--save={self.save}"] if self.save else []
         self.at, self.base = tag, self.cpu
-        self.fh = open(self.log, "a")
+        self.fh = open(self.out, "a")
         self.fh.write(f"\n# {utc()} from {tag or 'the start set'}: {' '.join(cmd)}\n")
         self.fh.flush()
         self.pos = self.fh.tell()
@@ -179,7 +179,7 @@ class Job:
 
     def poll(self):
         """read the new complete lines; judge each stop once all of its lines are there"""
-        with open(self.log) as fh:
+        with open(self.out) as fh:
             fh.seek(self.pos)
             text = fh.read()
         end = text.rfind("\n") + 1
@@ -290,7 +290,7 @@ def replay(cover, row, log, mutate):
         os.mkdir(os.path.join(tmp, "rows"))
         chk = cover_check(d, inp, (mutate, "ray1" if ray else f"arc{int(row)}_1"))
         job = Job(tmp, "ray" if ray else f"row_{int(row):02d}", d["M"], "c0", [], Path("phi 3 4"), "", chk)
-        job.log, job.at = log, None
+        job.out, job.at = log, None
         job.poll()
     n, line = tally_stops([job])
     print(line)
@@ -315,7 +315,8 @@ def forecast(d, rate, rows):
     rho = d["rho"]
 
     def step(u):
-        return STEP21 * (u / rho[-1]) ** POWER
+        (a, p), (b, q) = STEPS
+        return p + (q - p) * (math.sqrt(u) - math.sqrt(a)) / (math.sqrt(b) - math.sqrt(a))
     t, out = 0.0, []
     for j, u in enumerate(rho):
         if j:
