@@ -2,10 +2,10 @@
 
 This note reviews [HJ_scope.md](HJ_scope.md) §3.6, "Lemma D′ for Lemma LC and Lemma J", and the option `--kappa1=A/B`
 (`--zb=Z`) of `b8m_lc.py` and `b8m_lcj.py`. The reviewer did not write §3.6 and made a list of the places where n₀, ln
-n₀, R_out or a constant derived from them enters before reading it. Status words as in [AGENTS.md](../AGENTS.md).
-The second part of the task, B5(1) below ln n₀ = 54, is in [HJ_scope.md](HJ_scope.md) §3.8. The scripts are in
-`solver/proof/`. The logs of the checks, the records of the runs at ln n₀ = 45 and the edited records of §4 and §5 are in
-`I366-review/` of the raw-data repository.
+n₀, R_out or a constant derived from them enters before reading it. Status words as in [AGENTS.md](../AGENTS.md). The
+second part of the task, B5(1) below ln n₀ = 54, is in [HJ_scope.md](HJ_scope.md) §3.8. The scripts are in
+`solver/proof/`. The logs of the checks, the records of the runs at ln n₀ = 45 and the edited records of §4 and §5 are
+in `I366-review/` of the raw-data repository.
 
 ## Verdict
 
@@ -113,8 +113,8 @@ at 40 is 12.1 times too small and the kernel constants g_Na, g_Nb, N_L are worse
 | R5 | info | the monotonicity in (c) rests on j ≥ 0 (Neta, det − 1, Γ) and j ≥ K + 1 (ρ₄) that `struct_vec` imposes by Lemma F. They are checked at the box centre only (`centre_zeros`, below 10⁻⁵⁰), and over the box the removed entries are balls around 0. `hj_probe.py monotone` checks the kept terms, not the removed ones. This is n-independent and part of the trust in Lemma F |
 | R6 | info | rounding in the statement. B_chain.md §1 takes Z_B = 0.0085 and the M⁺ edge Z cos κ = 0.0081204, but the certified Z_B is 0.00849981 and Z_B cos κ = 0.6/73.89 = 0.0081202. The M⁺ edge has to be at most Z_B cos κ for 𝒲⁺ ⊂ 𝒟′_n (it was κ₁/ln n₀ in the original setup). With that edge u* = 0.0081 is still below it, and B5(1)'s certified Z = 0.0085 is larger than needed |
 
-**What changed after the review.** `b8m_lcj.py` refuses a record without `lip`'s contraction, at another K, or with a box
-below 2×10⁻⁶ (`record_problem`; `--mutate=nolip` and `--mutate=box` exit 1), and its output says whether Z_B covers
+**What changed after the review.** `b8m_lcj.py` refuses a record without `lip`'s contraction, at another K, or with a
+box below 2×10⁻⁶ (`record_problem`; `--mutate=nolip` and `--mutate=box` exit 1), and its output says whether Z_B covers
 B5(1)'s working domain. `b8m_lc.py`'s closure returns "does not close" with the reason where R3's exception was. The
 outputs at 73.89 and 45 are unchanged. The table above and the evidence below describe the code before that.
 
@@ -163,5 +163,6 @@ python3 hj_review_mono.py --rec=L45.log --L0=45 --mutate=below               # e
 python3 hj_probe.py monotone                                                 # exit 0
 ```
 
-`I366-review/logs/` holds the logs of the runs above (the record `lc45.log` of its `r/` is the input). The runs of §4 and §5 are `b8m_lc.py` with `--zb=Z` or `--kappa1=A/B` and no `--lip`, then `b8m_lcj.py` on
-the record, and records edited with a script (Z_B, spec, κ₁, L₀, rA, rW).
+`I366-review/logs/` holds the logs of the runs above (the record `lc45.log` of its `r/` is the input). The runs of §4
+and §5 are `b8m_lc.py` with `--zb=Z` or `--kappa1=A/B` and no `--lip`, then `b8m_lcj.py` on the record, and records
+edited with a script (Z_B, spec, κ₁, L₀, rA, rW).
