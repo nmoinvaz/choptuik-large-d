@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(ROOT, "hp"))
 sys.path.insert(0, HERE)
 from data_graphs import GRID, INK, INK_SOFT, SERIES, SURFACE, Axis, Svg, better_hint, callout, caption, footnote, marker  # noqa: E402,E501
 from data_stamp import data_stamp, keep_old_stamp  # noqa: E402
-from lowD_endgame import CSV, lin, load  # noqa: E402
+from lowD_endgame import TOL, CSV, lin, load  # noqa: E402
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 D_SONIC = 3.04312  # the sonic closing (notes/LOW_D.md section 17)
@@ -121,9 +121,9 @@ def draw(stamp):
     e, F, beta = load(CSV)
     s = np.sqrt(e)
     bs = beta / s
-    xl, xb = fit_lines(e, F, beta, e <= 0.1)
+    xl, xb = fit_lines(e, F, beta, e <= 0.1 + TOL)
     E0 = 0.011  # the first table's lowest D - 3; the walk lies below it
-    ol, ob = fit_lines(e, F, beta, (e <= 0.1) & (e >= E0 - 1e-12))
+    ol, ob = fit_lines(e, F, beta, (e <= 0.1 + TOL) & (e >= E0 - TOL))
     i37 = int(np.argmin(abs(e - 0.7)))
     ecker = lambda v: F[i37] * (v / e[i37]) ** -Q_ECKER  # noqa: E731
     lo = int(np.argmin(e))

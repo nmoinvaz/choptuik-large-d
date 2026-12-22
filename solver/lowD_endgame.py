@@ -39,6 +39,7 @@ import la  # noqa: E402
 
 CSV = os.path.join(ROOT, "hp", "data", "f1_beta_lowD.csv")
 WINDOWS = (0.05, 0.1, 0.2)
+TOL = 1e-9      # float("3.1") - 3 is above 0.1
 
 
 def d_key(D, mutate=None):
@@ -170,7 +171,7 @@ def lin(A, y):
 
 
 def fits(e, F, emax):
-    m = e <= emax
+    m = e <= emax + TOL
     e, F = e[m], F[m]
     one = np.ones_like(e)
     out = {}
@@ -240,7 +241,7 @@ def fit(path, mutate=None):
     print(f"\n{len(e)} rows, D {3 + e.min():.5f}-{3 + e.max():.3f}")
     got, extra = choose(e, F, verbose=True, tag="  ")
     print(f"reading: {got} {'' if extra is None else np.round(extra, 3)}")
-    print("local exponents between neighbours at least 0.001 apart (q = -dln|F1|/dln e):")
+    print("local exponents between neighbours at least 0.0009 apart (q = -dln|F1|/dln e):")
     last = 0
     for i in range(1, len(e)):
         if e[i] - e[last] < 0.0009:
@@ -249,7 +250,7 @@ def fit(path, mutate=None):
         if e[last] < 0.025 or e[i] > 0.55:
             print(f"  D {3 + (e[i] + e[last]) / 2:.5f}: q {q:.4f}")
         last = i
-    m = e <= 0.1
+    m = e <= 0.1 + TOL
     for name, extra in (("L + e", [e[m]]), ("L + e + e ln e", [e[m], e[m] * np.log(e[m])])):
         x, r = lin(np.c_[np.ones(m.sum()), -np.log(e[m]), *extra], F[m])
         print(f"  {name} on e <= 0.1: b {x[1]:.3f}, rms {math.sqrt(np.mean(r ** 2)):.2e}")
