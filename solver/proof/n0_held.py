@@ -33,6 +33,15 @@ Mutations (a must-fail control per measured constant; exit 1 when `check` catche
     h_cert      h_cert replaced by h/10                                   (caught by the h bar)
     no_forcing  the forcing of the super-solution dropped                 (caught by the f1 bar, forcing row)
     jac4        the Phi <- P entries of L multiplied by 4                 (caught by the f1 bar: no solution)
+    rcert_scale the certified remainder R1(L) of (H8)(ii) multiplied by 10      (caught by `floor --M=1`: L_H8(1) must be 45)
+
+    python3 n0_held.py floor --M=3 --h8out=a45.out,a50.out --lead1=lead_M1.json --lead=lead_M3.json --outer1=outer_M1.json
+                              --outer=outer_M3.json [--dref=200] [--out=f.json]
+              The ln n at which (H8)(ii) in the light-cone gauge holds, L_H8(M), by the scaling conjecture
+              R_cert(M, L) = g R_cert(1, L), g = h_S,actual(M)/h_S,actual(1) (the S remainder sets the derivative bound),
+              T(M) + R_cert(M, L) <= delta_ref. R_cert(1, L) is B8's certified remainder part of delta_Phi at L = 45 and 50
+              (b8m_h8.py --outer=arc --d0=1e7 output, whose two points give the slope, 0.2 = (1 - 2 gamma) K - 2 + 2 gamma).
+              At M = 1 (g = 1) it is the planted check: the integer from which the certified (H8)(ii) holds is 45.
 """
 import json
 import math
@@ -60,7 +69,7 @@ CERT_D0 = 3.586e6                                      # b8m_lc_K4.log (B8_const
 CERT_DPHI_LC = {45.0: 180.1, 50.0: 114.7}
 CERT_T_PHI = 76.568                                    # the series part of delta_Phi (b8m_h8_K4_L73.89.log)
 B5_FORCING_JSON = os.path.join(HERE, "b5_bounds_k0.3_Z0.0085.json")
-KNOWN_MUT = (None, "lead_sign", "d0_scale", "h_scale", "h_cert", "no_forcing", "jac4")
+KNOWN_MUT = (None, "lead_sign", "d0_scale", "h_scale", "h_cert", "no_forcing", "jac4", "rcert_scale")
 if MUT not in KNOWN_MUT:
     print(f"unknown mutation {MUT}")
     sys.exit(2)
@@ -147,11 +156,13 @@ def sector_grid():
     return (r[:, None] * np.exp(1j * a[None, :])).ravel()
 
 
-def h_actual(gk, harms_o, harms_e):
+def h_actual(gk, harms_o, harms_e, xmax=None):
     """sup over the sector of the l1 norms of the order-(K+1) terms against B8's weights (V: 1, S: 1/theta, c: 1)"""
     kk = K + 1
     sc = 1.01 if MUT == "h_scale" else 1.0
     x = sector_grid()
+    if xmax is not None:                              # the near region N1 (|x| <= x_F + 1 = 21), where B8's S-forcing sits
+        x = x[np.abs(x) <= xmax]
     ax = np.abs(x)
     w10 = (1 + ax) ** (2 * kk)
     th = ax / (1 + ax)
@@ -236,8 +247,9 @@ def outer(Ls):
                    if lc["c"][K + 1][k].coeffs() else 0 for k in E])
     d0 = float(np.abs(c5).sum()) * (1e7 if MUT == "d0_scale" else 1.0)
     h = h_actual(gk, O, E)
+    hN1 = h_actual(gk, O, E, xmax=21.0)
     worst = top_degree_check(lc, F, om, MF)
-    res = dict(M=M, K=K, d0=d0, h=h, top_degree_worst=worst, dPhiR={str(L): dphiR(lc, O, E, L) for L in Ls},
+    res = dict(M=M, K=K, d0=d0, h=h, h_N1=hN1, top_degree_worst=worst, dPhiR={str(L): dphiR(lc, O, E, L) for L in Ls},
                growth_per_order={})
     # growth of the series with the order: sup over the sector of |S_k|/(theta (1+|x|)^(2k)) for k = 1..K+1 (l1)
     x = sector_grid()
@@ -414,6 +426,44 @@ def f1(delta):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
+def floor_cmd():
+    def h8_remainder(path):
+        for line in open(os.path.expanduser(path)):
+            if line.startswith("{") and '"delta_R"' in line:
+                d = json.loads(line)
+                return d["L0"], d["delta_R"]["Phi"], d["delta_T"]["Phi"]
+        raise RuntimeError(f"no (H8) record in {path}")
+    pts = sorted(h8_remainder(p) for p in OPTS["h8out"].split(","))
+    (L1, R1, T1), (L2, R2, _) = pts[0], pts[-1]
+    if MUT == "rcert_scale":
+        R1, R2 = 10 * R1, 10 * R2
+    slope = math.log(R1 / R2) / (L2 - L1)
+    ld1, ld = json.load(open(os.path.expanduser(OPTS["lead1"]))), json.load(open(os.path.expanduser(OPTS["lead"])))
+    o1, o = json.load(open(os.path.expanduser(OPTS["outer1"]))), json.load(open(os.path.expanduser(OPTS["outer"])))
+    dref = float(OPTS.get("dref", "200"))
+    Tm = T1 + (ld["delta_Phi"] - ld1["delta_Phi"])            # the series part at M: the certified T at M = 1 plus the change of max |phi_1|
+    res = dict(M=M, slope=slope, R_cert_1=dict(zip([L1, L2], [R1, R2])), T=Tm, dref=dref, margin=dref - Tm, L_H8={})
+    for tag, g in (("S_far", o["h"]["S"]["h"] / o1["h"]["S"]["h"]), ("S_near", o["h_N1"]["S"]["h"] / o1["h_N1"]["S"]["h"]),
+                   ("V_near", o["h_N1"]["V"]["h"] / o1["h_N1"]["V"]["h"])):
+        marg = dref - Tm
+        L = L2 + math.log(g * R2 / marg) / slope if marg > 0 else math.inf
+        res["L_H8"][tag] = dict(g=g, L=L)
+    print(f"M = {M}: certified remainder at M = 1: R({L1:g}) = {R1:.4g}, R({L2:g}) = {R2:.4g}, slope {slope:.4f} per unit of ln n; "
+          f"series part T = {Tm:.4g}, delta_ref = {dref:g}, margin {dref - Tm:.4g}")
+    for tag, v in res["L_H8"].items():
+        print(f"  {tag}: g = {v['g']:.4g}; (H8)(ii) holds from ln n = {v['L']:.2f}")
+    if M == 1:
+        ok = 44.0 < res["L_H8"]["S_far"]["L"] <= 45.0
+        print(f"planted: M = 1 gives {res['L_H8']['S_far']['L']:.2f}, the certified integer is 45 (fails at 44): {'PASS' if ok else 'FAIL'}")
+        if MUT:
+            print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
+            return 1 if not ok else 3
+        return 0 if ok else 1
+    if "out" in OPTS:
+        json.dump(res, open(OPTS["out"], "w"), indent=1)
+    return 0
+
+
 def pr(name, val, bar, ok):
     print(f"  {name}: " + (f"{val:.3e} (bar {bar:.0e}): " if val is not None else "") + ("PASS" if ok else "FAIL"))
     return ok
@@ -457,6 +507,8 @@ def main():
     out = None
     if cmd == "check":
         return cmd_check()
+    if cmd == "floor":
+        return floor_cmd()
     if cmd == "lead":
         out = lead()
         print(f"M = {M}: phi_1 = " + ", ".join(f"mu {k}: {abs(complex(*v)):.5g}" for k, v in out["phi1"].items())
@@ -468,6 +520,7 @@ def main():
         out = outer(Ls)
         print(f"M = {M}, K = {K}: d0 = |c_5(0)|_1 = {out['d0']:.4e}")
         print("  h = " + ", ".join(f"{k_}: {out['h'][k_]['h']:.4e} (at |x| = {out['h'][k_]['at_abs']:.3g})" for k_ in "VSc"))
+        print("  h on |x| <= 21 (B8's near region N1) = " + ", ".join(f"{k_}: {out['h_N1'][k_]['h']:.4e} (at |x| = {out['h_N1'][k_]['at_abs']:.3g})" for k_ in "VSc"))
         print("  sup |S_k|/weight by order: " + ", ".join(f"{k_}: {v:.4g}" for k_, v in out["growth_per_order"].items()))
         print("  dPhiR(L) = " + ", ".join(f"{k_}: {v:.4g}" for k_, v in out["dPhiR"].items()))
         print(f"  top-degree moduli vs series_arb: worst relative {out['top_degree_worst']:.2e}")
