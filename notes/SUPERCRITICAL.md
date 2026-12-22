@@ -26,7 +26,7 @@ $`f_{LO} = f_0\sqrt{\beta^2x^2-1}`$, $`\Pi_{LO} = \beta/\sqrt{\beta^2x^2-1}`$ on
    compactness behind it become large; Rozali and Way's exact divergence is of that static kind.
 4. **Known solutions.** The branch is not a large-D limit of the Roberts family or of its D-dimensional versions
    (Frolov; Kim, Moon and Yee; Clark and Pimentel), whose scalar field is invariant under the homothety, while here
-   ψ ≈ √n fβ τ (*proved*). Its large-x limit is an exact stationary solution, present at every D, which at D = 4 is
+   ψ ≈ √n ∫ fβ dτ (*proved*). Its large-x limit is an exact stationary solution, present at every D, which at D = 4 is
    Brady's stationary solution of the κ ≠ 0 self-similar family (PRD 51, 4168 (1995)). The regular branch and the
    supercritical branch are exchanged by the r²-shift that generates the λ = 2 mode of Proposition 5 (*checked
    symbolically*): a regular solution pushed along that mode develops the supercritical front, which decelerates and
@@ -520,11 +520,12 @@ records of every source above, are in [LIT_REVIEW.md](LIT_REVIEW.md), addendum o
 
 ### 4.2 Is the branch a large-D limit of a known family?
 
-- **Roberts and its D-dimensional versions: no** (*proved* by hand). For the homothety ξ = t∂_t + r∂_r, every member
-  of the Roberts family (Brady 1994; Oshiro et al.; Soda–Hirata; Frolov 1999; Kim et al.; Clark–Pimentel) has
-  ξ(φ) = 0. On the branch ψ = √n fβ τ + O(n^{−1/2}) (from (∂_τ + x∂_x)ψ = (−t)α Π̂ and §1), so ξ(ψ)/√n = −κ_f ≠ 0 in
-  the CSS case and −fβ(τ) pointwise in general. A limit of κ = 0 solutions has ξ(ψ)/√n → 0. This is also why EEG
-  find their CSS solutions different from Clark and Pimentel's.
+- **Roberts and its D-dimensional versions: no** (*proved* by hand). For the homothety ξ = t∂_t + r∂_r, every member of
+  the Roberts family (Brady 1994; Oshiro et al.; Soda–Hirata; Frolov 1999; Kim et al.; Clark–Pimentel) has ξ(φ) = 0. On
+  the branch ψ = √n ∫ fβ dτ + O(n^{−1/2}), which is √n fβ τ when fβ is constant. This comes from §1 and (∂_τ + x∂_x)ψ =
+  (−t)∂_tψ = √n c Π, with Π = (p − m)/(√2 x). So ξ(ψ)/√n = −κ_f ≠ 0 in the CSS case and −fβ(τ) pointwise in general. A
+  limit of κ = 0 solutions has ξ(ψ)/√n → 0. This is also why EEG find their CSS solutions different from Clark and
+  Pimentel's.
 - **Brady's κ ≠ 0 family: the same structure at D = 4.** The stationary solution of §1 at n = 2 has (∇r)² = 1/2 (b = 2)
   and r∂_rψ along outgoing null rays equal to ±1/√(4π) in Brady's normalization (ψ_here = √(8π)ψ_Brady at D = 4),
   independent of κ: Brady's y = 1/2 and γ± = ±1/√(4π). The homothetic slopes match as √n κ_c = √(8π)κ_Brady, so his
