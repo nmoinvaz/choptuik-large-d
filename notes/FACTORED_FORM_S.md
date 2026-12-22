@@ -527,3 +527,282 @@ python3 join2_mp.py --solve --M=5 --D=1000 --state=STATE.npz --pert=1e-3,1e-6 --
 python3 join2_mp.py --solve --M=3 --D=300 --state=STATE300.npz --a=0 --ks=506 --K=300 --pert=1e-3,1e-6 --out=PREFIX
 python3 join2_table.py I1128-sprite                    # the table of 11.4; --mutate=rank exits 1
 ```
+
+## 12. Does the join's conditioning level off with D once the band is kept? (#1128)
+
+**Verdict** (numerical evidence, M = 3, hp's scaling, 126 digits). The reading that σ_min falls exponentially with D is
+not supported, so #1128's premise does not fail on this join.
+
+- **At the join's place the weakest singular value does not fall.** At x_l = 0.7, σ_min of the scaled J is 7.7·10⁻⁵ at D
+  30, 2.0·10⁻⁵ at D 50, 6.0·10⁻⁶ at D 120 and 6.5·10⁻⁶ at D 200, then rises: 1.6·10⁻⁵ at D 300, 1.2·10⁻⁴ at D 500,
+  2.7·10⁻³ at D 700 and 4.6·10⁻³ at D 1000 (18 D from 30 to 1000, `join2_band.csv`). From D 700 it is saturated (below).
+  Newton returns from both perturbed starts at every D from 50 to 500 (the perturbed starts were not run at D 30 to 44
+  and above 500).
+- **σ_min is E(x_l) times a power of n.** E = ((1 − x²)/x²)^{n/2}, the factor the band E¹A₁ carries at x_l, ln E =
+  0.0200 n at x_l = 0.7. Over the 17 D from 30 to 700, σ_min n³/E(x_l) lies between 0.72 and 1.43, with no trend. The
+  spread is not noise: σ_min oscillates in D with a period close to 2, and its minima stay between 0.69 and 0.80 from D
+  50 to 502, with the lowest at the largest D (§12.8). At D 1000 (E = e^{20}) it is 0.010: hp's σ_min is saturated there
+  (4.6·10⁻³, the band dominates J, 12.3). Moving x_l at fixed D (§12.3) gives the slope 1.01 of ln σ_min against ln E
+  over 98 units of ln E.
+- **Divide E out and what is left falls like a power.** σ_min at E = 1 (x_l = 1/√2, or the p + m rows divided by E) is
+  5.3·10⁻⁷ at D 120, 2.6·10⁻⁹ at D 700 and 1.3·10⁻⁹ at D 1000. Over the 18 D from 30 to 1000 a power n^−3.01 fits it
+  with rms 0.18 in ln σ (3.01, with 2.83 to 3.22 over the windows of 4 or more D spanning a factor 3: a spread over fit
+  choices), an exponential e^{−0.0107 D} with rms 1.34 (0.0046 to 0.055 over the same windows). The D 1000 point was not
+  in the fits that first suggested the power: the power fitted to the 17 D ≤ 700 gives 8.4·10⁻¹⁰ there, the exponential
+  7.0·10⁻¹²; measured 1.28·10⁻⁹.
+- **A rescaling that levels it off exists, and it is E(x_l) n^−3.** It is a fit, not derived (the exponent is for hp's
+  scaling and M = 3). The M selecting rows (p + m) divided by E(x_l), the band's own size from S₀ alone, remove the
+  dependence on the join's place; the n³ is what is left of the band's amplitude at E = 1.
+- **Not shown:** M = 5 does not converge (§12.5). The M = 3 result says nothing yet about M → ∞.
+
+### 12.1 What was run
+
+`solver/factored_s/join2_band.py` on `join2_mp.py`'s join with a = 0 and ks = ⌈3.4 N⌉ (N = n/2), F₀ to order 300, 420
+bits (126 digits), x_l = 0.7 unless said. Each D is a Newton solve from the neighbouring D's solution in the scaled
+unknowns (full steps halved while max |F| does not fall; where Newton did not converge, D was bisected in ln D). A point
+counts as converged when max |F| < 10⁻⁶⁰; the table's max |F| are 10⁻⁷¹ to 10⁻¹²⁴. The first point, D 300, comes from
+the stored state's low harmonics as in §11.6 (9 steps); its σ spectrum is §11.6's to every digit.
+
+The scaling is hp's `scale_s`, the same rule at every D: unknowns √n p₁, n (c₀ − 1), √n m_h, Δ; rows √n (p, m), n c, 1.
+Other scalings: `raw` (J as formed), `equil` (hp's, then every column and row divided by its 2-norm, 3 passes) and
+`Uresc` (hp's with the rows U = (p + m)/√2 divided by E(x_l)). "Small" counts σ below 0.1 σ_max. Δ_M is the join's Δ.
+
+### 12.2 σ against D at x_l = 0.7, M = 3
+
+| D | n | steps | Δ_M | σ_min | σ_2 | σ_3 | σ_4 | small | p + m share | returns 10⁻³, 10⁻⁶ | ln E | σ_min n³/E |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 30 | 28 | 10 | 1.957700 | 7.7·10⁻⁵ | 6.2·10⁻⁴ | 0.0905 | 0.107 | 4 | 0.9999 | -, - | 0.56 | 0.964 |
+| 33 | 31 | 15 | 1.913269 | 5.5·10⁻⁵ | 4.7·10⁻⁴ | 0.0872 | 0.115 | 4 | 1.0000 | -, - | 0.62 | 0.888 |
+| 38 | 36 | 10 | 1.858066 | 6.3·10⁻⁵ | 1.8·10⁻⁴ | 0.0655 | 0.0812 | 4 | 1.0000 | -, - | 0.72 | 1.432 |
+| 44 | 42 | 10 | 1.811263 | 3.2·10⁻⁵ | 1.6·10⁻⁴ | 0.0591 | 0.0743 | 4 | 1.0000 | -, - | 0.84 | 1.028 |
+| 50 | 48 | 22 | 1.777351 | 2.0·10⁻⁵ | 1.3·10⁻⁴ | 0.0598 | 0.0667 | 4 | 1.0000 | True, True | 0.96 | 0.850 |
+| 63.246 | 61.246 | 9 | 1.727810 | 1.9·10⁻⁵ | 4.9·10⁻⁵ | 0.0158 | 0.0556 | 4 | 1.0000 | True, True | 1.23 | 1.313 |
+| 80 | 78 | 12 | 1.690647 | 1.1·10⁻⁵ | 3.6·10⁻⁵ | 0.0254 | 0.0476 | 4 | 1.0000 | True, True | 1.56 | 1.145 |
+| 84.159 | 82.159 | 11 | 1.683898 | 1.0·10⁻⁵ | 3.5·10⁻⁵ | 0.0117 | 0.0461 | 4 | 1.0000 | True, True | 1.64 | 1.090 |
+| 88.535 | 86.535 | 8 | 1.677534 | 7.8·10⁻⁶ | 3.9·10⁻⁵ | 6.5·10⁻³ | 0.0446 | 4 | 1.0000 | True, True | 1.73 | 0.894 |
+| 93.138 | 91.138 | 9 | 1.671532 | 6.5·10⁻⁶ | 4.1·10⁻⁵ | 7.9·10⁻³ | 0.0432 | 4 | 1.0000 | True, True | 1.82 | 0.795 |
+| 97.98 | 95.98 | 9 | 1.665868 | 9.2·10⁻⁶ | 2.6·10⁻⁵ | 8.6·10⁻³ | 0.0419 | 4 | 1.0000 | True, True | 1.92 | 1.188 |
+| 108.432 | 106.432 | 11 | 1.655474 | 8.5·10⁻⁶ | 2.3·10⁻⁵ | 3.8·10⁻³ | 0.0394 | 4 | 1.0000 | True, True | 2.13 | 1.215 |
+| 120 | 118 | 11 | 1.646200 | 6.0·10⁻⁶ | 2.8·10⁻⁵ | 3.8·10⁻³ | 0.037 | 4 | 1.0000 | True, True | 2.36 | 0.930 |
+| 200 | 198 | 9 | 1.612426 | 6.5·10⁻⁶ | 2.8·10⁻⁵ | 1.5·10⁻³ | 0.0276 | 4 | 1.0000 | True, True | 3.96 | 0.961 |
+| 300 | 298 | 9 | 1.596139 | 1.6·10⁻⁵ | 4.8·10⁻⁵ | 1.9·10⁻³ | 0.0221 | 4 | 1.0000 | True, True | 5.96 | 1.102 |
+| 500 | 498 | 7 | 1.583410 | 1.2·10⁻⁴ | 8.8·10⁻⁴ | 0.0109 | 0.0169 | 4 | 0.9997 | True, True | 9.96 | 0.716 |
+| 700 | 698 | 7 | 1.578040 | 2.7·10⁻³ | 0.0148 | 0.0224 | 0.0955 | 4 | 0.7915 | -, - | 13.96 | 0.782 |
+| 1000 | 998 | 7 | 1.574048 | 4.6·10⁻³ | 0.361 | 0.436 | 1.14 | 4 | 0.0021 | -, - | 19.96 | 0.010 |
+
+All of these have 4 small singular values (M + 1) and 6 large ones (2M) with the p + m left vector of σ_min at 1.0000 up
+to D 300 (0.9997 at D 500; 0.79 at D 700 and 0.002 at D 1000, the band-dominated regime of 12.3). Δ_M − Δ(D) is
+−7.9·10⁻² (D 80), −8.2·10⁻² (120), −8.3·10⁻² (200) and −8.2·10⁻² (300): the M = 3 truncation error is D-uniform to 5%.
+
+Fits of ln σ_min(E = 1) against D (`join2_band.py fit`; ± is the spread over windows, not an interval):
+
+| scaling | power p (all points) | p over windows | rms ln σ | exponential rate per D (all) | over windows | rms ln σ |
+|---|---|---|---|---|---|---|
+| hp | 3.01 | 2.83 to 3.22 | 0.18 | 0.0107 | 0.0046 to 0.055 | 1.34 |
+| raw | 3.25 | 2.76 to 4.34 | 0.35 | 0.0121 | 0.0076 to 0.052 | 1.15 |
+| equil | 2.93 | 2.69 to 3.18 | 0.20 | 0.0105 | 0.0044 to 0.052 | 1.30 |
+
+Against hp's scaling the power moves by −0.08 (equil) and +0.24 (raw), and in all three the exponential fits 3 to 7
+times worse.
+
+### 12.3 The join's place: σ_min against E(x_l)
+
+The solution of the join does not depend on x_l (both series are slow solutions, so the join holds wherever both
+converge): at x_l = 1/√2, max |F| at the x_l = 0.7 solution is 10⁻⁸¹ to 10⁻⁷⁶ at every D from 80 to 1000 (10⁻⁷⁵ at D 98
+and 10⁻⁷¹ at D 88.5, where the solutions are less converged); at the other x_l it is 10⁻⁸¹ at 0.75 and 0.8 and 10⁻⁶⁷ to
+10⁻⁴¹ at 0.65 to 0.5, where the horizon series' tail sets it. Newton from the D 200 solution returns in one step at x_l
+= 0.775 and 0.85. From the perturbed starts it does not return at 0.85, where σ_min is 2·10⁻⁴⁹: it stops 5·10⁻³ and
+5·10⁻⁶ away with max |F| at 10⁻³³ and 10⁻⁴⁷. So the scans re-form J at one solution. The rows `moved` are those, the
+rows `solve` the Newton solves at the other x_l. The ratio σ_min n³/E (last column) is 0.69 to 1.35 at E = 1 for D 30 to
+1000.
+
+| D | x_l | ln E | σ_min hp | σ_min raw | σ_min equil | σ_min Uresc | small | p + m share | σ_min n³/E |
+|---|---|---|---|---|---|---|---|---|---|
+| 200 | 0.5 | 108.8 | 0.0111 | 0.136 | 5.4·10⁻⁴² | 1.1·10⁻⁴⁸ | 9 | 0.0181 | 0.000 |
+| 200 | 0.6 | 57.0 | 0.0111 | 0.15 | 1.1·10⁻²⁰ | 3.3·10⁻²⁶ | 9 | 0.0139 | 0.000 |
+| 300 | 0.6 | 85.7 | 8.8·10⁻³ | 0.131 | 2.3·10⁻³² | - | 9 | 0.0091 | 0.000 |
+| 200 | 0.65 | 30.9 | 0.0111 | 0.156 | 3.4·10⁻⁹ | 6.5·10⁻¹⁵ | 9 | 0.0126 | 0.000 |
+| 300 | 0.65 | 46.6 | 8.8·10⁻³ | 0.137 | 3.6·10⁻¹⁵ | - | 9 | 0.0082 | 0.000 |
+| 80 | 0.7 | 1.6 | 1.1·10⁻⁵ | 2.1·10⁻⁵ | 3.2·10⁻⁵ | 2.4·10⁻⁶ | 4 | 1.0000 | 1.145 |
+| 88.535 | 0.7 | 1.7 | 7.8·10⁻⁶ | 1.6·10⁻⁵ | 2.2·10⁻⁵ | 1.4·10⁻⁶ | 4 | 1.0000 | 0.894 |
+| 93.138 | 0.7 | 1.8 | 6.5·10⁻⁶ | 1.1·10⁻⁵ | 1.8·10⁻⁵ | 1.1·10⁻⁶ | 4 | 1.0000 | 0.795 |
+| 97.98 | 0.7 | 1.9 | 9.2·10⁻⁶ | 1.2·10⁻⁵ | 2.5·10⁻⁵ | 1.3·10⁻⁶ | 4 | 1.0000 | 1.188 |
+| 108.432 | 0.7 | 2.1 | 8.5·10⁻⁶ | 1.3·10⁻⁵ | 2.4·10⁻⁵ | 1.0·10⁻⁶ | 4 | 1.0000 | 1.215 |
+| 700 | 0.7 | 14.0 | 2.7·10⁻³ | 2.7·10⁻³ | 0.0111 | 2.6·10⁻⁹ | 4 | 0.7915 | 0.782 |
+| 30 | 0.7071 | 0.0 | 4.4·10⁻⁵ | 8.8·10⁻⁵ | 1.1·10⁻⁴ | 4.4·10⁻⁵ | 4 | 0.9999 | 0.956 |
+| 33 | 0.7071 | 0.0 | 2.8·10⁻⁵ | 4.2·10⁻⁵ | 6.4·10⁻⁵ | 2.8·10⁻⁵ | 4 | 1.0000 | 0.843 |
+| 38 | 0.7071 | 0.0 | 2.9·10⁻⁵ | 3.4·10⁻⁵ | 6.7·10⁻⁵ | 2.9·10⁻⁵ | 4 | 1.0000 | 1.354 |
+| 44 | 0.7071 | 0.0 | 1.3·10⁻⁵ | 1.8·10⁻⁵ | 3.1·10⁻⁵ | 1.3·10⁻⁵ | 4 | 1.0000 | 0.962 |
+| 50 | 0.7071 | 0.0 | 7.3·10⁻⁶ | 1.2·10⁻⁵ | 1.8·10⁻⁵ | 7.3·10⁻⁶ | 4 | 1.0000 | 0.809 |
+| 63.246 | 0.7071 | 0.0 | 5.5·10⁻⁶ | 7.3·10⁻⁶ | 1.4·10⁻⁵ | 5.5·10⁻⁶ | 4 | 1.0000 | 1.255 |
+| 80 | 0.7071 | 0.0 | 2.4·10⁻⁶ | 4.2·10⁻⁶ | 6.7·10⁻⁶ | 2.4·10⁻⁶ | 4 | 1.0000 | 1.134 |
+| 84.159 | 0.7071 | 0.0 | 2.0·10⁻⁶ | 3.7·10⁻⁶ | 5.5·10⁻⁶ | 2.0·10⁻⁶ | 4 | 1.0000 | 1.082 |
+| 88.535 | 0.7071 | 0.0 | 1.4·10⁻⁶ | 2.9·10⁻⁶ | 3.8·10⁻⁶ | 1.4·10⁻⁶ | 4 | 1.0000 | 0.882 |
+| 93.138 | 0.7071 | 0.0 | 1.0·10⁻⁶ | 1.8·10⁻⁶ | 2.8·10⁻⁶ | 1.0·10⁻⁶ | 4 | 1.0000 | 0.763 |
+| 97.98 | 0.7071 | 0.0 | 1.3·10⁻⁶ | 1.7·10⁻⁶ | 3.3·10⁻⁶ | 1.3·10⁻⁶ | 4 | 1.0000 | 1.120 |
+| 108.432 | 0.7071 | 0.0 | 9.8·10⁻⁷ | 1.5·10⁻⁶ | 2.8·10⁻⁶ | 9.8·10⁻⁷ | 4 | 1.0000 | 1.185 |
+| 120 | 0.7071 | 0.0 | 5.3·10⁻⁷ | 7.7·10⁻⁷ | 1.4·10⁻⁶ | - | 4 | 1.0000 | 0.876 |
+| 200 | 0.7071 | 0.0 | 1.2·10⁻⁷ | 2.1·10⁻⁷ | 3.6·10⁻⁷ | - | 4 | 1.0000 | 0.948 |
+| 300 | 0.7071 | 0.0 | 3.9·10⁻⁸ | 5.7·10⁻⁸ | 1.1·10⁻⁷ | - | 4 | 1.0000 | 1.030 |
+| 500 | 0.7071 | 0.0 | 5.6·10⁻⁹ | 1.5·10⁻⁸ | 1.6·10⁻⁸ | - | 4 | 1.0000 | 0.692 |
+| 700 | 0.7071 | 0.0 | 2.6·10⁻⁹ | 2.1·10⁻⁹ | 7.8·10⁻⁹ | 2.6·10⁻⁹ | 4 | 1.0000 | 0.871 |
+| 1000 | 0.7071 | 0.0 | 1.3·10⁻⁹ | 3.2·10⁻¹⁰ | 4.2·10⁻⁹ | 1.3·10⁻⁹ | 4 | 1.0000 | 1.277 |
+| 200 | 0.75 | -24.9 | 1.7·10⁻¹⁸ | 2.8·10⁻¹⁸ | 4.8·10⁻¹⁸ | - | 4 | 1.0000 | 0.863 |
+| 300 | 0.75 | -37.4 | 1.3·10⁻²⁴ | 2.3·10⁻²⁴ | 3.5·10⁻²⁴ | - | 4 | 1.0000 | 0.650 |
+| 200 | 0.8 | -57.0 | 1.3·10⁻³² | 1.9·10⁻³² | 3.3·10⁻³² | - | 4 | 1.0000 | 0.571 |
+| 300 | 0.8 | -85.7 | 8.1·10⁻⁴⁶ | 1.7·10⁻⁴⁵ | 2.1·10⁻⁴⁵ | - | 4 | 1.0000 | 0.363 |
+| 200 | 0.5 (solve) | 108.8 | 0.0111 | 0.136 | 5.4·10⁻⁴² | - | 9 | 0.0181 | 0.000 |
+| 200 | 0.6 (solve) | 57.0 | 0.0111 | 0.15 | 1.1·10⁻²⁰ | - | 9 | 0.0139 | 0.000 |
+| 200 | 0.775 (solve) | -40.4 | 2.8·10⁻²⁵ | 4.1·10⁻²⁵ | 7.4·10⁻²⁵ | - | 4 | 1.0000 | 0.760 |
+| 200 | 0.85 (solve) | -94.7 | 2.1·10⁻⁴⁹ | 3.8·10⁻⁴⁹ | 5.0·10⁻⁴⁹ | - | 4 | 1.0000 | 0.228 |
+
+For x_l above the anti-Stokes line (E < 1) σ_min follows E: slope 1.01. For x_l ≤ 0.65 (E above e³¹) the band dominates
+J: the number of small singular values is 9, the p + m share of the left vector is 0.01 to 0.02, σ_min (hp) is stuck at
+0.009 to 0.011 and σ_min (equil) falls to 10⁻⁹ to 10⁻⁴². With the rows p + m divided by E (`Uresc`) it is 1.1·10⁻⁴⁸ at
+x_l 0.5, 3.3·10⁻²⁶ at 0.6 and 6.5·10⁻¹⁵ at 0.65 (D 200), against 1.2·10⁻⁷ at E = 1: the rescale does not repair a
+band-dominated J. So the trend of σ_min with D at x_l = 0.7 is the join's and not the problem's: the hp-scaled σ_min
+saturates at 3·10⁻³ to 10⁻² once E c(D) reaches the other singular values (D 700 and 1000 at x_l 0.7, D 200 and 300 at
+x_l ≤ 0.65), and below that it is E c(D).
+
+### 12.4 The null vector's image and the band's size
+
+The left vector of σ_min lies in the p and m rows: the p + m share (the squared norm of its p and m parts) is 1.0000 at
+every D from 33 to 300 (0.9999 at D 30), 0.9997 at D 500, and the c rows carry 4·10⁻⁹ at D 300. Its p + m combination U
+carries 0.9999 of it (D 300). Its right vector is c₀ at 0.93 (D 300), with Δ at 10⁻³. The band's size is the norm of the
+band's columns in J (the horizon series' orders ≥ N summed at t_l, tangents in m_h and Δ, hp scaling). At a solution the
+band's value is 10⁻⁹⁶ (D 300), so these are the band's response, not an amplitude. At E = 1:
+
+| D | σ_min (E = 1) | band's Δ column (E = 1) | band's m_h columns (E = 1) | σ_min / √(Δ² + m_h² columns) |
+|---|---|---|---|---|
+| 30 | 4.4·10⁻⁵ | 0.0653 | 0.143 | 2.78e-04 |
+| 33 | 2.8·10⁻⁵ | 0.0722 | 0.129 | 1.91e-04 |
+| 38 | 2.9·10⁻⁵ | 0.0391 | 0.0543 | 4.34e-04 |
+| 44 | 1.3·10⁻⁵ | 0.0313 | 0.0348 | 2.78e-04 |
+| 50 | 7.3·10⁻⁶ | 0.0287 | 0.0269 | 1.86e-04 |
+| 63.246 | 5.5·10⁻⁶ | 5.6·10⁻³ | 4.0·10⁻³ | 7.96e-04 |
+| 80 | 2.4·10⁻⁶ | 6.4·10⁻³ | 3.8·10⁻³ | 3.20e-04 |
+| 84.159 | 2.0·10⁻⁶ | 2.7·10⁻³ | 1.6·10⁻³ | 6.24e-04 |
+| 88.535 | 1.4·10⁻⁶ | 1.4·10⁻³ | 7.6·10⁻⁴ | 8.68e-04 |
+| 93.138 | 1.0·10⁻⁶ | 1.5·10⁻³ | 7.9·10⁻⁴ | 5.92e-04 |
+| 97.98 | 1.3·10⁻⁶ | 1.5·10⁻³ | 8.0·10⁻⁴ | 7.49e-04 |
+| 108.432 | 9.8·10⁻⁷ | 5.4·10⁻⁴ | 2.8·10⁻⁴ | 1.62e-03 |
+| 120 | 5.3·10⁻⁷ | 4.2·10⁻⁴ | 2.1·10⁻⁴ | 1.13e-03 |
+| 200 | 1.2·10⁻⁷ | 3.2·10⁻⁵ | 1.1·10⁻⁵ | 3.58e-03 |
+| 300 | 3.9·10⁻⁸ | 5.6·10⁻⁶ | 1.3·10⁻⁶ | 6.77e-03 |
+| 500 | 5.6·10⁻⁹ | 5.9·10⁻⁷ | 2.6·10⁻⁷ | 8.70e-03 |
+| 700 | 2.6·10⁻⁹ | 9.0·10⁻⁸ | 1.1·10⁻⁷ | 1.81e-02 |
+| 1000 | 1.3·10⁻⁹ | 1.5·10⁻⁸ | 3.3·10⁻⁸ | 3.57e-02 |
+
+The band's Δ column falls as n^−4.8 (4.2·10⁻⁴ at D 120 to 1.5·10⁻⁸ at D 1000), σ_min as n^−3: they do not fall together.
+The ratio of σ_min to the band's columns rises from 1.1·10⁻³ (D 120) to 1.8·10⁻² (D 700) and 3.6·10⁻² (D 1000), because
+the weak direction is mostly c₀, which the band reaches only through J's other rows. At x_l = 0.7 the band's columns
+follow E: 4.7·10⁻³ (D 120), 1.8·10⁻³ (200), 2.3·10⁻³ (300), 1.3·10⁻² (500), 0.12 (700).
+
+### 12.5 M = 5
+
+Newton from the M = 3 solution embedded at M = 5 (low harmonics kept, the rest zero) does not converge at D 120, 200 or
+300: max |F| goes from 1.3·10⁻² to 6·10⁻⁵ at D 120 and creeps (lam 1/64, 0.5% a step, 24 steps), and at D 300 it stalls
+at 2.1·10⁻⁸ after 13 steps (`m5a_D300_stalled.log`). Levenberg-Marquardt from the same start (μ 10⁻⁵, `m5f_120`,
+`m5f_200`, 14 steps) reaches max |F| 1.3·10⁻⁷ at D 120 and 2.0·10⁻⁸ at D 200. So **there is no converged M = 5 point**.
+The spectra at those points are in the CSV with kind `unconverged`; they are not solutions: J there differs from J at a
+solution by about max |F| over σ_min. There the scaled σ_min is 4.6·10⁻⁸ (D 120) and 2.1·10⁻⁸ (D 200), 6 small singular
+values (M + 1) each, against 6.0·10⁻⁶ and 6.5·10⁻⁶ at M 3; no trend in M can be read from them.
+
+### 12.6 What follows for a D-uniform estimate
+
+- **The data allow a D-uniform estimate of the form σ_min ≥ c E(x_l) n⁻³, with c = 0.72 at x_l = 0.7 (D 30 to 700) and c
+  = 0.69 at 1/√2 (D 30 to 1000)**, M = 3. These are the smallest values sampled, and σ_min oscillates in D (§12.8), so
+  the true minimum between samples may be lower. Nothing here proves one. Its loss would be polynomial, n³, and not
+  exponential. The constant is for a join at the anti-Stokes line: further out the ratio falls, to 0.57 at x_l = 0.8 and
+  0.23 at 0.85 (D 200) and to 0.36 at 0.8 (D 300).
+- **The place of the join must move with D.** At fixed x_l below the anti-Stokes line E = e^{0.02 n} grows, J becomes
+  band-dominated (D 700: 9 of 10 singular values above 10⁻² and the p + m share of σ_min's left vector 0.79) and hp's
+  σ_min stops being the selection. The join the data support is at E(x_l) = O(1), x_l = x* − d/n with E = e^{2√2 d}
+  (§2).
+- **The rescaling.** The p + m rows divided by E(x_l), which S₀ gives exactly (ln E = (n/2) ln((1 − x²)/x²)), reproduce
+  the E = 1 value to 1% at x_l = 0.7 for D 80 and D 700 (E up to e^{14}), and fail at E = e^{31} (6.5·10⁻¹⁵ at D 200,
+  x_l 0.65; the band also sits in the other rows there). So it levels σ_min where E ≲ e^{14}, and leaves n⁻³.
+- **What a proof would need is the n⁻³.** It is the size of the band's response at E = 1 (A₁'s dependence on the M
+  selecting unknowns), the analogue of the Stokes multiplier of the D = ∞ problem. This note measures it; it does not
+  derive it. The exponent belongs to M = 3 and hp's scaling (raw scaling: 3.25, 12.2).
+- **Open on the other axis.** §11.6 read σ_min at M 4 to 8 at the start, D 300: 1.1·10⁻⁷ to 8.8·10⁻¹¹ (x_l 0.7). A
+  D-uniform statement at fixed M does not give an M-uniform one, and M = 5 did not converge here (12.5).
+
+### 12.7 Checks, forecast, not done, notes that read differently, commands
+
+**Forecast** (`forecast.md`, written 06:41 UTC after a pilot of the band's size at the stored states, before any solve;
+D 30 to 80 are rows of the table below it, scored here):
+
+| | forecast | measured | |
+|---|---|---|---|
+| exponential reading, σ_min(D) at x_l 0.7 | 1.6·10⁻⁵ e^{−0.364 (D − 300)}: 3.9·10⁻³⁷ at D 500, capped 2·10⁻² for D ≤ 200 | 1.2·10⁻⁴ at D 500, 6·10⁻⁶ to 2·10⁻⁵ for D ≤ 200 | wrong by 33 decades at D 500 |
+| power reading (p = 2) | 5.8·10⁻⁶ at D 500, 1.0·10⁻⁴ at D 120 | 1.2·10⁻⁴, 6.0·10⁻⁶ | wrong by 21× and 17× |
+| band-tracking: E (n/298)^−0.53 | 2.8·10⁻⁷ (D 50), 4.0·10⁻⁷ (80), 7.1·10⁻⁷ (120), 2.7·10⁻⁶ (200), 6.7·10⁻⁴ (500) | 2.0·10⁻⁵, 1.1·10⁻⁵, 6.0·10⁻⁶, 6.5·10⁻⁶, 1.2·10⁻⁴ | right for D ≥ 200 (2.4×, 0.18×); wrong below, where σ_min stops falling (70×, 29×, 8×) |
+| Newton returns from both starts, D 80 to 500 | yes | yes at every D from 80 to 500, and at 50 and 63 | met |
+| left vector 0.99 or more in p + m | yes | 1.0000 to D 300, 0.9997 at 500, 0.79 at 700 | met to D 500 |
+| small singular values, M + 1 = 4, every D | 4 | 4 at every D 30 to 700 | met |
+| x_l scan, D 200 | σ_min follows E; rises at 0.5, falls at 0.85 | falls with E (slope 1.01); at 0.5 it saturates at 1.1·10⁻² | half |
+| time of a point at D 300, D 500 | 5 min, 15 min | 18 min, 40 min | wrong: J costs 36 s a Newton step at D 300 |
+
+**Mutations** (each must fail; `python3 join2_band.py --selftest --start=STATE300 --mutate=NAME`, exit 1): `rowscale`
+(hp's row scale of p doubled: check 3), `bandcut` (the band summed from beyond the series: check 1), `nullcount` (counts
+the large instead of the small: check 4), `left` (p − m in place of p + m: check 5), `urows` (E not divided out: check
+6), `sign` (the fit's sign: check 7), `phase` (the sign of κ in §12.8's phase: check 8), `drift` (the sign of b there:
+check 9). The unmutated run exits 0. The selftest's checks 1 to 3 run on the join itself (M 3, D 60); 4 to 9 on planted
+data through the same functions (`count_small`, `left_share`, `urows_T`, `fit_laws`, `osc_fit`, `drift_fit`,
+`least_of_period`).
+
+**Not done.** M = 5 and above (converged); D above 1000 (the cost of J grows as ks², 36 s at D 300, 100 s at D 1000);
+perturbed starts at D 700 and 1000; D 300 at M = 5 with Levenberg-Marquardt; a derivation of E n⁻³.
+
+**Notes that read differently.** (1) §11.6 says Newton does not get from the stored state's low harmonics to a band
+solution at D 1000 or M 5: at D 1000 and M 3 it does by continuation in D (500 → 1000, 7 steps); at M 5 it still does
+not. (2) §11.6's σ_min at D 300, M 3 is reproduced to every digit (1.61507602·10⁻⁵). (3) §11.6's σ_min at
+M 4 to 8 are read at a start and remain unchecked at a solution.
+
+**Commands** (from `solver/factored_s/`; STATE300 is `release_ls_h31_D300.0000.npz`; raw output in `I1128-band-sprite/`
+of the raw-data repository; D in the file names is `%g`):
+
+```
+python3 join2_band.py --selftest --start=STATE300                 # 9 checks, exit 0; --mutate=rowscale|bandcut|nullcount|left|urows|sign|phase|drift exit 1
+python3 join2_band.py pilot --Ds=250,300,519 --out=pilot_band.json      # the forecast's band sizes, no solve
+python3 join2_band.py sweep --M=3 --Ds=300,200,120,80,50,30 --out=PREFIX      # continuation down from STATE300 (default start)
+python3 join2_band.py sweep --M=3 --from=PREFIX_D500_M3_xl0.7.json --Ds=1000 --pert= --out=PREFIX2   # a point without the perturbed starts
+python3 join2_band.py xscan --xls=0.7071067811865475244,0.7 PREFIX_D200_M3_xl0.7.json --out=X.json    # J at a solution, x_l moved
+python3 join2_band.py table PREFIX*.json X.json --csv=join2_band.csv
+python3 join2_band.py fit --csv=join2_band.csv                   # the exponential and power fits and their spread
+python3 join2_band.py table PREFIX*.json --csv=join2_band_fine.csv   # the periods of 12.8, sweeps at --xl=0.7071067811865475244
+python3 join2_band.py osc --csv=join2_band_fine.csv --with=join2_band.csv   # their table and the fit of the phase
+```
+
+### 12.8 σ_min oscillates in D
+
+The 18 D of §12.2 scatter by up to 47% between neighbors (σ_min n³ = 0.76 at D 93.1 and 1.12 at 98.0, x_l = 1/√2). An
+oscillation that came close to 0 between them would leave no lower bound, so single periods were sampled at x_l = 1/√2,
+M = 3 (`join2_band_fine.csv`, 64 converged solves, max |F| ≤ 10⁻⁷⁰; with the points of §12.2 at the same x_l):
+
+| D | points | σ_min n³, sampled | least of the fitted period | σ_min σ₂ n⁶ |
+|---|---|---|---|---|
+| 50 to 56 | 13 | 0.781 to 1.298 | 0.783 | 4.22 to 4.48 |
+| 80 to 108 | 40 | 0.762 to 1.212 | 0.764 | 3.67 to 3.82 |
+| 200 to 204 | 11 | 0.795 to 1.175 | 0.797 | 3.57 to 3.87 |
+| 300 to 301.6 | 5 | 0.755 to 1.175 | 0.751 | 3.32 to 3.88 |
+| 500 to 501.6 | 5 | 0.692 to 1.107 | 0.692 | 3.45 to 5.34 |
+
+The fitted period is a + two harmonics, five parameters, so at D 300 and 500 it passes through the points and has no
+error estimate.
+
+- **It is an oscillation that stays away from 0, not a crossing.** The period in D is close to 2. To D 204, σ₂ swings
+  the opposite way and the product of the two is constant to 9%. At D 500 it is not (3.45 to 5.34).
+- **A slow fall of the minimum is not excluded.** The least of a period goes 0.783, 0.764, 0.797, 0.751, 0.692. Over all
+  82 points at this x_l, D 30 to 1000, the fit σ_min ∝ n^(−3+b) with the oscillation gives b = −0.028. That is a loss of
+  n^3.03, still a power. D 500 is one period, with 5 points.
+- **The phase is πn − κ ln n.** Least squares with two harmonics of that phase leaves 0.25% (D 50 to 56, κ = 6.50) and
+  0.45% (D 80 to 108, κ = 5.90) of scatter in σ_min n³, against 3.0% and 5.9% with κ = 0 and 18% and 16% without the
+  oscillation. κ is a fit and is not derived.
+- **What it means for the fits of §12.2.** Their windows sample the oscillation at irregular phases, so part of the
+  spread 2.83 to 3.22 of the power is this oscillation. It also means that integer D alone cannot show it: at integer n
+  the phase advances by nearly π a step.
+
+`python3 join2_band.py osc --csv=join2_band_fine.csv --with=join2_band.csv` prints the table and the fits;
+`--selftest --mutate=phase` (the sign of κ) and `--mutate=drift` (the sign of b) exit 1.
