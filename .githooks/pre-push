@@ -9,6 +9,8 @@ done
 [ -n "$sha" ] || exit 0
 
 root=$(git rev-parse --show-toplevel)
+# a GIT_DIR inherited from git push points the checks' git calls at this worktree instead of $dir
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
 pick() {
   for c in "$@"; do
     [ -n "$c" ] && "$c" -c 'import sys, mpmath; sys.exit(sys.version_info < (3, 12))' > /dev/null 2>&1 && { echo "$c"; return 0; }
