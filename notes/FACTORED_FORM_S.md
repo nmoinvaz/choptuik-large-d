@@ -869,7 +869,7 @@ Let c = Σc_k t^k, G the series of G. Order k of the horizon recurrence (`horizo
   Below that the diagonal changes sign: it vanishes at k_i = β_i/α_i = 29.495, 24.543, 25.511, none within 0.45 of an
   integer, and the arb inverse of L_k exists for every k ≤ ks, with σ_min(L_k) ≥ 1/‖L_k⁻¹‖_F ≥ 0.0595 at its smallest (k
   = 27, where the diagonal's sign has just changed): k = 24, 25, 26, 27, 28, 29, 30 give 1.37, 0.865, 0.379, 0.0595,
-  0.482, 0.933, 1.42 (`divisors_D50.log`).
+  0.482, 0.933, 1.42 (`I89-sprite/divisors_D50.log`).
 
 The centre recurrence divides by −(k − 1)(k − 1 + n) ≠ 0 for k ≥ 2, by the constant matrix ωD_e − (n − 1) (the same
 real-part bound), by k, and by c₀ > 0.
@@ -935,7 +935,7 @@ tangents) to the equations above, at every order up to K0. (2) The contraction f
 which it is for K0 ≥ about 300 (horizon) and K0 ≥ about 500 (centre): at K0 = 60 the factors are 25 (horizon) and 6.3
 (centre) and fall as 1/K0.
 
-The numbers (`join2_krawczyk.csv`'s run, `final_check.log`, `final_cert_r200.log`):
+The numbers (`join2_krawczyk.csv`'s run, `I89-sprite/final_check.log` and `final_cert_r200.log`):
 
 | | horizon (ks 320, weight t_l = 0.51) | centre (K 620, weight x_l = 0.7) |
 |---|---|---|
