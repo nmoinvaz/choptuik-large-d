@@ -320,9 +320,25 @@ predict them.
 | 30 | 3.00791 | 3.00697 | 4.6×10⁻⁹ | 4.4×10⁻⁸ | 1.68 |
 | 40 | 3.00822 | 3.00697 | 4.6×10⁻⁹ | 1.1×10⁻⁷ | 0.56 |
 
-At every row the miss is at most 0.42, 0.84, 1.17 and 0.51 times the spread over cells (m = 10 to 40). So the spread is
-a fair envelope of the miss, to within 20%, over the 1.3×10⁻³ that the retrodiction reaches; the predictions reach
-1.5×10⁻³ below the lowest row.
+At every row the miss is at most 0.42, 0.84, 1.17 and 0.51 times the spread over cells (m = 10 to 40). The
+predictions reach 1.5×10⁻³ below the lowest row.
+
+**The predictions scored** (`formula_cut_lowD_score.py`, `formula_cut_lowD_score.csv`). The walk of #1302 solved six of
+the predicted D after its last row used here (W126) and without the fit seeing them. The fit misses each by more than
+the spread it quoted, and by a factor that grows with the distance:
+
+| k | D | fit − walk | miss / quoted spread | walk's M′ error estimate | walk's own starting guess − walk |
+|---|---|---|---|---|---|
+| 0 | 3.0069375 | 9.3×10⁻¹¹ | 1.07 | 6.3×10⁻¹¹ | −5.6×10⁻¹⁰ |
+| 1 | 3.006875 | 2.2×10⁻¹⁰ | 1.37 | 6.8×10⁻¹¹ | −2.5×10⁻⁹ |
+| 2 | 3.0068125 | 4.0×10⁻¹⁰ | 1.57 | 7.3×10⁻¹¹ | −2.9×10⁻⁹ |
+| 3 | 3.00675 | 6.7×10⁻¹⁰ | 1.70 | 7.9×10⁻¹¹ | −3.2×10⁻⁹ |
+| 4 | 3.0066875 | 1.0×10⁻⁹ | 1.81 | 8.6×10⁻¹¹ | −3.7×10⁻⁹ |
+| 5 | 3.006625 | 1.5×10⁻⁹ | 1.90 | 9.3×10⁻¹¹ | −4.1×10⁻⁹ |
+
+So the spread over cells is not an envelope of the miss, which the retrodiction had suggested: every cell shares the
+form, and from k = 1 on all of them lie above the walk. The fit is still closer than the walk's own starting guess at
+every point, by a factor 2.7 to 11, and form P misses by 3×10⁻⁴.
 
 **What it is not.** A fit, with the choices above. The rows do not fix the cut end or K: 16 cells at eight cut ends hold
 every row and the held-out sets. The 1.45 σ residual of one row and the flat W mean the scan cannot rank them. The rows
@@ -335,6 +351,7 @@ cd hp && python3 formula_cut_lowD.py reader                   # about 1 minute
 cd hp && python3 formula_cut_lowD.py final                    # scan, selected fit, predictions, retrodiction; about 6 minutes
 cd hp && python3 formula_cut_lowD.py plants                   # about 2 minutes
 cd hp && python3 formula_cut_lowD.py exponent                 # about 1 minute
+cd hp && python3 formula_cut_lowD_score.py --walk=../../choptuik-large-d-raw/I1206-sprite/score/points.csv    # --mutate=shift: exit 1
 cd hp && python3 plot_formula_cut_lowD.py                     # data/formula_cut_lowD.svg
 cd hp && python3 formula_cut_lowD.py step0 --mutate=coef      # exit 1: P's c₀ moved by 1e-30
 cd hp && python3 formula_cut_lowD.py scan --mutate=row20      # exit 1: one held-out row moved by 20 σ
@@ -344,7 +361,7 @@ The commands read `I1206-dh610/step1/tilted_points_a7.csv` of that clone (`--raw
 amendments and the logs are in its folder `I1206-sprite/`. A timing run printed three cells' held-out z before the rules
 were committed (Amendment 1); nothing was changed after it. The cut ends −12 … −8, the exponent ranges, the retrodiction
 and the plants' bar for rule (e) were added after the first scan, plant and exponent runs (Amendments 2 to 5).
-`formula_cut_score.py --verify` fails at this commit (178 rows rebuilt, 167 stored): the tilted table gained 11 rows
+`formula_cut_score.py --verify` fails at 972dbf4b (178 rows rebuilt, 167 stored): the tilted table gained 11 rows
 after the CSV was made.
 
 ### The earlier 29-term fit on the cut [−7, 3]
