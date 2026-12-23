@@ -719,16 +719,22 @@ def log(msg):
         LOG.flush()
 
 
-def load_point(path, D):
-    """(z at this D, its own D) from a projected record or a grid join's (samples -> coefficients, scaled variables kept)"""
+def load_point(path, M=None):
+    """(scaled z, its D, M) from a projected record or a grid join's (samples -> coefficients); a record with fewer
+    harmonics than M is padded with zeros"""
     d = json.load(open(path))
     z = np.array([mpfr(x) for x in d["z"]], dtype=object)
-    M = int(d["M"])
+    m = int(d["M"])
     if not d.get("projected"):
-        sp = Spaces(M)
-        z = np.concatenate([coeffs(z[:M], sp.o)[0], coeffs(z[M:2 * M], sp.e)[0], coeffs(z[2 * M:3 * M], sp.o)[0], z[-1:]])
-    n0 = mpfr(float(d["D"])) - 2
-    return to_scaled(z, n0, M + 1, M + 2), float(d["D"]), M
+        sp = Spaces(m)
+        z = np.concatenate([coeffs(z[:m], sp.o)[0], coeffs(z[m:2 * m], sp.e)[0], coeffs(z[2 * m:3 * m], sp.o)[0], z[-1:]])
+    M = m if M is None else M
+    blocks, i = [], 0
+    for was, now in ((m + 1, M + 1), (m + 2, M + 2), (m + 1, M + 1)):
+        blocks += [z[i:i + was], zeros(now - was)]
+        i += was
+    z = np.concatenate(blocks + [z[-1:]])
+    return to_scaled(z, mpfr(float(d["D"])) - 2, M + 1, M + 2), float(d["D"]), M
 
 
 def newton(Jn, z, tol, it_max=30):
@@ -828,7 +834,7 @@ def solve_one(D, M, y0, Dl0, out, o, route):
 def solve(o):
     global LOG
     jm.setprec(int(o.get("bits", 420)))
-    y, D0, M = load_point(o["from"], None)
+    y, D0, M = load_point(o["from"], int(o["M"]) if "M" in o else None)
     D = float(o.get("D", D0))
     LOG = open(o["out"] + ".log", "a")
     r, _, _ = solve_one(D, M, y, y[-1], o["out"], o, "walk" if o.get("walk") else "newton from " + os.path.basename(o["from"]))
@@ -842,7 +848,7 @@ def ladder(o):
     pts = []
     for key in ("from2", "from"):
         if key in o:
-            y, D0, M = load_point(o[key], None)
+            y, D0, M = load_point(o[key], int(o["M"]) if "M" in o else None)
             pts.append((1 / (mpfr(D0) - 2), y))
     for D in [float(x) for x in o["Ds"].split(",")]:
         x = 1 / (mpfr(D) - 2)
