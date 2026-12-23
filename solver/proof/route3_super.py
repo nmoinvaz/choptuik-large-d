@@ -32,6 +32,7 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
                        linear response (the tails scaled by 1e-6).  --mutate=lz_qlow (q = 0.009), lz_wexp0 (p = 0), lz_dropslot (the tail left out of all three slots: the
                        direct factor, the lapse, S-hat's base; gates 2 and 2b fail), lz_dropE, lz_dropB and lz_dropS (one slot each, which the slack of gate 2 of
                        about 8 absorbs) are the controls.
+    --rho L0 NU...     log10 |T^nu_L0 / T^1_L0| = log10 (1 / |rho_L0|), the unit change of 10.16.4 (float64).
 Exit 0 when the mode passes, 1 when a gate fails.
 """
 import math
@@ -536,8 +537,8 @@ def lemmaz(N0, Qs, P, infl, rho_s, nu0_s, nu1, directs):
         prev = rm
     print(f"gate 1: (B1 + B2)/D < 1 at every checked nu and nonincreasing in nu: {'ok' if ok else 'FAILS'}")
     # (2b) with the no-tail part B0 too: nothing is assumed about the counting, and the range starts lower.  S_w <= Sinf + tiny(nu), both falling with nu.
-    print(f"| nu | max_l B0/D (no tail factor) | max_l (B0 + B1 + B2)/D, S_w <= 4/(rho^2-1) + nu^3 rho^(-nu/2)/(2 101^2) (at l) |")
-    print("|---|---|---|")
+    print("| nu | max_l B0/D (no tail factor) | max_l B1/D | max_l B2/D | max_l (B0 + B1 + B2)/D (at l), S_w <= 4/(rho^2-1) + nu^3 rho^(-nu/2)/(2 101^2) |")
+    print("|---|---|---|---|---|")
     prev = None
     for nu in sorted({201, 301, 401, 501, 1001, 5101, 4 * nu1 + 1, 10 * nu1 + 1, 10 ** 5 + 1, 10 ** 8 + 1}):
         Wn = W if P > 1 else arb(nu) / 2
@@ -546,7 +547,9 @@ def lemmaz(N0, Qs, P, infl, rho_s, nu0_s, nu1, directs):
         r0 = max((B0[l] / D[l]).upper() for l in range(M.L0))
         rat = [((B0[l] + B1[l] + B2[l]) / D[l]).upper() for l in range(M.L0)]
         lmax = max(range(M.L0), key=lambda l: float(rat[l].mid().str(8, radius=False)))
-        print(f"| {nu} | {r0.str(4, radius=False)} | {rat[lmax].str(4, radius=False)} ({lmax}) |")
+        r1 = max((B1[l] / D[l]).upper() for l in range(M.L0))
+        r2 = max((B2[l] / D[l]).upper() for l in range(M.L0))
+        print(f"| {nu} | {r0.str(4, radius=False)} | {r1.str(4, radius=False)} | {r2.str(4, radius=False)} | {rat[lmax].str(4, radius=False)} ({lmax}) |")
         if nu >= nu1:
             good = bool(rat[lmax] < 1) and (prev is None or bool(rat[lmax] <= prev * (1 + arb(10) ** -9)))
             ok &= good
@@ -599,8 +602,23 @@ def lemmaz(N0, Qs, P, infl, rho_s, nu0_s, nu1, directs):
     return ok
 
 
+def rho_size(L0, nus):
+    """log10 of 1/|rho_L0| = |T^nu_L0 / T^1_L0| (the unit change from theta = R/(K rho) to u = x/T^1 in 10.16.4), float64 sums of logs"""
+    print("| L0 | nu | log10 \\|T^nu_L0 / T^1_L0\\| |")
+    print("|---|---|---|")
+
+    def lg(nu):
+        w2 = (nu * W / 2) ** 2
+        return sum(0.5 * math.log10(((i + .5) ** 2 + w2) * ((i + 1) ** 2 + w2)) - math.log10(i + 1) for i in range(L0))
+    for nu in nus:
+        print(f"| {L0} | {nu} | {lg(nu) - lg(1):.1f} |")
+    return True
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--mutate=")]
+    if args[:1] == ["--rho"]:
+        return rho_size(int(args[1]), [int(a) for a in args[2:]])
     if args[:1] == ["--lemmaz"]:
         return lemmaz(int(args[1]), args[2], args[3], float(args[4]), args[5], args[6], int(args[7]), [int(a) for a in args[8:]])
     if args[:1] == ["--linshare"]:
