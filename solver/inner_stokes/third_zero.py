@@ -366,7 +366,8 @@ def verdict(argv):
     """#1027's rule on an M = 7 zero solved at two radii (--zero, --zero2: m7_zero_mp.py's records), against the M = 3
     and M = 5 zeros --m3=A,w and --m5=A,w. The radii are compared at point plus full step. Exit 0 confirmed, 1 not
     confirmed, 3 undecided. A record whose zero has an inner Newton step above 1e-20 exits 4: its harmonics are not
-    tuned, so its full step can be falsely small."""
+    tuned, so its full step can be falsely small. --csv=FILE with --name=Z writes the zero's two rows there
+    (data/third_zero_zeros.csv)."""
     import json
     from decimal import Decimal
     o = W.opts_of(argv)
@@ -416,6 +417,17 @@ def verdict(argv):
     else:
         v = "CONFIRMED" if ratio <= 0.2 else "UNDECIDED"
     print(v)
+    if "csv" in o and not mut:
+        head = ("zero,xi1,A,w_over_winf,A_plus_step,w_plus_step,full_step,F5_over_F3,F7_over_F5,shift_M3_M5,shift_M5_M7,"
+                "delta_star,verdict")
+        rows = []
+        if os.path.exists(o["csv"]):
+            with open(o["csv"]) as fh:
+                rows = [r for r in fh.read().splitlines()[1:] if r.split(",")[0] != o["name"]]
+        rows += [f"{o['name']},{rho},{a:.10f},{b:.10f},{e[0]:.14f},{e[1]:.14f},{st:.2e},{r53:.5f},{ratio:.5f},"
+                 f"{s35:.5f},{s57:.5f},{delta[1]:.6f},{v}" for (a, b, rho), e, st in zip(z, ends, step)]
+        with open(o["csv"], "w") as fh:
+            fh.write("\n".join([head] + sorted(rows)) + "\n")
     return {"CONFIRMED": 0, "NOT CONFIRMED": 1, "UNDECIDED": 3}[v]
 
 
