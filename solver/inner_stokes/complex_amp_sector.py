@@ -54,6 +54,13 @@ def R1S(x):
     return round(R1SCALE * C.r1_of(x), 6)
 
 
+def du_of(q):
+    """the record's du/dx (the Hermite predictor needs it at two points); `--mutate=tangent`: none, as the runs of 7.12 had (the tangent of the last point only)"""
+    if "tangent" in MUT or "du" not in q:
+        return None
+    return np.array([complex(*q["du"][0]), complex(*q["du"][1])])
+
+
 def c2(z):
     return [float(z.real), float(z.imag)]
 
@@ -251,7 +258,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
         log(f"seeded from {seed}: {len(sr)} records, last x {complex(*sr[-1]['x']):.4f}")
     recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
     last = recs[-1]
-    hist = [(complex(*q["x"]), np.array([complex(*q["u"][0]), complex(*q["u"][1])]), None) for q in recs[-6:]]
+    hist = [(complex(*q["x"]), np.array([complex(*q["u"][0]), complex(*q["u"][1])]), du_of(q)) for q in recs[-6:]]
     x1 = hist[-1][0]
     cn = Contours(tuple(last["contour"]) if "contour" in last else (1.0, 0.0, 1.0, 0.0))
     phi0 = 2 * np.pi * j / K
@@ -505,7 +512,7 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1, mirror=0, w
             junc.append((j, j + 1, None, None, None, "by construction (one sector was started from the other's end; not a check)"))
             continue
         a = [p for p in pts[j] if p["stage"].startswith("arc")]
-        b = [p for p in pts[j + 1] if p["stage"] == "ray"]
+        b = [p for p in pts[j + 1] if p["stage"] == "ray"] or [p for p in pts[j + 1] if p["stage"].startswith("arc")][:1]   # a backward sector has no ray: its arc end at its start angle
         if not a or not b:
             junc.append((j, j + 1, None, None, None, "missing"))
             ok = False
@@ -724,7 +731,9 @@ def stall(fn, arg, Rr, rev, out_csv=None, log=print):
     (S_1 at the iterate and at the iterate plus its Newton step, against the fit spread). Prints which of the three is the cause"""
     SG.ProbC.JE = SG.make_jac_eval()
     recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
-    hist = [(complex(*q["x"]), np.array([complex(*q["u"][0]), complex(*q["u"][1])]), np.array([complex(*q["du"][0]), complex(*q["du"][1])])) for q in recs[-6:]]
+    hist = [(complex(*q["x"]), np.array([complex(*q["u"][0]), complex(*q["u"][1])]), du_of(q)) for q in recs[-6:]]
+    if "tangent" in MUT:                                       # the predictor of 7.12: the tangent at the last point only
+        hist[-1] = (hist[-1][0], hist[-1][1], np.array([complex(*recs[-1]["du"][0]), complex(*recs[-1]["du"][1])]))
     cn = Contours(tuple(recs[-1]["contour"]) if "contour" in recs[-1] else (1.0, 0.0, 1.0, 0.0))
     x = Rr * np.exp(1j * arg)
     r1 = R1S(x)
@@ -774,3 +783,47 @@ def stall(fn, arg, Rr, rev, out_csv=None, log=print):
 if __name__ == "__main__" and pos[0] == "stall":
     ok_, row_ = stall(pos[1], float(pos[2]), float(opt.get("R", 12.0)), "rev" in opt, out_csv=opt.get("csv"))
     sys.exit(0 if ok_ else 1)
+
+
+# ---------------- one stretch of the circle reached from both sides
+def meet(fa, fb, bar_F=1e-6, bar_S=1e-2, out_csv=None, tag=""):
+    """the records of two runs on |x| = R at the same points (|x - x'| under 1e-7 R): F_+-3 (bar 1e-6) and S_1 (bar 1e-2 or the larger fit spread).
+    Prints the worst over the common points and the one nearest each end; exit 0 when every common point agrees and there is at least one.
+    --mutate=swap exchanges F_3 and F_-3 of the first file's records (exit 1)"""
+    def load(fn):
+        return [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
+    A, B = load(fa), load(fb)
+    rows = []
+    for qa in A:
+        xa = complex(*qa["x"])
+        qb = min(B, key=lambda q: abs(complex(*q["x"]) - xa))
+        if abs(complex(*qb["x"]) - xa) > 1e-7 * abs(xa):
+            continue
+        ua = np.array([complex(*qa["u"][0]), complex(*qa["u"][1])])
+        if "swap" in MUT:
+            ua = ua[::-1]
+        ub = np.array([complex(*qb["u"][0]), complex(*qb["u"][1])])
+        dF = float(np.max(np.abs(ua - ub) / np.abs(ub)))
+        Sa, Sb = complex(*qa["S"]), complex(*qb["S"])
+        dS = abs(Sa - Sb) / abs(Sb)
+        sp = max(qa["spread"] / abs(Sa), qb["spread"] / abs(Sb))
+        rows.append((float(np.angle(xa)), dF, dS, sp, dF < bar_F and dS < max(bar_S, sp), qa.get("contour"), qb.get("contour")))
+    rows.sort()
+    for r in rows:
+        print(f"{tag} arg {r[0]:+.4f}: F_+-3 differ by {r[1]:.1e}, S_1 by {r[2]:.1e} (fit spread {r[3]:.1e}): {'ok' if r[4] else 'FAIL'}; contours {r[5]} | {r[6]}")
+    if not rows:
+        print(f"{tag}: no common point")
+        return False
+    print(f"{tag}: {len(rows)} common points, worst F_+-3 {max(r[1] for r in rows):.1e}, worst S_1 {max(r[2] for r in rows):.1e}")
+    if out_csv:
+        new = not os.path.exists(out_csv)
+        with open(out_csv, "a") as fo:
+            if new:
+                fo.write("tag,arg_x,dF3,dS1,fit_spread_over_S1,ok\n")
+            for r in rows:
+                fo.write(f"{tag},{r[0]},{r[1]},{r[2]},{r[3]},{r[4]}\n")
+    return all(r[4] for r in rows)
+
+
+if __name__ == "__main__" and pos[0] == "meet":
+    sys.exit(0 if meet(pos[1], pos[2], out_csv=opt.get("csv"), tag=opt.get("tag", "")) else 1)
