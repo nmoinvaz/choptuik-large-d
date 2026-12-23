@@ -35,16 +35,15 @@
         the linear model covers. Exit 0 if more than 0.9 of |F| lies in the M + 1 smallest directions and the model
         holds to less than 0.1 of the step, else 1 (the control: a converged M = 3 point with --pert=1e-6 must exit 1).
     python3 join2_m5.py csv --csv=join2_m5.csv FILE.json ...
-        one row per record written by the commands above or by join2_band.py; sigma_n3_over_E is sigma_min n^3/E with
-        n = D - 2 and E = ((1 - x_l^2)/x_l^2)^(n/2)
-    python3 join2_m5.py valley --csv=join2_m5_valley.csv LOG ...
-        one row per step of the couple --border logs given: Delta against mu, the least residual found there
+        one row per record written by the commands above or by join2_band.py. n = D - 2 and
+        E = ((1 - x_l^2)/x_l^2)^(n/2): sigma_n3_over_E is sigma_min n^3/E; p_local is the p of sigma_min/E ~ n^-p
+        between a converged M = 5 row and the one below it in D; Delta_minus_zero_1n is Delta less 2 pi/omega* +
+        Delta_1/n of the D = infinity zero at that M.
 """
 import csv
 import json
 import math
 import os
-import re
 import sys
 import time
 
@@ -637,43 +636,37 @@ def weak(o):
     return 0 if blocked else 1
 
 
+# the D = infinity zero and 1/n slope of Delta at M (notes/FIRST_ORDER.md section 9)
+ZERO = {3: (3.88177304249, 9.88625104871), 5: (3.81918674582, 10.4023895719)}
+
+
 def table(o, files):
     cols = ["file", "route", "D", "M", "ks", "K", "converged", "max_F", "Delta", "tail_horizon", "tail_centre", "e",
-            "sigma_min", "sigma_n3_over_E", "perturbed_1e-6_returned"]
+            "sigma_min", "sigma_n3_over_E", "p_local", "Delta_minus_zero_1n", "perturbed_1e-6_returned"]
+    rows, law = [], []
+    for path in files:
+        r = json.load(open(path))
+        F = r.get("F", r["newton"][-1]["F_new"] if r.get("newton") else "")
+        tl = r.get("tails") or [r.get("tail", ""), r.get("tailc", "")]
+        M, n, conv = r["M"], r["D"] - 2, bool(r["converged"])
+        sv = r.get("sigma_min") or r.get("sigma", {}).get("hp", [""])[-1]
+        x2 = float(r.get("xl", "0.7")) ** 2
+        E = math.exp(n / 2 * math.log((1 - x2) / x2))    # the band's size at the join point
+        off = "%.6e" % (float(r["Delta_M"]) - 2 * math.pi / ZERO[M][0] - ZERO[M][1] / n) if conv and M in ZERO else ""
+        row = [os.path.basename(path), r.get("route", "join2_band"), r["D"], M, r["ks"], r["K"], int(conv),
+               "%.3e" % F if F != "" else "", r["Delta_M"][:30], *("%.1e" % t if t != "" else "" for t in tl),
+               r.get("e", "")[:14], sv, "%.6e" % (float(sv) * n ** 3 / E) if sv and conv else "", "", off,
+               r.get("perturbed", {}).get("1e-6", {}).get("returned", "")]
+        rows.append(row)
+        if M == 5 and conv and sv:
+            law.append((n, float(sv) / E, row))
+    law.sort(key=lambda t: t[0])
+    for (n0, q0, _), (n1, q1, row) in zip(law, law[1:]):
+        row[cols.index("p_local")] = "%.3f" % (-math.log(q1 / q0) / math.log(n1 / n0))
     with open(o["csv"], "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(cols)
-        for p in files:
-            r = json.load(open(p))
-            F = r.get("F", r["newton"][-1]["F_new"] if r.get("newton") else "")
-            tl = r.get("tails") or [r.get("tail", ""), r.get("tailc", "")]
-            sv = r.get("sigma_min") or r.get("sigma", {}).get("hp", [""])[-1]
-            n = r["D"] - 2
-            x2 = float(r.get("xl", "0.7")) ** 2
-            E = math.exp(n / 2 * math.log((1 - x2) / x2))    # the band's size at the join point
-            w.writerow([os.path.basename(p), r.get("route", "join2_band"), r["D"], r["M"], r["ks"], r["K"],
-                        int(bool(r["converged"])), "%.3e" % F if F != "" else "", r["Delta_M"][:30],
-                        *("%.1e" % t if t != "" else "" for t in tl), r.get("e", "")[:14],
-                        sv, "%.6e" % (float(sv) * n ** 3 / E) if sv and r["converged"] else "",
-                        r.get("perturbed", {}).get("1e-6", {}).get("returned", "")])
-    return 0
-
-
-def valley(o, files):
-    """the bordered curves of couple --border logs: |mu| = e - 1 is the scaled residual's 2-norm at each point"""
-    head = re.compile(r"^couple D (\S+) M \d+ -> (\d+) ")
-    step = re.compile(r"^step (\d+): e - 1 = (\S+) .* Delta (\S+) \|a_hi\| \S+ tail (\S+) ")
-    with open(o["csv"], "w", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(["run", "D", "M", "step", "Delta", "mu", "tail"])
-        for p in files:
-            lines = open(p).read().splitlines()
-            D, M = head.match(lines[0]).groups()
-            for line in lines:
-                m = step.match(line)
-                if m:
-                    k, mu, delta, tl = m.groups()
-                    w.writerow([os.path.basename(p)[:-4], D, M, k, delta, mu, tl])
+        w.writerows(rows)
     return 0
 
 
@@ -685,8 +678,6 @@ def main():
     jm.setprec(int(o.get("bits", 420)))
     if pos[0] == "csv":
         sys.exit(table(o, pos[1:]))
-    if pos[0] == "valley":
-        sys.exit(valley(o, pos[1:]))
     sys.exit({"couple": couple, "solve": solve, "ladder": ladder, "hold": hold, "tail": tail, "weak": weak}[pos[0]](o))
 
 
