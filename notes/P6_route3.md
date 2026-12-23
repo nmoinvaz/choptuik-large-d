@@ -3163,8 +3163,10 @@ same with 120), `--fm_check 41 60 crude351.pkl`,
 `--family exf99_2910.pkl 99 9/10 35/1000 13/10 1.81 553 1.1 10` (25 min),
 `--second_eval exf99_2910.pkl 553,609,737 1.81 9/10 35/1000 13/10 99`, `--planted_pair exf99_120.pkl 1001 101 899`.
 **Not covered:** the closed bound in l (and so every ν > 1435), a lower bound on |f_ν|, θ_ν → θ_∞, the model of 10.10.4.
-**Discrepancy:** 10.18 gives B1/D = 0.93 at ν = 501, l < 100; here it is 0.31 (a pure exponential shape and the
-Crude-level table; not chased). The table's x₉₉ grows with L0 (1.92768, 1.94761, 1.96806 ×10⁻¹⁰⁰ at 120, 700, 2910).
+**Against 10.18:** its B1/D = 0.93 at ν = 501, l < 100 and the 0.32 found here (`--lz_level exf99_120.pkl 501 0.2 9/10
+35/1000 6/5 99 --mutate=lzl_plain`) are both right. 10.18 takes the exact table's shape below l = 25, which falls much
+faster than the exponential, so its margin is thin where the two join: 0.9312 at l = 25 (`--lemmaz_big 100 9/10
+501 35/1000`). The table's x₉₉ grows with L0 (1.92768, 1.94761, 1.96806 ×10⁻¹⁰⁰ at 120, 700, 2910).
 
 ## 11. The head j < 2ν (#1015)
 
