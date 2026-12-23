@@ -1,0 +1,6 @@
+[
+ {"D": "55", "Delta": "1.795257998886", "F": "7.6e-24", "M": 32, "growing": 3, "real_rates": "1.951264497029", "complex_rates": "2.236848547 +- 0.763691364i", "lam_g": "0.815818435216", "source": "I1326-mac/lowstates/formA/formA_D55.0000.npz; second_low.py count and locate, kf 11/13/15; octo-double circle agrees"},
+ {"D": "65", "Delta": "1.749886152977", "F": "1.0e-22", "M": 32, "growing": 3, "real_rates": "1.964641632798", "complex_rates": "2.230998112 +- 0.824081486i", "lam_g": "0.837891023424", "source": "I1326-mac/lowstates/formA/formA_D65.0000.npz; second_low.py count and locate, kf 11/13/15; octo-double circle 2.230998170 +- 0.824081540i"},
+ {"D": "50", "Delta": "1.824698560636", "F": "1.5e-21", "M": 32, "growing": "", "real_rates": "1.941077758", "complex_rates": "2.241146918 +- 0.725034936i", "lam_g": "0.8023040125", "source": "release_ls_h13_D50 converted by second_low.py convert; circles only, no count, dd not checked against octo"},
+ {"D": "80", "Delta": "1.702946213062", "F": "2.1e-20", "M": 32, "growing": "", "real_rates": "1.975592782591", "complex_rates": "2.2256 +- 0.8877i (estimate 6e-4)", "lam_g": "0.8626734135", "source": "release_ls_h13_D80 converted; dd count invalid: a real zero at 1.42615 of the dd scan is not there in octo-double (sign - at 1.40 and 1.45)"}
+]
