@@ -21,7 +21,7 @@ n0_held.py (sampled sector, the eps-parts dropped, as there).
     python3 j1_h2_M3.py path   [--M=3] [--targets=0.0045,0.006,0.0072,0.00855] [--z0=0.002] [--kappa=0.3] [--c=0.03] [--json=f]
     python3 j1_h2_M3.py check  [--M=1]   the M = 1 controls: the constants of j1_h2_M1.json, int g = 0.3428, x >= actual Z1
     python3 j1_h2_M3.py check --mut=NAME   NAME in loopsign (the Phi <- P entries x 0), fastsign (the fast term's sign),
-                                              nokernel (|K| = 1): exit 1 when `check` catches it
+                                              nokernel (|K| = 1), c003 (M = 3: the spiral c = 0.03 leaves D): exit 1 when `check` catches it
 Needs numpy, mpmath, python-flint (formal series). No 80-bit longdouble.
 """
 import json
@@ -74,6 +74,32 @@ def start_x(Z0, kappa, gam, L, fo):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
+RP = {1: 0.141, 3: 0.110}            # lemma S's r_p (B_chain 17.1; J1_lemma cap at M = 3, lemma6_sector_M.py --M=3 --rp=0.110): U0 = sqrt(2)/rp^2
+
+
+def domain_ratio(t, z0, kappa, c, n=400):
+    """max over gamma' of U0 |z| / (cos(theta) + sin(theta)), theta = arg z: the path lies in lemma S's domain D iff it is <= 1
+    (B_chain 17.6: D = {0 <= theta <= pi, U0 rho <= cos theta + sin theta})"""
+    U0 = math.sqrt(2) / RP[M] ** 2
+    al = math.pi / 2 + kappa
+    r1 = t * math.exp(-c * al)
+    r = np.geomspace(z0, r1, n)
+    th = np.linspace(al, 0.0, n)
+    rho = t * np.exp(-c * th)
+    ratio = np.concatenate([U0 * r / (math.cos(al) + math.sin(al)), U0 * rho / (np.cos(th) + np.sin(th))])
+    return float(ratio.max()), float(U0 * t)
+
+
+def pick_c(t, z0, kappa, rmax=0.95):
+    """the smallest c (a gentler spiral costs less fast-mode growth near the real end) with the path inside D up to rmax, or up to 0.99
+    of the endpoint's own ratio when that is larger"""
+    for c in np.geomspace(0.01, 2.0, 80):
+        mx, end = domain_ratio(t, z0, kappa, float(c))
+        if mx <= max(rmax, end * (1 + 1e-9)):
+            return float(c)
+    return None
+
+
 def make_path(t, z0, kappa, c, nray=500, nspi=2500):
     """gamma': ray from z0 to r1 at arg alpha, then the spiral rho = t exp(-c theta); points, arclength weights, sin(phi)"""
     al = math.pi / 2 + kappa
@@ -165,13 +191,24 @@ def plain_exponent(g, z, s, kernel_gain):
     return rho, rho * float(s[-1])
 
 
-def run_target(t, z0, kappa, c, forcing=True, verbose=True):
+def run_target(t, z0, kappa, c, forcing=True, verbose=True, delta=None):
+    """delta = (delta_Phi, delta_C, delta_vt): start from the leading data of n0_flow.py (x_Phi = delta_Phi, x_P = delta_Phi z0/2,
+    x_C = delta_C + R_C z0, x_v = delta_vt) instead of B5(1)'s super-solution at z0 (the comparison with the exact-flow bound)"""
     Z = t
     gam, L, fo = sector_data(Z, kappa)
     g = blocks_of(gam)
     Z0 = z0 / math.cos(kappa)
     gam0, L0, fo0 = sector_data(Z0, kappa)
-    xs_, rho0 = start_x(Z0, kappa, gam0, L0, fo0)
+    if delta is None:
+        xs_, rho0 = start_x(Z0, kappa, gam0, L0, fo0)
+    else:
+        rho0 = float("nan")
+        xs_ = np.zeros(len(COMPS))
+        for c_ in COMPS:
+            xs_[IDX[c_]] = {"P": delta[0] * z0 / 2, "F": delta[0], "C": delta[1] + fo["R_C"] * z0, "v": delta[2]}[c_[0]]
+    if c is None:
+        c = pick_c(t, z0, kappa)
+    dmax, dend = domain_ratio(t, z0, kappa, c)
     z, s, sphi = make_path(t, z0, kappa, c)
     if xs_ is None:
         return dict(t=t, ok=False, why=f"B5(1) has no super-solution at Z0 = {Z0:.5f} (Perron root {rho0:.3f})")
@@ -188,7 +225,7 @@ def run_target(t, z0, kappa, c, forcing=True, verbose=True):
             gain = max(gain, float(np.sum(0.5 * (Kr[:-1] / absz[:i] + Kr[1:] / absz[1: i + 1]) * ds_) / absz[i]))
     rho_r, Ep = plain_exponent(g, z, s, gain)
     iF = [IDX[("F", m)] for m in ODD]
-    out = dict(t=t, ok=True, Z0=Z0, rho_L0=rho0, rho_Lt=float(max(abs(np.linalg.eigvals(L)))), forcing=fo, length=float(s[-1]),
+    out = dict(t=t, ok=True, c=c, domain_ratio=dmax, domain_end=dend, Z0=Z0, rho_L0=rho0, rho_Lt=float(max(abs(np.linalg.eigvals(L)))), forcing=fo, length=float(s[-1]),
                x_start=dict(P=float(max(xs_[IDX[("P", m)]] for m in ODD)), F=float(max(xs_[iF])),
                             C=float(max(xs_[IDX[("C", k)]] for k in EVEN)), v=float(max(xs_[IDX[("v", k)]] for k in EVEN))),
                x_end=dict(P=float(max(xv[-1, IDX[("P", m)]] for m in ODD)), F=float(max(xv[-1, iF])),
@@ -198,7 +235,7 @@ def run_target(t, z0, kappa, c, forcing=True, verbose=True):
                                C=float(np.max(xh[-1, [IDX[("C", k)] for k in EVEN]]))),
                kernel_gain=gain, rho_R=rho_r, E_plain=Ep, x_env_Phi=float(np.max(xv[:, iF])))
     if verbose:
-        print(f"target {t}: Z0 = {Z0:.5f} (Perron L at Z0 {rho0:.3f}, at t {out['rho_Lt']:.3f}), forcing R_Phi {fo['R_phi']:.1f} "
+        print(f"target {t}: spiral c = {c:.4f}, path in D: U0 |z|/(cos + sin) <= {dmax:.4f} (end {dend:.4f}), Z0 = {Z0:.5f} (Perron L at Z0 {rho0:.3f}, at t {out['rho_Lt']:.3f}), forcing R_Phi {fo['R_phi']:.1f} "
               f"R_C {fo['R_C']:.2f} T_F {fo['T_F']:.2f}, path length {out['length']:.5f}")
         print(f"   x at z0 {out['x_start']}  ->  x at target {out['x_end']}; sum x_Phi {out['x_Phi_sum']:.4g}")
         print(f"   growth of the loops, homogeneous: E_vol = ln {max(out['E_vol_comp'].values()):.4g} = {out['E_vol']:.3f}; "
@@ -357,7 +394,9 @@ def cmd_check():
         if act is None:
             print(f"   (no stored actual Z1 for M = {Mv}, u* = {u}: raw-data repository not beside this one)")
             continue
-        r = run_target(u, 0.002, 0.3, 0.03, verbose=False)
+        r = run_target(u, 0.002, 0.3, 0.03 if (M == 1 or MUT == "c003") else None, verbose=False)   # --mut=c003: c = 0.03 at M = 3 leaves D
+        if r["domain_ratio"] > 1:
+            bad.append(f"path leaves D (ratio {r['domain_ratio']:.3f})")
         print(f"   path bound at {u} against the actual |Z1| (n0_inner.py): x_end {({k: round(v, 4) for k, v in r['x_end'].items() if k in 'PFC'})}, "
               f"actual {({k: round(v, 4) for k, v in act.items()})}")
         if not all(r["x_end"][k] >= act[k] for k in act):
@@ -372,7 +411,7 @@ def cmd_check():
 def cmd_table():
     """the path bound at a grid of real targets t (x at the target per block, max over harmonics) -> --json"""
     lo, hi, n = float(OPTS.get("lo", "0.0027")), float(OPTS.get("hi", "0.00855")), int(OPTS.get("n", "24"))
-    z0, kappa, c = float(OPTS.get("z0", "0.002")), float(OPTS.get("kappa", "0.3")), float(OPTS.get("c", "0.03"))
+    z0, kappa, c = float(OPTS.get("z0", "0.002")), float(OPTS.get("kappa", "0.3")), (None if OPTS.get("c", "auto") == "auto" else float(OPTS["c"]))
     rows = []
     for t in np.linspace(lo, hi, n):
         r = run_target(float(t), z0, kappa, c, verbose=False)
@@ -515,9 +554,17 @@ def cell_integral(u, S, ncell=60, sub=3):
         tot += (gF + gP) * (b - a) + 2 * gC * kP * math.exp(kCall * b) * (b ** (3 - delta) - a ** (3 - delta)) / (3 - delta)
     return tot
 
+def cmd_flowcmp():
+    """the path bound from n0_flow.py's start data (z0 = 0.0005, the leading data of M = 3) against n0_flow.py's sup-mode flow bound"""
+    t = float(OPTS.get("t", "0.0081"))
+    r = run_target(t, float(OPTS.get("z0", "0.0005")), 0.3, (None if OPTS.get("c", "auto") == "auto" else float(OPTS["c"])), delta=(181.395, 3.727, 7.455))
+    print(f"   sum x_Phi = {r['x_Phi_sum']:.4g}  (n0_flow.py sup mode at M = 3, u* = 0.0081, z0 = 0.0005: x_sum 16340.3, true mode 4758.7)")
+    return 0 if r["x_Phi_sum"] >= 16340.3 else 1
+
+
 def cmd_path():
     ts = [float(v) for v in OPTS.get("targets", "0.0045,0.006,0.0072,0.00855").split(",")]
-    z0, kappa, c = float(OPTS.get("z0", "0.002")), float(OPTS.get("kappa", "0.3")), float(OPTS.get("c", "0.03"))
+    z0, kappa, c = float(OPTS.get("z0", "0.002")), float(OPTS.get("kappa", "0.3")), (None if OPTS.get("c", "auto") == "auto" else float(OPTS["c"]))
     res = [run_target(t, z0, kappa, c) for t in ts]
     if "json" in OPTS:
         json.dump(dict(M=M, z0=z0, kappa=kappa, c=c, rows=res), open(OPTS["json"], "w"), indent=1)
@@ -525,4 +572,4 @@ def cmd_path():
 
 
 if __name__ == "__main__":
-    sys.exit({"path": cmd_path, "check": cmd_check, "table": cmd_table, "bridge": cmd_bridge, "g": cmd_g}[CMD]())
+    sys.exit({"path": cmd_path, "check": cmd_check, "table": cmd_table, "bridge": cmd_bridge, "g": cmd_g, "flowcmp": cmd_flowcmp}[CMD]())
