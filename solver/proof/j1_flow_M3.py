@@ -328,13 +328,13 @@ def closing(c, lnn, kern, pad=1e-12, jarc=None, groen=False):
     G = c["G_L"] + float(Gi.sum())
     sd = slow_data(c, lnn, jarc) if jarc else dict(d=0.0, cP=0.0)
     if groen:
-        r = math.exp(G) - 1 + sd["d"] * math.exp(G)
+        r = math.exp(min(G, 600.0)) - 1 + sd["d"] * math.exp(min(G, 600.0))
         return dict(lnn=lnn, G=G, Gi=Gi.tolist(), d=sd["d"], r_tot=r, ok=r < 1)
     Sig = kern["Sigma"](sg)
     I = float(np.trapezoid(Sig * ph.sum(axis=0) * sg, lns))
     Isup = float(Sig.max() * Gi.sum())
     SD = kern["S_theta"]
-    pert = SD * sd["d"] + math.exp(G) * I
+    pert = SD * sd["d"] + math.exp(min(G, 600.0)) * I
     r_tot = kern["r"] + pert
     rho = kern["inv_norm"] * pert
     return dict(lnn=lnn, G=G, Gi=Gi.tolist(), d=sd["d"], cP=sd["cP"], I=I, I_sup=Isup, S_theta=SD, perturbation=pert,
@@ -616,6 +616,40 @@ def math_exp_arb(x):
     return la.exp(arb(x))
 
 
+H2_MIN = {5e-8: 52.0, 1e-9: 56.0, 1e-12: 70.0}      # smallest ln n of the grid of J1_M3.md 2 at which H2 closes with that pad (u* = 0.00855)
+
+
+def cmd_scan():
+    """the smallest ln n (step 0.25) at which rho_flow < 1, for each pad of J1_M3.md 2's table, alone and with H2's own limit"""
+    kerns = OPTS["kern"].split(",")
+    cal = float(OPTS.get("cal", "1"))
+    Gs = json.load(open(OPTS["epsG"]))["G_sector"] * cal
+    rows = []
+    for kp in kerns:
+        u = float(np.load(kp)["ustar"])
+        c = sampled_consts(u)
+        c = finish_consts(c, Gs)
+        kern = load_kernel(kp, epsL_for(c, kp))
+        jarc = json.load(open(os.path.join(HERE, "b8m3_lcj_arc_M3_L20.json")))
+        out = dict(u=u, cal=cal)
+        for pad in H2_MIN:
+            lo = None
+            for L in np.arange(40.0, 160.0, 0.25):
+                if closing(c, float(L), kern, pad=pad, jarc=jarc)["rho"] < 1:
+                    lo = float(L)
+                    break
+            out[f"H5_pad{pad:g}"] = lo
+            out[f"both_pad{pad:g}"] = None if lo is None else max(lo, H2_MIN[pad])
+        best = min((v for k, v in out.items() if k.startswith("both_") and v is not None), default=None)
+        out["smallest_ln_n"] = best
+        rows.append(out)
+        print(f"  u* = {u}, cal = {cal}: H5 alone (ln n) " + ", ".join(f"pad {p:g}: {out[f'H5_pad{p:g}']}" for p in H2_MIN)
+              + f"; with H2: {best}")
+    if "json" in OPTS:
+        json.dump(rows, open(OPTS["json"], "w"), indent=1)
+    return 0
+
+
 if __name__ == "__main__":
     cmd = POS[0] if POS else "check"
-    sys.exit({"check": cmd_check, "adjoint": cmd_adjoint, "epsG": cmd_epsG, "close": cmd_close, "planted": cmd_planted, "control": cmd_control, "b5sups": cmd_b5sups}[cmd]())
+    sys.exit({"check": cmd_check, "adjoint": cmd_adjoint, "epsG": cmd_epsG, "close": cmd_close, "planted": cmd_planted, "control": cmd_control, "b5sups": cmd_b5sups, "scan": cmd_scan}[cmd]())
