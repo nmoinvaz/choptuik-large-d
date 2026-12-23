@@ -5,9 +5,11 @@ the argument-principle count of det M(lambda) around the expected zeros 0, lam_g
     python3 second_low.py convert STATE_S.npz OUT.npz [--kc=N] [--ks=N]
         a form-S state (octo-double, hp/form_s.py) as form A's vector in double-double (form_s.form_a_dd), saved in
         hp/modecount_common.py's layout (nodes and kt of the state; kc and ks as given, else the state's)
-    python3 second_low.py refit STATE_A.npz OUT.npz [--u=0.075] [--kf=13]
+    python3 second_low.py refit STATE_A.npz OUT.npz [--u=MIN(0.075, 7.5/(D-2))] [--kf=13]
         nodes added toward the horizon until its u-series converges at the last node (the Moebius horizon of form S
-        converges where the plain u-series of the layout of form A does not)
+        converges where the plain u-series of the layout of form A does not). The new node's state is the series'
+        value in float64, which errs by about 1e-16 e^((D-2) u): at D 250 and u 0.075 that leaves |F| 5e-8 and the
+        re-solve moves Delta by 1.2e-7 (u 0.03: 4e-13 and 1e-12), so u shrinks with D
     python3 second_low.py rates STATE.npz [--lo=0.2 --hi=6.6 --n=12] [--lams=a,b,c] [--kf=13|none] [--threads=1]
         sign and ln|det M| at real lambda (hpkernel's mode_det), and the root in every interval where the sign changes
         (hp/gamma_dd.py find_lam in the bracket). lam_g = 1 + <c1> is printed beside them
@@ -59,7 +61,7 @@ def cmd_convert(argv):
 
 
 def cmd_refit(argv):
-    """a form-A state with one node added at horizon distance u = --u (0.075), its state from the horizon series, which
+    """a form-A state with one node added at horizon distance u = --u, its state from the horizon series, which
     must converge there (add_node halves the last node's distance and would place a node outside the radius)"""
     from hpkernel.driver import load, save
     from modecount_common import _series_at, build_solver, series_tail
@@ -67,16 +69,16 @@ def cmd_refit(argv):
     zh, zl, meta = load(path)
     kf = None if o.get("kf") == "none" else int(o.get("kf", 13))
     M, nodes = meta["M"], list(meta["nodes"])
-    K, u = len(nodes), float(o.get("u", 0.075))
+    K, u = len(nodes), float(o.get("u", min(0.075, 7.5 / (meta["D"] - 2))))
     s = build_solver(meta, zh, zl, M, kf, 1)
     t = series_tail(s, zh, zl, meta, 1)
     print(f"  nodes {nodes}: horizon series tail {t['tail']:.1e}, ratio {t['ratio']:.3f} at u = {t['x']:g}")
-    z = np.asarray(zh) + np.asarray(zl)
-    v = _series_at(s, z, np.zeros_like(z), 1, u)
+    zh, zl = np.asarray(zh), np.asarray(zl)
+    v = _series_at(s, zh, zl, 1, u)
     k0 = 2 * M + 4 * M * K
-    zn = np.concatenate([z[:k0], v, z[k0:]])
+    zh, zl = np.concatenate([zh[:k0], v, zh[k0:]]), np.concatenate([zl[:k0], np.zeros_like(v), zl[k0:]])
     meta = dict(meta, nodes=nodes + [1.0 - u], nodes_added=[1.0 - u], source=meta.get("source", "") + " + refit")
-    zh, zl = np.ascontiguousarray(zn), np.zeros_like(zn)
+    zh, zl = np.ascontiguousarray(zh), np.ascontiguousarray(zl)
     s = build_solver(meta, zh, zl, M, kf, 1)
     t = series_tail(s, zh, zl, meta, 1)
     print(f"  nodes {meta['nodes']}: horizon series tail {t['tail']:.1e}, ratio {t['ratio']:.3f} at u = {t['x']:g}")
