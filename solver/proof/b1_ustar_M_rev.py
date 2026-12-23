@@ -22,12 +22,13 @@ piece of the bound is nonnegative, so a part of a ray is below the whole). Then 
 stays in the half ball when this is below N_ball = min_j r_j / (2 w_j(rho_max)). n1 = e^G (n N_arc + n int forcing) / N_ball.
 The whole bound is nonincreasing in n (every eps-term and the b-mode terms fall with n), so its value at e^{L0} serves all n >= e^{L0}.
 
-    python3 b1_ustar_M_rev.py [--chains=A,B,C] [--nth=24] [--nr=3] [--json=out.json] [--mutate=stiff|domain|ball]
+    python3 b1_ustar_M_rev.py [--chains=A,B,C,D] [--nth=96] [--nr=4] [--json=out.json] [--mutate=stiff|domain|ball|jac]
 Exit 0 when for every chain: R_out in D, the ball is inside the field's domain, the half-ball bound closes at e^{L0} or n1 is
 reported, and the planted amplification test (numeric.py's check) stays below e^G. Exit 1 when one fails.
 --mutate=stiff: the stiff term of the Phi row with the wrong sign (the planted amplification check must then fail);
 --mutate=domain: u* = 1.02 r_p^2/sqrt2 (rays past lemma S's edge: a cell leaves D); --mutate=ball: the ball radii times 100 (the
-field is no longer analytic on it: |C - 1| < 1/2 fails).
+field is no longer analytic on it: |C - 1| < 1/2 fails); --mutate=jac: the Phi <- P Jacobian block divided by 100 (a cell's
+bound falls below the double-precision derivative).
 Needs python-flint 0.9.0, numpy. No 80-bit longdouble. Run under nice -n 10.
 """
 import json
@@ -143,6 +144,13 @@ def cell_data(o, rep, dp, cell, R, eps0, t0, fails, ch):
     for key in list(J):                             # C' = [C (E0 + vartheta)]/2: d/dC carries [dC vartheta]/2, vartheta in its half ball
         if key[0][0] == "C" and key[1][0] == "C":
             J[key] = J[key] + 3 * R["v"] / 4
+    if MUT == "jac":
+        for key in list(J):
+            if key[0][0] == "F" and key[1][0] == "P":
+                J[key] = J[key] / 100
+    jr = jacobian_vs_numeric(rep, J, z)
+    if jr < 1:
+        fails.append(f"{ch}: a Jacobian bound is below the numeric derivative at a cell centre (ratio {jr:.3g})")
     rph, rc, tf = BB.cell_residual(o, q, eps0, t0)                  # on the inner solution itself (W = 0)
     # eps-part: Schwarz in tau, Cauchy on the full ball R
     ell, Gc = BB.cell_eps_part(o, q, t0, rad=R)
@@ -155,7 +163,7 @@ def cell_data(o, rep, dp, cell, R, eps0, t0, fails, ch):
     vb = {k: ball(R["v"]) for k in EVEN}
     sup = BB.amax(BB.vt_integrand(o, z, e, tb, Pb, Ptb, Cb, vb))
     lipv = {key: sup / (R[key] / 2) for key in "PFCv"}
-    return dict(J=J, R_phi=rph, R_C=rc, TF=tf, ell=ell, lipv=lipv, rlo=rlo, rhi=rhi, t1=t1, t2=t2, sup=sup)
+    return dict(jr=jr, J=J, R_phi=rph, R_C=rc, TF=tf, ell=ell, lipv=lipv, rlo=rlo, rhi=rhi, t1=t1, t2=t2, sup=sup)
 
 
 
@@ -214,6 +222,42 @@ def np_state(w, P, Q, C, z):
     CQ = Cop(Qz)
     Phi = {m: CQ[m] - (1 + 1j * m * w) * Pz[m] for m in (-1, 1)}
     return np.array([Pz[-1], Pz[1], Phi[-1], Phi[1], Cz[-2], Cz[0], Cz[2]])
+
+
+
+def numeric_jacobian(w, P, Q, C, z):
+    """the 7 x 7 matrix d rates / d state at Y_N(z) by central differences (double precision), rows/columns in the order
+    P_-1, P_1, Phi_-1, Phi_1, C_-2, C_0, C_2"""
+    import numpy as np
+    y = np_state(w, P, Q, C, z)
+    M = np.zeros((7, 7), complex)
+    for j in range(7):
+        h = 1e-6 * max(abs(y[j]), 1.0)
+        yp, ym = y.copy(), y.copy()
+        yp[j] += h
+        ym[j] -= h
+        M[:, j] = (np_rates0(w, z, yp) - np_rates0(w, z, ym)) / (2 * h)
+    return M, y
+
+
+def jacobian_vs_numeric(rep, J, z):
+    """every entry of the cell's Jacobian bound is at least the modulus of the double-precision derivative at the cell's centre:
+    Phi row: z d(Phi')/dY_j (minus the stiff term Phi/(2z) for Phi), C row: d(C')/dY_j. Returns the smallest ratio J / numeric"""
+    import numpy as np
+    w, P, Q, C = np_series(rep)
+    zc = complex(float(z.real.mid()), float(z.imag.mid()))
+    M, y = numeric_jacobian(w, P, Q, C, zc)
+    idx = {("P", -1): 0, ("P", 1): 1, ("F", -1): 2, ("F", 1): 3, ("C", -2): 4, ("C", 0): 5, ("C", 2): 6}
+    worst = float("inf")
+    for (ri, ci), v in J.items():
+        if ri[0] == "F":
+            num = zc * M[idx[ri], idx[ci]] - ((1 / (2 * zc)) if ri == ci else 0)
+        elif ri[0] == "C" and ci[0] in ("P", "C"):
+            num = M[idx[ri], idx[ci]]
+        else:
+            continue
+        worst = min(worst, float(v.lower()) / max(abs(num), 1e-300))
+    return worst
 
 
 def inner_residual(rep, z=0.002):
@@ -288,6 +332,8 @@ def chain_G(ch, nth, nr, fails):
     stiff_sign = -1 if MUT == "stiff" else 1
     slices, Gs = [], []
     allJ = {}
+    jrmin = float('inf')
+    vconst, vcoup = arb(0), arb(0)
     for row in cells:
         Gth = arb(0)
         Fint = arb(0)                                               # int of the forcing / weight (units of eps: at eps0)
@@ -296,6 +342,7 @@ def chain_G(ch, nth, nr, fails):
             if d is None:
                 return dict(chain=ch, ok=False)
             J, ell, lv = d["J"], d["ell"], d["lipv"]
+            jrmin = min(jrmin, d["jr"])
             rlo, rhi, t1 = d["rlo"], d["rhi"], d["t1"]
             for key, v in J.items():
                 allJ[key] = v if key not in allJ else max(allJ[key], v, key=float)
@@ -336,6 +383,7 @@ def chain_G(ch, nth, nr, fails):
             # forcing: F row R_Phi eps/rho^2 (u_F, weight 1); C row R_C eps/(cC rho) (+ the v-row's forcing through J_Cv);
             # v row's constants (V0 + 2 eps0 T_F) go through J_Cv/(cC rho) and ell_v/rho^2
             V0 = xb["v"] * eps0 + 2 * eps0 * d["TF"]
+            vconst, vcoup = max(vconst, V0, key=float), max(vcoup, coupl_v, key=float)
             fF = d["R_phi"] * eps0 * (1 / rlo - 1 / rhi) + JFv * V0 * (1 / rlo - 1 / rhi)
             fC = (d["R_C"] * eps0 + (JCv * e1 + eps0 * nV) * V0) / cC * la.log(rhi / rlo)
             Fint = Fint + fF + fC
@@ -355,7 +403,12 @@ def chain_G(ch, nth, nr, fails):
     # N(rho) <= e^G (N_arc + F) at n = e^{L0}; everything scales with eps (the v-row constants too), so at n = e^{L0 + t}: e^{-t}
     bound0 = la.exp(Gmax) * (Narc + Fmax)
     ln_n1 = float((la.log(bound0 / Nball) + arb(L0)).mid())            # n1 = e^{L0} * bound0 / Nball
+    # the b-mode bound stays in its half ball: u_v <= (x_v + 2 T_F) eps0 + 2 eps0 sum_j lip_j w_j(rho_max) N
     ok = bool(bound0 < Nball)
+    uv = vconst + vcoup * bound0
+    ok_v = bool(uv < R["v"] / 2)
+    if not ok_v:
+        fails.append(f"{ch}: the b-mode bound {float(uv.upper()):.3g} is not inside its half ball {float((R['v'] / 2).mid()):.3g}")
     stiff_exact = [float(((1 / s0 - 1 / s[3]) / 2 * max(arb(0), la.cos(s[0]), key=float)).mid()) for s in slices]
     out = dict(chain=ch, L0=L0, u=float(u.mid()), c=float(c.mid()), rp=p["rp"], ncells=sum(len(r) for r in cells), max_ratio_D=ratio, G=float(Gmax.upper()),
                G_stiff_max=max(stiff_exact), N_arc_eps=float(Narc.upper()), F_int=float(Fmax.upper()), N_ball=float(Nball.lower()),
@@ -363,7 +416,7 @@ def chain_G(ch, nth, nr, fails):
                J_FP=float(max(allJ[k] for k in allJ if k[0][0] == "F" and k[1][0] == "P").upper()),
                J_FC=float(max(allJ[k] for k in allJ if k[0][0] == "F" and k[1][0] == "C").upper()),
                J_FF=float(max(allJ[k] for k in allJ if k[0][0] == "F" and k[1][0] == "F").upper()),
-               slices=[(float(s[0].mid()), float(s[1].upper())) for s in slices], sec=time.time() - t_start,
+               jac_ratio_min=jrmin, slices=[(float(s[0].mid()), float(s[1].upper())) for s in slices], sec=time.time() - t_start,
                weights=dict(cP=float(cP.mid()), cC=float(cC.mid())), radii={k: float(v.mid()) for k, v in R.items()})
     # planted amplification check on a few rays
     pl = []
@@ -385,13 +438,13 @@ def chain_G(ch, nth, nr, fails):
     print(f"{ch}: L0 {L0}, u* {out['u']:.8f}, c {out['c']:.4f}, {out['ncells']} cells [{out['sec']:.0f} s]  G = {out['G']:.3f} "
           f"(its stiff part {out['G_stiff_max']:.3f}), J_FP {out['J_FP']:.2f}, J_FC {out['J_FC']:.2f}, J_FF {out['J_FF']:.2f}")
     print(f"     N_arc eps = {out['N_arc_eps']:.3e}, forcing {out['F_int']:.3e}, N_ball {out['N_ball']:.3g}: "
-          f"ln(bound/ball) at e^{{L0}} = {out['ln_bound_over_ball_at_L0']:.2f}; ln n1 = {ln_n1:.2f} (L0 = {L0}): closes at L0: {ok}")
+          f"ln(bound/ball) at e^{{L0}} = {out['ln_bound_over_ball_at_L0']:.2f}; ln n1 = {ln_n1:.2f} (L0 = {L0}): closes at L0: {ok}; smallest J / numeric derivative at the cell centres {jrmin:.2f}")
     return out
 
 
 def main():
-    chains = OPTS.get("chains", "A,B,C").split(",")
-    nth, nr = int(OPTS.get("nth", "24")), int(OPTS.get("nr", "3"))
+    chains = OPTS.get("chains", "A,B,C,D").split(",")
+    nth, nr = int(OPTS.get("nth", "96")), int(OPTS.get("nr", "4"))
     fails, rows = [], []
     for ch in chains:
         r = chain_G(ch, nth, nr, fails)
