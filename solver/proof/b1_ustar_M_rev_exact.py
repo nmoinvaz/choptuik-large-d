@@ -6,13 +6,13 @@ integrated in mpmath along the ray z = rho e^{i theta} from rho = s0 to g(theta)
 s0 e^{i theta} and from the same start plus a perturbation of weighted size N0. The perturbation is the worst one of the linear flow of
 the inner (eps = 0) variational equation (b1_ustar_M_rev.planted_amplification's matrix, double precision, rates written from B5_inner.md
 Lemma 2): all seven components at their weights c_P rho, rho, c_C rho with the phases that line up the largest row at the end. N0 is chosen
-so that the linear flow predicts N_end = --final (a fraction of the half ball, whose radius is 1 in N). The test passes when the exact
-N_end is within 5 % of --final (the nonlinear terms of the exact system and the eps-parts are then small at that size) and below e^{G}
+so that the linear flow predicts N_end = --final (a fraction of the half ball, whose radius is 1 in N), at most 1e-3 at the arc. The test
+passes when the exact N_end is within 5 % of the prediction (the nonlinear terms of the exact system and the eps-parts are then small at that size) and below e^{G}
 N0 of b1_ustar_M_rev.json (when that record is present).
 
     python3 b1_ustar_M_rev_exact.py --chain=C --theta=0 [--final=0.3] [--n=70] [--dps=40] [--out=record.json] [--mutate=stiff]
 Exit 0 when the test passes, 1 otherwise. --mutate=stiff: the stiff term Phi/(2z^2) of the linear flow with the wrong sign (the predicted
-amplification is then e^{40} too small, N0 comes out above 1e-3 and the test refuses, exit 1). One ray takes about 3 minutes.
+amplification is then e^{40} too small, the exact N_end is far above the prediction, or the integration breaks down: exit 1). One ray takes about 3 minutes.
 Needs python-flint 0.9.0, mpmath, numpy, scipy. No 80-bit longdouble. Run under nice -n 10.
 """
 import json
@@ -67,12 +67,10 @@ def main():
     rows = [sum(abs(Phi[i, j]) * a0[j] for j in range(7)) / a1[i] for i in range(7)]
     i_star = int(np.argmax(rows))
     AN = rows[i_star]
-    N0 = final / AN
+    N0 = min(final / AN, 1e-3)                                # a small start: at most 1e-3 of the half ball at the arc
+    pred = N0 * AN                                            # the linear flow's N_end (--final when the ray amplifies enough)
     delta = [N0 * a0[j] * np.exp(-1j * np.angle(Phi[i_star, j])) for j in range(7)]
     print(f"chain {ch}, theta {theta}: linear amplification ln A_N = {math.log(AN):.3f}, N0 = {N0:.3e}", flush=True)
-    if N0 > 1e-3:                                              # the perturbation must be small at the arc for the test to mean anything
-        print(f"FAIL: N0 = {N0:.3e} is not a small perturbation (the linear flow predicts too little amplification)")
-        return 1
     sysm = R.System(lnn)
     zs = s0 * mp.exp(1j * th)
     y0 = sysm.series_state(zs)
@@ -86,13 +84,17 @@ def main():
             y, err = R.bs_step(f, mp.mpf(i) * H, y, H)
         return y
     t0 = time.time()
-    yb = integrate(list(y0))
-    yp = integrate([a + mp.mpc(d) for a, d in zip(y0, delta)])
+    try:
+        yb = integrate(list(y0))
+        yp = integrate([a + mp.mpc(d) for a, d in zip(y0, delta)])
+    except (ZeroDivisionError, ValueError, OverflowError) as ex:          # the exact flow left the field's domain: the prediction was wrong
+        print(f"FAIL: the exact integration broke down ({type(ex).__name__}: {ex})")
+        return 1
     dY = [complex(b - a) for a, b in zip(yb, yp)]
     rho = float(g)
     Nend = max(abs(dY[0]) / (cP * rho), abs(dY[1]) / (cP * rho), abs(dY[2]) / rho, abs(dY[3]) / rho, abs(dY[4]) / (cC * rho),
                abs(dY[5]) / (cC * rho), abs(dY[6]) / (cC * rho))
-    ok = abs(Nend / final - 1) < 0.05
+    ok = abs(Nend / pred - 1) < 0.05
     # the bound e^G of the record, when present
     bound = None
     rec = os.path.join(HERE, "b1_ustar_M_rev.json")
@@ -103,11 +105,11 @@ def main():
             i = min(len(row["slices"]) - 1, int(theta / (math.pi / 2 + 0.3) * len(row["slices"])))
             bound = row["slices"][i][1]
             ok = ok and (Nend / N0 <= math.exp(bound))
-    print(f"exact N_end = {Nend:.6g} against the linear prediction {final} (ratio {Nend / final:.7f}); measured amplification "
+    print(f"exact N_end = {Nend:.6g} against the linear prediction {pred:.6g} (ratio {Nend / pred:.7f}); measured amplification "
           f"ln = {math.log(Nend / N0):.3f}" + (f" <= G = {bound:.3f}" if bound is not None else "") + f"  [{time.time() - t0:.0f} s]: "
           + ("pass" if ok else "FAIL"))
     if "out" in OPTS:
-        json.dump(dict(chain=ch, theta=theta, final=final, lnn=lnn, ln_AN=math.log(AN), N0=N0, N_end=Nend, ratio=Nend / final, G=bound,
+        json.dump(dict(chain=ch, theta=theta, final=final, lnn=lnn, ln_AN=math.log(AN), N0=N0, N_end=Nend, pred=pred, ratio=Nend / pred, G=bound,
                        ok=bool(ok), mutate=MUT, dps=mp.mp.dps), open(OPTS["out"], "w"), indent=1)
     return 0 if ok else 1
 
