@@ -18,6 +18,10 @@ Claim 1, Lemma C and the split are not blind. Code `solver/proof/b1_ustar_rev.py
   where Y⁺ is one analytic function. **It is needed for A, B, C and is not proved**; the cheap proofs fail and
   avoiding it loses the gain (§2). **A, B, C beat D by 5.5, 11.4, 13.5 in ln n₀ only through (M).**
 
+**Since this review:** (M) has a proof ([B1_ustar_M.md](B1_ustar_M.md)), *conditional* on two standard facts it names
+and not yet reviewed. It bounds W on the boundary of R_out only, so §2's need for "a bound on W along every spiral" is
+met by the maximum principle.
+
 ## 1. Claim 1: where B5(1)'s constants enter (B_chain 17.3, 17.6; B5_inner 3, 4)
 
 Each constant is a sup over the cell of z; its estimates are in the state, in τ = ε/z or in p, never in z.
