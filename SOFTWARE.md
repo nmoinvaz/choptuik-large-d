@@ -408,7 +408,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/eeg20/` | 7 | Ecker-Ecker-Grumiller Eq. |
 | `solver/eeg_profile/` | 10 | The selection rule's amplitude against the gauge rate's 1/n coefficient (#638; notes/DIRECTION_REVIEW.md 2.4). |
 | `solver/factored/` | 19 | How the horizon series amplifies rounding near the order sigma ~ n/2 (#1088, notes/LARGE_D_FACTORED.md section 4). |
-| `solver/factored_s/` | 18 | Step 3 of #1126, band 0: the order the slow factor A_0 needs for --bar (1e-64) at form S's last node. |
+| `solver/factored_s/` | 19 | Step 3 of #1126, band 0: the order the slow factor A_0 needs for --bar (1e-64) at form S's last node. |
 | `solver/factored_s/connection/` | 4 | #1131 check X1: b_0(a) by the transform of the a = 1 series against the order-N coefficient of a series computed directly at that a (#1129's ampl.py), … |
 | `solver/harmony/brownian/` | 32 | Nearest singularity of alpha_max(u) from the Taylor coefficients about u = c (series_center.py b_*.csv), by the differential approximants of sing.py; the … |
 | `solver/harmony/dss_explosions/` | 7 | Tables: the kappa = 0 CSS oscillatory mode in D, and the Hopf points kappa_c(D), against Choptuik's Delta(D) (hp/data/delta_all.csv). |
@@ -442,7 +442,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/proof/review/` | 8 | Review check R7 (agent RV): fixed_point.py's maxima over balls, monotonicity in R, and growth with the parameter box. |
 | `solver/proof/review_1079/` | 9 | Review of #1079, check 3: every number quoted in the issue's result comments against the raw logs and JSON files. |
 | `solver/proof/review_189/` | 6 | Compare capd_m5's enclosures with the stored certificate boxes (#189 review). |
-| `solver/proof/review_354/` | 4 | The outer 1/n series of the M = 1 model, a second implementation in mpmath (review of #354). |
+| `solver/proof/review_354/` | 4 | Term-by-term comparison of b3_gevrey_certificate.py's Phi with this review's Phi' (issue #354, step 4). |
 | `solver/proof/review_354/discs_m3/` | 4 | Lemma 6b1(3)'s discs: this review's records (disc_m3.py) against the stored rows (lemma6b1_runs_M3_cert), disc by disc (notes/P2_remaining.md 10, step D4). |
 | `solver/proof/review_354/sector_m3/` | 7 | (P5) term audit and (P5b) group check of the M = 3 lemma S review (#354), in double precision (a test, not a proof). |
 | `solver/proof/review_360/` | 9 | Recount of the covering verdicts of Theorem A(7) (#360, item 6) with its own readers: exact fractions, nothing from capd_flow/, flow_io.py, … |
