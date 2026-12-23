@@ -16,7 +16,7 @@ Claim 1, Lemma C and the split are not blind. Code `solver/proof/b1_ustar_rev.py
   implementation agrees on all four chains (§4).
 - **(M) is not needed for D**: B8's ρ_max = 0.0093 ≥ u\*, so γ′ and the real segment lie in the sector of (H8)(i),
   where Y⁺ is one analytic function. **It is needed for A, B, C and is not proved**; the cheap proofs fail and
-  avoiding it loses the gain (§2). **A, B, C beat D by 1 to 13 in ln n₀ only through (M).**
+  avoiding it loses the gain (§2). **A, B, C beat D by 5.5, 11.4, 13.5 in ln n₀ only through (M).**
 
 ## 1. Claim 1: where B5(1)'s constants enter (B_chain 17.3, 17.6; B5_inner 3, 4)
 
@@ -55,7 +55,7 @@ on ordered pairs along the family, e.g. F′ flows on a grid of c with a Lipschi
 order 10² flows, my estimate) and J1's real-axis bound at large c; budget against growth says it should close
 (*conjecture*). **(c)** J1's H2 is real-axis and cannot take its value from F′. B7 with C_E from the gap's x′_Φ(u\*)
 gives ln n₀ = 89.20, 89.85, 90.35, 90.85 for D, A, B, C; with F′ to u₁ = 0.00929296 plus the fast kernel (an estimate)
-77.95, 77.80, 77.65 for A, B, C: no gain over D.
+77.95, 77.80, 77.65 for A, B, C: under 1 below D's 78.5.
 
 ## 3. Lemma C and the G5 split
 
