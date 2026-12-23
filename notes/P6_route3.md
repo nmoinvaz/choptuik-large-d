@@ -2980,33 +2980,37 @@ physical tables there.
 ### 10.18 H1 for every ν: the crude bound grows at most 4.2^ν, the template level and Lemma Z do not close (#361)
 
 Script `solver/proof/route3_super.py` (modes `--uniform`, `--uniform_direct`, `--uniform_at`, `--levelscan`,
-`--lemmaz_big`, `--lemmaz_cross`, `--template_big`, `--exact_hi`; arb at 200 bits, `--exact_hi` at 3200). Written
-2026-12-23 for issue #361. Status words as in AGENTS.md. Logs in folder `I361-sprite/uniform/` of the raw-data
-repository. Notation of 10.17 (X_ν, vs_ν, ε_ν, γ_k, G_k, Q_ν, ω); t_l = |T¹_l|, u_ν = x_ν/T¹, template of 10.15.2 with
-shape ratio μ and rate q.
+`--lemmaz_big`, `--lemmaz_cross`, `--template_big`, `--exact_hi`; arb at 200 bits, `--exact_hi` at 3200 and 3600).
+Written 2026-12-23 for issue #361. Status words as in AGENTS.md. Logs in folder `I361-sprite/uniform/` of the raw-data
+repository. Notation of 10.17; t_l = |T¹_l|, u_ν = x_ν/T¹; the template of 10.15.2 has rate q and, beyond l = 25, shape
+ratio u_{l+1}/u_l = μ·ω²/(4(l + 1)) (10.16 has μ = 0.54, q = 1/50).
 
 **Verdict.** Part A closes. Part B does not: H1 for every ν is not proved, and Conjecture C stays open.
 
 - **Lemma U** (*proved* by hand down to finite conditions, which are *certified* in arb; *conditional* on the model of
   10.10.4, 10.10.2's sups and L1 to L5 of 10.17.2). For every odd ν: X_ν ≤ x_h K^ν/ν², vs_ν ≤ v_h K^ν/ν, ε_ν ≤ e_h
-  K^ν/ν, with K = 4.2 and (x_h, v_h, e_h) = (0.27017, 0.1593, 1.486). Also K = 4.5, 5, 6 (x_h = 0.2222, 0.2, 0.1667). K
-  ≤ 4.15 does not close with the closed constants (a direct float sum to ν = 400 closes at 4.0, not at 3.8). So sup_l
-  |u_ν(l)| ≤ 0.27·4.2^ν/ν²: the rate is 4.2 against the computed 2.953 and 39, and H1 needs only a template level above
-  it.
-- **Level: first step that fails (not on the list of 10.17.3).** H1 in the template route is |x_{ν,L0}| ≤ T_ν(L0), not
-  the Ymax test, so no lower bound on X_ν(0) is needed. max over L0 of T_ν(L0)/t_{L0} grows like (q^{1/2}e^{ω√μ})^ν, L0
-  ≈ ω√μ ν/2. For 10.16's template (μ = 0.54, q = 1/50) that is 2.35^ν, below even the computed 2.953^ν: the level is
-  10⁶⁰ to 10⁵⁴⁰ under Lemma U for ν = 101 to 2001, at every L0. The factor 13 per unit of 10.17.3 is for Ymax only. With
-  K = 4.2 a level above the bound at every ν ≥ 251 needs μ ≥ 0.9, q = 0.035 (10.4), or μ ≥ 0.95, q = 0.02 (10.5).
-- **Lemma Z at L0 = cν: not closed.** (a) counting: not needed, B0/D falls with l (10⁻²⁵ to 10⁻³¹⁶). (b) polynomials:
-  for each l the bounds B1, B2 are nonincreasing in ν (proved, fixed degree 2l + 3), so it is a check at ν_min(l) =
-  ⌈l/c⌉ for every l, an infinite family. (c) shape u_l beyond 25: μ trades against D = (1 − μ)·(ω²/4(l + 1))u_l. **B2
-  (two tails) fails from l = 113 (μ = ½, q = 1/50), 132 (μ = 0.9), 174 (μ = 0.9, q = 0.035), for every ν** (value at ν =
-  10⁵ + 1): it grows ×2^l because each tail m_i^{2l_i} is replaced by ν^{2l_i}. B1/D ≈ 1.2×10³ l/ν² (μ = ½), ×5 at μ =
-  0.9: below 1 at l = 1.8ν only for ν ≳ 10⁴.
-- **Direct run** (`--template_big 200 9/10 99 301`, q = 1/50 and 7/200): X_ν(l) ≤ T_ν(l) for every odd ν in (99, 301], l
-  < 200 (worst 0.804 at l = 199): the B2 failure is of the bound, not of the template. A fixed L0 = 460 fails at ν = 101
-  (1.8×10³²): the lower orders must be cut at their own L0(m) = cm and bounded by Lemma U beyond it.
+  K^ν/ν, with K = 4.2 and (x_h, v_h, e_h) = (0.27017, 0.1593, 1.486); also K = 4.5, 5, 6. K ≤ 4.15 does not close with
+  the closed constants (a direct float sum to ν = 400 closes at 4.0, not at 3.8). So sup_l |u_ν(l)| ≤ 0.27·4.2^ν/ν²: the
+  rate is 4.2, against 2.953 computed and 39 of 10.17.3.
+- **First step that fails: the level, not on the list of 10.17.3.** H1 here is |x_{ν,L0}| ≤ T_ν(L0), so only an upper
+  bound is needed and the lower bound on X_ν(0) is not. Over L0, T_ν(L0)/t_{L0} peaks at L0 ≈ ω√μ ν/2 at
+  (q^{1/2}e^{ω√μ})^ν. For 10.16's template that is 2.35^ν, below the computed 2.953^ν: the level is under Lemma U by
+  10⁶⁰, 10⁹⁸, 10¹⁶¹, 10²⁸⁸, 10⁵⁴¹ at ν = 101, 251, 501, 1001, 2001, at its best L0 = 1.40ν. Putting the true |a^ν_l|
+  into the shape gives at most 0.54^c·(1/|ρ_{cν}|)^{1/ν}·q^{1/2} = 2.75 (c = 2; 1/|ρ| = 66.7^ν at ν = 41). With K = 4.2
+  the level clears the bound at every ν ≥ 251 for (μ, q) = (0.9, 0.035) or (0.99, 0.02), not for (0.8, 0.035) or (0.95,
+  0.02) (`--levelscan`).
+- **Lemma Z at L0 = cν: not closed.** (a) Counting over l < L0 is not needed: B0/D falls from 10⁻¹⁵ (l < 25) to 10⁻⁴⁶⁶
+  (l < 300) at ν = 501. (b) The polynomials in 1/ν keep their degree 2l + 3 for each l, so B1, B2 are nonincreasing in ν
+  for each l (*proved*), but the claim is then a check at ν_min(l) = ⌈l/c⌉ for every l, an infinite family. (c) **B2/D,
+  the two-tail part, reaches 1 at l = 113 (μ = ½, q = 1/50), 132 (μ = 0.9), 174 (μ = 0.9, q = 0.035), the same for every
+  ν** (ν = 10⁵ + 1; at l = 249 it is 10⁵⁰, 10³⁸, 10²², and the same to 10% at ν = 501 to 5001): it grows ×2^l, because
+  each tail's m^{2l'} is replaced by ν^{2l'}. B1/D at μ = 0.9, q = 0.035 is 0.93, 0.22, 0.055, 0.0087 at ν = 501, 1001,
+  2001, 5001 for l < 100 and grows linearly in l (0.0075 at ν = 10⁴ + 1, l < 1000). The identity binom(l,
+  l₁)m₁^{2l₁}m₂^{2l₂} ≤ (m₁² + m₂²)^l ≤ ν^{2l} would take the factor 2^l out of the two-tail part. Carrying it through
+  the recursions needs the tail index apart from l (an O(L²) state): not done.
+- **Direct run** (`--template_big 200 9/10 99 301`, q = 1/50 and 7/200): X_ν(l) ≤ T_ν(l) for every odd ν in (99, 301]
+  and l < 200 (worst 0.804 at l = 199), so the B2 failure is of the bound. A fixed L0 = 460 fails at ν = 101 (1.8×10³²
+  at l = 459): the lower orders' tables must stop at their own L0(m) = cm and Lemma U bounds them beyond it.
 - **Finite range** (`--table_crude 351 420 0`): TBD.
 
 #### 10.18.1 Part A: Lemma U and its proof
@@ -3041,13 +3045,14 @@ only orders ≤ ν − 2:
 | 5 | yes | 0.2 | 0.05975 | 0.8807 |
 | 4.5 | yes | 0.2222 | 0.08375 | 1.208 |
 | 4.2 | yes | 0.27017 | 0.1593 | 1.486 |
-| 4.15, 4.1, 4.05, 4, 3.5, 2.9 | no | | | |
+| 4.15, 4, 3.5, 2.9 | no | | | |
 
 Gates (worst actual/bound, K = 4.2): X 1.000 (the base maximum), vs 0.525, ε 1.000, γ 0.777, G 0.685, Gb 0.768, Ψ 0.993,
 θ 1.000, κ₁..κ₄ 0.64, 0.83, 0.59, 0.75 at ν = 11, 51, 151, 251; the step with the actual lower orders: X 0.201, vs
-0.330, ε 1.000. Controls, each exit 1: K ≤ 4.15 (K = 2.9: x_h = 273), `uni_kappa` (κ₁, κ₃ / 10: κ₁ gate 6.4), `uni_w1`
-(weights ≤ 1: x_h = 6000). A second evaluation, `--uniform_direct` (float64, direct convolution to ν = 400, no pair-sum
-constants), shares the recursions, κ and θ: it closes at K = 4.2, 4.0 and runs away at 3.8, 3.5, 2.9 (exit 1).
+0.330, ε 1.000. Controls, each exit 1: K ≤ 4.15 (also 2.9), `uni_kappa` (κ₁, κ₃ / 10: κ₁ gate 6.4), `uni_w1` (weights ≤
+1), `uni_psi`, `uni_theta`, `uni_gb`. A second evaluation, `--uniform_direct` (float64, direct convolution to ν = 400,
+no pair-sum constants), shares the recursions, κ and θ: it closes at K = 4.2, 4.0 and runs away at 3.8, 3.5, 2.9 (exit
+1).
 
 #### 10.18.2 What follows, and the check at ν = 253, 301, 501
 
