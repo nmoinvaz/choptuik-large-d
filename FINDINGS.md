@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 531 result · 81 negative · 103 correction · 7 retraction · 42 superseded
+58 discovery · 532 result · 81 negative · 103 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f906"></a>F906 | 2026-12-23 | The exact label flow of Lemma J1 at three harmonics is enclosed in ball arithmetic from z1 = 5.04e-4 to five u* up to 0.00855: \|\|(I+R~)^-1\|\| <= 1.112, sup\|\|Theta\|\| <= 1.575, given lemma S. It closes on a box up to +-9e-7 in the four parameters. The closing constant is then 0.039 at ln n = 82, with its other inputs sampled. One implementation; an independent check is running. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f905"></a>F905 | 2026-12-23 | The second echoing solution goes on from D 250 down to D 36 with no turning point (1/slope^2 of Delta and A rises, a planted fold is found). Its Delta crosses the known one at D 44.42, where its A is 4.30 (the known one: 2.90 at D 80), so the two do not meet. D 36 agrees between two solve routes to 3e-28. The real axis has one growing rate, 1.9963 at D 250 and 1.9837 at D 100. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f904"></a>F904 | 2026-12-23 | #1076: at the south edge of the last open box of the three-harmonic count (A 3.6623-3.9123, omega/omega_inf 0.2065-0.3065), the gap in the known zero's sheet ends in two folds, at A 3.70780 and 3.73951: R and L are one curve. The lower half is still not counted: its corners have 9 to 23 roots each, and 110 pieces did not close the boundary. Of 14 curves over SW 12 close, their counts sum to 0. | numerical evidence | inner problem | [#1076](https://github.com/nmoinvaz/choptuik-large-d/issues/1076) |
 | <a id="f903"></a>F903 | 2026-12-23 | #360: CAPD integrates the whole 6b1(7) covering of Theorem A(7) again, the ray and all 22 rows: of 613 stops 601 agree with the stored enclosures (radii within a factor 2), 12 only overlap (ratios up to 6.76) and none is disjoint, in 54 CPU hours. A flipped sign and 2 -> 2.000001 are each disjoint at the first disc. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
