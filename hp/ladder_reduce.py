@@ -142,11 +142,12 @@ class Reduced:
                 R[0][L:, j] = E[L:, j] - Vw @ X[0][:L, j]
         raise SystemExit("STOP: the slope's refinement does not converge")
 
-    def at(self, z, s, t, tol, it_max=15, show=False):
-        """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None"""
-        L = self.L
+    def at(self, z, s, t, tol, it_max=25, show=False):
+        """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None. A step that raises |F| is cut, by 2 at a time: the
+        horizon's rows are quadratic in the highest harmonics with a factor 1e12 at M 48, so there a step of 1e-12 is already too long"""
+        L, f = self.L, None
         for it in range(it_max):
-            f = self.F(z, s)
+            f = self.F(z, s) if f is None else f
             nF, g = float(np.abs(np.asarray(f[0])).max()), self.along(z) - t
             if not np.isfinite(nF):
                 return None
@@ -154,14 +155,24 @@ class Reduced:
                 return z, s, self.slope(z), it, nF
             dh, dl = self.step(z, f, g)
             big = float(np.abs(self.w * dh[:L]).max())
-            if show:
-                print(f"      it {it}: |F| {nF:.1e}, |g| {np.abs(g).max():.1e}, step {big:.1e}", flush=True)
             if not np.isfinite(big) or big > 50.0:
                 return None
-            q = min(1.0, 0.3 / big) if big > 0 else 1.0
-            z = move(z, q * dh[:L], q * dl[:L])
-            new = s[0] + q * dh[L:]
-            s = (new, (s[0] - new) + q * dh[L:] + s[1] + q * dl[L:])
+            q, best = min(1.0, 0.3 / big) if big > 0 else 1.0, None
+            for cut in range(10):
+                zn, new = move(z, q * dh[:L], q * dl[:L]), s[0] + q * dh[L:]
+                sn = (new, (s[0] - new) + q * dh[L:] + s[1] + q * dl[L:])
+                fn = self.F(zn, sn)
+                n = float(np.abs(np.asarray(fn[0])).max())
+                if np.isfinite(n) and (best is None or n < best[0]):
+                    best = (n, zn, sn, fn, q)
+                if nF <= tol or (np.isfinite(n) and n <= (1.0 - 0.25 * q) * nF):
+                    break
+                q *= 0.5
+            if show:
+                print(f"      it {it}: |F| {nF:.1e}, |g| {np.abs(g).max():.1e}, step {big:.1e}, times {best[4] if best else 0:.3g}", flush=True)
+            if best is None:
+                return None
+            _, z, s, f, _ = best
         return None
 
 
