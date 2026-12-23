@@ -41,7 +41,7 @@ def slopes(Ds, Y):
     out = []
     for i in range(len(Ds) - 1):
         sa, sb = 1 / (Ds[i] - 2), 1 / (Ds[i + 1] - 2)
-        m = (Y[i + 1] - Y[i]) / (sb - sa)
+        m = np.float64(Y[i + 1] - Y[i]) / np.float64(sb - sa)
         out.append((0.5 * (Ds[i] + Ds[i + 1]), m, 1 / (m * m)))
     return out
 
