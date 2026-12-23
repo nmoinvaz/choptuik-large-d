@@ -389,6 +389,32 @@ def contour_path(m, Z, nt, sgn, r0, r1, rtol):
     return m.integrate_aug(Z, nt, "arc", be, ga, r1, rtol) if be != ga else Z
 
 
+PAR2 = False                    # `go --par2`: the two lateral sums of one evaluation on two processes
+
+
+def two_sides(fn):
+    """{+1: fn(+1), -1: fn(-1)}; with PAR2 the side -1 is computed in a forked child and returned through a pipe"""
+    if not PAR2:
+        return {1: fn(1), -1: fn(-1)}
+    import os
+    import pickle
+    r, w = os.pipe()
+    pid = os.fork()
+    if pid == 0:
+        try:
+            os.close(r)
+            with os.fdopen(w, "wb") as f:
+                f.write(pickle.dumps(fn(-1)))
+        finally:
+            os._exit(0)
+    os.close(w)
+    up = fn(1)
+    with os.fdopen(r, "rb") as f:
+        data = f.read()
+    os.waitpid(pid, 0)
+    return {1: up, -1: pickle.loads(data)}
+
+
 def make_jac_eval():
     """complex_amp_jac.jac_eval with its three-segment path replaced by contour_path (the same source otherwise)"""
     import inspect
@@ -408,7 +434,13 @@ def make_jac_eval():
                  ("dsc = sc * (-2 * np.log(r1)) * dF2", "dsc = sc * (-2 * np.log(XM)) * dF2")):
         assert a in src, a
         src = src.replace(a, b)
+    # the two lateral sums are independent: with PAR2 the lower one runs in a forked child (the same arithmetic, so the same bits)
+    a = "    for sgn in (1, -1):\n"
+    assert src.count(a) == 1 and "        sides[sgn] = [m.unpack(Z[i * n:(i + 1) * n])[0] for i in range(nt + 1)]\n" in src
+    src = src.replace(a, "    def _side(sgn):\n").replace("        sides[sgn] = [m.unpack(Z[i * n:(i + 1) * n])[0] for i in range(nt + 1)]\n",
+                                                      "        return [m.unpack(Z[i * n:(i + 1) * n])[0] for i in range(nt + 1)]\n    sides = two_sides(_side)\n")
     ns = dict(vars(J))
+    ns["two_sides"] = two_sides
     ns["contour_path"] = contour_path
     ns["CONTOUR"] = CONTOUR
     exec(compile(src, "<jac_eval_c>", "exec"), ns)
