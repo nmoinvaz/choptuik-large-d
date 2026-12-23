@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 495 result · 76 negative · 99 correction · 7 retraction · 42 superseded
+58 discovery · 496 result · 76 negative · 99 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f861"></a>F861 | 2026-12-23 | B8 at three harmonics is certified in arc mode: the outer remainder's bootstrap closes for every n >= e^15 on A(3)'s zero box, and (H8)(ii) holds from e^65.4 at delta_ref 200, e^53.1 at 400, e^46.5 at 1000. An independent review finds the true remainder at most 0.25 of the bound at 53 points per ln n. Conditional on A(3) and on Lemma LC(3), which would give d0 and is not written. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f860"></a>F860 | 2026-12-23 | The driver's Levenberg-Marquardt loop on multisolver reaches the root from Delta + 1e-6 and + 1e-2 at D 4 (bound 7.7e-25) with main's crates on a second machine; the Python loop stalls 3.4e-8 away from the farther start. The three controls exit 1. ElimO, chord_strong and the natural-accept mode stay on the Python loop. | measured | hp | [#1239](https://github.com/nmoinvaz/choptuik-large-d/issues/1239) |
 | <a id="f859"></a>F859 | 2026-12-23 | Theorem B(1), the selection theorem with one harmonic, now holds for every n >= e^84.60 (was e^89.75), with the solution's parameters within e^62.71/n of the zero at D = infinity (was e^67.84/n). The gain comes from replacing the majorant of the outer jump by the exact flow, at u* = 0.00850084. Conditional on Braaksma's theorem. One review; its repairs were rerun, not reviewed again. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f857"></a>F857 | 2026-12-22 | Conjecture C's plain majorant: its ratio per step is at most 0.0092270 for odd nu = 21 to 2001, and a geometric template (q = 1/50) closes for odd nu = 101 to 5101, in ball arithmetic, if hypothesis H1 holds, which is checked only to nu = 17. The tail past 5101 and H1 above 17 are not proved, so Conjecture C stays open. | conditional | inner problem | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
