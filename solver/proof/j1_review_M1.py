@@ -17,6 +17,7 @@ Each quantity is recomputed from the definition in proof/B_chain.md 2.3 (g, the 
         --mutate=jf   J_F's constant part G taken as 0 (the label generator dropped): intg must leave the record's range
         --mutate=eps  Delta_eps x 1e6: G1 must exceed the record's 3.2e-3
     exit 0 when intg <= the record's, G1 <= the record's and r_tot < 1; exit 1 otherwise (a mutation must make it exit 1)
+Needs numpy and mpmath; no 80-bit longdouble.
 """
 import json
 import math
