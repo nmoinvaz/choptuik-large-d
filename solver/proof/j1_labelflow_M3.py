@@ -26,6 +26,7 @@ Not enclosed here: the sup over s < z1 (lemma L's Groenwall, stated in the outpu
     --mutate=dropP      the P <- Phi coupling of the generator dropped: the comparison must fail (exit 1)
     --mutate=sign       the stiff exponent with the wrong sign: the comparison must fail (exit 1)
     --mutate=pathout    the real segment moved off the axis: lemma S's domain test refuses (exit 1)
+    --tubefac=F         the tube of lemma S on the real points of the panels times F (F = 0: no tube): its share of the radii
     --mutate=sigma      the grid's panel variation dropped (the kernels read at the piece end only): the check of the piece
                         against a finer one must fail (exit 1)
 Exit 0 when the checks pass, 1 when one fails or the run refuses. No 80-bit longdouble: arb and float64 only.
@@ -522,6 +523,9 @@ def main():
     try:
         rep = make_rep(rp, box)
         rep_t = rep if (M > 1 and box == "0") else make_rep(rp, "0" if M > 1 else "1e-30,1e-30")
+        if "tubefac" in OPTS:                                # the tube's size x F on the real points of the panels (a measurement of its share)
+            rep_t = dict(rep_t)
+            rep_t["eta"] = {k_: (v_[0] * arb(OPTS["tubefac"]), v_[1]) for k_, v_ in rep_t["eta"].items()}
         if not (rep["ok"] and rep_t["ok"]):
             raise RuntimeError("lemma S does not close")
         ctx.prec = PREC
@@ -583,6 +587,8 @@ def main():
     raw = raw_of(IR, V, Vi)
     out["raw_mid"] = [[[float(raw[i, j].real.mid()), float(raw[i, j].imag.mid())] for j in range(NO)] for i in range(NO)]
     out["raw_rad"] = [[float(max(raw[i, j].real.rad(), raw[i, j].imag.rad())) for j in range(NO)] for i in range(NO)]
+    H1mid = np.array([[complex(float(H1[i, j].real.mid()), float(H1[i, j].imag.mid())) for j in range(NO)] for i in range(NO)])
+    out["H1m_mid_norm"] = float(np.max(np.sum(np.abs(H1mid - np.eye(NO)), axis=1)))
     out["V_mid"] = [[[float(V[i, j].real.mid()), float(V[i, j].imag.mid())] for j in range(NO)] for i in range(NO)]
     print(f"flow {z1} -> {ustar}: {res['npanels']} panels, {res['npieces']} pieces, max K {out['maxK']}, max int|A| {out['max_int_A']:.1f}, "
           f"max epsG {out['max_epsG']:.1e}, tube <= {out['max_tube']:.1e}, tail <= {out['max_tail']:.1e}, min Rc/h {out['min_Rc_over_h']:.2f}")
@@ -658,17 +664,33 @@ def compare(out, plog=None):
 
 
 def control(out):
-    """M = 1: the numbers of a stored b5_labelflow record (H1 - I, H1, eps_flow); the record's V is over a box of 2e-6, ours at the
-    point, so the comparison is to 1e-3 relative"""
+    """M = 1: the stored b5_labelflow record. (a) the Groenwall start: eps_L, sP, sC to 1e-3 (the record's V and cell sups are over the
+    box K of 2e-6, ours at the flow's box); (b) the raw label matrices overlap entry by entry (the distance of the centres within the
+    sum of the radii); (c) the centre of ||H1 - I|| (the record's from its H1_mid) to 1e-3. The record's ||H1 - I|| = 0.0657 is the bound of a
+    ball whose raw radius is 4.5e-3 (the entrywise product of 316 panel balls wraps); ours is 2e-4, with the same centre"""
     if "control" not in OPTS:
         return True
     rec = json.load(open(OPTS["control"]))["flow_record"]
     ok = True
-    for k_o, k_r in (("H1m_norm", "H1m_norm"), ("H1_norm", "H1_norm"), ("eps_L", "eps1"), ("sP", "sP"), ("sC", "sC")):
+    for k_o, k_r in (("eps_L", "eps1"), ("sP", "sP"), ("sC", "sC")):
         a, b = out[k_o], rec[k_r]
         rel = abs(a - b) / max(abs(b), 1e-300)
         print(f"control {k_o}: ours {a:.8g}, record {k_r} {b:.8g}, relative {rel:.2e}")
         ok &= rel < 1e-3
+    mo = np.array([[complex(*c) for c in row] for row in out["raw_mid"]])
+    mr = np.array([[complex(*c) for c in row] for row in rec["raw_label_mid"]])
+    ro, rr = np.array(out["raw_rad"]), np.array(rec["raw_label_rad"])
+    gap = np.abs(mo - mr) - (ro + rr)
+    ov = bool(np.all(gap <= 0))
+    print(f"control raw label matrix: centres differ by up to {float(np.max(np.abs(mo - mr))):.2e}, radii ours {float(np.max(ro)):.2e}, record "
+          f"{float(np.max(rr)):.2e}; the balls overlap in every entry: {ov}")
+    ok &= ov
+    h1r = np.array([[complex(*c) for c in row] for row in rec["H1_mid"]])
+    nr = float(np.max(np.sum(np.abs(h1r - np.eye(NO)), axis=1)))
+    rel = abs(out["H1m_mid_norm"] - nr) / nr
+    print(f"control ||H1 - I|| of the centres: ours {out['H1m_mid_norm']:.7g}, record {nr:.7g}, relative {rel:.2e}; the bounds: ours {out['H1m_norm']:.5f}, "
+          f"record {rec['H1m_norm']:.5f} (the record's ball is wider)")
+    ok &= rel < 1e-3
     return bool(ok)
 
 
@@ -701,7 +723,12 @@ def cmd_close():
     for fl in flows:
         f = json.load(open(fl))
         u = float(f["ustar"])
-        g, _ = groenwall(rep, dp, f["ustar"], int(OPTS.get("ncell", "60")))
+        repf, dpf = rep, dp
+        if str(f["box"]) != "0":                                     # the sups of lemma L over the same box as the flow
+            repf = make_rep(RP_STR, str(f["box"]))
+            dpf = BB.derived_polys(repf)
+            ctx.prec = PREC
+        g, _ = groenwall(repf, dpf, f["ustar"], int(OPTS.get("ncell", "60")))
         c = JF.sampled_consts(u)
         up_ = lambda a: float(a.upper())
         enc = dict(delta=up_(g["delta"]), mu_lo=float(g["mu_lo"].lower()), mu_hi=float(g["mu_hi"].upper()), nV=up_(g["V_norm"]),
