@@ -325,7 +325,7 @@ def rates(c, lnn, pad):
 
 
 def closing(c, lnn, kern, pad=1e-12, jarc=None, groen=False):
-    """r_tot = ||R~|| + S d + e^G I and rho_flow = ||(I + R~)^-1|| (S d + e^G I), I = int Sigma(s) phi(s) ds (kern: the exact
+    """r_tot = ||R~|| + S d + (1 + d) e^G I and rho_flow = ||(I + R~)^-1|| (S d + (1 + d) e^G I), I = int Sigma(s) phi(s) ds (kern: the exact
     kernel); groen=True: Sigma = 1 and the inner part e^{int g} - 1 (J1_lemma 4), the comparison"""
     phi, z1 = rates(c, lnn, pad)
     sg = np.geomspace(z1, c["u"], 20001)
@@ -341,7 +341,7 @@ def closing(c, lnn, kern, pad=1e-12, jarc=None, groen=False):
     I = float(np.trapezoid(Sig * ph.sum(axis=0) * sg, lns))
     Isup = float(Sig.max() * Gi.sum())
     SD = kern["S_theta"]
-    pert = SD * sd["d"] + math.exp(min(G, 600.0)) * I
+    pert = SD * sd["d"] + (1 + sd["d"]) * math.exp(min(G, 600.0)) * I
     r_tot = kern["r"] + pert
     rho = kern["inv_norm"] * pert
     return dict(lnn=lnn, G=G, Gi=Gi.tolist(), d=sd["d"], cP=sd["cP"], I=I, I_sup=Isup, S_theta=SD, perturbation=pert,

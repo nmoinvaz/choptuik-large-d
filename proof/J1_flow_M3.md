@@ -38,15 +38,16 @@ q_Φ, q_C) holding the ε-parts, the secant change from W (H2) and the slaving o
 ∫_{z₁}^{u\*} ‖Θ(s)‖ Σφ_i(s) ds ≤ Σ·ΣG_i. If
 
 ```math
-\rho := \|(I+\tilde R)^{-1}\|\,\big(\Sigma\, d + e^{G} I\big) < 1,
+\rho := \|(I+\tilde R)^{-1}\|\,\big(\Sigma\, d + (1+d)\, e^{G} I\big) < 1,
 ```
 
 then ψ_Φ(u\*) = 0 gives ã(z₁) = 0, and Lemma J1 follows as in J1_lemma 6.
 
 *Proof.* (a) Duhamel: u(u\*) = T(u\*←z₁)u(z₁) + ∫T(u\*←s)q(s)ds, so ã(u\*) = (I+R̃)ã(z₁) + 𝒟 + 𝓔. 𝒟 is the label of the
 flow from H1's slow data: a label forcing, so |𝒟| ≤ Σ d|ã(z₁)|. 𝓔 = ∫[Θ N q_Φ + Ξ q_C]ds. (b) J1_lemma 4.2, 4.3: |ã(s)|
-≤ A(s) ≤ e^{G(s)}|ã(z₁)|, so |𝓔| ≤ e^G I|ã(z₁)|. G₄, G₆ (C row) go through Θ as in J1_lemma 4.3; through Ξ, ‖Ξ‖ ≤
-3.4×10⁸ keeps them below 10⁻²¹. (c) ã(u\*) = 0 gives ã(z₁) = −(I+R̃)⁻¹(𝒟+𝓔), so |ã(z₁)| ≤ ρ|ã(z₁)|. ∎
+≤ A(s) ≤ (1 + d) e^{G(s)}|ã(z₁)| (the slow data add D e^G there), so |𝓔| ≤ (1 + d) e^G I|ã(z₁)|. G₄, G₆ (C row) go
+through Θ as in J1_lemma 4.3; through Ξ, ‖Ξ‖ ≤ 3.4×10⁸ keeps them below 10⁻²¹. (c) ã(u\*) = 0 gives ã(z₁) =
+−(I+R̃)⁻¹(𝒟+𝓔), so |ã(z₁)| ≤ ρ|ã(z₁)|. ∎
 
 **Against Groenwall.** The inner part e^{∫g} − 1 of J1_lemma 4 is now the exact I + R̃, inverted; e^G multiplies only I
 ≈ 10⁻². **The sup needed** is Σ, with ‖Ξ‖ and ‖w_P‖ for C and slow-state kicks. **Norm and scaling:** ρ is read in the
@@ -63,22 +64,22 @@ lemma L is taken equal to this derivative (*assumed*). R̃(z_s) oscillates in ln
 smallest start 2×10⁻⁵ is used, and ε_L = e^{∫₀^{z_s}g} − 1 = 3.2×10⁻³ (lemma L's Groenwall on (0, z_s], sampled sups)
 multiplies ‖R̃‖, ‖(I+R̃)⁻¹‖, Σ. ‖R̃‖ at the starts 10⁻⁴ … 2×10⁻⁵ is 0.6158 … 0.6235 (`n0_inner.py`'s r is the first).
 
-Sups gF, gP, gC, κ_P, κ_C = 58.6, 101.2, 161.0, 3.26, 7.41;  κ_V = 2.323; δ = 0.0194. ε-parts ℓ_j
+Sups gF, gP, gC, κ_P, κ_C = 58.6, 101.2, 161.0, 3.26, 7.41; κ_V = 2.323; δ = 0.0194. ε-parts ℓ_j
 = 4Gτ/(rad_jτ₁), τ = n^{−0.6}: G is the sampled sup of |g| (`b5_formulas.g_scaled`) over |t′| = 0.01 and B5's polydisc
-around Y_in on the sector Z = 0.0092  (24 points, a random and local search): 20.8 at M = 3, 6.12 at M =
+around Y_in on the sector Z = 0.0092 (24 points, a random and local search): 20.8 at M = 3, 6.12 at M =
 1 against the certified 35.27 (5.77×). L_J = 20G/10⁻⁴. H2: pad 10⁻¹² (J1_M3 2) on (0.0027, u\*], x ≤ 10¹⁰ *assumed*
 below. H1: record `b8m3_lcj_arc_M3_L20.json` (θ = 0.0134), θ_w = 0.0268, |P|∞ = 2 max|F_m|, vt_lip = 10⁵ *assumed*.
 
 | u\* | ‖R̃‖ | ‖(I+R̃)⁻¹‖ | Σ | ρ at ln n = 82 | 89 | 100 | Groenwall at 82 |
 |---|---|---|---|---|---|---|---|
 | 0.00855 | 0.629 | 1.121 | 1.621 | 0.029 (0.122) | 0.016 (0.039) | 0.012 (0.015) | 2.87 |
-
+| 0.0081 | 0.591 | 1.115 | 1.583 | 0.027 (0.111) | 0.014 (0.036) | 0.011 (0.014) | 2.60 |
 | 0.0072 | 0.516 | 1.102 | 1.509 | 0.022 (0.091) | 0.012 (0.029) | 0.009 (0.012) | 2.17 |
 
 Brackets: ×5.77. At u\* = 0.00855 (ln n = 82, 89, 100): G₁ = 2.7×10⁻³ (1.6×10⁻²), 7.0×10⁻⁴, 8.5×10⁻⁵; G₅ = 5.3×10⁻⁵,
-1.2×10⁻⁵, 1.1×10⁻⁵; d = 5.6, 5.9, 6.4×10⁻³; I = 4.5×10⁻³ (2.6×10⁻²), 1.2×10⁻³, 1.5×10⁻⁴; old form r_tot = ‖R̃‖ + Σd +
-e^G I = 0.655, 0.643, 0.640. At 82: G₂ ≤ 10⁻¹⁷, G₃ ≤ 2×10⁻³¹, G₄ ≤ 6×10⁻³⁰, G₆ ≤ 3×10⁻³⁶. G₅ at pad 10⁻⁹ would be 0.011
-(0.064); 5×10⁻⁸ never closes.
+1.2×10⁻⁵, 1.1×10⁻⁵; d = 5.6, 5.9, 6.4×10⁻³; I = 4.5×10⁻³ (2.6×10⁻²), 1.2×10⁻³, 1.5×10⁻⁴; old form r_tot = ‖R̃‖ + Σd + (1
++ d)e^G I = 0.655, 0.643, 0.640. At 82: G₂ ≤ 10⁻¹⁷, G₃ ≤ 2×10⁻³¹, G₄ ≤ 6×10⁻³⁰, G₆ ≤ 3×10⁻³⁶. G₅ at pad 10⁻⁹ would be
+0.011 (0.064); 5×10⁻⁸ never closes.
 
 ## 3. Controls
 
@@ -86,7 +87,7 @@ Exit codes: `check --M=1 --ustar=0.0081` (the adjoint's I+R̃ against `n0_inner`
 `--mutate=gensign` (Φ←P sign): 1. `planted --M=1` (label forcing 10⁻³s^{−1.5}: predicted shift 0.26258, forward
 integration 0.26258, relative 1.9×10⁻⁷; q = 0 reproduces (I+R̃)e₀ to 4×10⁻⁹): 0; `--mutate=kernelsign`: 1.
 `control --M=1` (Groenwall 0.413461 = J1_lemma 6, G₁, G₅, G₂ equal to `j1_close.py`'s; r_tot = 0.0663 between 0.0616 and
-0.4135; perturbations zero give ‖R̃‖ exactly): 0. `close --mutate=bigpert` (rates ×10³): 1 at M = 1 and at M = 3.   No ±
+0.4135; perturbations zero give ‖R̃‖ exactly): 0. `close --mutate=bigpert` (rates ×10³): 1 at M = 1 and at M = 3. No ±
 here: ε_L bounds sampled sups; the spread over starts is an estimator range.
 
 ## 4. Part 3: what a certificate needs, and the part started
@@ -98,7 +99,6 @@ here: ε_L bounds sampled sups; the spread over starts is an estimator range.
 | B5(1) super-solution x, Perron weights | `b5_bounds.run` | not run (its input is the sups above, Z ≤ 0.0027) |
 | V, Λ, ‖V‖, ‖V⁻¹‖, ∫g, γ, κ; H1 (J-arc); H2 | `b5_label.py`, `b5_labelflow.py`; `b8m3_lcj.py`; `j1_h2.py` | sampled here; J-arc at L₀ = 20; H2 in `j1_h2_M3.py` (double, paths) |
 | I + R̃, ‖(I+R̃)⁻¹‖, Θ, Ξ | Groenwall only | **here, double**; an enclosure is a validated ODE |
-
 
 `b5sups` takes lemma S's η from `lemma_S_M` (real box ±10⁻⁶) and `b5_bounds`' cells. **Control at M = 1** (Z = 0.0092,
 rp = 0.141): R_Φ 110.61942887306213, R_C, T_F, G_max 35.2749, vt_lip, ℓ_F equal the stored record bit for bit. **M =

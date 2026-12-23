@@ -130,7 +130,7 @@ vanishing label (the flow is invertible); only slow data can, which is what §5 
 | H3 | lemma S(3): u\* ≤ 0.008556 (cap above); the old discs cap 0.0056 is gone |
 | H4 | exact flow, double precision: r = 0.616, σ_min(I + R̃) = 0.925 (`n0_inner.py`). Groenwall's value is 2.83 > 1 (sampled, [J1_M3.md](J1_M3.md) 4), 4.6 × the flow's |
 | H2 | closes by paths to real targets, *numerical evidence* ([J1_M3.md](J1_M3.md) 1, 2). On the real axis alone it fails: B5(1)'s majorant Z_max(3) = 0.0027738, s₀ = 0.00265; x' = e^{137} to e^{146}·ε (`j1_m3.py`), pad met only for ln n ≥ 160 (pad 5.5×10⁻⁸) or 171 (10⁻¹²), 168 to 179 at the certified x_Φ |
-| H5 | no γ, ℓ, V at M = 3; the ε-part scales as n^{−0.2}, its size unknown |
+| H5 | closes with the exact flow at ln n ≥ 69 to 74, *numerical evidence* ([J1_flow_M3.md](J1_flow_M3.md)) |
 
 `j1_m3.py` reproduces M = 1's x' = 9.85×10⁷ to 0.02 %; `--mutate=exponent` exit 1. The levers:
 `n0_levers.py levers --M=3 --terms --rscale=r|inv --f1=1|501.8 --b8floor=64.97 --margin_cal` on
