@@ -274,6 +274,30 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] in ("hidden", "g
     sys.exit(0 if (cmd_hidden if pp[0] == "hidden" else cmd_grid)(pp, oo) else 1)
 
 
+# ---------------------------------------------------------------- the matching radius along the gap
+PATH = None            # (t_a, t_b, r_a, r_b): r1 along the circle is r_a up to t_a, r_b from t_b, and a smooth step between (3 z^2 - 2 z^3: no slope at either end)
+
+
+def r1_path(t):
+    ta, tb, ra, rb = PATH
+    z = min(1.0, max(0.0, (t - ta) / (tb - ta)))
+    return ra + (rb - ra) * (3 * z * z - 2 * z ** 3)
+
+
+def dr1_dt(t):
+    ta, tb, ra, rb = PATH
+    z = (t - ta) / (tb - ta)
+    return 0.0 if z <= 0 or z >= 1 else (rb - ra) * (6 * z - 6 * z * z) / (tb - ta)
+
+
+def du_dr1(x, p, Jm, r, A):
+    """du/dr1 of the root p at x (u = p / A): -J^-1 dF/dr1 / A, dF/dr1 by the central difference 1e-4 of F"""
+    import complex_amp_sing as SG
+    h = 1e-4
+    dF = (SG.ProbC(x, r + h).f(p) - SG.ProbC(x, r - h).f(p)) / (2 * h)
+    return -np.linalg.solve(Jm, dF) / A
+
+
 # ---------------------------------------------------------------- a point of the gap, from the interpolant
 def pool_nodes(files, r1, circle=True):
     """the nodes of the files at the matching radius r1 (the interpolant needs one radius)"""
@@ -290,7 +314,7 @@ def side_nodes(pool, arg, offs, ext=()):
     return sorted(pick_side(below, ea, -1, ofs) + pick_side(above, eb, +1, ofs), key=lambda c: c["t"].real), (ea, eb)
 
 
-def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=None, tag=""):
+def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=None, tag="", guess_is_root=False, r1dot=0.0):
     """the tuned root at x from the guess: the band of the contour cn at the guess (the cells choose another contour when it is not clear: `complex_amp_sector.choose`
     without the root check, as `go` does after a failed attempt), the Newton step with the weak-direction cap, the bands at the root (another contour with the Newton step
     from the root under 1e-7 when not clear), S_1; the record, with du/dx so that it joins the next fit, is appended to `out`. Returns the record"""
@@ -306,7 +330,7 @@ def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=N
     if which == "upper":
         raise SystemExit("STOP: the upper band at the guess is not clear")
     if which == "lower":
-        ok, sw = S.choose(x, guess, r1, cn, log, band, check_root=False)
+        ok, sw = S.choose(x, guess, r1, cn, log, band, check_root=guess_is_root)
         if not ok:
             raise SystemExit(f"STOP: no contour qualifies at the guess: {sw}")
         nsw += 1
@@ -331,7 +355,12 @@ def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=N
         u = res["u"]
         which, info = S.check_bands(x, u, r1, cn, band)
     Sv, sp = J.read_S(x, u)
-    rec = dict(stage="arc c", t=1.0, x=S.c2(x), r1=r1, u=[S.c2(u[0]), S.c2(u[1])], du=[S.c2(res["du"][0]), S.c2(res["du"][1])], S=S.c2(Sv), spread=float(sp), rho=res["rho"],
+    du = res["du"]
+    if r1dot != 0.0:        # along a path with r1 changing: du/dt of u(x(t), r1(t)), as the du/dx that belongs to it
+        pr_ = SG.ProbC(x, r1)
+        pr_.fj(res["p"])
+        du = du + du_dr1(x, res["p"], pr_.fj(res["p"])[1], r1, pr_.A) * r1dot / (1j * x)
+    rec = dict(stage="arc c", t=1.0, x=S.c2(x), r1=r1, r1dot=r1dot, u=[S.c2(u[0]), S.c2(u[1])], du=[S.c2(du[0]), S.c2(du[1])], S=S.c2(Sv), spread=float(sp), rho=res["rho"],
                ndz=res["ndz"], contour=list(cn.params), band=info.get("lower_mm"), switched=bool(nsw), guess_err=err, sec=round(time.time() - t0, 1), bands=f"{info.get('lower')}/{info.get('upper')}")
     rec.update(extra or {})
     with open(out, "a") as fo:
@@ -345,22 +374,27 @@ def solve_point(files, arg, r1, out, kind="aaa", offs=None, cap=1e-5, band=0.015
     the contour is that of the nearest node"""
     import complex_amp_sector as S
     offs = OFFS["g10"] if offs is None else offs
-    pool = [c for c in pool_nodes(files, r1) if all(abs(c["t"] - e) > 1e-9 for e in exclude)]
+    pool = [c for c in (read_nodes(files) if PATH else pool_nodes(files, r1)) if all(abs(c["t"] - e) > 1e-9 for e in exclude)]
+    if PATH:
+        r1 = r1_path(arg)
     nodes, (ea, eb) = side_nodes(pool, arg, offs)
     guess = Interp(nodes, kind)(np.array([arg + 0j]))[0]
     other = (Interp(side_nodes(pool, arg, OFFS["h4"])[0], "herm") if kind == "aaa" else Interp(nodes, "aaa"))(np.array([arg + 0j]))[0]     # the other interpolant, for its spread
     near = min(nodes, key=lambda c: abs(c["t"].real - arg))
     log(f"{tag} arg {arg:+.5f}: {kind} from {len(nodes)} nodes between {ea:+.4f} and {eb:+.4f}; the other interpolant differs by {float(np.max(np.abs(other - guess) / np.abs(guess))):.1e}")
-    return finish_point(RAD * np.exp(1j * arg), guess, r1, S.Contours(tuple(near["contour"])), out, cap, band, log, tag=tag,
+    return finish_point(RAD * np.exp(1j * arg), guess, r1, S.Contours(tuple(near["contour"])), out, cap, band, log, tag=tag, r1dot=dr1_dt(arg) if PATH else 0.0,
                         extra=dict(dx=float(eb - ea), predictor=kind, nodes=[round(c["t"].real, 6) for c in nodes], other=float(np.max(np.abs(other - guess) / np.abs(guess)))))
 
 
 def cmd_solve(pos, opt):
-    """solve FILES ARG --r1=R --out=FILE [--kind=aaa|herm] [--offs=NAME|list] [--cap=1e-5] [--par2]: one point (solve_point); FILES comma-separated"""
+    """solve FILES ARG (--r1=R | --path=TA,TB,RA,RB) --out=FILE [--kind=aaa|herm] [--offs=NAME|list] [--cap=1e-5] [--par2]: one point (solve_point); FILES comma-separated"""
     import complex_amp_sing as SG
     SG.PAR2 = "par2" in opt
     offs = OFFS[opt["offs"]] if opt.get("offs") in OFFS else ([float(v) for v in opt["offs"].split(",")] if "offs" in opt else None)
-    solve_point(pos[1].split(","), float(pos[2]), float(opt["r1"]), opt["out"], kind=opt.get("kind", "aaa"), offs=offs, cap=float(opt.get("cap", 1e-5)),
+    global PATH
+    if "path" in opt:
+        PATH = tuple(float(v) for v in opt["path"].split(","))
+    solve_point(pos[1].split(","), float(pos[2]), float(opt.get("r1", 0.0)), opt["out"], kind=opt.get("kind", "aaa"), offs=offs, cap=float(opt.get("cap", 1e-5)),
                 band=float(opt.get("band", 0.015)), exclude=[float(v) for v in opt["exclude"].split(",")] if opt.get("exclude") else (), tag=opt.get("tag", ""))
     return True
 
@@ -471,3 +505,210 @@ def cmd_rampfit(pos, opt):
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "rampfit":
     argv = sys.argv[1:]
     sys.exit(0 if cmd_rampfit([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
+
+
+# ---------------------------------------------------------------- a record at another matching radius, every state kept
+def ramp_record(fn, k, target, out, dr0=2e-4, cap=1e-4, goal=3e-6, log=print, band=0.015, maxsec=7200.0, resume=False):
+    """record K of FN at the matching radius `target` by a ramp of r1 at fixed x (the idea of `complex_amp_sector.r1ramp`, whose steps do not converge here: the root
+    moves by about 20 per unit r1 along the weak direction, 1e-2 for 5e-4, and the basin of Newton is smaller than that). At each state the slope of the root in r1 is formed
+    from the Jacobian and the central difference of F in r1 (1e-4); the next guess is the cubic Hermite extrapolation of the last two states in r1 (a tangent step for the first),
+    and Newton's iterations take the small weak-direction cap `cap`. The step grows by 1.6 when the guess was off by under `goal` and halves on a failure. Every state is
+    appended to OUT (stage "ramp", with r1, u, du/dx), so that the phase of F_+-3 along the ramp is known; the bands are checked at the end. Exit 0 when the ramp
+    reached the target with clear bands"""
+    import complex_amp_sector as S
+    import complex_amp_jac as J
+    import complex_amp_sing as SG
+    SG.ProbC.JE = SG.make_jac_eval()
+    recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
+    q = recs[k]
+    x = complex(*q["x"])
+    u = np.array([complex(*q["u"][0]), complex(*q["u"][1])])
+    cn = S.Contours(tuple(q["contour"]))
+    r0 = q["r1"]
+    if resume and os.path.exists(out):              # go on from the last state of an earlier run (its radius, root and contour)
+        old = [w for w in R.read_records(out) if w["stage"].startswith("ramp") and w.get("src_record") == k]
+        if old:
+            q = dict(old[-1])
+            r0, u = q["r1"], np.array([complex(*q["u"][0]), complex(*q["u"][1])])
+            cn = S.Contours(tuple(q["contour"]))
+            log(f"resumed from the state at r1 {r0:.6f}, contour {cn.params}")
+    S.R1CONST = r0
+    sgn = 1.0 if target > r0 else -1.0
+    t0 = time.time()
+
+    def slope(pr, p, Jm, r):
+        """du/dr1 at the root p (relative to u): -J^-1 dF/dr1 / A"""
+        h = 1e-4
+        dF = (SG.ProbC(x, r + h).f(p) - SG.ProbC(x, r - h).f(p)) / (2 * h)
+        return -np.linalg.solve(Jm, dF) / pr.A
+
+    pr = SG.ProbC(x, r0)
+    res0 = J.tune_point(x, u, r0, cls=SG.ProbC, cap=cap)
+    if not res0["ok"]:
+        log(f"STOP: the record is not a root at its own radius: {res0['why']}")
+        return False
+    hist = [(r0, res0["u"], slope(pr, res0["p"], res0["J"], r0))]
+    r, dr, nstep, tried_choose = r0, sgn * dr0, 0, False
+    while abs(target - r) > 1e-12 and time.time() - t0 < maxsec:
+        rt = target if abs(target - r) <= abs(dr) * (1 + 1e-9) else r + dr
+        ra, ua, da = hist[-1]
+        hh = rt - ra
+        if len(hist) >= 2:
+            rb, ub, db = hist[-2]
+            h = ra - rb
+            s_ = (rt - rb) / h
+            h00, h10, h01, h11 = 2 * s_ ** 3 - 3 * s_ ** 2 + 1, s_ ** 3 - 2 * s_ ** 2 + s_, -2 * s_ ** 3 + 3 * s_ ** 2, s_ ** 3 - s_ ** 2
+            guess = h00 * ub + h10 * h * db + h01 * ua + h11 * h * da
+        else:
+            guess = ua + hh * da
+        prt = SG.ProbC(x, rt)
+        t1 = time.time()
+        b = J.newton(prt.fj, prt.f, prt.to_p(guess), tol=J.TOL, cap=cap, maxit=12)
+        if b["ok"] and np.max(np.abs(b["p"] / prt.A - ua) / np.abs(ua)) < 0.1:
+            un = b["p"] / prt.A
+            gerr = float(np.max(np.abs(un - guess) / np.abs(un)))
+            which, binfo = S.check_bands(x, un, rt, cn, band)        # the contour must stay clear of every pole: else another one with the same root
+            nsw_here = 0
+            if which == "upper":
+                log(f"STOP: the upper band is not clear at r1 {rt:.6f}")
+                return False
+            if which == "lower":
+                ok_, sw_ = S.choose(x, un, rt, cn, log, band)
+                if not ok_:
+                    log(f"STOP: blocked at r1 {rt:.6f}: no contour of the family with the same root and a clear band ({sw_})")
+                    return False
+                prt = SG.ProbC(x, rt)
+                b = J.newton(prt.fj, prt.f, prt.to_p(un), tol=J.TOL, cap=cap, maxit=12)
+                if not b["ok"]:
+                    log(f"STOP: Newton on the new contour at r1 {rt:.6f}: {b['why'][:60]}")
+                    return False
+                un = b["p"] / prt.A
+                nsw_here = 1
+            r = rt
+            hist.append((r, un, slope(prt, b["p"], b["J"], r)))
+            nstep += 1
+            du = prt.du_dx(b["p"], b["J"])
+            log(f"   r1 {ra:.6f} -> {r:.6f}{' (contour switched to ' + str(cn.params) + ')' if nsw_here else ''}: F_+-3 move by {np.max(np.abs(un - ua) / np.abs(ua)):.2e}, guess off by {gerr:.1e}, {b['its']} iterations, {time.time() - t1:.0f} s")
+            q = dict(q, contour=list(cn.params))
+            with open(out, "a") as fo:
+                fo.write(json.dumps(dict(q, stage=f"ramp{nstep:03d}", r1=r, u=[S.c2(un[0]), S.c2(un[1])], du=[S.c2(du[0]), S.c2(du[1])], rho=b["rho"], ndz=b["ndz"], src_record=k)) + "\n")
+            tried_choose = False
+            if gerr < goal:
+                dr *= 1.6
+        else:
+            dr /= 2
+            log(f"   r1 {ra:.6f} -> {rt:.6f}: {'no convergence' if not b['ok'] else 'F_+-3 move by more than 10 %'} ({b.get('why', '')[:70]}); step halved to {dr:.2e}")
+            if abs(dr) < 2e-5 and not tried_choose:     # a pole crossing the contour makes the root jump: choose the contour by its band at the guess, as `go` does
+                tried_choose = True
+                rt2 = ra + dr
+                gg = ua + (rt2 - ra) * da
+                which, pinfo = S.check_bands(x, gg, rt2, cn, band)
+                log(f"   bands at the guess at r1 {rt2:.6f}: {which} (lower mm {pinfo['lower_mm']:.1e})")
+                if which == "lower":
+                    ok_, sw_ = S.choose(x, gg, rt2, cn, log, band, check_root=False)
+                    log(f"   contour chosen: {ok_}, now {cn.params}")
+                    if ok_:
+                        dr = sgn * 2e-5
+                        hist = hist[-1:]
+                        hist[-1] = (ra, ua, da)
+                        continue
+            if abs(dr) < 1e-7:
+                break
+    if abs(target - r) > 1e-9:
+        log(f"STOP: the ramp stopped at r1 {r:.6f} of {target}")
+        return False
+    which, info = S.check_bands(x, hist[-1][1], target, cn, band)
+    log(f"record {k} x {x:.4f} (arg {np.angle(x):+.4f}) r1 {r0} -> {target} in {nstep} steps, {time.time() - t0:.0f} s: F_+-3 differ by "
+        f"{np.max(np.abs(hist[-1][1] - u) / np.abs(u)):.2e} from the record; bands {which}")
+    return which == "clear"
+
+
+def cmd_ramp(pos, opt):
+    """ramp FILE K R1 --out=FILE [--dr0=2e-4] [--cap=1e-4] [--par2]: `ramp_record`; --mutate=nostep: one jump to the target (exit 1 where the radii differ by much)"""
+    import complex_amp_sing as SG
+    SG.PAR2 = "par2" in opt
+    return ramp_record(pos[1], int(pos[2]), float(pos[3]), opt["out"], dr0=1.0 if "nostep" in MUT else float(opt.get("dr0", 2e-4)), cap=float(opt.get("cap", 1e-4)),
+                       goal=float(opt.get("goal", 3e-6)), band=float(opt.get("band", 0.015)), resume="resume" in opt)
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "ramp":
+    argv = sys.argv[1:]
+    MUT = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
+    sys.exit(0 if cmd_ramp([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
+
+
+def cmd_fixramp(pos, opt):
+    """fixramp RAMPFILE K --out=FILE [--cap=1e-4]: the end of a ramp (the last state of source record K in RAMPFILE) as a record of the family at its new radius: the bands of the
+    contour at that state, another contour by the cells when the lower band is not clear, the tuning, and the move of the root from the ramp's state (exit 1 when over 1e-5: a pole
+    between the contours, so not the same root). The record carries the ramp's source record and the contour used"""
+    import complex_amp_sector as S
+    import complex_amp_sing as SG
+    SG.PAR2 = "par2" in opt
+    k = int(pos[2])
+    st = [w for w in R.read_records(pos[1]) if w["stage"].startswith("ramp") and w.get("src_record") == k][-1]
+    x = complex(*st["x"])
+    u = np.array([complex(*st["u"][0]), complex(*st["u"][1])])
+    rec = finish_point(x, u, st["r1"], S.Contours(tuple(st["contour"])), opt["out"], cap=float(opt.get("cap", 1e-4)), band=float(opt.get("band", 0.015)), tag=opt.get("tag", ""),
+                       extra=dict(src_record=k, ramped_from=0.22041), guess_is_root=True)
+    print(f"record {k}: the root moved by {rec['guess_err']:.1e} from the ramp's last state")
+    return rec["guess_err"] < 1e-5
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "fixramp":
+    argv = sys.argv[1:]
+    sys.exit(0 if cmd_fixramp([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
+
+
+# ---------------------------------------------------------------- a front walked into the gap, the other side's records in the fit
+def fronts(opt):
+    """the fronts of the two walks: the largest angle of sector 12's records and walk A's points, the smallest of sector 13's and walk B's"""
+    def tmax_(fns):
+        return [c["t"].real for c in read_nodes([f for f in fns if os.path.exists(f)])]
+    return max(tmax_([opt["in12"], opt["outA"]])), min(tmax_([opt["in13"], opt["outB"]]))
+
+
+def cmd_walk(pos, opt):
+    """walk SIDE --in12=FILE --in13=FILE --outA=FILE --outB=FILE --path=TA,TB,RA,RB [--h0=0.005] [--hmax=0.02] [--gapstop=0.02] [--cap=5e-5] [--tmax=SECONDS]
+    SIDE 12 walks the front of sector 12 forward (angle rising, points to outA), SIDE 13 the front of sector 13 backward (points to outB). The interpolant (AAA from the records
+    at the offsets g10 from the two fronts) has the records of both sectors, both walks' points (read afresh at every step). The matching radius is r1_path(angle): 0.2 at
+    sector 12's front, 0.22041 at sector 13's, a smooth step between (every record of the circle is on that path, and a gap point's slope carries d r1 / d t). A step is at
+    most 0.4 of the gap between the fronts, follows (1e-5 / the last guess error)^(1/4) and halves when the point fails (no contour, no convergence). Both walks stop when the
+    fronts are within gapstop. Exit 0 when they have"""
+    global PATH
+    PATH = tuple(float(v) for v in opt["path"].split(","))
+    side = int(pos[1])
+    SG_ = __import__("complex_amp_sing")
+    SG_.PAR2 = "par2" in opt
+    h, hmax, gapstop = float(opt.get("h0", 0.005)), float(opt.get("hmax", 0.02)), float(opt.get("gapstop", 0.02))
+    cap, tmax, t0 = float(opt.get("cap", 5e-5)), float(opt.get("tmax", 1e9)), time.time()
+    out = opt["outA"] if side == 12 else opt["outB"]
+    files = [opt["in12"], opt["in13"], opt["outA"], opt["outB"]]
+    nacc = nfail = 0
+    while time.time() - t0 < tmax:
+        fa, fb = fronts(opt)
+        gap = fb - fa
+        if gap <= gapstop:
+            print(f"the fronts are {gap:.4f} apart (A {fa:+.5f}, B {fb:+.5f}): done, {nacc} points, {nfail} failed steps", flush=True)
+            return True
+        step = min(h, 0.4 * gap, hmax)
+        arg = fa + step if side == 12 else fb - step
+        t1 = time.time()
+        try:
+            rec = solve_point([f for f in files if os.path.exists(f)], arg, 0.0, out, kind="aaa", cap=cap, band=float(opt.get("band", 0.012)), tag=f"[{side}] #{nacc}")
+        except SystemExit as e:
+            nfail += 1
+            h = step / 2
+            print(f"[{side}] failed step to {arg:+.5f} (step {step:.4f}, {time.time() - t1:.0f} s): {str(e)[:150]}; the step is now {h:.4f}", flush=True)
+            if h < 5e-4:
+                print("STOP: the step fell under 5e-4", flush=True)
+                return False
+            continue
+        nacc += 1
+        h = float(np.clip(step * (1e-5 / max(rec["guess_err"], 1e-9)) ** 0.25, 0.5 * step, 1.5 * step))
+        print(f"[{side}] accepted {arg:+.5f}: guess error {rec['guess_err']:.1e} (the two interpolants differ by {rec['other']:.1e}), {time.time() - t1:.0f} s, next step {h:.4f}", flush=True)
+    return False
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "walk":
+    argv = sys.argv[1:]
+    sys.exit(0 if cmd_walk([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
