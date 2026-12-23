@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 505 result · 77 negative · 100 correction · 7 retraction · 42 superseded
+58 discovery · 506 result · 77 negative · 100 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f873"></a>F873 | 2026-12-23 | The growth rate at D 32000 is 0.49997631699939156657 and hits its forecast: 7.2e-25 off in 1/gamma, bar 1.1e-24. With 21 readings from D 250 up the limit is gamma = 1/2 to about 3e-24, a spread over fit choices. One of the 20 forecasts missed, at D 8000 (2.9e-24, bar 2e-24): it multiplied the reading error at D 3214 by 139. | numerical evidence | gamma | [#1323](https://github.com/nmoinvaz/choptuik-large-d/issues/1323) |
 | <a id="f872"></a>F872 | 2026-12-23 | Independent review of Lemma LC(3) (three harmonics, fixed sector): it holds, with gaps. Separate code gives the same exponents, N_L, r_4 and c_5; the true gauge offset is 7.464e5, 32.5 times below d_0, at ln n = 15, 20 and 45. With this d_0, (H8)(ii) holds from ln n = 65.7, not 65.4. Not proved: monotonicity in n, the double sector. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f870"></a>F870 | 2026-12-23 | The second zero with seven harmonics is (A, omega/omega_inf) = (3.668543093, 1.097717518), the same at two radii, and its 1/n slope Delta_1 = 17.0459. With 17.991 and 16.271 at M = 3 and 5 the slopes close in from both sides on 16.9007, the slope of the ten full solves at D 240 to 1291. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f869"></a>F869 | 2026-12-23 | Theorem B(1), M = 1, holds for every n >= e^79.60 (was e^84.60) with \|p_n - p*\| <= e^58.301/n, at u* = 0.00919681: Lemma L by the exact flow and the crude ball by continuity along a path of nondecreasing \|z\|. Conditional on Braaksma's theorem. The coordinator's rerun gave every number again; an independent review is running. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
