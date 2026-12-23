@@ -694,6 +694,11 @@ def cmd_bridge():
     frame = label_frame(inner)
     rows = load_rows(OPTS["path"])
     u = A(OPTS.get("u", "0.00855"))
+    real_in_D = bool(inner.U0 * u <= 1)            # the real segment (0, u*] lies in D iff U0 u* <= cos 0 + sin 0 = 1
+    print(f"the real segment (0, u*] lies in lemma S's domain D: U0 u* = {fl(inner.U0 * u):.5f} <= 1: {real_in_D}", flush=True)
+    if not real_in_D:
+        print("refused: u* outside D")
+        return 1
     Zs = [v for v in OPTS.get("Zb5", "0.0020,0.0024,0.0026,0.0027").split(",")]
     anchors = []
     for Zb in Zs:
