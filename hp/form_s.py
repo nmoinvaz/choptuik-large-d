@@ -17,7 +17,8 @@ OUTDIR/jump_s_D<D>.npz (octo_corrector.save_o, form S's layout, meta form "S"). 
 --junk W freezes the W weakest directions without Delta content (newton_o_s); --ls 1 with --junk W runs ls_solve (all W
 weakest frozen in the inner solves, then steps along the Delta-carrying ones, --outer times at most).
 --own 1 also accepts a step whose own next correction is smaller, though |F| rose (newton_o_s).
---fit f64 makes the guess in float64, as before #1326; the default o8 keeps the states' eight parts (fit_o).
+--fit f64 makes the guess in float64, as before #1326; the default o8 keeps the states' eight parts (fit_o; fit_check
+is its planted test, --mutate f64 its control).
 
 check: a converged form-A state (double-double) mapped to form S (a and a_h dropped), its form-S residual, then Newton
 in double-double on form S to --tol; prints Delta_S - Delta_A and Delta_S against hp/data/delta_all.csv at the
@@ -2039,6 +2040,44 @@ def cmd_mobcheck(argv):
     return 0
 
 
+def cmd_fit_check(argv):
+    """fit_o on a planted polynomial of degree 2 in 1/(D - 2): states at four D, the value at D 24 to 1e-90, and at degree 0
+    a single state back exactly. --mutate f64 rounds the states to float64 first, as jump did before #1326, and must fail."""
+    _, o = opts(argv, dict(mutate="none"))
+    M, K, D, deg = 4, 2, "24", 2
+    rng = np.random.default_rng(1326)
+    size = 2 * M + 3 * M * K + M + 1
+    with mp.workdps(150):
+        c = [[mp.fsum(mp.mpf(float(v)) * mp.mpf(2) ** (-53 * q) for q, v in enumerate(rng.standard_normal(8))) for _ in range(deg + 1)]
+             for _ in range(size)]
+
+        def state(Ds, mutate="none"):
+            t = 1 / (mp.mpf(Ds) - 2)
+            out = [mp.polyval(a, t) for a in c]
+            for nm, sl in groups_s(M, K).items():
+                odd = nm in ("p1", "mh") or nm[-1] in "pm"
+                for u in range(sl.start, sl.stop):
+                    out[u] = out[u] * mp.sqrt(t) if odd else 1 + out[u] * t
+            parts = []
+            for _ in range(8):
+                f = [float(v) for v in out]
+                parts.append(np.array(f if mutate == "none" or not parts else [0.0] * size))
+                out = [v - mp.mpf(x) for v, x in zip(out, f)]
+            return parts
+
+        def value(z):
+            return [mp.fsum(mp.mpf(float(q[u])) for q in z) for u in range(size)]
+        want = value(state(D))
+        got = value(fit_o([(d, state(d, o["mutate"])) for d in ("26", "28", "30", "32")], mp.mpf(D), deg, M, K))
+        err = max(abs(a - b) for a, b in zip(got, want))
+        one = state("26")
+        same = max(abs(a - b) for a, b in zip(value(fit_o([("26", one)], mp.mpf(26), 0, M, K)), value(one)))
+    ok = err < mp.mpf("1e-90") and same < mp.mpf("1e-110")
+    print(f"fit_o: planted degree {deg} from D 26 .. 32 at D {D}: largest error {mp.nstr(err, 3)}; one state at degree 0: "
+          f"{mp.nstr(same, 3)}: {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
 FS_MUT_MOBIUS_PY = 52  # form_s.rs FS_MUT_MOBIUS
 
 
@@ -2063,7 +2102,7 @@ def main():
     cmd = sys.argv[1]
     return dict(check=cmd_check, cond=cmd_cond, jump=cmd_jump, planted=cmd_planted, release=cmd_release,
                 release_ls=cmd_release_ls, release_joint=cmd_release_joint, mobcheck=cmd_mobcheck,
-                relayout=cmd_relayout, regrid=cmd_regrid)[cmd](sys.argv[2:])
+                relayout=cmd_relayout, regrid=cmd_regrid, fit_check=cmd_fit_check)[cmd](sys.argv[2:])
 
 
 if __name__ == "__main__":
