@@ -12,6 +12,9 @@
     python3 j1_close_M3.py inputs  --out=in.json --h2=h2.json [--jarc=REC.json]     H1's data term
     python3 j1_close_M3.py close   --seg=seg.json --h2=h2.json --eps=eps.json --flows=a.json,b.json,c.json --jarc=REC.json [--mutate=NAME]
     python3 j1_close_M3.py pi      Lemma Pi's constant N = 3M + 4, planted
+    python3 j1_close_M3.py start   --h8=j1_close_M3_h8.json --out=f.json     (d): the start on the arc, B5(1)(3) at the anchors, B8(3)'s delta   [--mutate=delta|xball: 1]
+    python3 j1_close_M3.py region  --lnn=73 --pad=1e-10 --bridge=j1_close_M3_L73_h2.json --path=j1_close_M3_L73_path.json --peak=j1_close_M3_L73_peak.json  (M) [--mutate=ball: 1]
+    python3 j1_close_M3.py scanL0 --L0=73 --dir=D --flows=... --eps=...;  scan --dirs=D1,D2,...   the smaller ln n of section 4
 Needs python-flint 0.9.0 and the sibling scripts. No 80-bit longdouble.
 """
 import json
@@ -190,7 +193,9 @@ def cmd_peak():
         H.PEAK[0] = 0.0
         r = H.run_target(inner, sd, t, c, cellw=0.02, thr=H.THR, dhmax=0.005, verbose=False)
         row = dict(t=t, c=c, ok=r["ok"], x_end_max=r.get("x_max"), x_peak=H.PEAK[0], xball=fl(H.XBALL))
-        row["bootstrap_ok"] = bool(r["ok"] and 2 * H.PEAK[0] < fl(H.XBALL))
+        ballfac = 1 if MUT == "factor1" else 2                 # the continuation ball is ballfac x; the path's x solves the recursion with equality
+        row["ratio"] = 1.0 / ballfac                           # improved bound / ball: must be < 1 for the continuation to pass s*
+        row["bootstrap_ok"] = bool(r["ok"] and 2 * H.PEAK[0] < fl(H.XBALL) and row["ratio"] < 1)
         if MUT == "xball":
             row["bootstrap_ok"] = bool(r["ok"] and 2 * H.PEAK[0] < 1e6)
         rows.append(row)
@@ -628,6 +633,144 @@ def cmd_scan():
     return 0 if low is not None else 1
 
 
+# ======================================================================================================================
+# (d) without (H8)(i) on the sector: the start on the arc, the field on the ball, the boundary against the ball (proof/J1_close_M3.md 1 d)
+# ======================================================================================================================
+BALL = dict(P=0.2, F=2.0, C=0.01, v=0.2)                 # the polydisc of b5_bounds.cell_eps_part about Y_in(z), in (P, Phi/z, C, theta)
+
+
+def cell_field(inner, z, rmax, wpad):
+    """one cell: (is every constant of the field over the polydisc finite, the l1 distance of C from 1 plus the polydisc radius of C)"""
+    c, q = inner.consts(z, rmax, wpad)
+    fin = all(v.is_finite() for v in (c["R_phi"], c["R_C"], c["TF"], c["G"], c["vt_lip"])) and all(v.is_finite() for v in c["ell"].values()) \
+        and all(v.is_finite() for v in c["J"].values())
+    cdev = sum((up(q["C"][k] - (1 if k == 0 else 0)) for k in EVEN), A(0)) + len(EVEN) * A(repr(BALL["C"]))
+    return fin, fl(cdev)
+
+
+def cmd_start():
+    """The start of the bootstrap on the arc |z| = n^-0.4 (B5_inner 4 with (H8)(i) on the arc only): the super-solution x of B5(1)(3) at the anchors Z, the strict
+    improvement theta = max_j (b_j + (L x)_j)/x_j < 1, 2 x below XBALL, the field finite over the polydisc and |C - 1|_1 < 1/2 on every cell of the sector,
+    and the data delta against the certified delta of B8(3) (--h8 = b8m3_h8.py's json). --mutate=delta (delta_Phi = 10^14), xball (XBALL = 10^5): exit 1"""
+    inner = H.Inner(H.RP, OPTS.get("box", "1e-9"), OPTS.get("tubefac", "5781"))
+    xball = 1e5 if MUT == "xball" else fl(H.XBALL)
+    dl = dict(H.DELTA)
+    if MUT == "delta":
+        dl["F"] = A("1e14")
+    h8 = {round(r["L0"], 6): r for r in load(OPTS["h8"])} if "h8" in OPTS else {}      # b8m3_h8.py's records, as a json list
+    rows, bad = [], 0
+    for Zs in OPTS.get("Z", "0.0020935,0.0020,0.0024,0.0026,0.0027").split(","):
+        sd = H.b5_superdata(inner, Zs, H.KAPPA, n_r=12, d_theta=0.03, delta=dl)
+        if not sd["ok"]:
+            print(f"Z = {Zs}: no super-solution ({sd['why']})")
+            rows.append(dict(Z=float(Zs), ok=False, why=sd["why"]))
+            bad += 1
+            continue
+        x, b, L = sd["x"], sd["b"], sd["L"]
+        th = max(fl((b[i] + sum((L[i][j] * x[j] for j in range(len(x))), A(0))) / x[i]) for i in range(len(x)))
+        xm = max(fl(v) for v in x)
+        alpha = H.PI / 2 + A(H.KAPPA)
+        wpad = H.XBALL * inner.eps0 / A(H.Z0PATH)
+        allfin, cmax, ncell = True, 0.0, 0
+        for (z, r1, r2) in BB.make_cells(A(Zs), alpha, n_r=12, d_theta=0.03):
+            fin, cd = cell_field(inner, z, up(r2), wpad)
+            allfin &= fin
+            cmax = max(cmax, cd)
+            ncell += 1
+        # x is linear in the data: the largest delta_Phi with 2 x <= XBALL (the ball's radius, eps x <= r/2, is 10^20 looser at ln n >= 70)
+        nn = len(x)
+        Im = arb_mat(nn, nn)
+        for i in range(nn):
+            Im[i, i] = A(1)
+        Lm = arb_mat([[L[i][j] for j in range(nn)] for i in range(nn)])
+        y = (Im - Lm).solve(arb_mat([[A(1) if H.COMPS[i][0] == "F" else A(0)] for i in range(nn)]))
+        ymax = max(fl(y[i, 0]) for i in range(nn))
+        dstar = float(dl["F"].upper()) + (xball / 2 - xm) / ymax
+        ok = bool(th < 1 and 2 * xm <= xball and allfin and cmax < 0.5 and sd["sups"]["in_D"])
+        rows.append(dict(Z=float(Zs), ok=ok, delta_Phi_star=dstar, theta=th, x_max=xm, ncells=ncell, field_finite=allfin, C_dev=cmax, in_D=sd["sups"]["in_D"]))
+        print(f"Z = {Zs}: super-solution theta = max (b + L x)/x = 1 - {1 - th:.2e}, x_max = {xm:.4g} (2 x_max <= XBALL = {xball:g}: {2 * xm <= xball}; fails from delta_Phi = {dstar:.3g}); {ncell} cells: field finite over the polydisc: "
+              f"{allfin}, |C - 1|_1 + radius <= {cmax:.4f} < 1/2: {cmax < 0.5}; in D: {sd['sups']['in_D']}", flush=True)
+        bad += not ok
+    for L0, r in sorted(h8.items()):
+        d = r["delta"]
+        okd = d["P"] <= 1 and d["Phi"] <= 200 and d["C"] <= 10 and d["th"] <= 20
+        print(f"B8(3) arc mode at ln n = {L0:g} (d0 = {r['d0']}): certified delta (P, Phi, C, theta) = ({d['P']:.2g}, {d['Phi']:.2f}, {d['C']:.3f}, {d['th']:.3f}) against (1, 200, 10, 20): {okd}")
+        rows.append(dict(L0=L0, delta=d, ok=okd))
+    json.dump(dict(M=M, rows=rows, delta_used={k: fl(v) for k, v in dl.items()}, xball=xball), open(OPTS["out"], "w"), indent=1)
+    if MUT:
+        print(f"MUTATION {MUT}: a row must fail: {'caught' if bad else 'NOT caught'}")
+        return 1 if bad else 0
+    return 1 if bad or any(not r.get("ok", True) for r in rows if "L0" in r and r["L0"] >= 66) else 0
+
+
+def cmd_region():
+    """(M) at M harmonics (proof/J1_close_M3.md 1 d, last step): for the targets t_i of a chain, the region R_i = {s0 <= |z| <= g_i(theta), 0 <= arg z <= alpha},
+    g_i = t_i exp(-c_i theta), s0 = Z cos(kappa) of the chain's anchor Z: every polar cell lies in lemma S's domain D (ball test), the field is finite over the
+    polydisc about Y_in, |C - 1|_1 + radius < 1/2; and the three boundary bounds against the ball (B1_ustar_M 5): ln of eps x / (r/2) for the arc (B5(1) at Z), gamma'_i
+    (the peak of the path's x) and the real segment (the pad). --mutate=ball (the ball radii x 10^-22): exit 1"""
+    inner = H.Inner(H.RP, OPTS.get("box", "1e-9"), OPTS.get("tubefac", "5781"))
+    br = load(OPTS["bridge"])
+    lnn = float(OPTS["lnn"])
+    pad = float(OPTS["pad"])
+    paths = {}
+    for pth in OPTS["path"].split(","):
+        for r in load(pth)["rows"]:
+            paths[round(r["t"], 6)] = r
+    peaks = {}
+    for pth in OPTS["peak"].split(","):
+        for r in load(pth)["rows"]:
+            peaks[round(r["t"], 6)] = r
+    ch = next(r for r in br["rows"] if abs(r["lnn"] - lnn) < 1e-9 and abs(r["pad"] - pad) < 1e-30 and r["closes"])
+    anc = next(a for a in br["anchors"] if abs(a["Z"] - ch["anchor"]) < 1e-12)
+    s0 = A(repr(ch["anchor"])) * la.cos(A(H.KAPPA))
+    wpad = H.XBALL * inner.eps0 / A(H.Z0PATH)
+    eps = float(la.exp(arb(repr(-lnn))).upper())
+    scale = 1e-22 if MUT == "ball" else 1.0
+    rmin = min(BALL.values()) / 2 * scale
+    alpha = H.PI / 2 + A(H.KAPPA)
+    dth, nrad = float(OPTS.get("dth", "0.05")), int(OPTS.get("nrad", "5"))
+    out, bad = [], 0
+    print(f"ln n = {lnn:g}, pad {pad:g}: anchor Z = {ch['anchor']}, s0 = {fl(s0):.6f}, targets {ch['targets']}")
+    arc_x = max(anc["x"].values())
+    for t in ch["targets"]:
+        pr, pk = paths[round(t, 6)], peaks[round(t, 6)]
+        P = H.Path(t, H.Z0PATH, H.KAPPA, pr["c"])
+        P.U0 = inner.U0
+        nth = int(math.ceil(float(alpha.upper()) / dth))
+        ok_dom, cmax, nc, allfin, ratio = True, 0.0, 0, True, 0.0
+        for j in range(nth):
+            t1, t2 = alpha * j / nth, alpha * (j + 1) / nth
+            tb = H.ivl(t1, t2)
+            g_lo = P.t * la.exp(-P.c * t2)                          # |z| <= g(theta) on the slice, the smallest outer radius over the slice
+            if not bool(g_lo > s0):
+                continue
+            edges = H.cut(s0, g_lo, nrad, geometric=True)
+            for k in range(nrad):
+                rb = H.ivl(edges[k], edges[k + 1])
+                z = acb(rb * la.cos(tb), rb * la.sin(tb))
+                d = P.dom_test(edges[k + 1], t1, t2)
+                ok_dom &= d["ok"]
+                ratio = max(ratio, fl(d["ratio"]))
+                fin, cd = cell_field(inner, z, up(edges[k + 1]), wpad)
+                allfin &= fin
+                cmax = max(cmax, cd)
+                nc += 1
+        l_arc = float(la.log(arb(repr(eps * arc_x / rmin))).upper())
+        l_path = float(la.log(arb(repr(eps * pk["x_peak"] / rmin))).upper())
+        l_real = float(la.log(arb(repr(pad / rmin))).upper())
+        ok = bool(ok_dom and allfin and cmax < 0.5 and max(l_arc, l_path, l_real) < 0)
+        bad += not ok
+        out.append(dict(t=t, c=pr["c"], cells=nc, in_D=ok_dom, domain_ratio=ratio, field_finite=allfin, C_dev=cmax, ln_arc=l_arc, ln_path=l_path, ln_real=l_real, ok=ok))
+        print(f"  t = {t}, c = {pr['c']}: {nc} cells, in D {ok_dom} (max U0 rho/(cos + sin) {ratio:.4f}), field finite {allfin}, |C - 1|_1 + radius {cmax:.4f}; "
+              f"ln (boundary / half ball): arc {l_arc:.1f}, gamma' {l_path:.1f}, real {l_real:.1f}: {ok}", flush=True)
+    if "out" in OPTS:
+        json.dump(dict(M=M, lnn=lnn, pad=pad, anchor=ch["anchor"], stages=out), open(OPTS["out"], "w"), indent=1)
+    if MUT:
+        print(f"MUTATION {MUT}: a stage must fail: {'caught' if bad else 'NOT caught'}")
+        return 1 if bad else 0
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
-    cmds = {"counts": cmd_counts, "seg": cmd_seg, "h2": cmd_h2, "peak": cmd_peak, "flows": cmd_flows, "inputs": cmd_inputs, "close": cmd_close, "pi": cmd_pi, "control": cmd_control, "scanL0": cmd_scanL0, "scan": cmd_scan}
+    cmds = {"counts": cmd_counts, "seg": cmd_seg, "h2": cmd_h2, "peak": cmd_peak, "flows": cmd_flows, "inputs": cmd_inputs, "close": cmd_close, "pi": cmd_pi, "control": cmd_control, "scanL0": cmd_scanL0, "scan": cmd_scan, "start": cmd_start, "region": cmd_region}
     sys.exit(cmds[CMD]())
