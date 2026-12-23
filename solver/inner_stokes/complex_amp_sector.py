@@ -47,6 +47,11 @@ import complex_amp_cells as CE      # noqa: E402
 MUT = set()
 PLAIN = [("start", 1.0), ("arc", 1.0, 0.0)]
 BAND = 0.015
+R1SCALE = 1.0                 # the matching radius is R1SCALE r1_of(x) (`go --r1scale=`; 1 = as before)
+
+
+def R1S(x):
+    return round(R1SCALE * C.r1_of(x), 6)
 
 
 def c2(z):
@@ -86,8 +91,8 @@ def check_bands(x, u, r1, cn, d=BAND):
     return "clear", info
 
 
-def choose(x, u, r1, cn, log, d=BAND, ntry=24, wide=(0.025,)):
-    """map the cells round the contour at the accepted point and take a contour of the family with a clear band and the accepted root:
+def choose_old(x, u, r1, cn, log, d=BAND, ntry=24, wide=(0.025,)):
+    """the rule of 7.12 (`--mutate=oldrule`): map the cells round the contour at the accepted point and take a contour of the family with a clear band and the accepted root:
     the candidates in order of clearance from the cells (ties: nearest to the present contour); the first whose band is clear at the widest
     half-width of `wide` and whose Newton step from the accepted root is under 1e-7, else the first clear at d. A wider band is a margin
     for the poles' drift over the next steps"""
@@ -128,6 +133,91 @@ def choose(x, u, r1, cn, log, d=BAND, ntry=24, wide=(0.025,)):
             return True, dict(cl=cl, step=step, band=dd, poles=[(abs(p) / r1, float(np.angle(p))) for p in cm.poles if abs(p) < 1.3 * r1][:6])
     cn.apply()
     return False, dict(cl=rk[0][1] if rk else None, poles=[(abs(p) / r1, float(np.angle(p))) for p in cm.poles][:8])
+
+
+STEPS = (0.05, 0.05, 0.02, 0.02)         # the family's grid steps of (p0, b1, Rb, b2): `complex_amp_cells.candidates`
+LO, HI = (0.5, -0.6, 1.0, -0.4), (1.0, 0.1, 1.4, 0.0)      # the family's ranges
+HAND = (0.7, -0.25, 1.08, -0.06)         # 7.11's contour, picked by hand for the stall at -2.10
+BUDGET = 400.0                           # seconds a choice may spend on bands (1 s each)
+
+
+def candidate_order(cur, rows):
+    """the order in which contours are tried: (1) the one in use, (2) small moves of it, each parameter by one and then two steps of the
+    family's grid, both ways, (3) 7.11's contour, (4) the rest of the family, nearest to the contour in use first (the rows are
+    (params, cell clearance), already limited to clearance >= 0). Returns [(params, label)]"""
+    seen, out = set(), []
+
+    def add(p, lab):
+        p = tuple(round(float(v), 4) for v in p)
+        if p not in seen:
+            seen.add(p)
+            out.append((p, lab))
+    add(cur, "in use")
+    for mult in (1, 2):
+        for i in range(4):
+            for sg in (-1, 1):
+                q = list(cur)
+                q[i] = q[i] + sg * mult * STEPS[i]
+                if LO[i] - 1e-9 <= q[i] <= HI[i] + 1e-9:
+                    add(q, f"move {mult}")
+    add(HAND, "7.11")
+    for p, cl in sorted(rows, key=lambda r: (CE.param_dist(r[0], cur), -r[1])):
+        add(p, "family")
+    return out
+
+
+def choose(x, u, r1, cn, log, d=BAND, wide=0.025, budget=None, extra=40):
+    """the rule of 7.13: map the cells round the contour at the accepted point and try, in the order of `candidate_order`, the contour in
+    use, small moves of it, 7.11's contour and then every contour of the family whose cell clearance is not negative (not 24 of them),
+    each by its band (1 s) at half-width d, then at `wide`, and by the Newton step of its tuning from the accepted root (under 1e-7:
+    a pole between the contours would move it by O(1)). The first clear at `wide` is taken; failing that, after `extra` more candidates
+    past the first that is clear at d, that one. The moves, 7.11's contour and the contour in use are tried whatever their clearance"""
+    budget = BUDGET if budget is None else budget
+    A, F3, Fm3 = point_state(x, u, r1)
+    cm = CE.cell_map(A, F3, Fm3, r1, -1)
+    centres, halfs = cm.blocked()
+    pl = [p / r1 for p in cm.poles]
+    log(f"   cells: {cm.counts()}, {len(cm.poles)} poles, {cm.nloops} loops, {cm.sec:.0f} s; present clearance "
+        f"{CE.clearance_cells(CE.pieces(cn.spec, -1), centres, halfs, pl):.3f}")
+    rows = [r for r in CE.rank_candidates(cm, cn.params, cmin=99.0) if r[1] >= 0.0]
+    order = candidate_order(cn.params, rows)
+    cl_of = {tuple(round(float(v), 4) for v in p): c for p, c in rows}
+    lat = SG.Lateral(A, F3, Fm3, r1, -1, fa=0.7)
+    t0, first, nt, nt_first, nclear = time.time(), None, 0, 0, 0
+    chosen = None
+    for params, lab in order:
+        if time.time() - t0 > budget or (first is not None and nt - nt_first >= extra):
+            break
+        nt += 1
+        sp = CE.spec_of(*params)
+        st, W, mm = CE.band_status(lat, sp, d, -1)
+        if st != "clear":
+            continue
+        SG.CONTOUR.update(spec=sp)
+        F, Jm = SG.ProbC.JE(A, F3, Fm3, r1)
+        step = float(np.max(np.abs(np.linalg.solve(Jm, F) / np.array([F3, Fm3]))))
+        if step >= 1e-7:
+            log(f"   candidate {params} ({lab}): band clear but refused, the root would move by {step:.1e} (a pole between the contours)")
+            continue
+        nclear += 1
+        stw, _, _ = CE.band_status(lat, sp, wide, -1)
+        if stw == "clear":
+            chosen = (params, lab, wide, step)
+            break
+        if first is None:
+            first, nt_first = (params, lab, d, step), nt
+    if chosen is None and first is not None:
+        chosen = first
+    cn.apply()
+    if chosen is None:
+        log(f"   no contour: {nt} of {len(order)} candidates tried in {time.time() - t0:.0f} s ({len(rows)} of the family with clearance >= 0)")
+        return False, dict(cl=None, tried=nt, poles=[(abs(p) / r1, float(np.angle(p))) for p in cm.poles][:8])
+    params, lab, bd, step = chosen
+    log(f"   contour {cn.params} -> {params} ({lab}; cell clearance {cl_of.get(params, float('nan')):.3f}): band clear at {bd}, the root moves by "
+        f"{step:.1e}; {nt} tried of {len(order)} in {time.time() - t0:.0f} s")
+    cn.params = tuple(params)
+    cn.apply()
+    return True, dict(cl=cl_of.get(params), step=step, band=bd, tried=nt, how=lab, poles=[(abs(p) / r1, float(np.angle(p))) for p in cm.poles if abs(p) < 1.3 * r1][:6])
 
 
 DELTAS = (0.5, -0.5, 1.0, -1.0)         # the radial offsets tried, in order
@@ -173,7 +263,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
         direction = x1 / abs(x1) if abs(x1) > 1.5 else e
     prevS = [(complex(*q["x"]), complex(*q["S"]), q["spread"] < R.RESOLVED * abs(complex(*q["S"]))) for q in recs[-2:]]
     t0 = time.time()
-    r1 = C.r1_of(x1)
+    r1 = R1S(x1)
     res = J.tune_point(x1, hist[-1][1], r1, cls=SG.ProbC)
     log(f"start x {x1:.4f} arg {np.angle(x1):+.4f}: ok {res['ok']} ndz {res['ndz']:.1e} contour {cn.params}")
     if not res["ok"]:
@@ -182,12 +272,12 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
     s, dx, halv, nsw = 0.0, dx0, 0, 0
     out = open(fn, "a")
     if "band" not in MUT:                     # the contour at the start record must be clear too
-        which, info = check_bands(x1, res["u"], C.r1_of(x1), cn, d)
+        which, info = check_bands(x1, res["u"], R1S(x1), cn, d)
         log(f"start bands: lower {info['lower']} (mm {info['lower_mm']:.1e}, W {info['lower_W']:+.2f}), upper {info['upper']} (mm {info['upper_mm']:.1e}, W {info['upper_W']:+.2f})")
         if which == "upper":
             raise SystemExit("STOP: the upper band at the start record is not clear")
         if which == "lower":
-            ok, sw = choose(x1, res["u"], C.r1_of(x1), cn, log, d)
+            ok, sw = (choose_old if "oldrule" in MUT else choose)(x1, res["u"], R1S(x1), cn, log, d)
             if not ok:
                 raise SystemExit(f"STOP: no contour of the family at the start record: {sw}")
             nsw += 1
@@ -236,7 +326,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
             x = xnow * np.exp((-1j if rev else 1j) * h / Rr)
             if h >= rem - 1e-12:
                 x = x_end
-        r1 = C.r1_of(x)
+        r1 = R1S(x)
         guess = J.predictor(hist, x)
         t1 = time.time()
         why, res = "", None
@@ -284,7 +374,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
                 out.write(json.dumps(dict(stage="stop_upper", x=c2(x), info={k: str(v) for k, v in info.items()})) + "\n")
                 break
             if which == "lower":
-                ok, sw = choose(x, u, r1, cn, log, d)
+                ok, sw = (choose_old if "oldrule" in MUT else choose)(x, u, r1, cn, log, d)
                 if not ok:
                     log(f"the lower band is {info['lower']} (mm {info['lower_mm']:.1e}, W {info['lower_W']:+.2f}) at x {x:.4f} and no contour of the family qualifies")
                     out.write(json.dumps(dict(stage="stop_lower", x=c2(x), info={k: str(v) for k, v in info.items()}, sw=str(sw))) + "\n")
@@ -321,7 +411,10 @@ if __name__ == "__main__":
     MUT = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
     pos = [a for a in argv if not a.startswith("--")]
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
+    R1SCALE = float(opt.get("r1scale", 1.0))
     if pos[0] == "go":
+        if R1SCALE != 1.0:
+            print(f"matching radius {R1SCALE} r1_of(x)", flush=True)
         _, finished = go(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], tmax=float(opt.get("tmax", 1100)), dxmax=float(opt.get("dxmax", 0.15)),
                          d=float(opt.get("band", BAND)), seed=opt.get("seed"), rev="rev" in opt, seedray="seedray" in opt, dx0=float(opt.get("dx0", 0.1)))
         sys.exit(0 if finished else 1)
@@ -571,3 +664,113 @@ if __name__ == "__main__" and pos[0] == "known":
     if "shift" in MUT:                                    # the control: the point 1e-3 R away
         xx = xx * (1 + 1e-3)
     sys.exit(0 if known(pos[1], pos[2], xx) else 1)
+
+
+# ---------------- the matching radius is a choice: the same root and the same S_1 at 0.9 r1
+def r1test(fn, ks, scales, bar_F=1e-6, bar_S=1e-2, log=print, csv=None):
+    """at records ks of FN: tune at scale * r1 (r1 the matching radius of the record) from the record's root with the contour of the
+    record, and compare F_+-3 (relative) and S_1 (relative; the bar is bar_S or the larger fit spread) with the record's, and with the
+    root at the next larger scale of the list. Exit 0 when every one agrees with the record's. --mutate=other compares with the record 3 further on,
+    a different point (exit 1)"""
+    SG.ProbC.JE = SG.make_jac_eval()
+    recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
+    ok = True
+    rows = []
+    for k in ks:
+        q = recs[k]
+        x = complex(*q["x"])
+        u0 = np.array([complex(*q["u"][0]), complex(*q["u"][1])])
+        S0, sp0 = complex(*q["S"]), q["spread"]
+        cn = Contours(tuple(q["contour"]) if "contour" in q else (1.0, 0.0, 1.0, 0.0))
+        r1_0 = q.get("r1", C.r1_of(x))
+        ref = recs[k + 3] if "other" in MUT else q
+        u_ref, S_ref = np.array([complex(*ref["u"][0]), complex(*ref["u"][1])]), complex(*ref["S"])
+        uprev = None
+        for scale in sorted(scales, reverse=True):
+            r1 = r1_0 * scale
+            res = J.tune_point(x, u0, r1, cls=SG.ProbC)
+            S, sp = J.read_S(x, res["u"])
+            dF = float(np.max(np.abs(res["u"] - u_ref) / np.abs(u_ref)))
+            dS = abs(S - S_ref) / abs(S_ref)
+            dFn = float(np.max(np.abs(res["u"] - uprev) / np.abs(uprev))) if uprev is not None else float("nan")
+            uprev = res["u"]
+            which, info = check_bands(x, res["u"], r1, cn, BAND)
+            good = res["ok"] and dF < bar_F and dS < max(bar_S, sp / abs(S), sp0 / abs(S_ref)) and which == "clear"
+            if scale != 1.0:
+                ok &= good
+            rows.append((k, x, scale, r1, res["ok"], res["rho"], dF, dFn, abs(S), dS, sp / abs(S), which))
+            log(f"record {k} x {x:.4f} (arg {np.angle(x):+.4f}) r1 {r1_0} -> {r1:.4f} ({scale}): converged {res['ok']} rho {res['rho']:.1e}; F_+-3 differ by {dF:.1e} from the record, "
+                f"{dFn:.1e} from the next larger r1 (bar {bar_F:.0e}); |S_1| {abs(S):.5g} against {abs(S_ref):.5g}, differ by {dS:.1e} (fit spreads {sp / abs(S):.1e}, "
+                f"{sp0 / abs(S_ref):.1e}); bands at the new r1: {which}: {'ok' if good else 'FAIL'}", flush=True)
+    if csv:
+        new = not os.path.exists(csv)
+        with open(csv, "a") as fo:
+            if new:
+                fo.write("file,record,arg_x,abs_x,scale,r1,converged,rho,dF3_from_record,dF3_from_next_larger_r1,abs_S1,dS1_from_record,fit_spread_over_S1,lower_band\n")
+            for k, x, sc, r1, okk, rho, dF, dFn, aS, dS, spr, wh in rows:
+                fo.write(f"{os.path.basename(fn)},{k},{np.angle(x)},{abs(x)},{sc},{r1},{okk},{rho},{dF},{dFn},{aS},{dS},{spr},{wh}\n")
+    return ok
+
+
+if __name__ == "__main__" and pos[0] == "r1test":
+    sys.exit(0 if r1test(pos[1], [int(v) for v in pos[2].split(",")], [float(v) for v in opt.get("scale", "0.9").split(",")], csv=opt.get("csv")) else 1)
+
+
+# ---------------- a point where Newton stops at a step of 1e-3: what is it?
+def stall(fn, arg, Rr, rev, out_csv=None, log=print):
+    """the tuning at x = R e^{i arg} from the last good record of FN (the same predictor as `go`), then, at the iterate it ends on: the
+    singular values of the 2 x 2 Jacobian (relative variables), the Newton step the residual's noise would cause (F at rtol 1e-12 against
+    1e-13, through the Jacobian: the step is |J^-1 dF|), the bands of the two contours, and the error of S_1 from the step not taken
+    (S_1 at the iterate and at the iterate plus its Newton step, against the fit spread). Prints which of the three is the cause"""
+    SG.ProbC.JE = SG.make_jac_eval()
+    recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
+    hist = [(complex(*q["x"]), np.array([complex(*q["u"][0]), complex(*q["u"][1])]), np.array([complex(*q["du"][0]), complex(*q["du"][1])])) for q in recs[-6:]]
+    cn = Contours(tuple(recs[-1]["contour"]) if "contour" in recs[-1] else (1.0, 0.0, 1.0, 0.0))
+    x = Rr * np.exp(1j * arg)
+    r1 = R1S(x)
+    guess = J.predictor(hist, x)
+    t0 = time.time()
+    pr = SG.ProbC(x, r1)
+    res = J.newton(pr.fj, pr.f, pr.to_p(guess), tol=J.TOL, cap=0.3, log=log)
+    p, Jm = res["p"], res["J"]
+    u = p / pr.A
+    sc = np.abs(p)
+    sv = np.linalg.svd(Jm * sc[None, :], compute_uv=False)
+    F12, _ = SG.ProbC.JE(pr.A, p[0], p[1], r1)
+    F13, _ = SG.ProbC.JE(pr.A, p[0], p[1], r1, rtol=1e-13)
+    dF = np.abs(F13 - F12).max()
+    noise_step = float(np.max(np.abs(np.linalg.solve(Jm * sc[None, :], F13 - F12))))
+    newton_step = res["ndz"]
+    S0, sp0 = J.read_S(x, u)
+    pn = p - np.linalg.solve(Jm, F12)
+    S1_, sp1 = J.read_S(x, pn / pr.A)
+    which, info = check_bands(x, u, r1, cn, BAND)
+    row = dict(arg=arg, x=x, ok=res["ok"], its=res["its"], rho=res["rho"], newton_step=newton_step, sv_strong=sv[0], sv_weak=sv[1], cond=sv[0] / sv[1],
+               dF_rtol=float(dF), noise_step=noise_step, S=abs(S0), spread=sp0 / abs(S0), dS_step=abs(S1_ - S0) / abs(S0), bands=which,
+               lower=info["lower"], upper=info["upper"], lower_mm=info["lower_mm"], sec=time.time() - t0, contour=";".join(map(str, cn.params)))
+    log(f"x {x:.4f} (arg {arg:+.4f}): Newton {'converged' if res['ok'] else 'stopped'} after {res['its']} iterations, last Newton step {newton_step:.1e}, rho {res['rho']:.1e}; "
+        f"Jacobian (relative variables) singular values {sv[0]:.2e}, {sv[1]:.2e}, condition {sv[0] / sv[1]:.1e}")
+    log(f"  residual noise: F at rtol 1e-12 against 1e-13 differs by {dF:.1e}, a Newton step of {noise_step:.1e}; the step not taken moves S_1 by {row['dS_step']:.1e} of |S_1| "
+        f"(fit spread {row['spread']:.1e}); bands lower {info['lower']} (mm {info['lower_mm']:.1e}), upper {info['upper']}")
+    if noise_step > 0.3 * newton_step:
+        why = "noise: the residual's own noise gives a step of the size Newton stops at"
+    elif which != "clear":
+        why = "band: a contour is not clear there"
+    elif sv[0] / sv[1] > 1e8:
+        why = "condition: the Jacobian is nearly singular"
+    else:
+        why = "none of the three"
+    log(f"  cause: {why}")
+    row["cause"] = why
+    if out_csv:
+        new = not os.path.exists(out_csv)
+        with open(out_csv, "a") as fo:
+            if new:
+                fo.write(",".join(row) + "\n")
+            fo.write(",".join(str(v) for v in row.values()) + "\n")
+    return res["ok"], row
+
+
+if __name__ == "__main__" and pos[0] == "stall":
+    ok_, row_ = stall(pos[1], float(pos[2]), float(opt.get("R", 12.0)), "rev" in opt, out_csv=opt.get("csv"))
+    sys.exit(0 if ok_ else 1)
