@@ -8,7 +8,8 @@
 At large D the Jacobian of form S has a few singular values between 1e-10 and 1e-16, two for each free harmonic of p1 (its cosine and its sine):
 Newton falls onto a surface of near-solutions and then moves along it by steps of noise. ladder_solve's Newton first brings |F|
 below --near, which puts the start z0 near that surface. V and U then span the k = kf + 1 weakest right and left directions there
-(inverse iteration; the gains of k + 1 are printed, and the last must be far below the others). F(z) + U s = 0 with V.(z - z0) = t
+(inverse iteration; the gains of k + 1 are printed, and the last must be far below the others). They are taken again after the
+first point when it took more than three steps, and after a move of t by 1. F(z) + U s = 0 with V.(z - z0) = t
 is well conditioned: it gives s(t), k smooth numbers of k, and s = 0 is a solution of F = 0. Newton on s(t), each step of t cut to
 --dt, finds it. Lengths are in form S's scaled unknowns.
 
@@ -145,6 +146,16 @@ def stage(c, z, h, k, o, log, t0):
             print(f"  half the step, {time.time() - t0:.0f} s", flush=True)
             continue
         z, s, S, it, nF = got
+        if (n == 0 and it > 3) or np.abs(t).max() > 1.0:
+            c.plan(z[0], 1e-38)
+            r = Reduced(c, z, h, k, o["mutate"])
+            t, s, last = np.zeros(k), (np.zeros(k), np.zeros(k)), None
+            print(f"  directions taken again at Delta {z[0][-1]:.10f}; gains " + " ".join(f"{g:.0e}" for g in r.gv) + f", {time.time() - t0:.0f} s", flush=True)
+            got = r.at(z, s, t, min(1e-31, 1e-13 / float(r.gv.max())), show=show)
+            if got is None:
+                print("STOP: no point at the new directions", flush=True)
+                return z, 1.0, False
+            z, s, S, it, nF = got
         last = (t, z, s)
         dt = -np.linalg.solve(S / np.abs(S).max(axis=1)[:, None], s[0] / np.abs(S).max(axis=1))
         big = float(np.abs(dt).max())
