@@ -370,6 +370,13 @@ EXEMPT[("route3_super.py", None)] = ("arb modes raise exact positive balls to in
 # route3_lemmaz_check.py (#361): mpmath at 400 digits (eps and r0 are mpf), and one arb power, of the exact positive ball rho = 6/5
 EXEMPT[("route3_lemmaz_check.py", None)] = ("powers of mpf numbers by integers, and one arb power of the positive ball 6/5, which does not contain 0; "
                                              "no matrix and no 80-bit float")
+# route3_lemmaz_rev.py (#361): a review script, a second implementation of route3_super.py's Lemma Z modes by design; arb powers of exact positive balls by integers or by
+# a half-integer order (q^(m/2)), the series exp and inverse of a ball polynomial with constant term 1, the exp/log/lgamma of positive balls in the B2 kernel sum, np.convolve
+# and np.abs on float64 composition sums in --weights (a ratio gated at 1 with a margin of 3, and an equality gate of 1e-12); values at midpoints, nothing it prints is
+# a certificate, and no ENTRY or step 5 command runs it
+EXEMPT[("route3_lemmaz_rev.py", None)] = ("a review script (independent second implementation, #361): arb powers of exact positive balls, series exp and inverse, exp, log and "
+    "lgamma of positive balls for a sum of values; float64 np.convolve and np.abs for a gated ratio in --weights; midpoint values, not a certificate, and no ENTRY or step 5 "
+    "command runs it")
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
 # the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits
