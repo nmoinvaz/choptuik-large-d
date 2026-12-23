@@ -536,9 +536,10 @@ def nominal_transfer(Kmid, h, LR=80):
 
 
 def panel_chain(pieces, hmax, frame, mod, Ys_mid, Ys_ball, tube_fn=None, builder=None, builder_disc=None, Lser=60,
-                rho_fac=4, nu_max=8.0, verbose=False):
+                rho_fac=4, nu_max=None, verbose=False):
     """transfer matrices of dX/ds = K X along the pieces, panel by panel (forward order). For each panel: the nominal T (ball), g,
     the entrywise int|R|, and the perturbation E (entrywise upper bounds on the path: Taylor remainder + p-box + tube)."""
+    nu_max = float(OPTS.get("numax", "8")) if nu_max is None else nu_max
     panels = []
     for pi, piece in enumerate(pieces):
         s = arb(0)
@@ -585,7 +586,21 @@ def panel_chain(pieces, hmax, frame, mod, Ys_mid, Ys_ball, tube_fn=None, builder
                 for i in range(7):
                     for j in range(7):
                         Eb[i][j] = arb((Eb[i][j] + Etube[i][j]).upper())
-            nt.update(dict(piece=pi, sa=sb - hh, sb=sb, h=hh, E=Eb, Mdisc=M))
+            # Metzler majorant of the nominal K on the panel: off-diagonal sup |K_ij|, diagonal sup Re K_ii (both over tau in [0, h])
+            Mmet = [[arb(0)] * 7 for _ in range(7)]
+            hp = arb(1)
+            for m in range(Lser):
+                for i in range(7):
+                    for j in range(7):
+                        if m == 0 and i == j:
+                            Mmet[i][j] += arb(Kb[0][i, j].real.upper())
+                        else:
+                            Mmet[i][j] += up_abs(Kb[m][i, j]) * hp
+                hp = hp * hh
+            for i in range(7):
+                for j in range(7):
+                    Mmet[i][j] = arb((Mmet[i][j] + M[i][j] * qL).upper())
+            nt.update(dict(piece=pi, sa=sb - hh, sb=sb, h=hh, E=Eb, Mdisc=M, Mmet=Mmet))
             panels.append(nt)
             if verbose and len(panels) % 20 == 0:
                 print(f"  panel {len(panels)} piece {pi} s = {float(sb.mid()):.5f} h = {float(hh.mid()):.4f} nu = {float(nt['nu'].mid()):.2f}"
@@ -617,34 +632,49 @@ def norm_E(E):
     return arb(best.upper())
 
 
-def pair_norm_max(panels):
-    """Kmax = sup over s' <= s of ||X(s <- s')||: max over node pairs of ||T_{i-1}...T_j|| times the intra-panel sups g_i g_j"""
-    K = len(panels)
-    best = arb(1)
-    for j in range(K):
-        prod = ident()
-        for i in range(j, K):
-            # X(s_{i+1} <- s_j) = T_i ... T_j ; the sup over s in panel i and s' in panel j adds the factors g
-            prod = panels[i]["T"] * prod
-            nrm = norm_inf_up(prod)
-            cand = nrm * panels[i]["g"] * panels[j]["g"]
-            if cand > best:
-                best = arb(cand.upper())
-    return best
+def _amat(L):
+    from flint import arb_mat
+    return arb_mat(len(L), len(L[0]), [v for row in L for v in row])
 
 
-def perturbation(panels, fmax_norm=None):
-    """Variation of constants: X_true - X_nom = int X_nom(end <- t) E(t) X_true(t <- a) dt. With f = sup ||X_nom(t <- a)||,
-    Kmax = sup ||X_nom(t <- t')||, m = int ||E||: ||X_true(t <- a)|| <= f exp(Kmax m) and the difference is at most
-    Kmax m f exp(Kmax m) (only |E| on the path, no derivative of E)."""
-    Kmax = pair_norm_max(panels)
-    m = arb(0)
-    for p in panels:
-        m += norm_E(p["E"]) * p["h"]
-    f = Kmax            # sup over t of ||X_nom(t <- a)|| <= Kmax
-    x = Kmax * m
-    bound = x * f * x.exp()
-    return dict(Kmax=Kmax, m=m, bound=arb(bound.upper()))
+def _alist(M):
+    return [[arb(M[i, j].upper()) for j in range(M.ncols())] for i in range(M.nrows())]
+
+
+def _exp_up(L, h):
+    """entrywise upper bounds of exp(h L) for a real 7 x 7 matrix of arb"""
+    A = acb_mat(7, 7, [L[i][j] * h for i in range(7) for j in range(7)]).exp()
+    return [[arb(A[i, j].real.upper()) for j in range(7)] for i in range(7)]
+
+
+def comparison_profiles(panels, start, gam=None):
+    """Valid entrywise upper bounds of |V(s)| for any solution of V' = (K + E) V + g, |E| <= Eb, |g_i| <= gam_k on panel k, by
+    the comparison theorem for the Metzler matrix M_k = (off-diagonal |K_ij|, diagonal Re K_ii) + Eb on the panel: |V|' <= M |V|
+    + gam. Between nodes v(s_{k+1}) <= exp(M_k h)(v + 0) + h exp(M+_k h) gam, M+ the diagonal clipped at 0; inside panel k the sup
+    is exp(M+_k h)(v_k + h gam). `start` is a vector (a list of 7) or a matrix (list of columns as 7 x 7); returns the node
+    values and the panel sups. No derivative of E and no norm of the transfer matrices enters."""
+    nodes, sups = [start], []
+    mat = isinstance(start[0], (list, tuple))
+    for k, p in enumerate(panels):
+        Mk = [[p["Mmet"][i][j] + p["E"][i][j] for j in range(7)] for i in range(7)]
+        Mp = [[Mk[i][j] if (i != j or Mk[i][j].upper() > 0) else arb(0) for j in range(7)] for i in range(7)]
+        h = p["h"]
+        Ee = _exp_up(Mk, h)
+        Ep = _exp_up(Mp, h)
+        v = nodes[-1]
+        g = gam[k] if gam is not None else [arb(0)] * 7
+        if mat:
+            Vm = _amat(v)
+            sup = _alist(_amat(Ep) * Vm)
+            nxt = _alist(_amat(Ee) * Vm)
+        else:
+            vv = _amat([[x] for x in v])
+            gg = _amat([[x * h] for x in g])
+            sup = [r[0] for r in _alist(_amat(Ep) * (vv + gg))]
+            nxt = [r[0] for r in _alist(_amat(Ep) * gg + _amat(Ee) * vv)]
+        sups.append(sup)
+        nodes.append(nxt)
+    return nodes, sups
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -783,12 +813,19 @@ def cmd_label():
                          builder=mutate_builder, builder_disc=mutate_builder, verbose=True)
     print(f"{len(panels)} panels, {time.time() - t0:.0f} s", flush=True)
     Sk = chain_products(panels)
-    pert = perturbation(panels)
     T = Sk[0]
-    print(f"Kmax {float(pert['Kmax'].upper()):.4g}  int||E|| {float(pert['m'].upper()):.3e}  perturbation bound {float(pert['bound'].upper()):.3e}")
-    rad = pert["bound"]
-    bal = acb(arb(0, rad.upper()), arb(0, rad.upper()))
-    T = acb_mat(7, 7, [T[i, j] + bal for i in range(7) for j in range(7)])
+    # the perturbation: |X_true - X_nom| <= sum_k (|S_{k+1}| AI_k) Eb_k Y_k entrywise, Y_k the comparison sup of |X_true(t <- a)|
+    ident_a = [[arb(1 if i == j else 0) for j in range(7)] for i in range(7)]
+    nodes, sups = comparison_profiles(panels, ident_a)
+    dX = _amat([[arb(0)] * 7 for _ in range(7)])
+    for k, p in enumerate(panels):
+        dX = dX + _amat(absmat_up(Sk[k + 1])) * _amat(p["AI"]) * _amat(p["E"]) * _amat(sups[k])
+    dXl = _alist(dX)
+    Y_end = nodes[-1]
+    print(f"perturbation max entry {max(float(v.upper()) for r in dXl for v in r):.3e}; comparison bound of |X_true| entries up to "
+          f"{max(float(v.upper()) for r in Y_end for v in r):.3g}; |T| entries up to {max(float(abs(T[i, j]).upper()) for i in range(7) for j in range(7)):.3g}")
+    T = acb_mat(7, 7, [T[i, j] + acb(arb(0, dXl[i][j].upper()), arb(0, dXl[i][j].upper())) for i in range(7) for j in range(7)])
+    pert = dict(bound=max(max(r) for r in dXl), Kmax=arb(0), m=arb(0))
     # the Phi block in the centre frame, then the p-dependence of lambda, V: Q_z(p) = z^-Lambda(p) V(p)^-1 V0 z^Lambda0
     lam0, V0 = eig2(Gc)
     V0i = inv2(V0)
@@ -967,8 +1004,6 @@ def cmd_flow():
     panels = panel_chain([ray, sp], hmax, frame, mod, Ys_mid, Ys_ball, tube_fn=tube, builder=builder, builder_disc=builder, verbose=True)
     print(f"{len(panels)} panels, {time.time() - t0:.0f} s", flush=True)
     Sk = chain_products(panels)
-    pert = perturbation(panels)
-    print(f"Kmax {float(pert['Kmax'].upper()):.4g}  int||E|| {float(pert['m'].upper()):.3e}  perturbation bound {float(pert['bound'].upper()):.3e}")
     cst = b5_constants()
     c_sp = sp.kw["c"]
     sinphi_sp = c_sp / (1 + c_sp * c_sp).sqrt()
@@ -987,14 +1022,12 @@ def cmd_flow():
     xa = [xa[i] * scl[i] for i in range(7)]            # the frame's coordinates: P and C scaled by kp, kc
     Gam_Phi = cst["R_Phi"] + cst["sum_ell"] * arb(XBALL)
     # forcing over each panel, in the frame: Phi rows |U'| Gam_Phi, C rows |U'||z|^2 Gam_C, Gam_C = R_C + 11 eps0 sum x + 1/2 |C| x_theta
-    bound = pert["bound"]
     x_end = [arb(0)] * 7
     absS0 = absmat_up(Sk[0])
     for i in range(7):
-        x_end[i] = sum(((absS0[i][j] + bound) * xa[j] for j in range(7)), arb(0))
-    force_part = [arb(0)] * 7
-    node_x = []      # crude per-panel recursion for the bootstrap check
-    xr = list(xa)
+        x_end[i] = sum((absS0[i][j] * xa[j] for j in range(7)), arb(0))
+    # the forcing per panel, in the frame: Phi rows |U'| Gam_Phi, C rows kc |U'||z|^2 Gam_C
+    gams = []
     for k, p in enumerate(panels):
         sb, h = p["sb"], p["h"]
         tau = acb(arb(h / 2, h / 2), 0)
@@ -1004,26 +1037,23 @@ def cmd_flow():
         upn = up_abs(Up)
         zz = up_abs(z)
         Y = state_at(Ys_ball, z)
-        csum = up_abs(Y[4]) + up_abs(Y[5]) + up_abs(Y[6])
-        csum = csum + sum((arb(0),), arb(0)) + 2 * extra            # C_in + C-ball: the tube on C is below 1e-16
-        csum = csum + 3 * arb(eta["c+0"][0]) * zz ** eta["c+0"][1]
+        csum = up_abs(Y[4]) + up_abs(Y[5]) + up_abs(Y[6]) + 3 * arb(eta["c+0"][0]) * zz ** eta["c+0"][1] + 6 * extra
         xth = xth_ray if p["piece"] == 0 else xth_sp
-        Gam_C = cst["R_C"] + 11 * eps0 * 7 * arb(XBALL) + arb(1) / 2 * csum * xth
+        Gam_C = cst["R_C"] + 11 * eps0 * 7 * arb(XBALL) + arb(1) / 2 * csum * xth + eps0 * arb(XBALL) * xth   # last: C x theta product
         gam = [arb(0), arb(0), upn * Gam_Phi, upn * Gam_Phi] + [upn * zz * zz * Gam_C * kc.real] * 3
-        gam = [arb(g.upper()) for g in gam]
-        Sn = Sk[k + 1]
-        absSn = absmat_up(Sn)
-        AI = p["AI"]
+        gams.append([arb(g.upper()) for g in gam])
+    # a priori profile of |V| for the perturbed system (comparison theorem), then the tube as extra forcing Eb * y
+    nodes, sups = comparison_profiles(panels, xa, gams)
+    force_part = [arb(0)] * 7
+    for k, p in enumerate(panels):
+        absSn = _amat(absmat_up(Sk[k + 1]))
+        AI = _amat(p["AI"])
+        gk = _amat([[v] for v in gams[k]])
+        ey = _amat(p["E"]) * _amat([[v] for v in sups[k]])
+        tot = absSn * AI * (gk + ey)
         for i in range(7):
-            for j in range(7):
-                # int |S_{k+1} R(t)| gamma_j dt <= (|S_{k+1}| AI)_ij gamma_j ; AI is the entrywise int |R|
-                acc = sum((absSn[i][l] * AI[l][j] for l in range(7)), arb(0))
-                force_part[i] += (acc + bound * h) * gam[j]
-        # crude per-panel recursion for the ball check: x_{k+1} <= |T_k| x_k + AI gamma
-        absT = absmat_up(p["T"])
-        xr = [arb((sum((absT[i][j] * xr[j] for j in range(7)), arb(0)) + sum((AI[i][j] * gam[j] for j in range(7)), arb(0))).upper())
-              for i in range(7)]
-        node_x.append(max(float((xr[i] / scl[i]).upper()) for i in range(7)))
+            force_part[i] += tot[i, 0]
+    node_x = [max(float((v / scl[i]).upper()) for i, v in enumerate(nd)) for nd in nodes]
     for i in range(7):
         x_end[i] = arb((x_end[i] + force_part[i]).upper())
     x_end = [x_end[i] / scl[i] for i in range(7)]
@@ -1032,8 +1062,8 @@ def cmd_flow():
     ball_ok = 20 * max(node_x) <= XBALL
     res = dict(ustar=U_STAR, panels=len(panels), x_end=dict(zip(NAMES, xs)), xPhi_sum=xphi, xPhi=[xs[2], xs[3]],
                x_start={k: float(v.upper()) for k, v in zip(NAMES, xa_phys)}, x_theta_ray=float(xth_ray.upper()), x_theta_spiral=float(xth_sp.upper()),
-               kmax=float(pert["Kmax"].upper()), int_E=float(pert["m"].upper()), perturbation=float(bound.upper()),
-               force_part=[float(v.upper()) for v in force_part], crude_max_x=max(node_x), xball=XBALL, ball_ok=bool(ball_ok),
+               tube_part=[float(v.upper()) for v in force_part],
+               crude_max_x=max(node_x), xball=XBALL, ball_ok=bool(ball_ok),
                Gam_Phi=float(Gam_Phi.upper()), R_C=float(cst["R_C"].upper()), spiral_c=float(c_sp.mid()), mutate=MUT, sec=time.time() - t0,
                flint="0.9.0")
     print(json.dumps(res, indent=1))
