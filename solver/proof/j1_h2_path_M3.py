@@ -429,6 +429,8 @@ def run_target(inner, sd, t, c, cellw=0.02, thr=None, dhmax=None, z0=None, kappa
     dom_ok = all(cl["dom"]["ok"] for cl in cells)
     dom_max = max(fl(cl["dom"]["ratio"]) for cl in cells)
     if not dom_ok:
+        if verbose:
+            print(f"target {t}: c = {c}: REFUSED, gamma' leaves lemma S's domain D (U0 |z| / (cos + sin) up to {dom_max:.4f} > 1)", flush=True)
         return dict(t=t, c=c, ok=False, why=f"gamma' leaves lemma S's domain D (U0 |z| / (cos + sin) up to {dom_max:.4f} > 1)",
                     domain_ratio=dom_max, ncells=len(cells))
     gains, mx = [], dict(R_phi=A(0), R_C=A(0), TF=A(0), G=A(0), vt_lip=A(0))
@@ -991,7 +993,7 @@ def cmd_csv():
     """one row per target: the ball path bound against the sampled one of j1_h2_M3.py (its path --json, the same targets, c by its own rule)"""
     import csv
     rows = load_rows(OPTS["path"])
-    smp = {round(r["t"], 8): r for r in json.load(open(OPTS["sampled"]))["rows"]}
+    smp = {round(r["t"], 8): r for f in OPTS["sampled"].split(",") for r in json.load(open(f))["rows"]}
     cols = ["M", "t", "c", "domain_ratio_max", "gain_cells", "quad_cells", "E_vol_ball", "E_vol_sampled", "sum_xPhi_ball", "sum_xPhi_sampled",
             "ratio_sum_xPhi", "xP_ball", "xPhi_ball", "xC_ball", "xv_ball", "x_max_ball", "gamma_FP", "gamma_FF", "gamma_FC", "R_Phi", "R_C", "T_F"]
     with open(OPTS["csv"], "w", newline="") as fh:
