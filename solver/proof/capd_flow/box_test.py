@@ -8,10 +8,12 @@ python-flint and no code of the certificate.
     box_test.py end <point.log> <c1.log> <tag> <box2.json> [--expect=miss]
         at the path's end, the point run's state against the stored run's centre set and the C^1 run's columns against
         its first derivatives at the centre: every component must overlap
-    box_test.py zero <point.log> <c1.log> <tag> <chart.json> [--json=f.json]
+    box_test.py zero <point.log> <c1.log> <tag> <chart.json> [--json=f.json] [--mutate=shift|loose]
         the Krawczyk test of J(x) = 0 on X': K = -Y J(0) + (1 - Y J'(X')) X' in the interior of X', with
         J_nu = P_nu - conj(P_-nu) at the real end point (xi_1 J is the certificate's g). If it passes, J has exactly one
-        zero in p^ + T X', and J' is non-singular there
+        zero in p^ + T X', and J' is non-singular there. --mutate=shift: J(0) + 2 X'_0 dJ/dx_0, so the zero lies 2
+        half-widths away in x_0; --mutate=loose: the largest derivative's interval widened by its own size. Both must
+        fail
     box_test.py inside <chart.json> <box2.json> [--mutate=wide]
         whether p^ + T X' lies in the stored certificate's box, the image of X under p^ + C x + Gamma[x, x] / 2. "zero"
         then proves again that a zero exists there, not that X has only one. --mutate=wide: x_0 up to 10 times X's
@@ -155,6 +157,12 @@ def zero(point, c1, tag, chart):
     D = [jump(lambda i, k=k: jac[i, k]) for k in range(m)]
     D = [[D[k][i] for k in range(m)] for i in range(m)]
     Y = solve_inverse([[S.mid(v) for v in r] for r in D])
+    if opt("mutate") == "shift":
+        J0 = [S.iadd(a, S.imul((2 * X[0],) * 2, r[0])) for a, r in zip(J0, D)]
+    if opt("mutate") == "loose":
+        i, k = max(((i, k) for i in range(m) for k in range(m)), key=lambda q: abs(S.mid(D[q[0]][q[1]])))
+        e = abs(S.mid(D[i][k]))
+        D[i][k] = S.iadd(D[i][k], (-e, e))
     ok, rows = True, []
     for i in range(m):
         c = r = Fraction(0)
