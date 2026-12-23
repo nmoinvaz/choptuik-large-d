@@ -57,7 +57,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
-if MUT not in (None, "dropP", "sign", "cover", "eps1"):
+if MUT not in (None, "dropP", "sign", "cover", "eps1", "pathout", "tube1e12"):
     print(f"unknown mutation {MUT}")
     sys.exit(2)
 _argv = sys.argv
@@ -169,6 +169,65 @@ def panel_T(Bser, rr_tube, tail_abs, Rc, h):
     return F.with_rad(acc, tail), Htot, K
 
 
+def panel_T_path(Bser, radE, h):
+    """transition matrix T = X(h) of the scaled system X' = X (Abar + E) on one panel, --tube=path. Abar = D + sum_{m<L} B_m sigma^m
+    is the polynomial of the Taylor model of Y_N (D the stiff diagonal -1/2 on the P and C rows, +1/2 under --mutate=sign), solved
+    exactly by the Taylor recursion with the majorant remainder; E (the series tail of B_N, lemma S's tube and the second-order
+    terms, all taken at the real points of the panel) is bounded entrywise by radE for 0 <= sigma <= h, and enters through
+    b5_flow.perturbation_factor: T = X_bar(h) + (G(h) - I) X_bar(h), ||G - I||_inf <= epsG. Returns T, int||A||, K, epsG."""
+    hb = arb(h.abs_upper())
+    L = len(Bser)
+    sgn = 1 if MUT == "sign" else -1
+    Am = []
+    for m in range(L):
+        M = acb_mat(NY, NY)
+        for i in range(NY):
+            for j in range(NY):
+                M[i, j] = Bser[m][i, j]
+        if m == 0:
+            for i in range(NY):
+                if STIFF[i]:
+                    M[i, i] = M[i, i] + acb(sgn) / 2
+        Am.append(M)
+    beta = [F.mnorm(M) for M in Am]
+    Htot = sum((beta[m] * la.pow_arb(hb, arb(m + 1)) / (m + 1) for m in range(L)), arb(0))
+    Xi = [F.ident()]
+    Psi = [F.ident()]
+    psi = [arb(1)]
+    K = 0
+    while True:
+        k = K
+        acc = acb_mat(NY, NY)
+        acc2 = acb_mat(NY, NY)
+        pacc = arb(0)
+        for m in range(0, min(k, L - 1) + 1):
+            acc = acc + Xi[k - m] * Am[m]
+            acc2 = acc2 + Am[m] * Psi[k - m]
+            pacc = pacc + psi[k - m] * beta[m]
+        Xi.append(acc * acb(arb(1) / (k + 1)))
+        Psi.append(acc2 * acb(-arb(1) / (k + 1)))
+        psi.append(pacc / (k + 1))
+        K += 1
+        if K >= 8:
+            part = sum((psi[j] * la.pow_arb(hb, arb(j)) for j in range(K + 1)), arb(0))
+            tail = la.exp(Htot) - part
+            if tail < arb("1e-22") or K > 400:
+                break
+    if not tail < arb("1e-12"):
+        raise RuntimeError(f"Taylor solution did not converge: int|A| = {float(Htot.upper()):.3g}")
+    epsG, _, nX, nP = F.perturbation_factor(Xi, Psi, K, hb, tail, radE)
+    if not epsG < arb("0.1"):
+        raise RuntimeError(f"the perturbation of a panel is not small: epsG = {float(epsG.upper()):.3g} (radE = {float(radE.upper()):.3g})")
+    acc = acb_mat(NY, NY)
+    c = arb(1)
+    for k in range(K + 1):
+        acc = acc + Xi[k] * acb(c)
+        c = c * hb
+    T = F.with_rad(acc, tail)
+    T = F.with_rad(T, epsG * F.mnorm(T))
+    return T, Htot, K, epsG
+
+
 def label_blocks(T, V, Vi, lam, z1, ustar):
     """H1 (2 x 2), H2 (2 x 5), and the slow blocks, from the 7 x 7 transport T of the scaled system"""
     def dg(f):
@@ -189,7 +248,7 @@ def norm_inf(M):
     return arb(max(sum((up(M[i, j]) for j in range(M.ncols())), arb(0)).upper() for i in range(M.nrows())))
 
 
-def run(ustar="0.00850084", z1="0.0005", dU=6, ratio=0.6, Lser=100, rY="0.2", pp=640, ncell=60, box="1.2e-9", verbose=True):
+def run(ustar="0.00850084", z1="0.0005", dU=6, ratio=0.6, Lser=100, rY="0.2", pp=640, ncell=60, box="1.2e-9", verbose=True, tube="path"):
     t0 = time.time()
     ctx.prec = PREC
     # (1) Groenwall from 0 to z1
@@ -222,55 +281,110 @@ def run(ustar="0.00850084", z1="0.0005", dU=6, ratio=0.6, Lser=100, rY="0.2", pp
     ctx.prec = PREC
     dp_t = BB.derived_polys(rep_t)
     ctx.prec = PREC
+    if MUT == "tube1e12":                                   # the tube 10^12 times larger: the ball must move
+        rep_t["eta"] = {k_: (v_[0] * arb("1e12"), v_[1]) for k_, v_ in rep_t["eta"].items()}
+    rep0 = F.tube_free(rep)                                 # Y_N alone (--tube=path: the tube is added at the points of the path only)
     so = F.series_ops(rep["w"], Lser)
     rYa = arb(rY)
     Ttot = F.ident()
     maxH, maxK, maxrr, maxtail, minratio = arb(0), 0, arb(0), arb(0), 1e9
+    maxeps, domratio = arb(0), arb(0)
     for kk, (Us_, Ue_) in enumerate(panels):
         h = arb(abs(Us_ - Ue_).upper())
         ve = Ue_
-        room = ve - Ucov
-        Rc = arb(min(float(2 * h.upper()), float(room.lower()) * 0.999999))
-        if MUT == "cover":
+        if tube == "path":
+            # the exact test of lemma S's domain on the real segment z = 1/U, U in [ve, ve + h]: v = 1/z = U, so it reads
+            # Im U <= 0 and Im U <= Re U - U0 (U >= U0). Under --mutate=pathout the segment is moved 1e-3 below the real axis in z.
+            half = arb(h.upper() / 2)
+            zsg = 1 / (acb(ve + arb(half.mid(), half.upper())) + (acb(0, 1e-3) if MUT == "pathout" else acb(0)))
+            if not F.in_domain_point(zsg, RPV):
+                raise RuntimeError(f"panel {kk}: the segment z in [{float((1 / (ve + h)).lower()):.6f}, {float((1 / ve).upper()):.6f}] is not "
+                                   f"inside lemma S's domain D = {{1/z in U0 + K}} (r_p = {RPV})")
+            domratio = max(domratio, F.domain_U0(RPV) / ve, key=float)
             Rc = 2 * h
-        # the disc of the series, in U: |sigma| <= Rc, as a complex square ball; z = 1/U
-        rb = acb(arb(0, Rc.upper()), arb(0, Rc.upper()))
-        U = acb(ve) + rb
-        zd = 1 / U
-        dzd = zd * zd
-        zmax = arb((1 / (ve - Rc)).upper())                  # |z| <= 1/min|U| = 1/(ve - Rc) on the square
-        if not zmax <= cover or not ratio_ok(h, Rc):
-            raise RuntimeError(f"panel {kk}: the series disc leaves lemma S's domain (|z| up to {float(zmax.upper()):.6f} > "
-                               f"{float(cover.lower()):.6f}) or does not contain the panel")
-        zser_, dzser_ = zser_real(ve, Lser)
-        Aser, _ = F.A_series(rep, dp, so, zser_, Lser)
-        Bser = F.B_coeffs(Aser, dzser_, Lser)
-        if MUT == "dropP":
-            for m in range(Lser):
-                for j in (0, 1):
-                    Bser[m][j, j + 2] = acb(0)
-        qd = BB.cell_inner(rep, dp, zd, zmax, rYa)
-        Ad, Csum = build_A_no_mut(ob, qd)
-        Bd = Ad * dzd
-        Mc = [[up(Bd[i, j]) for j in range(NY)] for i in range(NY)]
-        q0 = BB.cell_inner(rep_t, dp_t, 1 / acb(ve), zmax, arb(0))            # the tube alone (a point z, so that the radii are the tube's), at the largest |z| of the disc
-        rads = [arb(max(v.real.rad(), v.imag.rad())) for d in (q0["P"], q0["Pt"], q0["C"], q0["Ct"]) for v in d.values()]
-        t_ = max(rads, key=float) / rYa
-        if not t_ < arb("0.5"):
-            raise RuntimeError("tube radius not small against the polydisc radius")
-        rho = sum(rads, arb(0)) / rYa / (1 - t_)
-        ratio_ = h / Rc
-        tailr = ratio_ ** int(Lser) / (1 - ratio_)
-        Mmax = max((Mc[i][j] for i in range(NY) for j in range(NY)), key=float)
-        rr_tube = Mmax * rho
-        tail_abs = Mmax * tailr
-        ctx.prec = pp
-        T, Ht, K = panel_T(Bser, rr_tube, tail_abs, Rc, h)
-        ctx.prec = PREC
+            if not ve - Rc > 0:
+                raise RuntimeError(f"panel {kk}: the series disc reaches U = 0")
+            zmax = arb((1 / (ve - Rc)).upper())                  # the disc of the series of B_N (Y_N alone): |z| <= 1/(ve - Rc)
+            zser_, dzser_ = zser_real(ve, Lser)
+            Aser, _ = F.A_series(rep, dp, so, zser_, Lser)
+            Bser = F.B_coeffs(Aser, dzser_, Lser)
+            if MUT == "dropP":
+                for m in range(Lser):
+                    for j in (0, 1):
+                        Bser[m][j, j + 2] = acb(0)
+            rb = acb(arb(0, Rc.upper()), arb(0, Rc.upper()))
+            zd = 1 / (acb(ve) + rb)
+            qd = BB.cell_inner(rep0, dp, zd, zmax, arb(0))
+            Ad, _ = build_A_no_mut(ob, qd)
+            Bd = Ad * (zd * zd)
+            Mmax_N = max((up(Bd[i, j]) for i in range(NY) for j in range(NY)), key=float)
+            ratio_ = h / Rc
+            tail_abs = Mmax_N * ratio_ ** int(Lser) / (1 - ratio_)
+            # the tube and the state ball at the points of the panel: Cauchy on the polydisc rYa about Y_N(z), z = 1/U, U in [ve, ve + h]
+            zmaxp = arb((1 / ve).upper())
+            zp_ = 1 / (acb(ve) + acb(arb(h.upper() / 2, h.upper() / 2)))
+            qp = BB.cell_inner(rep0, dp, zp_, zmaxp, rYa)
+            Ap, _ = build_A_no_mut(ob, qp)
+            Bp = Ap * (zp_ * zp_)
+            Mmax_p = max((up(Bp[i, j]) for i in range(NY) for j in range(NY)), key=float)
+            q0 = BB.cell_inner(rep_t, dp_t, 1 / acb(ve), zmaxp, arb(0))       # the tube alone, at the largest |z| of the panel
+            rads = [arb(max(v.real.rad(), v.imag.rad())) for d in (q0["P"], q0["Pt"], q0["C"], q0["Ct"]) for v in d.values()]
+            t_ = max(rads, key=float) / rYa
+            if not t_ < arb("0.5"):
+                raise RuntimeError("tube radius not small against the polydisc radius")
+            rho = sum(rads, arb(0)) / rYa / (1 - t_)
+            rr_tube = Mmax_p * rho
+            ctx.prec = pp
+            T, Ht, K, epsG = panel_T_path(Bser, arb((rr_tube + tail_abs).upper()), h)
+            ctx.prec = PREC
+            maxeps = max(maxeps, epsG, key=float)
+            rr_tube_rep = rr_tube
+            Rc_over_h = float((Rc / h).lower())
+        else:
+            room = ve - Ucov
+            Rc = arb(min(float(2 * h.upper()), float(room.lower()) * 0.999999))
+            if MUT == "cover":
+                Rc = 2 * h
+            # the disc of the series, in U: |sigma| <= Rc, as a complex square ball; z = 1/U
+            rb = acb(arb(0, Rc.upper()), arb(0, Rc.upper()))
+            U = acb(ve) + rb
+            zd = 1 / U
+            dzd = zd * zd
+            zmax = arb((1 / (ve - Rc)).upper())                  # |z| <= 1/min|U| = 1/(ve - Rc) on the square
+            if not zmax <= cover or not ratio_ok(h, Rc):
+                raise RuntimeError(f"panel {kk}: the series disc leaves lemma S's domain (|z| up to {float(zmax.upper()):.6f} > "
+                                   f"{float(cover.lower()):.6f}) or does not contain the panel")
+            zser_, dzser_ = zser_real(ve, Lser)
+            Aser, _ = F.A_series(rep, dp, so, zser_, Lser)
+            Bser = F.B_coeffs(Aser, dzser_, Lser)
+            if MUT == "dropP":
+                for m in range(Lser):
+                    for j in (0, 1):
+                        Bser[m][j, j + 2] = acb(0)
+            qd = BB.cell_inner(rep, dp, zd, zmax, rYa)
+            Ad, Csum = build_A_no_mut(ob, qd)
+            Bd = Ad * dzd
+            Mc = [[up(Bd[i, j]) for j in range(NY)] for i in range(NY)]
+            q0 = BB.cell_inner(rep_t, dp_t, 1 / acb(ve), zmax, arb(0))            # the tube alone (a point z, so that the radii are the tube's), at the largest |z| of the disc
+            rads = [arb(max(v.real.rad(), v.imag.rad())) for d in (q0["P"], q0["Pt"], q0["C"], q0["Ct"]) for v in d.values()]
+            t_ = max(rads, key=float) / rYa
+            if not t_ < arb("0.5"):
+                raise RuntimeError("tube radius not small against the polydisc radius")
+            rho = sum(rads, arb(0)) / rYa / (1 - t_)
+            ratio_ = h / Rc
+            tailr = ratio_ ** int(Lser) / (1 - ratio_)
+            Mmax = max((Mc[i][j] for i in range(NY) for j in range(NY)), key=float)
+            rr_tube = Mmax * rho
+            tail_abs = Mmax * tailr
+            ctx.prec = pp
+            T, Ht, K = panel_T(Bser, rr_tube, tail_abs, Rc, h)
+            ctx.prec = PREC
+            rr_tube_rep = rr_tube
+            Rc_over_h = float((Rc / h).lower())
         Ttot = T * Ttot
         maxH, maxK = max(maxH, Ht, key=float), max(maxK, K)
-        maxrr, maxtail = max(maxrr, rr_tube, key=float), max(maxtail, tail_abs, key=float)
-        minratio = min(minratio, float((Rc / h).lower()))
+        maxrr, maxtail = max(maxrr, rr_tube_rep, key=float), max(maxtail, tail_abs, key=float)
+        minratio = min(minratio, Rc_over_h)
         if verbose and kk % 10 == 0:
             print(f"panel {kk}/{len(panels)}  U = {float(Ue_.mid()):.2f}  h = {float(h.upper()):.2f}  Rc/h = {float((Rc / h).mid()):.2f}  "
                   f"int|A| = {float(Ht.upper()):.2f}  K = {K}  tube radius {float(rr_tube.upper()):.1e}  [{time.time() - t0:.0f} s]",
@@ -290,7 +404,8 @@ def run(ustar="0.00850084", z1="0.0005", dU=6, ratio=0.6, Lser=100, rY="0.2", pp
                H1_norm=float(nH1.upper()), H2s=float(nH2s.upper()), pt=float(ptb.upper()), psC=float(pcb.upper()),
                sP=float(sP.upper()), sC=float(sC.upper()), eps_groenwall_at_ustar=None, panels=len(panels), Lser=Lser, ratio=ratio,
                minRc_over_h=minratio, dU=dU, box=box, rY=rY, pp=pp, maxK=maxK, max_int_A=float(maxH.upper()), max_tube=float(maxrr.upper()),
-               max_tail=float(maxtail.upper()), cover=float(cover.lower()), flint=FLINT_VERSION,
+               max_tail=float(maxtail.upper()), cover=float(cover.lower()), flint=FLINT_VERSION, tube=tube, max_epsG=float(maxeps.upper()),
+               domain_ratio_max=(float(domratio.upper()) if tube == "path" else None),
                time_utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()), mutate=MUT, sec=round(time.time() - t0, 1))
     H1mid = [[complex(float(H1[i, j].real.mid()), float(H1[i, j].imag.mid())) for j in range(2)] for i in range(2)]
     # the raw label matrix I + R at the box centre, V H1 V^-1, for the comparison with the double-precision flow
@@ -427,7 +542,7 @@ def main():
     try:
         out, ctxd = run(ustar=ustar, z1=z1, dU=float(OPTS.get("dU", "6")), ratio=float(OPTS.get("ratio", "0.6")),
                         Lser=int(OPTS.get("L", "100")), rY=OPTS.get("rY", "0.2"), pp=int(OPTS.get("pp", "640")),
-                        ncell=int(OPTS.get("ncell", "60")), box=OPTS.get("box", "1.2e-9"))
+                        ncell=int(OPTS.get("ncell", "60")), box=OPTS.get("box", "1.2e-9"), tube=OPTS.get("tube", "path"))
     except RuntimeError as ex:
         print(f"FAIL: {ex}")
         print(f"MUTATION {MUT}: caught (exit 1)" if MUT else "checks: FAIL")
