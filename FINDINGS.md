@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 509 result · 79 negative · 101 correction · 7 retraction · 42 superseded
+58 discovery · 510 result · 79 negative · 101 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f880"></a>F880 | 2026-12-23 | The growth rate at D 3.00621875, the lowest D read, is gamma = 0.1034099783 +- 6.4e-9, the change from grid M' 256 to 320. It lies 1.4e-9 from the prediction made from D >= 3.0076 before the run, whose range was +-1.1e-7. All four predictions below D 3.0076 now hold, the largest miss 1.8e-9. A third grid, M' 384, is running. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f879"></a>F879 | 2026-12-23 | Circle \|x\| = 12, three harmonics: sectors 8 to 11, 14 and 15 are whole, 12 stops at arg -1.55 and 13 was not run, so the circle is not closed and the winding is undecided. The two earlier stops were the contour choice and the predictor. S_1 is resolved to 10 % at 90 of 277 lower-half points: \|S_1\| <= 7.08e5, \|G\| <= 2.74 of the 68 allowed there, no bound on the whole circle. | numerical evidence | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f877"></a>F877 | 2026-12-23 | The gap of F876 is closed: Theorem B(1), M = 1, holds for every n >= e^79.55 with \|p_n - p*\| <= e^58.281/n, given Braaksma's theorem. The tube is read only on the path, which lies in lemma S's domain, by a perturbation lemma. F876 was wrong that e^84.60 stood without this: section 16 has the same gap, and its statement now follows. No second implementation yet. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f874"></a>F874 | 2026-12-23 | The harmonic tail no longer needs hypothesis H1 up to order nu = 251: an explicit crude bound on the tuned orders, used as the late level, gives \|f_nu\| <= X_nu(0)/2 for every odd nu <= 251, in the one-step model of P6_route3.md 10.10.4. Above 251 H1 is open. It needs a bound K^nu with K < 39; the computed one grows by 2.9 per order. | certified | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
