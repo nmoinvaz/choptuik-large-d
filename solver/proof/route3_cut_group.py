@@ -11,12 +11,14 @@ WHAT IS CHECKED (python-flint arb unless marked float; each prints its verdict, 
   stirling Lemma 3 on 2e5 random integer sets (float): ln summand <= q E + ln(q/Lambda) + 0.001
   lemmaE   the exponent inequality E <= T(y) of step 4, by branch and bound over (y, x) in arb, the maximum over X taken in closed form (concave in X)
   closed   the scalar inequality (F) of the proof in arb: every (k, m_S) at nu = 203 ... 1437 and a lattice up to 10^6 and 10^300
+  direct_cut  the cut part of the group subset by subset (the convolution of the cut tails of S with the slots of the rest, all terms positive) against the proof's bound D_S
   direct   the group convolution itself (float64 logs, the review's convention) against the proof's per-subset bound and against the statement: every composition for n = 2,
            a coarse grid for n = 3, 4, at nu = 553, 737, 1437
 MUTATIONS (each must exit 1)
   --mutate=slot   the cut tail is claimed to lie below the slot of order m (the false step)  -> `slots` fails
-  --mutate=rest   the factor (1 - y)^2 of the rest's own slots is dropped                     -> `lemmaE` fails (`direct` does not see it: its slack is e^-300)
+  --mutate=rest   the factor (1 - y)^2 of the rest's own slots is dropped                     -> `lemmaE` and `direct` fail
   --mutate=gate   the gate 10^-9.65 is replaced by 1e9                                        -> `closed` fails (the edge case S = all tails)
+  --mutate=tight  the gate is claimed as 10^-9.70, which the data (9.65026 at m = 101) do not give -> `gate` and `direct_cut` fail
 
 RUN, from solver/proof (tables: `route3_super.py --crude_cache 351 crude351.pkl`; `route3_lemmaz_rev.py --rebuild 99 2910 crude351.pkl t99.pkl --crude53`, 10 min):
   nice -n 10 python3 route3_cut_group.py --all t99.pkl crude351.pkl [--procs 4] [--mutate=...]
@@ -461,6 +463,39 @@ def config_bound(T, ms, L, parts=False):
     return tot, lcut - lgap
 
 
+def direct_cut_config(args):
+    """the cut part of the group, subset by subset, against (L2): for each nonempty S the convolution of the cut tails of S with the slots of the rest (no cancellation: every term is
+    positive), relative to the group slot, against D_S; returns max over S and the sampled L of ln(true / D_S) (the bound must hold) and of ln(true) - ln(1 - rho^L)"""
+    nu, ms = args
+    T = STATE["T"][nu]
+    n = len(ms)
+    L = T["L"]
+    ls = T["ls"][:L + 1]
+    slot = n * T["lut"] + ls * (T["lk0"] + 2 * log(nu) + T["gam"]) - T["lg"][:L + 1]
+    Ls = sample_Ls(T, ms)
+    tot2 = sum(m * m for m in ms)
+    worst, worst_gap, arg = -1e300, -1e300, None
+    for mask in range(1, 2 ** n):
+        fs = [cut_c(T, ms[i]) if mask >> i & 1 else slot_s(T, ms[i]) for i in range(n)]
+        S = [ms[i] for i in range(n) if mask >> i & 1]
+        rest = sum(ms[i] ** 2 for i in range(n) if not mask >> i & 1)
+        g = fs[0]
+        for f in fs[1:-1]:
+            g = conv_full(g, f, L)
+        for Lq in Ls:
+            if Lq < sum(int(ceil(C * m)) for m in S):
+                continue
+            tr = conv_at(g, fs[-1], Lq) - slot[Lq]
+            if not np.isfinite(tr):
+                continue
+            d = lnD_S(T, S, rest, Lq)
+            if tr - d > worst:
+                worst, arg = tr - d, (tuple(S), Lq)
+            lr = Lq * log(tot2 / nu ** 2)
+            worst_gap = max(worst_gap, tr - math.log(-math.expm1(lr)))
+    return (worst, worst_gap, ms, arg)
+
+
 def sample_Ls(T, ms):
     Lmax = T["L"]
     Ls = set(range(150, Lmax + 1, max(1, Lmax // 50))) | {Lmax, Lmax - 1, Lmax - 2}
@@ -514,7 +549,7 @@ def check_direct(table, crude, nus=(553, 737, 1437), procs=4):
         for name, cfgs in (("n=2 (every composition)", pairs), ("n=3 (coarse grid)", trip), ("n=4 (coarse grid)", quad)):
             if not cfgs:
                 continue
-            with Pool(procs, initializer=_init, initargs=(table, crude, nu)) as pool:
+            with Pool(procs, initializer=_init, initargs=(table, crude, nu, MUT, EPS0)) as pool:
                 res = pool.map(direct_config, [(nu, c) for c in cfgs], chunksize=max(1, len(cfgs) // (procs * 8)))
             wt = max(r[0] for r in res)
             wb = max(r[1] for r in res)
@@ -528,7 +563,38 @@ def check_direct(table, crude, nus=(553, 737, 1437), procs=4):
     return ok
 
 
-def _init(table, crude, nu):
+def check_direct_cut(table, crude, procs=4):
+    """the cut part against D_S, subset by subset (see direct_cut_config): n = 2 every composition at nu = 553, 737, 1437; n = 3 on the coarse grid at nu = 553 and 737; n = 4 at 553"""
+    ok = True
+    for nu, ns in ((553, (2, 3, 4)), (737, (2, 3)), (1437, (2,))):
+        t0 = time.time()
+        T = tables(nu)
+        STATE.setdefault("T", {})[nu] = T
+        odd = list(range(101, nu - 100, 2))
+        grid = [m for m in odd if m in (101, 103, 107, 151, 201, 251, 301, 351, 353, 401, 451, 551) and m <= nu - 202]
+        for n in ns:
+            if n == 2:
+                cfgs = [(a, b) for a in odd for b in odd if a <= b and a + b <= nu - 1]
+            elif n == 3:
+                cfgs = [(a, b, c) for i, a in enumerate(grid) for j, b in enumerate(grid) if j >= i for c in grid if c >= b and a + b + c <= nu]
+            else:
+                g4 = grid[:8]
+                cfgs = [(a, b, c, d) for a in g4[:5] for b in g4 if b >= a for c in g4 if c >= b for d in g4 if d >= c and a + b + c + d <= nu]
+            with Pool(procs, initializer=_init, initargs=(table, crude, nu, MUT, EPS0)) as pool:
+                res = pool.map(direct_cut_config, [(nu, c) for c in cfgs], chunksize=max(1, len(cfgs) // (procs * 8)))
+            w = max(res, key=lambda r: r[0])
+            wg = max(r[1] for r in res)
+            good = w[0] <= 1e-9 and wg < 0
+            ok &= good
+            print(f"direct_cut: nu = {nu}, n = {n}: {len(cfgs)} configurations, every nonempty S, sampled L: max ln(true r_S / D_S) = {w[0]:.4g} at {w[2]}, S, L = {w[3]}; max ln(r_S / (1 - rho^L)) = {wg:.4g}: {'ok' if good else 'FAILS'}  [{time.time() - t0:.0f} s]", flush=True)
+            if MUT and not good:
+                return ok
+    return ok
+
+
+def _init(table, crude, nu, mut, eps0):
+    global MUT, EPS0                          # workers may be spawned or forked (the default is forkserver from Python 3.14): pass the mutation on
+    MUT, EPS0 = mut, eps0
     load(table, crude)
     STATE.setdefault("T", {})[nu] = tables(nu)
 
@@ -547,7 +613,9 @@ def main(argv):
             args.append(a)
     if MUT == "gate":
         EPS0 = math.log(1e9)
-    if MUT not in ("", "slot", "rest", "gate"):
+    if MUT == "tight":
+        EPS0 = -9.70 * LN10                  # a gate the data do not give: G(101) = 9.65026
+    if MUT not in ("", "slot", "rest", "gate", "tight"):
         print("unknown mutation", MUT)
         return 2
     if not args:
@@ -558,7 +626,8 @@ def main(argv):
     if mode == "--all":
         load(args[1], args[2])
         for name, f in (("facts", check_facts), ("gate", check_gate), ("slots", check_slots), ("stirling", check_stirling), ("lemmaE", check_lemmaE), ("closed", check_closed),
-                        ("direct", lambda: check_direct(args[1], args[2], procs=procs))):
+                        ("direct", lambda: check_direct(args[1], args[2], procs=procs)),
+                        ("direct_cut", lambda: check_direct_cut(args[1], args[2], procs=procs))):
             r = f()
             ok &= bool(r)
             print(f"== {name}: {'ok' if r else 'FAILS'}", flush=True)
@@ -567,6 +636,9 @@ def main(argv):
     elif mode in ("--gate", "--facts", "--slots", "--lemmaE", "--closed"):
         load(args[1], args[2])
         ok = {"--gate": check_gate, "--facts": check_facts, "--slots": check_slots, "--lemmaE": check_lemmaE, "--closed": check_closed}[mode]()
+    elif mode == "--direct_cut":
+        load(args[1], args[2])
+        ok = check_direct_cut(args[1], args[2], procs=procs)
     elif mode == "--direct":
         load(args[2], args[3])
         ok = check_direct(args[2], args[3], nus=(int(args[1]),), procs=procs)
