@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Solve a form-S start whose equations hardly feel a few directions (#1326): a Lyapunov-Schmidt reduction to k numbers.
 
-    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--k=2] [--kf=3] [--ks=300] [--threads=4] [--dt=0.15] [--steps=40]
+    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--k=4] [--kf=3] [--ks=300] [--threads=4] [--dt=0.15] [--steps=40]
             [--near=1e-6] [--shift=0] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
 
-At large D the Jacobian of form S has a few singular values between 1e-10 and 1e-16, about one for each free harmonic of p1:
+At large D the Jacobian of form S has a few singular values between 1e-10 and 1e-16, two for each free harmonic of p1 (its cosine and its sine):
 Newton falls onto a surface of near-solutions and then moves along it by steps of noise. ladder_solve's Newton first brings |F|
 below --near, which puts the start z0 near that surface. V and U then span the k weakest right and left directions there
 (inverse iteration; the gains of k + 1 are printed, and the last must be far below the others). F(z) + U s = 0 with V.(z - z0) = t
@@ -73,8 +73,9 @@ class Reduced:
         from multidouble import qd_axpy
         f = qd_axpy(-1.0, *self.off, *[C(np.asarray(q)) for q in self.c.s.residual_s(z, 0)])
         o = np.zeros(self.L)
-        for j in range(self.k):
-            f = qd_axpy(float(s[j]), C(self.U[:, j]), o, o, o, *[C(np.asarray(q)) for q in f])
+        for part in s:
+            for j in range(self.k):
+                f = qd_axpy(float(part[j]), C(self.U[:, j]), o, o, o, *[C(np.asarray(q)) for q in f])
         return f
 
     def along(self, z):
@@ -113,12 +114,14 @@ class Reduced:
             if not np.isfinite(big) or big > 50.0:
                 return None
             q = min(1.0, 0.3 / big) if big > 0 else 1.0
-            z, s = move(z, q * dh[:L], q * dl[:L]), s + q * dh[L:]
+            z = move(z, q * dh[:L], q * dl[:L])
+            new = s[0] + q * dh[L:]
+            s = (new, (s[0] - new) + q * dh[L:] + s[1] + q * dl[L:])
         return None
 
 
 def main(argv):
-    o = dict(D="", k="2", kf="3", ks="300", threads="4", dt="0.15", steps="40", near="1e-6", shift="0", ref="", ref_tol="1e-9", mutate="none",
+    o = dict(D="", k="4", kf="3", ks="300", threads="4", dt="0.15", steps="40", near="1e-6", shift="0", ref="", ref_tol="1e-9", mutate="none",
              show="0")
     pos = []
     for a in argv:
@@ -144,7 +147,7 @@ def main(argv):
     r = Reduced(c, z, h, k, o["mutate"])
     print(f"D {D}: harmonics to {kf} free, start Delta {z[0][-1]:.10f}, A {abs(c.amp(z)[1]):.6f}; gains " + " ".join(f"{g:.1e}" for g in r.gv)
           + f", {time.time() - t0:.0f} s", flush=True)
-    t, s, last = np.full(k, float(o["shift"])), np.zeros(k), None
+    t, s, last = np.full(k, float(o["shift"])), (np.zeros(k), np.zeros(k)), None
     z = move(z, (r.V @ t) / r.w, np.zeros(c.L))
     log = open(pos[1] + ".jsonl", "a")
     for n in range(int(o["steps"])):
@@ -159,12 +162,12 @@ def main(argv):
             continue
         z, s, S, it, nF = got
         last = (t, z, s)
-        dt = -np.linalg.solve(S / np.abs(S).max(axis=1)[:, None], s / np.abs(S).max(axis=1))
+        dt = -np.linalg.solve(S / np.abs(S).max(axis=1)[:, None], s[0] / np.abs(S).max(axis=1))
         big = float(np.abs(dt).max())
         a = c.amp(z)
-        print(f"  t {' '.join(f'{x:+.6f}' for x in t)}: s {' '.join(f'{x:+.1e}' for x in s)}, next step {big:.1e}, Delta {z[0][-1]:.13f}, A {abs(a[1]):.7f}, "
+        print(f"  t {' '.join(f'{x:+.6f}' for x in t)}: s {' '.join(f'{x:+.1e}' for x in s[0])}, next step {big:.1e}, Delta {z[0][-1]:.13f}, A {abs(a[1]):.7f}, "
               f"h3/h1 {abs(a[3] / a[1]):.4f}, |F| {nF:.0e} in {it}, {time.time() - t0:.0f} s", flush=True)
-        log.write(json.dumps(dict(D=D, kf=kf, t=list(t), s=list(s), step=big, Delta=float(z[0][-1]), A=abs(a[1]), h={i: abs(q) for i, q in a.items()})) + "\n")
+        log.write(json.dumps(dict(D=D, kf=kf, t=list(t), s=list(s[0]), step=big, Delta=float(z[0][-1]), A=abs(a[1]), h={i: abs(q) for i, q in a.items()})) + "\n")
         log.flush()
         if big < 1e-11:
             break
@@ -174,7 +177,7 @@ def main(argv):
     else:
         print("STOP: the step cap", flush=True)
         return 1
-    D_str = finish(c, z, max(nF, float(np.abs(s).max())), meta, pos[1], dict(start=os.path.basename(pos[0]), method="reduce", mutate=o["mutate"]))
+    D_str = finish(c, z, max(nF, float(np.abs(s[0]).max())), meta, pos[1], dict(start=os.path.basename(pos[0]), method="reduce", mutate=o["mutate"]))
     if o["ref"]:
         d = abs(mp.mpf(D_str) - mp.mpf(o["ref"]))
         ok = d <= mp.mpf(o["ref_tol"])
