@@ -35,6 +35,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.append(os.path.join(HERE, "..", "..", "hp"))
 
 R1 = 0.249
 BOUNDS = dict(rhs=2.4e6, wall=300.0)
