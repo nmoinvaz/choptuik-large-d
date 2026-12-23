@@ -23,7 +23,11 @@ What differs from the author's code:
     python3 j1_labelflow_M3_rev.py flow --M=3 --ustar=0.00855 --z1=5.042898757493765e-4 [--box=0] [--compare=lf.json] [--json=out.json]
     python3 j1_labelflow_M3_rev.py flow --M=1 --ustar=0.00919681 --z1=0.0005 --rp=0.141 --control=b5_labelflow_path_u0.00919681.json
     --mutate=dropP|stiff|gen   one coupling dropped / the stiff exponent's sign / one entry of G changed by 1 %: with --compare
-                               the run must exit 1
+                               the run must exit 1; --mutate=model (z [C0' Q0] off by 1 %) makes `check` exit 1; --mutate=epsL
+                               (the integral of g a tenth) makes `p4` exit 1
+    python3 j1_labelflow_M3_rev.py eps --M=3 --z1=5.042898757493765e-4,1e-4    lemma L's Groenwall bound eps_L(z1) (Taylor model at z = 0)
+    python3 j1_labelflow_M3_rev.py p4 --M=3 --a=flow_a.json --b=flow_b.json     the change of the label between two starts against that bound
+    python3 j1_labelflow_M3_rev.py rho --M=3                                    lemma S's rho over a box and at points of the box
 
 No 80-bit longdouble: arb and float64 only. Exit 0 when the checks pass, 1 when one fails or the run refuses.
 """
@@ -38,7 +42,7 @@ sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = OPTS.get("mutate")
-if MUT not in (None, "dropP", "stiff", "gen", "model", "tube0"):
+if MUT not in (None, "dropP", "stiff", "gen", "model", "epsL"):
     print(f"unknown mutation {MUT}")
     sys.exit(2)
 M = int(OPTS.get("M", "3"))
@@ -297,6 +301,9 @@ def lemma_S(rp, box, tube="centre", tubefac="1"):
     zero); tube = 'centre': rho, weights, exponents of lemma S at the box centre (the zero) times tubefac (what j1_labelflow_M3.py
     does over a box, without saying so in the note), a convention, not a proof over the box"""
     import lemma6_sector_M as L6
+    import fixed_point_M as FPM
+    if "x" in OPTS:                                   # --x=A,wf,B3,C3: another centre of the box (decimal strings), as lemma6_sector_M.py --x
+        FPM.ZEROS[M] = OPTS["x"].split(",")
     ctx.prec = 320
     out = L6.lemma_S_M(M, rp, 12, box=box, verbose=False)
     ok = bool(out["ok"]) and bool(out.get("centre_ok", True))
@@ -335,7 +342,7 @@ def state_from_S(S, z, iz, zt, notube=False, poly=None):
     w = S["w"]
     zero = z * 0
     tr = tube_radii(S, zt)
-    if MUT == "tube0" or notube:
+    if notube:
         tr = {k: arb(0) for k in tr}
     D = {m: 1 + I_ * m * w for m in ODD}
     P, Vv, Cm1 = {}, {}, {}
@@ -582,18 +589,17 @@ class Panel:
         sr = acb(arb(hb / 2, hb / 2))                   # the real segment [0, h] of sigma as a ball
         rY = arb(OPTS.get("rY", "0.05"))
         Zp = eval_Z(S, 1 / (ue + sr), ue + sr, zt, notube=True, poly=rY)
-        stp = state_from_S(S, 1 / (ue + sr), ue + sr, zt, notube=True)
-        tr = tube_radii(S, zt)
-        if MUT == "tube0":
-            tr = {k: arb(0) for k in tr}
+        stp = state_from_S(S, 1 / (ue + sr), ue + sr, zt, notube=True)   # (zt only names the tube, off here)
+        ztr = arb((1 / Ue).upper())                     # the tube is read at the real points of the panel: z <= 1/U_e
+        tr = tube_radii(S, ztr)
         w_ = S["w"]
         Dmax = max((upper(1 + I_ * m * w_) for m in ODD), key=lambda x: float(x))
         ep = max((tr[("p", m)] for m in ODD), key=float)
         ev = max((tr[("v", m)] for m in ODD), key=float)
-        ect = max((arb((tr[("c", n)] / zt).upper()) for n in EVEN), key=float)
+        ect = max((arb((tr[("c", n)] / ztr).upper()) for n in EVEN), key=float)
         Qsum = arb(sum((upper(stp["Q"][m]) for m in ODD), arb(0)).upper())
         Csum = arb(sum((upper(stp["Ct"][n]) for n in EVEN), arb(0)).upper())
-        e_pt = ev / zt + Qsum * ect + Csum * (ev + Dmax * ep) + (NE * ect) * (ev + Dmax * ep)
+        e_pt = ev / ztr + Qsum * ect + Csum * (ev + Dmax * ep) + (NE * ect) * (ev + Dmax * ep)
         esum = arb((NO * ep + NO * e_pt + NE * ect).upper())              # sum of the tube's sizes in (P, Phi/z, Ct)
         self.L = L
         h_pow = [arb(1)]
@@ -851,7 +857,8 @@ def cmd_flow():
                maxK=stats["K"], max_eps1=float(stats["eps1"].upper()), max_radius_R=float(stats["maxrad"].upper()),
                norm_R=float(nR.upper()), norm_IR_inv=float(ninv.upper()), H1m_norm=float(inf_norm_up(H1 - Id).upper()),
                H1_norm=float(inf_norm_up(H1).upper()), Sigma=float(sup["Theta"].upper()), Sigma_at_s=argsup["Theta"],
-               sup_Xi=float(sup["Xi"].upper()), sup_wP=float(sup["wP"].upper()), pieces=npc, flint=FLINT_VERSION,
+               sup_Xi=float(sup["Xi"].upper()), sup_wP=float(sup["wP"].upper()), Xi_at_z1=float(inf_norm_up(RC).upper()),
+               wP_at_z1=float(inf_norm_up(RP).upper()), pieces=npc, flint=FLINT_VERSION,
                time_utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()), mutate=MUT)
     res["IR_mid"] = [[[float(IR[i, j].real.mid()), float(IR[i, j].imag.mid())] for j in range(NO)] for i in range(NO)]
     res["IR_rad"] = [[float(max(IR[i, j].real.rad(), IR[i, j].imag.rad())) for j in range(NO)] for i in range(NO)]
@@ -1088,7 +1095,11 @@ def eps_L(S, z1s, vl, Lz=44, rc_fac=4, rY="0.05"):
     I2 = 2 * gC * kP * la.exp(kC * z1) * la.pow_arb(z1, 3 - delta) / (3 - delta)
     Itot = arb((I1 + I2).upper())
     eps = arb((la.exp(Itot) - 1).upper())
-    return dict(epsL=eps, int_g=Itot, gF=gF, gP=gP, gC=gC, kP=kP, kC=kC, delta=delta, mu_lo=arb(mu_lo), mu_hi=arb(mu_hi),
+    A1 = la.exp(Itot)                                         # sup |a| <= exp(int g) |a(z1)| on the interval
+    muex = arb(mu_lo.lower()) + 1                             # |p_j| <= A e^{-1/2z} z^(Re lambda_j + 1): z < 1, so the least exponent
+    sP = inf_norm_up(V) * A1 * la.pow_arb(z1, muex)           # |u_P(z1)| <= sP |a|, u = e^{1/2z} psi, zero slow start from s < z1
+    sC = 2 * la.exp(kC * z1) * kP * A1 * la.pow_arb(z1, muex + 2)
+    return dict(epsL=eps, sP=arb(sP.upper()), sC=arb(sC.upper()), int_g=Itot, gF=gF, gP=gP, gC=gC, kP=kP, kC=kC, delta=delta, mu_lo=arb(mu_lo), mu_hi=arb(mu_hi),
                 V_norm=inf_norm_up(V), Vinv_norm=inf_norm_up(Vi), gF_state_term=arb(dF.upper()))
 
 
@@ -1105,7 +1116,7 @@ def cmd_eps():
         d["mu_lo"] = float(r["mu_lo"].lower())
         out[z1s] = d
         print(f"z1 = {z1s}: eps_L = {d['epsL']:.6g}, int g = {d['int_g']:.6g}; sups gF {d['gF']:.5g}, gP {d['gP']:.5g}, gC {d['gC']:.5g}, kP {d['kP']:.5g}, kC {d['kC']:.5g}; "
-              f"delta {d['delta']:.5g}, ||V|| {d['V_norm']:.4f}, ||V^-1|| {d['Vinv_norm']:.4f}, state term of gF {d['gF_state_term']:.2e} [{time.time() - t:.0f} s]")
+              f"s_P {d['sP']:.3e}, s_C {d['sC']:.3e}, delta {d['delta']:.5g}, ||V|| {d['V_norm']:.4f}, ||V^-1|| {d['Vinv_norm']:.4f}, state term of gF {d['gF_state_term']:.2e} [{time.time() - t:.0f} s]")
     if "json" in OPTS:
         json.dump(out, open(OPTS["json"], "w"), indent=1)
     return 0
@@ -1139,7 +1150,8 @@ def cmd_p4():
     nE = inf_norm_up(E)
     ea = eps_L(S, da["z1"], (lam, V, Vi), Lz=44)
     eb = eps_L(S, db["z1"], (lam, V, Vi), Lz=44)
-    Ga, Gb = la.exp(ea["int_g"]), la.exp(eb["int_g"])
+    sc = arb(0.1) if MUT == "epsL" else arb(1)                       # mutation: the integral of g a tenth
+    Ga, Gb = la.exp(ea["int_g"] * sc), la.exp(eb["int_g"] * sc)
     bound = (Ga - Gb) / (1 - (Gb - 1))
     print(f"u* = {da['ustar']}: flows from z1 = {da['z1']} and {db['z1']}")
     print(f"||(I+R~_a)^-1 (I+R~_b) - I|| = {float(nE.upper()):.6f} (balls); ||R~_a|| {da['norm_R']:.6f}, ||R~_b|| {db['norm_R']:.6f}; "
@@ -1191,6 +1203,26 @@ def cmd_rho():
     return 0
 
 
+def cmd_sens():
+    """soundness of a box run: the raw label matrices of point runs at points of the box (--pts=a.json,b.json) lie in the balls of the box run
+    (--box=box.json); --centre=c.json (the run at the box centre) gives the observed change per unit of shift"""
+    def raw(path):
+        d = json.load(open(path))
+        return d, [[complex(*c) for c in row] for row in d["raw_mid"]], d["raw_rad"]
+    db, mb, rb = raw(OPTS["box"])
+    dc, mc, _ = raw(OPTS["centre"]) if "centre" in OPTS else (None, None, None)
+    ok = True
+    print(f"box run {OPTS['box']}: box {db['box']}, tube factor {db['tubefac']}, radius of the raw matrix {max(max(r) for r in rb):.3e}")
+    for pth in OPTS["pts"].split(","):
+        dp, mp_, rp_ = raw(pth)
+        gap = max(max(abs(mp_[i][j].real - mb[i][j].real), abs(mp_[i][j].imag - mb[i][j].imag)) - (rb[i][j] + rp_[i][j]) for i in range(NO) for j in range(NO))
+        ch = max(max(abs(mp_[i][j] - mc[i][j]) for j in range(NO)) for i in range(NO)) if mc else float("nan")
+        print(f"  point {os.path.basename(pth)}: largest centre distance beyond the radii {gap:.3e} ({'inside' if gap <= 0 else 'OUTSIDE'}); change against the centre run {ch:.3e}")
+        ok &= gap <= 0
+    print("checks: PASS" if ok else "checks: FAIL")
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     if POS and POS[0] == "check":
         sys.exit(cmd_check())
@@ -1204,6 +1236,8 @@ if __name__ == "__main__":
         sys.exit(rc)
     if POS and POS[0] == "eps":
         sys.exit(cmd_eps())
+    if POS and POS[0] == "sens":
+        sys.exit(cmd_sens())
     if POS and POS[0] == "rho":
         sys.exit(cmd_rho())
     if POS and POS[0] == "p4":
