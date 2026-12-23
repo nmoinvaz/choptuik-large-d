@@ -18,10 +18,13 @@ Unprojected it is form S. At large n it is the inner model of notes/FIRST_ORDER.
     python3 join2_proj.py series [--M=3,5] [--D=50] [--mutate=q|W|As|G|alias|centre|horizon]
     python3 join2_proj.py jac [--M=3] [--D=50] [--mutate=jac]
     python3 join2_proj.py full --state=STATE.npz [--Ms=9,13,17] [--D=] [--mutate=alias]
-    python3 join2_proj.py solve --from=POINT.json --M=3 --D=120 --out=PREFIX [--walk=1]
+    python3 join2_proj.py solve --from=POINT.json --M=3 --D=120 --out=PREFIX [--walk=1|--plain=1] [--weak=K]
     python3 join2_proj.py ladder --from=A.json [--from2=B.json] --Ds=D1,D2,... --out=PREFIX
     python3 join2_proj.py csv --csv=join2_proj.csv FILE.json ...
     python3 join2_proj.py fit --csv=join2_proj.csv [--mutate=target]
+
+solve and ladder run Newton on the weak directions first (reduced), then plain Newton at 420 bits. --plain=1 is plain
+Newton alone, --walk=1 the residual walk F(z) = mu F(z0) of join2_m5.py before it.
 """
 import csv
 import json
@@ -743,6 +746,78 @@ def newton(Jn, z, tol, it_max=30):
     return z, jm.maxabs(F), rec
 
 
+def reduced(Jn, z, weak, it_max, first=3):
+    """damped Newton on the weak directions of the scaled J, with the strong equations solved at every trial point
+    (a Lyapunov-Schmidt reduction). weak = 0 takes the singular values below 1e-3 of the largest. A step is accepted
+    when the next simplified correction is shorter (Deuflhard's natural monotonicity test). A few plain Newton steps and a first
+    strong correction come before."""
+    n = Jn.n
+    R, C = scale_vectors(n, Jn.no, Jn.ne)
+    L = len(z)
+
+    def ev(y, jac=False):
+        F, J = Jn.rows(from_scaled(y, n, Jn.no, Jn.ne), jac=jac)
+        return R * F, J * R[:, None] * C[None, :] if jac else None
+
+    def norm(v):
+        return gmpy2.sqrt(sum(x * x for x in v))
+
+    def correct(y, Vs, Us, A, tol):
+        """chord steps in the strong directions until the strong rows are below tol"""
+        last = None
+        for i in range(12):
+            F, _ = ev(y)
+            r = Us.T.dot(F)
+            size = jm.maxabs(r)
+            if size < tol:
+                return y, F, i, True
+            if last is not None and size > last / 3:
+                _, J = ev(y, jac=True)
+                A = Us.T.dot(J).dot(Vs)
+            last = size
+            y = y - Vs.dot(jm.solve_mat(A, r[:, None])[:, 0])
+        return y, F, 12, False
+
+    z, _, _ = jm.newton(Jn, z, mpfr("1e-50"), it_max=first, log=log)
+    y = to_scaled(z, n, Jn.no, Jn.ne)
+    lam = mpfr("0.5")
+    for it in range(it_max):
+        F, J = ev(y, jac=True)
+        S, Vt, U = jm.svd(J)
+        V = np.array([[mpfr(str(Vt[i, j])) for i in range(L)] for j in range(L)], dtype=object)
+        U = np.array([[mpfr(str(U[i, j])) for j in range(L)] for i in range(L)], dtype=object)
+        k = weak or sum(1 for i in range(L) if S[i] < S[0] / 1000)
+        Vs, Vw, Us, Uw = V[:, :L - k], V[:, L - k:], U[:, :L - k], U[:, L - k:]
+        if it == 0:
+            y, _, evals, ok = correct(y, Vs, Us, Us.T.dot(J).dot(Vs), mpfr("1e-24"))
+            log("  reduced: strong rows solved %s after %d evaluations" % (ok, evals))
+            F, J = ev(y, jac=True)
+        Ass, Asw = Us.T.dot(J).dot(Vs), Us.T.dot(J).dot(Vw)
+        Sg = Uw.T.dot(J).dot(Vw) - Uw.T.dot(J).dot(Vs).dot(jm.solve_mat(Ass, Asw))
+        g = Uw.T.dot(F)
+        d = -jm.solve_mat(Sg, g[:, None])[:, 0]
+        nd = norm(d)
+        tol = min(mpfr("1e-24"), max(jm.maxabs(g) * mpfr("1e-6"), mpfr("1e-55")))
+        lam = min(mpfr(1), 2 * lam)
+        while lam > mpfr("1e-6"):
+            dw = d * lam
+            yt = y + Vw.dot(dw) - Vs.dot(jm.solve_mat(Ass, Asw.dot(dw)[:, None])[:, 0])
+            yt, Ft, evals, ok = correct(yt, Vs, Us, Ass, tol)
+            theta = norm(jm.solve_mat(Sg, Uw.T.dot(Ft)[:, None])[:, 0]) / nd
+            if ok and theta < 1 - lam / 4:
+                break
+            lam /= 2
+        log("  reduced %d: weak %d |g| %.3e |d| %.3e lam %.2e theta %.3f corrections %d Delta %s sigma %s  %s" % (
+            it, k, float(jm.maxabs(g)), float(nd), float(lam), float(theta), evals, mp.nstr(jm.to_mp(yt[-1]), 20),
+            " ".join("%.1e" % float(S[i]) for i in range(L - k, L)), time.strftime("%H:%M:%S", time.gmtime())))
+        if not lam > mpfr("1e-6"):
+            break
+        y = yt
+        if nd * lam < mpfr("1e-30") and theta < 0.5:
+            break
+    return from_scaled(y, n, Jn.no, Jn.ne)
+
+
 def walk(Jn, z0, tol, out):
     """z(mu) with F(z) = mu F(z0), mu from 1 to 0: chord corrections, a new Jacobian only when they slow down"""
     F0, J = Jn.rows(z0)
@@ -806,6 +881,11 @@ def solve_one(D, M, y0, Dl0, out, o, route):
         z, reached = walk(Jw, z + zeros(len(z)), tol, out)
         log("  walk ends at mu %.3e" % reached)
         jm.setprec(bits)
+    elif not o.get("plain"):
+        jm.setprec(220)
+        Jr = Join(D, M, xl=xl, ks=Jn.ks, K=min(Jn.K, 180))
+        z = reduced(Jr, z + zeros(len(z)), int(o.get("weak", 0)), int(o.get("reduced", 60)))
+        jm.setprec(bits)
     z, mf, rec = newton(Jn, z, tol, it_max=int(o.get("steps", 30)))
     conv_ok = bool(mf < mpfr("1e-60"))
     A = gmpy2.sqrt(z[Jn.sp.o.index(1, "c")] ** 2 + z[Jn.sp.o.index(1, "s")] ** 2) * gmpy2.sqrt(n)
@@ -837,7 +917,7 @@ def solve(o):
     y, D0, M = load_point(o["from"], int(o["M"]) if "M" in o else None)
     D = float(o.get("D", D0))
     LOG = open(o["out"] + ".log", "a")
-    r, _, _ = solve_one(D, M, y, y[-1], o["out"], o, "walk" if o.get("walk") else "newton from " + os.path.basename(o["from"]))
+    r, _, _ = solve_one(D, M, y, y[-1], o["out"], o, ("walk" if o.get("walk") else "newton" if o.get("plain") else "reduced") + " from " + os.path.basename(o["from"]))
     return 0 if r["converged"] else 1
 
 
