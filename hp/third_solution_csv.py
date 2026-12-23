@@ -4,6 +4,7 @@
 The columns, the stages and the two options are second_solution_csv.py's. second_control is the second solution solved again
 by the same route as the third, third the solution at the zero Z1 of the M = 7 selection rule (third_solution_slopes.py).
 At D 1291 harmonic 13 of third is not released: its first step would move Delta by about 1e-9.
+Its harmonics 9 and 11 were released under --ddelta 1, so their last steps (dDelta -5.3e-13 and -5.2e-11) are not taken.
 
     python3 third_solution_csv.py RAW/I1326-mm5/third --csv=data/third_solution.csv
     python3 third_solution_csv.py RAW/I1326-mm5/third --check=data/third_solution.csv [--mutate=low]
