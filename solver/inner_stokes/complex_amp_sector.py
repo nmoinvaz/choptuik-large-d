@@ -39,6 +39,10 @@ F_-3 exchanged at the end of the first sector), symm --mutate=noswap (the mirror
     python3 complex_amp_sector.py r1test FILE K1,K2 --scale=1.0,0.9 [--csv=data/complex_amp_r1test.csv]
         tunes records K at scale * r1 from the record's root: F_+-3 and S_1 against the record's (exit 1 on a miss; --mutate=other compares with
         another point's record). Written with `r1test RAW/I363-circle2-sprite/R12K16/sector_R12_K16_{8,9}.jsonl 50 --scale=1.0,0.9` and `... _15.jsonl 50,75 ...`
+    python3 complex_amp_sector.py r1ramp FILE K R1 --out=OUT [--steps=8]
+        record K of FILE at the matching radius R1 by a ramp of r1 at fixed x (Newton at each step), written to OUT as one record: the junction
+        of two walks that used different radii (`known OUT OTHER X_RE X_IM` compares it with the other walk's record at the same x);
+        exit 1 when the ramp stops or the bands are not clear (--mutate=nostep: one jump)
     python3 complex_amp_sector.py stall FILE ARG [--mutate=tangent] [--csv=data/complex_amp_stall.csv]
         the tuning at R e^{i ARG} from the last records of FILE and, at the iterate it ends on, the Jacobian's singular values, the residual's
         noise as a Newton step, the bands and the error of S_1 from the step not taken (exit 1 when Newton does not converge). Written with
@@ -780,6 +784,53 @@ def r1test(fn, ks, scales, bar_F=1e-6, bar_S=1e-2, log=print, csv=None):
 
 if __name__ == "__main__" and pos[0] == "r1test":
     sys.exit(0 if r1test(pos[1], [int(v) for v in pos[2].split(",")], [float(v) for v in opt.get("scale", "0.9").split(",")], csv=opt.get("csv")) else 1)
+
+
+# ---------------- a record at another matching radius, by a ramp of r1 at fixed x
+def r1ramp(fn, k, target, out, steps=8, log=print):
+    """the record K of FN (its x, its contour) tuned at the matching radius `target`: r1 is moved from the record's to the target in `steps` equal steps (halved
+    when a step does not converge or moves F_+-3 by more than 10 %), each step by the exact-Jacobian Newton from the last root. The bands are checked at the
+    end. Writes the record at the target radius, with the record's other fields, to OUT (compare with `known`); exit 0 when it converged with clear bands.
+    --mutate=nostep: one jump to the target (it stalls where the radii differ by much)"""
+    SG.ProbC.JE = SG.make_jac_eval()
+    recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
+    q = recs[k]
+    x = complex(*q["x"])
+    u = np.array([complex(*q["u"][0]), complex(*q["u"][1])])
+    cn = Contours(tuple(q["contour"]) if "contour" in q else (1.0, 0.0, 1.0, 0.0))
+    r = q.get("r1", C.r1_of(x))
+    d = (target - r) / (1 if "nostep" in MUT else steps)
+    nstep = 0
+    while abs(target - r) > 1e-12 and abs(d) > 1e-7:
+        rt = target if abs(target - r) <= abs(d) * (1 + 1e-9) else r + d
+        res = J.tune_point(x, u, rt, cls=SG.ProbC)
+        move = float(np.max(np.abs(res["u"] - u) / np.abs(u))) if res["ok"] else float("inf")
+        if res["ok"] and move < 0.1:
+            log(f"   r1 {r:.6f} -> {rt:.6f}: F_+-3 move by {move:.2e}, rho {res['rho']:.1e}")
+            r, u, last = rt, res["u"], res
+            nstep += 1
+        else:
+            if "nostep" in MUT:
+                log(f"   r1 {r:.6f} -> {rt:.6f}: one jump does not converge" if not res["ok"] else f"   r1 {r:.6f} -> {rt:.6f}: one jump moves F_+-3 by {move:.1e}")
+                break
+            d /= 2
+            log(f"   r1 {r:.6f} -> {rt:.6f}: {'no convergence' if not res['ok'] else f'F_+-3 move by {move:.1e}'}; step halved to {d:.2e}")
+    if abs(target - r) > 1e-9:
+        log(f"STOP: the ramp stopped at r1 {r:.6f} of {target}")
+        return False
+    S, sp = J.read_S(x, u)
+    which, info = check_bands(x, u, target, cn, BAND)
+    u0 = np.array([complex(*q["u"][0]), complex(*q["u"][1])])
+    log(f"record {k} x {x:.4f} (arg {np.angle(x):+.4f}) r1 {q.get('r1')} -> {target} in {nstep} steps: F_+-3 differ by {float(np.max(np.abs(u - u0) / np.abs(u0))):.2e} from the record; "
+        f"|S_1| {abs(S):.5g} (record {abs(complex(*q['S'])):.5g}); bands {which}")
+    rec = dict(q, r1=target, u=[c2(u[0]), c2(u[1])], du=[c2(last["du"][0]), c2(last["du"][1])], S=c2(S), spread=float(sp), rho=last["rho"], ndz=last["ndz"], stage="arc c")
+    with open(out, "w") as fo:
+        fo.write(json.dumps(rec) + "\n")
+    return which == "clear"
+
+
+if __name__ == "__main__" and pos[0] == "r1ramp":
+    sys.exit(0 if r1ramp(pos[1], int(pos[2]), float(pos[3]), opt["out"], steps=int(opt.get("steps", 8))) else 1)
 
 
 # ---------------- a point where Newton stops at a step of 1e-3: what is it?
