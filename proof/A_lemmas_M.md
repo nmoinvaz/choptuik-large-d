@@ -1739,6 +1739,124 @@ notes/EXCITED_REVIEW_1079.md, with its checks in `solver/proof/review_1079/`; th
 Whether these zeros persist as M grows is not settled (#1080). The three earlier M = 3 candidates of #1020 did not
 (#1026, #1027).
 
+### 7.2 The zeros of the second, third and fourth echoing solutions at M = 3 (#360, #1326)
+
+At D = ∞ the selection rule has zeros besides the three of §6 and 7.1. Each predicts another echoing solution at large
+D. At M = 3 three of them are located (`solver/inner_stokes/data/second_zero_by_M.csv`, notes/HARMONY.md): the second
+zero and two more, called Z1 (third) and Z2 (fourth). The second zero here is the one at A = 3.7706, not the second zero
+of 7.1 (A = 3.5265). The hypotheses of §6 hold at all three, so Theorem A(3) holds at each: in its box the
+three-harmonic selection condition holds at exactly one point, and the zero is simple. Assuming Braaksma's theorem, as
+before, the status is *certified*. The trusted code is that of 7.1 (`certify_M.py` at
+`CERTIFY_M_NTAY=28 CERTIFY_M_NJAC=16`, no `--hier`, whose comparison is with the fundamental zero), plus the changes
+listed below. Every number in the table is read from a stored file by `excited_echo_zeros_M3.py`, which writes
+`data/excited_echo_zeros_M3.csv`.
+
+| | second zero | Z1 (third) | Z2 (fourth) |
+|---|---|---|---|
+| table value (A, ω/ω∞) | 3.770595, 1.128593 | 4.324200, 1.126256 | 5.003616, 1.403651 |
+| `refine 3` moved it by (dA, dω/ω∞) | −4.2×10⁻⁷, −5.0×10⁻⁷ | −2.3×10⁻⁷, −4.5×10⁻⁷ | +3.5×10⁻⁷, +4.9×10⁻⁷ |
+| centre p̂ (A, ω/ω∞) | 3.770594580505128…, 1.128592504486399… | 4.324199771304288…, 1.126255549468437… | 5.003616353609838…, 1.403651492060487… |
+| centre p̂ (B₃, C₃) | 0.2803665463249334…, 0.01035351667408314… | 0.3905923125538842…, 0.00925936150529726… | 0.4025351887433958…, 0.00767167507625360… |
+| start radius r₀ of the real-leg path | 0.0741 | 0.0741 | 0.05 |
+| box (h, w) | (10⁻¹⁷, 10⁻¹⁸) | (10⁻¹⁷, 10⁻¹⁸) | (10⁻²³, 10⁻²³) |
+| Krawczyk margins of the stored files | +0.892, +0.961, +1.000, +1.000 | +0.781, +0.899, +0.998, +0.998 | +0.904, +0.962, +1.000, +1.000 |
+| radius of Y·Dgt(X) | 0.54 | 0.93 | 0.043 |
+| radius of g(p̂) | 8.3×10⁻²⁵ | 1.3×10⁻²³ | 1.2×10⁻²⁰ |
+| (H0) start data, a second call over p̂ ± 10⁻⁹ | N = 98, contraction 0.5286 | N = 101, 0.6699 | N = 213, 0.4336 |
+| (H1) lemma S at rp; old sector lemma, over p̂ ± 10⁻⁶ | rp 0.08: 0.6993; 0.4824 | rp 0.07: 0.6138; 0.6076 | rp 0.07: 0.8179; 0.8411 |
+| (H2) 6b₁ covering over p̂ ± 10⁻¹¹ | 22 rows, 476 discs, X_c's hull inside with slack 1.000×10⁻¹¹ | 27 rows, 710 discs, slack 9.992×10⁻¹² | 28 rows, 747 discs, slack 1.000×10⁻¹¹ |
+| (H2) process time of the covering | 4.7 h | 6.9 h | 8.4 h |
+| (H3) ρ₆ₐ (Λ) | 0.04807 (0.3857) | 0.04263 (0.3473) | 0.06982 (0.4524) |
+| frame test (#1081): runs that pass, smallest margin | 6 of 6, +0.892 | 6 of 6, +0.781 | 6 of 6, +0.904 |
+
+The frame test is robust at all three by #1081's criterion: 6 of 6 runs pass and the smallest margin is above +0.2. The
+six runs of one zero print the same margins. Each run's perturbed content was confirmed to differ (its `sets` line).
+A margin is the relative margin of one box run; the enclosure of a zero is its box, by the Krawczyk test (a rigorous
+enclosure, Lohner and Krawczyk in arb).
+
+**What had to change.** The three zeros need far smaller boxes than the zeros of 7.1: (10⁻¹⁷, 10⁻¹⁸) for the second
+zero and Z1, and (10⁻²³, 10⁻²³) for Z2, against (10⁻¹², 10⁻¹³) and (10⁻¹³, 10⁻¹³). The real leg (ξ from 0.2 to 0.3)
+amplifies the box's state radius by about 10⁵ to 10⁶, more at larger A, and the radius of Y·Dgt(X) grows about linearly
+in h. At 7.1's boxes it is 5×10⁴ to 10⁵ here, and the Krawczyk margins are −10⁴ at the second zero and Z1. The runs
+that failed:
+
+| zero | box (h, w) | margins | radius of Y·Dgt(X) |
+|---|---|---|---|
+| second | (10⁻¹², 10⁻¹³) | −10118, −3986, +1.000, +1.000 | 5.1×10⁴ |
+| second | (10⁻¹⁸, 10⁻¹⁸) | −0.080, +0.609, +1.000, +1.000 | 0.54 |
+| Z1 | (10⁻¹², 10⁻¹³) | −19736, −8199, +0.998, +0.998 | 9.9×10⁴ |
+| Z1 | (10⁻¹⁷, 10⁻¹⁸), on the first centre | −432, −801, +0.998, +0.998 | 0.93 |
+| Z2 | (10⁻¹⁸, 10⁻¹⁸) | −8577, −3787, +1.000, +1.000 | 4.3×10³ |
+| Z2 | (10⁻²²,10⁻²²) | +0.084, +0.651, +1.000, +1.000 | 0.46 |
+
+The second zero's (10⁻¹⁸, 10⁻¹⁸) fails the first margin by 0.080 with the same radius of Y·Dgt, 0.54, as the record's
+(10⁻¹⁷, 10⁻¹⁸), so the margin does not follow h alone; the cause was not pursued. Z2's (10⁻²², 10⁻²²) passes, by +0.084
+in the first margin, which is too thin to take as the record; the record is the next decade down. The centre must also
+have g(p̂) tiny. `certify_M.py refine 3` ends on a Newton step with H on, which leaves g(p̂) at 10⁻¹¹ to 10⁻¹⁵; it is
+rerun with `--p=<p̂> --iters=2` (tags `e2b`, `ez1b`, `ez2b`). Z1's first (10⁻¹⁷, 10⁻¹⁸) box was on a centre from before
+that rerun. Its covering (H2) was built there, at A = 4.32419977130429289, 4.3×10⁻¹⁵ from the record's centre, inside
+the covering's 10⁻¹¹.
+
+**Changes to the code, each with a check that fires.**
+- `certify_M.py`: the environment variable `CERTIFY_M_R0` sets the start radius `R0[3]`. Z2's point run needs
+  r₀ = 0.05 (the default 0.0741 leaves the radius of Dgt at the point too large for its box). Its default is unchanged.
+- `lemma6b1_cover_M3_rp.py`: a wrapper around `lemma6b1_cover_M.py` that sets `CONF[3]` from `--rp` (g₀ = 1/(rp² sin
+  0.4) rounded up, as `CONF[5]` has it), `START_R0[3]` from `--r0`, and `--discs=lo:r:n,...` for the disc radius and
+  order by row, since y⁺ has nearer singularities here. It prints its settings. Without `--rp` it is the covering
+  script.
+- `excited_echo_zeros_M3.py`: the table's maker. `--check --mutate=margin|sha|frame|rho` each exit 1.
+
+**H1.** Lemma S does not close at the default rp = 0.1 at any of the three zeros (contraction 1.2016, 21.98 and
+1.58×10¹⁸ at the second zero, Z1 and Z2), so H1 and the covering use the rp in the table. Its mutation series gives
+lemma S false, as it must. The old sector lemma's radius r₀, which starts the covering's ray run, is 0.07 at all three
+zeros, and the covering's first row is at g₀ + 3.
+
+**H2.** The covering's check C1–C8 passes at each zero, and the C¹ sets' planted-truth check holds (its mutation, the
+wrong sign, certifies 0 of 12, 0 of 23 and 0 of 23 discs of row 11, as it must). Dropping the tile (5, 6) fails the
+check (exit 3), and so does dropping the first row (`--mutate=droprow:0`, exit 3). `theorem_A_sets_M.py` holds at each
+zero, fails with `--mutate=centre` (exit 1), and its `--selftest` passes. The discs' radius and order by row
+(`--discs=lo:r:n,...`) are 115:24:70, 65:12:60, 45:8:50, 36:6:50, 27:4:50, 0:2:50 at the second zero, 115:24:70,
+65:12:60, 45:8:50, 36:6:50, 28:4:50, 0:2:50 at Z1, and 115:24:70, 85:12:60, 60:10:60, 45:6:50, 28:4:50, 0:2:50 at Z2.
+
+**H3.** Lemma 6a(3) holds with the certificate's state box at ξ₁ = 0.3. Its mutations fail as they must at each zero: a
+G_slow of 9×11, which is not square, and a backward integration whose steps are swapped, which fails to integrate.
+
+**The controls and the recheck.** The nine controls C0–C8 of `certify_M.py` give their expected results at all three
+(exit 0). `certify_M_recheck.py` exits 0 with the same margins at each, and with `--mutate` it exits 1.
+`certify_M_sys.py selftest` exits 0 (`--mutate=coupling` exits 1). `startcheck 3` exits 0 (`--mutate` exits 1), but at
+r₀ = 0.05 it needs `CERTIFY_M_PREC=512`: at 256 bits the file series' rounding, 8.7×10⁻⁷⁶, is above the rigorous radius,
+9.5×10⁻⁹⁵. This is a property of the check, not of the certificate. `crosscheck 3` agrees at the three centres
+(7.1×10⁻¹³, 1.6×10⁻¹³ and 2.3×10⁻¹², and 8.2×10⁻¹² for Z2 at r₀ = 0.05, with `CERTIFY_M_R0=0.05`); its mutation exits 1.
+
+**The certificates are the stored files.** They are in `solver/proof/data/`, with the runs of the hypotheses in
+`solver/proof/lemmas_M_runs/echo_zeros_M3/`. The logs that the table's maker does not read are in raw
+`I360-dh170/echo_zeros/main_logs/`:
+- second zero: `A_M_box_M3_e2b_1e-17.json` (sha256 2a887537…) and `A_M_point_M3_e2b.json` (68a1e090…);
+- Z1: `A_M_box_M3_ez1b_1e-17.json` (8551ad99…) and `A_M_point_M3_ez1b.json` (458b108f…);
+- Z2: `A_M_box_M3_ez2b_1e-23.json` (7647e23e…) and `A_M_point_M3_ez2b.json` (ffc55905…).
+
+The full hashes are in `data/excited_echo_zeros_M3.csv`. The large outputs (the covering's rows, the boxes of the failed
+attempts and of the frame test, the lemma 6a exports) are in raw `I360-dh170/echo_zeros/`. The stored files were made
+with python-flint 0.9.0 and FLINT 3.6.0 on x86-64 Linux; the `fpm` hash of the build is 24f385393086c3a8, where #1079's
+was 589e5a810bc50289. The difference was not investigated. The zeros have not been rerun on another machine.
+
+**What the same certificate needs at M = 5 for the second zero** (3.661910241, 1.102974183; harmonics from raw
+`I1272-mac-mp/m5/zero.json`: B₃ 0.28063519733896712, C₃ 0.019459800934624459, B₅ 0.022433979886555779, C₅
+0.0027982446310790795). Nothing here has been run beyond the start data. The pilot of the start data, a call over p ±
+10⁻⁹ at the default r₀ = 0.0622, verifies: N = 138, contraction 0.4356 over the box and 0.4370 over the Cauchy box, sup
+|η| 6.68×10⁻²⁴, the Cauchy part of the derivatives 1.65×10⁻¹⁴ (exit 0). At r₀ = 0.05 it fails ("fixed point not
+verified", exit 1), so Z2's choice does not carry over. The rest is an estimate from M = 3, not a measurement:
+- The box. The M = 5 certificate of the fundamental zero has boxes near 10⁻¹⁸ (§6.1). The second zero at M = 3 needs a
+  box 5 decades smaller than the fundamental's (10⁻¹⁷ against 10⁻¹²), so M = 5 needs about 10⁻²³ or smaller, with the
+  point's centre refined to a g(p̂) of that size (`refine` with `--iters=2`). The M = 5 certificate is the second-order
+  chart (`certify_M2.py`, A_M2.md), whose box run costs more than M = 3's.
+- Lemma S and 6b₀ at rp = 0.08 (`CONF[5]`) have not been run at this zero. They failed at the default rp at M = 3 at all
+  three, so the `lemma6_sector_M.py --M=5 --x=<p̂>` run is the first thing to try, with a smaller rp if it fails.
+- The covering has 366 discs at the fundamental zero, about 20 h of process time (§9). At M = 3 the excited zeros'
+  coverings have 2.6 to 4.1 times the discs and 1.3 to 2.4 times the process time of the fundamental's 183 discs and
+  3.5 h. That scales to about 1000 to 1500 discs and 25 to 50 h at M = 5, on 4 to 6 processes about 4 to 12 h.
+- H3 and the frame test (6 runs at the record's box) cost minutes at M = 3.
+
 ## 8. Mutation table
 
 Every check added here has a runnable mutation or control. Each verdict was written down before the run (the expected
