@@ -21,8 +21,9 @@ path when they are set (as for certify_M.py), else the defaults below.
 
     python3 m7_zero_mp.py run [--M=7] [--rho=0.12] [--xi1=RHO] [--mixed] [--p=A,wf,B3,C3,B5,C5,B7,C7] [--modes=H,full]
                               [--auto_h=1e-9] [--max_iters=8] [--resume] --out=data/M7_zero_mp.json
-                              --log=RAW/m7_zero_mp.log
-        Newton iterations; modes per iteration, the last one repeated. Mode auto takes the H step after a full step
+                              --log=RAW/m7_zero_mp.log [--mutate=coupling]
+        Newton iterations; modes per iteration, the last one repeated. --mutate=coupling is the control: one coupling
+        sign of the right-hand side and its linearization is flipped (certify_M_sys.MUTATE), the start values are not. Mode auto takes the H step after a full step
         and while the higher harmonics' Newton correction (the H step) is above --auto_h (default 1e-9), else the
         full step: far from the zero one H step does not tune them enough for the full step's outer part to be
         right, and two full steps in a row do not converge (the outer Schur complement is near 1e-14). Mode H5
@@ -137,10 +138,15 @@ def logline(log, msg):
 def header(path, mixed):
     return {"M": M, "path": [path[0], CM.ARG[M], path[2], path[3]], "mixed": mixed, "prec": CM.PREC,
             "kprec": CM.KPREC, "num_N": CM.NUM_N, "num_tol": CM.NUM_TOL, "python_flint": flint.__version__,
-            "flint": getattr(flint, "__FLINT_VERSION__", "?"), "git": git_head(), "command": " ".join(sys.argv)}
+            "flint": getattr(flint, "__FLINT_VERSION__", "?"), "git": git_head(), "command": " ".join(sys.argv),
+            "mutate": sorted(CM.CS.MUTATE)}
 
 
 def run(o):
+    if o.get("mutate", "coupling") != "coupling":
+        raise SystemExit("run takes --mutate=coupling only")
+    if "mutate" in o:
+        CM.CS.MUTATE.add("coupling")
     path = set_path(o, "0.12")
     mixed = "mixed" in o
     out, log = o["out"], o.get("log")
