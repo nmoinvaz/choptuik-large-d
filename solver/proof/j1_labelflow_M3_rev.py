@@ -4,7 +4,7 @@
 Written from B5_inner.md 1.1-1.3 (Lemma 2: the inner limit), B_chain.md 2 and 17 and J1_lemma.md, without any import from
 j1_labelflow_M3.py, b5_labelflow.py, b5_flow.py, b5_formulas.py, b5_bounds.py, b5_label.py or b5_system.py. The one thing taken from
 the repository is lemma S's solution: lemma6_sector_M.lemma_S_M (its series Y_N in (P, Q, C), its weights rho / w_j and exponents
-k_j, its ok flags) and the frequency; la.py is not used.
+k_j, its ok flags) and the frequency; la.py supplies only exp, log and powers of balls (check_la_sites.py).
 
 What differs from the author's code:
   * the vector field zG0 is written here from Lemma 2 (operators C, Ct, B0 on the odd harmonics) and its Jacobian comes from
@@ -44,6 +44,7 @@ if MUT not in (None, "dropP", "stiff", "gen", "model", "tube0"):
 M = int(OPTS.get("M", "3"))
 from flint import arb, acb, acb_mat, acb_series, acb_poly, ctx  # noqa: E402
 from flint import __version__ as FLINT_VERSION  # noqa: E402
+import la  # noqa: E402     elementary functions only (exp, log, powers), as check_la_sites.py asks; no flow code
 
 PREC = int(OPTS.get("prec", "192"))
 ctx.prec = PREC
@@ -290,15 +291,24 @@ def check_model(nsamp=3):
 # ======================================================================================================================
 # lemma S's solution
 # ======================================================================================================================
-def lemma_S(rp, box):
+def lemma_S(rp, box, tube="centre", tubefac="1"):
+    """lemma S's solution: Y_N (ball coefficients over the box) and the tube. tube = 'box': the tube lemma S proves over the box (rho 2.2e19
+    at +-1e-9: the weighted residual of the series is a ball of radius ~2e28 x box, since the order-N residual is nearly 0 only at the
+    zero); tube = 'centre': rho, weights, exponents of lemma S at the box centre (the zero) times tubefac (what j1_labelflow_M3.py
+    does over a box, without saying so in the note), a convention, not a proof over the box"""
     import lemma6_sector_M as L6
     ctx.prec = 320
     out = L6.lemma_S_M(M, rp, 12, box=box, verbose=False)
     ok = bool(out["ok"]) and bool(out.get("centre_ok", True))
     sa = out["sa"]
     S = dict(ok=ok, w=acb(sa.w), P=out["P"], Q=out["Q"], C=out["C"], rho=out["rho"], wts=out["wts"], comps=out["comps"], kw=out["kw"],
-             N=out["N"], R=out["R"], rp=rp, lip=out["lip"])
+             N=out["N"], R=out["R"], rp=rp, lip=out["lip"], tube=("box" if box in ("0", None) else tube), tubefac=tubefac)
     assert sa.odd == ODD and sa.even == EVEN
+    if box not in ("0", None) and tube == "centre":
+        c0 = L6.lemma_S_M(M, rp, 12, box="0", verbose=False)
+        S["ok"] = ok and bool(c0["ok"]) and bool(c0.get("centre_ok", True))
+        S["rho"] = c0["rho"] * arb(tubefac)
+        S["wts"], S["comps"], S["kw"] = c0["wts"], c0["comps"], c0["kw"]
     ctx.prec = PREC
     return S
 
@@ -306,7 +316,7 @@ def lemma_S(rp, box):
 def tube_radii(S, zt):
     """|eta_j(z)| <= rho / w_j z^k_j on the real points z <= zt (lemma S on D, |z| <= R); as arb upper bounds"""
     zt = arb(zt.upper())
-    return {cp: arb((S["rho"] / arb(S["wts"][i]) * zt ** S["kw"][cp]).upper()) for i, cp in enumerate(S["comps"])}
+    return {cp: arb((S["rho"] / arb(S["wts"][i]) * la.pow_arb(zt, arb(S["kw"][cp]))).upper()) for i, cp in enumerate(S["comps"])}
 
 
 def poly_at(poly, z, zero):
@@ -318,7 +328,7 @@ def poly_at(poly, z, zero):
     return acc
 
 
-def state_from_S(S, z, iz, zt, notube=False):
+def state_from_S(S, z, iz, zt, notube=False, poly=None):
     """P, Phi, Ct (plain objects: series or balls) of lemma S's state at z (series in sigma, or a ball): Y_N + the tube as a ball in the
     constant coefficient. Y_N = (P_N, Q_N, C_N); V = Q - D P; Phi = V + z [Ct Q]; Ct = (C - 1)/z (as z^-1 times a polynomial with exact
     zero constant term). zt: the largest real z the tube is read at; iz = 1/z (a series or a ball). Returns dict(P, Phi, Ct) over ODD, ODD, EVEN"""
@@ -350,7 +360,12 @@ def state_from_S(S, z, iz, zt, notube=False):
             if b in Q:
                 acc = acc + Ct[a] * Q[b]
         Phi[t] = Vv[t] + z * acc
-    return dict(P=P, Phi=Phi, Ct=Ct)
+    if poly is not None:                               # the polydisc of radius poly in (P, Phi/z, Ct)
+        rr = ball(arb(poly))
+        P = {m: x + rr for m, x in P.items()}
+        Ct = {n: x + rr for n, x in Ct.items()}
+        Phi = {m: x + z * rr for m, x in Phi.items()}
+    return dict(P=P, Phi=Phi, Ct=Ct, Q=Q)
 
 
 def check_series(S, zpt="0.004"):
@@ -478,10 +493,10 @@ def assemble_Z(z, F, Crow, zero):
     return Z
 
 
-def eval_Z(S, z, iz, zt):
+def eval_Z(S, z, iz, zt, notube=False, poly=None):
     zero = z * 0
     unit = zero + 1
-    st = state_from_S(S, z, iz, zt)
+    st = state_from_S(S, z, iz, zt, notube=notube, poly=poly)
     Pd = {m: Du(st["P"][m], {i: unit}) for i, m in enumerate(ODD)}
     Fd = {m: Du(st["Phi"][m], {NO + i: unit}) for i, m in enumerate(ODD)}
     Cd = {n: Du(st["Ct"][n], {2 * NO + i: unit}) for i, n in enumerate(EVEN)}
@@ -516,11 +531,11 @@ def inf_norm_up(Mx):
 
 def psi_blocks(lam, V, Vi, z):
     """Psi(z) = diag(I, N(z), I) and Psi(z)^-1 = diag(I, V z^Lambda, I) as NY x NY, N = z^-Lambda V^-1; z an arb ball > 0"""
-    lz = z.log()
+    lz = la.log(z)
     Dm, Dp = acb_mat(NO, NO), acb_mat(NO, NO)
     for j in range(NO):
-        Dm[j, j] = (-lam[j] * lz).exp()
-        Dp[j, j] = (lam[j] * lz).exp()
+        Dm[j, j] = la.cexp(-lam[j] * lz)
+        Dp[j, j] = la.cexp(lam[j] * lz)
     Nz, Vz = Dm * Vi, V * Dp
     A, B = acb_mat(NY, NY), acb_mat(NY, NY)
     for i in range(NY):
@@ -553,34 +568,48 @@ class Panel:
         if not Ue - arb(2) * Rc > 0:
             raise RuntimeError("the series disc reaches U = 0")
         # series length: tail (h/Rc)^L / (1 - h/Rc) below 1e-34 (relative to the sup of Z on the disc)
-        L = Lser or int(math.ceil(34 * math.log(10) / math.log(rc_fac))) + 2
+        L = Lser or int(math.ceil(34 * float(la.log(arb(10)).mid()) / float(la.log(arb(rc_fac)).mid()))) + 2
         ctx.cap = L
         ue = acb(Ue)
         sig = acb_series([ue, acb(1)])
         z = sig.inv()
         zt = arb((1 / (Ue - arb(2) * Rc)).upper())
-        Zs = eval_Z(S, z, sig, zt)
+        # the secant matrix without the tube: the parameter box (and the rounding) stay in the balls of the coefficients, constant in
+        # sigma; the tube and the series tail are the perturbation E(sigma), bounded entrywise
+        Zs = eval_Z(S, z, sig, zt, notube=True)
         sb = acb(arb(0, Rc), arb(0, Rc))
-        Zb = eval_Z(S, 1 / (ue + sb), ue + sb, zt)
+        Zb = eval_Z(S, 1 / (ue + sb), ue + sb, zt, notube=True)
+        sr = acb(arb(hb / 2, hb / 2))                   # the real segment [0, h] of sigma as a ball
+        rY = arb(OPTS.get("rY", "0.05"))
+        Zp = eval_Z(S, 1 / (ue + sr), ue + sr, zt, notube=True, poly=rY)
+        stp = state_from_S(S, 1 / (ue + sr), ue + sr, zt, notube=True)
+        tr = tube_radii(S, zt)
+        if MUT == "tube0":
+            tr = {k: arb(0) for k in tr}
+        w_ = S["w"]
+        Dmax = max((upper(1 + I_ * m * w_) for m in ODD), key=lambda x: float(x))
+        ep = max((tr[("p", m)] for m in ODD), key=float)
+        ev = max((tr[("v", m)] for m in ODD), key=float)
+        ect = max((arb((tr[("c", n)] / zt).upper()) for n in EVEN), key=float)
+        Qsum = arb(sum((upper(stp["Q"][m]) for m in ODD), arb(0)).upper())
+        Csum = arb(sum((upper(stp["Ct"][n]) for n in EVEN), arb(0)).upper())
+        e_pt = ev / zt + Qsum * ect + Csum * (ev + Dmax * ep) + (NE * ect) * (ev + Dmax * ep)
+        esum = arb((NO * ep + NO * e_pt + NE * ect).upper())              # sum of the tube's sizes in (P, Phi/z, Ct)
         self.L = L
         h_pow = [arb(1)]
         for m in range(1, L + 1):
             h_pow.append(arb((h_pow[-1] * hb).upper()))
         qt = arb((hb / Rc).upper())
-        tailfac = arb((qt ** L / (1 - qt)).upper())
+        tailfac = arb((la.pow_arb(qt, arb(L)) / (1 - qt)).upper())
         Zc = [acb_mat(NY, NY) for _ in range(L)]
         eps = [[arb(0) for _ in range(NY)] for _ in range(NY)]
         for i in range(NY):
             for j in range(NY):
                 cl = coef_list(Zs[i][j], L)
-                tot = arb(0)
                 for m in range(L):
-                    c = cl[m]
-                    mc = mid_of(c)
-                    Zc[m][i, j] = mc
-                    tot = tot + upper(c - mc) * h_pow[m]
-                tot = tot + upper(Zb[i][j]) * tailfac
-                eps[i][j] = arb(tot.upper())
+                    Zc[m][i, j] = cl[m]
+                tube_ij = upper(Zp[i][j]) * esum / rY                 # Cauchy in the state: |dZ/dY_k| <= M / rY
+                eps[i][j] = arb((upper(Zb[i][j]) * tailfac + tube_ij).upper())
         self.eps1 = arb(max((sum((eps[i][j] for j in range(NY)), arb(0)) for i in range(NY)), key=lambda x: float(x.upper())).upper())
         beta = [inf_norm_up(Zc[m]) for m in range(L)]
         self.mnorm = arb(sum((beta[m] * h_pow[m] for m in range(L)), arb(0)).upper())
@@ -601,8 +630,8 @@ class Panel:
             psi.append(pacc / (k + 1))
             K += 1
             if K >= 6:
-                part = sum((psi[j] * h_pow[j] if j < len(h_pow) else psi[j] * hb ** j for j in range(K + 1)), arb(0))
-                tail = Htot.exp() - part
+                part = sum((psi[j] * h_pow[j] if j < len(h_pow) else psi[j] * la.pow_arb(hb, arb(j)) for j in range(K + 1)), arb(0))
+                tail = la.exp(Htot) - part
                 if tail < arb("1e-30") or K > kcap:
                     break
         if not tail < arb("1e-20"):
@@ -616,7 +645,7 @@ class Panel:
         """entrywise radius of X(sigma) - Xbar_K(sigma), sigma <= sb: the Taylor tail, and the variation of constants bound
         |X - Xbar| <= exp(m s)(exp(eps1 s) - 1) (Duhamel with the propagator of Z-bar, |propagator| <= exp(m (s - t)), and |X(t)| <= exp((m + eps1) t))"""
         sb = arb(sb.upper())
-        return arb((self.tailK + (self.mnorm * sb).exp() * ((self.eps1 * sb).exp() - 1)).upper())
+        return arb((self.tailK + la.exp(self.mnorm * sb) * (la.exp(self.eps1 * sb) - 1)).upper())
 
     def poly(self, sig):
         acc = self.X[self.K]
@@ -672,7 +701,7 @@ def eigen_frame(G):
     order = sorted(range(NO), key=lambda j: -float(E[j].real.mid()))
     lam = [E[j] for j in order]
     cols = [[R[r, j] for r in range(NO)] for j in order]
-    sc = [arb(1 / math.sqrt(sum(float(abs(c).mid()) ** 2 for c in col))) for col in cols]
+    sc = [arb(1 / math.sqrt(sum(float(abs(c).mid()) * float(abs(c).mid()) for c in col))) for col in cols]
     V = acb_mat([[cols[j][r] * sc[j] for j in range(NO)] for r in range(NO)])
     D = acb_mat(NO, NO)
     for j in range(NO):
@@ -712,7 +741,8 @@ def cmd_flow():
     ratio = float(OPTS.get("ratio", "0.125"))
     piece = float(OPTS.get("piece", "0.25"))
     ctx.prec = PREC
-    S = lemma_S(rp, box)
+    S = lemma_S(rp, box, OPTS.get("tube", "centre"), OPTS.get("tubefac", "1"))
+    print(f"lemma S: ok {S['ok']}, tube = {S['tube']} (rho {S['rho'].str(4)}, factor {S['tubefac']}), box {box}")
     if not S["ok"]:
         print("FAIL: lemma S does not close")
         return 1
@@ -737,11 +767,11 @@ def cmd_flow():
     vl = (lam_c, Vc, Vic)
 
     def true_maps(zb):
-        lz = zb.log()
+        lz = la.log(zb)
         Dt_m, Dt_p, Dc_m, Dc_p = acb_mat(NO, NO), acb_mat(NO, NO), acb_mat(NO, NO), acb_mat(NO, NO)
         for j in range(NO):
-            Dt_m[j, j], Dt_p[j, j] = (-lam[j] * lz).exp(), (lam[j] * lz).exp()
-            Dc_m[j, j], Dc_p[j, j] = (-lam_c[j] * lz).exp(), (lam_c[j] * lz).exp()
+            Dt_m[j, j], Dt_p[j, j] = la.cexp(-lam[j] * lz), la.cexp(lam[j] * lz)
+            Dc_m[j, j], Dc_p[j, j] = la.cexp(-lam_c[j] * lz), la.cexp(lam_c[j] * lz)
         return (Dt_m * Vi) * Vc * Dc_p, (Dc_m * Vic) * V * Dt_p      # A(z) = N(z) V_c z^Lc,  B(z) = N_c(z) V z^L
 
     def to_true(Rrows, A_u, B_s):
@@ -776,7 +806,8 @@ def cmd_flow():
         pn = Panel(S, Ue, h, vl)
         stats["K"] = max(stats["K"], pn.K)
         stats["eps1"] = max(stats["eps1"], pn.eps1, key=float)
-        npcs = max(1, int(math.ceil(float(h.upper()) / piece)))
+        pc = float(OPTS.get("piece_far", piece)) if float(Ue.mid()) > float(OPTS.get("U_far", "1e9")) else piece
+        npcs = max(1, int(math.ceil(float(h.upper()) / pc)))
         for q in range(npcs):
             sa, sb = h * q / npcs, h * (q + 1) / npcs
             sig = arb(((sa + sb) / 2).mid(), ((sb - sa) / 2).upper() + ((sa + sb) / 2).rad())
@@ -803,10 +834,10 @@ def cmd_flow():
     RP = acb_mat([[R[i, j] for j in IP] for i in range(NO)])
     RF = acb_mat([[R[i, j] for j in IF] for i in range(NO)])
     RC = acb_mat([[R[i, j] for j in IC] for i in range(NO)])
-    lz = z1a.log()
+    lz = la.log(z1a)
     Zs = acb_mat(NO, NO)
     for j in range(NO):
-        Zs[j, j] = (lam[j] * lz).exp()
+        Zs[j, j] = la.cexp(lam[j] * lz)
     IR = RF + RP * V * Zs * acb(z1a)                      # fast-type start u_P = z1 u_Phi, u_C = 0
     H1 = RF
     Id = acb_mat(NO, NO)
@@ -816,7 +847,7 @@ def cmd_flow():
     IRinv = IR.inv()
     ninv = inf_norm_up(IRinv)
     raw = V * IR * Vi
-    res = dict(M=M, ustar=ustar, z1=z1s, box=box, rp=rp, h=hmax, ratio=ratio, piece=piece, prec=PREC, panels=len(edges) - 1,
+    res = dict(M=M, ustar=ustar, z1=z1s, box=box, tube=S["tube"], tubefac=S["tubefac"], rho_tube=float(S["rho"].upper()), rp=rp, h=hmax, ratio=ratio, piece=piece, piece_far=OPTS.get("piece_far"), U_far=OPTS.get("U_far"), prec=PREC, panels=len(edges) - 1,
                maxK=stats["K"], max_eps1=float(stats["eps1"].upper()), max_radius_R=float(stats["maxrad"].upper()),
                norm_R=float(nR.upper()), norm_IR_inv=float(ninv.upper()), H1m_norm=float(inf_norm_up(H1 - Id).upper()),
                H1_norm=float(inf_norm_up(H1).upper()), Sigma=float(sup["Theta"].upper()), Sigma_at_s=argsup["Theta"],
@@ -996,7 +1027,7 @@ def eps_L(S, z1s, vl, Lz=44, rc_fac=4, rY="0.05"):
     bx = blocks_z0(S, box, rc, "poly", rY)              # the polydisc state on the whole disc: sup |entries|
     G, _ = generator(S)
     qt = arb((z1 / rc).upper())
-    tailfac = arb((qt ** Lz / (1 - qt)).upper())
+    tailfac = arb((la.pow_arb(qt, arb(Lz)) / (1 - qt)).upper())
     z1p = [arb(1)]
     for m in range(1, Lz + 1):
         z1p.append(arb((z1p[-1] * z1).upper()))
@@ -1053,10 +1084,10 @@ def eps_L(S, z1s, vl, Lz=44, rc_fac=4, rY="0.05"):
     mu_lo = min((x.lower() for x in lamre), key=float)
     mu_hi = max((x.upper() for x in lamre), key=float)
     one_m = 1 - delta
-    I1 = (gF + gP) * (z1 ** one_m) / one_m
-    I2 = 2 * gC * kP * (kC * z1).exp() * (z1 ** (3 - delta)) / (3 - delta)
+    I1 = (gF + gP) * la.pow_arb(z1, one_m) / one_m
+    I2 = 2 * gC * kP * la.exp(kC * z1) * la.pow_arb(z1, 3 - delta) / (3 - delta)
     Itot = arb((I1 + I2).upper())
-    eps = arb((Itot.exp() - 1).upper())
+    eps = arb((la.exp(Itot) - 1).upper())
     return dict(epsL=eps, int_g=Itot, gF=gF, gP=gP, gC=gC, kP=kP, kC=kC, delta=delta, mu_lo=arb(mu_lo), mu_hi=arb(mu_hi),
                 V_norm=inf_norm_up(V), Vinv_norm=inf_norm_up(Vi), gF_state_term=arb(dF.upper()))
 
@@ -1080,6 +1111,86 @@ def cmd_eps():
     return 0
 
 
+def load_IR(path, V, Vi):
+    """the label matrix I + R~ (label frame) from a flow record's raw matrix, as balls"""
+    d = json.load(open(path))
+    raw = acb_mat(NO, NO)
+    for i in range(NO):
+        for j in range(NO):
+            (a, b), r = d["raw_mid"][i][j], d["raw_rad"][i][j]
+            raw[i, j] = acb(arb(a, r), arb(b, r))
+    return Vi * raw * V, d
+
+
+def cmd_p4():
+    """Part 4: the start. Two flow records a (start z1a) and b (start z1b < z1a) at the same u*: E = (I + R~_a)^-1 (I + R~_b) - I is the
+    label change of the fast-type solution between z1b and z1a seen from the end, to be compared with the Groenwall bound of lemma L
+    on [z1b, z1a]: (exp(G(z1a)) - exp(G(z1b))) / (1 - (exp(G(z1b)) - 1)) (proved below for a zero slow start from s)"""
+    rp = OPTS.get("rp", "0.110")
+    S = lemma_S(rp, "0")
+    G, _ = generator(S)
+    lam, V, Vi, gap = eigen_frame(G)
+    IRa, da = load_IR(OPTS["a"], V, Vi)
+    IRb, db = load_IR(OPTS["b"], V, Vi)
+    Id = acb_mat(NO, NO)
+    for i in range(NO):
+        Id[i, i] = acb(1)
+    E = IRa.inv() * IRb - Id
+    nE = inf_norm_up(E)
+    ea = eps_L(S, da["z1"], (lam, V, Vi), Lz=44)
+    eb = eps_L(S, db["z1"], (lam, V, Vi), Lz=44)
+    Ga, Gb = la.exp(ea["int_g"]), la.exp(eb["int_g"])
+    bound = (Ga - Gb) / (1 - (Gb - 1))
+    print(f"u* = {da['ustar']}: flows from z1 = {da['z1']} and {db['z1']}")
+    print(f"||(I+R~_a)^-1 (I+R~_b) - I|| = {float(nE.upper()):.6f} (balls); ||R~_a|| {da['norm_R']:.6f}, ||R~_b|| {db['norm_R']:.6f}; "
+          f"||(I+R~)^-1||: a {da['norm_IR_inv']:.6f}, b {db['norm_IR_inv']:.6f}")
+    print(f"eps_L({da['z1']}) = {float(ea['epsL'].upper()):.6f}, eps_L({db['z1']}) = {float(eb['epsL'].upper()):.6f}; Groenwall bound of the label change "
+          f"between the starts (exp G_a - exp G_b)/(2 - exp G_b) = {float(bound.upper()):.6f}")
+    ok = bool(nE < bound)
+    print(f"observed change below the bound: {ok}")
+    out = dict(E_norm=float(nE.upper()), bound=float(bound.upper()), epsL_a=float(ea["epsL"].upper()), epsL_b=float(eb["epsL"].upper()),
+               a=OPTS["a"], b=OPTS["b"])
+    if "json" in OPTS:
+        json.dump(out, open(OPTS["json"], "w"), indent=1)
+    print("checks: PASS" if ok else "checks: FAIL")
+    return 0 if ok else 1
+
+
+def cmd_rho():
+    """the tube of lemma S (its rho) over a box and at points of the box: lemma S over x +- b proves rho = 2.2e28 b (the weighted residual of
+    Y_N is a ball of that radius: the order-N residual is nearly 0 only at the zero), while lemma S at random points x + b (+-1, ..., +-1)
+    gives rho ~ 1.5e15 b. The tube of the flow over a box is then not proved by lemma S over the box; the convention of the author's box
+    runs (the centre's rho, 339) is below both"""
+    import lemma6_sector_M as L6
+    import fixed_point_M as FPM
+    import random
+    rp = OPTS.get("rp", "0.110")
+    ctx.prec = 320
+    x0 = list(FPM.ZEROS[M])
+    random.seed(int(OPTS.get("seed", "3")))
+    rows = []
+    c0 = L6.lemma_S_M(M, rp, 12, box="0", verbose=False)
+    rho0 = float(c0["rho"].mid())
+    print(f"centre: ok {c0['ok']}, rho {rho0:.5g}")
+    for b in OPTS.get("boxes", "1e-12,1e-10,1e-9,1e-8,1e-7").split(","):
+        ob = L6.lemma_S_M(M, rp, 12, box=b, verbose=False)
+        pts = []
+        for _ in range(int(OPTS.get("n", "6"))):
+            sg = [random.choice((-1, 1)) for _ in x0]
+            FPM.ZEROS[M] = ["%.17g" % (float(v) + sgn * float(b)) for v, sgn in zip(x0, sg)]
+            o = L6.lemma_S_M(M, rp, 12, box="0", verbose=False)
+            pts.append((bool(o["ok"]) and bool(o.get("centre_ok", True)), float(o["rho"].mid())))
+        FPM.ZEROS[M] = x0
+        rows.append(dict(box=b, rho_box=float(ob["rho"].mid()), box_ok=bool(ob["ok"]), pts_ok=all(t[0] for t in pts),
+                         rho_pts_min=min(t[1] for t in pts), rho_pts_max=max(t[1] for t in pts)))
+        r = rows[-1]
+        print(f"box {b}: lemma S over the box: ok {r['box_ok']}, rho {r['rho_box']:.4g} (x{r['rho_box'] / rho0:.3g} the centre's); at {len(pts)} points of the box: "
+              f"ok {r['pts_ok']}, rho {r['rho_pts_min']:.4g} .. {r['rho_pts_max']:.4g} (x{r['rho_pts_max'] / rho0:.3g})")
+    if "json" in OPTS:
+        json.dump(dict(rho_centre=rho0, rows=rows), open(OPTS["json"], "w"), indent=1)
+    return 0
+
+
 if __name__ == "__main__":
     if POS and POS[0] == "check":
         sys.exit(cmd_check())
@@ -1093,4 +1204,8 @@ if __name__ == "__main__":
         sys.exit(rc)
     if POS and POS[0] == "eps":
         sys.exit(cmd_eps())
+    if POS and POS[0] == "rho":
+        sys.exit(cmd_rho())
+    if POS and POS[0] == "p4":
+        sys.exit(cmd_p4())
     print(__doc__)
