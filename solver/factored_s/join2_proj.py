@@ -24,6 +24,9 @@ Unprojected it is form S. At large n it is the inner model of notes/FIRST_ORDER.
     python3 join2_proj.py csv --csv=join2_proj.csv FILE.json ...
     python3 join2_proj.py fit --csv=join2_proj.csv [--set=grid] [--grid=join2_band.csv,join2_m5.csv] [--mutate=target]
 
+STATE.npz and GRIDPOINT.json are in the raw-data repository:
+I1098-mac-a/ladder_records/D300/release_ls_h31_D300.0000.npz and I1128-band-sprite/m3a_D50_M3_xl0.7.json.
+
 The grid join of join2_mp.py is this join on the harmonics its M samples hold (no sin M, no even harmonic M + 1) with every
 product formed on those M points (command grid: its stored point solves that to its own residual, and not with exact
 products). --set=grid solves on the grid's harmonics with exact products, which separates the two differences.
