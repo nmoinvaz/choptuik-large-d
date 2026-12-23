@@ -229,10 +229,31 @@ function and a loop that does not close, and each of five mutations makes it exi
   (max |Y| 1.4), and no sign change is seen, so a fold past the last valued point fits, but it is not shown. L SW
   breaks at (3.7248, 0.2065) and at (3.7873, 0.2565), where F₃ steps by 0.066, and L SE at (3.9123, 0.2315) and
   (3.8498, 0.2565).
-- **Not done:** NE (its corner (3.9123, 0.3065) has no anchor on R), the L sheet's NW, and any continuation through a
-  fold, which a count of the lower half needs.
+- **Not done:** NE (its corner (3.9123, 0.3065) has no anchor on R) and the L sheet's NW.
 - **What the 0.0086 and 0.02 are.** They are distances of an accepted point from its seed. They bound the sheet
   test, and are not errors of F₃.
+
+**Through the turn (#1076; numerical evidence, one inner solver, nothing certified).** Both ends of the gap on the
+south edge (ω/ω∞ 0.20654) are folds of S₃ = 0 (det J₃ changes sign), at A 3.70780 and 3.73951, and R and L are one
+curve through the west fold. The surface over SW has far more branches than R and L: the corners of SW and SE hold
+9–23 roots each (4–7 at the first polish), and the search for them did not end (110 pieces in 3 h, new roots at the
+end of most pieces). So the lower half is not counted. `solver/inner_stokes/sheetarc.py` follows each root over a box
+edge by pseudo-arclength through its folds, joins the pieces into closed boundary curves and gives each curve the
+count ε·(winding of R) (ε the orientation of the surface where it folds: sign det J₃ times the direction of the curve
+round the quarter, one sign on every closed curve checked).
+- **Planted surface** (one zero each side of a fold): whole box +2, the two halves +1 and +1; `noorient` and `nophase`
+  exit 1.
+- **SW:** 12 closed curves have a stated count, summing to 0, with the R–L curve (8 pieces, 2 folds, det J₃ of both
+  signs, ε +1, winding −1×10⁻⁹) at 0; the others give +1 ×3, −1 ×3 and 0 ×5 (`sheetcount_box.csv`, sheets `curve<k>`;
+  a count is for the piece the curve bounds if it is that piece's only boundary, which is not shown). 2 curves do not
+  close. **SE:** 3 closed (counts 0, +1, 0); not counted.
+- **Fold line:** the folds of the R–L curve lie on the south edge only, and its four other arcs have none. It does not
+  reach NW's south edge, where R (det J₃ > 0) and L (det J₃ < 0) run apart, so NW has an L half, not counted. Other
+  sheets fold on that edge at A 3.722–3.773.
+- **What the count cannot see:** a closed bubble of the surface wholly inside a quarter has no boundary curve. At 3
+  interior points of SW (not the 5–10 planned) the roots from 20 seeds (33 in all) were followed along the line of
+  constant A to the quarter's edges: none closes inside, 27 end on pieces found and 6 end on edges where none was
+  found (the search for pieces had not finished; one lift ran out of time).
 
 ### 2.4 The amplitude as a second test of Conjecture 1
 
