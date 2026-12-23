@@ -29,12 +29,15 @@ Contents
 
 ## 0. Summary
 
-**Theorem B(1) is certified for M = 1, assuming Braaksma's theorem (§15).** For every n ≥ n₀ = e^{89.75}, exactly
-one parameter in Theorem A's box gives a light-cone-gauge solution that is analytic at the light cone, within
-e^{67.84}/n of Theorem A's zero. Two independent reviews ([P2_review.md](P2_review.md), [P2b_review.md](P2b_review.md))
-re-implement B7, Lemma LC and Lemma J; the rest of §10's code is audited or not yet reviewed (C_selection.md §13.1).
+**Theorem B(1) is certified for M = 1, assuming Braaksma's theorem (§§15 and 16).** For every n ≥ n₀ = e^{84.60},
+exactly one parameter in Theorem A's box gives a light-cone-gauge solution that is analytic at the light cone, within
+e^{62.71}/n of Theorem A's zero. §§2 to 15 are the first chain, with n₀ = e^{89.75} and e^{67.84}/n; §16 replaces one of
+its links, the majorant of the outer jump, by the exact flow, at a larger u*. Two independent reviews of the first chain
+([P2_review.md](P2_review.md), [P2b_review.md](P2b_review.md)) re-implement B7, Lemma LC and Lemma J; the rest of §10's
+code is audited or not yet reviewed (C_selection.md §13.1). §16 is reviewed in
+[B_chain_review16.md](../notes/B_chain_review16.md).
 
-The certified links (python-flint; trusted code named in each section):
+The certified links of the first chain (python-flint; trusted code named in each section):
 - *B5(2)* with constants (§§2–3). The label of the outer jump at the fixed point u* = 0.0081 of the Stokes line is
   $`(I + R)S + E`$, S the inner multiplier, with ‖R‖ ≤ 0.353 and |E| ≤ e^{76.94}/n, for every n ≥ e^{73.89} and every
   normalization |c(0) − c^K(0)|₁ ≤ 10⁷n⁻⁵. The new ingredient is lemma L, on fast-type solutions of the inner secant
@@ -1035,6 +1038,10 @@ $`\lvert p_n - p_*\rvert_\infty \le e^{67.84}/n`$, where p* is Theorem A(M = 1)'
 - By B5(2) (§3, with the data of d₀ = 10⁷) and B7 (§8.3, with d(p) holomorphic by Lemma LC), exactly one p ∈ X
   satisfies L_{u*}(Ψ_out) = 0, within e^{67.84}/n of p*. ∎
 
+**The lower threshold (§16).** The theorem holds for every n ≥ e^{84.60}, with |p_n − p*|_∞ ≤ e^{62.71}/n. The proof is
+the same at u* = 0.00850084, with the links of §16.4: (H-LC) and (H-G) by Lemma LC and (H-J) by Lemma J at Z_B = 0.0089
+(both from n ≥ e^{73.89}), and B5(2) and B7 with the exact flow's bound in place of the majorant's.
+
 **What it rests on.**
 - Braaksma's theorem, through Theorem A(M = 1) and lemma S.
 - Certificate code: B7, Lemma LC and Lemma J re-implemented independently (P2, P2b); the rest of §10 audited or not
@@ -1047,22 +1054,21 @@ sense of "the" centre-regular solution in the light-cone gauge.
 
 *Scripts: `solver/proof/b5_flow.py` (new) and its second computation `b5_flow_check.py`; new options `--flow --b5` of
 `b5_jump.py`, `--ce_deriv --label --step` of `b7_ift.py`, `--xil` of `b7_adjoint.py` and `--ustar` of `b8m_lcj.py`,
-`hj_probe.py` and `b5_label.py check`, which leave the stored commands' output as it was. No statement of §§8 and 15
-changes (Theorem B(1) there still reads e^{89.75}); this is a second certified chain, reviewed in
-[B_chain_review16.md](../notes/B_chain_review16.md).*
+`hj_probe.py` and `b5_label.py check`, which leave the stored commands' output as it was. The statements of §§2 to 8 do
+not change; §15 takes its lower threshold from here. Reviewed in [B_chain_review16.md](../notes/B_chain_review16.md).*
 
 ### 16.1 Verdict
 
 - **Certified** (python-flint; assumptions in 16.2), conditional on Braaksma's theorem: for every n ≥ e^{84.60} (the
   first point of a grid of 0.05 in ln n; e^{84.75} on the grid of 0.25), exactly one p_n in X has L_{u*}(Ψ_out) = 0,
   within e^{62.71}/n of p* (§15: e^{89.75} and e^{67.84}), at **u\* = 0.00850084** (ξ = 0.0922, Z = Z_B = 0.0089). The
-  new link is the flow: |W_{Φ,μ}(u*)| ≤ x_{Φ,μ}u*/n with Σ_μ x_{Φ,μ} = **8605.1**, where the majorant gives 304 484
+  new link is the flow: |W_{Φ,μ}(u*)| ≤ x_{Φ,μ}u*/n with Σ_μ x_{Φ,μ} = **8605.2**, where the majorant gives 304 484
   (÷35.4) and the double-precision flow of B3_scope.md 13 gives 5003.5 (the certified bound is ×1.72 above it, the loss
-  of the panel recursion and of the quadrature). C_E = e^{71.757}, C₇ = 1.7136×10²⁷ = e^{62.708}; the majorant at this
+  of the panel recursion and of the quadrature). C_E = e^{71.757}, C₇ = 1.7136×10²⁷ = e^{62.709}; the majorant at this
   u* would give C_E = e^{75.32} (e^{76.94} at 0.0081).
 - The quadrature of the forcing integral uses pieces of 0.1 in U on the rays and 0.002 rad on the arcs (8.3 min). The
   pieces of 0.5 and 0.01 give 9616.3, C_E = e^{71.868} and n₀ = e^{84.70}: the finer pieces move n₀ by 0.10.
-- At the old u* = 0.0081 the flow alone (pieces 0.5 and 0.01) gives n₀ = e^{87.50} (C_E = e^{74.79}, sum 9384.9); the
+- At the old u* = 0.0081 the flow alone (pieces 0.5 and 0.01) gives n₀ = e^{87.50} (C_E = e^{74.79}, sum 9385.0); the
   other 2.80 come from moving u* to the edge of what B5(1)'s majorant can still support as the crude ball: Λ = 0.966,
   0.9969, 1.012 at Z = 0.0085, 0.0089, 0.0091.
 - **Not further:** u* ≤ 0.0086 while the crude ball is the majorant's (Λ < 1 up to Z ≈ 0.0090), u* ≤ 0.0091 from Lemma
@@ -1105,7 +1111,7 @@ on B5(1)'s box, as before): `--ce_deriv`. Both readings give the same n₀.
 
 | check | 0.0081 | 0.0085 | bar |
 |---|---|---|---|
-| x ≥ n0_flow's value (`--cert`) | 9384.9 vs 5082.5 | 8605.1 vs 5003.5 | ≥ 0.995 × |
+| x ≥ n0_flow's value (`--cert`) | 9385.0 vs 5082.5 | 8605.2 vs 5003.5 | ≥ 0.995 × |
 | x ≥ actual \|Z₁\| at the 37 panel ends (7 components) | min 1.16 | 1.17 | ≥ 1 − 10⁻⁴ |
 | forcing density ≥ \|f_true\|\|dz/ds\| at the midpoints | min 2.15 | 2.26 | ≥ 1 − 10⁻³ |
 | sup Mc of \|B\| ≥ B at 12 points of the disc, state moved 0.9 r_Y | max 0.775 | 0.773 | ≤ 1 |
@@ -1125,7 +1131,7 @@ region), `dropCC` (the C ← C block of the Jacobian dropped: the Jacobian check
 coupling dropped: 1.0 at P ← Φ), `rcf09` (`--rcf=0.9`, a series disc inside the panel; every `--rcf` ≤ 1 is refused);
 `noeps` exits 0 by design. B7 `--mutate=JD` and B5(2) `--mutate=sum` are caught at 0.0085. The second computation
 `b5_flow_check.py` (no shared code with `b5_flow.py`; a value with a step-halving difference, not a certificate) on the
-record of 0.0085: chain 8375.0 and exact flow 5535.7, both below the record's 8605.1 (record/chain 1.027, record/exact
+record of 0.0085: chain 8375.0 and exact flow 5535.7, both below the record's 8605.2 (record/chain 1.027, record/exact
 flow 1.554; step halving changes them by 2.7×10⁻⁹; `b5_flow_check_u0.0085.json`, exit 0). Its controls `fastsign`,
 `noforce`, `dropP` and `hole` exit 1 on this record.
 
@@ -1140,7 +1146,7 @@ flow 1.554; step halving changes them by 2.7×10⁻⁹; `b5_flow_check_u0.0085.j
 | Lemma J | `b8m_lcj.py --log=b8m_lc_K4_zb0.0089.json --L0=73.89 --zb=0.0089 --ustar=0.00850084` | PROVED, θ = 0.1878 (`b8m_lcj_zb0.0089_u0.0085.json`) |
 | Lemma L | `b5_label.py --ZL=0.00850084`; `b5_label.py check --ZL=0.00850084` | ε_L = 0.373 (0.353); numerical 0.0565 ≤ certified 0.3744 |
 | Lemma P | `b7_adjoint.py adjoint --xil=0.0922` | χ entries ~10²² |
-| the flow, B5(2), B7 | `b5_flow.py`, `b5_jump.py --flow`, `b7_ift.py --step=5` | 8605.1, C_E = e^{71.757}, n₀ = e^{84.60}, C₇ = e^{62.708} |
+| the flow, B5(2), B7 | `b5_flow.py`, `b5_jump.py --flow`, `b7_ift.py --step=5` | 8605.2, C_E = e^{71.757}, n₀ = e^{84.60}, C₇ = e^{62.709} |
 
 B8 and (H8) ran with κ₁ = 0.6282493 (Z_B = 0.00889999947), Lemma LC and J with `--zb=0.0089` (κ₁ = 0.62824934). Nothing
 depends on the difference: the path needs only |z| ≤ u*/cos κ = 0.008898.

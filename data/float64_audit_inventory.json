@@ -36,6 +36,24 @@
   "closure": 28
  },
  {
+  "check": "b7_flow_chain",
+  "confidence": "strong",
+  "line": 0,
+  "items": 5,
+  "kind": "S",
+  "producers": "solver/proof/b5_flow.py;solver/proof/b5_jump.py;solver/proof/b7_ift.py",
+  "imports": "",
+  "command": "b5_flow.py, b5_jump.py --flow, b7_ift.py --step=5 (proof/B_chain.md section 16 commands)",
+  "inputs": "repo",
+  "cost": "9 min",
+  "found_by": "notes command",
+  "producer_found": "yes",
+  "reads": "solver/proof/b5_flow_u0.0085.json;solver/proof/b5_jump_flow_u0.0085.json;solver/proof/b7_ift_flow_u0.0085.json",
+  "census": "{}",
+  "note": "Added by hand: census and closure not computed. The audited run of b5_flow.py has its default pieces (sum 9616.3), the record --node=0.1 --nodearc=0.002.",
+  "closure": 0
+ },
+ {
   "check": "data_points",
   "confidence": "weak",
   "line": 94,

@@ -7,7 +7,7 @@ file or issue named beside it. Status words are those of [AGENTS.md](../AGENTS.m
 ## Summary
 
 - A certified finite-D solution is necessary for Corollary C but not sufficient. Theorem B(1)'s uniqueness class exists
-  only for n ≥ e^{89.75}, and only for the one-harmonic model, which the computed solutions do not solve. So C also
+  only for n ≥ e^{84.60}, and only for the one-harmonic model, which the computed solutions do not solve. So C also
   needs Theorem B for the solvers' equations with an n₀ below a computable D (section 1, links L2 and L3).
 - The RT system at D 40.02 imposes neither the light-cone condition nor the constraint. It fixes the phase by a row,
   has no scale freedom, and fixes the gauge by its variables and the centre by parity. Light-cone regularity is left to
@@ -16,9 +16,10 @@ file or issue named beside it. Status words are those of [AGENTS.md](../AGENTS.m
   directions of J are polynomial copies of the scalar's horizon branch, two for each harmonic. At 320 bits each grid has
   an isolated root, and the roots converge. Sections 3.2 to 3.5 were written before that, when the double-double states
   read as a set of roots and two conditions were thought missing.
-- Of ln n₀ = 89.75, the factor e^{1/(2u*)} at the matching point u* = 0.0081 contributes 61.73. The proof notes name
-  four levers, and the largest moves the matching point outward (B5_inner.md §5.4). None is shown to reach ln n ≈ 5.5,
-  where the chain is (section 4).
+- Of the first chain's ln n₀ = 89.75, the factor e^{1/(2u*)} at the matching point u* = 0.0081 contributes 61.73. The
+  proof notes name four levers, and the largest moves the matching point outward (B5_inner.md §5.4). B_chain.md §16 uses
+  it, with the exact flow, and reaches 84.60. None is shown to reach ln n ≈ 5.5, where the chain is (section 4, written
+  for 89.75).
 - Stages 0 to 3 of the plan (section 5) are done. Stage 4, a certificate plan at one D, is next.
 
 ## 1. What Corollary C must state
@@ -35,8 +36,8 @@ the computed solution at D_c lies on Theorem B's branch, whose frequency converg
 | # | Link | Status | Where |
 |---|---|---|---|
 | L1 | Theorem A(∞): the untruncated selection condition has one simple zero in a box that contains the extrapolated ω∞ (a radius of 10⁻³ suffices, PROOF.md §6) | A(1), A(3) and A(5) **certified**, assuming Braaksma's theorem, in boxes of half-width 10⁻⁹ to 10⁻¹⁰ around ω/ω∞ = 0.7770, 1.0156 and 0.99923, none of which contains ω∞. A(∞) is open. The harmonic tail A.3 is a *conjecture* with *numerical evidence*, and route A3 is *conditional* on the coefficients and a type bound (P5) | PROOF.md §4; [B_tail_M7.md](../proof/B_tail_M7.md); [P5_scope.md](../proof/P5_scope.md) |
-| L2 | Theorem B for the equations the solvers solve (every harmonic), with an explicit n₀ | B(1) **certified** for the one-harmonic model, n ≥ e^{89.75}, assuming Braaksma's theorem. B(M) **proved** for each fixed M given its lemmas, with no numerical n₀(M). Uniformity in M (gap (b)) is open, and P6 is queued | [B_chain.md](../proof/B_chain.md) §15; [C_selection.md](../proof/C_selection.md) §6, §13 |
-| L3 | n₀ ≤ n_c for a D_c that a solver reaches | open. n₀ = e^{89.75} for M = 1, while the chain's states reach past D 250 ([CORRECTOR_BASIN.md](CORRECTOR_BASIN.md)) | section 4 |
+| L2 | Theorem B for the equations the solvers solve (every harmonic), with an explicit n₀ | B(1) **certified** for the one-harmonic model, n ≥ e^{84.60}, assuming Braaksma's theorem. B(M) **proved** for each fixed M given its lemmas, with no numerical n₀(M). Uniformity in M (gap (b)) is open, and P6 is queued | [B_chain.md](../proof/B_chain.md) §§15, 16; [C_selection.md](../proof/C_selection.md) §6, §13 |
+| L3 | n₀ ≤ n_c for a D_c that a solver reaches | open. n₀ = e^{84.60} for M = 1, while the chain's states reach past D 250 ([CORRECTOR_BASIN.md](CORRECTOR_BASIN.md)) | section 4 |
 | L4 | a certified solution z_c of the full equations at D_c | none in this repository. RT's D = 4 certificate is published (arXiv:1203.3766), and our D = 4 μ matches it to 7.7×10⁻²⁸ (*numerical evidence*, `solver/rt/mu_check.py`) | section 2 |
 | L5 | z_c lies in Theorem B's uniqueness class at n_c | not started. For M = 1 the class is Lemma LC's 𝒦_h, a neighbourhood of the formal 1/n series in B8's weighted norms. No criterion that a computed state can be checked against is written | B_chain.md §§13, 15 |
 | L6 | Theorem B's solutions form one branch in n, so that "the branch through z_c" is defined | not stated. B_chain.md §15 gives one p_n for each n, and continuity in n is not written | B_chain.md §15 |
@@ -56,7 +57,7 @@ L1 to L3 are the theorem side and need no finite-D solution. L4 to L6 are P7's o
 |---|---|---|
 | RT prototype, `solver/rt/` ([RT_FORMULATION.md](RT_FORMULATION.md)) | the D-dimensional equations **checked symbolically** against the covariant ones (§2). On 32 × 101, Δ within 3.5×10⁻¹⁵, 3.3×10⁻¹⁵ and 2.1×10⁻¹⁴ of hp at D 40.02, 50.01 and 55.00 (§10.2, *numerical evidence*) | finer grids' roots are not unique (§10.3). Taylor rows of order 7 at the horizon do not restore uniqueness (§13.5). At D 40.02 the roots form a set of at least two dimensions at the floor (§14, #968, #969). A discrete system without an isolated root admits no isolated-root certificate |
 | Octo-double chain states, `hp/` ([OCTO_DOUBLE.md](OCTO_DOUBLE.md) §5, [CORRECTOR_BASIN.md](CORRECTOR_BASIN.md)) | roots of the pinned M = 32 multiple-shooting system, to the octo-double corrector's tolerance of 10⁻⁴⁰ in pinned max \|F\| (AGENTS.md). The horizon series removes the horizon branch exactly (RT_FORMULATION.md §4) | no validated mode exists ([SOLVER_SURVEY.md](SOLVER_SURVEY.md) §4 item 1, not started). The states solve a pinned system with held harmonics (OCTO_DOUBLE.md §5.1, [RESEED.md](RESEED.md)), not the full truncated one. No bound exists on the τ tail above M = 32 or on the remainders of the centre series, the horizon series and the Taylor steps. The weak direction's smallest LU pivot falls as e^{−1.01 D} (CORRECTOR_BASIN.md) |
-| Theorem A's boxes, with Theorem B(1) | n-free inner zeros **certified** at M = 1, 3 and 5. With B(1), solutions of the one-harmonic model **certified** for every n ≥ e^{89.75} | the model and the threshold. These are the D = ∞ end of a branch, not a finite-D solution of the full equations (L1, L2) |
+| Theorem A's boxes, with Theorem B(1) | n-free inner zeros **certified** at M = 1, 3 and 5. With B(1), solutions of the one-harmonic model **certified** for every n ≥ e^{84.60} | the model and the threshold. These are the D = ∞ end of a branch, not a finite-D solution of the full equations (L1, L2) |
 
 The contrast with RT's own proof explains the first row. At D = 4 the horizon exponents are λ₂ = −0.41 and
 λ₄ = 0.63 (RT_FORMULATION.md §13.1). Both branches are far from polynomials, so analyticity alone enforces the light

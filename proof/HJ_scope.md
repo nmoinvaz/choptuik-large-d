@@ -31,7 +31,7 @@ which since #366 take the outer radius as an option (`--kappa1=`, `--zb=`; §3.6
   sets 89.75 with the present constants (B_chain.md §8.3, not rerun). Both are *numerical evidence* and not in the
   notes.
 - **Decision:** Route 2 is done for (H-J) at ln n₀ ≥ 20 (§3.7, §4). What binds the chain below 89.75 is B5(2) and B7,
-  not (H-J).
+  not (H-J). (B_chain.md §16 has since moved u* and taken the exact flow in B5(2): 84.60, still set by B7.)
 
 ## 1. What Lemma J uses on (1, x*]
 

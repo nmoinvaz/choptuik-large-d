@@ -51,7 +51,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | The 1/D expansion | fixes no period (Propositions 1–4) | proved | [Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) |
 | Conjecture 1 | the selection rule at D = ∞; its amplitude expansion gives Δ∞ = 1.64387 ± 0.00006 (an estimator range) | conjecture; the value numerical evidence | [The inner problem](LARGE_D.md#the-inner-problem-at-large-x) |
 | Theorems A(M = 1), A(M = 3), A(M = 5), A(M = 7) | with M harmonics kept, the selection condition has exactly one zero in its box, and it is simple | certified | [PROOF.md](PROOF.md) |
-| Theorem B(1) | with one harmonic, exactly one solution for n = D − 2 ≥ e<sup>89.75</sup> | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
+| Theorem B(1) | with one harmonic, exactly one solution for n = D − 2 ≥ e<sup>84.60</sup> | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
 | Proofs in Lean 4 | 33 of the 39 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
 | The limit D → 3 | a finite Δ(3), or Δ → 0 | open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
@@ -104,7 +104,7 @@ and who has checked it. [PROOF.md](PROOF.md) and the notes in [proof/](proof/) a
 | Lemma B.3 | inner–outer matching: the outer late-order constant equals the inner Stokes multiplier | proved in the linear case (Proposition 4 with the Weber constant); the nonlinear matching is open | [PROOF.md](PROOF.md) 5 |
 | Lemma B2 | the outer system's fast eigenvalues, with no turning points on the real axis | checked symbolically | [PROOF.md](PROOF.md) 5 |
 | Lemmas L, B5(2), P, LC, J; B7 | the links of Theorem B(1) | certified (python-flint) | [proof/B_chain.md](proof/B_chain.md) |
-| Theorem B(1) | for n ≥ e<sup>89.75</sup>, exactly one parameter in Theorem A's box gives a solution analytic at the light cone, within e<sup>67.84</sup>/n of Theorem A's zero | certified | [proof/B_chain.md](proof/B_chain.md) 15 |
+| Theorem B(1) | for n ≥ e<sup>84.60</sup>, exactly one parameter in Theorem A's box gives a solution analytic at the light cone, within e<sup>62.71</sup>/n of Theorem A's zero | certified | [proof/B_chain.md](proof/B_chain.md) 15, 16 |
 | Theorem B(M), Corollary C | the selection theorem for M harmonics, and Δ∞ from it | open | [PROOF.md](PROOF.md) 5–7 |
 
 How each was established and checked (the two open results are left out):
@@ -499,11 +499,13 @@ The large-D theory credits:
   Borel singularity per harmonic that moves toward 0 as the harmonic grows ([proof/B3_borel.md](proof/B3_borel.md) §5).
 - The selection theorem for a truncated model (layer B). For M harmonics the theorem is reduced to lemmas
   ([proof/C_selection.md](proof/C_selection.md)). **The one-harmonic selection theorem B(1) is certified, assuming
-  Braaksma's theorem:** for every n ≥ e<sup>89.75</sup>, exactly one parameter p_n = (A_n, ω_n/ω∞) in Theorem A's box
-  gives a centre-regular solution, in the light-cone gauge, that is analytic across the light cone, and
-  |p_n − p*| ≤ e<sup>67.84</sup>/n ([proof/B_chain.md](proof/B_chain.md) §15). Two independent reviews
-  ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) find that it stands as stated.
-  The threshold is far beyond any D a solver reaches, so the theorem does not yet identify the computed branch
+  Braaksma's theorem:** for every n ≥ e<sup>84.60</sup>, exactly one parameter p_n = (A_n, ω_n/ω∞) in Theorem A's box
+  gives a centre-regular solution, in the light-cone gauge, that is analytic across the light cone, and |p_n − p*| ≤
+  e<sup>62.71</sup>/n ([proof/B_chain.md](proof/B_chain.md) §§15 and 16). Two independent reviews
+  ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) find that the first chain, for
+  n ≥ e<sup>89.75</sup>, stands as stated. A third ([notes/B_chain_review16.md](notes/B_chain_review16.md)) confirms the
+  step that lowers the threshold; the repairs it asked for are made and checked, not reviewed again. The threshold is
+  far beyond any D a solver reaches, so the theorem does not yet identify the computed branch
   ([notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md), P7). The canonical status, link by link, is C_selection.md §13.
 - Theorems A(M = 1, 3, 5, 7) are certified, assuming Braaksma's theorem
   ([What is proved, and how](#what-is-proved-and-how), [PROOF.md](PROOF.md)).
