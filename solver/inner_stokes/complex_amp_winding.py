@@ -13,6 +13,10 @@ what the sampling resolves (every step under 0.5 rad is required; a larger one o
         Exit 0 when the sampling is whole (no gap, no step over 0.5 rad, both closures under 1e-6) and, with --plant, the planted result is found;
         the windings are printed and appended to the CSV. Mutations (exit 1): --mutate=gap (the points between phi 4.7 and 5.1 left out),
         --mutate=noswap (the mirror without the swap of u_3 and u_-3)
+    python3 complex_amp_winding.py path FILE[:rev][:off] ... [--plant=N] [--csv=..] [--tag=T]
+        the lower half as a path through the records of the files in the order given (each in file order, or reversed with :rev; :off keeps the points
+        off the circle, for a detour): for a sector walked backwards, or a detour. The same checks and counts. A point is a record of a walk, so two
+        records at one x (two walks that met) are both in the path
     python3 complex_amp_winding.py selftest [--mutate=gap|noswap]
         the same code on made-up sectors of known winding (u_3 = e^{2 i phi} (1 + 0.3 e^{i (phi + 0.7)}), u_-3 by the mirror: windings 2
         and 2), then with the planted e^{i phi} (3 and 2); exit 0 when both are found, 1 with either mutation
@@ -53,8 +57,27 @@ def winding(w):
     return float(np.sum(steps) / (2 * np.pi)), float(np.max(np.abs(steps[:-1]))), float(abs(steps[-1]))
 
 
-def run(Rr, K, d, js, plant=0, csv=None, tag="", mut=()):
-    L = lower_half(Rr, K, d, js)
+def path_points(Rr, specs):
+    """the lower half as a path: the records of each spec FILE[:rev][:off] in file order (reversed with :rev), without the copied seeds, the failed steps and
+    the stops, on the circle |x| = R (every radius with :off, for a detour off the circle). phi is the unwrapped angle of x from phi = pi at the first point"""
+    pts = []
+    for sp in specs:
+        fn, *flags = sp.split(":")
+        recs = [q for q in S.R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop") and not q.get("seed")]
+        recs = recs[::-1] if "rev" in flags else recs
+        for q in recs:
+            x = complex(*q["x"])
+            if "off" not in flags and abs(abs(x) - Rr) > 1e-9 * Rr:
+                continue
+            pts.append(dict(x=x, u=np.array([complex(*q["u"][0]), complex(*q["u"][1])]), file=os.path.basename(fn), stage=q["stage"]))
+    ang = np.unwrap(np.angle([p["x"] for p in pts]))
+    for p, a in zip(pts, ang - ang[0] + np.pi):
+        p["phi"] = float(a)
+    return pts
+
+
+def run(Rr, K, d, js, plant=0, csv=None, tag="", mut=(), specs=None):
+    L = path_points(Rr, specs) if specs else lower_half(Rr, K, d, js)
     if "gap" in mut:
         L = [p for p in L if not 4.7 < p["phi"] < 5.1]
     phi = np.array([p["phi"] for p in L])
@@ -143,5 +166,7 @@ if __name__ == "__main__":
     mut = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
     if pos and pos[0] == "selftest":
         sys.exit(0 if selftest(mut) else 1)
+    if pos and pos[0] == "path":
+        sys.exit(0 if run(float(opt.get("R", 12)), 16, None, [], plant=int(opt.get("plant", 0)), csv=opt.get("csv"), tag=opt.get("tag", ""), mut=mut, specs=pos[1:]) else 1)
     js = [int(v) for v in opt["sectors"].split(",")] if "sectors" in opt else list(range(8, 16))
     sys.exit(0 if run(float(opt.get("R", 12)), int(opt.get("K", 16)), pos[0], js, plant=int(opt.get("plant", 0)), csv=opt.get("csv"), tag=opt.get("tag", ""), mut=mut) else 1)
