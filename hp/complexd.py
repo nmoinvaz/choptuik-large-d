@@ -13,6 +13,8 @@ Taylor coefficients: z_k solves J z_k = -F_k, F_k the order-k coefficient of the
 (Solver.residual_jet_c), J the doubled Jacobian at z_0 (Solver.factor_c). No iterative refinement: the doubled Jacobian is
 formed and factored in double-double, so the solve is not the f64 LU of the real driver's `coefficients`.
 """
+import time
+
 import numpy as np
 from multidouble import dd_add, dd_horner, dd_norm
 
@@ -43,6 +45,19 @@ def rotate(zh, zl, s, m, times=1):
         nh[tail], nh[tail + 1] = -h[tail + 1], h[tail]
         nl[tail], nl[tail + 1] = -lo[tail + 1], lo[tail]
         h, lo = nh, nl
+    return h, lo
+
+
+def conj(s, zh, zl, m):
+    """the complex conjugate of the doubled state: the imaginary half of every [re | im] block and Delta_im change sign"""
+    bl, tail = blocks(s, m)
+    h, lo = np.array(zh, dtype=float), np.array(zl, dtype=float)
+    for a, b in bl:
+        half = (b - a) // 2
+        h[a + half:b] *= -1
+        lo[a + half:b] *= -1
+    h[tail + 1] *= -1
+    lo[tail + 1] *= -1
     return h, lo
 
 
@@ -83,5 +98,43 @@ def newton_c(s, zh, zl, n_im, tol=1e-28, max_it=12, mutate=0):
         hist.append((float(dd_norm(fh, fl)), rel))
         zh, zl = dd_add(zh, zl, dh, dl)
         if rel < tol:
+            break
+    return zh, zl, hist
+
+
+def factor_dd(s, zh, zl, n_im, control=0, log=None):
+    """the double-double staircase LU of the doubled Jacobian at (zh, zl), stored for `Solver.lu_solve` (the blocks of
+    `block_dd_c`, factored by `factor_dd_c`): (seconds of the blocks, of the fill, of the factorization, pivot range)"""
+    nh, nl = n_im
+    nb = len(s.stair_map_c(nh, nl))
+    bh, bl = [], []
+    t0 = time.time()
+    for b in range(nb):
+        h, l = s.block_dd_c(zh, zl, b, nh, nl)
+        bh.append(np.asarray(h))
+        bl.append(np.asarray(l))
+        if log:
+            log(f"    block {b}/{nb - 1} done at {time.time() - t0:.0f} s")
+    t_blocks = time.time() - t0
+    fill, fact, _, pmin, pmax = s.factor_dd_c(bh, bl, nh, nl, control)
+    return t_blocks, fill, fact, (pmin, pmax)
+
+
+def newton_dd_c(s, zh, zl, n_im, tol=1e-26, max_it=8, log=None):
+    """Newton's method on the doubled system, each step the double-double staircase solve (`factor_dd`). Returns (zh,
+    zl, history), history a list of (|F| before the step, |dz|/|z|, seconds of the step); stops when |dz| / |z| < tol, or
+    when a step cuts |dz| by less than 10x (the floor), or at max_it."""
+    nh, nl = n_im
+    zh, zl = np.array(zh, dtype=float), np.array(zl, dtype=float)
+    hist = []
+    for _ in range(max_it):
+        t0 = time.time()
+        fh, fl = s.residual_c(zh, zl, nh, nl)
+        factor_dd(s, zh, zl, n_im, log=log)
+        dh, dl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
+        rel = float(dd_norm(dh, dl) / dd_norm(zh, zl))
+        hist.append((float(dd_norm(fh, fl)), rel, time.time() - t0))
+        zh, zl = dd_add(zh, zl, np.asarray(dh), np.asarray(dl))
+        if rel < tol or (len(hist) > 1 and rel > hist[-2][1] / 10):
             break
     return zh, zl, hist

@@ -1209,6 +1209,43 @@ pub fn factor_blocks_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, blocks: &[Vec<f64
     StaircaseLu::factor_params(sh.len(), lay.groups.clone(), &rblocks, &irows0, &iparams, fill, par, StaircaseControl::None)
 }
 
+/// The staircase LU in double-double of `staircase_block_dd`'s blocks (hi and lo planes). control: 0 none, 1 the middle
+/// step's pivot times 1 + 1e-6, 2 the link rows replaced by p_s = 0, 3 the low parts of the factors dropped
+pub fn factor_blocks_dd<const B: usize>(ctx: &Ctx<B>, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], control: u8, par: bool) -> Result<StaircaseLu, String> {
+    let sh = ctx.shooting_c(n_im, 0);
+    let lay = StairLayout::of(&sh)?;
+    if bh.len() != sh.k() + 1 || bl.len() != bh.len() {
+        return Err("factor_blocks_dd: the blocks do not fit the layout".into());
+    }
+    let control = match control {
+        0 => StaircaseControl::None,
+        1 => StaircaseControl::Pivot,
+        2 => StaircaseControl::Link,
+        3 => StaircaseControl::Lo,
+        c => return Err(format!("factor_blocks_dd: no control {c}")),
+    };
+    let rblocks: Vec<(usize, usize)> = (0..=sh.k()).map(|b| (sh.row_block(b), lay.nfm)).collect();
+    let (ng, og) = (lay.ng, lay.og);
+    let zs: Vec<Vec<usize>> = (0..bh.len()).map(|b| lay.colz(b)).collect();
+    let fill = |b: usize, w: &mut [f64], wl: &mut [f64], ld: usize, r0: usize| -> Result<(), String> {
+        if bh[b].len() != lay.ld * zs[b].len() || bl[b].len() != bh[b].len() {
+            return Err(format!("factor_blocks_dd: block {b} has {} entries for {} columns", bh[b].len(), zs[b].len()));
+        }
+        for c in 0..zs[b].len() {
+            for i in (if b == 0 { 0 } else { ng })..lay.ld {
+                if lay.row(&sh, b, i).is_some() {
+                    w[c * ld + r0 + i - ng] = bh[b][c * lay.ld + i];
+                    wl[c * ld + r0 + i - ng] = bl[b][c * lay.ld + i];
+                }
+            }
+        }
+        Ok(())
+    };
+    let irows0: Vec<usize> = (sh.row_extra()..sh.row_extra() + ng).collect();
+    let iparams: Vec<usize> = (og..og + ng).collect();
+    StaircaseLu::factor_params_dd(sh.len(), lay.groups.clone(), &rblocks, &irows0, &iparams, fill, par, control)
+}
+
 /// y = K z in double-double, K the matrix of `staircase_blocks_c`'s blocks (f64 entries, as filled into the factor) and z
 /// the unknowns: the product that the f64 factor and its refinement see, to compare with the jet's J z
 pub fn matvec_blocks_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, blocks: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String> {

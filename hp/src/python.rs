@@ -74,6 +74,8 @@ trait Api: Send + Sync {
     fn staircase_block_dd(&self, n_im: DD, zh: &[f64], zl: &[f64], b: usize) -> Result<(Vec<f64>, Vec<f64>), String>;
     /// model_c::matvec_blocks_dd: K z in double-double from the hi and lo planes of the blocks
     fn matvec_blocks_dd(&self, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String>;
+    /// model_c::factor_blocks_dd: the double-double staircase LU of the dd blocks
+    fn factor_blocks_dd(&self, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], control: u8) -> Result<BlockLu, String>;
     /// model_c::equilibrate_blocks_c: power-of-two (row scales, column scales) of the blocks
     fn equilibrate_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String>;
     /// model_c::matvec_blocks_c: K z in double-double from the blocks
@@ -562,6 +564,9 @@ impl<const B: usize> Api for Ctx<B> {
     }
     fn matvec_blocks_dd(&self, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String> {
         model_c::matvec_blocks_dd(self, n_im, bh, bl, zh, zl)
+    }
+    fn factor_blocks_dd(&self, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], control: u8) -> Result<BlockLu, String> {
+        model_c::factor_blocks_dd(self, n_im, bh, bl, control, true)
     }
     fn equilibrate_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String> {
         model_c::equilibrate_blocks_c(self, n_im, blocks, iters)
@@ -1993,6 +1998,31 @@ impl Solver {
         let (api, pool) = (&self.api, &self.pool);
         let (yh, yl) = py.detach(|| pool.install(|| api.matvec_blocks_dd(n_im, &bh, &bl, h, l))).map_err(PyValueError::new_err)?;
         Ok((arr(py, yh), arr(py, yl)))
+    }
+
+    /// Factor the double-double blocks of `block_dd_c` (lists of the hi and the lo arrays) in the double-double staircase
+    /// LU and store it as the LU lu_solve uses: (seconds of the fill, of the factorization, bytes held, min pivot, max
+    /// pivot). control: 0 none, 1 pivot of the middle step times 1 + 1e-6, 2 link rows replaced by p_s = 0, 3 the low
+    /// parts of the factors dropped.
+    #[pyo3(signature = (bh, bl, n_im_hi=0.0, n_im_lo=0.0, control=0))]
+    fn factor_dd_c<'py>(
+        &mut self,
+        py: Python<'py>,
+        bh: Vec<PyReadonlyArray1<'py, f64>>,
+        bl: Vec<PyReadonlyArray1<'py, f64>>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        control: u8,
+    ) -> PyResult<(f64, f64, usize, f64, f64)> {
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let cv = |v: &[PyReadonlyArray1<'py, f64>]| -> PyResult<Vec<Vec<f64>>> { v.iter().map(|b| b.as_slice().map(|s| s.to_vec())).collect::<Result<_, _>>().map_err(|e| PyValueError::new_err(e.to_string())) };
+        let (bh, bl) = (cv(&bh)?, cv(&bl)?);
+        let (api, pool) = (&self.api, &self.pool);
+        let lu = py.detach(|| pool.install(|| api.factor_blocks_dd(n_im, &bh, &bl, control))).map_err(PyValueError::new_err)?;
+        let (pmin, pmax) = lu.pivot_range();
+        let out = (lu.t_fill, lu.t_factor, lu.bytes(), pmin, pmax);
+        self.lu = Some(Lu::Staircase(lu));
+        Ok(out)
     }
 
     /// Factor the blocks of `columns_c` (a list of arrays) in the staircase LU and store it as the LU lu_solve uses

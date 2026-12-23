@@ -17,6 +17,11 @@ refined by double-double residuals, against the dense double-double LU of `Solve
   KS (stored states, S13) K and C1 on one saved set of columns (--kfile, keyed by the plan's and the state's hashes), for each
      factor in --kvars (f64; the eqN scaling variants need a build with the scaled solve); --kref checks the f64 variant
      against an earlier run's json
+  KD2 (S16 step 2) the double-double staircase factor (`factor_dd_c`) of the dd blocks against a dense dd solve, with the
+     controls gdefect and lo (--gdefect=1 or --lo=1 makes the factor under test the control: the run must exit 1)
+  ND (S16 step 6, stored states) Newton at complex D with the dd staircase solve from the stored real state, against the
+     forecast --fc_re --fc_im --fc_err of Delta; --legs=e1,e2 (Im D), --nterms, --conj=1, --mutate=1 (the forecast moved by 3
+     errors) or 2 (the eta = 0 comparison fed 1e-20): the run must exit 1
   KD (stored states, after S13) the f64 factor of the saved K refined with b - K x, K x formed from the same f64 columns in
      double-double (--kfile, --kref the S13 json for the jet path's numbers); then |K dx - J_jet dx| / |J_jet dx| for the
      first correction dx (and for x0 with --jetvecs=2); --kdense=1 (small M) plants the dd matvec against the dense matrix
@@ -838,6 +843,197 @@ def t_DB(s, M, zh, zl, ddir, kdense=False, dbmut=False):
     return cc.check("DB", ok, f"{placed} entries, max difference {d_ok:.2e} (bound {tol:.2e}), controls {[f'{d:.1e}' for _, d in ctl]}")
 
 
+def cond_est(s, Jh, iters=30):
+    """a lower bound of ||J||_2, ||J^-1||_2 and their product by power iteration (J^-1 from the dense dd LU stored in `s`)"""
+    n = Jh.shape[0]
+    rng = np.random.default_rng(1236)
+    v = rng.standard_normal(n)
+    v /= np.linalg.norm(v)
+    for _ in range(iters):
+        w = Jh.T @ (Jh @ v)
+        nw = np.linalg.norm(w)
+        v = w / nw
+    nj = float(np.sqrt(nw))
+    v = rng.standard_normal(n)
+    v /= np.linalg.norm(v)
+    z = np.zeros(n)
+    for _ in range(iters):
+        yh, yl = s.lu_solve(v, z)
+        wh, _ = s.lu_solve_t(yh, yl)
+        wh = np.asarray(wh)
+        nw = np.linalg.norm(wh)
+        v = wh / nw
+    ni = float(np.sqrt(nw))
+    return nj, ni, nj * ni
+
+
+def t_KD2(s, M, zh, zl, gdefect=False, lo=False):
+    """The double-double staircase factor against a dense double-double solve (S16 step 2). The blocks are
+    `block_dd_c`'s, factored by `factor_dd_c`; for two right-hand sides (the series' order-1 b and a seeded random
+    vector) x_a (staircase) and x_d (dense LU of `jacobian_c`) must agree: |x_a - x_d| / |x_d| <= 10 kappa max(rho_a,
+    rho_d), rho = |J x - b| / (||J|| |x|) in dd, kappa = ||J|| ||J^-1|| from `cond_est`, a lower bound. The controls
+    must fail: the largest entry of a middle block doubled (error > 100 x the clean one), and the factor with its low
+    parts dropped (`control=3`: error > 1e3 x the clean one and within a factor 10 of the f64 factor's, the f64
+    plateau). gdefect / lo make the factor under test the control itself, so that the run must exit 1."""
+    ch, cl = cd.lift(s, zh, zl)
+    n = len(ch)
+    maps = s.stair_map_c(ETA, 0.0)
+    t0 = time.time()
+    bh, bl = [], []
+    for b in range(len(maps)):
+        h, l = s.block_dd_c(ch, cl, b, ETA, 0.0)
+        bh.append(np.asarray(h))
+        bl.append(np.asarray(l))
+    t_cols = time.time() - t0
+    t0 = time.time()
+    s.factor_c(ch, cl, ETA, 0.0)
+    t_dense = time.time() - t0
+    Jh, Jl = s.jacobian_c(ch, cl, ETA, 0.0)
+    Jh, Jl = np.asarray(Jh), np.asarray(Jl)
+    nj, ni, kappa = cond_est(s, Jh)
+    rng = np.random.default_rng(1237)
+    bs = [rhs(s, ch, cl, ETA), (rng.standard_normal(n) * float(dd_norm(*rhs(s, ch, cl, ETA))) / np.sqrt(n), np.zeros(n))]
+    xd = [tuple(np.asarray(v) for v in s.lu_solve(*b)) for b in bs]
+
+    def resid(x, b):
+        yh, yl = dd_matvec(Jh, Jl, x[0], x[1])
+        dh, dl = dd_add(yh, yl, -b[0], -b[1])
+        return float(dd_norm(dh, dl) / (nj * dd_norm(*x)))
+
+    def err(label, factor):
+        t = time.time()
+        fill, fact, nbytes, pmin, pmax = factor()
+        t_f = time.time() - t
+        out = []
+        for b, d in zip(bs, xd):
+            x = tuple(np.asarray(v) for v in s.lu_solve(*b))
+            dh, dl = dd_add(x[0], x[1], -d[0], -d[1])
+            e = float(dd_norm(dh, dl) / dd_norm(*d))
+            out.append((e, 10 * kappa * max(resid(x, b), resid(d, b)), resid(x, b)))
+        print(f"  KD2 {label}: factor {t_f:.2f} s (fill {fill:.2f}, factor {fact:.2f}), pivots {pmin:.3e}..{pmax:.3e}; |x_a - x_d|/|x| "
+              f"{out[0][0]:.2e} {out[1][0]:.2e}, bound {out[0][1]:.2e} {out[1][1]:.2e}, rho_a {out[0][2]:.2e} {out[1][2]:.2e}", flush=True)
+        return out
+
+    print(f"  KD2: n {n}, columns {t_cols:.1f} s, dense factor {t_dense:.1f} s, ||J|| >= {nj:.3e}, ||J^-1|| >= {ni:.3e}, kappa >= {kappa:.3e}", flush=True)
+
+    def defect():
+        h2 = [np.array(x) for x in bh]
+        l2 = [np.array(x) for x in bl]
+        mid = len(h2) // 2
+        i = np.unravel_index(np.argmax(np.abs(h2[mid])), h2[mid].shape)
+        h2[mid][i] *= 2.0
+        l2[mid][i] *= 2.0
+        return h2, l2
+
+    if gdefect or lo:
+        h2, l2 = defect() if gdefect else (bh, bl)
+        res = err("gdefect" if gdefect else "lo", lambda: s.factor_dd_c(h2, l2, ETA, 0.0, 0 if gdefect else 3))
+        ok = all(e <= bd for e, bd, _ in res)
+        LOG["KD2_mut"] = dict(gdefect=gdefect, lo=lo, res=res)
+        return cc.check("KD2", ok, f"mutated factor (gdefect {gdefect}, lo {lo}): errors {[f'{e:.1e}' for e, _, _ in res]}")
+    clean = err("clean", lambda: s.factor_dd_c(bh, bl, ETA, 0.0, 0))
+    ok = all(e <= bd for e, bd, _ in clean)
+    e_clean = max(e for e, _, _ in clean)
+    h2, l2 = defect()
+    bad = err("control gdefect", lambda: s.factor_dd_c(h2, l2, ETA, 0.0, 0))
+    e_bad = min(e for e, _, _ in bad)
+    lo_res = err("control lo", lambda: s.factor_dd_c(bh, bl, ETA, 0.0, 3))
+    e_lo = max(e for e, _, _ in lo_res)
+    f64_res = err("f64 plateau", lambda: s.factor_block_c(ch, cl, ETA, 0.0, **LANES["Dtn4"]))
+    e_f64 = max(e for e, _, _ in f64_res)
+    ok_def = e_bad > 100 * e_clean
+    ok_lo = e_lo > 1e3 * e_clean and 0.1 <= e_lo / e_f64 <= 10
+    print(f"  KD2 controls: gdefect error {e_bad:.2e} vs clean {e_clean:.2e} (x{e_bad / e_clean:.1e}, must exceed 100): "
+          f"{'ok' if ok_def else 'FAIL'}; lo error {e_lo:.2e} (x{e_lo / e_clean:.1e} of clean, {e_lo / e_f64:.2f} of the f64 factor's {e_f64:.2e}): "
+          f"{'ok' if ok_lo else 'FAIL'}", flush=True)
+    LOG["KD2"] = dict(n=n, kappa=kappa, nj=nj, ni=ni, clean=clean, gdefect=bad, lo=lo_res, f64=f64_res, t_cols=t_cols, t_dense=t_dense)
+    return cc.check("KD2", ok and ok_def and ok_lo, f"clean {e_clean:.2e} within the bound {[f'{b:.1e}' for _, b, _ in clean]}; controls gdefect x{e_bad / e_clean:.1e}, lo x{e_lo / e_clean:.1e}")
+
+
+def dd_max(h, l):
+    """max |entry| of a double-double vector"""
+    return float(np.abs(np.asarray(h) + np.asarray(l)).max())
+
+
+def t_ND(s, M, zh, zl, legs, nterms, fc, conj_ctl=False, mutate=0):
+    """Newton at complex D with the double-double staircase solve, from the stored real state (S16 step 6). legs: the
+    Im D of each leg's end (0.0625, or 0.03,0.0625); each leg takes the series along D + i h at the previous state (the
+    first at the lifted real state, Im D = 0) of nterms terms, predicts the state, and runs `cd.newton_dd_c` from it. fc =
+    (Re, Im, error) is the forecast of Delta at the last Im D, written before the run (forecast.md). Pass: |F|_max <=
+    1e-26 at the end; the last two steps above 1e-20 have order ln r_{k+1} / ln r_k >= 1.6; |Re - fc_re| and |Im - fc_im|
+    <= error. Controls: at Im D = 0 the first Newton step from the lifted state leaves Delta within 1e-25 of the stored one
+    (the comparison fires on Delta + 1e-20: mutate=2); conj_ctl runs Newton again from the conjugate of the first
+    prediction at -Im D and Delta must be the conjugate; mutate=1 compares with the forecast moved by 3 errors."""
+    ch, cl = cd.lift(s, zh, zl)
+    _, tail = cd.blocks(s, M)
+    log = lambda m: print(m, flush=True)
+    st = dict(ch=ch, cl=cl)
+    t00 = time.time()
+    out = dict(legs=[])
+    e0 = 0.0
+    ok = True
+    for li, e1 in enumerate(legs):
+        t0 = time.time()
+        tb, tf, tfa, pr = cd.factor_dd(s, st["ch"], st["cl"], (e0, 0.0))
+        print(f"  ND leg {e0} -> {e1}: factor at the base: blocks {tb:.0f} s, fill {tf:.1f} s, factor {tfa:.1f} s, pivots {pr[0]:.2e}..{pr[1]:.2e}", flush=True)
+        if li == 0:
+            fh, fl = s.residual_c(st["ch"], st["cl"], 0.0, 0.0)
+            dh, dl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
+            rel0 = float(dd_norm(dh, dl) / dd_norm(ch, cl))
+            nh, nl = dd_add(ch, cl, np.asarray(dh), np.asarray(dl))
+            dd_ = abs((nh[tail] + nl[tail]) - (ch[tail] + cl[tail])) + (1e-20 if mutate == 2 else 0.0)
+            ok0 = rel0 <= 1e-25 and dd_ <= 1e-25
+            print(f"  ND control eta = 0: |F| {dd_max(fh, fl):.2e}, first step |dz|/|z| {rel0:.2e}, Delta moved by {dd_:.2e} (bound 1e-25): {'ok' if ok0 else 'FAIL'}", flush=True)
+            out["eta0"] = dict(F=dd_max(fh, fl), rel=rel0, dDelta=dd_)
+            ok = ok and ok0
+        Zh, Zl, norms = cd.coefficients_c(s, st["ch"], st["cl"], (e0, 0.0), nterms, 1)
+        a = e1 - e0
+        r = norms[nterms] / norms[nterms - 1]
+        pred = r * norms[nterms] * a ** (nterms + 1) / (norms[0] * (1 - a * r)) if a * r < 1 else float("nan")
+        print(f"  ND series: norms {['%.2e' % x for x in norms]}, ratio of the last two {r:.3f}, a r {a * r:.3f}, predicted first |dz|/|z| {pred:.2e}", flush=True)
+        ph, pl = cd.predict(Zh, Zl, a)
+        zh1, zl1, hist = cd.newton_dd_c(s, ph, pl, (e1, 0.0), log=log)
+        for k, h in enumerate(hist):
+            print(f"  ND leg {e1} step {k + 1}: |F| {h[0]:.2e}, |dz|/|z| {h[1]:.2e}, {h[2]:.0f} s", flush=True)
+        out["legs"].append(dict(e0=e0, e1=e1, norms=norms, pred=pred, hist=hist, seconds=time.time() - t0))
+        if li == 0:
+            first_pred = (ph, pl, e1)
+        st = dict(ch=zh1, cl=zl1)
+        e0 = e1
+    fh, fl = s.residual_c(st["ch"], st["cl"], e0, 0.0)
+    fmax = dd_max(fh, fl)
+    hist = out["legs"][-1]["hist"]
+    rels = [h[1] for h in hist if h[1] > 1e-20]
+    order = [np.log(b) / np.log(a) for a, b in zip(rels, rels[1:])][-2:]
+    ok_q = len(order) == 2 and all(o >= 1.6 for o in order)
+    from mpmath import mp, mpf
+    mp.dps = 40
+    re = mpf(float(st["ch"][tail])) + mpf(float(st["cl"][tail]))
+    im = mpf(float(st["ch"][tail + 1])) + mpf(float(st["cl"][tail + 1]))
+    fre, fim, ferr = fc
+    shift = 3 * ferr if mutate == 1 else 0.0
+    ok_fc = abs(re - mpf(fre) - shift) <= ferr and abs(im - mpf(fim) - shift) <= ferr
+    print(f"  ND end: |F|max {fmax:.2e} (bound 1e-26), orders of the last two steps above 1e-20 {['%.2f' % o for o in order]} (>= 1.6), "
+          f"Delta = {mp.nstr(re, 20)} + {mp.nstr(im, 20)} i, forecast {fre:.10f} + {fim:.10f} i ± {ferr:.1e}: "
+          f"dRe {float(re - mpf(fre)):.2e}, dIm {float(im - mpf(fim)):.2e}", flush=True)
+    ok = ok and fmax <= 1e-26 and ok_q and ok_fc
+    out.update(fmax=fmax, order=order, Re=str(re), Im=str(im), fc=fc, seconds=time.time() - t00, ok_fc=bool(ok_fc), ok_q=bool(ok_q))
+    if conj_ctl:
+        eta = legs[-1]
+        ch2, cl2 = cd.conj(s, first_pred[0], first_pred[1], M)
+        zh2, zl2, hist2 = cd.newton_dd_c(s, ch2, cl2, (-eta, 0.0), log=log)
+        re2 = mpf(float(zh2[tail])) + mpf(float(zl2[tail]))
+        im2 = mpf(float(zh2[tail + 1])) + mpf(float(zl2[tail + 1]))
+        dc = max(abs(re2 - re), abs(im2 + im))
+        ok_c = dc <= 1e-24
+        print(f"  ND control conjugate: start conj(prediction) at Im D = -{eta}: {len(hist2)} steps, Delta = {mp.nstr(re2, 20)} + {mp.nstr(im2, 20)} i, "
+              f"|Delta' - conj Delta| {float(dc):.2e} (bound 1e-24): {'ok' if ok_c else 'FAIL'}", flush=True)
+        out["conj"] = dict(re=str(re2), im=str(im2), diff=float(dc))
+        ok = ok and ok_c
+    LOG["ND"] = out
+    return cc.check("ND", ok, f"|F| {fmax:.1e}, orders {['%.2f' % o for o in order]}, dRe {float(re - mpf(fre)):.1e}, dIm {float(im - mpf(fim)):.1e} (forecast ± {ferr:.1e})")
+
+
 def stored(path, threads):
     """solver, state and size of a stored real state (data/lowD_states): its own nodes, orders and plan"""
     from hpkernel.driver import load, make_solver
@@ -891,6 +1087,9 @@ def main():
              "KD": lambda: t_KD(s, M, zh, zl, opts.get("kfile"), opts.get("kref"), opts.get("kdense", "0") == "1", int(opts.get("jetvecs", 1))),
              "KG": lambda: t_KG(s, M, zh, zl, opts.get("kfile"), opts.get("kdense", "0") == "1", opts.get("gdefect", "0") == "1",
                                 int(opts.get("gmut", 0)), "gresume" in opts, opts.get("gdir", RES), int(opts.get("gmax", 10))),
+             "KD2": lambda: t_KD2(s, M, zh, zl, opts.get("gdefect", "0") == "1", opts.get("lo", "0") == "1"),
+             "ND": lambda: t_ND(s, M, zh, zl, [float(x) for x in opts.get("legs", "0.0625").split(",")], int(opts.get("nterms", 8)),
+                                tuple(float(opts[k]) for k in ("fc_re", "fc_im", "fc_err")), "conj" in opts, int(opts.get("mutate", 0))),
              "DB": lambda: t_DB(s, M, zh, zl, opts.get("ddir", RES), opts.get("kdense", "0") == "1"),
              "KS": lambda: t_KS(s, M, zh, zl, opts.get("kfile"), opts.get("kvars", "f64").split(","), opts.get("kref")),
              "K": lambda: t_K(s, M, zh, zl, opts.get("kmut", "none"), opts.get("kclean"), "kdense" in opts, float(opts.get("kpost", 0.0)))}[t]
