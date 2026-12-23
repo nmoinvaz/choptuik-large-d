@@ -1209,7 +1209,7 @@ def exact_cmp(a, b):
         w, wn = 0.0, 0
         for nu in common:
             x, y = float(ra[nu][c]), float(rb[nu][c])
-            if MUT == "cmp_perturb" and c in ("abs_u25", "abs_u_1p5nu"):
+            if MUT == "cmp_perturb" and c == "abs_x0":
                 y *= 1 + 1e-9                                 # a planted difference: must exit 1
             if x != y:
                 d = abs(x - y) / max(abs(x), abs(y))
