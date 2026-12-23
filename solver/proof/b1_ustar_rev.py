@@ -274,7 +274,7 @@ def krawczyk(xh, JD, JF, Qb, h):
     return True
 
 
-def b7_chain(ch):
+def b7_chain(ch, crude=False, hybrid=False):
     p = f"b1_ustar_{ch}_"
     jump, jbox, ift = load(p + "jump_Kf.json"), load(p + "jump_box.json"), load(p + "ift.json")
     fl, flb, lab = load(p + "flowchain_Kf.json"), load(p + "flowchain_box.json"), load(p + "labelchain.json")
@@ -288,7 +288,14 @@ def b7_chain(ch):
     Vn, Vin, mu = f(lab["V_norm"]), f(lab["Vinv_norm"]), f(jump["mu_hi"])
     pre = mp.e ** (1 / (2 * u)) * u ** (1 - mu) * Vin
     CE, CEd = pre * (f(fl["xPhi"][0]) + f(fl["xPhi"][1])), pre * (f(flb["xPhi"][0]) + f(flb["xPhi"][1]))
-    ok = chk(abs(CE / f(jump["CE"]) - 1) < 1e-9 and abs(CEd / f(jbox["CE"]) - 1) < 1e-9,
+    if hybrid:                                                 # estimate: F' to u1 = chain D's u* (M trivial there), then the real axis to u*
+        fD, u1 = load("b1_ustar_D_flowchain_Kf.json"), f(load("b1_ustar_D_jump_Kf.json")["ustar"])
+        CE = CEd = pre * (f(fD["xPhi"][0]) + f(fD["xPhi"][1])) * (u1 / u) * mp.e ** ((1 / u1 - 1 / u) / 2)
+        crude = True
+    if crude and not hybrid:                                   # option (c): the real segment's own amplitude at u* (j1_h2's x_new) for W(u*)
+        xg = f(load(p + "j1_h2.json")["x_new"]["F"])
+        CE = CEd = pre * 2 * xg
+    ok = chk(crude or (abs(CE / f(jump["CE"]) - 1) < 1e-9 and abs(CEd / f(jbox["CE"]) - 1) < 1e-9),
              f"chain {ch} C_E from the flow: e^{float(mp.log(CE)):.4f}, record e^{jump['lnCE']:.4f} (box: e^{float(mp.log(CEd)):.4f})")
     JD, JX, h = theorem_a()
     inm, mbd = inv_norm(JX), min_bd(JD, JX, h)
@@ -316,10 +323,39 @@ def b7_chain(ch):
             break
     mono = first is not None and all(r[1] for r in rows if r[0] >= first)
     C7 = inm * L / (1 - eps) * CE
+    if crude:
+        what = "F' to u1 = 0.00929296 then the fast kernel along the real axis (an estimate: forcing and slow modes left out)" if hybrid \
+            else "the real segment's amplitude x'_Phi at u*"
+        print(f"  info chain {ch} (M) avoided, C_E from {what}: C_E = e^{float(mp.log(CE)):.3f}; B7 n0 = "
+              f"{'e^%.2f' % first if first else 'none up to e^110'}, ln C7 = {float(mp.log(C7)):.3f}   (the record's flow: e^{ift['ln_n0']}, {ift['lnC7']:.3f})")
+        return True, first
     ok &= chk(first is not None and mono and abs(first - ift["ln_n0"]) <= 0.05,
               f"chain {ch} B7 n0: mine e^{first}, record e^{ift['ln_n0']} (within 0.05; later rows pass: {mono})")
     ok &= chk(abs(float(mp.log(C7)) - ift["lnC7"]) <= 0.01, f"chain {ch} B7 ln C7: mine {float(mp.log(C7)):.4f}, record {ift['lnC7']:.4f} (within 0.01)")
     return ok, first
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# (M): the sizes that decide what a proof of it can use (B1_ustar.md 2; B1_ustar_review.md 2)
+# ---------------------------------------------------------------------------------------------------------------------
+def m_section(ch):
+    """info only. Continuing Y+ along the spirals rho = u* e^{-c theta} from the arc |z| = s0 (c from the chain's to infinity, the last
+    the real segment) needs |W| to stay in the state polydisc (radius 0.01 for C, the smallest). Budget: the largest growth the
+    data x_B5 eps can take, ln(0.01/(x_B5 eps)). Along an ordered pair t before z on such a spiral the fast kernel grows by at
+    most exp((1/s0 - 1/u*)/2); between a point t of the real segment and z on the ray at arg alpha it would grow by
+    exp((1/s0 - cos(alpha)/r1)/2), the size of the transfer matrix over all pairs of R_out (the maximum principle gives only that)."""
+    I = J1Inputs(ch)
+    pa = load(f"b1_ustar_{ch}_b5_path.json")["path"]
+    u, r1, s0 = mp.mpf(str(pa["ustar"])), mp.mpf(str(pa["r1"])), I.s0
+    alpha = mp.pi / 2 + KAPPA
+    budget = mp.mpf(I.L0) - mp.log(I.xb5) + mp.log(mp.mpf("0.01"))
+    fam = (1 / s0 - 1 / u) / 2
+    full = (1 / s0 - mp.cos(alpha) / r1) / 2
+    zb = "0.0093" if ch == "D" else "0.0092"
+    rho_max = json.loads(open(os.path.join(HERE, f"b8m_scan_K4_d0_1e7_L{I.L0:g}_zb{zb}.json")).read().strip().splitlines()[-1])["rho_max"]
+    print(f"  info chain {ch} (M): B8's rho_max {rho_max:.6f}, u* <= rho_max: {float(u) <= rho_max}; budget ln(0.01/(x_B5 eps)) at L0 = {I.L0}: {float(budget):.1f}; fast growth over the ordered pairs of the "
+          f"spiral family <= {float(fam):.1f}; over all pairs of R_out (real segment to the ray) {float(full):.1f}")
+    return float(budget), float(fam), float(full)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -449,6 +485,11 @@ def main():
             o2, n0 = b7_chain(ch)
             ok &= o2
             res[ch] = dict(n0_B7=n0)
+        if MUT is None:
+            res.setdefault(ch, {})["M"] = m_section(ch)
+            b7_chain(ch, crude=True)
+            if ch != "D":
+                b7_chain(ch, hybrid=True)
     if MUT in (None, "gap") and "D" in chains:
         print("== chain D: path cells")
         ok &= geometry()
