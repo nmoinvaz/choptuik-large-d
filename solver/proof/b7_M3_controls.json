@@ -1,0 +1,62 @@
+[
+ {
+  "control": "counts (M = 3 counts)",
+  "command": "b7_M3.py counts --M=3",
+  "exit": 0,
+  "result": "counts used {NO 4, NE 5, N 13} = enumeration"
+ },
+ {
+  "control": "counts mutated to M = 1's (2, 3, 7)",
+  "command": "b7_M3.py counts --M=3 --mutate=counts",
+  "exit": 1,
+  "result": "caught"
+ },
+ {
+  "control": "Lemma P(3) against scipy",
+  "command": "b7_M3.py check --M=3 --adj=b7_M3_adj_M3_0.00855.json --box=b7_M3_box_M3.json",
+  "exit": 0,
+  "result": "midpoints 5.7e-10, excess 0"
+ },
+ {
+  "control": "chi_3 started from e_{D+1} (rowswap)",
+  "command": "b7_M3.py check --M=3 --adj=b7_M3_adj_M3_rowswap.json --box=b7_M3_box_M3.json",
+  "exit": 1,
+  "result": "caught"
+ },
+ {
+  "control": "Lemma P(1) against scipy",
+  "command": "b7_M3.py check --M=1 --adj=b7_M3_adj_M1_C.json --box=b7_M3_box_M1.json",
+  "exit": 0,
+  "result": "excess 0"
+ },
+ {
+  "control": "M = 1 with [J]^-1 for [J]^-T (transpose)",
+  "command": "b7_M3.py check --M=1 --adj=<adjoint --mutate=transpose> --box=b7_M3_box_M1.json",
+  "exit": 1,
+  "result": "caught"
+ },
+ {
+  "control": "B7 at ln n = 128.4, clean",
+  "command": "b7_M3.py b7 --M=3 --adj=b7_M3_adj_M3_0.00855.json --lnn=128.4 --lnmin=128.4",
+  "exit": 0,
+  "result": "both tests pass"
+ },
+ {
+  "control": "B7, C_E x 1e6 at ln n = 128.4",
+  "command": "b7_M3.py b7 ... --mutate=E1e6 --lnn=128.4",
+  "exit": 1,
+  "result": "caught"
+ },
+ {
+  "control": "B7, Theorem A's centre value shifted by 5e-11 (1 + i)",
+  "command": "b7_M3.py b7 ... --mutate=JD",
+  "exit": 1,
+  "result": "caught: no n passes"
+ },
+ {
+  "control": "M = 1 planted B7 assembly, chain C",
+  "command": "b7_M3.py m1ift --M=1",
+  "exit": 0,
+  "result": "ln n0 65.05 vs 64.80, ln C7 43.460 vs 43.477, m_bd 0.769 of the stored"
+ }
+]
