@@ -5,15 +5,16 @@
         pseudo-arclength. In harmonic coefficients, with "lo" the functions Ml holds and "hi" the rest of Mh's:
             lo rows:  (1 - e) f_Ml(a_lo) + e f_Mh(a)        hi rows:  (1 - e) B a_hi + e f_Mh(a)
         B is the hi rows' own block of the Mh Jacobian at the start (--block=id: the identity).
-        Exit 0 only if Newton on the Mh system reaches max|F| < 1e-60 (--expect=DELTA.json: and that file's Delta to 1e-40).
+        Exit 0 only if Newton on the Mh system reaches max|F| < 1e-60 (--expect=POINT.json: and its Delta to 1e-40).
         --mutate=coupling flips the sign of what the hi harmonics add to the lo rows: it must exit 1.
     python3 join2_m5.py hold --state=STATE.npz --D=D [--M=5] [--Dl=] --out=PREFIX [--cut=1e-5 --held=8 --free=30]
         [--mutate=centre]
-        start from the stored state's harmonics <= M, hold Delta at --Dl (default the state's) and take minimum-norm Newton
-        steps with singular values below cut dropped, then free Delta (Newton, then Levenberg-Marquardt). Same exit rule.
+        start from the stored state's harmonics <= M, hold Delta at --Dl (default the state's) and take minimum-norm
+        Newton steps with singular values below cut dropped, then free Delta (Newton, then Levenberg-Marquardt). Same
+        exit rule.
     python3 join2_m5.py tail --from=POINT.json --out=PREFIX [--fac=1.5] [--lm=14] [--mutate=none_longer]
-        max|F| at a stalled point with ks and K as stored and with fac times both, then Levenberg-Marquardt with the longer
-        series. Exit 0 if the longer series change F by less than a tenth of max|F| (the tail is not the floor), else 1.
+        max|F| at a stalled point with ks and K as stored and with fac times both, then Levenberg-Marquardt with the
+        longer series. Exit 0 if the longer series change F by less than a tenth of max|F| (the tail is not the floor), else 1.
     python3 join2_m5.py csv --csv=join2_m5.csv FILE.json ...
         one row per record written by the commands above or by join2_band.py
 """
@@ -95,8 +96,8 @@ class Couple:
         Th[3 * Mh, nlo - 1] = mpfr(1)
         Tl[3 * Ml, nlo - 1] = mpfr(1)
         self.Th, self.Tl = Th, Tl
-        # rows: Mh samples -> coefficients (lo first), and Ml samples -> lo coefficients; the phase row is the sin(theta)
-        # coefficient of p1 at either M
+        # rows: Mh samples -> coefficients (lo first), and Ml samples -> lo coefficients; the phase row is the
+        # sin(theta) coefficient of p1 at either M
         Qh, Ql = jm.zeros(self.L, self.L), jm.zeros(nlo, 3 * Ml + 1)
         rl, rh = 0, nlo
         for b, o in enumerate(rows):
@@ -179,7 +180,8 @@ def couple(o):
     S = Couple(D, Ml, Mh, K, o.get("mutate", ""))
     L, nlo = S.L, S.nlo
     log("couple D %g M %d -> %d ks %d K %d mutate %s from %s  %s" % (
-        D, Ml, Mh, S.ks, K, o.get("mutate", "none"), os.path.basename(o["from"]), time.strftime("%H:%M:%S", time.gmtime())))
+        D, Ml, Mh, S.ks, K, o.get("mutate", "none"), os.path.basename(o["from"]),
+        time.strftime("%H:%M:%S", time.gmtime())))
     zl = np.array([mpfr(x) for x in d["z"]], dtype=object)
     a = jm.zeros(L)
     a[:nlo] = jm.solve_mat(S.Tl.T.dot(S.Tl), S.Tl.T.dot(jm.to_scaled(zl, S.n, Ml))[:, None])[:, 0]
@@ -187,7 +189,8 @@ def couple(o):
     if o.get("block", "jac") == "jac":
         S.B = S.part(S.Jh, S.Th, S.Qh, a, True)[1][nlo:, nlo:].copy()
         sv, _, _ = jm.svd(S.B)
-        log("hi rows' own block at the start: singular values %s .. %s" % (mp.nstr(sv[0], 4), mp.nstr(sv[len(sv) - 1], 4)))
+        log("hi rows' own block at the start: singular values %s .. %s" % (
+            mp.nstr(sv[0], 4), mp.nstr(sv[len(sv) - 1], 4)))
     H, Ha, He = S.eval(a, e)
     log("start: max|H| %.3e" % jm.maxabs(H))
 
@@ -280,9 +283,10 @@ def couple(o):
                 break
     if sol is None:
         sol = jm.from_scaled(S.Th.dot(a), S.n, Mh)
-    log("stop: %s after %d steps, e %s, %d turning points, %.0f s" % (reason, step, st(e, 12), len(folds), time.time() - t0))
-    rec = final_record(S.Jh, sol, dict(route="couple", Ml=Ml, e=st(e, 20), steps=step, stop=reason, folds=folds, path=path,
-                                       seconds=time.time() - t0), log)
+    log("stop: %s after %d steps, e %s, %d turning points, %.0f s" % (
+        reason, step, st(e, 12), len(folds), time.time() - t0))
+    rec = final_record(S.Jh, sol, dict(route="couple", Ml=Ml, e=st(e, 20), steps=step, stop=reason, folds=folds,
+                                       path=path, seconds=time.time() - t0), log)
     if mutated is not None:
         rec.update(converged=bool(mutated < mpfr("1e-60")), F=float(mutated))
     json.dump(rec, open(o["out"] + ".json", "w"), indent=1)
