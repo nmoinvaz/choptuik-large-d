@@ -682,6 +682,10 @@ pub fn horizon_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, lus: &[Periodi
     let mut vv = pp.clone();
     let mut ww = pp.clone();
     let mut zc = pp.clone();
+    let mut vs = pp.clone();
+    let mut vd = pp.clone();
+    let mut pd = pp.clone();
+    let mut uq = pp.clone();
     aa.set(0, *a0);
     cc.set(0, one);
     mm.set(0, *m0);
@@ -717,27 +721,34 @@ pub fn horizon_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, lus: &[Periodi
         vv.set(kk, cc.at(kk + 1).mulf((kk + 1) as f64).mul_pwr2(isig) - cc.at(kk).mulf(kf));
         zc.set(kk + 1, zfun(&cc, kk + 1) - zfun(&cc, kk).mul_pwr2(sig));
         pm.set(kk, pp.at(kk) + mm.at(kk));
+        pd.set(kk, pp.at(kk) - mm.at(kk));
+        vs.set(kk, vv.at(kk) + cc.at(kk));
+        vd.set(kk, vv.at(kk) - cc.at(kk).mulp(n1));
+        let (s, dd) = (ccs(vs.v(), pd.v(), kk), ccs(vd.v(), pm.v(), kk));
+        let (rs, ms) = ((s + dd).mul_pwr2(0.5), (s - dd).mul_pwr2(0.5));
         let wpu = ccs_w(pp.v(), ww.v(), kk + 1, 0, kk, |i| i as f64).mul_pwr2(isig);
         let tau = if kk >= 1 { -dp.at(kk - 1).mul_pwr2(sig) } else { CF::zero() };
-        let r = (((tau - wpu) + ccs(vv.v(), pp.v(), kk)) + ccs(cc.v(), pp.v(), kk)) - ccs(cc.v(), pm.v(), kk).mulp(nh);
+        let r = (tau - wpu) + rs;
         // kappa takes the unscaled first-order coefficient, as the factors do
         let c1 = cc.at(1).mul_pwr2(isig);
         let kappa = ((c1 + one).mulf(kf) + c1 + one).addp(-nh);
         let f = csolve(ctx, &lus[kk], &kappa, &(-r), om);
         pp.set(kk, f);
         dp.set(kk, dtau_c(ctx, &pp.at(kk), om));
-        q2.set(kk, ccs(pp.v(), pp.v(), kk) + ccs(mm.v(), mm.v(), kk));
+        pm.set(kk, pp.at(kk) + mm.at(kk));
+        pd.set(kk, pp.at(kk) - mm.at(kk));
+        q2.set(kk, ccs_sq(pp.v(), kk) + ccs_sq(mm.v(), kk));
         if kk == ks {
             last = kk;
             break;
         }
-        let ag = ccs(aa.v(), q2.v(), kk) + (aa.at(kk) - ccs(aa.v(), a2.v(), kk)).mulp(n1);
+        uq.set(kk, q2.at(kk) - a2.at(kk).mulp(n1));
+        let ag = ccs(aa.v(), uq.v(), kk) + aa.at(kk).mulp(n1);
         aa.set(kk + 1, mul_recip_c(ctx, aa.at(kk).mulf(kf) - ag.mulf(0.5), kk + 1).mul_pwr2(sig));
-        a2.set(kk + 1, ccs(aa.v(), aa.v(), kk + 1));
+        a2.set(kk + 1, ccs_sq(aa.v(), kk + 1));
         let tau = if kk >= 1 { dm.at(kk) - dm.at(kk - 1).mul_pwr2(sig) } else { dm.at(kk) };
-        pm.set(kk, pp.at(kk) + mm.at(kk));
         let zmu = ccs_w(mm.v(), zc.v(), kk + 1, 0, kk, |i| i as f64).mul_pwr2(isig);
-        let rest = (((tau - zmu) - ccs(vv.v(), mm.v(), kk)) - ccs(cc.v(), mm.v(), kk)) + ccs(cc.v(), pm.v(), kk).mulp(nh);
+        let rest = ((tau - zmu) + ms) + pp.at(kk).mulp(nh);
         mm.set(kk + 1, mul_recip_c(ctx, rest * izc0, kk + 1).mul_pwr2(sig));
         dm.set(kk + 1, dtau_c(ctx, &mm.at(kk + 1), om));
     }
