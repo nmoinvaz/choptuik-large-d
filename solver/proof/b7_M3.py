@@ -7,13 +7,18 @@ bounds derivatives on P), in ball arithmetic. J_nu(p) = D+_nu(xi1) - conj D+_{-n
 It is b7_adjoint.py's argument (proof/B_chain.md 8.2) ported to certify_M's SysM / LohnerM (any M, tilted columns), with
 nu = 1, 3, .. as m columns of one adjoint Lohner set.
 
-    python3 b7_M3.py box    --M=3 --out=box.json [--Ro=1e-9] [--Ri=4e-15] [--h=1e-10] [--w=4e-16] [--centre=data/A_M_box_M3_1e-10.json]
-                            [--max_steps=N] [--log=f.log]       lower-path run over X_C (ray, arc, real to 0.3): the state set at xi1
-    python3 b7_M3.py adjoint --M=3 --box=box.json --xil=0.0924662... --out=adj.json [--max_steps=N] [--log=f.log]
-                            the backward run xi1 -> xi_L; chi for every nu
-    python3 b7_M3.py check  --M=3 --adj=adj.json --box=box.json      chi against a double-precision forward integration (not rigorous)
-    python3 b7_M3.py m1     --M=1 ...                       the same code at M = 1, against the stored records of chain C
-Mutations: `adjoint --mutate=transpose` (uses [J]^-1 for [J]^-T), `rowswap` (chi_3 started from e_{D+1}): `check` must then fail.
+    python3 b7_M3.py box    --M=3 --out=box.json [--Ro=1e-9] [--Ri=4e-15] [--centre=data/A_M_box_M3_1e-10.json] [--max_steps=N] [--log=f.log]
+                            lower-path run over the complex polydisc (ray, arc, real to 0.3): the state set at xi1; --M=1 --Ro=1.1e-8:1e-8 is chain C's box
+    python3 b7_M3.py adjoint --M=3 --box=box.json (--ustar=0.00855 | --xil=0.114) --out=adj.json [--max_steps=N] [--log=f.log]
+                            the backward run xi1 -> sqrt(u*); chi^(nu) for nu = 1, 3, .. as m columns
+    python3 b7_M3.py check  --M=3 --adj=adj.json --box=box.json    chi against n0_margin.py's scipy adjoint at the centre (not rigorous; exit 1 if a ball misses it)
+    python3 b7_M3.py E      --M=3                          x_F(u*) and C_E from the H2 chain of j1_close_M3_h2.json (records only)
+    python3 b7_M3.py ell    --M=3 --adj=adj.json           sup ||l~_nu||_1: l~0 (I + R~) and the rest
+    python3 b7_M3.py b7     --M=3 --adj=adj.json [--kappa=1] [--lnmin=100] [--lnn=L] [--out=f.json] [--chain=t1,t2,.. --chain_lnn=100 --chain_anchor=0.0026
+                            --paths=a.json,b.json]       Krawczyk and the degree test for F = J_D + Q on Theorem A(3)'s box; ln n0 and C7
+    python3 b7_M3.py chainrec --chain=.. --lnn=100 --out=h2.json   a j1_close_M3_h2.json-format record of that chain, for j1_close_M3.py region / close
+    python3 b7_M3.py counts --M=3 | m1ift --M=1             the counts of the sums; the planted M = 1 assembly against chain C's ift record
+Mutations (exit 1 = caught): `adjoint --mutate=transpose` and `rowswap` (then `check` exits 1); `b7 --mutate=JD|E1e6`; `counts --mutate=counts`.
 """
 import json
 import os
