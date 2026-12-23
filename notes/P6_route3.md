@@ -3007,13 +3007,14 @@ u_{l+1}/u_l = μ·ω²/(4(l + 1)) (10.16 has μ = 0.54, q = 1/50).
   2001, 5001 for l < 100 and grows linearly in l (0.0075 at ν = 10⁴ + 1, l < 1000). The identity binom(l,
   l₁)m₁^{2l₁}m₂^{2l₂} ≤ (m₁² + m₂²)^l ≤ ν^{2l} would take the factor 2^l out of the two-tail part. Carrying it through
   the recursions needs the tail index apart from l (an O(L²) state): not done.
-- **Direct run** (`--template_big 200 9/10 99 301`, q = 1/50 and 7/200): X_ν(l) ≤ T_ν(l) for every odd ν in (99, 301]
-  and l < 200 (worst 0.804 at l = 199), so the B2 failure is of the bound. A fixed L0 = 460 fails at ν = 101 (1.8×10³²
-  at l = 459): the lower orders' tables must stop at their own L0(m) = cm and Lemma U bounds them beyond it.
+- **Direct run** (`--template_big 200 9/10 99 301`, q = 1/50, 7/200): X_ν(l) ≤ T_ν(l) for every odd ν in (99, 301], l <
+  200 (worst 0.804; level 10¹¹⁰ under Lemma U), so B2 fails as a bound only. A fixed L0 = 460 fails at ν = 101
+  (1.8×10³²): lower orders must stop at their own L0(m) = cm and be bounded by Lemma U beyond it.
 
 #### 10.18.1 Part A: Lemma U and its proof
 
-Hypothesis H: the three bounds hold for every odd m < ν (m = 1: X₁ = 1 ≤ x_hK, vs₁ = ε₁ = 0). Base: m ≤ 149 from Crude's table (arb). Step for odd ν ≥ ν₀ = 151, using only orders ≤ ν − 2:
+Hypothesis H: the three bounds hold for every odd m < ν (m = 1: X₁ = 1 ≤ x_hK, vs₁ = ε₁ = 0). Base: m ≤ 149 from Crude's
+table (arb). Step for odd ν ≥ ν₀ = 151, using only orders ≤ ν − 2:
 
 1. **Pair sums.** For parities (pe, pm), ν^min Σ_{k+m=ν}k⁻²m⁻ᵇ (b = 1, 2) is bounded for all ν ≥ N_d = 600 by Z(pe) +
    Z(pm) + 12H/ν (b = 2), Z(pe) + (3H + 3)/ν (b = 1), H = 1 + ln(ν/2): every pair has k ≤ ν/2 or m < ν/2, (1 − s)^{−b} ≤
