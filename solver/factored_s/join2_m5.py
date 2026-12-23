@@ -11,6 +11,12 @@
         B is the hi rows' own block of the Mh Jacobian at the start (--block=id: the identity).
         Exit 0 only if Newton on the Mh system reaches max|F| < 1e-60 (--expect=POINT.json: and its Delta to 1e-40).
         --mutate=coupling flips the sign of what the hi harmonics add to the lo rows: it must exit 1.
+    python3 join2_m5.py solve --from=CKPT_or_POINT.json [--D=] [--Mh=] --out=PREFIX [--mutate=coupling]
+        [--expect=POINT.json]
+        Newton in a on H(a, 1) + mu v = 0, with mu walked from its start value to 0 (the start is a couple --border
+        checkpoint, or a point, where v is its unit residual and mu minus its size); then Newton on the join at 420
+        bits, a start perturbed by 1e-6 and the scaled J's smallest singular value. Exit 0 only if max|F| < 1e-60 and
+        the perturbed start returns (--expect=: and Delta agrees to 1e-40).
     python3 join2_m5.py hold --state=STATE.npz --D=D [--M=5] [--Dl=] --out=PREFIX [--cut=1e-5 --held=8 --free=30]
         [--mutate=centre]
         start from the stored state's harmonics <= M, hold Delta at --Dl (default the state's) and take minimum-norm
@@ -402,6 +408,103 @@ def couple(o):
     return verdict(rec, o, log)
 
 
+def inner(S, a, mu, its, log):
+    """Newton on H(a, 1) + mu v = 0 at the working precision; (a, converged, iterations, Ha)"""
+    for i in range(its):
+        H, Ha, _ = S.coupled(a, mpfr(1), True)
+        r = H + mu * S.v
+        size = jm.maxabs(r)
+        log("    mu %.3e it %d |r| %.3e Delta %s" % (mu, i, size, st(a[S.nlo - 1], 18)))
+        if size < mpfr("1e-40"):
+            return a, True, i, Ha
+        if size > mpfr("0.1"):
+            break
+        a = a - jm.solve_mat(Ha, r[:, None])[:, 0]
+    return a, False, its, None
+
+
+def walk(S, a, mu, log):
+    """mu to 0, each step predicted along da/dmu and halved when Newton fails; (a, mu reached)"""
+    a, ok, _, Ha = inner(S, a, mu, 40, log)
+    if not ok:
+        return a, mu
+    start, step = abs(mu), -mu
+    while mu != 0:
+        if abs(step) > abs(mu):
+            step = -mu
+        pred = a - jm.solve_mat(Ha, S.v[:, None])[:, 0] * step
+        at, ok, its, Ht = inner(S, pred, mu + step, 25, log)
+        if not ok:
+            step = step / 2
+            log("  halved: mu step %.3e" % step)
+            if abs(step) < start / 1000:
+                break
+            continue
+        a, mu, Ha = at, mu + step, Ht
+        sv, _, _ = jm.svd(Ha)
+        log("  at mu %.4e Delta %s sigma_min %s" % (mu, st(a[S.nlo - 1], 30), mp.nstr(sv[len(sv) - 1], 5)))
+        if its <= 6:
+            step = 2 * step
+    return a, mu
+
+
+def solve(o):
+    d = json.load(open(o["from"]))
+    D, K = float(o.get("D", d.get("D", 0))), int(o.get("K", d.get("K", 300)))
+    log = Logger(o["out"] + ".log")
+    jm.setprec(int(o.get("bits", 200)))
+    ck = "a" in d
+    Mh = int(o.get("Mh", (len(d["a"]) - 1) // 3 if ck else d["M"]))
+    mut = o.get("mutate", "")
+    S = Couple(D, Mh - 2, Mh, K, mut, int(o.get("ks", 0)))
+    t0 = time.time()
+    log("solve D %g M %d ks %d K %d mutate %s from %s  %s" % (
+        D, Mh, S.ks, K, mut or "none", os.path.basename(o["from"]), time.strftime("%H:%M:%S", time.gmtime())))
+    if ck:
+        a, S.v = (np.array([mpfr(x) for x in d[k]], dtype=object) for k in ("a", "v"))
+        mu = mpfr(d["e"]) - 1
+    else:
+        a = jm.solve_mat(S.Th, jm.to_scaled(np.array([mpfr(x) for x in d["z"]], dtype=object), S.n, Mh)[:, None])[:, 0]
+        r = S.coupled(a, mpfr(1), False)[0]
+        size = gmpy2.sqrt(sum(x * x for x in r))
+        S.v, mu = r / size, -size
+    log("  start mu %.6e Delta %s" % (mu, st(a[S.nlo - 1], 18)))
+    a, mu = walk(S, a, mu, log)
+    log("  walk ends at mu %.3e after %.0f s" % (mu, time.time() - t0))
+    jm.setprec(420)
+    if mut:
+        # the flipped system is not the join: finish on H(a, 1) itself
+        S = Couple(D, Mh - 2, Mh, K, mut, int(o.get("ks", 0)))
+        a = a + mpfr(0)
+        for i in range(8):
+            H, Ha, _ = S.coupled(a, mpfr(1), True)
+            log("  flipped system it %d max|H| %.3e" % (i, jm.maxabs(H)))
+            if jm.maxabs(H) < mpfr("1e-70") or jm.maxabs(H) > 1:
+                break
+            a = a - jm.solve_mat(Ha, H[:, None])[:, 0]
+        size = jm.maxabs(S.coupled(a, mpfr(1), False)[0])
+        rec = final_record(S.Jh, jm.from_scaled(S.Th.dot(a), S.n, Mh), dict(route="solve"), log)
+        rec.update(converged=bool(size < mpfr("1e-60")), F=float(size))
+    else:
+        end = jm.Join(D, Mh, xl="0.7", ks=S.ks, K=K, a=0)
+        z = jm.from_scaled(S.Th.dot(a + mpfr(0)), end.n, Mh)
+        z, steps, newt = jm.newton(end, z, mpfr("1e-70"), it_max=12, log=log)
+        rec = final_record(end, z, dict(route="solve", steps=steps, newton=newt, mu_reached=float(mu)), log)
+        if rec["converged"]:
+            R, C = jm.scale_vectors(end.n, Mh)
+            sv, _, _ = jm.svd((end.rows(z)[1] * C[None, :]) * R[:, None])
+            rec["sigma_min"] = mp.nstr(sv[len(sv) - 1], 12)
+            rec["perturbed"] = {"1e-6": jb.perturbed(end, jm.to_scaled(z, end.n, Mh), "1e-6", mpfr("1e-70"), log)}
+            p = rec["perturbed"]["1e-6"]
+            n = float(end.n)
+            log("  sigma_min %s, times n^3 %.6e; perturbed 1e-6 ends %.3e away after %d steps (returned %s)" % (
+                rec["sigma_min"], float(rec["sigma_min"]) * n ** 3, p["dist"], p["steps"], p["returned"]))
+            rec["converged"] = p["returned"]
+    rec["seconds"] = time.time() - t0
+    json.dump(rec, open(o["out"] + ".json", "w"), indent=1)
+    return verdict(rec, o, log)
+
+
 def hold(o):
     log = Logger(o["out"] + ".log")
     D, M = float(o["D"]), int(o.get("M", 5))
@@ -505,7 +608,8 @@ def weak(o):
 
 
 def table(o, files):
-    cols = ["file", "route", "D", "M", "ks", "K", "converged", "max_F", "Delta", "tail_horizon", "tail_centre", "e"]
+    cols = ["file", "route", "D", "M", "ks", "K", "converged", "max_F", "Delta", "tail_horizon", "tail_centre", "e",
+            "sigma_min", "perturbed_1e-6_returned"]
     with open(o["csv"], "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(cols)
@@ -515,7 +619,9 @@ def table(o, files):
             tl = r.get("tails") or [r.get("tail", ""), r.get("tailc", "")]
             w.writerow([os.path.basename(p), r.get("route", "join2_band"), r["D"], r["M"], r["ks"], r["K"],
                         int(bool(r["converged"])), "%.3e" % F if F != "" else "", r["Delta_M"][:30],
-                        *("%.1e" % t if t != "" else "" for t in tl), r.get("e", "")[:14]])
+                        *("%.1e" % t if t != "" else "" for t in tl), r.get("e", "")[:14],
+                        r.get("sigma_min") or r.get("sigma", {}).get("hp", [""])[-1],
+                        r.get("perturbed", {}).get("1e-6", {}).get("returned", "")])
     return 0
 
 
@@ -547,7 +653,7 @@ def main():
         sys.exit(table(o, pos[1:]))
     if pos[0] == "valley":
         sys.exit(valley(o, pos[1:]))
-    sys.exit({"couple": couple, "hold": hold, "tail": tail, "weak": weak}[pos[0]](o))
+    sys.exit({"couple": couple, "solve": solve, "hold": hold, "tail": tail, "weak": weak}[pos[0]](o))
 
 
 if __name__ == "__main__":
