@@ -337,7 +337,7 @@ def cmd_table(argv):
                 return r
         return None
     head = ("D,state,name,lam,method,sign_lo,sign_hi,lndet_lo,lndet_hi,lndet_root,last_width,dets,qd_lam_lo,qd_sign_lo,"
-            "qd_lndet_lo,qd_lam_hi,qd_sign_hi,qd_lndet_hi,status,note").split(",")
+            "qd_lndet_lo,qd_lam_hi,qd_sign_hi,qd_lndet_hi,lam_qd,status,note").split(",")
     rows, seen = [], set()
     for f in o["roots"].split(","):
         for r in csv.DictReader(open(f)):
@@ -346,7 +346,7 @@ def cmd_table(argv):
                     continue
                 seen.add(r["state"])
                 rows.append([r["D"], r["state"], "phase (exact rate 0)", r["lam"], "two dets at 0 and 1e-9", r["sign_lo"],
-                             r["sign_hi"], r["lndet_lo"], r["lndet_hi"], "", "", 2, "", "", "", "", "", "",
+                             r["sign_hi"], r["lndet_lo"], r["lndet_hi"], "", "", 2, "", "", "", "", "", "", "",
                              "exact rate, not a root of the scan", f"det M's zero at {r['lam']}, double-double"])
                 continue
             lam = float(r["lam"])
@@ -362,12 +362,20 @@ def cmd_table(argv):
                 status = "confirmed"
             else:
                 status = f"not confirmed (quad-double signs {lo['sign']:+.0f} {hi['sign']:+.0f})"
-            note = f"bracket {r['note'].split('bracket ')[1].split(';')[0]}" + (f"; lam_g {lg:.17g}, offset {lam - lg:+.2e}" if name == "gauge" else "")
+            ends = r["note"].split("bracket (")[1].split(")")[0].split(",")
+            lam_qd = ""
+            if lo and hi and lo["sign"] != hi["sign"]:
+                c = (float(r["lndet_hi"]) - float(r["lndet_lo"])) / (float(ends[1]) - float(ends[0]))
+                rho = math.exp(hi["lndet"] - lo["lndet"] - c * (hi["lam"] - lo["lam"]))
+                lam_qd = f"{(hi['lam'] + rho * lo['lam']) / (1 + rho):.8f}"
+            note = f"bracket ({ends[0].strip()}, {ends[1].strip()})" + (
+                f"; lam_g {lg:.17g}, dd offset {lam - lg:+.2e}" + (f", qd offset {float(lam_qd) - lg:+.1e}" if lam_qd else "")
+                if name == "gauge" else "")
             rows.append([r["D"], r["state"], name, r["lam"], "bracket_root, double-double", r["sign_lo"], r["sign_hi"],
                          r["lndet_lo"], r["lndet_hi"], r["lndet_root"], r["last_step"], r["dets"]]
                         + ([f"{lam - 1e-4:.12f}", f"{lo['sign']:+.0f}", f"{lo['lndet']:.4f}"] if lo else ["", "", ""])
                         + ([f"{lam + 1e-4:.12f}", f"{hi['sign']:+.0f}", f"{hi['lndet']:.4f}"] if hi else ["", "", ""])
-                        + [status, note])
+                        + [lam_qd, status, note])
     with open(out_roots, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(head)
