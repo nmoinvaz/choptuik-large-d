@@ -1,0 +1,5 @@
+sector_a,sector_b,abs_dx_over_R,dF3,dS1,status
+8,9,3.3100455376630307e-16,6.524146198638987e-12,6.226327017068705e-09,ok
+9,10,,,,by construction (one sector was started from the other's end; not a check)
+14,15,,,,by construction (one sector was started from the other's end; not a check)
+15,0,2.4492935982947064e-16,5.265128212697823e-10,0.0007870149593074531,ok (the circle closes)
