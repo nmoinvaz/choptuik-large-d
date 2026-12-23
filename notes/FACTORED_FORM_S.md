@@ -1656,3 +1656,151 @@ and the runs' records are in the raw-data repository, `I1128-proj-mm5/`.
 `python3 join2_proj.py fit --csv=join2_proj.csv --grid=join2_band.csv,join2_m5.csv` gives the fits and powers above and
 fails with `--mutate=target`. With `--set=grid` it fits the grid's harmonics and fails, their limit not being
 Theorem A(3)'s.
+
+## 17. The projected join's weak block against Theorem A(M)'s Jacobian (#1128)
+
+The question is whether the weak block of §16's join, divided by its known dependence on n, tends to Theorem A(M)'s
+Jacobian Dg(p*). That would give one solution of the join near the theorem's zero for every large n.
+
+**Verdict.** It does not hold in the form asked. A weaker form holds in part (numerical evidence).
+
+- As asked it fails. No constant change of basis on S's rows gives DJ, the Jacobian of the jumps J_ν that are
+  Theorem A(M)'s g: the slower pair's row is at sine 0.94 to 0.99 to DJ's from D 30 to 500.
+- The powers are the predicted ones. det(S/E) falls like n^−Σ(Re λ + 1) at M = 3 and M = 5.
+- With an n-independent outer factor W on the rows, the rows of S at M = 3 for the slower pair of exponents tend to
+  those of the derivative of the Stokes constants. W is not one of §14.1's scalings and is not computed.
+- That derivative is M(ξ₁)⁻¹DJ. It has the same zeros as the jumps and, unlike DJ, does not depend on ξ₁.
+- Not shown: the second pair's rows at M = 3, any row at M = 5, and W invertible. So no contraction constants are given.
+
+The form tested is
+
+```math
+S(n) = E\,n^{-1}\; W\, n^{-G}\; D_k\, C \,(1 + o(1)), \qquad D_k = M(\xi_1)^{-1} DJ .
+```
+
+S is the Schur complement of the join's scaled Jacobian on the rows U = (p + m)/√2 and the columns (√n p1 without the
+phase harmonic, Δ), and E = ((1 − x_l²)/x_l²)^(n/2). G is the fast mode's exponent matrix and DJ the Jacobian of the
+jumps J_ν at ξ₁ = 0.2. M(ξ₁) holds the linearized fast solutions there, so D_k is the derivative of the Stokes constants
+at the zero. C is the change from the theorem's unknowns to the columns. W carries the fast mode from the inner region
+to x_l and is not computed.
+
+**Exponents.** In z = x²/n the fast mode behaves like e^(−1/(2z)) z^G, with G = [F² ·] − 3/2 − ω ∂θ on the odd harmonics
+up to M. Its eigenvalues λ at Theorem A(M)'s zeros:
+
+| M | λ |
+|---|---|
+| 1 | 1.731258 ± 2.491850 i |
+| 3 | 2.217642 ± 3.887561 i, 2.237009 ± 11.278647 i |
+| 5 | 2.206729 ± 3.819348 i, 2.196877 ± 11.463498 i, 2.216231 ± 18.730978 i |
+
+Each is also measured on an integrated fast mode, which agrees to 1.9·10⁻⁶ at M = 1, 5.9·10⁻⁵ at M = 3 and 4.1·10⁻⁴
+at M = 5. At M = 1 the value is 6.5·10⁻⁵ from the four decimals of `B_chain`. On the outer side,
+`solver/proof/b8m3_lc.py check --M=3` matches eig(Q) − ½ to the eigenvalues of its inner matrix within 6.3·10⁻⁵, and
+eig(Q) = λ + 1. So the outer exponent is (n − 1)/2 + eig(Q) = n/2 + G + ½, whose diagonal is FIRST_ORDER's Λ_μ.
+The two sides are not added: they are one G seen from two ends. The powers of the join see it once, and the n/2 part is
+in E. The outer side was checked at M = 3 only.
+
+**The weak block.** J's smallest M + 1 singular values split from the rest on every projected point up to D 500, by
+factors of 150 to 6300. So there are M + 1 weak directions. The factor is 9.8 and 5.5 at D 700 and 1000 at M = 3, and
+9.0 and 4.2 at M = 5. Points with a factor under 10 are not counted in the determinant or the row test; the table of
+powers shows them too. σ_i(S)/σ_i(J) lies between 1.04 and
+3.74 on the 21 counted points. The left weak vectors have at least 0.937 of their weight on the U rows. Of the right weak
+vectors, one is mostly Δ (0.94 to 0.95 at D 200) and the other M are mostly the unknowns c0 (0.76 to 0.87), with about
+0.1 on p1 and under 0.08 on m_h. J_ll, the block that is eliminated, has its smallest singular value falling from 0.085
+at D 30 to 0.014 at D 500.
+
+**Powers.** Before any S was formed the forecast was M + 1 weak directions, each σ_j(S/E) falling like n^−(Re λ_j + 1):
+3.218 and 3.237 at M = 3, and 3.197, 3.207 and 3.216 at M = 5. The local power of the smallest singular value over E, of
+J (§16) and of S:
+
+| D | M = 3, J | M = 3, S | D | M = 5, J | M = 5, S |
+|---|---|---|---|---|---|
+| 120 → 200 | 3.718 | 3.459 | 120 → 200 | 4.777 | 4.372 |
+| 200 → 300 | 3.586 | 3.438 | 200 → 250 | 4.346 | 4.014 |
+| 300 → 400 | 3.485 | 3.362 | 320 → 400 | 3.950 | 3.716 |
+| 400 → 500 | 3.445 | 3.320 | 400 → 500 | 3.813 | 3.615 |
+| 500 → 700 | 3.389 | 3.329 | 500 → 700 | 3.673 | 3.519 |
+| 700 → 1000 | 3.320 | 3.285 | 700 → 1000 | 3.543 | 3.430 |
+| predicted | 3.237 | 3.237 | predicted | 3.216 | 3.216 |
+
+At M = 3, S's power is 0.08 above the predicted one at the largest counted D, and J's and S's are 0.08 and 0.05 above
+it at D 700 → 1000. At M = 5 they are 0.33 and 0.21 above at D 700 → 1000. There J's excess times n is 182, 239, 261,
+266, 269 and 273 at D 50 → 63, 120 → 200, 320 → 400, 400 → 500, 500 → 700 and 700 → 1000, so it approaches like 1/n with
+a large coefficient. The determinant does not depend on W or D_k. A fit of ln |det(S/E)| with −P ln n and corrections in
+ln n/n, 1/n and their squares gives P = 12.8846 at M = 3 (predicted 12.9093) and 19.2063 at M = 5 (predicted 19.2397).
+Other choices of points and terms give 12.90 to 13.06 and 19.17 to 19.22. That spread is a range over fit choices, not
+an error bound. The log-periodic part was not measured separately.
+
+**The rows, with W.** With Y = nS/E, W cancels: Y(n1)⁻¹Y(n2) = (D_k C)⁻¹ (n1/n2)^G D_k C. So the eigenvalues give the
+exponents, and each left eigenvector should be the mode's row of V⁻¹D_k C. No constant is fitted. At M = 3, for the pair with Im λ = 3.888:
+
+| D | sine of the angle between the rows | sine × n | measured λ |
+|---|---|---|---|
+| 120 → 200 | 0.0583 | 8.9 | 2.365 + 3.468 i |
+| 200 → 300 | 0.0358 | 8.7 | 2.342 + 3.606 i |
+| 300 → 400 | 0.0248 | 8.5 | 2.342 + 3.675 i |
+| 400 → 500 | 0.0184 | 8.2 | 2.332 + 3.719 i |
+| 500 → 700, not counted | 0.0144 | 8.5 | 2.315 + 3.760 i |
+| 700 → 1000, not counted | 0.0366 | 31 | 2.480 + 3.823 i |
+
+The sine times n stays between 7.0 and 9.4 from D 50 → 63 to D 400 → 500, so the row error falls like 1/n. The phase is
+slower. In the five pairs from D 50 to 120 the imaginary part comes out between 1.8 and 10.4 in size instead of 3.888.
+It is defined only modulo 2π/|ln(n1/n2)|, and no branch is close. This is not explained.
+
+The pair with Im λ = 11.279 is not shown to converge. Its row sine is 0.91 to 0.99 up to D 300, then 0.42, 0.35, 0.50
+and 0.32, while its λ reaches 2.337 + 11.060 i at D 400 → 500. At M = 5 the rows of D_k at ξ₁ = 0.2 and 0.18 differ in
+direction by 1.0, so double precision does not give them and there is no row test.
+
+**The matrix, as asked.** The asked law is that R(n) = V n^G V⁻¹ B (nS/E) C⁻¹ tends to a multiple of Dg = DJ, with
+G = V diag(λ) V⁻¹ and B a constant change of basis on S's rows. The row test cancels every constant factor on the left,
+B included, so the law needs its rows to be those of V⁻¹DJ C. For the pair with Im λ = 3.888 they are not: the sine is
+0.94 to 0.99 on every counted window (`compare --mutate=jumps`). So there is no entry ratio and nothing to
+extrapolate.
+
+**Extrapolation.** Linearly in 1/n from two neighboring pairs of points, the slow mode's row is at sine 2.7·10⁻²,
+2.2·10⁻² and 4.3·10⁻³ to D_k's row on D 120 to 300, 200 to 400 and 300 to 500. The raw pair D 400 → 500 is at
+1.8·10⁻². Only the last window improves much on it, so the extrapolation is not steady, and it is not claimed as a test.
+
+**Planted truth.** `compare --planted` puts a made-up S of the law's form, with seeded random Q and correction
+R, at the same D through the same code. It was run after the real data, not before. The determinant's power comes
+back as 12.9088 for 12.9093 at M = 3 and as 19.2397 for 19.2397 at M = 5. The slow row's sine times n is 2.8 to 3.6
+on every counted window but D 200 → 300, where it is 6.1. There the phases of two modes differ by 0.08 rad mod 2π,
+so the two-point transfer cannot separate them. The extrapolated row misses the bar set in the code, 10⁻³: it is
+at 1.2·10⁻³ on D 300 to 500 and at 5·10⁻² to 6·10⁻² on the windows that hold D 200 → 300. The row test also
+rejects this truth, for the same window. So the run exits 1. On the real data that window is not out of line.
+
+**How good the target is.** D_k does not depend on ξ₁, so a change with ξ₁ is the error of double precision. The slow
+mode's row at ξ₁ = 0.19 and 0.21 is at sine 6.0·10⁻⁴ and 2.1·10⁻⁴ to the row at 0.2, at 0.18 and 0.22 at 7.4·10⁻³ and
+3.3·10⁻³, and at 0.24 at 0.83. So the window in ξ₁ is narrow, and no agreement below about 10⁻³ is claimed. The fast
+pair's row does not move at any of these radii, down to the angle's resolution of about 10⁻⁸. Its failure to converge is
+not the target's error.
+
+**Controls.** Each must fail, and each does (exit 1).
+
+| mutation | what is changed | what fires |
+|---|---|---|
+| `compare --mutate=second` | DJ at the second zero, (3.7706, 1.1286) at M = 3 | the row test |
+| `compare --mutate=jumps` | the rows of DJ, without M⁻¹ | the row test, the exponents |
+| `compare --mutate=lambda` | one eigenvalue's real part up by 0.5 | the determinant at M = 3 and 5, the exponents |
+| `compare --planted --mutate=lambda` | the same, on the planted S | the determinant at M = 3 and 5, the exponents |
+| `compare --mutate=grid` | the grid join's S | it has 3 weak directions at M = 3, not 4 |
+| `block --mutate=rows` | the W rows as the small ones | the block's own checks |
+| `exponents --mutate=coupling` | one coupling sign | the integrated fast mode, off by 7.1 |
+
+The grid control fails on the count alone, so it says nothing about that join's powers.
+
+**What a uniform statement still needs.** A contraction argument for every n ≥ n₁ needs the limit matrix, so first W:
+computed from the linearized outer problem, and shown invertible. It also needs the rows of the second pair at M = 3 and
+of every pair at M = 5, which takes D_k in multiprecision. Only then do the constants make sense: the norm of the
+inverse limit, the size of the 1/n term on the points, and the second derivative. No n₁ is given.
+
+**Checks and commands.** From `solver/factored_s/`, with the raw-data folder `I1128-proj-mm5/`:
+
+    python3 join2_weak.py exponents
+    python3 join2_weak.py block --records=I1128-proj-mm5 --out=DIR --procs=6
+    python3 join2_weak.py compare --blocks=DIR --csv=join2_weak.csv
+    python3 join2_weak.py compare --blocks=DIR --planted
+    python3 join2_weak.py radii
+
+and `python3 solver/proof/b8m3_lc.py check --M=3` from the root for the outer side. `join2_weak.csv` has one row per
+point.
