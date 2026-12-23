@@ -188,36 +188,37 @@ It has a zero at M = 7, but |F₇/F₅| there is 0.53, where the rule needs it b
   excluded. The harmonics are still large at M = 7, so the truncation is not controlled there. M = 9 was not tried. The
   failed rule does not show that no D = ∞ solution lies near x2.
 
-**A third zero? (#1326).** Yes, as numerical evidence: Z1 passes #1027's rule. Its M = 7 zero is (A, ω/ω∞) =
-(4.359122, 1.185592), with |F₇/F₅| = 0.096, and the M 5 → 7 shift (0.010) is eight times smaller than the M 3 → 5 shift
-(0.079). There Δ* = 2π/ω* = 1.3866 (1.3750 at M = 5). Z2 has an M = 5 zero,
-is not solved to the pass bar at M = 7, and is not counted.
+**A third zero? (#1326).** Yes, and a fourth, as numerical evidence: Z1 and Z2 both pass #1027's rule. Their M = 7
+zeros are (A, ω/ω∞) = (4.359122, 1.185592) and (4.935217, 1.266926), with |F₇/F₅| = 0.096 and 0.106, and each shifts
+about eight times less from M 5 → 7 than from M 3 → 5. There Δ* = 2π/ω* = 1.3866 and 1.2975 (1.3750 and 1.2831 at
+M = 5).
 - **The rule (#1027).** A truncated problem can have zeros that its next harmonics do not confirm (the two low-ω M = 5
   zeros of #1026 had |F₇/F₅| 0.63–0.68 and no M = 7 zero). A zero counts when |F₅/F₃| and |F₇/F₅| are under about
   0.2–0.3 and its shift shrinks from M 3 → 5 to M 5 → 7.
 - **Where S₁'s next zeros were expected.** The two-endpoint law (STOKES_LINES.md) gives zeros x = A² spaced by about 5.4
   in Re x (x₀ 7.394, x₁ 12.755 + 1.116i at ω∞), and Im x_j falls with ω at 7.7 (x₀) to 11 (x₁) per unit, so x₂ ≈ 18 and
   x₃ ≈ 23 would turn real near ω/ω∞ 1.12–1.3. The Borel–Padé sums disagree beyond |x| ≈ 16, so this was a forecast.
-  Z1 has x = 19.0 and Z2 x = 24.5.
+  Z1 has x = 19.0 and Z2 x = 24.4.
 
 | | Z1 | Z2 |
 |---|---|---|
 | M = 3 (A, ω/ω∞) | 4.324200, 1.126256 | 5.003616, 1.403651 |
 | M = 5 | 4.361740, 1.195529 | 4.944905, 1.281204 |
-| M = 7 | 4.359122, 1.185592 | 4.93522, 1.26693 (estimate) |
-| \|F₅/F₃\|, \|F₇/F₅\| | 0.097, 0.096 | 0.106, 0.106 (estimate) |
-| shift M 3 → 5, M 5 → 7 | 0.079, 0.010 | 0.136, 0.017 (estimate) |
+| M = 7 | 4.359122, 1.185592 | 4.935217, 1.266926 |
+| \|F₅/F₃\|, \|F₇/F₅\| | 0.097, 0.096 | 0.106, 0.106 |
+| shift M 3 → 5, M 5 → 7 | 0.079, 0.010 | 0.136, 0.017 |
 
 - **Method.** `solver/inner_stokes/third_zero.py` wraps `m7_wind.py`: r₁ of a solve at fixed (A, ω/ω∞) whose inner
   harmonics are tuned, ξ₁ 0.12. `locate` is Newton on r₁, then Broyden. At M = 3 it runs at 128 bits, Taylor order 20
   and local tolerance 1e-22, where r₁ equals the 256-bit order-30 value to 7 digits in a quarter of the time.
 - **Known good points.** `locate` at M = 5, started from the known second zero's M = 3 place (3.770595, 1.128593) with
   M = 3's Jacobian, ends within 6×10⁻¹¹ of its stored M = 5 zero (3.661910241, 1.102974183).
-- **Z1 at M = 7** (256 bits, order 30). `locate` at ξ₁ 0.12 and 0.10 gives the same zero to 1.4×10⁻¹⁰, and the full
-  Newton step of `m7_zero_mp.py` there is 2×10⁻¹³ and 1.4×10⁻¹⁰. `third_zero.py verdict` applies the rule.
-- **Z2 at M = 7: an estimate, no verdict.** One full Newton step from a tuned point 3×10⁻⁴ away lands at (4.935217,
-  1.266928) at ξ₁ 0.10 and 0.12 (3×10⁻⁷ apart). No tuned point has a full step under 10⁻⁸. The ratios are the tuned
-  point's. They and the shift would pass the rule.
+- **Z1 at M = 7** (256 bits, order 30). `locate` at ξ₁ 0.12 and 0.10 ends on full Newton steps (`m7_zero_mp.py`) of
+  2×10⁻¹³ and 1.4×10⁻¹⁰. With the step added, the two radii agree to 5×10⁻¹⁹.
+- **Z2 at M = 7.** `locate` stalled or diverged here, so a tune alternated with one full step instead. At ξ₁ 0.10 the
+  second tuned point has a full step of 3×10⁻¹¹. At the same (A, ω) and ξ₁ 0.12 the step is again 3×10⁻¹¹ and lands
+  4×10⁻²¹ away: a second evaluation of that point, not a second search. `third_zero.py verdict` applies the rule to
+  both zeros and writes `data/third_zero_zeros.csv`.
 - **A false pass to avoid.** `m7_zero_mp.py`'s full step is falsely small where the inner harmonics are not tuned: at
   M = 7, points 10⁻⁴ from the zero gave steps of 10⁻¹⁰. Its step is read only at a tuned point, and `verdict` exits 4 on
   a record whose inner Newton step is above 10⁻²⁰.
