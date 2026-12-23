@@ -30,6 +30,16 @@ roots over the 8 shifts of the medians by +- their half-ranges, and dw = max |en
 through the medians of Re x1 at w*, dx the largest half-range of Re x1 over the nodes, and A = sqrt(x*).  All +- are
 spreads over approximant choices, not error bounds.
 
+third_zero_results.csv is the estimator on data, one row per set and node.  Labels kK_* are the first n = (K+1)/2
+coefficients of I1326-win2-s1z's runs (omega/omega_inf 1.18, 1.19, 1.20), with DIR that folder, and fourth_* the stored
+nodes of I82-win2 searched for the fourth zero:
+    python3 third_zero.py zero --data DIR --nodes 1.18,1.19,1.20 --x0 19+0.1j --ncoef 17 --csv third_zero_results.csv \
+        --label k33_x0_19+0.1j          (and x0 18.7, 19.3; --method da labels k33_da_x0_*, also x0 19.6)
+    python3 third_zero.py zero --data DIR --nodes 1.09,1.10,1.11 --x0 22.07+3.12j --ncoef 23 --bracket 1.09,1.40 \
+        --csv third_zero_results.csv --label fourth_x0_22.07+3.12j          (and x0 22.2+2.2j)
+The planted rows labelled kK_* are the planted runs below with --fit FIT.json, FIT from
+    python3 third_zero.py fit --family kummer|arc --data DIR --ncoef n --out FIT.json
+
 third_zero_planted.csv is step 3, one row per run and number of coefficients: x0 19+0.1j, and for each family
     python3 third_zero.py planted --family kummer --wp 1.187 --csv third_zero_planted.csv --label kummer_in
     python3 third_zero.py planted --family kummer --wp 1.23 --csv third_zero_planted.csv --label kummer_out
