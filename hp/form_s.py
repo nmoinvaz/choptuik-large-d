@@ -1332,9 +1332,10 @@ def cmd_release_ls(argv):
     quad-double, PR #1118), --nk_hexp (h = 2^-hexp), --nk_central, --nk_max (products per solve), --nk_mutate
     none|delta|scale (the jvp's controls), --nk_floor_stop 1 (default; 0: a step rejected at the floor is solved again
     with the central difference, as before #1098).
-    --settle 1: before a harmonic's first outer step the inner system is solved at the start's own value of it. Use it
-    when the start is a guess and not a solved state: the first target step is otherwise the inner system's second-order
-    error times the target's gain (1e13 at D 220, second solution, #1326: 3e-2 from a start 2e-11 off)."""
+    --settle 1: before a harmonic's first outer step the inner system is solved at the start's own value of it, for a
+    start that is a guess and not a solved state. It stops when that solve does not converge, which is a sign of a bad
+    start: at D 220 (#1326) a start with |F| 7e-8 stopped here and one with 5e-12 settled in 2 steps. A good start
+    does not need it: from the second one the first harmonic-3 step was 2.6e-13 without it."""
     from octo_corrector import delta_digits, load_o, save_o
     from pinning import band_coeffs, band_field
     from raw_out import pop_allow, require_raw
