@@ -6,6 +6,8 @@
     python3 third_zero.py planted --family kummer|arc --wp 1.187 [--ncoef 17,20,23,27] [--seeds 1,...,10]
         [--noise 1e-12] [--fit FIT.json] [--zero 3|4] [--mutate=wshift:0.005|noise:1e-6]  (step 3: forecast.md's criteria; exit 1
         when a seed fails them)
+        --method da (zero and planted) replaces lapl.py's approximants by differential approximants, primary the
+        second-order ones, admission rules A1, A3 and Z
     python3 third_zero.py fit --family kummer|arc --data DIR[,DIR] --nodes 1.18,1.19,1.20 [--ncoef 23] --out FIT.json
         (step 4: fit_kummer.py's and fit_arc.py's fits on new nodes, for planted --fit)
     python3 third_zero.py spread --json FILE.json  (the half-ranges against the number of coefficients, from zero's
@@ -140,6 +142,60 @@ def members_for(nd):
     return out
 
 
+def da_members(nd):
+    """differential approximants that use exactly nd coefficients, degrees balanced.  da2: [d0, d1, d2] of P0, P1,
+    P2; da1: [d0, d1, K] of P0, P1 and R"""
+    out = []
+    for d1 in range(2, nd):
+        for d0 in range(max(1, d1 - 2), d1 + 2):
+            K = nd - d1 - d0 - 2
+            if -1 <= K <= d1 + 2 and abs(d1 - (nd - 2) / 3) <= 2:
+                out.append(("da1", [d0, d1, K]))
+    for d2 in range(2, nd):
+        for d1 in range(max(1, d2 - 2), d2 + 1):
+            d0 = nd - d2 - d1 - 2
+            if max(1, d2 - 3) <= d0 <= d2 + 1:
+                out.append(("da2", [d0, d1, d2]))
+    return out
+
+
+def da_extend(c, kind, deg, N):
+    """c~_0..c~_N from sum_k P_k(t) theta^k F = R(t), theta = t d/dt, P_m(0) = 1, which reproduces the nd = len(c)
+    coefficients of the data (inhomogeneous or second-order differential approximant; Guttmann, in Phase Transitions
+    and Critical Phenomena 13, 1989)"""
+    nd = len(c)
+    degs, K = (deg[:2], deg[2]) if kind == "da1" else (deg, -1)
+    m = len(degs) - 1
+    cols = [(k, j) for k in range(m + 1) for j in range(degs[k] + 1) if not (k == m and j == 0)]
+    cols += [("R", j) for j in range(K + 1)]
+    assert len(cols) == nd, (kind, deg, nd)
+    A, b = mp.matrix(nd, nd), mp.matrix(nd, 1)
+    for n in range(nd):
+        for i, (k, j) in enumerate(cols):
+            if k == "R":
+                A[n, i] = -1 if j == n else 0
+            else:
+                A[n, i] = mp.mpf(n - j) ** k * c[n - j] if j <= n else 0
+        b[n] = -mp.mpf(n) ** m * c[n]
+    sol = mp.lu_solve(A, b)
+    P = [[mp.mpc(0)] * (d + 1) for d in degs]
+    P[m][0] = mp.mpc(1)
+    R = [mp.mpc(0)] * (K + 1)
+    for v, (k, j) in zip(sol, cols):
+        if k == "R":
+            R[j] = v
+        else:
+            P[k][j] = v
+    f = list(c)
+    for n in range(nd, N + 1):
+        t = -R[n] if n <= K else mp.mpc(0)
+        for k in range(m + 1):
+            for j in range(1, min(degs[k], n) + 1):
+                t += P[k][j] * mp.mpf(n - j) ** k * f[n - j]
+        f.append(-t / mp.fsum(P[k][0] * mp.mpf(n) ** k for k in range(m + 1)))
+    return f, {}
+
+
 def one_member(task):
     """one approximant at one node: everything that does not depend on the Domb-Sykes radius"""
     strs, kind, deg, x0 = task
@@ -151,8 +207,10 @@ def one_member(task):
     try:
         if kind == "qhp":
             ct, info = lapl.qhp_extend(c, *deg, NSER)
-        else:
+        elif kind == "pade":
             ct, info = lapl.pade_extend(c, *deg, NSER)
+        else:
+            ct, info = da_extend(c, kind, deg, NSER)
     except Exception as e:  # noqa: BLE001
         return {"why": [f"error {e}"], "growth": None}
     # A2 is applied when the sets are pooled, so the radius here is infinite
@@ -219,12 +277,14 @@ class Runner:
             self.pool = None
 
 
-def node_records(runner, sigstrs, x0, ncoef):
-    """{w: [record]} for the approximants of ncoef-2..ncoef coefficients, A2 applied with the radius of ncoef"""
+def node_records(runner, sigstrs, x0, ncoef, method="lapl"):
+    """{w: [record]} for the approximants of ncoef-2..ncoef coefficients, A2 applied with the radius of ncoef.  A2 is
+    not applied to differential approximants: the roots of their leading polynomial that are only apparent carry no
+    weight but set the growth rate at n = 220; a root with weight fails A3"""
     tasks, meta = [], []
     for w, strs in sigstrs.items():
         for nd in (ncoef, ncoef - 1, ncoef - 2):
-            for kind, deg in members_for(nd):
+            for kind, deg in (members_for if method == "lapl" else da_members)(nd):
                 tasks.append((strs[:nd], kind, deg, x0))
                 meta.append((w, kind, deg, nd))
     res = runner.run(tasks)
@@ -236,7 +296,7 @@ def node_records(runner, sigstrs, x0, ncoef):
     out = {w: [] for w in sigstrs}
     for (w, kind, deg, nd), r in zip(meta, res):
         why = list(r["why"])
-        if r["growth"] is not None and not mp.mpf(r["growth"]) <= mp.mpf("1.25") * abs(zeta[w]):
+        if method == "lapl" and r["growth"] is not None and not mp.mpf(r["growth"]) <= mp.mpf("1.25") * abs(zeta[w]):
             why.append(f"A2 growth {float(r['growth']):.4g}")
         rec = {"kind": kind, "deg": deg, "nd": nd, "why": why, "ok": not why and "x1" in r}
         if "x1" in r:
@@ -245,7 +305,11 @@ def node_records(runner, sigstrs, x0, ncoef):
     return out, {w: [float(z.real), float(z.imag)] for w, z in zeta.items()}
 
 
-def set_list(ncoef):
+def set_list(ncoef, method="lapl"):
+    pooled = (ncoef - 2, ncoef - 1, ncoef)
+    if method == "da":
+        s = [("primary", "da2", pooled)] + [(f"da2_{n}", "da2", (n,)) for n in (ncoef, ncoef - 1, ncoef - 2)]
+        return s + [("da1", "da1", pooled)]
     s = [("primary", "qhp", (ncoef - 2, ncoef - 1, ncoef))]
     s += [(f"qhp{n}", "qhp", (n,)) for n in (ncoef, ncoef - 1, ncoef - 2)]
     s += [("pade", "pade", (ncoef - 2, ncoef - 1, ncoef))]
@@ -321,11 +385,11 @@ def summarize(recs, kind, nds, nodes, bracket):
     return out
 
 
-def estimate(runner, sigstrs, x0, ncoef, nodes, bracket):
-    recs, zeta = node_records(runner, sigstrs, x0, ncoef)
+def estimate(runner, sigstrs, x0, ncoef, nodes, bracket, method="lapl"):
+    recs, zeta = node_records(runner, sigstrs, x0, ncoef, method)
     res = {"ncoef": ncoef, "nodes": nodes, "x0": [x0.real, x0.imag], "bracket": bracket, "zeta_ds": zeta,
            "records": recs, "sets": {}}
-    for name, kind, nds in set_list(ncoef):
+    for name, kind, nds in set_list(ncoef, method):
         res["sets"][name] = summarize(recs, kind, nds, nodes, bracket)
     return res
 
@@ -400,11 +464,15 @@ class Planted:
         elif family == "arc":
             import arc_family
             b = arc_family.ArcBase(fit)
+        elif family == "arcq":
+            b = composed_arc(fit)
         else:
             raise SystemExit(f"unknown family {family}")
         self.base = b
         # the zero near its own crossing, to start from: third near real w = 1.2, fourth near 1.27
         x_start, lo, hi = {3: ("18.7+0.2j", "1.177", "1.197"), 4: ("24.15+0.01j", "1.265", "1.275")}[zero]
+        if family == "arcq":
+            x_start, lo, hi = "19.4+0.37j", "1.19", "1.21"     # its third zero sits higher
         if zero == 4 and family != "arc":
             raise SystemExit("the Kummer family's fourth zero never reaches the real axis")
         self.x_nat = mp.mpc(complex(x_start))
@@ -418,7 +486,7 @@ class Planted:
     def _x1(self, v, x0=None):
         """the base family's zero at virtual w = v, by Newton from x0"""
         x0 = self.x_nat if x0 is None else x0
-        if self.family == "arc":
+        if self.family in ("arc", "arcq"):
             return self.base.x1(v, x0)
         # Newton, stopped by the step: mpmath's secant jumps away when it starts on a root already converged
         with mp.workdps(50):
@@ -459,6 +527,29 @@ class Planted:
 
     def sigma(self, w, ncoef):
         return self.base.sigma(mp.mpf(str(w)) - self.offset - self.shift, ncoef - 1)
+
+
+def composed_arc(fit, eps="0.05"):
+    """arc_family's arc with F replaced by (1 - eps) F / (1 - eps F): the reciprocal makes F not D-finite (no linear
+    ODE with polynomial coefficients), with infinitely many singularities off the first sheet, so differential
+    approximants cannot be exact on it, as they can on the two other families"""
+    import arc_family
+
+    class Composed(arc_family.ArcBase):
+        def coeffs(self, w, nmax=arc_family.NSER):
+            key = ("q", mp.nstr(mp.mpf(w), 40), nmax)
+            if key not in self._cache:
+                c = arc_family.ArcBase.coeffs(self, w, nmax)
+                with mp.workdps(arc_family.SDPS):
+                    e = mp.mpf(eps)
+                    d = []
+                    for n in range(nmax + 1):
+                        t = c[n] * (1 - e) + e * mp.fsum(c[k] * d[n - k] for k in range(1, n + 1))
+                        d.append(t / (1 - e * c[0]))
+                self._cache[key] = d
+            return self._cache[key]
+
+    return Composed(fit)
 
 
 def planted_sigs(fam, nodes, ncoef, seed, noise):
@@ -531,7 +622,7 @@ def cmd_planted(a, runner, log):
         npass, stats = 0, []
         for seed in seeds:
             sigs = planted_sigs(fam, nodes, ncoef, seed, noise)
-            res = estimate(runner, sigs, x0, ncoef, nodes, bracket)
+            res = estimate(runner, sigs, x0, ncoef, nodes, bracket, a.method)
             p = res["sets"]["primary"]
             ok, info = judge(p, wp, x_p, outside)
             npass += ok
@@ -675,7 +766,7 @@ def cmd_zero(a, runner, log):
             log(f"  ncoef {n}: only {common} common coefficients, skipped")
             continue
         t0 = time.time()
-        res = estimate(runner, {w: sig[w][:n] for w in nodes}, complex_arg(a.x0), n, nodes, bracket)
+        res = estimate(runner, {w: sig[w][:n] for w in nodes}, complex_arg(a.x0), n, nodes, bracket, a.method)
         fmt(res, log)
         log(f"  [{time.time() - t0:.0f}s]")
         out[str(n)] = res
@@ -793,7 +884,7 @@ def main(argv=None):
     s = sub.add_parser("spread")
     s.add_argument("--json", required=True)
     pl = sub.add_parser("planted")
-    pl.add_argument("--family", required=True, choices=["kummer", "arc"])
+    pl.add_argument("--family", required=True, choices=["kummer", "arc", "arcq"])
     pl.add_argument("--wp", required=True)
     pl.add_argument("--nodes", default="1.18,1.19,1.20")
     pl.add_argument("--x0", default="19+0.1j")
@@ -813,6 +904,8 @@ def main(argv=None):
     ft.add_argument("--nodes", default="1.18,1.19,1.20")
     ft.add_argument("--ncoef")
     ft.add_argument("--out", required=True)
+    for q in (z, pl):
+        q.add_argument("--method", choices=["lapl", "da"], default="lapl")
     for q in (z, r, s, pl, ft):
         q.add_argument("--procs", type=int, default=4)
         q.add_argument("--cache")
