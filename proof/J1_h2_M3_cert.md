@@ -87,4 +87,4 @@ M = 3, κ = 0.3, z₀ = 0.002, u\* = 0.00855, ln n ≥ 82, p in x̂ ± 10⁻⁹.
 ## 6. Not done; reported
 Not done: independent review; a second implementation of `cell_inner`'s η terms (10⁻¹⁹ here); ln n below 82; J_max of
 B_chain 17.3 (b) is not read; the JSON hand-over rounds to doubles (10⁻¹⁶). Reported, not fixed: J1_M3 5 and
-`j1_h2_M3.py` name the raw folders `I364-j1m3-sprite` and `I364-sprite`; `b5_formulas.py` has no `--M`. Commands: `exit_codes.txt`.
+`j1_h2_M3.py` name the raw folders `I364-j1m3-sprite` and `I364-sprite`; `b5_formulas.py` has no `--M`.
