@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 539 result · 81 negative · 106 correction · 7 retraction · 44 superseded
+58 discovery · 540 result · 81 negative · 106 correction · 7 retraction · 44 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f919"></a>F919 | 2026-12-23 | CAPD repeats lemma 6a(7)'s backward flow at M = 7 (xi 0.15 to 0.0625, 80 steps, 2.6 h): it overlaps the stored X in 50 of 50 components and B in 850 of 850. The jump bound from CAPD's B is rho_6a <= 0.1480462065045 < 1 (stored 0.1480462067328). Lambda, the weights and the start hull are shared with the stored proof. jump.py has no independent review. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f917"></a>F917 | 2026-12-23 | With Theorem A(M)'s truncation (every product projected on its harmonics) the two-series join tends to the theorem's zero at M = 3 and 5: fits from D >= 200, points to D 1000, give the limit of Delta within 6.4e-6 of 2 pi/omega* and the 1/n slope within 0.09% (spreads over fits). The grid join's other limit at M = 3 (1.565, not 1.6186) comes mostly from aliasing. | numerical evidence | selection rule | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f915"></a>F915 | 2026-12-23 | Lemma S's error tube at M = 3 now holds over a real parameter box: 1.960e6 at +-1e-9 and 1.960e8 at +-1e-7, contraction 0.99357 (ball arithmetic alone gave 2.2e19). The +-1e-9 box contains Theorem A(3)'s certified zero. With it the label flow at u* = 0.00855 has norm at most 1.11218 and sup 1.5765 over the box. Not covered: H2, (H8), B5(1)'s sups. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f914"></a>F914 | 2026-12-23 | The second echoing solution has three growing modes at finite D: at D 55 and 65 (M 32) a count finds one real rate (1.9513, 1.9646) and one oscillating pair (2.2368 +- 0.7637i, 2.2310 +- 0.8241i). Taken to D = infinity the pair tends to 2.201-2.214 +- 1.174-1.183i, a spread over fits; other equations and code give 2.2101 +- 1.1835i there. So it is not critical. No second M was counted. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
