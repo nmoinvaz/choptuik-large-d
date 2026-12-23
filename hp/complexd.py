@@ -67,14 +67,47 @@ def lift(s, zh, zl):
     return np.asarray(h), np.asarray(lo)
 
 
-def coefficients_c(s, zh, zl, n_im, N, n_dir=0, mutate=0):
-    """z_1..z_N of the series in D at the doubled state (zh, zl), the stored LU of `factor_c` taken at it:
+def order(s, m):
+    """(rows, cols): the real unknowns and equations of the doubled system first, then the imaginary ones, each in
+    its own order. The residual's rows are 8M per interval, [4M re | 4M im], then the two phase rows (re, im)."""
+    n = s.complex_len()
+    bl, tail = blocks(s, m)
+    cre = [i for a, b in bl for i in range(a, a + (b - a) // 2)] + [tail]
+    cim = [i for a, b in bl for i in range(a + (b - a) // 2, b)] + [tail + 1]
+    rre = [r for r in range(n - 2) if r % (8 * m) < 4 * m] + [n - 2]
+    rim = [r for r in range(n - 2) if r % (8 * m) >= 4 * m] + [n - 1]
+    return rre + rim, cre + cim
+
+
+def factor_ordered(s, zh, zl, n_im, m, mutate=0):
+    """`factor_c` of the matrix with the real unknowns first: as the real driver's LU, whose rounding it then follows
+    (the pivot ties of the interleaved layout fall as the real matrix's do); returns the ordering `lu_solve_ordered` takes"""
+    o = order(s, m)
+    s.factor_c(zh, zl, n_im[0], n_im[1], mutate, o)
+    return o
+
+
+def lu_solve_ordered(s, rh, rl, o):
+    """the solve of a `factor_ordered` factor: x with J x = r"""
+    rows, cols = o
+    yh, yl = s.lu_solve(np.ascontiguousarray(np.asarray(rh)[rows]), np.ascontiguousarray(np.asarray(rl)[rows]))
+    xh, xl = np.zeros(len(rows)), np.zeros(len(rows))
+    xh[cols], xl[cols] = np.asarray(yh), np.asarray(yl)
+    return xh, xl
+
+
+def coefficients_c(s, zh, zl, n_im, N, n_dir=0, mutate=0, ordering=None):
+    """z_1..z_N of the series in D at the doubled state (zh, zl), the stored LU of `factor_c` taken at it (of
+    `factor_ordered`, with its ordering given):
     (Zh, Zl, norms), Zh[0] = zh; norms the double-double 2-norms of z_0..z_N"""
     nh, nl = n_im
     Zh, Zl, norms = [np.asarray(zh)], [np.asarray(zl)], [float(dd_norm(zh, zl))]
     for k in range(1, N + 1):
         Hs, Ls = s.residual_jet_c(Zh, Zl, k + 1, nh, nl, n_dir, mutate)
-        xh, xl = s.lu_solve(-np.asarray(Hs[k]), -np.asarray(Ls[k]))
+        if ordering is None:
+            xh, xl = s.lu_solve(-np.asarray(Hs[k]), -np.asarray(Ls[k]))
+        else:
+            xh, xl = lu_solve_ordered(s, -np.asarray(Hs[k]), -np.asarray(Ls[k]), ordering)
         Zh.append(np.asarray(xh))
         Zl.append(np.asarray(xl))
         norms.append(float(dd_norm(xh, xl)))

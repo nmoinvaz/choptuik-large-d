@@ -108,8 +108,8 @@ def t_rot(s, M, zh, zl):
 def t_real(s, M, zh, zl, N=6):
     Rh, Rl = real_coefficients(s, zh, zl, N)
     ch, cl = cd.lift(s, zh, zl)
-    s.factor_c(ch, cl, 0.0, 0.0)
-    Ch, Cl, _ = cd.coefficients_c(s, ch, cl, (0.0, 0.0), N, 0)
+    o = cd.factor_ordered(s, ch, cl, (0.0, 0.0), M)
+    Ch, Cl, _ = cd.coefficients_c(s, ch, cl, (0.0, 0.0), N, 0, 0, o)
     worst, wk = 0.0, 0
     for k in range(1, N + 1):
         lh, ll = cd.lift(s, Rh[k], Rl[k])
@@ -117,11 +117,19 @@ def t_real(s, M, zh, zl, N=6):
         if e > worst:
             worst, wk = e, k
     # control: the imaginary-direction series is i^k times that, not the lift itself
-    Ih, Il, _ = cd.coefficients_c(s, ch, cl, (0.0, 0.0), N, 1)
+    Ih, Il, _ = cd.coefficients_c(s, ch, cl, (0.0, 0.0), N, 1, 0, o)
     lh, ll = cd.lift(s, Rh[1], Rl[1])
     ctl = rel(Ih[1], Il[1], lh, ll)
-    print(f"  real: worst relative difference {worst:.3e} (order {wk}); control (imaginary direction vs the lift) {ctl:.3e}", flush=True)
-    return check("real", worst < 1e-25 and ctl > 1e-3, f"worst {worst:.3e} < 1e-25, control {ctl:.3e} > 1e-3")
+    # control: a factor whose rows are ordered otherwise than the solve's (two rows exchanged) solves another system
+    rows, cols = o
+    bad_rows = rows[:]
+    bad_rows[0], bad_rows[1] = bad_rows[1], bad_rows[0]
+    s.factor_c(ch, cl, 0.0, 0.0, 0, (bad_rows, cols))
+    Bh, Bl, _ = cd.coefficients_c(s, ch, cl, (0.0, 0.0), 1, 0, 0, o)
+    ctl2 = rel(Bh[1], Bl[1], lh, ll)
+    print(f"  real: worst relative difference {worst:.3e} (order {wk}); controls: imaginary direction vs the lift {ctl:.3e}, "
+          f"a mismatched ordering {ctl2:.3e}", flush=True)
+    return check("real", worst < 1e-25 and ctl > 1e-3 and ctl2 > 1e-3, f"worst {worst:.3e} < 1e-25, controls {ctl:.3e}, {ctl2:.3e} > 1e-3")
 
 
 _CSTATE = {}

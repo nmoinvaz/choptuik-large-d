@@ -1866,7 +1866,10 @@ impl Solver {
     }
 
     /// Factor the doubled Jacobian at z (dense double-double LU) and store it as the LU lu_solve uses: (min, max pivot).
-    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, mutate=0))]
+    /// order = (rows, cols): the matrix factored is J[rows[i], cols[j]], so lu_solve takes the right-hand side
+    /// rhs[rows] and returns y with x[cols] = y (rows and cols are permutations of 0..n).
+    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, mutate=0, order=None))]
+    #[allow(clippy::too_many_arguments)]
     fn factor_c<'py>(
         &mut self,
         py: Python<'py>,
@@ -1875,16 +1878,36 @@ impl Solver {
         n_im_hi: f64,
         n_im_lo: f64,
         mutate: u8,
+        order: Option<(Vec<usize>, Vec<usize>)>,
     ) -> PyResult<(f64, f64)> {
         self.dense_c("factor_c")?;
         let (h, l) = self.complex_z(&zh, &zl)?;
         let (api, pool) = (&self.api, &self.pool);
         let n = api.complex_len();
+        if let Some((r, c)) = &order {
+            let is_perm = |p: &Vec<usize>| {
+                let mut seen = vec![false; n];
+                p.len() == n && p.iter().all(|&i| i < n && !std::mem::replace(&mut seen[i], true))
+            };
+            if !is_perm(r) || !is_perm(c) {
+                return Err(PyValueError::new_err(format!("rows and cols must each be a permutation of 0..{n}")));
+            }
+        }
         let n_im = DD { hi: n_im_hi, lo: n_im_lo };
         let lu = py
             .detach(|| {
                 pool.install(|| -> Result<_, String> {
-                    let (jh, jl, ld) = api.jacobian_c(n_im, h, l, mutate)?;
+                    let (mut jh, mut jl, ld) = api.jacobian_c(n_im, h, l, mutate)?;
+                    if let Some((r, c)) = &order {
+                        let (mut ph, mut pl) = (vec![0.0; jh.len()], vec![0.0; jl.len()]);
+                        for (j, &cj) in c.iter().enumerate() {
+                            for (i, &ri) in r.iter().enumerate() {
+                                ph[j * ld + i] = jh[cj * ld + ri];
+                                pl[j * ld + i] = jl[cj * ld + ri];
+                            }
+                        }
+                        (jh, jl) = (ph, pl);
+                    }
                     DDLu::factor(n, ld, jh, jl, true)
                 })
             })
