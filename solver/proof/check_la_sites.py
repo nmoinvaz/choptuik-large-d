@@ -342,6 +342,9 @@ EXEMPT[("route3_signed.py", None)] = ("float64 majorants (numpy, math) of an ine
 # that contains 0; the float64 modes (--referee c, --h1scan, --l0drift, --peak) use numpy products and errstate for diagnostics against the dump, and carry no certificate
 EXEMPT[("route3_super.py", None)] = ("arb modes raise exact positive balls to integer powers (the python-flint 0.9.0 pitfall needs a ball containing 0); the float64 modes "
     "are diagnostics against the dump, checked with margins of many orders; no ENTRY or step 5 command runs it, and it is not a certificate for a fit")
+# route3_lemmaz_check.py (#361): mpmath at 400 digits (eps and r0 are mpf), and one arb power, of the exact positive ball rho = 6/5
+EXEMPT[("route3_lemmaz_check.py", None)] = ("powers of mpf numbers by integers, and one arb power of the positive ball 6/5, which does not contain 0; "
+                                             "no matrix and no 80-bit float")
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
 # the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits
