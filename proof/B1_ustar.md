@@ -15,7 +15,7 @@ A closes from 56.5 and B from 58.0, still below L₀.
 ## 0. Verdict
 
 **Up to u\* = 0.0130 no hypothesis of the chain fails once B8's full mode and G5 as written are replaced; one new one,
-(M), is open here (§2; its proof is [B1_ustar_M.md](B1_ustar_M.md)). The next stop is lemma S's domain on the real axis,
+(M), is not proved here (§2). The next stop is lemma S's domain on the real axis,
 r_p²/√2 = 0.01366.** The three caps of 17.4 are lifted. (1) Lemma S's discs: B5(1)'s constants are read on cells that
 cover the path, which lies in D (Claim 1, §2). (2) LC and J in full mode: J1 needs the arc mode; B8's full mode closes
 only to Z_B = 0.0093 and is not needed beyond the start (Lemma C, §2). (3) (H8)(ii): the reference 200 is a choice,
