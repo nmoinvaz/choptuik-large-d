@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 538 result · 81 negative · 104 correction · 7 retraction · 42 superseded
+58 discovery · 539 result · 81 negative · 104 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f914"></a>F914 | 2026-12-23 | The second echoing solution has three growing modes at finite D: at D 55 and 65 (M 32) a count finds one real rate (1.9513, 1.9646) and one oscillating pair (2.2368 +- 0.7637i, 2.2310 +- 0.8241i). Taken to D = infinity the pair tends to 2.201-2.214 +- 1.174-1.183i, a spread over fits; other equations and code give 2.2101 +- 1.1835i there. So it is not critical. No second M was counted. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f913"></a>F913 | 2026-12-23 | A second implementation of the exact label flow at three harmonics gives the same balls: \|\|(I+R)^-1\|\| <= 1.056034, 1.091286, 1.112179 at u* = 0.0045, 0.0072, 0.00855, given lemma S. Over a box of parameters both codes used the series error at the box centre; the proved error over the box is 10^17 times larger, so the box result is conditional on a bound still to be proved. | conditional | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f912"></a>F912 | 2026-12-23 | Item (M) of Theorem B(1) at a larger u* has a proof: coming down in n, the maximum principle on the region between the two paths keeps the outer solution at its boundary bounds, at most e^-29 of the allowed ball. It is conditional on two standard facts, (N) continuity in n and (S1) a finite crude growth constant. If it survives review, the threshold falls from e^78.5 to e^65. | conditional | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f911"></a>F911 | 2026-12-23 | The larger-u* chains of Theorem B(1) at one harmonic are reviewed. At u* = 0.0093 it is certified for n >= e^78.5 with C7 = e^56.8, assuming Braaksma's theorem and the stated inputs of lemma J1. The lower thresholds e^73.0, e^67.1 and e^65 hold only if the outer solution has one value at u* along two paths, which is not proved. A second implementation repeats all four closings. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
