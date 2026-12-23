@@ -551,6 +551,7 @@ pub fn centre_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, p1: &CF<T, B>, 
     let mut cc = pp.clone();
     let mut q2 = pp.clone();
     let mut a2 = pp.clone();
+    let mut uq = pp.clone();
     aa.set(0, CF::re_splat(DD::ONE));
     cc.set(0, *c0);
     pp.set(1, p1.mul_pwr2(sig));
@@ -559,26 +560,24 @@ pub fn centre_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, p1: &CF<T, B>, 
     let invc = cc.at(0).recip();
     for k in 2..=kmax {
         let kf = k as f64;
-        q2.set(k, ccs(pp.v(), pp.v(), k) + ccs(mm.v(), mm.v(), k));
-        a2.set(k, ccs(aa.v(), aa.v(), k)); // aa[k] still 0
-        let s = ccs(aa.v(), q2.v(), k);
-        let t3 = ccs(aa.v(), a2.v(), k);
-        aa.set(k, (s.mulf(0.5) - t3.mulp(n1.mul_f(0.5))).mulp(CP::one() / (CP::from_f64(kf) + n1)));
-        a2.set(k, ccs(aa.v(), aa.v(), k));
+        q2.set(k, ccs_sq(pp.v(), k) + ccs_sq(mm.v(), k)); // pp[k], mm[k] still 0
+        a2.set(k, ccs_sq(aa.v(), k)); // aa[k] still 0
+        uq.set(k, q2.at(k) - a2.at(k).mulp(n1)); // a2[k] still without a_k
+        let s = ccs_range(aa.v(), uq.v(), k, 0, k - 1);
+        aa.set(k, s.mul_pwr2(0.5).mulp(CP::one() / (CP::from_f64(kf) + n1)));
+        a2.set(k, a2.at(k) + aa.at(k).mul_pwr2(2.0));
+        uq.set(k, q2.at(k) - a2.at(k).mulp(n1));
         cc.set(k, ccs_range(cc.v(), a2.v(), k, 0, k - 1).mulp(n1 * CP::from_dd(recip_int(k))));
         let dp = dtau_c(ctx, &pp.at(k - 1), om).mul_pwr2(sig);
         let dm = dtau_c(ctx, &mm.at(k - 1), om).mul_pwr2(sig);
-        let s1p = ccs_w(cc.v(), pp.v(), k, 1, k - 1, |i| (k - i) as f64);
-        let s1m = ccs_w(cc.v(), mm.v(), k, 1, k - 1, |i| (k - i) as f64);
-        let xpx = pp.at(k - 1).mulf(kf - 1.0).mul_pwr2(sig) - s1p;
-        let xmx = mm.at(k - 1).mulf(kf - 1.0).mul_pwr2(sig) + s1m;
-        let xcxp = ccs_w(cc.v(), pp.v(), k, 1, k, |j| j as f64);
-        let xcxm = ccs_w(cc.v(), mm.v(), k, 1, k, |j| j as f64);
-        let cp = ccs(cc.v(), pp.v(), k);
-        let cm = ccs(cc.v(), mm.v(), k);
+        // p_0 and p_k are zero, so the x p' and x c' p terms are k - 1 times these sums
+        let cp = ccs_range(cc.v(), pp.v(), k, 1, k - 1);
+        let cm = ccs_range(cc.v(), mm.v(), k, 1, k - 1);
+        let xpx = pp.at(k - 1).mulf(kf - 1.0).mul_pwr2(sig);
+        let xmx = mm.at(k - 1).mulf(kf - 1.0).mul_pwr2(sig);
         let cpm = cp + cm;
-        let r3 = (((dp + xpx) - xcxp) + cp) - cpm.mulp(nh);
-        let r4 = (((dm + xmx) + xcxm) - cm) + cpm.mulp(nh);
+        let r3 = ((dp + xpx) - cp.mulf(kf - 1.0)) - cpm.mulp(nh);
+        let r4 = ((dm + xmx) + cm.mulf(kf - 1.0)) + cpm.mulp(nh);
         let mu11 = CP::from_f64(1.0 - kf) - nh;
         let mu12 = -nh;
         let mu21 = nh;
