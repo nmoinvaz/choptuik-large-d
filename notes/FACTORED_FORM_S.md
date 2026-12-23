@@ -1609,8 +1609,9 @@ Both pass. The two-term fit from D ≥ 50 misses the bar on L: that window needs
 spreads over fit choices, not error bounds.
 
 With the grid's harmonics and exact products at M = 3 (D 50 to 500), the fits give L − L₀ from −0.0031 to −0.0036, a
-slope 14% to 16% above s₀ and A 0.054 above A*. The §12 join has L = 1.56485, that is L − L₀ = −0.054. So removing the
-aliasing moves L from 1.565 to 1.615, and adding the two harmonics moves it to 1.6186.
+slope 14% to 16% above s₀ and A 0.054 above A*. The §12 join's own fit from D ≥ 300 (4 points) has L = 1.56484, that is
+L − L₀ = −0.054, and s = 9.13. So removing the aliasing moves L from 1.565 to 1.615, and adding the two harmonics moves
+it to 1.6186.
 
 **σ_min.** The power p of σ_min/E = a n⁻ᵖ, fitted over each window of D, for the scaled Jacobian of each join:
 
