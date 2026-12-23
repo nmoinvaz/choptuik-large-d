@@ -62,7 +62,7 @@ suffices that r_S ≤ w_SΦ(Λ_S) for every S, i.e. **(F)**: 22.22k + c·m_S[ln(
   ln(1.81T+1) ≥ −0.67.
 The margin is ≥ 33 by hand (k ≥ 2, T < 101) and 45.4 in arb, at every ν. Hence Σ_{S≠∅}r_S ≤ Φ(L) ≤ 1−ρ^L. ∎
 
-## Checks (`--all t99.pkl crude351.pkl`, exit 0; the numbers are in the REPORT of folder `I361-cutgroup-sprite`)
+## Checks (`--all t99.pkl crude351.pkl`, exit 0; logs in folder `I361-cutgroup-sprite` of the raw-data repository)
 | check | result |
 |---|---|
 | gate G, odd m in [101, 6001], arb | min log₁₀ = 9.65026 at m = 101 (the proof needs 9.65) |
@@ -73,12 +73,15 @@ The margin is ≥ 33 by hand (k ≥ 2, T < 101) and 45.4 in arb, at every ν. He
 | (F), arb | every (k, m_S) at ν = 203, 553, 737, 1437; lattices to 10²⁰⁰ + 1: min margin 45.4 at k = 2, S = both tails |
 | direct group, n = 2, every composition (7832, 18090, 95790 pairs at ν = 553, 737, 1437), L ≥ 150 | group ≤ bound (to 10⁻¹¹); max ln(group/slot) = −53.8, −40.9, −21.2; cut part of the bound / (1−ρ^L): ln ≤ −329, −346, −367 |
 | direct group, n = 3 and 4, coarse grids (53, 133, 470; 41, 144, 325 configurations) | max ln(group/slot) = −113, −124, −74; −211, −175, −235; cut part / gap: ln ≤ −542 … −966 |
+| cut part subset by subset against (L2), n = 2 every composition (ν = 553, 737, 1437), n = 3 (553, 737), n = 4 (553) | true r_S ≤ D_S: max ln(r_S/D_S) = −0.0006 at S = {101}, L = 183 (tight); ln(r_S/(1−ρ^L)) ≤ −447 … −634 |
 | Lemma 3, 2×10⁵ random integer sets | ln summand − (qE + ln(q/Λ) + 0.001) ≤ −0.0035; E − T ≤ −0.0006 |
 `--mutate=slot` (cut tail claimed below the slot of order m) fails `slots` (the false step: first l = 251 at m = 101).
-`--mutate=rest` ((1−y)² dropped) fails `lemmaE`; `direct` does not see it, its slack is e^300. `--mutate=gate`
-(10^{−9.65} → 10⁹) fails `closed`: the margin 45.4 is 2 × 22.2, the gate alone, at S = both tails with T = 1 (−40.5
-mutated). With the true Σy_j² (split 101, ν−102) it is 400 to 411; elsewhere the margin is hundreds of nats and the gate
-is not needed.
+`--mutate=rest` ((1−y)² dropped) fails `lemmaE` (E ≤ T already false at y = 10⁻⁶) and `direct` (the cut part of the
+bound then exceeds the gap, ln = +118 at ν = 553). `--mutate=gate` (10^{−9.65} → 10⁹) fails `closed`: the margin 45.4 is
+2 × 22.2, the gate alone, at S = both tails with T = 1 (−40.5 mutated); with the true Σy_j² (split 101, ν−102) it is 400
+to 411, and elsewhere the margin is hundreds of nats. `--mutate=tight` (a gate of 10^{−9.70}, which the data do not
+give) fails `gate` and `direct_cut` (+0.1145 = 0.05 ln 10 at m = 101, L = 183: the bound (L2) is tight where the gate
+is).
 
 ## Notes on the sketch and the review
 - ε_j falls with l (the ratio is ≤ 1), it does not grow; the e^γ of the sketch's ratio cancels because the cut profile
