@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 515 result · 80 negative · 101 correction · 7 retraction · 42 superseded
+58 discovery · 516 result · 80 negative · 101 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f887"></a>F887 | 2026-12-23 | The low-D walk's points W152 to W158 are solved at M' 384, down to D 3.00596875 (Delta 1.99592842044), with 1 or 2 Newton calls each and no error estimate yet. The 57-coefficient Delta(D) formula, fitted to D >= 3.00621875 only, misses them by 6.5e-10 to 1.4e-9, inside the spread over its passing fits (1.8e-9 to 7.5e-9). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) [#1206](https://github.com/nmoinvaz/choptuik-large-d/issues/1206) |
 | <a id="f886"></a>F886 | 2026-12-23 | The second echoing zero keeps its three rates at M = 7: a real 1.9983820 and a pair 2.2101234 +- 1.1834545i, inside the forecasts. A second computation of the zero moves them by 2e-12 at most. The real one is the exact rate 2, which exists at every zero by symmetry, moved by the truncation (-0.022, +0.011, -0.0016 at M = 3, 5, 7). No box was counted at M = 7. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f885"></a>F885 | 2026-12-23 | Lemma LC(3) in full mode closes up to a matching point of 0.003495 (F878 said 0.00348) and fails at 0.0035, at ln n = 66, 100 and 180. Lemma J with three harmonics holds there with theta 0.1674, which gives ln n0(3) = 168.0 in double precision. Theorem B(3)'s best rows still need 0.0125 to 0.035. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f883"></a>F883 | 2026-12-23 | Lemma U: the crude bound on the tuned harmonics is at most 0.27 * 4.2^nu / nu^2 at every odd nu, proved by induction from nu = 151 with constants certified in arb (a rate of 4.15 does not close). With it the harmonic tail's bound \|f_nu\| <= X_nu(0)/2 is certified to nu = 351 (was 251). Conditional on the one-step model of P6_route3.md 10.10.4. | certified | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
