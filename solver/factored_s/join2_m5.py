@@ -19,8 +19,8 @@
         floor), else 1.
     python3 join2_m5.py weak --from=POINT.json --out=PREFIX [--pert=0]
         at a point: the singular values of the scaled J, F along the left singular vectors and how much of Newton's step
-        the linear model covers. Exit 0 if more than 0.9 of |F| lies in the M + 1 smallest directions and the model holds
-        to less than 0.1 of the step, else 1 (the control: a converged M = 3 point with --pert=1e-6 must exit 1).
+        the linear model covers. Exit 0 if more than 0.9 of |F| lies in the M + 1 smallest directions and the model
+        holds to less than 0.1 of the step, else 1 (the control: a converged M = 3 point with --pert=1e-6 must exit 1).
     python3 join2_m5.py csv --csv=join2_m5.csv FILE.json ...
         one row per record written by the commands above or by join2_band.py
 """
