@@ -143,7 +143,9 @@ inside at ray0.056, as forecast. Full path: 310 s, 37 arc steps.
 | h = 10⁻²², columns 0 to 7 | 0 | 0 of 510 outside in every column, 10 stops each |
 | h = 10⁻²², the plus start of column 2 with the minus start of column 3 | 3 | 500 of 510 outside (a control) |
 
-After these runs I routed the script's `exp` and float power through `la.py` (the repository's rule, `check_la_sites.py`); the centre path was rerun with that code (10 stops, 0 of 510 outside; the two mutations 500 outside, exit 3). The h = 10⁻²² columns were made before the change and not repeated.
+After these runs I routed the script's `exp` and float power through `la.py` (the repository's rule,
+`check_la_sites.py`); the centre path was rerun with that code (10 stops, 0 of 510 outside; the two mutations 500
+outside, exit 3). The h = 10⁻²² columns were made before the change and not repeated.
 
 The central-difference runs need h well below each column's X′_k: the truncation error of the difference scales as
 (h/X′_k)². My forecast for h = 10⁻¹² and 10⁻¹⁴ named the start's error as the cause of the misses and was wrong; the
