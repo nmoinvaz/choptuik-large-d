@@ -361,6 +361,101 @@ def gate_run(crude_pkl, table_pkl, mmax):
     return ok
 
 
+# ------------------------------------------------------------------------------------------------------------ Lemma E (Part 3)
+def xi_const():
+    return arb("1.81") / STATE["k0"].sqrt()
+
+
+def _nzlz(z):
+    """upper bound ball of -z ln z for a ball z >= 0 (z may contain 0)"""
+    if z.lower() > 0:
+        return -z * z.log()
+    zu = z.upper()
+    if zu <= arb(1) / arb(1).exp():
+        return -zu * zu.log() if zu > 0 else arb(0)
+    return arb(1) / arb(1).exp()
+
+
+def lemmaE_box(y, x, xi):
+    """upper bound ball of max over X in [x, xi] of E(y, x, X; lambda = min(x, y)) - T(y) on the ball box (y, x).
+    E = X ln X + x ln x - (X-x) ln(X-x) - 2 l ln l - 2x + 2 l + 2 l ln y + 2 (X-x) ln(1-y)  (l = lambda), T = -xi y (ln(1/y) + (1-y)/2)."""
+    norest = MUT == "lemE_rest"
+    ly1 = arb(0) if norest else (1 - y).log()
+    T = -xi * y * (-y.log() + (1 - y) / 2)
+    if MUT == "lemE_T":
+        T = T * 6 / 5
+    x_lt_y = x.upper() < y.lower()
+    Xs = x / (y * (2 - y))
+
+    def E(X):
+        z = X - x
+        base = X * X.log() + x * x.log() + _nzlz(z) + 2 * z * ly1 - 2 * x
+        if x_lt_y:                      # lambda = x:  -2x ln x + 2x + 2x ln y  with the -2x above replaced
+            return base + 2 * x + 2 * x * y.log() - 2 * x * x.log()
+        return base + 2 * y             # lambda = y (the maximum over lambda; also an upper bound when the box straddles x = y)
+
+    def V():
+        # the maximum over all X >= x of E (closed form), valid as an upper bound whatever xi is
+        if norest:
+            return None
+        if x_lt_y:
+            return x * (y / (2 - y)).log()
+        return x * (x * x / (y * (2 - y))).log() - 2 * x + 2 * y
+
+    if Xs.upper() <= xi and V() is not None:
+        F = V()
+    elif Xs.lower() >= xi or V() is None:
+        F = E(xi)
+    else:
+        F = V()
+    return F - T
+
+
+def lemmaE_run(ylo, yhi, maxbox=4_000_000):
+    setup()
+    xi = xi_const()
+    ylo, yhi = arb(ylo), arb(yhi)
+    stack = [(ylo, yhi, arb(0), arb(1), 0)]
+    nbox, worst, depth = 0, None, 0
+    fails = []
+    while stack:
+        a, b, s0, s1, d = stack.pop()
+        y = arb(0, 1) * 0 + (a + b) / 2 + arb(0, (b - a) / 2)
+        sm = (s0 + s1) / 2 + arb(0, (s1 - s0) / 2)
+        x = xi * (y + sm * (1 - y))
+        g = lemmaE_box(y, x, xi)
+        nbox += 1
+        depth = max(depth, d)
+        ub = g.upper()
+        if ub < 0:
+            if worst is None or ub > worst[0]:
+                worst = (ub, a, b, s0, s1)
+            continue
+        if nbox > maxbox or d > 60:
+            fails.append((float(a.mid()), float(b.mid()), float(s0.mid()), float(s1.mid()), float(ub.mid())))
+            if len(fails) > 5:
+                break
+            continue
+        # bisect the dimension with the larger relative width
+        if (b - a) / (1 - a + arb("1e-12")) >= (s1 - s0) * (1 - b) / (1 - a + arb("1e-12")) * 0 + (s1 - s0) * 0.5:
+            m = (a + b) / 2
+            stack += [(a, m, s0, s1, d + 1), (m, b, s0, s1, d + 1)]
+        else:
+            m = (s0 + s1) / 2
+            stack += [(a, b, s0, m, d + 1), (a, b, m, s1, d + 1)]
+    return nbox, worst, fails, depth
+
+
+def lemmaE_main(ylo=0.5, yhi=0.9991):
+    nbox, worst, fails, depth = lemmaE_run(ylo, yhi)
+    if fails:
+        print(f"Lemma E on y in [{ylo}, {yhi}]: FAILS, {len(fails)}+ boxes with upper bound >= 0 (first: y~{fails[0][0]:.6f}, s~{fails[0][2]:.4f}, bound {fails[0][4]:+.3e}); {nbox} boxes")
+        return False
+    print(f"Lemma E on y in [{ylo}, {yhi}] (x = xi (y + s (1-y)), s in [0,1]; maximum over X by concavity): {nbox} boxes, depth {depth}, "
+          f"every box has max(E) - T <= {float(worst[0].mid()):.3e} (least negative; at y in [{float(worst[1].mid()):.5f}, {float(worst[2].mid()):.5f}])")
+    return True
+
+
 def main(argv):
     global MUT
     procs = 1
@@ -390,6 +485,8 @@ def main(argv):
         ok &= run_configs(f"scan: pairs on a family nu={nu}", scan_cfgs(nu), procs)
     for nu in opts.get("far", []):
         ok &= run_configs(f"c: pairs sum nu-1, windows nu={nu}", far_cfgs(nu), procs)
+    if "lemmaE" in opts:
+        ok &= lemmaE_main()
     if "gate" in opts:
         ok &= gate_run(pkls[0], pkls[1], opts["gate"][0] if opts["gate"] else 6001)
     print("EXIT", 0 if ok else 1)
