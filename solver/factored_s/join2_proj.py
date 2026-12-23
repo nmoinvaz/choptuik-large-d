@@ -30,6 +30,7 @@ products). --set=grid solves on the grid's harmonics with exact products, which 
 
 solve and ladder run Newton on the weak directions first (reduced), then plain Newton at 420 bits. --plain=1 is plain
 Newton alone, --walk=1 the residual walk F(z) = mu F(z0) of join2_m5.py before it.
+A converged point is then perturbed by --perturb (1e-6; 0 skips it) in the scaled variables and solved again.
 """
 import csv
 import json
@@ -912,11 +913,16 @@ def solve_one(D, M, y0, Dl0, out, o, route):
         r["sigma_min"] = mp.nstr(S[len(S) - 1], 12)
         r["sigma"] = [mp.nstr(S[i], 6) for i in range(len(S))]
         y = to_scaled(z, n, Jn.no, Jn.ne)
-        u = np.array([mpfr(float(v)) for v in np.random.RandomState(1128).uniform(-1, 1, len(z))], dtype=object)
-        zq, _, _ = newton(Jn, from_scaled(y + mpfr("1e-6") * u, n, Jn.no, Jn.ne), tol, it_max=16)
-        dist = jm.maxabs(to_scaled(zq, n, Jn.no, Jn.ne) - y)
-        r["perturbed_dist"] = float(dist)
-        r["perturbed_returned"] = bool(dist < mpfr("1e-40"))
+        eps = mpfr(o.get("perturb", "1e-6"))
+        if eps > 0:
+            r["seconds"] = time.time() - t0
+            json.dump(r, open(out + ".json", "w"), indent=1)
+            u = np.array([mpfr(float(v)) for v in np.random.RandomState(1128).uniform(-1, 1, len(z))], dtype=object)
+            zq, _, _ = newton(Jn, from_scaled(y + eps * u, n, Jn.no, Jn.ne), tol, it_max=16)
+            dist = jm.maxabs(to_scaled(zq, n, Jn.no, Jn.ne) - y)
+            r["perturbed_eps"] = float(eps)
+            r["perturbed_dist"] = float(dist)
+            r["perturbed_returned"] = bool(dist < mpfr("1e-40"))
     r["seconds"] = time.time() - t0
     json.dump(r, open(out + ".json", "w"), indent=1)
     log("  D %g M %d: converged %s max|F| %.3e Delta %s A %s sigma_min %s returned %s (%.0f s)" % (
@@ -1002,7 +1008,7 @@ def rows_of(files):
                         n_Delta_minus_L0=mp.nstr(n * (mp.mpf(r["Delta"]) - 2 * mp.pi / om), 8), A=r["A"][:14],
                         tail_horizon="%.1e" % r["tail"], tail_centre="%.1e" % r["tailc"],
                         sigma_min=r.get("sigma_min", ""), sigma_over_E=mp.nstr(sig / E, 8) if sig else "",
-                        p_local="", perturbed_returned=int(bool(r.get("perturbed_returned")))))
+                        p_local="", perturbed_returned=int(r["perturbed_returned"]) if "perturbed_returned" in r else ""))
     out.sort(key=lambda r: (r["harmonics"] != "theorem", r["M"], r["D"]))
     last = {}
     for r in out:
@@ -1056,7 +1062,8 @@ def grid_powers(files, M):
     for f in files:
         for r in csv.DictReader(open(f)):
             sig = r.get("sigma_min_hp") or r.get("sigma_min")
-            if int(r["M"]) == M and r.get("xl", "0.7") == "0.7" and r.get("kind", "solve") == "solve" and sig:
+            if (int(r["M"]) == M and r.get("xl", "0.7") == "0.7" and r.get("kind", "solve") == "solve"
+                    and r.get("converged", "1") == "1" and sig):
                 if float(r["D"]) == 1000 and "sigma_min_hp" in r:
                     continue  # saturated in double-double (notes/FACTORED_FORM_S.md 12.3)
                 pts[float(r["D"])] = (mp.mpf(r["D"]), mp.mpf(sig))
