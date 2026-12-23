@@ -177,6 +177,11 @@ E4LEV = ("a lever of chain E4 (#366, proof/B1_ustar_E4_review.md 5): float64 onl
          "audited against b5_bounds.run on the panel's own enclosure); every constant that enters F' is an arb from b5_bounds; exec() runs the source text "
          "of two repository functions with one replaced line and refuses when the line is absent")
 EXEMPT[("b1_ustar_E4_levers.py", None)] = E4LEV
+E7CHK = ("the second reader's checks of chain E7 (#366, proof/B1_ustar_E7_review.md): python-flint balls used as a check of stored enclosures, own majorant code "
+         "for lemma S (its enclosures are valid on each platform, their last digits are not claimed), float64 only for the Perron weights and for the "
+         "conservative panel-meets-cell rule (1e-9 slack, tested against a ball-arithmetic covering); exec() runs the source text of one repository "
+         "function with one replaced line and refuses when the line is absent")
+EXEMPT[("b1_ustar_E7_check.py", None)] = E7CHK
 DD364 = ("double-precision numerics of #364 (B7's margin at M harmonics): scipy integrates a Jacobian and an adjoint and numpy gives "
          "singular values and a 4 x 4 inverse of condition at most 1e8; numerical evidence, certifies nothing, and writes only a JSON of its "
          "own numbers into the raw-data repository")
