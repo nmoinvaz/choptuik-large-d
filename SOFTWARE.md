@@ -365,7 +365,7 @@ The tree above names the main files. The table below lists every folder that hol
 
 | folder | files | what it holds |
 |---|---|---|
-| `hp/` | 403 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/` | 406 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
 | `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
 | `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
 | `hp/data/multidouble/` | 1 | The driver's old numpy double-double helpers against multidouble's package: bitwise equal on random inputs (with signs, wide exponents, zeros and the edge of … |
@@ -391,7 +391,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `hp/proto/` | 6 | f64 prototype of the high-precision solver's building blocks (checks the recursions before the Rust port). |
 | `hp/python/hpkernel/` | 2 | Driver for the double-double solver: set-up (grid, d/dtheta, phase row), seeds from the f64 solutions, Newton. |
 | `hp/review/` | 10 | Review RV2: audit of hp/data/delta_dd.csv against the run files it is built from. |
-| `hp/src/` | 24 | Double-double DSS solver kernel. |
+| `hp/src/` | 25 | Double-double DSS solver kernel. |
 | `hp/trackb2/` | 45 | B2's real problem (no manufactured source) solved by plain Newton from a stored full solve resampled to M 8 (stored_start.py), #1154 step 0 … |
 | `lean/review/` | 25 | Run the Lean review files the way lean/README.md documents them, and judge each one (CI and local use). |
 | `lean/tools/` | 2 | Write a Krawczyk instance as a Lean file of exact rationals for DSS/Krawczyk.lean (#1077). |
