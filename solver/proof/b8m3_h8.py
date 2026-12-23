@@ -118,7 +118,7 @@ def one(at, F, om, K, L, d0, gamma, N, trec):
     rec.pop("_g")
     if h is None:
         return dict(L0=L, closes=None, fail=rec.get("fail"))
-    H8.CT.update(g=Fr(gamma), s=1 - 2 * Fr(gamma), W=Fr(OPTS.get("W", "2.6")), L0=arb(L))
+    H8.CT.update(g=Fr(gamma), s=1 - 2 * Fr(gamma), W=Fr(OPTS.get("W", "2.6")), L0=arb(repr(L)))
     kw = dict(outer="arc")
     closes, Pb, dR, kc = H8.part_R(K, repr(L), h, kw, at, arb(gamma))
     dT, info = part_T_M(K, F, om, 3, N)

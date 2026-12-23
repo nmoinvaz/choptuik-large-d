@@ -2,8 +2,7 @@
 
 This is a scoping note that no second reader has checked. It maps each piece of Theorem B(1)'s certified chain
 ([B_chain.md](B_chain.md)) to the scripts that make its constants, says where the number of harmonics M enters, and
-lists what exists and what is missing for M = 3. No M = 3 certificate was run for it, and no certificate code was
-written. Section 10 estimates the fixed-sector form of B5(1) at M = 3 and 5 in double precision (*numerical evidence*
+lists what exists and what is missing for M = 3. The map itself (sections 1 to 6) runs no M = 3 certificate; section 15 is one, for B8 and (H8)(ii), and has been reviewed ([B8_M3_review.md](B8_M3_review.md)). Section 10 estimates the fixed-sector form of B5(1) at M = 3 and 5 in double precision (*numerical evidence*
 and *conjecture*, no bound), and section 11 measures B7's margin there, Lemma P in double precision (*numerical
 evidence*, no bound), and section 12 measures the last two held inputs, B8's data and the tail factor f₁ (*numerical
 evidence* and *conjecture*, no bound), and section 13 measures the exact-flow form of B5(1) that §12 asked for
@@ -26,6 +25,7 @@ Contents
 - [11. B7's margin at M = 3 and 5](#11-b7s-margin-at-m--3-and-5-364)
 - [12. The last two held inputs: f₁ and B8's data at M = 3](#12-the-last-two-held-inputs-f-and-b8s-data-at-m--3-364)
 - [13. The exact-flow form of B5(1) at M = 3](#13-the-exact-flow-form-of-b51-at-m--3-364)
+- [14. Does B8's bootstrap close at M = 3?](#14-does-b8s-bootstrap-close-at-m--3-the-kernel-gain-364)
 - [15. B8's closure and (H8)(ii) at M = 3](#15-b8s-closure-and-h8ii-at-m--3-in-arc-mode-a-certificate-364)
 - [Progress](#progress)
 
@@ -1678,8 +1678,7 @@ python3 n0_flow.py trial --M=1 --frac=1 --arc --out=$OUT/trial_M1_full.json     
 ## 14. Does B8's bootstrap close at M = 3? The kernel gain (#364)
 
 Everything here is *numerical evidence*: sampled suprema in 80-bit floats (`b8_gain.py` needs x86-64 Linux), and
-b8m_bounds.py's bound algebra run on atoms that I generalized to odd M, unreviewed and checked at M = 1 (14.2). No
-certificate code was written. Script `solver/proof/b8_gain.py` (its header writes the inequality with every constant
+b8m_bounds.py's bound algebra run on atoms that I generalized to odd M, checked at M = 1 (14.2). The certificate is section 15. Script `solver/proof/b8_gain.py` (its header writes the inequality with every constant
 named), numbers in `solver/proof/data/b8_gain_*.csv`, raw logs in `I364-sprite/b8gain/`. The forecast (`forecast.md`,
 20:41 UTC) came after the atoms and three M = 3 points (14.3).
 
@@ -1745,8 +1744,7 @@ closing is below the bound's by 4.5 to 8.5, 19 to 21, 18 to 38 in full mode (M =
 to 0.4 in arc mode.
 
 Found on the way (reported, not fixed): B8_constants.md 10 says the kernel cells need a port; they read the descriptors,
-and only the atoms, ‖Ω‖ = M|ω| and |2F|₁ depend on M, so §12.8 item 1's "weeks" is the review. `b8m_bounds.py`'s d₀ term
-4·absf·d₀ is 2|F|₁d₀ only at M = 1.
+and only the atoms, ‖Ω‖ = M|ω| and |2F|₁ depend on M, so §12.8 item 1's "weeks" is the review. `b8m_bounds.py`'s d₀ term is written 4·absf·d₀; `atoms_M` sets absf = |F|₁/2, so it is 2|F|₁d₀ at every M.
 
 ### 14.3 The forecast, scored
 
@@ -1766,14 +1764,13 @@ python3 b8_gain.py sampled 120:200:2 --M=3 --outer=full --csv=data/b8_gain_scan.
 
 ## 15. B8's closure and (H8)(ii) at M = 3 in arc mode: a certificate (#364)
 
-*Certified* (computer-assisted, trusted code in 15.4), **not reviewed**. Scripts `solver/proof/b8m3_ref.py`,
+*Certified* (computer-assisted, trusted code and assumptions in 15.4). An independent review, [B8_M3_review.md](B8_M3_review.md), finds that it holds. Scripts `solver/proof/b8m3_ref.py`,
 `b8m3_cert.py`, `b8m3_h8.py`, `b8m3_csv.py`; records `b8m3_*.json`, tables `data/b8m3_*.csv`; logs in the raw-data
 folder `I364-sprite/b8cert/`. python-flint 0.9.0, FLINT 3.6.0, 256 bits.
 
 ### 15.1 Verdict
 
-**Nothing fails.** The bootstrap closes at M = 3 in arc mode for every n ≥ e¹⁵ (e¹⁴·⁵ does not). (H8)(ii) holds for
-every n ≥ e⁶⁵·⁴ at δ_ref = 200, e⁵³·¹ at 400 and e⁴⁶·⁵ at 1000, with a bound where §14 assumed the M = 1 slack 2.26.
+**Nothing fails.** The bootstrap closes at M = 3 in arc mode for every n ≥ e¹⁵ (e¹⁴·⁵ does not). (H8)(ii) holds for every n ≥ e⁶⁵·⁴ at δ_ref = 200, e⁵³·¹ at 400 and e⁴⁶·⁵ at 1000, with a bound where §14 assumed the M = 1 slack 2.26. δ_ref = 200 is M = 1's value, borrowed: T_Φ = 181.4 at M = 3 leaves it 18.6, and B5(3) will need its own, for which 400 or 1000 is the likelier choice.
 
 > **Statement.** K = 4, κ = 0.3, δ = 0.05, x_F = 20, r₁ = 0.05, γ = 0.3. For every (A, ω/ω∞, B₃, C₃) in the complex box
 > centre ± (5.4×10⁻¹³, 3.0×10⁻¹³, 1.5×10⁻¹³, 8.5×10⁻¹⁵) (real and imaginary part; it contains A_M.md 6.4's enclosure of
@@ -1795,7 +1792,7 @@ every n ≥ e⁶⁵·⁴ at δ_ref = 200, e⁵³·¹ at 400 and e⁴⁶·⁵ at 
 
 On paper at M = 3: C_μν = c_{μ−ν} on {±1, ±3} (4 × 4, c_{±6} = 0 by the projection), 𝔅 likewise from [cβ], Ω = iω
 diag(−3, −1, 1, 3), ‖Ω‖₁ = 3|ω|, Γ = (C² − I)/(x² − 1), and with det·C⁻¹ = adj C: Neta = (n−1) det Γ + det C𝔅/x² − det(Ω
-+ I) + 𝔅 adj − CΩ adj (`atoms_M`'s t1 to t4 with the commutator); τ_D, τ_v, τ_b, ρ₄ are B8_constants.md 4. Equal to
++ I) + 𝔅 adj − CΩ adj (`atoms_M`'s t1 to t4; the code writes the third term with 2Ω + I and adds the commutator, which is the same since C·adj C = det C); τ_D, τ_v, τ_b, ρ₄ are B8_constants.md 4. Equal to
 `atoms_M` term by term.
 
 `b8m3_ref.py` shares no code with `b8m_formal`, `b8m_atoms`, `b8_formal` or `b8_gain`: exact Gaussian rationals; the
@@ -1815,8 +1812,7 @@ matter, by 8 orders. Trusted code: `atoms_M`, `b8m_bounds.py`, `b8_alg.py`, `b8m
 `series_arb.py`, `la.py`, python-flint. Lemmas F, W, R, K, B8.a, B8.b (B8_constants.md, every odd M, §10) and Lemma D
 for n^γ (B8_arc_review F8). **A1** the structural zeros are identities in the parameters (Lemma F; 10⁻⁶⁶ at the centre,
 exact at three points). **A2** η is lemma S(3)'s (N = 53, k = 20, ρ_S = 2.63×10³⁵, weights ≥ 1.5,
-`lemma6_sector_M3_rp0.1_1e-6.json`), taken as (ρ_S/w)|z|²⁰ on D, with a factor 10⁶ for the change to (P, Φ, C, ϑ) that
-was not redone; η < 4×10⁻³¹ in every row. **A3** d₀ is a parameter: Lemma LC(3) does not exist.
+`lemma6_sector_M3_rp0.1_1e-6.json`), taken as (ρ_S/w)|z|²⁰ on D. The change to (P, Φ, C, ϑ) is a product by constants (Φ = V + [(C − 1)Q], Q = V + (1 + s)P), with no derivative of η; the code allows it a factor 10⁶, and any factor below 10¹⁵⁰ keeps the proof at ln n = 65.4. η < 4×10⁻³¹ in every row. **A3** d₀ is a parameter: Lemma LC(3) does not exist. The series gives |c₅(0)|₁ = 7.46×10⁵, 82 times below 6.1×10⁷, and the closure holds up to d₀ = 10⁹ (*numerical evidence*). **A4** δ_ref = (1, 200, 10, 20) is B5(1)'s; (H8)(ii) in B5(3)'s wording is not written.
 
 ### 15.5 Results
 
@@ -1848,7 +1844,7 @@ three and radii / 10³. Box 10⁻¹ at ln n = 15: no closure. `monotone --mutate
 14.6. `b8m3_h8.py --mutate=dref_low` (δ_ref = 100): not proved. `selftest` reproduces b8m_h8's M = 1 series part (Φ
 76.568) to 10⁻⁵; with A × 1.001, 3.6×10⁻³ off. Forecast scored in the report. Lacking: Lemma LC(3) (which d₀), Lemma
 J(3), B5(2) at M = 3, B5(3)'s box and a lemma S rerun for A2, the full-mode closure (ln n ≥ 180); K = 4 only. Reported,
-not fixed (details in the report): `b8m_scan.py`'s warm start from a non-closing L, §14.2's remark on absf,
+not fixed (details in the report): `b8m_scan.py`'s warm start from a non-closing L,
 `b8m_formal.py --check`'s F_{±3} = 0.
 
 ## Progress
