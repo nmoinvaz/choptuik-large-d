@@ -5,7 +5,8 @@
         M = 1, 3, 5 from certify_M.HIER (double precision), M = 7 from proof/data/M7_zero_mp.json, M = 9 from --m9 (a
         proof/m7_wind.py tune record: its last p plus the full Newton step there).
         F_M = (C_M - i B_M) / 2, F_1 = A / (2i); ratio_F = |F_M / F_(M-2)| at the M zero; dA, dw: the
-        shift from M - 2.
+        shift from M - 2; kappa = d_M / d_(M-2) in A and w, g = |kappa_w| / ratio_F; limit = the value at M plus
+        d_M kappa / (1 - kappa), the geometric estimator of proof/trunc_seq_M7.py.
     python3 zeros_by_M.py r1 --rec=R.json
         r1 of a proof/m7_wind.py tune record (its tuned manifold) or a m7_zero_mp.py run record (its last iteration),
         de-mixed and normalised as hier.demixed_multi does, at the record's path radius. A tune holds the raw inner
@@ -83,14 +84,23 @@ def table(m9):
         else:
             z = d["zero"] if "zero" in d else d["history"][-1]["p_out"]
         rows.append((M, z, f"multiprecision, rho {d['path'][2]}"))
-    out, prev = [], None
+    out, prev, d_prev = [], None, None
     for M, z, src in rows:
         x = [float(v) for v in z]
         F = abs(harmonic(x, M))
         r = {"M": M, "A": repr(x[0]), "w_over_winf": repr(x[1]), "dA": "", "dw": "", "abs_F_M": f"{F:.6e}",
-             "ratio_F": "" if M == 1 else f"{F / abs(harmonic(x, M - 2)):.6f}", "source": src}
+             "ratio_F": "" if M == 1 else f"{F / abs(harmonic(x, M - 2)):.6f}",
+             "kappa_A": "", "kappa_w": "", "g": "", "limit_A": "", "limit_w": "", "source": src}
         if prev:
-            r["dA"], r["dw"] = f"{x[0] - prev[0][0]:.6e}", f"{x[1] - prev[0][1]:.6e}"
+            d = [x[0] - prev[0][0], x[1] - prev[0][1]]
+            r["dA"], r["dw"] = f"{d[0]:.6e}", f"{d[1]:.6e}"
+            if d_prev:
+                kA, kw = d[0] / d_prev[0], d[1] / d_prev[1]
+                r["kappa_A"], r["kappa_w"] = f"{kA:.6f}", f"{kw:.6f}"
+                r["g"] = f"{abs(kw) / (F / abs(harmonic(x, M - 2))):.4f}"
+                r["limit_A"] = f"{x[0] + d[0] * kA / (1 - kA):.8f}"
+                r["limit_w"] = f"{x[1] + d[1] * kw / (1 - kw):.8f}"
+            d_prev = d
         out.append(r)
         prev = (x, F)
     return out
