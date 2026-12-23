@@ -377,6 +377,11 @@ EXEMPT[("route3_lemmaz_check.py", None)] = ("powers of mpf numbers by integers, 
 EXEMPT[("route3_lemmaz_rev.py", None)] = ("a review script (independent second implementation, #361): arb powers of exact positive balls, series exp and inverse, exp, log and "
     "lgamma of positive balls for a sum of values; float64 np.convolve and np.abs for a gated ratio in --weights; midpoint values, not a certificate, and no ENTRY or step 5 "
     "command runs it")
+# route3_cut_group.py (#361): the proof of the cut-tail group bound. Logs, exps, lgammas and exact positive balls to integer or half-integer powers in arb (the enclosures
+# are used as bounds with margins of 40 nats and more; the exponent inequality is a branch and bound whose boxes avoid the log singularities); float64 np/math logs of the
+# direct group sums and a random Stirling test, gated with margins of many orders; nothing it prints is a fit, and no ENTRY or step 5 command runs it
+EXEMPT[("route3_cut_group.py", None)] = ("a proof script (#361): arb log, exp and lgamma of positive balls and powers of exact positive balls, used as bounds with margins of tens of nats; "
+    "float64 logs of the direct group sums, checked with a tolerance of 1e-9 against the proof's own bound; not a certificate, and no ENTRY or step 5 command runs it")
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
 # the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits
