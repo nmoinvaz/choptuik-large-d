@@ -1531,6 +1531,56 @@ and the same count of the covering (613, 601, 12, 0). CAPD itself was not review
 Double precision is not enough at M = 7. Row 21 then overlaps at all 14 discs and agrees at one, with radii up to 2166
 times the stored ones, and the center of the box path ends at ξ₁ = 0.15 with radius 0.54.
 
+*Lemma 6a(7)'s backward flow.* `jump.py` runs lemma 6a's flow from ξ₁ = 0.15 down to ξ_a = 0.0625 along the real axis
+with `capd_flow` in C¹ mode (128 bits, order 24, tolerance 10⁻²⁰), from the hull of B₁ and σ(B₁) at ξ₁ (σ: μ → −μ with
+complex conjugation) written in `capd_flow`'s variables. It then forms ρ_6a from CAPD's B with its own code (exact
+rationals, its own inverse enclosure of G_slow by Krawczyk's and Rump's argument).
+
+The flow needs one real direction per complex column: for a real path and a fixed real ω the field is holomorphic in y
+(the labels μ and −μ are separate components, and the equations hold no conjugate), so ∂Φ/∂Re y_j = B_j and ∂Φ/∂Im y_j =
+iB_j. That is 17 columns at M = 7 (8 of V, 9 of c) instead of 34. At M = 3, both directions of every column satisfy this
+relation in 234 of 234 entries (`jump.py holo`). The start set is the linear image of the stored hull, with the Jacobian
+of the change of variables kept as a parallelepiped and the only nonlinear part, −iμ δω δD/ξ, added as a remainder of
+5.2×10⁻²⁸ (2.5×10⁻¹³ of the hull's radius 2.03×10⁻¹⁵), so it is wider than the image by that remainder alone. 400 of 400
+points of the stored hull lie in it (`jump.py inside`).
+
+| flow | components | overlap | disjoint | verdict | largest radius, CAPD / stored | worst ratio of radii |
+|---|---|---|---|---|---|---|
+| M = 5, ξ 0.3 → 0.067, #426's box (known case) | X 38, B 494 | 532 | 0 | X agree, B only overlap | 4.36×10⁻⁶ / 5.26×10⁻⁶ | 2.27 |
+| M = 7, ξ 0.15 → 0.0625 | X 50, B 850 | 900 | 0 | agree | 1.23×10⁻¹⁰ / 9.29×10⁻¹¹ | 1.85 |
+
+B is compared as the 25 × 17 block of the u-columns; the stored B has no D-columns. The M = 7 run took 80 steps and 9257
+s on one process (raw `I360-dh370/capd6a/`).
+
+| ρ_6a at M = 7 | value | what it is |
+|---|---|---|
+| from CAPD's B (`jump.py rho`) | 0.1480462065044 | upper bound, exact rationals |
+| stored (`lemma6_jump_M.py`) | 0.1480462067328 | upper bound of an arb ball |
+| relative difference | −1.5×10⁻⁹ | the two B's radii and the two inverse enclosures differ |
+
+Both are upper bounds from different enclosures, so "the balls overlap" has no meaning here (the stored ball has radius
+10⁻⁹⁷ around its own bound). The test is ρ_6a < 1 and a relative difference below 10⁻⁶. Fed the stored B, the same code
+gives 0.148046206732722, which is 2.4×10⁻¹³ below the stored bound. |G_slow⁻¹| is at most 1.0662 and |H| at most 10.329.
+The two proofs share Λ = 0.5001199614, the weights (lemma S and the flat estimate of `lemma6_jump_M.py`, run once by
+`jump.py weights` in python-flint), the constant ω∞, and the stored hull. The flow, the change of variables, the blocks
+G_slow and G_fast, the inverse and ρ_6a's arithmetic are independent. So ρ_6a < 1 here is **certified** from CAPD's B,
+trusting CAPD, `capd_flow.cpp`, `jump.py` and the shared Λ and weights; not reviewed.
+
+Controls that must fail, and did (exit 0 means the control was caught, 3 means it was not): `capd_flow --mutate=sign`
+and `--mutate=eps:2.000001` on the leg 0.15 → 0.14 (898 of 918 components disjoint, exit 0 each); the stored B's S rows
+scaled by 5, as the stored `Bscale` control does (ρ_6a = 5.436 ≥ 1, exit 0); σ without the reflection μ → −μ (B's radius
+is 283 at ξ = 0.14 and 2.7×10⁷ at step 52, and the inverse enclosure of G_slow is refused with ‖I − R G_slow‖ ≤ 41, exit
+2); the M = 5 start with the sign flipped (`known --mutate=sign`, 762 of 1482 disjoint, exit 0); the holomorphy relation
+with a flipped sign (0 of 234, exit 0); the planted inverse without its remainder E (`invtest --mutate=dropE`, exit 0).
+
+If only J_{D,1} = 0 is assumed, six more columns join u and G_slow is 17 × 23, so β is not determined.
+`--mutate=partial` prints that count and runs nothing, so it is no control.
+
+One column of B scaled by 5 cannot give ρ_6a ≥ 1: scaling a whole column of B (slow and fast rows) multiplies G_fast and
+G_slow by the same diagonal matrix on the right, which cancels in H = G_fast G_slow⁻¹. Scaling only the fast rows of one
+column gives 0.14810 (`colscale:3`, exit 3), and scaling all V rows by 5 gives 0.740, both below 1, so neither is
+caught. The stored `Bscale` control scales the S rows, which is the one above.
+
 Reproduce, from `solver/proof/capd_flow/` with the raw-data repository cloned beside this one. This judges row 21's
 stored output again, then the box path's Krawczyk test, and both exit 0; `build.sh` builds the integrator, and
 `run_full.py` runs the covering and the box path:
@@ -1542,9 +1592,19 @@ L=$R/I360-dh370/capd7/out_box/logs
 python3 box_test.py zero $L/box_point.log $L/box_c1.log arc8 $R/I360-mac-capd/kit/box_1e-28/chart.json
 ```
 
+Lemma 6a(7)'s flow, judged again from the run's log (both exit 0; the second prints ρ_6a = 0.148046206504445; `jump.py
+start`, `path` and `weights` make the inputs, and `run_full.sh` in the raw folder runs `capd_flow`):
+
+```
+A=$R/I360-win2/m7_cert015/lemma6a; D=$R/I360-dh370/capd6a
+python3 jump.py compare 7 $D/full/run.log x0.0625 $A/lemma6a_M7_cert015_B.json
+python3 jump.py rho 7 $D/full/run.log x0.0625 $A/lemma6a_M7_cert015_B.json $A/lemma6a_M7_cert015.json $D/weights_M7.json
+```
+
 **Open items.**
-- The box runs have run on one machine only. At M = 7 CAPD has repeated the covering's flows and, over the smaller box
-  X′, the box path. Lemma 6a(7)'s flow has no second integrator.
+- The box runs have run on one machine only. At M = 7 CAPD has repeated the covering's flows, over the smaller box
+  X′ the box path, and lemma 6a(7)'s flow. The last shares Λ, the weights and the hull with the stored proof.
+- `jump.py`, which judges lemma 6a(7)'s flow, has had no independent review.
 - Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
 ## 7. What waits for the point certificate
