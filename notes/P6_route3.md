@@ -2988,9 +2988,10 @@ u_{l+1}/u_l = μ·ω²/(4(l + 1)) (10.16 has μ = 0.54, q = 1/50).
 
 - **Lemma U** (*proved* by hand down to finite conditions, which are *certified* in arb; *conditional* on the model of
   10.10.4, 10.10.2's sups and L1 to L5 of 10.17.2). For every odd ν: X_ν ≤ x_h K^ν/ν², vs_ν ≤ v_h K^ν/ν, ε_ν ≤ e_h
-  K^ν/ν, with K = 4.2 and (x_h, v_h, e_h) = (0.27017, 0.1593, 1.486); also K = 4.5, 5, 6. K ≤ 4.15 does not close with
-  the closed constants (a direct float sum to ν = 400 closes at 4.0, not at 3.8). So sup_l |u_ν(l)| ≤ 0.27·4.2^ν/ν²: the
-  rate is 4.2, against 2.953 computed and 39 of 10.17.3.
+  K^ν/ν, with K = 4.2 and (x_h, v_h, e_h) = (0.27018, 0.1594, 1.486); also K = 4.5, 5, 6. K ≤ 4.15 does not close with
+  the closed constants (a direct float sum to ν = 400 closes at 4.0, not at 3.8). An independent review with a second
+  program (../proof/lemmaU_review.md, `lemmau_second.py`) finds no failing step. So sup_l |u_ν(l)| ≤ 0.27018·4.2^ν/ν²:
+  the rate is 4.2, against 2.953 computed and 39 of 10.17.3.
 - **First step that fails: the level, not on the list of 10.17.3.** H1 here is |x_{ν,L0}| ≤ T_ν(L0), so only an upper
   bound is needed and the lower bound on X_ν(0) is not. Over L0, T_ν(L0)/t_{L0} peaks at L0 ≈ ω√μ ν/2 at
   (q^{1/2}e^{ω√μ})^ν. For 10.16's template that is 2.35^ν, below the computed 2.953^ν: the level is under Lemma U by
@@ -3029,17 +3030,17 @@ table (arb). Step for odd ν ≥ ν₀ = 151, using only orders ≤ ν − 2:
    + mω ≤ 2√2√((j + ½)² + (νω/2)²). Hence sup_j |r_j|·(coefficient of γ_kX_m, γ_kvs_m/ν, G_kX_m, G_kvs_m/ν) ≤ κ =
    0.5068, 0.0934, 0.5072, 0.0948 (actual 0.30, 0.078, 0.27, 0.071). The factors ν and m of vs, U, V′ are
    paid by 1/|a^ν_j|: no power of ν multiplies X_m, and vs enters as vs_m/ν.
-5. **Ψ and closing.** n_i(ν) (coefficient of j^i in N) is a quadratic in ν (fitted on ν = 1, 2, 3, checked at 5, 9, 41)
-   with no ν² in n₂: Ψ_ν ≤ 18.10ν. The bounds of X_ν, vs_ν, ε_ν from 1 to 4 are F(x_h, v_h, e_h)·(K^νν⁻², K^νν⁻¹,
-   K^νν⁻¹), F nondecreasing; the least fixed point above the base satisfies F ≤ itself, which is the step. Table
-   (`--uniform 151 600 …`, exit 0 / 1):
+5. **Ψ and closing.** n_i(ν) (coefficient of j^i in N) has degree at most 2 in ν (checked symbolically,
+   `lemmau_second.py --psi_identity`), so ν = 1, 2, 3 fix it, with no ν² in n₂: Ψ_ν ≤ 18.10ν. The bounds of X_ν, vs_ν,
+   ε_ν from 1 to 4 are F(x_h, v_h, e_h)·(K^νν⁻², K^νν⁻¹, K^νν⁻¹), F nondecreasing; the least fixed point above the base
+   satisfies F ≤ itself, which is the step. Table (`--uniform 151 600 …`, exit 0 / 1):
 
 | K | closes | x_h | v_h | e_h |
 |---|---|---|---|---|
 | 6 | yes | 0.1667 | 0.03365 | 0.5096 |
 | 5 | yes | 0.2 | 0.05975 | 0.8807 |
-| 4.5 | yes | 0.2222 | 0.08375 | 1.208 |
-| 4.2 | yes | 0.27017 | 0.1593 | 1.486 |
+| 4.5 | yes | 0.2223 | 0.08375 | 1.208 |
+| 4.2 | yes | 0.27018 | 0.1594 | 1.486 |
 | 4.15, 4, 3.5, 2.9 | no | | | |
 
 Gates (worst actual/bound, K = 4.2): X 1.000 (the base maximum), vs 0.525, ε 1.000, γ 0.777, G 0.685, Gb 0.768, Ψ 0.993,

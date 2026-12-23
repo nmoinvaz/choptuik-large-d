@@ -512,7 +512,7 @@ def template(P, m, N, scale=1, mutw=False):
 
 def cut_template(P, m, N, theta, Cd, t):
     """the template with the cut of 10.19: T_m(l) for l < L0(m) = ceil(1.81 m), U_m t_l beyond; U_m = sup_{l >= L0(m)} of Crude's pointwise bound (m <= 351) or Lemma U (10.18),
-    x_h 4.2^m / m^2 with x_h = 0.27017"""
+    x_h 4.2^m / m^2 with x_h = 0.27018"""
     base = template(P, m, N, theta)
     L0m = math.ceil(arb("1.81") * m).unique_fmpz() if False else int(math.ceil(1.81 * m))
     if m <= 351:
@@ -522,7 +522,7 @@ def cut_template(P, m, N, theta, Cd, t):
             U = max(U, c["Xl"][l])
         U = U.upper()
     else:
-        U = arb("0.27017") * arb("4.2") ** m / (m * m)
+        U = arb("0.27018") * arb("4.2") ** m / (m * m)
     return [base[l] if l < L0m else theta * U * t[l] for l in range(N)]
 
 
@@ -1039,7 +1039,7 @@ def cut_groups(tabpath, crude_path, nu=1437, step=20, nmaxl=None):
             for l in range(L0m, c["j0"]):
                 U = max(U, c["Xl"][l])
             return float(U.upper().log().mid())
-        return math.log(0.27017) + m * math.log(4.2) - 2 * math.log(m)
+        return math.log(0.27018) + m * math.log(4.2) - 2 * math.log(m)
 
     def logamp(m):
         return float((P.C * P.q.sqrt() ** m * (arb(99) / m) ** 2 * P.ut).log().mid())

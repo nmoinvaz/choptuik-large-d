@@ -77,7 +77,7 @@ and V(x₁) − T(y) has a closed form below −18y.
 ## 4. What G rests on (Part 4)
 
 Yes: G holds for every odd m ≥ 353 from one ball value and a closed step; no check up to 6001 is needed. Let Ū_m =
-x_hK^m/m² (K = 4.2, x_h = 0.27017, Lemma U); any smaller U_m gives a smaller left side, since U_mt_{L0} is linear in
+x_hK^m/m² (K = 4.2, x_h = 0.27018, Lemma U); any smaller U_m gives a smaller left side, since U_mt_{L0} is linear in
 U_m. Let f(m) = T_m(L0(m))/(t_{L0(m)}Ū_m), a = L0(ν), b = L0(ν+2) ∈ {a+3, a+4}.
 1. f(ν+2)/f(ν) = [T_{ν+2}(b)/T_ν(a)]·(t_a/t_b)·(Ū_ν/Ū_{ν+2}), with T_{ν+2}(b)/T_ν(a) = q
    κ₀^{b−a}(ν+2)^{2b}ν^{−2a}(ν/(ν+2))²·a!/b!, t_b/t_a = Π_{k=a}^{b−1}r_k and Ū_ν/Ū_{ν+2} = (ν+2)²/(ν²K²). The factors

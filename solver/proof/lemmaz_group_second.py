@@ -301,7 +301,7 @@ def U_level(crude, m):
         for l in range(L, c["j0"]):
             U = max(U, c["Xl"][l])
         return U.upper()
-    return arb("0.27017") * arb("4.2") ** m / arb(m) ** 2
+    return arb("0.27018") * arb("4.2") ** m / arb(m) ** 2
 
 
 def log10f(m, x99, lt, UL):

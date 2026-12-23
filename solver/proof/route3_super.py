@@ -1693,7 +1693,7 @@ def template_big(L0, mu_s, N0, N1, Qs="1/50", P=2, infl=1.02, lcut=25, step=100)
     """10.18 Part B, the direct run of 10.15.2 with a late level at L0 > 25: the exact table of the orders <= N0 is the majorant at that L0, the template shape is u_l of --template for
     l < lcut and u_(l+1) = mu (w^2 / (4 (l + 1))) u_l beyond, the template of each odd nu in (N0, N1] is built from them, and X_nu(l) of the majorant built from the exact table and the templates
     below nu with the level template(L0) is compared with template(l) for every l < L0 (a finite range, as --template).  Prints the worst ratio and where it is; also the level
-    template(L0) / t_L0 per nu against the bound x_h K^nu / nu^2 of --uniform at K = 4.2 (xh = 0.27017)."""
+    template(L0) / t_L0 per nu against the bound x_h K^nu / nu^2 of --uniform at K = 4.2 (xh = 0.27018)."""
     t0 = time.time()
     mu = parse_q(mu_s)
     Q = parse_q(Qs)
@@ -1723,7 +1723,7 @@ def template_big(L0, mu_s, N0, N1, Qs="1/50", P=2, infl=1.02, lcut=25, step=100)
         good = rw <= 1.0
         ok &= good
         lvl = float((T[L0] / M.t[L0]).upper().log().mid().str(8, radius=False)) / math.log(10)
-        mar = lvl - (math.log10(0.27017) + nu * math.log10(4.2) - 2 * math.log10(nu))        # level against the bound of --uniform at K = 4.2
+        mar = lvl - (math.log10(0.27018) + nu * math.log10(4.2) - 2 * math.log10(nu))        # level against the bound of --uniform at K = 4.2
         if nu in (N0 + 2, N0 + 22) or nu % step == 1 or nu == N1 or not good:
             print(f"  nu = {nu}: worst X_nu(l)/T(l) = {rw:.5g} at l = {lw}; log10 [template(L0)/t_L0] = {lvl:.2f}, minus log10 of the K = 4.2 bound {mar:.2f}"
                   f"{'' if good else '   FAILS'}   [{time.time() - t0:.0f} s]", flush=True)
@@ -2389,7 +2389,7 @@ def exact_fast(N0, Lmax, crude_path, out):
     return True
 
 
-XH, KU = arb("0.27017"), arb("4.2")                                       # Lemma U (10.18.1): sup_l |u_nu(l)| <= XH KU^nu / nu^2
+XH, KU = arb("0.27018"), arb("4.2")                                       # Lemma U (10.18.1): sup_l |u_nu(l)| <= XH KU^nu / nu^2
 
 
 def u_bound(nu):
