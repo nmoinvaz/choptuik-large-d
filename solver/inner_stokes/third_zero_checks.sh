@@ -3,7 +3,8 @@
 #   git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../../../choptuik-large-d-raw
 #   bash third_zero_checks.sh ../../../choptuik-large-d-raw/I1326-sprite/full
 # Exit 0 only if the plant is counted, the mutated plant is not, the grid with a third of its points dropped reports
-# unresolved cells, one stored point is reproduced (and a shifted one is not), and a grid whose point records can't be read has no valued point (--mutate=blind must break that:
+# unresolved cells, a partly valued cell asks for its missing midpoints, one stored point is reproduced (and a shifted
+# one is not), and a grid whose point records can't be read has no valued point (--mutate=blind must break that:
 # `bash third_zero_checks.sh DIR --mutate=blind` exits 1).
 # data/third_zero_points.csv and data/third_zero_cells.csv are written by
 #   python3 third_zero.py cells --grid=D/c_grid.jsonl --grid=D/r_grid.jsonl --A=3.9,0.1,17 --w=0.95,0.05,12 \
@@ -29,6 +30,33 @@ R=$(unread $MUT)
 echo "unreadable records: $R"
 case $R in *" 0 valued,"*) ;; *) echo "unreadable records were valued"; exit 1 ;; esac
 case $(unread --mutate=blind) in *" 0 valued,"*) echo "the blind mutation did not fail"; exit 1 ;; esac
+# a REFINE cell with one of its five midpoints valued must ask for the other four, and its CSV reasons must read whole
+# (--mutate=noneed and --mutate=noquote must break that)
+partial() {
+  $P - "$T" <<'PY'
+import json, sys
+T = sys.argv[1]
+json.dump({"p_tuned": [0, 0, 0], "p_start": [0, 0, 0]}, open(T + "/rec.json", "w"))
+with open(T + "/part.jsonl", "w") as fh:
+    for A, w, r1 in ((1, 1, [1, 0]), (2, 1, [0, 1]), (2, 2, [1, 0]), (1, 2, [1, 0]), (1.5, 1.5, [1, 0])):
+        print(json.dumps({"A": A, "w": w, "status": "converged", "file": T + "/rec.json", "r1": r1,
+                          "evals": 1, "sec": 0}), file=fh)
+PY
+  $P third_zero.py cells --grid="$T/part.jsonl" --A=1,1,2 --w=1,1,2 --need="$T/need.txt" --cells="$T/part.csv" "$@" \
+      >/dev/null || return 2
+  $P - "$T/need.txt" "$T/part.csv" <<'PY'
+import csv, sys
+n = len(open(sys.argv[1]).read().split())
+rows = list(csv.DictReader(open(sys.argv[2])))
+whole = all(None not in r and r["reason"].count(": missing") == 2 for r in rows)
+print(f"partly valued cell: {n} midpoints asked for (4), reasons {'whole' if whole else 'split'}")
+sys.exit(0 if n == 4 and len(rows) == 4 and whole else 1)
+PY
+}
+partial || { echo "a partly valued cell is not completed"; exit 1; }
+for M in noneed noquote; do
+  partial --mutate=$M; [ $? = 1 ] || { echo "the mutation $M did not fail"; exit 1; }
+done
 # the stored point (4.3, 1.1), retuned here from its neighbour's record (25 s); a shift of 1e-5 in A must fail
 known() {
   $P third_zero.py tune --M=3 --h_lin=1e30 --prec=128 --num_tol=1e-22 --num_n=20 --A="$1" --w=1.10 \

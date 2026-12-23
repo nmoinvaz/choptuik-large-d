@@ -15,7 +15,7 @@ raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of t
         row-major Jacobian of another M), then Broyden
     python3 third_zero.py cells --grid=D/T_grid.jsonl [--grid=...] --A=a0,dA,n --w=w0,dw,n --csv=points.csv
                             --cells=cells.csv [--need=list.txt] [--depth=3] [--clear=60] [--zero_max=170]
-                            [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds] [--expect=n] [--mutate=noplant]
+                            [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds] [--expect=n] [--mutate=noplant|blind|noneed|noquote]
     python3 third_zero.py points --grid=D/T_grid.jsonl [--grid=...] --list=list.txt --out=D/T_grid.jsonl --dir=D/pts
                             [--procs=4] [--procs_file=F] [--ordered] [tune options]
         (--procs_file, if it exists, holds a number that replaces --procs while the run goes on)
@@ -33,10 +33,14 @@ raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of t
         the cell holding it, and nowhere else (--expect=n: exit 1 unless n ZERO cells result). --mutate=noplant
         leaves the plant out of the planted run's check: must FAIL. A point whose record can't be read is not valued
         (a record path from another machine is looked up beside the grid); --mutate=blind values it anyway, as if its
-        harmonics had not moved. --drop=thirds removes every third point (by
-        index): the count must report INCOMPLETE cells (exit 1 if none). Exit 0 otherwise; the summary is printed.
+        harmonics had not moved. --drop=thirds
+        removes every third point (by index): the count must report INCOMPLETE cells (exit 1 if none). A REFINE cell
+        asks in --need for each midpoint without a value; --mutate=noneed asks only when all five are without one.
+        --cells quotes its reasons; --mutate=noquote writes them raw. Both mutations are for third_zero_checks.sh. Exit 0
+        otherwise; the summary is printed.
 """
 import cmath
+import csv
 import math
 import os
 import sys
@@ -143,6 +147,8 @@ def cells(argv):
                 need.update(k for k in mids if k not in val)
                 leaves.append((x0, x1, y0, y1, lev, wd, round(s, 1), "REFINE", "no midpoint valued"))
                 return
+            if o.get("mutate") != "noneed":
+                need.update(k for k in mids if k not in val)
             for (p0, p1) in ((x0, xm), (xm, x1)):
                 for (q0, q1) in ((y0, ym), (ym, y1)):
                     walk(p0, p1, q0, q1, lev + 1)
@@ -165,9 +171,14 @@ def cells(argv):
                          f"{why.get(k, '')}\n")
     if "cells" in o:
         with open(o["cells"], "w") as fh:
-            fh.write("A0,A1,w0,w1,level,winding,max_step_deg,class,reason\n")
+            out = csv.writer(fh, lineterminator="\n")
+            out.writerow("A0,A1,w0,w1,level,winding,max_step_deg,class,reason".split(","))
             for r in leaves:
-                fh.write(",".join(str(round(x, 9) if isinstance(x, float) else x) for x in r) + "\n")
+                row = [round(x, 9) if isinstance(x, float) else x for x in r]
+                if o.get("mutate") == "noquote":
+                    fh.write(",".join(map(str, row)) + "\n")
+                else:
+                    out.writerow(row)
     if "need" in o:
         with open(o["need"], "w") as fh:
             for k in sorted(need):
