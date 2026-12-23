@@ -5,6 +5,9 @@ the argument-principle count of det M(lambda) around the expected zeros 0, lam_g
     python3 second_low.py convert STATE_S.npz OUT.npz [--kc=N] [--ks=N]
         a form-S state (octo-double, hp/form_s.py) as form A's vector in double-double (form_s.form_a_dd), saved in
         hp/modecount_common.py's layout (nodes and kt of the state; kc and ks as given, else the state's)
+    python3 second_low.py refit STATE_A.npz OUT.npz [--u=0.075] [--kf=13]
+        nodes added toward the horizon until its u-series converges at the last node (the Moebius horizon of form S
+        converges where the plain u-series of the layout of form A does not)
     python3 second_low.py rates STATE.npz [--lo=0.2 --hi=6.6 --n=12] [--lams=a,b,c] [--kf=13|none] [--threads=1]
         sign and ln|det M| at real lambda (hpkernel's mode_det), and the root in every interval where the sign changes
         (hp/gamma_dd.py find_lam in the bracket). lam_g = 1 + <c1> is printed beside them
@@ -53,6 +56,32 @@ def cmd_convert(argv):
              source=f"second_low.py convert {os.path.basename(path)}")
     save(out, np.ascontiguousarray(zh), np.ascontiguousarray(zl), m)
     print(f"D {meta['D_str']}: Delta {float(zh[-1]) + float(zl[-1]):.15f}, kc {m['kc']}, ks {m['ks']}; saved {out}")
+
+
+def cmd_refit(argv):
+    """a form-A state with one node added at horizon distance u = --u (0.075), its state from the horizon series, which
+    must converge there (add_node halves the last node's distance and would place a node outside the radius)"""
+    from hpkernel.driver import load, save
+    from modecount_common import _series_at, build_solver, series_tail
+    (path, out), o = parse(argv)
+    zh, zl, meta = load(path)
+    kf = None if o.get("kf") == "none" else int(o.get("kf", 13))
+    M, nodes = meta["M"], list(meta["nodes"])
+    K, u = len(nodes), float(o.get("u", 0.075))
+    s = build_solver(meta, zh, zl, M, kf, 1)
+    t = series_tail(s, zh, zl, meta, 1)
+    print(f"  nodes {nodes}: horizon series tail {t['tail']:.1e}, ratio {t['ratio']:.3f} at u = {t['x']:g}")
+    z = np.asarray(zh) + np.asarray(zl)
+    v = _series_at(s, z, np.zeros_like(z), 1, u)
+    k0 = 2 * M + 4 * M * K
+    zn = np.concatenate([z[:k0], v, z[k0:]])
+    meta = dict(meta, nodes=nodes + [1.0 - u], nodes_added=[1.0 - u], source=meta.get("source", "") + " + refit")
+    zh, zl = np.ascontiguousarray(zn), np.zeros_like(zn)
+    s = build_solver(meta, zh, zl, M, kf, 1)
+    t = series_tail(s, zh, zl, meta, 1)
+    print(f"  nodes {meta['nodes']}: horizon series tail {t['tail']:.1e}, ratio {t['ratio']:.3f} at u = {t['x']:g}")
+    save(out, zh, zl, meta)
+    print(f"saved {out}")
 
 
 def kf_of(o, D):
@@ -133,7 +162,7 @@ def cmd_csv(argv):
 
 
 def main():
-    cmds = dict(convert=cmd_convert, rates=cmd_rates, count=cmd_count, csv=cmd_csv)
+    cmds = dict(convert=cmd_convert, refit=cmd_refit, rates=cmd_rates, count=cmd_count, csv=cmd_csv)
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         raise SystemExit(__doc__)
     cmds[sys.argv[1]](sys.argv[2:])
