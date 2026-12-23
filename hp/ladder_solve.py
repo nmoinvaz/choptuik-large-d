@@ -38,7 +38,7 @@ C = np.ascontiguousarray
 
 class System:
     """form S at one D with p1's harmonics above kf held, for states in several parts"""
-    fine = False
+    fine, tie = False, None
 
     def __init__(self, meta, D_str, kf, threads, ks):
         self.D_str, self.D, self.M = D_str, mp.mpf(D_str), int(meta["M"])
@@ -56,6 +56,53 @@ class System:
         self.segs = [list(map(float, g)) for g in segs]
         self.s = make_solver_s(self.D, self.M, self.nodes, segs=self.segs, mob=self.mob, **self.kw)
 
+    def tie_tail(self, ratios):
+        """hold p1's harmonics above kf by their ratios {harmonic: complex} to the one below, in place of their values: the field T p1 of
+        those harmonics, T a matrix in four parts, goes off the horizon block's p rows. A double T would leak 1e-16 into the free rows"""
+        k, M = self.kw["kfreeze"], self.M
+        with mp.workdps(80):
+            th = [mp.pi * j / M for j in range(M)]
+            a, xc, xs = mp.mpc(1), [mp.mpf(0)] * M, [mp.mpf(0)] * M
+            for n in sorted(ratios):
+                a *= mp.mpc(ratios[n])
+                for i in range(M):
+                    co, si = mp.cos(n * th[i]), mp.sin(n * th[i])
+                    xc[i] += a.real * co + a.imag * si
+                    xs[i] += a.real * si - a.imag * co
+            T = [[2 * (xc[i] * mp.cos(k * th[j]) + xs[i] * mp.sin(k * th[j])) / M for j in range(M)] for i in range(M)]
+            self.tie = []
+            for _ in range(4):
+                self.tie.append(np.array([[float(v) for v in row] for row in T]))
+                T = [[v - mp.mpf(float(v)) for v in row] for row in T]
+        self.j_key = None
+
+    def F(self, z):
+        """the residual in quad-double, for z in four parts"""
+        from multidouble import qd_axpy
+        f = [C(np.asarray(q)) for q in self.s.residual_s(z, 0)]
+        if self.tie is None:
+            return f
+        r0, M, t = 3 * self.M * self.K, self.M, [np.zeros(self.M) for _ in range(4)]
+        for q in z:
+            for j in range(M):
+                t = qd_axpy(-float(q[j]), *[C(p[:, j]) for p in self.tie], *[C(np.asarray(p)) for p in t])
+        off = [np.zeros(self.L) for _ in range(4)]
+        for p, v in zip(off, t):
+            p[r0:r0 + M] = np.asarray(v)
+        return [C(np.asarray(q)) for q in qd_axpy(1.0, *off, *f)]
+
+    def untie(self, j):
+        """the Jacobian j, in two or four parts, minus T in the horizon block's p rows"""
+        from multidouble import dd_add, qd_sub
+        j = [np.array(q) for q in j]
+        if self.tie is not None:
+            b = np.s_[3 * self.M * self.K:3 * self.M * self.K + self.M, :self.M]
+            t, own = [C(q.ravel()) for q in self.tie[:len(j)]], [C(q[b].ravel()) for q in j]
+            new = dd_add(*own, *[-q for q in t]) if len(j) == 2 else qd_sub(*own, *t)
+            for q, v in zip(j, new):
+                q[b] = np.asarray(v).reshape(self.M, self.M)
+        return j
+
     def J(self, z):
         """the Jacobian in double-double. Past M 32, or at any M with self.fine, the columns of the horizon's second block come from
         quad-double: at M 48 double-double loses 20 digits there and Newton diverges. The last one is kept, for repeated calls"""
@@ -71,7 +118,7 @@ class System:
             cols = np.arange(self.L - 1 - self.M, self.L - 1)
             q = self.s.jacobian_sub_s([C(np.asarray(p)) for p in z[:4]], np.arange(self.L), cols)
             j[0][:, cols], j[1][:, cols] = np.asarray(q[0]), np.asarray(q[1])
-        return j[0], j[1]
+        return tuple(self.untie(j))
 
     def amp(self, z):
         """harmonics of p1 times sqrt(D - 2): complex, k = 1, 3, ..., 15"""
@@ -99,8 +146,7 @@ def newton(c, z, held=None, tol=1e-36, it_max=120, say="", cap=0.2):
             off[q][3 * M * K:3 * M * K + M] = held[q]
     z = [C(np.array(q)) for q in z]
     for it in range(it_max + 1):
-        f = c.s.residual_s(z, 0)
-        f = qd_axpy(-1.0, *off, *[C(np.asarray(q)) for q in f])
+        f = qd_axpy(-1.0, *off, *c.F(z))
         nF = float(np.abs(np.asarray(f[0])).max())
         if not np.isfinite(nF) or nF <= tol or it == it_max:
             break

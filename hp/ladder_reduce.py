@@ -11,16 +11,18 @@ At large D form S's Jacobian has singular values down to 1e-28, two for each fre
 onto a surface of near-solutions and then moves along it by steps of noise. So the start z0 is first brought near that
 surface, to |F| below --near (--approach=held: without a step along the weak directions). Then U and V span the k = kf + 1 weakest
 left and right directions, and F(z) + U s = 0 with V.(z - z0) = t is well conditioned. It gives s(t), k numbers of k, and s = 0 is a
-solution of F = 0. Newton on s(t), each step of t cut to --dt and
-until the next one, with the same ds/dt, is shorter, finds it. The k + 1 smallest gains are printed: the last
-must be far below the others. The directions are taken again after a first point of more than three steps and after t moves by 1.
+solution of F = 0. Newton on s(t), each step of t cut to --dt and until the next one, with the same ds/dt, is shorter, finds it. The
+k + 1 smallest gains are printed: the last must be far below the others. The directions are taken again after a first point of more
+than three steps and after t moves by 1.
 
 --kf lists the stages: harmonics 1 to kf of p1 are free, and those above, to 13 or the last one listed, are held at their
 current values. OUT_h3.npz and so on are the stages' states, with one json line each in OUT_h3.npz.jsonl, and every
-point is a line of OUT.npz.points.jsonl. --tail=K trusts the start's harmonics up to K: those above, to 23, are held at the values
-their ratios give (with_tail), and are set again after each stage. --top=23 without --tail holds them at the start's own values, for a walk
-from states that have them. --ratios gives
-the ratios per D ({"46": {"7": [re, im], ...}}), e.g. interpolated in D or in the solution's number. Values far off make the free ones drift. On a finer grid (--M) the held harmonics must be close: free them to 21 or 23 at M 32 first.
+point is a line of OUT.npz.points.jsonl. --top=23 holds those to 23 as well, for a start that has them.
+
+--tail=K trusts the start's harmonics up to K only. Those above kf, to 23, are then held by their ratios to the one below, so
+they follow the last free one: a tail held by its values while harmonic 7 moved by 4% put Delta 1e-4 off at D 51. The ratios are
+with_tail's estimate, or --ratios' values per D ({"46": {"7": [re, im], ...}}), interpolated in D or in the solution's number.
+On a finer grid (--M) the start's harmonics must be close: free them to 21 or 23 at M 32 first.
 
 --shift moves the start by that much along every column of V: a solved state must come back to its own Delta (--ref).
 --mutate=left takes wrong left directions, orthogonal to U. The bordered system is then singular too, and the run must fail.
@@ -94,7 +96,7 @@ class Reduced:
 
     def F(self, z, s):
         from multidouble import qd_axpy
-        f = qd_axpy(-1.0, *self.off, *[C(np.asarray(q)) for q in self.c.s.residual_s(z, 0)])
+        f = qd_axpy(-1.0, *self.off, *self.c.F(z))
         o = np.zeros(self.L)
         for part in s:
             for j in range(self.k):
@@ -115,7 +117,7 @@ class Reduced:
     def border_q(self, z):
         L, k = self.L, self.k
         P = [np.zeros((L + k, L + k)) for _ in range(4)]
-        for q, J in enumerate(self.c.s.jacobian_s(z, 0, tangents=4)):
+        for q, J in enumerate(self.c.untie(self.c.s.jacobian_s(z, 0, tangents=4))):
             P[q][:L, :L] = np.asarray(J)
         P[0][:L, L:], P[0][L:, :L] = self.U, (self.w[:, None] * self.V).T
         return [C(q) for q in P]
@@ -149,8 +151,7 @@ class Reduced:
             R = np.zeros((L + k, k)), np.zeros((L + k, k))
             for j in range(k):
                 v = [C(q[:L, j]) for q in X]
-                f = qd_axpy(-1.0, *[C(np.asarray(q)) for q in self.c.s.residual_s([C(np.asarray(q)) for q in qd_axpy(-h, *v, *z)], 0)],
-                            *[C(np.asarray(q)) for q in self.c.s.residual_s([C(np.asarray(q)) for q in qd_axpy(h, *v, *z)], 0)])
+                f = qd_axpy(-1.0, *self.c.F([C(np.asarray(q)) for q in qd_axpy(-h, *v, *z)]), *self.c.F([C(np.asarray(q)) for q in qd_axpy(h, *v, *z)]))
                 r = [np.asarray(q) * (-0.5 / h) for q in f]
                 for i in range(k):
                     for q in X:
@@ -270,7 +271,8 @@ def stage(c, z, h, k, o, log, t0):
             q, cap = 0.5 * q, 0.5 * cap
             t = last[0] + q * last[4]
             z, s = move(last[1], (r.V @ (t - last[0])) / r.w, np.zeros(c.L)), last[2]
-            print(f"  half the step ({'no point' if got is None else f'the next one is {theta:.2f} of it'}), {time.time() - t0:.0f} s", flush=True)
+            why = "no point" if got is None else f"the next one is {theta:.2f} of it"
+            print(f"  half the step ({why}), {time.time() - t0:.0f} s", flush=True)
             continue
         z, s, S, it, nF = got
         easy = it <= 3
@@ -278,7 +280,8 @@ def stage(c, z, h, k, o, log, t0):
             c.plan(z[0], 1e-38)
             r = Reduced(c, z, h, k, o["mutate"], o["inner"] == "qd")
             t, s, last = np.zeros(k), (np.zeros(k), np.zeros(k)), None
-            print(f"  directions taken again at Delta {z[0][-1]:.10f}; gains " + " ".join(f"{g:.0e}" for g in r.gv) + f", {time.time() - t0:.0f} s", flush=True)
+            print(f"  directions taken again at Delta {z[0][-1]:.10f}; gains " + " ".join(f"{g:.0e}" for g in r.gv)
+                  + f", {time.time() - t0:.0f} s", flush=True)
             got = r.at(z, s, t, min(1e-31, 1e-13 / float(r.gv.max())), show=show)
             if got is None:
                 print("STOP: no point at the new directions", flush=True)
@@ -332,8 +335,8 @@ def main(argv):
 
 
 def with_tail(z, M, k, top, ratios=None):
-    """z with p1's harmonics k + 2 to top set from those up to k: the ratio of a harmonic to the one below it settles, each change of the
-    ratio half the last one; ratios {harmonic: [re, im]} gives them instead"""
+    """z with p1's harmonics k + 2 to top set from those up to k. The ratio of a harmonic to the one below it settles, each change of the
+    ratio half the last one; ratios {harmonic: [re, im]} gives them instead. Also those ratios"""
     p, th = np.asarray(z[0])[:M], np.pi * np.arange(M) / M
     c = {n: 2.0 / M * complex(p @ np.cos(n * th), p @ np.sin(n * th)) for n in range(1, top + 1, 2)}
     q, dp = {n: c[n] / c[n - 2] for n in (k - 2, k)}, np.zeros(M)
@@ -344,7 +347,7 @@ def with_tail(z, M, k, top, ratios=None):
         dp += (a - c[n]).real * np.cos(n * th) + (a - c[n]).imag * np.sin(n * th)
     d = np.zeros(len(z[0]))
     d[:M] = dp
-    return move(z, d, np.zeros(len(d)))
+    return move(z, d, np.zeros(len(d))), {n: v for n, v in q.items() if n > k}
 
 
 def stages(z, meta, D, path, start, o):
@@ -358,9 +361,11 @@ def stages(z, meta, D, path, start, o):
     for i, kf in enumerate(kfs):
         rest = tuple(range(kf + 2, top + 1, 2))
         if tail:
-            z = with_tail(z, M, kfs[i - 1] if i else tail, top, ratios)
-        h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest else None
+            z, q = with_tail(z, M, kfs[i - 1] if i else tail, top, ratios)
+        h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest and not tail else None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
+        if tail:
+            c.tie_tail({n: v for n, v in q.items() if n > kf})
         if o["approach"] == "held":
             z, nF, ok = approach(c, z, h, kf + 1, float(o["near"]), o["inner"] == "qd")
         else:
@@ -369,6 +374,8 @@ def stages(z, meta, D, path, start, o):
             print(f"STOP: no near-solution from this start, |F| {nF:.1e}", flush=True)
             return None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
+        if tail:
+            c.tie_tail({n: v for n, v in q.items() if n > kf})
         z, nF, ok = stage(c, z, h, kf + 1, o, log, t0)
         if not ok:
             return None
