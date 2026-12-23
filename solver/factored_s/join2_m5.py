@@ -14,7 +14,8 @@
         exit rule.
     python3 join2_m5.py tail --from=POINT.json --out=PREFIX [--fac=1.5] [--lm=14] [--mutate=none_longer]
         max|F| at a stalled point with ks and K as stored and with fac times both, then Levenberg-Marquardt with the
-        longer series. Exit 0 if the longer series change F by less than a tenth of max|F| (the tail is not the floor), else 1.
+        longer series. Exit 0 if the longer series change F by less than a tenth of max|F| (the tail is not the
+        floor), else 1.
     python3 join2_m5.py csv --csv=join2_m5.csv FILE.json ...
         one row per record written by the commands above or by join2_band.py
 """
