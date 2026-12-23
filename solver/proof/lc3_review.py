@@ -794,6 +794,13 @@ def cmd_truth(o):
         return cache[key]
 
     ncol = 6
+    if "from" in o:   # reuse a stored numeric d (the mutation controls compare it with a changed prediction)
+        saved = json.load(open(o["from"]))
+        etas = saved["eta"]
+        dd = np.array([complex(a, b) for a, b in saved["d_numeric"]])
+        results = {eta_: dd for eta_ in etas}
+        return finish_truth(o, Z, K, e, n, results, etas, x0, rtol)
+
     def rhs(x, yflat):
         Jm, rho = pieces(x)
         Y = yflat.reshape(18, ncol)
@@ -855,6 +862,12 @@ def cmd_truth(o):
         d = np.linalg.solve(Amat, bvec)
         results[eta] = d
         print(f"  eta = {eta:g}: nfev {sol.nfev}, njev {sol.njev}; d n^5 = " + ", ".join(f"{complex(v):.5e}" for v in d))
+    return finish_truth(o, Z, K, e, n, results, etas, x0, rtol)
+
+
+def finish_truth(o, Z, K, e, n, results, etas, x0, rtol):
+    import numpy as np
+    lnn = float(o.get('lnn', 15))
     # prediction: formal series sum_{k > K} c_k(0) e^k (k <= 7), in units n^-5
     pred = []
     for nu in EVEN:
