@@ -1,6 +1,6 @@
 # B1_ustar_E7_review: a second reader of chain E7, Theorem B(1) from n = e^{62.5} (#366)
 
-Reviewer: a Claude agent (Sonnet 5.5) for t5, not the author of E7; not checked by a mathematician. Status words as in
+Reviewer: a Claude agent for t5, not the author of E7; not checked by a mathematician. Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/proof/b1_ustar_E7_check.py` (imports nothing from `b1_ustar_E4_levers.py` or
 `b5_bounds_tight.py`); raw files `I366-E7-sprite/`. E7 = E4's u\*, r_p = 0.139, r₁, with L₀ = 62.5, pad 10⁻⁸, (a) R_Φ,
 R_C per panel, (b) lemma S's tight ball ([B1_ustar_E4_review.md](B1_ustar_E4_review.md) §4). python-flint 0.9.0.
@@ -10,8 +10,9 @@ R_C per panel, (b) lemma S's tight ball ([B1_ustar_E4_review.md](B1_ustar_E4_rev
 **e^{62.5} may be quoted as it stands**, with (a) and (b): "for every n ≥ e^{62.5} exactly one p_n in X satisfies the
 outer selection condition, and |p_n − p\*| ≤ e^{41.112}/n" is *certified* on chain C's terms (python-flint balls,
 Braaksma assumed; *conditional* on Claim 1, Lemma C, the split of G5 and J1's inputs, as for E4). The chain's own checks
-have two holes (§5.1, §5.2); the first is harmless in size, the second is closed by my `cellsR`. Three conditions on the
-repository, none on the numbers: (1) the one-line change of `b5_bounds._lemma_S` is only in the raw folder; (2)
+have two holes (§5.1, §5.2); the first is harmless in size, the second is closed by my `cellsR`. The notes keep quoting
+e^{63.7} (chain E4) until chain E7's code and records are in the repository. Three conditions on the repository, none on
+the numbers: (1) the one-line change of `b5_bounds._lemma_S` is only in the raw folder; (2)
 `chain_E7.sh` regenerates `b5_path_review_lemmaS_rp0.139.json` only if it is absent, and the repository's copy is E4's
 ball (still valid, other numbers); (3) `cellsR` belongs in the chain. Thin links: B7's degree test 62.395 against L₀ =
 62.5 (0.105); the tight ball's margin 0.56 %; r_tot 0.862; lemma S's edge as at E4.
@@ -57,7 +58,7 @@ Theirs: lip 0.93263 (mine is lower: terms kept apart), same F. lip moves by 4×1
 
 | item | stored | mine |
 |---|---|---|
-| `chain_E7.sh` rerun, one core | 24 records | records bit-equal, `jump_*` differ in a path string; the regenerated lemma S file equals the stored |
+| `chain_E7.sh` rerun, one core | 25 records | 23 bit-equal, `jump_*` differ in a path string; exit codes of `done.txt` equal; my lemma S file = the stored |
 | Σx_Φ, K_f / box (my assignment, F′ unchanged) | 29 472.464213 / 29 607.940280 | 29 472.464222 / 29 607.940290 |
 | R_Φ, R_C, T_F of the 120 cells (own cells, `b5_bounds.run`) | `cells.json`, 38.82 to 78.68 | relative difference 2.2×10⁻⁹ |
 | B7 degree test (ln C₇, Krawczyk not recomputed) | 62.40 (grid 0.05) | 50.6037 + 0.6097 − 13.3937 + 0.2121 + 24.3629 = 62.3947 |
