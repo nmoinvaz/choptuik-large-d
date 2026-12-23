@@ -2979,11 +2979,10 @@ physical tables there.
 
 ### 10.18 H1 for every ν: the crude bound grows at most 4.2^ν, the template level and Lemma Z do not close (#361)
 
-Script `solver/proof/route3_super.py` (modes `--uniform`, `--uniform_direct`, `--uniform_at`, `--levelscan`,
-`--lemmaz_big`, `--lemmaz_cross`, `--template_big`, `--exact_hi`; arb at 200 bits, `--exact_hi` at 3200 and 3600).
+Script `solver/proof/route3_super.py` (modes in its docstring; arb at 200 bits, `--exact_hi` at 3200 and 3600 bits).
 Written 2026-12-23 for issue #361. Status words as in AGENTS.md. Logs in folder `I361-sprite/uniform/` of the raw-data
-repository. Notation of 10.17; t_l = |T¹_l|, u_ν = x_ν/T¹; the template of 10.15.2 has rate q and, beyond l = 25, shape
-ratio u_{l+1}/u_l = μ·ω²/(4(l + 1)) (10.16 has μ = 0.54, q = 1/50).
+repository. Notation of 10.17; t_l = |T¹_l|; the template of 10.15.2 has rate q and, beyond l = 25, shape ratio
+u_{l+1}/u_l = μ·ω²/(4(l + 1)) (10.16 has μ = 0.54, q = 1/50).
 
 **Verdict.** Part A closes. Part B does not: H1 for every ν is not proved, and Conjecture C stays open.
 
@@ -3011,33 +3010,28 @@ ratio u_{l+1}/u_l = μ·ω²/(4(l + 1)) (10.16 has μ = 0.54, q = 1/50).
 - **Direct run** (`--template_big 200 9/10 99 301`, q = 1/50 and 7/200): X_ν(l) ≤ T_ν(l) for every odd ν in (99, 301]
   and l < 200 (worst 0.804 at l = 199), so the B2 failure is of the bound. A fixed L0 = 460 fails at ν = 101 (1.8×10³²
   at l = 459): the lower orders' tables must stop at their own L0(m) = cm and Lemma U bounds them beyond it.
-- **Finite range** (`--table_crude 351 420 0`): TBD.
 
 #### 10.18.1 Part A: Lemma U and its proof
 
-Hypothesis H: the three bounds hold for every odd m < ν (m = 1: X₁ = 1 ≤ x_hK, vs₁ = ε₁ = 0). Base: m ≤ 149 from Crude's
-table (arb), which gives x_h, v_h, e_h at least (0.27017, 0.0836, 1.486) at K = 4.2. Step for odd ν ≥ ν₀ = 151, using
-only orders ≤ ν − 2:
+Hypothesis H: the three bounds hold for every odd m < ν (m = 1: X₁ = 1 ≤ x_hK, vs₁ = ε₁ = 0). Base: m ≤ 149 from Crude's table (arb). Step for odd ν ≥ ν₀ = 151, using only orders ≤ ν − 2:
 
 1. **Pair sums.** For parities (pe, pm), ν^min Σ_{k+m=ν}k⁻²m⁻ᵇ (b = 1, 2) is bounded for all ν ≥ N_d = 600 by Z(pe) +
    Z(pm) + 12H/ν (b = 2), Z(pe) + (3H + 3)/ν (b = 1), H = 1 + ln(ν/2): every pair has k ≤ ν/2 or m < ν/2, (1 − s)^{−b} ≤
    1 + (2^b − 1)2s on [0, ½], Σ_{k≤ν/2}1/k ≤ H. Below N_d the sums are exact. Constants (odd+odd, even+even, even+odd,
    ...): 4, 1.139, 1.779, 0.4498.
 2. **Derived sequences.** γ_k ≤ γ_hK^kk⁻², γ_h = x_h²·4/8; G_k ≤ g_hK^kk⁻², g_h = τγ_h/(1 − c_Sτγ_h·1.139); Gb_n ≤
-   b_hK^nn⁻², b_h = (γ_h/ω)/(1 − 1.139γ_h/ω), since mP̄_m = 2γ_m/ω; Q_ν = Gb_{ν−1}. (K = 4.2: g_h = 0.2648, b_h =
-   0.00965.)
+   b_hK^nn⁻², b_h = (γ_h/ω)/(1 − 1.139γ_h/ω), since mP̄_m = 2γ_m/ω; Q_ν = Gb_{ν−1}.
 3. **Weights.** |ρ_{j+1}/ρ_j| = |a¹_j/a^ν_j| ≤ θ = 0.5228 for j < 2ν (increasing in j; ball arithmetic in x = 1/ν), so
    Σ_{j≥l}|ρ_j/ρ_l|ZB_j ≤ sup_j ZB_j/(1 − θ). With the weights ≤ 1 alone the sum costs 2ν per order and the growth is
    factorial.
 4. **Kernels.** E_j = |c_j|/|a^ν_j| ≤ (j + 1)/((2j + 1)√((j + ½)² + (νω/2)²)), r_jU_j ≤ B_a, r_jV′_j, V_j ≤ B_b, 2j − 1
    + mω ≤ 2√2√((j + ½)² + (νω/2)²). Hence sup_j |r_j|·(coefficient of γ_kX_m, γ_kvs_m/ν, G_kX_m, G_kvs_m/ν) ≤ κ =
-   0.5068, 0.0934, 0.5072, 0.0948 (actual 0.30, 0.078, 0.27, 0.071 at ν = 1001). The factors ν and m of vs, U, V′ are
+   0.5068, 0.0934, 0.5072, 0.0948 (actual 0.30, 0.078, 0.27, 0.071). The factors ν and m of vs, U, V′ are
    paid by 1/|a^ν_j|: no power of ν multiplies X_m, and vs enters as vs_m/ν.
-5. **Ψ.** n_i(ν) (coefficient of j^i in N) is a quadratic in ν, fitted on ν = 1, 2, 3 and checked at 5, 9, 41; n₂ has no
-   ν²: Ψ_ν ≤ 18.10ν.
-6. **Closing.** The bounds of X_ν, vs_ν, ε_ν from 1 to 5 are F(x_h, v_h, e_h)·(K^νν⁻², K^νν⁻¹, K^νν⁻¹), F nondecreasing;
-   the least fixed point above the base satisfies F ≤ itself, which is the step. Table (`--uniform 151 600 …`, exit 0 /
-   1):
+5. **Ψ and closing.** n_i(ν) (coefficient of j^i in N) is a quadratic in ν (fitted on ν = 1, 2, 3, checked at 5, 9, 41)
+   with no ν² in n₂: Ψ_ν ≤ 18.10ν. The bounds of X_ν, vs_ν, ε_ν from 1 to 4 are F(x_h, v_h, e_h)·(K^νν⁻², K^νν⁻¹,
+   K^νν⁻¹), F nondecreasing; the least fixed point above the base satisfies F ≤ itself, which is the step. Table
+   (`--uniform 151 600 …`, exit 0 / 1):
 
 | K | closes | x_h | v_h | e_h |
 |---|---|---|---|---|
@@ -3048,29 +3042,40 @@ only orders ≤ ν − 2:
 | 4.15, 4, 3.5, 2.9 | no | | | |
 
 Gates (worst actual/bound, K = 4.2): X 1.000 (the base maximum), vs 0.525, ε 1.000, γ 0.777, G 0.685, Gb 0.768, Ψ 0.993,
-θ 1.000, κ₁..κ₄ 0.64, 0.83, 0.59, 0.75 at ν = 11, 51, 151, 251; the step with the actual lower orders: X 0.201, vs
-0.330, ε 1.000. Controls, each exit 1: K ≤ 4.15 (also 2.9), `uni_kappa` (κ₁, κ₃ / 10: κ₁ gate 6.4), `uni_w1` (weights ≤
-1), `uni_psi`, `uni_theta`, `uni_gb`. A second evaluation, `--uniform_direct` (float64, direct convolution to ν = 400,
-no pair-sum constants), shares the recursions, κ and θ: it closes at K = 4.2, 4.0 and runs away at 3.8, 3.5, 2.9 (exit
-1).
+θ 1.000, κ₁..κ₄ 0.64, 0.83, 0.59, 0.75; the step with the actual lower orders X 0.201, vs 0.330, ε 1.000. Controls, each
+exit 1: K ≤ 4.15, `uni_kappa`, `uni_w1`, `uni_psi`, `uni_theta`, `uni_gb`, `uni_pair`. `--uniform_direct` (float64,
+direct convolution to ν = 400, no pair-sum constants; shares the recursions, κ and θ) closes at K = 4.2, 4.0 and runs
+away at 3.8, 3.5, 2.9 (exit 1).
 
 #### 10.18.2 What follows, and the check at ν = 253, 301, 501
 
 | statement of 10.15.4 | before (10.17) | after | hypotheses |
 |---|---|---|---|
-| \|f_ν\| ≤ ½X_ν(0) ≤ C·0.00923^{(ν−1)/2}, ν ≤ 251 | *certified* | *certified* (to ν = TBD) | model of 10.10.4 |
-| the same for every ν | *conditional* | *conditional*, no change | H1, template (10.16), model |
-| growth of the crude bound for every ν | open | *proved*: ≤ 4.2^ν | model, 10.10.2, L1 to L5 |
-| H1 for every ν > 251 | open | open: bound known, level fails (10.4) | template with μ ≥ 0.9 |
+| \|f_ν\| ≤ ½X_ν(0) ≤ C·0.00923^{(ν−1)/2} | *certified* to ν = 251 | *certified* to ν = 351 (L0 = 420, 0.0092292 per step, level ≤ 9×10⁻⁵) | model |
+| the same for every ν | *conditional* | *conditional*, no change | H1, 10.16's template, model |
+| growth of the crude bound | open | *proved*: ≤ 4.2^ν | model, 10.10.2, L1 to L5 |
+| H1 for every ν > 351 | open | open: the bound is known, the level fails | template μ ≥ 0.9, q ≥ 0.02 |
 | Lemma Z at L0 = cν | not on the list | not proved: B2 from l = 113 to 174 | |
 | lower bound on \|f_ν\|, θ_ν → θ_∞ | open | open | |
 
-Check: TBD.
+Lemma U at K = 4.2 against Crude and the exact tables (`--uniform_at`; `--exact_hi 900 3200 301`, 5535 s; its rows to ν
+= 151 equal 10.17's table, `--exact_cmp`, 0.0 difference; log10 of each):
 
-**Not covered.** The template with μ ≥ 0.9 and a repaired B2 (the multinomial identity Σ_{l₁+l₂=l}(l choose
-l₁)m₁^{2l₁}m₂^{2l₂} = (m₁² + m₂²)^l ≤ ν^{2l} would give a factor 2^{−l}; not carried through), a template cut at L0(m) =
-cm for the lower orders, the step ν₀ < 151, a second implementation of the pair sums. **Discrepancy:** 10.17.3's factor
-13 is for Ymax, not the template.
+| ν | bound x_hK^ν/ν² | Crude X_ν | exact sup_l \|u_ν\| | exact \|u_ν(⌈1.5ν⌉)\| |
+|---|---|---|---|---|
+| 253 | 152.31 | 115.61 | −200.68 | −252.33 |
+| 301 | 182.07 | 138.10 | −242.53 | −301.08 |
+| 501 | 306.28 | 231.95 | not run | not run |
+
+The bound is above Crude by 10^{36.7}, 10^{44.0}, 10^{74.3} and above the exact peak by 10^{353}, 10^{425}; the truth
+grows 0.134 per unit (ν = 276), Crude 2.95. ν = 501 needs N ≈ 1400 and 5000 bits, about 15 h at the measured rate: not
+run (forecast for ν = 301 8800 s, took 5535 s).
+
+**Run** from `solver/proof` under `nice -n 10`: `--uniform 151 600 6,5,4.5,4.2`, `--uniform_direct 4.2 151 400`,
+`--uniform_at 4.2 253,301,501 CSV`, `--levelscan 4.2 …`, `--lemmaz_big 300 9/10 501,1001 7/200`,
+`--lemmaz_cross 300 9/10 100001 7/200`, `--template_big 200 9/10 99 301 7/200`, `--table_crude 351 420 0`. **Not
+covered:** the repair of B2, a template cut at L0(m) = cm, ν₀ < 151. **Discrepancy:** 10.17.3's factor 13 holds for Ymax
+only, not for the template.
 
 ## 11. The head j < 2ν (#1015)
 
