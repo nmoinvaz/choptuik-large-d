@@ -1675,9 +1675,10 @@ Whether these zeros persist as M grows is not settled (#1080). The three earlier
 
 At D = ∞ the selection rule has zeros besides the three of §6 and 7.1. Each predicts another echoing solution at large
 D. At M = 3 three of them are located (`solver/inner_stokes/data/second_zero_by_M.csv`, notes/HARMONY.md): the second
-zero and two more, called Z1 (third) and Z2 (fourth). The hypotheses of §6 hold at all three, so Theorem A(3) holds at
-each: in its box the three-harmonic selection condition holds at exactly one point, and the zero is simple. Assuming
-Braaksma's theorem, as before, the status is *certified*. The trusted code is that of 7.1 (`certify_M.py` at
+zero and two more, called Z1 (third) and Z2 (fourth). The second zero here is the one at A = 3.7706, not the second zero
+of 7.1 (A = 3.5265). The hypotheses of §6 hold at all three, so Theorem A(3) holds at each: in its box the
+three-harmonic selection condition holds at exactly one point, and the zero is simple. Assuming Braaksma's theorem, as
+before, the status is *certified*. The trusted code is that of 7.1 (`certify_M.py` at
 `CERTIFY_M_NTAY=28 CERTIFY_M_NJAC=16`, no `--hier`, whose comparison is with the fundamental zero), plus the changes
 listed below. Every number in the table is read from a stored file by `excited_echo_zeros_M3.py`, which writes
 `data/excited_echo_zeros_M3.csv`.
