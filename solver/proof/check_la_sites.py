@@ -206,6 +206,13 @@ DD364L = ("double-precision numerics of the review of Lemma LC(3) (#364, proof/L
           "remainder equation, numpy and math evaluate sample points on L and in the band table, one 5 x 5 solve fixes the gauge; "
           "the series and its residuals are python-flint balls; numerical evidence, certifies nothing, prints only")
 EXEMPT[("lc3_review.py", None)] = DD364L
+DD364V = ("review of J1_close_M3.md (#364, proof/J1_close_M3_review.md), j1_close_M3_rev.py: libm values that only print or compare with a wide margin: "
+          "`chain` the ln of ratios of boundary values to the half ball (the margins are e^-17 and more), `domain` a double-precision scan of the ratio "
+          "U0 rho / (cos + sin) against the stored balls (to 4 digits), `Gball` and `Gz` the centers of the K boxes that cover the circle |tau| = 0.01 "
+          "(the boxes' radius is 10^13 times libm's error); the enclosures themselves are python-flint balls")
+EXEMPT.update({("j1_close_M3_rev.py", "cmd_chain", k): DD364V for k in ("math.exp", "math.log")})
+EXEMPT.update({("j1_close_M3_rev.py", "cmd_domain", k): DD364V for k in ("math.exp", "math.cos", "math.sin")})
+EXEMPT.update({("j1_close_M3_rev.py", f, k): DD364V for f in ("cmd_Gball", "cmd_Gz") for k in ("math.cos", "math.sin")})
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
