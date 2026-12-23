@@ -9,9 +9,9 @@ evaluation (section 1, written before `route3_rest.py`).
 ## Verdict
 
 - **Every sup of 10.10.2 is finite and the table is right.** For every l and j my values equal the table's; none is
-  above; no counterexample. Each sup is its first value (j = 10; l = 5, 4; i = 4) and then falls; my tail bound for n ≥
-  500 is at most 0.66 of it (Θ_s). Finite part *certified* (arb); tail *proved* by hand from R1 to R5; **Lemma C holds
-  for every n** (*proved*, section 1). Nothing in 10.10.2's numbers is wrong.
+  above; no counterexample. Each sup is attained at a small index (j = 10; l = 5, 4; i = 4) and falls after; my tail
+  bound for n ≥ 500 is at most 0.66 of it (Θ_s). Finite part *certified* (arb); tail *proved* by hand from R1 to R5;
+  **Lemma C holds for every n** (*proved*, section 1). Nothing in 10.10.2's numbers is wrong.
 - **On an interval** the ten constants hold as balls up to r = 0.028, where R2 fails (3(a)). **Lemma U's closing step
   closes at K = 4.2 up to r = 0.02074** (not at 0.02077; 16 pieces, so a lower bound) and covers ω_M for M = 3, 5, 7, 9.
   *Certified* (arb) for *my* constants (κ, Ψ in closed form; smallest K 4.049 at r = 0), not the note's (smallest K
@@ -43,8 +43,8 @@ the powers per term and checks T(n) ≥ exact S(n), per group, for 102 values of
 | Θ_v | 0.51984879 | 0.519848789 | 0.51984879, j = 10 | 0.0063 |
 | Θ_d | 4.3798677 | 4.37986769 | 4.3798677, j = 10 | 3.158 |
 
-Equal because each sup is its first term, and the tail (within 10⁻⁴ of the exact sum at n ≥ 500) is far below it. Only
-the tail argument differs from 10.10.2's grouped dyadic bound. Controls, each exit 1: `--mutate=tau2` (τ = 2: fails
+Equal because each sup sits at a small index, and the tail (within 10⁻⁴ of the exact sum at n ≥ 500) is far below it.
+Only the tail argument differs from 10.10.2's grouped dyadic bound. Controls, each exit 1: `--mutate=tau2` (τ = 2: fails
 Lemma C), `nomid` (middle group of the tail dropped: fails the per-group check from n = 10), `nofar` (far-end terms i =
 j, j+1 dropped from V and V′: T(n) under the exact sum, ×1.47 at large n). `route3_rest.py --consts` gives the same ten
 numbers; its Lemma C check (n ≤ 3000, 0.672657) agrees with my 0.6727.
@@ -79,7 +79,7 @@ odd ν ≤ 149 redone in balls, `BallCrude`, Ψ from (|A|+|B|/j₀)/2 at the ord
 
 | r | 0 | 10⁻⁴ | 10⁻³ | 3×10⁻³ | 10⁻² | 1.56×10⁻² | 0.02074 | 0.02077 |
 |---|---|---|---|---|---|---|---|---|
-| smallest K (x_h at 4.2) | 4.0486 (0.2477) | 4.0496 | 4.0567 | 4.0730 | 4.1308 (0.2699) | 4.1618 (0.2785) | 4.19986 | 4.20008 |
+| smallest K (x_h at 4.2) | 4.0486 (0.2477) | 4.0496 | 4.0567 | 4.0730 | 4.1308 (0.2699) | 4.1618 (0.2785) | 4.19986 (0.2895) | 4.20008 |
 
 Controls (exit 1): `--close 0 4.0`; `--close 0.0208 4.2 --split 16`; `--close 0.03` (R2 fails). The CSV has the rest.
 
@@ -94,8 +94,8 @@ Controls (exit 1): `--close 0 4.0`; `--close 0.0208 4.2 --split 16`; `--close 0.
 
 The interval of (b) (r ≤ 0.02074, centered at ω∞) covers all four, M = 3 with a factor 1.33; a ball centered between ω∞
 and ω_M needs half. **Proved for the ball** (*certified*; conditional on the model at each ω and on L1 to L5): the ten
-constants, Crude's table to ν = 149, and Lemma U at K = 4.2 for every ω with |ω/ω₀−1| ≤ 0.02074, with x_h ≤ 0.2785 (my
-constants).
+constants, Crude's table to ν = 149, and Lemma U at K = 4.2 for every ω with |ω/ω₀−1| ≤ 0.02074, with (x_h, v_h, e_h) ≤
+(0.2895, 0.2078, 1.533) at the edge (my constants).
 
 **(d) Lemma Z and the cut tail** (no code). A table at ω₀ bounds no neighbour without a derivative bound; none exists
 here.
