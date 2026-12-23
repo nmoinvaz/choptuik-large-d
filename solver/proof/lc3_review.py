@@ -514,10 +514,126 @@ def cmd_check(o):
     return 0 if ok else 1
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# the matrices at x = 1 and on L: Gamma, eta, the exponents, N_L and eta_L
+
+
+def div_u_minus_1(p):
+    """p(e, x) polynomial in u = x^2 divided by (u - 1) exactly; refuses a remainder."""
+    byk = {}
+    for (k, m), v in p.d.items():
+        if m % 2:
+            raise ValueError("odd power of x")
+        byk.setdefault(k, {})[m // 2] = v
+    out = {}
+    for k, a in byk.items():
+        J = max(a)
+        b = acb(0)
+        for j in range(J, 0, -1):
+            b = b + a.get(j, acb(0))
+            out[(k, 2 * (j - 1))] = b
+        rem = sum((a.get(j, acb(0)) for j in range(0, J + 1)), acb(0))  # value at u = 1
+        if abs(complex(rem)) > 1e-40 * (1 + max(abs(complex(v)) for v in a.values())):
+            raise ValueError(f"c(1) != 1: remainder {rem} at order {k}")
+    return P(out)
+
+
+def kernel_matrices(Z, K):
+    """Series matrices Gamma and eta (4 x 4 of P) of the truncated Z^K."""
+    P.KMAX = 2 * K + 2
+    c = trunc_vec(Z["c"], K)
+    be = trunc_vec(Z["beta"], K)
+    Cm = convmat(c, ODD, ODD)
+    C2m1 = msub(mmul(Cm, Cm), ident())
+    Gam = [[div_u_minus_1(C2m1[i][j]) for j in range(4)] for i in range(4)]
+    cb = vprod(c, be, EVEN)
+    Bb = convmat(cb, ODD, ODD)
+    Ci = minv_series(Cm)
+    Om = Z["Om"]
+    Om_m = [[(P.const(Om[ODD[i]]) if i == j else P()) for j in range(4)] for i in range(4)]
+    Bm = madd(msub(ident(), mmul(Bb, Ci)), mmul(mmul(Cm, Om_m), Ci))
+    x2 = P({(0, 2): acb(1)})
+    ome_over_e = P({(k, 0): acb(1) for k in range(P.KMAX + 2)})  # (1 - e)/e = e^-1 - 1: handled by shifting below
+    # (n - 1) x^2 Gamma = x^2 (1 - e) (Gamma / e); Gamma = O(e) so Gamma/e is a series
+    Gs = [[Gam[i][j].shift_e(-1) for j in range(4)] for i in range(4)]
+    one_m_e = ONE - P({(1, 0): acb(1)})
+    t1 = mscale(mscale(Gs, x2), one_m_e)
+    t2 = mmul(Cm, Bb)
+    t3 = mscale(Om_m, x2)
+    t4 = mscale(Bm, x2)
+    eta = msub(msub(madd(t1, t2), t3), t4)
+    return Gam, eta
+
+
+def num_matrix(Mm, x, e):
+    from flint import acb_mat
+    return acb_mat([[Mm[i][j].ev(x, e) for j in range(4)] for i in range(4)])
+
+
+def norm1(Mat):
+    return max(sum(abs(complex(Mat[i, j])) for i in range(4)) for j in range(4))
+
+
+def cmd_kernel(o):
+    from flint import acb_mat
+    import mpmath as mp
+    K = int(o.get("K", 4))
+    lnn = float(o.get("lnn", 15))
+    ctx.prec = int(o.get("prec", PREC))
+    e = acb((-arb(lnn)).exp())
+    n = (1 / e).real
+    Z = build(CENTRE, K=K, mutate=o.get("mutate"), kmax=K + 1)
+    Gam, eta = kernel_matrices(Z, K)
+    Id = acb_mat([[1 if i == j else 0 for j in range(4)] for i in range(4)])
+    x1 = acb(1)
+    G1 = num_matrix(Gam, x1, e)
+    E1 = num_matrix(eta, x1, e)
+    T1 = (Id - G1).solve(E1) / 2
+    mp.mp.dps = 30
+    ev = mp.eig(mp.matrix([[mp.mpc(float(T1[i, j].real), float(T1[i, j].imag)) for j in range(4)] for i in range(4)]),
+                left=False, right=False)
+    print(f"ln n = {lnn}: exponents at x = 1 above (n-1)/2: ", "; ".join(f"{complex(v).real:.4f}{complex(v).imag:+.4f}i" for v in ev))
+    # L: closed upper disc |x - 1| <= 0.025, Im x >= 0
+    delta = 0.05
+    r0 = delta / 2
+    best_eta = 0.0
+    arg_eta = None
+    min_g = 1e9
+    arg_g = None
+    cnt = 0
+    for ir in range(0, 6):
+        r = r0 * ir / 5
+        nth = 1 if ir == 0 else 25
+        for it in range(nth):
+            phi = math.pi * it / (nth - 1) if nth > 1 else 0.0
+            x = acb(1) + acb(r * math.cos(phi), r * math.sin(phi))
+            Gm = num_matrix(Gam, x, e)
+            Em = num_matrix(eta, x, e)
+            Hn = (Id - Gm).solve(Em)
+            val = norm1(Hn) / abs(complex(x * (x + 1)))
+            if val > best_eta:
+                best_eta, arg_eta = val, (r, phi)
+            gg = (1 / (x * (x + 1))).real
+            if float(gg) < min_g:
+                min_g, arg_g = float(gg), (r, phi)
+            cnt += 1
+    print(f"  eta_L = sup_L ||(I-Gamma)^-1 eta||_1 / |x(x+1)| = {best_eta:.4f} (max at r,phi = {arg_eta}; {cnt} samples)")
+    print(f"  min Re 1/(x(x+1)) on L = {min_g:.5f} at {arg_g}; their (1 - c1 delta/2)/2 = "
+          f"{(1 - (1 / (2 - delta / 2) + 2 / (1 - delta / 2)) * delta / 2) / 2:.5f}")
+    NL = (float(n.mid()) - 1) * min_g - best_eta
+    print(f"  N_L = (n-1) min Re g - eta_L = {NL:.4e}   (n = {float(n.mid()):.4e})")
+    # lower bound of D~ on L, and ||Gamma||
+    gam_max = max(norm1(num_matrix(Gam, acb(1) + acb(r0 * math.cos(p), r0 * math.sin(p)), e)) for p in [0.1 * i for i in range(32)])
+    print(f"  ||Gamma||_1 on the arc of L: {gam_max:.3e}")
+    return 0
+
+
 if __name__ == "__main__":
     pos, o = opts(sys.argv[1:])
     cmd = pos[0] if pos else "series"
     if cmd == "series":
         cmd_series(o)
+    elif cmd == "kernel":
+        sys.exit(cmd_kernel(o))
     elif cmd == "check":
         sys.exit(cmd_check(o))
