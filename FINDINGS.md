@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 507 result · 78 negative · 100 correction · 7 retraction · 42 superseded
+58 discovery · 507 result · 78 negative · 101 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -666,6 +666,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f876"></a>F876 | 2026-12-23 | Theorem B(1) from n = e^79.60 (F869) is conditional on one more hypothesis: the Cauchy discs of Lemma L' and Theorem F' leave lemma S's domain at 6 of 111 panels and below the real axis. An independent review found this. Its own code confirms every number (label 0.0608 against 0.0857, flow sum 856 against 17405). e^84.60 stands without it. | correction | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f871"></a>F871 | 2026-12-23 | second_zero_by_M.csv and HARMONY.md gave S1's second zero the amplitude A = 3.6696, read at omega/omega_inf = 1.10 instead of at the zero, 1.09884. There A = 3.66854 (range 3.66834 to 3.66873). The M = 7 zero then agrees in A to 1e-5, and the full solves' limit to 3e-5. | correction | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#203](https://github.com/nmoinvaz/choptuik-large-d/issues/203) |
 | <a id="f852"></a>F852 | 2026-12-22 | Supersedes F822's pick. On 120 rows resolved in M (D 3.00622-3.1) the registered rule picks none of seven forms for beta toward D = 3: b0 + c sqrt(e)(1 + a sqrt(e)), e = D - 3, moves by 4.26 over the fit windows (bar 3, was 2.96). \|F1\| still reads as a logarithm, 66.2 ln(1/e) - 37.6, at the edge: its coefficient moves by 1.99% (bar 2%). Both interpolate; neither is shown to be the law. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) [#1273](https://github.com/nmoinvaz/choptuik-large-d/issues/1273) |
 | <a id="f832"></a>F832 | 2026-12-22 | Corrects F829's last clause: (H2') divides by the supremum of the input, and in that unit route 3's bound on the rest of the tuned increments falls x0.012 per step of 2 in nu (nu = 5 to 13, j <= 800). The growth e^{3.2 nu} is over the late envelope, where the true sums also grow, by 16 to 21 per step. The i = 1 and de-mixing parts of (H2') and the head stay open. | numerical evidence | inner problem | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
