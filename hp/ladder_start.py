@@ -4,6 +4,7 @@
     python3 ladder_start.py GUESS.npz --D=200 --solved=IN1.json:STATE1.npz,IN2.json:STATE2.npz[,...] --target=IN.json
             [--ref=STATE.npz] [--deg=N] [--mutate=order]
     python3 ladder_start.py direct GUESS.npz --states=S1.npz,S2.npz,... --A=2.71924,3.66854,...,TARGET [--ref=STATE.npz] [--mutate=order]
+            [--fix=SOLVED.npz,GUESS.npz]
     python3 ladder_start.py extrapolate OUT.json --from=IN2.json,IN3.json,IN4.json --A2=29.60 [--check=IN.json]
 
 IN*.json are second_seed.py's `inputs`: a zero of the D = infinity selection rule with its harmonics F_nu. The solutions
@@ -14,7 +15,7 @@ default). No 1/n term of the D = infinity side is used. --ref prints the distanc
 --mutate=order gives each correction to the wrong solution, and the distance must grow.
 
 direct needs no D = infinity field of the target, only its amplitude A there: each scaled unknown at D is the polynomial in A^2
-through the solved states.
+through the solved states. --fix adds the target's solved state minus its guess at another D, in the scaled unknowns.
 
 extrapolate writes the inputs of a zero that has not been computed: F_nu/F_1^nu as the polynomial in A^2 through the
 given ones, at A^2 = --A2, and Delta0 the same way. --check compares with a computed one.
@@ -137,6 +138,9 @@ def direct(out, o):
     m = ys[-1][1]
     D, w = float(m["D"]), [np.prod([(x - b) / (a - b) for b in xs if b != a]) for a in xs]
     y = sum(c * v for c, (v, _) in zip(w, ys))
+    if "fix" in o:
+        (zs, ms), (zd, _) = (load_o(p) for p in o["fix"].split(","))
+        y = y + scale_s(zs[0], float(ms["D"]), 32, len(ms["nodes"])) - scale_s(zd[0], float(ms["D"]), 32, len(ms["nodes"]))
     th = np.pi * np.arange(32) / 32
     h = lambda v: [2 / 32 * v[:32] @ np.cos(k * th) for k in (1, 3, 5, 7)]                                  # noqa: E731
     print(f"D {D:g}, weights {[round(float(c), 3) for c in w]}: Delta {y[-1]:.6f}, harmonics 1, 3, 5, 7 " + " ".join(f"{v:.4f}" for v in h(y)))
