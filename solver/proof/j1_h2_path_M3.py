@@ -841,6 +841,7 @@ def cmd_check():
             if act is None or not all(r["x_end"][k] >= act[k] for k in act):
                 bad.append("(b) x_end below the actual |Z1| at M = 3, u* = 0.0081")
             bad += bridge_vs_double(inner, J2)
+            bad += planted_recursion(inner, J2, sd, 0.0072, pick_c(inner, 0.0072, Z0PATH, KAPPA))
             # (d) c = 0.03 to 0.00855 leaves D and is refused
             rr = run_target(inner, sd, 0.00855, 0.03, cellw=0.05, dhmax=0.5)
             print(f"   (d) c = 0.03 to 0.00855: {'refused: ' + rr['why'] if not rr['ok'] else 'NOT refused'}")
@@ -861,6 +862,32 @@ def cmd_check():
                 bad.append(f"(b) int g {ig:.5f} against the record {REC_INTG1:.5f}")
     print("=> " + ("all checks pass" if not bad else "FAILED: " + "; ".join(bad[:6]) + (f" (+{len(bad) - 6} more)" if len(bad) > 6 else "")))
     return 1 if bad else 0
+
+
+def planted_recursion(inner, J2, sd, t, c, dh=0.0025):
+    """planted truth for the recursion: the same constant gains (the sampled sector sups at Z = t, j1_h2_M3.sector_data) in every gain cell, run through
+    this upper sum and through j1_h2_M3.volterra (trapezoid rule, numpy, 3000 points): x at the target must agree within a few percent, the
+    ball value above the double one up to the trapezoid error"""
+    import numpy as np
+    gam, _, fo = J2.sector_data(t, 0.3)
+    gb = J2.blocks_of(gam)
+    cst = {k: [[A(float(v)) for v in row] for row in gb[k]] for k in ("FP", "FF", "FC", "CP", "CC", "Cv")}
+    cst.update(lP=A(0), lF=A(0), lC=A(0), lv=A(0), RPhi=A(fo["R_phi"]), RC=A(fo["R_C"]), TF=A(fo["T_F"]), vt_lip=A(0))
+    P = Path(t, Z0PATH, KAPPA, c)
+    cells = path_cells(P, inner, 0.05)
+    xs = [sd["x"][i] for i in range(len(COMPS))]
+    vf = volterra(inner, P, cells, [cst] * len(cells), xs, forcing=True, dhmax=dh)
+    z, s_, sphi = J2.make_path(t, float(Z0PATH), 0.3, c)
+    Xd = J2.volterra(z, s_, sphi, gb, np.array([fl(v) for v in xs]), fo, forcing=True)[-1]
+    out, bad = {}, []
+    for key, idx in (("P", IP), ("F", IF), ("C", IC)):
+        rb, rd = max(fl(vf["X"][key][k]) for k in range(len(idx))), max(Xd[i] for i in idx)
+        out[key] = rb / rd
+        if not 0.995 <= rb / rd <= 1.03:      # the upper sum converges to the trapezoid value as dh -> 0: 1.127, 1.061, 1.029, 1.014 at dh = 0.02, 0.01, 0.005, 0.0025
+            bad.append(f"planted recursion: ball / double of x_{key} = {rb / rd:.4f} outside [0.995, 1.03]")
+    print(f"   planted truth, same constant gains (t = {t}): x at the target ball / trapezoid of j1_h2_M3.volterra: "
+          + ", ".join(f"{k} {v:.4f}" for k, v in out.items()))
+    return bad
 
 
 def bridge_vs_double(inner, J2):
