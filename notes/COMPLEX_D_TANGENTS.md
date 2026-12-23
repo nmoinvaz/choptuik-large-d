@@ -131,3 +131,94 @@ The dense checks (DB, `real`) cannot run at M 256, and its lift is finite only f
 | M 96 factor, loaded machine, 4 threads | 1864 s; M 80: 344 s idle, 967-1047 s at load 25-30 | `nd96.log`, `nd80c.log`          |
 | ND, about 9 factors              | about 4 days at 8 threads                                 | 9 × 38268 s                         |
 | disk                             | 294 KB for a stored state; no dense matrix (16 GiB dd, about 36 GB with copies) | state file; n² × 16 B |
+
+## 6. Delta(D) off the real axis against the formulas (S16 step 3, #1236)
+
+Verdict: the continuation to complex D is right to the truncation of M, and the formulas cannot be told apart from it in
+the range reached. The solves are `hp/complexd_delta.py`; its CSVs (columns of the task, plus the README's Chebyshev
+series `ref57` and the Newton steps and seconds) are in the raw folder `I1236-dh610`. Each |F| is the lifted residual at
+the stored state, at most 7.4e-30 (the bar is 1e-26).
+
+Three formulas are compared. `f57` is `hp/data/delta_formula.json` (57 coefficients, n_s = -10, cut [-8, 3]). `rat` is
+the README's rational formula in 1/(D - 2) (`solver/data/formula_coefficients.json`). `ref57` is its Chebyshev series
+(cut [-16.2, 3]). All three are continued from real D > 3 with the root ζ = u - √(u-1)√(u+1), |ζ| < 1. At D 4 + iy and
+5 + iy, y = 1/16 .. 1, the three differ by at most 1.5e-5 (f57 against rat, D 4, y = 1) and 2.0e-7 (D 5); ref57 and f57
+differ by at most 4.2e-9. The real truncation of the solver (Δ_M minus the stored M 192 at D 4, M 128 at D 5) is:
+
+| M  | D 4     | D 5     |
+|----|---------|---------|
+| 32 | +3.849e-5 | +1.669e-7 |
+| 40 | +1.18e-6  | +2.008e-9 |
+
+So M 32 cannot separate any two formulas at y ≤ 1/8 (their differences are below the truncation), and M 40 only at
+D 4 with y ≥ 1/2, which the legs did not reach.
+
+### Points
+
+Each point is reached by legs in Im D from the real solution, with the series in Im D (8 terms) as the predictor and
+Newton with the double-double staircase factor as the corrector (`leg()`). The miss is Δ minus f57; its size is the
+truncation, as the table of M 32 and M 40 shows.
+
+| D     | M  | y     | Δ (re, im)                           | \|F\|    | miss from f57 (re, im)  |
+|-------|----|-------|--------------------------------------|----------|-------------------------|
+| 4     | 32 | 1/64  | 3.4455380 - 0.0023856 i              | 4.2e-31  | +3.83e-5, -5.0e-6       |
+| 4     | 32 | 1/32  | 3.4456791 - 0.0047767 i              | 1.8e-30  | +3.77e-5, -1.0e-5       |
+| 4     | 32 | 1/16  | 3.4462414 - 0.0095963 i              | 1.9e-30  | +3.52e-5, -2.02e-5      |
+| 4     | 32 | 1/8   | 3.4484548 - 0.0195326 i              | 5.9e-30  | +2.38e-5, -4.09e-5      |
+| 5     | 32 | 1/32  | 3.2216854 - 0.0073251 i              | 3.6e-31  | +1.65e-7, -3.0e-8       |
+| 5     | 32 | 1/16  | 3.2216351 - 0.0146522 i              | 3.1e-31  | +1.58e-7, -6.0e-8       |
+| 5     | 32 | 3/32  | 3.2215509 - 0.0219830 i              | 1.8e-31  | +1.47e-7, -8.9e-8       |
+| 5     | 32 | 1/8   | 3.2214323 - 0.0293196 i              | 6.7e-31  | +1.32e-7, -1.17e-7      |
+| 5     | 32 | 1/4   | 3.2205983 - 0.0587582 i              | 6.3e-31  | +2.1e-8, -2.06e-7       |
+| 5     | 32 | 1/2   | 3.2169146 - 0.1183737 i              | 7.4e-30  | -3.52e-7, -3.6e-8       |
+| 5     | 40 | 1/16  | 3.2216349 - 0.0146521 i              | 2.1e-31  | +2.09e-9, -2.7e-10      |
+| 5     | 40 | 1/8   | 3.2214322 - 0.0293195 i              | 3.4e-31  | +2.31e-9, -6.9e-10      |
+| 5     | 40 | 1/4   | 3.2205983 - 0.0587580 i              | 9.0e-29  | +2.66e-9, -2.59e-9      |
+
+The real miss at M 40 is the real truncation 2.008e-9 to within 0.7e-9. At M 32 it falls from 1.67e-7 to -3.5e-7 at y =
+1/2: the miss is an analytic function of D, and its imaginary part at small y is y times its slope. At M 40 and D 5 the
+solver's slope minus the slope of f57 (and of ref57) is -4.06e-9, which predicts an imaginary miss of -2.5e-10 at y =
+1/16 against the -2.7e-10 found. For rat the slope difference is -2.58e-8 (`formula_slopes.py`, raw folder). That is
+the same statement as on the real axis, and not a test of the continuation.
+
+### Reach
+
+| D | M  | last y | what stopped it                                                                                 |
+|---|----|--------|-------------------------------------------------------------------------------------------------|
+| 4 | 32 | 1/8    | legs of 1/16 at y ≥ 0.1 stall at \|F\| 1.5e-13 or give NaN; legs of 1/32 take 250-590 s each     |
+| 5 | 32 | 1/2    | from 1/2 the legs halve to 1/64 (656-820 s each) before they pass; ended by hand at 20:20 UTC  |
+| 5 | 40 | 1/4    | ended by hand for the derivative check; 320 s a leg                                            |
+
+Taylor terms `kt = 36` are the tuned trade-off: at the y = 1/8 solution of D 4, kt = 42, 48 and 60 give residual floors
+of 2e-24, 1.4e-24 and 3.7e-21, so a larger kt does not reach 1e-26. A chord iteration on the base factor diverges
+(about 8e3 per step at a = 0.002, since its contraction is a times cond J, about 1e8). `newton_dd_c` stops on |dz|/|z|
+falling by less than 10×, which ends a leg at |F| 4.4e-24: |dz|/|z| stays near 7e-11 along a near-null direction of J
+after |F| is 9e-18. `leg()` stops on |F| ≤ 1e-27 and fails when |F| does not fall 10× per step.
+
+### Checks and controls
+
+Exit codes of the controls are of `complexd_delta.py report`; each must be 1, and the run without a mutation is 0.
+
+| check                                                    | value                         | bar    | control (exit 1)              |
+|----------------------------------------------------------|-------------------------------|--------|-------------------------------|
+| every \|F\| of the CSVs                                  | ≤ 7.4e-30 (9.0e-29 at M 40)   | 1e-26  | |
+| \|Δ - f57\| ≤ 3 × real truncation                       | passes at every point         | by test | `--mutate=1` (formula at conj D) |
+| Δ(conj D) = conj Δ(D), D 4 and D 5, y = 1/16, M 32       | 0.0 and 1.2e-30               | 1e-24  | `--mutate=3` (compared with Δ itself): 1.9e-2 and 2.9e-2, exit 1 |
+| Cauchy-Riemann, D 4, M 32 (y ≤ 1/16, 3 points)          | d1 -0.152624042, 2.6e-9 from the real solver's slope | 1e-8 | `--mutate=2` (sign flipped): 3.1e-1, exit 1 |
+| Cauchy-Riemann, D 5, M 32 (y ≤ 1/8, 4 points)           | d1 -0.234393392, 6.9e-11      | 1e-8   | `--mutate=2`: 4.7e-1, exit 1  |
+| Cauchy-Riemann, D 5, M 40 (y ≤ 1/4, 3 points)           | d1 -0.234392431, 3.7e-9       | 1e-8   | `--mutate=2`: 4.7e-1, exit 1  |
+
+The slope is the cubic fit Im Δ = y d1 + y³ d3 + ... against the central derivative of the real solver (Richardson of
+h = 1/128 and 1/64), so it compares the doubled system with main's real solver, not with a formula. The formula's own
+slope at D 4 (-0.15230342) differs from the M 32 solver's by 3.2e-4, the truncation's derivative. The conjugate solve
+starts from the conjugate of the leg's prediction (`cd.conj`) and runs Newton at -y.
+
+### What is not shown
+
+* The three formulas are not separated at any point: the largest difference between them over the points solved is
+  3.2e-7 (f57 against rat, D 4, y ≤ 1/8) against M 32's truncation of 3.8e-5, and 2.7e-9 .. 8.6e-9 (D 5) against M 40's
+  2.0e-9.
+* A discriminating run needs M 48 or more at D 4 with y up to 1, and the D 4 legs there do not converge at M 32 beyond
+  y = 1/8, so a larger M will not reach further without a better corrector. M 48 from the real seed at D 4 did not
+  converge in 12 Newton steps (|F| 1.7e-5); M 40 does.
+* The real Δ at M 40 is not an enclosure and the truncation figures are a spread over M, not a bound.
