@@ -43,7 +43,8 @@ def delta_A(path):
         f = [mp.fsum(mp.mpf(float(np.asarray(q)[i])) for q in z8) for i in range(M)]
         th = [mp.pi * j / M for j in range(M)]
         c = abs(sum(f[j] * mp.expj(-th[j]) for j in range(M)) * 4 / (2 * M))
-        return mp.nstr(mp.fsum(mp.mpf(float(np.asarray(q)[-1])) for q in z8), 30), float(c) * math.sqrt(n), M, float(m["D_str"])
+        delta = mp.nstr(mp.fsum(mp.mpf(float(np.asarray(q)[-1])) for q in z8), 30)
+        return delta, float(c) * math.sqrt(n), M, float(m["D_str"])
 
 
 def known_at(clone, D):
@@ -95,7 +96,8 @@ def free_state(f, k):
 
 
 def rates(low, D):
-    p = next((q for q in (os.path.join(low, f"rates_D{D:g}", n) for n in ("roots.csv", "rootsS.csv")) if os.path.exists(q)), None)
+    cands = (os.path.join(low, f"rates_D{D:g}", n) for n in ("roots.csv", "rootsS.csv"))
+    p = next((q for q in cands if os.path.exists(q)), None)
     if p is None:
         return "", ""
     rows = [r for r in csv.DictReader(open(p)) if float(r["D"]) == D]
