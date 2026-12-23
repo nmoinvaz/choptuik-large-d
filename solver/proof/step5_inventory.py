@@ -436,6 +436,12 @@ NOT_REGEN = {
     "lemmas_M_runs/estimate_M3.json": "planning (lemma6b1_estimate_M.py prints and stores estimates; exempt in the scan)",
     "lemmas_M_runs/zero_M*.json": "hier.py's double-precision zeros: inputs",
     "lemma6b1_runs_M3/*.json": "the hull method of 6b1, kept for the record (it fails on row 11)",
+    "data/A_M_*_M3_e2*.json":
+        "Theorem A(3) at the 2nd, 3rd and 4th echoing zeros (A_lemmas_M.md 7.2): not among the certificates of #1159; `excited_echo_zeros_M3.py --check` rebuilds their table",
+    "data/A_M_*_M3_ez[12]*.json":
+        "Theorem A(3) at the 2nd, 3rd and 4th echoing zeros (A_lemmas_M.md 7.2): not among the certificates of #1159; `excited_echo_zeros_M3.py --check` rebuilds their table",
+    "lemmas_M_runs/echo_zeros_M3/*.json":
+        "Theorem A(3) at the 2nd, 3rd and 4th echoing zeros (A_lemmas_M.md 7.2): not among the certificates of #1159; `excited_echo_zeros_M3.py --check` rebuilds their table",
 }
 # stored outputs of long units that are not steps: not certificate steps, or kept for the record, each run once by hand (I1158-win2/long-regen:
 # below-normal, 6 at a time, main 24430df0). (id, minutes on win2, files, reason). The pilots are not platform-independent: at 43c8c104 the
