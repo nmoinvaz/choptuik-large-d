@@ -188,47 +188,42 @@ It has a zero at M = 7, but |F₇/F₅| there is 0.53, where the rule needs it b
   excluded. The harmonics are still large at M = 7, so the truncation is not controlled there. M = 9 was not tried. The
   failed rule does not show that no D = ∞ solution lies near x2.
 
-**A third zero? (#1326).** The count at M = 3 over A 3.9–5.5 × ω/ω∞ 0.95–1.5 finds two zeros, (4.32420, 1.12626) and
-(5.00362, 1.40365). The first has an M = 5 zero, (4.36174, 1.19553), with |F₅/F₃| = 0.094; by #1027's rule it is
-undecided until M = 7 shows |F₇/F₅| and a smaller shift. The second has no M = 5 solve. Numerical evidence, and the
-region is not fully covered.
-- **Where S₁'s next zeros are expected.** The two-endpoint law (STOKES_LINES.md) gives zeros x = A² spaced by about 5.4
+**A third zero? (#1326).** Yes, as numerical evidence: Z1 passes #1027's rule. Its M = 7 zero is (A, ω/ω∞) =
+(4.359122, 1.185592), with |F₇/F₅| = 0.096, and the M 5 → 7 shift (0.010) is eight times smaller than the M 3 → 5 shift
+(0.079). There Δ* = 2π/ω* = 1.3866 (1.3750 at M = 5). Z2 has an M = 5 zero and is not yet solved at M = 7.
+- **The rule (#1027).** A truncated problem can have zeros that its next harmonics do not confirm (the two low-ω M = 5
+  zeros of #1026 had |F₇/F₅| 0.63–0.68 and no M = 7 zero). A zero counts when |F₅/F₃| and |F₇/F₅| are under about
+  0.2–0.3 and its shift shrinks from M 3 → 5 to M 5 → 7.
+- **Where S₁'s next zeros were expected.** The two-endpoint law (STOKES_LINES.md) gives zeros x = A² spaced by about 5.4
   in Re x (x₀ 7.394, x₁ 12.755 + 1.116i at ω∞), and Im x_j falls with ω at 7.7 (x₀) to 11 (x₁) per unit, so x₂ ≈ 18 and
-  x₃ ≈ 23 would turn real near ω/ω∞ 1.12–1.3. The Borel–Padé sums disagree beyond |x| ≈ 16, so this is a forecast, not
-  data.
-- **Why a zero must pass #1027's rule.** The truncated problem can have zeros that its next harmonics do not confirm:
-  the two low-ω M = 5 zeros of #1026 had |F₇/F₅| 0.63–0.68 and no M = 7 zero. A zero counts when |F₅/F₃| and |F₇/F₅| are
-  under about 0.2–0.3 and its shift shrinks from M 3 → 5 to M 5 → 7.
-- **Method.** `solver/inner_stokes/third_zero.py` wraps `m7_wind.py` (M = 3, tuned r₁, ξ₁ 0.12) at 128 bits, Taylor
-  order 20 and local tolerance 1e-22. Its r₁ at the second zero's place equals the 256-bit order-30 value to 7 digits,
-  in a quarter of the time: 20 s per solve and 3.0–3.3 solves per point, 64–74 s per point, the same at every A from
-  3.75 to 5.75. At 80 bits r₁ hits its floor (5×10⁻²⁴). A cell is CLEAR (winding 0, largest boundary phase step ≤ 60°),
-  ZERO (winding ≠ 0, steps < 170°), REFINE (larger steps; split in four when its midpoints are valued) or INCOMPLETE (a
-  corner missing, or its tuned harmonics moved over 10⁻³ from the predicted start).
-- **Known good points.** A 5 × 9 grid (A 3.74–3.80 by 0.015, ω/ω∞ 1.04–1.16 by 0.015) has box winding +1 in one cell
-  around the second zero (3.770595, 1.128593), whose bilinear zero is 0.02 cells from it, and 0 in the box beside it
-  (largest step 33°).
-- **The count.** 267 points (one coarse pass at 0.1 × 0.05, then midpoints of REFINE cells, strip first), 259 with a
-  value. By area of the 0.88 searched: CLEAR 60.5%, REFINE 25.3%, INCOMPLETE 13.1%, ZERO 1.1% (2 cells). In the strip A
-  3.9–4.8 × ω/ω∞ 1.05–1.35: CLEAR 75.9%, INCOMPLETE 16.7%, REFINE 5.6%, ZERO 1.9%. A front where r₁'s phase turns by
-  100–180° between neighbours runs from (4.3, 1.1) to (5.1, 1.4); the REFINE cells lie along it, and both zeros sit on
-  it. The cells left, with the reason of each, are `data/third_zero_cells.csv`, and every point is
-  `data/third_zero_points.csv`. The 8 points with no value moved their harmonics over 10⁻³ (mostly the ω/ω∞ 0.95 row and
-  A 4.0 at 1.10).
-- **The first zero** (A 4.3–4.4 × ω/ω∞ 1.10–1.15, winding +1, largest step 115°). Newton on r₁ (`locate`) gives
-  (4.3241998, 1.1262555) at ξ₁ 0.12 and the same place to 10⁻⁹ at 0.2. Its r₁ at 512 bits (order 40, 1e-50) equals the
-  128-bit value to 6×10⁻⁷ (|r₁| 4×10⁻³²; the grid's r₁ are 10⁻²¹). At M = 5, Newton on r₁ of fixed-(A, ω/ω∞) solves,
-  started from the M = 3 zero with M = 3's Jacobian and Broyden updates, ends at (4.3617397, 1.1955292), |r₁| 2×10⁻²⁸
-  (from 2×10⁻²¹), winding sign +1 as at M = 3, |F₅/F₃| 0.094 (0.103 at (4.35, 1.125)). The M 3 → 5 shift is (+0.038,
-  +0.069). It is a Newton root, not a winding grid, and this route has no control at M = 5 on the known zero, so it is
-  not shown that it is the M = 3 zero's continuation.
-- **The second zero** (A 5.0–5.1 × ω/ω∞ 1.40–1.45, winding +1, largest step 122°) lies at (5.003616, 1.403651), |r₁|
-  2×10⁻²⁷ after Newton; at ξ₁ 0.2 the Newton step from it is 1.6×10⁻⁷ in A. It has no M = 5 solve, and is outside the
-  strip that was to be done first.
-- **Checks.** A zero planted at (4.05, 1.325) in a CLEAR cell is counted (3 ZERO cells); with the plant left out of the
-  check the run fails (exit 1). With every third point dropped, 156 of 179 cells are reported INCOMPLETE and no zero is
-  claimed. `third_zero_checks.sh` runs them. Not done: M = 5 and 7 grids, the REFINE
-  cells (223 midpoints).
+  x₃ ≈ 23 would turn real near ω/ω∞ 1.12–1.3. The Borel–Padé sums disagree beyond |x| ≈ 16, so this was a forecast.
+  Z1 has x = 19.0 and Z2 x = 24.5.
+
+| | Z1 | Z2 |
+|---|---|---|
+| M = 3 (A, ω/ω∞) | 4.324200, 1.126256 | 5.003616, 1.403651 |
+| M = 5 | 4.361740, 1.195529 | 4.944905, 1.281204 |
+| M = 7 | 4.359122, 1.185592 | not solved |
+| \|F₅/F₃\|, \|F₇/F₅\| | 0.097, 0.096 | 0.102, not solved |
+| shift M 3 → 5, M 5 → 7 | 0.079, 0.010 | 0.136, not solved |
+
+- **Method.** `solver/inner_stokes/third_zero.py` wraps `m7_wind.py`: r₁ of a solve at fixed (A, ω/ω∞) whose inner
+  harmonics are tuned, ξ₁ 0.12. `locate` is Newton on r₁, then Broyden. At M = 3 it runs at 128 bits, Taylor order 20 and
+  local tolerance 1e-22, where r₁ equals the 256-bit order-30 value to 7 digits in a quarter of the time.
+- **Known good points.** `locate` at M = 5, started from the known second zero's M = 3 place (3.770595, 1.128593) with
+  M = 3's Jacobian, ends within 6×10⁻¹¹ of its stored M = 5 zero (3.661910241, 1.102974183).
+- **Z1 at M = 7** (256 bits, order 30). `locate` at ξ₁ 0.12 and 0.10 gives the same zero to 1.4×10⁻¹⁰, and the full
+  Newton step of `m7_zero_mp.py` there is 2×10⁻¹³ and 1.4×10⁻¹⁰. `third_zero.py verdict` applies the rule.
+- **A false pass to avoid.** `m7_zero_mp.py`'s full step is falsely small where the inner harmonics are not tuned: at
+  M = 7, points 10⁻⁴ from the zero gave steps of 10⁻¹⁰. Its step is read only at a tuned point, and `verdict` exits 4 on
+  a record whose inner Newton step is above 10⁻²⁰.
+- **The count at M = 3** over A 3.9–5.5 × ω/ω∞ 0.95–1.5: 1135 points, all with a value. A cell is CLEAR (winding 0,
+  largest boundary phase step ≤ 60°), ZERO (winding ≠ 0, steps < 170°), REFINE (split in four) or INCOMPLETE (a corner
+  missing, or its harmonics moved over 10⁻³). Of the area 0.88, CLEAR is 98.83%, ZERO 1.14% (2 cells, around Z1 and Z2)
+  and REFINE 0.04% (4 cells at the depth limit, A 4.9875–5.0125 × ω/ω∞ 1.3875–1.40625, beside Z2). The cells are
+  `data/third_zero_cells.csv` and the points `data/third_zero_points.csv`.
+- **Checks.** A planted zero is counted in its cell, and leaving it out of the check fails the run; dropping every third
+  point gives INCOMPLETE cells; an unreadable record gets no value. `third_zero_checks.sh` runs them and their mutations.
 
 ## What we can give them
 
