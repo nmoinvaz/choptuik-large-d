@@ -17,6 +17,8 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
         --seed=OTHER (FILE must not exist) starts the sector from the last records of OTHER, a neighbouring sector's arc end: a chain;
         with --rev the arc is run backwards, towards this sector's angle, from the last records of the seed (the arc end of the sector
         above, run backwards too) or, with --seedray, from the end of the ray of the NEXT sector's file.
+        --r1const=R: the matching radius is R at every x (with r1_of(x) the root also moves with r1, which the stored du/dx does not carry: on
+        sector 13 the Hermite predictor is then off by 1e-3 at a step of 0.009 and the step stays under 0.01);
         --maxpoints=N limits a pilot to N new accepted points and logs Newton steps. An incomplete sector still exits 1.
     python3 complex_amp_sector.py join R K DIR [--sectors=8,..,15] [--out=DATA_PREFIX]
         junctions of neighbouring sectors (F_+-3 bar 1e-6, S_1 bar 1e-2), the points of the circle reached, sup |S_1| and sup |G| over the
@@ -67,7 +69,12 @@ GOAL = 2e-5                  # the predictor error the step size aims at (relati
 R1SCALE = 1.0                 # the matching radius is R1SCALE r1_of(x) (`go --r1scale=`; 1 = as before)
 
 
+R1CONST = None                # `go --r1const=R`: one matching radius all along the sector (u then depends on x alone, so its stored du/dx is the whole slope)
+
+
 def R1S(x):
+    if R1CONST is not None:
+        return R1CONST
     return round(R1SCALE * C.r1_of(x), 6)
 
 
@@ -459,10 +466,13 @@ if __name__ == "__main__":
     pos = [a for a in argv if not a.startswith("--")]
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     R1SCALE = float(opt.get("r1scale", 1.0))
+    R1CONST = float(opt["r1const"]) if "r1const" in opt else None
     GOAL = float(opt.get("goal", GOAL))
     if pos[0] == "go":
         if R1SCALE != 1.0:
             print(f"matching radius {R1SCALE} r1_of(x)", flush=True)
+        if R1CONST is not None:
+            print(f"matching radius {R1CONST} at every x", flush=True)
         _, finished = go(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], tmax=float(opt.get("tmax", 1100)), dxmax=float(opt.get("dxmax", 0.15)),
                          d=float(opt.get("band", BAND)), seed=opt.get("seed"), rev="rev" in opt, seedray="seedray" in opt, dx0=float(opt.get("dx0", 0.1)),
                          maxpoints=int(opt["maxpoints"]) if "maxpoints" in opt else None)
