@@ -115,16 +115,32 @@ class Reduced:
         return np.asarray(d[0]), np.asarray(d[1])
 
     def slope(self, z):
-        """ds/dt, k by k; its entries are the weak singular values, 1e-23 at D 140. The double-double solve is good enough down to 1e-10 only: at M 48
-        and gains 1e16 its slopes send t the wrong way"""
-        from multidouble import dd_solve, qd_solve
-        L, k = self.L, self.k
-        if self.gv.max() < 1e10:
-            B, E = self.border(z), np.eye(L + k)
-            return np.array([np.asarray(dd_solve(*B, C(E[L + j]), np.zeros(L + k))[0])[L:] for j in range(k)]).T
-        o, e = np.zeros((L + k, k)), np.zeros((L + k, k))
-        e[L:] = np.eye(k)
-        return np.asarray(qd_solve(*self.border_q(z), e, o, o, o)[0])[L:]
+        """ds/dt, k by k. Its entries are the weak singular values, 1e-23 at D 140, below what a double-double Jacobian resolves. So the
+        bordered system's double-double LU is refined against products J v in quad-double, from the residual at z +- 2^-93 v"""
+        from multidouble import DDLu, qd_axpy
+        L, k, h = self.L, self.k, 2.0 ** -93
+        lu, Vw = DDLu(*self.border(z)), (self.w[:, None] * self.V).T
+        o, E = np.zeros(L), np.zeros((L + k, k))
+        E[L:] = np.eye(k)
+        X, R = [np.zeros((L + k, k)) for _ in range(4)], (E, 0 * E)
+        for n in range(12):
+            d = [np.asarray(q) for q in lu.solve(C(R[0]), C(R[1]))]
+            X = [np.asarray(q).reshape(L + k, k) for q in qd_axpy(1.0, C(d[0].ravel()), C(d[1].ravel()), np.zeros(d[0].size), np.zeros(d[0].size),
+                                                                  *[C(q.ravel()) for q in X])]
+            if np.abs(d[0][L:]).max() <= 1e-4 / self.gv.max():
+                return X[0][L:]
+            R = np.zeros((L + k, k)), np.zeros((L + k, k))
+            for j in range(k):
+                v = [C(q[:L, j]) for q in X]
+                f = qd_axpy(-1.0, *[C(np.asarray(q)) for q in self.c.s.residual_s([C(np.asarray(q)) for q in qd_axpy(-h, *v, *z)], 0)],
+                            *[C(np.asarray(q)) for q in self.c.s.residual_s([C(np.asarray(q)) for q in qd_axpy(h, *v, *z)], 0)])
+                r = [np.asarray(q) * (-0.5 / h) for q in f]
+                for i in range(k):
+                    for q in X:
+                        r = qd_axpy(-float(q[L + i, j]), C(self.U[:, i]), o, o, o, *[C(np.asarray(p)) for p in r])
+                R[0][:L, j], R[1][:L, j] = np.asarray(r[0]), np.asarray(r[1])
+                R[0][L:, j] = E[L:, j] - Vw @ X[0][:L, j]
+        raise SystemExit("STOP: the slope's refinement does not converge")
 
     def at(self, z, s, t, tol, it_max=15, show=False):
         """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None"""
