@@ -793,6 +793,53 @@ def run_flow_cmd():
     return 1 if bad else 0
 
 
+def run_joint():
+    """the arithmetic that joins lemma L', theorem F' and B7 (section 17.1): ln n0, ln C7 from the stored C_E, the label constants and
+    B7's stored numbers, and the split of the 5.00. Reads records: b7_ift_cont_Kf_L79_u0.00919681.json (chain C), b7_ift_flow_u0.0085.json
+    (section 16), their b5_jump / b5_labelflow records. Returns 1 when a check fails."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    ld = lambda f: json.load(open(os.path.join(here, f)))
+    sets = {"C": ("b7_ift_cont_Kf_L79_u0.00919681.json", "b5_jump_cont_Kf_L79_u0.00919681.json", "b5_labelflow_u0.00919681.json"),
+            "16": ("b7_ift_flow_u0.0085.json", "b5_jump_flow_u0.0085.json", "b5_labelflow_u0.00850084.json")}
+    out, bad = {}, 0
+    mu_exp = 1.0 if MUT == "exp" else 2.0                     # --mutate=exp: e^{1/u*} in place of e^{1/(2 u*)}
+    for key, (fb, fj, fl) in sets.items():
+        b7, jp, lb = ld(fb), ld(fj), ld(fl)
+        us, mu = jp["ustar"], jp["mu_hi"]
+        Vn, Vin, eps = lb["V_norm"], lb["Vinv_norm"], jp["epsL"]
+        R = Vn * Vin * eps
+        L, minbd, invJ = b7["lnorm"], b7["minbd"], b7["invJ"]
+        lnCE = jp["lnCE"]
+        sx = sum(jp["xPhi"])
+        ln_deg = lnCE + math.log(L * Vin * Vn / ((1 - R) * minbd))      # the degree condition of b7_ift.py, solved for ln n
+        lnC7 = math.log(invJ * L / (1 - eps)) + lnCE
+        ln_CE_mine = 1 / (mu_exp * us) + (1 - mu) * math.log(us) + math.log(sx) + math.log(Vin)
+        grid = math.ceil(ln_deg * 20 - 1e-9) / 20
+        out[key] = dict(ustar=us, R=R, ln_deg=ln_deg, grid=grid, lnC7=lnC7, ln_CE_mine=ln_CE_mine, lnCE=lnCE, sx=sx, lnL=math.log(L),
+                        l1R=-math.log(1 - R), inv=1 / (2 * us), mu=mu)
+        print(f"{key:>3}: u* {us}, sum x_Phi {sx:.1f}, ||R|| (harmonic) {R:.4f}; ln C_E recomputed {ln_CE_mine:.3f} (stored {lnCE:.3f}); "
+              f"degree threshold ln n {ln_deg:.3f} -> grid {grid:.2f} (b7: {b7['ln_n0']}); ln C7 {lnC7:.3f} (b7: {b7['lnC7']:.3f})")
+        if abs(ln_CE_mine - lnCE) > 0.005:
+            print("   FAIL: ln C_E does not follow from the flow sum, e^{1/(2u*)}, u*^{1-mu} and |V^-1|")
+            bad += 1
+        if abs(grid - b7["ln_n0"]) > 1e-9 or abs(lnC7 - b7["lnC7"]) > 1e-3:
+            print("   FAIL: n0 or C7 differ from the stored B7 record")
+            bad += 1
+    a, b = out["C"], out["16"]
+    d_inv = a["inv"] - b["inv"]
+    d_u = (1 - a["mu"]) * math.log(a["ustar"]) - (1 - b["mu"]) * math.log(b["ustar"])
+    d_flow = math.log(a["sx"] / b["sx"])
+    d_L = a["lnL"] - b["lnL"]
+    d_R = a["l1R"] - b["l1R"]
+    tot = d_inv + d_u + d_flow + d_L + d_R
+    print(f"split of ln n0 (16 -> C): 1/(2u*) {d_inv:+.3f}, u*^(1-mu) {d_u:+.3f}, flow sum {d_flow:+.3f} (ln C_E {a['lnCE'] - b['lnCE']:+.3f}), "
+          f"||l|| {d_L:+.3f}, 1/(1-||R||) {d_R:+.3f}; total {tot:+.3f}; thresholds {a['ln_deg']:.3f} - {b['ln_deg']:.3f} = {a['ln_deg'] - b['ln_deg']:+.3f}; grid {a['grid'] - b['grid']:+.2f}")
+    if abs(tot - (a["ln_deg"] - b["ln_deg"])) > 0.01:
+        print("FAIL: the split does not add up")
+        bad += 1
+    return 1 if bad else 0
+
+
 def run_domain():
     """hypothesis (a)/(e) of Theorem F': are the discs of the Cauchy estimates inside lemma S's domain D? Rebuilds the 111 panels of
     b5_flow.Path (the record says 111), takes the disc |sigma| <= Rc about each panel end in the panel variable, and finds the largest
