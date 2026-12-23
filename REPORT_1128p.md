@@ -9,10 +9,10 @@ from 1.565 to 1.615 at M = 3, and the two harmonics the grid lacks move it on to
 | M | Fit from D >= 200 | L - 2 pi/omega* | s/s0 - 1 | A - A* |
 |---|---|---|---|---|
 | 3 | orders 2 to 4, 6 points | 3.0e-9 to 6.4e-6 | -0.090% to -0.00008% | -1.1e-8 to 6.6e-6 |
-| 5 | orders 2 to 4, 6 points | 8.2e-9 to 8.9e-6 | -0.098% to -0.00015% | -1.1e-9 to 1.2e-5 |
+| 5 | orders 2 to 4, 7 points | 4.5e-9 to 6.3e-6 | -0.082% to -0.00010% | -5.4e-9 to 8.3e-6 |
 
 The ranges are spreads over fit choices, not error bounds. The D >= 200 window was coded before the first solve.
-From D >= 50 the two-term fit misses the bar on L (1.3e-4 at M = 3, 1.6e-4 at M = 5); the three- and four-term fits
+From D >= 50 the two-term fit misses the bar on L (1.3e-4 at M = 3 and M = 5); the three- and four-term fits
 pass there.
 
 sigma_min/E, p in a n^-p:
@@ -21,15 +21,26 @@ sigma_min/E, p in a n^-p:
 |---|---|---|---|---|
 | 50 to 120 | 4.061 | 2.967 | 5.932 | 3.891 |
 | 120 to 500 | 3.591 | 3.142 | 4.311 | 3.496 |
-| 200 to 1000 | 3.446 | 3.259 (to 700) | 3.954 (to 700) | 3.453 (to 500) |
+| 200 to 1000 | 3.446 | 3.259 (to 700) | 3.856 | 3.453 (to 500) |
 
 The M = 5 grid join's odd power is not a property of the solution alone: the two joins differ (5.9 and 3.9) on the
 same window. No power has settled.
 
-M = 3 is solved at D 30 to 1000 (13 points), M = 5 at D 50 to 700 (11 points). D 1000 at M = 5 is **not
-solved**: the last run stood at max |F| 5.2e-69 at 13:54:34 UTC and I killed it at 13:55, before the cap and before
-it wrote its point, without reading its log first. It had about one step and the singular values left, some 20 min.
-A rerun from the predictor takes about 50 min.
+M = 3 is solved at D 30 to 1000 (13 points), M = 5 at D 50 to 1000 (12 points).
+
+## D 1000 at M = 5
+
+The first run was killed at 13:55, one step short, and wrote no point. The rerun started at 13:58 UTC and converged
+at 15:14 (4576 s): max |F| 2.0e-100, Delta 1.655536641894, A 2.7330292485, sigma_min 4.20e-10, not perturbed. It is
+plain Newton from the polynomial through D 250, 320, 400, 500 and 700 (`m5t_*`), one process.
+
+| Forecast (written 13:58) | Result | Score |
+|---|---|---|
+| Delta(1000) = 1.6555366 +- 1e-7 | 1.655536641894 | inside, off by 4e-8 |
+| fit order 4 from D >= 200: L - L0 8e-9, s/s0 - 1 -0.00015% | 4.5e-9, -0.00010% | both bars pass |
+| done 15:00 to 15:20 UTC | 15:14 | inside |
+
+My "about 50 min" for the rerun in the first report was low: it took 76 min.
 
 ## Where this differs from the task's text
 
@@ -57,6 +68,8 @@ A rerun from the predictor takes about 50 min.
 - `4ec1d7c8` factored_s: print the range of the singular value's local powers
 - `0052ebbf` factored_s: name the inputs of the projected join's checks
 - `4d7eb7fd` factored_s: add the projected join's point at D 700, M = 5
+- `827a47c9` docs: add the report (to drop)
+- the point at D 1000, M = 5, then the updated report (the second to drop)
 
 ## Commands
 
@@ -85,7 +98,8 @@ mutation fails. The checks above the `fit` rows ran at 12:29 to 12:48 UTC; later
 and the docstring.
 
 Repository checks from the root: `wrap_prose.py --since origin/main`, `proof_status_lint.py`, `check_links.py`,
-`make_doc_index.py check`, `check_csv_makers.py`, and `check_la_sites.py` in `solver/proof`: all exit 0, run again at 13:56 UTC.
+`make_doc_index.py check`, `check_csv_makers.py`, and `check_la_sites.py` in `solver/proof`: all exit 0, run again
+after the D 1000 point, as were the three `fit` rows above.
 
 ## Runs that did not converge
 
