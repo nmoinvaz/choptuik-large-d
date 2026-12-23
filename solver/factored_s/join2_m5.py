@@ -434,8 +434,8 @@ def weak(o):
                    along=[mp.nstr(x, 12) for x in c], weak_share=float(share), gradient=float(grad),
                    newton_max=float(jm.maxabs(dz)), linear_to=lin, trials=trials, blocked=blocked),
               open(o["out"] + ".json", "w"), indent=1)
-    log("weak %s" % ("YES: the residual is in the weak directions and the Newton step leaves the linear range"
-                     if blocked else "NO: Newton's step is usable here"))
+    log("weak %s: share %.3f, linear up to %.1e of Newton's step (YES needs share > 0.9 and below 0.1)" % (
+        "YES" if blocked else "NO", float(share), lin))
     return 0 if blocked else 1
 
 
