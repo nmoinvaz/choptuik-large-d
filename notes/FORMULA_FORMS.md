@@ -421,6 +421,18 @@ five predicted Δ lay 1.1×10⁻⁹, 1.9×10⁻⁹, 3.1×10⁻⁹, 5.6×10⁻⁹
 spread. The fit's own spread over passing cells (`formula_cut_i1206r_predict.csv`, K 80 and 88 included) is 1.8×10⁻⁹ to
 1.7×10⁻⁸ at the first four D and 1.1×10⁻⁵ at D 3.00471875.
 
+**Against the walk's next points** (`delta_formula_score.py`, 2026-12-23). None of these D is in the fit. W152 was
+solved 2 hours before the fit was made, the other three after it. Every miss lies inside the spread over the passing
+cells, and they grow slowly: the solved Δ is above the formula each time. The solves have no error estimate until the M′
+check at W198.
+
+| point | D | solved − formula | spread over cells |
+|---|---|---|---|
+| W152 | 3.00615625 | 6.5×10⁻¹⁰ | 1.8×10⁻⁹ |
+| W154 | 3.00609375 | 8.4×10⁻¹⁰ | 3.9×10⁻⁹ |
+| W156 | 3.00603125 | 1.1×10⁻⁹ | 7.5×10⁻⁹ |
+| W158 | 3.00596875 | 1.4×10⁻⁹ | 7.5×10⁻⁹ |
+
 **Controls** (`python3 formula_cut_i1206r.py controls --mutate=NAME`, each exit 1): `row5` (the fit row of D 3.00803
 moved by 5 σ: 5.67 σ); `k56` (P's K 56 fit on the new rows: 8×10⁶ σ); `digit` (the last kept digit of one coefficient
 dropped, each in turn: 2 of 57 move a row past 0.1 σ, the largest 0.11 σ, a weak margin).
@@ -429,6 +441,7 @@ dropped, each in turn: 2 of 57 move a row past 0.1 σ, the largest 0.11 σ, a we
 cd hp && python3 formula_cut_i1206r.py scan                       # 3 minutes; writes hp/data/formula_cut_i1206r_*
 cd hp && python3 formula_cut_i1206r.py pub                        # 2 minutes; writes delta_formula.json and the digits, accuracy files
 cd hp && python3 delta_formula.py 4                               # 3.4454524022278213504213440305813710272958999436529
+cd hp && python3 delta_formula_score.py                           # exit 0; --mutate=point exits 1
 ```
 
 ### The earlier 29-term fit on the cut [−7, 3]

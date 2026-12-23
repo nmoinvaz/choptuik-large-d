@@ -1068,4 +1068,4 @@ read (`I1217-mac-close/criteria.md`).
   factorization each.
 - It did not block the walk. The stop at D 3.030 was a stop rule's, and Newton converged from the same state in four
   calls (`I1153-dh610/pilot/p5y_D3.0300_M320.json`). On later charts the walk reached D 3.00884, and on the stretched
-  grid D 3.00697 with one Newton call per predicted start (`hp/data/stretched_walk.csv` in this repository).
+  grid D 3.00596875 with one or two Newton calls per predicted start (`hp/data/stretched_walk.csv` in this repository).
