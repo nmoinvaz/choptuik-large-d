@@ -1542,8 +1542,8 @@ the docstring of `join2_m5.py`, and the runs' records are outside the repository
 ## 16. A join with Theorem A(M)'s truncation (#1128)
 
 With Theorem A(M)'s truncation the join tends to Theorem A(M)'s zero at M = 3 and at M = 5 (numerical evidence). Every
-fit from D ≥ 120 has its limit within 3·10⁻⁵ of 2π/ω*(M) and its slope within 0.22%. The §12 join's other limit at
-M = 3 comes mostly from aliasing, and in a smaller part from its two missing harmonics.
+fit from D ≥ 120 has its limit within 2.2·10⁻⁵ of 2π/ω*(M) and its slope within 0.2%. The §12 join's other limit at M =
+3 comes mostly from aliasing, and in a smaller part from its two missing harmonics.
 
 **The two truncations.** The join of §12 to §15 takes M samples on the half period and multiplies there. Theorem A(M)
 ([proof/A_lemmas_M.md](../proof/A_lemmas_M.md) §1) keeps the odd harmonics |μ| ≤ M and the even |ν| ≤ M + 1, and
@@ -1587,7 +1587,7 @@ one product unprojected (`--mutate=q`, `W`, `As` or `G`) fails.
 | 300 | 1.596139 | 1.654429 | 1.651327 |
 | 500 | 1.583410 | 1.638436 | 1.638314 |
 
-The projected join is solved at D 30 to 1000 at M = 3 and D 50 to 500 at M = 5.
+The projected join is solved at D 30 to 1000 at M = 3 and D 50 to 700 at M = 5.
 
 **The limit.** Δ and A = |harmonic 1 of p1| √n are fitted as polynomials in 1/n over the points from a given D. L and s
 are the first two coefficients of Δ. L₀ = 2π/ω*, s₀ and A* are Theorem A(M)'s zero: 1.618637988, 9.886251 and 2.726476
@@ -1600,10 +1600,10 @@ fit from D ≥ 200.
 | 3 | 50 | 4 | 12 | 5.7·10⁻⁷ | −0.0067% | 5.9·10⁻⁷ |
 | 3 | 200 | 2 | 6 | 6.4·10⁻⁶ | −0.090% | 6.6·10⁻⁶ |
 | 3 | 200 | 4 | 6 | 3.0·10⁻⁹ | −0.000078% | −1.1·10⁻⁸ |
-| 5 | 50 | 2 | 10 | 1.9·10⁻⁴ | −0.87% | 2.6·10⁻⁴ |
-| 5 | 50 | 4 | 10 | 1.1·10⁻⁶ | −0.0091% | 1.3·10⁻⁶ |
-| 5 | 200 | 2 | 5 | 1.3·10⁻⁵ | −0.12% | 1.7·10⁻⁵ |
-| 5 | 200 | 3 | 5 | 4.1·10⁻⁷ | −0.0052% | 4.9·10⁻⁷ |
+| 5 | 50 | 2 | 11 | 1.6·10⁻⁴ | −0.81% | 2.1·10⁻⁴ |
+| 5 | 50 | 4 | 11 | 7.9·10⁻⁷ | −0.0075% | 9.4·10⁻⁷ |
+| 5 | 200 | 2 | 6 | 8.9·10⁻⁶ | −0.098% | 1.2·10⁻⁵ |
+| 5 | 200 | 4 | 6 | 8.2·10⁻⁹ | −0.00015% | −1.1·10⁻⁹ |
 
 Both pass. The two-term fit from D ≥ 50 misses the bar on L: that window needs more terms. The differences above are
 spreads over fit choices, not error bounds.
@@ -1619,27 +1619,29 @@ it to 1.6186.
 |---|---|---|---|---|
 | 50 to 120 | 4.061 | 2.967 | 5.932 | 3.891 |
 | 120 to 500 | 3.591 | 3.142 | 4.311 | 3.496 |
-| 200 to 1000 | 3.446 | 3.259 (to 700) | 4.059 (to 500) | 3.453 (to 500) |
+| 200 to 1000 | 3.446 | 3.259 (to 700) | 3.954 (to 700) | 3.453 (to 500) |
 
 No power has settled. This join's falls as D grows: between neighboring points it goes from 4.47 (D 30 to 50) to 3.32 (D
-700 to 1000) at M = 3, and from 6.57 (D 50 to 63) to 3.81 (D 400 to 500) at M = 5. The §12 join's window powers rise at
+700 to 1000) at M = 3, and from 6.57 (D 50 to 63) to 3.67 (D 500 to 700) at M = 5. The §12 join's window powers rise at
 M = 3, where its σ_min jumps from point to point (powers between neighbors from −4.8 to 6.8), and fall at M = 5. The two
 joins give 5.9 and 3.9 on the same window at M = 5, so the §12 join's 3.89 to 3.45 is not a property of the solution
 alone (numerical evidence). These data do not fix a limiting power.
 
 **How.** Products are formed on (3M+3)//2 + 1 points, which is exact, then projected. Plain Newton from the §12 point
-stalls (max |F| 5.7·10⁻⁸ at D 120, 7.0·10⁻⁶ at D 30). The scaled Jacobian has two pairs of singular values far below
-the rest (about 3·10⁻⁶ and 10⁻⁹ against 4·10⁻² at D 120), and the zero sits along a curved valley. `solve` therefore
-takes three plain steps and then runs Newton on the weak directions alone: the other rows are solved by chord steps at
-each trial, and the step is taken on the Schur complement, damped by Deuflhard's natural monotonicity test. A cap of
-0.3 on the step was added after the M = 3 points to D 300. Plain Newton at 420 bits finishes. Upward in D, `ladder`
-starts from a polynomial in 1/(D − 2) through converged points. x_l = 0.7, K = 300, ks as in §12, lowered to 1.4 D to
-1.5 D at the largest D.
+stalls (max |F| 5.7·10⁻⁸ at D 120, 7.0·10⁻⁶ at D 30). The scaled Jacobian has two pairs of singular values far below the
+rest (about 3·10⁻⁶ and 10⁻⁹ against 4·10⁻² at D 120), and the zero sits along a curved valley. `solve` therefore takes
+three plain steps and then runs Newton on the weak directions alone: the other rows are solved by chord steps at each
+trial, and the step is taken on the Schur complement, damped by Deuflhard's natural monotonicity test. A cap of 0.3 on
+the step was added after the M = 3 points to D 300. Plain Newton at 420 bits finishes. Upward in D, `ladder` starts from
+a polynomial in 1/(D − 2) through converged points. x_l = 0.7, K = 300, ks as in §12, lowered to 1.4 D to 1.5 D at the
+largest D. D 700 at M = 5 was solved by plain Newton from the predictor alone (`--plain=1`): at D 700 and 1000 the
+reduced solve, run at 220 bits, does not end.
 
 **What did not work.** The residual walk of §15 from the stalled D 120 point moved about 0.01 in μ a minute and was
 stopped at μ = 0.24. From the §12 points at D 500 and up, M = 3 drifted to Δ near 1.456 or did not move. At M = 5 the
 reduced solve from the M = 3 point stopped at max |F| 8·10⁻¹¹ at D 63.246 with Δ 1.8014, and the converged value is
-1.8031: along the valley a small residual is not a solution. A predictor through converged points cured both.
+1.8031: along the valley a small residual is not a solution. A predictor through converged points cured both. D 1000 at
+M = 5 is not solved: the last run was stopped at the time limit, at max |F| 5.2·10⁻⁶⁹, before it wrote its point.
 
 **Perturbed points.** Each converged point is moved by 10⁻⁶ in the scaled variables and solved again. All 13 points at
 M = 3 come back. At M = 5 those at D 50, 80, 92 and 200 come back. At D 63.246, 120 and 250 the second solve stops
