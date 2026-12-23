@@ -2,17 +2,25 @@
 
 Numerical evidence only. The family of tuned roots u(x) = (F_3/A, F_-3/A)(x) is analytic in x. Written in t = -i log(x/R) (x = R e^{i t}; on the circle t is
 the angle) each record is a node (t, u, du/dt = du/dx i x). Two interpolants of the nodes of both sides:
-    herm  the Hermite polynomial through values and slopes (divided differences with doubled nodes, 50 digits);
+    herm  the Hermite polynomial through values and slopes (divided differences with doubled nodes, 50 digits), in t; `hermx` the same in x;
     aaa   the AAA rational function (Nakatsukasa, Sete, Trefethen 2018) through the values alone, its slope at the nodes checked against the stored du/dt.
+Offsets: the records nearest to given distances (rad) from the edge of each side (g10 = 0 .. 0.15 clustered at the edge, u10 = 10 points over 0.1, g6, w10 over 0.3, h3 h4 h5 = 3 to 5 records
+within 0.05).
 
-    python3 complex_amp_bridge.py hidden FILE --a=A --b=B [--kind=aaa|herm] [--offs=0,0.01,..] [--bar=1e-6] [--csv=CSV] [--tag=T]
-        a planted test: the records of FILE on the circle with a < t < b are hidden, the nodes are the records nearest to the offsets (rad) from the last record
-        below a and from the first record above b, and the interpolant is compared with the hidden records (max over them of the larger relative error of
-        u_3 and u_-3). Exit 0 when that is under --bar. --mutate=rot multiplies the upper side's u_-3 (and its slope) by e^{0.01 i}: exit 1.
-    python3 complex_amp_bridge.py grid --csv=CSV: the tests of the tables of 7.15 (stretches of sectors 11, 12, 13, widths 0.10 to 0.01, the interpolants); exit 0 always
-    python3 complex_amp_bridge.py predict LO_FILES HI_FILES ARG[,ARG..] [--kind=..] [--offs=..]
-        the interpolant of the two sides' records at the angles ARG: u_+-3 by herm and aaa and how far they are from each other
-    python3 complex_amp_bridge.py solve ... (see `solve` below)
+Planted tests (exit 0 when the error is under --bar, 1 otherwise):
+    hidden FILE --a=A --b=B [--kind=aaa|herm] [--offs=NAME|d1,d2,..] [--bar=1e-6] [--tag=T]     the records of FILE on the circle with a < t < b are hidden, the nodes are the records at
+        the offsets from the last record below a and the first above b, the interpolant is compared with the hidden ones (largest relative error of u_3 and u_-3). --mutate=rot turns the
+        upper side's u_-3 (and slope) by e^{0.01 i}: exit 1.
+    grid DIR --csv=CSV        the stretches of 7.15 (sectors 11, 12, 13 of DIR) at widths 0.10 .. 0.01 and every method; gridsummary CSV prints the table
+    extrap DIR --csv=CSV      one side's records only (a chain's own side): the error at the distance d from its last record
+    edge IN12 IN13            the real gap's own test: the last w of a front hidden, predicted from both sides and from the front's own records
+The real gap (all of the following write records like `complex_amp_sector.py go`'s, with du/dx, so that `twocont` and `complex_amp_winding.py path` read them):
+    ramp FILE K R1 --out=FILE [--dr0=2e-4 --cap=1e-4 --goal=3e-6 --band=0.012 --resume]     record K at another matching radius by a ramp of r1 at fixed x (every state kept: stage ramp###);
+        the bands are checked at every state and the contour changed with the root check; --mutate=nostep one jump (exit 1)
+    solve FILES ARG (--r1=R | --path=TA,TB,RA,RB) --out=FILE [--kind=aaa|herm] [--cap=1e-5]     one point from the interpolant (`finish_point`)
+    walk 12|13 --in12 --in13 --outA --outB --path=TA,TB,RA,RB     the two fronts walked into the gap, one-sided Hermite guesses, the matching radius along a quintic step from RA (up to TA) to RB (from TB)
+    neighbor FILES NEW K HELD --r1=R      the point K of NEW is consistent when the fit that has it predicts a held-out record better (--mutate=turn: exit 1)
+    interpfile FILES --kind=.. --offs=.. --n=19 --out=FILE     the gap read from an interpolant, as records for the winding (not a measurement); phases SPEC ... the phase of u_3, u_-3 round the lower half
 Needs no 80-bit np.longdouble.
 """
 import json
@@ -315,6 +323,57 @@ def side_nodes(pool, arg, offs, ext=()):
     return sorted(pick_side(below, ea, -1, ofs) + pick_side(above, eb, +1, ofs), key=lambda c: c["t"].real), (ea, eb)
 
 
+def choose_guess(x, u, r1, cn, log, d=0.012, wide=0.025, budget=400.0, extra=40, tol=3e-5):
+    """`complex_amp_sector.choose` at a predicted point: the contours are tried in its order (the one in use, small moves of it, 7.11's, the family by distance), each by its band at d
+    and at `wide`, and each by the Newton step of its tuning from the guess u: under tol (the guess's own error, 1e-6 to 1e-5) is the same root, a step of order 1 is another root, a
+    pole between the contours. (`choose` itself refuses every step over 1e-7, which a guess is never under, so at a guess it was run without the root check and took a contour with another root.)"""
+    import complex_amp_sector as S
+    import complex_amp_cells as CE
+    import complex_amp_sing as SG
+    A, F3, Fm3 = S.point_state(x, u, r1)
+    cm = CE.cell_map(A, F3, Fm3, r1, -1)
+    centres, halfs = cm.blocked()
+    pl = [p / r1 for p in cm.poles]
+    log(f"   cells: {cm.counts()}, {len(cm.poles)} poles, {cm.sec:.0f} s; present clearance {CE.clearance_cells(CE.pieces(cn.spec, -1), centres, halfs, pl):.3f}")
+    allrows = CE.rank_candidates(cm, cn.params, cmin=99.0)
+    rows = [r for r in allrows if r[1] >= 0.0]
+    order = S.candidate_order(cn.params, rows)
+    if not rows:
+        order += [(tuple(round(float(v), 4) for v in p), "family, clearance < 0") for p, c in sorted([r for r in allrows if r[1] >= -0.04], key=lambda r: (-round(r[1], 2), CE.param_dist(r[0], cn.params)))]
+    lat = SG.Lateral(A, F3, Fm3, r1, -1, fa=0.7)
+    t0, first, nt, nt_first, chosen = time.time(), None, 0, 0, None
+    for params, lab in order:
+        if time.time() - t0 > budget or (first is not None and nt - nt_first >= extra):
+            break
+        nt += 1
+        sp = CE.spec_of(*params)
+        st, W, mm = CE.band_status(lat, sp, d, -1)
+        if st != "clear":
+            continue
+        SG.CONTOUR.update(spec=sp)
+        F, Jm = SG.ProbC.JE(A, F3, Fm3, r1)
+        step = float(np.max(np.abs(np.linalg.solve(Jm, F) / np.array([F3, Fm3]))))
+        if step >= tol:
+            log(f"   candidate {params} ({lab}): band clear but its root is {step:.1e} from the guess (a pole between the contours)")
+            continue
+        stw, _, _ = CE.band_status(lat, sp, wide, -1)
+        if stw == "clear":
+            chosen = (params, lab, wide, step)
+            break
+        if first is None:
+            first, nt_first = (params, lab, d, step), nt
+    chosen = chosen or first
+    cn.apply()
+    if chosen is None:
+        log(f"   no contour: {nt} of {len(order)} tried in {time.time() - t0:.0f} s")
+        return False
+    params, lab, bd, step = chosen
+    log(f"   contour {cn.params} -> {params} ({lab}): band clear at {bd}, its root {step:.1e} from the guess; {nt} tried in {time.time() - t0:.0f} s")
+    cn.params = tuple(params)
+    cn.apply()
+    return True
+
+
 def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=None, tag="", guess_is_root=False, r1dot=0.0, prechoose=True):
     """the tuned root at x from the guess: the band of the contour cn at the guess (the cells choose another contour when it is not clear: `complex_amp_sector.choose`
     without the root check, as `go` does after a failed attempt), the Newton step with the weak-direction cap, the bands at the root (another contour with the Newton step
@@ -334,9 +393,9 @@ def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=N
     if which == "upper":
         raise SystemExit("STOP: the upper band at the guess is not clear")
     if which == "lower":
-        ok, sw = S.choose(x, guess, r1, cn, log, band, check_root=guess_is_root)
+        ok = S.choose(x, guess, r1, cn, log, band, check_root=True)[0] if guess_is_root else choose_guess(x, guess, r1, cn, log, band)
         if not ok:
-            raise SystemExit(f"STOP: no contour qualifies at the guess: {sw}")
+            raise SystemExit("STOP: no contour qualifies at the guess")
         nsw += 1
     t1 = time.time()
     res = J.tune_point(x, guess, r1, cls=SG.ProbC, cap=cap, log=log)
@@ -788,3 +847,57 @@ def cmd_phases(pos, opt):
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "phases":
     argv = sys.argv[1:]
     sys.exit(0 if cmd_phases([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
+
+
+def cmd_gridsummary(pos, opt):
+    """gridsummary CSV: per width and method, the smallest, median and largest `err_max` of the CSV `grid` wrote, over the stretches whose gap is about the width (the stretch
+    s13_-1.15 has no records of the circle between -1.1692 and -1.2514 and is listed apart)"""
+    import csv
+    rows = list(csv.DictReader(open(pos[1])))
+    for w in sorted({r["width"] for r in rows}, key=float, reverse=True):
+        for m in sorted({(r["kind"], r["offsets"]) for r in rows}):
+            sel = [r for r in rows if r["width"] == w and (r["kind"], r["offsets"]) == m and r["stretch"] != "s13_-1.15"]
+            sp = [r for r in rows if r["width"] == w and (r["kind"], r["offsets"]) == m and r["stretch"] == "s13_-1.15"]
+            if not sel:
+                continue
+            v = np.array([float(r["err_max"]) for r in sel])
+            print(f"width {w:>5} {m[0] + ':' + m[1]:9s} min {v.min():.0e} median {np.median(v):.0e} max {v.max():.0e} (n={len(v)}, gaps {min(float(r['gap']) for r in sel):.3f} to {max(float(r['gap']) for r in sel):.3f})"
+                  + (f"; s13_-1.15 {float(sp[0]['err_max']):.0e} (gap {float(sp[0]['gap']):.3f})" if sp else ""))
+    return True
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "gridsummary":
+    sys.exit(0 if cmd_gridsummary([a for a in sys.argv[1:] if not a.startswith("--")], {}) else 1)
+
+
+def cmd_edge(pos, opt):
+    """edge IN12 IN13: the real gap's own test. The last w (0.005, 0.01, 0.02, 0.03 rad) of one front is hidden and its records are predicted (a) by the two-sided AAA / Hermite
+    from the nodes of both sides (the way a point in the middle of the gap would be) and (b) by the Hermite through four of the front's own records 0.005 apart; the error at the distance d
+    from the front that is left. The stretches of `grid` are inside one sector with its matching radius: the gap is not (u_-3 changes by a factor 2 across it)"""
+    n12, n13 = read_nodes([pos[1]]), read_nodes([pos[2]])
+    ea, eb = max(c["t"].real for c in n12), min(c["t"].real for c in n13)
+    for name, front, sgn in (("12", ea, -1), ("13", eb, +1)):
+        for w in (0.005, 0.01, 0.02, 0.03):
+            if sgn < 0:
+                hid, own, other = [c for c in n12 if c["t"].real > front - w], [c for c in n12 if c["t"].real <= front - w], n13
+            else:
+                hid, own, other = [c for c in n13 if c["t"].real < front + w], [c for c in n13 if c["t"].real >= front + w], n12
+            keep = sorted(own + other, key=lambda c: c["t"].real)
+            e0 = max(c["t"].real for c in own) if sgn < 0 else min(c["t"].real for c in own)
+            for label in ("two-sided aaa g10", "own herm k4 0.005"):
+                out = []
+                for h in hid[::max(1, len(hid) // 5)]:
+                    arg = h["t"].real
+                    if label.startswith("two"):
+                        ns, _ = side_nodes(keep, arg, OFFS["g10"])
+                        v = Interp(ns, "aaa")(np.array([h["t"]]))[0]
+                    else:
+                        ns = sorted(pick_side(own, e0, sgn, OFFS_LOCAL), key=lambda c: c["t"].real)
+                        v = Interp(ns, "herm")(np.array([h["t"]]))[0]
+                    out.append((abs(arg - e0), float(np.max(np.abs(v - h["u"]) / np.abs(h["u"])))))
+                print(f"front {name}, last {w} rad hidden, {label}: " + " ".join(f"d={d:.4f}:{e:.0e}" for d, e in sorted(out)))
+    return True
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "edge":
+    sys.exit(0 if cmd_edge([a for a in sys.argv[1:] if not a.startswith("--")], {}) else 1)
