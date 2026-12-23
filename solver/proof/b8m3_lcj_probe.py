@@ -9,7 +9,7 @@ value (the certificate bounds the true solution over a box and a band; the serie
 than --factor (default 4; 6 for |Phi^-|, whose bound is looser: ratio 0.35 at M = 1, 0.25 at M = 3) times it. M-specific parts it reads independently of b8m3_lcj.py: the 4 x 4 multiplication matrices of
 c, [c beta] and Omega = diag(i mu w), the l^1 operator norms.
 
-    python3 b8m3_lcj_probe.py --M=3 --json=b8m3_lcj_zb0.00348_L100.json [--K=6] [--ustar=U]     exit 0 if every ratio is in [1/factor, 1]
+    python3 b8m3_lcj_probe.py --M=3 --json=b8m3_lcj_zb0.003495_L100.json [--K=6] [--ustar=U]     exit 0 if every ratio is in [1/factor, 1]
     --mutate=scale   the series value of ||Lambda^-1|| multiplied by 100: must fail (exit 1)
     --mutate=omega   Omega = i mu w replaced by i mu w / 3 on the series side: caught at M = 3 (exit 1), not at M = 1 (exit 0)
 Needs mpmath and python-flint.

@@ -1183,7 +1183,7 @@ A(3)'s box is right in shape and 10 to 100 times too small in its outer widths.
 
 ### 11.7 ln n₀(3) with the measured margin
 
-*The rows above u\* = 0.0056 lie outside lemma S(3)'s tube with its discs, and all rows above 0.00348 outside Lemma J(3)
+*The rows above u\* = 0.0056 lie outside lemma S(3)'s tube with its discs, and all rows above 0.0035 outside Lemma J(3)
 (17.1, 17.4): these thresholds need a proof neither gives.*
 
 `n0_levers.py levers --M=3 --margin=margin_M3.json --mbox=<box>` (new flag; without `--margin` the output is byte for
@@ -1983,7 +1983,7 @@ python3 b8m3_lc.py direct 15,20,45 --rec=scan.jsonl --kp=7                # 6 mi
 
 ## 17. Lemma J at M = 3, and the matching point it allows (#364)
 
-*Certified* (computer-assisted; code in 17.7) for Lemma LC(3) in full mode and Lemma J(3) at u* ≤ Z_B = 0.00348, at
+*Certified* (computer-assisted; code in 17.7) for Lemma LC(3) in full mode and Lemma J(3) at u* ≤ Z_B = 0.003495, at
 ln n = 66, 100, 180, and for larger n by Lemma D′ read at M = 3 (HJ_scope 3.6; *argued*, checked in 17.2). Route 1
 (17.5) is a *conjecture* with a double-precision test. New: `b8m3_lc.py` options `--outer=full --zb=Z | --kappa1=A/B`
 (as `b8m_lc.py`'s), `b8m3_lcj.py` (on `b8m_lcj.py`, unedited), `b8m3_lcj_probe.py`, `b8m3_sigma.py`; records
@@ -1992,10 +1992,10 @@ ln n = 66, 100, 180, and for larger n by Lemma D′ read at M = 3 (HJ_scope 3.6;
 ### 17.1 Verdict
 
 - **Lemma J as written does not reach any u* that Theorem B(3) uses.** LC(3) in full mode closes, with its Lipschitz
-  contraction, up to Z_B = 0.00348 and fails at 0.0035, at ln n = 66, 100 and 180 alike. Lemma J(3) holds for every
-  u* ≤ Z_B: θ = 0.1665, θ₀ = 2.03×10⁻⁴ (M = 1: 0.17593, 5.84×10⁻⁵ at 0.0085). B(3)'s rows use u* = 0.0125 (reading r)
+  contraction, up to Z_B = 0.003495 and fails at 0.0035, at ln n = 66, 100 and 180 alike. Lemma J(3) holds for every
+  u* ≤ Z_B: θ = 0.1674, θ₀ = 2.03×10⁻⁴ (M = 1: 0.17593, 5.84×10⁻⁵ at 0.0085). B(3)'s rows use u* = 0.0125 (reading r)
   and 0.0275 to 0.035 (reading inv), 3.6 and 8 to 10 times the cap. LC's closure binds, not Lemma J.
-- **Cost:** ln n₀(3) = 168.8 (r, f = 1) or 175.0 (f = f₁) at u* = 0.00347, against 66.1 and 72.3 uncapped (17.4).
+- **Cost:** ln n₀(3) = 168.0 (r, f = 1) or 174.2 (f = f₁) at u* = 0.00349, against 66.1 and 72.3 uncapped (17.4).
 - **Not in the notes before:** lemma S(3) caps the inner tube with its Cauchy discs, so Route 1 as B_chain 17 builds it,
   at u* ≤ 0.0056. The rows 0.0125 to 0.035 of 11.7 lie outside it. At u* = 0.0055 ln n₀(3) = 115.2 (r), 114.9 (inv).
 - **Route 1** (the jump on the real segment by the inner variational flow): its main inequality passes at M = 1,
@@ -2010,8 +2010,8 @@ change 6.6×10⁻⁵, the same at the three ln n to 9 digits).
 
 | ln n | closes at Z_B | fails at | θ_LC (certified; `b8m_lc.py --lipcheck` rerun) |
 |---|---|---|---|
-| 66, 180 | 0.0030, 0.00345, **0.00348** (180 also κ₁ = 0.6, Z_B = 0.003489: closure only) | 0.0035 | 0.9674, 0.9821 |
-| 100 | 0.0030, 0.0032, 0.0033, 0.0034, 0.00345, **0.00348** | 0.0035 | 0.9098 (0.0033), 0.9674, 0.9821 |
+| 66, 180 | 0.0030, 0.00345, 0.00348, **0.003495** (180 also κ₁ = 0.6, Z_B = 0.003489: closure only) | 0.0035 | 0.9674, 0.9821, 0.9907 |
+| 100 | 0.0030, 0.0032, 0.0033, 0.0034, 0.00345, 0.00348, 0.00349, **0.003495** | 0.0035 | 0.9098 (0.0033), 0.9674, 0.9821, 0.9907 |
 
 At the limit s_*, γ_F, K_F = 0.188, 0.559, 3.99 are B8(3)'s (0.187, 0.562, 4.00, 14.1). Lemma D′ at M = 3:
 `monotone 66 --zb=0.00345` (e-orders ≥ 0, ρ₄ ≥ 5) gives P_n(h) < h at ln n = 66.5 to 1066. **Controls.** M = 1, same
@@ -2021,20 +2021,20 @@ default arc scan at ln n = 15 equals `data/b8m3_lc.csv` bit for bit. `monotone -
 
 ### 17.3 Lemma J(3) (step 3)
 
-`b8m3_lcj.py --M=3 --log=b8m3_lc_full_zb0.00348_L100.json --L0=100 --zb=0.00348 --ustar=0.00347` (5 s): the lines of
+`b8m3_lcj.py --M=3 --log=b8m3_lc_full_zb0.003495_L100.json --L0=100 --zb=0.003495 --ustar=0.00349` (5 s): the lines of
 `b8m_lcj.py`'s `main`; M enters through the atoms and ‖Ω‖ = 3|ω| = 11.645 (the label is a vector on four harmonics,
 16.2).
 
-| | M = 1, ln n 73.89, Z_B 0.0085 | M = 3, ln n 66, 100, 180, Z_B 0.00348 |
+| | M = 1, ln n 73.89, Z_B 0.0085 | M = 3, ln n 66, 100, 180, Z_B 0.003495 |
 |---|---|---|
-| sup‖H′‖, backward factor | 0.1080, 2.827 | 0.1079, 2.826 |
-| ‖Λ⁻¹(x*)‖, \|Φ⁻\| | 9.53×10⁻³, 2.000 | 3.90×10⁻³, 2.237 |
-| θ, θ₀ | 0.17593, 5.84×10⁻⁵ | 0.16648, 2.03×10⁻⁴ (0.16467 at Z_B 0.00345) |
+| sup‖H′‖, backward factor | 0.1080, 2.827 | 0.1085, 2.831 |
+| ‖Λ⁻¹(x*)‖, \|Φ⁻\| | 9.53×10⁻³, 2.000 | 3.92×10⁻³, 2.400 |
+| θ, θ₀ | 0.17593, 5.84×10⁻⁵ | 0.16740, 2.03×10⁻⁴ (0.16648 at Z_B 0.00348, 0.16467 at 0.00345) |
 
 M = 1 comes back through this code: θ differs from `b8m_lcj.json` by 4×10⁻¹⁵, every Γ entry by ≤ 9.6×10⁻¹⁵. **Controls**
-(M = 3): `--mutate=kernel` θ = 4.6×10⁴⁰ and `Om` 455 (caught); `ustar` (1.05 Z_B), `xF`, `radius`, `nolip`, `box`, and
+(M = 3): `--mutate=kernel` θ = 4.8×10⁴⁰ and `Om` 457 (caught); `ustar` (1.05 Z_B), `xF`, `radius`, `nolip`, `box`, and
 u* = 0.0035 > Z_B: exit 1 each. **Second computation** `b8m3_lcj_probe.py` (series at x*, mpmath, no bound algebra):
-‖Λ⁻¹‖, |Φ⁻|, sup‖H′‖ are 0.89, 0.25, 0.89 of the bounds (M = 1: 0.84, 0.35, 0.84); `scale`, `omega`: exit 1.
+‖Λ⁻¹‖, |Φ⁻|, sup‖H′‖ are 0.89, 0.23, 0.89 of the bounds (M = 1: 0.84, 0.35, 0.84); `scale`, `omega`: exit 1.
 
 ### 17.4 What the cap costs Theorem B(3) (step 4)
 
@@ -2044,12 +2044,12 @@ u* = 0.0035 > Z_B: exit 1 each. **Second computation** `b8m3_lcj_probe.py` (seri
 
 | u* | what sets it | r, f = 1 | r, f = f₁ | inv, f = 1 | inv, f = f₁ |
 |---|---|---|---|---|---|
-| 0.00347 | LC(3) closure: Lemma J as written | 168.81 | 175.03 | 168.65 | 174.86 |
+| 0.00349 | LC(3) closure: Lemma J as written | 167.98 | 174.19 | 167.81 | 174.03 |
 | 0.0055 | lemma S(3): Route 1 (17.5) | 115.20 | 121.42 | 114.88 | 121.10 |
 | 0.0125 | reading r's best row (11.7) | 66.13 | 72.32 | 62.92 (floor 64.97) | 69.10 (64.97) |
 | 0.0275 | reading inv's best row | none (r > 1) | | 42.69 (64.97) | 48.87 (64.97) |
 
-Caps at M = 3, smallest first: B5(1)'s majorant Z_max(3) = 0.00277 (§7), Lemma J 0.00348, lemma S(3) 0.0056, r(u*) = 1
+Caps at M = 3, smallest first: B5(1)'s majorant Z_max(3) = 0.00277 (§7), Lemma J 0.0035, lemma S(3) 0.0056, r(u*) = 1
 at 0.0128, ρ_S = 0.0297 (10.5). Lemma J is the cap once the exact flow and continuity replace the majorant (§13, B_chain
 17).
 
@@ -2098,7 +2098,7 @@ all); (4) the mirror estimates are those for p̄ in the same box. The rest is 13
 
 Trusted: `b8m3_lc.py`, `b8m_lc.py`, `b8m_lcj.py`'s `build_dq`, `b8m3_lcj.py`, `b8m_bounds.py`, `b8_alg.py`, `atoms_M`
 (vs `b8m3_ref.py`, 15.3), `la.py`. Not done: a second implementation of Γ; review; region L (16.4); K = 4 and box `uniq`
-only. Forecast (03:42 UTC, `forecast.md`): Z_B 0.0032 to 0.0033, measured 0.00348 (in the bar 0.0027 to 0.0038); every
+only. Forecast (03:42 UTC, `forecast.md`): Z_B 0.0032 to 0.0033, measured 0.003495 (in the bar 0.0027 to 0.0038); every
 other line inside its bar. Found (not fixed): (a) 11.7 and 13.1 take u* to 0.0275 and 0.04, beyond lemma S(3) and Lemma
 J; (b) `b8m3_lc.py` records lack `rA`, `rW`, so `b8m_lcj.py` cannot read them; (c) 14.1's ln n = 180 is LC(3)'s too (κ₁
 = 0.6 closes). No number in 14.1 or 16.4 is wrong.
@@ -2107,8 +2107,8 @@ J; (b) `b8m3_lc.py` records lack `rA`, `rW`, so `b8m_lcj.py` cannot read them; (
 
 From `solver/proof/` (a closure is 11 min on one core, `lip` adds 2):
 ```
-python3 b8m3_lc.py lip 100 --M=3 --box=uniq --outer=full --zb=0.00348 --lipout=lip.json --out=rec.jsonl   # θ_LC 0.9821
-python3 b8m3_lcj.py --M=3 --log=b8m3_lc_full_zb0.00348_L100.json --L0=100 --zb=0.00348 --ustar=0.00347   # PROVED, θ 0.16648
+python3 b8m3_lc.py lip 100 --M=3 --box=uniq --outer=full --zb=0.003495 --lipout=lip.json --out=rec.jsonl   # θ_LC 0.9907
+python3 b8m3_lcj.py --M=3 --log=b8m3_lc_full_zb0.003495_L100.json --L0=100 --zb=0.003495 --ustar=0.00349   # PROVED, θ 0.1674
 python3 b8m3_lcj.py --M=1 --log=b8m_lc_K4.log --L0=73.89 --ustar=0.0081; python3 b8m3_sigma.py check   # θ 0.17593; 0
 ```
 
@@ -2158,6 +2158,6 @@ python3 b8m3_lcj.py --M=1 --log=b8m_lc_K4.log --L0=73.89 --ustar=0.0081; python3
   d₀ = 2.43×10⁷. §16.
 - 2026-12-23 03:35 UTC. #364 Lemma J(3) task (branch `wip/i364-lemmaj3`) started; forecast written 03:42 before the Z_B
   scans.
-- 2026-12-23 05:13 UTC. LC(3) full mode closes to Z_B = 0.00348 at ln n = 66, 100, 180; Lemma J(3) certified there (θ
-  0.166); lemma S(3) caps Route 1 at 0.0056; ln n₀(3) 168.8 capped, 115.2 at the lemma S cap. §17 (raw
+- 2026-12-23 06:05 UTC. LC(3) full mode closes to Z_B = 0.003495 at ln n = 66, 100, 180; Lemma J(3) certified there (θ
+  0.167); lemma S(3) caps Route 1 at 0.0056; ln n₀(3) 168.0 capped, 115.2 at the lemma S cap. §17 (raw
   `I364-sprite/lcj/`).
