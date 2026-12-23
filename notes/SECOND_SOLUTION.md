@@ -61,6 +61,10 @@ D = ∞ number enters.
 - **Truncated models** approach the same point from alternating sides, as they do at the known zero: ω/ω∞ = 1.12859,
   1.10297 and 1.09769 at M = 3, 5 and 7 (`solver/inner_stokes/data/second_zero_by_M.csv`).
 
+- **The slope.** The same polynomials give Δ₁ = dΔ/d(1/n) = 16.9007 at D = ∞, and the control's as 10.375286 against its
+  fitted 10.37528. The D = ∞ first-order equations give 17.991, 16.271 and 17.046 with 3, 5 and 7 harmonics
+  ([FIRST_ORDER.md](FIRST_ORDER.md) 9).
+
 **Forecasts** from the ten points, written before any of those solves ended. The ± is the spread over 7 to 10 points.
 
 | D | Δ |

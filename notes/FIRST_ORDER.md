@@ -461,12 +461,12 @@ Results are in `solver/inner_pert/data/first_order_*.json`, logs in `solver/inne
 
 ## 9. Δ₁ of the second echoing solution
 
-**Verdict (numerical evidence, truncated at M).** The second solution's 1/n slope is Δ₁ = 17.9907 at M = 3 and
-16.2714 at M = 5 (ω₁ = −53.2788 and −46.0244). The two lie on either side of 16.90 ± 0.18, which Δ(1291) =
-1.509092157645 and Δ* = 1.49603 ± 0.00014 ask of Δ₁ (16.84 + 0.06; the ± is the quoted error of Δ* times n; the 0.06
-is −Δ₂/n with Δ₂/Δ₁ of the known solution). As for the known solution (9.886, 10.402, fitted 10.37528), the M = 3 and
-M = 5 values lie on both sides. There is no M = 7 value: no M = 7 second zero exists (#1272 stalled), so the sequence
-has two terms and the bracket is its only statement. No digit of Δ₁ beyond that is claimed.
+**Verdict (numerical evidence, truncated at M).** The second solution's 1/n slope is Δ₁ = 17.9907, 16.2714 and 17.0459
+at M = 3, 5 and 7 (ω₁ = −53.2788, −46.0244 and −47.7567). The ten full solves at D 240 to 1291 give 16.9007 with no D =
+∞ number (`hp/second_solution_limit.py`, rows `slope`; the same points give the known solution's slope as 10.375286,
+fitted 10.37528). The distances from it alternate and shrink: +1.090, −0.629, +0.145. The known solution's values, 9.886
+and 10.402 at M = 3 and 5, lie on both sides of its slope too. The M = 7 run was forecast at 16.6 to 17.2 before it
+ended.
 
 [`first_order_mp.py`](../solver/inner_pert/first_order_mp.py) integrates the first-order system with ε as a jet and J_n
 as one inhomogeneous variational column, in python-flint at 256 bits, and solves K dx = −J_n once (no deflation).
@@ -481,21 +481,23 @@ as one inhomogeneous variational column, in python-flint at 256 bits, and solves
 | second | 3 | 0.12, 0.2 | 256 | 17.9906794236406 | 2.8e-48, 2.2e-35 |
 | second | 5 | 0.12, 0.2 | 256 | 16.2714100645473 | 5.6e-64, 8.6e-41 |
 | second | 5 | 0.12 | 384 | 16.2714100645473 | 6.0e-64 |
+| second | 7 | 0.10, 0.09 | 256 | 17.045947487 | 1.5e-36, 1.8e-42 |
 
-- **Checks.** Known zero against the stored double ω₁: 5.0×10⁻⁹ at M = 3 and 1.1×10⁻⁶ at M = 5 (relative). Second
-  zero M = 3: 17.9907 against hier.py's 17.99. Radius (0.12, 0.2) and precision (256, 384 bits) agree to 10⁻²⁷ in ω₁,
-  as the vanishing of the jump at one radius forces. The zero's last digits matter: the M = 3 double zero (error about
-  3×10⁻⁸ in p) gives Δ₁ = 18.269, 1.5% off. Controls on the known zero at M = 3, each exit 1: `--mutate=drop` (no 1/n
-  terms), `coupling` (sign of the cE·D term), `q1y` (y source sign), `q1c` (c source off), `start` (ε start column's
-  sign); the unmutated run exits 0.
-- **Spreads, each named.** Over radius and over precision: 10⁻²⁷ (the arithmetic). Over M: 1.72 between M = 3 and M = 5,
-  the truncation, not an error bar. Double-precision hier.py at M = 5, ξ₁ 0.19 and 0.175: Δ₁ = 16.41 and 16.18, ω₁
-  +0.86% and −0.55% from the multiprecision value (the scatter of the solves, not of a fit).
+- **Checks.** Known zero against the stored double ω₁: 5.0×10⁻⁹ at M = 3 and 1.1×10⁻⁶ at M = 5 (relative). Second zero M
+  = 3: 17.9907 against hier.py's 17.99. Radius (0.12, 0.2) and precision (256, 384 bits) agree to 10⁻²⁷ in ω₁, as the
+  vanishing of the jump at one radius forces. At M = 7 the two radii agree to 10⁻¹⁰ in Δ₁: the zero is solved to 10⁻¹⁴
+  there. The zero's last digits matter: the M = 3 double zero (error about 3×10⁻⁸ in p) gives Δ₁ = 18.269, 1.5% off.
+  Controls on the known zero at M = 3, each exit 1: `--mutate=drop` (no 1/n terms), `coupling` (sign of the cE·D term),
+  `q1y` (y source sign), `q1c` (c source off), `start` (ε start column's sign); the unmutated run exits 0.
+- **Spreads, each named.** Over radius and over precision: 10⁻²⁷ (the arithmetic). Over M: 1.72 between M = 3 and M = 5
+  and 0.77 between M = 5 and M = 7, the truncation, not an error bar. Double-precision hier.py at M = 5, ξ₁ 0.19 and
+  0.175: Δ₁ = 16.41 and 16.18, ω₁ +0.86% and −0.55% from the multiprecision value (the scatter of the solves, not of a
+  fit).
 - **Why double precision fails here.** At ξ₁ 0.19 the pass-1 r_H of the 1/n direction is 3.2×10¹⁷ at the second zero
   against 2.0×10¹¹ at the known one; after deflation 3.3×10³ against 5.7×10⁻³; the last Schur correction is
   (−1.3×10⁸, 1.7×10⁸) against (−4.8×10⁴, 8.7×10⁴). The error of ω₁ is 9×10⁻⁶ at the known zero and 8.6×10⁻³ at the
   second, so three digits less of the five that the known zero keeps. The deflation does not reach the noise at the
   second zero. A pass-1 r_H of 3×10¹⁷ costs a one-shot solve about 17 digits before the answer; 77 are carried.
 - **Files.** The double solves are the raw `I1326-win2/inputs/fo5_xi0.19.json` and
-  `data/first_order_hier_M5_second_xi0.175.json`; the multiprecision runs' JSON and logs are in `out-1326s` on dh610,
-  not yet in the raw repository.
+  `data/first_order_hier_M5_second_xi0.175.json`; the multiprecision runs' JSON and logs are raw `I1326-slope-dh610/` (M
+  = 3 and 5) and `I1326-sprite-m7/` (M = 7: `zero7_r010.log`, `slope7_r0.10.json` and radius 0.09).

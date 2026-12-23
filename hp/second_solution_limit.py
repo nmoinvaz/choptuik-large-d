@@ -4,11 +4,12 @@
 Delta(D) is interpolated by the polynomial in t = 1/(D - 2) through the K points of largest D and read at t = 0. No D = infinity
 number enters. The control is the known solution at the D that both have (hp/data/delta_all.csv), whose limit is known to 24 digits
 (hp/data/formula_cut_lowD_reader.csv): its error there is the size to expect of the second's. omega/omega_inf = Delta_known(inf) / Delta(inf). The amplitude A (second_solution.csv) is read at t = 0 the same
-way; S_1's zero has A = 3.66853 +- 1e-4 (#203, second_seed.py's ZERO). The rows `forecast` are the same polynomial at D not solved yet.
+way; S_1's zero has A = 3.66853 +- 1e-4 (#203, second_seed.py's ZERO). The rows `forecast` are the same polynomial at D not solved yet,
+and the rows `slope` its derivative at t = 0, Delta_1; the control is the known solution's 10.37528 (notes/FIRST_ORDER.md section 6).
 
     python3 second_solution_limit.py [--csv=data/second_solution_limit.csv] [--mutate=point]
 
-Exit 1 when the control's limit is off by more than 1e-6, a left-out point of the second is off by more than 1e-9, or the second's omega/omega_inf or A lies outside
+Exit 1 when the control's limit is off by more than 1e-6 or its slope by more than 5e-5, a left-out point of the second is off by more than 1e-9, or the second's omega/omega_inf or A lies outside
 the range of S_1's zero (solver/inner_stokes/data/second_zero_by_M.csv, M = inf; +-1e-4 for A). --mutate=point moves one Delta by 1e-6 and must fail.
 """
 import csv
@@ -21,6 +22,7 @@ import dd_parts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 A_ZERO, A_WIDTH = "3.66853", "1e-4"
+SLOPE_KNOWN = "10.37528"
 FORECAST = ("220", "200", "170", "140", "2000", "8000")
 
 def data(name):
@@ -37,6 +39,12 @@ def weights(ds, at):
 def value(delta, ds, at=0):
     w = weights(ds, mp.mpf(at))
     return mp.fsum(w[d] * delta[d] for d in ds), max(abs(x) for x in w.values())
+
+
+def slope(delta, ds):
+    """d Delta / dt at t = 0 of the polynomial through the points ds"""
+    t = {d: 1 / (mp.mpf(d) - 2) for d in ds}
+    return mp.fsum(delta[a] * mp.fsum(mp.fprod(-t[c] for c in ds if c not in (a, b)) for b in ds if b != a) / mp.fprod(t[a] - t[b] for b in ds if b != a) for a in ds)
 
 
 def main():
@@ -66,6 +74,13 @@ def main():
             bad.append(f"control: the limit is off by {mp.nstr(v - limit, 3)}")
         if name == "second" and not lo <= limit / v <= hi:
             bad.append(f"second: omega/omega_inf {mp.nstr(limit / v, 9)} is outside {lo} to {hi}")
+    for name, delta in (("known", known), ("second", second)):
+        ds = sorted(delta, key=float)
+        for k in range(4, len(ds) + 1):
+            v = slope(delta, ds[-k:])
+            rows.append([name, "slope", str(len(ds)), str(k), ds[-k], "", mp.nstr(v, 12), mp.nstr(v - mp.mpf(SLOPE_KNOWN), 3) if name == "known" else "", "", ""])
+        if name == "known" and abs(v - mp.mpf(SLOPE_KNOWN)) > mp.mpf("5e-5"):
+            bad.append(f"control: the slope {mp.nstr(v, 10)} is not {SLOPE_KNOWN}")
     ds = sorted(amp, key=float)
     for k in range(4, len(ds) + 1):
         v, w = value(amp, ds[-k:])
