@@ -1,12 +1,11 @@
 # B1_flow_review: an independent review of B_chain.md §17 (Lemma L′ and Theorem F′, #366)
 
-Reviewer: a fresh Claude agent (Anthropic) working for t5, not the author of §17, under Nathan Moinvaziri's direction; not
+Reviewer: a fresh Claude agent (Anthropic) for t5, not the author of §17, under Nathan Moinvaziri's direction; not
 checked by a mathematician. Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/proof/b5_flow_review.py`. It
-shares with the code under review only python-flint, the equations of B5_inner.md 1.2 and Lemma 2, the zero's centre, and
-lemma S's stored numbers (r_p = 0.141, the domain of A_certify.md 11.3). It imports none of `b5_labelflow.py`,
-`b5_flow.py`, `b5_label.py`, `b5_jump.py`. Records taken as given: `b5_flow_cont_Kf_L79_u0.00919681.json` (x′ at z₀, x),
-`b5_labelflow_u*.json` (ε_flow, flow_pt, flow_psC), the `b5_jump`, `b7_ift` and `b5_bounds` records. The blind notes (before
-the proofs were opened) are in the reviewer's output folder; they were not fully blind for F′, see §5.
+shares with the code under review only python-flint, the equations of B5_inner.md 1.2 and Lemma 2, the zero's centre and
+lemma S's stored numbers (r_p = 0.141, A_certify.md 11.3); it imports none of `b5_labelflow.py`, `b5_flow.py`,
+`b5_label.py`, `b5_jump.py`. Records are read, not recomputed (listed in the script's docstring). The blind notes were
+not fully blind for F′: its proof was printed by accident.
 
 ## 0. Verdict
 
@@ -20,7 +19,6 @@ steps is exact. Two steps are *true with a missing hypothesis*; none is false. F
    line 678); the effect is 10⁻²⁷, so nothing changes.
 4. **The quoted split of the 5.00** sums to −5.01 and its last item should read −1.21, not −1.20. The grid rounding of
    0.05 accounts for the rest. §4.
-5. The certified x is about 20 times the true worst-case linear flow (§3). That is slack, not an error.
 
 Status of §17 after this review: Lemma L′ and Theorem F′, *certified, conditional on Braaksma's theorem*, with finding 1
 (and 2) open; the numbers are *numerical evidence* of agreement, not a second certificate.
@@ -63,10 +61,11 @@ exit 1; `--mutate=sign` (stiff exponent with the wrong sign) is not finite, exit
 
 ## 3. Theorem F′'s sum: my flow and my majorant (`flow`)
 
-From the exact ε-system of B5_inner 1.2 I computed the first-order forcing (F_ε − F₀)/ε at Y_in along γ′ (574 points, ε = 10⁻⁴⁰,
-480 bits), slaved the b-mode (V_ϑ = 2zΞ, enters the C row as z[CΞ]) and integrated V′ = A V + f for the 7 unit starts and
-the forced response (BDF, rtol 10⁻¹⁰, a spline per leg because γ′ has a corner at r₁). V = nW at n = e^{80}; the b-mode at that
-n cannot be integrated, hence the slaving. Worst case over every start in B5(1)'s ball x′ (linear, so exact): |V_f| + |T|x′.
+From the exact ε-system of B5_inner 1.2 I computed the first-order forcing (F_ε − F₀)/ε at Y_in along γ′ (574 points, ε
+= 10⁻⁴⁰, 480 bits), slaved the b-mode (V_ϑ = 2zΞ, enters the C row as z[CΞ]) and integrated V′ = A V + f for the 7 unit
+starts and the forced response (BDF, rtol 10⁻¹⁰, a spline per leg because γ′ has a corner at r₁). V = nW at n = e^{80};
+the b-mode at that n cannot be integrated, hence the slaving. Worst case over every start in B5(1)'s ball x′ (linear, so
+exact): |V_f| + |T|x′.
 
 | at u\* | Φ₊ | Φ₋ | P± | C₀, C±₂ | Σ_μ x_Φ/u\* |
 |---|---|---|---|---|---|
@@ -74,29 +73,30 @@ n cannot be integrated, hence the slaving. Worst case over every start in B5(1)'
 | record x_end | 98.46 | 61.61 | 20.62, 19.55 | 9.97, 10.52, 9.90 | **17405** |
 | my entrywise majorant | 151 | 279 | 32.5, 42.6 | 5.3, 4.6, 4.7 | 46794 |
 
-True/x_end is at most 0.23, 0.24 (P±), 0.05, 0.09 (Φ±) and 0.42, 0.39, 0.41 (C) over the 41 sampled points, and at the record's
-4 trace points at most 0.999 (the C rows at the first point, which is x′ itself). A grid twice as fine
-gives 856.1. The majorant is cruder because it replaces A(z) by |A| entrywise (no cancellation among harmonics or phases of
-𝒢) and uses sampled |f|; §17 uses transfer matrices X(h) of the signed system and sup constants. My sampled maxima are below
-the stored sups: R_C 3.33 against 3.446, T_F 3.91 against 4.264, R_Φ 43 per harmonic (75 summed) against 110.6.
-Controls: `--mutate=forcex100` and `--mutate=fastsign` (the fast mode grows) both exit 1; unmutated exit 0. The C rows show the
-conservative x_ϑ: on the spiral the true V_ϑ is ≈ 2|zΞ| ≤ 8, the bound is 298. Not an error; room if the sum is ever tightened
-(ln 17405/856 = 3.0).
+True/x_end is at most 0.23, 0.24 (P±), 0.05, 0.09 (Φ±) and 0.42, 0.39, 0.41 (C) over the 41 sampled points, and at the
+record's 4 trace points at most 0.999 (the C rows at the first point, which is x′ itself). A grid twice as fine gives
+856.1. The majorant is cruder because it replaces A(z) by |A| entrywise (no cancellation among harmonics or phases of 𝒢)
+and uses sampled |f|; §17 uses transfer matrices X(h) of the signed system and sup constants. My sampled maxima are
+below the stored sups: R_C 3.33 against 3.446, T_F 3.91 against 4.264, R_Φ 43 per harmonic (75 summed) against 110.6.
+Controls: `--mutate=forcex100` and `--mutate=fastsign` (the fast mode grows) both exit 1; unmutated exit 0. The C rows
+show the conservative x_ϑ: on the spiral the true V_ϑ is ≈ 2|zΞ| ≤ 8, the bound is 298. Not an error; room if the sum is
+ever tightened (ln 17405/856 = 3.0).
 
 ## 4. The joint (`joint`)
 
-C_E = e^{67.953} follows from the flow sum, e^{1/(2u\*)}, u\*^{1−μ} (μ = 1.73128) and ‖V⁻¹‖ = 1.481: my value 67.953, stored
-67.953 (§16: 71.757, 71.757). The degree condition of B7 solved for ln n gives 79.564 (§16: 84.582), so the 0.05 grid gives
-**79.60** (84.60). ln C₇ = ln(‖J⁻¹‖ ‖ℓ̃‖/(1 − ε)) + ln C_E = **58.301** (62.708). Split of the change (§16 → C): 1/(2u\*) −4.451,
-u\*^{1−μ} −0.058, flow sum +0.704 (ln C_E: −3.804), ‖ℓ̃‖ −0.225, 1/(1 − ‖R‖) −0.988; total −5.018, the grid −5.00. §17.1 gives
-−4.45 − 0.06 + 0.70 − 1.20 = −5.01. `--mutate=exp` (e^{1/u\*}) exits 1.
+C_E = e^{67.953} follows from the flow sum, e^{1/(2u\*)}, u\*^{1−μ} (μ = 1.73128) and ‖V⁻¹‖ = 1.481: my value 67.953,
+stored 67.953 (§16: 71.757, 71.757). The degree condition of B7 solved for ln n gives 79.564 (§16: 84.582), so the 0.05
+grid gives **79.60** (84.60). ln C₇ = ln(‖J⁻¹‖ ‖ℓ̃‖/(1 − ε)) + ln C_E = **58.301** (62.708). Split of the change (§16 →
+C): 1/(2u\*) −4.451, u\*^{1−μ} −0.058, flow sum +0.704 (ln C_E: −3.804), ‖ℓ̃‖ −0.225, 1/(1 − ‖R‖) −0.988; total −5.018,
+the grid −5.00. §17.1 gives −4.45 − 0.06 + 0.70 − 1.20 = −5.01. `--mutate=exp` (e^{1/u\*}) exits 1.
 
 ## 5. Finding 1 and 2: the discs (`domain`)
 
-D is the set {z : 1/z ∈ U₀ + K}, U₀ = √2/R₊, K the cone −3π/4 ≤ arg w ≤ 0 (A_certify.md 11.3); it holds |z| ≤ R₊ sin(3π/4 − θ) at
-arg z = θ, and `domain` self-tests that. `b5_flow.py` and `b5_labelflow.py` check only |z| ≤ cover = r_p² sin(π/4 − κ) = 0.0092757,
-which is the radius of D at θ = α. A disc |σ| ≤ R_c in the panel variable also reaches arg z > α, where D is smaller, and arg z < 0, where D is empty.
-Rebuilding the 111 panels of F′ (the record says 111) and the largest radius about each panel end that stays in D:
+D is the set {z : 1/z ∈ U₀ + K}, U₀ = √2/R₊, K the cone −3π/4 ≤ arg w ≤ 0 (A_certify.md 11.3); it holds |z| ≤ R₊
+sin(3π/4 − θ) at arg z = θ, and `domain` self-tests that. `b5_flow.py` and `b5_labelflow.py` check only |z| ≤ cover =
+r_p² sin(π/4 − κ) = 0.0092757, which is the radius of D at θ = α. A disc |σ| ≤ R_c in the panel variable also reaches
+arg z > α, where D is smaller, and arg z < 0, where D is empty. Rebuilding the 111 panels of F′ (the record says 111)
+and the largest radius about each panel end that stays in D:
 
 | panel | h | R_c used | largest disc in D |
 |---|---|---|---|
@@ -105,14 +105,16 @@ Rebuilding the 111 panels of F′ (the record says 111) and the largest radius a
 | 97 (arc, corner) | 0.139 | 1.50 h | 1.09 h |
 | 108, 109, 110 (arc, to arg 0) | 0.146, 0.146, 0.016 | 1.50 h | 1.12 h, 0.11 h, 0 |
 
-With the author's assumption (D ∪ conj D) panels 108–110 pass and 95–97 still fail. For L′ the discs in U about real points lie
-in D ∪ conj D, but the half below the axis needs Y⁺ there. Exit 1; `--zmax=0.0075` (panels ending below |z| = 0.0075) exits 0.
-Fix: smaller ray panels near r₁ and a centre inside D, and for arg z ≤ 0 either a lemma S with the cone widened below the axis
-or ψ bounded there. A trial with h_U = 2.5 and R_c = 1.2 h reaches 1.09 h at the worst panel under D ∪ conj D, so the cost is small.
+With the author's assumption (D ∪ conj D) panels 108–110 pass and 95–97 still fail. For L′ the discs in U about real
+points lie in D ∪ conj D, but the half below the axis needs Y⁺ there. Exit 1; `--zmax=0.0075` (panels ending below |z| =
+0.0075) exits 0. Fix: smaller ray panels near r₁ with a centre inside D; for arg z ≤ 0, a lemma S with the cone widened
+below the axis or ψ bounded there. With h_U = 2.5 and R_c = 1.2 h the worst panel reaches 1.09 h under D ∪ conj D, so
+the cost is small.
 
 ## 6. Not done, and anything wrong in the notes
 
-Not checked: B5(1)'s forcing constants beyond the sampled maxima above, Lemma 3's residual, B8/LC/J and lemma S themselves, B7's
-Krawczyk test (only the degree condition), the box K_f against the real box X, the polydisc Cauchy derivative (`epsL_deriv`).
-My flow is at the box centre only (half-width 1.2×10⁻⁹). Notes: §17.3's b-mode formula (finding 3); §17.1's split (finding 4);
-§17.5 says discs "stay inside lemma S's domain |z| ≤ cover", which is the statement finding 1 refutes.
+Not checked: B5(1)'s forcing constants beyond the sampled maxima above, Lemma 3's residual, B8/LC/J and lemma S
+themselves, B7's Krawczyk test (only the degree condition), K_f against X, the polydisc derivative (`epsL_deriv`); my
+flow is at the box centre. In the notes: §17.3's b-mode formula (finding 3), §17.1's split (finding 4), and §17.5's
+"discs stay inside lemma S's domain
+|z| ≤ cover", which finding 1 refutes.
