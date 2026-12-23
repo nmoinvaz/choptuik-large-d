@@ -7,6 +7,18 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 (not yet written: step 1 of the task, the table of §1, comes first)
 
+## 2. Forecast (committed 2026-12-23 23:55 UTC, before any run; scored in §3)
+
+| quantity | forecast (range) | why |
+|---|---|---|
+| κ_R̃ = sup over X_ℂ ÷ real bound, ‖R̃‖, ‖(I+R̃)⁻¹‖, Σ | 1.0001 (1.00003 to 1.001) | the real flow moved 2×10⁻⁴ for a tube ×100 (J1_tube_box 3); only the radius of I + R̃ (7.9×10⁻⁷) scales with b |
+| κ_Ẽ = x_F(u\*) complex ÷ real | 1.001 (1 to 1.1) | the pad 10⁻¹² and the margins need/pad 0.002 to 0.02 absorb a 10⁻⁹ ball; the Gronwall exponent is ≲ 30 |
+| κ_ℓ̃ (ψ part) | 1.001 (1 to 1.1) | same bridge, forcing 0 |
+| largest b for which every step passes | 2×10⁻⁹ to 10⁻⁸ | lemma S's lip is 0.9936 and the tube grows ∝ b; at 10⁻⁷ the real flow still closed (×578000) |
+| first failure | complex lip (item 2) or the ball radii of Y_N (item 4), not the label | |
+| time | tube 5 to 15 min per b, flow 11 min, paths 30 to 60 min on 4 processes | the real paths were 80 s per target |
+| ln n₀ (J1 chain) | 128.4, +0.1 at most | κ ≤ 15 costs nothing (B7_M3 §1) |
+
 ## 1. Real-p uses between lemma S(3)'s tube and `j1_close_M3.py close`, and what replaces each over complex p
 
 Written from the code before any run, 2026-12-23 23:40 UTC. "Majorant" = the operation only takes moduli, so it holds on
