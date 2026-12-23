@@ -18,6 +18,9 @@
         checkpoint, or a point, where v is its unit residual and mu minus its size); then Newton on the join at 420
         bits, a start perturbed by 1e-6 and the scaled J's smallest singular value. Exit 0 only if max|F| < 1e-60 and
         the perturbed start returns (--expect=: and Delta agrees to 1e-40).
+    python3 join2_m5.py ladder --from=A.json --from2=B.json --Ds=D1,D2,... --out=PREFIX
+        solve at each D in turn from the two latest points (A is the nearer), into PREFIX_D<D>.json; stops at the first
+        that does not converge.
     python3 join2_m5.py hold --state=STATE.npz --D=D [--M=5] [--Dl=] --out=PREFIX [--cut=1e-5 --held=8 --free=30]
         [--mutate=centre]
         start from the stored state's harmonics <= M, hold Delta at --Dl (default the state's) and take minimum-norm
@@ -516,6 +519,17 @@ def solve(o):
     return verdict(rec, o, log)
 
 
+def ladder(o):
+    a, b = o["from"], o["from2"]
+    for D in o["Ds"].split(","):
+        out = "%s_D%s" % (o["out"], D)
+        rc = solve(dict(o, **{"from": a, "from2": b, "D": D, "out": out, "cmd": "solve"}))
+        if rc:
+            return rc
+        a, b = out + ".json", a
+    return 0
+
+
 def hold(o):
     log = Logger(o["out"] + ".log")
     D, M = float(o["D"]), int(o.get("M", 5))
@@ -664,7 +678,7 @@ def main():
         sys.exit(table(o, pos[1:]))
     if pos[0] == "valley":
         sys.exit(valley(o, pos[1:]))
-    sys.exit({"couple": couple, "solve": solve, "hold": hold, "tail": tail, "weak": weak}[pos[0]](o))
+    sys.exit({"couple": couple, "solve": solve, "ladder": ladder, "hold": hold, "tail": tail, "weak": weak}[pos[0]](o))
 
 
 if __name__ == "__main__":
