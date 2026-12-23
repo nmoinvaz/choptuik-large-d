@@ -188,6 +188,7 @@ DD364J = ("double-precision numerics of #364 (the review of J1_lemma.md and H2 a
           "certifies nothing, and writes only JSON of its own numbers into the raw-data repository")
 EXEMPT[("j1_h2_M3.py", None)] = DD364J
 EXEMPT[("j1_review_M1.py", None)] = DD364J
+EXEMPT[("j1_flow_M3.py", None)] = DD364J
 DD364G = ("double-precision numerics of #364 (B8's bootstrap and its kernel gain at M harmonics): numpy evaluates exact polynomials and "
           "their norms at sample points, a 4 x 4 eigenvalue problem and a 6 x 6 determinant check; scipy's Nelder-Mead searches weights; "
           "numerical evidence, certifies nothing, and writes CSVs of its own numbers into solver/proof/data")

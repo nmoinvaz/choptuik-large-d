@@ -11,9 +11,16 @@ slaving of theta), hence by Duhamel
 One backward (adjoint) integration of w(s) = N(u*) T_Phi.(u* <- s), w(u*) = [0, N(u*), 0], gives every kernel at once:
     Theta(s) = w_Phi(s) V s^Lambda (label to label), Xi_C(s) = w_C(s), w_P(s)       and  I + R~ = w(zs) [zs x; x; 0].
 
-    python3 j1_flow_M3.py adjoint --M=3 --ustar=0.0085 --out=<dir> [--zend=2e-5]   kernels and I + R~ of the inner flow
-    python3 j1_flow_M3.py check   --M=3 [--ustar=0.0085] [--mutate=gensign]    the adjoint's I + R~ against n0_inner.py's
-    python3 j1_flow_M3.py ...                                                   (more commands below)
+    python3 j1_flow_M3.py adjoint --M=3 --ustar=0.00855 --out=f.npz [--zend=2e-5] [--inner=n0_inner.json]   kernels, I + R~ (20 min)
+    python3 j1_flow_M3.py epsG --M=3 --out=f.json              the sampled Schwarz constant G of the eps-parts (b5_formulas.g_scaled)
+    python3 j1_flow_M3.py close --M=3 --kern=f.npz --epsG=f.json [--cal=5.77] [--lnn=82,89,100] [--pad=1e-12] [--json=f]
+    python3 j1_flow_M3.py scan --M=3 --kern=a.npz,b.npz --epsG=f.json [--cal=1]    the smallest ln n at which rho < 1
+    python3 j1_flow_M3.py check --M=1|3 --ustar=0.0081 [--inner=json]   the adjoint's I + R~ against n0_inner.label_distortion
+    python3 j1_flow_M3.py planted --M=1 --ustar=0.0081         a planted label forcing: adjoint prediction against two forward runs
+    python3 j1_flow_M3.py control --M=1 --kern=adj_M1.npz      J1_lemma 6's Groenwall value reproduced, exact flow between
+    python3 j1_flow_M3.py b5sups --M=1|3 --Z=0.0092 [--rp=] [--n0exp=] [--out=f.json]   B5(1)'s sups over the sector in arb
+    --mutate=gensign (check: the Phi <- P block of A with the wrong sign), kernelsign (planted), bigpert (close, control: the rates
+    x 1000), linv (the J-arc's Linv x 1e10): each must exit 1. --cal scales the sampled G (5.77 = certified / sampled at M = 1).
 No 80-bit longdouble: plain float64 and complex128.
 """
 import json
