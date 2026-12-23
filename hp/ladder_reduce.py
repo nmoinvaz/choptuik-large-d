@@ -22,6 +22,7 @@ orthogonal to U: the bordered system is then singular too, and the run must fail
 ds/dt is refined against quad-double products J v, everything else comes from the double-double Jacobian, whose directions need not be exact.
 """
 import json
+import math
 import os
 import sys
 import time
@@ -41,6 +42,17 @@ def move(z, dh, dl):
     from multidouble import qd_axpy
     o = np.zeros(len(dh))
     return [C(np.asarray(q)) for q in qd_axpy(1.0, C(dh), C(dl), o, o, *z)]
+
+
+def exact_dot(a, v, parts):
+    """a + v.(the sum of the parts), rounded once"""
+    out = [np.array([a])]
+    split = lambda x: (lambda t: (t - (t - x), x - (t - (t - x))))(134217729.0 * x)
+    vh, vl = split(v)
+    for x in parts:
+        p, (xh, xl) = v * x, split(x)
+        out += [p, ((vh * xh - p) + vh * xl + vl * xh) + vl * xl]
+    return math.fsum(np.concatenate(out))
 
 
 class Reduced:
@@ -138,7 +150,7 @@ class Reduced:
                     for q in X:
                         r = qd_axpy(-float(q[L + i, j]), C(self.U[:, i]), o, o, o, *[C(np.asarray(p)) for p in r])
                 R[0][:L, j], R[1][:L, j] = np.asarray(r[0]), np.asarray(r[1])
-                R[0][L:, j] = E[L:, j] - Vw @ X[0][:L, j]
+                R[0][L:, j] = [exact_dot(E[L + i, j], -Vw[i], [q[:L, j] for q in X]) for i in range(k)]
         if not self.c.fine and self.c.M <= 32:
             self.c.fine = True
             return self.slope(z)
