@@ -67,15 +67,17 @@ def pick_side(nodes, edge, sign, offs):
 
 
 # ---------------------------------------------------------------- the interpolants
-def herm_fit(nodes, comp):
-    """divided differences of the Hermite interpolant of component comp through values and slopes of the nodes (50 digits)"""
+def herm_fit(nodes, comp, inx=False):
+    """divided differences of the Hermite interpolant of component comp through values and slopes of the nodes (50 digits), in t (the angle) or, with inx, in x
+    (the slope du/dx = du/dt / (i x))"""
     z, n = [], len(nodes)
     for c in nodes:
-        z += [mp.mpc(c["t"].real, c["t"].imag)] * 2
+        zc = c["x"] if inx else c["t"]
+        z += [mp.mpc(zc.real, zc.imag)] * 2
     Q = [[mp.mpc(0)] * (2 * n) for _ in range(2 * n)]
     for i, c in enumerate(nodes):
         Q[2 * i][0] = Q[2 * i + 1][0] = mp.mpc(c["u"][comp])
-        Q[2 * i + 1][1] = mp.mpc(c["d"][comp])
+        Q[2 * i + 1][1] = mp.mpc(c["d"][comp] / (1j * c["x"])) if inx else mp.mpc(c["d"][comp])
     for j in range(1, 2 * n):
         for i in range(j, 2 * n):
             if j == 1 and i % 2 == 1:
@@ -160,16 +162,19 @@ class Interp:
 
     def __init__(self, nodes, kind, tol=1e-12):
         self.kind, self.nodes = kind, nodes
+        self.inx = kind == "hermx"
         self.fit = []
         for comp in (0, 1):
-            if kind == "herm":
-                self.fit.append(herm_fit(nodes, comp))
+            if kind in ("herm", "hermx"):
+                self.fit.append(herm_fit(nodes, comp, self.inx))
             else:
                 self.fit.append(aaa_fit([c["t"] for c in nodes], [c["u"][comp] for c in nodes], tol))
 
     def __call__(self, tt):
         tt = np.atleast_1d(tt)
-        ev = herm_eval if self.kind == "herm" else aaa_eval
+        if self.inx:
+            tt = RAD * np.exp(1j * tt)
+        ev = aaa_eval if self.kind == "aaa" else herm_eval
         return np.array([ev(self.fit[k], tt) for k in (0, 1)]).T
 
     def slope_error(self):
@@ -192,7 +197,7 @@ OFFS = dict(g10=[0, .005, .01, .02, .03, .045, .06, .08, .11, .15], g6=[0, .01, 
             w10=[0, .01, .02, .035, .05, .075, .1, .15, .2, .3], h4=[0, .017, .033, .05], h3=[0, .025, .05], h5=[0, .0125, .025, .0375, .05])
 
 
-def hidden(nodes_all, a, b, offs, kind, rot=False, tol=1e-12):
+def hidden(nodes_all, a, b, offs, kind, rot=False, tol=1e-12, side=None):
     """hide the circle's records with a < t < b, build the interpolant from the nodes at the offsets from the two edges, compare. The edges are the last record
     at or below a and the first at or above b (the gap is as wide as that, not as b - a)"""
     below = [c for c in nodes_all if c["t"].real <= a]
@@ -201,18 +206,25 @@ def hidden(nodes_all, a, b, offs, kind, rot=False, tol=1e-12):
     if not below or not above or not hid:
         raise ValueError("no records at one of the sides, or none to hide")
     ea, eb = below[-1]["t"].real, above[0]["t"].real
-    span = min(ea - below[0]["t"].real, above[-1]["t"].real - eb)
+    spans = dict(lo=ea - below[0]["t"].real, hi=above[-1]["t"].real - eb)
+    span = min(spans.values()) if side is None else spans[side]
     ofs = [o for o in offs if o <= span + 1e-9]           # the same number of nodes on each side: the offsets the shorter side can give
+    if len(ofs) < (3 if kind == "aaa" else 2):
+        raise ValueError("too few nodes")
     lo, hi = pick_side(below, ea, -1, ofs), pick_side(above, eb, +1, ofs)
     if rot:                                      # the control: the upper side's u_-3 turned by 0.01 rad
         hi = [dict(c, u=c["u"] * np.array([1, ROT]), d=c["d"] * np.array([1, ROT])) for c in hi]
+    if side == "lo":                              # extrapolation from one side only
+        hi = []
+    elif side == "hi":
+        lo = []
     nodes = sorted(lo + hi, key=lambda c: c["t"].real)
     ip = Interp(nodes, kind, tol)
     tt = np.array([c["t"] for c in hid])
     e = relerr(ip(tt), np.array([c["u"] for c in hid]))
     mid = int(np.argmin([abs(c["t"].real - (ea + eb) / 2) for c in hid]))
     return dict(kind=kind, gap=eb - ea, n_nodes=len(nodes), n_hidden=len(hid), err_max=float(e.max()), err_mid=float(e[mid]), err_med=float(np.median(e)),
-                slope_err=ip.slope_error(), t_lo=ea, t_hi=eb)
+                slope_err=ip.slope_error(), t_lo=ea, t_hi=eb, err_by_dist=[(float(abs(c["t"].real - (ea if side == "lo" else eb))), float(v)) for c, v in zip(hid, e)])
 
 
 def cmd_hidden(pos, opt):
@@ -226,8 +238,8 @@ def cmd_hidden(pos, opt):
     return ok
 
 
-STRETCHES = [("s13_-0.90", 13, -0.90), ("s13_-1.00", 13, -1.00), ("s13_-1.15", 13, -1.15), ("s12_-1.50", 12, -1.50), ("s12_-1.58", 12, -1.58), ("s11_-1.75", 11, -1.75)]
-METHODS = [("aaa", "g10"), ("aaa", "g6"), ("aaa", "u10"), ("aaa", "w10"), ("herm", "h3"), ("herm", "h4"), ("herm", "h5")]
+STRETCHES = [("s13_-0.90", 13, -0.90), ("s13_-1.00", 13, -1.00), ("s13_-1.15", 13, -1.15), ("s12_-1.50", 12, -1.50), ("s12_-1.52", 12, -1.52), ("s11_-1.75", 11, -1.75)]
+METHODS = [("aaa", "g10"), ("aaa", "g6"), ("aaa", "u10"), ("aaa", "w10"), ("herm", "h3"), ("herm", "h4"), ("herm", "h5"), ("hermx", "h4")]
 WIDTHS = (0.10, 0.07, 0.05, 0.03, 0.02, 0.01)
 
 
@@ -278,29 +290,18 @@ def side_nodes(pool, arg, offs, ext=()):
     return sorted(pick_side(below, ea, -1, ofs) + pick_side(above, eb, +1, ofs), key=lambda c: c["t"].real), (ea, eb)
 
 
-def solve_point(files, arg, r1, out, kind="aaa", offs=None, cap=1e-5, band=0.015, log=print, exclude=(), tag=""):
-    """the tuned root at x = R e^{i arg}, matching radius r1: guess from the interpolant of the pool (both sides' records at r1, the gap's points among them);
-    the contour of the nearest node, its band at the guess (the cells choose another when it is not clear: `complex_amp_sector.choose` without the root check, as `go` does
-    after a failed attempt), the Newton step with the weak-direction cap, the bands at the root (another contour with the Newton step from the root under 1e-7 when
-    not clear), S_1; the record (with du/dx, so that it joins the next fit) is appended to `out`. Returns the record"""
+def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=None, tag=""):
+    """the tuned root at x from the guess: the band of the contour cn at the guess (the cells choose another contour when it is not clear: `complex_amp_sector.choose`
+    without the root check, as `go` does after a failed attempt), the Newton step with the weak-direction cap, the bands at the root (another contour with the Newton step
+    from the root under 1e-7 when not clear), S_1; the record, with du/dx so that it joins the next fit, is appended to `out`. Returns the record"""
     import complex_amp_sector as S
     import complex_amp_jac as J
     import complex_amp_sing as SG
     SG.ProbC.JE = SG.make_jac_eval()
-    offs = OFFS["g10"] if offs is None else offs
-    pool = [c for c in pool_nodes(files, r1) if all(abs(c["t"] - e) > 1e-9 for e in exclude)]
-    nodes, (ea, eb) = side_nodes(pool, arg, offs)
-    ip = Interp(nodes, kind)
-    x = RAD * np.exp(1j * arg)
-    guess = ip(np.array([arg + 0j]))[0]
-    other = Interp(nodes, "herm" if kind == "aaa" else "aaa")(np.array([arg + 0j]))[0] if len(nodes) <= 8 or kind == "herm" else None
-    near = min(nodes, key=lambda c: abs(c["t"].real - arg))
-    cn = S.Contours(tuple(near["contour"]))
     S.R1CONST = r1
     t0 = time.time()
-    log(f"{tag} x {x:.5f} arg {arg:+.5f}: {kind} from {len(nodes)} nodes between {ea:+.4f} and {eb:+.4f}; start contour {cn.params} (of the node at {near['t'].real:+.4f})")
     which, pinfo = S.check_bands(x, guess, r1, cn, band)
-    log(f"   bands at the guess: {which} (lower mm {pinfo['lower_mm']:.1e}, W {pinfo['lower_W']:+.2f})")
+    log(f"{tag} x {x:.5f} arg {np.angle(x):+.5f}: bands at the guess: {which} (lower mm {pinfo['lower_mm']:.1e}, W {pinfo['lower_W']:+.2f}), contour {cn.params}")
     nsw = 0
     if which == "upper":
         raise SystemExit("STOP: the upper band at the guess is not clear")
@@ -331,12 +332,27 @@ def solve_point(files, arg, r1, out, kind="aaa", offs=None, cap=1e-5, band=0.015
         which, info = S.check_bands(x, u, r1, cn, band)
     Sv, sp = J.read_S(x, u)
     rec = dict(stage="arc c", t=1.0, x=S.c2(x), r1=r1, u=[S.c2(u[0]), S.c2(u[1])], du=[S.c2(res["du"][0]), S.c2(res["du"][1])], S=S.c2(Sv), spread=float(sp), rho=res["rho"],
-               ndz=res["ndz"], dx=float(eb - ea), contour=list(cn.params), band=info.get("lower_mm"), switched=bool(nsw), guess_err=err, sec=round(time.time() - t0, 1),
-               predictor=kind, nodes=[round(c["t"].real, 6) for c in nodes], bands=f"{info.get('lower')}/{info.get('upper')}", other=None if other is None else float(np.max(np.abs(other - guess) / np.abs(guess))))
+               ndz=res["ndz"], contour=list(cn.params), band=info.get("lower_mm"), switched=bool(nsw), guess_err=err, sec=round(time.time() - t0, 1), bands=f"{info.get('lower')}/{info.get('upper')}")
+    rec.update(extra or {})
     with open(out, "a") as fo:
         fo.write(json.dumps(rec) + "\n")
-    log(f"   x {x:.5f} arg {arg:+.5f}: u_3 {u[0]:.8f} u_-3 {u[1]:.8f}, guess error {err:.2e}, rho {res['rho']:.1e}, contour {cn.params}, bands {info.get('lower')}/{info.get('upper')}, {time.time() - t0:.0f} s")
+    log(f"   x {x:.5f} arg {np.angle(x):+.5f}: u_3 {u[0]:.8f} u_-3 {u[1]:.8f}, guess error {err:.2e}, rho {res['rho']:.1e}, contour {cn.params}, bands {info.get('lower')}/{info.get('upper')}, {time.time() - t0:.0f} s")
     return rec
+
+
+def solve_point(files, arg, r1, out, kind="aaa", offs=None, cap=1e-5, band=0.015, log=print, exclude=(), tag=""):
+    """the point at the angle arg from the interpolant of the pool (both sides' records at the matching radius r1, the gap's points among them), by `finish_point`;
+    the contour is that of the nearest node"""
+    import complex_amp_sector as S
+    offs = OFFS["g10"] if offs is None else offs
+    pool = [c for c in pool_nodes(files, r1) if all(abs(c["t"] - e) > 1e-9 for e in exclude)]
+    nodes, (ea, eb) = side_nodes(pool, arg, offs)
+    guess = Interp(nodes, kind)(np.array([arg + 0j]))[0]
+    other = (Interp(side_nodes(pool, arg, OFFS["h4"])[0], "herm") if kind == "aaa" else Interp(nodes, "aaa"))(np.array([arg + 0j]))[0]     # the other interpolant, for its spread
+    near = min(nodes, key=lambda c: abs(c["t"].real - arg))
+    log(f"{tag} arg {arg:+.5f}: {kind} from {len(nodes)} nodes between {ea:+.4f} and {eb:+.4f}; the other interpolant differs by {float(np.max(np.abs(other - guess) / np.abs(guess))):.1e}")
+    return finish_point(RAD * np.exp(1j * arg), guess, r1, S.Contours(tuple(near["contour"])), out, cap, band, log, tag=tag,
+                        extra=dict(dx=float(eb - ea), predictor=kind, nodes=[round(c["t"].real, 6) for c in nodes], other=float(np.max(np.abs(other - guess) / np.abs(guess)))))
 
 
 def cmd_solve(pos, opt):
@@ -382,3 +398,76 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] in ("solve", "ne
     pp = [a for a in argv if not a.startswith("--")]
     oo = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     sys.exit(0 if (cmd_solve if pp[0] == "solve" else cmd_neighbor)(pp, oo) else 1)
+
+
+def cmd_extrap(pos, opt):
+    """extrap DIR: the error of an interpolant that has only one side's records (a chain's own side) at the distance d from the last of them, on the stretches of 7.15: for the
+    records of a sector's file beyond the 'edge' (the nodes are those at the offsets from the edge, the rest of the circle beyond it is hidden). One CSV row per
+    stretch, side, method, distance bin"""
+    d = pos[1]
+    rows = []
+    EDGES = [("s13_-0.90", 13, -0.90), ("s13_-1.00", 13, -1.00), ("s12_-1.50", 12, -1.50), ("s12_-1.55", 12, -1.55), ("s11_-1.75", 11, -1.75), ("s11_-1.85", 11, -1.85)]
+    bins = (0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.10)
+    for name, sec, edge in EDGES:
+        nodes = read_nodes([os.path.join(d, f"sector_R12_K16_{sec}.jsonl")])
+        for side in ("lo", "hi"):
+            for kind, on in (("aaa", "g10"), ("aaa", "u10"), ("herm", "h4"), ("herm", "h5")):
+                a, b = (edge, edge + 0.101) if side == "lo" else (edge - 0.101, edge)
+                try:
+                    r = hidden(nodes, a, b, OFFS[on], kind, side=side)
+                except (ValueError, IndexError):
+                    continue
+                out = []
+                for bi in bins:
+                    e = [v for dd, v in r["err_by_dist"] if dd <= bi + 1e-12]
+                    out.append(max(e) if e else float("nan"))
+                rows.append((name, side, kind, on, r["n_nodes"], out))
+                print(f"{name} nodes {side} {kind} {on} ({r['n_nodes']}): max error within " + " ".join(f"{bi}:{v:.0e}" for bi, v in zip(bins, out)), flush=True)
+    if opt.get("csv"):
+        with open(opt["csv"], "w") as fo:
+            fo.write("stretch,side,kind,offsets,n_nodes," + ",".join(f"err_within_{b}" for b in bins) + "\n")
+            for name, side, kind, on, n, out in rows:
+                fo.write(f"{name},{side},{kind},{on},{n}," + ",".join(f"{v:.4e}" for v in out) + "\n")
+    return True
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "extrap":
+    argv = sys.argv[1:]
+    sys.exit(0 if cmd_extrap([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
+
+
+def cmd_rampfit(pos, opt):
+    """rampfit SRC K --r1=R --anchors=FILE[,FILE..] --out=FILE [--cap=C] [--nanch=N]: record K of SRC at the matching radius R without a ramp: the shift
+    du = u(R) - u(r1 of the record) is smooth along the circle, so it is interpolated (Hermite, from the N nearest anchors, records already ramped to R by
+    `complex_amp_sector.py r1ramp`, with their source records in SRC) and added to the record's root; the tuning from that guess is `finish_point`'s"""
+    import complex_amp_sector as S
+    import complex_amp_sing as SG
+    SG.PAR2 = "par2" in opt
+    rt = float(opt["r1"])
+    src = read_nodes([pos[1]])
+    k = int(pos[2])
+    allrec = [c for c in src]
+    q0 = [q for q in R.read_records(pos[1]) if q["stage"] != "fail" and not q["stage"].startswith("stop")][k]
+    x0 = complex(*q0["x"])
+    me = min(allrec, key=lambda c: abs(c["x"] - x0))
+    anch = []
+    for a in read_nodes(opt["anchors"].split(",")):
+        s_ = min(allrec, key=lambda c: abs(c["x"] - a["x"]))
+        if abs(s_["x"] - a["x"]) < 1e-9 and abs(a["r1"] - rt) < 1e-9 and abs(s_["r1"] - me["r1"]) < 1e-9:
+            anch.append(dict(t=a["t"], x=a["x"], u=a["u"] - s_["u"], d=a["d"] - s_["d"]))
+    nn = int(opt.get("nanch", 3))
+    anch = sorted(anch, key=lambda c: abs(c["t"] - me["t"]))[:nn]
+    anch.sort(key=lambda c: c["t"].real)
+    if not anch:
+        raise SystemExit("no anchor")
+    dsh = np.array([herm_eval(herm_fit(anch, comp), np.array([me["t"]]))[0] for comp in (0, 1)]) if len(anch) > 1 else anch[0]["u"]
+    guess = me["u"] + dsh
+    print(f"record {k} at arg {me['t'].real:+.5f} r1 {me['r1']} -> {rt}: shift from {len(anch)} anchors at {[round(c['t'].real, 4) for c in anch]}, |shift/u| {np.abs(dsh / me['u'])}")
+    finish_point(x0, guess, rt, S.Contours(tuple(me["contour"])), opt["out"], cap=float(opt.get("cap", 1e-3)), band=float(opt.get("band", 0.015)), tag=opt.get("tag", ""),
+                 extra=dict(ramped_from=me["r1"], anchors=[round(c["t"].real, 5) for c in anch], src_record=k))
+    return True
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "rampfit":
+    argv = sys.argv[1:]
+    sys.exit(0 if cmd_rampfit([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
