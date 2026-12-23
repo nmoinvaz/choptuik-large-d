@@ -2866,11 +2866,12 @@ S = 9.0909 (its limit) here, so 301 and 401 fail; with S_w explicit the bound is
 Gate 2 (`--lemmaz … 103 201 501 1001 2001`): the bound with the explicit S_w and the no-tail part dominates the direct
 β_ν(l) of the template run for every l < 25, by at least 24.5, 9.52, 8.44, 8.42, 8.41 at ν = 103, 201, 501, 1001, 2001.
 Gate 2b: the one-tail kernel dominates the direct linear response (tails scaled by 10⁻⁶, as `--linshare`) by at least
-8.51, 8.44, 8.42, 8.41 at ν = 201 to 2001. In the unit of the margin the direct β is 8.3×10⁻⁴ at ν = 2001 and 3.8×10⁻⁴
-at 3001 (`--template`, DIRECT5101), the bound over the margin 0.0435 and 0.0255. Controls, each exit 1: `lz_qlow` (q =
-0.009) fails gates 1 and 3; `lz_wexp0` fails gates 1 and 3; `lz_dropslot` (the tail left out of the direct factor, the
-lapse and Ŝ's base) fails gates 2 and 2b (ratio 3×10⁻¹⁵). One slot alone is absorbed by the slack of 8, and exits 0:
-`lz_dropS` (Ŝ base) leaves 1.62 in gate 2b at ν = 201, `lz_dropE` (lapse) 2.84, `lz_dropB` (direct factor) 5.67.
+8.51, 8.44, 8.42, 8.41 at ν = 201 to 2001. In the unit of the margin the direct β is 8.3×10⁻⁴ at ν = 2001, 3.8×10⁻⁴ at
+3001 and 1.4×10⁻⁴ at 5101 (`--template`, worst over l), the bound 0.0435, 0.0255 and 0.0163 (so it dominates by 52, 67
+and 119). Controls, each exit 1: `lz_qlow` (q = 0.009) fails gates 1 and 3; `lz_wexp0` fails gates 1 and 3;
+`lz_dropslot` (the tail left out of the direct factor, the lapse and Ŝ's base) fails gates 2 and 2b (ratio 3×10⁻¹⁵). One
+slot alone is absorbed by the slack of 8, and exits 0: `lz_dropS` (Ŝ base) leaves 1.62 in gate 2b at ν = 201, `lz_dropE`
+(lapse) 2.84, `lz_dropB` (direct factor) 5.67.
 
 #### 10.16.3 H1 from the Darboux bound of sections 10 and 11: no
 
