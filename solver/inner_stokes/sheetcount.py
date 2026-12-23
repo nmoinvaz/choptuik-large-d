@@ -198,6 +198,10 @@ def walk(F, a, b, h0=0.0125, hmax=0.03, hmin=2e-4, dF3=DELTA, log=print):
     L = math.hypot(b[0] - a[0], b[1] - a[1])
     u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L) if L > 0 else (0.0, 0.0)
     s, h, prev, slope, pts = 0.0, min(h0, L), F.f3(a), 0j, []
+    if prev is None and F.key(a) in F.anchor:
+        F.seeded(a, F.anchor[F.key(a)][2], dF3)
+        F.raw([a])
+        prev = F.f3(a)
     if prev is None:
         return False, f"no value at the start A {a[0]:.7f} wf {a[1]:.8f}", pts
     while s < L - 1e-12:
