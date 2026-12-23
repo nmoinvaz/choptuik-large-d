@@ -423,6 +423,7 @@ def cmd_table():
 
 def b5_anchor(Zb, kappa):
     gam, L, fo = sector_data(Zb, kappa)
+    fo = {k: v * float(OPTS.get("fscale", "1")) for k, v in fo.items()}
     x, rho = start_x(Zb, kappa, gam, L, fo)
     if x is None:
         return None
@@ -447,6 +448,8 @@ def cmd_bridge():
     pad = float(OPTS.get("pad", "5e-8"))
     S = label_setup()
     fo = sector_data(u, kappa)[2]
+    fs = float(OPTS.get("fscale", "1"))       # certified forcing over the sampled one (B3_scope 13: 2.514 at M = 1)
+    fo = {k: v * fs for k, v in fo.items()}
     Zs = [float(v) for v in OPTS.get("Zb5", "0.0020,0.0024,0.0026,0.0027").split(",")]
     anchors = [a for a in (b5_anchor(Zb, kappa) for Zb in Zs) if a is not None]
     print(f"M = {M}, u* = {u}, pad = {pad:g}; forcing at Z = u*: {({k: round(v, 3) for k, v in fo.items()})}")
