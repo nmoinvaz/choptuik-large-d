@@ -168,6 +168,223 @@ def rho_cmd(a):
     return 0
 
 
+# ---------------------------------------------------------------- the flat estimate, from its formulas (stage 2)
+
+class FlatEstimate:
+    """The formal series of the M-harmonic inner system at a parameter box, and Lambda and the weights of the flat estimate
+    (proof/A_lemmas_M.md 4.2 step 1, A_certify.md 11.5) on 0 < z <= Z, with the "plain" splitting.
+
+    Unknowns on the real segment: p_mu = P_mu, v_mu = V_mu (odd mu), c_nu = C_nu - delta_nu0 (even nu). The series are written
+    from the system of A_lemmas_M.md 1 alone (order j of 2 z P' = V + [cQ], 2 z^2 V' = ..., 2 C' = [C E]), with the one input
+    P_0 = 2 F_mu (F the harmonics of the profile), the normalization of D = xi P. The kernel bounds are those of 4.2:
+    slow rows K Z^(q+1-k_i)/(q+1), fast rows K Z^(q+2-k_i)/a_r with a_r = 1/2 - k Z, for an integrand bounded by K t^q."""
+
+    def __init__(self, M, x, k, Z, rho, wsS, N, mutate=None):
+        self.M, self.k, self.Z, self.rho, self.N, self.mutate = M, k, Z, rho, N, mutate
+        self.odd = list(range(-M, M + 1, 2))
+        self.even = list(range(-M - 1, M + 2, 2))
+        I = acb(0, 1)
+        W0 = 2 * arb.pi() / arb(fmpq(164389375, 10 ** 8))
+        self.w = W0 * x[1]
+        self.s = {mu: I * mu * self.w for mu in self.odd}
+        F = {1: -I * x[0] / 2, -1: I * x[0] / 2}
+        for i, nu in enumerate(range(3, M + 1, 2)):
+            F[nu] = -I * x[2 + 2 * i] / 2 + x[3 + 2 * i] / 2
+            F[-nu] = I * x[2 + 2 * i] / 2 + x[3 + 2 * i] / 2
+        self.F = F
+        self.comps = [("p", m) for m in self.odd] + [("v", m) for m in self.odd] + [("c", n) for n in self.even]
+        self.wsS = wsS
+
+    def conv(self, A, B, keep):
+        out = {n: acb(0) for n in keep}
+        for a, va in A.items():
+            for b, vb in B.items():
+                if a + b in out:
+                    out[a + b] += va * vb
+        return out
+
+    def series(self):
+        odd, even, s, N = self.odd, self.even, self.s, self.N
+        zero_o = {m: acb(0) for m in odd}
+        zero_e = {n: acb(0) for n in even}
+        P = [{m: 2 * self.F[m] if m in self.F else acb(0) for m in odd}]
+        c = [dict(zero_e)]
+        V = [dict(zero_o)]
+        Q = [{m: (1 + s[m]) * P[0][m] for m in odd}]
+        W = [dict(zero_o)]
+        E = [{n: v / 2 for n, v in self.conv(P[0], P[0], even).items()}]
+        CE = []           # [C E]_j, C = c + delta
+        CEP = []
+        for j in range(1, N):
+            # [C E]_{j-1} and [[C E] P]_{j-1}
+            t = {n: acb(0) for n in even}
+            for i in range(0, j):
+                Ci = dict(c[i])
+                if i == 0:
+                    Ci[0] = Ci[0] + 1
+                for n, v in self.conv(Ci, E[j - 1 - i], even).items():
+                    t[n] += v
+            CE.append(t)
+            u = {m: acb(0) for m in odd}
+            for i in range(0, j):
+                for m, v in self.conv(CE[i], P[j - 1 - i], odd).items():
+                    u[m] += v
+            CEP.append(u)
+            c.append({n: CE[j - 1][n] / (2 * j) for n in even})
+            cQ = {m: acb(0) for m in odd}
+            cW = {m: acb(0) for m in odd}
+            for i in range(1, j + 1):
+                for m, v in self.conv(c[i], Q[j - i], odd).items():
+                    cQ[m] += v
+                for m, v in self.conv(c[i], W[j - i], odd).items():
+                    cW[m] += v
+            sg = -1 if self.mutate == "sign" else 1
+            kc = 0 if self.mutate == "dropcep" else 1
+            Vj = {m: 2 * (j - 1) * V[j - 1][m] - cQ[m] - cW[m] + sg * (2 + s[m]) * Q[j - 1][m] + (1 + s[m]) * W[j - 1][m]
+                  - kc * CEP[j - 1][m] for m in odd}
+            Wj = {m: Vj[m] + cQ[m] for m in odd}
+            Pj = {m: Wj[m] / (2 * j) for m in odd}
+            P.append(Pj)
+            V.append(Vj)
+            W.append(Wj)
+            Q.append({m: Vj[m] + (1 + s[m]) * Pj[m] for m in odd})
+            Ej = {n: acb(0) for n in even}
+            for i in range(0, j + 1):
+                for n, v in self.conv(P[i], P[j - i], even).items():
+                    Ej[n] += v / 2
+            E.append(Ej)
+        self.P, self.Q, self.V, self.c = P, Q, V, c
+        return P, Q, V, c
+
+
+    def ode_residual(self, z0):
+        """the three equations of A_lemmas_M.md 1 at z0 for the truncated series: 2 z P' - (V + [cQ]), 2 z^2 V' - (...),
+        2 C' - [C E], largest modulus over all harmonics (an upper bound)"""
+        odd, even, s, N = self.odd, self.even, self.s, self.N
+
+        def ev(coefs, d=0):
+            tot, zp = acb(0), acb(1)
+            for j, cf in enumerate(coefs):
+                if d == 0:
+                    tot += cf * zp
+                elif j >= 1:
+                    tot += j * cf * (zp / z0)
+                zp = zp * z0
+            return tot
+        Pv = {m: ev([self.P[j][m] for j in range(N)]) for m in odd}
+        dP = {m: ev([self.P[j][m] for j in range(N)], 1) for m in odd}
+        Vv = {m: ev([self.V[j][m] for j in range(N)]) for m in odd}
+        dV = {m: ev([self.V[j][m] for j in range(N)], 1) for m in odd}
+        cv_ = {n: ev([self.c[j][n] for j in range(N)]) for n in even}
+        dc = {n: ev([self.c[j][n] for j in range(N)], 1) for n in even}
+        Cv = {n: cv_[n] + (1 if n == 0 else 0) for n in even}
+        Qv = {m: Vv[m] + (1 + s[m]) * Pv[m] for m in odd}
+        cQ = self.conv(cv_, Qv, odd)
+        Wv = {m: Vv[m] + cQ[m] for m in odd}
+        cW = self.conv(cv_, Wv, odd)
+        Ev = {n: v / 2 for n, v in self.conv(Pv, Pv, even).items()}
+        CEv = self.conv(Cv, Ev, even)
+        CEPv = self.conv(CEv, Pv, odd)
+        res = []
+        for m in odd:
+            res.append(2 * z0 * dP[m] - (Vv[m] + cQ[m]))
+            res.append(2 * z0 * z0 * dV[m] - (Vv[m] + cQ[m] + cW[m] + z0 * (-(2 + s[m]) * Qv[m] - (1 + s[m]) * Wv[m] + CEPv[m])))
+        for n in even:
+            res.append(2 * dc[n] - CEv[n])
+        return max(arb(abs(r).upper()) for r in res)
+
+    def pmaj(self, coefs):
+        """sum |coef_j| Z^j as an upper bound, for the polynomial in z with these coefficients"""
+        tot = arb(0)
+        zj = arb(1)
+        for cf in coefs:
+            tot += arb(abs(cf).upper()) * zj
+            zj *= self.Z
+        return tot
+
+    def lipschitz(self):
+        odd, even, k, Z = self.odd, self.even, self.k, self.Z
+        kw = {cp: (k + 1 if cp[0] == "c" else k) for cp in self.comps}
+        ball = {cp: self.rho / arb(self.wsS[i]) * Z ** kw[cp] for i, cp in enumerate(self.comps)}
+        s = self.s
+        Pm = {m: ([arb(self.pmaj([self.P[j][m] for j in range(self.N)])) + ball[("p", m)], {("p", m): arb(1)}]) for m in odd}
+        Vm = {m: ([self.pmaj([self.V[j][m] for j in range(self.N)]) + ball[("v", m)], {("v", m): arb(1)}]) for m in odd}
+        C1 = {n: ([self.pmaj([self.c[j][n] for j in range(self.N)]) + ball[("c", n)], {("c", n): arb(1)}]) for n in even}
+        # an MD is [value, derivatives]
+        def add(a, b):
+            keys = set(a[1]) | set(b[1])
+            return [a[0] + b[0], {kk: a[1].get(kk, arb(0)) + b[1].get(kk, arb(0)) for kk in keys}]
+
+        def mul(a, b):
+            keys = set(a[1]) | set(b[1])
+            return [a[0] * b[0], {kk: a[0] * b[1].get(kk, arb(0)) + a[1].get(kk, arb(0)) * b[0] for kk in keys}]
+
+        def scale(a, f):
+            return [a[0] * f, {kk: v * f for kk, v in a[1].items()}]
+
+        def cv(A, B, keep):
+            out = {}
+            for i, a in A.items():
+                for j, b in B.items():
+                    if i + j in keep:
+                        t = mul(a, b)
+                        out[i + j] = t if i + j not in out else add(out[i + j], t)
+            return out
+        a1 = {m: arb(abs(1 + s[m]).upper()) for m in odd}
+        a2 = {m: arb(abs(2 + s[m]).upper()) for m in odd}
+        Qm = {m: add(Vm[m], scale(Pm[m], a1[m])) for m in odd}
+        CQ = cv(C1, Qm, set(odd))
+        Wm = {m: add(Vm[m], CQ[m]) for m in odd}
+        CW = cv(C1, Wm, set(odd))
+        Cm = {n: ([C1[n][0] + (1 if n == 0 else 0), C1[n][1]]) for n in even}
+        Eh = {n: scale(v, arb(1) / 2) for n, v in cv(Pm, Pm, set(even)).items()}
+        CE = cv(Cm, Eh, set(even))
+        CEP = cv(CE, Pm, set(odd))
+        a_r = arb((arb(1) / 2 - k * Z).lower())
+        n = len(self.comps)
+        L = [[arb(0)] * n for _ in range(n)]
+        idx = {cp: i for i, cp in enumerate(self.comps)}
+        half = arb(1) / 2
+        for m in odd:
+            i = idx[("p", m)]
+            d = add(Vm[m], CQ[m])[1]
+            for cj, K in d.items():
+                L[i][idx[cj]] = half * K * Z ** (kw[cj] - k) / kw[cj]
+            i = idx[("v", m)]
+            d2 = add(CQ[m], CW[m])[1]
+            G1 = add(add(scale(Qm[m], a2[m]), scale(Wm[m], a1[m])), CEP[m])[1]
+            for cj in set(d2) | set(G1):
+                K2, K1 = d2.get(cj, arb(0)), G1.get(cj, arb(0))
+                L[i][idx[cj]] = half * (K2 * Z ** (kw[cj] - k) + K1 * Z ** (kw[cj] + 1 - k)) / a_r
+        for nu in even:
+            i = idx[("c", nu)]
+            for cj, K in CE[nu][1].items():
+                L[i][idx[cj]] = half * K * Z ** (kw[cj] - k) / (kw[cj] + 1)
+        self.L = L
+        return L
+
+    def perron(self, iters=4000):
+        n = len(self.L)
+        Lf = [[float(v.upper()) + 1e-12 for v in row] for row in self.L]
+        v = [1.0] * n
+        for _ in range(iters):
+            nv = [sum(Lf[i][j] * v[j] for j in range(n)) for i in range(n)]
+            mx = max(nv)
+            v = [t / mx for t in nv]
+        u = [t + 1e-6 * max(v) for t in v]
+        w = [1.0 / t for t in u]
+        idx = {cp: i for i, cp in enumerate(self.comps)}
+        sym = [idx[(t, -m)] for t, m in self.comps]
+        self.wts = [min(w[a], w[b]) for a, b in enumerate(sym)]
+        return self.wts
+
+    def lam(self, wts=None):
+        wts = self.wts if wts is None else wts
+        n = len(self.L)
+        ws = [hexw(float(t).hex()) if not isinstance(t, arb) else t for t in wts]
+        return max((sum((ws[i] * self.L[i][j] / ws[j] for j in range(n)), arb(0))).upper() for i in range(n))
+
+
 def frac(s):
     return Fraction(s)
 
@@ -336,6 +553,49 @@ def start_cmd(a):
     return 0
 
 
+def flat_cmd(a):
+    """Lambda and the weights of the flat estimate from the code above; compares with the stored run's (a.stored)"""
+    rec = json.load(open(a.weights))
+    M = int(rec["M"])
+    box = json.load(open(a.box))
+    st = json.load(open(a.stored))
+    hbox = a.hbox if a.hbox is not None else rec["hbox"]
+    hb = arb(fmpq(1, 10 ** 6)) if hbox == "1e-6" else arb(0)
+    x = [acb(ball(v), 0) + acb(arb(0, hb), 0) for v in box["p"]]
+    Zf = Fraction(rec["Z"])
+    Z = arb(fmpq(Zf.numerator, Zf.denominator))
+    lo, hi = parse_ball(st["rho"])
+    rho = arb(fmpq(hi.numerator, hi.denominator))
+    wsS = [float.fromhex(t) for t in st["wts_S"]]
+    wsS = [arb(fmpq(*float(t).as_integer_ratio())) for t in wsS]
+    fe = FlatEstimate(M, x, int(rec["k"]), Z, rho, wsS, int(st["N"]), a.mutate)
+    fe.series()
+    fe0 = FlatEstimate(M, [acb(ball(v), 0) for v in box["p"]], int(rec["k"]), Z, rho, wsS, int(st["N"]), a.mutate)
+    fe0.series()
+    res = fe0.ode_residual(arb(fmpq(1, 500)))
+    print(f"series of {fe.N} terms; ODE residual at z = 0.002: {res.str(3, radius=False)}")
+    ok = res < arb("1e-40")
+    fe.lipschitz()
+    wts = fe.perron()
+    lam = fe.lam()
+    ref = Fraction(st["Lam"].split("+/-")[0].strip(" ["))
+    stL = st["L"]
+    n = len(wts)
+    worst = max(abs(float(fe.L[i][j].upper()) - stL[i][j]) / max(stL[i][j], 1e-300) for i in range(n) for j in range(n) if stL[i][j] > 1e-30)
+    print(f"Lambda <= {decimal_up(lam, 16)} (the stored run: {float(ref):.16f}); largest relative difference of an entry of L {worst:.2e}")
+    close = abs(float(lam.mid()) - float(ref)) < float(a.tol) * float(ref)
+    print(f"weights: largest relative difference to the stored run's {max(abs(wts[i] / float.fromhex(st['wts_R'][i]) - 1) for i in range(n)):.2e}")
+    if a.out:
+        n_, d_ = upper_exact(lam)
+        out = dict(M=M, rp=rec["rp"], k=rec["k"], hbox=rec["hbox"], xia=rec["xia"], Z=rec["Z"], Lambda=decimal_up(lam, 15),
+                   Lambda_mid=f"{n_}/{d_}", Lambda_rad="0", comps=[list(c) for c in fe.comps], wts=[float(t).hex() for t in wts])
+        json.dump(out, open(a.out, "w"), indent=1)
+        print("wrote", a.out)
+    good = bool(ok) and bool(lam < 1) and close
+    print("flat estimate: " + ("agrees with the stored run, ODE residual passes" if good else "FAILS"))
+    return 0 if good else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -350,7 +610,17 @@ def main():
     t.add_argument("c1")
     t.add_argument("--b1", default=None, help="A_M2_6a_M7_cert015.json: check that the hull contains B1 and sigma(B1) too")
     t.add_argument("--mutate", default=None, choices=[None, "rem0", "noshift", "noconj"])
+    f = sub.add_parser("flat")
+    f.add_argument("weights", help="a weights record (M, rp, k, hbox, xia, Z are read from it)")
+    f.add_argument("box", help="A_M2_6a_*.json: its p is the centre of the parameter box")
+    f.add_argument("stored", help="the stored lemma S run (rho, its weights, N) and flat estimate, scratch dump")
+    f.add_argument("--out", default=None)
+    f.add_argument("--tol", default="1e-6", help="relative agreement of Lambda with the stored run's (ball arithmetic of a box differs)")
+    f.add_argument("--hbox", default=None, help="1e-6 (the record's) or 0, the centre only")
+    f.add_argument("--mutate", default=None, choices=[None, "sign", "dropcep"])
     a = ap.parse_args()
+    if a.cmd == "flat":
+        return flat_cmd(a)
     if a.cmd == "rho":
         return rho_cmd(a)
     if a.cmd == "start":
