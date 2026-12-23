@@ -36,10 +36,10 @@ cut part never binds: tightest at the smallest ν, one tail cut just above L0. T
 tight in (F) only. (L2), subset by subset in balls (7 order sets, ν = 203 to 403): max ln(r_S/D_S) = 0, equal at L = Λ_S
 for one cut tail (gate taken with equality); the room 1 − ρ^L of step 5 absorbs it.
 
-Controls (`--mutate=`, exit codes measured). **gate1e9: 0 on the group** (predicted: the claim survives), **1 on (F)**
-(−42 nats at k = 2): this control fires in the proof, not in the claim. gate1e120: 1. twice (cut = 2 × slot of
-order ν): 1. nogamma (e^γ dropped from slots and bound, kept in the tails): 0, as predicted: e^{γl} ≤ e^{0.95}, it
-cancels in every term ratio. lemE_rest ((1−y)² dropped): 1. lemE_T (T × 1.2): 1. l2_dec (D_S / 1.01): 1.
+Controls (`--mutate=`, exit codes measured). **gate1e9: exit 0 on the group** (predicted: the claim survives), **exit 1
+on (F)** (−42 nats at k = 2): it fires in the proof only. Exit 1: gate1e120, twice (cut = 2 × slot of order ν),
+lemE_rest ((1−y)² dropped), lemE_T (T × 1.2), l2_dec (D_S / 1.01), gate_need970, gate_K10, consts_stirling, consts_063.
+Exit 0, as predicted: nogamma (e^γ dropped from slots and bound, kept in the tails; e^{γl} ≤ e^{0.95}).
 
 ## 2. The proof, step by step (Part 3)
 
