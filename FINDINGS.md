@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 494 result · 76 negative · 99 correction · 7 retraction · 42 superseded
+58 discovery · 495 result · 76 negative · 99 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f860"></a>F860 | 2026-12-23 | The driver's Levenberg-Marquardt loop on multisolver reaches the root from Delta + 1e-6 and + 1e-2 at D 4 (bound 7.7e-25) with main's crates on a second machine; the Python loop stalls 3.4e-8 away from the farther start. The three controls exit 1. ElimO, chord_strong and the natural-accept mode stay on the Python loop. | measured | hp | [#1239](https://github.com/nmoinvaz/choptuik-large-d/issues/1239) |
 | <a id="f859"></a>F859 | 2026-12-23 | Theorem B(1), the selection theorem with one harmonic, now holds for every n >= e^84.60 (was e^89.75), with the solution's parameters within e^62.71/n of the zero at D = infinity (was e^67.84/n). The gain comes from replacing the majorant of the outer jump by the exact flow, at u* = 0.00850084. Conditional on Braaksma's theorem. One review; its repairs were rerun, not reviewed again. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f857"></a>F857 | 2026-12-22 | Conjecture C's plain majorant: its ratio per step is at most 0.0092270 for odd nu = 21 to 2001, and a geometric template (q = 1/50) closes for odd nu = 101 to 5101, in ball arithmetic, if hypothesis H1 holds, which is checked only to nu = 17. The tail past 5101 and H1 above 17 are not proved, so Conjecture C stays open. | conditional | inner problem | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f856"></a>F856 | 2026-12-22 | The third stall of the lateral sums on \|x\| = 12 (arg x = -2.10, M = 3) is one pole reaching the arc, not a pinch. The poles are square-root branch points of D (11 measured, exponents to 0.01). A contour with a bulge passes it, to arg x = -1.67, with every piece movable by 0.02 r1. The ray at -pi/4 now reaches \|x\| = 12. The contour was chosen by hand. | numerical evidence | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
