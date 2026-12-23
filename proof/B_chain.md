@@ -1201,10 +1201,12 @@ python3 b5_flow_check.py --out=check.json       # the second computation, exit 0
 ## 17. The exact flow and continuity (#366)
 *Scripts: `b5_labelflow.py` (new); options `--cont --r1 --xball --rp` of `b5_flow.py`, `--cont` of `b5_jump.py`, `--rp`
 of `b5_label.py`, `--vtlip` of `b5_bounds.py`; `b7_ift.py` reads a flow label. Stored commands give the same output. §§2
-to 16 are unchanged. No second reader has seen it.*
+to 16 are unchanged. An independent review ([B1_flow_review.md](B1_flow_review.md)) confirms the numbers and finds one
+gap, stated in 17.1.*
 
 ### 17.1 Verdict
-**Certified** (python-flint), conditional on Braaksma's theorem: Theorem B(1) holds for every n ≥ **e^{79.60}**, |p_n −
+**Certified** (python-flint), conditional on Braaksma's theorem and on the open hypothesis below: Theorem B(1) holds for
+every n ≥ **e^{79.60}**, |p_n −
 p\*|_∞ ≤ **e^{58.301}**/n (§16: e^{84.60}, e^{62.709}), at u\* = 0.00919681 (ξ = 0.0959, Z_B = 0.0092, r_p = 0.141; grid
 0.05). Steps 2 to 5 ran as far as lemma S's domain allows; the first inequality that stops u\* is lemma S's (17.4).
 
@@ -1219,51 +1221,65 @@ p\*|_∞ ≤ **e^{58.301}**/n (§16: e^{84.60}, e^{62.709}), at u\* = 0.00919681
 Records: `b7_ift_cont_u0.00898704.json` (A), `b7_ift_cont_Kf_u0.00908209.json` (B),
 `b7_ift_cont_Kf_L79_u0.00919681.json` (C), with the `b5_flow_cont*`, `b5_jump_cont*`, `b5_labelflow_*`, `b7_adjoint_u*`,
 `b8m_*zb*` files of the same u\*. Of the 5.00 in ln n₀, ln C_E gives −4.45 (1/(2u\*)), −0.06 (u\*^{1−μ}) and +0.70 (the
-flow sum, ×2.0); B7's (1 − ‖R‖), 0.31 → 0.84, and ‖ℓ̃‖(1 + ε) give −1.20. ε_L no longer limits u\*.
+flow sum, ×2.0); B7's (1 − ‖R‖), 0.31 → 0.84, and ‖ℓ̃‖(1 + ε) give −1.21; the rest is the 0.05 grid. ε_L no longer
+limits u\*.
 
-**Status.** *Proved* (Theorem F′, by hand), *certified* (the numbers), conditional on Braaksma's theorem as in §16; the
-forcing constants R_Φ, R_C, T_F and Lemma 3's residual are those of B5(1), not recomputed. The new code has no second
-implementation. Its checks: the raw label matrix of the certified transport agrees with a double-precision flow to
-1.4×10⁻⁸ (inside the ball), ε_flow ≥ the numerical label variation (0.0600 against 0.0846 at 0.0091), and in the flow x
-≥ the actual |Z₁| (min 1.17), the forcing ≥ the true forcing (min 2.29), the Jacobian equals central differences to
-2×10⁻¹⁸, and the sampled |B| is below its sup (max ratio 0.986).
+**Open hypothesis (found by the review).** The proofs of Lemma L′ and Theorem F′ bound Δ = Y⁺ − Y_N by Cauchy's estimate
+on discs, and lemma S bounds Δ only on its domain D (A_certify.md 11.3), which lies in Im z ≥ 0. Of the 111 panels of
+F′, 6 have a disc that leaves D, and so do the discs of L′ about the real axis. On the path itself, which lies in D, |Δ|
+≤ 2.7×10⁻¹⁶, so no number is expected to move. Until this is repaired, §16's e^{84.60} is the threshold without the
+hypothesis.
+
+**Status.** *Conditional*: Theorem F′ (by hand) and the certified numbers rest on Braaksma's theorem, as in §16, and on
+the open hypothesis above; the forcing constants R_Φ, R_C, T_F and Lemma 3's residual are those of B5(1), not
+recomputed. The review's own code agrees with the numbers and is not a second certificate. The code's checks: the raw
+label matrix of the certified transport agrees with a double-precision flow to 1.4×10⁻⁸ (inside the ball), ε_flow ≥ the
+numerical label variation (0.0600 against 0.0846 at 0.0091), and in the flow x ≥ the actual |Z₁| (min 1.17), the forcing
+≥ the true forcing (min 2.29), the Jacobian equals central differences to 2×10⁻¹⁸, and the sampled |B| is below its sup
+(max ratio 0.986).
 
 ### 17.2 Lemma L with the exact flow
-**Lemma L′ (certified).** Let u\* ≤ 0.0092 lie inside lemma S's domain and p ∈ K_f (half-width 1.2×10⁻⁹ about x̂,
-complex). In the coordinates of §2, ‖R̃(u\*)‖_∞ ≤ ε_flow = ‖H₁ − I‖ + ‖H₁‖ε₁ + ‖H₂s‖, and the slow components of ψ at
-u\* are at most `flow_pt`, `flow_psC` per unit ‖ã(0)‖. On B5(1)'s box ‖R̃‖ ≤ ε_L (§2), which B7 keeps for Cauchy's
-estimate (`epsL_deriv`).
-*Proof.* (1) §2 on (0, z₁], z₁ = 0.0005: ‖ã(z₁) − ã(0)‖ ≤ ε₁‖ã(0)‖, ε₁ = 0.01888, and φ = e^{1/(2z)}ψ has |φ_P| ≤
-1.2×10⁻⁹, |φ_C| ≤ 1.3×10⁻¹⁵ per unit |ã(0)|. (2) On [z₁, u\*] φ' = (A_sec − 1/(2z²))φ, the stiff term −1/2 per unit of U
-= 1/z on the P and C rows only; A_sec = A_N + Δ, A_N = dF₀ at the formal series Y_N (exact series arithmetic), Δ the
-tube of lemma S. On a panel T = X(h), X' = X(D + B), by Taylor coefficients: order m carries a ball of radius r/R_c^m (r
-= sup|Δ| on a disc of radius R_c, Cauchy), and m ≥ L the majorant 7M_c h(h/R_c)^L/(1 − h/R_c); K ≤ L = 100, R_c > h and
-the disc in |z| ≤ cover = r_p² sin(π/4 − κ) (where lemma S holds) are checked. (3) ã(u\*) = H₁ã(z₁) + H₂s₁, H₁ =
-u\*^{−Λ}V⁻¹T_ΦΦVz₁^Λ, H₂ = u\*^{−Λ}V⁻¹T_{Φ,(P,C)}. ∎
-The ± is an enclosure (ball radius ≤ 4.6×10⁻³ in the raw label). The double-precision label variation is 0.0565,
-0.0600 at 0.00850, 0.0091 and 0.0735, 0.1159, 0.1563, 0.1904 at 0.0115, 0.02, 0.03, 0.04 (`b5_label_numeric_far.json`,
-not bounds: Y± has no enclosure there). Over the polydisc box of 10⁻⁶ the balls blow up (ε = 5.6,
-`b5_labelflow_u0.00898704_polydisc.json`): T and z^{±Λ} both depend on p and ball arithmetic does not cancel it. So K_f
-carries the value and Groenwall the derivative.
+**Lemma L′ (certified, under the same hypothesis).** Let u\* ≤ 0.0092 lie inside lemma S's domain and p ∈ K_f
+(half-width 1.2×10⁻⁹ about x̂, complex). In the coordinates of §2, ‖R̃(u\*)‖_∞ ≤ ε_flow = ‖H₁ − I‖ + ‖H₁‖ε₁ + ‖H₂s‖, and
+the slow components of ψ at u\* are at most `flow_pt`, `flow_psC` per unit ‖ã(0)‖. On B5(1)'s box ‖R̃‖ ≤ ε_L (§2), which
+B7 keeps for Cauchy's estimate (`epsL_deriv`).
+
+*Proof.* (1) §2 on (0, z₁], z₁ = 0.0005: ‖ã(z₁) − ã(0)‖ ≤ ε₁‖ã(0)‖, ε₁ =
+0.01888, and φ = e^{1/(2z)}ψ has |φ_P| ≤ 1.2×10⁻⁹, |φ_C| ≤ 1.3×10⁻¹⁵ per unit |ã(0)|. (2) On [z₁, u\*] φ' = (A_sec −
+1/(2z²))φ, the stiff term −1/2 per unit of U = 1/z on the P and C rows only; A_sec = A_N + Δ, A_N = dF₀ at the formal
+series Y_N (exact series arithmetic), Δ the tube of lemma S. On a panel T = X(h), X' = X(D + B), by Taylor coefficients:
+order m carries a ball of radius r/R_c^m (r = sup|Δ| on a disc of radius R_c, Cauchy), and m ≥ L the majorant 7M_c
+h(h/R_c)^L/(1 − h/R_c); K ≤ L = 100, R_c > h and the disc in |z| ≤ cover = r_p² sin(π/4 − κ) (where lemma S holds) are
+checked. (3) ã(u\*) = H₁ã(z₁) + H₂s₁, H₁ = u\*^{−Λ}V⁻¹T_ΦΦVz₁^Λ, H₂ = u\*^{−Λ}V⁻¹T_{Φ,(P,C)}. ∎
+
+The ± is an enclosure
+(ball radius ≤ 4.6×10⁻³ in the raw label). The double-precision label variation is 0.0565, 0.0600 at 0.00850, 0.0091 and
+0.0735, 0.1159, 0.1563, 0.1904 at 0.0115, 0.02, 0.03, 0.04 (`b5_label_numeric_far.json`, not bounds: Y± has no enclosure
+there). Over the polydisc box of 10⁻⁶ the balls blow up (ε = 5.6, `b5_labelflow_u0.00898704_polydisc.json`): T and
+z^{±Λ} both depend on p and ball arithmetic does not cancel it. So K_f carries the value and Groenwall the derivative.
 
 ### 17.3 The crude ball by continuity (`b5_flow.py --cont --r1`)
-**Theorem F′ (proved; numbers certified).** γ′: the ray arg z = α = π/2 + κ from |z| = z₀ = 0.002 to |z| = r₁, then the
-spiral |z| = u\*e^{−cθ}, c = ln(u\*/r₁)/α, θ from α to 0; |z| does not decrease on γ′. Let n ≥ e^{L₀}, p ∈ K (K_f, or
-the box of radius 10⁻⁶ about X). Assume (a) lemma S on γ′ and its discs, in |z| ≤ cover; (b) B5(1)'s constants R_Φ, R_C,
-T_F, ℓ, J_max, vt_lip over |z| ≤ Z_B ≥ u\* (no super-solution, no Λ); (c) (H8)(i) on {|z| ≤ Z_B, 0 ≤ arg z ≤ α} (B8,
-Lemma D′, ρ_max = Z_B), and (H8)(ii) only through B5(1) at the edge z₀ (§16.2 (5)). Then n|W_j| ≤ x_j on γ′.
-*Proof.* Let s\* be the sup of s with |W_j| ≤ 2x_jm_j/n on γ′ up to s; s\* > 0 since W is analytic and the start data
-are below x. On [0, s\*] the (P, Φ, C) system is §16.2 (1) to (4) with second-order terms over the ball 2x ≤ XBALL =
-2×10⁷ (the record checks XBALL ≥ 20 max x_j/m_j; margins 513 to 934). The b-mode: W_ϑ(s) = K W_ϑ(s₀) + ∫K(dz/dt)Ξ dt,
-where |K| = (ρ_t/ρ_s)^{(n+1)/2}. As ρ does not decrease and dρ/ds = sin φ|dz/ds|, sin φ = c/√(1 + c²) on the spiral and
-1 on the ray, the integral is at most 2T_F/((n+1)sin φ) + 2ε₀ vt_lip max|W|/m (only the last window of relative length
-10⁻³⁰ counts: the kernel is (1 − 10⁻³⁰)^{n/2} before it), and the start term decays: x_ϑ = x′_v + 2T_F/sin φ + … = 22.3
-on the ray and 298 on the spiral at c = 0.03, entering the C row as ½|C|x_ϑ. So |W_j| ≤ x_j < 2x_j at s\*, the end. ∎
-On an arc (c = 0) |K| = 1 and that integral is not small: §16 needed the crude ball for it. A steep path grows the fast
-mode where tan θ < c. Coarse sums at u\* = 0.00850084 (K_f; the arc gives 9616.3) for c = 0.0057, 0.0121, 0.0252,
-0.0501, 0.1, 0.15: 17514, 15536, 17157, 19359, 28062, 45520 (`b5_flow_cont_cscan_r*.json`). Continuity costs ×1.6 at
-best (c ≈ 0.012) and ×1.8 at c = 0.025, +0.5 and +0.6 in ln n₀; the chains use c = 0.03. Tube ≤ 2.7×10⁻¹⁶ on the path,
-radB ≤ 3.6×10⁻⁷.
+**Theorem F′ (proved under the open hypothesis of 17.1; numbers certified).** γ′: the ray arg z = α = π/2 + κ from |z| =
+z₀ = 0.002 to |z| = r₁, then the spiral |z| = u\*e^{−cθ}, c = ln(u\*/r₁)/α, θ from α to 0; |z| does not decrease on γ′.
+Let n ≥ e^{L₀}, p ∈ K (K_f, or the box of radius 10⁻⁶ about X). Assume (a) lemma S on γ′ and its discs, in |z| ≤ cover;
+(b) B5(1)'s constants R_Φ, R_C, T_F, ℓ, J_max, vt_lip over |z| ≤ Z_B ≥ u\* (no super-solution, no Λ); (c) (H8)(i) on
+{|z| ≤ Z_B, 0 ≤ arg z ≤ α} (B8, Lemma D′, ρ_max = Z_B), and (H8)(ii) only through B5(1) at the edge z₀ (§16.2 (5)). Then
+n|W_j| ≤ x_j on γ′.
+
+*Proof.* Let s\* be the sup of s with |W_j| ≤ 2x_jm_j/n on γ′ up to s; s\* > 0 since W is analytic
+and the start data are below x. On [0, s\*] the (P, Φ, C) system is §16.2 (1) to (4) with second-order terms over the
+ball 2x ≤ XBALL = 2×10⁷ (the record checks XBALL ≥ 20 max x_j/m_j; margins 513 to 934). The b-mode: W_ϑ(s) = K W_ϑ(s₀) +
+∫K(dz/dt)Ξ dt, where |K| = (ρ_t/ρ_s)^{(n+1)/2}. As ρ does not decrease and dρ/ds = sin φ|dz/ds|, sin φ = c/√(1 + c²) on
+the spiral and 1 on the ray, the integral is at most (2T_F/(n+1) + 2ε₀ vt_lip max|W|/m)/sin φ (only the last window of
+relative length 10⁻³⁰ counts: the kernel is (1 − 10⁻³⁰)^{n/2} before it), and the start term decays: x_ϑ = x′_v +
+2T_F/sin φ + … = 22.3 on the ray and 298 on the spiral at c = 0.03, entering the C row as ½|C|x_ϑ. So |W_j| ≤ x_j < 2x_j
+at s\*, the end. ∎
+
+On an arc (c = 0) |K| = 1 and that integral is not small: §16 needed the crude ball for it. A steep
+path grows the fast mode where tan θ < c. Coarse sums at u\* = 0.00850084 (K_f; the arc gives 9616.3) for c = 0.0057,
+0.0121, 0.0252, 0.0501, 0.1, 0.15: 17514, 15536, 17157, 19359, 28062, 45520 (`b5_flow_cont_cscan_r*.json`). Continuity
+costs ×1.6 at best (c ≈ 0.012) and ×1.8 at c = 0.025, +0.5 and +0.6 in ln n₀; the chains use c = 0.03. Tube ≤ 2.7×10⁻¹⁶
+on the path, radB ≤ 3.6×10⁻⁷.
 
 ### 17.4 Past lemma S: the first inequality, and what the stored discs give
 - **Lemma S's contraction** at r_p = 0.140, 0.141, 0.142, 0.143, 0.144: 0.9519, 0.9719, 0.9942, **1.0121**, 1.0332;
