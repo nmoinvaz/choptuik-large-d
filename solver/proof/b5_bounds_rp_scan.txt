@@ -1,0 +1,5 @@
+kappa = 0.3, Z = 0.0085 (lemma S: rp = 0.140, k = 12, contraction 0.9519, ok True; D covers |z| <= 0.00914 in 0 <= arg z <= pi/2 + kappa: True); derived polynomials exact: True; 145 cells
+kappa = 0.3, Z = 0.0085 (lemma S: rp = 0.141, k = 12, contraction 0.9719, ok True; D covers |z| <= 0.00928 in 0 <= arg z <= pi/2 + kappa: True); derived polynomials exact: True; 145 cells
+kappa = 0.3, Z = 0.0085 (lemma S: rp = 0.142, k = 12, contraction 0.9942, ok True; D covers |z| <= 0.00941 in 0 <= arg z <= pi/2 + kappa: True); derived polynomials exact: True; 145 cells
+kappa = 0.3, Z = 0.0085 (lemma S: rp = 0.143, k = 12, contraction 1.0121, ok False; D covers |z| <= 0.00954 in 0 <= arg z <= pi/2 + kappa: True); derived polynomials exact: True; 145 cells
+kappa = 0.3, Z = 0.0085 (lemma S: rp = 0.144, k = 12, contraction 1.0332, ok False; D covers |z| <= 0.00967 in 0 <= arg z <= pi/2 + kappa: True); derived polynomials exact: True; 145 cells
