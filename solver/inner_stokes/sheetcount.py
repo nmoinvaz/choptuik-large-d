@@ -420,7 +420,7 @@ def valued_rows(path, sheet=None):
     return out
 
 
-def anchor_sources(raw, sheet):
+def anchor_sources(raw, sheet, extra=None):
     """F_3 of this sheet at the points where the map's forced passes found it (the forced seed of the pass L or R),
     then the recount's own points at 0.249 (one root there, at the upper corners)"""
     src = {}
@@ -428,7 +428,10 @@ def anchor_sources(raw, sheet):
                     ("fu022mp_jump_map", f"points_M3_r0.249_{sheet}.jsonl"),
                     ("fu022mp_jump_width", f"points_M3_r0.249_{sheet}.jsonl")):
         src.update(valued_rows(os.path.join(raw, name, "m3", f)))
-    return {k: complex(r["F3re"], r["F3im"]) for k, r in src.items()}
+    out = {k: complex(r["F3re"], r["F3im"]) for k, r in src.items()}
+    for A, wf, re_, im in (json.load(open(extra)) if extra else {}).get(sheet, []):
+        out[AC.Multiplier.key((A, wf))] = complex(re_, im)
+    return out
 
 
 def find_raw(a):
@@ -527,13 +530,13 @@ def accept_stats(F, ct):
     steps = [v for k, v in ct.jumps.items() if k in ct.edges and ct.edges[k][3] and math.isfinite(v)]
     return dict(max_edge_step=max(steps, default=None), accepted_hinted=len(acc),
                 max_hint_dist=max((r["dist"] for r in acc), default=None),
-                beyond_old_limit=[r for r in acc if r["dist"] > 0.5 * r["jump"] + 1e-3])
+                beyond_old_limit=[r for r in acc if r["jump"] > 0 and r["dist"] > 0.5 * r["jump"] + 1e-3])
 
 
 def box(a):
     raw = find_raw(a)
     sheets, quarters = a.sheet.split(","), a.quarter.split(",")
-    anchors_all = {sh: anchor_sources(raw, sh) for sh in sheets}
+    anchors_all = {sh: anchor_sources(raw, sh, a.anchors_extra) for sh in sheets}
     pas = []
     for sheet in sheets:
         for qn in quarters:
@@ -833,6 +836,8 @@ def main():
     ap.add_argument("--start_offset", type=lambda x: tuple(map(float, x.split(","))), default=(0.0, 0.0))
     ap.add_argument("--waypoints", default="3.6623456:0.30654321,3.7873456:0.30654321,3.7873456:0.25654321")
     ap.add_argument("--csv", default=os.path.join(HERE, "sheetcount_box.csv"))
+    ap.add_argument("--anchors_extra", default=None, help="JSON {sheet: [[A, wf, Re F_3, Im F_3], ...]}: anchors that replace "
+                    "the map's at those points (a root found by `walk`)")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument(FLAG, action="store_true", help=HELP)
     ap.add_argument("--mutate", default=None, choices=["nearest", "nocontinuity", "noaccept", "sheetmix", "norefine", "swap"])
