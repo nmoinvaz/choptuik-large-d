@@ -9,7 +9,7 @@ that did not stay on the sheet is stored without value (design: raw-data reposit
 
     python3 sheetcount.py diag --out=DIR [--rows=0.23154321,0.24404321] [--procs=2] [--allow_unraw]
         det J_3, its smallest singular value and max |Y| along the L root of A = 3.7873456 to both ends
-    python3 sheetcount.py --selftest [--mutate=nearest|nocontinuity|noaccept|sheetmix|noclosure|nodetj]
+    python3 sheetcount.py --selftest [--mutate=nearest|nocontinuity|noaccept|sheetmix|norefine]
 (DIR is a task folder of the raw-data repository, or --allow_unraw)
 """
 import argparse
@@ -39,14 +39,17 @@ KNOWN_F3 = 0.0055437129 - 0.0722097392j      # at xi1 0.2, points_M3_r0.2.jsonl 
 DELTA = 0.01        # a piece of an edge is bisected while F_3 differs by more than this between its ends (the two
                     # roots differ by 0.034 to 0.077 along the shared edge, a sheet's own steps by 0.0005 to 0.03 per 0.0125)
 TOL0 = 1e-3         # slack of the acceptance of a bisection midpoint
-TOL_MAX = 0.03      # below the smallest gap between two roots of S_3 found so far (0.034)
+WALK_DF3 = 0.01    # a step of a refining walk lands within this of its prediction
+REFINE_REACH = 0.1  # a refining walk starts at a valued point at most this far away
+TOL_MAX = 0.02      # a point farther than this from its hint is refined, not accepted (the smallest gap between two
+                    # roots of S_3 found so far is 0.034)
 
 
 def accept_tol(jump):
     """how far a midpoint's F_3 may lie from the mean of its two ends and still be on their sheet: the curvature of the
     sheet over a piece makes the midpoint miss the mean by a fraction of the jump"""
     return min(TOL_MAX, 0.75 * jump + 3 * TOL0)
-SMUT = set()        # selftest mutations: nearest, nocontinuity, noaccept, sheetmix
+SMUT = set()        # selftest mutations: nearest, nocontinuity, noaccept, sheetmix, norefine
 
 
 def f3_of(r):
@@ -62,9 +65,11 @@ class SheetMultiplier(AC.Multiplier):
 
     def __init__(self, M, cache, procs, anchors=None, mix=None, **kw):
         self.hint, self.anchor, self.mix, self.rejected = {}, {}, mix, {}
+        self.walking, self.refined = False, set()
         for (A, wf), v in (anchors or {}).items():
             self.anchor[self.key((A, wf))] = (A, wf, v)
         self.rejfile = cache + ".rej" if cache else None
+        self.accfile = cache + ".acc" if cache else None
         super().__init__(M, cache, procs, **kw)
         if self.rejfile and os.path.exists(self.rejfile):
             for line in open(self.rejfile):
@@ -90,6 +95,40 @@ class SheetMultiplier(AC.Multiplier):
             if self.rejfile:
                 with open(self.rejfile, "a") as fh:
                     fh.write(json.dumps(info) + "\n")
+        elif self.accfile:
+            with open(self.accfile, "a") as fh:
+                fh.write(json.dumps(dict(A=k[0], wf=k[1], dist=d, tol=h[1], jump=h[2])) + "\n")
+
+    def raw(self, pts):
+        super().raw(pts)
+        if self.walking or "norefine" in SMUT:
+            return
+        for p in pts:
+            k = self.key(p)
+            if k in self.rejected and k not in self.refined:
+                self.refined.add(k)
+                self.refine(p)
+
+    def refine(self, p):
+        """a point that landed beyond its tolerance is reached again by a walk from the nearest valued point, whose
+        steps are halved until each lands within WALK_DF3 of its prediction; if the walk does not reach it the
+        point stays rejected"""
+        k, info = self.key(p), self.rejected[self.key(p)]
+        cand = sorted((math.hypot(a - p[0], w - p[1]), (a, w)) for a, w, _ in self.seeders()
+                      if self.f3((a, w)) is not None and (a, w) != tuple(p))
+        if not cand or cand[0][0] > REFINE_REACH:
+            return
+        self.walking = True
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                reached, why, _ = walk(self, cand[0][1], p, h0=0.5 * cand[0][0] if cand[0][0] < 0.0125 else 0.0125,
+                                       hmax=0.03, hmin=2e-4, dF3=WALK_DF3)
+        finally:
+            self.walking = False
+        if self.f3(p) is None:
+            self._reject(k, info)
+        else:
+            self.rejected.pop(k, None)
 
     def seeders(self):
         """(A, wf, F_3) of the points that may seed: this pass's valued points and anchors (not another pass's,
@@ -116,7 +155,8 @@ class SheetMultiplier(AC.Multiplier):
         use = [i for i in range(len(pts)) if d[i] <= 1.5 * d.min() + 1e-12]
         wt = np.array([1.0 / (d[i] + 1e-12) for i in use])
         v = complex(sum(w * pts[i][2] for w, i in zip(wt, use)) / wt.sum())
-        self.hint[k] = ((v.real, v.imag), TOL_MAX if len(use) > 1 else float("inf"))
+        spread = max((abs(pts[i][2] - pts[j][2]) for i in use for j in use), default=0.0)
+        self.hint[k] = ((v.real, v.imag), TOL_MAX if len(use) > 1 else float("inf"), spread)
         return (v.real, v.imag)
 
     def f3(self, p):
@@ -126,8 +166,8 @@ class SheetMultiplier(AC.Multiplier):
             return None
         return f3_of(self.extra[k])
 
-    def seeded(self, p, F3, tol):
-        self.hint[self.key(p)] = ((F3.real, F3.imag), tol)
+    def seeded(self, p, F3, tol, jump=0.0):
+        self.hint[self.key(p)] = ((F3.real, F3.imag), tol, jump)
 
 
 LAST = []             # the counters made by count(), for the reports
@@ -141,7 +181,7 @@ class SheetCounter(AC.Counter):
     def __init__(self, F, dphi, hmin):
         super().__init__(F, dphi, hmin)
         self.delta = float("inf") if "nocontinuity" in SMUT else DELTA
-        self.why = {}
+        self.why, self.jumps = {}, {}
         LAST.append(self)
 
     def prefetch(self, pairs):
@@ -174,7 +214,7 @@ class SheetCounter(AC.Counter):
                         if L > self.hmin:
                             mid = ((pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2)
                             if math.isfinite(jump):
-                                F.seeded(mid, (f3s[i] + f3s[i + 1]) / 2, accept_tol(jump))
+                                F.seeded(mid, (f3s[i] + f3s[i + 1]) / 2, accept_tol(jump), jump)
                             new.append(mid)
                             bad = True
                         else:
@@ -189,6 +229,8 @@ class SheetCounter(AC.Counter):
                     continue
                 steps = [AC.wrap(math.atan2(b.imag, b.real) - math.atan2(a.imag, a.real)) for a, b in zip(vals[:-1], vals[1:])]
                 fin = [abs(v) for v in vals if np.isfinite(v)]
+                self.jumps[key] = max([abs(f3s[i + 1] - f3s[i]) for i in range(len(pts) - 1)
+                                       if f3s[i] is not None and f3s[i + 1] is not None], default=float("nan"))
                 self.edges[key] = (sum(steps), sum(abs(s) for s in steps), min(fin) if fin else float("nan"),
                                    ok and all(map(np.isfinite, vals)))
                 if not self.edges[key][3]:
@@ -477,6 +519,17 @@ def chain(a):
     return 0 if ok else 1
 
 
+def accept_stats(F, ct):
+    """the largest F_3 step between neighbours on the resolved edges, and over the points this run accepted from a hint:
+    how many, the largest distance from the hint, and how many lie beyond the limit of 0.5 jump + 1e-3 that a hint
+    had before the limit was loosened"""
+    acc = [json.loads(line) for line in open(F.accfile)] if F.accfile and os.path.exists(F.accfile) else []
+    steps = [v for k, v in ct.jumps.items() if k in ct.edges and ct.edges[k][3] and math.isfinite(v)]
+    return dict(max_edge_step=max(steps, default=None), accepted_hinted=len(acc),
+                max_hint_dist=max((r["dist"] for r in acc), default=None),
+                beyond_old_limit=[r for r in acc if r["dist"] > 0.5 * r["jump"] + 1e-3])
+
+
 def box(a):
     raw = find_raw(a)
     sheets, quarters = a.sheet.split(","), a.quarter.split(",")
@@ -511,7 +564,7 @@ def box(a):
                      else dict(W=z["W"], cell=z["cell"], located=None) for z in res["zeros"]]
             row.update(status="resolved" if not res["unresolved"] else "unresolved", broken=why, winding=res["boundary_winding"],
                        leaf_sum=res["leaf_sum"], zeros=zeros, nleaves=res["nleaves"], npoints=res["npoints"],
-                       rejected=len(F.rejected), seconds=time.time() - t)
+                       rejected=len(F.rejected), refined=len(F.refined), seconds=time.time() - t, **accept_stats(F, ct))
             json.dump(row, open(os.path.join(a.out, f"box_{tag}.json"), "w"), indent=1, default=str)
             print(f"box {tag}: {row['status']}, boundary winding {res['boundary_winding']}, leaf sum {res['leaf_sum']}, zeros "
                   f"{len(zeros)}, points {res['npoints']}, {time.time() - t:.0f} s", flush=True)
@@ -557,13 +610,13 @@ def _tmp():
 class Planted:
     """a planted S_3: two roots at every point, rootL(A, wf) and rootL + GAP, each with its own multiplier R with known
     zeros; the solve returns the root nearest its seed (a Newton solve in that root's basin), as f_M3's record"""
-    def __init__(self, zl, zr):
+    def __init__(self, zl, zr, bump=0.0):
         self.zs = dict(L=zl, R=zr)
         self.trap = None
+        self.bump = bump
 
-    @staticmethod
-    def root_l(A, wf):
-        return complex(-0.03 + 0.5 * (A - 0.2), -0.5 + 0.3 * (wf - 0.2))
+    def root_l(self, A, wf):
+        return complex(-0.03 + 0.5 * (A - 0.2) + self.bump * math.exp(-((A - 0.2) / 0.04) ** 2), -0.5 + 0.3 * (wf - 0.2))
 
     def roots(self, A, wf):
         return dict(L=self.root_l(A, wf), R=self.root_l(A, wf) + GAP)
@@ -653,6 +706,7 @@ def selftest_accept(mutate):
         SMUT.add(mutate)
     near, far = (0.2, 0.2), (0.3, 0.2)
     F = SheetMultiplier(3, _tmp(), 1, r1=R1, ymax=1e2, m3fix=True, anchors={(0.0, 0.2): P.roots(0.0, 0.2)["L"]})
+    F.walking = True                                         # the acceptance alone, without the refining walk
     F.seeded(near, P.roots(*near)["L"] + 0.002, 0.005)       # within its tolerance: valued
     F.seeded(far, P.roots(*far)["L"] + 0.02, 0.005)          # the solve lands 0.02 from its seed: rejected
     with contextlib.redirect_stdout(io.StringIO()):
@@ -703,6 +757,27 @@ def selftest_branch(mutate):
     return good
 
 
+def selftest_refine(mutate):
+    """a local bump of 0.03 in the L root at the middle of the box's A edges: the mean of the ends misses it by more
+    than the tolerance, the midpoint is stored without value, and the edge is refined and resolved; without the
+    refinement (--mutate=norefine) the edges stay unresolved"""
+    global REFINE_REACH
+    P = Planted(ZL, ZR, bump=0.03)
+    AC.f_M3 = P
+    SMUT.clear()
+    if mutate:
+        SMUT.add(mutate)
+    keep, REFINE_REACH = REFINE_REACH, 0.5
+    try:
+        F, res = planted_pass(P, "L")
+    finally:
+        REFINE_REACH = keep
+    good = not res["unresolved"] and zeros_of(res) == sorted(ZL) and len(F.refined) > 0
+    print(f"selftest refine: points walked {len(F.refined)}, unresolved {len(res['unresolved'])}, zeros "
+          f"{zeros_of(res)}: {'PASS' if good else 'FAIL'}")
+    return good
+
+
 def selftest_walk(mutate):
     """a walk along the planted L sheet with a step too big for the first prediction: the first steps land on the
     other root and are stored without value, the step halves, and the walk ends on the L root"""
@@ -733,6 +808,7 @@ def selftest(mutate=None):
     ok &= selftest_accept(mutate)
     ok &= selftest_branch(mutate)
     ok &= selftest_walk(mutate)
+    ok &= selftest_refine(mutate)
     print(f"selftest{' --mutate=' + mutate if mutate else ''}: {'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
 
@@ -759,7 +835,7 @@ def main():
     ap.add_argument("--csv", default=os.path.join(HERE, "sheetcount_box.csv"))
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument(FLAG, action="store_true", help=HELP)
-    ap.add_argument("--mutate", default=None, choices=["nearest", "nocontinuity", "noaccept", "sheetmix", "swap"])
+    ap.add_argument("--mutate", default=None, choices=["nearest", "nocontinuity", "noaccept", "sheetmix", "norefine", "swap"])
     a = ap.parse_args()
     if a.selftest:
         return selftest(a.mutate)
@@ -770,7 +846,7 @@ def main():
             ap.error("--out")
         if a.mode == "csv":
             return write_csv(a)
-        if a.mutate in ("nearest", "nocontinuity", "noaccept", "sheetmix"):
+        if a.mutate in ("nearest", "nocontinuity", "noaccept", "sheetmix", "norefine"):
             SMUT.add(a.mutate)
         return dict(repeat=repeat, chain=chain, box=box)[a.mode](a)
     ap.error("a mode or --selftest")
