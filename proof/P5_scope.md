@@ -1127,6 +1127,7 @@ at arg −0.538, not the circle's maximum.
   away from it 5×10⁻¹⁵) and `bandtest` (7.11's stall record: its contour clear at half-width 0.005, occupied at 0.03;
   the contour through the pole not clear): exit 0, `tol` exit 1. Rerun of 7.11: `planted`, `map` (4 of 4) and a `shift`
   row exit 0.
+
 | sector (arg x) | how | reached | contour |
 |---|---|---|---|
 | 8 (π to −2.749), 9 (to −2.356) | plain, ray and arc, 886 s, 786 s | whole arc | arc at r₁ |

@@ -354,8 +354,7 @@ rate does not depend on ξ₁: λ* is the same to 10⁻⁹ at M = 1 and 3, and t
 
 **The count at the second zero (#1326, 2026-12-22).** At M = 3 the second echoing zero has three growing modes besides
 the exact rates: a real λ = 1.978 and a complex pair 2.438 ± 1.175i (each ±0.003, below), against the known zero's
-one. The M = 5 count is below the double-precision floor and is not quoted: *numerical evidence*, truncated, M = 3
-only.
+one: *numerical evidence*, truncated. The same three are found at M = 5, in multiprecision (next part).
 
 Input: #1272's M = 3 zero, (A, ω/ω∞) = (3.770594581, 1.128592505), polished by `first_order_hier.py 3 --zero-only`
 from `hier.py`'s 9-digit zero, with B₃, C₃ = 0.28036654628721996, 0.010353516673120233 (|r_H| 2.2×10⁻⁶,
@@ -383,21 +382,23 @@ contour. Rows: `solver/inner_pert/data/growth_count.csv`, source `z2_*`; runs: r
 - `--mutate=coarse` ends NOT RESOLVED (7 points, step 3.05 rad, exit 1); `--mutate=reflect` fails `check` (off by
   0.28, exit 1).
 
-*M = 5 is not counted.* The profile there is the multiprecision zero of #1272 (A, ω/ω∞) = (3.6619102406,
-1.1029741827), which has |g| 6×10⁻⁶⁴ at radius 0.12 and 2×10⁻³⁶ on the path at 0.2 and ξ₁ 0.3 (raw
+*M = 5 is out of reach of double precision.* The profile there is the multiprecision zero of #1272 (A, ω/ω∞) =
+(3.6619102406, 1.1029741827), which has |g| 6×10⁻⁶⁴ at radius 0.12 and 2×10⁻³⁶ on the path at 0.2 and ξ₁ 0.3 (raw
 `I1272-mac-mp/m5/`). In double precision at ξ₁ 0.2 its residuals are |r₅| 2.7 and |r₃| 84 (`hier.py --fixA --schur`),
 and `first_order_hier.py 5 --zero-only` stops at |r_H| 26. `check 5` fails on both: S differs from `sch_lam` by 2×10⁻²
 and |det Sch| at λ = 0 and 1 is 1.2 and 0.08 of its size between the rates, so det S's zeros there are not rates.
 
-*Limits.* The pair is not confirmed at M = 5 or 7. The known zero's M = 1 pair was a truncation artifact that vanished
-at M = 3, so this one may be too. The opposite-parity deflation residual is large (10² to 10³), though the planted
-pair is found there.
+*Limits.* The pair is not checked at M = 7. The known zero's M = 1 pair was a truncation artifact that vanished at M =
+3; this one is still there at M = 5 (below). The opposite-parity deflation residual is large (10² to 10³), though the
+planted pair is found there.
 
 **The count at the second zero, M = 5 (#1326, 2026-12-23).** At M = 5 the second zero has the same growing modes as at
 M = 3: a real rate λ = 2.0108571 and a pair 2.1780439 ± 1.2093403i, besides the exact rate 1, and none in the opposite
 parity. So the pair persists at a second M, unlike the known zero's M = 1 pair (not checked at M = 7): this solution
 has three growth rates against the known zero's one. *Numerical evidence*, truncated: M = 3 and 5, ξ₁ 0.2, counted
-only over 0.5 < Re λ < 4, |Im λ| < 1.81 (the whole box was too long at 5 min per complex λ).
+only over 0.5 < Re λ < 4, |Im λ| < 1.81. That is 86% of the strip |Im λ| < ω/2 = 2.11, and the whole box would take
+hours at 5 min per complex λ.
+
 `solver/inner_pert/growth_mp.py` redoes the jets in multiprecision: the equations, start series, ray and arc of
 `first_order_jet.py`, python-flint acb at 128 bits, a Taylor stepper of order 100 for DOP853, and det S whole (no
 Schur step), on #1272's 60-digit profile. One λ costs 6 (real) or 12 (complex) lateral solves, 100 s or 5 min. *Where
@@ -410,6 +411,7 @@ the digits go* (λ = 0; `growth_mp.py stages`, raw `I1326-sprite-m5/meas/stage_t
 | ray and arc to ξ₁ | max \|Y\| 10¹¹·⁹ (λ = 1: 10¹²·¹; known zero 10⁹·⁹); rounding grows ×10¹⁰: S at 96, 128 bits is off by 4×10⁻¹⁹, 1×10⁻²⁸ (192 bits as reference), float64 by 1.2×10⁻⁷ |
 | jump, scaling | max \|A\| = max \|J\| = 7.8×10¹¹, so J does not cancel; S entries to 3.5×10²² |
 | S, det S | σ₁ to σ₅ = 3.6×10²² to 2.6×10⁻³, σ₆ = 2×10⁻²⁹ (the exact rate): condition of the rest 1.4×10²⁵, so float64's 10⁻⁷ leaves no digit of det; at 128 bits det agrees with 160 bits to 7×10⁻²⁵ |
+
 The digits are lost in the integration (rounding times 10¹⁰), and S's condition makes that fatal. Checks: the exact
 rates 0 and 1 are zeros of det S to 1.5×10⁻²¹ and 7.9×10⁻²² of its size between them (bar 10⁻⁴, `check 5`);
 `--mutate=reflect` fails it (|det S(λ)|, |det S(λ̄)| differ by 1.2×10⁴, exit 1). At M = 3 the roots return the stored
@@ -420,15 +422,16 @@ zero M = 5 gives the real rate 1.9996677188 (stored float64 1.9996671591 at ξ�
 |---|---|---|---|---|
 | solution's parity | 0.2 | 0.5 < Re λ < 4, \|Im λ\| < 1.81 | 4 | 1, 2.0108570875, 2.1780439223 + 1.2093403035i |
 | opposite parity | 0.2 | 0.5 < Re λ < 3.5, \|Im λ\| < 1.81 | 0 | none |
+
 The roots at ξ₁ 0.2 and 0.17 agree to 4×10⁻¹⁶ (real) and 2×10⁻¹⁶ (pair), against 2×10⁻⁶ in float64. A planted pair at
 3 ± 0.7i raises the count by 2 in both classes (4 to 6, 0 to 2); `--mutate=coarse` ends NOT RESOLVED (7 points, step
 3.08 rad, exit 1). Against M = 3 the real rate moves by +0.032 and the pair by −0.26 in Re λ.
 *Sensitivity* (finite differences of det S, `growth_mp.py slope`): dλ/dA = −2.7×10¹² for the real rate (A + 10⁻¹⁵
 moves it by 2.7×10⁻³; A + 10⁻¹² by 1.6, past the linear range) and 9.9×10¹¹ for the pair, against 5×10⁶ and 10⁶ at M =
 3. The stored A (error 5×10⁻⁵⁹) moves each rate by 10⁻⁴⁶, but A rounded to float64 would by 10⁻³ (real) and 4×10⁻⁴
-(pair), so a float64 profile cannot hold the rates either. *Limits:* Re λ outside 0.5 to 4 and the exact rate 0 are not
-counted at M = 5, nor is M = 7; the known zero's stored M = 5 count was not repeated, only its root.
-Rows: `solver/inner_pert/data/growth_count.csv`, source `z2m5_*`; runs: raw `I1326-sprite-m5/`.
+   (pair), so a float64 profile cannot hold the rates either. *Limits:* Re λ outside 0.5 to 4, |Im λ| from 1.81 to 2.11
+   and the exact rate 0 are not counted at M = 5, nor is M = 7; the known zero's stored M = 5 count was not repeated,
+   only its root. Rows: `solver/inner_pert/data/growth_count.csv`, source `z2m5_*`; runs: raw `I1326-sprite-m5/`.
 
 ## 7. Scripts
 
