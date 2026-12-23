@@ -26,7 +26,8 @@ centre's weights) and F_box + lip rho_box < rho_box are checked, which is lemma 
     python3 lemma6_tube_box.py check --M=3 [--box=1e-9]     the Taylor models against point runs: every residual coefficient at
                                                              sampled points lies in its model (exit 0/1)
     python3 lemma6_tube_box.py orders --M=3 [--box=1e-9]    which orders carry F, the box ball's wrapping and the real derivative
-    python3 lemma6_tube_box.py tubes --M=3 --boxes=1e-12,1e-10,1e-9,1e-8,1e-7 [--json=f.json] [--csv=f.csv]     rho_box for several b
+    python3 lemma6_tube_box.py tubes --M=3 --boxes=1e-12,1e-10,1e-9,1e-8,1e-7 [--json=f.json] [--csv=data/j1_tube_box_M3.csv]
+        rho_box for several b (the stored table: --K=3, boxes 1e-12, 1e-10, 1e-9, 1e-8, 1e-7, 1e-6)
     python3 lemma6_tube_box.py zero --M=3 [--box=1e-9]      is Theorem A(M)'s certified zero inside x +- b? (exit 1 if not: --box=3e-10)
     --mutate=jet    one derivative term dropped (d a / d B3, at M = 1 d a / d wf, times b_0 in every scalar product of the series recursion)
     --mutate=half   the first-degree sums halved
