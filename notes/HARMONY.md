@@ -136,13 +136,18 @@ this one, found by winding counts, not walks.
   - The known zero's 4×4 control grid winds once, its bilinear zero 0.01 cells from the stored M = 7 zero, and a box
     without the zero counts 0. Re-solves at 320 bits from another start agree to at most 2.6×10⁻¹⁴ of r₁'s change
     across a cell, and twice the integration steps leave r₁ unchanged in 25 digits at the two points tried.
-- **Toward S₁'s zero.** The offset from this section's zero (A ≈ 3.670, ω/ω∞ = 1.09884) falls from (+0.10, +0.030) at
-  M = 3 to (−0.008, +0.004) at M = 5 and (−0.0010, −0.0012) at M = 7. The known zero moved by (−0.008, −0.016) from
-  M = 3 to 5 and by (+0.0007, +0.0008) from M = 5 to 7. The harmonics decay like the amplitude series': |F₅/F₃| = 0.081,
-  and |F₇/F₅| = 0.081 at the M = 5 zero.
+  - From that bilinear zero, multiprecision Newton at radii 0.10 and 0.09 converges to (3.6685430927, 1.0977175184), the
+    same at both radii to 10⁻¹³. At radius 0.12 it stalls (raw `I1326-sprite-m7/`, #1326).
+- **Toward S₁'s zero.** At S₁'s zero (#203's nodes interpolated to ω/ω∞ = 1.09884) A = 3.66854, range 3.66834–3.66873;
+  the A ≈ 3.67 above is at 1.10. The offset from it falls from (+0.102, +0.030) at M = 3 to (−0.0066, +0.0041) at M = 5
+  and (+0.00001, −0.0011) at M = 7. The ten full solves at D 240 to 1291 give (3.66851, 1.09884) at D = ∞
+  ([SECOND_SOLUTION.md](SECOND_SOLUTION.md)). The known zero moved by (−0.008, −0.016) from M = 3 to 5 and by (+0.0007,
+  +0.0008) from M = 5 to 7. The harmonics decay like the amplitude series': |F₅/F₃| = 0.081, and |F₇/F₅| = 0.081 at the
+  M = 5 zero.
 - **By #1027's rule the zero converges.** It is found at M = 3, 5 and 7, |F₇/F₅| is below 0.2, and its M 5 → 7 shift
   (0.0085) is smaller than its M 3 → 5 shift (0.112). Numerical evidence. It is a candidate second selected solution at
-  D = ∞, an excited echoing solution; no finite-D solve has been seeded from it.
+  D = ∞, an excited echoing solution. Full solves seeded from it find that solution at D 240 to 1291
+  ([SECOND_SOLUTION.md](SECOND_SOLUTION.md)).
 - **Limits.**
   - The M = 5 double-precision solves stop at |r₃| 10⁻⁴–10⁻², far above #1021's bar of 10⁻⁶.
   - r₁ differs by up to 30% next to the zero between two continuation paths, so the zero is placed to one grid cell. The
@@ -150,8 +155,7 @@ this one, found by winding counts, not walks.
   - At ξ₁ 0.2 and 0.13 the second zero's M = 5 solves fail (|r₃| 230 and 14), and at 0.13 the known zero's grid fails
     its control (spurious cell windings). So the zero's place has not been tested against the radius.
   - At M = 7, |r₁| near the second zero is 100 to 150 times smaller than near the known zero on cells of the same size,
-    and the zero is placed to one cell (0.005 × 0.0025). The integration path (radius 0.12, start series) was not
-    varied.
+    and the grid places the zero to one cell (0.005 × 0.0025); Newton at the two smaller radii places it.
 
 ![The second zero at M = 3, 5 and 7 against S1's](../solver/inner_stokes/data/second_zero_by_M.svg)
 

@@ -52,7 +52,7 @@ def draw(stamp):
         print(f"{r['zero']:7} {r['M']:>3} {float(r['A']):12.6f} {float(r['w_over_winf']):12.6f}  {r['method']}")
     s3 = pick(R, "second", "3", "hier.py")
     s5 = pick(R, "second", "5", "multiprecision Newton")
-    s7 = pick(R, "second", "7", "grid winding + bilinear zero (5x5")
+    s7 = pick(R, "second", "7", "multiprecision Newton")
     si = pick(R, "second", "inf", "S1")
     k3 = pick(R, "known", "3", "hier.py")
     k5 = pick(R, "known", "5", "hier.py")
@@ -77,8 +77,8 @@ def draw(stamp):
              weight="bold")
     X, W, H = 90, 800, 260
     y = caption(svg, 16, 52, "a. Second zero",
-                "M = 3 full solve, M = 5 Newton zero and M = 7 zero of r₁ (winding cells dashed, the M = 7 zero placed "
-                "by bilinear interpolation), and S₁'s second zero from the summed amplitude series.")
+                "M = 3 full solve and Newton zeros at M = 5 and 7 (winding cells dashed), and S₁'s second zero from the summed amplitude series. "
+                "The full solves' limit D → ∞ lies on S₁'s mark.")
     xm, ym = axes(svg, X, y, W, H, (3.64, 3.79), (1.09, 1.135), "A", "ω/ω∞",
                   xfmt=lambda v: f"{v:.2f}", yfmt=lambda v: f"{v:.3f}")
     cell(s5, xm, ym, SERIES[1])
@@ -127,11 +127,10 @@ def draw(stamp):
     marker(svg, "circle", *q7, SERIES[2], tip("known M 7", k7))
     better_hint(svg, X, y3, W, H3, where="axis", label="larger A")
     sources = [f"solver/inner_stokes/data/second_zero_by_M.csv at choptuik-large-d {stamp}"]
-    machine = ("Solves on an Apple M5 Mac (raw I1272-mac, I1272-mac-mp) and, for the M = 7 grids, an M5 Pro Mac mini "
+    machine = ("Solves on an Apple M5 Mac (raw I1272-mac, I1272-mac-mp), on a cloud machine for M = 7's zero (I1326-sprite-m7) and, for the M = 7 grids, an M5 Pro Mac mini "
                "(raw I1272-mm5-wind); S₁ from raw I82-win2 via notes/HARMONY.md")
     height = footnote(svg, sources, machine,
-                      ["M = 7 second zero: placed in one cell of a 5×5 grid at radius 0.12, where r₁ is 100 to 150 times "
-                       "smaller than near the known zero"], y3 + H3 + 50, REPO)
+                      ["M = 7 second zero: multiprecision Newton at radii 0.10 and 0.09, inside the winding cell of the 5×5 grid at radius 0.12."], y3 + H3 + 50, REPO)
     return svg.finish(height)
 
 
