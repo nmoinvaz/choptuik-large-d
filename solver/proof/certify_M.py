@@ -107,6 +107,8 @@ THM_A1 = {"A": ("2.54214804761338", "2.54214804761975"), "wf": ("0.7769940136074
 
 
 R0 = {1: "0.1", 3: "0.0741", 5: "0.0622", 7: "0.0545", 9: "0.049"}
+if "CERTIFY_M_R0" in os.environ:   # another start radius at M = 3: the start derivatives' Cauchy bound falls with it
+    R0[3] = os.environ["CERTIFY_M_R0"]
 ARG = {1: "3pi/8", 3: "5pi/16", 5: "5pi/16", 7: "5pi/16", 9: "5pi/16"}
 # Taylor orders of the trajectory and of the step Jacobian (M >= 3); M = 1 uses 24, 24. CERTIFY_M_NTAY / _NJAC set others
 # (#1079: the excited zeros' radius on the real leg); unset, the certificates of record are unchanged
