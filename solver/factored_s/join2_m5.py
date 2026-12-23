@@ -429,8 +429,9 @@ def inner(S, a, mu, its, log):
     return a, False, its, None
 
 
-def walk(S, a, mu, log):
-    """mu to 0, each step predicted along da/dmu and halved when Newton fails; (a, mu reached)"""
+def walk(S, a, mu, log, save):
+    """mu to 0, each step predicted along da/dmu and halved when Newton fails; (a, mu reached). save gets each point
+    as a checkpoint solve --from reads"""
     a, ok, _, Ha = inner(S, a, mu, 14, log)
     if not ok:
         return a, mu
@@ -447,6 +448,8 @@ def walk(S, a, mu, log):
                 break
             continue
         a, mu, Ha = at, mu + step, Ht
+        json.dump(dict(D=float(S.Jh.D), K=S.Jh.K, a=[st(x, 60) for x in a], v=[st(x, 60) for x in S.v], e=st(1 + mu, 60)),
+                  open(save, "w"))
         sv, _, _ = jm.svd(Ha)
         log("  at mu %.4e Delta %s sigma_min %s" % (mu, st(a[S.nlo - 1], 30), mp.nstr(sv[len(sv) - 1], 5)))
         if its <= 6:
@@ -483,7 +486,7 @@ def solve(o):
         size = gmpy2.sqrt(sum(x * x for x in r))
         S.v, mu = r / size, -size
     log("  start mu %.6e Delta %s" % (mu, st(a[S.nlo - 1], 18)))
-    a, mu = walk(S, a, mu, log)
+    a, mu = walk(S, a, mu, log, o["out"] + "_walk.json")
     log("  walk ends at mu %.3e after %.0f s" % (mu, time.time() - t0))
     jm.setprec(420)
     if mut:
