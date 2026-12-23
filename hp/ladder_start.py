@@ -4,7 +4,7 @@
     python3 ladder_start.py GUESS.npz --D=200 --solved=IN1.json:STATE1.npz,IN2.json:STATE2.npz[,...] --target=IN.json
             [--ref=STATE.npz] [--deg=N] [--mutate=order]
     python3 ladder_start.py direct GUESS.npz --states=S1.npz,S2.npz,... --A=2.71924,3.66854,...,TARGET [--ref=STATE.npz] [--mutate=order]
-            [--fix=SOLVED.npz,GUESS.npz]
+            [--fix=SOLVED.npz,GUESS.npz] [--D=D]
     python3 ladder_start.py extrapolate OUT.json --from=IN2.json,IN3.json,IN4.json --A2=29.60 [--check=IN.json]
 
 IN*.json are second_seed.py's `inputs`: a zero of the D = infinity selection rule with its harmonics F_nu. The solutions
@@ -15,7 +15,8 @@ default). No 1/n term of the D = infinity side is used. --ref prints the distanc
 --mutate=order gives each correction to the wrong solution, and the distance must grow.
 
 direct needs no D = infinity field of the target, only its amplitude A there: each scaled unknown at D is the polynomial in A^2
-through the solved states. --fix adds the target's solved state minus its guess at another D, in the scaled unknowns.
+through the solved states. --fix adds the target's solved state minus its guess at another D, in the scaled unknowns. S1 can be
+several states of one solution joined by +: it is then their polynomial in 1/n at --D.
 
 extrapolate writes the inputs of a zero that has not been computed: F_nu/F_1^nu as the polynomial in A^2 through the
 given ones, at A^2 = --A2, and Delta0 the same way. --check compares with a computed one.
@@ -122,12 +123,17 @@ def direct(out, o):
     """the next solution's state at one D from the solved ones there: each scaled unknown as the polynomial in A^2 (at D = infinity)"""
     from form_s import resample_s, scale_s, unscale_s
     from octo_corrector import load_o, save_o
+    from second_walk import plain
     a2 = [float(v) ** 2 for v in o["A"].split(",")]
     x, xs = a2[-1], a2[:-1]
     ys = []
     for p in o["states"].split(","):
-        z, m = load_o(p)
+        sts = [load_o(q) for q in p.split("+")]
+        z, m = sts[0]
         K = len(m["nodes"])
+        if len(sts) > 1:
+            sts = [(a if int(b["M"]) == 32 else resample_s(a, int(b["M"]), 32, K), dict(b, M=32)) for a, b in sts]
+            z, m = plain(sts, o["D"], 32, K), dict(sts[0][1], D=float(o["D"]), D_str=o["D"])
         if int(m["M"]) != 32:
             z, m = resample_s(z, int(m["M"]), 32, K), dict(m, M=32)
         ys.append((scale_s(z[0], float(m["D"]), 32, K), m))

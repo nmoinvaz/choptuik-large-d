@@ -3,11 +3,12 @@
 
     python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--threads=4] [--dt=0.15] [--dt_max=0.6]
             [--steps=60] [--near=1e-6] [--shift=0] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
+            [--approach=newton|held]
     python3 ladder_reduce.py walk OUTDIR --states=S1.npz,S2.npz,... --D=170,140 [--deg=3] [the same options]
 
 At large D the Jacobian of form S has a few singular values between 1e-10 and 1e-16, two for each free harmonic of p1 (its cosine and its sine):
 Newton falls onto a surface of near-solutions and then moves along it by steps of noise. ladder_solve's Newton first brings |F|
-below --near, which puts the start z0 near that surface. V and U then span the k = kf + 1 weakest right and left directions there
+below --near, which puts the start z0 near that surface (--approach=held: without a step along the weak directions). V and U then span the k = kf + 1 weakest right and left directions there
 (inverse iteration; the gains of k + 1 are printed, and the last must be far below the others). They are taken again after the
 first point when it took more than three steps, and after a move of t by 1. F(z) + U s = 0 with V.(z - z0) = t
 is well conditioned: it gives s(t), k smooth numbers of k, and s = 0 is a solution of F = 0. Newton on s(t), each step of t cut to
@@ -135,6 +136,27 @@ class Reduced:
         return None
 
 
+def approach(c, z, h, k, near, it_max=15):
+    """Newton from z to |F| <= near with no step along the k weak directions, taken again at every step. A state brought to a finer grid
+    is 1e-10 off, and the plain Newton turns that into steps of order 1 along them"""
+    from multidouble import dd_solve
+    for it in range(it_max):
+        t = time.time()
+        r = Reduced(c, z, h, k, "none")
+        f = r.F(z, (np.zeros(k), np.zeros(k)))
+        nF = float(np.abs(np.asarray(f[0])).max())
+        if not np.isfinite(nF) or nF <= near:
+            break
+        d = dd_solve(*r.border(z), C(-np.append(np.asarray(f[0]), np.zeros(k))), C(-np.append(np.asarray(f[1]), np.zeros(k))))
+        dh, dl = np.asarray(d[0])[:c.L], np.asarray(d[1])[:c.L]
+        big = float(np.abs(r.w * dh).max())
+        q = min(1.0, 0.3 / big)
+        z = move(z, q * dh, q * dl)
+        c.plan(z[0], 1e-38)
+        print(f"    held it {it}: |F| {nF:.2e}, step {big:.0e}, Delta {z[0][-1]:.13f}, {time.time() - t:.0f} s", flush=True)
+    return z, nF, bool(nF <= near)
+
+
 def stage(c, z, h, k, o, log, t0):
     """a zero of s from z with k directions held; the state, |F| and whether it was found"""
     show = o["show"] == "1"
@@ -187,7 +209,7 @@ def stage(c, z, h, k, o, log, t0):
 
 def main(argv):
     o = dict(D="", kf="3,5,7,9,11,13", M="", ks="300", threads="4", dt="0.15", dt_max="0.6", steps="60", near="1e-6", shift="0", ref="",
-             ref_tol="1e-9", mutate="none", show="0", states="", deg="3")
+             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -221,7 +243,10 @@ def stages(z, meta, D, path, start, o):
         rest = tuple(range(kf + 2, max(13, kfs[-1]) + 1, 2))
         h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest else None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
-        z, nF, ok = newton(c, z, h, float(o["near"]), 30, say="near")
+        if o["approach"] == "held":
+            z, nF, ok = approach(c, z, h, kf + 1, float(o["near"]))
+        else:
+            z, nF, ok = newton(c, z, h, float(o["near"]), 30, say="near")
         if not ok:
             print(f"STOP: no near-solution from this start, |F| {nF:.1e}", flush=True)
             return None
