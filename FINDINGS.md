@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 540 result · 81 negative · 106 correction · 7 retraction · 45 superseded
+58 discovery · 540 result · 82 negative · 106 correction · 7 retraction · 45 superseded
 
 ## Discovery
 
@@ -616,6 +616,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f921"></a>F921 | 2026-12-23 | The circle \|x\| = 12 of S1's complex plane (M = 3) is still open after 277 more solved points from both sides: 0.10 rad is left near arg x = -1.37, about 8.5 h at the last pace. Over the resolved points sup \|G\| is 5.30 against 68 allowed (was 2.74). The winding of F_+-3/A is not measured; read across the gap it is +1, not the forecast 0. | numerical evidence | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f897"></a>F897 | 2026-12-23 | Adding the ninth harmonic to the truncated selection rule moves the lower ones by 0.135, 0.036 and 0.053 of the new one; adding the seventh moved them by 0.277 and 0.114. So the pattern does not repeat, and route 2 of P6 gets no support from it (two cases, not a refutation). At one path radius \|delta_7 / delta_5\| = 0.035, against the 1/4 that (R) allows. Point values. | numerical evidence | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f884"></a>F884 | 2026-12-23 | Hypothesis H1 stays open above nu = 351. The template of 10.16 grows only like 2.35^nu at its late level, below Lemma U's 4.2^nu, and the two-tail part of Lemma Z's bound passes 1 at l = 113 to 174 at every nu, because it loses a factor 2^l. A direct run with levels to 200 closes to nu = 301, so the estimate fails, not the statement. | negative result | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f878"></a>F878 | 2026-12-23 | Lemma J with three harmonics holds only for u* <= 0.00348 (theta 0.166), because Lemma LC(3) in full mode closes no further; Theorem B(3)'s best rows need 0.0125 to 0.035. At that cap ln n0(3) is 168.8 instead of 66 (double precision). Lemma S(3) with its discs stops at 0.0056. The jump by the exact inner flow passes its main inequality at M = 1 and 3 (test). | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
