@@ -22,7 +22,8 @@ its modulus) and through X_true - X_nom = int X_nom(end <- t) E X_true dt entryw
     python3 b5_path_review.py planted [--mutate=sign] the engine and the flow majorant on systems with a known answer
     python3 b5_path_review.py label --h=4 --numax=13 [--json=b5_path_review_label_u0.00919681.json --chain=b5_path_review_labelchain_u0.00919681.json --mutate=dropP|sign --tube=1e12]
         Lemma L': eps_flow (3 min)
-    python3 b5_path_review.py flow [--json=b5_path_review_flow_u0.00919681.json --chain=b5_path_review_flowchain_Kf_u0.00919681.json --mutate=dropP|sign --tube=1e12]  (5 min)
+    python3 b5_path_review.py flow [--json=b5_path_review_flow_u0.00919681.json --chain=b5_path_review_flowchain_Kf_u0.00919681.json --mutate=dropP|sign --tube=1e12
+     --eta=<lemma S eta json, lemma_s_make(path, box)>]  (5 min)
     python3 b5_path_review.py flow --box=1.01e-6,1e-6 --start=b5_bounds_k0.3_Z0.0020936_L79_box_rp0.141.json
         --json=b5_path_review_flow_box_u0.00919681.json --chain=b5_path_review_flowchain_box_u0.00919681.json
     python3 b5_path_review.py reviewT [--cache=npz]   writes b5_path_review_rvT.json from b5_flow_review.run_flow (the review's numerical T)
@@ -277,12 +278,12 @@ def state_at(Ys, z):
 LS_JSON = os.path.join(HERE, "b5_path_review_lemmaS.json")
 
 
-def lemma_s_make(path=LS_JSON):
+def lemma_s_make(path=LS_JSON, box=("2e-6", "1e-6")):
     """rerun lemma S's numbers with b5_bounds.inner_rep (rp = 0.141, k = 12, box 2e-6, 1e-6; ~1 s) and write the eta ball"""
     import b5_bounds as BB
     ctx.prec = 320
-    rep = BB.inner_rep(RP, 12, "2e-6", "1e-6")
-    out = {"rp": RP, "N": rep["N"], "lip": float(rep["lip"].upper()), "ok": bool(rep["ok"]), "eta": {}}
+    rep = BB.inner_rep(RP, 12, box[0], box[1])
+    out = {"rp": RP, "box": list(box), "N": rep["N"], "lip": float(rep["lip"].upper()), "ok": bool(rep["ok"]), "eta": {}}
     for (kind, m), (coef, ex) in rep["eta"].items():
         man, e = coef.upper().man_exp()
         out["eta"][f"{kind}{m:+d}"] = [str(man), int(e), int(ex)]
@@ -751,7 +752,7 @@ def setup(box="1.2e-9"):
     A0, W0_ = acb(arb(A_STAR)), acb(arb(WF_STAR))
     if not os.path.exists(LS_JSON):
         lemma_s_make()
-    ls, eta = lemma_s_load()
+    ls, eta = lemma_s_load(OPTS.get("eta", LS_JSON))
     N = ls["N"]
     bre, _, bim = box.partition(",")
     bre, bim = arb(bre), arb(bim or bre)
