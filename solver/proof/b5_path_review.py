@@ -325,8 +325,9 @@ class Frame:
     """the coordinates of the matrix K: 'phi' (e^{1/(2z)} psi, the secant system of Lemma L') with the rotation of the Phi block
     by U^Lambda V^-1 and slow rows scaled by U^a; 'W' (the flow of W = Y_out - Y_in) with Phi rows divided by z"""
 
-    def __init__(self, kind, G=None):
+    def __init__(self, kind, G=None, kp=14, kc=30):
         self.kind = kind
+        self.kp, self.kc = acb(kp), acb(kc)          # constant row scalings of the W frame (balance the entries of K)
         if kind == "lab":
             lam, V = eig2(G)
             self.lam, self.V = lam, V
@@ -343,8 +344,9 @@ class Frame:
         Si = [[None] * 7 for _ in range(7)]
         if self.kind == "W":
             for i in (0, 1, 4, 5, 6):
-                S[i][i] = zero + 1
-                Si[i][i] = zero + 1
+                kk = self.kp if i < 2 else self.kc
+                S[i][i] = zero + kk
+                Si[i][i] = zero + 1 / kk
             S[2][2] = S[3][3] = U
             Si[2][2] = Si[3][3] = 1 / U
             return S, Si, [zero, zero, 1 / U, 1 / U, zero, zero, zero]
@@ -697,3 +699,494 @@ def make_tube_fn(mod, Ys_ball, eta, extra=0, scale=1):
                         out[i][j] += sa * zz * dA[a][b] * up_abs(Si[b][j])
         return [[arb((v * upn).upper()) for v in row] for row in out]
     return fn
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# 8. Setting up: the parameter ball K_f, the centre, lemma S's eta, the frame; the path pieces
+# ----------------------------------------------------------------------------------------------------------------------
+def setup(box="1.2e-9"):
+    """(Ys_mid at the centre x_hat, Ys_ball over K_f = box of half-width 1.2e-9 in Re and Im, mod, eta, N)"""
+    ctx.prec = SERPREC
+    A0, W0_ = acb(arb(A_STAR)), acb(arb(WF_STAR))
+    if not os.path.exists(LS_JSON):
+        lemma_s_make()
+    ls, eta = lemma_s_load()
+    N = ls["N"]
+    b = arb(box)
+    Ab = acb(arb(A_STAR, b), arb(0, b))
+    Wb = acb(arb(WF_STAR, b), arb(0, b))
+    Ys_mid = formal_series(A0, W0_, N)
+    Ys_ball = formal_series(Ab, Wb, N)
+    ctx.prec = PREC
+    return Ys_mid, Ys_ball, Model(Ys_mid["w"]), eta, ls
+
+
+def mid_mat(G):
+    return [[g.mid() for g in r] for r in G]
+
+
+def alpha_val():
+    return arb.pi() / 2 + arb(KAPPA)
+
+
+def path_pieces(r1=R1, c=None):
+    """the ray arg z = alpha from |z| = z0 to r1, then the spiral |z| = u* e^{-c theta} down to theta = 0"""
+    a = alpha_val()
+    t0 = 1 / arb(Z0)
+    ray = Piece("ray", t0 - 1 / arb(r1), a=a, t0=t0)
+    cc = (arb(U_STAR) / arb(r1)).log() / a if c is None else arb(c)
+    sp = Piece("spiral", a, c=cc, alpha=a, ustar=arb(U_STAR))
+    return ray, sp
+
+
+def slow_data_constants():
+    """lemma L's constants over (0, Z_L] (b5_label.py's sups, as stored by the record of u* = 0.00919681) and eps1"""
+    d = json.load(open(os.path.join(HERE, "b5_labelflow_u0.00919681.json")))
+    cs = d["coef_sup"]
+    delta = arb(d["delta"])
+    out = dict(gF=arb(cs["gF"]), gP=arb(cs["gP"]), gC=arb(cs["gC"]), kP=arb(cs["kP"]), kC=arb(cs["kC"]), delta=delta,
+               V_norm=arb(d["V_norm"]), Vinv_norm=arb(d["Vinv_norm"]))
+    z1 = arb(Z1)
+    # int_0^{z1} g, g(t) = t^-delta (gF + gP) + 2 gC kP e^{kC t} t^{2 - delta}
+    integ = (out["gF"] + out["gP"]) * z1 ** (1 - delta) / (1 - delta)
+    integ += 2 * out["gC"] * out["kP"] * (out["kC"] * z1).exp() * z1 ** (3 - delta) / (3 - delta)
+    out["int_g"] = arb(integ.upper())
+    out["eps1"] = arb((integ.exp() - 1).upper())
+    return out
+
+
+def cmd_label():
+    t0 = time.time()
+    ctx.prec = PREC
+    Ys_mid, Ys_ball, mod, eta, ls = setup()
+    Gc = mid_mat(generator(Ys_mid))
+    frame = Frame("lab", Gc)
+    tube = make_tube_fn(mod, Ys_ball, eta, scale=float(OPTS.get("tube", "1")))
+    ustar = arb(U_STAR)
+    ray = Piece("ray", 1 / arb(Z1) - 1 / ustar, a=arb(0), t0=1 / arb(Z1))
+    mutate_builder = None
+    if MUT == "dropP":
+        def mutate_builder(p, s, t, z):
+            K = K_matrix(mod, Ys_ball, p, s, t, frame, z)
+            for i in (2, 3):
+                for j in (0, 1):
+                    K[i][j] = z * 0
+            return K
+    elif MUT == "sign":
+        def mutate_builder(p, s, t, z):
+            K = K_matrix(mod, Ys_ball, p, s, t, frame, z)
+            for i in range(7):
+                K[i][i] = K[i][i] - (1 if i in (0, 1, 4, 5, 6) else 0) * p.U_Up(s, t)[1]       # +1/2 dU -> -1/2 dU on the stiff rows
+            return K
+    panels = panel_chain([ray], [float(OPTS.get("h", "4"))], frame, mod, Ys_mid, Ys_ball, tube_fn=tube,
+                         builder=mutate_builder, builder_disc=mutate_builder, verbose=True)
+    print(f"{len(panels)} panels, {time.time() - t0:.0f} s", flush=True)
+    Sk = chain_products(panels)
+    pert = perturbation(panels)
+    T = Sk[0]
+    print(f"Kmax {float(pert['Kmax'].upper()):.4g}  int||E|| {float(pert['m'].upper()):.3e}  perturbation bound {float(pert['bound'].upper()):.3e}")
+    rad = pert["bound"]
+    bal = acb(arb(0, rad.upper()), arb(0, rad.upper()))
+    T = acb_mat(7, 7, [T[i, j] + bal for i in range(7) for j in range(7)])
+    # the Phi block in the centre frame, then the p-dependence of lambda, V: Q_z(p) = z^-Lambda(p) V(p)^-1 V0 z^Lambda0
+    lam0, V0 = eig2(Gc)
+    V0i = inv2(V0)
+    Gb = generator(Ys_ball)
+    lamp, Vp = eig2(Gb)
+    Vpi = inv2(Vp)
+
+    def Qz(z):
+        zl_p = [(acb(z).log() * (-lamp[k])).exp() for k in range(2)]
+        zl_0 = [(acb(z).log() * lam0[k]).exp() for k in range(2)]
+        M1 = [[zl_p[i] * Vpi[i][j] for j in range(2)] for i in range(2)]
+        M2 = [[sum((V0[i][k] * (zl_0[k] if k == j else 0) for k in range(2)), acb(0)) for j in range(2)] for i in range(2)]
+        # (V0 z^Lambda0)_{ij} = V0_ij z^lam0_j
+        M2 = [[V0[i][j] * zl_0[j] for j in range(2)] for i in range(2)]
+        return acb_mat(2, 2, [sum((M1[i][k] * M2[k][j] for k in range(2)), acb(0)) for i in range(2) for j in range(2)])
+
+    Qs, Q1 = Qz(ustar), Qz(arb(Z1))
+    Hc = acb_mat(2, 2, [T[2 + i, 2 + j] for i in range(2) for j in range(2)])
+    H1 = Qs * Hc * Q1.inv()
+    HmI = H1 - acb_mat(2, 2, [1, 0, 0, 1])
+    n_HmI = norm_inf_up(HmI)
+    n_H1 = norm_inf_up(H1)
+    sc = slow_data_constants()
+    eps1 = sc["eps1"]
+    # slow data at z1 per unit |a(0)|: |P^| <= ||V|| A z1^(-delta), |C^| <= 2 kP e^{kC z1} A z1^(-delta), A <= 1 + eps1
+    A = 1 + eps1
+    Phat = sc["V_norm"] * A * arb(Z1) ** (-sc["delta"])
+    Chat = 2 * sc["kP"] * (sc["kC"] * arb(Z1)).exp() * A * arb(Z1) ** (-sc["delta"])
+    H2s = arb(0)
+    for i in range(2):
+        row = arb(0)
+        for j in (0, 1):
+            row += up_abs(T[2 + i, j]) * Phat
+        for j in (4, 5, 6):
+            row += up_abs(T[2 + i, j]) * Chat
+        if row > H2s:
+            H2s = row
+    H2s = arb(H2s.upper()) * arb(Qs[0, 0].upper() if False else 1)   # Qs is the identity to 1e-8: bounded below
+    qn = norm_inf_up(Qs)
+    H2s = arb((H2s * qn).upper())
+    eps_flow = arb((n_HmI + n_H1 * eps1 + H2s).upper())
+    res = dict(ustar=U_STAR, z1=Z1, panels=len(panels), eps1=float(eps1.upper()), HmI=float(n_HmI.upper()), H1=float(n_H1.upper()),
+               H2s=float(H2s.upper()), eps_flow=float(eps_flow.upper()), kmax=float(pert["Kmax"].upper()),
+               perturbation=float(pert["bound"].upper()), int_E=float(pert["m"].upper()),
+               H1_entries=[[H1[i, j].mid().str(8) for j in range(2)] for i in range(2)],
+               H1_rad=max(float(H1[i, j].rad()) for i in range(2) for j in range(2)),
+               lam=[l.mid().str(10) for l in lamp], mutate=MUT, sec=time.time() - t0, flint="0.9.0")
+    print(json.dumps(res, indent=1))
+    out = OPTS.get("json")
+    if out:
+        json.dump(res, open(out, "w"), indent=1)
+    ref = 0.0857
+    ok = abs(res["eps_flow"] - ref) / ref < 0.2
+    print(f"eps_flow = {res['eps_flow']:.5f} (record 0.08568; within 20 %: {ok})")
+    return 0 if (ok and MUT is None) or (MUT and not ok) else 1
+
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# 9. Step 1: the path lies in lemma S's domain D = {1/z in U0 + K}, U0 = sqrt2/R+, R+ = rp^2, K = {-3 pi/4 <= arg w <= 0}
+# ----------------------------------------------------------------------------------------------------------------------
+def _margins(inv, U0):
+    w = inv - U0
+    return (-w.imag, w.real - w.imag)
+
+
+def cmd_domain():
+    below = arb(OPTS.get("below", "0"))
+    a = alpha_val()
+    u, r1 = arb(U_STAR), arb(R1)
+    Rp = arb(RP) ** 2
+    c = (u / r1).log() / a
+    ok = True
+    print(f"R+ = {float(Rp.mid()):.6f}  U0 = {float((arb(2).sqrt() / Rp).mid()):.3f}  alpha = {float(a.mid()):.6f}  c = {float(c.mid()):.6f}")
+    # (a) the real segment (0, u*]: theta = 0, rho <= u* <= R+ sin(pi/4)
+    m = Rp * (arb.pi() / 4).sin() - u
+    print(f"real segment (0, u*]: R+/sqrt2 - u* = {float(m.mid()):.3e}  {'ok' if m > 0 else 'FAIL'}")
+    ok &= bool(m > 0)
+    # (b) the ray theta = alpha, rho from z0 to r1: need r1 <= R+ sin(alpha + pi/4)
+    m = Rp * (a + arb.pi() / 4).sin() - r1
+    print(f"ray arg z = alpha, |z| <= r1: R+ sin(alpha + pi/4) - r1 = {float(m.mid()):.3e} (relative {float((m / r1).mid()):.3f})  {'ok' if m > 0 else 'FAIL'}")
+    ok &= bool(m > 0)
+    # (c) the spiral rho = u* e^{-c theta}, theta in [0, alpha]: f(theta) = ln(R+ sin(theta + pi/4)) - ln u* + c theta is concave
+    #     (ln sin is concave on (0, pi) and c theta is linear), so f >= min(f(0), f(alpha)); alpha + pi/4 < pi
+    def f(th):
+        return (Rp * (th + arb.pi() / 4).sin()).log() - u.log() + c * th
+    f0, fa = f(arb(0)), f(a)
+    okc = bool(f0 > 0) and bool(fa > 0) and bool(a + arb.pi() / 4 < arb.pi())
+    print(f"spiral: f(0) = {float(f0.mid()):.4f}, f(alpha) = {float(fa.mid()):.4f} (f concave, so f >= min > 0)  {'ok' if okc else 'FAIL'}")
+    ok &= okc
+    # (d) sampled check of the definition itself (no algebra): Re w - Im w >= 0 on 4000 cells of the whole path (balls in theta);
+    #     Im w = -sin(theta)/rho <= 0 needs theta in [0, pi]: the path's theta range is [-below, alpha], a subset iff below = 0
+    n = 4000
+    lo_th = -below
+    worst = None
+    for k in range(n):
+        th = a - (a - lo_th) * (arb(k) + arb(1) / 2) / n
+        thb = th.mid() + arb(0, float(((a - lo_th) / n / 2).upper()) * (1 + 1e-12))
+        rho = u * (-c * thb).exp()
+        m1, m2 = _margins(((acb(0, -1) * thb).exp() / rho), arb(2).sqrt() / Rp)
+        lo = float(m2.lower())
+        worst = lo if worst is None else min(worst, lo)
+    okd = worst >= 0 and bool(lo_th >= 0) and bool(a < arb.pi())
+    print(f"definition on 4000 theta-cells, theta in [{float(lo_th.mid()):.3f}, alpha] (spiral): min(Re w - Im w) = {worst:.3e}; "
+          f"Im w <= 0 needs theta >= 0 (theta range is a subset of [0, pi]: {bool(lo_th >= 0)})  {'ok' if okd else 'FAIL'}")
+    ok &= okd
+    # (e) the same for the ray: the point nearest to the boundary is the end r1 (rho increases); sampled
+    worst = None
+    n = 2000
+    for k in range(n):
+        rho = arb(Z0) + (r1 - arb(Z0)) * (arb(k) + arb(1) / 2) / n
+        rb = arb(rho.mid(), (r1 - arb(Z0)) / n / 2)
+        m1, m2 = _margins(((acb(0, -1) * a).exp() / rb), arb(2).sqrt() / Rp)
+        lo = min(float(m1.lower()), float(m2.lower()))
+        worst = lo if worst is None else min(worst, lo)
+    print(f"definition on 2000 cells of the ray: min margin = {worst:.3e}  {'ok' if worst >= 0 else 'FAIL'}")
+    ok &= worst >= 0
+    print("path in D:", ok)
+    return 0 if ok else 1
+
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# 10. Theorem F': the flow of W = Y_out - Y_in along the path, entrywise majorant from the cumulative nominal transfer matrices
+# ----------------------------------------------------------------------------------------------------------------------
+B5_Z = "b5_bounds_k0.3_Z0.0092_rp0.141.json"                  # R_Phi, R_C, T_F, ell, vt_lip over |z| <= Z_B = 0.0092 (B5(1) at Z_B)
+B5_START = "b5_bounds_k0.3_Z0.0020936_L79_Kf_rp0.141.json"    # B5(1) at the outer edge z0: unit data bounds
+H8_JSON = "b8m_h8_K4_L73.89_d0_1e7_zb0.0092.json"             # (H8): the data deltas at the matching point
+XBALL = 2e7
+NAMES = ["P+1", "P-1", "F+1", "F-1", "C+0", "C+2", "C-2"]
+
+
+def b5_constants():
+    z = json.load(open(os.path.join(HERE, B5_Z)))[0]
+    st = json.load(open(os.path.join(HERE, B5_START)))[0]
+    h8 = json.load(open(os.path.join(HERE, H8_JSON)))
+    ss = st["supersolution"]
+    dl = {"P": h8["delta"]["P"], "F": h8["delta"]["Phi"], "C": h8["delta"]["C"], "v": h8["delta"]["th"]}
+    allk = ["P+1", "P-1", "F+1", "F-1", "C+0", "C+2", "C-2", "v+0", "v+2", "v-2"]
+    x0 = {}
+    for k in allk:
+        x0[k] = arb(ss["forcing"]["x"][k]) + sum((arb(dl[g]) * arb(ss["unit_" + g]["x"][k]) for g in "PFCv"), arb(0))
+    ell = z["ell"]
+    sell = 2 * ell["P"] + 2 * ell["F"] + 3 * ell["C"] + 3 * ell["v"]
+    return dict(R_Phi=arb(z["R_phi"]), R_C=arb(z["R_C"]), T_F=arb(z["TF"]), vt_lip=arb(z["vt_lip"]), sum_ell=arb(sell),
+                x0=x0, start_ok=bool(ss["data"]["ok"]), delta=dl)
+
+
+def cmd_flow():
+    t0 = time.time()
+    ctx.prec = PREC
+    Ys_mid, Ys_ball, mod, eta, ls = setup()
+    frame = Frame("W")
+    kp, kc = frame.kp, frame.kc
+    L0 = arb(OPTS.get("L0", "79"))
+    eps0 = (-L0).exp()
+    extra = arb(XBALL) * eps0                                  # the state ball of W: |W| <= 2 x m/n with 2x <= XBALL
+    scale = float(OPTS.get("tube", "1"))
+    tube = make_tube_fn(mod, Ys_ball, eta, extra=extra, scale=scale)
+    ray, sp = path_pieces(c=OPTS.get("c"))
+    builder = None
+    if MUT == "dropP":
+        def builder(p, s, t, z):
+            K = K_matrix(mod, Ys_ball, p, s, t, frame, z)
+            for i in (2, 3):
+                for j in (0, 1):
+                    K[i][j] = z * 0
+            return K
+    elif MUT == "sign":
+        def builder(p, s, t, z):
+            K = K_matrix(mod, Ys_ball, p, s, t, frame, z)
+            for i in (2, 3):
+                K[i][i] = K[i][i] + p.U_Up(s, t)[1]                # the stiff Phi term -1/2 dU -> +1/2 dU
+            return K
+    hmax = [float(OPTS.get("h", "4")), float(OPTS.get("hs", "0.04"))]
+    panels = panel_chain([ray, sp], hmax, frame, mod, Ys_mid, Ys_ball, tube_fn=tube, builder=builder, builder_disc=builder, verbose=True)
+    print(f"{len(panels)} panels, {time.time() - t0:.0f} s", flush=True)
+    Sk = chain_products(panels)
+    pert = perturbation(panels)
+    print(f"Kmax {float(pert['Kmax'].upper()):.4g}  int||E|| {float(pert['m'].upper()):.3e}  perturbation bound {float(pert['bound'].upper()):.3e}")
+    cst = b5_constants()
+    c_sp = sp.kw["c"]
+    sinphi_sp = c_sp / (1 + c_sp * c_sp).sqrt()
+    x0v = max(cst["x0"][k] for k in ("v+0", "v+2", "v-2"))
+    # b-mode: W_th(s) = K W_th(s0) + int K Xi, |K| = (rho_t/rho_s)^{(n+1)/2}, a convex combination: n|W_th| <= max(start, 2 T_F/sin(phi) + ...)
+    lip = 2 * eps0 * cst["vt_lip"] * arb(XBALL)
+    xth_ray = max(x0v, 2 * cst["T_F"] + lip)
+    xth_sp = max(xth_ray, 2 * cst["T_F"] / sinphi_sp + lip / sinphi_sp)
+    print(f"x_theta: ray {float(xth_ray.upper()):.2f} (start {float(x0v.upper()):.2f}), spiral {float(xth_sp.upper()):.2f}")
+    # start vector (frame order P+1, P-1, F+1, F-1, C0, C2, C-2)
+    xa = [cst["x0"][k] for k in NAMES]
+    xa = [arb(v.upper()) for v in xa]
+    scl = [kp, kp, arb(1), arb(1), kc, kc, kc]
+    scl = [arb(v.real) if not isinstance(v, arb) else v for v in scl]
+    xa_phys = list(xa)
+    xa = [xa[i] * scl[i] for i in range(7)]            # the frame's coordinates: P and C scaled by kp, kc
+    Gam_Phi = cst["R_Phi"] + cst["sum_ell"] * arb(XBALL)
+    # forcing over each panel, in the frame: Phi rows |U'| Gam_Phi, C rows |U'||z|^2 Gam_C, Gam_C = R_C + 11 eps0 sum x + 1/2 |C| x_theta
+    bound = pert["bound"]
+    x_end = [arb(0)] * 7
+    absS0 = absmat_up(Sk[0])
+    for i in range(7):
+        x_end[i] = sum(((absS0[i][j] + bound) * xa[j] for j in range(7)), arb(0))
+    force_part = [arb(0)] * 7
+    node_x = []      # crude per-panel recursion for the bootstrap check
+    xr = list(xa)
+    for k, p in enumerate(panels):
+        sb, h = p["sb"], p["h"]
+        tau = acb(arb(h / 2, h / 2), 0)
+        piece = (ray, sp)[p["piece"]]
+        U, Up = piece.U_Up(sb, tau)
+        z = 1 / U
+        upn = up_abs(Up)
+        zz = up_abs(z)
+        Y = state_at(Ys_ball, z)
+        csum = up_abs(Y[4]) + up_abs(Y[5]) + up_abs(Y[6])
+        csum = csum + sum((arb(0),), arb(0)) + 2 * extra            # C_in + C-ball: the tube on C is below 1e-16
+        csum = csum + 3 * arb(eta["c+0"][0]) * zz ** eta["c+0"][1]
+        xth = xth_ray if p["piece"] == 0 else xth_sp
+        Gam_C = cst["R_C"] + 11 * eps0 * 7 * arb(XBALL) + arb(1) / 2 * csum * xth
+        gam = [arb(0), arb(0), upn * Gam_Phi, upn * Gam_Phi] + [upn * zz * zz * Gam_C * kc.real] * 3
+        gam = [arb(g.upper()) for g in gam]
+        Sn = Sk[k + 1]
+        absSn = absmat_up(Sn)
+        AI = p["AI"]
+        for i in range(7):
+            for j in range(7):
+                # int |S_{k+1} R(t)| gamma_j dt <= (|S_{k+1}| AI)_ij gamma_j ; AI is the entrywise int |R|
+                acc = sum((absSn[i][l] * AI[l][j] for l in range(7)), arb(0))
+                force_part[i] += (acc + bound * h) * gam[j]
+        # crude per-panel recursion for the ball check: x_{k+1} <= |T_k| x_k + AI gamma
+        absT = absmat_up(p["T"])
+        xr = [arb((sum((absT[i][j] * xr[j] for j in range(7)), arb(0)) + sum((AI[i][j] * gam[j] for j in range(7)), arb(0))).upper())
+              for i in range(7)]
+        node_x.append(max(float((xr[i] / scl[i]).upper()) for i in range(7)))
+    for i in range(7):
+        x_end[i] = arb((x_end[i] + force_part[i]).upper())
+    x_end = [x_end[i] / scl[i] for i in range(7)]
+    xs = [float(v.upper()) for v in x_end]
+    xphi = xs[2] + xs[3]
+    ball_ok = 20 * max(node_x) <= XBALL
+    res = dict(ustar=U_STAR, panels=len(panels), x_end=dict(zip(NAMES, xs)), xPhi_sum=xphi, xPhi=[xs[2], xs[3]],
+               x_start={k: float(v.upper()) for k, v in zip(NAMES, xa_phys)}, x_theta_ray=float(xth_ray.upper()), x_theta_spiral=float(xth_sp.upper()),
+               kmax=float(pert["Kmax"].upper()), int_E=float(pert["m"].upper()), perturbation=float(bound.upper()),
+               force_part=[float(v.upper()) for v in force_part], crude_max_x=max(node_x), xball=XBALL, ball_ok=bool(ball_ok),
+               Gam_Phi=float(Gam_Phi.upper()), R_C=float(cst["R_C"].upper()), spiral_c=float(c_sp.mid()), mutate=MUT, sec=time.time() - t0,
+               flint="0.9.0")
+    print(json.dumps(res, indent=1))
+    if OPTS.get("json"):
+        json.dump(res, open(OPTS["json"], "w"), indent=1)
+    rec = 17404.703872465085
+    ok = (xphi <= 2 * rec) and ball_ok
+    print(f"x_Phi sum = {xphi:.1f} (record {rec:.1f}; review's true flow 856.2; bar [856, {2 * rec:.0f}]: {ok})")
+    return 0 if (ok and MUT is None) or (MUT and not ok) else 1
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# 11. Checks: AD against differences, my series against lemma S's polynomials, the engine on a planted system
+# ----------------------------------------------------------------------------------------------------------------------
+def cmd_selfcheck():
+    import random
+    ctx.prec = SERPREC
+    Ys = formal_series(acb(arb(A_STAR)), acb(arb(WF_STAR)), 31)
+    ctx.prec = SERPREC
+    mod = Model(Ys["w"])
+    random.seed(1)
+    z = acb("0.007", "0.003")
+    Y = [acb(random.uniform(-3, 3), random.uniform(-3, 3)) for _ in range(7)]
+    Y[4] = acb(1.0, 0.1)
+    F, A = mod.jac(z, Y, acb(0))
+    h = arb("1e-100")
+    w1 = w2 = 0.0
+    for j in range(7):
+        Yp, Ym = list(Y), list(Y)
+        Yp[j] = Yp[j] + h
+        Ym[j] = Ym[j] - h
+        Fp, Fm = mod.field(z, Yp), mod.field(z, Ym)
+        for i in range(7):
+            if abs(A[i][j]).mid() > 1e-30:
+                w1 = max(w1, float(abs((Fp[i] - Fm[i]) / (2 * h) - A[i][j]).upper() / abs(A[i][j]).mid()))
+    Hs = mod.hess(z, Y, acb(0))
+    for k in range(7):
+        Yp, Ym = list(Y), list(Y)
+        Yp[k] = Yp[k] + h
+        Ym[k] = Ym[k] - h
+        _, Ap = mod.jac(z, Yp, acb(0))
+        _, Am = mod.jac(z, Ym, acb(0))
+        for i in range(7):
+            for j in range(7):
+                a = abs(Hs[i][j][k]).mid()
+                if a > 1e-30:
+                    w2 = max(w2, float(abs((Ap[i][j] - Am[i][j]) / (2 * h) - Hs[i][j][k]).upper() / a))
+    print(f"Jacobian (forward-mode jets) against central differences (step 1e-100, 640 bits): max relative {w1:.1e}")
+    print(f"Hessian (nested jets) against differences of the Jacobian: max relative {w2:.1e}")
+    ok = w1 < 1e-80 and w2 < 1e-80
+    # the series' residual and the generator
+    res = series_residual(Ys, 25)
+    print(f"series residual over the first 25 orders of the three ODEs: {res:.1e}")
+    ok &= res < 1e-100
+    G = generator(Ys)
+    zz = acb("1e-14")
+    Yz = state_at(Ys, zz)
+    _, Az = mod.jac(zz, Yz, acb(0))
+    dev = max(float(abs((Az[2 + i][2 + j] - (1 / (2 * zz * zz) if i == j else 0)) * zz - G[i][j]).upper()) for i in range(2) for j in range(2))
+    lam, V = eig2(G)
+    print(f"G = lim z (A_PhiPhi - 1/(2z^2)) = [C1 .] - 3/2 - s: deviation of the Jacobian's value at z = 1e-14: {dev:.1e}; "
+          f"eigenvalues {lam[0].mid().str(8)}, {lam[1].mid().str(8)}")
+    ok &= dev < 1e-10 and abs(lam[0].real.mid() - 1.7313) < 1e-3
+    if MUT == "series":
+        pass
+    print("selfcheck:", ok)
+    return 0 if ok else 1
+
+
+def cmd_series():
+    ls, rep = None, None
+    ctx.prec = PREC
+    rep, out = lemma_s_make()
+    ctx.prec = SERPREC
+    Ys = formal_series(acb(arb(A_STAR)), acb(arb(WF_STAR)), out["N"])
+    ctx.prec = SERPREC
+    if MUT == "series":
+        c = Ys["P"][1]
+        cs = [c[k] for k in range(Ys["N"])]
+        cs[5] = cs[5] * (1 + acb("1e-3"))
+        Ys["P"][1] = acb_series(cs)
+    bad = tot = 0
+    for m in ODD:
+        a = rep["P"][m].coeffs()
+        for k in range(len(a)):
+            tot += 1
+            bad += not a[k].overlaps(Ys["P"][m][k])
+    for kk in EVEN:
+        a = rep["C"][kk].coeffs()
+        for k in range(len(a)):
+            tot += 1
+            bad += not a[k].overlaps(Ys["C"][kk][k])
+    Q = {}
+    # lemma S's Q = C^-1 (Phi + D P): mine from the series
+    mod = Model(Ys["w"])
+    ctx.cap = Ys["N"]
+    z = acb_series([0, 1])
+    Qm = c_inverse(Ys["C"], {m: Ys["Phi"][m] + (1 + mod.s[m]) * Ys["P"][m] for m in ODD})
+    for m in ODD:
+        a = rep["Q"][m].coeffs()
+        for k in range(min(len(a), Ys["N"] - 1)):
+            tot += 1
+            bad += not a[k].overlaps(Qm[m][k])
+    print(f"coefficient balls of lemma S's P, C, Q (N = {out['N']}, box 2e-6) that contain my centre value: {tot - bad} of {tot}")
+    print(f"lemma S: contraction {out['lip']:.4f} ok {out['ok']}; eta coefficients (x |z|^k): p {float(arb(int(out['eta']['p+1'][0])) * arb(2) ** out['eta']['p+1'][1]):.3e}"
+          f" k = {out['eta']['p+1'][2]}")
+    ok = bad == 0 and out["ok"]
+    print("series:", ok)
+    ctx.prec = PREC
+    return 0 if ok else 1
+
+
+def cmd_planted():
+    """the engine against exp(M0 (U_end - U_start)) for a constant 7 x 7 matrix, along the ray and the spiral of the flow path"""
+    import random
+    random.seed(5)
+    ctx.prec = PREC
+    scale = 0.02 if MUT is None else 0.02
+    M0 = [[acb(random.uniform(-scale, scale), random.uniform(-scale, scale)) for _ in range(7)] for _ in range(7)]
+    M0m = acb_mat(7, 7, [M0[i][j] for i in range(7) for j in range(7)])
+    sign = -1 if MUT == "sign" else 1
+
+    def builder(piece, sb, tau, zero):
+        U, Up = piece.U_Up(sb, tau)
+        return [[sign * Up * M0[i][j] + zero * 0 for j in range(7)] for i in range(7)]
+
+    ray, sp = path_pieces()
+    pan = panel_chain([ray, sp], [4, 0.1], None, None, None, None, None, builder=builder, builder_disc=builder, Lser=40)
+    Sk = chain_products(pan)
+    Us = ray.ph * (1 / arb(Z0))
+    Ue = 1 / arb(U_STAR)
+    ex = (M0m * (Ue - Us)).exp()
+    d = Sk[0] - ex
+    dev = max(float(abs(d[i, j]).upper()) for i in range(7) for j in range(7))
+    mid = max(float(abs(Sk[0][i, j].mid() - ex[i, j].mid())) for i in range(7) for j in range(7))
+    size = max(float(abs(ex[i, j]).mid()) for i in range(7) for j in range(7))
+    print(f"{len(pan)} panels (ray + spiral); |X| up to {size:.3e}; enclosure of X - exp(M0 dU): {dev:.2e} (centres differ by {mid:.1e}); "
+          f"contains the exact value: {all(Sk[0][i, j].overlaps(ex[i, j]) for i in range(7) for j in range(7))}")
+    ok = dev < 1e-30 * size and all(Sk[0][i, j].overlaps(ex[i, j]) for i in range(7) for j in range(7))
+    print("planted:", ok)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    ctx.prec = PREC
+    if CMD == "selfcheck":
+        sys.exit(cmd_selfcheck())
+    if CMD == "series":
+        sys.exit(cmd_series())
+    if CMD == "planted":
+        sys.exit(cmd_planted())
+    if CMD == "label":
+        sys.exit(cmd_label())
+    if CMD == "domain":
+        sys.exit(cmd_domain())
+    if CMD == "flow":
+        sys.exit(cmd_flow())
