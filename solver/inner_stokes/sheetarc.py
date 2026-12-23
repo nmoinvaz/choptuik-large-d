@@ -20,7 +20,8 @@ The count. The solution set {S_3 = 0} is a surface over the (A, wf) plane. Its p
 boundary the curves of the roots over the quarter's four edges, joined at the corners. A piece is the arc of roots over
 one edge from a root at one of its corners to the root where it leaves the edge's range (a bubble leaves at the same
 corner it entered); a ring is a closed arc over an edge touching no corner. The pieces are found from every root at a
-corner, joined into closed curves, and every edge is also searched at interior points for roots on no piece found.
+corner and joined into closed curves; `scan_edges` also searches every edge at interior points for rings and for roots on
+no piece found (selftested; not run on the real boxes).
 The surface carries the orientation of the projection where det J_3 > 0, continued across the folds, where det J_3
 changes sign. A traversal has the piece of the surface on its left when eps = sign(dt/ds) c sign(det J_3) = +1 (c is +1
 on the south and east edge of a quarter, where increasing t runs counterclockwise round it, and -1 on the north and
@@ -45,15 +46,20 @@ bubble of the surface wholly inside the quarter has no boundary curve; `interior
     python3 sheetarc.py check --raw=RAW --out=DIR [--mutate=shift] [--procs=4] [--allow_unraw]
         the R root of the row wf 0.24404321 followed from A 3.7873456 to +-0.03125 against the stored values (1e-9)
     python3 sheetarc.py loops --raw=RAW --out=DIR --quarters=SW,SE [--seeds_json=FILE] [--csv=sheetcount_box.csv]
-                              [--seconds=N] [--resume] [--procs=4] [--allow_unraw]
-        the pieces over the edges of the quarters from every root at their corners, the rings, the boundary curves and
-        their windings and eps, the signed count; DIR/pieces.jsonl, roots.json, loops.json; --csv replaces the rows
-        'surface' of sheetcount_box.csv (cell, sheet 'surface', status, the reason a count is not stated, the signed
-        count, the curves). SEEDS holds {"i,j": [[ReF3, ImF3], ...]} for the nodes (i the A index, j the wf index)
-    python3 sheetarc.py interior --out=DIR --quarters=SW,SE [--procs=4] [--allow_unraw]
-        at 6 interior points of each quarter the roots from the pieces' own F_3 values and from far seeds; each root's
-        lift along the line of constant A is followed both ways to the quarter's edge, where it must lie on a piece
-        (1e-3 in x); a lift that closes without reaching the edge is a bubble
+                              [--seconds=N] [--resume | --assemble_only] [--procs=4] [--allow_unraw]
+        the pieces over the edges of the quarters from every root at their corners, then the rings, the boundary curves,
+        their windings and eps, and the signed count; DIR/pieces.jsonl, roots.json, loops.json. --assemble_only reads the
+        stored pieces, finds no more, and lists the curves that close among the roots with two pieces, each with its own
+        count. --csv replaces the rows 'surface' and 'curve<k>' of those quarters in sheetcount_box.csv (sheet 'surface':
+        the quarter, with the reason a count is not stated; sheet 'curve<k>': one closed boundary curve, its signed count
+        in the winding column). SEEDS holds {"i,j": [[ReF3, ImF3], ...]} for the nodes (i the A index, j the wf index).
+        The command that wrote the rows of the file for SW and SE (110 pieces, the search stopped before its end):
+        sheetarc.py loops --raw=RAW --out=DIR --quarters=SW,SE --assemble_only --procs=1 --csv=solver/inner_stokes/sheetcount_box.csv
+    python3 sheetarc.py interior --out=DIR --quarters=SW,SE [--npoints=6] [--seconds=N] [--procs=4] [--allow_unraw]
+        at up to 6 interior points of each quarter the roots from the pieces' own F_3 values and from far seeds; each
+        root's lift along the line of constant A is followed both ways to the quarter's edge, where it must lie on a piece
+        (1e-3 in x); a lift that closes without reaching the edge is a bubble. Exit 1 when a root lies on no piece.
+        --mutate=droppieces forgets the pieces over the north edge of SW: more roots then lie on no piece
 RAW is the folder holding fu022mp_jump_map, fu022mp_jump_width and fu022mp_corner_r249 of the raw-data repository.
 """
 import argparse
@@ -534,14 +540,16 @@ def discover(G, segs, pool, seconds, log=print, locate=True, tracefile=None, sav
             saved()
 
 
-def assemble(G, cell):
+def assemble(G, cell, partial=False):
     """(curves, reasons): the closed boundary curves of a cell as dicts (pieces in order with direction, winding, eps set,
-    fold count), and the reasons the boundary is not known (unresolved pieces, a corner root without two pieces)"""
+    fold count), and the reasons the boundary is not known (unresolved pieces, a corner root without two pieces);
+    partial gives the curves that close among the roots with two pieces even when others do not"""
     segs = {v[0] for v in G.cell_edges(cell).values()}
     allp = [p for p in G.pieces if tuple(p["seg"]) in segs]
     unres = [f"{p['seg']} from {p['start']}: {p['reason']}" for p in allp if p["end"] is None]
-    if unres:
+    if unres and not partial:
         return [], unres
+    allp = [p for p in allp if p["end"] is not None]
     uniq = {}
     for p in allp:
         key = (tuple(p["seg"]), tuple(sorted([str(p["start"]), str(p["end"])])))
@@ -568,23 +576,41 @@ def assemble(G, cell):
         inc.setdefault(tuple(p["end"]), []).append(k)
     verts = [(n, i) for n in G.cell_nodes(cell) for i in range(len(G.roots.get(n, [])))]
     bad = [v for v in verts if len(inc.get(v, [])) != 2]
-    if bad:
-        return curves, [f"root {v} has {len(inc.get(v, []))} pieces on the cell's edges, not 2" for v in bad]
+    why = [f"root {v} has {len(inc.get(v, []))} pieces on the cell's edges, not 2" for v in bad]
+    if bad and not partial:
+        return curves, why
     used = set()
     for v0 in verts:
-        k = inc[v0][0]
-        if k in used:
+        if v0 in bad or inc[v0][0] in used:
             continue
-        seq, v = [], v0
+        k = inc[v0][0]
+        seq, v, open_ = [], v0, False
         while k not in used:
             used.add(k)
             p = pcs[k]
             fwd = tuple(p["start"]) == v
             seq.append((p, fwd))
             v = tuple(p["end"]) if fwd else tuple(p["start"])
+            if v in bad:
+                open_ = True
+                break
             k = [kk for kk in inc[v] if kk != k][0]
-        curves.append(curve(seq, v == v0))
-    return curves, []
+        if not open_:
+            curves.append(curve(seq, v == v0))
+    return curves, why + unres
+
+
+def curve_count(c):
+    """(signed zeros on the piece this curve bounds, reason none is stated)"""
+    if not c["closed"]:
+        return None, "the curve does not close"
+    if len(c["eps"]) != 1:
+        return None, f"eps is not one sign along the curve: {c['eps']}"
+    if abs(c["raw"] - round(c["raw"])) > 1e-6:
+        return None, f"winding {c['raw']:.6f} is not an integer"
+    if c["maxphase"] > DPHI + 1e-9:
+        return None, f"R step {c['maxphase']:.3f} above {DPHI}"
+    return c["eps"][0] * round(c["raw"]), None
 
 
 def cell_count(curves):
@@ -604,8 +630,8 @@ def cell_count(curves):
     return int(tot), None
 
 
-def cell_result(G, cell):
-    curves, unres = assemble(G, cell)
+def cell_result(G, cell, partial=False):
+    curves, unres = assemble(G, cell, partial)
     cnt, why = (None, "; ".join(unres)) if unres else cell_count(curves)
     return cnt, why, curves
 
@@ -808,20 +834,38 @@ def load_state(a, G):
     print(f"resumed: {len(G.pieces)} pieces, {sum(len(v) for v in G.roots.values())} roots", flush=True)
 
 
-def csv_rows(res):
+def curve_roots(G, c):
+    """the corner roots a curve passes, as 'A_i,wf_j:F_3 re,im'"""
+    out = []
+    for _, st, en, fwd in c["pieces"]:
+        n, ri = st if fwd else en
+        r = G.roots[tuple(n)][ri]
+        F = F3_of(r["x"])
+        out.append(f"{n[0]}{n[1]}#{ri}({F.real:.4f}{F.imag:+.4f}i)")
+    return " ".join(out)
+
+
+def csv_rows(G, res):
+    """one row 'surface' per quarter (the boundary known or not, the sum of the stated counts) and one row per closed
+    curve: sheet 'curve<k>', winding = its signed count, zeros = what it is"""
     rows = []
     for q, d in res.items():
+        stated = [c for c in d["curves"] if c["count"] is not None]
         rows.append([q, "surface", "resolved" if d["count"] is not None else "unresolved", d["why"] or "",
                      "" if d["count"] is None else d["count"],
-                     "" if d["count"] is None else f"signed count {d['count']:+d} over {len(d['curves'])} boundary curves: "
-                     + "; ".join(f"eps {c['eps'][0]:+d} winding {round(c['raw']):+d} folds {c['folds']}" for c in d["curves"])])
+                     f"{len(d['curves'])} boundary curves, {len(stated)} closed with a stated count, their sum {sum(c['count'] for c in stated):+d}"])
+        for k, c in enumerate(d["curves"]):
+            rows.append([q, f"curve{k}", "resolved" if c["count"] is not None else "unresolved", c["why"] or "",
+                         "" if c["count"] is None else c["count"],
+                         f"eps {c['eps']} winding {c['raw']:.6f} folds {c['folds']} det J_3 signs {c['dets']} "
+                         f"{len(c['pieces'])} pieces; corner roots {curve_roots(G, c)}"])
     return rows
 
 
 def write_csv(path, rows):
     old = list(csv.reader(open(path))) if os.path.exists(path) else []
     head = old[0] if old else ["cell", "sheet", "status", "broken_edge", "winding", "zeros"]
-    keep = [r for r in old[1:] if r[1] != "surface" or r[0] not in {x[0] for x in rows}]
+    keep = [r for r in old[1:] if not (r[1] == "surface" or r[1].startswith("curve")) or r[0] not in {x[0] for x in rows}]
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(head)
@@ -840,9 +884,9 @@ def loops(a):
 
     def saved():
         json.dump({f"{n[0]},{n[1]}": r for n, r in G.roots.items()}, open(os.path.join(a.out, "roots.json"), "w"))
-    if a.resume:
+    if a.resume or a.assemble_only:
         load_state(a, G)
-    tf = start_out(a, "pieces.jsonl", "a" if a.resume else "w")
+    tf = start_out(a, "pieces.jsonl", "a" if a.resume or a.assemble_only else "w")
     if not G.roots:
         extra = {}
         if a.seeds_json:
@@ -860,7 +904,7 @@ def loops(a):
             log(f"node {n} (A {NODE_A[n[0]]}, wf {NODE_WF[n[1]]}): {len(G.roots.get(n, []))} roots from {len(cand)} seeds: "
                 f"{[(round(F3_of(r['x']).real, 6), round(F3_of(r['x']).imag, 6)) for r in G.roots.get(n, [])]}")
         saved()
-    for rnd in range(3):
+    for rnd in range(0 if a.assemble_only else 3):
         discover(G, segs, pool, a.seconds, log=log, tracefile=tf, saved=saved)
         log(f"edge scan, round {rnd + 1}")
         if not scan_edges(G, segs, pool, log):
@@ -868,12 +912,16 @@ def loops(a):
         saved()
     res = {}
     for q, c in zip(qs, cells):
-        cnt, why, curves = cell_result(G, c)
-        res[q] = dict(count=cnt, why=why, curves=curves)
-        log(f"{q}: {len(curves)} boundary curves, signed count {cnt}" + (f" (not stated: {why})" if why else ""))
+        cnt, why, curves = cell_result(G, c, a.assemble_only)
         for cv in curves:
-            log("   curve: " + describe(cv))
-    for pc in G.pieces:
+            cv["count"], cv["why"] = curve_count(cv)
+        res[q] = dict(count=cnt, why=why, curves=curves)
+        nc = sum(cv["count"] is not None for cv in curves)
+        log(f"{q}: {len(curves)} boundary curves, {nc} closed with a stated count, sum {sum(cv['count'] or 0 for cv in curves)}; "
+            f"whole-quarter count {cnt}" + (f" (not stated: {why[:300]})" if why else ""))
+        for cv in curves:
+            log(f"   curve count {cv['count']}: " + describe(cv) + (f" [{cv['why']}]" if cv["why"] else ""))
+    for pc in [] if a.assemble_only else G.pieces:
         if pc["start"][0] == "stray":
             tf.write(json.dumps(dict(seg=pc["seg"], start=pc["start"], end=None, reason=pc["reason"], pts=pc["pts"])) + "\n")
         elif pc["start"][0] == "ring":
@@ -887,7 +935,7 @@ def loops(a):
                                 dets=sorted({int(np.sign(q["det"])) for q in p["pts"] if q["det"] != 0})) for p in G.pieces]),
               open(os.path.join(a.out, "loops.json"), "w"), default=str, indent=1)
     if a.csv:
-        write_csv(a.csv, csv_rows(res))
+        write_csv(a.csv, csv_rows(G, res))
     return 0
 
 
@@ -899,43 +947,45 @@ def interior(a):
         d = json.loads(line)
         d["seg"] = tuple(d["seg"])
         G.pieces.append(d)
+    if a.mutate == "droppieces":
+        G.pieces = [p for p in G.pieces if p["seg"] != ("h", 1, 0)]
     pool = open_pool(a.procs)
     cands = far_cands(G)
     rep, bad = [], 0
     for q in qs:
         i, j = CELLS[q]
         (A0, A1), (w0, w1) = (NODE_A[i], NODE_A[i + 1]), (NODE_WF[j], NODE_WF[j + 1])
-        for fa in (0.25, 0.5, 0.75):
-            for fw in (0.3, 0.7):
-                A, wf = A0 + fa * (A1 - A0), w0 + fw * (w1 - w0)
-                roots = polish_many(pool, ("edge", "wf", A, R1), [(v_of(F), wf) for F in cands], TOLX)
-                ent = dict(quarter=q, A=A, wf=wf, roots=[])
-                for x in roots:
-                    S = Surface(("edge", "wf", A, R1), pool)
-                    exits = []
-                    for d in (1, -1):
-                        pts, _, why = follow(S, x, d, stop=outside(w0, w1), tolx=TOLX, log=lambda s: None, close=True)
-                        if why == "stop":
-                            try:
-                                bound, rec = exit_root(G, S, pts, w0, w1)
-                            except Fail as ex:
-                                exits.append(dict(why=f"exit not found: {ex}"))
-                                continue
-                            seg = ("h", j, i) if bound == w0 else ("h", j + 1, i)
-                            exits.append(dict(why="edge", wf=bound, on_piece=on_piece(G.pieces, seg, A, rec["x"][:2]),
-                                              F3=rec["F3"]))
-                        else:
-                            exits.append(dict(why=why))
-                        if why == "closed":
-                            break
-                    ok = all(e["why"] == "edge" and e["on_piece"] for e in exits)
-                    bad += not ok
-                    ent["roots"].append(dict(x=x, F3=[F3_of(x).real, F3_of(x).imag], det=None, exits=exits, ok=ok))
-                    print(f"{q} ({A:.7f}, {wf:.8f}) root F_3 {F3_of(x):.6f}: " + ", ".join(
-                        e["why"] + (f" wf {e['wf']:.8f} on piece {e['on_piece']}" if e["why"] == "edge" else "") for e in exits)
-                        + f": {'ok' if ok else 'NOT ON A PIECE'}", flush=True)
-                rep.append(ent)
-                print(f"{q} ({A:.7f}, {wf:.8f}): {len(roots)} roots from {len(cands)} seeds", flush=True)
+        for fa, fw in [(fa, fw) for fa in (0.25, 0.5, 0.75) for fw in (0.3, 0.7)][:a.npoints]:
+            A, wf = A0 + fa * (A1 - A0), w0 + fw * (w1 - w0)
+            roots = polish_many(pool, ("edge", "wf", A, R1), [(v_of(F), wf) for F in cands], TOLX)
+            ent = dict(quarter=q, A=A, wf=wf, roots=[])
+            for x in roots:
+                S = Surface(("edge", "wf", A, R1), pool)
+                exits = []
+                for d in (1, -1):
+                    pts, _, why = follow(S, x, d, stop=outside(w0, w1), tolx=TOLX, log=lambda s: None, close=True,
+                                         seconds=a.seconds)
+                    if why == "stop":
+                        try:
+                            bound, rec = exit_root(G, S, pts, w0, w1)
+                        except Fail as ex:
+                            exits.append(dict(why=f"exit not found: {ex}"))
+                            continue
+                        seg = ("h", j, i) if bound == w0 else ("h", j + 1, i)
+                        exits.append(dict(why="edge", wf=bound, on_piece=on_piece(G.pieces, seg, A, rec["x"][:2]),
+                                          F3=rec["F3"]))
+                    else:
+                        exits.append(dict(why=why))
+                    if why == "closed":
+                        break
+                ok = all(e["why"] == "edge" and e["on_piece"] for e in exits)
+                bad += not ok
+                ent["roots"].append(dict(x=x, F3=[F3_of(x).real, F3_of(x).imag], det=None, exits=exits, ok=ok))
+                print(f"{q} ({A:.7f}, {wf:.8f}) root F_3 {F3_of(x):.6f}: " + ", ".join(
+                    e["why"] + (f" wf {e['wf']:.8f} on piece {e['on_piece']}" if e["why"] == "edge" else "") for e in exits)
+                    + f": {'ok' if ok else 'NOT ON A PIECE'}", flush=True)
+            rep.append(ent)
+            print(f"{q} ({A:.7f}, {wf:.8f}): {len(roots)} roots from {len(cands)} seeds", flush=True)
     json.dump(rep, open(os.path.join(a.out, "interior.json"), "w"), indent=1)
     print(f"interior: {len(rep)} points, {sum(len(e['roots']) for e in rep)} roots, {bad} not on a listed piece")
     return 1 if bad else 0
@@ -945,7 +995,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mode", nargs="?", choices=["arc", "check", "loops", "interior"])
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--mutate", default=None, choices=["natural", "looseconv", "shift", "noorient", "nophase"])
+    ap.add_argument("--mutate", default=None, choices=["natural", "looseconv", "shift", "noorient", "nophase", "droppieces"])
     ap.add_argument("--out", default=None)
     ap.add_argument("--raw", default=None)
     ap.add_argument("--axis", default="A", choices=["A", "wf"])
@@ -958,7 +1008,9 @@ def main():
     ap.add_argument("--quarters", default="SW,SE")
     ap.add_argument("--seeds_json", default=None, help='{"i,j": [[ReF3, ImF3], ...]} extra seeds at the nodes')
     ap.add_argument("--csv", default=None)
+    ap.add_argument("--npoints", type=int, default=6, help="interior: the first N of the 6 points per quarter")
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--assemble_only", action="store_true", help="loops: read the stored pieces, find no more, list the closed curves")
     ap.add_argument("--allow_unraw", action="store_true", help="outputs outside a raw-data task folder (scratch)")
     a = ap.parse_args()
     if a.selftest:
