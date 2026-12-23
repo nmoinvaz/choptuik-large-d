@@ -1367,5 +1367,7 @@ double precision: observed 2.0×10⁻³ against the bound 0.83, 0; `--mutate=per
 
 **Status.** The gap is closed: L′ and F′ are *certified* (python-flint; Π by hand), conditional on Braaksma's theorem
 only, at u\* = 0.00919681, L₀ = 79, n₀ = e^{79.55}, C₇ = e^{58.281} (17.1's e^{79.60} and e^{58.301} are weaker and
-hold). The path code has no second implementation. §16's records are the disc code, whose arcs reach arg z < 0: not
-covered here.
+hold). The path code has no second certificate; the review's independent flow (`b5_flow_review.py flow`, exit 0) stays
+below the path record (true/x ≤ 0.999 at the trace points). §16's records are the disc code, whose arcs reach arg z <
+0: not covered here; its flow with `--tube=path` gives 8602.4 against 8605.2 (`b5_flow_path_u0.00850084.json`; B5(2)
+and B7 not rerun).
