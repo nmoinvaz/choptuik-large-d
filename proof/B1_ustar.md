@@ -6,20 +6,20 @@ Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/proof/b1_ustar_table
 (t5 copies them: no credentials here). python-flint 0.9.0.
 
 **Reviewed independently** ([B1_ustar_review.md](B1_ustar_review.md)): Claim 1, Lemma C and the split of G5 hold, and a
-second implementation repeats the closing steps of all four chains. So chain D stands without (M), and A, B, C wait for
-(M) alone. A proof of (M) is written since ([B1_ustar_M.md](B1_ustar_M.md)): by continuity in n and the maximum
-principle, *conditional* on two standard facts argued by hand, (N) and (S1) there. It waits for its own review. The
-review also found that the thresholds "split closes from" use the amplitude of the older record; with each chain's own,
-A closes from 56.5 and B from 58.0, still below L₀.
+second implementation repeats the closing steps of all four chains. So chain D stands without (M), and A, B, C need (M)
+besides. (M) has a proof since ([B1_ustar_M.md](B1_ustar_M.md)), and its review
+([B1_ustar_M_review.md](B1_ustar_M_review.md)) finds a shorter one: a crude Groenwall bound with weights ½ρ on P and
+0.01ρ on C closes along every ray at n = e^{L₀} itself. That bound is *certified* by one program, which has no second
+implementation yet; until it has, D is the threshold to quote. The review also found that the thresholds "split closes
+from" use the amplitude of the older record; with each chain's own, A closes from 56.5 and B from 58.0, still below L₀.
 
 ## 0. Verdict
 
 **Up to u\* = 0.0130 no hypothesis of the chain fails once B8's full mode and G5 as written are replaced; one new one,
-(M), is not proved here (§2). The next stop is lemma S's domain on the real axis,
-r_p²/√2 = 0.01366.** The three caps of 17.4 are lifted. (1) Lemma S's discs: B5(1)'s constants are read on cells that
-cover the path, which lies in D (Claim 1, §2). (2) LC and J in full mode: J1 needs the arc mode; B8's full mode closes
-only to Z_B = 0.0093 and is not needed beyond the start (Lemma C, §2). (3) (H8)(ii): the reference 200 is a choice,
-B5(1) takes any δ by superposition.
+(M), is not proved in this note (§2). The next stop is lemma S's domain on the real axis, r_p²/√2 = 0.01366.** The three
+caps of 17.4 are lifted. (1) Lemma S's discs: B5(1)'s constants are read on cells that cover the path, which lies in D
+(Claim 1, §2). (2) LC and J in full mode: J1 needs the arc mode; B8's full mode closes only to Z_B = 0.0093 and is not
+needed beyond the start (Lemma C, §2). (3) (H8)(ii): the reference 200 is a choice, B5(1) takes any δ by superposition.
 
 | chain | u\* | r_p, c | L₀ | Σx_Φ (K_f; box) | ε_flow | ln C_E | **n₀** | **C₇** | G5 of J1 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -32,7 +32,7 @@ B5(1) takes any δ by superposition.
 D is the largest u\* that B8's full mode covers (no Lemma C, no (M)), B the largest of step 1 (0.0120), A the best for
 G5 as written, C past the list. *Certified* (python-flint; Braaksma's theorem assumed; every ± an enclosure) for every n
 ≥ n₀, **conditional on** Claim 1 (all four); Lemma C and (M) (A, B, C); the split of G5 (B, C): by hand, new, reviewed,
-(M) proved given (N) and (S1) of [B1_ustar_M.md](B1_ustar_M.md), not reviewed; and the inputs J1_lemma §8 states and
+(M) by [B1_ustar_M_review.md](B1_ustar_M_review.md) §2.2, one implementation; and the inputs J1_lemma §8 states and
 does not enclose (|C|, |C⁻¹| ≤ 1.001, the harmonic count). Only double precision, as controls: the review's flow
 (`b5_flow_review.py`), εZ¹ of H2 (`n0_inner.py`).
 
@@ -83,8 +83,9 @@ inner-arc data, from any B8 record with ρ_max ≥ 0.0020936. J1's H2(a) reads B
 analytic on the region R between them (R ⊂ D: γ′ is its outer edge). B8's full mode gave it for Z_B ≥ u\*, so for u\* ≤
 0.0093. Beyond, a Groenwall bound along rays from |z| = s₀, as in H2(b), fails: the conjugation by z^Λ costs e^{2θ Im λ}
 = e^{9.3} in the mixing terms, G of order 10³. It needs an F′-type exact flow for a family of paths; not computed. A, B,
-C use the two values as one. *Since:* [B1_ustar_M.md](B1_ustar_M.md) needs no family of flows. It comes down in n from
-a value where a crude bound is enough, and the maximum principle on R keeps the solution at its boundary bounds.
+C use the two values as one. *Since:* neither is needed. That G is of order 10³ holds for a plain norm only. With P and
+C measured in units of ½ρ and 0.01ρ the couplings that carry 1/ρ² integrate to a logarithm, and G is 15.0, 23.2 and 27.9
+for A, B and C ([B1_ustar_M_review.md](B1_ustar_M_review.md) §2.2).
 
 **G5 split.** J1_lemma §4: G5 = κ_V L_J x_max ε/z₁, x_max the largest amplitude on all of [z₁, u\*], the gap's x′(u\*)
 (10¹¹ to 10¹⁶) included. The term is ∫L_J|W|/z² dz (J1_review §3). On [z₁, s₀] |W| ≤ x_B5 ε; on (s₀, u\*] |W| ≤ x′(u\*)ε

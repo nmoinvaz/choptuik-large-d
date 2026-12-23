@@ -7,9 +7,11 @@ raw files in `I366-ustar-M-sprite/` (t5 copies them). python-flint 0.9.0, mpmath
 
 ## 0. Verdict
 
-**(M) holds for chains A, B, C (and D) and every real n ≥ e^{L₀}, for real p in K_f. Status: *conditional* on (N) and
-(S1) of §2, both by hand and standard, not reviewed; every number is a record's.** No step of t5's idea fails. A
-continuity argument in n, with a strict improvement from the maximum principle; no flow is recomputed.
+**(M) holds for chains A, B, C (and D) and every real n ≥ e^{L₀}, for real p in K_f, given (N) and (S1) of §2; every
+number is a record's.** The review ([B1_ustar_M_review.md](B1_ustar_M_review.md)) finds no failing step, proves (N), and
+computes (S1)'s constant: it is so small that steps 0, 1 and 5 of §3 are enough and steps 2 to 4 are not needed. No step
+of t5's idea fails. A continuity argument in n, with a strict improvement from the maximum principle; no flow is
+recomputed.
 - It takes the real-segment bound H2 as input; H2 does not use (M), so there is no circle (§4, item 4).
 - t5's "all three at most e^{-47} of the ball" holds for chain A only. The largest maximum is H2's: e^{-47.6},
   e^{-35.1}, e^{-29.4}, e^{-57.1} of the ball for A, B, C, D (§5). The margin is ample; the number is not e^{-47}.
