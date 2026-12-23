@@ -3,8 +3,8 @@
 From solver/inner_stokes, pass a sector file and arc lengths, for example
     python3 complex_amp_restart.py FILE 0.02 0.005 0.001
 Each prediction starts at the same last accepted point. --before=ANGLE uses the last
-accepted point below ANGLE on a forward arc. --failed=N instead replays the Nth
-failure (negative indexes from the end) with its original history and target.
+accepted point below ANGLE on a forward arc. --failed=N instead replays failure
+index N (zero-based, negative indexes from the end) with its saved radius and contour.
 --mutate=tangent drops the earlier derivative. Exit 1 if either predicted band
 is not clear or the first correction exceeds the sector's jump limit.
 """
@@ -16,10 +16,11 @@ import complex_amp_sector as sector
 
 
 def probe(records, steps, before=None, failed=None, tangent=False):
+    trial = None
     if failed is not None:
         i = [i for i, q in enumerate(records) if q["stage"] == "fail"][failed]
-        target = complex(*records[i]["x"])
-        steps = [records[i]["dx"]]
+        trial = records[i]
+        steps = [trial["dx"]]
         records = records[:i]
     good = [q for q in records if q["stage"] != "fail" and not q["stage"].startswith("stop")
             and (before is None or np.angle(complex(*q["x"])) < before)]
@@ -28,14 +29,14 @@ def probe(records, steps, before=None, failed=None, tangent=False):
         raise ValueError("two records with derivatives required")
     if tangent:
         hist = hist[-1:]
-    cn = sector.Contours(good[-1]["contour"])
+    cn = sector.Contours((trial or good[-1])["contour"])
     sector.SG.ProbC.JE = sector.SG.make_jac_eval()
     x0 = hist[-1][0]
     print(f"start {np.angle(x0):.12f} contour {cn.params} tangent {tangent}", flush=True)
     ok = True
     for h in steps:
-        x = target if failed is not None else x0 * np.exp(1j * h / abs(x0))
-        r1 = sector.R1S(x)
+        x = complex(*trial["x"]) if trial else x0 * np.exp(1j * h / abs(x0))
+        r1 = trial["r1"] if trial else sector.R1S(x)
         u = sector.J.predictor(hist, x)
         band, info = sector.check_bands(x, u, r1, cn)
         print(f"h {h:.12g} arg {np.angle(x):.12f} r1 {r1} bands {info}", flush=True)
