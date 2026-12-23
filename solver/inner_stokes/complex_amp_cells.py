@@ -1,26 +1,28 @@
 """Singularities of the lateral sums by cells: the argument principle with a resolved winding (#363, proof/P5_scope.md 7.12).
 
-The lateral sum is continued from its start ray to every point xi of the polar region rho in [RHO0, RHO1] r1, theta in [TH0, TH1] by the
-canonical path of `complex_amp_sing.Lateral.state` (ray, arc at 0.7 r1, radial). A cell is a rectangle of that region. The state
-(D, S, c) is carried once round the cell's boundary together with L = integral of Q'/Q dxi, Q = sum_k D_k D_-k, and two numbers are read:
+The lateral sum is continued from its start ray to every point xi of the polar region rho in [0.5, 1.5] r1, theta in [-1.2, 0.3] by the
+canonical path of `complex_amp_sing.Lateral.state` (ray, arc at 0.7 r1, radial). A cell is a polar rectangle of that region. The state
+(D, S, c) is carried once round the cell's boundary (clockwise in the xi-plane) together with L = integral of Q'/Q dxi, Q = sum_k D_k D_-k,
+and two numbers are read:
 
-    mismatch  max |Y_end - Y_start| / max |Y_start|   (the monodromy of the cell: 0 when no branch point lies inside)
-    winding   W = Im L / 2 pi                          (zeros minus poles of Q inside, counterclockwise)
+    mismatch  max |Y_end - Y_start| / max |Y_start|   (the monodromy: 0 when no branch point lies inside; a pole of Q is one, D ~ t^-1/2)
+    winding   W = Im L / 2 pi                          (poles minus zeros of Q inside; an integer only where the state returns)
 
-A cell is CLEAR when mismatch < 1e-6 and W is an integer to 0.05 (resolved) and W >= 0 (W > 0: a zero of Q, harmless). A cell is
-OCCUPIED when the mismatch is above 1e-3 or W < 0 resolved. Any other cell (the integration failed, W not an integer, the mismatch
-in between) is UNRESOLVED. Occupied and unresolved cells are halved down to DMIN; a leaf that is not clear is not passable.
-Every pole of Q (a simple pole, with D ~ t^-1/2 at it, see complex_amp_sing.py) lies in a cell whose monodromy is not trivial, so a pole
-cannot be missed by a scan line passing between samples: a cell is called clear only after its whole boundary is integrated.
+CLEAR: mismatch < 1e-6, W an integer to 0.05 (resolved) and W <= 0 (W < 0 is a zero of Q, harmless). OCCUPIED: mismatch > 1e-3, or W a
+positive integer. UNRESOLVED: anything else (the integration failed, W not an integer, the mismatch in between). Cells that are not clear
+are halved down to 0.05 r1 by 0.05 rad, and the poles in them found by Newton on 1/Q. A cell is clear only after its whole boundary is
+integrated, so a pole cannot slip between samples as it can between the scan lines of `complex_amp_sing.find_poles`. The band round a
+contour (`band_status`) is tiled with small cells for the same test: one loop round a long band does not return even where nothing
+is inside, since the state grows along the arcs in one direction.
 
-    python3 complex_amp_cells.py test RECFILE K [SGN] [--arg=A]    cells at record K (arg x near A: the nearest record), compared with the
-                                                                  poles the finder `map` knows; exit 0 when all expected poles are found
-    python3 complex_amp_cells.py planted [--mutate=...]            planted y' = y^3 + a y: a square round its pole is occupied, one away from it clear
-    python3 complex_amp_cells.py bandtest RECFILE K                 7.11's stall record (K4 sector 2, record 156): its contour's band clear at 0.015, occupied at 0.03;
-                                                                  the contour through the pole occupied at 0.003 (exit 0)
-Mutations (each makes the checks above exit 1): tol (the clear bar is 1e3: every cell and band is clear), nowind (the winding is ignored: clear
-when the state returns to 1e-6 and occupied otherwise, so it passes planted and `test` and fails nothing it should: not a control, kept to show
-that the winding is only a second condition); sparse (L from 6 samples a side: the winding aliases, used with nowind-free classes).
+    python3 complex_amp_cells.py test RECFILE K [--arg=A] [--sgn=-1] [--expect="rho,theta;.."] [--leg=ANGLE] [--csv=data/complex_amp_cells_poles.csv]
+        cells at record K (K = - and arg x near A: the nearest record); each pole found is confirmed by the finder's Newton and exponents
+        (D -1/2, S -1, Q -1); exit 0 when every expected pole (units of r1, radian) is found within 6e-3 r1 and is confirmed
+    python3 complex_amp_cells.py planted        planted y' = y^3 + a y: a square round its pole is occupied, one away from it clear (exit 0)
+    python3 complex_amp_cells.py bandtest RECFILE K
+        7.11's stall record (K = 4 sector 2, record 156): the 7.11 contour's band is clear at half-width 0.005 and occupied at 0.03 (its joint
+        has a pole within 0.015), and the contour with its outer arc at 1.0 (through the pole of the stall) is not clear at 0.003 (exit 0)
+Mutation tol (the clear bar is 1e3 and the winding is not read: every cell and band is clear): each of the three commands exits 1.
 """
 import json
 import os
@@ -69,16 +71,6 @@ def edge(lat, Y, kind, a, b, par, tol=None):
     if not sol.success:
         raise RuntimeError(sol.message)
     Z = sol.y[:, -1]
-    if "sparse" in MUT:                       # the control: L from a few samples of arg Q, as a scan would read it
-        tt = np.linspace(a, b, 6)
-        sol2 = solve_ivp(f, (a, b), np.concatenate([Y, [0j]]), method="DOP853", rtol=tol, atol=1e-16, t_eval=tt)
-        Qs = []
-        for t, Zt in zip(sol2.t, sol2.y.T):
-            D = m.unpack(Zt[:-1])[0]
-            Qs.append(np.sum(D * D[::-1]))
-        Zl = Z[-1]
-        Z = np.concatenate([Z[:-1], [np.sum(np.angle(np.array(Qs[1:]) / np.array(Qs[:-1]))) * 1j]])
-        del Zl
     return Z[:-1], Z[-1]
 
 
@@ -535,7 +527,10 @@ def test_run(recfile, k, arg, sgn, expect, tol=6e-3, out_csv=None, leg=None):
         if d > tol:
             miss.append((rr, th))
     if out_csv:
+        new = not os.path.exists(out_csv)
         with open(out_csv, "a") as fo:
+            if new:
+                fo.write("record_file,record,arg_x,sum,pole_re_over_r1,pole_im_over_r1\n")
             for p in cm.poles:
                 fo.write(f"{os.path.basename(recfile)},{k},{np.angle(x)},{sgn},{(p / r1).real},{(p / r1).imag}\n")
     exp_bad = [p for p in bad_exp if any(abs(p / r1 - rr * np.exp(1j * th)) < tol for rr, th in expect)]

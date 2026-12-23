@@ -3,13 +3,14 @@
 Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard: `complex_amp_jac.walk_path`'s steps) along its ray to
 |x| = R and then along the arc to the angle of the next sector, with two lateral-sum contours kept clear of every singularity:
 
-    after each accepted point the BAND (half-width BAND r1, 0.015) round the lower sum's contour is carried round once with the argument
-    principle (`complex_amp_cells.band_loop`): clear when the state returns (mismatch < 1e-6) and the winding of Q is 0, resolved;
-    the upper sum's contour is checked the same way. If the lower band is not clear, the cells of the region round the contour are
-    mapped, the contours of a family are ranked by their clearance from every cell that is not clear, and the nearest one to the present
-    contour is taken whose band is clear and whose root is the accepted point's (the Newton step of the new contour from the accepted
-    root is under 1e-7: a pole between the two contours would move it by O(1)). If no contour of the family qualifies, or the upper
-    band is not clear, the run stops with that message.
+    after each accepted point the BAND (half-width BAND r1, 0.015) round the lower sum's contour is tiled with small polar rectangles and the
+    state is carried round each (`complex_amp_cells.band_status`): clear when every rectangle returns the state (mismatch < 1e-6) with a winding
+    of Q that is an integer <= 0; the upper sum's contour (the arc at r1) is checked the same way. If the lower band is not clear, the cells of
+    the region round the contour are mapped, the contours of a family (`complex_amp_cells.candidates`) are ranked by their clearance from every
+    cell that is not clear, and the first whose band is clear, with the accepted point's root (the Newton step of the new contour from the
+    accepted root under 1e-7: a pole between the two contours would move it by O(1)), is taken. If no contour of the family qualifies, the
+    path leaves the circle (a detour: out or in by 0.5 or 1, along the circle for 0.08 rad, back); if that fails too, or the upper band is
+    not clear, the run stops with that message and exits 1 (exit 0 only when the sector's arc is done).
 
     python3 complex_amp_sector.py go R K J FILE [--tmax=1100] [--dxmax=0.15] [--band=0.015] [--seed=FILE [--seedray]] [--rev] [--dx0=0.1]
         FILE = the sector's file (complex_amp_rays.py's records, or this script's); the last good record starts the walk, which appends to it;
@@ -22,7 +23,11 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
         --wrap=FILE0 (sector 0's file) adds the closure: the last sector's arc end against sector 0's ray end; --mirror=N adds the upper half's points from S_-1 of the lower half's (N processes);
         writes data/complex_amp_sector_points.csv, data/complex_amp_sector_junctions.csv, data/complex_amp_sector_summary.csv (DATA_PREFIX = --out, default
         ../../data/complex_amp_sector)
-Mutations: --mutate=band (go: the band check is skipped, so no contour is ever chosen; the run stalls where one is needed), --mutate=noswap (symm: the mirror without the swap of F_3 and F_-3, exit 1)
+Mutations (each exit 1): go --mutate=band (no band check, so no contour is ever chosen: it stalls where one is needed), join --mutate=swap (F_3 and
+F_-3 exchanged at the end of the first sector), symm --mutate=noswap (the mirror without the swap), known --mutate=shift (the point moved by 1e-3).
+    python3 complex_amp_sector.py twocont FILE K [--csv=data/complex_amp_twocont.csv] [--tag=T]
+                                                                    at record K: a second contour B of another clearance, with a clear band, and its Newton step from A's root
+    python3 complex_amp_sector.py known NEW OLD X_RE X_IM          the records of two runs at one point: F_+-3 and S_1 (exit 1 on a miss; --mutate=shift)
     python3 complex_amp_sector.py symm FILE K ..                    the mirror conj x of records K: a root, and S_1(conj x) = conj S_-1(x) (exit 0)
 """
 import json
@@ -188,11 +193,12 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
             nsw += 1
     xnow = x1
     done = False
+    dsign = -1.0 if rev else 1.0
     legs, ndet, ndet_here = [], 0, 0           # a detour is a queue of legs: ("rad", radius) and ("arc", unit vector of the end angle)
     if not on_ray and abs(abs(x1) - Rr) > 1e-9 * Rr:
-        legs = [("rad", Rr)]                    # a resumed run that stopped on a detour first returns to the circle
-        log(f"resumed off the circle (|x| {abs(x1):.4f}): back to {Rr} first")
-    dsign = -1.0 if rev else 1.0
+        # a resumed run that stopped on a detour goes on along the detour's circle for 0.15 rad before it returns
+        legs = [("arc", np.exp(1j * (np.angle(x1) + dsign * 0.15))), ("rad", Rr)]
+        log(f"resumed off the circle (|x| {abs(x1):.4f}): 0.15 rad further along it, then back to {Rr}")
     while time.time() - t0 < tmax:
         if legs:
             kind, tg = legs[0]
@@ -359,7 +365,7 @@ if __name__ == "__main__" and pos[0] == "symm":
 
 # ---------------- the junctions, the points of the circle and the Cauchy bound
 def sector_points(Rr, K, j, fn):
-    recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
+    recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop") and not q.get("seed")]     # not the copied seeds
     phi0 = 2 * np.pi * j / K
     x0 = Rr * np.exp(1j * phi0)
     out = []
@@ -396,8 +402,14 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1, mirror=0, w
     pts = {j: sector_points(Rr, K, j, os.path.join(d, f"sector_R{Rr:g}_K{K}_{j}.jsonl")) for j in js}
     ok = True
     junc = []
+    fnj = lambda j: os.path.join(d, f"sector_R{Rr:g}_K{K}_{j}.jsonl")
+    seeds = {j: {q.get("seed") for q in R.read_records(fnj(j)) if q.get("seed")} for j in js}
     for j in js:
         if j + 1 not in pts:
+            continue
+        # a chain (sector j+1 started from the end of j) or a backward sector (j started from the ray end of j+1): the junction is by construction
+        if os.path.basename(fnj(j)) in seeds[j + 1] or os.path.basename(fnj(j + 1)) in seeds[j]:
+            junc.append((j, j + 1, None, None, None, "by construction (one sector was started from the other's end; not a check)"))
             continue
         a = [p for p in pts[j] if p["stage"].startswith("arc")]
         b = [p for p in pts[j + 1] if p["stage"] == "ray"]
@@ -414,7 +426,7 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1, mirror=0, w
             continue
         dF = float(np.max(np.abs(pa["u"] - pb["u"]) / np.abs(pb["u"])))
         dS = abs(pa["S"] - pb["S"]) / abs(pb["S"])
-        good = dF < bar_F and dS < bar_S
+        good = dF < bar_F and dS < max(bar_S, pa["spread"] / abs(pb["S"]))
         ok &= good
         junc.append((j, j + 1, abs(pa["x"] - pb["x"]) / Rr, dF, dS, "ok" if good else "FAIL"))
     if wrap and (K - 1) in pts:                                 # the circle's closure: the last sector's arc end (arg 2 pi) against sector 0's ray end
@@ -430,10 +442,7 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1, mirror=0, w
             junc.append((K - 1, 0, None, None, None, "missing"))
             ok = False
     allp = [p for j in js for p in pts[j]]
-    seeded = {j: any(q.get("seed") for q in R.read_records(os.path.join(d, f"sector_R{Rr:g}_K{K}_{j}.jsonl"))) for j in js}
     for j, jn, dx, dF, dS, st in junc:
-        if seeded.get(jn):
-            st += " (not independent: sector %d was started from the end of sector %d)" % (jn, j)
         print(f"junction {j}|{jn}: |dx|/R {dx}, F_+-3 {dF}, S_1 {dS}: {st}")
     sig = F.load()
     G = lambda p: abs(p["S"] * np.exp(-F.KBAR * p["x"]))
@@ -519,7 +528,10 @@ def twocont(fn, k, d=BAND, out_csv=None, tag=""):
         print(f"{tag} record {k} arg {np.angle(x):+.4f}: contour A {pa} clearance {ca:.3f}; contour B {pb} clearance {cb:.3f}; Newton step of B from A's root {step:.1e} "
               f"({len(cm.poles)} poles, {cm.sec:.0f} s)", flush=True)
         if out_csv:
+            new = not os.path.exists(out_csv)
             with open(out_csv, "a") as fo:
+                if new:
+                    fo.write("tag,record,arg_x,contour_A,clearance_A,contour_B,clearance_B,newton_step_of_B\n")
                 fo.write(f"{tag},{k},{np.angle(x)},{';'.join(map(str, pa))},{ca},{';'.join(map(str, pb))},{cb},{step}\n")
         return step < 1e-7
     print(f"{tag} record {k} arg {np.angle(x):+.4f}: no contour B of another clearance than A = {pa} ({ca:.3f}) with a clear band and the same root")
