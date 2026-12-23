@@ -393,6 +393,46 @@ and |det Sch| at λ = 0 and 1 is 1.2 and 0.08 of its size between the rates, so 
 at M = 3, so this one may be too. The opposite-parity deflation residual is large (10² to 10³), though the planted
 pair is found there.
 
+**The count at the second zero, M = 5 (#1326, 2026-12-23).** At M = 5 the second zero has the same growing modes as at M = 3:
+a real rate λ = 2.0108571 and a pair 2.1780439 ± 1.2093403i, besides the exact rate 1, and none in the opposite parity.
+So the pair is not a truncation artifact of M = 3 (the known zero's M = 1 pair was): this solution has three growth rates
+against the known zero's one. *Numerical evidence*, truncated: M = 3 and 5, ξ₁ 0.2, and the count only over
+0.5 < Re λ < 4, |Im λ| < 1.81 (the whole box of the M = 3 part was too long: 5 min per complex λ), so Re λ > 4 and the
+exact rate 0 are not counted at M = 5.
+
+`solver/inner_pert/growth_mp.py` redoes the jets in multiprecision: the equations, start series, ray and arc of
+`first_order_jet.py`, python-flint acb at 128 bits, a Taylor stepper of order 100 for DOP853, and det S whole (no Schur
+step), on #1272's 60-digit profile. One λ costs 6 (real) or 12 (complex) lateral solves, 100 s and 5 min.
+
+*Where the digits go* (λ = 0; `growth_mp.py stages`, raw `I1326-sprite-m5/meas/stage_table.txt`):
+
+| step | measure |
+|---|---|
+| profile x | 60 digits; rounded to float64, S changes by 3.4×10⁻⁹ of its largest entry |
+| start series | truncation 10⁻¹⁰³; its values rounded to float64 change S by 1.3×10⁻⁹ |
+| ray and arc to ξ₁ | max \|Y\| 10¹¹·⁹ (λ = 1: 10¹²·¹; known zero 10⁹·⁹). Rounding grows ≈10¹⁰: 96 and 128 bits give S to 4×10⁻¹⁹ and 1×10⁻²⁸ of 192 bits; float64 gives 1.2×10⁻⁷ |
+| jump and scaling | max \|A\| = max \|J\| = 7.8×10¹¹, so J does not cancel; S entries to 3.5×10²² |
+| S | σ₁ to σ₅ = 3.6×10²² to 2.6×10⁻³, σ₆ = 2×10⁻²⁹ (the exact rate); condition of the rest 1.4×10²⁵ |
+| det S | float64's 10⁻⁷ against condition 10²⁵: no digit. At 128 bits det at λ = 1.5 agrees with 160 bits to 7×10⁻²⁵ |
+
+The digits are lost in the integration (rounding times 10¹⁰), and S's condition makes it fatal. Checks: S, then the exact
+rates 0 and 1 are zeros of det S to 1.5×10⁻²¹ and 7.9×10⁻²² of its size between them (bar 10⁻⁴; `check 5`); `--mutate=reflect` fails
+it (S(λ̄) off by 1.2×10⁴, exit 1). At M = 3 the multiprecision roots return the stored ones: 1.9783673220 (stored
+1.9783673218) and 2.4376084069 + 1.1750907439i (2.4376084043 + 1.1750907423i). @KNOWN@
+
+| class | ξ₁ | box | zeros | roots (Im ≥ 0) |
+|---|---|---|---|---|
+| solution's parity | 0.2 | 0.5 < Re λ < 4, \|Im λ\| < 1.81 | 4 | 1, 2.0108570875, 2.1780439223 + 1.2093403035i |
+| opposite parity | 0.2 | 0.5 < Re λ < 3.5, \|Im λ\| < 1.81 | 0 | none |
+
+The roots at ξ₁ 0.2 and 0.17 agree to 4×10⁻¹⁶ (real) and 2×10⁻¹⁶ (pair), against 2×10⁻⁶ in float64. A planted pair at
+3 ± 0.7i raises the count 4 to 6@PLANTEVEN@; `--mutate=coarse` ends NOT RESOLVED (7 points, step 3.08 rad, exit 1). Against M = 3
+the real rate moves by +0.032 and the pair by −0.26 in Re λ. @SENS@
+
+*Limits.* Not counted: Re λ > 4 and < 0.5 at M = 5, and M = 7. The rates are those of the stored profile (A to 10⁻⁵⁹); the
+truncation at M = 5 is one more step, not a limit. Rows: `solver/inner_pert/data/growth_count.csv`, source `z2m5_*`; runs: raw
+`I1326-sprite-m5/`.
+
 ## 7. Scripts
 
 | Script | What it does | Time |

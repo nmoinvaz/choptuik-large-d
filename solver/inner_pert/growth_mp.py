@@ -666,7 +666,7 @@ def root(M):
             out.append(complex(math.cos(v.ph), math.sin(v.ph)) * math.exp(max(-700.0, min(700.0, v.lm - lm0[0]))))
             print(f"  lam {z:.10f}: log10|det| {v.lm / 2.302585:.2f} [{time.time() - t0:.0f} s]", flush=True)
         return out
-    zs = [z0 - h, z0 + 1j * h, z0]
+    zs = [z0 - h, z0 + h, z0] if opt("real") else [z0 - h, z0 + 1j * h, z0]
     fs = f(zs)
     f0 = max(abs(v) for v in fs)
     dz = 1.0
@@ -710,6 +710,54 @@ def detcmd(M):
     return 0
 
 
+def slope(a0, da, rho_res="5e-59"):
+    """d lam / dA of a root from three `det` evaluations: A0's file (det at the root and at root + eta) and dA's file (det at
+    the root, A shifted by dA): dlam = -(det(A + dA) - det(A)) / (det'(lam) dA), det' from the finite difference"""
+    import cmath
+    import json
+    with open(a0) as fh:
+        e0 = json.load(fh)["evals"]
+    with open(da) as fh:
+        e1 = json.load(fh)["evals"]
+    f = lambda e: cmath.exp(complex(e["lm"], e["ph"]))
+    d0, d1, dd = f(e0[0]), f(e0[1]), f(e1[0])
+    eta = complex(*e0[1]["lam"]) - complex(*e0[0]["lam"])
+    dA = float(e1[0]["dA"])
+    dprime = (d1 - d0) / eta
+    sl = -(dd - d0) / dprime / dA
+    print(f"dlam/dA = {sl.real:.3e} {sl.imag:+.3e}i  (|.| {abs(sl):.3e}); with dA {dA:g}: dlam {abs(sl) * dA:.2e}; "
+          f"A's error {rho_res} -> lam {abs(sl) * float(rho_res):.1e}; A rounded to float64 (ulp 4.4e-16) -> lam {abs(sl) * 4.4e-16:.1e}")
+    return 0
+
+
+def stages(files):
+    """the table of #1326 item 2 from `smeas` --out files: the first is the reference, the others are its variants (x or the
+    start data rounded to float64, fewer bits); the change of S entries against the reference, and each file's sizes"""
+    import json
+    import mpmath as mpm
+    mpm.mp.dps = 50
+
+    def load(f):
+        with open(f) as fh:
+            r = json.load(fh)[0]
+        n = int(len(r["Y"]) ** 0.5)
+        return r, [[mpm.mpc(mpm.mpf(r["Y"][i * n + j][0]), mpm.mpf(r["Y"][i * n + j][1])) for j in range(n)] for i in range(n)]
+    ref, Yr = load(files[0])
+    n = len(Yr)
+    mx = max(abs(Yr[i][j]) for i in range(n) for j in range(n))
+    print("file | M lam | bits | x as double | start as double | max|Y| on the path | max|A| | max|J| | max|S| | sigma_1 | sigma_5 | "
+          "sigma_6 | dS/max|S| | dS entrywise | double S off by")
+    for f in files:
+        r, Y = load(f)
+        d = max(abs(Y[i][j] - Yr[i][j]) for i in range(n) for j in range(n)) / mx
+        de = max(abs(Y[i][j] - Yr[i][j]) / abs(Yr[i][j]) for i in range(n) for j in range(n))
+        sv = r["sv_all"]
+        print(f"{os.path.basename(f)} | {r['M']} {r['lam'][0]:g} | {r['prec']} | {r['xdouble']} | {r['round_start']} | "
+              f"1e{r['ymax_log10']:.1f} | {r['maxA']:.1e} | {r['maxJ']:.1e} | {r['maxY']:.1e} | {sv[0]:.1e} | {sv[-2]:.1e} | "
+              f"{sv[-1]:.1e} | {float(d):.1e} | {float(de):.1e} | {r['err_double_S']:.1e}")
+    return 0
+
+
 def rows(path, files):
     """add the rows of these --out files to data/growth_count.csv (a row of the same source is replaced), in the
     order growth_count.table sorts them:  python3 growth_mp.py rows data/growth_count.csv FILE.json [...]"""
@@ -738,6 +786,10 @@ def main():
     import numpy as np
     import growth_count as G
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "slope":
+        return slope(sys.argv[2], sys.argv[3])
+    if cmd == "stages":
+        return stages(sys.argv[2:])
     if cmd == "rows":
         return rows(sys.argv[2], sys.argv[3:])
     if cmd == "det":
