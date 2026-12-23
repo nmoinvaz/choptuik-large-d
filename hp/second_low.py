@@ -28,11 +28,6 @@ the argument-principle count of det M(lambda) around the expected zeros 0, lam_g
     python3 second_low.py locate STATE.npz --circles="RE,IM,R;RE,IM,R" --tag=NAME --data=DIR [--octo=PREC | --ball=PREC]
             [--procs=N] [--kf=13] [--tol=1.5] [--n0=16] --allow_unraw
         modecount_circle's winding of det M on each circle and, where it is 1, the zero inside with its error estimate
-    python3 second_low.py grid STATE.npz --re=LO,HI,N --im=LO,HI,N --tag=NAME --data=DIR [--procs=N] [--octo|--ball=PREC]
-            [--kf=13] --allow_unraw
-        the winding of det M's phase round every cell of an N x N grid (zeros minus poles in it), the cells with
-        winding != 0, and the total against the winding round the rectangle; exit 1 on an unresolved cell (a phase step
-        above pi/2) or a mismatch. --mutate=skip drops the last column's cells' last step: it must exit 1
     python3 second_low.py compare STATE.npz CACHE.jsonl [--max=0.1] [--stride=N] [--out=FILE.json]
         the double-double LU's phase at every point of an octo-double count's cache against the octo value there; exit 1
         when the largest error exceeds --max (the count in double-double would not have been valid). --mutate=shift
@@ -450,71 +445,6 @@ def cmd_locate(argv):
                   f"{rec['max_step']:.3f} rad, resolved {rec['resolved']}{pos}", flush=True)
 
 
-def cmd_grid(argv):
-    """winding of det M's phase around every cell of a grid (zeros minus poles in the cell): det M on the grid's nodes by
-    --procs workers, then the sum of the wrapped phase steps round each cell over 2 pi. A cell whose four steps are
-    all below pi/2 has an exact winding; a cell with a step above --tol (pi/2) is flagged as unresolved. Prints the
-    cells with winding != 0 and the total. --mutate=skip leaves out the nodes' last column from the sum (the total
-    must then differ from the sum over the boundary of the rectangle, which grid also forms: exit 1 on a mismatch)"""
-    import json
-    import multiprocessing
-    from modecount_common import setup
-    from hpkernel.driver import save
-    from raw_out import require_raw
-    (path,), o = parse(argv)
-    data = o["data"]
-    ball, octo, procs = int(o.get("ball", 0)), int(o.get("octo", 0)), int(o.get("procs", 1))
-    st = setup(path, threads=1, kf=kf_of(o, None), fmax=float(o.get("fmax", 1e-20)), log=print)
-    tag = o["tag"] + (f"_ball{ball}" if ball else "") + (f"_octo{octo}" if octo else "")
-    cache = os.path.join(data, f"modecount_{tag}_evals.jsonl")
-    require_raw(cache)
-    polished = os.path.join(data, f"modecount_{tag}_state.npz")
-    save(polished, st.zh, st.zl, st.meta)
-    r0, r1, nr = (float(x) for x in o["re"].split(","))
-    i0, i1, ni = (float(x) for x in o["im"].split(","))
-    nr, ni = int(nr), int(ni)
-    res_ = np.linspace(r0, r1, nr + 1)
-    ims_ = np.linspace(i0, i1, ni + 1)
-    have = {}
-    if os.path.exists(cache):
-        for line in open(cache):
-            r = json.loads(line)
-            have[(r["re"], r["im"])] = r
-    pts = [(float(a), float(b)) for a in res_ for b in ims_ if (float(a), float(b)) not in have]
-    with multiprocessing.get_context("spawn").Pool(procs, _pf_init, (polished, kf_of(o, None), float(o.get("fmax", 1e-20)),
-                                                                     ball, octo)) as pool, open(cache, "a") as f:
-        for pt, r, sec in pool.imap_unordered(_pf_eval, pts, 1):
-            have[pt] = dict(re=pt[0], im=pt[1], lnabs=r[0], arg=r[1])
-            f.write(json.dumps(dict(re=pt[0], im=pt[1], lnabs=r[0], arg=r[1], pmin=r[2], pmax=r[3], sec=sec)) + "\n")
-            f.flush()
-    wrap = lambda a: math.remainder(a, 2 * math.pi)  # noqa: E731
-    tol = float(o.get("tol", math.pi / 2))
-    ph = lambda a, b: have[(float(a), float(b))]["arg"]  # noqa: E731
-    total, bad, cells = 0, 0, []
-    for i in range(nr):
-        for j in range(ni):
-            c = [(res_[i], ims_[j]), (res_[i + 1], ims_[j]), (res_[i + 1], ims_[j + 1]), (res_[i], ims_[j + 1])]
-            steps = [wrap(ph(*c[(k + 1) % 4]) - ph(*c[k])) for k in range(4)]
-            if o.get("mutate") == "skip" and i == nr - 1:
-                steps = steps[:3]
-            w = sum(steps) / (2 * math.pi)
-            wi = round(w)
-            if max(abs(x) for x in steps) > tol or abs(w - wi) > 1e-6:
-                bad += 1
-                cells.append((i, j, w, "UNRESOLVED"))
-            elif wi:
-                cells.append((i, j, wi, ""))
-            total += wi
-    edge = [(res_[i], ims_[0]) for i in range(nr)] + [(res_[nr], ims_[j]) for j in range(ni)] + \
-           [(res_[i], ims_[ni]) for i in range(nr, 0, -1)] + [(res_[0], ims_[j]) for j in range(ni, 0, -1)]
-    rim = sum(wrap(ph(*edge[(k + 1) % len(edge)]) - ph(*edge[k])) for k in range(len(edge))) / (2 * math.pi)
-    for i, j, w, flag in cells:
-        print(f"  cell Re ({res_[i]:.4f}, {res_[i + 1]:.4f}) Im ({ims_[j]:.4f}, {ims_[j + 1]:.4f}): winding {w} {flag}")
-    print(f"{nr * ni} cells, {bad} unresolved, sum of the cells' windings {total}, winding round the rectangle {rim:+.6f}")
-    if bad or abs(rim - total) > 1e-6:
-        raise SystemExit(1)
-
-
 def cmd_compare(argv):
     """the double-double LU's phase of det M at every point of an octo-double count's cache (--octo, the evaluation
     cache of a count: <data>/modecount_<tag>_evals.jsonl), against the octo-double value stored there. Prints the
@@ -559,7 +489,7 @@ def cmd_csv(argv):
 
 def main():
     cmds = dict(convert=cmd_convert, refit=cmd_refit, rates=cmd_rates, count=cmd_count, precision=cmd_precision,
-                compare=cmd_compare, locate=cmd_locate, grid=cmd_grid, csv=cmd_csv)
+                compare=cmd_compare, locate=cmd_locate, csv=cmd_csv)
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         raise SystemExit(__doc__)
     cmds[sys.argv[1]](sys.argv[2:])
