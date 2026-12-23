@@ -1,0 +1,38 @@
+{
+ "label --tube=1e12": {
+  "exit": 1,
+  "decisive": "the perturbation bound is not finite: the tube is too large for the comparison bound (exit 1)"
+ },
+ "label --mutate=dropP": {
+  "exit": 1,
+  "decisive": "eps_flow = 0.11595 (record 0.08568; within 20 %: False)"
+ },
+ "label --mutate=sign": {
+  "exit": 1,
+  "decisive": "eps_flow = inf (record 0.08568; within 20 %: False)"
+ },
+ "flow --tube=1e12": {
+  "exit": 1,
+  "decisive": "the flow bound is not finite: the tube (or a wrong sign) is too large for the comparison bound (exit 1)"
+ },
+ "flow --mutate=dropP": {
+  "exit": 1,
+  "decisive": "x_Phi sum = 14117.5 (record 17404.7; review's true flow 856.2; bar [856, 34809]: False)"
+ },
+ "flow --mutate=sign": {
+  "exit": 1,
+  "decisive": "x_Phi sum = 89925408626154495070104502238708005742622316258505097713025024.0 (record 17404.7; review's true flow 856.2; bar [856, 34809]: False)"
+ },
+ "domain --below=0.05": {
+  "exit": 1,
+  "decisive": "path in D: False"
+ },
+ "series --mutate=myseries": {
+  "exit": 1,
+  "decisive": "series: False"
+ },
+ "planted --mutate=sign": {
+  "exit": 1,
+  "decisive": "planted: False"
+ }
+}
