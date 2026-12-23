@@ -456,6 +456,282 @@ def lemmaE_main(ylo=0.5, yhi=0.9991):
     return True
 
 
+# ------------------------------------------------------------------------------------------------------------ the scalar inequality (F) and its constants (Part 3)
+def lnbinom(n, k):
+    return (arb(n + 1).lgamma() - arb(k + 1).lgamma() - arb(n - k + 1).lgamma())
+
+
+def F_margin(nu, k, mS):
+    """saving minus cost of (F), proof/lemmaZ_cut_group.md step 5, with the worst n = k + floor(T/101) and the least Lambda = c m_S (all costs fall in Lambda)."""
+    c = arb("1.81")
+    k0 = STATE["k0"]
+    q = k0.sqrt() * nu                      # q = sqrt(kappa0) nu of the proof (not the template's 0.035)
+    T = nu - mS
+    y = arb(mS) / nu
+    Lam = c * mS
+    delta = arb(202) * (nu - 101) / (arb(nu) * nu)
+    Phi = 1 - (1 - delta) ** Lam
+    n = k + T // 101
+    if n < 2:
+        return None
+    save = -STATE["gate"].log() * k + c * mS * ((1 / y).log() + (1 - y) / 2)
+    cost = (c * T + 1).log() + (q / Lam).log() + (k - 1) * ((c * nu + k) / Lam).log() + arb(n).log() + lnbinom(n, k) + (1 / Phi).log() + arb("0.001")
+    return save - cost
+
+
+def check_F(nus_all, nus_lat):
+    setup()
+    worst = None
+    cnt = 0
+    for nu in nus_all:
+        for k in range(1, nu // 101 + 1):
+            for mS in range(101 * k, nu + 1):
+                m = F_margin(nu, k, mS)
+                if m is None:
+                    continue
+                cnt += 1
+                lo = m.lower()
+                if worst is None or lo < worst[0]:
+                    worst = (lo, nu, k, mS)
+    for nu in nus_lat:
+        kmax = nu // 101
+        ks = sorted({k for k in [1, 2, 3, 4, 5, 6, 8, 12, 16, 32, 64, 128, 1000, 10 ** 6, kmax // 2, kmax] if 1 <= k <= kmax})
+        for k in ks:
+            lo_m, hi_m = 101 * k, nu
+            pts = {hi_m - d for d in (0, 1, 2, 3, 4, 100, 101, 102, 202, 203) if hi_m - d >= lo_m}
+            pts |= {lo_m + d for d in (0, 1, 2, 100, 101) if lo_m + d <= hi_m}
+            span = max(hi_m - lo_m, 1)
+            for i in range(0, 400):
+                v = lo_m + int(math.exp(math.log(span) * i / 399)) - 1 if span > 1 else lo_m
+                pts.add(min(max(v, lo_m), hi_m))
+                pts.add(max(lo_m, hi_m - (int(math.exp(math.log(span) * i / 399)) - 1)))
+            for mS in sorted(pts):
+                m = F_margin(nu, k, mS)
+                if m is None:
+                    continue
+                cnt += 1
+                lo = m.lower()
+                if worst is None or lo < worst[0]:
+                    worst = (lo, nu, k, mS)
+    return cnt, worst
+
+
+def F_main():
+    nus_all = [203, 253, 303, 353, 553, 737]
+    nus_lat = [1437, 2001, 5001, 10 ** 4 + 1, 10 ** 5 + 1, 10 ** 6 + 1, 10 ** 9 + 1, 10 ** 30 + 1, 10 ** 100 + 1, 10 ** 300 + 1]
+    t = time.time()
+    cnt, worst = check_F(nus_all, nus_lat)
+    ok = bool(worst[0] > 0)
+    print(f"(F): {cnt} points (every (k, m_S) at nu in {nus_all}, lattices at nu in 1437 .. 10^300+1); least margin {float(worst[0].mid()):.3f} nats "
+          f"at nu = {worst[1]}, k = {worst[2]}, m_S = {worst[3]}; {'ok' if ok else 'FAILS'} ({time.time() - t:.0f} s)")
+    return ok
+
+
+def consts_main(trials=300000, seed=7):
+    """the numerical constants of steps 4 and 5 of the proof, each over its whole range; own code, exact lgamma (no Stirling) for the first."""
+    import random
+    setup()
+    rnd = random.Random(seed)
+    ok = True
+    c = 1.81
+    k0 = float(STATE["k0"].mid())
+    sk = math.sqrt(k0)
+    xi = c / sk
+    # 1. ln(summand) <= q T(y) + ln(q/Lambda) + 0.001, the summand of (L2) without Phi, on random integer sets (exact lgamma)
+    worst1 = (-1e9, None)
+    worst1b = (-1e9, None)
+    for _ in range(trials):
+        nu = rnd.choice([203, 253, 303, 553, 1437, 3001, 10 ** 4 + 1, 10 ** 5 + 1]) if rnd.random() < 0.5 else 2 * rnd.randrange(101, 30000) + 1
+        k = rnd.choice([1, 1, 2, 2, 3, 4, 5])
+        if 101 * k > nu:
+            continue
+        mS = rnd.choice([101 * k, nu - 1, nu, rnd.randrange(101 * k, nu + 1), int(101 * k * (1 + 3 * rnd.random()))])
+        mS = min(max(mS, 101 * k), nu)
+        if k == 1:
+            Lam = L0(mS)
+        else:
+            parts = [101] * k
+            rest = mS - 101 * k
+            for i in range(k - 1):
+                d = rnd.randrange(0, rest + 1) if rnd.random() < 0.5 else 0
+                parts[i] += d
+                rest -= d
+            parts[-1] += rest
+            Lam = sum(L0(m) for m in parts)
+        Lmax = L0(nu) - 1
+        if Lam > Lmax:
+            continue
+        l = rnd.choice([Lam, Lmax, rnd.randrange(Lam, Lmax + 1), Lam + rnd.randrange(0, min(5, Lmax - Lam) + 1)])
+        L = rnd.choice([l, Lmax, rnd.randrange(l, Lmax + 1)])
+        y = mS / nu
+        R = L - l
+        if y >= 1 and R > 0:
+            continue
+        lg = math.lgamma
+        lns = lg(L + 1) - lg(l + 1) - lg(R + 1) + 2 * lg(l + 1) - 2 * lg(Lam + 1) + (Lam - l) * math.log(k0 * nu * nu) + 2 * Lam * math.log(y) \
+            + (2 * R * math.log(1 - y) if R > 0 else 0.0)
+        q = sk * nu
+        lam, x, X = Lam / q, l / q, L / q
+        lam_eff = lam
+        # E at lambda = Lam/q (not the maximum over lambda)
+        xl = lambda z: z * math.log(z) if z > 0 else 0.0
+        E = xl(X) + xl(x) - xl(X - x) - 2 * xl(lam) - 2 * x + 2 * lam + 2 * lam * math.log(y) + (2 * (X - x) * math.log(1 - y) if R > 0 else 0.0)
+        d1 = lns - (q * E + math.log(q / Lam) + 0.001)
+        Ty = -xi * y * (math.log(1 / y) + (1 - y) / 2)
+        d2 = lns - (q * Ty + math.log(q / Lam) + 0.001)
+        if d1 > worst1[0]:
+            worst1 = (d1, (nu, mS, Lam, l, L))
+        if d2 > worst1b[0]:
+            worst1b = (d2, (nu, mS, Lam, l, L))
+    print(f"1. Stirling step (own lgamma): max ln(summand) - (qE + ln(q/Lambda) + 0.001) = {worst1[0]:+.5f} at (nu, m_S, Lambda, l, L) = {worst1[1]};  "
+          f"max ln(summand) - (q T(y) + ln(q/Lambda) + 0.001) = {worst1b[0]:+.5f} at {worst1b[1]}  (<= 0 needed)")
+    ok &= worst1[0] <= 0 and worst1b[0] <= 0
+    # 2. q/Lambda <= 1.01/y and (c nu + k)/Lambda <= 1.01/y, Lambda >= c m_S, k <= nu/101
+    r1 = 1 / float(xi)
+    r2 = 1 + 1 / (101 * c)
+    print(f"2. q/Lambda * y <= 1/xi = {r1:.5f}; (c nu + k)/Lambda * y <= 1 + 1/(101 c) = {r2:.5f}; both <= 1.01: {max(r1, r2) <= 1.01}")
+    ok &= max(r1, r2) <= 1.01
+    # 3. Phi(Lambda) >= 0.63 min(1, 183 y)  (Lambda >= c y nu; delta = 202 (nu-101)/nu^2)
+    worst3 = None
+    for nu in [203, 205, 253, 303, 403, 553, 1001, 10 ** 4 + 1, 10 ** 6 + 1, 10 ** 12 + 1]:
+        for i in range(0, 600):
+            y = (101 / nu) * math.exp(math.log(nu / 101) * i / 599)
+            Lam = c * y * nu
+            delta = 202 * (nu - 101) / nu ** 2
+            Phi = -math.expm1(Lam * math.log1p(-delta))
+            rr = Phi / (0.63 * min(1.0, 183 * y))
+            if worst3 is None or rr < worst3[0]:
+                worst3 = (rr, nu, y)
+    print(f"3. min over nu, y of Phi(c y nu) / (0.63 min(1, 183 y)) = {worst3[0]:.4f} at nu = {worst3[1]}, y = {worst3[2]:.4g} (>= 1 needed); 202 c (1 - 101/203) = {202 * c * (1 - 101 / 203):.3f} >= 183")
+    ok &= worst3[0] >= 1
+    # 4-8 algebra
+    print(f"4. 1 - (k+2)/(c 101 k) >= 1 - 3/(c 101) = {1 - 3 / (c * 101):.5f} >= 0.98: {1 - 3 / (c * 101) >= 0.98}")
+    print(f"5. 0.98 c 101 = {0.98 * c * 101:.3f} >= 179; L0(101) = {L0(101)} (183 per tail)")
+    gmin = min(-y * math.log(y) for y in (1 / math.e, 0.5))
+    print(f"6. min of g(y) = y ln(1/y) on [1/e, 1/2] = {gmin:.5f} (at y = 1/2: (ln 2)/2); 0.98 c g = {0.98 * c * gmin:.4f} >= 0.6: {0.98 * c * gmin >= 0.6}")
+    print(f"7. c y / 2 at y = 1/2: {c / 4:.4f} >= 0.45: {c / 4 >= 0.45}")
+    print(f"8. 9.65 ln 10 = {9.65 * math.log(10):.5f}  (the proof writes 22.22: 5e-5 k too large, no effect)")
+    ok &= 0.98 * c * 101 >= 179 and 0.98 * c * gmin >= 0.6 and c / 4 >= 0.45
+    # 9. y > 1/2, T >= 101: exact cost <= ln(1.81 T + 1) + 0.02 T + 2.7 k + 1.9 ; and 0.43 T - ln(1.81 T + 1)
+    worst9 = None
+    for nu in [203, 303, 553, 1437, 10 ** 4 + 1, 10 ** 6 + 1, 10 ** 12 + 1]:
+        for k in (1, 2, 3, 5, 10, 50):
+            for T in sorted({101, 102, 103, 150, 202, 303, 500, nu // 4, nu // 3, nu // 2 - 1}):
+                if T < 101 or T >= nu / 2 or 101 * k > nu - T:
+                    continue
+                mS = nu - T
+                y = mS / nu
+                if y <= 0.5:
+                    continue
+                n = k + T // 101
+                Lam = c * mS
+                q = sk * nu
+                delta = 202 * (nu - 101) / nu ** 2
+                Phi = -math.expm1(Lam * math.log1p(-delta))
+                cost = math.log(c * T + 1) + math.log(q / Lam) + (k - 1) * math.log((c * nu + k) / Lam) + math.log(n) \
+                    + (math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1)) + math.log(1 / Phi) + 0.001
+                bound = math.log(c * T + 1) + 0.02 * T + 2.7 * k + 1.9
+                if worst9 is None or cost - bound > worst9[0]:
+                    worst9 = (cost - bound, nu, k, T)
+    print(f"9. cost - (ln(1.81 T + 1) + 0.02 T + 2.7 k + 1.9) over the grid: max {worst9[0]:+.3f} at nu = {worst9[1]}, k = {worst9[2]}, T = {worst9[3]} (<= 0 needed)")
+    ok &= worst9[0] <= 0
+    Ts = [1 + i * 0.001 for i in range(0, 20000)]
+    mn = min(0.43 * T - math.log(1.81 * T + 1) for T in Ts)
+    print(f"11. min over T >= 0 of 0.43 T - ln(1.81 T + 1) = {mn:.4f}  (the proof writes >= -0.67: false as a global inequality by 0.005, and harmless: for T >= 101 it is {0.43 * 101 - math.log(1.81 * 101 + 1):.2f})")
+    # 12. facts on r_k: r_k <= k + 1 from k = 7 on, r_k >= k + 1/2, r increasing from k = 1; kappa0 > c^2; the vertex of sum m^2
+    r_upto(4000)
+    rr = STATE["rr"]
+    qq = STATE["qq"]
+    first_bad = max(k for k in range(0, 60) if not rr[k] <= k + 1)
+    allok = all(rr[k] <= k + 1 for k in range(first_bad + 1, 4000))
+    x = arb(8)
+    cub = lambda x: x ** 3 - (arb(1) / 4 + 2 * qq) * x ** 2 + qq * x - qq * (arb(1) / 4 + qq)
+    d1 = 3 * x ** 2 - 2 * (arb(1) / 4 + 2 * qq) * x + qq
+    print(f"12. r_k <= k+1 for every k in ({first_bad}, 4000) in balls: {allok}; the cubic (k+1)^3 - (1/4+2q)(k+1)^2 + q(k+1) - q(1/4+q) at k = 7 is {float(cub(x).mid()):.1f} > 0 "
+          f"and its derivative {float(d1.mid()):.1f} > 0 (convex beyond), so r_k <= k+1 for all k >= 7; false at k = {first_bad}")
+    print(f"    r_k >= k+1/2 (k < 4000): {all(rr[k] >= k + arb(1) / 2 for k in range(4000))}; r_(k+1) >= r_k for k in [1, 4000): {all(rr[k + 1] >= rr[k] for k in range(1, 3999))}; r_0 = {float(rr[0].mid()):.3f} > r_1 = {float(rr[1].mid()):.3f}")
+    xi_b = xi_const()
+    print(f"    kappa0 = {float(STATE['k0'].mid()):.5f} > c^2 = 3.2761: {bool(STATE['k0'] > arb('3.2761'))}; xi = c/sqrt(kappa0) = {float(xi_b.mid()):.6f}")
+    worst_rho = (-1, None)
+    for nu in (203, 253, 303, 405, 553, 1001):
+        ms = [m for m in range(101, nu + 1, 2)]
+        for n in (2, 3, 4):
+            def rec(prefix, left, depth):
+                if depth == n:
+                    return sum(m * m for m in prefix)
+                best = 0
+                for m in ms:
+                    if m >= (prefix[-1] if prefix else 0) and m <= left - 101 * (n - depth - 1):
+                        best = max(best, rec(prefix + [m], left - m, depth + 1))
+                return best
+            if 101 * n > nu:
+                continue
+            best = rec([], nu, 0)
+            rho = best / nu ** 2
+            one_minus_delta = 1 - 202 * (nu - 101) / nu ** 2
+            if rho - one_minus_delta > worst_rho[0] or worst_rho[1] is None:
+                worst_rho = (rho - one_minus_delta, (nu, n))
+    print(f"    max over orders of sum m_i^2 / nu^2 minus (1 - delta): {worst_rho[0]:+.2e} at (nu, n) = {worst_rho[1]} (<= 0 needed; 0 = the vertex (101, nu - 101) for n = 2)")
+    return bool(ok) and allok and worst_rho[0] <= 1e-12
+
+
+def l2_main():
+    """(L2) of the proof, subset by subset: the true cut part r_S (cut tails of S at the gate, full slots for the rest, all in balls) against
+    D_S = 10^-9.65k sum_l Phi_k(l) y_S^(2 Lambda) binom(L,l) (l!/Lambda!)^2 (kappa0 nu^2)^(Lambda-l) (1-y_S)^(2(L-l)).  float64 logs for D_S."""
+    import numpy as np
+    from math import lgamma
+    setup()
+    k0f = float(STATE["k0"].mid())
+    lg10 = math.log(10)
+    cases = [(203, (101, 101)), (253, (101, 151)), (253, (125, 127)), (303, (101, 101, 101)), (303, (101, 201)), (353, (101, 101, 151)), (403, (101, 103, 105, 107))]
+    worst = (-1e9, None)
+    for nu, ms in cases:
+        Lmax = L0(nu) - 1
+        g, K = kgam(nu)
+        r_upto(Lmax + 2)
+        Bn = bound_list(len(ms), nu, Lmax)
+        cuts = {m: tail_polys(m, nu, Lmax)[1] for m in ms}
+        full = {}
+        for m in ms:
+            cur, lst = STATE["u"], []
+            for l in range(Lmax + 1):
+                lst.append(cur)
+                cur = cur * K * (m * m) / (l + 1)
+            full[m] = arb_poly(lst)
+        n = len(ms)
+        for mask in range(1, 2 ** n):
+            S = [i for i in range(n) if mask >> i & 1]
+            poly = arb_poly([1])
+            for i in range(n):
+                poly = trunc(poly * (cuts[ms[i]] if i in S else full[ms[i]]), Lmax + 1)
+            co = poly.coeffs()
+            k = len(S)
+            mS = sum(ms[i] for i in S)
+            Lam = sum(L0(ms[i]) for i in S)
+            y = mS / nu
+            for L in range(Lam, Lmax + 1):
+                if L >= len(co) or co[L] == 0:
+                    continue
+                lr = lnu(co[L] / Bn[L])
+                ls = np.arange(Lam, L + 1)
+                lf = np.array([lgamma(x + 1) for x in ls])
+                lLam = lgamma(Lam + 1)
+                Phi = np.zeros(len(ls))
+                for i in range(1, k):
+                    Phi += np.log((ls + i) / (Lam + i))
+                lt = (-9.65 * lg10 * k + Phi + 2 * Lam * math.log(y) + (lgamma(L + 1) - lf - np.array([lgamma(L - x + 1) for x in ls]))
+                      + 2 * (lf - lLam) + (Lam - ls) * math.log(k0f * nu * nu) + (2 * (L - ls) * math.log(1 - y) if y < 1 else 0 * ls))
+                mx = lt.max()
+                lD = mx + math.log(np.exp(lt - mx).sum())
+                if MUT == "l2_dec":
+                    lD -= 0.01
+                d = lr - lD
+                if d > worst[0]:
+                    worst = (d, (nu, ms, tuple(S), L))
+    print(f"(L2) subset by subset, {len(cases)} orders sets at nu = 203 .. 403: max ln(r_S / D_S) = {worst[0]:+.5f} at (nu, orders, S, L) = {worst[1]}  (<= 0 needed; = 0 at L = Lambda_S, S = one tail: the bound is tight there)")
+    return worst[0] <= 1e-9
+
+
 def main(argv):
     global MUT
     procs = 1
@@ -468,7 +744,7 @@ def main(argv):
             procs = int(a.split("=", 1)[1])
         elif a.startswith("--"):
             k, _, v = a[2:].partition("=")
-            if k not in ("pairs", "multi", "far", "scan", "gate", "lemmaE", "consts"):
+            if k not in ("pairs", "multi", "far", "scan", "gate", "lemmaE", "consts", "F", "l2"):
                 raise SystemExit(f"unknown option {a}")
             opts[k] = [int(x) for x in v.split(",")] if v else []
         elif a.endswith(".pkl"):
@@ -485,6 +761,12 @@ def main(argv):
         ok &= run_configs(f"scan: pairs on a family nu={nu}", scan_cfgs(nu), procs)
     for nu in opts.get("far", []):
         ok &= run_configs(f"c: pairs sum nu-1, windows nu={nu}", far_cfgs(nu), procs)
+    if "l2" in opts:
+        ok &= l2_main()
+    if "consts" in opts:
+        ok &= consts_main()
+    if "F" in opts:
+        ok &= F_main()
     if "lemmaE" in opts:
         ok &= lemmaE_main()
     if "gate" in opts:
