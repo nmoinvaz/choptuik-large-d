@@ -422,7 +422,7 @@ spread. The fit's own spread over passing cells (`formula_cut_i1206r_predict.csv
 1.7×10⁻⁸ at the first four D and 1.1×10⁻⁵ at D 3.00471875.
 
 **Against the walk's next points** (`delta_formula_score.py`, 2026-12-23). None of these D is in the fit. W152 was
-solved 2 hours before the fit was made, the other three after it. Every miss lies inside the spread over the passing
+solved 2 hours before the fit was made, the other four after it. Every miss lies inside the spread over the passing
 cells, and they grow slowly: the solved Δ is above the formula each time. The solves have no error estimate until the M′
 check at W198.
 
@@ -432,6 +432,7 @@ check at W198.
 | W154 | 3.00609375 | 8.4×10⁻¹⁰ | 3.9×10⁻⁹ |
 | W156 | 3.00603125 | 1.1×10⁻⁹ | 7.5×10⁻⁹ |
 | W158 | 3.00596875 | 1.4×10⁻⁹ | 7.5×10⁻⁹ |
+| W160 | 3.00590625 | 1.7×10⁻⁹ | 1.7×10⁻⁸ |
 
 **Controls** (`python3 formula_cut_i1206r.py controls --mutate=NAME`, each exit 1): `row5` (the fit row of D 3.00803
 moved by 5 σ: 5.67 σ); `k56` (P's K 56 fit on the new rows: 8×10⁶ σ); `digit` (the last kept digit of one coefficient
