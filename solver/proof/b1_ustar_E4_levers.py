@@ -10,11 +10,20 @@ Nothing else in F' changes: the code below is `b5_path_review.cmd_flow`, textual
 (and Gam_C's R_C) replaced.  The unchanged line, the same code, with --local=0 must reproduce the record of the chain.
 
     python3 b1_ustar_E4_levers.py cells --ustar=U --r1=R1 --rp=0.139 --L0=63.7 --json=cells.json     per-cell R_Phi, R_C, T_F (1 min)
-    python3 b1_ustar_E4_levers.py flow --cells=cells.json [--local=1|0] [--mutate=cellswap|scale] <the options of b5_path_review.py flow>
+    python3 b1_ustar_E4_levers.py consts --tight=1.05 <the options of b1_ustar_table.py consts>
+    python3 b1_ustar_E4_levers.py flow --cells=cells.json [--local=1|0] [--audit=1] [--mutate=cellswap|scale] <the options of b5_path_review.py flow>
+        --audit=1   each panel's local R_Phi is also computed directly, `b5_bounds.run` on the panel's own enclosure (0.5 s a panel); the ratio
+                    direct / assigned must stay below 1 + --audit_tol (0.25: a correct assignment gives at most 1.08, a swapped one 5.5; the panel's box is a rectangle about a curved piece of the path, a
+                    little larger than the polar cells): the check that a wrong panel-to-cell assignment cannot pass (the review's flow does not
+                    see it).  Not a bound: the assignment is rigorous because the cells cover the path, the audit finds a coding error
         --local=0   Gam_Phi as in cmd_flow (a control: must give the chain's x_Phi bit for bit)
-        --mutate=cellswap   the cells' R_Phi reversed along the path (a panel then reads the wrong cell: the review's flow bound fails)
+        --mutate=cellswap   the cells' R_Phi reversed along the path (a panel then reads the wrong cell: only --audit sees it, 298 panels)
         --mutate=scale      every R_Phi / 1000 (the bound falls below the review's numerical flow: exit 1)
-    Exit codes as b5_path_review.py flow (0 = every check passes).  Needs python-flint 0.9.0, no 80-bit longdouble.
+    --tight=FAC (any subcommand): lemma S's ball radius rho = 4 F/(1 - lip0) of b5_bounds._lemma_S is replaced by the smallest of the sequence
+    rho <- FAC F/(1 - lip(rho)) that the code's own test F + lip rho < rho accepts (lip falls with rho, so every step is valid); the
+    eta tube, and with it R_Phi near the edge of D, shrinks.  Run it from a folder of symlinks to solver/proof with a real copy of this
+    file, so that the generated b5_path_review_lemmaS_rp*.json lands there and not in the repository.
+Exit codes as b5_path_review.py flow (0 = every check passes).  Needs python-flint 0.9.0, no 80-bit longdouble.
 """
 import inspect
 import json
@@ -27,6 +36,34 @@ sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 CMD = next((a for a in sys.argv[1:] if not a.startswith("--")), "")
 MUT = OPTS.get("mutate")
+
+
+def install_tight(fac):
+    keep = sys.argv
+    sys.argv = [keep[0], f"--delta={OPTS.get('delta', '1,1000,10,20')}", "--vtlip=1"]       # b5_bounds parses argv at import, as `consts` sets it
+    import b5_bounds as BB
+    sys.argv = keep
+    src = inspect.getsource(BB._lemma_S)
+    old = ("        rho = 4 * F / (1 - lip0) if lip0 < 1 else arb(1)\n"
+           "        L, comps, kw, rows = FP.lipschitz_and_forcing(sa, P, Q, C, k, rho, wts)\n"
+           "        lip = LS.weighted_norm(L, wts)\n")
+    new = old + ("        for _it in range(12):\n"
+                 "            if not lip < 1:\n                break\n"
+                 "            rho_new = arb((TIGHT_FAC * F / (1 - lip)).upper())\n"
+                 "            if not rho_new < rho:\n                break\n"
+                 "            rho = rho_new\n"
+                 "            L, comps, kw, rows = FP.lipschitz_and_forcing(sa, P, Q, C, k, rho, wts)\n"
+                 "            lip = LS.weighted_norm(L, wts)\n")
+    if old not in src:
+        raise SystemExit("b5_bounds._lemma_S changed: the lines to replace were not found")
+    BB.__dict__["TIGHT_FAC"] = BB.arb(fac)
+    exec(compile(src.replace(old, new), "b5_bounds._lemma_S(tight)", "exec"), BB.__dict__)
+
+
+def cmd_consts():
+    sys.argv = [sys.argv[0], "consts"] + [a for a in sys.argv[1:] if a != "consts" and not a.startswith("--tight")]
+    import b1_ustar_table as T
+    return T.cmd_consts()
 
 
 def cmd_cells():
@@ -57,7 +94,7 @@ def cmd_cells():
 
 def cmd_flow():
     argv = sys.argv[:]
-    sys.argv = [a for a in argv if not a.startswith(("--cells", "--local")) and not a.startswith("--mutate=cellswap") and not a.startswith("--mutate=scale")]
+    sys.argv = [a for a in argv if not a.startswith(("--cells", "--local", "--tight")) and not a.startswith("--mutate=cellswap") and not a.startswith("--mutate=scale")]
     sys.argv = [sys.argv[0], "flow"] + [a for a in sys.argv[1:] if a != "flow" and a != CMD]
     import b5_path_review as PR
     cj = json.load(open(OPTS["cells"]))
@@ -80,6 +117,8 @@ def cmd_flow():
         return 1
     local = OPTS.get("local", "1") == "1"
     EPS = 1e-9
+    bad, ratios = [], []
+    tol = float(OPTS.get("audit_tol", "0.25"))
 
     def local_const(key, z, fallback):
         """the largest value of `key` over the cells whose polar box meets the polar box of the panel's enclosure z (conservative)"""
@@ -95,7 +134,18 @@ def cmd_flow():
                 and c_["tlo"] - EPS <= thi and tlo <= c_["thi"] + EPS]
         if not vals:
             raise ValueError("a panel meets no cell: the cells do not cover the path")
-        return PR.arb(max(vals))
+        val = max(vals)
+        if key == "R_phi" and OPTS.get("audit") == "1":
+            import b5_bounds as BB
+            from flint import ctx as fctx
+            keep_prec = fctx.prec
+            zz = z
+            BB.make_cells = lambda Z, alpha, cell=(zz, PR.arb(rlo), PR.arb(rhi)), **kw: [cell]
+            direct = BB.run(kappa=0.3, Z=float(PR.U_STAR), rp=PR.RP, k=12, box=("2e-6", "1e-6"), n0exp=float(PR.OPTS["L0"]), gamma=0.3,
+                            kappa1=0.6, rhoW=PR.arb("1e12"), verbose=False)["R_phi"]
+            fctx.prec = keep_prec
+            ratios.append((direct / val, rlo, rhi, direct, val))
+        return PR.arb(val)
 
     if not local:
         return PR.cmd_flow()
@@ -112,10 +162,23 @@ def cmd_flow():
     ns = PR.__dict__
     ns["LOCAL"] = lambda key, z, fb: local_const(key, z, fb)
     exec(compile(src, "b5_path_review.cmd_flow(local)", "exec"), ns)
-    return ns["cmd_flow_local"]()
+    code = ns["cmd_flow_local"]()
+    if ratios:
+        worst = max(ratios)
+        bad = [r for r in ratios if r[0] > 1 + tol]
+        print(f"audit: {len(ratios)} panels, direct/assigned R_Phi at most {worst[0]:.4f} (rho [{worst[1]:.5f}, {worst[2]:.5f}]: {worst[3]:.1f} against {worst[4]:.1f}); "
+              f"{len(bad)} above 1 + {tol}")
+        if bad:
+            print("AUDIT FAILED: a panel read a much smaller R_Phi than b5_bounds.run gives on its own enclosure")
+            return 1
+    return code
 
 
 if __name__ == "__main__":
+    if "tight" in OPTS:
+        install_tight(OPTS["tight"])
+    if CMD == "consts":
+        sys.exit(cmd_consts())
     if CMD == "cells":
         sys.exit(cmd_cells())
     if CMD == "flow":

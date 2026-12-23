@@ -170,6 +170,13 @@ EXEMPT.update({(f, None): DD for f in (
     "b3_crosscheck_M.py", "b3_crosscheck_m1.py", "b3_double_noise.py", "b3_old_check_controls.py", "b5_numeric.py", "b5_path.py",
     "b8_numcheck.py", "b8m_lc_numcheck.py", "feasibility.py", "lemma6b1_estimate.py", "lightcone_exponents.py", "outer_borel.py",
     "fit_audit.py", "b1_ustar_M_second_numeric.py")})
+E4CHK = ("the second reader's numbers for chain E4 (#366, proof/B1_ustar_E4_review.md): mpmath at 50 digits and float64 in closed form on stored records, "
+         "compared with the records' ball bounds; numerical evidence, certifies nothing, prints, and writes JSON of its own numbers only with --out")
+EXEMPT[("b1_ustar_E4_check.py", None)] = E4CHK
+E4LEV = ("a lever of chain E4 (#366, proof/B1_ustar_E4_review.md 5): float64 only decides which cells a panel's polar box meets (conservative, 1e-9 slack, "
+         "audited against b5_bounds.run on the panel's own enclosure); every constant that enters F' is an arb from b5_bounds; exec() runs the source text "
+         "of two repository functions with one replaced line and refuses when the line is absent")
+EXEMPT[("b1_ustar_E4_levers.py", None)] = E4LEV
 DD364 = ("double-precision numerics of #364 (B7's margin at M harmonics): scipy integrates a Jacobian and an adjoint and numpy gives "
          "singular values and a 4 x 4 inverse of condition at most 1e8; numerical evidence, certifies nothing, and writes only a JSON of its "
          "own numbers into the raw-data repository")
