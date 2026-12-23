@@ -28,6 +28,7 @@ Contents
 - [13. The exact-flow form of B5(1) at M = 3](#13-the-exact-flow-form-of-b51-at-m--3-364)
 - [14. Does B8's bootstrap close at M = 3?](#14-does-b8s-bootstrap-close-at-m--3-the-kernel-gain-364)
 - [15. B8's closure and (H8)(ii) at M = 3](#15-b8s-closure-and-h8ii-at-m--3-in-arc-mode-a-certificate-364)
+- [16. Lemma LC(3): the gauge offset at M = 3](#16-lemma-lc3-the-gauge-offset-at-m--3-364)
 - [Progress](#progress)
 
 ## 1. Where the chain starts at M = 3
@@ -1858,6 +1859,122 @@ J(3), B5(2) at M = 3, B5(3)'s box and a lemma S rerun for A2, the full-mode clos
 not fixed (details in the report): `b8m_scan.py`'s warm start from a non-closing L,
 `b8m_formal.py --check`'s F_{±3} = 0.
 
+## 16. Lemma LC(3): the gauge offset at M = 3 (#364)
+
+*Certified* for what the code proves (trusted code and assumptions in 16.4); that the bounded forms of B_chain.md 13.3
+hold at M = 3 is argued in 16.2 and checked by the closure, not by a second implementation. Script
+`solver/proof/b8m3_lc.py` (a driver on `b8m_lc.py`'s functions, imported; atoms `b8_gain.atoms_M` over `b8m3_cert.py`'s
+boxes), records `b8m3_lc_*.json` and, in raw `I364-sprite/lc3/`, `b8m3_lc_*.jsonl`, table `data/b8m3_lc.csv`.
+python-flint 0.9.0, FLINT 3.6.0, 256 bits. `b8m_lc.py` is unedited.
+
+### 16.1 Verdict
+
+**Lemma LC(3) closes in arc mode with d₀ = 2.43×10⁷ ≤ 6.1×10⁷ (the bound for B8 and (H8)(ii)), for every n ≥ e¹⁵.**
+
+> **Statement.** K = 4, κ = 0.3, δ = 0.05, x_F = 20, r₁ = 0.05, γ = 0.3, box `uniq` (it contains A_M.md 6.4's zero of
+> A(3); conjugation-symmetric). For every parameter in the box and every n ≥ e¹⁵ there is exactly one U = (R_V, R_S,
+> R̂_β, R_c) in the class 𝒦_h of `b8m_lc.py` (per-band constants h, h_Sp, R_c(1) = 0 on every harmonic) on {|x| ≤ n^γ, 0
+> ≤ arg x ≤ α} including the closed upper disc L, such that Z^K + U is the centre-regular solution with c(1) = 1. U is
+> holomorphic in the parameters, d = c(0) − c^K(0) has |d|₁ ≤ d₀n⁻⁵ with d₀ = 2.428×10⁷, and Z, xZ′ are bounded on L and
+> continuous up to x = 1.
+
+| ln n | 13 | 14 | 14.1 | 14.2 | 14.3 | 14.4 | 15 | 20 | 45 | 53.1 | 65.4 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| closes | no | no | no | no | yes (slack 1.5) | yes | yes | yes | yes | yes | yes |
+| d₀ | | | | | 2.500×10⁷ | 2.482×10⁷ | 2.428×10⁷ | 2.385×10⁷ | 2.384×10⁷ | 2.384×10⁷ | 2.384×10⁷ |
+| N_L | | | | | 7.6×10⁵ | 8.4×10⁵ | 1.53×10⁶ | 2.27×10⁸ | 1.6×10¹⁹ | 5.4×10²² | 1.2×10²⁸ |
+
+Every closing row has P(h)/h ≤ 0.9901 (slack 1.1). The Lipschitz contraction (`lip`, 40 × 40 matrix of values and
+derivatives, 1092 entries at the floor 10⁻⁵⁰, rechecked in arb from the saved matrix by `b8m_lc.py --lipcheck`): Perron
+root 0.637, certified θ = 0.670 at ln n = 15; 0.145 and 0.1945 at 20. At ln n = 15, h = (V 1.4 to 2.9×10⁸, S 2.6×10⁴ to
+9.8×10⁷, β̂ 75 to 10⁷, c 2.5×10⁷ off L and 314 on L), h_Sp = 4.5×10⁷ (`b8m3_lc_scan_K4_arc_uniq.jsonl`). **Every n ≥
+e¹⁵**: `monotone 15` checks that every atom the closure evaluates has e-order j ≥ 0 and ρ₄'s j ≥ 5 (so r₄ n^(K+1−j) and
+every term c n^e has e ≤ 0), and P_n(h) < h with the h of ln n = 15 at ln n = 15.5, 16, 17, 20, 25, 45, 115, 1015
+(largest ratio 0.9884, d₀ falls from 2.428 to 2.424×10⁷). The contraction is certified at ln n = 15 and 20 only; for
+larger n it follows by 15.5's argument applied to the secants (monotone majorants, *argued*, not rerun).
+
+### 16.2 What changes at M = 3 (item 1)
+
+M enters through the atoms (4 × 4 matrices, det and adjugate by Laplace, b8m3_ref.py as second implementation), ‖Ω‖ =
+3|ω| and
+|2F|₁ = 2Σ|F_μ|; every bound is in the ℓ¹ operator norm of a convolution, ‖C f‖ ≤ ‖c‖₁‖f‖₁, which does not depend on M.
+B_chain.md 13.1 (constants) is stated for M = 1; 13.2 and 13.3 are written for operators, so they read for any odd M.
+
+| step | status at M = 3 |
+|---|---|
+| T_V = [d 2F] + ∫ΩR_S ds/s | holds as written: d is a vector on ℰ = {0, ±2, ±4}, \|[d 2F]\|₁ ≤ \|d\|₁\|2F\|₁ (the code's 4·absf·d₀ with absf = Σ\|F\|/2) |
+| T_β | holds: scalar kernel (s/x)^(n−1) |
+| T_c, d(U) = −∫₀¹F_c ds/s, R_c(1) = 0 | holds, one input checked at M = 3: c^K(1) = δ on every harmonic (`check`: 2×10⁻⁷⁰ at the centre, the box balls contain 0) |
+| T_S off L | holds (B8's algebra, §15) |
+| D = (x − 1)D̃, D̃^K = (x + 1)(I − Γ), δD/(x − 1) ≤ (2‖c^K‖ + ‖R_c‖) sup‖R_c′‖ | holds (norm form); needs C^K(1)² = I (checked by the divisibility in `atoms_M`) and ‖Γ‖ < 1 on L (in the closure) |
+| x W₂ = ΛG₂, g_S, G₂ = (A^K)⁻¹D̃^KD̃⁻¹(…) | holds (norm form); ρ₂ kept on L |
+| kernel exponent N_L = (n₀−1)(1−c₁δ/2)/2 − η_L | holds: Λ/x = λ(I + H′) with scalar λ = (n−1)/(x(x²−1)) and ‖H′‖ by norm; η_L = 15.2 (M = 1: 6.17), N_L = 1.53×10⁶ at e¹⁵ |
+| exponents at x = 1, non-resonance | **needs a matrix form**: eigenvalues of the residue of Λ, below |
+| Lipschitz matrix | holds as written: 40 × 40, indexed by component and band, not by harmonic |
+| the reduced matrix, 4 × 4 | only in the atoms; checked against `b8m3_ref.py` (0.26 % over the box) |
+| none fails | |
+
+**Exponents.** The residue at x = 1 is R₁ = ½(I − Γ(1))⁻¹A^K(1) = (n−1)/2 + Q, Q = ½(I − Γ(1))⁻¹Neta(1) (C^K(1) = I, det
+= 1), a 4 × 4 matrix over the box and ε ∈ [0, e⁻¹⁵]. Its eigenvalues (`acb_mat.eig`, enclosures; `exponents 15`) are
+(n−1)/2 + 3.237 ± 11.279 i and + 3.218 ± 3.888 i (radii 2.6×10⁻⁴). So Re ν_j ≥ (n−1)/2 + 3.217 > N_L for every j (the
+kernel's exponent lies below all four; with the exponent doubled the test fails). Non-resonance: |Im(ν_i − ν_j)| ≥ 7.39
+for every pair, so no difference is a non-zero integer, for every n ≥ e¹⁵ (hypothesis: n ≥ e¹⁵, the ball for ε; the same
+at e²⁰). They agree with the Galerkin T = −ω∂_θ − 1 + F² of `lightcone_exponents.py` (eig Q − ½ = eig T) to 6×10⁻⁵ at M
+= 3 and to 10⁻¹⁵ at M = 1. The contraction uses only Re ν_j > N_L; non-resonance is not used, and it is what keeps the
+continuation through x = 1 free of logarithms.
+
+### 16.3 Results
+
+- **M = 1 first** (item 3). `b8m_lc.py 4 73.89 --rA=2e-6 --rW=2e-6 --lip` in full mode, 324 s: all 256 numbers equal the
+  stored `b8m_lc_K4.log` (largest relative difference 0). Arc, ln n = 45: closes, 25 s, d₀ = 3.571×10⁶ (point box),
+  3.586×10⁶ (box 2×10⁻⁶). `b8m3_lc.py m1check 73.89 --outer=full --stored=b8m_lc_K4.log`: the same path through
+  `atoms_M`, GeoLC, closure: 111 numbers equal to 9×10⁻¹⁵ (arc 45: 3×10⁻¹⁵). The two atom routes differ by 1.4×10⁻⁹ in a
+  tiny coefficient.
+- **d₀ against the series** (item 5, `d0check`; `c5`). |c₅(0)|₁ = 7.464×10⁵ at M = 3 (b8m_formal; `b8m3_review_c5.py`,
+  second implementation: 7.46402×10⁵) and 1.2269×10⁵ at M = 1; ratio 6.08. The next orders are 26.4 and 23.4 times
+  larger each, so the series value at ln n = 15 is 7.46408×10⁵.
+
+| | bound d₀ | series | bound / series | r₄ (explicit part) |
+|---|---|---|---|---|
+| M = 1, full 73.89 | 3.586×10⁶ | 1.2269×10⁵ | 29.2 | 1.90×10⁵ |
+| M = 3, ln n = 15 | 2.428×10⁷ | 7.464×10⁵ | 32.5 | 4.72×10⁵ |
+| M = 3, ln n = 45 | 2.384×10⁷ | 7.464×10⁵ | 31.9 | 4.72×10⁵ |
+
+  The bound is above the series value at every row. The M = 3 bound is 6.7 times M = 1's, the series 6.1 times.
+- **The bounds against the true remainder** (`direct`, *numerical evidence*): the series remainder in the light-cone
+  gauge (c_k(1) = 0 for all k, order 7, `b8m3_review_direct.py`'s solver, exact rationals) at 53 sector points and 14
+  points of the disc, divided by h w. Largest ratio 0.93 (S on F, ln n = 45); on L: S 0.0079, 0.126, 0.749 and β̂ 0.74
+  to 0.78, c 0.39 at ln n = 15, 20, 45. All below 1.
+
+### 16.4 Controls (exit 1 each), trusted code, what is not done
+
+| control | where | result |
+|---|---|---|
+| `--mutate=rho2L` (ρ₂ dropped on L): closes, h_{S,L} falls | `direct 20,45` | L.S ratio 4.1×10⁴ at ln n = 45 (0.15 at 20: the arc term still dominates there) |
+| `det_sign`, `drop_harmonic` | `check` | exit 1 (atoms differ from `b8m3_ref.py` by a factor 0.016, 0.005; Galerkin test 0.38 for the dropped harmonic); `exponents` alone does not see them |
+| N_L with exponent n − 1 (`nl`) | `exponents 15` | N_L 3.06×10⁶ > Re ν: exit 1 |
+| d₀ required 100 times smaller (`d0req`) | `d0check 15` | 2.43×10⁷ > 6.1×10⁵: exit 1 |
+| c^K(1) shifted by 10⁻³ (`gauge`) | `check` | exit 1 |
+| `monotone --mutate=nmono` (h of 15 at ln n = 14, 13) | `monotone 15` | P(h)/h = 2.8, 17.9: exit 1 |
+
+Trusted: `atoms_M`, `b8m_lc.py`, `b8m_bounds.py`, `b8_alg.py`, `la.py`, FLINT's `acb_mat.eig`; Lemmas R, K, F, W, B8.a,
+B8.b at odd M (B8_constants.md 10); B_chain.md 13's lemmas read at M = 3 (16.2), reviewed by me only. **Theorem B(3)
+still lacks**: Lemma J(3) (its segment (1, x*] is outside the arc sector, as at M = 1), the double sector and σ at M = 3
+(the mirror of the box needs checking), B5(2), B5(3)'s box with A2's lemma S rerun, the full-mode closure (ln n ≥ 180),
+K = 4 only, and a second implementation of the L region (P2b's `p2b_lc.py` is M = 1). Then B8 and (H8)(ii) at M = 3 hold
+from ln n = 66 with d₀ = 6.1×10⁷, so with d₀ = 2.43×10⁷.
+
+### 16.5 Reproduce
+
+In `solver/proof/` (each run under 15 min on one core; failing near-threshold ln n up to 15 min):
+```
+python3 b8m3_lc.py check --M=3                      # exit 0; --mutate=gauge|det_sign|drop_harmonic: 1
+python3 b8m3_lc.py scan 15,20,45 --M=3 --box=uniq --out=scan.jsonl      # closes, d0 2.428e7; --mutate=rho2L
+python3 b8m3_lc.py lip 15 --box=uniq --lipout=lip15.json ; python3 b8m_lc.py --lipcheck=lip15.json    # theta 0.670
+python3 b8m3_lc.py exponents 15 ; python3 b8m3_lc.py monotone 15 ; python3 b8m3_lc.py d0check 15 --rec=scan.jsonl
+python3 b8m3_lc.py direct 15,20,45 --rec=scan.jsonl --kp=7                # 6 min, exact series
+```
+
 ## Progress
 
 - 2026-12-18 11:07 UTC. Read the chain notes; reran the M = 1 scripts that take under 5 minutes (raw `I364-mac/`).
@@ -1900,3 +2017,5 @@ not fixed (details in the report): `b8m_scan.py`'s warm start from a non-closing
   arb trial and thresholds done. §13 written; §12.1 and §12.8 corrected (raw `I364-sprite/flow/`).
 - 2026-12-22 22:22 UTC. #364 certificate task (branch `wip/i364-b8cert`): second implementation of the atoms,
   arc-mode closure over A(3)'s box and (H8)(ii) at M = 3 done. §15 written (raw `I364-sprite/b8cert/`).
+- 2026-12-23 UTC. #364 Lemma LC(3) task (branch `wip/i364-lc3`): LC closes at M = 3 in arc mode from ln n = 14.3,
+  d₀ = 2.43×10⁷. §16.
