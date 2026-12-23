@@ -369,6 +369,152 @@ def cmd_check():
     print("=> " + ("all checks pass" if not bad else "FAILED: " + ", ".join(bad)))
     return 1 if bad else 0
 
+def cmd_table():
+    """the path bound at a grid of real targets t (x at the target per block, max over harmonics) -> --json"""
+    lo, hi, n = float(OPTS.get("lo", "0.0027")), float(OPTS.get("hi", "0.00855")), int(OPTS.get("n", "24"))
+    z0, kappa, c = float(OPTS.get("z0", "0.002")), float(OPTS.get("kappa", "0.3")), float(OPTS.get("c", "0.03"))
+    rows = []
+    for t in np.linspace(lo, hi, n):
+        r = run_target(float(t), z0, kappa, c, verbose=False)
+        print(f"t = {t:.5f}: x_end {({k: float(f'{v:.4g}') for k, v in r['x_end'].items()})}, E_vol {r['E_vol']:.2f}", flush=True)
+        rows.append(r)
+    json.dump(dict(M=M, z0=z0, kappa=kappa, c=c, rows=rows), open(OPTS["json"], "w"), indent=1)
+    return 0
+
+
+def b5_anchor(Zb, kappa):
+    gam, L, fo = sector_data(Zb, kappa)
+    x, rho = start_x(Zb, kappa, gam, L, fo)
+    if x is None:
+        return None
+    xs = dict(P=max(x[IDX[("P", m)]] for m in ODD), F=max(x[IDX[("F", m)]] for m in ODD), C=max(x[IDX[("C", k)]] for k in EVEN),
+              v=max(x[IDX[("v", k)]] for k in EVEN))
+    return dict(Z=Zb, s0=Zb * math.cos(kappa), x=xs, rho=rho)
+
+
+def interp_x(table, t):
+    ts = np.array([r["t"] for r in table])
+    out = {}
+    for k in "PFCv":
+        out[k] = float(np.exp(np.interp(t, ts, [math.log(r["x_end"][k]) for r in table])))
+    return out
+
+
+def cmd_bridge():
+    tab = json.load(open(OPTS["table"]))
+    rows = tab["rows"]
+    kappa = tab["kappa"]
+    u = float(OPTS.get("u", "0.00855"))
+    pad = float(OPTS.get("pad", "5e-8"))
+    S = label_setup()
+    fo = sector_data(u, kappa)[2]
+    Zs = [float(v) for v in OPTS.get("Zb5", "0.0020,0.0024,0.0026,0.0027").split(",")]
+    anchors = [a for a in (b5_anchor(Zb, kappa) for Zb in Zs) if a is not None]
+    print(f"M = {M}, u* = {u}, pad = {pad:g}; forcing at Z = u*: {({k: round(v, 3) for k, v in fo.items()})}")
+    for a in anchors:
+        print(f"   B5(1) anchor Z = {a['Z']}: s0 = {a['s0']:.5f}, Perron root {a['rho']:.3f}, x {({k: float(f'{v:.4g}') for k, v in a['x'].items()})}")
+    res = []
+    for lnn in [float(v) for v in OPTS.get("lnn", "82,89,100").split(",")]:
+        eps = math.exp(-lnn)
+        best = None
+        for a in anchors:
+            t0, xs0, targets = a["s0"], a["x"], []
+            ok = True
+            while True:
+                zgrid = np.geomspace(t0, u, 80)[1:]
+                br = bridge_from(t0, xs0, fo, u, S, zgrid)
+                fail = [b for b in br if max(b["P"], b["F"], b["C"], b["v"]) * eps / b["z"] > pad]
+                if not fail:
+                    break
+                zf = fail[0]["z"]
+                good = [b["z"] for b in br if b["z"] < zf]
+                if not good or good[-1] <= t0 * 1.0005:
+                    ok = False
+                    break
+                t_next = good[-1] * 0.995
+                x_next = interp_x(rows, min(max(t_next, rows[0]["t"]), rows[-1]["t"]))
+                if t_next < rows[0]["t"]:
+                    ok = False
+                    break
+                if max(x_next.values()) * eps / t_next > pad:
+                    ok = False
+                    break
+                targets.append(dict(t=t_next, x=x_next))
+                t0, xs0 = t_next, x_next
+                if len(targets) > 12:
+                    ok = False
+                    break
+            if ok and (best is None or len(targets) < len(best[1])):
+                best = (a, targets)
+        if best is None:
+            print(f"ln n = {lnn}: does not close (no anchor works)")
+            res.append(dict(lnn=lnn, closes=False))
+            continue
+        a, targets = best
+        print(f"ln n = {lnn}: closes with {len(targets)} targets from the anchor Z = {a['Z']} (s0 = {a['s0']:.5f}): "
+              + ", ".join(f"{t['t']:.5f}" for t in targets) + f", then the bridge to u* = {u}")
+        res.append(dict(lnn=lnn, closes=True, anchor=a["Z"], targets=[t["t"] for t in targets]))
+    if "json" in OPTS:
+        json.dump(dict(M=M, u=u, pad=pad, rows=res), open(OPTS["json"], "w"), indent=1)
+    return 0 if all(r["closes"] for r in res) else 1
+
+def cmd_g():
+    """H5's Groenwall value: G(u) = int_0^u g, e^G - 1, and the largest u with e^G - 1 + d e^G < 1 (d = 1.8e-8 of M = 1's slow data)"""
+    S = label_setup()
+    lam = S[1]
+    print(f"M = {M}: eigenvalues of G {np.round(lam, 4)}, delta = {lam.real.max() - lam.real.min():.4f}, |V||V^-1| = {inorm(S[2]) * inorm(S[3]):.4f}")
+    lo = 2e-4
+    top = float(OPTS.get("top", "0.0092"))
+    zz = np.geomspace(lo, top, int(OPTS.get("npts", "70")))
+    v = np.array([g_point(z, S) for z in zz])
+    delta = float(lam.real.max() - lam.real.min())
+    kCm = v[:, 4].max()
+    gt = v[:, 0] + v[:, 1] + 2 * v[:, 2] * v[:, 3] * np.exp(kCm * zz) * zz ** (2 - delta)
+    cum = np.concatenate([[gt[0] * lo], gt[0] * lo + np.cumsum(0.5 * (gt[1:] + gt[:-1]) * np.diff(zz))])
+    print(f"sups over (0, {top}]: gF {v[:, 0].max():.2f} gP {v[:, 1].max():.2f} gC {v[:, 2].max():.2f} kP {v[:, 3].max():.3f} kC {v[:, 4].max():.3f}")
+    d = 1.8e-8
+    ustar_cross = None
+    rows = []
+    for u in [float(x) for x in OPTS.get("us", "0.0045,0.006,0.0072,0.0081,0.00855,0.0092").split(",")]:
+        if u > top:
+            continue
+        Gu = float(np.interp(u, zz, cum))
+        r = math.exp(Gu) - 1 + d * math.exp(Gu)
+        rows.append(dict(u=u, G=Gu, eG1=math.exp(Gu) - 1, r=r))
+        print(f"   u* = {u}: int g = {Gu:.4f}, e^G - 1 = {math.exp(Gu) - 1:.4f}, r_tot (d = {d}) = {r:.4f}")
+    Gc = math.log(2 / (1 + d))
+    if cum[-1] > Gc:
+        ustar_cross = float(np.interp(Gc, cum, zz))
+        print(f"   e^G - 1 + d e^G = 1 at u* = {ustar_cross:.6f} (G = {Gc:.4f})")
+    else:
+        print(f"   G stays below ln 2 up to {top}")
+    if "cells" in OPTS:
+        for u in [float(x) for x in OPTS["cells"].split(",")]:
+            ci = cell_integral(u, S)
+            print(f"   upper sum over 60 cells of (0, {u}]: int g = {ci:.6f}, e^G - 1 = {math.exp(ci) - 1:.4f}")
+            rows.append(dict(u=u, G_cells=ci))
+    if "json" in OPTS:
+        json.dump(dict(M=M, rows=rows, ustar_cross=ustar_cross, sups=v.max(axis=0).tolist(), delta=delta), open(OPTS["json"], "w"), indent=1)
+    return 0
+
+def cell_integral(u, S, ncell=60, sub=3):
+    """int_0^u g with the sups of every coefficient taken per cell (B_chain 2.3: 60 uniform cells of (0, u]), sampled at sub + 1 points
+    of each cell: the upper Riemann sum of the record's form, to compare with b5_labelflow_path_u0.00919681.json's 0.342837"""
+    G, lam, V, Vi = S
+    delta = float(lam.real.max() - lam.real.min())
+    edges = np.linspace(0.0, u, ncell + 1)
+    tot = 0.0
+    kCall = 0.0
+    cells = []
+    for i in range(ncell):
+        zs = [max(edges[i] + (edges[i + 1] - edges[i]) * k / sub, 1e-6) for k in range(sub + 1)]
+        v = np.array([g_point(z, S) for z in zs])
+        cells.append((edges[i], edges[i + 1], v.max(axis=0)))
+        kCall = max(kCall, v[:, 4].max())
+    for a, b, (gF, gP, gC, kP, kC) in cells:
+        tot += (gF + gP) * (b - a) + 2 * gC * kP * math.exp(kCall * b) * (b ** (3 - delta) - a ** (3 - delta)) / (3 - delta)
+    return tot
+
 def cmd_path():
     ts = [float(v) for v in OPTS.get("targets", "0.0045,0.006,0.0072,0.00855").split(",")]
     z0, kappa, c = float(OPTS.get("z0", "0.002")), float(OPTS.get("kappa", "0.3")), float(OPTS.get("c", "0.03"))
@@ -379,4 +525,4 @@ def cmd_path():
 
 
 if __name__ == "__main__":
-    sys.exit({"path": cmd_path, "check": cmd_check}[CMD]())
+    sys.exit({"path": cmd_path, "check": cmd_check, "table": cmd_table, "bridge": cmd_bridge, "g": cmd_g}[CMD]())
