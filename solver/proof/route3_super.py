@@ -2,8 +2,9 @@
 """P6 route 3: the plain majorant for every order nu, a super-solution and the late level (notes/P6_route3.md section 10.15, #361).
 
 WHAT IT CHECKS (and what it does not).  Everything is about the plain majorant X_nu(l) of 10.14.3 (Lemma M), which is conditional on H1 (the late level).
-It does NOT prove the majorant's per-step ratio for every nu, and it does NOT prove H1 above nu = 17.  It certifies a finite range and shows where the
-infinite range would have to be closed.
+It does NOT prove the majorant's per-step ratio for every nu.  It certifies a finite range and shows where the infinite range would have to be closed.
+H1 (the late level) is checked on exact tables of the tuned orders to nu = 151 (--exact, 10.17) and, by the crude induction of 10.17 (--crude), certified
+for a finite range of nu at each L0 (not for every nu).
 
 MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless the mode says float)
     --referee DUMP     the referee checks of Lemma P and Lemma M on a route3_open dump (float64 on 75-digit tables; acb for the recursion):
@@ -33,6 +34,36 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
                        direct factor, the lapse, S-hat's base; gates 2 and 2b fail), lz_dropE, lz_dropB and lz_dropS (one slot each, which the slack of gate 2 of
                        about 8 absorbs) are the controls.
     --rho L0 NU...     log10 |T^nu_L0 / T^1_L0| = log10 (1 / |rho_L0|), the unit change of 10.16.4 (float64).
+    --exact_check DUMP N PREC NMAX
+                       10.17 step 2.  Rebuilds the tuned tables x_nu, nu <= NMAX, in the model of 10.10.4 from x_1 = -i T^1 alone (class Model: lapses and s by the
+                       recursions of 10.10.1, the plain recursion x_{l+1} = a^nu_l x_l - b_l, and the constant c of x = x^p + c T^nu from the limit of
+                       R_J / T^nu_J, which is c_J = c - rho_J theta_J with theta_J a series in 1/J: exact interpolation through 21 points of J, ten apart,
+                       at the top of the N-long table), and compares x_{nu,0} and the whole table with the dump (nu <= 17).  Gate: relative difference
+                       of x_{nu,0} below 1e-20.  --mutate=ex_notune (c = 0) and ex_plainfit (c_J as a plain series in 1/J) exit 1.
+    --exact N PREC NMAX OUT [STEP NRICH]
+                       the same tables to NMAX, and per nu the row of data/route3_h1_exact.csv: |x_{nu,0}|, |q_nu|, the peak of |u_nu| = |x_nu / T^1| and where,
+                       the spread of the extrapolation (two orders of the fit), the distance of u_nu(top) from q_nu, the backward check (the plain recursion run
+                       down from the top with the crude start x = q T^1, which uses no c: the error shrinks by rho_top / rho_l going down), |u_nu(L0)| and
+                       Ymax(L0) and their ratio (the slack) for L0 = 25, 100 and nu.  No 80-bit np.longdouble is used (arb and float64 only), so it runs on ARM Macs.
+                       Written with `python3 route3_super.py --exact 420 2200 151 data/route3_h1_exact.csv 10 20` (about 9 min).
+    --crude NMAX EXACT_CSV|- OUT
+                       10.17 step 3 (class Crude): the crude induction in the unit u_nu = x_nu / T^1 from x_1 alone, in arb.  X_nu >= sup_l |u_nu(l)|,
+                       eps_nu >= sup_{l >= 2 nu + 3} (l + 1) |u_nu(l) - q_nu|, Q_nu >= |q_nu|, vs_nu of B8s, from the same constants of the orders <= nu - 2.
+                       Per nu the bound at l = L0 against Ymax(L0), L0 = 25, 100, nu (H1 is certified at nu when the ratio is <= 1), and against the exact
+                       |u_nu(L0)| of EXACT_CSV.  Written with `python3 route3_super.py --crude 151 data/route3_h1_exact.csv data/route3_h1_crude.csv` (about 6 min).
+    --crude_check N PREC NMAX
+                       every inequality of Crude against the exact tables of Model (nu <= NMAX, l < N - 20): B8, B8s, |q| <= Q, |u| <= X(l), the pointwise bound of
+                       zeta_j for j < j0 and C2 for j >= j0, (E1), the decomposition of the near end, Lam, Psi.  Each ratio actual / bound must be <= 1.
+                       --mutate=crude_notune (the q part of zeta dropped), crude_gam (gamma_k / 1000), crude_lam (Lam / 1000) and crude_t1 (beta over T^nu
+                       where T^1 belongs) exit 1.
+    --exact_cmp CSV1 CSV2   the worst relative difference per column of two runs of --exact with other N, fit points and precision; exit 1 above 1e-12 (--mutate=cmp_perturb plants 1e-9 in one column)
+    --table_crude N L0 NMODEL
+                       the arb majorant table from x_1 alone at L0 with the late level of every order the proved bound X^bd_nu(L0) of Crude (not --table's fixed point):
+                       per-step ratios against 0.0373, the share of the level in X_nu(0), and (nu <= NMODEL) X_nu(l) >= |x_{nu,l}| against the exact tables of Model.
+                       --mutate=tc_nolevel (level 0) exits 1.
+    --crude_consts     the explicit constants of Crude (10.10.2's, and Psi at nu = 5, 21, 99)
+    --l0window NMAX NU,NU,.. MULT,MULT,..
+                       the crude bound at l = L0 = MULT * nu over Ymax(L0), L0 <= 150.
 Exit 0 when the mode passes, 1 when a gate fails.
 """
 import math
@@ -42,7 +73,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np                                                     # noqa: E402
-from flint import acb, arb, ctx                                        # noqa: E402
+from flint import acb, acb_mat, acb_poly, arb, ctx                                        # noqa: E402
 
 import route3_late as RL                                               # noqa: E402
 import route3_open as RO                                               # noqa: E402
@@ -160,6 +191,67 @@ def make_arb(L0=25, seed=None):
 
 def seed_for_growth(rate=0.04):
     return arb(rate / 0.009226).sqrt()
+
+class MajC(RS.MajA):
+    """MajA with the late level given from outside: X_nu(l) = (X_nu(l+1) + beta_nu(l)) / |a^nu_l| backward from X_nu(L0) = Y t_{L0}, Y an upper bound of |u_nu(L0)|"""
+
+    def add_order_level(self, nu, Y):
+        for k in range(2, nu, 2):
+            if k not in self.gh:
+                self.build_lapse(k)
+        beta = self.beta(nu)
+        Xn = self.step(nu, Y, beta)
+        Xz = self.step(nu, arb(0), beta)
+        self.X[nu] = Xn
+        self.bnd[nu] = Y
+        self.build_S(nu)
+        return Xn, 1 - Xz[0] / Xn[0]
+
+
+def table_crude(N, L0, nmodel):
+    """10.17 step 3b: the arb majorant table from x_1 alone at L0, with the late level of every order the PROVED bound Y_nu = X^bd_nu(L0) of Crude (not the fixed
+    point X_b of --table): Lemma M then holds for every order <= N with no hypothesis but the model.  Per-step ratios X_nu(0) / X_{nu-2}(0) (upper / lower) against
+    the bar r_max^2 = 0.0373 and the share of the level in X_nu(0).  If nmodel > 0 the majorant is also checked against the exact tables of Model (nu <= nmodel,
+    l < L0): X_nu(l) >= |x_{nu,l}| for every l.  --mutate=tc_nolevel (Y = 0) must fail the domination gate."""
+    Cr = Crude(N)
+    ctx.prec = 200
+    M = MajC(L0)
+    Mo = Model(max(L0 + 60, 340), 700) if nmodel else None
+    ctx.prec = 200
+    print(f"arb 200 bits, majorant from x_1 alone at L0 = {L0}, level Y_nu = X^bd_nu(L0) of Crude, nu <= {N}")
+    print("| nu | Y_nu | X_nu(0) (upper) | level share of X_nu(0) | per step (upper/lower) | min over l < L0 of X_nu(l) / \\|x_{nu,l}\\| |")
+    print("|---|---|---|---|---|---|")
+    ok, prev, worst, wnu, maxshare = True, None, 0.0, 0, 0.0
+    for nu in range(3, N + 1, 2):
+        Cr.add_order(nu)
+        Y = xbd_at(Cr, nu, L0).upper()
+        if MUT == "tc_nolevel":
+            Y = arb(0)
+        Xn, share = M.add_order_level(nu, arb(Y))
+        sh = float(share.upper().mid().str(8, radius=False))
+        maxshare = max(maxshare, sh)
+        st = None
+        if prev is not None:
+            st = float((Xn[0].upper() / prev.lower()).mid().str(12, radius=False))
+            if nu >= 21 and st > worst:
+                worst, wnu = st, nu
+        prev = Xn[0]
+        dom = ""
+        if Mo is not None and nu <= nmodel:
+            ctx.prec = 700
+            Mo.add_order(nu)
+            ratios = [float((Xn[l].lower() / abs(Mo.x[nu][l]).upper()).mid().str(10, radius=False)) for l in range(L0)]
+            ctx.prec = 200
+            r = min(ratios)
+            ok &= r >= 1.0
+            dom = f"{r:.3f}{'' if r >= 1.0 else ' FAILS'}"
+        if nu in (3, 5, 9, 13, 17, 21, 31, 41, 51, 61, 71, 81, 91, 99) or nu == N:
+            print(f"| {nu} | {float(Y.mid().str(5, radius=False)):.3e} | {Xn[0].upper().str(6, radius=False)} | {sh:.1e} | {'' if st is None else format(st, '.6f')} | {dom} |", flush=True)
+    good = worst <= 0.0373
+    ok &= good
+    print(f"largest per-step upper bound over nu = 21..{N}: {worst:.7f} (at nu = {wnu}) against r_max^2 = 0.0373: {'ok' if good else 'FAILS'}; largest level share {maxshare:.2e}")
+    return ok
+
 
 
 def table(N):
@@ -614,9 +706,588 @@ def rho_size(L0, nus):
         print(f"| {L0} | {nu} | {lg(nu) - lg(1):.1f} |")
     return True
 
+# ---------------------------------------------------------------------------------------------------------- the exact tuned tables (10.17)
+def _cv(A, B, N):
+    c = (A * B).coeffs()
+    return (c + [acb(0)] * N)[:N]
+
+
+def fit_c(pts, n_use):
+    """c = lim c_J, with c_J = c - rho_J (a_1/J + a_2/J^2 + ... + a_n/J^n): R_J/T^nu_J = rho_J theta_J, theta_J a series in 1/J (the phase of rho_J turns with J,
+    so c_J itself has no series in 1/J).  Exact interpolation through the n_use + 1 points (J, c_J, rho_J) with the largest J; returns c"""
+    P = pts[-(n_use + 1):]
+    n = len(P)
+    J0, r0 = P[-1][0], P[-1][2]
+    M = acb_mat(n, n)
+    for i, (J, cj, rj) in enumerate(P):
+        M[i, 0] = 1
+        h = arb(J0) / J
+        hk = h
+        for k in range(1, n):
+            M[i, k] = -(rj / r0) * hk
+            hk = hk * h
+    y = acb_mat([[cj] for _, cj, _ in P])
+    return M.solve(y, algorithm="approx")[0, 0]
+
+
+class Model:
+    """The tuned tables x_nu (nu odd) of the model of 10.10.4, from x_1 = -i T^1 alone: the lapses and s by the recursions of 10.10.1, the plain
+    recursion x_{l+1} = a^nu_l x_l - b_l, and the constant c of x = x^p + c T^nu from the limit of R_J / T^nu_J = (x_J + sum E x_{m,J}) / T^nu_J (the
+    tuning of 10.9.3 step 3), by Richardson in 1/J.  acb at prec bits; table length N (l = 0 .. N-1)."""
+
+    def __init__(self, N, prec, step=10, nrich=20):
+        ctx.prec = prec
+        self.N, self.prec, self.step, self.nrich = N, prec, step, nrich
+        self.w = acb(2 * arb.pi() / arb("1.64389375"))
+        self.I = acb(0, 1)
+        self.T1 = RL.Tab.kummer_acb(1, N, self.w)
+        x1 = [acb(0, -1) * t for t in self.T1[:N]]
+        self.x = {1: x1}
+        self.xp = {1: acb_poly(x1)}
+        self.s = {1: [(2 * l + 1 + self.I * self.w) * x1[l] for l in range(N)]}
+        self.sp = {1: acb_poly(self.s[1])}
+        self.g, self.e, self.gp, self.ep = {}, {}, {}, {}
+        self.P, self.E, self.q = {}, {0: acb(1)}, {1: acb(0, -1)}
+        self.cerr, self.bcheck, self.b = {}, {}, {}
+
+    def add_lapse(self, k):
+        N, zero = self.N, acb(0)
+        acc = [zero] * N
+        for k1 in range(1, k, 2):
+            c = _cv(self.xp[k1], self.xp[k - k1], N)
+            for n in range(N - 1):
+                acc[n + 1] = acc[n + 1] + c[n] / 4
+        nest = [zero] * N
+        for k1 in range(2, k - 1, 2):
+            c = _cv(self.gp[k1], self.ep[k - k1], N)
+            nest = [a + b for a, b in zip(nest, c)]
+        self.e[k], self.ep[k] = acc, acb_poly(acc)
+        g = [zero] + [(acc[i] + nest[i]) / (2 * i) for i in range(1, N)]
+        self.g[k], self.gp[k] = g, acb_poly(g)
+        self.P[k] = 2 * g[1] / (self.I * k * self.w)
+        self.E[k] = -sum((m * self.P[m] * self.E[k - m] for m in range(2, k + 1, 2)), acb(0)) / k
+
+    def add_s(self, m):
+        N = self.N
+        Ss = [acb(0)] * N
+        for k in range(2, m, 2):
+            c = _cv(self.gp[k], self.sp[m - k], N)
+            Ss = [a + b for a, b in zip(Ss, c)]
+        s = [(2 * l + 1 + self.I * m * self.w) * self.x[m][l] - Ss[l] for l in range(N)]
+        self.s[m], self.sp[m] = s, acb_poly(s)
+
+    def add_order(self, nu):
+        """x_nu, using the lapses k <= nu - 1 and s_m, m <= nu - 2.  Returns x_{nu,0}; self.cerr[nu] is the spread of the extrapolation (two orders)"""
+        N, I, w = self.N, self.I, self.w
+        self.add_lapse(nu - 1)
+        if nu - 2 >= 3:
+            self.add_s(nu - 2)
+        A = [acb(0)] * N
+        B = [acb(0)] * N
+        for k in range(2, nu, 2):
+            m = nu - k
+            ca = _cv(self.gp[k], self.sp[m], N)
+            cb = _cv(self.gp[k], self.xp[m], N)
+            A = [a + b for a, b in zip(A, ca)]
+            B = [a + b for a, b in zip(B, cb)]
+        al, be = (1 + I * nu * w) / 2, (2 + I * nu * w) / 2
+        Tn = RL.Tab.kummer_acb(nu, N, w)
+        xq = [acb(0)]
+        bl = []
+        for l in range(N - 1):
+            b = (2 * l + 2 + I * nu * w) / (4 * (l + 1)) * A[l] + B[l + 1]
+            bl.append(b)
+            xq.append((l + al) * (l + be) / (l + 1) * xq[l] - b)
+        self.b[nu] = bl
+        Rp = [xq[l] + sum((self.E[nu - m] * self.x[m][l] for m in range(1, nu - 1, 2)), acb(0)) for l in range(N)]
+        cJ = [-Rp[l] / Tn[l] for l in range(N)]
+        top = N - 1
+        pts = [(top - self.step * i, cJ[top - self.step * i], self.T1[top - self.step * i] / Tn[top - self.step * i]) for i in range(self.nrich, -1, -1)]
+        if MUT == "ex_plainfit":                            # c_J as a plain series in 1/J: the phase of rho_J is ignored
+            pts = [(J, cj, acb(1)) for J, cj, _ in pts]
+        c1 = fit_c(pts, self.nrich)
+        c2 = fit_c(pts, self.nrich - 4)
+        if MUT == "ex_notune":                              # the tuning constant left out
+            c1 = acb(0)
+        self.cerr[nu] = abs(c1 - c2)
+        x = [xq[l] + c1 * Tn[l] for l in range(N)]
+        self.x[nu], self.xp[nu] = x, acb_poly(x)
+        self.q[nu] = -sum((self.E[nu - m] * self.q[m] for m in range(1, nu - 1, 2)), acb(0))
+        # the other way: backward from the top with the crude start x = q T^1 (the error shrinks by rho_top / rho_l going down; no c is used)
+        y = [None] * N
+        y[N - 1] = self.q[nu] * self.T1[N - 1]
+        for l in range(N - 2, -1, -1):
+            b = (2 * l + 2 + I * nu * w) / (4 * (l + 1)) * A[l] + B[l + 1]
+            y[l] = (y[l + 1] + b) / ((l + al) * (l + be) / (l + 1))
+        self.bcheck[nu] = {l: fl(y[l] - x[l]) / max(fl(x[l]), 1e-300) for l in (0, 25, 50, 100)}
+        return x[0]
+
+    def u(self, nu, l):
+        return self.x[nu][l] / self.T1[l]
+
+
+def exact_check(path, N, prec, nmax):
+    """build the tables from x_1 alone and compare x_{nu,0} and the whole table with the dump (nu <= K)"""
+    import time
+    tab = RO.Tab(path)
+    t0 = time.time()
+    Mo = Model(N, prec)
+    print(f"N = {N}, prec = {prec}; dump K = {tab.K}, J = {tab.J}; omega: model {Mo.w.real.str(25, radius=False)}, dump {tab.wacb.real.str(25, radius=False)}")
+    print("| nu | x_{nu,0} model | rel diff to dump x_{nu,0} | worst rel diff over l < J | spread of the extrapolation / \\|x_{nu,0}\\| | \\|u_nu(top) - q_nu\\| |")
+    print("|---|---|---|---|---|---|")
+    ok = True
+    for nu in range(3, nmax + 1, 2):
+        x0 = Mo.add_order(nu)
+        top = N - 1
+        d0 = ""
+        dw = ""
+        if nu <= tab.K:
+            d0f = fl(x0 - tab.x[nu][0]) / fl(tab.x[nu][0])
+            dwf = max(fl(Mo.x[nu][l] - tab.x[nu][l]) / fl(tab.x[nu][l]) for l in range(tab.J))
+            d0, dw = f"{d0f:.2e}", f"{dwf:.2e}"
+            ok &= d0f < 1e-20
+        sp = fl(Mo.cerr[nu]) / max(fl(x0), 1e-300)
+        qe = fl(Mo.u(nu, top) - Mo.q[nu])
+        print(f"| {nu} | {fl(x0.real):.6e}{fl(x0.imag):+.3e}i | {d0} | {dw} | {sp:.1e} | {qe:.2e} |", flush=True)
+    print(f"[{time.time() - t0:.0f} s]")
+    return ok
+
+
+def exact_tables(N, prec, nmax, out, L0s=(25, 100), step=10, nrich=20):
+    """10.17 step 2: the tuned orders nu = 3 .. nmax from x_1 alone (Model), and for each: |x_{nu,0}|, |q_nu|, the peak of |u_nu| = |x_nu / T^1| and where,
+    |u_nu(L0)| and the slack Ymax(L0) / |u_nu(L0)| (Ymax of --h1scan: the level that moves the float majorant's X_nu(0) by 1%, in units of t_L0), and
+    the fixed-point level X_b of the majorant with |u_nu(L0)| / X_b (H1 as stated in 10.14.3).
+    Writes the CSV `out` (solver/proof/data/route3_h1_exact.csv)."""
+    import time
+    t0 = time.time()
+    Mo = Model(N, prec, step, nrich)
+    Ms = {}
+    for L0 in L0s:
+        Ms[L0] = RS.Maj(W, L0)
+        Ms[L0].start()
+    cols = ["nu", "abs_x0", "abs_q", "peak_abs_u", "peak_l", "spread_rel", "qerr_top_rel", "back_rel_l0", "back_rel_l25", "back_rel_l100"]
+    for L0 in L0s:
+        cols += [f"abs_u{L0}", f"ymax{L0}", f"slack{L0}", f"xb{L0}", f"u_over_xb{L0}"]
+    cols += ["abs_u_at_nu", "ymax_at_nu", "slack_at_nu"]
+    rows = []
+    print("| " + " | ".join(cols) + " |")
+    print("|" + "---|" * len(cols))
+    for nu in range(3, nmax + 1, 2):
+        x0 = Mo.add_order(nu)
+        u = [fl(Mo.u(nu, l)) for l in range(N - 20)]
+        pk = max(range(len(u)), key=lambda l: u[l])
+        row = [nu, fl(x0), fl(Mo.q[nu]), float(u[pk]), pk, fl(Mo.cerr[nu]) / fl(x0), fl(Mo.u(nu, N - 1) - Mo.q[nu]) / fl(Mo.q[nu]),
+               Mo.bcheck[nu][0], Mo.bcheck[nu][25], Mo.bcheck[nu][100]]
+        for L0 in L0s:
+            ym = ymax_at(Ms[L0], nu, L0)
+            with np.errstate(all="ignore"):
+                xb = float(max(Ms[L0].X[nu][:L0] / Ms[L0].t[:L0]))
+            row += [u[L0], ym, ym / u[L0], xb, u[L0] / xb]
+        Mn = RS.Maj(W, nu)
+        Mn.start()
+        for n2 in range(3, nu + 1, 2):
+            ym = ymax_at(Mn, n2, nu)
+        row += [u[nu], ym, ym / u[nu]]
+        rows.append(row)
+        print("| " + " | ".join(f"{v:.6g}" if isinstance(v, float) else str(v) for v in row) + " |", flush=True)
+    with open(out, "w") as fh:
+        fh.write(",".join(cols) + "\n")
+        for r in rows:
+            fh.write(",".join(repr(float(v)) if isinstance(v, (float, np.floating)) else str(v) for v in r) + "\n")
+    print(f"[{time.time() - t0:.0f} s] wrote {out}")
+    return True
+
+
+# ---------------------------------------------------------------------------------------------------- the crude induction (10.17)
+class Crude:
+    """The induction of 10.17 in the unit u_nu = x_nu / T^1, with no table of the tuned orders: only x_1 = -i T^1.  For each odd nu it computes, in arb,
+      X_nu >= sup_l |u_nu(l)|, vs_nu >= sup_l |Ss_{nu,l}| / t_l, eps_nu >= sup_{l >= 2 nu + 3} (l + 1) |u_nu(l) - q_nu|, Q_nu >= |q_nu|
+    from the same constants of the orders m <= nu - 2.  The pieces (hand proofs in 10.17.1):
+      u_l = r_l (u_{l+1} + beta_l), r_l = a^1_l / a^nu_l, beta_l = b_l / T^1_{l+1};  u_l - q = delta_l = sum_{j >= l} (rho_j / rho_l) zeta_j,
+      zeta_j = (r_j - 1) q + r_j beta_j, |rho_j / rho_l| = prod_{i=l}^{j-1} |a^1_i / a^nu_i| <= 1 (B2).
+      j < j0 = max(2 nu, 10): |zeta_j| <= |r_j - 1| Q + |r_j| Bz_j, Bz_j the triangle-inequality bound of beta_j from B8, B8s, B9 per-j (L2 and L4 of 10.12).
+      j >= j0: |zeta_j| <= C2 / j^2: the i = 1 terms with u = q + delta (the q part cancels to O(1/j^2) by sum_k g_1 q_m = (i w / 2) (nu - 1) q_nu), delta by
+      (E1) of the orders m <= nu - 2, Theta by vs_m, the i >= 2 terms by B9's Lam_nu.
+    mutate: crude_notune (the q part of zeta dropped), crude_gam (gamma_k / 1000), crude_lam (Lam_nu / 1000), crude_t1 (beta_j divided by T^nu_{j+1}, not T^1)."""
+
+    def __init__(self, Nmax):
+        import route3_rest as RR
+        self.RR = RR
+        C = RR.Consts()
+        c = C.consts()
+        ctx.prec = 200
+        self.C, self.c = C, c
+        self.Nmax = Nmax
+        self.w = C.w
+        self.I = acb(0, 1)
+        self.t, self.r = C.t, C.r
+        self.tau, self.cS, self.r1 = c["tau"], c["c_S"], c["r1"]
+        self.Ba, self.Bb = c["B_a"], c["B_b"]
+        self.cbar = c["cbar"]
+        self.Ths, self.Thv, self.Thd = c["Theta_s"], c["Theta_v"], c["Theta_d"]
+        self.JM = 2 * Nmax + 4
+        self.U = [arb(0)] + [C.S(j, j + 1, "a") for j in range(1, self.JM)]
+        self.Vp = [arb(0)] + [C.S(j, j + 1, "b") for j in range(1, self.JM)]
+        self.V = [arb(0)] + [C.S(j + 1, j + 1, "b") for j in range(1, self.JM)]
+        self.X, self.vs, self.eps, self.Q = {1: arb(1)}, {1: arb(0)}, {1: arb(0)}, {1: arb(1)}
+        self.gam, self.G, self.Pb, self.Gb = {}, {}, {}, {0: arb(1)}
+        self.Xl, self.parts = {}, {}
+
+    def aabs(self, kap, j):
+        w2 = (kap * self.w / 2) ** 2
+        return (((arb(j) + arb(1) / 2) ** 2 + w2) * ((arb(j) + 1) ** 2 + w2)).sqrt() / (j + 1)
+
+    def acx(self, kap, j):
+        I, w = self.I, self.w
+        return (j + (1 + I * kap * w) / 2) * (j + (2 + I * kap * w) / 2) / (j + 1)
+
+    def cj(self, nu, j):
+        return abs((2 * j + 2 + self.I * nu * self.w) / (4 * (j + 1)))
+
+    def psi_bound(self, nu, j0):
+        """Psi >= sup_{j >= j0} j^2 |(r_j - 1) + r_j (z / 2)(A0_j + B_j)|, z = i w (nu - 1): the numerator N(j) of the combined fraction is a polynomial of
+        degree <= 2 (its j^3 coefficient vanishes exactly), the denominator |P^nu(j) P^1(j-1)| >= j^4 / (1 + 1 / j) ... >= j^4 (asserted below)"""
+        I, w = self.I, self.w
+        z = I * w * (nu - 1)
+
+        def P(kap):
+            c0 = (2 + 3 * I * kap * w - kap * kap * w * w) / 4
+            return acb_poly([c0, acb(3) / 2 + I * kap * w, 1])
+
+        def Pm(kap):
+            c0 = (2 + 3 * I * kap * w - kap * kap * w * w) / 4
+            b = acb(3) / 2 + I * kap * w
+            return acb_poly([c0 - b + 1, b - 2, 1])
+        Ng = (P(1) - P(nu) + acb_poly([z / 2, z / 2])) * Pm(1) + acb_poly([0, -z / 8 * 1 + 0, 0]) * 0
+        extra = acb_poly([2 + I * nu * w, 2]) * acb_poly([-1, 2]) * acb_poly([0, 1]) * (z / 8)
+        Np = Ng + extra
+        co = Np.coeffs() + [acb(0)] * 4
+        n3 = abs(co[3])
+        assert n3.lower() <= 0 and all(abs(x).lower() <= 0 for x in co[4:]), (nu, n3)      # the j^3 coefficient is zero by hand: -z/2 + z/2
+        n0, n1, n2 = (abs(co[i]) for i in range(3))
+        x0 = arb(1) / j0
+        return n2 + n1 * x0 + n0 * x0 * x0
+
+    def add_order(self, nu):
+        w, c, r, t = self.w, self.c, self.r, self.t
+        tau, cS, r1, cbar = self.tau, self.cS, self.r1, self.cbar
+        k = nu - 1
+        X, vs, eps, Q, gam, G = self.X, self.vs, self.eps, self.Q, self.gam, self.G
+        gam[k] = sum((X[k1] * X[k - k1] for k1 in range(1, k, 2)), arb(0)) / (8000 if MUT == "crude_gam" else 8)
+        G[k] = tau * gam[k] + cS * tau * sum((G[k1] * gam[k - k1] for k1 in range(2, k - 1, 2)), arb(0))
+        self.Pb[k] = 2 * gam[k] / (k * w)
+        self.Gb[k] = sum((m * self.Pb[m] * self.Gb[k - m] for m in range(2, k + 1, 2)), arb(0)) / k
+        Qn = self.Gb[k]
+        v = arb(0)
+        for kk in range(2, nu, 2):
+            m = nu - kk
+            W = m * w
+            v += X[m] * (gam[kk] * (2 + W / r1) + G[kk] * (self.Ba + W * self.Bb)) + vs[m] * (gam[kk] / r1 + G[kk] * self.Bb)
+        vs[nu] = v
+        Q[nu] = Qn
+        j0 = max(2 * nu, 10)
+        ks = list(range(2, nu, 2))
+        lam = sum((G[kk] * (cbar * (self.Ths * X[nu - kk] + self.Thv * vs[nu - kk]) + self.Thd * X[nu - kk]) for kk in ks), arb(0))
+        if MUT == "crude_lam":
+            lam = lam / 1000
+        S1b = sum((gam[kk] * (nu - kk) * Q[nu - kk] for kk in ks), arb(0))
+        f = arb(j0) ** 2 / (arb(j0) ** 2 - arb(1) / 4)
+        psi = self.psi_bound(nu, j0)
+        a1b = cbar * w * f
+        tail_q = psi * Qn + S1b * a1b
+        if MUT == "crude_notune":
+            tail_q = arb(0)
+        tail_d = sum((gam[kk] * (eps[nu - kk] * (cbar * (2 + w / 2) * f + 1) + vs[nu - kk] * cbar * f) for kk in ks), arb(0))
+        C2 = tail_q + tail_d + lam
+        # head: pointwise bound of zeta_j, j < j0
+        absa1 = [r[j] for j in range(j0 + 1)]
+        absan = [self.aabs(nu, j) for j in range(j0 + 1)]
+        rho = [arb(1)]
+        for j in range(j0):
+            rho.append(rho[-1] * absa1[j] / absan[j])
+        ZB = []
+        for j in range(j0):
+            rj = self.acx(1, j) / self.acx(nu, j)
+            if j == 0:
+                bz = sum((gam[kk] * X[nu - kk] / r[0] for kk in ks), arb(0))
+            else:
+                cc = self.cj(nu, j)
+                bz = arb(0)
+                for kk in ks:
+                    m = nu - kk
+                    bz += gam[kk] * (cc * ((2 * j - 1 + m * w) * X[m] + vs[m]) / (r[j - 1] * r[j]) + X[m] / r[j])
+                    bz += G[kk] * (cc * (X[m] * (self.U[j] + m * w * self.Vp[j]) + vs[m] * self.Vp[j]) + X[m] * self.V[j])
+            zq = abs(rj - 1) * Qn
+            if MUT == "crude_notune":
+                zq = arb(0)
+            if MUT == "crude_t1":
+                bz = bz * rho[j + 1]                    # beta over T^nu_{j+1} where T^1_{j+1} belongs: the unit mistake
+            ZB.append(zq + abs(rj) * bz)
+        # X_nu(l) for l < j0, then the sup
+        Xl = []
+        for l in range(j0):
+            tot = Qn + rho[j0] / rho[l] * C2 / (j0 - 1)
+            for j in range(l, j0):
+                tot += rho[j] / rho[l] * ZB[j]
+            Xl.append(tot)
+        Xtail = Qn + C2 / (j0 - 1)
+        X[nu] = max([x for x in Xl] + [Xtail], key=lambda a: a.upper())
+        lo = max(2 * nu + 4, 10) - 1                    # the orders above use eps at l >= j0(nu + 2) - 1; below j0(nu) (nu = 3 only) the head bound
+        e0 = max(lo, j0)
+        eps[nu] = C2 * (e0 + 1) / (e0 - 1)
+        for l in range(lo, j0):
+            eps[nu] = eps[nu] + (l + 1) * (Xl[l] - Qn)
+        self.Xl[nu] = Xl
+        self.parts[nu] = dict(C2=C2, tail_q=tail_q, tail_d=tail_d, lam=lam, Q=Qn, j0=j0, ZB=ZB, rho=rho, psi=psi)
+        return X[nu]
+
+
+def ymax_at(M, nu, L0):
+    """the level (units of t_L0) that moves the float majorant's X_nu(0) by 1 percent, as in --h1scan; M is an RS.Maj at L0 with the orders < nu added.
+    Ymax = 0.01 X_nu(0) prod_{l < L0} |a^nu_l| / t_L0, the product summed in logs (it overflows a float64 from nu about 113 at L0 = 100); inf only past 1e308"""
+    with np.errstate(all="ignore"):
+        M.add_order(nu)
+        beta = M.beta(nu)
+        Xz = float(M.step(nu, 0.0, beta)[0][0])
+    lg = sum(math.log(float(M.amod(nu, l))) for l in range(L0)) - math.log(float(M.t[L0]))
+    lv = math.log(0.01 * Xz) + lg
+    return math.exp(lv) if lv < 709 else float("inf")
+
+
+def xbd_at(Cr, nu, l):
+    P = Cr.parts[nu]
+    return Cr.Xl[nu][l] if l < P["j0"] else P["Q"] + P["C2"] / (l - 1)
+
+
+def crude_table(nmax, exact_csv, out):
+    """10.17 step 3: Crude to nu = nmax, and at L0 = 25, 100 and nu the bound at l = L0 against Ymax (H1 closes at nu when the ratio is <= 1) and against the exact
+    |u_nu(L0)| of the CSV of --exact (the bound dominates by the last column).  Writes the CSV `out` (solver/proof/data/route3_h1_crude.csv)."""
+    import re
+    import csv
+    ex = {}
+    if exact_csv:
+        for r in csv.DictReader(open(exact_csv)):
+            ex[int(r["nu"])] = {k: float(re.sub(r"np\.float64\((.*)\)", r"\1", v)) for k, v in r.items()}
+    Cr = Crude(nmax)
+    Ms = {L0: RS.Maj(W, L0) for L0 in (25, 100)}
+    for M in Ms.values():
+        M.start()
+    cols = ["nu", "X_bound", "eps_bound", "Q_bound", "C2", "exact_peak"]
+    for tag in ("25", "100", "nu"):
+        cols += [f"xbd_L{tag}", f"ymax_L{tag}", f"ratio_L{tag}", f"dominates_by_L{tag}"]
+    print("| " + " | ".join(cols) + " |")
+    print("|" + "---|" * len(cols))
+    rows = []
+    ok = True
+    for nu in range(3, nmax + 1, 2):
+        Cr.add_order(nu)
+        fx = lambda a: float(a.upper().mid().str(15, radius=False))
+        row = [nu, fx(Cr.X[nu]), fx(Cr.eps[nu]), fx(Cr.Q[nu]), fx(Cr.parts[nu]["C2"]), ex[nu]["peak_abs_u"] if nu in ex else float("nan")]
+        for tag in ("25", "100", "nu"):
+            L0 = nu if tag == "nu" else int(tag)
+            if tag == "nu":
+                M = RS.Maj(W, L0)
+                M.start()
+                for n2 in range(3, nu + 1, 2):
+                    ym = ymax_at(M, n2, L0)
+            else:
+                ym = ymax_at(Ms[L0], nu, L0)
+            xb = fx(xbd_at(Cr, nu, L0))
+            u = ex[nu].get(f"abs_u{L0}", float("nan")) if (nu in ex and tag != "nu") else (ex[nu].get("abs_u_at_nu", float("nan")) if nu in ex else float("nan"))
+            row += [xb, float(ym), xb / ym, xb / u if u == u and u > 0 else float("nan")]
+        rows.append(row)
+        if nu in (3, 5, 9, 13, 21, 31, 41, 61, 81, 99, 101, 121, 151) or nu == nmax:
+            print("| " + " | ".join(f"{v:.4g}" if isinstance(v, float) else str(v) for v in row) + " |", flush=True)
+    with open(out, "w") as fh:
+        fh.write(",".join(cols) + "\n")
+        for r in rows:
+            fh.write(",".join(repr(float(v)) if isinstance(v, (float, np.floating)) else str(v) for v in r) + "\n")
+    first = {}
+    for r in rows:
+        for i, tag in enumerate(("25", "100", "nu")):
+            if r[8 + 4 * i] > 1 and tag not in first:
+                first[tag] = r[0]
+    print("first nu where the bound exceeds Ymax:", first or "none up to " + str(nmax))
+    print(f"wrote {out}")
+    return True
+
+
+def l0window(nus, mults, nmax_crude):
+    """10.17 item 4: for each nu the crude bound at l = L0 over Ymax(L0), L0 = mult * nu (float Maj: L0 <= 150 only), and log10 of 1 / |rho_inf|,
+    the limit of the amplification 1 / |rho_L0| = |T^nu_L0 / T^1_L0| as L0 grows (the sum of ln(1 + (nu w / 2)^2 / l^2) is pi nu w / 2 for the integral)"""
+    Cr = Crude(max(nus))
+    for nu in range(3, max(nus) + 1, 2):
+        Cr.add_order(nu)
+    print("| nu | L0 | crude bound at L0 | Ymax(L0) | ratio (<= 1 closes) |")
+    print("|---|---|---|---|---|")
+    ok = True
+    for nu in nus:
+        for mult in mults:
+            L0 = int(round(mult * nu))
+            if L0 > 150:
+                continue
+            M = RS.Maj(W, L0)
+            M.start()
+            for n2 in range(3, nu + 1, 2):
+                ym = ymax_at(M, n2, L0)
+            xb = float(xbd_at(Cr, nu, L0).upper().mid().str(15, radius=False))
+            print(f"| {nu} | {L0} | {xb:.3e} | {ym:.3e} | {xb / ym:.3e} |", flush=True)
+    return ok
+
+
+def crude_consts():
+    """the explicit constants of Crude (upper ends; r_1 the lower end), and the polynomial N(j) of Psi at nu = 5, 21, 99"""
+    Cr = Crude(10)
+    up = lambda a: a.upper().str(8, radius=False)
+    print("constants of 10.10.2 (arb 128 bits, kappa = 2, J0 = 10):")
+    for k in ("t1", "tau", "cbar", "c_S", "B_a", "B_b", "Theta_s", "Theta_v", "Theta_d"):
+        print(f"  {k:8s} = {up(Cr.c[k])}")
+    print(f"  r_1      = {Cr.r1.lower().str(8, radius=False)} (lower end)")
+    print(f"  omega    = {Cr.w.str(15, radius=False)}")
+    for nu in (5, 21, 99):
+        print(f"Psi at nu = {nu}, j0 = {max(2 * nu, 10)}: {up(Cr.psi_bound(nu, max(2 * nu, 10)))}")
+    return True
+
+
+def exact_cmp(a, b):
+    """two CSVs of --exact (different table lengths, fit points and precisions): the worst relative difference per column over the common nu"""
+    import csv
+    ra = {int(r["nu"]): r for r in csv.DictReader(open(a))}
+    rb = {int(r["nu"]): r for r in csv.DictReader(open(b))}
+    common = sorted(set(ra) & set(rb))
+    print(f"{a} against {b}, odd nu = {common[0]} .. {common[-1]}")
+    ok = True
+    for c in ("abs_x0", "abs_q", "peak_abs_u", "abs_u25", "abs_u100", "abs_u_at_nu"):
+        w, wn = 0.0, 0
+        for nu in common:
+            x, y = float(ra[nu][c]), float(rb[nu][c])
+            if MUT == "cmp_perturb" and c == "abs_u25":
+                y *= 1 + 1e-9                                 # a planted difference: must exit 1
+            if x != y:
+                d = abs(x - y) / max(abs(x), abs(y))
+                if d > w:
+                    w, wn = d, nu
+        print(f"  {c}: worst relative difference {w:.2e} (at nu = {wn})")
+        ok &= w < 1e-12
+    pl = all(ra[nu]["peak_l"] == rb[nu]["peak_l"] for nu in common)
+    print(f"  peak_l equal for every nu: {pl}")
+    return ok and pl
+
+
+
+def crude_check(N, prec, nmax):
+    """10.17 gates: every inequality of Crude against the exact tables of Model (nu <= nmax, l < N - 20), each a ratio actual / bound that must be <= 1"""
+    import time
+    t0 = time.time()
+    Mo = Model(N, prec)
+    Cr = Crude(nmax)
+    ctx.prec = prec
+    I, w = Mo.I, Mo.w
+    worst = {}
+
+    def note(name, actual, bound, where):
+        r = actual / bound
+        if name not in worst or r > worst[name][0]:
+            worst[name] = (r, where)
+
+    ok = True
+    for nu in range(3, nmax + 1, 2):
+        Mo.add_order(nu)
+        ctx.prec = 200
+        Cr.add_order(nu)
+        ctx.prec = prec
+        k = nu - 1
+        ub = lambda a: float(a.upper().mid().str(15, radius=False))
+        # B8 and the lapse
+        note("B8 |g_1| <= gamma", fl(Mo.g[k][1]), ub(Cr.gam[k]), (nu, 1))
+        for i in range(1, N):
+            note("B8 |g_i| <= G t_{i-1} / i", fl(Mo.g[k][i]) / float(Cr.t[i - 1].mid().str(15, radius=False)) * i, ub(Cr.G[k]), (nu, i))
+        note("|q_nu| <= Q", fl(Mo.q[nu]), ub(Cr.Q[nu]), (nu,))
+        if nu >= 3:
+            # B8s for s_{nu}: Ss = (2l+1+i nu w) x - s
+            m = nu - 2
+            if m >= 3:
+                for l in range(0, N - 20):
+                    note("B8s |Ss| <= vs t", fl((2 * l + 1 + I * m * w) * Mo.x[m][l] - Mo.s[m][l]) / float(Cr.t[l].mid().str(15, radius=False)), ub(Cr.vs[m]), (m, l))
+        j0 = Cr.parts[nu]["j0"]
+        Xl = Cr.Xl[nu]
+        for l in range(0, N - 20):
+            u = fl(Mo.u(nu, l))
+            b = ub(Xl[l]) if l < j0 else ub(Cr.parts[nu]["Q"] + Cr.parts[nu]["C2"] / (j0 - 1))
+            note("|u_nu(l)| <= X_nu(l)", u, b, (nu, l))
+        note("sup |u| <= X_nu", max(fl(Mo.u(nu, l)) for l in range(N - 20)), ub(Cr.X[nu]), (nu,))
+        # zeta_j from the exact tables
+        q = Mo.q[nu]
+        P = Cr.parts[nu]
+        def a(kap, j):
+            return (j + (1 + I * kap * w) / 2) * (j + (2 + I * kap * w) / 2) / (j + 1)
+        for j in range(0, N - 22):
+            r_ = a(1, j) / a(nu, j)
+            zeta = (r_ - 1) * q + r_ * Mo.b[nu][j] / Mo.T1[j + 1]
+            if j < j0:
+                note("|zeta_j| <= ZB_j (j < j0)", fl(zeta), ub(P["ZB"][j]), (nu, j))
+            else:
+                note("j^2 |zeta_j| <= C2 (j >= j0)", fl(zeta) * j * j, ub(P["C2"]), (nu, j))
+        # the decomposition of the near end and the bound of Psi, against the tables
+        if nu in (5, 9, 21, nmax):
+            ks = list(range(2, nu, 2))
+            S0 = sum((Mo.g[kk][1] * Mo.q[nu - kk] for kk in ks), acb(0))
+            S1 = sum((Mo.g[kk][1] * (nu - kk) * Mo.q[nu - kk] for kk in ks), acb(0))
+            z = I * w * (nu - 1)
+            note("S0 = (i w / 2)(nu - 1) q_nu (rel, bar 1e-100)", fl(S0 - z / 2 * Mo.q[nu]) / fl(z / 2 * Mo.q[nu]), 1e-100, (nu,))
+            for j in range(1, min(N - 22, 150)):          # past l = 150 the tables of nu >= 61 carry the fit's error times 1 / |rho_l|
+                a1j, a1m = a(1, j), a(1, j - 1)
+                cj = (2 * j + 2 + I * nu * w) / (4 * (j + 1))
+                A0, A1 = cj * (2 * j - 1) / (a1m * a1j), cj * I * w / (a1m * a1j)
+                Bj, Cj = 1 / a1j, cj / (a1m * a1j)
+                near = acb(0)
+                dec = S0 * (A0 + Bj) + S1 * A1
+                for kk in ks:
+                    m = nu - kk
+                    near += Mo.g[kk][1] * (cj * Mo.s[m][j - 1] + Mo.x[m][j]) / Mo.T1[j + 1]
+                    Th = (2 * (j - 1) + 1 + I * m * w) * Mo.u(m, j - 1) - Mo.s[m][j - 1] / Mo.T1[j - 1]
+                    dec += Mo.g[kk][1] * (A0 * 0 + (A0 + m * A1) * (Mo.u(m, j - 1) - Mo.q[m]) + Bj * (Mo.u(m, j) - Mo.q[m]) - Cj * Th)
+                note("near end = its decomposition (rel)", fl(near - dec) / fl(near), 1e-30, (nu, j))
+                beta = Mo.b[nu][j] / Mo.T1[j + 1]
+                rest = beta - near
+                if j >= j0:
+                    note("j^2 |rest^u_j| <= Lam (j >= j0)", fl(rest) * j * j, ub(P["lam"]), (nu, j))
+                rj = a1j / a(nu, j)
+                psi_d = (rj - 1) + rj * (z / 2) * (A0 + Bj)
+                if j >= j0:
+                    note("j^2 |psi_j| <= Psi (j >= j0)", fl(psi_d) * j * j, ub(P["psi"]), (nu, j))
+        # (E1)
+        for l in range(2 * nu + 3, N - 20):
+            note("(l+1)|u - q| <= eps (l >= 2 nu + 3)", (l + 1) * fl(Mo.u(nu, l) - q), ub(Cr.eps[nu]), (nu, l))
+    print(f"gates of the crude induction against the exact tables, nu <= {nmax}, l < {N - 20} (Model at {prec} bits, Crude at 200): actual / bound, must be <= 1")
+    print("| inequality | worst actual / bound | at |")
+    print("|---|---|---|")
+    for name, (r, wh) in worst.items():
+        good = r <= 1.0 + 1e-12
+        ok &= good
+        print(f"| {name} | {r:.3e}{'' if good else ' FAILS'} | {wh} |")
+    print(f"[{time.time() - t0:.0f} s]")
+    return ok
+
+
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--mutate=")]
+    if args[:1] == ["--exact_cmp"]:
+        return exact_cmp(args[1], args[2])
+    if args[:1] == ["--crude_consts"]:
+        return crude_consts()
+    if args[:1] == ["--l0window"]:
+        return l0window([int(a) for a in args[2].split(",")], [float(a) for a in args[3].split(",")], int(args[1]))
+    if args[:1] == ["--crude"]:
+        return crude_table(int(args[1]), args[2] if args[2] != "-" else None, args[3])
+    if args[:1] == ["--crude_check"]:
+        return crude_check(int(args[1]), int(args[2]), int(args[3]))
+    if args[:1] == ["--exact"]:
+        return exact_tables(int(args[1]), int(args[2]), int(args[3]), args[4], step=int(args[5]) if len(args) > 5 else 10,
+                            nrich=int(args[6]) if len(args) > 6 else 20)
+    if args[:1] == ["--exact_check"]:
+        return exact_check(args[1], int(args[2]), int(args[3]), int(args[4]))
     if args[:1] == ["--rho"]:
         return rho_size(int(args[1]), [int(a) for a in args[2:]])
     if args[:1] == ["--lemmaz"]:
@@ -633,6 +1304,8 @@ def main():
         if MUT == "drop_k2":
             RS.MUT = "maj_dropk2"
         return referee(args[1])
+    if args[:1] == ["--table_crude"]:
+        return table_crude(int(args[1]), int(args[2]), int(args[3]))
     if args[:1] == ["--table"]:
         return table(int(args[1]))
     if args[:1] == ["--template"]:
