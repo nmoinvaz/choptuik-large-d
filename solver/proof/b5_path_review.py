@@ -34,6 +34,12 @@ The chain (B_chain.md 17.5 with my files): b5_jump.py --cont --b5=b5_bounds_k0.3
 --json=b5_path_review_ift_u0.00919681.json.
 The label --chain file is the stored label record of b5_labelflow.py (the Groenwall fields b7_ift.py reads) with epsL, flow_pt, flow_psC and ok
 replaced by mine. Exit 0 when every check passes, 1 when one fails (a control is a mutated run: exit 1 means caught). Needs no 80-bit np.longdouble. Nice 10.
+
+Options for another u* (B1_ustar.md; every default is the stored u* = 0.00919681, r_p = 0.141, kappa = 0.3, r1 = 0.008695, c = 0.03): --ustar, --rp (lemma S's
+r_p; its eta ball goes to b5_path_review_lemmaS_rp<rp>.json), --kappa, --r1 (the spiral starts there), --c (alone: r1 = u* e^{-c alpha}), --b5 (B5(1)'s constants,
+b1_ustar_table.py consts), --start, --h8, --labrec (a b5_labelflow.py record: lemma L's sups), --xball, and for the comparisons with the review's numerical runs
+--rvlabel, --rvflow, --rvT (b5_flow_review.py label / flow, reviewT); without them at another u* the run is a value, not a checked one. A path outside D is refused
+(exit 1) by label and flow. `bash b1_ustar_chain.sh` runs the whole chain with these options.
 """
 import json
 import math
@@ -55,13 +61,16 @@ SERPREC = 640                                                             # form
 ODD = (1, -1)
 EVEN = (0, 2, -2)
 A_STAR, WF_STAR, W0 = "2.5421480475", "0.7769940136", "1.64389375"     # fixed_point.A_STAR, WF_STAR; krawczyk.normalization
-RP = "0.141"                                                              # lemma S's radius parameter: R+ = rp^2
-U_STAR = "0.00919681"
-KAPPA = "0.3"                                                             # alpha = pi/2 + kappa
+RP = OPTS.get("rp", "0.141")                                              # lemma S's radius parameter: R+ = rp^2 (--rp)
+U_STAR = OPTS.get("ustar", "0.00919681")                                  # --ustar
+KAPPA = OPTS.get("kappa", "0.3")                                          # alpha = pi/2 + kappa (--kappa)
 Z0 = "0.002"                                                              # start of the path (B5(1)'s fixed outer edge)
 Z1 = "0.0005"                                                             # lemma L' starts the transport here
-R1 = "0.008695"                                                           # the ray ends here (the record's r1)
-CSP = "0.03"                                                              # spiral |z| = u* e^{-c theta}
+R1 = OPTS.get("r1", "0.008695")                                           # the ray ends here (--r1; the record's r1)
+CSP = OPTS.get("c", "0.03")                                               # spiral |z| = u* e^{-c theta} (--c)
+if "c" in OPTS and "r1" not in OPTS:                                      # --c alone: the ray ends where the spiral starts, r1 = u* e^{-c alpha}
+    R1 = f"{float(U_STAR) * math.exp(-float(CSP) * (math.pi / 2 + float(KAPPA))):.10g}"
+DEFAULT_PATH = (RP, U_STAR, KAPPA, R1) == ("0.141", "0.00919681", "0.3", "0.008695")   # the stored records' u*, r_p, kappa, r1
 
 
 def omega(wf):
@@ -275,7 +284,7 @@ def state_at(Ys, z):
 # ----------------------------------------------------------------------------------------------------------------------
 # 4. Lemma S: the stored eta ball (A_certify.md 11.3), and the polynomials it was built around
 # ----------------------------------------------------------------------------------------------------------------------
-LS_JSON = os.path.join(HERE, "b5_path_review_lemmaS.json")
+LS_JSON = os.path.join(HERE, "b5_path_review_lemmaS.json" if RP == "0.141" else f"b5_path_review_lemmaS_rp{RP}.json")
 
 
 def lemma_s_make(path=LS_JSON, box=("2e-6", "1e-6")):
@@ -784,7 +793,7 @@ def path_pieces(r1=R1, c=None):
 
 def slow_data_constants():
     """lemma L's constants over (0, Z_L] (b5_label.py's sups, as stored by the record of u* = 0.00919681) and eps1"""
-    d = json.load(open(os.path.join(HERE, "b5_labelflow_u0.00919681.json")))
+    d = json.load(open(os.path.join(HERE, OPTS.get("labrec", "b5_labelflow_u0.00919681.json"))))     # --labrec: a b5_labelflow.py record
     cs = d["coef_sup"]
     delta = arb(d["delta"])
     out = dict(gF=arb(cs["gF"]), gP=arb(cs["gP"]), gC=arb(cs["gC"]), kP=arb(cs["kP"]), kC=arb(cs["kC"]), delta=delta,
@@ -801,6 +810,9 @@ def slow_data_constants():
 def cmd_label():
     t0 = time.time()
     ctx.prec = PREC
+    if not path_in_D():
+        print("the real segment or the path leaves lemma S's domain D (rerun `domain` for the number): refused (exit 1)")
+        return 1
     Ys_mid, Ys_ball, mod, eta, ls = setup()
     Gc = mid_mat(generator(Ys_mid))
     frame = Frame("lab", Gc)
@@ -902,20 +914,28 @@ def cmd_label():
                lam=[l.mid().str(10) for l in lamp], mutate=MUT, sec=time.time() - t0, flint="0.9.0")
     print(json.dumps(res, indent=1))
     ref = 0.0857
-    ok = abs(res["eps_flow"] - ref) / ref < 0.2
+    ok = abs(res["eps_flow"] - ref) / ref < 0.2 if DEFAULT_PATH else math.isfinite(res["eps_flow"])
     # the review's double-precision label variation R(z0 -> 0) = 0.060587 (b5_flow_review_label.json): ||H1 - I|| differs from it by at
-    # most ||H1|| eps1 (the part of the variation on (0, z1]), and eps_flow bounds it
-    rrev = json.load(open(os.path.join(HERE, "b5_flow_review_label.json")))["rows"][-1]["R"]
-    near = abs(res["HmI"] - rrev) <= res["H1"] * res["eps1"]
-    print(f"review's numeric label variation {rrev:.5f}; | ||H1 - I|| - it | = {abs(res['HmI'] - rrev):.5f} <= ||H1|| eps1 = {res['H1'] * res['eps1']:.5f}: {near}; "
-          f"eps_flow >= it: {res['eps_flow'] >= rrev}")
-    ok = ok and near and res["eps_flow"] >= rrev
+    # most ||H1|| eps1 (the part of the variation on (0, z1]), and eps_flow bounds it. At another u*: --rvlabel=<b5_flow_review.py label --ustar=U
+    # --json=...>; without it the run is a value, not a checked one
+    rvf = OPTS.get("rvlabel", "b5_flow_review_label.json" if DEFAULT_PATH else None)
+    if rvf:
+        rrev = json.load(open(os.path.join(HERE, rvf)))["rows"][-1]["R"]
+        near = abs(res["HmI"] - rrev) <= res["H1"] * res["eps1"]
+        print(f"review's numeric label variation {rrev:.5f}; | ||H1 - I|| - it | = {abs(res['HmI'] - rrev):.5f} <= ||H1|| eps1 = {res['H1'] * res['eps1']:.5f}: {near}; "
+              f"eps_flow >= it: {res['eps_flow'] >= rrev}")
+        ok = ok and near and res["eps_flow"] >= rrev
+        if not DEFAULT_PATH:
+            res["checked"] = True
+    else:
+        print("no comparison with the review's numerical label variation (give --rvlabel): unchecked value")
+        res["checked"] = False
     res["ok"] = bool(ok)
     out = OPTS.get("json")
     if out:
         json.dump(res, open(out, "w"), indent=1)
     if OPTS.get("chain"):                        # a label record in the shape b5_jump.py and b7_ift.py read: the stored one with my values
-        d = json.load(open(os.path.join(HERE, "b5_labelflow_path_u0.00919681.json")))
+        d = json.load(open(os.path.join(HERE, OPTS.get("labrec", "b5_labelflow_path_u0.00919681.json"))))
         d["ok"] = bool(ok)
         d["epsL"] = res["eps_flow"]
         d["flow_pt"], d["flow_psC"] = res["pt"], res["psC"]
@@ -990,13 +1010,21 @@ def cmd_domain():
 
 
 
+def path_in_D():
+    """cmd_domain's test without its printing: True when the path (ray, spiral, real segment) lies in D"""
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        return cmd_domain() == 0
+
+
 # ----------------------------------------------------------------------------------------------------------------------
 # 10. Theorem F': the flow of W = Y_out - Y_in along the path, entrywise majorant from the cumulative nominal transfer matrices
 # ----------------------------------------------------------------------------------------------------------------------
-B5_Z = "b5_bounds_k0.3_Z0.0092_rp0.141.json"                  # R_Phi, R_C, T_F, ell, vt_lip over |z| <= Z_B = 0.0092 (B5(1) at Z_B)
-B5_START = "b5_bounds_k0.3_Z0.0020936_L79_Kf_rp0.141.json"    # B5(1) at the outer edge z0: unit data bounds
-H8_JSON = "b8m_h8_K4_L73.89_d0_1e7_zb0.0092.json"             # (H8): the data deltas at the matching point
-XBALL = 2e7
+B5_Z = OPTS.get("b5", "b5_bounds_k0.3_Z0.0092_rp0.141.json")                  # R_Phi, R_C, T_F, ell, vt_lip over |z| <= Z_B = 0.0092 (B5(1) at Z_B); --b5
+B5_START = "b5_bounds_k0.3_Z0.0020936_L79_Kf_rp0.141.json"    # B5(1) at the outer edge z0: unit data bounds (--start)
+H8_JSON = OPTS.get("h8", "b8m_h8_K4_L73.89_d0_1e7_zb0.0092.json")             # (H8): the data deltas at the matching point (--h8)
+XBALL = float(OPTS.get("xball", "2e7"))                                   # --xball
 NAMES = ["P+1", "P-1", "F+1", "F-1", "C+0", "C+2", "C-2"]
 
 
@@ -1041,6 +1069,9 @@ def assemble_flow(panels, Sk, xa, gams):
 def cmd_flow():
     t0 = time.time()
     ctx.prec = PREC
+    if not path_in_D():
+        print("the path leaves lemma S's domain D (rerun `domain` for the number): refused (exit 1)")
+        return 1
     Ys_mid, Ys_ball, mod, eta, ls = setup(OPTS.get("box", "1.2e-9"))
     frame = Frame("W")
     kp, kc = frame.kp, frame.kc
@@ -1049,7 +1080,7 @@ def cmd_flow():
     extra = arb(XBALL) * eps0                                  # the state ball of W: |W| <= 2 x m/n with 2x <= XBALL
     scale = float(OPTS.get("tube", "1"))
     tube = make_tube_fn(mod, Ys_ball, eta, extra=extra, scale=scale)
-    ray, sp = path_pieces(c=OPTS.get("c"))
+    ray, sp = path_pieces(c=OPTS.get("c") if "r1" in OPTS else None)    # --c alone sets r1 (above), so the path is continuous
     builder = None
     if MUT == "dropP":
         def builder(p, s, t, z):
@@ -1120,9 +1151,24 @@ def cmd_flow():
                Gam_Phi=float(Gam_Phi.upper()), R_C=float(cst["R_C"].upper()), spiral_c=float(c_sp.mid()), mutate=MUT, sec=time.time() - t0,
                flint="0.9.0")
     rec = 17404.703872465085
-    ok = (xphi <= 2 * rec) and ball_ok
-    # (i) my x at the end bounds the review's true flow row by row (b5_flow_review_flow.json, last row, in V units)
-    rv = json.load(open(os.path.join(HERE, "b5_flow_review_flow.json")))
+    ok = (xphi <= 2 * rec) and ball_ok if DEFAULT_PATH else ball_ok
+    # (i) my x at the end bounds the review's true flow row by row (b5_flow_review_flow.json, last row, in V units). At another u*:
+    #     --rvflow=<b5_flow_review.py flow --ustar=U --r1=R --json=...> and --rvT=<b5_path_review.py reviewT --ustar=U --r1=R --json=...>, 
+    rvflow = OPTS.get("rvflow", "b5_flow_review_flow.json" if DEFAULT_PATH else None)
+    if not DEFAULT_PATH:
+        res["checked"] = bool(rvflow)
+    if not rvflow:
+        print("no comparison with the review's numerical flow (give --rvflow and --rvT): unchecked value")
+        res["ok"] = bool(ok)
+        print(json.dumps(res, indent=1))
+        if OPTS.get("json"):
+            json.dump(res, open(OPTS["json"], "w"), indent=1)
+        if OPTS.get("chain"):
+            json.dump(dict(ok=bool(ok), ustar=float(arb(U_STAR).mid()), xPhi=[xs[3], xs[2]], xPhi_sum=xphi, source="b5_path_review.py flow (unchecked)",
+                           box=OPTS.get("box", "1.2e-9")), open(OPTS["chain"], "w"), indent=1)
+        print(f"x_Phi sum = {xphi:.1f} (unchecked against the review's flow; ball_ok {ball_ok})")
+        return 0 if ok else 1
+    rv = json.load(open(os.path.join(HERE, rvflow)))
     true_last = rv["true_bound"][-1]
     ust = float(arb(U_STAR).mid())
     true_x = [true_last[i] / (ust if i in (2, 3) else 1) for i in range(7)]
@@ -1130,8 +1176,8 @@ def cmd_flow():
     print(f"my x_end against the review's true flow, rows P+1 P-1 F+1 F-1 C0 C2 C-2: min ratio {min(xs[i] / true_x[i] for i in range(7)):.2f} (>= 1: {row_ok})")
     ok = ok and row_ok
     # (ii) my nominal transfer matrix against the review's numerical one (b5_path_review_rvT.json, made by `reviewT`), in V units
-    rvt = os.path.join(HERE, "b5_path_review_rvT.json")
-    if os.path.exists(rvt):
+    rvt = os.path.join(HERE, OPTS.get("rvT", "b5_path_review_rvT.json"))
+    if os.path.exists(rvt) and (DEFAULT_PATH or "rvT" in OPTS):
         Trv = json.load(open(rvt))["T"]
         U0, Ue = 1 / float(arb(Z0).mid()), 1 / ust
         sc_ = [float(v.upper()) for v in scl]
@@ -1334,7 +1380,8 @@ def cmd_reviewT():
     """run the review's numerical transport (b5_flow_review.run_flow: BDF on cubic splines of the Jacobian, double precision) and
     write its transfer matrix X(u* <- z0) and the forced solution Vf at the end of the path, in V units (8 min the first time)"""
     import numpy as np
-    sys.argv[1:] = ["--cache=" + OPTS.get("cache", os.path.join(os.path.expanduser("~"), "rv_grid.npz"))]
+    sys.argv[1:] = ["--cache=" + OPTS.get("cache", os.path.join(os.path.expanduser("~"), "rv_grid.npz"))] + \
+        [f"--{k}={OPTS[k]}" for k in ("ustar", "r1") if k in OPTS]          # b5_flow_review.run_flow's own options
     import b5_flow_review as R
     res = R.run_flow()
     tl = np.array([res["taus"][-1]])
