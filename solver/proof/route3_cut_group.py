@@ -15,7 +15,7 @@ WHAT IS CHECKED (python-flint arb unless marked float; each prints its verdict, 
            a coarse grid for n = 3, 4, at nu = 553, 737, 1437
 MUTATIONS (each must exit 1)
   --mutate=slot   the cut tail is claimed to lie below the slot of order m (the false step)  -> `slots` fails
-  --mutate=rest   the factor (1 - y)^2 of the rest's own slots is dropped                     -> `lemmaE` and `direct` fail
+  --mutate=rest   the factor (1 - y)^2 of the rest's own slots is dropped                     -> `lemmaE` fails (`direct` does not see it: its slack is e^-300)
   --mutate=gate   the gate 10^-9.65 is replaced by 1e9                                        -> `closed` fails (the edge case S = all tails)
 
 RUN, from solver/proof (tables: `route3_super.py --crude_cache 351 crude351.pkl`; `route3_lemmaz_rev.py --rebuild 99 2910 crude351.pkl t99.pkl --crude53`, 10 min):
@@ -274,6 +274,17 @@ def check_lemmaE():
         print(f"lemmaE: y in [{a}, {b}]: E - T(y) < 0 on all of {nb} boxes: {r}" + ("" if r else f"; first box that fails: y in {box[0].str(6, radius=False)}..{box[1].str(6, radius=False)}, s in {box[2].str(4, radius=False)}..{box[3].str(4, radius=False)}"), flush=True)
         if not r and MUT == "rest":
             break
+    # information, float: without the rest's factor (1 - y)^2 the exponent turns positive (the statement itself fails) from some y
+    xi = float(arb("1.81") / STATE["P"].k0.sqrt())
+    xlx = lambda z: z * math.log(z) if z > 0 else 0.0
+    first = None
+    for i in range(1, 100):
+        y = i / 100
+        e = max(xlx(xi) + xlx(x) - xlx(xi - x) - 2 * xlx(min(x, y)) - 2 * x + 2 * min(x, y) + 2 * min(x, y) * math.log(y)
+                for x in (xi * y + (xi - xi * y) * j / 400 for j in range(401)))
+        if e > 0 and first is None:
+            first = y
+    print(f"  without the factor (1 - y)^2 the exponent (X = xi, its maximizer then) is positive from y = {first}: the bound (not the group) exceeds the slot there (sketch step 4)")
     print(f"  ({time.time() - t0:.0f} s)")
     return ok
 
