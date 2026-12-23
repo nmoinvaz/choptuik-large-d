@@ -11,7 +11,7 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
     root is under 1e-7: a pole between the two contours would move it by O(1)). If no contour of the family qualifies, or the upper
     band is not clear, the run stops with that message.
 
-    python3 complex_amp_sector.py go R K J FILE [--tmax=1100] [--dxmax=0.15] [--band=0.015] [--seed=FILE [--seedray]] [--rev]
+    python3 complex_amp_sector.py go R K J FILE [--tmax=1100] [--dxmax=0.15] [--band=0.015] [--seed=FILE [--seedray]] [--rev] [--dx0=0.1]
         FILE = the sector's file (complex_amp_rays.py's records, or this script's); the last good record starts the walk, which appends to it;
         --seed=OTHER (FILE must not exist) starts the sector from the last records of OTHER, a neighbouring sector's arc end: a chain;
         with --rev the arc is run backwards, towards this sector's angle, from the last records of the seed (the arc end of the sector
@@ -81,7 +81,7 @@ def check_bands(x, u, r1, cn, d=BAND):
     return "clear", info
 
 
-def choose(x, u, r1, cn, log, d=BAND, ntry=40, wide=(0.03, 0.02)):
+def choose(x, u, r1, cn, log, d=BAND, ntry=24, wide=(0.025,)):
     """map the cells round the contour at the accepted point and take a contour of the family with a clear band and the accepted root:
     the candidates in order of clearance from the cells (ties: nearest to the present contour); the first whose band is clear at the widest
     half-width of `wide` and whose Newton step from the accepted root is under 1e-7, else the first clear at d. A wider band is a margin
@@ -112,7 +112,7 @@ def choose(x, u, r1, cn, log, d=BAND, ntry=40, wide=(0.03, 0.02)):
                 break
             log(f"   candidate {params} clearance {cl:.3f}: refused, the root would move by {step:.1e} (a pole between the contours)")
             break
-        if wide[0] in found or (wide[1] in found and False):
+        if wide[0] in found:
             break
     for dd in wide + (d,):
         if dd in found:
@@ -138,7 +138,7 @@ def detour(xnow, Rr, k, dsign):
     return [("rad", Rr + DELTAS[k]), ("arc", np.exp(1j * ang)), ("rad", Rr)]
 
 
-def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=False, seedray=False):
+def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=False, seedray=False, dx0=0.1):
     SG.ProbC.JE = SG.make_jac_eval()
     if seed and not os.path.exists(fn):
         # chain: the sector starts from the last records of another sector's file (its arc end is this sector's start); the records
@@ -174,7 +174,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
     if not res["ok"]:
         raise SystemExit(f"STOP: the starting record is not a root of its contour: {res['why']}")
     hist[-1] = (x1, res["u"], res["du"])
-    s, dx, halv, nsw = 0.0, 0.1, 0, 0
+    s, dx, halv, nsw = 0.0, dx0, 0, 0
     out = open(fn, "a")
     if "band" not in MUT:                     # the contour at the start record must be clear too
         which, info = check_bands(x1, res["u"], C.r1_of(x1), cn, d)
@@ -317,7 +317,7 @@ if __name__ == "__main__":
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     if pos[0] == "go":
         _, finished = go(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], tmax=float(opt.get("tmax", 1100)), dxmax=float(opt.get("dxmax", 0.15)),
-                         d=float(opt.get("band", BAND)), seed=opt.get("seed"), rev="rev" in opt, seedray="seedray" in opt)
+                         d=float(opt.get("band", BAND)), seed=opt.get("seed"), rev="rev" in opt, seedray="seedray" in opt, dx0=float(opt.get("dx0", 0.1)))
         sys.exit(0 if finished else 1)
 
 
@@ -452,21 +452,22 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1, mirror=0, w
         mp_ = mirror_points(allp, mirror)
         allm = allp + mp_
         resm = [p for p in allm if p["spread"] < resolved * abs(p["S"])]
-        summ.update(mirror_points=len(mp_), sup_S_all_with_mirror=max(abs(p["S"]) for p in allm), sup_S_resolved_with_mirror=max(abs(p["S"]) for p in resm),
-                    arg_sup_S_resolved_with_mirror=float(np.angle(max(resm, key=lambda p: abs(p["S"]))["x"])),
-                    sup_G_all_with_mirror=max(G(p) for p in allm), sup_G_resolved_with_mirror=max(G(p) for p in resm), resolved_with_mirror=len(resm))
+        summ.update(mirror_points=len(mp_), sup_S_all_with_mirror=max(abs(p["S"]) for p in allm), sup_S_resolved_with_mirror=max((abs(p["S"]) for p in resm), default=float("nan")),
+                    arg_sup_S_resolved_with_mirror=float(np.angle(max(resm, key=lambda p: abs(p["S"]))["x"])) if resm else float("nan"),
+                    sup_G_all_with_mirror=max(G(p) for p in allm), sup_G_resolved_with_mirror=max((G(p) for p in resm), default=float("nan")), resolved_with_mirror=len(resm))
         allp = allm
-    ser = lambda p: abs(np.polyval(np.array(sig[:23], complex)[::-1], p["x"]))        # the 22-term series S_1/S_1^(1) at the point (the forecast's)
+    gc = np.array(F.gco(sig[:23], F.KBAR), complex)
+    ser = lambda p: abs(np.polyval(gc[::-1], p["x"]))        # the 22-term series of G = e^{-kbar x} S_1 at the point (the forecast's; S_1's own sum cancels at Re x < 0)
     ratios = {"resolved": [], "unresolved": []}
     for p in allp:
-        ratios["resolved" if p["spread"] < resolved * abs(p["S"]) else "unresolved"].append(abs(p["S"]) / ser(p))
+        ratios["resolved" if p["spread"] < resolved * abs(p["S"]) else "unresolved"].append(G(p) / ser(p))
     for k_, v in ratios.items():
         if v:
             q_ = np.percentile(v, [10, 50, 90])
-            summ[f"ratio_to_series22_{k_}"] = f"n {len(v)}; 10/50/90 percent {q_[0]:.3g} {q_[1]:.3g} {q_[2]:.3g}"
+            summ[f"ratio_G_to_series22_{k_}"] = f"n {len(v)}; 10/50/90 percent {q_[0]:.3g} {q_[1]:.3g} {q_[2]:.3g}"
     print(json.dumps(summ))
     with open(prefix + "_points.csv", "w") as f:
-        f.write("sector,stage,phi,arg_x,abs_x,abs_S1,fit_spread_over_abs_S1,abs_G,abs_series22,rho,contour\n")
+        f.write("sector,stage,phi,arg_x,abs_x,abs_S1,fit_spread_over_abs_S1,abs_G,abs_G_series22,rho,contour\n")
         for p in allp:
             f.write(f"{p['j']},{p['stage']},{p['phi']},{np.angle(p['x'])},{abs(p['x'])},{abs(p['S'])},{p['spread'] / abs(p['S'])},{G(p)},{ser(p)},{p['rho']},{';'.join(map(str, p['contour'])) if p['contour'] else ''}\n")
     with open(prefix + "_junctions.csv", "w") as f:
@@ -493,7 +494,7 @@ if __name__ == "__main__" and pos[0] == "join":
 # ---------------- two contours with different clearance give one root
 def twocont(fn, k, d=BAND, out_csv=None, tag=""):
     """at record k of a sector file: the cell map, the clearance of the record's own contour A, and the contour B of the family with the
-    most clearance among those whose band is clear and that differ from A; the Newton step of B from the record's root (under 1e-7: the
+    most clearance among those whose band is clear and whose clearance differs from A's by at least 0.01; the Newton step of B from the record's root (under 1e-7: the
     same root). Exit 0 when such a B exists and the step passes. A and B are different contours of different clearance."""
     SG.ProbC.JE = SG.make_jac_eval()
     recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
@@ -506,9 +507,8 @@ def twocont(fn, k, d=BAND, out_csv=None, tag=""):
     ca = CE.clearance_cells(CE.pieces(CE.spec_of(*pa), -1), cen, hlf, pl)
     rk = CE.rank_candidates(cm, pa, cmin=99.0)               # none qualifies: sorted by clearance
     lat = SG.Lateral(A, F3, Fm3, r1, -1, fa=0.7)
-    for pb, cb in rk[:12]:
-        if pb == pa or cb < ca + 0.01:
-            continue
+    rk = sorted([r for r in rk if r[0] != pa and abs(r[1] - ca) >= 0.01], key=lambda r: CE.param_dist(r[0], pa))     # nearest to A first: the same class
+    for pb, cb in rk[:14]:
         sp = CE.spec_of(*pb)
         st, W, mm = CE.band_status(lat, sp, d, -1)
         if st != "clear":
@@ -522,7 +522,7 @@ def twocont(fn, k, d=BAND, out_csv=None, tag=""):
             with open(out_csv, "a") as fo:
                 fo.write(f"{tag},{k},{np.angle(x)},{';'.join(map(str, pa))},{ca},{';'.join(map(str, pb))},{cb},{step}\n")
         return step < 1e-7
-    print(f"{tag} record {k} arg {np.angle(x):+.4f}: no contour B of more clearance than A = {pa} ({ca:.3f}) with a clear band")
+    print(f"{tag} record {k} arg {np.angle(x):+.4f}: no contour B of another clearance than A = {pa} ({ca:.3f}) with a clear band and the same root")
     return False
 
 
