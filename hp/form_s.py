@@ -1331,7 +1331,10 @@ def cmd_release_ls(argv):
     start state when it exists. --nk_jvp diff (octo-double differences, the default) or exact (the kernel's jvp_s in
     quad-double, PR #1118), --nk_hexp (h = 2^-hexp), --nk_central, --nk_max (products per solve), --nk_mutate
     none|delta|scale (the jvp's controls), --nk_floor_stop 1 (default; 0: a step rejected at the floor is solved again
-    with the central difference, as before #1098)."""
+    with the central difference, as before #1098).
+    --settle 1: before a harmonic's first outer step the inner system is solved at the start's own value of it. Use it
+    when the start is a guess and not a solved state: the first target step is otherwise the inner system's second-order
+    error times the target's gain (1e13 at D 220, second solution, #1326: 3e-2 from a start 2e-11 off)."""
     from octo_corrector import delta_digits, load_o, save_o
     from pinning import band_coeffs, band_field
     from raw_out import pop_allow, require_raw
@@ -1341,8 +1344,10 @@ def cmd_release_ls(argv):
                              tries="6", jac="auto", tc="", commit="", res="od", jac_by="", held_delta="", kmax="13",
                              ddelta="1e-25", inner_chord="1", cols_in_flight="0", inner="newton", target="jac",
                              nk_hexp="210", nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none", nk_jvp="diff",
-                             nk_floor_stop="1"))
+                             nk_floor_stop="1", settle="0"))
     set_cols_in_flight(o["cols_in_flight"])
+    if o["settle"] == "1" and o["inner"] == "nk":
+        raise SystemExit("--settle 1 needs --inner newton")
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)
     log = os.path.join(outdir, "release_ls.jsonl")
@@ -1405,6 +1410,22 @@ def cmd_release_ls(argv):
         delta_k0 = delta_digits(z8, 40)  # Delta before this harmonic's release (the record's last_release_dDelta)
         prev_dd = None
         prev_F = None  # the target residual the last outer of this harmonic left
+        if o["settle"] == "1":
+            jk, t0 = jac_by.get(k, o["jac"]), time.time()
+            zt, conv, recs = newton_o_s(HeldS(s_in0, M, K, band_field(co, held_in, M, parts=8)), z8, float(o["tol"]),
+                                        int(o["it_in"]) + 4, int(o["halvings"]), None, verbose=False, jac=jk,
+                                        res=o["res"], chord=False)
+            floor = bool(recs and recs[-1].get("floor"))
+            rec = dict(harm=k, settle=True, inner_conv=bool(conv), inner_floor=floor, inner_steps=len(recs),
+                       inner_F=recs[-1].get("F_new") if recs else None, seconds=time.time() - t0)
+            with open(log, "a") as fh:
+                fh.write(json.dumps(rec) + "\n")
+            print(f"    h{k} settled at its start value: inner {'converged' if conv else 'floor' if floor else 'NOT converged'} "
+                  f"in {len(recs)} steps (|F| {rec['inner_F'] if recs else float('nan'):.2e}, {rec['seconds']:.0f} s), "
+                  f"Delta {delta_digits(zt, 40)}", flush=True)
+            if not (conv or floor):
+                raise SystemExit(f"h{k}: the inner solve at the start's own harmonic {k} did not converge")
+            z8 = zt
         for outer in range(int(o["outer"])):
             t0 = time.time()
             jk = jac_by.get(k, o["jac"])
