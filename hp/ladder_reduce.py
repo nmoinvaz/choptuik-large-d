@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Solve a form-S start whose equations hardly feel one direction (#1326): a Lyapunov-Schmidt reduction to one number.
+"""Solve a form-S start whose equations hardly feel a few directions (#1326): a Lyapunov-Schmidt reduction to k numbers.
 
-    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3] [--ks=300] [--threads=4] [--tmax=2] [--dt=0.1] [--steps=40]
-            [--shift=0] [--near=1e-8] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
+    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--k=2] [--kf=3] [--ks=300] [--threads=4] [--dt=0.15] [--steps=40]
+            [--near=1e-6] [--shift=0] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
 
-At large D the Jacobian of form S has one singular value near 1e-15: Newton falls onto a curve of near-solutions and then moves
-along it by steps of noise. First ladder_solve's Newton brings |F| below --near, which puts the start on that curve. Then u and v are that value's left and right directions at the point. F(z) + s u = 0 with
-v.(z - z0) = t is well conditioned, so it gives z(t) and s(t) for each t, and a zero of s is a solution of F = 0. t starts at 0,
-moves by at most --dt in the direction that brings s to 0, and once s has changed sign the zero is found by regula falsi.
-Harmonics 1 to --kf of p1 are free and those above, to 13, are held at the start's values. The scaled unknowns of form S set the
-lengths, so t is close to the change of p1 sqrt(D - 2) at the center.
+At large D the Jacobian of form S has a few singular values between 1e-10 and 1e-16, about one for each free harmonic of p1:
+Newton falls onto a surface of near-solutions and then moves along it by steps of noise. ladder_solve's Newton first brings |F|
+below --near, which puts the start z0 near that surface. V and U then span the k weakest right and left directions there
+(inverse iteration; the gains of k + 1 are printed, and the last must be far below the others). F(z) + U s = 0 with V.(z - z0) = t
+is well conditioned: it gives s(t), k smooth numbers of k, and s = 0 is a solution of F = 0. Newton on s(t), each step of t cut to
+--dt, finds it. Lengths are in form S's scaled unknowns.
 
---shift moves the start by that much along v (a solved state must come back to its own Delta, --ref). --mutate=left takes a wrong
-left direction, orthogonal to u: the bordered system is then singular too, and the run must fail.
-Every point is a line of OUT.npz.jsonl.
+Harmonics 1 to --kf of p1 are free and those above, to 13, are held at the start's values. --shift moves the start by that much
+along every column of V (a solved state must come back to its own Delta, --ref). --mutate=left takes wrong left directions,
+orthogonal to U: the bordered system is then singular too, and the run must fail. Every point is a line of OUT.npz.jsonl.
 """
 import json
 import os
@@ -31,140 +31,150 @@ from ladder_solve import finish, newton, setup  # noqa: E402
 from octo_corrector import load_o  # noqa: E402
 
 
+def move(z, dh, dl):
+    from multidouble import qd_axpy
+    o = np.zeros(len(dh))
+    return [C(np.asarray(q)) for q in qd_axpy(1.0, C(dh), C(dl), o, o, *z)]
+
+
 class Reduced:
-    def __init__(self, c, z, held, mutate="none"):
-        self.c, self.L = c, c.L
+    def __init__(self, c, z, held, k, mutate="none"):
+        self.c, self.L, self.k = c, c.L, k
         self.off = [np.zeros(c.L) for _ in range(4)]
         if held is not None:
             for q in range(4):
                 self.off[q][3 * c.M * c.K:3 * c.M * c.K + c.M] = held[q]
-        z0 = np.zeros(c.L)
-        self.w = scale_s(z0 + 1.0, c.D, c.M, c.K) - scale_s(z0, c.D, c.M, c.K)
+        o = np.zeros(c.L)
+        self.w = scale_s(o + 1.0, c.D, c.M, c.K) - scale_s(o, c.D, c.M, c.K)
         self.z0 = [C(np.array(q)) for q in z]
         J = c.J(z)
         rng = np.random.default_rng(1)
-        self.v, self.gv = self.weak(J, rng.standard_normal(c.L) / self.w, self.w)
-        self.u, self.gu = self.weak((J[0].T, J[1].T), rng.standard_normal(c.L), np.ones(c.L))
+        V, self.gv = self.weak(J, rng.standard_normal((c.L, k + 1)), 1.0 / self.w, np.ones(c.L))
+        U, self.gu = self.weak((J[0].T, J[1].T), rng.standard_normal((c.L, k + 1)), np.ones(c.L), 1.0 / self.w)
+        self.V, self.U = V[:, :k], U[:, :k]
         if mutate == "left":
-            r = rng.standard_normal(c.L)
-            r -= (r @ self.u) * self.u
-            self.u = r / np.linalg.norm(r)
-        if self.v[:c.M] @ np.asarray(z[0])[:c.M] < 0:
-            self.v = -self.v
+            R = rng.standard_normal((c.L, k))
+            self.U = np.linalg.qr(R - self.U @ (self.U.T @ R))[0]
 
-    def weak(self, J, x, w):
-        """two inverse iterations: the direction (length 1 in the weights w) that J hardly feels, and |x| / |J x|"""
+    def weak(self, J, X, out, inn):
+        """two block inverse iterations for A = diag(inn) J diag(out): the weakest right directions of A (orthonormal columns)
+        and their gains"""
         from multidouble import dd_solve
-        g = 0.0
-        for _ in range(2):
-            y = np.asarray(dd_solve(C(J[0]), C(J[1]), C(x), np.zeros(self.L))[0])
-            g = float(np.linalg.norm(w * y) / np.linalg.norm(x))
-            x = y / np.linalg.norm(w * y)
-        return x, g
+        for _ in range(3):
+            X = np.linalg.qr(X)[0]
+            Y = np.column_stack([np.asarray(dd_solve(C(J[0]), C(J[1]), C(X[:, j] / inn), np.zeros(self.L))[0]) / out for j in range(X.shape[1])])
+            X, R = np.linalg.qr(Y)
+            # A^-1 maps left to right directions; the transpose brings them back
+            Z = np.column_stack([np.asarray(dd_solve(C(J[0].T), C(J[1].T), C(X[:, j] / out), np.zeros(self.L))[0]) / inn for j in range(X.shape[1])])
+            keep, X = X, np.linalg.qr(Z)[0]
+        return keep, np.abs(np.diag(R))
 
     def F(self, z, s):
         from multidouble import qd_axpy
         f = qd_axpy(-1.0, *self.off, *[C(np.asarray(q)) for q in self.c.s.residual_s(z, 0)])
-        return qd_axpy(1.0, C(s[0] * self.u), C(s[1] * self.u), np.zeros(self.L), np.zeros(self.L), *[C(np.asarray(q)) for q in f])
+        o = np.zeros(self.L)
+        for j in range(self.k):
+            f = qd_axpy(float(s[j]), C(self.U[:, j]), o, o, o, *[C(np.asarray(q)) for q in f])
+        return f
 
     def along(self, z):
         d = sum(np.asarray(z[q]) - np.asarray(self.z0[q]) for q in range(4))
-        return float((self.w * self.v) @ (self.w * d))
+        return self.V.T @ (self.w * d)
 
-    def at(self, z, s, t, tol=1e-30, it_max=14):
-        """z(t), s(t) and ds/dt by Newton on the bordered system"""
-        from multidouble import dd_solve, qd_axpy
-        L = self.L
+    def border(self, z):
+        L, k = self.L, self.k
+        J = self.c.J(z)
+        Bh, Bl = np.zeros((L + k, L + k)), np.zeros((L + k, L + k))
+        Bh[:L, :L], Bl[:L, :L], Bh[:L, L:], Bh[L:, :L] = J[0], J[1], self.U, (self.w[:, None] * self.V).T
+        return C(Bh), C(Bl)
+
+    def at(self, z, s, t, tol=1e-31, it_max=15, show=False):
+        """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None"""
+        from multidouble import dd_solve
+        L, k = self.L, self.k
         for it in range(it_max):
             f = self.F(z, s)
             nF, g = float(np.abs(np.asarray(f[0])).max()), self.along(z) - t
             if not np.isfinite(nF):
                 return None
-            J = self.c.J(z)
-            Bh, Bl = np.zeros((L + 1, L + 1)), np.zeros((L + 1, L + 1))
-            Bh[:L, :L], Bl[:L, :L], Bh[:L, L], Bh[L, :L] = J[0], J[1], self.u, self.w ** 2 * self.v
-            if nF <= tol and abs(g) <= 1e-13:
-                e = np.zeros(L + 1)
-                e[L] = 1.0
-                return z, s, float(np.asarray(dd_solve(C(Bh), C(Bl), e, np.zeros(L + 1))[0])[L]), it, nF
-            d = dd_solve(C(Bh), C(Bl), C(-np.append(np.asarray(f[0]), g)), C(-np.append(np.asarray(f[1]), 0.0)))
+            B = self.border(z)
+            if nF <= tol and np.abs(g).max() <= 1e-12:
+                S = []
+                for j in range(k):
+                    e = np.zeros(L + k)
+                    e[L + j] = 1.0
+                    S.append(np.asarray(dd_solve(*B, e, np.zeros(L + k))[0])[L:])
+                return z, s, np.array(S).T, it, nF
+            d = dd_solve(*B, C(-np.append(np.asarray(f[0]), g)), C(-np.append(np.asarray(f[1]), 0 * g)))
             dh, dl = np.asarray(d[0]), np.asarray(d[1])
             big = float(np.abs(self.w * dh[:L]).max())
-            if not np.isfinite(big) or big > 5.0:
+            if show:
+                print(f"      it {it}: |F| {nF:.1e}, |g| {np.abs(g).max():.1e}, step {big:.1e}", flush=True)
+            if not np.isfinite(big) or big > 50.0:
                 return None
-            k = min(1.0, 0.3 / big) if big > 0 else 1.0
-            z = [C(np.asarray(q)) for q in qd_axpy(1.0, C(k * dh[:L]), C(k * dl[:L]), np.zeros(L), np.zeros(L), *z)]
-            sh = s[0] + k * dh[L]
-            s = (sh, (s[0] - sh) + k * dh[L] + s[1] + k * dl[L])
+            q = min(1.0, 0.3 / big) if big > 0 else 1.0
+            z, s = move(z, q * dh[:L], q * dl[:L]), s + q * dh[L:]
         return None
 
 
 def main(argv):
-    o = dict(D="", kf="3", ks="300", threads="4", tmax="2", dt="0.1", steps="40", shift="0", ref="", ref_tol="1e-9", near="1e-8", mutate="none")
+    o = dict(D="", k="2", kf="3", ks="300", threads="4", dt="0.15", steps="40", near="1e-6", shift="0", ref="", ref_tol="1e-9", mutate="none",
+             show="0")
     pos = []
     for a in argv:
         if a.startswith("--"):
-            k, v = a[2:].split("=", 1)
-            if k not in o:
-                raise SystemExit(f"unknown option --{k}")
-            o[k] = v
+            key, v = a[2:].split("=", 1)
+            if key not in o:
+                raise SystemExit(f"unknown option --{key}")
+            o[key] = v
         else:
             pos.append(a)
     mp.mp.dps = 60
     z8, meta = load_o(pos[0])
-    D, kf, M = o["D"] or meta["D_str"], int(o["kf"]), int(meta["M"])
+    D, kf, M, k, show = o["D"] or meta["D_str"], int(o["kf"]), int(meta["M"]), int(o["k"]), o["show"] == "1"
     z = [C(np.array(q)) for q in z8[:4]]
-    h = held_field(list(z8), M, tuple(range(kf + 2, 14, 2)))
+    h = held_field(list(z8), M, tuple(range(kf + 2, 14, 2)))[:4] if kf < 13 else None
     t0 = time.time()
     c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
-    z, nF, ok = newton(c, z, h[:4], float(o["near"]), 30, say="near")
+    z, nF, ok = newton(c, z, h, float(o["near"]), 30, say="near")
     if not ok:
         print(f"STOP: no near-solution from this start, |F| {nF:.1e}", flush=True)
         return 1
     c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
-    r = Reduced(c, z, h[:4], o["mutate"])
-    print(f"D {D}: harmonics to {kf} free, start Delta {z[0][-1]:.10f}, A {abs(c.amp(z)[1]):.6f}; weak direction gain {r.gv:.1e} (left {r.gu:.1e}), "
-          f"{time.time() - t0:.0f} s", flush=True)
-    t, s, dt, seen = float(o["shift"]), (0.0, 0.0), float(o["dt"]), []
-    if t:
-        z = [C(z[0] + t * r.v)] + z[1:]
+    r = Reduced(c, z, h, k, o["mutate"])
+    print(f"D {D}: harmonics to {kf} free, start Delta {z[0][-1]:.10f}, A {abs(c.amp(z)[1]):.6f}; gains " + " ".join(f"{g:.1e}" for g in r.gv)
+          + f", {time.time() - t0:.0f} s", flush=True)
+    t, s, last = np.full(k, float(o["shift"])), np.zeros(k), None
+    z = move(z, (r.V @ t) / r.w, np.zeros(c.L))
     log = open(pos[1] + ".jsonl", "a")
     for n in range(int(o["steps"])):
-        got = r.at(z, s, t)
+        got = r.at(z, s, t, show=show)
         if got is None:
-            if not seen or abs(t - seen[-1][0]) < 1e-3:
-                print(f"STOP: no point at t {t:.4f}", flush=True)
+            if last is None or np.abs(t - last[0]).max() < 1e-4:
+                print(f"STOP: no point at t {t}", flush=True)
                 return 1
-            t = 0.5 * (t + seen[-1][0])
-            z, s = seen[-1][2], seen[-1][3]
+            t = 0.5 * (t + last[0])
+            z, s = move(last[1], (r.V @ (t - last[0])) / r.w, np.zeros(c.L)), last[2]
+            print(f"  half the step, {time.time() - t0:.0f} s", flush=True)
             continue
-        z, s, ds, it, nF = got
-        seen.append((t, s[0], z, s, ds))
+        z, s, S, it, nF = got
+        last = (t, z, s)
+        dt = -np.linalg.solve(S / np.abs(S).max(axis=1)[:, None], s / np.abs(S).max(axis=1))
+        big = float(np.abs(dt).max())
         a = c.amp(z)
-        print(f"  t {t:+.10f}: s {s[0]:+.6e}, ds/dt {ds:+.2e}, Delta {z[0][-1]:.13f}, A {abs(a[1]):.8f}, h3/h1 {abs(a[3] / a[1]):.4f}, |F| {nF:.0e} in {it}, "
-              f"{time.time() - t0:.0f} s", flush=True)
-        log.write(json.dumps(dict(D=D, kf=kf, t=t, s=s[0], ds=ds, Delta=float(z[0][-1]), A=abs(a[1]), h={k: abs(q) for k, q in a.items()})) + "\n")
+        print(f"  t {' '.join(f'{x:+.6f}' for x in t)}: s {' '.join(f'{x:+.1e}' for x in s)}, next step {big:.1e}, Delta {z[0][-1]:.13f}, A {abs(a[1]):.7f}, "
+              f"h3/h1 {abs(a[3] / a[1]):.4f}, |F| {nF:.0e} in {it}, {time.time() - t0:.0f} s", flush=True)
+        log.write(json.dumps(dict(D=D, kf=kf, t=list(t), s=list(s), step=big, Delta=float(z[0][-1]), A=abs(a[1]), h={i: abs(q) for i, q in a.items()})) + "\n")
         log.flush()
-        neg, posi = [p for p in seen if p[1] < 0], [p for p in seen if p[1] > 0]
-        if s[0] == 0.0 or (abs(s[0] / ds) < 1e-13 if ds else False):
+        if big < 1e-11:
             break
-        step = -s[0] / ds if ds else 0.0
-        if neg and posi:
-            lo, hi = sorted((min(neg, key=lambda p: min(abs(p[0] - q[0]) for q in posi)), min(posi, key=lambda p: min(abs(p[0] - q[0]) for q in neg))),
-                            key=lambda p: p[0])
-            if not lo[0] < t + step < hi[0]:
-                step = 0.5 * (lo[0] + hi[0]) - t
-        else:
-            step = float(np.clip(step, -dt, dt)) or dt
-        if abs(t + step - float(o["shift"])) > float(o["tmax"]):
-            print(f"STOP: no zero of s within {o['tmax']} of the start", flush=True)
-            return 1
-        t += step
-        z = [C(z[0] + step * r.v)] + z[1:]
+        dt *= min(1.0, float(o["dt"]) / big)
+        t = t + dt
+        z = move(z, (r.V @ dt) / r.w, np.zeros(c.L))
     else:
         print("STOP: the step cap", flush=True)
         return 1
-    D_str = finish(c, z, max(nF, abs(s[0])), meta, pos[1], dict(start=os.path.basename(pos[0]), method="reduce", mutate=o["mutate"]))
+    D_str = finish(c, z, max(nF, float(np.abs(s).max())), meta, pos[1], dict(start=os.path.basename(pos[0]), method="reduce", mutate=o["mutate"]))
     if o["ref"]:
         d = abs(mp.mpf(D_str) - mp.mpf(o["ref"]))
         ok = d <= mp.mpf(o["ref_tol"])
