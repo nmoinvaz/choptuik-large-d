@@ -629,7 +629,7 @@ def cmd_path():
             r["sampled"] = dict(E_vol=SAMPLED[t][0], sum_xPhi=SAMPLED[t][1])
         res.append(r)
     import flint
-    out = dict(M=M, z0=Z0PATH, kappa=KAPPA, rp=RP, L0=L0, xball=fl(XBALL), python_flint=flint.__version__, flint=R.FLINT_VERSION, prec=PREC,
+    out = dict(M=M, z0=Z0PATH, kappa=KAPPA, rp=RP, L0=L0, xball=fl(XBALL), python_flint=flint.__version__, flint=flint.__FLINT_VERSION__, prec=PREC,
                thr=THR, dh=float(OPTS.get("dh", "0.005")), cellw=float(OPTS.get("cellw", "0.02")), delta={k: fl(v) for k, v in DELTA.items()}, mutate=MUT,
                start=dict(Z0=Z0, in_D=bool(sd["sups"]["in_D"]), ncells=sd["sups"]["ncells"], x={k: max(fl(sd["x"][i]) for i, c in enumerate(COMPS) if c[0] == k) for k in "PFCv"},
                           sups={k: fl(v) for k, v in sd["sups"].items() if k in ("R_phi", "R_C", "TF", "G", "vt_lip")}),
@@ -659,7 +659,7 @@ def run_chain(frame, cells, anchors, rows, u, lnn, pad):
     best = None
     for anc in anchors:
         t0, xs0 = arb(anc["s0"]), anc["x"]
-        used = []
+        used, stages = [], []
         ok = True
         if not fl(max(xs0.values()) * eps / t0) <= pad:
             continue
@@ -668,6 +668,7 @@ def run_chain(frame, cells, anchors, rows, u, lnn, pad):
             br = bridge(frame, sups_from(cells, t0), t0, xs0, u, zg, eps)
             fail = next((i for i, b in enumerate(br) if fl(b["need"]) > pad), None)
             if fail is None:
+                stages.append(dict(from_=fl(t0), to=fl(u), need_over_pad=fl(br[-1]["need"]) / pad))
                 break
             zl = zg[fail - 1] if fail > 0 else t0
             cand = [r for r in rows if bool(arb(r["t"]) > t0 * arb("1.0000001")) and bool(arb(r["t"]) <= zl)
@@ -676,6 +677,7 @@ def run_chain(frame, cells, anchors, rows, u, lnn, pad):
                 ok = False
                 break
             r = cand[-1]
+            stages.append(dict(from_=fl(t0), to=r["t"], need_over_pad=fl(next(b for b in br if bool(b["z"] >= arb(r["t"]).lower()))["need"]) / pad))
             used.append(r["t"])
             t0, xs0 = arb(r["t"]), r["x_end"]
             xs0 = {k: A(v) for k, v in xs0.items()}
@@ -683,7 +685,7 @@ def run_chain(frame, cells, anchors, rows, u, lnn, pad):
                 ok = False
                 break
         if ok and (best is None or len(used) < len(best["targets"])):
-            best = dict(anchor=anc["Z"], s0=fl(anc["s0"]), targets=used, need_last=fl(br[-1]["need"]) if fail is None else None)
+            best = dict(anchor=anc["Z"], s0=fl(anc["s0"]), targets=used, stages=stages)
     return best
 
 
