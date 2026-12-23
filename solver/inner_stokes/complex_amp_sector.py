@@ -16,7 +16,8 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
         FILE = the sector's file (complex_amp_rays.py's records, or this script's); the last good record starts the walk, which appends to it;
         --seed=OTHER (FILE must not exist) starts the sector from the last records of OTHER, a neighbouring sector's arc end: a chain;
         with --rev the arc is run backwards, towards this sector's angle, from the last records of the seed (the arc end of the sector
-        above, run backwards too) or, with --seedray, from the end of the ray of the NEXT sector's file
+        above, run backwards too) or, with --seedray, from the end of the ray of the NEXT sector's file.
+        --maxpoints=N limits a pilot to N new accepted points and logs Newton steps. An incomplete sector still exits 1.
     python3 complex_amp_sector.py join R K DIR [--sectors=8,..,15] [--out=DATA_PREFIX]
         junctions of neighbouring sectors (F_+-3 bar 1e-6, S_1 bar 1e-2), the points of the circle reached, sup |S_1| and sup |G| over the
         points whose fit spread is under 10 % of |S_1| (and over all of them), and the Cauchy bound on sigma_k from it (exit 1 on a miss);
@@ -264,7 +265,7 @@ def detour(xnow, Rr, k, dsign):
     return [("rad", Rr + DELTAS[k]), ("arc", np.exp(1j * ang)), ("rad", Rr)]
 
 
-def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=False, seedray=False, dx0=0.1):
+def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=False, seedray=False, dx0=0.1, maxpoints=None):
     SG.ProbC.JE = SG.make_jac_eval()
     if seed and not os.path.exists(fn):
         # chain: the sector starts from the last records of another sector's file (its arc end is this sector's start); the records
@@ -313,6 +314,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
                 raise SystemExit(f"STOP: no contour of the family at the start record: {sw}")
             nsw += 1
     xnow = x1
+    accepted = 0
     done = False
     dsign = -1.0 if rev else 1.0
     legs, ndet, ndet_here = [], 0, 0           # a detour is a queue of legs: ("rad", radius) and ("arc", unit vector of the end angle)
@@ -357,6 +359,9 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
             x = xnow * np.exp((-1j if rev else 1j) * h / Rr)
             if h >= rem - 1e-12:
                 x = x_end
+        if maxpoints is not None and accepted >= maxpoints:
+            log(f"pilot limit reached after {accepted} accepted points")
+            break
         r1 = R1S(x)
         guess = J.predictor(hist, x)
         t1 = time.time()
@@ -371,7 +376,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
                 t1 = time.time()
         why, res = "", None
         try:
-            res = J.tune_point(x, guess, r1, cls=SG.ProbC)
+            res = J.tune_point(x, guess, r1, cls=SG.ProbC, log=log if maxpoints is not None else None)
             why = "" if res["ok"] else res["why"]
         except Exception as e_:                       # noqa: BLE001
             why = repr(e_)[:120]
@@ -440,6 +445,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
         hist = hist[-12:]
         prevS = (prevS + [(x, S, sp < R.RESOLVED * abs(S))])[-2:]
         xnow = x
+        accepted += 1
         gerr = float(np.max(np.abs(u - guess) / np.abs(u)))                    # the predictor's error: it grows like h^4, so the step follows it
         dx = min(dxmax, h * float(np.clip((GOAL / max(gerr, 1e-12)) ** 0.25, 0.4, 1.5))) if "nocontrol" not in MUT else min(dxmax, h * 1.5)
     out.close()
@@ -458,7 +464,8 @@ if __name__ == "__main__":
         if R1SCALE != 1.0:
             print(f"matching radius {R1SCALE} r1_of(x)", flush=True)
         _, finished = go(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], tmax=float(opt.get("tmax", 1100)), dxmax=float(opt.get("dxmax", 0.15)),
-                         d=float(opt.get("band", BAND)), seed=opt.get("seed"), rev="rev" in opt, seedray="seedray" in opt, dx0=float(opt.get("dx0", 0.1)))
+                         d=float(opt.get("band", BAND)), seed=opt.get("seed"), rev="rev" in opt, seedray="seedray" in opt, dx0=float(opt.get("dx0", 0.1)),
+                         maxpoints=int(opt["maxpoints"]) if "maxpoints" in opt else None)
         sys.exit(0 if finished else 1)
 
 
