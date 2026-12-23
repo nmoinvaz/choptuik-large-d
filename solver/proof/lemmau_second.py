@@ -233,16 +233,15 @@ class MyCrude:
         k = nu - 1
         gam[k] = sum(X[k1] * X[k - k1] for k1 in range(1, k, 2)) / 8
         G[k] = tau * gam[k] + cS * tau * sum(G[k1] * gam[k - k1] for k1 in range(2, k - 1, 2))
-        if self.mut == "noGX":
-            G[k] = tau * gam[k] * 0 + 0.0
         Pb[k] = 2 * gam[k] / (k * w)
         Gb[k] = sum(m * Pb[m] * Gb[k - m] for m in range(2, k + 1, 2)) / k
         Q[nu] = Gb[k]
         ks = list(range(2, nu, 2))
-        vs[nu] = sum(X[nu - kk] * (gam[kk] * (2 + (nu - kk) * w / r1) + G[kk] * (C["Ba"] + (nu - kk) * w * C["Bb"]))
+        gx = 0.0 if self.mut == "noGX" else 1.0                  # the control: the terms G_k X_m of Ss, of Lambda and of the head dropped
+        vs[nu] = sum(X[nu - kk] * (gam[kk] * (2 + (nu - kk) * w / r1) + gx * G[kk] * (C["Ba"] + (nu - kk) * w * C["Bb"]))
                      + vs[nu - kk] * (gam[kk] / r1 + G[kk] * C["Bb"]) for kk in ks)
         j0 = max(2 * nu, 10)
-        lam = sum(G[kk] * (cb * (C["Ths"] * X[nu - kk] + C["Thv"] * vs[nu - kk]) + C["Thd"] * X[nu - kk]) for kk in ks)
+        lam = sum(G[kk] * (cb * (gx * C["Ths"] * X[nu - kk] + C["Thv"] * vs[nu - kk]) + gx * C["Thd"] * X[nu - kk]) for kk in ks)
         f = j0 * j0 / (j0 * j0 - 0.25)
         if self.mode == "note":
             psi = psi_poly(nu, j0, w)[0]
@@ -258,9 +257,10 @@ class MyCrude:
         # head, j < j0
         a1 = [self.a(1, j) for j in range(j0 + 1)]
         an = [self.a(nu, j) for j in range(j0 + 1)]
-        rho = [1.0]
+        lrho = [0.0]                                                # log |rho_j|, so that rho_j / rho_l does not underflow (|rho_{2 nu}| ~ 66.7^-nu)
         for j in range(j0):
-            rho.append(rho[-1] * abs(a1[j] / an[j]))
+            lrho.append(lrho[-1] + math.log(abs(a1[j] / an[j])))
+        rho = lrho
         ZB = []
         for j in range(j0):
             rj = a1[j] / an[j]
@@ -272,15 +272,12 @@ class MyCrude:
                     bz += gam[kk] * X[m] / r[0]
                     continue
                 bz += gam[kk] * (cc * ((2 * j - 1 + m * w) * X[m] + vs[m]) / (r[j - 1] * r[j]) + X[m] / r[j])
-                if self.mut != "noGX":
-                    bz += G[kk] * (cc * (X[m] * (o["U"][j] + m * w * o["Vp"][j]) + vs[m] * o["Vp"][j]) + X[m] * o["V"][j])
-                else:
-                    bz += G[kk] * (cc * vs[m] * o["Vp"][j])
+                bz += G[kk] * (cc * (gx * X[m] * (o["U"][j] + m * w * o["Vp"][j]) + vs[m] * o["Vp"][j]) + gx * X[m] * o["V"][j])
             zq = 0.0 if self.mut == "noQ" else abs(rj - 1) * Q[nu]
             ZB.append(zq + abs(rj) * bz)
         Xl = []
         for l in range(j0):
-            tot = Q[nu] + rho[j0] / rho[l] * C2 / (j0 - 1) + sum(rho[j] / rho[l] * ZB[j] for j in range(l, j0))
+            tot = Q[nu] + math.exp(rho[j0] - rho[l]) * C2 / (j0 - 1) + sum(math.exp(rho[j] - rho[l]) * ZB[j] for j in range(l, j0))
             Xl.append(tot)
         X[nu] = max(max(Xl), Q[nu] + C2 / (j0 - 1))
         lo = max(2 * nu + 4, 10) - 1
@@ -692,8 +689,111 @@ def cmd_gates(npz, nmax, K=4.2, xh=0.27017):
 HERE = __import__("os").path.dirname(__import__("os").path.abspath(__file__))
 
 
+QUOTED = dict(t1=4.2607101, r1=3.3602289, cS=0.52728949, Ba=1.0975310, Bb=0.27189523, Ths=15.741172, Thv=0.51984879, Thd=4.3798677)     # 10.10.2 table
+
+
+def cmd_consts():
+    """(b): my own sups against 10.10.2; my MyCrude (note mode: the note's split and polynomial Psi) against route3_h1_crude.csv: equal to 2e-5 (my constants are rounded outward by 1e-7);
+    my sharper mode (Psi exact, S1 with m - 1) must be at or below the CSV."""
+    C = my_consts()
+    res, o = cmd_sups(1500)
+    for k, v in QUOTED.items():
+        mine = {"t1": res["t1"], "r1": res["r1"], "cS": res["cS"][0], "Ba": res["Ba"][0], "Bb": res["Bb"][0], "Ths": res["Th_s"][0], "Thv": res["Th_v"][0], "Thd": res["Th_d"][0]}[k]
+        chk(f"(b) constant {k}: mine {mine:.8f}, 10.10.2 {v}", abs(mine - v) <= 2e-7 * max(1, v) or (k in ("cS", "Ba", "Bb", "Ths", "Thv", "Thd") and mine <= v))
+    for k in ("cS", "Ba", "Bb", "Th_s", "Th_v", "Th_d"):
+        chk(f"(b) {k}: sup over the range at {res[k][1]}, the small end (decays after)", res[k][1] <= 10)
+    rows, _, M = cmd_crude(151, HERE + "/data/route3_h1_crude.csv", "note", MUT)
+    worst = max(max(abs(r["r_X"] - 1), abs(r["r_eps"] - 1), abs(r["r_Q"] - 1), abs(r["r_C2"] - 1)) for r in rows)
+    chk(f"(b) CSV (X, eps, Q, C2) equals my note-mode value for every odd nu <= 151: worst |ratio - 1| = {worst:.2e} (bar 2e-5)", worst <= 2e-5)
+    for nu, q in ((5, 83.4), (21, 372.7), (99, 1775)):
+        p = psi_poly(nu, max(2 * nu, 10), M.w)
+        chk(f"(b) Psi_{nu} = {p[0]:.2f} (note {q}); j^3 coefficient {p[1]:.1e}; true sup j^2|psi| = {p[2]:.2f}", abs(p[0] - q) / q < 2e-3 and p[1] < 1e-9 and p[2] <= p[0])
+    rows2, _, _ = cmd_crude(151, HERE + "/data/route3_h1_crude.csv", "mine", MUT)
+    lo = min(min(r["r_X"], r["r_eps"], r["r_C2"]) for r in rows2)
+    chk(f"(b) CSV >= my sharper bound (CSV / mine >= 1 - 2e-5): min {lo:.6f}; largest CSV / mine for X {max(r['r_X'] for r in rows2):.3f} (nu {max(rows2, key=lambda r: r['r_X'])['nu']})", lo >= 1 - 2e-5)
+    return 0
+
+
+def gate_consts(c, nu0=151):
+    """each constant against the quantity it bounds, at sample nu or k beyond the range of the exact sums (Nd) and, for the kernels and psi, at every j < 2 nu for nu = 151, 251, 301"""
+    import numpy as np
+    w = float(omega().mid())
+    Ns = (1201, 1601, 2401, 6001, 12001)
+    for name, kind, par in (("P_ee", ("e", "e", 2), 0), ("P_g", ("o", "o", 2), 0), ("T1", ("e", "o", 2), 1), ("T2", ("e", "o", 1), 1), ("T2e", ("e", "e", 1), 0)):
+        top = max(Ns[0] + par, Ns[0]) if True else 0
+        vals = []
+        for n in Ns:
+            n = n + ((n % 2) != par)
+            inv = {s_: [None] + [1 / arb(k) ** s_ for k in range(1, n + 1)] for s_ in (1, 2)}
+            vals.append(pair_exact(kind, n, inv).upper())
+        chk(f"(c) pair sum {name} = {float(c[name].mid()):.5f} >= exact at n = {', '.join(str(n) for n in Ns)} (max exact {float(max(vals).mid()):.5f})", all(c[name] >= v for v in vals))
+    th = 0.0
+    for nu in (151, 153, 301, 1001, 5001):
+        a1 = lambda j: abs(((j + (1 + 1j * w) / 2) * (j + (2 + 1j * w) / 2)) / (j + 1))
+        an = lambda j: abs(((j + (1 + 1j * nu * w) / 2) * (j + (2 + 1j * nu * w) / 2)) / (j + 1))
+        th = max(th, max(a1(j) / an(j) for j in range(0, 2 * nu)))
+    chk(f"(c) theta = {float(c['theta'].mid()):.6f} >= actual max_(j < 2nu) |a1/a^nu| = {th:.6f} (nu 151..5001)", c["theta"] >= th)
+    # kernels, actual, at nu = 151, 251
+    kk = [0.0] * 4
+    for nu in (151, 251):
+        o, lt, r = sups(2 * nu + 6)
+        for j in range(1, 2 * nu):
+            cc = abs((2 * j + 2 + 1j * nu * w) / (4 * (j + 1)))
+            an = abs(((j + (1 + 1j * nu * w) / 2) * (j + (2 + 1j * nu * w) / 2)) / (j + 1))
+            rj = r[j] / an
+            g = [rj * (cc * (2 * j - 1 + nu * w) / (r[j - 1] * r[j]) + 1 / r[j]), rj * cc / (r[j - 1] * r[j]) * nu,
+                 rj * (cc * (o["U"][j] + nu * w * o["Vp"][j]) + o["V"][j]), rj * cc * o["Vp"][j] * nu]
+            kk = [max(a, b) for a, b in zip(kk, g)]
+    for i in range(4):
+        chk(f"(c) kappa{i + 1} = {float(c['kappa'][i].mid()):.5f} >= actual {kk[i]:.5f}", float(c["kappa"][i].mid()) >= kk[i])
+    return kk
+
+
+def cmd_closing(K=4.2, mut=""):
+    """(c) and (d): the constants of 10.18.1 items 1 to 5 for every nu >= 151 (closed forms, monotone in nu or j, proved in the review), gated against the quantities they bound;
+    the fixed point at K and the smallest K at which the closure holds, for the note's constants and for mine."""
+    for which in ("note", "mine"):
+        c = closing_consts(which)
+        if mut == "theta1":
+            c["theta"] = arb(1) - arb("1e-30")
+        if mut == "pair_half":
+            c["P_ee"], c["T1"] = c["P_ee"] / 2, c["T1"] / 2
+        if mut == "kappa_half":
+            c["kappa"] = tuple(v / 2 for v in c["kappa"])
+        print(f"--- {which}: constants {{" + ", ".join(f"{k}: {v.str(6, radius=False) if hasattr(v, 'str') else [x.str(5, radius=False) for x in v]}" for k, v in c.items()) + "}")
+        gate_consts(c)
+        if which == "mine":
+            A = psi1_mine(omega(), 151)
+            wv = float(omega().mid())
+            worst = max(psi_mine(nu, 2 * nu, wv) / nu for nu in (151, 301, 1001, 5001))
+            chk(f"(c) psi1 (mine) = {float(A.mid()):.4f} >= sup j^2|psi~|/nu = {worst:.4f}", c["psi1"] >= worst)
+        else:
+            p = psi1_note(151)
+            chk(f"(c) 18.10 >= psi1 of the polynomial fit {p[0]:.4f} (|n3| coefficients {p[1]:.1e}, |nu^2 coefficient of n_2| {p[2]:.1e})", float(c["psi1"].mid()) >= p[0] and p[1] < 1e-9 and p[2] < 1e-9)
+        ok, y, _ = closes(K, which, mut="noGX" if mut == "noGX" else ("theta1" if mut == "theta1" else ""))
+        chk(f"(d) {which}: H(K = {K}) closes; fixed point (x_h, v_h, e_h) = ({y[0].str(5, radius=False)}, {y[1].str(5, radius=False)}, {y[2].str(5, radius=False)})", ok)
+        lo, hi = 2.0, 6.0
+        for _ in range(22):
+            mid = (lo + hi) / 2
+            lo, hi = (lo, mid) if closes(mid, which)[0] else (mid, hi)
+        print(f"     {which}: smallest K that closes = {hi:.4f}")
+    return 0
+
+
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--mutate")]
     if a and a[0] == "--exact":
         sys.exit(cmd_exact(int(a[1]), int(a[2]), int(a[3]), a[4]))
-    print(__doc__)
+    if a and a[0] == "--gates":
+        cmd_gates(a[1], int(a[2]), float(a[3]) if len(a) > 3 else 4.2)
+    elif a and a[0] == "--consts":
+        cmd_consts()
+    elif a and a[0] == "--closing":
+        cmd_closing(float(a[1]) if len(a) > 1 else 4.2, MUT)
+    elif a and a[0] == "--psi_identity":
+        cmd_psi_identity()
+    else:
+        print(__doc__)
+        sys.exit(2)
+    print("FAILED: " + "; ".join(BAD) if BAD else "all checks passed")
+    sys.exit(1 if BAD else 0)
