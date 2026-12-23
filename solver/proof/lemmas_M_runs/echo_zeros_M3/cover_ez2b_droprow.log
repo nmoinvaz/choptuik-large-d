@@ -1,0 +1,35 @@
+M = 3 at rp = 0.07: g0 = 525, first row |u| = 528, start radius r0 = 0.07
+C1 centre: ray.json's centre is the centre in force (5.0036163536098381687121069998164380035033017401489,1.4036514920604870086299680997939091331910944741405,0.40253518874339583111691251553679689242141333459944,0.0076716750762536023321582734207320057611269185843076)
+G0: g0 = 525 is at least 1 / (R+ sin 0.4), R+ = 0.07^2, and lemma S holds at rp = 0.07 over the centre +- 1e-6, which contains the cover's box
+Lohner order: 12, 29 of 29 runs record it
+row  0 |u| =  528.00: 49 discs (r = 24, n = 70), 2976 Lohner steps, max Lam 0.182, max box radius 1.7e-11, max sup|y - y(c)| 0.121, 1386 s
+row  1 |u| =  501.36: 46 discs (r = 24, n = 70), 2939 Lohner steps, max Lam 0.183, max box radius 1.9e-11, max sup|y - y(c)| 0.135, 1440 s
+row  2 |u| =  474.72: 44 discs (r = 24, n = 70), 2839 Lohner steps, max Lam 0.184, max box radius 2.0e-11, max sup|y - y(c)| 0.151, 1541 s
+row  3 |u| =  448.08: 42 discs (r = 24, n = 70), 2760 Lohner steps, max Lam 0.186, max box radius 2.1e-11, max sup|y - y(c)| 0.171, 1283 s
+row  4 |u| =  421.44: 39 discs (r = 24, n = 70), 2619 Lohner steps, max Lam 0.187, max box radius 2.3e-11, max sup|y - y(c)| 0.195, 1119 s
+row  5 |u| =  394.80: 37 discs (r = 24, n = 70), 2567 Lohner steps, max Lam 0.189, max box radius 2.5e-11, max sup|y - y(c)| 0.225, 1201 s
+row  6 |u| =  368.16: 35 discs (r = 24, n = 70), 2524 Lohner steps, max Lam 0.190, max box radius 2.8e-11, max sup|y - y(c)| 0.261, 1184 s
+row  7 |u| =  341.52: 32 discs (r = 24, n = 70), 2408 Lohner steps, max Lam 0.192, max box radius 3.1e-11, max sup|y - y(c)| 0.307, 1175 s
+row  8 |u| =  314.88: 30 discs (r = 24, n = 70), 2325 Lohner steps, max Lam 0.195, max box radius 3.6e-11, max sup|y - y(c)| 0.367, 3000 s
+row  9 |u| =  288.24: 27 discs (r = 24, n = 70), 2254 Lohner steps, max Lam 0.198, max box radius 4.2e-11, max sup|y - y(c)| 0.446, 1260 s
+row 10 |u| =  261.60: 25 discs (r = 24, n = 70), 2172 Lohner steps, max Lam 0.202, max box radius 5.0e-11, max sup|y - y(c)| 0.553, 1358 s
+row 11 |u| =  234.96: 23 discs (r = 24, n = 70), 2079 Lohner steps, max Lam 0.207, max box radius 6.3e-11, max sup|y - y(c)| 0.705, 975 s
+row 12 |u| =  208.32: 20 discs (r = 24, n = 70), 2028 Lohner steps, max Lam 0.214, max box radius 8.0e-11, max sup|y - y(c)| 0.928, 1066 s
+row 13 |u| =  181.68: 18 discs (r = 24, n = 70), 1954 Lohner steps, max Lam 0.223, max box radius 1.1e-10, max sup|y - y(c)| 1.28, 1013 s
+row 14 |u| =  155.04: 16 discs (r = 24, n = 70), 1922 Lohner steps, max Lam 0.236, max box radius 1.7e-10, max sup|y - y(c)| 2.51, 1017 s
+row 15 |u| =  128.40: 13 discs (r = 24, n = 70), 1898 Lohner steps, max Lam 0.258, max box radius 2.9e-10, max sup|y - y(c)| 53.5, 687 s
+row 16 |u| =  107.88: 21 discs (r = 12, n = 60), 1915 Lohner steps, max Lam 0.152, max box radius 5.0e-10, max sup|y - y(c)| 2, 890 s
+row 17 |u| =   94.56: 19 discs (r = 12, n = 60), 1941 Lohner steps, max Lam 0.163, max box radius 8.1e-10, max sup|y - y(c)| 2.81, 752 s
+row 18 |u| =   82.26: 19 discs (r = 10, n = 60), 2031 Lohner steps, max Lam 0.145, max box radius 1.5e-09, max sup|y - y(c)| 3.81, 789 s
+row 19 |u| =   71.16: 17 discs (r = 10, n = 60), 2022 Lohner steps, max Lam 0.160, max box radius 2.7e-09, max sup|y - y(c)| 7.05, 874 s
+row 20 |u| =   60.06: 15 discs (r = 10, n = 60), 1955 Lohner steps, max Lam 0.211, max box radius 9.6e-09, max sup|y - y(c)| 22.7, 849 s
+row 21 |u| =   51.00: 20 discs (r = 6, n = 50), 1823 Lohner steps, max Lam 0.157, max box radius 3.5e-08, max sup|y - y(c)| 16.4, 564 s
+row 22 |u| =   45.36: 18 discs (r = 6, n = 50), 1842 Lohner steps, max Lam 0.202, max box radius 9.2e-08, max sup|y - y(c)| 31.2, 564 s
+row 23 |u| =   39.72: 23 discs (r = 4, n = 50), 1890 Lohner steps, max Lam 0.136, max box radius 4.3e-07, max sup|y - y(c)| 23.7, 577 s
+row 24 |u| =   35.28: 21 discs (r = 4, n = 50), 1878 Lohner steps, max Lam 0.164, max box radius 1.5e-06, max sup|y - y(c)| 24.8, 575 s
+row 25 |u| =   30.84: 18 discs (r = 4, n = 50), 1916 Lohner steps, max Lam 0.295, max box radius 8.4e-06, max sup|y - y(c)| 181, 709 s
+row 26 |u| =   27.42: 31 discs (r = 2, n = 50), 1887 Lohner steps, max Lam 0.102, max box radius 9.0e-04, max sup|y - y(c)| 59.8, 1293 s
+row 27 |u| =   25.20: 29 discs (r = 2, n = 50), 2008 Lohner steps, max Lam 0.196, max box radius 1.2e-02, max sup|y - y(c)| 198, 1254 s
+ray: 2817 steps, 1119 s; tiles glued: 698 (meeting sets: 2234 polar rectangles, 1805 links)
+C8: the bands of rows 1-27 without row 0 run from b_1 = 515.76 to a_27 = 24.00, overlapping; A1 = {25 <= |u| <= 525}, u1 = max(u_out 260, g0 525): NOT covered
+LEMMA 6b_1 CHECK: FAIL (3 failures: ['rows do not cover 25 <= |u| <= 525: the outermost band ends at b_1 = 515.76, not past 525', 'tile (1, 0): agreement point not in the meeting set', 'tile (1, 0): meeting set not connected'])

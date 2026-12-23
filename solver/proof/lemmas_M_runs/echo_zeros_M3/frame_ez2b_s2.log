@@ -1,0 +1,8 @@
+Krawczyk M = 3: K(X) in int X: True; relative margins +0.904, +0.962, +1.000, +1.000
+   start values: fixed_point_M.start_data_M (rigorous given that lemma; fixed_point_M.py, sha256 24f385393086c3a8), arg 5pi/16, diag splitting
+   g(p^) radius 1.2e-20; max radius of Y Dgt(X) 4.3e-02
+   box of the run: h = 1e-23, w = ['1e-23']; tested on: half-widths 1e-23, 1e-23, 1e-23, 1e-23
+   A        in [5.00361635360983, 5.00361635360984]  (radius 9.57e-25)
+   w/w_inf  in [1.40365149206048, 1.40365149206049]  (radius 3.81e-25)
+   B3       in [0.402535188743395, 0.402535188743396]  (radius 3.46e-25)
+   C3       in [0.00767167507625360, 0.00767167507625361]  (radius 1.74e-27)

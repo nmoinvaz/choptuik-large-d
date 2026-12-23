@@ -98,7 +98,7 @@ def row(tag, name, table, boxf, pointf, rp, r0, mutate=None):
     if fails:
         sys.exit(f"{tag}: refused, failed: {', '.join(fails)}")
     return [name, tag, table[0], table[1], p[0][:25], p[1][:25], f"{float(p[0]) - table[0]:.2e}",
-            f"{float(p[1]) - table[1]:.2e}", p[2][:25], p[3][:25], box["h"], box["w"], r0, *[f"{v:+.3f}" for v in mg],
+            f"{float(p[1]) - table[1]:.2e}", p[2][:25], p[3][:25], box["h"], box["w"][0] if isinstance(box["w"], list) else box["w"], r0, *[f"{v:+.3f}" for v in mg],
             ydg, grad, h0m.group(1), h0m.group(2), h0m.group(3), rp, lipS, sum(r["discs"] for r in cov["rows"]), slack,
             f"{rho:.5f}", lam, sum(f[0] for f in fm), f"{min(f[1] for f in fm):+.3f}", bsha, psha]
 
