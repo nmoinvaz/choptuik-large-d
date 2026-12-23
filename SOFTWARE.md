@@ -365,7 +365,7 @@ The tree above names the main files. The table below lists every folder that hol
 
 | folder | files | what it holds |
 |---|---|---|
-| `hp/` | 407 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/` | 409 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
 | `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
 | `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
 | `hp/data/multidouble/` | 1 | The driver's old numpy double-double helpers against multidouble's package: bitwise equal on random inputs (with signs, wide exponents, zeros and the edge of … |
