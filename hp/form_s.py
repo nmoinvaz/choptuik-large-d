@@ -1859,6 +1859,93 @@ def cmd_relayout(argv):
     return 0
 
 
+def cmd_regrid(argv):
+    """Form-S states on a grid with one more node before the first, and with more points in tau.
+
+    The centre series converges only below a radius that shrinks with D (second solution, #1326: about 0.35 at D 28 and 0.31 at
+    D 24, against a first node at 0.3), and past it no kc helps. The new node x gets the centre series' own sum there: the centre
+    block of the octo-double residual on the nodes [x, ...] with zeros at x. The value is checked by the state's full residual on
+    the new grid, which must stay at or below --bar (exit 1 otherwise).
+    --M: every field then interpolated in tau to M points (eight parts, at 90 digits; the new harmonics are 0). The result
+    is a seed: its residual is that of the old M's truncation and is printed, not judged.
+
+        form_s.py regrid 'STATES' OUTDIR --x 0.2 [--kc 330 --M 48 --bar 1e-20 --threads 2] [--mutate sign]
+    Each state goes to OUTDIR/<name>_x<x>[_M<M>].npz. --mutate=sign gives the node the sum's negative and must fail."""
+    import glob
+    from octo_corrector import load_o, o8, save_o
+    from raw_out import pop_allow, require_raw
+    argv = list(argv)
+    allow = pop_allow(argv)
+    pos, o = opts(argv, dict(x="0.2", kc="", M="", bar="1e-20", threads="2", plan_tol="1e-40", hmax="0.05", mutate="none"))
+    outdir, x, bad = pos[1], float(o["x"]), 0
+    os.makedirs(outdir, exist_ok=True)
+    require_raw(os.path.join(outdir, "regrid.jsonl"), allow=allow)
+    for path in sorted(p for g in pos[0].split(",") for p in glob.glob(g)):
+        z8, meta = load_o(path)
+        M, old = int(meta["M"]), list(meta["nodes"])
+        if not 0 < x < old[0]:
+            raise SystemExit(f"--x {x} is not below the first node {old[0]} of {path}")
+        with mp.workdps(60):
+            D = mp.mpf(meta["D_str"])
+        nodes, K, kc, ks = [x] + old, len(old) + 1, int(o["kc"] or meta["kc"]), int(meta["ks"])
+        mob, kf = float(meta.get("hmob", 0.0) or 0.0), meta.get("kfreeze", 13)
+        kw = dict(kt=int(meta.get("kt", 36)), kc=kc, ks=ks, threads=int(o["threads"]))
+
+        def put(v):
+            return o8([np.ascontiguousarray(np.concatenate([np.asarray(q)[:2 * M], e, np.asarray(q)[2 * M:]]))
+                       for q, e in zip(z8, v)])
+        segs = [[x, old[0]]] + [list(map(float, g)) for g in meta["segs"]]
+        F = make_solver_s(D, M, nodes, segs=segs, mob=mob, kfreeze=kf, **kw).residual_s(put([np.zeros(3 * M)] * 8))
+        sgn = -1.0 if o["mutate"] == "sign" else 1.0
+        zn = put([sgn * np.asarray(F[q])[:3 * M] for q in range(8)])
+        zA = s_to_a(np.asarray(zn[0]) + np.asarray(zn[1]), float(D), M, K, nodes)
+        plan = make_solver(D, M, nodes=nodes, kfreeze=kf, **kw).plan(np.ascontiguousarray(zA), np.zeros(len(zA)),
+                                                                     float(o["plan_tol"]), float(o["hmax"]))
+        segs[0] = list(map(float, plan[0]))
+        b = blocks_s(make_solver_s(D, M, nodes, segs=segs, mob=mob, kfreeze=kf, **kw).residual_s(zn), M, K)
+        ok = max(b) <= float(o["bar"])
+        bad += not ok
+        mn = dict(meta, nodes=nodes, segs=segs, kc=kc, F=max(b), source="form_s.py regrid", regrid_from=os.path.basename(path))
+        tag, line = f"_x{x:g}", f"{os.path.basename(path)}: node {x:g}, kc {kc}: max |F| per block " + " ".join(f"{v:.1e}" for v in b)
+        print(line + (": PASS" if ok else f": FAIL (bar {o['bar']})"), flush=True)
+        if o["M"] and int(o["M"]) != M:
+            M1 = int(o["M"])
+            zn, mn = resample_s(zn, M, M1, K), dict(mn, M=M1, solved=False)
+            zA = s_to_a(np.asarray(zn[0]) + np.asarray(zn[1]), float(D), M1, K, nodes)
+            segs = make_solver(D, M1, nodes=nodes, kfreeze=kf, **kw).plan(np.ascontiguousarray(zA), np.zeros(len(zA)),
+                                                                          float(o["plan_tol"]), float(o["hmax"]))
+            mn["segs"] = [list(map(float, g)) for g in segs]
+            b = blocks_s(make_solver_s(D, M1, nodes, segs=mn["segs"], mob=mob, kfreeze=kf, **kw).residual_s(zn), M1, K)
+            mn["F"], tag = max(b), tag + f"_M{M1}"
+            print(f"  M {M} -> {M1}: max |F| per block " + " ".join(f"{v:.1e}" for v in b), flush=True)
+        save_o(os.path.join(outdir, os.path.basename(path)[:-4] + tag + ".npz"), zn, mn)
+    return 1 if bad else 0
+
+
+def resample_s(z8, M, M1, K):
+    """form S's vector on M1 points of the half period: each field's trigonometric interpolant, in eight parts"""
+    out = [[] for _ in range(8)]
+    with mp.workdps(150):
+        cs = [mp.cospi(mp.mpf(j) / (M * M1)) for j in range(2 * M * M1)]
+        for nm, sl in groups_s(M, K).items():
+            f = [mp.fsum(mp.mpf(float(np.asarray(q)[i])) for q in z8) for i in range(sl.start, sl.stop)]
+            odd = nm in ("p1", "mh") or nm[-1] in "pm"
+            hs = range(1, M, 2) if odd else range(0, M + 1, 2)
+            for i in range(M1):
+                v = mp.mpf(0)
+                for j in range(M):
+                    # sum over the harmonics of cos(h (theta_i - theta_j)), theta = pi i / M1 and pi j / M
+                    r = i * M - j * M1
+                    v += f[j] * mp.fsum(cs[(h * r) % (2 * M * M1)] * (1 if h in (0, M) else 2) for h in hs)
+                v /= M
+                for q in range(8):
+                    out[q].append(float(v))
+                    v -= mp.mpf(out[q][-1])
+    for q in range(8):
+        out[q].append(float(np.asarray(z8[q])[-1]))
+    return [np.ascontiguousarray(np.array(v)) for v in out]
+
+
 def cmd_mobcheck(argv):
     """The Moebius horizon against the u one at a held state solved with u (#1088's written checks for the port): the
     held system's max |F| per block at the state with the horizon in u (the state's ks) and in the Moebius variable
@@ -1945,7 +2032,7 @@ def main():
     cmd = sys.argv[1]
     return dict(check=cmd_check, cond=cmd_cond, jump=cmd_jump, planted=cmd_planted, release=cmd_release,
                 release_ls=cmd_release_ls, release_joint=cmd_release_joint, mobcheck=cmd_mobcheck,
-                relayout=cmd_relayout)[cmd](sys.argv[2:])
+                relayout=cmd_relayout, regrid=cmd_regrid)[cmd](sys.argv[2:])
 
 
 if __name__ == "__main__":
