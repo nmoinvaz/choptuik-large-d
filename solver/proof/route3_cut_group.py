@@ -8,6 +8,7 @@ WHAT IS CHECKED (python-flint arb unless marked float; each prints its verdict, 
   gate     the level gate U_m t_L0 <= 10^-9.65 T_m(L0) for every odd m in [101, MG], from the tables (enclosures)            [input G of the lemma; Crude below 353, Lemma U above]
   facts    r_k <= k + 1 for k >= 8 (positive coefficients, arb), kappa0 > c^2, the constants xi, theta
   slots    the cut tail against the slot of order nu (true, the bound used) and of order m (the false step of 10.19.1: first l reported); Lemma 1 (eps bound), float
+  stirling Lemma 3 on 2e5 random integer sets (float): ln summand <= q E + ln(q/Lambda) + 0.001
   lemmaE   the exponent inequality E <= T(y) of step 4, by branch and bound over (y, x) in arb, the maximum over X taken in closed form (concave in X)
   closed   the scalar inequality (F) of the proof in arb: every (k, m_S) at nu = 203 ... 1437 and a lattice up to 10^6 and 10^300
   direct   the group convolution itself (float64 logs, the review's convention) against the proof's per-subset bound and against the statement: every composition for n = 2,
@@ -277,6 +278,39 @@ def check_lemmaE():
     return ok
 
 
+def check_stirling(trials=200000, seed=5):
+    """Lemma 3 on random integers (float): ln of the summand of (L2) <= q E + ln(q/Lambda) + 0.001, and E <= T(y)"""
+    import random
+    random.seed(seed)
+    P = STATE["P"]
+    kap = float(P.k0.mid())
+    sq = math.sqrt(kap)
+    xi = C / sq
+    xlx = lambda z: z * math.log(z) if z > 0 else 0.0
+    w1, w2 = -1e9, -1e9
+    for _ in range(trials):
+        nu = random.choice([203, 553, 1437, 5001, 100001])
+        m = random.randrange(101, nu - 100)
+        y = m / nu
+        q = sq * nu
+        Lam = int(ceil(C * m))
+        Lmax = int(ceil(C * nu)) - 1
+        if Lam > Lmax:
+            continue
+        L = random.randint(Lam, Lmax)
+        l = random.randint(Lam, L)
+        ex = (2 * Lam * log(y) + lgamma(L + 1) - lgamma(l + 1) - lgamma(L - l + 1) + 2 * (lgamma(l + 1) - lgamma(Lam + 1))
+              + (Lam - l) * log(kap * nu ** 2) + (L - l) * 2 * log(1 - y))
+        x, X, lam = l / q, L / q, Lam / q
+        En = xlx(X) + xlx(x) - xlx(X - x) - 2 * xlx(lam) - 2 * x + 2 * lam + 2 * lam * log(y) + 2 * (X - x) * log(1 - y)
+        Tv = -xi * y * (log(1 / y) + (1 - y) / 2)
+        w1 = max(w1, ex - (q * En + log(q / Lam) + 0.001))
+        w2 = max(w2, En - Tv)
+    ok = w1 < 0 and w2 < 0
+    print(f"stirling: {trials} random (nu, m, Lambda, l, L): max [ln summand - (q E + ln(q/Lambda) + 0.001)] = {w1:.4g}; max (E - T(y)) = {w2:.4g}: {'ok' if ok else 'FAILS'}")
+    return ok
+
+
 # ----------------------------------------------------------------------------------------------------------------- the scalar inequality (F)
 def F_margin(nu, k, mS):
     """ln of [saving - cost] of the proof for a cut set of k tails of total order mS, nu an int, mS an int, in arb (the caller sets the precision)"""
@@ -340,6 +374,15 @@ def check_closed():
         good = bool(mn > 0)
         ok &= good
         print(f"closed: nu = {nu if nu < 10 ** 7 else '10^%d + 1' % round(math.log10(nu))}: lattice of {len(ks)} k's: min margin {float(mn.mid()):.3f} at (k, T = nu - mS) = ({arg[0]}, {nu - arg[1]}): {'ok' if good else 'FAILS'}", flush=True)
+    # the margin at S = both tails is the gate alone: with the true sum of squares (s2 = y1^2 + y2^2 in place of y_S^2) it is larger
+    for nu in (553, 1437, 10 ** 6 + 1, 10 ** 30 + 1):
+        setprec(600)
+        m1, m2 = 101, nu - 102
+        yS = arb(m1 + m2) / nu
+        s2 = (arb(m1) / nu) ** 2 + (arb(m2) / nu) ** 2
+        gain = arb("1.81") * (m1 + m2) * (yS * yS / s2).log()
+        v = F_margin(nu, 2, m1 + m2)
+        print(f"closed: nu = {nu if nu < 10 ** 7 else '10^30 + 1'}, S = both tails (101, nu - 102): margin {float(v.mid()):.2f}, with the true sum of squares {float((v + gain).mid()):.1f}")
     print(f"  ({time.time() - t0:.0f} s)")
     return ok
 
@@ -503,7 +546,7 @@ def main(argv):
     ok = True
     if mode == "--all":
         load(args[1], args[2])
-        for name, f in (("facts", check_facts), ("gate", check_gate), ("slots", check_slots), ("lemmaE", check_lemmaE), ("closed", check_closed),
+        for name, f in (("facts", check_facts), ("gate", check_gate), ("slots", check_slots), ("stirling", check_stirling), ("lemmaE", check_lemmaE), ("closed", check_closed),
                         ("direct", lambda: check_direct(args[1], args[2], procs=procs))):
             r = f()
             ok &= bool(r)
