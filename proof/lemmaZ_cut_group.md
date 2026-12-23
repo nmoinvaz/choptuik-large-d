@@ -37,18 +37,18 @@ summand is at most (L!/R!)(κ₀ν²)^{Λ−l}Π[ε⁰_j/L0_j!]·Π(l_j!/L0_j!),
 10^{−9.65k}Σ_{l=Λ}^{L}Φ_k(l)·y_S^{2Λ}·binom(L,l)(l!/Λ!)²(κ₀ν²)^{Λ−l}(1−y_S)^{2(L−l)}, Φ_k(l) = Π_{i<k}(l+i)/(Λ+i). For k
 = 1 this is the single cut tail against the rest's slots, (1−y)² being the rest's own slots, which must stay.
 
-**4. Stirling and the exponent.** Put q = √κ₀ν (L < cν < q), x = l/q, X = L/q, λ = Λ/q ≥ ξy. Robbins' bounds for L!, l!
-(above) and (L−l)!, Λ! (below) give ln(summand) ≤ q·E + ln(q/Λ) + 0.001, the terms in q ln q cancel, and E = X ln X + x
-ln x − (X−x)ln(X−x) − 2λ ln λ − 2x + 2λ + 2λ ln y + 2(X−x)ln(1−y). E has its maximum over λ ≤ x at λ = min(x, y).
-**Lemma E:** for 0 < y < 1, ξy ≤ x ≤ X ≤ ξ, E ≤ T(y) = −ξy[ln(1/y)+(1−y)/2]. Proof. E is concave in X (E_XX = 1/X −
+**4. Stirling and the exponent.** Put q = √κ₀ν (L < cν < q), x = l/q, X = L/q, λ = Λ/q ≥ ξy. Stirling's bounds for L!,
+l! (above, Robbins) and (L−l)!, Λ! (below) give ln(summand) ≤ q·E + ln(q/Λ) + 0.001, the terms in q ln q cancel, and E =
+X ln X + x ln x − (X−x)ln(X−x) − 2λ ln λ − 2x + 2λ + 2λ ln y + 2(X−x)ln(1−y). E has its maximum over λ ≤ x at λ = min(x,
+y). **Lemma E:** for 0 < y < 1, ξy ≤ x ≤ X ≤ ξ, E ≤ T(y) = −ξy[ln(1/y)+(1−y)/2]. Proof. E is concave in X (E_XX = 1/X −
 1/(X−x)) with maximizer X* = x/(y(2−y)), and the maximum over X ≥ x is V = x ln(x²/(y(2−y))) − 2x + 2y (x ≥ y) or x
 ln(y/(2−y)) (x < y). If X* ≤ ξ: for x ≥ y, V falls in x up to √(y(2−y)) ≥ ξy(2−y) ≥ x, so V ≤ y ln(y/(2−y)); for x < y,
 V ≤ ξy ln(y/(2−y)); both are ≤ T because ln(2−y) ≥ (1−y)(1+y)/2. If X* > ξ the maximum is at X = ξ and x > x₁ = ξy(2−y).
 For y < 0.5008, E_x = ln[x(ξ−x)/(1−y)²] < 0, so E ≤ E(x₁) = V(x₁). For y > 0.999 (x < y) the peak of E in x is at
 ξy²/(y²+(1−y)²) ≤ x₁ (equivalent to 2(1−y)³ ≥ 0), so E ≤ V(x₁). For 10⁻⁸ ≤ y ≤ 0.999 branch and bound in arb on (y, x)
-(V and E at the cap, 7.2×10⁴ boxes, `--lemmaE`). Dropping the factor (1−y)² (X* = ξ) makes it false, from y = 10⁻³. ∎ So
-every summand of (L2) is at most exp(−c·m_S[ln(ν/m_S) + (ν−m_S)/(2ν)])·q/Λ·e^{0.001}, using qξ = cν; there are at most
-cT+1 terms (T = ν−m_S), Φ_k ≤ ((cν+k)/Λ)^{k−1}.
+(V and E at the cap, 7.2×10⁴ boxes, `--lemmaE`). Dropping the factor (1−y)² (X* = ξ) makes E ≤ T false already at y =
+10⁻⁶ and E > 0 from y = 0.51. ∎ So every summand of (L2) is at most exp(−c·m_S[ln(ν/m_S) + (ν−m_S)/(2ν)])·q/Λ·e^{0.001},
+using qξ = cν; there are at most cT+1 terms (T = ν−m_S), Φ_k ≤ ((cν+k)/Λ)^{k−1}.
 
 **5. Summation.** The weights w_S = 1/(n·binom(n,|S|)) add to 1 and Φ(L) = 1−(1−δ)^L ≤ 1−ρ^L is increasing, so it
 suffices that r_S ≤ w_SΦ(Λ_S) for every S, i.e. **(F)**: 22.22k + c·m_S[ln(1/y)+(1−y)/2] exceeds ln(cT+1) + ln(q/Λ) +
@@ -60,7 +60,7 @@ suffices that r_S ≤ w_SΦ(Λ_S) for every S, i.e. **(F)**: 22.22k + c·m_S[ln(
 - y > 1/2: the saving is ≥ 22.22k + 0.45T. If T < 101 then n = k ≥ 2 (S = all tails), the costs are ≤ 8 + 1.7k. If T ≥
   101, ln binom(n,k) ≤ r′ + k (r′ = n−k ≤ T/101), the costs are ≤ ln(1.81T+1) + 0.02T + 2.7k + 1.9, and 0.43T −
   ln(1.81T+1) ≥ −0.67.
-The margin is ≥ 40 at every ν. Hence Σ_{S≠∅}r_S ≤ Φ(L) ≤ 1−ρ^L. ∎
+The margin is ≥ 33 by hand (k ≥ 2, T < 101) and 45.4 in arb, at every ν. Hence Σ_{S≠∅}r_S ≤ Φ(L) ≤ 1−ρ^L. ∎
 
 ## Checks (`--all t99.pkl crude351.pkl`, exit 0; the numbers are in the REPORT of folder `I361-cutgroup-sprite`)
 | check | result |
@@ -71,11 +71,22 @@ The margin is ≥ 40 at every ν. Hence Σ_{S≠∅}r_S ≤ Φ(L) ≤ 1−ρ^L. 
 | Lemma 1 (L1) | max ln(ε/bound) = −6×10⁻⁴ (m = 101), ≤ −1.7 for m ≥ 103 |
 | Lemma E, arb | 7.2×10⁴ boxes on y ∈ [10⁻⁸, 0.999] |
 | (F), arb | every (k, m_S) at ν = 203, 553, 737, 1437; lattices to 10²⁰⁰ + 1: min margin 45.4 at k = 2, S = both tails |
-| direct group, ν = 553, 737, 1437 | see the REPORT: every composition for n = 2, coarse grids for n = 3, 4 |
-`--mutate=slot` (cut tail claimed below the slot of order m) fails `slots`; `--mutate=rest` ((1−y)² dropped) fails
-`lemmaE` and `direct`; `--mutate=gate` (10^{−9.65} → 10⁹) fails `closed`: the margin 45.4 is 2 × 22.2, the gate alone,
-at S = both tails with T = 1. With the true Σy_j² (split 101, ν−102) the margin there is 400 to 411 (`closed`); the
-proof is blind to the gate elsewhere.
+| direct group, n = 2, every composition (7832, 18090, 95790 pairs at ν = 553, 737, 1437), L ≥ 150 | group ≤ bound (to 10⁻¹¹); max ln(group/slot) = −53.8, −40.9, −21.2; cut part of the bound / (1−ρ^L): ln ≤ −329, −346, −367 |
+| direct group, n = 3 and 4, coarse grids (53, 133, 470; 41, 144, 325 configurations) | max ln(group/slot) = −113, −124, −74; −211, −175, −235; cut part / gap: ln ≤ −542 … −966 |
+| Lemma 3, 2×10⁵ random integer sets | ln summand − (qE + ln(q/Λ) + 0.001) ≤ −0.0035; E − T ≤ −0.0006 |
+`--mutate=slot` (cut tail claimed below the slot of order m) fails `slots` (the false step: first l = 251 at m = 101).
+`--mutate=rest` ((1−y)² dropped) fails `lemmaE`; `direct` does not see it, its slack is e^300. `--mutate=gate`
+(10^{−9.65} → 10⁹) fails `closed`: the margin 45.4 is 2 × 22.2, the gate alone, at S = both tails with T = 1 (−40.5
+mutated). With the true Σy_j² (split 101, ν−102) it is 400 to 411; elsewhere the margin is hundreds of nats and the gate
+is not needed.
+
+## Notes on the sketch and the review
+- ε_j falls with l (the ratio is ≤ 1), it does not grow; the e^γ of the sketch's ratio cancels because the cut profile
+  carries e^{γl}.
+- Several cut tails need no induction: (L1) and Vandermonde's identity merge them into one tail of order m_S (step 3),
+  whose cost is Φ_k, a polynomial. The review's profile divides the cut tail by ũ (`prof`); here it does not, 2% larger.
+- The gap of step 2 (δ ≈ 202/ν) is not what limits the proof: against a small cut set it is hundreds of nats too large.
+  Only S = all tails (T = 1) is thin, and there the gate alone gives the margin (2 × 9.65 decades).
 
 ## What it gives for 10.19 and 10.20
 - B2′/D′ = 1.6×10⁻²⁴ is unchanged: the lemma is the inequality that 10.19.1 and 10.20 item 5 use, and changes no number.
