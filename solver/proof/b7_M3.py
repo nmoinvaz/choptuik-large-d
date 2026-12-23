@@ -230,8 +230,11 @@ def sigma_perm(s):
     return [s.idx[(inv[i][0], -inv[i][1])] for i in range(s.nd)]
 
 
-def adjoint_run(bx, xil, max_steps=None, log=None, verbose=False, cscale=None):
+def adjoint_run(bx, xil, max_steps=None, log=None, verbose=False, ustar=None):
+    """xil: the end point (a decimal string) or, with ustar, sqrt(u*) as a ball at PREC bits (u* exactly the decimal given)"""
     ctx.prec = PREC
+    if ustar is not None:
+        xil = arb(ustar).sqrt()
     s = CS.SysM(bx["M"])
     nd = s.nd
     perm = sigma_perm(s)
@@ -255,11 +258,12 @@ def adjoint_run(bx, xil, max_steps=None, log=None, verbose=False, cscale=None):
     lo.set_adjoint(cols)
     t0 = time.time()
     leg = CS.LegM("real", "0.3", xil, 0)
+    xil = str(ustar) if ustar is not None else str(xil)
     steps = lo.run(leg, 1e-3, verbose, log)
     chi = lo.adj_box()
     X = lo.box()
     rel = [max(VI.rad_of(chi[i, j]) for i in range(nd)) / max(float(abs(chi[i, j]).upper()) for i in range(nd)) for j in range(chi.ncols())]
-    return {"M": bx["M"], "xil": xil, "steps": steps, "sec": time.time() - t0, "mutate": MUT,
+    return {"M": bx["M"], "xil": xil, "ustar": ustar, "steps": steps, "sec": time.time() - t0, "mutate": MUT,
             "chi": [[s_acb(chi[i, j]) for i in range(nd)] for j in range(chi.ncols())],
             "y_xiL": [s_acb(x) for x in X[:nd]], "state_rad": max(VI.rad_of(x) for x in X[:nd]), "chi_rad_rel": rel,
             "order": [f"{k[0]}{k[1]:+d}" for k, _ in sorted(s.idx.items(), key=lambda kv: kv[1])]}
@@ -274,13 +278,15 @@ def check(adj, bx):
     p = [float(arb(x).mid()) for x in bx["p"]]
     r = NM.path_run(p, cols=False)
     sysm = r["sysm"]
-    Y, _ = NM.real_axis(r, xil=float(adj["xil"]))
-    chi, nst = NM.adjoint(sysm, Y, xil=float(adj["xil"]))
+    xl = float(adj["ustar"]) ** 0.5 if adj.get("ustar") else float(adj["xil"])
+    Y, _ = NM.real_axis(r, xil=xl)
+    chi, nst = NM.adjoint(sysm, Y, xil=xl)
     odd = [int(sysm.k[i]) for i in sysm.io]
     even = [int(sysm.k[i]) for i in sysm.ie]
     names = [f"D{m:+d}" for m in odd] + [f"S{m:+d}" for m in odd] + [f"C{m:+d}" for m in even]
     pos = {nm: i for i, nm in enumerate(names)}
     worst = 0.0
+    midd = 0.0
     for a, nu in enumerate(range(1, adj["M"] + 1, 2)):
         for j, nm in enumerate(adj["order"]):
             ref = p_acb(adj["chi"][a][j])
@@ -290,8 +296,82 @@ def check(adj, bx):
             scale = max(abs(chi[a, k]) for k in range(chi.shape[1]))
             rel = max(err - rad, 0) / scale
             worst = max(worst, rel)
+            midd = max(midd, abs(complex(float(ref.real.mid()), float(ref.imag.mid())) - num) / scale)
+    print(f"midpoints against scipy: worst |mid - scipy| / max|chi_nu| = {midd:.2e}; max|chi| scipy {float(np.abs(chi).max()):.4e}")
     print(f"adjoint against scipy DOP853 (n0_margin.py, {nst} steps): worst excess beyond the ball, relative to max|chi_nu| = {worst:.2e}")
     return worst
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# B5(2) at M = 3: E~ at u* from the real-axis bridge of J1_close_M3 (records only)
+# ----------------------------------------------------------------------------------------------------------------------
+def load_j1():
+    sys_argv = sys.argv
+    sys.argv = [sys.argv[0], "--M=3"]
+    import j1_close_M3 as J
+    sys.argv = sys_argv
+    return J
+
+
+def xstar(ustar="0.00855", lnn=82.0, pad=1e-12, targets=(0.003, 0.0036, 0.0045, 0.0058), seg=None, paths=None, infl="1e-12", anchor=0.0027):
+    """x at u* (per unit eps, in the units of the H2 bridge: |W_P|, |W_C| <= x eps, |W_Phi| <= x eps z) of the chain of
+    j1_close_M3_h2.json (ln n = 82, pad 1e-12: targets 0.003, 0.0036, 0.0045, 0.0058), by j1_close_M3.bridge_M from the last target to
+    u*, with the sups of the real segment at L0 = 82 (j1_close_M3_seg_*.json: cells widened by 1e-6) and the frame of lemma S's G.
+    Every stage of the chain is rechecked: the bridge from each target to the next must keep max x eps / z below the pad."""
+    J = load_j1()
+    H = J.H
+    A, la_ = J.A, J.la
+    seg = json.load(open(os.path.join(HERE, seg or f"j1_close_M3_seg_{ustar}.json")))
+    rows = []
+    for pth in (paths or ["j1_close_M3_path.json"]):
+        rows += [r for r in json.load(open(os.path.join(HERE, pth)))["rows"] if r["ok"]]
+    fr = seg["frame"]
+    eps_ = arb(infl)
+    frame = dict(nV=A(repr(fr["nV"])) * (1 + eps_), nVi=A(repr(fr["nVi"])) * (1 + eps_), mu_hi=A(repr(fr["mu_hi"])) + eps_,
+                 mu_lo=A(repr(fr["mu_lo"])) - eps_, delta=A(repr(fr["delta"])) * (1 + eps_) + eps_)
+    cells = [dict(t1=A(repr(c["t1"])), t2=A(repr(c["t2"])), gF=A(repr(c["gF"])), gP=A(repr(c["gP"])), gC=A(repr(c["gC"])), kP=A(repr(c["kP"])),
+                  kC=A(repr(c["kC"])), R_phi=A(repr(seg["sups"]["R_phi"])), R_C=A(repr(seg["sups"]["R_C"])), TF=A(repr(seg["sups"]["TF"])),
+                  ell={k: A(repr(v)) for k, v in c["ell"].items()}) for c in seg["cells"]]
+    # the stored floats are upper bounds already (float of arb.upper()); a relative inflation covers the rounding of the decimal
+    def infl_up(v):
+        return v * (1 + eps_)
+    for c in cells:
+        for k in ("gF", "gP", "gC", "kP", "kC", "R_phi", "R_C", "TF"):
+            c[k] = infl_up(c[k])
+        c["ell"] = {k: infl_up(v) for k, v in c["ell"].items()}
+    u = A(ustar)
+    eps = la.exp(A(-lnn))
+    padA = A(repr(pad))
+    h2 = json.load(open(os.path.join(HERE, "j1_close_M3_h2.json")))
+    anc = next(a for a in h2["anchors"] if abs(a["Z"] - anchor) < 1e-9)
+    state = dict(t=A(repr(anc["s0"])), x={k: A(repr(v)) for k, v in anc["x"].items()})
+    trace = []
+    for tg in list(targets) + [None]:
+        t0, xs0 = state["t"], state["x"]
+        zend = A(repr(tg)) if tg is not None else u
+        grid = H.geo_grid(t0, zend, 0.0002)
+        br = J.bridge_M(frame, H.sups_from(cells, t0), t0, xs0, zend, grid, eps)
+        need = max(float(b["need"].upper()) for b in br)
+        trace.append(dict(from_=float(t0.mid()), to=float(zend.mid()), need_over_pad=need / pad,
+                          x_end={k: float(br[-1][k].upper()) for k in "PFCv"}))
+        if need > pad:
+            raise RuntimeError(f"the bridge from {float(t0.mid())} to {float(zend.mid())} leaves the pad: {need / pad:.3g}")
+        if tg is not None:
+            row = next(r for r in rows if abs(r["t"] - tg) < 1e-12)
+            if float(max(row["x_end"].values())) * float(eps.upper()) / tg > pad:
+                raise RuntimeError(f"target {tg}: x_end eps / t above the pad")
+            state = dict(t=A(repr(tg)), x={k: A(repr(v)) for k, v in row["x_end"].items()})
+        else:
+            fin = br[-1]
+    return dict(x={k: fin[k] for k in "PFCv"}, trace=trace, frame=frame, targets=list(targets), lnn=lnn, pad=pad)
+
+
+def CE_of(xr, ustar="0.00855", mu_hi=None, nVi=None):
+    """C_E = e^{1/(2u*)} u*^{1 - mu_hi} ||V^-1|| 2 x_F (the sum x_{Phi,mu} + x_{Phi,-mu} of B_chain 3 by the single bound x_F of every harmonic)"""
+    fr = xr["frame"]
+    u = arb(ustar)
+    ce = la.exp(1 / (2 * u)) * la.pow_arb(u, 1 - fr["mu_hi"]) * fr["nVi"] * 2 * xr["x"]["F"]
+    return ce
 
 
 def main():
@@ -309,11 +389,11 @@ def main():
         return 0
     if cmd == "adjoint":
         bx = json.load(open(OPTS["box"]))
-        res = adjoint_run(bx, OPTS["xil"], max_steps=int(OPTS["max_steps"]) if "max_steps" in OPTS else None,
+        res = adjoint_run(bx, OPTS.get("xil"), ustar=OPTS.get("ustar"), max_steps=int(OPTS["max_steps"]) if "max_steps" in OPTS else None,
                           log=OPTS.get("log"), verbose=bool(OPTS.get("verbose")))
         if "out" in OPTS:
             json.dump(res, open(OPTS["out"], "w"), indent=1)
-        print(f"adjoint {bx['M']} xi1 -> {OPTS['xil']}: {res['steps']} steps, {res['sec']:.0f} s; state radius {res['state_rad']:.2e}; "
+        print(f"adjoint {bx['M']} xi1 -> {res['xil']}: {res['steps']} steps, {res['sec']:.0f} s; state radius {res['state_rad']:.2e}; "
               f"chi relative radius {res['chi_rad_rel']}")
         return 0
     if cmd == "check":
@@ -325,6 +405,14 @@ def main():
             print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
             return 0 if not ok else 3
         return 0 if ok else 1
+    if cmd == "E":
+        xr = xstar(OPTS.get("u", "0.00855"))
+        ce = CE_of(xr, OPTS.get("u", "0.00855"))
+        print("bridge trace:")
+        for t in xr["trace"]:
+            print(f"   {t['from_']:.5f} -> {t['to']:.5f}: need/pad {t['need_over_pad']:.3g}, x_end " + ", ".join(f"{k} {v:.4g}" for k, v in t["x_end"].items()))
+        print(f"x_F(u*) <= {float(xr['x']['F'].upper()):.5g} = e^{float(la.log(xr['x']['F']).upper()):.3f}; C_E = e^{float(la.log(ce).upper()):.3f}")
+        return 0
     print("unknown command")
     return 2
 
