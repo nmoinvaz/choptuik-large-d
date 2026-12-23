@@ -1515,9 +1515,21 @@ scaled unknowns, extrapolated in 1/n (`ladder`). x_l = 0.7, K = 300, ks as in §
 - **Weak directions** (`weak`): at the stalled D 200 point, 0.999 of |F| lies in the 6 smallest singular directions.
   At the stalled D 120 point only 0.49 does, so this is not the whole explanation there.
 
-**The D = ∞ prediction**, 2π/ω* + Δ₁/n with ω* = 3.81918674582 and Δ₁ = 10.4023895719 (#1128), does not describe
-these D. M = 5 sits 0.17 below it at D 50 and 0.11 below at D 500. M = 3 already fails: n(Δ − 2π/3.88177) is 9.5 at
-D 30, 3.3 at 120, −6.7 at 300 and −45 at 1000, against its Δ₁ = 9.89.
+**The limit at D = ∞** (`join2_m5.py limit`, `join2_m5_limit.csv`). Both joins do follow a series in 1/n. Its limit is not
+the inner zero of Theorem A(M).
+
+| M | Δ at n = ∞ | slope in 1/n | A at n = ∞ | inner zero: Δ | slope | A |
+|---|---|---|---|---|---|---|
+| 3 | 1.56485 | 9.11 | 2.7851 | 1.61864 | 9.886 | 2.7265 |
+| 5 | 1.53752 | 6.72 | 2.7559 | 1.64516 | 10.402 | 2.7186 |
+
+- The limits are polynomials in 1/n through the 3 to 5 points of largest D. They agree to 6·10⁻⁶ in Δ at M = 3 and 2·10⁻⁵ at
+  M = 5, a spread over fit choices. `--mutate=point` (one Δ moved by 10⁻³) exits 1.
+- A is |harmonic 1 of p₁| √n. It is near the known solution's 2.72, not near the second echoing solution's 3.67
+  ([SECOND_SOLUTION.md](SECOND_SOLUTION.md)), so the join follows the known one.
+- The two models differ: the join has M samples in θ and aliased products, and Theorem A(M) keeps the odd harmonics up to M and
+  projects every product (`proof/A_lemmas_M.md` section 1). That this moves the limit is a conjecture, not tested here.
+- So a D-uniform estimate cannot take Theorem A(M)'s zero as this join's limit.
 
 **Not shown.** Uniqueness: a walk from another stalled D 120 point ran toward Δ = 1.587 with σ_min ≈ 0.021 |μ|, the two
 falling together, and Newton on the join stops there at 7.5·10⁻¹⁰: not a solution. M = 2 and M = 4 did not converge

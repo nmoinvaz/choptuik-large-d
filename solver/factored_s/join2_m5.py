@@ -45,8 +45,13 @@
         Delta_1/n of the D = infinity zero at that M.
     python3 join2_m5.py valley --csv=join2_m5_valley.csv LOG ...
         the bordered curves of couple --border logs, one row per accepted step.
+    python3 join2_m5.py limit [--csv=join2_m5_limit.csv] [--terms=5] [--mutate=point] POINT.json ...
+        Delta and A = |harmonic 1 of p1| sqrt(n) read at n = infinity, by polynomials in 1/n through the points of largest
+        D. Exit 0 if 3 and 4 terms agree to 2e-3. --mutate=point moves the last Delta by 1e-3: it must exit 1.
 
-join2_m5.csv and join2_m5_valley.csv here are these two, with OUT the folder of the runs' records and logs:
+The three tables here, with OUT the folder of the runs' records and logs (raw-data repository, I1128-mm5/join_M5):
+    python3 join2_m5.py limit --csv=join2_m5_limit.csv OUT/raw/I1128-band-sprite/m3[a-d]_D*_M3_xl0.7.json \
+        OUT/up*_D*[0-9].json OUT/s_D1??.json
     python3 join2_m5.py csv --csv=join2_m5.csv OUT/down*_D*[0-9].json OUT/s_D1??.json OUT/up*_D*[0-9].json \
         OUT/x_other.json OUT/a_m5_D300.json OUT/a_m5b_D300.json OUT/b[456]_D*[0-9].json OUT/f[23]_D*[0-9].json \
         OUT/tail[0-9]*.json
@@ -726,6 +731,44 @@ def valley(o, files):
     return 0
 
 
+def limit(o, files):
+    """Delta and A = |harmonic 1 of p1| sqrt(n) of converged points of one M, read at n = infinity: the polynomial in 1/n
+    through the 2, 3, 4, ... points of largest D"""
+    pts = {}
+    for path in files:
+        r = json.load(open(path))
+        if not r["converged"]:
+            continue
+        M, D = r["M"], mp.mpf(str(r["D"]))
+        p1 = [mp.mpf(x) for x in r["z"][:M]]
+        c = 2 * mp.fsum(p1[i] * mp.expjpi(mp.mpf(i) / M) for i in range(M)) / M
+        pts.setdefault(M, {})[D] = {"Delta": mp.mpf(r["Delta_M"]), "A": abs(c) * mp.sqrt(D - 2)}
+    if o.get("mutate") == "point":
+        for q in pts.values():
+            q[max(q)]["Delta"] += mp.mpf("1e-3")
+    rows, spread = [], {}
+    for M, q in sorted(pts.items()):
+        for name in ("Delta", "A"):
+            for terms in range(2, min(len(q), int(o.get("terms", 5))) + 1):
+                Ds = sorted(q)[-terms:]
+                V = mp.matrix(terms, terms)
+                for i, D in enumerate(Ds):
+                    for j in range(terms):
+                        V[i, j] = (D - 2) ** -j
+                c = mp.lu_solve(V, mp.matrix([q[D][name] for D in Ds]))
+                rows.append([M, name, terms, " ".join(mp.nstr(D, 8) for D in Ds), mp.nstr(c[0], 9), mp.nstr(c[1], 7)])
+                spread.setdefault((M, name), []).append(c[0])
+                print(*rows[-1])
+    if "csv" in o:
+        with open(o["csv"], "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["M", "quantity", "terms", "D", "limit", "slope"])
+            w.writerows(rows)
+    bad = [k for k, v in spread.items() if len(v) > 2 and abs(v[2] - v[1]) > 2e-3]
+    print("limit: 3 and 4 terms", "differ by more than 2e-3 for %s" % bad if bad else "agree to 2e-3")
+    return int(bool(bad))
+
+
 def main():
     o, pos = jm.opts(sys.argv[1:])
     if not pos:
@@ -736,6 +779,8 @@ def main():
         sys.exit(table(o, pos[1:]))
     if pos[0] == "valley":
         sys.exit(valley(o, pos[1:]))
+    if pos[0] == "limit":
+        sys.exit(limit(o, pos[1:]))
     sys.exit({"couple": couple, "solve": solve, "ladder": ladder, "hold": hold, "joins": joins,
               "tail": tail, "weak": weak}[pos[0]](o))
 
