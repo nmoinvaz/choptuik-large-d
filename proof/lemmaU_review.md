@@ -8,9 +8,9 @@ statements. All numbers below are printed by the commands of section 5.
 
 ## Verdict
 
-**Lemma U and L1 to L5 hold as written, in the model of 10.10.4 and given 10.10.2's sups. No step fails.** Five
-statements are imprecise and none changes a conclusion; the first is a literal falsehood of the statement, not the
-proof.
+**Lemma U and L1 to L5 hold as written, in the model of 10.10.4 and given 10.10.2's sups. No step fails.** Four
+statements are imprecise and none changes a conclusion; the first makes the statement of Lemma U literally false at
+ν = 5, not the proof.
 - **The stated constants are rounded the wrong way.** The base maximum of X_m m²/4.2^m (m ≤ 149) is 0.27017024 at m = 5
   (Crude's X₅ = 14.1235526), above the stated x_h = 0.27017 by 8.9×10⁻⁷ relative. With the stated v_h = 0.1593 the
   step's F(y) ≤ y fails in v (F gives 0.159325). The proof uses arb upper ends; the table should read 0.270171, 0.15934,
@@ -20,11 +20,11 @@ proof.
   `Crude.psi_bound` only asserts that a ball for n₃ contains 0, which does not prove it for each ν.
 - The kernel constants κ₁ to κ₄ and the loop of their gates start at j = 1. The j = 0 term is ≤ 1/|a^ν₀| ≤ 1.2×10⁻⁵ of
   γ_kX_m (ν ≥ 151) and is covered by any κ, but is never stated.
-- Loose, not wrong: Ψ ≤ 18.10ν is 1.7× the exact 10.88ν bound of my version (7.32ν true), κ is 0.5068 for a provable
+- Loose, not wrong: Ψ ≤ 18.10ν is 1.7× my closed form 10.88ν (true sup 7.32ν), κ is 0.5068 for a provable
   0.4243, and `vn` uses T₁ = 1.779 where T₂ = 0.4498 suffices. With my constants H(K) closes down to K = 4.033, with the
   note's down to 4.189.
 - **Only numerical:** 10.10.2's sups beyond l, j ≈ 1500 (certified there by a grouped bound I did not redo); the tables;
-  the identification of the model with the physical code (checked at ν = 3, 5 and 7, 9 in section 4).
+  the identification of the model with the physical code (checked at ν = 3 to 9 in section 4).
 
 ## 1. The proof, step by step
 
@@ -86,9 +86,10 @@ in j, proved by the factor form; r_m increasing for m ≥ 1 and r_m ≥ m + ½ f
   recursions of 10.10.1 (`pass_even`, `pass_odd` at top degree); real ω fixed at 2π/1.64389375; the tuned multipliers
   vanish exactly, R_j → 0 for every odd ν′ ≤ ν, with the exact f_ν (E = e^{−P}, q_ν = −ΣE q). That is the note's reading
   of the code, plus 10.10.4's claim.
-- Against the physical `amp_flint.py` (full problem, K = 5, J = 300): 2|f_3| and 2|f_5| equal the model's x_{ν,0} to
-  5×10⁻⁸ and 8×10⁻⁸ (the model's own tables 2×10⁻¹⁰, 3×10⁻⁹ from the author's). So the model is the physical first tuned
-  order at ν = 3, 5.
+- Against the physical `amp_flint.py` (full problem, K = 9, 800 bits, J = 600): 2|f_ν^{(ν)}| equals the author's model
+  x_{ν,0} to 2×10⁻¹², 5×10⁻¹¹, 1×10⁻¹⁰, 3×10⁻⁶ at ν = 3, 5, 7, 9. At J = 300 the same are 2×10⁻¹⁰, 3×10⁻⁹, 3×10⁻⁸,
+  4×10⁻⁵, so ν = 9 falls 12× when J doubles (the fit's error, not the model's). Not run for ν ≥ 11. My own tables agree
+  to 5×10⁻⁸ (O(1/J)).
 - 10.10.2's sups are stated for every l and j (grouped bound on dyadic ranges to 60·2¹⁴, then a tail interval in 1/j).
   The hand part needs r_m increasing, Lemma C and B1. I confirmed the values and the limits to 1500, not the grouped
   bound.
@@ -102,5 +103,5 @@ in j, proved by the factor form; r_m increasing for m ≥ 1 and r_m ≥ m + ½ f
 ## 5. Commands (from solver/proof, `nice -n 10`; exit codes in REPORT.md)
 
 `lemmau_second.py --exact 61 1000 2600 OUT.csv`, `--gates OUT.npz 61`, `--consts`, `--closing 4.2`, `--psi_identity`,
-`--physical amp_flint.json OUT.csv`; controls `--closing 4.0`, `--mutate=theta1|pair_half|kappa_half|noGX`,
-`--mutate=phys_off`.
+`--physical amp_flint_K9_J600.json OUT.csv` (tolerance 1e-5; the J = 300 file fails at ν = 9); controls `--closing 4.0`,
+`--mutate=theta1|pair_half|kappa_half|noGX`, `--mutate=phys_off`.
