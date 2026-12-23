@@ -152,11 +152,12 @@ class Model:
         Q0 = c_inverse(C, PhiDP)
         B0P = op_c(CE, P)
         inner = op_c(C, {m: B0P[m] - (2 + self.s[m]) * Q0[m] for m in ODD})
-        CPhi = op_c(C, Phi)
-        C2Phi = op_c(C, CPhi)
+        Ct = {0: C[0] - 1, 2: C[2], -2: C[-2]}                  # C - 1: (C^2 - I) Phi = 2 [Ct Phi] + [Ct [Ct Phi]], no cancelling terms
+        CtPhi = op_c(Ct, Phi)
+        C2m = {m: 2 * CtPhi[m] + v for m, v in op_c(Ct, CtPhi).items()}
         C0p = {k: CE[k] / 2 for k in EVEN}
         CpQ = op_c(C0p, Q0)
-        return {m: (C2Phi[m] - Phi[m]) + z * inner[m] + 2 * z * z * CpQ[m] - z * (1 + self.s[m]) * Phi[m] for m in ODD}
+        return {m: C2m[m] + z * inner[m] + 2 * z * z * CpQ[m] - z * (1 + self.s[m]) * Phi[m] for m in ODD}
 
     def field(self, z, Y):
         """(P', Phi', C') for Y = [P+1, P-1, Phi+1, Phi-1, C0, C2, C-2], with the 1/z singularities written out"""
@@ -1096,8 +1097,6 @@ def cmd_selfcheck():
     print(f"G = lim z (A_PhiPhi - 1/(2z^2)) = [C1 .] - 3/2 - s: deviation of the Jacobian's value at z = 1e-14: {dev:.1e}; "
           f"eigenvalues {lam[0].mid().str(8)}, {lam[1].mid().str(8)}")
     ok &= dev < 1e-10 and abs(lam[0].real.mid() - 1.7313) < 1e-3
-    if MUT == "series":
-        pass
     print("selfcheck:", ok)
     return 0 if ok else 1
 
@@ -1109,10 +1108,10 @@ def cmd_series():
     ctx.prec = SERPREC
     Ys = formal_series(acb(arb(A_STAR)), acb(arb(WF_STAR)), out["N"])
     ctx.prec = SERPREC
-    if MUT == "series":
+    if MUT == "myseries":
         c = Ys["P"][1]
         cs = [c[k] for k in range(Ys["N"])]
-        cs[5] = cs[5] * (1 + acb("1e-3"))
+        cs[5] = cs[5] * (1 + acb("0.5"))
         Ys["P"][1] = acb_series(cs)
     bad = tot = 0
     for m in ODD:
