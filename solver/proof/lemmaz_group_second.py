@@ -15,12 +15,17 @@ CLASSES
   --scan=NU,NU    pairs on a family (small, near NU/2, near NU - 101), every L, one summary per NU (where the cut share is largest across NU)
   --far=NU        (c) the pairs with m1 + m2 = NU - 1, L within 60 of L0(m1), of L0(m2), or of L0(NU) (below it)
   --gate[=MMAX] CRUDE.pkl TABLE.pkl   the level gate G itself from Lemma U's bound (m >= 353) and "f rises" beyond (10.19.3), in balls (Part 4 of the review)
+  --F             the scalar inequality (F) of step 5 in balls: every (k, m_S) at nu <= 737, lattices to 10^300 + 1
+  --l2            (L2) of the proof, subset by subset, against the true cut part
+  --crit          the largest gate for which the group bound still holds (bisection)
   --lemmaE        Lemma E of the proof on 1/2 <= y <= 0.9991, own branch and bound (Part 3)
   --consts        the numerical constants of steps 4 and 5 of the proof over their whole ranges (Part 3)
-MUTATIONS (each must exit 1, with the run it was tried on):  --mutate=gate1e9  --mutate=gate1e120  --mutate=twice  --mutate=nogamma
+MUTATIONS (--mutate=NAME; exit codes measured in the review):  gate1e9 (group: exit 0, the claim does not need the gate; --F: exit 1)  gate1e120 (1)  twice (1)  nogamma (0, predicted)
+  lemE_rest, lemE_T (--lemmaE: 1)  l2_dec (--l2: 1)
   gate1e9: gate 10^-9.65 -> 10^9; gate1e120: -> 10^120; twice: the cut tail is 2 x the slot of order nu for l >= L0(m); nogamma: e^g dropped from every
   slot and from the bound (K -> kappa0), kept in the cut tails.
 EXIT 0 when every enclosure of group/bound for L >= 1 is at most 1 (L = 0 is an equality, u^n), 1 otherwise.
+--gate reads two pickles of the first author's tables (shared: Crude's levels for m <= 351, X_99(0)); nothing else here reads a file.
 Needs no np.longdouble (arb only).  Run from solver/proof under nice -n 10; --procs N with N <= 4.
 """
 import itertools
@@ -732,6 +737,31 @@ def l2_main():
     return worst[0] <= 1e-9
 
 
+def crit_main():
+    """the largest gate (as 10^e) for which the group bound still holds, per order set, by bisection on e (the claim itself, in balls)"""
+    setup()
+    out = []
+    for nu, ms in [(203, (101, 101)), (303, (101, 201)), (553, (101, 451)), (553, (275, 277)), (553, (101, 101, 351)), (1437, (101, 1335)), (3001, (101, 2899))]:
+        def fails(e):
+            STATE["gate"] = arb(10) ** e
+            STATE["tails"] = {}
+            r = eval_config((ms, nu, None))
+            return bool(r["bad"])
+        lo, hi = -10.0, 400.0
+        if not fails(hi):
+            out.append((nu, ms, None))
+            continue
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            if fails(mid):
+                hi = mid
+            else:
+                lo = mid
+        out.append((nu, ms, lo))
+        print(f"nu = {nu}, orders {ms}: the group bound holds for every gate up to 10^{lo:.1f} (the proof's gate is 10^-9.65)")
+    return all(o[2] is not None and o[2] > -9.65 for o in out)
+
+
 def main(argv):
     global MUT
     procs = 1
@@ -744,7 +774,7 @@ def main(argv):
             procs = int(a.split("=", 1)[1])
         elif a.startswith("--"):
             k, _, v = a[2:].partition("=")
-            if k not in ("pairs", "multi", "far", "scan", "gate", "lemmaE", "consts", "F", "l2"):
+            if k not in ("pairs", "multi", "far", "scan", "gate", "lemmaE", "consts", "F", "l2", "crit"):
                 raise SystemExit(f"unknown option {a}")
             opts[k] = [int(x) for x in v.split(",")] if v else []
         elif a.endswith(".pkl"):
@@ -761,6 +791,8 @@ def main(argv):
         ok &= run_configs(f"scan: pairs on a family nu={nu}", scan_cfgs(nu), procs)
     for nu in opts.get("far", []):
         ok &= run_configs(f"c: pairs sum nu-1, windows nu={nu}", far_cfgs(nu), procs)
+    if "crit" in opts:
+        ok &= crit_main()
     if "l2" in opts:
         ok &= l2_main()
     if "consts" in opts:
