@@ -1069,3 +1069,33 @@ read (`I1217-mac-close/criteria.md`).
 - It did not block the walk. The stop at D 3.030 was a stop rule's, and Newton converged from the same state in four
   calls (`I1153-dh610/pilot/p5y_D3.0300_M320.json`). On later charts the walk reached D 3.00884, and on the stretched
   grid D 3.00596875 with one or two Newton calls per predicted start (`hp/data/stretched_walk.csv` in this repository).
+
+## 23. Why the walk stopped at D 3.00584: the last stretch ran out of terms (#1302, 2026-12-23)
+
+The walk on the stretched θ grid stopped at W162 (D 3.00584375): three Newton calls left |F| at 1.1×10⁻². The cause is
+the layout's last stretch, from x = 0.9875 to the horizon. It is one power series in 1 − x with 251 terms, and near D =
+3 on a fine grid that is not enough. `hp/i1302/series_tail.py` prints the largest of its last three terms at x = 0.9875,
+where the fields are of order 1 to 9:
+
+| point | D | M′ 256 | M′ 320 | M′ 384 |
+|---|---|---|---|---|
+| W126 | 3.00696875 | | 6.3×10⁻²² | |
+| W150 | 3.00621875 | 3.6×10⁻³¹ | 3.0×10⁻¹⁸ | 5.3×10⁻¹¹ |
+| W156 | 3.00603125 | | | 4.0×10⁻¹⁰ |
+| W158 | 3.00596875 | | | 3.1×10⁻⁹ |
+| W160 | 3.00590625 | | | 1.6×10⁻⁸ |
+
+A finer grid makes it worse, since its higher harmonics cross the whole stretch in the same series. None of the walk's
+bars saw it: Newton solves the truncated equations to their floor, so |F| says nothing about the terms left out.
+
+**One more node cures it.** `hp/i1302/last_node.py` puts a 22nd node at x = 0.992 and keeps every other unknown bit for
+bit. W160's last term falls below 10⁻⁵⁶, and W162's start from the three points before it falls from |F| 1.67 to
+5.5×10⁻⁵, for 7% more steps. A node at 0.99375 gives the same start and costs 11%. The control, a node filled with the
+series' value at a point 10⁻⁶ away, misses the residual bar by a factor of 65.
+
+**What the stored rows are worth.** On the new nodes the stored W156, W158 and W160 have |F| 2.1×10⁻¹⁰, 1.4×10⁻⁹ and
+1.0×10⁻⁸: they miss the full equations by about their last term. Solved again on the new
+nodes, in one Newton call, W160's Δ moves by −4.2×10⁻¹³, to 1.994794446165243, and its last term is 8.6×10⁻⁵⁷. The
+other rows' last terms are smaller, so W150 to W158 are not solved again.
+
+The walk's bars now include P5: the last term of either end series is at most 10⁻²⁰ (`hp/i1302/walk_s3.py`).
