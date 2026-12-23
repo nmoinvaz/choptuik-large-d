@@ -18,14 +18,17 @@ compare     S(n) = E n^-1 W n^-G K, K = Dk Cmap: E = E(x_l) = ((1 - x_l^2) / x_l
             transport from the inner region to x_l (not computed), Dk = M^-1 DJ the Stokes constant's derivative
             (DJ from inner_np's jumps at xi1, M the linearized fast solutions there), Cmap = dp/d(columns). Then
             W cancels in Y(n1)^-1 Y(n2) = K^-1 (n1/n2)^G K with Y = n S / E, which has no fitted constant.
-            --mutate=second takes DJ at the second zero, --mutate=lambda shifts one eigenvalue's real part of G
-            by 0.5, --mutate=grid compares the grid join's S (M = 3); each must fail.
+            Also reported: the local power of sigma_min / E of J and S against max Re lambda + 1, and the pairs
+            with a gap under 10 (not counted). --mutate=second takes DJ at the second zero, --mutate=jumps takes
+            the rows of DJ itself (the Jacobian of Theorem A(M)'s g) without M^-1, --mutate=lambda shifts one
+            eigenvalue's real part of G by 0.5, --mutate=grid compares the grid join's S (M = 3); each must fail.
 
     python3 join2_weak.py exponents
     python3 join2_weak.py block --records=I1128-proj-mm5 --out=DIR --procs=6
     python3 join2_weak.py compare --blocks=DIR --csv=join2_weak.csv
 """
 import argparse
+import itertools
 import csv
 import json
 import multiprocessing as mp
@@ -418,25 +421,57 @@ def sine(a, b):
 
 
 def transfer(a, b, ev, A):
-    """per mode: the exponent and the sine of the left eigenvector of Y1^-1 Y2 against the mode's row of A"""
+    """per mode, paired one to one by the rows: the exponent and the sine of the left eigenvector of Y1^-1 Y2
+    against the mode's row of A; Im of the exponent is the branch nearest the predicted one"""
     mm = mpm()
     (n1, Y1, _), (n2, Y2, _) = a, b
     vals, R = mm.eig(mm.inverse(Y1) * Y2)
     L = mm.inverse(R)
     ratio = mm.log(n1 / n2)
+    rows = [np.array([complex(L[k, i]) for i in range(L.cols)]) for k in range(len(vals))]
+    sines = [[sine(A[j], row) for row in rows] for j in range(len(ev))]
+    best = min(itertools.permutations(range(len(ev))), key=lambda q: sum(sines[j][k] for j, k in enumerate(q)))
     out = []
-    for j, e in enumerate(ev):
-        pred = mm.exp(ratio * mm.mpc(complex(e)))
-        k = min(range(len(vals)), key=lambda i: abs(vals[i] - pred))
+    for j, (e, k) in enumerate(zip(ev, best)):
         lam = complex(mm.log(vals[k]) / ratio)
         step = 2 * np.pi / float(abs(ratio))  # the log gives Im lambda only up to this
         lam += 1j * step * np.round((e.imag - lam.imag) / step)
-        row = np.array([complex(L[k, i]) for i in range(L.cols)])
-        out.append((lam, sine(A[j], row)))
+        out.append((lam, sines[j][k]))
     return out
 
 
-def compare_one(M, data, ev, A, say):
+def smin_power(M, data, ev, say):
+    """the local power of the smallest singular value of J / E and of S / E, on every point, against max Re lambda + 1"""
+    pred = float(max(ev.real) + 1)
+    vals = []
+    for n, Y, d in data:
+        xl = float(d["xl"])
+        E = ((1 - xl ** 2) / xl ** 2) ** (float(n) / 2)
+        S = np.array([[float(Y[i, j] / n) for j in range(Y.cols)] for i in range(Y.rows)])
+        vals.append((float(n), float(d["J_sv"][-1]) / E, np.linalg.svd(S, compute_uv=False)[-1]))
+    out = []
+    say(f"M = {M}: local power of sigma_min / E, predicted {pred:.3f}")
+    for (n1, j1, s1), (n2, j2, s2) in zip(vals, vals[1:]):
+        pj, ps, nm = local_power(j1, j2, n1, n2), local_power(s1, s2, n1, n2), np.sqrt(n1 * n2)
+        out.append(dict(D=n2 + 2, J=pj, S=ps))
+        say(f"  D {n1 + 2:g} -> {n2 + 2:g}: J {pj:.3f}, S {ps:.3f}; J's excess x n {(pj - pred) * nm:.0f}")
+    return out
+
+
+def transfer_point(a, b, ev, A):
+    n1, n2 = float(a[0]), float(b[0])
+    modes = transfer(a, b, ev, A)
+    nm = np.sqrt(n1 * n2)
+    pt = dict(D=n2 + 2, n=n2, n_mid=nm, det_power=local_power(abs(mpm().det(a[1] / n1)), abs(mpm().det(b[1] / n2)), n1, n2),
+              exponents=[[m[0].real, m[0].imag] for m in modes], sines=[m[1] for m in modes],
+              exponent_error=[abs(m[0] - e) for m, e in zip(modes, ev)])
+    line = f"  D {n1 + 2:g} -> {n2 + 2:g}: " + "; ".join(
+        f"Im {ev[i].imag:.2f}: exponent {modes[i][0].real:.3f}{modes[i][0].imag:+.3f}i, row sine "
+        f"{modes[i][1]:.4f}, sine x n {modes[i][1] * nm:.2f}" for i in range(len(ev)) if ev[i].imag > 0)
+    return pt, line
+
+
+def compare_one(M, data, ev, A, say, resolved):
     """the determinant power and the transfer test; A = V^-1 K, the Stokes rows of the modes"""
     sep = [t for t in data if t[2]["gap"] >= GAP]
     pred = float(sum(ev.real + 1))
@@ -450,17 +485,14 @@ def compare_one(M, data, ev, A, say):
     failed = [] if abs(P - pred) < 0.1 else ["det"]
     low = int(min((i for i in range(len(ev)) if ev[i].imag > 0), key=lambda i: ev[i].imag))
     for k in range(1, len(sep)):
-        n1, n2 = float(sep[k - 1][0]), float(sep[k][0])
-        modes = transfer(sep[k - 1], sep[k], ev, A)
-        nm = np.sqrt(n1 * n2)
-        pt = dict(D=n2 + 2, n=n2, n_mid=nm, det_power=local_power(abs(mpm().det(sep[k - 1][1] / n1)),
-                                                               abs(mpm().det(sep[k][1] / n2)), n1, n2),
-                  exponents=[[m[0].real, m[0].imag] for m in modes], sines=[m[1] for m in modes],
-                  exponent_error=[abs(m[0] - e) for m, e in zip(modes, ev)])
+        pt, line = transfer_point(sep[k - 1], sep[k], ev, A)
         res["points"].append(pt)
-        say(f"  D {n1 + 2:g} -> {n2 + 2:g}: " + "; ".join(
-            f"Im {ev[i].imag:.2f}: exponent {modes[i][0].real:.3f}{modes[i][0].imag:+.3f}i, row sine "
-            f"{modes[i][1]:.4f}, sine x n {modes[i][1] * nm:.2f}" for i in range(len(ev)) if ev[i].imag > 0))
+        if resolved:
+            say(line)
+    for k in range(1, len(data)):
+        if resolved and min(data[k - 1][2]["gap"], data[k][2]["gap"]) < GAP and data[k][0] > sep[-1][0]:
+            say(transfer_point(data[k - 1], data[k], ev, A)[1] + "  (not separated, not counted)")
+    res["smin"] = smin_power(M, data, ev, say)
     res["low_mode"] = low
     return res, failed
 
@@ -492,9 +524,9 @@ def write_csv(path, blocks, results):
                 rows.append([d["file"], kind, res["M"], d["D"], f"{d['gap']:.3g}", int(d["gap"] >= GAP),
                              f"{max(d['ratio']):.4g}", f"{min(d['left_share']):.3g}", f"{d['Jll_sv'][-1]:.4g}",
                              " ".join(f"{v:.6e}" for v in sv)]
-                            + ([f"{pt['det_power']:.6g}", f"{pt['sines'][low]:.4g}",
-                                f"{pt['sines'][low] * pt['n_mid']:.4g}", f"{max(pt['exponent_error']):.4g}"]
-                               if pt else [""] * 4))
+                            + ([f"{pt['det_power']:.6g}"] if pt else [""])
+                            + ([f"{pt['sines'][low]:.4g}", f"{pt['sines'][low] * pt['n_mid']:.4g}",
+                                f"{max(pt['exponent_error']):.4g}"] if pt and res["Dk_rows_angle"] < 1e-2 else [""] * 3))
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(CSV)
@@ -517,6 +549,8 @@ def cmd_compare(o):
             f"{'resolved' if resolved else 'NOT RESOLVED in double precision, no row test'}")
         if mutate == "second":
             A = np.linalg.solve(V, np.linalg.solve(M1, jump_jacobian(SECOND[M], M, XI1)) @ column_map(SECOND[M], M))
+        if mutate == "jumps":
+            A = np.linalg.solve(V, dJ @ column_map(p, M))
         if mutate == "lambda":
             i = int(np.argmax(ev.imag))
             j = int(np.argmin(abs(ev - ev[i].conj())))
@@ -529,7 +563,7 @@ def cmd_compare(o):
             say(f"M = {M}: these points have {data[0][1].rows} weak directions, not {len(ev)}: MISS")
             failures.append(f"M{M} size")
             continue
-        res, failed = compare_one(M, data, ev, A, say)
+        res, failed = compare_one(M, data, ev, A, say, resolved)
         res["Dk_rows_angle"] = float(ang)
         if M == 3:
             bad, xn = rows_verdict(res, ev)
@@ -537,7 +571,7 @@ def cmd_compare(o):
             res["low_row_sine_times_n"] = xn
         failures += [f"M{M} {f}" for f in failed]
         results.append(res)
-        say(f"M = {M}: " + ("ok" if not failed else "MISS " + " ".join(failed)))
+        say(f"M = {M}: " + (("ok" if resolved else "ok (determinant only)") if not failed else "MISS " + " ".join(failed)))
     ok = bool(results) and not failures
     print("COMPARE OK" if ok else "COMPARE FAILED: " + ", ".join(failures))
     if o.json:
@@ -551,7 +585,7 @@ def cmd_compare(o):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["exponents", "block", "compare"])
-    ap.add_argument("--mutate", choices=["coupling", "rows", "second", "lambda", "grid"])
+    ap.add_argument("--mutate", choices=["coupling", "rows", "second", "jumps", "lambda", "grid"])
     ap.add_argument("--json")
     ap.add_argument("--csv", help="compare: write the table of points")
     ap.add_argument("--records", help="the point records of join2_proj.csv (raw data, folder I1128-proj-mm5)")
