@@ -49,7 +49,7 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
     --uniform NU0 ND K,K,..
                        10.18 Part A: the nu-uniform growth lemma.  For each K, the hypothesis X_m <= xh K^m m^-2, vs_m <= vh K^m m^-1, eps_m <= eh K^m m^-1 (Crude's X, vs, eps) is closed by
                        induction from NU0 on with uniform constants (pair sums exact to ND and bounded beyond), and every derived bound is checked against Crude to nu = 251.  Exit 1 when a K
-                       does not close.  --mutate=uni_kappa (kernel constants / 10), uni_w1 (weights <= 1: the head sum costs 2 nu), uni_psi (Psi / 10), uni_theta (theta = 0.4) and uni_gb (Gb bound / 10) must fail.
+                       does not close.  --mutate=uni_kappa (kernel constants / 10), uni_w1 (weights <= 1: the head sum costs 2 nu), uni_psi (Psi / 10), uni_theta (theta = 0.4), uni_gb (Gb bound / 10) and uni_pair (closed pair-sum bound / 2) must fail.
     --lemmaz_big L0 MU NU,NU,.. [Q]
                        10.18 Part B, a finite check: the bound of Lemma Z (10.16.1) at l up to L0 > 25 (exact majorant table of the orders <= 99 at that L0, the template shape falling like MU w^2 / (4 (l + 1))
                        beyond l = 25), per nu the worst (B0 + B1 + B2)/D in windows of l.  Gate: < 1 for every l < min(L0, 1.8 nu).  --mutate=lzb_mu1 (shape rising 1% faster than |a|) must fail.
@@ -840,7 +840,7 @@ class Model:
         for l in range(N - 2, -1, -1):
             b = (2 * l + 2 + I * nu * w) / (4 * (l + 1)) * A[l] + B[l + 1]
             y[l] = (y[l + 1] + b) / ((l + al) * (l + be) / (l + 1))
-        self.bcheck[nu] = {l: fl(y[l] - x[l]) / max(fl(x[l]), 1e-300) for l in (0, 25, 50, 100)}
+        self.bcheck[nu] = {l: fl((y[l] - x[l]) / abs(x[l])) for l in (0, 25, 50, 100)}
         return x[0]
 
     def u(self, nu, l):
@@ -927,7 +927,7 @@ def exact_hi(N, prec, nmax, out, step=10, nrich=20):
     t0 = time.time()
     assert N - 20 > 2 * nmax, "N too short for l = 2 nu"
     Mo = Model(N, prec, step, nrich)
-    cols = ["nu", "abs_x0", "abs_q", "peak_abs_u", "peak_l", "spread_rel", "qerr_top_rel", "abs_u_1p5nu", "abs_u_2nu", "abs_u_nu", "seconds"]
+    cols = ["nu", "abs_x0", "abs_q", "peak_abs_u", "peak_l", "spread_rel", "qerr_top_rel", "abs_u_1p5nu", "abs_u_2nu", "abs_u_nu", "back_rel_l0", "back_rel_l25", "seconds"]
     with open(out, "w") as fh:
         fh.write(",".join(cols) + "\n")
         for nu in range(3, nmax + 1, 2):
@@ -935,7 +935,7 @@ def exact_hi(N, prec, nmax, out, step=10, nrich=20):
             u = [fl(Mo.u(nu, l)) for l in range(N - 20)]
             pk = max(range(len(u)), key=lambda l: u[l])
             row = [nu, fl(x0), fl(Mo.q[nu]), float(u[pk]), pk, fl(Mo.cerr[nu] / abs(x0)), fl(Mo.u(nu, N - 1) - Mo.q[nu]) / fl(Mo.q[nu]),
-                   u[math.ceil(1.5 * nu)], u[2 * nu], u[nu], time.time() - t0]
+                   u[math.ceil(1.5 * nu)], u[2 * nu], u[nu], Mo.bcheck[nu][0], Mo.bcheck[nu][25], time.time() - t0]
             fh.write(",".join(repr(float(v)) if isinstance(v, (float, np.floating)) else str(v) for v in row) + "\n")
             fh.flush()
             if nu % 10 == 1:
@@ -1203,11 +1203,13 @@ def exact_cmp(a, b):
     common = sorted(set(ra) & set(rb))
     print(f"{a} against {b}, odd nu = {common[0]} .. {common[-1]}")
     ok = True
-    for c in ("abs_x0", "abs_q", "peak_abs_u", "abs_u25", "abs_u100", "abs_u_at_nu"):
+    for c in ("abs_x0", "abs_q", "peak_abs_u", "abs_u25", "abs_u100", "abs_u_at_nu", "abs_u_1p5nu", "abs_u_2nu", "abs_u_nu"):
+        if c not in ra[common[0]] or c not in rb[common[0]]:
+            continue
         w, wn = 0.0, 0
         for nu in common:
             x, y = float(ra[nu][c]), float(rb[nu][c])
-            if MUT == "cmp_perturb" and c == "abs_u25":
+            if MUT == "cmp_perturb" and c in ("abs_u25", "abs_u_1p5nu"):
                 y *= 1 + 1e-9                                 # a planted difference: must exit 1
             if x != y:
                 d = abs(x - y) / max(abs(x), abs(y))
@@ -1355,7 +1357,16 @@ def _pairsup(al, be, pe, pm, lo, Nd, inv):
         v = _pair_exact(al, be, pe, pm, nu, inv) * arb(nu) ** min(al, be)
         if v.upper() > best.upper():
             best = v
-    return best.upper()
+    best = best.upper()
+    if MUT == "uni_pair":                                            # the closed bound halved: the gate below must fire
+        best = best / 2
+    for mult in (1, 2, 5, 20):                                       # the closed bound against the exact sum far beyond N_d
+        nu = (Nd + 1) * mult
+        nu += (nu % 2 != par)
+        inv2 = {s_: [None] + [1 / arb(k) ** s_ for k in range(1, nu + 1)] for s_ in (1, 2)}
+        if _pair_exact(al, be, pe, pm, nu, inv2) * arb(nu) ** min(al, be) > best:
+            raise RuntimeError(f"closed pair-sum bound {best} below the exact sum at nu = {nu}")
+    return best
 
 
 def _psi_co(Cr, nu):
