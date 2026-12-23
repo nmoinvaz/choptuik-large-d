@@ -869,5 +869,26 @@ def int_g(inner, u, pad=0.0, ncell=60):
     return fl(I)
 
 
+def cmd_csv():
+    """one row per target: the ball path bound against the sampled one of j1_h2_M3.py (its path --json, the same targets, c by its own rule)"""
+    import csv
+    rows = load_rows(OPTS["path"])
+    smp = {round(r["t"], 8): r for r in json.load(open(OPTS["sampled"]))["rows"]}
+    cols = ["M", "t", "c", "domain_ratio_max", "gain_cells", "quad_cells", "E_vol_ball", "E_vol_sampled", "sum_xPhi_ball", "sum_xPhi_sampled",
+            "ratio_sum_xPhi", "xP_ball", "xPhi_ball", "xC_ball", "xv_ball", "x_max_ball", "gamma_FP", "gamma_FF", "gamma_FC", "R_Phi", "R_C", "T_F"]
+    with open(OPTS["csv"], "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(cols)
+        for r in rows:
+            s_ = smp.get(round(r["t"], 8))
+            w.writerow([M, r["t"], r["c"], f"{r['domain_ratio']:.6f}", r["ncells"], r["nquad"], f"{r['E_vol']:.4f}",
+                        f"{s_['E_vol']:.4f}" if s_ else "", f"{r['sum_xPhi']:.5g}", f"{s_['x_Phi_sum']:.5g}" if s_ else "",
+                        f"{r['sum_xPhi'] / s_['x_Phi_sum']:.3f}" if s_ else "", f"{r['x_end']['P']:.5g}", f"{r['x_end']['F']:.5g}",
+                        f"{r['x_end']['C']:.5g}", f"{r['x_end']['v']:.5g}", f"{r['x_max']:.5g}", f"{r['gam']['FP']:.4f}", f"{r['gam']['FF']:.4f}",
+                        f"{r['gam']['FC']:.4f}", f"{r['sups']['R_phi']:.3f}", f"{r['sups']['R_C']:.3f}", f"{r['sups']['TF']:.3f}"])
+    print(f"wrote {OPTS['csv']}: {len(rows)} rows")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit({"path": cmd_path, "bridge": cmd_bridge, "check": cmd_check}[CMD]())
+    sys.exit({"path": cmd_path, "bridge": cmd_bridge, "check": cmd_check, "csv": cmd_csv}[CMD]())
