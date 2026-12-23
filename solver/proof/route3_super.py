@@ -46,6 +46,8 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
                        down from the top with the crude start x = q T^1, which uses no c: the error shrinks by rho_top / rho_l going down), |u_nu(L0)| and
                        Ymax(L0) and their ratio (the slack) for L0 = 25, 100 and nu.  No 80-bit np.longdouble is used (arb and float64 only), so it runs on ARM Macs.
                        Written with `python3 route3_super.py --exact 420 2200 151 data/route3_h1_exact.csv 10 20` (about 9 min).
+    --exact_hi N PREC NMAX OUT [STEP NRICH]
+                       10.18: the same tables to a large NMAX (N - 20 > 2 NMAX), one CSV row per nu written at once (|x_{nu,0}|, peak of |u_nu|, |u_nu(l)| at l = ceil(1.5 nu), 2 nu, nu).
     --crude NMAX EXACT_CSV|- OUT
                        10.17 step 3 (class Crude): the crude induction in the unit u_nu = x_nu / T^1 from x_1 alone, in arb.  X_nu >= sup_l |u_nu(l)|,
                        eps_nu >= sup_{l >= 2 nu + 3} (l + 1) |u_nu(l) - q_nu|, Q_nu >= |q_nu|, vs_nu of B8s, from the same constants of the orders <= nu - 2.
@@ -898,6 +900,31 @@ def exact_tables(N, prec, nmax, out, L0s=(25, 100), step=10, nrich=20):
     return True
 
 
+def exact_hi(N, prec, nmax, out, step=10, nrich=20):
+    """10.18 item 5: the tuned orders of Model to nmax with the quantities the late level needs at large nu, written row by row (so a restart keeps the rows):
+    |x_{nu,0}|, |q_nu|, the peak of |u_nu| and where, the spread of the extrapolation, |u_nu(top) - q_nu| / |q_nu|, and |u_nu(l)| at l = ceil(1.5 nu), 2 nu, nu.
+    Needs N - 20 > 2 nmax.  No np.longdouble (arb and float64 only)."""
+    import time
+    t0 = time.time()
+    assert N - 20 > 2 * nmax, "N too short for l = 2 nu"
+    Mo = Model(N, prec, step, nrich)
+    cols = ["nu", "abs_x0", "abs_q", "peak_abs_u", "peak_l", "spread_rel", "qerr_top_rel", "abs_u_1p5nu", "abs_u_2nu", "abs_u_nu", "seconds"]
+    with open(out, "w") as fh:
+        fh.write(",".join(cols) + "\n")
+        for nu in range(3, nmax + 1, 2):
+            x0 = Mo.add_order(nu)
+            u = [fl(Mo.u(nu, l)) for l in range(N - 20)]
+            pk = max(range(len(u)), key=lambda l: u[l])
+            row = [nu, fl(x0), fl(Mo.q[nu]), float(u[pk]), pk, fl(Mo.cerr[nu]) / fl(x0), fl(Mo.u(nu, N - 1) - Mo.q[nu]) / fl(Mo.q[nu]),
+                   u[math.ceil(1.5 * nu)], u[2 * nu], u[nu], time.time() - t0]
+            fh.write(",".join(repr(float(v)) if isinstance(v, (float, np.floating)) else str(v) for v in row) + "\n")
+            fh.flush()
+            if nu % 10 == 1:
+                print(f"[{time.time() - t0:.0f} s] nu = {nu} |x0| = {row[1]:.3e} spread {row[5]:.1e} qerr {row[6]:.1e}", flush=True)
+    print(f"[{time.time() - t0:.0f} s] wrote {out}")
+    return True
+
+
 # ---------------------------------------------------------------------------------------------------- the crude induction (10.17)
 class Crude:
     """The induction of 10.17 in the unit u_nu = x_nu / T^1, with no table of the tuned orders: only x_1 = -i T^1.  For each odd nu it computes, in arb,
@@ -1286,6 +1313,9 @@ def main():
     if args[:1] == ["--exact"]:
         return exact_tables(int(args[1]), int(args[2]), int(args[3]), args[4], step=int(args[5]) if len(args) > 5 else 10,
                             nrich=int(args[6]) if len(args) > 6 else 20)
+    if args[:1] == ["--exact_hi"]:
+        return exact_hi(int(args[1]), int(args[2]), int(args[3]), args[4], step=int(args[5]) if len(args) > 5 else 10,
+                        nrich=int(args[6]) if len(args) > 6 else 20)
     if args[:1] == ["--exact_check"]:
         return exact_check(args[1], int(args[2]), int(args[3]), int(args[4]))
     if args[:1] == ["--rho"]:
