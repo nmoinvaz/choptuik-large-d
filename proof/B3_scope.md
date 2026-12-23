@@ -34,8 +34,7 @@ Contents
 ## 1. Where the chain starts at M = 3
 
 - **Theorem B(1)** is *certified* for n ≥ e^{89.75}, assuming Braaksma's theorem, with |p_n − p*|_∞ ≤ e^{67.84}/n
-  (B_chain.md §15), the chain this note starts from. B_chain.md §17 has since lowered it to n ≥ e^{79.55} and
-  e^{58.29}/n.
+  (B_chain.md §15), the chain this note starts from. B1_ustar.md has since lowered it to n ≥ e^{65} and e^{43.48}/n.
 - **Theorem B(M)** is *proved* for each fixed M given its lemmas, with no numerical n₀(M). B8(M) and (H8) are proved in
   B8_constants.md §10, B5(1) given (H8) in B5_inner.md §4, and B5(2) given B5(1) (notes/P6_scope.md §9.3, item 5).
 - **Theorem A(3)** is *certified* on a tilted box around p̂ = (A, ω/ω∞, B₃, C₃) = (2.72647588563088004,

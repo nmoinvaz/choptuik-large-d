@@ -10,7 +10,8 @@ opening the note (raw folder `I366-Mrev-sprite/`).
 **No step of B1_ustar_M.md fails. (M) holds for chains A, B, C, D, every real n ≥ e^{L₀}, every p in B5's complex box.**
 (S1) is no longer a hypothesis: with weights w_P = ½ρ, w_C = 0.01ρ in the row sums, the crude Groenwall constant G along
 rays from the arc is small and closes at n = e^{L₀} itself (§2.2). *Certified* (python-flint; the trusted code is
-`b1_ustar_M_rev.py` with the cell functions of `b5_bounds.py`; its own code is not independently reviewed).
+`b1_ustar_M_rev.py` with the cell functions of `b5_bounds.py`; a second program, written blind, gives the same verdict:
+[B1_ustar_M_second.md](B1_ustar_M_second.md)).
 - G = 14.97, 23.24, 27.93, 6.58 for A, B, C, D, so n₁ = e^{28.4}, e^{36.7}, e^{41.5}, e^{20.0}, all below e^{L₀} =
   e^{73}, e^{67}, e^{65}, e^{78.5}.
 - Steps 0, 1, 5 of the note prove (M). Steps 2 to 4 (F′ and H2 as boundary data, the maximum principle, continuity in n)
@@ -97,8 +98,9 @@ parameter p_n in Theorem A's box with a light-cone-gauge solution of the one-har
 cone, and \|p_n − p\*\|_∞ ≤ C₇/n, C₇ = e^{50.853}, e^{45.819}, e^{43.477}. (D: e^{78.5}, e^{56.833}, needs no (M).)
 *Certified*, **given:** (1) Braaksma's theorem, with lemma S's Z_in at r_p = 0.139, 0.14, 0.141 the lateral sum; (2)
 J1_lemma §8: \|C\|, \|C⁻¹\| ≤ 1.001 and the harmonic counts, stated, not enclosed; (3) Claim 1, Lemma C, the G5 split:
-by hand, reviewed (B1_ustar_review); (4) (M) by §2.2, not independently reviewed; (5) double precision only as controls:
-`b5_flow_review.py`, εZ¹ of H2 (`n0_inner.py`); (6) H2's pad 10⁻⁹ at C is a choice.
+by hand, reviewed (B1_ustar_review); (4) (M) by §2.2, confirmed since by [B1_ustar_M_second.md](B1_ustar_M_second.md);
+(5) double precision only as controls: `b5_flow_review.py`, εZ¹ of H2 (`n0_inner.py`); (6) H2's pad 10⁻⁹ at C is a
+choice.
 
 **Quote the threshold** (unchanged): e^{79.55}: README.md:54, 107, 502, 508; PROOF.md:336, 413; proof/C_selection.md:74,
 1026; proof/B_chain.md:33, 1044, 1237 (1376, 1381 record 17.6); proof/B3_scope.md:37; notes/P7_scope.md:10, 21, 39, 40,
@@ -112,5 +114,6 @@ F911 (findings.csv:828–829, FINDINGS.md:74–75). Records, keep: B1_path_revie
 1. `j1_h2.py` fixes `--rp=0.141` in `sys.argv` and reads a raw-repository file; its record has no r_p.
    `proof_status_lint.py` exits 1 at e14ce2129 as well: proof/B1_ustar.md:18 says (M) "is open here"; B1_ustar.md lines
    10–12, §0 still list (M) as conditional on (N), (S1).
-2. Not done: no second implementation of `b1_ustar_M_rev.py`; (N) is proved, not run; M = 3. `check_la_sites.py` needed
-   exemptions for my double-precision controls (new block in that file).
+2. Not done: the second implementation of `b1_ustar_M_rev.py` came later ([B1_ustar_M_second.md](B1_ustar_M_second.md));
+   (N) is proved, not run; M = 3. `check_la_sites.py` needed exemptions for my double-precision controls (new block in
+   that file).

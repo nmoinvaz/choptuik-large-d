@@ -1,6 +1,6 @@
 # B1_ustar_M_second: a second Groenwall bound for (M), J1's stated inputs, the lowest threshold (#366)
 
-Written by Claude (Anthropic, Sonnet 5.5) for t5, under Nathan Moinvaziri's direction; not checked by a mathematician.
+Written by Claude (Anthropic) for t5, under Nathan Moinvaziri's direction; not checked by a mathematician.
 Status words as in [AGENTS.md](../AGENTS.md). Code `solver/proof/b1_ustar_M_second.py` (record `b1_ustar_M_second.json`,
 double control `b1_ustar_M_second_numeric.py`), `j1_inputs.py` (`j1_inputs.json`); raw files `I366-Msecond-sprite/`.
 python-flint 0.9.0. Part 1 was committed (5099a563) before `wip/i366-M-review` was opened; §2 to §4 come after.

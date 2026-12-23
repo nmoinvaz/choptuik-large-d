@@ -36,7 +36,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/SOLVER_HP.md", "notes/LOW_D.md", "notes/LOWD_FIGURES.md", "notes/INNER_STOKES.md", "notes/FORMULA_FORMS.md", "notes/LARGE_D_WALL.md",
                      "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "matter/SIGMA_DSS.md",
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
-                     "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md", "proof/B1_path_review.md", "proof/C_selection.md",
+                     "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md", "proof/B1_path_review.md", "proof/B1_ustar.md", "proof/B1_ustar_M_second.md", "proof/C_selection.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md",
                      "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md", "notes/P6_scope.md",
@@ -211,17 +211,35 @@ def b7_flow_chain():
 
 @check
 def b7_path_chain():
-    """proof/B_chain.md 17.6 and proof/B1_path_review.md: Theorem B(1)'s threshold where it is quoted, from the path chain at u* = 0.00919681
+    """proof/B_chain.md 17.6 and proof/B1_path_review.md: the thresholds of the path chain at u* = 0.00919681
     and from its second implementation, whose threshold must not be above it; bounds are rounded outward (#366)"""
     B, R = "proof/B_chain.md", "proof/B1_path_review.md"
     ift, ift2 = (json.load(open(os.path.join(ROOT, "solver/proof", f"{n}_u0.00919681.json"))) for n in ("b7_ift_cont_path_Kf_L79", "b5_path_review_ift"))
     up = lambda x, k: math.ceil(x * 10 ** k) / 10 ** k
     return [("ln n0", max(ift["ln_n0"], ift2["ln_n0"]), 79.55, 0.01,
-             [(B, "n₀ = e^{79.55}"), ("README.md", "n ≥ e<sup>79.55</sup>"), ("PROOF.md", "n₀ = e^{79.55}"), ("proof/C_selection.md", "n₀ = e^{79.55}")]),
+             [(B, "n₀ = e^{79.55}"), ("proof/C_selection.md", "n₀ = e^{79.55}")]),
             ("ln C7", up(max(ift["lnC7"], ift2["lnC7"]), 2), 58.29, 0.01,
-             [(B, "e^{58.29}/n"), ("README.md", "e<sup>58.29</sup>/n"), ("PROOF.md", "≤ e^{58.29}/n"), ("proof/C_selection.md", "≤ e^{58.29}/n")]),
-            ("ln n0, second implementation", ift2["ln_n0"], 79.40, 0.01, [(R, "n₀ = e^{79.40}"), ("README.md", "e<sup>79.40</sup>")]),
+             [(B, "e^{58.29}/n"), ("proof/C_selection.md", "e^{58.29}/n")]),
+            ("ln n0, second implementation", ift2["ln_n0"], 79.40, 0.01, [(R, "n₀ = e^{79.40}")]),
             ("ln C7, second implementation", ift2["lnC7"], 58.103, 1e-3, [(R, "C₇ = e^{58.103}")])]
+
+
+@check
+def b1_ustar_chain():
+    """proof/B1_ustar.md: Theorem B(1)'s threshold where it is quoted, from chain C's records (u* = 0.012996). It is the largest of the ln n
+    its records assume, B7's, the one from which J1's split closes, and (M)'s by both programs; bounds are rounded outward (#366)"""
+    U, S = "proof/B1_ustar.md", "proof/B1_ustar_M_second.md"
+    rec = lambda n: json.load(open(os.path.join(ROOT, "solver/proof", f"b1_ustar_{n}.json")))
+    ift, path = rec("C_ift"), rec("C_b5_path")
+    m1, m2 = (next(r for r in rec(n)["rows"] if r["chain"] == "C") for n in ("M_rev", "M_second"))
+    n0 = max((path[0] if isinstance(path, list) else path)["n0exp"], ift["ln_n0"], rec("C_jscan")["split"]["ln_n"], m1["ln_n1"], m2["ln_n1"])
+    up = lambda x, k: math.ceil(x * 10 ** k) / 10 ** k
+    return [("ln n0", n0, 65, 0.01, [(U, "n₀ = e^{65}"), ("proof/B_chain.md", "n₀ = e^{65}"), ("README.md", "n ≥ e<sup>65</sup>"),
+                                     ("PROOF.md", "n₀ = e^{65}"), ("proof/C_selection.md", "n₀ = e^{65}")]),
+            ("ln C7", up(ift["lnC7"], 2), 43.48, 0.01, [(U, "C₇ = e^{43.48}"), ("proof/B_chain.md", "e^{43.48}/n"), ("README.md", "e<sup>43.48</sup>/n"),
+                                                        ("PROOF.md", "≤ e^{43.48}/n"), ("proof/C_selection.md", "≤ e^{43.48}/n")]),
+            ("(M)'s growth exponent, second program", up(m2["G"], 2), 22.83, 0.01, [(S, "22.83; 27.93")]),
+            ("(M)'s ln(bound / half ball), second program", up(m2["ln_ratio"], 2), -26.48, 0.01, [(S, "−26.48; −23.48")])]
 
 
 @check

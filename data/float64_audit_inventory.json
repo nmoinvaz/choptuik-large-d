@@ -72,6 +72,24 @@
   "closure": 0
  },
  {
+  "check": "b1_ustar_chain",
+  "confidence": "strong",
+  "line": 0,
+  "items": 4,
+  "kind": "S",
+  "producers": "solver/proof/b1_ustar_table.py;solver/proof/b5_path_review.py;solver/proof/b5_flow.py;solver/proof/b5_jump.py;solver/proof/b7_ift.py;solver/proof/b1_ustar_M_second.py",
+  "imports": "",
+  "command": "solver/proof/b1_ustar_chain.sh's header (chain C); solver/proof/b1_ustar_M_second.py --numeric --json=b1_ustar_M_second.json",
+  "inputs": "repository",
+  "cost": "",
+  "found_by": "the check",
+  "producer_found": "yes",
+  "reads": "solver/proof/b1_ustar_C_ift.json;solver/proof/b1_ustar_C_b5_path.json;solver/proof/b1_ustar_C_jscan.json;solver/proof/b1_ustar_M_rev.json;solver/proof/b1_ustar_M_second.json",
+  "census": "{}",
+  "note": "added after the audit runs (#366): not yet run under float64_audit.py",
+  "closure": 0
+ },
+ {
   "check": "data_points",
   "confidence": "weak",
   "line": 94,

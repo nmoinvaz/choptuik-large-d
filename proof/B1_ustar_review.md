@@ -20,7 +20,8 @@ Claim 1, Lemma C and the split are not blind. Code `solver/proof/b1_ustar_rev.py
 
 **Since this review:** (M) has a proof ([B1_ustar_M.md](B1_ustar_M.md)) and a review of it
 ([B1_ustar_M_review.md](B1_ustar_M_review.md)), which bounds W along every ray by a weighted Groenwall constant of 15.0
-to 27.9. §2's "crude Gronwall fails" holds for a plain norm only. The new bound has one implementation.
+to 27.9. §2's "crude Gronwall fails" holds for a plain norm only. The new bound has a second implementation since
+([B1_ustar_M_second.md](B1_ustar_M_second.md)).
 
 ## 1. Claim 1: where B5(1)'s constants enter (B_chain 17.3, 17.6; B5_inner 3, 4)
 

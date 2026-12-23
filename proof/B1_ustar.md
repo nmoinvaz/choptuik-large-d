@@ -9,9 +9,10 @@ Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/proof/b1_ustar_table
 second implementation repeats the closing steps of all four chains. So chain D stands without (M), and A, B, C need (M)
 besides. (M) has a proof since ([B1_ustar_M.md](B1_ustar_M.md)), and its review
 ([B1_ustar_M_review.md](B1_ustar_M_review.md)) finds a shorter one: a crude Groenwall bound with weights ½ρ on P and
-0.01ρ on C closes along every ray at n = e^{L₀} itself. That bound is *certified* by one program, which has no second
-implementation yet; until it has, D is the threshold to quote. The review also found that the thresholds "split closes
-from" use the amplitude of the older record; with each chain's own, A closes from 56.5 and B from 58.0, still below L₀.
+0.01ρ on C closes along every ray at n = e^{L₀} itself. That bound is *certified* by two independent programs
+([B1_ustar_M_second.md](B1_ustar_M_second.md)), which also encloses the inputs J1_lemma §8 only states. So **chain C is
+the threshold to quote: n₀ = e^{65}, C₇ = e^{43.48}**. The review also found that the thresholds "split closes from" use
+the amplitude of the older record; with each chain's own, A closes from 56.5 and B from 58.0, still below L₀.
 
 ## 0. Verdict
 
@@ -32,9 +33,9 @@ needed beyond the start (Lemma C, §2). (3) (H8)(ii): the reference 200 is a cho
 D is the largest u\* that B8's full mode covers (no Lemma C, no (M)), B the largest of step 1 (0.0120), A the best for
 G5 as written, C past the list. *Certified* (python-flint; Braaksma's theorem assumed; every ± an enclosure) for every n
 ≥ n₀, **conditional on** Claim 1 (all four); Lemma C and (M) (A, B, C); the split of G5 (B, C): by hand, new, reviewed,
-(M) by [B1_ustar_M_review.md](B1_ustar_M_review.md) §2.2, one implementation; and the inputs J1_lemma §8 states and
-does not enclose (|C|, |C⁻¹| ≤ 1.001, the harmonic count). Only double precision, as controls: the review's flow
-(`b5_flow_review.py`), εZ¹ of H2 (`n0_inner.py`).
+(M) by [B1_ustar_M_review.md](B1_ustar_M_review.md) §2.2 and [B1_ustar_M_second.md](B1_ustar_M_second.md) §1, two
+implementations. The inputs J1_lemma §8 states (|C|, |C⁻¹| ≤ 1.001, the harmonic count) are enclosed in the latter's §3.
+Only double precision, as controls: the review's flow (`b5_flow_review.py`), εZ¹ of H2 (`n0_inner.py`).
 
 ## 1. Step 1: the table (constants at L₀ = 79; `b1_ustar_table.json`)
 
