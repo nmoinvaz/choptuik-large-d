@@ -539,6 +539,83 @@ def cmd_control():
     return 0 if ok else 1
 
 
+def cmd_b5sups():
+    """B5(1)'s suprema over |z| <= Z, 0 <= arg z <= pi/2 + kappa in ball arithmetic (b5_bounds.py's cells), at any M that
+    lemma S covers: the Jacobian sups gamma (J), R_Phi, R_C, T_F, the eps-part ell, G_max and the Lipschitz constant of the
+    theta row. M = 1 takes lemma S from b5_bounds.inner_rep (the stored records' route); M > 1 from lemma6_sector_M.lemma_S_M
+    (the real box x^ +- box). The inner solution's eta is only valid in lemma S's domain D: dom_ok says whether the sector is
+    inside (at M = 3, Z = 0.00855 it is not: the sups are then those of the formulas on the polynomial plus eta, for the comparison
+    with the sampled values of J1_M3.md 3, not a bound)"""
+    import b5_bounds as BB
+    from flint import arb, acb, ctx
+    Z = float(OPTS.get("Z", "0.00855"))
+    kappa = float(OPTS.get("kappa", "0.3"))
+    n0exp = float(OPTS.get("n0exp", "82"))
+    gamma = float(OPTS.get("gamma", "0.3"))
+    rp = OPTS.get("rp", "0.141" if M == 1 else "0.110")
+    k = int(OPTS.get("k", "12"))
+    t0s = time.time()
+    ctx.prec = BB.PREC
+    alpha = arb.pi() / 2 + arb(kappa)
+    if M == 1:
+        box = tuple(OPTS.get("box", "2e-6,1e-6").split(","))
+        rep = BB.inner_rep(rp, k, box[0], box[1])
+    else:
+        import lemma6_sector_M as L6
+        import fixed_point_M as FPM
+        out = L6.lemma_S_M(M, rp, k, box=OPTS.get("box", "1e-6"), verbose=False)
+        ctx.prec = 320
+        x = L6.xs_of(M, OPTS.get("box", "1e-6"))
+        w = FPM.W0() * acb(x[1])
+        rep = dict(P=out["P"], Q=out["Q"], C=out["C"], w=w, ok=out["ok"], lip=out["lip"],
+                   eta={cp: (out["rho"] / arb(out["wts"][i]), out["kw"][cp]) for i, cp in enumerate(out["comps"])})
+    ctx.prec = BB.PREC
+    Rp = arb(rp) ** 2
+    cover = Rp * la_sin(arb.pi() / 4 - arb(kappa))
+    dom_ok = bool(arb(Z) <= cover)
+    dp = BB.derived_polys(rep)
+    eps0 = math_exp_arb(-n0exp)
+    t0 = math_exp_arb(-2 * gamma * n0exp)
+    o = BB.acb_ops(rep["w"])
+    cells = BB.make_cells(Z, alpha)
+    wpad = arb("1e12") * (eps0 if eps0 > t0 else t0)
+    J, R_phi, R_C, TF, ell, Gmax, vt_lip = {}, arb(0), arb(0), arb(0), {}, arb(0), arb(0)
+    for (z, r1, r2) in cells:
+        q = BB.cell_inner(rep, dp, z, BB.up(r2), wpad)
+        for key, v in BB.cell_jac(o, q).items():
+            J[key] = v if key not in J else (v if v > J[key] else J[key])
+        rph, rc, tf = BB.cell_residual(o, q, eps0, t0)
+        R_phi, R_C, TF = max(R_phi, rph, key=float), max(R_C, rc, key=float), max(TF, tf, key=float)
+        el, G = BB.cell_eps_part(o, q, t0)
+        for key, v in el.items():
+            ell[key] = v if key not in ell else max(ell[key], v, key=float)
+        Gmax = max(Gmax, G, key=float)
+        vt_lip = max(vt_lip, BB.cell_vt_lip(o, q, eps0, t0, Z), key=float)
+    blocks = {}
+    for (ci, cj), v in J.items():
+        b = ci[0] + "<-" + cj[0]
+        blocks[b] = max(blocks.get(b, 0.0), float(v.upper()))
+    res = dict(M=M, Z=Z, rp=rp, k=k, kappa=kappa, n0exp=n0exp, lemmaS_ok=bool(rep["ok"]), lemmaS_lip=float(rep["lip"].upper()),
+               dom_ok=dom_ok, polys_ok=bool(dp["ok"]), ncells=len(cells), gamma_blocks=blocks, R_phi=float(R_phi.upper()),
+               R_C=float(R_C.upper()), TF=float(TF.upper()), Gmax=float(Gmax.upper()), vt_lip=float(vt_lip.upper()),
+               ell={a: float(v.upper()) for a, v in ell.items()}, sec=round(time.time() - t0s, 1))
+    print(json.dumps(res, indent=1))
+    if "out" in OPTS:
+        json.dump(res, open(OPTS["out"], "w"), indent=1)
+    return 0
+
+
+def la_sin(x):
+    import la
+    return la.sin(x)
+
+
+def math_exp_arb(x):
+    import la
+    from flint import arb
+    return la.exp(arb(x))
+
+
 if __name__ == "__main__":
     cmd = POS[0] if POS else "check"
-    sys.exit({"check": cmd_check, "adjoint": cmd_adjoint, "epsG": cmd_epsG, "close": cmd_close, "planted": cmd_planted, "control": cmd_control}[cmd]())
+    sys.exit({"check": cmd_check, "adjoint": cmd_adjoint, "epsG": cmd_epsG, "close": cmd_close, "planted": cmd_planted, "control": cmd_control, "b5sups": cmd_b5sups}[cmd]())
