@@ -431,13 +431,26 @@ class Planted:
             raise RuntimeError(f"no zero from {mp.nstr(x0, 8)} at virtual w {mp.nstr(v, 8)}")
 
     def _w_nat(self, lo, hi):
+        """the virtual w at which Im x1 = 0: steps of 0.01 until the sign changes (Im x1 falls as w rises), then the
+        secant inside that step; a secant from lo and hi alone can leave the range where Newton follows the zero"""
         with mp.workdps(40):
-            last = [self.x_nat]
+            v = lo
+            x = self._x1(v, self.x_nat)
+            step = mp.mpf("0.01") if x.imag > 0 else mp.mpf("-0.01")
+            older = x
+            for _ in range(40):
+                new = self._x1(v + step, 2 * x - older)
+                if new.imag * x.imag <= 0:
+                    break
+                v, x, older = v + step, new, x
+            else:
+                raise RuntimeError(f"no crossing within 40 steps of virtual w {mp.nstr(lo, 8)}")
+            last = [x]
 
-            def f(v):
-                last[0] = self._x1(v, last[0])
+            def f(u):
+                last[0] = self._x1(u, last[0])
                 return last[0].imag
-            w = mp.findroot(f, (lo, hi), solver="secant", tol=mp.mpf("1e-25"), maxsteps=60)
+            w = mp.findroot(f, (v, v + step), solver="secant", tol=mp.mpf("1e-25"), maxsteps=60)
             self.x_nat = last[0]
             return w
 
