@@ -1,19 +1,34 @@
 #!/usr/bin/env python3
 """Independent second implementation of B_chain.md 17.6 (#366): Lemma L' (eps_flow) and Theorem F' (the flow sum) at u* = 0.00919681.
+Review notes: proof/B1_path_review.md. Written blind to 17.6, b5_flow.py and b5_labelflow.py (read afterwards, in that note).
 
 Shares with b5_flow.py and b5_labelflow.py: python-flint, the equations of B5_inner.md 1.2 and Lemma 2 (typed again here), the centre of
-the zero's box (fixed_point.A_STAR, WF_STAR), lemma S's stored numbers (the eta ball, read from b5_bounds.inner_rep at rp = 0.141, and
-its definition of D, A_certify.md 11.3) and B5(1)'s stored forcing constants (R_Phi, R_C, T_F, ell, vt_lip and the start data of
-b5_bounds_k0.3_Z0.0020936_L79_Kf_rp0.141.json). Imports none of b5_flow, b5_labelflow, b5_label, b5_jump, b7_ift, b5_flow_review.
-The Jacobian is by forward-mode automatic differentiation in ball arithmetic (second order for the tube).
+the zero's box (fixed_point.A_STAR, WF_STAR), lemma S's stored numbers (the eta ball, rerun with b5_bounds.inner_rep at rp = 0.141,
+box 2e-6, 1e-6 by `series`; its domain D, A_certify.md 11.3), B5(1)'s forcing constants (R_Phi, R_C, T_F, ell, vt_lip of
+b5_bounds_k0.3_Z0.0092_rp0.141.json, the start data of b5_bounds_k0.3_Z0.0020936_L79_Kf_rp0.141.json, the (H8) deltas of
+b8m_h8_K4_L73.89_d0_1e7_zb0.0092.json) and lemma L's coefficient sups (b5_label.py, as stored in b5_labelflow_u0.00919681.json:
+gamma_F, gamma_P, gamma_C, kappa_P, kappa_C, delta, ||V||, ||V^-1||). It imports none of b5_flow, b5_labelflow, b5_label, b5_jump, b7_ift;
+b5_bounds only inside `series` (to write the eta ball). The Jacobian is by forward-mode jets in ball arithmetic (nested for the Hessian).
+Different method: (1) the panels of the nominal transfer matrix come from the Taylor polynomial of K (ball coefficients, so the
+p-box K_f is in the radii), exact recursion, exact majorant tail e^nu - partial sum; (2) the tube, the p-box and the series remainder
+are never in the panel: they are E(s), |E_ij| <= Eb_ij at the real points of the panel, and enter through the comparison theorem for
+the Metzler matrix |K| + Eb (one-sided: d|V_i|/ds <= Re K_ii |V_i| + sum_j (|K_ij| + Eb_ij) |V_j| + gamma_i; no derivative of E, only
+its modulus) and through X_true - X_nom = int X_nom(end <- t) E X_true dt entrywise (the profile |X_true| from the same comparison);
+(3) the cumulative products of the nominal matrices keep their cancellation between panels. No Lemma Pi, no Cauchy in the state.
 
-    python3 b5_path_review.py domain      the path (ray, spiral, real segment, closed end) lies in lemma S's D   (exit 0)
-    python3 b5_path_review.py series      my formal series Y_N against lemma S's stored polynomials             (exit 0)
-    python3 b5_path_review.py planted     the transport engine on a system with a known answer                  (exit 0)
-    python3 b5_path_review.py label ...   Lemma L': eps_flow
-    python3 b5_path_review.py flow ...    Theorem F': x at the end of the path, their sum
-    python3 b5_path_review.py chain       ln n0 and ln C7 from the numbers
-Exit 0 when every check passes, 1 when one fails. Needs no 80-bit np.longdouble (no numpy). Nice 10.
+    python3 b5_path_review.py domain [--below=0.05]   1. the path (ray, spiral, real segment, closed end) lies in D       exit 0 (1)
+    python3 b5_path_review.py selfcheck               jets against differences, series residual, G and its eigenvalues
+    python3 b5_path_review.py series [--mutate=myseries]   my formal series against lemma S's polynomials (215 coefficient balls)
+    python3 b5_path_review.py planted [--mutate=sign] the engine and the flow majorant on systems with a known answer
+    python3 b5_path_review.py label --h=4 --numax=13 [--json=f --chain=g --mutate=dropP|sign --tube=1e12]    Lemma L': eps_flow (3 min)
+    python3 b5_path_review.py flow [--box=1.01e-6,1e-6 --start=<B5 record at Z'> --json=f --chain=g --mutate=dropP|sign --tube=1e12]   (5 min)
+    python3 b5_path_review.py reviewT [--cache=npz]   writes b5_path_review_rvT.json from b5_flow_review.run_flow (the review's numerical T)
+The chain (B_chain.md 17.5 with my files): b5_jump.py --cont --b5=b5_bounds_k0.3_Z0.0092_rp0.141.json --label=<label --chain file>
+--ustar=0.00919681 --h8log=b8m_h8_K4_L73.89_d0_1e7_zb0.0092.json --flow=<flow --chain file> --json=b5_path_review_jump_Kf_u0.00919681.json
+(and the same with the box flow for b5_path_review_jump_box_u0.00919681.json), then b7_ift.py --rp=0.141 --adj=b7_adjoint_u0.00919681.json
+--label=<label --chain file> --jump=b5_path_review_jump_Kf_u0.00919681.json --ce_deriv=b5_path_review_jump_box_u0.00919681.json --step=5
+--json=b5_path_review_ift_u0.00919681.json.
+Exit 0 when every check passes, 1 when one fails (a control is a mutated run: exit 1 means caught). Needs no 80-bit np.longdouble. Nice 10.
 """
 import json
 import math
@@ -283,9 +298,6 @@ def lemma_s_load(path=LS_JSON):
 # ----------------------------------------------------------------------------------------------------------------------
 # 5. The path in the U = 1/z plane, and the matrix K(s) = dU/ds * (frame-transformed -z^2 dF/dY)
 # ----------------------------------------------------------------------------------------------------------------------
-ONE = acb(1)
-
-
 def up_abs(x):
     """upper bound of |x| as an arb"""
     return arb(abs(x).upper())
@@ -316,10 +328,6 @@ class Piece:
     def z_at(self, s):
         U, _ = self.U_Up(arb(s), acb(0))
         return 1 / U
-
-
-def ring_of(x):
-    return x
 
 
 class Frame:
@@ -630,17 +638,6 @@ def chain_products(panels):
     return Sk
 
 
-def norm_E(E):
-    best = arb(0)
-    for row in E:
-        t = arb(0)
-        for v in row:
-            t += v
-        if t > best:
-            best = t
-    return arb(best.upper())
-
-
 def _amat(L):
     from flint import arb_mat
     return arb_mat(len(L), len(L[0]), [v for row in L for v in row])
@@ -831,6 +828,9 @@ def cmd_label():
     for k, p in enumerate(panels):
         dX = dX + _amat(absmat_up(Sk[k + 1])) * _amat(p["AI"]) * _amat(p["E"]) * _amat(sups[k])
     dXl = _alist(dX)
+    if not all(v.is_finite() for r in dXl for v in r) or not all(v.is_finite() for r in nodes[-1] for v in r):
+        print("the perturbation bound is not finite: the tube is too large for the comparison bound (exit 1)")
+        return 1
     Y_end = nodes[-1]
     print(f"perturbation max entry {max(float(v.upper()) for r in dXl for v in r):.3e}; comparison bound of |X_true| entries up to "
           f"{max(float(v.upper()) for r in Y_end for v in r):.3g}; |T| entries up to {max(float(abs(T[i, j]).upper()) for i in range(7) for j in range(7)):.3g}")
@@ -838,7 +838,6 @@ def cmd_label():
     pert = dict(bound=max(max(r) for r in dXl), Kmax=arb(0), m=arb(0))
     # the Phi block in the centre frame, then the p-dependence of lambda, V: Q_z(p) = z^-Lambda(p) V(p)^-1 V0 z^Lambda0
     lam0, V0 = eig2(Gc)
-    V0i = inv2(V0)
     Gb = generator(Ys_ball)
     lamp, Vp = eig2(Gb, lam0)
     Vpi = inv2(Vp)
@@ -847,7 +846,6 @@ def cmd_label():
         zl_p = [(acb(z).log() * (-lamp[k])).exp() for k in range(2)]
         zl_0 = [(acb(z).log() * lam0[k]).exp() for k in range(2)]
         M1 = [[zl_p[i] * Vpi[i][j] for j in range(2)] for i in range(2)]
-        M2 = [[sum((V0[i][k] * (zl_0[k] if k == j else 0) for k in range(2)), acb(0)) for j in range(2)] for i in range(2)]
         # (V0 z^Lambda0)_{ij} = V0_ij z^lam0_j
         M2 = [[V0[i][j] * zl_0[j] for j in range(2)] for i in range(2)]
         return acb_mat(2, 2, [sum((M1[i][k] * M2[k][j] for k in range(2)), acb(0)) for i in range(2) for j in range(2)])
@@ -873,8 +871,7 @@ def cmd_label():
             row += up_abs(T[2 + i, j]) * Chat
         if row > H2s:
             H2s = row
-    H2s = arb(H2s.upper()) * arb(Qs[0, 0].upper() if False else 1)   # Qs is the identity to 1e-8: bounded below
-    qn = norm_inf_up(Qs)
+    qn = norm_inf_up(Qs)                    # Q_u* is the identity to 1e-8 (the p-dependence of Lambda, V)
     H2s = arb((H2s * qn).upper())
     eps_flow = arb((n_HmI + n_H1 * eps1 + H2s).upper())
     # the slow components at u*, per unit |a(0)|: ||V^-1 phi_P(u*)|| <= pt, |phi_C(u*)| <= psC (phi_P = u*^(lr + 1) P^, phi_C = u*^(lr + 3) C^)
@@ -1103,6 +1100,9 @@ def cmd_flow():
     asm = assemble_flow(panels, Sk, xa, gams)
     x_end, force_part, tube_part, data_part, nodes = asm["x_end"], asm["force"], asm["tube"], asm["data"], asm["nodes"]
     node_x = [max(float((v / scl[i]).upper()) for i, v in enumerate(nd)) for nd in nodes]
+    if not all(v.is_finite() for v in x_end):
+        print("the flow bound is not finite: the tube (or a wrong sign) is too large for the comparison bound (exit 1)")
+        return 1
     x_end = [x_end[i] / scl[i] for i in range(7)]
     xs = [float(v.upper()) for v in x_end]
     xphi = xs[2] + xs[3]
