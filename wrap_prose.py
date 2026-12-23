@@ -119,7 +119,7 @@ def grown(files, width, rev, mutate=False):
     """(file, count at rev, count now) for each file with more over-long prose lines than at rev"""
     out = []
     for f in files:
-        rel = os.path.relpath(f, ROOT)
+        rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
         r = subprocess.run(["git", "-C", ROOT, "show", f"{rev}:{rel}"], capture_output=True, encoding="utf-8")
         before = len(long_lines(r.stdout.split("\n"), width)) if r.returncode == 0 else 0
         now = len(long_lines(open(f, encoding="utf-8").read().split("\n"), width)) + (1 if mutate else 0)
