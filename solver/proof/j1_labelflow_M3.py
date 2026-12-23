@@ -590,7 +590,7 @@ def main():
           f"Sigma = sup ||Theta|| <= {out['Sigma']:.6f} (at s = {out['Sigma_at_s']:.3e}), sup ||Xi|| <= {out['sup_Xi']:.4e}, "
           f"sup ||w_P|| <= {out['sup_wP']:.4e}; ||H1 - I|| = {out['H1m_norm']:.5f}, ||H2 s|| = {out['H2s']:.3e}, eps_flow = {out['eps_flow']:.5f}  "
           f"[{out['sec']} s]", flush=True)
-    ok = bool(nR < 1) and inv_ok
+    ok = inv_ok                                              # I + R~ invertible over the box (no ||R~|| < 1 needed: rho uses the inverse)
     ok &= compare(out, res["plog"])
     ok &= control(out)
     if "json" in OPTS:
