@@ -394,8 +394,7 @@ class Planted:
         self.base = b
         self.x_nat = mp.mpc(x0.real, x0.imag)
         self.wp = mp.mpf(str(wp))
-        start = self.wp - self.offset
-        self.wnat = self._w_nat(start - mp.mpf("0.01"), start + mp.mpf("0.01"))
+        self.wnat = self._w_nat(mp.mpf("1.10"), mp.mpf("1.12"))     # the family's own crossing, whatever wp is
         self.shift = self.wp - self.offset - self.wnat
         with mp.workdps(40):
             self.x_true = +self._x1(self.wnat)
@@ -518,7 +517,7 @@ def cmd_planted(a, runner, log):
                      f"{statistics.median(dws) if dws else float('nan'):.1e}, covered "
                      f"{sum(s['covered'] for s in num)}/{len(num)}")
         log(line)
-        rows.append([a.label or a.family, a.family, wp, ncoef, noise, a.mutate or "", npass, len(seeds),
+        rows.append([a.label or a.family, a.family, wp, a.x0, ncoef, noise, a.mutate or "", npass, len(seeds),
                      f"{max((abs(s['w_err']) for s in num), default=float('nan')):.3g}",
                      f"{max((abs(s['A_err']) for s in num), default=float('nan')):.3g}",
                      f"{statistics.median([s['dw'] for s in num if s['dw'] is not None]) if any(s['dw'] is not None for s in num) else float('nan'):.3g}",
@@ -535,7 +534,7 @@ def cmd_planted(a, runner, log):
         new = not os.path.exists(a.csv)
         with open(a.csv, "a", newline="\n") as f:
             if new:
-                f.write("label,family,w_p,ncoef,noise,mutate,passed,of,max_w_err,max_A_err,median_dw,max_x1_err,covered\n")
+                f.write("label,family,w_p,x0,ncoef,noise,mutate,passed,of,max_w_err,max_A_err,median_dw,max_x1_err,covered\n")
             f.write("\n".join(",".join(str(v) for v in r) for r in rows) + "\n")
     return 0 if ok_all else 1
 
@@ -761,7 +760,7 @@ def main(argv=None):
     pl.add_argument("--family", required=True, choices=["kummer", "arc"])
     pl.add_argument("--wp", required=True)
     pl.add_argument("--nodes", default="1.18,1.19,1.20")
-    pl.add_argument("--x0", default="18.7+0.2j")
+    pl.add_argument("--x0", default="19+0.1j")
     pl.add_argument("--bracket")
     pl.add_argument("--ncoef", default="17,20,23,27")
     pl.add_argument("--seeds", default="1,2,3,4,5,6,7,8,9,10")
