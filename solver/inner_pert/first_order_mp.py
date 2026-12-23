@@ -19,6 +19,11 @@ db = d f / d eps along the unperturbed trajectory (forcing).
     python3 first_order_mp.py check --M=5 [--rho=0.12] [--mutate=drop|q1y|q1c|coupling|start]
         the known zero (solver/proof/certify_M.START, converged in multiprecision) against first_order_hier_M{M}_xi0.2.json:
         PASS (exit 0) iff omega_1 agrees to --tol (default 2e-3 relative) and dx to the same
+    python3 first_order_mp.py collect --out=data/first_order_mp_second.csv --runs known:0.12:256:R/known_M3_rho012.json
+            known:0.12:256:R/known_M5_rho012.json second:0.12:256:R/second_M3r_rho012.json second:0.2:256:R/second_M3r_rho020.json
+            second:0.12:256:R/second_M5_rho012.json second:0.2:256:R/second_M5_rho020.json second:0.12:384:R/second_M5_rho012_p384.json
+            second:0.10:256:S/slope7_r0.10.json second:0.09:256:S/slope7_r0.09.json
+        the table; R is I1326-slope-dh610/runs and S is I1326-sprite-m7 in the raw-data repository
 """
 import argparse
 import json
