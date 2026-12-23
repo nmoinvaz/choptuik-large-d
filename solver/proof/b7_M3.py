@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Lemma P and B7 at M harmonics (proof/B7_M3.md, #364). Needs python-flint 0.9.0; no 80-bit longdouble.
+
+Lemma P(M): chi_nu(p), nu = 1, 3, .., M, rows of the backward transfer of the inner variational flow along the real axis from
+xi1 = 0.3 to xi_L = sqrt(u*), over a COMPLEX polydisc X_C around the tilted box P of Theorem A(M) (so that Cauchy's estimate
+bounds derivatives on P), in ball arithmetic. J_nu(p) = D+_nu(xi1) - conj D+_{-nu}(xi1) = chi_nu(p)^T psi(xi_L; p), psi = y+ - y-.
+It is b7_adjoint.py's argument (proof/B_chain.md 8.2) ported to certify_M's SysM / LohnerM (any M, tilted columns), with
+nu = 1, 3, .. as m columns of one adjoint Lohner set.
+
+    python3 b7_M3.py box    --M=3 --out=box.json [--Ro=1e-9] [--Ri=4e-15] [--h=1e-10] [--w=4e-16] [--centre=data/A_M_box_M3_1e-10.json]
+                            [--max_steps=N] [--log=f.log]       lower-path run over X_C (ray, arc, real to 0.3): the state set at xi1
+    python3 b7_M3.py adjoint --M=3 --box=box.json --xil=0.0924662... --out=adj.json [--max_steps=N] [--log=f.log]
+                            the backward run xi1 -> xi_L; chi for every nu
+    python3 b7_M3.py check  --M=3 --adj=adj.json --box=box.json      chi against a double-precision forward integration (not rigorous)
+    python3 b7_M3.py m1     --M=1 ...                       the same code at M = 1, against the stored records of chain C
+Mutations: `adjoint --mutate=transpose` (uses [J]^-1 for [J]^-T), `rowswap` (chi_3 started from e_{D+1}): `check` must then fail.
+"""
+import json
+import os
+import sys
+import time
+
+import numpy as np
+from flint import acb, arb, acb_mat, arb_mat, ctx
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
+POS = [a for a in sys.argv[1:] if not a.startswith("--")]
+MUT = OPTS.get("mutate")
+M = int(OPTS.get("M", "3"))
+import validated_int as VI  # noqa: E402
+import certify_M as CM  # noqa: E402
+import certify_M_sys as CS  # noqa: E402
+import certify_M_lohner as CL  # noqa: E402
+import fixed_point_M as FPM  # noqa: E402
+import la  # noqa: E402
+
+PREC = CM.PREC
+I = acb(0, 1)
+
+
+def s_acb(z):
+    return [z.real.str(60, radius=True, more=True), z.imag.str(60, radius=True, more=True)]
+
+
+def p_acb(p):
+    return acb(arb(p[0]), arb(p[1]))
+
+
+def cb(re, im=None):
+    """a complex ball: the square [-re, re] + i [-im, im] (im defaults to re)"""
+    return acb(arb(0, arb(re)), arb(0, arb(re if im is None else im)))
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# start data over a complex box (fixed_point_M.start_data_M with complex x)
+# ----------------------------------------------------------------------------------------------------------------------
+def start_data_Mc(x, M, r0, arg, theta_sign=+1, cauchy="1e-3", centre=None, kcap=40):
+    """fixed_point_M.start_data_M for a COMPLEX parameter box x (list of acb). Same Y_N jets, same fixed point over x and over
+    x widened by c(1 + i) (the Cauchy box), derivatives of eta by Cauchy's estimate on the widened box. For real x it is the
+    same code as start_data_M (checked by `startcheck`)."""
+    ctx.prec = 320
+    x = [acb(v) for v in x]
+    c = arb(cauchy)
+    xc = [acb(v.real + arb(0, c), v.imag + arb(0, c)) for v in x]
+    isbox = any(v.real.rad() > 0 or v.imag.rad() > 0 for v in x)
+    Maj = FPM.Maj
+    if centre is None:
+        Maj.BOX = False
+        centre = FPM.run_M([acb(v.mid()) for v in x], M, r0, arg, None, verbose=False, kcap=kcap, diag=True)
+    Maj.BOX = isbox
+    outX = FPM.run_M([acb(v) for v in x], M, r0, arg, None, verbose=False, kmins_in=centre["kmins"], N_in=centre["N"],
+                     k_in=centre["k"], diag=True)
+    Maj.BOX = True
+    outC = FPM.run_M(xc, M, r0, arg, None, verbose=False, kmins_in=centre["kmins"], N_in=centre["N"], k_in=centre["k"],
+                     diag=True)
+    Maj.BOX = False
+    if not (outX["ok"] and outC["ok"]):
+        raise RuntimeError(f"fixed point not verified (box {outX['ok']}, Cauchy box {outC['ok']})")
+    N, R = centre["N"], outX["R"]
+    eb, ebC = FPM.eta_bounds(outX), FPM.eta_bounds(outC)
+    odd, even, d, s, g = FPM.series_jet_M(x, M, N)
+    xi0 = FPM.xi_start(outX, theta_sign)
+    z0 = xi0 * xi0
+    zp = [acb(1)]
+    for _ in range(N):
+        zp.append(zp[-1] * z0)
+    P = M + 1
+    sm_up = {mu: FPM.up(1 + I * mu * FPM.W0() * xc[1]) for mu in odd}
+    r0a = arb(r0)
+
+    def ball(e):
+        r = arb(0, e.upper())
+        return acb(r, r)
+    vals, ders = [], [[] for _ in range(P)]
+
+    def add(jet, e, eC):
+        vals.append(jet.v + ball(e))
+        for i in range(P):
+            ders[i].append(jet.d[i] + ball(eC / c))
+
+    def jsum(coefs, mu):
+        acc = FPM.JetN.const(0, P)
+        for j in range(N):
+            acc = acc + coefs[j][mu] * zp[j]
+        return acc
+    for mu in odd:
+        add(jsum(d, mu) * xi0, r0a * eb[("p", mu)], r0a * ebC[("p", mu)])
+    for mu in odd:
+        add(jsum(s, mu) * z0, R * (eb[("v", mu)] + sm_up[mu] * eb[("p", mu)]), R * (ebC[("v", mu)] + sm_up[mu] * ebC[("p", mu)]))
+    for nu in even:
+        add(jsum(g, nu), eb[("c", nu)], ebC[("c", nu)])
+    etab = max(eb.values(), key=lambda v: float(v.upper()))
+    etabC = max(ebC.values(), key=lambda v: float(v.upper()))
+    return xi0, vals, ders, (etab, etabC / c), centre
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the lower-path box run over X_C
+# ----------------------------------------------------------------------------------------------------------------------
+def box_run_c(M, pstr, Cm, widths, out=None, log=None, verbose=False, max_steps=None):
+    """certify_M.box_run with a complex polydisc: p = p^ + T x, x_j in the square [-widths_j, widths_j] + i[-widths_j, widths_j]
+    (widths: M + 1 numbers, outer first). Returns the dict of the state set at xi1 (the hull) and the run's data."""
+    t0 = time.time()
+    ctx.prec = CM.KPREC
+    s = CS.SysM(M)
+    m = M + 1
+    Cm = [[arb(x) for x in r] for r in Cm]
+    T = CM.T_matrix(Cm, M)
+    p = CM.exact_p(pstr)
+    dx = [cb(*[x for x in str(w).split(":")]) for w in widths]
+    pbox = [p[i] + dx[i] if i < 2 else p[i] + sum((T[i][j] * dx[j] for j in range(2)), acb(0)) + dx[i] for i in range(m)]
+    path = CM.path_for(M)
+    ctx.prec = PREC
+    xi0, vals_c0, ders_c0, eta_c, centre = start_data_Mc([acb(v) for v in p], M, path[0], CM.ARG[M])
+    _, vals_x, ders_x, eta_x, _ = start_data_Mc(pbox, M, path[0], CM.ARG[M], centre=centre)
+    ctx.prec = PREC
+    W0 = CS.W0()
+    dirs = [[T[i][k] for i in range(m)] for k in range(m)]
+    cols = [[sum((acb(dv[i]) * ders_x[i][k] for i in range(m)), acb(0)) for k in range(len(vals_c0))] for dv in dirs]
+    wcol = [W0 * dv[1] for dv in dirs]
+    NT, NJ = CM.orders(M)
+    lo = CL.start_set(s, vals_c0, W0 * p[1], cols, wcol, dx=dx, N=NT, NJ=NJ)
+    lo.max_steps = max_steps
+    if log:
+        with open(log, "a") as fh:
+            fh.write(f"complex box run M = {M} at p^ = {pstr}, widths {list(widths)}, start eta {float(eta_c[0].upper()):.2e}\n")
+    steps = CL.integrate(lo, path, verbose=verbose, log=log)[0]
+    X = lo.box()
+    res = {"M": M, "p": list(pstr), "C": [[CL.s_arb(x) for x in r] for r in Cm], "widths": [str(w) for w in widths],
+           "path": [path[0], CM.ARG[M], path[2], path[3]], "steps": steps, "sec": time.time() - t0, "prec": PREC,
+           "yX_xi1": [s_acb(x) for x in X[:s.nd]], "w": s_acb(X[s.nd]),
+           "state_rad": max(VI.rad_of(x) for x in X[:s.nd]),
+           "eta_start": [float(eta_c[0].upper()), float(eta_c[1].upper()), float(eta_x[1].upper())]}
+    if out:
+        json.dump(res, open(out, "w"), indent=1)
+    return res
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the adjoint run
+# ----------------------------------------------------------------------------------------------------------------------
+class AdjLohnerM(CL.LohnerM):
+    """CL.LohnerM with an adjoint matrix carried along: columns chi^(nu) (nd x m), chi_{k+1} in [J_k]^-T chi_k, J_k the enclosure
+    of the step Jacobian over the whole set (dynamic nd x nd block). Same Lohner update as the derivative columns."""
+
+    def set_adjoint(self, cols):
+        nd, m = self.s.nd, len(cols)
+        cA = acb_mat([[cols[j][i] for j in range(m)] for i in range(nd)])
+        self.adj = (cA, arb_mat([[1 if i == j else 0 for j in range(2 * nd)] for i in range(2 * nd)]), arb_mat(2 * nd, m))
+
+    def adj_box(self):
+        cA, QA, qA = self.adj
+        return cA + VI.unstack(QA * qA)
+
+    def _step(self, leg, t0, h):
+        s, N, n = self.s, self.N, self.s.n
+        VI.require_zero_in_q(self.q)
+        X = self.box()
+        Yt, T = CL.lemma6_common.apriori(s, leg, t0, h, X)
+        if Yt is None:
+            return False
+        Vt = CL.lemma6_common.apriori_V(s, leg, T, Yt, h)
+        if Vt is None:
+            return False
+        hh = acb(h)
+        hN1 = hh ** (N + 1)
+        Yc, _ = CL.taylor_Y(s, leg, acb(t0), self.c, N)
+        Yr, ctr = CL.taylor_Y(s, leg, T, Yt, N + 1)
+        nd = s.nd
+        phic = [VI.evalpoly(Yc[i], hh, N) + hN1 * VI.coef(Yr[i], N + 1) for i in range(nd)] + self.c[nd:]
+        NJ = self.NJ or N
+        assert NJ <= N
+        _, ctxX = CL.taylor_Y(s, leg, acb(t0), X, NJ)
+        Vk = CL.taylor_V(s, ctxX, NJ)
+        ctrJ = CL.truncate_ctx(ctr, NJ + 2) if NJ < N else ctr
+        VR = CL.taylor_V(s, ctrJ, NJ + 1)
+        J = Vk[NJ]
+        for k in range(NJ - 1, -1, -1):
+            J = J * hh + Vk[k]
+        J = J + hh ** (NJ + 1) * (VR[NJ + 1] * Vt)
+        JR = VI.realify(J)
+        cnew = [acb(v.mid()) for v in phic]
+        e = VI.stack(acb_mat([[phic[i] - cnew[i]] for i in range(n)]))
+        A = JR * self.Q
+        Qn = VI.from_np_r(VI.qr_pivot(VI.to_np_r(A), [float(abs(x).upper()) for x in self.q]))
+        Qi = Qn.inv()
+        qn = (Qi * A) * arb_mat([[x] for x in self.q]) + Qi * e
+        # ---- adjoint block ----
+        Jyy = acb_mat([[J[i, j] for j in range(nd)] for i in range(nd)])
+        Jinv = Jyy.inv()
+        Mt = Jinv if MUT == "transpose" else Jinv.transpose()
+        cA, QA, qA = self.adj
+        m = cA.ncols()
+        MC = Mt * cA
+        cAn = acb_mat([[acb(MC[i, j].mid()) for j in range(m)] for i in range(nd)])
+        AV = VI.realify(Mt) * QA
+        QAn = VI.from_np_r(VI.qr_pivot(VI.to_np_r(AV), [max(float(abs(qA[i, j]).upper()) for j in range(m)) for i in range(2 * nd)]))
+        QAi = QAn.inv()
+        newadj = (cAn, QAn, (QAi * AV) * qA + QAi * VI.stack(MC - cAn))
+        self.c, self.Q, self.q = cnew, Qn, [qn[i, 0] for i in range(2 * n)]
+        self.adj = newadj
+        return True
+
+
+def sigma_perm(s):
+    """sigma on the state index: (D, mu) <-> (D, -mu), (S, mu) <-> (S, -mu), (C, nu) <-> (C, -nu)"""
+    inv = {v: k for k, v in s.idx.items()}
+    return [s.idx[(inv[i][0], -inv[i][1])] for i in range(s.nd)]
+
+
+def adjoint_run(bx, xil, max_steps=None, log=None, verbose=False, cscale=None):
+    ctx.prec = PREC
+    s = CS.SysM(bx["M"])
+    nd = s.nd
+    perm = sigma_perm(s)
+    yb = [p_acb(p) for p in bx["yX_xi1"]]
+    ys = [yb[perm[i]].conjugate() for i in range(nd)]
+    H = [yb[i].union(ys[i]) for i in range(nd)] + [p_acb(bx["w"])]
+    n = s.n
+    c = [acb(z.mid()) for z in H]
+    q = [H[i] - c[i] for i in range(n)]
+    Q = acb_mat([[1 if i == j else 0 for j in range(n)] for i in range(n)])
+    lo = AdjLohnerM(s, c, Q, q, CM.orders(bx["M"])[0], None)
+    lo.NJ = CM.orders(bx["M"])[1]
+    lo.max_steps = max_steps
+    cols = []
+    for nu in range(1, bx["M"] + 1, 2):
+        e = [acb(0)] * nd
+        e[s.idx[("D", nu)]] = acb(1)                 # chi^(nu)(xi1) = e_{D, +nu}
+        cols.append(e)
+    if MUT == "rowswap" and len(cols) > 1:
+        cols[1] = cols[0]
+    lo.set_adjoint(cols)
+    t0 = time.time()
+    leg = CS.LegM("real", "0.3", xil, 0)
+    steps = lo.run(leg, 1e-3, verbose, log)
+    chi = lo.adj_box()
+    X = lo.box()
+    rel = [max(VI.rad_of(chi[i, j]) for i in range(nd)) / max(float(abs(chi[i, j]).upper()) for i in range(nd)) for j in range(chi.ncols())]
+    return {"M": bx["M"], "xil": xil, "steps": steps, "sec": time.time() - t0, "mutate": MUT,
+            "chi": [[s_acb(chi[i, j]) for i in range(nd)] for j in range(chi.ncols())],
+            "y_xiL": [s_acb(x) for x in X[:nd]], "state_rad": max(VI.rad_of(x) for x in X[:nd]), "chi_rad_rel": rel,
+            "order": [f"{k[0]}{k[1]:+d}" for k, _ in sorted(s.idx.items(), key=lambda kv: kv[1])]}
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# a double-precision check (NOT rigorous, shares no integration code): n0_margin.py's scipy adjoint at the centre
+# ----------------------------------------------------------------------------------------------------------------------
+def check(adj, bx):
+    sys.argv = [sys.argv[0], f"--M={adj['M']}"]
+    import n0_margin as NM
+    p = [float(arb(x).mid()) for x in bx["p"]]
+    r = NM.path_run(p, cols=False)
+    sysm = r["sysm"]
+    Y, _ = NM.real_axis(r, xil=float(adj["xil"]))
+    chi, nst = NM.adjoint(sysm, Y, xil=float(adj["xil"]))
+    odd = [int(sysm.k[i]) for i in sysm.io]
+    even = [int(sysm.k[i]) for i in sysm.ie]
+    names = [f"D{m:+d}" for m in odd] + [f"S{m:+d}" for m in odd] + [f"C{m:+d}" for m in even]
+    pos = {nm: i for i, nm in enumerate(names)}
+    worst = 0.0
+    for a, nu in enumerate(range(1, adj["M"] + 1, 2)):
+        for j, nm in enumerate(adj["order"]):
+            ref = p_acb(adj["chi"][a][j])
+            num = chi[a, pos[nm]]
+            err = abs(complex(float(ref.real.mid()), float(ref.imag.mid())) - num)
+            rad = VI.rad_of(ref)
+            scale = max(abs(chi[a, k]) for k in range(chi.shape[1]))
+            rel = max(err - rad, 0) / scale
+            worst = max(worst, rel)
+    print(f"adjoint against scipy DOP853 (n0_margin.py, {nst} steps): worst excess beyond the ball, relative to max|chi_nu| = {worst:.2e}")
+    return worst
+
+
+def main():
+    cmd = POS[0] if POS else "adjoint"
+    if cmd == "box":
+        if M == 1:
+            pstr, Cm = ["2.5421480475", "0.7769940136"], []
+        else:
+            cen = json.load(open(os.path.join(HERE, OPTS.get("centre", "data/A_M_box_M3_1e-10.json"))))
+            pstr, Cm = cen["p"], [[arb(x) for x in r] for r in cen["C"]]
+        wd = [OPTS.get("Ro", "1e-9")] * 2 + [OPTS.get("Ri", "4e-15")] * (M - 1)
+        res = box_run_c(M, pstr, Cm, wd, out=OPTS.get("out"), log=OPTS.get("log"), verbose=bool(OPTS.get("verbose")),
+                        max_steps=int(OPTS["max_steps"]) if "max_steps" in OPTS else None)
+        print(f"box run M = {M}: steps {res['steps']}, state radius at xi1 {res['state_rad']:.2e}, {res['sec']:.0f} s")
+        return 0
+    if cmd == "adjoint":
+        bx = json.load(open(OPTS["box"]))
+        res = adjoint_run(bx, OPTS["xil"], max_steps=int(OPTS["max_steps"]) if "max_steps" in OPTS else None,
+                          log=OPTS.get("log"), verbose=bool(OPTS.get("verbose")))
+        if "out" in OPTS:
+            json.dump(res, open(OPTS["out"], "w"), indent=1)
+        print(f"adjoint {bx['M']} xi1 -> {OPTS['xil']}: {res['steps']} steps, {res['sec']:.0f} s; state radius {res['state_rad']:.2e}; "
+              f"chi relative radius {res['chi_rad_rel']}")
+        return 0
+    if cmd == "check":
+        adj, bx = json.load(open(OPTS["adj"])), json.load(open(OPTS["box"]))
+        w = check(adj, bx)
+        ok = w < 1e-6
+        print("PASS" if ok else "FAIL")
+        if MUT:
+            print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
+            return 0 if not ok else 3
+        return 0 if ok else 1
+    print("unknown command")
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
