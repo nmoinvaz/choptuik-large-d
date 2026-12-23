@@ -342,7 +342,7 @@ def optimal_n(p, M, r0):
     d, _, _ = series_generic_M(Fh, acb(w), J, M)
     x2 = arb(r0) ** 2
     odd, _ = harmonics(M)
-    mags = [max(float(abs(d[j][mu]).mid()) for mu in odd) * float((x2 ** j).mid()) for j in range(J)]
+    mags = [max(float((abs(d[j][mu]) * x2 ** j).mid()) for mu in odd) for j in range(J)]    # r0^{2j} alone underflows
     jt = min(range(1, J), key=lambda j: mags[j])
     return jt, mags[jt]
 
