@@ -25,6 +25,10 @@ the argument-principle count of det M(lambda) around the expected zeros 0, lam_g
         octo-double matrix (the reference), and the last rounded to double-double; the phase errors against the
         reference. With --ulp the reference is also taken one ulp of Re lambda up and must move by less than --ulp_tol
         rad (exit 1 if not); --mutate=double (reference from the first part only) must fail it
+    python3 second_low.py compare STATE.npz CACHE.jsonl [--max=0.1] [--stride=N] [--out=FILE.json]
+        the double-double LU's phase at every point of an octo-double count's cache against the octo value there; exit 1
+        when the largest error exceeds --max (the count in double-double would not have been valid). --mutate=shift
+        compares with the next point's value instead (the control)
     python3 second_low.py csv OUT.csv POINTS.json
         hp/data/second_solution_low.csv from the records of the walk and the counts (a list of dicts)
 
@@ -362,6 +366,36 @@ def cmd_precision(argv):
         raise SystemExit(1)
 
 
+def cmd_compare(argv):
+    """the double-double LU's phase of det M at every point of an octo-double count's cache (--octo, the evaluation
+    cache of a count: <data>/modecount_<tag>_evals.jsonl), against the octo-double value stored there. Prints the
+    largest phase error and where, and exits 1 when it exceeds --max (0.1 rad): a count in double-double would not
+    have been valid. --mutate=shift pairs each point with the next one's stored value (the control: the errors must
+    then exceed --max wherever the phase moves by that much between neighbours)"""
+    import json
+    from modecount_common import setup
+    (path, cache), o = parse(argv)
+    st = setup(path, threads=1, kf=kf_of(o, None), fmax=float(o.get("fmax", 1e-20)), log=lambda m: None)
+    recs = sorted((json.loads(x) for x in open(cache)), key=lambda r: (r["im"], r["re"]))
+    recs = [r for r in recs if math.isfinite(r["arg"])]
+    if "stride" in o:
+        recs = recs[::int(o["stride"])]
+    errs = []
+    for i, r in enumerate(recs):
+        ref = recs[(i + 1) % len(recs)] if o.get("mutate") == "shift" else r
+        dd = st.det(r["re"], r["im"])
+        errs.append((math.remainder(dd[1] - ref["arg"], 2 * math.pi), dd[0] - ref["lnabs"], r["re"], r["im"]))
+        print(f"  lambda {r['re']:.6f} {r['im']:+.6f}i: double-double LU phase error {errs[-1][0]:+.3e} rad, d ln|det| {errs[-1][1]:+.2e}",
+              flush=True)
+    worst = max(errs, key=lambda e: abs(e[0]))
+    print(f"{len(errs)} points; largest phase error {worst[0]:+.3e} rad at {worst[2]:.6f} {worst[3]:+.6f}i; "
+          f"{sum(abs(e[0]) > float(o.get('max', 0.1)) for e in errs)} above {o.get('max', 0.1)} rad")
+    if "out" in o:
+        json.dump([dict(re=e[2], im=e[3], dphase=e[0], dlndet=e[1]) for e in errs], open(o["out"], "w"), indent=1)
+    if abs(worst[0]) > float(o.get("max", 0.1)):
+        raise SystemExit(1)
+
+
 def cmd_csv(argv):
     (out, pts), _ = parse(argv)
     cols = ["D", "Delta", "F", "M", "growing", "real_rates", "complex_rates", "lam_g", "source"]
@@ -376,7 +410,7 @@ def cmd_csv(argv):
 
 def main():
     cmds = dict(convert=cmd_convert, refit=cmd_refit, rates=cmd_rates, count=cmd_count, precision=cmd_precision,
-                csv=cmd_csv)
+                compare=cmd_compare, csv=cmd_csv)
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         raise SystemExit(__doc__)
     cmds[sys.argv[1]](sys.argv[2:])
