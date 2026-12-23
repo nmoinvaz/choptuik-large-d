@@ -609,6 +609,40 @@ def cmd_b7(adjf, boxf, ustar="0.00855", kappa=1.0, lnmin=100.0, polyR=None, muta
     return res
 
 
+def cmd_m1ift(chain="C"):
+    """the planted check at M = 1: this file's Krawczyk/degree assembly (kdata, b7_core) on Theorem A(1)'s box run by certify_M, with chain C's
+    stored l~, C_E, eps_L, ||V||, ||V^-1|| (b1_ustar_C_ift.json, _jump_Kf.json, _labelchain.json), against the stored ln n0 and ln C7.
+    The degree test is b7_ift.py's literal one: (1 - ||V|| ||V^-1|| eps_L) m / (l ||V^-1||) > ||V|| |E|; m = this file's lower bound of |J_D| on the
+    boundary (the Krawczyk margins), C7 from Y. Prints how close."""
+    ctx.prec = 192
+    ift = json.load(open(os.path.join(HERE, f"b1_ustar_{chain}_ift.json")))
+    jump = json.load(open(os.path.join(HERE, f"b1_ustar_{chain}_jump_Kf.json")))
+    lab = json.load(open(os.path.join(HERE, f"b1_ustar_{chain}_labelchain.json")))
+    kd = kdata(os.path.join(HERE, "data/A_M_box_M1_1e-9.json"))
+    L = arb(repr(ift["lnorm"]))
+    CE = arb(repr(jump["CE"]))
+    epsL = arb(repr(jump["epsL"]))
+    Vn, Vin = arb(repr(lab["V_norm"])), arb(repr(lab["Vinv_norm"]))
+    core = b7_core(kd, arb(0), arb(1), None, None, None, None, None, [arb("1e-8")] * 2)
+    mbd = core["mbd"]
+    Rh = Vn * Vin * epsL
+    first = None
+    for L10 in range(5500, 11001, 5):
+        lnn = arb(L10) / 100
+        En = CE * la.exp(-lnn)
+        if bool((1 - Rh) * mbd / (L * Vin) > Vn * En):
+            first = float(lnn.mid())
+            break
+    e = max(core["Esum"][i] / kd["widths"][i] for i in range(kd["m"]))
+    sf = max((core["Ynorm"][k] / kd["widths"][k] for k in range(kd["m"])), key=float)
+    tw = max((sum((up_(kd["T"][i][j]) * kd["widths"][j] for j in range(kd["m"])), arb(0)) for i in range(kd["m"])), key=float)
+    C7 = tw * sf * L / (1 - epsL) * CE / (1 - e)
+    print(f"M = 1, chain {chain}: min |J_D| on the boundary: here {float(mbd.lower()):.4e} (Krawczyk margins), stored {ift['minbd']:.4e} (ratio {float(mbd.lower()) / ift['minbd']:.4f})")
+    print(f"ln n0 (degree test): here {first}, stored {ift['ln_n0']} (the stored value is the larger of the Krawczyk and degree thresholds)")
+    print(f"ln C7: here {float(la.log(C7).upper()):.3f}, stored {ift['lnC7']:.3f}")
+    return dict(mbd=float(mbd.lower()), minbd_stored=ift["minbd"], ln_n0=first, ln_n0_stored=ift["ln_n0"], lnC7=float(la.log(C7).upper()), lnC7_stored=ift["lnC7"])
+
+
 def main():
     cmd = POS[0] if POS else "adjoint"
     if cmd == "box":
@@ -639,6 +673,13 @@ def main():
         if MUT:
             print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
             return 1 if not ok else 3
+        return 0 if ok else 1
+    if cmd == "m1ift":
+        r = cmd_m1ift(OPTS.get("chain", "C"))
+        ok = abs(r["ln_n0"] - r["ln_n0_stored"]) < 0.5 and abs(r["lnC7"] - r["lnC7_stored"]) < 1.0
+        if "out" in OPTS:
+            json.dump(r, open(OPTS["out"], "w"), indent=1)
+        print("PASS" if ok else "FAIL")
         return 0 if ok else 1
     if cmd == "counts":
         return cmd_counts()
