@@ -5,7 +5,8 @@
             [--ref=DELTA --ref_tol=1e-9] [--mutate=none|sign]
     python3 ladder_solve.py walk OUTDIR --states=S1.npz,S2.npz,... --D=65,55,50,46 [--deg=3] [--ks=260] [--threads=2] [--csv=1] [--partial=1]
 
-solve: Newton steps without damping, stopped when a step moves a scaled unknown by more than 1 or |F| fails to meet --tol in
+solve: Newton steps without damping, stopped when a step moves a scaled unknown by more than 1, at the
+floor (|F| below 1e-19, steps below 1e-7, no fall by 10 in four steps), or when |F| fails to meet --tol in
 40 steps. First harmonics 1 and 3 of p1 are free and 5 to 13 held at the start's values, then two more are freed at a time up
 to --kf; those above --kf are zero. OUT.npz is saved only when every stage converges, with one json line in OUT.npz.jsonl: Delta, A = harmonic 1 of p1 times sqrt(D-2), the harmonics, |F| and Delta's gain (its first-order
 error is at most gain |F|). --mutate=sign starts from the start with p1's harmonic 1 halved, which must not reach the same
@@ -37,12 +38,17 @@ def newton(c, z, held=None, tol=1e-23, it_max=40, say=""):
     if held is not None:
         off[:, 3 * M * K:3 * M * K + M] = held
     zh, zl = z
+    big, seen = np.inf, []
     for it in range(it_max + 1):
         f = c.F((zh, zl), 0.0)
         f = dd_add(f[0], f[1], -off[0], -off[1])
         nF = float(np.abs(f[0]).max())
         if not np.isfinite(nF) or nF <= tol or it == it_max:
             break
+        seen.append(nF)
+        if len(seen) > 8 and big <= 1e-7 and max(seen[-3:]) <= 1e-19 and min(seen[-4:]) > 0.1 * min(seen[:-4]):
+            print(f"    {say} it {it}: |F| {nF:.2e} is double-double's floor here (last step {big:.1e})", flush=True)
+            return (zh, zl), nF, True
         t0 = time.time()
         J = c.J((zh, zl))
         d = dd_solve(C(J[0]), C(J[1]), C(-f[0]), C(-f[1]))
