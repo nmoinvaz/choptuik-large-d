@@ -15,7 +15,14 @@ u = z^lambda sum c_j z^j, obeys
     2 z^2 u_Q' + u_Q = d[C Phi] + z (d[CE P] - (2 + s) u_Q),                       CE = [C E],
 
 which is solved order by order; lambda and c_Q0 are an eigenpair of G = [F^2 .] - (3/2 + i mu w).  The inner
-functions are certify_M_sys's; nothing is taken from join2_weak.py.
+functions are certify_M_sys's.  None of join2_weak.py's linear algebra is used: `double` imports it only as the
+thing compared.
+
+The join's weak block (compare) is S = E n^-1 W n^-G K with n = D - 2, E = ((1 - x_l^2) / x_l^2)^(n / 2) and G
+diagonal in D_k's modes, so Y = n S / E obeys Y(n1)^-1 Y(n2) = A^-1 (n1 / n2)^Lambda A with A the rows.  Two
+estimators of a row: the left eigenvectors of that transfer between two points, whose windows are chosen from the
+phases Im lambda ln n alone (error of order 1 / n), and, for each mode, the p for which n^lambda p Y(n) over all
+points is closest to a + c / n + d / n^2, whose a is the row.  Neither reads D_k to form its row.
 
     stokes_mp.py rows 3 5 [--mutate=coupling|second] [--csv]     D_k's rows at xi1 = 0.2, 0.25, 0.3; exit 1 if the
                                                                  directions differ by more than 1e-10
@@ -28,7 +35,8 @@ functions are certify_M_sys's; nothing is taken from join2_weak.py.
                                                                  exit 1 if a pair misses
     stokes_mp.py rows M --at=second --json=FOLDER                D_k at the second zero, for compare --mutate=second
 The controls must exit 1: coupling flips the sign of one coupling in the integrator's equations, second takes DJ at
-the second zero.  --csv writes stokes_mp.csv.  --json=FOLDER also writes stokes_m<M>.json with D_k (strings).
+the second zero.  `stokes_mp.py rows 3 5 --csv` writes stokes_mp.csv.  --json=FOLDER also writes
+stokes_m<M>.json with D_k (strings), which `double` and `compare` read.
 """
 import itertools
 import json
@@ -57,6 +65,7 @@ J_BG, J_FAST = 60, 90          # most terms of the background's and of the fast 
 XI1 = ("0.2", "0.25", "0.3")
 AGREE = 1e-10
 FIT_BAR = 3e-3                 # sine of the fitted row to D_k's row that passes
+PLANTED_BAR = 1e-3             # the same on planted S
 RESIDUAL = 1e-25               # of the fast solutions' series in the integrator's equations, relative
 BOX = {3: "A_M_box_M3_1e-10.json", 5: "A_M_box_M5_1e-13.json"}
 SECOND = {3: ["3.770594553", "1.128592497", "0.280366544", "0.010353517"],
@@ -479,6 +488,13 @@ def transfer_rows(a, b, A):
     return [rows[k] for k in best], [sines[j][k] for j, k in enumerate(best)], exps
 
 
+def extrapolate(a, b):
+    """two windows' rows (n, row) taken linearly in 1/n to 1/n = 0"""
+    (na, ra), (nb, rb) = a, b
+    k = max(range(len(rb)), key=lambda j: float(abs(rb[j]).mid()))
+    return [mid((nb * (rb[j] / rb[k]) - na * (ra[j] / ra[k])) / (nb - na)) for j in range(len(rb))]
+
+
 def fit_row(data, lam, terms=TERMS):
     """one mode's row from all the points, without D_k: the p for which n^lambda p Y(n) is closest to a polynomial in
     1/n relative to its constant term, which is the row. Returns (row, relative residual)"""
@@ -506,8 +522,8 @@ def fit_row(data, lam, terms=TERMS):
     return [a[k, 0] for k in range(m)], abs(float(vals[i].real.mid())) ** 0.5 / N ** 0.5
 
 
-def planted(data, V, A, second, seed=1128):
-    """S = E n^-1 Q n^-G (1 + R / n + second R2 / n^2) K at the points' D with a known K = V A: the form of section 17.
+def planted(data, lam, V, A, second, seed=1128):
+    """S = E n^-1 Q n^-G (1 + R / n + second (R2 / n^2 + R3 / n^3)) K at the points' D with a known K = V A: the form of section 17.
     Q is seeded random real in cos and sin, R mixes the modes by amounts relative to each mode's row"""
     ctx.prec = PREC
     rng = random.Random(seed)
@@ -530,11 +546,11 @@ def planted(data, V, A, second, seed=1128):
     def mixing(c):
         R0 = Vi * (Ti * gauss(c) * T) * V
         return acb_mat([[mid(R0[i, j] * norms[i] / norms[j]) for j in range(m)] for i in range(m)])
-    Q, R1, R2 = gauss(1), mixing(3), mixing(30)
-    out, lam = [], planted.lam
+    Q, R1, R2, R3 = gauss(1), mixing(3), mixing(30), mixing(300)
+    out = []
     for d in data:
         N = acb_mat([[(-lam[i] * acb(d["n"]).log()).exp() if i == j else acb(0) for j in range(m)] for i in range(m)])
-        inner = one + R1 * (1 / acb(d["n"])) + R2 * (second / acb(d["n"]) ** 2)
+        inner = one + R1 * (1 / acb(d["n"])) + (R2 + R3 * (1 / acb(d["n"]))) * (second / acb(d["n"]) ** 2)
         Y = Q * T * V * N * inner * A_
         big = max(float(abs(Y[i, j]).mid()) for i in range(m) for j in range(m))
         assert all(abs(float(Y[i, j].imag.mid())) < 1e-30 * big for i in range(m) for j in range(m)), "not real"
@@ -550,8 +566,7 @@ def cmd_compare(M, blocks, folder, mutate, use_planted, second, say=print):
     lam, V, A = load_rows(folder, M)
     data = load_blocks(blocks, M)
     if use_planted:
-        planted.lam = lam
-        data, sym = planted(data, V, A, second)
+        data, sym = planted(data, lam, V, A, second)
         say(f"M = {M}: planted S at {len(data)} points; D_k differs from i times a real function by {sym:.1e}")
     lam_t, A_t = list(lam), A
     if mutate == "second":
@@ -569,14 +584,20 @@ def cmd_compare(M, blocks, folder, mutate, use_planted, second, say=print):
         out = dict(name=names[pair], im=float(lam[i].imag.mid()), windows=[])
         say(f"M = {M}, {names[pair]} pair (Im lambda {out['im']:.3f}): two-point transfer, windows with phase "
             f"separation at least {SEP}")
+        before = None
         for a, b, s_ in windows(lam, sep, pair):
-            _, sines, exps = transfer_rows(sep[a], sep[b], A_t)
+            rows, sines, exps = transfer_rows(sep[a], sep[b], A_t)
             nm = float((sep[a]["n"] * sep[b]["n"]).sqrt().mid())
+            now = (mid(acb(sep[a]["n"] * sep[b]["n"]).sqrt().real), rows[i])
+            ext = sine(want[i], extrapolate(before, now)) if before else None
+            before = now
             x = max(sines[i], sines[i + 1])
             out["windows"].append(dict(D1=sep[a]["D"], D2=sep[b]["D"], separation=s_, sine=x, sine_n=x * nm,
+                                       extrapolated=ext,
                                        exponent=[float(exps[i].real.mid()), float(exps[i].imag.mid())]))
             say(f"  D {sep[a]['D']:g} -> {sep[b]['D']:g} (separation {s_:.2f}): row sine {x:.3e}, sine x n "
-                f"{x * nm:.2f}, exponent {float(exps[i].real.mid()):.3f}{float(exps[i].imag.mid()):+.3f}i")
+                f"{x * nm:.2f}, exponent {float(exps[i].real.mid()):.3f}{float(exps[i].imag.mid()):+.3f}i"
+                + (f"; with the window before, to 1/n = 0: {ext:.3e}" if before and ext is not None else ""))
         fits = {}
         for dmin, terms in ((DMIN, TERMS), (50, TERMS), (120, TERMS), (DMIN, 2), (DMIN, 4)):
             pts = [d for d in sep if d["D"] >= dmin]
@@ -592,8 +613,9 @@ def cmd_compare(M, blocks, folder, mutate, use_planted, second, say=print):
         last = out["windows"][-4:]
         xn = [w["sine_n"] for w in last]
         decays = bool(last and last[-1]["sine"] < 0.05 and max(xn) < 2 * min(xn))
-        fit_ok = bool(main_["sine"] < FIT_BAR)
-        say(f"  {names[pair]} pair: fitted row within {FIT_BAR:g}: {fit_ok}; sine x n of the last {len(last)} windows "
+        bar = PLANTED_BAR if use_planted else FIT_BAR
+        fit_ok = bool(main_["sine"] < bar)
+        say(f"  {names[pair]} pair: fitted row within {bar:g}: {fit_ok}; sine x n of the last {len(last)} windows "
             + (f"{min(xn):.2f} to {max(xn):.2f}" if xn else "none") + f", like 1/n (ratio under 2): {decays}")
         out.update(fit_ok=fit_ok, decays=decays)
         res["pairs"].append(out)
