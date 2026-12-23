@@ -97,8 +97,8 @@ here: ε_L bounds sampled sups; the spread over starts is an estimator range.
 | lemma S(M) on D, r_p | `lemma6_sector.py` | `lemma6_sector_M.py`: r_p = 0.110 (0.9982), cover Z ≤ 0.0056 |
 | B5(1) sups γ, R_Φ, R_C, T_F, ℓ, G_max, vt_lip | `b5_bounds.py` | cells M-generic; **`j1_flow_M3.py b5sups`** (here) |
 | B5(1) super-solution x, Perron weights | `b5_bounds.run` | not run (its input is the sups above, Z ≤ 0.0027) |
-| V, Λ, ‖V‖, ‖V⁻¹‖, ∫g, γ, κ; H1 (J-arc); H2 | `b5_label.py`, `b5_labelflow.py`; `b8m3_lcj.py`; `j1_h2.py` | sampled here; J-arc at L₀ = 20; H2 in `j1_h2_M3.py` (double, paths) |
-| I + R̃, ‖(I+R̃)⁻¹‖, Θ, Ξ | Groenwall only | **here, double**; an enclosure is a validated ODE |
+| V, Λ, ‖V‖, ‖V⁻¹‖, ∫g, γ, κ; H1 (J-arc); H2 | `b5_label.py`, `b5_labelflow.py`; `b8m3_lcj.py`; `j1_h2.py` | **enclosed at the point and on a box (§6)**: V, V⁻¹, Λ (simple), δ, μ, ‖V‖, ‖V⁻¹‖, ε_L, the sups on (0, u\*]; J-arc at L₀ = 20; H2 in `j1_h2_M3.py` (double, paths) |
+| I + R̃, ‖(I+R̃)⁻¹‖, Θ, Ξ | Groenwall only; `b5_labelflow.py` for H1 | double above; **enclosed in §6** (`j1_labelflow_M3.py`, five u\*, point and box) |
 
 `b5sups` takes lemma S's η from `lemma_S_M` (real box ±10⁻⁶) and `b5_bounds`' cells. **Control at M = 1** (Z = 0.0092,
 rp = 0.141): R_Φ 110.61942887306213, R_C, T_F, G_max 35.2749, vt_lip, ℓ_F equal the stored record bit for bit. **M =
@@ -118,3 +118,64 @@ The last row is not a bound (the sector leaves D; lemma S contracts at 0.998). A
   (ε-parts) products, x ≤ 10¹⁰, vt_lip. H2 at pad 10⁻¹² is J1_M3 2's table, not rerun at 0.0081 and 0.0072. No second
   implementation.
 - Proposed: J1_M3 4 and B3_scope's r = 0.616 is the start-10⁻⁴ value; the limit is about 0.623.
+
+## 6. The flow in ball arithmetic: five u\*, the point and a box (#364)
+
+Code `solver/proof/j1_labelflow_M3.py` (python-flint 0.9.0, FLINT 3.6.0), raw `I364-labelflow-sprite/`. *Certified*
+means enclosed in ball arithmetic given lemma S at M = 3 (r_p = 0.110, contraction 0.9936), up to the last paragraph. ρ
+stays *numerical evidence*. Every number is an upper bound from a ball; none is an estimator range.
+
+**Verdict.**
+- **The flow closes at every u\* from 0.0045 to 0.00855**, from z₁ = 5.043×10⁻⁴: at 0.00855 ‖(I+R̃)⁻¹‖ ≤ 1.112, Σ ≤
+  1.575. No panel fails (312 panels, order ≤ 72).
+- **The tube is not the limit.** It is all of the radius of I + R̃ at the point (u\* = 0.0072, z₁ = 4.5×10⁻³: 1.9×10⁻²⁰
+  with the tube × 0, 3.5×10⁻¹² × 1, 3.5×10⁻⁶ × 10⁶), and at most 5.8×10⁻¹⁷ in a panel's generator (η ≲ c|z|¹²).
+- **The parameter box is.** The radius of I + R̃ is 6.7×10⁵ to 9×10⁵ × box (four real parameters, ±box). At u\* =
+  0.00855 ‖(I+R̃)⁻¹‖ ≤ 1.18, 1.42, 1.98, 3.70, 16.9, 131 at ±10⁻⁷, 3×10⁻⁷, 5×10⁻⁷, 7×10⁻⁷, 9×10⁻⁷, 10⁻⁶: ρ (ln n = 82)
+  is 0.042, 0.055, 0.083, 0.17, 0.85 and 6.9. The widest box that closes is ±9×10⁻⁷; ±10⁻⁹ covers its digits.
+- **A first version blew up at u\* ≥ 0.0072** (sup Θ up to 18, I + R̃ singular) by the wrapping of the ball product of
+  the raw 13 × 13 transports, not the tube; the product is now formed in the label variables diag(I, N(z), I). The M = 1
+  record's H1 ball wraps the same way (4.6×10⁻³ wide, ours 2×10⁻⁴).
+
+| u\* | panels | ‖R̃‖ | ‖(I+R̃)⁻¹‖ | Σ | sup ‖Ξ‖ | radius of I+R̃ | tube in B |
+|---|---|---|---|---|---|---|---|
+| 0.0045 | 294 | 0.2662 | 1.0560 | 1.2640 | 7.3×10⁶ | 8.6×10⁻¹⁵ | 2.8×10⁻²⁰ |
+| 0.0060 | 303 | 0.3754 | 1.0726 | 1.3726 | 7.9×10⁶ | 4.2×10⁻¹³ | 8.5×10⁻¹⁹ |
+| 0.0072 | 308 | 0.4689 | 1.0913 | 1.4660 | 8.5×10⁶ | 4.8×10⁻¹² | 7.5×10⁻¹⁸ |
+| 0.0081 | 310 | 0.5412 | 1.1055 | 1.5381 | 8.9×10⁶ | 2.6×10⁻¹¹ | 3.1×10⁻¹⁷ |
+| 0.00855 | 312 | 0.5779 | 1.1122 | 1.5754 | 9.1×10⁶ | 5.2×10⁻¹¹ | 5.8×10⁻¹⁷ |
+
+The flow from z₁ (start u_P = z₁u_Φ). Σ = sup ‖Θ‖ over [z₁, u\*] on pieces of width ≤ 0.25 in U = 1/z, each enclosed
+whole, so the panels' variation is in it (+0.006 over the stored grid's 1.5697). On (0, z₁] lemma L's Groenwall bound,
+with V, V⁻¹, Λ in arb (the eigenvalues of G are simple, gap ≥ 7.39; ‖V‖ = 1.399, ‖V⁻¹‖ = 1.660): ε_L = 0.1002 (0.0040 at
+2×10⁻⁵, 1.26 × the sampled 3.2×10⁻³), s_P = 3.8×10⁻¹¹, s_C = 4.5×10⁻¹⁷. With ε_L, at 0.00855: ‖R̃‖ ≤ 0.736, ‖(I+R̃)⁻¹‖ ≤
+1.236, Σ ≤ 1.727 (s < z₁ *assumed*, as in lemma L).
+
+**Part 2.** ρ of §1 with these enclosures and the enclosed sups on (0, u\*] (`j1_labelflow_M3.py close`); other inputs
+as in §2. ρ at ln n = 82, 89, 100 (×5.77 in brackets), and the smallest ln n with ρ < 1:
+
+| u\* | ρ at 82 | 89 | 100 | smallest ln n |
+|---|---|---|---|---|
+| 0.0045 | 0.015 (0.064) | 0.007 (0.020) | 0.006 (0.007) | 68.25 (72.0) |
+| 0.0060 | 0.021 (0.092) | 0.011 (0.029) | 0.008 (0.011) | 68.75 (72.75) |
+| 0.0072 | 0.028 (0.123) | 0.014 (0.039) | 0.011 (0.014) | 69.25 (73.5) |
+| 0.0081 | 0.035 (0.152) | 0.018 (0.048) | 0.013 (0.017) | 69.75 (74.0) |
+| 0.00855 | 0.039 (0.169) | 0.019 (0.053) | 0.014 (0.019) | 70.0 (74.5) |
+
+At 0.00855 ρ is 1.3× §2's (ε_L at 5×10⁻⁴ is 0.10). Still sampled or assumed: G and its ×5.77, vt_lip, x ≤ 10¹⁰, the pad,
+the J-arc record, P(0).
+
+**Part 3.** Split u = (σ, φ), σ = (u_P, u_C), φ = u_Φ; S is the transfer matrix of σ′ = A_σσσ alone (stiff term, K_C and
+K_P: P data feed the C row inside S). For the slow data σ₀ = (u_P − z₁u_Φ, u_C) at z₁, w = u − (Sσ₀, 0) solves w′ = Aw +
+(0, A_φσSσ₀) from the fast data, so 𝒟 = ∫ Θ(t) N(t) A_φσ(t) S(t←z₁) σ₀ dt, with Θ from the full T_ΦΦ (feedback through σ
+is in it; the Φ block alone would count it twice). So |𝒟| ≤ Σd with d = ∫ |N A_φσ S σ₀| dt: right, if d is that integral
+of the slow-only evolution (J1_lemma 5's c_C carries K_P). (δ_P is measured from z₁u_Φ; z₁ ≈ 6×10⁻¹⁵ ≪ c_P.)
+
+**Controls.** `--mutate=dropP`, `sign`, `pathout`, `sigma` exit 1, none 0 (u\* = 0.0072, z₁ = 4.5×10⁻³). M = 1, u\* =
+0.00919681: ε_L, s_P, s_C within 5×10⁻⁴ of the record, raw label balls overlap, ‖H1−I‖ of the centres 0.058965 for both.
+The stored double I + R̃ is within 1.7×10⁻¹⁰ of our centres, our point radius 5×10⁻¹¹ (the double adjoint is good to
+10⁻⁸); inside every box ≥ 10⁻¹².
+
+**Not enclosed.** B5(1)'s sups and x, the Part 2 inputs, s < z₁, the zero itself (the point has its 10 to 12 digits; a
+box covers it); `b5_flow.perturbation_factor` has 7 written in (here a copy with NY); panel widths are rounded up (z₁
+shifts by 10⁻⁵⁶). No second implementation.
