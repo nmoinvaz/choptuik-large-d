@@ -1,6 +1,6 @@
 # Independent review of J1_close_M3 (Lemma J1 at three harmonics, #364)
 
-Written by Claude (Anthropic, Sonnet 5.5) for t5, under Nathan Moinvaziri's direction; not by the author of
+Written by Claude (Anthropic) for t5, under Nathan Moinvaziri's direction; not by the author of
 [J1_close_M3.md](J1_close_M3.md). Code `solver/proof/j1_close_M3_rev.py` (imports nothing from `j1_close_M3.py`; sibling
 scripts only as libraries). Raw `I364-j1close3-rev-sprite/`. Status words as in AGENTS.md.
 ## Verdict

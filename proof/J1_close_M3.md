@@ -11,9 +11,11 @@ Status words as in [AGENTS.md](../AGENTS.md). Numbers from `close` are arb upper
 - **(H8)(i) on the sector is no longer a hypothesis.** B5(1)(3) is proved from the arc alone (§1 d: Lemma C′), the
   other use of it, (M) at M = 3, by induction over the chain's stages (§1 d); both from B8(3)'s arc mode, (H8)(ii)
   from ln n = 66. Also by hand: (N), (S1); A2, A4 of B3_scope 15.4.
-- *Certified* (computer-assisted) given lemma S(3) with its tube, B8(3)'s arc mode and Braaksma's theorem; the hand
-  steps of §1 have no second reader; one implementation of the closing. Part 1 (a) to (f) hold for every odd M; counts
-  written for M = 1 stood at M = 3 in two scripts (§5): none moves a verdict.
+- *Certified* (computer-assisted) given lemma S(3) with its tube, B8(3)'s arc mode and Braaksma's theorem. Part 1 (a) to
+  (f) hold for every odd M; counts written for M = 1 stood at M = 3 in two scripts (§5): none moves a verdict.
+- A second reader ([J1_close_M3_review.md](J1_close_M3_review.md)) found no gap in Lemma C′, (M) or the Schwarz step,
+  and their own closing gives the same ρ in every row to 4×10⁻¹⁴. Quote ln n = 82: at 73 the dominant inputs may grow
+  by only 5 to 10 %, and 3 % of ρ comes from an L₀ = 20 J-arc record.
 - The slow data are not the limit: d = 1.3×10⁻⁴ at 82 (the zero start's slow components, J1_flow_M3_review 4; the
   J-arc part is 2×10⁻¹³ at L₀ = 82, 1.1×10⁻² with the L₀ = 20 record: §2). Controls: §4.
 ## 1. Part 1, odd M: NO = M + 1, NE = M + 2, N = 3M + 4 unknowns (P, Φ, C)
@@ -43,10 +45,11 @@ over NE. `j1_h2_path_M3.bridge` writes 2 and 3, drops t₀^−δ, uses dz³ for 
 Y(re^{iθ}). It is holomorphic: D = ∂_θH − i z f(z, H) has ∂_r D = e^{iθ}f_Y D and D = 0 on the arc, so D ≡ 0 (no
 monodromy). Let τ̂ be the sup of τ for which the flow exists on 𝒲_τ = {ℓ < τ} for every real p in the box with n|W_j|
 ≤ 2x_j m_j (𝒲_τ is closed under B5's backward moves, Lemma 4.4). On 𝒲_τ̂ the identities of B5 4 give n|W_j| ≤ (b_j +
-(Lx)_j)m_j ≤ θx_j m_j, θ = 1 − 1.2×10⁻⁵ at Z₀ (strict); the flow then reaches ℓ = τ̂ and, by compactness and
+(Lx)_j)m_j ≤ θx_j m_j, θ = 1 − 1.2×10⁻⁵ at Z₀ and 1 − 1.1×10⁻⁶ at the chains' anchor Z = 0.0027 (strict); the
+flow then reaches ℓ = τ̂ and, by compactness and
 continuity in (r, θ, p), a neighbourhood: τ̂ = max ℓ. This replaces B5's step "B is relatively open, since W is
 continuous by (H8)(i)", its only use. `start` (Z = 0.0020935, 0.0020, 0.0024, 0.0026, 0.0027): θ < 1; 2x_max ≤ XBALL
-(x_max ≤ 6.1×10⁵; fails from δ_Φ = 1.1×10¹³); on 757 cells the field is finite over the polydisc and |C − 1|₁ + radius
+(x_max ≤ 6.15×10⁵; fails from δ_Φ = 1.1×10¹³); on 757 cells the field is finite over the polydisc and |C − 1|₁ + radius
 ≤ 0.071 < ½; sector in D; `--mutate=delta` (δ_Φ = 10¹⁴), `xball` (10⁵): exit 1.
 **(M) at M = 3, the other use of (H8)(i).** The chain bridges from t_i with Y⁺(t_i) read on γ′(t_i), so Y⁺ must be one
 function on R_i = {s₀ ≤ |z| ≤ t_i e^{−c_iθ}, 0 ≤ arg z ≤ α}. At M = 1 B1_ustar_M proves it (H2 there is one bridge, no
@@ -55,10 +58,13 @@ targets); here stage i needs it for stage i − 1, so induct on i. Stage i, as B
 maximum principle bounds it by its boundary values: the arc (B5), γ′(t_i) (Lemma C), the real bridge from Y⁺(t_{i−1})
 (stage i − 1); they are below half the ball, so the set of good n is open and closed. `region`: every cell of R_i is
 in D, the field is finite over the polydisc, |C − 1|₁ + radius ≤ 0.093; boundary/half ball ≤ e^−17.7 (real, pad 10⁻¹⁰,
-ln n = 73; arc e^−54, γ′ e^−50); `--mutate=ball`: exit 1.
+ln n = 73; arc e^−54, γ′ e^−50); `--mutate=ball`: exit 1. The continuity in n is essential here: (S1)'s stiff term
+alone asks for ln n ≥ 108 (at M = 1 the threshold already covered it). No route test exists at M = 3.
 **(e) The products.** *Secant for derivative:* Schwarz on the polydisc r = 10⁻⁶ about Y\_in (the cells' widening):
 ‖J(Y\_in + W) − J(Y\_in)‖ ≤ 2M\_J(r)|W|/r, M\_J(r) a block's sup, |W| ≤ pad\_hat = max(pad, x̄τ): this gives G₅ =
-2(pad\_hat/r)G\_L and the C row through Ξ. *(Slow data) × (ε-parts):* d\_prod = κ\_V z₁^−δ/μ₊ (NO ℓ_P c_P + NE ℓ_C c_C
+2(pad\_hat/r)G\_L and the C row through Ξ. Below z = 2×10⁻⁵ the quotient blocks (J_F − 𝒢)/z and ∂F/∂C have a larger
+sup on this polydisc than the stored one; the missing term is 2×10⁻⁹ at ln n = 82 and 2×10⁻⁷ at 73, against G₅ =
+3×10⁻⁶ and 3×10⁻⁴ (review §3). *(Slow data) × (ε-parts):* d\_prod = κ\_V z₁^−δ/μ₊ (NO ℓ_P c_P + NE ℓ_C c_C
 + NE ℓ_ϑ c_ϑ) = 1.4×10⁻²⁸.
 **(f) Lemma 2's limit at M = 3** (`b5_system.py --M=3`, exit 0): |f_ε − f₀||z|²/ε = 127.702 at ε = 10⁻³⁰ and 10⁻⁴⁰,
 relative difference 4.5×10⁻²⁹ (an O(1) ϑ-part: 10¹⁰). `--mutate=t5`: 6.5×10²⁸; `cvt`: 10²⁷; "caught" (exit 0 there).
@@ -74,7 +80,8 @@ even set 3 → 5 (`j1_flow_M3.py` took 2 for the first). `inputs` (real z ≤ ρ
 |---|---|---|---|---|---|---|---|---|---|---|
 | ball, u\* = 0.00855, ln n = 82 | 62.72 | 98.50 | 161.67 | 3.265 | 7.446 | 57.3 | 5011 | 4.9×10⁻¹⁸ | 4.9×10⁻¹⁷ | 9.8×10⁻¹⁶ |
 
-J1_flow_M3's sampled g, κ agree within 7 % (58.6, 101.2, 161.0), G_max 20.8 is 2.75 × smaller (M = 1: 5.77), vt_lip
+J1_flow_M3's sampled g, κ agree within 7 % (58.6, 101.2, 161.0; its g_P is above the enclosed one), G_max
+20.8 is 2.75 × smaller (M = 1: 5.77), vt_lip
 10⁵ is assumed there. ℓ = 4Gτ₀/(rad τ₁) ∝ τ₀: ln n > 82 scales by e^−0.6(ln n − 82). Rates as J1_flow_M3 4.3 with the
 counts: G₁ = κ\_V NO ℓ_F z₁^−1−δ/(1+δ), G₂ = NO κ\_V ℓ_P u^1−δ/(1−δ) + 2NE‖V⁻¹‖ℓ_C κ_P e^{κ_C u}u^3−δ/(3−δ), G₃, G₄
 with NE, G₅ of (e), G₆ = G\_L/n. At 82, 0.00855: G₁ 1.5×10⁻², G₅ 3×10⁻⁶, G₂ to G₄ and G₆ below 10⁻¹⁷, G\_L = 1.54. W
@@ -99,18 +106,20 @@ enters as the chain's pad (need < pad on [s₀, u\*]; x̄ε/z ≤ 2.5×10⁻¹�
 
 H2 fails below a pad (10⁻¹² from 76, 10⁻¹⁰ from 72, 10⁻⁹ from 70, all ≤ 10⁻⁸ at 68); a larger pad costs G₅ =
 2(pad/r)G\_L. G₁: 0.084 at 73, 0.10 at 72.
-**Lemma J1(3).** p real in x̂ ± 10⁻⁹ (Theorem A(3)'s zero), 0 < u\* ≤ 0.00855, n ≥ e^73: ψ_Φ(u\*) = 0 gives Ψ = Y⁺ −
+**Lemma J1(3).** p real in x̂ ± 10⁻⁹ (Theorem A(3)'s zero), u\* one of 0.0045, 0.0072, 0.00855 (nothing is run
+between them), n ≥ e^73: ψ_Φ(u\*) = 0 gives Ψ = Y⁺ −
 Y⁻ ≡ 0 on (1, x\*]. *Certified* (computer-assisted), resting on: lemma S(3) (r_p = 0.110, contraction 0.9936) with its
 tube over the box (J1_tube_box); B8(3)'s arc mode with LC(3)'s d₀ (§1 d: (H8)(i) on the sector is not used); the J-arc
-record; Braaksma's theorem; §1 (a) to (d) and (M) by hand. H2 awaits the blind second implementation
-(`wip/i364-h2second`). **Controls** (exit 1 = caught; ln n = 82, 89, 100): `close --mutate=pad` (×10⁶) 1; `eps` (ℓ_F
+record; Braaksma's theorem; §1 (a) to (d) and (M) by hand. H2 has a blind second implementation at
+ln n = 82, 89, 100 ([J1_h2_M3_second.md](J1_h2_M3_second.md)), none at 73. **Controls** (exit 1 = caught; ln n = 82,
+89, 100): `close --mutate=pad` (×10⁶) 1; `eps` (ℓ_F
 ×100) 1; `groen` 1; `slow6` 1; `slow` (×10³) **0**, 1 with the L₀ = 20 record (d = 1.1×10⁻²). **M = 1** (`control
 --M=1`, `--mutate=eps`: 1): stored records give r_tot 0.0664 (stored 0.0663); the ball flow and real cells 0.0824.
 ## 5. Reported, not fixed; not done
 - `j1_h2_path_M3.py`: counts 2, 3 and no t₀^−δ (§1c); its docstring claims a check of max x against XBALL that does
   not exist, and its x\_max is the value at the target (§1a). `j1_flow_M3.py`: G₁, G₂ with 2 for NO = 4, Nh = 2, L_J
   with 10 for NY; ×5.77 is no bound at M = 3. J1_h2_M3_cert 5 and J1_h2_M3_second 4 take (H8)(i) from B8: §1 (d).
-- Not done: a second implementation of `close`; ln n between the rows or below 73; (S1)'s n₁ and (N) at M = 3 are by
+- Not done: u\* or ln n between the rows, or ln n below 73; (S1)'s n₁ and (N) at M = 3 are by
   hand; complex p. The J-arc claim carries the program's *numerical evidence* label (B3_scope 17.5).
 ## 6. Reproduce (`solver/proof/`, records in the tree)
 ```
