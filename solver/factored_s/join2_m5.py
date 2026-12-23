@@ -35,12 +35,14 @@
         the linear model covers. Exit 0 if more than 0.9 of |F| lies in the M + 1 smallest directions and the model
         holds to less than 0.1 of the step, else 1 (the control: a converged M = 3 point with --pert=1e-6 must exit 1).
     python3 join2_m5.py csv --csv=join2_m5.csv FILE.json ...
-        one row per record written by the commands above or by join2_band.py
+        one row per record written by the commands above or by join2_band.py; sigma_n3_over_E is sigma_min n^3/E with
+        n = D - 2 and E = ((1 - x_l^2)/x_l^2)^(n/2)
     python3 join2_m5.py valley --csv=join2_m5_valley.csv LOG ...
         one row per step of the couple --border logs given: Delta against mu, the least residual found there
 """
 import csv
 import json
+import math
 import os
 import re
 import sys
@@ -637,7 +639,7 @@ def weak(o):
 
 def table(o, files):
     cols = ["file", "route", "D", "M", "ks", "K", "converged", "max_F", "Delta", "tail_horizon", "tail_centre", "e",
-            "sigma_min", "perturbed_1e-6_returned"]
+            "sigma_min", "sigma_n3_over_E", "perturbed_1e-6_returned"]
     with open(o["csv"], "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(cols)
@@ -645,10 +647,14 @@ def table(o, files):
             r = json.load(open(p))
             F = r.get("F", r["newton"][-1]["F_new"] if r.get("newton") else "")
             tl = r.get("tails") or [r.get("tail", ""), r.get("tailc", "")]
+            sv = r.get("sigma_min") or r.get("sigma", {}).get("hp", [""])[-1]
+            n = r["D"] - 2
+            x2 = float(r.get("xl", "0.7")) ** 2
+            E = math.exp(n / 2 * math.log((1 - x2) / x2))    # the band's size at the join point
             w.writerow([os.path.basename(p), r.get("route", "join2_band"), r["D"], r["M"], r["ks"], r["K"],
                         int(bool(r["converged"])), "%.3e" % F if F != "" else "", r["Delta_M"][:30],
                         *("%.1e" % t if t != "" else "" for t in tl), r.get("e", "")[:14],
-                        r.get("sigma_min") or r.get("sigma", {}).get("hp", [""])[-1],
+                        sv, "%.6e" % (float(sv) * n ** 3 / E) if sv and r["converged"] else "",
                         r.get("perturbed", {}).get("1e-6", {}).get("returned", "")])
     return 0
 
