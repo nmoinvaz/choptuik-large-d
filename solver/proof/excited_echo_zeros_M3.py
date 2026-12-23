@@ -69,7 +69,7 @@ def row(tag, name, table, boxf, pointf, rp, r0, mutate=None):
     h3 = json.load(open(os.path.join(RUNS, f"h3_{tag}.json")))
     cov = json.load(open(os.path.join(RUNS, f"cover_{tag}_check.json")))
     sets = read(os.path.join(RUNS, f"sets_{tag}.log"))
-    slack = re.search(r"slack ([+-][0-9.e+-]+) at A", sets).group(1)
+    slack = re.search(r"slack ([+-][0-9.e+-]+) at", sets).group(1)
     fm = []
     for s in range(1, 7):
         okf, mgf = margins(read(os.path.join(RUNS, f"frame_{tag}_s{s}.log")))
