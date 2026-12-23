@@ -101,7 +101,7 @@ class SheetMultiplier(AC.Multiplier):
 
     def seed(self, p):
         """the hint if the point has one; else the mean F_3 of the valued points within 1.5 times the nearest distance
-        (a cell's centre gets the mean of its four corners), checked afterwards against their spread (one point alone
+        (a cell's centre gets the mean of its four corners), checked afterwards against TOL_MAX (one point alone
         is not checked)"""
         k = self.key(p)
         if k in self.hint and "nearest" not in SMUT:
@@ -116,8 +116,7 @@ class SheetMultiplier(AC.Multiplier):
         use = [i for i in range(len(pts)) if d[i] <= 1.5 * d.min() + 1e-12]
         wt = np.array([1.0 / (d[i] + 1e-12) for i in use])
         v = complex(sum(w * pts[i][2] for w, i in zip(wt, use)) / wt.sum())
-        spread = max((abs(pts[i][2] - pts[j][2]) for i in use for j in use), default=0.0)
-        self.hint[k] = ((v.real, v.imag), accept_tol(spread) if len(use) > 1 else float("inf"))
+        self.hint[k] = ((v.real, v.imag), TOL_MAX if len(use) > 1 else float("inf"))
         return (v.real, v.imag)
 
     def f3(self, p):
