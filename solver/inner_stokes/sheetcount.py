@@ -61,7 +61,9 @@ class SheetMultiplier(AC.Multiplier):
         if self.rejfile and os.path.exists(self.rejfile):
             for line in open(self.rejfile):
                 r = json.loads(line)
-                self._reject(self.key((r["A"], r["wf"])), r)
+                k = self.key((r["A"], r["wf"]))
+                if self.extra.get(k, {}).get("F3re") == r["F3re"]:
+                    self._reject(k, r)
 
     def _reject(self, k, info):
         self.rejected[k] = info
@@ -209,10 +211,12 @@ def walk(F, a, b, h0=0.0125, hmax=0.03, hmin=2e-4, dF3=DELTA, log=print):
         t = s + step
         p = b if L - t < 1e-12 else (round(a[0] + u[0] * t, 9), round(a[1] + u[1] * t, 9))
         k = F.key(p)
-        if k in F.vals:
+        if F.f3(p) is not None:
             g = F.f3(p)
             ok = g is not None and abs(g - (prev + slope * step)) <= dF3 + TOL0
         else:
+            for d in (F.vals, F.extra, F.rejected):
+                d.pop(k, None)
             guess = prev + slope * step
             F.seeded(p, guess, dF3)
             F.raw([p])
