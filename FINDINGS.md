@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 506 result · 77 negative · 100 correction · 7 retraction · 42 superseded
+58 discovery · 507 result · 78 negative · 100 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f874"></a>F874 | 2026-12-23 | The harmonic tail no longer needs hypothesis H1 up to order nu = 251: an explicit crude bound on the tuned orders, used as the late level, gives \|f_nu\| <= X_nu(0)/2 for every odd nu <= 251, in the one-step model of P6_route3.md 10.10.4. Above 251 H1 is open. It needs a bound K^nu with K < 39; the computed one grows by 2.9 per order. | certified | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f873"></a>F873 | 2026-12-23 | The growth rate at D 32000 is 0.49997631699939156657 and hits its forecast: 7.2e-25 off in 1/gamma, bar 1.1e-24. With 21 readings from D 250 up the limit is gamma = 1/2 to about 3e-24, a spread over fit choices. One of the 20 forecasts missed, at D 8000 (2.9e-24, bar 2e-24): it multiplied the reading error at D 3214 by 139. | numerical evidence | gamma | [#1323](https://github.com/nmoinvaz/choptuik-large-d/issues/1323) |
 | <a id="f872"></a>F872 | 2026-12-23 | Independent review of Lemma LC(3) (three harmonics, fixed sector): it holds, with gaps. Separate code gives the same exponents, N_L, r_4 and c_5; the true gauge offset is 7.464e5, 32.5 times below d_0, at ln n = 15, 20 and 45. With this d_0, (H8)(ii) holds from ln n = 65.7, not 65.4. Not proved: monotonicity in n, the double sector. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f870"></a>F870 | 2026-12-23 | The second zero with seven harmonics is (A, omega/omega_inf) = (3.668543093, 1.097717518), the same at two radii, and its 1/n slope Delta_1 = 17.0459. With 17.991 and 16.271 at M = 3 and 5 the slopes close in from both sides on 16.9007, the slope of the ten full solves at D 240 to 1291. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -582,6 +583,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f875"></a>F875 | 2026-12-23 | H1 with a fixed level L0 cannot be proved by a crude bound for every nu: the allowed size falls like 0.0961^nu and the true one like 0.0925^nu. The bound first fails at nu = 25 for L0 = 25 and at nu = 99 for L0 = 100. L0 must grow with nu; with L0 = 1.5 nu it closes for every odd nu from 7 to 99. Lemma Z as written does not allow that. | negative result | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f862"></a>F862 | 2026-12-23 | The low-frequency D = ∞ zero x2 does not converge by #1027's rule. It has a zero at seven harmonics, (A, ω/ω∞) = (3.496848, 0.198700), but \|F7/F5\| there is 0.53, where the rule needs less than 0.3 (0.44 for \|F5/F3\| at five harmonics). M = 9 was not tried, and a second M = 7 zero nearby is not excluded. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1080](https://github.com/nmoinvaz/choptuik-large-d/issues/1080) |
 | <a id="f858"></a>F858 | 2026-12-22 | Bordering the M = 3 join's horizon series at order 27 (or 24 to 30) at D 50 does not make a uniqueness radius reachable: the series' Green function falls 200x (2.4e4x) and Newton then converges at D* = 50.2759, where det L_27 = 0, but the join's response to an order-19 impulse stays 1.3e15, so \|\|A\|\| >= 1.3e15 (bar 1e12). The growth is the series' own, about 1 + n/q per order. | negative result | P2 certificate | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f848"></a>F848 | 2026-12-22 | At D 50 the M = 3 join still has no certified uniqueness radius beyond 1e-200. A weighted-l1 (radii polynomial) argument stalls on the horizon series: a unit error at order 19 moves the 10 join unknowns by 1.3e15, so 1e-15 is out of reach by it. The exact Jacobian would allow 1.5e-4 at best. The join map has a pole in D at 50.2759, where det L27 = 0; the solution is smooth there. | numerical evidence | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
