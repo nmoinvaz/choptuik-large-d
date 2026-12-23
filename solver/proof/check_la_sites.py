@@ -189,6 +189,11 @@ DD364J = ("double-precision numerics of #364 (the review of J1_lemma.md and H2 a
 EXEMPT[("j1_h2_M3.py", None)] = DD364J
 EXEMPT[("j1_review_M1.py", None)] = DD364J
 EXEMPT[("j1_flow_M3.py", None)] = DD364J
+DD364S = ("ball arithmetic of #364 (H2 at M = 3, second implementation): matrix products of acb object arrays and arb powers and "
+          "matrix exponentials are enclosures; the entrywise upper bounds pass through float64 rounded outward by 2^-45, and the checks "
+          "use numpy and scipy's DOP853 in double precision against b5_system and n0_inner; no ENTRY or step 5 command runs it, "
+          "so it is NOT bit-identical across platforms (#1164); it writes only JSON of its own numbers")
+EXEMPT[("j1_h2_second.py", None)] = DD364S
 DD364G = ("double-precision numerics of #364 (B8's bootstrap and its kernel gain at M harmonics): numpy evaluates exact polynomials and "
           "their norms at sample points, a 4 x 4 eigenvalue problem and a 6 x 6 determinant check; scipy's Nelder-Mead searches weights; "
           "numerical evidence, certifies nothing, and writes CSVs of its own numbers into solver/proof/data")
