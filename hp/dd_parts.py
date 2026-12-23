@@ -268,6 +268,8 @@ D_SITES = {
     "hp/plot_error_methods.py": "plotting",
     "hp/plot_largeD_times.py": "plotting",
     "hp/plot_solver_limits.py": "plotting",
+    "hp/plot_solutions.py": "a graph: axis positions, and the crossing of two curves to 0.01 in D",
+    "hp/i1302/plot_walk_delta.py": "a graph: axis positions",
     "hp/plot_two_solutions.py": "a graph: axis positions, and sqrt(D - 2) as a scale of one curve",
     "hp/qd_remainder.py": "qd rows (delta_qd.csv): the double is D_exact; the series fits are delta_dd.csv's",
     "hp/second_fold.py": "a cubic through rows good to 1e-10, for slopes and a crossing quoted to 1e-5",
