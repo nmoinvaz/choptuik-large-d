@@ -21,12 +21,16 @@ file: `phi p q`, `ray ra rb tag` (u = r e^{-i phi}, r from ra to rb), `arc rho s
 on each (exit 3).
 """
 import json
+import os
 import sys
 import time
 from fractions import Fraction
 
 import mpmath as mp
 from flint import acb, acb_series, arb, ctx
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import la  # noqa: E402
 
 
 def opt(k, d=None):
@@ -93,12 +97,12 @@ def step_series(S, y, w, kind, p, n, phi):
     """the Taylor coefficients (lists of acb, one per component) of the solution from the point p of the leg"""
     ctx.cap = n + 1
     if kind == "ray":
-        e = (acb(0, -1) * phi).exp()
+        e = la.cexp(acb(0, -1) * phi)
         u = acb_series([arbfr(p) * e, e])
         f = acb_series([arbfr(p), 1]).inv()
     else:
         i_phi = acb(0, 1) * phi
-        u0 = arbfr(S.rho) * (-(i_phi * (1 - arbfr(p)))).exp()
+        u0 = arbfr(S.rho) * la.cexp(-(i_phi * (1 - arbfr(p))))
         u = acb_series([0, i_phi]).exp() * u0
         f = acb_series([i_phi])
     zz = u.inv()
@@ -127,7 +131,7 @@ def integrate(S, y, w, legs, phi, order, tol, nlegs, log):
                 for k in (n, n - 1):
                     big = max(size(c[k]) for c in co)
                     if big > 0:
-                        hk = (tol * scale / big) ** (1.0 / k)
+                        hk = la.fpow(tol * scale / big, 1.0 / k)
                         h = hk if h is None else min(h, hk)
                 hh = Fraction(0.8 * h).limit_denominator(10 ** 15)
                 d = target - cur

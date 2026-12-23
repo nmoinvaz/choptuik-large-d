@@ -185,7 +185,7 @@ def main():
             ray = n % 2 == 0
             ra, rb, rho = mp.mpf(4000000) / 11881, mp.mpf(400) / 9, mp.mpf(400) / 9
             s = mp.mpf(rng.randint(1, 1023)) / 1024
-            y = [mp.mpf(rng.uniform(-1, 1)) * mp.mpf(10) ** rng.randint(-3, 0) for _ in range(2 * NC)]
+            y = [mp.mpf(rng.uniform(-1, 1)) / (1, 10, 100, 1000)[rng.randint(0, 3)] for _ in range(2 * NC)]
             y += [mp.mpf(rng.uniform(3.7, 3.9))]
             for k in range(NO, 2 * NO):                       # V and c carry the integrator's scales
                 y[2 * k] *= kv
