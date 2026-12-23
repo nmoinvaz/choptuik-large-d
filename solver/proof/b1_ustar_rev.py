@@ -298,8 +298,10 @@ def b7_chain(ch, crude=False, hybrid=False):
     if crude and not hybrid:                                   # option (c): the real segment's own amplitude at u* (j1_h2's x_new) for W(u*)
         xg = f(load(p + "j1_h2.json")["x_new"]["F"])
         CE = CEd = pre * 2 * xg
-    ok = chk(crude or (abs(CE / f(jump["CE"]) - 1) < 1e-9 and abs(CEd / f(jbox["CE"]) - 1) < 1e-9),
-             f"chain {ch} C_E from the flow: e^{float(mp.log(CE)):.4f}, record e^{jump['lnCE']:.4f} (box: e^{float(mp.log(CEd)):.4f})")
+    ok = True
+    if not crude:
+        ok = chk(abs(CE / f(jump["CE"]) - 1) < 1e-9 and abs(CEd / f(jbox["CE"]) - 1) < 1e-9,
+                 f"chain {ch} C_E from the flow: e^{float(mp.log(CE)):.4f}, record e^{jump['lnCE']:.4f} (box: e^{float(mp.log(CEd)):.4f})")
     JD, JX, h = theorem_a()
     inm, mbd = inv_norm(JX), min_bd(JD, JX, h)
     ok &= chk(abs(inm - f(ift["invJ"])) / inm < 2e-3 and abs(mbd - f(ift["minbd"])) / mbd < 2e-3,
