@@ -9,8 +9,8 @@ solve: Newton steps, each block's step cut to 0.2 in the scaled unknowns, stoppe
 to --kf; those above --kf are zero. OUT.npz is saved only when every stage converges, with one json line in OUT.npz.jsonl: Delta, A = harmonic 1 of p1 times sqrt(D-2), the harmonics, |F| and Delta's gain (its first-order
 error is at most gain |F|). --mutate=sign starts from the start with p1's harmonic 1 halved, which must not reach the same
 solution. walk: each D from the polynomial in 1/n through the last deg + 1 solved states (second_walk.plain), solved free;
---partial=1 goes on above D 60 with the
-last stage that converged. --csv=1 compares Delta with hp/data/delta_all.csv interpolated (the known solution) and exits 1 if it is off by 1e-6.
+--partial=1 goes on with the last
+stage that converged, and the record's kf says which harmonics are free. --csv=1 compares Delta with hp/data/delta_all.csv interpolated (the known solution) and exits 1 if it is off by 1e-6.
 The weakest direction of the Jacobian (harmonic 13's) is near 1e-22 for the third solution at D 58, so a double-double
 residual leaves steps of 1e-8 there.
 """
@@ -84,14 +84,14 @@ def setup(meta, D, kf, ks, thr, zh):
 
 def staged(meta, D, z, kf, ks, thr, tol, first=3, partial=False):
     """free p1's harmonics from first to kf two at a time, those above still held at their current values; with partial, a stage
-    that fails after another one passed returns that one (above D 60 double-double cannot free the last ones)"""
+    that fails after another one passed returns that one (its harmonics above stay at the start's values)"""
     done = None
     M = int(meta["M"])
     for k in range(first, kf + 1, 2):
         c = setup(meta, D, k, ks, thr, z[0])
         rest = tuple(range(k + 2, kf + 1, 2))
         h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest) if rest else None
-        z, nF, ok = newton(c, z, None if h is None else h[:4], tol, say=f"to {k}")
+        z, nF, ok = newton(c, z, None if h is None else h[:4], tol, 120 if k == first else 30, say=f"to {k}")
         if not ok and done:
             print(f"  harmonics to {k} do not converge: those above {k - 2} stay at the start's values", flush=True)
             return done
@@ -135,7 +135,7 @@ def solve(argv, o):
         th = np.pi * np.arange(int(meta["M"])) / int(meta["M"])
         z[0][:len(th)] -= 0.5 * 2 / len(th) * (z[0][:len(th)] @ np.cos(th)) * np.cos(th)
     c, z, nF, ok = staged(meta, D, z, int(o.get("kf", 13)), ks, thr, tol, int(o.get("first", 3)),
-                          partial=bool(int(o.get("partial", 0))) and float(D) > 60)
+                          partial=bool(int(o.get("partial", 0))))
     if not ok:
         return 1
     got = finish(c, z, nF, meta, argv[1], dict(start=os.path.basename(argv[0]), mutate=o.get("mutate", "none")))
@@ -174,7 +174,7 @@ def walk(argv, o):
         meta = dict(use[0][1])
         print(f"D {D} from " + ", ".join(f"{float(m['D']):g}" for _, m in use) + f": start Delta {z[0][-1]:.10f}", flush=True)
         c, z, nF, ok = staged(meta, D, z, int(o.get("kf", 13)), int(o.get("ks", 260)), int(o.get("threads", 2)), float(o.get("tol", 1e-36)),
-                              partial=bool(int(o.get("partial", 0))) and float(D) > 60)
+                              partial=bool(int(o.get("partial", 0))))
         if not ok:
             print(f"STOP: D {D} not solved, |F| {nF:.1e}", flush=True)
             return 1
