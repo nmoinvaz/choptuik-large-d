@@ -104,6 +104,24 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
                        10.19 planted two-tail case: only the tail orders MA, MB (weight 1), the pair part of the direct beta (three runs, a quadratic in the scale) against the bound.
     --level_closed MU Q CL NU0
                        10.19 H1 at the template level for every odd nu >= NU0 from Lemma U: the three steps of its docstring.  --mutate=lc_q fails.
+    --tk_build TABLE N0 LK OUT [RHO]
+                       10.20: the unit-tail kernels (nu-free) of the exact majorant table of the orders <= N0 (rho = 13/10): H, Sb, E, G (lapse), R = (1 - G)^-1, Sa, Eb, Gb, GbSa, kSL, kH, bS, bH, to
+                       index LK (arb 200 bits, pickled; `--tk_build exf99_2910.pkl 99 2890 tk2890.pkl 13/10`, 10 s).
+    --tk_all KERNELS CRUDE TABLE
+                       10.20: the facts F1 to F5, the envelope constants of every kernel past the table (u_i <= uh t_i (i + 1), i >= N = 500, by the convolution lemma and the recursion lemma, closed
+                       from the table below I0 + 2 = 1003) and their gate on (I0, 2890), B0 + B1 + B2' at nu = 1437 for every odd nu >= 1437 and 2598 <= l < 1.81 nu (every factor nonincreasing
+                       in nu), the planted over-scale of the envelope constants, the refined one-tail bound against the direct B1/D' of lz_eval, the Taylor bounds against the direct two-tail kernel.
+                       --mutate=tk_env_small (kSL envelope / 10), tk_taylor_d (D = j' + 1 factors H_0), tk_wt_low (weighted bound / 100), tk_b1_half (refined bound / 2), tk_fact (F1 broken),
+                       tk_deg (F5 with degree 2 j + 1), tk_b1_cold (c at the kernel index: B1/D' = 112), tk_kern (kSL x (1 + 1e-6)) exit 1; tk_b1_nos (the slot term dropped) is absorbed by the slack (exit 0).
+    --tk_oos KERNELS CRUDE TABLE
+                       10.20: the envelope of a table with fewer orders and a longer range (`--exact_fast 21 6000 ...`, `--tk_build ... 21 5900`): constants from the table below 1003, gate on (1003, 5900).
+                       --mutate=tk_env_small, tk_h_small (H envelope / 10) fail the gate.
+    --tk_second KERNELS CRUDE TABLE NU,NU,.. [direct]
+                       10.20 step 5: B1/D' at l = ceil(1.81 nu) - 1, -2, -3 by the tables (arb) and by forward-mode dual numbers in mpmath (no resolvent, no convolution identity), gate 1e-30; with
+                       `direct` also by the direct lz_eval where the table reaches l (bound / direct in [1, 3]).  --mutate=tk_second (second evaluation times 1.0001) fails.
+    --tk_b2old TABLE NU,NU,..
+                       10.20: B2/D' of 10.19 (weights W^n) on the diagonal l = ceil(1.81 nu) - 1: it grows like nu^2 and reaches 1 near nu = 6.5e13.  --tk_facts: F1 to F5 alone.
+                       None of the 10.20 modes needs an 80-bit np.longdouble.
     --crude_consts     the explicit constants of Crude (10.10.2's, and Psi at nu = 5, 21, 99)
     --l0window NMAX NU,NU,.. MULT,MULT,..
                        the crude bound at l = L0 = MULT * nu over Ymax(L0), L0 <= 150.
@@ -2626,8 +2644,730 @@ def crude_cache(N, out, lcap=1400):
     return True
 
 
+# ------------------------------------------------------------------------------------------- 10.20: kernels past the table, envelope, Lemma Z for every l
+KSEQ = ("H", "Sb", "E", "G", "R", "Sa", "Eb", "Gb", "GbSa", "kSL", "kH", "bS", "bH")
+
+
+def tk_build(path, N0, Lk, out, rho_s="13/10"):
+    """The unit-tail kernels of 10.20 (nu-free) from the exact majorant table of the orders <= N0 (index l <= Lk + 1), in arb at 200 bits:
+    H = sum eps^r X_r, Sb = sum |2l+1+i r w| eps^r X_r, E = (H*H)/4 shifted, G = lapse (1/(2i) at the absolute index), R = (1 - G)^-1, Sa = R*Sb,
+    Eb = H/2 shifted and Gb the same recursions with one tail at index 0 (the b part), kSL = R*(Gb*Sa) (the tail through a lapse, S part),
+    kH = Gb*H + G (the tail through a lapse or the direct factor, H part), bS = G*Sa, bH = G*H (the exact beta = c_j bS + bH).  Written as a pickle."""
+    t0 = time.time()
+    M = load_table(path, N0)
+    par = Par(M, N0=N0, rho_s=rho_s)
+    w, eps = M.w, par.eps
+    L = Lk + 2
+    rs = list(range(1, N0 + 1, 2))
+    H = [sum((M.X[r][l] * eps ** r for r in rs), arb(0)) for l in range(L)]
+    Sb = [sum((((2 * l + 1) ** 2 + (r * w) ** 2).sqrt() * M.X[r][l] * eps ** r for r in rs), arb(0)) for l in range(L)]
+    print(f"[{time.time() - t0:.0f} s] H, Sb", flush=True)
+
+    def conv(a, b, n):
+        pa, pb = arb_poly(a[:n]), arb_poly(b[:n])
+        c = (pa * pb).coeffs()[:n]
+        return c + [arb(0)] * (n - len(c))
+
+    HH = conv(H, H, L)
+    E = [arb(0)] + [HH[i - 1] / 4 for i in range(1, L)]
+    Eb = [arb(0)] + [H[i - 1] / 2 for i in range(1, L)]
+    G = [arb(0)] * L
+    Gb = [arb(0)] * L
+    for i in range(1, L):
+        G[i] = (E[i] + sum((G[a] * E[i - a] for a in range(1, i)), arb(0))) / (2 * i)
+        Gb[i] = (Eb[i] + sum((Gb[a] * E[i - a] + G[a] * Eb[i - a] for a in range(1, i)), arb(0))) / (2 * i)
+        if i % 500 == 0:
+            print(f"[{time.time() - t0:.0f} s] G, Gb at {i}", flush=True)
+    R = [arb(1)] + [arb(0)] * (L - 1)
+    for j in range(1, L):
+        R[j] = sum((G[i] * R[j - i] for i in range(1, j + 1)), arb(0))
+    Sa = conv(R, Sb, L)
+    GbSa = [arb(0)] + conv(Gb, Sa, L)[1:]          # Gb[0] = 0, so the product has no i = 0 term
+    kSL = conv(R, GbSa, L)
+    GbH = conv(Gb, H, L + 1) if False else None
+    GH = conv(G, H, L)
+    GbH = conv(Gb, H, L)
+    bS = conv(G, Sa, L)
+    kH = [GbH[j + 1] + G[j + 1] if j + 1 < L else None for j in range(L)]
+    bH = [GH[j + 1] if j + 1 < L else None for j in range(L)]
+    n = L - 1
+    d = {"N0": N0, "Lk": Lk, "L": n, "eps": a2t(eps), "w": a2t(w)}
+    for nm, v in (("H", H), ("Sb", Sb), ("E", E), ("G", G), ("R", R), ("Sa", Sa), ("Eb", Eb), ("Gb", Gb), ("GbSa", GbSa), ("kSL", kSL), ("kH", kH), ("bS", bS), ("bH", bH)):
+        d[nm] = [a2t(x) for x in v[:n]]
+    with open(out, "wb") as f:
+        pickle.dump(d, f)
+    print(f"[{time.time() - t0:.0f} s] wrote {out}: {n} indices", flush=True)
+    return True
+
+
+class TK:
+    """Envelope of the kernels of tk_build past the table (10.20).  A sequence u has the envelope  u_i <= uh t_i (i + 1)  for every i >= N, t_i = |T^1_i|.  Facts
+    used (each proved in 10.20): t_{m-a}/t_m <= (m - a + 1/2)^-a (r_m = |a^1_m| >= m + 1/2); r_m increases for m >= 1 (log t is convex there), so
+    t_a t_{m-a} <= t_N t_{m-N} for N <= a <= m - N.  For m >= I0 = 2N + 1 the convolution (f g)_m splits into a < N (f table, g envelope), m - a < N (g table, f envelope),
+    and both >= N, which gives  (f g)_m <= t_m (m + 1) [gh Lam(f) + fh Lam(g) + fh gh kC],  Lam(f) = sum_{a<N} f_a zeta_a, zeta_a = (I0 - a + 1/2)^-a, kC = max_m (m - 2N + 1)
+    t_N (m + 2)^2 (m - N + 1/2)^-N / (4 (m + 1)) (falling in m).  A recursion u_m = d (s_m + sum P_a u_{m-a}) closes when d (Lam1(P) + ph kC) < 1."""
+
+    def __init__(self, d, N=500, I0=None, scale=None):
+        ctx.prec = 200
+        self.N = N
+        self.I0 = 2 * N + 1 if I0 is None else I0
+        self.L = d["L"]
+        self.w = t2a(d["w"])
+        w2 = (self.w / 2) ** 2
+        t = [arb(1)]
+        for l in range(self.L + 2):
+            t.append(t[-1] * (((l + arb(1) / 2) ** 2 + w2) * ((l + 1) ** 2 + w2)).sqrt() / (l + 1))
+        self.t = t
+        self.K = {k: [t2a(x) for x in d[k]] for k in KSEQ}
+        self.scale = {} if scale is None else scale           # mutation hook: factor on an envelope constant
+        N, I0 = self.N, self.I0
+        self.zeta = [arb(1) if a == 0 else (arb(I0 - a) + arb(1) / 2) ** (-a) for a in range(N)]
+        m = I0
+        self.kC = (m - 2 * N + 1) * t[N] * (m + 2) ** 2 / (4 * (m + 1)) * (arb(m - N) + arb(1) / 2) ** (-N)
+        self.h = {}
+
+    def Lam(self, f, lo=0):
+        return sum((f[a] * self.zeta[a] for a in range(lo, self.N)), arb(0))
+
+    def tabmax(self, u, hi, shift=0):
+        """max over N <= i <= hi of u_i / (t_{i+shift} (i + shift + 1))"""
+        best = arb(0)
+        for i in range(self.N, hi + 1):
+            best = max(best, (u[i] / (self.t[i + shift] * (i + shift + 1))).upper())
+        return best
+
+    def conv_bound(self, fh, f, gh, g, lo_f=0, lo_g=0):
+        return gh * self.Lam(f, lo_f) + fh * self.Lam(g, lo_g) + fh * gh * self.kC
+
+    def rec_bound(self, d, sh, Ph, P, uh_other, u):
+        """closing constant of  u_m = d (s_m + sum_{a>=1} P_a u_{m-a}), s_m <= sh t_m (m+1); u table below N, envelope above (the u_0 term in Lam0)"""
+        den = 1 - d * (self.Lam(P, 1) + Ph * self.kC)
+        self.contr = getattr(self, "contr", []) + [(1 - den).upper()]
+        if not den.lower() > 0:
+            raise RuntimeError("recursion does not close")
+        return d * (sh + Ph * self.Lam(u)) / den
+
+    def put(self, name, u, hi_tab, hat):
+        """the envelope constant: table max over [N, hi_tab] and the closed bound hat, times the mutation scale"""
+        tab = self.tabmax(u, hi_tab)
+        hat = hat.upper()
+        v = (tab if tab >= hat else hat) * self.scale.get(name, 1)
+        self.h[name] = (v.upper(), tab, hat)
+        return self.h[name][0]
+
+
+def tk_envelope(d, crude_path, table_path, N=500, scale=None, quiet=False):
+    """The envelope constants of H, Sb, E, G, R, Sa, Gb, GbSa, kSL, (G*H), (Gb*H + G) and bS (index-shifted ones as sequences in their own index), in the order of the
+    dependence; returns (TK, dict of constants).  Every constant is an upper endpoint of an arb ball."""
+    if MUT == "tk_env_small":
+        scale = {"kSL": arb("0.1")}
+    if MUT == "tk_h_small":
+        scale = {"H": arb("0.1")}
+    T = TK(d, N=N, scale=scale)
+    N, I0, L = T.N, T.I0, T.L
+    K, t = T.K, T.t
+    # H beyond the table: Crude's pointwise bound at l = 2910 is the sup for l >= 2910 (it falls like Q + C2/(l - 1) from j0 = 2 nu on)
+    M = load_table(table_path, d["N0"])
+    Cd = load_crude(crude_path)
+    eps = t2a(d["eps"])
+    Lmax = M.L0
+    HY = arb(0)
+    for r in range(1, d["N0"] + 1, 2):
+        Yr = (M.X[r][Lmax] / M.t[Lmax]).upper()
+        if r > 1:
+            P = Cd[r]
+            assert P["j0"] <= Lmax                                  # Crude's pointwise bound Q + C2/(l - 1) falls in l from j0 = 2 nu on: its value at Lmax is the sup beyond
+            Yc = (P["Q"] + P["C2"] / (Lmax - 1)).upper()
+            assert Yr <= Yc * (1 + arb("1e-12"))                    # the table level is Crude's value up to 1e-16 (a float in the cache)
+            Yr = max(Yr, Yc)
+        HY += eps ** r * Yr
+    HY = HY.upper()
+    T.HY = HY
+    # step 1 of 10.20: X_r(l) <= Y_r t_l for every l >= N and r <= N0 (the table below Lmax, Crude's pointwise bound from Lmax on), and the first l from which it holds
+    Ys = {}
+    for r in range(1, d["N0"] + 1, 2):
+        Yr = (M.X[r][Lmax] / M.t[Lmax]).upper()
+        if r > 1:
+            Yr = max(Yr, (Cd[r]["Q"] + Cd[r]["C2"] / (Lmax - 1)).upper())
+        Ys[r] = Yr
+    worst, lstar = arb(0), 0
+    for r, Yr in Ys.items():
+        for l in range(Lmax, 0, -1):
+            v = (M.X[r][l] / (M.t[l] * Yr)).upper()
+            if v > 1 + arb("1e-12"):
+                lstar = max(lstar, l + 1)
+                break
+        vs = [(M.X[r][l] / (M.t[l] * Yr)).upper() for l in range(N, Lmax + 1)]
+        mx = max(vs)
+        if mx > worst:
+            worst, T.envY_at = mx, (r, N + vs.index(mx))
+    T.envY = worst
+    T.lstar = lstar
+    Hh = T.put("H", K["H"], L - 1, HY / (Lmax + 1))
+    Sbh = T.put("Sb", K["Sb"], L - 1, 2.13 * HY)
+    Eh = T.put("E", K["E"], I0 + 1, arb(1) / 4 * T.conv_bound(Hh, K["H"], Hh, K["H"]))
+    d_g = arb(1) / (2 * (I0 + 1))
+    Gh = T.put("G", K["G"], I0 + 1, T.rec_bound(d_g, Eh, Eh, K["E"], None, K["G"]))
+    Rh = T.put("R", K["R"], I0 + 1, T.rec_bound(arb(1), arb(0), Gh, K["G"], None, K["R"]))
+    Sah = T.put("Sa", K["Sa"], I0 + 1, T.conv_bound(Rh, K["R"], Sbh, K["Sb"]))
+    Ebh = Hh / 2
+    GEb = T.conv_bound(Gh, K["G"], Ebh, K["Eb"])                       # (G * Eb) in the source of Gb
+    Gbh = T.put("Gb", K["Gb"], I0 + 1, T.rec_bound(d_g, Ebh + GEb, Eh, K["E"], None, K["Gb"]))
+    GbSah = T.put("GbSa", K["GbSa"], I0 + 1, T.conv_bound(Gbh, K["Gb"], Sah, K["Sa"]))
+    kSLh = T.put("kSL", K["kSL"], I0 + 1, T.conv_bound(Rh, K["R"], GbSah, K["GbSa"]))
+    bSh = T.put("bS", K["bS"], I0 + 1, T.conv_bound(Gh, K["G"], Sah, K["Sa"]))
+    # index-shifted: kH_j = (Gb H)_{j+1} + G_{j+1}, bH_j = (G H)_{j+1}: as sequences in i = j + 1
+    kHs = [arb(0)] + K["kH"]
+    GH1 = [arb(0)] + K["bH"]
+    kHh = T.put("kHs", kHs, I0 + 1, T.conv_bound(Gbh, K["Gb"], Hh, K["H"]) + Gh)
+    bHh = T.put("bHs", GH1, I0 + 1, T.conv_bound(Gh, K["G"], Hh, K["H"]))
+    if not quiet:
+        for k, v in T.h.items():
+            print(f"  {k:5s} env {float(v[0].mid()):.4e}   table max {float(v[1].mid()):.4e}   closed {float(v[2].mid()):.4e}", flush=True)
+        print(f"  kC = {float(T.kC.mid()):.3e} (log10 {float(T.kC.log().mid()) / math.log(10):.1f}); contractions d (Lam1 + Ph kC) of the recursions G, R, Gb: " + ", ".join(f"{float(x.mid()):.3g}" for x in T.contr), flush=True)
+    return T
+
+
+def tk_gate(T, quiet=False):
+    """every envelope against the table on (I0, L): u_i <= uh t_i (i + 1); returns the worst ratio per sequence"""
+    K, t = T.K, T.t
+    seqs = {"H": K["H"], "Sb": K["Sb"], "E": K["E"], "G": K["G"], "R": K["R"], "Sa": K["Sa"], "Gb": K["Gb"], "GbSa": K["GbSa"], "kSL": K["kSL"], "bS": K["bS"],
+            "kHs": [arb(0)] + K["kH"], "bHs": [arb(0)] + K["bH"]}
+    ok = True
+    if not quiet:
+        print(f"  sup over l >= {T.N}, r <= 99 of X_r(l)/(Y_r t_l) = {float(T.envY.mid()):.4g} (r = {T.envY_at[0]}, l = {T.envY_at[1]}); X_r(l) <= Y_r t_l holds for every r from l = {T.lstar} on (Crude beyond Lmax)")
+    worst = {}
+    for nm, u in seqs.items():
+        wr = max(float((u[i] / (t[i] * (i + 1) * T.h[nm][0])).upper().mid()) for i in range(T.I0 + 2, T.L))
+        worst[nm] = wr
+        ok &= wr <= 1
+    if not quiet:
+        print("  gate: worst table / envelope on (I0, L): " + ", ".join(f"{k} {v:.3g}" for k, v in worst.items()), flush=True)
+    return ok, worst
+
+def tk_degree(J):
+    """F5: beta_j (j < J) is a polynomial in h = H_0 and S_0 with positive coefficients, of degree 2 j + 3 in h and 1 in S_0 (exact rational arithmetic, the other H_i, Sb_i small integers)"""
+    import random
+    from fractions import Fraction as Fr
+    rnd = random.Random(1)
+
+    def padd(a, b):
+        r = dict(a)
+        for k, v in b.items():
+            r[k] = r.get(k, 0) + v
+        return r
+
+    def pmul(a, b):
+        r = {}
+        for (k1, m1), v1 in a.items():
+            for (k2, m2), v2 in b.items():
+                r[(k1 + k2, m1 + m2)] = r.get((k1 + k2, m1 + m2), 0) + v1 * v2
+        return r
+
+    sc = lambda a, c: {k: v * c for k, v in a.items()}
+    n = J + 2
+    H = [{(1, 0): Fr(1)}] + [{(0, 0): Fr(rnd.randint(1, 9))} for _ in range(n)]
+    Sb = [{(0, 1): Fr(1)}] + [{(0, 0): Fr(rnd.randint(1, 9))} for _ in range(n)]
+    E, G = [{}] * (n + 1), [{}] * (n + 1)
+    for i in range(1, n + 1):
+        acc = {}
+        for a in range(i):
+            acc = padd(acc, pmul(H[a], H[i - 1 - a]))
+        E[i] = sc(acc, Fr(1, 4))
+        acc = E[i]
+        for a in range(1, i):
+            acc = padd(acc, pmul(G[a], E[i - a]))
+        G[i] = sc(acc, Fr(1, 2 * i))
+    Sa = []
+    for m in range(n + 1):
+        acc = Sb[m]
+        for i in range(1, m + 1):
+            acc = padd(acc, pmul(G[i], Sa[m - i]))
+        Sa.append(acc)
+    ok = True
+    top = (lambda j: 2 * j + 3) if MUT != "tk_deg" else (lambda j: 2 * j + 1)
+    for j in range(J):
+        p_ = {}
+        for i in range(1, j + 1):
+            p_ = padd(p_, pmul(G[i], Sa[j - i]))
+        for i in range(1, j + 2):
+            p_ = padd(p_, pmul(G[i], H[j + 1 - i]))
+        ok &= max(k for k, m in p_) <= top(j) and max(m for k, m in p_) <= 1 and min(p_.values()) > 0
+    return ok
+
+
+def tk_b2old(table_path, nus, J=14):
+    """B2/D' of 10.19 (the two-or-more part with W^n, unit-world r of lz_eval at lam = C W u-tilde, j' < J) on the diagonal l = ceil(1.81 nu) - 1; it grows like nu^2 (1/w_nu) and
+    reaches 1 at the nu printed: the weakness that tk_B2w removes"""
+    Z = LZP(table_path)
+    M = Z.M
+    M.L0 = J
+    w = Z.w
+    lam = Z.C * Z.W * Z.ut
+    prev = None
+    print("| nu | l | B2/D' (W^n, 10.19) | local exponent |")
+    print("|---|---|---|---|")
+    for nu in nus:
+        unit = [arb(1)] + [arb(0)] * (J + 3)
+        bt = lz_eval(M, unit, nu, Z.par.eps, lam, 99)
+        l = int(math.ceil(1.81 * nu)) - 1
+        nuA = arb(nu)
+        g = 2 / (nuA * w + 1)
+        D = Z.D0 + (arb(l) + arb(1) / 2) ** 2 / (nuA * nuA)
+        wnu = (arb(99) / nu) ** 2
+        pref = (arb(l) + 1) * (g * l).exp() / (Z.ut * D * Z.C * wnu * nuA ** 2)
+        tot, ff = arb(0), arb(1)
+        for jp in range(J):
+            tot += ff * bt[jp].r
+            ff = ff * (l - jp) / (Z.k0 * g.exp() * nuA * nuA)
+        v = float((pref * tot).mid())
+        e = "" if prev is None else f"{math.log(v / prev[1]) / math.log(nu / prev[0]):.3f}"
+        print(f"| {nu} | {l} | {v:.4g} | {e} |", flush=True)
+        prev = (nu, v)
+    cross = prev[0] / prev[1] ** 0.5
+    print(f"  B2/D' = 1 at nu = {cross:.3g} (from the last row, exponent 2)")
+    return True
+
+
+def tk_facts(N=500, quiet=False):
+    """the elementary facts of 10.20.1, in arb: (F1) r_m = |a^1_m| increases for m >= 1 (the polynomial P(1 + s) has positive coefficients), (F2) r_m <= m + 1 for m >= 8,
+    (F3) kC(m) falls for m >= 2N + 1 (the quadratic (N - 3) u^2 + (3N - 2.5) u - N (N - 1/2)(N + 3/2) is positive from u = N + 3/2), (F4) r_m >= m + 1/2."""
+    ctx.prec = 200
+    w = (2 * arb.pi() / arb("1.64389375") / 2) ** 2                 # (omega / 2)^2
+    s_ = arb_poly([0, 1])
+    m = 1 + s_
+    P = (m + arb(1) / 2) * (m + 1) * ((m + 1) * (m + 1) + w) - w * ((m + arb(1) / 2) * (m + arb(1) / 2) + w)
+    f1 = all(c.lower() > 0 for c in P.coeffs()) and MUT != "tk_fact"
+    m = 8 + s_
+    Q = (m + 1) * (m + 1) * (m + arb(3) / 4) - w * (2 * m * m + 3 * m + arb(5) / 4) - w * w
+    f2 = all(c.lower() > 0 for c in Q.coeffs())
+    u0 = N + arb(3) / 2
+    q = (N - 3) * u0 * u0 + (3 * N - arb(5) / 2) * u0 - N * (N - arb(1) / 2) * (N + arb(3) / 2)
+    f3 = bool(q.lower() > 0) and N >= 4
+    f4 = all((((l + arb(1) / 2) ** 2 + w) * ((l + 1) ** 2 + w) / (l + 1) ** 2 - (l + arb(1) / 2) ** 2).lower() > 0 for l in range(0, 30))
+    f5 = tk_degree(9)
+    if not quiet:
+        print(f"  facts: F1 r increasing for m >= 1 {f1}; F2 r_m <= m + 1 for m >= 8 {f2}; F3 kC falling {f3}; F4 r_m >= m + 1/2 {f4}; F5 degrees {f5}")
+    return f1 and f2 and f3 and f4 and f5
+
+
+def tk_gate_b1(T, Z, nu, L, quiet=False):
+    """the refined one-tail bound (exact (l)_{j'}, c and the slot at the tail's index l - j', kernels from the tables) against the direct B1/D' of lz_eval, per l < L
+    (the table's shape is the exact beta of --lz_level): bound / direct must be >= 1; returns (ok, min, max)."""
+    M, par = Z.M, Z.par
+    M.L0 = L
+    rows = bounds(M, par, nu, L)
+    K, w, k0 = T.K, Z.w, Z.k0
+    nuA = arb(nu)
+    lo, hi = None, None
+    for l in range(L):
+        D = par.w * par.w * par.u[l] / (4 * (l + 1)) - par.u[l + 1]
+        Dp = par.u[l] * (Z.D0 + (arb(l) + arb(1) / 2) ** 2 / (nuA * nuA)) / (l + 1)
+        dirb = rows[l][2] * D / Dp
+        tot = arb(0)
+        ff = arb(1)
+        for jp in range(l + 1):
+            lp = l - jp
+            cb = (2 * lp + 2 + nuA * w) / (4 * (lp + 1))
+            sb = 2 * lp + 1 + nuA * w
+            slot = sb * K["R"][jp] if (jp >= 1 and MUT != "tk_b1_nos") else arb(0)
+            tot += ff * (cb * (K["kSL"][jp] + slot) + K["kH"][jp])
+            ff = ff * (l - jp) / (Z.k0 * nuA * nuA)
+        bnd = Z.S(nu) * (arb(l) + 1) / (nuA * nuA * (Z.D0 + (arb(l) + arb(1) / 2) ** 2 / (nuA * nuA))) * tot
+        r = float((bnd / dirb).mid()) * (0.5 if MUT == "tk_b1_half" else 1)
+        lo = r if lo is None else min(lo, r)
+        hi = r if hi is None else max(hi, r)
+    if not quiet:
+        print(f"  refined bound / direct B1/D' at nu = {nu}, l < {L}: min {lo:.4g} max {hi:.4g}")
+    return lo >= 1 - 1e-30, lo, hi
+
+
+def tk_gate_taylor(T, Z, nus, L=40, quiet=False):
+    """the Taylor bounds against the unit-world two-or-more kernel r(j') of lz_eval, j' < L: tk_taylor / r >= 1; the n^3-weighted bound against r_w = 8 A + 27 B, where
+    A = lam^2 F_2, B = lam^3 F_3 come from r(lam), r(2 lam) (the n >= 4 terms are below 1e-26 of these)"""
+    M = Z.M
+    M.L0 = L
+    ok = True
+    lam = Z.C * Z.W * Z.ut
+    for nu in nus:
+        unit = [arb(1)] + [arb(0)] * (L + 3)
+        b1 = lz_eval(M, unit, nu, Z.par.eps, lam, 99)
+        b2 = lz_eval(M, unit, nu, Z.par.eps, 2 * lam, 99)
+        tb = tk_taylor(T, Z, nu, L)
+        tw = tk_taylor_w(T, Z, nu, L)
+        m1 = min(float((tb[j] / b1[j].r).mid()) for j in range(L))
+        mw = 1e300
+        for j in range(L):
+            B = (b2[j].r - 4 * b1[j].r) / 4
+            A = b1[j].r - B
+            mw = min(mw, float((tw[j] / (8 * A + 27 * B)).mid()))
+        ok &= m1 >= 1 and mw >= 1
+        if not quiet:
+            print(f"  Taylor / r at nu = {nu}, j' < {L}: min {m1:.4g}; weighted / r_w: min {mw:.4g}")
+    return ok
+
+
+class LZP:
+    """constants of the template (10.19): mu = 9/10, q = 35/1000, rho = 13/10, c = 181/100, N0 = 99; kappa0, C, W, u-tilde from the exact table"""
+
+    def __init__(self, table_path, N0=99, mu_s="9/10", q_s="35/1000", rho_s="13/10", cl="181/100"):
+        M = load_table(table_path, N0)
+        self.par = Par(M, mu_s=mu_s, q_s=q_s, rho_s=rho_s, N0=N0)
+        P = self.par
+        self.w, self.k0, self.mu, self.q, self.rho, self.C, self.W, self.ut = M.w, P.k0, P.mu, P.q, P.rho, P.C, P.W, P.ut
+        self.c = parse_q(cl)
+        self.D0 = (1 - self.mu) * self.w * self.w / 4
+        self.S = P.S
+        self.M = M
+
+
+def tk_B1(T, Z, nu, Jt=1200, quiet=True):
+    """The bound on B1/D' for every pair (nu', l) with nu' >= nu odd and 1.81 (nu' - 2) <= l < 1.81 nu', l >= 2598, as an upper endpoint, evaluated at nu (every factor is
+    nonincreasing in nu).  j' <= Jt from the table, j' > Jt by the envelope and the term ratio (l - j') (j' + 1) / (kappa0 nu^2) <= 0.2494."""
+    c, w, k0 = Z.c, Z.w, Z.k0
+    nuA = arb(nu)
+    x = c / (k0 * nuA)
+    Dlo = Z.D0 + (c - (c * 2 - arb(1) / 2) / nuA) ** 2        # (l + 1/2)/nu >= c - (2c - 1/2)/nu
+    pref = Z.S(nu) * (c * nuA + 1) / (nuA * nuA * Dlo)
+    sbar = (2 * c + w) * nuA + 1
+    K, h = T.K, T.h
+    s1 = arb(0)
+    for jp in range(Jt + 1):
+        cb = arb(1) / 2 + nuA * w / (4 * (c * nuA - 2 * c - jp + 1)) if MUT != "tk_b1_cold" else arb(1) / 2 + nuA * w / (4 * (jp + 1))
+        Rm = K["R"][jp] if jp >= 1 else arb(0)
+        s1 += x ** jp * (cb * (K["kSL"][jp] + sbar * Rm) + K["kH"][jp])
+    c0 = arb(1) / 2 + nuA * w / 4
+    Kh = c0 * (h["kSL"][0] + sbar * h["R"][0]) + h["kHs"][0]
+    ratio = ((c * nuA + 1) / 2) ** 2 / (k0 * nuA * nuA)
+    assert ratio.upper() < arb("0.2495")                       # times (j' + 3)/(j' + 1) <= 1.0017 for j' > 1200: below 0.26
+    rr = arb("0.26")
+    t8 = T.t[8]
+    V8 = x ** 8 * t8 * 9 * 10
+    s2 = Kh * V8 * rr ** (Jt - 7) / (1 - rr)
+    tot = (pref * (s1 + s2)).upper()
+    if not quiet:
+        print(f"  nu = {nu}: pref {float(pref.mid()):.4g}  sum(j' <= {Jt}) {float(s1.mid()):.4g}  sum(j' > {Jt}) {float(s2.mid()):.3g}  B1/D' <= {float(tot.mid()):.4g}")
+    return tot, pref.upper(), s1.upper(), s2.upper()
+
+
+def tk_B0(T, Z, nu):
+    """B0/D' <= ... for every pair (nu', l) as in tk_B1: the exact beta^a(l) <= Th t_l (l + 1)(l + 2) from the envelopes of bS and (G H); t_l l! (l + 1)^2 (l + 2) / (kappa0 nu^2)^l falls in l
+    (ratio <= (l + 2)(l + 3)/(kappa0 nu^2) < 1), so the bound is its value at l = 2598 and the smallest admissible nu (1435)."""
+    c, w, k0 = Z.c, Z.w, Z.k0
+    h = T.h
+    c1 = arb(1) / 2 + w / (4 * c) + w / 2000                    # c_l <= 1/2 + nu w / (4 (l + 1)), nu < l / c + 2, l >= 2598
+    Th = c1 * h["bS"][0] + h["bHs"][0]
+    l0, nu0 = 2598, 1435
+    nuA = arb(nu0)
+    assert ((c * nuA + 2) * (c * nuA + 3) / (k0 * nuA * nuA)).upper() < 1
+    Zl = T.t[l0] * arb(math.factorial(l0)) * (l0 + 1) ** 2 * (l0 + 2) / (k0 * nuA * nuA) ** l0
+    Dlo = Z.D0 + (c - (c * 2 - arb(1) / 2) / nuA) ** 2
+    return (Th * Zl * Z.rho ** (-nu0) / (Z.C * 99 ** 2 * Z.ut * Dlo)).upper()
+
+
+def tk_taylor(T, Z, nu, J):
+    """the Taylor bound on the unit-world two-or-more kernel r(j'), j' < J: r <= e^{D x} [D^2 x^2 a(j')/2 + D x lam (1 + nu w) c_j' R_j'], D = 2 j' + 3 (the number of factors H_0), x = lam/H_0,
+    lam = C W ut, a(j') = c_j' bS + bH the exact beta (the polynomial is nonnegative in H_0 and S_0, and linear in S_0)"""
+    K, w = T.K, Z.w
+    lam = Z.C * Z.W * Z.ut
+    x = lam / K["H"][0].lower()
+    out = []
+    for jp in range(J):
+        cj = (2 * jp + 2 + nu * w) / (4 * (jp + 1))
+        a = cj * K["bS"][jp] + K["bH"][jp]
+        D = 2 * jp + 3 if MUT != "tk_taylor_d" else jp + 1
+        S0 = lam * (1 + nu * w) * cj * (K["R"][jp] if jp >= 1 else arb(0))
+        out.append(((D * x).exp() * (arb(D) ** 2 * x * x * a / 2 + D * x * S0)).upper())
+    return out
+
+
+def tk_B2(T, Z, nu, numax, Jt=1200, quiet=True):
+    """B2/D' <= A nu'^2 for every pair (nu', l) with nu <= nu' <= numax, l as in tk_B1: the sum over j' of (l)_{j'} (kappa0 e^g nu^2)^-j' times the Taylor bound, the factors that grow in nu
+    (c_j', 1 + nu w, the prefactor) evaluated as polynomials in nu, so that the bound over nu^2 is nonincreasing; returns A (the value at nu over nu^2, with e^{D x} at numax)."""
+    c, w, k0 = Z.c, Z.w, Z.k0
+    K, h = T.K, T.h
+    nuA = arb(nu)
+    lam = Z.C * Z.W * Z.ut
+    H0 = K["H"][0].lower()
+    x0 = lam / H0
+    x2 = c / (k0 * nuA)
+    Dlo = Z.D0 + (c - (c * 2 - arb(1) / 2) / nuA) ** 2
+    pref = (c * nuA + 1) * (2 * c / w).exp() / (Z.ut * Dlo * Z.C * 99 ** 2)
+    eD = ((2 * c * arb(numax) + 3) * x0).exp()
+    s1 = arb(0)
+    for jp in range(Jt + 1):
+        cj = arb(1) / 2 + nuA * w / (4 * (jp + 1))
+        a = cj * K["bS"][jp] + K["bH"][jp]
+        D = 2 * jp + 3
+        S0 = lam * (1 + nuA * w) * cj * (K["R"][jp] if jp >= 1 else arb(0))
+        s1 += x2 ** jp * (arb(D) ** 2 * x0 * x0 * a / 2 + D * x0 * S0)
+    c0 = arb(1) / 2 + nuA * w / 4
+    Tha = c0 * h["bS"][0] + h["bHs"][0]
+    Kh = 2 * x0 * x0 * Tha * 1 + 2 * x0 * lam * (1 + nuA * w) * c0 * h["R"][0]     # r <= t (j'+1)(j'+2)^3 [2 x0^2 Tha + 2 x0 lam (1 + nu w) c0 R^] (D <= 2 (j' + 2))
+    rr = arb("0.26")
+    V8 = x2 ** 8 * T.t[8] * 9 * 10 * 10 ** 3
+    s2 = Kh * V8 * rr ** (Jt - 7) / (1 - rr)
+    val = (eD * pref * (s1 + s2)).upper()
+    if not quiet:
+        print(f"  nu = {nu}: B2/D' <= {float(val.mid()):.4g} = {float((val / nuA ** 2).mid()):.4g} nu^2")
+    return val / nuA ** 2
+
+
+def tk_gfac(D, x0):
+    """G(D) = e^{D x0} (4 + D x0) (1 + 3 D x0 + (D x0)^2): the n^3-weighted Taylor factor (10.20.4)"""
+    u = D * x0
+    return u.exp() * (4 + u) * (1 + 3 * u + u * u)
+
+
+def tk_taylor_w(T, Z, nu, J):
+    """the n^3-weighted bound on r_w(j') = sum_{n>=2} n^3 lam^n F_n(j'), j' < J, from the monomials (k, m): sum_{n>=2} n^3 C(k, n) x^n <= k^2 x^2 e^{kx} (4 + kx), and for the S_0 slot
+    8 y k x e^{kx} (1 + 3 k x + k^2 x^2), k <= D = 2 j' + 3 (the same polynomial in H_0 and S_0 as tk_taylor)"""
+    K, w = T.K, Z.w
+    lam = Z.C * Z.W * Z.ut
+    x = lam / K["H"][0].lower()
+    out = []
+    for jp in range(J):
+        cj = (2 * jp + 2 + nu * w) / (4 * (jp + 1))
+        a = cj * K["bS"][jp] + K["bH"][jp]
+        D = 2 * jp + 3
+        u = D * x
+        S0 = lam * (1 + nu * w) * cj * (K["R"][jp] if jp >= 1 else arb(0))
+        f = 1 if MUT != "tk_wt_low" else arb("0.01")
+        out.append((f * u.exp() * (arb(D) ** 2 * x * x * (4 + u) * a + 8 * u * (1 + 3 * u + u * u) * S0)).upper())
+    return out
+
+
+def tk_B2w(T, Z, nu, Jt=1200, quiet=True, scale=1):
+    """B2'/D' for every pair (nu', l), nu' >= nu, l as in tk_B1, with the tail orders' weights bounded by n^3 W^(n-1) w_M (M = nu - s, the largest of n orders is >= M/n) and
+    rho^-s (nu/(nu - s))^2 <= 4: the n-th term of the two-or-more part gets 4 n^3 w_nu/W instead of 1, and 1/w_nu is gone from B2.  Returns the bound (nonincreasing in nu:
+    (prefactor nu) times (sum / nu), both nonincreasing)."""
+    c, w, k0 = Z.c, Z.w, Z.k0
+    K, h = T.K, T.h
+    nuA = arb(nu)
+    lam = Z.C * Z.W * Z.ut
+    x0 = lam / K["H"][0].lower()
+    x2 = c / (k0 * nuA)
+    Dlo = Z.D0 + (c - (c * 2 - arb(1) / 2) / nuA) ** 2
+    pref = 4 * (c * nuA + 1) * (2 * c / w).exp() / (Z.ut * Dlo * Z.C * Z.W * nuA * nuA)
+    s1 = arb(0)
+    for jp in range(Jt + 1):
+        cj = arb(1) / 2 + nuA * w / (4 * (jp + 1))
+        a = cj * K["bS"][jp] + K["bH"][jp]
+        D = 2 * jp + 3
+        u = D * x0
+        S0 = lam * (1 + nuA * w) * cj * (K["R"][jp] if jp >= 1 else arb(0))
+        s1 += x2 ** jp * u.exp() * (arb(D) ** 2 * x0 * x0 * (4 + u) * a + 8 * u * (1 + 3 * u + u * u) * S0)
+    c0 = arb(1) / 2 + nuA * w / 4
+    Tha = c0 * h["bS"][0] + h["bHs"][0]
+    Kw = 4 * (x0 * x0 * Tha + x0 * lam * (1 + nuA * w) * c0 * h["R"][0])
+    rr = arb("0.26")
+    V8 = x2 ** 8 * T.t[8] * 9 * 10 * 10 ** 3
+    g1 = tk_gfac(2 * Jt + 5, x0)
+    s2 = Kw * g1 * V8 * rr ** (Jt - 7) / (1 - rr)
+    val = (scale * pref * (s1 + s2)).upper()
+    if not quiet:
+        print(f"  nu = {nu}: B2'/D' <= {float(val.mid()):.4g}  (prefactor {float(pref.mid()):.3g}, sum {float(s1.mid()):.3g}, tail {float(s2.mid()):.3g})")
+    return val
+
+
+def tk_scan(T, Z, nu, quiet=False):
+    """the planted over-scale: every envelope constant times 10^e; the exponent at which the j' > Jt part of B1/D' reaches the room 1 - (the rest)"""
+    tot, pref, s1, s2 = tk_B1(T, Z, nu)
+    room = 1 - (pref * s1).upper() - tk_B0(T, Z, nu) - tk_B2w(T, Z, nu)
+    e = float((room / (pref * s2)).log().mid()) / math.log(10) if s2 > 0 else float("inf")
+    return e
+
+
+def tk_B1_exact(T, Z, nu, l, J=60):
+    """B1/D' at (nu, l) from the refined kernel sum, j' <= min(l, J) (the terms fall by (l - j')(j' + 1)/(kappa0 nu^2) <= 1/4 from j' = 8 on, and by 1/nu at the start)"""
+    K, w = T.K, Z.w
+    nuA = arb(nu)
+    tot, ff = arb(0), arb(1)
+    for jp in range(min(l, J) + 1):
+        lp = l - jp
+        cb = (2 * lp + 2 + nuA * w) / (4 * (lp + 1))
+        sb = 2 * lp + 1 + nuA * w
+        tot += ff * (cb * (K["kSL"][jp] + (sb * K["R"][jp] if jp >= 1 else arb(0))) + K["kH"][jp])
+        ff = ff * (l - jp) / (Z.k0 * nuA * nuA)
+    return Z.S(nu) * (arb(l) + 1) / (nuA * nuA * (Z.D0 + (arb(l) + arb(1) / 2) ** 2 / (nuA * nuA))) * tot
+
+
+def tk_dual(table_path, N0, nu, l, J=24, dps=60):
+    """the second evaluation of B1/D' at (nu, l): kernels by forward-mode differentiation (mpmath, dual numbers a + b eps) of the plain recursions H -> E -> G -> S-hat -> beta, one
+    run with eps on H(0) (kSL = d beta_S, kH = d beta_H) and one with eps on S-hat's source at 0 (R = d beta_S); no resolvent, no convolution identities of tk_build.  Shares the exact
+    table, eps, omega and the constants of the template."""
+    import mpmath as mp
+    mp.mp.dps = dps
+    Z = LZP(table_path, N0=N0)
+    M = Z.M
+    fm = lambda v: mp.mpf(v.mid().str(dps + 5, radius=False))
+    w, eps = fm(Z.w), fm(Z.par.eps)
+    rs = list(range(1, N0 + 1, 2))
+    n = J + 3
+    H0 = [sum(fm(M.X[r][i]) * eps ** r for r in rs) for i in range(n)]
+    Sb0 = [sum(mp.sqrt((2 * i + 1) ** 2 + (r * w) ** 2) * fm(M.X[r][i]) * eps ** r for r in rs) for i in range(n)]
+
+    def run(tailH, tailS):
+        H = [(H0[i], mp.mpf(1) if (i == 0 and tailH) else mp.mpf(0)) for i in range(n)]
+        Sb = [(Sb0[i], mp.mpf(1) if (i == 0 and tailS) else mp.mpf(0)) for i in range(n)]
+        mul = lambda x, y: (x[0] * y[0], x[0] * y[1] + x[1] * y[0])
+        add = lambda x, y: (x[0] + y[0], x[1] + y[1])
+        sc = lambda x, c: (x[0] * c, x[1] * c)
+        z = (mp.mpf(0), mp.mpf(0))
+        E = [z] * n
+        G = [z] * n
+        for i in range(1, n):
+            acc = z
+            for a in range(i):
+                acc = add(acc, mul(H[a], H[i - 1 - a]))
+            E[i] = sc(acc, mp.mpf(1) / 4)
+            acc = E[i]
+            for a in range(1, i):
+                acc = add(acc, mul(G[a], E[i - a]))
+            G[i] = sc(acc, mp.mpf(1) / (2 * i))
+        Sa = []
+        for m in range(n):
+            acc = Sb[m]
+            for i in range(1, m + 1):
+                acc = add(acc, mul(G[i], Sa[m - i]))
+            Sa.append(acc)
+        bS, bH = [], []
+        for j in range(J):
+            acc = z
+            for i in range(1, j + 1):
+                acc = add(acc, mul(G[i], Sa[j - i]))
+            bS.append(acc[1])
+            acc = z
+            for i in range(1, j + 2):
+                acc = add(acc, mul(G[i], H[j + 1 - i]))
+            bH.append(acc[1])
+        return bS, bH
+    kSL, kH = run(True, False)
+    Rr, _ = run(False, True)
+    k0 = fm(Z.k0)
+    nuM = mp.mpf(nu)
+    tot, ff = mp.mpf(0), mp.mpf(1)
+    for jp in range(min(l, J - 1) + 1):
+        lp = l - jp
+        cb = (2 * lp + 2 + nuM * w) / (4 * (lp + 1))
+        sb = 2 * lp + 1 + nuM * w
+        tot += ff * (cb * (kSL[jp] + (sb * Rr[jp] if jp >= 1 else 0)) + kH[jp])
+        ff = ff * (l - jp) / (k0 * nuM * nuM)
+    D0 = fm(Z.D0)
+    Sw = fm(Z.S(nu))
+    return Sw * (l + 1) / (nuM * nuM * (D0 + (mp.mpf(l) + mp.mpf(1) / 2) ** 2 / (nuM * nuM))) * tot
+
+
+def tk_second(kpath, crude_path, table_path, nus, direct=False):
+    """step 5: B1/D' at nu = 1501, 3001, 10001 (or the given), l = ceil(1.81 nu) - 1, -2, -3, by the tables (arb), by dual numbers (mpmath), and, where the table reaches l and DIRECT is
+    set, by the direct lz_eval of --lz_level; gate: the two evaluations agree to 1e-30, direct <= first <= 3 direct, and first <= the relaxed bound of tk_B1 at nu"""
+    d = pickle.load(open(kpath, "rb"))
+    T = tk_envelope(d, crude_path, table_path, quiet=True)
+    Z = LZP(table_path, N0=d["N0"])
+    ok = True
+    print("| nu | l | tables (arb) | dual numbers (mpmath) | rel diff | direct lz_eval | relaxed bound |")
+    print("|---|---|---|---|---|---|---|")
+    for nu in nus:
+        L = int(math.ceil(1.81 * nu))
+        rel = tk_B1(T, Z, nu)[0]
+        dirrows = None
+        if direct and L <= d["L"]:
+            Z.M.L0 = L
+            dirrows = bounds(Z.M, Z.par, nu, L)
+        for l in (L - 1, L - 2, L - 3):
+            a = tk_B1_exact(T, Z, nu, l)
+            b = tk_dual(table_path, d["N0"], nu, l)
+            af = float(a.mid())
+            diff = abs(float((a - arb(str(b))).mid())) / af if af else 0
+            if MUT == "tk_second":
+                diff = abs(float((a - arb(str(b)) * arb("1.0001")).mid())) / af
+            good = diff < 1e-30 and a.upper() <= rel
+            dcol = ""
+            if dirrows is not None:
+                nuA = arb(nu)
+                D = Z.par.w * Z.par.w * Z.par.u[l] / (4 * (l + 1)) - Z.par.u[l + 1]
+                Dp = Z.par.u[l] * (Z.D0 + (arb(l) + arb(1) / 2) ** 2 / (nuA * nuA)) / (l + 1)
+                dv = dirrows[l][2] * D / Dp
+                dcol = f"{float(dv.mid()):.5g}"
+                good &= bool(dv.upper() <= a.lower()) and bool(a.upper() <= 3 * dv.lower())
+            ok &= good
+            print(f"| {nu} | {l} | {af:.10g} | {float(b):.10g} | {diff:.1e} | {dcol} | {float(rel.mid()):.4g}{'' if good else ' FAILS'} |", flush=True)
+    return ok
+
+
+def tk_oos(kpath, crude_path, table_path):
+    """the envelope of a table with fewer orders and a longer range (10.20 gate): constants from the table below I0 + 2 and the closed bounds, the gate on (I0 + 1, L)"""
+    d = pickle.load(open(kpath, "rb"))
+    T = tk_envelope(d, crude_path, table_path)
+    ok, worst = tk_gate(T)
+    print(f"  out-of-sample: N0 = {d['N0']}, indices up to {d['L']}, envelope from N = {T.N}, I0 = {T.I0}: {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
+def tk_gate_kernels(T, Z, nu=553, J=60):
+    """the kernels of tk_build against the plain lz_eval (T3) at the unit tail: the a part c_j bS + bH, and the b part c_j (kSL + (1 + nu w) R) + kH with c at the kernel index; relative
+    difference <= 1e-40.  --mutate=tk_kern scales kSL by 1 + 1e-6."""
+    M = Z.M
+    M.L0 = J
+    unit = [arb(1)] + [arb(0)] * (J + 3)
+    ba = lz_eval(M, unit, nu, Z.par.eps, arb(0), 99)
+    bb = lz_eval(M, unit, nu, Z.par.eps, arb(1), 99)
+    K, w = T.K, Z.w
+    wa = wb = 0.0
+    for j in range(J):
+        c = (2 * j + 2 + nu * w) / (4 * (j + 1))
+        a = c * K["bS"][j] + K["bH"][j]
+        ksl = K["kSL"][j] * (1 + arb("1e-6") if MUT == "tk_kern" else 1)
+        b = c * (ksl + ((1 + nu * w) * K["R"][j] if j >= 1 else arb(0))) + K["kH"][j]
+        wa = max(wa, abs(float(((a / ba[j].a) - 1).mid())))
+        wb = max(wb, abs(float(((b / bb[j].b) - 1).mid())))
+    print(f"  kernels against lz_eval at nu = {nu}, j < {J}: a part {wa:.2e}, b part {wb:.2e}")
+    return max(wa, wb) < 1e-40
+
+
+def tk_all(kpath, crude_path, table_path):
+    """10.20: facts, kernels, envelope and its gate, the three gates of the bounds, B0 + B1 + B2' at nu = 1437 (valid for every odd nu >= 1437), the scan"""
+    t0 = time.time()
+    d = pickle.load(open(kpath, "rb"))
+    ok = tk_facts()
+    T = tk_envelope(d, crude_path, table_path)
+    g, worst = tk_gate(T)
+    ok &= g
+    Z = LZP(table_path)
+    b1 = [tk_B1(T, Z, nu)[0] for nu in (1437, 1501, 3001, 10001, 100001)]
+    b2 = [tk_B2w(T, Z, nu) for nu in (1437, 1501, 3001, 10001, 100001, 10 ** 13 + 1)]
+    b0 = tk_B0(T, Z, 1437)
+    b0e = float(b0.log().mid()) / math.log(10)
+    mono = all(b1[i + 1] <= b1[i] for i in range(len(b1) - 1)) and all(b2[i + 1] <= b2[i] * (1 + arb(2) ** -50) for i in range(len(b2) - 1))
+    print(f"  B1/D' at nu = 1437, 1501, 3001, 10001, 100001: " + ", ".join(f"{float(x.mid()):.4g}" for x in b1))
+    print(f"  B2'/D' at nu = 1437, 1501, 3001, 10001, 100001, 1e13: " + ", ".join(f"{float(x.mid()):.4g}" for x in b2) + f"; B0/D' <= 10^{b0e:.0f}; nonincreasing: {mono}")
+    tot = (b1[0] + b2[0] + b0).upper()
+    print(f"  (B0 + B1 + B2)/D' <= {float(tot.mid()):.4g} for every odd nu >= 1437 and 2598 <= l < 1.81 nu  ->  {'closes' if tot < 1 else 'FAILS'}")
+    ok &= bool(tot < 1) and mono
+    print(f"  planted over-scale: the j' > 1200 part of B1 stays below the room up to envelope constants 10^{tk_scan(T, Z, 1437):.0f} times the computed ones")
+    for nu, L in ((553, 300), (1437, 120)):
+        okb, lo, hi = tk_gate_b1(T, Z, nu, L)
+        ok &= okb
+    ok &= tk_gate_taylor(T, Z, (553, 1437))
+    ok &= tk_gate_kernels(T, Z)
+    print(f"  [{time.time() - t0:.0f} s] {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--mutate=")]
+    if args[:1] == ["--tk_b2old"]:
+        return tk_b2old(args[1], [int(a) for a in args[2].split(",")])
+    if args[:1] == ["--tk_second"]:
+        return tk_second(args[1], args[2], args[3], [int(a) for a in args[4].split(",")], direct=len(args) > 5 and args[5] == "direct")
+    if args[:1] == ["--tk_oos"]:
+        return tk_oos(args[1], args[2], args[3])
+    if args[:1] == ["--tk_all"]:
+        return tk_all(args[1], args[2], args[3])
+    if args[:1] == ["--tk_facts"]:
+        return tk_facts()
+    if args[:1] == ["--tk_build"]:
+        return tk_build(args[1], int(args[2]), int(args[3]), args[4], *args[5:6])
     if args[:1] == ["--second_eval"]:
         return second_eval(args[1], [int(a) for a in args[2].split(",")], float(args[3]), args[4], args[5], args[6], int(args[7]))
     if args[:1] == ["--level_closed"]:
