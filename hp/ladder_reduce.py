@@ -18,8 +18,7 @@ values (OUT_h3.npz and so on are the stages' states). --shift moves the start by
 along every column of V (a solved state must come back to its own Delta, --ref). --mutate=left takes wrong left directions,
 orthogonal to U: the bordered system is then singular too, and the run must fail. Every point is a line of OUT.npz.points.jsonl.
 
-The double-double Jacobian gives ds/dt while the largest gain is below about 1e26. Above it (kf 7 at D 200) list fewer stages: the
-harmonics above stay at the start's values, and the record's kf says so.
+ds/dt comes from the quad-double Jacobian, everything else from the double-double one, whose directions need not be exact.
 """
 import json
 import os
@@ -95,6 +94,18 @@ class Reduced:
         Bh[:L, :L], Bl[:L, :L], Bh[:L, L:], Bh[L:, :L] = J[0], J[1], self.U, (self.w[:, None] * self.V).T
         return C(Bh), C(Bl)
 
+    def slope(self, z, B):
+        """ds/dt, k by k, from the quad-double Jacobian: its entries are the weak singular values, 1e-23 at D 140"""
+        from multidouble import qd_solve
+        L, k = self.L, self.k
+        J = [np.asarray(q) for q in self.c.s.jacobian_s(z, 0, tangents=4)]
+        P = [np.array(B[0]), np.zeros((L + k, L + k)), np.zeros((L + k, L + k)), np.zeros((L + k, L + k))]
+        for q in range(4):
+            P[q][:L, :L] = J[q]
+        o, e = np.zeros((L + k, k)), np.zeros((L + k, k))
+        e[L:] = np.eye(k)
+        return np.asarray(qd_solve(*[C(q) for q in P], e, o, o, o)[0])[L:]
+
     def at(self, z, s, t, tol, it_max=15, show=False):
         """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None"""
         from multidouble import dd_solve
@@ -106,12 +117,7 @@ class Reduced:
                 return None
             B = self.border(z)
             if nF <= tol and np.abs(g).max() <= 1e-12:
-                S = []
-                for j in range(k):
-                    e = np.zeros(L + k)
-                    e[L + j] = 1.0
-                    S.append(np.asarray(dd_solve(*B, e, np.zeros(L + k))[0])[L:])
-                return z, s, np.array(S).T, it, nF
+                return z, s, self.slope(z, B), it, nF
             d = dd_solve(*B, C(-np.append(np.asarray(f[0]), g)), C(-np.append(np.asarray(f[1]), 0 * g)))
             dh, dl = np.asarray(d[0]), np.asarray(d[1])
             big = float(np.abs(self.w * dh[:L]).max())
