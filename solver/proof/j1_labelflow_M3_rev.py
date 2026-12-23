@@ -1256,7 +1256,7 @@ def cmd_table():
     h2 = b["wP_at_z1"] * e["sP"] + b["Xi_at_z1"] * e["sC"]
     print(f"slow start at z1: s_P {e['sP']:.4e}, s_C {e['sC']:.4e}, ||w_P|| s_P + ||Xi|| s_C = {h2:.3e}; effect on ||(I+R)^-1|| <= {h2 * b['norm_IR_inv'] ** 2:.2e}")
     z1 = 5.042898757493765e-4
-    bound = b["wP_at_z1"] * z1 * e["V_norm"] * z1 ** e["mu_lo"]
+    bound = b["wP_at_z1"] * z1 * e["V_norm"] * float(la.pow_arb(arb(z1), arb(e["mu_lo"])).mid())
     print(f"||IR - H1|| <= ||w_P(z1)|| z1 ||V|| z1^mu = {bound:.2e} (start u_P = z1 u_Phi against zero); measured ||R|| - ||H1 - I|| = {b['norm_R'] - b['H1m_norm']:.2e}")
     return 0
 
