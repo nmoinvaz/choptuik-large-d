@@ -2,12 +2,13 @@
 """Delta(D) at complex D = D_re + i y by legs in y, against the cut formulas (#1236).
 
     python3 hp/complexd_delta.py solve  --Dre=4 --M=32 --state=NPZ --ys=0.0625,0.125 --out=DIR [--conj_at=0.0625]
+    python3 hp/complexd_delta.py rebuild --Dre=5 --M=32 --state=NPZ --ys=0.25,0.5 --out=DIR   (rows of saved states)
     python3 hp/complexd_delta.py real   --Dre=4 --M=32 --state=NPZ --out=DIR          (real solves at D_re +- h)
     python3 hp/complexd_delta.py report --csv=A.csv,B.csv [--real=real.json] [--conj=conj.json] [--trunc=4:3.8e-5,5:1.7e-7] [--mutate=N]
 
-solve: from the converged real state (zh, zl of D_re at M) each leg predicts the state by the series in Im D (8 terms)
-and runs Newton with the double-double staircase solve (cd.newton_dd_c). A leg whose residual is not finite or above
-1e-26 is halved. One CSV row per y, with the formulas at the same D. --conj_at solves that point again from the
+solve: from the converged real state (zh, zl of D_re at M) each leg predicts the state by the series in Im D (8 terms) and
+corrects it by Newton with the double-double staircase solve. A leg whose residual is not finite or above
+1e-26 is halved. --resume_y=Y continues from the saved state of that y. One CSV row per y, with the formulas at the same D. --conj_at solves that point again from the
 conjugate of its prediction at -y.
 real: the real solver's Delta at D_re -+ h, h = 1/128 and 1/64, and its central derivative (Richardson).
 report: the table of misses (with --trunc, |Delta - f57| must be within 3 times the real solve's truncation at D_re), the Cauchy-Riemann slope, the conjugation check and the controls, which must fire:
@@ -27,6 +28,7 @@ sys.path.insert(0, HERE)
 os.environ.setdefault("DSS_SOLVER_DIR", os.path.normpath(os.path.join(HERE, "..", "solver")))
 import mpmath as mp  # noqa: E402
 from hpkernel.driver import make_solver, newton_solve  # noqa: E402
+from multidouble import dd_add, dd_norm  # noqa: E402
 
 import complexd as cd  # noqa: E402
 
@@ -83,17 +85,34 @@ def make(Dre, M, zh, zl):
     return s
 
 
-def leg(s, ch, cl, e0, e1, nterms):
-    """one leg e0 -> e1: (ch, cl, hist, F, prediction) or None when it fails"""
+def leg(s, ch, cl, e0, e1, nterms, target=1e-27, max_it=10):
+    """one leg e0 -> e1: the series in Im D at the base predicts the state and Newton with the double-double staircase
+    solve corrects it until |F| <= target. The step |dz|/|z| is no stop rule: it stays 1e-10 along a near-null direction of
+    J after F is 1e-17 (a chord iteration diverges too, its contraction being a times cond J). (ch, cl, hist, F,
+    prediction), or None when the prediction or the residual is not finite or |F| stops falling by 10x per step"""
     cd.factor_dd(s, ch, cl, (e0, 0.0))
-    Zh, Zl, _ = cd.coefficients_c(s, ch, cl, (e0, 0.0), nterms, 1)
+    Zh, Zl, norms = cd.coefficients_c(s, ch, cl, (e0, 0.0), nterms, 1)
     ph, pl = cd.predict(Zh, Zl, e1 - e0)
+    r = norms[-1] / norms[-2]
+    print(f"    series ratio {r:.2f}, a r {(e1 - e0) * r:.3f}", flush=True)
     if not np.all(np.isfinite(ph)):
+        print("    prediction not finite", flush=True)
         return None
-    zh, zl, hist = cd.newton_dd_c(s, ph, pl, (e1, 0.0))
-    fh, fl = s.residual_c(zh, zl, e1, 0.0)
-    F = float(np.abs(np.asarray(fh) + np.asarray(fl)).max())
-    if not np.isfinite(F) or F > F_BAR:
+    zh, zl, hist = ph, pl, []
+    for _ in range(max_it + 1):
+        fh, fl = s.residual_c(zh, zl, e1, 0.0)
+        F = float(np.abs(np.asarray(fh) + np.asarray(fl)).max())
+        if not np.isfinite(F) or (hist and F > 0.1 * hist[-1][0]):
+            print(f"    |F| {F:.2e} after {[f'{h[0]:.1e}' for h in hist]}: stopped", flush=True)
+            return None
+        if F <= target or len(hist) == max_it:
+            break
+        cd.factor_dd(s, zh, zl, (e1, 0.0))
+        dh, dl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
+        hist.append((F, float(dd_norm(dh, dl) / dd_norm(zh, zl))))
+        zh, zl = dd_add(zh, zl, np.asarray(dh), np.asarray(dl))
+    if F > F_BAR:
+        print(f"    final |F| {F:.2e} above the bar", flush=True)
         return None
     return zh, zl, hist, F, (ph, pl)
 
@@ -108,13 +127,18 @@ def solve(opts):
     s = make(Dre, M, d["zh"], d["zl"])
     ch, cl = cd.lift(s, d["zh"], d["zl"])
     _, tail = cd.blocks(s, M)
+    e0 = 0.0
+    if "resume_y" in opts:
+        e0 = float(opts["resume_y"])
+        r = np.load(os.path.join(out, f"cstate_D{Dre:g}_M{M}_y{e0:g}.npz"))
+        ch, cl = r["ch"], r["cl"]
     path = os.path.join(out, f"cdelta_D{Dre:g}_M{M}.csv")
     fresh = not os.path.exists(path)
     w = open(path, "a", newline="")
     wr = csv.writer(w)
     if fresh:
         wr.writerow(COLS)
-    e0, t00 = 0.0, time.time()
+    t00 = time.time()
     conj_rec = None
     for y in ys:
         t0 = time.time()
@@ -129,7 +153,8 @@ def solve(opts):
                 print(f"  leg {e0} -> {e1} failed, halved", flush=True)
                 continue
             zh, zl, hist, F, pred = r
-            print(f"  leg {e0:.6g} -> {e1:.6g}: {len(hist)} Newton steps, |F| {F:.2e}", flush=True)
+            print(f"  leg {e0:.6g} -> {e1:.6g}: {len(hist)} Newton steps, |F| {F:.2e}, |F| before the steps "
+                  f"{[f'{h[0]:.0e}' for h in hist]}, {time.time() - t0:.0f} s", flush=True)
             step, base = e1 - e0, e0
             ch, cl, e0 = zh, zl, e1
             pending.pop()
@@ -155,6 +180,27 @@ def solve(opts):
             print(f"  conjugate solve at -{y:g}: Delta {mp.nstr(re2, 20)} {mp.nstr(im2, 20)} i, |F| {conj_rec['F']:.2e}",
                   flush=True)
     print(f"done in {time.time() - t00:.0f} s", flush=True)
+
+
+def rebuild(opts):
+    """append the rows of saved states (cstate files) that a run's CSV lost: F and Delta recomputed, step and counts blank"""
+    Dre, M = float(opts["Dre"]), int(opts.get("M", 32))
+    d = np.load(opts["state"])
+    s = make(Dre, M, d["zh"], d["zl"])
+    _, tail = cd.blocks(s, M)
+    w = open(os.path.join(opts["out"], f"cdelta_D{Dre:g}_M{M}.csv"), "a", newline="")
+    wr = csv.writer(w)
+    for y in (float(v) for v in opts["ys"].split(",")):
+        r = np.load(os.path.join(opts["out"], f"cstate_D{Dre:g}_M{M}_y{y:g}.npz"))
+        fh, fl = s.residual_c(r["ch"], r["cl"], y, 0.0)
+        F = float(np.abs(np.asarray(fh) + np.asarray(fl)).max())
+        re, im = dd_val(r["ch"][tail], r["cl"][tail]), dd_val(r["ch"][tail + 1], r["cl"][tail + 1])
+        D = mp.mpc(Dre, y)
+        a, b, c = f57(D), ref57(D), rat(D)
+        wr.writerow([f"{Dre:g}", y, M, mp.nstr(re, 30), mp.nstr(im, 30), f"{F:.3e}", "", mp.nstr(a.real, 30),
+                     mp.nstr(a.imag, 30), mp.nstr(c.real, 30), mp.nstr(c.imag, 30), mp.nstr(b.real, 30),
+                     mp.nstr(b.imag, 30), "", ""])
+        print(f"D {Dre:g} + {y:g} i: |F| {F:.2e}, Delta {mp.nstr(re, 20)} {mp.nstr(im, 20)} i", flush=True)
 
 
 def real(opts):
@@ -229,7 +275,7 @@ def report(opts):
 
 def main():
     opts = dict(a[2:].split("=", 1) for a in sys.argv[2:] if a.startswith("--") and "=" in a)
-    {"solve": solve, "real": real, "report": report}[sys.argv[1]](opts)
+    {"solve": solve, "rebuild": rebuild, "real": real, "report": report}[sys.argv[1]](opts)
 
 
 if __name__ == "__main__":
