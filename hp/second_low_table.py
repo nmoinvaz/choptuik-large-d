@@ -4,15 +4,19 @@
     python3 second_low_table.py LOWDIR OUT.csv [--known=RAWCLONE] [--check]   (LOWDIR: raw I1326-dh370/low)
 
 One row per D with a released state in LOWDIR/walk/*/D<D>/release_ls_h<k>_D<D>.0000.npz (the highest k). Columns: D, Delta
-(exact sum of the state's eight parts), F (max|F| of its .F.txt), M, kfree (the last released harmonic), A (|harmonic 1 of
-p1| sqrt(n), the scale_s variable), the known solution's Delta_known and A_known at the same D, their differences, the real
-rates and the gauge rate of the scan in LOWDIR/rates_D<D>/roots.csv (rootsS.csv at D 100) (a real scan: complex pairs and double roots are not
-seen), and the source. The known solution comes from RAWCLONE's I1098-mac-a (D 250) and I1177-win2 (D 74 to 215, at an
-off-grid D a cubic in 1/n through the four nearest stored D); a D with neither has blanks. --check recomputes the table
-and exits 1 on any entry that differs from OUT.csv; --mutate=delta (with --check) adds 1e-9 to every Delta and must fail.
+(exact sum of the state's eight parts), F (max|F| of its .F.txt, else the last target residual of its release_ls.jsonl,
+harmonics up to kfree free and the held one at its seed), M, kfree (the highest harmonic that took a step), held (the last
+harmonic when it was released at its first outer step: it stays at the value of the start, since the Delta part of its
+Newton step, held_step, is below --ddelta), A (|harmonic 1 of p1| sqrt(n), the scale_s variable), the known solution's
+Delta_known and A_known at the same D, their differences, the real rates and the gauge rate of the scan in
+LOWDIR/rates_D<D>/roots.csv (rootsS.csv at D 100; a real scan: complex pairs and double roots are not seen), and the
+source. The known solution comes from RAWCLONE's I1098-mac-a (D 250) and I1177-win2 (D 74 to 215, at an off-grid D a cubic
+in 1/n through the four nearest stored D); a D with neither has blanks. --check recomputes the table and exits 1 on any
+entry that differs from OUT.csv; --mutate=delta (with --check) adds 1e-9 to every Delta and must fail.
 """
 import csv
 import glob
+import json
 import math
 import os
 import re
@@ -25,7 +29,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from octo_corrector import load_o  # noqa: E402
 
-COLS = ["D", "Delta", "F", "M", "kfree", "A", "Delta_known", "A_known", "dDelta", "dA", "real_rates", "gauge_rate", "source"]
+COLS = ["D", "Delta", "F", "M", "kfree", "held", "held_step", "A", "Delta_known", "A_known", "dDelta", "dA", "real_rates",
+        "gauge_rate", "source"]
 KNOWN_250 = "I1098-mac-a/ladder_records/D250/release_ls_h31_D250.0000.npz"
 KNOWN_LOW = "I1177-win2/below216_records/D{d}/record/release_ls_h25_D{f}.npz"
 
@@ -71,6 +76,24 @@ def known_at(clone, D):
     return tuple(float(np.polyval(np.polyfit(x, [r[i] for _, r in pts], 3), 1.0 / (D - 2.0))) for i in (0, 1))
 
 
+def free_state(f, k):
+    """(kfree, held, held_step, F of the last target) of a released state from the release_ls.jsonl beside it: the highest
+    harmonic that took a step, the harmonic held at its seed when the last one was released at its first outer step
+    (nothing moved it), that step's Delta part, and the last target residual"""
+    p = os.path.join(os.path.dirname(f), "release_ls.jsonl")
+    if not os.path.exists(p):
+        return k, "", "", ""
+    recs = [json.loads(x) for x in open(p)]
+    recs = [r for r in recs if "outer" in r]
+    if not recs or recs[-1]["harm"] != k:
+        return k, "", "", ""
+    last = [r for r in recs if r["harm"] == k]
+    if len(last) == 1 and last[0].get("done"):
+        before = [r["harm"] for r in recs if r["harm"] != k]
+        return (before[-1] if before else k), k, f"{last[0]['dDelta_full']:+.3e}", f"{last[0]['F']:.3e}"
+    return k, "", "", f"{recs[-1]['F']:.3e}"
+
+
 def rates(low, D):
     p = next((q for q in (os.path.join(low, f"rates_D{D:g}", n) for n in ("roots.csv", "rootsS.csv")) if os.path.exists(q)), None)
     if p is None:
@@ -95,11 +118,12 @@ def table(low, clone, mutate=""):
         delta, A, M, _ = delta_A(f)
         if mutate == "delta":
             delta = mp.nstr(mp.mpf(delta) + mp.mpf("1e-9"), 30)
+        kfree, held, held_step, Fj = free_state(f, k)
         Ftxt = f[:-4] + ".F.txt"
-        F = re.search(r"max\|F\| (\S+)", open(Ftxt).read()).group(1) if os.path.exists(Ftxt) else ""
+        F = re.search(r"max\|F\| (\S+)", open(Ftxt).read()).group(1) if os.path.exists(Ftxt) else Fj
         kn = known_at(clone, D) if clone else None
         real, gauge = rates(low, D)
-        rows.append(dict(D=f"{D:g}", Delta=delta, F=F, M=M, kfree=k, A=f"{A:.12f}",
+        rows.append(dict(D=f"{D:g}", Delta=delta, F=F, M=M, kfree=kfree, held=held, held_step=held_step, A=f"{A:.12f}",
                          Delta_known=f"{kn[0]:.15f}" if kn else "", A_known=f"{kn[1]:.12f}" if kn else "",
                          dDelta=f"{kn[0] - float(mp.mpf(delta)):.12f}" if kn else "",
                          dA=f"{kn[1] - A:.12f}" if kn else "", real_rates=real, gauge_rate=gauge,
