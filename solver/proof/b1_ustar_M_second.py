@@ -51,7 +51,9 @@ for _k, _h in enumerate(EVEN):
     IDX[("C", _h)] = 4 + _k
     IDX[("v", _h)] = 7 + _k
 IDX["eps"] = 10
+KCOLS_ = {}
 COMPS = [("P", -1), ("P", 1), ("F", -1), ("F", 1), ("C", -2), ("C", 0), ("C", 2), ("v", -2), ("v", 0), ("v", 2)]
+KCOLS_.update({c: i for i, c in enumerate(COMPS)})
 RAD = {"P": arb("0.2"), "F": arb("2"), "C": arb("0.01"), "v": arb("0.2")}   # polydisc radii; Phi's is 2|z|
 if MUT == "ball":
     RAD = {k: 100 * v for k, v in RAD.items()}
@@ -166,9 +168,10 @@ def inv2(A):
     return [[d / det, -b / det], [-c / det, a / det]]
 
 
-def field(z, P, F, C, vt, eps, w, parts=False):
-    """F_eps of B5_inner.md 1.3 at the state (P, Phi, C, vartheta) (dicts over harmonics of Du or acb), z, eps (Du or acb).
-    Returns (P', Phi', C', Xi), Xi the vartheta rate without its diagonal -(1+eps) vt/(2 eps z)."""
+def field(z, P, F, C, vt, eps, w, scaled=False):
+    """z^2 F_eps (scaled=True) or F_eps of B5_inner.md 1.3 at the state (P, Phi, C, vartheta) (dicts over harmonics of Du or
+    acb), z, eps (Du or acb). Returns (P', Phi', C', Xi), Xi the vartheta rate without its diagonal -(1+eps) vt/(2 eps z).
+    Every term is multiplied by z^2 before it is formed, so that a ball for z does not enter as 1/z^2 (dependency)."""
     I = acb(0, 1)
     s = {m: I * m * w for m in ODD}
     one = acb(1)
@@ -199,35 +202,40 @@ def field(z, P, F, C, vt, eps, w, parts=False):
     TT = prod(Th, Th, EVEN)
     h = {k: Ee[k] - (1 + eps) * Th[k] + eps * z * (TE[k] - (1 - eps) * TT[k]) for k in EVEN}
     A2 = [-z * a + (1 - eps) * z * b for a, b in zip(mv(D2, Ql), BP)]
-    CF = mv(Cm, Fl)
-    S = [a + b for a, b in zip(CF, A2)]                     # C Phi + A2
-    Czm = opm(Cz, ODD, ODD)
-    Ch = prod(C, h, EVEN)
-    Chm = opm(Ch, ODD, ODD)
-    CzT = prod(Cz, Th, EVEN)
-    CzTm = opm(CzT, ODD, ODD)
-    # eps' B_z X = eps' [[Cz Th] X] + (1-eps)/(2z) [[C h] X]
-    def epBz(X):
-        return [a * ep + b * ((1 - eps) / (2 * z)) for a, b in zip(mv(CzTm, X), mv(Chm, X))]
+    S = [a + b for a, b in zip(mv(Cm, Fl), A2)]                      # C Phi + A2
     ez = mv(Em, S)
-    EzQ = [a + b + c for a, b, c in zip(mv(Czm, mv(IeD, Ql)), [x * ep for x in mv(Bm, Ql)],
-                                         [z * q for q in epBz(Ql)])]
-    MzF = [a * (eps / (z * z)) - b * (eps / z) for a, b in zip(mv(C2, Fl), [x + y for x, y in zip(mv(Czm, mv(Cm, Fl)), mv(Cm, mv(Czm, Fl)))])]
+    Czm = opm(Cz, ODD, ODD)
+    Chm = opm(prod(C, h, EVEN), ODD, ODD)
+    CzTm = opm(prod(Cz, Th, EVEN), ODD, ODD)
+    z2 = z * z
+    # z^2 (E_z Q), E_z = C_z (I - eps D) + eps' (B + z B_z), eps' z B_z X = eps' z [[Cz Th]X] + (1-eps)/2 [[C h]X]
+    EzQ = [a * z2 + b * (ep * z2) + c * (ep * z2 * z) + d * ((1 - eps) * z2 / 2)
+           for a, b, c, d in zip(mv(Czm, mv(IeD, Ql)), mv(Bm, Ql), mv(CzTm, Ql), mv(Chm, Ql))]
+    # z^2 (M_z Phi) = eps C^2 Phi - eps z (C_z C + C C_z) Phi
+    MzF = [a * eps - (b + c) * (eps * z) for a, b, c in zip(mv(C2, Fl), mv(Czm, mv(Cm, Fl)), mv(Cm, mv(Czm, Fl)))]
     DF = mv(Dd, Fl)
     CBF = mv(Cm, mv(Bm, Fl))
-    t5a = [x * ep for x in mv(Czm, BP)]
-    t5b = mv(Cm, epBz(Pl))
-    t5 = [a + b for a, b in zip(t5a, t5b)]
-    if MUT == "fieldterm":                                   # control of the primitive check: drop the eps' C B_z P term
-        t5 = [x * 0 for x in t5]
-    R = [ez[i] / (2 * z * z) - MzF[i] + EzQ[i] - (DF[i] - CBF[i] * ep) / (2 * z) + t5[i] for i in range(2)]
-    Fz = mv(inv2(M), R)
-    Pz = {m: F[m] / (2 * z) for m in ODD}
-    Fzd = {m: Fz[i] for i, m in enumerate(ODD)}
+    # z^2 eps'(C_z B + C B_z) P
+    t5 = [a * (ep * z2) + b * (ep * z2) + c * ((1 - eps) * z / 2)
+          for a, b, c in zip(mv(Czm, BP), mv(Cm, mv(CzTm, Pl)), mv(Cm, mv(Chm, Pl)))]
+    Rs = [ez[i] / 2 - MzF[i] + EzQ[i] - (DF[i] - CBF[i] * ep) * (z / 2) + t5[i] for i in range(2)]
+    Fs = mv(inv2(M), Rs)
+    Ps = {m: F[m] * (z / 2) for m in ODD}
+    Fsd = {m: Fs[i] for i, m in enumerate(ODD)}
+    Csd = {k: Cz[k] * z2 for k in EVEN}
     PF = prod(P, F, EVEN)
-    Xi = {k: (-E0[k] + z * QQ[k] / 2 - PF[k]) / (2 * z) - (prod(E0, vt, EVEN)[k] + prod(vt, vt, EVEN)[k]) / 2
-          + eps / 2 * (TT[k] + z / 2 * prod(Th, QQ, EVEN)[k]) for k in EVEN}
-    return Pz, Fzd, Cz, Xi
+    EV = prod(E0, vt, EVEN)
+    VV = prod(vt, vt, EVEN)
+    TQ = prod(Th, QQ, EVEN)
+    Xs = {k: (-E0[k] + z * QQ[k] / 2 - PF[k]) * (z / 2) - (EV[k] + VV[k]) * (z2 / 2)
+          + (TT[k] + z / 2 * TQ[k]) * (eps * z2 / 2) for k in EVEN}
+    if MUT == "fieldterm":                                            # control: drop the eps' C B_z P term
+        Fsd = {m: Fsd[m] - mv(inv2(M), [a * 0 + b for a, b in zip([acb(0)] * 2, [x for x in t5])])[i]
+               for i, m in enumerate(ODD)}
+    out = (Ps, Fsd, Csd, Xs)
+    if scaled:
+        return out
+    return tuple({k: v / z2 for k, v in d.items()} for d in out)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -421,3 +429,233 @@ def primitive_check(n=1000, seed=1, h="1e-25", dps=60, drop=None):
             e = abs(g - ref[k]) / max(abs(ref[k]), 1)
             worst = max(worst, e)
     return float(worst)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Jacobian of the field over a state ball
+# ----------------------------------------------------------------------------------------------------------------------
+def unit_du(val, j):
+    d = [acb(0)] * NT
+    d[j] = acb(1)
+    return Du(val, d)
+
+
+def jac_eval(z, st, eps, w, with_eps=False):
+    """st = (P, Phi, C, vt) dicts of acb (balls). Returns (val, K, Ke): val[(name,h)] = z^2 times the rates (P', Phi', C',
+    Xi) as acb, K[row][col] = d(z^2 rate_row)/d Y_col over the ball (acb), COMPS order, Ke[row] = d(z^2 rate)/d eps over
+    the ball of eps. The vartheta rows hold z^2 Xi, not including the diagonal."""
+    P, F, C, vt = st
+    Pd = {h: unit_du(P[h], IDX[("P", h)]) for h in ODD}
+    Fd = {h: unit_du(F[h], IDX[("F", h)]) for h in ODD}
+    Cd = {h: unit_du(C[h], IDX[("C", h)]) for h in EVEN}
+    vd = {h: unit_du(vt[h], IDX[("v", h)]) for h in EVEN}
+    ed = unit_du(eps, IDX["eps"]) if with_eps else eps
+    Pz, Fz, Cz, Xi = field(z, Pd, Fd, Cd, vd, ed, w, scaled=True)
+    rows = [("P", Pz), ("F", Fz), ("C", Cz), ("v", Xi)]
+    val, J, Je = {}, [], []
+    for name, dct in rows:
+        for h in sorted(dct):
+            r = dct[h]
+            val[(name, h)] = r.v
+            J.append([r.d[IDX[c]] for c in COMPS])
+            if MUT == "jac" and (name, h) == ("F", -1):
+                J[-1][KCOLS_[("P", -1)]] = J[-1][KCOLS_[("P", -1)]] / 100
+            Je.append(r.d[IDX["eps"]])
+    return val, J, Je
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# cells, weights, Groenwall sums
+# ----------------------------------------------------------------------------------------------------------------------
+HALF = {"P": arb("0.1"), "F": arb("1"), "C": arb("0.005"), "v": arb("0.1")}      # half the polydisc; Phi's times |z|
+if MUT == "ball":
+    HALF = {k: 100 * v for k, v in HALF.items()}
+KCOLS = {c: i for i, c in enumerate(COMPS)}
+
+
+def slab_cells(g_top, s0, nr):
+    """rho cells [r_i, r_{i+1}] of a ray from s0 to g_top, equal in t = 1/s0 - 1/rho"""
+    t_end = 1 / s0 - 1 / g_top
+    pts = [1 / (1 / s0 - t_end * i / nr) for i in range(nr + 1)]
+    return pts
+
+
+def ball_iv(lo, hi):
+    lo, hi = arb(lo), arb(hi)
+    return arb((lo + hi) / 2, ((hi - lo) / 2).upper())
+
+
+def cell_matrix(rep, z, r2, th_ball, eps_ball, w):
+    """K = d(z^2 F)/dY over the state ball (Y_in(z) + half polydisc) and the forcing vector over Y_in(z) alone"""
+    P, Phi, C, Q = inner_state(rep, z, r2)
+    stb = ({m: P[m] + ball(HALF["P"]) for m in ODD}, {m: Phi[m] + ball(HALF["F"] * r2) for m in ODD},
+           {k: C[k] + ball(HALF["C"]) for k in EVEN}, {k: ball(HALF["v"]) for k in EVEN})
+    dom = all(bool(abs(stb[2][k] - (1 if k == 0 else 0)).upper() < arb("0.5")) for k in EVEN)
+    val, K, Ke = jac_eval(z, stb, eps_ball, w, False)
+    st0 = (P, Phi, C, {k: acb(0) for k in EVEN})
+    val0, K0, Ke0 = jac_eval(z, st0, eps_ball, w, True)
+    return dom, K, Ke0, val0
+
+
+NONV = [c for c in COMPS if c[0] != "v"]          # rows that can be active in the max norm (the vartheta rows are slaved)
+
+
+def cell_row_data(rep, rlo, rhi, tlo, thi, eps_ball, w, L0):
+    """everything a cell contributes, independent of the weights: |K_jk| (arb upper), the diagonal real part after the
+    stiff part is taken out, the forcing |z^2 r_j| and the vartheta rows' diagonal at n = e^{L0}"""
+    rb, tb = ball_iv(rlo, rhi), ball_iv(tlo, thi)
+    z = acb(rb * tb.cos(), rb * tb.sin())
+    dom, K, Ke, val0 = cell_matrix(rep, z, arb(rhi), tb, eps_ball, w)
+    stiff_ok = all(bool(abs(K[i][i] - acb(arb(K_STIFF) / 2)).upper() < arb("0.1")) for i, c in enumerate(COMPS) if c[0] == "F")
+    ph = acb(tb.cos(), -tb.sin())                                     # e^{-i theta}
+    n = len(COMPS)
+    Kabs = [[arb(abs(K[i][j]).upper()) if i != j else arb(0) for j in range(n)] for i in range(n)]
+    dre = []
+    for i, c in enumerate(COMPS):
+        d = K[i][i] - (acb(arb(K_STIFF) / 2) if c[0] == "F" else acb(0))
+        dre.append(arb((ph * d).real.upper()))
+    eps_hi = eps_ball.real.upper()
+    force = []
+    for i, c in enumerate(COMPS):
+        if c[0] == "v":
+            force.append(arb(abs(val0[c]).upper()))
+        else:
+            force.append(arb(abs(Ke[i]).upper()) * arb(eps_hi))
+    finite = all(bool(x.is_finite()) for r in Kabs for x in r) and all(bool(x.is_finite()) for x in dre + force)
+    return dict(dom=dom, finite=finite, stiff_ok=stiff_ok, K=K, Kabs=Kabs, dre=dre, force=force, rlo=arb(rlo), rhi=arb(rhi), cos_up=arb(tb.cos().upper()),
+                cos_lo=arb(tb.cos().lower()), tb=tb)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# chains, rays, weights
+# ----------------------------------------------------------------------------------------------------------------------
+def load_json(name):
+    d = json.load(open(os.path.join(HERE, name)))
+    return d[0] if isinstance(d, list) else d
+
+
+def chain_params(ch):
+    p = load_json(f"b1_ustar_{ch}_b5_path.json")
+    h2 = load_json(f"b1_ustar_{ch}_j1_h2.json")
+    u, c, rp, L0 = arb(p["path"]["ustar"]), arb(p["path"]["c"]), arb(p["rp"]), arb(p["n0exp"])
+    if MUT == "ustar":
+        u = arb("1.02") * rp * rp / arb(2).sqrt()
+        c = (u / arb(p["path"]["r1"])).log() / (arb.pi() / 2 + KAPPA)
+    return dict(ch=ch, u=u, c=c, rp=rp, L0=L0, r1=arb(p["path"]["r1"]), xb={k: arb(h2["x_b5"][k]) for k in "PFCv"},
+                s0=ZB5 * KAPPA.cos(), alpha=arb.pi() / 2 + KAPPA)
+
+
+class Weights:
+    """w_j(rho) = s_j rho^{a_j} exp(sigma S(rho)); S' = cos(theta)/(2 rho^2) in rho, i.e. cos(theta)/2 in t = 1/s0 - 1/rho"""
+    A = {"F": 0, "P": 1, "C": 1, "v": 1}
+
+    def __init__(self, sP, sC, sV):
+        self.s = {"F": arb(1), "P": arb(sP), "C": arb(sC), "v": arb(sV)}
+
+
+def eval_slab(cells, par, wt, sigma, n0):
+    """Groenwall sums along one ray slab. cells: cell_row_data in order of rho. Returns a dict (all arb)."""
+    s, A = wt.s, wt.A
+    names = [c[0] for c in COMPS]
+    N0 = arb(0)
+    eps0 = arb(-par["L0"]).exp()
+    for j, c in enumerate(COMPS):
+        mj = par["s0"] if c[0] == "F" else arb(1)
+        N0 = max(N0, par["xb"][c[0]] * mj * eps0 / (s[c[0]] * par["s0"] ** A[c[0]]), key=float)
+    Mv = arb(0)
+    N = None
+    Gsum, Sst, ok, why = arb(0), arb(0), True, ""
+    worst = arb(0)
+    cum_t = arb(0)
+    rows = []
+    # first pass: vartheta floor and the row sums
+    sums = []
+    for cd in cells:
+        rlo, rhi = cd["rlo"], cd["rhi"]
+        mus = {}
+        for i, c in enumerate(COMPS):
+            nm = c[0]
+            ratio = lambda k: (s[COMPS[k][0]] / s[nm]) * (rhi if A[COMPS[k][0]] - A[nm] == 1 else (1 / rlo if A[COMPS[k][0]] - A[nm] == -1 else arb(1)))
+            tot = cd["dre"][i] + sum((cd["Kabs"][i][k] * ratio(k) for k in range(len(COMPS)) if k != i), arb(0))
+            if nm == "F":
+                tot += (1 - sigma) * cd["cos_up"] / 2
+            elif nm != "v":
+                tot -= sigma * cd["cos_lo"] / 2
+            if nm == "v":
+                tot -= (arb(n0) + 1) * rlo / 2          # the vartheta diagonal at n = e^{L0}; more negative for larger n
+            else:
+                tot -= A[nm] * rlo
+            mus[c] = tot
+        sums.append(mus)
+    for cd, mus in zip(cells, sums):
+        for c in COMPS:
+            if c[0] == "v":
+                if not bool(mus[c] < 0):
+                    ok, why = False, "vartheta row not damped"
+                fv = cd["force"][COMPS.index(c)] / (s["v"] * cd["rlo"])
+                Mv = max(Mv, fv / (-mus[c]) if bool(mus[c] < 0) else arb("inf"), key=float)
+    N = max(N0, Mv, key=float)           # the vartheta floor at n = e^{L0} (it scales as 1/n like N0)
+    Sc = arb(0)
+    for cd, mus in zip(cells, sums):
+        rlo, rhi = cd["rlo"], cd["rhi"]
+        dt = 1 / rlo - 1 / rhi
+        m_pos = max([arb(0)] + [mus[c] for c in COMPS if c[0] != "v"], key=lambda x: float(x.upper()))
+        Fh = max([cd["force"][i] / (s[c[0]] * (rlo if A[c[0]] == 1 else arb(1))) for i, c in enumerate(COMPS) if c[0] != "v"],
+                 key=lambda x: float(x.upper()))
+        N = (m_pos * dt).exp() * (N + Fh * dt)
+        Gsum += m_pos * dt
+        Sc += sigma * cd["cos_up"] / 2 * dt
+        for c in COMPS:
+            nm = c[0]
+            radius = HALF[nm] * (rlo if nm == "F" else arb(1))
+            w_hi = s[nm] * (rhi if A[nm] == 1 else arb(1)) * Sc.exp()
+            worst = max(worst, w_hi * N / radius, key=float)
+    return dict(G=Gsum, S=Sc, N0=N0, Mv=Mv, ratio=worst, ok=ok, why=why)
+
+
+def jac_enclosure_check(rep, w, rlo, rhi, tlo, thi, npts=3, seed=7):
+    """the AD Jacobian (a ball over a cell and the half polydisc) must contain the numerical derivative of the field
+    at random points of the cell (z, state): central differences of `field` at 300 bits, step 1e-40"""
+    import random
+    rnd = random.Random(seed)
+    L0 = 70
+    eps0 = arb(-L0).exp()
+    eb = acb(arb(eps0 / 2, eps0 / 2))
+    rb, tb = ball_iv(rlo, rhi), ball_iv(tlo, thi)
+    z = acb(rb * tb.cos(), rb * tb.sin())
+    dom, K, Ke, val0 = cell_matrix(rep, z, arb(rhi), tb, eb, w)
+    worst = 0.0
+    for _ in range(npts):
+        r_ = arb(rlo) + (arb(rhi) - arb(rlo)) * rnd.random()
+        t_ = arb(tlo) + (arb(thi) - arb(tlo)) * rnd.random()
+        zp = acb(r_ * t_.cos(), r_ * t_.sin())
+        P, Phi, C, Q = inner_state(rep, zp, arb(rhi))
+        mid = lambda x: acb(x.real.mid(), x.imag.mid())
+        u = lambda: acb(arb(2 * rnd.random() - 1), arb(2 * rnd.random() - 1)) / 2
+        st = ({m: mid(P[m]) + u() * HALF["P"] for m in ODD}, {m: mid(Phi[m]) + u() * HALF["F"] * r_ for m in ODD},
+              {k: mid(C[k]) + u() * HALF["C"] for k in EVEN}, {k: u() * HALF["v"] for k in EVEN})
+        e0 = acb(arb(eps0 / 3).mid())
+        hh = arb("1e-40").mid()
+        wm = acb(w.real.mid(), w.imag.mid())
+        ctx.prec = 400
+        base = [st[0], st[1], st[2], st[3]]
+        for jc, c in enumerate(COMPS):
+            def shifted(sgn):
+                s2 = [dict(d) for d in base]
+                gi = {"P": 0, "F": 1, "C": 2, "v": 3}[c[0]]
+                s2[gi][c[1]] = s2[gi][c[1]] + sgn * hh
+                out = field(zp, s2[0], s2[1], s2[2], s2[3], e0, wm, scaled=True)
+                return [out[0][-1], out[0][1], out[1][-1], out[1][1], out[2][-2], out[2][0], out[2][2], out[3][-2], out[3][0], out[3][2]]
+            fp, fm = shifted(1), shifted(-1)
+            for i in range(len(COMPS)):
+                fd = (fp[i] - fm[i]) / (2 * hh)
+                if i == KCOLS_[("F", -1)] and c == ("P", -1) and MUT == "jac":
+                    pass
+                k = K[i][jc]
+                dev = abs(acb(fd.real.mid(), fd.imag.mid()) - acb(k.real.mid(), k.imag.mid()))
+                tol = max(float(k.real.rad()), float(k.imag.rad())) + 1e-12 * (abs(complex(k.real.mid(), k.imag.mid())) + 1e-6)
+                if float(dev.upper()) - tol > 1e-25 and os.environ.get('JDBG'):
+                    print('dev', COMPS[i], c, float(dev.upper()), tol, k.real.str(5))
+                worst = max(worst, float(dev.upper()) - tol)
+        ctx.prec = PREC
+    return worst            # <= 0 when every numerical derivative lies inside its ball (largest deviation beyond the radius)
