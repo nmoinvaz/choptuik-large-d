@@ -386,17 +386,25 @@ def lnD_S(T, S, rest_sq, L):
     return lse(x)
 
 
-def config_bound(T, ms, L):
-    """ln of the proof's total bound: rho^L + sum over nonempty S of D_S (relative to the group slot)"""
+def config_bound(T, ms, L, parts=False):
+    """ln of the proof's total bound: rho^L + sum over nonempty S of D_S (relative to the group slot); parts=True also returns ln(sum of the D_S) - ln(1 - rho^L), the cut part against the gap"""
     nu = T["nu"]
     n = len(ms)
     tot2 = sum(m * m for m in ms)
-    terms = [L * log(tot2 / nu ** 2)]
+    lr = L * log(tot2 / nu ** 2)
+    terms = [lr]
+    cuts = []
     for mask in range(1, 2 ** n):
         S = [ms[i] for i in range(n) if mask >> i & 1]
         rest = sum(ms[i] ** 2 for i in range(n) if not mask >> i & 1)
-        terms.append(lnD_S(T, S, rest, L))
-    return lse(np.array(terms))
+        cuts.append(lnD_S(T, S, rest, L))
+    terms += cuts
+    tot = lse(np.array(terms))
+    if not parts:
+        return tot
+    lcut = lse(np.array(cuts))
+    lgap = math.log(-math.expm1(lr)) if lr < 0 else -np.inf
+    return tot, lcut - lgap
 
 
 def sample_Ls(T, ms):
@@ -425,17 +433,17 @@ def direct_config(args):
             g = conv_full(g, f, L)
         Ls = sample_Ls(T, ms)
         true = {Lq: conv_at(g, fs[-1], Lq) for Lq in Ls}
-    w_true, w_bound, w_gap = -1e300, -1e300, -1e300
+    w_true, w_bound, w_gap, w_cut = -1e300, -1e300, -1e300, -1e300
     arg = None
     for Lq in Ls:
         a = true[Lq] - slot[Lq]
-        b = config_bound(T, ms, Lq)
-        w_true = max(w_true, a)
+        b, cg = config_bound(T, ms, Lq, parts=True)
+        if a > w_true:
+            w_true, arg = a, Lq
         w_bound = max(w_bound, b)
         w_gap = max(w_gap, a - b)
-        if a - b >= w_gap:
-            arg = Lq
-    return (w_true, w_bound, w_gap, ms, arg)
+        w_cut = max(w_cut, cg)
+    return (w_true, w_bound, w_gap, ms, arg, w_cut)
 
 
 def check_direct(table, crude, nus=(553, 737, 1437), procs=4):
@@ -457,11 +465,12 @@ def check_direct(table, crude, nus=(553, 737, 1437), procs=4):
             wt = max(r[0] for r in res)
             wb = max(r[1] for r in res)
             wg = max(r[2] for r in res)
+            wc = max(r[5] for r in res)
             worst = max(res, key=lambda r: r[0])
-            good = (wt < 0) and (wb < 0) and (wg <= 1e-9)
+            good = (wt < 0) and (wb < 0) and (wg <= 1e-9) and (wc < 0)
             ok &= good
-            print(f"direct: nu = {nu} {name}: {len(cfgs)} configurations; max ln(group / slot) = {wt:.4g} at {worst[3]}, L = {worst[4]}; max ln(bound / slot) = {wb:.4g}; "
-                  f"max ln(group / bound) = {wg:.4g}: {'ok' if good else 'FAILS'}  [{time.time() - t0:.0f} s]", flush=True)
+            print(f"direct: nu = {nu} {name}: {len(cfgs)} configurations, L sampled in [150, L0(nu) - 1] (below L0(101) = 183 no tail is cut: the group is the all-slot sum); max ln(group / slot) = {wt:.4g} at {worst[3]}, L = {worst[4]}; max ln(bound / slot) = {wb:.4g}; "
+                  f"max ln(group / bound) = {wg:.4g}; max ln(cut part of the bound / (1 - rho^L)) = {wc:.4g}: {'ok' if good else 'FAILS'}  [{time.time() - t0:.0f} s]", flush=True)
     return ok
 
 
