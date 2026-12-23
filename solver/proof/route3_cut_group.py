@@ -551,6 +551,8 @@ def main(argv):
             r = f()
             ok &= bool(r)
             print(f"== {name}: {'ok' if r else 'FAILS'}", flush=True)
+            if MUT and not r:                     # a mutated run has shown what it should: stop at the first check that fails
+                break
     elif mode in ("--gate", "--facts", "--slots", "--lemmaE", "--closed"):
         load(args[1], args[2])
         ok = {"--gate": check_gate, "--facts": check_facts, "--slots": check_slots, "--lemmaE": check_lemmaE, "--closed": check_closed}[mode]()
