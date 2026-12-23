@@ -2,6 +2,8 @@
 
     python3 join2_m5.py couple --from=LOW.json [--Mh=5] --out=PREFIX [--max_steps=N --minutes=90] [--resume=CKPT.json]
         [--reverse=1]
+    couple --border --from=POINT.json [--D=] [--Mh=] ...: the same path follower on H(a, 1) + mu v = 0, v the weak left
+        singular vector at the point; every zero of mu = e - 1 on the curve is a solution of the join
         [--bits=180] [--mutate=coupling]        (--bits is the path's precision; the end solve is at 420)
         continuation in the coupling e from the solution LOW.json at Ml harmonics (e = 0) to the Mh system (e = 1) by
         pseudo-arclength. In harmonic coefficients, with "lo" the functions Ml holds and "hi" the rest of Mh's:
@@ -134,6 +136,7 @@ class Couple:
         Ql[nlo - 1, 3 * Ml] = mpfr(2) / Ml
         self.Qh, self.Ql = Qh, Ql
         self.B = None   # the hi rows' linear part at e = 0
+        self.v = None   # the border: H(a, e) = H(a, 1) + (e - 1) v
 
     def part(self, Jn, T, Q, a, jac):
         """R F and its Jacobian in coefficients for one join"""
@@ -149,6 +152,12 @@ class Couple:
 
     def eval(self, a, e, jac=True):
         """H, dH/da, dH/de"""
+        if self.v is not None:
+            H, Ha, _ = self.coupled(a, mpfr(1), jac)
+            return H + (e - 1) * self.v, Ha, self.v
+        return self.coupled(a, e, jac)
+
+    def coupled(self, a, e, jac):
         nlo, L = self.nlo, self.L
         fh, Jh = self.part(self.Jh, self.Th, self.Qh, a, jac)
         fl, Jl = self.part(self.Jl, self.Tl, self.Ql, a[:nlo], jac)
@@ -194,7 +203,10 @@ def verdict(rec, o, log):
 
 def couple(o):
     d = json.load(open(o["from"]))
-    D, Ml, Mh, K = d["D"], d["M"], int(o.get("Mh", 5)), int(o.get("K", d["K"]))
+    border = "border" in o
+    D, K = float(o.get("D", d["D"])), int(o.get("K", d["K"]))
+    Mh = int(o.get("Mh", d["M"] if border else 5))
+    Ml = Mh - 2 if border else d["M"]
     log = Logger(o["out"] + ".log")
     bits = int(o.get("bits", 180))     # the path's precision; the end solve is at 420
     jm.setprec(bits)
@@ -205,9 +217,22 @@ def couple(o):
         time.strftime("%H:%M:%S", time.gmtime())))
     zl = np.array([mpfr(x) for x in d["z"]], dtype=object)
     a = jm.zeros(L)
-    a[:nlo] = jm.solve_mat(S.Tl.T.dot(S.Tl), S.Tl.T.dot(jm.to_scaled(zl, S.n, Ml))[:, None])[:, 0]
+    if not border:
+        a[:nlo] = jm.solve_mat(S.Tl.T.dot(S.Tl), S.Tl.T.dot(jm.to_scaled(zl, S.n, Ml))[:, None])[:, 0]
     e = mpfr(0)
-    if o.get("block", "jac") == "jac":
+    if border:
+        # a from the point, v the weak left singular vector there, and e - 1 = mu the residual's part along it
+        a = jm.solve_mat(S.Th, jm.to_scaled(zl, S.n, Mh)[:, None])[:, 0]
+        if "resume" in o:
+            S.v = np.array([mpfr(x) for x in json.load(open(o["resume"]))["v"]], dtype=object)
+        else:
+            H, Ha, _ = S.eval(a, mpfr(1))
+            sv, _, U = jm.svd(Ha)
+            S.v = np.array([mpfr(mp.nstr(U[i, L - 1], 60)) for i in range(L)], dtype=object)
+            log("border: weak singular values %s, %s, v . H %s" % (
+                mp.nstr(sv[L - 1], 4), mp.nstr(sv[L - 2], 4), st(S.v.dot(H), 4)))
+        e = 1 - S.v.dot(S.coupled(a, mpfr(1), False)[0])
+    elif o.get("block", "jac") == "jac":
         S.B = S.part(S.Jh, S.Th, S.Qh, a, True)[1][nlo:, nlo:].copy()
         sv, _, _ = jm.svd(S.B)
         log("hi rows' own block at the start: singular values %s .. %s" % (
@@ -226,12 +251,12 @@ def couple(o):
     def unit(v):
         return v / gmpy2.sqrt(sum(x * x for x in v))
 
-    def correct(xp, along, tol, most=16):
+    def correct(xp, along, tol):
         """Newton's chord with Broyden updates for H = 0 on the plane through xp across along"""
         H, Ha, He = S.eval(xp[:L], xp[L])
         Ai = inverse(bordered(Ha, He, along))
         x, ok, prev, its, slow, last_x, last_r = xp.copy(), False, None, 0, 0, None, None
-        for its in range(most):
+        for its in range(16):
             if its:
                 H, _, _ = S.eval(x[:L], x[L], jac=False)
             nH = jm.maxabs(H)
@@ -250,30 +275,27 @@ def couple(o):
             x = x - Ai.dot(r)
         return x, ok, its, nH, Ha, He, Ai
 
-    def land(past):
-        """the path's point at e = 1, by false position along the path between the two points around it"""
-        (s0, x0), (s1, x1) = past[-2], past[-1]
-        along = unit(x1 - x0)
-        t0, f0, t1, f1, best = mpfr(0), x0[L] - 1, mpfr(1), x1[L] - 1, x1
-        for i in range(30):
-            t = t1 - f1 * (t1 - t0) / (f1 - f0)
-            xp = extrapolate(past, s0 + t * (s1 - s0))
-            x, ok, its, nH, _, _, _ = correct(xp, along, mpfr("1e-35"), 30)
-            if not ok:
-                log("  landing %d: corrector stopped at |H| %.2e after %d" % (i, nH, its))
-                if nH > mpfr("1e-12"):
-                    break
+    def land(x, tau, h):
+        """the path's point at e = 1: steps along the tangent of the length that would reach it, halved on failure"""
+        for i in range(40):
             f = x[L] - 1
-            log("  landing %d: e - 1 = %.2e Delta %s |H| %.1e" % (i, f, st(x[nlo - 1], 16), nH))
-            best = x
-            if abs(f) < mpfr("1e-24"):
+            if abs(f) < mpfr("1e-22"):
                 break
-            if f * f1 < 0:
-                t0, f0 = t1, f1
-            else:
-                f0 = f0 / 2
-            t1, f1 = t, f
-        return best[:L]
+            ds = -f / tau[L]
+            ds = min(ds, h) if ds > 0 else max(ds, -h)
+            for _ in range(8):
+                y, ok, its, nH, Ha, He, _ = correct(x + ds * tau, tau, mpfr("1e-28"))
+                if ok:
+                    break
+                ds = ds / 2
+            if not ok:
+                log("  landing %d: corrector stopped at |H| %.2e, ds %.1e" % (i, nH, ds))
+                break
+            x, tau = y, unit(inverse(bordered(Ha, He, tau)).dot(rhs))
+            h = 2 * abs(ds) if abs(ds) < h / 2 else h
+            log("  landing %d: e - 1 = %.2e de %.2e Delta %s |H| %.1e" % (
+                i, x[L] - 1, tau[L], st(x[nlo - 1], 16), nH))
+        return x[:L]
 
     last = jm.zeros(L + 1)
     last[L] = mpfr(1)
@@ -281,7 +303,7 @@ def couple(o):
     rhs[L] = mpfr(1)
     Ai = inverse(bordered(Ha, He, last))
     tau = unit(Ai.dot(rhs))
-    h, tol, hmin = mpfr(o.get("h0", "0.05")), mpfr("1e-18"), mpfr("1e-8")
+    h, tol, hmin = mpfr(o.get("h0", "0.05")), mpfr(o.get("tol", "1e-25" if border else "1e-18")), mpfr("1e-8")
     t0, step, path, folds, sol, mutated = time.time(), 0, [], [], None, None
     budget = 60 * float(o.get("minutes", 90))
     reason = "steps"
@@ -289,9 +311,24 @@ def couple(o):
         c = json.load(open(o["resume"]))
         a, tau = (np.array([mpfr(v) for v in c[k]], dtype=object) for k in ("a", "tau"))
         e, h, step, path, folds = mpfr(c["e"]), mpfr(c["h"]), c["step"], c["path"], c["folds"]
+        if "h0" in o:
+            h = mpfr(o["h0"])
         if int(o.get("reverse", 0)):
-            tau, h = -tau, mpfr(o.get("h0", "0.05"))
+            tau = -tau
         log("resumed at step %d, e %s%s" % (step, st(e, 12), ", reversed" if int(o.get("reverse", 0)) else ""))
+    elif border:
+        # onto the curve first, then the chosen direction: growing Delta unless --reverse
+        x = np.concatenate([a, [e]])
+        for i in range(30):
+            H, Ha, He = S.eval(x[:L], x[L])
+            log("  start %d: |H| %.2e Delta %s e - 1 %s" % (i, jm.maxabs(H), st(x[nlo - 1], 16), st(x[L] - 1, 4)))
+            if jm.maxabs(H) < tol:
+                break
+            x = x - jm.solve_mat(bordered(Ha, He, tau), np.concatenate([H, [mpfr(0)]])[:, None])[:, 0]
+        a, e = x[:L], x[L]
+        tau = unit(inverse(bordered(Ha, He, tau)).dot(rhs))
+        if (tau[nlo - 1] < 0) != bool(int(o.get("reverse", 0))):
+            tau = -tau
     past = [(mpfr(0), np.concatenate([a, [e]]))]    # (arclength, point) of the last accepted points
     while step < int(o.get("max_steps", 400)):
         if time.time() - t0 > budget:
@@ -318,29 +355,33 @@ def couple(o):
         rec = dict(step=step, e=st(e, 20), de=float(tnew[L]), h=float(h), its=its, H=float(jm.maxabs(H)),
                    Delta=st(a[nlo - 1], 20), amax=float(jm.maxabs(a[nlo:])), tail=float(max(S.Jh.last["tail"])),
                    seconds=time.time() - t0)
-        fold = bool(tnew[L] * tau[L] < 0)
+        col = nlo - 1 if border else L     # turning points of Delta on the border's curve, of e on the coupling's
+        fold = bool(tnew[col] * tau[col] < 0)
         if fold:
             sv, _, _ = jm.svd(Ha)
             rec["sigma_min"] = mp.nstr(sv[L - 1], 8)
             folds.append(rec)
-            log("  TURNING POINT of e near %s, sigma_min %s" % (rec["e"][:12], rec["sigma_min"]))
+            log("  TURNING POINT of %s near e - 1 = %s, Delta %s, sigma_min %s" % (
+                "Delta" if border else "e", st(e - 1, 4), rec["Delta"][:14], rec["sigma_min"]))
         path.append(rec)
-        log("step %d: e %s de %.2e h %.1e its %d Delta %s |a_hi| %.3e tail %.1e  %.0f s" % (
-            step, rec["e"][:14], rec["de"], h, its, rec["Delta"][:14], rec["amax"], rec["tail"], rec["seconds"]))
+        log("step %d: e - 1 = %s de %.2e h %.1e its %d Delta %s |a_hi| %.3e tail %.1e  %.0f s" % (
+            step, st(e - 1, 6), rec["de"], h, its, rec["Delta"][:14], rec["amax"], rec["tail"], rec["seconds"]))
         tau = tnew
         h = h * (mpfr("1.8") if its <= 4 else mpfr("1.3") if its <= 7 else mpfr("0.7") if its >= 12 else 1)
         h = min(h, mpfr(o.get("hmax", "0.5")))
         json.dump(dict(a=[st(v, 100) for v in a], e=st(e, 100), tau=[st(v, 100) for v in tau], h=st(h, 20), step=step,
-                       path=path, folds=folds), open(o["out"] + "_ckpt.json", "w"))
+                       path=path, folds=folds, v=None if S.v is None else [st(x, 60) for x in S.v]),
+                  open(o["out"] + "_ckpt.json", "w"))
         before = past[-2][1][L]
         if (e - 1) * (before - 1) > 0:
             continue
         # the path has crossed e = 1
-        a1 = land(past) + mpfr(0)
+        a1 = land(past[-1][1], tau, h) + mpfr(0)
         jm.setprec(420)
         if S.mut:
-            B, S = S.B, Couple(D, Ml, Mh, K, S.mut)
+            B, v, S = S.B, S.v, Couple(D, Ml, Mh, K, S.mut)
             S.B = None if B is None else B + mpfr(0)
+            S.v = None if v is None else v + mpfr(0)
             a1 = a1 + mpfr(0)
             for _ in range(20):
                 H, Ha1, _ = S.eval(a1, mpfr(1))
