@@ -1,5 +1,6 @@
 file,maker,command,note
 hp/data/chart_offset_w56.csv,hp/i1302/chart_offset_score.py,cd hp && python3 i1302/chart_offset_score.py --u320 U320.json --u384 U384.json --csv data/chart_offset_w56.csv,"U320 and U384 are the M 320 and M 384 records of the stage 2 test (raw-data repository, I1302 folders)"
+hp/data/complexd_delta.csv,hand,,"the three cdelta_*.csv of raw I1236-dh610/ofa, one after the other; made by complexd_delta.py on the branch wip/i1236-main (notes/COMPLEX_D_PORT.md 7)"
 hp/data/corrector_attempts.csv,hp/kantorovich_log.py,cd hp && python3 kantorovich_log.py parse LOG --sample NAME --csv data/corrector_attempts.csv --append 1,"one parse per sample, appended; LOG is anm_run.py's log; same table as raw I655-mac/corrector_attempts.csv"
 hp/data/i1153_sigma_by_M.csv,hp/i1153/sigma_by_M.py,cd hp && python3 i1153/sigma_by_M.py DIR data/i1153_sigma_by_M.csv,DIR is I1153-mm5/out/weak of the raw-data repository
 hp/data/i1153_weak_rule.csv,hp/i1153/weak_rule_csv.py,cd hp && python3 i1153/weak_rule_csv.py DIR data/i1153_weak_rule.csv,DIR is I1153-dh610/nh/D3.010875 of the raw-data repository

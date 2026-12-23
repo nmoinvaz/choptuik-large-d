@@ -226,3 +226,24 @@ says whether §3 and the M, kc, ks guide hold, at a Re D where the real answer i
   3).
 - The decision for t5: build the doubled system for the Re D in [2.4, 3) validation of the formula's cut, or keep the
   cut's data to the Stage A collocation solver and the formula, and spend the days elsewhere.
+
+## 7. What was built, and Δ at complex D (#1236)
+
+*Numerical evidence.* The doubled real system runs on the branch `wip/i1236-main` (670e44259), and is not merged: it
+solves at 32 and 40 harmonics, and its solves at 80 and 96 harmonics near D 3.5 do not converge. Its points are in
+`hp/data/complexd_delta.csv`, its records in the raw folder `I1236-dh610/`.
+
+**Verdict. Δ(D) continues off the real axis as the formulas say, to the error of the grid.** At D = 4 + iy (y ≤ 1/8) and
+5 + iy (y ≤ 1/2) every solved Δ is within three times the grid's own error of the 57-coefficient formula's value.
+
+| D | M | y up to | grid's error on the real axis | largest miss from the formula, real and imaginary |
+|---|---|---|---|---|
+| 4 | 32 | 1/8 | 3.8×10⁻⁵ | 3.8×10⁻⁵, 4.1×10⁻⁵ |
+| 5 | 32 | 1/2 | 1.7×10⁻⁷ | 3.5×10⁻⁷, 2.1×10⁻⁷ |
+| 5 | 40 | 1/4 | 2.0×10⁻⁹ | 2.7×10⁻⁹, 2.6×10⁻⁹ |
+
+- **What it does not decide.** The formulas differ from each other by less than the grid's error here, so these points
+  do not choose between them. That needs D 4 at M ≥ 40 and y ≥ 1/2, where the steps do not converge yet.
+- **Checks.** Δ at the conjugate D is the conjugate Δ to 10⁻³⁰. The slope at y = 0 agrees with the real solver's to
+  3×10⁻⁹ at D 4 and 4×10⁻⁹ at D 5. Each check has a control that fails (`complexd_delta.py report --mutate`, on the
+  branch).
