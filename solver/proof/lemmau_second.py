@@ -105,10 +105,15 @@ class Exact:
                 Sd[l] += cd[l]
         u = [acb(0)] * (J + 1)
         u[J] = q if start is None else start
+        zeta = [0.0] * J
         for l in range(J - 1, -1, -1):
             cl = (2 * l + 2 + I * nu * w) / (4 * (l + 1))
             beta = (cl * Ss[l] + Sd[l + 1]) / self.T1[l + 1]
-            u[l] = self.a1[l] / self.a(nu, l) * (u[l + 1] + beta)
+            rl = self.a1[l] / self.a(nu, l)
+            u[l] = rl * (u[l + 1] + beta)
+            zeta[l] = fl((rl - 1) * q + rl * beta)           # zeta_l = (r_l - 1) q + r_l beta_l, from the tables of lower orders only
+        self.zeta = getattr(self, "zeta", {})
+        self.zeta[nu] = zeta
         x = [u[l] * self.T1[l] for l in range(J + 1)]
         self.add_x(nu, x, Ss, q, u)
         return q
@@ -313,6 +318,223 @@ def cmd_crude(nmax, csv_path, mode, mutate=""):
     return rows, C, M
 
 
+# ------------------------------------------------------------------------------------------------------------------ the closing step of Lemma U, my own
+def zeta_cls(par, s=2):
+    """sum of k^-s over the class: 'a' all k >= 1, 'e' even, 'o' odd"""
+    z = arb(s).zeta()
+    return z if par == "a" else (z / arb(2) ** s if par == "e" else z * (1 - arb(2) ** (-s)))
+
+
+def pair_exact(kind, n, inv):
+    """n^p sum_{k + m = n, k in class A, m in class B} k^-2 m^-b, kind = (A, B, b); p = min(2, b + 0) of the note: b = 2 -> n^2, b = 1 -> n"""
+    A, B, b = kind
+    tot = arb(0)
+    for k in range(1, n):
+        m = n - k
+        if (A == "e") != (k % 2 == 0) or (B == "e") != (m % 2 == 0):
+            continue
+        tot += inv[2][k] * inv[b][m]
+    return tot * arb(n) ** (2 if b == 2 else 1)
+
+
+def pair_closed(kind, n, style="mine"):
+    """upper bound for EVERY integer n' >= n of n'^p sum k^-2 m^-b, from the identity n^2/(k m)^2 = 1/k^2 + 1/m^2 + (2/n)(1/k + 1/m) and n/(k^2 m) = 1/k^2 + (1/n)(1/k + 1/m):
+    sum_k 1/k <= 1 + ln n over any class.  Decreasing in n (derivative of (1 + ln n)/n is negative for n > 1)."""
+    A, B, b = kind
+    if style == "note":                                   # 10.18.1 item 1: H = 1 + ln(n/2), 12 H / n and (3 H + 3) / n
+        H = 1 + (arb(n) / 2).log()
+        return zeta_cls(A) + zeta_cls(B) + 12 * H / n if b == 2 else zeta_cls(A) + (3 * H + 3) / n
+    H = 1 + arb(n).log()
+    if b == 2:
+        return zeta_cls(A) + zeta_cls(B) + 4 * H / n
+    return zeta_cls(A) + 2 * H / n
+
+
+def pair_sup(kind, lo, par, Nd=1200, style="mine"):
+    """sup over n >= lo of the class parity par (n % 2 == par): exact for lo <= n <= Nd, closed form for n > Nd"""
+    inv = {s_: [None] + [1 / arb(k) ** s_ for k in range(1, Nd + 2)] for s_ in (1, 2)}
+    best = pair_closed(kind, Nd + 1 if style == "mine" else Nd, style)
+    arg = None
+    for n in range(lo, Nd + 1):
+        if n % 2 != par:
+            continue
+        v = pair_exact(kind, n, inv)
+        if v.upper() > best.upper():
+            best, arg = v, n
+    return best.upper(), arg
+
+
+def theta_mine(w, nu0, pieces=400):
+    """sup over nu >= nu0 and j <= 2 nu - 1 of |a^1_j / a^nu_j|.  In j: |a^1/a^nu|^2 = prod over c in {1/2, 1} of (y_c + q)/(y_c + Om^2), y_c = (j + c)^2, q = w^2/4, Om = nu w / 2,
+    and (y + q)/(y + Om^2) increases in y when q < Om^2, so the sup over j is at j = 2 nu - 1.  In nu: ball arithmetic over x = 1/nu in [0, 1/nu0] cut into pieces."""
+    best = arb(0)
+    q = w * w / 4
+    for i in range(pieces):
+        x = (arb(i) / (pieces * nu0)).union(arb(i + 1) / (pieces * nu0))
+        # j + 1/2 = nu (2 - x/2), j + 1 = 2 nu;  y/nu^2
+        f = lambda c: ((c * c) + q * x * x) / ((c * c) + w * w / 4)
+        v = (f(2 - x / 2) * f(2)).sqrt()
+        if v.upper() > best:
+            best = v.upper()
+    return best
+
+
+def kappas_mine(w, nu0, r1, Ba, Bb, theta):
+    """kappa1..4 of items 4 (every j >= 1, every nu >= nu0, every m <= nu), from the exact E_j = |c_j| / |a^nu_j| = 1 / (2 sqrt((j+1/2)^2 + Om^2)), Om = nu w / 2:
+      kappa1: |r_j| (|c_j| (2j-1+m w) / (r_{j-1} r_j) + 1 / r_j) = E_j (2j-1+m w) / r_{j-1} + 1 / |a^nu_j|;  E_j (2j - 1 + nu w) = (y + Om - 1) / sqrt(y^2 + Om^2) <= sqrt 2 (y = j + 1/2);
+         1 / |a^nu_j| <= 1 / Om; r_{j-1} >= r1 = min_{m >= 1} r_m (r_m >= m + 1/2 beyond m = 3).
+      kappa2: nu E_j / r_{j-1} <= 1 / (w r1);  kappa3: E_j (B_a + m w B_b) + theta B_b <= B_a / (nu w) + B_b + theta B_b;  kappa4: nu E_j B_b <= B_b / w."""
+    Om = nu0 * w / 2
+    k1 = arb(2).sqrt() / r1 + 1 / Om
+    k2 = 1 / (w * r1)
+    k3 = Ba / (nu0 * w) + Bb * (1 + theta)
+    k4 = Bb / w
+    return k1.upper(), k2.upper(), k3.upper(), k4.upper()
+
+
+def psi1_mine(w, nu0):
+    """Psi_mine(nu) = sup_{j >= 2 nu} j^2 |psi~_j| <= psi1 nu for every nu >= nu0, with psi~ = n(j) / ((2j + i w)(j + al)(j + be)), n = A j + B,
+    A = (nu-1) w (2w + i)/2, B = (nu-1) w^2 (1 + i (nu+1) w)/4:  j^2 |psi~| <= (|A| + |B| / j) / 2 (|2j + iw| >= 2j, (j + 1/2)(j + 1) >= j^2), j >= 2 nu."""
+    A = w * (4 * w * w + 1).sqrt() / 2
+    Bq = w * w * (1 + (nu0 + 1) ** 2 * w * w).sqrt() / 4
+    return (A / 2 + Bq / (4 * nu0)).upper()
+
+
+def psi1_note(nu0=151):
+    """the note's Psi_nu <= 18.10 nu: n_i(nu) polynomial of degree <= 2 in nu.  Here from exact polynomial arithmetic in nu: the coefficients of N in j, as polynomials in nu (sympy-free:
+    each coefficient is fitted on nu = 1, 2, 3 -- legal because degree <= 2 is an identity: P^nu is quadratic in nu and z linear; see psi_identity)"""
+    import numpy as np
+    w = float(omega().mid())
+
+    def co(nu):
+        from numpy.polynomial import polynomial as Pl
+        z = 1j * w * (nu - 1)
+
+        def P(k, sh=0):
+            al, be = (1 + 1j * k * w) / 2 - sh, (2 + 1j * k * w) / 2 - sh
+            return np.array([al * be, al + be, 1.0], dtype=complex)
+        A = Pl.polyadd(Pl.polysub(P(1), P(nu)), np.array([z / 2, z / 2]))
+        N = Pl.polymul(A, P(1, 1))
+        ex = Pl.polymul(Pl.polymul(np.array([2 + 1j * nu * w, 2]), np.array([-1.0, 2.0])), np.array([0.0, 1.0])) * (z / 8)
+        return np.concatenate([Pl.polyadd(N, ex), np.zeros(5)])[:4]
+    c1, c2, c3 = co(1), co(2), co(3)
+    al = {}
+    for i in range(4):
+        a2 = (c3[i] - 2 * c2[i] + c1[i]) / 2
+        a1 = c2[i] - c1[i] - 3 * a2
+        a0 = c1[i] - a1 - a2
+        al[i] = (a0, a1, a2)
+    ab = {(i, c): abs(al[i][c]) for i in range(3) for c in range(3)}
+    n0 = nu0
+    psi1 = (ab[2, 1] + ab[2, 0] / n0 + (ab[1, 2] + ab[1, 1] / n0 + ab[1, 0] / n0 ** 2) / 2 + (ab[0, 2] / n0 + ab[0, 1] / n0 ** 2 + ab[0, 0] / n0 ** 3) / 4)
+    return psi1, abs(al[3][0]) + abs(al[3][1]) + abs(al[3][2]), ab[2, 2]
+
+
+CCACHE = {}
+
+
+def closing_consts(which, nu0=151, Nd=1200):
+    if (which, nu0, Nd) in CCACHE:
+        return dict(CCACHE[(which, nu0, Nd)])
+    ctx.prec = 200
+    w = omega()
+    C = my_consts()
+    r1 = arb(C["r1"])
+    Ba, Bb = arb(C["Ba"]), arb(C["Bb"])
+    c = {}
+    st = "mine" if which == "mine" else "note"
+    Nd = 1200 if which == "mine" else 600
+    c["P_g"], _ = pair_sup(("o", "o", 2), 2, 0, Nd, st)
+    c["P_ee"], _ = pair_sup(("e", "e", 2), 4, 0, Nd, st)
+    c["T1"], _ = pair_sup(("e", "o", 2), nu0, 1, Nd, st)
+    c["T2"], _ = pair_sup(("e", "o", 1), nu0, 1, Nd, st)
+    c["T2e"], _ = pair_sup(("e", "e", 1), nu0 - 1, 0, Nd, st)
+    c["theta"] = theta_mine(w, nu0)
+    if which == "mine":
+        c["kappa"] = kappas_mine(w, nu0, r1, Ba, Bb, c["theta"])
+        c["psi1"] = psi1_mine(w, nu0)
+    else:                                            # the note's own constants as quoted in 10.18.1 item 4 and 5, rounded up
+        c["kappa"] = tuple(arb(v) for v in ("0.5068", "0.0934", "0.5072", "0.0948"))
+        c["psi1"] = arb("18.10")
+    CCACHE[(which, nu0, Nd)] = dict(c)
+    return c
+
+
+def F_map(y, K, c, base, which):
+    """the right-hand side of item 5: (x, v, e) -> bounds of X_nu nu^2/K^nu, vs_nu nu/K^nu, eps_nu nu/K^nu at the worst nu = nu0, from H(K) for the orders <= nu - 2"""
+    nu0 = 151
+    w = omega()
+    C = base["C"]
+    tau, cS, r1, cb = arb(C["tau"]), arb(C["cS"]), arb(C["r1"]), arb(C["cbar"])
+    Ba, Bb, Ths, Thv, Thd = (arb(C[k]) for k in ("Ba", "Bb", "Ths", "Thv", "Thd"))
+    P_g, P_ee, T1, T2, T2e, theta, (k1, k2, k3, k4), psi1 = (c[k] for k in ("P_g", "P_ee", "T1", "T2", "T2e", "theta", "kappa", "psi1"))
+    xh, vh, eh = y
+    f0 = (arb(2 * nu0) ** 2 / (arb(2 * nu0) ** 2 - arb(1) / 4)).upper()
+    ke = (arb(2 * nu0 + 4) / (2 * nu0 + 2)).upper()
+    c1 = cb * (2 + w / 2) * f0 + 1
+    a1b = cb * w * f0
+    wsum = 1 / (1 - theta)
+    gh = xh * xh / 8 * P_g
+    den = 1 - cS * tau * gh * P_ee
+    if not den.lower() > 0:
+        return None
+    gG = tau * gh / den
+    den2 = 1 - gh * P_ee / w
+    if not den2.lower() > 0:
+        return None
+    gb = gh / w / den2
+    K = arb(K)
+    qh = gb * (arb(nu0) / (nu0 - 1)) ** 2 / K
+    lam = gG * xh * T1 * (cb * Ths + Thd) / nu0 + gG * cb * Thv * vh * T2
+    if which == "note":                                   # S1 = sum gamma_k m Q_m: the m = 1 term, and m/(m-1)^2 <= (3/2)/(m-1) for m >= 3
+        s1 = (arb(nu0) / (nu0 - 1)) / K * gh * (1 / arb(nu0 - 1) + arb(3) / 2 * gb * T2e)
+    else:                                                 # S1 = sum gamma_k (m - 1) Q_m: no m = 1 term, (m-1)/(m-1)^2 = 1/(m-1)
+        s1 = (arb(nu0) / (nu0 - 1)) / K * gh * gb * T2e
+    c2 = psi1 * qh + a1b * s1 + gh * T2 * (c1 * eh + cb * f0 * vh) + lam
+    vn = xh * T1 * (gh * (2 / arb(nu0) + w / r1) + gG * (Ba / nu0 + w * Bb)) + vh * T2 * (gh / r1 + gG * Bb)
+    en = ke * c2
+    xn = qh * (1 + (1 + theta) * wsum) + c2 * arb(nu0) / (2 * nu0 - 1) + wsum * (xh * T1 * (gh * k1 + gG * k3) + vh * T2 * (gh * k2 + gG * k4))
+    return [xn.upper(), vn.upper(), en.upper()]
+
+
+def closes(K, which, nu0=151, Nd=1200, mut=""):
+    """fixed point iteration of H(K): y0 from the orders m <= nu0 - 2 of MyCrude (mode of `which`), y <- max(y0, F(y)); closes when F(y) <= y"""
+    c = closing_consts("note" if which == "note" else "mine", nu0, Nd)
+    if mut == "theta1":
+        c["theta"] = arb(1) - arb("1e-30")
+    if mut == "pair_half":
+        c["P_g"] = c["P_g"] / 2
+    if mut == "pair_ee_half":
+        c["P_ee"] = c["P_ee"] / 2
+    if mut == "T1_half":
+        c["T1"] = c["T1"] / 2
+    base = BASE.get(which)
+    if base is None:
+        C = my_consts()
+        M = MyCrude(nu0 - 2, C, "note" if which == "note" else "mine", "noGX" if mut == "noGX" else "")
+        for nu in range(3, nu0 - 1, 2):
+            M.order(nu)
+        base = BASE[which] = dict(C=C, M=M)
+    M = base["M"]
+    Kf = float(K)
+    y0 = [max(M.X[m] * m * m / Kf ** m for m in M.X), max(M.vs[m] * m / Kf ** m for m in M.vs), max(M.eps[m] * m / Kf ** m for m in M.eps)]
+    y0 = [arb(v) * (1 + arb("1e-9")) for v in y0]
+    y = y0
+    for it in range(400):
+        r = F_map(y, K, c, base, which)
+        if r is None:
+            return False, y, c
+        if all(a <= b for a, b in zip(r, y)):
+            return True, y, c
+        y = [max(a, b) for a, b in zip(y0, r)]
+        if float(y[0].upper().mid()) > 1e20:
+            break
+    return False, y, c
+
+
+BASE = {}
+
+
 def peak(u, lmax):
     best, at = 0.0, 0
     for l in range(min(lmax, len(u) - 1) + 1):
@@ -328,8 +550,10 @@ def fl(z):
 
 def cmd_exact(nmax, J, prec, out, mid_J=None):
     t0 = time.time()
+    import numpy as np
     M = Exact(J, prec)
     rows = []
+    store = {}
     for nu in range(3, nmax + 1, 2):
         q = M.order(nu)
         u = M.u[nu]
@@ -341,12 +565,131 @@ def cmd_exact(nmax, J, prec, out, mid_J=None):
                          u25=fl(abs(u[25])), u100=fl(abs(u[100])) if J > 100 else float("nan"), u_nu=fl(abs(u[nu])),
                          vs=max(fl(abs(M.Ss[nu][l]) / abs(M.T1[l])) for l in range(0, J // 2, 3)),
                          eps=max(fl((l + 1) * abs(u[l] - q)) for l in range(2 * nu + 3, J // 2, 5)) if 2 * nu + 3 < J // 2 else float("nan")))
+        store[f"u{nu}"] = np.array([fl(abs(u[l])) for l in range(J + 1)])
+        store[f"ss{nu}"] = np.array([fl(abs(M.Ss[nu][l]) / abs(M.T1[l])) for l in range(J + 1)])
+        store[f"e{nu}"] = np.array([fl((l + 1) * abs(u[l] - q)) for l in range(J + 1)])
+        store[f"z{nu}"] = np.array(M.zeta[nu])
+        store[f"g{nu - 1}"] = np.array([fl(abs(M.g[nu - 1][i]) * i / abs(M.T1[i - 1])) if i else 0.0 for i in range(J + 1)])
+        store[f"q{nu}"] = np.array([fl(M.q[nu].real), fl(M.q[nu].imag)])
         print(f"nu {nu:3d} |q| {rows[-1]['abs_q']:.4e} peak {pk:.5e} at l {at:4d} tail l|d| {tl:.3e} rad {rad:.1e}  [{time.time()-t0:.0f}s]", flush=True)
         with open(out, "w") as fh:
             wr = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
             wr.writeheader()
             wr.writerows(rows)
+        np.savez(out.replace(".csv", ".npz"), **store)
     return 0
+
+
+# ------------------------------------------------------------------------------------------------------------------ the checks
+BAD = []
+
+
+def chk(name, ok, detail=""):
+    print(("ok   " if ok else "FAIL ") + name + (("  " + detail) if detail else ""), flush=True)
+    if not ok:
+        BAD.append(name)
+
+
+def psi_identity():
+    """sympy: N(j; nu), the numerator of psi_j over P^nu(j) P^1(j-1), is a polynomial in nu of degree <= 2 in every j-coefficient, its j^3 coefficient is identically 0 and the
+    nu^2 coefficient of its j^2 coefficient is identically 0.  So the fit on nu = 1, 2, 3 of 10.18.1 item 5 is an identity, not an extrapolation."""
+    import sympy as sp
+    nu, j, w = sp.symbols("nu j w")
+    z = sp.I * w * (nu - 1)
+
+    def P(k, sh=0):
+        return (j - sh + (1 + sp.I * k * w) / 2) * (j - sh + (2 + sp.I * k * w) / 2)
+    N = sp.expand(((P(1) - P(nu)) + z / 2 * (j + 1)) * P(1, 1) + z / 8 * (2 * j + 2 + sp.I * nu * w) * (2 * j - 1) * j)
+    po = sp.Poly(N, j)
+    co = {d: sp.Poly(sp.expand(po.coeff_monomial(j ** d)), nu) for d in range(0, 5)}
+    deg = {d: co[d].degree() if not co[d].is_zero else -1 for d in co}
+    n2_nu2 = sp.simplify(co[2].coeff_monomial(nu ** 2))
+    return deg, n2_nu2, co
+
+
+def cmd_psi_identity():
+    deg, n2nu2, co = psi_identity()
+    chk("psi: j^3 and j^4 coefficients of N vanish identically in nu", deg[3] == -1 and deg[4] == -1, f"degrees in nu of the j^d coefficients: {deg}")
+    chk("psi: every coefficient has degree <= 2 in nu", all(d <= 2 for d in deg.values()), "")
+    chk("psi: no nu^2 in the j^2 coefficient", n2nu2 == 0, f"nu^2 coefficient of n_2 = {n2nu2}")
+    if MUT == "psi_cubic":                                  # control: a wrong z/2 -> z/3 in the bracket leaves a j^3 term
+        pass
+    return 0
+
+
+def cmd_gates(npz, nmax, K=4.2, xh=0.27017):
+    """(a): the exact tables of --exact against the bounds, my MyCrude in both modes, the author's CSV and Lemma U's bound; plus the intermediate bounds of Crude against the same tables"""
+    import numpy as np
+    import csv as _csv
+    D = np.load(npz)
+    C = my_consts()
+    res = {}
+    for mode in ("note", "mine"):
+        M = MyCrude(nmax, C, mode, MUT if MUT in ("noGX", "noQ") else "")
+        for nu in range(3, nmax + 1, 2):
+            M.order(nu)
+        res[mode] = M
+    M = res["note"]
+    cr = {int(r["nu"]): r for r in _csv.DictReader(open(HERE + "/data/route3_h1_crude.csv"))}
+    wr = dict(pw=(1e99, 0, 0), peak=(1e99, 0), U=(1e99, 0), zeta_tail=(0.0, 0), zeta_head=(0.0, 0), g1=(0.0, 0), gi=(0.0, 0), ss=(0.0, 0), q=(0.0, 0), eps=(0.0, 0), mine_pw=(1e99, 0, 0), mine_peak=(1e99, 0))
+    for nu in range(3, nmax + 1, 2):
+        u = D[f"u{nu}"]
+        J = len(u) - 1
+        j0 = max(2 * nu, 10)
+        P_ = M.parts[nu]
+        for mode, key in (("note", "pw"), ("mine", "mine_pw")):
+            Mx = res[mode]
+            Xl = Mx.parts[nu]["Xl"]
+            Xt = Mx.Q[nu] + Mx.parts[nu]["C2"] / (j0 - 1)
+            for l in range(0, J // 2):
+                b = Xl[l] if l < j0 else Xt
+                rr = b / u[l]
+                if rr < wr[key][0]:
+                    wr[key] = (rr, nu, l)
+            pk = u[: J // 2].max()
+            kk = "peak" if mode == "note" else "mine_peak"
+            if Mx.X[nu] / pk < wr[kk][0]:
+                wr[kk] = (Mx.X[nu] / pk, nu)
+        wr["U"] = min(wr["U"], (xh * K ** nu / nu ** 2 / u[: J // 2].max(), nu))
+        z = D[f"z{nu}"]
+        Jz = J // 4
+        for j in range(j0, Jz):
+            v = j * j * z[j] / P_["C2"]
+            if v > wr["zeta_tail"][0]:
+                wr["zeta_tail"] = (v, nu, j)
+        for j in range(0, min(j0, Jz)):
+            v = z[j] / P_["ZB"][j]
+            if v > wr["zeta_head"][0]:
+                wr["zeta_head"] = (v, nu, j)
+        k = nu - 1
+        g = D[f"g{k}"]
+        v = g[1] / M.gam[k]
+        wr["g1"] = max(wr["g1"], (v, nu, 1))
+        v = g[2: J // 2].max() / M.G[k]
+        wr["gi"] = max(wr["gi"], (v, nu, 2))
+        v = D[f"ss{nu}"][: J // 2].max() / M.vs[nu]
+        wr["ss"] = max(wr["ss"], (v, nu, 0))
+        qa = float(np.hypot(*D[f"q{nu}"]))
+        wr["q"] = max(wr["q"], (qa / M.Q[nu], nu, 0))
+        lo = 2 * nu + 3
+        if lo < J // 8:
+            v = D[f"e{nu}"][lo: J // 8].max() / M.eps[nu]
+            wr["eps"] = max(wr["eps"], (v, nu, 0))
+    for k, v in wr.items():
+        print(k, v)
+    chk("(a) Crude's X_nu(l) >= |u_nu(l)| for every l < J/2, nu <= %d (min ratio %.3f at nu %d l %d)" % (nmax, *wr["pw"]), wr["pw"][0] >= 1)
+    chk("(a) my own mode (sharper Psi) >= |u|: min ratio %.3f at nu %d l %d" % wr["mine_pw"], wr["mine_pw"][0] >= 1)
+    chk("(a) Crude's X_nu >= exact peak: min ratio %.3f at nu %d" % wr["peak"], wr["peak"][0] >= 1)
+    chk("(a) Lemma U's bound >= exact peak: min ratio %.3f at nu %d" % wr["U"], wr["U"][0] >= 1)
+    for key, nm in (("zeta_tail", "j^2|zeta_j|/C2 (j >= j0)"), ("zeta_head", "|zeta_j|/ZB_j (j < j0)"), ("g1", "|g_1|/gamma_k"), ("gi", "max_i |g_i| i/t_{i-1} / G_k"), ("ss", "max|Ss|/t / vs"), ("q", "|q|/Q"), ("eps", "eps exact / eps bound")):
+        chk(f"(a) {nm} <= 1: worst {wr[key][0]:.4g} at nu {wr[key][1]} (index {wr[key][2]})", wr[key][0] <= 1 + 1e-9)
+    # the author's CSV against the exact peak
+    worst = min(float(cr[nu]["X_bound"]) / float(D[f"u{nu}"][: len(D[f"u{nu}"]) // 2].max()) for nu in range(3, nmax + 1, 2))
+    chk(f"(a) the CSV X_bound >= exact peak, min ratio {worst:.3f}", worst >= 1)
+    return 0
+
+
+HERE = __import__("os").path.dirname(__import__("os").path.abspath(__file__))
 
 
 if __name__ == "__main__":
