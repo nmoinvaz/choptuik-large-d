@@ -313,7 +313,7 @@ compares the conversion with `hier.demixed_multi`, and `--mutate=nodemix` fails)
 | modulus | 0.270 | 0.283 | 0.296 |
 
 The zero does not depend on the radius (Lemma R), but r₁ off the zero does, through τ′(0). |δ₅(p₅)| = 6.9 and §2.5's
-bars were read at ξ₁ = 0.15, which this path does not reach (at 0.12 the integration already blew up). So the two are
+bars were read at ξ₁ = 0.15, which this path does not reach (at 0.12 the step size collapsed). So the two are
 not in one normalization. All three values are under the 1.7 of κ = ¼ by a factor of 5.7 or more. They do not read κ₉
 against 0.34; the zero shift does.
 
