@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 533 result · 81 negative · 104 correction · 7 retraction · 42 superseded
+58 discovery · 534 result · 81 negative · 104 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f909"></a>F909 | 2026-12-23 | The CAPD check of Theorem A(7) has an independent review: no error. The reviewer's own code repeats the field (2.5e-81), the path (60-digit Taylor series, 510 of 510 components inside), the Krawczyk test (16 shares) and the covering count (613, 601, 12, 0). One gap in the test script is closed: it now ties the box X' to the runs, and a doubled X' fails. CAPD itself was not reviewed. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f907"></a>F907 | 2026-12-23 | Lemma Z of route 3 closes for every odd nu >= 553 and l < 1.81 nu: (B0+B1+B2')/D' <= 0.2906 at nu = 1437 and falling, so the tail bound holds for every odd nu >= 101 at rate 0.187. The old bound on terms with two or more tails grows like nu^2 and fails at nu = 6.5e13; new tail weights fix it by hand. Given the model of 10.10.4, L1-L5 and Lemma U. Independent review running. | conditional | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f906"></a>F906 | 2026-12-23 | The exact label flow of Lemma J1 at three harmonics is enclosed in ball arithmetic from z1 = 5.04e-4 to five u* up to 0.00855: \|\|(I+R~)^-1\|\| <= 1.112, sup\|\|Theta\|\| <= 1.575, given lemma S. It closes on a box up to +-9e-7 in the four parameters. The closing constant is then 0.039 at ln n = 82, with its other inputs sampled. One implementation; an independent check is running. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f905"></a>F905 | 2026-12-23 | The second echoing solution goes on from D 250 down to D 36 with no turning point (1/slope^2 of Delta and A rises, a planted fold is found). Its Delta crosses the known one at D 44.42, where its A is 4.30 (the known one: 2.90 at D 80), so the two do not meet. D 36 agrees between two solve routes to 3e-28. The real axis has one growing rate, 1.9963 at D 250 and 1.9837 at D 100. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
