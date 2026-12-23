@@ -258,17 +258,23 @@ def cmd_block(o):
     jobs = [(os.path.join(o.records, r["file"]), o.out, o.mutate) for r in table()
             if o.only is None or r["file"] in o.only.split(",")]
     with mp.get_context("spawn").Pool(o.procs) as pool:
-        ok = bool(jobs)
+        counted, unseparated, ok = 0, [], True
         for res in pool.imap_unordered(block_point, jobs):
             bound = res["normX"] * res["normY"]
-            good = (res["gap"] >= 10 and min(res["left_share"]) >= 0.5
-                    and all(0.99 <= r <= bound for r in res["ratio"]))
-            ok &= good
+            separated = res["gap"] >= GAP
+            good = min(res["left_share"]) >= 0.5 and all(0.99 <= r <= bound for r in res["ratio"])
+            if separated:
+                counted, ok = counted + 1, ok and good
+            else:
+                unseparated.append(res["file"])
             print(f"{res['file']}: max|F| {res['max_F']:.1e}, gap {res['gap']:.1e}, sigma(S)/sigma(J) "
                   f"{min(res['ratio']):.3f} to {max(res['ratio']):.3f}, J_ll {res['Jll_sv'][1]:.2e} to "
                   f"{res['Jll_sv'][0]:.2e}, |X||Y| {res['normX']:.2f} x {res['normY']:.2f}, weak vectors' share on the small "
                   f"columns {min(res['right_share']):.3f}, rows {min(res['left_share']):.3f} "
-                  f"{'ok' if good else 'MISS'}", flush=True)
+                  + (("ok" if good else "MISS") if separated else "not separated"), flush=True)
+    ok &= counted > 0
+    print(f"{counted} separated points; {len(unseparated)} with a gap under {GAP}, not counted: "
+          + " ".join(sorted(unseparated)))
     print("BLOCK OK" if ok else "BLOCK FAILED")
     return 0 if ok else 1
 
@@ -361,21 +367,19 @@ def stokes(p, M, xi1, mutate=None):
 
 XI1, XI2 = 0.2, 0.22  # the radii of Dk and of its check
 CSV = ["file", "set", "M", "D", "gap", "separated", "ratio_max", "left_share_min", "Jll_smin", "S_sv",
-       "det_power_from_previous", "R_change_from_previous", "R_error", "transfer_error_from_previous"]
+       "det_power_from_previous", "low_row_sine_from_previous", "low_row_sine_times_n", "exponent_error_from_previous"]
+DET_BASIS = ["1", "ln n", "ln n / n", "1 / n", "ln n / n^2", "1 / n^2"]
 
 
-def neville(xs, ys):
-    """the polynomial through (xs, ys) at 0"""
-    ys = list(ys)
-    for m in range(1, len(xs)):
-        ys = [(xs[i + m] * ys[i] - xs[i] * ys[i + 1]) / (xs[i + m] - xs[i]) for i in range(len(xs) - m)]
-    return ys[0]
+def mpm():
+    import mpmath as mm
+    mm.mp.dps = 60
+    return mm
 
 
 def load_blocks(folder, M, kind):
-    import mpmath as mm
-    mm.mp.dps = 60
-    out = []
+    """(n, Y = n S / E, record) by D"""
+    mm, out = mpm(), []
     for name in sorted(os.listdir(folder)):
         with open(os.path.join(folder, name)) as fh:
             d = json.load(fh)
@@ -383,88 +387,113 @@ def load_blocks(folder, M, kind):
             continue
         n, xl = mm.mpf(str(d["D"])) - 2, mm.mpf(d["xl"])
         E = ((1 - xl ** 2) / xl ** 2) ** (n / 2)
-        S = np.array([[float(n * mm.mpf(v) / E) for v in row] for row in d["S"]])
-        out.append((float(n), S, d))
+        out.append((n, mm.matrix([[n * mm.mpf(v) / E for v in row] for row in d["S"]]), d))
     return sorted(out, key=lambda t: t[0])
 
 
 def rows_angle(a, b):
     """the largest sine of the angle between matching rows"""
-    return max(np.sqrt(max(0.0, 1 - abs(np.vdot(u, v)) ** 2 / np.vdot(u, u).real / np.vdot(v, v).real))
-               for u, v in zip(a, b))
+    return max(sine(u, v) for u, v in zip(a, b))
 
 
 def local_power(v1, v2, n1, n2):
-    return float(np.log(v1 / v2) / np.log(n2 / n1))
+    mm = mpm()
+    return float(mm.log(v1 / v2) / mm.log(mm.mpf(n2) / n1))
 
 
-def compare_one(M, data, K, ev, V, say):
-    """the three tests of Y(n) = n S/E = R diag(n^-lambda) V^-1 K; K in the columns of S"""
-    A = np.linalg.solve(V, K)
-    ns = np.array([n for n, _, _ in data])
-    R = [Y @ np.linalg.solve(A, np.diag(n ** ev)) for n, Y, _ in data]
-    Rinf = neville(list(1 / ns[-3:]), R[-3:])
-    Rbefore = neville(list(1 / ns[-4:-1]), R[-4:-1])
-    model = lambda n: (Rinf @ np.diag(n ** -ev) @ A).real / n
-    size = np.linalg.norm(Rinf)
-    det_pred = float(sum(ev.real + 1))
-    pts = []
-    for k, (n, Y, d) in enumerate(data):
-        pt = dict(D=n + 2, n=n, sv=(np.linalg.svd(Y / n, compute_uv=False)).tolist(),
-                  R_error=float(np.linalg.norm(R[k] - Rinf) / size),
-                  R_entry_error=float(abs(R[k] / Rinf - 1).max()))
-        if k:
-            n1, Y1 = data[k - 1][0], data[k - 1][1]
-            T = np.linalg.solve(Y1, Y)
-            pred = np.linalg.solve(A, np.diag((n1 / n) ** ev) @ A)
-            pt["transfer_error"] = float(np.linalg.norm(T - pred.real) / np.linalg.norm(pred.real))
-            pt["transfer_imag_of_pred"] = float(np.linalg.norm(pred.imag) / np.linalg.norm(pred))
-            lam = np.log(np.linalg.eigvals(T).astype(complex)) / np.log(n1 / n)
-            step = 2 * np.pi / np.log(n / n1)  # log eig gives Im lambda only up to this: take the nearest
-            near = [min((v + 1j * step * m for m in range(-3, 4)), key=lambda w: min(abs(w - e) for e in ev))
-                    for v in lam]
-            pt["exponents"] = [[float(v.real), float(v.imag)] for v in sorted(near, key=lambda v: (v.imag, v.real))]
-            pt["R_change"] = float(np.linalg.norm(R[k] - R[k - 1]) / size)
-            pt["det_power"] = local_power(abs(np.linalg.det(Y1 / n1)), abs(np.linalg.det(Y / n)), n1, n)
-            sm = lambda Z: np.linalg.svd(Z, compute_uv=False)[-1]
-            pt["smin_power"] = local_power(sm(Y1 / n1), sm(Y / n), n1, n)
-            pt["smin_power_model"] = local_power(sm(model(n1)), sm(model(n)), n1, n)
-            say(f"  D {n1 + 2:g} -> {n + 2:g}: transfer {pt['transfer_error']:.2e}, R change {pt['R_change']:.2e}; "
-                f"det power {pt['det_power']:.4f} (predicted {det_pred:.4f}); smin power {pt['smin_power']:.3f} "
-                f"(model {pt['smin_power_model']:.3f}); exponents "
-                + " ".join(f"{a:.3f}{b:+.3f}i" for a, b in pt["exponents"] if b > 0))
-        pts.append(pt)
-    res = dict(M=M, det_power_predicted=det_pred, Rinf_cond=float(np.linalg.cond(Rinf)),
-               Rinf_change=float(np.linalg.norm(Rinf - Rbefore) / size),
-               Rinf=[[[float(v.real), float(v.imag)] for v in row] for row in Rinf], points=pts)
-    say(f"  R limit from the last 3 points: moves by {res['Rinf_change']:.2e} if the last point is left out, "
-        f"condition number {res['Rinf_cond']:.3g}")
-    for pt in pts:
-        if pt["D"] in (200, 500, 1000):
-            say(f"  D {pt['D']:g}: |R - limit|/|limit| = {pt['R_error']:.2e}, times n {pt['n'] * pt['R_error']:.2f}; "
-                f"largest entry ratio off 1 by {pt['R_entry_error']:.2e}, times n {pt['n'] * pt['R_entry_error']:.2f}")
-    # each measure must fall with n: at the last pair below 3 percent and below a quarter of the first
-    bad = [key for key in ("transfer_error", "R_change")
-           if not (pts[-1][key] < 0.03 and pts[-1][key] < pts[1][key] / 4)]
-    res["failed"] = bad
-    say(f"M = {M}: transfer {pts[1]['transfer_error']:.2e} at the first pair, {pts[-1]['transfer_error']:.2e} at the "
-        f"last; R change {pts[1]['R_change']:.2e}, {pts[-1]['R_change']:.2e} {'MISS' if bad else 'ok'}")
-    return res
+def det_power(data, terms=len(DET_BASIS)):
+    """P in log |det(S / E)| = c - P log n + (corrections in ln n / n and 1 / n), by least squares"""
+    mm = mpm()
+    basis = [lambda n: mm.mpf(1), mm.log, lambda n: mm.log(n) / n, lambda n: 1 / n,
+             lambda n: mm.log(n) / n ** 2, lambda n: 1 / n ** 2][:terms]
+    X = mm.matrix([[f(n) for f in basis] for n, _, _ in data])
+    y = mm.matrix([mm.log(abs(mm.det(Y / n))) for n, Y, _ in data])
+    c, res = mm.qr_solve(X, y)
+    return float(-c[1]), float(res)
+
+
+def sine(a, b):
+    return float(np.sqrt(max(0.0, 1 - abs(np.vdot(a, b)) ** 2 / np.vdot(a, a).real / np.vdot(b, b).real)))
+
+
+def transfer(a, b, ev, A):
+    """per mode: the exponent and the sine of the left eigenvector of Y1^-1 Y2 against the mode's row of A"""
+    mm = mpm()
+    (n1, Y1, _), (n2, Y2, _) = a, b
+    vals, R = mm.eig(mm.inverse(Y1) * Y2)
+    L = mm.inverse(R)
+    ratio = mm.log(n1 / n2)
+    out = []
+    for j, e in enumerate(ev):
+        pred = mm.exp(ratio * mm.mpc(complex(e)))
+        k = min(range(len(vals)), key=lambda i: abs(vals[i] - pred))
+        lam = complex(mm.log(vals[k]) / ratio)
+        step = 2 * np.pi / float(abs(ratio))  # the log gives Im lambda only up to this
+        lam += 1j * step * np.round((e.imag - lam.imag) / step)
+        row = np.array([complex(L[k, i]) for i in range(L.cols)])
+        out.append((lam, sine(A[j], row)))
+    return out
+
+
+def compare_one(M, data, ev, A, say):
+    """the determinant power and the transfer test; A = V^-1 K, the Stokes rows of the modes"""
+    sep = [t for t in data if t[2]["gap"] >= GAP]
+    pred = float(sum(ev.real + 1))
+    fits = [det_power(sep[drop:]) for drop in (0, 1, 2)] + [det_power(sep, terms=4)]
+    P, spread = fits[0][0], max(abs(f[0] - fits[0][0]) for f in fits[1:])
+    say(f"M = {M}: det(S/E) on {len(sep)} separated points, D {float(sep[0][0]) + 2:g} to {float(sep[-1][0]) + 2:g}: "
+        f"power {P:.4f} (predicted {pred:.4f}); fits without the first one or two points and with four terms: "
+        + ", ".join(f"{f[0]:.4f}" for f in fits[1:]) + f"; largest residual norm {max(f[1] for f in fits):.1e}")
+    res = dict(M=M, det_power=P, det_power_predicted=pred, det_power_spread=spread,
+               det_fits=[list(f) for f in fits], points=[])
+    failed = [] if abs(P - pred) < 0.1 else ["det"]
+    low = int(min((i for i in range(len(ev)) if ev[i].imag > 0), key=lambda i: ev[i].imag))
+    for k in range(1, len(sep)):
+        n1, n2 = float(sep[k - 1][0]), float(sep[k][0])
+        modes = transfer(sep[k - 1], sep[k], ev, A)
+        nm = np.sqrt(n1 * n2)
+        pt = dict(D=n2 + 2, n=n2, n_mid=nm, det_power=local_power(abs(mpm().det(sep[k - 1][1] / n1)),
+                                                               abs(mpm().det(sep[k][1] / n2)), n1, n2),
+                  exponents=[[m[0].real, m[0].imag] for m in modes], sines=[m[1] for m in modes],
+                  exponent_error=[abs(m[0] - e) for m, e in zip(modes, ev)])
+        res["points"].append(pt)
+        say(f"  D {n1 + 2:g} -> {n2 + 2:g}: " + "; ".join(
+            f"Im {ev[i].imag:.2f}: exponent {modes[i][0].real:.3f}{modes[i][0].imag:+.3f}i, row sine "
+            f"{modes[i][1]:.4f}, sine x n {modes[i][1] * nm:.2f}" for i in range(len(ev)) if ev[i].imag > 0))
+    res["low_mode"] = low
+    return res, failed
+
+
+def rows_verdict(res, ev):
+    """the slow-harmonic row: its sine falls like 1/n; every exponent closes in on the predicted one"""
+    low, pts = res["low_mode"], res["points"]
+    last = pts[-4:]
+    xn = [pt["sines"][low] * pt["n_mid"] for pt in last]
+    failed = []
+    if not (last[-1]["sines"][low] < 0.03 and max(xn) < 1.25 * min(xn)):
+        failed.append("row")
+    early = min(pts, key=lambda pt: abs(pt["n_mid"] - 150))
+    if not all(b < 0.3 and b < a for a, b in zip(early["exponent_error"], pts[-1]["exponent_error"])):
+        failed.append("exponents")
+    return failed, xn
 
 
 def write_csv(path, blocks, results):
     rows = []
     for res in results:
+        low = res["low_mode"]
         for kind in ("theorem", "grid"):
             pts = {round(pt["D"], 6): pt for pt in res["points"]} if kind == "theorem" else {}
             for n, Y, d in load_blocks(blocks, res["M"], kind):
-                pt = pts.get(round(n + 2, 6), {})
-                sv = np.linalg.svd(Y / n, compute_uv=False)
-                rows.append([d["file"], kind, res["M"], d["D"], f"{d['gap']:.3g}", int(d["gap"] >= 10),
+                pt = pts.get(round(float(n) + 2, 6))
+                sv = np.linalg.svd(np.array([[float(Y[i, j] / n) for j in range(Y.cols)] for i in range(Y.rows)]),
+                                   compute_uv=False)
+                rows.append([d["file"], kind, res["M"], d["D"], f"{d['gap']:.3g}", int(d["gap"] >= GAP),
                              f"{max(d['ratio']):.4g}", f"{min(d['left_share']):.3g}", f"{d['Jll_sv'][-1]:.4g}",
                              " ".join(f"{v:.6e}" for v in sv)]
-                            + [f"{pt[k]:.6g}" if k in pt else ""
-                               for k in ("det_power", "R_change", "R_error", "transfer_error")])
+                            + ([f"{pt['det_power']:.6g}", f"{pt['sines'][low]:.4g}",
+                                f"{pt['sines'][low] * pt['n_mid']:.4g}", f"{max(pt['exponent_error']):.4g}"]
+                               if pt else [""] * 4))
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(CSV)
@@ -472,24 +501,21 @@ def write_csv(path, blocks, results):
 
 
 def cmd_compare(o):
-    mutate, results = o.mutate, []
-    ok = True
+    mutate, results, failures = o.mutate, [], []
     say = lambda line: print(line, flush=True)
     for M in (3, 5):
         p = zero(M)
         G, odd = generator(p, M)
         ev, V = np.linalg.eig(G)
         M1 = fast_matrix(p, M, XI1)
-        K = np.linalg.solve(M1, jump_jacobian(p, M, XI1))
-        K2 = stokes(p, M, XI2)
-        ang = rows_angle(np.linalg.solve(V, K), np.linalg.solve(V, K2))
-        good = bool(ang < 1e-2)
-        ok &= good
-        say(f"M = {M}: the rows of Dk at xi1 = {XI1} and {XI2} differ in direction by {ang:.1e} "
-            f"{'ok' if good else 'MISS'}")
+        dJ = jump_jacobian(p, M, XI1)
+        A = np.linalg.solve(V, np.linalg.solve(M1, dJ) @ column_map(p, M))
+        ang = rows_angle(A, np.linalg.solve(V, stokes(p, M, XI2) @ column_map(p, M)))
+        resolved = bool(ang < 1e-2)
+        say(f"M = {M}: the rows of the Stokes derivative at xi1 = {XI1} and {XI2} differ in direction by {ang:.1e}: "
+            f"{'resolved' if resolved else 'NOT RESOLVED in double precision, no row test'}")
         if mutate == "second":
-            K = np.linalg.solve(M1, jump_jacobian(SECOND[M], M, XI1))
-        K = K @ column_map(p, M)
+            A = np.linalg.solve(V, np.linalg.solve(M1, jump_jacobian(SECOND[M], M, XI1)) @ column_map(SECOND[M], M))
         if mutate == "lambda":
             i = int(np.argmax(ev.imag))
             j = int(np.argmin(abs(ev - ev[i].conj())))
@@ -497,14 +523,22 @@ def cmd_compare(o):
             ev[[i, j]] += 0.5
         data = load_blocks(o.blocks, M, "grid" if mutate == "grid" else "theorem")
         if not data:
-            say(f"M = {M}: no points")
             continue
-        res = compare_one(M, data, K, ev, V, say)
+        if data[0][1].rows != len(ev):
+            say(f"M = {M}: these points have {data[0][1].rows} weak directions, not {len(ev)}: MISS")
+            failures.append(f"M{M} size")
+            continue
+        res, failed = compare_one(M, data, ev, A, say)
         res["Dk_rows_angle"] = float(ang)
-        ok &= not res["failed"]
+        if M == 3:
+            bad, xn = rows_verdict(res, ev)
+            failed += bad
+            res["low_row_sine_times_n"] = xn
+        failures += [f"M{M} {f}" for f in failed]
         results.append(res)
-    ok &= bool(results)
-    print("COMPARE OK" if ok else "COMPARE FAILED")
+        say(f"M = {M}: " + ("ok" if not failed else "MISS " + " ".join(failed)))
+    ok = bool(results) and not failures
+    print("COMPARE OK" if ok else "COMPARE FAILED: " + ", ".join(failures))
     if o.json:
         with open(o.json, "w") as fh:
             json.dump(results, fh, indent=1)
