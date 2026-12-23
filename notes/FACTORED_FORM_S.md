@@ -1482,3 +1482,118 @@ from the starts tried. Not done: D above 500, M = 7, the reason for the power.
 **Checks and commands.** `solve` and `ladder` on M = 3 give the stored D 120 Δ to 10⁻⁴⁰ (exit 0). `solve` with one coupling
 sign flipped (`--mutate=coupling`) exits 1, at M = 3 and M = 5. The points are in `join2_m5.csv`; its commands are in
 the docstring of `join2_m5.py`, and the runs' records are outside the repository.
+
+## 16. A join with Theorem A(M)'s truncation (#1128)
+
+With Theorem A(M)'s truncation the join tends to Theorem A(M)'s zero at M = 3 and at M = 5 (numerical evidence). Every
+fit from D ≥ 120 has its limit within 3·10⁻⁵ of 2π/ω*(M) and its slope within 0.22%. The §12 join's other limit at
+M = 3 comes mostly from aliasing, and in a smaller part from its two missing harmonics.
+
+**The two truncations.** The join of §12 to §15 takes M samples on the half period and multiplies there. Theorem A(M)
+([proof/A_lemmas_M.md](../proof/A_lemmas_M.md) §1) keeps the odd harmonics |μ| ≤ M and the even |ν| ≤ M + 1, and
+projects every product. The two differ twice:
+
+- **Harmonics.** M samples hold no sin Mθ and no even harmonic M + 1: 3M + 1 unknowns against 3M + 5.
+- **Products.** On M samples the harmonics above the set alias into it.
+
+The §12 join is exactly the grid's harmonics with every product formed on the M points. Its stored D 50 point at M = 3
+solves `join2_proj.py` set up that way to max |F| 7.6·10⁻⁸¹, and with exact products it leaves 6.5·10⁻³ (`grid`).
+
+**The products.** `join2_proj.py` writes form S with [·], the projection onto the result's harmonics. With y = p − m,
+s = p + m, and in the inner variables x = √n ξ, s = σ/√n, b = 1 + η/n of [FIRST_ORDER.md](FIRST_ORDER.md) §1:
+
+| Form S, both series | Projected as | Limit |
+|---|---|---|
+| p² + m² in q | [p p] + [m m] | [y y]/2 + [σ σ]/(2n): E and part of Ψ |
+| c (p² − m²)/x in q | [y [c s]]/x | [y [c σ]]/(ξ n) |
+| q B in B's equation | [q B] | η = E + (E + Ψ)/n |
+| W = 1/B − 1 | [B (1 + W)] = 1 | b = 1 + η/n |
+| c W | G = (n−1) [c W] | [c E] + [c Ψ]/n |
+| G y | [G y] | [(c E + c Ψ/n) y] |
+| G s | (n−1) [c [W s]] | [c [E σ]]/n |
+| c p, c m, c s, c p_x, c m_x | [c ·] | [c y], [c σ], [c ξ y′] |
+
+The grouping of the two cubic terms matters. The y equation is ξ² y′ + ωξ ∂θ y = [c σ] + O(1/n), so [y [c σ]]/ξ is
+[y ξ y′] + ω [y ∂θ y]. The second part is ω ∂θ E and cancels in B's equation, and the first is the rest of Ψ.
+
+`limit` puts a random point of the inner model into the projected form S and compares term by term at n = 10⁶, 10⁸
+and 10¹⁰, in 90 digits, at M = 3 and 5. The y, σ and c equations and G differ by O(n⁻²), and q is an identity. Leaving
+one product unprojected (`--mutate=q`, `W`, `As` or `G`) fails.
+
+**The points.** Δ at M = 3 in the three joins:
+
+| D | §12 grid join | Grid harmonics, exact products | Theorem A(3)'s truncation |
+|---|---|---|---|
+| 50 | 1.777352 | 1.890402 | 1.808403 |
+| 80 | 1.690648 | 1.774998 | 1.738845 |
+| 120 | 1.646201 | 1.717759 | 1.699455 |
+| 200 | 1.612427 | 1.674936 | 1.667484 |
+| 300 | 1.596139 | 1.654429 | 1.651327 |
+| 500 | 1.583410 | 1.638436 | 1.638314 |
+
+The projected join is solved at D 30 to 1000 at M = 3 and D 50 to 500 at M = 5.
+
+**The limit.** Δ and A = |harmonic 1 of p1| √n are fitted as polynomials in 1/n over the points from a given D. L and s
+are the first two coefficients of Δ. L₀ = 2π/ω*, s₀ and A* are Theorem A(M)'s zero: 1.618637988, 9.886251 and 2.726476
+at M = 3, and 1.645163153, 10.402390 and 2.718579 at M = 5. The bar is |L − L₀| < 10⁻⁴ and |s/s₀ − 1| < 1% on every
+fit from D ≥ 200.
+
+| M | D from | Highest power | Points | L − L₀ | s/s₀ − 1 | A − A* |
+|---|---|---|---|---|---|---|
+| 3 | 50 | 2 | 12 | 1.3·10⁻⁴ | −0.85% | 1.4·10⁻⁴ |
+| 3 | 50 | 4 | 12 | 5.7·10⁻⁷ | −0.0067% | 5.9·10⁻⁷ |
+| 3 | 200 | 2 | 6 | 6.4·10⁻⁶ | −0.090% | 6.6·10⁻⁶ |
+| 3 | 200 | 4 | 6 | 3.0·10⁻⁹ | −0.000078% | −1.1·10⁻⁸ |
+| 5 | 50 | 2 | 10 | 1.9·10⁻⁴ | −0.87% | 2.6·10⁻⁴ |
+| 5 | 50 | 4 | 10 | 1.1·10⁻⁶ | −0.0091% | 1.3·10⁻⁶ |
+| 5 | 200 | 2 | 5 | 1.3·10⁻⁵ | −0.12% | 1.7·10⁻⁵ |
+| 5 | 200 | 3 | 5 | 4.1·10⁻⁷ | −0.0052% | 4.9·10⁻⁷ |
+
+Both pass. The two-term fit from D ≥ 50 misses the bar on L: that window needs more terms. The differences above are
+spreads over fit choices, not error bounds.
+
+With the grid's harmonics and exact products at M = 3 (D 50 to 500), the fits give L − L₀ from −0.0031 to −0.0036, a
+slope 14% to 16% above s₀ and A 0.054 above A*. The §12 join has L = 1.56485, that is L − L₀ = −0.054. So removing the
+aliasing moves L from 1.565 to 1.615, and adding the two harmonics moves it to 1.6186.
+
+**σ_min.** The power p of σ_min/E = a n⁻ᵖ, fitted over each window of D, for the scaled Jacobian of each join:
+
+| D | M = 3, this join | M = 3, grid join | M = 5, this join | M = 5, grid join |
+|---|---|---|---|---|
+| 50 to 120 | 4.061 | 2.967 | 5.932 | 3.891 |
+| 120 to 500 | 3.591 | 3.142 | 4.311 | 3.496 |
+| 200 to 1000 | 3.446 | 3.259 (to 700) | 4.059 (to 500) | 3.453 (to 500) |
+
+No power has settled. This join's falls as D grows: between neighboring points it goes from 4.47 (D 30 to 50) to 3.32
+(D 700 to 1000) at M = 3, and from 6.57 (D 50 to 63) to 3.81 (D 400 to 500) at M = 5. The §12 join's rises at M = 3 and
+falls at M = 5. The two joins give 5.9 and 3.9 on the same window at M = 5, so the §12 join's 3.89 to 3.45 is not a
+property of the solution alone (numerical evidence). These data do not fix a limiting power.
+
+**How.** Products are formed on (3M+3)//2 + 1 points, which is exact, then projected. Plain Newton from the §12 point
+stalls (max |F| 5.7·10⁻⁸ at D 120, 7.0·10⁻⁶ at D 30). The scaled Jacobian has two pairs of singular values far below
+the rest (about 3·10⁻⁶ and 10⁻⁹ against 4·10⁻² at D 120), and the zero sits along a curved valley. `solve` therefore
+takes three plain steps and then runs Newton on the weak directions alone: the other rows are solved by chord steps at
+each trial, and the step is taken on the Schur complement, damped by Deuflhard's natural monotonicity test. A cap of
+0.3 on the step was added after the M = 3 points to D 300. Plain Newton at 420 bits finishes. Upward in D, `ladder`
+starts from a polynomial in 1/(D − 2) through converged points. x_l = 0.7, K = 300, ks as in §12, lowered to 1.4 D to
+1.5 D at the largest D.
+
+**What did not work.** The residual walk of §15 from the stalled D 120 point moved about 0.01 in μ a minute and was
+stopped at μ = 0.24. From the §12 points at D 500 and up, M = 3 drifted to Δ near 1.456 or did not move. At M = 5 the
+reduced solve from the M = 3 point stopped at max |F| 8·10⁻¹¹ at D 63.246 with Δ 1.8014, and the converged value is
+1.8031: along the valley a small residual is not a solution. A predictor through converged points cured both.
+
+**Perturbed points.** Each converged point is moved by 10⁻⁶ in the scaled variables and solved again. All 13 points at
+M = 3 come back. At M = 5 those at D 50, 80, 92 and 200 come back. At D 63.246, 120 and 250 the second solve stops
+short, with max |F| still above 10⁻¹², and from 10⁻¹⁰ all three return. D 320 and up at M = 5 and the grid set's D 500
+were not perturbed.
+
+**Checks and commands.** They are in the docstring of `join2_proj.py`. `series` puts the recurrences' series back into
+the projected equations (≤ 10⁻⁶⁸, M = 3 and 5) and fails with a product unprojected, `--mutate=alias`, `centre` or
+`horizon`. `jac` compares the exact Jacobian with central differences (10⁻⁷⁶) and `--mutate=jac` fails. `full` puts a
+stored 33-sample state into the projected join at M = 9, 13 and 17 and finds the unprojected F to under 0.06 of the
+dropped harmonics, and `--mutate=alias` fails. `grid` fails with `--mutate=exact`. The points are in `join2_proj.csv`,
+and the runs' records are in the raw-data repository, `I1128-proj-mm5/`.
+`python3 join2_proj.py fit --csv=join2_proj.csv --grid=join2_band.csv,join2_m5.csv` gives the fits and powers above and
+fails with `--mutate=target`. With `--set=grid` it fits the grid's harmonics and fails, their limit not being
+Theorem A(3)'s.
