@@ -4,7 +4,7 @@
 The third and the second are read from their tables (the last row of each D, the one with the most harmonics released;
 --low adds the second below D 250), the known solution from its stored states,
 RAWCLONE/I1098-mac-a/ladder_records/D<D> (the highest release there). A is |harmonic 1 of p1| sqrt(D - 2), as in the
-tables. D are those of data/third_solution.csv.
+tables. D are those of data/third_solution.csv; the known columns are blank where no state is stored.
 
     python3 third_solution_compare.py RAWCLONE --csv=data/third_solution_compare.csv
     python3 third_solution_compare.py RAWCLONE --check=data/third_solution_compare.csv [--mutate=scale]
@@ -46,9 +46,15 @@ def delta_A(path):
 
 
 def known(clone, D, scale):
-    files = glob.glob(os.path.join(clone, "I1098-mac-a", "ladder_records", f"D{D:g}", f"release_ls_h*_D{int(D)}.0000.npz"))
+    records = os.path.join(clone, "I1098-mac-a", "ladder_records")
+    if not os.path.isdir(records):
+        raise SystemExit(f"no {records}")
+    folder = os.path.join(records, f"D{D:g}")
+    if not os.path.isdir(folder):
+        return "", ""
+    files = glob.glob(os.path.join(folder, f"release_ls_h*_D{int(D)}.0000.npz"))
     if not files:
-        raise SystemExit(f"no known state at D {D:g} under {clone}")
+        raise SystemExit(f"no released state in {folder}")
     f = max(files, key=lambda p: int(re.search(r"_h(\d+)_", os.path.basename(p)).group(1)))
     delta, a, d = delta_A(f)
     return delta, a * (math.sqrt(D / (d - 2.0)) if scale else 1.0)
@@ -63,7 +69,7 @@ def rows(clone, low, scale):
         d3, d2 = third[D], second.get(D, {})
         dk, ak = known(clone, D, scale)
         out.append([f"{D:g}", d3["Delta"], d2.get("Delta", ""), dk,
-                    f"{float(d3['A']):.10f}", f"{float(d2['A']):.10f}" if d2 else "", f"{ak:.10f}"])
+                    f"{float(d3['A']):.10f}", f"{float(d2['A']):.10f}" if d2 else "", f"{ak:.10f}" if ak != "" else ""])
     return out
 
 

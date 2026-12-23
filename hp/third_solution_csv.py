@@ -5,7 +5,8 @@ The columns, the stages and the two options are second_solution_csv.py's. second
 by the same route as the third, third the solution at the zero Z1 of the M = 7 selection rule (third_solution_slopes.py).
 At D 1291 harmonic 13 of third is not released: its first step would move Delta by about 1e-9.
 Its harmonics 9 and 11 were released under --ddelta 1, so their last steps (dDelta -5.3e-13 and -5.2e-11) are not taken.
-At D 896, 747 and 519 harmonic 13 is not released (its first step, 3.97e-8, 6.03e-8 and 1.46e-7, is above the walk's limit of 1e-8). At D 896
+At D 896, 747, 519 and 425.1 harmonic 13 is not released (its first step, 3.97e-8, 6.03e-8, 1.46e-7 and 2.42e-7, is above
+the walk's limit of 1e-8). D 425.1 is the point between 519 and 360 that the walk added when D 360 did not release. At D 896
 harmonic 11 was released in its own run at --tol 1e-44 (walk_own.sh).
 
     python3 third_solution_csv.py RAW/I1326-mm5/third --csv=data/third_solution.csv
@@ -22,6 +23,7 @@ s.SOURCES = [
     ("third", "896", [("walk_z1/D896", ALL[:-2]), ("walk_z1/D896_h11tol", (11,))]),
     ("third", "747", [("walk_z1/D747", ALL[:-1])]),
     ("third", "519", [("walk_z1/D519", ALL[:-1])]),
+    ("third", "425.1", [("walk_z1/D425.1", ALL[:-1])]),
 ]
 s.__doc__ = __doc__
 
