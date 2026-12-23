@@ -364,12 +364,14 @@ def locate(argv):
 
 def verdict(argv):
     """#1027's rule on an M = 7 zero solved at two radii (--zero, --zero2: m7_zero_mp.py's records), against the M = 3
-    and M = 5 zeros --m3=A,w and --m5=A,w. Exit 0 confirmed, 1 not confirmed, 3 undecided. A record whose zero has an
-    inner Newton step above 1e-20 exits 4: its harmonics are not tuned, so its full step can be falsely small."""
+    and M = 5 zeros --m3=A,w and --m5=A,w. The radii are compared at point plus full step. Exit 0 confirmed, 1 not
+    confirmed, 3 undecided. A record whose zero has an inner Newton step above 1e-20 exits 4: its harmonics are not
+    tuned, so its full step can be falsely small."""
     import json
+    from decimal import Decimal
     o = W.opts_of(argv)
     mut = o.get("mutate")
-    z, ps, step = [], [], []
+    z, ps, step, ends = [], [], [], []
     for f in (o["zero"], o["zero2"]):
         with open(f) as fh:
             d = json.load(fh)
@@ -382,10 +384,11 @@ def verdict(argv):
         ps.append([float(x) for x in d["zero"]])
         step.append(max(d["zero_full_step_outer"], d["zero_full_step_inner"]))
         z.append((ps[-1][0], ps[-1][1], d["path"][2]))
+        ends.append([Decimal(x) for x in h["p_out"][:2]])       # the zero of the linearization: point plus full step
     if mut == "step":
         step[0] += 2e-8
     if mut == "radius":
-        z[1] = (z[1][0], z[1][1] + 2e-6, z[1][2])
+        ends[1] = [ends[1][0], ends[1][1] + Decimal("2e-6")]
     if mut == "same":
         z[1] = (z[1][0], z[1][1], z[0][2])
     m3, m5 = ([float(x) for x in o[k].split(",")] for k in ("m3", "m5"))
@@ -396,10 +399,10 @@ def verdict(argv):
     r53 = abs(complex(*ps[0][4:6])) / abs(complex(*ps[0][2:4]))
     s35 = math.hypot(m5[0] - m3[0], m5[1] - m3[1])
     s57 = math.hypot(A - m5[0], w - m5[1])
-    apart = max(abs(z[0][0] - z[1][0]), abs(z[0][1] - z[1][1]))
+    apart = float(max(abs(a - b) for a, b in zip(*ends)))
     for (a, b, rho), st in zip(z, step):
         print(f"M = 7, radius {rho}: A {a:.10f}, w/w_inf {b:.10f}, full step {st:.1e} (bar 1e-8)")
-    print(f"the radii differ by {apart:.1e} in (A, w/w_inf) (bar 1e-6)")
+    print(f"the radii's zeros (point plus full step) differ by {apart:.1e} in (A, w/w_inf) (bar 1e-6)")
     print(f"|F5/F3| {r53:.4f}, |F7/F5| {ratio:.4f} (confirmed up to 0.2, undecided below 0.3)")
     print(f"shift M 3 to 5 {s35:.4f}, M 5 to 7 {s57:.4f} (dA {A - m5[0]:+.6f}, dw {w - m5[1]:+.6f}; must be smaller)")
     delta = [1.6438937454 / x for x in (m5[1], z[0][1])]
