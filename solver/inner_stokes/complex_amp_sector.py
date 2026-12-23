@@ -19,6 +19,9 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
         above, run backwards too) or, with --seedray, from the end of the ray of the NEXT sector's file.
         --r1const=R: the matching radius is R at every x (with r1_of(x) the root also moves with r1, which the stored du/dx does not carry: on
         sector 13 the Hermite predictor is then off by 1e-3 at a step of 0.009 and the step stays under 0.01);
+        --cap=C: the cap of the Newton step along the weak direction (default 0.3). The step there is noise (F's component along it is 1e-5 to
+        1e-4 at a root to 1e-8) and the iterations wander along it: on sector 12 at arg -1.46 C = 1e-5 gives the same root to 7e-11 in 5 iterations (90 s)
+        against 14 (416 s) at 0.3;
         --endarg=A: the arc ends at the angle A of x (rad) instead of at the sector's angle: a backward run meets a forward one at the same point;
         --maxpoints=N limits a pilot to N new accepted points and logs Newton steps. An incomplete sector still exits 1.
     python3 complex_amp_sector.py join R K DIR [--sectors=8,..,15] [--out=DATA_PREFIX]
@@ -74,6 +77,7 @@ GOAL = 2e-5                  # the predictor error the step size aims at (relati
 R1SCALE = 1.0                 # the matching radius is R1SCALE r1_of(x) (`go --r1scale=`; 1 = as before)
 
 
+CAP = 0.3                     # `go --cap=C`: the largest relative Newton step along the weak direction (J.newton's cap)
 R1CONST = None                # `go --r1const=R`: one matching radius all along the sector (u then depends on x alone, so its stored du/dx is the whole slope)
 
 
@@ -308,7 +312,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
     prevS = [(complex(*q["x"]), complex(*q["S"]), q["spread"] < R.RESOLVED * abs(complex(*q["S"]))) for q in recs[-2:]]
     t0 = time.time()
     r1 = R1S(x1)
-    res = J.tune_point(x1, hist[-1][1], r1, cls=SG.ProbC)
+    res = J.tune_point(x1, hist[-1][1], r1, cls=SG.ProbC, cap=CAP)
     log(f"start x {x1:.4f} arg {np.angle(x1):+.4f}: ok {res['ok']} ndz {res['ndz']:.1e} contour {cn.params}")
     if not res["ok"]:
         raise SystemExit(f"STOP: the starting record is not a root of its contour: {res['why']}")
@@ -388,7 +392,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
                 t1 = time.time()
         why, res = "", None
         try:
-            res = J.tune_point(x, guess, r1, cls=SG.ProbC, log=log if maxpoints is not None else None)
+            res = J.tune_point(x, guess, r1, cls=SG.ProbC, cap=CAP, log=log if maxpoints is not None else None)
             why = "" if res["ok"] else res["why"]
         except Exception as e_:                       # noqa: BLE001
             why = repr(e_)[:120]
@@ -471,6 +475,7 @@ if __name__ == "__main__":
     pos = [a for a in argv if not a.startswith("--")]
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     R1SCALE = float(opt.get("r1scale", 1.0))
+    CAP = float(opt.get("cap", CAP))
     R1CONST = float(opt["r1const"]) if "r1const" in opt else None
     GOAL = float(opt.get("goal", GOAL))
     if pos[0] == "go":
