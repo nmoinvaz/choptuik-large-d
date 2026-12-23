@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 501 result · 77 negative · 99 correction · 7 retraction · 42 superseded
+58 discovery · 502 result · 77 negative · 99 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f868"></a>F868 | 2026-12-23 | The second echoing solution is solved at ten D from 1291 down to 240, harmonics 1 to 13 free. Read at D = infinity from these solves alone, its A = 3.6685113 and omega/omega_inf = 1.0988427 fall on the selection rule's second zero (3.66853 +- 1e-4, 1.09873 to 1.09894). The known solution's limit from seven of the same D comes back to 7e-13. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f867"></a>F867 | 2026-12-23 | #363: poles of the lateral sums are found by winding numbers on cells, which cannot miss one between scan lines (11 of 11 confirmed), and the contour is chosen by code. On \|x\| = 12 sectors 8, 9 and 15 are whole and 10 and 14 partial; largest resolved \|S1\| 4.8e5 at arg -0.538. No wall is shown, and there is no bound on sigma_k yet. | numerical evidence | P2 certificate | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f866"></a>F866 | 2026-12-23 | D 50, M = 3: a binomial weight (s = 9, nu = 0.51) on the horizon series lowers the bound on \|\|A\|\| from 1.3e15 to 1.1e10, and the optimistic radius estimate rises from 3e-18 to 5e-12 (searched weight 5e-11). A 1e-12 radius is no longer ruled out. No bound was made, and one certificate would cover D +-1e-5, so the range to D* needs about 1e4 of them. | numerical evidence | P2 certificate | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f865"></a>F865 | 2026-12-23 | Lemma LC(3): with three harmonics the outer solution continues to the light cone for every n >= e^15 in arc mode, with gauge offset d0 = 2.43e7, under the 6.1e7 that B8 and (H8)(ii) allow. For n above e^20 the contraction is argued, not rerun. An independent review is running. Open for B(3): Lemma J(3), sigma, B5(2), B5(3)'s box. | certified | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
