@@ -19,7 +19,7 @@ Unprojected it is form S. At large n it is the inner model of notes/FIRST_ORDER.
     python3 join2_proj.py jac [--M=3] [--D=50] [--mutate=jac]
     python3 join2_proj.py full --state=STATE.npz [--Ms=9,13,17] [--D=] [--mutate=alias]
     python3 join2_proj.py grid --from=GRIDPOINT.json [--mutate=exact]           # exit 0; the mutation exits 1
-    python3 join2_proj.py solve --from=POINT.json --M=3 --D=120 --out=PREFIX [--set=grid] [--walk=1|--plain=1] [--weak=K]
+    python3 join2_proj.py solve --from=POINT.json --M=3 --D=120 --out=PREFIX [--set=grid] [--walk=1|--plain=1] [--weak=K] [--cap=0.3]
     python3 join2_proj.py ladder --from=A.json [--from2=B.json] --Ds=D1,D2,... --out=PREFIX
     python3 join2_proj.py csv --csv=join2_proj.csv FILE.json ...
     python3 join2_proj.py fit --csv=join2_proj.csv [--set=grid] [--grid=join2_band.csv,join2_m5.csv] [--mutate=target]
@@ -757,9 +757,10 @@ def newton(Jn, z, tol, it_max=30):
     return z, jm.maxabs(F), rec
 
 
-def reduced(Jn, z, weak, it_max, first=3):
+def reduced(Jn, z, weak, it_max, first=3, cap=0.3):
     """damped Newton on the weak directions of the scaled J, with the strong equations solved at every trial point
-    (a Lyapunov-Schmidt reduction). weak = 0 takes the singular values below 1e-3 of the largest. A step is accepted
+    (a Lyapunov-Schmidt reduction). weak = 0 takes the singular values below 1e-3 of the largest. No step on the weak
+    directions is longer than cap. A step is accepted
     when the next simplified correction is shorter (Deuflhard's natural monotonicity test). A few plain Newton steps and a first
     strong correction come before."""
     n = Jn.n
@@ -809,7 +810,7 @@ def reduced(Jn, z, weak, it_max, first=3):
         d = -jm.solve_mat(Sg, g[:, None])[:, 0]
         nd = norm(d)
         tol = min(mpfr("1e-24"), max(jm.maxabs(g) * mpfr("1e-6"), mpfr("1e-55")))
-        lam = min(mpfr(1), 2 * lam)
+        lam = min(mpfr(1), 2 * lam, mpfr(cap) / nd)
         while lam > mpfr("1e-6"):
             dw = d * lam
             yt = y + Vw.dot(dw) - Vs.dot(jm.solve_mat(Ass, Asw.dot(dw)[:, None])[:, 0])
@@ -896,7 +897,7 @@ def solve_one(D, M, y0, Dl0, out, o, route):
     elif not o.get("plain"):
         jm.setprec(220)
         Jr = Join(D, M, xl=xl, ks=Jn.ks, K=min(Jn.K, 180), kind=kind)
-        z = reduced(Jr, z + zeros(len(z)), int(o.get("weak", 0)), int(o.get("reduced", 60)))
+        z = reduced(Jr, z + zeros(len(z)), int(o.get("weak", 0)), int(o.get("reduced", 60)), cap=o.get("cap", "0.3"))
         jm.setprec(bits)
     z, mf, rec = newton(Jn, z, tol, it_max=int(o.get("steps", 30)))
     conv_ok = bool(mf < mpfr("1e-60"))
