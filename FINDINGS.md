@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 496 result · 76 negative · 99 correction · 7 retraction · 42 superseded
+58 discovery · 497 result · 77 negative · 99 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f863"></a>F863 | 2026-12-23 | Lemma Z: the geometric bound on the tuned harmonics' tables closes for every odd order above 99. For all orders from 501 the kernel bound is at most 0.6126 of the margin (0.0163 at 5101, limit 0.0114). It gives a decay of 0.1414 per order, below r_max = 0.1932. Conditional on H1 (open above order 17) and on the model of P6_route3.md 10.10.4. | conditional | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f861"></a>F861 | 2026-12-23 | B8 at three harmonics is certified in arc mode: the outer remainder's bootstrap closes for every n >= e^15 on A(3)'s zero box, and (H8)(ii) holds from e^65.4 at delta_ref 200, e^53.1 at 400, e^46.5 at 1000. An independent review finds the true remainder at most 0.25 of the bound at 53 points per ln n. Conditional on A(3) and on Lemma LC(3), which would give d0 and is not written. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f860"></a>F860 | 2026-12-23 | The driver's Levenberg-Marquardt loop on multisolver reaches the root from Delta + 1e-6 and + 1e-2 at D 4 (bound 7.7e-25) with main's crates on a second machine; the Python loop stalls 3.4e-8 away from the farther start. The three controls exit 1. ElimO, chord_strong and the natural-accept mode stay on the Python loop. | measured | hp | [#1239](https://github.com/nmoinvaz/choptuik-large-d/issues/1239) |
 | <a id="f859"></a>F859 | 2026-12-23 | Theorem B(1), the selection theorem with one harmonic, now holds for every n >= e^84.60 (was e^89.75), with the solution's parameters within e^62.71/n of the zero at D = infinity (was e^67.84/n). The gain comes from replacing the majorant of the outer jump by the exact flow, at u* = 0.00850084. Conditional on Braaksma's theorem. One review; its repairs were rerun, not reviewed again. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
@@ -572,6 +573,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f862"></a>F862 | 2026-12-23 | The low-frequency D = ∞ zero x2 does not converge by #1027's rule. It has a zero at seven harmonics, (A, ω/ω∞) = (3.496848, 0.198700), but \|F7/F5\| there is 0.53, where the rule needs less than 0.3 (0.44 for \|F5/F3\| at five harmonics). M = 9 was not tried, and a second M = 7 zero nearby is not excluded. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1080](https://github.com/nmoinvaz/choptuik-large-d/issues/1080) |
 | <a id="f858"></a>F858 | 2026-12-22 | Bordering the M = 3 join's horizon series at order 27 (or 24 to 30) at D 50 does not make a uniqueness radius reachable: the series' Green function falls 200x (2.4e4x) and Newton then converges at D* = 50.2759, where det L_27 = 0, but the join's response to an order-19 impulse stays 1.3e15, so \|\|A\|\| >= 1.3e15 (bar 1e12). The growth is the series' own, about 1 + n/q per order. | negative result | P2 certificate | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f848"></a>F848 | 2026-12-22 | At D 50 the M = 3 join still has no certified uniqueness radius beyond 1e-200. A weighted-l1 (radii polynomial) argument stalls on the horizon series: a unit error at order 19 moves the 10 join unknowns by 1.3e15, so 1e-15 is out of reach by it. The exact Jacobian would allow 1.5e-4 at best. The join map has a pole in D at 50.2759, where det L27 = 0; the solution is smooth there. | numerical evidence | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f847"></a>F847 | 2026-12-22 | Reusing one Jacobian along the low-D walk saves no time. At the nearest point (D 3.006375, one step of 1/32000 away) chord and Broyden steps stall at \|F\| 1e-6, and Newton-Krylov gains 1e4 per 40 products: 3e-17 after 7,538 s, so about 15,000 s to 1e-26 by estimate, against 9,628 s for a new Jacobian on the same four cores. Farther points were not run. | negative result | numerics method | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
