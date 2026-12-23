@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
-"""A second implementation of the jump bound rho_6a(7) from CAPD's log (#360), in python-flint balls.
+"""A second implementation of the jump bound rho_6a from CAPD's log (#360), in python-flint balls. It shares no code with
+jump.py, flow_io.py, review_189/stored.py or lemma6_jump_M.py (jump.py works in exact rationals). Exit 0 when the claim
+holds, 1 when it does not, 2 on a malformed input.
 
-It shares no code with jump.py or lemma6_jump_M.py (jump.py works in exact rationals). Run `jump_second.py --help`.
-
-    rho    <run.log> <weights.json> [--tag=x0.0625]
-        Reads the JAC lines of one stop. capd_flow's state is (P, V, c, w) and its derivative columns are the 17 real
-        directions Re S_mu (8) and Re C_nu (9) of the start set, with the factor 1/xi_1^2 of V = S/xi^2 - ... already in
-        them (D rows of c1.txt). So G = d(P, V, c)(xi_a) / d(Re S, Re C): the complex entry of row k, column j is
-        JAC[2k][j] + i JAC[2k+1][j], by holomorphy in the unknowns. G_slow = the P rows and c rows (17 x 17), G_fast =
-        the V rows (8 x 17). G_slow^-1 is enclosed by a Neumann series around an approximate inverse R (a point
-        matrix): E = I - R G_slow, delta = max row sum of |E| (upper bound) < 1, then
-        G_slow^-1 in (I + E + ... + E^(m-1) + T) R with every entry of T within delta^m / (1 - delta). Then
-        rho = Lambda/(1 - Lambda) max_mu w_v,mu sum_j |H_mu,j| Z^(k_j - k) / w_j, H = G_fast G_slow^-1, k_j - k = 0
-        for a P row and 1 for a c row, every |.| and every ratio rounded up.
-        --mutate=S5: the S rows of B times 5 (v -> 5 v + 4 (1 + i mu w) p), must make rho >= 1: exit 1.
-    start  <hull.json> <c1.txt>   (see its own help below)
-        The start set contains the image of the hull under the exact change of variables, in exact rationals.
-    weights  <rec.json>
-        The flat estimate's weights and Lambda from its formulas (stage 2 of the review).
-
-Exit 0 when the claim holds, 1 when it does not, 2 on a malformed input.
+    jump_second.py rho <run.log> <weights.json> [--tag=x0.0625] [--ref=V] [--mutate=S5]
+        capd_flow's state is (P, V, c, w) and its derivative columns are the real directions Re S_mu and Re C_nu of the start
+        set, with the factor 1/xi_1^2 of V = S/xi^2 - ... already in them. So G = d(P, V, c)(xi_a)/d(Re S, Re C): the
+        complex entry of row k, column j is JAC[2k][j] + i JAC[2k+1][j], by holomorphy in the unknowns. G_slow = the P and c
+        rows (2M + 3 square), G_fast = the V rows. G_slow^-1 is enclosed by a Neumann series around a point matrix R:
+        E = I - R G_slow, delta = the largest row sum of |E| (upper bound) < 1, G_slow^-1 in (I + E + E^2 + E^3 + T) R with
+        every entry of T of modulus at most delta^4/(1 - delta). Then
+        rho = Lambda/(1 - Lambda) max_mu w_v,mu sum_j |H_mu,j| Z^(k_j - k) / w_j, H = G_fast G_slow^-1, k_j - k = 0 for a P
+        row and 1 for a c row; every |.|, ratio and product is a ball and the result is rounded up.
+        --mutate=S5: the S rows of B times 5 (v -> 5 v + 4 (1 + i mu w) p): rho >= 1, exit 1.
+    jump_second.py start <hull.json> <c1.txt> [--b1=A_M2_6a_*.json] [--mutate=rem0|noshift|noconj]
+        in exact fractions: the radii of c1.txt cover the hull's, the exact Jacobian of the change of variables at the hull's
+        centre lies in C (and C lists nothing else), x contains T(centre) +- the second-order term, and D holds the exact
+        derivative columns. With --b1: the hull contains B1 and its reflection sigma(B1) (y_mu -> conj(y_-mu)) and the range
+        of omega. --mutate: rem0 shrinks x by the second-order term, noshift drops the shift of c_0, noconj reflects without
+        the conjugation: each exits 1.
+    jump_second.py flat <weights.json> <box.json> <stored.json> [--hbox=0] [--out=f.json] [--mutate=sign|dropcep]
+        the formal series from the ODE, the majorant matrix L of the flat estimate and Lambda, with Perron weights of its own.
+        Shared: lemma S's ball radius and weights and the truncation N (read from <stored.json>, the stored lemma S run).
+    jump_second.py invtest [--mutate=drop]
+        planted truth for the inverse enclosure.
 """
 import argparse
 import json
@@ -82,7 +86,7 @@ def decimal_up(x, digits=15):
     return f"{q // s}.{q % s:0{digits}d}"
 
 
-def neumann_inverse(G, m=4):
+def neumann_inverse(G, m=4, drop=False):
     """a ball matrix that contains G^-1 for every matrix in the ball matrix G, and delta; or None if delta >= 1"""
     n = G.nrows()
     mid = acb_mat(n, n, [acb(G[i, j].real.mid(), G[i, j].imag.mid()) for i in range(n) for j in range(n)])
@@ -94,11 +98,11 @@ def neumann_inverse(G, m=4):
     if not delta < 1:
         return None, delta
     S, P = I, I
-    for _ in range(m - 1):
+    for _ in range(0 if drop else m - 1):
         P = P * E
         S = S + P
     tau = delta ** m / (1 - delta)
-    tau = tau.upper()
+    tau = arb(0) if drop else tau.upper()
     T = acb_mat(n, n, [acb(arb(0, tau), arb(0, tau)) for _ in range(n * n)])
     return (S + T) * R, delta
 
@@ -600,6 +604,28 @@ def flat_cmd(a):
     return 0 if good else 1
 
 
+def invtest_cmd(a):
+    """planted truth: G = A + [-1e-9, 1e-9] noise (real and imaginary parts) for an integer matrix A with an exact rational
+    inverse; every entry of A^-1 must lie in the enclosure. --mutate=drop leaves out the series and the tail: must lose it"""
+    from flint import fmpq_mat
+    n = 6
+    seed = 7
+    A = []
+    for i in range(n):
+        row = []
+        for j in range(n):
+            seed = (seed * 1103515245 + 12345) % 2 ** 31
+            row.append((seed >> 8) % 7 - 3 + (4 if i == j else 0))
+        A.append(row)
+    Ai = fmpq_mat(n, n, [fmpq(v) for r in A for v in r]).inv()
+    e = arb(0, fmpq(1, 10 ** 9))
+    G = acb_mat(n, n, [acb(arb(A[i][j]) + e, e) for i in range(n) for j in range(n)])
+    X, delta = neumann_inverse(G, drop=(a.mutate == "drop"))
+    inside = X is not None and all(X[i, j].real.contains(Ai[i, j]) and X[i, j].imag.contains(0) for i in range(n) for j in range(n))
+    print(f"planted {n} x {n} inverse: delta {delta.str(3, radius=False)}; the exact inverse is inside every entry: {inside}")
+    return 0 if inside else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -614,6 +640,8 @@ def main():
     t.add_argument("c1")
     t.add_argument("--b1", default=None, help="A_M2_6a_M7_cert015.json: check that the hull contains B1 and sigma(B1) too")
     t.add_argument("--mutate", default=None, choices=[None, "rem0", "noshift", "noconj"])
+    v = sub.add_parser("invtest")
+    v.add_argument("--mutate", default=None, choices=[None, "drop"])
     f = sub.add_parser("flat")
     f.add_argument("weights", help="a weights record (M, rp, k, hbox, xia, Z are read from it)")
     f.add_argument("box", help="A_M2_6a_*.json: its p is the centre of the parameter box")
@@ -625,6 +653,8 @@ def main():
     a = ap.parse_args()
     if a.cmd == "flat":
         return flat_cmd(a)
+    if a.cmd == "invtest":
+        return invtest_cmd(a)
     if a.cmd == "rho":
         return rho_cmd(a)
     if a.cmd == "start":
