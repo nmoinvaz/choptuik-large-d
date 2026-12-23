@@ -440,7 +440,7 @@ def sub_polar(PR, piece, s1, s2):
     return abs(z), z.arg(), z
 
 
-def cover_test(PR, panels, cells, nsub=12, rows=None):
+def cover_test(PR, panels, cells, nsub=12, S=None):
     """every panel's path, cut into nsub parameter pieces, lies in the polar box of some cell (ball arithmetic); the margin of a point is
     min((r - rlo)/r, (rhi - r)/r, theta - tlo, thi - theta) in the best cell; returns the smallest margin, the worst panel, and per panel
     the cells that contain every piece (for the minimal valid constant)"""
@@ -454,6 +454,12 @@ def cover_test(PR, panels, cells, nsub=12, rows=None):
         sa, sb = arb(pn["sa"]), arb(pn["sb"])
         wid = (sb - sa) * arb("1e-12")
         sa, sb = sa - wid, sb + wid
+        if S is not None:                                   # the widening must not leave the path (the last panel ends on the real axis)
+            Sk = arb(S[pn["piece"]])
+            if sb > Sk:
+                sb = Sk
+            if sa < 0:
+                sa = arb(0)
         need = []              # per sub-piece: list of (cell index, margin)
         for j in range(nsub):
             s1, s2 = sa + (sb - sa) * j / nsub, sa + (sb - sa) * (j + 1) / nsub
@@ -463,8 +469,8 @@ def cover_test(PR, panels, cells, nsub=12, rows=None):
                 mr = min(float(((rb.lower() - ce["rlo"]) / rb.upper()).lower()), float(((ce["rhi"] - rb.upper()) / rb.upper()).lower()))
                 lo_t = float((tb.lower() - ce["tlo"]).lower())
                 hi_t = float((ce["thi"] - tb.upper()).lower())
-                if float(ce["tlo"].mid()) == 0.0 and lo_t < 0 and lo_t > -1e-25:
-                    lo_t = 1.0                     # the spiral ends on the real axis: the cell stops there, as the path does
+                if float(ce["tlo"].mid()) == 0.0:
+                    lo_t = 1.0                     # the spiral ends on the real axis (theta = alpha - s >= 0 for s <= S, enforced above): the cell stops there
                 m = min(mr, lo_t, hi_t)
                 if m > 0:
                     ok.append((i, m))
@@ -511,7 +517,6 @@ def cmd_cover():
     dr = 0.0
     for a, b in zip(mine, cj):
         dr = max(dr, abs(float(a["rlo"].mid()) / b["rlo"] - 1), abs(float(a["rhi"].mid()) / b["rhi"] - 1))
-        dt = max(dt, max(0.0, float(a["tlo"].mid()) - b["tlo"] - 1e-12 * 0 ) * 0)
         if not (b["tlo"] - 1e-12 <= float(a["tlo"].mid()) and float(a["thi"].mid()) <= b["thi"] + 1e-12):
             say(f"  stored angle range of cell {b['i']} does not contain mine: [{b['tlo']:.5f}, {b['thi']:.5f}] vs [{float(a['tlo'].mid()):.5f}, {float(a['thi'].mid()):.5f}]")
             ok = False
@@ -523,7 +528,7 @@ def cmd_cover():
         drop = int(OPTS.get("drop", "60"))
         del cells[drop]
         del cj2[drop]
-    worst, per = cover_test(PR, pj["panels"], cells, nsub=int(OPTS.get("nsub", "12")))
+    worst, per = cover_test(PR, pj["panels"], cells, nsub=int(OPTS.get("nsub", "12")), S=pj["S"])
     say(f"covering: {len(pj['panels'])} panels x {OPTS.get('nsub', '12')} pieces; smallest margin {worst[0]:.5f} at (panel, piece) {worst[1]}")
     ok &= worst[0] > 0
     # per-panel table: the rule's value, the least constant any covering allows, the discs
@@ -549,6 +554,8 @@ def cmd_cover():
                 continue
             need = max(need, min(cj2_["R_phi"] for cj2_ in [cj2[i] if i < len(cj2) else cj2[-1] for i, _ in sub]))
         rows.append(dict(k=k, piece=pn["piece"], rho=[float(abs(z).lower()), float(abs(z).upper())], rule=rule, rule_C=rule_C, needed=need))
+    if MUT == "swap":                                  # a control: one panel reads the smallest cell's R_Phi
+        rows[int(OPTS.get("panel", "250"))]["rule"] = min(c["R_phi"] for c in cj)
     over = [r["rule"] / r["needed"] for r in rows if r["needed"] not in (0.0, float("inf"))]
     below = [r for r in rows if r["rule"] < r["needed"] * (1 - 1e-12)]
     say(f"per panel: rule value >= least valid constant on {len(rows) - len(below)} of {len(rows)} panels; the rule over-assigns by at most "
