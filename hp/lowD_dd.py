@@ -393,14 +393,15 @@ def solve_point(D, M, zh, zl, src, a, nodes, outdir, log, segs=None):
             log(f"D {D} M {M}: |F| {fl[0]:.1e} -> {fl[1]:.1e}: below {a.accept:g} and no longer falling (the residual "
                 f"floor); stopping")
             break
-    _rh, _rl = s.residual(zh, zl)
-    if a.lm and not float(np.abs(np.asarray(_rh) + np.asarray(_rl)).max()) < a.accept:
+    Fh, Fl = s.residual(zh, zl)
+    F = float(np.abs(np.asarray(Fh) + np.asarray(Fl)).max())
+    if a.lm and not F < a.accept:
         log("  Newton stalled; Levenberg-Marquardt")
         zh, zl, h2 = lm_solve(s, zh, zl, tol=a.tol, it_max=a.lm, verbose=True, newton_after=1e-22)
         hist = hist + h2
+        Fh, Fl = s.residual(zh, zl)
+        F = float(np.abs(np.asarray(Fh) + np.asarray(Fl)).max())
     zh, zl = np.asarray(zh), np.asarray(zl)
-    Fh, Fl = s.residual(zh, zl)
-    F = float(np.abs(np.asarray(Fh) + np.asarray(Fl)).max())
     reuse_stats = {}
     if reuse:
         trials = [r for step in hist for r in step.get("chords", [])]
