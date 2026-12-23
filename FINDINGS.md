@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 527 result · 81 negative · 103 correction · 7 retraction · 42 superseded
+58 discovery · 529 result · 81 negative · 103 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f903"></a>F903 | 2026-12-23 | #360: CAPD integrates the whole 6b1(7) covering of Theorem A(7) again, the ray and all 22 rows: of 613 stops 601 agree with the stored enclosures (radii within a factor 2), 12 only overlap (ratios up to 6.76) and none is disjoint, in 54 CPU hours. A flipped sign and 2 -> 2.000001 are each disjoint at the first disc. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
+| <a id="f902"></a>F902 | 2026-12-23 | #360: a second integrator (CAPD, MPFR intervals) proves the zero of Theorem A(7) again: along the whole path to xi_1 = 0.15 its Krawczyk test passes on a box 1e-28 wide in A and omega (shares at most 0.0034), so x* lies within 1e-28 of p^ there. At \|xi\| = 0.15 all 51 state components lie inside the stored enclosures. Shared: the equations, step (i), p^, tilt, path. Not reviewed. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f901"></a>F901 | 2026-12-23 | The harmonic tail's bound \|f_nu\| <= T_nu(0)/2, falling by 0.187 per order against a needed 0.1932, is certified for every odd nu <= 1435 (was 351): Lemma Z no longer loses the factor 2^l, and lower orders stop at their own level. For nu > 1435 one inequality is open past the tables. Conditional on the one-step model of P6_route3.md 10.10.4. | certified | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f900"></a>F900 | 2026-12-23 | The low-D walk's point W160 is solved at M' 384: Delta 1.99479444616567 at D 3.00590625, the lowest D so far, in 2 Newton calls and with no error estimate yet. The Delta(D) formula, fitted to D >= 3.00621875 only, misses it by 1.7e-9, inside the spread over its passing fits (1.7e-8). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) [#1206](https://github.com/nmoinvaz/choptuik-large-d/issues/1206) |
 | <a id="f899"></a>F899 | 2026-12-23 | Lemma J1's label equation (H5) closes at three harmonics with the exact inner flow: the closing constant is 0.029 at ln n = 82 (Groenwall 2.87), and J1(3) closes from ln n = 69 to 74, below the 82.6 to 88.9 set by the other links. The lemma is proved given H1 to H3 and J1_lemma 4's rates; the constants are sampled in double precision, not enclosed. | numerical evidence | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
