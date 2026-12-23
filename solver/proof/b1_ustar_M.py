@@ -115,10 +115,10 @@ def numbers(ch, L0, h2, flow, fails):
 
 
 def cells2d(ch, g, L0, rp, fails):
-    """b5_bounds.run, unchanged, over polar cells tiling R_out (24 slices in theta, 3 in rho)"""
+    """b5_bounds.run, unchanged, over polar cells tiling R_out (96 slices in theta, 2 in rho; a cell is the box [s0, g(theta_1)] x [theta_1, theta_2], which holds its slice)"""
     sys.argv = [sys.argv[0], "--delta=1,1000,10,20", "--vtlip=1"]
     import b5_bounds as BB
-    nth, nr = int(OPTS.get("nth", "24")), int(OPTS.get("nr", "3"))
+    nth, nr = int(OPTS.get("nth", "96")), int(OPTS.get("nr", "2"))
     cells, rmax = [], arb(0)
     for i in range(nth):
         t1, t2 = ALPHA * i / nth, ALPHA * (i + 1) / nth
