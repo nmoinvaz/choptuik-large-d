@@ -54,7 +54,8 @@ def consts_ball(rel, N, split, prec):
 def pieces_of(wb, split):
     lo, hi = wb.lower(), wb.upper()
     h = (hi - lo) / split
-    return [wb if split == 1 else (lo + i * h).union(lo + (i + 1) * h) for i in range(split)]
+    ps = [wb if split == 1 else (lo + i * h).union(lo + (i + 1) * h) for i in range(split)]
+    return [arb(p.mid()) for p in ps] if MUT == "ball_mid" else ps
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- Crude's table in balls
@@ -206,6 +207,7 @@ def cmd_check(nmax=149):
     S2.QUIET = False
     ctx.prec = 200
     wb, C, res = consts_ball(0, 300, 1, 200)
+    S2.QUIET = False
     LU.omega = lambda: wb
     M = LU.MyCrude(nmax, C, "mine")
     for nu in range(3, nmax + 1, 2):
@@ -232,6 +234,20 @@ def cmd_check(nmax=149):
         r_ = BallCrude(3, C, wb, "rig").psi(nu, j0)
         n_ = LU.psi_mine(nu, j0, w)
         S2.chk(f"Psi closed form {float(r_.mid()):.4f} >= numeric sup {n_:.4f} at nu = {nu}", float(r_.lower()) >= n_)
+    # the ball recursion contains MyCrude's float table at omega' = lower end, middle and upper end of a ball of r = 1e-2 (8 pieces), the same constants in both
+    rel, sp = 1e-2, 8
+    wb2, C2, _ = consts_ball(rel, 300, sp, 200)
+    S2.QUIET = False
+    ball = base_ball(nmax, C2, wb2, sp)
+    for tag, wp in (("lower", wb2.lower()), ("mid", wb2.mid()), ("upper", wb2.upper())):
+        LU.omega = lambda wp=wp: arb(wp)
+        Mf = LU.MyCrude(nmax, C2, "mine")
+        for nu in range(3, nmax + 1, 2):
+            Mf.order(nu)
+        bad = [(nm, nu) for nm, d in (("X", Mf.X), ("vs", Mf.vs), ("eps", Mf.eps), ("Q", Mf.Q)) for nu in range(3, nmax + 1, 2) if d[nu] > ball[nm][nu]]
+        tight = max(ball["X"][nu] / Mf.X[nu] for nu in range(3, nmax + 1, 2))
+        S2.chk(f"ball table (r = {rel:g}) contains MyCrude at omega' = {tag} end for every odd nu <= {nmax}; violations {bad[:3]}; largest ball/float for X {tight:.3g}", not bad)
+    LU.omega = lambda: wb
     print("FAILED: " + "; ".join(S2.BAD) if S2.BAD else "all checks passed")
     return 1 if S2.BAD else 0
 
