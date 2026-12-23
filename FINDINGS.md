@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 550 result · 83 negative · 106 correction · 7 retraction · 49 superseded
+58 discovery · 551 result · 83 negative · 106 correction · 7 retraction · 49 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f937"></a>F937 | 2026-12-23 | Delta(D) is solved at 13 complex D: 4+iy with y up to 1/8 and 5+iy with y up to 1/2, residuals at most 9e-29. It continues off the real axis as the 57-coefficient formula says, to within three times the grid's own error (2.0e-9 at D 5 with 40 harmonics). The formulas differ from each other by less than that there, so these points do not choose between them. The solver stays on its branch. | numerical evidence | numerics method | [#1236](https://github.com/nmoinvaz/choptuik-large-d/issues/1236) |
 | <a id="f935"></a>F935 | 2026-12-23 | Lemma J1 at three harmonics closes in balls from n = e^73: at u* <= 0.00855 an outer jump whose label vanishes is zero (rho 0.945 at 73, 0.151 at 82). The start near 0 needs only B8(3)'s arc mode, no longer (H8)(i), which was F928's open step. Conditional on lemma S(3) with its tube and Braaksma. The hand steps (Lemma C', (M) by stages) have no second reader yet; one program does the closing. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f934"></a>F934 | 2026-12-23 | Theorem B(1)'s lowest chain, E4, has a second reader: no link fails. One zero for every n >= e^63.7, within e^42.35/n of Theorem A's zero (before: e^65, e^43.48). A rerun of the chain repeats every number, and a second program recomputes lemma S's domain, the crude bound (M), B7 and J1's sums, with 5 mutations caught. Bound (M), run at E4 for the first time, closes with 19.8 e-folds to spare. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f933"></a>F933 | 2026-12-23 | The second echoing solution is solved at D 8000: Delta 1.498134793887, harmonics 1 to 13 free, residual 8.3e-42 (its own target was 1e-48). The forecasts, 1.49813479379 and, with D 2000, 1.49813479391, missed by 9.7e-11 and 2e-11, 1.2 to 1.4 times their spreads. Twelve D from 240 to 8000 lie on one smooth branch with limit 1.4960227810. M 48 at D 360, 519 and 2000 moves Delta by at most 1.2e-13. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
