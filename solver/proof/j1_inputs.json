@@ -1,0 +1,240 @@
+{
+ "counts": {
+  "l1_vs_sup": 2,
+  "set_even": 3,
+  "even_odd": 2,
+  "odd_odd": 2,
+  "even_even": 3
+ },
+ "stated": {
+  "l1_vs_sup": 2,
+  "even_odd": 3,
+  "odd_odd": 3,
+  "even_even": 3,
+  "set_even": 3
+ },
+ "chains": [
+  {
+   "chain": "A",
+   "L0": 73.0,
+   "x_C": 56.871810182498436,
+   "rows": [
+    {
+     "lnn": 73.0,
+     "rho1": 2.0825772923395505e-13,
+     "max_C_minus_delta": 9.51675390781833e-13,
+     "l1_C": 1.0000000000016247,
+     "op_C": 1.0000000000011489,
+     "op_Cinv": 1.0000000000024947,
+     "neumann": 1.0000000000002787,
+     "P_sup": 2.5421500504016876,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.5421490475095174,
+     "P_dev_from_P0": 9.517239969204783e-12,
+     "holds_P_code_real_box": false
+    },
+    {
+     "lnn": 55.0,
+     "rho1": 2.7894684736649943e-10,
+     "max_C_minus_delta": 1.274703467779581e-09,
+     "l1_C": 1.0000000021760687,
+     "op_C": 1.000000001538717,
+     "op_Cinv": 1.0000000033414473,
+     "neumann": 1.0000000003733382,
+     "P_sup": 2.5421500615775585,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.5421490602476857,
+     "P_dev_from_P0": 1.2747685795844177e-08,
+     "holds_P_code_real_box": false
+    },
+    {
+     "lnn": 40.0,
+     "rho1": 1.1253655760352886e-07,
+     "max_C_minus_delta": 5.14259005157669e-07,
+     "l1_C": 1.0000008779011402,
+     "op_C": 1.0000006207714263,
+     "op_Cinv": 1.0000013518606357,
+     "neumann": 1.0000001506177383,
+     "P_sup": 2.542153690010309,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.542154190354903,
+     "P_dev_from_P0": 5.142854902828731e-06,
+     "holds_P_code_real_box": false
+    }
+   ]
+  },
+  {
+   "chain": "B",
+   "L0": 67.0,
+   "x_C": 56.92936590070192,
+   "rows": [
+    {
+     "lnn": 67.0,
+     "rho1": 2.2956616891252153e-12,
+     "max_C_minus_delta": 1.0490485731614804e-11,
+     "l1_C": 1.0000000000179086,
+     "op_C": 1.0000000000126632,
+     "op_Cinv": 1.0000000000274993,
+     "neumann": 1.0000000000030724,
+     "P_sup": 2.5421500504016876,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.54214904760491,
+     "P_dev_from_P0": 1.0491021517223392e-10,
+     "holds_P_code_real_box": false
+    },
+    {
+     "lnn": 55.0,
+     "rho1": 2.7894684736649943e-10,
+     "max_C_minus_delta": 1.274703467779581e-09,
+     "l1_C": 1.0000000021760687,
+     "op_C": 1.000000001538717,
+     "op_Cinv": 1.0000000033414473,
+     "neumann": 1.0000000003733382,
+     "P_sup": 2.5421500615775585,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.5421490602476857,
+     "P_dev_from_P0": 1.2747685795844177e-08,
+     "holds_P_code_real_box": false
+    },
+    {
+     "lnn": 40.0,
+     "rho1": 1.1253655760352886e-07,
+     "max_C_minus_delta": 5.14259005157669e-07,
+     "l1_C": 1.0000008779011402,
+     "op_C": 1.0000006207714263,
+     "op_Cinv": 1.0000013518606357,
+     "neumann": 1.0000001506177383,
+     "P_sup": 2.542153690010309,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.542154190354903,
+     "P_dev_from_P0": 5.142854902828731e-06,
+     "holds_P_code_real_box": false
+    }
+   ]
+  },
+  {
+   "chain": "C",
+   "L0": 65.0,
+   "x_C": 67.48605191594292,
+   "rows": [
+    {
+     "lnn": 65.0,
+     "rho1": 5.10908906278743e-12,
+     "max_C_minus_delta": 2.3347005427033773e-11,
+     "l1_C": 1.0000000000398561,
+     "op_C": 1.0000000000281826,
+     "op_Cinv": 1.0000000000612008,
+     "neumann": 1.0000000000068379,
+     "P_sup": 2.5421500504016876,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.542149047733482,
+     "P_dev_from_P0": 2.3348197897635203e-10,
+     "holds_P_code_real_box": false
+    },
+    {
+     "lnn": 55.0,
+     "rho1": 2.7894684736649943e-10,
+     "max_C_minus_delta": 1.274703467779581e-09,
+     "l1_C": 1.0000000021760687,
+     "op_C": 1.000000001538717,
+     "op_Cinv": 1.0000000033414473,
+     "neumann": 1.0000000003733382,
+     "P_sup": 2.5421500615775585,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.5421490602476857,
+     "P_dev_from_P0": 1.2747685795844177e-08,
+     "holds_P_code_real_box": false
+    },
+    {
+     "lnn": 40.0,
+     "rho1": 1.1253655760352886e-07,
+     "max_C_minus_delta": 5.14259005157669e-07,
+     "l1_C": 1.0000008779011402,
+     "op_C": 1.0000006207714263,
+     "op_Cinv": 1.0000013518606357,
+     "neumann": 1.0000001506177383,
+     "P_sup": 2.542153690010309,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.542154190354903,
+     "P_dev_from_P0": 5.142854902828731e-06,
+     "holds_P_code_real_box": false
+    }
+   ]
+  },
+  {
+   "chain": "D",
+   "L0": 78.5,
+   "x_C": 56.870255371091076,
+   "rows": [
+    {
+     "lnn": 78.5,
+     "rho1": 2.3075614140994714e-14,
+     "max_C_minus_delta": 1.0544863889881749e-13,
+     "l1_C": 1.00000000000018,
+     "op_C": 1.0000000000001272,
+     "op_Cinv": 1.0000000000002764,
+     "neumann": 1.0000000000000309,
+     "P_sup": 2.5421500504016876,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.5421490475010544,
+     "P_dev_from_P0": 1.054540247578126e-12,
+     "holds_P_code_real_box": false
+    },
+    {
+     "lnn": 55.0,
+     "rho1": 2.7894684736649943e-10,
+     "max_C_minus_delta": 1.274703467779581e-09,
+     "l1_C": 1.0000000021760687,
+     "op_C": 1.000000001538717,
+     "op_Cinv": 1.0000000033414473,
+     "neumann": 1.0000000003733382,
+     "P_sup": 2.5421500615775585,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.5421490602476857,
+     "P_dev_from_P0": 1.2747685795844177e-08,
+     "holds_P_code_real_box": false
+    },
+    {
+     "lnn": 40.0,
+     "rho1": 1.1253655760352886e-07,
+     "max_C_minus_delta": 5.14259005157669e-07,
+     "l1_C": 1.0000008779011402,
+     "op_C": 1.0000006207714263,
+     "op_Cinv": 1.0000013518606357,
+     "neumann": 1.0000001506177383,
+     "P_sup": 2.542153690010309,
+     "holds_C": true,
+     "holds_P_code": false,
+     "holds_P_text": true,
+     "P_real_box": 2.542154190354903,
+     "P_dev_from_P0": 5.142854902828731e-06,
+     "holds_P_code_real_box": false
+    }
+   ]
+  }
+ ],
+ "fails": [],
+ "mutate": null
+}
