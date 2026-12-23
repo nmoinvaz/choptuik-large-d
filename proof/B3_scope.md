@@ -1776,9 +1776,9 @@ python3 b8_gain.py sampled 120:200:2 --M=3 --outer=full --csv=data/b8_gain_scan.
 ### 15.1 Verdict
 
 **Nothing fails.** The bootstrap closes at M = 3 in arc mode for every n ≥ e¹⁵ (e¹⁴·⁵ does not). (H8)(ii) holds for
-every n ≥ e⁶⁵·⁴ at δ_ref = 200, e⁵³·¹ at 400 and e⁴⁶·⁵ at 1000, with a bound where §14 assumed the M = 1 slack 2.26.
-δ_ref = 200 is M = 1's value, borrowed: T_Φ = 181.4 at M = 3 leaves it 18.6, and B5(3) will need its own, for which 400
-or 1000 is the likelier choice.
+every n ≥ e⁶⁵·⁴ at δ_ref = 200, e⁵³·¹ at 400 and e⁴⁶·⁵ at 1000 (for d₀ = 0; with Lemma LC(3)'s d₀ = 2.43×10⁷ of §16 the
+first is e⁶⁵·⁷), with a bound where §14 assumed the M = 1 slack 2.26. δ_ref = 200 is M = 1's value, borrowed: T_Φ =
+181.4 at M = 3 leaves it 18.6, and B5(3) will need its own, for which 400 or 1000 is the likelier choice.
 
 > **Statement.** K = 4, κ = 0.3, δ = 0.05, x_F = 20, r₁ = 0.05, γ = 0.3. For every (A, ω/ω∞, B₃, C₃) in the complex box
 > centre ± (5.4×10⁻¹³, 3.0×10⁻¹³, 1.5×10⁻¹³, 8.5×10⁻¹⁵) (real and imaginary part; it contains A_M.md 6.4's enclosure of
@@ -1822,8 +1822,8 @@ for n^γ (B8_arc_review F8). **A1** the structural zeros are identities in the p
 exact at three points). **A2** η is lemma S(3)'s (N = 53, k = 20, ρ_S = 2.63×10³⁵, weights ≥ 1.5,
 `lemma6_sector_M3_rp0.1_1e-6.json`), taken as (ρ_S/w)|z|²⁰ on D. The change to (P, Φ, C, ϑ) is a product by constants (Φ
 = V + [(C − 1)Q], Q = V + (1 + s)P), with no derivative of η; the code allows it a factor 10⁶, and any factor below
-10¹⁵⁰ keeps the proof at ln n = 65.4. η < 4×10⁻³¹ in every row. **A3** d₀ is a parameter: Lemma LC(3) does not exist.
-The series gives |c₅(0)|₁ = 7.46×10⁵, 82 times below 6.1×10⁷, and the closure holds up to d₀ = 10⁹ (*numerical
+10¹⁵⁰ keeps the proof at ln n = 65.4. η < 4×10⁻³¹ in every row. **A3** d₀ is a parameter; Lemma LC(3) (§16) gives its
+value. The series gives |c₅(0)|₁ = 7.46×10⁵, 82 times below 6.1×10⁷, and the closure holds up to d₀ = 10⁹ (*numerical
 evidence*). **A4** δ_ref = (1, 200, 10, 20) is B5(1)'s; (H8)(ii) in B5(3)'s wording is not written.
 
 ### 15.5 Results
@@ -1908,7 +1908,7 @@ B_chain.md 13.1 (constants) is stated for M = 1; 13.2 and 13.3 are written for o
 | T_S off L | holds (B8's algebra, §15) |
 | D = (x − 1)D̃, D̃^K = (x + 1)(I − Γ), δD/(x − 1) ≤ (2‖c^K‖ + ‖R_c‖) sup‖R_c′‖ | holds (norm form); needs C^K(1)² = I (checked by the divisibility in `atoms_M`) and ‖Γ‖ < 1 on L (in the closure) |
 | x W₂ = ΛG₂, g_S, G₂ = (A^K)⁻¹D̃^KD̃⁻¹(…) | holds (norm form); ρ₂ kept on L |
-| kernel exponent N_L = (n₀−1)(1−c₁δ/2)/2 − η_L | holds: Λ/x = λ(I + H′) with scalar λ = (n−1)/(x(x²−1)) and ‖H′‖ by norm; η_L = 15.2 (M = 1: 6.17), N_L = 1.53×10⁶ at e¹⁵ |
+| kernel exponent N_L = (n₀−1)(1−c₁δ/2)/2 − η_L | holds: Λ/x = λ(I + H′) with scalar λ = (n−1)/(x(x²−1)) and ‖H′‖ by norm; η_L ≤ 15.2 (M = 1: 6.17; sampled on L 14.1), N_L = 1.53×10⁶ at e¹⁵ |
 | exponents at x = 1, non-resonance | **needs a matrix form**: eigenvalues of the residue of Λ, below |
 | Lipschitz matrix | holds as written: 40 × 40, indexed by component and band, not by harmonic |
 | the reduced matrix, 4 × 4 | only in the atoms; checked against `b8m3_ref.py` (0.26 % over the box) |
@@ -1958,11 +1958,12 @@ continuation through x = 1 free of logarithms.
 | `monotone --mutate=nmono` (h of 15 at ln n = 14, 13) | `monotone 15` | P(h)/h = 2.8, 17.9: exit 1 |
 
 Trusted: `atoms_M`, `b8m_lc.py`, `b8m_bounds.py`, `b8_alg.py`, `la.py`, FLINT's `acb_mat.eig`; Lemmas R, K, F, W, B8.a,
-B8.b at odd M (B8_constants.md 10); B_chain.md 13's lemmas read at M = 3 (16.2), reviewed by me only. **Theorem B(3)
-still lacks**: Lemma J(3) (its segment (1, x*] is outside the arc sector, as at M = 1), the double sector and σ at M = 3
-(the mirror of the box needs checking), B5(2), B5(3)'s box with A2's lemma S rerun, the full-mode closure (ln n ≥ 180),
-K = 4 only, and a second implementation of the L region (P2b's `p2b_lc.py` is M = 1). Then B8 and (H8)(ii) at M = 3 hold
-from ln n = 66 with d₀ = 6.1×10⁷, so with d₀ = 2.43×10⁷.
+B8.b at odd M (B8_constants.md 10); B_chain.md 13's lemmas read at M = 3 (16.2), reviewed in
+[LC3_review.md](LC3_review.md), which holds the lemma with gaps. **Theorem B(3) still lacks**: Lemma J(3) (its segment
+(1, x*] is outside the arc sector, as at M = 1), the double sector and σ at M = 3 (the mirror of the box needs
+checking), B5(2), B5(3)'s box with A2's lemma S rerun, the full-mode closure (ln n ≥ 180), K = 4 only, and a second
+implementation of the L region (P2b's `p2b_lc.py` is M = 1). Then B8 and (H8)(ii) at M = 3 hold from ln n = 66 with d₀ =
+6.1×10⁷, and from 65.7 with d₀ = 2.43×10⁷.
 
 ### 16.5 Reproduce
 
