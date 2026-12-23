@@ -210,6 +210,10 @@ EXEMPT.update({
     ("capd_flow/jump.py", "inv_enclosure", "np.linalg.inv"): "the approximate inverse R of G_slow only: the enclosure then bounds the norm of I - R G_slow in exact "
         "rationals and refuses unless it is below 1, so any R is valid and no number comes from R itself (jump.py invtest, with its dropE control)",
     ("capd_flow/jump.py", "rho", "** with an exponent not proved int"): "exact rationals: Z ** (k_j - k) with integer orders k_j and k",
+    ("capd_flow/jump_second.py", "upper_exact", "** with an exponent not proved int"): "2 ** e on the integer exponent of an arb midpoint: exact",
+    ("capd_flow/jump_second.py", "decimal_up", "** with an exponent not proved int"): "10 ** digits, an int argument: exact",
+    ("capd_flow/jump_second.py", "neumann_inverse", "** with an exponent not proved int"): "delta ** m with the int m = 4 and delta an arb upper bound: the tail bound delta^m/(1 - delta)",
+    ("capd_flow/jump_second.py", "lipschitz", "** with an exponent not proved int"): "Z ** n with n the integer weight exponent k or k + 1 minus k: powers of an exact arb",
 })
 EXEMPT.update({
     ("../eeg_profile/finiteD_ratios_full.py", "<module>", "import scipy.optimize"): "the import of the crosscheck's least_squares, in paper_fit_scipy (below)",

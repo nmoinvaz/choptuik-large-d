@@ -125,7 +125,7 @@ def rho_cmd(a):
     Z = arb(Zq)
     lam = arb(fmpq(*[int(t) for t in w["Lambda_mid"].split("/")])) + arb(fmpq(*[int(t) for t in w["Lambda_rad"].split("/")] if "/" in w["Lambda_rad"] else (int(w["Lambda_rad"]), 1)))
     lam = lam.upper()
-    jac, box, steps, done = read_log(a.log, a.tag, nc)
+    jac, box, steps, done = read_log(a.runlog, a.tag, nc)
     n = no + ne
     if len(jac) != (2 * nc + 1) * n or len(box) != 2 * nc + 1:
         print(f"stop {a.tag}: {len(jac)} JAC entries and {len(box)} BOX entries, not {(2 * nc + 1) * n} and {2 * nc + 1}", file=sys.stderr)
@@ -421,7 +421,8 @@ def b1_cmd(h, b1path, mutate):
     cen = [(frac(p[0]), frac(p[1])) for p in h["cen"]]
     rad = [(frac(p[0]), frac(p[1])) for p in h["rad"]]
     n, bad, worst = len(y), 0, None
-    groups = [range(0, 8), range(8, 16), range(16, 25)]
+    no = int(h["M"]) + 1
+    groups = [range(0, no), range(no, 2 * no), range(2 * no, n)]
     refl = {}
     for g in groups:
         g = list(g)
@@ -457,45 +458,48 @@ def start_cmd(a):
     """The start set (x + C r0, x an interval vector) contains the image of the hull under the exact change of variables."""
     h = json.load(open(a.hull))
     x, C, r0, D = read_start(a.c1)
-    if (h["M"], len(x), len(r0), len(h["cen"])) != (7, 51, 51, 25):
-        print("expects M = 7, 51 coordinates", file=sys.stderr)
+    M = int(h["M"])
+    no, nc = M + 1, 3 * M + 4
+    dim = 2 * nc + 1
+    if (len(x), len(r0), len(h["cen"])) != (dim, dim, nc):
+        print("the start file and the hull disagree on M", file=sys.stderr)
         return 2
     xi = frac(h["xi1"])
     wc, wr = frac(h["w"][0]), frac(h["w"][1])
     cen = [(frac(p[0]), frac(p[1])) for p in h["cen"]]
     rad = [(frac(p[0]), frac(p[1])) for p in h["rad"]]
-    mus = list(range(-7, 8, 2))
-    nus = list(range(-8, 9, 2))
+    mus = list(range(-M, M + 1, 2))
+    nus = list(range(-M - 1, M + 2, 2))
     # the hull's coordinates, in proof order: D (8), S (8), C (9) complex, then w; real part at 2k, imaginary at 2k + 1
     hc = [v for p in cen for v in p] + [wc]
     hr = [v for p in rad for v in p] + [wr]
     # T(centre): (P, V, c, w) with the shift of c, and the exact Jacobian entries J[(i, j)]
-    T = [Fraction(0)] * 51
+    T = [Fraction(0)] * dim
     J = {}
-    rem = [Fraction(0)] * 51
+    rem = [Fraction(0)] * dim
     for m, mu in enumerate(mus):
         Dr, Di = hc[2 * m], hc[2 * m + 1]
-        Sr, Si = hc[16 + 2 * m], hc[17 + 2 * m]
+        Sr, Si = hc[2 * no + 2 * m], hc[2 * no + 1 + 2 * m]
         T[2 * m], T[2 * m + 1] = Dr / xi, Di / xi
-        T[16 + 2 * m] = Sr / xi ** 2 - (Dr - mu * wc * Di) / xi
-        T[17 + 2 * m] = Si / xi ** 2 - (Di + mu * wc * Dr) / xi
+        T[2 * no + 2 * m] = Sr / xi ** 2 - (Dr - mu * wc * Di) / xi
+        T[2 * no + 1 + 2 * m] = Si / xi ** 2 - (Di + mu * wc * Dr) / xi
         J[(2 * m, 2 * m)] = J[(2 * m + 1, 2 * m + 1)] = 1 / xi
-        J[(16 + 2 * m, 16 + 2 * m)] = J[(17 + 2 * m, 17 + 2 * m)] = 1 / xi ** 2
-        J[(16 + 2 * m, 2 * m)] = J[(17 + 2 * m, 2 * m + 1)] = -1 / xi
-        J[(16 + 2 * m, 2 * m + 1)] = mu * wc / xi
-        J[(17 + 2 * m, 2 * m)] = -mu * wc / xi
-        J[(16 + 2 * m, 50)] = mu * Di / xi
-        J[(17 + 2 * m, 50)] = -mu * Dr / xi
+        J[(2 * no + 2 * m, 2 * no + 2 * m)] = J[(2 * no + 1 + 2 * m, 2 * no + 1 + 2 * m)] = 1 / xi ** 2
+        J[(2 * no + 2 * m, 2 * m)] = J[(2 * no + 1 + 2 * m, 2 * m + 1)] = -1 / xi
+        J[(2 * no + 2 * m, 2 * m + 1)] = mu * wc / xi
+        J[(2 * no + 1 + 2 * m, 2 * m)] = -mu * wc / xi
+        J[(2 * no + 2 * m, dim - 1)] = mu * Di / xi
+        J[(2 * no + 1 + 2 * m, dim - 1)] = -mu * Dr / xi
         # second-order term -i mu dw dD / xi: real part mu dw dDi / xi, imaginary part -mu dw dDr / xi
-        rem[16 + 2 * m] = abs(mu) * wr * hr[2 * m + 1] / xi
-        rem[17 + 2 * m] = abs(mu) * wr * hr[2 * m] / xi
+        rem[2 * no + 2 * m] = abs(mu) * wr * hr[2 * m + 1] / xi
+        rem[2 * no + 1 + 2 * m] = abs(mu) * wr * hr[2 * m] / xi
     for n, nu in enumerate(nus):
         shift = 0 if a.mutate == "noshift" else (1 if nu == 0 else 0)
-        T[32 + 2 * n] = hc[32 + 2 * n] - shift
-        T[33 + 2 * n] = hc[33 + 2 * n]
-        J[(32 + 2 * n, 32 + 2 * n)] = J[(33 + 2 * n, 33 + 2 * n)] = Fraction(1)
-    T[50] = wc
-    J[(50, 50)] = Fraction(1)
+        T[4 * no + 2 * n] = hc[4 * no + 2 * n] - shift
+        T[4 * no + 1 + 2 * n] = hc[4 * no + 1 + 2 * n]
+        J[(4 * no + 2 * n, 4 * no + 2 * n)] = J[(4 * no + 1 + 2 * n, 4 * no + 1 + 2 * n)] = Fraction(1)
+    T[dim - 1] = wc
+    J[(dim - 1, dim - 1)] = Fraction(1)
     if a.mutate == "rem0":
         # the start set built without the remainder: each centre interval loses the width that covers it
         x = {i: (lo + rem[i], hi - rem[i]) for i, (lo, hi) in x.items()}
@@ -508,7 +512,7 @@ def start_cmd(a):
             print("FAIL", msg)
 
     # (1) the hull's radii are within r0
-    for i in range(51):
+    for i in range(dim):
         if not (r0[i][0] == -r0[i][1] and hr[i] <= r0[i][1]):
             fail(f"r0[{i}] = {float(r0[i][1])} does not cover the hull radius {float(hr[i])}")
     # (2) the exact Jacobian is inside C, and C has no other entry
@@ -520,14 +524,14 @@ def start_cmd(a):
             fail(f"C[{i},{j}] lists an entry of the exact Jacobian's zero")
     # (3) x covers T(centre) + remainder in every coordinate
     margin = []
-    for i in range(51):
+    for i in range(dim):
         lo, hi = x[i]
         mg = min(T[i] - rem[i] - lo, hi - (T[i] + rem[i]))
         margin.append(mg)
         if mg < 0:
             fail(f"x[{i}] = [{float(lo)}, {float(hi)}] does not contain T(centre) = {float(T[i])} +- {float(rem[i])}")
     # (4) the initial derivative columns: S_mu (real direction) and C_nu (real direction)
-    colmap = list(range(16, 32, 2)) + list(range(32, 50, 2))
+    colmap = list(range(2 * no, 4 * no, 2)) + list(range(4 * no, 2 * nc, 2))
     nD = 0
     for (i, jp), (lo, hi) in D.items():
         jj = colmap[jp]
@@ -538,15 +542,15 @@ def start_cmd(a):
     for (i, jj), v in J.items():
         if jj in colmap and v != 0 and (i, colmap.index(jj)) not in D:
             fail(f"the exact derivative in row {i}, column {jj} is missing from D")
-    print(f"{sum(1 for i in range(51) if rem[i] > 0)} coordinates have a remainder (largest {float(max(rem)):.3e}); "
+    print(f"{sum(1 for i in range(dim) if rem[i] > 0)} coordinates have a remainder (largest {float(max(rem)):.3e}); "
           f"smallest margin of x over T(centre) + remainder {float(min(margin)):.3e}")
-    print(f"checked: 51 radii, {len(J)} Jacobian entries against {len(C)} listed, 51 centre intervals, {nD} derivative entries")
+    print(f"checked: {dim} radii, {len(J)} Jacobian entries against {len(C)} listed, {dim} centre intervals, {nD} derivative entries")
     if bad:
         print(f"{bad} failures")
         if a.b1 and a.mutate == "noconj":
             b1_cmd(h, a.b1, a.mutate)
         return 1
-    print("the start set contains the image of the hull in all 51 coordinates")
+    print(f"the start set contains the image of the hull in all {dim} coordinates")
     if a.b1 and not b1_cmd(h, a.b1, a.mutate):
         print("the hull does not contain B1 and its reflection")
         return 1
@@ -600,7 +604,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("rho")
-    r.add_argument("log")
+    r.add_argument("runlog")
     r.add_argument("weights")
     r.add_argument("--tag", default="x0.0625")
     r.add_argument("--mutate", default=None, choices=[None, "S5"])
