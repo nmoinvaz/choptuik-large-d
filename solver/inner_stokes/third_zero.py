@@ -17,7 +17,8 @@ the raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point 
                             --cells=cells.csv [--need=list.txt] [--depth=3] [--clear=60] [--zero_max=170]
                             [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds] [--expect=n]
                             [--mutate=noplant|blind|noneed|noquote]
-    python3 third_zero.py verdict --zero=r12.json --zero2=r10.json --m3=A,w --m5=A,w [--mutate=step|radius|ratio|shift]
+    python3 third_zero.py verdict --zero=r12.json --zero2=r10.json --m3=A,w --m5=A,w
+                                  [--mutate=step|radius|ratio|shift|untuned]
         #1027's rule on an M = 7 zero solved at two radii (records of m7_zero_mp.py run): full step <= 1e-8, the radii
         within 1e-6, |F7/F5| <= 0.2 and a shift from M 5 to 7 smaller than from M 3 to 5. Exit 0 confirmed, 1 not, 3
         undecided; each mutation must lose "confirmed"
@@ -363,7 +364,8 @@ def locate(argv):
 
 def verdict(argv):
     """#1027's rule on an M = 7 zero solved at two radii (--zero, --zero2: m7_zero_mp.py's records), against the M = 3
-    and M = 5 zeros --m3=A,w and --m5=A,w. Exit 0 confirmed, 1 not confirmed, 3 undecided."""
+    and M = 5 zeros --m3=A,w and --m5=A,w. Exit 0 confirmed, 1 not confirmed, 3 undecided. A record whose zero has a
+    larger inner than outer jump exits 4: its harmonics are not tuned, so its full step is falsely small."""
     import json
     o = W.opts_of(argv)
     mut = o.get("mutate")
@@ -372,6 +374,10 @@ def verdict(argv):
         with open(f) as fh:
             d = json.load(fh)
         assert d["M"] == 7, f"{f} holds an M = {d['M']} zero"
+        h = d["history"][d["zero_it"]]
+        if h["g_max_inner"] * (1e30 if mut == "untuned" else 1) > h["g_max_outer"]:
+            print(f"UNTUNED: {f}: inner |g| {h['g_max_inner']:.1e} above outer {h['g_max_outer']:.1e}")
+            return 4
         ps.append([float(x) for x in d["zero"]])
         step.append(max(d["zero_full_step_outer"], d["zero_full_step_inner"]))
         z.append((ps[-1][0], ps[-1][1], d["path"][0]))
