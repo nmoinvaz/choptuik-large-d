@@ -43,9 +43,9 @@ def main():
     svg = Svg(W)
     y0 = caption(svg, 16, 22, f"γ(D) nears 1/2 as 1/n, D 250 to {rows[-1]['D']}",
                  "n = D − 2; the dashed line is the fit's first term alone")
-    xr = (8, 2e4, "log")
-    xm, ym = axes(svg, X, y0 + 10, PW, PH, xr, (1e-5, 1, "log"), "dimension D", "1/2 − γ", xfmt=decade, yfmt=decade)
-    pts = [(D, a1 / (4 * (D - 2))) for D in (8, 12, 20, 50, 200, 1000, 2e4)]
+    xr = (8, 5e4, "log")
+    xm, ym = axes(svg, X, y0 + 10, PW, PH, xr, (1e-6, 1, "log"), "dimension D", "1/2 − γ", xfmt=decade, yfmt=decade)
+    pts = [(D, a1 / (4 * (D - 2))) for D in (8, 12, 20, 50, 200, 1000, 5e4)]
     svg.add(f'<path d="M' + " L".join(f"{xm(D):.1f},{ym(v):.1f}" for D, v in pts)
             + f'" fill="none" stroke="{gray}" stroke-width="1.5" stroke-dasharray="6 4"/>')
     for r in dd:
@@ -57,18 +57,20 @@ def main():
     callout(svg, xm(float(hi["D"])), ym(gap[hi["D"]]), f"D {hi['D']}: γ {hi['gamma'][:14]}", dx=-190, dy=26)
 
     y1 = y0 + 10 + PH + 76
-    xm2, ym2 = axes(svg, X, y1, PW, PH, (200, 1e4, "log"), (1e-20, 1e-3, "log"), "dimension D", "|λ − forecast|",
-                    xfmt=lambda v: decade(v) or (f"{v:g}" if v in (200, 500, 2000, 5000) else ""),
-                    yfmt=lambda v: decade(v) if round(math.log10(v)) % 4 == 0 else "")
+    xm2, ym2 = axes(svg, X, y1, PW, PH, (200, 5e4, "log"), (1e-4, 10, "log"), "dimension D", "|λ − forecast| / its bar",
+                    xfmt=lambda v: decade(v) or (f"{v:g}" if v in (200, 500, 2000, 5000, 20000) else ""),
+                    yfmt=decade)
+    svg.add(f'<path d="M{X},{ym2(1):.1f} L{X + PW},{ym2(1):.1f}" stroke="{SERIES[1]}" stroke-width="2"/>')
     seen = [r for r in rows if r["D"] in fc]
     for r in seen:
         miss, bar = abs(float(r["delta_forecast"])), float(fc[r["D"]]["bar"])
         x = xm2(float(r["D"]))
-        svg.add(f'<path d="M{x - 9:.1f},{ym2(bar):.1f} L{x + 9:.1f},{ym2(bar):.1f}" stroke="{SERIES[1]}" stroke-width="3"/>')
-        marker(svg, "circle", x, ym2(miss), SERIES[0], f"D {r['D']}: miss {miss:.1e}, bar {bar:.1e}")
-    legend(svg, X + PW, y1 - 8, [("miss", SERIES[0]), ("bar set before the run", SERIES[1])])
+        if miss > bar:
+            callout(svg, x, ym2(miss / bar), f"D {r['D']}: missed, {miss:.1e} against {bar:.0e}", dx=-190, dy=-8)
+        marker(svg, "circle", x, ym2(miss / bar), SERIES[0], f"D {r['D']}: miss {miss:.1e}, bar {bar:.1e}")
+    legend(svg, X + PW, y1 - 8, [("miss over bar", SERIES[0]), ("the bar set before the run", SERIES[1])])
     better_hint(svg, X, y1, PW, PH, where="right", label="smaller", reverse=True)
-    srcs = ["hp/data/gamma_form_s.csv (hp/export_gamma_form_s.py)", "hp/data/gamma_form_s_forecast.csv, registered on issue 1323",
+    srcs = ["hp/data/gamma_form_s.csv (hp/export_gamma_form_s.py)", "hp/data/gamma_form_s_forecast.csv, the last forecast made before each run",
             "hp/data/gamma_all.csv (gray)"]
     height = footnote(svg, srcs, MACHINE, [], y1 + PH + 50, REPO)
     with open(out, "w") as fh:

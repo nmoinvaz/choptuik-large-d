@@ -921,7 +921,7 @@ In the inner problem, though, three growth rates are exact, from symmetries:
 - λ = 1, a shift of the time of the singularity, $`\delta Z = (\xi\partial_\xi + \omega\partial_\theta)Z`$
   (`solver/inner_pert/pert_check2.py`, with gravity, to 10⁻¹⁷⁷). It is the D = ∞ limit of the solver's gauge mode
   $`1 - \langle G(1)\rangle`$;
-- λ = 2, the one the data show (λ∞ = 2 to about 10⁻²² from the large-D γ, [GAMMA.md](GAMMA.md) 1.2;
+- λ = 2, the one the data show (λ∞ = 2 to about 10⁻²³ from the large-D γ, [GAMMA.md](GAMMA.md) 1.2;
   [The formula](README.md#the-formula)), which this proposition derives.
 
 Write the inner problem in physical inner variables, ρ = r/√n and the time t, so that ξ = ρ/(−t),
@@ -1065,7 +1065,7 @@ leaves an order-one 1/s term that breaks the s-translation of Proposition 5.
 
 | model | D = ∞ inner problem | s-translation | prediction for γ∞ |
 |---|---|---|---|
-| real scalar | autonomous heat system | yes | 1/2 (Proposition 5; data: 1/2 to 3×10⁻²³) |
+| real scalar | autonomous heat system | yes | 1/2 (Proposition 5; data: 1/2 to 3×10⁻²⁴) |
 | complex scalar, axion–dilaton | the same heat system | yes | 1/2; computed for the axion–dilaton to D = 80: 1/2 to about 3×10⁻⁶ |
 | scalar multiplet with angular momentum ℓ ≥ 1 | heat equation plus ℓφ/(2s) | broken | not fixed by any symmetry; generically ≠ 1/2 (ℓ = 1 computed to D ≈ 23: not decided) |
 | Yang–Mills (type II) | the ℓ = 1 multiplet's | broken | the ℓ = 1 value |

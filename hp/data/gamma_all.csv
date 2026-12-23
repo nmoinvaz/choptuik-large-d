@@ -186,4 +186,10 @@ D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,e
 2000,48,0.499622985318640943963268267145,form_s,I1323-win2/g_ladC.jsonl,,,,4.7e-28,,sum,estimator,gamma root:estimator:4.7e-28;missing:gamma dM
 2231,48,0.499661833541600512166285662734,form_s,I1323-win2/g_ladE.jsonl,,,,2.2e-27,,sum,estimator,gamma root:estimator:2.2e-27;missing:gamma dM
 2828,48,0.499732949538938074870465874406,form_s,I1323-win2/g_ladF.jsonl,,,,1.0e-26,,sum,estimator,gamma root:estimator:1.0e-26;missing:gamma dM
+3214,48,0.499764914530523932142874877925,form_s,I1323-win2/r3214_kf19.jsonl,,,,7.2e-30,,sum,estimator,gamma root:estimator:7.2e-30;missing:gamma dM
 4000,48,0.499810984105300336803247178794,form_s,I1323-win2/g_ladC.jsonl,,,,3.0e-27,,sum,estimator,gamma root:estimator:3.0e-27;missing:gamma dM
+4628,48,0.499836572864206037172926280261,form_s,I1323-win2/g19_D4628.jsonl,,,,2.1e-28,,sum,estimator,gamma root:estimator:2.1e-28;missing:gamma dM
+8000,48,0.499905364200746272104615861322,form_s,I1323-win2/g19_D8000.jsonl,,,,3.2e-28,,sum,estimator,gamma root:estimator:3.2e-28;missing:gamma dM
+10000,48,0.499924270858367994702293536872,form_s,I1323-win2/g19_D10000.jsonl,,,,5.0e-29,,sum,estimator,gamma root:estimator:5.0e-29;missing:gamma dM
+20000,48,0.4999621149039256066357793237,form_s,I1323-win2/g19_D20000.jsonl,,,,8.2e-29,,sum,estimator,gamma root:estimator:8.2e-29;missing:gamma dM
+32000,48,0.499976316999391566570196157669,form_s,I1323-win2/g19_D32000.jsonl,,,,3.0e-29,,sum,estimator,gamma root:estimator:3.0e-29;missing:gamma dM

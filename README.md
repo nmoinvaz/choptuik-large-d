@@ -42,12 +42,12 @@ Each ± says what kind of bar it is, and the second table gives the details.
 |---|---|---|---|
 | Δ(D) computed | 1199 double-double points, D = 8.25–67.77; 195 full solves, D = 74–10⁵ | numerical evidence | [Values](#values) |
 | Δ(D) at low D | points below D = 4 to 3.044, and to 3.0088 in a tilted chart | numerical evidence | [Below D = 4](#below-d--4-and-the-limit-d--3) |
-| γ(D) computed | 67 values at D 8.25–61, 15 at D 250–4000 | numerical evidence | [Values](#values) |
+| γ(D) computed | 67 values at D 8.25–61, 21 at D 250–32,000 | numerical evidence | [Values](#values) |
 | Formula, D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (a fit) | [The formula](#the-formula) |
 | Series, all computed D | 57 Chebyshev coefficients for Δ, D = 3.02–5×10⁴ | numerical evidence (a fit) | [The formula](#the-formula) |
 | Limit of Δ, full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 (a scaled spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
 | Limit of Δ, D ≤ 67.77 | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ (a spread of fits) | conditional on Δ analytic in 1/D | [The limit D → ∞](#the-limit-d--) |
-| Limit of γ | γ∞ = 1/2 to about 3×10⁻²³ | numerical evidence | [GAMMA.md](GAMMA.md) |
+| Limit of γ | γ∞ = 1/2 to about 3×10⁻²⁴ | numerical evidence | [GAMMA.md](GAMMA.md) |
 | The 1/D expansion | fixes no period (Propositions 1–4) | proved | [Large D](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) |
 | Conjecture 1 | the selection rule at D = ∞; its amplitude expansion gives Δ∞ = 1.64387 ± 0.00006 (an estimator range) | conjecture; the value numerical evidence | [The inner problem](LARGE_D.md#the-inner-problem-at-large-x) |
 | Theorems A(M = 1), A(M = 3), A(M = 5), A(M = 7) | with M harmonics kept, the selection condition has exactly one zero in its box, and it is simple | certified | [PROOF.md](PROOF.md) |
@@ -304,9 +304,9 @@ and the full solves of the whole system from D = 250 to 8000 give
 - γ is computed in double-double at 67 points, D = 8.25–61, as the root of the determinant of the exact growth-mode
   matrix M(λ), λ = 1/γ (`hp/gamma_dd.py`). The values are good to about 10⁻¹² for D = 16–58, the change from M = 32 to
   48 points in τ (numerical evidence).
-- γ is also computed from the large-D solutions at 15 points, D = 250–4000 (`hp/data/gamma_form_s.csv`). There
+- γ is also computed from the large-D solutions at 21 points, D = 250–32,000 (`hp/data/gamma_form_s.csv`). There
   λ = 2 + 3.0324521676/n − 34.381300/n² + … , n = D − 2.
-- γ∞ = 1/2 to about 3×10⁻²³, a spread over fit choices and not a bound (numerical evidence). It assumes that λ is a
+- γ∞ = 1/2 to about 3×10⁻²⁴, a spread over fit choices and not a bound (numerical evidence). It assumes that λ is a
   series in 1/n. A logarithm or a half-integer power large enough to move the limit further would have shown in the fits
   ([GAMMA.md](GAMMA.md)).
 - The rational γ formula is within 1.2×10⁻⁹ of the double-double points for D ≤ 30 and off by 1.0×10⁻⁷ at D = 61,
