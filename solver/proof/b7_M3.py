@@ -581,7 +581,7 @@ def cmd_b7(adjf, boxf, ustar="0.00855", kappa=1.0, lnmin=100.0, polyR=None, muta
     out = dict(lnCE=float(la.log(CE).upper()), Nl=float(Nl.upper()), Nl_rows=[float(r["tot"].upper()) for r in rows], inv=float(inv.upper()),
                rho_Rk=float(rho.upper()), nV=float(nV.upper()), nVi=float(nVi.upper()), kappa=kappa, polyR=[float(x.upper()) for x in Rrad],
                x_F=float(xr["x"]["F"].upper()))
-    first, scan = None, []
+    first, scan, firstK, firstD = None, [], None, None
     lns = [lnn_only] if lnn_only is not None else [lnmin + k * 0.05 for k in range(0, 1201)]
     for ln in lns:
         En = CE * la.exp(arb(-ln))
@@ -592,9 +592,11 @@ def cmd_b7(adjf, boxf, ustar="0.00855", kappa=1.0, lnmin=100.0, polyR=None, muta
         rhs = vnorm_plus(ev["fr"]) * En
         okD = bool(lhs > rhs)
         scan.append((ln, okK, okD, [float(x.lower()) for x in core["kr"]], float(lhs.lower()) / max(float(rhs.upper()), 1e-300)))
+        firstK = ln if (okK and firstK is None) else firstK
+        firstD = ln if (okD and firstD is None) else firstD
         if okK and okD and first is None:
             first = ln
-    res = dict(out, ln_n0=first, scan_first=[s_ for s_ in scan[:1]], relmar=[float(x.lower()) for x in core["relmar"]], mbd=float(core["mbd"].lower()),
+    res = dict(out, ln_n0_krawczyk=firstK, ln_n0_degree=firstD, ln_n0=first, scan_first=[s_ for s_ in scan[:1]], relmar=[float(x.lower()) for x in core["relmar"]], mbd=float(core["mbd"].lower()),
                Ynorm=[float(x.upper()) for x in core["Ynorm"]])
     # C7: |p_n - p*|_inf <= C7 / n
     if first is not None:

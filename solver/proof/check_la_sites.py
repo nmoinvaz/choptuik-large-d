@@ -230,6 +230,11 @@ DD364V = ("review of J1_close_M3.md (#364, proof/J1_close_M3_review.md), j1_clos
 EXEMPT.update({("j1_close_M3_rev.py", "cmd_chain", k): DD364V for k in ("math.exp", "math.log")})
 EXEMPT.update({("j1_close_M3_rev.py", "cmd_domain", k): DD364V for k in ("math.exp", "math.cos", "math.sin")})
 EXEMPT.update({("j1_close_M3_rev.py", f, k): DD364V for f in ("cmd_Gball", "cmd_Gz") for k in ("math.cos", "math.sin")})
+B7M3 = ("b7_M3.py (#364, proof/B7_M3.md): `_step` is certify_M_lohner.LohnerM._step with the adjoint block, its `hh ** (N + 1)` and `hh ** (NJ + 1)` raise an exact "
+        "step ball to the integer orders N + 1, NJ + 1 (the lines are those of certify_M_lohner and validated_int); `check` is the double-precision comparison "
+        "with n0_margin.py's scipy adjoint (numerical evidence, a control that prints and gates at 1e-6 relative; sqrt(u*) and |x| as floats)")
+EXEMPT.update({("b7_M3.py", "_step", "** with an exponent not proved int"): B7M3, ("b7_M3.py", "check", "** with a float exponent"): B7M3,
+               ("b7_M3.py", "check", "np.abs"): B7M3})
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
