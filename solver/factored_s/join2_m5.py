@@ -3,12 +3,14 @@
     python3 join2_m5.py couple --from=LOW.json [--Mh=5] --out=PREFIX [--max_steps=N --minutes=90] [--mutate=coupling]
         continuation in the coupling e from the solution LOW.json at Ml harmonics (e = 0) to the Mh system (e = 1) by
         pseudo-arclength. In harmonic coefficients, with "lo" the functions Ml holds and "hi" the rest of Mh's:
-            lo rows:  (1 - e) f_Ml(a_lo) + e f_Mh(a)        hi rows:  (1 - e) a_hi + e f_Mh(a)
+            lo rows:  (1 - e) f_Ml(a_lo) + e f_Mh(a)        hi rows:  (1 - e) B a_hi + e f_Mh(a)
+        B is the hi rows' own block of the Mh Jacobian at the start (--block=id: the identity).
         Exit 0 only if Newton on the Mh system reaches max|F| < 1e-60 (--expect=DELTA.json: and that file's Delta to 1e-40).
         --mutate=coupling flips the sign of what the hi harmonics add to the lo rows: it must exit 1.
-    python3 join2_m5.py hold --state=STATE.npz --D=D [--M=5] --out=PREFIX [--cut=1e-5 --held=8 --free=30] [--mutate=centre]
-        start from the stored state's harmonics <= M, hold Delta at the state's and take minimum-norm Newton steps with
-        singular values below cut dropped, then free Delta (Newton, then Levenberg-Marquardt). Same exit rule.
+    python3 join2_m5.py hold --state=STATE.npz --D=D [--M=5] [--Dl=] --out=PREFIX [--cut=1e-5 --held=8 --free=30]
+        [--mutate=centre]
+        start from the stored state's harmonics <= M, hold Delta at --Dl (default the state's) and take minimum-norm Newton
+        steps with singular values below cut dropped, then free Delta (Newton, then Levenberg-Marquardt). Same exit rule.
     python3 join2_m5.py tail --from=POINT.json --out=PREFIX [--fac=1.5] [--lm=14] [--mutate=none_longer]
         max|F| at a stalled point with ks and K as stored and with fac times both, then Levenberg-Marquardt with the longer
         series. Exit 0 if the longer series change F by less than a tenth of max|F| (the tail is not the floor), else 1.
@@ -111,6 +113,7 @@ class Couple:
         Qh[nlo - 1, 3 * Mh] = mpfr(2) / Mh
         Ql[nlo - 1, 3 * Ml] = mpfr(2) / Ml
         self.Qh, self.Ql = Qh, Ql
+        self.B = None   # the hi rows' linear part at e = 0
 
     def part(self, Jn, T, Q, a, jac):
         """R F and its Jacobian in coefficients for one join"""
@@ -129,7 +132,8 @@ class Couple:
         nlo, L = self.nlo, self.L
         fh, Jh = self.part(self.Jh, self.Th, self.Qh, a, jac)
         fl, Jl = self.part(self.Jl, self.Tl, self.Ql, a[:nlo], jac)
-        base = np.concatenate([fl, a[nlo:]])
+        B = self.B if self.B is not None else np.eye(L - nlo, dtype=object) * mpfr(1) + jm.zeros(L - nlo, L - nlo)
+        base = np.concatenate([fl, B.dot(a[nlo:])])
         d = fh - base
         if self.mut == "coupling":
             d[:nlo - 1] = -d[:nlo - 1]
@@ -138,8 +142,7 @@ class Couple:
             return H, None, None
         Jb = jm.zeros(L, L)
         Jb[:nlo, :nlo] = Jl
-        for i in range(nlo, L):
-            Jb[i, i] = mpfr(1)
+        Jb[nlo:, nlo:] = B
         dJ = Jh - Jb
         if self.mut == "coupling":
             dJ[:nlo - 1] = -dJ[:nlo - 1]
@@ -181,6 +184,10 @@ def couple(o):
     a = jm.zeros(L)
     a[:nlo] = jm.solve_mat(S.Tl.T.dot(S.Tl), S.Tl.T.dot(jm.to_scaled(zl, S.n, Ml))[:, None])[:, 0]
     e = mpfr(0)
+    if o.get("block", "jac") == "jac":
+        S.B = S.part(S.Jh, S.Th, S.Qh, a, True)[1][nlo:, nlo:].copy()
+        sv, _, _ = jm.svd(S.B)
+        log("hi rows' own block at the start: singular values %s .. %s" % (mp.nstr(sv[0], 4), mp.nstr(sv[len(sv) - 1], 4)))
     H, Ha, He = S.eval(a, e)
     log("start: max|H| %.3e" % jm.maxabs(H))
 
@@ -202,7 +209,7 @@ def couple(o):
     Ai = inverse(bordered(Ha, He, last))
     tau = unit(Ai.dot(rhs))
     h, tol, hmin = mpfr(o.get("h0", "0.05")), mpfr("1e-18"), mpfr("1e-8")
-    t0, step, path, folds, sol = time.time(), 0, [], [], None
+    t0, step, path, folds, sol, mutated = time.time(), 0, [], [], None, None
     budget = 60 * float(o.get("minutes", 90))
     reason = "steps"
     while step < int(o.get("max_steps", 400)):
@@ -252,7 +259,16 @@ def couple(o):
         h = min(h, mpfr(o.get("hmax", "0.5")))
         json.dump(dict(a=[st(v, 100) for v in a], e=st(e, 100), tau=[st(v, 100) for v in tau], h=st(h, 20), step=step,
                        path=path, folds=folds), open(o["out"] + "_ckpt.json", "w"))
-        if e > mpfr("0.999") or (e > mpfr("0.98") and step % 5 == 0):
+        if S.mut and e > mpfr("0.999"):
+            for _ in range(20):
+                H, Ha1, _ = S.eval(a, mpfr(1))
+                if jm.maxabs(H) < mpfr("1e-70"):
+                    break
+                a = a - jm.solve_mat(Ha1, H[:, None])[:, 0]
+            mutated = jm.maxabs(S.eval(a, mpfr(1), jac=False)[0])
+            reason = "mutated system at e = 1: max|H| %.2e" % mutated
+            break
+        if not S.mut and (e > mpfr("0.999") or (e > mpfr("0.98") and step % 5 == 0)):
             zh = jm.from_scaled(S.Th.dot(a), S.n, Mh)
             zq, nst, _ = jm.newton(S.Jh, zh, mpfr("1e-70"), it_max=8 if e < mpfr("0.999") else 20, log=log)
             F, _ = S.Jh.rows(zq, jac=False)
@@ -267,6 +283,8 @@ def couple(o):
     log("stop: %s after %d steps, e %s, %d turning points, %.0f s" % (reason, step, st(e, 12), len(folds), time.time() - t0))
     rec = final_record(S.Jh, sol, dict(route="couple", Ml=Ml, e=st(e, 20), steps=step, stop=reason, folds=folds, path=path,
                                        seconds=time.time() - t0), log)
+    if mutated is not None:
+        rec.update(converged=bool(mutated < mpfr("1e-60")), F=float(mutated))
     json.dump(rec, open(o["out"] + ".json", "w"), indent=1)
     return verdict(rec, o, log)
 
@@ -278,9 +296,11 @@ def hold(o):
     Jn = jm.Join(D, M, xl="0.7", ks=jb.order_ks(D), K=int(o.get("K", 300)), a=0)
     Jn.mut = o.get("mutate", "")
     z0 = jm.start_from_state((zs, int(mt["M"])), M)
+    if "Dl" in o:
+        z0[3 * M] = mpfr(o["Dl"])
     F, _ = Jn.rows(z0, jac=False)
     t0 = time.time()
-    log("hold D %g M %d ks %d K %d mutate %s: state's harmonics <= %d, max|F| %.3e, Delta %s  %s" % (
+    log("hold D %g M %d ks %d K %d mutate %s: state's harmonics <= %d, max|F| %.3e, held Delta %s  %s" % (
         D, M, Jn.ks, Jn.K, Jn.mut or "none", M, jm.maxabs(F), st(z0[3 * M]), time.strftime("%H:%M:%S", time.gmtime())))
     z, n1, rec1 = jm.newton_pinv(Jn, z0, mpfr("1e-70"), it_max=int(o.get("held", 8)), cut=mpfr(o.get("cut", "1e-5")),
                                  log=log, hold=(3 * M,))
