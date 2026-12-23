@@ -1,10 +1,10 @@
 # The second echoing solution at finite D (#1326)
 
-**Verdict.** The equations have a second echoing solution at every one of eleven dimensions tried, D 240 to 2000, with a
-shorter echo period than the known one. As D grows it tends to the second zero of the selection rule: its amplitude and
-its period, read at D = ∞ from the finite-D solves alone, are A = 3.6685113 and ω/ω∞ = 1.0988427, and the rule's zero is
-at 3.66853 ± 10⁻⁴ and 1.09884 (1.09873 to 1.09894). *Numerical evidence*, no bound. The full solves and the rule share
-the field equations and nothing else past the start.
+**Verdict.** The equations have a second echoing solution at every one of 24 dimensions tried, D 36 to 2000. Its echo
+period is shorter than the known one's above D 44.4 and longer below. As D grows it tends to the second zero of the
+selection rule: its amplitude and its period, read at D = ∞ from the finite-D solves alone, are A = 3.6685113 and ω/ω∞ =
+1.0988427, and the rule's zero is at 3.66853 ± 10⁻⁴ and 1.09884 (1.09873 to 1.09894). *Numerical evidence*, no bound.
+The full solves and the rule share the field equations and nothing else past the start.
 
 ![The two solutions at D 1291, and their echo periods against D](../hp/data/two_solutions.svg)
 
@@ -75,12 +75,50 @@ D = ∞ number enters.
 | 2000 | the ten points to D 1291 | 1.504463994549 ± 7×10⁻¹² | +9.2×10⁻¹², just outside |
 | 8000 | the ten points to D 1291 | 1.49813479379 ± 8×10⁻¹¹ | running |
 | 8000 | the same and D 2000 | 1.49813479391 ± 1.6×10⁻¹¹ | running |
-| 220 | the ten points | 1.5721563567 ± 1×10⁻¹⁰ | |
-| 200 | the ten points | 1.5797027270 ± 5×10⁻¹⁰ | |
-| 170 | the ten points | 1.594321694 ± 4×10⁻⁹ | |
-| 140 | the ten points | 1.61514207 ± 4×10⁻⁸ | |
+| 220 | the ten points | 1.5721563567 ± 1×10⁻¹⁰ | −6×10⁻¹³ |
+| 200 | the ten points | 1.5797027270 ± 5×10⁻¹⁰ | −1.5×10⁻¹¹ |
+| 170 | the ten points | 1.594321694 ± 4×10⁻⁹ | −7×10⁻¹⁰ |
+| 140 | the ten points | 1.61514207 ± 4×10⁻⁸ | −2.3×10⁻⁸ |
 
-## 3. Two traps below D 300
+## 3. From D 220 down to 36, and the crossing
+
+Each start is a polynomial in 1/(D − 2) through the solved points, and harmonics 3 to 13 are then released in turn
+(`second_walk.py --plain=1`, `form_s.py release_ls --settle 1`; table `hp/data/second_solution_low.csv`).
+
+| D | Δ, second solution | Δ, known solution | A, second solution | A, known solution |
+|---|---|---|---|---|
+| 220 | 1.5721563567 | – | 3.7983 | – |
+| 200 | 1.5797027270 | 1.6950887525 | 3.8111 | 2.7918 |
+| 170 | 1.5943216932 | 1.7039883896 | 3.8361 | 2.8046 |
+| 140 | 1.6151420502 | 1.7166359683 | 3.8715 | 2.8229 |
+| 120 | 1.6347426956 | 1.7285112430 | 3.9050 | 2.8402 |
+| 100 | 1.6620921177 | 1.7450264844 | 3.9516 | 2.8645 |
+| 80 | 1.7029462131 | 1.7695679143 | 4.0213 | 2.9010 |
+| 65 | 1.7498861529 | 1.7975572204 | 4.1015 | – |
+| 55 | 1.7952579989 | 1.8243819944 | 4.1792 | – |
+| 50 | 1.8246985510 | 1.8416595030 | 4.2297 | – |
+| 44 | 1.8688179936 | 1.8673527337 | 4.3055 | – |
+| 39 | 1.9159417836 | 1.8945210441 | 4.3867 | – |
+| 36 | 1.9505182785 | 1.9142684062 | 4.4465 | – |
+
+**The two echo periods cross at D 44.42**, at Δ = 1.86533, and the solutions do not meet there. The second's amplitude A
+(√(D − 2) times the size of the field's first harmonic) is 4.30, the known one's is still only 2.90 at D 80. So below D
+44 Δ alone does not tell the two apart. A does.
+
+- **No turning point.** Where a branch turns back in D, the slope m of Δ against 1/(D − 2) grows without bound and 1/m²
+  falls to 0. Here 1/m² rises over the whole range, for Δ from 0.0037 to 0.0048 and for A from 0.00129 to 0.00159, as it
+  does for the known solution. A planted turning point is found (`second_fold.py`, `--mutate=fold`).
+- **Two routes to D 36.** A second solve there frees harmonics 1 to 13 at once from a fit through nine solved points
+  (`second_full.py`), instead of one by one. The two Δ agree to 3×10⁻²⁸. They share the equations' code and the
+  discretization.
+- **How good Δ is.** Harmonics 15 and up are held at zero, except at D 80, 65 and 44, where 15 to 21 were released as
+  well. That moved Δ by −7×10⁻¹², +2×10⁻¹³ and +3×10⁻¹¹. So the other rows are good to about 10⁻¹⁰, an estimate and not
+  a bound.
+- **Growth rates on the real axis.** At D 100 a scan finds one growing rate, 1.98371 (the known solution's is 2.02785),
+  and at D 250 it is 1.99626 (2.01170), besides the gauge rate ([MODE_COUNT.md](MODE_COUNT.md) 11). It cannot see
+  complex pairs.
+
+## 4. Two traps below D 300
 
 - **A horizon series that is too short.** With 430 terms at D 275 harmonic 13's phase is +0.284, off the trend of the
   other points. With 560 it is +0.198, and the forecast was +0.199 ± 0.005. Δ moves by 2×10⁻¹² there. At D 250, harmonic
@@ -92,23 +130,25 @@ D = ∞ number enters.
   stops at |F| = 3×10⁻¹³ (D 262), even from the neighbors' states and with a longer series. Harmonic 3 released in its
   own outer step converges in three steps at D 262 and four at D 240 (`form_s.py release_ls --harm 3,5,7,9,11,13`).
 
-## 4. What it does not show
+## 5. What it does not show
 
 - Nothing here says that this solution is critical. At D = ∞ it has three growing modes at M = 3 and 5, against one for
   the known solution (GAMMA.md, "The count at the second zero"), so it should not be the threshold of a one-parameter
   family. The same three rates are found at M = 7, where no box was counted. At D 1291 a scan of the real axis finds one
   real growing rate, 1.99956, and at D 2000 it is 1.99973 (GAMMA.md 1.3). Such a scan cannot see the pair.
-- Below D 240 nothing is solved yet. The gap to the known Δ narrows from 0.145 at D 2000 to 0.121 at D 240.
+- Below D 36 no solve is reported here yet. How far down the second solution goes is open.
 - The limit assumes that Δ is a power series in 1/D, as the known solution's limit does.
 
-## 5. Reproduce
+## 6. Reproduce
 
-RAW is the raw-data clone. The states, starts and scripts of the runs are in `I1326-win2/` and, for
-D 2000, `I1326-surface/`.
+RAW is the raw-data clone. The states, starts and scripts of the runs are in `I1326-win2/`, for D 2000 in
+`I1326-surface/` and below D 240 in `I1326-dh370/`.
 
 ```
 cd hp
 python3 second_solution_csv.py RAW/I1326-win2 --check=data/second_solution.csv        # exit 0; --mutate=low: 1
 python3 second_solution_limit.py                                                      # exit 0; --mutate=point: 1
+python3 second_low_table.py RAW/I1326-dh370/low data/second_solution_low.csv --known=RAW --check  # exit 0; --mutate=delta: 1
+python3 second_fold.py data/second_solution_low.csv                                   # exit 0; --mutate=fold: 1
 python3 plot_two_solutions.py RAW/I1326-win2
 ```

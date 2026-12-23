@@ -952,3 +952,22 @@ For the coordinator, after the gauge mode in the bullet of section 9:
 > rises to 0.9712 at D = 244.6 and tends to 1 as 1 − 7.4165644/n + 107.5086/n² (numerical evidence;
 > notes/MODE_COUNT.md section 10).
 
+## 11. The second echoing solution at D = 250 and 100 (#1326)
+
+**Verdict (numerical evidence).** On the real axis the second solution ([SECOND_SOLUTION.md](SECOND_SOLUTION.md)) has
+the same picture as the known one: one gauge rate and one growing rate, 1.9963 at D 250 and 1.9837 at D 100, beside the
+known solution's 2.0117 and 2.0278. These are real rates, not a mode count. A sign scan of det M(λ) on the real axis
+does not see complex pairs or double roots.
+
+| solution | D | gauge rate | real growing rate | rate 0 (phase) |
+|---|---|---|---|---|
+| second | 250 | 0.9496168763 | 1.9962594076 | +2.1e-11 |
+| second | 100 | 0.8858690290 | 1.9837093052 | −2.2e-12 |
+| known | 100 | 0.9340982832 | 2.0278459364 | −2.5e-23 |
+| known | 250 | not scanned | 2.0117010649 | +4.1e-11 |
+
+Each rate is a root of det M(λ) (form S, M 32, kfreeze 13, 4 parts) bracketed by a sign change between 14 real points on
+0.2 to 6.6, with sign changes only in (0.69, 1.18), the gauge, and (1.68, 2.17), the real rate. The gauge rate equals 1
++ ⟨c₁⟩ (section 10) to 1.1e-12. Each root's error is its last secant step (1.7e-12 to 6.8e-11), not an enclosure. The
+known D = 250 rate is the control of `hp/second_rates.py` on the stored h31 state. Table:
+`hp/data/second_solution_low.csv`, columns real_rates and gauge_rate.
