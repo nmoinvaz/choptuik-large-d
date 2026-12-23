@@ -1175,3 +1175,58 @@ at arg −0.538, not the circle's maximum.
   11 from 10's end with `--seed=RAW/…/sector_R12_K16_10.jsonl`, 12 from 11, 13 from 14 (`--rev --seed`); then `join 12
   16 RAW/I363-circle2-sprite/R12K16 --sectors=8,…,15 --wrap=RAW/I363-r12-sprite/R12K16/sector_R12_K16_0.jsonl
   --mirror=4`.
+
+### 7.13 The contour tried by band, the predictor, and the circle |x| = 12 to arg −1.55 and from −0.54 (#363, 2026-12-23)
+
+*Numerical evidence* only, at M = 3 and ω∞; no certificate. Code `solver/inner_stokes/complex_amp_sector.py` (no change
+to `complex_amp_cells.py`); numbers in `data/complex_amp_sector_*.csv`, `complex_amp_r1test.csv`,
+`complex_amp_stall.csv`, `complex_amp_twocont.csv`; raw records in `I363-circle3-sprite/` of the raw-data repository.
+Angles in radians, clearances in units of r₁.
+
+**Verdict. The circle |x| = 12 was not closed: sectors 8 to 11, 14 and 15 are whole, 12 reaches −1.5515 (of −1.178) and
+13 was not run.** The stop of 7.12 at −2.0043 was the choice, not a wall: the new rule takes 7.11's contour there and
+sector 10 finishes. The stop of sector 14 at −0.54 was the predictor, not noise and not a branch point. Sector 12 stops
+at −1.5515, where Newton fails with trial steps of 0.3 to 2, undiagnosed. Resolved to 10 %: 90 of 277 lower-half points;
+over those sup |S₁| = 7.08×10⁵ at arg −0.691 and sup |G| = 2.74, against 68 allowed. That is not sup over the circle.
+
+- **The rule** (`choose`). Order: the contour in use, small moves of it (each of p₀, b₁, R_b, b₂ by one and two grid
+  steps), 7.11's contour, then the family nearest first; the family is limited to cell clearance ≥ 0, and when none has
+  it, to ≥ −0.04 best first. Each candidate is tested by its band (1 s), within 400 s, and by the Newton step from the
+  accepted root (< 10⁻⁷). At −2.0104: 135 s of cells, 7.11's contour is the 14th candidate (46 s), clear at 0.025, root
+  moved 3.2×10⁻¹¹; sector 10 ends at −1.9635 (391 s, 1 switch). `go --mutate=oldrule` (24 best by clearance, 7.12's
+  rule) stops at −2.0020 with "no contour of the family qualifies", all 24 occupied, exit 1.
+- **Sector 11** (from 10, 41 records, 3 switches). At −1.7561 no contour of the family has clearance ≥ 0 (45 occupied
+  cells); the wider search finds (0.7, −0.25, 1.2, 0) as the 123rd of 66 167 (360 s), then one move to (0.7, −0.3, 1.2,
+  0). Points cost 40 to 325 s, the last 20 within . It ends at −π/2.
+- **Sector 14 at −0.54** (`stall`, `complex_amp_stall.csv`). From the last record the 7.12 run predicted by the tangent
+  at its last point only (the stored du/dx of the other records was not used). Hermite from the stored du: Newton
+  converges in 1 iteration, first step 4.9×10⁻⁶, exit 0. The tangent (`--mutate=tangent`): first step 6.2×10⁻⁴, it stops
+  at 2.7×10⁻⁴, exit 1. Not noise (F at rtol 10⁻¹² against 10⁻¹³ is a step of 7.5×10⁻¹⁵), not the condition (7.3×10⁴
+  against 5.0×10⁵ where it converges); the lower band is occupied at the iterate (mismatch 2.1) and clear at the root: a
+  trial 6×10⁻⁴ away is across a pole. S₁ moves by 9×10⁻² of itself from the step not taken (fit spread 1.2), so that
+  stop is unread, not wrong.
+- **A second stop, −0.5497**, with the Hermite predictor, steps 0.04: start step 7.7×10⁻⁴, trial 0.24, 820 s lost. The
+  predicted point's lower band is occupied; choosing there (`go`, after a failed attempt) took (0.9, 0, 1, 0), and the
+  matching radius 0.9 r₁ was set at the same time, so the two are not separated. At −0.5463 the cells give a pole at
+  0.034 r₁ from ξ = r₁, the end of the contour (`s14_poles.csv`). The sector then ran to −π/4 in about 1 h of 46 to 65 s
+  a point, step 0.012 to 0.04 (the predictor's error rose to 10⁻³ near −0.76): 104 records, 4 failed steps.
+- **The matching radius** (`r1test`, `complex_amp_r1test.csv`; 0.9 r₁, same contour, bands clear): F_{±3} move by
+  7.6×10⁻⁷ (sector 15, 7.75 e^(−0.39i); S₁ by 3×10⁻⁴, fit spread 5×10⁻³) and 1.7×10⁻⁶ (|x| = 12, arg −0.31; 1×10⁻³,
+  3×10⁻²), but by 9.7×10⁻⁴ (sector 8, x = −10.5; 1×10⁻², 7×10⁻²) and 5.8×10⁻³ (sector 9, arg −2.75; 0.31, fit spread 6).
+  So r₁ is a free choice only where Re x > 7 (1.7×10⁻⁶ is above the bar 10⁻⁶ of the junctions); `--mutate=other` exit 1.
+  Used on sector 14 only. On sector 12 (arg −1.5515, Re x ≈ 0.2) the record is not a root at 0.9 r₁ (step 5.7×10⁻²): not
+  usable there.
+- **Checks.** Junctions 8|9 6.5×10⁻¹² (S₁ 6.2×10⁻⁹) and 15|0 5.3×10⁻¹⁰ (7.9×10⁻⁴) are independent; 9|10, 10|11, 11|12,
+  14|15 hold by construction; 12|13 and 13|14 were not made, so the winding is not closed or refuted. At x = −12 F₋₃/A =
+  conj(F₃/A) to 2.5×10⁻¹⁴. Second contour (`twocont`, root to its Newton step): 10: 1.1×10⁻¹³ (clearances 0.001,
+  −0.021); 11: 2.1×10⁻¹⁰ (−0.012, −0.031); 14: 3.9×10⁻⁹ (0.073, 0.023); 12: not run. `twocont` on sector 10's record −8
+  (a detour record, |x| = 12.1) finds no B of the same root: its nearer B has a clear band and a root 8×10⁻² away, a
+  pole between the two; the record of the old checks is −1 (7.12). `meet --mutate=swap` exit 1.
+- **S₁.** Resolved to 10 %: 0 of 33, 33, 33, 34, 5 on sectors 8 to 12; 56 of 104 on 14; 34 of 35 on 15. The read stays
+  unresolved from −3.14 to −1.55, where the forecast puts sup |G| = 17.6 by the mirror: that is the open part. |G| is
+  0.74, 0.89 and 1.76 times the 22-term series (10th, 50th, 90th percentile, 97 resolved with the mirror). The Cauchy
+  bound from the lower half's sup |S₁| = 7.3×10⁵ (not a bound: the circle is incomplete): 2.9 and 6.2×10⁻³ (measured) at
+  k = 5; 1.2×10⁻⁵ and 4.6×10⁻⁷ at 10; 1.3×10⁻¹⁸ and 9.1×10⁻²⁰ at 22.
+- **Forecast** (`forecast.md`): the rule passes −2.0043 and the old one stops (yes); r₁ → 0.9 r₁ fails on the left
+  (yes); sector 14 passes −0.54 (yes, the cause was the predictor, not the 60 % noise or condition); sectors 11 (yes),
+  12, 13 (no); max |S₁| 7.2×10⁵ at −0.78 (7.3×10⁵ at −0.750, fit spread 0.13: not resolved; 7.08×10⁵ at −0.691 is).
