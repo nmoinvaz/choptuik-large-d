@@ -1046,6 +1046,8 @@ def powers(pts):
     """p of sigma_min/E = a n^-p over each window of D that holds three of the points (D, sigma_min) or more"""
     E = (mp.mpf("0.51") / mp.mpf("0.49")) ** (mp.mpf(1) / 2)
     out = []
+    two = [(float(a[0]), float(b[0]), -(mp.log(b[1] / a[1]) - (b[0] - a[0]) * mp.log(E)) / mp.log((b[0] - 2) / (a[0] - 2)))
+           for a, b in zip(pts, pts[1:])]
     for lo, hi in WINDOWS:
         sel = [(mp.log(D - 2), mp.log(sig) - (D - 2) * mp.log(E)) for D, sig in pts if lo <= D <= hi]
         if len(sel) >= 3:
@@ -1053,6 +1055,10 @@ def powers(pts):
             a = mp.lu_solve(A.T * A, A.T * mp.matrix([y for _, y in sel]))
             top = max(float(mp.exp(x)) + 2 for x, _ in sel)
             out.append("D %d to %d (%d points, to D %g): p %.3f" % (lo, hi, len(sel), top, -a[1]))
+    if two:
+        out.append("between neighbors: p %.2f (D %g to %g) to %.2f (D %g to %g), from %.2f to %.2f" % (
+            two[0][2], two[0][0], two[0][1], two[-1][2], two[-1][0], two[-1][1],
+            min(float(v[2]) for v in two), max(float(v[2]) for v in two)))
     return "; ".join(out)
 
 
