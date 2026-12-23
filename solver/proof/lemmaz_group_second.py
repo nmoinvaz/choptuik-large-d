@@ -10,11 +10,11 @@ are arb_poly products of nonnegative coefficients (no cancellation).  The group 
 U_{i+1} = U_i s, so the "cut share" X/(bound - U) (the part of the room that the cut tails use) has no subtraction of near-equal balls.
 
 CLASSES
-  --pairs NU      (a) every pair of odd orders 101 <= m1 <= m2, m1 + m2 <= NU, every L < L0(NU)
-  --multi NU      (b) triples and quadruples of the smallest orders, orders next to NU/2 and next to NU - 202, sum <= NU, every L
-  --scan NU...    pairs on a family (small, near NU/2, near NU - 101), every L, one summary per NU (where the cut share is largest across NU)
-  --far NU        (c) the pairs with m1 + m2 = NU - 1, L within 60 of L0(m1), of L0(m2), or of L0(NU) (below it)
-  --gate [MMAX]   the level gate G itself from Lemma U's bound (m >= 353) and "f rises" beyond (10.19.3), in balls (Part 4 of the review)
+  --pairs=NU,NU   (a) every pair of odd orders 101 <= m1 <= m2, m1 + m2 <= NU, every L < L0(NU)
+  --multi=NU,NU   (b) triples and quadruples of the smallest orders, orders next to NU/2 and next to NU - 202, sum <= NU, every L
+  --scan=NU,NU    pairs on a family (small, near NU/2, near NU - 101), every L, one summary per NU (where the cut share is largest across NU)
+  --far=NU        (c) the pairs with m1 + m2 = NU - 1, L within 60 of L0(m1), of L0(m2), or of L0(NU) (below it)
+  --gate[=MMAX] CRUDE.pkl TABLE.pkl   the level gate G itself from Lemma U's bound (m >= 353) and "f rises" beyond (10.19.3), in balls (Part 4 of the review)
   --lemmaE        Lemma E of the proof on 1/2 <= y <= 0.9991, own branch and bound (Part 3)
   --consts        the numerical constants of steps 4 and 5 of the proof over their whole ranges (Part 3)
 MUTATIONS (each must exit 1, with the run it was tried on):  --mutate=gate1e9  --mutate=gate1e120  --mutate=twice  --mutate=nogamma
@@ -272,36 +272,126 @@ def far_cfgs(nu):
     return cf
 
 
+# ------------------------------------------------------------------------------------------------------------ the level gate G (Part 4)
+def unt(t):
+    m, e, r, re = t
+    return arb(m) * arb(2) ** e + arb(0, arb(r) * arb(2) ** re)
+
+
+def load_levels(crude_pkl, table_pkl):
+    """Crude's levels (read from the shared pickle, a data file of the first author) and X_99(0): shared inputs, not recomputed here."""
+    import pickle
+    cd = pickle.load(open(crude_pkl, "rb"))
+    tb = pickle.load(open(table_pkl, "rb"))
+    crude = {nu: dict(j0=v["j0"], Q=unt(v["Q"]), C2=unt(v["C2"]), Xl=[unt(x) for x in v["Xl"]]) for nu, v in cd.items()}
+    return crude, unt(tb["X"][99][0]).upper()
+
+
+def U_level(crude, m):
+    """sup of |u_m| for l >= L0(m): Crude's pointwise level for m <= 351, Lemma U's bound x_h 4.2^m / m^2 above."""
+    if m <= 351:
+        c = crude[m]
+        L = L0(m)
+        U = c["Q"] + c["C2"] / (max(L, c["j0"]) - 1)
+        for l in range(L, c["j0"]):
+            U = max(U, c["Xl"][l])
+        return U.upper()
+    return arb("0.27017") * arb("4.2") ** m / arb(m) ** 2
+
+
+def log10f(m, x99, lt, UL):
+    """log10 of T_m(L0(m)) / (t_L0 U_m), T_m(l) = C q^(m/2) (99/m)^2 u kappa0^l m^(2l)/l!, C = X_99(0) q^(-99/2), q = 0.035"""
+    q = arb("0.035")
+    Lm = L0(m)
+    lnT = x99.log() + (arb(m) - 99) / 2 * q.log() + 2 * (arb(99) / m).log() + STATE["u"].log() + Lm * STATE["k0"].log() \
+        + 2 * Lm * arb(m).log() - arb(Lm + 1).lgamma()
+    return (lnT - lt[Lm] - UL.log()) / arb(10).log()
+
+
+def gate_run(crude_pkl, table_pkl, mmax):
+    setup()
+    crude, x99 = load_levels(crude_pkl, table_pkl)
+    n = L0(mmax) + 3
+    r_upto(n)
+    lt = [arb(0)]
+    for k in range(n):
+        lt.append(lt[-1] + STATE["rr"][k].log())
+    need = arb("9.65")
+    worst, arg = None, None
+    prev = None
+    nonrise = []
+    fs = {}
+    for m in range(101, mmax + 1, 2):
+        f = log10f(m, x99, lt, U_level(crude, m))
+        fs[m] = f
+        if worst is None or f.lower() < worst:
+            worst, arg = f.lower(), m
+    for m in range(353, mmax - 1, 2):
+        if not fs[m + 2].lower() >= fs[m].upper():
+            nonrise.append(m)
+    print(f"gate G, own code: min over odd m in [101, {mmax}] of log10 T_m(L0)/(t_L0 U_m) >= {float(worst.mid()):.5f} at m = {arg} (needs {need}); "
+          f"{'ok' if worst >= need else 'FAILS'}")
+    print(f"  X_99(0) = {x99.str(8, radius=False)} (shared with the first script: read from the pickle)")
+    for m in (101, 103, 351, 353, 551, 1001, 2001, 6001):
+        if m in fs:
+            print(f"  log10 f({m}) = {float(fs[m].mid()):.4f}")
+    print(f"  m in [353, {mmax}] where f is not shown to rise (balls overlap or f falls): {nonrise[:10]} ({len(nonrise)} of {(mmax - 353) // 2})")
+    ok = bool(worst >= need)
+    # closed argument "f rises" for odd nu >= nu0: f(nu+2)/f(nu) >= q K^-2 (1 + 2/nu)^(2 c nu) (kappa0/(c + 1/(nu+2))^2)^(b - a), b - a >= 3
+    q, Kk, c = arb("0.035"), arb("4.2"), arb("1.81")
+    k0 = STATE["k0"]
+    for nu0 in (353, 551, 6001):
+        low = q / Kk ** 2 * (1 + arb(2) / nu0) ** (2 * c * nu0) * (k0 / (c + arb(1) / (nu0 + 2)) ** 2) ** 3
+        print(f"  closed lower bound of f(nu+2)/f(nu) at nu = {nu0}: {float(low.lower().mid()):.4f} (>= 1: {bool(low >= 1)})")
+        ok &= bool(low >= 1)
+    # monotone in nu: both factors increase with nu, so the value at nu0 bounds every nu >= nu0
+    # exact ratios, own code, for a sample of nu beyond mmax (U_m = Lemma U's bound)
+    worstR = None
+    for nu in range(mmax, mmax + 2000, 2):
+        n2 = L0(nu + 2) + 3
+        if len(lt) < n2:
+            r_upto(n2)
+            while len(lt) < n2 + 1:
+                lt.append(lt[-1] + STATE["rr"][len(lt) - 1].log())
+        d = log10f(nu + 2, x99, lt, U_level(crude, nu + 2)) - log10f(nu, x99, lt, U_level(crude, nu))
+        if worstR is None or d.lower() < worstR[0]:
+            worstR = (d.lower(), nu)
+    print(f"  exact log10 f(nu+2) - log10 f(nu) over odd nu in [{mmax}, {mmax + 2000}): min {float(worstR[0].mid()):.5f} at nu = {worstR[1]} (must be >= 0)")
+    ok &= bool(worstR[0] >= 0)
+    return ok
+
+
 def main(argv):
     global MUT
     procs = 1
-    modes = []
-    arg_nu = []
+    opts = {}
+    pkls = []
     for a in argv:
         if a.startswith("--mutate="):
             MUT = a.split("=", 1)[1]
         elif a.startswith("--procs="):
             procs = int(a.split("=", 1)[1])
-        elif a.startswith("--") and a not in ("--pairs", "--multi", "--far", "--scan", "--gate", "--lemmaE", "--consts"):
-            raise SystemExit(f"unknown option {a}")
         elif a.startswith("--"):
-            modes.append(a[2:])
+            k, _, v = a[2:].partition("=")
+            if k not in ("pairs", "multi", "far", "scan", "gate", "lemmaE", "consts"):
+                raise SystemExit(f"unknown option {a}")
+            opts[k] = [int(x) for x in v.split(",")] if v else []
+        elif a.endswith(".pkl"):
+            pkls.append(a)
         else:
-            arg_nu.append(int(a))
+            raise SystemExit(f"unknown argument {a}")
     setup()
     ok = True
-    if "pairs" in modes:
-        for nu in arg_nu:
-            ok &= run_configs(f"a: pairs nu={nu}", pairs_cfgs(nu), procs)
-    if "multi" in modes:
-        for nu in arg_nu:
-            ok &= run_configs(f"b: triples+quadruples nu={nu}", multi_cfgs(nu), procs)
-    if "scan" in modes:
-        for nu in arg_nu:
-            ok &= run_configs(f"scan: pairs on a family nu={nu}", scan_cfgs(nu), procs)
-    if "far" in modes:
-        for nu in arg_nu:
-            ok &= run_configs(f"c: pairs sum nu-1, windows nu={nu}", far_cfgs(nu), procs)
+    for nu in opts.get("pairs", []):
+        ok &= run_configs(f"a: pairs nu={nu}", pairs_cfgs(nu), procs)
+    for nu in opts.get("multi", []):
+        ok &= run_configs(f"b: triples+quadruples nu={nu}", multi_cfgs(nu), procs)
+    for nu in opts.get("scan", []):
+        ok &= run_configs(f"scan: pairs on a family nu={nu}", scan_cfgs(nu), procs)
+    for nu in opts.get("far", []):
+        ok &= run_configs(f"c: pairs sum nu-1, windows nu={nu}", far_cfgs(nu), procs)
+    if "gate" in opts:
+        ok &= gate_run(pkls[0], pkls[1], opts["gate"][0] if opts["gate"] else 6001)
     print("EXIT", 0 if ok else 1)
     return 0 if ok else 1
 
