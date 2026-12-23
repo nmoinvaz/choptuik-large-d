@@ -11,7 +11,8 @@ At large D form S's Jacobian has singular values down to 1e-28, two for each fre
 onto a surface of near-solutions and then moves along it by steps of noise. So the start z0 is first brought near that
 surface, to |F| below --near (--approach=held: without a step along the weak directions). Then U and V span the k = kf + 1 weakest
 left and right directions, and F(z) + U s = 0 with V.(z - z0) = t is well conditioned. It gives s(t), k numbers of k, and s = 0 is a
-solution of F = 0. Newton on s(t), each step of t cut to --dt, finds it. The k + 1 smallest gains are printed: the last
+solution of F = 0. Newton on s(t), each step of t cut to --dt and
+until the next one, with the same ds/dt, is shorter, finds it. The k + 1 smallest gains are printed: the last
 must be far below the others. The directions are taken again after a first point of more than three steps and after t moves by 1.
 
 --kf lists the stages: harmonics 1 to kf of p1 are free, and those above, to 13 or the last one listed, are held at their
@@ -256,17 +257,20 @@ def stage(c, z, h, k, o, log, t0):
     kf = c.kw["kfreeze"]
     print(f"harmonics to {kf} free, {k} directions held, from Delta {z[0][-1]:.10f}, A {abs(c.amp(z)[1]):.6f}; gains "
           + " ".join(f"{g:.0e}" for g in r.gv) + f", {time.time() - t0:.0f} s", flush=True)
-    t, s, last, cap = np.full(k, float(o["shift"])), (np.zeros(k), np.zeros(k)), None, float(o["dt"])
+    t, s, last, cap, q = np.full(k, float(o["shift"])), (np.zeros(k), np.zeros(k)), None, float(o["dt"]), 1.0
+    full = lambda S, s: -np.linalg.solve(S / np.abs(S).max(axis=1)[:, None], s[0] / np.abs(S).max(axis=1))          # noqa: E731
     z = move(z, (r.V @ t) / r.w, np.zeros(c.L))
     for n in range(int(o["steps"])):
         got = r.at(z, s, t, min(1e-31, 1e-13 / float(r.gv.max())), show=show)
-        if got is None:
-            if last is None or np.abs(t - last[0]).max() < 1e-4:
-                print(f"STOP: no point at t {t}", flush=True)
-                return z, 1.0, False
-            t, cap = 0.5 * (t + last[0]), 0.5 * cap
+        theta = 0.0 if last is None else np.inf if got is None else np.linalg.norm(full(last[3], got[1])) / np.linalg.norm(last[4])
+        if got is None and last is None or q < 1e-3 and theta > 1.0 - 0.25 * q:
+            print(f"STOP: no {'point at' if got is None else 'shorter next step from'} t {t}", flush=True)
+            return z, 1.0, False
+        if theta > 1.0 - 0.25 * q:
+            q, cap = 0.5 * q, 0.5 * cap
+            t = last[0] + q * last[4]
             z, s = move(last[1], (r.V @ (t - last[0])) / r.w, np.zeros(c.L)), last[2]
-            print(f"  half the step, {time.time() - t0:.0f} s", flush=True)
+            print(f"  half the step ({'no point' if got is None else f'the next one is {theta:.2f} of it'}), {time.time() - t0:.0f} s", flush=True)
             continue
         z, s, S, it, nF = got
         easy = it <= 3
@@ -280,8 +284,8 @@ def stage(c, z, h, k, o, log, t0):
                 print("STOP: no point at the new directions", flush=True)
                 return z, 1.0, False
             z, s, S, it, nF = got
-        last = (t, z, s)
-        dt = -np.linalg.solve(S / np.abs(S).max(axis=1)[:, None], s[0] / np.abs(S).max(axis=1))
+        dt = full(S, s)
+        last = (t, z, s, S, dt)
         big = float(np.abs(dt).max())
         a = c.amp(z)
         print(f"  |t| {np.abs(t).max():.6f}: |s| {np.abs(s[0]).max():.1e}, next step {big:.1e}, Delta {z[0][-1]:.13f}, A {abs(a[1]):.7f}, "
@@ -293,9 +297,9 @@ def stage(c, z, h, k, o, log, t0):
             return z, max(nF, float(np.abs(s[0]).max())), True
         if easy:
             cap = min(1.5 * cap, float(o["dt_max"]))
-        dt *= min(1.0, cap / big)
-        t = t + dt
-        z = move(z, (r.V @ dt) / r.w, np.zeros(c.L))
+        q = min(1.0, cap / big)
+        t = t + q * dt
+        z = move(z, (r.V @ (q * dt)) / r.w, np.zeros(c.L))
     print("STOP: the step cap", flush=True)
     return z, 1.0, False
 
