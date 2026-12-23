@@ -60,6 +60,8 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
                        lower bound of |a^nu_l|) and q.  H1 at the template level needs a nonnegative entry for every nu >= 251.  Exit 1 when no (mu, q) pair does (mu = 0.54, q = 1/50 is the 10.16 template).
     --uniform_at K NU,NU,.. [EXACT_CSV]
                        10.18 item 5: the bound of --uniform (K = 4.2, 4.5, 5 or 6) at the listed nu against Crude's X_nu and, where the CSV has the row, the exact sup_l |u_nu(l)|.  Exit 1 if below.
+    --lemmaz_cross L0 MU NU [Q]
+                       10.18 Part B: B0/D, B1/D, B2/D of --lemmaz_big per l at one large nu, and the first l with B2/D >= 1 (exit 1 if it is below L0).
     --template_big L0 MU N0 N1 [Q]
                        10.18 Part B, the direct template run of --template with the late level at L0 > 25 and the shape falling like MU w^2 / (4 (l + 1)) beyond l = 25 (finite range).
     --exact_hi N PREC NMAX OUT [STEP NRICH]
@@ -1684,13 +1686,15 @@ def uniform_at(K, nus, exact_csv=None, nu0=151, Nd=600):
         print(f"K = {K} does not close")
         return False
     Cr = Crude(max(nus))
-    ex = {}
+    ex, ex15 = {}, {}
     if exact_csv:
         for r in csv.DictReader(open(exact_csv)):
-            ex[int(r["nu"])] = float(r["peak_abs_u"].replace("np.float64(", "").replace(")", ""))
+            cl = lambda v: float(v.replace("np.float64(", "").replace(")", ""))
+            ex[int(r["nu"])] = cl(r["peak_abs_u"])
+            ex15[int(r["nu"])] = cl(r["abs_u_1p5nu"]) if "abs_u_1p5nu" in r else None
     print(f"K = {K}: x_h = {o['xh'].str(6, radius=False)}, v_h = {o['vh'].str(6, radius=False)}, e_h = {o['eh'].str(6, radius=False)}")
-    print("| nu | log10 bound x_h K^nu / nu^2 | log10 Crude X_nu | bound / X_nu | log10 exact sup_l \\|u_nu(l)\\| | bound / exact |")
-    print("|---|---|---|---|---|---|")
+    print("| nu | log10 bound x_h K^nu / nu^2 | log10 Crude X_nu | bound / X_nu | log10 exact sup_l \\|u_nu(l)\\| | bound / exact | log10 exact \\|u_nu(ceil(1.5 nu))\\| |")
+    print("|---|---|---|---|---|---|---|")
     good = True
     lg = lambda a: float(a.log().mid().str(10, radius=False)) / math.log(10)
     for nu in range(3, max(nus) + 1, 2):
@@ -1703,7 +1707,7 @@ def uniform_at(K, nus, exact_csv=None, nu0=151, Nd=600):
             if e is not None:
                 good &= bool(b.lower() >= e)
             print(f"| {nu} | {lg(b):.2f} | {lg(X):.2f} | {lg(b) - lg(X):.2f} (log10) | {'' if e is None else f'{math.log10(e):.2f}'} | "
-                  f"{'' if e is None else f'{lg(b) - math.log10(e):.2f} (log10)'} |", flush=True)
+                  f"{'' if e is None else f'{lg(b) - math.log10(e):.2f} (log10)'} | {'' if ex15.get(nu) is None else f'{math.log10(ex15[nu]):.2f}'} |", flush=True)
     return good
 
 
@@ -1807,6 +1811,30 @@ def uniform_direct(K, nu0, N, a=2.0):
     return False
 
 
+def lemmaz_cross(L0, mu_s, nu, Qs="1/50", N0=99, P=2, infl=1.02, rho_s="6/5", lcut=25):
+    """10.18 Part B: B0/D, B1/D, B2/D of --lemmaz_big at single l (every 10) for one large nu (ball arithmetic; B2/D is the nu -> infinity value to a few percent when nu >= 1e5), and the
+    first l where B2/D >= 1.  Exit 1 when it exists below L0."""
+    mu = parse_q(mu_s)
+    rho = parse_q(rho_s)
+    M = make_arb(L0)
+    for n in range(3, N0 + 1, 2):
+        M.add_order(n)
+    Q, xN, u, C = lz_consts(M, N0, Qs, P, infl)
+    for l in range(lcut, M.N - 1):
+        u[l + 1] = mu * M.w * M.w / (4 * (l + 1)) * u[l]
+    eps = rho * Q.sqrt() ** (-1)
+    W_ = arb(N0) ** 2 / (2 * N0)
+    S_ = 4 / (rho * rho - 1) + arb(nu) ** 3 * rho ** (-(nu // 2)) / (2 * 101 ** 2)
+    B1, B2, D, bt, Sw, B0 = lz_bound(M, u, C, Q, N0, P, nu, rho, eps, W_, Sw=S_)
+    f = lambda v, l: float((v / D[l]).upper().mid().str(5, radius=False))
+    print(f"nu = {nu}, mu = {mu_s}, q = {Qs}: | l | B0/D | B1/D | B2/D |")
+    for l in list(range(20, L0, 10)) + [L0 - 1]:
+        print(f"| {l} | {f(B0[l], l):.4g} | {f(B1[l], l):.4g} | {f(B2[l], l):.4g} |")
+    first = next((l for l in range(L0) if (B2[l] / D[l]).lower() >= 1), None)
+    print(f"B2/D >= 1 first at l = {first}")
+    return first is None
+
+
 def uniform_report(Ks, nu0, Nd):
     ok_all = True
     print("| K | closes | xh | vh | eh | theta | kappa1..4 | psi1 | gates (worst actual / bound) |")
@@ -1842,6 +1870,8 @@ def main():
         return levelscan(args[1], [float(a) for a in args[2].split(",")], [float(a) for a in args[3].split(",")], [int(a) for a in args[4].split(",")])
     if args[:1] == ["--uniform_at"]:
         return uniform_at(args[1], [int(a) for a in args[2].split(",")], args[3] if len(args) > 3 else None)
+    if args[:1] == ["--lemmaz_cross"]:
+        return lemmaz_cross(int(args[1]), args[2], int(args[3]), args[4] if len(args) > 4 else "1/50")
     if args[:1] == ["--template_big"]:
         return template_big(int(args[1]), args[2], int(args[3]), int(args[4]), args[5] if len(args) > 5 else "1/50")
     if args[:1] == ["--lemmaz_big"]:
