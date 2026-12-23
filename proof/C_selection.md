@@ -72,13 +72,14 @@ Contents
   are proved for each fixed M and certified with explicit constants for M = 1 ([B8_constants.md](B8_constants.md),
   [B5_inner.md](B5_inner.md)).
 - **Theorem B(1) is certified for M = 1, assuming Braaksma's theorem**, for every n ≥ e^{84.60}
-  ([B_chain.md](B_chain.md) §§15 and 16; Section 13.1 lists every link of the first chain, n ≥ e^{89.75}, with its
-  status and threshold). The theorem is proved with the selection function "label of the outer jump at a fixed point of
-  the Stokes line" rather than the light-cone coefficient C_{n,μ}; B6 and the factor κ_{n,μ} are not needed. The light
-  cone is handled by Lemma LC (B8 continued into the light-cone disc in the exact gauge) and Lemma J (the jump vanishes
-  with its label). Two independent reviews ([P2_review.md](P2_review.md), [P2b_review.md](P2b_review.md)) re-implement
-  B7, Lemma LC and Lemma J, and [notes/P2_remaining.md](../notes/P2_remaining.md) §§5–7 confirms (H8), B5(1) and B8
-  beyond `--d0` by independent computations (Section 13.1).
+  ([B_chain.md](B_chain.md) §§15 to 17, the threshold by 17.6; Section 13.1 lists every link of the first chain, n ≥
+  e^{89.75}, with its status and threshold). The theorem is proved with the selection function "label of the outer jump
+  at a fixed point of the Stokes line" rather than the light-cone coefficient C_{n,μ}; B6 and the factor κ_{n,μ} are not
+  needed. The light cone is handled by Lemma LC (B8 continued into the light-cone disc in the exact gauge) and Lemma J
+  (the jump vanishes with its label). Two independent reviews ([P2_review.md](P2_review.md),
+  [P2b_review.md](P2b_review.md)) re-implement B7, Lemma LC and Lemma J, and
+  [notes/P2_remaining.md](../notes/P2_remaining.md) §§5–7 confirms (H8), B5(1) and B8 beyond `--d0` by independent
+  computations (Section 13.1).
 
 | Step | Content | Status (details in Section 13) |
 |---|---|---|

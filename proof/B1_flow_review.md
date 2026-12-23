@@ -9,6 +9,8 @@ not fully blind for F′: its proof was printed by accident.
 
 ## 0. Verdict
 
+*Findings 1 and 2 are closed by B_chain.md 17.6 (2026-12-23), which postdates this review and is not covered by it.*
+
 **§17 holds with gaps.** Every number I recomputed lies on the right side of its bound, and the algebra that joins the
 steps is exact. Two steps are *true with a missing hypothesis*; none is false. Findings, numbered:
 

@@ -501,7 +501,7 @@ The large-D theory credits:
   ([proof/C_selection.md](proof/C_selection.md)). **The one-harmonic selection theorem B(1) is certified, assuming
   Braaksma's theorem:** for every n ≥ e<sup>84.60</sup>, exactly one parameter p_n = (A_n, ω_n/ω∞) in Theorem A's box
   gives a centre-regular solution, in the light-cone gauge, that is analytic across the light cone, and |p_n − p*| ≤
-  e<sup>62.71</sup>/n ([proof/B_chain.md](proof/B_chain.md) §§15 and 16). Two independent reviews
+  e<sup>62.71</sup>/n ([proof/B_chain.md](proof/B_chain.md) §§15 to 17). Two independent reviews
   ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) find that the first chain, for
   n ≥ e<sup>89.75</sup>, stands as stated. A third ([notes/B_chain_review16.md](notes/B_chain_review16.md)) confirms the
   step that lowers the threshold; the repairs it asked for are made and checked, not reviewed again. The threshold is

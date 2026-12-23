@@ -1183,6 +1183,9 @@ A(3)'s box is right in shape and 10 to 100 times too small in its outer widths.
 
 ### 11.7 ln n₀(3) with the measured margin
 
+*The rows above u\* = 0.0056 lie outside lemma S(3)'s tube with its discs, and all rows above 0.00348 outside Lemma J(3)
+(17.1, 17.4): these thresholds need a proof neither gives.*
+
 `n0_levers.py levers --M=3 --margin=margin_M3.json --mbox=<box>` (new flag; without `--margin` the output is byte for
 byte the same, checked on three commands against the file before the edit, exit 0 each). It replaces ‖ℓ̃‖ and min_∂X
 \|J_D\| in the degree test by the measured ones, with ‖V‖, ‖V⁻¹‖, μ₊, x_Φ and r of §10. Only the degree test is used:
@@ -1558,6 +1561,8 @@ certificate code was written. The script is `solver/proof/n0_flow.py`, its numbe
 there). The forecast (`forecast.md`) is of 15:40 UTC, before any M = 3 run.
 
 ### 13.1 Verdict
+
+*Rows above u\* = 0.0056 lie outside lemma S(3)'s tube with its discs (17.1).*
 
 **It closes at every row tried at M = 3, from Z_b = 0.0028 (where §12's majorant stops) to u* = 0.04, with f = 12 to 51
 over the actual and a closing ln n of 21 to 36.** At M = 5 it closes too, at u* = 0.004 (f = 48) and 0.0165 (f = 250). f

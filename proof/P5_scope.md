@@ -1197,7 +1197,7 @@ over those sup |S₁| = 7.08×10⁵ at arg −0.691 and sup |G| = 2.74, against 
   rule) stops at −2.0020 with "no contour of the family qualifies", all 24 occupied, exit 1.
 - **Sector 11** (from 10, 41 records, 3 switches). At −1.7561 no contour of the family has clearance ≥ 0 (45 occupied
   cells); the wider search finds (0.7, −0.25, 1.2, 0) as the 123rd of 66 167 (360 s), then one move to (0.7, −0.3, 1.2,
-  0). Points cost 40 to 325 s, the last 20 within . It ends at −π/2.
+  0). A point costs 24 to 249 s up to arg −1.77 and 71 to 413 s after it (605 s with the wider search). It ends at −π/2.
 - **Sector 14 at −0.54** (`stall`, `complex_amp_stall.csv`). From the last record the 7.12 run predicted by the tangent
   at its last point only (the stored du/dx of the other records was not used). Hermite from the stored du: Newton
   converges in 1 iteration, first step 4.9×10⁻⁶, exit 0. The tangent (`--mutate=tangent`): first step 6.2×10⁻⁴, it stops
