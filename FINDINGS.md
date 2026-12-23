@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 519 result · 80 negative · 101 correction · 7 retraction · 42 superseded
+58 discovery · 520 result · 80 negative · 101 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f891"></a>F891 | 2026-12-23 | The second echoing solution is solved at D 2000 with harmonics 1 to 13 free: Delta 1.504463994558, full residual 7.1e-68. The forecast from the ten points at D 240 to 1291 was 1.504463994549, 9.2e-12 lower, against a spread over fits of 6.6e-12, so just outside. With D 2000 its limit is Delta 1.4960227810, omega/omega_inf 1.0988427. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f890"></a>F890 | 2026-12-23 | The last open box of the three-harmonic zero count (A 3.6623 to 3.9123, omega/omega_inf 0.2065 to 0.3065), followed on the sheet continuous with the known zero: the north-west quarter has winding -2.8e-16 and no zero. The lower half stays uncounted: on its south edge the root has no value for A 3.7077 to 3.7395, and J_3 is nearly singular at both ends. | numerical evidence | selection rule | [#1076](https://github.com/nmoinvaz/choptuik-large-d/issues/1076) |
 | <a id="f889"></a>F889 | 2026-12-23 | The truncated inner problem with nine harmonics has a zero at A = 2.7192041244, omega/omega_inf = 0.999999444 (7 harmonics: 1.0000256). The shift from M = 7 is -0.033 of the previous one in omega and -0.051 in A, within the 1/4 that hypothesis (R) allows, so (R)'s first instance holds. One zero in multiprecision, checked at two radii and two precisions, not certified. | numerical evidence | selection rule | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f888"></a>F888 | 2026-12-23 | Lemma J1 (a jump of the outer solution whose label vanishes at u* is zero, read by the inner flow on the real segment) closes with one harmonic at u* = 0.00919681 for n >= e^79.55, at 0.4135 < 1. Two steps await a review. With three harmonics lemma S caps u* at 0.008556, where ln n0(3) would be 82 to 89 in double precision, but the bound on the real segment then needs ln n >= 160. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
