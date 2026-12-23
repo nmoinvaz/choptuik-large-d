@@ -8,12 +8,24 @@ as solver/inner_stokes/inner_mp.py does for the background alone. The convolutio
 (Toeplitz blocks of the background fields times the stacked coefficients of all perturbation columns), so one stepper
 integrates the background and every column together.
 
-    python3 growth_mp.py compare M [--x=A,w/w0,...] [--lam=re,im] [--prec=128] [--p=40]
-        D+ of the identity columns at xi1, here against first_order_jet's (double) at the same x and lam
-    python3 growth_mp.py table M --x=... [--lam=0,1] [--prec=256] ...
-        the measure of #1326 item 2: S's entries, its singular values, and the amplification of each stage
+Zero from a --zero=FILE.json (#1272's raw `zero` list: A, w/w0, B3, C3, ...; 60 digits), or --x=A,w/w0,... , or the stored
+double zero of data/first_order_hier_M{M}_xi0.2.json. Common options: --prec=128 (bits) --p=100 (Taylor order) --xi1=0.2
+--parity=odd|even --r0=R (start radius; default growth_count's) --mutate=reflect|coarse|conv.
 
---mutate=conv drops [C S] from the perturbation's y equation (compare must then fail, exit 1).
+    python3 growth_mp.py compare M [--lam=re,im]     D+ of the identity columns at xi1 against first_order_jet's double ones
+    python3 growth_mp.py smeas M --lams="0,0;1,0" [--xdouble=1] [--round_start=1] --out=F.json
+        S at those lam: sizes of A, J, S, its singular values, the double S's distance, one stage's rounding to float64
+    python3 growth_mp.py stages REF.json [VARIANT.json ...]    the table of the digits' loss from smeas files
+    python3 growth_mp.py check M [--procs=N]         the exact rates 0, 1 are zeros of det S (bar 1e-4), S(conj lam) symmetry
+    python3 growth_mp.py count M [--box=a,b,h] [--n=8] [--dmax=0.8] [--procs=N] [--plant=x,y] [--cache=F.json] --out=F.json
+    python3 growth_mp.py root M re,im [--real=1] [--h=0.02] --out=F.json      Muller's method on det S
+    python3 growth_mp.py det M "re,im;re,im" [--dA=1e-15] --out=F.json         log |det S| and arg at points; A shifted by dA
+    python3 growth_mp.py slope A0.json DA.json       d lam / dA of a root from two det files
+    python3 growth_mp.py rows data/growth_count.csv F.json [...]   add the rows (the CSV's maker with growth_count.py table)
+
+A lam costs 6 (real) or 12 (complex) lateral solves at M = 5: 100 s and 5 min at 128 bits. No 80-bit np.longdouble is used.
+--mutate=conv drops [C S] from the perturbation's y equation; --mutate=reflect leaves out the reflection of lam (`check`
+fails on it), --mutate=coarse takes 3 points a side (`count` ends NOT RESOLVED).
 
     from growth_mp import MPJets
 """
