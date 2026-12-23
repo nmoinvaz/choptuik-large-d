@@ -1,0 +1,88 @@
+{
+ "u": 0.00855,
+ "kappa": 1,
+ "note": "chain: 0.0033, 0.0048, last_target at ln n = 100 pad 1e-12 (last_target 0.0058 is the J1 record's own chain value); the first row is certified with J1's two readers, the others need region, close (run: 0.0074, 0.00855) and a second H2 reader",
+ "rows": [
+  {
+   "last_target": "0.0058",
+   "lnCE": 113.36821200678808,
+   "ln_n0": 128.4,
+   "ln_n0_krawczyk": null,
+   "ln_n0_degree": null,
+   "lnC7": 103.46163798794929,
+   "x_F": 5.734522526377428e+20
+  },
+  {
+   "last_target": "0.0062",
+   "lnCE": 108.16831979434915,
+   "ln_n0": 123.2,
+   "ln_n0_krawczyk": null,
+   "ln_n0_degree": null,
+   "lnC7": 98.26174577551035,
+   "x_F": 3.163827296756174e+18
+  },
+  {
+   "last_target": "0.0066",
+   "lnCE": 103.79973756342957,
+   "ln_n0": 118.85,
+   "ln_n0_krawczyk": null,
+   "ln_n0_degree": null,
+   "lnC7": 93.89316354459078,
+   "x_F": 4.008312860136328e+16
+  },
+  {
+   "last_target": "0.0070",
+   "lnCE": 99.86854513870782,
+   "ln_n0": 114.95,
+   "ln_n0_krawczyk": null,
+   "ln_n0_degree": null,
+   "lnC7": 89.96197111986902,
+   "x_F": 786441521501379.8
+  },
+  {
+   "last_target": "0.0074",
+   "lnCE": 96.55029870130454,
+   "ln_n0": 111.6,
+   "ln_n0_krawczyk": null,
+   "ln_n0_degree": null,
+   "lnC7": 86.64372468246574,
+   "x_F": 28481989196958.434
+  },
+  {
+   "last_target": "0.0078",
+   "lnCE": 93.5313386806138,
+   "ln_n0": 108.6,
+   "ln_n0_krawczyk": 106.8,
+   "ln_n0_degree": 108.6,
+   "lnC7": 83.624764661775,
+   "x_F": 1391402051350.0015
+  },
+  {
+   "last_target": "0.0082",
+   "lnCE": 90.95057462664151,
+   "ln_n0": 106.0,
+   "ln_n0_krawczyk": 104.2,
+   "ln_n0_degree": 106.0,
+   "lnC7": 81.04400060780272,
+   "x_F": 105351579584.69664
+  },
+  {
+   "last_target": "0.0085",
+   "lnCE": 88.7444248625167,
+   "ln_n0": 103.8,
+   "ln_n0_krawczyk": 102.0,
+   "ln_n0_degree": 103.8,
+   "lnC7": 78.8378508436779,
+   "x_F": 11601720077.907976
+  },
+  {
+   "last_target": "0.00855",
+   "lnCE": 87.45695942235058,
+   "ln_n0": 102.5,
+   "ln_n0_krawczyk": 100.7,
+   "ln_n0_degree": 102.5,
+   "lnC7": 77.55038540351178,
+   "x_F": 3201719244.8020597
+  }
+ ]
+}

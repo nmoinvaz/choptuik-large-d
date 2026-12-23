@@ -348,6 +348,9 @@ def xstar(ustar="0.00855", lnn=82.0, pad=1e-12, targets=(0.003, 0.0036, 0.0045, 
     trace = []
     for tg in list(targets) + [None]:
         t0, xs0 = state["t"], state["x"]
+        if tg is None and abs(float(t0.mid()) - float(u.mid())) < 1e-15:      # the last target is u*: nothing to bridge
+            fin = dict(xs0)
+            continue
         zend = A(repr(tg)) if tg is not None else u
         grid = H.geo_grid(t0, zend, 0.0002)
         br = J.bridge_M(frame, H.sups_from(cells, t0), t0, xs0, zend, grid, eps)
@@ -363,6 +366,8 @@ def xstar(ustar="0.00855", lnn=82.0, pad=1e-12, targets=(0.003, 0.0036, 0.0045, 
             state = dict(t=A(repr(tg)), x={k: A(repr(v)) for k, v in row["x_end"].items()})
         else:
             fin = br[-1]
+    if targets and abs(targets[-1] - float(arb(ustar).mid())) < 1e-12:       # the last target is u* itself: its own x_end, no bridge
+        fin = state["x"]
     return dict(x={k: fin[k] for k in "PFCv"}, trace=trace, frame=frame, targets=list(targets), lnn=lnn, pad=pad)
 
 
@@ -649,6 +654,18 @@ def cmd_m1ift(chain="C"):
     return dict(mbd=float(mbd.lower()), minbd_stored=ift["minbd"], ln_n0=first, ln_n0_stored=ift["ln_n0"], lnC7=float(la.log(C7).upper()), lnC7_stored=ift["lnC7"])
 
 
+def chainrec(targets, lnn, pad, anchor, paths, out):
+    """a j1_close_M3_h2.json-format record of one chain that this file builds (the targets in order, each stage's bridge checked against the pad by
+    xstar), so that j1_close_M3.py region and close can be run on a chain the BFS of j1_h2_path_M3.run_chain would not pick"""
+    h2 = json.load(open(os.path.join(HERE, "j1_close_M3_h2.json")))
+    xr = xstar("0.00855", lnn=lnn, pad=pad, targets=tuple(targets), anchor=anchor, paths=paths)
+    stages = [dict(from_=t["from_"], to=t["to"], need_over_pad=t["need_over_pad"]) for t in xr["trace"]]
+    anc = next(a for a in h2["anchors"] if abs(a["Z"] - anchor) < 1e-9)
+    row = dict(lnn=lnn, pad=pad, closes=True, anchor=anchor, s0=anc["s0"], targets=list(targets), stages=stages)
+    json.dump(dict(h2, rows=[row]), open(out, "w"), indent=1)
+    return row
+
+
 def main():
     cmd = POS[0] if POS else "adjoint"
     if cmd == "box":
@@ -687,6 +704,11 @@ def main():
             json.dump(r, open(OPTS["out"], "w"), indent=1)
         print("PASS" if ok else "FAIL")
         return 0 if ok else 1
+    if cmd == "chainrec":
+        row = chainrec([float(t) for t in OPTS["chain"].split(",")], float(OPTS.get("lnn", "100")), float(OPTS.get("pad", "1e-12")), float(OPTS.get("anchor", "0.0026")),
+                       ["j1_close_M3_path.json"] + [x for x in OPTS.get("paths", "").split(",") if x], OPTS["out"])
+        print(f"chain {row['targets']} at ln n = {row['lnn']}, pad {row['pad']}: stages need/pad " + ", ".join(f"{s_['need_over_pad']:.3g}" for s_ in row["stages"]))
+        return 0
     if cmd == "counts":
         return cmd_counts()
     if cmd == "b7":
