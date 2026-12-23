@@ -19,7 +19,8 @@ n0_held.py (sampled sector, the eps-parts dropped, as there).
   bridge  the real axis from a target t_i to z: the label bound of j1_h2.py with this M's V, Lambda (see proof/J1_M3.md).
 
     python3 j1_h2_M3.py path   [--M=3] [--targets=0.0045,0.006,0.0072,0.00855] [--z0=0.002] [--kappa=0.3] [--c=0.03] [--json=f]
-    python3 j1_h2_M3.py check  [--M=1]   the M = 1 controls: the constants of j1_h2_M1.json, int g = 0.3428, x >= actual Z1
+    python3 j1_h2_M3.py check  [--M=1] [--raw=DIR]   the M = 1 controls: the constants of j1_h2_M1.json, int g = 0.3428, x >= actual Z1;
+                                              DIR is the raw-data clone (default: beside this repository), and without its I364-sprite/ the check fails
     python3 j1_h2_M3.py check --mut=NAME   NAME in loopsign (the Phi <- P entries x 0), fastsign (the fast term's sign),
                                               nokernel (|K| = 1), c003 (M = 3: the spiral c = 0.03 leaves D): exit 1 when `check` catches it
 Needs numpy, mpmath, python-flint (formal series). No 80-bit longdouble.
@@ -338,7 +339,7 @@ def bridge_from(t0, xs0, fo, u, S, zgrid, forced=True):
     return out
 
 
-RAW = os.path.join(HERE, "..", "..", "..", "choptuik-large-d-raw", "I364-sprite")
+RAW = os.path.join(OPTS.get("raw", os.path.join(HERE, "..", "..", "..", "choptuik-large-d-raw")), "I364-sprite")
 REC1 = dict(intg=0.342837400712827, s0=0.008502494753217885, u=0.00919681, R=(110.61942887306213, 3.4462244510650635, 4.264433782547712),
             x_b5=dict(P=1510.8156038813443, F=339088.7286115065, C=48.567566980974, v=29.327980877919067),
             x_new=dict(P=9839.716537230197, F=98472115.43684357, C=76.95962962015054, v=37.85684844301449),
@@ -392,8 +393,8 @@ def cmd_check():
             continue
         act = actual_z1(Mv, u)
         if act is None:
-            print(f"   (no stored actual Z1 for M = {Mv}, u* = {u}: raw-data repository not beside this one)")
-            continue
+            bad.append(f"no stored actual Z1 for M = {Mv}, u* = {u} under {RAW}: give the raw-data clone with --raw=DIR")
+            act = {}
         r = run_target(u, 0.002, 0.3, 0.03 if (M == 1 or MUT == "c003") else None, verbose=False)   # --mut=c003: c = 0.03 at M = 3 leaves D
         if r["domain_ratio"] > 1:
             bad.append(f"path leaves D (ratio {r['domain_ratio']:.3f})")

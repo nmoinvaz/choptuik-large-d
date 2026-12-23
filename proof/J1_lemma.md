@@ -1,8 +1,8 @@
 # Lemma J1: the jump on the real segment by the inner flow, M = 1 (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The weights of §2 and all of §§5 and 6 were
-rederived by a second reader; §§3 and 4 were not, and there is no second implementation. Status words as in
-[AGENTS.md](../AGENTS.md). Code `solver/proof/j1_close.py`, `j1_h2.py`, `j1_planted.py`, `j1_m3.py`, records
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The weights of §2 and all of §§5 and 6 were rederived
+by a second reader, §§3(b) and 4 by a third ([J1_review.md](J1_review.md)); there is no second implementation. Status
+words as in [AGENTS.md](../AGENTS.md). Code `solver/proof/j1_close.py`, `j1_h2.py`, `j1_planted.py`, `j1_m3.py`, records
 `j1_close_M1.json`, `j1_h2_M1.json`, raw `I364-j1-sprite/`. python-flint 0.9.0, arb with outward rounding.
 
 ## Verdict
@@ -11,9 +11,9 @@ rederived by a second reader; §§3 and 4 were not, and there is no second imple
   0.110 (0.9982) and fails at 0.1102 (1.0122), 0.1104 (1.0016) and above (`lemma6_sector_M.py --M=3 --k=12 --box=1e-6`).
   With the tube read on the path only (B_chain 17.6) the real segment ends at r_p²/√2 = 0.008556 (D covers ξ ≤ 0.09250).
 - **M = 1: Lemma J1 holds at u\* = 0.00919681 for every n ≥ e^{79.55}** (*certified*, computer-assisted; the data term
-  of §2 and the secant equation of §4 are new and wait for a review). No exact flow is needed: lemma L's Groenwall bound
-  0.4089 (B_chain 17.1) plus the slow data and ε-parts gives r_tot = 0.4135 at ln n = 79.55, 0.4090 at 100, 0.4089 in
-  the limit (§6).
+  of §2 and the secant equation of §4 are new and were derived twice). No exact flow is needed: lemma L's Groenwall
+  bound 0.4089 (B_chain 17.1) plus the slow data and ε-parts gives r_tot = 0.4135 at ln n = 79.55, 0.4090 at 100, 0.4089
+  in the limit (§6).
 - **New in the proof:** the data term of J-arc, slow part at x₁ ≤ 3.1×10⁻⁸|ψ_Φ| (§2); the outer secant equation on [z₁,
   u\*] as lemma L's equation plus B5(1)'s ε-parts, the diagonal one costing 3.2×10⁻³ at 79.55 (§4); a crude bound for W
   on the gap (0.0085, u\*], 9.8×10⁷ against 85 measured (§3).
