@@ -190,7 +190,8 @@ It has a zero at M = 7, but |F₇/F₅| there is 0.53, where the rule needs it b
 
 **A third zero? (#1326).** Yes, as numerical evidence: Z1 passes #1027's rule. Its M = 7 zero is (A, ω/ω∞) =
 (4.359122, 1.185592), with |F₇/F₅| = 0.096, and the M 5 → 7 shift (0.010) is eight times smaller than the M 3 → 5 shift
-(0.079). There Δ* = 2π/ω* = 1.3866 (1.3750 at M = 5). Z2 has an M = 5 zero and is not yet solved at M = 7.
+(0.079). There Δ* = 2π/ω* = 1.3866 (1.3750 at M = 5). Z2 has an M = 5 zero,
+is not solved to the pass bar at M = 7, and is not counted.
 - **The rule (#1027).** A truncated problem can have zeros that its next harmonics do not confirm (the two low-ω M = 5
   zeros of #1026 had |F₇/F₅| 0.63–0.68 and no M = 7 zero). A zero counts when |F₅/F₃| and |F₇/F₅| are under about
   0.2–0.3 and its shift shrinks from M 3 → 5 to M 5 → 7.
@@ -203,9 +204,9 @@ It has a zero at M = 7, but |F₇/F₅| there is 0.53, where the rule needs it b
 |---|---|---|
 | M = 3 (A, ω/ω∞) | 4.324200, 1.126256 | 5.003616, 1.403651 |
 | M = 5 | 4.361740, 1.195529 | 4.944905, 1.281204 |
-| M = 7 | 4.359122, 1.185592 | not solved |
-| \|F₅/F₃\|, \|F₇/F₅\| | 0.097, 0.096 | 0.102, not solved |
-| shift M 3 → 5, M 5 → 7 | 0.079, 0.010 | 0.136, not solved |
+| M = 7 | 4.359122, 1.185592 | 4.93522, 1.26693 (estimate) |
+| \|F₅/F₃\|, \|F₇/F₅\| | 0.097, 0.096 | 0.106, 0.106 (estimate) |
+| shift M 3 → 5, M 5 → 7 | 0.079, 0.010 | 0.136, 0.017 (estimate) |
 
 - **Method.** `solver/inner_stokes/third_zero.py` wraps `m7_wind.py`: r₁ of a solve at fixed (A, ω/ω∞) whose inner
   harmonics are tuned, ξ₁ 0.12. `locate` is Newton on r₁, then Broyden. At M = 3 it runs at 128 bits, Taylor order 20
@@ -214,6 +215,9 @@ It has a zero at M = 7, but |F₇/F₅| there is 0.53, where the rule needs it b
   M = 3's Jacobian, ends within 6×10⁻¹¹ of its stored M = 5 zero (3.661910241, 1.102974183).
 - **Z1 at M = 7** (256 bits, order 30). `locate` at ξ₁ 0.12 and 0.10 gives the same zero to 1.4×10⁻¹⁰, and the full
   Newton step of `m7_zero_mp.py` there is 2×10⁻¹³ and 1.4×10⁻¹⁰. `third_zero.py verdict` applies the rule.
+- **Z2 at M = 7: an estimate, no verdict.** One full Newton step from a tuned point 3×10⁻⁴ away lands at (4.935217,
+  1.266928) at ξ₁ 0.10 and 0.12 (3×10⁻⁷ apart). No tuned point has a full step under 10⁻⁸. The ratios are the tuned
+  point's. They and the shift would pass the rule.
 - **A false pass to avoid.** `m7_zero_mp.py`'s full step is falsely small where the inner harmonics are not tuned: at
   M = 7, points 10⁻⁴ from the zero gave steps of 10⁻¹⁰. Its step is read only at a tuned point, and `verdict` exits 4 on
   a record whose inner Newton step is above 10⁻²⁰.
