@@ -1,6 +1,7 @@
 """Routes to an M = 5 solution of the band join (join2_band.py's system) at x_l = 0.7 (#1128).
 
     python3 join2_m5.py couple --from=LOW.json [--Mh=5] --out=PREFIX [--max_steps=N --minutes=90] [--resume=CKPT.json]
+        [--reverse=1]
         [--bits=180] [--mutate=coupling]        (--bits is the path's precision; the end solve is at 420)
         continuation in the coupling e from the solution LOW.json at Ml harmonics (e = 0) to the Mh system (e = 1) by
         pseudo-arclength. In harmonic coefficients, with "lo" the functions Ml holds and "hi" the rest of Mh's:
@@ -239,7 +240,9 @@ def couple(o):
         c = json.load(open(o["resume"]))
         a, tau = (np.array([mpfr(v) for v in c[k]], dtype=object) for k in ("a", "tau"))
         e, h, step, path, folds = mpfr(c["e"]), mpfr(c["h"]), c["step"], c["path"], c["folds"]
-        log("resumed at step %d, e %s" % (step, st(e, 12)))
+        if int(o.get("reverse", 0)):
+            tau, h = -tau, mpfr(o.get("h0", "0.05"))
+        log("resumed at step %d, e %s%s" % (step, st(e, 12), ", reversed" if int(o.get("reverse", 0)) else ""))
     past = [(mpfr(0), np.concatenate([a, [e]]))]    # (arclength, point) of the last accepted points
     while step < int(o.get("max_steps", 400)):
         if time.time() - t0 > budget:
@@ -299,32 +302,38 @@ def couple(o):
         h = min(h, mpfr(o.get("hmax", "0.5")))
         json.dump(dict(a=[st(v, 100) for v in a], e=st(e, 100), tau=[st(v, 100) for v in tau], h=st(h, 20), step=step,
                        path=path, folds=folds), open(o["out"] + "_ckpt.json", "w"))
-        if S.mut and e > mpfr("0.999"):
-            jm.setprec(420)
+        before = past[-2][1][L]
+        if (e - 1) * (before - 1) > 0:
+            continue
+        # the path has crossed e = 1: solve there, from the point the path's polynomial gives at e = 1
+        lo, hi = past[-2][0], past[-1][0]
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            if (extrapolate(past, mid)[L] - 1) * (before - 1) > 0:
+                lo = mid
+            else:
+                hi = mid
+        a1 = extrapolate(past, lo)[:L] + mpfr(0)
+        jm.setprec(420)
+        if S.mut:
             B, S = S.B, Couple(D, Ml, Mh, K, S.mut)
             S.B = None if B is None else B + mpfr(0)
-            a = a + mpfr(0)
+            a1 = a1 + mpfr(0)
             for _ in range(20):
-                H, Ha1, _ = S.eval(a, mpfr(1))
+                H, Ha1, _ = S.eval(a1, mpfr(1))
                 if jm.maxabs(H) < mpfr("1e-70"):
                     break
-                a = a - jm.solve_mat(Ha1, H[:, None])[:, 0]
-            mutated = jm.maxabs(S.eval(a, mpfr(1), jac=False)[0])
+                a1 = a1 - jm.solve_mat(Ha1, H[:, None])[:, 0]
+            mutated = jm.maxabs(S.eval(a1, mpfr(1), jac=False)[0])
+            sol, end = jm.from_scaled(S.Th.dot(a1), S.n, Mh), S.Jh
             reason = "mutated system at e = 1: max|H| %.2e" % mutated
             break
-        if not S.mut and (e > mpfr("0.999") or (e > mpfr("0.98") and step % 5 == 0)):
-            jm.setprec(420)
-            Jp = jm.Join(D, Mh, xl="0.7", ks=S.ks, K=K, a=0)
-            zh = jm.from_scaled(S.Th.dot(a + mpfr(0)), Jp.n, Mh)
-            zq, nst, _ = jm.newton(Jp, zh, mpfr("1e-70"), it_max=8 if e < mpfr("0.999") else 20, log=log)
-            F, _ = Jp.rows(zq, jac=False)
-            if jm.maxabs(F) < mpfr("1e-60"):
-                sol, end, reason = zq, Jp, "converged"
-                break
-            if e >= 1:
-                reason = "e reached 1, Newton did not converge"
-                break
-            jm.setprec(bits)
+        end = jm.Join(D, Mh, xl="0.7", ks=S.ks, K=K, a=0)
+        zh = jm.from_scaled(S.Th.dot(a1 + mpfr(0)), end.n, Mh)
+        sol, _, _ = jm.newton(end, zh, mpfr("1e-70"), it_max=20, log=log)
+        F, _ = end.rows(sol, jac=False)
+        reason = "converged" if jm.maxabs(F) < mpfr("1e-60") else "crossed e = 1, Newton did not converge"
+        break
     if sol is None:
         sol, end = jm.from_scaled(S.Th.dot(a), S.n, Mh), S.Jh
     log("stop: %s after %d steps, e %s, %d turning points, %.0f s" % (
