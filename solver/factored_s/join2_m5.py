@@ -17,6 +17,10 @@
         max|F| at a stalled point with ks and K as stored and with fac times both, then Levenberg-Marquardt with the
         longer series. Exit 0 if the longer series change F by less than a tenth of max|F| (the tail is not the
         floor), else 1.
+    python3 join2_m5.py weak --from=POINT.json --out=PREFIX [--pert=0]
+        at a point: the singular values of the scaled J, F along the left singular vectors and how much of Newton's step
+        the linear model covers. Exit 0 if more than 0.9 of |F| lies in the M + 1 smallest directions and the model holds
+        to less than 0.1 of the step, else 1 (the control: a converged M = 3 point with --pert=1e-6 must exit 1).
     python3 join2_m5.py csv --csv=join2_m5.csv FILE.json ...
         one row per record written by the commands above or by join2_band.py
 """
@@ -389,6 +393,52 @@ def tail(o):
     return 0 if small else 1
 
 
+def weak(o):
+    log = Logger(o["out"] + ".log")
+    d = json.load(open(o["from"]))
+    D, M = d["D"], d["M"]
+    Jn = jm.Join(D, M, xl="0.7", ks=d["ks"], K=d["K"], a=0)
+    z = np.array([mpfr(x) for x in d["z"]], dtype=object)
+    z = z + mpfr(o.get("pert", "0"))
+    F, J = Jn.rows(z)
+    R, C = jm.scale_vectors(Jn.n, M)
+    L = 3 * M + 1
+    sv, Vt, U = jm.svd((J * C[None, :]) * R[:, None])
+    Fs = [jm.to_mp(R[i] * F[i]) for i in range(L)]
+    c = [mp.fsum(U[i, k] * Fs[i] for i in range(L)) for k in range(L)]
+    norm = mp.sqrt(mp.fsum(x * x for x in Fs))
+    log("D %g M %d pert %s: max|F| %.3e" % (D, M, o.get("pert", "0"), jm.maxabs(F)))
+    for k in range(L):
+        log("  sigma %2d %s  |F along u| %s  step %s" % (
+            k, mp.nstr(sv[k], 4), mp.nstr(abs(c[k]), 4), mp.nstr(abs(c[k] / sv[k]), 4)))
+    share = mp.sqrt(mp.fsum(c[k] ** 2 for k in range(L - M - 1, L))) / norm
+    grad = mp.sqrt(mp.fsum((sv[k] * c[k]) ** 2 for k in range(L))) / (sv[0] * norm)
+    dy = [-mp.fsum(Vt[k, j] * c[k] / sv[k] for k in range(L)) for j in range(L)]
+    dz = np.array([jm.to_fr(dy[j]) * C[j] for j in range(L)], dtype=object)
+    lin, lam, trials = 0.0, mpfr(1), []
+    for _ in range(14):
+        Ft, _ = Jn.rows(z + lam * dz, jac=False)
+        # how far F is from the linear model (1 - lam) F, relative to the change the model predicts
+        err = float(jm.maxabs(Ft - (1 - lam) * F) / (lam * jm.maxabs(F)))
+        trials.append(dict(lam=float(lam), F=float(jm.maxabs(Ft)), model_error=err))
+        log("  step x %.3e: max|F| %.3e, off the linear model by %.3e of the predicted change" % (
+            float(lam), jm.maxabs(Ft), err))
+        if err < 0.1:
+            lin = float(lam)
+            break
+        lam /= 4
+    blocked = bool(share > 0.9 and lin < 0.1)
+    log("share of |F| in the %d smallest directions %s, |J^T F|/(sigma_max |F|) %s, max|Newton step| %.3e, "
+        "linear up to %.1e of it" % (M + 1, mp.nstr(share, 6), mp.nstr(grad, 4), jm.maxabs(dz), lin))
+    json.dump(dict(D=D, M=M, pert=o.get("pert", "0"), F=float(jm.maxabs(F)), sigma=[mp.nstr(x, 12) for x in sv],
+                   along=[mp.nstr(x, 12) for x in c], weak_share=float(share), gradient=float(grad),
+                   newton_max=float(jm.maxabs(dz)), linear_to=lin, trials=trials, blocked=blocked),
+              open(o["out"] + ".json", "w"), indent=1)
+    log("weak %s" % ("YES: the residual is in the weak directions and the Newton step leaves the linear range"
+                     if blocked else "NO: Newton's step is usable here"))
+    return 0 if blocked else 1
+
+
 def table(o, files):
     cols = ["file", "route", "D", "M", "ks", "K", "converged", "max_F", "Delta", "tail_horizon", "tail_centre", "e"]
     with open(o["csv"], "w", newline="") as f:
@@ -412,7 +462,7 @@ def main():
     jm.setprec(int(o.get("bits", 420)))
     if pos[0] == "csv":
         sys.exit(table(o, pos[1:]))
-    sys.exit({"couple": couple, "hold": hold, "tail": tail}[pos[0]](o))
+    sys.exit({"couple": couple, "hold": hold, "tail": tail, "weak": weak}[pos[0]](o))
 
 
 if __name__ == "__main__":
