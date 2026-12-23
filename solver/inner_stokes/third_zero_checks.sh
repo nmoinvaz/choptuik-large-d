@@ -9,10 +9,12 @@
 # data/third_zero_points.csv and data/third_zero_cells.csv are written by
 #   python3 third_zero.py cells --grid=D/c_grid.jsonl --grid=D/r_grid.jsonl --A=3.9,0.1,17 --w=0.95,0.05,12 \
 #       --csv=data/third_zero_points.csv --cells=data/third_zero_cells.csv
-# with a further --grid for each later grid, in the order they were computed.
+# with a further --grid for each later grid, in the order they were computed: --grid=D/n_grid.jsonl for the committed
+# CSVs. The checks read D/n_grid.jsonl too if it is there.
 D=${1:?folder with c_grid.jsonl and r_grid.jsonl}
 MUT=${2:-}
 C=(--grid="$D/c_grid.jsonl" --grid="$D/r_grid.jsonl" --A=3.9,0.1,17 --w=0.95,0.05,12)
+[ -f "$D/n_grid.jsonl" ] && C+=(--grid="$D/n_grid.jsonl")
 P=${PYTHON:-python3}
 N=$($P third_zero.py cells "${C[@]}" | grep -c "ZERO cell")
 echo "zero cells in the grid: $N"
