@@ -164,13 +164,19 @@ class Reduced:
     def at(self, z, s, t, tol, it_max=25, show=False):
         """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None. A step is cut by 2 at a time until the next one, from the
         same factors, is shorter (Deuflhard's natural test, blind to the rows' scales: at M 48 the horizon's rows are quadratic in the
-        highest harmonics with a factor 1e12). The end is |F| <= tol, or a step of 1e-20 that no cut shortens: the floor"""
+        highest harmonics with a factor 1e12). The end is |F| <= tol, or a step of 1e-20 that no cut shortens: the floor. V.(z - z0) - t is
+        known to a double's rounding only, so 1e-16 of it counts as none"""
         from multidouble import DDLu
         L, k = self.L, self.k
         size = lambda d: float(np.linalg.norm(np.append(self.w * np.asarray(d[0])[:L], 0.0)))                    # noqa: E731
+
+        def gap(z):
+            g = self.along(z) - t
+            return np.where(np.abs(g) <= 1e-16 * np.maximum(1.0, np.abs(t)), 0.0, g)
+
         f = self.F(z, s)
         for it in range(it_max):
-            nF, g = float(np.abs(np.asarray(f[0])).max()), self.along(z) - t
+            nF, g = float(np.abs(np.asarray(f[0])).max()), gap(z)
             if not np.isfinite(nF):
                 return None
             if nF <= tol and np.abs(g).max() <= 1e-12:
@@ -188,7 +194,7 @@ class Reduced:
                 sn = (new, (s[0] - new) + q * dh[L:] + s[1] + q * dl[L:])
                 fn = self.F(zn, sn)
                 fine = np.isfinite(np.asarray(fn[0])).all()
-                theta = size(step(fn, self.along(zn) - t)) / d0 if fine and d0 > 0 else (0.0 if fine else np.inf)
+                theta = size(step(fn, gap(zn))) / d0 if fine and d0 > 0 else (0.0 if fine else np.inf)
                 if theta <= 1.0 - 0.25 * q:
                     break
                 q *= 0.5
