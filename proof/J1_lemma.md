@@ -46,7 +46,8 @@ real segment: r_p = 0.141, contraction 0.9719, D covers z ≤ 0.01406 ≥ u\*. *
 
 ## 2. H1: Lemma J on (1, x₁] with the arc record, and the slaving
 
-`b8m3_lcj.py --M=1 --outer=arc --L0=45` (rerun here: every number of the stored file bit for bit): θ = 6.30×10⁻⁴, θ₀ =
+`b8m3_lcj.py --M=1 --outer=arc --L0=45` with the raw record of §9 (rerun here: every number of the stored file bit for
+bit): θ = 6.30×10⁻⁴, θ₀ =
 5.84×10⁻⁵, ‖Λ⁻¹‖ ≤ 1.523×10⁻⁸, h_H = 1.72×10⁻⁷, backward factor 2.000001; Γ_{V,S} = 5.94, Γ_{β,(V,S,c)} = (5.08, 3.32,
 25.9), the rest ≤ 1.5×10⁻⁷. **2.1** v = b + T₀v with T₀ the map of B_chain 14. With the label not zero the endpoint
 equation is Λ(v_S + δG)(x₁) = −Ωv_S + δC Φ⁻ + δ[xc'P] + C⁺ψ_Φ(x₁), so b has the one component b_S(x) = E(x,
@@ -150,6 +151,7 @@ From `solver/proof/`, with the raw-data repository beside this one (`git clone h
 ```
 python3 j1_h2.py --json=j1_h2_M1.json; python3 j1_close.py --json=j1_close_M1.json; python3 j1_planted.py; python3 j1_m3.py   # exit 0 each
 python3 j1_close.py --mutate=eps; python3 j1_planted.py --mutate=slow100; python3 j1_h2.py --mutate=pad; python3 j1_m3.py --mutate=exponent   # exit 1 each
+python3 b8m3_lcj.py --M=1 --outer=arc --L0=45 --log=../../../choptuik-large-d-raw/I364-sprite/lcj/jarc/arc45_m1.jsonl          # theta 6.299e-4
 python3 lemma6_sector_M.py --M=3 --rp=0.110 --k=12 --box=1e-6                                  # 0.9982; 0.1102: 1.0122
 python3 n0_inner.py --M=3 --ustar=0.0085,0.00855 --out=$OUT/inner_M3_u0.0085.json            # 3 min
 ```
