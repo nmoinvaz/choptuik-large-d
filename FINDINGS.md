@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 523 result · 81 negative · 103 correction · 7 retraction · 42 superseded
+58 discovery · 525 result · 81 negative · 103 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f899"></a>F899 | 2026-12-23 | Lemma J1's label equation (H5) closes at three harmonics with the exact inner flow: the closing constant is 0.029 at ln n = 82 (Groenwall 2.87), and J1(3) closes from ln n = 69 to 74, below the 82.6 to 88.9 set by the other links. The lemma is proved given H1 to H3 and J1_lemma 4's rates; the constants are sampled in double precision, not enclosed. | numerical evidence | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
+| <a id="f898"></a>F898 | 2026-12-23 | At D = infinity the selection rule has a third and a fourth zero at M = 7: (A, w/w_inf) = (4.359122, 1.185592) and (4.935217, 1.266926), Delta 1.3866 and 1.2975, \|F7/F5\| 0.096 and 0.106, each at two radii. The shifts from M 5 to 7 are about an eighth of those from 3 to 5. A count at M = 3 over A 3.9-5.5, w/w_inf 0.95-1.5 finds no other; 0.04% is unresolved. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f896"></a>F896 | 2026-12-23 | The second echoing solution's one real growing rate at D 2000 is 1.99973437, confirmed by quad-double determinants of opposite sign at 1e-4 on either side, and inside its forecast 1.99973 +- 1e-4. Its distance to 2 falls from 4.36e-4 at D 1291 to 2.66e-4. Three points up to 11.1 show no further real zero. A scan of the real axis does not see complex pairs. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f895"></a>F895 | 2026-12-23 | A second implementation of the flow in Theorem B(1), M = 1, u* = 0.00919681, gives n0 = e^79.40 and C7 = e^58.103, so e^79.55 and e^58.29 hold, given Braaksma's theorem. The certificate rests on it: F877's code uses lemma S's remainder bound at the box's centre, 10^13 below what is proved over the box, and stops with the proved value. The last two programs of the chain are shared. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f893"></a>F893 | 2026-12-23 | Lemma J1's sections 3 and 4 were rederived: both hold, one term lacked a factor 1/z, and the closing constant is 0.413461, not 0.413457. With three harmonics the outer solution's bound now closes at ln n = 82 to 100 by paths to 2 or 3 real points. The label's bound does not close at u* = 0.00855 (2.83, needs below 1), only up to 0.00437, where ln n0(3) is 138 to 145. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
