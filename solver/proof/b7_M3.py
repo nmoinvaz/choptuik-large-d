@@ -555,7 +555,11 @@ def cmd_b7(adjf, boxf, ustar="0.00855", kappa=1.0, lnmin=100.0, polyR=None, muta
     flow = json.load(open(os.path.join(HERE, f"j1_close_M3_flow_{ustar}.json")))
     eps = json.load(open(os.path.join(HERE, "j1_close_M3_eps.json")))["rows"]
     epsr = next(iter(eps.values()))
-    xr = xstar(ustar)
+    if "chain" in OPTS:                                    # a chain other than the J1 record's: its targets, ln n, anchor and extra path records
+        xr = xstar(ustar, lnn=float(OPTS.get("chain_lnn", "100")), targets=tuple(float(t) for t in OPTS["chain"].split(",")),
+                   anchor=float(OPTS.get("chain_anchor", "0.0026")), paths=["j1_close_M3_path.json"] + [x for x in OPTS.get("paths", "").split(",") if x])
+    else:
+        xr = xstar(ustar)
     CE = CE_of(xr, ustar)
     ev = ell_bound_M3(adj, xr, ustar, flow, eps_rec=epsr)
     rows = list(ev["rows"])
