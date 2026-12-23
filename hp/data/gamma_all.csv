@@ -105,6 +105,8 @@ D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,e
 3.00696875,256,0.1053158915614895367639944,stretched,I1274-macm3/d300696875_a256_h21/rii_a256_block,,,,,,sum,,missing:gamma dM
 3.00696875,320,0.1053158883817210933372664,stretched,I1274-dh370/d300696875_a320_h21/rii_a320_block,3.2e-09,gamma dM,,,3.2e-09,sum,cross-check,gamma dM:cross-check:3.2e-09
 3.00646875,320,0.1040574655201755057484795,stretched,I1274-macm3/d300646875_a320_h21/rii_a320_block,,,,,,sum,,missing:gamma dM
+3.00621875,256,0.1034099847479176041517637,stretched,I1274-dh170/d300621875_a256_h21/rii_a256_block,,,,,,sum,,missing:gamma dM
+3.00621875,320,0.1034099783048903155734,stretched,I1274-dh370/d300621875_a320_h21/rii_a320_block,6.4e-09,gamma dM,,,6.4e-09,sum,cross-check,gamma dM:cross-check:6.4e-09
 8.25,48,0.4480905621766111,dd,hp/data/local/gamma_dd.jsonl:up_D8.2500.npz,,,,2.5e-15,,sum,estimator,gamma root:estimator:2.5e-15;missing:gamma dM
 9.0,48,0.45169317931902225,dd,hp/data/local/gamma_dd.jsonl:up_D9.0000.npz,,,,2.5e-15,,sum,estimator,gamma root:estimator:2.5e-15;missing:gamma dM
 10.0,48,0.4555879375038044,dd,hp/data/local/gamma_dd.jsonl:up_D10.0000.npz,,,,2.5e-15,,sum,estimator,gamma root:estimator:2.5e-15;missing:gamma dM

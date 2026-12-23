@@ -100,13 +100,14 @@ and one Newton step there moves Δ by 2.6×10⁻¹⁵. The re-noded and other pi
 `hp/data/gamma_tilted_lowD.csv` (`hp/export_gamma_tilted.py`, new) holds γ = 1/λ of the growing mode on the tilted
 table's states, one reading per (D, M), from the residual inverse iteration of `hp/i1274/rii.py` on the mode matrix
 (dense, or in block storage). It reads the rii.py outputs that `hp/data/raw_sources.csv` registers for it (roles
-`rii_row` and `rii_check`), at raw commit 67e84b672. The table holds 41 readings, from D 3.043 down to 3.00884375;
+`rii_row` and `rii_check`), at raw commit 46d4a2215. The table holds 41 readings, from D 3.043 down to 3.00884375;
 `hp/plot_gamma_tilted.py` draws them and prints the table. Readings on #1302's stretched grid (a state whose meta has a
 map [s0, L]) go to `hp/data/gamma_stretched_lowD.csv` instead, one per (D, M′): so far W56 (D 3.00915625) at M′ 256 and
 320, W66 (D 3.00884375) at M′ 256 and 320, the re-noded W102 (D 3.00771875, 21 nodes) at M′ 256, 320 and 384, W126 (D
 3.00696875, 21 nodes) at M′ 256 and 320, W98 (D 3.00784375), W106 (D 3.00759375, 21 nodes), W114 (D 3.00734375, 21
-nodes), W124 (D 3.00703125, 21 nodes) and W142 (D 3.00646875, 21 nodes) at M′ 320. The lowest D with an error bar is
-3.00696875: γ = 0.1053158884 ± 3.2×10⁻⁹, the change from M′ 256 to 320.
+nodes), W124 (D 3.00703125, 21 nodes) and W142 (D 3.00646875, 21 nodes) at M′ 320. W150 (D
+3.00621875, 21 nodes) has both, M′ 256 and 320, and is the lowest D with an error bar: γ = 0.1034099783 ± 6.4×10⁻⁹, the
+change from M′ 256 to 320.
 
 - From M 320 to 384, γ moves by 5.8×10⁻¹⁰ (relative) at D 3.043, 7.0×10⁻¹⁰ at D 3.0425, 8.9×10⁻⁹ at D 3.028
   (dh170), 1.7×10⁻⁸ at D 3.024 (dh370) and 6.8×10⁻⁸ at D 3.022 (macm3), each state on its own plan. The change grows

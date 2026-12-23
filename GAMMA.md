@@ -47,14 +47,14 @@ onto a disc, also fits γ, with γ(∞) = 1/2 imposed. `hp/gamma_cut_refit.py` f
 `hp/data/gamma_cut_refit.csv` holds every number below. All of it is *numerical evidence*, and each ± is half the range
 over 24 fit choices (four cut ends, two weightings, three lengths), not an error bar.
 
-**It predicts.** The first four predictions were posted before their readings existed, and the last two were committed
+**It predicts.** The first four predictions were posted before their readings existed, and the last four were committed
 before their readings were opened. The eight in between come from fits that leave known readings out:
 
 | Predictions | Fitted on | Inside their ± | Largest miss | Its ± |
 |---|---|---|---|---|
 | D 3.05, 3.1, 3.2, 3.3 | D 3.044–61 | 4 of 4 | 1.2×10⁻⁵ (D 3.1) | 8.2×10⁻⁴ |
 | eight D from 3.015 down to 3.0076 | D ≥ 3.02 | 8 of 8 | 3.3×10⁻⁶ (D 3.0076) | 1.6×10⁻⁵ |
-| D 3.00703125, 3.00696875 | D ≥ 3.0076 | 2 of 2 | 1.4×10⁻⁹ (D 3.00696875) | 2.5×10⁻⁸ |
+| D 3.00703125, 3.00696875, 3.00646875, 3.00621875 | D ≥ 3.0076 | 4 of 4 | 1.8×10⁻⁹ (D 3.00646875) | 6.9×10⁻⁸ |
 
 **The 1/n coefficients.** The eleven values at D 250 to 2000 alone, fitted by nine powers of 1/n, give λ = 2 +
 3.0324521676/n − 34.3812995/n² + … . The cut form returns the two coefficients to 1.2×10⁻¹⁴ and 8.4×10⁻¹¹. Without those
