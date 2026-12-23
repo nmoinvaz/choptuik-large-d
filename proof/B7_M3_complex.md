@@ -7,7 +7,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 (not yet written: step 1 of the task, the table of §1, comes first)
 
-## 2. Forecast (committed 2026-12-23 23:55 UTC, before any run; scored in §3)
+## 2. Forecast (committed 2026-12-23 23:40 UTC, before any run; scored in §3)
 
 | quantity | forecast (range) | why |
 |---|---|---|
@@ -21,7 +21,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 ## 1. Real-p uses between lemma S(3)'s tube and `j1_close_M3.py close`, and what replaces each over complex p
 
-Written from the code before any run, 2026-12-23 23:40 UTC. "Majorant" = the operation only takes moduli, so it holds on
+Written from the code before any run, 2026-12-23 23:38 UTC. "Majorant" = the operation only takes moduli, so it holds on
 complex |δ| ≤ b unchanged. Parameters: x = (A, ω/ω_∞, B₃, C₃), ω = W₀ x₂ with W₀ = 3.822, so |Im ω| ≤ W₀ b.
 
 | # | where | real-p use | over complex p | status |
