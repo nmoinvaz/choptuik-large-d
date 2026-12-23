@@ -8,7 +8,19 @@ by code that imports nothing from b1_ustar_E4_levers.py or b5_bounds_tight.py.  
         tight ball (rho = 1.05 F/(1 - lip(rho)), iterated).  Shared with the code under test: fixed_point.setup (the formal series,
         SeriesArb), the field's equations as written in fixed_point.py's docstring, A_STAR, WF_STAR.  Own: the residual of the series,
         the majorant calculus, the Lipschitz matrix, the weights.  --mutate=half: rho cut to half of the fixed point's size (exit 1).
-    python3 b1_ustar_E7_check.py cover ... (below)
+    python3 b1_ustar_E7_check.py panels --eta=TUBE.json [--box=1.2e-9] --json=panels.json        (7 min) the panel list of the chain's flow
+    python3 b1_ustar_E7_check.py cover --eta=TUBE.json --panels=panels.json --cells=cells.json [--nsub=12] [--json=cover.json]
+        (a): my own polar boxes about the path (Claim 1) against the stored ones, each in D; every panel's path, cut into nsub pieces, in a cell box
+        (ball arithmetic, smallest margin); the lever's rule (largest R over the cells its polar box meets) against the least constant any
+        covering allows.  --mutate=leftout (cell --drop left out) and --mutate=swap (one panel reads the smallest R_Phi): exit 1
+    python3 b1_ustar_E7_check.py cellsR --eta=TUBE.json [--cells=cells.json] [--only=0,119] [--json=out.json]
+        my R_Phi, R_C, T_F per cell (b5_bounds.run of the repository, lemma S's tube replaced by the stored one); exit 1 above 1e-7 relative
+    python3 b1_ustar_E7_check.py rphi --eta=TUBE.json --Ls=63.7,62.5 --only=0,119     R_Phi of cells under E4's, the stored, my own, and no tube
+    python3 b1_ustar_E7_check.py flow --cellsR=... --cells=... [--need=cover.json] [--assign=rule|needed] <options of b5_path_review.py flow>
+        F' with R_Phi, R_C of each panel assigned by my rule; --mutate=smallest (--panel=k) must fail with --need
+    python3 b1_ustar_E7_check.py b7 --dir=RECORDS [--mutate=xphi]      B7's degree inequality from the records, mpmath
+    python3 b1_ustar_E7_check.py cmp --a=DIR --b=DIR                    two folders of json records, relative 1e-12
+Run it from solver/proof (the repository's b5_bounds.py, not the tight copy).  No 80-bit longdouble.
 
 Exit 0 when every check passes, 1 when one fails.  python-flint 0.9.0; no 80-bit longdouble.
 """
