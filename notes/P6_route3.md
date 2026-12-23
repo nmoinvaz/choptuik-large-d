@@ -2896,6 +2896,87 @@ Run from `solver/proof` (`nice -n 10`): `--lemmaz 99 1/50 2 1.02 1.2 5101 501 [1
 Not covered: H1; the model of 10.10.4 only; ω at the physical ball only; u_l are floats with 17 digits taken as the
 definition of the template. The weight w enters only through W (p > 1) and the factor 4 of S.
 
+### 10.17 H1: exact tables to ν = 151, and a crude induction that certifies it on a finite range (#361)
+
+Script `solver/proof/route3_super.py` (modes in its docstring; tables in arb at 700 to 2200 bits, bounds at 200).
+Written 2026-12-23 for issue #361. Status words as in AGENTS.md. Tables `solver/proof/data/route3_h1_exact.csv`,
+`route3_h1_crude.csv`; logs in folder `I361-sprite/h1/` of the raw-data repository. u_ν = x_ν/T¹, δ_ν = u_ν − q_ν, ρ =
+T¹/T^ν, Ymax(L0) as in 10.15.3 (float64, units of t_{L0}). A bound X^bd_ν(L0) on |u_ν(L0)| *closes* H1 at ν when it is
+at most Ymax_ν(L0). Model of 10.10.4 throughout.
+
+**Verdict.** H1 is not proved for every ν, and no ν-uniform bound is proved. Proved in the model of 10.10.4, with no
+other hypothesis: every constant of a crude bound on |u_ν(l)| is explicit (10.17.2), *certified* in arb to ν = 251.
+Taking its value at L0 = 300 (≥ 1.2ν) as the late level, the majorant table from x₁ alone is ≤ 0.0092288 per step for
+odd ν = 21 to 251 (*certified*, `--table_crude`; levels ≤ 2×10⁻⁴ of X_ν(0); X_ν(l) ≥ the exact |x_{ν,l}| for ν ≤ 41 at
+L0 = 148), so |f_ν| ≤ ½X_ν(0) holds for every odd ν ≤ 251 without H1. Above 251 H1 and the template stay conditional:
+the crude bound closes H1 only on a finite range at each L0, and the first inequality that fails is X^bd_ν(L0) ≤
+Ymax_ν(L0): at L0 = 25 for ν = 25 (7.7×), at L0 = 100 for ν = 99 (4.1×), at L0 = ν for every ν (6.9× to 91×).
+
+- **Exact tables** (*numerical evidence*, 10.17.1). ν = 3 to 151 from x₁ alone in 526 s; neither precision nor the lower
+  harmonics limit it (cost ∝ ν²). They equal the dump of 10.12 at x_{ν,0} to 1.1×10⁻²¹ (ν = 3) to 5.1×10⁻²¹ (17). H1
+  with its own level holds: |u_ν(25)|/X_b ≤ 0.11 (ν = 3), 1.3×10⁻⁶ (ν ≥ 17). Slack Ymax/|u| ≥ 93 (L0 = 25), 204 (100),
+  growing to 9×10³², 1×10¹⁷⁴ at 151.
+- **Law.** Not C r^ν. The local rate (peak_ν/peak_{ν−2})^{1/2} is 0.320, 0.219, 0.184, 0.162, 0.146 at ν = 5, 21, 41,
+  81, 151, and (rate − r_t)√ν is 0.51 to 0.66 with r_t = 0.09253 (a reading, not a fit); l* ≈ 0.24ν.
+- **The bound** (*proved* by hand, *certified* in arb; *conditional* on the model and 10.10.2's sups): from x₁ alone, ν
+  ≤ 151. It exceeds the true peak by 18 (ν = 3), 3.8×10¹⁹ (21), 4.8×10⁴² (41), 3.5×10¹⁸¹ (151), and grows ×2.82 to 2.92
+  per unit of ν against the truth's ×0.18 to 0.146.
+- **Where H1 closes** (`--crude`, `--l0window`): L0 = 25 for odd ν ≤ 23 (0.43 at 23); L0 = 100 for ν ≤ 97 (0.19); L0 =
+  ⌈1.5ν⌉ for every odd ν from 7 to 99 (0.90 at 7, 2.1×10⁻²⁵ at 99); L0 = ν for none; L0 = 1.2ν works in the arb table to
+  ν = 251.  At fixed L0, H1 for every ν needs a rate in (0.0925, 0.0961), which no crude bound has: L0 must grow with ν
+  (10.17.3). Left of Conjecture C (10.15.4): H1 and the template above ν = 251, the ν-uniform bound, a lower bound on
+  |f_ν|.
+
+**10.17.1 The tables.** `Model` uses the recursions of 10.10.1. The plain recursion has no minimal solution (10.15.3),
+so the tuning is one constant, x = x^p + cT^ν, c = lim c_J, c_J = −R^p_J/T^ν_J. A plain series in 1/J fails (7×10⁻⁴ at ν
+= 3): c_J = c − ρ_Jθ_J, θ_J a series in 1/J, and ρ_J turns with J (phase ω(ν − 1) ln J). So c is an exact interpolation
+of c − ρ_J(a₁/J + … + a₂₀/J²⁰) through 21 points ten apart, J ≤ 419. Checks, each able to fail: the dump to ν = 17
+(`ex_notune`, `ex_plainfit` exit 1); the recursion run down from the top with the start x = qT¹, which uses no c
+(x_{ν,0} agrees to 2×10⁻⁷ at ν = 3, below 10⁻¹⁹ from 9); a run with other length, points and precision (N = 600, 22
+points, 2600 bits), equal to double precision in every column to 151 (`--exact_cmp`). The fit's spread is 3×10⁻³⁴ at ν =
+3, below 10⁻⁸⁴ from 21. The runs share the recursion, ω, T¹.
+
+#### 10.17.2 The bound and its constants
+
+*Lemmas* (hand proofs; each ≤ bounds the exact value on its left; `Crude`). **L1** (uses u_ν → q_ν of 10.10.4, r_m ≥ m +
+½ of B1). x_{l+1} = a^ν_lx_l − b_l gives u_l = r_l(u_{l+1} + β_l), r_l = a¹_l/a^ν_l, β_l = b_l/T¹_{l+1}. With ζ_l = (r_l
+− 1)q_ν + r_lβ_l and u_l → q_ν (10.10.4): δ_l = Σ_{j≥l}(ρ_j/ρ_l)ζ_j, |ρ_j/ρ_l| ≤ 1 (B2). No E_k enters: the de-mixing
+and (E2) of 10.12 are gone. **L2** (j < j₀ = max(2ν, 10)). |β_j| ≤ B8, B8s and B9's finite sums, in the unit u. **L3**
+(j ≥ j₀). The i = 1 terms are Σ_k g^{(k)}_1[A_ju_m(j−1) + B_ju_m(j) − C_jΘ_m(j−1)] (relative defect 5×10⁻⁶² on the
+tables). With u = q + δ and Σ_kg_1q_m = (iω/2)(ν−1)q_ν (10.9.3 (iii); 3×10⁻¹⁹² on the tables), the q part of ζ_j is
+q_νψ_j + r_jS₁A¹_j, ψ_j = N(j)/(P^ν(j)P¹(j−1)), N a cubic whose j³ coefficient is −z/2 + z/2 = 0 (z = iω(ν−1)), so
+j²|ψ_j| ≤ |n₂| + |n₁|/j₀ +
+|n₀|/j₀² =: Ψ_ν. **L4.** j²|ζ_j| ≤ C₂ = ΨQ_ν + S̄₁c̄ωf + Σ_kγ_k[ε_m(c̄(2+ω/2)f+1) + ς_mc̄f] + Λ_ν, f = j₀²/(j₀²−¼).
+**L5.** X_ν = max(Q_ν + Σ_{j<j₀}|ρ_j/ρ_l|ZB_j + |ρ_{j₀}/ρ_l|C₂/(j₀−1), Q_ν + C₂/(j₀−1)); ε_ν =
+sup_{l≥j₀(ν+2)−1}(l+1)|δ_ν| ≤ C₂(l+1)/(l−1) (a head term at ν = 3).
+
+| constant (orders ≤ ν − 2 only; X₁ = 1, ε₁ = ς₁ = 0, Q₁ = 1) | place | explicit? |
+|---|---|---|
+| t₁, τ, c̄, c_S, B_a, B_b, r₁, Θ_s = 15.741172, Θ_v = 0.51984879, Θ_d = 4.3798677 | 10.10.2 | yes, certified |
+| γ_k, G_k, ς_m, Λ_ν (B8, B8s, B9); Q_ν = [ε^{ν−1}]exp(P̄), P̄_k = 2γ_k/(kω); S̄₁ = Σγ_kmQ_m | 10.10.1, 10.9.3 | yes, from X_m, ς_m |
+| Ψ_ν (83.4, 372.7, 1775 at ν = 5, 21, 99): near end and de-mixing after the cancellation; ε_m, C₂(ν), X_ν | here, L3 to L5 | yes |
+| **growth of X_ν, ε_ν, C₂(ν) for every ν** | — | **no**: ×2.82 to 2.92 per unit to 151, still rising |
+
+Gates (`--crude_check`, ν ≤ 61): every actual/bound ≤ 0.87 (B8, B8s, |u(l)| ≤ X(l), ζ_j, C₂, Λ, Ψ), but |g₁| = γ and |q|
+= Q at ν = 3. Controls, each exit 1: `crude_notune` (q part of ζ dropped, 7.7), `crude_gam` (γ_k/1000, 10 gates),
+`crude_lam` (Λ/1000, 2.6), `crude_t1` (β over T^ν where T¹ belongs, 1.9). The bound dominates the exact \|u_ν(L0)\| by ≥
+25, 6.4, 4.6 at L0 = 25, 100, ν. The loss is Λ_ν: the true j²\|rest\| is 8×10⁻⁴ of it.
+
+**10.17.3 L0 may depend on ν.** Ymax_ν = 0.01X_ν(0)Π_{l<L0}|a^ν_l|/t_{L0} ~ ν^{2L0}0.0961^ν at fixed L0, against
+|u_ν(L0)| ~ 0.0925^ν; Ymax(100) falls ×0.64 per unit at ν = 91 to 101. Past l ≈ νω/2 the factor 1/|ρ_{L0}| stops
+growing: log₁₀ of it at ν = 41 is 57.0, 74.8, 102.8 for L0 = ν, 2ν, 100ν, the limit πνω/(2 ln 10) = 106.9. So for L0 ≥
+1.5ν Ymax is about 39^ν against the bound's 2.9^ν: H1 at L0 = ⌈1.5ν⌉ follows from |u_ν(l)| ≤ K^ν, K < 39, if X^bd keeps
+its rate (to 151 it does). **Lemma Z does not survive L0 = cν as written**: (1) its counting step runs over l < L0; (2)
+B0, B1, B2 are polynomials of fixed degree 2L0 + 3 in 1/ν, and "nonincreasing in ν" needs fixed degree; (3) the template
+shape u_l is a table for l < 25 and must become a sequence with u_{l+1}/u_l ≤ 0.54ω²/(4(l+1)). It needs also a lower
+bound on X_ν(0) at rate 0.0961 (only the upper bound is certified).
+
+**Run, not covered, discrepancies.** `--h1scan` and `--peak` reproduce 10.15.3. Not covered: the bound for every ν; H1
+above ν = 251; Ymax is float64 (smallest margin 1.1×, L0 = ⌈1.5ν⌉ at ν = 7); the tables are *numerical evidence*; ω at
+the physical value only. **Discrepancy:** 10.12(c) takes the fit error of f as 5×10⁻²⁹; the model differs from the dump
+by 1×10⁻²¹ to 5×10⁻²¹ (its own spread is 10⁻³⁴): either the dump's fit error is 10⁻²¹ or the model differs from the
+physical tables there.
+
 ## 11. The head j < 2ν (#1015)
 
 Script `solver/proof/route3_head.py`, on `route3_cancel.py`'s exact recursion (`dr_builder`) and §10's lemmas. The
