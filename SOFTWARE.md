@@ -365,7 +365,7 @@ The tree above names the main files. The table below lists every folder that hol
 
 | folder | files | what it holds |
 |---|---|---|
-| `hp/` | 407 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/` | 408 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
 | `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
 | `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
 | `hp/data/multidouble/` | 1 | The driver's old numpy double-double helpers against multidouble's package: bitwise equal on random inputs (with signs, wide exponents, zeros and the edge of … |
@@ -408,7 +408,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/eeg20/` | 7 | Ecker-Ecker-Grumiller Eq. |
 | `solver/eeg_profile/` | 10 | The selection rule's amplitude against the gauge rate's 1/n coefficient (#638; notes/DIRECTION_REVIEW.md 2.4). |
 | `solver/factored/` | 19 | How the horizon series amplifies rounding near the order sigma ~ n/2 (#1088, notes/LARGE_D_FACTORED.md section 4). |
-| `solver/factored_s/` | 17 | Step 3 of #1126, band 0: the order the slow factor A_0 needs for --bar (1e-64) at form S's last node. |
+| `solver/factored_s/` | 18 | Step 3 of #1126, band 0: the order the slow factor A_0 needs for --bar (1e-64) at form S's last node. |
 | `solver/factored_s/connection/` | 4 | #1131 check X1: b_0(a) by the transform of the a = 1 series against the order-N coefficient of a series computed directly at that a (#1129's ampl.py), … |
 | `solver/harmony/brownian/` | 32 | Nearest singularity of alpha_max(u) from the Taylor coefficients about u = c (series_center.py b_*.csv), by the differential approximants of sing.py; the … |
 | `solver/harmony/dss_explosions/` | 7 | Tables: the kappa = 0 CSS oscillatory mode in D, and the Hopf points kappa_c(D), against Choptuik's Delta(D) (hp/data/delta_all.csv). |
