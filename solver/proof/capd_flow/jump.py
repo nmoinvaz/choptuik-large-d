@@ -318,6 +318,8 @@ def cpt(re, im=0):
 
 def abs_up(a):
     """an upper bound of |z| over the box a, in rationals"""
+    if opt("abs") == "sum":
+        return sum((max(abs(a[q][0]), abs(a[q][1])) for q in (0, 1)), Fraction(0))
     m = max(abs(a[0][0]), abs(a[0][1])) ** 2 + max(abs(a[1][0]), abs(a[1][1])) ** 2
     k = 100
     n = math.ceil(m * 4 ** k)
@@ -571,6 +573,20 @@ def rho(M, log, tag, bfile, rfile, wfile):
         return 0
     Gs = [[cols[j][k] for j in jcols] for k in slow]
     Gf = [[cols[j][k] for j in jcols] for k in fast]
+    if mut == "Bscale":
+        xi = Fraction(opt("xia", "0.0625"))
+        five = cpt(5)
+        new_cols = []
+        for c in cols:
+            st = to_stored(M, xi, w, c, False)
+            st = [cmul(five, v) if no <= i < 2 * no else v for i, v in enumerate(st)]
+            new_cols.append(from_stored(M, xi, w, st))
+        Gs = [[new_cols[j][k] for j in jcols] for k in slow]
+        Gf = [[new_cols[j][k] for j in jcols] for k in fast]
+    if mut and mut.startswith("slowcol"):
+        jj = int(mut.split(":")[1])
+        fifth = cpt(Fraction(1, 5))
+        Gs = [[cmul(fifth, r[c]) if c == jj else r[c] for c in range(n)] for r in Gs]
     if mut and mut.startswith("colscale"):
         jj = int(mut.split(":")[1])
         five = cpt(5)
@@ -614,10 +630,13 @@ def rho(M, log, tag, bfile, rfile, wfile):
         st = json.load(fh)
     sm, sr = st["rho6a_ball"]
     sball = (Fraction(sm) - Fraction(sr), Fraction(sm) + Fraction(sr))
-    over = S.overlaps((lo, hi), sball)
-    print(f"stored rho_6a {float(Fraction(sm)):.15f} +- {float(Fraction(sr)):.2e} (arb ball): overlaps this one: {over}")
+    tol = Fraction(opt("tol", "1e-6"))
+    diff = (hi - Fraction(sm)) / Fraction(sm)
+    over = abs(diff) <= tol
+    print(f"stored rho_6a {float(Fraction(sm)):.15f} (an arb ball of radius {float(Fraction(sr)):.0e} around its own upper "
+          f"bound): this one differs by {float(diff):+.2e} relative; within {float(tol):.0e}: {over}")
     rec = dict(M=M, tag=tag, rho_upper=float(hi), rho_upper_exact=str(hi), rho_lower_Lambda=float(lo), ok=ok,
-               overlap_stored=over, stored=float(Fraction(sm)), H_max=hmax, Gslow_inv_max=gmax, Gslow_inv_radius=grad,
+               within_tol_of_stored=over, rel_diff=float(diff), stored=float(Fraction(sm)), H_max=hmax, Gslow_inv_max=gmax, Gslow_inv_radius=grad,
                precond_delta=float(delta), Lambda=[float(lam_lo), float(lam_hi)], mutate=mut, log=os.path.basename(log))
     if opt("json"):
         with open(opt("json"), "w") as fh:
@@ -644,6 +663,51 @@ def logcmp(a, b, tag):
     good = bool(miss) == (want == "miss")
     print(f"LOGCMP {tag}: {len(miss)} disjoint of {tx.n + tj.n}; expected {want}: {'PASS' if good else 'FAIL'}")
     return 0 if good else 3
+
+
+def from_stored(M, xi, w, a):
+    """stored (D, S, C) complex entries -> capd (P, V, c) (the inverse of to_stored, for a column: no state shift)"""
+    odd, even, no, ne, dim = layout(M)
+    out = [None] * (2 * no + ne)
+    ix = idiv(pt(1), pt(xi))
+    for k in range(no):
+        P = (S.imul(a[k][0], ix), S.imul(a[k][1], ix))
+        out[k] = P
+        mw = S.imul(pt(odd[k]), w)
+        re = S.iadd(S.imul(a[no + k][0], pt(1 / (xi * xi))), ineg(S.iadd(P[0], ineg(S.imul(mw, P[1])))))
+        im = S.iadd(S.imul(a[no + k][1], pt(1 / (xi * xi))), ineg(S.iadd(P[1], S.imul(mw, P[0]))))
+        out[no + k] = (re, im)
+    for j in range(ne):
+        out[2 * no + j] = a[2 * no + j]
+    return out
+
+
+def proxy(M, bfile, boxfile, outlog):
+    """the stored B as a capd_flow log at xia (u-columns only): the input of `rho` whose answer is known, rho_6a =
+    0.148046..., so the rho code is checked against the stored value before CAPD's B reaches it"""
+    odd, even, no, ne, dim = layout(M)
+    nd = 2 * no + ne
+    xi = Fraction(opt("xia", "0.0625"))
+    with open(bfile) as fh:
+        d = json.load(fh)
+    w = read_box(boxfile, False)[3]
+    lines = []
+
+    def put(key, a):
+        lines.append(f"{key} {a[0]} {a[1]}")
+    for j in range(no + ne):
+        col = [(S.midrad(d["B"][i][no + j if j < no else 2 * no + (j - no)][0]),
+                S.midrad(d["B"][i][no + j if j < no else 2 * no + (j - no)][1])) for i in range(nd)]
+        cap = from_stored(M, xi, w, col)
+        for k in range(nd):
+            put(f"JAC xia {2 * k} {j}", cap[k][0])
+            put(f"JAC xia {2 * k + 1} {j}", cap[k][1])
+    for k in range(2 * nd + 1):
+        put(f"BOX xia {k}", w if k == 2 * nd else pt(0))
+    with open(outlog, "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print(f"proxy log {outlog}: {len(lines)} lines")
+    return 0
 
 
 def weights(box, out):
@@ -685,6 +749,8 @@ def main():
         return weights(args[1], args[2])
     if args and args[0] == "compare":                    # compare <M> <log> <tag> <B.json>
         return compare_stored(int(args[1]), *args[2:5])
+    if args and args[0] == "proxy":                      # proxy <M> <B.json> <box.json> <out.log>
+        return proxy(int(args[1]), *args[2:5])
     if args and args[0] == "logcmp":
         return logcmp(args[1], args[2], args[3])
     if args and args[0] == "known":
