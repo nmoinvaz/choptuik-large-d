@@ -7,7 +7,8 @@ At D 1291 harmonic 13 of third is not released: its first step would move Delta 
 Its harmonics 9 and 11 were released under --ddelta 1, so their last steps (dDelta -5.3e-13 and -5.2e-11) are not taken.
 From D 896 down harmonic 13 is not released: its first step (3.97e-8 at D 896, 2.93e-6 at D 300) is above the walk's limit of
 1e-8, and would move Delta by 1.5e-10 to 3.1e-9. At D 250 harmonic 3 is released too, from the guess, with no held solve. D 425.1 is the point between 519 and 360 that the walk added when D 360
-did not release. From D 220 down the start is the polynomial through the solved states (walk_z1p). At D 896
+did not release. From D 220 down the start is the polynomial through the solved states (walk_z1p). D 88.9 is the half step
+the walk added when D 80 did not release from D 100. At D 896
 harmonic 11 was released in its own run at --tol 1e-44 (walk_own.sh).
 
 error and error_is are on each D's last row of third, the one with harmonics to 11 released and 13 held: the size of the
@@ -49,6 +50,8 @@ s.SOURCES = [
     ("third", "140", [("walk_z1p/D140", ALL[:-1])]),
     ("third", "120", [("walk_z1p/D120", ALL[:-1])]),
     ("third", "100", [("walk_z1p/D100", ALL[:-1])]),
+    ("third", "88.9", [("walk_z1p/D88.9", ALL[:-1])]),
+    ("third", "80", [("walk_z1p/D80", ALL[:-1])]),
 ]
 s.__doc__ = __doc__
 s.COLS = s.COLS + ["error", "error_is", "note"]
