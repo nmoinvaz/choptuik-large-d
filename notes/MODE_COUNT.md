@@ -952,3 +952,44 @@ For the coordinator, after the gauge mode in the bullet of section 9:
 > rises to 0.9712 at D = 244.6 and tends to 1 as 1 − 7.4165644/n + 107.5086/n² (numerical evidence;
 > notes/MODE_COUNT.md section 10).
 
+
+## 11. The second echoing solution, D = 250 down to 36 (#1326)
+
+**Verdict (numerical evidence).** The second solution (Δ = 1.563086 at D = 250) continues in D to D = 36 with no sign of
+a fold, and has the same real rates as the known one: at D = 250 and D = 100 the real axis shows one gauge rate and one
+real growing rate, 1.9963 and 1.9837, beside the known solution's 2.0117 and 2.0278. These are real rates, not a mode
+count: a sign scan of det M(λ) on the real axis does not see complex pairs or double roots, so the pair near
+2.4 ± 1.2i is not excluded or confirmed here.
+
+| solution | D | gauge rate | real growing rate | rate 0 (phase) |
+|---|---|---|---|---|
+| second | 250 | 0.9496168763 | 1.9962594076 | +2.1e-11 |
+| second | 100 | 0.8858690290 | 1.9837093052 | −2.2e-12 |
+| known | 100 | 0.9340982832 | 2.0278459364 | −2.5e-23 |
+| known | 250 | not scanned | 2.0117010649 | +4.1e-11 |
+
+Each rate is a root of det M(λ) (form S, M 32, kfreeze 13, 4 parts) bracketed by a sign change between 14 real points on
+0.2 to 6.6, with sign changes only in (0.69, 1.18), the gauge, and (1.68, 2.17), the real rate. The gauge rate equals
+1 + ⟨c₁⟩ (section 10) to 1.1e-12. Each root's error is its last secant step (1.7e-12 to 6.8e-11), not an enclosure. The
+known D = 250 rate is the control of `hp/second_rates.py` on the stored h31 state.
+
+**The walk.** `hp/second_walk.py --plain=1` starts each D from a polynomial in 1/n through the solved states, then
+`form_s.py release_ls --settle 1` frees harmonics 3 to 13 (to 21 at D 80, 65 and 44). Every start settled in 3 or 4
+steps (start |F| 6e-8 to 2e-7 at gaps of 0.003 in 1/n), and Δ stayed within 1.6e-8 of its forecast from D 65 to 36.
+
+| D | Δ second | Δ known | A second | A known |
+|---|---|---|---|---|
+| 100 | 1.66209211774 | 1.74502 | 3.9516 | 2.8645 |
+| 65 | 1.74988615294 | 1.79756 | 4.1015 | |
+| 44 | 1.86881799357 | 1.86735 | 4.3055 | |
+| 36 | 1.95051827854 | 1.91427 | 4.4465 | |
+
+The two Δ cross at D = 44.42, where A is 4.2995 for the second and 3.0490 for the known solution, so the crossing is
+not a meeting of the states. Harmonics past 13 move Δ little: h13 to h21 is −6.7e-12 (D 80), +1.5e-13 (D 65)
+and +3.06e-11 (D 44, of which h15 gives +3.02e-11); at D 80 and D 44 h21 stayed at its seed.
+
+**Fold test** (`hp/second_fold.py hp/data/second_solution_low.csv`, exit 0). With s = 1/(D − 2) and m the slope between
+neighbouring points, 1/m² goes to 0 at a fold. From D 235 to 37.5 it rises for Δ (0.00374 to 0.00476) and for A (0.00129
+to 0.00159), and for the known solution's Δ (0.01458 at D 37.5). `--mutate=fold` plants a fold and exits 1. The
+Jacobian's weakest singular values and Δ gain cannot serve: they are junk at 1e-25 to 1e-17 with Δ components below
+1e-3 and no trend, in the known solution as much (raw `I1326-dh370/low/cond`). Table: `hp/data/second_solution_low.csv`.
