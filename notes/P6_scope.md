@@ -40,8 +40,8 @@ direction for issue #979; not reviewed. Status words as in AGENTS.md.
   runs would narrow the interval but leave the error near 10⁻⁴. Multiprecision on the full system gives that zero
   with no nested levels (§2.7).
 - **M = 9 is computed in multiprecision (§2.7).** (R)'s first instance holds with a wide margin: κ₉ = −0.033 in ω
-  and g₉ = 0.57 (*numerical evidence*). Next: check symbolically whether Lemma W's cancellations hold
-  identically in ν (§4, stage 3).
+  and g₉ = 0.57, and |δ₇|/|δ₅| = 0.035 at one radius (*numerical evidence*). Next: check symbolically whether
+  Lemma W's cancellations hold identically in ν (§4, stage 3).
 
 ## 1. The statements, their status, and what each needs
 
@@ -135,8 +135,8 @@ What they say:
   formal check, not an input to a certificate.
 - The A ratio grew from −0.043 to −0.081 while the ω ratio fell. (R) bounds the complex δ, while κ_M is read in one
   component of the zero shift. A reading, not established here, is that δ₅ and δ₃ point in different directions in r₁.
-  Then neither component's ratio is the ratio of moduli that (R) needs. That ratio has not been measured at one radius
-  (stage 1b of §4).
+  Then neither component's ratio is the ratio of moduli that (R) needs. At one radius that ratio is measured for δ₇
+  over δ₅ (0.035, §2.7), not yet for δ₅ over δ₃ (stage 1b of §4).
 
 ### 2.2 Which instance each number measures
 
@@ -293,7 +293,7 @@ quantified.
 
 **Verdict: (R)'s first instance holds with a wide margin** (*numerical evidence*, one zero, not certified). The M = 9
 increment is κ₉ = −0.033 of the M = 7 one in ω and −0.051 in A, against the ¼ that (R) allows. The coupling per pair
-is g₉ = 0.57, against 4.36. δ₇(p₇) = r₁^{[9]}(p₇) has modulus 0.27 to 0.30, at radii other than the bars' (below).
+is g₉ = 0.57, against 4.36. δ₇(p₇) = r₁^{[9]}(p₇) is 0.035 of |δ₅(p₅)| in modulus at the same radius (below).
 
 | M | A | ω/ω∞ | κ_M in ω | κ_M in A | \|F_M/F_{M−2}\| | g_M |
 |---|---|---|---|---|---|---|
@@ -327,10 +327,19 @@ compares the conversion with `hier.demixed_multi`, and `--mutate=nodemix` fails)
 | r₁ | 0.241 + 0.121i | 0.251 + 0.131i | 0.266 + 0.131i |
 | modulus | 0.270 | 0.283 | 0.296 |
 
-The zero does not depend on the radius (Lemma R), but r₁ off the zero does, through τ′(0). |δ₅(p₅)| = 6.9 and §2.5's
-bars were read at ξ₁ = 0.15, which this path does not reach (at 0.12 the step size collapsed). So the two are
-not in one normalization. All three values are under the 1.7 of κ = ¼ by a factor of 5.7 or more. They do not read κ₉
-against 0.34; the zero shift does.
+The zero does not depend on the radius (Lemma R), but r₁ off the zero does, through τ′(0). §2.5's bars were read at
+ξ₁ = 0.15, which this path does not reach (at 0.12 the step size collapsed), so |δ₇| is not read against 0.34 or 1.7.
+δ₅(p₅) = r₁^{[7]}(p₅), tuned the same way at the M = 5 zero, is in one normalisation with it (`zeros_by_M.py delta`,
+`inner_stokes/data/delta_by_radius.csv`):
+
+| ρ = ξ₁ | 0.11 | 0.10 |
+|---|---|---|
+| \|δ₅(p₅)\| | 7.69 | 8.13 |
+| \|δ₇(p₇)\| / \|δ₅(p₅)\| | 0.0352 | 0.0349 |
+
+From radius 0.11 to 0.10 the two moduli move by +5.7% and +4.8%, and their ratio by −0.9%. So the radius factor is
+nearly common, and the ratio at one radius is a usable measure across M. It is 0.035, against the ¼ of (R), at the
+points p₅ and p₇.
 
 **The limit.** The geometric estimator of `trunc_seq_M7.py` gave ω/ω∞ → 0.999989 from M = 7. From M = 9 it gives
 1.0000003, so the M = 7 estimate was off by 1.2×10⁻⁵. The tail past M = 9 is +8×10⁻⁷ if
@@ -430,7 +439,7 @@ coefficient vanishes (PROOF.md §3). Neither is a route to (★).
 | stage | goal | first runnable step | cost | decision it informs |
 |---|---|---|---|---|
 | 0 | M = 9 converges | done, in multiprecision (§2.7), which also gives stage 1's r₁^{[9]}(p₇) and stage 2's zero. `hier.py`'s level-5 stall (#974) is not fixed | about 20 min an evaluation on an M3, one thread | (★)'s inputs hold at M = 9. Go on to stage 3 |
-| 1 | the first instance of (R), and a coupling ratio inside (★) | done in multiprecision (§2.7), at ξ₁ 0.09–0.11 and not 0.15, so not read against 0.34 or 1.7. The re-tuning pattern does not repeat (§2.5) | as stage 0 | (R) holds at its first instance. Route 2 has no support from the pattern |
+| 1 | the first instance of (R), and a coupling ratio inside (★) | done in multiprecision (§2.7), at ξ₁ 0.10 and 0.11: \|δ₇\|/\|δ₅\| = 0.035. The re-tuning pattern does not repeat (§2.5) | as stage 0 | (R) holds at its first instance. Route 2 has no support from the pattern |
 | 1b | the ratio of moduli in one normalisation | an M = 5 fixed-(A, ω) solve at p₃, ξ₁ 0.15, giving δ₃(p₃) in the units of \|δ₅(p₅)\| = 6.9 | one M = 5 solve, minutes | \|δ₅(p₅)\|/\|δ₃(p₃)\| beside κ₇ read in ω (−0.049) and in A (−0.081). It shows which number (R)'s κ is |
 | 2 | the M = 9 zero | done, in multiprecision (§2.7) | several evaluations of stage 0's size | κ₉ = −0.033 in ω, g₉ = 0.57 ≤ 4.36 |
 | 3 | route 3's cancellations, uniform in ν | generalize `_sym_tail` of `exact_sigma.py` (D_entire.md §6.2) to the first tuned order of harmonic ν, with ν symbolic in sympy | desk work and sympy, a few days (estimate); no long run | If the O(1/j) cancellations are identities in ν, write them as *checked symbolically* and go to the remainder bound. If they hold only for some ν, stop route 3 |
