@@ -1,0 +1,5 @@
+D,Delta,F,M,growing,real_rates,complex_rates,lam_g,source
+55,1.795257998886,7.6e-24,32,3,1.951264497029,2.236848547 +- 0.763691364i,0.815818435216,"I1326-mac/lowstates/formA/formA_D55.0000.npz; second_low.py count and locate, kf 11/13/15; octo-double circle agrees"
+65,1.749886152977,1.0e-22,32,3,1.964641632798,2.230998112 +- 0.824081486i,0.837891023424,"I1326-mac/lowstates/formA/formA_D65.0000.npz; second_low.py count and locate, kf 11/13/15; octo-double circle 2.230998170 +- 0.824081540i"
+50,1.824698560636,1.5e-21,32,,1.941077758,2.241146918 +- 0.725034936i,0.8023040125,"release_ls_h13_D50 converted by second_low.py convert; circles only, no count, dd not checked against octo"
+80,1.702946213062,2.1e-20,32,,1.975592782591,2.2256 +- 0.8877i (estimate 6e-4),0.8626734135,release_ls_h13_D80 converted; dd count invalid: a real zero at 1.42615 of the dd scan is not there in octo-double (sign - at 1.40 and 1.45)

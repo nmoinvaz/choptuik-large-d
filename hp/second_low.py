@@ -38,7 +38,8 @@ the argument-principle count of det M(lambda) around the expected zeros 0, lam_g
         when the largest error exceeds --max (the count in double-double would not have been valid). --mutate=shift
         compares with the next point's value instead (the control)
     python3 second_low.py csv OUT.csv POINTS.json
-        hp/data/second_solution_low.csv from the records of the walk and the counts (a list of dicts)
+        hp/data/second_solution_low.csv from the records of the walk and the counts (a list of dicts); as written:
+        python3 second_low.py csv data/second_solution_low.csv data/second_solution_low_points.json
 
 --procs=N (count): N worker processes evaluate the determinants the count will ask for, in rounds, before it runs (see
 prefetch); the count's result is the sequential one, since it then reads every value from its cache.
