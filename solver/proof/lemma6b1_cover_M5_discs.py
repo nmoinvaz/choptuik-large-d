@@ -2,7 +2,7 @@
 """lemma6b1_cover_M.py at M = 5 with the disc radius and order set by row (proof/A_lemmas_M.md 7.3).
 
 At the second echoing solution's zero y+ has nearer singularities than at the fundamental zero, so the default discs of
-`disc_params` may fail. --discs=lo:r:n,... replaces the radius and order by row radius |u| (the first entry with
+`disc_params` may fail. --discs=lo:r:n,... (with colons; recheck's --discs=1,2 list is not touched) replaces the radius and order by row radius |u| (the first entry with
 |u| >= lo is used, the last one has lo 0). Every other option and command goes through unchanged, and without --discs
 this is lemma6b1_cover_M.py itself.
 
@@ -31,12 +31,12 @@ def set_discs(spec):
 
 
 def main():
-    keys = ("--discs=",)
-    opts = {a.split("=", 1)[0][2:]: a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith(keys)}
-    sys.argv = [a for a in sys.argv if not a.startswith(keys)]
-    if "discs" in opts:
-        set_discs(opts["discs"])
-        print(f"M = 5 discs by row radius: {opts['discs']}", flush=True)
+    table = [a for a in sys.argv[1:] if a.startswith("--discs=") and ":" in a]
+    sys.argv = [a for a in sys.argv if a not in table]
+    if table:
+        spec = table[0].split("=", 1)[1]
+        set_discs(spec)
+        print(f"M = 5 discs by row radius: {spec}", flush=True)
     C.main()
 
 
