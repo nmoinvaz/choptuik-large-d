@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""The ladder of echoing solutions at D = infinity (#1326): the zeros of the selection rule at M = 7, one per k, with
+x_k = A_k^2, w_k = omega/omega_inf and Delta_k = 1.6438937454 / w_k, and fits of x, w and Delta against k, each zero left
+out in turn and forecast by the others.
+
+    python3 zero_ladder.py [--write] [--mutate=point] [--bar=1e-2]
+        --write     writes data/zero_ladder.csv (k, zero, source, A, x, w, delta, dx, dw, ddelta; the d columns are the
+                    differences from the zero below)
+        the models, fixed before the data of the fifth zero: P2 and P3 (polynomials of degree 2 and 3 in k) and LN
+        (a + b k + c ln(k + 1)), each fitted by la.lstsq (double-double, rounded once to float64) to the other zeros
+        the score of a model: the largest leave-one-out error of x, w or Delta, in units of the mean spacing of that
+        quantity; "law" when the score is at most --bar (default 1e-2)
+        --mutate=point  moves the zero k = 2 by 1e-3 in x and in w before the fits: the score must then be above the bar
+                        (exit 1) for every model that passes without it; exit 2 if no model passed (no power to test)
+    Exit 0 if some model is a law, 3 if none is (the result is then the table of scores).
+Needs multidouble (requirements-dd.txt) for la.py."""
+import csv
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "proof")))
+import numpy as np  # noqa: E402
+
+DATA = os.path.join(HERE, "data")
+OUT = os.path.join(DATA, "zero_ladder.csv")
+DELTA_NUM = 1.6438937454
+MODELS = {
+    "P2": (3, lambda k: [np.ones_like(k), k, k * k]),
+    "P3": (4, lambda k: [np.ones_like(k), k, k * k, k ** 3]),
+    "LN": (3, lambda k: [np.ones_like(k), k, np.log(k + 1.0)]),
+}
+
+
+def table():
+    """(zero name, source, A, w) at M = 7, k = 0.."""
+    rows = []
+    for r in csv.DictReader(open(os.path.join(DATA, "zeros_by_M.csv"))):
+        if r["M"] == "7":
+            rows.append(("known", "zeros_by_M.csv, M 7", float(r["A"]), float(r["w_over_winf"])))
+    for r in csv.DictReader(open(os.path.join(DATA, "second_zero_by_M.csv"))):
+        if r["zero"] == "second" and r["M"] == "7" and r["radius"] == "0.10":
+            rows.append(("second", "second_zero_by_M.csv, M 7, radius 0.10", float(r["A"]), float(r["w_over_winf"])))
+    for r in csv.DictReader(open(os.path.join(DATA, "third_zero_zeros.csv"))):
+        if r["xi1"] == "0.12" and r["verdict"] == "CONFIRMED":
+            rows.append((r["zero"], "third_zero_zeros.csv, radius 0.12", float(r["A"]), float(r["w_over_winf"])))
+    return rows
+
+
+def fit(k, y, mname):
+    import la
+    p, cols = MODELS[mname]
+    a = np.array(cols(k), dtype=np.float64).T
+    return np.asarray(la.lstsq(a, y, cov=False).x, dtype=np.float64).ravel()
+
+
+def predict(mname, c, k):
+    return float(sum(ci * float(col[0]) for ci, col in zip(c, MODELS[mname][1](np.array([float(k)])))))
+
+
+def scores(k, qs):
+    """per model and quantity: the leave-one-out errors in spacings (None where too few points remain)"""
+    out = {}
+    n = len(k)
+    for m, (npar, _) in MODELS.items():
+        if n - 1 < npar:
+            continue
+        for qn, y in qs.items():
+            sp = (y[-1] - y[0]) / (n - 1)
+            e = []
+            for j in range(n):
+                keep = [i for i in range(n) if i != j]
+                c = fit(k[keep], y[keep], m)
+                e.append((predict(m, c, k[j]) - y[j]) / sp)
+            out[(m, qn)] = e
+    return out
+
+
+def run(rows, bar):
+    k = np.arange(len(rows), dtype=np.float64)
+    x = np.array([r[2] ** 2 for r in rows])
+    w = np.array([r[3] for r in rows])
+    qs = {"x": x, "w": w, "delta": DELTA_NUM / w}
+    sc = scores(k, qs)
+    worst = {}
+    for (m, qn), e in sc.items():
+        worst[m] = max(worst.get(m, 0.0), max(abs(v) for v in e))
+    return qs, sc, worst
+
+
+def main():
+    argv = sys.argv[1:]
+    o = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in argv if a.startswith("--"))
+    bar = float(o.get("bar", 1e-2))
+    rows = table()
+    if len(rows) < 4:
+        sys.exit(f"only {len(rows)} zeros in the tables, need at least 4")
+    base = run(rows, bar)[2]
+    if o.get("mutate") == "point":
+        rows = [(a, b, A, ww) for (a, b, A, ww) in rows]
+        n, s, A, ww = rows[2]
+        x, ww = A * A + 1e-3, ww + 1e-3
+        rows[2] = (n, s, math.sqrt(x), ww)
+    elif "mutate" in o:
+        sys.exit(f"unknown mutation {o['mutate']}")
+    qs, sc, worst = run(rows, bar)
+    print(f"{len(rows)} zeros at M = 7: " + ", ".join(f"{r[0]} (A {r[2]:.6f}, w {r[3]:.6f})" for r in rows))
+    for (m, qn), e in sc.items():
+        print(f"  {m:2s} {qn:5s} leave-one-out error in spacings: " + " ".join(f"{v:+.2e}" for v in e))
+    for m, v in worst.items():
+        print(f"model {m}: score {v:.3e} (without the mutation {base[m]:.3e}), bar {bar:.0e}: "
+              f"{'law' if v <= bar else 'not a law'}")
+    if "write" in o and "mutate" not in o:
+        with open(OUT, "w", newline="") as f:
+            cw = csv.writer(f, lineterminator="\n")
+            cw.writerow(["k", "zero", "source", "A", "x", "w_over_winf", "delta", "dx", "dw", "ddelta"])
+            for i, r in enumerate(rows):
+                d = (lambda a, b: "" if i == 0 else f"{a - b:.10f}")
+                cw.writerow([i, r[0], r[1], f"{r[2]:.10f}", f"{qs['x'][i]:.10f}", f"{r[3]:.10f}", f"{qs['delta'][i]:.10f}",
+                             d(qs["x"][i], qs["x"][i - 1]), d(qs["w"][i], qs["w"][i - 1]),
+                             d(qs["delta"][i], qs["delta"][i - 1])])
+        print(f"wrote {OUT}")
+    if o.get("mutate") == "point":
+        passed = [m for m in worst if base[m] <= bar]
+        if not passed:
+            print("control: no model passes without the mutation, so the mutation has nothing to break")
+            return 2
+        broke = [m for m in passed if worst[m] > bar]
+        print(f"control: models passing without it {passed}; broken by it {broke}")
+        return 1 if broke else 0
+    return 0 if any(v <= bar for v in worst.values()) else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())
