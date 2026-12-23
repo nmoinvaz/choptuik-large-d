@@ -685,7 +685,7 @@ def run_chain(frame, cells, anchors, rows, u, lnn, pad):
                 ok = False
                 break
         if ok and (best is None or len(used) < len(best["targets"])):
-            best = dict(anchor=anc["Z"], s0=fl(anc["s0"]), targets=used, stages=stages)
+            best = dict(anchor=anc["Z"], s0=fl(anc["s0"]), targets=used, stages=stages, _last=(t0, xs0))
     return best
 
 
@@ -723,6 +723,16 @@ def cmd_bridge():
         for lnn in [float(v) for v in OPTS.get("lnn", "82,89,100").split(",")]:
             ch = run_chain(frame, cells, anchors, rows, u, lnn, pad)
             print(f"  ln n = {lnn:g}, pad {pad:g}: " + (f"closes with {len(ch['targets'])} targets {ch['targets']} from the B5 anchor Z = {ch['anchor']}" if ch else "does not close"), flush=True)
+            if ch:
+                zr = 0.0085
+                act = actual_z1(zr)
+                t0, xs0 = ch.pop("_last")
+                if act is not None and float(t0.mid()) < zr:
+                    b = bridge(frame, sups_from(cells, t0), t0, xs0, u, [A(repr(zr))], la.exp(A(-lnn)))[0]
+                    ok_act = all(fl(b[k]) >= act[k] for k in "PFC")
+                    ch["actual_z1"] = dict(z=zr, bound={k: fl(b[k]) for k in "PFC"}, actual=act, above=ok_act)
+                    print(f"     the last stage's bound at z = {zr} against the actual |Z1| (n0_inner.py): " + ", ".join(
+                        f"{k} {fl(b[k]):.4g} / {act[k]:.4g}" for k in "PFC") + f"; above: {ok_act}", flush=True)
             res.append(dict(lnn=lnn, pad=pad, closes=bool(ch), **(ch or {})))
     if "json" in OPTS:
         json.dump(dict(M=M, u=fl(u), frame=dict(mu_lo=fl(frame["mu_lo"]), mu_hi=fl(frame["mu_hi"]), delta=fl(frame["delta"]), nV=fl(frame["nV"]), nVi=fl(frame["nVi"])),
@@ -755,7 +765,7 @@ def dbl(J2):
 
 def actual_z1(u):
     name = {(1, 0.0092): "inner_M1_u0.0092.json"}.get((M, u), f"inner_M{M}_u{u:g}.json")
-    for d in (RAW, os.path.join(RAW, "lcj", "inner")):
+    for d in (RAW, os.path.join(RAW, "lcj", "inner"), os.path.join(os.path.dirname(RAW), "I364-j1-sprite")):
         p = os.path.join(d, name)
         if os.path.exists(p):
             row = json.load(open(p))["rows"][0]
@@ -834,6 +844,7 @@ def cmd_check():
         bad += b
         if hi > FACTOR:
             bad.append(f"(a) cell bound {hi:.3f} times a double value at t = {t} (factor {FACTOR})")
+    bad += jac_cross(inner, *targets[-1][:1], targets[-1][1] or pick_c(inner, targets[-1][0], Z0PATH, KAPPA))
     Z0 = sector_Z0()
     sd = b5_superdata(inner, repr(Z0), KAPPA, n_r=12, d_theta=0.03)
     if not sd["ok"]:
@@ -869,6 +880,43 @@ def cmd_check():
                 bad.append(f"(b) int g {ig:.5f} against the record {REC_INTG1:.5f}")
     print("=> " + ("all checks pass" if not bad else "FAILED: " + "; ".join(bad[:6]) + (f" (+{len(bad) - 6} more)" if len(bad) > 6 else "")))
     return 1 if bad else 0
+
+
+def jac_cross(inner, t, c, npts=6, seed=3):
+    """second implementation of the cells' Jacobian blocks: at the midpoints of random gain cells of gamma'(t), the complex balls of b5_formulas.jac_blocks
+    (hand-derived, on b5_bounds' cell state) against those of j1_labelflow_M3_rev.eval_Z (forward-mode differentiation of the vector field of Lemma 2, its
+    own state with the tube as a ball): the two enclose the same number at the same point, so every entry must overlap"""
+    P = Path(t, Z0PATH, KAPPA, c)
+    cells = path_cells(P, inner, 0.02)
+    rng = random.Random(seed)
+    bad, worst = [], 0.0
+    for _ in range(npts):
+        cl = cells[rng.randrange(len(cells))]
+        zc = cl["z"]
+        zp = acb(zc.real.mid(), zc.imag.mid())
+        rm = up(zp)
+        q = inner.cell(zp, rm)
+        Phi = inner.o.sc(zp, q["Pt"])
+        Zr = R.eval_Z(inner.S, zp, 1 / zp, rm)
+        unit = lambda comps, j: {k: (acb(1) if k == j else acb(0)) for k in comps}
+        for j in range(NO):
+            colP = BF.jac_blocks(inner.o, zp, q["P"], Phi, q["Pt"], q["Ct"], q["C"], dP=unit(ODD, ODD[j]))["P"]
+            colF = BF.jac_blocks(inner.o, zp, q["P"], Phi, q["Pt"], q["Ct"], q["C"], dPhi=unit(ODD, ODD[j]))["F"]
+            for i, m in enumerate(ODD):
+                for (a, b) in ((Zr[NO + i][j], zp * colP[m]), (Zr[NO + i][NO + j], zp * colF[m])):
+                    if not a.overlaps(b):
+                        bad.append(f"jac cross: rev {a.mid().str(8)} and b5_formulas {b.mid().str(8)} do not overlap")
+                    worst = max(worst, fl(abs(a.mid() - b.mid())) / (1 + fl(abs(b.mid()))))
+        for j in range(NE):
+            colC = BF.jac_blocks(inner.o, zp, q["P"], Phi, q["Pt"], q["Ct"], q["C"], dC=unit(EVEN, EVEN[j]))["C"]
+            for i, m in enumerate(ODD):
+                a, b = Zr[NO + i][2 * NO + j], zp * colC[m]
+                if not a.overlaps(b):
+                    bad.append(f"jac cross (C column): rev {a.mid().str(8)} and b5_formulas {b.mid().str(8)} do not overlap")
+                worst = max(worst, fl(abs(a.mid() - b.mid())) / (1 + fl(abs(b.mid()))))
+    print(f"   second implementation of the Jacobian blocks (rev.eval_Z against b5_formulas.jac_blocks) at {npts} cell midpoints of gamma'({t}): "
+          f"all balls overlap: {not bad}; largest difference of midpoints {worst:.2e}")
+    return bad
 
 
 def planted_recursion(inner, J2, sd, t, c, dh=0.0025):
