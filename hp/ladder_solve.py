@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Solve a form-S start with a quad-double residual and a double-double Jacobian: p1's harmonics freed two at a time (#1326).
 
-    python3 ladder_solve.py solve GUESS.npz OUT.npz [--D=46] [--first=3] [--kf=13] [--ks=260] [--threads=2] [--tol=1e-36] [--partial=1]
+    python3 ladder_solve.py solve GUESS.npz OUT.npz [--D=46] [--first=3] [--kf=13] [--ks=260] [--threads=2] [--tol=1e-36] [--partial=1] [--M=48]
             [--ref=DELTA --ref_tol=1e-9] [--mutate=none|sign]
     python3 ladder_solve.py walk OUTDIR --states=S1.npz,S2.npz,... --D=65,55,50,46 [--deg=3] [--ks=260] [--threads=2] [--csv=1] [--partial=1]
 
@@ -25,7 +25,7 @@ import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
 from amplitude_curve import C, Curve  # noqa: E402
-from form_s import held_field, scale_s  # noqa: E402
+from form_s import held_field, resample_s, scale_s  # noqa: E402
 from octo_corrector import load_o, save_o  # noqa: E402
 
 
@@ -130,6 +130,9 @@ def solve(argv, o):
     z8, meta = load_o(argv[0])
     D = o.get("D", meta["D_str"])
     ks, thr, tol = int(o.get("ks", 260)), int(o.get("threads", 2)), float(o.get("tol", 1e-36))
+    if int(o.get("M", meta["M"])) != int(meta["M"]):
+        z8 = resample_s(z8, int(meta["M"]), int(o["M"]), len(meta["nodes"]))
+        meta = dict(meta, M=int(o["M"]))
     z = [np.array(q) for q in z8[:4]]
     if o.get("mutate") == "sign":
         th = np.pi * np.arange(int(meta["M"])) / int(meta["M"])
