@@ -19,9 +19,10 @@ where it is Xi(Y_in) itself. The vartheta row's diagonal -(n+1)/(2 z) is kept ex
 Weighted maximum norm N = max_j |W_j|/w_j(rho), w_j = s_j rho^{a_j} exp(sigma_j S(rho)), S' = cos(theta)/(2 rho^2): each
 row's log norm mu_j is bounded by its diagonal real part plus the weighted moduli of the other entries.
 
-    python3 b1_ustar_M_second.py [--chains=A,B,C,D] [--rep=FILE] [--json=out.json] [--dmax=0.04] [--nr=6] [--mutate=NAME]
+    python3 b1_ustar_M_second.py [--chains=A,B,C,D] [--rep=FILE] [--json=out.json] [--dmax=0.02] [--nr=8] [--numeric] [--mutate=NAME]
 Exit 0 when every chain closes at n = e^{L0}, 1 when one does not. Controls (each must exit 1):
-    --mutate=stiff   the sign of the stiff term (the Phi diagonal 1/(2 z^2)) flipped
+    --mutate=stiff   the sign of the stiff term (the Phi diagonal 1/(2 z^2)) flipped in the field's structure check
+    --mutate=stiffacc  the stiff growth counted as decay in the weights (with --numeric: the observed growth exceeds the bound)
     --mutate=ball    the polydisc radii x 100 (the field leaves |C - 1| < 1/2)
     --mutate=jac     one Jacobian block (dPhi_1/dP_1) divided by 100: the comparison with a numerical derivative fails
     --mutate=ustar   u* beyond lemma S's domain (1.02 r_p^2/sqrt 2)
@@ -60,6 +61,7 @@ if MUT == "ball":
 KAPPA = arb("0.3")
 ZB5 = arb("0.0089")
 K_STIFF = -1 if MUT == "stiff" else 1
+KS = -1 if MUT == "stiffacc" else 1     # control: the stiff growth counted as decay in the weights (caught by --numeric)
 
 
 def up(x):
@@ -580,7 +582,7 @@ def eval_slab(cells, par, wt, sigma, n0):
             if nm == "F":
                 tot += (1 - sigma) * cd["cos_up"] / 2
             elif nm != "v":
-                tot -= sigma * cd["cos_lo"] / 2
+                tot -= KS * sigma * cd["cos_lo"] / 2
             if nm == "v":
                 tot -= (arb(n0) + 1) * rlo / 2          # the vartheta diagonal at n = e^{L0}; more negative for larger n
             else:
@@ -604,7 +606,7 @@ def eval_slab(cells, par, wt, sigma, n0):
                  key=lambda x: float(x.upper()))
         N = (m_pos * dt).exp() * (N + Fh * dt)
         Gsum += m_pos * dt
-        Sc += sigma * cd["cos_up"] / 2 * dt
+        Sc += KS * sigma * cd["cos_up"] / 2 * dt
         for c in COMPS:
             nm = c[0]
             radius = HALF[nm] * (rlo if nm == "F" else arb(1))
@@ -865,7 +867,7 @@ def main():
         return 1
     w = rep["w"]
     fails = []
-    dmax, nr = float(OPTS.get("dmax", "0.04")), int(OPTS.get("nr", "6"))
+    dmax, nr = float(OPTS.get("dmax", "0.02")), int(OPTS.get("nr", "8"))
     print("field vs the primitive M-model: worst relative difference over n = 1e3, 1e9:",
           max(primitive_check(n=10 ** 3, seed=1), primitive_check(n=10 ** 9, seed=2)))
     pc = max(primitive_check(n=10 ** 3, seed=1), primitive_check(n=10 ** 9, seed=2))
