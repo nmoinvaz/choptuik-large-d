@@ -38,7 +38,7 @@ def tracked():
 
 def named_in_scripts(csvs, files):
     """csv path -> first script that holds its file name. The name must not continue a longer word on its left."""
-    want = {c: re.compile(r"(?<![A-Za-z0-9_.-])" + re.escape(os.path.basename(c))) for c in csvs}
+    want = {c: (os.path.basename(c), re.compile(r"(?<![A-Za-z0-9_.-])" + re.escape(os.path.basename(c)))) for c in csvs}
     found = {}
     for f in files:
         if not f.endswith(SCRIPT_EXT):
@@ -47,8 +47,8 @@ def named_in_scripts(csvs, files):
             text = open(os.path.join(ROOT, f), encoding="utf-8", errors="replace").read()
         except OSError:
             continue
-        for c, rx in want.items():
-            if c not in found and rx.search(text):
+        for c, (name, rx) in want.items():
+            if c not in found and name in text and rx.search(text):
                 found[c] = f
     return found
 
