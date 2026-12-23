@@ -39,6 +39,13 @@ KNOWN_F3 = 0.0055437129 - 0.0722097392j      # at xi1 0.2, points_M3_r0.2.jsonl 
 DELTA = 0.01        # a piece of an edge is bisected while F_3 differs by more than this between its ends (the two
                     # roots differ by 0.034 to 0.077 along the shared edge, a sheet's own steps by 0.0005 to 0.03 per 0.0125)
 TOL0 = 1e-3         # slack of the acceptance of a bisection midpoint
+TOL_MAX = 0.03      # below the smallest gap between two roots of S_3 found so far (0.034)
+
+
+def accept_tol(jump):
+    """how far a midpoint's F_3 may lie from the mean of its two ends and still be on their sheet: the curvature of the
+    sheet over a piece makes the midpoint miss the mean by a fraction of the jump"""
+    return min(TOL_MAX, 0.75 * jump + 3 * TOL0)
 SMUT = set()        # selftest mutations: nearest, nocontinuity, noaccept, sheetmix
 
 
@@ -110,7 +117,7 @@ class SheetMultiplier(AC.Multiplier):
         wt = np.array([1.0 / (d[i] + 1e-12) for i in use])
         v = complex(sum(w * pts[i][2] for w, i in zip(wt, use)) / wt.sum())
         spread = max((abs(pts[i][2] - pts[j][2]) for i in use for j in use), default=0.0)
-        self.hint[k] = ((v.real, v.imag), 0.5 * spread + TOL0 if len(use) > 1 else float("inf"))
+        self.hint[k] = ((v.real, v.imag), accept_tol(spread) if len(use) > 1 else float("inf"))
         return (v.real, v.imag)
 
     def f3(self, p):
@@ -168,7 +175,7 @@ class SheetCounter(AC.Counter):
                         if L > self.hmin:
                             mid = ((pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2)
                             if math.isfinite(jump):
-                                F.seeded(mid, (f3s[i] + f3s[i + 1]) / 2, 0.5 * jump + TOL0)
+                                F.seeded(mid, (f3s[i] + f3s[i + 1]) / 2, accept_tol(jump))
                             new.append(mid)
                             bad = True
                         else:
