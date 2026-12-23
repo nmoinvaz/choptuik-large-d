@@ -1096,3 +1096,75 @@ python3 complex_amp_sing.py walkc RAW/I363-r12-sprite/R12K4/sector_R12_K4_2.json
 Forecast (`forecast.md`): exponents 85 % (yes); poles on both sides of r₁ at −2.10 70 % (yes); clearance ≥ 0.03 at
 every row 50 % (no: 0.02 to 0.03); a pinch 30 % (none); the planted pole to 10⁻⁸ 60 % (10⁻¹⁴); the ray in 30 to 60 min
 (about 35); 6 to 10 sectors moved (4 to 13).
+
+### 7.12 The contour chosen by cells, and the circle |x| = 12 by sectors (#363, 2026-12-23)
+
+*Numerical evidence* only, at M = 3 and ω∞; no certificate. Code `solver/inner_stokes/complex_amp_cells.py` (the rule)
+and `complex_amp_sector.py` (the sectors); numbers in `data/complex_amp_cells_poles.csv`,
+`data/complex_amp_sector_*.csv`, `data/complex_amp_twocont.csv`; raw records in `I363-circle2-sprite/` of the raw-data
+repository. Angles in radians, clearances in units of r₁.
+
+**Verdict. The contour is now chosen by code and the rule finds both poles that stopped the leg walk. The circle |x| =
+12 was not closed: 5 of 16 sectors have records (8, 9, 15 whole; 10 to arg −2.010; 14, run backwards, to −0.538) and 11
+to 13 were not run.** The family stops where poles of the lower sum crowd the contour at its fixed end ξ = r₁ (sector
+10), and at −0.54 on sector 14, where Newton stops at a step of 10⁻³. The largest |S₁| read to 10 % is 4.8×10⁵ at arg
+−0.538, not the circle's maximum.
+
+- **The rule.** The lateral sum is carried once round the boundary of each cell of a polar grid (0.5 to 1.5 r₁, arg −1.2
+  to 0.3), with L = ∮Q′/Q dξ. A cell is *clear* only when the state returns to 10⁻⁶ (no branch point: a pole has D ∼
+  t^(−1/2)) and W = Im L/2π is an integer ≤ 0 to 0.05 (resolved); *occupied* when the state does not return; else
+  *unresolved*. Non-clear cells are halved to 0.05 and their poles found by Newton on 1/Q. A pole cannot fall between
+  scan lines, since a cell is clear only after its whole boundary is integrated. A band of half-width 0.015 round a
+  contour is tiled with small cells (one loop round a long band does not return: the state grows along an arc). A map
+  costs 77 to 200 s, a band 1 s. A contour of a family (arc at p₀ to b₁, leg out to R_b, arc to b₂, leg in, arc to 0) is
+  taken when its band is clear and its tuning's Newton step from the accepted root is under 10⁻⁷ (a pole between two
+  contours moves it by O(1)).
+- **Test.** `test` (exit 0; `--mutate=tol` exit 1) at arg −2.4737 finds the near-axis pole the finder had lost, 0.9494
+  e^(−0.0042i) (7.11 tracked 0.9506 e^(−0.0063i) at −2.4674), and 10 more, all 11 confirmed by 7.11's Newton and
+  exponents. At −2.1842 it finds 0.9927 e^(−0.0996i), 4.3×10⁻⁴ from the leg at −0.1 (7.11 read 0.9875 off a scan), and
+  7.11's other three to 4×10⁻⁵; 12 of 13 confirmed. `planted` (square round the pole of y′ = y³ + ay: mismatch 2, W = 1;
+  away from it 5×10⁻¹⁵) and `bandtest` (7.11's stall record: its contour clear at half-width 0.005, occupied at 0.03;
+  the contour through the pole not clear): exit 0, `tol` exit 1. Rerun of 7.11: `planted`, `map` (4 of 4) and a `shift`
+  row exit 0.
+| sector (arg x) | how | reached | contour |
+|---|---|---|---|
+| 8 (π to −2.749), 9 (to −2.356) | plain, ray and arc, 886 s, 786 s | whole arc | arc at r₁ |
+| 10 (−2.356 to −1.963) | arc from the end of 9 | −2.0104 | switched at −2.260 to (0.6, −0.6, 1.04, 0); root moved 5×10⁻¹⁵ |
+| 14 (−0.785 to −0.393) | arc backwards from 15's ray end | −0.538 | arc at r₁ |
+| 15 (−0.393 to 0) | plain, resumed twice (38 min) | whole arc | arc at r₁ |
+
+  The rays of 10 to 13 stall at |x| = 10.7 to 11.5 with the plain contour, so 10 and 14 start from a neighbour's arc end
+  (those junctions hold by construction). On the −3π/4 ray at |x| = 10.7 a pole sits 10⁻³ from ξ = r₁, the end of every
+  contour. At −2.0043 on sector 10 the band is occupied for the 24 best of 18 480 contours (poles at 1.021 e^(−0.075i),
+  1.026 e^(−0.127i), 0.954 e^(−0.065i)). A detour in x (out by 0.5, 0.08 rad along, back) went round it, but the return
+  stopped at |x| = 12.4 and the resumed run made no point in 13 min. Sector 14 fails at −0.5401, −0.5422, −0.5463. `go
+  --mutate=band` on sector 10 from −2.273 fails at −2.0895, the stall of 7.11 (2 halvings of 243 s); the run with the
+  rule passed it.
+- **Checks.** Junction 8|9: F±₃ 6.5×10⁻¹², S₁ 6.2×10⁻⁹ (bars 10⁻⁶, 10⁻²; `--mutate=swap` exit 1). Junction 15|0 (arc end
+  at 2π against 7.9's ray end): F±₃ 5.3×10⁻¹⁰, S₁ 7.9×10⁻⁴. The middle (10 to 14) is missing, so the winding of the
+  whole circle is not closed or refuted and no branch point can be named; at x = −12, F₋₃/A = conj(F₃/A) to 2.5×10⁻¹⁴.
+  Two contours of different clearance at one point of each of 8, 9, 10, 14, 15 (clearances 0.054 and 0.040; −0.000 and
+  −0.031; −0.021 and −0.011; 0.024 and 0.042; 0.129 and 0.140) give the root to 1.9×10⁻¹³, 5.3×10⁻¹³, 1.6×10⁻¹⁴,
+  8.1×10⁻¹², 6.4×10⁻¹³. Known points: x = −12 F 7.5×10⁻¹¹, S₁ 1.7×10⁻¹⁰; x = 12 F 1.2×10⁻⁹, S₁ 3.1×10⁻³ (fit spread
+  3×10⁻²); 12e^(−0.393i) identical to the bit (a deterministic rerun, not independent); 12e^(−iπ/4) not reached. Mirror:
+  at 3 points of sector 8 the mirrored guess (F₃, F₋₃ → conj F₋₃, conj F₃ at conj x) is a root to 2×10⁻¹⁶ and S₁(conj x)
+  = conj S₋₁(x) to 6×10⁻¹³ (`--mutate=noswap` exit 1), so the equations give the upper half; it was applied to the
+  points read only.
+- **The number.** 143 lower-half points at |x| = 12 (286 with the mirror), 48 (55) resolved to 10 %: sup |S₁| = 4.8×10⁵
+  at −0.538 (forecast 9.2×10⁵ at −0.78, not reached); sup |G| = 1.65 over the resolved, against 68 allowed (K = 22,
+  7.3). The Cauchy bound sup |S₁|/12^k on σ_k, with that sup (not a bound: the circle is incomplete), against the
+  measured σ_k: 1.9 and 6.2×10⁻³ at k = 5; 7.8×10⁻⁶ and 4.6×10⁻⁷ at 10; 8.7×10⁻¹⁹ and 9.1×10⁻²⁰ at 22. On the resolved
+  points |G| is 1.25 of the 22-term series (median; 0.89 to 2.8 from the 10th to the 90th percentile).
+- **S₁'s accuracy.** Resolved to 10 %: 0 of 33 on 8, 0 of 33 on 9, 0 of 28 on 10, 14 of 14 on 14, 34 of 35 on 15.
+  Between −3.14 and −2.0 the late-order read is 10 to 20 times its spread (|S₁| ∼ 10⁻⁵ to 30); its |G| up to 318 is not
+  a measurement (median 50 times the series). Double precision overflows at J = 2200 and fits with P > 3 are unstable.
+  What would resolve it: late orders in multiprecision beyond J = 1500, and S₋₁'s amplitude fitted jointly to fix the
+  j^(−2iω) family.
+- **Forecast** (`forecast.md`): sup |S₁| 7.3×10⁵ at −0.78 (not reached); 4 of 8 lower sectors need a moved contour (one
+  switched, one detour tried, 3 not run); 1.8 h for the lower half (not met: 5 sectors in 2.5 h); upper half by symmetry
+  (yes); both poles (yes); mutations fail (yes); the winding closes (its ends do, the middle was not run).
+- **Resume**, from `solver/inner_stokes/`, RAW the raw clone: `python3 complex_amp_sector.py go 12 16 10
+  RAW/I363-circle2-sprite/R12K16/sector_R12_K16_10.jsonl` (goes 0.15 rad further out first), likewise 14 with `--rev`;
+  11 from 10's end with `--seed=RAW/…/sector_R12_K16_10.jsonl`, 12 from 11, 13 from 14 (`--rev --seed`); then `join 12
+  16 RAW/I363-circle2-sprite/R12K16 --sectors=8,…,15 --wrap=RAW/I363-r12-sprite/R12K16/sector_R12_K16_0.jsonl
+  --mirror=4`.
