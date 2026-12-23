@@ -367,12 +367,21 @@ class Frame:
         return S, Si, [self.aP * iu, self.aP * iu, self.lam[0] * iu, self.lam[1] * iu, self.aC * iu, self.aC * iu, self.aC * iu]
 
 
-def eig2(G):
-    """eigenvalues and unit-length eigenvectors (columns) of a 2 x 2 acb matrix G = [[a, b], [c, d]]"""
+def eig2(G, ref=None):
+    """eigenvalues and unit-length eigenvectors (columns) of a 2 x 2 acb matrix G = [[a, b], [c, d]]. The discriminant here is a
+    negative real number (a complex pair), so its root is i sqrt(-disc): a ball around it never straddles the cut of the square
+    root. `ref` (the eigenvalues of the centre) fixes the order."""
     a, b, c, d = G[0][0], G[0][1], G[1][0], G[1][1]
     tr2 = (a + d) / 2
-    disc = (((a - d) / 2) ** 2 + b * c).sqrt()
-    lam = [tr2 + disc, tr2 - disc]
+    disc = (((a - d) / 2) ** 2 + b * c)
+    nd = -disc
+    if nd.real.lower() > 0:
+        sq = acb(0, 1) * nd.sqrt()
+    else:
+        sq = disc.sqrt()
+    lam = [tr2 + sq, tr2 - sq]
+    if ref is not None and abs(lam[0].mid() - ref[0].mid()) > abs(lam[0].mid() - ref[1].mid()):
+        lam = lam[::-1]
     cols = []
     for l in lam:
         v = [b, l - a]
@@ -830,7 +839,7 @@ def cmd_label():
     lam0, V0 = eig2(Gc)
     V0i = inv2(V0)
     Gb = generator(Ys_ball)
-    lamp, Vp = eig2(Gb)
+    lamp, Vp = eig2(Gb, lam0)
     Vpi = inv2(Vp)
 
     def Qz(z):
@@ -974,6 +983,28 @@ def b5_constants():
                 x0=x0, start_ok=bool(ss["data"]["ok"]), delta=dl)
 
 
+def assemble_flow(panels, Sk, xa, gams):
+    """|V(end)| <= |S_0| x_a + sum_k (|S_{k+1}| AI_k)(gam_k + Eb_k y_k): the nominal cumulative transfer matrices (cancellation between
+    panels is kept), the integral of the entrywise |R| on each panel, and the tube as forcing Eb y with y the comparison sup of |V|"""
+    absS0 = absmat_up(Sk[0])
+    data = [sum((absS0[i][j] * xa[j] for j in range(7)), arb(0)) for i in range(7)]
+    nodes, sups = comparison_profiles(panels, xa, gams)
+    force = [arb(0)] * 7
+    tube = [arb(0)] * 7
+    for k, p in enumerate(panels):
+        absSn = _amat(absmat_up(Sk[k + 1]))
+        AI = _amat(p["AI"])
+        gk = _amat([[v] for v in gams[k]])
+        ey = _amat(p["E"]) * _amat([[v] for v in sups[k]])
+        tg = absSn * AI * gk
+        te = absSn * AI * ey
+        for i in range(7):
+            force[i] += tg[i, 0]
+            tube[i] += te[i, 0]
+    x_end = [arb((data[i] + force[i] + tube[i]).upper()) for i in range(7)]
+    return dict(x_end=x_end, force=force, tube=tube, data=data, nodes=nodes, sups=sups)
+
+
 def cmd_flow():
     t0 = time.time()
     ctx.prec = PREC
@@ -1022,10 +1053,6 @@ def cmd_flow():
     xa = [xa[i] * scl[i] for i in range(7)]            # the frame's coordinates: P and C scaled by kp, kc
     Gam_Phi = cst["R_Phi"] + cst["sum_ell"] * arb(XBALL)
     # forcing over each panel, in the frame: Phi rows |U'| Gam_Phi, C rows |U'||z|^2 Gam_C, Gam_C = R_C + 11 eps0 sum x + 1/2 |C| x_theta
-    x_end = [arb(0)] * 7
-    absS0 = absmat_up(Sk[0])
-    for i in range(7):
-        x_end[i] = sum((absS0[i][j] * xa[j] for j in range(7)), arb(0))
     # the forcing per panel, in the frame: Phi rows |U'| Gam_Phi, C rows kc |U'||z|^2 Gam_C
     gams = []
     for k, p in enumerate(panels):
@@ -1042,27 +1069,17 @@ def cmd_flow():
         Gam_C = cst["R_C"] + 11 * eps0 * 7 * arb(XBALL) + arb(1) / 2 * csum * xth + eps0 * arb(XBALL) * xth   # last: C x theta product
         gam = [arb(0), arb(0), upn * Gam_Phi, upn * Gam_Phi] + [upn * zz * zz * Gam_C * kc.real] * 3
         gams.append([arb(g.upper()) for g in gam])
-    # a priori profile of |V| for the perturbed system (comparison theorem), then the tube as extra forcing Eb * y
-    nodes, sups = comparison_profiles(panels, xa, gams)
-    force_part = [arb(0)] * 7
-    for k, p in enumerate(panels):
-        absSn = _amat(absmat_up(Sk[k + 1]))
-        AI = _amat(p["AI"])
-        gk = _amat([[v] for v in gams[k]])
-        ey = _amat(p["E"]) * _amat([[v] for v in sups[k]])
-        tot = absSn * AI * (gk + ey)
-        for i in range(7):
-            force_part[i] += tot[i, 0]
+    asm = assemble_flow(panels, Sk, xa, gams)
+    x_end, force_part, tube_part, data_part, nodes = asm["x_end"], asm["force"], asm["tube"], asm["data"], asm["nodes"]
     node_x = [max(float((v / scl[i]).upper()) for i, v in enumerate(nd)) for nd in nodes]
-    for i in range(7):
-        x_end[i] = arb((x_end[i] + force_part[i]).upper())
     x_end = [x_end[i] / scl[i] for i in range(7)]
     xs = [float(v.upper()) for v in x_end]
     xphi = xs[2] + xs[3]
     ball_ok = 20 * max(node_x) <= XBALL
     res = dict(ustar=U_STAR, panels=len(panels), x_end=dict(zip(NAMES, xs)), xPhi_sum=xphi, xPhi=[xs[2], xs[3]],
                x_start={k: float(v.upper()) for k, v in zip(NAMES, xa_phys)}, x_theta_ray=float(xth_ray.upper()), x_theta_spiral=float(xth_sp.upper()),
-               tube_part=[float(v.upper()) for v in force_part],
+               tube_part=[float((v / scl[i]).upper()) for i, v in enumerate(tube_part)], data_part=[float((v / scl[i]).upper()) for i, v in enumerate(data_part)],
+               S0=[[[float(Sk[0][i, j].real.mid()), float(Sk[0][i, j].imag.mid())] for j in range(7)] for i in range(7)], scl=[float(v.upper()) for v in scl],
                crude_max_x=max(node_x), xball=XBALL, ball_ok=bool(ball_ok),
                Gam_Phi=float(Gam_Phi.upper()), R_C=float(cst["R_C"].upper()), spiral_c=float(c_sp.mid()), mutate=MUT, sec=time.time() - t0,
                flint="0.9.0")
@@ -1201,6 +1218,49 @@ def cmd_planted():
     print(f"{len(pan)} panels (ray + spiral); |X| up to {size:.3e}; enclosure of X - exp(M0 dU): {dev:.2e} (centres differ by {mid:.1e}); "
           f"contains the exact value: {all(Sk[0][i, j].overlaps(ex[i, j]) for i in range(7) for j in range(7))}")
     ok = dev < 1e-30 * size and all(Sk[0][i, j].overlaps(ex[i, j]) for i in range(7) for j in range(7))
+    # the flow majorant against closed forms. (b) growth, K = +1/2 on the real ray U = t0 - s (exact: the coefficients of the
+    # transfer series all have one sign, so int |R| is the true value): |V(end)| = e^{S/2} x0 + 2 g (e^{S/2} - 1) exactly.
+    sg = 1 if MUT == "sign" else -1
+    S_ = arb(20)
+    real = Piece("ray", S_, a=arb(0), t0=500)
+
+    def builder_g(piece, sb, tau, zero):
+        U, Up = piece.U_Up(sb, tau)
+        return [[(sg * acb(1) / 2) * Up + zero * 0 if i == j else zero * 0 for j in range(7)] for i in range(7)]
+
+    pan_g = panel_chain([real], [2], None, None, None, None, None, builder=builder_g, builder_disc=builder_g, Lser=40)
+    Sg = chain_products(pan_g)
+    asm_g = assemble_flow(pan_g, Sg, [arb(1)] * 7, [[arb(1)] * 7 for _ in pan_g])
+    exact_g = (S_ / 2).exp() * 1 + 2 * ((S_ / 2).exp() - 1)
+    mine_g = asm_g["x_end"][0]
+    rel_g = float(abs(mine_g / exact_g - 1).upper())
+    print(f"(b) growth K = +1/2: engine {float(mine_g.mid()):.12g}, closed form {float(exact_g.mid()):.12g}, relative difference {rel_g:.1e}")
+    ok &= rel_g < 1e-10
+    # (c) decay K = -U'/2 along the flow's path: the majorant is an upper bound of the exact worst-phase integral (not equal:
+    # int |R| uses the coefficients' moduli, which overstate a decaying R by up to e^{|a| h} per panel)
+    def builder2(piece, sb, tau, zero):
+        U, Up = piece.U_Up(sb, tau)
+        return [[(sg * acb(1) / 2) * Up + zero * 0 if i == j else zero * 0 for j in range(7)] for i in range(7)]
+
+    pan2 = panel_chain([ray, sp], [4, 0.01], None, None, None, None, None, builder=builder2, builder_disc=builder2, Lser=40)
+    Sk2 = chain_products(pan2)
+    asm = assemble_flow(pan2, Sk2, [arb(1)] * 7, [[arb(1)] * 7 for _ in pan2])
+    import mpmath
+    mpmath.mp.prec = 200
+    Ue_ = mpmath.mpf(1) / mpmath.mpf(U_STAR)
+
+    def Ufun(piece, s):
+        U, _ = piece.U_Up(arb(str(s)), acb(0))
+        return mpmath.mpc(U.real.mid().str(50, radius=False), U.imag.mid().str(50, radius=False))
+
+    total = mpmath.exp(-mpmath.re(Ue_ - Ufun(ray, 0)) / 2)
+    for piece in (ray, sp):
+        S2 = float(piece.S.mid())
+        total += mpmath.quad(lambda s: mpmath.exp(-mpmath.re(Ue_ - Ufun(piece, s)) / 2), mpmath.linspace(0, S2, 80))
+    mine = float(asm["x_end"][0].upper())
+    print(f"(c) decay K = -U'/2 on the path ({len(pan2)} panels): engine {mine:.6g} >= exact worst-phase integral {float(total):.6g} "
+          f"(ratio {mine / float(total):.2f})")
+    ok &= mine >= float(total) * (1 - 1e-12) and mine <= 10 * float(total)
     print("planted:", ok)
     return 0 if ok else 1
 
