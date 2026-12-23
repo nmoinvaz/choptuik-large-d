@@ -2,7 +2,7 @@
 """Solve a form-S start whose equations hardly feel a few directions: a Lyapunov-Schmidt reduction to k numbers (#1326).
 
     python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--threads=4] [--dt=0.15]
-            [--dt_max=0.6] [--steps=60] [--near=1e-6] [--approach=newton|held] [--inner=dd|qd] [--shift=0]
+            [--dt_max=0.6] [--steps=60] [--near=1e-6] [--approach=newton|held] [--inner=dd|qd] [--tail=5] [--shift=0]
             [--ref=DELTA --ref_tol=1e-9] [--mutate=none|left]
     python3 ladder_reduce.py walk OUTDIR --states=S1.npz,S2.npz,... --D=170,140 [--deg=3] [the same options]
 
@@ -15,7 +15,8 @@ must be far below the others. The directions are taken again after a first point
 
 --kf lists the stages: harmonics 1 to kf of p1 are free, and those above, to 13 or the last one listed, are held at their
 current values. OUT_h3.npz and so on are the stages' states, with one json line each in OUT_h3.npz.jsonl, and every
-point is a line of OUT.npz.points.jsonl. On a finer grid (--M) the held harmonics must be close: free them to 21 or 23 at M 32 first.
+point is a line of OUT.npz.points.jsonl. --tail=K trusts the start's harmonics up to K: those above, to 23, are held at the values
+their ratios give (with_tail), and are set again after each stage. Values far off make the free ones drift. On a finer grid (--M) the held harmonics must be close: free them to 21 or 23 at M 32 first.
 
 --shift moves the start by that much along every column of V: a solved state must come back to its own Delta (--ref).
 --mutate=left takes wrong left directions, orthogonal to U. The bordered system is then singular too, and the run must fail.
@@ -285,7 +286,7 @@ def stage(c, z, h, k, o, log, t0):
 
 def main(argv):
     o = dict(D="", kf="3,5,7,9,11,13", M="", ks="300", threads="4", dt="0.15", dt_max="0.6", steps="60", near="1e-6", shift="0", ref="",
-             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton", inner="dd")
+             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton", inner="dd", tail="0")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -310,13 +311,33 @@ def main(argv):
     return 0 if D_str else 1
 
 
+def with_tail(z, M, k, top):
+    """z with p1's harmonics k + 2 to top set from those up to k: the ratio of a harmonic to the one below it settles, each change of the
+    ratio half the last one"""
+    p, th = np.asarray(z[0])[:M], np.pi * np.arange(M) / M
+    c = {n: 2.0 / M * complex(p @ np.cos(n * th), p @ np.sin(n * th)) for n in range(1, top + 1, 2)}
+    q, dp = {n: c[n] / c[n - 2] for n in (k - 2, k)}, np.zeros(M)
+    a = c[k]
+    for n in range(k + 2, top + 1, 2):
+        q[n] = q[n - 2] + (q[n - 2] - q[n - 4]) / 2
+        a = a * q[n]
+        dp += (a - c[n]).real * np.cos(n * th) + (a - c[n]).imag * np.sin(n * th)
+    d = np.zeros(len(z[0]))
+    d[:M] = dp
+    return move(z, d, np.zeros(len(d)))
+
+
 def stages(z, meta, D, path, start, o):
     """the stages of --kf at D from z; the last one's Delta as a string, or None"""
     M, kfs = int(meta["M"]), [int(v) for v in o["kf"].split(",")]
     t0, log = time.time(), open(path + ".points.jsonl", "a")
     print(f"D {D}, M {M}, from {start}: Delta {z[0][-1]:.10f}", flush=True)
-    for kf in kfs:
-        rest = tuple(range(kf + 2, max(13, kfs[-1]) + 1, 2))
+    tail = int(o["tail"])
+    top = max(13, kfs[-1], 23 if tail else 0)
+    for i, kf in enumerate(kfs):
+        rest = tuple(range(kf + 2, top + 1, 2))
+        if tail:
+            z = with_tail(z, M, kfs[i - 1] if i else tail, top)
         h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest else None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
         if o["approach"] == "held":
@@ -331,7 +352,7 @@ def stages(z, meta, D, path, start, o):
         if not ok:
             return None
         out = path if kf == kfs[-1] else path.replace(".npz", f"_h{kf}.npz")
-        D_str = finish(c, z, nF, meta, out, dict(start=start, method="reduce", held=list(rest), mutate=o["mutate"]))
+        D_str = finish(c, z, nF, meta, out, dict(start=start, method="reduce", held=list(rest), tail=tail, mutate=o["mutate"]))
         o = dict(o, shift="0")
     return D_str
 
