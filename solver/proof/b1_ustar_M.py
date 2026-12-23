@@ -110,6 +110,8 @@ def numbers(ch, L0, h2, flow, fails):
     if not ok:
         fails.append(f"{ch}: boundary maximum {float(worst.mid()):.3g} of the radius, not below 1/2")
     nodes = float(flow["crude_max_x"])
+    if not (flow["ball_ok"] and 20 * nodes <= float(XBALL.mid()) and h2["ok"]):
+        fails.append(f"{ch}: F' ball (20 max x <= XBALL) or H2's bootstrap not ok in the records")
     return dict(chain=ch, L0=L0, ln_ratio=rows, worst_ln=float(la.log(worst).mid()), below_half=ok, F_nodes_max_x=nodes,
                 F_ball_over_20=float((XBALL / 20).mid()), F_ball_ok=bool(flow["ball_ok"]), pad=h2["pad"], h2_ok=bool(h2["ok"]))
 
