@@ -4,14 +4,16 @@
     python3 hp/complexd_delta.py solve  --Dre=4 --M=32 --state=NPZ --ys=0.0625,0.125 --out=DIR [--conj_at=0.0625]
     python3 hp/complexd_delta.py rebuild --Dre=5 --M=32 --state=NPZ --ys=0.25,0.5 --out=DIR   (rows of saved states)
     python3 hp/complexd_delta.py real   --Dre=4 --M=32 --state=NPZ --out=DIR          (real solves at D_re +- h)
-    python3 hp/complexd_delta.py report --csv=A.csv,B.csv [--real=real.json] [--conj=conj.json] [--trunc=4:3.8e-5,5:1.7e-7] [--mutate=N]
+    python3 hp/complexd_delta.py report --csv=A.csv,B.csv [--real=real.json] [--conj=conj.json]
+        [--trunc=4:3.8e-5,5:1.7e-7] [--ymax=0.07] [--mutate=N]
 
 solve: from the converged real state (zh, zl of D_re at M) each leg predicts the state by the series in Im D (8 terms) and
 corrects it by Newton with the double-double staircase solve. A leg whose residual is not finite or above
-1e-26 is halved. --resume_y=Y continues from the saved state of that y. One CSV row per y, with the formulas at the same D. --conj_at solves that point again from the
-conjugate of its prediction at -y.
+1e-26 is halved. --resume_y=Y continues from the saved state of that y. One CSV row per y, with the formulas at the same
+D. --conj_at solves that point again from the conjugate of its prediction at -y.
 real: the real solver's Delta at D_re -+ h, h = 1/128 and 1/64, and its central derivative (Richardson).
-report: the table of misses (with --trunc, |Delta - f57| must be within 3 times the real solve's truncation at D_re), the Cauchy-Riemann slope, the conjugation check and the controls, which must fire:
+report: the table of misses (with --trunc, |Delta - f57| must be within 3 times the real solve's truncation at D_re),
+the Cauchy-Riemann slope (fit of the points with y <= --ymax), the conjugation check and the controls, which must fire:
 mutate=1 conjugates the formula's D (the wrong side of the cut), 2 flips the sign of the slope, 3 compares the conjugate
 solve with the unconjugated Delta. Exit 1 when a check fails.
 """
@@ -236,7 +238,7 @@ def report(opts):
         if mut == 1:
             a = f57(mp.conj(D))
         c = mp.mpc(mp.mpf(r["readme_re"]), mp.mpf(r["readme_im"]))
-        print(f"{r['D_re']:>4} {float(r['D_im']):<9.6g} {r['M']:>3} {r['F']:>9} {float(r['step']):<7.4g} "
+        print(f"{r['D_re']:>4} {float(r['D_im']):<9.6g} {r['M']:>3} {r['F']:>9} {r['step'][:7] or '-':<7} "
               f"{mp.nstr(z.real, 14)} {mp.nstr(z.imag, 10):>14}  {float((z - a).real):+.2e} {float((z - a).imag):+.2e}  "
               f"{float((z - c).real):+.2e} {float((z - c).imag):+.2e}")
         ok = ok and float(r["F"]) <= F_BAR
@@ -254,7 +256,8 @@ def report(opts):
     if "real" in opts:
         rd = json.load(open(opts["real"]))
         Dre = float(rd["Dre"])
-        pts = sorted((float(r["D_im"]), mp.mpf(r["Delta_im"])) for r in rows if float(r["D_re"]) == Dre and float(r["D_im"]) <= 0.07)
+        ymax = float(opts.get("ymax", 0.07))
+        pts = sorted((float(r["D_im"]), mp.mpf(r["Delta_im"])) for r in rows if float(r["D_re"]) == Dre and float(r["D_im"]) <= ymax)
         k = len(pts)
         A = mp.matrix(k, k)
         for i, (y, _) in enumerate(pts):
