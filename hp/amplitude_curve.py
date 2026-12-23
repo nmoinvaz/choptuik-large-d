@@ -72,8 +72,14 @@ class Curve:
         return dd_add(np.asarray(f[0]), np.asarray(f[1]), -s * self.e, np.zeros(self.L))
 
     def J(self, z):
-        j = self.s.jacobian_s([C(z[0]), C(z[1])], 0)
-        return np.asarray(j[0]), np.asarray(j[1])
+        """in double-double, the columns of the horizon's second block from quad-double: at M 48 double-double loses 20 digits there, and
+        Newton then diverges"""
+        j = [np.array(q) for q in self.s.jacobian_s([C(z[0]), C(z[1])], 0)]
+        if len(z) >= 4:
+            cols = np.arange(self.L - 1 - self.M, self.L - 1)
+            q = self.s.jacobian_sub_s([C(np.asarray(p)) for p in z[:4]], np.arange(self.L), cols)
+            j[0][:, cols], j[1][:, cols] = np.asarray(q[0]), np.asarray(q[1])
+        return j[0], j[1]
 
     def border(self, J, t):
         """[J, -e; t.arc', 0] in double-double, t the direction in arc coordinates"""
