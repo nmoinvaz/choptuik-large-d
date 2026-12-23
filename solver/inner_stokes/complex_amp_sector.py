@@ -47,6 +47,7 @@ import complex_amp_cells as CE      # noqa: E402
 MUT = set()
 PLAIN = [("start", 1.0), ("arc", 1.0, 0.0)]
 BAND = 0.015
+GOAL = 2e-5                  # the predictor error the step size aims at (relative)
 R1SCALE = 1.0                 # the matching radius is R1SCALE r1_of(x) (`go --r1scale=`; 1 = as before)
 
 
@@ -173,7 +174,7 @@ def candidate_order(cur, rows):
     return out
 
 
-def choose(x, u, r1, cn, log, d=BAND, wide=0.025, budget=None, extra=40):
+def choose(x, u, r1, cn, log, d=BAND, wide=0.025, budget=None, extra=40, check_root=True):
     """the rule of 7.13: map the cells round the contour at the accepted point and try, in the order of `candidate_order`, the contour in
     use, small moves of it, 7.11's contour and then every contour of the family whose cell clearance is not negative (not 24 of them),
     each by its band (1 s) at half-width d, then at `wide`, and by the Newton step of its tuning from the accepted root (under 1e-7:
@@ -186,9 +187,14 @@ def choose(x, u, r1, cn, log, d=BAND, wide=0.025, budget=None, extra=40):
     pl = [p / r1 for p in cm.poles]
     log(f"   cells: {cm.counts()}, {len(cm.poles)} poles, {cm.nloops} loops, {cm.sec:.0f} s; present clearance "
         f"{CE.clearance_cells(CE.pieces(cn.spec, -1), centres, halfs, pl):.3f}")
-    rows = [r for r in CE.rank_candidates(cm, cn.params, cmin=99.0) if r[1] >= 0.0]
+    allrows = CE.rank_candidates(cm, cn.params, cmin=99.0)
+    rows = [r for r in allrows if r[1] >= 0.0]
     order = candidate_order(cn.params, rows)
-    cl_of = {tuple(round(float(v), 4) for v in p): c for p, c in rows}
+    if not rows:                          # the cells are conservative (a whole cell of 0.05 is counted for one pole): when none is
+        order += [(tuple(round(float(v), 4) for v in p), "family, clearance < 0")        # clear, try those within the cell size of it, best first
+                  for p, c in sorted([r for r in allrows if r[1] >= -0.04], key=lambda r: (-round(r[1], 2), CE.param_dist(r[0], cn.params)))]
+        log(f"   no contour of the family has a non-negative clearance; {len(order)} candidates with clearance >= -0.04")
+    cl_of = {tuple(round(float(v), 4) for v in p): c for p, c in allrows}
     lat = SG.Lateral(A, F3, Fm3, r1, -1, fa=0.7)
     t0, first, nt, nt_first, nclear = time.time(), None, 0, 0, 0
     chosen = None
@@ -201,8 +207,11 @@ def choose(x, u, r1, cn, log, d=BAND, wide=0.025, budget=None, extra=40):
         if st != "clear":
             continue
         SG.CONTOUR.update(spec=sp)
-        F, Jm = SG.ProbC.JE(A, F3, Fm3, r1)
-        step = float(np.max(np.abs(np.linalg.solve(Jm, F) / np.array([F3, Fm3]))))
+        if check_root:
+            F, Jm = SG.ProbC.JE(A, F3, Fm3, r1)
+            step = float(np.max(np.abs(np.linalg.solve(Jm, F) / np.array([F3, Fm3]))))
+        else:                                  # at a predicted point, which is not a root: the contour is judged by its band alone
+            step = float("nan")
         if step >= 1e-7:
             log(f"   candidate {params} ({lab}): band clear but refused, the root would move by {step:.1e} (a pole between the contours)")
             continue
@@ -336,6 +345,15 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
         r1 = R1S(x)
         guess = J.predictor(hist, x)
         t1 = time.time()
+        if "band" not in MUT and "nopre" not in MUT and not (legs and legs[0][0] == "rad"):
+            # the bands at the predicted point: a pole about to cross the contour makes the root of the present contour jump away (Newton
+            # stops at a step of 1e-3, every trial of it on the other side of the pole), so the contour is chosen before the tuning
+            which, pinfo = check_bands(x, guess, r1, cn, d)
+            if which == "lower":
+                log(f"   predicted point x {x:.4f} (arg {np.angle(x):+.4f}): the lower band is {pinfo['lower']} (mm {pinfo['lower_mm']:.1e}, W {pinfo['lower_W']:+.2f}); choosing before the tuning")
+                okp, swp = choose(x, guess, r1, cn, log, d, check_root=False)
+                nsw += int(okp)
+                t1 = time.time()
         why, res = "", None
         try:
             res = J.tune_point(x, guess, r1, cls=SG.ProbC)
@@ -407,7 +425,8 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
         hist = hist[-12:]
         prevS = (prevS + [(x, S, sp < R.RESOLVED * abs(S))])[-2:]
         xnow = x
-        dx = min(dxmax, h * 1.5)
+        gerr = float(np.max(np.abs(u - guess) / np.abs(u)))                    # the predictor's error: it grows like h^4, so the step follows it
+        dx = min(dxmax, h * float(np.clip((GOAL / max(gerr, 1e-12)) ** 0.25, 0.4, 1.5))) if "nocontrol" not in MUT else min(dxmax, h * 1.5)
     out.close()
     log(f"end at x {xnow:.4f} arg {np.angle(xnow):+.4f}, {nsw} contour switches, {time.time() - t0:.0f} s; sector {'done' if done else 'NOT done'}")
     return xnow, done
@@ -617,6 +636,7 @@ def twocont(fn, k, d=BAND, out_csv=None, tag=""):
     rk = CE.rank_candidates(cm, pa, cmin=99.0)               # none qualifies: sorted by clearance
     lat = SG.Lateral(A, F3, Fm3, r1, -1, fa=0.7)
     rk = sorted([r for r in rk if r[0] != pa and abs(r[1] - ca) >= 0.01], key=lambda r: CE.param_dist(r[0], pa))     # nearest to A first: the same class
+    refused = []                                              # contours with a clear band but another root: a pole lies between them and A
     for pb, cb in rk[:14]:
         sp = CE.spec_of(*pb)
         st, W, mm = CE.band_status(lat, sp, d, -1)
@@ -625,16 +645,19 @@ def twocont(fn, k, d=BAND, out_csv=None, tag=""):
         SG.CONTOUR.update(spec=sp, f=0.7, fu=1.0, beta=0.0, gam=0.0)
         F, Jm = SG.ProbC.JE(A, F3, Fm3, r1)
         step = float(np.max(np.abs(np.linalg.solve(Jm, F) / np.array([F3, Fm3]))))
+        if step >= 1e-7:
+            refused.append((pb, step))
+            continue
         print(f"{tag} record {k} arg {np.angle(x):+.4f}: contour A {pa} clearance {ca:.3f}; contour B {pb} clearance {cb:.3f}; Newton step of B from A's root {step:.1e} "
-              f"({len(cm.poles)} poles, {cm.sec:.0f} s)", flush=True)
+              f"({len(cm.poles)} poles, {cm.sec:.0f} s); {len(refused)} nearer contours with a clear band had another root (steps {[f'{r[1]:.0e}' for r in refused]})", flush=True)
         if out_csv:
             new = not os.path.exists(out_csv)
             with open(out_csv, "a") as fo:
                 if new:
                     fo.write("tag,record,arg_x,contour_A,clearance_A,contour_B,clearance_B,newton_step_of_B\n")
                 fo.write(f"{tag},{k},{np.angle(x)},{';'.join(map(str, pa))},{ca},{';'.join(map(str, pb))},{cb},{step}\n")
-        return step < 1e-7
-    print(f"{tag} record {k} arg {np.angle(x):+.4f}: no contour B of another clearance than A = {pa} ({ca:.3f}) with a clear band and the same root")
+        return True
+    print(f"{tag} record {k} arg {np.angle(x):+.4f}: no contour B of another clearance than A = {pa} ({ca:.3f}) with a clear band and the same root ({len(refused)} with a clear band and another root)")
     return False
 
 
@@ -754,7 +777,7 @@ def stall(fn, arg, Rr, rev, out_csv=None, log=print):
     pn = p - np.linalg.solve(Jm, F12)
     S1_, sp1 = J.read_S(x, pn / pr.A)
     which, info = check_bands(x, u, r1, cn, BAND)
-    row = dict(arg=arg, x=x, ok=res["ok"], its=res["its"], rho=res["rho"], newton_step=newton_step, sv_strong=sv[0], sv_weak=sv[1], cond=sv[0] / sv[1],
+    row = dict(predictor="tangent" if "tangent" in MUT else "hermite", arg=arg, x=x, ok=res["ok"], its=res["its"], rho=res["rho"], newton_step=newton_step, sv_strong=sv[0], sv_weak=sv[1], cond=sv[0] / sv[1],
                dF_rtol=float(dF), noise_step=noise_step, S=abs(S0), spread=sp0 / abs(S0), dS_step=abs(S1_ - S0) / abs(S0), bands=which,
                lower=info["lower"], upper=info["upper"], lower_mm=info["lower_mm"], sec=time.time() - t0, contour=";".join(map(str, cn.params)))
     log(f"x {x:.4f} (arg {arg:+.4f}): Newton {'converged' if res['ok'] else 'stopped'} after {res['its']} iterations, last Newton step {newton_step:.1e}, rho {res['rho']:.1e}; "
