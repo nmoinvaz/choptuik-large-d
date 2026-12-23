@@ -796,10 +796,18 @@ def cmd_truth(o):
     ncol = 6
     if "from" in o:   # reuse a stored numeric d (the mutation controls compare it with a changed prediction)
         saved = json.load(open(o["from"]))
+        saved_pts = {}
+        if o.get("bands") and os.path.exists(o["from"] + ".pts"):
+            for k_, vv in json.load(open(o["from"] + ".pts")).items():
+                z_ = np.array([complex(a, b) for a, b in vv])
+                saved_pts[float(k_)] = np.concatenate([z_.real, z_.imag])
         etas = saved["eta"]
         dd = np.array([complex(a, b) for a, b in saved["d_numeric"]])
         results = {eta_: dd for eta_ in etas}
-        return finish_truth(o, Z, K, e, n, results, etas, x0, rtol)
+        rc = finish_truth(o, Z, K, e, n, results, etas, x0, rtol)
+        if saved_pts:
+            rc |= band_table(o, Z, K, e, n, saved_pts, dd)
+        return rc
 
     def rhs(x, yflat):
         Jm, rho = pieces(x)
@@ -829,6 +837,8 @@ def cmd_truth(o):
     # integrate to the largest 1 - eta, then to each smaller one in turn
     etas = sorted(etas, reverse=True)
     x = x0
+    bpts = [0.003, 0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 0.95, 0.98, 0.99]
+    saved_pts = {}
     Y = np.concatenate([Y0.reshape(-1).real, Y0.reshape(-1).imag])
     results = {}
     for eta in etas:
@@ -845,9 +855,16 @@ def cmd_truth(o):
                 if ns % 50 == 0:
                     print(f"   step {ns} x {rd.t:.6f} h {rd.h_abs:.3e} nfev {rd.nfev} nlu {rd.nlu}", flush=True)
             raise SystemExit(0)
-        sol = solve_ivp(rhs_r, (x, xe), Y, method="Radau", jac=jac, rtol=rtol, atol=float(o.get("atol", "1e-8")), first_step=1e-7 if x == x0 else None)
+        tev = None
+        if o.get("bands") and not saved_pts:
+            tev = sorted(p for p in bpts if x < p < xe) + [xe]
+        sol = solve_ivp(rhs_r, (x, xe), Y, method="Radau", jac=jac, rtol=rtol, atol=float(o.get("atol", "1e-8")),
+                        first_step=1e-7 if x == x0 else None, t_eval=tev)
         if sol.status != 0:
             raise RuntimeError(sol.message)
+        if tev is not None:
+            for k_, t_ in enumerate(sol.t):
+                saved_pts[float(t_)] = sol.y[:, k_]
         Y = sol.y[:, -1]
         x = xe
         Yc = (Y[:18 * ncol] + 1j * Y[18 * ncol:]).reshape(18, ncol)
@@ -862,7 +879,55 @@ def cmd_truth(o):
         d = np.linalg.solve(Amat, bvec)
         results[eta] = d
         print(f"  eta = {eta:g}: nfev {sol.nfev}, njev {sol.njev}; d n^5 = " + ", ".join(f"{complex(v):.5e}" for v in d))
-    return finish_truth(o, Z, K, e, n, results, etas, x0, rtol)
+    rc = finish_truth(o, Z, K, e, n, results, etas, x0, rtol)
+    if saved_pts:
+        if "out" in o:
+            json.dump({str(k_): [[v.real, v.imag] for v in vv] for k_, vv in
+                       ((k_, (y_[:len(y_) // 2] + 1j * y_[len(y_) // 2:])) for k_, y_ in saved_pts.items())},
+                      open(o["out"] + ".pts", "w"))
+        rc |= band_table(o, Z, K, e, n, saved_pts, results[etas[-1]])
+    return rc
+
+
+def band_table(o, Z, K, e, n, saved_pts, d):
+    """The true remainder R = col0 + sum_i d_i col_i at the saved points against the claimed bands h w (necessary check)."""
+    import numpy as np
+    rec = None
+    for line in open(o["bands"]):
+        r = json.loads(line)
+        if abs(float(r["L0"]) - float(o["lnn"])) < 1e-9 and r.get("mutate") in (None, ""):
+            rec = r
+            break
+    if rec is None:
+        print("  bands: no record")
+        return 1
+    h = dict(rec["hyp"])
+    if o.get("mutate") == "hb":
+        h["b.L"] *= 0.5
+    ncol = 6
+    worst = {}
+    print("  true remainder against the claimed bands (ratio |R| / (h w); w = theta^a (1+x)^10, n^-5 units):")
+    print("    x        V        S        beta^    c")
+    for xp in sorted(saved_pts):
+        Y = saved_pts[xp]
+        Yc = (Y[:18 * ncol] + 1j * Y[18 * ncol:]).reshape(18, ncol)
+        R = Yc[:, 0] + Yc[:, 1:] @ d
+        band = "N0" if xp <= 0.05 else ("Na" if xp < 0.975 else "L")
+        th = xp / (1 + xp)
+        w = (1 + xp) ** 10
+        Q = q_matrix(Z, K, acb(xp), acb(e))
+        RS = R[4:8]
+        Rb = R[8:13] - Q @ RS
+        rV = sum(abs(R[0:4])) / (h[f"V.{band}"] * w)
+        rS = sum(abs(RS)) / (h[f"S.{band}"] * th * w)
+        rb = sum(abs(Rb)) / (h[f"b.{band}"] * th * w)
+        rc = sum(abs(R[13:18])) / (h[f"c.{band}"] * w)
+        print(f"    {xp:<7g} {rV:.3e} {rS:.3e} {rb:.3e} {rc:.3e}  {band}")
+        for k_, v_ in zip("VSbc", (rV, rS, rb, rc)):
+            worst[k_] = max(worst.get(k_, 0.0), v_)
+    mx = max(worst.values())
+    print("  largest ratios:", {k_: f"{v_:.3e}" for k_, v_ in worst.items()}, "->", "inside" if mx < 1 else "OUTSIDE")
+    return 0 if mx < 1 else 1
 
 
 def finish_truth(o, Z, K, e, n, results, etas, x0, rtol):
@@ -896,6 +961,120 @@ def finish_truth(o, Z, K, e, n, results, etas, x0, rtol):
     return 0 if ok else 1
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# d from the claimed band constants h, evaluated with this script's series (the last link of the lemma)
+
+
+def q_matrix(Z, K, x, e):
+    """q = l ((n-1) I + Lambda)^-1 (5 x 4) at x, from Z^K: l f = (1-e)[b^K([S^K f] + [Dt x C^-1 f])], Dt = x C^-1 Y^K."""
+    import numpy as np
+    from flint import acb_mat
+    sysm = System(Z["Om"], e)
+    y, dy = zk_values(Z, K, x, e)
+    V, S, be, c = sysm.split(y)
+    n = sysm.n
+    Cm = sysm.mat(c)
+    cb = nprod(c, be, EVEN)
+    Bb = sysm.mat(cb)
+    Ci = Cm.inv()
+    Omm = acb_mat([[sysm.Om[mu] if mu == nu else 0 for nu in ODD] for mu in ODD])
+    I4 = acb_mat([[1 if i == j else 0 for j in range(4)] for i in range(4)])
+    Bm = I4 - Bb * Ci + Cm * Omm * Ci
+    x2 = x * x
+    Am = (n - 1) * (Cm * Cm) + Cm * Bb - x2 * Omm - x2 * Bm
+    Dm = x2 * I4 - Cm * Cm
+    Lam = Dm.solve(Am)
+    Minv = ((n - 1) * I4 + Lam).inv()
+    Y = acb_mat([[V[mu] + S[mu]] for mu in ODD])
+    Dt = (Ci * Y) * x
+    Dtd = {mu: Dt[i, 0] for i, mu in enumerate(ODD)}
+    bK = {nu: be[nu] / (n - 1) + (1 if nu == 0 else 0) for nu in EVEN}
+    Q = np.zeros((5, 4), dtype=complex)
+    for col in range(4):
+        f = {mu: Minv[i, col] for i, mu in enumerate(ODD)}
+        Cf = Ci * acb_mat([[f[mu]] for mu in ODD])
+        Cfd = {mu: x * Cf[i, 0] for i, mu in enumerate(ODD)}
+        t1 = nprod(S, f, EVEN)
+        t2 = nprod(Dtd, Cfd, EVEN)
+        inner = {nu: t1[nu] + t2[nu] for nu in EVEN}
+        out = nprod(bK, inner, EVEN)
+        for i, nu in enumerate(EVEN):
+            Q[i, col] = complex((1 - e) * out[nu])
+    return Q
+
+
+def cmd_dcheck(o):
+    K = int(o.get("K", 4))
+    L0 = o.get("L0", "15")
+    ctx.prec = int(o.get("prec", PREC))
+    rec = None
+    for line in open(o["rec"]):
+        r = json.loads(line)
+        if abs(float(r["L0"]) - float(L0)) < 1e-9 and r.get("mutate") in (None, ""):
+            rec = r
+            break
+    if rec is None:
+        raise SystemExit("no record for L0 = " + L0)
+    e = (-arb(float(L0))).exp()
+    e_ = acb(e)
+    n = float((1 / e).mid())
+    Z = build(CENTRE, K=K, kmax=K + 3)
+    # rho_4 part: sum_k n^(5-k) sum_m |coef|/m, orders K+1..K+3
+    R4 = rho4_series(Z, K)
+    r4 = 0.0
+    for k in range(K + 1, K + 3):
+        r4 += n ** (5 - k) * sum(abs(complex(v)) / m for nu in EVEN for m, v in R4[nu].coef(k).items() if m > 0)
+    # norms on a grid along [0, 1]
+    bands = {"N0": (1e-3, 0.05), "Na": (0.05, 0.975), "L": (0.975, 1.0)}
+    h = rec["h_fixed"] if o.get("which", "hyp") == "fixed" else rec["hyp"]
+    h = dict(h)
+    if o.get("mutate") == "hb":
+        h["b.Na"] *= 1.1
+    if o.get("mutate") == "r4":
+        r4 = 0.0
+    total = r4
+    parts = {"rho4": r4}
+    qmax = 0.0
+    for name, (lo, hi) in bands.items():
+        N = 40
+        # nodes and weights: Gauss-Legendre on [lo, hi] for int f(s) ds with f = g(s)/s
+        import numpy as np
+        xs, ws = np.polynomial.legendre.leggauss(N)
+        pts = 0.5 * (hi - lo) * xs + 0.5 * (hi + lo)
+        wts = 0.5 * (hi - lo) * ws
+        acc_b = 0.0
+        acc_c = 0.0
+        qs = 0.0
+        for s_, w_ in zip(pts, wts):
+            xx = acb(float(s_))
+            y, _ = zk_values(Z, K, xx, e_)
+            c = {nu: y[13 + i] for i, nu in enumerate(EVEN)}
+            be = {nu: y[8 + i] for i, nu in enumerate(EVEN)}
+            cn = sum(abs(complex(v)) for v in c.values())
+            bn = sum(abs(complex(v)) for v in be.values())
+            Q = q_matrix(Z, K, xx, e_)
+            qn = max(sum(abs(Q[i, j]) for i in range(5)) for j in range(4))
+            theta = s_ / (1 + s_)
+            qs = max(qs, qn * theta)
+            # integrand in n^-5 units: [cn (h_b theta + qn theta h_S) + bn h_c] (1+s)^10 / s
+            hb = h[f"b.{name}"]
+            hS = h[f"S.{name}"]
+            hc = h[f"c.{name}"]
+            f1 = cn * (hb * theta + qn * theta * hS) * (1 + s_) ** 10 / s_
+            f2 = bn * hc * (1 + s_) ** 10 / s_
+            acc_b += w_ * f1
+            acc_c += w_ * f2
+        qmax = max(qmax, qs)
+        parts[name] = acc_b + acc_c
+        total += acc_b + acc_c
+        print(f"  band {name}: beta part {acc_b:.4e}, [R_c beta^K] part {acc_c:.4e}; sup |q| theta = {qs:.3e}")
+    print(f"  d0 from the claimed h ({o.get('which', 'hyp')}), by this script: {total:.6e} (rho_4 {r4:.4e}); recorded d0_bound {rec['d0_bound']:.6e}; "
+          f"ratio {total / rec['d0_bound']:.4f}")
+    ok = abs(total / rec["d0_bound"] - 1) < 0.005
+    print("dcheck", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     pos, o = opts(sys.argv[1:])
     cmd = pos[0] if pos else "series"
@@ -905,5 +1084,7 @@ if __name__ == "__main__":
         sys.exit(cmd_kernel(o))
     elif cmd == "truth":
         sys.exit(cmd_truth(o))
+    elif cmd == "dcheck":
+        sys.exit(cmd_dcheck(o))
     elif cmd == "check":
         sys.exit(cmd_check(o))
