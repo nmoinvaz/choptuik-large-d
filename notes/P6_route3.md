@@ -3090,17 +3090,19 @@ repository. Notation of 10.15 to 10.18, with N₀ = 99, μ = 0.9, κ₀ = μω²
 (Crude's pointwise bound for m ≤ 351, Lemma U above).
 
 **Verdict.** Lemma Z is not closed for every ν. It is *certified* for every odd ν ≤ 551 (the direct range). For odd ν ≥
-553 and every l < 2598, so for every odd ν ≤ 1435 and every l < L0(ν), it is *certified* conditional on the group bound
-for cut tails (correction below); the infinite family in l above that is not done.
+553 and every l < 2598, so for every odd ν ≤ 1435 and every l < L0(ν), it is *certified*, with the group bound for cut
+tails *proved* by hand since (correction below); the infinite family in l above that is 10.20.
 
 **Correction (2026-12-23, [lemmaZ_review.md](../proof/lemmaZ_review.md) 5).** 10.19.1 says that a cut tail U_mt_l′ lies
 below the slot of its own order m. That is false: the first case is m = 101, l′ = 251. It lies below the slot of order
 ν, which is enough for one tail (B1). For two or more tails the proof needs the group statement: a product of tails,
-some of them cut, is below ũ^{n−1}(κ₀e^γν²)^L/L! times the levels. This is *not proved*. It holds numerically for pairs
-and triples on grids at ν = 553 and 1437 (`route3_lemmaz_rev.py --cut_groups`), and no order-resolved run with the cut
+some of them cut, is below ũ^{n−1}(κ₀e^γν²)^L/L! times the levels. [lemmaZ_cut_group.md](../proof/lemmaZ_cut_group.md)
+proves it, with ũⁿ, for every odd ν ≥ 203 (*proved* by hand, one inequality by branch and bound in arb), given the level
+gate of 10.19.3: at l = L0(m) a cut tail is at least 10^{9.65} below its slot. Its five steps were rechecked by hand
+before the merge; it has had no independent review. The numbers of B2 do not change. No order-resolved run with the cut
 (ν = 205 to 409) exceeds B2. The direct range ν ≤ 551 does not use it.
 
-- **B2 without 2^l** (*proved* by hand given the group bound for cut tails, 10.19.1; *certified* in arb). Over l < L0
+- **B2 without 2^l** (*proved* by hand with the group bound for cut tails, 10.19.1; *certified* in arb). Over l < L0
   and ν = 553 to 1303 the two-or-more part is B2/D′ ≤ 4.6×10⁻²² (the old one reaches 1 at l = 113 to 174, and passes
   10³⁰⁸ at l = 567 for ν = 553, `lzl_old`).
 - **The cut costs nothing.** With and without the late part U_mt_l the direct run gives X_ν(0)/T_ν(0) equal to 10 digits
@@ -3125,8 +3127,10 @@ Old: each tail m^{2l′} became ν^{2l′}, so two tails of index l₁ + l₂ = 
 Cq^{m/2}w_m·ũ(κ₀e^γm²)^{l′}/l′!, γ = 2/(νω + 1): the S-hat slot has (2l′ + 1 + νω) ≤ (νω + 1)e^{γl′}, and a cut tail
 U_mt_l′ is below the slot of order ν, not of order m (correction above), for L0(m) ≤ l′ < L0(ν) because (l′ + 1)|a¹_l′|
 ≤ κ₀ν² there (checked in arb to ν = 801, by 0.0112ν²
-> 7.24ν + 7.7 beyond) and the ratio of the two is ≤ 1 at l′ = L0(m) (the level gate). Then n tails convolve to
-ũ^{n−1}(κ₀e^γ(m₁² + … + m_n²))^L/L! and Σm_i ≤ ν gives Σm_i² ≤ ν²: no 2^l. The algebra a + kθ with θ² = ũθ is a product
+> 7.24ν + 7.7 beyond) and the ratio of the two is ≤ 1 at l′ = L0(m) (the level gate). Then n tails, none of them cut,
+> convolve to ũ^{n−1}(κ₀e^γ(m₁² + … + m_n²))^L/L! and Σm_i ≤ ν gives Σm_i² ≤ ν²: no 2^l. With cut tails among them the
+> same bound at ν² is the theorem of [lemmaZ_cut_group.md](../proof/lemmaZ_cut_group.md). The algebra a + kθ with θ² =
+> ũθ is a product
 of two copies of the series ring, so one pass with the tail replaced by a unit tail at l′ = 0 (`two_tail_R`, λ̃ = CWũ)
 gives the kernel, R(l) = Σ(κ₀e^γν²)^j/j!·r(l − j). It is an upper bound, not equal: the lapse recursion divides by 2i,
 and a tail at l′ > 0 has 1/(2(i + l′)) ≤ 1/(2i). **Reduction in ν:** ν²(B0 + B1) and B2 are nonincreasing in ν for each
@@ -3184,15 +3188,15 @@ Written 2026-12-23 for issue #361. Status words as in AGENTS.md. Logs go to fold
 repository. Notation of 10.19 (N₀ = 99, μ = 0.9, q = 0.035, ρ = 1.3, c = 1.81, κ₀, D′, S_w); t_l = |T¹_l|, r_m = |a¹_m|,
 ε = ρq^{−1/2}.
 
-**Verdict.** Lemma Z closes for every odd ν ≥ 553 and every l < 1.81ν, given the group bound for cut tails that 10.19.1
-needs (its correction; not proved), after one change to B2. The change is needed. Reviewed independently, with a second
-implementation: [lemmaZ_review.md](../proof/lemmaZ_review.md).
+**Verdict.** Lemma Z closes for every odd ν ≥ 553 and every l < 1.81ν, after one change to B2. The group bound for cut
+tails that 10.19.1 needs is proved in [lemmaZ_cut_group.md](../proof/lemmaZ_cut_group.md). The change is needed.
+Reviewed independently, with a second implementation: [lemmaZ_review.md](../proof/lemmaZ_review.md).
 
 - **Theorem** (*proved* by hand down to arb evaluations, which are *certified*; conditional on the model of 10.10.4,
-  10.10.2's sups, L1 to L5 of 10.17.2 for the exact orders at l ≥ 2910, Lemma U, as in 10.19, and the group bound for
-  cut tails). ν ≤ 1435: 10.19. ν ≥ 1437, 2598 ≤ l < 1.81ν: (B0 + B1 + B2′)/D′ ≤ 0.2906 (B1 0.2906, B2′ 3.9×10⁻²⁴, B0
-  10⁻²²⁶¹), with B1 falling like 1/ν and B2′ constant. So X_ν ≤ T_ν for every odd ν ≥ 101 (direct run to 551), and |f_ν|
-  ≤ ½T_ν(0) = 0.51x₉₉q^{(ν−99)/2}(99/ν)², rate q^{1/2} = 0.187 < r_max = 0.1932, given these.
+  10.10.2's sups, L1 to L5 of 10.17.2 for the exact orders at l ≥ 2910, Lemma U and the level gate, as in 10.19). ν ≤
+  1435: 10.19. ν ≥ 1437, 2598 ≤ l < 1.81ν: (B0 + B1 + B2′)/D′ ≤ 0.2906 (B1 0.2906, B2′ 3.9×10⁻²⁴, B0 10⁻²²⁶¹), with B1
+  falling like 1/ν and B2′ constant. So X_ν ≤ T_ν for every odd ν ≥ 101 (direct run to 551), and |f_ν| ≤ ½T_ν(0) =
+  0.51x₉₉q^{(ν−99)/2}(99/ν)², rate q^{1/2} = 0.187 < r_max = 0.1932, given these.
 - **First step that fails: B2 as in 10.16 and 10.19.** On l = ⌈1.81ν⌉ − 1 it is 7.7×10⁻²³, 4.1×10⁻²², 2.4×10⁻²⁰,
   2.4×10⁻¹⁶ at ν = 553, 1303, 10⁴ + 1, 10⁶ + 1 (local exponent 2.000 from 10⁶) and reaches 1 at ν = 6.5×10¹³
   (`--tk_b2old`). Cause: Πw_{m_i} ≤ Wⁿ keeps 1/w_ν = (ν/99)². Weighting the tails by their orders removes it (item 5):

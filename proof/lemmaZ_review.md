@@ -12,7 +12,8 @@ result it serves survives every test I could run.**
 - B1/D′ at ν = 1437: my closed bound 0.29057 (note 0.2906), direct 0.2089. No sampled (ν, l) in the band exceeds it.
   The join is exact: 1.81 × 1435 = 2597.35, so ν ≤ 1435 has l < 2598.
 - **False step (section 5):** a cut tail U_m t_l is not below the slot of order m; smallest example m = 101, l = 251.
-  The note needs it for n ≥ 2 tails; the group statement it serves holds numerically (ν = 553, 1437), unproved.
+  The note needs it for n ≥ 2 tails; the group statement it serves holds numerically (ν = 553, 1437), and is proved
+  since: [lemmaZ_cut_group.md](lemmaZ_cut_group.md).
 - Status words as the note's. My values are midpoints, not enclosures: they confirm values, not re-certify.
 
 ## 1. B2′ (Part 1)
@@ -65,15 +66,15 @@ in [1437, 10⁶ + 1]; at fixed l (500 to 2597) direct B1/D′ and B2′/D′ fal
 
 ## 5. The cut tail (10.19.1)
 
-"A cut tail U_m t_l is below the slot Cq^(m/2)w_mũ(κ₀e^γm²)^l/l! for L0(m) ≤ l < L0(ν)." Against the slot of order ν
-it holds (`--cut_slots`, ν = 1437, m = 101: log₁₀ cut/slot −432 at l = 183 to −2113 at 2600), which serves B1. Against
-the slot of order m, which the multinomial identity (Σm_i² ≤ ν², no 2^l) needs, it fails: −9.7 at L0 = 183, +52 at
-366, +3883 at 2600; first l 251 (m = 101) to 1063 (m = 351). The order-ν slot for a cut tail brings 2^L back (ln =
-+694 at L = 1001). What is needed is the group statement, and for pairs it holds numerically: `--cut_groups`, pairs on
-a grid (ν = 553: 31 orders, 1437: 69) and triples on a coarse one, every L < L0(ν): max ln(group/slot) = −0.39, −0.14
-(pairs), −0.98, −0.97 (triples) for L ≥ 1. The run with the cut (`--direct_cut`) agrees: direct/B2 ≤ 3.5×10⁻⁴ (ν =
-205), 2.4×10⁻³ (303), 1.7×10⁻³ (409) at l = 0 and ≤ 10⁻¹⁶ past l = 50. For every ν and n the group statement is
-unproved (Lemma C on U_mt_l, or cut/slot_ν beating k^L).
+"A cut tail U_m t_l is below the slot Cq^(m/2)w_mũ(κ₀e^γm²)^l/l! for L0(m) ≤ l < L0(ν)." Against the slot of order ν it
+holds (`--cut_slots`, ν = 1437, m = 101: log₁₀ cut/slot −432 at l = 183 to −2113 at 2600), which serves B1. Against the
+slot of order m, which the multinomial identity (Σm_i² ≤ ν², no 2^l) needs, it fails: −9.7 at L0 = 183, +52 at 366,
++3883 at 2600; first l 251 (m = 101) to 1063 (m = 351). The order-ν slot for a cut tail brings 2^L back (ln = +694 at L
+= 1001). What is needed is the group statement, and for pairs it holds numerically: `--cut_groups`, pairs on a grid (ν =
+553: 31 orders, 1437: 69) and triples on a coarse one, every L < L0(ν): max ln(group/slot) = −0.39, −0.14 (pairs),
+−0.98, −0.97 (triples) for L ≥ 1. The run with the cut (`--direct_cut`) agrees: direct/B2 ≤ 3.5×10⁻⁴ (ν = 205), 2.4×10⁻³
+(303), 1.7×10⁻³ (409) at l = 0 and ≤ 10⁻¹⁶ past l = 50. For every odd ν ≥ 203 and every n the group statement is proved
+in [lemmaZ_cut_group.md](lemmaZ_cut_group.md), after this review.
 
 ## Not checked, shared, wording
 

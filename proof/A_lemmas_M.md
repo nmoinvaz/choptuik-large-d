@@ -1564,7 +1564,10 @@ gives 0.148046206732722, which is 2.4×10⁻¹³ below the stored bound. |G_slow
 The two proofs share Λ = 0.5001199614, the weights (lemma S and the flat estimate of `lemma6_jump_M.py`, run once by
 `jump.py weights` in python-flint), the constant ω∞, and the stored hull. The flow, the change of variables, the blocks
 G_slow and G_fast, the inverse and ρ_6a's arithmetic are independent. So ρ_6a < 1 here is **certified** from CAPD's B,
-trusting CAPD, `capd_flow.cpp`, `jump.py` and the shared Λ and weights; not reviewed.
+trusting CAPD, `capd_flow.cpp`, `jump.py` and the shared Λ and weights. A second script written blind (`jump_second.py`,
+[A7_jump_review.md](A7_jump_review.md)) gets 0.148046206504446 from the same B, proves that the start set contains the
+whole hull, and recomputes Λ from its formulas (0.50011999 against 0.50011996). It also gives ρ_6a(5) ≤ 0.078947991745
+at M = 5.
 
 Controls that must fail, and did (exit 0 means the control was caught, 3 means it was not): `capd_flow --mutate=sign`
 and `--mutate=eps:2.000001` on the leg 0.15 → 0.14 (898 of 918 components disjoint, exit 0 each); the stored B's S rows
@@ -1604,7 +1607,7 @@ python3 jump.py rho 7 $D/full/run.log x0.0625 $A/lemma6a_M7_cert015_B.json $A/le
 **Open items.**
 - The box runs have run on one machine only. At M = 7 CAPD has repeated the covering's flows, over the smaller box
   X′ the box path, and lemma 6a(7)'s flow. The last shares Λ, the weights and the hull with the stored proof.
-- The script `jump.py` has had no independent review.
+- Lemma S's ball radius, its weights and its truncation are read from the stored run by both jump scripts.
 - Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
 ## 7. What waits for the point certificate
