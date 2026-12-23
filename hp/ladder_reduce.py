@@ -32,9 +32,8 @@ sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
-from amplitude_curve import C  # noqa: E402
 from form_s import held_field, resample_s, scale_s  # noqa: E402
-from ladder_solve import finish, newton, setup  # noqa: E402
+from ladder_solve import C, finish, newton, setup  # noqa: E402
 from octo_corrector import load_o  # noqa: E402
 
 

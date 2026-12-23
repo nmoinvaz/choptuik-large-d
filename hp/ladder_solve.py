@@ -24,9 +24,54 @@ sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
-from amplitude_curve import C, Curve  # noqa: E402
-from form_s import held_field, resample_s, scale_s  # noqa: E402
+from form_s import held_field, make_solver, make_solver_s, resample_s, s_to_a, scale_s  # noqa: E402
 from octo_corrector import load_o, save_o  # noqa: E402
+
+
+C = np.ascontiguousarray
+
+
+class System:
+    """form S at one D with p1's harmonics above kf held, for states in several parts"""
+    fine = False
+
+    def __init__(self, meta, D_str, kf, threads, ks):
+        self.D_str, self.D, self.M = D_str, mp.mpf(D_str), int(meta["M"])
+        self.nodes, self.K = list(meta["nodes"]), len(meta["nodes"])
+        self.kw = dict(kt=int(meta["kt"]), kc=int(meta["kc"]), ks=int(ks), threads=threads, kfreeze=kf)
+        self.n = float(self.D) - 2.0
+        self.L = 3 * self.M * (self.K + 1) + 1
+        self.th = np.pi * np.arange(self.M) / self.M
+        self.mob = float(meta["hmob"])
+
+    def plan(self, zh, tol):
+        """the Taylor steps for the state zh (form A's planner)"""
+        zA = s_to_a(zh, float(self.D), self.M, self.K, self.nodes)
+        segs = make_solver(self.D, self.M, nodes=self.nodes, **self.kw).plan(C(zA), np.zeros(len(zA)), tol, 0.05)
+        self.segs = [list(map(float, g)) for g in segs]
+        self.s = make_solver_s(self.D, self.M, self.nodes, segs=self.segs, mob=self.mob, **self.kw)
+
+    def J(self, z):
+        """the Jacobian in double-double. Past M 32, or at any M with self.fine, the columns of the horizon's second block come from
+        quad-double: at M 48 double-double loses 20 digits there and Newton diverges. The last one is kept, for repeated calls"""
+        key = (self.D_str, self.fine, *(np.asarray(q).tobytes() for q in z[:4]))
+        if getattr(self, "j_key", None) == key:
+            return self.j_last
+        self.j_key, self.j_last = key, self.jacobian(z)
+        return self.j_last
+
+    def jacobian(self, z):
+        j = [np.array(q) for q in self.s.jacobian_s([C(z[0]), C(z[1])], 0)]
+        if len(z) >= 4 and (self.M > 32 or self.fine):
+            cols = np.arange(self.L - 1 - self.M, self.L - 1)
+            q = self.s.jacobian_sub_s([C(np.asarray(p)) for p in z[:4]], np.arange(self.L), cols)
+            j[0][:, cols], j[1][:, cols] = np.asarray(q[0]), np.asarray(q[1])
+        return j[0], j[1]
+
+    def amp(self, z):
+        """harmonics of p1 times sqrt(D - 2): complex, k = 1, 3, ..., 15"""
+        p = z[0][:self.M] * np.sqrt(self.n)
+        return {k: 2.0 / self.M * complex(p @ np.cos(k * self.th), p @ np.sin(k * self.th)) for k in range(1, 16, 2)}
 
 
 def blocks(M, K):
@@ -77,7 +122,7 @@ def newton(c, z, held=None, tol=1e-36, it_max=120, say="", cap=0.2):
 
 
 def setup(meta, D, kf, ks, thr, zh):
-    c = Curve(meta, D, kf, "p1c", thr, "none", ks)
+    c = System(meta, D, kf, thr, ks)
     c.plan(zh, 1e-38)
     return c
 
@@ -153,7 +198,8 @@ def solve(argv, o):
 def stored(D):
     """the known solution's Delta at D: the cubic through the four nearest rows of delta_all.csv"""
     import csv
-    rows = [(float(r["D"]), float(r["Delta"])) for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))) if r["Delta"]]
+    from dd_parts import D_exact
+    rows = [(float(D_exact(r)), float(r["Delta"])) for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))) if r["Delta"]]
     rows = sorted(set(rows), key=lambda r: abs(r[0] - D))
     pts = {}
     for d, v in rows:
