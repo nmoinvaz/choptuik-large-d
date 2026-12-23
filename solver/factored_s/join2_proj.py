@@ -1056,18 +1056,36 @@ def powers(pts):
     return "; ".join(out)
 
 
-def grid_powers(files, M):
-    """the same powers from the grid join's stored tables at x_l = 0.7"""
-    pts = {}
+def grid_rows(files, M):
+    """the grid join's stored points at x_l = 0.7, by D"""
+    out = {}
     for f in files:
         for r in csv.DictReader(open(f)):
-            sig = r.get("sigma_min_hp") or r.get("sigma_min")
             if (int(r["M"]) == M and r.get("xl", "0.7") == "0.7" and r.get("kind", "solve") == "solve"
-                    and r.get("converged", "1") == "1" and sig):
-                if float(r["D"]) == 1000 and "sigma_min_hp" in r:
-                    continue  # saturated in double-double (notes/FACTORED_FORM_S.md 12.3)
-                pts[float(r["D"])] = (mp.mpf(r["D"]), mp.mpf(sig))
-    return powers(sorted(pts.values()))
+                    and r.get("converged", "1") == "1"):
+                out[float(r["D"])] = r
+    return out
+
+
+def grid_powers(files, M):
+    """the same powers from the grid join's stored tables"""
+    pts = []
+    for D, r in sorted(grid_rows(files, M).items()):
+        sig = r.get("sigma_min_hp") or r.get("sigma_min")
+        if sig and not (D == 1000 and "sigma_min_hp" in r):  # saturated in double-double (notes/FACTORED_FORM_S.md 12.3)
+            pts.append((mp.mpf(r["D"]), mp.mpf(sig)))
+    return powers(pts)
+
+
+def grid_limit(files, M, L0, s0):
+    """the grid join's own L and s from D 300, against the zero's"""
+    pts = [(mp.mpf(r["D"]) - 2, mp.mpf(r.get("Delta_M") or r["Delta"]))
+           for D, r in sorted(grid_rows(files, M).items()) if D >= 300]
+    for order in (2, 3):
+        if len(pts) >= order + 2:
+            a = poly_fit([p[0] for p in pts], [p[1] for p in pts], order)
+            print("  grid join D >= 300 order %d (%2d points): L %s  L - L0 %s  s %s (%s%%)" % (
+                order, len(pts), mp.nstr(a[0], 7), mp.nstr(a[0] - L0, 4), mp.nstr(a[1], 5), mp.nstr(100 * (a[1] / s0 - 1), 3)))
 
 
 def fit(o):
@@ -1106,6 +1124,7 @@ def fit(o):
         print("  sigma_min/E ~ n^-p, this join: %s" % powers(sorted(sig)))
         if "grid" in o:
             print("  sigma_min/E ~ n^-p, grid join: %s" % grid_powers(o["grid"].split(","), M))
+            grid_limit(o["grid"].split(","), M, L0, s0)
         good = bool(fits) and all(fits)
         ok &= good
         print("  M %d: %s" % (M, "PASS" if good else "FAIL"))
