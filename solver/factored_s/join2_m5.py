@@ -1,7 +1,7 @@
 """Routes to an M = 5 solution of the band join (join2_band.py's system) at x_l = 0.7 (#1128).
 
     python3 join2_m5.py couple --from=LOW.json [--Mh=5] --out=PREFIX [--max_steps=N --minutes=90] [--resume=CKPT.json]
-        [--mutate=coupling]
+        [--bits=180] [--mutate=coupling]        (--bits is the path's precision; the end solve is at 420)
         continuation in the coupling e from the solution LOW.json at Ml harmonics (e = 0) to the Mh system (e = 1) by
         pseudo-arclength. In harmonic coefficients, with "lo" the functions Ml holds and "hi" the rest of Mh's:
             lo rows:  (1 - e) f_Ml(a_lo) + e f_Mh(a)        hi rows:  (1 - e) B a_hi + e f_Mh(a)
@@ -67,6 +67,18 @@ class Logger:
         print(t, flush=True)
         self.f.write(t + "\n")
         self.f.flush()
+
+
+def extrapolate(past, s):
+    """the polynomial through the points of past, (arclength, point) pairs, at arclength s"""
+    out = None
+    for i, (si, xi) in enumerate(past):
+        w = mpfr(1)
+        for k, (sk, _) in enumerate(past):
+            if k != i:
+                w *= (s - sk) / (si - sk)
+        out = w * xi if out is None else out + w * xi
+    return out
 
 
 class Couple:
@@ -179,10 +191,12 @@ def couple(o):
     d = json.load(open(o["from"]))
     D, Ml, Mh, K = d["D"], d["M"], int(o.get("Mh", 5)), int(o.get("K", d["K"]))
     log = Logger(o["out"] + ".log")
+    bits = int(o.get("bits", 180))     # the path's precision; the end solve is at 420
+    jm.setprec(bits)
     S = Couple(D, Ml, Mh, K, o.get("mutate", ""))
     L, nlo = S.L, S.nlo
-    log("couple D %g M %d -> %d ks %d K %d mutate %s from %s  %s" % (
-        D, Ml, Mh, S.ks, K, o.get("mutate", "none"), os.path.basename(o["from"]),
+    log("couple D %g M %d -> %d ks %d K %d bits %d mutate %s from %s  %s" % (
+        D, Ml, Mh, S.ks, K, bits, o.get("mutate", "none"), os.path.basename(o["from"]),
         time.strftime("%H:%M:%S", time.gmtime())))
     zl = np.array([mpfr(x) for x in d["z"]], dtype=object)
     a = jm.zeros(L)
@@ -221,27 +235,30 @@ def couple(o):
         c = json.load(open(o["resume"]))
         a, tau = (np.array([mpfr(v) for v in c[k]], dtype=object) for k in ("a", "tau"))
         e, h, step, path, folds = mpfr(c["e"]), mpfr(c["h"]), c["step"], c["path"], c["folds"]
-        H, Ha, He = S.eval(a, e)
         log("resumed at step %d, e %s" % (step, st(e, 12)))
+    past = [(mpfr(0), np.concatenate([a, [e]]))]    # (arclength, point) of the last accepted points
     while step < int(o.get("max_steps", 400)):
         if time.time() - t0 > budget:
             reason = "time"
             break
-        x0 = np.concatenate([a, [e]])
-        xp = x0 + h * tau
+        x0 = past[-1][1]
+        xp = extrapolate(past, past[-1][0] + h) if len(past) > 1 else x0 + h * tau
+        along = unit(xp - x0)
+        H, Ha, He = S.eval(xp[:L], xp[L])
+        Ai = inverse(bordered(Ha, He, along))
         x, ok, prev, its, slow, last_x, last_r = xp.copy(), False, None, 0, 0, None, None
-        Ai = inverse(bordered(Ha, He, tau))
-        for its in range(20):
-            H, _, _ = S.eval(x[:L], x[L], jac=False)
+        for its in range(16):
+            if its:
+                H, _, _ = S.eval(x[:L], x[L], jac=False)
             nH = jm.maxabs(H)
             if nH < tol:
                 ok = True
                 break
             slow = slow + 1 if prev is not None and nH > prev / 2 else 0
-            if slow > 1 or (prev is not None and nH > 4 * prev):
+            if slow > 2 or (prev is not None and nH > 30 * prev):
                 break
             prev = nH
-            r = np.concatenate([H, [sum(tau * (x - xp))]])
+            r = np.concatenate([H, [sum(along * (x - xp))]])
             if last_x is not None:      # Broyden's update of the chord's inverse
                 dx, w = x - last_x, Ai.dot(r - last_r)
                 Ai = Ai + np.outer(dx - w, dx.dot(Ai)) / dx.dot(w)
@@ -249,6 +266,7 @@ def couple(o):
             x = x - Ai.dot(r)
         if not ok:
             h = h / 2
+            past = past[-2:]
             log("  corrector failed (|H| %.2e after %d): h -> %.2e" % (nH, its, h))
             if h < hmin:
                 reason = "stalled"
@@ -256,9 +274,10 @@ def couple(o):
             continue
         a, e = x[:L], x[L]
         step += 1
-        H, Ha, He = S.eval(a, e)
-        Ai = inverse(bordered(Ha, He, tau))
-        tnew = unit(Ai.dot(rhs))
+        dist = gmpy2.sqrt(sum(v * v for v in x - x0))
+        past = past[-2:] + [(past[-1][0] + dist, x)]
+        # the Jacobian at the predicted point gives the tangent too
+        tnew = unit(inverse(bordered(Ha, He, along)).dot(rhs))
         rec = dict(step=step, e=st(e, 20), de=float(tnew[L]), h=float(h), its=its, H=float(jm.maxabs(H)),
                    Delta=st(a[nlo - 1], 20), amax=float(jm.maxabs(a[nlo:])), tail=float(max(S.Jh.last["tail"])),
                    seconds=time.time() - t0)
@@ -272,11 +291,15 @@ def couple(o):
         log("step %d: e %s de %.2e h %.1e its %d Delta %s |a_hi| %.3e tail %.1e  %.0f s" % (
             step, rec["e"][:14], rec["de"], h, its, rec["Delta"][:14], rec["amax"], rec["tail"], rec["seconds"]))
         tau = tnew
-        h = h * (mpfr("1.8") if its <= 4 else mpfr("0.6") if its >= 10 else 1)
+        h = h * (mpfr("1.8") if its <= 4 else mpfr("1.3") if its <= 7 else mpfr("0.7") if its >= 12 else 1)
         h = min(h, mpfr(o.get("hmax", "0.5")))
         json.dump(dict(a=[st(v, 100) for v in a], e=st(e, 100), tau=[st(v, 100) for v in tau], h=st(h, 20), step=step,
                        path=path, folds=folds), open(o["out"] + "_ckpt.json", "w"))
         if S.mut and e > mpfr("0.999"):
+            jm.setprec(420)
+            B, S = S.B, Couple(D, Ml, Mh, K, S.mut)
+            S.B = None if B is None else B + mpfr(0)
+            a = a + mpfr(0)
             for _ in range(20):
                 H, Ha1, _ = S.eval(a, mpfr(1))
                 if jm.maxabs(H) < mpfr("1e-70"):
@@ -286,20 +309,23 @@ def couple(o):
             reason = "mutated system at e = 1: max|H| %.2e" % mutated
             break
         if not S.mut and (e > mpfr("0.999") or (e > mpfr("0.98") and step % 5 == 0)):
-            zh = jm.from_scaled(S.Th.dot(a), S.n, Mh)
-            zq, nst, _ = jm.newton(S.Jh, zh, mpfr("1e-70"), it_max=8 if e < mpfr("0.999") else 20, log=log)
-            F, _ = S.Jh.rows(zq, jac=False)
+            jm.setprec(420)
+            Jp = jm.Join(D, Mh, xl="0.7", ks=S.ks, K=K, a=0)
+            zh = jm.from_scaled(S.Th.dot(a + mpfr(0)), Jp.n, Mh)
+            zq, nst, _ = jm.newton(Jp, zh, mpfr("1e-70"), it_max=8 if e < mpfr("0.999") else 20, log=log)
+            F, _ = Jp.rows(zq, jac=False)
             if jm.maxabs(F) < mpfr("1e-60"):
-                sol, reason = zq, "converged"
+                sol, end, reason = zq, Jp, "converged"
                 break
             if e >= 1:
                 reason = "e reached 1, Newton did not converge"
                 break
+            jm.setprec(bits)
     if sol is None:
-        sol = jm.from_scaled(S.Th.dot(a), S.n, Mh)
+        sol, end = jm.from_scaled(S.Th.dot(a), S.n, Mh), S.Jh
     log("stop: %s after %d steps, e %s, %d turning points, %.0f s" % (
         reason, step, st(e, 12), len(folds), time.time() - t0))
-    rec = final_record(S.Jh, sol, dict(route="couple", Ml=Ml, e=st(e, 20), steps=step, stop=reason, folds=folds,
+    rec = final_record(end, sol, dict(route="couple", Ml=Ml, e=st(e, 20), steps=step, stop=reason, folds=folds,
                                        path=path, seconds=time.time() - t0), log)
     if mutated is not None:
         rec.update(converged=bool(mutated < mpfr("1e-60")), F=float(mutated))
