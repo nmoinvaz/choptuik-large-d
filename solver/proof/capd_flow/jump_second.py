@@ -25,6 +25,7 @@ import argparse
 import json
 import re
 import sys
+from fractions import Fraction
 
 from flint import acb, acb_mat, arb, ctx, fmpq
 
@@ -165,6 +166,174 @@ def rho_cmd(a):
     return 0
 
 
+def frac(s):
+    return Fraction(s)
+
+
+def read_start(path):
+    x, C, r0, D = {}, {}, {}, {}
+    for ln in open(path):
+        t = ln.split()
+        if not t or t[0] == "#" or t[0].startswith("#"):
+            continue
+        if t[0] == "x":
+            x[int(t[1])] = (frac(t[2]), frac(t[3]))
+        elif t[0] == "r0":
+            r0[int(t[1])] = (frac(t[2]), frac(t[3]))
+        elif t[0] == "C":
+            C[(int(t[1]), int(t[2]))] = (frac(t[3]), frac(t[4]))
+        elif t[0] == "D":
+            D[(int(t[1]), int(t[2]))] = (frac(t[3]), frac(t[4]))
+    return x, C, r0, D
+
+
+BALL = re.compile(r"\[\s*(-?[0-9.]+(?:e[+-]?[0-9]+)?)\s*\+/-\s*([0-9.]+(?:e[+-]?[0-9]+)?)\s*\]")
+
+
+def parse_ball(s):
+    m = BALL.fullmatch(s.strip())
+    return (frac(m[1]) - frac(m[2]), frac(m[1]) + frac(m[2]))
+
+
+def b1_cmd(h, b1path, mutate):
+    """the hull box contains B1 and its reflection sigma(B1): y_mu -> conj(y_-mu), in every coordinate and in w"""
+    b = json.load(open(b1path))
+    y = [[parse_ball(z) for z in pair] for pair in b["yX_xi1"]]
+    cen = [(frac(p[0]), frac(p[1])) for p in h["cen"]]
+    rad = [(frac(p[0]), frac(p[1])) for p in h["rad"]]
+    n, bad, worst = len(y), 0, None
+    groups = [range(0, 8), range(8, 16), range(16, 25)]
+    refl = {}
+    for g in groups:
+        g = list(g)
+        for pos, k in enumerate(g):
+            refl[k] = g[len(g) - 1 - pos]
+    for k in range(n):
+        sk = refl[k]
+        re_s, im_s = y[sk]
+        if mutate != "noconj":
+            im_s = (-im_s[1], -im_s[0])
+        for part, boxes in ((0, (y[k][0], re_s)), (1, (y[k][1], im_s))):
+            lo = min(bx[0] for bx in boxes)
+            hi = max(bx[1] for bx in boxes)
+            c, r = (cen[k][part], rad[k][part])
+            mg = min(lo - (c - r), (c + r) - hi)
+            worst = mg if worst is None else min(worst, mg)
+            if mg < 0:
+                bad += 1
+    # omega: the box of the chart, omega/omega_inf in p1 +- 1e-14, omega_inf = 2 pi / 1.64389375
+    winf = 2 * arb.pi() / arb(fmpq(164389375, 10 ** 8))
+    p1 = ball(b["p"][1])
+    hh = ball(b["h"])
+    need_lo, need_hi = (winf * (p1 - hh)).lower(), (winf * (p1 + hh)).upper()
+    wc, wr = frac(h["w"][0]), frac(h["w"][1])
+    lo_ok = arb(fmpq((wc - wr).numerator, (wc - wr).denominator)) <= need_lo
+    hi_ok = need_hi <= arb(fmpq((wc + wr).numerator, (wc + wr).denominator))
+    print(f"B1 and sigma(B1) in the hull: {2 * n} real intervals, {bad} outside, smallest margin {float(worst):.3e}; "
+          f"omega range contained: {bool(lo_ok and hi_ok)}")
+    return bad == 0 and bool(lo_ok and hi_ok)
+
+
+def start_cmd(a):
+    """The start set (x + C r0, x an interval vector) contains the image of the hull under the exact change of variables."""
+    h = json.load(open(a.hull))
+    x, C, r0, D = read_start(a.c1)
+    if (h["M"], len(x), len(r0), len(h["cen"])) != (7, 51, 51, 25):
+        print("expects M = 7, 51 coordinates", file=sys.stderr)
+        return 2
+    xi = frac(h["xi1"])
+    wc, wr = frac(h["w"][0]), frac(h["w"][1])
+    cen = [(frac(p[0]), frac(p[1])) for p in h["cen"]]
+    rad = [(frac(p[0]), frac(p[1])) for p in h["rad"]]
+    mus = list(range(-7, 8, 2))
+    nus = list(range(-8, 9, 2))
+    # the hull's coordinates, in proof order: D (8), S (8), C (9) complex, then w; real part at 2k, imaginary at 2k + 1
+    hc = [v for p in cen for v in p] + [wc]
+    hr = [v for p in rad for v in p] + [wr]
+    # T(centre): (P, V, c, w) with the shift of c, and the exact Jacobian entries J[(i, j)]
+    T = [Fraction(0)] * 51
+    J = {}
+    rem = [Fraction(0)] * 51
+    for m, mu in enumerate(mus):
+        Dr, Di = hc[2 * m], hc[2 * m + 1]
+        Sr, Si = hc[16 + 2 * m], hc[17 + 2 * m]
+        T[2 * m], T[2 * m + 1] = Dr / xi, Di / xi
+        T[16 + 2 * m] = Sr / xi ** 2 - (Dr - mu * wc * Di) / xi
+        T[17 + 2 * m] = Si / xi ** 2 - (Di + mu * wc * Dr) / xi
+        J[(2 * m, 2 * m)] = J[(2 * m + 1, 2 * m + 1)] = 1 / xi
+        J[(16 + 2 * m, 16 + 2 * m)] = J[(17 + 2 * m, 17 + 2 * m)] = 1 / xi ** 2
+        J[(16 + 2 * m, 2 * m)] = J[(17 + 2 * m, 2 * m + 1)] = -1 / xi
+        J[(16 + 2 * m, 2 * m + 1)] = mu * wc / xi
+        J[(17 + 2 * m, 2 * m)] = -mu * wc / xi
+        J[(16 + 2 * m, 50)] = mu * Di / xi
+        J[(17 + 2 * m, 50)] = -mu * Dr / xi
+        # second-order term -i mu dw dD / xi: real part mu dw dDi / xi, imaginary part -mu dw dDr / xi
+        rem[16 + 2 * m] = abs(mu) * wr * hr[2 * m + 1] / xi
+        rem[17 + 2 * m] = abs(mu) * wr * hr[2 * m] / xi
+    for n, nu in enumerate(nus):
+        shift = 0 if a.mutate == "noshift" else (1 if nu == 0 else 0)
+        T[32 + 2 * n] = hc[32 + 2 * n] - shift
+        T[33 + 2 * n] = hc[33 + 2 * n]
+        J[(32 + 2 * n, 32 + 2 * n)] = J[(33 + 2 * n, 33 + 2 * n)] = Fraction(1)
+    T[50] = wc
+    J[(50, 50)] = Fraction(1)
+    if a.mutate == "rem0":
+        # the start set built without the remainder: each centre interval loses the width that covers it
+        x = {i: (lo + rem[i], hi - rem[i]) for i, (lo, hi) in x.items()}
+    bad = 0
+
+    def fail(msg):
+        nonlocal bad
+        bad += 1
+        if bad <= 12:
+            print("FAIL", msg)
+
+    # (1) the hull's radii are within r0
+    for i in range(51):
+        if not (r0[i][0] == -r0[i][1] and hr[i] <= r0[i][1]):
+            fail(f"r0[{i}] = {float(r0[i][1])} does not cover the hull radius {float(hr[i])}")
+    # (2) the exact Jacobian is inside C, and C has no other entry
+    for (i, j), v in J.items():
+        if (i, j) not in C or not C[(i, j)][0] <= v <= C[(i, j)][1]:
+            fail(f"J[{i},{j}] = {float(v)} is not in C")
+    for (i, j), (lo, hi) in C.items():
+        if (i, j) not in J and not lo <= 0 <= hi:
+            fail(f"C[{i},{j}] lists an entry of the exact Jacobian's zero")
+    # (3) x covers T(centre) + remainder in every coordinate
+    margin = []
+    for i in range(51):
+        lo, hi = x[i]
+        mg = min(T[i] - rem[i] - lo, hi - (T[i] + rem[i]))
+        margin.append(mg)
+        if mg < 0:
+            fail(f"x[{i}] = [{float(lo)}, {float(hi)}] does not contain T(centre) = {float(T[i])} +- {float(rem[i])}")
+    # (4) the initial derivative columns: S_mu (real direction) and C_nu (real direction)
+    colmap = list(range(16, 32, 2)) + list(range(32, 50, 2))
+    nD = 0
+    for (i, jp), (lo, hi) in D.items():
+        jj = colmap[jp]
+        v = J.get((i, jj), Fraction(0))
+        nD += 1
+        if not lo <= v <= hi:
+            fail(f"D[{i},{jp}] does not contain the exact derivative {float(v)}")
+    for (i, jj), v in J.items():
+        if jj in colmap and v != 0 and (i, colmap.index(jj)) not in D:
+            fail(f"the exact derivative in row {i}, column {jj} is missing from D")
+    print(f"{sum(1 for i in range(51) if rem[i] > 0)} coordinates have a remainder (largest {float(max(rem)):.3e}); "
+          f"smallest margin of x over T(centre) + remainder {float(min(margin)):.3e}")
+    print(f"checked: 51 radii, {len(J)} Jacobian entries against {len(C)} listed, 51 centre intervals, {nD} derivative entries")
+    if bad:
+        print(f"{bad} failures")
+        if a.b1 and a.mutate == "noconj":
+            b1_cmd(h, a.b1, a.mutate)
+        return 1
+    print("the start set contains the image of the hull in all 51 coordinates")
+    if a.b1 and not b1_cmd(h, a.b1, a.mutate):
+        print("the hull does not contain B1 and its reflection")
+        return 1
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -173,9 +342,16 @@ def main():
     r.add_argument("weights")
     r.add_argument("--tag", default="x0.0625")
     r.add_argument("--mutate", default=None, choices=[None, "S5"])
+    t = sub.add_parser("start")
+    t.add_argument("hull")
+    t.add_argument("c1")
+    t.add_argument("--b1", default=None, help="A_M2_6a_M7_cert015.json: check that the hull contains B1 and sigma(B1) too")
+    t.add_argument("--mutate", default=None, choices=[None, "rem0", "noshift", "noconj"])
     a = ap.parse_args()
     if a.cmd == "rho":
         return rho_cmd(a)
+    if a.cmd == "start":
+        return start_cmd(a)
     return 2
 
 
