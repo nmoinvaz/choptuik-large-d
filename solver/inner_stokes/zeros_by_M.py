@@ -7,6 +7,14 @@
         F_M = (C_M - i B_M) / 2, F_1 = A / (2i); ratio_F = |F_M / F_(M-2)| at the M zero; dA, dw: the
         shift from M - 2; kappa = d_M / d_(M-2) in A and w, g = |kappa_w| / ratio_F; limit = the value at M plus
         d_M kappa / (1 - kappa), the geometric estimator of proof/trunc_seq_M7.py.
+    python3 zeros_by_M.py second --raw=DIR --m9=REC [--out=data/second_zeros_by_M.csv]
+        the same table for the second zero, M = 3, 5, 7, 9. DIR is a clone of choptuik-large-d-raw: M = 3 from
+        I1272-mac/m3_zero2.log (double precision), M = 5 from I1272-mac-mp/m5/zero.json, M = 7 from the last p_out of
+        I1326-sprite-m7/zero7_r010.json; REC is the M = 9 tune record, as for csv. No kappa, g or limit at M = 5: there
+        is no second zero at M = 1. Exit 1 unless A and w at every M agree within 2e-9 with a solved (not grid) row
+        of data/second_zero_by_M.csv; --mutate=start reads the M = 7 run's starting point and must fail. The command
+        that wrote the stored table:
+            python3 zeros_by_M.py second --raw=RAW --m9=RAW/I1326-macm3/z9/REC.json
     python3 zeros_by_M.py r1 --rec=R.json
         r1 of a proof/m7_wind.py tune record (its tuned manifold) or a m7_zero_mp.py run record (its last iteration),
         de-mixed and normalised as hier.demixed_multi does, at the record's path radius. A tune holds the raw inner
@@ -29,6 +37,7 @@
 import csv
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -84,20 +93,23 @@ def harmonic(z, nu):
     return z[0] / 2j if nu == 1 else (z[2 * ((nu - 3) // 2) + 3] - 1j * z[2 * ((nu - 3) // 2) + 2]) / 2
 
 
-def table(m9):
-    import certify_M as CM
-    rows = [(M, CM.HIER[M][0], "certify_M.HIER (double)") for M in (1, 3, 5)]
-    for M, path in ((7, os.path.join(HERE, "..", "proof", "data", "M7_zero_mp.json")), (9, m9)):
-        with open(path) as fh:
-            d = json.load(fh)
-        assert d["M"] == M if "M" in d else M == 7, f"{path}: not an M = {M} record"
-        if d.get("kind") == "m7_wind tune":
-            z = [mid(p) + mid(s) for p, s in zip(d["p_final"], d["history"][-1]["full_step"])]
-        else:
-            z = d["zero"] if "zero" in d else d["history"][-1]["p_out"]
-        rows.append((M, z, f"multiprecision, rho {d['path'][2]}"))
+def mp_zero(M, path):
+    """(M, p, source) of a multiprecision record: a m7_wind tune (its last p plus the full Newton step there) or a
+    m7_zero_mp run record (its zero, or its last p_out)"""
+    with open(path) as fh:
+        d = json.load(fh)
+    assert d["M"] == M if "M" in d else M == 7, f"{path}: not an M = {M} record"
+    if d.get("kind") == "m7_wind tune":
+        assert d["status"] == "converged", f"{path}: the tune is {d['status']}"
+        z = [mid(p) + mid(s) for p, s in zip(d["p_final"], d["history"][-1]["full_step"])]
+    else:
+        z = d["zero"] if "zero" in d else d["history"][-1]["p_out"]
+    return M, z, f"multiprecision, rho {d['path'][2]}"
+
+
+def rows_of(zeros):
     out, prev, d_prev = [], None, None
-    for M, z, src in rows:
+    for M, z, src in zeros:
         x = [float(v) for v in z]
         F = abs(harmonic(x, M))
         r = {"M": M, "A": repr(x[0]), "w_over_winf": repr(x[1]), "dA": "", "dw": "", "abs_F_M": f"{F:.6e}",
@@ -116,6 +128,28 @@ def table(m9):
         out.append(r)
         prev = (x, F)
     return out
+
+
+def table(m9):
+    import certify_M as CM
+    zeros = [(M, CM.HIER[M][0], "certify_M.HIER (double)") for M in (1, 3, 5)]
+    zeros.append(mp_zero(7, os.path.join(HERE, "..", "proof", "data", "M7_zero_mp.json")))
+    zeros.append(mp_zero(9, m9))
+    return rows_of(zeros)
+
+
+def second_table(raw, m9, start=False):
+    with open(os.path.join(raw, "I1272-mac", "m3_zero2.log")) as fh:
+        log = fh.read()
+    x3 = re.findall(r"x \[([^\]]*)\]", log[:log.index("ZERO M 3:")])[-1].split(",")
+    zeros = [(3, x3, "hier.py full solve (double)"), mp_zero(5, os.path.join(raw, "I1272-mac-mp", "m5", "zero.json"))]
+    with open(os.path.join(raw, "I1326-sprite-m7", "zero7_r010.json")) as fh:
+        d = json.load(fh)
+    # the record's "zero" is one iteration older than its last p_out, which holds the zero
+    z7 = d["history"][0]["p_in"] if start else d["history"][-1]["p_out"]
+    zeros.append((7, z7, f"multiprecision, rho {d['path'][2]}"))
+    zeros.append(mp_zero(9, m9))
+    return rows_of(zeros)
 
 
 def lower_zero(M):
@@ -186,6 +220,20 @@ def write(rows, out):
         print(fh.read(), end="")
 
 
+def stored(rows):
+    """each row of the second zero's table against the solved rows of second_zero_by_M.csv; the number that differ"""
+    with open(os.path.join(HERE, "data", "second_zero_by_M.csv")) as fh:
+        ref = [r for r in csv.DictReader(fh) if r["zero"] == "second" and not r["method"].startswith("grid")]
+    bad = 0
+    for r in rows:
+        d = [max(abs(float(q[k]) - float(r[k])) for k in ("A", "w_over_winf")) for q in ref if q["M"] == str(r["M"])]
+        ok = bool(d) and min(d) <= 2e-9
+        bad += not ok
+        print(f"M = {r['M']} against second_zero_by_M.csv: {min(d):.1e}" if d else f"M = {r['M']}: no stored row",
+              "PASS" if ok else "FAIL")
+    return bad
+
+
 def check(demix):
     import hier
     x, r1, M = [2.72, 1.01, 0.14, 0.011], 0.15, 3
@@ -231,11 +279,16 @@ def main():
             print(f"  r_{nu} = {v.real:+.6e} {v.imag:+.6e}i  |r_{nu}| = {abs(v):.6e}")
         return 0
     if cmd == "csv":
-        rows = table(o["m9"])
-        out = o.get("out", os.path.join(HERE, "data", "zeros_by_M.csv"))
-        write(rows, out)
+        write(table(o["m9"]), o.get("out", os.path.join(HERE, "data", "zeros_by_M.csv")))
         return 0
-    raise SystemExit("csv, r1, retune, delta or check")
+    if cmd == "second":
+        if o.get("mutate", "start") != "start":
+            raise SystemExit("--mutate=start is the only mutation")
+        rows = second_table(o["raw"], o["m9"], start="mutate" in o)
+        if "mutate" not in o:
+            write(rows, o.get("out", os.path.join(HERE, "data", "second_zeros_by_M.csv")))
+        return 1 if stored(rows) else 0
+    raise SystemExit("csv, second, r1, retune, delta or check")
 
 
 if __name__ == "__main__":
