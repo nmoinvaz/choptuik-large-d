@@ -1515,12 +1515,12 @@ Uniqueness in X rests on the stored certificate alone. The state and the first d
 run's in all 135 components.
 
 Controls that must fail, and did: the sign of [[C E] P] flipped, and the 2 of (2 + s) Q changed to 2.000001, each
-disjoint at row 21's first disc (50 and 43 of 51 components); the same two changes on the box path at |ξ| = 0.056 (450 of 459 each); the same sign and 2 + 10⁻¹² in the field check
-(exit 3);
-one stored number shifted by its own size (exit 3); one interval widened by 10⁶ (exit 5, only overlaps); X′ ten times as
-wide as X in A (`box_test.py inside --mutate=wide`, exit 3). The Krawczyk test fails when J(0) is moved so that the
-zero lies two half-widths away in A, and when one derivative's interval is widened by its own size (`box_test.py zero
---mutate=shift`, `--mutate=loose`, exit 3 at M = 3 and 7).
+disjoint at row 21's first disc (50 and 43 of 51 components); the same two changes on the box path at |ξ| = 0.056 (450
+of 459 each); the same sign and 2 + 10⁻¹² in the field check (exit 3); one stored number shifted by its own size (exit
+3); one interval widened by 10⁶ (exit 5, only overlaps); X′ ten times as wide as X in A
+(`box_test.py inside --mutate=wide`, exit 3). The Krawczyk test fails when J(0) is moved so that the zero lies two
+half-widths away in A, and when one derivative's interval is widened by its own size (`box_test.py zero --mutate=shift`,
+`--mutate=loose`, exit 3 at M = 3 and 7).
 
 Double precision is not enough at M = 7. Row 21 then overlaps at all 14 discs and agrees at one, with radii up to 2166
 times the stored ones, and the center of the box path ends at ξ₁ = 0.15 with radius 0.54.
