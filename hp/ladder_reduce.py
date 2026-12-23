@@ -139,6 +139,9 @@ class Reduced:
                         r = qd_axpy(-float(q[L + i, j]), C(self.U[:, i]), o, o, o, *[C(np.asarray(p)) for p in r])
                 R[0][:L, j], R[1][:L, j] = np.asarray(r[0]), np.asarray(r[1])
                 R[0][L:, j] = E[L:, j] - Vw @ X[0][:L, j]
+        if not self.c.fine and self.c.M <= 32:
+            self.c.fine = True
+            return self.slope(z)
         raise SystemExit("STOP: the slope's refinement does not converge")
 
     def at(self, z, s, t, tol, it_max=25, show=False):
