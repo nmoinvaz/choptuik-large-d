@@ -21,9 +21,10 @@
     python3 join2_m5.py ladder --from=A.json --from2=B.json --Ds=D1,D2,... --out=PREFIX
         solve at each D in turn from the two latest points (A is the nearer), into PREFIX_D<D>.json; stops at the first
         that does not converge.
-    python3 join2_m5.py joins --from=POINT.json --out=PREFIX [--xls=0.65,0.75] [--mutate=delta]
+    python3 join2_m5.py joins --from=POINT.json --out=PREFIX [--xls=0.65,0.75] [--polish=1e-100] [--mutate=delta]
         max|F| of a solved point with the join at other x_l and both series 1.5 times longer, no solve. Exit 0 if below
         1e-60 at every x_l. --mutate=delta shifts Delta by 1e-30: it must exit 1.
+        --polish: first up to 3 Newton steps at x_l 0.7 to this max|F|.
     python3 join2_m5.py hold --state=STATE.npz --D=D [--M=5] [--Dl=] --out=PREFIX [--cut=1e-5 --held=8 --free=30]
         [--mutate=centre]
         start from the stored state's harmonics <= M, hold Delta at --Dl (default the state's) and take minimum-norm
@@ -583,6 +584,9 @@ def joins(o):
     d = json.load(open(o["from"]))
     D, M = d["D"], d["M"]
     z = np.array([mpfr(x) for x in d["z"]], dtype=object)
+    if "polish" in o:    # the end solve stops near 1e-80, which the band can lift above 1e-60 at a smaller x_l
+        end = jm.Join(D, M, xl="0.7", ks=d["ks"], K=d["K"], a=0)
+        z = jm.newton(end, z, mpfr(o["polish"]), it_max=3, log=log)[0]
     if o.get("mutate") == "delta":
         z[3 * M] += mpfr("1e-30")
     out = []
@@ -696,6 +700,7 @@ def table(o, files):
     law.sort(key=lambda t: t[0])
     for (n0, q0, _), (n1, q1, row) in zip(law, law[1:]):
         row[cols.index("p_local")] = "%.3f" % (-math.log(q1 / q0) / math.log(n1 / n0))
+    rows.sort(key=lambda r: (r[cols.index("M")], -r[cols.index("converged")], float(r[cols.index("D")]), r[0]))
     with open(o["csv"], "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(cols)
