@@ -201,6 +201,11 @@ DD364S = ("ball arithmetic of #364 (H2 at M = 3, second implementation): matrix 
           "use numpy and scipy's DOP853 in double precision against b5_system and n0_inner; no ENTRY or step 5 command runs it, "
           "so it is NOT bit-identical across platforms (#1164); it writes only JSON of its own numbers")
 EXEMPT[("j1_h2_second.py", None)] = DD364S
+DD364P = ("j1_close_M3.py `peak` reruns j1_h2_path_M3.volterra with one added line that records the largest x met on the path: the "
+          "source of that function is read with inspect and executed, so the recursion is the one of j1_h2_path_M3.py; it writes only a "
+          "JSON of the peaks into the raw-data repository and the arithmetic is the function's own")
+EXEMPT[("j1_close_M3.py", "patch_peak", "exec()")] = DD364P
+EXEMPT[("j1_close_M3.py", "patch_peak", "compile()")] = DD364P
 DD364G = ("double-precision numerics of #364 (B8's bootstrap and its kernel gain at M harmonics): numpy evaluates exact polynomials and "
           "their norms at sample points, a 4 x 4 eigenvalue problem and a 6 x 6 determinant check; scipy's Nelder-Mead searches weights; "
           "numerical evidence, certifies nothing, and writes CSVs of its own numbers into solver/proof/data")
