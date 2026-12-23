@@ -1149,11 +1149,14 @@ at arg −0.538, not the circle's maximum.
   whole circle is not closed or refuted and no branch point can be named; at x = −12, F₋₃/A = conj(F₃/A) to 2.5×10⁻¹⁴.
   Two contours of different clearance at one point of each of 8, 9, 10, 14, 15 (clearances 0.054 and 0.040; −0.000 and
   −0.031; −0.021 and −0.011; 0.024 and 0.042; 0.129 and 0.140) give the root to 1.9×10⁻¹³, 5.3×10⁻¹³, 1.6×10⁻¹⁴,
-  8.1×10⁻¹², 6.4×10⁻¹³. Known points: x = −12 F 7.5×10⁻¹¹, S₁ 1.7×10⁻¹⁰; x = 12 F 1.2×10⁻⁹, S₁ 3.1×10⁻³ (fit spread
-  3×10⁻²); 12e^(−0.393i) identical to the bit (a deterministic rerun, not independent); 12e^(−iπ/4) not reached. Mirror:
-  at 3 points of sector 8 the mirrored guess (F₃, F₋₃ → conj F₋₃, conj F₃ at conj x) is a root to 2×10⁻¹⁶ and S₁(conj x)
-  = conj S₋₁(x) to 6×10⁻¹³ (`--mutate=noswap` exit 1), so the equations give the upper half; it was applied to the
-  points read only.
+  8.1×10⁻¹², 6.4×10⁻¹³. For sector 10 that point is off the circle, on the detour (|x| = 12.5, arg −1.962). On the
+  circle at −2.0104 the second contour is 7.11's (step 9×10⁻¹⁴), while the nearest contour of the family with a clear
+  band, (0.6, −0.6, 1.14, −0.02), gives another root (step 8×10⁻², `twocont` exit 1): a pole lies between them. So a
+  clear band alone does not make two contours equal, and the Newton step decides. Known points: x = −12 F 7.5×10⁻¹¹, S₁
+  1.7×10⁻¹⁰; x = 12 F 1.2×10⁻⁹, S₁ 3.1×10⁻³ (fit spread 3×10⁻²); 12e^(−0.393i) identical to the bit (a deterministic
+  rerun, not independent); 12e^(−iπ/4) not reached. Mirror: at 3 points of sector 8 the mirrored guess (F₃, F₋₃ → conj
+  F₋₃, conj F₃ at conj x) is a root to 2×10⁻¹⁶ and S₁(conj x) = conj S₋₁(x) to 6×10⁻¹³ (`--mutate=noswap` exit 1), so
+  the equations give the upper half; it was applied to the points read only.
 - **The number.** 143 lower-half points at |x| = 12 (286 with the mirror), 48 (55) resolved to 10 %: sup |S₁| = 4.8×10⁵
   at −0.538 (forecast 9.2×10⁵ at −0.78, not reached); sup |G| = 1.65 over the resolved, against 68 allowed (K = 22,
   7.3). The Cauchy bound sup |S₁|/12^k on σ_k, with that sup (not a bound: the circle is incomplete), against the
