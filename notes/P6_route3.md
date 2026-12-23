@@ -3059,8 +3059,8 @@ away at 3.8, 3.5, 2.9 (exit 1).
 | Lemma Z at L0 = cν | not on the list | not proved: B2 from l = 113 to 174 | |
 | lower bound on \|f_ν\|, θ_ν → θ_∞ | open | open | |
 
-Lemma U at K = 4.2 against Crude and the exact tables (`--uniform_at`; `--exact_hi 900 3200 301`, 5535 s; its rows to ν
-= 151 equal 10.17's table, `--exact_cmp`, 0.0 difference; log10 of each):
+Lemma U at K = 4.2 against Crude and the exact tables (`--uniform_at`; `--exact_hi 900 3200 301`, 5535 s; equal to
+10.17's rows to ν = 151 and to a second run, N = 1000, 3600 bits, 22 points, to ν = 301, in every double; log10):
 
 | ν | bound x_hK^ν/ν² | Crude X_ν | exact sup_l \|u_ν\| | exact \|u_ν(⌈1.5ν⌉)\| |
 |---|---|---|---|---|
