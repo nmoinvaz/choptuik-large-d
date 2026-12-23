@@ -1,0 +1,26 @@
+start 2026-12-23 18:07:16
+exported the state box at xi1 = 0.3 (max radius 1.35e-12) to /home/nathan/Source/out-360z/h3/export6a_ez2b.json
+export6a rc 0
+box centre x = 5.0036163536098381463832309642279429103026569207966,1.4036514920604869956010631768741624446939238599553,0.40253518874339583225519291314227482778915376247667,0.0076716750762536023755451155151474554082275437094560 (the file's p, given as --x); lemma centre x^ = 5.0036163536098381463832309642279429103026569207966,1.4036514920604869956010631768741624446939238599553,0.40253518874339583225519291314227482778915376247667,0.0076716750762536023755451155151474554082275437094560; half-width h = 1e-23
+lemma S (M = 3, rp = 0.07, k = 20): contraction 0.8179; flat estimate on 0 < z <= Z = 0.003364: Lambda = 0.4524
+start box at xi1 = 0.3 (y+ and sigma(y+)): radius 1.35e-12
+saved B reloads: 364 real balls, midpoints identical 364, radii identical 364 (smaller 0, largest relative inflation 0.00e+00), all contain the computed ones: True
+backward along the real axis 0.3 -> 0.058: 780 steps, 1326 s; final state radius 1.00e-10; max radius of B 9.00e-06
+G_slow^-1 (precond): ||I - R G_slow||_inf <= 1.183e-04; largest radius 5.850e-05, against 1.338e-02 for acb_mat.inv; the two overlap in every entry: True
+|H| = |G_fast G_slow^-1| entries <= 2.42e+01; G_slow^-1 entries <= 2.97e+00
+rho_6a = 6.982e-02 < 1: True  => all J_D,mu(0.3) = 0 implies psi = 0 (whole jump): True
+lemma6a rc 0
+box centre x = 5.0036163536098381463832309642279429103026569207966,1.4036514920604869956010631768741624446939238599553,0.40253518874339583225519291314227482778915376247667,0.0076716750762536023755451155151474554082275437094560 (the file's p, given as --x); lemma centre x^ = 5.0036163536098381463832309642279429103026569207966,1.4036514920604869956010631768741624446939238599553,0.40253518874339583225519291314227482778915376247667,0.0076716750762536023755451155151474554082275437094560; half-width h = 1e-23
+lemma S (M = 3, rp = 0.07, k = 20): contraction 0.8179; flat estimate on 0 < z <= Z = 0.003364: Lambda = 0.4524
+start box at xi1 = 0.3 (y+ and sigma(y+)): radius 1.35e-12
+loaded B (exact): 364 real balls, 364 radii as stored, the others up to 0.00e+00 larger (relative)
+backward along the real axis 0.3 -> 0.058: 780 steps, 0 s; final state radius 1.00e-10; max radius of B 9.00e-06
+G_slow is 9 x 11: not square, beta is not determined by the slow data; lemma 6a NOT established   [MUTATION partial: failure expected]
+partial rc 0
+box centre x = 5.0036163536098381463832309642279429103026569207966,1.4036514920604869956010631768741624446939238599553,0.40253518874339583225519291314227482778915376247667,0.0076716750762536023755451155151474554082275437094560 (the file's p, given as --x); lemma centre x^ = 5.0036163536098381463832309642279429103026569207966,1.4036514920604869956010631768741624446939238599553,0.40253518874339583225519291314227482778915376247667,0.0076716750762536023755451155151474554082275437094560; half-width h = 1e-23
+lemma S (M = 3, rp = 0.07, k = 20): contraction 0.8179; flat estimate on 0 < z <= Z = 0.003364: Lambda = 0.4524
+start box at xi1 = 0.3 (y+ and sigma(y+)): radius 3.87e-01
+backward integration failed (step size underflow at t = 0.03689751401543617; last rejection: no a priori enclosure (h too large)): lemma 6a NOT established   [MUTATION swap: failure expected]
+swap rc 0
+end 2026-12-23 18:38:24
+rc 0

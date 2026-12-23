@@ -1,0 +1,7 @@
+python-flint 0.9.0, FLINT 3.6.0, 320 bits
+M = 3, MUTATION centre
+X_b, the covering's ball [/home/nathan/Source/out-360z/cov/e2b/ray.json]: centre c = ray.json's x, radius 1e-11 as arb rounds it up: 1e-11 + 1.425e-20
+    c against the certificate's p^ [/home/nathan/Source/out-360z/boxes/box_e2b_h1e-17_w1e-18.json]: |p^ - c| = A 2.00e-11, w/w_inf 8.43e-79, B3 1.31e-79, C3 1.62e-80
+X_c, the certificate's box (h = 1e-17, w = ['1e-18']): hull half-widths A 1.00e-17, w/w_inf 1.00e-17, B3 6.65e-18, C3 1.09e-18
+(2) the hull of the certificate's ball inside X_b: False (slack -1.000e-11 at A)
+THEOREM A SETS (M = 3, mutation centre): FAIL: (2) X_c outside X_b
