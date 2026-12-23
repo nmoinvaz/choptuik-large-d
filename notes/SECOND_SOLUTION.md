@@ -117,6 +117,23 @@ Each start is a polynomial in 1/(D − 2) through the solved points, and harmoni
 - **Growth rates on the real axis.** At D 100 a scan finds one growing rate, 1.98371 (the known solution's is 2.02785),
   and at D 250 it is 1.99626 (2.01170), besides the gauge rate ([MODE_COUNT.md](MODE_COUNT.md) 11). It cannot see
   complex pairs.
+- **Three growing modes at D 55 and 65.** A count of det M's zeros with Re λ > 0 (M 32, harmonics up to 11, 13 or 15
+  free) finds, besides the gauge rate, one real rate and one oscillating pair, the same at the three cuts:
+
+  | D | real rate | pair | kind |
+  |---|---|---|---|
+  | 50 | 1.94108 | 2.24115 ± 0.72503i | roots only, no count |
+  | 55 | 1.95126 | 2.23685 ± 0.76369i | count |
+  | 65 | 1.96464 | 2.23100 ± 0.82408i | count |
+  | 80 | 1.97559 | 2.2256 ± 0.8877i | roots only, no count |
+
+  The known solution at D 61 is the control, and its count is the stored one. At D 250 double-double cannot count: the
+  control fails there. No state at a second M was counted at finite D. What supports the pair instead is its limit:
+  taken to D = ∞ it lies between 2.201 and 2.214 ± 1.174i to 1.183i (a spread over fits), and the inner problem at the
+  second zero, other equations and other code, has 2.2101 ± 1.1835i at M = 7 (`second_modes_limit.py`; numerical
+  evidence).
+
+![The oscillating growing pair from finite D to D = infinity](../hp/data/second_modes_limit.svg)
 
 ## 4. Three traps below D 300
 
@@ -140,17 +157,18 @@ Each start is a polynomial in 1/(D − 2) through the solved points, and harmoni
 
 ## 5. What it does not show
 
-- Nothing here says that this solution is critical. At D = ∞ it has three growing modes at M = 3 and 5, against one for
-  the known solution (GAMMA.md, "The count at the second zero"), so it should not be the threshold of a one-parameter
-  family. The same three rates are found at M = 7, where no box was counted. At D 1291 a scan of the real axis finds one
-  real growing rate, 1.99956, and at D 2000 it is 1.99973 (GAMMA.md 1.3). Such a scan cannot see the pair.
+- It is not critical, as far as these counts go: it has three growing modes at D 55 and 65 (section 3), and three at D =
+  ∞ at M = 3 and 5, against one for the known solution (GAMMA.md, "The count at the second zero"). So it should not be
+  the threshold of a one-parameter family. The same three rates are found at M = 7, where no box was counted. At D 1291
+  a scan of the real axis finds one real growing rate, 1.99956, and at D 2000 it is 1.99973 (GAMMA.md 1.3). Such a scan
+  cannot see the pair.
 - Below D 36 no solve is reported here yet. How far down the second solution goes is open.
 - The limit assumes that Δ is a power series in 1/D, as the known solution's limit does.
 
 ## 6. Reproduce
 
 RAW is the raw-data clone. The states, starts and scripts of the runs are in `I1326-win2/`, for D 2000 in
-`I1326-surface/` and below D 240 in `I1326-dh370/`.
+`I1326-surface/`, below D 240 in `I1326-dh370/`, and for the growing modes in `I1326-win2-count/`.
 
 ```
 cd hp
@@ -159,4 +177,6 @@ python3 second_solution_limit.py                                                
 python3 second_low_table.py RAW/I1326-dh370/low data/second_solution_low.csv --known=RAW --check  # exit 0; --mutate=delta: 1
 python3 second_fold.py data/second_solution_low.csv                                   # exit 0; --mutate=fold: 1
 python3 plot_two_solutions.py RAW/I1326-win2
+python3 second_low.py csv data/second_solution_low_modes.csv data/second_solution_low_modes.json
+python3 second_modes_limit.py --svg data/second_modes_limit.svg                       # exit 0; --mutate=m3: 1
 ```
