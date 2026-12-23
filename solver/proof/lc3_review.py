@@ -746,25 +746,24 @@ def zk_values(Z, K, x, e):
     return y, dy
 
 
-def lin_pieces(sysm, Z, K, x, h=1e-5):
-    """rho = G(Z^K) - x Z^K' in the working precision (the cancellation is the point), and J = dG/dZ at Z^K(x) by central
-    differences of the complex128 copy of G, step h relative to max(|y_j|, 1e-3)."""
+def lin_pieces(sysm, Z, K, x, h="1e-20"):
+    """rho = G(Z^K) - x Z^K' and J = dG/dZ at Z^K(x), both in the working precision (central differences of step h: the
+    Radau steps collapse on the 1e-10 noise of a complex128 Jacobian, found with the first version)."""
     import numpy as np
     y, dy = zk_values(Z, K, x, sysm.e)
     G0 = sysm.G(y, x)
     rho = [G0[i] - dy[i] for i in range(18)]
-    yc = np.array([complex(v) for v in y])
-    xc = complex(x)
-    nf = float(sysm.n.real.mid())
-    Om = np.array([complex(sysm.Om[mu]) for mu in ODD])
+    d = acb(h)
     J = np.zeros((18, 18), dtype=complex)
     for j in range(18):
-        d = h * max(abs(yc[j]), 1e-3)
-        yp = yc.copy()
-        ym = yc.copy()
-        yp[j] += d
-        ym[j] -= d
-        J[:, j] = (Gnp(yp, xc, nf, Om, sysm.sgn) - Gnp(ym, xc, nf, Om, sysm.sgn)) / (2 * d)
+        yp = list(y)
+        ym = list(y)
+        yp[j] = yp[j] + d
+        ym[j] = ym[j] - d
+        Gp = sysm.G(yp, x)
+        Gm = sysm.G(ym, x)
+        for i in range(18):
+            J[i, j] = complex((Gp[i] - Gm[i]) / (2 * d))
     return J, rho
 
 
