@@ -57,6 +57,7 @@ the box with η_j ≤ (ρ_box/w_j)|z|^k_j.
 | ρ_box / 339.11 | 6.78 | 579 | 5780 | 5.78×10⁴ | 5.78×10⁵ | 5.79×10⁶ |
 | contraction | 0.9935654 | 0.9935654 | 0.9935655 | 0.9935655 | 0.9935661 | 0.9935720 |
 
+Table: `solver/proof/data/j1_tube_box_M3.csv` (`tubes --M=3 --K=3 --boxes=1e-12,1e-10,1e-9,1e-8,1e-7,1e-6 --csv=`).
 K = 2 is used at 10⁻⁹ (1.96036×10⁶; remainder 229) and K = 3 at 10⁻⁷ (K = 2: 5.0×10⁸, its b³ remainder 2.3×10⁸). R2 is
 the sum of the degree-2 Taylor coefficients (half the second derivatives); b²R2 is 0.09 at 10⁻⁹ and 929 at 10⁻⁷, 5×10⁻⁶
 of R1 b. **Shared with lemma S:** fixed_point_M's Lipschitz code, intbound and the centre's weights. **Independent:**
