@@ -541,6 +541,10 @@ def smeas(M):
 def make(M):
     import json
     xs = getx(M)
+    if opt("dA"):
+        import mpmath as mpm
+        mpm.mp.dps = 70
+        xs = [str(mpm.mpf(xs[0]) + mpm.mpf(opt("dA")))] + list(xs[1:])
     gm = GrowthMP([float(v) for v in xs], M, float(opt("xi1", "0.2")), opt("parity", "odd"), int(opt("prec", "192")),
                   int(opt("p", "120")), r0=opt("r0"), xs=xs, mutate=opt("mutate", ""))
     if opt("plant"):
@@ -689,10 +693,55 @@ def root(M):
     return 0 if abs(dz) < 1e-6 else 1
 
 
+def detcmd(M):
+    """log |det S| and arg det S at the points RE,IM;RE,IM (the sensitivity of a root: --dA=1e-12 shifts the profile's A)"""
+    import json
+    gm = make(M)
+    out = []
+    for ls in sys.argv[3].split(";"):
+        lam = complex(*(float(v) for v in ls.split(",")))
+        t = time.time()
+        v = gm.factors([lam])[0][0]
+        out.append(dict(lam=[lam.real, lam.imag], lm=v.lm, ph=v.ph, dA=opt("dA"), sec=time.time() - t))
+        print(f"M {M} lam {lam}: log10 |det S| {v.lm / 2.302585:.4f}, arg {v.ph:.6f} dA {opt('dA')} [{time.time() - t:.0f} s]", flush=True)
+    if opt("out"):
+        with open(opt("out"), "w") as fh:
+            json.dump(dict(M=M, parity=gm.parity, xi1=gm.xi1, prec=gm.prec, p=gm.p, evals=out), fh)
+    return 0
+
+
+def rows(path, files):
+    """add the rows of these --out files to data/growth_count.csv (a row of the same source is replaced), in the
+    order growth_count.table sorts them:  python3 growth_mp.py rows data/growth_count.csv FILE.json [...]"""
+    import csv
+    import tempfile
+    import growth_count as G
+    with tempfile.TemporaryDirectory() as td:
+        tmp = os.path.join(td, "new.csv")
+        G.table(tmp, files)
+        with open(tmp) as fh:
+            new = list(csv.DictReader(fh))
+    with open(path) as fh:
+        old = list(csv.DictReader(fh))
+    src = {r["source"] for r in new}
+    allr = [r for r in old if r["source"] not in src] + new
+    allr.sort(key=lambda r: (r["what"], int(r["M"]), r["parity"] == "even", float(r["xi1"]), r.get("plant", ""), r["source"]))
+    with open(path, "w", newline="") as fh:
+        w = csv.DictWriter(fh, G.COLS, restval="", lineterminator="\n")
+        w.writeheader()
+        w.writerows(allr)
+    print(f"{path}: {len(allr)} rows ({len(new)} added or replaced)")
+    return 0
+
+
 def main():
     import numpy as np
     import growth_count as G
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "rows":
+        return rows(sys.argv[2], sys.argv[3:])
+    if cmd == "det":
+        return detcmd(int(sys.argv[2]))
     if cmd == "smeas":
         return smeas(int(sys.argv[2]))
     if cmd in ("check", "count", "root"):
