@@ -105,6 +105,37 @@ an n^(−3/2) of 4×10⁻¹⁶. No term of the five tried could hide a shift of 
 
 `hp/gamma_form_s_fit.py` makes both tables and `hp/plot_gamma_form_s.py` the graph.
 
+### 1.3 The second echoing solution at D 1291 has one real growing rate (#1326)
+
+**Verdict.** In (0.1, 12), det M(λ) of the second echoing solution at D 1291 has two real zeros: the slicing's gauge
+rate 0.98966 and one growing rate, 1.99956. The known solution has the same two, at 0.99431 and 2.00233. This is
+*numerical evidence*. A scan on the real axis sees neither complex pairs nor double roots, so it counts "two real ones
+in (0.1, 12)", not growing modes. The exact rate 0 (a shift in τ) is also a zero of det M for both states. It was found
+by name and is not counted.
+
+| state | ks | gauge rate λ_g | zero near it, quad-double | growing zero, quad-double |
+|---|---|---|---|---|
+| known (Δ = 1.6519134340) | 2354 | 0.9943102635 | 0.99431026 | 2.00233211 |
+| second (Δ = 1.5090921576) | 1954 | 0.9896631088 | 0.98966307 | 1.99956365 |
+
+The determinant is that of `hp/form_s_gamma.py` on the stored `rls13` states (M 32, the mode's harmonics above 13 left
+out), read by `hp/second_rates.py` at 12 values of λ from 0.1 to 12 in quad-double. Both states give the signs
++ − + + + + + + + + + +: one change in (0.1, 1.2) and one in (1.2, 2.3), none above
+(`hp/data/second_solution_scan.csv`, `hp/data/second_solution_rates.csv`).
+
+- **Double-double signs above 2.3 are rounding.** The pivot ratio there is 10⁻³⁰ or less, near the double-double
+  epsilon. The second state's double-double scan changed sign three times above 2.3 and the known one twice.
+  Quad-double (pivot ratio down to 10⁻³⁸) shows none, and ln|det| of the second state at λ 11.1 differs by 40 between
+  the two.
+- **Each zero** was bracketed in double-double and then confirmed by two quad-double determinants at the zero ∓ 10⁻⁴,
+  which have opposite signs (4 of 4). The second state's double-double zero near λ_g is 1.2×10⁻⁶ from it. The
+  quad-double pair puts it at 4×10⁻⁸ from λ_g (an estimate, interpolating the two with the trend of ln|det| removed;
+  not a bound).
+- **Controls.** The known state's growing zero is 2.3×10⁻¹³ from 2.0023321117366066, the stored reading of D 1291 (a
+  different state). `check --mutate=slave` (the rate left out of the slaving) and `--mutate=delta` (the other state's Δ)
+  both exit 1. A quad-double determinant repeats to 10⁻⁹ in ln|det| at λ = 11.1 and 11.1 + 10⁻¹².
+- The growing zero is 0.0028 below the known solution's. Its meaning for the second solution is not settled here.
+
 ## 2. What the literature says
 
 - **Rozali and Way**, "Gravitating scalars and critical collapse in the large D limit", arXiv:1807.10283 (2018);
