@@ -36,6 +36,10 @@ third_zero_planted.csv is step 3, one row per run and number of coefficients: x0
 and the mutations, each of which must fail:
     python3 third_zero.py planted --family kummer --wp 1.187 --mutate=wshift:0.005 --ncoef 23,27 --seeds 1,2,3 \
         --csv third_zero_planted.csv --label kummer_mut_wshift     (and --mutate=noise:1e-6, label kummer_mut_noise)
+The differential approximants' rows (labels da_*) are the same runs with --method da for the families kummer and arc
+(x0 19+0.1j) and arcq (x0 19.6+0j), w_p 1.187 and 1.23, and the mutations with --ncoef 17,23 --seeds 1,2,3, e.g.
+    python3 third_zero.py planted --method da --family arcq --x0 19.6+0j --wp 1.187 --csv third_zero_planted.csv \
+        --label da_arcq_in
 The fourth zero's rows (step 6; how many coefficients a test of it needs):
     python3 third_zero.py planted --family arc --zero 4 --wp 1.27 --nodes 1.26,1.27,1.28 --x0 24.1+0.1j \
         --ncoef 23,29 --seeds 1,2,3 --csv third_zero_planted.csv --label arc_fourth     (and --ncoef 35,41)
