@@ -240,7 +240,8 @@ certificate's p̂, #184, after the review #39 found the first run centred on x̂
 are certified, so A(M = 5) holds, assuming Braaksma's theorem; a second validated integrator (CAPD, #189, #208)
 reproduces the flows of both lemmas, every row of 6b₁(5) included. Theorem A(M = 5) is stated once, with the code it
 trusts, its assumptions and the settings fixed only in code, in proof/A_lemmas_M.md §6.1. Theorem A(M = 7) is certified
-under the same assumption, on a path of radius 0.15 (proof/A_lemmas_M.md §6.2), and reviewed (proof/A7_review.md).
+under the same assumption, on a path of radius 0.15 (proof/A_lemmas_M.md §6.2), and reviewed (proof/A7_review.md). CAPD
+reproduces the flows of its 6b₁ covering and proves the zero again on a smaller box.
 Independent checks: the M = 3 point certificate, H1–H3 and lemma 6a (proof/A_M_review.md); the M = 5 point certificate
 (proof/A_M2_review.md); lemma 6a and the 6b₁ disc certificates (#39). The majorant code of lemmas S and 6b₀ was read
 (#189) and has no second implementation.
