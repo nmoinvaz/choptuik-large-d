@@ -278,6 +278,10 @@ EXEMPT.update({
     ("b5_labelflow.py", "check"): "the comparison of the certified label matrix with the double-precision flow: prints its verdict",
     ("b5_labelflow.py", "<module>", "from scipy.integrate import solve_ivp"): "imports of the double-precision flow numeric_transport",
     ("b5_labelflow.py", "<module>", "from scipy.linalg import expm"): "imports of the double-precision flow numeric_transport",
+    ("b5_flow.py", "pertcheck"): "the planted check of the perturbation factor: a double-precision integration of a planted system "
+        "against the ball bound; prints its verdict, feeds no stored output",
+    ("b5_flow.py", "rhs"): "right-hand side of the planted system of pertcheck",
+    ("b5_flow.py", "<module>", "from scipy.integrate import solve_ivp"): "import of the planted check pertcheck",
 })
 # stored certificate output from a script that no ENTRY runs
 # .sin, .cos, .exp and .log of a ball in these scripts are routed through la.py (#1164); what is exempt is what la.py has no
