@@ -232,6 +232,8 @@ def b5_superdata(inner, Z, kappa, n_r=8, d_theta=0.05, delta=None, forcing=True)
     """the super-solution x0 = (I - L)^-1 (F + delta) of B5_inner 3 (b5_bounds.run's recipe), verified as b + L x < x in balls;
     returns x per component (arb upper bounds), the sups, the Perron-type norm and ok"""
     sups = sector_sups(inner, Z, kappa, n_r, d_theta)
+    cover = A(inner.rp) * A(inner.rp) * la.sin(PI / 4 - A(kappa))          # the sector |z| <= Z, arg <= pi/2 + kappa lies in D when Z <= R+ sin(pi/4 - kappa)
+    sups["in_D"] = bool(A(Z) <= cover and A(kappa) <= arb("0.385"))
     L, idx = BB.assemble(sups["J"], sups["ell"], Z, float(kappa), inner.eps0, sups["vt_lip"])
     n = len(COMPS)
     sk = la.sin(A(kappa))
@@ -252,7 +254,7 @@ def b5_superdata(inner, Z, kappa, n_r=8, d_theta=0.05, delta=None, forcing=True)
         xa = [arb(sol[i, 0].real.upper()) * arb("1.000001") for i in range(n)]
     except (ZeroDivisionError, ValueError):
         return dict(ok=False, why="I - L singular", sups=sups)
-    good = all(bool(x > 0) for x in xa)
+    good = all(bool(x > 0) for x in xa) and sups["in_D"]
     if good:
         for i in range(n):
             lhs = b[i] + sum((L[i][j] * xa[j] for j in range(n)), A(0))
@@ -311,7 +313,9 @@ def volterra(inner, P, cells, gains, xs0, forcing=True, thr=None, dhmax=None):
     nq = 0
     X = None
     worstc = 0.0
+    tfrun = A(0)                           # the b-mode term uses the largest T_F met so far on the path (B_chain 17.3: a sup, not a local value)
     for cell, g in zip(cells, gains):
+        tfrun = amaxv(tfrun, g["TF"])
         # quadrature cells of this gain cell
         gsum = max(sum((g["FP"][m][k] + g["lP"] for k in range(NO)), A(0)) + sum((g["FC"][m][k] + g["lC"] for k in range(NE)), A(0))
                    for m in range(NO))
@@ -327,7 +331,7 @@ def volterra(inner, P, cells, gains, xs0, forcing=True, thr=None, dhmax=None):
             kz = ei / zm                                  # e_i / zmin_i
             w1 = kz * Ei * ds / zm                       # coefficient of the slow terms of the Phi row
             w2 = kz * Ei * ds                            # coefficient of the Phi <- Phi term
-            xv = [v + ((2 * g["TF"] + 2 * inner.eps0 * g["vt_lip"] * XBALL) / sphi if forcing else A(0)) for v in xv0]
+            xv = [v + ((2 * tfrun + 2 * inner.eps0 * g["vt_lip"] * XBALL) / sphi if forcing else A(0)) for v in xv0]
             # known parts
             aP = [xP0[m] + sP[m] for m in range(NO)]
             aF = [kz * (E0 * xF0[m] * z0 + AccF[m]) for m in range(NO)]
@@ -829,6 +833,7 @@ def cmd_check():
             print(f"   (b3) path bound at 0.0081: x_end {({k: round(v, 3) for k, v in r['x_end'].items() if k != 'v'})} against the actual {({k: round(v, 3) for k, v in (act or {}).items()})}")
             if act is None or not all(r["x_end"][k] >= act[k] for k in act):
                 bad.append("(b) x_end below the actual |Z1| at M = 3, u* = 0.0081")
+            bad += bridge_vs_double(inner, J2)
             # (d) c = 0.03 to 0.00855 leaves D and is refused
             rr = run_target(inner, sd, 0.00855, 0.03, cellw=0.05, dhmax=0.5)
             print(f"   (d) c = 0.03 to 0.00855: {'refused: ' + rr['why'] if not rr['ok'] else 'NOT refused'}")
@@ -849,6 +854,30 @@ def cmd_check():
                 bad.append(f"(b) int g {ig:.5f} against the record {REC_INTG1:.5f}")
     print("=> " + ("all checks pass" if not bad else "FAILED: " + "; ".join(bad[:6]) + (f" (+{len(bad) - 6} more)" if len(bad) > 6 else "")))
     return 1 if bad else 0
+
+
+def bridge_vs_double(inner, J2):
+    """the ball bridge from B5's anchor Z = 0.0027 against j1_h2_M3.bridge_from (doubles, sampled sups, forcing of the sector at u*): the ball
+    amplitudes must not lie below half of the double ones, and are printed with their ratio"""
+    frame = label_frame(inner)
+    sd = b5_superdata(inner, "0.0027", KAPPA, n_r=12, d_theta=0.03)
+    u = A("0.00855")
+    s0 = (A("0.0027") * la.cos(A(KAPPA))).lower()
+    xs = {k: max(sd["x"][i] for i, c in enumerate(COMPS) if c[0] == k) for k in "PFCv"}
+    cells = real_consts(inner, real_grid(s0, u, 30), A("1e-12"), frame)
+    zg = [A(v) for v in ("0.003", "0.0035", "0.004")]
+    eps = A(1)
+    br = bridge(frame, sups_from(cells, s0), s0, xs, u, zg, eps)
+    Sd = J2.label_setup()
+    fo = J2.sector_data(0.00855, 0.3)[2]
+    dd = J2.bridge_from(fl(s0), {k: fl(v) for k, v in xs.items()}, fo, 0.00855, Sd, [fl(z) for z in zg])
+    bad = []
+    for b, d in zip(br, dd):
+        rF, rP = fl(b["F"]) / d["F"], fl(b["P"]) / d["P"]
+        print(f"   bridge from Z = 0.0027 to z = {fl(b['z']):.4f}: x_Phi ball {fl(b['F']):.4g}, double {d['F']:.4g} (ratio {rF:.3f}); x_P ball {fl(b['P']):.4g}, double {d['P']:.4g} (ratio {rP:.3f})")
+        if rF < 0.5 or rP < 0.5:
+            bad.append(f"bridge below half of the double one at z = {fl(b['z']):.4f}")
+    return bad
 
 
 def int_g(inner, u, pad=0.0, ncell=60):
