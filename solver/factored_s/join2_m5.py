@@ -1,7 +1,7 @@
 """Routes to an M = 5 solution of the band join (join2_band.py's system) at x_l = 0.7 (#1128).
 
     python3 join2_m5.py couple --from=LOW.json [--Mh=5] --out=PREFIX [--max_steps=N --minutes=90] [--resume=CKPT.json]
-        [--reverse=1] [--grow=7: corrector iterations up to which the step still grows] [--tol=]
+        [--reverse=1] [--grow=7: corrector iterations up to which the step still grows] [--tol=] [--ks=: horizon order]
     couple --border --from=POINT.json [--D=] [--Mh=] ...: the same path follower on H(a, 1) + mu v = 0, v the unit
         residual at the point; every zero of mu = e - 1 on the curve is a solution of the join
         [--bits=180] [--mutate=coupling]        (--bits is the path's precision; the end solve is at 420)
@@ -92,8 +92,8 @@ class Couple:
     """H(a, e) of the coupling continuation; a = the scaled unknowns' harmonic coefficients, ordered lo (p1, c0, m_h,
     Delta) then hi (p1, c0, m_h)"""
 
-    def __init__(self, D, Ml, Mh, K, mut=""):
-        self.ks = jb.order_ks(D)
+    def __init__(self, D, Ml, Mh, K, mut="", ks=0):
+        self.ks = ks or jb.order_ks(D)
         self.Jl = jm.Join(D, Ml, xl="0.7", ks=self.ks, K=K, a=0)
         self.Jh = jm.Join(D, Mh, xl="0.7", ks=self.ks, K=K, a=0)
         self.n, self.Ml, self.Mh, self.mut = self.Jh.n, Ml, Mh, mut
@@ -210,7 +210,8 @@ def couple(o):
     log = Logger(o["out"] + ".log")
     bits = int(o.get("bits", 180))     # the path's precision; the end solve is at 420
     jm.setprec(bits)
-    S = Couple(D, Ml, Mh, K, o.get("mutate", ""))
+    ks = int(o.get("ks", 0))    # the horizon series' order; at low D the higher harmonics need more than order_ks
+    S = Couple(D, Ml, Mh, K, o.get("mutate", ""), ks)
     L, nlo = S.L, S.nlo
     log("couple D %g M %d -> %d ks %d K %d bits %d mutate %s from %s  %s" % (
         D, Ml, Mh, S.ks, K, bits, o.get("mutate", "none"), os.path.basename(o["from"]),
@@ -367,7 +368,7 @@ def couple(o):
         a1 = land(past[-1][1], tau, h) + mpfr(0)
         jm.setprec(420)
         if S.mut:
-            B, v, S = S.B, S.v, Couple(D, Ml, Mh, K, S.mut)
+            B, v, S = S.B, S.v, Couple(D, Ml, Mh, K, S.mut, ks)
             S.B = None if B is None else B + mpfr(0)
             S.v = None if v is None else v + mpfr(0)
             a1 = a1 + mpfr(0)
