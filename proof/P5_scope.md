@@ -1183,11 +1183,12 @@ to `complex_amp_cells.py`); numbers in `data/complex_amp_sector_*.csv`, `complex
 `complex_amp_stall.csv`, `complex_amp_twocont.csv`; raw records in `I363-circle3-sprite/` of the raw-data repository.
 Angles in radians, clearances in units of r₁.
 
-**Verdict. The circle |x| = 12 was not closed: sectors 8 to 11, 14 and 15 are whole, 12 reaches −1.5515 (of −1.178) and
+**Verdict. The circle |x| = 12 was not closed: sectors 8 to 11, 14 and 15 are whole, 12 reaches −1.5463 (of −1.178) and
 13 was not run.** The stop of 7.12 at −2.0043 was the choice, not a wall: the new rule takes 7.11's contour there and
-sector 10 finishes. The stop of sector 14 at −0.54 was the predictor, not noise and not a branch point. Sector 12 stops
-at −1.5515, where Newton fails with trial steps of 0.3 to 2, undiagnosed. Resolved to 10 %: 90 of 277 lower-half points;
-over those sup |S₁| = 7.08×10⁵ at arg −0.691 and sup |G| = 2.74, against 68 allowed. That is not sup over the circle.
+sector 10 finishes. The stop of sector 14 at −0.54 was the predictor, not noise and not a branch point. Sector 12's end
+at −1.5515 was the step length, not a wall: with short steps it goes on to −1.5463, and no further yet. Resolved to 10
+%: 90 of 277 lower-half points; over those sup |S₁| = 7.08×10⁵ at arg −0.691 and sup |G| = 2.74, against 68 allowed.
+That is not sup over the circle.
 
 - **The rule** (`choose`). Order: the contour in use, small moves of it (each of p₀, b₁, R_b, b₂ by one and two grid
   steps), 7.11's contour, then the family nearest first; the family is limited to cell clearance ≥ 0, and when none has
@@ -1210,6 +1211,22 @@ over those sup |S₁| = 7.08×10⁵ at arg −0.691 and sup |G| = 2.74, against 
   matching radius 0.9 r₁ was set at the same time, so the two are not separated. At −0.5463 the cells give a pole at
   0.034 r₁ from ξ = r₁, the end of the contour (`s14_poles.csv`). The sector then ran to −π/4 in about 1 h of 46 to 65 s
   a point, step 0.012 to 0.04 (the predictor's error rose to 10⁻³ near −0.76): 104 records, 4 failed steps.
+- **Sector 12 at −1.5515** (`complex_amp_restart.py`, raw `I363-s12-mac/`). The walk had two failed steps there, to
+  −1.5505 and −1.5484, both begun at earlier points; it then reached −1.5515, and its time ran out. At both failed
+  targets the predicted point puts the last leg of the lower contour across an occupied band, with the nearest pole
+  found 0.006 and 0.003 r₁ from it. Arc steps of 0.0125 reach the same two targets on the same contour and matching
+  radius, with the bands clear:
+
+  | target | first Newton step, old guess | old guess's error | first Newton step, short step |
+  |---|---|---|---|
+  | −1.5505 | 4.4 | 9.2×10⁻⁶ | 5.0×10⁻⁶ |
+  | −1.5484 | 0.51 | 3.2×10⁻⁶ | 3.8×10⁻⁷ |
+
+  So a guess wrong by 3×10⁻⁶ is already across a pole here, while the walk aims at 2×10⁻⁵ (`GOAL`): the rest of the
+  sector needs short steps. From −1.5463 a step of 0.03 still passes (first Newton step 1.6×10⁻⁴), 0.05 does not
+  (6.7×10⁻³) and 0.1 crosses a pole (6.4). Five more points were accepted, to −1.5463 (condition 6×10⁷, no sign of a
+  fold up to there). The fit spread of S₁ is 2.4 times |S₁| at each of them, so they add nothing to the bound. The
+  tangent alone (`--mutate=tangent`) fails from the last record, first step 0.55, exit 1.
 - **The matching radius** (`r1test`, `complex_amp_r1test.csv`; 0.9 r₁, same contour, bands clear): F_{±3} move by
   7.6×10⁻⁷ (sector 15, 7.75 e^(−0.39i); S₁ by 3×10⁻⁴, fit spread 5×10⁻³) and 1.7×10⁻⁶ (|x| = 12, arg −0.31; 1×10⁻³,
   3×10⁻²), but by 9.7×10⁻⁴ (sector 8, x = −10.5; 1×10⁻², 7×10⁻²) and 5.8×10⁻³ (sector 9, arg −2.75; 0.31, fit spread 6).
