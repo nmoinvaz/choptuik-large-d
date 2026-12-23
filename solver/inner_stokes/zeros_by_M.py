@@ -3,7 +3,9 @@
 
     python3 zeros_by_M.py csv --m9=M9_zero.json [--out=data/zeros_by_M.csv]
         M = 1, 3, 5 from certify_M.HIER (double precision), M = 7 from proof/data/M7_zero_mp.json, M = 9 from --m9 (a
-        proof/m7_zero_mp.py run record). F_M = (C_M - i B_M) / 2, F_1 = A / (2i); dA, dw: the shift from M - 2.
+        proof/m7_wind.py tune record: its last p plus the full Newton step there).
+        F_M = (C_M - i B_M) / 2, F_1 = A / (2i); ratio_F = |F_M / F_(M-2)| at the M zero; dA, dw: the
+        shift from M - 2.
     python3 zeros_by_M.py r1 --rec=R.json
         r1 of a proof/m7_wind.py tune record (its tuned manifold) or a m7_zero_mp.py run record (its last iteration),
         de-mixed and normalised as hier.demixed_multi does, at the record's path radius. A tune holds the raw inner
@@ -76,17 +78,19 @@ def table(m9):
         with open(path) as fh:
             d = json.load(fh)
         assert d["M"] == M if "M" in d else M == 7, f"{path}: not an M = {M} record"
-        z = d["zero"] if "zero" in d else d["history"][-1]["p_out"]
+        if d.get("kind") == "m7_wind tune":
+            z = [mid(p) + mid(s) for p, s in zip(d["p_final"], d["history"][-1]["full_step"])]
+        else:
+            z = d["zero"] if "zero" in d else d["history"][-1]["p_out"]
         rows.append((M, z, f"multiprecision, rho {d['path'][2]}"))
     out, prev = [], None
     for M, z, src in rows:
         x = [float(v) for v in z]
         F = abs(harmonic(x, M))
         r = {"M": M, "A": repr(x[0]), "w_over_winf": repr(x[1]), "dA": "", "dw": "", "abs_F_M": f"{F:.6e}",
-             "ratio_F": "", "source": src}
+             "ratio_F": "" if M == 1 else f"{F / abs(harmonic(x, M - 2)):.6f}", "source": src}
         if prev:
             r["dA"], r["dw"] = f"{x[0] - prev[0][0]:.6e}", f"{x[1] - prev[0][1]:.6e}"
-            r["ratio_F"] = f"{F / prev[1]:.6f}"
         out.append(r)
         prev = (x, F)
     return out

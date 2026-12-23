@@ -119,6 +119,7 @@ EXEMPT = {
     ("certify_M2_lohner.py", "check_H_series", "np.random.default_rng"): "self-check at seeded random points: prints its verdict",
     ("certify_M2_lohner.py", "check_W_step", "np.random.default_rng"): "self-check at seeded random points: prints its verdict",
     ("certify_M_sys.py", "selftest", "np.random.default_rng"): "self-check at seeded random points: prints its verdict",
+    ("m9_sys_check.py", "main", "np.random.default_rng"): "self-check at seeded random points: prints its verdict",
     ("certify_M.py", "krawczyk_test", "np.linalg.svd"): "sets the width of the `widen` mutation control only (a control that must "
                                                         "fail, not a result)",
     ("certify_M2.py", "krawczyk2_test", "np.linalg.svd"): "sets the width of the `widen` mutation control only (a control that "
