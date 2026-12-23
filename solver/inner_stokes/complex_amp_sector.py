@@ -11,13 +11,17 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
     root is under 1e-7: a pole between the two contours would move it by O(1)). If no contour of the family qualifies, or the upper
     band is not clear, the run stops with that message.
 
-    python3 complex_amp_sector.py go R K J FILE [--tmax=1100] [--dxmax=0.15] [--band=0.015] [--seed=FILE]
+    python3 complex_amp_sector.py go R K J FILE [--tmax=1100] [--dxmax=0.15] [--band=0.015] [--seed=FILE [--seedray]] [--rev]
         FILE = the sector's file (complex_amp_rays.py's records, or this script's); the last good record starts the walk, which appends to it;
-        --seed=OTHER (FILE must not exist) starts the sector from the last records of OTHER, a neighbouring sector's arc end: a chain
+        --seed=OTHER (FILE must not exist) starts the sector from the last records of OTHER, a neighbouring sector's arc end: a chain;
+        with --rev the arc is run backwards, towards this sector's angle, from the last records of the seed (the arc end of the sector
+        above, run backwards too) or, with --seedray, from the end of the ray of the NEXT sector's file
     python3 complex_amp_sector.py join R K DIR [--sectors=8,..,15] [--out=DATA_PREFIX]
         junctions of neighbouring sectors (F_+-3 bar 1e-6, S_1 bar 1e-2), the points of the circle reached, sup |S_1| and sup |G| over the
         points whose fit spread is under 10 % of |S_1| (and over all of them), and the Cauchy bound on sigma_k from it (exit 1 on a miss);
-        writes DATA_PREFIX_points.csv, _junctions.csv, _summary.csv (default ../../data/complex_amp_sector)
+        --wrap=FILE0 (sector 0's file) adds the closure: the last sector's arc end against sector 0's ray end; --mirror=N adds the upper half's points from S_-1 of the lower half's (N processes);
+        writes data/complex_amp_sector_points.csv, data/complex_amp_sector_junctions.csv, data/complex_amp_sector_summary.csv (DATA_PREFIX = --out, default
+        ../../data/complex_amp_sector)
 Mutations: --mutate=band (go: the band check is skipped, so no contour is ever chosen; the run stalls where one is needed), --mutate=noswap (symm: the mirror without the swap of F_3 and F_-3, exit 1)
     python3 complex_amp_sector.py symm FILE K ..                    the mirror conj x of records K: a root, and S_1(conj x) = conj S_-1(x) (exit 0)
 """
@@ -77,51 +81,87 @@ def check_bands(x, u, r1, cn, d=BAND):
     return "clear", info
 
 
-def choose(x, u, r1, cn, log, d=BAND, ntry=6):
-    """map the cells round the contour at the accepted point and take the nearest clear contour of the family with the accepted root"""
+def choose(x, u, r1, cn, log, d=BAND, ntry=40, wide=(0.03, 0.02)):
+    """map the cells round the contour at the accepted point and take a contour of the family with a clear band and the accepted root:
+    the candidates in order of clearance from the cells (ties: nearest to the present contour); the first whose band is clear at the widest
+    half-width of `wide` and whose Newton step from the accepted root is under 1e-7, else the first clear at d. A wider band is a margin
+    for the poles' drift over the next steps"""
     A, F3, Fm3 = point_state(x, u, r1)
     cm = CE.cell_map(A, F3, Fm3, r1, -1)
-    rk = CE.rank_candidates(cm, cn.params, cmin=1.5 * d)
+    rk = CE.rank_candidates(cm, cn.params, cmin=99.0)
+    rk = sorted(rk, key=lambda r: (-round(r[1], 3), CE.param_dist(r[0], cn.params)))
     log(f"   cells: {cm.counts()}, {len(cm.poles)} poles, {cm.nloops} loops, {cm.sec:.0f} s; {len(rk)} candidates; present clearance "
         f"{CE.clearance_cells(CE.pieces(cn.spec, -1), *cm.blocked(), [p / r1 for p in cm.poles]):.3f}")
     lat = SG.Lateral(A, F3, Fm3, r1, -1, fa=0.7)
+    found = {}
     for params, cl in rk[:ntry]:
         sp = CE.spec_of(*params)
-        st, W, mm = CE.band_status(lat, sp, d, -1)
-        if st != "clear":
-            log(f"   candidate {params} clearance {cl:.3f}: band {st} (mm {mm:.1e}, W {W:+.2f})")
-            continue
-        SG.CONTOUR.update(spec=sp)
-        F, Jm = SG.ProbC.JE(A, F3, Fm3, r1)
-        step = float(np.max(np.abs(np.linalg.solve(Jm, F) / np.array([F3, Fm3]))))
-        if step < 1e-7:
-            log(f"   contour {cn.params} -> {params}: clearance {cl:.3f}, the root moves by {step:.1e}")
+        for dd in wide + (d,):
+            if dd in found:
+                continue
+            st, W, mm = CE.band_status(lat, sp, dd, -1)
+            if st != "clear":
+                if dd == wide[0]:
+                    log(f"   candidate {params} clearance {cl:.3f}: band {st} at {dd} (mm {mm:.1e}, W {W:+.2f})")
+                continue
+            SG.CONTOUR.update(spec=sp)
+            F, Jm = SG.ProbC.JE(A, F3, Fm3, r1)
+            step = float(np.max(np.abs(np.linalg.solve(Jm, F) / np.array([F3, Fm3]))))
+            if step < 1e-7:
+                found[dd] = (params, cl, step)
+                break
+            log(f"   candidate {params} clearance {cl:.3f}: refused, the root would move by {step:.1e} (a pole between the contours)")
+            break
+        if wide[0] in found or (wide[1] in found and False):
+            break
+    for dd in wide + (d,):
+        if dd in found:
+            params, cl, step = found[dd]
+            log(f"   contour {cn.params} -> {params}: cell clearance {cl:.3f}, band clear at {dd}, the root moves by {step:.1e}")
             cn.params = tuple(params)
             cn.apply()
-            return True, dict(cl=cl, step=step, poles=[(abs(p) / r1, float(np.angle(p))) for p in cm.poles if abs(p) < 1.3 * r1][:6])
-        log(f"   candidate {params} clearance {cl:.3f}: refused, the root would move by {step:.1e} (a pole between the contours)")
+            return True, dict(cl=cl, step=step, band=dd, poles=[(abs(p) / r1, float(np.angle(p))) for p in cm.poles if abs(p) < 1.3 * r1][:6])
     cn.apply()
     return False, dict(cl=rk[0][1] if rk else None, poles=[(abs(p) / r1, float(np.angle(p))) for p in cm.poles][:8])
 
 
-def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None):
+DELTAS = (0.5, -0.5, 1.0, -1.0)         # the radial offsets tried, in order
+DET_ANG = 0.08                         # the angle the detour covers along the circle (rad)
+
+
+def detour(xnow, Rr, k, dsign):
+    """legs of a detour from the point xnow on the circle: radially to Rr + DELTAS[k], along that circle for DET_ANG in the sector's
+    direction, back to Rr. The family is analytic in x, so any path between the same ends gives the same values unless a singularity
+    of the family lies between two of them; a point of the tuning (a pole of a lateral sum passing the matching point) that stops the path
+    on the circle is not one of the family's"""
+    ang = np.angle(xnow) + dsign * DET_ANG
+    return [("rad", Rr + DELTAS[k]), ("arc", np.exp(1j * ang)), ("rad", Rr)]
+
+
+def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=False, seedray=False):
     SG.ProbC.JE = SG.make_jac_eval()
     if seed and not os.path.exists(fn):
         # chain: the sector starts from the last records of another sector's file (its arc end is this sector's start); the records
         # are copied with the mark "seed" so that the junction check knows this one is not independent
-        sr = [q for q in R.read_records(seed) if q["stage"] != "fail" and not q["stage"].startswith("stop")][-6:]
+        allr = [q for q in R.read_records(seed) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
+        if seedray:                              # backwards: from the end of the NEXT sector's ray (its arc starts there)
+            sr = [q for q in allr if q["stage"] == "ray"][-6:]
+            if abs(abs(complex(*sr[-1]["x"])) - Rr) > 1e-9 * Rr:
+                raise SystemExit("the seed's ray has not reached the circle")
+        else:
+            sr = allr[-6:]
         with open(fn, "w") as fo:
             for q in sr:
                 fo.write(json.dumps(dict(q, seed=os.path.basename(seed))) + "\n")
         log(f"seeded from {seed}: {len(sr)} records, last x {complex(*sr[-1]['x']):.4f}")
-    recs = [q for q in R.read_records(fn) if q["stage"] != "fail"]
+    recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
     last = recs[-1]
     hist = [(complex(*q["x"]), np.array([complex(*q["u"][0]), complex(*q["u"][1])]), None) for q in recs[-6:]]
     x1 = hist[-1][0]
     cn = Contours(tuple(last["contour"]) if "contour" in last else (1.0, 0.0, 1.0, 0.0))
     phi0 = 2 * np.pi * j / K
     phi1 = 2 * np.pi * (j + 1) / K
-    x_end = Rr * np.exp(1j * phi1)
+    x_end = Rr * np.exp(1j * (phi0 if rev else phi1))
     e = np.exp(1j * phi0)
     on_ray = abs(x1) < Rr - 1e-9 * Rr
     if on_ray:
@@ -148,8 +188,31 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None):
             nsw += 1
     xnow = x1
     done = False
+    legs, ndet, ndet_here = [], 0, 0           # a detour is a queue of legs: ("rad", radius) and ("arc", unit vector of the end angle)
+    if not on_ray and abs(abs(x1) - Rr) > 1e-9 * Rr:
+        legs = [("rad", Rr)]                    # a resumed run that stopped on a detour first returns to the circle
+        log(f"resumed off the circle (|x| {abs(x1):.4f}): back to {Rr} first")
+    dsign = -1.0 if rev else 1.0
     while time.time() - t0 < tmax:
-        if on_ray:
+        if legs:
+            kind, tg = legs[0]
+            if kind == "arc":
+                rad = abs(xnow)
+                ang = float(np.angle(tg / (xnow / rad)))
+                rem = rad * abs(ang)
+                if rem <= 1e-9:
+                    legs.pop(0)
+                    continue
+                h = min(dx, rem)
+                x = xnow * np.exp(1j * np.sign(ang) * h / rad) if h < rem - 1e-12 else rad * tg
+            else:
+                rem = abs(abs(xnow) - tg)
+                if rem <= 1e-9:
+                    legs.pop(0)
+                    continue
+                h = min(dx, rem)
+                x = xnow / abs(xnow) * (abs(xnow) + np.sign(tg - abs(xnow)) * h) if h < rem - 1e-12 else xnow / abs(xnow) * tg
+        elif on_ray:
             rem = Rr - abs(xnow)
             if rem <= 1e-9:
                 on_ray, x1, s = False, xnow, 0.0
@@ -164,7 +227,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None):
                 done = True
                 break
             h = min(dx, rem)
-            x = xnow * np.exp(1j * h / Rr)
+            x = xnow * np.exp((-1j if rev else 1j) * h / Rr)
             if h >= rem - 1e-12:
                 x = x_end
         r1 = C.r1_of(x)
@@ -194,8 +257,15 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None):
             out.write(json.dumps(dict(stage="fail", x=c2(x), dx=h, r1=r1, why=why, contour=list(cn.params), sec=round(time.time() - t1, 1))) + "\n")
             out.flush()
             dx = h / 2
-            if halv > 8:
-                log(f"STOP: more than 8 halvings in a row at x {x:.4f}: {why}")
+            if halv >= 3 and not legs and not on_ray and ndet_here < 4:
+                legs = detour(xnow, Rr, ndet_here, dsign)
+                log(f"   detour {ndet_here + 1} from x {xnow:.4f}: out/in by {DELTAS[ndet_here]:+.2f} over {DET_ANG} rad")
+                ndet_here += 1
+                ndet += 1
+                halv, dx = 0, 0.1
+                continue
+            if halv > 8 or (halv >= 3 and legs):
+                log(f"STOP: more than {'3' if legs else '8'} halvings in a row at x {x:.4f}: {why}" + (" (on a detour)" if legs else ""))
                 break
             continue
         halv = 0
@@ -210,8 +280,17 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None):
             if which == "lower":
                 ok, sw = choose(x, u, r1, cn, log, d)
                 if not ok:
-                    log(f"STOP: the lower band is {info['lower']} (mm {info['lower_mm']:.1e}, W {info['lower_W']:+.2f}) at x {x:.4f} and no contour of the family qualifies")
+                    log(f"the lower band is {info['lower']} (mm {info['lower_mm']:.1e}, W {info['lower_W']:+.2f}) at x {x:.4f} and no contour of the family qualifies")
                     out.write(json.dumps(dict(stage="stop_lower", x=c2(x), info={k: str(v) for k, v in info.items()}, sw=str(sw))) + "\n")
+                    out.flush()
+                    if not legs and not on_ray and ndet_here < 4:
+                        legs = detour(xnow, Rr, ndet_here, dsign)
+                        log(f"   detour {ndet_here + 1} from x {xnow:.4f}: out/in by {DELTAS[ndet_here]:+.2f} over {DET_ANG} rad")
+                        ndet_here += 1
+                        ndet += 1
+                        dx = 0.1
+                        continue
+                    log("STOP: no contour, and no detour left" if not legs else "STOP: no contour on a detour")
                     break
                 nsw += 1
         stage = "ray" if on_ray else "arc c"
@@ -238,7 +317,7 @@ if __name__ == "__main__":
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     if pos[0] == "go":
         _, finished = go(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], tmax=float(opt.get("tmax", 1100)), dxmax=float(opt.get("dxmax", 0.15)),
-                         d=float(opt.get("band", BAND)), seed=opt.get("seed"))
+                         d=float(opt.get("band", BAND)), seed=opt.get("seed"), rev="rev" in opt, seedray="seedray" in opt)
         sys.exit(0 if finished else 1)
 
 
@@ -295,7 +374,24 @@ def sector_points(Rr, K, j, fn):
     return out
 
 
-def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1):
+def _sm1(args):
+    """S_-1 and its fit spread at the tuned point (x, u): the upper half's S_1 at conj x is conj S_-1(x)"""
+    import complex_amp_late as L
+    x, u = args
+    A = np.sqrt(complex(x))
+    Fh = C.Fh_make(A, {3: (u[0] * A, u[1] * A)}, 3)
+    return L.S1_late(Fh, 3, 1.0, J=1500, sgn=-1)
+
+
+def mirror_points(allp, procs):
+    """the points of the upper half (conj x) with S_1 = conj S_-1(x), G there, for the lower half's points `allp`"""
+    import multiprocessing as mpc
+    with mpc.get_context("spawn").Pool(procs) as pool:
+        out = pool.map(_sm1, [(p["x"], p["u"]) for p in allp], chunksize=4)
+    return [dict(p, x=np.conj(p["x"]), phi=2 * np.pi - p["phi"], S=np.conj(o[0]), spread=o[1], stage="mirror " + p["stage"]) for p, o in zip(allp, out)]
+
+
+def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1, mirror=0, wrap=None):
     import complex_amp_forecast as F
     pts = {j: sector_points(Rr, K, j, os.path.join(d, f"sector_R{Rr:g}_K{K}_{j}.jsonl")) for j in js}
     ok = True
@@ -321,6 +417,18 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1):
         good = dF < bar_F and dS < bar_S
         ok &= good
         junc.append((j, j + 1, abs(pa["x"] - pb["x"]) / Rr, dF, dS, "ok" if good else "FAIL"))
+    if wrap and (K - 1) in pts:                                 # the circle's closure: the last sector's arc end (arg 2 pi) against sector 0's ray end
+        a = [p for p in pts[K - 1] if p["stage"].startswith("arc")]
+        b = [p for p in sector_points(Rr, K, 0, wrap) if p["stage"] == "ray"]
+        if a and b and abs(a[-1]["x"] - b[-1]["x"]) < 1e-9 * Rr:
+            dF = float(np.max(np.abs(a[-1]["u"] - b[-1]["u"]) / np.abs(b[-1]["u"])))
+            dS = abs(a[-1]["S"] - b[-1]["S"]) / abs(b[-1]["S"])
+            good = dF < bar_F and dS < max(bar_S, a[-1]["spread"] / abs(b[-1]["S"]))
+            ok &= good
+            junc.append((K - 1, 0, abs(a[-1]["x"] - b[-1]["x"]) / Rr, dF, dS, "ok (the circle closes)" if good else "FAIL (the circle does not close)"))
+        else:
+            junc.append((K - 1, 0, None, None, None, "missing"))
+            ok = False
     allp = [p for j in js for p in pts[j]]
     seeded = {j: any(q.get("seed") for q in R.read_records(os.path.join(d, f"sector_R{Rr:g}_K{K}_{j}.jsonl"))) for j in js}
     for j, jn, dx, dF, dS, st in junc:
@@ -340,11 +448,27 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1):
                 arg_sup_S_resolved=float(np.angle(max(res, key=lambda p: abs(p["S"]))["x"])) if res else float("nan"),
                 sup_G_all=max(G(p) for p in allp), sup_G_resolved=max(G(p) for p in res) if res else float("nan"),
                 phi_min=min(p["phi"] for p in allp), phi_max=max(p["phi"] for p in allp))
+    if mirror:
+        mp_ = mirror_points(allp, mirror)
+        allm = allp + mp_
+        resm = [p for p in allm if p["spread"] < resolved * abs(p["S"])]
+        summ.update(mirror_points=len(mp_), sup_S_all_with_mirror=max(abs(p["S"]) for p in allm), sup_S_resolved_with_mirror=max(abs(p["S"]) for p in resm),
+                    arg_sup_S_resolved_with_mirror=float(np.angle(max(resm, key=lambda p: abs(p["S"]))["x"])),
+                    sup_G_all_with_mirror=max(G(p) for p in allm), sup_G_resolved_with_mirror=max(G(p) for p in resm), resolved_with_mirror=len(resm))
+        allp = allm
+    ser = lambda p: abs(np.polyval(np.array(sig[:23], complex)[::-1], p["x"]))        # the 22-term series S_1/S_1^(1) at the point (the forecast's)
+    ratios = {"resolved": [], "unresolved": []}
+    for p in allp:
+        ratios["resolved" if p["spread"] < resolved * abs(p["S"]) else "unresolved"].append(abs(p["S"]) / ser(p))
+    for k_, v in ratios.items():
+        if v:
+            q_ = np.percentile(v, [10, 50, 90])
+            summ[f"ratio_to_series22_{k_}"] = f"n {len(v)}; 10/50/90 percent {q_[0]:.3g} {q_[1]:.3g} {q_[2]:.3g}"
     print(json.dumps(summ))
     with open(prefix + "_points.csv", "w") as f:
-        f.write("sector,stage,phi,arg_x,abs_x,abs_S1,fit_spread_over_abs_S1,abs_G,rho,contour\n")
+        f.write("sector,stage,phi,arg_x,abs_x,abs_S1,fit_spread_over_abs_S1,abs_G,abs_series22,rho,contour\n")
         for p in allp:
-            f.write(f"{p['j']},{p['stage']},{p['phi']},{np.angle(p['x'])},{abs(p['x'])},{abs(p['S'])},{p['spread'] / abs(p['S'])},{G(p)},{p['rho']},{';'.join(map(str, p['contour'])) if p['contour'] else ''}\n")
+            f.write(f"{p['j']},{p['stage']},{p['phi']},{np.angle(p['x'])},{abs(p['x'])},{abs(p['S'])},{p['spread'] / abs(p['S'])},{G(p)},{ser(p)},{p['rho']},{';'.join(map(str, p['contour'])) if p['contour'] else ''}\n")
     with open(prefix + "_junctions.csv", "w") as f:
         f.write("sector_a,sector_b,abs_dx_over_R,dF3,dS1,status\n")
         for r in junc:
@@ -363,7 +487,7 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1):
 if __name__ == "__main__" and pos[0] == "join":
     js = [int(v) for v in opt["sectors"].split(",")] if "sectors" in opt else list(range(int(pos[2])))
     pre = opt.get("out", os.path.join(HERE, "..", "..", "data", "complex_amp_sector"))
-    sys.exit(0 if join(float(pos[1]), int(pos[2]), pos[3], js, pre) else 1)
+    sys.exit(0 if join(float(pos[1]), int(pos[2]), pos[3], js, pre, mirror=int(opt.get("mirror", 0)), wrap=opt.get("wrap")) else 1)
 
 
 # ---------------- two contours with different clearance give one root
@@ -404,3 +528,34 @@ def twocont(fn, k, d=BAND, out_csv=None, tag=""):
 
 if __name__ == "__main__" and pos[0] == "twocont":
     sys.exit(0 if twocont(pos[1], int(pos[2]), out_csv=opt.get("csv"), tag=opt.get("tag", "")) else 1)
+
+
+# ---------------- a point known from before
+def known(new_fn, old_fn, x, tol=1e-7, bar_F=1e-6, bar_S=1e-2):
+    """the record of NEW_FN and the record of OLD_FN at the point x (|x - record| under tol R): F_+-3 and S_1 against each other.
+    Exit 0 when F_+-3 agree to bar_F and S_1 to bar_S (S_1's read has a fit spread: the bar is the two spreads' larger, if more)"""
+    def at(fn):
+        recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
+        q = min(recs, key=lambda q: abs(complex(*q["x"]) - x))
+        return q if abs(complex(*q["x"]) - x) < tol * abs(x) else None
+    a, b = at(new_fn), at(old_fn)
+    if a is None or b is None:
+        print(f"x {x:.4f}: no record at it ({'new' if a is None else 'old'})")
+        return False
+    ua = np.array([complex(*a["u"][0]), complex(*a["u"][1])])
+    ub = np.array([complex(*b["u"][0]), complex(*b["u"][1])])
+    dF = float(np.max(np.abs(ua - ub) / np.abs(ub)))
+    Sa, Sb = complex(*a["S"]), complex(*b["S"])
+    dS = abs(Sa - Sb) / abs(Sb)
+    sp = max(a["spread"], b["spread"]) / abs(Sb)
+    ok = dF < bar_F and dS < max(bar_S, sp)
+    print(f"x {x:.4f} (arg {np.angle(x):+.4f}): F_+-3 differ by {dF:.1e} (bar {bar_F:.0e}); |S_1| new {abs(Sa):.5g} old {abs(Sb):.5g}, differ by {dS:.1e} "
+          f"(fit spreads {a['spread'] / abs(Sa):.1e}, {b['spread'] / abs(Sb):.1e}): {'ok' if ok else 'FAIL'}")
+    return ok
+
+
+if __name__ == "__main__" and pos[0] == "known":
+    xx = complex(float(pos[3]), float(pos[4]))
+    if "shift" in MUT:                                    # the control: the point 1e-3 R away
+        xx = xx * (1 + 1e-3)
+    sys.exit(0 if known(pos[1], pos[2], xx) else 1)
