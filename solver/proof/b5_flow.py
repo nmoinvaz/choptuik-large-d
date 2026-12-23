@@ -44,6 +44,16 @@ B5(1)) enter the forcing Fb as B5(1)'s own matrix L has them. Variation of const
         (b5_formulas.zG0, P' = Phi/(2z), C' = [C E0]/2, with the fast term left out) at --jacpts points of the path, block by block
         (P, Phi, C rows and columns), at the box centre; each block's relative error must be at most 1e-12 (it is 1e-20 at most:
         ball arithmetic's midpoint at second order in the box width), else exit 1. --jaconly stops after it.
+        --cont --r1=R1 (section 17 of the note): the crude ball of B5(1) is replaced by a bootstrap along a path whose radius never
+        decreases: the ray to |z| = R1, then the logarithmic spiral |z| = u* e^{-c theta}, c = ln(u*/R1)/alpha, down to arg z = 0
+        (c = 0 is the arc). W is bounded by the flow while |W_j| <= 2 x_j m_j / n holds on the path so far; the ball XBALL
+        (--xball, 2e7: |W_j| / m_j <= XBALL / n, every component) must be at least 20 times the largest x_j/m_j of the run (else exit 1),
+        and the theta component is bounded along the path by its own kernel: x_theta = x'_v + 2 T_F / sin(phi) + ..., sin(phi) = c / sqrt(1 + c^2) on the spiral and 1 on the ray (so the C row uses the smaller
+        bound on the ray panels).
+        --b5 is then a b5_bounds.py record at Z >= u* made with --vtlip (constants only: its super-solution is not read). The series
+        discs of every panel are kept inside lemma S's domain |z| <= 0.0091446 (the panels shrink near the end; a disc that leaves it, or
+        a path with u* above Z or above that radius, exits 1). Without --cont nothing changes. --mutate=ball1 (with --base=<a cont record>)
+        takes XBALL = the record's largest x/m, i.e. 1 x in place of 2 x, and must exit 1.
         exit 0 when the checks pass: x >= n0_flow's value (data/n0_flow.csv, sup_cert row) and x >= the actual |Z1| of n0_inner.py
         at every panel end; the forcing bound >= the true forcing (n0_inner's values); the Cauchy allowance of the tube >= the
         actual sensitivity of B; x < the majorant's sum of x_Phi/u* (b5_jump.py without --flow); the flags of the inputs
@@ -73,7 +83,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
-if MUT not in (None, "fastsign", "noC", "noeps", "droppanel", "q10", "oldradius", "dropCC", "dropPF", "rcf09"):
+if MUT not in (None, "fastsign", "noC", "noeps", "droppanel", "q10", "oldradius", "dropCC", "dropPF", "rcf09", "ball1"):
     print(f"unknown mutation {MUT}")
     sys.exit(2)
 import la  # noqa: E402
@@ -91,6 +101,7 @@ IDX = {("P", -1): 0, ("P", 1): 1, ("F", -1): 2, ("F", 1): 3, ("C", -2): 4, ("C",
 ISF = [0, 0, 1, 1, 0, 0, 0]                 # 1 on the Phi components (the fast factor)
 NY = 7
 FAST = -1 if MUT == "fastsign" else 1
+PATHC = arb(0)                              # the slope c of the spiral of the second leg (set by run())
 
 
 def hull_abs(m):
@@ -123,22 +134,53 @@ class Path:
     v = U or theta; the panel parameter is sigma = (distance from the panel's END) in the same variable (U or theta increases
     with sigma), so z(sigma) = e^{i alpha}/(U_e + sigma) or u e^{i(theta_e + sigma)}, and the panel runs sigma = h .. 0."""
 
-    def __init__(self, alpha, z0, ustar, hU, hth):
+    def __init__(self, alpha, z0, ustar, hU, hth, r1=None, cover=None, rcf=1.5):
+        """r1 given: the continuity path of section 17: the ray ends at |z| = r1 and the second leg is the logarithmic spiral
+        |z| = u* exp(-c theta), c = ln(u*/r1)/alpha, whose radius does not decrease along the path (c = 0: the arc |z| = u*)"""
         self.alpha = alpha
         self.ea = la.cexp(acb(0, 1) * alpha)
-        self.Ua, self.Uu, self.u = 1 / arb(z0), 1 / arb(ustar), arb(ustar)
+        self.u = arb(ustar)
+        self.c = arb(0) if r1 is None else la.log(self.u / arb(r1)) / alpha
+        self.q = (1 + self.c * self.c).sqrt()
+        self.Ua, self.Uu = 1 / arb(z0), 1 / (arb(ustar) if r1 is None else arb(r1))
         nr = max(1, int(math.ceil(float(self.Ua - self.Uu) / hU)))
-        na = max(1, int(math.ceil(float(alpha) / hth)))
         self.panels = []
-        for k in range(nr):
-            self.panels.append(("ray", self.Ua - (self.Ua - self.Uu) * k / nr, self.Ua - (self.Ua - self.Uu) * (k + 1) / nr))
-        for k in range(na):
-            self.panels.append(("arc", alpha - alpha * k / na, alpha - alpha * (k + 1) / na))
+        if cover is not None:                               # the disc of radius rcf h about the panel end stays inside |z| <= cover
+            Ucov = float((1 / arb(cover)).upper())
+            edges = [float(self.Uu.lower())]
+            while edges[-1] < float(self.Ua.upper()) - 1e-12:
+                edges.append(min(edges[-1] + min(hU, 0.999 * (edges[-1] - Ucov) / rcf), float(self.Ua.upper())))
+            edges = edges[::-1]
+            edges[0] = self.Ua
+            for k in range(len(edges) - 1):
+                self.panels.append(("ray", arb(edges[k]) if k else self.Ua, arb(edges[k + 1])))
+            self.panels[-1] = ("ray", self.panels[-1][1], self.Uu)
+        else:
+            for k in range(nr):
+                self.panels.append(("ray", self.Ua - (self.Ua - self.Uu) * k / nr, self.Ua - (self.Ua - self.Uu) * (k + 1) / nr))
+        if r1 is None:
+            na = max(1, int(math.ceil(float(alpha) / hth)))
+            for k in range(na):
+                self.panels.append(("arc", alpha - alpha * k / na, alpha - alpha * (k + 1) / na))
+        else:                                               # the stiff term is |a| h = q h / (2 rho): panels of equal size in rho h / rho
+            th = float(alpha)
+            q = float(self.q)
+            # the disc of radius rcf h about the panel end must stay inside |z| <= cover: |z| = u e^{-c theta} <= u e^{c (Rc - theta_e)}
+            L0 = float(la.log(arb(cover) / self.u).lower() / self.c) if cover is not None else 1e9
+            while th > 1e-12:
+                rho = float(self.u * la.exp(-self.c * arb(th)))
+                step = min(hth, 16.0 * rho / q)
+                nxt = max(0.0, th - step, (rcf * th - L0) / (rcf + 1) + 1e-9)
+                if nxt < 1e-9:
+                    nxt = 0.0
+                self.panels.append(("arc", arb(th) if th != float(alpha) else alpha, arb(nxt)))
+                th = nxt
+            self.panels[-1] = (self.panels[-1][0], self.panels[-1][1], arb(0))
 
     def zpt(self, kind, v):
         if kind == "ray":
             return self.ea / acb(v)
-        return acb(self.u) * la.cexp(acb(0, 1) * v)
+        return acb(self.u) * la.cexp(acb(-self.c, 1) * v)
 
     def zser(self, kind, ve, L):
         """z(sigma) and dz/ds(sigma) as series in sigma about the panel end value ve"""
@@ -148,12 +190,12 @@ class Path:
             Ui = acb_series([acb(ve), acb(1)], prec=L).inv()
             return Ui * self.ea, Ui * Ui * self.ea
         cs, c = [], acb(1)
-        for k in range(L):                                  # e^{i sigma} = sum (i sigma)^k / k!
+        for k in range(L):                                  # e^{(i - c0) sigma} = sum ((i - c0) sigma)^k / k!, c0 = 0 on the arc
             cs.append(c)
-            c = c * acb(0, 1) / (k + 1)
+            c = c * acb(-self.c, 1) / (k + 1)
         e = acb_series(cs, prec=L)
-        z = e * (acb(self.u) * la.cexp(acb(0, 1) * ve))
-        return z, z * acb(0, -1)
+        z = e * (acb(self.u) * la.cexp(acb(-self.c, 1) * ve))
+        return z, z * acb(self.c, -1)
 
     def zdisc(self, kind, ve, Rc):
         """a complex ball containing z(sigma), dz/ds(sigma) for |sigma| <= Rc"""
@@ -161,8 +203,8 @@ class Path:
         if kind == "ray":
             U = acb(ve) + rb
             return self.ea / U, self.ea / (U * U)
-        z = acb(self.u) * la.cexp(acb(0, 1) * (acb(ve) + rb))
-        return z, z * acb(0, -1)
+        z = acb(self.u) * la.cexp(acb(-self.c, 1) * (acb(ve) + rb))
+        return z, z * acb(self.c, -1)
 
 
 def outer_radius(z0a, cosk):
@@ -326,15 +368,17 @@ def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens):
     if kind == "ray":
         a[0] = -alpha_e * 0 + la.cexp(acb(0, -1) * alpha_e) / 2 * FS         # alpha_e here is the angle alpha (arb)
     else:
-        a0 = acb(0, -1) * la.cexp(acb(0, -1) * th_e) / (2 * u) * FS
+        cc = PATHC                                           # the spiral slope (0 on the arc)
+        qq = (1 + cc * cc).sqrt()
+        a0 = acb(cc, -1) * la.cexp(acb(cc, -1) * th_e) / (2 * u) * FS
         c = a0
-        for k in range(L):                                   # a(sigma) = a0 e^{-i sigma}
+        for k in range(L):                                   # a(sigma) = a0 e^{(c0 - i) sigma}
             a[k] = c
-            c = c * acb(0, -1) / (k + 1)
+            c = c * acb(cc, -1) / (k + 1)
         ft = arb(1)
         for k in range(1, L + 1):
-            ft = ft * hb / k
-        ra = up(a0) * la.exp(hb) * ft
+            ft = ft * qq * hb / k
+        ra = up(a0) * la.exp(qq * hb) * ft
     Bsup = sum((mnorm(Bser[m]) * la.pow_arb(hb, arb(m)) for m in range(L)), arb(0)) + 7 * radB
     Am = []
     for m in range(L):
@@ -427,8 +471,8 @@ def sup_check(ob, rep, dp, path, kind, ve, Rc, rY, Mc, kk):
             z = path.ea / (acb(ve) + sg)
             dzv = path.ea / (acb(ve) + sg) ** 2
         else:
-            z = acb(path.u) * la.cexp(acb(0, 1) * (acb(ve) + sg))
-            dzv = acb(0, -1) * z
+            z = acb(path.u) * la.cexp(acb(-path.c, 1) * (acb(ve) + sg))
+            dzv = acb(path.c, -1) * z
         q = BB.cell_inner(rep, dp, z, arb(abs(z).upper()), arb(0))
         d = arb(rY) * arb("0.9")
         ph = lambda: la.cexp(acb(0, 2) * arb.pi() * arb(rnd.random()))
@@ -453,7 +497,7 @@ def dominance(inn, recs, path, alpha):
         sm = arb(abs(float(va) - float(vm)))
         tau = inn.Ua - float(vm) if kind == "ray" else inn.T1 + float(alpha) - float(vm)
         f = inn.ftrue(tau)
-        dzs = 1 / (float(vm) * float(vm)) if kind == "ray" else float(path.u)
+        dzs = 1 / (float(vm) * float(vm)) if kind == "ray" else float(path.u) * float(path.q) * float(la.exp(-path.c * arb(float(vm))))
         dens = Fd(arb(sm, 0))
         for i in range(NY):
             if f[i] * dzs > 1e-9:
@@ -559,7 +603,8 @@ def run():
     jb = json.load(open(os.path.join(HERE, OPTS.get("b5", "b5_bounds_k0.3_Z0.0089.json"))))[0]
     ss = jb["supersolution"]
     delta = load_delta(OPTS.get("h8log", "b8m_h8_K4_L73.89_d0_1e7_zb0.0089.json"))
-    xc = crude(ss, delta)                                     # (B5): crude bound on the sector, units 1/n, weights m
+    cont = "cont" in OPTS                                     # section 17: the crude ball by continuity, along a path of nondecreasing |z|
+    xc = crude(ss, delta) if not cont else None               # (B5): crude bound on the sector, units 1/n, weights m
     ok_ref = all(delta[b] <= jb["delta_ref"][b] for b in "PFCv")
     Rphi, RC, TF = arb(jb["R_phi"]) * (1 + INFL), arb(jb["R_C"]) * (1 + INFL), arb(jb["TF"]) * (1 + INFL)
     ell = {k: arb(v) * (1 + INFL) for k, v in jb["ell"].items()}
@@ -570,26 +615,36 @@ def run():
     ZB = float(jb["Z"])
     zp_ok = bool(arb(Zp) * cosk >= z0a)                       # the start |z| = z0 on arg z = alpha_z lies on W+ of edge Z' cos(kappa)
     zb_ok = bool(arb(ZB) * cosk >= arb(ustar))                # the whole path (ray to u*, arc |z| = u*) lies on W+ of edge Z_B cos(kappa)
+    RPV = OPTS.get("rp", "0.14")                              # lemma S's radius r_p of the inner representation
+    cover = arb(RPV) ** 2 * la.sin(arb.pi() / 4 - arb(kappa))
+    if cont:                                                  # no crude ball: the constants are suprema over |z| <= Z_B, and the path and
+        zb_ok = bool(arb(ustar) <= arb(ZB)) and bool(arb(ZB) <= cover)     # its discs stay inside lemma S's domain |z| <= cover
     if not zp_ok:
         raise RuntimeError(f"the path starts at |z| = {z0} on arg z = pi/2 + {kappa}, outside the region B5(1) at Z' = {Zp} certifies "
                            f"there (|z| <= Z' cos kappa = {float((arb(Zp) * cosk).lower()):.9g})")
     if not zb_ok:
         raise RuntimeError(f"u* = {ustar} is above Z_B cos kappa = {float((arb(ZB) * cosk).lower()):.9g}: the path leaves the region of B5(1) at Z_B")
     # (B5'): B5(1) with the working radius Z' (the edge z0 on the ray)
-    sm = BB.run(kappa=kappa, Z=Zp, rp="0.14", k=12, box=(OPTS.get("boxre", "1.2e-9"), OPTS.get("boxim", "1.2e-9")), n0exp=L0, gamma=0.3, kappa1=0.6, rhoW=arb("1e6"), verbose=False)
+    sm = BB.run(kappa=kappa, Z=Zp, rp=RPV, k=12, box=(OPTS.get("boxre", "1.2e-9"), OPTS.get("boxim", "1.2e-9")), n0exp=L0, gamma=0.3, kappa1=0.6, rhoW=arb("1e6"), verbose=False)
     if "b5p" in OPTS:                                          # the record of B5(1) at Z', stored as b5_bounds.py stores a run
         with open(OPTS["b5p"], "w") as fh:
             json.dump([sm], fh, default=str)
     ok_sm = bool(sm.get("ok")) and all(sm["supersolution"][t]["ok"] for t in ("forcing", "unit_P", "unit_F", "unit_C", "unit_v", "data"))
     ctx.prec = PREC
     xs = crude(sm["supersolution"], delta) if ok_sm else None
+    XBALL = arb(OPTS.get("xball", "2e7"))                     # the bootstrap ball |W_j|/m_j <= XBALL / n (every component), cont mode
+    if MUT == "ball1":                                        # a ball of 1 x the flow bound (the record --base's max x/m) in place of 2 x (and 10 x margin)
+        XBALL = arb(json.load(open(OPTS["base"]))["bootstrap"]["max_x_over_m"])
+    if cont:
+        if xs is None:
+            raise RuntimeError("B5(1) at the smaller radius is not certified")
+        xc = {k_: XBALL for k_ in xs}
     xmax = max((v for v in xc.values()), key=float)
     eps0 = la.exp(arb(-L0))
     t0e = la.exp(arb(-0.6 * L0))
     wpad = arb(xmax.upper()) * (eps0 if eps0 > t0e else t0e) * 4          # the ball of the bootstrap: |W_j|/m_j <= x^c eps
     ok_pad = bool(wpad < arb("1e-12"))
     sumx = lambda p: sum((xc[c] for c in xc if c[0] == p), arb(0))
-    xv = max((xc[c] for c in xc if c[0] == "v"), key=float)
     ell_sum = (ell["P"] * sumx("P") + ell["F"] * sumx("F") + ell["C"] * sumx("C") + ell["v"] * sumx("v"))
     if MUT == "noeps":
         ell_sum = arb(0)
@@ -598,14 +653,31 @@ def run():
     epsC = eps0 * (Jmax + 1) * (sumx("P") + sumx("C") + sumx("v")) if MUT != "noeps" else arb(0)
     RCt = RC + epsC
     BOXRE, BOXIM = OPTS.get("boxre", "1.2e-9"), OPTS.get("boxim", "1.2e-9")
-    rep = BB.inner_rep("0.14", 12, BOXRE, BOXIM)
+    rep = BB.inner_rep(RPV, 12, BOXRE, BOXIM)
     ctx.prec = PREC
     dp = BB.derived_polys(rep)
     ctx.prec = PREC
     o = BB.acb_ops(rep["w"])
     alpha = arb.pi() / 2 + arb(kappa)
-    path = Path(alpha, z0, ustar, float(OPTS.get("dU", "16")), float(OPTS.get("dth", "0.15")))
+    global PATHC
+    path = Path(alpha, z0, ustar, float(OPTS.get("dU", "16")), float(OPTS.get("dth", "0.15")), r1=OPTS.get("r1"),
+                cover=(cover.lower() if cont else None), rcf=float(OPTS.get("rcf", "1.5")))
+    PATHC = path.c
     panels = path.panels
+    if cont and OPTS.get("r1") is None:
+        raise RuntimeError("--cont needs --r1: the path must not decrease in |z| (an arc does)")
+    # the theta-bound along the path (cont): the b-mode kernel (t/z)^{(n+1)/2} has modulus (rho_t/rho_z)^{(n+1)/2}, so along a path
+    # with |dz/ds| = dr/ds / sin(phi) the integral of its forcing is at most (2/(n+1)) (sup |z Xi|) / sin(phi), sin(phi) = c / q
+    sinphi = (path.c / path.q) if OPTS.get("r1") is not None else arb(1)
+    xvth = xvray = None
+    if cont:
+        vt_lip = arb(jb["vt_lip"]) if "vt_lip" in jb else None
+        if vt_lip is None:
+            raise RuntimeError("the B5(1) record has no vt_lip: rerun b5_bounds.py with --vtlip")
+        xv0 = max((xs[k_] for k_ in xs if k_[0] == "v"), key=float)       # the data at z0, decayed (rho_0/rho)^{n/2} <= 1
+        xvth = xv0 + 2 * TF / sinphi * (1 + arb("1e-6")) + 2 * eps0 * vt_lip * XBALL * 10 / sinphi
+        xvray = xv0 + 2 * TF * (1 + arb("1e-6")) + 2 * eps0 * vt_lip * XBALL * 10     # on the ray |dz/ds| = d(rho)/ds: sin(phi) = 1
+    xv = max((xc[c] for c in xc if c[0] == "v"), key=float) if not cont else xvth
     if MUT == "droppanel":
         del panels[len(panels) // 3]
     z0c = path.zpt("ray", path.Ua)
@@ -627,7 +699,7 @@ def run():
         raise RuntimeError(f"--rcf = {RCF}: the disc of the series (radius rcf h) must contain the panel, rcf > 1")
     rY = arb(OPTS.get("rY", "0.2"))
     ob = BB.acb_ops(rep["w"])
-    rep_t = BB.inner_rep("0.14", 12, "1e-30", "1e-30")        # the tube eta of lemma S alone (no parameter box)
+    rep_t = BB.inner_rep(RPV, 12, "1e-30", "1e-30")        # the tube eta of lemma S alone (no parameter box)
     ctx.prec = PREC
     dp_t = BB.derived_polys(rep_t)
     ctx.prec = PREC
@@ -658,6 +730,15 @@ def run():
         Bser = B_coeffs(Aser, dzser_, Lser)
         # tail of the series and the tube of the inner solution: bounded on a disc |sigma| <= Rc around the panel end
         Rc = RCF * h if kind == "arc" else arb(min(float(RCF * h), float(vb) / 2))
+        if cont:                                           # the series disc, and the tube on it, must lie inside lemma S's domain
+            if kind == "ray":
+                Rc = arb(min(float(Rc.upper()), float((vb - 1 / cover.lower()).lower()) * 0.999999))
+                zdmax = 1 / (vb - Rc)
+            else:
+                zdmax = path.u * la.exp(path.c * (Rc - vb))
+            if not (zdmax <= cover and h < Rc):
+                raise RuntimeError(f"panel {kk}: the series disc (radius {float(Rc.upper()):.3g}) reaches |z| = {float(zdmax.upper()):.6f}, "
+                                   f"the domain of lemma S ends at {float(cover.lower()):.6f}, or it does not contain the panel (h = {float(h.upper()):.3g})")
         zd, dzd = path.zdisc(kind, vb, Rc)
         qd = BB.cell_inner(rep, dp, zd, up(zd), rY)
         Ad, Csum = build_A(ob, qd)
@@ -682,7 +763,7 @@ def run():
         radB = max((Mc[i][j] * (rho + tailr) for i in range(NY) for j in range(NY)), key=float)
         if MUT == "q10":
             radB = radB / 10                              # Mc / 10 in the tail and the tube
-        xvC = xv * (Csum + wpad) / 2                       # 1/2 [(C + W_C) W_theta]
+        xvC = (xvray if cont and kind == "ray" else xv) * (Csum + wpad) / 2    # 1/2 [(C + W_C) W_theta]
         RcC = RCt + xvC if MUT != "noC" else arb(0)
         if kind == "ray":
             ae = path.alpha
@@ -692,7 +773,7 @@ def run():
         else:
             ae = None
             def Fdens(sb_, RcC=RcC):
-                return [arb(0), arb(0), arb(R_tot.upper()), arb(R_tot.upper())] + [arb((RcC * path.u).upper())] * 3
+                return [arb(0), arb(0), arb((R_tot * path.q).upper()), arb((R_tot * path.q).upper())] + [arb((RcC * path.u * path.q).upper())] * 3
         recs.append((kind, va, vb, Fdens, ze_pt))
         if kk % int(OPTS.get("tubeevery", "3")) == 0:
             sup_ratio = max(sup_ratio, sup_check(ob, rep, dp, path, kind, vb, Rc, rY, Mc, kk))
@@ -719,12 +800,19 @@ def run():
     else:
         dmin = dwhere = None
     xsum = (xphi[0] + xphi[1]) / u
+    boot = None
+    if cont:                                                # the bootstrap: the ball 2 x must lie inside the ball XBALL used in the forcing
+        mx = max(float((X_at[m][i] / (abs(Zends[m]) if i in (2, 3) else 1)).upper()) for m in range(len(X_at)) for i in range(NY))
+        mx = max(mx, max(float((x0[i] / (abs(z0c) if i in (2, 3) else 1)).upper()) for i in range(NY)), float(xvth.upper()))
+        boot = dict(max_x_over_m=mx, xball=float(XBALL.upper()), margin=float(XBALL.upper()) / (2 * mx), xvth=float(xvth.upper()),
+                    xvray=float(xvray.upper()), sinphi=float(sinphi.mid()))
     rec = dict(Zp=Zp, ZB=ZB, zp_ok=zp_ok, zb_ok=zb_ok, jac_check=jres, jac_worst=max(jres.values()), node=OPTS.get("node", "0.5"),
                nodearc=OPTS.get("nodearc", "0.01"), rcf=RCF, rY=float(rY.mid()), L=Lser, pp=int(OPTS.get("pp", "640")),
                flint=FLINT_VERSION, time_utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()), L0=L0, z0=float(z0), ustar=float(u.mid()), ndata=ok_ref, ok_smallZ=ok_sm, ok_pad=ok_pad, wpad=float(wpad.upper()), panels=len(panels),
                dU=OPTS.get("dU", "16"), dth=OPTS.get("dth", "0.15"), ns=nsub, maxhnorm=float(maxH.upper()), maxradB=float(maxrad.upper()),
                x_end=[float(v.upper()) for v in x], xPhi=[float((v / u).upper()) for v in xphi], xPhi_sum=float(xsum.upper()),
                majorant_sum=float((xc['F-1'] + xc['F+1']).upper()), R_tot=float(R_tot.upper()), RC_tot=float(RCt.upper()), xs_data=[float(v.upper()) for v in xs.values()],
+               cont=cont, r1=OPTS.get("r1"), spiral_c=float(path.c.mid()), bootstrap=boot, cover=float(cover.lower()), ZB_used=ZB,
                trace=trace, min_ratio=mr, min_where=mw, dom_min=dmin, dom_where=dwhere, sup_ratio=sup_ratio, sec=round(time.time() - t0, 1), mutate=MUT)
     return rec
 
@@ -733,13 +821,38 @@ _INN = {}
 
 
 def load_inner(ustar, z0):
-    if (ustar, z0) not in _INN:
+    key = (ustar, z0, OPTS.get("r1"))
+    if key not in _INN:
         save = sys.argv
         sys.argv = ["n0_flow.py", "--M=1"]
         import n0_flow as NF
         sys.argv = save
-        _INN[(ustar, z0)] = NF.Inner(float(ustar), float(z0))
-    return _INN[(ustar, z0)]
+        if OPTS.get("r1") is None:
+            _INN[key] = NF.Inner(float(ustar), float(z0))
+        else:
+            class SpiralInner(NF.Inner):
+                """the double-precision reference on the continuity path: the ray to |z| = r1, then z = u* e^{(i - c)theta}"""
+                def __init__(self, ustar, z0, r1):
+                    self.c = float(la.log(arb(ustar / r1))) / NF.ALPHA
+                    self.r1 = r1
+                    self.u, self.z0 = ustar, z0
+                    self.Ua = 1 / z0
+                    self.e = NF.NI.cis(-NF.ALPHA)
+                    self.T1 = self.Ua - 1 / r1
+                    self.T2 = NF.ALPHA
+                    self.path = NF.Legs([0.0, self.T1, self.T1 + self.T2], self.zdz)
+                    self.fwd()
+
+                def zdz(self, tau):
+                    if tau <= self.T1:
+                        U = self.Ua - tau
+                        return 1 / (U * self.e), 1 / (U * U * self.e)
+                    s_ = tau - self.T1
+                    th = NF.ALPHA - s_
+                    z = self.u * complex(float(la.cos(arb(th))), float(la.sin(arb(th)))) * float(la.exp(arb(-self.c * th)))
+                    return z, (self.c - 1j) * z
+            _INN[key] = SpiralInner(float(ustar), float(z0), float(OPTS["r1"]))
+    return _INN[key]
 
 
 def actual_ratio(rec, Xats, panels, alpha):
@@ -765,24 +878,28 @@ def checks(rec):
     bad = []
     flow = None
     import csv
-    for r in csv.DictReader(open(os.path.join(HERE, OPTS.get("flowcsv", "data/n0_flow.csv")))):
+    for r in ([] if "cont" in OPTS else csv.DictReader(open(os.path.join(HERE, OPTS.get("flowcsv", "data/n0_flow.csv"))))):
         if r["M"] == "1" and r["ustar"] == OPTS.get("ustar", "0.00850084") and r["mode"] == "sup_cert":
             flow = float(r["x_sum"])
             act = float(r["actual_sum"])
     s = rec["xPhi_sum"]
-    if flow is None:
+    if "cont" in OPTS:                      # the continuity path has no reference row of n0_flow.csv: the references are the checks on the path
+        pass
+    elif flow is None:
         bad.append("no n0_flow.csv row for this u*")
     else:
         if not s >= flow * (1 - 5e-3):
             bad.append(f"x = {s:.5g} is below n0_flow's {flow} (within its error 5e-3)")
         if not s >= act:
             bad.append(f"x = {s:.5g} is below the actual {act}")
-    if not s < rec["majorant_sum"]:
+    if "cont" not in OPTS and not s < rec["majorant_sum"]:
         bad.append(f"x = {s:.5g} is not below the majorant {rec['majorant_sum']}")
     if rec.get("min_ratio") is not None and not rec["min_ratio"] >= 1 - 1e-4:
         bad.append(f"x is below the actual |Z1| somewhere: min x/|Z1| = {rec['min_ratio']:.5f} at {rec['min_where']}")
     if rec.get("dom_min") is not None and not rec["dom_min"] >= 1 - 1e-3:
         bad.append(f"the forcing bound is below the true forcing: min ratio {rec['dom_min']:.4f} at {rec['dom_where']}")
+    if rec.get("bootstrap") is not None and not rec["bootstrap"]["margin"] >= 10:
+        bad.append(f"the bootstrap ball XBALL = {rec['bootstrap']['xball']:.3g} is not 10 times 2 max x/m = {2 * rec['bootstrap']['max_x_over_m']:.3g}")
     if not rec.get("sup_ratio", 0) <= 1:
         bad.append(f"the sup Mc of |B| over the disc and the polydisc (the second derivative over the ball) is below a sampled |B|: ratio {rec['sup_ratio']:.3g}")
     if not rec["jac_worst"] <= 1e-12:

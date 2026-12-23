@@ -65,18 +65,26 @@ def main():
     with open(os.path.join(HERE, OPTS.get("b5", "b5_bounds_k0.3_Z0.0085.json"))) as fh:
         b5 = json.load(fh)[0]
     ss = b5["supersolution"]
-    if not all(ss[t]["ok"] for t in ("forcing", "unit_P", "unit_F", "unit_C", "unit_v", "data")) or not b5["ok"]:
+    cont = "cont" in OPTS          # section 17: the flow runs on the continuity path, which needs B5(1)'s constants but not its super-solution
+    if cont:
+        if not (b5["lemmaS_ok"] and b5["polys_ok"] and b5["dom_ok"]):
+            print("B5(1) constants not ok")
+            return 1
+    elif not all(ss[t]["ok"] for t in ("forcing", "unit_P", "unit_F", "unit_C", "unit_v", "data")) or not b5["ok"]:
         print("B5(1) certificate not ok")
         return 1
     delta = load_h8_delta()
     # consistency: the superposition for delta_ref must reproduce the directly certified x(delta_ref) to 2 %
-    xr = superpose(ss, b5["delta_ref"])
-    dev = max(abs(float(xr[c]) - v) / v for c, v in ss["data"]["x"].items())
-    ok_sup = dev < 0.02
+    if cont:
+        dev, ok_sup = 0.0, True
+    else:
+        xr = superpose(ss, b5["delta_ref"])
+        dev = max(abs(float(xr[c]) - v) / v for c, v in ss["data"]["x"].items())
+        ok_sup = dev < 0.02
     # with B8's data: (H8) needs delta <= delta_ref (then B5(1) applies); check it
     ok_ref = all(delta[b] <= b5["delta_ref"][b] for b in "PFCv")
-    x = superpose(ss, delta)
-    xF = {m: x[f"F{m:+d}"] for m in (-1, 1)}
+    x = superpose(ss, delta) if not cont else None
+    xF = {m: x[f"F{m:+d}"] for m in (-1, 1)} if not cont else None
     if "flow" in OPTS:
         fl = json.load(open(os.path.join(HERE, OPTS["flow"])))
         if not (fl.get("ok") and abs(fl["ustar"] - float(OPTS.get("ustar", "0.0081"))) < 1e-12):
@@ -93,6 +101,12 @@ def main():
         return 1
     Zc = arb(b5["Z"]) * la.cos(arb(b5["kappa"]))
     ok_dom = bool(ustar <= Zc)
+    if cont:                   # the path and the constants lie in |z| <= Z_B <= the domain of lemma S
+        Zc = arb(b5["Z"])
+        ok_dom = bool(ustar <= Zc) and bool(Zc <= arb(b5["cover"]))
+        if "flow" not in OPTS:
+            print("--cont needs --flow")
+            return 1
     mu_hi = arb(lab["mu_hi"]) + arb("1e-12")       # u*^(1 - mu) increases with mu (u* < 1): inflate upward
     Vinv = arb(lab["Vinv_norm"]) * (1 + INFL)
     epsL = arb(lab["epsL"]) * (1 + INFL)
@@ -120,6 +134,10 @@ def main():
                lnCE=float(lnCE.upper()), cauchy=1e-6, ok=bool(ok))
     if "flow" in OPTS:
         out["flow"] = OPTS["flow"]
+    if "epsL_deriv" in lab:          # a label record of b5_labelflow.py: the value bound is the flow's, the Cauchy bound is Groenwall's on B5(1)'s box
+        out["epsL_deriv"] = float((arb(lab["epsL_deriv"]) * (1 + INFL)).upper())
+    if cont:
+        out["cont"] = True
     if "json" in OPTS:
         with open(os.path.join(HERE, OPTS["json"]), "w") as fh:
             json.dump(out, fh, indent=1)

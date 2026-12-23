@@ -63,7 +63,7 @@ MUT = OPTS.get("mutate")
 PREC = 192
 up, ball, amax = BB.up, BB.ball, BB.amax
 BOX = ("2e-6", "1e-6")          # the complex parameter box K of B5(1) (b5_bounds_k0.3_Z0.0085.json)
-RP, KW = "0.14", 12             # lemma S as rerun by b5_bounds.py
+RP, KW = OPTS.get("rp", "0.14"), 12   # lemma S as rerun by b5_bounds.py (--rp: the radius of lemma S, 0.14 as stored)
 
 
 # ----------------------------------------------------------------------------------------------------------------------

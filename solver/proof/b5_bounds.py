@@ -544,6 +544,8 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
         if too_big is not None:
             supsol[tag]["reason"] = f"largest component {too_big:.4g} exceeds rhoW = {float(rhoW):.4g}"
     out["supersolution"] = supsol
+    if "vtlip" in OPTS:
+        out["vt_lip"] = float(vt_lip.upper())          # the Lipschitz constant of the theta row (used by b5_flow.py --cont)
     out["delta_ref"] = DELTA_REF
     if rhoW != arb("1e12"):
         out["rhoW"] = float(rhoW)
