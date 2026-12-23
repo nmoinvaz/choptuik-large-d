@@ -10,11 +10,11 @@
     python3 zeros_by_M.py second --raw=DIR --m9=REC [--out=data/second_zeros_by_M.csv]
         the same table for the second zero, M = 3, 5, 7, 9. DIR is a clone of choptuik-large-d-raw: M = 3 from
         I1272-mac/m3_zero2.log (double precision), M = 5 from I1272-mac-mp/m5/zero.json, M = 7 from the last p_out of
-        I1326-sprite-m7/zero7_r010.json; REC is the M = 9 tune record, as for csv. No kappa, g or limit at M = 5: there
+        I1326-sprite-m7/zero7_r010.json; REC is the M = 9 record (its "zero"). No kappa, g or limit at M = 5: there
         is no second zero at M = 1. Exit 1 unless A and w at every M agree within 2e-9 with a solved (not grid) row
         of data/second_zero_by_M.csv; --mutate=start reads the M = 7 run's starting point and must fail. The command
         that wrote the stored table:
-            python3 zeros_by_M.py second --raw=RAW --m9=RAW/I1326-macm3/z9/REC.json
+            python3 zeros_by_M.py second --raw=RAW --m9=RAW/I1326-macm3/z9/zero9_r010.json
     python3 zeros_by_M.py r1 --rec=R.json
         r1 of a proof/m7_wind.py tune record (its tuned manifold) or a m7_zero_mp.py run record (its last iteration),
         de-mixed and normalised as hier.demixed_multi does, at the record's path radius. A tune holds the raw inner
