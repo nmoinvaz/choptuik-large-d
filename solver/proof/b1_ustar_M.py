@@ -159,6 +159,9 @@ def main():
         h2 = load(f"b1_ustar_{ch}_j1_h2.json")
         b5x = load(f"b1_ustar_{ch}_b5x.json")
         L0 = float(p["n0exp"])
+        st = load(f"b1_ustar_{ch}_b5_start_Kf.json")           # F' starts from B5(1) at the fixed edge 0.0020936, at the chain's L0
+        if float(st["n0exp"]) != L0 or st["delta_ref"] != b5x["delta_ref"] or float(st["Z"]) != 0.0020936:
+            fails.append(f"{ch}: F' start record has another L0, delta_ref or edge than the B5(1) run of the arc")
         if not (L0 == float(h2["lnn"]) == float(b5x["n0exp"])):
             fails.append(f"{ch}: L0 differs between the path, H2 and B5(1) records")
         if abs(float(flow["spiral_c"]) - float(p["path"]["c"])) > 1e-9:
