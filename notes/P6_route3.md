@@ -3078,6 +3078,94 @@ run (forecast for ν = 301 8800 s, took 5535 s).
 covered:** the repair of B2, a template cut at L0(m) = cm, ν₀ < 151. **Discrepancy:** 10.17.3's factor 13 holds for Ymax
 only, not for the template.
 
+### 10.19 Lemma Z at the level L0 = cν: B2 without 2^l, the cut, and the part that stays open (#361)
+
+Script `solver/proof/route3_super.py` (arb at 200 bits; `--second_eval` in np.longdouble, x86-64 only). Written
+2026-12-23 for issue #361. Status words as in AGENTS.md. Logs go to folder `I361-sprite/level/` of the raw-data
+repository. Notation of 10.15 to 10.18, with N₀ = 99, μ = 0.9, κ₀ = μω²/4, q = 0.035, ρ = 1.3, c = 1.81, L0(ν) = ⌈cν⌉, ũ
+= 1.02 and the template T_m(l) = Cq^{m/2}(N₀/m)²ũκ₀^l m^{2l}/l! (a pure exponential shape), C = x₉₉q^{−N₀/2}, x₉₉ =
+1.96806×10⁻¹⁰⁰ (the exact table at L0 = 2910). D′_l = ũκ₀^l/l!·[(1 − μ)ω²/4 + (l + ½)²/ν²]/(l + 1) is the margin per
+ν^{2l+2}Cq^{ν/2}w_ν, from
+|a^ν_l| ≥ (ν²ω²/4 + (l + ½)²)/(l + 1). The cut: order m has T_m(l) for l < L0(m) and U_mt_l beyond, U_m the sup of |u_m|
+(Crude's pointwise bound for m ≤ 351, Lemma U above).
+
+**Verdict.** Lemma Z is not closed for every ν. It is *certified* for every odd ν ≥ 553 and every l < 2598, so for every
+odd ν ≤ 1435 and every l < L0(ν); the infinite family in l above that is not done.
+
+- **B2 without 2^l** (*proved* by hand, 10.19.1; *certified* in arb). Over l < L0 and ν = 553 to 1303 the two-or-more
+  part is B2/D′ ≤ 4.6×10⁻²² (the old one reaches 1 at l = 113 to 174, and passes 10³⁰⁸ at l = 567 for ν = 553,
+  `lzl_old`).
+- **The cut costs nothing.** With and without the late part U_mt_l the direct run gives X_ν(0)/T_ν(0) equal to 10 digits
+  at ν = 101, 103, 105, 151, 201 (`share_cut`, `share_nocut`), and the worst X(l)/T(l) equal to 6 digits at 251.
+- **Level, direct range** (*certified*, finite). Odd ν in (99, 551], L0 = ⌈1.81ν⌉, tails by the template with the cut:
+  X_ν(l) ≤ T_ν(l) for every l < L0, worst 0.47483 (ν = 137), X_ν(0)/T_ν(0) from 0.269 (101) to 1.08×10⁻³ (551); the
+  level T_ν(L0)/t_L0 clears the sup of |u_ν| by at least 10^{9.65} (ν = 101, Crude); 10^{96.13} at 551 (Lemma U).
+- **Lemma Z, ν ≥ 553** (*certified*, finite; *proved* by hand: the reduction in ν). max_l (B0 + B1 + B2)/D′ is 0.5647 at
+  ν = 553 and falls like 312/ν to 0.2319 at 1303 (l < 2598). H1 at the template level holds for every odd ν ≥ 551
+  (10.19.3).
+- **Then** (conditional on the model of 10.10.4, 10.10.2's sups and L1 to L5 of 10.17.2, no other hypothesis): X_ν ≤ T_ν
+  for every odd ν ≤ 1435, so |f_ν| ≤ ½T_ν(0) = 0.51 x₉₉q^{(ν−99)/2}(99/ν)² there, rate q^{1/2} = 0.187 < r_max = 0.1932.
+  This is weaker per step than 10.18's 0.0961 and holds on a range four times longer (10.18: ν ≤ 351).
+- **First step that fails, for ν > 1435: the closed bound in l.** Past l = 2598 the table (L0 = 2910) ends, and no bound
+  of the kernels b_ν(j), r_ν(j) for j > 2910 is proved. Evidence (not a proof): ν_i·max ratio is 312, 310, 309, 308,
+  306, 305, 304, 303, 302, 302 along ν_i = 553 to 1303, and the maximum sits at l ≈ 1.17ν for ν ≥ 1185, so the ratio
+  falls both ways in l.
+
+#### 10.19.1 B2 by the multinomial identity
+
+Old: each tail m^{2l′} became ν^{2l′}, so two tails of index l₁ + l₂ = l summed to 2^l. Now every tail slot is at most
+Cq^{m/2}w_m·ũ(κ₀e^γm²)^{l′}/l′!, γ = 2/(νω + 1): the S-hat slot has (2l′ + 1 + νω) ≤ (νω + 1)e^{γl′}, and a cut tail
+U_mt_l′ is below it for L0(m) ≤ l′ < L0(ν) because (l′ + 1)|a¹_l′| ≤ κ₀ν² there (checked in arb to ν = 801, by 0.0112ν²
+> 7.24ν + 7.7 beyond) and the ratio of the two is ≤ 1 at l′ = L0(m) (the level gate). Then n tails convolve to
+ũ^{n−1}(κ₀e^γ(m₁² + … + m_n²))^L/L! and Σm_i ≤ ν gives Σm_i² ≤ ν²: no 2^l. The algebra a + kθ with θ² = ũθ is a product
+of two copies of the series ring, so one pass with the tail replaced by a unit tail at l′ = 0 (`two_tail_R`, λ̃ = CWũ)
+gives the kernel, R(l) = Σ(κ₀e^γν²)^j/j!·r(l − j). It is an upper bound, not equal: the lapse recursion divides by 2i,
+and a tail at l′ > 0 has 1/(2(i + l′)) ≤ 1/(2i). **Reduction in ν:** ν²(B0 + B1) and B2 are nonincreasing in ν for each
+l (polynomials in 1/ν with nonnegative coefficients, 10.16.1 step 4; e^γ falls), D′ ≥ D_l + ũκ₀^l(l + ½)²/(l!(l + 1)ν²),
+and B2 ≤ D_l. So the inequality at ν_i for one l gives it for every ν ≥ ν_i: B01(ν_i)ν_i² + B2ν² ≤ ν²D_l + ũκ₀^l(l +
+½)²/(l!(l + 1)) is linear in ν².
+
+| ν_i | l < | max B1/D′ | max B2/D′ | max (B0 + B1 + B2)/D′ (at l) |
+|---|---|---|---|---|
+| 553 | 1103 | 0.5647 | 8.6×10⁻²³ | 0.5647 (1102) |
+| 737 | 1465 | 0.4172 | 1.5×10⁻²² | 0.4172 (1464) |
+| 1077 | 2145 | 0.2815 | 3.2×10⁻²² | 0.2815 (2144) |
+| 1303 | 2598 | 0.2319 | 4.6×10⁻²² | 0.2319 (1514) |
+
+B0 (ρ-weights, total order dropped) is 2.8×10⁻³⁷ of D′ at 553. The ρ-trick fails at small ν (ρ = 1.3: B0/D = 1.8×10⁹ at
+ν = 151, 1.5×10⁻⁸ at 301), so the direct run covers 101 to 551. N₀ = 351 does not help: C falls like 0.51^{N₀} and B0/D′
+is 1.3×10⁷⁰ at ν = 353 (ρ = 1.2).
+
+#### 10.19.2 Choice of (μ, q, c, ρ)
+
+(B0 + B1)/D′ at ν = 353 (N₀ = 99, an older table of L0 = 700): ρ = 1.2, 1.3, 1.35, 1.4 give 0.945, 0.908, 0.953, 1.041;
+B0 needs ρ ≥ 1.3 below ν = 351. The level (`--levelscan`) clears 4.2^ν for ν ≥ 251 at (0.9, 0.035) and (0.99, 0.02), not
+at (0.9, 0.02). The plain margin D has B1/D = 6.7 at ν = 553, l = 1102 (`lzl_plain` fails, 5.6): D′ is what makes l up
+to 1.8ν possible. q = 0.035 gives the rate 0.187, close to 0.1932.
+
+#### 10.19.3 H1 and the checks
+
+`--level_closed 9/10 35/1000 181/100 551`: for every odd ν ≥ 551, f(ν) = T_ν(L0)/(t_L0U_ν) rises, f(551) = 10^{96.13}:
+the template over t_l rises up to L0(ν + 2), and at fixed L the level gains q((ν + 2)/ν)^{2L−2} ≥ 47.81 against K² =
+17.64. Second evaluation (`--second_eval`, longdouble convolution of kernels with the product rule written out, no unit
+tail, no T3): worst relative difference of B0/D, B1/D, B2/D over every l < L0 is 2.5×10⁻¹⁷, 5.4×10⁻¹⁹, 2.0×10⁻¹⁷ over ν
+= 553, 609, 737 (gate 1e-12). It shares the table, the formulas of 10.16.1 and the constants. Planted pair
+(`--planted_pair`, ν = 1001, tails 101 and 899, weight 1, three direct runs): bound/direct 3.9, 7.3, 12, 19, 27 at l = 0
+to 4, gate [1, 10(3/2)^l]; the old R gives 9, 19, 39, 82. `--fm_check` (arb_poly against the loops of MajC) 2×10⁻⁵⁹; the
+2910 table is bit for bit the same on a rerun. Controls, each exit 1: `fm_perturb`, `lvl_q`, `lvl_u`, `lc_q`, `lzl_old`,
+`lzl_plain`, `se_perturb`, `pl_old`, `pl_half`.
+
+**Run** from `solver/proof` under `nice -n 10` (`crude351.pkl`, `exf99_2910.pkl`, `exf99_120.pkl` are written by the
+first three): `--crude_cache 351 crude351.pkl` (1 min), `--exact_fast 99 2910 crude351.pkl exf99_2910.pkl` (10 min; the
+same with 120), `--fm_check 41 60 crude351.pkl`,
+`--level_run 99 1010 crude351.pkl 551 9/10 35/1000 181/100 - exf99_2910.pkl` (30 min),
+`--level_closed 9/10 35/1000 181/100 551`, `--lz_level exf99_2910.pkl 553 1.81 9/10 35/1000 13/10 99`,
+`--family exf99_2910.pkl 99 9/10 35/1000 13/10 1.81 553 1.1 10` (25 min),
+`--second_eval exf99_2910.pkl 553,609,737 1.81 9/10 35/1000 13/10 99`, `--planted_pair exf99_120.pkl 1001 101 899`.
+**Not covered:** the closed bound in l (and so every ν > 1435), a lower bound on |f_ν|, θ_ν → θ_∞, the model of 10.10.4.
+**Discrepancy:** 10.18 gives B1/D = 0.93 at ν = 501, l < 100; here it is 0.31 (a pure exponential shape and the
+Crude-level table; not chased). The table's x₉₉ grows with L0 (1.92768, 1.94761, 1.96806 ×10⁻¹⁰⁰ at 120, 700, 2910).
+
 ## 11. The head j < 2ν (#1015)
 
 Script `solver/proof/route3_head.py`, on `route3_cancel.py`'s exact recursion (`dr_builder`) and §10's lemmas. The
