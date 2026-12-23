@@ -867,14 +867,20 @@ def cond_est(s, Jh, iters=30):
     return nj, ni, nj * ni
 
 
+RHO_DD = 1e-30
+
+
 def t_KD2(s, M, zh, zl, gdefect=False, lo=False):
     """The double-double staircase factor against a dense double-double solve (S16 step 2). The blocks are
     `block_dd_c`'s, factored by `factor_dd_c`; for two right-hand sides (the series' order-1 b and a seeded random
     vector) x_a (staircase) and x_d (dense LU of `jacobian_c`) must agree: |x_a - x_d| / |x_d| <= 10 kappa max(rho_a,
     rho_d), rho = |J x - b| / (||J|| |x|) in dd, kappa = ||J|| ||J^-1|| from `cond_est`, a lower bound. The controls
     must fail: the largest entry of a middle block doubled (error > 100 x the clean one), and the factor with its low
-    parts dropped (`control=3`: error > 1e3 x the clean one and within a factor 10 of the f64 factor's, the f64
-    plateau). gdefect / lo make the factor under test the control itself, so that the run must exit 1."""
+    parts dropped (`control=3`: error > 1e3 x the clean one and a backward error rho_a at f64 roundoff, between
+    1e-19 and 1e-14; the f64 path's own error is printed, but it also rounds the blocks, so it sits higher).
+    The bound scales with the factor's own residual, so a defective factor would pass it alone: the check also needs
+    rho_a <= RHO_DD (1e-30, 100 dd roundoffs). gdefect / lo make the factor under test the control itself, so that the
+    run must exit 1."""
     ch, cl = cd.lift(s, zh, zl)
     n = len(ch)
     maps = s.stair_map_c(ETA, 0.0)
@@ -928,11 +934,11 @@ def t_KD2(s, M, zh, zl, gdefect=False, lo=False):
     if gdefect or lo:
         h2, l2 = defect() if gdefect else (bh, bl)
         res = err("gdefect" if gdefect else "lo", lambda: s.factor_dd_c(h2, l2, ETA, 0.0, 0 if gdefect else 3))
-        ok = all(e <= bd for e, bd, _ in res)
+        ok = all(e <= bd and r <= RHO_DD for e, bd, r in res)
         LOG["KD2_mut"] = dict(gdefect=gdefect, lo=lo, res=res)
         return cc.check("KD2", ok, f"mutated factor (gdefect {gdefect}, lo {lo}): errors {[f'{e:.1e}' for e, _, _ in res]}")
     clean = err("clean", lambda: s.factor_dd_c(bh, bl, ETA, 0.0, 0))
-    ok = all(e <= bd for e, bd, _ in clean)
+    ok = all(e <= bd and r <= RHO_DD for e, bd, r in clean)
     e_clean = max(e for e, _, _ in clean)
     h2, l2 = defect()
     bad = err("control gdefect", lambda: s.factor_dd_c(h2, l2, ETA, 0.0, 0))
@@ -942,9 +948,11 @@ def t_KD2(s, M, zh, zl, gdefect=False, lo=False):
     f64_res = err("f64 plateau", lambda: s.factor_block_c(ch, cl, ETA, 0.0, **LANES["Dtn4"]))
     e_f64 = max(e for e, _, _ in f64_res)
     ok_def = e_bad > 100 * e_clean
-    ok_lo = e_lo > 1e3 * e_clean and 0.1 <= e_lo / e_f64 <= 10
+    rho_lo = max(r for _, _, r in lo_res)
+    ok_lo = e_lo > 1e3 * e_clean and 1e-19 <= rho_lo <= 1e-14
     print(f"  KD2 controls: gdefect error {e_bad:.2e} vs clean {e_clean:.2e} (x{e_bad / e_clean:.1e}, must exceed 100): "
-          f"{'ok' if ok_def else 'FAIL'}; lo error {e_lo:.2e} (x{e_lo / e_clean:.1e} of clean, {e_lo / e_f64:.2f} of the f64 factor's {e_f64:.2e}): "
+          f"{'ok' if ok_def else 'FAIL'}; lo error {e_lo:.2e} (x{e_lo / e_clean:.1e} of clean), backward error {rho_lo:.1e} (f64 roundoff 1.1e-16, window 1e-19..1e-14; "
+          f"the f64 path's error {e_f64:.2e} also rounds the blocks): "
           f"{'ok' if ok_lo else 'FAIL'}", flush=True)
     LOG["KD2"] = dict(n=n, kappa=kappa, nj=nj, ni=ni, clean=clean, gdefect=bad, lo=lo_res, f64=f64_res, t_cols=t_cols, t_dense=t_dense)
     return cc.check("KD2", ok and ok_def and ok_lo, f"clean {e_clean:.2e} within the bound {[f'{b:.1e}' for _, b, _ in clean]}; controls gdefect x{e_bad / e_clean:.1e}, lo x{e_lo / e_clean:.1e}")
