@@ -100,6 +100,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
 | [RT_FORMULATION.md](RT_FORMULATION.md) | the Reiterer–Trubowitz formulation of arXiv:2611.07007, evaluated for the large-D chain |
 | [SECOND_ORDER.md](SECOND_ORDER.md) | The 1/n² coefficients of Δ and γ from the inner problem, and EEG's NNLO |
+| [SECOND_SOLUTION.md](SECOND_SOLUTION.md) | The second echoing solution at finite D (#1326) |
 | [SIGMA_XCHECK.md](SIGMA_XCHECK.md) | Cross-check of #82's amplitude coefficients against K 33 runs (#395) |
 | [SLAVING_BOUND.md](SLAVING_BOUND.md) | a D-uniform bound for form S's slaving solve (#1128, question 1) |
 | [SLAVING_REVIEW.md](SLAVING_REVIEW.md) | a review of SLAVING_BOUND.md, and what a large-D certificate in form S still needs (#1128, questions 2 to 4) |
