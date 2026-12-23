@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 523 result · 80 negative · 103 correction · 7 retraction · 42 superseded
+58 discovery · 523 result · 81 negative · 103 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -599,6 +599,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f897"></a>F897 | 2026-12-23 | Adding the ninth harmonic to the truncated selection rule moves the lower ones by 0.135, 0.036 and 0.053 of the new one; adding the seventh moved them by 0.277 and 0.114. So the pattern does not repeat, and route 2 of P6 gets no support from it (two cases, not a refutation). At one path radius \|delta_7 / delta_5\| = 0.035, against the 1/4 that (R) allows. Point values. | numerical evidence | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f884"></a>F884 | 2026-12-23 | Hypothesis H1 stays open above nu = 351. The template of 10.16 grows only like 2.35^nu at its late level, below Lemma U's 4.2^nu, and the two-tail part of Lemma Z's bound passes 1 at l = 113 to 174 at every nu, because it loses a factor 2^l. A direct run with levels to 200 closes to nu = 301, so the estimate fails, not the statement. | negative result | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f878"></a>F878 | 2026-12-23 | Lemma J with three harmonics holds only for u* <= 0.00348 (theta 0.166), because Lemma LC(3) in full mode closes no further; Theorem B(3)'s best rows need 0.0125 to 0.035. At that cap ln n0(3) is 168.8 instead of 66 (double precision). Lemma S(3) with its discs stops at 0.0056. The jump by the exact inner flow passes its main inequality at M = 1 and 3 (test). | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f875"></a>F875 | 2026-12-23 | H1 with a fixed level L0 cannot be proved by a crude bound for every nu: the allowed size falls like 0.0961^nu and the true one like 0.0925^nu. The bound first fails at nu = 25 for L0 = 25 and at nu = 99 for L0 = 100. L0 must grow with nu; with L0 = 1.5 nu it closes for every odd nu from 7 to 99. Lemma Z as written does not allow that. | negative result | P2 certificate | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
