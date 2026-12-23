@@ -63,17 +63,19 @@ x₁)²/n, s_β = ρ₁/n + ρ₁²:
 ## 3. H2: Y^± on the real segment
 
 Needed: the Jacobian blocks of lemma L are sups over lemma S's η-ball; Y^± = Y_in^± + W^± leave it by W. Their change is
-at most L_J·|W|/z with L_J = 2G_max·10/0.01² = 7.1×10⁶ (Cauchy, G_max = 35.27, smallest polydisc radius 0.01), so
-∫_{z₁}^{u\*} costs G₅ = κ_V L_J x_max ε/z₁ u\* (κ_V = ‖V‖‖V⁻¹‖ = 1.840) = 1.2×10⁵ × (|W|/(m z) ≤ x_max n^{−0.6}). **Size
-needed:** |W_j|/(m_j z) ≲ 3×10⁻⁶ (G₅ < 0.35); B5's cells assume ≤ 5.5×10⁻⁸ (ρ_W max(ε₀, τ₀)). **(a)** [z₁, s₀], s₀ = Z
-cos κ = 0.0085025 (Z = 0.0089): B5(1),
+at most L_J·|W|/z with L_J = 2G_max·10/0.01² = 7.1×10⁶ (Cauchy, G_max = 35.27, smallest polydisc radius 0.01), and it
+enters the label's equation over another z. With |W| ≤ x_max m ε, ∫_{z₁}^{u\*} L_J|W|/z² dz ≤ L_J x_max ε/z₁, so G₅ =
+κ_V L_J x_max ε/z₁ (κ_V = ‖V‖‖V⁻¹‖ = 1.840) = 1.3×10⁷ × (|W|/(m z) ≤ x_max n^{−0.6}). **Size needed:** |W_j|/(m_j z) ≲
+3×10⁻⁸ (G₅ < 0.35), or 3×10⁻⁷ on the gap (b) alone; B5's cells assume ≤ 5.5×10⁻⁸ (ρ_W max(ε₀, τ₀)). **(a)** [z₁, s₀], s₀
+= Z cos κ = 0.0085025 (Z = 0.0089): B5(1),
 |W_j| ≤ x_j m_j/n, x = (P 1511, Φ 3.39×10⁵, C 48.6, ϑ 29.3), so |W|/z ≤ 6×10⁻¹⁶ at ln n = 79.55. The super-solution exists at Z = 0.0090 too (s₀ = 0.008598, x_Φ 9.9×10⁵; λ = 1.0045), not at 0.0091.
 **(b)** the gap (s₀, u\*], `j1_h2.py`: the Groenwall estimate of lemma L for W with B5(1)'s data at s₀ and forcing R_Φ =
 110.6, R_C = 3.45, T_F = 4.26 (Jacobian sups over the 7 cells with the state widened by pad = 10⁻¹², ∫g = 0.0257):
 A_W(u\*) ≤ 0.0283 (data 0.0161, forcing and slow data 0.0115), |W_j|/(ε m_j) ≤ (P 9.8×10³, Φ 9.8×10⁷, C 77, ϑ 38) at
 u\*; the pad is met with 3×10⁻²⁵ ≤ 10⁻¹² (bootstrap closes). Cross-check against the actual ε Z¹ of `n0_inner.py` at u\*
-= 0.0092 (0.364, 84.7, 3.44): below the bound. Valid for ln n ≥ 79.55 (every term ∝ ε or τ). `--mutate=pad` (pad 10⁻³⁰):
-exit 1. The growth over the gap is only e^{4.4} at M = 1.
+= 0.0092 (0.364, 84.7, 3.44): below the bound. Valid for ln n ≥ 79.55 (every term ∝ ε or τ). Three forcing terms are
+left out of the bound, ℓ_P|W_P|/z, ℓ_C|W_C|/z and ℓ_ϑ|W_ϑ|/z, each below 10⁻¹³ of R_Φε/z there. `--mutate=pad` (pad
+10⁻³⁰): exit 1. The growth over the gap is only e^{4.4} at M = 1.
 
 ## 4. The flow on [z₁, u\*]: H5 with its error
 
@@ -87,7 +89,7 @@ z^{−Λ}V⁻¹e^{1/(2z)}[(J_Pψ_P + J_Cψ_C)/z + E_Φ], with ψ_P = ψ_P(z₁) 
 ψ_ϑ slaved (|ψ_ϑ(z)| ≤ (z₁/z)^{(n+1)/2}|ψ_ϑ(z₁)| + 2vt_lip/(n+1)·sup). With A(z) = sup_{[z₁,z]}|ã|:
 |ã(u\*) − ã(z₁)| ≤ (e^G − 1)|ã(z₁)| + D e^G, G = ∫g + G₁ + … + G₆. **4.3** The terms (ln n = 79.55): ∫g = 0.342837 (record, ≥ ∫_{z₁}^{u\*}); G₁ = κ_V·2ℓ_Φ z₁^{−1−δ} = 3.2×10⁻³
 (the one that grows as n falls); G₂ (ℓ_P, ℓ_C in the P- and C-terms) 4.5×10⁻¹⁸; G₃ (ϑ → Φ) 1.0×10⁻³²; G₄ (ϑ → C)
-3.3×10⁻³¹; G₅ (H2) 2.2×10⁻⁸; G₆ = εG_L (the 1 − ε of the C-row) 10⁻³⁵. **4.4** Nothing at the interface is approximate:
+3.3×10⁻³¹; G₅ (H2) 2.4×10⁻⁶; G₆ = εG_L (the 1 − ε of the C-row) 10⁻³⁵. **4.4** Nothing at the interface is approximate:
 the label at z₁ is ψ_Φ(z₁) itself; what tends to 0 with n is G₁…G₆ and D.
 
 ## 5. The slow data at z₁ (17.5 step 3, with real constants)
@@ -106,10 +108,10 @@ gives Ψ ≡ 0 on (1, x₁] and ψ(z₁) = 0, and the linear ODE (regular on [z�
 
 | ln n | G₁ | G₅ | c_P | d | r_tot |
 |---|---|---|---|---|---|
-| 79.55 | 3.2×10⁻³ | 2.2×10⁻⁸ | 3.1×10⁻⁸ | 1.8×10⁻⁸ | 0.41346 |
-| 90 | 4.0×10⁻⁴ | 4.2×10⁻¹¹ | 3.1×10⁻⁸ | 1.8×10⁻⁸ | 0.40950 |
-| 100 | 5.4×10⁻⁵ | 1.0×10⁻¹³ | 3.1×10⁻⁸ | 1.8×10⁻⁸ | 0.40902 |
-| 200, 500 | 1.1×10⁻¹³, 10⁻³⁹ | 10⁻⁴⁰, 10⁻¹¹⁸ | 3.1×10⁻⁸ | 1.8×10⁻⁸ | 0.40894 |
+| 79.55 | 3.2×10⁻³ | 2.4×10⁻⁶ | 3.1×10⁻⁸ | 1.8×10⁻⁸ | 0.41346 |
+| 90 | 4.0×10⁻⁴ | 4.5×10⁻⁹ | 3.1×10⁻⁸ | 1.8×10⁻⁸ | 0.40950 |
+| 100 | 5.4×10⁻⁵ | 1.1×10⁻¹¹ | 3.1×10⁻⁸ | 1.8×10⁻⁸ | 0.40902 |
+| 200, 500 | 1.1×10⁻¹³, 10⁻³⁹ | 10⁻³⁷, 10⁻¹¹⁵ | 3.1×10⁻⁸ | 1.8×10⁻⁸ | 0.40894 |
 
 Constants and sources: ∫g, γ, κ, μ, ‖V‖, ‖V⁻¹‖ lemma L's record; ℓ, G_max, vt_lip B5(1) at Z = 0.0092; x_max (9.85×10⁷)
 §3; Γ, ‖Λ⁻¹‖ J-arc; P, C bounds §2 (assumed). The ± in every row is an arb enclosure of the formulas, not a spread over
@@ -126,8 +128,8 @@ vanishing label (the flow is invertible); only slow data can, which is what §5 
 |---|---|
 | H1 | arc LC(3) certified (ln n ≥ 14.3, B3_scope 16); J-arc θ = 1.3×10⁻² at ln n = 20 (`b8m3_lcj_arc_M3_L20.json`); the data term (§2) is the same algebra: carries, not run |
 | H3 | lemma S(3): u\* ≤ 0.008556 (cap above); the old discs cap 0.0056 is gone |
-| H4 | exact flow, double precision: r = 0.616, σ_min(I + R̃) = 0.925 (`n0_inner.py`). Groenwall value unknown (no M = 3 `b5_label.py`); at M = 1 it is 4.8 × the flow's 0.0857, which would give 2.9 > 1 |
-| H2 | **fails**: B5(1)'s majorant Z_max(3) = 0.0027738, s₀ = 0.00265; x' = e^{137} to e^{146}·ε (`j1_m3.py`), pad met only for ln n ≥ 160 (pad 5.5×10⁻⁸) or 171 (10⁻¹²), 168 to 179 at the certified x_Φ |
+| H4 | exact flow, double precision: r = 0.616, σ_min(I + R̃) = 0.925 (`n0_inner.py`). Groenwall's value is 2.83 > 1 (sampled, [J1_M3.md](J1_M3.md) 4), 4.6 × the flow's |
+| H2 | closes by paths to real targets, *numerical evidence* ([J1_M3.md](J1_M3.md) 1, 2). On the real axis alone it fails: B5(1)'s majorant Z_max(3) = 0.0027738, s₀ = 0.00265; x' = e^{137} to e^{146}·ε (`j1_m3.py`), pad met only for ln n ≥ 160 (pad 5.5×10⁻⁸) or 171 (10⁻¹²), 168 to 179 at the certified x_Φ |
 | H5 | no γ, ℓ, V at M = 3; the ε-part scales as n^{−0.2}, its size unknown |
 
 `j1_m3.py` reproduces M = 1's x' = 9.85×10⁷ to 0.02 %; `--mutate=exponent` exit 1. The levers:
@@ -142,7 +144,8 @@ vanishing label (the flow is invertible); only slow data can, which is what §5 
   (e^{−7×10¹⁰}) are replaced by §5; H5 is §§2, 4; H2 "stops at 0.0089" is Z, the real edge is 0.0085025.
 - B_chain 17.1: u\* = 0.00919681 is above B5(1)'s real edge 0.0085 (F′ covers the endpoint only); §3(b) covers the real
   segment.
-- Not done: a review of §§3 and 4; a second implementation of §§2, 4; |C|, |C⁻¹| ≤ 1.001 and the harmonic-count factors
+- §§3(b) and 4 were derived again independently ([J1_review.md](J1_review.md)): both hold, with G₅ as corrected there.
+- Not done: a second implementation of §§2, 4; |C|, |C⁻¹| ≤ 1.001 and the harmonic-count factors
   are stated, not enclosed; M = 3 certificates; H2 by a path argument.
 
 ## 9. Reproduce
