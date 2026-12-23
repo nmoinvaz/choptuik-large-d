@@ -3,7 +3,13 @@
     python3 third_zero.py zero --data DIR[,DIR...] --nodes 1.18,1.19,1.20 --x0 19+0.1j [--bracket 1.18,1.20]
         [--ncoef 23[,27]] [--procs 4] [--cache DIR] [--out FILE.json] [--csv FILE.csv --label TEXT]
     python3 third_zero.py reproduce --data DIR --ref SECOND_ZERO.json [--mutate=noise:1e-9] [--procs 4]
-    python3 third_zero.py csv --cache DIR [--procs 4]  (writes third_zero_results.csv, see CSV below)
+    python3 third_zero.py planted --family kummer|arc --wp 1.187 [--ncoef 17,20,23,27] [--seeds 1,...,10]
+        [--noise 1e-12] [--fit FIT.json] [--mutate=wshift:0.005|noise:1e-6]  (step 3: forecast.md's criteria; exit 1
+        when a seed fails them)
+    python3 third_zero.py fit --family kummer|arc --data DIR[,DIR] --nodes 1.18,1.19,1.20 [--ncoef 23] --out FIT.json
+        (step 4: fit_kummer.py's and fit_arc.py's fits on new nodes, for planted --fit)
+    python3 third_zero.py spread --json FILE.json  (the half-ranges against the number of coefficients, from zero's
+        output for --ncoef 17,...,23 at 1.09,1.10,1.11, extrapolated to 23 and 27)
 
 This is second_zero.py's estimator (#203, v2) with the nodes, the start x0 and the bracket as arguments; it does not
 edit lapl.py or second_zero.py.  The approximants (lapl.qhp_extend, lapl.pade_extend), the admission rules
@@ -21,8 +27,6 @@ the crossing w* is the root in the bracket of the quadratic in w through the thr
 roots over the 8 shifts of the medians by +- their half-ranges, and dw = max |envelope end - w*|.  x* is the quadratic
 through the medians of Re x1 at w*, dx the largest half-range of Re x1 over the nodes, and A = sqrt(x*).  All +- are
 spreads over approximant choices, not error bounds.
-
-The CSV (third_zero_results.csv) is written by `python3 third_zero.py csv --data ...`; see the csv subcommand.
 """
 import argparse
 import glob
@@ -365,6 +369,257 @@ def csv_rows(label, res):
     return rows
 
 
+# ---------------------------------------------------------------------------------------------------- planted families
+
+NOISE_SEED_STEP = 1000      # node j of seed s uses numpy seed s + 1000 j, as second_zero.py
+
+
+class Planted:
+    """planted.py's Kummer family (with da = 0) or arc_family.py's arc family, its parameters from a fit on the
+    virtual nodes 1.09, 1.10, 1.11 (real w = virtual w + offset), shifted in w so that the zero near x0 is real at wp."""
+
+    def __init__(self, family, wp, x0, fit=None, offset=0.0):
+        mp.mp.dps = 50
+        self.family = family
+        self.offset = mp.mpf(str(offset))
+        if family == "kummer":
+            import planted
+            b = planted.Family.__new__(planted.Family)
+            b.fit, b.eps, b.da = fit or planted.load_fit(), planted.EPS, mp.mpc(0)
+        elif family == "arc":
+            import arc_family
+            b = arc_family.ArcBase(fit)
+        else:
+            raise SystemExit(f"unknown family {family}")
+        self.base = b
+        self.x_nat = mp.mpc(x0.real, x0.imag)
+        self.wp = mp.mpf(str(wp))
+        start = self.wp - self.offset
+        self.wnat = self._w_nat(start - mp.mpf("0.01"), start + mp.mpf("0.01"))
+        self.shift = self.wp - self.offset - self.wnat
+        with mp.workdps(40):
+            self.x_true = +self._x1(self.wnat)
+
+    def _x1(self, v, x0=None):
+        """the base family's zero at virtual w = v, by Newton from x0"""
+        x0 = self.x_nat if x0 is None else x0
+        if self.family == "arc":
+            return self.base.x1(v, x0)
+        with mp.workdps(50):
+            return mp.findroot(lambda x: self.base.S(x, v), x0, tol=mp.mpf("1e-35"))
+
+    def _w_nat(self, lo, hi):
+        with mp.workdps(40):
+            last = [self.x_nat]
+
+            def f(v):
+                last[0] = self._x1(v, last[0])
+                return last[0].imag
+            w = mp.findroot(f, (lo, hi), solver="secant", tol=mp.mpf("1e-25"), maxsteps=60)
+            self.x_nat = last[0]
+            return w
+
+    def x1(self, w):
+        return self._x1(mp.mpf(str(w)) - self.offset - self.shift)
+
+    def sigma(self, w, ncoef):
+        return self.base.sigma(mp.mpf(str(w)) - self.offset - self.shift, ncoef - 1)
+
+
+def planted_sigs(fam, nodes, ncoef, seed, noise):
+    import planted
+    mp.mp.dps = 50
+    exact = [fam.sigma(w, ncoef) for w in nodes]
+    out = {}
+    with mp.workdps(50):
+        for j, (w, s) in enumerate(zip(nodes, exact)):
+            out[w] = to_str(planted.noisy(s, seed + NOISE_SEED_STEP * j, noise))
+    return out
+
+
+def fit_family(path):
+    if not path:
+        return None, 0.0
+    d = json.load(open(path))
+    return d["fit"], d["offset"]
+
+
+def judge(res_set, wp, x_true, outside):
+    """the pass criteria of forecast.md for one seed"""
+    A_true = float(x_true.real) ** 0.5
+    nd = res_set
+    if not nd["n"]:
+        return False, {"why": "no approximant admitted at a node"}
+    if outside:
+        ok = not nd["median_im_sign_change"]
+        return ok, {"sign_change": nd["median_im_sign_change"]}
+    if "cross" not in nd:
+        return False, {"why": "no crossing"}
+    ew, eA = nd["cross"] - wp, (nd["A"] or 0.0) - A_true
+    env = nd["cross_envelope"]
+    return abs(ew) <= W_BAR and abs(eA) <= A_BAR, {
+        "w_err": ew, "A_err": eA, "dw": nd.get("dw"), "dx": nd["dx"],
+        "covered": bool(env and nd["envelope_all_cross"] and env[0] <= wp <= env[1])}
+
+
+W_BAR, A_BAR = 0.002, 0.003          # forecast.md, step 3
+
+
+def cmd_planted(a, runner, log):
+    nodes = a.nodes.split(",")
+    fit, offset = fit_family(a.fit)
+    wp = float(a.wp)
+    noise, dw_mut = a.noise, 0.0
+    if a.mutate:
+        kind, val = a.mutate.split(":")
+        if kind == "wshift":
+            dw_mut = float(val)
+        elif kind == "noise":
+            noise = float(val)
+        else:
+            raise SystemExit(f"unknown mutation {a.mutate}")
+        log(f"MUTATED: {a.mutate}")
+    outside = wp > float(nodes[-1]) or wp < float(nodes[0])
+    x0 = complex_arg(a.x0)
+    fam = Planted(a.family, wp + dw_mut, x0, fit, offset)
+    x_p = fam.x1(wp + dw_mut)
+    truth = {w: complex(fam.x1(w)) for w in nodes}
+    log(f"family {a.family}, w_p {wp}{' (planted at ' + str(wp + dw_mut) + ')' if dw_mut else ''}, "
+        f"{'outside' if outside else 'inside'} the nodes; w_nat {mp.nstr(fam.wnat + fam.offset, 8)}, shift "
+        f"{mp.nstr(fam.shift, 6)}; x1(w_p) {mp.nstr(x_p, 10)}, A {float(x_p.real) ** 0.5:.6f}; noise {noise:g}")
+    for w in nodes:
+        log(f"  true x1({w}) = {truth[w].real:.6f} {truth[w].imag:+.6f}i")
+    bracket = [float(v) for v in a.bracket.split(",")] if a.bracket else [float(nodes[0]), float(nodes[-1])]
+    seeds = [int(v) for v in a.seeds.split(",")]
+    summary, rows = {}, []
+    for ncoef in [int(v) for v in a.ncoef.split(",")]:
+        npass, stats = 0, []
+        for seed in seeds:
+            sigs = planted_sigs(fam, nodes, ncoef, seed, noise)
+            res = estimate(runner, sigs, x0, ncoef, nodes, bracket)
+            p = res["sets"]["primary"]
+            ok, info = judge(p, wp, x_p, outside)
+            npass += ok
+            xerr = [abs(complex(p["node"][w]["re"], p["node"][w]["im"]) - truth[w]) for w in nodes if p["node"][w]["n"]]
+            info["x1_err_max"] = max(xerr) if xerr else None
+            stats.append(info)
+            log(f"  ncoef {ncoef} seed {seed}: " +
+                (f"w* {p['cross']:.5f} (err {info['w_err']:+.1e}), A err {info['A_err']:+.1e}, dw "
+                 f"{'-' if info['dw'] is None else format(info['dw'], '.1e')}, dx {info['dx']:.1e}, covered "
+                 f"{info['covered']}" if "w_err" in info else str(info)) +
+                (f", max x1 err {info['x1_err_max']:.1e}" if xerr else "") + f": {'pass' if ok else 'FAIL'}")
+        summary[ncoef] = {"passed": npass, "of": len(seeds), "seeds": stats}
+        num = [s for s in stats if "w_err" in s]
+        line = f"  ncoef {ncoef}: {npass}/{len(seeds)} pass"
+        if num:
+            dws = [s["dw"] for s in num if s["dw"] is not None]
+            line += (f"; max |w err| {max(abs(s['w_err']) for s in num):.1e}, max |A err| "
+                     f"{max(abs(s['A_err']) for s in num):.1e}, median dw "
+                     f"{statistics.median(dws) if dws else float('nan'):.1e}, covered "
+                     f"{sum(s['covered'] for s in num)}/{len(num)}")
+        log(line)
+        rows.append([a.label or a.family, a.family, wp, ncoef, noise, a.mutate or "", npass, len(seeds),
+                     f"{max((abs(s['w_err']) for s in num), default=float('nan')):.3g}",
+                     f"{max((abs(s['A_err']) for s in num), default=float('nan')):.3g}",
+                     f"{statistics.median([s['dw'] for s in num if s['dw'] is not None]) if any(s['dw'] is not None for s in num) else float('nan'):.3g}",
+                     f"{max((s['x1_err_max'] for s in stats if s.get('x1_err_max') is not None), default=float('nan')):.3g}",
+                     len([s for s in num if s["covered"]])])
+    ok_all = all(v["passed"] == v["of"] for v in summary.values())
+    log(f"planted {a.family} w_p {wp}{' ' + a.mutate if a.mutate else ''}: " +
+        ", ".join(f"n {k} {v['passed']}/{v['of']}" for k, v in summary.items()) + f": {'PASS' if ok_all else 'FAIL'}")
+    if a.out:
+        with open(a.out, "w") as f:
+            json.dump({"family": a.family, "wp": wp, "nodes": nodes, "noise": noise, "mutate": a.mutate,
+                       "x_true": [float(x_p.real), float(x_p.imag)], "summary": summary}, f, indent=1)
+    if a.csv:
+        new = not os.path.exists(a.csv)
+        with open(a.csv, "a", newline="\n") as f:
+            if new:
+                f.write("label,family,w_p,ncoef,noise,mutate,passed,of,max_w_err,max_A_err,median_dw,max_x1_err,covered\n")
+            f.write("\n".join(",".join(str(v) for v in r) for r in rows) + "\n")
+    return 0 if ok_all else 1
+
+
+# ---------------------------------------------------------------------------------------------------- family fits
+
+VNODES = ["1.09", "1.10", "1.11"]       # the fitted families' own node labels; real w = label + offset
+
+
+def fit_arc_on(sig, ncoef):
+    """fit_arc.py's joint fit (#214) on the three sigma lists sig[virtual node], with ncoef coefficients"""
+    import math
+
+    import numpy as np
+
+    import fit_arc
+    with mp.workdps(40):
+        c = {w: np.array([complex(sig[w][n] * math.factorial(n)) for n in range(ncoef)]) for w in VNODES}
+    fit_arc.N = ncoef
+    fit_arc.load_c = lambda D, w: c[w]
+    return fit_arc.fit(None)
+
+
+def fit_kummer_on(sig, ncoef):
+    """fit_kummer.py's per-node fit (#203) with ncoef coefficients, started also from the fit at 1.10"""
+    import numpy as np
+    from scipy.optimize import least_squares
+
+    import fit_kummer
+    import planted
+    mp.mp.dps = 30
+    f10 = planted.load_fit()
+    za, zp, a, b = (complex(*f10["1.10"][k]) for k in ("za", "zp", "a", "b")) if "1.10" in f10 else \
+        (complex(*f10["1.09"][k]) for k in ("za", "zp", "a", "b"))
+    dz = zp - za
+    starts = [[za.real, za.imag, dz.real, dz.imag, a.real, a.imag, b.real, b.imag],
+              [0.68, 0, 1.0, 1.2, 1, 0, 8, -3], [0.8, 0.1, 0.8, 1.1, 1.5, -0.5, 8, -2]]
+    out = {}
+    for w in VNODES:
+        s = sig[w]
+
+        def res(p):
+            m = fit_kummer.model_sigma(*fit_kummer.unpack(p), N=ncoef)
+            r = []
+            for n in range(1, ncoef):
+                v = mp.log(m[n] / s[n])
+                r += [float(v.real), float(v.imag)]
+            return np.array(r)
+        best = None
+        for st in starts:
+            q = least_squares(res, st, method="lm", xtol=1e-14, ftol=1e-14, max_nfev=4000)
+            if best is None or q.cost < best.cost:
+                best = q
+        za, dz, a, b = fit_kummer.unpack(best.x)
+        rr = res(best.x)
+        out[w] = {"za": [float(za.real), float(za.imag)], "zp": [float((za + dz).real), float((za + dz).imag)],
+                  "a": [float(a.real), float(a.imag)], "b": [float(b.real), float(b.imag)],
+                  "abs_log_ratio": [float(np.hypot(rr[2 * i], rr[2 * i + 1])) for i in range(ncoef - 1)],
+                  "cost": float(best.cost)}
+        starts = [list(best.x)] + starts[1:]
+    return out
+
+
+def cmd_fit(a, runner, log):
+    nodes = a.nodes.split(",")
+    sig, src = load_nodes(a.data.split(","), nodes)
+    n = int(a.ncoef) if a.ncoef else min(len(s) for s in sig.values())
+    offset = round(float(nodes[1]) - 1.10, 6)
+    mp.mp.dps = lapl.DPS
+    virt = {v: as_mpc(sig[w][:n]) for v, w in zip(VNODES, nodes)}
+    if a.family == "arc":
+        fit = fit_arc_on(virt, n)
+        worst = fit["max_abs_log_ratio_n1_22"]
+    else:
+        fit = fit_kummer_on(virt, n)
+        worst = {w: max(fit[w]["abs_log_ratio"]) for w in VNODES}
+    for v, w in zip(VNODES, nodes):
+        log(f"  {a.family} fit at {w} ({n} coefficients): max |log(sigma_family/sigma_data)| {worst[v]:.2e}")
+    with open(a.out, "w") as f:
+        json.dump({"family": a.family, "nodes": nodes, "ncoef": n, "offset": offset, "sources": src, "fit": fit}, f,
+                  indent=1)
+    return 0
+
+
 # ---------------------------------------------------------------------------------------------------- commands
 
 def complex_arg(t):
@@ -444,6 +699,45 @@ def cmd_reproduce(a, runner, log):
     return 1 if bad else 0
 
 
+def spread_forecast(res17_23):
+    """log-linear fit of the half-ranges against the number of coefficients, and dIm x1/dw from the medians"""
+    import numpy as np
+    out = []
+    ns = sorted(int(n) for n in res17_23)
+    for name, part in [("primary", "im_half_range"), ("primary", "re_half_range"), ("qhp", "im_half_range"),
+                       ("qhp", "re_half_range")]:
+        for w in ["1.09", "1.10", "1.11"]:
+            pts = []
+            for n in ns:
+                key = name if name == "primary" else f"qhp{n}"
+                nd = res17_23[str(n)]["sets"][key]["node"][w]
+                if nd["n"] > 1 and nd[part] > 0:
+                    pts.append((n, nd[part]))
+            co = np.polyfit([p[0] for p in pts], np.log([p[1] for p in pts]), 1)
+            out.append({"set": name, "part": part, "w": w, "n_used": [p[0] for p in pts],
+                        "values": [p[1] for p in pts], "per_coefficient_factor": float(np.exp(co[0])),
+                        "at23": float(np.exp(np.polyval(co, 23))), "at27": float(np.exp(np.polyval(co, 27)))})
+    res = res17_23[str(ns[-1])]["sets"]["primary"]["node"]
+    slope = (res["1.11"]["im"] - res["1.09"]["im"]) / 0.02
+    return out, slope
+
+
+def cmd_spread(a, runner, log):
+    d = json.load(open(a.json))["results"]
+    rows, slope = spread_forecast(d)
+    log(f"dIm x1/dw from the medians at 1.09 and 1.11 with {max(int(n) for n in d)} coefficients: {slope:.2f}")
+    for r in rows:
+        vals = " ".join(f"{n}:{v:.2f}" for n, v in zip(r["n_used"], r["values"]))
+        log(f"{r['set']:7s} {r['part']:13s} w {r['w']}: {vals}; factor per coefficient "
+            f"{r['per_coefficient_factor']:.3f}; at 23: {r['at23']:.3f}, at 27: {r['at27']:.3f}")
+    for name in ("primary", "qhp"):
+        for n in ("at23", "at27"):
+            im = statistics.median([r[n] for r in rows if r["set"] == name and r["part"] == "im_half_range"])
+            re = statistics.median([r[n] for r in rows if r["set"] == name and r["part"] == "re_half_range"])
+            log(f"forecast {name} {n}: Im half-range {im:.3f}, Re half-range {re:.3f}, w spread {im / abs(slope):.4f}")
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -461,7 +755,29 @@ def main(argv=None):
     r.add_argument("--ref", required=True)
     r.add_argument("--tol", type=float, default=1e-12)
     r.add_argument("--mutate")
-    for q in (z, r):
+    s = sub.add_parser("spread")
+    s.add_argument("--json", required=True)
+    pl = sub.add_parser("planted")
+    pl.add_argument("--family", required=True, choices=["kummer", "arc"])
+    pl.add_argument("--wp", required=True)
+    pl.add_argument("--nodes", default="1.18,1.19,1.20")
+    pl.add_argument("--x0", default="18.7+0.2j")
+    pl.add_argument("--bracket")
+    pl.add_argument("--ncoef", default="17,20,23,27")
+    pl.add_argument("--seeds", default="1,2,3,4,5,6,7,8,9,10")
+    pl.add_argument("--noise", type=float, default=1e-12)
+    pl.add_argument("--fit")
+    pl.add_argument("--mutate")
+    pl.add_argument("--out")
+    pl.add_argument("--csv")
+    pl.add_argument("--label", default="")
+    ft = sub.add_parser("fit")
+    ft.add_argument("--family", required=True, choices=["kummer", "arc"])
+    ft.add_argument("--data", required=True)
+    ft.add_argument("--nodes", default="1.18,1.19,1.20")
+    ft.add_argument("--ncoef")
+    ft.add_argument("--out", required=True)
+    for q in (z, r, s, pl, ft):
         q.add_argument("--procs", type=int, default=4)
         q.add_argument("--cache")
     a = p.parse_args(argv)
@@ -473,7 +789,8 @@ def main(argv=None):
 
     runner = Runner(a.procs, a.cache, log)
     try:
-        return {"zero": cmd_zero, "reproduce": cmd_reproduce}[a.cmd](a, runner, log)
+        return {"zero": cmd_zero, "reproduce": cmd_reproduce, "spread": cmd_spread,
+                "planted": cmd_planted, "fit": cmd_fit}[a.cmd](a, runner, log)
     finally:
         runner.close()
 
