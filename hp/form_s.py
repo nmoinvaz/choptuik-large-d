@@ -16,6 +16,7 @@ each step halved while max |F| does not fall. One record per step in OUTDIR/jump
 OUTDIR/jump_s_D<D>.npz (octo_corrector.save_o, form S's layout, meta form "S"). --mutate step flips each step's sign.
 --junk W freezes the W weakest directions without Delta content (newton_o_s); --ls 1 with --junk W runs ls_solve (all W
 weakest frozen in the inner solves, then steps along the Delta-carrying ones, --outer times at most).
+--own 1 also accepts a step whose own next correction is smaller, though |F| rose (newton_o_s).
 
 check: a converged form-A state (double-double) mapped to form S (a and a_h dropped), its form-S residual, then Newton
 in double-double on form S to --tol; prints Delta_S - Delta_A and Delta_S against hp/data/delta_all.csv at the
@@ -763,7 +764,7 @@ def qj_step(s, z8, F, gain=False, jscale=1.0, parts=4, jstore=None, reuse=False,
 
 def newton_o_s(s, z8, tol, it_max, halvings, log=None, mutate="none", verbose=True, info=None, junk_w=0, tol_dz=1e-45,
                delta_max=1e-2, jac="od", delta_tol=0.0, jscale=1.0, res="od", floor_cut=10.0, on_step=None,
-               jstore=None, chord=False, step_s=None, floor_dz=1e-12):
+               jstore=None, chord=False, step_s=None, floor_dz=1e-12, own=False):
     """Newton in octo-double on form S from the eight-part z8: newton_s's step (jac "od") or qj_step's (jac "qd": the
     quad-double Jacobian, a double-double solve, the octo-double residual), halved while max |F| does not fall;
     delta_tol > 0 (jac "qd"): converged also when Delta's first-order error bound, gain max |F| with gain = sum
@@ -782,6 +783,10 @@ def newton_o_s(s, z8, tol, it_max, halvings, log=None, mutate="none", verbose=Tr
     jstore (jac "dd"/"qd"): the Jacobians formed are kept there (qj_step); chord: a step takes the kept one when there
     is one (a chord step: one residual and one solve), and a chord step that cuts max |F| by less than floor_cut, or is
     rejected, re-forms J for the next step instead of stopping (only a step with a fresh J stops at the floor).
+    own (jac "dd"/"qd"/"qq"): a trial of a fresh-J step above floor_dz whose max |F| does not fall is also accepted when
+    its own Newton correction is at most (1 - lam/2) dz. A weak direction needs it: the trial's |F| is then the step's
+    quadratic error, far above the residual left (D 1291's third solution: |F| 1.2e-10, step 1.3e-3, trial 2.1e-7).
+    The correction and its J serve the next step. Convergence is still judged by |F| alone.
     step_s: {"fresh": s, "chord": s}, each step's start and predicted end are printed from the last step of its kind
     (the dict is updated, so a ladder's stages share it; the caller may seed it with estimates)."""
     from multidouble import od_axpy
@@ -838,6 +843,7 @@ def newton_o_s(s, z8, tol, it_max, halvings, log=None, mutate="none", verbose=Tr
             d = proj(o8(d), V)
         else:
             d, pmin, pmax, V = st
+            gain = gain_own if own else gain
         st = None
         t_lu = time.time() - t0
         sign = -1.0 if mutate == "step" else 1.0
@@ -873,6 +879,17 @@ def newton_o_s(s, z8, tol, it_max, halvings, log=None, mutate="none", verbose=Tr
                 if dzt < dz:
                     acc = True
                     st = (dtp, pt0, pt1, Vt)
+            elif own and jac != "od" and not stale and np.isfinite(nt) and dz > floor_dz:
+                js = {}
+                dt, gain_own = qj_step(s, zt, Ft, gain=True, jscale=jscale, parts=2 if jac == "dd" else 4, jstore=js,
+                                       solve="qd" if jac == "qq" else "dd")
+                dzt = float(np.abs(np.asarray(dt[0])).max())
+                tr["dz_own"] = dzt
+                if dzt <= (1 - lam / 2) * dz:
+                    acc = True
+                    st = (dt, float("nan"), float("nan"), None)
+                    if jstore is not None:
+                        jstore.update(js)
             trials.append(tr)
             if acc:
                 break
@@ -925,7 +942,7 @@ def newton_o_s(s, z8, tol, it_max, halvings, log=None, mutate="none", verbose=Tr
 
 
 def newton_ladder(s, z8, tol, ladder, it_max, it_hi, halvings, log=None, verbose=True, delta_tol=0.0, jac="dd",
-                  on_step=None, floor_cut=10.0, chord=True, jstore=None, chord0=False, step_s=None):
+                  on_step=None, floor_cut=10.0, chord=True, jstore=None, chord0=False, step_s=None, own=False):
     """newton_o_s with the residual's precision raised when a stage ends unconverged (a floor stop, a rejected step,
     which is the floor's other face, or the stage's step cap): ladder lists the precisions ("dd", "qd", "od"); the
     first stage runs up to it_max steps and each later one up to it_hi. The run ends converged (tol or Delta's bound
@@ -943,7 +960,7 @@ def newton_ladder(s, z8, tol, ladder, it_max, it_hi, halvings, log=None, verbose
                   f"{', chord steps with the last Jacobian' if ch else ''}", flush=True)
         z8, conv, r = newton_o_s(s, z8, tol, it_max if i == 0 else it_hi, halvings, log, verbose=verbose, jac=jac,
                                  delta_tol=delta_tol, res=res, floor_cut=floor_cut, on_step=on_step, jstore=jstore,
-                                 chord=ch, step_s=step_s)
+                                 chord=ch, step_s=step_s, own=own)
         recs += r
         if conv:
             break
@@ -962,7 +979,7 @@ def cmd_jump(argv):
                              mutate="none", junk="0", tol_dz="1e-45", ls="0", outer="8", held="0", mob="0",
                              states_s="", jac="auto", delta_tol="1e-15", jscale="1", ham="1", segs_from="", held_from="",
                              res="auto", check="auto", disc="auto", tc="", commit="", it_hi="2",
-                             cols_in_flight="0"))
+                             cols_in_flight="0", own="0"))
     set_cols_in_flight(o["cols_in_flight"])
     mob = float(o["mob"])
     # with the Moebius horizon a double-double Jacobian and residual suffice for the held solve (then one octo-double
@@ -1086,14 +1103,16 @@ def cmd_jump(argv):
     elif o["jac"] != "od" and o["res"] == "dd" and not int(o["junk"]) and o["mutate"] == "none" and float(o["jscale"]) == 1:
         # a double-double residual's floor stop hands over to the quad-double residual (newton_ladder)
         z8, conv, recs = newton_ladder(s, z8, float(o["tol"]), ["dd", "qd"], int(o["it_max"]), int(o["it_hi"]),
-                                       int(o["halvings"]), log, jac=o["jac"], delta_tol=float(o["delta_tol"]))
+                                       int(o["halvings"]), log, jac=o["jac"], delta_tol=float(o["delta_tol"]),
+                                       own=bool(int(o["own"])))
         o["res"] = recs[-1].get("res", "dd") if recs else "dd"
         if check_auto:
             o["check"] = "qd" if o["res"] == "dd" else "od"
     else:
         z8, conv, recs = newton_o_s(s, z8, float(o["tol"]), int(o["it_max"]), int(o["halvings"]), log, o["mutate"],
                                     junk_w=int(o["junk"]), tol_dz=float(o["tol_dz"]), jac=o["jac"],
-                                    delta_tol=float(o["delta_tol"]), jscale=float(o["jscale"]), res=o["res"])
+                                    delta_tol=float(o["delta_tol"]), jscale=float(o["jscale"]), res=o["res"],
+                                    own=bool(int(o["own"])))
     npc = 4 if o["check"] == "qd" else 8
     F = s.residual_s([np.ascontiguousarray(z8[q]) for q in range(npc)])
     meta.update(solved=bool(conv), F=float(np.abs(np.asarray(F[0]) + np.asarray(F[1])).max()), check=o["check"])
@@ -1345,7 +1364,7 @@ def cmd_release_ls(argv):
                              tries="6", jac="auto", tc="", commit="", res="od", jac_by="", held_delta="", kmax="13",
                              ddelta="1e-25", inner_chord="1", cols_in_flight="0", inner="newton", target="jac",
                              nk_hexp="210", nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none", nk_jvp="diff",
-                             nk_floor_stop="1", settle="0"))
+                             nk_floor_stop="1", settle="0", own="0"))
     set_cols_in_flight(o["cols_in_flight"])
     if o["settle"] == "1" and o["inner"] == "nk":
         raise SystemExit("--settle 1 needs --inner newton")
@@ -1414,7 +1433,7 @@ def cmd_release_ls(argv):
         if o["settle"] == "1":
             jk, t0 = jac_by.get(k, o["jac"]), time.time()
             zt, conv, recs = newton_o_s(HeldS(s_in0, M, K, band_field(co, held_in, M, parts=8)), z8, float(o["tol"]),
-                                        int(o["it_in"]) + 4, int(o["halvings"]), None, verbose=False, jac=jk,
+                                        int(o["it_in"]) + 4, int(o["halvings"]), None, verbose=False, jac=jk, own=bool(int(o["own"])),
                                         res=o["res"], chord=False)
             floor = bool(recs and recs[-1].get("floor"))
             rec = dict(harm=k, settle=True, inner_conv=bool(conv), inner_floor=floor, inner_steps=len(recs),
@@ -1479,7 +1498,7 @@ def cmd_release_ls(argv):
                                                f"h{k} outer {outer} lam {lam:g} inner")
                 else:
                     zt, conv, recs = newton_o_s(s_in, z8, float(o["tol"]), int(o["it_in"]) + (4 if ich else 0),
-                                                int(o["halvings"]), None, verbose=False, jac=jk, res=o["res"],
+                                                int(o["halvings"]), None, verbose=False, jac=jk, res=o["res"], own=bool(int(o["own"])),
                                                 chord=ich, jstore=jst_in.setdefault(jk, {}) if ich else None)
                 floor = bool(recs and recs[-1].get("floor"))
                 Ft = resid(s_tg, zt)
