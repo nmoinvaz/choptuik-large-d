@@ -409,9 +409,14 @@ def chain_G(ch, nth, nr, fails):
     ok_v = bool(uv < R["v"] / 2)
     if not ok_v:
         fails.append(f"{ch}: the b-mode bound {float(uv.upper()):.3g} is not inside its half ball {float((R['v'] / 2).mid()):.3g}")
+    jfp = max(allJ[k] for k in allJ if k[0][0] == "F" and k[1][0] == "P")
+    jfc = max(allJ[k] for k in allJ if k[0][0] == "F" and k[1][0] == "C")
+    # what the same rows give without the weights w_P = c_P rho, w_C = c_C rho (a plain norm): the 1/rho^2 couplings integrate to
+    # (J_FP + J_FC)(1/s0 - 1/u*); the same arithmetic as the main sum, as an estimate (not a bound that is used)
+    g_plain = float(((jfp + jfc) * (1 / s0 - 1 / u) + max(slices, key=lambda s_: float(s_[1]))[1]).upper())
     stiff_exact = [float(((1 / s0 - 1 / s[3]) / 2 * max(arb(0), la.cos(s[0]), key=float)).mid()) for s in slices]
     out = dict(chain=ch, L0=L0, u=float(u.mid()), c=float(c.mid()), rp=p["rp"], ncells=sum(len(r) for r in cells), max_ratio_D=ratio, G=float(Gmax.upper()),
-               G_stiff_max=max(stiff_exact), N_arc_eps=float(Narc.upper()), F_int=float(Fmax.upper()), N_ball=float(Nball.lower()),
+               G_stiff_max=max(stiff_exact), G_plain_estimate=g_plain, N_arc_eps=float(Narc.upper()), F_int=float(Fmax.upper()), N_ball=float(Nball.lower()),
                ln_bound_over_ball_at_L0=float(la.log(bound0 / Nball).mid()), ln_n1=ln_n1, closes_at_L0=ok,
                J_FP=float(max(allJ[k] for k in allJ if k[0][0] == "F" and k[1][0] == "P").upper()),
                J_FC=float(max(allJ[k] for k in allJ if k[0][0] == "F" and k[1][0] == "C").upper()),
@@ -436,7 +441,7 @@ def chain_G(ch, nth, nr, fails):
     print(f"{ch}: inner rates against the series: residual {res:.1e}; planted amplification ln A vs G: " +
           ", ".join(f"theta {r_['theta']}: {r_['ln_amp']:.2f} <= {r_['G']:.2f}" for r_ in pl))
     print(f"{ch}: L0 {L0}, u* {out['u']:.8f}, c {out['c']:.4f}, {out['ncells']} cells [{out['sec']:.0f} s]  G = {out['G']:.3f} "
-          f"(its stiff part {out['G_stiff_max']:.3f}), J_FP {out['J_FP']:.2f}, J_FC {out['J_FC']:.2f}, J_FF {out['J_FF']:.2f}")
+          f"(its stiff part {out['G_stiff_max']:.3f}; without the weights about {out['G_plain_estimate']:.0f}), J_FP {out['J_FP']:.2f}, J_FC {out['J_FC']:.2f}, J_FF {out['J_FF']:.2f}")
     print(f"     N_arc eps = {out['N_arc_eps']:.3e}, forcing {out['F_int']:.3e}, N_ball {out['N_ball']:.3g}: "
           f"ln(bound/ball) at e^{{L0}} = {out['ln_bound_over_ball_at_L0']:.2f}; ln n1 = {ln_n1:.2f} (L0 = {L0}): closes at L0: {ok}; smallest J / numeric derivative at the cell centres {jrmin:.2f}")
     return out
