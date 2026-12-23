@@ -30,7 +30,9 @@ raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of t
                       predicted start (another branch of the inner conditions is possible)
         --plant=A0,w0 multiplies r1 by (A - A0) + 2i (w - w0), which adds one zero of sign +1: it must be counted, in
         the cell holding it, and nowhere else (--expect=n: exit 1 unless n ZERO cells result). --mutate=noplant
-        leaves the plant out of the planted run's check: must FAIL. --drop=thirds removes every third point (by
+        leaves the plant out of the planted run's check: must FAIL. A point whose record can't be read is not valued
+        (a record path from another machine is looked up beside the grid); --mutate=blind values it anyway, as if its
+        harmonics had not moved. --drop=thirds removes every third point (by
         index): the count must report INCOMPLETE cells (exit 1 if none). Exit 0 otherwise; the summary is printed.
 """
 import cmath
@@ -42,6 +44,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROOF = os.path.join(HERE, "..", "proof")
 sys.path.insert(0, os.path.normpath(PROOF))
 import m7_wind as W  # noqa: E402
+
+
+def local_record(f, grid):
+    """the record a grid line names; if that path does not exist (the grid was made elsewhere), the file of the same
+    last two or three path parts beside the grid or one folder up"""
+    if os.path.exists(f):
+        return f
+    parts = f.split("/")
+    g = os.path.dirname(os.path.abspath(grid))
+    for n in (3, 2):
+        for base in (g, os.path.dirname(g)):
+            c = os.path.join(base, *parts[-n:])
+            if os.path.exists(c):
+                return c
+    return f
 
 
 def read_points(gs, o, drop=False):
@@ -56,6 +73,9 @@ def read_points(gs, o, drop=False):
             r = json.loads(line)
             key[(round(float(r["A"]), 9), round(float(r["w"]), 9))] = r
     plant = tuple(float(x) for x in o["plant"].split(",")) if "plant" in o else None
+    for g in gs:
+        for r in key.values():
+            r["file"] = local_record(r.get("file", ""), g)
     val, why = {}, {}
     for n, (k, r) in enumerate(sorted(key.items())):
         if drop and n % 3 == 1:
@@ -69,6 +89,9 @@ def read_points(gs, o, drop=False):
                 d = json.load(fh)
             mv = max(abs(float(a) - float(b)) for a, b in zip(d["p_tuned"][2:], d["p_start"][2:]))
         except (OSError, KeyError, ValueError, TypeError):
+            if o.get("mutate") != "blind":
+                why[k] = "record unreadable"
+                continue
             mv = 0.0
         if mv > max_move:
             why[k] = f"harmonics moved {mv:.1e}"
