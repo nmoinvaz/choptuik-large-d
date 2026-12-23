@@ -1,6 +1,6 @@
 # The second echoing solution at finite D (#1326)
 
-**Verdict.** The equations have a second echoing solution at every one of 24 dimensions tried, D 36 to 2000. Its echo
+**Verdict.** The equations have a second echoing solution at every one of 25 dimensions tried, D 36 to 8000. Its echo
 period is shorter than the known one's above D 44.4 and longer below. As D grows it tends to the second zero of the
 selection rule: its amplitude and its period, read at D = ∞ from the finite-D solves alone, are A = 3.6685113 and ω/ω∞ =
 1.0988427, and the rule's zero is at 3.66853 ± 10⁻⁴ and 1.09884 (1.09873 to 1.09894). *Numerical evidence*, no bound.
@@ -11,12 +11,18 @@ The full solves and the rule share the field equations and nothing else past the
 ## 1. The solves
 
 Every row has harmonics 1 to 13 of the centre field free, M = 32 points in τ and a residual of 10⁻³¹ or less in
-quad-double. Δ is good to about 10⁻¹¹: that is the largest last step (harmonic 13 at D 360), and the eleven points agree
-with each other better than that (section 2). It is an estimate, not a bound. At D 1291 harmonics 15 to 19 were freed as
-well and moved Δ by 2.1×10⁻¹⁴, and M = 48 changes it by 8×10⁻¹⁹.
+quad-double. Δ is good to about 10⁻¹¹: that is the largest last step (harmonic 13 at D 360), and the points agree with
+each other better than that (section 2). It is an estimate, not a bound.
+
+A finer grid confirms four of them. At D 360, 519, 1291 and 2000, M = 48 with harmonics to 17 (19 at D 1291) freed moves
+Δ by −1.2×10⁻¹³, −2.6×10⁻¹⁴, +2.1×10⁻¹⁴ and +2.3×10⁻¹⁴. M = 48 alone, with harmonics to 13, moves it by 10⁻¹⁶ or less.
+
+D 8000 is the weakest row. Harmonic 13's last step there still moved Δ by 1.2×10⁻¹², and the run stopped at a residual
+of 8×10⁻⁴², short of its own target of 10⁻⁴⁸.
 
 | D | Δ, second solution | Δ, known solution | horizon terms |
 |---|---|---|---|
+| 8000 | 1.498134793887 | 1.645190212271 | 12017 |
 | 2000 | 1.504463994558 | 1.649074313745 | 3017 |
 | 1291 | 1.509092157645 | 1.651913434025 | 1954 |
 | 896 | 1.514840279166 | 1.655438242294 | 1361 |
@@ -46,18 +52,18 @@ D = ∞ number enters.
 
 | points used | known Δ minus its limit | second Δ | second ω/ω∞ | second A |
 |---|---|---|---|---|
-| 4 | 2.4×10⁻⁹ | 1.4960227911 | 1.098842715 | 3.6685112939 |
-| 5 | 5.7×10⁻¹¹ | 1.4960227814 | 1.098842722 | 3.6685112738 |
-| 6 | 2.1×10⁻¹² | 1.4960227810 | 1.098842722 | 3.6685112731 |
-| 7 | 9.5×10⁻¹⁴ | 1.4960227810 | 1.098842722 | 3.6685112731 |
-| 8 | 5.3×10⁻¹⁵ | 1.4960227810 | 1.098842722 | 3.6685112730 |
-| 11 | – | 1.4960227811 | 1.098842722 | 3.6685112730 |
+| 4 | 2.3×10⁻¹⁰ | 1.4960227820 | 1.098842721 | 3.6685112751 |
+| 5 | 3.8×10⁻¹² | 1.4960227810 | 1.098842722 | 3.6685112731 |
+| 6 | 9.7×10⁻¹⁴ | 1.4960227810 | 1.098842722 | 3.6685112731 |
+| 7 | 3.7×10⁻¹⁵ | 1.4960227810 | 1.098842722 | 3.6685112731 |
+| 8 | 1.7×10⁻¹⁶ | 1.4960227810 | 1.098842722 | 3.6685112731 |
+| 12 | – | 1.4960227810 | 1.098842722 | 3.6685112731 |
 
-- **The control** is the known solution at the eight D that both have. Its limit is known from #1098 (Δ∞ =
-  1.643893745125…), and eight points give it to 5×10⁻¹⁵. The second's Δ carry errors near 10⁻¹¹, so past 7 points its
-  limit no longer settles: it moves by 7×10⁻¹¹ between 7 and 11 points.
-- **Each point against the other ten.** Left out one at a time, the Δ come back to between 4×10⁻¹⁴ and 2×10⁻¹², and to
-  9×10⁻¹² at the end point D 2000. So the eleven solves lie on one smooth branch. A Δ moved by 10⁻⁶ (`--mutate=point`)
+- **The control** is the known solution at the nine D that both have. Its limit is known from #1098 (Δ∞ =
+  1.643893745125…), and eight points give it to 2×10⁻¹⁶. The second's limit moves by 6×10⁻¹² between 6 and 12 points,
+  about the error of its Δ.
+- **Each point against the other eleven.** Left out one at a time, the Δ come back to between 10⁻¹³ and 2×10⁻¹², and to
+  3×10⁻¹¹ at the end point D 8000. So the twelve solves lie on one smooth branch. A Δ moved by 10⁻⁶ (`--mutate=point`)
   fails this test at every point.
 - **Against the rule.** Both coordinates of the zero agree within its own spread. The rule's zero is known to 10⁻⁴ only,
   so the finite-D solves now locate it better than the inner problem does.
@@ -69,12 +75,13 @@ D = ∞ number enters.
   ([FIRST_ORDER.md](FIRST_ORDER.md) 9).
 
 **Forecasts**, each written before its solve ended. The ± is the spread over 7 to 10 points, and is no bound.
+A miss of more than 3 spreads at D 8000 would have refuted the 1/n law of the points below.
 
 | D | from | Δ | solved − forecast |
 |---|---|---|---|
 | 2000 | the ten points to D 1291 | 1.504463994549 ± 7×10⁻¹² | +9.2×10⁻¹², just outside |
-| 8000 | the ten points to D 1291 | 1.49813479379 ± 8×10⁻¹¹ | running |
-| 8000 | the same and D 2000 | 1.49813479391 ± 1.6×10⁻¹¹ | running |
+| 8000 | the ten points to D 1291 | 1.49813479379 ± 8×10⁻¹¹ | +9.7×10⁻¹¹, 1.3 spreads |
+| 8000 | the same and D 2000 | 1.49813479391 ± 1.6×10⁻¹¹ | −2×10⁻¹¹, 1.2 to 1.4 spreads |
 | 220 | the ten points | 1.5721563567 ± 1×10⁻¹⁰ | −6×10⁻¹³ |
 | 200 | the ten points | 1.5797027270 ± 5×10⁻¹⁰ | −1.5×10⁻¹¹ |
 | 170 | the ten points | 1.594321694 ± 4×10⁻⁹ | −7×10⁻¹⁰ |

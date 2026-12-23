@@ -21,13 +21,12 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from data_graphs import GRID, INK, SERIES, SURFACE, Svg, axes, callout, caption, footnote, host_specs, marker  # noqa: E402
+from data_graphs import GRID, INK, SERIES, Svg, axes, callout, caption, footnote, host_specs, marker  # noqa: E402
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 STATES = [("known", "known_D1291/rls13/release_ls_h13_D1291.0000.npz"),
           ("second", "second_D1291/tail/release_ls_h15_D1291.0000.npz")]
-# the selection rule's forecasts for the second solution, made before its first solve at each D
-FORECAST_8000 = (1.4978, 1.49814, 1.4983)
+# the selection rule's limit for the second solution
 FORECAST_LIMIT = 1.49603
 KMAX = 13
 
@@ -90,7 +89,7 @@ def main():
 
     y2 = y + H + 78
     y3 = caption(svg, 16, y2, f"b. The echo period against D: the second branch, solved at {len(second)} dimensions from {second[0][0]:,g} to {second[-1][0]:,g}",
-                 "The hollow marker and the dashed line are the selection rule's forecasts for the second solution, not solutions of the full equations.")
+                 "The dashed line is the selection rule's limit for the second solution, not a solution of the full equations.")
     H2 = 250
     xm, ym = axes(svg, X, y3, W, H2, (200, 130000, "log"), (1.46, 1.72), "dimension D (log scale)", "echo period Δ",
                   xfmt=lambda v: f"{v:,.0f}", yfmt=lambda v: f"{v:.2f}")
@@ -102,12 +101,10 @@ def main():
             last = D
     svg.add(f'<line x1="{xm(1291):.1f}" y1="{ym(FORECAST_LIMIT):.1f}" x2="{xm(130000):.1f}" y2="{ym(FORECAST_LIMIT):.1f}" stroke="{SERIES[1]}" stroke-width="1.6" '
             f'stroke-dasharray="7 5"><title>forecast limit {FORECAST_LIMIT}</title></line>')
-    lo, mid, hi = FORECAST_8000
-    svg.add(f'<circle cx="{xm(8000):.1f}" cy="{ym(mid):.1f}" r="5.5" fill="{SURFACE}" stroke="{SERIES[1]}" stroke-width="2.2"><title>forecast at D 8000: {lo} to {hi}</title></circle>')
     svg.add(f'<path d="{path(xm, ym, *zip(*second))}" fill="none" stroke="{SERIES[1]}" stroke-width="2"/>')
     for D, dl in second:
         marker(svg, "diamond", xm(D), ym(dl), SERIES[1], f"second: D {D:g}, Δ {dl:.9f}")
-    svg.text(xm(8000), ym(mid) - 14, "forecast at D 8,000: 1.498", size=11, anchor="middle")
+    svg.text(xm(second[-1][0]), ym(second[-1][1]) - 14, f"D {second[-1][0]:,g}: {second[-1][1]:.4f}", size=11, anchor="middle")
     svg.text(xm(125000), ym(FORECAST_LIMIT) + 18, "forecast limit, 1.496", size=11, anchor="end")
     callout(svg, xm(1291), ym(rows[1]["Delta"]), "found first: 1.5091", dx=26, dy=-26)
     callout(svg, xm(second[0][0]), ym(second[0][1]), f"D {second[0][0]:g}: {second[0][1]:.4f}", dx=30, dy=-22)
