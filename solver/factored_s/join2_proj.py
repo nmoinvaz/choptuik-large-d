@@ -20,7 +20,7 @@ Unprojected it is form S. At large n it is the inner model of notes/FIRST_ORDER.
     python3 join2_proj.py full --state=STATE.npz [--Ms=9,13,17] [--D=] [--mutate=alias]
     python3 join2_proj.py grid --from=GRIDPOINT.json [--mutate=exact]           # exit 0; the mutation exits 1
     python3 join2_proj.py solve --from=POINT.json --M=3 --D=120 --out=PREFIX [--set=grid] [--walk=1|--plain=1] [--weak=K] [--cap=0.3]
-    python3 join2_proj.py ladder --from=A.json [--from2=B.json] --Ds=D1,D2,... --out=PREFIX
+    python3 join2_proj.py ladder --from=A.json [--from2=B.json] [--from3=C.json] --Ds=D1,D2,... --out=PREFIX
     python3 join2_proj.py csv --csv=join2_proj.csv FILE.json ...
     python3 join2_proj.py fit --csv=join2_proj.csv [--set=grid] [--grid=join2_band.csv,join2_m5.csv] [--mutate=target]
 
@@ -934,22 +934,30 @@ def solve(o):
     return 0 if r["converged"] else 1
 
 
+def predict(pts, x):
+    """the polynomial through the points (x_i, y_i), at x"""
+    y = None
+    for i, (xi, yi) in enumerate(pts):
+        w = mpfr(1)
+        for j, (xj, _) in enumerate(pts):
+            if j != i:
+                w *= (x - xj) / (xi - xj)
+        y = yi * w if y is None else y + yi * w
+    return y
+
+
 def ladder(o):
-    """each D from the two latest points, linear in 1/n in the scaled variables; stops at the first failure"""
+    """each D from the latest three points (or two), a polynomial in 1/n in the scaled variables; stops at the first failure"""
     global LOG
     jm.setprec(int(o.get("bits", 420)))
     pts = []
-    for key in ("from2", "from"):
+    for key in ("from3", "from2", "from"):
         if key in o:
             y, D0, M = load_point(o[key], int(o["M"]) if "M" in o else None, o.get("set", "theorem"))
             pts.append((1 / (mpfr(D0) - 2), y))
     for D in [float(x) for x in o["Ds"].split(",")]:
         x = 1 / (mpfr(D) - 2)
-        x1, y1 = pts[-1]
-        y = y1
-        if len(pts) > 1:
-            x0, y0 = pts[-2]
-            y = y1 + (y1 - y0) * ((x - x1) / (x1 - x0))
+        y = predict(pts[-3:], x)
         out = "%s_M%d_D%g" % (o["out"], M, D)
         LOG = open(out + ".log", "a")
         r, ys, _ = solve_one(D, M, y, y[-1], out, o, "ladder")
