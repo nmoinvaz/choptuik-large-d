@@ -50,10 +50,19 @@ B5(1)) enter the forcing Fb as B5(1)'s own matrix L has them. Variation of const
         (--xball, 2e7: |W_j| / m_j <= XBALL / n, every component) must be at least 20 times the largest x_j/m_j of the run (else exit 1),
         and the theta component is bounded along the path by its own kernel: x_theta = x'_v + 2 T_F / sin(phi) + ..., sin(phi) = c / sqrt(1 + c^2) on the spiral and 1 on the ray (so the C row uses the smaller
         bound on the ray panels).
-        --b5 is then a b5_bounds.py record at Z >= u* made with --vtlip (constants only: its super-solution is not read). The series
-        discs of every panel are kept inside lemma S's domain |z| <= 0.0091446 (the panels shrink near the end; a disc that leaves it, or
-        a path with u* above Z or above that radius, exits 1). Without --cont nothing changes. --mutate=ball1 (with --base=<a cont record>)
-        takes XBALL = the record's largest x/m, i.e. 1 x in place of 2 x, and must exit 1.
+        --b5 is then a b5_bounds.py record at Z >= u* made with --vtlip (constants only: its super-solution is not read).
+        --tube=path|disc (default path with --cont, disc without): lemma S's tube is bounded only on its domain D (A_certify.md 11.3).
+        path: Delta = Y+ - Y_N is read at the points of the path only (the exact test of D on every panel, `in_domain_polar`, exits 1
+        when a panel leaves D), the series of B_N (Y_N, a polynomial) is a Taylor model whose tail is Cauchy on a disc of radius rcf h
+        (no tube there), and the tube, the state ball and the second-order terms enter as an entrywise radius E bounded at the path's
+        points (Cauchy in the state on the polydisc r_Y); X = G X_bar with ||G - I|| <= exp(int 7 radE ||X_bar|| ||X_bar^-1||) - 1
+        (`perturbation_factor`, B_chain.md 17.6). The panels are the ones that disc builds (they shrink near the end); the discs
+        do not restrict them. disc: the old code (series discs kept inside |z| <= 0.0091446; a disc that leaves it, or a path with u*
+        above Z or above that radius, exits 1), so that the stored records reproduce. Without --cont nothing changes.
+        --mutate=ball1 (with --base=<a cont record>) takes XBALL = the record's largest x/m, i.e. 1 x in place of 2 x, and must exit 1.
+        --mutate=pathout (the last panel ends 0.02 rad below the real axis) exits 1; --mutate=tube1e12 (the tube x 1e12) must move
+        the sum (compare with the unmutated record: `--base=`); `python3 b5_flow.py pertcheck` is the planted check of the perturbation
+        factor, `--mutate=pertdiv` (epsG / 1000) makes it fail.
         exit 0 when the checks pass: x >= n0_flow's value (data/n0_flow.csv, sup_cert row) and x >= the actual |Z1| of n0_inner.py
         at every panel end; the forcing bound >= the true forcing (n0_inner's values); the Cauchy allowance of the tube >= the
         actual sensitivity of B; x < the majorant's sum of x_Phi/u* (b5_jump.py without --flow); the flags of the inputs
@@ -62,7 +71,7 @@ B5(1)) enter the forcing Fb as B5(1)'s own matrix L has them. Variation of const
     python3 b5_flow.py csvrow --json=record.json --csv=data/b5_flow.csv [--ustar=U --flowcsv=F]
         adds the row of a stored record to the csv (what a run with --csv= writes)
     python3 b5_flow.py estimate     ln n0 at u* = 0.0087, 0.0091 from the stored 0.0081 chain (conjecture; prints 83.4 and 80.9)
-    python3 b5_flow.py --mutate=fastsign|noC|noeps|droppanel|q10|oldradius|dropCC|dropPF|rcf09
+    python3 b5_flow.py --mutate=fastsign|noC|noeps|droppanel|q10|oldradius|dropCC|dropPF|rcf09|ball1|pathout|tube1e12
         fastsign: sign of the fast term; noC: the C-row forcing dropped; droppanel: one panel missing (the path has a hole);
         q10: the tube allowance (the second derivative) divided by 10; oldradius: B5' at Z' = z0 (the start of the path is outside
         the region); dropCC: the C <- C block of the Jacobian zeroed (series and cell matrix); dropPF: the P <- Phi coupling
@@ -83,7 +92,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
-if MUT not in (None, "fastsign", "noC", "noeps", "droppanel", "q10", "oldradius", "dropCC", "dropPF", "rcf09", "ball1", "pathout", "tube1e12"):
+if MUT not in (None, "fastsign", "noC", "noeps", "droppanel", "q10", "oldradius", "dropCC", "dropPF", "rcf09", "ball1", "pathout", "tube1e12", "pertdiv"):
     print(f"unknown mutation {MUT}")
     sys.exit(2)
 import la  # noqa: E402
@@ -446,7 +455,10 @@ def perturbation_factor(Xi, Psi, K, hb, err, radE, npiece=8):
         ie = ie + 7 * radE * nX * nP * arb((sb - sa).upper())
         nXm, nPm = max(nXm, nX, key=float), max(nPm, nP, key=float)
     ie = arb(ie.upper())
-    return arb((la.exp(ie) - 1).upper()), ie, nXm, nPm
+    epsG = arb((la.exp(ie) - 1).upper())
+    if MUT == "pertdiv":                                     # a factor 1000 too small: the planted check pertcheck must fail
+        epsG = epsG / 1000
+    return epsG, ie, nXm, nPm
 
 
 def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens, pert=False):
@@ -1138,9 +1150,72 @@ def csv_row():
     return 0
 
 
+def pertcheck():
+    """Planted check of the perturbation lemma (B_chain.md 17.6): a polynomial system X' = X (A_0 + A_1 s + A_2 s^2) with a stiff
+    diagonal (rate 0.7 on three rows) and a perturbation E(s) with every entry equal to eps = 1e-3 (the largest modulus allowed,
+    all aligned), integrated in double precision (DOP853, rtol 1e-13) against the Taylor model X_bar that perturbation_factor
+    reads. Pass: max_ij |X(h) - X_bar(h)| <= epsG ||X_bar(h)||_inf, and the bound is within 1e3 of the observed value (a bound, not
+    an overflow). --mutate=pertdiv (epsG / 1000) must fail."""
+    import numpy as np
+    from scipy.integrate import solve_ivp
+    rng = np.random.default_rng(366)
+    ctx.prec = 256
+    h, eps, rate = 1.0, 1e-3, 0.7
+    Ac = [rng.standard_normal((NY, NY)) + 1j * rng.standard_normal((NY, NY)) for _ in range(3)]
+    Ac[0] = Ac[0] * 0.3 + np.diag([-rate, -rate, 0, 0, -rate, 0, 0])
+    Ac[1] *= 0.3
+    Ac[2] *= 0.3
+    ph = rng.uniform(0, 2 * np.pi, (NY, NY))
+    om = rng.uniform(1, 5, (NY, NY))
+    Em = lambda s: eps * np.ones((NY, NY))                   # every entry at the bound, all aligned (the worst alignment of E's entries)
+    def rhs(s, y):
+        X = y.reshape(NY, NY)
+        A = Ac[0] + Ac[1] * s + Ac[2] * s * s + Em(s)
+        return (X @ A).ravel()
+    sol = solve_ivp(rhs, (0, h), np.eye(NY, dtype=complex).ravel(), method="DOP853", rtol=1e-13, atol=1e-15)
+    Xn = sol.y[:, -1].reshape(NY, NY)
+    Am = [acb_mat([[acb(float(M[i, j].real), float(M[i, j].imag)) for j in range(NY)] for i in range(NY)]) for M in Ac]
+    hb = arb(h)
+    beta = [mnorm(M) for M in Am]
+    Htot = sum((beta[m] * la.pow_arb(hb, arb(m + 1)) / (m + 1) for m in range(3)), arb(0))
+    Xi, Psi, psi, K = [ident()], [ident()], [arb(1)], 0
+    while True:
+        k = K
+        acc, acc2, pacc = acb_mat(NY, NY), acb_mat(NY, NY), arb(0)
+        for m in range(0, min(k, 2) + 1):
+            acc, acc2, pacc = acc + Xi[k - m] * Am[m], acc2 + Am[m] * Psi[k - m], pacc + psi[k - m] * beta[m]
+        Xi.append(acc * acb(arb(1) / (k + 1)))
+        Psi.append(acc2 * acb(-arb(1) / (k + 1)))
+        psi.append(pacc / (k + 1))
+        K += 1
+        if K >= 8:
+            tail = la.exp(Htot) - sum((psi[j] * la.pow_arb(hb, arb(j)) for j in range(K + 1)), arb(0))
+            if tail < arb("1e-20"):
+                break
+    epsG, ie, nX, nP = perturbation_factor(Xi, Psi, K, hb, tail, arb(eps) * (1 + arb("1e-12")))
+    Xb = acb_mat(NY, NY)
+    c = arb(1)
+    for k in range(K + 1):
+        Xb = Xb + Xi[k] * acb(c)
+        c = c * hb
+    Xbn = np.array([[complex(float(Xb[i, j].real.mid()), float(Xb[i, j].imag.mid())) for j in range(NY)] for i in range(NY)])
+    diff = float(np.max(np.abs(Xn - Xbn)))
+    nXh = float(np.max(np.sum(np.abs(Xbn), axis=1)))
+    bound = float(epsG.upper()) * nXh
+    print(f"planted check: max|X - X_bar| = {diff:.3e}, bound epsG ||X_bar|| = {bound:.3e} (epsG = {float(epsG.upper()):.3e}, "
+          f"int e = {float(ie.upper()):.3e}, ||X|| {float(nX.upper()):.3g}, ||X^-1|| {float(nP.upper()):.3g}); ratio observed/bound = {diff / bound:.3g}")
+    ok = diff <= bound and bound <= 1e3 * diff
+    print("planted check: " + ("PASS" if ok else "FAIL") + (f"   [MUTATION {MUT}: " + ("NOT caught]" if ok else "caught]") if MUT else ""))
+    if MUT:
+        return 1 if not ok else 3
+    return 0 if ok else 1
+
+
 def main():
     if "estimate" in sys.argv[1:]:
         return estimate()
+    if "pertcheck" in sys.argv[1:]:
+        return pertcheck()
     if "csvrow" in sys.argv[1:]:
         return csv_row()
     try:
@@ -1154,6 +1229,13 @@ def main():
         return 1
     bad, flow = checks(rec)
     rec["ok"] = not bad
+    if MUT == "tube1e12":                                    # the tube read on the path: 10^12 times larger must move the sum and the ball
+        base = json.load(open(os.path.join(HERE, OPTS["base"]) if not os.path.isabs(OPTS["base"]) else OPTS["base"]))
+        rel = abs(rec["xPhi_sum"] - base["xPhi_sum"]) / base["xPhi_sum"]
+        print(f"MUTATION tube1e12: sum x_Phi/u* {rec['xPhi_sum']:.6g} against {base['xPhi_sum']:.6g} (relative change {rel:.2e}); "
+              f"max radB {rec['maxradB']:.2e} against {base['maxradB']:.2e}; max epsG {rec['max_epsG']:.2e} against {base['max_epsG']:.2e}: "
+              + ("the ball moved (caught, exit 1)" if rel > 1e-6 else "NOT moved (exit 3)"))
+        return 1 if rel > 1e-6 else 3
     print(f"sum x_Phi/u* = {rec['xPhi_sum']:.6g}  (x_Phi,-1 = {rec['xPhi'][0]:.6g}, x_Phi,+1 = {rec['xPhi'][1]:.6g}); n0_flow {flow}; "
           f"majorant {rec['majorant_sum']:.1f}; panels {rec['panels']}; {rec['sec']} s")
     if "csv" in OPTS and not MUT:

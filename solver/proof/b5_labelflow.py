@@ -548,6 +548,13 @@ def main():
         print(f"MUTATION {MUT}: caught (exit 1)" if MUT else "checks: FAIL")
         return 1
     ok = out["eps_flow"] < 1
+    if MUT == "tube1e12":                                   # the tube read on the path: 10^12 times larger must move eps_flow
+        base = json.load(open(os.path.join(HERE, OPTS["base"]) if not os.path.isabs(OPTS["base"]) else OPTS["base"]))["flow_record"]
+        rel = abs(out["eps_flow"] - base["eps_flow"]) / base["eps_flow"]
+        print(f"MUTATION tube1e12: eps_flow {out['eps_flow']:.9f} against {base['eps_flow']:.9f} (relative change {rel:.2e}); max tube radius "
+              f"{out['max_tube']:.2e} against {base['max_tube']:.2e}; max epsG {out['max_epsG']:.2e} against {base['max_epsG']:.2e}: "
+              + ("the ball moved (caught, exit 1)" if rel > 1e-9 else "NOT moved (exit 3)"))
+        return 1 if rel > 1e-9 else 3
     lab_g, _ = LB.run(ZL=ustar, Zf="0.004489", ncell=60, verbose=False)         # the Groenwall bound at u*, for the record
     out["eps_groenwall_at_ustar"] = lab_g["epsL"]
     out["V_norm"], out["Vinv_norm"] = lab_g["V_norm"], lab_g["Vinv_norm"]
