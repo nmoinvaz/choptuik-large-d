@@ -36,8 +36,9 @@ e^{58.29}/n of Theorem A's zero. §§2 to 15 are the first chain, with n₀ = e^
 its links, the majorant of the outer jump, by the exact flow, at a larger u* (n₀ = e^{84.60}, e^{62.71}/n), and §17
 carries the flow further. Two independent reviews of the first chain ([P2_review.md](P2_review.md),
 [P2b_review.md](P2b_review.md)) re-implement B7, Lemma LC and Lemma J; the rest of §10's code is audited or not yet
-reviewed (C_selection.md §13.1). §16 is reviewed in [B_chain_review16.md](../notes/B_chain_review16.md), and §17's flow
-has a second implementation ([B1_path_review.md](B1_path_review.md)).
+reviewed (C_selection.md §13.1). §16 is reviewed in [B_chain_review16.md](../notes/B_chain_review16.md), and §17's
+threshold rests on a second implementation of the flow ([B1_path_review.md](B1_path_review.md), n₀ = e^{79.40}), since
+17.6's own run takes one tube constant at the zero's centre only.
 
 The certified links of the first chain (python-flint; trusted code named in each section):
 - *B5(2)* with constants (§§2–3). The label of the outer jump at the fixed point u* = 0.0081 of the Stokes line is

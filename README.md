@@ -504,10 +504,11 @@ The large-D theory credits:
   e<sup>58.29</sup>/n ([proof/B_chain.md](proof/B_chain.md) §§15 to 17). Two independent reviews
   ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) find that the first chain, for
   n ≥ e<sup>89.75</sup>, stands as stated. A third ([notes/B_chain_review16.md](notes/B_chain_review16.md)) confirms the
-  step to e<sup>84.60</sup>. The last step is certified by two implementations that share no code
-  ([proof/B1_path_review.md](proof/B1_path_review.md)); the second gives e<sup>79.40</sup>. The threshold is
-  far beyond any D a solver reaches, so the theorem does not yet identify the computed branch
-  ([notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md), P7). The canonical status, link by link, is C_selection.md §13.
+  step to e<sup>84.60</sup>. The last step rests on a second implementation of the flow
+  ([proof/B1_path_review.md](proof/B1_path_review.md)), which gives e<sup>79.40</sup>; the first gives e<sup>79.55</sup>
+  with one constant proved only at the centre of its parameter box. The threshold is far beyond any D a solver reaches,
+  so the theorem does not yet identify the computed branch ([notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md), P7). The
+  canonical status, link by link, is C_selection.md §13.
 - Theorems A(M = 1, 3, 5, 7) are certified, assuming Braaksma's theorem
   ([What is proved, and how](#what-is-proved-and-how), [PROOF.md](PROOF.md)).
 
