@@ -53,6 +53,8 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
     --lemmaz_big L0 MU NU,NU,.. [Q]
                        10.18 Part B, a finite check: the bound of Lemma Z (10.16.1) at l up to L0 > 25 (exact majorant table of the orders <= 99 at that L0, the template shape falling like MU w^2 / (4 (l + 1))
                        beyond l = 25), per nu the worst (B0 + B1 + B2)/D in windows of l.  Gate: < 1 for every l < min(L0, 1.8 nu).  --mutate=lzb_mu1 (shape rising 1% faster than |a|) must fail.
+    --uniform_direct K NU0 N
+                       10.18 Part A, a second evaluation (float64): the induction step by direct convolution at every odd nu in [NU0, N] with no closed pair-sum constants; shares the recursions and kernel constants.
     --levelscan K MU,MU,.. Q,Q,.. NU,NU,..
                        10.18 Part B: log10 of (template level T_nu(L0) / t_L0) / (the bound of --uniform at K) at the best L0 for each nu, mu (the template's shape ratio beyond l = 25 against the
                        lower bound of |a^nu_l|) and q.  H1 at the template level needs a nonnegative entry for every nu >= 251.  Exit 1 when no (mu, q) pair does (mu = 0.54, q = 1/50 is the 10.16 template).
@@ -1749,6 +1751,62 @@ def levelscan(K_s, mus, qs, nus, N0=99, P=2, infl=1.02):
     return any_ok
 
 
+def uniform_direct(K, nu0, N, a=2.0):
+    """10.18 Part A, a second evaluation of the induction step with no closed pair-sum constants: float64, the hypothesis sequences X_m = xh m^-a (the K^m stripped, every term of the step has total
+    order nu so K^nu factors out) are put through the recursions of Crude by direct convolution at every odd nu in [nu0, N], with the kernel constants, theta, Psi (the table value) of --uniform.
+    The base is Crude's table (nu0 - 2 and below).  Shares with --uniform: the recursions, the kernel constants, theta, f, ke.  Exit 0 when (xh, vh, eh) closes (fixed point), 1 when it runs away."""
+    ok0, o = uniform_lemma(arb(K), nu0, 600, quiet=True)
+    Cr = Crude(nu0)
+    for nu in range(3, nu0 + 1, 2):
+        Cr.add_order(nu)
+    fl_ = lambda x: float(x.upper().mid().str(15, radius=False))
+    w, tau, cS, cb = fl_(Cr.w), fl_(Cr.tau), fl_(Cr.cS), fl_(Cr.cbar)
+    Ths, Thv, Thd, Ba, Bb, r1 = (fl_(Cr.Ths), fl_(Cr.Thv), fl_(Cr.Thd), fl_(Cr.Ba), fl_(Cr.Bb), float(Cr.r1.lower().mid().str(15, radius=False)))
+    k1, k2, k3, k4 = (fl_(v) for v in o["k"])
+    th = fl_(o["theta"])
+    y0 = [max(1 / K, max(fl_(Cr.X[m]) * m ** a / K ** m for m in range(3, nu0 - 1, 2))),
+          max(fl_(Cr.vs[m]) * m ** (a - 1) / K ** m for m in range(3, nu0 - 1, 2)),
+          max(fl_(Cr.eps[m]) * m ** (a - 1) / K ** m for m in range(3, nu0 - 1, 2))]
+    y = list(y0)
+    for it in range(200):
+        xh, vh, eh = y
+        hx = {m: xh * m ** -a for m in range(1, N + 1, 2)}
+        hv = {m: vh * m ** (1 - a) for m in range(3, N + 1, 2)}
+        hv[1] = 0.0
+        he = {m: eh * m ** (1 - a) for m in range(3, N + 1, 2)}
+        he[1] = 0.0
+        gam, G, Gb = {}, {}, {0: 1.0}
+        for k in range(2, N, 2):
+            gam[k] = sum(hx[k1_] * hx[k - k1_] for k1_ in range(1, k, 2)) / 8
+            G[k] = tau * gam[k] + cS * tau * sum(G[k1_] * gam[k - k1_] for k1_ in range(2, k - 1, 2))
+            Gb[k] = sum(2 / w * gam[m] * Gb[k - m] for m in range(2, k + 1, 2)) / k
+        worst = [0.0, 0.0, 0.0]
+        for nu in range(nu0, N + 1, 2):
+            ks = range(2, nu, 2)
+            j0 = 2 * nu
+            f = j0 * j0 / (j0 * j0 - 0.25)
+            Qn = Gb[nu - 1]
+            vs = sum(hx[nu - k] * (gam[k] * (2 + (nu - k) * w / r1) + G[k] * (Ba + (nu - k) * w * Bb)) + hv[nu - k] * (gam[k] / r1 + G[k] * Bb) for k in ks)
+            lam = sum(G[k] * (cb * (Ths * hx[nu - k] + Thv * hv[nu - k]) + Thd * hx[nu - k]) for k in ks)
+            S1 = sum(gam[k] * (nu - k) * (1.0 if nu - k == 1 else Gb[nu - k - 1]) for k in ks)
+            td = sum(gam[k] * (he[nu - k] * (cb * (2 + w / 2) * f + 1) + hv[nu - k] * cb * f) for k in ks)
+            psi = fl_(Cr.psi_bound(nu, j0))
+            C2 = psi * Qn + S1 * cb * w * f + td + lam
+            hd = sum(gam[k] * (k1 * hx[nu - k] + k2 * hv[nu - k] / nu) + G[k] * (k3 * hx[nu - k] + k4 * hv[nu - k] / nu) for k in ks)
+            xn = Qn * (1 + (1 + th) / (1 - th)) + C2 / (j0 - 1) + hd / (1 - th)
+            worst = [max(worst[0], xn * nu ** a), max(worst[1], vs * nu ** (a - 1)), max(worst[2], C2 * (j0 + 4) / (j0 + 2) * nu ** (a - 1))]
+        yn = [max(a_, b_) for a_, b_ in zip(y0, worst)]
+        if all(b_ <= a_ * (1 + 1e-12) for a_, b_ in zip(y, worst)):
+            print(f"K = {K}: closes by direct convolution for nu0 = {nu0} <= nu <= {N}: (xh, vh, eh) = ({y[0]:.6g}, {y[1]:.6g}, {y[2]:.6g}); --uniform gives "
+                  f"({fl_(o['xh']):.6g}, {fl_(o['vh']):.6g}, {fl_(o['eh']):.6g})")
+            return True
+        y = yn
+        if y[0] > 1e30:
+            break
+    print(f"K = {K}: runs away (xh > 1e30)")
+    return False
+
+
 def uniform_report(Ks, nu0, Nd):
     ok_all = True
     print("| K | closes | xh | vh | eh | theta | kappa1..4 | psi1 | gates (worst actual / bound) |")
@@ -1778,6 +1836,8 @@ def main():
     if args[:1] == ["--exact"]:
         return exact_tables(int(args[1]), int(args[2]), int(args[3]), args[4], step=int(args[5]) if len(args) > 5 else 10,
                             nrich=int(args[6]) if len(args) > 6 else 20)
+    if args[:1] == ["--uniform_direct"]:
+        return uniform_direct(float(args[1]), int(args[2]), int(args[3]))
     if args[:1] == ["--levelscan"]:
         return levelscan(args[1], [float(a) for a in args[2].split(",")], [float(a) for a in args[3].split(",")], [int(a) for a in args[4].split(",")])
     if args[:1] == ["--uniform_at"]:
