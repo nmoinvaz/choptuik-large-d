@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 493 result · 76 negative · 99 correction · 7 retraction · 42 superseded
+58 discovery · 494 result · 76 negative · 99 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f859"></a>F859 | 2026-12-23 | Theorem B(1), the selection theorem with one harmonic, now holds for every n >= e^84.60 (was e^89.75), with the solution's parameters within e^62.71/n of the zero at D = infinity (was e^67.84/n). The gain comes from replacing the majorant of the outer jump by the exact flow, at u* = 0.00850084. Conditional on Braaksma's theorem. One review; its repairs were rerun, not reviewed again. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f857"></a>F857 | 2026-12-22 | Conjecture C's plain majorant: its ratio per step is at most 0.0092270 for odd nu = 21 to 2001, and a geometric template (q = 1/50) closes for odd nu = 101 to 5101, in ball arithmetic, if hypothesis H1 holds, which is checked only to nu = 17. The tail past 5101 and H1 above 17 are not proved, so Conjecture C stays open. | conditional | inner problem | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f856"></a>F856 | 2026-12-22 | The third stall of the lateral sums on \|x\| = 12 (arg x = -2.10, M = 3) is one pole reaching the arc, not a pinch. The poles are square-root branch points of D (11 measured, exponents to 0.01). A contour with a bulge passes it, to arg x = -1.67, with every piece movable by 0.02 r1. The ray at -pi/4 now reaches \|x\| = 12. The contour was chosen by hand. | numerical evidence | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f855"></a>F855 | 2026-12-22 | At D = infinity and M = 3 the second echoing zero, (A, omega/omega_inf) = (3.770594581, 1.128592505), has three growing modes besides the exact rates 0 and 1: a real 1.978 and a pair 2.438 +- 1.175i, each to +-0.003 (from a slope, not a bound), and none in the opposite parity. The known zero has one. M = 5 is below double precision's floor there and is not counted. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
