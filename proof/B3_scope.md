@@ -1987,7 +1987,7 @@ python3 b8m3_lc.py direct 15,20,45 --rec=scan.jsonl --kp=7                # 6 mi
 ln n = 66, 100, 180, and for larger n by Lemma D′ read at M = 3 (HJ_scope 3.6; *argued*, checked in 17.2). Route 1
 (17.5) is a *conjecture* with a double-precision test. New: `b8m3_lc.py` options `--outer=full --zb=Z | --kappa1=A/B`
 (as `b8m_lc.py`'s), `b8m3_lcj.py` (on `b8m_lcj.py`, unedited), `b8m3_lcj_probe.py`, `b8m3_sigma.py`; records
-`b8m3_lc_full_*`, `b8m3_lcj_*`; raw `I364-sprite/lcj/`. python-flint 0.9.0, 256 bits.
+`b8m3_lc_full_*`, `b8m3_lcj_*`; raw `I364-sprite/lcj2/`. python-flint 0.9.0, 256 bits.
 
 ### 17.1 Verdict
 
@@ -2160,4 +2160,4 @@ python3 b8m3_lcj.py --M=1 --log=b8m_lc_K4.log --L0=73.89 --ustar=0.0081; python3
   scans.
 - 2026-12-23 06:05 UTC. LC(3) full mode closes to Z_B = 0.003495 at ln n = 66, 100, 180; Lemma J(3) certified there (θ
   0.167); lemma S(3) caps Route 1 at 0.0056; ln n₀(3) 168.0 capped, 115.2 at the lemma S cap. §17 (raw
-  `I364-sprite/lcj/`).
+  `I364-sprite/lcj2/`).
