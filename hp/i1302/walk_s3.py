@@ -22,6 +22,7 @@ point, waits for the running ones and exits 1:
   P3  on parabola starts: |Delta - Delta0| <= 1e-7
   P4  own_plan_steps > steps_tilted: the point is replanned at its own D (pilot.py --replan), and i1153/replan_check.py
       NEW STORED must exit 0; the replanned state is the point's from then on
+  P5  the last terms of the two end series at their end nodes are at most 1e-20 (series_tail.py; from stage 7 on)
 A point whose record passes is not run again (a restart skips it; a killed pilot.py resumes from its checkpoint). Each
 point's row goes to OUT/points.csv, with the M' 320 error estimate: the seed's d2 / (1 - r), scaled by F2's law
 exp(-320 a (sqrt((D - 3) / (D_W66 - 3)) - 1)), an estimate resting on the exponential form (seed_score.py).
@@ -48,8 +49,8 @@ any Newton call; a parabola start that ends so is run again from the secant.
 start must then fail P3: the bar can fire on real data). --selftest checks the Delta0 rule against Lagrange's form through
 the three points' D, in 50 digits, on planted cubic data (exact for a quadratic, so the residual is the cubic term's), and
 the inputs of each point, and bars P1-P3 on planted records (a pass, each bar broken once, P3 skipped on a copy start);
---mutate delta0 (coefficients 6, -8, 2), order (k+2 and k+3 swapped), lead (one point further), p3 and est (the two-check estimate's exponent
-negated) must each make it fail.
+--mutate delta0 (coefficients 6, -8, 2), order (k+2 and k+3 swapped), lead (one point further), p3, tail (P5's bar at 1) and
+est (the two-check estimate's exponent negated) must each make it fail.
 """
 import argparse
 import csv
@@ -72,10 +73,10 @@ STRIDE = 1
 LEAD = 2
 FLAGS = ["--tol", "1e-26", "--it_max", "8", "--chord_from", "1e-5", "--chord_max", "30", "--gate_calls", "3",
          "--gate_F", "1e-3"]
-P2_BAR, P3_BAR = 4e-4, Decimal("1e-7")
+P2_BAR, P3_BAR, TAIL_BAR = 4e-4, Decimal("1e-7"), 1e-20
 MUTATE = ""
 COLS = ["k", "W", "D", "start", "kind", "Delta0", "Delta", "minus_Delta0", "F", "margin_min", "steps_tilted", "own_plan",
-        "replanned", "newton_calls", "wall_s", "e320_estimate", "verdict", "record"]
+        "replanned", "newton_calls", "wall_s", "e320_estimate", "series_tail", "verdict", "record"]
 
 
 def d_dec(k):
@@ -119,6 +120,8 @@ def bars(rec, kind, d0):
         fails.append(f"P2 margin_min {rec['margin_min']} < {P2_BAR}")
     if kind == "parabola" and abs(dl - d0) > P3_BAR:
         fails.append(f"P3 |Delta - Delta0| {abs(dl - d0):.2e} > {P3_BAR}")
+    if rec.get("series_tail") is not None and not rec["series_tail"] <= TAIL_BAR:
+        fails.append(f"P5 an end series' last term {rec['series_tail']:.2e} > {TAIL_BAR}")
     return fails
 
 
@@ -160,6 +163,7 @@ def selftest():
     cases = [("pass", base, "parabola", []), ("P1", dict(base, F=1e-19), "parabola", ["P1"]),
              ("P2", dict(base, margin_min=3.9e-4), "parabola", ["P2"]),
              ("P3", dict(base, Delta_str=str(d0 + Decimal("2e-7"))), "parabola", ["P3"]),
+             ("P5", dict(base, series_tail=1.6e-8), "copy", ["P5"]), ("P5 passes", dict(base, series_tail=1e-84), "copy", []),
              ("P3 on a copy", dict(base, Delta_str=str(d0 + Decimal("2e-7"))), "copy", [])]
     for label, rec, kind, want_bars in cases:
         got_bars = [f[:2] for f in bars(rec, kind, d0)]
@@ -287,7 +291,7 @@ def e_at(k, est):
 
 
 def main():
-    global MUTATE, P3_BAR, SEED_K, TAG, STRIDE, LEAD
+    global MUTATE, P3_BAR, TAIL_BAR, SEED_K, TAG, STRIDE, LEAD
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed")
     ap.add_argument("--uniform", default="")
@@ -310,7 +314,7 @@ def main():
     ap.add_argument("--cap_h", type=float, default=10)
     ap.add_argument("--dry", type=int, default=0)
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--mutate", default="", choices=["", "p3", "delta0", "order", "est", "lead"])
+    ap.add_argument("--mutate", default="", choices=["", "p3", "delta0", "order", "est", "lead", "tail"])
     sys.path.insert(0, HP)
     from raw_out import FLAG, HELP, require_raw
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
@@ -319,10 +323,13 @@ def main():
     SEED_K, TAG, STRIDE, P3_BAR, LEAD = a.seed_k, a.tag, a.stride, a.p3, a.lead
     if MUTATE == "p3":
         P3_BAR = Decimal("1e-30")
+    if MUTATE == "tail":
+        TAIL_BAR = 1.0
     if a.selftest:
         return selftest()
     py = sys.executable
     import lowD_dd
+    from series_tail import last_terms
     out = os.path.abspath(a.out)
     require_raw(out, allow=a.allow_unraw)
     os.makedirs(out, exist_ok=True)
@@ -429,6 +436,8 @@ def main():
 
     def judge(k, kind, d0):
         rec = json.load(open(record(k)))
+        if rec["converged"]:
+            rec["series_tail"] = max(v[0] for v in last_terms(record(k)[:-5] + ".npz")[0].values())
         return rec, Decimal(rec["Delta_str"]), bars(rec, kind, d0)
 
     def replan(k, rec):
@@ -495,7 +504,8 @@ def main():
                        margin_min=(repr(rec["margin_min"]) if rec else ""), steps_tilted=(rec["steps_tilted"] if rec else ""),
                        own_plan=(rec["own_plan_steps"] if rec else ""), replanned=replanned,
                        newton_calls=(rec["newton_calls"] if rec else ""), wall_s=f"{time.time() - t0:.0f}",
-                       e320_estimate=f"{e_at(k, est):.3e}" if est else "", verdict=verdict, record=rpath)
+                       e320_estimate=f"{e_at(k, est):.3e}" if est else "", series_tail=(f"{rec['series_tail']:.2e}" if rec and "series_tail" in rec else ""), verdict=verdict,
+                       record=rpath)
         with open(csvp, "w", newline="") as f:
             w = csv.DictWriter(f, COLS, lineterminator="\n")
             w.writeheader()
