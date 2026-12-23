@@ -2,10 +2,10 @@
 """Solve a form-S start whose equations hardly feel one direction (#1326): a Lyapunov-Schmidt reduction to one number.
 
     python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3] [--ks=300] [--threads=4] [--tmax=2] [--dt=0.1] [--steps=40]
-            [--shift=0] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
+            [--shift=0] [--near=1e-8] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
 
 At large D the Jacobian of form S has one singular value near 1e-15: Newton falls onto a curve of near-solutions and then moves
-along it by steps of noise. Here u and v are that value's left and right directions at the start. F(z) + s u = 0 with
+along it by steps of noise. First ladder_solve's Newton brings |F| below --near, which puts the start on that curve. Then u and v are that value's left and right directions at the point. F(z) + s u = 0 with
 v.(z - z0) = t is well conditioned, so it gives z(t) and s(t) for each t, and a zero of s is a solution of F = 0. t starts at 0,
 moves by at most --dt in the direction that brings s to 0, and once s has changed sign the zero is found by regula falsi.
 Harmonics 1 to --kf of p1 are free and those above, to 13, are held at the start's values. The scaled unknowns of form S set the
@@ -27,7 +27,7 @@ import numpy as np  # noqa: E402
 
 from amplitude_curve import C  # noqa: E402
 from form_s import held_field, scale_s  # noqa: E402
-from ladder_solve import finish, setup  # noqa: E402
+from ladder_solve import finish, newton, setup  # noqa: E402
 from octo_corrector import load_o  # noqa: E402
 
 
@@ -100,7 +100,7 @@ class Reduced:
 
 
 def main(argv):
-    o = dict(D="", kf="3", ks="300", threads="4", tmax="2", dt="0.1", steps="40", shift="0", ref="", ref_tol="1e-9", mutate="none")
+    o = dict(D="", kf="3", ks="300", threads="4", tmax="2", dt="0.1", steps="40", shift="0", ref="", ref_tol="1e-9", near="1e-8", mutate="none")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -116,6 +116,11 @@ def main(argv):
     z = [C(np.array(q)) for q in z8[:4]]
     h = held_field(list(z8), M, tuple(range(kf + 2, 14, 2)))
     t0 = time.time()
+    c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
+    z, nF, ok = newton(c, z, h[:4], float(o["near"]), 30, say="near")
+    if not ok:
+        print(f"STOP: no near-solution from this start, |F| {nF:.1e}", flush=True)
+        return 1
     c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
     r = Reduced(c, z, h[:4], o["mutate"])
     print(f"D {D}: harmonics to {kf} free, start Delta {z[0][-1]:.10f}, A {abs(c.amp(z)[1]):.6f}; weak direction gain {r.gv:.1e} (left {r.gu:.1e}), "
