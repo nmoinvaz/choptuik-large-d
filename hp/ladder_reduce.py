@@ -18,7 +18,7 @@ values (OUT_h3.npz and so on are the stages' states). --shift moves the start by
 along every column of V (a solved state must come back to its own Delta, --ref). --mutate=left takes wrong left directions,
 orthogonal to U: the bordered system is then singular too, and the run must fail. Every point is a line of OUT.npz.points.jsonl.
 
-ds/dt comes from the quad-double Jacobian, everything else from the double-double one, whose directions need not be exact.
+ds/dt comes from the quad-double Jacobian where a gain is above 1e20, everything else from the double-double one, whose directions need not be exact.
 """
 import json
 import os
@@ -95,9 +95,12 @@ class Reduced:
         return C(Bh), C(Bl)
 
     def slope(self, z, B):
-        """ds/dt, k by k, from the quad-double Jacobian: its entries are the weak singular values, 1e-23 at D 140"""
-        from multidouble import qd_solve
+        """ds/dt, k by k; its entries are the weak singular values, 1e-23 at D 140, and below 1e-20 they need the quad-double Jacobian"""
+        from multidouble import dd_solve, qd_solve
         L, k = self.L, self.k
+        if self.gv.max() < 1e20:
+            E = np.eye(L + k)
+            return np.array([np.asarray(dd_solve(*B, C(E[L + j]), np.zeros(L + k))[0])[L:] for j in range(k)]).T
         J = [np.asarray(q) for q in self.c.s.jacobian_s(z, 0, tangents=4)]
         P = [np.array(B[0]), np.zeros((L + k, L + k)), np.zeros((L + k, L + k)), np.zeros((L + k, L + k))]
         for q in range(4):
