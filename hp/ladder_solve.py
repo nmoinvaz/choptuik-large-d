@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Solve a form-S start in double-double at moderate D: p1's harmonics freed two at a time (#1326).
 
-    python3 ladder_solve.py solve GUESS.npz OUT.npz [--D=46] [--first=3] [--kf=13] [--ks=260] [--threads=2] [--tol=1e-26]
+    python3 ladder_solve.py solve GUESS.npz OUT.npz [--D=46] [--first=3] [--kf=13] [--ks=260] [--threads=2] [--tol=1e-26] [--partial=1]
             [--ref=DELTA --ref_tol=1e-9] [--mutate=none|sign]
     python3 ladder_solve.py walk OUTDIR --states=S1.npz,S2.npz,... --D=65,55,50,46 [--deg=3] [--ks=260] [--threads=2] [--csv=1] [--partial=1]
 
@@ -119,7 +119,8 @@ def solve(argv, o):
     if o.get("mutate") == "sign":
         th = np.pi * np.arange(int(meta["M"])) / int(meta["M"])
         z[0][:len(th)] -= 0.5 * 2 / len(th) * (z[0][:len(th)] @ np.cos(th)) * np.cos(th)
-    c, z, nF, ok = staged(meta, D, z, int(o.get("kf", 13)), ks, thr, tol, int(o.get("first", 3)))
+    c, z, nF, ok = staged(meta, D, z, int(o.get("kf", 13)), ks, thr, tol, int(o.get("first", 3)),
+                          partial=bool(int(o.get("partial", 0))) and float(D) > 60)
     if not ok:
         return 1
     got = finish(c, z, nF, meta, argv[1], dict(start=os.path.basename(argv[0]), mutate=o.get("mutate", "none")))

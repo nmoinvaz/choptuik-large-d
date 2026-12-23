@@ -46,7 +46,7 @@ def harm(z, M, n):
 
 def start(out, o):
     import nnlo_seed as NS
-    from form_s import scale_s, unscale_s
+    from form_s import resample_s, scale_s, unscale_s
     from octo_corrector import load_o, save_o
     D, n = o["D"], float(o["D"]) - 2
     sts = []
@@ -55,6 +55,8 @@ def start(out, o):
         z, m = load_o(b)
         if abs(float(m["D"]) - float(D)) > 1e-9:
             raise SystemExit(f"{b} is at D {m['D']}")
+        if int(m["M"]) != 32:
+            z, m = resample_s(z, int(m["M"]), 32, len(m["nodes"])), dict(m, M=32)
         sts.append((json.load(open(a)), np.asarray(z[0]) + np.asarray(z[1]), m))
     M, nodes = int(sts[0][2]["M"]), list(sts[0][2]["nodes"])
     for _, _, m in sts:
