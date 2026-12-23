@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 551 result · 83 negative · 106 correction · 7 retraction · 49 superseded
+58 discovery · 552 result · 83 negative · 106 correction · 7 retraction · 49 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f938"></a>F938 | 2026-12-23 | Lemma J1 at three harmonics has its second reader and a second closing program: no gap in the hand steps, and the same rho in all 9 rows and at n = e^73, to 4e-14. The lemma is stated only for the three u* that were run (0.0045, 0.0072, 0.00855). Quote it from n = e^82, where rho = 0.151; at e^73 rho = 0.945 leaves only 5 % slack. Supersedes F935's 'no second reader yet'. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f937"></a>F937 | 2026-12-23 | Delta(D) is solved at 13 complex D: 4+iy with y up to 1/8 and 5+iy with y up to 1/2, residuals at most 9e-29. It continues off the real axis as the 57-coefficient formula says, to within three times the grid's own error (2.0e-9 at D 5 with 40 harmonics). The formulas differ from each other by less than that there, so these points do not choose between them. The solver stays on its branch. | numerical evidence | numerics method | [#1236](https://github.com/nmoinvaz/choptuik-large-d/issues/1236) |
 | <a id="f935"></a>F935 | 2026-12-23 | Lemma J1 at three harmonics closes in balls from n = e^73: at u* <= 0.00855 an outer jump whose label vanishes is zero (rho 0.945 at 73, 0.151 at 82). The start near 0 needs only B8(3)'s arc mode, no longer (H8)(i), which was F928's open step. Conditional on lemma S(3) with its tube and Braaksma. The hand steps (Lemma C', (M) by stages) have no second reader yet; one program does the closing. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f934"></a>F934 | 2026-12-23 | Theorem B(1)'s lowest chain, E4, has a second reader: no link fails. One zero for every n >= e^63.7, within e^42.35/n of Theorem A's zero (before: e^65, e^43.48). A rerun of the chain repeats every number, and a second program recomputes lemma S's domain, the crude bound (M), B7 and J1's sums, with 5 mutations caught. Bound (M), run at E4 for the first time, closes with 19.8 e-folds to spare. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
