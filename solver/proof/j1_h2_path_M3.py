@@ -459,3 +459,263 @@ def run_target(inner, sd, t, c, cellw=0.02, thr=None, dhmax=None, z0=None, kappa
               f"(self coefficient <= {vf['worst_self']:.3f}); E_vol = {out['E_vol']:.3f}; sum x_Phi = {out['sum_xPhi']:.4g}; "
               f"x_end {({k: float(f'{v:.4g}') for k, v in out['x_end'].items()})}  [{out['sec']['total']:.0f} s]", flush=True)
     return out
+
+
+# ======================================================================================================================
+# the label frame and the real axis (Part 4)
+# ======================================================================================================================
+def label_frame(inner):
+    """V, Lambda of G = J_F(0) over the box (rev.generator, rev.eigen_frame), ||V||, ||V^-1||, mu_lo, mu_hi, delta (arb upper/lower bounds)"""
+    ctx.prec = PREC
+    G, Gf = R.generator(inner.S)
+    lam, V, Vi, gap = R.eigen_frame(G)
+    ctx.prec = PREC
+    res = max(fl(R.upper(G[i, j] - Gf[i, j])) for i in range(NO) for j in range(NO))
+    nV, nVi = R.inf_norm_up(V), R.inf_norm_up(Vi)
+    re = [l.real for l in lam]
+    mu_hi = arb(max((x.upper() for x in re), key=float))
+    mu_lo = arb(min((x.lower() for x in re), key=float))
+    return dict(lam=lam, V=V, Vi=Vi, nV=nV, nVi=nVi, mu_hi=mu_hi, mu_lo=mu_lo, delta=arb((mu_hi - mu_lo).upper()), gap=gap, G=G, Gf_diff=res)
+
+
+def rows_norm(Mx, nr, nc):
+    """inf-norm (largest row sum of moduli) of a list-of-lists of acb, upper bound"""
+    return arb(max(sum((up(Mx[i][j]) for j in range(nc)), A(0)).upper() for i in range(nr)))
+
+
+def mm(Aa, Bb):
+    n, k, m = len(Aa), len(Bb), len(Bb[0])
+    return [[sum((Aa[i][l] * Bb[l][j] for l in range(k)), acb(0)) for j in range(m)] for i in range(n)]
+
+
+def tomat(cols, rows):
+    return [[col[r] for col in cols] for r in rows]
+
+
+def real_cell_consts(inner, t1, t2, pad, frame):
+    """gF, gP, gC, kP, kC (B_chain 2.3 in the label frame) and R_Phi, R_C, T_F, ell on the real cell [t1, t2], the state widened by pad.
+    t1 = 0 is allowed (the cell contains z = 0; the quotient (J_F - G)/z is formed without division)"""
+    import b5_label as BL
+    z = acb(ivl(arb(t1), arb(t2)))
+    q = inner.cell(z, up(arb(t2)), pad)
+    o = inner.o
+    eta = inner.rep["eta"]
+    zero_lo = arb(t1) if float(arb(t1)) > 0 else None
+    Ct2 = {}
+    for k in EVEN:
+        p2, _ = BB.shift_down(inner.dp["Ct"][k], 1)
+        Ct2[k] = p2(z) + BB.ball(eta[("c", k)][0] * up(arb(t2)) ** int(eta[("c", k)][1] - 2))
+        if zero_lo is not None:
+            Ct2[k] = Ct2[k] + BB.ball(pad / zero_lo)
+    q["Ct2"] = Ct2
+    Pz, Pt, C, Ct = q["P"], q["Pt"], q["C"], q["Ct"]
+    Phi = o.sc(z, Pt)
+    unit = lambda comps, j: {k: (acb(1) if k == j else acb(0)) for k in comps}
+    NF = tomat([BL.jf_div(o, z, Pz, C, Ct, Ct2, unit(ODD, j)) for j in ODD], ODD)
+    JP = tomat([BF.jac_blocks(o, z, Pz, Phi, Pt, Ct, C, dP=unit(ODD, j))["P"] for j in ODD], ODD)
+    JC = tomat([BF.jac_blocks(o, z, Pz, Phi, Pt, Ct, C, dC=unit(EVEN, j))["C"] for j in EVEN], ODD)
+    E0 = {k: v / 2 for k, v in BB.proj(Pz, Pz, EVEN, acb(0)).items()}
+    KP = tomat([{k: v / 2 for k, v in BB.proj(C, BB.proj(Pz, unit(ODD, j), EVEN, acb(0)), EVEN, acb(0)).items()} for j in ODD], EVEN)
+    KC = tomat([{k: v / 2 for k, v in BB.proj(unit(EVEN, j), E0, EVEN, acb(0)).items()} for j in EVEN], EVEN)
+    Vl = [[frame["V"][i, j] for j in range(NO)] for i in range(NO)]
+    Vil = [[frame["Vi"][i, j] for j in range(NO)] for i in range(NO)]
+    out = dict(gF=rows_norm(mm(mm(Vil, NF), Vl), NO, NO), gP=rows_norm(mm(mm(Vil, JP), Vl), NO, NO), gC=rows_norm(mm(Vil, JC), NO, NE),
+               kP=rows_norm(mm(KP, Vl), NE, NO), kC=rows_norm(KC, NE, NE))
+    rph, rc, tf = BB.cell_residual(o, q, inner.eps0, inner.t0)
+    el, _ = BB.cell_eps_part(o, q, inner.t0)
+    out.update(R_phi=rph, R_C=rc, TF=tf, ell=el)
+    return out
+
+
+def real_grid(lo, hi, n):
+    return cut(lo, hi, n, geometric=True)
+
+
+def real_consts(inner, edges, pad, frame):
+    return [dict(t1=edges[i], t2=edges[i + 1], **real_cell_consts(inner, edges[i], edges[i + 1], pad, frame)) for i in range(len(edges) - 1)]
+
+
+def sups_from(cells, t0):
+    """the sups of the real cells that meet [t0, u*]"""
+    sel = [c for c in cells if bool(c["t2"] > t0)]
+    out = {}
+    for k in ("gF", "gP", "gC", "kP", "kC", "R_phi", "R_C", "TF"):
+        out[k] = max((c[k] for c in sel), key=float)
+    out["ell"] = {k: max((c["ell"][k] for c in sel), key=float) for k in "PFCv"}
+    return out
+
+
+def bridge(frame, sups, t0, xs0, u, zgrid, eps):
+    """the label bridge of j1_h2.py on the real axis from the anchor t0 (amplitudes xs0 = dict P, F, C, v, per unit eps) to the points of zgrid
+    (arb, t0 < z <= u): x(z) and the largest max_j x_j(z) eps / z (monotone: x(z_b) / z_a over each grid interval). All upper bounds."""
+    nV, nVi, mu_hi, mu_lo, dl = frame["nV"], frame["nVi"], frame["mu_hi"], frame["mu_lo"], frame["delta"]
+    gF, gP, gC, kP, kC = (sups[k] for k in ("gF", "gP", "gC", "kP", "kC"))
+    ell = sups["ell"]
+    kV = nV * nVi
+    t0 = arb(t0)
+    ue = la.exp(kC * u)
+    A0 = la.exp(1 / (2 * t0)) * nVi * la.pow_arb(t0, -mu_hi) * xs0["F"] * eps * t0
+    Wth = (xs0["v"] + 2 * sups["TF"]) * eps
+    out, need, prev = [], A(0), t0
+    for z in zgrid:
+        dz = z - t0
+        Gz = (gF + gP) * dz * la.pow_arb(t0, -dl) + 2 * gC * kP * ue * (la.pow_arb(z, 3 - dl) - la.pow_arb(t0, 3 - dl)) / (3 - dl)
+        Gz = Gz + 2 * kV * (ell["F"] * (1 / t0 - 1 / z) + ell["P"] * dz) + 2 * nVi * 3 * ell["C"] * kP * dz * dz * dz
+        SC = ue * (xs0["C"] * eps + dz * (sups["R_C"] * eps + kP * nVi * xs0["P"] * eps + 3 * Wth * arb("1.001") / 2))
+        Fm = nVi * sups["R_phi"] * eps + gP * nVi * xs0["P"] * eps + gC * SC
+        D = dz * la.pow_arb(t0, -mu_hi - 1) * la.exp(1 / (2 * t0)) * Fm
+        AW = (A0 + D) * la.exp(Gz)
+        eU = la.exp(-1 / (2 * z))
+        xF = nV * la.pow_arb(z, mu_lo - 1) * eU * AW / eps
+        fbP = nV * la.pow_arb(z, mu_lo + 1) * eU * AW
+        xP = xs0["P"] + fbP / eps
+        xC = SC / eps + ue * dz * kP * nVi * fbP / eps
+        xv = xs0["v"] + 2 * sups["TF"]
+        xm = max((xP, xF, xC, xv), key=float)
+        need = amaxv(need, fup(xm * eps / prev))               # x is increasing in z; 1/z at the left end of the interval
+        out.append(dict(z=z, P=fup(xP), F=fup(xF), C=fup(xC), v=fup(xv), need=fup(need)))
+        prev = z
+    return out
+
+
+# ======================================================================================================================
+# commands
+# ======================================================================================================================
+SAMPLED = {0.0045: (12.58, 1.7e7), 0.006: (14.37, 1.0e8), 0.0072: (16.88, 1.3e9), 0.0081: (18.67, 7.7e9), 0.00855: (18.85, 9.2e9)}   # proof/J1_M3.md 1
+CANDIDATES = "0.0030,0.0033,0.0036,0.0040,0.0045,0.0050,0.0055,0.0060,0.0066,0.0072,0.0081,0.00855"
+
+
+def c_grid():
+    """the spiral constants of j1_h2_M3.pick_c: 80 values from 0.01 to 2 spaced geometrically"""
+    return [float(f"{float(la.exp(la.log(arb(200)) * k / 79).mid()) / 100:.6f}") for k in range(80)]
+
+
+def pick_c(inner, t, z0, kappa, cellw=0.05, rmax=0.95):
+    """the smallest c of the grid whose path lies in lemma S's domain D in ball arithmetic up to rmax, or up to the endpoint's own ratio"""
+    end = fl(inner.U0 * A(t))
+    for c in c_grid():
+        P = Path(t, z0, kappa, c)
+        cells = path_cells(P, inner, cellw)
+        mx = max(fl(cl["dom"]["ratio"]) for cl in cells)
+        if all(cl["dom"]["ok"] for cl in cells) and mx <= max(rmax, end * (1 + 1e-9)):
+            return c
+    return None
+
+
+def sector_Z0():
+    return fl(A(Z0PATH) / la.cos(A(KAPPA)) * arb("1.0000001"))
+
+
+def cmd_path():
+    inner = Inner(RP, OPTS.get("box", "1e-9" if M == 3 else "0"), OPTS.get("tubefac", "5781" if M == 3 else "1"))
+    Z0 = sector_Z0()
+    sd = b5_superdata(inner, repr(Z0), KAPPA, n_r=12, d_theta=0.03)
+    print(f"lemma S (M = {M}, r_p = {RP}) ok {inner.rep['ok']}; B5(1)({M}) at Z0 = {Z0:.7f}: super-solution ok {sd['ok']}; sups R_Phi {fl(sd['sups']['R_phi']):.3f} "
+          f"R_C {fl(sd['sups']['R_C']):.3f} T_F {fl(sd['sups']['TF']):.3f}; x0 " + ", ".join(
+              f"{k} {max(fl(sd['x'][i]) for i, c in enumerate(COMPS) if c[0] == k):.4g}" for k in "PFCv") if sd["ok"] else sd["why"], flush=True)
+    if not sd["ok"]:
+        return 1
+    res = []
+    for t in [float(v) for v in OPTS.get("targets", CANDIDATES).split(",")]:
+        c = None if OPTS.get("c", "auto") == "auto" else float(OPTS["c"])
+        if c is None:
+            c = pick_c(inner, t, Z0PATH, KAPPA)
+        r = run_target(inner, sd, t, c, cellw=float(OPTS.get("cellw", "0.02")), thr=float(OPTS.get("thr", THR)), dhmax=float(OPTS.get("dh", "0.005")))
+        if t in SAMPLED:
+            r["sampled"] = dict(E_vol=SAMPLED[t][0], sum_xPhi=SAMPLED[t][1])
+        res.append(r)
+    out = dict(M=M, z0=Z0PATH, kappa=KAPPA, rp=RP, L0=L0, xball=fl(XBALL), delta={k: fl(v) for k, v in DELTA.items()}, mutate=MUT,
+               start=dict(Z0=Z0, x={k: max(fl(sd["x"][i]) for i, c in enumerate(COMPS) if c[0] == k) for k in "PFCv"},
+                          sups={k: fl(v) for k, v in sd["sups"].items() if k in ("R_phi", "R_C", "TF", "G", "vt_lip")}),
+               tube=dict(box=OPTS.get("box", "1e-9"), tubefac=OPTS.get("tubefac", "5781"), rho=fl(inner.S["rho"])), rows=res)
+    if "json" in OPTS:
+        json.dump(out, open(OPTS["json"], "w"), indent=1)
+    return 0 if all(r["ok"] for r in res) else 1
+
+
+def load_rows(paths):
+    rows = []
+    for p in paths.split(","):
+        d = json.load(open(p))
+        rows += [r for r in d["rows"] if r["ok"]]
+    return sorted(rows, key=lambda r: r["t"])
+
+
+def geo_grid(a, b, ratio):
+    n = int(fl(la.log(arb(b) / arb(a))) / ratio) + 1
+    return cut(a, b, n, geometric=True)[1:]
+
+
+def run_chain(frame, cells, anchors, rows, u, lnn, pad):
+    """greedy chain: bridge from the anchor as far as the pad allows, take the largest path target before the failure, and go on from its path
+    amplitudes. Returns the best chain over the B5 anchors, or None"""
+    eps = la.exp(A(-lnn))
+    best = None
+    for anc in anchors:
+        t0, xs0 = arb(anc["s0"]), anc["x"]
+        used = []
+        ok = True
+        if not fl(max(xs0.values()) * eps / t0) <= pad:
+            continue
+        while True:
+            zg = geo_grid(t0, u, 0.0002)
+            br = bridge(frame, sups_from(cells, t0), t0, xs0, u, zg, eps)
+            fail = next((i for i, b in enumerate(br) if fl(b["need"]) > pad), None)
+            if fail is None:
+                break
+            zl = zg[fail - 1] if fail > 0 else t0
+            cand = [r for r in rows if bool(arb(r["t"]) > t0 * arb("1.0000001")) and bool(arb(r["t"]) <= zl)
+                    and fl(max(r["x_end"].values()) * eps / arb(r["t"])) <= pad]
+            if not cand:
+                ok = False
+                break
+            r = cand[-1]
+            used.append(r["t"])
+            t0, xs0 = arb(r["t"]), r["x_end"]
+            xs0 = {k: A(v) for k, v in xs0.items()}
+            if len(used) > 12:
+                ok = False
+                break
+        if ok and (best is None or len(used) < len(best["targets"])):
+            best = dict(anchor=anc["Z"], s0=fl(anc["s0"]), targets=used, need_last=fl(br[-1]["need"]) if fail is None else None)
+    return best
+
+
+def cmd_bridge():
+    inner = Inner(RP, OPTS.get("box", "1e-9" if M == 3 else "0"), OPTS.get("tubefac", "5781" if M == 3 else "1"))
+    frame = label_frame(inner)
+    rows = load_rows(OPTS["path"])
+    u = A(OPTS.get("u", "0.00855"))
+    Zs = [v for v in OPTS.get("Zb5", "0.0020,0.0024,0.0026,0.0027").split(",")]
+    anchors = []
+    for Zb in Zs:
+        sd = b5_superdata(inner, Zb, KAPPA, n_r=12, d_theta=0.03)
+        if not sd["ok"]:
+            print(f"B5(1)({M}) at Z = {Zb}: no super-solution ({sd['why']})")
+            continue
+        s0 = A(Zb) * la.cos(A(KAPPA))
+        xs = {k: max(sd["x"][i] for i, c in enumerate(COMPS) if c[0] == k) for k in "PFCv"}
+        anchors.append(dict(Z=float(Zb), s0=arb(s0.lower()), x=xs))
+        print(f"B5(1)({M}) anchor Z = {Zb}: s0 = {fl(s0):.6f}, x " + ", ".join(f"{k} {fl(v):.4g}" for k, v in xs.items()), flush=True)
+    lo = anchors[0]["s0"]
+    print(f"label frame: mu in [{fl(frame['mu_lo']):.5f}, {fl(frame['mu_hi']):.5f}] (delta <= {fl(frame['delta']):.5f}), ||V|| <= {fl(frame['nV']):.4f}, "
+          f"||V^-1|| <= {fl(frame['nVi']):.4f}, G against its closed form: {frame['Gf_diff']:.1e}", flush=True)
+    res = []
+    for pad in [float(v) for v in OPTS.get("pad", "5e-8,1e-12").split(",")]:
+        edges = real_grid(lo, u, int(OPTS.get("ncell", "60")))
+        cells = real_consts(inner, edges, A(pad), frame)
+        sp = sups_from(cells, lo)
+        print(f"pad {pad:g}: real-axis sups gF {fl(sp['gF']):.4f} gP {fl(sp['gP']):.4f} gC {fl(sp['gC']):.4f} kP {fl(sp['kP']):.4f} kC {fl(sp['kC']):.4f}; "
+              f"R_Phi {fl(sp['R_phi']):.3f} R_C {fl(sp['R_C']):.3f} T_F {fl(sp['TF']):.3f}", flush=True)
+        for lnn in [float(v) for v in OPTS.get("lnn", "82,89,100").split(",")]:
+            ch = run_chain(frame, cells, anchors, rows, u, lnn, pad)
+            print(f"  ln n = {lnn:g}, pad {pad:g}: " + (f"closes with {len(ch['targets'])} targets {ch['targets']} from the B5 anchor Z = {ch['anchor']}" if ch else "does not close"), flush=True)
+            res.append(dict(lnn=lnn, pad=pad, closes=bool(ch), **(ch or {})))
+    if "json" in OPTS:
+        json.dump(dict(M=M, u=fl(u), frame=dict(mu_lo=fl(frame["mu_lo"]), mu_hi=fl(frame["mu_hi"]), delta=fl(frame["delta"]), nV=fl(frame["nV"]), nVi=fl(frame["nVi"])),
+                       anchors=[dict(Z=a["Z"], s0=fl(a["s0"]), x={k: fl(v) for k, v in a["x"].items()}) for a in anchors], rows=res), open(OPTS["json"], "w"), indent=1)
+    return 0 if all(r["closes"] for r in res) else 1
+
+
+if __name__ == "__main__":
+    sys.exit({"path": cmd_path, "bridge": cmd_bridge}[CMD]())
