@@ -16,7 +16,8 @@ default). No 1/n term of the D = infinity side is used. --ref prints the distanc
 
 direct needs no D = infinity field of the target, only its amplitude A there: each scaled unknown at D is the polynomial in A^2
 through the solved states. --fix adds the target's solved state minus its guess at another D, in the scaled unknowns. S1 can be
-several states of one solution joined by +: it is then their polynomial in 1/n at --D.
+several states of one solution joined by +: it is then their polynomial in 1/n at --D. TARGET = fit takes the A at which the guess
+is nearest to --ref, a solved state of the target.
 
 extrapolate writes the inputs of a zero that has not been computed: F_nu/F_1^nu as the polynomial in A^2 through the
 given ones, at A^2 = --A2, and Delta0 the same way. --check compares with a computed one.
@@ -124,8 +125,8 @@ def direct(out, o):
     from form_s import resample_s, scale_s, unscale_s
     from octo_corrector import load_o, save_o
     from second_walk import plain
-    a2 = [float(v) ** 2 for v in o["A"].split(",")]
-    x, xs = a2[-1], a2[:-1]
+    As = o["A"].split(",")
+    x, xs = float(As[-1]) ** 2 if As[-1] != "fit" else None, [float(v) ** 2 for v in As[:-1]]
     ys = []
     for p in o["states"].split(","):
         sts = [load_o(q) for q in p.split("+")]
@@ -142,7 +143,17 @@ def direct(out, o):
     if o.get("mutate") == "order":
         ys = ys[::-1]
     m = ys[-1][1]
-    D, w = float(m["D"]), [np.prod([(x - b) / (a - b) for b in xs if b != a]) for a in xs]
+    D = float(m["D"])
+    at = lambda x: [np.prod([(x - b) / (a - b) for b in xs if b != a]) for a in xs]                         # noqa: E731
+    if x is None:
+        from scipy.optimize import minimize_scalar
+        zr, mr = load_o(o["ref"])
+        yr = scale_s(zr[0], D, 32, len(mr["nodes"]))
+        far = lambda x: float(np.linalg.norm(sum(c * v for c, (v, _) in zip(at(x), ys)) - yr) / np.linalg.norm(yr))   # noqa: E731
+        got = minimize_scalar(far, bounds=(xs[-1] + 3.0, xs[-1] + 8.0), method="bounded", options=dict(xatol=1e-7))
+        x = got.x
+        print(f"D {D:g}: the solved state fits A = {np.sqrt(x):.5f} (A^2 {x - xs[-1]:.4f} above the last), relative misfit {got.fun:.1e}")
+    w = at(x)
     y = sum(c * v for c, (v, _) in zip(w, ys))
     if "fix" in o:
         (zs, ms), (zd, _) = (load_o(p) for p in o["fix"].split(","))
