@@ -204,7 +204,7 @@ level-5 design change first in double precision. §2.7's multiprecision system h
 level. At M = 9 its blocks into r₃ reach 4.3×10¹⁹ (from level 5) to 3.6×10²² (from level 9), and every block is 8×10³ to
 4×10⁴ times M = 7's. That growth alone does not explain the stall (#974).
 
-§2.7 computes the first two of what M = 9 settles. The third is open.
+§2.7 computes the first two of what M = 9 settles. The third is answered at the end of this subsection.
 
 - **δ₇(p₇) = r₁^{[9]}(p₇).** This is one fixed-(A, ω) solve at the M = 7 zero. Since s₇(p₇) = 0, s₉(p₇) is the
   increment, as r₁^{[7]}(p₅) was for δ₅. B_tail_M7.md §3.1 expects "a few tenths", and 0.0485 × 6.9 = 0.34
@@ -225,6 +225,21 @@ What would count:
   7.4² ≈ 1.7×10⁻¹² (arithmetic). That is far below the agreement of `amp_trunc_hiermodel.py`'s legacy fits at J = 500
   (≤ 4.2×10⁻¹⁰ at σ₁–σ₅, B_tail_M7.md §4). The script takes only M, K, J and wf, so a finer fit is a code change and a
   pilot.
+
+**The re-tuning pattern of M = 7 does not repeat** (*numerical evidence*, one point each; `zeros_by_M.py retune`,
+`inner_stokes/data/retune_by_M.csv`). Adding the pair M at the M − 2 zero moves F_ν by ΔF_ν, here over |F_M|:
+
+| M | \|ΔF₃\| | \|ΔF₅\| | \|ΔF₇\| |
+|---|---|---|---|
+| 7 | 0.277 | 0.114 | |
+| 9 | 0.135 | 0.036 | 0.053 |
+
+The M = 7 row, in multiprecision, agrees with the double-precision 0.28 and 0.11. No M = 9 entry matches it, either at
+the same ν (0.135 against 0.277) or at the same distance below the top (ΔF₇ 0.053 against ΔF₅ 0.114, ΔF₅ 0.036 against
+ΔF₃ 0.277). One operator up to a shift in label space would need the second match. So route 2 of §3 gets no support.
+This does not refute it: these are two instances in raw F_ν, the M = 7 one reaches down to the lowest tuned harmonic,
+and the operator may be constant only in another normalisation. The route must first name that normalisation. The
+largest move is still ΔF₃ at both M, so the coupling is still not a nearest-neighbour cascade.
 
 ### 2.6 The truncated models' amplitude series past σ_{M+1} (#1016)
 
@@ -372,8 +387,8 @@ far that was read (LIT_REVIEW.md §6), and what the route would need.
    - *Literature.* No source in the notes treats this step. PROOF.md §3 names Reiterer–Trubowitz's split into high and
      low Fourier modes (CMP 368 (2019) 143; abstract and introduction read) as the model for the tail.
    - *Needs.* Identity H's Schur complement G_ν written so that its ν → ∞ limit can be taken, a proof that the limit
-     exists and a bound on it, and an explicit rate for ν beyond the computed cases. The first data is the M = 9
-     re-tuning pattern (§2.5).
+     exists and a bound on it, and an explicit rate for ν beyond the computed cases. The first data, the M = 9
+     re-tuning pattern, does not repeat M = 7's in raw F_ν (§2.5), so the normalisation comes first.
 3. **Lemma W with cancellations uniform in ν.** This is B_tail_M7.md §8.2, building on D_entire.md §6.1–6.2. The weight
    cancels exactly in each tuning step. But the Darboux sums converge only after two exact cancellations of their
    O(1/j) parts, shown so far for harmonic 1 at order 3. If those cancellations are identities in ν, a ν-uniform
@@ -414,17 +429,16 @@ coefficient vanishes (PROOF.md §3). Neither is a route to (★).
 | stage | goal | first runnable step | cost | decision it informs |
 |---|---|---|---|---|
 | 0 | M = 9 converges | done, in multiprecision (§2.7), which also gives stage 1's r₁^{[9]}(p₇) and stage 2's zero. `hier.py`'s level-5 stall (#974) is not fixed | about 20 min an evaluation on an M3, one thread | (★)'s inputs hold at M = 9. Go on to stage 3 |
-| 1 | the first instance of (R), and a coupling ratio inside (★) | M = 9 fixed-(A, ω) solves at p₇ (Z of #964, `hier_nb.py 9`), ξ₁ 0.15, rtol 10⁻¹³, with #976's perturbed repeats until two pass the bar. They give r₁^{[9]}(p₇), its noise, and ΔF₃, ΔF₅, ΔF₇ from the profile lines | about 46 min a solve on rpi5 (#965), 3 to 4 solves | \|r₁^{[9]}(p₇)\| against 0.34 (the sequence) and 1.7 (κ = ¼). A value above 1.7 with noise well below it means re-scoping before any proof work. The re-tuning pattern decides whether route 2 is worth stage 5 |
+| 1 | the first instance of (R), and a coupling ratio inside (★) | done in multiprecision (§2.7), at ξ₁ 0.09–0.11 and not 0.15, so not read against 0.34 or 1.7. The re-tuning pattern does not repeat (§2.5) | as stage 0 | (R) holds at its first instance. Route 2 has no support from the pattern |
 | 1b | the ratio of moduli in one normalisation | an M = 5 fixed-(A, ω) solve at p₃, ξ₁ 0.15, giving δ₃(p₃) in the units of \|δ₅(p₅)\| = 6.9 | one M = 5 solve, minutes | \|δ₅(p₅)\|/\|δ₃(p₃)\| beside κ₇ read in ω (−0.049) and in A (−0.081). It shows which number (R)'s κ is |
-| 2 | the M = 9 zero | the outer fit of `m7_outer.py`, adapted to M = 9, over solves at p₇, p₇ + (2×10⁻⁴, 0) and p₇ + (0, 10⁻⁴) | 3 roles × 2 to 3 solves × 46 min, about 5 to 7 h on rpi5 | κ₉, and g₉ ≤ 4.36 (σ_eff ≤ 0.736). c₉ against c₇ + d₇κ₇ |
+| 2 | the M = 9 zero | done, in multiprecision (§2.7) | several evaluations of stage 0's size | κ₉ = −0.033 in ω, g₉ = 0.57 ≤ 4.36 |
 | 3 | route 3's cancellations, uniform in ν | generalize `_sym_tail` of `exact_sigma.py` (D_entire.md §6.2) to the first tuned order of harmonic ν, with ν symbolic in sympy | desk work and sympy, a few days (estimate); no long run | If the O(1/j) cancellations are identities in ν, write them as *checked symbolically* and go to the remainder bound. If they hold only for some ν, stop route 3 |
 | 4 | route 1 against its literature | done in #987 (§3, route 1; LIT_REVIEW.md §6.1): read Costin–Tanveer 2007 and math/0612063 in full, and record in LIT_REVIEW.md what they assume and prove, against the inner problem's form | reading, 1 to 2 days (estimate) | whether the inner problem is in their class, and if not, which hypothesis fails |
 | 5 | route 2's limit operator | write identity H's G_ν in normalised units for general ν, and evaluate it at ν = 7 and 9 from stages 1 and 2 | unknown until stage 3 shows how G is computed | If a limit exists, bound it and its rate. If not, drop route 2 |
 | 6 | Theorem A(M = 7) on B, with s₅ and s₇ enclosed | the A(M = 5) design (A_M2.md) scaled to M = 7 | weeks of runs and engineering (DINF_ANALYTIC.md §4.2) | only after a route to (★) has passed stages 3 to 5, and only if P5 has not made Lemma T unnecessary for Theorem A(∞) (route 4) |
 
-Stages 0, 1 and 2 run in that order. Stage 1b can run at any time. Stages 3 and 4 are desk work beside them. Stage 5
-waits on stages 1 to 3, and stage 6 comes last. The costs of stages 3 to 5 are estimates. Those of stages 0 to 2 come
-from the timings in #965 and #974.
+Stages 0 to 2 are done (§2.7). Stage 1b can run at any time. Stages 3 and 4 are desk work. Stage 5 waits on stage 3,
+and stage 6 comes last. The costs of stages 3 to 5 are estimates.
 
 ## 5. Proposed text (for the coordinator)
 

@@ -13,6 +13,18 @@
         jumps J_3.. at zero, hier the de-mixed ones; in r1 the two differ by about |K'_1 / K'_3| ~ 1e-5.
     python3 zeros_by_M.py check [--mutate=nodemix]
         the conversion against hier.demixed_multi on one double-precision integration at M = 3; exit 1 on FAIL.
+    python3 zeros_by_M.py retune --rec=M7.json --rec=M9.json [--out=data/retune_by_M.csv] [--mutate=harmonic]
+        how the lower harmonics move when the pair M is added at the M - 2 zero p_(M-2). Each record is a
+        proof/m7_wind.py tune of the M model at p_(M-2). For nu = 3, 5, .., M - 2: dF_nu = F_nu (tuned M state) -
+        F_nu (M - 2 zero), printed as dF_nu / F_M of the tuned M state (re, im, modulus). The M = 5 zero is
+        certify_M.HIER[5] (double), the M = 7 zero proof/data/M7_zero_mp.json. The M = 7 moduli must match the
+        double-precision solve of proof/B_tail_M7.md sections 2 and 8.1 to 0.01; exit 1 otherwise.
+        --mutate=harmonic scales the M = 5 zero's B3 by 1.0001: must exit 1.
+    python3 zeros_by_M.py delta --rec=.. --rec=.. [--out=data/delta_by_radius.csv] [--mutate=point]
+        delta_(M-2)(p_(M-2)) = r1 of the M model at the M - 2 zero, from the same kind of tune records, by M and
+        path radius, with |delta_7| / |delta_5| at each radius that has both. Exit 1 if a record is not tuned or not
+        at its M - 2 zero; --mutate=point moves that zero by 1e-9 in A: must exit 1.
+    Every record of retune and delta: the last H step is at most 1e-12 and (A, w) is the M - 2 zero's to 1e-12.
 """
 import csv
 import json
@@ -106,6 +118,74 @@ def table(m9):
     return out
 
 
+def lower_zero(M):
+    """p of the M - 2 zero, the point where delta_(M-2) and the re-tuning by the pair M are read"""
+    if M == 7:
+        import certify_M as CM
+        return [float(v) for v in CM.HIER[5][0]]
+    assert M == 9, f"no lower zero for M = {M}"
+    with open(os.path.join(HERE, "..", "proof", "data", "M7_zero_mp.json")) as fh:
+        return [mid(v) for v in json.load(fh)["zero"]]
+
+
+def at_lower_zero(path, shift=0.0):
+    """record(path), required to be tuned and at its M - 2 zero"""
+    x, J, rho, M = record(path)
+    with open(path) as fh:
+        step = max(abs(mid(s)) for s in json.load(fh)["sH"])
+    low = lower_zero(M)
+    low[0] += shift
+    off = max(abs(x[0] - low[0]), abs(x[1] - low[1]))
+    if step > 1e-12 or off > 1e-12:
+        raise SystemExit(f"FAIL {os.path.basename(path)}: H step {step:.1e}, (A, w) off the M - 2 zero by {off:.1e}")
+    return x, J, rho, M, low
+
+
+# |dF_3| / |F_7| and |dF_5| / |F_7| of the double-precision solve (proof/B_tail_M7.md sections 2, 8.1)
+DOUBLE = {3: abs(-4.2 + 2.7j) * 1e-5 / abs(0.000175 + 0.000045j),
+          5: abs(1.2 + 1.6j) * 1e-5 / abs(0.000175 + 0.000045j)}
+
+
+def retune(recs, scale):
+    rows, bad = [], []
+    for path in recs:
+        x, _, rho, M, low = at_lower_zero(path)
+        if M == 7:
+            low[2] *= scale
+        top = harmonic(x, M)
+        for nu in range(3, M - 1, 2):
+            v = (harmonic(x, nu) - harmonic(low, nu)) / top
+            rows.append({"M": M, "rho": rho, "nu": nu, "ratio_re": f"{v.real:+.6f}", "ratio_im": f"{v.imag:+.6f}",
+                         "ratio": f"{abs(v):.4f}", "abs_F_M": f"{abs(top):.6e}"})
+            if M == 7 and abs(abs(v) - DOUBLE[nu]) > 0.01:
+                bad.append(f"M = 7, nu = {nu}: {abs(v):.4f} against {DOUBLE[nu]:.4f} of the double-precision solve")
+    return rows, bad
+
+
+def delta(recs, shift):
+    rows = []
+    for path in recs:
+        x, J, rho, M, _ = at_lower_zero(path, shift)
+        z = normalised(x, J, rho, M)[0]
+        rows.append({"M": M, "increment": f"delta_{M - 2}", "rho": rho, "re": f"{z.real:+.6e}",
+                     "im": f"{z.imag:+.6e}", "abs": f"{abs(z):.6e}", "abs_over_delta_5": ""})
+    rows.sort(key=lambda r: (-r["rho"], r["M"]))
+    base = {r["rho"]: float(r["abs"]) for r in rows if r["M"] == 7}
+    for r in rows:
+        if r["M"] == 9 and r["rho"] in base:
+            r["abs_over_delta_5"] = f"{float(r['abs']) / base[r['rho']]:.6f}"
+    return rows
+
+
+def write(rows, out):
+    with open(out, "w", newline="") as fh:
+        wr = csv.DictWriter(fh, rows[0].keys(), lineterminator="\n")
+        wr.writeheader()
+        wr.writerows(rows)
+    with open(out) as fh:
+        print(fh.read(), end="")
+
+
 def check(demix):
     import hier
     x, r1, M = [2.72, 1.01, 0.14, 0.011], 0.15, 3
@@ -123,6 +203,22 @@ def check(demix):
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     o = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[2:])
+    recs = [a[6:] for a in sys.argv[2:] if a.startswith("--rec=")]
+    if cmd == "retune":
+        if o.get("mutate", "harmonic") != "harmonic":
+            raise SystemExit("--mutate=harmonic is the only mutation")
+        rows, bad = retune(recs, 1.0001 if "mutate" in o else 1.0)
+        for line in bad:
+            print("FAIL", line)
+        if bad:
+            return 1
+        write(rows, o.get("out", os.path.join(HERE, "data", "retune_by_M.csv")))
+        return 0
+    if cmd == "delta":
+        if o.get("mutate", "point") != "point":
+            raise SystemExit("--mutate=point is the only mutation")
+        write(delta(recs, 1e-9 if "mutate" in o else 0.0), o.get("out", os.path.join(HERE, "data", "delta_by_radius.csv")))
+        return 0
     if cmd == "check":
         if o.get("mutate", "nodemix") != "nodemix":
             raise SystemExit("--mutate=nodemix is the only mutation")
@@ -137,13 +233,9 @@ def main():
     if cmd == "csv":
         rows = table(o["m9"])
         out = o.get("out", os.path.join(HERE, "data", "zeros_by_M.csv"))
-        with open(out, "w", newline="") as fh:
-            wr = csv.DictWriter(fh, rows[0].keys(), lineterminator="\n")
-            wr.writeheader()
-            wr.writerows(rows)
-        print(open(out).read(), end="")
+        write(rows, out)
         return 0
-    raise SystemExit("csv, r1 or check")
+    raise SystemExit("csv, r1, retune, delta or check")
 
 
 if __name__ == "__main__":
