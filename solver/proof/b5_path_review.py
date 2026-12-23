@@ -20,15 +20,19 @@ its modulus) and through X_true - X_nom = int X_nom(end <- t) E X_true dt entryw
     python3 b5_path_review.py selfcheck               jets against differences, series residual, G and its eigenvalues
     python3 b5_path_review.py series [--mutate=myseries]   my formal series against lemma S's polynomials (215 coefficient balls)
     python3 b5_path_review.py planted [--mutate=sign] the engine and the flow majorant on systems with a known answer
-    python3 b5_path_review.py label --h=4 --numax=13 [--json=f --chain=g --mutate=dropP|sign --tube=1e12]    Lemma L': eps_flow (3 min)
-    python3 b5_path_review.py flow [--box=1.01e-6,1e-6 --start=<B5 record at Z'> --json=f --chain=g --mutate=dropP|sign --tube=1e12]   (5 min)
+    python3 b5_path_review.py label --h=4 --numax=13 [--json=b5_path_review_label_u0.00919681.json --chain=b5_path_review_labelchain_u0.00919681.json --mutate=dropP|sign --tube=1e12]
+        Lemma L': eps_flow (3 min)
+    python3 b5_path_review.py flow [--json=b5_path_review_flow_u0.00919681.json --chain=b5_path_review_flowchain_Kf_u0.00919681.json --mutate=dropP|sign --tube=1e12]  (5 min)
+    python3 b5_path_review.py flow --box=1.01e-6,1e-6 --start=b5_bounds_k0.3_Z0.0020936_L79_box_rp0.141.json
+        --json=b5_path_review_flow_box_u0.00919681.json --chain=b5_path_review_flowchain_box_u0.00919681.json
     python3 b5_path_review.py reviewT [--cache=npz]   writes b5_path_review_rvT.json from b5_flow_review.run_flow (the review's numerical T)
-The chain (B_chain.md 17.5 with my files): b5_jump.py --cont --b5=b5_bounds_k0.3_Z0.0092_rp0.141.json --label=<label --chain file>
---ustar=0.00919681 --h8log=b8m_h8_K4_L73.89_d0_1e7_zb0.0092.json --flow=<flow --chain file> --json=b5_path_review_jump_Kf_u0.00919681.json
-(and the same with the box flow for b5_path_review_jump_box_u0.00919681.json), then b7_ift.py --rp=0.141 --adj=b7_adjoint_u0.00919681.json
---label=<label --chain file> --jump=b5_path_review_jump_Kf_u0.00919681.json --ce_deriv=b5_path_review_jump_box_u0.00919681.json --step=5
+The chain (B_chain.md 17.5 with my files): b5_jump.py --cont --b5=b5_bounds_k0.3_Z0.0092_rp0.141.json --label=b5_path_review_labelchain_u0.00919681.json
+--ustar=0.00919681 --h8log=b8m_h8_K4_L73.89_d0_1e7_zb0.0092.json --flow=b5_path_review_flowchain_Kf_u0.00919681.json --json=b5_path_review_jump_Kf_u0.00919681.json
+(and the same with --flow=b5_path_review_flowchain_box_u0.00919681.json for b5_path_review_jump_box_u0.00919681.json), then b7_ift.py --rp=0.141 --adj=b7_adjoint_u0.00919681.json
+--label=b5_path_review_labelchain_u0.00919681.json --jump=b5_path_review_jump_Kf_u0.00919681.json --ce_deriv=b5_path_review_jump_box_u0.00919681.json --step=5
 --json=b5_path_review_ift_u0.00919681.json.
-Exit 0 when every check passes, 1 when one fails (a control is a mutated run: exit 1 means caught). Needs no 80-bit np.longdouble. Nice 10.
+The label --chain file is the stored label record of b5_labelflow.py (the Groenwall fields b7_ift.py reads) with epsL, flow_pt, flow_psC and ok
+replaced by mine. Exit 0 when every check passes, 1 when one fails (a control is a mutated run: exit 1 means caught). Needs no 80-bit np.longdouble. Nice 10.
 """
 import json
 import math
@@ -1344,8 +1348,30 @@ def cmd_reviewT():
     return 0
 
 
+def cmd_collect():
+    """collect the controls' logs (each a run of this script with a mutation, its exit code written last as `exit N`) into a json:
+    --dir=<folder with ctl_*.log, domain_below.log, series_mut.log, planted_mut.log> --json=b5_path_review_controls.json"""
+    d = OPTS["dir"]
+    names = {
+        "ctl_label_tube": "label --tube=1e12", "ctl_label_dropP": "label --mutate=dropP", "ctl_label_sign": "label --mutate=sign",
+        "ctl_flow_tube": "flow --tube=1e12", "ctl_flow_dropP": "flow --mutate=dropP", "ctl_flow_sign": "flow --mutate=sign",
+        "domain_below": "domain --below=0.05", "series_mut": "series --mutate=myseries", "planted_mut": "planted --mutate=sign"}
+    out = {}
+    for f, cmd in names.items():
+        lines = open(os.path.join(d, f + ".log")).read().strip().splitlines()
+        code = [l for l in lines if l.startswith("exit ")]
+        key = [l for l in lines if any(t in l for t in ("eps_flow =", "x_Phi sum", "not finite", "path in D", "series:", "planted:", "(b) growth"))]
+        out[cmd] = dict(exit=int(code[-1].split()[1]) if code else None, decisive=(key[-1] if key else lines[-1]).strip()[:230])
+    json.dump(out, open(OPTS.get("json", "b5_path_review_controls.json"), "w"), indent=1)
+    for k, v in out.items():
+        print(k, v["exit"], v["decisive"])
+    return 0
+
+
 if __name__ == "__main__":
     ctx.prec = PREC
+    if CMD == "collect":
+        sys.exit(cmd_collect())
     if CMD == "reviewT":
         sys.exit(cmd_reviewT())
     if CMD == "selfcheck":
