@@ -285,6 +285,8 @@ EXEMPT.update({
     ("b5_labelflow.py", "check"): "the comparison of the certified label matrix with the double-precision flow: prints its verdict",
     ("b5_labelflow.py", "<module>", "from scipy.integrate import solve_ivp"): "imports of the double-precision flow numeric_transport",
     ("b5_labelflow.py", "<module>", "from scipy.linalg import expm"): "imports of the double-precision flow numeric_transport",
+    ("j1_labelflow_M3.py", "compare"): "the comparison of the certified label matrix and kernel balls with the double-precision adjoint "
+        "of j1_flow_M3.py: prints its verdict, feeds no stored output",
     ("b5_flow.py", "pertcheck"): "the planted check of the perturbation factor: a double-precision integration of a planted system "
         "against the ball bound; prints its verdict, feeds no stored output",
     ("b5_flow.py", "rhs"): "right-hand side of the planted system of pertcheck",

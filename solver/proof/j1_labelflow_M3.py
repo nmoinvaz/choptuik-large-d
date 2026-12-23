@@ -62,7 +62,7 @@ sys.argv = _argv
 ODD, EVEN = BF.ODD, BF.EVEN
 NO, NE = len(ODD), len(EVEN)
 NY = 2 * NO + NE
-PREC = 192
+PREC = int(OPTS.get("prec", "192"))
 up = BB.up
 # b5_flow.py is written for M = 1: its size, index map and fast-row flag are patched in place (the functions read them as globals)
 F.NY = NY
@@ -113,7 +113,7 @@ def eigen(Gm):
     order = sorted(range(NO), key=lambda j: -float(E[j].real.mid()))
     lam = [E[j] for j in order]
     cols = [[R[r, j] for r in range(NO)] for j in order]
-    sc = [arb(1 / math.sqrt(sum(float(abs(c).mid()) ** 2 for c in col))) for col in cols]
+    sc = [arb(1 / math.sqrt(sum(float(abs(c).mid()) * float(abs(c).mid()) for c in col))) for col in cols]
     V = acb_mat([[cols[j][r] * sc[j] for j in range(NO)] for r in range(NO)])
     D = acb_mat(NO, NO)
     for j in range(NO):
@@ -305,13 +305,45 @@ def panel_taylor(Bser, radE, h):
     return Xi, K, tail, epsG, nX, nP, Htot
 
 
+def with_rad_cols(Mx, tail, epsG):
+    """Mx with the radius tail on every entry (the series remainder, in the infinity norm) and, in column j, epsG times the largest
+    modulus of that column: X - X_bar = (G - I) X_bar with ||G - I||_inf <= epsG (b5_flow.perturbation_factor) bounds each entry of
+    column j by sum_k |G - I|_ik |X_bar_kj| <= epsG max_k |X_bar_kj|. (b5_flow.with_rad puts epsG ||X_bar||_inf on every entry, which
+    the product of many panels amplifies through the huge columns of the slow components)"""
+    out = acb_mat(NY, NY)
+    for j in range(NY):
+        cm = max((up(Mx[i, j]) for i in range(NY)), key=float)
+        rr = arb((tail + epsG * cm).upper())
+        for i in range(NY):
+            out[i, j] = Mx[i, j] + acb(arb(0, rr), arb(0, rr))
+    return out
+
+
 def poly_eval(Xi, K, sig, tail, epsG):
-    """sum_k Xi_k sig^k (sig an arb ball inside [0, h]) with the series remainder and the perturbation factor epsG ||X_bar||"""
+    """sum_k Xi_k sig^k (sig an arb ball inside [0, h]) with the series remainder (valid for every sigma <= h) and the
+    perturbation factor epsG, column by column"""
     acc = Xi[K]
     for k in range(K - 1, -1, -1):
         acc = acc * acb(sig) + Xi[k]
-    acc = F.with_rad(acc, tail)
-    return F.with_rad(acc, epsG * F.mnorm(acc))
+    return with_rad_cols(acc, tail, epsG)
+
+
+def psi_pair(Uv, lam, V, Vi):
+    """Psi(z) = diag(I_P, N(z), I_C) and its inverse diag(I_P, V z^Lambda, I_C), z = 1/U, N(z) = (V z^Lambda)^-1: the change of variable
+    from the Phi components to the label. In it the transport of a panel is close to the identity on the label block, so the
+    product of many panels does not amplify the radii by the gap between |T| and T that the raw product has (the wrapping effect)"""
+    lx = la.log(1 / arb(Uv))
+    Dm, Dp = acb_mat(NO, NO), acb_mat(NO, NO)
+    for j in range(NO):
+        Dm[j, j] = la.cexp(-lam[j] * lx)
+        Dp[j, j] = la.cexp(lam[j] * lx)
+    Nz, Ni = Dm * Vi, V * Dp
+    P, Pi = F.ident(), F.ident()
+    for i in range(NO):
+        for j in range(NO):
+            P[NO + i, NO + j] = Nz[i, j]
+            Pi[NO + i, NO + j] = Ni[i, j]
+    return P, Pi
 
 
 def blocks(Tm):
@@ -354,12 +386,12 @@ def run(rep, rep_t, ustar, z1, g, vl, dU, ratio, Lser, rY, pp, piece, verbose=Tr
     Us = acb_mat(NO, NO)
     for j in range(NO):
         Us[j, j] = 1 / Nu[j, j]
-    Nmat = Us * Vi                                           # N(u*) = (V u*^Lambda)^-1
-    S = F.ident()                                            # T(u* <- start of the panel after the one in hand)
+    S = F.ident()                                            # Omega(u*) T(u* <- start of the panel after the one in hand) Omega(start)^-1: S~
     stats = dict(maxK=0, maxH=arb(0), maxeps=arb(0), maxtube=arb(0), maxtail=arb(0), minRc=1e9, domratio=arb(0))
     sup = dict(Theta=arb(0), Xi=arb(0), wP=arb(0))
     argsup = dict(Theta=None, Xi=None, wP=None)
     npieces = 0
+    dumpT = []
     plog = []                                                # per piece: s range and the raw Theta ball V Theta V^-1 (mid, radius)
     for kk in range(nP - 1, -1, -1):
         Us_, Ue_ = panels[kk]
@@ -404,7 +436,7 @@ def run(rep, rep_t, ustar, z1, g, vl, dU, ratio, Lser, rY, pp, piece, verbose=Tr
         rr_tube = Mmax_p * (sum(rads, arb(0)) / rYa / (1 - t_))
         ctx.prec = pp
         Xi, K, tail, epsG, nX_, nP_, Htot = panel_taylor(Bser, arb((rr_tube + tail_abs).upper()), h)
-        T = F.with_rad(poly_eval(Xi, K, h, tail, arb(0)), epsG * F.mnorm(poly_eval(Xi, K, h, tail, arb(0))))
+        T = poly_eval(Xi, K, h, tail, epsG)
         ctx.prec = PREC
         stats["maxK"] = max(stats["maxK"], K)
         stats["maxH"], stats["maxeps"] = max(stats["maxH"], Htot, key=float), max(stats["maxeps"], epsG, key=float)
@@ -418,14 +450,13 @@ def run(rep, rep_t, ustar, z1, g, vl, dU, ratio, Lser, rY, pp, piece, verbose=Tr
             if MUT == "sigma":
                 sig = arb(sb.mid())                           # the end point only: not a bound over the piece
             Xs = poly_eval(Xi, K, sig, tail, epsG)
-            SX = S * Xs
             Us_sig = ve + sig
             s_ball = 1 / Us_sig
+            Psi_e, _ = psi_pair(ve, lam, V, Vi)
+            _, Psi_si = psi_pair(Us_sig, lam, V, Vi)
+            SX = S * (Psi_e * Xs * Psi_si)                           # S^ X^(sigma) = Psi(u*) S X(sigma) Psi(s)^-1
             rP, rF, rC, sub = blocks(SX)
-            Dp = power_diag(lam, s_ball)
-            Theta = Nmat * sub(rF, rF) * V * Dp
-            Xic = Nmat * sub(rF, rC)
-            wP = Nmat * sub(rF, rP)
+            Theta, Xic, wP = sub(rF, rF), sub(rF, rC), sub(rF, rP)   # N(u*) T_PhiPhi V s^Lambda, N(u*) T_PhiC, N(u*) T_PhiP
             rawT = V * Theta * Vi
             plog.append((float(s_ball.lower()), float(s_ball.upper()),
                          np.array([[complex(float(rawT[i, j].real.mid()), float(rawT[i, j].imag.mid())) for j in range(NO)] for i in range(NO)]),
@@ -435,19 +466,38 @@ def run(rep, rep_t, ustar, z1, g, vl, dU, ratio, Lser, rY, pp, piece, verbose=Tr
                 if nv > sup[key]:
                     sup[key], argsup[key] = nv, float(s_ball.mid())
             npieces += 1
-        S = S * T
+        if "dumpT" in OPTS:
+            dumpT.append((float(ve.mid()), float(h.mid()), np.array([[complex(float(T[i, j].real.mid()), float(T[i, j].imag.mid()))
+                                                                      for j in range(NY)] for i in range(NY)]),
+                          np.array([[float(max(T[i, j].real.rad(), T[i, j].imag.rad())) for j in range(NY)] for i in range(NY)])))
+        Psi_e, _ = psi_pair(ve, lam, V, Vi)
+        _, Psi_si = psi_pair(ve + h, lam, V, Vi)
+        S = S * (Psi_e * T * Psi_si)
+        if "trace" in OPTS and (nP - 1 - kk) % int(OPTS["trace"]) == 0:
+            relr = lambda Mx, rows, cols: max(float(max(Mx[i, j].real.rad(), Mx[i, j].imag.rad()) / max(abs(Mx[i, j]).mid(), arb("1e-300")))
+                                              for i in rows for j in cols)
+            rP_, rF_, rC_ = list(range(NO)), list(range(NO, 2 * NO)), list(range(2 * NO, NY))
+            print(f"   trace panel {kk}: relative radius of S: FF {relr(S, rF_, rF_):.2e} FP {relr(S, rF_, rP_):.2e} FC {relr(S, rF_, rC_):.2e} "
+                  f"PF {relr(S, rP_, rF_):.2e}; |S_FF| {float(inorm(S.transpose()).upper()):.2e}; T radius {float(max(T[i, j].real.rad() for i in range(NY) for j in range(NY))):.2e}"
+                  f"; piece Theta radius {plog[-1][3]:.2e}", flush=True)
         if verbose and (nP - 1 - kk) % 20 == 0:
             print(f"panel {kk}/{nP}  U = {float(ve.mid()):.1f}  h = {float(h.upper()):.2f}  K = {K}  epsG = {float(epsG.upper()):.1e}  "
                   f"int|A| = {float(Htot.upper()):.1f}  tube {float(rr_tube.upper()):.1e}  sup Theta so far {float(sup['Theta'].upper()):.4f}"
                   f"  [{time.time() - t0:.0f} s]", flush=True)
+    if "dumpT" in OPTS:
+        np.savez(OPTS["dumpT"], ve=[d[0] for d in dumpT], h=[d[1] for d in dumpT], T=np.array([d[2] for d in dumpT]), R=np.array([d[3] for d in dumpT]))
     Tfull = S
     rP, rF, rC, sub = blocks(Tfull)
     z1a = arb(str(z1))
     Zs = power_diag(lam, z1a)
     TFF, TFP, TFC = sub(rF, rF), sub(rF, rP), sub(rF, rC)
-    H1 = Nmat * TFF * V * Zs                                 # zero slow start
-    IR = Nmat * (TFF + TFP * acb(z1a)) * V * Zs              # the fast-type start u_P = z1 u_Phi
-    return dict(plog=plog, IR=IR, H1=H1, Nmat=Nmat, TFC=TFC, TFP=TFP, Tfull=Tfull, sup=sup, argsup=argsup, stats=stats, npanels=nP, npieces=npieces,
+    # S^ = Psi(u*) T(u* <- z1) Psi(z1)^-1: its Phi block is N(u*) T_PhiPhi V z1^Lambda = H1 (zero slow start); the Phi rows of its P and C
+    # columns are N(u*) T_PhiP and N(u*) T_PhiC; the fast-type start u_P = z1 u_Phi adds z1 N(u*) T_PhiP V z1^Lambda
+    SFF, SFP, SFC = sub(rF, rF), sub(rF, rP), sub(rF, rC)
+    H1 = SFF
+    IR = SFF + SFP * acb(z1a) * V * Zs
+    TFP, TFC, TFF = SFP, SFC, SFF
+    return dict(plog=plog, IR=IR, H1=H1, Nmat=None, TFC=TFC, TFP=TFP, Tfull=Tfull, sup=sup, argsup=argsup, stats=stats, npanels=nP, npieces=npieces,
                 sec=time.time() - t0)
 
 
@@ -502,8 +552,7 @@ def main():
     nH1m, nH1 = inorm(H1 - I_N), inorm(H1)
     # H2 s: the label of the flow from the slow components of the start (b5_labelflow.label_blocks, H2 = N(u*) T_Phi,(P,C) in eigen coordinates)
     TFP, TFC = res["TFP"], res["TFC"]
-    Nm = res["Nmat"]
-    H2P, H2C = Nm * TFP, Nm * TFC
+    H2P, H2C = TFP, TFC                                      # already N(u*) T_PhiP and N(u*) T_PhiC
     nH2s = arb(max((sum((up(H2P[i, j]) * g["sP"] for j in range(NO)), arb(0)) + sum((up(H2C[i, j]) * g["sC"] for j in range(NE)), arb(0))).upper()
                    for i in range(NO)))
     eps1 = g["epsL"]
@@ -674,7 +723,7 @@ def cmd_close():
             gw = JF.closing(c, L, kern, pad=pad, jarc=jarc, groen=True)
             rows.append(dict(ustar=u, lnn=L, cal=cal, G=r["G"], G1=r["Gi"][0], G2=r["Gi"][1], G5=r["Gi"][4], d=r["d"], I=r["I"],
                              r_tot=r["r_tot"], rho=r["rho"], groenwall=gw["r_tot"], ok=bool(r["rho"] < 1)))
-            print(f"   ln n {L:6.2f}  G1 {r['Gi'][0]:.2e}  G5 {r['Gi'][4]:.2e}  d {r['d']:.2e}  e^G {math.exp(r['G']):.3f}  I {r['I']:.3e}  "
+            print(f"   ln n {L:6.2f}  G1 {r['Gi'][0]:.2e}  G5 {r['Gi'][4]:.2e}  d {r['d']:.2e}  e^G {float(la.exp(arb(r['G'])).mid()):.3f}  I {r['I']:.3e}  "
                   f"r_tot {r['r_tot']:.5f}  rho {r['rho']:.3e}  Groenwall {gw['r_tot']:.4f}")
         lo = None
         for L in np.arange(40.0, 160.0, 0.25):
