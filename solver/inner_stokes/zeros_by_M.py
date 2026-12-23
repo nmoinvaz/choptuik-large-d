@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""The zero of the truncated M-harmonic inner problem by M, and r1 of a multiprecision record in hier.py's units.
+
+    python3 zeros_by_M.py csv --m9=M9_zero.json [--out=data/zeros_by_M.csv]
+        M = 1, 3, 5 from certify_M.HIER (double precision), M = 7 from proof/data/M7_zero_mp.json, M = 9 from --m9 (a
+        proof/m7_zero_mp.py run record). F_M = (C_M - i B_M) / 2, F_1 = A / (2i); dA, dw: the shift from M - 2.
+    python3 zeros_by_M.py r1 --rec=R.json
+        r1 of a proof/m7_wind.py tune record or a m7_zero_mp.py run record (its last iteration), de-mixed and
+        normalised as hier.demixed_multi does, at the record's path radius.
+    python3 zeros_by_M.py check [--mutate=nodemix]
+        the conversion against hier.demixed_multi on one double-precision integration at M = 3; exit 1 on FAIL.
+"""
+import csv
+import json
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+import inner_np as I  # noqa: E402
+
+
+def normalised(x, J, r1, M, demix=True, NTH=64):
+    """hier.demixed_multi's residual from the jumps J = {nu: J_nu, nu = 1, 3, .., M} at radius r1 and the unknowns x"""
+    w = I.W0 * x[1]
+    Fh = I.Fh_from(x, M)
+    th = 2 * np.pi * np.arange(NTH) / NTH
+    kk = np.fft.fftfreq(NTH, 1 / NTH)
+    Fth = sum(v * np.exp(1j * mu * th) for mu, v in Fh.items()).real
+    F2h = np.fft.fft(Fth ** 2) / NTH
+    Pi = np.real(np.fft.ifft(np.where(kk != 0, F2h / (1j * kk + (kk == 0)), 0)) * NTH) / w
+    Jth = sum(v * np.exp(1j * nu * th) - np.conj(v) * np.exp(-1j * nu * th) for nu, v in J.items())
+    q = np.fft.fft(Jth * np.exp(-Pi if demix else 0 * Pi)) / NTH
+    lsc = 1 / (2 * r1 * r1) - 2 * I.F2mean(Fh) * np.log(r1)
+    out = []
+    for nu in range(1, M + 1, 2):
+        z = q[nu] * r1 ** (2j * nu * w) * np.exp(lsc - np.log(2 * np.pi * abs(I.Kp(1j * nu * w))))
+        out.append(z)
+    return out
+
+
+def mid(s):
+    """the midpoint of an arb string"""
+    return float(s.strip("[]").split("+/-")[0] or 0)
+
+
+def record(path):
+    """(x, {nu: J_nu}, radius, M) of a tune record or of a run record's last iteration"""
+    with open(path) as fh:
+        d = json.load(fh)
+    if "history" in d and "p_in" in d["history"][-1]:
+        h = d["history"][-1]
+        x, g = h["p_in"], h["g"]
+    else:
+        x, g = d["p_final"], d["g"]
+    M = d["M"]
+    J = {nu: mid(g[nu - 1]) + 1j * mid(g[nu]) for nu in range(1, M + 1, 2)}
+    return [float(v) for v in x], J, float(d["path"][2]), M
+
+
+def harmonic(z, nu):
+    return z[0] / 2j if nu == 1 else (z[2 * ((nu - 3) // 2) + 3] - 1j * z[2 * ((nu - 3) // 2) + 2]) / 2
+
+
+def table(m9):
+    import certify_M as CM
+    rows = [(M, CM.HIER[M][0], "certify_M.HIER (double)") for M in (1, 3, 5)]
+    for M, path in ((7, os.path.join(HERE, "..", "proof", "data", "M7_zero_mp.json")), (9, m9)):
+        with open(path) as fh:
+            d = json.load(fh)
+        assert d["M"] == M if "M" in d else M == 7, f"{path}: not an M = {M} record"
+        z = d["zero"] if "zero" in d else d["history"][-1]["p_out"]
+        rows.append((M, z, f"multiprecision, rho {d['path'][2]}"))
+    out, prev = [], None
+    for M, z, src in rows:
+        x = [float(v) for v in z]
+        F = abs(harmonic(x, M))
+        r = {"M": M, "A": repr(x[0]), "w_over_winf": repr(x[1]), "dA": "", "dw": "", "abs_F_M": f"{F:.6e}",
+             "ratio_F": "", "source": src}
+        if prev:
+            r["dA"], r["dw"] = f"{x[0] - prev[0][0]:.6e}", f"{x[1] - prev[0][1]:.6e}"
+            r["ratio_F"] = f"{F / prev[1]:.6f}"
+        out.append(r)
+        prev = (x, F)
+    return out
+
+
+def check(demix):
+    import hier
+    x, r1, M = [2.72, 1.01, 0.14, 0.011], 0.15, 3
+    ref = hier.demixed_multi(x, M, [r1])[r1]
+    m = I.Inner(M, I.W0 * x[1], I.Fh_from(x, M), True)
+    Jd = m.jumps((r1,))[0][r1]
+    z = normalised(x, {nu: Jd[nu + m.L] for nu in range(1, M + 1, 2)}, r1, M, demix=demix)
+    got = np.array([c for v in z for c in (v.real, v.imag)])
+    err = np.max(np.abs(got - ref)) / np.max(np.abs(ref))
+    ok = err < 1e-6
+    print(f"normalised vs hier.demixed_multi (M = 3, r1 {r1}): {err:.1e} {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    o = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[2:])
+    if cmd == "check":
+        if o.get("mutate", "nodemix") != "nodemix":
+            raise SystemExit("--mutate=nodemix is the only mutation")
+        return check("mutate" not in o)
+    if cmd == "r1":
+        x, J, r1, M = record(o["rec"])
+        z = normalised(x, J, r1, M)
+        print(f"M = {M}, radius {r1}, A {x[0]!r}, w/w_inf {x[1]!r}")
+        for nu, v in zip(range(1, M + 1, 2), z):
+            print(f"  r_{nu} = {v.real:+.6e} {v.imag:+.6e}i  |r_{nu}| = {abs(v):.6e}")
+        return 0
+    if cmd == "csv":
+        rows = table(o["m9"])
+        out = o.get("out", os.path.join(HERE, "data", "zeros_by_M.csv"))
+        with open(out, "w", newline="") as fh:
+            wr = csv.DictWriter(fh, rows[0].keys(), lineterminator="\n")
+            wr.writeheader()
+            wr.writerows(rows)
+        print(open(out).read(), end="")
+        return 0
+    raise SystemExit("csv, r1 or check")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
