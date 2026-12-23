@@ -41,6 +41,11 @@ def dmat_odd(M, dps=40):
     """Folded d/dtheta for odd fields on the half grid of N = 2M points, in double-double (hi, lo), row-major. Entry
     (i, j) depends on i - j only, so each diagonal is formed once, its two cotangent terms added in the order of the
     entry-by-entry sum (hp/odd_dmat_check.py compares the two bit for bit)."""
+    return tuple(np.lib.stride_tricks.sliding_window_view(p, M)[:, ::-1].copy() for p in _odd_diagonals(M, dps))
+
+
+@functools.lru_cache(maxsize=16)
+def _odd_diagonals(M, dps):
     with mp.workdps(dps):
         N = 2 * M
         out = []
@@ -50,12 +55,15 @@ def dmat_odd(M, dps=40):
                 if k:
                     v += sgn * mp.mpf(0.5) * (-1) ** k * mp.cot(k * mp.pi / N)
             out.append(v)
-        hi, lo = dd_from_mp(out)
-    # row i holds out[i + M - 1 - j] for j = 0 .. M - 1
-    return tuple(np.lib.stride_tricks.sliding_window_view(p, M)[:, ::-1].copy() for p in (hi, lo))
+        return dd_from_mp(out)
 
 
 def phase_weights(M, dps=40):
+    return tuple(p.copy() for p in _phase_weights(M, dps))
+
+
+@functools.lru_cache(maxsize=16)
+def _phase_weights(M, dps):
     with mp.workdps(dps):
         return dd_from_mp([mp.sin(mp.pi * j / M) for j in range(M)])
 
@@ -65,20 +73,22 @@ _PLOW = {}
 
 def plow_odd(M, kf, dps=40):
     """Projector onto the odd harmonics k <= kf of an odd field on the half grid (double-double, row-major)."""
-    key = (M, kf)
+    key = (M, kf, dps)
     if key not in _PLOW:
         with mp.workdps(dps):
             N = 2 * M
             th = [2 * mp.pi * j / N for j in range(M)]
+            # Equal index offsets can give different rounded angles. Only reuse exact differences.
+            angles = {}
+            ids = [angles.setdefault(abs(x - y), len(angles)) for x in th for y in th]
             out = []
-            for i in range(M):
-                for j in range(M):
-                    # full-grid interpolation of an antiperiodic field restricted to odd k <= kf, folded
-                    v = mp.mpf(0)
-                    for k in range(1, kf + 1, 2):
-                        v += 4 * mp.cos(k * (th[i] - th[j])) / N
-                    out.append(v)
-            _PLOW[key] = tuple(a.reshape(M, M) for a in dd_from_mp(out))
+            for angle in angles:
+                v = mp.mpf(0)
+                for k in range(1, kf + 1, 2):
+                    v += 4 * mp.cos(k * angle) / N
+                out.append(v)
+            indices = np.asarray(ids, dtype=np.intp).reshape(M, M)
+            _PLOW[key] = tuple(a[indices] for a in dd_from_mp(out))
     return _PLOW[key]
 
 

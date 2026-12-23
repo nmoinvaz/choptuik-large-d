@@ -25,6 +25,7 @@ in double-double on form S to --tol; prints Delta_S - Delta_A and Delta_S agains
 state's D. --mutate flux (form_s.rs FS_MUT_FLUX: q's (x - c) and (x + c) swapped in the slaving) must move Delta.
 cond: the Jacobian's LU pivots and weakest singular values, form A against form S, at the state's own layout.
 """
+import functools
 import json
 import os
 import sys
@@ -42,18 +43,25 @@ from hpkernel.driver import dd_add, dd_from_mp, load, make_solver  # noqa: E402
 def dmat_even(M, dps=40):
     """Folded d/dtheta for even fields (f(theta + pi) = f(theta)) on the half grid of N = 2M points, double-double
     (hi, lo), row-major: the full grid's trigonometric-interpolation derivative with both halves added"""
+    return tuple(_expand_diagonals(p, M) for p in _even_diagonals(M, dps))
+
+
+def _expand_diagonals(p, M):
+    # Each entry depends only on the offset i - j.
+    return np.lib.stride_tricks.sliding_window_view(np.asarray(p), M)[:, ::-1].copy()
+
+
+@functools.lru_cache(maxsize=16)
+def _even_diagonals(M, dps):
     with mp.workdps(dps):
-        N = 2 * M
         out = []
-        for i in range(M):
-            for j in range(M):
-                v = mp.mpf(0)
-                for jj in (j, j + M):
-                    if jj != i:
-                        v += mp.mpf(0.5) * (-1) ** (i - jj) * mp.cot((i - jj) * mp.pi / N)
-                out.append(v)
-        hi, lo = dd_from_mp(out)
-    return hi.reshape(M, M), lo.reshape(M, M)
+        for offset in range(1 - M, M):
+            v = mp.mpf(0)
+            for k in (offset, offset - M):
+                if k:
+                    v += mp.mpf(0.5) * (-1) ** k * mp.cot(k * mp.pi / (2 * M))
+            out.append(v)
+        return dd_from_mp(out)
 
 
 def exact_recip():
@@ -77,24 +85,24 @@ def dmat_corr(M, dps=80):
     """the f64 remainders c = D - (hi + lo) of driver.dmat_odd's and dmat_even's double-double values from dps-digit
     values, row-major (M, M) each: D + c is good to about 2^-159 where hi + lo is good to 2^-106. The term they remove
     is about -2e-32 in Delta at D 300 and -1e-24 at D 1000 (hp/dmat_perturb.py, raw I1098-dh610/fix)"""
-    if M not in _DMAT_CORR:
+    key = (M, dps)
+    if key not in _DMAT_CORR:
         oh, ol = _drv.dmat_odd(M)
         eh, el = dmat_even(M)
-        co, ce = np.zeros((M, M)), np.zeros((M, M))
+        co, ce = [], []
         with mp.workdps(dps):
-            N = 2 * M
-            for i in range(M):
-                for j in range(M):
-                    vo = ve = mp.mpf(0)
-                    for jj, sgn in ((j, 1), (j + M, -1)):
-                        if jj != i:
-                            t = mp.mpf(0.5) * (-1) ** (i - jj) * mp.cot((i - jj) * mp.pi / N)
-                            vo += sgn * t
-                            ve += t
-                    co[i, j] = float(vo - mp.mpf(float(oh[i, j])) - mp.mpf(float(ol[i, j])))
-                    ce[i, j] = float(ve - mp.mpf(float(eh[i, j])) - mp.mpf(float(el[i, j])))
-        _DMAT_CORR[M] = (co, ce)
-    return _DMAT_CORR[M]
+            for offset in range(1 - M, M):
+                vo = ve = mp.mpf(0)
+                for k, sgn in ((offset, 1), (offset - M, -1)):
+                    if k:
+                        t = mp.mpf(0.5) * (-1) ** k * mp.cot(k * mp.pi / (2 * M))
+                        vo += sgn * t
+                        ve += t
+                i, j = max(offset, 0), max(-offset, 0)
+                co.append(float(vo - mp.mpf(float(oh[i, j])) - mp.mpf(float(ol[i, j]))))
+                ce.append(float(ve - mp.mpf(float(eh[i, j])) - mp.mpf(float(el[i, j]))))
+        _DMAT_CORR[key] = (_expand_diagonals(co, M), _expand_diagonals(ce, M))
+    return _DMAT_CORR[key]
 
 
 def make_solver_s(D, M, nodes, kt=36, kc=40, ks=120, threads=0, kfreeze=None, segs=None, mob=0.0):
