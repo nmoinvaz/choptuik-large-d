@@ -361,9 +361,11 @@ def run_label():
         lab, V, out = label_matrix(Yc, o, G, z0, ustar, dU, L, N, drop=(MUT == "dropP"), flip=(MUT == "sign"))
         Rt = V.inv() * (lab - acb_mat(2, 2, [1, 0, 0, 1])) * V
         nrm = inf_norm(Rt)
-        pP = max(float(abs(out[i, j]).mid()) for i in (0, 1) for j in (0, 1))
-        pC = max(float(abs(out[i, j]).mid()) for i in (4, 5, 6) for j in (0, 1))
-        print(f"z0 {z0}: ||R~||_inf = {nrm:.6f}   max |phi_P| {pP:.3e}   max |phi_C| {pC:.3e} (per unit k, not per unit V^-1 k)")
+        MP = acb_mat([[out[0, 0], out[0, 1]], [out[1, 0], out[1, 1]]])
+        MC = acb_mat([[out[4, 0], out[4, 1]], [out[5, 0], out[5, 1]], [out[6, 0], out[6, 1]]])
+        pP = inf_norm(V.inv() * MP * V)                      # ||V^-1 phi_P(u*)|| per unit ||a(0)||_inf, a = V^-1 k (the record's flow_pt)
+        pC = inf_norm(MC * V)                                # ||phi_C(u*)|| per unit ||a(0)||_inf (flow_psC)
+        print(f"z0 {z0}: ||R~||_inf = {nrm:.6f}   slow components at u* per unit ||a(0)||: P {pP:.3e}   C {pC:.3e}")
         rows.append(dict(z0=z0, R=nrm, phiP=pP, phiC=pC))
     here = os.path.dirname(os.path.abspath(__file__))
     bad = 0
@@ -377,6 +379,9 @@ def run_label():
         print(f"mine {mine:.5f} against eps_flow {eps_flow:.5f} (ratio {mine / eps_flow:.3f}); stored flow_pt {rec.get('flow_pt'):.3e}, flow_psC {rec.get('flow_psC'):.3e}")
         if not (math.isfinite(mine) and mine <= eps_flow):
             print("FAIL: the numerical label variation exceeds the certified eps_flow")
+            bad += 1
+        if rec.get("flow_pt") and not (max(r["phiP"] for r in rows) <= rec["flow_pt"] and max(r["phiC"] for r in rows) <= rec["flow_psC"]):
+            print("FAIL: the slow components at u* exceed the stored flow_pt / flow_psC")
             bad += 1
     far = json.load(open(os.path.join(here, "b5_label_numeric_far.json")))
     for zf, rf in zip(far["z"], far["R"]):
