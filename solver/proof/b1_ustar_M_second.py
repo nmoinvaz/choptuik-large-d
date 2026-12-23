@@ -19,7 +19,7 @@ where it is Xi(Y_in) itself. The vartheta row's diagonal -(n+1)/(2 z) is kept ex
 Weighted maximum norm N = max_j |W_j|/w_j(rho), w_j = s_j rho^{a_j} exp(sigma_j S(rho)), S' = cos(theta)/(2 rho^2): each
 row's log norm mu_j is bounded by its diagonal real part plus the weighted moduli of the other entries.
 
-    python3 b1_ustar_M_second.py [--chains=A,B,C,D] [--rep=FILE] [--json=out.json] [--nth=N] [--mutate=NAME]
+    python3 b1_ustar_M_second.py [--chains=A,B,C,D] [--rep=FILE] [--json=out.json] [--dmax=0.04] [--nr=6] [--mutate=NAME]
 Exit 0 when every chain closes at n = e^{L0}, 1 when one does not. Controls (each must exit 1):
     --mutate=stiff   the sign of the stiff term (the Phi diagonal 1/(2 z^2)) flipped
     --mutate=ball    the polydisc radii x 100 (the field leaves |C - 1| < 1/2)
@@ -659,3 +659,250 @@ def jac_enclosure_check(rep, w, rlo, rhi, tlo, thi, npts=3, seed=7):
                 worst = max(worst, float(dev.upper()) - tol)
         ctx.prec = PREC
     return worst            # <= 0 when every numerical derivative lies inside its ball (largest deviation beyond the radius)
+
+
+def inner_mid(rep, z):
+    """Y_in(z) at a point, at the centre of lemma S's parameter box (series only; eta is below 1e-7 of every component)"""
+    w = rep["w"]
+    wm = acb(w.real.mid(), w.imag.mid())
+    I = acb(0, 1)
+    mid = lambda x: acb(x.real.mid(), x.imag.mid())
+    PN = {m: mid(rep["P"][m](z)) for m in ODD}
+    QN = {m: mid(rep["Q"][m](z)) for m in ODD}
+    CN = {k: mid(rep["C"][k](z)) for k in EVEN}
+    CQ = {m: sum((CN[a_] * QN[m - a_] for a_ in EVEN if (m - a_) in QN), acb(0)) for m in ODD}
+    Phi = {m: CQ[m] - (1 + I * m * wm) * PN[m] for m in ODD}
+    return PN, Phi, CN, wm
+
+
+def numeric_ray_check(ch, rep, theta, n, seed=3):
+    """Integrate the exact difference equation dW/drho = e^{i theta}[F_eps(Y_in + W) - F_0(Y_in)] along the ray (theta) from
+    the arc with data of the size B5(1) allows, W_j(arc) = x_j m_j / n e^{i phi_j} (random phases), at a given n, by an implicit
+    method (the vartheta row has the rate -(n+1)/(2 z)). Returns the largest |W_j|/(half ball radius) over the ray, for
+    comparison with the bound's value at the same n."""
+    import numpy as np
+    from scipy.integrate import solve_ivp
+    par = chain_params(ch)
+    rnd = np.random.RandomState(seed)
+    s0, top = float(par["s0"].mid()), float((par["u"] * (-par["c"] * theta).exp()).mid())
+    th = float(theta)
+    ph = complex(math.cos(th), math.sin(th))
+    eps = acb(1) / acb(arb(n))
+    w0 = None
+    xb = {k: float(v.mid()) for k, v in par["xb"].items()}
+    names = [c for c in COMPS]
+    W0 = np.array([xb[c[0]] * (s0 if c[0] == "F" else 1.0) / n * np.exp(2j * math.pi * rnd.rand()) for c in names])
+
+    def state(rho, Wv):
+        z = acb(arb(rho) * arb(th).cos(), arb(rho) * arb(th).sin())
+        P, Phi, C, wm = inner_mid(rep, z)
+        st = [dict(P), dict(Phi), dict(C), {k: acb(0) for k in EVEN}]
+        for i, c in enumerate(names):
+            gi = {"P": 0, "F": 1, "C": 2, "v": 3}[c[0]]
+            st[gi][c[1]] = st[gi][c[1]] + acb(float(Wv[i].real), float(Wv[i].imag))
+        return z, P, Phi, C, st, wm
+
+    def rates(out, z, wm_vt=None):
+        z2 = z * z
+        vals = [out[0][-1], out[0][1], out[1][-1], out[1][1], out[2][-2], out[2][0], out[2][2], out[3][-2], out[3][0], out[3][2]]
+        return [v / z2 for v in vals]
+
+    def rhs_c(rho, Wv):
+        z, P, Phi, C, st, wm = state(rho, Wv)
+        o1 = field(z, st[0], st[1], st[2], st[3], eps, wm, scaled=True)
+        o0 = field(z, P, Phi, C, {k: acb(0) for k in EVEN}, acb(0), wm, scaled=True)
+        r1, r0 = rates(o1, z), rates(o0, z)
+        out = []
+        for i, c in enumerate(names):
+            v = r1[i] - r0[i]
+            if c[0] == "v":
+                v = r1[i] + (-(1 + eps) / (2 * eps * z)) * st[3][c[1]] - r0[i]
+            out.append(complex(float(v.real.mid()), float(v.imag.mid())) * ph)
+        return np.array(out)
+
+    def jac_c(rho, Wv):
+        z, P, Phi, C, st, wm = state(rho, Wv)
+        val, K, Ke = jac_eval(z, st, eps, wm, False)
+        z2 = z * z
+        Jm = np.array([[complex(float((K[i][j] / z2).real.mid()), float((K[i][j] / z2).imag.mid())) for j in range(10)]
+                       for i in range(10)]) * ph
+        for i, c in enumerate(names):
+            if c[0] == "v":
+                d = (-(1 + eps) / (2 * eps * z))
+                Jm[i, i] += complex(float(d.real.mid()), float(d.imag.mid())) * ph
+        return Jm
+
+    def f_real(rho, u):
+        Wv = u[:10] + 1j * u[10:]
+        r = rhs_c(rho, Wv)
+        return np.concatenate([r.real, r.imag])
+
+    def j_real(rho, u):
+        Wv = u[:10] + 1j * u[10:]
+        J = jac_c(rho, Wv)
+        return np.block([[J.real, -J.imag], [J.imag, J.real]])
+    scale = np.array([xb[c[0]] * (s0 if c[0] == "F" else 1.0) / n for c in names])
+    u0 = np.concatenate([W0.real, W0.imag])
+    sol = solve_ivp(f_real, (s0, top), u0, method="LSODA", jac=j_real, rtol=1e-6, atol=np.concatenate([scale, scale]) * 1e-7,
+                    dense_output=False, t_eval=np.linspace(s0, top, 60))
+    worst, worst_j = 0.0, None
+    half = {k: float(v.mid()) for k, v in HALF.items()}
+    if sol.status != 0 or len(sol.y) == 0:
+        return float('inf'), sol.message, sol.status
+    for kk in range(sol.y.shape[1]):
+        Wv = sol.y[:10, kk] + 1j * sol.y[10:, kk]
+        rho = sol.t[kk]
+        for i, c in enumerate(names):
+            rad = half[c[0]] * (rho if c[0] == "F" else 1.0)
+            r_ = abs(Wv[i]) / rad
+            if r_ > worst:
+                worst, worst_j = r_, c
+    return worst, worst_j, sol.status
+
+
+def theta_grid(par, dmax):
+    """theta_0 = 0 < ... < alpha: each slab [a, b] has g(a) < rp^2 min(sin(a + pi/4), sin(b + pi/4)) (the whole polar box up to
+    the ray's end lies in lemma S's D); a slab is halved until it does"""
+    Rp = par["rp"] * par["rp"]
+    grid = [arb(0)]
+    while float(grid[-1].mid()) < float(par["alpha"].mid()) - 1e-15:
+        a = grid[-1]
+        d = arb(dmax)
+        while True:
+            b = min(a + d, par["alpha"], key=float)
+            top = par["u"] * (-par["c"] * a).exp()
+            lim = Rp * min((a + arb.pi() / 4).sin(), (b + arb.pi() / 4).sin(), key=float)
+            if bool(top < lim) or float(d.mid()) < 1e-6:
+                break
+            d = d / 2
+        grid.append(b)
+    return grid
+
+
+def build_slabs(par, dmax, nr, rep, w, eps_ball, fails):
+    """cell data for every slab of R_out: rho from s0 to g(theta_a) in nr cells equal in t = 1/s0 - 1/rho; every cell is
+    checked to lie in lemma S's D (rho <= rp^2 sin(theta + pi/4) at both ends of its theta range)"""
+    slabs = []
+    Rp = par["rp"] * par["rp"]
+    grid = theta_grid(par, dmax)
+    for i in range(len(grid) - 1):
+        ta, tb_ = grid[i], grid[i + 1]
+        top = par["u"] * (-par["c"] * ta).exp()
+        pts = slab_cells(top, par["s0"], nr)
+        cells = []
+        for j in range(nr):
+            rlo, rhi = pts[j], pts[j + 1]
+            lim = Rp * min((ta + arb.pi() / 4).sin(), (tb_ + arb.pi() / 4).sin(), key=float)
+            if not bool(rhi < lim):
+                fails.append(f"{par['ch']}: cell (theta {float(ta.mid()):.3f}, rho up to {float(rhi.mid()):.6f}) leaves D")
+                return None
+            cd = cell_row_data(rep, rlo, rhi, ta, tb_, eps_ball, w, float(par["L0"].mid()))
+            if not cd["dom"]:
+                fails.append(f"{par['ch']}: |C - 1| < 1/2 fails on a cell (theta {float(ta.mid()):.3f}): the field leaves its domain")
+                return None
+            if not cd["finite"]:
+                fails.append(f"{par['ch']}: non-finite Jacobian entry (theta {float(ta.mid()):.3f})")
+                return None
+            if not cd["stiff_ok"]:
+                fails.append(f"{par['ch']}: the Phi diagonal of K is not +1/2 (theta {float(ta.mid()):.3f}): stiff term wrong")
+                return None
+            cells.append(cd)
+        slabs.append((ta, tb_, cells))
+    return slabs
+
+
+def run_chain(ch, rep, w, dmax, nr, fails, weights=None):
+    par = chain_params(ch)
+    L0 = par["L0"]
+    n0 = L0.exp()
+    eps0 = (-L0).exp()
+    eps_ball = acb(arb(eps0 / 2, eps0 / 2))
+    t0 = time.time()
+    slabs = build_slabs(par, dmax, nr, rep, w, eps_ball, fails)
+    if slabs is None:
+        return dict(chain=ch, ok=False, G=None)
+    best = None
+    cand = weights or [(sP, sC, sV) for sP in (2, 4, 8, 16, 32, 64) for sC in (0.01, 0.1, 1, 10) for sV in (0.01, 1, 100)]
+    for (sP, sC, sV) in cand:
+        wt = Weights(sP, sC, sV)
+        tot = dict(G=arb(0), S=arb(0), ratio=arb(0), ok=True, N0=arb(0), per_slab=[])
+        sig_used = []
+        for ta, tb_, cells in slabs:
+            r = None
+            for sg in (1, 0):
+                if sg == 1 and not bool(arb(ta).cos() > arb("0.05")) :
+                    continue
+                e = eval_slab(cells, par, wt, sg, n0)
+                if r is None or float(e["ratio"].upper()) < float(r["ratio"].upper()):
+                    r, sgb = e, sg
+            sig_used.append(sgb)
+            tot["per_slab"].append((float(ta.mid()), float(tb_.mid()), r["ratio"].upper()))
+            tot["G"] = max(tot["G"], r["G"] + r["S"], key=float)
+            tot["S"] = max(tot["S"], r["S"], key=float)
+            tot["ratio"] = max(tot["ratio"], r["ratio"], key=float)
+            tot["ok"] = tot["ok"] and r["ok"]
+        if best is None or float(tot["ratio"].upper()) < float(best[1]["ratio"].upper()):
+            best = ((sP, sC, sV), tot, sig_used)
+    (sP, sC, sV), tot, sig_used = best
+    # stiff part of G: max over the slabs of cos(theta)^+ t_end / 2 (the Phi diagonal 1/(2 z^2), exact)
+    stiff = arb(0)
+    for ta, tb_, cells in slabs:
+        t_end = sum((1 / c["rlo"] - 1 / c["rhi"] for c in cells), arb(0))
+        stiff = max(stiff, arb(ta).cos().upper() / 2 * t_end if float(arb(ta).cos().mid()) > 0 else arb(0), key=float)
+    lnR = tot["ratio"].upper().log()
+    res = dict(chain=ch, L0=float(L0.mid()), weights=dict(sP=sP, sC=sC, sV=sV), G=float(tot["G"].upper()),
+               stiff=float(stiff.upper()), ln_n1=float((lnR + L0).upper()), ln_ratio=float(lnR.upper()),
+               slab_ratios=[(a_, b_, float(r_)) for a_, b_, r_ in tot["per_slab"]],
+               closes=bool(tot["ratio"] < 1) and tot["ok"], time=time.time() - t0, nslabs=len(slabs), dmax=float(dmax), nr=nr)
+    return res
+
+
+def main():
+    chains = OPTS.get("chains", "A,B,C,D").split(",")
+    rep = load_rep(OPTS.get("rep"))
+    if not rep["ok"]:
+        print("lemma S rerun not ok")
+        return 1
+    w = rep["w"]
+    fails = []
+    dmax, nr = float(OPTS.get("dmax", "0.04")), int(OPTS.get("nr", "6"))
+    print("field vs the primitive M-model: worst relative difference over n = 1e3, 1e9:",
+          max(primitive_check(n=10 ** 3, seed=1), primitive_check(n=10 ** 9, seed=2)))
+    pc = max(primitive_check(n=10 ** 3, seed=1), primitive_check(n=10 ** 9, seed=2))
+    if not pc < 1e-15:
+        fails.append(f"field differs from the primitive model by {pc:.3g}")
+    jc = max(jac_enclosure_check(rep, w, arb("0.0085"), arb("0.009"), arb(0), arb("0.02")),
+             jac_enclosure_check(rep, w, arb("0.012"), arb("0.0125"), arb("1.0"), arb("1.02")))
+    print("AD Jacobian vs numerical derivative: largest deviation beyond the ball:", jc)
+    if jc > 0:
+        fails.append(f"AD Jacobian not enclosing the numerical derivative ({jc:.3g})")
+    rows = []
+    for ch in chains:
+        r = run_chain(ch, rep, w, dmax, nr, fails)
+        rows.append(r)
+        if r.get("G") is not None:
+            print(f"{ch}: G {r['G']:.2f} (stiff {r['stiff']:.2f}), ln n1 {r['ln_n1']:.2f}, ln(bound/half ball) at e^{r['L0']} = "
+                  f"{r['ln_ratio']:.2f}, weights {r['weights']}, closes {r['closes']} [{r['time']:.0f} s]")
+            if not r["closes"]:
+                fails.append(f"{ch}: does not close at e^L0")
+    if "numeric" in OPTS:
+        for r in rows:
+            if r.get("G") is None:
+                continue
+            for th in (0.0, 1.0):
+                sl = [x for x in r["slab_ratios"] if x[0] <= th < x[1] or (th == 0.0 and x[0] == 0.0)][0]
+                obs, wj, st_ = numeric_ray_check(r["chain"], rep, arb(th), math.exp(r["L0"]))
+                print(f"  numeric ray, chain {r['chain']}, theta {th}: observed max |W_j|/half ball {obs:.3g} ({wj}); bound of the slab {sl[2]:.3g}")
+                if not obs <= sl[2]:
+                    fails.append(f"{r['chain']}: observed growth {obs:.3g} above the bound {sl[2]:.3g} at theta {th}")
+    if OPTS.get("json"):
+        json.dump(dict(rows=rows, fails=fails, mutate=MUT, flint="0.9.0"), open(OPTS["json"], "w"), indent=1)
+    if fails:
+        print("FAILED:", "; ".join(fails))
+        return 1
+    print("all chains close at e^{L0}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
