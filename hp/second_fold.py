@@ -9,8 +9,8 @@ bound and 1/m^2 goes to 0 linearly in s. A fold is called when 1/m^2 falls over 
 decreases, walking down in D) for Delta and for A, while the known solution's does not. The known Delta comes from
 the table's Delta_known (D from 74) or delta_all.csv (cubic in s through the four nearest rows), the known A and c1 from the table's columns (D from 74).
 Prints each m and 1/m^2, and the D where a line through the last three 1/m^2 reaches 0 when they fall. Exit 0: no fold
-called, 1: a fold called. --mutate=fold bends the second solution's last points of the table onto a planted square-root
-branch (fold at D 40) and must exit 1.
+called, 1: a fold called or a NaN in a slope. --mutate=fold bends the second solution's last points of the table onto a planted square-root
+branch (fold at n = 0.9 (D_min - 2), below the table's lowest D) and must exit 1.
 """
 import csv
 import os
@@ -69,7 +69,7 @@ def main():
     Y = {"Delta": [float(r["Delta"]) for r in rows], "A": [float(r["A"]) for r in rows]}
     Y["c1"] = [a / np.sqrt(k) for a, k in zip(Y["A"], n)]
     if o.get("mutate") == "fold":
-        sf, k = 1 / (40.0 - 2), 0.3
+        sf, k = 1 / (0.9 * (min(Ds) - 2)), 0.3
         for q in Y:
             Y[q] = [Y[q][0] + k * (np.sqrt(sf - 1 / (Ds[0] - 2)) - np.sqrt(sf - 1 / (d - 2))) for d in Ds]
     kd = [(float(r["D"]), float(r["Delta_known"]) if r["Delta_known"] else known_delta(float(r["D"]))) for r in rows]
@@ -83,6 +83,9 @@ def main():
     for q in ("Delta", "A", "c1"):
         for who, dd, yy in (("second", Ds, Y[q]), ("known", [d for d, _ in kd] if q == "Delta" else kD, K[q])):
             sl = slopes(dd, yy)
+            if any(not np.isfinite(t[1]) or not np.isfinite(t[2]) for t in sl):
+                print(f"NaN or infinite slope in {q} {who}")
+                sys.exit(1)
             called[(q, who)] = bends(sl)
             print(f"{q} {who}: " + "  ".join(f"D {d:.1f} m {m:.4f} 1/m2 {w:.5f}" for d, m, w in sl))
             if bends(sl):
