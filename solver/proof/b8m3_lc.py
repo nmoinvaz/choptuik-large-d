@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Lemma LC with three harmonics: B8 continued to the light cone in the gauge c(1) = 1, arc mode (#364, proof/B3_scope.md 16).
+"""Lemma LC with three harmonics: B8 continued to the light cone in the gauge c(1) = 1, arc or full mode (#364, proof/B3_scope.md 16, 17).
 
 A driver on b8m_lc.py (GeoLC, closure, lipschitz, contraction_check: imported, not copied) with b8_gain.atoms_M over b8m3_cert's
 parameter boxes. The statement it serves: K = 4, kappa = 0.3, delta = 0.05, x_F = 20, r_1 = 0.05, gamma = 0.3; for every
 parameter in the box and every n >= e^L the centre-regular solution in the gauge c(1) = 1 (every harmonic of c) exists, is unique
 in the class K_h of b8m_lc.py, is holomorphic in the parameters, continues to the closed upper light-cone disc, and has
 d = c(0) - c^K(0), |d|_1 <= d0 n^-5.  M = 1 goes through the same functions with b8m_atoms' box (--box=m1:2e-6) and must give
-b8m_lc.py's constants (`m1check`).  Arc mode only.
+b8m_lc.py's constants (`m1check`).  Arc mode by default; `--outer=full` with `--zb=Z` or `--kappa1=A/B` is the full
+mode of Lemma J's segment (B3_scope.md 17), over the sector |x|^2 <= Z_B n.
 
     python3 b8m3_lc.py scan L0,L0,... [--M=3] [--box=zero|uniq|point|m1:R|R] [--out=records.jsonl] [--gamma0=0.3]
+                           [--outer=arc|full [--zb=Z | --kappa1=A/B]]
+        --outer=full is b8m_lc.py's full mode (Lemma J's segment); --zb=Z (R_out^2 = Z n_0, B_chain.md 1 Lemma D') or --kappa1=A/B
+        (kappa_1 = A ln n_0/B) set its radius as in b8m_lc.py, and the record carries kappa1_spec, kappa1, Z_B. Without them kappa_1 = 0.6.
+        The same options work for lip, monotone and m1check.
         one closure per ln n (decimal strings); a line of JSON per ln n (closes, h, P(h)/h, d0, r4, kernel constants N_L, ...)
     python3 b8m3_lc.py lip L0 --lipout=f.json [--out=...]      closure, then b8m_lc.lipschitz and the contraction check
     python3 b8m3_lc.py monotone L0 [--grid=0.5,1,2,5,10,30,100,1000] [--lipgrid=...]
@@ -72,17 +77,39 @@ def atoms_for(M, K, box):
     return at, PO, rs, (F, om)
 
 
+def outer_mode():
+    """(outer, spec): --outer=arc|full (default arc) and the full mode's radius option as b8m_lc.py reads it (--kappa1=A/B | --zb=Z)"""
+    outer = OPTS.get("outer", "arc")
+    spec = LC.radius_spec(OPTS)
+    if spec is not None and outer != "full":
+        raise SystemExit("--kappa1 and --zb set the full mode's outer radius: use --outer=full")
+    return outer, spec
+
+
+def geo_for(K, L0, at, gamma0="0.3", outer=None, spec="-"):
+    """GeoLC in the mode of the command line; spec None = GeoLC's own kappa_1 = 0.6 in full mode"""
+    if outer is None:
+        outer, spec = outer_mode()
+    kw = dict(kappa1=LC.radius_kappa1(spec, L0)) if (outer == "full" and spec not in (None, "-")) else {}
+    return LC.GeoLC(K, L0, atoms=at, outer=outer, gamma0=gamma0, **kw)
+
+
 def closure_at(M, K, L0, box, gamma0="0.3", atoms=None, iters=200):
     at = atoms or atoms_for(M, K, box)[0]
-    g = LC.GeoLC(K, L0, atoms=at, outer="arc", gamma0=gamma0)
+    g = geo_for(K, L0, at, gamma0)
     ok, h, Ph, k, kc, rec = LC.closure(g, iters=iters)
     return ok, h, Ph, k, kc, rec, g
 
 
 def record(M, K, L0, box, rs, ok, rec, g, t0):
     rec = dict(rec)
-    rec.update(M=M, K=K, L0=L0, box=box, box_radii=rs, outer="arc", gamma0=OPTS.get("gamma0", "0.3"), mutate=MUT or None,
+    rec.update(M=M, K=K, L0=L0, box=box, box_radii=rs, outer=g.outer, mutate=MUT or None,
                rho_max=float(g.rho_max), time=round(time.time() - t0, 1))
+    if g.outer == "arc":
+        rec["gamma0"] = OPTS.get("gamma0", "0.3")
+    else:
+        spec = LC.radius_spec(OPTS)
+        rec.update(kappa1_spec=spec, kappa1=float(g.kappa1), Z_B=float((g.Rout ** 2 / g.n0).upper()))
     if ok:
         rec["d0_bound"] = rec["diag"]["d0"]
     return rec
@@ -149,7 +176,6 @@ def cmd_m1check():
     """M = 1 through atoms_M, GeoLC and closure against b8m_lc.py's own path (b8m_atoms.atoms): the same constants"""
     K = int(OPTS.get("K", "4"))
     L0 = POS[1] if len(POS) > 1 else "45"
-    outer = OPTS.get("outer", "arc")
     at1, _, _, _ = atoms_for(1, K, "m1:2e-6")
     at0 = AT.atoms(K, "2e-6", "2e-6")
     # the descriptor tables of the two atom routes
@@ -159,7 +185,7 @@ def cmd_m1check():
     print(f"M = 1 atoms: b8m_atoms.atoms against atoms_M over the box m1:2e-6: {msg}")
     res = []
     for name, at in (("b8m_lc path", at0), ("b8m3_lc path (atoms_M)", at1)):
-        g = LC.GeoLC(K, L0, atoms=at, outer=outer, gamma0="0.3")
+        g = geo_for(K, L0, at, "0.3")
         okc, h, Ph, k, kc, rec = LC.closure(g)
         res.append((name, okc, rec))
         print(f"{name}: closes {rec.get('closes')}, d0 = {rec.get('diag', {}).get('d0')}, N_L = {rec['kernel'].get('NL')}")
@@ -379,7 +405,7 @@ def cmd_monotone(M):
         L = str(arb(L0) + arb(dl))
         L = (arb(L0) + arb(dl)).str(20, radius=False)
         try:
-            g2 = LC.GeoLC(K, L, atoms=at, outer="arc", gamma0=OPTS.get("gamma0", "0.3"))
+            g2 = geo_for(K, L, at, OPTS.get("gamma0", "0.3"))
             k2 = LC.known_lc(g2)
             kc2 = LC.kernel_lc(g2, k2)
             Pt, dg = LC.improve_lc(g2, k2, kc2, h)
