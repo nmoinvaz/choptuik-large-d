@@ -9,8 +9,12 @@ V^-1 k (b5_label.py, Lemma L part 1).
   (1) From 0 to z1: Groenwall (b5_label.run at Z_L = z1): |a~(z1) - a0| <= eps1 |a0|, and the slow components of phi(z1)
       are bounded per unit |a0| by sP (P rows) and sC (C rows).
   (2) From z1 to u*: the transport Phi_N(u* <- z1) of the scaled 7 x 7 system, by Taylor series on panels of the variable U = 1/z
-      (exact series arithmetic for the formal series Y_N; the tube of lemma S and the series tail as ball coefficients of
-      radius r/Rc^m at order m, Cauchy on a disc of radius Rc in U that stays inside lemma S's domain |z| <= cover).
+      (exact series arithmetic for the formal series Y_N). --tube=path (the default; B_chain.md 17.6): the panel system is
+      X' = X (Abar + E), Abar the Taylor polynomial of Y_N's Jacobian (exact), E = the series tail (Cauchy on the disc |sigma| <= 2h
+      of Y_N alone) + the effect of lemma S's tube (Cauchy in the state, polydisc rY, at the real points of the panel only); the
+      real segment is tested in lemma S's domain D = {1/z in U0 + K} by the exact cone test, and Lemma Pi (b5_flow.perturbation_factor)
+      carries E. --tube=disc: the old code (the tube and the series tail as ball coefficients of radius r/Rc^m at order m, Cauchy on
+      a disc of radius Rc in U that stays inside |z| <= cover), which reproduces the records of 17.1 to 17.5.
   (3) The label at u*: a~(u*) = H1 a~(z1) + H2 s1, H1 = V^-1 u*^-Lambda T_PhiPhi V z1^Lambda, H2 = V^-1 u*^-Lambda T_Phi,(P,C).
           ||R~(u*)||_inf <= ||H1 - I|| + ||H1|| eps1 + ||H2 s||  =: eps_flow.
   Also the slow components at u*: ||V^-1 phi_P(u*)|| <= pt, ||phi_C(u*)|| <= psC, per unit |a0|; b7_ift.py uses them in place of
@@ -20,14 +24,19 @@ V^-1 k (b5_label.py, Lemma L part 1).
                             [--ncell=60] [--json=out.json] [--nocheck]
     --mutate=dropP    drops the P <- Phi coupling of the generator: the check against the double-precision flow must fail
     --mutate=sign     wrong sign of the stiff exponent: the same check must fail
-    --mutate=cover    disc radius 2 h whatever the domain of lemma S: the run refuses (exit 1)
+    --mutate=cover    (with --tube=disc) disc radius 2 h whatever the domain of lemma S: the run refuses (exit 1)
+    --mutate=pathout  the real segment moved 1e-3 below the axis: the exact test of D refuses (exit 1)
+    --mutate=tube1e12 the tube x 1e12 (or x --tubefac=F); with --base=<a record> exits 1 when eps_flow moves, 3 when it does not
     --mutate=eps1     eps1 taken as 0 (the Groenwall start error dropped): the check of eps_flow against the numerical
                       variation from z0 = z1 must fail
     exit 0 when the certified bound passes the checks, 1 when a check fails.
     python3 b5_labelflow.py --numeric_far=0.0085,0.0091,0.0115,0.02,0.03,0.04 --json=b5_label_numeric_far.json
         the double-precision label variation (b5_label.numeric_label_variation, not a bound) at those z, written to the json
 
-The chain at u* = 0.00919681 (B_chain.md section 17; C there), from this directory; every link exits 0 but b5_bounds.py, which exits 1
+The chain at u* = 0.00919681 (B_chain.md section 17; C there), from this directory; the commands below make the records of 17.1 to
+17.5 with --tube=disc added to b5_flow.py --cont and b5_labelflow.py; without it (the default) they make the records of 17.6, with
+`path` in their names (b5_labelflow_path_u0.00919681.json, b5_flow_cont_path_Kf_L79_u0.00919681.json, b5_flow_cont_path_L79_...,
+b5_jump_cont_path_Kf_L79_..., b5_jump_cont_path_L79_..., b7_ift_cont_path_Kf_L79_u0.00919681.json); every link exits 0 but b5_bounds.py, which exits 1
 (its super-solution is not certified at Z = 0.0092; Theorem F' takes only its constants, and b5_flow.py and b5_jump.py check lemma S in its record):
     python3 b8m_scan.py 4 73.89 --d0=1e7 --rA=2e-6 --rW=2e-6 --kappa1=0.6494265 --log=b8m_scan_K4_d0_1e7_zb0.0092.json
     python3 b8m_h8.py 4 73.89 --log=b8m_scan_K4_d0_1e7_zb0.0092.json --d0=1e7 --rA=2e-6 --rW=2e-6 > b8m_h8_K4_L73.89_d0_1e7_zb0.0092.json
@@ -85,12 +94,14 @@ def cover_radius():
     return arb(RPV) ** 2 * la.sin(arb.pi() / 4 - arb("0.3"))
 
 
-def make_panels(z1, ustar, dU, ratio, Ucov):
+def make_panels(z1, ustar, dU, ratio, Ucov, strict=True):
     """edges in U = 1/z from 1/z1 down to 1/u*: from the end, h = min(dU, ratio * Rc_max) with Rc_max = U_e - Ucov (the disc
     of the series must stay inside lemma S's domain). Returns [(U_start, U_end)] in the order of the path (U decreasing)."""
     Ua, Uu = 1 / arb(z1), 1 / arb(ustar)
     if not Uu > Ucov:
-        raise RuntimeError(f"u* = {ustar} is not inside lemma S's domain (|z| <= {float(1 / Ucov):.6f})")
+        if strict:
+            raise RuntimeError(f"u* = {ustar} is not inside lemma S's domain (|z| <= {float(1 / Ucov):.6f})")
+        Ucov = arb(0)                                   # --tube=path: the partition is not limited by the cover; the exact test of D is made per panel
     edges = [Uu]
     while edges[-1] < Ua:
         room = edges[-1] - Ucov
@@ -174,7 +185,7 @@ def panel_T_path(Bser, radE, h):
     is the polynomial of the Taylor model of Y_N (D the stiff diagonal -1/2 on the P and C rows, +1/2 under --mutate=sign), solved
     exactly by the Taylor recursion with the majorant remainder; E (the series tail of B_N, lemma S's tube and the second-order
     terms, all taken at the real points of the panel) is bounded entrywise by radE for 0 <= sigma <= h, and enters through
-    b5_flow.perturbation_factor: T = X_bar(h) + (G(h) - I) X_bar(h), ||G - I||_inf <= epsG. Returns T, int||A||, K, epsG."""
+    b5_flow.perturbation_factor: T = X_bar(h) + (G(h) - I) X_bar(h), ||G - I||_inf <= epsG. Returns T, int||A||, K, epsG and the norms ||X_bar||, ||X_bar^-1|| (largest over the pieces)."""
     hb = arb(h.abs_upper())
     L = len(Bser)
     sgn = 1 if MUT == "sign" else -1
@@ -225,7 +236,7 @@ def panel_T_path(Bser, radE, h):
         c = c * hb
     T = F.with_rad(acc, tail)
     T = F.with_rad(T, epsG * F.mnorm(T))
-    return T, Htot, K, epsG
+    return T, Htot, K, epsG, nX, nP
 
 
 def label_blocks(T, V, Vi, lam, z1, ustar):
@@ -275,20 +286,21 @@ def run(ustar="0.00850084", z1="0.0005", dU=6, ratio=0.6, Lser=100, rY="0.2", pp
     # (2) transport
     cover = cover_radius()
     Ucov = 1 / arb(cover.lower())
-    panels = make_panels(z1, ustar, dU, ratio, Ucov)
+    panels = make_panels(z1, ustar, dU, ratio, Ucov, strict=(tube != "path"))
     ob = BB.acb_ops(rep["w"])
     rep_t = BB.inner_rep(RPV, 12, "1e-30", "1e-30")
     ctx.prec = PREC
     dp_t = BB.derived_polys(rep_t)
     ctx.prec = PREC
     if MUT == "tube1e12":                                   # the tube 10^12 times larger: the ball must move
-        rep_t["eta"] = {k_: (v_[0] * arb("1e12"), v_[1]) for k_, v_ in rep_t["eta"].items()}
+        rep_t["eta"] = {k_: (v_[0] * arb(OPTS.get("tubefac", "1e12")), v_[1]) for k_, v_ in rep_t["eta"].items()}
     rep0 = F.tube_free(rep)                                 # Y_N alone (--tube=path: the tube is added at the points of the path only)
     so = F.series_ops(rep["w"], Lser)
     rYa = arb(rY)
     Ttot = F.ident()
     maxH, maxK, maxrr, maxtail, minratio = arb(0), 0, arb(0), arb(0), 1e9
     maxeps, domratio = arb(0), arb(0)
+    maxnX, maxnP = arb(0), arb(0)
     for kk, (Us_, Ue_) in enumerate(panels):
         h = arb(abs(Us_ - Ue_).upper())
         ve = Ue_
@@ -335,9 +347,10 @@ def run(ustar="0.00850084", z1="0.0005", dU=6, ratio=0.6, Lser=100, rY="0.2", pp
             rho = sum(rads, arb(0)) / rYa / (1 - t_)
             rr_tube = Mmax_p * rho
             ctx.prec = pp
-            T, Ht, K, epsG = panel_T_path(Bser, arb((rr_tube + tail_abs).upper()), h)
+            T, Ht, K, epsG, nX_, nP_ = panel_T_path(Bser, arb((rr_tube + tail_abs).upper()), h)
             ctx.prec = PREC
             maxeps = max(maxeps, epsG, key=float)
+            maxnX, maxnP = max(maxnX, nX_, key=float), max(maxnP, nP_, key=float)
             rr_tube_rep = rr_tube
             Rc_over_h = float((Rc / h).lower())
         else:
@@ -404,7 +417,7 @@ def run(ustar="0.00850084", z1="0.0005", dU=6, ratio=0.6, Lser=100, rY="0.2", pp
                H1_norm=float(nH1.upper()), H2s=float(nH2s.upper()), pt=float(ptb.upper()), psC=float(pcb.upper()),
                sP=float(sP.upper()), sC=float(sC.upper()), eps_groenwall_at_ustar=None, panels=len(panels), Lser=Lser, ratio=ratio,
                minRc_over_h=minratio, dU=dU, box=box, rY=rY, pp=pp, maxK=maxK, max_int_A=float(maxH.upper()), max_tube=float(maxrr.upper()),
-               max_tail=float(maxtail.upper()), cover=float(cover.lower()), flint=FLINT_VERSION, tube=tube, max_epsG=float(maxeps.upper()),
+               max_tail=float(maxtail.upper()), cover=float(cover.lower()), flint=FLINT_VERSION, tube=tube, max_epsG=float(maxeps.upper()), max_normX=float(maxnX.upper()), max_normXinv=float(maxnP.upper()),
                domain_ratio_max=(float(domratio.upper()) if tube == "path" else None),
                time_utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()), mutate=MUT, sec=round(time.time() - t0, 1))
     H1mid = [[complex(float(H1[i, j].real.mid()), float(H1[i, j].imag.mid())) for j in range(2)] for i in range(2)]

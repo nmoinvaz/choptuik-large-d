@@ -60,7 +60,7 @@ B5(1)) enter the forcing Fb as B5(1)'s own matrix L has them. Variation of const
         do not restrict them. disc: the old code (series discs kept inside |z| <= 0.0091446; a disc that leaves it, or a path with u*
         above Z or above that radius, exits 1), so that the stored records reproduce. Without --cont nothing changes.
         --mutate=ball1 (with --base=<a cont record>) takes XBALL = the record's largest x/m, i.e. 1 x in place of 2 x, and must exit 1.
-        --mutate=pathout (the last panel ends 0.02 rad below the real axis) exits 1; --mutate=tube1e12 (the tube x 1e12) must move
+        --mutate=pathout (the last panel ends 0.02 rad below the real axis) exits 1; --mutate=tube1e12 (the tube x 1e12, or x --tubefac=F) must move
         the sum (compare with the unmutated record: `--base=`); `python3 b5_flow.py pertcheck` is the planted check of the perturbation
         factor, `--mutate=pertdiv` (epsG / 1000) makes it fail.
         exit 0 when the checks pass: x >= n0_flow's value (data/n0_flow.csv, sup_cert row) and x >= the actual |Z1| of n0_inner.py
@@ -471,7 +471,7 @@ def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens, pert=False):
     pert = False (--tube=disc): radB (and the series tail of a) is added to A_0 as one ball for every sigma.
     pert = True (--tube=path): A is the polynomial of the Taylor model, exact, and radB + the tail of a bounds E(sigma) for real
     sigma in [0, h] only; X is X_bar times G of perturbation_factor: T and the enclosures of X carry the radius epsG ||X_bar||.
-    The last item returned is epsG (0 when pert is False)."""
+    The last items returned are epsG and the largest norms ||X_bar||, ||X_bar^-1|| (0 when pert is False)."""
     hb = arb(h.abs_upper())
     L = len(Bser)
     FS = FAST
@@ -573,7 +573,7 @@ def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens, pert=False):
             for j in range(NY):
                 a_ += up(Xs[i, j]) * dens[j]
             hk[i] = hk[i] + a_ * length
-    return T, hk, Htot, epsG
+    return T, hk, Htot, epsG, nXm, nPm
 
 
 def sup_check(ob, rep, dp, path, kind, ve, sigmas, shift, Mc, kk):
@@ -834,7 +834,7 @@ def run():
     dp_t = BB.derived_polys(rep_t)
     ctx.prec = PREC
     if MUT == "tube1e12":                                  # the tube 10^12 times larger: the ball must move
-        rep_t["eta"] = {k_: (v_[0] * arb("1e12"), v_[1]) for k_, v_ in rep_t["eta"].items()}
+        rep_t["eta"] = {k_: (v_[0] * arb(OPTS.get("tubefac", "1e12")), v_[1]) for k_, v_ in rep_t["eta"].items()}
     rep0 = tube_free(rep)                                  # Y_N alone (the tube is added on the path only, --tube=path)
     so = series_ops(rep["w"], Lser)
     jres = jac_check(rep, dp, ob, so, path, panels, Lser, int(OPTS.get("jacpts", "20")))
@@ -846,6 +846,7 @@ def run():
         sys.exit(0)
     maxH, maxrad = arb(0), arb(0)
     maxeps, maxtail, maxpath, domratio = arb(0), arb(0), arb(0), arb(0)
+    maxnX, maxnP = arb(0), arb(0)
     xcur = list(x0)
     recs, sup_ratio = [], 0.0
     Zends, X_at = [], []
@@ -949,10 +950,11 @@ def run():
                 circ = [Rc * la.cexp(acb(0, 2) * arb.pi() * q_ / 12) for q_ in range(12)]
                 sup_ratio = max(sup_ratio, sup_check(ob, rep, dp, path, kind, vb, circ, rY, Mc, kk))
         ctx.prec = int(OPTS.get("pp", "640"))
-        T, hk, Ht, epsG = panel_flow(Bser, radB, kind, vb, path.u, ae, h, nsub, Fdens, pert=(TUBE == "path"))
+        T, hk, Ht, epsG, nXm, nPm = panel_flow(Bser, radB, kind, vb, path.u, ae, h, nsub, Fdens, pert=(TUBE == "path"))
         ctx.prec = PREC
         maxH, maxrad = max(maxH, Ht, key=float), max(maxrad, radB, key=float)
         maxeps = max(maxeps, epsG, key=float)
+        maxnX, maxnP = max(maxnX, nXm, key=float), max(maxnP, nPm, key=float)
         Ta = hull_abs(T)
         xcur = [arb((sum((Ta[i][j] * xcur[j] for j in range(NY)), arb(0)) + hk[i]).upper()) for i in range(NY)]
         Zends.append(ze_pt)
@@ -984,7 +986,7 @@ def run():
                dU=OPTS.get("dU", "16"), dth=OPTS.get("dth", "0.15"), ns=nsub, maxhnorm=float(maxH.upper()), maxradB=float(maxrad.upper()),
                x_end=[float(v.upper()) for v in x], xPhi=[float((v / u).upper()) for v in xphi], xPhi_sum=float(xsum.upper()),
                majorant_sum=float((xc['F-1'] + xc['F+1']).upper()), R_tot=float(R_tot.upper()), RC_tot=float(RCt.upper()), xs_data=[float(v.upper()) for v in xs.values()],
-               tube=TUBE, max_epsG=float(maxeps.upper()), max_tail_abs=float(maxtail.upper()), max_path_rad=float(maxpath.upper()),
+               tube=TUBE, max_epsG=float(maxeps.upper()), max_normX=float(maxnX.upper()), max_normXinv=float(maxnP.upper()), max_tail_abs=float(maxtail.upper()), max_path_rad=float(maxpath.upper()),
                domain_ratio_max=(float(domratio.upper()) if TUBE == "path" else None), flint_ver=FLINT_VERSION,
                cont=cont, r1=OPTS.get("r1"), spiral_c=float(path.c.mid()), bootstrap=boot, cover=float(cover.lower()), ZB_used=ZB,
                trace=trace, min_ratio=mr, min_where=mw, dom_min=dmin, dom_where=dwhere, sup_ratio=sup_ratio, sec=round(time.time() - t0, 1), mutate=MUT)
