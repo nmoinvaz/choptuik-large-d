@@ -1,7 +1,8 @@
 # Lemma J1: the jump on the real segment by the inner flow, M = 1 (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not reviewed, no second implementation. Status words
-as in [AGENTS.md](../AGENTS.md). Code `solver/proof/j1_close.py`, `j1_h2.py`, `j1_planted.py`, `j1_m3.py`, records
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The weights of §2 and all of §§5 and 6 were
+rederived by a second reader; §§3 and 4 were not, and there is no second implementation. Status words as in
+[AGENTS.md](../AGENTS.md). Code `solver/proof/j1_close.py`, `j1_h2.py`, `j1_planted.py`, `j1_m3.py`, records
 `j1_close_M1.json`, `j1_h2_M1.json`, raw `I364-j1-sprite/`. python-flint 0.9.0, arb with outward rounding.
 
 ## Verdict
@@ -9,9 +10,10 @@ as in [AGENTS.md](../AGENTS.md). Code `solver/proof/j1_close.py`, `j1_h2.py`, `j
 - **Cap at M = 3 (checked first): u\* ≤ 0.008556, not 0.0056 and not 0.0125.** Lemma S on the real box closes at r_p =
   0.110 (0.9982) and fails at 0.1102 (1.0122), 0.1104 (1.0016) and above (`lemma6_sector_M.py --M=3 --k=12 --box=1e-6`).
   With the tube read on the path only (B_chain 17.6) the real segment ends at r_p²/√2 = 0.008556 (D covers ξ ≤ 0.09250).
-- **M = 1: Lemma J1 holds at u\* = 0.00919681 for every n ≥ e^{79.55}** (*certified*, computer-assisted; the hand steps
-  of §§2, 4, 5 are new and wait for a review). No exact flow is needed: lemma L's Groenwall bound 0.4089 (B_chain 17.1)
-  plus the slow data and ε-parts gives r_tot = 0.4135 at ln n = 79.55, 0.4090 at 100, 0.4089 in the limit (§6).
+- **M = 1: Lemma J1 holds at u\* = 0.00919681 for every n ≥ e^{79.55}** (*certified*, computer-assisted; the data term
+  of §2 and the secant equation of §4 are new and wait for a review). No exact flow is needed: lemma L's Groenwall bound
+  0.4089 (B_chain 17.1) plus the slow data and ε-parts gives r_tot = 0.4135 at ln n = 79.55, 0.4090 at 100, 0.4089 in
+  the limit (§6).
 - **New in the proof:** the data term of J-arc, slow part at x₁ ≤ 3.1×10⁻⁸|ψ_Φ| (§2); the outer secant equation on [z₁,
   u\*] as lemma L's equation plus B5(1)'s ε-parts, the diagonal one costing 3.2×10⁻³ at 79.55 (§4); a crude bound for W
   on the gap (0.0085, u\*], 9.8×10⁷ against 85 measured (§3).
@@ -133,14 +135,14 @@ vanishing label (the flow is invertible); only slow data can, which is what §5 
 (f = f₁). So J1 would take ln n₀(3) from 168.8 to about 82 to 89 if H2 and H5 were certified at M = 3 by a path argument
 (F′ on a real target) instead of forward Gronwall. *Conjecture.*
 
-## 8. Proposed changes to other notes, and found on the way
+## 8. Where it differs from other notes, and what is not done
 
 - B3_scope 17.5: H3's M = 3 cap is 0.008556 (path-only tube), not 0.0056 and not "0.0125 is outside"; its step (3) sizes
   (e^{−7×10¹⁰}) are replaced by §5; H5 is §§2, 4; H2 "stops at 0.0089" is Z, the real edge is 0.0085025.
 - B_chain 17.1: u\* = 0.00919681 is above B5(1)'s real edge 0.0085 (F′ covers the endpoint only); §3(b) covers the real
   segment.
-- Not done: a review; a second implementation of §§2, 4; |C|, |C⁻¹| ≤ 1.001 and the harmonic-count factors are stated,
-  not enclosed; M = 3 certificates; H2 by a path argument.
+- Not done: a review of §§3 and 4; a second implementation of §§2, 4; |C|, |C⁻¹| ≤ 1.001 and the harmonic-count factors
+  are stated, not enclosed; M = 3 certificates; H2 by a path argument.
 
 ## 9. Reproduce
 

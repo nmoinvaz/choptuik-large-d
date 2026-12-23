@@ -2055,6 +2055,11 @@ at 0.0128, ρ_S = 0.0297 (10.5). Lemma J is the cap once the exact flow and cont
 
 ### 17.5 What could replace it: Route 1 as a lemma (step 5)
 
+**Carried out at M = 1 in [J1_lemma.md](J1_lemma.md)** (*certified* from stored records; no second implementation). It
+corrects the sketch below in three places. The slow data of step (3) are proportional to the label's fast part and cost
+1.8×10⁻⁸ of it. With lemma S's tube read on the path only (B_chain.md 17.6), H3's cap at M = 3 is 0.008556, not 0.0056.
+So at M = 3 and that u* the first step that fails is H2, not H3.
+
 HJ_scope.md Route 1 read with B_chain.md 17. **Lemma J1 (conjecture).** M ∈ {1, 3}, n ≥ n₀, x₁ = n^0.3 (z₁ = n^−0.4), Ψ
 = Y⁺ − Y⁻ for the light-cone-gauge solutions. If the label of Ψ at u* vanishes, Ψ ≡ 0. *Sketch.* (1) On (1, x₁] Lemma J
 with the arc record fixes Ψ by its fast part κ at x₁, the slow part slaved within the weight ρm, m = e^{(n−1)Φ/2}. (2)
