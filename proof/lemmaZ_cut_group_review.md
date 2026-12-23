@@ -61,6 +61,9 @@ Exit 0, as predicted: nogamma (e^γ dropped from slots and bound, kept in the ta
 
 ## 3. Wrong or incomplete as written (none changes a conclusion)
 
+All five are corrected in the note since. The first is closed there by hand: for y < 10⁻⁸ only V(x₁) ≤ T(y) was missing,
+and V(x₁) − T(y) has a closed form below −18y.
+
 1. Lemma E is stated for 0 < y < 1 but its ranges stop at 10⁻⁸ below. y < 10⁻⁸ occurs (ν > 10¹⁰ is in the statement). It
    holds: max over x of E − T = −0.19283 y, mpmath at 900 digits, y = 10⁻⁸, 10⁻²⁰, 10⁻¹⁰⁰, 10⁻³⁰⁰.
 2. y = 1 (S = all tails, Σm_i = ν, e.g. ν = 303, orders 101³) is outside 0 < y < 1: R = 0, E = 0 = T(1), no saving; (F)

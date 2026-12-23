@@ -1,7 +1,8 @@
 # The cut tails in B2's multinomial identity, for every order (#361)
 
 Answers [lemmaZ_review.md](lemmaZ_review.md) 5 for [P6_route3.md](../notes/P6_route3.md) 10.19.1. Script
-`solver/proof/route3_cut_group.py`.
+`solver/proof/route3_cut_group.py`. Reviewed independently, with a second program:
+[lemmaZ_cut_group_review.md](lemmaZ_cut_group_review.md). Its corrections are in the text below.
 
 ## Statement
 
@@ -9,7 +10,8 @@ Answers [lemmaZ_review.md](lemmaZ_review.md) 5 for [P6_route3.md](../notes/P6_ro
 K = κ₀e^γ, ũ = 1.02, r_k = |a¹_k|, t_l = Π_{k<l}r_k, L0(m) = ⌈cm⌉. The tail of order m (odd, ≥ 101) is f_m(l) = s_m(l) =
 ũ(Km²)^l/l! for l < L0(m), and cut_m(l) = U_m t_l e^{γl}/(Cq^{m/2}w_m) for l ≥ L0(m) (the factor e^{γl} only enlarges
 it). **Input G** (level gate, 10.19.3): U_m t_{L0(m)} ≤ 10^{−9.65}T_m(L0(m)) for every odd m ≥ 101; Crude's levels below
-353, Lemma U above, "f rises" of 10.19.3 beyond the 6001 checked here.
+353, Lemma U above; from 353 on, f of 10.19.3 rises by a factor of at least 2.7 a step (*proved* in the review, section
+4), so the check up to 6001 below is not needed.
 
 **Theorem** (*proved* by hand, with arb for Lemma E and the checks of G; given G). Orders m₁..m_n (n ≥ 2, odd, ≥ 101,
 Σm_i ≤ ν) and L < L0(ν) give (f_{m₁}⋆…⋆f_{m_n})(L) ≤ ũⁿ(Kν²)^L/L!. Range: every odd ν ≥ 203 (n ≥ 2 needs ν ≥ 202).
@@ -40,26 +42,28 @@ summand is at most (L!/R!)(κ₀ν²)^{Λ−l}Π[ε⁰_j/L0_j!]·Π(l_j!/L0_j!),
 **4. Stirling and the exponent.** Put q = √κ₀ν (L < cν < q), x = l/q, X = L/q, λ = Λ/q ≥ ξy. Stirling's bounds for L!,
 l! (above, Robbins) and (L−l)!, Λ! (below) give ln(summand) ≤ q·E + ln(q/Λ) + 0.001, the terms in q ln q cancel, and E =
 X ln X + x ln x − (X−x)ln(X−x) − 2λ ln λ − 2x + 2λ + 2λ ln y + 2(X−x)ln(1−y). E has its maximum over λ ≤ x at λ = min(x,
-y). **Lemma E:** for 0 < y < 1, ξy ≤ x ≤ X ≤ ξ, E ≤ T(y) = −ξy[ln(1/y)+(1−y)/2]. Proof. E is concave in X (E_XX = 1/X −
-1/(X−x)) with maximizer X* = x/(y(2−y)), and the maximum over X ≥ x is V = x ln(x²/(y(2−y))) − 2x + 2y (x ≥ y) or x
-ln(y/(2−y)) (x < y). If X* ≤ ξ: for x ≥ y, V falls in x up to √(y(2−y)) ≥ ξy(2−y) ≥ x, so V ≤ y ln(y/(2−y)); for x < y,
-V ≤ ξy ln(y/(2−y)); both are ≤ T because ln(2−y) ≥ (1−y)(1+y)/2. If X* > ξ the maximum is at X = ξ and x > x₁ = ξy(2−y).
-For y < 0.5008, E_x = ln[x(ξ−x)/(1−y)²] < 0, so E ≤ E(x₁) = V(x₁). For y > 0.999 (x < y) the peak of E in x is at
-ξy²/(y²+(1−y)²) ≤ x₁ (equivalent to 2(1−y)³ ≥ 0), so E ≤ V(x₁). For 10⁻⁸ ≤ y ≤ 0.999 branch and bound in arb on (y, x)
-(V and E at the cap, 7.2×10⁴ boxes, `--lemmaE`). Dropping the factor (1−y)² (X* = ξ) makes E ≤ T false already at y =
-10⁻⁶ and E > 0 from y = 0.51. ∎ So every summand of (L2) is at most exp(−c·m_S[ln(ν/m_S) + (ν−m_S)/(2ν)])·q/Λ·e^{0.001},
-using qξ = cν; there are at most cT+1 terms (T = ν−m_S), Φ_k ≤ ((cν+k)/Λ)^{k−1}.
+y). **Lemma E:** for 0 < y ≤ 1, ξy ≤ x ≤ X ≤ ξ, E ≤ T(y) = −ξy[ln(1/y)+(1−y)/2]. Proof. At y = 1 (S is every tail and
+Σm_i = ν) X = x and E = 2(g(x) − g(λ)) ≤ 0 = T(1), g(t) = t ln t − t falling on (0, 1). Let y < 1. E is concave in X
+(E_XX = 1/X − 1/(X−x)) with maximizer X* = x/(y(2−y)), and the maximum over X ≥ x is V = x ln(x²/(y(2−y))) − 2x + 2y (x
+≥ y) or x ln(y/(2−y)) (x < y). If X* ≤ ξ: for x ≥ y, V falls in x up to √(y(2−y)) ≥ ξy(2−y) ≥ x, so V ≤ y ln(y/(2−y));
+for x < y, V ≤ ξy ln(y/(2−y)); both are ≤ T because ln(2−y) ≥ (1−y)(1+y)/2. If X* > ξ the maximum is at X = ξ and x > x₁
+= ξy(2−y). For y < 0.5008, E_x = ln[x(ξ−x)/(1−y)²] < 0, so E ≤ E(x₁) = V(x₁). For y > 0.999 (x < y) the peak of E in x
+is at ξy²/(y²+(1−y)²) ≤ x₁ (equivalent to 2(1−y)³ ≥ 0), so E ≤ V(x₁). For y < 10⁻⁸, V(x₁) − T(y) = y[2 + ξ(1−y)/2 −
+ξ(1−y)ln(1/y) + ξ(2−y)(ln(2−y) − 2 + 2 ln ξ)] ≤ −18y. For 10⁻⁸ ≤ y ≤ 0.999 branch and bound in arb on (y, x) (V and E at
+the cap, 7.2×10⁴ boxes, `--lemmaE`). Dropping the factor (1−y)² (X* = ξ) makes E ≤ T false already at y = 10⁻⁶ and E > 0
+from y = 0.51. ∎ So every summand of (L2) is at most exp(−c·m_S[ln(ν/m_S) + (ν−m_S)/(2ν)])·q/Λ·e^{0.001}, using qξ = cν;
+there are at most cT+1 terms (T = ν−m_S), Φ_k ≤ ((cν+k)/Λ)^{k−1}.
 
 **5. Summation.** The weights w_S = 1/(n·binom(n,|S|)) add to 1 and Φ(L) = 1−(1−δ)^L ≤ 1−ρ^L is increasing, so it
-suffices that r_S ≤ w_SΦ(Λ_S) for every S, i.e. **(F)**: 22.22k + c·m_S[ln(1/y)+(1−y)/2] exceeds ln(cT+1) + ln(q/Λ) +
+suffices that r_S ≤ w_SΦ(Λ_S) for every S, i.e. **(F)**: 22.21k + c·m_S[ln(1/y)+(1−y)/2] exceeds ln(cT+1) + ln(q/Λ) +
 (k−1)ln((cν+k)/Λ) + ln n + ln binom(n,k) + ln(1/Φ(Λ)) + 0.001, with n ≤ k+⌊T/101⌋, Λ ≥ cm_S ≥ 183k. Since q/Λ, (cν+k)/Λ
 ≤ 1.01/y and Φ(Λ) ≥ 0.63·min(1, 183y), the terms in ln(1/y) total ≤ (k+2)ln(1/y) + 0.5 + 0.01k.
 - y ≤ 1/2: the saving c·m_S ln(1/y) = cν·g(y), g = y ln(1/y), is ≥ 0.98·cν·g after the (k+2)ln(1/y) costs. g rises up to
   1/e, so on y ≤ 1/e it is ≥ 179k·x, x = ln(ν/(101k)) ≥ 1; on [1/e, 1/2] it is ≥ 0.6ν. The other costs are ≤ 2ln ν + 2 +
   k(1+x) in the first case (margin ≥ (177k−2)x − k − 2ln k − 6), and ≤ 0.009ν + 2ln ν + 2 in the second (k ≤ ν/202).
-- y > 1/2: the saving is ≥ 22.22k + 0.45T. If T < 101 then n = k ≥ 2 (S = all tails), the costs are ≤ 8 + 1.7k. If T ≥
-  101, ln binom(n,k) ≤ r′ + k (r′ = n−k ≤ T/101), the costs are ≤ ln(1.81T+1) + 0.02T + 2.7k + 1.9, and 0.43T −
-  ln(1.81T+1) ≥ −0.67.
+- y > 1/2: the saving is ≥ 22.21k + 0.45T. If T < 101 then n = k ≥ 2 (S = all tails), the costs are ≤ 8 + 1.7k. If T ≥
+  101, ln binom(n,k) ≤ r′ + k (r′ = n−k ≤ T/101), the costs are ≤ ln(1.81T+1) + 0.02T + 2.71k + 1.9, and 0.43T −
+  ln(1.81T+1) ≥ 38 there.
 The margin is ≥ 33 by hand (k ≥ 2, T < 101) and 45.4 in arb, at every ν. Hence Σ_{S≠∅}r_S ≤ Φ(L) ≤ 1−ρ^L. ∎
 
 ## Checks (`--all t99.pkl crude351.pkl`, exit 0; logs in folder `I361-cutgroup-sprite` of the raw-data repository)

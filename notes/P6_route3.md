@@ -3096,10 +3096,11 @@ tails *proved* by hand since (correction below); the infinite family in l above 
 **Correction (2026-12-23, [lemmaZ_review.md](../proof/lemmaZ_review.md) 5).** 10.19.1 says that a cut tail U_mt_l′ lies
 below the slot of its own order m. That is false: the first case is m = 101, l′ = 251. It lies below the slot of order
 ν, which is enough for one tail (B1). For two or more tails the proof needs the group statement: a product of tails,
-some of them cut, is below ũ^{n−1}(κ₀e^γν²)^L/L! times the levels. [lemmaZ_cut_group.md](../proof/lemmaZ_cut_group.md)
-proves it, with ũⁿ, for every odd ν ≥ 203 (*proved* by hand, one inequality by branch and bound in arb), given the level
-gate of 10.19.3: at l = L0(m) a cut tail is at least 10^{9.65} below its slot. Its five steps were rechecked by hand
-before the merge; it has had no independent review. The numbers of B2 do not change. No order-resolved run with the cut
+some of them cut, is below ũⁿ(κ₀e^γν²)^L/L! times the levels (the factor 1.02 is far inside B2's room).
+[lemmaZ_cut_group.md](../proof/lemmaZ_cut_group.md) proves it for every odd ν ≥ 203 (*proved* by hand, one inequality by
+branch and bound in arb), given the level gate of 10.19.3: at l = L0(m) a cut tail is at least 10^{9.65} below its slot.
+An independent review with a second program, its own proof attempted first, found every step right
+([its note](../proof/lemmaZ_cut_group_review.md)). The numbers of B2 do not change. No order-resolved run with the cut
 (ν = 205 to 409) exceeds B2. The direct range ν ≤ 551 does not use it.
 
 - **B2 without 2^l** (*proved* by hand with the group bound for cut tails, 10.19.1; *certified* in arb). Over l < L0
@@ -3158,7 +3159,8 @@ to 1.8ν possible. q = 0.035 gives the rate 0.187, close to 0.1932.
 
 #### 10.19.3 H1 and the checks
 
-`--level_closed 9/10 35/1000 181/100 551`: for every odd ν ≥ 551, f(ν) = T_ν(L0)/(t_L0U_ν) rises, f(551) = 10^{96.13}:
+`--level_closed 9/10 35/1000 181/100 551`: for every odd ν ≥ 551 (from ν = 353 by
+[the review](../proof/lemmaZ_cut_group_review.md) 4), f(ν) = T_ν(L0)/(t_L0U_ν) rises, f(551) = 10^{96.13}:
 the template over t_l rises up to L0(ν + 2), and at fixed L the level gains q((ν + 2)/ν)^{2L−2} ≥ 47.81 against K² =
 17.64. Second evaluation (`--second_eval`, longdouble convolution of kernels with the product rule written out, no unit
 tail, no T3): worst relative difference of B0/D, B1/D, B2/D over every l < L0 is 2.5×10⁻¹⁷, 5.4×10⁻¹⁹, 2.0×10⁻¹⁷ over ν
