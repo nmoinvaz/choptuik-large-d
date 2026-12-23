@@ -22,7 +22,8 @@ piece of the bound is nonnegative, so a part of a ray is below the whole). Then 
 stays in the half ball when this is below N_ball = min_j r_j / (2 w_j(rho_max)). n1 = e^G (n N_arc + n int forcing) / N_ball.
 The whole bound is nonincreasing in n (every eps-term and the b-mode terms fall with n), so its value at e^{L0} serves all n >= e^{L0}.
 
-    python3 b1_ustar_M_rev.py [--chains=A,B,C,D] [--nth=96] [--nr=4] [--json=out.json] [--mutate=stiff|domain|ball|jac]
+    python3 b1_ustar_M_rev.py [--chains=A,B,C,D] [--nth=96] [--nr=4] [--sample_every=19] [--json=out.json] [--mutate=stiff|domain|ball|jac]
+Every 19th cell (--sample_every) is also compared with the double precision derivative at 40 states on the boundary of the half ball.
 Exit 0 when for every chain: R_out in D, the ball is inside the field's domain, the half-ball bound closes at e^{L0} or n1 is
 reported, and the planted amplification test (numeric.py's check) stays below e^G. Exit 1 when one fails.
 --mutate=stiff: the stiff term of the Phi row with the wrong sign (the planted amplification check must then fail);
@@ -56,6 +57,8 @@ KAPPA = arb("0.3")
 ALPHA = arb.pi() / 2 + KAPPA
 Z_B5 = arb("0.0089")
 RAD0 = {"P": arb("0.2"), "F": arb("2"), "C": arb("0.01"), "v": arb("0.2")}      # the ball of B1_ustar_M.md (b5_bounds.cell_eps_part)
+CELL_COUNTER = [0]
+SAMPLE_EVERY = int(OPTS.get("sample_every", "19"))      # the sampled comparison of jacobian_sampled on every 19th cell (0: none)
 CP, CC = arb("0.5"), arb("0.01")               # weights w_P = CP rho, w_C = CC rho, w_F = 1
 
 
@@ -149,6 +152,9 @@ def cell_data(o, rep, dp, cell, R, eps0, t0, fails, ch):
             if key[0][0] == "F" and key[1][0] == "P":
                 J[key] = J[key] / 100
     jr = jacobian_vs_numeric(rep, J, z)
+    if SAMPLE_EVERY and (CELL_COUNTER[0] % SAMPLE_EVERY == 0):
+        jr = min(jr, jacobian_sampled(rep, J, z, R))
+    CELL_COUNTER[0] += 1
     if jr < 1:
         fails.append(f"{ch}: a Jacobian bound is below the numeric derivative at a cell centre (ratio {jr:.3g})")
     rph, rc, tf = BB.cell_residual(o, q, eps0, t0)                  # on the inner solution itself (W = 0)
@@ -257,6 +263,42 @@ def jacobian_vs_numeric(rep, J, z):
         else:
             continue
         worst = min(worst, float(v.lower()) / max(abs(num), 1e-300))
+    return worst
+
+
+
+def jacobian_sampled(rep, J, z, R, nsamp=40, seed=1):
+    """the same comparison at nsamp random states of the half ball about Y_in(z) (P at distance r_P/2, Phi/z at r_F/2, C at r_C/2: the polydisc's corners):
+    returns the smallest J / numeric derivative over the entries and the samples"""
+    import numpy as np
+    w, P, Q, C = np_series(rep)
+    zc = complex(float(z.real.mid()), float(z.imag.mid()))
+    y0 = np_state(w, P, Q, C, zc)
+    rng = np.random.default_rng(seed)
+    h = {k: float(v.mid()) / 2 for k, v in R.items()}
+    idx = {("P", -1): 0, ("P", 1): 1, ("F", -1): 2, ("F", 1): 3, ("C", -2): 4, ("C", 0): 5, ("C", 2): 6}
+    worst = float("inf")
+    for _ in range(nsamp):
+        y = y0.copy()
+        r = np.exp(2j * np.pi * rng.uniform(0, 1, 7))                  # on the boundary of the half ball: the polydisc's corners
+        y[0:2] += h["P"] * r[0:2]
+        y[2:4] += zc * h["F"] * r[2:4]
+        y[4:7] += h["C"] * r[4:7]
+        M = np.zeros((7, 7), complex)
+        for j in range(7):
+            step = 1e-6 * max(abs(y[j]), 1.0)
+            yp, ym = y.copy(), y.copy()
+            yp[j] += step
+            ym[j] -= step
+            M[:, j] = (np_rates0(w, zc, yp) - np_rates0(w, zc, ym)) / (2 * step)
+        for (ri, ci), v in J.items():
+            if ri[0] == "F":
+                num = zc * M[idx[ri], idx[ci]] - ((1 / (2 * zc)) if ri == ci else 0)
+            elif ri[0] == "C" and ci[0] in ("P", "C"):
+                num = M[idx[ri], idx[ci]]
+            else:
+                continue
+            worst = min(worst, float(v.lower()) / max(abs(num), 1e-300))
     return worst
 
 
