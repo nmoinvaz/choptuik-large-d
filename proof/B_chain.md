@@ -1361,9 +1361,9 @@ every key but the time.
 **Controls** (1 = caught; unmutated 0). `b5_flow.py pertcheck`, a planted system with E aligned at the bound, in
 double precision: observed 2.0×10⁻³ against the bound 0.83, 0; `--mutate=pertdiv` (ε_G/1000) 1. `b5_flow.py --cont`
 (chain C, pieces 0.5, 0.01): `pathout` (last panel 0.02 rad below the axis), `dropPF`, `dropCC`, `fastsign`, `noC`,
-`q10`, `droppanel`, `ball1`, `--ustar=0.0093`: all 1. `b5_labelflow.py`: LABCTL. New, `--mutate=tube1e12` (the tube ×
-10¹²) moves the ball: F′ is refused (ε_G = 8×10²¹, 1); L′ gives ε_flow = 24.8 against 0.0857 (1). With
-`--tubefac=1e6`: F′ moves by 0.27%, L′ by 1.2×10⁻⁴.
+`q10`, `droppanel`, `ball1`, `--ustar=0.0093`: all 1. `b5_labelflow.py`: `pathout`, `dropP`, `sign`, `eps1` and
+(`--tube=disc`) `cover`: all 1. New, `--mutate=tube1e12` (the tube × 10¹²) moves the ball: F′ is refused (ε_G =
+8×10²¹, 1); L′ gives ε_flow = 24.8 against 0.0857 (1). With `--tubefac=1e6`: F′ moves by 0.27%, L′ by 1.2×10⁻⁴.
 
 **Status.** The gap is closed: L′ and F′ are *certified* (python-flint; Π by hand), conditional on Braaksma's theorem
 only, at u\* = 0.00919681, L₀ = 79, n₀ = e^{79.55}, C₇ = e^{58.281} (17.1's e^{79.60} and e^{58.301} are weaker and
