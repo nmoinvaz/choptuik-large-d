@@ -11,7 +11,7 @@ recursion of j1_h2_M3.volterra as an upper sum in ball arithmetic. Numbers are e
           and of theta on the spiral; width --cellw); on each, the moduli of the Jacobian blocks (the gammas), R_Phi, R_C, T_F, the
           eps-part l and G_max, the Lipschitz constant of the theta row are enclosed. Every cell is tested to lie in lemma S's domain
           D (U0 rho <= cos + sin, sin >= 0, r_p = 0.110; the run refuses a path that leaves it). Each gain cell is cut into
-          QUADRATURE CELLS whose size is set by the kernel (change of Re 1/z <= 0.04) and by the gains (ds gamma / |z| <= 0.01); the
+          QUADRATURE CELLS whose size is set by the kernel (change of Re 1/z <= --dh) and by ds / |z| <= 0.01; the
           recursion is the monotone upper sum: on a quadrature cell the kernel is bounded by exp((max h_j - min h_i)/2), h = Re 1/z,
           the integrand by the gain cell's sups, and the unknown by its sup on its own cell (the self term is solved).
           Start data: B5(1)(3)'s super-solution x0 = (I - L)^-1 (F + delta) with the sups enclosed over the sector |z| <= Z0 =
@@ -19,11 +19,16 @@ recursion of j1_h2_M3.volterra as an upper sum in ball arithmetic. Numbers are e
   bridge  Part 4. The label bridge of j1_h2.py on the real axis with V, Lambda of the generator (rev.generator, rev.eigen_frame), the
           sups of gF, gP, gC, kP, kC over real cells with the state widened by pad, and the real-axis sups of R_Phi, R_C, T_F.
 
-    python3 j1_h2_path_M3.py path    [--M=3] [--targets=0.0045,0.006,...] [--c=auto|0.03] [--json=f] [--csv=f] [--mutate=NAME]
-    python3 j1_h2_path_M3.py bridge  --path=f.json [--lnn=82,89,100] [--pad=5e-8,1e-12] [--json=f]
-    python3 j1_h2_path_M3.py check   [--M=3|1]    controls (a) to (d)
-    python3 j1_h2_path_M3.py csv     --path=f.json [--bridge=f.json] --csv=solver/proof/data/j1_h2_path_M3.csv
+    python3 j1_h2_path_M3.py path    [--M=3] [--targets=0.0045,0.006,...] [--c=auto|0.03] [--dh=0.005] [--cellw=0.02] [--json=f]
+        --c=auto takes the smallest c of j1_h2_M3.pick_c's grid whose path is in D in balls (up to 0.95 or the endpoint's own ratio); a path
+        outside D is refused (exit 1). --dh bounds the change of Re 1/z on a quadrature cell, --cellw is the width of a gain cell.
+    python3 j1_h2_path_M3.py bridge  --path=a.json,b.json [--lnn=82,89,100] [--pad=5e-8,1e-12] [--json=f]
+        the real-axis bridges and the chain with the fewest path targets (breadth-first over the targets of the path files)
+    python3 j1_h2_path_M3.py check   [--M=3|1]    controls (a) to (d), the planted recursion, the second implementation of the Jacobians
+    python3 j1_h2_path_M3.py csv     --path=a.json,... --sampled=s.json,... --csv=solver/proof/data/j1_h2_path_M3.csv
+        --sampled: `j1_h2_M3.py path --M=3 --targets=... --json=s.json` (doubles, sampled sector sups), the same targets
     --mutate=loopsign (the Phi <- P and Phi <- C gains dropped), fastsign (the fast kernel's sign), cell (cell radii halved): `check` exits 1
+    --M=1 runs the same code at one harmonic (lemma S at r_p = 0.141, centre zero), for the controls (b). Exit 0 when the run closes or the checks pass.
 Needs python-flint 0.9.0 and the sibling scripts. No 80-bit longdouble. Exit 0 when the run closes or the checks pass, 1 otherwise.
 """
 import json
@@ -656,40 +661,51 @@ def geo_grid(a, b, ratio):
 
 
 def run_chain(frame, cells, anchors, rows, u, lnn, pad):
-    """greedy chain: bridge from the anchor as far as the pad allows, take the largest path target before the failure, and go on from its path
-    amplitudes. Returns the best chain over the B5 anchors, or None"""
+    """the chain with the fewest path targets, by breadth-first search: a state is a B5 anchor (the real edge s0 and x of B5(1)) or a path target (t and
+    its x_end); from a state the label bridge runs on the real axis as far as max_j x_j eps / z <= pad holds (zl), and every path target t with
+    t0 < t <= zl whose own x_end eps / t <= pad is a next state; a state whose bridge reaches u* ends the chain"""
     eps = la.exp(A(-lnn))
-    best = None
-    for anc in anchors:
-        t0, xs0 = arb(anc["s0"]), anc["x"]
-        used, stages = [], []
-        ok = True
-        if not fl(max(xs0.values()) * eps / t0) <= pad:
-            continue
-        while True:
+    cache = {}
+
+    def reach(key, t0, xs0):
+        if key not in cache:
             zg = geo_grid(t0, u, 0.0002)
             br = bridge(frame, sups_from(cells, t0), t0, xs0, u, zg, eps)
             fail = next((i for i, b in enumerate(br) if fl(b["need"]) > pad), None)
-            if fail is None:
-                stages.append(dict(from_=fl(t0), to=fl(u), need_over_pad=fl(br[-1]["need"]) / pad))
-                break
-            zl = zg[fail - 1] if fail > 0 else t0
-            cand = [r for r in rows if bool(arb(r["t"]) > t0 * arb("1.0000001")) and bool(arb(r["t"]) <= zl)
-                    and fl(max(r["x_end"].values()) * eps / arb(r["t"])) <= pad]
-            if not cand:
-                ok = False
-                break
-            r = cand[-1]
-            stages.append(dict(from_=fl(t0), to=r["t"], need_over_pad=fl(next(b for b in br if bool(b["z"] >= arb(r["t"]).lower()))["need"]) / pad))
-            used.append(r["t"])
-            t0, xs0 = arb(r["t"]), r["x_end"]
-            xs0 = {k: A(v) for k, v in xs0.items()}
-            if len(used) > 12:
-                ok = False
-                break
-        if ok and (best is None or len(used) < len(best["targets"])):
-            best = dict(anchor=anc["Z"], s0=fl(anc["s0"]), targets=used, stages=stages, _last=(t0, xs0))
-    return best
+            cache[key] = (None if fail is None else (zg[fail - 1] if fail > 0 else t0), br)
+        return cache[key]
+
+    frontier = []
+    for k, anc in enumerate(anchors):
+        if fl(max(anc["x"].values()) * eps / arb(anc["s0"])) <= pad:
+            frontier.append((("B5", k), arb(anc["s0"]), anc["x"], None))
+    seen = set()
+    for depth in range(8):
+        nxt = []
+        for key, t0, xs0, parent in frontier:
+            zl, br = reach(key, t0, xs0)
+            if zl is None:
+                chain, node = [], (key, t0, xs0, parent)
+                stages = [dict(from_=fl(t0), to=fl(u), need_over_pad=fl(br[-1]["need"]) / pad)]
+                while node[3] is not None:
+                    par = node[3]
+                    chain.append(float(node[1].mid()))
+                    zp, brp = reach(par[0], par[1], par[2])
+                    stages.append(dict(from_=fl(par[1]), to=float(node[1].mid()),
+                                       need_over_pad=fl(next(b for b in brp if bool(b["z"] >= node[1].lower()))["need"]) / pad))
+                    node = par
+                anc = anchors[node[0][1]]
+                return dict(anchor=anc["Z"], s0=fl(anc["s0"]), targets=chain[::-1], stages=stages[::-1], _last=(t0, xs0))
+            for ri, r in enumerate(rows):
+                if ri in seen or not (bool(arb(r["t"]) > t0 * arb("1.0000001")) and bool(arb(r["t"]) <= zl)):
+                    continue
+                if fl(max(r["x_end"].values()) * eps / arb(r["t"])) <= pad:
+                    seen.add(ri)
+                    nxt.append((("T", ri), arb(r["t"]), {k: A(v) for k, v in r["x_end"].items()}, (key, t0, xs0, parent)))
+        frontier = nxt
+        if not frontier:
+            break
+    return None
 
 
 def cmd_bridge():
