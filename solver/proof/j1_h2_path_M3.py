@@ -590,7 +590,7 @@ def c_grid():
     return [float(f"{float(la.exp(la.log(arb(200)) * k / 79).mid()) / 100:.6f}") for k in range(80)]
 
 
-def pick_c(inner, t, z0, kappa, cellw=0.05, rmax=0.95):
+def pick_c(inner, t, z0, kappa, cellw=0.02, rmax=0.95):
     """the smallest c of the grid whose path lies in lemma S's domain D in ball arithmetic up to rmax, or up to the endpoint's own ratio"""
     end = fl(inner.U0 * A(t))
     for c in c_grid():
@@ -717,5 +717,157 @@ def cmd_bridge():
     return 0 if all(r["closes"] for r in res) else 1
 
 
+# ======================================================================================================================
+# controls
+# ======================================================================================================================
+RAW = os.path.join(OPTS.get("raw", os.path.join(HERE, "..", "..", "..", "choptuik-large-d-raw")), "I364-sprite")
+REF_E1 = 9.384                  # j1_h2_M3.py check's E_vol at M = 1, u* = 0.0092, c = 0.03 (its first run, J1_M3.md 5)
+REC_INTG1 = 0.342837400712827   # b5_labelflow_path_u0.00919681.json: int g over (0, u*] at M = 1
+
+
+def double_refs():
+    """the double-precision objects of j1_h2_M3.py (imported with a clean argv: its own --mutate names would change them)"""
+    keep = sys.argv
+    sys.argv = [keep[0], f"--M={M}"]
+    import j1_h2_M3 as J2
+    import n0_held as NH
+    sys.argv = keep
+    return J2, NH
+
+
+def actual_z1(u):
+    name = {(1, 0.0092): "inner_M1_u0.0092.json"}.get((M, u), f"inner_M{M}_u{u:g}.json")
+    for d in (RAW, os.path.join(RAW, "lcj", "inner")):
+        p = os.path.join(d, name)
+        if os.path.exists(p):
+            row = json.load(open(p))["rows"][0]
+            Z = [complex(*v) for v in row["Z1"]]
+            return dict(P=max(abs(v) for v in Z[:NO]), F=max(abs(v) for v in Z[NO:2 * NO]) / u, C=max(abs(v) for v in Z[2 * NO:2 * NO + NE]))
+    return None
+
+
+def point_of(P, cell, u):
+    """the double complex point at the fraction u of the gain cell's parameter range"""
+    if cell["kind"] == "ray":
+        r = cell["lo"] + (cell["hi"] - cell["lo"]) * A(u)
+        return complex(fl(r * P.ca), fl(r * P.sa))
+    th = cell["lo"] + (cell["hi"] - cell["lo"]) * A(u)
+    rho = P.t * la.exp(-P.c * th)
+    return complex(fl(rho * la.cos(th)), fl(rho * la.sin(th)))
+
+
+def check_points(inner, J2, NH, t, c, npts=20, seed=1, cellw=0.02, verbose=True):
+    """control (a): at npts random points of gamma'(t) the double-precision blocks (b5_numeric.coeff_sups at the point) and forcing lie below the
+    cell bounds that the recursion reads, the point lies in its cell's box, and the cell bound is within a stated factor"""
+    P = Path(t, Z0PATH, KAPPA, c)
+    cells = path_cells(P, inner, cellw)
+    rng = random.Random(seed)
+    bad, worst_ratio, worst_low = [], 0.0, 1e9
+    bn_sample = BN.sample_domain
+    names = [("FP", "F", "P", ODD, ODD), ("FF", "F", "F", ODD, ODD), ("FC", "F", "C", ODD, EVEN), ("CP", "C", "P", EVEN, ODD),
+             ("CC", "C", "C", EVEN, EVEN), ("Cv", "C", "v", EVEN, EVEN)]
+    for n in range(npts):
+        k = rng.randrange(len(cells))
+        cl = cells[k]
+        zc = point_of(P, cl, rng.uniform(0.02, 0.98))
+        cc, _ = inner.consts(cl["z"], up(cl["rmax"]))
+        g = gain_form(cc, inner)
+        BN.sample_domain = lambda Z, kappa, nr=6, na=9, zc=zc: iter([zc])
+        try:
+            gam = BN.coeff_sups(J2.inner, J2.npm, J2.w, 1.0, 0.3)
+            fo = NH.sampled_forcing(J2.inner, J2.w, 1.0, 0.3)
+        finally:
+            BN.sample_domain = bn_sample
+        if not cl["z"].contains(acb(arb(zc.real), arb(zc.imag))):
+            bad.append(f"point {n} of the path is outside its cell's box")
+        for key, rt, ct, rows, cols in names:
+            top = max((v for (ci, cj), v in gam.items() if ci[0] == rt and cj[0] == ct), default=0.0)
+            for a_, ra in enumerate(rows):
+                for b_, cb in enumerate(cols):
+                    pt = gam.get(((rt, ra), (ct, cb)), 0.0)
+                    bound = fl(g[key][a_][b_])
+                    if pt > bound * (1 + 1e-9) + 1e-7 * top:
+                        bad.append(f"point {n} {key}[{ra},{cb}]: double {pt:.6g} above the cell bound {bound:.6g}")
+                    if pt > 1e-2 * top and pt > 0:
+                        worst_ratio = max(worst_ratio, bound / pt)
+                        worst_low = min(worst_low, bound / pt)
+        for nm, k_ in (("R_Phi", "R_phi"), ("R_C", "R_C"), ("T_F", "T_F")):
+            kk = {"R_phi": "RPhi", "R_C": "RC", "T_F": "TF"}[k_]
+            if fo[k_] > fl(g[kk]) * (1 + 1e-9):
+                bad.append(f"point {n} {nm}: double {fo[k_]:.6g} above the cell bound {fl(g[kk]):.6g}")
+    if verbose:
+        print(f"   (a) t = {t}, c = {c}: {npts} random points, cell bound / double value for entries above 1 % of their block's largest: "
+              f"{worst_low:.4f} to {worst_ratio:.4f}; failures {len(bad)}")
+    return bad, worst_low, worst_ratio
+
+
+FACTOR = 1.25      # the stated factor of control (a): every cell bound is at most FACTOR times the double value of an entry above 1 % of its block's sup
+
+
+def cmd_check():
+    J2, NH = double_refs()
+    inner = Inner(RP, OPTS.get("box", "1e-9" if M == 3 else "0"), OPTS.get("tubefac", "5781" if M == 3 else "1"))
+    bad = []
+    targets = [(0.0045, None), (0.006, None), (0.0072, None), (0.0081, None), (0.00855, None)] if M == 3 else [(0.0092, 0.03)]
+    print(f"controls at M = {M}" + (f" with the mutation {MUT}" if MUT else ""), flush=True)
+    for t, c in targets:
+        c = c or pick_c(inner, t, Z0PATH, KAPPA)
+        b, lo, hi = check_points(inner, J2, NH, t, c)
+        bad += b
+        if hi > FACTOR:
+            bad.append(f"(a) cell bound {hi:.3f} times a double value at t = {t} (factor {FACTOR})")
+    Z0 = sector_Z0()
+    sd = b5_superdata(inner, repr(Z0), KAPPA, n_r=12, d_theta=0.03)
+    if not sd["ok"]:
+        bad.append(f"B5 super-solution: {sd['why']}")
+    else:
+        if M == 3:
+            # the path bound lies above the actual |Z1| at u* = 0.0081 (inner_M3_u0.0081.json of the raw-data repository)
+            c = pick_c(inner, 0.0081, Z0PATH, KAPPA)
+            r = run_target(inner, sd, 0.0081, c, dhmax=0.02)
+            act = actual_z1(0.0081)
+            print(f"   (b3) path bound at 0.0081: x_end {({k: round(v, 3) for k, v in r['x_end'].items() if k != 'v'})} against the actual {({k: round(v, 3) for k, v in (act or {}).items()})}")
+            if act is None or not all(r["x_end"][k] >= act[k] for k in act):
+                bad.append("(b) x_end below the actual |Z1| at M = 3, u* = 0.0081")
+            # (d) c = 0.03 to 0.00855 leaves D and is refused
+            rr = run_target(inner, sd, 0.00855, 0.03, cellw=0.05, dhmax=0.5)
+            print(f"   (d) c = 0.03 to 0.00855: {'refused: ' + rr['why'] if not rr['ok'] else 'NOT refused'}")
+            if rr["ok"]:
+                bad.append("(d) the path with c = 0.03 to 0.00855 was not refused")
+        else:
+            r = run_target(inner, sd, 0.0092, 0.03, dhmax=0.01)
+            act = actual_z1(0.0092)
+            print(f"   (b) M = 1 path bound at 0.0092: x_end {({k: round(v, 3) for k, v in r['x_end'].items() if k != 'v'})} against the actual {({k: round(v, 3) for k, v in (act or {}).items()})}; "
+                  f"E_vol = {r['E_vol']:.3f} (the double code: {REF_E1})")
+            if act is None or not all(r["x_end"][k] >= act[k] for k in act):
+                bad.append("(b) x_end below the actual |Z1| at M = 1")
+            if not (0.95 * REF_E1 <= r["E_vol"] <= REF_E1 + 1.5):
+                bad.append(f"(b) E_vol {r['E_vol']:.3f} outside [{0.95 * REF_E1:.2f}, {REF_E1 + 1.5:.2f}] (the double code {REF_E1})")
+            ig = int_g(inner, fl(arb("0.00919681")), pad=0.0)
+            print(f"   (b) M = 1: int g over (0, u*] = {ig:.5f}  (record {REC_INTG1:.5f}; the double code 0.3415)")
+            if not (0.99 * REC_INTG1 <= ig <= 1.03 * REC_INTG1):
+                bad.append(f"(b) int g {ig:.5f} against the record {REC_INTG1:.5f}")
+    print("=> " + ("all checks pass" if not bad else "FAILED: " + "; ".join(bad[:6]) + (f" (+{len(bad) - 6} more)" if len(bad) > 6 else "")))
+    return 1 if bad else 0
+
+
+def int_g(inner, u, pad=0.0, ncell=60):
+    """int_0^u g of B_chain 2.3 as b5_label.run forms it, enclosed over ncell uniform real cells, the first one [0, u/ncell]"""
+    frame = label_frame(inner)
+    dl = frame["delta"]
+    ua = A(repr(u))
+    edges = [A(0)] + [ua * j / ncell for j in range(1, ncell + 1)]
+    I = A(0)
+    for i in range(ncell):
+        t1, t2 = edges[i], edges[i + 1]
+        cf = real_cell_consts(inner, t1, t2, A(pad), frame)
+        if i == 0:
+            lin, cubic = la.pow_arb(t2, 1 - dl) / (1 - dl), la.pow_arb(t2, 3 - dl) / (3 - dl)
+        else:
+            lin, cubic = (t2 - t1) * la.pow_arb(t1, -dl), (la.pow_arb(t2, 3 - dl) - la.pow_arb(t1, 3 - dl)) / (3 - dl)
+        I = I + (cf["gF"] + cf["gP"]) * lin + 2 * cf["gC"] * cf["kP"] * la.exp(cf["kC"] * t2) * cubic
+    return fl(I)
+
+
 if __name__ == "__main__":
-    sys.exit({"path": cmd_path, "bridge": cmd_bridge}[CMD]())
+    sys.exit({"path": cmd_path, "bridge": cmd_bridge, "check": cmd_check}[CMD]())
