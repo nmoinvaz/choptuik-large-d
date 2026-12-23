@@ -30,7 +30,7 @@ The claim of §6.2 for the box path has four parts. Each has a check in the text
 
 | part | what the text rests on | my second look | result |
 |---|---|---|---|
-| the equations are §1's | `field_check.py`, M = 1, 3, 5, 7 at 3×10⁻⁵⁰ (needs the CAPD binary) | derived from §1, against a literal transcription of the C++ at M = 7 and 5, 20 points each (item 1) | agree to 3×10⁻⁸¹ and 5×10⁻⁸¹ |
+| the equations are §1's | `field_check.py`, M = 1, 3, 5, 7 at 3×10⁻⁵⁰ (needs the CAPD binary) | derived from §1, against a literal transcription of the C++ at M = 7 and 5, 20 points each (item 1) | agree to 2.5×10⁻⁸¹ and 4.1×10⁻⁸¹ |
 | the flow from p̂ to arc8 is right | CAPD, 192 bits, order 60 | my own Taylor path, 60 digits, inside every stop's box (item 2) | 10 stops × 51 inside |
 | the derivatives over X′ are right | CAPD C¹, 128 bits | central differences of my path against the JAC columns (item 2) | see 3.2 |
 | K(X′) ⊂ int X′ | `box_test.py zero` | a second Krawczyk test from the definition (item 3) | all 16 shares agree |
@@ -118,11 +118,11 @@ per M (10 ray, 10 arc), 80 digits:
 
 | run | exit | M = 7 | M = 5 |
 |---|---|---|---|
-| clean | 0 | 3.0×10⁻⁸¹ | 5.2×10⁻⁸¹ |
-| sign of [[C E] P] | 3 | 8.1×10⁻³ | 2.0×10⁻² |
-| the 2 → 2.000001 | 3 | 6.1×10⁻⁸ | 1.5×10⁻⁷ |
-| half the square dropped | 3 | 4.6×10⁻² | 1.0×10⁻¹ |
-| C = c (the 1 dropped) | 3 | 7.8×10⁻² | 2.1×10⁻¹ |
+| clean | 0 | 2.5×10⁻⁸¹ | 4.1×10⁻⁸¹ |
+| sign of [[C E] P] | 3 | 1.9×10⁻² | 8.6×10⁻³ |
+| the 2 → 2.000001 | 3 | 6.8×10⁻⁸ | 4.8×10⁻⁸ |
+| half the square dropped | 3 | 1.8×10⁻² | 5.7×10⁻² |
+| C = c (the 1 dropped) | 3 | 7.2×10⁻² | 8.1×10⁻² |
 
 The line-by-line reading found no difference between the two.
 
@@ -140,7 +140,10 @@ inside at ray0.056, as forecast. Full path: 310 s, 37 arc steps.
 | Re P₁ at the start moved by 10⁻³⁰ (`--mutate=start`) | 3 | 50 outside, up to 2.0×10²⁰ radii |
 | central differences, h = 10⁻¹⁴ in X′ units, columns 0 and 1 | 0 | 0 outside |
 | h = 10⁻¹⁴, columns 2 to 6 | 3 | outside by 0.6 to 5.8×10⁵ radii (truncation) |
-| h = 10⁻²² | JAC22 | JAC22 |
+| h = 10⁻²², columns 0 to 7 | 0 | 0 of 510 outside in every column, 10 stops each |
+| h = 10⁻²², the plus start of column 2 with the minus start of column 3 | 3 | 500 of 510 outside (a control) |
+
+After these runs I routed the script's `exp` and float power through `la.py` (the repository's rule, `check_la_sites.py`); the centre path was rerun with that code (10 stops, 0 of 510 outside; the two mutations 500 outside, exit 3). The h = 10⁻²² columns were made before the change and not repeated.
 
 The central-difference runs need h well below each column's X′_k: the truncation error of the difference scales as
 (h/X′_k)². My forecast for h = 10⁻¹² and 10⁻¹⁴ named the start's error as the cause of the misses and was wrong; the
@@ -212,7 +215,7 @@ All 613 verdicts and ratios equal the jsonl's; all 51 components of 20 random st
 | row 21 first disc, sign and 2.000001 | `control_row*` | yes (50 and 43 of 51 disjoint) | not rerun (CAPD) |
 | box path at ray0.056, same two | `control_box_*` | yes (450 of 459), and only there | finding 3 |
 | field check sign and 2 + 10⁻¹² | `field_check.py` | needs the binary | finding 4; my transcription's four controls fire |
-| stored number shifted, widened by 10⁶ | `run_full.py replay --mutate=stored\|wide` | exit 3, 5 | REPLAY |
+| stored number shifted, widened by 10⁶ | `run_full.py replay --mutate=stored\|wide` | exit 3, 5 | rerun, 3 and 5 |
 | `inside --mutate=wide` | yes | exit 3 | rerun, 3 |
 | `zero --mutate=shift`, `loose` | yes | exit 3 | rerun, 3 and 3 |
 | the point run's `end` comparison with the stored centre | none | | finding 3 |
@@ -222,7 +225,21 @@ All 613 verdicts and ratios equal the jsonl's; all 51 components of 20 random st
 
 ## 4. Reruns on x86-64 Linux
 
-REPLAY
+| command | exit | result | note |
+|---|---|---|---|
+| `capd_field_check.py` (and four `--mutate`) | 0 (3 each) | 2.5×10⁻⁸¹, 4.1×10⁻⁸¹ | 3.1 |
+| `capd_krawczyk_check.py ... arc8 --ref=zero.txt` | 0 | PASS, shares to 3.7×10⁻⁴ of the file | four mutations exit 3 |
+| `capd_path_taylor.py` centre, compare | 0 | 510 of 510 inside | two mutations exit 3 |
+| `capd_path_taylor.py jac`, h = 10⁻²², 8 columns | 0 | 0 outside | one mismatch control exit 3 |
+| `capd_cover_recount.py` | 0 | 613, 601, 12, 0, 6.757 | `--mutate=stored`, `rule` exit 3 |
+| `capd_readback_check.py arc8` | 3 | log narrower than the rebuilt hull | finding 2 |
+| `box_test.py zero ... arc8 chart.json` | 0 | PASS | `--mutate=shift`, `loose` exit 3 |
+| `box_test.py inside chart.json A_M2_box_M7_fallback.json` | 0 | X′ IN X | `--mutate=wide` exit 3 |
+| `run_full.py replay ... 21 row21_mp_k.log` | 0 | 14 stops, 14 agree, ratio 1.757 | `--mutate=stored` 3 (1 miss), `wide` 5 (1 overlap only) |
+
+Forecasts, scored (the file `forecast.md` in the outputs): the leg-1 pilot (2 steps, all inside) met; the full path met;
+the central differences at h = 10⁻¹² and 10⁻¹⁴ missed, with the cause named wrongly first (the start's error; it was
+the truncation, scaling as h²); h = 10⁻²² met, 22 min for 24 forecast.
 
 ## 5. What I did not check
 

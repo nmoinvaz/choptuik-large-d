@@ -17,6 +17,7 @@ and passes: the test cannot see what J(0) is, only that it is small (a probe, no
 --sets reads the state and the columns from the saved exact sets' hulls (capd_readback_check.py's reader) instead of the logs.
 Exit 0 if the test passes (and the shares agree with --ref), 3 otherwise.
 """
+import os
 import re
 import sys
 
@@ -50,7 +51,7 @@ def read(log):
 def from_sets(sets, tag):
     """the state and the columns as the hulls of the saved exact sets (the base-8 files of the last stop), widened outward
     by 1e-55 relative; only the last stop is saved, so tag must be that stop"""
-    sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import capd_readback_check as rb
 
     def ball(lo, hi):
