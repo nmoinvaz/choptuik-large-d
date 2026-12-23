@@ -13,9 +13,9 @@ what the sampling resolves (every step under 0.5 rad is required; a larger one o
         Exit 0 when the sampling is whole (no gap, no step over 0.5 rad, both closures under 1e-6) and, with --plant, the planted result is found;
         the windings are printed and appended to the CSV. Mutations (exit 1): --mutate=gap (the points between phi 4.7 and 5.1 left out),
         --mutate=noswap (the mirror without the swap of u_3 and u_-3)
-    python3 complex_amp_winding.py path FILE[:rev][:off] ... [--plant=N] [--csv=..] [--tag=T]
-        the lower half as a path through the records of the files in the order given (each in file order, or reversed with :rev; :off keeps the points
-        off the circle, for a detour): for a sector walked backwards, or a detour. The same checks and counts. A point is a record of a walk, so two
+    python3 complex_amp_winding.py path FILE[:rev][:off][:sort] ... [--plant=N] [--csv=..] [--tag=T]
+        the lower half as a path through the records of the files in the order given (each in file order, reversed with :rev, or by the angle with :sort;
+        :off keeps the points off the circle, for a detour): for a sector walked backwards, or a detour. The same checks and counts. A point is a record of a walk, so two
         records at one x (two walks that met) are both in the path
     python3 complex_amp_winding.py selftest [--mutate=gap|noswap]
         the same code on made-up sectors of known winding (u_3 = e^{2 i phi} (1 + 0.3 e^{i (phi + 0.7)}), u_-3 by the mirror: windings 2
@@ -58,13 +58,15 @@ def winding(w):
 
 
 def path_points(Rr, specs):
-    """the lower half as a path: the records of each spec FILE[:rev][:off] in file order (reversed with :rev), without the copied seeds, the failed steps and
+    """the lower half as a path: the records of each spec FILE[:rev][:off][:sort] in file order (reversed with :rev), without the copied seeds, the failed steps and
     the stops, on the circle |x| = R (every radius with :off, for a detour off the circle). phi is the unwrapped angle of x from phi = pi at the first point"""
     pts = []
     for sp in specs:
         fn, *flags = sp.split(":")
         recs = [q for q in S.R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop") and not q.get("seed")]
         recs = recs[::-1] if "rev" in flags else recs
+        if "sort" in flags:                     # on the circle: by the angle round it, from pi to 2 pi
+            recs = sorted(recs, key=lambda q: float(np.angle(complex(*q["x"]))) % (2 * np.pi))
         for q in recs:
             x = complex(*q["x"])
             if "off" not in flags and abs(abs(x) - Rr) > 1e-9 * Rr:
