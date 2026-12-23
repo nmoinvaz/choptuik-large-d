@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="816" viewBox="0 0 900 816" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="830" viewBox="0 0 900 830" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
-<rect width="900" height="816" fill="#fcfcfb"/>
-<text x="16.0" y="24.0" font-size="14" fill="#52514e" text-anchor="start" font-weight="bold">Two echoing solutions of the same equations at D = 1,291</text>
-<text x="16.0" y="52.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">a. The field at the centre repeats after Δ: the second solution is stronger and repeats sooner</text>
+<rect width="900" height="830" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="14" fill="#52514e" text-anchor="start" font-weight="bold">Two echoing solutions of the same equations</text>
+<text x="16.0" y="52.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">a. D = 1,291: the field at the centre repeats after Δ, and the second solution is stronger and repeats sooner</text>
 <text x="16.0" y="68.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Both start at a peak. After three echoes the second solution is ahead by 0.43 in τ, a logarithmic clock for the time left before the collapse.</text>
 <line x1="70.0" y1="98.0" x2="70.0" y2="368.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="70.0" y="383.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
@@ -37,7 +37,7 @@
 <circle cx="799.3" cy="145.7" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="806.1" y1="138.3" x2="821.3" y2="121.7" stroke="#0b0b0b" stroke-width="1"/>
 <text x="825.3" y="125.7" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">4.96</text>
-<text x="16.0" y="446.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">b. The echo period against D: a second branch, solved at one D so far</text>
+<text x="16.0" y="446.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">b. The echo period against D: the second branch, solved at 10 dimensions from 240 to 1,291</text>
 <text x="16.0" y="462.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">The hollow marker and the dashed line are the selection rule's forecasts for the second solution, not solutions of the full equations.</text>
 <line x1="70.0" y1="492.0" x2="70.0" y2="742.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="70.0" y="757.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
@@ -57,54 +57,64 @@
 <text x="734.9" y="757.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50,000</text>
 <line x1="818.4" y1="492.0" x2="818.4" y2="742.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="818.4" y="757.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100,000</text>
-<line x1="70.0" y1="700.3" x2="850.0" y2="700.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="704.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.50</text>
-<line x1="70.0" y1="648.2" x2="850.0" y2="648.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="652.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.55</text>
-<line x1="70.0" y1="596.2" x2="850.0" y2="596.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="600.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.60</text>
-<line x1="70.0" y1="544.1" x2="850.0" y2="544.1" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="548.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.65</text>
-<line x1="70.0" y1="492.0" x2="850.0" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="496.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.70</text>
+<line x1="70.0" y1="703.5" x2="850.0" y2="703.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="707.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.50</text>
+<line x1="70.0" y1="607.4" x2="850.0" y2="607.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="611.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.60</text>
+<line x1="70.0" y1="511.2" x2="850.0" y2="511.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="515.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.70</text>
 <line x1="70.0" y1="742.0" x2="850.0" y2="742.0" stroke="#52514e" stroke-width="1"/>
 <line x1="70.0" y1="492.0" x2="70.0" y2="742.0" stroke="#52514e" stroke-width="1"/>
 <text x="460.0" y="776.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D (log scale)</text>
 <text x="26.5" y="617.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 26.5 617.0)">echo period Δ</text>
-<path d="M96.9,507.7 L97.0,507.7 L97.1,507.8 L97.3,507.8 L97.5,507.9 L97.8,508.0 L98.0,508.0 L98.1,508.1 L98.3,508.2 L98.4,508.2 L98.5,508.2 L98.6,508.3 L98.6,508.3 L98.6,508.3 L98.6,508.3 L98.6,508.3 L98.7,508.3 L98.7,508.3 L98.7,508.3 L98.7,508.3 L98.7,508.3 L98.7,508.3 L98.7,508.3 L98.7,508.3 L98.7,508.3 L98.8,508.3 L98.8,508.3 L98.8,508.3 L98.8,508.4 L98.9,508.4 L98.9,508.4 L99.0,508.4 L99.1,508.4 L99.2,508.5 L99.3,508.5 L99.4,508.6 L99.6,508.6 L99.7,508.7 L99.9,508.7 L100.0,508.8 L100.1,508.8 L100.2,508.8 L100.3,508.9 L100.4,508.9 L100.4,508.9 L100.5,508.9 L100.6,509.0 L100.6,509.0 L100.7,509.0 L100.7,509.0 L100.8,509.0 L100.8,509.0 L100.9,509.1 L100.9,509.1 L100.9,509.1 L101.0,509.1 L101.0,509.1 L101.1,509.1 L101.1,509.1 L101.1,509.1 L101.1,509.1 L101.2,509.2 L101.2,509.2 L101.2,509.2 L101.2,509.2 L101.3,509.2 L101.3,509.2 L101.3,509.2 L101.3,509.2 L101.3,509.2 L101.3,509.2 L101.3,509.2 L101.4,509.2 L101.4,509.2 L101.4,509.2 L101.4,509.2 L101.4,509.2 L101.4,509.2 L101.4,509.2 L101.4,509.2 L101.4,509.2 L101.4,509.2 L101.4,509.2 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.5,509.3 L101.6,509.3 L101.6,509.3 L103.0,509.8 L103.9,510.1 L104.8,510.4 L106.1,510.8 L110.5,512.2 L114.7,513.5 L118.8,514.7 L122.8,515.9 L126.6,517.0 L130.3,518.0 L133.9,518.9 L137.4,519.8 L140.8,520.6 L144.1,521.4 L147.3,522.2 L150.4,522.9 L153.5,523.6 L162.7,525.6 L184.8,529.7 L206.6,533.1 L228.7,536.0 L250.6,538.4 L263.8,539.7 L294.6,542.1 L305.5,542.8 L316.5,543.5 L347.3,545.0 L360.5,545.6 L389.0,546.6 L389.0,546.6 L404.4,547.1 L430.8,547.7 L448.3,548.1 L470.3,548.5 L472.5,548.5 L492.3,548.8 L514.2,549.1 L541.1,549.4 L624.6,549.9 L681.2,550.1 L734.9,550.2 L818.4,550.3" fill="none" stroke="#2a78d6" stroke-width="2"/>
-<g><circle cx="96.9" cy="507.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 250, Δ 1.684955</title></g>
-<g><circle cx="114.7" cy="513.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 290, Δ 1.679342</title></g>
-<g><circle cx="130.3" cy="518.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 330, Δ 1.675080</title></g>
-<g><circle cx="144.1" cy="521.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 370, Δ 1.671732</title></g>
-<g><circle cx="162.7" cy="525.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 432, Δ 1.667761</title></g>
-<g><circle cx="184.8" cy="529.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 519, Δ 1.663781</title></g>
-<g><circle cx="206.6" cy="533.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 622, Δ 1.660502</title></g>
-<g><circle cx="228.7" cy="536.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 747, Δ 1.657733</title></g>
-<g><circle cx="250.6" cy="538.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 896, Δ 1.655438</title></g>
-<g><circle cx="294.6" cy="542.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 1291, Δ 1.651913</title></g>
-<g><circle cx="316.5" cy="543.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 1549, Δ 1.650580</title></g>
-<g><circle cx="347.3" cy="545.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 2000, Δ 1.649074</title></g>
-<g><circle cx="389.0" cy="546.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 2828, Δ 1.647559</title></g>
-<g><circle cx="404.4" cy="547.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 3214, Δ 1.647119</title></g>
-<g><circle cx="430.8" cy="547.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 4000, Δ 1.646486</title></g>
-<g><circle cx="448.3" cy="548.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 4628, Δ 1.646134</title></g>
-<g><circle cx="470.3" cy="548.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 5555, Δ 1.645761</title></g>
-<g><circle cx="492.3" cy="548.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 6666, Δ 1.645450</title></g>
-<g><circle cx="514.2" cy="549.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 8000, Δ 1.645190</title></g>
-<g><circle cx="541.1" cy="549.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 10000, Δ 1.644931</title></g>
-<g><circle cx="624.6" cy="549.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 20000, Δ 1.644412</title></g>
-<g><circle cx="681.2" cy="550.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 32000, Δ 1.644218</title></g>
-<g><circle cx="734.9" cy="550.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 50000, Δ 1.644101</title></g>
-<g><circle cx="818.4" cy="550.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 100000, Δ 1.643997</title></g>
-<line x1="294.6" y1="704.5" x2="850.0" y2="704.5" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="7 5"><title>forecast limit 1.49603</title></line>
-<circle cx="514.2" cy="702.3" r="5.5" fill="#fcfcfb" stroke="#eb6834" stroke-width="2.2"><title>forecast at D 8000: 1.4978 to 1.4983</title></circle>
-<g><polygon points="294.6,684.4 301.1,690.9 294.6,697.4 288.1,690.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 1291, Δ 1.509092158</title></g>
-<text x="514.2" y="688.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">forecast at D 8,000: 1.498</text>
-<text x="845.3" y="722.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">forecast limit, 1.496</text>
-<circle cx="294.6" cy="690.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="287.5" y1="683.8" x2="268.6" y2="664.9" stroke="#0b0b0b" stroke-width="1"/>
-<text x="264.6" y="668.9" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">found: 1.5091</text>
-<text x="845.3" y="538.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">known solution, limit 1.6439</text>
-<text x="16.0" y="804.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">states: I1326-win2 (known, harmonics to 13; second, to 15)  ·  known Δ(D): hp/data/delta_all.csv  ·  Apple M5, 32 GB, macOS 27.0.1</text>
-<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="804" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+<path d="M92.0,524.1 L92.2,524.2 L92.4,524.2 L92.6,524.3 L92.9,524.4 L93.3,524.5 L93.8,524.7 L94.3,524.8 L94.5,524.9 L94.8,525.0 L95.1,525.1 L95.4,525.2 L95.7,525.3 L95.9,525.4 L96.2,525.5 L96.4,525.5 L96.6,525.6 L96.8,525.7 L96.9,525.7 L97.0,525.7 L97.1,525.8 L97.3,525.8 L97.5,525.9 L97.8,526.0 L98.0,526.0 L98.1,526.1 L98.3,526.2 L98.4,526.2 L98.5,526.2 L98.6,526.2 L98.6,526.3 L98.6,526.3 L98.6,526.3 L98.6,526.3 L98.7,526.3 L98.7,526.3 L98.7,526.3 L98.7,526.3 L98.7,526.3 L98.7,526.3 L98.7,526.3 L98.7,526.3 L98.7,526.3 L98.8,526.3 L98.8,526.3 L98.8,526.3 L98.8,526.3 L98.9,526.3 L98.9,526.4 L99.0,526.4 L99.1,526.4 L99.2,526.4 L99.3,526.5 L99.4,526.5 L99.6,526.6 L99.7,526.6 L99.9,526.7 L100.0,526.7 L100.1,526.7 L100.2,526.8 L100.3,526.8 L100.4,526.8 L100.4,526.8 L100.5,526.9 L100.6,526.9 L100.6,526.9 L100.7,526.9 L100.7,526.9 L100.8,526.9 L100.8,527.0 L100.9,527.0 L100.9,527.0 L100.9,527.0 L101.0,527.0 L101.0,527.0 L101.1,527.0 L101.1,527.0 L101.1,527.1 L101.1,527.1 L101.2,527.1 L101.2,527.1 L101.2,527.1 L101.2,527.1 L101.3,527.1 L101.3,527.1 L101.3,527.1 L101.3,527.1 L101.3,527.1 L101.3,527.1 L101.3,527.1 L101.4,527.1 L101.4,527.1 L101.4,527.1 L101.4,527.1 L101.4,527.1 L101.4,527.1 L101.4,527.1 L101.4,527.1 L101.4,527.1 L101.4,527.2 L101.4,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.5,527.2 L101.6,527.2 L101.6,527.2 L103.0,527.6 L103.9,527.9 L104.8,528.2 L106.1,528.6 L110.5,529.9 L114.7,531.1 L118.8,532.2 L122.8,533.3 L126.6,534.3 L130.3,535.2 L133.9,536.1 L137.4,536.9 L140.8,537.7 L144.1,538.4 L147.3,539.1 L150.4,539.8 L153.5,540.4 L162.7,542.2 L184.8,546.1 L206.6,549.2 L228.7,551.9 L250.6,554.1 L263.8,555.2 L294.6,557.5 L305.5,558.1 L316.5,558.7 L347.3,560.2 L360.5,560.7 L389.0,561.7 L389.0,561.7 L404.4,562.1 L430.8,562.7 L448.3,563.0 L470.3,563.4 L472.5,563.4 L492.3,563.7 L514.2,563.9 L541.1,564.2 L624.6,564.7 L681.2,564.9 L734.9,565.0 L818.4,565.1" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<g><circle cx="92.0" cy="524.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 240.124, Δ 1.686626</title></g>
+<g><circle cx="106.1" cy="528.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 270, Δ 1.681943</title></g>
+<g><circle cx="122.8" cy="533.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 310, Δ 1.677075</title></g>
+<g><circle cx="137.4" cy="536.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 350, Δ 1.673311</title></g>
+<g><circle cx="153.5" cy="540.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 400, Δ 1.669658</title></g>
+<g><circle cx="184.8" cy="546.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 519, Δ 1.663781</title></g>
+<g><circle cx="206.6" cy="549.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 622, Δ 1.660502</title></g>
+<g><circle cx="228.7" cy="551.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 747, Δ 1.657733</title></g>
+<g><circle cx="250.6" cy="554.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 896, Δ 1.655438</title></g>
+<g><circle cx="294.6" cy="557.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 1291, Δ 1.651913</title></g>
+<g><circle cx="316.5" cy="558.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 1549, Δ 1.650580</title></g>
+<g><circle cx="347.3" cy="560.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 2000, Δ 1.649074</title></g>
+<g><circle cx="389.0" cy="561.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 2828, Δ 1.647559</title></g>
+<g><circle cx="404.4" cy="562.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 3214, Δ 1.647119</title></g>
+<g><circle cx="430.8" cy="562.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 4000, Δ 1.646486</title></g>
+<g><circle cx="448.3" cy="563.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 4628, Δ 1.646134</title></g>
+<g><circle cx="470.3" cy="563.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 5555, Δ 1.645761</title></g>
+<g><circle cx="492.3" cy="563.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 6666, Δ 1.645450</title></g>
+<g><circle cx="514.2" cy="563.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 8000, Δ 1.645190</title></g>
+<g><circle cx="541.1" cy="564.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 10000, Δ 1.644931</title></g>
+<g><circle cx="624.6" cy="564.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 20000, Δ 1.644412</title></g>
+<g><circle cx="681.2" cy="564.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 32000, Δ 1.644218</title></g>
+<g><circle cx="734.9" cy="565.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 50000, Δ 1.644101</title></g>
+<g><circle cx="818.4" cy="565.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 100000, Δ 1.643997</title></g>
+<line x1="294.6" y1="707.4" x2="850.0" y2="707.4" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="7 5"><title>forecast limit 1.49603</title></line>
+<circle cx="514.2" cy="705.3" r="5.5" fill="#fcfcfb" stroke="#eb6834" stroke-width="2.2"><title>forecast at D 8000: 1.4978 to 1.4983</title></circle>
+<path d="M92.0,640.2 L96.9,642.9 L102.5,645.8 L108.4,648.7 L118.8,653.6 L140.8,662.5 L184.8,676.2 L228.7,685.7 L250.6,689.3 L294.6,694.8" fill="none" stroke="#eb6834" stroke-width="2"/>
+<g><polygon points="92.0,633.7 98.5,640.2 92.0,646.7 85.5,640.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 240, Δ 1.565859360</title></g>
+<g><polygon points="96.9,636.4 103.4,642.9 96.9,649.4 90.4,642.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 250, Δ 1.563086213</title></g>
+<g><polygon points="102.5,639.3 109.0,645.8 102.5,652.3 96.0,645.8" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 262, Δ 1.560036096</title></g>
+<g><polygon points="108.4,642.2 114.9,648.7 108.4,655.2 101.9,648.7" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 275, Δ 1.557030353</title></g>
+<g><polygon points="118.8,647.1 125.3,653.6 118.8,660.1 112.3,653.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 300, Δ 1.551978071</title></g>
+<g><polygon points="140.8,656.0 147.3,662.5 140.8,669.0 134.3,662.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 360, Δ 1.542701600</title></g>
+<g><polygon points="184.8,669.7 191.3,676.2 184.8,682.7 178.3,676.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 519, Δ 1.528455446</title></g>
+<g><polygon points="228.7,679.2 235.2,685.7 228.7,692.2 222.2,685.7" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 747, Δ 1.518583294</title></g>
+<g><polygon points="250.6,682.8 257.1,689.3 250.6,695.8 244.1,689.3" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 896, Δ 1.514840279</title></g>
+<g><polygon points="294.6,688.3 301.1,694.8 294.6,701.3 288.1,694.8" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 1291, Δ 1.509092158</title></g>
+<text x="514.2" y="691.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">forecast at D 8,000: 1.498</text>
+<text x="845.3" y="725.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">forecast limit, 1.496</text>
+<circle cx="294.6" cy="694.8" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="301.6" y1="687.7" x2="320.6" y2="668.8" stroke="#0b0b0b" stroke-width="1"/>
+<text x="324.6" y="672.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">found first: 1.5091</text>
+<circle cx="92.0" cy="640.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="100.0" y1="634.3" x2="122.0" y2="618.2" stroke="#0b0b0b" stroke-width="1"/>
+<text x="126.0" y="622.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D 240: 1.5659</text>
+<text x="845.3" y="553.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">known solution, limit 1.6439</text>
+<text x="16.0" y="818.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Apple M5, 32 GB, macOS 27.0.1</text>
+<text x="16.0" y="804.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">states: I1326-win2 (known, harmonics to 13; second, to 15)  ·  known Δ(D): hp/data/delta_all.csv; second: hp/data/second_solution.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="818" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>

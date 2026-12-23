@@ -70,8 +70,8 @@ def main():
     svg = Svg(900)
     X, W = 70, 780
     label = {"known": f"known solution, Δ = {rows[0]['Delta']:.4f}", "second": f"second solution, Δ = {rows[1]['Delta']:.4f}"}
-    svg.text(16, 24, "Two echoing solutions of the same equations at D = 1,291", size=14, weight="bold")
-    y = caption(svg, 16, 52, "a. The field at the centre repeats after Δ: the second solution is stronger and repeats sooner",
+    svg.text(16, 24, "Two echoing solutions of the same equations", size=14, weight="bold")
+    y = caption(svg, 16, 52, "a. D = 1,291: the field at the centre repeats after Δ, and the second solution is stronger and repeats sooner",
                 "Both start at a peak. After three echoes the second solution is ahead by 0.43 in τ, a logarithmic clock for the time left before the collapse.")
     TMAX, H = 5.3, 270
     xm, ym = axes(svg, X, y, W, H, (0, TMAX), (-4, 4), "logarithmic time τ", "centre field, p₁ √(D − 2)",
