@@ -60,7 +60,7 @@ class J1Inputs:
         self.cs = {k: f(v) for k, v in lab["coef_sup"].items()}
         self.ell = {k: f(v) for k, v in self.real["ell"].items()}
         self.Gmax, self.vt = f(self.real["Gmax"]), f(self.real["vt_lip"])
-        self.n0exp, self.gamma = f(self.real["n0exp"]), f(self.real["gamma"])
+        self.n0exp, self.gam = f(self.real["n0exp"]), f(self.real["gamma"])
         self.xb5 = max(f(v) for v in b5x["supersolution"]["data"]["x"].values())          # B5(1) at Z = 0.0089: largest amplitude
         self.xgap = max(f(v) for v in h2["x_new"].values())                              # the gap (s0, u*]: largest amplitude
         self.s0 = f(h2["s0"])
@@ -84,13 +84,13 @@ def weights(Gam):
 
 def r_tot(I, lnn, split, xb5=None):
     L = mp.mpf(lnn)
-    n = mp.e ** L
-    z1, tau = mp.e ** (-mp.mpf("0.4") * L), mp.e ** (-mp.mpf("0.6") * L)
-    rho1 = (1 + n ** mp.mpf("0.3")) ** 2 / n
+    n = mp.exp(L)
+    z1, tau = mp.exp(-mp.mpf("0.4") * L), mp.exp(-mp.mpf("0.6") * L)
+    rho1 = (1 + mp.exp(mp.mpf("0.3") * L)) ** 2 / n
     u, dl, dp, kV = I.u, I.dl, I.dp, I.kV
     # B5's ell is for tau0 = n0^{-2 gamma}; Schwarz's bound is linear in tau0, so it scales with tau at every n (J1_lemma 4.1; below
     # the record's n0 this is an extrapolation of the constants, B5(1) itself is certified from n0 only)
-    tau_rec = mp.e ** (-2 * I.gamma * I.n0exp)
+    tau_rec = mp.exp(-2 * I.gam * I.n0exp)
     sc = tau / tau_rec
     ell = {k: v * sc for k, v in I.ell.items()}
     w = weights(I.Gam)
@@ -102,12 +102,12 @@ def r_tot(I, lnn, split, xb5=None):
     cTh = vb / ((1 - 1 / n) * z1) + 3 * (A_P + mp.mpf("0.1")) * cP         # psi_th = beta/((1-eps) z) - [P P]/2
     gL = I.GL
     # the terms beyond lemma L's (J1_lemma 4.3), each an integral over [z1, u*] of the factor |z^-L V^-1 ... V z^L| <= kV t^-delta
-    G1 = kV * 2 * ell["F"] * z1 ** (-1 - dl) / (1 + dl)                    # l_Phi |psi_Phi|/t^2
-    G2 = 2 * kV * ell["P"] * u ** (1 - dl) / (1 - dl) \
-        + 2 * I.nVi * 3 * ell["C"] * I.cs["kP"] * mp.e ** (I.cs["kC"] * u) * u ** (3 - dl) / (3 - dl)
-    G3 = kV * 3 * ell["v"] * 2 * I.vt / (n + 1) * z1 ** (-1 - dl)         # theta slaved: 2 vt_lip/(n+1)
-    Xp = mp.e ** (I.cs["kC"] * u) * 3 * CN * 2 * I.vt / (n + 1) * I.nV
-    G4 = I.cs["gC"] * Xp * u ** (1 - dl) / (1 - dl)
+    G1 = kV * 2 * ell["F"] * mp.power(z1, -1 - dl) / (1 + dl)                    # l_Phi |psi_Phi|/t^2
+    G2 = 2 * kV * ell["P"] * mp.power(u, 1 - dl) / (1 - dl) \
+        + 2 * I.nVi * 3 * ell["C"] * I.cs["kP"] * mp.exp(I.cs["kC"] * u) * mp.power(u, 3 - dl) / (3 - dl)
+    G3 = kV * 3 * ell["v"] * 2 * I.vt / (n + 1) * mp.power(z1, -1 - dl)         # theta slaved: 2 vt_lip/(n+1)
+    Xp = mp.exp(I.cs["kC"] * u) * 3 * CN * 2 * I.vt / (n + 1) * I.nV
+    G4 = I.cs["gC"] * Xp * mp.power(u, 1 - dl) / (1 - dl)
     LJ = 2 * I.Gmax * 10 / mp.mpf("0.01") ** 2                             # Cauchy: second derivative on the polydisc, smallest radius 0.01
     # G5 = kV LJ eps int_{z1}^{u*} x(t)/t^2 dt:  written: x_max over z1;  split at s0: x_B5/z1 on [z1, s0], x_gap/s0 on (s0, u*]
     xb5 = I.xgap if MUT == "g5" else (I.xb5 if xb5 is None else xb5)
@@ -119,13 +119,13 @@ def r_tot(I, lnn, split, xb5=None):
     G6 = gL / n
     G = gL + G1 + G2 + G3 + G4 + G5 + G6
     # the slow data at z1 (J1 5): d = dP + dC + dTheta
-    z1d = z1 ** (-dp)
+    z1d = mp.power(z1, -dp)
     dP = 2 * u * I.cs["gP"] * kV * cP * z1d
-    cC2 = mp.e ** (I.cs["kC"] * u) * (cC + I.cs["kP"] * I.nVi * u * cP)
+    cC2 = mp.exp(I.cs["kC"] * u) * (cC + I.cs["kP"] * I.nVi * u * cP)
     dC = 2 * u * I.cs["gC"] * I.nV * cC2 * z1d
     dT = 3 * ell["v"] * kV * cTh * z1d * 2 / (n - 1)
     d = dP + dC + dT
-    return dict(r=mp.e ** G - 1 + d * mp.e ** G, G5=G5, G5_exact=G5_exact, G1=G1, d=d)
+    return dict(r=mp.exp(G) - 1 + d * mp.exp(G), G5=G5, G5_exact=G5_exact, G1=G1, d=d)
 
 
 XB5_PIN = mp.mpf("339088.7286")      # the amplitude of B5(1) at Z = 0.0089, L0 = 79.55: the one the record `jscan` turns out to use (see the review)
@@ -289,11 +289,11 @@ def b7_chain(ch, crude=False, hybrid=False):
         eps = eps / 2                                          # control: eps_flow halved
     epsD, rC = f(jump["epsL_deriv"]), f(jump["cauchy"])
     Vn, Vin, mu = f(lab["V_norm"]), f(lab["Vinv_norm"]), f(jump["mu_hi"])
-    pre = mp.e ** (1 / (2 * u)) * u ** (1 - mu) * Vin
+    pre = mp.exp(1 / (2 * u)) * mp.power(u, 1 - mu) * Vin
     CE, CEd = pre * (f(fl["xPhi"][0]) + f(fl["xPhi"][1])), pre * (f(flb["xPhi"][0]) + f(flb["xPhi"][1]))
     if hybrid:                                                 # estimate: F' to u1 = chain D's u* (M trivial there), then the real axis to u*
         fD, u1 = load("b1_ustar_D_flowchain_Kf.json"), f(load("b1_ustar_D_jump_Kf.json")["ustar"])
-        CE = CEd = pre * (f(fD["xPhi"][0]) + f(fD["xPhi"][1])) * (u1 / u) * mp.e ** ((1 / u1 - 1 / u) / 2)
+        CE = CEd = pre * (f(fD["xPhi"][0]) + f(fD["xPhi"][1])) * (u1 / u) * mp.exp((1 / u1 - 1 / u) / 2)
         crude = True
     if crude and not hybrid:                                   # option (c): the real segment's own amplitude at u* (j1_h2's x_new) for W(u*)
         xg = f(load(p + "j1_h2.json")["x_new"]["F"])
@@ -315,7 +315,7 @@ def b7_chain(ch, crude=False, hybrid=False):
     first, rows = None, []
     for k in range(5500, 11001, 5):
         lnn = f(k) / 100
-        En, dEn = CE * mp.e ** (-lnn), CEd * mp.e ** (-lnn) / rC
+        En, dEn = CE * mp.exp(-lnn), CEd * mp.exp(-lnn) / rC
         Qb = L * En / (1 - eps)
         dQ = dL * En / (1 - eps) + L * (epsD / rC * En / (1 - eps) ** 2 + dEn / (1 - eps))         # product rule on l~ (I+R)^-1 E
         JF = [[JX[i][j] + iv.mpf([-dQ, dQ]) for j in range(2)] for i in range(2)]
@@ -379,7 +379,7 @@ def cells_of(u, r1, c, ncell, width, drop=None):
         cells.append(("ray", ra * (1 - width), rb * (1 + width), a - width, a + width))
     for i in range(nsp):
         t1, t2 = a * (1 - mp.mpf(i) / nsp), a * (1 - mp.mpf(i + 1) / nsp)
-        ra, rb = u * mp.e ** (-c * t1), u * mp.e ** (-c * t2)           # rho rises as theta falls
+        ra, rb = u * mp.exp(-c * t1), u * mp.exp(-c * t2)           # rho rises as theta falls
         tlo, thi = max(t2 - width, mp.mpf(0)), min(t1 + width, a)
         cells.append(("sp", ra * (1 - width), rb * (1 + width), tlo, thi))
     if drop is not None:
@@ -428,7 +428,7 @@ def geometry():
         rho = Z0 + (r1 - Z0) * i / N
         miss += not covered(rho, a)
         th = a * (1 - mp.mpf(i) / N)
-        miss += not covered(u * mp.e ** (-c * th), th)
+        miss += not covered(u * mp.exp(-c * th), th)
     miss += not covered(u, mp.mpf(0))
     ok &= chk(miss == 0, f"chain D: path points (2 x {N + 1} + the end u* = {float(u)}) outside the union of the cells: {miss}")
     rm = max(cl[2] for cl in cells)
@@ -459,7 +459,7 @@ def jmax_check():
         return out
     for _ in range(400):
         ph = [rnd.uniform(0, 2 * math.pi) for _ in range(2)]
-        x = [complex(A_P) * complex(math.cos(ph[0]), math.sin(ph[0])), complex(A_P) * complex(math.cos(ph[1]), math.sin(ph[1])),
+        x = [complex(A_P) * complex(mp.cos(ph[0]), mp.sin(ph[0])), complex(A_P) * complex(mp.cos(ph[1]), mp.sin(ph[1])),
              1 + 0.05 * rnd.gauss(0, 1), 0.05 * complex(rnd.gauss(0, 1), rnd.gauss(0, 1)), 0.05 * complex(rnd.gauss(0, 1), rnd.gauss(0, 1))]
         for j in range(5):
             h = 1e-6
