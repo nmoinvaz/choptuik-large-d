@@ -68,6 +68,18 @@ def best(rows):
     return out
 
 
+def load(path):
+    """every solution's {D: Delta}, with the known one's and the second's from their own tables"""
+    pts = best(csv.DictReader(open(path, newline="")))
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"), newline="")):
+        if 38 <= D_exact(r, r.get("kind") or "direct") <= 140 and D_mp(r, r.get("kind") or "direct") not in pts.setdefault("known", {}):
+            pts["known"][D_mp(r, r.get("kind") or "direct")] = total(r)
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "second_solution_low.csv"), newline="")):
+        if 38 <= D_exact(r, r.get("kind") or "direct") <= 140:
+            pts.setdefault("second", {}).setdefault(D_mp(r, r.get("kind") or "direct"), mp.mpf(r["Delta"]))
+    return pts
+
+
 def value(pts, D, n):
     x = lambda d: 1 / (d - 2)  # noqa: E731
     near = sorted(pts, key=lambda d: abs(x(d) - x(D)))[:n]
@@ -99,13 +111,7 @@ def main(argv):
             w.writerows(rows)
         print(f"{len(rows)} rows, {len({(r['solution'], r['D']) for r in rows})} solution and D pairs, to {out}")
         return 0
-    pts = best(csv.DictReader(open(o.get("table", TABLE), newline="")))
-    for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"), newline="")):
-        if 38 <= D_exact(r, r.get("kind") or "direct") <= 140 and D_mp(r, r.get("kind") or "direct") not in pts.setdefault("known", {}):
-            pts["known"][D_mp(r, r.get("kind") or "direct")] = total(r)
-    for r in csv.DictReader(open(os.path.join(HERE, "data", "second_solution_low.csv"), newline="")):
-        if 38 <= D_exact(r, r.get("kind") or "direct") <= 140:
-            pts.setdefault("second", {}).setdefault(D_mp(r, r.get("kind") or "direct"), mp.mpf(r["Delta"]))
+    pts = load(o.get("table", TABLE))
     if o.get("mutate") == "swap":
         D = mp.mpf(o.get("swap", "50"))
         pts["third"][D], pts["fourth"][D] = pts["fourth"][D], pts["third"][D]

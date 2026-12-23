@@ -159,36 +159,43 @@ class Reduced:
         raise SystemExit("STOP: the slope's refinement does not converge")
 
     def at(self, z, s, t, tol, it_max=25, show=False):
-        """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None. A step that raises |F| is cut, by 2 at a time: the
-        horizon's rows are quadratic in the highest harmonics with a factor 1e12 at M 48, so there a step of 1e-12 is already too long"""
-        L, f = self.L, None
+        """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None. A step is cut by 2 at a time until the next one, from the
+        same factors, is shorter (Deuflhard's natural test, blind to the rows' scales: at M 48 the horizon's rows are quadratic in the
+        highest harmonics with a factor 1e12). The end is |F| <= tol, or a step of 1e-20 that no cut shortens: the floor"""
+        from multidouble import DDLu
+        L, k = self.L, self.k
+        size = lambda d: float(np.linalg.norm(np.append(self.w * np.asarray(d[0])[:L], 0.0)))                    # noqa: E731
+        f = self.F(z, s)
         for it in range(it_max):
-            f = self.F(z, s) if f is None else f
             nF, g = float(np.abs(np.asarray(f[0])).max()), self.along(z) - t
             if not np.isfinite(nF):
                 return None
             if nF <= tol and np.abs(g).max() <= 1e-12:
                 return z, s, self.slope(z), it, nF
-            dh, dl = self.step(z, f, g)
-            big = float(np.abs(self.w * dh[:L]).max())
+            lu = None if self.qd else DDLu(*self.border(z))
+            step = lambda f, g: self.step(z, f, g) if self.qd else lu.solve(                                       # noqa: E731
+                C(-np.append(np.asarray(f[0]), g)), C(-np.append(np.asarray(f[1]), 0 * g)))
+            dh, dl = (np.asarray(p) for p in step(f, g))
+            big, d0 = float(np.abs(self.w * dh[:L]).max()), size((dh, dl))
             if not np.isfinite(big) or big > 50.0:
                 return None
-            q, best = min(1.0, 0.3 / big) if big > 0 else 1.0, None
-            for cut in range(10):
+            q = min(1.0, 0.3 / big) if big > 0 else 1.0
+            for _ in range(12):
                 zn, new = move(z, q * dh[:L], q * dl[:L]), s[0] + q * dh[L:]
                 sn = (new, (s[0] - new) + q * dh[L:] + s[1] + q * dl[L:])
                 fn = self.F(zn, sn)
-                n = float(np.abs(np.asarray(fn[0])).max())
-                if np.isfinite(n) and (best is None or n < best[0]):
-                    best = (n, zn, sn, fn, q)
-                if nF <= tol or (np.isfinite(n) and n <= (1.0 - 0.25 * q) * nF):
+                fine = np.isfinite(np.asarray(fn[0])).all()
+                theta = size(step(fn, self.along(zn) - t)) / d0 if fine and d0 > 0 else (0.0 if fine else np.inf)
+                if theta <= 1.0 - 0.25 * q:
                     break
                 q *= 0.5
-            if show:
-                print(f"      it {it}: |F| {nF:.1e}, |g| {np.abs(g).max():.1e}, step {big:.1e}, times {best[4] if best else 0:.3g}", flush=True)
-            if best is None:
+            else:
+                if big <= 1e-20:
+                    return z, s, self.slope(z), it, nF
                 return None
-            _, z, s, f, _ = best
+            if show:
+                print(f"      it {it}: |F| {nF:.1e}, |g| {np.abs(g).max():.1e}, step {big:.1e} times {q:.3g}, the next {theta:.1e} of it", flush=True)
+            z, s, f = zn, sn, fn
         return None
 
 
