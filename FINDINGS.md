@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 535 result · 81 negative · 104 correction · 7 retraction · 42 superseded
+58 discovery · 536 result · 81 negative · 104 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f911"></a>F911 | 2026-12-23 | The larger-u* chains of Theorem B(1) at one harmonic are reviewed. At u* = 0.0093 it is certified for n >= e^78.5 with C7 = e^56.8, assuming Braaksma's theorem and the stated inputs of lemma J1. The lower thresholds e^73.0, e^67.1 and e^65 hold only if the outer solution has one value at u* along two paths, which is not proved. A second implementation repeats all four closings. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f910"></a>F910 | 2026-12-23 | Theorem B(1) at one harmonic closes with a larger inner cut u*. At u* = 0.0093 it holds for n >= e^78.5 with C7 = e^56.8 (before: e^79.55, e^58.3), given one hand claim that is not reviewed yet. At u* = 0.0105 to 0.0120 the threshold falls to e^73.0 and e^67.1, given also a continuation lemma and a uniqueness step (M) that is not proved. The first chain was rerun with equal records. | conditional | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f909"></a>F909 | 2026-12-23 | The CAPD check of Theorem A(7) has an independent review: no error. The reviewer's own code repeats the field (2.5e-81), the path (60-digit Taylor series, 510 of 510 components inside), the Krawczyk test (16 shares) and the covering count (613, 601, 12, 0). One gap in the test script is closed: it now ties the box X' to the runs, and a doubled X' fails. CAPD itself was not reviewed. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f907"></a>F907 | 2026-12-23 | Lemma Z of route 3 closes for every odd nu >= 553 and l < 1.81 nu: (B0+B1+B2')/D' <= 0.2906 at nu = 1437 and falling, so the tail bound holds for every odd nu >= 101 at rate 0.187. The old bound on terms with two or more tails grows like nu^2 and fails at nu = 6.5e13; new tail weights fix it by hand. Given the model of 10.10.4, L1-L5 and Lemma U. Independent review running. | conditional | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
