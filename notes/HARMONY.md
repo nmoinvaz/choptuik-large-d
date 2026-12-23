@@ -208,8 +208,8 @@ It has a zero at M = 7, but |F₇/F₅| there is 0.53, where the rule needs it b
 | shift M 3 → 5, M 5 → 7 | 0.079, 0.010 | 0.136, not solved |
 
 - **Method.** `solver/inner_stokes/third_zero.py` wraps `m7_wind.py`: r₁ of a solve at fixed (A, ω/ω∞) whose inner
-  harmonics are tuned, ξ₁ 0.12. `locate` is Newton on r₁, then Broyden. At M = 3 it runs at 128 bits, Taylor order 20 and
-  local tolerance 1e-22, where r₁ equals the 256-bit order-30 value to 7 digits in a quarter of the time.
+  harmonics are tuned, ξ₁ 0.12. `locate` is Newton on r₁, then Broyden. At M = 3 it runs at 128 bits, Taylor order 20
+  and local tolerance 1e-22, where r₁ equals the 256-bit order-30 value to 7 digits in a quarter of the time.
 - **Known good points.** `locate` at M = 5, started from the known second zero's M = 3 place (3.770595, 1.128593) with
   M = 3's Jacobian, ends within 6×10⁻¹¹ of its stored M = 5 zero (3.661910241, 1.102974183).
 - **Z1 at M = 7** (256 bits, order 30). `locate` at ξ₁ 0.12 and 0.10 gives the same zero to 1.4×10⁻¹⁰, and the full
@@ -223,7 +223,8 @@ It has a zero at M = 7, but |F₇/F₅| there is 0.53, where the rule needs it b
   and REFINE 0.04% (4 cells at the depth limit, A 4.9875–5.0125 × ω/ω∞ 1.3875–1.40625, beside Z2). The cells are
   `data/third_zero_cells.csv` and the points `data/third_zero_points.csv`.
 - **Checks.** A planted zero is counted in its cell, and leaving it out of the check fails the run; dropping every third
-  point gives INCOMPLETE cells; an unreadable record gets no value. `third_zero_checks.sh` runs them and their mutations.
+  point gives INCOMPLETE cells; an unreadable record gets no value. `third_zero_checks.sh` runs them and their
+  mutations.
 
 ## What we can give them
 
