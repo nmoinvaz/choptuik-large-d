@@ -407,7 +407,7 @@ EXEMPT.update({(f, None): REVIEW for f in (
     "review_39/lohner_float.py", "review_867/rv_system.py", "review_M2_misc.py", "review_M2_remainder.py",
     "review_a3/rv3_lohner_step.py", "review_p2c/p2c_b5_compare.py",
     "review_p2c/p2c_b8_alg.py", "review_p2c/p2c_disc.py", "review_p2c/p2c_disc_11_1_growth.py", "review_p2c/p2c_h8.py",
-    "review_366/arc_p2c.py")})
+    "review_366/arc_p2c.py", "b5_flow_review.py")})
 EXEMPT[("review_366/arc_numbers.py", None)] = (
     "a review script that prints numbers derived from stored scan records (n0^0.3, P_S by region, margins) for the #366 note; "
     "no ENTRY or step 5 command runs it, and its printed values are not bit-checked")
