@@ -1,6 +1,7 @@
 """Routes to an M = 5 solution of the band join (join2_band.py's system) at x_l = 0.7 (#1128).
 
-    python3 join2_m5.py couple --from=LOW.json [--Mh=5] --out=PREFIX [--max_steps=N --minutes=90] [--mutate=coupling]
+    python3 join2_m5.py couple --from=LOW.json [--Mh=5] --out=PREFIX [--max_steps=N --minutes=90] [--resume=CKPT.json]
+        [--mutate=coupling]
         continuation in the coupling e from the solution LOW.json at Ml harmonics (e = 0) to the Mh system (e = 1) by
         pseudo-arclength. In harmonic coefficients, with "lo" the functions Ml holds and "hi" the rest of Mh's:
             lo rows:  (1 - e) f_Ml(a_lo) + e f_Mh(a)        hi rows:  (1 - e) B a_hi + e f_Mh(a)
@@ -216,13 +217,19 @@ def couple(o):
     t0, step, path, folds, sol, mutated = time.time(), 0, [], [], None, None
     budget = 60 * float(o.get("minutes", 90))
     reason = "steps"
+    if "resume" in o:
+        c = json.load(open(o["resume"]))
+        a, tau = (np.array([mpfr(v) for v in c[k]], dtype=object) for k in ("a", "tau"))
+        e, h, step, path, folds = mpfr(c["e"]), mpfr(c["h"]), c["step"], c["path"], c["folds"]
+        H, Ha, He = S.eval(a, e)
+        log("resumed at step %d, e %s" % (step, st(e, 12)))
     while step < int(o.get("max_steps", 400)):
         if time.time() - t0 > budget:
             reason = "time"
             break
         x0 = np.concatenate([a, [e]])
         xp = x0 + h * tau
-        x, ok, prev, its = xp.copy(), False, None, 0
+        x, ok, prev, its, slow, last_x, last_r = xp.copy(), False, None, 0, 0, None, None
         Ai = inverse(bordered(Ha, He, tau))
         for its in range(20):
             H, _, _ = S.eval(x[:L], x[L], jac=False)
@@ -230,10 +237,16 @@ def couple(o):
             if nH < tol:
                 ok = True
                 break
-            if prev is not None and nH > prev / 2:
+            slow = slow + 1 if prev is not None and nH > prev / 2 else 0
+            if slow > 1 or (prev is not None and nH > 4 * prev):
                 break
             prev = nH
-            x = x - Ai.dot(np.concatenate([H, [sum(tau * (x - xp))]]))
+            r = np.concatenate([H, [sum(tau * (x - xp))]])
+            if last_x is not None:      # Broyden's update of the chord's inverse
+                dx, w = x - last_x, Ai.dot(r - last_r)
+                Ai = Ai + np.outer(dx - w, dx.dot(Ai)) / dx.dot(w)
+            last_x, last_r = x, r
+            x = x - Ai.dot(r)
         if not ok:
             h = h / 2
             log("  corrector failed (|H| %.2e after %d): h -> %.2e" % (nH, its, h))
