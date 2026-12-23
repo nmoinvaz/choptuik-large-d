@@ -20,7 +20,7 @@ b8m_lc.py's constants (`m1check`).  Arc mode only.
         (`m1check 73.89 --outer=full --stored=b8m_lc_K4.log` is the certified M = 1 run, exit 0)
     python3 b8m3_lc.py c5 [--M=3]          |c_5(0)|_1 and |c_6(0)|_1, |c_7(0)|_1 of the first implementation's series (b8m_formal), M = 1 and 3
     python3 b8m3_lc.py d0check L0 [--M=3] [--d0max=6.1e7] [--rec=records.jsonl]    d0 against the series value and against d0max
-    python3 b8m3_lc.py csv OUT.csv IN.jsonl [...]      the rows of data/b8m3_lc.csv: python3 b8m3_lc.py csv data/b8m3_lc.csv b8m3_lc_scan_K4_arc_uniq.jsonl
+    python3 b8m3_lc.py csv OUT.csv IN.jsonl [...]      the rows of data/b8m3_lc.csv: python3 b8m3_lc.py csv data/b8m3_lc.csv b8m3_lc_lip_K4_arc_uniq.jsonl b8m3_lc_scan_K4_arc_uniq.jsonl b8m3_lc_scan_mut_rho2L.jsonl
     python3 b8m3_lc.py direct L0,... [--rec=records.jsonl] [--kp=9]   the series remainder in the light-cone gauge on the sector and on L, against h
     controls (exit 1): --mutate=rho2L (b8m_lc's: the residual dropped on L; `direct` must fail), det_sign, drop_harmonic (atoms_M's;
     `check`, `exponents`), nl (N_L with exponent n - 1 instead of (n - 1)/2: `exponents`), d0req (d0 required 100 times smaller: `d0check`),
@@ -213,7 +213,7 @@ def mat_at_one(PO, name, M, e, shift=0):
             bp = Mx.get((mu, nu), {})
             s = acb(0)
             for j, p in bp.items():
-                s += p(acb(1)) * e ** j
+                s += p(acb(1)) * e ** int(j)
             out[i, jn] = s
     return out
 
@@ -447,7 +447,7 @@ def cmd_d0check(M):
     r = recs[-1]
     d0 = r["diag"]["d0"]
     c5 = series_c(M)
-    n = float(arb(L0).exp())
+    n = float(la.exp(arb(L0)))
     series = c5[5] * (1 + c5[6] / c5[5] / n + c5[7] / c5[5] / n ** 2)       # |c_5| + the next terms, as the review's estimate
     ok = True
     print(f"M = {M}, ln n = {L0}: certified d0 = {d0:.5e}; series |c_5(0)|_1 = {c5[5]:.5e} (with the next two orders {series:.5e})")
@@ -462,9 +462,14 @@ def cmd_d0check(M):
 # ----------------------------------------------------------------------------------------------- csv
 def cmd_csv():
     out, ins = POS[1], POS[2:]
-    rows = []
+    rows, seen = [], {}
     for p in ins:
         for r in load_recs(p):
+            key = (r.get("M", 1), r["L0"], r.get("mutate") or "")
+            if key in seen and ("lip" in r or "lip" not in seen[key]):   # one row per (M, ln n, mutation); the record with the Lipschitz result wins
+                rows.remove(seen[key]["row"])
+            elif key in seen:
+                continue
             row = dict(M=r.get("M", 1), L0=r["L0"], box=r.get("box", ""), closes=r.get("closes"), d0=r.get("diag", {}).get("d0", ""),
                        r4=r.get("diag", {}).get("r4", ""), NL=r["kernel"].get("NL", ""), etaL=r["kernel"].get("etaL", ""),
                        sstar=r["kernel"].get("sstar", ""), gN0=r["kernel"].get("gN0", ""), gF=r["kernel"].get("gF", ""),
@@ -475,6 +480,7 @@ def cmd_csv():
             row["h_Sp"] = r.get("hyp", {}).get("Sp", "")
             row["ratio_max"] = max(r["ratio"].values()) if r.get("ratio") else ""
             rows.append(row)
+            seen[key] = dict(row=row, **({"lip": 1} if "lip" in r else {}))
     rows.sort(key=lambda x: (x["M"], x["mutate"], float(x["L0"])))
     with open(out, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
