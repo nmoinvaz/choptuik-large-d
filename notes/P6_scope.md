@@ -287,7 +287,8 @@ is g₉ = 0.57, against 4.36. δ₇(p₇) = r₁^{[9]}(p₇) has modulus 0.27 to
 | 7 | 2.719237741 | 1.000025563 | −0.049 | −0.083 | 0.0572 | 0.85 |
 | 9 | 2.719204124 | 0.999999444 | −0.033 | −0.051 | 0.0573 | 0.57 |
 
-`inner_stokes/data/zeros_by_M.csv` holds M = 1 to 9 with κ_M, g_M and the limit estimator (`zeros_by_M.py csv`).
+`inner_stokes/data/zeros_by_M.csv` holds M = 1 to 9 with κ_M, g_M and the limit estimator
+(`zeros_by_M.py csv --m9=FILE`, with `tune_p3_k1.json` of the raw folder `I360-macm3/m9/`).
 
 **Method.** `m7_wind.py tune` and `m7_zero_mp.py run` at 256 bits on the full 𝔐₉ system, with no nested levels, on the
 path ρ = ξ₁ = 0.11. `m9_sys_check.py` compares 𝔐₉'s equations with 𝔐₇'s and `inner_np`'s (`--mutate=coupling` fails).
