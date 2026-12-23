@@ -21,7 +21,7 @@ the raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point 
                                   [--mutate=step|radius|ratio|shift|untuned]
         #1027's rule on an M = 7 zero solved at two radii (records of m7_zero_mp.py run): full step <= 1e-8, the radii
         within 1e-6, |F7/F5| <= 0.2 and a shift from M 5 to 7 smaller than from M 3 to 5. Exit 0 confirmed, 1 not, 3
-        undecided; each mutation must lose "confirmed"
+        undecided, 4 untuned (a record's inner Newton step above 1e-20); each mutation must lose "confirmed"
     python3 third_zero.py points --grid=D/T_grid.jsonl [--grid=...] --list=list.txt --out=D/T_grid.jsonl --dir=D/pts
                             [--procs=4] [--procs_file=F] [--ordered] [tune options]
         (--procs_file, if it exists, holds a number that replaces --procs while the run goes on)
@@ -364,8 +364,8 @@ def locate(argv):
 
 def verdict(argv):
     """#1027's rule on an M = 7 zero solved at two radii (--zero, --zero2: m7_zero_mp.py's records), against the M = 3
-    and M = 5 zeros --m3=A,w and --m5=A,w. Exit 0 confirmed, 1 not confirmed, 3 undecided. A record whose zero has a
-    larger inner than outer jump exits 4: its harmonics are not tuned, so its full step is falsely small."""
+    and M = 5 zeros --m3=A,w and --m5=A,w. Exit 0 confirmed, 1 not confirmed, 3 undecided. A record whose zero has an
+    inner Newton step above 1e-20 exits 4: its harmonics are not tuned, so its full step can be falsely small."""
     import json
     o = W.opts_of(argv)
     mut = o.get("mutate")
@@ -375,8 +375,9 @@ def verdict(argv):
             d = json.load(fh)
         assert d["M"] == 7, f"{f} holds an M = {d['M']} zero"
         h = d["history"][d["zero_it"]]
-        if h["g_max_inner"] * (1e30 if mut == "untuned" else 1) > h["g_max_outer"]:
-            print(f"UNTUNED: {f}: inner |g| {h['g_max_inner']:.1e} above outer {h['g_max_outer']:.1e}")
+        inner = h["H_step"] + (1e-10 if mut == "untuned" else 0)
+        if inner > 1e-20:
+            print(f"UNTUNED: {f}: inner Newton step {inner:.1e} above 1e-20")
             return 4
         ps.append([float(x) for x in d["zero"]])
         step.append(max(d["zero_full_step_outer"], d["zero_full_step_inner"]))
