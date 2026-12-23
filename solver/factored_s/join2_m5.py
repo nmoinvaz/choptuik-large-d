@@ -450,8 +450,8 @@ def walk(S, a, mu, log, save):
                 break
             continue
         a, mu, Ha = at, mu + step, Ht
-        json.dump(dict(D=float(S.Jh.D), K=S.Jh.K, a=[st(x, 60) for x in a], v=[st(x, 60) for x in S.v], e=st(1 + mu, 60)),
-                  open(save, "w"))
+        ck = dict(D=float(S.Jh.D), K=S.Jh.K, a=[st(x, 60) for x in a], v=[st(x, 60) for x in S.v], e=st(1 + mu, 60))
+        json.dump(ck, open(save, "w"))
         sv, _, _ = jm.svd(Ha)
         log("  at mu %.4e Delta %s sigma_min %s" % (mu, st(a[S.nlo - 1], 30), mp.nstr(sv[len(sv) - 1], 5)))
         if its <= 6:
