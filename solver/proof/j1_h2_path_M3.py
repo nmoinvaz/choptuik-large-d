@@ -43,7 +43,7 @@ if MUT not in (None, "loopsign", "fastsign", "cell"):
 M = int(OPTS.get("M", "3"))
 _ARGV = sys.argv
 sys.argv = [_ARGV[0], f"--M={M}"]               # the sibling scripts parse argv at import (M, mutate names of their own)
-from flint import acb, acb_mat, arb, ctx  # noqa: E402
+from flint import acb, acb_mat, arb, arb_mat, ctx  # noqa: E402
 import la  # noqa: E402
 import b5_numeric as BN  # noqa: E402  (sets b5_system's M)
 import b5_formulas as BF  # noqa: E402
@@ -53,6 +53,7 @@ sys.argv = _ARGV
 
 ODD, EVEN = BB.ODD, BB.EVEN
 NO, NE = len(ODD), len(EVEN)
+NY = 2 * NO + NE
 COMPS = BB.COMPS
 IDX = {c: i for i, c in enumerate(COMPS)}
 IP = [IDX[("P", m)] for m in ODD]
@@ -185,7 +186,7 @@ def cut(a, b, n, geometric=False):
     """n+1 edges from a to b (arb), uniform or geometric"""
     a, b = A(a), A(b)
     if not geometric:
-        return [a + (b - a) * i / n for i in range(n + 1)]
+        return [a] + [a + (b - a) * i / n for i in range(1, n)] + [b]
     q = la.exp(la.log(b / a) / n)
     out = [a]
     for i in range(1, n):
@@ -259,3 +260,202 @@ def b5_superdata(inner, Z, kappa, n_r=8, d_theta=0.05, delta=None, forcing=True)
                 good = False
     lam = A(0)
     return dict(ok=good, x=xa, b=b, L=L, sups=sups, why=None if good else "b + L x < x fails")
+
+
+# ======================================================================================================================
+# gains of one gain cell, in the form the recursion reads
+# ======================================================================================================================
+def gain_form(c, inner):
+    """c: consts of a cell (J, R_phi, R_C, TF, ell, vt_lip) -> matrices of arb upper bounds. F rows (scaled |z| |dG0/dY|): FP, FF, FC; the
+    eps-part l (b5_bounds.assemble) goes in as one constant per source block; C rows CP, CC, Cv with the eps-part eps0 (J + 1)"""
+    J, e0 = c["J"], inner.eps0
+    mat = lambda r, s, rows, cols: [[J.get((((r, a)), (s, b)), A(0)) for b in cols] for a in rows]
+    g = dict(FP=mat("F", "P", ODD, ODD), FF=mat("F", "F", ODD, ODD), FC=mat("F", "C", ODD, EVEN),
+             CP=mat("C", "P", EVEN, ODD), CC=mat("C", "C", EVEN, EVEN), Cv=mat("C", "v", EVEN, EVEN))
+    if MUT == "loopsign":                                       # MUTATION: the Phi <- P and Phi <- C loop gains dropped
+        g["FP"] = [[A(0) for _ in ODD] for _ in ODD]
+        g["FC"] = [[A(0) for _ in EVEN] for _ in ODD]
+    g["lP"], g["lF"], g["lC"], g["lv"] = (c["ell"][k] for k in "PFCv")
+    for key in ("CP", "CC", "Cv"):
+        g[key] = [[v + e0 * (v + 1) for v in row] for row in g[key]]
+    g["RPhi"], g["RC"], g["TF"] = c["R_phi"], c["R_C"], c["TF"]
+    g["vt_lip"] = c["vt_lip"]
+    return g
+
+
+def matvec(Mx, v):
+    return [sum((row[k] * v[k] for k in range(len(v))), A(0)) for row in Mx]
+
+
+def fup(x):
+    return arb(x.upper())
+
+
+def volterra(inner, P, cells, gains, xs0, forcing=True, thr=None, dhmax=None):
+    """the monotone upper sum for the majorant of proof/J1_M3.md 1 along gamma' (cells, gains: gain cells of path_cells and their
+    gain_form). xs0: start x per component (COMPS order, arb). Returns dict(x_end per component, nquad, ...). With forcing=False and
+    xs0 all 1: the homogeneous growth E_vol. x_Phi at s is |K(s,0)| x_Phi(0) |z0|/|z| + (1/|z|) int |K| (...), K = exp((h' - h)/2)"""
+    thr = THR if thr is None else thr
+    dhmax = DHMAX if dhmax is None else dhmax
+    sign = -1 if MUT == "fastsign" else 1                            # MUTATION: the fast kernel's sign flipped
+    z0 = P.z0
+    h0 = P.ca / z0
+    E0 = la.exp(sign * h0 / 2)
+    xP0 = [xs0[i] for i in IP]
+    xF0 = [xs0[i] for i in IF]
+    xC0 = [xs0[i] for i in IC]
+    xv0 = [xs0[i] for i in IV]
+    sP = [A(0)] * NO                       # sum of ds X_F / 2 over the earlier cells
+    AccF = [A(0)] * NO                     # sum of E_j (...) over the earlier cells
+    AccC = [A(0)] * NE
+    nq = 0
+    X = None
+    worstc = 0.0
+    for cell, g in zip(cells, gains):
+        # quadrature cells of this gain cell
+        gsum = max(sum((g["FP"][m][k] + g["lP"] for k in range(NO)), A(0)) + sum((g["FC"][m][k] + g["lC"] for k in range(NE)), A(0))
+                   for m in range(NO))
+        dh = fl(cell["hmax"] - cell["hmin"])
+        zmin = float(cell["zmin"].lower().mid())
+        n = max(1, int(dh / dhmax) + 1, int(fl(cell["ds"]) / zmin / thr) + 1)
+        edges = quad_edges(P, cell, n)
+        for sub in edges:
+            nq += 1
+            zm, zM, hm, hM, ds, sphi = sub
+            Ei = la.exp(sign * hM / 2)
+            ei = la.exp(-sign * hm / 2)
+            kz = ei / zm                                  # e_i / zmin_i
+            w1 = kz * Ei * ds / zm                       # coefficient of the slow terms of the Phi row
+            w2 = kz * Ei * ds                            # coefficient of the Phi <- Phi term
+            xv = [v + ((2 * g["TF"] + 2 * inner.eps0 * g["vt_lip"] * XBALL) / sphi if forcing else A(0)) for v in xv0]
+            # known parts
+            aP = [xP0[m] + sP[m] for m in range(NO)]
+            aF = [kz * (E0 * xF0[m] * z0 + AccF[m]) for m in range(NO)]
+            aC = [xC0[k] + AccC[k] for k in range(NE)]
+            sv = sum(xv, A(0))
+            for m in range(NO):
+                aF[m] = aF[m] + w1 * (g["lv"] * sv + (g["RPhi"] if forcing else A(0)))
+            fv = matvec(g["Cv"], xv)
+            for k in range(NE):
+                aC[k] = aC[k] + ds * (fv[k] + (g["RC"] if forcing else A(0)))
+            # the unknown (P, F, C) on this cell: X = a + C X with a nonnegative C of row sums < 1/2 (so the inverse of I - C is
+            # nonnegative), hence the true sups satisfy X* <= (I - C)^-1 a, which is enclosed by a ball solve
+            Cm = arb_mat(NY, NY)
+            for m in range(NO):
+                Cm[m, NO + m] = ds / 2
+                for k in range(NO):
+                    Cm[NO + m, k] = w1 * (g["FP"][m][k] + g["lP"])
+                    Cm[NO + m, NO + k] = w2 * g["FF"][m][k] + w1 * g["lF"]
+                for k in range(NE):
+                    Cm[NO + m, 2 * NO + k] = w1 * (g["FC"][m][k] + g["lC"])
+            for k in range(NE):
+                for j in range(NO):
+                    Cm[2 * NO + k, j] = ds * g["CP"][k][j]
+                for l in range(NE):
+                    Cm[2 * NO + k, 2 * NO + l] = ds * g["CC"][k][l]
+            # row sums of u^-1 C u with u = (1 on P and C, theta on Phi): they bound the spectral radius of C, so I - C has a nonnegative inverse
+            th = fl(la.exp(la.log(2 * w1 * gsum / ds) / 2))
+            cmax = 0.0
+            for i in range(NY):
+                ui = th if NO <= i < 2 * NO else 1.0
+                acc = A(0)
+                for j in range(NY):
+                    uj = th if NO <= j < 2 * NO else 1.0
+                    acc = acc + Cm[i, j] * (uj / ui)
+                cmax = max(cmax, fl(acc))
+            worstc = max(worstc, cmax)
+            if not cmax < 0.5:
+                raise RuntimeError(f"quadrature cell too coarse: self row sum {cmax:.3f}")
+            Imc = arb_mat(NY, NY)
+            for i in range(NY):
+                Imc[i, i] = A(1)
+            sol = (Imc - Cm).solve(arb_mat([[v] for v in (aP + aF + aC)]))
+            XP = [fup(sol[m, 0]) for m in range(NO)]
+            XF = [fup(sol[NO + m, 0]) for m in range(NO)]
+            XC = [fup(sol[2 * NO + k, 0]) for k in range(NE)]
+            # update the accumulators with the cell's X (sup over the cell)
+            sPs, sFs, sCs, svs = sum(XP, A(0)), sum(XF, A(0)), sum(XC, A(0)), sum(xv, A(0))
+            fp, fc, ff = matvec(g["FP"], XP), matvec(g["FC"], XC), matvec(g["FF"], XF)
+            for m in range(NO):
+                sP[m] = sP[m] + ds / 2 * XF[m]
+                AccF[m] = AccF[m] + Ei * (ds / zm * (fp[m] + fc[m] + g["lP"] * sPs + g["lC"] * sCs + g["lF"] * sFs + g["lv"] * svs
+                                                     + (g["RPhi"] if forcing else A(0))) + ds * ff[m])
+            cp, cc, cv = matvec(g["CP"], XP), matvec(g["CC"], XC), matvec(g["Cv"], xv)
+            for k in range(NE):
+                AccC[k] = AccC[k] + ds * (cp[k] + cc[k] + cv[k] + (g["RC"] if forcing else A(0)))
+            X = dict(P=XP, F=XF, C=XC, v=xv)
+    return dict(X=X, nquad=nq, worst_self=worstc)
+
+
+def quad_edges(P, cell, n):
+    """n quadrature cells of a gain cell as (zmin, zmax, hmin, hmax, ds, sin phi) with ds an upper bound of the arclength"""
+    out = []
+    if cell["kind"] == "ray":
+        e = cut(cell["lo"], cell["hi"], n)
+        for i in range(n):
+            ra, rb = e[i], e[i + 1]
+            out.append((ra, rb, P.ca / ra, P.ca / rb, rb - ra, A(1)))
+    else:
+        e = cut(cell["lo"], cell["hi"], n)                       # theta from tha to thb; the path runs the other way
+        for i in range(n - 1, -1, -1):
+            ta, tb = e[i], e[i + 1]
+            tbb = ivl(ta, tb)
+            rho_hi = P.t * la.exp(-P.c * ta)
+            rho_lo = P.t * la.exp(-P.c * tb)
+            h = la.exp(P.c * tbb) * la.cos(tbb) / P.t
+            out.append((rho_lo, rho_hi, A(h.lower()), A(h.upper()), rho_hi * P.sq * (tb - ta), P.sphi_spiral))
+    return out
+
+
+# ======================================================================================================================
+# one target
+# ======================================================================================================================
+def start_vector(sd):
+    return list(sd["x"])
+
+
+def run_target(inner, sd, t, c, cellw=0.02, thr=None, dhmax=None, z0=None, kappa=None, verbose=True):
+    """Parts 1 to 3 for the real target t and the spiral constant c: gain cells, domain test, constants, the recursion (forced from the
+    super-solution sd['x'], homogeneous from 1), the enclosures of x at the target"""
+    t_start = time.time()
+    z0 = z0 or Z0PATH
+    kappa = kappa or KAPPA
+    P = Path(t, z0, kappa, c)
+    cells = path_cells(P, inner, cellw)
+    dom_ok = all(cl["dom"]["ok"] for cl in cells)
+    dom_max = max(fl(cl["dom"]["ratio"]) for cl in cells)
+    if not dom_ok:
+        return dict(t=t, c=c, ok=False, why=f"gamma' leaves lemma S's domain D (U0 |z| / (cos + sin) up to {dom_max:.4f} > 1)",
+                    domain_ratio=dom_max, ncells=len(cells))
+    gains, mx = [], dict(R_phi=A(0), R_C=A(0), TF=A(0), G=A(0), vt_lip=A(0))
+    Jmax = {}
+    ell = {}
+    t1 = time.time()
+    for cl in cells:
+        cc, _ = inner.consts(cl["z"], up(cl["rmax"]))
+        gains.append(gain_form(cc, inner))
+        merge_max(Jmax, cc["J"])
+        merge_max(ell, cc["ell"])
+        for k in mx:
+            mx[k] = amaxv(mx[k], cc[k])
+    tcons = time.time() - t1
+    xs = start_vector(sd)
+    t2 = time.time()
+    vf = volterra(inner, P, cells, gains, xs, forcing=True, thr=thr, dhmax=dhmax)
+    vh = volterra(inner, P, cells, gains, [A(1)] * len(COMPS), forcing=False, thr=thr, dhmax=dhmax)
+    tvol = time.time() - t2
+    Xf, Xh = vf["X"], vh["X"]
+    hom = max(fl(v) for key in ("P", "F", "C") for v in Xh[key])
+    out = dict(t=t, c=c, ok=True, domain_ratio=dom_max, ncells=len(cells), nquad=vf["nquad"], self_coeff=vf["worst_self"],
+               x_end={k: max(fl(v) for v in Xf[k]) for k in "PFCv"}, sum_xPhi=fl(sum(Xf["F"], A(0))),
+               E_vol=float(la.log(arb(hom)).upper()), x_max=max(fl(v) for k in "PFCv" for v in Xf[k]),
+               sups={k: fl(v) for k, v in mx.items()},
+               gam={f"{a}{b}": max(fl(v) for k, v in Jmax.items() if k[0][0] == a and k[1][0] == b) for a, b in
+                    (("F", "P"), ("F", "F"), ("F", "C"), ("C", "P"), ("C", "C"), ("C", "v"))},
+               ell={k: fl(v) for k, v in ell.items()}, x_start={k: max(fl(sd["x"][i]) for i, cc_ in enumerate(COMPS) if cc_[0] == k) for k in "PFCv"},
+               sec=dict(cells=tcons, volterra=tvol, total=time.time() - t_start))
+    if verbose:
+        print(f"target {t}: c = {c}, D: U0 |z| / (cos + sin) <= {dom_max:.5f} on all {len(cells)} gain cells; {vf['nquad']} quadrature cells "
+              f"(self coefficient <= {vf['worst_self']:.3f}); E_vol = {out['E_vol']:.3f}; sum x_Phi = {out['sum_xPhi']:.4g}; "
+              f"x_end {({k: float(f'{v:.4g}') for k, v in out['x_end'].items()})}  [{out['sec']['total']:.0f} s]", flush=True)
+    return out
