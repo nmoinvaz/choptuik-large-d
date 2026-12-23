@@ -61,8 +61,7 @@ the last bridge's bound at z = 0.0085 is above the actual |Z¹|.
 
 ## 4. Controls (`check`: exit 0 at M = 3 and 1; other codes in `exit_codes.txt`)
 - **(a)** 20 random points on each of the 5 table paths: the double blocks and forcing of `j1_h2_M3` lie below the
-  cell bounds and in their cell's box; cell/double is 1.0000 to 1.0615 for entries above 1 % of the block's sup. **The
-  stated factor is 1.25.**
+  cell bounds, inside their cell's box; cell/double 1.0000 to 1.0615 (entries over 1 % of the block's sup): factor 1.25.
 - **(b)** M = 1, c = 0.03: ∫g = 0.34272 (record 0.34284, doubles 0.3415); x_end (122, 1.03×10⁵, 17.1) above the actual
   |Z¹| (0.364, 84.7, 3.435); E_vol 9.186 (doubles 9.384). M = 3, u\* = 0.0081: x_end (4.8×10⁵, 3.0×10⁹, 294.5) is
   above the actual |Z¹| too.
