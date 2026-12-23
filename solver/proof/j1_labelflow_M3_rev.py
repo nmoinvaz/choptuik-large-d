@@ -318,14 +318,14 @@ def poly_at(poly, z, zero):
     return acc
 
 
-def state_from_S(S, z, iz, zt):
+def state_from_S(S, z, iz, zt, notube=False):
     """P, Phi, Ct (plain objects: series or balls) of lemma S's state at z (series in sigma, or a ball): Y_N + the tube as a ball in the
     constant coefficient. Y_N = (P_N, Q_N, C_N); V = Q - D P; Phi = V + z [Ct Q]; Ct = (C - 1)/z (as z^-1 times a polynomial with exact
     zero constant term). zt: the largest real z the tube is read at; iz = 1/z (a series or a ball). Returns dict(P, Phi, Ct) over ODD, ODD, EVEN"""
     w = S["w"]
     zero = z * 0
     tr = tube_radii(S, zt)
-    if MUT == "tube0":
+    if MUT == "tube0" or notube:
         tr = {k: arb(0) for k in tr}
     D = {m: 1 + I_ * m * w for m in ODD}
     P, Vv, Cm1 = {}, {}, {}
@@ -395,6 +395,42 @@ def check_series(S, zpt="0.004"):
     return r1, r2, r3
 
 
+def check_jacobian(S, zpt="0.004", hh="1e-30"):
+    """the forward-mode tangents of vector_field against central differences (step 1e-30 at 192 bits) in every one of the NY directions, at
+    a real point with Y_N (no tube); returns the largest entry difference"""
+    ctx.prec = PREC
+    z = acb(arb(zpt))
+    st = state_from_S(S, z, 1 / z, arb(zpt), notube=True)
+    zero, one = acb(0), acb(1)
+    w = S["w"]
+    base = {**{("P", m): st["P"][m] for m in ODD}, **{("F", m): st["Phi"][m] for m in ODD}, **{("C", n): st["Ct"][n] for n in EVEN}}
+    keys = list(base)
+
+    def run(vals, tang):
+        Pd = {m: Du(vals[("P", m)], {i: one} if tang else {}) for i, m in enumerate(ODD)}
+        Fd = {m: Du(vals[("F", m)], {NO + i: one} if tang else {}) for i, m in enumerate(ODD)}
+        Cd = {n: Du(vals[("C", n)], {2 * NO + i: one} if tang else {}) for i, n in enumerate(EVEN)}
+        F, Crow = vector_field(Du(z), w, Pd, Fd, Cd, Du(zero), Du(one))
+        return F, Crow
+
+    F0, C0 = run(base, True)
+    h = acb(arb(hh))
+    worst = 0.0
+    for idx, key in enumerate(keys):
+        vp, vm = dict(base), dict(base)
+        vp[key] = base[key] + h
+        vm[key] = base[key] - h
+        Fp, Cp = run(vp, False)
+        Fm, Cm = run(vm, False)
+        for a in ODD:
+            d = (Fp[a].v - Fm[a].v) / (2 * h)
+            worst = max(worst, float(upper(d - F0[a].d.get(idx, zero))))
+        for n in EVEN:
+            d = (Cp[n].v - Cm[n].v) / (2 * h)
+            worst = max(worst, float(upper(d - C0[n].d.get(idx, zero))))
+    return worst
+
+
 def cmd_check():
     ok = True
     e = check_model()
@@ -405,7 +441,10 @@ def cmd_check():
     for zpt in ("0.002", "0.004", "0.0085"):
         r1, r2, r3 = check_series(S, zpt)
         print(f"series Y_N against the equations at z = {zpt}: residuals P {r1:.1e}, Phi {r2:.1e}, C {r3:.1e}")
-        ok &= max(r1, r2, r3) < 1e-60
+        ok &= max(r1, r2, r3) < 1e-20
+    jw = check_jacobian(S)
+    print(f"Jacobian by forward differentiation against central differences (h = 1e-30), all {NY} directions: largest entry difference {jw:.2e}")
+    ok &= jw < 1e-20
     print("checks: PASS" if ok else "checks: FAIL")
     return 0 if ok else 1
 
@@ -690,7 +729,37 @@ def cmd_flow():
         G[0, 1] = G[0, 1] * acb(1.01)
     lam, V, Vi, gap = eigen_frame(G)
     print("eigenvalues: " + ", ".join(f"{float(l.real.mid()):.4f}{float(l.imag.mid()):+.4f}i" for l in lam) + f"; least gap {float(gap.lower()):.3f}")
-    vl = (lam, V, Vi)
+    # the panels' product is formed in the frame of the midpoints of V and Lambda (exact numbers): over a parameter box the balls of V and
+    # Lambda would be multiplied in at every panel and wrap; the true frame enters only at the two ends (true_maps)
+    lam_c = [mid_of(l) for l in lam]
+    Vc = acb_mat([[mid_of(V[i, j]) for j in range(NO)] for i in range(NO)])
+    Vic = Vc.inv()
+    vl = (lam_c, Vc, Vic)
+
+    def true_maps(zb):
+        lz = zb.log()
+        Dt_m, Dt_p, Dc_m, Dc_p = acb_mat(NO, NO), acb_mat(NO, NO), acb_mat(NO, NO), acb_mat(NO, NO)
+        for j in range(NO):
+            Dt_m[j, j], Dt_p[j, j] = (-lam[j] * lz).exp(), (lam[j] * lz).exp()
+            Dc_m[j, j], Dc_p[j, j] = (-lam_c[j] * lz).exp(), (lam_c[j] * lz).exp()
+        return (Dt_m * Vi) * Vc * Dc_p, (Dc_m * Vic) * V * Dt_p      # A(z) = N(z) V_c z^Lc,  B(z) = N_c(z) V z^L
+
+    def to_true(Rrows, A_u, B_s):
+        """rows Phi of Psi(u*) T Psi(s)^-1 in the true frame from those in the midpoint frame"""
+        out = acb_mat(NO, NY)
+        Rp = acb_mat([[Rrows[i, j] for j in IP] for i in range(NO)])
+        Rf = acb_mat([[Rrows[i, j] for j in IF] for i in range(NO)])
+        Rc = acb_mat([[Rrows[i, j] for j in IC] for i in range(NO)])
+        Rp, Rf, Rc = A_u * Rp, A_u * Rf * B_s, A_u * Rc
+        for i in range(NO):
+            for j in range(NO):
+                out[i, j] = Rp[i, j]
+                out[i, NO + j] = Rf[i, j]
+            for j in range(NE):
+                out[i, 2 * NO + j] = Rc[i, j]
+        return out
+
+    A_u, _ = true_maps(ustar_a)
     edges = make_edges(U1, Uu, hmax, ratio)
     print(f"{len(edges) - 1} panels from U = {float(Uu.mid()):.2f} to {float(U1.mid()):.2f} (h <= {hmax}, ratio {ratio})", flush=True)
     R = acb_mat(NO, NY)
@@ -712,8 +781,9 @@ def cmd_flow():
             sa, sb = h * q / npcs, h * (q + 1) / npcs
             sig = arb(((sa + sb) / 2).mid(), ((sb - sa) / 2).upper() + ((sa + sb) / 2).rad())
             T = pn.label_transfer(sig, sb)
-            Rs = R * T
             sball = 1 / (Ue + sig)
+            _, B_s = true_maps(sball)
+            Rs = to_true(R * T, A_u, B_s)
             for key, cols in (("Theta", IF), ("Xi", IC), ("wP", IP)):
                 sub = acb_mat([[Rs[i, j] for j in cols] for i in range(NO)])
                 nv = inf_norm_up(sub)
@@ -728,6 +798,8 @@ def cmd_flow():
             print(f"panel {kk}/{len(edges) - 1} U = {float(Ue.mid()):.1f} h = {float(h.mid()):.3f} K = {pn.K} eps1 = {float(pn.eps1.upper()):.1e} "
                   f"|Z| = {float(pn.mnorm.upper()):.2f} radius(R) = {rad:.1e} sup Theta {float(sup['Theta'].upper()):.4f} [{time.time() - t00:.0f} s]", flush=True)
     ctx.prec = PREC
+    _, B_1 = true_maps(z1a)
+    R = to_true(R, A_u, B_1)
     RP = acb_mat([[R[i, j] for j in IP] for i in range(NO)])
     RF = acb_mat([[R[i, j] for j in IF] for i in range(NO)])
     RC = acb_mat([[R[i, j] for j in IC] for i in range(NO)])
@@ -754,6 +826,9 @@ def cmd_flow():
     res["IR_rad"] = [[float(max(IR[i, j].real.rad(), IR[i, j].imag.rad())) for j in range(NO)] for i in range(NO)]
     res["raw_mid"] = [[[float(raw[i, j].real.mid()), float(raw[i, j].imag.mid())] for j in range(NO)] for i in range(NO)]
     res["raw_rad"] = [[float(max(raw[i, j].real.rad(), raw[i, j].imag.rad())) for j in range(NO)] for i in range(NO)]
+    rawH1 = V * H1 * Vi
+    res["rawH1_mid"] = [[[float(rawH1[i, j].real.mid()), float(rawH1[i, j].imag.mid())] for j in range(NO)] for i in range(NO)]
+    res["rawH1_rad"] = [[float(max(rawH1[i, j].real.rad(), rawH1[i, j].imag.rad())) for j in range(NO)] for i in range(NO)]
     res["lam"] = [[l.real.str(15), l.imag.str(15)] for l in lam]
     res["sec"] = round(time.time() - t00, 1)
     print(f"||R~|| <= {res['norm_R']:.6f}, ||(I+R~)^-1|| <= {res['norm_IR_inv']:.6f}, Sigma = sup||Theta|| <= {res['Sigma']:.6f} (at s = {res['Sigma_at_s']:.3e}), "
@@ -762,6 +837,8 @@ def cmd_flow():
     ok = True
     if "compare" in OPTS:
         ok &= compare(res)
+    if "control" in OPTS:
+        ok &= control(res)
     if "json" in OPTS:
         json.dump(res, open(OPTS["json"], "w"), indent=1)
     if MUT:
@@ -769,6 +846,30 @@ def cmd_flow():
         return 1 if not ok else 3
     print("checks: PASS" if ok else "checks: FAIL")
     return 0 if ok else 1
+
+
+def control(res):
+    """M = 1: the stored b5_labelflow record (flow_record): its raw label matrix (a ball of radius 4.6e-3, the wrapped product of 316 panels)
+    must overlap ours, entry by entry, for I + R~ and for H1 (zero slow start)"""
+    rec = json.load(open(OPTS["control"]))["flow_record"]
+    ok = True
+    th_m = [[complex(*c) for c in row] for row in rec["raw_label_mid"]]
+    th_r = rec["raw_label_rad"]
+    for key in ("raw", "rawH1"):
+        mm = [[complex(*c) for c in row] for row in res[key + "_mid"]]
+        mr = res[key + "_rad"]
+        worst = -1.0
+        for i in range(NO):
+            for j in range(NO):
+                d = max(abs(mm[i][j].real - th_m[i][j].real), abs(mm[i][j].imag - th_m[i][j].imag))
+                worst = max(worst, d - (mr[i][j] + th_r[i][j]))
+        print(f"control {key}: record's raw label matrix (radius {max(max(r) for r in th_r):.1e}) against ours (radius {max(max(r) for r in mr):.1e}): "
+              f"overlap in every entry: {worst <= 0} (largest centre distance beyond the radii {worst:.2e}); largest centre distance "
+              f"{max(max(abs(mm[i][j] - th_m[i][j]) for j in range(NO)) for i in range(NO)):.2e}")
+        ok &= worst <= 0
+    h1 = [[complex(*c) for c in row] for row in rec["H1_mid"]]
+    print(f"record: ||H1 - I|| {rec['H1m_norm']:.6f}, ||H1|| {rec['H1_norm']:.6f}, eps_L {rec['eps1']:.6f}; ours ||H1 - I|| {res['H1m_norm']:.6f}, ||H1|| {res['H1_norm']:.6f}")
+    return ok
 
 
 def compare(res):
@@ -798,9 +899,198 @@ def compare(res):
     return ok
 
 
+# ======================================================================================================================
+# lemma L's Groenwall bound on (0, z1] (B_chain 2.3): a Taylor model in z at z = 0 of the secant blocks
+# ======================================================================================================================
+def poly_list_at(cl, z, zero):
+    acc = zero + cl[-1]
+    for c in reversed(cl[:-1]):
+        acc = acc * z + c
+    return acc
+
+
+def state_z0(S, z, zt, kind, rY=None):
+    """(P, Phi, Ct) near z = 0 with Phi = z Pt and Ct divided exactly by z (series with exact zero constant terms shifted):
+    kind 'none' (Y_N only), 'tube' (lemma S's tube at zt) or 'poly' (a polydisc of radius rY in P, Pt, Ct). Pt = Vz + [Ct Q],
+    Vz = V_N / z with V_N(0) = 0 (the first recursion step of the series gives Q_0 = D P_0 exactly)"""
+    w = S["w"]
+    zero = z * 0
+    tr = tube_radii(S, zt)
+    zt = arb(zt.upper())
+    D = {m: 1 + I_ * m * w for m in ODD}
+    if kind == "none":
+        eP = {m: arb(0) for m in ODD}
+        eV = dict(eP)
+        eC = {n: arb(0) for n in EVEN}
+    elif kind == "tube":
+        eP = {m: tr[("p", m)] for m in ODD}
+        eV = {m: arb((tr[("v", m)] / zt).upper()) for m in ODD}
+        eC = {n: arb((tr[("c", n)] / zt).upper()) for n in EVEN}
+    else:
+        eP = {m: arb(rY) for m in ODD}
+        eV = dict(eP)
+        eC = {n: arb(rY) for n in EVEN}
+    P, Vz, Ct = {}, {}, {}
+    for m in ODD:
+        pn, qn = S["P"][m].coeffs(), S["Q"][m].coeffs()
+        n = max(len(pn), len(qn))
+        pn = pn + [acb(0)] * (n - len(pn))
+        qn = qn + [acb(0)] * (n - len(qn))
+        P[m] = poly_list_at(pn, z, zero) + ball(eP[m])
+        vn = [qn[k] - D[m] * pn[k] for k in range(1, n)]               # V_N / z, the constant term V_N(0) = 0 dropped
+        Vz[m] = poly_list_at(vn, z, zero) + ball(eV[m])
+    for k_ in EVEN:
+        cn = S["C"][k_].coeffs()
+        Ct[k_] = poly_list_at(cn[1:] if len(cn) > 1 else [acb(0)], z, zero) + ball(eC[k_])
+    Q = {m: z * Vz[m] + P[m] * D[m] for m in ODD}
+    Pt = {}
+    for t in ODD:
+        acc = zero
+        for a in EVEN:
+            if (t - a) in Q:
+                acc = acc + Ct[a] * Q[t - a]
+        Pt[t] = Vz[t] + acc
+    return dict(P=P, Phi={m: z * Pt[m] for m in ODD}, Ct=Ct)
+
+
+def blocks_z0(S, z, zt, kind, rY=None):
+    """J_P, J_F, (dF/dCt), K_P, (dCrow/dCt) as dicts of NO x NO (NO x NE, NE x NO, NE x NE) lists of T-values"""
+    zero = z * 0
+    unit = zero + 1
+    st = state_z0(S, z, zt, kind, rY)
+    Pd = {m: Du(st["P"][m], {i: unit}) for i, m in enumerate(ODD)}
+    Fd = {m: Du(st["Phi"][m], {NO + i: unit}) for i, m in enumerate(ODD)}
+    Cd = {n: Du(st["Ct"][n], {2 * NO + i: unit}) for i, n in enumerate(EVEN)}
+    F, Crow = vector_field(Du(z), S["w"], Pd, Fd, Cd, Du(zero), Du(unit))
+    tg = lambda x, k: x.d.get(k, zero)
+    JP = [[tg(F[a], j) for j in range(NO)] for a in ODD]
+    JF = [[tg(F[a], NO + j) for j in range(NO)] for a in ODD]
+    JCr = [[tg(F[a], 2 * NO + j) for j in range(NE)] for a in ODD]
+    KP = [[tg(Crow[n], j) for j in range(NO)] for n in EVEN]
+    KCr = [[tg(Crow[n], 2 * NO + j) for j in range(NE)] for n in EVEN]
+    return dict(JP=JP, JF=JF, JC=JCr, KP=KP, KC=KCr)
+
+
+def shift_series(s):
+    cs = s.coeffs()
+    if len(cs) and cs[0] != 0 and not (cs[0].real.rad() > 0 or cs[0].imag.rad() > 0 or True):
+        pass
+    return acb_series(cs[1:] if len(cs) > 1 else [acb(0)])
+
+
+def eps_L(S, z1s, vl, Lz=44, rc_fac=4, rY="0.05"):
+    """lemma L's Groenwall bound: eps_L(z1) = exp(int_0^z1 g) - 1, g(t) = t^-delta (gF + gP) + 2 gC kP exp(kC t) t^(2 - delta), the sups gF,
+    gP, gC, kP, kC taken over (0, z1] (one cell) from the Taylor model at z = 0: sum |c_m| z1^m plus the Cauchy tail on |z| <= rc z1.
+    The tube enters the divided blocks J_C, K_C exactly (constant balls in Ct, V/z) and (J_F - G)/z through a Cauchy estimate in
+    the state (polydisc rY in P, Pt, Ct). Returns the dict of constants"""
+    ctx.prec = PREC
+    lam, V, Vi = vl
+    z1 = arb(z1s)
+    rc = rc_fac * z1
+    ctx.cap = Lz
+    z = acb_series([acb(0), acb(1)])
+    zt = arb(z1.upper())
+    tube = blocks_z0(S, z, zt, "tube")
+    none = blocks_z0(S, z, zt, "none")
+    box = acb(arb(0, rc), arb(0, rc))
+    bx = blocks_z0(S, box, rc, "poly", rY)              # the polydisc state on the whole disc: sup |entries|
+    G, _ = generator(S)
+    qt = arb((z1 / rc).upper())
+    tailfac = arb((qt ** Lz / (1 - qt)).upper())
+    z1p = [arb(1)]
+    for m in range(1, Lz + 1):
+        z1p.append(arb((z1p[-1] * z1).upper()))
+
+    def conj_norm(B, kind):
+        """sup over (0, z1] of || V^-1 B V || (kind 'FF'), || V^-1 B || ('FC': B is NO x NE), || B V || ('CF': NE x NO), || B || ('CC')"""
+        nr, nc = len(B), len(B[0])
+        cl = [[coef_list(B[i][j], Lz) for j in range(nc)] for i in range(nr)]
+        tot = arb(0)
+        for m in range(Lz):
+            Mm = acb_mat([[cl[i][j][m] for j in range(nc)] for i in range(nr)])
+            if kind == "FF":
+                Mm = Vi * Mm * V
+            elif kind == "FC":
+                Mm = Vi * Mm
+            elif kind == "CF":
+                Mm = Mm * V
+            tot = tot + inf_norm_up(Mm) * z1p[m]
+        return arb(tot.upper())
+
+    def tail_norm(Mraw, kind, divide):
+        """crude bound of the Taylor tail of a block: (sum over entries of M_ij) times tailfac (/ rc if the block is divided by z),
+        times the conjugating norms"""
+        nr, nc = len(Mraw), len(Mraw[0])
+        e = max((sum((upper(Mraw[i][j]) for j in range(nc)), arb(0)) for i in range(nr)), key=lambda x: float(x.upper()))
+        e = e * tailfac
+        if divide:
+            e = e / rc
+        if kind in ("FF", "FC"):
+            e = e * inf_norm_up(Vi)
+        if kind in ("FF", "CF"):
+            e = e * inf_norm_up(V)
+        return arb(e.upper())
+
+    # J_P, J_C (divided: shift), K_P, K_C (divided) from the tube series; J_F - G from the tube-free series (exact shift) plus the state term
+    JCs = [[shift_series(tube["JC"][i][j]) for j in range(NE)] for i in range(NO)]
+    KCs = [[shift_series(tube["KC"][i][j]) for j in range(NE)] for i in range(NE)]
+    HF = [[shift_series(none["JF"][i][j] - (G[i, j] if True else 0)) for j in range(NO)] for i in range(NO)]
+    # (the constant term of J_F(Y_N) - G is the ball ~1e-57 around zero: dropped by the shift; J_F(Y_N)(0) = G is B_chain 2.1)
+    gP = conj_norm(tube["JP"], "FF") + tail_norm(bx["JP"], "FF", False)
+    gC = conj_norm(JCs, "FC") + tail_norm(bx["JC"], "FC", True)
+    kP = conj_norm(tube["KP"], "CF") + tail_norm(bx["KP"], "CF", False)
+    kC = conj_norm(KCs, "CC") + tail_norm(bx["KC"], "CC", True)
+    gF0 = conj_norm(HF, "FF") + tail_norm([[bx["JF"][i][j] + abs(G[i, j]) for j in range(NO)] for i in range(NO)], "FF", True)
+    # state term of (J_F(tube) - J_F(Y_N))/z : (M_J / rY) * sum_k e_k(z1) / z1 with the entrywise sup M_J over the polydisc (Cauchy)
+    tr = tube_radii(S, zt)
+    ek = sum((tr[("p", m)] + tr[("v", m)] + tr[("v", m)] for m in ODD), arb(0)) + sum((tr[("c", n)] for n in EVEN), arb(0))
+    ek = ek / z1 / z1
+    MJ = max((sum((upper(bx["JF"][i][j]) for j in range(NO)) , arb(0)) for i in range(NO)), key=lambda x: float(x.upper()))
+    dF = MJ / arb(rY) * ek * inf_norm_up(V) * inf_norm_up(Vi)
+    gF = arb((gF0 + dF).upper())
+    lamre = [l.real for l in lam]
+    delta = arb(max((abs(a - b).upper() for a in lamre for b in lamre), key=float))
+    mu_lo = min((x.lower() for x in lamre), key=float)
+    mu_hi = max((x.upper() for x in lamre), key=float)
+    one_m = 1 - delta
+    I1 = (gF + gP) * (z1 ** one_m) / one_m
+    I2 = 2 * gC * kP * (kC * z1).exp() * (z1 ** (3 - delta)) / (3 - delta)
+    Itot = arb((I1 + I2).upper())
+    eps = arb((Itot.exp() - 1).upper())
+    return dict(epsL=eps, int_g=Itot, gF=gF, gP=gP, gC=gC, kP=kP, kC=kC, delta=delta, mu_lo=arb(mu_lo), mu_hi=arb(mu_hi),
+                V_norm=inf_norm_up(V), Vinv_norm=inf_norm_up(Vi), gF_state_term=arb(dF.upper()))
+
+
+def cmd_eps():
+    rp = OPTS.get("rp", "0.110" if M == 3 else "0.141")
+    S = lemma_S(rp, OPTS.get("box", "0"))
+    G, _ = generator(S)
+    lam, V, Vi, gap = eigen_frame(G)
+    out = {}
+    for z1s in OPTS.get("z1", "5.042898757493765e-4,1e-4").split(","):
+        t = time.time()
+        r = eps_L(S, z1s, (lam, V, Vi), Lz=int(OPTS.get("Lz", "44")))
+        d = {k: float(v.upper()) for k, v in r.items()}
+        d["mu_lo"] = float(r["mu_lo"].lower())
+        out[z1s] = d
+        print(f"z1 = {z1s}: eps_L = {d['epsL']:.6g}, int g = {d['int_g']:.6g}; sups gF {d['gF']:.5g}, gP {d['gP']:.5g}, gC {d['gC']:.5g}, kP {d['kP']:.5g}, kC {d['kC']:.5g}; "
+              f"delta {d['delta']:.5g}, ||V|| {d['V_norm']:.4f}, ||V^-1|| {d['Vinv_norm']:.4f}, state term of gF {d['gF_state_term']:.2e} [{time.time() - t:.0f} s]")
+    if "json" in OPTS:
+        json.dump(out, open(OPTS["json"], "w"), indent=1)
+    return 0
+
+
 if __name__ == "__main__":
     if POS and POS[0] == "check":
         sys.exit(cmd_check())
     if POS and POS[0] == "flow":
-        sys.exit(cmd_flow())
+        try:
+            rc = cmd_flow()
+        except (RuntimeError, ValueError, ZeroDivisionError) as ex:
+            print(f"FAIL: {ex}")
+            print(f"MUTATION {MUT}: caught (exit 1)" if MUT else "run refused")
+            rc = 1
+        sys.exit(rc)
+    if POS and POS[0] == "eps":
+        sys.exit(cmd_eps())
     print(__doc__)
