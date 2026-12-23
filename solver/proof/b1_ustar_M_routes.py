@@ -78,7 +78,7 @@ class System:
         self.J = J
         self.pole = (MUT == "pole")
 
-    def inner(self, z):
+    def series_state(self, z):
         N = min(self.J, max(8, int(0.5 / abs(z))))
         P = {m: sum(self.D[j][m] * z ** j for j in range(N)) for m in ODD}
         Q = {m: sum(self.S[j][m] * z ** j for j in range(N)) for m in ODD}
@@ -189,7 +189,7 @@ def nsteps(zf, hu):
 
 def start_data(sysm):
     zs = S0 * mp.exp(1j * ALPHA)
-    y = sysm.inner(zs)
+    y = sysm.series_state(zs)
     amp = mp.mpf(OPTS.get("amp", "1e-14"))
     # a deterministic admixture: amp times (1 + |y_i|) times a fixed unit complex number per component
     for i in range(len(y)):
@@ -222,7 +222,7 @@ def cmd_run():
         print(f"{name} {kind}: {nst} steps, end |z| = {float(abs(zf(mp.mpf(1)))):.6f}, worst local error estimate {mp.nstr(worst_local, 3)} "
               f"[{time.time() - t0:.0f} s]", flush=True)
     zend = zf(mp.mpf(1))
-    yin = sysm.inner(zend)
+    yin = sysm.series_state(zend)
     res = dict(route=name, lnn=lnn, amp=OPTS.get("amp", "1e-14"), dps=mp.mp.dps, hu=hu, mutate=MUT, zend=[str(zend.real), str(zend.imag)],
                y=[[str(v.real), str(v.imag)] for v in y], worst_local=str(worst_local), seconds=time.time() - t0,
                w_over_inner=[float(abs(a - b)) for a, b in zip(y, yin)], trace=trace)
