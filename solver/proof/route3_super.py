@@ -50,6 +50,16 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
                        10.18 Part A: the nu-uniform growth lemma.  For each K, the hypothesis X_m <= xh K^m m^-2, vs_m <= vh K^m m^-1, eps_m <= eh K^m m^-1 (Crude's X, vs, eps) is closed by
                        induction from NU0 on with uniform constants (pair sums exact to ND and bounded beyond), and every derived bound is checked against Crude to nu = 251.  Exit 1 when a K
                        does not close.  --mutate=uni_kappa (kernel constants / 10) and uni_w1 (weights <= 1: the head sum costs 2 nu) must fail.
+    --lemmaz_big L0 MU NU,NU,.. [Q]
+                       10.18 Part B, a finite check: the bound of Lemma Z (10.16.1) at l up to L0 > 25 (exact majorant table of the orders <= 99 at that L0, the template shape falling like MU w^2 / (4 (l + 1))
+                       beyond l = 25), per nu the worst (B0 + B1 + B2)/D in windows of l.  Gate: < 1 for every l < min(L0, 1.8 nu).  --mutate=lzb_mu1 (shape rising 1% faster than |a|) must fail.
+    --levelscan K MU,MU,.. Q,Q,.. NU,NU,..
+                       10.18 Part B: log10 of (template level T_nu(L0) / t_L0) / (the bound of --uniform at K) at the best L0 for each nu, mu (the template's shape ratio beyond l = 25 against the
+                       lower bound of |a^nu_l|) and q.  H1 at the template level needs a nonnegative entry for every nu >= 251.  Exit 1 when no (mu, q) pair does (mu = 0.54, q = 1/50 is the 10.16 template).
+    --uniform_at K NU,NU,.. [EXACT_CSV]
+                       10.18 item 5: the bound of --uniform (K = 4.2, 4.5, 5 or 6) at the listed nu against Crude's X_nu and, where the CSV has the row, the exact sup_l |u_nu(l)|.  Exit 1 if below.
+    --template_big L0 MU N0 N1 [Q]
+                       10.18 Part B, the direct template run of --template with the late level at L0 > 25 and the shape falling like MU w^2 / (4 (l + 1)) beyond l = 25 (finite range).
     --exact_hi N PREC NMAX OUT [STEP NRICH]
                        10.18: the same tables to a large NMAX (N - 20 > 2 NMAX), one CSV row per nu written at once (|x_{nu,0}|, peak of |u_nu|, |u_nu(l)| at l = ceil(1.5 nu), 2 nu, nu).
     --crude NMAX EXACT_CSV|- OUT
@@ -1551,6 +1561,180 @@ def uniform_lemma(K, nu0=151, Nd=1500, nugate=251, quiet=False):
     return ok and good, out
 
 
+def lemmaz_big(L0, mu_s, nus, N0=99, Qs="1/50", P=2, infl=1.02, rho_s="6/5", lcut=25):
+    """10.18 Part B (a finite check, not a proof): the Lemma Z bound of 10.16.1 at l up to L0 > 25.  The exact table of the orders <= N0 is the majorant with L0 = L0 (so X_r(l) is
+    the table at every l < L0).  The template shape is u_l of 10.16 for l < lcut and u_(l+1) = mu (w^2 / (4 (l + 1))) u_l beyond, so D_l = (1 - mu)(w^2 / (4 (l + 1))) u_l for
+    l >= lcut.  Per nu: max over windows of l of B0/D, B1/D, B2/D and (B0 + B1 + B2)/D, S_w = 4/(rho^2 - 1) + nu^3 rho^(-nu/2) / (2 101^2), W = N0/2.
+    Gate: (B0 + B1 + B2)/D < 1 for every l < min(L0, 1.8 nu)."""
+    t0 = time.time()
+    mu = parse_q(mu_s)
+    rho = parse_q(rho_s)
+    M = make_arb(L0)
+    for nu in range(3, N0 + 1, 2):
+        M.add_order(nu)
+    print(f"[{time.time() - t0:.0f} s] exact majorant table of the orders <= {N0} at L0 = {L0}")
+    Q, xN, u, C = lz_consts(M, N0, Qs, P, infl)
+    for l in range(lcut, M.N - 1):
+        u[l + 1] = mu * M.w * M.w / (4 * (l + 1)) * u[l]
+    if MUT == "lzb_mu1":
+        for l in range(lcut, M.N - 1):
+            u[l + 1] = (M.w * M.w / (4 * (l + 1)) * u[l]) * (1 + arb(1) / 100)       # D_l < 0 beyond lcut
+    eps = rho * Q.sqrt() ** (-1)
+    W = arb(N0) ** 2 / (2 * N0)
+    Sinf = 4 / (rho * rho - 1)
+    ok = True
+    wins = [(0, 25), (25, 100), (100, 250), (250, 500), (500, 750), (750, 1000), (1000, 2000)]
+    print(f"mu = {mu_s}, q = {Qs}, rho = {rho_s}; the shape u_l falls like mu w^2 / (4 (l + 1)) beyond l = {lcut}")
+    print("| nu | l window | max B0/D | max B1/D | max B2/D | max (B0 + B1 + B2)/D at l |")
+    print("|---|---|---|---|---|---|")
+    for nu in nus:
+        S_ = Sinf + arb(nu) ** 3 * rho ** (-(nu // 2)) / (2 * 101 ** 2)
+        B1, B2, D, bt, Sw, B0 = lz_bound(M, u, C, Q, N0, P, nu, rho, eps, W, Sw=S_)
+        lim = min(M.L0, int(1.8 * nu))
+        for (a, b) in wins:
+            if a >= lim:
+                break
+            b = min(b, lim)
+            idx = range(a, b)
+            if any(not D[l].lower() > 0 for l in idx):
+                print(f"| {nu} | [{a}, {b}) | D_l <= 0 |||| FAILS")
+                ok = False
+                continue
+            rat = [((B0[l] + B1[l] + B2[l]) / D[l]).upper() for l in idx]
+            lm = max(idx, key=lambda l: float(rat[l - a].mid().str(8, radius=False)))
+            fm = lambda v: v.str(4, radius=False)
+            r0 = max((B0[l] / D[l]).upper() for l in idx)
+            r1 = max((B1[l] / D[l]).upper() for l in idx)
+            r2 = max((B2[l] / D[l]).upper() for l in idx)
+            good = bool(rat[lm - a] < 1)
+            ok &= good
+            print(f"| {nu} | [{a}, {b}) | {fm(r0)} | {fm(r1)} | {fm(r2)} | {fm(rat[lm - a])} ({lm}){'' if good else ' FAILS'} |", flush=True)
+        print(f"[{time.time() - t0:.0f} s] nu = {nu} done", flush=True)
+    print(f"gate: (B0 + B1 + B2)/D < 1 for every l < min(L0, 1.8 nu) at every nu listed: {'ok' if ok else 'FAILS'}")
+    return ok
+
+
+def template_big(L0, mu_s, N0, N1, Qs="1/50", P=2, infl=1.02, lcut=25, step=100):
+    """10.18 Part B, the direct run of 10.15.2 with a late level at L0 > 25: the exact table of the orders <= N0 is the majorant at that L0, the template shape is u_l of --template for
+    l < lcut and u_(l+1) = mu (w^2 / (4 (l + 1))) u_l beyond, the template of each odd nu in (N0, N1] is built from them, and X_nu(l) of the majorant built from the exact table and the templates
+    below nu with the level template(L0) is compared with template(l) for every l < L0 (a finite range, as --template).  Prints the worst ratio and where it is; also the level
+    template(L0) / t_L0 per nu against the bound x_h K^nu / nu^2 of --uniform at K = 4.2 (xh = 0.27017)."""
+    t0 = time.time()
+    mu = parse_q(mu_s)
+    Q = parse_q(Qs)
+    M = make_arb(L0)
+    for nu in range(3, N0 + 1, 2):
+        M.add_order(nu)
+    N = M.N
+    xN = M.X[N0][0].upper()
+    u = [arb(max(float((M.X[m][l] / (M.X[m][0] * arb(m) ** (2 * l))).upper().str(17, radius=False)) for m in range(61, N0 + 1, 2)) * infl) for l in range(lcut + 1)]
+    for l in range(lcut, N - 1):
+        u.append(mu * M.w * M.w / (4 * (l + 1)) * u[l])
+    print(f"[{time.time() - t0:.0f} s] table to {N0} at L0 = {L0}; mu = {mu_s}, q = {Qs}, p = {P}; x_N0 = {xN.str(8, radius=False)}")
+    ok, worst, wnu = True, 0.0, 0
+    for nu in range(N0 + 2, N1 + 1, 2):
+        T = [xN * Q ** ((nu - N0) // 2) * (arb(N0) / nu) ** P * u[l] * arb(nu) ** (2 * l) for l in range(N)]
+        for k in range(2, nu, 2):
+            if k not in M.gh:
+                M.build_lapse(k)
+        beta = M.beta(nu)
+        Xb = T[L0] / M.t[L0]
+        Xn = M.step(nu, Xb, beta)
+        rat = [(Xn[l].upper() / T[l].lower()).upper() for l in range(L0)]
+        lw = max(range(L0), key=lambda l: float(rat[l].mid().str(10, radius=False)))
+        rw = float(rat[lw].mid().str(10, radius=False))
+        if rw > worst:
+            worst, wnu = rw, nu
+        good = rw <= 1.0
+        ok &= good
+        lvl = float((T[L0] / M.t[L0]).upper().log().mid().str(8, radius=False)) / math.log(10)
+        if nu in (N0 + 2, N0 + 22) or nu % step == 1 or nu == N1 or not good:
+            print(f"  nu = {nu}: worst X_nu(l)/T(l) = {rw:.5g} at l = {lw}; log10 [template(L0)/t_L0] = {lvl:.2f}"
+                  f"{'' if good else '   FAILS'}   [{time.time() - t0:.0f} s]", flush=True)
+        if not good:
+            break
+        M.X[nu] = T
+        M.build_S(nu)
+    print(f"worst X_nu(l)/T(l) over the range: {worst:.5g} (nu = {wnu}); " + ("closes" if ok else "FAILS") + f" for odd nu in ({N0}, {nu}]")
+    return ok
+
+
+def uniform_at(K, nus, exact_csv=None, nu0=151, Nd=600):
+    """10.18 item 5: the bound of --uniform at K, x_h K^nu / nu^2, against Crude's X_nu (every odd nu up to max(nus)) and, where EXACT_CSV (--exact_hi or --exact) has the row, against the exact
+    sup_l |u_nu(l)| (peak_abs_u).  Exit 1 when the bound is below Crude's X_nu or the exact peak anywhere."""
+    import csv
+    ok, o = uniform_lemma(arb(K), nu0, Nd)
+    if not ok:
+        print(f"K = {K} does not close")
+        return False
+    Cr = Crude(max(nus))
+    ex = {}
+    if exact_csv:
+        for r in csv.DictReader(open(exact_csv)):
+            ex[int(r["nu"])] = float(r["peak_abs_u"].replace("np.float64(", "").replace(")", ""))
+    print(f"K = {K}: x_h = {o['xh'].str(6, radius=False)}, v_h = {o['vh'].str(6, radius=False)}, e_h = {o['eh'].str(6, radius=False)}")
+    print("| nu | log10 bound x_h K^nu / nu^2 | log10 Crude X_nu | bound / X_nu | log10 exact sup_l \\|u_nu(l)\\| | bound / exact |")
+    print("|---|---|---|---|---|---|")
+    good = True
+    lg = lambda a: float(a.log().mid().str(10, radius=False)) / math.log(10)
+    for nu in range(3, max(nus) + 1, 2):
+        Cr.add_order(nu)
+        if nu in nus:
+            b = o["xh"] * arb(K) ** nu / arb(nu) ** 2
+            X = Cr.X[nu].upper()
+            good &= bool(b >= X)
+            e = ex.get(nu)
+            if e is not None:
+                good &= bool(b.lower() >= e)
+            print(f"| {nu} | {lg(b):.2f} | {lg(X):.2f} | {lg(b) - lg(X):.2f} (log10) | {'' if e is None else f'{math.log10(e):.2f}'} | "
+                  f"{'' if e is None else f'{lg(b) - math.log10(e):.2f} (log10)'} |", flush=True)
+    return good
+
+
+def levelscan(K_s, mus, qs, nus, N0=99, P=2, infl=1.02):
+    """10.18 Part B: the best level of a template at the late index.  For the template T_nu(l) = x_N0 q^((nu - N0)/2) (N0/nu)^P u_l nu^(2l) with u_l of --template for l <= 25 and
+    u_(l+1) = mu (w^2 / (4 (l + 1))) u_l beyond, ln [T_nu(L0) / t_L0] is maximal near L0 = w sqrt(mu) nu / 2 (rate q^(1/2) e^(w sqrt(mu)) per unit of nu).  H1 at L0 needs T_nu(L0) / t_L0 >=
+    the bound x_h K^nu / nu^2 of --uniform.  Prints log10 (level / bound) at the best L0 (L0 / nu), L0 <= 6000.  Exit 1 if no (mu, q) in the list reaches 0 at every nu >= 251 listed."""
+    ok, o = uniform_lemma(parse_q(K_s) if "/" in K_s else arb(K_s))
+    if not ok:
+        print("K does not close")
+        return False
+    K, xh = float(o["K"].mid().str(10, radius=False)), float(o["xh"].upper().mid().str(10, radius=False))
+    M = make_arb(30)
+    for nu in range(3, N0 + 1, 2):
+        M.add_order(nu)
+    lxN = float(M.X[N0][0].upper().log().mid().str(15, radius=False))
+    u25 = max(float((M.X[m][25] / (M.X[m][0] * arb(m) ** 50)).upper().str(17, radius=False)) for m in range(61, N0 + 1, 2)) * infl
+    w = W
+    top = 6000
+    lt = [0.0]
+    for j in range(top):
+        lt.append(lt[-1] + 0.5 * math.log(((j + .5) ** 2 + w * w / 4) * ((j + 1) ** 2 + w * w / 4)) - math.log(j + 1))
+    print(f"K = {K_s}, x_h = {xh:.5f}; ln x_{N0} = {lxN:.3f}, u_25 = {u25:.4e}")
+    print("| mu | q | rate q^(1/2) e^(w sqrt mu) | " + " | ".join(f"nu = {n}" for n in nus) + " |")
+    print("|---|---|---|" + "---|" * len(nus))
+    any_ok = False
+    for mu in mus:
+        for q in qs:
+            lu = [math.log(u25)]
+            for i in range(25, top):
+                lu.append(lu[-1] + math.log(mu * w * w / (4 * (i + 1))))
+            row, allpos = [], True
+            for nu in nus:
+                best, bl = -1e300, 0
+                for L0 in range(26, min(top - 1, 3 * nu)):
+                    v = (lxN + (nu - N0) / 2 * math.log(q) + P * math.log(N0 / nu) + lu[L0 - 25] + 2 * L0 * math.log(nu) - lt[L0]
+                         - (math.log(xh) + nu * math.log(K) - 2 * math.log(nu)))
+                    if v > best:
+                        best, bl = v, L0
+                row.append(f"{best / math.log(10):.1f} ({bl / nu:.2f})")
+                if nu >= 251 and best < 0:
+                    allpos = False
+            any_ok |= allpos
+            print(f"| {mu} | {q} | {math.sqrt(q) * math.exp(w * math.sqrt(mu)):.3f} | " + " | ".join(row) + " |")
+    return any_ok
+
+
 def uniform_report(Ks, nu0, Nd):
     ok_all = True
     print("| K | closes | xh | vh | eh | theta | kappa1..4 | psi1 | gates (worst actual / bound) |")
@@ -1580,6 +1764,14 @@ def main():
     if args[:1] == ["--exact"]:
         return exact_tables(int(args[1]), int(args[2]), int(args[3]), args[4], step=int(args[5]) if len(args) > 5 else 10,
                             nrich=int(args[6]) if len(args) > 6 else 20)
+    if args[:1] == ["--levelscan"]:
+        return levelscan(args[1], [float(a) for a in args[2].split(",")], [float(a) for a in args[3].split(",")], [int(a) for a in args[4].split(",")])
+    if args[:1] == ["--uniform_at"]:
+        return uniform_at(args[1], [int(a) for a in args[2].split(",")], args[3] if len(args) > 3 else None)
+    if args[:1] == ["--template_big"]:
+        return template_big(int(args[1]), args[2], int(args[3]), int(args[4]), args[5] if len(args) > 5 else "1/50")
+    if args[:1] == ["--lemmaz_big"]:
+        return lemmaz_big(int(args[1]), args[2], [int(a) for a in args[3].split(",")], Qs=args[4] if len(args) > 4 else "1/50")
     if args[:1] == ["--uniform"]:
         return uniform_report([a for a in args[3].split(",")], int(args[1]), int(args[2]))
     if args[:1] == ["--exact_hi"]:
