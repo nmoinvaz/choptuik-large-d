@@ -485,7 +485,7 @@
     ]
    ],
    "closes": true,
-   "time": 21.827150106430054,
+   "time": 23.65408158302307,
    "nslabs": 94,
    "dmax": 0.02,
    "nr": 8
@@ -975,7 +975,7 @@
     ]
    ],
    "closes": true,
-   "time": 23.407068729400635,
+   "time": 23.856218099594116,
    "nslabs": 94,
    "dmax": 0.02,
    "nr": 8
@@ -1465,7 +1465,7 @@
     ]
    ],
    "closes": true,
-   "time": 23.026804447174072,
+   "time": 24.389928579330444,
    "nslabs": 94,
    "dmax": 0.02,
    "nr": 8
@@ -1955,10 +1955,68 @@
     ]
    ],
    "closes": true,
-   "time": 22.299624919891357,
+   "time": 22.317195177078247,
    "nslabs": 94,
    "dmax": 0.02,
    "nr": 8
+  }
+ ],
+ "numeric": [
+  {
+   "chain": "A",
+   "theta": 0.0,
+   "observed": 1.0470890066606662e-21,
+   "component": "('F', 1)",
+   "slab_bound": 1.3974836876339897e-20
+  },
+  {
+   "chain": "A",
+   "theta": 1.0,
+   "observed": 5.068701842994087e-25,
+   "component": "('F', 1)",
+   "slab_bound": 3.884936361129055e-24
+  },
+  {
+   "chain": "B",
+   "theta": 0.0,
+   "observed": 1.7675934656476177e-16,
+   "component": "('F', 1)",
+   "slab_bound": 7.418422924401776e-15
+  },
+  {
+   "chain": "B",
+   "theta": 1.0,
+   "observed": 1.205065888337516e-21,
+   "component": "('F', 1)",
+   "slab_bound": 1.6164793610121106e-20
+  },
+  {
+   "chain": "C",
+   "theta": 0.0,
+   "observed": 4.2426212712306513e-14,
+   "component": "('F', 1)",
+   "slab_bound": 3.1580137675215885e-12
+  },
+  {
+   "chain": "C",
+   "theta": 1.0,
+   "observed": 3.014951978009954e-20,
+   "component": "('F', 1)",
+   "slab_bound": 1.0638397532086728e-18
+  },
+  {
+   "chain": "D",
+   "theta": 0.0,
+   "observed": 7.15137937632723e-27,
+   "component": "('F', 1)",
+   "slab_bound": 2.632042691839682e-26
+  },
+  {
+   "chain": "D",
+   "theta": 1.0,
+   "observed": 3.634565685271283e-28,
+   "component": "('F', 1)",
+   "slab_bound": 1.1042411808869622e-27
   }
  ],
  "fails": [],
