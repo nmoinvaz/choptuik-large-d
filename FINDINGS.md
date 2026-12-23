@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 522 result · 80 negative · 103 correction · 7 retraction · 42 superseded
+58 discovery · 523 result · 80 negative · 103 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f896"></a>F896 | 2026-12-23 | The second echoing solution's one real growing rate at D 2000 is 1.99973437, confirmed by quad-double determinants of opposite sign at 1e-4 on either side, and inside its forecast 1.99973 +- 1e-4. Its distance to 2 falls from 4.36e-4 at D 1291 to 2.66e-4. Three points up to 11.1 show no further real zero. A scan of the real axis does not see complex pairs. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f895"></a>F895 | 2026-12-23 | A second implementation of the flow in Theorem B(1), M = 1, u* = 0.00919681, gives n0 = e^79.40 and C7 = e^58.103, so e^79.55 and e^58.29 hold, given Braaksma's theorem. The certificate rests on it: F877's code uses lemma S's remainder bound at the box's centre, 10^13 below what is proved over the box, and stops with the proved value. The last two programs of the chain are shared. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f893"></a>F893 | 2026-12-23 | Lemma J1's sections 3 and 4 were rederived: both hold, one term lacked a factor 1/z, and the closing constant is 0.413461, not 0.413457. With three harmonics the outer solution's bound now closes at ln n = 82 to 100 by paths to 2 or 3 real points. The label's bound does not close at u* = 0.00855 (2.83, needs below 1), only up to 0.00437, where ln n0(3) is 138 to 145. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f891"></a>F891 | 2026-12-23 | The second echoing solution is solved at D 2000 with harmonics 1 to 13 free: Delta 1.504463994558, full residual 7.1e-68. The forecast from the ten points at D 240 to 1291 was 1.504463994549, 9.2e-12 lower, against a spread over fits of 6.6e-12, so just outside. With D 2000 its limit is Delta 1.4960227810, omega/omega_inf 1.0988427. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
