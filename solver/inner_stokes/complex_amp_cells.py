@@ -515,9 +515,11 @@ def test_run(recfile, k, arg, sgn, expect, tol=6e-3, out_csv=None, leg=None):
     print(f"record {k} arg {np.angle(x):+.4f}: {len(cm.leaves)} leaves {cnt}, {cm.nloops} loops, {cm.sec:.0f} s; poles found "
           f"{[(round(abs(p) / r1, 4), round(float(np.angle(p)), 4)) for p in sorted(cm.poles, key=abs)]}", flush=True)
     bad_exp = []
-    for p in cm.poles:                       # each pole found is confirmed by the finder's own Newton and the exponents of 7.11
-        pc, ok, q_, st_ = SG.newton_pole(cm.lat.ev, p, r1)
-        sl = SG.exponents(cm.lat.ev, p, r1)
+    for p in cm.poles:                       # each pole found is confirmed by the finder's Newton and the exponents of 7.11, on the sheet of its leaf
+        leaf = next(lf for lf in cm.leaves if lf[4] != "clear" and cm.inside(p, lf[0], lf[1], lf[2], lf[3], 0.5))
+        ev = cm.local_ev(leaf[0], leaf[2])
+        pc, ok, q_, st_ = SG.newton_pole(ev, p, r1)
+        sl = SG.exponents(ev, p, r1)
         good = ok and abs(pc - p) < 1e-6 * r1 and abs(sl[:4].mean() + 0.5) < 0.05 and abs(sl[4:8].mean() + 1) < 0.05 and abs(sl[-1] + 1) < 0.05
         if not good:
             bad_exp.append(p)
