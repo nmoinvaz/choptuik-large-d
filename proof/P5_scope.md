@@ -1189,7 +1189,7 @@ sector 10 finishes. The stop of sector 14 at −0.54 was the predictor, not nois
 at −1.5515 was the step length, not a wall: with short steps it goes on to −1.5463, and no further yet. Resolved to 10
 %: 90 of 282 lower-half points; over those sup |S₁| = 7.08×10⁵ at arg −0.691 and sup |G| = 2.74, against 68 allowed.
 That is not sup over the circle.
-Walked further since, and still open (7.14).
+Walked further since, and still open (7.14, 7.15).
 
 - **The rule** (`choose`). Order: the contour in use, small moves of it (each of p₀, b₁, R_b, b₂ by one and two grid
   steps), 7.11's contour, then the family nearest first; the family is limited to cell clearance ≥ 0, and when none has
@@ -1253,7 +1253,7 @@ Walked further since, and still open (7.14).
 ### 7.14 The circle |x| = 12 walked from both sides to a gap of 0.10 rad (#363, 2026-12-23)
 
 *Numerical evidence* only, at M = 3 and ω∞. Raw records in `I363-close12-sprite/`; the tables are those of 7.13, now
-with 510 lower-half points.
+with 510 lower-half points. The gap is tried again from both sides in 7.15.
 
 **Verdict. The circle is still open.** Sector 12 reaches arg x = −1.41704. Sector 13, run
 backwards from sector 14, reaches −1.31709. The junction 12|13 was not run, so the winding of F_{±3}/A round the circle
@@ -1280,3 +1280,24 @@ is not measured. At sector 12's last pace the gap is about 8.5 h of walking, if 
   first two took a detour of 40 to 60 min each, the first out to |x| = 12.39.
 - **Reproducibility.** The lower half of the tables comes back bit for bit. The mirrored half is refitted, and with one
   BLAS thread it changes by up to 2×10⁻¹¹ of itself.
+
+### 7.15 The gap of |x| = 12 tried from both sides: not bridged (#363, 2026-12-23)
+
+*Numerical evidence* only, at M = 3 and ω∞. Code `solver/inner_stokes/complex_amp_bridge.py`, raw records
+`I363-bridge-sprite/`.
+
+**Verdict. The gap, arg x from −1.41704 to −1.31709, was not bridged.** No point inside it was accepted, so the junction
+12|13 and the winding of F_{±3}/A are still not measured.
+
+- **The two sides cannot share a matching radius.** Sector 12 is tied to r₁ = 0.2: a ramp away from it does not converge
+  at any step tried. Sector 13 ramps down from 0.22041 and stops at 0.2163, 0.2141 and 0.2129 (records 167, 155 and
+  159), where no contour of the family keeps the root with a clear band.
+- **Interpolation works on known stretches and fails on this one.** With 10 records on each side, a rational
+  interpolant (AAA) bridges a hidden stretch of 0.10 rad to a median error of 2×10⁻⁶. A Hermite polynomial through 5
+  records on each side bridges 0.03 rad to 10⁻⁷. The same test with F₋₃ turned by 0.01 fails (`hidden --mutate=rot`).
+  In the real gap the errors are 6×10⁻⁵ at 0.005 rad and 2×10⁻³ at 0.02 rad, and at the middle the two interpolants
+  differ by 100% in F₋₃.
+- **Both fronts are walls.** From sector 12 steps of 0.003 fail, because a pole crosses the contour. From sector 13 no
+  contour has a clear band and the same root 0.0015 further on.
+- **The winding read through an interpolant is +1** for both F₃/A and F₋₃/A, against the forecast 0. That is a reading
+  of the interpolant and no measurement. If it were right, each function would have one zero inside the disc.

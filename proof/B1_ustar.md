@@ -10,9 +10,11 @@ second implementation repeats the closing steps of all four chains. So chain D s
 besides. (M) has a proof since ([B1_ustar_M.md](B1_ustar_M.md)), and its review
 ([B1_ustar_M_review.md](B1_ustar_M_review.md)) finds a shorter one: a crude Groenwall bound with weights ½ρ on P and
 0.01ρ on C closes along every ray at n = e^{L₀} itself. That bound is *certified* by two independent programs
-([B1_ustar_M_second.md](B1_ustar_M_second.md)), which also encloses the inputs J1_lemma §8 only states. So **chain C is
-the threshold to quote: n₀ = e^{65}, C₇ = e^{43.48}**. The review also found that the thresholds "split closes from" use
-the amplitude of the older record; with each chain's own, A closes from 56.5 and B from 58.0, still below L₀.
+([B1_ustar_M_second.md](B1_ustar_M_second.md)), which also encloses the inputs J1_lemma §8 only states. Chain C gives n₀
+= e^{65}, C₇ = e^{43.48}. **Chain E4 ([B1_ustar_M_second.md](B1_ustar_M_second.md) 4), at u\* = 0.01359556, is the
+threshold to quote: n₀ = e^{63.7}, C₇ = e^{42.35}.** Its second reader ([B1_ustar_E4_review.md](B1_ustar_E4_review.md))
+finds that every link holds. The review also found that the thresholds "split closes from" use the amplitude of the
+older record; with each chain's own, A closes from 56.5 and B from 58.0, still below L₀.
 
 ## 0. Verdict
 

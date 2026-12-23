@@ -14,6 +14,7 @@ Notation and H1 to H5 as in [J1_lemma.md](J1_lemma.md), M = 3 inputs from [J1_M3
 - **The amplification is the flow's own gain, Σ = 1.62, not e^G = 3.9.** Σ = sup_s ‖Θ(s)‖ is
   1.621, 1.583, 1.509 at u\* = 0.00855, 0.0081, 0.0072 (ρ at 0.0081: 0.027, 0.014, 0.011 at ln n = 82, 89, 100); it sits
   at s → 0 and falls to 1 at s = u\*.
+- *Since then* [J1_close_M3.md](J1_close_M3.md) closes J1(3) in balls, from ln n = 73, with corrected counts of entries.
 - **Smallest ln n at which J1(3) closes** (H5 with H2's limit from J1_M3 2): 69.5, 69.25, 68.75 at u\* = 0.00855,
   0.0081, 0.0072 (ε-parts as sampled); 73.5, 73.25, 72.75 (×5.77); 78.3 and 77.0 at 0.00855 and 0.0072 (×20); 86.3 and
   84.8 (×100). The levers' ln n₀(3) = 82.6 to 88.9 stays the larger. The closing is set by G₁ (ε-part of the fast

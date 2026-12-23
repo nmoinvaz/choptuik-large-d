@@ -102,11 +102,11 @@ which E1 to E3 ran), r_p 0.139, r1 0.00888, δ_ref (1, 1000, 10, 20), pad 10⁻�
 | **E4** | 0.01359556 | 0.2277 | 63.7 | 51.84 | **63.65** (63.65) | 61.5 | 7.9×10⁻¹⁰ | 7.8×10⁵ |
 
 E4 was run again from scratch with its controls (labels, flows, J1's split, B7, each caught): every number is the same.
-Its hypotheses still need a second reader before e^{63.7} is quoted. Every hypothesis closes in E1 to E5 at its L₀; E6's
-B7 (63.75) is above its L₀: e^{63.75}. **Best: E4, n₀ = e^{63.7}, C₇ = e^{42.34}**, all records in `chains/e4`. Behind
-B7 in E4: H2's pad (7.9×10⁻¹⁰ of 10⁻⁹, closes to 63.46; 10⁻⁸ gains 2.3), J1's split (r_tot 0.9985 at 61.5). **What stops
-it:** lemma S's real edge r_p²/√2 = 0.013662 (E4 is at 0.995 of it): B7 falls 1.6 per 0.001 there, to about 63.6. r_p =
-0.140 (edge 0.01386) doubles R_Φ (440 at u\* = 0.0138, against 218), which costs more in ln C_E than u\* gains. Next: L₀
-= 63.65 (not run: about 80 of the 90 minutes are used). Status: *certified* on the conditions of
-[B1_ustar.md](B1_ustar.md) §0, (M) now twice computed, J1's inputs enclosed except |P|∞; no second reader has checked
-these records.
+A second reader finds that its hypotheses hold ([B1_ustar_E4_review.md](B1_ustar_E4_review.md)). Every hypothesis closes
+in E1 to E5 at its L₀; E6's B7 (63.75) is above its L₀: e^{63.75}. **Best: E4, n₀ = e^{63.7}, C₇ = e^{42.34}**, all
+records in `chains/e4`. Behind B7 in E4: H2's pad (7.9×10⁻¹⁰ of 10⁻⁹, closes to 63.46; 10⁻⁸ gains 2.3), J1's split
+(r_tot 0.9985 at 61.5). **What stops it:** lemma S's real edge r_p²/√2 = 0.013662 (E4 is at 0.995 of it): B7 falls 1.6
+per 0.001 there, to about 63.6. r_p = 0.140 (edge 0.01386) doubles R_Φ (440 at u\* = 0.0138, against 218), which costs
+more in ln C_E than u\* gains. Next: L₀ = 63.65 (not run: about 80 of the 90 minutes are used). Status: *certified* on
+the conditions of [B1_ustar.md](B1_ustar.md) §0, (M) now twice computed, J1's inputs enclosed except |P|∞; E4's records
+have a second reader, those of E1 to E3, E5 and E6 have none.

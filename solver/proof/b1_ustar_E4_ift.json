@@ -1,0 +1,13 @@
+{
+ "ln_n0": 63.65,
+ "C7": 2.453540695245254e+18,
+ "lnC7": 42.34406383691211,
+ "lnorm": 1.5247252612965691e-06,
+ "dl": 152.47252612965693,
+ "invJ": 44.36513654887676,
+ "minbd": 2.626150335880851e-11,
+ "adj": "/home/sprite/out366p/chain_e4/b7_adjoint.json",
+ "jump": "/home/sprite/out366p/chain_e4/jump_Kf.json",
+ "ce_deriv": "/home/sprite/out366p/chain_e4/jump_box.json",
+ "lnmin": 55.0
+}

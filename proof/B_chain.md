@@ -30,9 +30,9 @@ Contents
 
 ## 0. Summary
 
-**Theorem B(1) is certified for M = 1, assuming Braaksma's theorem (§§15 to 17).** For every n ≥ n₀ = e^{65}, exactly
+**Theorem B(1) is certified for M = 1, assuming Braaksma's theorem (§§15 to 17).** For every n ≥ n₀ = e^{63.7}, exactly
 one parameter in Theorem A's box gives a light-cone-gauge solution that is analytic at the light cone, within
-e^{43.48}/n of Theorem A's zero; the threshold is chain C's of [B1_ustar.md](B1_ustar.md). §§2 to 15 are the first
+e^{42.35}/n of Theorem A's zero; the threshold is chain E4's of [B1_ustar.md](B1_ustar.md). §§2 to 15 are the first
 chain, with n₀ = e^{89.75} and e^{67.84}/n; §16 replaces one of its links, the majorant of the outer jump, by the exact
 flow, at a larger u* (n₀ = e^{84.60}, e^{62.71}/n), and §17 carries the flow further (n₀ = e^{79.55}, e^{58.29}/n). Two
 independent reviews of the first chain ([P2_review.md](P2_review.md), [P2b_review.md](P2b_review.md)) re-implement B7,
@@ -550,7 +550,7 @@ annotations to B5_inner.md and `b5_threshold.py`:
 New certificate code and the claims it carries. P2 ([P2_review.md](P2_review.md)) and P2b
 ([P2b_review.md](P2b_review.md)) re-implemented B7, Lemma LC and Lemma J and audited lemma L, B5(2) and Lemma P. (H8),
 B5(1) and B8 beyond `--d0` are confirmed by independent computations ([notes/P2_remaining.md](../notes/P2_remaining.md)
-§§5–7). The hand proofs below have not been checked independently.
+§§5–7). P2 also read the hand proofs below: Lemmas LC, J, P and L, B5(2) and §15 hold (P2_review.md 2).
 
 | file | claim | shares machinery with |
 |---|---|---|
@@ -1042,8 +1042,8 @@ $`\lvert p_n - p_*\rvert_\infty \le e^{67.84}/n`$, where p* is Theorem A(M = 1)'
 - By B5(2) (§3, with the data of d₀ = 10⁷) and B7 (§8.3, with d(p) holomorphic by Lemma LC), exactly one p ∈ X
   satisfies L_{u*}(Ψ_out) = 0, within e^{67.84}/n of p*. ∎
 
-**The lower thresholds (§§16, 17).** [B1_ustar.md](B1_ustar.md) proves the theorem for every n ≥ e^{65}, with |p_n −
-p*|_∞ ≤ e^{43.48}/n, at a larger u*. Here it holds for every n ≥ e^{79.55}, with |p_n − p*|_∞ ≤ e^{58.29}/n (17.6), and
+**The lower thresholds (§§16, 17).** [B1_ustar.md](B1_ustar.md) proves the theorem for every n ≥ e^{63.7}, with |p_n −
+p*|_∞ ≤ e^{42.35}/n, at a larger u*. Here it holds for every n ≥ e^{79.55}, with |p_n − p*|_∞ ≤ e^{58.29}/n (17.6), and
 so with §16's weaker constants, n ≥ e^{84.60} and e^{62.71}/n. The proof of §16 is the same at u* = 0.00850084, with the
 links of §16.4: (H-LC) and (H-G) by Lemma LC and (H-J) by Lemma J at Z_B = 0.0089 (both from n ≥ e^{73.89}), and B5(2)
 and B7 with the exact flow's bound in place of the majorant's.
