@@ -920,7 +920,7 @@ def exact_hi(N, prec, nmax, out, step=10, nrich=20):
             x0 = Mo.add_order(nu)
             u = [fl(Mo.u(nu, l)) for l in range(N - 20)]
             pk = max(range(len(u)), key=lambda l: u[l])
-            row = [nu, fl(x0), fl(Mo.q[nu]), float(u[pk]), pk, fl(Mo.cerr[nu]) / fl(x0), fl(Mo.u(nu, N - 1) - Mo.q[nu]) / fl(Mo.q[nu]),
+            row = [nu, fl(x0), fl(Mo.q[nu]), float(u[pk]), pk, fl(Mo.cerr[nu] / abs(x0)), fl(Mo.u(nu, N - 1) - Mo.q[nu]) / fl(Mo.q[nu]),
                    u[math.ceil(1.5 * nu)], u[2 * nu], u[nu], time.time() - t0]
             fh.write(",".join(repr(float(v)) if isinstance(v, (float, np.floating)) else str(v) for v in row) + "\n")
             fh.flush()
