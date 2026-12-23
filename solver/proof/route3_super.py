@@ -540,7 +540,7 @@ def lemmaz(N0, Qs, P, infl, rho_s, nu0_s, nu1, directs):
     print("| nu | max_l B0/D (no tail factor) | max_l B1/D | max_l B2/D | max_l (B0 + B1 + B2)/D (at l), S_w <= 4/(rho^2-1) + nu^3 rho^(-nu/2)/(2 101^2) |")
     print("|---|---|---|---|---|")
     prev = None
-    for nu in sorted({201, 301, 401, 501, 1001, 5101, 4 * nu1 + 1, 10 * nu1 + 1, 10 ** 5 + 1, 10 ** 8 + 1}):
+    for nu in sorted({201, 301, 401, 501, 1001, 2001, 3001, 5101, 10 ** 5 + 1, 10 ** 8 + 1}):
         Wn = W if P > 1 else arb(nu) / 2
         S_ = arb(Sinf) + arb(nu) ** 3 * rho ** (-(nu // 2)) / (2 * 101 ** 2)
         B1, B2, D, bt, Sw, B0 = lz_bound(M, u, C, Q, N0, P, nu, rho, eps, Wn, Sw=S_)
