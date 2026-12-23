@@ -243,6 +243,9 @@ def block_point(a):
     weak = range(L - no, L)  # the no smallest, singular values descending
     right = [float(sum(mpfr(str(Vt[i, j])) ** 2 for j in cs)) for i in weak]
     left = [float(sum(mpfr(str(Ul[j, i])) ** 2 for j in range(no))) for i in weak]
+    od, ed = jn.sp.o.dim, jn.sp.e.dim
+    groups = dict(p1=range(od), c0=range(od, od + ed), mh=range(od + ed, 2 * od + ed), Delta=[2 * od + ed])
+    carriers = [{g: float(sum(mpfr(str(Vt[i, j])) ** 2 for j in r)) for g, r in groups.items()} for i in weak]
     srt = sorted((mpfr(str(v)) for v in Jsv), reverse=True)
     ssv = sorted((mpfr(str(v)) for v in Ssv), reverse=True)
     lsv = sorted((mpfr(str(v)) for v in Lsv), reverse=True)
@@ -250,7 +253,7 @@ def block_point(a):
     res = dict(file=name, set=kind, M=M, D=d["D"], xl=d["xl"], ks=int(d["ks"]), K=int(d["K"]), mutate=mutate,
                max_F=float(jm.maxabs(F)), J_sv=[str(v) for v in srt], S_sv=[str(v) for v in ssv],
                Jll_sv=[float(lsv[0]), float(lsv[-1])], normX=normX, normY=normY, ratio=[float(a / b) for a, b in zip(ssv, srt[-no:])],
-               gap=float(srt[-no - 1] / srt[-no]), right_share=right, left_share=left,
+               gap=float(srt[-no - 1] / srt[-no]), right_share=right, left_share=left, carriers=carriers,
                S=[[str(v) for v in row] for row in S], basis=[f"{k}{f}" for k, f in jn.sp.o.basis])
     with open(os.path.join(out, name), "w") as fh:
         json.dump(res, fh)
@@ -276,6 +279,8 @@ def cmd_block(o):
                   f"{res['Jll_sv'][0]:.2e}, |X||Y| {res['normX']:.2f} x {res['normY']:.2f}, weak vectors' share on the small "
                   f"columns {min(res['right_share']):.3f}, rows {min(res['left_share']):.3f} "
                   + (("ok" if good else "MISS") if separated else "not separated"), flush=True)
+            print("    weak right vectors on the unknowns: " + "; ".join(
+                " ".join(f"{g} {v:.3f}" for g, v in c.items()) for c in res["carriers"]), flush=True)
     ok &= counted > 0
     print(f"{counted} separated points; {len(unseparated)} with a gap under {GAP}, not counted: "
           + " ".join(sorted(unseparated)))
