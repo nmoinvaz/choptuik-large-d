@@ -16,12 +16,13 @@ check at 64 bits of mantissa and stops with a message on a machine that has 53 (
         the 3849 unit impulses, one per field, component and order): the response R[(field, comp), order, column] and the join's move
         dz = Y R dF. 20 seconds. --mutate=shift puts each impulse one order late; --float_base uses the float64 series instead (a forward
         float recurrence amplifies its rounding by 1/0.57 per order, so that series is wrong past order 30).
-    --check --pointfile=PF --resp=RF [--qmax=300 --mutate=scale|weight|S]
+    --check --pointfile=PF --resp=RF [--qmax=300 --mutate=scale|weight|S|tail]
         submultiplicativity of C(s + q - 1, q) in ball arithmetic for s in {1, 3/2, 2, 7, 13/2, 24, 48, 58} and its failure for s = 1/2; a
         bumped weight and s = 1/2 refused by check_weight; the planted truth (a diagonal response read with C(n + p - 1, p) gives A1 = 1 at
         s = n, nu = 1 and C(n + pmax - 1, pmax) at s = 1; a geometric recurrence's A2 against exact rationals); 13.8.4's column X:0:19; S
         against J_s; 13.9's 1.3e15. Exit 0 iff all pass. Controls, each exit 1: --mutate=scale (one planted response times 1e3),
-        --mutate=weight (the bumped weight is not refused), --mutate=S (a tangent column times 1.001).
+        --mutate=weight (the bumped weight is not refused), --mutate=S (a tangent column times 1.001),
+        --mutate=tail (skip the first omitted order).
     --arbcheck --pointfile=PF --resp=RF [--cols=X:0:0,X:0:19,Q:1:5,P:0:30 --bits=600 --mutate=arbcol]
         the same columns in arb, and the corrected output Yt = R - S dz that decides A2. Exit 0 iff the float64 and arb outputs agree to 1e-3.
     --grid --pointfile=PF --resp=RF [--d2dir=D2 --Kc=1000 --s=... --nu=...] --csv=join2_weight_grid.csv
@@ -316,11 +317,20 @@ class Point:
                     ynorm=yb, kappa=kappa)
 
 
-def tail_sup(tl, s, nu, ks, qmax=4000):
-    from math import lgamma, log
-    q = np.arange(ks + 1, qmax + 1)
-    lw = np.array([lgamma(s + k) - lgamma(s) - lgamma(k + 1) for k in q]) + q * log(nu)
-    return float(np.exp(q * log(tl) - lw).max())
+def tail_sup(tl, s, nu, ks):
+    """Supremum of tl^q / w_q over every q > ks for the binomial weight with s >= 1."""
+    from math import exp, fsum, isfinite, log, log1p
+    if not (isfinite(s) and s >= 1 and isfinite(nu) and nu > 0 and isfinite(tl) and tl >= 0):
+        raise ValueError("binomial tail needs finite s >= 1, nu > 0 and tl >= 0")
+    # Successive terms have ratio (tl / nu) (q + 1) / (s + q). They either grow without
+    # bound eventually or never increase, so the first omitted term suffices.
+    if nu < tl:
+        return float("inf")
+    if tl == 0:
+        return 0.0
+    q = ks + 1
+    log_binom = fsum(log1p((s - 1) / j) for j in range(1, q + 1))
+    return exp(q * log(tl / nu) - log_binom)
 
 
 # ------------------------------------------------------------------------------------------------------- stage 4: curvature of T
@@ -425,8 +435,8 @@ def lam_geo(rho):
 
 
 def grid_row(pt, s, nu, c2=None):
-    w = binom_weights(s, nu, pt.ks)
     ts = tail_sup(pt.tl, s, nu, pt.ks)
+    w = binom_weights(s, nu, pt.ks)
     r = pt.norms(w, ts)
     nu_eff = nu * (s + pt.ks + 1) / (pt.ks + 2)          # largest ratio w_{q+1} / w_q on the orders > ks
     lam = lam_geo(nu_eff)
@@ -476,8 +486,8 @@ def run_grid(o):
 def check_weight(w, tol=1e-12, name="weight"):
     """a weight is admissible if w_0 = 1, w_q > 0, log-concave and submultiplicative: raises ValueError otherwise"""
     w = np.asarray(w, dtype=float)
-    if abs(w[0] - 1) > tol or (w <= 0).any():
-        raise ValueError("%s: w_0 must be 1 and w_q positive" % name)
+    if not np.isfinite(w).all() or abs(w[0] - 1) > tol or (w <= 0).any():
+        raise ValueError("%s: w_0 must be 1 and w_q finite and positive" % name)
     d = np.diff(np.log(w))
     if (np.diff(d) > tol).any():
         raise ValueError("%s: not log-concave (first violation at q = %d)" % (name, int(np.argmax(np.diff(d) > tol)) + 1))
@@ -680,6 +690,25 @@ def run_check(o):
     for sv in (1, 2.5, 7, 48):
         check_weight(binom_weights(sv, 0.52, 300), name="s=%g" % sv)
     print("check_weight accepts s = 1, 2.5, 7, 48 at nu 0.52", flush=True)
+    for x in (np.nan, np.inf):
+        try:
+            check_weight([1, x])
+        except ValueError:
+            continue
+        rep("nonfinite weight", False, "accepted %s" % x)
+    # At equal radii the geometric ratio is constant. For s > 1 the maximum is at ks + 1.
+    for s, nu, ks in ((1, 0.5, 320), (3, 0.75, 3), (9, 0.5, 4000)):
+        q = ks + 1
+        want = float((Fraction(1, 2) / Fraction(nu)) ** q / comb(s + q - 1, q))
+        got = tail_sup(0.5, s, nu, ks + int(mut == "tail"))
+        rep("tail s=%d ks=%d" % (s, ks), abs(got / want - 1) < 1e-12, "%.12g vs %.12g" % (got, want))
+    rep("unbounded tail", tail_sup(0.51, 9, 0.50999, 320) == float("inf"), "nu below tl")
+    try:
+        tail_sup(0.51, 0.5, 0.54, 320)
+    except ValueError:
+        pass
+    else:
+        rep("binomial tail", False, "accepted s = 1/2")
     # (2) planted truth
     n, pmax = 48, 120
     sc = 17 if mut == "scale" else None
