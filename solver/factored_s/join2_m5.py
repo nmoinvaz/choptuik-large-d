@@ -11,8 +11,9 @@
         B is the hi rows' own block of the Mh Jacobian at the start (--block=id: the identity).
         Exit 0 only if Newton on the Mh system reaches max|F| < 1e-60 (--expect=POINT.json: and its Delta to 1e-40).
         --mutate=coupling flips the sign of what the hi harmonics add to the lo rows: it must exit 1.
-    python3 join2_m5.py solve --from=CKPT_or_POINT.json [--D=] [--Mh=] --out=PREFIX [--mutate=coupling]
-        [--expect=POINT.json]
+    python3 join2_m5.py solve --from=CKPT_or_POINT.json [--from2=POINT.json] [--D=] [--Mh=] --out=PREFIX
+        [--mutate=coupling] [--expect=POINT.json]
+        A point solved at another D starts the step in D: its scaled unknowns, with --from2 extrapolated in 1/n.
         Newton in a on H(a, 1) + mu v = 0, with mu walked from its start value to 0 (the start is a couple --border
         checkpoint, or a point, where v is its unit residual and mu minus its size); then Newton on the join at 420
         bits, a start perturbed by 1e-6 and the scaled J's smallest singular value. Exit 0 only if max|F| < 1e-60 and
@@ -410,6 +411,7 @@ def couple(o):
 
 def inner(S, a, mu, its, log):
     """Newton on H(a, 1) + mu v = 0 at the working precision; (a, converged, iterations, Ha)"""
+    best = None
     for i in range(its):
         H, Ha, _ = S.coupled(a, mpfr(1), True)
         r = H + mu * S.v
@@ -417,7 +419,8 @@ def inner(S, a, mu, its, log):
         log("    mu %.3e it %d |r| %.3e Delta %s" % (mu, i, size, st(a[S.nlo - 1], 18)))
         if size < mpfr("1e-40"):
             return a, True, i, Ha
-        if size > mpfr("0.1"):
+        best = size if best is None else min(best, size)
+        if size > mpfr("0.1") or size > 1000 * best:    # out of Newton's basin
             break
         a = a - jm.solve_mat(Ha, r[:, None])[:, 0]
     return a, False, its, None
@@ -425,7 +428,7 @@ def inner(S, a, mu, its, log):
 
 def walk(S, a, mu, log):
     """mu to 0, each step predicted along da/dmu and halved when Newton fails; (a, mu reached)"""
-    a, ok, _, Ha = inner(S, a, mu, 40, log)
+    a, ok, _, Ha = inner(S, a, mu, 14, log)
     if not ok:
         return a, mu
     start, step = abs(mu), -mu
@@ -433,7 +436,7 @@ def walk(S, a, mu, log):
         if abs(step) > abs(mu):
             step = -mu
         pred = a - jm.solve_mat(Ha, S.v[:, None])[:, 0] * step
-        at, ok, its, Ht = inner(S, pred, mu + step, 25, log)
+        at, ok, its, Ht = inner(S, pred, mu + step, 14, log)
         if not ok:
             step = step / 2
             log("  halved: mu step %.3e" % step)
@@ -464,7 +467,15 @@ def solve(o):
         a, S.v = (np.array([mpfr(x) for x in d[k]], dtype=object) for k in ("a", "v"))
         mu = mpfr(d["e"]) - 1
     else:
-        a = jm.solve_mat(S.Th, jm.to_scaled(np.array([mpfr(x) for x in d["z"]], dtype=object), S.n, Mh)[:, None])[:, 0]
+        def scaled_of(p):
+            n = mpfr(p["D"]) - 2
+            return 1 / n, jm.to_scaled(np.array([mpfr(x) for x in p["z"]], dtype=object), n, Mh)
+
+        x1, y = scaled_of(d)
+        if "from2" in o:
+            x2, y2 = scaled_of(json.load(open(o["from2"])))
+            y = y + (y - y2) * ((1 / S.n - x1) / (x1 - x2))
+        a = jm.solve_mat(S.Th, y[:, None])[:, 0]
         r = S.coupled(a, mpfr(1), False)[0]
         size = gmpy2.sqrt(sum(x * x for x in r))
         S.v, mu = r / size, -size
