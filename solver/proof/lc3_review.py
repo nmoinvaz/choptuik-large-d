@@ -1,0 +1,523 @@
+"""Independent review of Lemma LC(3) (#364): a second evaluation of what carries d0, and the true size of d.
+
+Shares with b8m3_lc.py, b8m_lc.py, b8_gain.py and b8m_*.py: python-flint, the reduced system of B8_constants.md 1.2 and
+the box of A(3)'s zero (A_M.md 6.2). Nothing else: the series is a fixed-point iteration of the reduced equations on
+bivariate polynomials (orders of e = 1/n and powers of x), the kernel constants are sampled on L, and the true d is
+the solution of the linearised remainder equation x R' = J R + rho (J = dG/dZ at Z^K, rho = the series residual) on the
+real axis, integrated with scipy's Radau and gauged by R_c(1) = 0.
+
+    python3 lc3_review.py series  [--K=4] [--lnn=15]
+    python3 lc3_review.py kernel  [--lnn=15]
+    python3 lc3_review.py truth   [--lnn=15] [--out=file.json]
+    python3 lc3_review.py all     [--lnn=15]
+
+Options: --mutate=c5 (drop c_5(0)'s leading coefficient from the n^-5 term of the predicted d), --mutate=beta (flip the sign of
+the beta equation's quadratic term in the series), --prec=bits (default 192). Needs python-flint, scipy and numpy
+(float64 and complex128 only, no longdouble).
+"""
+import json
+import math
+import sys
+
+from flint import acb, arb, ctx
+
+PREC = 192
+ODD = (-3, -1, 1, 3)
+EVEN = (-4, -2, 0, 2, 4)
+M = 3
+# A(3)'s zero (A_M.md 6.2, the numerical centre): A, w/winf, B3, C3.  omega_inf = 2 pi / 1.64389375.
+CENTRE = ("2.72647588563088004", "1.01560309485773330", "0.144419478470076894", "0.0110874258881167086")
+# the half widths of the box `uniq` of section 15.1 in the four parameters
+BOXR = ("5.4e-13", "3.0e-13", "1.5e-13", "8.5e-15")
+
+
+def opts(argv):
+    o = {}
+    pos = []
+    for a in argv:
+        if a.startswith("--"):
+            k, _, v = a[2:].partition("=")
+            o[k] = v if v else "1"
+        else:
+            pos.append(a)
+    return pos, o
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# bivariate truncated series in e (order k) and x (power m): dict (k, m) -> acb
+
+
+class P:
+    __slots__ = ("d",)
+    KMAX = 6
+
+    def __init__(self, d=None):
+        self.d = d if d is not None else {}
+
+    @staticmethod
+    def const(c, k=0, m=0):
+        return P({(k, m): acb(c)})
+
+    def __add__(self, o):
+        if not isinstance(o, P):
+            o = P.const(o)
+        r = dict(self.d)
+        for key, v in o.d.items():
+            r[key] = r[key] + v if key in r else v
+        return P(r)
+
+    __radd__ = __add__
+
+    def __neg__(self):
+        return P({k: -v for k, v in self.d.items()})
+
+    def __sub__(self, o):
+        if not isinstance(o, P):
+            o = P.const(o)
+        return self + (-o)
+
+    def __rsub__(self, o):
+        return (-self) + o
+
+    def __mul__(self, o):
+        if not isinstance(o, P):
+            if o == 0:
+                return P()
+            o = acb(o)
+            return P({k: v * o for k, v in self.d.items()})
+        r = {}
+        K = P.KMAX
+        for (k1, m1), v1 in self.d.items():
+            for (k2, m2), v2 in o.d.items():
+                k = k1 + k2
+                if k > K:
+                    continue
+                key = (k, m1 + m2)
+                t = v1 * v2
+                r[key] = r[key] + t if key in r else t
+        return P(r)
+
+    __rmul__ = __mul__
+
+    def xd(self):
+        return P({(k, m): v * m for (k, m), v in self.d.items() if m != 0})
+
+    def shift_e(self, s):
+        """multiply by e^s (s >= 0 truncates; s < 0 requires no term below -s)."""
+        r = {}
+        for (k, m), v in self.d.items():
+            if k + s < 0:
+                if abs(complex(v)) > 1e-40:
+                    raise ValueError("shift_e below order 0 on a nonzero term")
+                continue
+            if k + s <= P.KMAX:
+                r[(k + s, m)] = v
+        return P(r)
+
+    def ev(self, x, e):
+        """value at x (acb) and e (acb)."""
+        s = acb(0)
+        for (k, m), v in self.d.items():
+            s += v * (e ** k) * (x ** m)
+        return s
+
+    def truncate(self, K):
+        return P({k: v for k, v in self.d.items() if k[0] <= K})
+
+    def coef(self, k):
+        return {m: v for (kk, m), v in self.d.items() if kk == k}
+
+    def at0(self):
+        """x = 0 value as a series in e: dict k -> acb."""
+        return {k: v for (k, m), v in self.d.items() if m == 0}
+
+
+ZERO = P()
+ONE = P.const(1)
+
+
+def vzero(idx):
+    return {i: P() for i in idx}
+
+
+def vadd(a, b):
+    return {i: a[i] + b[i] for i in a}
+
+
+def vsub(a, b):
+    return {i: a[i] - b[i] for i in a}
+
+
+def vscale(a, s):
+    return {i: a[i] * s for i in a}
+
+
+def vprod(f, g, out):
+    """[f g] projected onto the index set `out`."""
+    r = {i: P() for i in out}
+    for a, fa in f.items():
+        if not fa.d:
+            continue
+        for b, gb in g.items():
+            if not gb.d:
+                continue
+            if (a + b) in r:
+                r[a + b] = r[a + b] + fa * gb
+    return r
+
+
+def convmat(c, rows, cols):
+    """matrix of f -> [c f]: entry (mu, nu) = c_{mu - nu} (0 if absent)."""
+    return [[c.get(mu - nu, ZERO) for nu in cols] for mu in rows]
+
+
+def mmul(A, B):
+    n, m, p = len(A), len(B), len(B[0])
+    R = [[P() for _ in range(p)] for _ in range(n)]
+    for i in range(n):
+        for k in range(m):
+            a = A[i][k]
+            if not a.d:
+                continue
+            for j in range(p):
+                if B[k][j].d:
+                    R[i][j] = R[i][j] + a * B[k][j]
+    return R
+
+
+def mvec(A, v):
+    n = len(A)
+    out = []
+    for i in range(n):
+        s = P()
+        for j in range(len(v)):
+            if A[i][j].d and v[j].d:
+                s = s + A[i][j] * v[j]
+        out.append(s)
+    return out
+
+
+def madd(A, B):
+    return [[A[i][j] + B[i][j] for j in range(len(A[0]))] for i in range(len(A))]
+
+
+def msub(A, B):
+    return [[A[i][j] - B[i][j] for j in range(len(A[0]))] for i in range(len(A))]
+
+
+def mscale(A, s):
+    return [[A[i][j] * s for j in range(len(A[0]))] for i in range(len(A))]
+
+
+def ident():
+    return [[ONE if i == j else P() for j in range(4)] for i in range(4)]
+
+
+def minv_series(Cm):
+    """inverse of I + E with E = O(e): sum (-E)^j."""
+    I = ident()
+    E = msub(Cm, I)
+    R = ident()
+    term = ident()
+    for _ in range(P.KMAX + 1):
+        term = mscale(mmul(term, E), -1)
+        R = madd(R, term)
+    return R
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the formal solution
+
+
+def profile(A, B3, C3):
+    """F_mu for mu = +-1, +-3 in the outer model's convention: F(theta) = A sin t + B3 sin 3t + C3 cos 3t, shifted by
+    theta_0 = pi/2 (harmonic mu times e^{i mu pi/2}), so that F_{+1} = F_{-1} = A/2."""
+    I = acb(0, 1)
+    F = {1: acb(A) / 2, -1: acb(A) / 2}
+    f3 = acb(C3) / 2 - I * acb(B3) / 2  # sin: (e^{it} - e^{-it}) / 2i
+    fm3 = acb(C3) / 2 + I * acb(B3) / 2
+    F[3] = f3 * (-I)  # e^{3 i pi/2} = -i
+    F[-3] = fm3 * I   # e^{-3 i pi/2} = i
+    return F
+
+
+def build(params, K=4, mutate=None, kmax=None):
+    """Formal series Z = (V, S, beta, c) to order e^kmax (default K + 2), in the gauge c(1) = 1.  params = (A, wf, B3, C3).
+    Returns dict with V, S, beta, c (vectors of P), Omega entries, F."""
+    kmax = K + 2 if kmax is None else kmax
+    P.KMAX = kmax
+    A, wf, B3, C3 = [acb(p) for p in params]
+    winf = 2 * arb.pi() / arb("1.64389375")
+    omega = wf * winf
+    F = profile(A, B3, C3)
+    Om = {mu: acb(0, 1) * mu * omega for mu in ODD}
+    twoF = {mu: P.const(2 * F[mu]) for mu in ODD}
+    V = dict(twoF)
+    S = vzero(ODD)
+    beta = vzero(EVEN)
+    c = {nu: (ONE if nu == 0 else P()) for nu in EVEN}
+    # e = 1/n; n - 1 = (1 - e)/e
+    e1 = P({(1, 0): acb(1)})
+    ome = ONE - e1  # 1 - e
+    # 1/(1-e) as a series
+    ome_inv = P({(k, 0): acb(1) for k in range(kmax + 1)})
+    sgn = -1 if mutate == "beta" else 1
+    prev = None
+    for it in range(6 * kmax + 6):
+        Cm = convmat(c, ODD, ODD)
+        cb = vprod(c, beta, EVEN)
+        Bb = convmat(cb, ODD, ODD)  # BB f = [[c beta] f]
+        Ci = minv_series(Cm)
+        Om_m = [[(P.const(Om[ODD[i]]) if i == j else P()) for j in range(4)] for i in range(4)]
+        Y = [V[mu] + S[mu] for mu in ODD]
+        Dl = [P({(0, 1): acb(1)}) * y for y in mvec(Ci, Y)]
+        Dd = dict(zip(ODD, Dl))
+        Sv = {mu: S[mu] for mu in ODD}
+        H = vscale(vadd(vprod(Sv, Sv, EVEN), vprod(Dd, Dd, EVEN)), acb(1) / 2)
+        bb = vprod(beta, beta, EVEN)
+        bH = vprod(beta, H, EVEN)
+        # beta = (1-e)^-1 e [ (1-e) H + e [beta H] - x beta' - [beta beta] ]
+        new_beta = {}
+        for nu in EVEN:
+            inner = ome * H[nu] + e1 * bH[nu] - beta[nu].xd() - bb[nu] * sgn
+            new_beta[nu] = (ome_inv * inner).shift_e(1)
+        # S: ε x D S' = (1-e) C^2 S + e (C BB - x^2 Om - x^2 B) S - e x^2 B V
+        C2 = mmul(Cm, Cm)
+        x2 = P({(0, 2): acb(1)})
+        Bm = madd(msub(ident(), mmul(Bb, Ci)), mmul(mmul(Cm, Om_m), Ci))  # B = I - BB C^-1 + C Om C^-1
+        Dm = msub(mscale(ident(), x2), C2)
+        Sd = [S[mu].xd() for mu in ODD]
+        xDSp = mvec(Dm, Sd)
+        Vv = [V[mu] for mu in ODD]
+        Sl = [S[mu] for mu in ODD]
+        X1 = mmul(Cm, Bb)
+        X2 = mscale(Om_m, x2)
+        X3 = mscale(Bm, x2)
+        L1 = mvec(msub(msub(X1, X2), X3), Sl)
+        L2 = mvec(Bm, Vv)
+        # (1-e) C^2 S = e xDS' - e L1 + e x^2 BV
+        rhs = [e1 * xDSp[i] - e1 * L1[i] + e1 * (x2 * L2[i]) for i in range(4)]
+        # C^-2 (1-e)^-1 rhs
+        Ci2 = mmul(Ci, Ci)
+        newS_l = mvec(Ci2, [ome_inv * r for r in rhs])
+        new_S = dict(zip(ODD, newS_l))
+        # c: x c' = [c beta], c(1) = delta_{nu 0}: integrate from 1 (terms have m >= 1)
+        new_c = {}
+        for nu in EVEN:
+            terms = {}
+            for (k, m), v in cb[nu].d.items():
+                if m == 0:
+                    if abs(complex(v)) > 1e-60:
+                        raise ValueError("[c beta] has an x^0 term")
+                    continue
+                terms[(k, m)] = v / m
+                terms[(k, 0)] = terms.get((k, 0), acb(0)) - v / m
+            new_c[nu] = P(terms) + (ONE if nu == 0 else P())
+        # V = [c(0) 2F] + Om int_0^x S ds/s
+        c0 = {nu: P({(k, 0): v for (k, m), v in new_c[nu].d.items() if m == 0}) for nu in EVEN}
+        cF = vprod(c0, {mu: P.const(2 * F[mu]) for mu in ODD}, ODD)
+        new_V = {}
+        for mu in ODD:
+            terms = {}
+            for (k, m), v in new_S[mu].d.items():
+                if m == 0:
+                    if abs(complex(v)) > 1e-60:
+                        raise ValueError("S has an x^0 term")
+                    continue
+                terms[(k, m)] = v * Om[mu] / m
+            new_V[mu] = cF[mu] + P(terms)
+        V, S, beta, c = new_V, new_S, new_beta, new_c
+        snap = {(w, i, key): v for w, vec in (("V", V), ("S", S), ("b", beta), ("c", c)) for i, p in vec.items()
+                for key, v in p.d.items()}
+        if prev is not None and snap.keys() == prev.keys() and all(
+                abs(complex(snap[k] - prev[k])) <= 1e-50 * (1 + abs(complex(snap[k]))) for k in snap):
+            break
+        prev = snap
+    else:
+        raise RuntimeError("the fixed-point iteration did not converge")
+    return dict(V=V, S=S, beta=beta, c=c, Om=Om, F=F, omega=omega, kmax=kmax, iters=it + 1)
+
+
+def residuals(Z, K):
+    """The residual polynomials (series in e, x) of Z^K (Z truncated at e^K) in the equations of the reduced system:
+    Eb (beta), ES (S, in the form e x D S' - ...), and rho4 = x c' - [c beta]; computed with enough orders (2K + 3)."""
+    kk = 2 * K + 3
+    return None  # filled in by residual_series below
+
+
+def trunc_vec(v, K):
+    return {i: p.truncate(K) for i, p in v.items()}
+
+
+def c5_norm(Z, k):
+    """sum over harmonics of |c_k(0)|."""
+    s = arb(0)
+    for nu in EVEN:
+        d = Z["c"][nu].at0()
+        if k in d:
+            s += abs(d[k])
+    return s
+
+
+def rho4_series(Z, K):
+    """rho4 = x c^K' - [c^K beta^K] with the series truncated at e^K, computed to e^(2K+1)."""
+    P.KMAX = 2 * K + 1
+    c = trunc_vec(Z["c"], K)
+    b = trunc_vec(Z["beta"], K)
+    cb = vprod(c, b, EVEN)
+    return {nu: c[nu].xd() - cb[nu] for nu in EVEN}
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# main
+
+
+def num(x, nd=6):
+    return float(x) if isinstance(x, (int, float)) else x
+
+
+def cmd_series(o):
+    K = int(o.get("K", 4))
+    lnn = float(o.get("lnn", 15))
+    ctx.prec = int(o.get("prec", PREC))
+    Z = build(CENTRE, K=K, mutate=o.get("mutate"), kmax=K + 3)
+    print("kmax", Z["kmax"], "iterations", Z["iters"], "omega", Z["omega"].real.str(15, radius=False))
+    for k in range(0, Z["kmax"] + 1):
+        print(f"|c_{k}(0)|_1 = {float(c5_norm(Z, k)):.6e}")
+    # rho_4 at order e^(K+1)
+    R4 = rho4_series(Z, K)
+    for k in range(K + 1, K + 3):
+        tot = 0.0
+        integ = 0.0
+        for nu in EVEN:
+            for m, v in R4[nu].coef(k).items():
+                a = abs(complex(v))
+                tot += a
+                if m > 0:
+                    integ += a / m
+        print(f"rho_4 at e^{k}: sum |coef| = {tot:.6e}; sum |coef|/m = {integ:.6e}")
+    return Z
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the check against the original projected equations (p, m, b, c) of B8_constants.md 1.1
+
+
+def nprod(f, g, out):
+    r = {i: acb(0) for i in out}
+    for a, fa in f.items():
+        for b, gb in g.items():
+            if a + b in r:
+                r[a + b] += fa * gb
+    return r
+
+
+def check_original(Z, K, x, ns):
+    """Residuals of the four original equations at Z^K (series truncated at e^K) at the real point x, for each n in ns:
+    returns {n: (r_c, r_b, r_sum, r_diff)} as the largest modulus over harmonics."""
+    out = {}
+    omega = Z["omega"]
+    x = acb(x)
+    for n in ns:
+        n = arb(n)
+        e = 1 / n
+        sq = acb(e).sqrt()
+
+        def val(p, d=0):
+            q = p.truncate(K)
+            for _ in range(d):
+                q = q.xd()
+            return q.ev(x, acb(e))
+
+        V = {mu: val(Z["V"][mu]) for mu in ODD}
+        S = {mu: val(Z["S"][mu]) for mu in ODD}
+        dS = {mu: val(Z["S"][mu], 1) for mu in ODD}   # x S'
+        dV = {mu: val(Z["V"][mu], 1) for mu in ODD}
+        be = {nu: val(Z["beta"][nu]) for nu in EVEN}
+        dbe = {nu: val(Z["beta"][nu], 1) for nu in EVEN}
+        c = {nu: val(Z["c"][nu]) for nu in EVEN}
+        dc = {nu: val(Z["c"][nu], 1) for nu in EVEN}
+        # Delta = x C^-1 (V + S): solve [c Delta] = x (V + S) on the odd set
+        Cn = [[c.get(mu - nu, acb(0)) for nu in ODD] for mu in ODD]
+        from flint import acb_mat
+        Cm = acb_mat(Cn)
+        rhs = acb_mat([[x * (V[mu] + S[mu])] for mu in ODD])
+        sol = Cm.solve(rhs)
+        Dl = {mu: sol[i, 0] for i, mu in enumerate(ODD)}
+        dDl = None
+        # derivatives of Delta: x Delta' from x(V+S) = [c Delta] differentiated: xD' computed from series of Delta
+        # (series: Delta = x C^-1 Y), so rebuild it as a series and differentiate.
+        Ci = minv_series(convmat({nu: Z["c"][nu].truncate(K) for nu in EVEN}, ODD, ODD))
+        Ys = [(Z["V"][mu] + Z["S"][mu]).truncate(K) for mu in ODD]
+        Dser = [P({(0, 1): acb(1)}) * y for y in mvec(Ci, Ys)]
+        Dl2 = {mu: Dser[i].ev(x, acb(e)) for i, mu in enumerate(ODD)}
+        dDl = {mu: Dser[i].xd().ev(x, acb(e)) for i, mu in enumerate(ODD)}
+        # p, m (without the e^(1/2) factor): Pt = (S + Delta)/2, Mt = (S - Delta)/2
+        Pt = {mu: (S[mu] + Dl2[mu]) / 2 for mu in ODD}
+        Mt = {mu: (S[mu] - Dl2[mu]) / 2 for mu in ODD}
+        xPt = {mu: (dS[mu] + dDl[mu]) / 2 for mu in ODD}   # x d/dx
+        xMt = {mu: (dS[mu] - dDl[mu]) / 2 for mu in ODD}
+        bm1 = {nu: be[nu] / (n - 1) for nu in EVEN}
+        bfull = dict(bm1)
+        bfull[0] = bfull[0] + 1
+        # c equation: x c' = (n - 1) [c (b - 1)]
+        cb1 = nprod(c, bm1, EVEN)
+        r_c = max(abs(complex(dc[nu] - (n - 1) * cb1[nu])) for nu in EVEN)
+        # b equation: x b' = [b [p^2 + m^2]] - (n - 1)[b (b - 1)]   (p^2 + m^2 = e (Pt^2 + Mt^2))
+        pm = {nu: e * (nprod(Pt, Pt, EVEN)[nu] + nprod(Mt, Mt, EVEN)[nu]) for nu in EVEN}
+        bpm = nprod(bfull, pm, EVEN)
+        bb1 = nprod(bfull, bm1, EVEN)
+        xb = {nu: dbe[nu] / (n - 1) for nu in EVEN}
+        r_b = max(abs(complex(xb[nu] - (bpm[nu] - (n - 1) * bb1[nu]))) for nu in EVEN)
+        # p and m equations (divided by e^(1/2)); x^2 p_x = x (x p_x)
+        cb1p = nprod(nprod(c, bm1, EVEN), Pt, ODD)
+        cb1m = nprod(nprod(c, bm1, EVEN), Mt, ODD)
+        cp = nprod(c, Pt, ODD)
+        cm = nprod(c, Mt, ODD)
+        cpm = nprod(c, {mu: Pt[mu] + Mt[mu] for mu in ODD}, ODD)
+        cxp = nprod(c, xPt, ODD)
+        cxm = nprod(c, xMt, ODD)
+        rp = []
+        rm = []
+        for mu in ODD:
+            iom = acb(0, 1) * mu * omega
+            lhs_p = x * xPt[mu] - cxp[mu]
+            rhs_p = -iom * x * Pt[mu] + (n - 1) * cb1p[mu] - cp[mu] + n / 2 * cpm[mu]
+            lhs_m = x * xMt[mu] + cxm[mu]
+            rhs_m = -iom * x * Mt[mu] - (n - 1) * cb1m[mu] + cm[mu] - n / 2 * cpm[mu]
+            rp.append(lhs_p - rhs_p)
+            rm.append(lhs_m - rhs_m)
+        r_sum = max(abs(complex(a + b)) for a, b in zip(rp, rm))
+        r_diff = max(abs(complex(a - b)) for a, b in zip(rp, rm))
+        out[float(n)] = (r_c, r_b, r_sum, r_diff)
+    return out
+
+
+def cmd_check(o):
+    K = int(o.get("K", 4))
+    ctx.prec = int(o.get("prec", PREC))
+    Z = build(CENTRE, K=K, mutate=o.get("mutate"), kmax=K + 1)
+    ns = [1e3, 1e4, 1e5, 1e6]
+    res = check_original(Z, K, o.get("x", "0.37"), ns)
+    names = ("c", "b", "p+m", "p-m")
+    ok = True
+    print("residuals of the original equations at Z^K, x =", o.get("x", "0.37"))
+    for j in range(4):
+        vals = [res[n][j] for n in ns]
+        slopes = [math.log(vals[i + 1] / vals[i]) / math.log(10) if vals[i] > 0 and vals[i + 1] > 0 else float("nan")
+                  for i in range(3)]
+        print(f"  {names[j]:4s}", " ".join(f"{v:.3e}" for v in vals), " log10 slopes", " ".join(f"{s:.2f}" for s in slopes))
+        # expected decay: n^-(K+1) for c, p+m ; n^-K for b, p-m.  Accept slope <= -(K - 0.5)
+        if not all(s < -(K - 0.5) for s in slopes[:2]):
+            ok = False
+    print("check", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    pos, o = opts(sys.argv[1:])
+    cmd = pos[0] if pos else "series"
+    if cmd == "series":
+        cmd_series(o)
+    elif cmd == "check":
+        sys.exit(cmd_check(o))
