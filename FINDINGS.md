@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 532 result · 81 negative · 103 correction · 7 retraction · 42 superseded
+58 discovery · 533 result · 81 negative · 104 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f907"></a>F907 | 2026-12-23 | Lemma Z of route 3 closes for every odd nu >= 553 and l < 1.81 nu: (B0+B1+B2')/D' <= 0.2906 at nu = 1437 and falling, so the tail bound holds for every odd nu >= 101 at rate 0.187. The old bound on terms with two or more tails grows like nu^2 and fails at nu = 6.5e13; new tail weights fix it by hand. Given the model of 10.10.4, L1-L5 and Lemma U. Independent review running. | conditional | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f906"></a>F906 | 2026-12-23 | The exact label flow of Lemma J1 at three harmonics is enclosed in ball arithmetic from z1 = 5.04e-4 to five u* up to 0.00855: \|\|(I+R~)^-1\|\| <= 1.112, sup\|\|Theta\|\| <= 1.575, given lemma S. It closes on a box up to +-9e-7 in the four parameters. The closing constant is then 0.039 at ln n = 82, with its other inputs sampled. One implementation; an independent check is running. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f905"></a>F905 | 2026-12-23 | The second echoing solution goes on from D 250 down to D 36 with no turning point (1/slope^2 of Delta and A rises, a planted fold is found). Its Delta crosses the known one at D 44.42, where its A is 4.30 (the known one: 2.90 at D 80), so the two do not meet. D 36 agrees between two solve routes to 3e-28. The real axis has one growing rate, 1.9963 at D 250 and 1.9837 at D 100. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f904"></a>F904 | 2026-12-23 | #1076: at the south edge of the last open box of the three-harmonic count (A 3.6623-3.9123, omega/omega_inf 0.2065-0.3065), the gap in the known zero's sheet ends in two folds, at A 3.70780 and 3.73951: R and L are one curve. The lower half is still not counted: its corners have 9 to 23 roots each, and 110 pieces did not close the boundary. Of 14 curves over SW 12 close, their counts sum to 0. | numerical evidence | inner problem | [#1076](https://github.com/nmoinvaz/choptuik-large-d/issues/1076) |
@@ -694,6 +695,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f908"></a>F908 | 2026-12-23 | form_s.py jump rounded its start to float64. At D 24 center harmonic 13 has singular value 5e-16, so M 48 from a solved state left the linear range at once; with eight parts it converges in 3 steps and Delta agrees with M 32 to 2.0e-13. The stalls at D 262 and 240 have another cause, the rule that \|F\| may not rise: --own 1 converges at D 262 in 9 steps to 1.1e-28. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f894"></a>F894 | 2026-12-23 | Corrects F879: on the circle \|x\| = 12, three harmonics, sector 12 did not meet a wall at arg -1.5515. The two failed steps put the contour next to pole candidates at the predicted point; steps of 0.0125 reach the same targets and go on to -1.5463. There a step of 0.03 passes and 0.05 fails. S1 is not resolved at these points, and the circle is still open. | correction | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f892"></a>F892 | 2026-12-23 | The binomial weights of the M = 3 join at D 50 now use the exact supremum of the tail over every order past ks, where a scan stopped at order 4000. For s >= 1 it is the first omitted term when nu >= t and infinite when nu < t. Both stored grids of 85 weights are unchanged. The old gate accepted s = 1/2, which is not submultiplicative; no stored row used it. | correction | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f876"></a>F876 | 2026-12-23 | Theorem B(1) from n = e^79.60 (F869) is conditional on one more hypothesis: the Cauchy discs of Lemma L' and Theorem F' leave lemma S's domain at 6 of 111 panels and below the real axis. An independent review found this. Its own code confirms every number (label 0.0608 against 0.0857, flow sum 856 against 17405). e^84.60 stands without it. | correction | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
