@@ -506,6 +506,20 @@ def rphi_check(pr, cells, ncell):
                 wT = max(wT, float(max(abs(z * dvt[kk]) for kk in NM.EVEN)))             # T_F = sup |z Xi(Y_in)| (theta = 0 on Y_in)
         print(f"       cell {k:3d} ({kind}) |z| in [{float(rlo):.5f}, {float(rhi):.5f}], theta [{float(tlo):.3f}, {float(thi):.3f}]: max |z r_Phi|/eps = {mx:.4g}")
         worst = max(worst, mx)
+    sec_best = 0.0                                              # the function over the old sector (rho <= 0.0092, 0 <= arg z <= alpha), no enclosure
+    for i in range(10):
+        for j in range(11):
+            z = (mp.mpf("0.001") + (mp.mpf("0.0092") - mp.mpf("0.001")) * i / 9) * mp.expj((mp.pi / 2 + KAPPA) * j / 10)
+            Yd, q = NM.state_in(inner, complex(z), float(w))
+            P = {m: mp.mpc(q["P"][m]) for m in NM.ODD}
+            Phi = {m: mp.mpc(q["Phi"][m]) for m in NM.ODD}
+            C = {kk: mp.mpc(q["C"][kk]) for kk in NM.EVEN}
+            vt = {kk: mp.mpc(0) for kk in NM.EVEN}
+            dP, dPhi, dC, dvt = mdl.f_eps(z, P, Phi, C, vt)
+            _, dPhi0, dC0, _ = m0.f_0(z, P, Phi, C, vt)
+            sec_best = max(sec_best, float(max(abs(dPhi[m] - dPhi0[m]) for m in NM.ODD) * abs(z) / eps))
+    print(f"  info the function |z r_Phi|/eps over a 10 x 11 grid of the old sector (|z| <= 0.0092, 0 <= arg z <= alpha): max {sec_best:.4g} "
+          f"(no enclosure; the sector's certified R_Phi of the old record was 110.6: the excess is the enclosure's, near D's boundary)")
     ok = chk(worst <= rec and worst > 0.05 * rec, f"chain D: |z r_Phi|/eps sampled on 10 cells, max {worst:.4g} <= record R_Phi {rec:.4g} (and above 5 %: not vacuous)")
     ok &= chk(wC <= pr["R_C"] and wC > 0.05 * pr["R_C"], f"chain D: |[C E0]|/2 sampled, max {wC:.4g} <= record R_C {pr['R_C']:.4g}")
     ok &= chk(wT <= pr["TF"] and wT > 0.05 * pr["TF"], f"chain D: |z Xi(Y_in)| sampled (eps = 5e-11, theta = 0), max {wT:.4g} <= record T_F {pr['TF']:.4g}")
