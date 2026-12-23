@@ -18,10 +18,15 @@ Unprojected it is form S. At large n it is the inner model of notes/FIRST_ORDER.
     python3 join2_proj.py series [--M=3,5] [--D=50] [--mutate=q|W|As|G|alias|centre|horizon]
     python3 join2_proj.py jac [--M=3] [--D=50] [--mutate=jac]
     python3 join2_proj.py full --state=STATE.npz [--Ms=9,13,17] [--D=] [--mutate=alias]
-    python3 join2_proj.py solve --from=POINT.json --M=3 --D=120 --out=PREFIX [--walk=1|--plain=1] [--weak=K]
+    python3 join2_proj.py grid --from=GRIDPOINT.json [--mutate=exact]           # exit 0; the mutation exits 1
+    python3 join2_proj.py solve --from=POINT.json --M=3 --D=120 --out=PREFIX [--set=grid] [--walk=1|--plain=1] [--weak=K]
     python3 join2_proj.py ladder --from=A.json [--from2=B.json] --Ds=D1,D2,... --out=PREFIX
     python3 join2_proj.py csv --csv=join2_proj.csv FILE.json ...
     python3 join2_proj.py fit --csv=join2_proj.csv [--mutate=target]
+
+The grid join of join2_mp.py is this join on the harmonics its M samples hold (no sin M, no even harmonic M + 1) with every
+product formed on those M points (command grid: its stored point solves that to its own residual, and not with exact
+products). --set=grid solves on the grid's harmonics with exact products, which separates the two differences.
 
 solve and ladder run Newton on the weak directions first (reduced), then plain Newton at 420 bits. --plain=1 is plain
 Newton alone, --walk=1 the residual walk F(z) = mu F(z0) of join2_m5.py before it.
@@ -51,9 +56,10 @@ def zeros(*shape):
 class Space:
     """the harmonics of one parity on the half period: values on N points (S), projection back (A), d/dtheta (D)"""
 
-    def __init__(self, ks, N):
+    def __init__(self, ks, N, drop=0):
         pi = gmpy2.const_pi()
         self.basis = [(k, f) for k in ks for f in (("c",) if k == 0 else ("c", "s"))]
+        self.basis = self.basis[:len(self.basis) - drop]
         self.dim = len(self.basis)
         self.S, self.A = zeros(N, self.dim), zeros(self.dim, N)
         self.D = zeros(self.dim, self.dim)
@@ -71,12 +77,15 @@ class Space:
 
 
 class Spaces:
-    def __init__(self, M, N=None):
-        self.M = M
+    """kind "theorem": Theorem A(M)'s harmonics. "grid": those M samples hold, so no sin M and no even harmonic M + 1"""
+
+    def __init__(self, M, N=None, kind="theorem"):
+        self.M, self.kind = M, kind
         # a binary product reaches harmonic 2M + 2 and is projected onto M + 1 or less: exact for 2 N > 3M + 3
         self.N = (3 * M + 3) // 2 + 1 if N is None else N
-        self.o = Space(range(1, M + 1, 2), self.N)
-        self.e = Space(range(0, M + 2, 2), self.N)
+        cut = dict(theorem=0, grid=1)[kind]
+        self.o = Space(range(1, M + 1, 2), self.N, cut)
+        self.e = Space(range(0, M + 2, 2), self.N, 2 * cut)
         self.one = zeros(self.e.dim)
         self.one[0] = mpfr(1)
 
@@ -322,16 +331,16 @@ def series_at(S, x, ks, deriv=False):
 class Join:
     """the projected two-series join at one D: rows(z) gives F and the exact Jacobian"""
 
-    def __init__(self, D, M, xl="0.7", ks=None, K=300, a=0, N=None):
+    def __init__(self, D, M, xl="0.7", ks=None, K=300, a=0, N=None, kind="theorem"):
         self.D, self.M, self.n = D, M, mpfr(D) - 2
-        self.sp = Spaces(M, N)
+        self.sp = Spaces(M, N, kind)
         self.xl, self.K, self.a = mpfr(xl), K, mpfr(a)
         self.ks = jb.order_ks(D) if ks is None else ks
         self.tp = 2 * gmpy2.const_pi()
         self.tl = (1 - self.xl ** 2) / (1 + self.a * self.xl ** 2)
         no, ne = self.sp.o.dim, self.sp.e.dim
         self.no, self.ne = no, ne
-        self.n_z = 2 * no + ne + 1  # 3M + 5 unknowns, and as many rows
+        self.n_z = 2 * no + ne + 1  # as many rows as unknowns
         self.phase = self.sp.o.index(1, "s")
         self.mut = ""
         self.last = {}
@@ -629,7 +638,7 @@ def jac_check(o):
     D = float(o.get("D", 50))
     ok = True
     for M in [int(x) for x in o.get("M", "3").split(",")]:
-        Jn = Join(D, M, K=220)
+        Jn = Join(D, M, K=220, kind=o.get("set", "theorem"))
         Jn.mut = mut
         z = synth_z(Jn.sp, D - 2)
         F, J = Jn.rows(z)
@@ -722,22 +731,24 @@ def log(msg):
         LOG.flush()
 
 
-def load_point(path, M=None):
-    """(scaled z, its D, M) from a projected record or a grid join's (samples -> coefficients); a record with fewer
-    harmonics than M is padded with zeros"""
+def load_point(path, M=None, kind="theorem"):
+    """(scaled z, its D, M) from a projected record or a grid join's (samples -> coefficients), on the harmonics of `kind`;
+    harmonics the record lacks are zero, ones `kind` lacks are dropped"""
     d = json.load(open(path))
     z = np.array([mpfr(x) for x in d["z"]], dtype=object)
     m = int(d["M"])
-    if not d.get("projected"):
-        sp = Spaces(m)
-        z = np.concatenate([coeffs(z[:m], sp.o)[0], coeffs(z[m:2 * m], sp.e)[0], coeffs(z[2 * m:3 * m], sp.o)[0], z[-1:]])
     M = m if M is None else M
+    was = Spaces(m, kind=d.get("set", "theorem") if d.get("projected") else "theorem")
+    now = Spaces(M, kind=kind)
+    if not d.get("projected"):
+        z = np.concatenate([coeffs(z[:m], was.o)[0], coeffs(z[m:2 * m], was.e)[0], coeffs(z[2 * m:3 * m], was.o)[0], z[-1:]])
     blocks, i = [], 0
-    for was, now in ((m + 1, M + 1), (m + 2, M + 2), (m + 1, M + 1)):
-        blocks += [z[i:i + was], zeros(now - was)]
-        i += was
+    for a, b in ((was.o, now.o), (was.e, now.e), (was.o, now.o)):
+        have = dict(zip(a.basis, z[i:i + a.dim]))
+        blocks.append(np.array([have.get(h, mpfr(0)) for h in b.basis], dtype=object))
+        i += a.dim
     z = np.concatenate(blocks + [z[-1:]])
-    return to_scaled(z, mpfr(float(d["D"])) - 2, M + 1, M + 2), float(d["D"]), M
+    return to_scaled(z, mpfr(float(d["D"])) - 2, now.o.dim, now.e.dim), float(d["D"]), M
 
 
 def newton(Jn, z, tol, it_max=30):
@@ -867,7 +878,8 @@ def solve_one(D, M, y0, Dl0, out, o, route):
     xl = o.get("xl", "0.7")
     bits = int(o.get("bits", 420))
     jm.setprec(bits)
-    Jn = Join(D, M, xl=xl, ks=int(o["ks"]) if "ks" in o else None, K=int(o.get("K", 300)))
+    kind = o.get("set", "theorem")
+    Jn = Join(D, M, xl=xl, ks=int(o["ks"]) if "ks" in o else None, K=int(o.get("K", 300)), kind=kind)
     n = Jn.n
     z = from_scaled(y0, n, Jn.no, Jn.ne)
     z[-1] = Dl0
@@ -877,19 +889,19 @@ def solve_one(D, M, y0, Dl0, out, o, route):
     reached = None
     if o.get("walk"):
         jm.setprec(200)
-        Jw = Join(D, M, xl=xl, ks=Jn.ks, K=min(Jn.K, 180))
+        Jw = Join(D, M, xl=xl, ks=Jn.ks, K=min(Jn.K, 180), kind=kind)
         z, reached = walk(Jw, z + zeros(len(z)), tol, out)
         log("  walk ends at mu %.3e" % reached)
         jm.setprec(bits)
     elif not o.get("plain"):
         jm.setprec(220)
-        Jr = Join(D, M, xl=xl, ks=Jn.ks, K=min(Jn.K, 180))
+        Jr = Join(D, M, xl=xl, ks=Jn.ks, K=min(Jn.K, 180), kind=kind)
         z = reduced(Jr, z + zeros(len(z)), int(o.get("weak", 0)), int(o.get("reduced", 60)))
         jm.setprec(bits)
     z, mf, rec = newton(Jn, z, tol, it_max=int(o.get("steps", 30)))
     conv_ok = bool(mf < mpfr("1e-60"))
     A = gmpy2.sqrt(z[Jn.sp.o.index(1, "c")] ** 2 + z[Jn.sp.o.index(1, "s")] ** 2) * gmpy2.sqrt(n)
-    r = dict(projected=True, D=D, M=M, xl=xl, ks=Jn.ks, K=Jn.K, bits=bits, route=route, converged=conv_ok, max_F=float(mf),
+    r = dict(projected=True, set=kind, D=D, M=M, xl=xl, ks=Jn.ks, K=Jn.K, bits=bits, route=route, converged=conv_ok, max_F=float(mf),
              Delta=mp.nstr(jm.to_mp(z[-1]), 40), A=mp.nstr(jm.to_mp(A), 20), z=[mp.nstr(jm.to_mp(x), 80) for x in z],
              tail=max(Jn.last["tail"]), tailc=max(Jn.last["tailc"]), newton=rec, mu_reached=None if reached is None else float(reached))
     if conv_ok:
@@ -914,7 +926,7 @@ def solve_one(D, M, y0, Dl0, out, o, route):
 def solve(o):
     global LOG
     jm.setprec(int(o.get("bits", 420)))
-    y, D0, M = load_point(o["from"], int(o["M"]) if "M" in o else None)
+    y, D0, M = load_point(o["from"], int(o["M"]) if "M" in o else None, o.get("set", "theorem"))
     D = float(o.get("D", D0))
     LOG = open(o["out"] + ".log", "a")
     r, _, _ = solve_one(D, M, y, y[-1], o["out"], o, ("walk" if o.get("walk") else "newton" if o.get("plain") else "reduced") + " from " + os.path.basename(o["from"]))
@@ -928,7 +940,7 @@ def ladder(o):
     pts = []
     for key in ("from2", "from"):
         if key in o:
-            y, D0, M = load_point(o[key], int(o["M"]) if "M" in o else None)
+            y, D0, M = load_point(o[key], int(o["M"]) if "M" in o else None, o.get("set", "theorem"))
             pts.append((1 / (mpfr(D0) - 2), y))
     for D in [float(x) for x in o["Ds"].split(",")]:
         x = 1 / (mpfr(D) - 2)
@@ -946,6 +958,25 @@ def ladder(o):
     return 0
 
 
+def grid_check(o):
+    """a grid join's converged point as the zero of the grid harmonics with products on the M samples themselves"""
+    jm.setprec(420)
+    mut = o.get("mutate", "")
+    y, D, M = load_point(o["from"], kind="grid")
+    d, res = json.load(open(o["from"])), {}
+    for N, name in ((M, "M samples"), (None, "exact")):
+        Jn = Join(D, M, xl=d["xl"], ks=d["ks"], K=d["K"], N=N, kind="grid")
+        F, _ = Jn.rows(from_scaled(y, Jn.n, Jn.no, Jn.ne), jac=False)
+        res[name] = jm.maxabs(F)
+    stored = mpfr(d["max_F"] if "max_F" in d else d["F"])
+    got = res["exact" if mut == "exact" else "M samples"]
+    ok = got < max(1000 * stored, mpfr("1e-60"))
+    print("grid D %g M %d mutate %s: stored max|F| %.3e, products on the M samples %.3e, exact products %.3e  %s" % (
+        D, M, mut or "none", stored, res["M samples"], res["exact"], "ok" if ok else "FAIL"))
+    print("grid:", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
 # ---------------------------------------------------------------- tables
 
 def rows_of(files):
@@ -957,21 +988,21 @@ def rows_of(files):
         n = mp.mpf(D) - 2
         E = ((1 - mp.mpf(r["xl"]) ** 2) / mp.mpf(r["xl"]) ** 2) ** (n / 2)
         sig = mp.mpf(r["sigma_min"]) if r.get("sigma_min") else None
-        out.append(dict(file=os.path.basename(f), D=D, M=M, xl=r["xl"], ks=r["ks"], K=r["K"], converged=int(r["converged"]),
+        out.append(dict(file=os.path.basename(f), harmonics=r.get("set", "theorem"), D=D, M=M, xl=r["xl"], ks=r["ks"], K=r["K"], converged=int(r["converged"]),
                         max_F="%.3e" % r["max_F"], Delta=r["Delta"][:30],
                         n_Delta_minus_L0=mp.nstr(n * (mp.mpf(r["Delta"]) - 2 * mp.pi / om), 8), A=r["A"][:14],
                         tail_horizon="%.1e" % r["tail"], tail_centre="%.1e" % r["tailc"],
                         sigma_min=r.get("sigma_min", ""), sigma_over_E=mp.nstr(sig / E, 8) if sig else "",
                         p_local="", perturbed_returned=int(bool(r.get("perturbed_returned")))))
-    out.sort(key=lambda r: (r["M"], r["D"]))
+    out.sort(key=lambda r: (r["harmonics"] != "theorem", r["M"], r["D"]))
     last = {}
     for r in out:
         if r["sigma_over_E"] and r["converged"]:
-            q = last.get(r["M"])
+            q = last.get((r["M"], r["harmonics"]))
             if q and r["D"] > q["D"]:
                 r["p_local"] = "%.3f" % float(-mp.log(mp.mpf(r["sigma_over_E"]) / mp.mpf(q["sigma_over_E"]))
                                               / mp.log((mp.mpf(r["D"]) - 2) / (q["D"] - 2)))
-            last[r["M"]] = r
+            last[r["M"], r["harmonics"]] = r
     return out
 
 
@@ -999,6 +1030,8 @@ def fit(o):
     mp.mp.dps = 60
     rows = list(csv.DictReader(open(o["csv"])))
     ok = True
+    kind = o.get("set", "theorem")
+    rows = [r for r in rows if r["harmonics"] == kind]
     for M in sorted({int(r["M"]) for r in rows}):
         om, s0, A0 = (mp.mpf(v) for v in ZERO[M])
         L0 = 2 * mp.pi / om
@@ -1006,8 +1039,8 @@ def fit(o):
             L0 += mp.mpf("2e-4")
         pts = sorted((mp.mpf(r["D"]) - 2, mp.mpf(r["Delta"]), mp.mpf(r["A"])) for r in rows
                      if int(r["M"]) == M and r["converged"] == "1")
-        print("M %d: %d converged points, D %s to %s; zero L = %s, s = %s, A* = %s" % (
-            M, len(pts), mp.nstr(pts[0][0] + 2, 6), mp.nstr(pts[-1][0] + 2, 6), mp.nstr(L0, 10), mp.nstr(s0, 8), mp.nstr(A0, 8)))
+        print("harmonics %s, M %d: %d converged points, D %s to %s; zero L = %s, s = %s, A* = %s" % (
+            kind, M, len(pts), mp.nstr(pts[0][0] + 2, 6), mp.nstr(pts[-1][0] + 2, 6), mp.nstr(L0, 10), mp.nstr(s0, 8), mp.nstr(A0, 8)))
         fits = []
         for dmin in (50, 120, 200, 300):
             sel = [p for p in pts if p[0] + 2 >= dmin]
@@ -1042,7 +1075,7 @@ def main(argv):
             files.append(a)
     if cmd == "csv":
         return csv_cmd(o, files)
-    run = dict(limit=limit, series=series_check, jac=jac_check, full=full_check, solve=solve, ladder=ladder, fit=fit)[cmd]
+    run = dict(limit=limit, series=series_check, jac=jac_check, full=full_check, grid=grid_check, solve=solve, ladder=ladder, fit=fit)[cmd]
     return run(o)
 
 
