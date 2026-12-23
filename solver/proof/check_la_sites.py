@@ -169,7 +169,7 @@ DD = "double-precision numerics, a check or an estimate and not a certificate: p
 EXEMPT.update({(f, None): DD for f in (
     "b3_crosscheck_M.py", "b3_crosscheck_m1.py", "b3_double_noise.py", "b3_old_check_controls.py", "b5_numeric.py", "b5_path.py",
     "b8_numcheck.py", "b8m_lc_numcheck.py", "feasibility.py", "lemma6b1_estimate.py", "lightcone_exponents.py", "outer_borel.py",
-    "fit_audit.py")})
+    "fit_audit.py", "b1_ustar_M_second_numeric.py")})
 DD364 = ("double-precision numerics of #364 (B7's margin at M harmonics): scipy integrates a Jacobian and an adjoint and numpy gives "
          "singular values and a 4 x 4 inverse of condition at most 1e8; numerical evidence, certifies nothing, and writes only a JSON of its "
          "own numbers into the raw-data repository")

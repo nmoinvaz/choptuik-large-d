@@ -30,6 +30,7 @@ keep, sys.argv = sys.argv, [sys.argv[0]]
 import b1_ustar_M_second as S  # noqa: E402  (load_rep, inner_state: lemma S's series; chain records)
 sys.argv = keep
 from flint import acb, arb, ctx  # noqa: E402
+import la  # noqa: E402
 
 ODD, EVEN = (-1, 1), (-2, 0, 2)
 STATED_C = arb("1.001")
@@ -58,8 +59,8 @@ def chain(ch, rep, lnn_list, fails):
     out = dict(chain=ch, L0=float(par["L0"].mid()), x_C=x_c, rows=[])
     for lnn in lnn_list:
         L = arb(lnn) if lnn is not None else par["L0"]
-        n = L.exp()
-        rho1 = (1 + (arb("0.3") * L).exp()) ** 2 / n
+        n = la.exp(L)
+        rho1 = (1 + la.exp(arb("0.3") * L)) ** 2 / n
         if MUT == "region":
             rho1 = arb("0.0085")
         rmax = rho1 * arb(2).sqrt()
@@ -88,7 +89,7 @@ def chain(ch, rep, lnn_list, fails):
             cs = rep["P"][m].coeffs()
             tail = acb_poly([0] + cs[1:])                                  # P - P(0): the O(z) part, box widths included
             pdev = max(pdev, arb(abs(tail(z)).upper()) + sum((arb(abs(cs[k]).upper()) * 0 for k in range(1)), arb(0)), key=float)
-        pdev = pdev + max((rep["eta"][("p", m)][0] * rmax ** rep["eta"][("p", m)][1] for m in ODD), key=float)
+        pdev = pdev + max((rep["eta"][("p", m)][0] * la.pow_arb(rmax, arb(rep["eta"][("p", m)][1])) for m in ODD), key=float)
         row["P_real_box"] = float((A_HAT + arb("1e-6") + pdev).upper())
         row["P_dev_from_P0"] = float(pdev.upper())
         row["holds_P_code_real_box"] = bool(A_HAT + arb("1e-6") + pdev <= A_HAT + arb("1e-6"))

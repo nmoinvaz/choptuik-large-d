@@ -39,6 +39,7 @@ sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
 from flint import acb, arb, ctx  # noqa: E402
+import la  # noqa: E402
 
 PREC = 192
 ctx.prec = PREC
@@ -307,9 +308,9 @@ def inner_state(rep, z, rmax):
     eta = rep["eta"]
     D = {m: 1 + I * m * w for m in ODD}
     Dmax = max((up(D[m]) for m in ODD), key=float)
-    ep = {m: eta[("p", m)][0] * rmax ** eta[("p", m)][1] for m in ODD}
-    ev = {m: eta[("v", m)][0] * rmax ** eta[("v", m)][1] for m in ODD}
-    ec = {k: eta[("c", k)][0] * rmax ** eta[("c", k)][1] for k in EVEN}
+    ep = {m: eta[("p", m)][0] * la.pow_arb(rmax, arb(eta[("p", m)][1])) for m in ODD}
+    ev = {m: eta[("v", m)][0] * la.pow_arb(rmax, arb(eta[("v", m)][1])) for m in ODD}
+    ec = {k: eta[("c", k)][0] * la.pow_arb(rmax, arb(eta[("c", k)][1])) for k in EVEN}
     PN = {m: rep["P"][m](z) for m in ODD}
     QN = {m: rep["Q"][m](z) for m in ODD}
     CN = {k: rep["C"][k](z) for k in EVEN}
@@ -506,10 +507,10 @@ def cell_row_data(rep, rlo, rhi, tlo, thi, eps_ball, w, L0):
     """everything a cell contributes, independent of the weights: |K_jk| (arb upper), the diagonal real part after the
     stiff part is taken out, the forcing |z^2 r_j| and the vartheta rows' diagonal at n = e^{L0}"""
     rb, tb = ball_iv(rlo, rhi), ball_iv(tlo, thi)
-    z = acb(rb * tb.cos(), rb * tb.sin())
+    z = acb(rb * la.cos(tb), rb * la.sin(tb))
     dom, K, Ke, val0 = cell_matrix(rep, z, arb(rhi), tb, eps_ball, w)
     stiff_ok = all(bool(abs(K[i][i] - acb(arb(K_STIFF) / 2)).upper() < arb("0.1")) for i, c in enumerate(COMPS) if c[0] == "F")
-    ph = acb(tb.cos(), -tb.sin())                                     # e^{-i theta}
+    ph = acb(la.cos(tb), -la.sin(tb))                                     # e^{-i theta}
     n = len(COMPS)
     Kabs = [[arb(abs(K[i][j]).upper()) if i != j else arb(0) for j in range(n)] for i in range(n)]
     dre = []
@@ -524,8 +525,8 @@ def cell_row_data(rep, rlo, rhi, tlo, thi, eps_ball, w, L0):
         else:
             force.append(arb(abs(Ke[i]).upper()) * arb(eps_hi))
     finite = all(bool(x.is_finite()) for r in Kabs for x in r) and all(bool(x.is_finite()) for x in dre + force)
-    return dict(dom=dom, finite=finite, stiff_ok=stiff_ok, K=K, Kabs=Kabs, dre=dre, force=force, rlo=arb(rlo), rhi=arb(rhi), cos_up=arb(tb.cos().upper()),
-                cos_lo=arb(tb.cos().lower()), tb=tb)
+    return dict(dom=dom, finite=finite, stiff_ok=stiff_ok, K=K, Kabs=Kabs, dre=dre, force=force, rlo=arb(rlo), rhi=arb(rhi), cos_up=arb(la.cos(tb).upper()),
+                cos_lo=arb(la.cos(tb).lower()), tb=tb)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -542,9 +543,9 @@ def chain_params(ch):
     u, c, rp, L0 = arb(p["path"]["ustar"]), arb(p["path"]["c"]), arb(p["rp"]), arb(p["n0exp"])
     if MUT == "ustar":
         u = arb("1.02") * rp * rp / arb(2).sqrt()
-        c = (u / arb(p["path"]["r1"])).log() / (arb.pi() / 2 + KAPPA)
+        c = la.log(u / arb(p["path"]["r1"])) / (arb.pi() / 2 + KAPPA)
     return dict(ch=ch, u=u, c=c, rp=rp, L0=L0, r1=arb(p["path"]["r1"]), xb={k: arb(h2["x_b5"][k]) for k in "PFCv"},
-                s0=ZB5 * KAPPA.cos(), alpha=arb.pi() / 2 + KAPPA)
+                s0=ZB5 * la.cos(KAPPA), alpha=arb.pi() / 2 + KAPPA)
 
 
 class Weights:
@@ -560,10 +561,10 @@ def eval_slab(cells, par, wt, sigma, n0):
     s, A = wt.s, wt.A
     names = [c[0] for c in COMPS]
     N0 = arb(0)
-    eps0 = arb(-par["L0"]).exp()
+    eps0 = la.exp(arb(-par["L0"]))
     for j, c in enumerate(COMPS):
         mj = par["s0"] if c[0] == "F" else arb(1)
-        N0 = max(N0, par["xb"][c[0]] * mj * eps0 / (s[c[0]] * par["s0"] ** A[c[0]]), key=float)
+        N0 = max(N0, par["xb"][c[0]] * mj * eps0 / (s[c[0]] * (par["s0"] if A[c[0]] == 1 else arb(1))), key=float)
     Mv = arb(0)
     N = None
     Gsum, Sst, ok, why = arb(0), arb(0), True, ""
@@ -604,13 +605,13 @@ def eval_slab(cells, par, wt, sigma, n0):
         m_pos = max([arb(0)] + [mus[c] for c in COMPS if c[0] != "v"], key=lambda x: float(x.upper()))
         Fh = max([cd["force"][i] / (s[c[0]] * (rlo if A[c[0]] == 1 else arb(1))) for i, c in enumerate(COMPS) if c[0] != "v"],
                  key=lambda x: float(x.upper()))
-        N = (m_pos * dt).exp() * (N + Fh * dt)
+        N = la.exp(m_pos * dt) * (N + Fh * dt)
         Gsum += m_pos * dt
         Sc += KS * sigma * cd["cos_up"] / 2 * dt
         for c in COMPS:
             nm = c[0]
             radius = HALF[nm] * (rlo if nm == "F" else arb(1))
-            w_hi = s[nm] * (rhi if A[nm] == 1 else arb(1)) * Sc.exp()
+            w_hi = s[nm] * (rhi if A[nm] == 1 else arb(1)) * la.exp(Sc)
             worst = max(worst, w_hi * N / radius, key=float)
     return dict(G=Gsum, S=Sc, N0=N0, Mv=Mv, ratio=worst, ok=ok, why=why)
 
@@ -621,16 +622,16 @@ def jac_enclosure_check(rep, w, rlo, rhi, tlo, thi, npts=3, seed=7):
     import random
     rnd = random.Random(seed)
     L0 = 70
-    eps0 = arb(-L0).exp()
+    eps0 = la.exp(arb(-L0))
     eb = acb(arb(eps0 / 2, eps0 / 2))
     rb, tb = ball_iv(rlo, rhi), ball_iv(tlo, thi)
-    z = acb(rb * tb.cos(), rb * tb.sin())
+    z = acb(rb * la.cos(tb), rb * la.sin(tb))
     dom, K, Ke, val0 = cell_matrix(rep, z, arb(rhi), tb, eb, w)
     worst = 0.0
     for _ in range(npts):
         r_ = arb(rlo) + (arb(rhi) - arb(rlo)) * rnd.random()
         t_ = arb(tlo) + (arb(thi) - arb(tlo)) * rnd.random()
-        zp = acb(r_ * t_.cos(), r_ * t_.sin())
+        zp = acb(r_ * la.cos(t_), r_ * la.sin(t_))
         P, Phi, C, Q = inner_state(rep, zp, arb(rhi))
         mid = lambda x: acb(x.real.mid(), x.imag.mid())
         u = lambda: acb(arb(2 * rnd.random() - 1), arb(2 * rnd.random() - 1)) / 2
@@ -663,105 +664,6 @@ def jac_enclosure_check(rep, w, rlo, rhi, tlo, thi, npts=3, seed=7):
     return worst            # <= 0 when every numerical derivative lies inside its ball (largest deviation beyond the radius)
 
 
-def inner_mid(rep, z):
-    """Y_in(z) at a point, at the centre of lemma S's parameter box (series only; eta is below 1e-7 of every component)"""
-    w = rep["w"]
-    wm = acb(w.real.mid(), w.imag.mid())
-    I = acb(0, 1)
-    mid = lambda x: acb(x.real.mid(), x.imag.mid())
-    PN = {m: mid(rep["P"][m](z)) for m in ODD}
-    QN = {m: mid(rep["Q"][m](z)) for m in ODD}
-    CN = {k: mid(rep["C"][k](z)) for k in EVEN}
-    CQ = {m: sum((CN[a_] * QN[m - a_] for a_ in EVEN if (m - a_) in QN), acb(0)) for m in ODD}
-    Phi = {m: CQ[m] - (1 + I * m * wm) * PN[m] for m in ODD}
-    return PN, Phi, CN, wm
-
-
-def numeric_ray_check(ch, rep, theta, n, seed=3):
-    """Integrate the exact difference equation dW/drho = e^{i theta}[F_eps(Y_in + W) - F_0(Y_in)] along the ray (theta) from
-    the arc with data of the size B5(1) allows, W_j(arc) = x_j m_j / n e^{i phi_j} (random phases), at a given n, by an implicit
-    method (the vartheta row has the rate -(n+1)/(2 z)). Returns the largest |W_j|/(half ball radius) over the ray, for
-    comparison with the bound's value at the same n."""
-    import numpy as np
-    from scipy.integrate import solve_ivp
-    par = chain_params(ch)
-    rnd = np.random.RandomState(seed)
-    s0, top = float(par["s0"].mid()), float((par["u"] * (-par["c"] * theta).exp()).mid())
-    th = float(theta)
-    ph = complex(math.cos(th), math.sin(th))
-    eps = acb(1) / acb(arb(n))
-    w0 = None
-    xb = {k: float(v.mid()) for k, v in par["xb"].items()}
-    names = [c for c in COMPS]
-    W0 = np.array([xb[c[0]] * (s0 if c[0] == "F" else 1.0) / n * np.exp(2j * math.pi * rnd.rand()) for c in names])
-
-    def state(rho, Wv):
-        z = acb(arb(rho) * arb(th).cos(), arb(rho) * arb(th).sin())
-        P, Phi, C, wm = inner_mid(rep, z)
-        st = [dict(P), dict(Phi), dict(C), {k: acb(0) for k in EVEN}]
-        for i, c in enumerate(names):
-            gi = {"P": 0, "F": 1, "C": 2, "v": 3}[c[0]]
-            st[gi][c[1]] = st[gi][c[1]] + acb(float(Wv[i].real), float(Wv[i].imag))
-        return z, P, Phi, C, st, wm
-
-    def rates(out, z, wm_vt=None):
-        z2 = z * z
-        vals = [out[0][-1], out[0][1], out[1][-1], out[1][1], out[2][-2], out[2][0], out[2][2], out[3][-2], out[3][0], out[3][2]]
-        return [v / z2 for v in vals]
-
-    def rhs_c(rho, Wv):
-        z, P, Phi, C, st, wm = state(rho, Wv)
-        o1 = field(z, st[0], st[1], st[2], st[3], eps, wm, scaled=True)
-        o0 = field(z, P, Phi, C, {k: acb(0) for k in EVEN}, acb(0), wm, scaled=True)
-        r1, r0 = rates(o1, z), rates(o0, z)
-        out = []
-        for i, c in enumerate(names):
-            v = r1[i] - r0[i]
-            if c[0] == "v":
-                v = r1[i] + (-(1 + eps) / (2 * eps * z)) * st[3][c[1]] - r0[i]
-            out.append(complex(float(v.real.mid()), float(v.imag.mid())) * ph)
-        return np.array(out)
-
-    def jac_c(rho, Wv):
-        z, P, Phi, C, st, wm = state(rho, Wv)
-        val, K, Ke = jac_eval(z, st, eps, wm, False)
-        z2 = z * z
-        Jm = np.array([[complex(float((K[i][j] / z2).real.mid()), float((K[i][j] / z2).imag.mid())) for j in range(10)]
-                       for i in range(10)]) * ph
-        for i, c in enumerate(names):
-            if c[0] == "v":
-                d = (-(1 + eps) / (2 * eps * z))
-                Jm[i, i] += complex(float(d.real.mid()), float(d.imag.mid())) * ph
-        return Jm
-
-    def f_real(rho, u):
-        Wv = u[:10] + 1j * u[10:]
-        r = rhs_c(rho, Wv)
-        return np.concatenate([r.real, r.imag])
-
-    def j_real(rho, u):
-        Wv = u[:10] + 1j * u[10:]
-        J = jac_c(rho, Wv)
-        return np.block([[J.real, -J.imag], [J.imag, J.real]])
-    scale = np.array([xb[c[0]] * (s0 if c[0] == "F" else 1.0) / n for c in names])
-    u0 = np.concatenate([W0.real, W0.imag])
-    sol = solve_ivp(f_real, (s0, top), u0, method="LSODA", jac=j_real, rtol=1e-6, atol=np.concatenate([scale, scale]) * 1e-7,
-                    dense_output=False, t_eval=np.linspace(s0, top, 60))
-    worst, worst_j = 0.0, None
-    half = {k: float(v.mid()) for k, v in HALF.items()}
-    if sol.status != 0 or len(sol.y) == 0:
-        return float('inf'), sol.message, sol.status
-    for kk in range(sol.y.shape[1]):
-        Wv = sol.y[:10, kk] + 1j * sol.y[10:, kk]
-        rho = sol.t[kk]
-        for i, c in enumerate(names):
-            rad = half[c[0]] * (rho if c[0] == "F" else 1.0)
-            r_ = abs(Wv[i]) / rad
-            if r_ > worst:
-                worst, worst_j = r_, c
-    return worst, worst_j, sol.status
-
-
 def theta_grid(par, dmax):
     """theta_0 = 0 < ... < alpha: each slab [a, b] has g(a) < rp^2 min(sin(a + pi/4), sin(b + pi/4)) (the whole polar box up to
     the ray's end lies in lemma S's D); a slab is halved until it does"""
@@ -772,8 +674,8 @@ def theta_grid(par, dmax):
         d = arb(dmax)
         while True:
             b = min(a + d, par["alpha"], key=float)
-            top = par["u"] * (-par["c"] * a).exp()
-            lim = Rp * min((a + arb.pi() / 4).sin(), (b + arb.pi() / 4).sin(), key=float)
+            top = par["u"] * la.exp(-par["c"] * a)
+            lim = Rp * min(la.sin(a + arb.pi() / 4), la.sin(b + arb.pi() / 4), key=float)
             if bool(top < lim) or float(d.mid()) < 1e-6:
                 break
             d = d / 2
@@ -789,12 +691,12 @@ def build_slabs(par, dmax, nr, rep, w, eps_ball, fails):
     grid = theta_grid(par, dmax)
     for i in range(len(grid) - 1):
         ta, tb_ = grid[i], grid[i + 1]
-        top = par["u"] * (-par["c"] * ta).exp()
+        top = par["u"] * la.exp(-par["c"] * ta)
         pts = slab_cells(top, par["s0"], nr)
         cells = []
         for j in range(nr):
             rlo, rhi = pts[j], pts[j + 1]
-            lim = Rp * min((ta + arb.pi() / 4).sin(), (tb_ + arb.pi() / 4).sin(), key=float)
+            lim = Rp * min(la.sin(ta + arb.pi() / 4), la.sin(tb_ + arb.pi() / 4), key=float)
             if not bool(rhi < lim):
                 fails.append(f"{par['ch']}: cell (theta {float(ta.mid()):.3f}, rho up to {float(rhi.mid()):.6f}) leaves D")
                 return None
@@ -816,8 +718,8 @@ def build_slabs(par, dmax, nr, rep, w, eps_ball, fails):
 def run_chain(ch, rep, w, dmax, nr, fails, weights=None):
     par = chain_params(ch)
     L0 = par["L0"]
-    n0 = L0.exp()
-    eps0 = (-L0).exp()
+    n0 = la.exp(L0)
+    eps0 = la.exp(-L0)
     eps_ball = acb(arb(eps0 / 2, eps0 / 2))
     t0 = time.time()
     slabs = build_slabs(par, dmax, nr, rep, w, eps_ball, fails)
@@ -832,7 +734,7 @@ def run_chain(ch, rep, w, dmax, nr, fails, weights=None):
         for ta, tb_, cells in slabs:
             r = None
             for sg in (1, 0):
-                if sg == 1 and not bool(arb(ta).cos() > arb("0.05")) :
+                if sg == 1 and not bool(la.cos(arb(ta)) > arb("0.05")):
                     continue
                 e = eval_slab(cells, par, wt, sg, n0)
                 if r is None or float(e["ratio"].upper()) < float(r["ratio"].upper()):
@@ -850,8 +752,9 @@ def run_chain(ch, rep, w, dmax, nr, fails, weights=None):
     stiff = arb(0)
     for ta, tb_, cells in slabs:
         t_end = sum((1 / c["rlo"] - 1 / c["rhi"] for c in cells), arb(0))
-        stiff = max(stiff, arb(ta).cos().upper() / 2 * t_end if float(arb(ta).cos().mid()) > 0 else arb(0), key=float)
-    lnR = tot["ratio"].upper().log()
+        cta = la.cos(arb(ta))
+        stiff = max(stiff, cta.upper() / 2 * t_end if float(cta.mid()) > 0 else arb(0), key=float)
+    lnR = la.log(tot["ratio"].upper())
     res = dict(chain=ch, L0=float(L0.mid()), weights=dict(sP=sP, sC=sC, sV=sV), G=float(tot["G"].upper()),
                stiff=float(stiff.upper()), ln_n1=float((lnR + L0).upper()), ln_ratio=float(lnR.upper()),
                slab_ratios=[(a_, b_, float(r_)) for a_, b_, r_ in tot["per_slab"]],
@@ -893,7 +796,8 @@ def main():
                 continue
             for th in (0.0, 1.0):
                 sl = [x for x in r["slab_ratios"] if x[0] <= th < x[1] or (th == 0.0 and x[0] == 0.0)][0]
-                obs, wj, st_ = numeric_ray_check(r["chain"], rep, arb(th), math.exp(r["L0"]))
+                import b1_ustar_M_second_numeric as NUM
+                obs, wj, st_ = NUM.numeric_ray_check(sys.modules[__name__], r["chain"], rep, arb(th), float(la.exp(arb(r["L0"])).mid()))
                 print(f"  numeric ray, chain {r['chain']}, theta {th}: observed max |W_j|/half ball {obs:.3g} ({wj}); bound of the slab {sl[2]:.3g}")
                 if not obs <= sl[2]:
                     fails.append(f"{r['chain']}: observed growth {obs:.3g} above the bound {sl[2]:.3g} at theta {th}")
