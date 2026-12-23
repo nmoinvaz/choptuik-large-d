@@ -19,7 +19,7 @@ values (OUT_h3.npz and so on are the stages' states). --shift moves the start by
 along every column of V (a solved state must come back to its own Delta, --ref). --mutate=left takes wrong left directions,
 orthogonal to U: the bordered system is then singular too, and the run must fail. Every point is a line of OUT.npz.points.jsonl.
 
-ds/dt comes from the quad-double Jacobian where a gain is above 1e10, everything else from the double-double one, whose directions need not be exact.
+ds/dt is refined against quad-double products J v, everything else comes from the double-double Jacobian, whose directions need not be exact.
 """
 import json
 import os
@@ -166,8 +166,9 @@ class Reduced:
 
 
 def approach(c, z, h, k, near, qd, it_max=15):
-    """Newton from z to |F| <= near with no step along the k weak directions, taken again at every step. A state brought to a finer grid
-    is 1e-10 off, and the plain Newton turns that into steps of order 1 along them"""
+    """Newton from z with no step along the k weak directions, taken again at every step, until |F| <= near or the step is 1e-8. |F| keeps
+    its part along the held directions, so it need not fall to near. A state brought to a finer grid is 1e-10 off, and the plain Newton
+    turns that into steps of order 1 along them"""
     for it in range(it_max):
         t = time.time()
         r = Reduced(c, z, h, k, "none", qd)
@@ -181,6 +182,8 @@ def approach(c, z, h, k, near, qd, it_max=15):
         z = move(z, q * dh, q * dl)
         c.plan(z[0], 1e-38)
         print(f"    held it {it}: |F| {nF:.2e}, step {big:.0e}, Delta {z[0][-1]:.13f}, {time.time() - t:.0f} s", flush=True)
+        if big <= 1e-8:
+            return z, nF, True
     return z, nF, bool(nF <= near)
 
 
@@ -204,7 +207,8 @@ def stage(c, z, h, k, o, log, t0):
             print(f"  half the step, {time.time() - t0:.0f} s", flush=True)
             continue
         z, s, S, it, nF = got
-        if (n == 0 and it > 3) or np.abs(t).max() > 1.0:
+        easy = it <= 3
+        if not easy or np.abs(t).max() > 1.0:
             c.plan(z[0], 1e-38)
             r = Reduced(c, z, h, k, o["mutate"], o["inner"] == "qd")
             t, s, last = np.zeros(k), (np.zeros(k), np.zeros(k)), None
@@ -225,7 +229,7 @@ def stage(c, z, h, k, o, log, t0):
         log.flush()
         if big < 1e-11:
             return z, max(nF, float(np.abs(s[0]).max())), True
-        if it <= 3:
+        if easy:
             cap = min(1.5 * cap, float(o["dt_max"]))
         dt *= min(1.0, cap / big)
         t = t + dt
