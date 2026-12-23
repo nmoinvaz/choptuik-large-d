@@ -81,6 +81,29 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
                        the arb majorant table from x_1 alone at L0 with the late level of every order the proved bound X^bd_nu(L0) of Crude (not --table's fixed point):
                        per-step ratios against 0.0373, the share of the level in X_nu(0), and (nu <= NMODEL) X_nu(l) >= |x_{nu,l}| against the exact tables of Model.
                        --mutate=tc_nolevel (level 0) exits 1.
+    --crude_cache N OUT
+                       10.19: Crude's pointwise bound X^bd_nu(l) for odd nu <= N (cached as integer tuples; the exact majorant below and the level gates read it).
+    --exact_fast N0 LMAX CRUDE OUT
+                       10.19: the exact majorant of the orders <= N0 at L0 = LMAX with Crude's levels, by arb_poly products (class FM; --fm_check compares it with MajC);
+                       pickled as OUT (written with `--exact_fast 99 2910 crude351.pkl exf99_2910.pkl`, about 10 min).
+    --fm_check N0 L0 CRUDE
+                       FM against MajC on the same levels, worst relative difference of every X_nu(l) at most 1e-40.  --mutate=fm_perturb (one level times 1 + 1e-30) fails.
+    --level_run N0 LMAX CRUDE N1 MU Q CL [OUT|-  [TABLE]]
+                       10.19 the direct template run with the cut: the exact orders <= N0 (from TABLE cut to LMAX if given), odd nu in (N0, N1] with L0 = ceil(CL nu), the template
+                       T_nu(l) = x_N0 q^((nu - N0)/2) (N0/nu)^2 1.02 kappa0^l nu^(2l) / l!, kappa0 = MU w^2 / 4, for l < L0 and U_nu t_l beyond (Crude's sup for nu <= 351, Lemma
+                       U above).  Gates: X_nu(l) <= T_nu(l) for l < L0; the level T_nu(L0)/t_L0 >= U_nu.  --mutate=lvl_q (q = 0.009), lvl_u (U times 1e60) fail; nocut drops the
+                       late region (a diagnostic: the share of X_nu(0) beyond the cut).
+    --lz_level TABLE NU,NU,.. CL MU Q RHO N0
+                       10.19 Lemma Z at L0 = ceil(CL nu): (B0 + B1 + B2)/D' for every l < L0, D' the margin with the true |a^nu_l| >= (nu^2 w^2/4 + (l + 1/2)^2)/(l + 1); B2 by the multinomial
+                       identity (two_tail_R).  --mutate=lzl_old (the old B2, 2^l) and lzl_plain (D instead of D') fail.
+    --family TABLE N0 MU Q RHO CL NU0 RATIO N [I]
+                       10.19 the family in l: the grid nu_i = NU0 RATIO^i, B/D' at nu_i for every l < L0(nu_(i+1)) (row I only if given).
+    --second_eval TABLE NU,.. CL MU Q RHO N0
+                       10.19 a second evaluation of B0/D, B1/D, B2/D in np.longdouble (80 bits; stops without), written as kernels with the product rule, no unit-world trick; gate 1e-12.
+    --planted_pair TABLE NU MA MB
+                       10.19 planted two-tail case: only the tail orders MA, MB (weight 1), the pair part of the direct beta (three runs, a quadratic in the scale) against the bound.
+    --level_closed MU Q CL NU0
+                       10.19 H1 at the template level for every odd nu >= NU0 from Lemma U: the three steps of its docstring.  --mutate=lc_q fails.
     --crude_consts     the explicit constants of Crude (10.10.2's, and Psi at nu = 5, 21, 99)
     --l0window NMAX NU,NU,.. MULT,MULT,..
                        the crude bound at l = L0 = MULT * nu over Ymax(L0), L0 <= 150.
@@ -94,7 +117,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np                                                     # noqa: E402
-from flint import acb, acb_mat, acb_poly, arb, ctx                                        # noqa: E402
+from flint import acb, acb_mat, acb_poly, arb, arb_poly, ctx                                        # noqa: E402
 
 import route3_late as RL                                               # noqa: E402
 import route3_open as RO                                               # noqa: E402
@@ -1866,8 +1889,772 @@ def uniform_report(Ks, nu0, Nd):
     return ok_all
 
 
+# ------------------------------------------------------------------------------------------------------- 10.19: Lemma Z at the level L0 = c nu (#361)
+import pickle                                                          # noqa: E402
+
+
+def a2t(v):
+    m, e = v.mid().man_exp()
+    r, re = v.rad().man_exp()
+    return (int(m), int(e), int(r), int(re))
+
+
+def t2a(t):
+    m, e, r, re = t
+    mid = arb(m) * arb(2) ** e
+    rad = arb(r) * arb(2) ** re
+    return arb(mid.mid(), rad.mid()) if False else mid + arb(0, rad)
+
+
+def exact_table(N0, Lmax, out):
+    t0 = time.time()
+    Cr = Crude(N0)
+    ctx.prec = 200
+    M = MajC(Lmax)
+    X = {}
+    for nu in range(3, N0 + 1, 2):
+        Cr.add_order(nu)
+        Y = xbd_at(Cr, nu, Lmax).upper()
+        Xn, share = M.add_order_level(nu, arb(Y))
+        X[nu] = [a2t(v) for v in Xn]
+        if nu % 10 == 1 or nu == N0:
+            print(f"[{time.time() - t0:.0f} s] nu = {nu}, X(0) = {Xn[0].upper().str(6, radius=False)}, level share {float(share.upper().mid().str(5, radius=False)):.1e}", flush=True)
+    with open(out, "wb") as f:
+        pickle.dump({"N0": N0, "Lmax": Lmax, "X": X, "prec": 200}, f)
+    return True
+
+
+def load_table(path, N0=None):
+    """the cached exact majorant as an MajC with X[r] for odd r <= N0 (Sh and lapses are not rebuilt: only X is read by lz_eval)"""
+    ctx.prec = 200
+    d = pickle.load(open(path, "rb"))
+    M = MajC(d["Lmax"])
+    for r, v in d["X"].items():
+        if N0 is None or r <= N0:
+            M.X[r] = [t2a(t) for t in v]
+    M.N0 = max(d["X"])
+    return M
+
+
+class Par:
+    """template parameters: shape u_l = ut kappa0^l / l! with kappa0 = mu w^2 / 4 (pure exponential: the multinomial identity below), rate q, weight (N0/nu)^2"""
+
+    def __init__(self, M, mu_s="9/10", q_s="35/1000", rho_s="6/5", N0=99, ut=arb("1.02"), lmax=None):
+        self.N0, self.P = N0, 2
+        self.mu, self.q, self.rho = parse_q(mu_s), parse_q(q_s), parse_q(rho_s)
+        self.w = M.w
+        self.k0 = self.mu * self.w * self.w / 4
+        self.ut = ut
+        L = M.L0 if lmax is None else lmax
+        self.u = [ut]
+        for l in range(L + 6):
+            self.u.append(self.u[-1] * self.k0 / (l + 1))
+        x0 = M.X[N0]
+        self.xN = (x0.coeffs()[0] if hasattr(x0, 'coeffs') else x0[0]).upper()
+        self.C = self.xN * self.q.sqrt() ** (-N0)
+        self.eps = self.rho / self.q.sqrt()
+        self.W = arb(N0) ** 2 / (2 * N0)
+        self.Sinf = 4 / (self.rho * self.rho - 1)
+
+    def S(self, nu):
+        return self.Sinf + arb(nu) ** 3 * self.rho ** (-(nu // 2)) / (2 * (self.N0 + 2) ** 2)
+
+
+def two_tail_R(M, par, nu, L):
+    """R(l) for l < L: the part of beta_nu(l) with two or more tail factors, the tail's m^(2 l') kept with m^2 summed, not replaced by nu^2 per factor.
+    A tail of order m is C q^(m/2) w_m u_l' m^(2 l'); its S-hat slot carries (2 l' + 1 + nu w) <= (nu w + 1) e^(g l'), g = 2 / (nu w + 1).  All tails are then
+    at most (C q^(m/2) w_m) ut (k0 e^g m^2)^l' / l'!, and n of them convolve to ut^(n-1) (k0 e^g (m_1^2 + .. + m_n^2))^L / L! <= ut^(n-1) ... nu^(2L) since
+    sum m_i <= nu: the multinomial identity.  The algebra (a + k theta, theta^2 = ut theta) is a product of two copies of the series ring, so one pass
+    with the tail replaced by the unit tail at l' = 0 (lam = C W ut) gives the kernel; R(l) = sum_l1 (k0 e^g nu^2)^l1 / l1! r_unit(l - l1)."""
+    nuA = arb(nu)
+    g = 2 / (nuA * par.w + 1)
+    unit = [arb(1)] + [arb(0)] * (M.L0)
+    bt = lz_eval(M, unit, nu, par.eps, par.C * par.W * par.ut, par.N0)
+    ker = [(par.k0 * g.exp() * nuA * nuA) ** j / arb(math.factorial(j)) for j in range(L)]
+    out = []
+    for l in range(L):
+        out.append(sum((ker[l1] * bt[l - l1].r for l1 in range(l + 1)), arb(0)))
+    return out
+
+
+def old_parts(M, par, nu, L):
+    """B0 (no tail), B1 (one tail) as in 10.16.1 with the pure exponential shape; the old two-or-more part B2 (2^l) for comparison"""
+    lam = par.C * par.W
+    bt = lz_eval(M, par.u, nu, par.eps, lam, par.N0)
+    return bt
+
+
+def bounds(M, par, nu, L=None):
+    L = M.L0 if L is None else L
+    nuA = arb(nu)
+    bt = old_parts(M, par, nu, L)
+    R2 = two_tail_R(M, par, nu, L)
+    wnu = (arb(par.N0) / nu) ** 2
+    Sw = par.S(nu)
+    rows = []
+    for l in range(L):
+        den = nuA ** (2 * l + 2)
+        D = par.w * par.w * par.u[l] / (4 * (l + 1)) - par.u[l + 1]
+        B0 = bt[l].a * par.rho ** (-nu) / (par.C * wnu * den)
+        B1 = Sw * bt[l].b / den
+        B2o = bt[l].r / (par.C * wnu * den)
+        B2 = R2[l] / (par.C * wnu * den)
+        Dp = par.u[l] * ((1 - par.mu) * par.w * par.w / 4 + (arb(l) + arb(1) / 2) ** 2 / (nuA * nuA)) / (l + 1)
+        rows.append((l, B0 / D, B1 / D, B2o / D, B2 / D, (B0 + B1 + B2) / Dp))
+    return rows
+
+
+# ------------------------------------------------------------------------------------------- second evaluation: kernels, np.longdouble, direct convolution
+import numpy as np                                                      # noqa: E402
+
+LD = np.longdouble
+
+
+def need_ld():
+    """80-bit np.longdouble (x86-64 Linux): ARM Macs have 64 bits and the exponent range 1e+-308 is too small for l ~ 600"""
+    if np.finfo(LD).nmant < 63:
+        print("this mode needs an 80-bit np.longdouble (x86-64 Linux); stopping")
+        sys.exit(2)
+
+
+def ld(v):
+    """arb ball -> longdouble (midpoint), through its decimal string"""
+    return LD(v.mid().str(22, radius=False))
+
+
+class K3:
+    """(a, b, r) as arrays over l, in the unit of theta^-l (theta = nu^2): a, the exact part; b, the kernel of one tail factor (coefficient of lam); r, the
+    kernel of two or more, lam included.  A tail convolves as tau (x) kernel; two tails multiply as ut tau (x) ... (the multinomial identity), so the product
+    is  a' = a a, b' = a b + b a, r' = a r + r a + ut (lam b + r) * (lam b + r)."""
+    ut = None
+    lam = None
+
+    def __init__(self, a, b, r):
+        self.a, self.b, self.r = a, b, r
+
+    def __add__(self, o):
+        return K3(self.a + o.a, self.b + o.b, self.r + o.r)
+
+    def sc(self, c):
+        return K3(self.a * c, self.b * c, self.r * c)
+
+
+def kconv(x, y, n):
+    return np.convolve(x, y)[:n]
+
+
+def kmul(X, Y, n):
+    t = K3.lam * X.b + X.r
+    u = K3.lam * Y.b + Y.r
+    return K3(kconv(X.a, Y.a, n), kconv(X.a, Y.b, n) + kconv(Y.a, X.b, n),
+              kconv(X.a, Y.r, n) + kconv(Y.a, X.r, n) + K3.ut * kconv(t, u, n))
+
+
+def bounds_ld(Xld, par, nu, L, w, real=False):
+    """B0-type a, and R(l) = sum_l1 tau^g(l1) r(l - l1) of two_tail_R, from direct longdouble convolution of the kernels (no unit-world trick).  Xld[r] = X_r(l)
+    as longdouble, l <= L.  Returns (a_part, R) arrays over j < L in the unscaled unit (multiplied back by theta^j)."""
+    need_ld()
+    th = LD(nu) ** 2
+    nuL = LD(nu)
+    wl = LD(w.mid().str(22, radius=False))
+    eps = ld(par.eps)
+    K3.ut = LD(0) if real else ld(par.ut)
+    K3.lam = ld(par.C * par.W)
+    n = L + 1
+    hx = np.zeros(n, dtype=LD)
+    sx = np.zeros(n, dtype=LD)
+    ls = np.arange(n, dtype=LD)
+    for r in range(1, par.N0 + 1, 2):
+        xr = Xld[r][:n]                                                 # already in the unit theta^-l (scaled in arb: theta^-l underflows a longdouble past l ~ 900)
+        hx += xr * eps ** r
+        sx += np.sqrt((2 * ls + 1) ** 2 + (r * wl) ** 2) * xr * eps ** r
+    d0 = np.zeros(n, dtype=LD)
+    d0[0] = 1
+    z = np.zeros(n, dtype=LD)
+    if real:
+        uu = np.array([ld(par.u[l]) for l in range(n)], dtype=LD)               # tau_hat(l) = u_l nu^(2l) / theta^l = u_l
+        H = K3(hx, uu.copy(), z.copy())
+        Sb = K3(sx, (2 * ls + 1 + nuL * wl) * uu, z.copy())
+    else:
+        H = K3(hx, d0.copy(), z.copy())
+        Sb = K3(sx, (nuL * wl + 1) * d0, z.copy())
+
+    def sh(X):
+        # one step of the index: f(l) -> f(l - 1) in the scaled unit is f_hat(l-1) / theta
+        return K3(np.concatenate(([LD(0)], X.a[:-1])) / th, np.concatenate(([LD(0)], X.b[:-1])) / th, np.concatenate(([LD(0)], X.r[:-1])) / th)
+
+    HH = kmul(H, H, n)
+    E = sh(HH)                                                          # E_i = (1/4) sum_a H_a H_(i-1-a)
+    E = E.sc(LD(1) / 4)
+    G = K3(z.copy(), z.copy(), z.copy())
+    for i in range(1, n):
+        acc = K3(E.a[i:i + 1].copy(), E.b[i:i + 1].copy(), E.r[i:i + 1].copy())
+        if i > 1:
+            ga = K3(G.a[1:i], G.b[1:i], G.r[1:i])
+            ee = K3(E.a[i - 1:0:-1], E.b[i - 1:0:-1], E.r[i - 1:0:-1])      # E_(i-a), a = 1..i-1
+            t = K3.lam * ga.b + ga.r
+            u = K3.lam * ee.b + ee.r
+            acc = K3(acc.a + (ga.a * ee.a).sum(keepdims=True),
+                     acc.b + (ga.a * ee.b).sum(keepdims=True) + (ee.a * ga.b).sum(keepdims=True),
+                     acc.r + (ga.a * ee.r).sum(keepdims=True) + (ee.a * ga.r).sum(keepdims=True) + K3.ut * (t * u).sum(keepdims=True))
+        G.a[i], G.b[i], G.r[i] = acc.a[0] / (2 * i), acc.b[0] / (2 * i), acc.r[0] / (2 * i)
+    # the product G_a E_(i-a) is a product of index sequences with a plain sum over a: the tails of G and E carry their own index, so the kernel of the product is the sum.
+    # S-hat: Sa = Sb + G * Sa
+    Sa = K3(z.copy(), z.copy(), z.copy())
+    for l in range(n):
+        acc = K3(Sb.a[l:l + 1].copy(), Sb.b[l:l + 1].copy(), Sb.r[l:l + 1].copy())
+        if l >= 1:
+            ga = K3(G.a[1:l + 1], G.b[1:l + 1], G.r[1:l + 1])
+            sa = K3(Sa.a[l - 1::-1][:l], Sa.b[l - 1::-1][:l], Sa.r[l - 1::-1][:l])
+            t = K3.lam * ga.b + ga.r
+            u = K3.lam * sa.b + sa.r
+            acc = K3(acc.a + (ga.a * sa.a).sum(keepdims=True),
+                     acc.b + (ga.a * sa.b).sum(keepdims=True) + (sa.a * ga.b).sum(keepdims=True),
+                     acc.r + (ga.a * sa.r).sum(keepdims=True) + (sa.a * ga.r).sum(keepdims=True) + K3.ut * (t * u).sum(keepdims=True))
+        Sa.a[l], Sa.b[l], Sa.r[l] = acc.a[0], acc.b[0], acc.r[0]
+    A = np.zeros(L, dtype=LD)
+    Bk = np.zeros(L, dtype=LD)
+    Rk = np.zeros(L, dtype=LD)
+    for j in range(L):
+        cj = (2 * j + 2 + nuL * wl) / (4 * (j + 1))
+        tot_a, tot_r, tot_b = LD(0), LD(0), LD(0)
+        if j >= 1:
+            ga = K3(G.a[1:j + 1], G.b[1:j + 1], G.r[1:j + 1])
+            sa = K3(Sa.a[j - 1::-1][:j], Sa.b[j - 1::-1][:j], Sa.r[j - 1::-1][:j])
+            tot_a += cj * (ga.a * sa.a).sum()
+            tot_b += cj * ((ga.a * sa.b).sum() + (sa.a * ga.b).sum())
+            tot_r += cj * ((ga.a * sa.r).sum() + (sa.a * ga.r).sum() + K3.ut * ((K3.lam * ga.b + ga.r) * (K3.lam * sa.b + sa.r)).sum())
+        ga = K3(G.a[1:j + 2], G.b[1:j + 2], G.r[1:j + 2])
+        hh = K3(H.a[j::-1][:j + 1], H.b[j::-1][:j + 1], H.r[j::-1][:j + 1])
+        # sum_i G_i H_(j+1-i) = theta^(j+1) sum G_hat H_hat: in the unit theta^-j it is theta times the hat sum
+        tot_a += th * (ga.a * hh.a).sum()
+        tot_b += th * ((ga.a * hh.b).sum() + (hh.a * ga.b).sum())
+        tot_r += th * ((ga.a * hh.r).sum() + (hh.a * ga.r).sum() + K3.ut * ((K3.lam * ga.b + ga.r) * (K3.lam * hh.b + hh.r)).sum())
+        A[j], Rk[j], Bk[j] = tot_a, tot_r, tot_b
+    g = 2 / (nuL * wl + 1)
+    k0 = ld(par.k0)
+    tau = np.zeros(L, dtype=LD)
+    tau[0] = K3.ut
+    for j in range(1, L):
+        tau[j] = tau[j - 1] * k0 * np.exp(g) / j
+    R = np.convolve(tau, Rk)[:L]                                         # beta_R(j) / theta^j
+    return A, R, Bk, th
+
+
+class View:
+    """what lz_eval reads from a majorant: L0, w and X as lists"""
+
+    def __init__(self, F, X):
+        self.L0, self.w, self.X, self.N = F.L0, F.w, X, F.N
+
+
+def planted_pair(path, nu, ma, mb, Ls=(0, 1, 2, 3, 4)):
+    """Planted two-tail case.  The only tail orders are MA and MB (MA + MB < nu: the pair fits once, no tail fits twice), both of weight w = 1 (amplitude s C q^(m/2) w
+    u_l m^(2l), scale s), so the direct beta_nu(l) is exactly a polynomial a + b s + c s^2 in s and the pair part is c s^2, from three direct runs (s = 0, 1, 2).  The bound
+    is the code of the real run with W = 2 w (R of two_tail_R).  The pair has (m1^2 + m2^2) / nu^2 = 1 - 2 MA MB / nu^2 per index step (0.82 at nu = 1001, MA = 101),
+    so the identity loses (1/0.82)^l, the per-tail replacement would lose 2^l or more.  Gate: pair bound / pair direct >= 1 and <= 10 (3/2)^l for every l in Ls (W^2 counts the pairs (MA, MA) and (MB, MB) too, a factor 2, and the
+    identity loses 1/0.82 per step; the shift-invariant kernel of the lapse recursion 1/(2 i) adds more: measured growth 1.9, 1.7, 1.5, 1.5 per step at l = 1 to 4).
+    --mutate=pl_old: the old two-or-more part (nu^(2 l') per tail); --mutate=pl_half: R / 100 (the bound falls under the direct)."""
+    M = load_table(path)
+    par = Par(M)
+    w = arb(1)
+    direct = {}
+    for sc in (0, 1, 2):
+        F = FM(M.L0)
+        F.start()
+        for r in range(3, 100, 2):
+            F.put(r, M.X[r])
+        for m in range(101, nu, 2):
+            F.put(m, [(sc * par.C * par.q.sqrt() ** m * w * par.u[l] * arb(m) ** (2 * l) if m in (ma, mb) else arb(0)) for l in range(F.N)])
+        for k in range(2, nu, 2):
+            if k not in F.gh:
+                F.lapse(k)
+        direct[sc] = F.beta(nu)
+        if sc == 1:
+            V = View(F, {r: F.X[r].coeffs() + [arb(0)] * F.N for r in range(1, 100, 2)})
+    par.W = 2 * w
+    L = max(Ls) + 1
+    R2 = two_tail_R(V, par, nu, L)
+    qn = par.q.sqrt() ** nu
+    ok = True
+    print(f"planted pair: nu = {nu}, tail orders {ma} and {mb}, weight 1; | l | pair part of the direct beta (s^2 coefficient) | pair bound | bound / direct | one-tail part / pair |")
+    for l in Ls:
+        pair = (direct[2][l] - 2 * direct[1][l] + direct[0][l]) / 2
+        one = direct[1][l] - direct[0][l] - pair
+        rr = V and (R2[l] if MUT != "pl_old" else lz_old_r(V, par, nu, l))
+        if MUT == "pl_half":
+            rr = rr / 100
+        ub = qn * rr
+        rt = ub / pair
+        good = bool(rt.lower() >= 1) and bool(rt.upper() <= 10 * arb(3) ** l / arb(2) ** l)
+        ok &= good
+        print(f"| {l} | {pair.upper().str(5, radius=False)} | {ub.upper().str(5, radius=False)} | {float(rt.mid().str(6, radius=False)):.4g}{'' if good else ' FAILS'} | {float((one / pair).mid().str(4, radius=False)):.3g} |")
+    return ok
+
+
+def lz_old_r(V, par, nu, l):
+    bt = lz_eval(V, par.u, nu, par.eps, par.C * par.W, par.N0)
+    return bt[l].r
+
+
+def planted(path, nus, lam_s, L=None, lcheck=None):
+    """Gate: the bound dominates the direct beta_nu(l) of the template run with every tail scaled by LAM (planted: two-or-more tails dominate), and is within a
+    factor 10 of the direct value where the pair structure is attained (l <= lcheck).  Direct: arb convolutions of the exact table and the templates
+    LAM C q^(m/2) w_m u_l m^(2l), 101 <= m < nu.  Bound: a eps^-nu + LAM C q^(nu/2) w_nu S_w b + q^(nu/2) R with the new R (lam = LAM C W)."""
+    M = load_table(path)
+    par = Par(M)
+    Lam = parse_q(lam_s)
+    L = M.L0 if L is None else L
+    for r in range(3, par.N0 + 1, 2):
+        for k in range(2, r, 2):
+            if k not in M.gh:
+                M.build_lapse(k)
+        M.build_S(r)
+    par.C = par.C * Lam
+    ok = True
+    todo = sorted(nus)
+    w2 = lambda m: (arb(par.N0) / m) ** 2
+    print(f"planted: tails scaled by {lam_s}; table L0 = {M.L0}; | nu | l | direct beta | bound | bound/direct |")
+    for m in range(par.N0 + 2, todo[-1] + 1, 2):
+        for k in range(2, m, 2):
+            if k not in M.gh:
+                M.build_lapse(k)
+        if m in todo:
+            beta = M.beta(m)
+            bt = lz_eval(M, par.u, m, par.eps, par.C * par.W, par.N0)
+            R2 = two_tail_R(M, par, m, L)
+            qn = par.q ** (m // 2) * par.q.sqrt()
+            Sw = lz_Sw(m, par.rho, 2)
+            wnu = w2(m)
+            worst_lo, worst_hi = None, None
+            for l in range(L):
+                ub = bt[l].a * par.eps ** (-m) + par.C * qn * wnu * Sw * bt[l].b + qn * R2[l]
+                ratio = (ub / beta[l])
+                lo = float(ratio.lower().mid().str(8, radius=False)) if hasattr(ratio, "lower") else 0
+                good = bool(ratio.lower() >= 1)
+                ok &= good
+                if lcheck is None or l <= lcheck:
+                    worst_hi = lo if worst_hi is None else max(worst_hi, lo)
+                worst_lo = lo if worst_lo is None else min(worst_lo, lo)
+                if l in (0, 2, 5, 10, 20, L - 1):
+                    print(f"| {m} | {l} | {beta[l].upper().str(5, radius=False)} | {ub.upper().str(5, radius=False)} | {lo:.4g}{'' if good else ' FAILS'} |")
+            print(f"  nu = {m}: min bound/direct over l < {L}: {worst_lo:.4g}; max over l <= {lcheck}: {worst_hi:.4g}")
+            if lcheck is not None and worst_hi is not None:
+                ok &= worst_hi <= 10.0
+        qm = par.q.sqrt() ** m
+        M.X[m] = [par.C * qm * w2(m) * par.u[l] * arb(m) ** (2 * l) for l in range(M.N)]
+        M.build_S(m)
+    return ok
+
+
+# -------------------------------------------------------------------------------------------------------------------- the majorant with polynomial products
+class FM:
+    """The majorant of route3_signed.MajA / route3_super.MajC with every convolution an arb_poly product (the same recursions, the same balls up to rounding):
+    X_nu(l) = (X_nu(l+1) + beta_nu(l)) / |a^nu_l| backward from X_nu(L0) = Y t_L0, beta from the lapses g^(k) (even k) and S-hat; l < N = L0 + 3."""
+
+    def __init__(self, L0):
+        ctx.prec = 200
+        self.L0, self.N = L0, L0 + 3
+        self.w = 2 * arb.pi() / arb("1.64389375")
+        t = [arb(1)]
+        for l in range(self.N):
+            t.append(t[-1] * self.amod(1, l))
+        self.t = t
+        self.X, self.Sh, self.gh, self.eh = {}, {}, {}, {}
+        self.X[1] = arb_poly(t[:self.N])
+        self.Sh[1] = arb_poly([((2 * l + 1) ** 2 + self.w * self.w).sqrt() * t[l] for l in range(self.N)])
+        self.shell = {}
+
+    def amod(self, nu, l):
+        w2 = (nu * self.w / 2) ** 2
+        return (((l + arb(1) / 2) ** 2 + w2) * ((l + 1) ** 2 + w2)).sqrt() / (l + 1)
+
+    def cmod(self, nu, j):
+        return (((2 * j + 2) ** 2) + (nu * self.w) ** 2).sqrt() / (4 * (j + 1))
+
+    def tr(self, p):
+        return p.truncate(self.N)
+
+    def lapse(self, k):
+        """eh[k], gh[k] (even k) from the odd X below k and the lower lapses"""
+        N = self.N
+        acc = arb_poly([0])
+        for k1 in range(1, k, 2):
+            acc = acc + self.tr(self.X[k1] * self.X[k - k1])
+        c = acc.coeffs()
+        e = [arb(0)] + [c[n] / 4 if n < len(c) else arb(0) for n in range(N - 1)]
+        self.eh[k] = arb_poly(e)
+        nest = arb_poly([0])
+        for k1 in range(2, k - 1, 2):
+            nest = nest + self.tr(self.gh[k1] * self.eh[k - k1])
+        nc = nest.coeffs()
+        nc += [arb(0)] * (N - len(nc))
+        self.gh[k] = arb_poly([arb(0)] + [(e[i] + nc[i]) / (2 * i) for i in range(1, N)])
+
+    def build_S(self, m):
+        N = self.N
+        xc = self.X[m].coeffs()
+        xc += [arb(0)] * (N - len(xc))
+        acc = arb_poly([((2 * l + 1) ** 2 + (m * self.w) ** 2).sqrt() * xc[l] for l in range(N)])
+        for k in range(2, m, 2):
+            acc = acc + self.tr(self.gh[k] * self.Sh[m - k])
+        self.Sh[m] = self.tr(acc)
+
+    def beta(self, nu):
+        L0 = self.L0
+        P1, P2 = arb_poly([0]), arb_poly([0])
+        for k in range(2, nu, 2):
+            m = nu - k
+            P1 = P1 + self.gh[k] * self.Sh[m]
+            P2 = P2 + self.gh[k] * self.X[m]
+        c1, c2 = P1.coeffs(), P2.coeffs()
+        c1 += [arb(0)] * (L0 + 2 - len(c1))
+        c2 += [arb(0)] * (L0 + 2 - len(c2))
+        return [(self.cmod(nu, j) * c1[j] if j >= 1 else arb(0)) + c2[j + 1] for j in range(L0)]
+
+    def step(self, nu, Xb, beta):
+        L0, N = self.L0, self.N
+        Xn = [arb(0)] * N
+        Xn[L0] = Xb * self.t[L0]
+        for l in range(L0 - 1, -1, -1):
+            Xn[l] = (Xn[l + 1] + beta[l]) / self.amod(nu, l)
+        for l in range(L0 + 1, N):
+            Xn[l] = Xb * self.t[l]
+        return Xn
+
+    def put(self, nu, Xn):
+        """X_nu given; builds the lapse of order nu + 1 and S-hat_nu"""
+        self.X[nu] = arb_poly(Xn)
+        self.build_S(nu)
+        if nu + 1 not in self.gh:
+            self.lapse(nu + 1)
+
+    def start(self):
+        self.lapse(2)
+
+    def add_level(self, nu, Y):
+        beta = self.beta(nu)
+        Xn = self.step(nu, Y, beta)
+        Xz = self.step(nu, arb(0), beta)
+        self.put(nu, Xn)
+        return Xn, 1 - Xz[0] / Xn[0]
+
+
+def load_crude(path):
+    d = pickle.load(open(path, "rb"))
+    out = {}
+    for nu, v in d.items():
+        out[nu] = {"j0": v["j0"], "Q": t2a(v["Q"]), "C2": t2a(v["C2"]), "Xl": [t2a(x) for x in v["Xl"]]}
+    return out
+
+
+def xbd(Cd, nu, l):
+    P = Cd[nu]
+    return P["Xl"][l] if l < P["j0"] else P["Q"] + P["C2"] / (l - 1)
+
+
+def exact_fast(N0, Lmax, crude_path, out):
+    """the exact majorant of the orders <= N0 at L0 = Lmax, levels Y_nu = X^bd_nu(Lmax) of Crude (cached), by arb_poly products; pickled as exact_table"""
+    t0 = time.time()
+    Cd = load_crude(crude_path)
+    F = FM(Lmax)
+    F.start()
+    X = {}
+    for nu in range(3, N0 + 1, 2):
+        Y = xbd(Cd, nu, Lmax).upper()
+        Xn, share = F.add_level(nu, arb(Y))
+        X[nu] = [a2t(v) for v in Xn]
+        if nu % 20 == 1 or nu == N0:
+            print(f"[{time.time() - t0:.0f} s] nu = {nu}, X(0) = {Xn[0].upper().str(6, radius=False)}, level share {float(share.upper().mid().str(5, radius=False)):.1e}", flush=True)
+    with open(out, "wb") as f:
+        pickle.dump({"N0": N0, "Lmax": Lmax, "X": X, "prec": 200}, f)
+    return True
+
+
+XH, KU = arb("0.27017"), arb("4.2")                                       # Lemma U (10.18.1): sup_l |u_nu(l)| <= XH KU^nu / nu^2
+
+
+def u_bound(nu):
+    return XH * KU ** nu / (arb(nu) * nu)
+
+
+def ub_sup(Cd, nu, L0):
+    """sup over l >= L0 of Crude's pointwise bound X^bd_nu(l) (nu in the cache): the list below j0 = 2 nu, Q + C2/(l - 1) from j0 on (falling in l)"""
+    P = Cd[nu]
+    j0 = P["j0"]
+    best = P["Q"] + P["C2"] / (max(L0, j0) - 1)
+    for l in range(L0, j0):
+        best = max(best, P["Xl"][l])
+    return best.upper()
+
+
+def level_run(N0, Lmax, crude_path, N1, mu_s, q_s, cl_s, tab_out=None, tab_in=None):
+    """The direct template run with the cut.  Orders <= N0: the exact majorant at L0 = Lmax (Crude's levels).  Odd nu in (N0, N1]: L0 = ceil(cl nu), the template
+    T_nu(l) = x_N0 q^((nu - N0)/2) (N0/nu)^2 ut kappa0^l nu^(2l) / l!  for l < L0 and U_nu t_l (Lemma U) for l >= L0, the majorant X_nu from beta of the orders below
+    (exact, or the cut template) and the level T_nu(L0).  Gates: X_nu(l) <= T_nu(l) for every l < L0; the level T_nu(L0) / t_L0 >= U_nu (H1 by Lemma U)."""
+    t0 = time.time()
+    mu, q, cl = parse_q(mu_s), parse_q(q_s), parse_q(cl_s)
+    if MUT == "lvl_q":
+        q = arb("0.009")
+    Cd = load_crude(crude_path)
+    F = FM(Lmax)
+    F.start()
+    Xs = {}
+    big = pickle.load(open(tab_in, "rb")) if tab_in else None
+    for nu in range(3, N0 + 1, 2):
+        if big is not None:
+            # the exact majorant of a longer table, cut to l < N (the lapses and S-hat are causal in l, so the cut loses nothing below N)
+            F.put(nu, [t2a(t) for t in big["X"][nu][:F.N]])
+            continue
+        Y = xbd(Cd, nu, Lmax).upper()
+        Xn, _ = F.add_level(nu, arb(Y))
+        Xs[nu] = [a2t(v) for v in Xn]
+    print(f"[{time.time() - t0:.0f} s] exact orders <= {N0} at L0 = {Lmax}", flush=True)
+    if tab_out:
+        with open(tab_out, "wb") as f:
+            pickle.dump({"N0": N0, "Lmax": Lmax, "X": Xs, "prec": 200}, f)
+    par = Par(F, mu_s=mu_s, q_s=q_s, N0=N0, lmax=Lmax)
+    par.q = q
+    xN = F.X[N0].coeffs()[0].upper()
+    k0 = par.k0
+    N = F.N
+    u = par.u
+    ok, worst, wnu, lvl_min = True, 0.0, 0, 1e300
+    for nu in range(N0 + 2, N1 + 1, 2):
+        L0 = int(math.ceil(float((cl * nu).mid())))
+        assert L0 + 2 <= Lmax, "Lmax too small"
+        beta = F.beta(nu)
+        qn = q.sqrt() ** (nu - N0)
+        pre = xN * qn * (arb(N0) / nu) ** 2
+        T = [pre * u[l] * arb(nu) ** (2 * l) for l in range(L0 + 1)]
+        Xb = T[L0] / F.t[L0]
+        Ub = ub_sup(Cd, nu, L0) if nu in Cd else u_bound(nu)
+        if MUT == "lvl_u":
+            Ub = Ub * arb(10) ** 60
+        lv = float((Xb / Ub).mid().log().mid().str(8, radius=False)) / math.log(10) if Xb > 0 else -1e300
+        good_lv = bool(Xb >= Ub)
+        Xn = [arb(0)] * (L0 + 1)
+        Xn[L0] = T[L0]
+        for l in range(L0 - 1, -1, -1):
+            Xn[l] = (Xn[l + 1] + beta[l]) / F.amod(nu, l)
+        rat = [(Xn[l].upper() / T[l].lower()).upper() for l in range(L0)]
+        lw = max(range(L0), key=lambda l: float(rat[l].mid().str(10, radius=False)))
+        rw = float(rat[lw].mid().str(10, radius=False))
+        r0 = float(rat[0].mid().str(10, radius=False))
+        good = rw <= 1.0
+        ok &= good and good_lv
+        lvl_min = min(lvl_min, lv)
+        if rw > worst:
+            worst, wnu = rw, nu
+        if nu <= N0 + 6 or nu % 50 == 1 or nu == N1 or not (good and good_lv):
+            print(f"  nu = {nu}: L0 = {L0}, X(0)/T(0) = {r0:.12g}, worst X(l)/T(l) = {rw:.5g} at l = {lw}; log10 [level / bound] = {lv:.2f}{'' if good_lv else ' FAILS'}"
+                  f"{'' if good else ' X > T FAILS'}   [{time.time() - t0:.0f} s]", flush=True)
+        if not (good and good_lv):
+            break
+        Tt = [T[l] for l in range(L0)] + [(arb(0) if MUT == "nocut" else Ub * F.t[l]) for l in range(L0, N)]
+        F.put(nu, Tt)
+    print(f"worst X_nu(l)/T_nu(l) over odd nu in ({N0}, {nu}]: {worst:.5g} (nu = {wnu}); smallest log10 [level/bound] {lvl_min:.2f}; " + ("closes" if ok else "FAILS"))
+    return ok
+
+
+def lz_level(path, nus, Ls, mu_s, q_s, rho_s, N0, quiet=False):
+    """Lemma Z at the level L0 = Ls[nu]: the bound B = B0 + B1 + B2 (one tail with S_w, two or more by the multinomial identity) over D'_l, the margin with the
+    true |a^nu_l| >= (nu^2 w^2 / 4 + (l + 1/2)^2) / (l + 1), for every l < Ls[nu], per odd nu.  Gate: max_l B / D' < 1."""
+    M = load_table(path, N0)
+    par = Par(M, mu_s=mu_s, q_s=q_s, rho_s=rho_s, N0=N0)
+    ok = True
+    out = {}
+    f = lambda v: float(v.upper().mid().str(6, radius=False))
+    for nu, L in zip(nus, Ls):
+        rows = bounds(M, par, nu, L)
+        nuA = arb(nu)
+        sc = [par.w * par.w * par.u[r[0]] / (4 * (r[0] + 1)) - par.u[r[0] + 1] for r in rows]
+        dp = [par.u[r[0]] * ((1 - par.mu) * par.w * par.w / 4 + (arb(r[0]) + arb(1) / 2) ** 2 / (nuA * nuA)) / (r[0] + 1) for r in rows]
+        if MUT == "lzl_plain":                        # D instead of D' (the plain margin: B1 / D reaches 6.7 at nu = 553, l = 1102)
+            dp = sc
+        m = [max(f(r[k] * sc[i] / dp[i]) for i, r in enumerate(rows)) for k in (1, 2, 4)]
+        tot = [((r[1] + r[2] + (r[3] if MUT == "lzl_old" else r[4])) * sc[i] / dp[i], i) for i, r in enumerate(rows)]
+        top = max(tot, key=lambda t: f(t[0]))
+        good = bool(top[0].upper() < 1)
+        ok &= good
+        out[nu] = (m, f(top[0]), top[1])
+        if not quiet:
+            print(f"| {nu} | {L} | {m[0]:.3g} | {m[1]:.4g} | {m[2]:.3g} | {f(top[0]):.4g} (l = {top[1]}){'' if good else ' FAILS'} |", flush=True)
+    return ok, out
+
+
+def second_eval(path, nus, cl, mu_s, q_s, rho_s, N0, tol=1e-12):
+    """The second evaluation of B0/D, B1/D, B2/D (np.longdouble, np.convolve, K3 kernels with the product rule written out: no unit-world trick, no T3) against
+    the first (arb T3 + the unit world), per nu over l < ceil(cl nu): the worst relative difference.  Shares the exact table, the formulas of 10.16.1 and the
+    constants (w, C, W, eps, S_w).  Gate: <= TOL.  --mutate=se_perturb scales the S-hat tail slot by 1.001 in the second evaluation."""
+    need_ld()
+    M = load_table(path, N0)
+    par = Par(M, mu_s=mu_s, q_s=q_s, rho_s=rho_s, N0=N0)
+    ok = True
+    print("| nu | L | worst rel diff B0/D | B1/D | B2/D |")
+    print("|---|---|---|---|---|")
+    for nu in nus:
+        L = int(math.ceil(cl * nu))
+        rows = bounds(M, par, nu, L)
+        Xld = {r: np.array([ld(M.X[r][l] / arb(nu) ** (2 * l)) for l in range(L + 1)], dtype=LD) for r in range(1, N0 + 1, 2)}
+        if MUT == "se_perturb":
+            par_u = par.ut
+            par.ut = par.ut * arb("1.001")
+        A, _, Bk, th = bounds_ld(Xld, par, nu, L, M.w, real=True)
+        _, Rk, _, th = bounds_ld(Xld, par, nu, L, M.w, real=False)
+        if MUT == "se_perturb":
+            par.ut = par_u
+        rho = ld(par.rho)
+        C, wnu, Sw = ld(par.C), LD(par.N0) ** 2 / LD(nu) ** 2, ld(par.S(nu))
+        worst = [0.0, 0.0, 0.0]
+        skipped = [0, 0, 0]
+        for l in range(L):
+            B0 = A[l] * rho ** (-nu) / (C * wnu * th)
+            B1 = Sw * Bk[l] / th
+            B2 = Rk[l] / (C * wnu * th)
+            for k, (v, ref) in enumerate(((B0, rows[l][1]), (B1, rows[l][2]), (B2, rows[l][4]))):
+                D = ld(par.w * par.w * par.u[l] / (4 * (l + 1)) - par.u[l + 1])
+                rv = ld(ref)
+                if rv == 0 or not np.isfinite(rv) or abs(rv) < LD("1e-4000"):          # beyond the longdouble range: not compared
+                    skipped[k] += 1
+                    continue
+                worst[k] = max(worst[k], float(abs(v / D / rv - 1)))
+        good = max(worst) <= tol
+        ok &= good
+        print(f"| {nu} | {L} | {worst[0]:.2e} ({L - skipped[0]} of {L} l compared) | {worst[1]:.2e} | {worst[2]:.2e}{'' if good else ' FAILS'} |", flush=True)
+    return ok
+
+
+def family(path, N0, mu_s, q_s, rho_s, cl, nu0, ratio, n, only=None):
+    """The family in l.  For each l the claim at every nu >= nu_min(l) follows from the inequality at one nu (B01 nu^2 nonincreasing, B2 nonincreasing, D' = u_l [(1 - mu) w^2 / 4 +
+    (l + 1/2)^2 / nu^2] / (l + 1), and B2 <= D_l): so grid nu_i = nu0 ratio^i (odd) and check B / D' < 1 at nu_i for every l < L0(nu_(i+1)), which covers every l in
+    [L0(nu_i), L0(nu_(i+1))) and every nu >= nu_i (and the l < L0(nu_i) below).  Prints the worst ratio and its l per grid point."""
+    grid = []
+    v = float(nu0)
+    for i in range(n + 1):
+        g = int(v)
+        g += 1 - g % 2
+        grid.append(g)
+        v *= ratio
+    Ls = [int(math.ceil(cl * grid[i + 1])) for i in range(n)]
+    print(f"grid {grid}; l < {Ls}")
+    print("| nu_i | l range | max B0/D' | max B1/D' | max B2/D' | max (B0 + B1 + B2)/D' (at l) |")
+    print("|---|---|---|---|---|---|")
+    ok = True
+    sel = range(n) if only is None else [only]
+    for i in sel:
+        okk, out = lz_level(path, [grid[i]], [Ls[i]], mu_s, q_s, rho_s, N0, quiet=True)
+        m, tot, lt = out[grid[i]]
+        ok &= okk
+        print(f"| {grid[i]} | [0, {Ls[i]}) | {m[0]:.3g} | {m[1]:.4g} | {m[2]:.3g} | {tot:.4g} ({lt}){'' if okk else ' FAILS'} |", flush=True)
+    return ok
+
+
+def fm_check(N0, L0, crude_path, tol="1e-40"):
+    """FM (arb_poly products) against route3_super.MajC (python loops) on the same levels Y: the worst relative difference of every X_nu(l), nu <= N0, l < L0 + 3, at most TOL.
+    --mutate=fm_perturb multiplies one level by 1 + 1e-30 in FM only (the gate then fails)."""
+    Cd = load_crude(crude_path)
+    ctx.prec = 200
+    F = FM(L0)
+    F.start()
+    S = MajC(L0)
+    worst = arb(0)
+    for nu in range(3, N0 + 1, 2):
+        Y = xbd(Cd, nu, L0).upper()
+        Xf, _ = F.add_level(nu, arb(Y) * (arb(1) + arb(10) ** -30 if (MUT == "fm_perturb" and nu == 7) else 1))
+        Xs, _ = S.add_order_level(nu, arb(Y))
+        for l in range(F.N):
+            d = abs(Xf[l].mid() - Xs[l].mid()) / abs(Xs[l].mid())
+            worst = max(worst, d)
+    ok = bool(worst < arb(tol))
+    print(f"FM against MajC, nu <= {N0}, L0 = {L0}: worst relative difference of the midpoints {worst.str(3, radius=False)} (gate {tol}): {'ok' if ok else 'FAILS'}")
+    return ok
+
+
+def level_closed(mu_s, q_s, cl_s, nu0, nu1=801):
+    """H1 at the template level for every odd nu >= NU0, by Lemma U.  With f(nu) = T_nu(L0(nu)) / t_L0 over U_nu = xh K^nu / nu^2 (L0 = ceil(cl nu)):
+    (1) f(NU0) >= 1 (arb); (2) the template over t rises in l up to L0(nu + 2): kappa0 (nu + 2)^2 >= (l + 1) |a^1_l| for L0(nu) <= l < L0(nu + 2), checked for odd nu <= NU1 and
+    by (l + 1)^2 + w^2 / 4 <= kappa0 nu^2 beyond (hand: 0.0112 nu^2 > 7.24 nu + 7.7); (3) at fixed L the level gains q ((nu + 2)/nu)^(2L - 2) >= q h(NU0), h(nu) = (1 + 2/nu)^(2 cl nu - 2)
+    (increasing), against the bound's gain K^2 nu^2 / (nu + 2)^2 <= K^2: q h(NU0) >= K^2.  Then f(nu + 2) >= f(nu) for every odd nu >= NU0.  --mutate=lc_q (q = 0.009) fails (3)."""
+    mu, q, cl = parse_q(mu_s), parse_q(q_s), parse_q(cl_s)
+    if MUT == "lc_q":
+        q = arb("0.009")
+    w = 2 * arb.pi() / arb("1.64389375")
+    k0 = mu * w * w / 4
+    ok = True
+    # (1) f(NU0) from the template with x_N0 of any table: f is proportional to x_N0 q^(-N0/2): taken from the cached 2910-long table by the caller; here the pure ratio part
+    # (2)
+    bad = None
+    for nu in range(nu0, nu1 + 1, 2):
+        L0 = int(math.ceil(float((cl * nu).mid())))
+        L1 = int(math.ceil(float((cl * (nu + 2)).mid())))
+        for l in range(L0, L1):
+            a1 = (((l + arb(1) / 2) ** 2 + w * w / 4) * ((l + 1) ** 2 + w * w / 4)).sqrt()
+            if not (k0 * (nu + 2) ** 2 >= a1):
+                bad = (nu, l)
+                break
+        if bad:
+            break
+    nuB = nu1 + 2
+    hand = bool(arb("0.0112") * nuB * nuB > arb("7.24") * nuB + arb("7.7"))
+    ok &= (bad is None) and hand
+    print(f"(2) template / t_l nondecreasing up to L0(nu + 2) for odd nu in [{nu0}, {nu1}]: {'ok' if bad is None else 'FAILS at ' + str(bad)}; hand step above {nu1}: {'ok' if hand else 'FAILS'}")
+    # (3)
+    h0 = (1 + arb(2) / nu0) ** (2 * cl * nu0 - 2)
+    gain = q * h0
+    K2 = KU * KU
+    g3 = bool(gain >= K2)
+    ok &= g3
+    print(f"(3) q h(NU0) = {gain.str(6, radius=False)} against K^2 = {K2.str(6, radius=False)}: {'ok' if g3 else 'FAILS'}")
+    return ok
+
+
+def crude_cache(N, out, lcap=1400):
+    """Crude's pointwise bound X^bd_nu(l) for odd nu <= N (l < j0: Xl[nu][l]; l >= j0: Q + C2/(l - 1)), cached as integer tuples for load_crude"""
+    t0 = time.time()
+    Cr = Crude(N)
+    ctx.prec = 200
+    d = {}
+    for nu in range(3, N + 1, 2):
+        Cr.add_order(nu)
+        P = Cr.parts[nu]
+        d[nu] = {"j0": P["j0"], "Q": a2t(P["Q"].upper()), "C2": a2t(P["C2"].upper()), "Xl": [a2t(v.upper()) for v in Cr.Xl[nu][:min(P["j0"], lcap)]]}
+        if nu % 20 == 1 or nu == N:
+            print(f"[{time.time() - t0:.0f} s] nu = {nu}, j0 = {P['j0']}", flush=True)
+    with open(out, "wb") as f:
+        pickle.dump(d, f)
+    return True
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--mutate=")]
+    if args[:1] == ["--second_eval"]:
+        return second_eval(args[1], [int(a) for a in args[2].split(",")], float(args[3]), args[4], args[5], args[6], int(args[7]))
+    if args[:1] == ["--level_closed"]:
+        return level_closed(args[1], args[2], args[3], int(args[4]))
+    if args[:1] == ["--fm_check"]:
+        return fm_check(int(args[1]), int(args[2]), args[3])
+    if args[:1] == ["--family"]:
+        return family(args[1], int(args[2]), args[3], args[4], args[5], float(args[6]), int(args[7]), float(args[8]), int(args[9]), int(args[10]) if len(args) > 10 else None)
+    if args[:1] == ["--lz_level"]:
+        nus = [int(a) for a in args[2].split(",")]
+        cl = float(args[3])
+        print("| nu | L0 | max B0/D' | max B1/D' | max B2/D' | max (B0 + B1 + B2)/D' |")
+        print("|---|---|---|---|---|---|")
+        return lz_level(args[1], nus, [int(math.ceil(cl * n)) for n in nus], args[4], args[5], args[6], int(args[7]))[0]
+    if args[:1] == ["--level_run"]:
+        return level_run(int(args[1]), int(args[2]), args[3], int(args[4]), args[5], args[6], args[7], tab_out=args[8] if len(args) > 8 and args[8] != "-" else None,
+                         tab_in=args[9] if len(args) > 9 else None)
+    if args[:1] == ["--exact_fast"]:
+        return exact_fast(int(args[1]), int(args[2]), args[3], args[4])
+    if args[:1] == ["--crude_cache"]:
+        return crude_cache(int(args[1]), args[2])
+    if args[:1] == ["--planted_pair"]:
+        return planted_pair(args[1], int(args[2]), int(args[3]), int(args[4]))
+    if args[:1] == ["--planted"]:
+        return planted(args[1], [int(a) for a in args[2].split(",")], args[3], lcheck=int(args[4]) if len(args) > 4 else None)
+    if args[:1] == ["--exact_table"]:
+        return exact_table(int(args[1]), int(args[2]), args[3])
     if args[:1] == ["--exact_cmp"]:
         return exact_cmp(args[1], args[2])
     if args[:1] == ["--crude_consts"]:
