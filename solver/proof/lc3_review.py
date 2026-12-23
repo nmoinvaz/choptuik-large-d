@@ -1,19 +1,25 @@
-"""Independent review of Lemma LC(3) (#364): a second evaluation of what carries d0, and the true size of d.
+"""Independent review of Lemma LC(3) (#364, proof/LC3_review.md): a second evaluation of what carries d0, and the true size of d.
 
-Shares with b8m3_lc.py, b8m_lc.py, b8_gain.py and b8m_*.py: python-flint, the reduced system of B8_constants.md 1.2 and
-the box of A(3)'s zero (A_M.md 6.2). Nothing else: the series is a fixed-point iteration of the reduced equations on
-bivariate polynomials (orders of e = 1/n and powers of x), the kernel constants are sampled on L, and the true d is
-the solution of the linearised remainder equation x R' = J R + rho (J = dG/dZ at Z^K, rho = the series residual) on the
-real axis, integrated with scipy's Radau and gauged by R_c(1) = 0.
+Shares with b8m3_lc.py, b8m_lc.py, b8_gain.py and b8m_*.py: python-flint, the reduced system of B8_constants.md 1.2, the box of
+A(3)'s zero (A_M.md 6.2) and, for `dcheck` and the band table of `truth` only, the claimed constants h of a record they wrote.
+Nothing else.  The series is a fixed-point iteration of the reduced equations on bivariate polynomials (orders of e = 1/n, powers
+of x); the kernel constants are sampled on L; the true d solves the linearised remainder equation x R' = J R + rho (J = dG/dZ at
+Z^K, rho = G(Z^K) - x Z^K') on the real axis with scipy's Radau and the gauge R_c(1) = 0 (R is of relative size 1e-27, so the
+quadratic terms are 1e-54 relative).  python3 lc3_review.py CMD [options]; every command exits 1 when its check fails.
 
-    python3 lc3_review.py series  [--K=4] [--lnn=15]
-    python3 lc3_review.py kernel  [--lnn=15]
-    python3 lc3_review.py truth   [--lnn=15] [--out=file.json]
-    python3 lc3_review.py all     [--lnn=15]
+    series  [--K=4]            |c_k(0)|_1 and rho_4's sums at e^(K+1), e^(K+2)             (section 16: 7.464e5, r4 4.72e5)
+    check   [--K=4] [--x=0.37] the series against the ORIGINAL projected (p, m, b, c) equations: residual slopes -5, -5, -5, -4
+    kernel  --lnn=15           exponents at x = 1, eta_L, N_L on L, non-resonance           (--mutate=nl: N_L doubled, exit 1)
+    box                        c_5, r_4 and the exponents at the vertices of the half widths of `uniq`
+    truth   --lnn=15 --eta=1e-3,1e-4 [--out=f.json] [--bands=scan.jsonl] [--prec=256]
+                               d = c(0) - c^K(0) by integration against the formal prediction and d0 (minutes; ln n = 45 needs
+                               --prec=512); --bands also tabulates |R| / (h w) on the real axis against the record's h
+    truth --from=f.json [--mutate=c5|hb]   re-judge a stored d without integrating (c5: the n^-5 leading coefficient dropped from
+                               the prediction; hb with --bands: h_beta on L halved)
+    dcheck  --rec=scan.jsonl --L0=15   d0 recomputed from the record's h by this script's own series (--mutate=r4|hb, exit 1)
 
-Options: --mutate=c5 (drop c_5(0)'s leading coefficient from the n^-5 term of the predicted d), --mutate=beta (flip the sign of
-the beta equation's quadratic term in the series), --prec=bits (default 192). Needs python-flint, scipy and numpy
-(float64 and complex128 only, no longdouble).
+Options: --prec=bits (192; truth 256), --mutate=beta (the quadratic term of the beta equation changes sign in the series: `check`
+exits 1).  Needs python-flint 0.9.0, mpmath, numpy and scipy; float64 and complex128 only, no longdouble.
 """
 import json
 import math
@@ -627,9 +633,17 @@ def cmd_kernel(o):
     NL = (float(n.mid()) - 1) * min_g - best_eta
     print(f"  N_L = (n-1) min Re g - eta_L = {NL:.4e}   (n = {float(n.mid()):.4e})")
     # lower bound of D~ on L, and ||Gamma||
+    if o.get("mutate") == "nl":
+        NL = 2 * NL
+    nuI = sorted((complex(v) for v in ev), key=lambda v: (v.imag, v.real))
+    reM = min(v.real for v in nuI)
+    ok_nl = NL < (float(n.mid()) - 1) / 2 + reM
+    gaps = [abs(a.imag - b.imag) for i_, a in enumerate(nuI) for b in nuI[i_ + 1:]]
+    print(f"  N_L = {NL:.4e} below the smallest Re exponent {(float(n.mid()) - 1) / 2 + reM:.4e}: {ok_nl}; "
+          f"smallest |Im nu_i - Im nu_j| = {min(gaps):.4f} (no integer difference)")
     gam_max = max(norm1(num_matrix(Gam, acb(1) + acb(r0 * math.cos(p), r0 * math.sin(p)), e)) for p in [0.1 * i for i in range(32)])
     print(f"  ||Gamma||_1 on the arc of L: {gam_max:.3e}")
-    return 0
+    return 0 if ok_nl else 1
 
 
 # ----------------------------------------------------------------------------------------------------------------------
