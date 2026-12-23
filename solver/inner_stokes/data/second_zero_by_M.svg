@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1042" viewBox="0 0 1000 1042" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
 <rect width="1000" height="1042" fill="#fcfcfb"/>
-<text x="16.0" y="24.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">From M = 3 to M = 7 the second zero closes in on S₁'s second zero</text>
+<text x="16.0" y="24.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">From M = 3 to M = 9 the second zero closes in on S₁'s second zero</text>
 <text x="16.0" y="52.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">a. Second zero</text>
-<text x="16.0" y="68.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">M = 3 full solve and Newton zeros at M = 5 and 7 (winding cells dashed), and S₁'s second zero from the summed amplitude series. The full solves' limit D → ∞ lies on S₁'s mark.</text>
+<text x="16.0" y="68.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">M = 3 full solve and Newton zeros at M = 5, 7 and 9 (winding cells dashed), and S₁'s second zero from the summed amplitude series. The full solves' limit D → ∞ lies on S₁'s mark.</text>
 <line x1="143.3" y1="98.0" x2="143.3" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="143.3" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.65</text>
 <line x1="410.0" y1="98.0" x2="410.0" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -31,6 +31,7 @@
 <g><circle cx="786.5" cy="135.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>M 3: A 3.7705946, w/w_inf 1.1285925</title></g>
 <g><circle cx="206.9" cy="283.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>M 5: A 3.6619102, w/w_inf 1.1029742</title></g>
 <g><circle cx="242.2" cy="313.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>M 7: A 3.6685431, w/w_inf 1.0977175</title></g>
+<g><circle cx="242.6" cy="306.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>M 9: A 3.6686071, w/w_inf 1.0989768</title></g>
 <g><rect x="236.7" y="301.4" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>S1: A ~3.6685, w/w_inf 1.09884</title></g>
 <circle cx="786.5" cy="135.0" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="777.3" y1="131.0" x2="726.5" y2="109.0" stroke="#0b0b0b" stroke-width="1"/>
@@ -39,19 +40,21 @@
 <line x1="215.2" y1="277.5" x2="266.9" y2="243.0" stroke="#0b0b0b" stroke-width="1"/>
 <text x="270.9" y="247.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">M = 5</text>
 <circle cx="242.2" cy="306.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="251.4" y1="310.8" x2="322.2" y2="340.9" stroke="#0b0b0b" stroke-width="1"/>
-<text x="326.2" y="344.9" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">M = 7 and S₁</text>
+<line x1="251.7" y1="310.1" x2="342.2" y2="340.9" stroke="#0b0b0b" stroke-width="1"/>
+<text x="346.2" y="344.9" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">M = 7, M = 9 and S₁</text>
 <text x="880.0" y="344.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">S₁, summed series</text>
 <circle cx="761.5" cy="340" r="4.5" fill="#7a7668"/>
-<text x="745.5" y="344.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M = 7</text>
-<circle cx="703.6" cy="340" r="4.5" fill="#1baf7a"/>
-<text x="687.6" y="344.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M = 5</text>
-<circle cx="645.7" cy="340" r="4.5" fill="#eb6834"/>
-<text x="629.7" y="344.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M = 3</text>
-<circle cx="587.8" cy="340" r="4.5" fill="#2a78d6"/>
+<text x="745.5" y="344.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M = 9</text>
+<circle cx="703.6" cy="340" r="4.5" fill="#eda100"/>
+<text x="687.6" y="344.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M = 7</text>
+<circle cx="645.7" cy="340" r="4.5" fill="#1baf7a"/>
+<text x="629.7" y="344.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M = 5</text>
+<circle cx="587.8" cy="340" r="4.5" fill="#eb6834"/>
+<text x="571.8" y="344.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M = 3</text>
+<circle cx="529.9" cy="340" r="4.5" fill="#2a78d6"/>
 <g opacity="0.35"><line x1="902.0" y1="358.0" x2="960.0" y2="358.0" stroke="#52514e" stroke-width="2"/><polygon points="966.0,358.0 957.0,362.0 957.0,354.0" fill="#52514e"/><text x="934.0" y="351.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(0.0 934.0 358.0)">larger A</text></g>
 <text x="16.0" y="420.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">b. Near S₁'s zero</text>
-<text x="16.0" y="436.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Offsets from S₁: (+0.1021, +0.0298) at M = 3, (-0.0066, +0.0041) at M = 5, (+0.0000, -0.0011) at M = 7.</text>
+<text x="16.0" y="436.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Offsets from S₁: (+0.1021, +0.0298) at M = 3, (-0.0066, +0.0041) at M = 5, (+0.0000, -0.0011) at M = 7, (+0.0001, +0.0001) at M = 9.</text>
 <line x1="250.0" y1="466.0" x2="250.0" y2="666.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="250.0" y="681.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.660</text>
 <line x1="570.0" y1="466.0" x2="570.0" y2="666.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -73,6 +76,8 @@
 <line x1="311.1" y1="516.4" x2="523.4" y2="604.0" stroke="#52514e" stroke-width="1.5"/>
 <g><circle cx="311.1" cy="516.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>M 5: A 3.6619102, w/w_inf 1.1029742</title></g>
 <g><circle cx="523.4" cy="604.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>M 7: A 3.6685431, w/w_inf 1.0977175</title></g>
+<line x1="523.4" y1="604.0" x2="525.4" y2="583.1" stroke="#52514e" stroke-width="1.5"/>
+<g><circle cx="525.4" cy="583.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>M 9: A 3.6686071, w/w_inf 1.0989768</title></g>
 <g><rect x="517.8" y="579.8" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>S1: A ~3.6685, w/w_inf 1.09884</title></g>
 <circle cx="311.1" cy="516.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="301.7" y1="513.2" x2="241.1" y2="492.4" stroke="#0b0b0b" stroke-width="1"/>
@@ -81,8 +86,8 @@
 <line x1="513.9" y1="607.3" x2="443.4" y2="632.0" stroke="#0b0b0b" stroke-width="1"/>
 <text x="439.4" y="636.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">M = 7</text>
 <circle cx="523.3" cy="585.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="532.5" y1="581.4" x2="593.3" y2="555.3" stroke="#0b0b0b" stroke-width="1"/>
-<text x="597.3" y="559.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">S₁</text>
+<line x1="532.8" y1="582.2" x2="613.3" y2="555.3" stroke="#0b0b0b" stroke-width="1"/>
+<text x="617.3" y="559.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">M = 9 and S₁</text>
 <g opacity="0.35"><line x1="902.0" y1="666.0" x2="960.0" y2="666.0" stroke="#52514e" stroke-width="2"/><polygon points="966.0,666.0 957.0,670.0 957.0,662.0" fill="#52514e"/><text x="934.0" y="659.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(0.0 934.0 666.0)">larger A</text></g>
 <text x="16.0" y="728.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">c. Known zero, for scale</text>
 <text x="16.0" y="744.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Its moves in (A, ω/ω∞): (-0.0079, -0.0164) from M = 3 to 5, (+0.0007, +0.0008) from M = 5 to 7.</text>
@@ -110,9 +115,9 @@
 <g><circle cx="280.9" cy="906.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>known M 5: A 2.7185792, w/w_inf 0.9992284</title></g>
 <g><circle cx="316.0" cy="901.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>known M 7: A 2.7192377, w/w_inf 1.0000256</title></g>
 <g opacity="0.35"><line x1="902.0" y1="934.0" x2="960.0" y2="934.0" stroke="#52514e" stroke-width="2"/><polygon points="966.0,934.0 957.0,938.0 957.0,930.0" fill="#52514e"/><text x="934.0" y="927.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(0.0 934.0 934.0)">larger A</text></g>
-<text x="16.0" y="1030.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Solves on an Apple M5 Mac (raw I1272-mac, I1272-mac-mp), on a cloud machine for M = 7's zero (I1326-sprite-m7) and, for the M = 7 grids, an M5 Pro Mac mini (raw I1272-mm5-wind); S₁ from raw I82-win2 via notes/HARMONY.md</text>
-<text x="16.0" y="1016.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/inner_stokes/data/second_zero_by_M.csv at choptuik-large-d 5d5b1540d+</text>
+<text x="16.0" y="1030.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Solves on an Apple M5 Mac (raw I1272-mac, I1272-mac-mp), on a cloud machine for M = 7's zero (I1326-sprite-m7), on an M3 Mac for M = 9 (I1326-macm3/z9) and, for the M = 7 grids, an M5 Pro Mac mini (raw I1272-mm5-wind); S₁ from raw I82-win2 via notes/HARMONY.md</text>
+<text x="16.0" y="1016.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/inner_stokes/data/second_zero_by_M.csv at choptuik-large-d 7bcd613fd</text>
 <text x="16.0" y="1000.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
-<text x="30.0" y="1000.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">M = 7 second zero: multiprecision Newton at radii 0.10 and 0.09, inside the winding cell of the 5×5 grid at radius 0.12.</text>
+<text x="30.0" y="1000.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">M = 7 and M = 9 second zeros: multiprecision Newton at radii 0.10 and 0.09; M = 7's lies inside the winding cell of the 5×5 grid at radius 0.12.</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="1030" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>

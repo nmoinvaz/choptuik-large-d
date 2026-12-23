@@ -67,8 +67,13 @@ D = ∞ number enters.
   fails this test at every point.
 - **Against the rule.** Both coordinates of the zero agree within its own spread. The rule's zero is known to 10⁻⁴ only,
   so the finite-D solves now locate it better than the inner problem does.
-- **Truncated models** approach the same point from alternating sides, as they do at the known zero: ω/ω∞ = 1.12859,
-  1.10297 and 1.09769 at M = 3, 5 and 7 (`solver/inner_stokes/data/second_zero_by_M.csv`).
+- **Truncated models** approach the same point. With M = 3, 5, 7 and 9 harmonics the rule's zero has ω/ω∞ = 1.12859,
+  1.10297, 1.09772 and 1.09898, and A = 3.77059, 3.66191, 3.66854 and 3.66861
+  (`solver/inner_stokes/data/second_zeros_by_M.csv`).
+  - At M = 9 it is 1.3×10⁻⁴ from the solves' ω/ω∞ and 1.0×10⁻⁴ from their A. At M = 7 the distances were 1.1×10⁻³ and
+    3×10⁻⁵, so A moved slightly away.
+  - The steps do not yet shrink by a steady factor, as they do at the known zero, so M = 9 tests the agreement to about
+    10⁻⁴ and no further.
 
 - **The slope.** The same polynomials give Δ₁ = dΔ/d(1/n) = 16.9007 at D = ∞, and the control's as 10.375286 against its
   fitted 10.37528. The D = ∞ first-order equations give 17.991, 16.271 and 17.046 with 3, 5 and 7 harmonics

@@ -157,7 +157,7 @@ this one, found by winding counts, not walks.
   - At M = 7, |r₁| near the second zero is 100 to 150 times smaller than near the known zero on cells of the same size,
     and the grid places the zero to one cell (0.005 × 0.0025); Newton at the two smaller radii places it.
 
-![The second zero at M = 3, 5 and 7 against S1's](../solver/inner_stokes/data/second_zero_by_M.svg)
+![The second zero at M = 3, 5, 7 and 9 against S1's](../solver/inner_stokes/data/second_zero_by_M.svg)
 
 **The low-frequency zero x2 at seven harmonics (#1326).** x2 does not converge by #1027's rule (numerical evidence).
 It has a zero at M = 7, but |F₇/F₅| there is 0.53, where the rule needs it below 0.3.
