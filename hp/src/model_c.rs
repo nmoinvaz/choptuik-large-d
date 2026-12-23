@@ -10,7 +10,7 @@
 //! edited. Stage 1: value lanes at rate zero.
 use crate::dd::DD;
 use crate::dv::DV;
-use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
+use crate::field::{cs, cs_range, cs_sq, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
 use crate::linalg::StaircaseLu;
 use multidouble::linalg::{ColumnGroup, StaircaseControl};
@@ -25,8 +25,8 @@ use multishoot::{Equations, ExtraRow, Shooting, Work};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// scratch series per part of the Taylor recursion: a2, q2, g, h, pth, mth, ww, vv
-const N_AUX: usize = 8;
+/// scratch series per part of the Taylor recursion: a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm
+const N_AUX: usize = 15;
 
 /// Deliberate errors for the controls of P1 (`DssC::mutate`)
 /// one `cs` product of the p equation's coupling term without its cross term g_re p_im
@@ -233,6 +233,12 @@ fn ccs<T: Lane, const B: usize>(x: Pair<'_, T, B>, y: Pair<'_, T, B>, k: usize) 
     CF { re: cs(x.0, y.0, k) - cs(x.1, y.1, k), im: cs(x.0, y.1, k) + cs(x.1, y.0, k) }
 }
 
+/// the Cauchy square of a complex series: the real part from half the terms of each square, the imaginary part twice a
+/// cross sum
+fn ccs_sq<T: Lane, const B: usize>(x: Pair<'_, T, B>, k: usize) -> CF<T, B> {
+    CF { re: cs_sq(x.0, k) - cs_sq(x.1, k), im: cs(x.0, x.1, k).mul_pwr2(2.0) }
+}
+
 fn ccs_range<T: Lane, const B: usize>(x: Pair<'_, T, B>, y: Pair<'_, T, B>, k: usize, lo: usize, hi: usize) -> CF<T, B> {
     CF { re: cs_range(x.0, y.0, k, lo, hi) - cs_range(x.1, y.1, k, lo, hi), im: cs_range(x.0, y.1, k, lo, hi) + cs_range(x.1, y.0, k, lo, hi) }
 }
@@ -436,12 +442,13 @@ pub fn taylor_coeffs_c<T: Lane, const B: usize>(d: &DssC<'_, B>, x0: f64, om: &C
     assert!(w.rate.is_zero(), "taylor_coeffs_c: rate zero only");
     let kt = w.kt;
     let [pr, mr, ar, cr, pi, mi, ai, ci] = &mut w.c[..] else { unreachable!("eight fields") };
-    let [a2r, q2r, gr, hr, pthr, mthr, wwr, vvr, a2i, q2i, gi, hi, pthi, mthi, wwi, vvi] = &mut w.aux[..2 * N_AUX] else {
-        unreachable!("sixteen scratch series")
+    let [a2r, q2r, gr, hr, pthr, mthr, wwr, vvr, uqr, psr, pdr, gsr, gdr, jpr, jmr, a2i, q2i, gi, hi, pthi, mthi, wwi, vvi, uqi, psi, pdi, gsi, gdi, jpi, jmi] =
+        &mut w.aux[..2 * N_AUX]
+    else {
+        unreachable!("thirty scratch series")
     };
     let n = d.dimc::<T>();
     let n1 = n - CP::one();
-    let nh = n.mul_f(0.5);
     let x0d = DD::from_f64(x0);
     let inv_x0 = DD::ONE / x0d;
     let x2 = [x0d * x0d, x0d.mul_f(2.0), DD::ONE];
@@ -466,10 +473,11 @@ pub fn taylor_coeffs_c<T: Lane, const B: usize>(d: &DssC<'_, B>, x0: f64, om: &C
     }
     for k in 0..kt {
         let kf = k as f64;
-        set!(a2r, a2i, k, ccs(s!(ar, ai), s!(ar, ai), k));
-        set!(q2r, q2i, k, ccs(s!(pr, pi), s!(pr, pi), k) + ccs(s!(mr, mi), s!(mr, mi), k));
+        set!(a2r, a2i, k, ccs_sq(s!(ar, ai), k));
+        set!(q2r, q2i, k, ccs_sq(s!(pr, pi), k) + ccs_sq(s!(mr, mi), k));
         set!(gr, gi, k, (ccs(s!(cr, ci), s!(a2r, a2i), k) - at!(cr, ci, k)).mulp(n1));
-        set!(hr, hi, k, ccs(s!(ar, ai), s!(q2r, q2i), k) + (at!(ar, ai, k) - ccs(s!(ar, ai), s!(a2r, a2i), k)).mulp(n1));
+        set!(uqr, uqi, k, at!(q2r, q2i, k) - at!(a2r, a2i, k).mulp(n1));
+        set!(hr, hi, k, ccs(s!(ar, ai), s!(uqr, uqi), k) + at!(ar, ai, k).mulp(n1));
         set!(pthr, pthi, k, dtau_c(ctx, &at!(pr, pi, k), om));
         set!(mthr, mthi, k, dtau_c(ctx, &at!(mr, mi, k), om));
         let mut xp = at!(pthr, pthi, k).muls(x0d);
@@ -478,19 +486,22 @@ pub fn taylor_coeffs_c<T: Lane, const B: usize>(d: &DssC<'_, B>, x0: f64, om: &C
             xp = xp + at!(pthr, pthi, k - 1);
             xm = xm + at!(mthr, mthi, k - 1);
         }
-        let cp = ccs(s!(cr, ci), s!(pr, pi), k);
-        let cm = ccs(s!(cr, ci), s!(mr, mi), k);
-        let cpm = cp + cm;
-        let mut gp = ccs(s!(gr, gi), s!(pr, pi), k);
+        let n1g = if d.mutate == CX_MUT_CONJ_N { n1.conj() } else { n1 };
+        set!(psr, psi, k, at!(pr, pi, k) + at!(mr, mi, k));
+        set!(pdr, pdi, k, at!(pr, pi, k) - at!(mr, mi, k));
+        set!(gsr, gsi, k, at!(gr, gi, k) + at!(cr, ci, k).mulp(n1g));
+        set!(gdr, gdi, k, at!(gr, gi, k) - at!(cr, ci, k));
+        let mut gp = ccs(s!(gsr, gsi), s!(psr, psi), k);
         if d.mutate == CX_MUT_DROP_IM {
-            gp.im = cs(&gr[..], &pi[..], k);
+            gp.im = cs(&gsr[..], &psi[..], k);
         }
         if d.mutate == CX_MUT_ULP && k == 3 {
             gp.re = gp.re.mulf(1.0 + f64::EPSILON);
         }
-        let nhp = if d.mutate == CX_MUT_CONJ_N { nh.conj() } else { nh };
-        let rp = ((gp - xp) - cp) + cpm.mulp(nhp);
-        let rm = ((cm - xm) - ccs(s!(gr, gi), s!(mr, mi), k)) - cpm.mulp(nh);
+        let s = gp - (xp - xm);
+        let dd = ccs(s!(gdr, gdi), s!(pdr, pdi), k) - (xp + xm);
+        let rp = (dd + s).mul_pwr2(0.5);
+        let rm = (dd - s).mul_pwr2(0.5);
         let ik = inv_x0 * recip_int(k + 1);
         set!(cr, ci, k + 1, (at!(gr, gi, k) - at!(cr, ci, k).mulf(kf)).muls(ik));
         set!(ar, ai, k + 1, (at!(hr, hi, k).mulf(0.5) - at!(ar, ai, k).mulf(kf)).muls(ik));
@@ -515,15 +526,14 @@ pub fn taylor_coeffs_c<T: Lane, const B: usize>(d: &DssC<'_, B>, x0: f64, om: &C
         }
         let ik1 = recip_int(k + 1);
         let (sp, sm) = if k >= 1 {
-            (
-                ccs_w(s!(wwr, wwi), s!(pr, pi), k + 1, 1, k, |j| (k + 1 - j) as f64),
-                ccs_w(s!(vvr, vvi), s!(mr, mi), k + 1, 1, k, |j| (k + 1 - j) as f64),
-            )
+            (ccs_range(s!(wwr, wwi), s!(jpr, jpi), k + 1, 1, k), ccs_range(s!(vvr, vvi), s!(jmr, jmi), k + 1, 1, k))
         } else {
             (CF::zero(), CF::zero())
         };
-        set!(pr, pi, k + 1, ((rp - sp) * iw0).muls(ik1));
-        set!(mr, mi, k + 1, ((rm - sm) * iv0).muls(ik1));
+        set!(jpr, jpi, k + 1, (rp - sp) * iw0);
+        set!(jmr, jmi, k + 1, (rm - sm) * iv0);
+        set!(pr, pi, k + 1, at!(jpr, jpi, k + 1).muls(ik1));
+        set!(mr, mi, k + 1, at!(jmr, jmi, k + 1).muls(ik1));
     }
 }
 
