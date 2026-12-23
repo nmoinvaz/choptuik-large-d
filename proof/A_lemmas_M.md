@@ -1604,7 +1604,7 @@ python3 jump.py rho 7 $D/full/run.log x0.0625 $A/lemma6a_M7_cert015_B.json $A/le
 **Open items.**
 - The box runs have run on one machine only. At M = 7 CAPD has repeated the covering's flows, over the smaller box
   X′ the box path, and lemma 6a(7)'s flow. The last shares Λ, the weights and the hull with the stored proof.
-- `jump.py`, which judges lemma 6a(7)'s flow, has had no independent review.
+- The script `jump.py` has had no independent review.
 - Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
 ## 7. What waits for the point certificate
