@@ -12,10 +12,13 @@ below --near, which puts the start z0 near that surface. V and U then span the k
 is well conditioned: it gives s(t), k smooth numbers of k, and s = 0 is a solution of F = 0. Newton on s(t), each step of t cut to
 --dt, finds it. Lengths are in form S's scaled unknowns.
 
---kf lists the stages: harmonics 1 to kf of p1 are free and those above, to the last one listed, are held at their current
+--kf lists the stages: harmonics 1 to kf of p1 are free and those above, to 13 or the last one listed, are held at their current
 values (OUT_h3.npz and so on are the stages' states). --shift moves the start by that much
 along every column of V (a solved state must come back to its own Delta, --ref). --mutate=left takes wrong left directions,
 orthogonal to U: the bordered system is then singular too, and the run must fail. Every point is a line of OUT.npz.points.jsonl.
+
+The double-double Jacobian gives ds/dt while the largest gain is below about 1e26. Above it (kf 7 at D 200) list fewer stages: the
+harmonics above stay at the start's values, and the record's kf says so.
 """
 import json
 import os
@@ -195,7 +198,7 @@ def stages(z, meta, D, path, start, o):
     t0, log = time.time(), open(path + ".points.jsonl", "a")
     print(f"D {D}, M {M}, from {start}: Delta {z[0][-1]:.10f}", flush=True)
     for kf in kfs:
-        rest = tuple(range(kf + 2, kfs[-1] + 1, 2))
+        rest = tuple(range(kf + 2, max(13, kfs[-1]) + 1, 2))
         h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest else None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
         z, nF, ok = newton(c, z, h, float(o["near"]), 30, say="near")
