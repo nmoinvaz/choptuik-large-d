@@ -17,6 +17,7 @@ OUTDIR/jump_s_D<D>.npz (octo_corrector.save_o, form S's layout, meta form "S"). 
 --junk W freezes the W weakest directions without Delta content (newton_o_s); --ls 1 with --junk W runs ls_solve (all W
 weakest frozen in the inner solves, then steps along the Delta-carrying ones, --outer times at most).
 --own 1 also accepts a step whose own next correction is smaller, though |F| rose (newton_o_s).
+--fit f64 makes the guess in float64, as before #1326; the default o8 keeps the states' eight parts (fit_o).
 
 check: a converged form-A state (double-double) mapped to form S (a and a_h dropped), its form-S residual, then Newton
 in double-double on form S to --tol; prints Delta_S - Delta_A and Delta_S against hp/data/delta_all.csv at the
@@ -195,6 +196,31 @@ def unscale_s(y, D, M, K):
     for nm, sl in groups_s(M, K).items():
         z[sl] = y[sl] / np.sqrt(n) if nm in ("p1", "mh") or nm[-1] in "pm" else 1.0 + y[sl] / n
     return z
+
+
+def fit_o(states, D, deg, M, K):
+    """the least-squares polynomial of degree deg in 1/(D - 2) through scaled form S states [(D_i, parts)], at D, in eight
+    parts: the weights and the sums at 150 digits. The same fit in float64 (np.polyfit) leaves 1e-16 in every harmonic,
+    which at D 24 is a step of 0.1 along center harmonic 13 (sigma 5e-16, #1326)"""
+    with mp.workdps(150):
+        t = [1 / (mp.mpf(d) - 2) for d, _ in states]
+        t0 = 1 / (mp.mpf(D) - 2)
+        V = mp.matrix([[(x / t0) ** j for j in range(deg + 1)] for x in t])
+        a = mp.lu_solve(V.T * V, mp.matrix([1] * (deg + 1)))
+        w = [mp.fsum(V[i, j] * a[j] for j in range(deg + 1)) for i in range(len(t))]
+        full = [[mp.fsum(mp.mpf(float(q[u])) for q in z) for u in range(len(z[0]))] for _, z in states]
+        out = [mp.fsum(wi * z[-1] for wi, z in zip(w, full))] * len(full[0])
+        for nm, sl in groups_s(M, K).items():
+            odd = nm in ("p1", "mh") or nm[-1] in "pm"
+            v = [wi * (mp.sqrt(t0 / x) if odd else t0 / x) for wi, x in zip(w, t)]
+            for u in range(sl.start, sl.stop):
+                out[u] = mp.fsum(vi * z[u] for vi, z in zip(v, full)) if odd else 1 + mp.fsum(vi * (z[u] - 1) for vi, z in zip(v, full))
+        parts = []
+        for _ in range(8):
+            f = [float(v) for v in out]
+            parts.append(np.ascontiguousarray(np.array(f)))
+            out = [v - mp.mpf(x) for v, x in zip(out, f)]
+    return parts
 
 
 def s_to_a(zs, D, M, K, nodes):
@@ -979,7 +1005,7 @@ def cmd_jump(argv):
                              mutate="none", junk="0", tol_dz="1e-45", ls="0", outer="8", held="0", mob="0",
                              states_s="", jac="auto", delta_tol="1e-15", jscale="1", ham="1", segs_from="", held_from="",
                              res="auto", check="auto", disc="auto", tc="", commit="", it_hi="2",
-                             cols_in_flight="0", own="0"))
+                             cols_in_flight="0", own="0", fit="o8"))
     set_cols_in_flight(o["cols_in_flight"])
     mob = float(o["mob"])
     # with the Moebius horizon a double-double Jacobian and residual suffice for the held solve (then one octo-double
@@ -1029,6 +1055,12 @@ def cmd_jump(argv):
     c1 = np.polyfit(t, Y, max(deg - 1, 0))
     y1 = np.array([np.polyval(c1[:, j], tt) for j in range(Y.shape[1])])
     zS = unscale_s(y, float(Dt), M, K)
+    zero = np.zeros(len(zS))
+    z8 = [np.ascontiguousarray(zS)] + [zero.copy() for _ in range(7)]
+    if o["fit"] == "o8":
+        z8 = fit_o([(r[2].get("D_str") or repr(r[0]), a_to_s(list(r[1]), M, K) if r[3] == "A" else [np.asarray(q) for q in r[1]])
+                    for r in rows], Dt, deg, M, K)
+        zS = z8[0]
     spread = np.abs(unscale_s(y1, float(Dt), M, K) - zS)
     zA = s_to_a(zS, float(Dt), M, K, nodes)
     print(f"guess at D {o['D']} from {len(rows)} states, D {Ds[0]:.4f} .. {Ds[-1]:.4f}, degree {deg} in 1/n; degree "
@@ -1058,7 +1090,6 @@ def cmd_jump(argv):
         segs = sa.plan(np.ascontiguousarray(zA), zero, float(o["plan_tol"]), float(o["hmax"]))
     segs = [list(map(float, g)) for g in segs]
     s = make_solver_s(Dt, M, nodes, segs=segs, mob=mob, **kw)
-    z8 = [np.ascontiguousarray(zS)] + [np.zeros(s.size_s) for _ in range(7)]
     if o["delta"] != "fit":
         # Track C's series row of delta_all.csv, or a value given as a number (Track C's at a D without a row)
         sd = jump.series_delta(o["D"]) if o["delta"] == "series" else (mp.mpf(o["delta"]), 0.0)
