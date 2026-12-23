@@ -3151,9 +3151,9 @@ the template over t_l rises up to L0(ν + 2), and at fixed L the level gains q((
 tail, no T3): worst relative difference of B0/D, B1/D, B2/D over every l < L0 is 2.5×10⁻¹⁷, 5.4×10⁻¹⁹, 2.0×10⁻¹⁷ over ν
 = 553, 609, 737 (gate 1e-12). It shares the table, the formulas of 10.16.1 and the constants. Planted pair
 (`--planted_pair`, ν = 1001, tails 101 and 899, weight 1, three direct runs): bound/direct 3.9, 7.3, 12, 19, 27 at l = 0
-to 4, gate [1, 10(3/2)^l]; the old R gives 9, 19, 39, 82. `--fm_check` (arb_poly against the loops of MajC) 2×10⁻⁵⁹; the
-2910 table is bit for bit the same on a rerun. Controls, each exit 1: `fm_perturb`, `lvl_q`, `lvl_u`, `lc_q`, `lzl_old`,
-`lzl_plain`, `se_perturb`, `pl_old`, `pl_half`.
+to 4, gate [1, 10(3/2)^l], set after a first gate of 10 failed at l ≥ 2; the old R gives 9, 19, 39, 82. `--fm_check`
+(arb_poly against the loops of MajC) 2×10⁻⁵⁹; the 2910 table is bit for bit the same on a rerun. Controls, each exit 1:
+`fm_perturb`, `lvl_q`, `lvl_u`, `lc_q`, `lzl_old`, `lzl_plain`, `se_perturb`, `pl_old`, `pl_half`.
 
 **Run** from `solver/proof` under `nice -n 10` (`crude351.pkl`, `exf99_2910.pkl`, `exf99_120.pkl` are written by the
 first three): `--crude_cache 351 crude351.pkl` (1 min), `--exact_fast 99 2910 crude351.pkl exf99_2910.pkl` (10 min; the
