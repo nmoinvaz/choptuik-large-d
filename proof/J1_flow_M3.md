@@ -137,10 +137,11 @@ and a slow-start term of 1.3×10⁻⁴ that ‖(I+R̃)⁻¹‖ ≤ 1.236 leaves 
 - **The parameter box is.** The radius of I + R̃ is 6.7×10⁵ to 9×10⁵ × box (four real parameters, ±box). At u\* =
   0.00855 ‖(I+R̃)⁻¹‖ ≤ 1.18, 1.42, 1.98, 3.70, 16.9, 131 at ±10⁻⁷, 3×10⁻⁷, 5×10⁻⁷, 7×10⁻⁷, 9×10⁻⁷, 10⁻⁶: ρ (ln n = 82)
   is 0.042, 0.055, 0.083, 0.17, 0.85 and 6.9. The widest box that closes is ±9×10⁻⁷; ±10⁻⁹ covers its digits. **These
-  box runs read lemma S's tube at the box's centre**, so over a box they are *conditional* on that tube holding across
-  it; lemma S itself proves a tube 10¹⁷ times wider at ±10⁻⁹. The growth with the box is the wrapping of the balls of V
-  and Λ: the review's product, in the frame of their midpoints, gives 1.1123 at ±10⁻⁷, and the label moves by about 2
-  per unit.
+  box runs read lemma S's tube at the box's centre**, which does not hold across a box. The tube that does is proved in
+  [J1_tube_box.md](J1_tube_box.md): 5781 times the centre's at ±10⁻⁹, 578000 times at ±10⁻⁷. With it the review's code
+  closes both boxes (1.112180 and 1.112328), and the ±10⁻⁹ box holds Theorem A(3)'s certified zero. The growth with the
+  box is the wrapping of the balls of V and Λ: the review's product, in the frame of their midpoints, gives 1.1123 at
+  ±10⁻⁷, and the label moves by about 2 per unit.
 - **A first version blew up at u\* ≥ 0.0072** (sup Θ up to 18, I + R̃ singular) by the wrapping of the ball product of
   the raw 13 × 13 transports, not the tube; the product is now formed in the label variables diag(I, N(z), I). The M = 1
   record's H1 ball wraps the same way (4.6×10⁻³ wide, ours 2×10⁻⁴).
@@ -184,6 +185,6 @@ of the slow-only evolution (J1_lemma 5's c_C carries K_P). (δ_P is measured fro
 The stored double I + R̃ is within 1.7×10⁻¹⁰ of our centres, our point radius 5×10⁻¹¹ (the double adjoint is good to
 10⁻⁸); inside every box ≥ 10⁻¹².
 
-**Not enclosed.** B5(1)'s sups and x, the Part 2 inputs, lemma S's tube over a box, the zero itself (the point has its
-10 to 12 digits; a box covers it); `b5_flow.perturbation_factor` has 7 written in (here a copy with NY); panel widths
+**Not enclosed.** B5(1)'s sups and x, the Part 2 inputs (lemma S's tube over a box and the zero's place in it are now:
+[J1_tube_box.md](J1_tube_box.md)); `b5_flow.perturbation_factor` has 7 written in (here a copy with NY); panel widths
 are rounded up (z₁ shifts by 10⁻⁵⁶).

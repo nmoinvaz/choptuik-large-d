@@ -22,10 +22,16 @@ python-flint 0.9.0, FLINT 3.6.0.
 N (p, v rows) or N − 1 (c rows). At the centre F = 0.5455 and ρ = 339.11; the factor 4/(1 − 0.99357) = 622 is the
 contraction. **Order N carries it:** summed over the 13 components, orders N, N + 1, N + 2 give F 1.688, 0.031, 0.004
 and the b-derivative 98 %, 2 %, 0.2 % of the three (`orders`); the v±3 row alone is 0.54. **The centre is small because
-the point is a zero:** c_N has |c_N| = 4.5×10⁶⁰ against |∂c_N/∂B₃| = |∂c_N/∂C₃| = 1.51×10⁷³, |∂c_N/∂(ω/ω_∞)| = 3.7×10⁷²,
-|∂c_N/∂A| = 2.2×10⁷²; ρ(centre) is the linear part at a distance 339/1.96×10¹⁵ = 1.7×10⁻¹³ (the zero is good to 2×10⁻¹³).
-**Real against wrapping at b = 10⁻⁹:** the real linear growth is 1.96×10⁶ (5780 × the centre); the plain ball is
-2.2×10¹⁹, so 99.99999999999 % is wrapping. It builds in the series recursion, not the residual products:
+B₃ and C₃ are solved for its A and ω/ω_∞, which makes c_N vanish, not because it is the zero:** |c_N| = 4.5×10⁶⁰ against
+|∂c_N/∂B₃| = |∂c_N/∂C₃| = 1.51×10⁷³, |∂c_N/∂(ω/ω_∞)| = 3.7×10⁷², |∂c_N/∂A| = 2.2×10⁷². The centre x̂ (`ZEROS[3]`) has A
+and ω/ω_∞ rounded to 9 decimals and B₃, C₃ given to 12; the rounding of B₃ and C₃ is the size of what is left, ρ = 339.
+**At the centre p̂ of Theorem A(3)'s certified zero ρ is 1.6×10⁻¹⁵** (N = 52). |x̂ − p̂| is 3.7×10⁻¹⁰ in A, 1.4×10⁻¹⁰ in
+ω/ω_∞, 1.8×10⁻¹¹ in B₃ and 1.1×10⁻¹² in C₃. With the certificate's half-widths the zero lies within 4.7×10⁻¹⁰ of x̂, so
+inside the ±10⁻⁹ box of §2 and §3 (`zero`, exit 0; `--box=3e-10` exit 1). A run at the point x̂ alone says nothing about
+the zero: the box does.
+
+**Real against wrapping at b = 10⁻⁹:** the real linear growth is 1.96×10⁶ (5780 × the centre); the
+plain ball is 2.2×10¹⁹, so 99.99999999999 % is wrapping. It builds in the series recursion, not the residual products:
 
 | series coefficient d_j(+3) | j = 5 | 10 | 20 | 30 | 40 | 43 |
 |---|---|---|---|---|---|---|
@@ -76,8 +82,8 @@ the radius is ≲ 6×10⁻¹⁷ (J1_flow_M3 6), so 3×10⁻¹³ and 3×10⁻¹¹
 | input of Lemma J1's closing at M = 3 | status | what it would take |
 |---|---|---|
 | lemma S(3), r_p = 0.110, contraction 0.9936 | *certified*, one implementation; u\* at 0.9993 of the real edge | a second implementation of the contraction (the review's `check` covers the system) |
-| its tube over x ± b | *certified* (§2), real box ≤ 10⁻⁶ | above 10⁻⁶ not run (lemma S's plain box run has lip 1.04 at 10⁻⁵) |
-| the zero x̂ and the box (10 to 12 digits, hier.py) | *numerical evidence* | Krawczyk at M = 3 (A_certify 4, step iv) and Lemma P(3) (B3_scope 12.8, item 3) |
+| its tube over x̂ ± b | *certified* (§2), real box ≤ 10⁻⁶, one implementation | above 10⁻⁶ not run (lemma S's plain box run has lip 1.04 at 10⁻⁵) |
+| the zero, inside x̂ ± 10⁻⁹ | *certified* (Theorem A(3), given Braaksma's theorem; A_lemmas_M.md 7, §1 here) | none for the zero; Lemma P(3) on a complex polydisc (B3_scope 12.8, item 3) |
 | I + R̃, Θ, Ξ, Σ at u\* = 0.00855 | *certified* given lemma S, two implementations | the slow-start term 1.3×10⁻⁴ and the start convention 1.2×10⁻⁴ (review 4) |
 | ε_L, s_P, s_C on (0, z₁] | *proved* by hand (review 4), enclosed | none besides the two terms above |
 | B5(1)'s sups and x, G and its ε-parts (×5.77, sampled), vt_lip, R_Φ | *numerical evidence*; balls only for Z ≤ 0.0038 | paths to real targets in D (c = 0.23) and ball sups at Z = 0.00855: days (B3_scope 12.8, item 2) |

@@ -60,10 +60,12 @@ on the short path (u\* = 0.0072, z₁ = 4.52×10⁻³) lie inside my box balls a
 long path four points at x + 10⁻⁷e_k lie inside the 10⁻⁷ balls and move by 1.7×10⁻⁷ at most. So the true dependence on x
 is about 2 per unit; my radius is 10³ times it, theirs 4×10⁵ times: "6.7×10⁵ to 9×10⁵ × box" and the widest box ±9×10⁻⁷
 are wrap. **The tube.** `rho --M=3`: lemma S over ±b gives ρ = 2.24×10²⁸ b (2.2×10¹⁹ at 10⁻⁹) against 339 at the centre;
-at random points x + b(±1, …) it gives 1.4 to 2.0×10¹⁵ b (5.8×10³ × 339 at 10⁻⁹, 5.8×10⁵ × at 10⁻⁷). The centre is a
-zero to 2×10⁻¹³, so its ρ is small. With the proved tube over the box (10⁻⁷ at 10⁻⁹) every panel's perturbation is 10⁻⁴
-and the flow is refused (short path, exit 1): "enclosed in ball arithmetic over the box" holds for Y_N and its series,
-not for the tube. The tube is 10⁻¹⁷ at most in the flow; missing is a proof that ρ(p) ≤ 5.8×10⁵ × 339 on the box.
+at random points x + b(±1, …) it gives 1.4 to 2.0×10¹⁵ b (5.8×10³ × 339 at 10⁻⁹, 5.8×10⁵ × at 10⁻⁷). At the centre the
+dominant amplitude vanishes to that accuracy, so its ρ is small; the centre itself is 3.7×10⁻¹⁰ from Theorem A(3)'s
+certified zero, which the ±10⁻⁹ box holds ([J1_tube_box.md](J1_tube_box.md) 1). With the proved tube over the box (10⁻⁷
+at 10⁻⁹) every panel's perturbation is 10⁻⁴ and the flow is refused (short path, exit 1): "enclosed in ball arithmetic
+over the box" holds for Y_N and its series, not for the tube. The tube is 10⁻¹⁷ at most in the flow. The proof that ρ(p)
+≤ 5.8×10⁵ × 339 on the ±10⁻⁷ box, missing here, is in [J1_tube_box.md](J1_tube_box.md).
 
 ## 4. What the certificate rests on
 
@@ -77,8 +79,8 @@ R̃)⁻¹‖ by inv/(1 − ε_L) and omits the slow data at z₁ after the zero 
 1.7×10⁻⁴, against ρ = 0.039 needing < 1; (b) the start u_P = z₁u_Φ differs from the zero start by ≤ 1.2×10⁻⁴ at
 5.04×10⁻⁴ (∝ z₁ at n^{−0.4}). The change between the starts 10⁻⁴ and 5.04×10⁻⁴ is 0.0251 against 0.0824 (`p4` exit 0;
 `--mutate=epsL` exit 1). **Also rests on:** lemma S at r_p = 0.110 (contraction 0.9936; u\* at 0.9993 of the real edge
-0.008556); x̂ to 10 to 12 digits; ρ(p) over the box (section 3); G × 5.77, vt_lip, x ≤ 10¹⁰, the pad, the J-arc record
-(J1_flow_M3 section 5).
+0.008556); x̂ to 9 to 12 digits; ρ(p) over the box (since proved, J1_tube_box); G × 5.77, vt_lip, x ≤ 10¹⁰, the pad, the
+J-arc record (J1_flow_M3 section 5).
 
 ## 5. Controls, shared, not done
 

@@ -26,13 +26,15 @@ centre's weights) and F_box + lip rho_box < rho_box are checked, which is lemma 
     python3 lemma6_tube_box.py check --M=3 [--box=1e-9]     the Taylor models against point runs: every residual coefficient at
                                                              sampled points lies in its model (exit 0/1)
     python3 lemma6_tube_box.py orders --M=3 [--box=1e-9]    which orders carry F, the box ball's wrapping and the real derivative
-    python3 lemma6_tube_box.py tubes --M=3 --boxes=1e-12,1e-10,1e-9,1e-8,1e-7 --json=f.json     rho_box for several b
+    python3 lemma6_tube_box.py tubes --M=3 --boxes=1e-12,1e-10,1e-9,1e-8,1e-7 [--json=f.json] [--csv=f.csv]     rho_box for several b
+    python3 lemma6_tube_box.py zero --M=3 [--box=1e-9]      is Theorem A(M)'s certified zero inside x +- b? (exit 1 if not: --box=3e-10)
     --mutate=jet    one derivative term dropped (d a / d B3, at M = 1 d a / d wf, times b_0 in every scalar product of the series recursion)
     --mutate=half   the first-degree sums halved
     --corners=0     the first-degree part as the sum of |d/dx_i| b (looser); default: the largest value over the corners of the box
     --mutate=series one coefficient of the top harmonic's series off by a relative 1e-6 (lemma S's mutation)
     Every mutation must make `tube` exit 1. No 80-bit longdouble: arb only.
 """
+import csv
 import itertools
 import json
 import os
@@ -728,7 +730,39 @@ def cmd_tubes(opts):
     if "json" in opts:
         with open(opts["json"], "w") as fh:
             json.dump(dict(M=M, rp=rp, k=k, K=K, rows=res), fh, indent=1)
+    if "csv" in opts:
+        with open(opts["csv"], "w", newline="") as fh:
+            wr = csv.writer(fh, lineterminator="\n")
+            wr.writerow(["M", "rp", "k", "K", "box", "rho_box", "rho_box_over_centre", "contraction", "R1", "R2"])
+            for r in res:
+                wr.writerow([M, rp, k, K, r["box"], r["rho_box"], f"{r['factor']:.6g}", r["lip"], r["R1"], r["R2"]])
     return 0 if all(r["ok"] for r in res) else 1
+
+
+def cmd_zero(opts):
+    """is Theorem A(M)'s certified zero inside x +- b? Reads the certificate's box (centre p, half-width h in (A, w), the others
+    p + C (dA, dw) +- w) and runs lemma S at p, whose rho falls to about 0 there while rho(x) is that of a point off the zero"""
+    M = int(opts.get("M", "3"))
+    ctx.prec = PREC
+    b = arb(opts.get("box", "1e-9"))
+    rec = json.load(open(opts.get("cert", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", f"A_M_box_M{M}_1e-10.json"))))
+    p, h, w = rec["p"], arb(rec["h"]), arb(rec["w"][0])
+    half = [h, h] + [h * (abs(arb(r[0])) + abs(arb(r[1]))) + w for r in rec["C"]]
+    ok = True
+    for nm, xi, pi, hi in zip(("A", "w/w_inf", "B3", "C3"), FPM.ZEROS[M], p, half):
+        d = abs(arb(xi) - arb(pi)) + hi
+        inside = bool(d < b)
+        ok &= inside
+        print(f"  {nm:8s} |x - p| {float(abs(arb(xi) - arb(pi)).upper()):.3e}, + half-width {float(hi.upper()):.2e} = {float(d.upper()):.3e}: "
+              f"{'inside' if inside else 'OUTSIDE'} +-{opts.get('box', '1e-9')}")
+    rp, k = opts.get("rp", "0.110" if M == 3 else "0.141"), int(opts.get("k", "12"))
+    cx = centre_run(M, rp, k)
+    old, FPM.ZEROS[M] = FPM.ZEROS[M], list(p)
+    cp = centre_run(M, rp, k)
+    FPM.ZEROS[M] = old
+    print(f"  lemma S's rho at x: {float(cx['rho'].upper()):.4g} (N = {cx['N']}), at the certified zero's centre p: {float(cp['rho'].upper()):.4g} (N = {cp['N']})")
+    print("PASS" if ok else "FAIL")
+    return 0 if ok else 1
 
 
 def main():
@@ -740,7 +774,7 @@ def main():
     if opts.get("mutate") not in (None, "jet", "half", "series"):
         print("unknown mutation")
         return 2
-    return dict(tube=cmd_tube, check=cmd_check, orders=cmd_orders, tubes=cmd_tubes)[cmd](opts)
+    return dict(tube=cmd_tube, check=cmd_check, orders=cmd_orders, tubes=cmd_tubes, zero=cmd_zero)[cmd](opts)
 
 
 MUT_PAR = 2
