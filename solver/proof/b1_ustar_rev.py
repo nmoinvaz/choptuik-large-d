@@ -144,7 +144,10 @@ def parse_log(path):
 def j1_chain(ch, logdir=None):
     I = J1Inputs(ch)
     sc = load(f"b1_ustar_{ch}_jscan.json")
-    ok = chk(I.ok and I.eq_delta, f"chain {ch}: records closed (H2, B5(1) at Z = 0.0089, J-arc), delta = mu_hi - mu_lo")
+    dr, h8 = load(f"b1_ustar_{ch}_b5x.json")["delta_ref"], load(f"b1_ustar_h8_L{I.L0:g}_zb0.0089.json")["delta"]
+    ok = chk(all(h8[k2] <= dr[k1] for k1, k2 in (("P", "P"), ("F", "Phi"), ("C", "C"), ("v", "th"))),
+             f"chain {ch}: B8's data at rho_max = 0.0089 (Phi {h8['Phi']:.1f}) under the reference of B5(1)'s x at Z = 0.0089 (Phi {dr['F']:.0f})")
+    ok &= chk(I.ok and I.eq_delta, f"chain {ch}: records closed (H2, B5(1) at Z = 0.0089, J-arc), delta = mu_hi - mu_lo")
     for var, split in (("as_written", False), ("split", True)):
         st = sc[var]
         # the record `jscan` (thresholds, G5 at them) is reproduced with B5(1)'s amplitude of the L0 = 79.55 record in the split
@@ -429,10 +432,42 @@ def geometry():
     rm = max(cl[2] for cl in cells)
     ok &= chk(abs(float(rm) - pr["path"]["rmax"]) < 1e-9,
               f"chain D: largest |z| of a cell {float(rm):.7f}, record {pr['path']['rmax']:.7f}")
+    ok &= jmax_check()
     # (c) R_Phi of the record against the exact model on ten cells
     if OPTS.get("rphi", "1") != "0":
         ok &= rphi_check(pr, cells, ncell)
     return ok
+
+
+def jmax_check():
+    """b5_flow.py's hard-coded J_max = 10 (the C-row's Jacobian entries, B_chain 16.2 (2); the review's F' uses it without checking it):
+    C' = [C (E0 + theta)]/2, E0 = [P P]/2, entries of its Jacobian at |P_{+-1}| = A (random phases) and C = 1 + O(0.05), by central differences"""
+    import random
+    rnd = random.Random(7)
+    best = 0.0
+
+    def rate(x):
+        P1, Pm1, C0, C2, Cm2 = x
+        PP = {0: 2 * P1 * Pm1, 2: P1 * P1, -2: Pm1 * Pm1}
+        E0 = {k: v / 2 for k, v in PP.items()}
+        C = {0: C0, 2: C2, -2: Cm2}
+        out = []
+        for k in (0, 2, -2):
+            out.append(sum(C[a] * E0[k - a] for a in C if (k - a) in E0) / 2)
+        return out
+    for _ in range(400):
+        ph = [rnd.uniform(0, 2 * math.pi) for _ in range(2)]
+        x = [complex(A_P) * complex(math.cos(ph[0]), math.sin(ph[0])), complex(A_P) * complex(math.cos(ph[1]), math.sin(ph[1])),
+             1 + 0.05 * rnd.gauss(0, 1), 0.05 * complex(rnd.gauss(0, 1), rnd.gauss(0, 1)), 0.05 * complex(rnd.gauss(0, 1), rnd.gauss(0, 1))]
+        for j in range(5):
+            h = 1e-6
+            xp, xm = list(x), list(x)
+            xp[j] += h
+            xm[j] -= h
+            fp, fm = rate(xp), rate(xm)
+            best = max(best, max(abs(a - b) / (2 * h) for a, b in zip(fp, fm)))
+    return chk(best < 10, f"J_max = 10 of b5_flow.py (not checked by the review's F'): largest C-row Jacobian entry {best:.3f} at |P| = {float(A_P)}")
+
 
 
 def rphi_check(pr, cells, ncell):
@@ -449,7 +484,7 @@ def rphi_check(pr, cells, ncell):
     mdl, m0 = BS.Model(w, eps, mp), BS.Model(w, 0, mp)
     pick = [0, len(cells) // 8, len(cells) // 4, 2 * len(cells) // 5 - 1] + [2 * len(cells) // 5 + k * (len(cells) - 2 * len(cells) // 5 - 1) // 5 for k in range(6)]
     rec = pr["R_phi"]
-    worst = 0.0
+    worst = wC = wT = 0.0
     for k in pick:
         kind, rlo, rhi, tlo, thi = cells[k]
         mx = 0.0
@@ -465,9 +500,14 @@ def rphi_check(pr, cells, ncell):
                 _, dPhi0, dC0, _ = m0.f_0(z, P, Phi, C, vt)
                 rF = max(abs(dPhi[m] - dPhi0[m]) for m in NM.ODD)
                 mx = max(mx, float(rF * abs(z) / eps))
+                wC = max(wC, float(max(abs(dC0[kk]) for kk in NM.EVEN)))                 # R_C = sup |[C E0]|/2 (the inner C rate)
+                wT = max(wT, float(max(abs(z * dvt[kk]) for kk in NM.EVEN)))             # T_F = sup |z Xi(Y_in)| (theta = 0 on Y_in)
         print(f"       cell {k:3d} ({kind}) |z| in [{float(rlo):.5f}, {float(rhi):.5f}], theta [{float(tlo):.3f}, {float(thi):.3f}]: max |z r_Phi|/eps = {mx:.4g}")
         worst = max(worst, mx)
-    return chk(worst <= rec and worst > 0.05 * rec, f"chain D: |z r_Phi|/eps sampled on 10 cells, max {worst:.4g} <= record R_Phi {rec:.4g} (and above 5 %: not vacuous)")
+    ok = chk(worst <= rec and worst > 0.05 * rec, f"chain D: |z r_Phi|/eps sampled on 10 cells, max {worst:.4g} <= record R_Phi {rec:.4g} (and above 5 %: not vacuous)")
+    ok &= chk(wC <= pr["R_C"] and wC > 0.05 * pr["R_C"], f"chain D: |[C E0]|/2 sampled, max {wC:.4g} <= record R_C {pr['R_C']:.4g}")
+    ok &= chk(wT <= pr["TF"] and wT > 0.05 * pr["TF"], f"chain D: |z Xi(Y_in)| sampled (eps = 5e-11, theta = 0), max {wT:.4g} <= record T_F {pr['TF']:.4g}")
+    return ok
 
 
 # ---------------------------------------------------------------------------------------------------------------------
