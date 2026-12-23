@@ -186,7 +186,7 @@ def parse_q(s):
     return arb(s)
 
 
-def template(N0, N1, Qs, P, infl):
+def template(N0, N1, Qs, P, infl, hook=None):
     Q = parse_q(Qs)
     if MUT == "q_low":
         Q = arb("0.009")
@@ -203,26 +203,31 @@ def template(N0, N1, Qs, P, infl):
         u.append(arb(v * infl))
     print(f"template: N0 = {N0}, N1 = {N1}, Q = {Q.str(8, radius=False)}, P = {P}, INFL = {infl}; x_N0 = {xN.str(8, radius=False)}; u_0..4 = "
           + ", ".join(v.str(6, radius=False) for v in u[:5]))
-    worst0, worstS, first = 0.0, 0.0, None
+    worst0, worstS, first, worstZ = 0.0, 0.0, None, 0.0
     for nu in range(N0 + 2, N1 + 1, 2):
         T = [xN * Q ** ((nu - N0) // 2) * (arb(N0) / nu) ** P * u[l] * arb(nu) ** (2 * l) for l in ls]
         for k in range(2, nu, 2):
             if k not in M.gh:
                 M.build_lapse(k)
         beta = M.beta(nu)
+        if hook is not None:
+            hook(nu, T, beta, M, u, xN)
         Xb = T[L0] / M.t[L0]
         Xn = M.step(nu, Xb, beta)
         r0 = float((Xn[0].upper() / T[0].lower()).mid().str(10, radius=False))
         rs = max(float((Xn[l].upper() / T[l].lower()).mid().str(10, radius=False)) for l in range(L0))
+        zr = max(float((beta[l] / (M.amod(nu, l) * T[l] - T[l + 1]).lower()).upper().str(10, radius=False)) for l in range(L0))
         worst0, worstS = max(worst0, r0), max(worstS, rs)
+        worstZ = max(worstZ, zr)
         if (max(r0, rs) > 1.0) and first is None:
             first = (nu, r0, rs)
         if nu in (N0 + 2, N0 + 4, N0 + 22, N0 + 102, N0 + 202, 301, 401, 501) or nu == N1:
-            print(f"  nu = {nu}: X_nu(0)/template = {r0:.5g}, worst X(l)/template(l) over l < {L0} = {rs:.5g}")
+            print(f"  nu = {nu}: X_nu(0)/template = {r0:.5g}, worst X(l)/template(l) over l < {L0} = {rs:.5g}, "
+                  f"worst beta(l)/(|a|T(l)-T(l+1)) = {zr:.5g}", flush=True)
         M.X[nu] = T
         M.build_S(nu)
     ok = first is None
-    print(f"worst X(0)/template over the range: {worst0:.5g}; worst shape ratio: {worstS:.5g}"
+    print(f"worst X(0)/template over the range: {worst0:.5g}; worst shape ratio: {worstS:.5g}; worst beta/margin: {worstZ:.5g}"
           + ("" if ok else f"; FIRST FAILURE at nu = {first[0]} (X0 ratio {first[1]:.5g}, shape ratio {first[2]:.5g})"))
     print(("closes" if ok else "does not close") + f" for every odd nu in ({N0}, {N1}] (finite range; conditional on H1 at L0 = {L0} with the level template(L0))")
     return ok
