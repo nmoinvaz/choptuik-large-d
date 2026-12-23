@@ -29,6 +29,7 @@ sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = OPTS.get("mutate")
+sys.argv = [a for a in sys.argv if not a.startswith("--mutate")]       # the modules imported below read --mutate= themselves
 import n0_inner as NI  # noqa: E402  (reads --M= through b5_numeric and builds the model at that M)
 
 M, NO, NE, NY, ODD, EVEN = NI.M, NI.NO, NI.NE, NI.NY, NI.ODD, NI.EVEN
@@ -49,9 +50,8 @@ def Amat(z, v):
     slow = [i for i in range(NY) if not (NO <= i < 2 * NO)]
     for i in slow:
         A[i, i] -= 1 / (2 * z * z)
-    if MUT == "gensign":                                   # MUTATION: the slow rows' damping with the wrong sign
-        for i in slow:
-            A[i, i] += 1 / (z * z)
+    if MUT == "gensign":                                   # MUTATION: the Phi <- P coupling of the generator with the wrong sign
+        A[NO:2 * NO, :NO] *= -1
     return A
 
 
