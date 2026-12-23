@@ -18,14 +18,22 @@ compare     S(n) = E n^-1 W n^-G K, K = Dk Cmap: E = E(x_l) = ((1 - x_l^2) / x_l
             transport from the inner region to x_l (not computed), Dk = M^-1 DJ the Stokes constant's derivative
             (DJ from inner_np's jumps at xi1, M the linearized fast solutions there), Cmap = dp/d(columns). Then
             W cancels in Y(n1)^-1 Y(n2) = K^-1 (n1/n2)^G K with Y = n S / E, which has no fitted constant.
-            Also reported: the local power of sigma_min / E of J and S against max Re lambda + 1, and the pairs
-            with a gap under 10 (not counted). --mutate=second takes DJ at the second zero, --mutate=jumps takes
+            --planted puts a made-up S = E n^-1 Q n^-G (1 + R / n) K at the same D through the same code (Q and R
+            seeded random): it is to pass, with the determinant's power within 0.02 and the extrapolated row under 1e-3.
+            It passes the first and misses the second at M = 3 (1.2e-3 on D 300 to 500, 5e-2 and more on windows
+            holding D 200 to 300, where two modes' phases alias), so it exits 1; --mutate=lambda must miss it too.
+            Also reported: the slower mode's row extrapolated in 1 / n, the local power of sigma_min / E of J and S
+            against max Re lambda + 1, and the points with a gap under 10 (not counted). --mutate=second takes DJ at the second zero, --mutate=jumps takes
             the rows of DJ itself (the Jacobian of Theorem A(M)'s g) without M^-1, --mutate=lambda shifts one
             eigenvalue's real part of G by 0.5, --mutate=grid compares the grid join's S (M = 3); each must fail.
+
+radii       the rows of V^-1 Dk Cmap at M = 3 for several radii xi1, against xi1 = 0.2.
 
     python3 join2_weak.py exponents
     python3 join2_weak.py block --records=I1128-proj-mm5 --out=DIR --procs=6
     python3 join2_weak.py compare --blocks=DIR --csv=join2_weak.csv
+    python3 join2_weak.py compare --blocks=DIR --planted
+    python3 join2_weak.py radii
 """
 import argparse
 import itertools
@@ -476,6 +484,59 @@ def transfer_point(a, b, ev, A):
     return pt, line
 
 
+def planted(data, ev, V, K, seed=1128):
+    """a real S of the law's own form at the points' D: Y = n S / E = Q T n^-G (1 + R / n) K, where T turns the
+    harmonics e^(i mu theta) (mu ascending) into cos and sin, Q and R are seeded random real in that basis, and R
+    mixes the modes by amounts relative to each mode's row"""
+    mm = mpm()
+    rng = np.random.default_rng(seed)
+    size = len(ev)
+    half = size // 2
+    T = np.zeros((size, size), complex)
+    for j in range(half):
+        minus, plus = half - 1 - j, half + j
+        T[2 * j, [minus, plus]] = 1, 1
+        T[2 * j + 1, [minus, plus]] = -1j, 1j
+    to = lambda m: mm.matrix([[mm.mpc(complex(v)) for v in row] for row in m])
+    K = (K - K[::-1].conj()) / 2  # DJ is i times a real function's harmonics, to rounding
+    V_, T_, K_ = to(V), to(T), to(1j * K)
+    Vi, Ti = mm.inverse(V_), mm.inverse(T_)
+    A_ = Vi * K_
+    norms = [mm.norm(mm.matrix([A_[i, j] for j in range(size)])) for i in range(size)]
+    Q = to(rng.standard_normal((size, size)))
+    R0 = Vi * (Ti * to(3 * rng.standard_normal((size, size))) * T_) * V_
+    R = mm.matrix([[R0[i, j] * norms[i] / norms[j] for j in range(size)] for i in range(size)])
+    out = []
+    for n, _, d in data:
+        N = mm.diag([mm.power(n, -mm.mpc(complex(e))) for e in ev])
+        Y = Q * T_ * V_ * N * (mm.eye(size) + R / n) * A_
+        big = max(abs(Y[i, j]) for i in range(size) for j in range(size))
+        assert all(abs(Y[i, j].imag) < 1e-9 * big for i in range(size) for j in range(size)), "planted S not real"
+        out.append((n, mm.matrix([[Y[i, j].real for j in range(size)] for i in range(size)]), d))
+    return out
+
+
+def extrapolate_row(data, A, low, say):
+    """one mode's row, scaled to 1 at its largest entry, taken to n = infinity linearly in 1 / n from two neighboring
+    transfers, for the last three such windows"""
+    mm = mpm()
+    k0 = int(np.argmax(abs(A[low])))
+    target = A[low] / A[low][k0]
+    pts = []
+    for (n1, Y1, _), (n2, Y2, _) in zip(data, data[1:]):
+        L = mm.inverse(mm.eig(mm.inverse(Y1) * Y2)[1])
+        rows = [np.array([complex(L[k, i]) for i in range(L.cols)]) for k in range(L.rows)]
+        v = min(rows, key=lambda r: sine(A[low], r))
+        pts.append((float(mm.sqrt(n1 * n2)), float(n1) + 2, float(n2) + 2, v / v[k0]))
+    out = []
+    for (na, first, _, va), (nb, _, last, vb) in list(zip(pts, pts[1:]))[-3:]:
+        v = (nb * vb - na * va) / (nb - na)
+        out.append(dict(D=[first, last], sine=sine(target, v), entry_error=float(max(abs(v - target)))))
+        say(f"  row extrapolated in 1 / n, D {first:g} to {last:g}: sine {out[-1]['sine']:.2e}, "
+            f"largest entry error {out[-1]['entry_error']:.2e}")
+    return out
+
+
 def compare_one(M, data, ev, A, say, resolved):
     """the determinant power and the transfer test; A = V^-1 K, the Stokes rows of the modes"""
     sep = [t for t in data if t[2]["gap"] >= GAP]
@@ -497,6 +558,8 @@ def compare_one(M, data, ev, A, say, resolved):
     for k in range(1, len(data)):
         if resolved and min(data[k - 1][2]["gap"], data[k][2]["gap"]) < GAP and data[k][0] > sep[-1][0]:
             say(transfer_point(data[k - 1], data[k], ev, A)[1] + "  (not separated, not counted)")
+    if resolved:
+        res["row_extrapolated"] = extrapolate_row(sep, A, low, say)
     res["smin"] = smin_power(M, data, ev, say)
     res["low_mode"] = low
     return res, failed
@@ -538,6 +601,22 @@ def write_csv(path, blocks, results):
         w.writerows(rows)
 
 
+def cmd_radii(o):
+    """the two modes' rows of V^-1 Dk Cmap (Im lambda > 0) at several radii xi1 against XI1; Dk does not depend
+    on xi1, so what differs is the error of double precision"""
+    p = zero(3)
+    G, _ = generator(p, 3)
+    ev, V = np.linalg.eig(G)
+    low, high = sorted((i for i in range(len(ev)) if ev[i].imag > 0), key=lambda i: ev[i].imag)
+    ref = None
+    for xi1 in (XI1, 0.18, 0.19, 0.21, 0.22, 0.24):
+        rows = np.linalg.solve(V, stokes(p, 3, xi1) @ column_map(p, 3))[[low, high]]
+        ref = rows if ref is None else ref
+        print(f"M = 3, xi1 {xi1}: sine against xi1 {XI1}: Im {ev[low].imag:.2f} {sine(ref[0], rows[0]):.2e}, "
+              f"Im {ev[high].imag:.2f} {sine(ref[1], rows[1]):.2e}", flush=True)
+    return 0
+
+
 def cmd_compare(o):
     mutate, results, failures = o.mutate, [], []
     say = lambda line: print(line, flush=True)
@@ -552,6 +631,7 @@ def cmd_compare(o):
         resolved = bool(ang < 1e-2)
         say(f"M = {M}: the rows of the Stokes derivative at xi1 = {XI1} and {XI2} differ in direction by {ang:.1e}: "
             f"{'resolved' if resolved else 'NOT RESOLVED in double precision, no row test'}")
+        truth = ev, V, np.linalg.solve(M1, dJ) @ column_map(p, M)  # for --planted, before any mutation
         if mutate == "second":
             A = np.linalg.solve(V, np.linalg.solve(M1, jump_jacobian(SECOND[M], M, XI1)) @ column_map(SECOND[M], M))
         if mutate == "jumps":
@@ -568,7 +648,14 @@ def cmd_compare(o):
             say(f"M = {M}: these points have {data[0][1].rows} weak directions, not {len(ev)}: MISS")
             failures.append(f"M{M} size")
             continue
+        if o.planted:
+            data = planted(data, *truth)
         res, failed = compare_one(M, data, ev, A, say, resolved)
+        if o.planted:
+            if abs(res["det_power"] - res["det_power_predicted"]) >= 0.02:
+                failed.append("planted det")
+            if resolved and res["row_extrapolated"][-1]["sine"] >= 1e-3:
+                failed.append("planted extrapolation")
         res["Dk_rows_angle"] = float(ang)
         if M == 3:
             bad, xn = rows_verdict(res, ev)
@@ -582,15 +669,16 @@ def cmd_compare(o):
     if o.json:
         with open(o.json, "w") as fh:
             json.dump(results, fh, indent=1)
-    if o.csv and not mutate:
+    if o.csv and not mutate and not o.planted:
         write_csv(o.csv, o.blocks, results)
     return 0 if ok else 1
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["exponents", "block", "compare"])
+    ap.add_argument("cmd", choices=["exponents", "block", "compare", "radii"])
     ap.add_argument("--mutate", choices=["coupling", "rows", "second", "jumps", "lambda", "grid"])
+    ap.add_argument("--planted", action="store_true", help="compare: a made-up S with known answer")
     ap.add_argument("--json")
     ap.add_argument("--csv", help="compare: write the table of points")
     ap.add_argument("--records", help="the point records of join2_proj.csv (raw data, folder I1128-proj-mm5)")
@@ -599,7 +687,7 @@ def main():
     ap.add_argument("--only", help="comma-separated record names")
     ap.add_argument("--procs", type=int, default=1)
     o = ap.parse_args()
-    return dict(exponents=cmd_exponents, block=cmd_block, compare=cmd_compare)[o.cmd](o)
+    return dict(exponents=cmd_exponents, block=cmd_block, compare=cmd_compare, radii=cmd_radii)[o.cmd](o)
 
 
 if __name__ == "__main__":
