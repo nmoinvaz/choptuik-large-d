@@ -1,0 +1,6 @@
+cell,sheet,status,broken_edge,winding,zeros
+SE,L,unresolved,no value at A 3.9123456 wf 0.23154321: no value: continuation lost S3's zero after []; no value at A 3.8498456 wf 0.25654321: no value: sheet reject,,
+SW,L,unresolved,no value at A 3.7248456 wf 0.20654321: no value: continuation lost S3's zero after []; sheet break at A 3.7873456 wf 0.25654321: F_3 steps by 0.0657 over 7.6e-06,,
+NW,R,resolved,,-2.82716e-16,none
+SE,R,unresolved,"no value at A 3.8498456 wf 0.20654321: no value: continuation lost S3's zero after []; no value at A 3.9123456 wf 0.23154321: no value: integration past 2.4e+06 right-hand-side calls at xi1 0.25, continuation []",,
+SW,R,unresolved,no value at A 3.7248456 wf 0.20654321: no value: continuation lost S3's zero after [],,
