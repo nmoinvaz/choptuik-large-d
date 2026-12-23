@@ -1726,7 +1726,9 @@ J (§16) and of S:
 At M = 3, S's power is 0.08 above the predicted one at the largest counted D, and J's and S's are 0.08 and 0.05 above
 it at D 700 → 1000. At M = 5 they are 0.33 and 0.21 above at D 700 → 1000. There J's excess times n is 182, 239, 261,
 266, 269 and 273 at D 50 → 63, 120 → 200, 320 → 400, 400 → 500, 500 → 700 and 700 → 1000, so it approaches like 1/n with
-a large coefficient. The determinant does not depend on W or D_k. A fit of ln |det(S/E)| with −P ln n and corrections in
+a large coefficient. S's excess times n is 28 to 54
+at M = 3 and, at M = 5, 177 to 179 from D 120 → 200 to D 700 → 1000. So σ_min passes the forecast's test at both M:
+within 0.1 at the largest D, or approaching like 1/n. The determinant does not depend on W or D_k. A fit of ln |det(S/E)| with −P ln n and corrections in
 ln n/n, 1/n and their squares gives P = 12.8846 at M = 3 (predicted 12.9093) and 19.2063 at M = 5 (predicted 19.2397).
 Other choices of points and terms give 12.90 to 13.06 and 19.17 to 19.22. That spread is a range over fit choices, not
 an error bound. The log-periodic part was not measured separately.
