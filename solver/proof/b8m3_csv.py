@@ -5,6 +5,9 @@
     python3 b8m3_csv.py h8    OUT.csv IN.json [IN.json ...]     (H8)(ii) rows (L0, d0, T, R, eta, delta per field, proved at delta_ref)
     python3 b8m3_csv.py widths OUT.csv IN.json [...]            closure against box half-width
     python3 b8m3_csv.py merge OUT.json IN.json [IN.json ...]    the records of several runs in one file (meta of the first, with the list of sources)
+
+The tables, in data/: b8m3_scan.csv (scan, of the b8m3_scan_K4_arc_*.json), b8m3_h8.csv (h8, of the b8m3_h8_K4_arc_uniq_d0_*.json) and b8m3_widths.csv
+(widths, of b8m3_widths_K4_arc.json). data/b8m3_ref.csv is written by b8m3_ref.py check --csv=.
 """
 import csv
 import json
