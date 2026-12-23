@@ -6,7 +6,7 @@
     python3 ladder_solve.py walk OUTDIR --states=S1.npz,S2.npz,... --D=65,55,50,46 [--deg=3] [--ks=260] [--threads=2] [--csv=1] [--partial=1]
 
 solve: Newton steps without damping, stopped when a step moves a scaled unknown by more than 1 or |F| fails to meet --tol in
-14 steps. First harmonics 1 and 3 of p1 are free and 5 to 13 held at the start's values, then two more are freed at a time up
+40 steps. First harmonics 1 and 3 of p1 are free and 5 to 13 held at the start's values, then two more are freed at a time up
 to --kf; those above --kf are zero. OUT.npz is saved only when every stage converges, with one json line in OUT.npz.jsonl: Delta, A = harmonic 1 of p1 times sqrt(D-2), the harmonics, |F| and Delta's gain (its first-order
 error is at most gain |F|). --mutate=sign starts from the start with p1's harmonic 1 halved, which must not reach the same
 solution. walk: each D from the polynomial in 1/n through the last deg + 1 solved states (second_walk.plain), solved free;
@@ -29,7 +29,7 @@ from form_s import dd_add, held_field, scale_s  # noqa: E402
 from octo_corrector import load_o, save_o  # noqa: E402
 
 
-def newton(c, z, held=None, tol=1e-23, it_max=14, say=""):
+def newton(c, z, held=None, tol=1e-23, it_max=40, say=""):
     """undamped Newton at s = 0; held: p1's harmonics 5-13 (two parts) for a solver with kfreeze 3"""
     from multidouble import dd_solve
     L, M, K = c.L, c.M, c.K
