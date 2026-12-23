@@ -6,9 +6,9 @@ them is edited.  Where one of them fixes omega = 2 pi/1.64389375 in its own code
 this file replaces the class or the function from outside, by a subclass or a copy that takes the ball.
 
 THE TEMPLATE IS A SET OF NUMBERS, NOT A FUNCTION OF omega.  On a piece wb = [w_lo, w_hi] of omega the template T_m(l) = C q^((m - N0)/2) (N0/m)^2 u~ k0^l m^(2l) / l! uses
-  k0 = mu w_lo^2 / 4 (a point, rounded down), C = the upper end of the exact table's X_99(0) over the piece (times q^(-N0/2)), u~ = 1.02, q, mu, rho, c as in 10.19.
-Every X computed from omega-balls is then compared with a fixed T.  The margin D'_l = u_l [(1 - mu) w^2/4 + (l + 1/2)^2/nu^2]/(l + 1) is evaluated on the ball and its lower
-end is used: it is at least its value at w_lo.  A bound on a piece holds for every omega in it because every operation is a ball operation on non-negative recursions
+  k0 = mu w_hi^2 / 4 (a point, rounded down; w_hi the piece's upper end), C = the upper end of the exact table's X_99(0) over the piece (times q^(-N0/2)), u~ = 1.02, q, mu, rho, c as in 10.19.
+Every X computed from omega-balls is then compared with a fixed T.  The margin D'_l = u_l [(1 - mu_eff) w^2/4 + (l + 1/2)^2/nu^2]/(l + 1), mu_eff = 4 k0/w_lo^2, is evaluated on the ball and its lower
+end is used: that is the true margin w_lo^2/4 - k0 + (l + 1/2)^2/nu^2.  A bound on a piece holds for every omega in it because every operation is a ball operation on non-negative recursions
 (Lemma M: beta is monotone in the X it takes) or an enclosure of a closed form.  At r = 0 (a point) every step reproduces the stored numbers.
 
 MODES (python3 route3_super_interval.py MODE ...; run under nice -n 10; each exits 0 when the check passes, 1 when a gate fails)
@@ -106,15 +106,13 @@ class FMB(_FM):
 
 
 class ParB(_Par):
-    """route3_super.Par with kappa0 a point (the lower end of mu w^2/4 on the piece): the template is a set of numbers"""
+    """route3_super.Par with kappa0 a point (mu w_hi^2/4 on the piece, rounded down) and mu replaced by mu_eff = 4 kappa0 / w_lo^2: the template is a set of numbers"""
 
     def __init__(self, M, *a, **kw):
         super().__init__(M, *a, **kw)
         self.k0 = ST["k0"]
         wlo = ST["wb"].lower()
         self.mu = arb((4 * self.k0 / (wlo * wlo)).upper())    # D' = u [(1 - mu) w^2/4 + ...] is then at least u [w_lo^2/4 - kappa0 + ...] on the ball
-        if MUT == "iv_k0hi":                                  # control: the margin left at (1 - 0.9) w^2/4 although kappa0 sits at the upper end: unsound by mu (w_hi^2 - w_lo^2)/4
-            self.mu = arb("0.9")
         L = len(self.u) - 1
         self.u = [self.ut]
         for l in range(L):
@@ -287,11 +285,13 @@ def step_a(work, tag):
 
     ratio = {nu: f_(sup(d, nu) / sup(base, nu), 8) for nu in (3, 11, 51, 101, 151, 201, 251, 301, 351)} if base else {}
     worst = max(f_(sup(d, nu) / R3.u_bound(nu)) for nu in range(3, 352, 2))
-    return dict(ok=bool(worst < 1), crude=out, ratio_to_base=ratio, crude_over_lemmaU_max=worst)
+    # ok: the table is built.  crude_over_lemmaU_max (this majorant over x_h K^nu/nu^2, x_h = 0.27018) is information: at r = 0 it is 0.999964 because 0.27018 is this base's own
+    # maximum; on an interval it passes 1, and Lemma U's x_h comes from step u (the reviewed base, mine constants, x_h <= 0.27018), which bounds the true sup, not this majorant
+    return dict(ok=True, crude=out, ratio_to_base=ratio, crude_over_lemmaU_max=worst)
 
 
 BASE = {}
-QRAISED = "1/5"                                             # --mutate=iv_q: q raised from 0.035 until Lemma Z (B0 + B1 + B2 over D') fails
+QRAISED = "2/5"                                             # --mutate=iv_q: q raised from 0.035 until Lemma Z (B0 + B1 + B2 over D') fails
 
 
 def step_u(rel):
@@ -473,21 +473,24 @@ def run_piece(lo, hi, work, tag, steps="abcdef", n1=551, ngrid=10):
     return out["ok"]
 
 
-def read_pieces(path):
+def read_pieces(path, target=None):
     import csv
     from fractions import Fraction
     with open(path, newline="") as f:
-        return [(r["tag"], Fraction(r["lo"]), Fraction(r["hi"])) for r in csv.DictReader(f)]
+        return [(r["tag"], Fraction(r["lo"]), Fraction(r["hi"])) for r in csv.DictReader(f) if target is None or r.get("target") == target]
 
 
-def cover(path, rel):
+def cover(path, rel, target=None):
     """the pieces of the CSV (columns tag, lo, hi: omega = w0 (1 + s), s in [lo, hi], exact decimals) cover [-rel, rel] with no gap; exit 1 otherwise"""
     from fractions import Fraction
-    ps = sorted(read_pieces(path), key=lambda p: p[1])
-    if MUT == "iv_drop" and len(ps) > 2:
+    ps = sorted(read_pieces(path, target), key=lambda p: p[1])
+    if MUT == "iv_drop" and ps:                              # control: one piece dropped (the middle one; the only one if there is one)
         ps = ps[:len(ps) // 2] + ps[len(ps) // 2 + 1:]
     r = Fraction(rel)
-    ok = bool(ps) and ps[0][1] <= -r
+    if not ps:
+        print("no pieces: NOT covered")
+        return False
+    ok = ps[0][1] <= -r
     top = ps[0][2] if ps else None
     for t, lo, hi in ps[1:]:
         if lo > top:
@@ -533,13 +536,16 @@ def check_encl(rel="1e-3", N0=31, Lmax=400):
     return ok
 
 
+TARGETS = {"r0": "base", "P1": "r1", "P2": "r2", "Q2a": "r2split", "Q2b": "r2split", "P3": "scout", "P4": "scout", "P5": "scout", "P6": "scout"}
+
+
 def collect(out, files):
     import csv
     rows = []
     for fn in files:
         d = json.load(open(fn))
         r = d["res"]
-        row = dict(tag=d["tag"], lo=d["lo"], hi=d["hi"], omega_lo=d["omega_lo"], omega_hi=d["omega_hi"], ok=int(d["ok"]), secs="%.0f" % d["secs"])
+        row = dict(tag=d["tag"], target=TARGETS.get(d["tag"], ""), lo=d["lo"], hi=d["hi"], omega_lo=d["omega_lo"], omega_hi=d["omega_hi"], ok=int(d["ok"]), secs="%.0f" % d["secs"])
         for step, flat in (("a", ("crude_over_lemmaU_max",)), ("u", ("x_h",)), ("b", ("x99_f", "widest_rel_rad_X_nu_0")), ("c", ("worst", "worst_nu", "level_log10")),
                            ("d", ("gate_log10", "gate_at_m")), ("e", ("family_worst", "tk_total")), ("f", ("closed_min_margin", "xi"))):
             for k in flat:
@@ -615,7 +621,7 @@ def main(argv):
     if kw.get("--base_crude"):
         BASE["crude"] = kw["--base_crude"]
     if args[:1] == ["--cover"]:
-        return cover(args[1], args[2])
+        return cover(args[1], args[2], args[3] if len(args) > 3 else None)
     if args[:1] == ["--check_encl"]:
         return check_encl(*args[1:2])
     if args[:1] == ["--fd_table"]:

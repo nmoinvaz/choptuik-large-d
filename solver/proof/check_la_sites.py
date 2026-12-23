@@ -430,6 +430,11 @@ EXEMPT[("route3_lemmaz_rev.py", None)] = ("a review script (independent second i
 # direct group sums and a random Stirling test, gated with margins of many orders; nothing it prints is a fit, and no ENTRY or step 5 command runs it
 EXEMPT[("route3_cut_group.py", None)] = ("a proof script (#361): arb log, exp and lgamma of positive balls and powers of exact positive balls, used as bounds with margins of tens of nats; "
     "float64 logs of the direct group sums, checked with a tolerance of 1e-9 against the proof's own bound; not a certificate, and no ENTRY or step 5 command runs it")
+# route3_super_interval.py (#361): route3_super.py's steps with omega a ball. arb log and lgamma of positive balls in the level gate (margin of 9.65 decades, read with the ball's
+# lower end), powers of exact positive balls by integers (eps ** r), a getattr that forwards to flint.arb, and math.log of float64 ratios in the finite-difference reading
+# (--fd_table, "not a bound", gated by nothing); nothing is a fit, and no ENTRY or step 5 command runs it
+EXEMPT[("route3_super_interval.py", None)] = ("a proof driver (#361): arb log and lgamma of positive balls for a gate read at its lower end, integer powers of exact positive balls, "
+    "a forwarding getattr; float64 math.log in a finite-difference reading that is not a bound; not a certificate for a fit, and no ENTRY or step 5 command runs it")
 # lemmaz_group_second.py (#361): the second test of the cut-tail group bound, by a different route (arb_poly products of nonnegative coefficients, a branch and bound on
 # Lemma E by interval boxes, the scalar inequality (F) of the proof); arb log, exp and lgamma of positive balls and exact positive balls to integer powers; float64 math and
 # numpy logs in --consts (a random Stirling test against exact lgamma) and --l2 (the proof's bound D_S against the true cut part, tolerance 1e-9), printed as midpoints
