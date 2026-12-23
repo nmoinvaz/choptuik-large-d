@@ -7,14 +7,29 @@ At D 1291 harmonic 13 of third is not released: its first step would move Delta 
 Its harmonics 9 and 11 were released under --ddelta 1, so their last steps (dDelta -5.3e-13 and -5.2e-11) are not taken.
 From D 896 down harmonic 13 is not released: its first step (3.97e-8 at D 896, 2.93e-6 at D 300) is above the walk's limit of
 1e-8, and would move Delta by 1.5e-10 to 3.1e-9. At D 250 harmonic 3 is released too, from the guess, with no held solve. D 425.1 is the point between 519 and 360 that the walk added when D 360
-did not release. At D 896
+did not release. From D 220 down the start is the polynomial through the solved states (walk_z1p). At D 896
 harmonic 11 was released in its own run at --tol 1e-44 (walk_own.sh).
+
+error and error_is are on each D's last row of third, the one with harmonics to 11 released and 13 held: the size of the
+first-order change of Delta from freeing harmonic 13 at the held solution (form_s.py jump --held 1 --kfreeze 13, in
+noise_z1/D<D>_kf13, else disc_z1/D<D>, else the first step of the full solve below, which is the same number; open where
+there is none yet). It is not a bound. At D 1291 the first step of a release of harmonic 13 gave
+-9.7e-10 with a quad-double Jacobian against this solve's +1.79e-9; the larger size is stored.
+
+Where h13_z1/D<D>_full has an end state, a further row has harmonic 13 free, from a full solve of harmonics 1 to 13
+(form_s.py jump --kfreeze 13), and is the value to use at that D. Such a solve stops at its floor above --tol, so F is the
+residual it stopped at and note says so. Its error is the larger of the first Newton step of the same solve with harmonic
+15 free (h15_z1/D<D>_full) and the largest change of Delta among the harmonic 13 solve's steps after the second, which are
+steps at the floor. It is not a bound, and open where there is no harmonic 15 solve.
 
     python3 third_solution_csv.py RAW/I1326-mm5/third --csv=data/third_solution.csv
     python3 third_solution_csv.py RAW/I1326-mm5/third --check=data/third_solution.csv [--mutate=low]
 
 --check exits 1 when a row of the raw states differs from the table's; --mutate=low drops the lowest-order parts and must fail.
 """
+import os
+import re
+
 import second_solution_csv as s
 
 ALL = (3, 5, 7, 9, 11, 13)
@@ -28,8 +43,82 @@ s.SOURCES = [
     ("third", "360", [("walk_z1/D360", ALL[:-1])]),
     ("third", "300", [("walk_z1/D300", ALL[:-1])]),
     ("third", "250", [("walk_z1/D250", ALL[:-1])]),
+    ("third", "220", [("walk_z1p/D220", ALL[:-1])]),
+    ("third", "200", [("walk_z1p/D200", ALL[:-1])]),
+    ("third", "170", [("walk_z1p/D170", ALL[:-1])]),
 ]
 s.__doc__ = __doc__
+s.COLS = s.COLS + ["error", "error_is", "note"]
+FULL_IS = "size of the harmonic-15 step or the floor step, whichever is larger; not a bound"
+ERROR_IS = "the omitted harmonic's first-order step, not a bound"
+stage_rows = s.rows
+
+
+def error(raw, sol, D):
+    if sol != "third":
+        return ""
+    folder = next(f for so, d, src in s.SOURCES if (so, d) == (sol, D) for f, _ in src)
+    held = r"the full system .*first-order dDelta ([+-][0-9.]+e[+-][0-9]+)"
+    full = r"  it 0: .*?dDelta ([+-][0-9.]+e[+-][0-9]+)"
+    for run, pattern in ((f"noise_z1/D{D}_kf13", held), (f"disc_z1/D{D}", held), (f"h13_z1/D{D}_full", full)):
+        log = os.path.join(raw, run, "jump.log")
+        if os.path.exists(log):
+            with open(log) as f:
+                m = re.search(pattern, f.read())
+            if m:
+                return f"{abs(float(m[1])):.2e}"
+    return "open"
+
+
+def log_value(path, pattern):
+    with open(path) as f:
+        m = re.search(pattern, f.read())
+    if m is None:
+        raise SystemExit(f"{path}: no {pattern}")
+    return m[1]
+
+
+def full_row(raw, D, parts, held):
+    folder = os.path.join(raw, f"h13_z1/D{D}_full")
+    log = os.path.join(folder, "jump.log")
+    d, meta, amp = s.state(os.path.join(folder, f"jump_s_D{float(D):.4f}.npz"), parts)
+    F = float(log_value(log, r"end state: od max \|F\| ([0-9.e+-]+?);"))
+    with open(log) as f:
+        text = f.read()
+    note, floor = "full solve", 0.0
+    if "NOT converged" in text:
+        floor = max((abs(float(v)) for v in re.findall(r"  it (?:[2-9]|[1-9][0-9]+): .*?dDelta ([+-][0-9.]+e[+-][0-9]+)", text)),
+                    default=0.0)
+        note += f", stopped at its floor; steps there move Delta by up to {floor:.1e}"
+    next_log = os.path.join(raw, f"h15_z1/D{D}_full/jump.log")
+    err = "open"
+    if os.path.exists(next_log):
+        h15 = abs(float(log_value(next_log, r"  it 0: .*?dDelta ([+-][0-9.]+e[+-][0-9]+)")))
+        err = f"{max(h15, floor):.2e}"
+        note += f", harmonic-15 step {h15:.1e}"
+    step = s.mp.nstr(d - s.mp.mpf(held), 4)
+    return ["third", D, str(meta["M"]), "13", s.mp.nstr(d, 40, strip_zeros=False), step, "", f"{F:.3e}", str(meta["ks"]),
+            str(meta["kc"]), s.mp.nstr(amp, 20), err, "" if err == "open" else FULL_IS, note]
+
+
+def rows(raw, parts):
+    out = stage_rows(raw, parts)
+    last = {(r[0], r[1]): i for i, r in enumerate(out)}
+    errors = [error(raw, r[0], r[1]) if last[r[0], r[1]] == i else "" for i, r in enumerate(out)]
+    out = [r + [e, ERROR_IS if e not in ("", "open") else "", ""] for r, e in zip(out, errors)]
+    for sol, D, _ in s.SOURCES:
+        log = os.path.join(raw, f"h13_z1/D{D}_full/jump.log")
+        if sol != "third" or not os.path.exists(log):
+            continue
+        with open(log) as f:
+            if "end state" not in f.read():
+                continue
+        i = max(i for i, r in enumerate(out) if (r[0], r[1]) == ("third", D))
+        out.insert(i + 1, full_row(raw, D, parts, out[i][4]))
+    return out
+
+
+s.rows = rows
 
 if __name__ == "__main__":
     s.main()
