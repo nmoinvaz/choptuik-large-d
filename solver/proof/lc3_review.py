@@ -1075,6 +1075,55 @@ def cmd_dcheck(o):
     return 0 if ok else 1
 
 
+def exponents_at_1(Z, K, e):
+    import mpmath as mp
+    from flint import acb_mat
+    Gam, eta = kernel_matrices(Z, K)
+    Id = acb_mat([[1 if i == j else 0 for j in range(4)] for i in range(4)])
+    T1 = (Id - num_matrix(Gam, acb(1), e)).solve(num_matrix(eta, acb(1), e)) / 2
+    mp.mp.dps = 30
+    ev = mp.eig(mp.matrix([[mp.mpc(float(T1[i, j].real), float(T1[i, j].imag)) for j in range(4)] for i in range(4)]),
+                left=False, right=False)
+    return sorted([complex(v) for v in ev], key=lambda v: (v.imag, v.real))
+
+
+def cmd_box(o):
+    """c_5(0), r4 and the exponents at the centre of the box and at its one-at-a-time and corner vertices (sampled, not an
+    enclosure): the spread must be far below the closure's slack."""
+    K = 4
+    lnn = float(o.get("lnn", 15))
+    ctx.prec = int(o.get("prec", PREC))
+    e = acb((-arb(lnn)).exp())
+    rows = []
+    pts = [("centre", (0, 0, 0, 0))]
+    for i in range(4):
+        for sg in (-1, 1):
+            v = [0, 0, 0, 0]
+            v[i] = sg
+            pts.append((f"p{i}{'+' if sg > 0 else '-'}", tuple(v)))
+    pts += [("all+", (1, 1, 1, 1)), ("all-", (-1, -1, -1, -1))]
+    base = None
+    for name, sg in pts:
+        par = tuple(arb(CENTRE[i]) + sg[i] * arb(BOXR[i]) for i in range(4))
+        Z = build(par, K=K, kmax=K + 3)
+        c5 = float(c5_norm(Z, 5))
+        R4 = rho4_series(Z, K)
+        r4 = sum(abs(complex(v)) / m for nu in EVEN for m, v in R4[nu].coef(5).items() if m > 0)
+        P.KMAX = K + 3
+        ex = exponents_at_1(Z, K, e)
+        rows.append((name, c5, r4, ex))
+        if base is None:
+            base = (c5, r4, ex)
+        print(f"  {name:7s} c5 {c5:.8e} r4 {r4:.8e} Re/Im exponents " + " ".join(f"{v.real:.5f}{v.imag:+.5f}i" for v in ex))
+    sp = max(abs(r[1] / base[0] - 1) for r in rows)
+    sp4 = max(abs(r[2] / base[1] - 1) for r in rows)
+    spe = max(abs(a - b) for r in rows for a, b in zip(r[3], base[2]))
+    print(f"  spread over the vertices: c5 {sp:.2e} (relative), r4 {sp4:.2e}, exponents {spe:.2e} (absolute); these are samples at vertices of the box `uniq`'s half widths, not an enclosure")
+    ok = sp < 1e-6 and sp4 < 1e-6 and spe < 1e-6
+    print("box", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     pos, o = opts(sys.argv[1:])
     cmd = pos[0] if pos else "series"
@@ -1086,5 +1135,7 @@ if __name__ == "__main__":
         sys.exit(cmd_truth(o))
     elif cmd == "dcheck":
         sys.exit(cmd_dcheck(o))
+    elif cmd == "box":
+        sys.exit(cmd_box(o))
     elif cmd == "check":
         sys.exit(cmd_check(o))
