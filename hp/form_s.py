@@ -354,17 +354,17 @@ def direct_line(z8, meta, path, system, F_solve, solve_prec, F_check, check_prec
     return rec
 
 
-def top_harmonics(z8, M, K):
-    """the largest |coefficient| of the top harmonics of each field of a form-S state (odd fields p1, p, m, m_h:
-    harmonics 29 and 31; even fields c0, c: 30 and 32), absolute and relative to the field's largest |value|, from
+def top_harmonics(z8, M, K, at=None):
+    """the largest |coefficient| of the grid's top two harmonics of each field of a form-S state (odd fields p1, p, m,
+    m_h: M - 3 and M - 1; even fields c0, c: M - 2 and M), absolute and relative to the field's largest |value|, from
     all eight parts at 50 digits"""
-    out = {}
+    out, N = {}, at or M
     with mp.workdps(50):
         th = [mp.pi * j / M for j in range(M)]
         for nm, sl in groups_s(M, K).items():
             f = [sum(mp.mpf(float(np.asarray(q)[i])) for q in z8) for i in range(sl.start, sl.stop)]
             odd = nm in ("p1", "mh") or nm[-1] in "pm"
-            hs = (29, 31) if odd else (30, 32)
+            hs = (N - 3, N - 1) if odd else (N - 2, N)
             top = max(abs(sum(f[j] * mp.expj(-h * th[j]) for j in range(M)) / M) for h in hs)
             out[nm] = (float(top), float(top / max(abs(v) for v in f)))
     return out
@@ -2161,12 +2161,32 @@ class MutS:
         return self.s.newton_s(z, self.mu)
 
 
+def cmd_top_check(argv):
+    """python3 form_s.py top_check [--mutate fixed]: a planted top harmonic, 5e-7 of its field, must be read at M 32, 48
+    and 64. --mutate fixed reads harmonics 29 to 32 at every M and must fail."""
+    _, o = opts(argv, dict(mutate="none"))
+    bad = 0
+    for M in (32, 48, 64):
+        g = groups_s(M, 3)
+        z = np.zeros(max(sl.stop for sl in g.values()) + 1)
+        th = np.pi * np.arange(M) / M
+        for nm, sl in g.items():
+            odd = nm in ("p1", "mh") or nm[-1] in "pm"
+            for q in range(sl.start, sl.stop, M):
+                z[q:q + M] = np.cos(th) + 1e-6 * np.cos((M - 1) * th) if odd else 1 + 1e-6 * np.cos((M - 2) * th)
+        top = top_harmonics([z], M, 3, at=32 if o["mutate"] == "fixed" else None)
+        worst = max(abs(v[0] / 5e-7 - 1) for v in top.values())
+        bad += worst > 1e-6
+        print(f"{'ok  ' if worst <= 1e-6 else 'FAIL'} M {M}: the planted top harmonic is off by {worst:.1e} of itself", flush=True)
+    return 1 if bad else 0
+
+
 def main():
     cmd = sys.argv[1]
     return dict(check=cmd_check, cond=cmd_cond, jump=cmd_jump, planted=cmd_planted, release=cmd_release,
                 release_ls=cmd_release_ls, release_joint=cmd_release_joint, mobcheck=cmd_mobcheck,
                 relayout=cmd_relayout, regrid=cmd_regrid, fit_check=cmd_fit_check,
-                floor_check=cmd_floor_check)[cmd](sys.argv[2:])
+                floor_check=cmd_floor_check, top_check=cmd_top_check)[cmd](sys.argv[2:])
 
 
 if __name__ == "__main__":
