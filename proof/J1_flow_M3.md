@@ -125,14 +125,22 @@ Code `solver/proof/j1_labelflow_M3.py` (python-flint 0.9.0, FLINT 3.6.0), raw `I
 means enclosed in ball arithmetic given lemma S at M = 3 (r_p = 0.110, contraction 0.9936), up to the last paragraph. ρ
 stays *numerical evidence*. Every number is an upper bound from a ball; none is an estimator range.
 
+**Reviewed independently** ([J1_flow_M3_review.md](J1_flow_M3_review.md)): a second implementation gives the same balls
+at the point at three u\*, and proves the start on (0, z₁]. Three corrections, in the text below: Σ's digits, the box,
+and a slow-start term of 1.3×10⁻⁴ that ‖(I+R̃)⁻¹‖ ≤ 1.236 leaves out (it moves it by at most 1.7×10⁻⁴).
+
 **Verdict.**
 - **The flow closes at every u\* from 0.0045 to 0.00855**, from z₁ = 5.043×10⁻⁴: at 0.00855 ‖(I+R̃)⁻¹‖ ≤ 1.112, Σ ≤
-  1.575. No panel fails (312 panels, order ≤ 72).
+  1.5755. No panel fails (312 panels, order ≤ 72).
 - **The tube is not the limit.** It is all of the radius of I + R̃ at the point (u\* = 0.0072, z₁ = 4.5×10⁻³: 1.9×10⁻²⁰
   with the tube × 0, 3.5×10⁻¹² × 1, 3.5×10⁻⁶ × 10⁶), and at most 5.8×10⁻¹⁷ in a panel's generator (η ≲ c|z|¹²).
 - **The parameter box is.** The radius of I + R̃ is 6.7×10⁵ to 9×10⁵ × box (four real parameters, ±box). At u\* =
   0.00855 ‖(I+R̃)⁻¹‖ ≤ 1.18, 1.42, 1.98, 3.70, 16.9, 131 at ±10⁻⁷, 3×10⁻⁷, 5×10⁻⁷, 7×10⁻⁷, 9×10⁻⁷, 10⁻⁶: ρ (ln n = 82)
-  is 0.042, 0.055, 0.083, 0.17, 0.85 and 6.9. The widest box that closes is ±9×10⁻⁷; ±10⁻⁹ covers its digits.
+  is 0.042, 0.055, 0.083, 0.17, 0.85 and 6.9. The widest box that closes is ±9×10⁻⁷; ±10⁻⁹ covers its digits. **These
+  box runs read lemma S's tube at the box's centre**, so over a box they are *conditional* on that tube holding across
+  it; lemma S itself proves a tube 10¹⁷ times wider at ±10⁻⁹. The growth with the box is the wrapping of the balls of V
+  and Λ: the review's product, in the frame of their midpoints, gives 1.1123 at ±10⁻⁷, and the label moves by about 2
+  per unit.
 - **A first version blew up at u\* ≥ 0.0072** (sup Θ up to 18, I + R̃ singular) by the wrapping of the ball product of
   the raw 13 × 13 transports, not the tube; the product is now formed in the label variables diag(I, N(z), I). The M = 1
   record's H1 ball wraps the same way (4.6×10⁻³ wide, ours 2×10⁻⁴).
@@ -149,7 +157,7 @@ The flow from z₁ (start u_P = z₁u_Φ). Σ = sup ‖Θ‖ over [z₁, u\*] on
 whole, so the panels' variation is in it (+0.006 over the stored grid's 1.5697). On (0, z₁] lemma L's Groenwall bound,
 with V, V⁻¹, Λ in arb (the eigenvalues of G are simple, gap ≥ 7.39; ‖V‖ = 1.399, ‖V⁻¹‖ = 1.660): ε_L = 0.1002 (0.0040 at
 2×10⁻⁵, 1.26 × the sampled 3.2×10⁻³), s_P = 3.8×10⁻¹¹, s_C = 4.5×10⁻¹⁷. With ε_L, at 0.00855: ‖R̃‖ ≤ 0.736, ‖(I+R̃)⁻¹‖ ≤
-1.236, Σ ≤ 1.727 (s < z₁ *assumed*, as in lemma L).
+1.236, Σ ≤ 1.727 (s < z₁ is proved in the review, section 4, for a zero slow start).
 
 **Part 2.** ρ of §1 with these enclosures and the enclosed sups on (0, u\*] (`j1_labelflow_M3.py close`); other inputs
 as in §2. ρ at ln n = 82, 89, 100 (×5.77 in brackets), and the smallest ln n with ρ < 1:
@@ -176,6 +184,6 @@ of the slow-only evolution (J1_lemma 5's c_C carries K_P). (δ_P is measured fro
 The stored double I + R̃ is within 1.7×10⁻¹⁰ of our centres, our point radius 5×10⁻¹¹ (the double adjoint is good to
 10⁻⁸); inside every box ≥ 10⁻¹².
 
-**Not enclosed.** B5(1)'s sups and x, the Part 2 inputs, s < z₁, the zero itself (the point has its 10 to 12 digits; a
-box covers it); `b5_flow.perturbation_factor` has 7 written in (here a copy with NY); panel widths are rounded up (z₁
-shifts by 10⁻⁵⁶). No second implementation.
+**Not enclosed.** B5(1)'s sups and x, the Part 2 inputs, lemma S's tube over a box, the zero itself (the point has its
+10 to 12 digits; a box covers it); `b5_flow.perturbation_factor` has 7 written in (here a copy with NY); panel widths
+are rounded up (z₁ shifts by 10⁻⁵⁶).
