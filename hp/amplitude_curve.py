@@ -72,10 +72,17 @@ class Curve:
         return dd_add(np.asarray(f[0]), np.asarray(f[1]), -s * self.e, np.zeros(self.L))
 
     def J(self, z):
-        """in double-double, the columns of the horizon's second block from quad-double: at M 48 double-double loses 20 digits there, and
-        Newton then diverges"""
+        """in double-double, past M 32 the columns of the horizon's second block from quad-double: at M 48 double-double loses 20 digits
+        there, and Newton then diverges. The last one is kept: callers ask for it again at the same state"""
+        key = (self.D_str, *(np.asarray(q).tobytes() for q in z[:4]))
+        if getattr(self, "j_key", None) == key:
+            return self.j_last
+        self.j_key, self.j_last = key, self.jacobian(z)
+        return self.j_last
+
+    def jacobian(self, z):
         j = [np.array(q) for q in self.s.jacobian_s([C(z[0]), C(z[1])], 0)]
-        if len(z) >= 4:
+        if len(z) >= 4 and self.M > 32:
             cols = np.arange(self.L - 1 - self.M, self.L - 1)
             q = self.s.jacobian_sub_s([C(np.asarray(p)) for p in z[:4]], np.arange(self.L), cols)
             j[0][:, cols], j[1][:, cols] = np.asarray(q[0]), np.asarray(q[1])

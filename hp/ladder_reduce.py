@@ -53,26 +53,25 @@ class Reduced:
         o = np.zeros(c.L)
         self.w = scale_s(o + 1.0, c.D, c.M, c.K) - scale_s(o, c.D, c.M, c.K)
         self.z0 = [C(np.array(q)) for q in z]
+        from multidouble import DDLu
         J = c.J(z)
-        rng = np.random.default_rng(1)
-        V, self.gv = self.weak(J, rng.standard_normal((c.L, k + 1)), 1.0 / self.w, np.ones(c.L))
-        U, self.gu = self.weak((J[0].T, J[1].T), rng.standard_normal((c.L, k + 1)), np.ones(c.L), 1.0 / self.w)
+        lu, rng = DDLu(C(J[0]), C(J[1])), np.random.default_rng(1)
+        V, self.gv = self.weak(lu, False, rng.standard_normal((c.L, k + 1)), 1.0 / self.w, np.ones(c.L))
+        U, self.gu = self.weak(lu, True, rng.standard_normal((c.L, k + 1)), np.ones(c.L), 1.0 / self.w)
         self.V, self.U = V[:, :k], U[:, :k]
         if mutate == "left":
             R = rng.standard_normal((c.L, k))
             self.U = np.linalg.qr(R - self.U @ (self.U.T @ R))[0]
 
-    def weak(self, J, X, out, inn):
-        """two block inverse iterations for A = diag(inn) J diag(out): the weakest right directions of A (orthonormal columns)
+    def weak(self, lu, tr, X, out, inn):
+        """two block inverse iterations for A = diag(inn) J diag(out), J^T with tr: the weakest right directions of A (orthonormal columns)
         and their gains"""
-        from multidouble import dd_solve
+        solve = lambda B, t: np.asarray(lu.solve(C(B), C(0 * B), transpose=t)[0])
         for _ in range(3):
             X = np.linalg.qr(X)[0]
-            Y = np.column_stack([np.asarray(dd_solve(C(J[0]), C(J[1]), C(X[:, j] / inn), np.zeros(self.L))[0]) / out for j in range(X.shape[1])])
-            X, R = np.linalg.qr(Y)
+            X, R = np.linalg.qr(solve(X / inn[:, None], tr) / out[:, None])
             # A^-1 maps left to right directions; the transpose brings them back
-            Z = np.column_stack([np.asarray(dd_solve(C(J[0].T), C(J[1].T), C(X[:, j] / out), np.zeros(self.L))[0]) / inn for j in range(X.shape[1])])
-            keep, X = X, np.linalg.qr(Z)[0]
+            keep, X = X, np.linalg.qr(solve(X / out[:, None], not tr) / inn[:, None])[0]
         return keep, np.abs(np.diag(R))
 
     def F(self, z, s):
@@ -176,37 +175,43 @@ class Reduced:
         return None
 
 
-def approach(c, z, h, k, near, qd, it_max=40):
+def approach(c, z, h, k, near, qd, it_max=60):
     """Newton from z with no step along the k weak directions, taken again at every step, until |F| <= near or the step is 1e-8. |F| keeps
-    its part along the held left directions, so it need not fall to near; a step that raises the rest of F is cut by 2 at a time. A state
-    brought to a finer grid is 1e-10 off or more, and the plain Newton turns that into steps of order 1 along the weak directions"""
+    its part along the held left directions, so it need not fall to near. A step is cut by 2 at a time until the next step, from the same
+    factors, is shorter (Deuflhard's natural test, blind to the rows' scales). A state brought to a finer grid is 1e-10 off or more, and
+    the plain Newton turns that into steps of order 1 along the weak directions"""
+    from multidouble import DDLu
     o = (np.zeros(k), np.zeros(k))
+    q = 1.0
     for it in range(it_max):
         t = time.time()
         r = Reduced(c, z, h, k, "none", qd)
-        rest = lambda f: float(np.abs(np.asarray(f[0]) - r.U @ (r.U.T @ np.asarray(f[0]))).max())
+        lu = DDLu(*r.border(z))
         f = r.F(z, o)
-        nF, n0 = float(np.abs(np.asarray(f[0])).max()), rest(f)
+        nF = float(np.abs(np.asarray(f[0])).max())
         if not np.isfinite(nF) or nF <= near:
             break
-        dh, dl = (d[:c.L] for d in r.step(z, f, np.zeros(k)))
-        big = float(np.abs(r.w * dh).max())
-        q, best = min(1.0, 0.3 / big), None
+        size = lambda d: float(np.linalg.norm(r.w * np.asarray(d[0])[:c.L]))
+        rhs = lambda f: (C(-np.append(np.asarray(f[0]), np.zeros(k))), C(-np.append(np.asarray(f[1]), np.zeros(k))))
+        d = lu.solve(*rhs(f))
+        dh, dl = (np.asarray(p)[:c.L] for p in d)
+        big, d0 = float(np.abs(r.w * dh).max()), size(d)
+        q = min(1.0, 0.3 / big, 4.0 * q)
         for _ in range(16):
             zn = move(z, q * dh, q * dl)
-            n = rest(r.F(zn, o))
-            if np.isfinite(n) and (best is None or n < best[0]):
-                best = (n, zn, q)
-            if n <= (1.0 - 0.25 * q) * n0 or n0 <= 1e-20:
+            fn = r.F(zn, o)
+            theta = size(lu.solve(*rhs(fn))) / d0 if np.isfinite(np.asarray(fn[0])).all() else np.inf
+            if theta <= 1.0 - 0.25 * q:
                 break
             q *= 0.5
-        if best is None:
+        else:
+            print(f"    held it {it}: |F| {nF:.2e}, no cut of the step {big:.0e} shortens the next one", flush=True)
             break
-        z = best[1]
+        z = zn
         c.plan(z[0], 1e-38)
-        print(f"    held it {it}: |F| {nF:.2e}, off the held directions {n0:.2e}, step {big:.0e} times {best[2]:.3g}, Delta {z[0][-1]:.13f}, "
+        print(f"    held it {it}: |F| {nF:.2e}, step {big:.0e} times {q:.3g}, the next {theta:.2g} of it, Delta {z[0][-1]:.13f}, "
               f"{time.time() - t:.0f} s", flush=True)
-        if big <= 1e-8 and best[2] == 1.0:
+        if big <= 1e-8 and q == 1.0:
             return z, nF, True
     return z, nF, bool(nF <= near)
 
