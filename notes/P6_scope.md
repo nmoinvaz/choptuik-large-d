@@ -40,8 +40,9 @@ direction for issue #979; not reviewed. Status words as in AGENTS.md.
   before the runs, and J refitted on the four centres is not resolved at #1012's offsets (1.2σ and 1.6σ). More seeded
   runs would narrow the interval but leave the error near 10⁻⁴. So the M = 9 zero needs a more precise inner solve
   (the nested levels in double-double) before (R)'s first instance can be read from it.
-- **First steps (§4).** A level-5 approach-radius pilot at M = 9 (#974's recommendation 1), then δ₇(p₇) = r₁^{[9]}(p₇)
-  at the M = 7 zero. In parallel, check symbolically whether Lemma W's cancellations hold identically in ν.
+- **M = 9 is computed in multiprecision (§2.7).** (R)'s first instance holds with a wide margin: κ₉ = −0.033 in ω
+  and g₉ = 0.57 (*numerical evidence*). Next: check symbolically whether Lemma W's cancellations hold
+  identically in ν (§4, stage 3).
 
 ## 1. The statements, their status, and what each needs
 
@@ -200,11 +201,11 @@ At M = 9, #965 found that level 5's first solve stalls at |r₅| = 42.7, and tha
 noise floor. #974 reran it without `--floor` (rtol 10⁻¹³) and with it at rtol 10⁻¹². Level 5 stalls the same way in
 both. Its approach solve at ξ 0.1188 stops at |g| ≈ 20 and its polish solve at |r₅| ≈ 43, while levels 9 and 7 converge
 inside it. Level 3 never iterates (|r₃| 3.9×10⁵ and 5.2×10⁵). So the floor rule is not the cause, and M = 9 needs a
-level-5 design change first. #974 also printed K by level. At M = 9 its blocks into r₃ reach 4.3×10¹⁹ (from level 5) to
-3.6×10²² (from level 9), and every block is 8×10³ to 4×10⁴ times M = 7's. That growth alone does not explain the stall
-(#974).
+level-5 design change first in double precision. §2.7's multiprecision system has no levels. #974 also printed K by
+level. At M = 9 its blocks into r₃ reach 4.3×10¹⁹ (from level 5) to 3.6×10²² (from level 9), and every block is 8×10³ to
+4×10⁴ times M = 7's. That growth alone does not explain the stall (#974).
 
-Once M = 9 converges, three things follow.
+§2.7 computes the first two of what M = 9 settles. The third is open.
 
 - **δ₇(p₇) = r₁^{[9]}(p₇).** This is one fixed-(A, ω) solve at the M = 7 zero. Since s₇(p₇) = 0, s₉(p₇) is the
   increment, as r₁^{[7]}(p₅) was for δ₅. B_tail_M7.md §3.1 expects "a few tenths", and 0.0485 × 6.9 = 0.34
@@ -220,7 +221,7 @@ What would count:
   well below that, would put (R) with κ = ¼ in doubt at its first instance. It would not refute (R) strictly, since (R)
   compares sups over B and the two values sit at p₅ and p₇. A value near 0.34 continues the sequence.
 - **The noise needed.** To read κ₉ to ±20% at the expected 0.34, r₁'s noise must be at most about 0.07. At M = 7 and
-  ξ₁ = 0.15 it is 0.016 to 0.028 (half-range, #975, #976). M = 9's is unknown.
+  ξ₁ = 0.15 it is 0.016 to 0.028 (half-range, #975, #976). In multiprecision at M = 9 it is far below that (§2.7).
 - **The lowest-order instance is not cheap.** If the lowest-order ratio stays near 0.012, |Δσ₈| ≈ 0.012 × 7.9×10⁻⁹ /
   7.4² ≈ 1.7×10⁻¹² (arithmetic). That is far below the agreement of `amp_trunc_hiermodel.py`'s legacy fits at J = 500
   (≤ 4.2×10⁻¹⁰ at σ₁–σ₅, B_tail_M7.md §4). The script takes only M, K, J and wf, so a finer fit is a code change and a
@@ -273,6 +274,56 @@ to test any convention, so no convention can be calibrated this way. Even Δσ_{
 and convention-dependent with it (§6 item 5). With the log separated at λ = 1, Δσ₄ = 1.354×10⁻⁵ + 4.84×10⁻⁶ i for M = 3
 and Δσ₆ = −3.98×10⁻⁹ + 9.66×10⁻⁹ i for M = 5. Both still carry the tuned harmonics' fit errors, which are not
 quantified.
+
+### 2.7 M = 9 in multiprecision (#360)
+
+**Verdict: (R)'s first instance holds with a wide margin** (*numerical evidence*, one zero, not certified). The M = 9
+increment is κ₉ = −0.033 of the M = 7 one in ω and −0.051 in A, against the ¼ that (R) allows. The coupling per pair
+is g₉ = 0.57, against 4.36. δ₇(p₇) = r₁^{[9]}(p₇) has modulus 0.27 to 0.30, at radii other than the bars' (below).
+
+| M | A | ω/ω∞ | κ_M in ω | κ_M in A | \|F_M/F_{M−2}\| | g_M |
+|---|---|---|---|---|---|---|
+| 5 | 2.718579189 | 0.999228403 | −0.069 | −0.043 | 0.0569 | 1.21 |
+| 7 | 2.719237741 | 1.000025563 | −0.049 | −0.083 | 0.0572 | 0.85 |
+| 9 | 2.719204124 | 0.999999444 | −0.033 | −0.051 | 0.0573 | 0.57 |
+
+`inner_stokes/data/zeros_by_M.csv` holds M = 1 to 9 with κ_M, g_M and the limit estimator (`zeros_by_M.py csv`).
+
+**Method.** `m7_wind.py tune` and `m7_zero_mp.py run` at 256 bits on the full 𝔐₉ system, with no nested levels, on the
+path ρ = ξ₁ = 0.11. `m9_sys_check.py` compares 𝔐₉'s equations with 𝔐₇'s and `inner_np`'s (`--mutate=coupling` fails).
+At fixed (A, ω) the harmonics 3 to 9 are tuned, then one full Newton step moves (A, ω).
+
+**A small full step counts only at a tuned state.** The Schur complement in (A, ω) is about 10⁻¹⁹ in raw units, and
+harmonics that are off corrupt it (§8.1 saw this at M = 7). The plain alternating Newton gave a full step of 7.5×10⁻⁹
+and then one of 3.4×10⁻⁶. At the second point the untuned state gave 1.4×10⁻¹⁰ and the tuned one 4.3×10⁻⁸.
+
+**Checks on the zero.**
+- The full step at the third point is at most 1.7×10⁻¹³ in (A, ω/ω∞) in its two evaluations. The bar was 10⁻⁸.
+- At the second point, radii 0.11 and 0.10 give full steps that agree to 3×10⁻¹³. The bar was 10⁻⁷.
+- At 320 bits the full step at the third point agrees with the 256-bit one to 4×10⁻²³ (tolerance 10⁻³² in both).
+- Control: with one coupling sign flipped, the full step from a point by the zero is 1.4 in (A, ω/ω∞)
+  (`--mutate=coupling`, ρ = 0.10).
+
+**δ₇(p₇)** is r₁ at the M = 7 zero with harmonics 3 to 9 tuned, in `hier.py`'s units (`zeros_by_M.py r1`; its `check`
+compares the conversion with `hier.demixed_multi`, and `--mutate=nodemix` fails). It depends on the radius:
+
+| ρ = ξ₁ | 0.11 | 0.10 | 0.09 |
+|---|---|---|---|
+| r₁ | 0.241 + 0.121i | 0.251 + 0.131i | 0.266 + 0.131i |
+| modulus | 0.270 | 0.283 | 0.296 |
+
+The zero does not depend on the radius (Lemma R), but r₁ off the zero does, through τ′(0). |δ₅(p₅)| = 6.9 and §2.5's
+bars were read at ξ₁ = 0.15, which this path does not reach (at 0.12 the integration already blew up). So the two are
+not in one normalization. All three values are under the 1.7 of κ = ¼ by a factor of 5.7 or more. They do not read κ₉
+against 0.34; the zero shift does.
+
+**The limit.** The geometric estimator of `trunc_seq_M7.py` gave ω/ω∞ → 0.999989 from M = 7. From M = 9 it gives
+1.0000003, so the M = 7 estimate was off by 1.2×10⁻⁵. The tail past M = 9 is +8×10⁻⁷ if
+the ratio stays at κ₉, and at most |d₉|/3 = 8.7×10⁻⁶ if every later |κ| ≤ ¼ (*conditional* on that). The ratios still
+fall, by about 0.7 a pair, so no estimator here is a bound. In A the limit reads 2.719206.
+
+**What it does not show.** (R) is a statement about sups over the box B, and these are point values. Nothing here is
+uniform in M. M = 9 is one more instance, the first inside (★)'s range (§2.2).
 
 ## 3. Candidate routes to (★)
 
@@ -363,7 +414,7 @@ coefficient vanishes (PROOF.md §3). Neither is a route to (★).
 
 | stage | goal | first runnable step | cost | decision it informs |
 |---|---|---|---|---|
-| 0 | M = 9 converges | done in part: #974 shows level 5 stalls with the floor rule off and at rtol 10⁻¹². Next, #974's recommendation 1: level 5 alone at several approach radii and seeds of its harmonics | an M = 9 level-5 solve took 407 s (#974); a few radii and seeds, a few hours on rpi5 (estimate) | A radius or seed with level 5's first solve below 10⁻⁶: go to stage 1. None: M = 9 needs another design (the coordinator's), and (R)'s first test waits |
+| 0 | M = 9 converges | done, in multiprecision (§2.7), which also gives stage 1's r₁^{[9]}(p₇) and stage 2's zero. `hier.py`'s level-5 stall (#974) is not fixed | about 20 min an evaluation on an M3, one thread | (★)'s inputs hold at M = 9. Go on to stage 3 |
 | 1 | the first instance of (R), and a coupling ratio inside (★) | M = 9 fixed-(A, ω) solves at p₇ (Z of #964, `hier_nb.py 9`), ξ₁ 0.15, rtol 10⁻¹³, with #976's perturbed repeats until two pass the bar. They give r₁^{[9]}(p₇), its noise, and ΔF₃, ΔF₅, ΔF₇ from the profile lines | about 46 min a solve on rpi5 (#965), 3 to 4 solves | \|r₁^{[9]}(p₇)\| against 0.34 (the sequence) and 1.7 (κ = ¼). A value above 1.7 with noise well below it means re-scoping before any proof work. The re-tuning pattern decides whether route 2 is worth stage 5 |
 | 1b | the ratio of moduli in one normalisation | an M = 5 fixed-(A, ω) solve at p₃, ξ₁ 0.15, giving δ₃(p₃) in the units of \|δ₅(p₅)\| = 6.9 | one M = 5 solve, minutes | \|δ₅(p₅)\|/\|δ₃(p₃)\| beside κ₇ read in ω (−0.049) and in A (−0.081). It shows which number (R)'s κ is |
 | 2 | the M = 9 zero | the outer fit of `m7_outer.py`, adapted to M = 9, over solves at p₇, p₇ + (2×10⁻⁴, 0) and p₇ + (0, 10⁻⁴) | 3 roles × 2 to 3 solves × 46 min, about 5 to 7 h on rpi5 | κ₉, and g₉ ≤ 4.36 (σ_eff ≤ 0.736). c₉ against c₇ + d₇κ₇ |
@@ -381,11 +432,10 @@ from the timings in #965 and #974.
 **PROOF_QUEUE.md**, the P6 row's Status cell, replacing "queued":
 
 > scoping note written (2026-11-18, [notes/P6_scope.md](P6_scope.md)): (★) stays the open inequality, and no number
-> contradicts it. The measured ratios κ₅ and κ₇ lie below (R)'s range (M ≥ 5), so M = 9 gives its first instance. The M
-> = 7 error bar moves κ₇ by under 1%. Five routes are named (a strip-analytic Borel estimate, a limit operator,
-> ν-uniform Lemma W cancellations, the amplitude-series bypass of P5, late-order family prefactors), and none has been
-> checked against its source. M = 9 is blocked at level 5 (#974). Next: a level-5 approach-radius pilot at M = 9, then
-> r₁^{[9]}(p₇) at the M = 7 zero, and route 3's symbolic check.
+> contradicts it. M = 9, computed in multiprecision, gives (R)'s first instance: κ₉ = −0.033 in ω (*numerical
+> evidence*, §2.7). The M = 7 error bar moves κ₇ by under 1%. Five routes are named (a strip-analytic Borel estimate, a
+> limit operator, ν-uniform Lemma W cancellations, the amplitude-series bypass of P5, late-order family prefactors), and
+> none has been checked against its source. Next: route 3's symbolic check.
 
 **proof/B_tail_M7.md** §5.2, replacing "(T1) and (T2) give (R) with κ = ρ_*² e^{2σ} (1 + O(Q e^{σ(M+2)} |f_{M+2}| /
 Λ))." by:
