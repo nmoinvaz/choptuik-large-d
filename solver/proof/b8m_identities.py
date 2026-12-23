@@ -37,7 +37,6 @@ from flint import ctx
 import b8m_formal as FM
 import b8m_model as BM
 
-mp.mp.dps = 80
 MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
 
 
@@ -216,6 +215,7 @@ def run(M, K, rnd):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = 80
     rnd = random.Random(20261022)
     ok = True
     for M, K in ((1, 3), (1, 4), (3, 2)):
