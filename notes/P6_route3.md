@@ -2715,7 +2715,8 @@ the dump of K = 17, J = 300. Written 2026-12-22 for issue #361. Status words as 
 - **Step 1, ν > 99: a finite range, not the tail.** The arb table from x₁ alone is ≤ 0.0092270 per step for ν = 21 to
   2001 (*certified*, conditional on H1). The template of 10.15.2 (q = 1/50, N = 99, w = (99/ν)²) closes for every odd ν
   in (99, 5101] (*certified*, finite range, conditional on H1 with the level template(L0)): worst X_ν(0)/template 0.4707
-  at ν = 101, 2.1×10⁻⁶ at ν = 5101. q = 0.0095 closes to ν = 501 (w = 1). **The tail ν > 5101 is not proved** (10.15.2).
+  at ν = 101, 2.1×10⁻⁶ at ν = 5101. q = 0.0095 closes to ν = 501 (w = 1). **The tail ν > 5101 is not proved here**
+  (10.15.2); 10.16 closes it.
 - **Step 2, H1 above ν = 17: not proved.** The plain recursion has no minimal solution, so no late bound comes from it
   (*proved*, 10.15.3), and the majorant's own late level grows with L0. What would suffice is a crude bound of the true
   |u_ν(L0)| of size 2.5^ν at L0 = 100 (Ymax = 7×10⁴⁰ at ν = 99, an extrapolation puts the late value near 0.0925^ν = 10⁻¹⁰²). Nothing gives it.
@@ -2757,12 +2758,12 @@ order > N₀, and the run to 5101 covers every ν that has an all-exact monomial
 exactly one 2.2×10⁻⁴, with two or more 4.0×10⁻¹⁹. Each tail factor carries C = x_{N₀}q^{−N₀/2} = 2.4×10⁻¹⁶
 (`--tailconst`); Q = 1/1000 exits 1. So the closure is a linear statement.
 
-**The first inequality I cannot prove** is Lemma Z: for ν > 5101 and l < L0, β^T_ν(l) ≤ |a^ν_l|T_ν(l) − T_ν(l+1), with
-kernels uniform in ν. Its size is not the problem: X_ν(0)/template falls like ν⁻². A pigeonhole bound (one factor of
-order ≥ ν/n) costs ‖h‖₁^{n−1}, with ‖h‖₁ = Σ_{m≤N₀}X_m(0)q^{−m/2} = 13.1, so 7.4×10⁵⁵ against a margin of 4.7×10⁵ at ν =
+**What this section leaves open** is Lemma Z (proved in 10.16): for ν > 5101 and l < L0, β^T_ν(l) ≤ |a^ν_l|T_ν(l) −
+T_ν(l+1), with kernels uniform in ν. Its size is not the problem: X_ν(0)/template falls like ν⁻². A pigeonhole bound
+(one factor of order ≥ ν/n) costs ‖h‖₁^{n−1}, with ‖h‖₁ = Σ_{m≤N₀}X_m(0)q^{−m/2} = 13.1, so 7.4×10⁵⁵ against a margin of
+4.7×10⁵ at ν =
 5101. What is needed is the linear count: one tail factor and the exact table, summed at ε* = q^{−1/2}, with
-|c_l||2l+1+imω|/|a^ν_l| bounded uniformly in m ≤ ν. That bound loses a factor ν where the Ŝ factor has a small order, as
-in the channel k = ν − 1 (by inspection)..
+|c_l||2l+1+imω|/|a^ν_l| bounded uniformly in m ≤ ν. 10.16.1 does this count: no slot loses a factor ν.
 
 #### 10.15.3 Step 2: H1
 
@@ -2800,6 +2801,100 @@ and `level_big` (table), `level_big` (h1scan), Q = 1/1000 (linshare). A w = 1 co
 covered: Lemma Z, H1 for ν > 17, a second implementation (the float `Maj` and arb agree to 7 digits, same recursion), ω
 off the physical value. Discrepancies: 10.14.3's L0 row and its H1 slack, above; float64 `Maj` underflows at ν ≈ 285 and
 overflows at L0 = 250.
+
+### 10.16 Lemma Z: the template closes for every odd ν > 99 (#361)
+
+Script `solver/proof/route3_super.py --lemmaz` (arb, 200 bits). Written 2026-12-23 for issue #361. Status words as in
+AGENTS.md. Logs go to folder `I361-sprite/lemmaz/` of the raw-data repository. Notation of 10.15.2: N₀ = 99, q = 1/50,
+p = 2, w_m = (N₀/m)^p, T_m(l) = Cq^{m/2}w_mu_lm^{2l}, C = x_{N₀}q^{−N₀/2} = 2.408×10⁻¹⁶, L0 = 25, ω = 2π/1.64389375.
+
+**Verdict.** Lemma Z closes, and the counting step is not needed.
+
+- **Lemma Z** (*proved* by hand down to one arb evaluation, which is *certified*; *conditional* on H1 with level
+  template(L0) and on the model of 10.10.4). For every odd ν ≥ 501 and l < 25, β^T_ν(l) ≤ |a^ν_l|T_ν(l) − T_ν(l+1).
+  The bound over the margin is 0.6126 at ν = 501 and 0.01625 at 5101, and falls to 0.01136 as ν → ∞. With 10.15.2's
+  direct run to 5101 (*certified*, finite) the template closes for every odd ν > 99.
+- **Then proved** (same conditions, H1 at every order): X_ν(0) ≤ 1.02 x_99 (1/50)^{(ν−99)/2}(99/ν)² for every odd ν >
+  99, so |f_ν| ≤ ½X_ν(0) falls like 0.1414^ν against r_max = 0.1932 (the template's rate, not the table's 0.0961). Open:
+  H1 above ν = 17, a lower bound on |f_ν|, θ_ν → θ_∞ (10.15.4). Conjecture C is not proved.
+- **Counting step** (10.15.2) refereed by hand: right. A monomial of g_i has at most 2i factors X (n lapses e, n ≤ i),
+  of Ŝ(l) at most 2l + 1, of β(l) at most 2l + 3 ≤ 51 for l ≤ 24. It is not needed above 501: the no-tail part is 10⁻²⁵
+  of the margin at ν = 501 and 6×10⁻³⁹⁰ at 5101.
+- **Weight.** No slot loses a factor ν once counted: B1 falls like ν⁻² (0.004849, 0.001208 at ν = 5101, 10203). Any p >
+  1 works, since then W = Σ_{m>N₀}w_m ≤ 49.5 is finite. p = 2 is used. At p = 0 W = ν/2 and the bound is not
+  nonincreasing (`lz_wexp0`, exit 1).
+- **H1 from sections 10 and 11: no** (10.16.3).
+
+#### 10.16.1 The proof
+
+Take X_m = T_m for odd 101 ≤ m < ν (induction on ν; Lemma M is monotone) and the exact table for m ≤ 99. X(l) =
+(X(l+1) + β(l))/|a_l| from X(L0) = T(L0) gives X ≤ T on l < L0 iff β(l) ≤ |a_l|T(l) − T(l+1).
+
+1. **Margin.** |a^ν_l| ≥ ν²ω²/(4(l+1)), so the margin is at least Cq^{ν/2}w_νν^{2l+2}D_l, D_l = ω²u_l/(4(l+1)) −
+   u_{l+1}. D_l/(ω²u_l/(4(l+1))) ≥ 0.4575 over l < 25 (at l = 0).
+2. **Aggregation.** β_ν(l) has nonnegative coefficients in the X_m(l′), and every monomial has total order ν. Sum all
+   orders at once, dropping the total order (an upper bound): H = Σ_{r≤99}ε^rX_r + λτ, ε = ρq^{−1/2}, ρ = 1.2, τ(l) =
+   u_lν^{2l}; E = ¼(H∗H) shifted by one; G_i = (E_i + Σ_aG_aE_{i−a})/(2i); Ŝ(l) = base + Σ_iG_iŜ(l−i), base =
+   Σ_r|2l+1+irω|ε^rX_r(l) + λτ(l)(2l+1+νω); β(j) = c̄_jΣ_iG_iŜ(j−i) + Σ_iG_iH(j+1−i), c̄_j = (2j+2+νω)/(4(j+1)). Class
+   `T3` keeps (a, b, R), the parts of degree 0, 1, ≥ 2 in λ, all ≥ 0: no cancellation.
+3. **The three parts.** No tail factor: a·ε^{−ν} (exact order ν). One tail factor of order m = ν − s: q^{m/2} =
+   q^{ν/2}q^{−s/2}, and the exact part of order s is at most b·ε^{−s}, so the sum is Σ_sρ^{−s}w_{ν−s} ≤ w_νS, S =
+   4/(ρ²−1) + ν³ρ^{−ν/2}/(2·101²) (ν/(ν−s) ≤ 2 for s ≤ ν/2). Two or more: Σ over the orders of Πw_{m_i} ≤ W^n, so the
+   part is at most q^{ν/2}R at λ = CW. Hence B0 = aρ^{−ν}/(Cw_νν^{2l+2}), B1 = Sb/ν^{2l+2}, B2 = R/(Cw_νν^{2l+2}), and
+   Lemma Z is B0 + B1 + B2 ≤ D_l.
+4. **Uniform in ν.** With x = 1/ν, Ĥ(l) = ν^{−2l}H(l), Ĝ_i = ν^{−2(i−1)}G_i obeys Ĝ_i = (Ê_i + x²Σ_aĜ_aÊ_{i−a})/(2i),
+   and ν^{−2l−2}β(l) = x²P(x), P a polynomial in x with nonnegative coefficients (the base's λ-term has one factor ν, c̄
+   one). So B1 and B2 (the x² cancels 1/w_ν) are polynomials in 1/ν with nonnegative coefficients, B0 too after ρ^{−ν},
+   and S falls. Each is nonincreasing: the value at ν₁ bounds every ν ≥ ν₁. *Proved*; the last rows below show it.
+
+Ratios to D_l, max over l < 25 (the max is at l = 24 each time), `--lemmaz 99 1/50 2 1.02 1.2 5101 501`, exit 0,
+seconds:
+
+| ν | B0 | B1 | B2 | (B0 + B1 + B2)/D |
+|---|---|---|---|---|
+| 301 | 7.3×10⁻¹⁰ | 2.307 | 0.01398 | 2.321 |
+| 401 | 8.8×10⁻¹⁸ | 1.032 | 0.01288 | 1.045 |
+| 501 | 1.1×10⁻²⁵ | 0.6002 | 0.01239 | 0.6126 |
+| 1001 | 2.7×10⁻⁶⁵ | 0.1324 | 0.01171 | 0.1441 |
+| 5101 | 6.2×10⁻³⁹⁰ | 0.004849 | 0.01141 | 0.01625 |
+| 10⁸ + 1 | 10⁻⁷⁹¹⁸¹¹⁰ | 1.3×10⁻¹¹ | 0.01136 | 0.01136 |
+
+S = 9.0909 (its limit) here, so 301 and 401 fail; with S_w explicit the bound is 0.6 at ν = 301.
+
+#### 10.16.2 Checks and controls
+
+Gate 2 (`--lemmaz … 103 201 501 1001 2001`): the bound with the explicit S_w and the no-tail part dominates the direct
+β_ν(l) of the template run for every l < 25, by at least 24.5, 9.52, 8.44, 8.42, 8.41 at ν = 103, 201, 501, 1001, 2001.
+Gate 2b: the one-tail kernel dominates the direct linear response (tails scaled by 10⁻⁶, as `--linshare`) by at least
+8.51, 8.44, 8.42, 8.41 at ν = 201 to 2001. In the unit of the margin the direct β is 8.3×10⁻⁴ at ν = 2001, 3.8×10⁻⁴ at
+3001 and 1.4×10⁻⁴ at 5101 (`--template`, worst over l), the bound 0.0435, 0.0255 and 0.0163 (so it dominates by 52, 67
+and 119). Controls, each exit 1: `lz_qlow` (q = 0.009) fails gates 1 and 3; `lz_wexp0` fails gates 1 and 3;
+`lz_dropslot` (the tail left out of the direct factor, the lapse and Ŝ's base) fails gates 2 and 2b (ratio 3×10⁻¹⁵). One
+slot alone is absorbed by the slack of 8, and exits 0: `lz_dropS` (Ŝ base) leaves 1.62 in gate 2b at ν = 201, `lz_dropE`
+(lapse) 2.84, `lz_dropB` (direct factor) 5.67.
+
+A second evaluation, `route3_lemmaz_check.py`, written from the formulas of 10.16.1 in mpmath, takes the three parts
+from differences at 400 digits, where `T3` never subtracts. They agree to 10⁻⁵² at ν = 301 to 10⁸ + 1. It shares the
+exact tables to order 99, u_l and C with the first. Controls, exit 1: `--mutate=lapse`, `--mutate=slot`.
+
+#### 10.16.3 H1 from the Darboux bound of sections 10 and 11: no
+
+1. The certified bounds (C_μ|p|ν/j² for j ≥ 2ν, H_μ(ν) ≤ Λe^{0.736ν} for j < 2ν) are for the one-step model: the
+   background x₁ and one perturbation of amplitude p. For the tuned order the form is a conjecture (10.4: (H2′) fails
+   for the class alone), and 10.10.4 says B9's C^rest is only part of C₂: the near end and the de-mixing have no
+   explicit constant.
+2. H1 needs |u_ν(L0)| = |Σ_{m′}G_{ν−m′}θ_{m′}(L0)| (I1 of 10.14.1), θ = R/(Kρ). The factor 1/|ρ_{L0}| =
+   |T^ν_{L0}/T¹_{L0}| is 10^{4.5}, 10^{26.2}, 10^{62.6}, 10^{148.2} at ν = 3, 17, 99, 5101 for L0 = 25
+   (`--rho 25 3 17 99 501 5101`), 10^{142.6} at ν = 99 for L0 = 100. The Darboux sums give R_{L0}/K only up to the
+   model's constants, so the product is not bounded.
+3. Sizes leave room (10.15.3: |u_ν(100)| ≤ 2.5^ν suffices), but nothing certifies the near end and de-mixing for the
+   tuned order. H1 stays open until (H2′) holds for the tuned inputs with explicit constants.
+
+#### 10.16.4 Run, not covered
+
+Run from `solver/proof` (`nice -n 10`): `--lemmaz 99 1/50 2 1.02 1.2 5101 501 [103 201 501 1001 2001]`, `--rho 25 …`.
+Not covered: H1; the model of 10.10.4 only; ω at the physical ball only; u_l are floats with 17 digits taken as the
+definition of the template. The weight w enters only through W (p > 1) and the factor 4 of S.
 
 ## 11. The head j < 2ν (#1015)
 
