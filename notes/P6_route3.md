@@ -2923,7 +2923,7 @@ Ymax_ν(L0): at L0 = 25 for ν = 25 (7.7×), at L0 = 100 for ν = 99 (4.1×), at
   per unit of ν against the truth's ×0.18 to 0.146.
 - **Where H1 closes** (`--crude`, `--l0window`): L0 = 25 for odd ν ≤ 23 (0.43 at 23); L0 = 100 for ν ≤ 97 (0.19); L0 =
   ⌈1.5ν⌉ for every odd ν from 7 to 99 (0.90 at 7, 2.1×10⁻²⁵ at 99); L0 = ν for none; L0 = 1.2ν works in the arb table to
-  ν = 251.  At fixed L0, H1 for every ν needs a rate in (0.0925, 0.0961), which no crude bound has: L0 must grow with ν
+  ν = 251. At fixed L0, H1 for every ν needs a rate in (0.0925, 0.0961), which no crude bound has: L0 must grow with ν
   (10.17.3). Left of Conjecture C (10.15.4): H1 and the template above ν = 251, the ν-uniform bound, a lower bound on
   |f_ν|.
 
