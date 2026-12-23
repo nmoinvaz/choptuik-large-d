@@ -1,9 +1,9 @@
 """Routes to an M = 5 solution of the band join (join2_band.py's system) at x_l = 0.7 (#1128).
 
     python3 join2_m5.py couple --from=LOW.json [--Mh=5] --out=PREFIX [--max_steps=N --minutes=90] [--resume=CKPT.json]
-        [--reverse=1]
-    couple --border --from=POINT.json [--D=] [--Mh=] ...: the same path follower on H(a, 1) + mu v = 0, v the weak left
-        singular vector at the point; every zero of mu = e - 1 on the curve is a solution of the join
+        [--reverse=1] [--grow=7: corrector iterations up to which the step still grows] [--tol=]
+    couple --border --from=POINT.json [--D=] [--Mh=] ...: the same path follower on H(a, 1) + mu v = 0, v the unit
+        residual at the point; every zero of mu = e - 1 on the curve is a solution of the join
         [--bits=180] [--mutate=coupling]        (--bits is the path's precision; the end solve is at 420)
         continuation in the coupling e from the solution LOW.json at Ml harmonics (e = 0) to the Mh system (e = 1) by
         pseudo-arclength. In harmonic coefficients, with "lo" the functions Ml holds and "hi" the rest of Mh's:
@@ -221,17 +221,15 @@ def couple(o):
         a[:nlo] = jm.solve_mat(S.Tl.T.dot(S.Tl), S.Tl.T.dot(jm.to_scaled(zl, S.n, Ml))[:, None])[:, 0]
     e = mpfr(0)
     if border:
-        # a from the point, v the weak left singular vector there, and e - 1 = mu the residual's part along it
+        # a from the point and v the unit residual there, so the point is on the curve with e - 1 = -|residual|
         a = jm.solve_mat(S.Th, jm.to_scaled(zl, S.n, Mh)[:, None])[:, 0]
         if "resume" in o:
             S.v = np.array([mpfr(x) for x in json.load(open(o["resume"]))["v"]], dtype=object)
         else:
-            H, Ha, _ = S.eval(a, mpfr(1))
-            sv, _, U = jm.svd(Ha)
-            S.v = np.array([mpfr(mp.nstr(U[i, L - 1], 60)) for i in range(L)], dtype=object)
-            log("border: weak singular values %s, %s, v . H %s" % (
-                mp.nstr(sv[L - 1], 4), mp.nstr(sv[L - 2], 4), st(S.v.dot(H), 4)))
-        e = 1 - S.v.dot(S.coupled(a, mpfr(1), False)[0])
+            r = S.coupled(a, mpfr(1), False)[0]
+            size = gmpy2.sqrt(sum(x * x for x in r))
+            S.v, e = r / size, 1 - size
+            log("border: |H(a, 1)| %s at the start" % st(size, 4))
     elif o.get("block", "jac") == "jac":
         S.B = S.part(S.Jh, S.Th, S.Qh, a, True)[1][nlo:, nlo:].copy()
         sv, _, _ = jm.svd(S.B)
@@ -316,19 +314,8 @@ def couple(o):
         if int(o.get("reverse", 0)):
             tau = -tau
         log("resumed at step %d, e %s%s" % (step, st(e, 12), ", reversed" if int(o.get("reverse", 0)) else ""))
-    elif border:
-        # onto the curve first, then the chosen direction: growing Delta unless --reverse
-        x = np.concatenate([a, [e]])
-        for i in range(30):
-            H, Ha, He = S.eval(x[:L], x[L])
-            log("  start %d: |H| %.2e Delta %s e - 1 %s" % (i, jm.maxabs(H), st(x[nlo - 1], 16), st(x[L] - 1, 4)))
-            if jm.maxabs(H) < tol:
-                break
-            x = x - jm.solve_mat(bordered(Ha, He, tau), np.concatenate([H, [mpfr(0)]])[:, None])[:, 0]
-        a, e = x[:L], x[L]
-        tau = unit(inverse(bordered(Ha, He, tau)).dot(rhs))
-        if (tau[nlo - 1] < 0) != bool(int(o.get("reverse", 0))):
-            tau = -tau
+    elif int(o.get("reverse", 0)):
+        tau = -tau
     past = [(mpfr(0), np.concatenate([a, [e]]))]    # (arclength, point) of the last accepted points
     while step < int(o.get("max_steps", 400)):
         if time.time() - t0 > budget:
@@ -367,7 +354,8 @@ def couple(o):
         log("step %d: e - 1 = %s de %.2e h %.1e its %d Delta %s |a_hi| %.3e tail %.1e  %.0f s" % (
             step, st(e - 1, 6), rec["de"], h, its, rec["Delta"][:14], rec["amax"], rec["tail"], rec["seconds"]))
         tau = tnew
-        h = h * (mpfr("1.8") if its <= 4 else mpfr("1.3") if its <= 7 else mpfr("0.7") if its >= 12 else 1)
+        grow = int(o.get("grow", 7))
+        h = h * (mpfr("1.8") if its <= 4 else mpfr("1.3") if its <= grow else mpfr("0.7") if its >= grow + 5 else 1)
         h = min(h, mpfr(o.get("hmax", "0.5")))
         json.dump(dict(a=[st(v, 100) for v in a], e=st(e, 100), tau=[st(v, 100) for v in tau], h=st(h, 20), step=step,
                        path=path, folds=folds, v=None if S.v is None else [st(x, 60) for x in S.v]),
