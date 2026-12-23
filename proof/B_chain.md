@@ -1372,7 +1372,11 @@ double precision: observed 2.0×10⁻³ against the bound 0.83, 0; `--mutate=per
 **Status.** The gap is closed: L′ and F′ are *certified* (python-flint; Π by hand), conditional on Braaksma's theorem
 only, at u\* = 0.00919681, L₀ = 79, n₀ = e^{79.55}, C₇ = e^{58.281} (17.1's e^{79.60} and e^{58.301} are weaker and
 hold). Lemma Π, the test of D and their use in both scripts were read a second time (2026-12-23) and the runs repeated;
-the path code has no second certificate; the review's independent flow (`b5_flow_review.py flow`, exit 0) stays below
+**A second implementation agrees** ([B1_path_review.md](B1_path_review.md); it shares none of this code): ε_flow =
+0.0789, Σx_Φ = 13791, n₀ = e^{79.40}, C₇ = e^{58.103}. **The tube's constants:** both scripts take lemma S's η at the
+zero's centre, for every p in K_f. Over K_f lemma S proves only a bound 10¹³ times larger, and with it `b5_flow.py`
+stops (ε_G = 0.108). So the certificate of e^{79.55} and e^{58.281} over K_f is the second implementation's, which uses
+the constants of the 2×10⁻⁶ box. The review's independent flow (`b5_flow_review.py flow`, exit 0) stays below
 the path record (true/x ≤ 0.999 at the trace points). §16's records are the disc code, whose arcs reach arg z < 0: not
 covered here; its flow with `--tube=path` gives 8602.4 against 8605.2 (`b5_flow_path_u0.00850084.json`; B5(2) and B7 not
 rerun).

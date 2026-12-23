@@ -106,7 +106,7 @@ def closing(c, lnn):
     Xp = la.exp(c["kC"] * u) * 3 * Cn * 2 * c["vt_lip"] / (n + 1) * nV
     G4 = c["gC"] * Xp * la.pow_arb(u, 1 - dl) / (1 - dl)
     LJ = 2 * c["Gmax"] * 10 / arb("0.01") ** 2           # Cauchy: second derivative of g on the polydisc, smallest radius 0.01
-    G5 = kV * LJ * c["x_max"] * tau * u
+    G5 = kV * LJ * c["x_max"] * tau                      # J_F moves by L_J|W|/z and enters a~' over z: int |W|/z^2 <= x eps/z1
     G6 = G_L / n                                          # the (1 - eps) of the C-row: eps times the inner part
     G = G_L + G1 + G2 + G3 + G4 + G5 + G6
     # ---- the slow data rate d
