@@ -1187,7 +1187,7 @@ Angles in radians, clearances in units of r₁.
 13 was not run.** The stop of 7.12 at −2.0043 was the choice, not a wall: the new rule takes 7.11's contour there and
 sector 10 finishes. The stop of sector 14 at −0.54 was the predictor, not noise and not a branch point. Sector 12's end
 at −1.5515 was the step length, not a wall: with short steps it goes on to −1.5463, and no further yet. Resolved to 10
-%: 90 of 277 lower-half points; over those sup |S₁| = 7.08×10⁵ at arg −0.691 and sup |G| = 2.74, against 68 allowed.
+%: 90 of 282 lower-half points; over those sup |S₁| = 7.08×10⁵ at arg −0.691 and sup |G| = 2.74, against 68 allowed.
 That is not sup over the circle.
 
 - **The rule** (`choose`). Order: the contour in use, small moves of it (each of p₀, b₁, R_b, b₂ by one and two grid
@@ -1240,7 +1240,7 @@ That is not sup over the circle.
   −0.021); 11: 2.1×10⁻¹⁰ (−0.012, −0.031); 14: 3.9×10⁻⁹ (0.073, 0.023); 12: not run. `twocont` on sector 10's record −8
   (a detour record, |x| = 12.1) finds no B of the same root: its nearer B has a clear band and a root 8×10⁻² away, a
   pole between the two; the record of the old checks is −1 (7.12). `meet --mutate=swap` exit 1.
-- **S₁.** Resolved to 10 %: 0 of 33, 33, 33, 34, 5 on sectors 8 to 12; 56 of 104 on 14; 34 of 35 on 15. The read stays
+- **S₁.** Resolved to 10 %: 0 of 33, 33, 33, 34, 10 on sectors 8 to 12; 56 of 104 on 14; 34 of 35 on 15. The read stays
   unresolved from −3.14 to −1.55, where the forecast puts sup |G| = 17.6 by the mirror: that is the open part. |G| is
   0.74, 0.89 and 1.76 times the 22-term series (10th, 50th, 90th percentile, 97 resolved with the mirror). The Cauchy
   bound from the lower half's sup |S₁| = 7.3×10⁵ (not a bound: the circle is incomplete): 2.9 and 6.2×10⁻³ (measured) at
