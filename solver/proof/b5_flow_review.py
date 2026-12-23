@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 """Independent review of B_chain.md section 17 (#366): Lemma L' and Theorem F' (proof/B1_flow_review.md).
 
-Shares with b5_labelflow.py, b5_flow.py, b5_label.py, b5_jump.py: python-flint, the equations of B5_inner.md 1.2 and
-Lemma 2 (the inner field G0, the exact eps-system), the zero's centre (krawczyk.XHAT) and lemma S's stored numbers, each
-one said where it is read. It imports none of those four scripts and none of b5_formulas / b5_bounds / fixed_point.
-Needs only float64 and python-flint (no np.longdouble).
+Shares with b5_labelflow.py, b5_flow.py, b5_label.py, b5_jump.py: python-flint, the equations of B5_inner.md 1.2 and Lemma 2 (the inner
+field G0, the exact eps-system), the zero's centre (krawczyk.XHAT, A_STAR and WF_STAR below) and lemma S's stored numbers (rp = 0.141,
+domain D of A_certify.md 11.3), each said where it is read. It imports none of those four scripts, nor b5_formulas, b5_bounds or
+fixed_point (fixed_point.setup only in `series --check`, as a check). Records are read, not recomputed: b5_flow_cont_Kf_L79 (x', x, trace),
+b5_labelflow_u*.json (eps_flow), b5_jump / b7_ift records (C_E, B7's numbers). float64 and python-flint only; scipy for the ODE solver; no
+np.longdouble. All runs `nice -n 10`; the transport is numerical (midpoints; the error is read from the spread over step, order, start z0).
 
-    python3 b5_flow_review.py series [--N=60] [--check]      my formal series Y_N of the inner solution; --check compares
-                                                              it with fixed_point.setup (check only)
-    python3 b5_flow_review.py label  [--ustar=0.00919681] [--z1=...] [--json=out.json] [--mutate=dropP|sign|nostiff]
-        my transport of the 7 x 7 secant system and the label matrix R~ at u*. Not a bound: a numerical estimate whose error
-        is read from the spread over step size, Taylor order, start z0 and precision.
-    python3 b5_flow_review.py joint                           the arithmetic of 17.1 (ln n0, ln C7)
-Exit 0 when the checks pass, 1 when one fails.
+    python3 b5_flow_review.py series --N=40 --check      my formal series Y_N of the inner solution against fixed_point.setup (exit 0 at 3e-55)
+    python3 b5_flow_review.py label                      Lemma L': my transport of the 7 x 7 secant system from z0 to u* and ||R~||_inf (3 min);
+        --ustar=0.0091 --z0=0.0001 reproduces the stored double-precision 0.060019 (b5_label_numeric_far.json)
+        --mutate=dropP drops the P <- Phi coupling: exit 1;  --mutate=sign wrong sign of the stiff exponent: exit 1
+    python3 b5_flow_review.py flow --cache=grid.npz --json=flow.json
+        Theorem F': the true linearized flow V = n W at n = e^80 (forcing from the exact eps-system, slaved b-mode) with the worst start data
+        in B5(1)'s ball x', my entrywise majorant, and both against the record's x (8 min the first time, 3 min with the cache)
+        --mutate=forcex100 forcing times 100: exit 1;  --mutate=fastsign fast kernel with the wrong sign: exit 1
+    python3 b5_flow_review.py domain [--sym] [--zmax=X]  hypothesis (a): the discs of the Cauchy estimates against lemma S's domain D (exit 1:
+                                                          6 of 111 discs leave D); --zmax=0.0075 keeps the panels that end below 0.0075: exit 0
+    python3 b5_flow_review.py joint [--mutate=exp]       ln n0, ln C7 and the split of the 5.00 from the stored numbers (exit 0; --mutate=exp: 1)
+Exit 0 when the checks pass, 1 when one fails, 2 on a self-test failure.
 """
 import json
 import math
@@ -240,7 +247,7 @@ def midmat(M):
     return acb_mat([[M[i, j].mid() for j in range(M.ncols())] for i in range(M.nrows())])
 
 
-def panel(Yc, o, Uc, h, L, N, drop=False):
+def panel(Yc, o, Uc, h, L, N, drop=False, flip=False):
     """transfer matrix of phi from U = Uc to U = Uc - h (z grows)"""
     zt, Y, cols = jac_taylor(Yc, o, Uc, L, N)
     if drop:                                         # mutation: drop the P <- Phi coupling (rows P, column Phi)
@@ -248,6 +255,8 @@ def panel(Yc, o, Uc, h, L, N, drop=False):
             for i in (0, 1):
                 cols[j][i] = acb_series([0])
     Ms = mat_series(zt, cols, L)
+    if flip:                                         # mutation: the stiff exponent with the wrong sign (-1/2 in place of +1/2)
+        Ms[0] = Ms[0] - acb_mat(7, 7, [1 if i == j else 0 for i in range(7) for j in range(7)])
     cs = [acb_mat(7, 7, [1 if i == j else 0 for i in range(7) for j in range(7)])]
     for m in range(L - 1):
         acc = Ms[0] * cs[m]
@@ -321,10 +330,10 @@ def label_matrix(Yc, o, G, z0, ustar, dU, L, N, drop=False, flip=False):
     while Uc > U1:
         if float(Uc) > big:
             hstep = min(arb(float(OPTS.get("dUbig", "10"))), Uc - arb(big))
-            Pn = panel(Yc, o, Uc, hstep, int(OPTS.get("Lbig", "30")), int(OPTS.get("Nbig", "14")), drop)
+            Pn = panel(Yc, o, Uc, hstep, int(OPTS.get("Lbig", "30")), int(OPTS.get("Nbig", "14")), drop, flip)
         else:
             hstep = min(arb(dU), Uc - U1)
-            Pn = panel(Yc, o, Uc, hstep, L, N, drop)
+            Pn = panel(Yc, o, Uc, hstep, L, N, drop, flip)
         T = midmat(midmat(Pn) * T)
         Uc = Uc - hstep
     out = T * S0
@@ -335,10 +344,10 @@ def label_matrix(Yc, o, G, z0, ustar, dU, L, N, drop=False, flip=False):
 
 def run_label():
     ustar = float(OPTS.get("ustar", "0.00919681"))
-    N = int(OPTS.get("N", 48))
-    L = int(OPTS.get("L", 40))
+    N = int(OPTS.get("N", 40))
+    L = int(OPTS.get("L", 30))
     dU = float(OPTS.get("dU", 6))
-    z0s = [float(x) for x in OPTS.get("z0", "0.001,0.0005,0.00025").split(",")]
+    z0s = [float(x) for x in OPTS.get("z0", "0.0001,0.00005").split(",")]
     Yc = formal_series(N + 2)
     ctx.prec = 320
     w = Yc["w"]
@@ -351,9 +360,307 @@ def run_label():
     for z0 in z0s:
         lab, V, out = label_matrix(Yc, o, G, z0, ustar, dU, L, N, drop=(MUT == "dropP"), flip=(MUT == "sign"))
         Rt = V.inv() * (lab - acb_mat(2, 2, [1, 0, 0, 1])) * V
-        rows.append((z0, lab, Rt, out))
-        print(f"z0 {z0}: ||R~||_inf = {inf_norm(Rt):.6f}   |phi_P| {max(float(abs(out[i, j]).mid()) for i in (0, 1) for j in (0, 1)):.3e}")
-    return rows, V
+        nrm = inf_norm(Rt)
+        pP = max(float(abs(out[i, j]).mid()) for i in (0, 1) for j in (0, 1))
+        pC = max(float(abs(out[i, j]).mid()) for i in (4, 5, 6) for j in (0, 1))
+        print(f"z0 {z0}: ||R~||_inf = {nrm:.6f}   max |phi_P| {pP:.3e}   max |phi_C| {pC:.3e} (per unit k, not per unit V^-1 k)")
+        rows.append(dict(z0=z0, R=nrm, phiP=pP, phiC=pC))
+    here = os.path.dirname(os.path.abspath(__file__))
+    bad = 0
+    mine = max(r["R"] for r in rows)
+    recf = os.path.join(here, f"b5_labelflow_u{OPTS.get('ustar', '0.00919681')}.json")
+    ref = None
+    if os.path.exists(recf):
+        rec = json.load(open(recf))
+        eps_flow = rec["epsL"]
+        ref = dict(eps_flow=eps_flow, flow_pt=rec.get("flow_pt"), flow_psC=rec.get("flow_psC"))
+        print(f"mine {mine:.5f} against eps_flow {eps_flow:.5f} (ratio {mine / eps_flow:.3f}); stored flow_pt {rec.get('flow_pt'):.3e}, flow_psC {rec.get('flow_psC'):.3e}")
+        if not (math.isfinite(mine) and mine <= eps_flow):
+            print("FAIL: the numerical label variation exceeds the certified eps_flow")
+            bad += 1
+    far = json.load(open(os.path.join(here, "b5_label_numeric_far.json")))
+    for zf, rf in zip(far["z"], far["R"]):
+        if abs(zf - ustar) < 1e-9 and 1e-4 in z0s:
+            mm = next(r["R"] for r in rows if r["z0"] == 1e-4)
+            print(f"stored double-precision variation at {zf}: {rf:.6f}; mine at z0 = 1e-4: {mm:.6f}")
+            if abs(mm - rf) > 2e-4:
+                print("FAIL: my label differs from the stored double-precision flow")
+                bad += 1
+    if "json" in OPTS:
+        json.dump(dict(ustar=ustar, rows=rows, ref=ref, mutate=MUT, N=N, L=L, dU=dU), open(OPTS["json"], "w"))
+    return 1 if bad else 0
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# 4. the exact eps-system (B5_inner.md 1.2: closed in (P, Q, C, Theta)) and its first-order forcing along the path
+# ----------------------------------------------------------------------------------------------------------------------
+def _mat(L):
+    cols = [L({1: acb(1), -1: acb(0)}), L({1: acb(0), -1: acb(1)})]
+    return acb_mat([[cols[0][1], cols[1][1]], [cols[0][-1], cols[1][-1]]])
+
+
+def _solve2(M, v):
+    x = M.solve(acb_mat([[v[1]], [v[-1]]]))
+    return {1: x[0, 0], -1: x[1, 0]}
+
+
+class EpsModel:
+    """the exact system of B5_inner.md 1.2 at a given eps, evaluated at a point (acb)"""
+
+    def __init__(self, w):
+        self.o = Ops(w, acb(0), acb(1))
+
+    def maps(self, z, eps, P, Q, C, Th):
+        o = self.o
+        e1 = eps * (1 - eps)
+        CT = o.ee(C, Th)
+        Cop = lambda X: o.op(C, X)
+        Bop = lambda X: o.op(CT, X)
+        def Eop(X):
+            DX, BX = o.D(X, 1), Bop(X)
+            CX = Cop({k: X[k] - eps * DX[k] for k in ODD})
+            return {m: CX[m] + e1 * z * BX[m] for m in ODD}
+        Mop = lambda X: {m: X[m] - (eps / z) * Cop(Cop(X))[m] for m in ODD}
+        return Cop, Bop, Eop, Mop
+
+    def phi_rel(self, z, eps, P, Q, C, Th):
+        """Phi from the relation (I - (eps/z) C^2) Phi = E Q - D P + eps' C B P"""
+        o = self.o
+        e1 = eps * (1 - eps)
+        Cop, Bop, Eop, Mop = self.maps(z, eps, P, Q, C, Th)
+        EQ, DP, CBP = Eop(Q), o.D(P, 1), Cop(Bop(P))
+        rhs = {m: EQ[m] - DP[m] + e1 * CBP[m] for m in ODD}
+        return _solve2(_mat(Mop), rhs)
+
+    def q_of(self, z, eps, P, Phi, C, Th):
+        o = self.o
+        e1 = eps * (1 - eps)
+        Cop, Bop, Eop, Mop = self.maps(z, eps, P, None, C, Th)
+        MPhi, DP, CBP = Mop(Phi), o.D(P, 1), Cop(Bop(P))
+        rhs = {m: MPhi[m] + DP[m] - e1 * CBP[m] for m in ODD}
+        return _solve2(_mat(Eop), rhs)
+
+    def rates(self, z, eps, P, Q, C, Th):
+        """P_z, Q_z, C_z, Theta_z of (a)-(d)"""
+        o = self.o
+        Cop, Bop, Eop, Mop = self.maps(z, eps, P, Q, C, Th)
+        Phi = self.phi_rel(z, eps, P, Q, C, Th)
+        Pz = {m: Phi[m] / (2 * z) for m in ODD}
+        D2Q, BP, CPhi = o.D(Q, 2), Bop(P), Cop(Phi)
+        A2 = {m: -z * D2Q[m] + (1 - eps) * z * BP[m] for m in ODD}
+        Qz = {m: (CPhi[m] + A2[m]) / (2 * z * z) for m in ODD}
+        CTh = o.ee(C, Th)
+        Cz = {nu: (1 - eps) * CTh[nu] / 2 for nu in EVEN}
+        PP, QQ = o.ee_odd(P, P), o.ee_odd(Q, Q)
+        Eh = {nu: (PP[nu] + eps * z * QQ[nu]) / 2 for nu in EVEN}
+        TE, TT = o.ee(Th, Eh), o.ee(Th, Th)
+        h = {nu: Eh[nu] - (1 + eps) * Th[nu] + eps * z * (TE[nu] - (1 - eps) * TT[nu]) for nu in EVEN}
+        Thz = {nu: h[nu] / (2 * eps * z) for nu in EVEN}
+        return Pz, Qz, Cz, Thz, Phi
+
+    def field(self, z, eps, P, Phi, C, vt, dl="1e-30"):
+        """the vector field in (P, Phi, C, vartheta): Phi_z by a central difference of the relation along the flow"""
+        o = self.o
+        E0 = {nu: v for nu, v in o.sq(P).items()}
+        Th = {nu: E0[nu] + vt[nu] for nu in EVEN}
+        Q = self.q_of(z, eps, P, Phi, C, Th)
+        Pz, Qz, Cz, Thz, Phi2 = self.rates(z, eps, P, Q, C, Th)
+        d = arb(dl)
+
+        def at(sg):
+            Ps = {m: P[m] + sg * d * Pz[m] for m in ODD}
+            Qs = {m: Q[m] + sg * d * Qz[m] for m in ODD}
+            Cs = {nu: C[nu] + sg * d * Cz[nu] for nu in EVEN}
+            Ts = {nu: Th[nu] + sg * d * Thz[nu] for nu in EVEN}
+            return self.phi_rel(z + sg * d, eps, Ps, Qs, Cs, Ts)
+        pp, pm = at(1), at(-1)
+        Phiz = {m: (pp[m] - pm[m]) / (2 * d) for m in ODD}
+        PPz = o.ee_odd(P, Pz)
+        vtz = {nu: Thz[nu] - PPz[nu] for nu in EVEN}
+        return Pz, Phiz, Cz, vtz, Phi2, Phi
+
+
+def _ee_odd(self, A, B):
+    """[A B] for odd x odd -> even set (no 1/2)"""
+    return {nu: sum((A[a] * B[nu - a] for a in ODD if (nu - a) in ODD), self.zero) for nu in EVEN}
+
+
+Ops.ee_odd = _ee_odd
+
+
+def inner_state(Yc, z, N):
+    """Y_in(z) at a complex point z from the series (numbers)"""
+    def ev(s):
+        acc = acb(0)
+        for k in range(N - 1, -1, -1):
+            acc = acc * z + cf(s, k)
+        return acc
+    return ({m: ev(Yc["P"][m]) for m in ODD}, {m: ev(Yc["Phi"][m]) for m in ODD}, {nu: ev(Yc["C"][nu]) for nu in EVEN})
+
+
+def forcing_at(model, Yc, z, N, eps="1e-40"):
+    """(f_P, f_Phi, f_C) = (F_eps - F_0)/eps at Y_in(z), vartheta = 0, and Xi_in = the vartheta rate at Y_in (eps -> 0)"""
+    e = arb(eps)
+    P, Phi, C = inner_state(Yc, z, N)
+    vt0 = {nu: acb(0) for nu in EVEN}
+    Pz, Phiz, Cz, vtz, _, _ = model.field(z, e, P, Phi, C, vt0)
+    o = model.o
+    g = zG0(o, z, P, Phi, C)                              # 2 z^2 G0
+    CE = o.ee(C, o.sq(P))
+    F0P = {m: Phi[m] / (2 * z) for m in ODD}
+    F0Phi = {m: (Phi[m] + g[m]) / (2 * z * z) for m in ODD}
+    F0C = {nu: CE[nu] / 2 for nu in EVEN}
+    fP = [(Pz[m] - F0P[m]) / e for m in (1, -1)]
+    fPhi = [(Phiz[m] - F0Phi[m]) / e for m in (1, -1)]
+    fC = [(Cz[nu] - F0C[nu]) / e for nu in (0, 2, -2)]
+    Xi = [vtz[nu] for nu in (0, 2, -2)]
+    return fP, fPhi, fC, Xi
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# 5. the path, the true linearized flow V = n W and my majorant
+# ----------------------------------------------------------------------------------------------------------------------
+def jac_point(o, Yc, z, N, hfd="1e-40"):
+    """A_z at the inner state, 7 x 7 numpy complex, finite differences of the field in 480-bit arithmetic"""
+    import numpy as np
+    P, Phi, C = inner_state(Yc, z, N)
+    Y = [P[1], P[-1], Phi[1], Phi[-1], C[0], C[2], C[-2]]
+    F0 = field(o, z, Y)
+    h = arb(hfd)
+    A = np.zeros((7, 7), complex)
+    for j in range(7):
+        Yj = [Y[i] + (h if i == j else 0) for i in range(7)]
+        Fj = field(o, z, Yj)
+        for i in range(7):
+            A[i, j] = complex((Fj[i] - F0[i]) / h)
+    return A
+
+
+def path_points(alpha, c, ustar, r1, z0, dU=1.0, dth=0.01):
+    """z(tau), dz/dtau on the path: tau runs over the ray in U = 1/|z| (z = e^{i alpha}/U, tau = 1/z0 - U), then the spiral in theta
+    (tau = (1/z0 - 1/r1) + (alpha - theta))"""
+    import numpy as np
+    ea = complex(math.cos(alpha), math.sin(alpha))
+    Ua, Ub = 1 / z0, 1 / r1
+    nr = int(math.ceil((Ua - Ub) / dU))
+    taus, zs, dz, kinds = [], [], [], []
+    for k in range(nr + 1):
+        U = Ua - (Ua - Ub) * k / nr
+        taus.append(Ua - U)
+        zs.append(ea / U)
+        dz.append(ea / (U * U))                             # dz/dtau = dz/d(-U)... tau = Ua - U: dz/dtau = -dz/dU = ea / U^2
+        kinds.append("ray")
+    T0 = Ua - Ub
+    ns = int(math.ceil(alpha / dth))
+    import cmath
+    for k in range(1, ns + 1):
+        th = alpha - alpha * k / ns
+        z = ustar * cmath.exp(complex(-c, 1) * th)
+        taus.append(T0 + (alpha - th))
+        zs.append(z)
+        dz.append(-z * complex(-c, 1))                       # dz/dtau = -dz/dtheta
+        kinds.append("spiral")
+    return np.array(taus), np.array(zs), np.array(dz), kinds
+
+
+def run_flow():
+    import numpy as np
+    from scipy.interpolate import CubicSpline
+    from scipy.integrate import solve_ivp
+    ustar = float(OPTS.get("ustar", "0.00919681"))
+    r1 = float(OPTS.get("r1", "0.008695"))
+    z0 = float(OPTS.get("z0", "0.002"))
+    N = int(OPTS.get("N", 48))
+    kappa = 0.3
+    alpha = math.pi / 2 + kappa
+    c = math.log(ustar / r1) / alpha
+    Yc = formal_series(N + 2, 480)
+    ctx.prec = 480
+    w = Yc["w"]
+    model = EpsModel(w)
+    o = model.o
+    taus, zs, dzs, kinds = path_points(alpha, c, ustar, r1, z0, dU=float(OPTS.get("dU", "1.0")), dth=float(OPTS.get("dth", "0.01")))
+    K = len(taus)
+    print(f"path points {K}, c = {c:.6f}")
+    cache = OPTS.get("cache")
+    if cache and os.path.exists(cache):
+        dat = np.load(cache)
+        Areg, fv, Xv = dat["Areg"], dat["fv"], dat["Xv"]
+    else:
+        Areg = np.zeros((K, 7, 7), complex)
+        fv = np.zeros((K, 7), complex)
+        Xv = np.zeros((K, 3), complex)
+        for k in range(K):
+            z = acb(zs[k].real, zs[k].imag)
+            A = jac_point(o, Yc, z, N)
+            A[2, 2] -= 1 / (2 * zs[k] ** 2)
+            A[3, 3] -= 1 / (2 * zs[k] ** 2)
+            Areg[k] = A
+            fP, fPhi, fC, Xi = forcing_at(model, Yc, z, N)
+            fv[k] = [complex(fP[0]), complex(fP[1]), complex(fPhi[0]), complex(fPhi[1]), complex(fC[0]), complex(fC[1]), complex(fC[2])]
+            Xv[k] = [complex(x) for x in Xi]
+            if k % 100 == 0:
+                print(f"  grid {k}/{K}", flush=True)
+        if cache:
+            np.savez(cache, Areg=Areg, fv=fv, Xv=Xv, taus=taus, zs=zs)
+    if "gridonly" in OPTS:
+        return None
+    # the C-row coupling of the slaved vartheta: V_C' += z [C Xi]  (V_vt = 2 z Xi)
+    Cin = np.zeros((K, 3), complex)
+    for k in range(K):
+        z = acb(zs[k].real, zs[k].imag)
+        _, _, C = inner_state(Yc, z, N)
+        Cin[k] = [complex(C[0]), complex(C[2]), complex(C[-2])]
+    fC_extra = np.zeros((K, 3), complex)
+    for k in range(K):
+        Cd = {0: Cin[k][0], 2: Cin[k][1], -2: Cin[k][2]}
+        Xd = {0: Xv[k][0], 2: Xv[k][1], -2: Xv[k][2]}
+        prod = {nu: sum((Cd[a] * Xd[nu - a] for a in EVEN if (nu - a) in EVEN), 0) for nu in EVEN}
+        fC_extra[k] = zs[k] * np.array([prod[0], prod[2], prod[-2]])
+    ftot = fv.copy()
+    ftot[:, 4:7] += fC_extra
+    nray = sum(1 for k in kinds if k == "ray")
+    legs = [(0, nray - 1), (nray - 1, K - 1)]               # the path has a corner at r1: one spline per leg
+    PHI = np.zeros((7, 7))
+    PHI[2, 2] = PHI[3, 3] = 1.0
+    FS = -1.0 if MUT == "fastsign" else 1.0                  # mutation: the fast kernel with the wrong sign (the fast mode grows)
+    legd = []
+    for (i0, i1) in legs:
+        sl = slice(i0, i1 + 1)
+        legd.append(dict(t0=taus[i0], t1=taus[i1], spA=CubicSpline(taus[sl], Areg[sl].reshape(-1, 49)), spf=CubicSpline(taus[sl], ftot[sl]),
+                         spz=CubicSpline(taus[sl], zs[sl]), spdz=CubicSpline(taus[sl], dzs[sl])))
+
+    def make(leg):
+        spA, spf, spz, spdz = leg["spA"], leg["spf"], leg["spz"], leg["spdz"]
+
+        def Mat(t):
+            z = spz(t)
+            return spA(t).reshape(7, 7) + FS * PHI / (2 * z * z)
+
+        def rhs_col(t, v):
+            return np.concatenate([spdz(t) * (Mat(t) @ v[:7] + spf(t) * v[7]), [0]])
+
+        def jac_col(t, v):
+            J = np.zeros((8, 8), complex)
+            J[:7, :7] = spdz(t) * Mat(t)
+            J[:7, 7] = spdz(t) * spf(t)
+            return J
+        return rhs_col, jac_col
+    cols = []
+    for j in range(8):
+        y = np.zeros(8, complex)
+        y[j] = 1.0
+        sols = []
+        for leg in legd:
+            rhs_col, jac_col = make(leg)
+            sol = solve_ivp(rhs_col, (leg["t0"], leg["t1"]), y, method="BDF", jac=jac_col, rtol=1e-10, atol=1e-13, dense_output=True)
+            sols.append(sol)
+            y = sol.y[:, -1]
+        cols.append(sols)
+        print(f"  column {j}: nfev {[sl.nfev for sl in sols]} status {[sl.status for sl in sols]}", flush=True)
+    return dict(taus=taus, zs=zs, legs=legd, cols=cols, Yc=Yc, alpha=alpha, c=c, K=K, Areg=Areg, fv=ftot, Xv=Xv, ustar=ustar, z0=z0,
+                r1=r1, PHI=PHI, make=make)
+
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -391,55 +698,157 @@ def path_panels(z0, ustar, r1, hU=4.0, hth=0.15, rcf=1.5, rp=0.141, kappa=0.3):
     return pans, alpha, c, cover
 
 
+def _leg_of(res, t):
+    return 0 if t <= res["legs"][0]["t1"] else 1
+
+
+def _eval_col(res, j, ts):
+    import numpy as np
+    out = np.zeros((len(ts), 8), complex)
+    for i, t in enumerate(ts):
+        k = _leg_of(res, t)
+        out[i] = res["cols"][j][k].sol(t)
+    return out
+
+
+def run_flow_cmd():
+    import numpy as np
+    from scipy.integrate import solve_ivp
+    res = run_flow()
+    if res is None:
+        return 0
+    taus, legs = res["taus"], res["legs"]
+    ustar, z0 = res["ustar"], res["z0"]
+    rec = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), OPTS.get("record", "b5_flow_cont_Kf_L79_u0.00919681.json"))))
+    xs = rec["xs_data"]                                    # B5(1)'s data at z0 (stored, taken as given): P, Phi/|z0|, C, vartheta
+    xprime = np.array([xs[0], xs[1], xs[2] * z0, xs[3] * z0, xs[4], xs[5], xs[6]])
+    taue = np.linspace(taus[0], taus[-1], int(OPTS.get("npts", "41")))
+    zz = np.array([legs[_leg_of(res, t)]["spz"](t) for t in taue])
+    T = np.zeros((len(taue), 7, 7), complex)
+    for j in range(7):
+        T[:, :, j] = _eval_col(res, j, taue)[:, :7]
+    Vf = _eval_col(res, 7, taue)[:, :7]
+    if MUT == "forcex100":
+        Vf = Vf * 100
+    true_bound = np.abs(Vf) + np.abs(T) @ xprime                     # sup over all start data with |start| <= x' (linear: exact)
+    if not np.all(np.isfinite(true_bound)):
+        print("FAIL: the flow is not finite")
+        return 1
+    # my majorant: m' = diag(Re) m + |offdiag| m + |f|, along tau, started at x'
+    m = xprime.copy()
+    msols = []
+    for leg in legs:
+        spA, spf, spz, spdz = leg["spA"], leg["spf"], leg["spz"], leg["spdz"]
+
+        def rhs(t, mm, spA=spA, spf=spf, spz=spz, spdz=spdz):
+            z = spz(t)
+            Mt = spdz(t) * (spA(t).reshape(7, 7) + (-1.0 if MUT == "fastsign" else 1.0) * res["PHI"] / (2 * z * z))
+            Off = np.abs(Mt)
+            np.fill_diagonal(Off, 0)
+            return np.real(np.diag(Mt)) * mm + Off @ mm + np.abs(spdz(t)) * np.abs(spf(t))
+        sol = solve_ivp(rhs, (leg["t0"], leg["t1"]), m, method="BDF", rtol=1e-9, atol=1e-12, dense_output=True)
+        msols.append(sol)
+        m = sol.y[:, -1]
+    M = np.array([msols[_leg_of(res, t)].sol(t) for t in taue])
+    names = ["P+", "P-", "Phi+", "Phi-", "C0", "C2", "C-2"]
+    print(f"{'|z|':>9} {'arg':>6} " + " ".join(f"{n:>9}" for n in names) + "   (true flow bound |V_f| + |T| x'  /  my majorant)")
+    for i in range(0, len(taue), max(1, len(taue) // 14)):
+        print(f"{abs(zz[i]):9.6f} {np.angle(zz[i]):6.3f} " + " ".join(f"{true_bound[i, j]:9.3f}" for j in range(7)))
+        print(" " * 17 + " ".join(f"{M[i, j]:9.3f}" for j in range(7)))
+    xend = np.array(rec["x_end"])
+    print("record x_end                  " + " ".join(f"{v:9.3f}" for v in xend))
+    ratio_end = true_bound[-1] / xend
+    print("true bound / x_end at u*      " + " ".join(f"{v:9.3f}" for v in ratio_end))
+    bad = 0
+    if np.any(true_bound[-1] > xend):
+        print("FAIL: the true linearized flow (worst start data) exceeds x_end")
+        bad += 1
+    if np.any(M < true_bound * (1 - 1e-6)):
+        print("FAIL: my majorant is below the true flow bound (code error)")
+        bad += 1
+    for t in rec["trace"]:                                  # the record's x at its panel ends: points on the ray and the end
+        k = int(np.argmin(np.abs(np.abs(res["zs"]) - t[0]) + 10 * np.abs(np.angle(res["zs"]) - t[1])))
+        tk = taus[k]
+        Tk = np.array([_eval_col(res, j, [tk])[0, :7] for j in range(7)]).T
+        tb = np.abs(_eval_col(res, 7, [tk])[0, :7]) + np.abs(Tk) @ xprime
+        r = tb / np.array(t[2])
+        print(f"record trace |z| {t[0]:.6f} arg {t[1]:.3f}: true bound / x = " + " ".join(f"{v:.3f}" for v in r))
+        if np.any(r > 1):
+            print("FAIL: true bound above the trace's x")
+            bad += 1
+    sx_mine = (M[-1, 2] + M[-1, 3]) / ustar
+    sx_true = (true_bound[-1, 2] + true_bound[-1, 3]) / ustar
+    print(f"sum over mu of x_Phi at u*: record {rec['xPhi_sum']:.1f}; my majorant {sx_mine:.1f} (ratio {sx_mine / rec['xPhi_sum']:.3f}); "
+          f"the true flow's worst-case {sx_true:.1f} (ratio {sx_true / rec['xPhi_sum']:.4f})")
+    if sx_mine > rec["xPhi_sum"]:
+        print("NOTE: my majorant is cruder than the record's sum")
+    if OPTS.get("json"):
+        json.dump(dict(taue=taue.tolist(), absz=np.abs(zz).tolist(), true_bound=true_bound.tolist(), majorant=M.tolist(),
+                       sx_mine=sx_mine, sx_true=sx_true, sx_record=rec["xPhi_sum"], mutate=MUT), open(OPTS["json"], "w"))
+    return 1 if bad else 0
+
+
 def run_domain():
+    """hypothesis (a)/(e) of Theorem F': are the discs of the Cauchy estimates inside lemma S's domain D? Rebuilds the 111 panels of
+    b5_flow.Path (the record says 111), takes the disc |sigma| <= Rc about each panel end in the panel variable, and finds the largest
+    radius Rmax whose image lies in D (or in D u conj(D) with --sym, the author's assumption). The Taylor series of a panel needs
+    Rmax >= max(Rc, h).  Exit 1 when a panel fails.  --zmax=X keeps only the panels that end below |z| = X (a control that passes)."""
     ustar = float(OPTS.get("ustar", "0.00919681"))
     r1 = float(OPTS.get("r1", "0.008695"))
     rp = float(OPTS.get("rp", "0.141"))
-    rcf = 1.5
-    pans, alpha, c, cover = path_panels(0.002, ustar, r1, rp=rp)
-    print(f"panels {len(pans)} (the record says 111), c = {c:.6f}, cover = {cover:.8f}")
-    ea = complex(math.cos(alpha), math.sin(alpha))
-    worst, nbad, ndisc = 0.0, 0, 0
-    firstbad = None
-    # the path itself
-    for kind, va, vb in pans:
-        pts = [ea / (va + (vb - va) * t / 20) if kind == "ray" else ustar * complex(math.exp(-c * (va + (vb - va) * t / 20)), 0)
-               * complex(math.cos(va + (vb - va) * t / 20), math.sin(va + (vb - va) * t / 20)) for t in range(21)]
-        for z in pts:
-            if not in_D(z, rp):
-                print("the path itself leaves D at", z)
-                return 1
+    rcf = float(OPTS.get("rcf", "1.5"))
+    sym = "sym" in OPTS
+    import cmath
+    # self-test of D: the boundary of D at arg z = theta is |z| = R+ sin(3 pi/4 - theta) (A_certify.md 11.3)
+    for th in (0.0, 0.7, 1.4, 1.87):
+        rb = rp ** 2 * math.sin(3 * math.pi / 4 - th)
+        if not (in_D(rb * (1 - 1e-9) * cmath.exp(1j * th), rp) and not in_D(rb * (1 + 1e-6) * cmath.exp(1j * th), rp)):
+            print("self-test of D failed at theta", th)
+            return 2
+    pans, alpha, c, cover = path_panels(0.002, ustar, r1, hU=float(OPTS.get("hU", "4")), rcf=rcf, rp=rp)
+    print(f"panels {len(pans)} (the record says 111), c = {c:.6f}, cover = {cover:.8f}, D{' u conj(D)' if sym else ''}")
+    ea = cmath.exp(1j * alpha)
+
+    def zof(kind, vb, sg):
+        return ea / (vb + sg) if kind == "ray" else ustar * cmath.exp(complex(-c, 1) * (vb + sg))
+
+    def inside(z):
+        return in_D(z, rp) or (sym and in_D(z.conjugate(), rp))
+    zmax = float(OPTS.get("zmax", "1"))
+    bad, rows = 0, []
     for k, (kind, va, vb) in enumerate(pans):
+        if abs(zof(kind, vb, 0)) > zmax:
+            continue
         h = abs(va - vb)
-        Rc = rcf * h if kind == "arc" else min(rcf * h, vb / 2)
-        if kind == "ray":
-            Rc = min(Rc, (vb - 1 / cover) * 0.999999)
-        ndisc += 1
-        bad = 0
-        tot = 0
-        for rr in (1.0, 0.5):
-            for j in range(72):
-                sg = rr * Rc * complex(math.cos(2 * math.pi * j / 72), math.sin(2 * math.pi * j / 72))
-                z = ea / (vb + sg) if kind == "ray" else ustar * complex(math.exp(-c * (vb + sg)) if False else 0, 0) + \
-                    ustar * __import__("cmath").exp(complex(-c, 1) * (vb + sg))
-                tot += 1
-                if not in_D(z, rp):
-                    bad += 1
-                    worst = max(worst, abs(z) / max(1e-300, cover))
-        if bad:
-            nbad += 1
-            firstbad = firstbad or (k, kind, vb)
-    print(f"discs with a point outside lemma S's domain D: {nbad} of {ndisc} (first: {firstbad})")
-    return 0 if nbad == 0 else 1
+        Rc = rcf * h if kind == "arc" else min(rcf * h, vb / 2, (vb - 1 / cover) * 0.999999)
+        if not inside(zof(kind, vb, 0)) or not inside(zof(kind, va, 0)):
+            print(f"panel {k}: the path itself leaves D")
+            return 1
+        lo, hi = 0.0, 4 * h + 1
+        for _ in range(34):
+            mid = (lo + hi) / 2
+            good = all(inside(zof(kind, vb, rr * mid * cmath.exp(2j * math.pi * j / 90))) for rr in (1, 0.6, 0.3) for j in range(90))
+            lo, hi = (mid, hi) if good else (lo, mid)
+        need = max(Rc, h)
+        rows.append((k, kind, h, Rc, lo))
+        if lo < need * (1 - 1e-6):
+            bad += 1
+            print(f"  panel {k:3d} {kind:4s} h {h:8.4f}: Rc used {Rc:8.4f} = {Rc / h:.2f} h; largest disc inside {lo:8.4f} = {lo / h:.2f} h"
+                  + ("   (< h: the disc cannot contain the panel)" if lo < h else ""))
+    print(f"panels checked {len(rows)}; panels whose disc is not inside D: {bad}")
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
     if CMD == "series":
         sys.exit(cmd_series())
+    if CMD == "joint":
+        sys.exit(run_joint())
+    if CMD == "flow":
+        sys.exit(run_flow_cmd())
     if CMD == "domain":
         sys.exit(run_domain())
     if CMD == "label":
-        run_label()
-        sys.exit(0)
+        sys.exit(run_label())
     print(__doc__)
     sys.exit(2)
