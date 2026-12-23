@@ -44,6 +44,7 @@
    "F_ball_ok": true,
    "pad": 1e-12,
    "h2_ok": true,
+   "F_box_nodes_max_x": 93835.75507030157,
    "cells": {
     "ncells": 192,
     "rmax": 0.01050625,
@@ -106,6 +107,7 @@
    "F_ball_ok": true,
    "pad": 1e-12,
    "h2_ok": true,
+   "F_box_nodes_max_x": 242205.76078140805,
    "cells": {
     "ncells": 192,
     "rmax": 0.01199025,
@@ -168,6 +170,7 @@
    "F_ball_ok": true,
    "pad": 1e-09,
    "h2_ok": true,
+   "F_box_nodes_max_x": 510029.1290389884,
    "cells": {
     "ncells": 192,
     "rmax": 0.012996,
@@ -230,6 +233,7 @@
    "F_ball_ok": true,
    "pad": 1e-12,
    "h2_ok": true,
+   "F_box_nodes_max_x": 54421.06672435324,
    "cells": {
     "ncells": 192,
     "rmax": 0.00929296,
