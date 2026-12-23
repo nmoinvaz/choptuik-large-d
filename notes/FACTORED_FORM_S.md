@@ -1565,10 +1565,11 @@ it to 1.6186.
 | 120 to 500 | 3.591 | 3.142 | 4.311 | 3.496 |
 | 200 to 1000 | 3.446 | 3.259 (to 700) | 4.059 (to 500) | 3.453 (to 500) |
 
-No power has settled. This join's falls as D grows: between neighboring points it goes from 4.47 (D 30 to 50) to 3.32
-(D 700 to 1000) at M = 3, and from 6.57 (D 50 to 63) to 3.81 (D 400 to 500) at M = 5. The §12 join's rises at M = 3 and
-falls at M = 5. The two joins give 5.9 and 3.9 on the same window at M = 5, so the §12 join's 3.89 to 3.45 is not a
-property of the solution alone (numerical evidence). These data do not fix a limiting power.
+No power has settled. This join's falls as D grows: between neighboring points it goes from 4.47 (D 30 to 50) to 3.32 (D
+700 to 1000) at M = 3, and from 6.57 (D 50 to 63) to 3.81 (D 400 to 500) at M = 5. The §12 join's window powers rise at
+M = 3, where its σ_min jumps from point to point (powers between neighbors from −4.8 to 6.8), and fall at M = 5. The two
+joins give 5.9 and 3.9 on the same window at M = 5, so the §12 join's 3.89 to 3.45 is not a property of the solution
+alone (numerical evidence). These data do not fix a limiting power.
 
 **How.** Products are formed on (3M+3)//2 + 1 points, which is exact, then projected. Plain Newton from the §12 point
 stalls (max |F| 5.7·10⁻⁸ at D 120, 7.0·10⁻⁶ at D 30). The scaled Jacobian has two pairs of singular values far below
