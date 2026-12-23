@@ -22,7 +22,7 @@ Unprojected it is form S. At large n it is the inner model of notes/FIRST_ORDER.
     python3 join2_proj.py solve --from=POINT.json --M=3 --D=120 --out=PREFIX [--set=grid] [--walk=1|--plain=1] [--weak=K]
     python3 join2_proj.py ladder --from=A.json [--from2=B.json] --Ds=D1,D2,... --out=PREFIX
     python3 join2_proj.py csv --csv=join2_proj.csv FILE.json ...
-    python3 join2_proj.py fit --csv=join2_proj.csv [--mutate=target]
+    python3 join2_proj.py fit --csv=join2_proj.csv [--set=grid] [--grid=join2_band.csv,join2_m5.csv] [--mutate=target]
 
 The grid join of join2_mp.py is this join on the harmonics its M samples hold (no sin M, no even harmonic M + 1) with every
 product formed on those M points (command grid: its stored point solves that to its own residual, and not with exact
@@ -1024,6 +1024,36 @@ def poly_fit(ns, vs, order):
     return mp.lu_solve(A.T * A, A.T * b)
 
 
+WINDOWS = ((50, 120), (120, 500), (200, 1000))
+
+
+def powers(pts):
+    """p of sigma_min/E = a n^-p over each window of D that holds three of the points (D, sigma_min) or more"""
+    E = (mp.mpf("0.51") / mp.mpf("0.49")) ** (mp.mpf(1) / 2)
+    out = []
+    for lo, hi in WINDOWS:
+        sel = [(mp.log(D - 2), mp.log(sig) - (D - 2) * mp.log(E)) for D, sig in pts if lo <= D <= hi]
+        if len(sel) >= 3:
+            A = mp.matrix([[1, x] for x, _ in sel])
+            a = mp.lu_solve(A.T * A, A.T * mp.matrix([y for _, y in sel]))
+            top = max(float(mp.exp(x)) + 2 for x, _ in sel)
+            out.append("D %d to %d (%d points, to D %g): p %.3f" % (lo, hi, len(sel), top, -a[1]))
+    return "; ".join(out)
+
+
+def grid_powers(files, M):
+    """the same powers from the grid join's stored tables at x_l = 0.7"""
+    pts = {}
+    for f in files:
+        for r in csv.DictReader(open(f)):
+            sig = r.get("sigma_min_hp") or r.get("sigma_min")
+            if int(r["M"]) == M and r.get("xl", "0.7") == "0.7" and r.get("kind", "solve") == "solve" and sig:
+                if float(r["D"]) == 1000 and "sigma_min_hp" in r:
+                    continue  # saturated in double-double (notes/FACTORED_FORM_S.md 12.3)
+                pts[float(r["D"])] = (mp.mpf(r["D"]), mp.mpf(sig))
+    return powers(sorted(pts.values()))
+
+
 def fit(o):
     """Delta = L + s/n + ... and A = A0 + a/n + ... per M, over several windows and orders; pass: L within 1e-4 of 2 pi/omega*,
     s within 1% of the zero's slope, on every window from D 200 with orders 2 to 4"""
@@ -1055,6 +1085,11 @@ def fit(o):
                 print("  D >= %3d order %d (%2d points): L - L0 %s  s %s (%s%%)  A %s (A - A* %s)  %s" % (
                     dmin, order, len(sel), mp.nstr(a[0] - L0, 4), mp.nstr(a[1], 8), mp.nstr(100 * (a[1] / s0 - 1), 3),
                     mp.nstr(b[0], 9), mp.nstr(b[0] - A0, 3), "within" if good else "outside"))
+        sig = [(mp.mpf(r["D"]), mp.mpf(r["sigma_min"])) for r in rows
+               if int(r["M"]) == M and r["converged"] == "1" and r["sigma_min"]]
+        print("  sigma_min/E ~ n^-p, this join: %s" % powers(sorted(sig)))
+        if "grid" in o:
+            print("  sigma_min/E ~ n^-p, grid join: %s" % grid_powers(o["grid"].split(","), M))
         good = bool(fits) and all(fits)
         ok &= good
         print("  M %d: %s" % (M, "PASS" if good else "FAIL"))
