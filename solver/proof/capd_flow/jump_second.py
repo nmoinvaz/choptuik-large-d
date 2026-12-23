@@ -22,11 +22,16 @@ holds, 1 when it does not, 2 on a malformed input.
     jump_second.py flat <weights.json> <box.json> <stored.json> [--hbox=0] [--out=f.json] [--mutate=sign|dropcep]
         the formal series from the ODE, the majorant matrix L of the flat estimate and Lambda, with Perron weights of its own.
         Shared: lemma S's ball radius and weights and the truncation N (read from <stored.json>, the stored lemma S run).
+    jump_second.py stored <box.json> <rp> <k> <xia> <hbox> <out.json>
+        writes that file from the stored lemma S and flat estimate (shared code, python-flint, about a minute).
+    jump_second.py cross <run.log> <B.json> [--tag=x0.0625] [--mutate=sign]
+        CAPD's G against the stored B turned into capd's variables by this file's own formulas: all entries must overlap.
     jump_second.py invtest [--mutate=drop]
         planted truth for the inverse enclosure.
 """
 import argparse
 import json
+import os
 import re
 import sys
 from fractions import Fraction
@@ -626,6 +631,69 @@ def invtest_cmd(a):
     return 0 if inside else 1
 
 
+def stored_cmd(a):
+    """the one input `flat` shares with the stored proof: lemma S's ball radius and weights and its truncation N, from the
+    stored code (lemma6_sector_M.py), with the stored flat estimate's Lambda, weights and L for the comparison"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.join(here, ".."))
+    import lemma6_common
+    lemma6_common.install()
+    import lemma6_sector_M as L6SM
+    import fixed_point_M as FPM
+    from decimal import Decimal
+    d = json.load(open(a.box))
+    M = int(d["M"])
+    FPM.ZEROS[M] = list(d["p"])
+    ctx.prec = 320
+    St = L6SM.lemma_S_M(M, a.rp, int(a.k), a.hbox, verbose=False)
+    R = L6SM.flat_estimate_M(St, str(Decimal(a.xia) ** 2), diag=False, verbose=False)
+    rec = dict(M=M, N=St["N"], k=int(a.k), rho=St["rho"].str(30), wts_S=[float(v).hex() for v in St["wts"]], ok=bool(St["ok"] and R["ok"]),
+               comps=[[t, m] for t, m in St["comps"]], Lam=R["lam"].str(25), wts_R=[float(v).hex() for v in R["wts"]],
+               L=[[float(v.upper()) for v in row] for row in R["L"]])
+    json.dump(rec, open(a.out, "w"), indent=1)
+    print(f"N = {rec['N']}, rho = {rec['rho']}, Lambda = {rec['Lam']} -> {a.out}")
+    return 0 if rec["ok"] else 1
+
+
+def cross_cmd(a):
+    """CAPD's G against the stored B, through my own change of variables: the stored B is d(D, S, C)(xi_a)/d(D, S, C)(xi_1);
+    its S and C columns turned into capd's rows are G_P = B_D/xi_a, G_V = B_S/xi_a^2 - (1 + i mu w) B_D/xi_a, G_c = B_C. Every
+    complex entry of the log's G must overlap the stored one (both enclose the same set). --mutate=sign uses 1 - i mu w."""
+    d = json.load(open(a.stored))
+    M = int(d["M"])
+    odd, even = list(range(-M, M + 1, 2)), list(range(-M - 1, M + 2, 2))
+    no, ne = len(odd), len(even)
+    nc, n = 2 * no + ne, no + ne
+    xi = arb(fmpq(*[int(t) for t in str(Fraction(a.tag[1:])).split("/")])) if "/" in str(Fraction(a.tag[1:])) else arb(Fraction(a.tag[1:]).numerator)
+    jac, box, steps, done = read_log(a.runlog, a.tag, nc)
+    om = box[2 * nc]
+    sg = -1 if a.mutate == "sign" else 1
+    I = acb(0, 1)
+
+    def st(i, j):
+        (rm, rr), (im_, ir) = d["B"][i][j]
+        return acb(arb(rm) + arb(0, arb(rr).upper()), arb(im_) + arb(0, arb(ir).upper()))
+    n_ov = n_in = n_all = 0
+    worst = 0.0
+    for jj in range(n):
+        col = no + jj if jj < no else 2 * no + (jj - no)
+        for k in range(nc):
+            if k < no:
+                mine = st(k, col) / xi
+            elif k < 2 * no:
+                mu = odd[k - no]
+                mine = st(k, col) / (xi * xi) - (1 + sg * I * mu * om) * st(k - no, col) / xi
+            else:
+                mine = st(k, col)
+            cap = acb(jac[(2 * k, jj)], jac[(2 * k + 1, jj)])
+            for p, q in ((mine.real, cap.real), (mine.imag, cap.imag)):
+                n_all += 1
+                n_ov += bool(p.overlaps(q))
+                n_in += bool(q.lower() >= p.lower() and q.upper() <= p.upper())
+    print(f"stored B against CAPD's G at {a.tag}: {n_ov} of {n_all} real entries overlap, {n_in} inside the stored ones")
+    return 0 if n_ov == n_all else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -640,6 +708,14 @@ def main():
     t.add_argument("c1")
     t.add_argument("--b1", default=None, help="A_M2_6a_M7_cert015.json: check that the hull contains B1 and sigma(B1) too")
     t.add_argument("--mutate", default=None, choices=[None, "rem0", "noshift", "noconj"])
+    g = sub.add_parser("stored")
+    for nm in ("box", "rp", "k", "xia", "hbox", "out"):
+        g.add_argument(nm)
+    x_ = sub.add_parser("cross")
+    x_.add_argument("runlog")
+    x_.add_argument("stored")
+    x_.add_argument("--tag", default="x0.0625")
+    x_.add_argument("--mutate", default=None, choices=[None, "sign"])
     v = sub.add_parser("invtest")
     v.add_argument("--mutate", default=None, choices=[None, "drop"])
     f = sub.add_parser("flat")
@@ -653,6 +729,10 @@ def main():
     a = ap.parse_args()
     if a.cmd == "flat":
         return flat_cmd(a)
+    if a.cmd == "cross":
+        return cross_cmd(a)
+    if a.cmd == "stored":
+        return stored_cmd(a)
     if a.cmd == "invtest":
         return invtest_cmd(a)
     if a.cmd == "rho":
