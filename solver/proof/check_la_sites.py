@@ -205,6 +205,13 @@ AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to 
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
 EXEMPT.update({
+    ("capd_flow/jump.py", "rd", "** with an exponent not proved int"): "exact rationals: 2 ** (BITS - e) with integer BITS and e, rounding an interval end outward",
+    ("capd_flow/jump.py", "abs_up", "math.isqrt"): "integer square root of an integer, rounded up by one unit when it is not exact: an exact upper bound of |z|",
+    ("capd_flow/jump.py", "inv_enclosure", "np.linalg.inv"): "the approximate inverse R of G_slow only: the enclosure then bounds the norm of I - R G_slow in exact "
+        "rationals and refuses unless it is below 1, so any R is valid and no number comes from R itself (jump.py invtest, with its dropE control)",
+    ("capd_flow/jump.py", "rho", "** with an exponent not proved int"): "exact rationals: Z ** (k_j - k) with integer orders k_j and k",
+})
+EXEMPT.update({
     ("../eeg_profile/finiteD_ratios_full.py", "<module>", "import scipy.optimize"): "the import of the crosscheck's least_squares, in paper_fit_scipy (below)",
     ("../eeg_profile/finiteD_ratios_full.py", "paper_fit_scipy", "scipy.optimize.least_squares"): "the crosscheck (--crosscheck only): each D's paper fit again by scipy, compared with the Gauss-Newton fit on la.lstsq that gives every quoted number; no quoted number comes from it",
     ("../../hp/near_amp.py", "<module>", "from scipy.optimize import minimize_scalar"): "the one-dimensional search over the fold's D* of the "
