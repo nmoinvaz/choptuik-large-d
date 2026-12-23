@@ -209,6 +209,31 @@ the known zero needs a step of at least 0.161), so it is a zero of a different b
 solution of the same selection. No winding counted in #1013 or #1021 crosses a sheet switch, while 22 cells of
 #1020's wider count at ξ₁ 0.25 do (xfchecks' `diag/sheet_check.py` and `sheet_connect.py`, raw `I1021-mac/`).
 
+**The last box of the M = 3 count, followed on one sheet (#1076; numerical evidence, one inner solver).** The box
+A 3.6623–3.9123, ω/ω∞ 0.2065–0.3065 at ξ₁ 0.249 stays open. On the sheet continuous with the known zero the NW quarter
+has winding −2.8×10⁻¹⁶ and no zero, and the lower quarters do not close on either sheet. No zero is counted in the
+lower half, and none is excluded there.
+`solver/inner_stokes/sheetcount.py` follows a sheet by continuation (each point is seeded from its neighbours on the
+sheet, an edge piece is bisected while F₃ moves by more than 0.01, a solved point more than 0.02 from its hint is
+reached again by a walk or left without value) and runs argcount's count unchanged. Its selftest has a planted two-sheet
+function and a loop that does not close, and each of five mutations makes it exit 1.
+- **Which sheet.** A chain of 31 points from the known zero (2.7265, 1.0156) lands at (3.7873, 0.2565) on the root R,
+  1.5×10⁻¹³ from the map's R root and 0.066 from its L root. So the known solution's sheet is R, and L is another one.
+- **NW on R:** resolved, 40 leaves, 213 points, winding −2.8×10⁻¹⁶, no zero. The largest accepted distance from a hint
+  is 0.0086, against 0.034, the smallest gap between two roots of S₃ at one point.
+- **Lower quarters** (`sheetcount_box.csv`): R SW, R SE, L SW and L SE are unresolved. The R root at ω/ω∞ 0.20654 is
+  valued from A 3.6623 to 3.7077 and from A 3.7395 to 3.7873 and has no value between, so the south edge of R SW and
+  R SE breaks there. The same walk gives no value at A 3.7248, the corner the map had flagged. At the valued points
+  nearest the gap det J₃ stays positive and its smallest singular value over its largest falls to 0.052 (A 3.7077) and
+  0.027 (A 3.7395), from 0.36 at A 3.687. J₃ is nearly singular at both ends of the gap, the integration stays regular
+  (max |Y| 1.4), and no sign change is seen, so a fold past the last valued point fits, but it is not shown. L SW
+  breaks at (3.7248, 0.2065) and at (3.7873, 0.2565), where F₃ steps by 0.066, and L SE at (3.9123, 0.2315) and
+  (3.8498, 0.2565).
+- **Not done:** NE (its corner (3.9123, 0.3065) has no anchor on R), the L sheet's NW, and any continuation through a
+  fold, which a count of the lower half needs.
+- **What the 0.0086 and 0.02 are.** They are distances of an accepted point from its seed. They bound the sheet
+  test, and are not errors of F₃.
+
 ### 2.4 The amplitude as a second test of Conjecture 1
 
 **What.** Ecker et al.'s Eq. (15) (arXiv:2611.07007, as read in [EEG_PROFILE.md](EEG_PROFILE.md) §1) says
