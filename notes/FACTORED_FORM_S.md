@@ -1756,8 +1756,8 @@ direction by 1.0, so double precision does not give them and there is no row tes
 **The matrix, as asked.** The asked law is that R(n) = V n^G V⁻¹ B (nS/E) C⁻¹ tends to a multiple of Dg = DJ, with
 G = V diag(λ) V⁻¹ and B a constant change of basis on S's rows. The row test cancels every constant factor on the left,
 B included, so the law needs its rows to be those of V⁻¹DJ C. For the pair with Im λ = 3.888 they are not: the sine is
-0.94 to 0.99 on every counted window (`compare --mutate=jumps`). So there is no entry ratio and nothing to
-extrapolate.
+0.94 to 0.99 on every counted window (`compare --mutate=jumps`). So no entry ratio is tabulated and nothing is
+extrapolated.
 
 **Extrapolation.** Linearly in 1/n from two neighboring pairs of points, the slow mode's row is at sine 2.7·10⁻²,
 2.2·10⁻² and 4.3·10⁻³ to D_k's row on D 120 to 300, 200 to 400 and 300 to 500. The raw pair D 400 → 500 is at
