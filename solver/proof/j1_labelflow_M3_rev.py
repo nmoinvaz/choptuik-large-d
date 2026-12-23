@@ -1010,9 +1010,8 @@ def blocks_z0(S, z, zt, kind, rY=None):
 
 
 def shift_series(s):
+    """s / z for a series whose constant coefficient is zero (or a ball around the exact zero of an identity: V_N(0) = 0, J_F(Y_N)(0) = G)"""
     cs = s.coeffs()
-    if len(cs) and cs[0] != 0 and not (cs[0].real.rad() > 0 or cs[0].imag.rad() > 0 or True):
-        pass
     return acb_series(cs[1:] if len(cs) > 1 else [acb(0)])
 
 
@@ -1223,6 +1222,37 @@ def cmd_sens():
     return 0 if ok else 1
 
 
+def cmd_table():
+    """the tables of proof/J1_flow_M3_review.md from the records: --raw=<folder of the rev_*.json> --auth=<folder of the author's lf_*.json>"""
+    raw, auth = OPTS["raw"], OPTS["auth"]
+    rad = lambda d: max(max(r) for r in d["IR_rad"])
+    print("| u\\* | ‖R̃‖ | ‖(I+R̃)⁻¹‖ mine / theirs | Σ mine / theirs | radius of I+R̃ mine / theirs | ‖H₁‖ |")
+    print("|---|---|---|---|---|---|")
+    for u in ("0.0045", "0.0072", "0.00855"):
+        a = json.load(open(os.path.join(auth, f"lf_M3_u{u}.json")))
+        b = json.load(open(os.path.join(raw, f"rev_M3_u{u}.json")))
+        print(f"| {u} | {b['norm_R']:.6f} | {b['norm_IR_inv']:.6f} / {a['norm_IR_inv']:.6f} | {b['Sigma']:.6f} / {a['Sigma']:.6f} | "
+              f"{rad(b):.1e} / {rad(a):.1e} | {b['H1_norm']:.6f} |")
+    print()
+    print("| box (tube factor) | ‖(I+R̃)⁻¹‖ mine / theirs | Σ mine / theirs | radius of I+R̃ mine / theirs |")
+    print("|---|---|---|---|")
+    for bx in ("1e-9", "1e-7"):
+        a = json.load(open(os.path.join(auth, f"lf_M3_u0.00855_box{bx}.json")))
+        b = json.load(open(os.path.join(raw, f"rev_M3_u0.00855_box{bx}.json")))
+        print(f"| ±{bx} ({b['tubefac']}) | {b['norm_IR_inv']:.6f} / {a['norm_IR_inv']:.6f} | {b['Sigma']:.6f} / {a['Sigma']:.6f} | {rad(b):.1e} / {rad(a):.1e} |")
+    c = json.load(open(os.path.join(raw, "rev_M3_u0.00855_z1_1e-4.json")))
+    b = json.load(open(os.path.join(raw, "rev_M3_u0.00855.json")))
+    print()
+    print(f"z1 = 1e-4: ||R|| {c['norm_R']:.6f}, ||(I+R)^-1|| {c['norm_IR_inv']:.6f}, Sigma {c['Sigma']:.6f} at s = {c['Sigma_at_s']:.4e}, radius {rad(c):.1e}")
+    print(f"z1 = 5.04e-4, u* = 0.00855: Xi at z1 {b['Xi_at_z1']:.4e}, wP at z1 {b['wP_at_z1']:.4e}, sup Xi {b['sup_Xi']:.4e}, sup wP {b['sup_wP']:.4e}, "
+          f"||H1|| {b['H1_norm']:.6f}, Sigma {b['Sigma']:.6f}")
+    e = json.load(open(os.path.join(raw, "rev_eps_M3.json")))["5.042898757493765e-4"]
+    h2 = b["wP_at_z1"] * e["sP"] + b["Xi_at_z1"] * e["sC"]
+    print(f"slow start at z1: s_P {e['sP']:.4e}, s_C {e['sC']:.4e}, ||w_P|| s_P + ||Xi|| s_C = {h2:.3e}; effect on ||(I+R)^-1|| <= {h2 * b['norm_IR_inv'] ** 2:.2e}")
+    print(f"||IR - H1|| (norm of the difference of the label matrices is not stored; ||R|| - ||H1 - I|| = {b['norm_R'] - b['H1m_norm']:.2e})")
+    return 0
+
+
 if __name__ == "__main__":
     if POS and POS[0] == "check":
         sys.exit(cmd_check())
@@ -1236,6 +1266,8 @@ if __name__ == "__main__":
         sys.exit(rc)
     if POS and POS[0] == "eps":
         sys.exit(cmd_eps())
+    if POS and POS[0] == "table":
+        sys.exit(cmd_table())
     if POS and POS[0] == "sens":
         sys.exit(cmd_sens())
     if POS and POS[0] == "rho":
