@@ -699,54 +699,6 @@ class System:
         return out
 
 
-def Gnp(y, x, n, Om, sgn=1):
-    """x Z' = G(Z; x) in complex128 (the Jacobian needs 1e-8 only); y = (V(4), S(4), beta(5), c(5))."""
-    import numpy as np
-    e = 1.0 / n
-    V, S, be, c = y[0:4], y[4:8], y[8:13], y[13:18]
-
-    def cmat(cv):
-        Mx = np.zeros((4, 4), dtype=complex)
-        for i, mu in enumerate(ODD):
-            for k, nu in enumerate(ODD):
-                d = mu - nu
-                if -4 <= d <= 4:
-                    Mx[i, k] = cv[d // 2 + 2]
-        return Mx
-
-    def eprod(a, b):
-        r = np.zeros(5, dtype=complex)
-        for i in range(5):
-            for j in range(5):
-                k = i + j - 2
-                if 0 <= k <= 4:
-                    r[k] += a[i] * b[j]
-        return r
-
-    def oo(a, b):
-        r = np.zeros(5, dtype=complex)
-        for i, m1 in enumerate(ODD):
-            for j, m2 in enumerate(ODD):
-                k = (m1 + m2) // 2 + 2
-                if 0 <= k <= 4:
-                    r[k] += a[i] * b[j]
-        return r
-
-    Cm = cmat(c)
-    cb = eprod(c, be)
-    Bb = cmat(cb)
-    Ci = np.linalg.inv(Cm)
-    Omm = np.diag(Om)
-    Dl = x * (Ci @ (V + S))
-    H = (oo(S, S) + oo(Dl, Dl)) / 2
-    Bm = np.eye(4) - Bb @ Ci + Cm @ Omm @ Ci
-    x2 = x * x
-    Am = (n - 1) * (Cm @ Cm) + Cm @ Bb - x2 * Omm - x2 * Bm
-    Dm = x2 * np.eye(4) - Cm @ Cm
-    GS = np.linalg.solve(Dm, Am @ S - x2 * (Bm @ V))
-    return np.concatenate([Omm @ S, GS, -(n - 1) * be - sgn * eprod(be, be) + (1 - e) * H + e * eprod(be, H), cb])
-
-
 def zk_values(Z, K, x, e):
     """Z^K(x) and x Z^K'(x) as lists of 18 acb."""
     def val(p, d=0):
