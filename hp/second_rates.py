@@ -9,10 +9,11 @@ the zeros it brackets (#1326). The determinant, its secant root and the exact ra
             [--kfreeze=state] [--refine=0|1] [--mutate=slave|delta --delta_from=OTHER.npz]
         one record per lam: sign, ln|det M|, the pivot ratio, seconds. Records already in OUT are not redone. --refine=1
         adds 4 points on each side of every dip of ln|det| (a local minimum with no sign change beside it)
-    python3 second_rates.py roots OUT.csv STATE.npz --scan=SCAN.jsonl [--parts=2] [--threads=3] [--tol=1e-14]
-        the secant root in every interval where the sign changes, then the gauge and phase rates found by name; one row
-        per root in OUT. det M(0) and det M(1e-9) give the phase rate's zero (two determinants)
-    python3 second_rates.py check STATE.npz --expect=LAM [--tol=1e-6] [--parts=2] [--threads=3]
+    python3 second_rates.py roots OUT.csv STATE.npz --scan=SCAN.jsonl [--parts=2] [--threads=3] [--rtol=1e-9]
+        the root inside every interval of SCAN where the sign changes (bracket_root, which never leaves the interval), named
+        gauge when within 1e-5 of lam_g, else real rate; one row per root in OUT. det M(0) and det M(1e-9) give the phase
+        rate's zero (two determinants)
+    python3 second_rates.py check STATE.npz --expect=LAM [--ctol=1e-6] [--it_max=14] [--parts=2] [--threads=3]
             [--mutate=slave|delta --delta_from=OTHER.npz]
         control: the root near LAM must lie within tol of LAM, and det M's zero at the exact rate 0 within tol of 0.
         Exits 1 when either fails. --mutate=slave leaves the rate out of the slaving solves; --mutate=delta puts the
@@ -22,7 +23,12 @@ the zeros it brackets (#1326). The determinant, its secant root and the exact ra
         when a zero is missed. --mutate=secant uses form_s_gamma's secant from the ends of the interval, --mutate=onesign a
         function that never changes sign; both must exit 1
     python3 second_rates.py qd STATE.npz --lams=a,b,c
-        the same determinant in 2 and in 4 parts at each lam: signs equal and ln|det| within --tol (1e-6); exits 1 if not
+        the same determinant in 2 and in 4 parts at each lam: signs equal and ln|det| within --ctol (1e-6); exits 1 if not
+    python3 second_rates.py table ROOTS.csv SCAN.csv --roots=a.csv,b.csv --dd=x.jsonl,y.jsonl --qd=u.jsonl,v.jsonl
+            --confirm=c.jsonl,d.jsonl
+        the repository's tables from a run: ROOTS.csv has one row per root of `roots` (a, b) with the quad-double determinants
+        at root -+ 1e-4 (confirm) and its status, SCAN.csv every scanned lam of the double-double (dd) and quad-double (qd)
+        scans. A root is confirmed when the two quad-double signs differ, not confirmed otherwise
 
 A real scan sees neither complex pairs nor double roots (a double root does not change the sign).
 """
@@ -43,7 +49,9 @@ from form_s_gamma import FS_MUT_SLAVE_RATE, det_s, hilo, root  # noqa: E402
 from octo_corrector import load_o  # noqa: E402
 
 DEFAULTS = dict(threads="3", parts="2", kfreeze="state", mutate="none", delta_from="", lo="0.1", hi="12", n="40",
-                lams="", refine="0", scan="", tol="1e-14", rtol="1e-9", expect="", ctol="1e-6")
+                lams="", refine="0", scan="", tol="1e-14", rtol="1e-9", expect="", ctol="1e-6", it_max="14", roots="", dd="", qd="",
+                confirm="")
+GAUGE_TOL = 1e-5
 
 
 def setup(path, o):
@@ -244,7 +252,7 @@ def cmd_roots(argv):
             return r[0], r[1]
         lam, step, nd, lnr = bracket_root(f, a["lam"], (a["sign"], a["lndet"]), b["lam"], (b["sign"], b["lndet"]), tol=float(o["rtol"]))
         lr = (0, lnr)
-        name = "NOT CONVERGED" if step > 1e-6 else "gauge" if abs(lam - lg) < 1e-6 else "real rate"
+        name = "NOT CONVERGED" if step > 1e-6 else "gauge" if abs(lam - lg) < GAUGE_TOL else "real rate"
         found.append(dict(lam=lam, step=step, nd=nd, ends=(a, b), lnroot=lr[1], name=name, sec=time.time() - t))
         print(f"  root {mp.nstr(lam, 20)} in ({a['lam']:.5f}, {b['lam']:.5f}) last step {step:.1e} {nd} dets, {name}, "
               f"ln|det| ends {a['lndet']:.3f} {b['lndet']:.3f} root {lr[1]:.3f}", flush=True)
@@ -277,7 +285,7 @@ def cmd_check(argv):
     mut = mut_of(o)
     l0 = mp.mpf(o["expect"])
     f = lambda lam: det_s(s, z, lam, mut)[:2]  # noqa: E731
-    lam, step, nd = root(f, l0, l0 + mp.mpf("1e-5"), tol=float(o["tol"]), log=lambda *_: None)
+    lam, step, nd = root(f, l0, l0 + mp.mpf("1e-5"), tol=float(o["tol"]), it_max=int(o["it_max"]), log=lambda *_: None)
     e = float(abs(lam - l0))
     h = mp.mpf("1e-9")
     (s0, v0), (s1, v1) = f(mp.mpf(0)), f(h)
@@ -315,8 +323,71 @@ def cmd_qd(argv):
     return 1 if bad else 0
 
 
+def cmd_table(argv):
+    pos, o = opts(argv, DEFAULTS)
+    out_roots, out_scan = pos
+
+    def recs(files):
+        return [json.loads(ln) for f in files.split(",") if f for ln in open(f) if ln.strip()]
+    conf = recs(o["confirm"])
+
+    def at(state, lam):
+        for r in conf:
+            if r["state"].split("|")[0] == state and abs(r["lam"] - lam) < 1e-9:
+                return r
+        return None
+    head = ("D,state,name,lam,method,sign_lo,sign_hi,lndet_lo,lndet_hi,lndet_root,last_width,dets,qd_lam_lo,qd_sign_lo,"
+            "qd_lndet_lo,qd_lam_hi,qd_sign_hi,qd_lndet_hi,status,note").split(",")
+    rows, seen = [], set()
+    for f in o["roots"].split(","):
+        for r in csv.DictReader(open(f)):
+            if r["name"] == "phase":
+                if r["state"] in seen:
+                    continue
+                seen.add(r["state"])
+                rows.append([r["D"], r["state"], "phase (exact rate 0)", r["lam"], "two dets at 0 and 1e-9", r["sign_lo"],
+                             r["sign_hi"], r["lndet_lo"], r["lndet_hi"], "", "", 2, "", "", "", "", "", "",
+                             "exact rate, not a root of the scan", f"det M's zero at {r['lam']}, double-double"])
+                continue
+            lam = float(r["lam"])
+            lg = float(r["note"].split("gauge lam_g ")[1])
+            conv = float(r["last_step"]) < 1e-6
+            name = "NOT CONVERGED" if not conv else "gauge" if abs(lam - lg) < GAUGE_TOL else "growth" if lam > lg else "real rate"
+            lo, hi = at(r["state"], lam - 1e-4), at(r["state"], lam + 1e-4)
+            if not conv:
+                status = "not converged"
+            elif lo is None or hi is None:
+                status = "not confirmed (no quad-double pair)"
+            elif lo["sign"] != hi["sign"]:
+                status = "confirmed"
+            else:
+                status = f"not confirmed (quad-double signs {lo['sign']:+.0f} {hi['sign']:+.0f})"
+            note = f"bracket {r['note'].split('bracket ')[1].split(';')[0]}" + (f"; lam_g {lg:.17g}, offset {lam - lg:+.2e}" if name == "gauge" else "")
+            rows.append([r["D"], r["state"], name, r["lam"], "bracket_root, double-double", r["sign_lo"], r["sign_hi"],
+                         r["lndet_lo"], r["lndet_hi"], r["lndet_root"], r["last_step"], r["dets"]]
+                        + ([f"{lam - 1e-4:.12f}", f"{lo['sign']:+.0f}", f"{lo['lndet']:.4f}"] if lo else ["", "", ""])
+                        + ([f"{lam + 1e-4:.12f}", f"{hi['sign']:+.0f}", f"{hi['lndet']:.4f}"] if hi else ["", "", ""])
+                        + [status, note])
+    with open(out_roots, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(head)
+        w.writerows(rows)
+    sc = []
+    for kind in ("dd", "qd"):
+        for r in recs(o[kind]):
+            st, par = r["state"].split("|")[0], r["parts"]
+            sc.append([r["D"], st, par, repr(r["lam"]), f"{r['sign']:+.0f}", f"{r['lndet']:.6f}", f"{r['pivots']:.3e}", r["sec"]])
+    sc.sort(key=lambda x: (x[1], int(x[2]), float(x[3])))
+    with open(out_scan, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow("D,state,parts,lam,sign,lndet,pivots,sec".split(","))
+        w.writerows(sc)
+    print(f"{len(rows)} root rows, {len(sc)} scan rows")
+    return 0
+
+
 def main():
-    cmds = dict(gauge=cmd_gauge, scan=cmd_scan, roots=cmd_roots, check=cmd_check, qd=cmd_qd, rootcheck=cmd_rootcheck)
+    cmds = dict(gauge=cmd_gauge, scan=cmd_scan, roots=cmd_roots, check=cmd_check, qd=cmd_qd, rootcheck=cmd_rootcheck, table=cmd_table)
     if len(sys.argv) < 2 or sys.argv[1] not in cmds or (len(sys.argv) < 3 and sys.argv[1] != "rootcheck"):
         sys.exit(__doc__)
     with mp.workdps(60):
