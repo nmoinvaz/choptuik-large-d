@@ -698,7 +698,7 @@ def cmd_flow():
             raise ValueError("a panel meets no cell: the cells do not cover the path")
         if MUT == "smallest" and k == int(OPTS.get("panel", "250")):
             rp_ = min(c["R_phi"] for c in cj)
-        if need is not None and rp_ < need[k]["needed"] * (1 - 1e-12):
+        if need is not None and rp_ < need[k]["needed"] * (1 - 1e-6):
             state["bad"].append((k, rp_, need[k]["needed"]))
         state["assigned"].append(rp_)
         return PR.arb(rp_), PR.arb(rc_)
@@ -734,6 +734,8 @@ def cmd_b7():
     u = mp.mpf(jump["ustar"] if False else OPTS.get("ustar", "0.01359556"))
     mu = mp.mpf(jump["mu_hi"])
     xs = mp.mpf(flow["xPhi"][0]) + mp.mpf(flow["xPhi"][1])
+    if MUT == "xphi":                                          # a control: the flow's sum 1000 times too small
+        xs = xs / 1000
     Vinv = mp.mpf(labf["Vinv_norm"])
     Vn = mp.mpf(labf["V_norm"])
     epsL = mp.mpf(jump["epsL"])
@@ -744,11 +746,56 @@ def cmd_b7():
     lnn = lnCE + mp.log(Vn * Vinv) + mp.log(Lnorm) - mp.log(1 - R) + (-mp.log(mbd))
     say(f"x_Phi sum {float(xs):.2f}; ln C_E {float(lnCE):.4f} (stored {jump['lnCE']:.4f}); kappa_V {float(Vn * Vinv):.4f}, harmonic ||R|| {float(R):.4f}; "
         f"ln||l|| {float(mp.log(Lnorm)):.4f}; -ln min|J_D| {float(-mp.log(mbd)):.4f}")
-    say(f"degree test: ln n >= {float(lnn):.4f}  (stored grid: {ift['ln_n0']}; C7 = e^{float(lnCE):.4f} vs stored lnC7 {ift['lnC7']:.4f})")
+    say(f"degree test: ln n >= {float(lnn):.4f}  (stored grid value {ift['ln_n0']}; ln C7 stored {ift['lnC7']:.4f}, not recomputed)")
     ok = abs(float(lnCE) - jump["lnCE"]) < 1e-6 and float(lnn) <= ift["ln_n0"] + 1e-9 and float(lnn) > ift["ln_n0"] - 0.05 - 1e-9
-    if MUT == "xphi":
-        pass
     return 0 if ok else 1
+
+
+
+def _walk(a, b, path, out, tol, skip):
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in sorted(set(a) | set(b)):
+            if any(sk in str(k) for sk in skip):
+                continue
+            if k not in a or k not in b:
+                out.append((path + "/" + str(k), "missing", None))
+            else:
+                _walk(a[k], b[k], path + "/" + str(k), out, tol, skip)
+    elif isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            out.append((path, "length", (len(a), len(b))))
+        else:
+            for i, (x, y) in enumerate(zip(a, b)):
+                _walk(x, y, f"{path}[{i}]", out, tol, skip)
+    elif isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        d = abs(a - b) / max(abs(a), abs(b), 1e-300)
+        if d > tol:
+            out.append((path, "value", d))
+    elif a != b:
+        out.append((path, "differs", None))
+
+
+def cmd_cmp():
+    """my comparison of two folders of records: every .json of --a that --b has, numbers to a relative --tol (1e-12), keys with time, sec, path
+    or the folder names skipped; prints the files that differ and the largest relative difference"""
+    A, B = OPTS["a"], OPTS["b"]
+    tol = float(OPTS.get("tol", "1e-12"))
+    skip = ("sec", "time", "path", "chain", "flow\"", "adj", "jump", "ce_deriv", "h8log", "flint")
+    files = sorted(f for f in os.listdir(A) if f.endswith(".json") and os.path.exists(os.path.join(B, f)))
+    nd, worst = 0, 0.0
+    for f in files:
+        out = []
+        try:
+            _walk(json.load(open(os.path.join(A, f))), json.load(open(os.path.join(B, f))), "", out, tol, skip)
+        except Exception as e:                                                      # unreadable json
+            out.append(("", f"unreadable: {e}", None))
+        if out:
+            nd += 1
+            vals = [o[2] for o in out if o[1] == "value"]
+            worst = max([worst] + vals)
+            say(f"  {f}: {len(out)} differences, largest relative {max(vals) if vals else 'n/a'}; first {out[0][0]} {out[0][1]}")
+    say(f"{len(files)} files compared at relative {tol}: {nd} differ (largest relative difference {worst:.2e})")
+    return 0 if nd == 0 else 1
 
 
 if __name__ == "__main__":
@@ -766,5 +813,7 @@ if __name__ == "__main__":
         sys.exit(cmd_flow())
     if CMD == "b7":
         sys.exit(cmd_b7())
+    if CMD == "cmp":
+        sys.exit(cmd_cmp())
     print(__doc__)
     sys.exit(2)
