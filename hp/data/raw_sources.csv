@@ -210,6 +210,7 @@ I1274-dh370/d300696875_a320_h21/rii_a320_block,export_gamma_tilted,rii_row,1,#12
 I1274-macm3/d300696875_a256_h21/rii_a256_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00696875 M' 256 on #1302's W126 state (stretched grid, 21 nodes), the pair of dh370's M' 320 (raw 271da98d7)"
 I1274-dh170/d300734375_a320_h21/rii_a320_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00734375 M' 320 on #1302's stage 4 walk state W114 (stretched grid, 21 nodes) (raw cb6652775)"
 I1274-macm3/d300646875_a320_h21/rii_a320_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00646875 M' 320 on #1302's stage 5 walk state W142 (stretched grid, 21 nodes) (raw 67e84b672)"
+I1274-macm3/d300621875_a384_h21/rii_a384_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00621875 M' 384 on #1302's W150 check state (stretched grid, 21 nodes), the third grid at this D (raw 9ce7dc3eb)"
 I1274-dh370/d300621875_a320_h21/rii_a320_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00621875 M' 320 on #1302's stage 5 walk state W150 (stretched grid, 21 nodes), the lowest D read (raw 46d4a2215)"
 I1274-dh170/d300621875_a256_h21/rii_a256_block,export_gamma_tilted,rii_row,1,#1274,"D 3.00621875 M' 256 on #1302's W150 state (stretched grid, 21 nodes), the pair of dh370's M' 320 (raw 46d4a2215)"
 I1323-win2/g_D250_kf23.jsonl,export_gamma_form_s,reading,0,#1323,growth rates at large D from form S (form_s_gamma.py)
