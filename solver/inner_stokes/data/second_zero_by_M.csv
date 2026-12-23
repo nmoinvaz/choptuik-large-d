@@ -13,5 +13,6 @@ second,5,3.661721,1.102855,3.660-3.665,1.1025-1.1050,0.15,grid winding + bilinea
 second,5,3.661910241,1.102974183,3.660-3.665,1.1025-1.1050,0.12,multiprecision Newton (m7_zero_mp.py --M=5; also the zero at radii 0.2 and 0.3),raw I1272-mac-mp/m5/zero.json
 second,7,3.6685821,1.0976853,3.6655-3.6705,1.0970-1.0995,0.12,grid winding + bilinear zero (5x5; m7_wind.py),raw I1272-mm5-wind/real_grid.jsonl
 second,7,3.668543093,1.097717518,3.6655-3.6705,1.0970-1.0995,0.10,multiprecision Newton (m7_zero_mp.py --M=7; also at radius 0.09),raw I1326-sprite-m7/zero7_r010.log
+second,9,3.668607059,1.098976811,,,0.10,multiprecision Newton (z9/bin/jac.py at M = 9; S by differences of r1; also at radius 0.09),raw I1326-macm3/z9/zero9_r010.json
 second,inf,3.66854,1.09884,,1.09873-1.09894,,S1 of the summed amplitude series (A = sqrt(Re x1) at the crossing; +-2e-4),raw I203-mac/v2/real.json; notes/HARMONY.md #82 #203
 second,inf,3.6685113,1.0988427,,,,ten full solves at D 240-1291 read at D = infinity (hp/second_solution_limit.py; no D = infinity number enters),hp/data/second_solution_limit.csv
