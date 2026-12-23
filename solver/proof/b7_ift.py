@@ -82,6 +82,9 @@ def ell_bound(adj, lab_rep, ustar):
     eI = la.exp(I)
     pt = ef * la.pow_arb(u, mu_lo + 1) * eI                       # max_j |p~_j| per unit |S~|
     psC = 2 * la.exp(kC * u) * kP * la.pow_arb(u, mu_lo + 3) * ef * eI     # |psi_C|_inf per unit |S~| (smallest Re lambda; F6)
+    if lab.get("flow"):                                           # the exact flow of b5_labelflow.py gives the slow components at u* itself
+        pt = ef * arb(lab["flow_pt"])
+        psC = ef * arb(lab["flow_psC"])
     t1 = xi * rowabs1([(rowD * V)[0, j] for j in range(2)]) * pt
     t2 = u * rowabs1([(rowS * Ci * Dg * V)[0, j] for j in range(2)]) * pt
     sQ = sum((up(q["Q"][m]) for m in ODD), arb(0))
@@ -159,7 +162,7 @@ def main():
     jump = json.load(open(os.path.join(HERE, OPTS.get("jump", "b5_jump_d0_1e6.json"))))
     lab = json.load(open(os.path.join(HERE, OPTS.get("label", "b5_label.json"))))
     out, rp = LB.run(ZL=lab["ZL"], Zf=lab["Zf"], ncell=lab["ncell"], verbose=False)
-    if abs(out["epsL"] - lab["epsL"]) > 1e-12:
+    if abs(out["epsL"] - lab.get("epsL_groenwall", lab["epsL"])) > 1e-12:
         print("lemma L rerun differs from b5_label.json")
         return 1
     V, Vi = rp["V"], rp["Vi"]
@@ -174,6 +177,7 @@ def main():
         print("the complex box does not contain a polydisc around X")
         return 1
     epsL = arb(jump["epsL"])
+    epsD = arb(jump.get("epsL_deriv", jump["epsL"]))          # sup of ||R~|| over B5(1)'s box (Cauchy), where the value bound is the flow's
     Vn, Vin = arb(lab["V_norm"]), arb(lab["Vinv_norm"])
     CE = arb(jump["CE"])
     CEd = arb(json.load(open(os.path.join(HERE, OPTS["ce_deriv"])))["CE"]) if "ce_deriv" in OPTS else CE   # C_E of the derivative bound
@@ -197,7 +201,7 @@ def main():
         En = CE * la.exp(-lnn)
         dEn = CEd * la.exp(-lnn) / rC
         Qb = L * En / (1 - epsL)
-        dQ = dL * En / (1 - epsL) + L * (epsL / rC * En / (1 - epsL) ** 2 + dEn / (1 - epsL))
+        dQ = dL * En / (1 - epsL) + L * (epsD / rC * En / (1 - epsL) ** 2 + dEn / (1 - epsL))
         Fhat = [JD.real + arb(0, Qb.upper()), JD.imag + arb(0, Qb.upper())]
         JF = [[JX[i][j] + arb(0, dQ.upper()) for j in range(2)] for i in range(2)]
         okK, margins = krawczyk(xhat, Fhat, JF, h)
