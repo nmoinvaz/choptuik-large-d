@@ -103,7 +103,11 @@ def full_row(raw, D, parts, held):
         note += f", stopped at its floor; steps there move Delta by up to {floor:.1e}"
     next_log = os.path.join(raw, f"h15_z1/D{D}_full/jump.log")
     err = "open"
-    if os.path.exists(next_log):
+    done = os.path.exists(next_log)
+    if done:
+        with open(next_log) as f:
+            done = "end state" in f.read()
+    if done:
         h15 = abs(float(log_value(next_log, r"  it 0: .*?dDelta ([+-][0-9.]+e[+-][0-9]+)")))
         err = f"{max(h15, floor):.2e}"
         note += f", harmonic-15 step {h15:.1e}"
