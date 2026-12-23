@@ -1,0 +1,355 @@
+"""Routes to an M = 5 solution of the band join (join2_band.py's system) at x_l = 0.7 (#1128).
+
+    python3 join2_m5.py couple --from=LOW.json [--Mh=5] --out=PREFIX [--max_steps=N --minutes=90] [--mutate=coupling]
+        continuation in the coupling e from the solution LOW.json at Ml harmonics (e = 0) to the Mh system (e = 1) by
+        pseudo-arclength. In harmonic coefficients, with "lo" the functions Ml holds and "hi" the rest of Mh's:
+            lo rows:  (1 - e) f_Ml(a_lo) + e f_Mh(a)        hi rows:  (1 - e) a_hi + e f_Mh(a)
+        Exit 0 only if Newton on the Mh system reaches max|F| < 1e-60 (--expect=DELTA.json: and that file's Delta to 1e-40).
+        --mutate=coupling flips the sign of what the hi harmonics add to the lo rows: it must exit 1.
+    python3 join2_m5.py hold --state=STATE.npz --D=D [--M=5] --out=PREFIX [--cut=1e-5 --held=8 --free=30] [--mutate=centre]
+        start from the stored state's harmonics <= M, hold Delta at the state's and take minimum-norm Newton steps with
+        singular values below cut dropped, then free Delta (Newton, then Levenberg-Marquardt). Same exit rule.
+    python3 join2_m5.py tail --from=POINT.json --out=PREFIX [--fac=1.5] [--lm=14] [--mutate=none_longer]
+        max|F| at a stalled point with ks and K as stored and with fac times both, then Levenberg-Marquardt with the longer
+        series. Exit 0 if the longer series change F by less than a tenth of max|F| (the tail is not the floor), else 1.
+    python3 join2_m5.py csv --csv=join2_m5.csv FILE.json ...
+        one row per record written by the commands above or by join2_band.py
+"""
+import csv
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import gmpy2
+import mpmath as mp
+import numpy as np
+from gmpy2 import mpfr
+
+import join2_band as jb
+import join2_mp as jm
+
+
+def st(x, d=12):
+    return mp.nstr(jm.to_mp(x), d)
+
+
+def basis(M, odd):
+    """the functions M half-grid samples hold, as (k, 'c' or 's')"""
+    out = []
+    for k in range(1 if odd else 0, M + 1, 2):
+        out.append((k, "c"))
+        if 0 < k < M:
+            out.append((k, "s"))
+    return out
+
+
+def phi(funs, M):
+    """the matrix (samples x functions) of funs on theta_i = i pi/M"""
+    pi = gmpy2.const_pi()
+    return np.array([[gmpy2.cos(k * i * pi / M) if t == "c" else gmpy2.sin(k * i * pi / M) for k, t in funs]
+                     for i in range(M)], dtype=object)
+
+
+class Logger:
+    def __init__(self, path):
+        self.f = open(path, "a")
+
+    def __call__(self, *a):
+        t = " ".join(str(x) for x in a)
+        print(t, flush=True)
+        self.f.write(t + "\n")
+        self.f.flush()
+
+
+class Couple:
+    """H(a, e) of the coupling continuation; a = the scaled unknowns' harmonic coefficients, ordered lo (p1, c0, m_h,
+    Delta) then hi (p1, c0, m_h)"""
+
+    def __init__(self, D, Ml, Mh, K, mut=""):
+        self.ks = jb.order_ks(D)
+        self.Jl = jm.Join(D, Ml, xl="0.7", ks=self.ks, K=K, a=0)
+        self.Jh = jm.Join(D, Mh, xl="0.7", ks=self.ks, K=K, a=0)
+        self.n, self.Ml, self.Mh, self.mut = self.Jh.n, Ml, Mh, mut
+        lo = {o: basis(Ml, o) for o in (True, False)}
+        hi = {o: [f for f in basis(Mh, o) if f not in lo[o]] for o in (True, False)}
+        parity = (True, False, True)    # p1, c0, m_h as unknowns
+        rows = (True, True, False)      # p, m, c as rows
+        nlo = sum(len(lo[o]) for o in parity) + 1
+        nhi = sum(len(hi[o]) for o in parity)
+        self.nlo, self.L = nlo, nlo + nhi
+        assert nlo == 3 * Ml + 1 and self.L == 3 * Mh + 1
+        # unknowns: a -> y (Mh samples), and a_lo -> y (Ml samples)
+        Th, Tl = jm.zeros(self.L, self.L), jm.zeros(3 * Ml + 1, nlo)
+        cl, ch = 0, nlo
+        for b, o in enumerate(parity):
+            for funs, col in ((lo[o], cl), (hi[o], ch)):
+                Th[b * Mh:(b + 1) * Mh, col:col + len(funs)] = phi(funs, Mh)
+            Tl[b * Ml:(b + 1) * Ml, cl:cl + len(lo[o])] = phi(lo[o], Ml)
+            cl += len(lo[o])
+            ch += len(hi[o])
+        Th[3 * Mh, nlo - 1] = mpfr(1)
+        Tl[3 * Ml, nlo - 1] = mpfr(1)
+        self.Th, self.Tl = Th, Tl
+        # rows: Mh samples -> coefficients (lo first), and Ml samples -> lo coefficients; the phase row is the sin(theta)
+        # coefficient of p1 at either M
+        Qh, Ql = jm.zeros(self.L, self.L), jm.zeros(nlo, 3 * Ml + 1)
+        rl, rh = 0, nlo
+        for b, o in enumerate(rows):
+            Ph = jm.solve_mat(phi(basis(Mh, o), Mh), np.eye(Mh, dtype=object) * mpfr(1) + jm.zeros(Mh, Mh))
+            Pl = jm.solve_mat(phi(basis(Ml, o), Ml), np.eye(Ml, dtype=object) * mpfr(1) + jm.zeros(Ml, Ml))
+            names = basis(Mh, o)
+            for f in lo[o]:
+                Qh[rl, b * Mh:(b + 1) * Mh] = Ph[names.index(f)]
+                Ql[rl, b * Ml:(b + 1) * Ml] = Pl[basis(Ml, o).index(f)]
+                rl += 1
+            for f in hi[o]:
+                Qh[rh, b * Mh:(b + 1) * Mh] = Ph[names.index(f)]
+                rh += 1
+        Qh[nlo - 1, 3 * Mh] = mpfr(2) / Mh
+        Ql[nlo - 1, 3 * Ml] = mpfr(2) / Ml
+        self.Qh, self.Ql = Qh, Ql
+
+    def part(self, Jn, T, Q, a, jac):
+        """R F and its Jacobian in coefficients for one join"""
+        M = Jn.M
+        R, C = jm.scale_vectors(self.n, M)
+        z = jm.from_scaled(T.dot(a), self.n, M)
+        F, J = Jn.rows(z, jac=jac)
+        f = Q.dot(R * F)
+        if not jac:
+            return f, None
+        Jy = (J * C[None, :]) * R[:, None]
+        return f, Q.dot(Jy).dot(T)
+
+    def eval(self, a, e, jac=True):
+        """H, dH/da, dH/de"""
+        nlo, L = self.nlo, self.L
+        fh, Jh = self.part(self.Jh, self.Th, self.Qh, a, jac)
+        fl, Jl = self.part(self.Jl, self.Tl, self.Ql, a[:nlo], jac)
+        base = np.concatenate([fl, a[nlo:]])
+        d = fh - base
+        if self.mut == "coupling":
+            d[:nlo - 1] = -d[:nlo - 1]
+        H = base + e * d
+        if not jac:
+            return H, None, None
+        Jb = jm.zeros(L, L)
+        Jb[:nlo, :nlo] = Jl
+        for i in range(nlo, L):
+            Jb[i, i] = mpfr(1)
+        dJ = Jh - Jb
+        if self.mut == "coupling":
+            dJ[:nlo - 1] = -dJ[:nlo - 1]
+        return H, Jb + e * dJ, d
+
+
+def final_record(Jn, z, extra, log):
+    F, _ = Jn.rows(z, jac=False)
+    rec = dict(D=float(Jn.D), M=Jn.M, xl="0.7", ks=Jn.ks, K=Jn.K, bits=jm.BITS, F=float(jm.maxabs(F)),
+               converged=bool(jm.maxabs(F) < mpfr("1e-60")), Delta_M=st(z[3 * Jn.M], 50), z=[st(x, 80) for x in z],
+               tail=float(max(Jn.last["tail"])), tailc=float(max(Jn.last["tailc"])))
+    rec.update(extra)
+    log("end: max|F| %.3e converged %s Delta %s tails %.1e %.1e" % (
+        rec["F"], rec["converged"], rec["Delta_M"][:30], rec["tail"], rec["tailc"]))
+    return rec
+
+
+def verdict(rec, o, log):
+    ok = rec["converged"]
+    if "expect" in o:
+        want = json.load(open(o["expect"]))["Delta_M"]
+        with mp.workdps(60):
+            diff = abs(mp.mpf(rec["Delta_M"]) - mp.mpf(want))
+        log("Delta minus the known %s: %s, bar 1e-40" % (want[:20], mp.nstr(diff, 3)))
+        ok = ok and diff < mp.mpf("1e-40")
+    log("%s %s mutate=%s" % (o["cmd"], "PASS" if ok else "FAIL", o.get("mutate", "none")))
+    return 0 if ok else 1
+
+
+def couple(o):
+    d = json.load(open(o["from"]))
+    D, Ml, Mh, K = d["D"], d["M"], int(o.get("Mh", 5)), int(o.get("K", d["K"]))
+    log = Logger(o["out"] + ".log")
+    S = Couple(D, Ml, Mh, K, o.get("mutate", ""))
+    L, nlo = S.L, S.nlo
+    log("couple D %g M %d -> %d ks %d K %d mutate %s from %s  %s" % (
+        D, Ml, Mh, S.ks, K, o.get("mutate", "none"), os.path.basename(o["from"]), time.strftime("%H:%M:%S", time.gmtime())))
+    zl = np.array([mpfr(x) for x in d["z"]], dtype=object)
+    a = jm.zeros(L)
+    a[:nlo] = jm.solve_mat(S.Tl.T.dot(S.Tl), S.Tl.T.dot(jm.to_scaled(zl, S.n, Ml))[:, None])[:, 0]
+    e = mpfr(0)
+    H, Ha, He = S.eval(a, e)
+    log("start: max|H| %.3e" % jm.maxabs(H))
+
+    def bordered(Ha, He, t):
+        A = jm.zeros(L + 1, L + 1)
+        A[:L, :L], A[:L, L], A[L, :] = Ha, He, t
+        return A
+
+    def inverse(A):
+        return jm.solve_mat(A, np.eye(L + 1, dtype=object) * mpfr(1) + jm.zeros(L + 1, L + 1))
+
+    def unit(v):
+        return v / gmpy2.sqrt(sum(x * x for x in v))
+
+    last = jm.zeros(L + 1)
+    last[L] = mpfr(1)
+    rhs = jm.zeros(L + 1)
+    rhs[L] = mpfr(1)
+    Ai = inverse(bordered(Ha, He, last))
+    tau = unit(Ai.dot(rhs))
+    h, tol, hmin = mpfr(o.get("h0", "0.05")), mpfr("1e-18"), mpfr("1e-8")
+    t0, step, path, folds, sol = time.time(), 0, [], [], None
+    budget = 60 * float(o.get("minutes", 90))
+    reason = "steps"
+    while step < int(o.get("max_steps", 400)):
+        if time.time() - t0 > budget:
+            reason = "time"
+            break
+        x0 = np.concatenate([a, [e]])
+        xp = x0 + h * tau
+        x, ok, prev, its = xp.copy(), False, None, 0
+        Ai = inverse(bordered(Ha, He, tau))
+        for its in range(20):
+            H, _, _ = S.eval(x[:L], x[L], jac=False)
+            nH = jm.maxabs(H)
+            if nH < tol:
+                ok = True
+                break
+            if prev is not None and nH > prev / 2:
+                break
+            prev = nH
+            x = x - Ai.dot(np.concatenate([H, [sum(tau * (x - xp))]]))
+        if not ok:
+            h = h / 2
+            log("  corrector failed (|H| %.2e after %d): h -> %.2e" % (nH, its, h))
+            if h < hmin:
+                reason = "stalled"
+                break
+            continue
+        a, e = x[:L], x[L]
+        step += 1
+        H, Ha, He = S.eval(a, e)
+        Ai = inverse(bordered(Ha, He, tau))
+        tnew = unit(Ai.dot(rhs))
+        rec = dict(step=step, e=st(e, 20), de=float(tnew[L]), h=float(h), its=its, H=float(jm.maxabs(H)),
+                   Delta=st(a[nlo - 1], 20), amax=float(jm.maxabs(a[nlo:])), tail=float(max(S.Jh.last["tail"])),
+                   seconds=time.time() - t0)
+        fold = bool(tnew[L] * tau[L] < 0)
+        if fold:
+            sv, _, _ = jm.svd(Ha)
+            rec["sigma_min"] = mp.nstr(sv[L - 1], 8)
+            folds.append(rec)
+            log("  TURNING POINT of e near %s, sigma_min %s" % (rec["e"][:12], rec["sigma_min"]))
+        path.append(rec)
+        log("step %d: e %s de %.2e h %.1e its %d Delta %s |a_hi| %.3e tail %.1e  %.0f s" % (
+            step, rec["e"][:14], rec["de"], h, its, rec["Delta"][:14], rec["amax"], rec["tail"], rec["seconds"]))
+        tau = tnew
+        h = h * (mpfr("1.8") if its <= 4 else mpfr("0.6") if its >= 10 else 1)
+        h = min(h, mpfr(o.get("hmax", "0.5")))
+        json.dump(dict(a=[st(v, 100) for v in a], e=st(e, 100), tau=[st(v, 100) for v in tau], h=st(h, 20), step=step,
+                       path=path, folds=folds), open(o["out"] + "_ckpt.json", "w"))
+        if e > mpfr("0.999") or (e > mpfr("0.98") and step % 5 == 0):
+            zh = jm.from_scaled(S.Th.dot(a), S.n, Mh)
+            zq, nst, _ = jm.newton(S.Jh, zh, mpfr("1e-70"), it_max=8 if e < mpfr("0.999") else 20, log=log)
+            F, _ = S.Jh.rows(zq, jac=False)
+            if jm.maxabs(F) < mpfr("1e-60"):
+                sol, reason = zq, "converged"
+                break
+            if e >= 1:
+                reason = "e reached 1, Newton did not converge"
+                break
+    if sol is None:
+        sol = jm.from_scaled(S.Th.dot(a), S.n, Mh)
+    log("stop: %s after %d steps, e %s, %d turning points, %.0f s" % (reason, step, st(e, 12), len(folds), time.time() - t0))
+    rec = final_record(S.Jh, sol, dict(route="couple", Ml=Ml, e=st(e, 20), steps=step, stop=reason, folds=folds, path=path,
+                                       seconds=time.time() - t0), log)
+    json.dump(rec, open(o["out"] + ".json", "w"), indent=1)
+    return verdict(rec, o, log)
+
+
+def hold(o):
+    log = Logger(o["out"] + ".log")
+    D, M = float(o["D"]), int(o.get("M", 5))
+    mt, zs, _ = jm.load_state(o["state"])
+    Jn = jm.Join(D, M, xl="0.7", ks=jb.order_ks(D), K=int(o.get("K", 300)), a=0)
+    Jn.mut = o.get("mutate", "")
+    z0 = jm.start_from_state((zs, int(mt["M"])), M)
+    F, _ = Jn.rows(z0, jac=False)
+    t0 = time.time()
+    log("hold D %g M %d ks %d K %d mutate %s: state's harmonics <= %d, max|F| %.3e, Delta %s  %s" % (
+        D, M, Jn.ks, Jn.K, Jn.mut or "none", M, jm.maxabs(F), st(z0[3 * M]), time.strftime("%H:%M:%S", time.gmtime())))
+    z, n1, rec1 = jm.newton_pinv(Jn, z0, mpfr("1e-70"), it_max=int(o.get("held", 8)), cut=mpfr(o.get("cut", "1e-5")),
+                                 log=log, hold=(3 * M,))
+    F, _ = Jn.rows(z, jac=False)
+    held = float(jm.maxabs(F))
+    log("Delta held: max|F| %.3e after %d steps; free now" % (held, n1))
+    z, n2, rec2 = jm.newton(Jn, z, mpfr("1e-70"), it_max=int(o.get("free", 30)), log=log)
+    F, _ = Jn.rows(z, jac=False)
+    if jm.maxabs(F) >= mpfr("1e-60") and int(o.get("lm", 14)):
+        z, n3, rec3 = jm.newton_lm(Jn, z, mpfr("1e-70"), it_max=int(o.get("lm", 14)), mu0=mpfr("1e-5"), log=log)
+        F, _ = Jn.rows(z, jac=False)
+        if jm.maxabs(F) < mpfr("1e-9"):
+            z, n4, rec4 = jm.newton(Jn, z, mpfr("1e-70"), it_max=20, log=log)
+    rec = final_record(Jn, z, dict(route="hold", held_F=held, held=rec1, newton=rec2, seconds=time.time() - t0), log)
+    json.dump(rec, open(o["out"] + ".json", "w"), indent=1)
+    return verdict(rec, o, log)
+
+
+def tail(o):
+    log = Logger(o["out"] + ".log")
+    d = json.load(open(o["from"]))
+    D, M, ks, K = d["D"], d["M"], d["ks"], d["K"]
+    fac = 1.0 if o.get("mutate") == "none_longer" else float(o.get("fac", 1.5))
+    z = np.array([mpfr(x) for x in d["z"]], dtype=object)
+    out = []
+    for f in (1.0, fac):
+        Jn = jm.Join(D, M, xl="0.7", ks=int(round(f * ks)), K=int(round(f * K)), a=0)
+        F, _ = Jn.rows(z, jac=False)
+        out.append((Jn, F))
+        log("D %g M %d ks %d K %d: max|F| %.6e, tails %.1e %.1e" % (
+            D, M, Jn.ks, Jn.K, jm.maxabs(F), max(Jn.last["tail"]), max(Jn.last["tailc"])))
+    diff = jm.maxabs(out[1][1] - out[0][1])
+    base = jm.maxabs(out[0][1])
+    # a longer series that changes nothing at all has tested nothing
+    small = bool(0 < diff < base / 10)
+    log("F changes by %.3e, %.1e of max|F|" % (diff, diff / base))
+    Jn = out[1][0]
+    zq, n, rec = jm.newton_lm(Jn, z, mpfr("1e-70"), it_max=int(o.get("lm", 14)), mu0=mpfr("1e-5"), log=log)
+    rec = final_record(Jn, zq, dict(route="tail", F_stored_ks=float(base), F_change=float(diff), lm=rec), log)
+    json.dump(rec, open(o["out"] + ".json", "w"), indent=1)
+    log("tail %s mutate=%s" % ("PASS: the tail is not the floor" if small else "FAIL", o.get("mutate", "none")))
+    return 0 if small else 1
+
+
+def table(o, files):
+    cols = ["file", "route", "D", "M", "ks", "K", "converged", "max_F", "Delta", "tail_horizon", "tail_centre", "e"]
+    with open(o["csv"], "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(cols)
+        for p in files:
+            r = json.load(open(p))
+            F = r.get("F", r["newton"][-1]["F_new"] if r.get("newton") else "")
+            tl = r.get("tails") or [r.get("tail", ""), r.get("tailc", "")]
+            w.writerow([os.path.basename(p), r.get("route", "join2_band"), r["D"], r["M"], r["ks"], r["K"],
+                        int(bool(r["converged"])), "%.3e" % F if F != "" else "", r["Delta_M"][:30],
+                        *("%.1e" % t if t != "" else "" for t in tl), r.get("e", "")[:14]])
+    return 0
+
+
+def main():
+    o, pos = jm.opts(sys.argv[1:])
+    if not pos:
+        sys.exit("usage: see the module docstring")
+    o["cmd"] = pos[0]
+    jm.setprec(int(o.get("bits", 420)))
+    if pos[0] == "csv":
+        sys.exit(table(o, pos[1:]))
+    sys.exit({"couple": couple, "hold": hold, "tail": tail}[pos[0]](o))
+
+
+if __name__ == "__main__":
+    main()
