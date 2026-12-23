@@ -270,6 +270,7 @@ D_SITES = {
     "hp/plot_solver_limits.py": "plotting",
     "hp/plot_two_solutions.py": "a graph: axis positions, and sqrt(D - 2) as a scale of one curve",
     "hp/qd_remainder.py": "qd rows (delta_qd.csv): the double is D_exact; the series fits are delta_dd.csv's",
+    "hp/second_fold.py": "a cubic through rows good to 1e-10, for slopes and a crossing quoted to 1e-5",
     "hp/second_solution_limit.py": "key that matches the two tables' D, whole numbers at the shared ones",
     "hp/taylor_discs.py": "dd rows only: D_exact is float(D)",
     "hp/track_c.py": "own reader (row_key, DX): the decimal for chain_fit rows and the double for dd and qd, which is D_exact (#1229)",
