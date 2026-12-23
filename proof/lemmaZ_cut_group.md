@@ -70,10 +70,10 @@ The margin is ≥ 33 by hand (k ≥ 2, T < 101) and 45.4 in arb, at every ν. He
 | cut tail vs slot of order ν / of order m | ln cut/slot_ν ≤ −644 (ν = 553) … −2107; slot_m exceeded from l = 251 (m = 101) to 1362 (m = 501) |
 | Lemma 1 (L1) | max ln(ε/bound) = −6×10⁻⁴ (m = 101), ≤ −1.7 for m ≥ 103 |
 | Lemma E, arb | 7.2×10⁴ boxes on y ∈ [10⁻⁸, 0.999] |
-| (F), arb | every (k, m_S) at ν = 203, 553, 737, 1437; lattices to 10²⁰⁰ + 1: min margin 45.4 at k = 2, S = both tails |
+| (F), arb | every (k, m_S) at ν = 203, 553, 737, 1437; lattices to 10³⁰⁰ + 1: min margin 45.4 at k = 2, S = both tails |
 | direct group, n = 2, every composition (7832, 18090, 95790 pairs at ν = 553, 737, 1437), L ≥ 150 | group ≤ bound (to 10⁻¹¹); max ln(group/slot) = −53.8, −40.9, −21.2; cut part of the bound / (1−ρ^L): ln ≤ −329, −346, −367 |
 | direct group, n = 3 and 4, coarse grids (53, 133, 470; 41, 144, 325 configurations) | max ln(group/slot) = −113, −124, −74; −211, −175, −235; cut part / gap: ln ≤ −542 … −966 |
-| cut part subset by subset against (L2), n = 2 every composition (ν = 553, 737, 1437), n = 3 (553, 737), n = 4 (553) | true r_S ≤ D_S: max ln(r_S/D_S) = −0.0006 at S = {101}, L = 183 (tight); ln(r_S/(1−ρ^L)) ≤ −447 … −634 |
+| cut part subset by subset against (L2), n = 2 every composition (ν = 553, 737, 1437), n = 3 (553, 737), n = 4 (553) | true r_S ≤ D_S: max ln(r_S/D_S) = −0.0006 at S = {101}, L = 183 (tight); ln(r_S/(1−ρ^L)) ≤ −447 … −654 |
 | Lemma 3, 2×10⁵ random integer sets | ln summand − (qE + ln(q/Λ) + 0.001) ≤ −0.0035; E − T ≤ −0.0006 |
 `--mutate=slot` (cut tail claimed below the slot of order m) fails `slots` (the false step: first l = 251 at m = 101).
 `--mutate=rest` ((1−y)² dropped) fails `lemmaE` (E ≤ T already false at y = 10⁻⁶) and `direct` (the cut part of the
