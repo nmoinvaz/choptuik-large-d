@@ -230,6 +230,315 @@ def cmd_adjoint():
     return 0
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# the constants of the perturbation, the closing
+def sampled_consts(ustar, ncal=1.0):
+    """M-generic sampled constants of the label equation (lemma L's g, as j1_h2_M3.g_point at the real axis) and of the
+    perturbation: ell from the sampled Schwarz constant times ncal (the calibration of certified over sampled, 5.8 at M = 1)"""
+    import j1_h2_M3 as H
+    G, lam, V, Vi = NI.transport()
+    S = (np.array(G), np.array(lam), np.array(V), np.array(Vi))
+    zz = np.geomspace(2e-4, ustar, 70)
+    v = np.array([H.g_point(z, S) for z in zz])
+    mu = S[1].real
+    delta = float(mu.max() - mu.min())
+    kCm = v[:, 4].max()
+    gt = v[:, 0] + v[:, 1] + 2 * v[:, 2] * v[:, 3] * np.exp(kCm * zz) * zz ** (2 - delta)
+    lo = zz[0]
+    G_L = float(gt[0] * lo + np.trapezoid(gt, zz))
+    nV, nVi = inorm(S[2]), inorm(S[3])
+    return dict(M=M, NO=NO, NE=NE, u=ustar, delta=delta, mu_lo=float(mu.min()), mu_hi=float(mu.max()), nV=nV, nVi=nVi,
+                kV=nV * nVi, G_L=G_L, gF=float(v[:, 0].max()), gP=float(v[:, 1].max()), gC=float(v[:, 2].max()),
+                kP=float(v[:, 3].max()), kC=float(kCm), G_dev=float(np.max(np.abs(np.array(G) - np.array(H.label_setup()[0])))),
+                ncal=ncal)
+
+
+def eps_consts(c, Gs):
+    """ell at tau = 1 (the Schwarz constants scale with tau): 4 G / (rad tau1); L_J = 2 G 10 / 0.01^2 (Cauchy, as j1_close)"""
+    c["G_eps"] = Gs
+    c["ell1"] = {k: 4 * Gs / (RAD[k] * TAU1) for k in RAD}
+    c["LJ"] = 2 * Gs * 10 / 0.01 ** 2
+    return c
+
+
+def slow_data(c, lnn, jarc, theta_w=None):
+    """d of J1_lemma 5 (the slow data of H1 at z1 per unit label), with the J-arc record `jarc`: j1_close.closing's H1 block"""
+    n = math.exp(lnn)
+    z1 = math.exp(-0.4 * lnn)
+    rho1 = (1 + math.exp(0.3 * lnn)) ** 2 / n
+    tw = theta_w if theta_w is not None else max(0.01, 2 * jarc["theta"])
+    C4 = ["V", "S", "b", "c"]
+    Gm = np.array([[jarc["Gamma"][i][j] for j in C4] for i in C4])
+    assert max(abs(np.linalg.eigvals(Gm / tw))) < 1, "the J-arc contraction exceeds theta_w"
+    w = np.linalg.solve(np.eye(4) - Gm / tw, np.ones(4))
+    wv = dict(zip(C4, w))
+    Cn, Nh = 1.001, 2
+    Linv = jarc["Linv"] * (1e10 if MUT == "linv" else 1)
+    lam = Nh * Linv * Cn / (1 - tw)
+    vV, vS, vc = wv["V"] / wv["S"] * rho1 * lam, lam, wv["c"] / wv["S"] * rho1 * lam
+    vb = wv["b"] / wv["S"] * (rho1 / n + rho1 ** 2) * lam
+    P = c["Pinf"] + 1e-6
+    cP = Cn * (vV + vS + c["NE"] * P * vc)
+    cC = vc
+    cTh = vb / ((1 - 1 / n) * z1) + c["NE"] * (P + 0.1) * cP
+    dp = c["delta"]
+    z1d = z1 ** (-dp)
+    u = c["u"]
+    dP = 2 * u * c["gP"] * c["kV"] * cP * z1d
+    cC2 = math.exp(c["kC"] * u) * (cC + c["kP"] * c["nVi"] * u * cP)
+    dC = 2 * u * c["gC"] * c["nV"] * cC2 * z1d
+    ell = c["ell1"]["v"] * n ** -0.6
+    dTh = c["NE"] * ell * c["kV"] * cTh * z1d * 2 / (n - 1)
+    return dict(cP=cP, d=dP + dC + dTh, dP=dP, dC=dC, dTh=dTh, theta_w=tw)
+
+
+def rates(c, lnn, pad):
+    """the perturbation rates phi(s) of J1_lemma 4.3 (G1 ... G6 are their integrals), as functions of s"""
+    n = math.exp(lnn)
+    tau = n ** -0.6
+    z1 = math.exp(-0.4 * lnn)
+    ell = {k: v * tau for k, v in c["ell1"].items()}
+    kV, dl, u, NE = c["kV"], c["delta"], c["u"], c["NE"]
+    vt = c["vt_lip"]
+    Xp = math.exp(c["kC"] * u) * NE * 1.001 * 2 * vt / (n + 1) * c["nV"]
+    s0 = c["s0"]
+    xB5 = c["x_B5"]
+    big = 1e3 if MUT == "bigpert" else 1.0
+
+    def phi(s):
+        s = np.asarray(s, float)
+        f1 = kV * 2 * ell["F"] * s ** (-2 - dl)
+        f2 = 2 * kV * ell["P"] * s ** (-dl) + 2 * (c["nVi"] * NE * ell["C"]) * c["kP"] * math.exp(c["kC"] * u) * s ** (2 - dl)
+        f3 = kV * NE * ell["v"] * 2 * vt / (n + 1) * s ** (-2 - dl)
+        f4 = c["gC"] * Xp * s ** (-dl)
+        f5 = np.where(s <= s0, kV * c["LJ"] * xB5 * (1 / n) * s ** -2.0, kV * c["LJ"] * pad / s)
+        f6 = c["gtot"](s) / n if "gtot" in c else 0 * s
+        return big * np.array([f1, f2, f3, f4, f5, f6])
+    return phi, z1
+
+
+def closing(c, lnn, kern, pad=1e-12, jarc=None, groen=False):
+    """r_tot = ||R~|| + S d + e^G I and rho_flow = ||(I + R~)^-1|| (S d + e^G I), I = int Sigma(s) phi(s) ds (kern: the exact
+    kernel); groen=True: Sigma = 1 and the inner part e^{int g} - 1 (J1_lemma 4), the comparison"""
+    phi, z1 = rates(c, lnn, pad)
+    sg = np.geomspace(z1, c["u"], 20001)
+    ph = phi(sg)
+    lns = np.log(sg)
+    Gi = np.trapezoid(ph * sg, lns, axis=1)                                   # G1 ... G6 by quadrature in ln s
+    G = c["G_L"] + float(Gi.sum())
+    sd = slow_data(c, lnn, jarc) if jarc else dict(d=0.0, cP=0.0)
+    if groen:
+        r = math.exp(G) - 1 + sd["d"] * math.exp(G)
+        return dict(lnn=lnn, G=G, Gi=Gi.tolist(), d=sd["d"], r_tot=r, ok=r < 1)
+    Sig = kern["Sigma"](sg)
+    I = float(np.trapezoid(Sig * ph.sum(axis=0) * sg, lns))
+    Isup = float(Sig.max() * Gi.sum())
+    SD = kern["S_theta"]
+    pert = SD * sd["d"] + math.exp(G) * I
+    r_tot = kern["r"] + pert
+    rho = kern["inv_norm"] * pert
+    return dict(lnn=lnn, G=G, Gi=Gi.tolist(), d=sd["d"], cP=sd["cP"], I=I, I_sup=Isup, S_theta=SD, perturbation=pert,
+                r_exact=kern["r"], inv_norm=kern["inv_norm"], r_tot=r_tot, rho=rho, ok=bool(rho < 1 and r_tot < 1 or rho < 1))
+
+
+def load_kernel(path, epsL=0.0):
+    """the exact kernel from an adjoint file. I + R~ is the fast-type flow from the smallest start zs (R~(zs) oscillates in
+    ln zs, so no extrapolation); the flow from z1 << zs differs by the factor (I + R~_0(zs)) of norm 1 +- epsL, the Groenwall
+    bound of lemma L on (0, zs] (given by the caller). Sigma(s) = ||Theta(s)|| on the grid, constant below zend at the value
+    extrapolated linearly from the two smallest grid points"""
+    d = np.load(path)
+    grid, Th = d["grid"], d["Theta"]
+    zs = sorted([float(k[3:]) for k in d.files if k.startswith("IR_")])
+    z0 = zs[0]
+    IR0 = d["IR_%g" % z0]
+    R0 = IR0 - np.eye(NO)
+    nrm = np.array([inorm(t) for t in Th])
+    lgrid = np.log(grid)
+    low = nrm[0] + grid[0] * abs(nrm[1] - nrm[0]) / (grid[1] - grid[0])
+    inv = inorm(np.linalg.inv(IR0))
+    sv = np.linalg.svd(IR0, compute_uv=False)
+
+    def Sigma(s):
+        s = np.asarray(s, float)
+        return np.where(s < grid[0], low, np.interp(np.log(np.maximum(s, grid[0])), lgrid, nrm))
+    sup_th = float(max(nrm.max(), low)) * (1 + epsL)
+    return dict(Sigma=lambda s: Sigma(s) * (1 + epsL), S_theta=sup_th, r=inorm(R0) * (1 + epsL) + epsL,
+                r_zs={z: inorm(d["IR_%g" % z] - np.eye(NO)) for z in zs}, zs=z0, epsL=epsL,
+                inv_norm=inv * (1 + epsL) / (1 - epsL), inv_norm2=float(1 / sv.min()), sigma_min=float(sv.min()), IR0=IR0,
+                grid=grid, nrm=nrm, S_xi=float(max(inorm(x) for x in d["XiC"])), S_P=float(max(inorm(x) for x in d["wP"])),
+                ustar=float(d["ustar"]))
+
+
+def epsL_for(c, path):
+    """lemma L's Groenwall bound of the label distortion on (0, zs], zs the smallest start of the adjoint file (the sups of c)"""
+    zs = min(float(k[3:]) for k in np.load(path).files if k.startswith("IR_"))
+    dl = c["delta"]
+    G0 = (c["gF"] + c["gP"]) * zs + 2 * c["gC"] * c["kP"] * math.exp(c["kC"] * zs) * zs ** (3 - dl) / (3 - dl)
+    return math.exp(G0) - 1
+
+
+def consts_M1_records():
+    """M = 1: every constant from the stored records of j1_close.py (the control: it must give back J1_lemma 6)"""
+    import j1_close as JC
+    r = JC.consts()
+    f = lambda a: float(a.upper()) if hasattr(a, "upper") else float(a)
+    lab = json.load(open(os.path.join(HERE, JC.FILES["label"])))
+    c = dict(M=1, NO=NO, NE=NE, u=f(r["u"]), delta=f(r["mu_hi"] - r["mu_lo"]), mu_lo=f(r["mu_lo"]), mu_hi=f(r["mu_hi"]), nV=f(r["nV"]),
+             nVi=f(r["nVi"]), kV=f(r["kV"]), G_L=f(r["G_L"]), gF=f(r["gF"]), gP=f(r["gP"]), gC=f(r["gC"]), kP=f(r["kP"]),
+             kC=f(r["kC"]), vt_lip=f(r["vt_lip"]), Pinf=JC.A_HAT, x_B5=f(r["x_max"]), pad=0.0)
+    tau_rec = math.exp(-2 * f(r["gamma"]) * f(r["n0exp"]))
+    c["ell1"] = {k: f(v) / tau_rec for k, v in r["ell"].items()}               # ell scales linearly in tau
+    c["LJ"] = 2 * f(r["Gmax"]) * 10 / 0.01 ** 2
+    c["s0"] = c["u"]                                                             # J1_lemma 3: one x_max over [z1, u*]
+    c["gtot"] = lambda s: c["G_L"] / c["u"] + 0 * np.asarray(s, float)
+    c["jarc"] = json.load(open(os.path.join(HERE, JC.FILES["jarc"])))
+    return c
+
+
+def finish_consts(c, Gs, vt_lip=1e5, x_B5=1e10, s0=0.0027):
+    """M = 3 (sampled): the eps-part constants from the sampled Schwarz constant Gs, the assumed vt_lip, the B5(1) amplitude
+    and the anchor s0 of J1_M3.md 2; P(0) = 2F from the profile"""
+    import fixed_point_M as FPM
+    import b5_numeric as BN
+    eps_consts(c, Gs)
+    Fh = FPM.fh_from(BN.CENTRES[M], M)
+    c["Pinf"] = max(float(abs(complex(float(v.real.mid()), float(v.imag.mid())))) for v in Fh.values()) * 2
+    c.update(vt_lip=vt_lip, x_B5=x_B5, s0=s0, gtot=lambda s: c["G_L"] / c["u"] + 0 * np.asarray(s, float))
+    return c
+
+
+def cmd_epsG():
+    import b5_numeric as BN
+    Z = float(OPTS.get("Z", "0.0092"))
+    zs = [r * np.exp(1j * th) for r in (1e-4, 1e-3, 4e-3, Z) for th in np.linspace(0, np.pi / 2 + 0.3, 6)]
+    Gs, v = eps_part_G(zs, nsamp=int(OPTS.get("nsamp", "300")), polish=int(OPTS.get("polish", "30")))
+    zr = list(np.geomspace(1e-4, Z, 8))
+    Gr, _ = eps_part_G(zr, nsamp=int(OPTS.get("nsamp", "300")), polish=int(OPTS.get("polish", "30")))
+    print(f"  M = {M}: sampled sup of |g| over the sector (Z = {Z}, 24 points): {Gs:.4g}; on the real axis: {Gr:.4g}")
+    if "out" in OPTS:
+        json.dump(dict(M=M, Z=Z, G_sector=float(Gs), G_real=float(Gr), rad=RAD, tau1=TAU1), open(OPTS["out"], "w"), indent=1)
+    return 0
+
+
+def cmd_close():
+    u = float(np.load(OPTS["kern"])["ustar"])
+    lnns = [float(x) for x in OPTS.get("lnn", "82,89,100").split(",")]
+    pad = float(OPTS.get("pad", "1e-12"))
+    if M == 1:
+        c = consts_M1_records()
+        jarc = c["jarc"]
+    else:
+        c = sampled_consts(u)
+        Gs = json.load(open(OPTS["epsG"]))["G_sector"] * float(OPTS.get("cal", "1"))
+        c = finish_consts(c, Gs)
+        jarc = json.load(open(os.path.join(HERE, "b8m3_lcj_arc_M3_L20.json")))
+    kern = load_kernel(OPTS["kern"], epsL_for(c, OPTS["kern"]))
+    print(f"M = {M}, u* = {u}: ||R~||_inf = {kern['r']:.5f} (start zs = {kern['zs']:g}, times 1 + epsL, epsL = {kern['epsL']:.2e}; ||R~|| at the starts {({k: round(v, 5) for k, v in kern['r_zs'].items()})}), "
+          f"||(I+R~)^-1||_inf = {kern['inv_norm']:.4f} (2-norm {kern['inv_norm2']:.4f}, sigma_min {kern['sigma_min']:.4f}), "
+          f"sup||Theta|| = {kern['S_theta']:.4f}, sup||Xi_C|| = {kern['S_xi']:.4g}, sup||w_P|| = {kern['S_P']:.4g}")
+    print(f"   sups: gF {c['gF']:.1f} gP {c['gP']:.1f} gC {c['gC']:.1f} kP {c['kP']:.2f} kC {c['kC']:.2f}, int g {c['G_L']:.4f}, kV {c['kV']:.3f}, delta {c['delta']:.4g}"
+          + (f", G_eps {c['G_eps']:.4g}, LJ {c['LJ']:.3g}" if "G_eps" in c else ""))
+    res, bad = [], 0
+    print(f"{'ln n':>6} {'G1':>9} {'G2':>9} {'G5':>9} {'d':>9} {'int g+G':>8} {'e^G':>7} {'I':>10} {'r_tot':>9} {'rho_flow':>9} {'Groenwall':>9}")
+    for L in lnns:
+        r = closing(c, L, kern, pad=pad, jarc=jarc)
+        g = closing(c, L, kern, pad=pad, jarc=jarc, groen=True)
+        res.append(dict(r, groenwall=g["r_tot"]))
+        bad += not r["ok"]
+        print(f"{L:6.2f} {r['Gi'][0]:9.2e} {r['Gi'][1]:9.2e} {r['Gi'][4]:9.2e} {r['d']:9.2e} {r['G']:8.4f} {math.exp(r['G']):7.3f} {r['I']:10.3e} "
+              f"{r['r_tot']:9.5f} {r['rho']:9.3e} {g['r_tot']:9.5f}{'' if r['ok'] else '  FAILS'}")
+    if "json" in OPTS:
+        json.dump(dict(M=M, ustar=u, pad=pad, rows=res, mutate=MUT, kern={k: kern[k] for k in ("r", "inv_norm", "inv_norm2", "sigma_min", "S_theta", "S_xi", "S_P")}),
+                  open(OPTS["json"], "w"), indent=1)
+    if MUT:
+        print(f"MUTATION {MUT}: a row must fail: {'caught' if bad else 'NOT caught'}")
+    return 1 if bad else 0
+
+
+def forward(ustar, Yu, zs, col, qfun=None, rtol=1e-8, atol=1e-11):
+    """u' = A u + q forward from the fast-type start of column `col` at zs to u*; returns the label a~(u*) (direct, no adjoint)"""
+    lam, V, Vi = label_data()
+    Yat = NI.inner_real(ustar, Yu)
+    x = V[:, col] * NI.zpow(zs, lam[col])
+    u0 = np.concatenate([zs * x, x, np.zeros(NE, complex)])
+
+    def f(U, y):
+        z = 1 / U
+        u = y[:NY] + 1j * y[NY:]
+        du = Amat(z, Yat(z)) @ u
+        if qfun is not None:
+            du = du + qfun(z)
+        du = -(z * z) * du
+        return np.concatenate([du.real, du.imag])
+    y, _, nst = NI.dopri(f, 1 / zs, 1 / ustar, np.concatenate([u0.real, u0.imag]), rtol=rtol, atol=atol)
+    u = y[:NY] + 1j * y[NY:]
+    Nu = np.diag([1 / NI.zpow(ustar, l) for l in lam]) @ Vi
+    return Nu @ u[NO:2 * NO]
+
+
+def cmd_planted():
+    """a planted Phi-forcing of known size: the label moves by int Theta(s) f(s) ds (adjoint) and by the direct difference of
+    two forward integrations (u' = A u + q against u' = A u); with q = 0 the forward label is (I + R~) e_col"""
+    ustar = float(OPTS.get("ustar", "0.0081"))
+    zs = 1e-4
+    Yu, _ = Yu_of(ustar, OPTS.get("inner"))
+    lam, V, Vi = label_data()
+    amp = float(OPTS.get("amp", "1e-3"))
+    f0 = np.arange(1, NO + 1) * (0.7 + 0.2j)
+
+    def fa(s):
+        return amp * f0 * s ** -1.5                                         # label forcing, |f| of the size amp s^-1.5
+
+    def qfun(z):
+        q = np.zeros(NY, complex)
+        q[NO:2 * NO] = (V * np.array([NI.zpow(z, l) for l in lam])[None, :]) @ fa(z)
+        return q
+    steps, _ = adjoint(ustar, Yu, zs)
+    IR = one_plus_R(steps, zs)
+    sgrid = np.geomspace(zs, ustar, int(OPTS.get("ngrid", "1500")))
+    Th, _, _ = kernels(steps, sgrid)
+    if MUT == "kernelsign":                                                  # MUTATION: the kernel with the wrong sign
+        Th = -Th
+    integrand = np.array([Th[k] @ fa(sgrid[k]) * sgrid[k] for k in range(len(sgrid))])
+    pred = np.trapezoid(integrand, np.log(sgrid), axis=0)
+    col = 0
+    a0 = forward(ustar, Yu, zs, col)
+    a1 = forward(ustar, Yu, zs, col, qfun)
+    d_dir = a1 - a0
+    err_zero = np.max(np.abs(a0 - IR[:, col]))
+    err_pl = np.max(np.abs(d_dir - pred)) / np.max(np.abs(pred))
+    print(f"  M = {M}, u* = {ustar}, planted label forcing {amp} s^-1.5 (f0 = {f0}): predicted shift |.| = {np.max(np.abs(pred)):.4e}, "
+          f"direct {np.max(np.abs(d_dir)):.4e}, relative difference {err_pl:.2e} (< 2e-3)")
+    print(f"  zero perturbation: forward label - (I+R~) e_{col} = {err_zero:.2e} (< 1e-6)" + (f"   [MUTATION {MUT}]" if MUT else ""))
+    ok = err_pl < 2e-3 and err_zero < 1e-6
+    print(f"planted: {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
+def cmd_control():
+    """M = 1, the records of j1_close.py: (a) the Groenwall column reproduces J1_lemma 6 (0.413461 at ln n = 79.55) and the G_i of
+    my rates integrate to j1_close.closing's; (b) with the exact kernel r_tot lies between the flow's own r and Groenwall's;
+    (c) the perturbation set to zero gives exactly the flow's r"""
+    import j1_close as JC
+    c = consts_M1_records()
+    kern = load_kernel(OPTS["kern"], epsL_for(c, OPTS["kern"]))
+    L = 79.55
+    g = closing(c, L, kern, jarc=c["jarc"], groen=True)
+    ref = JC.closing(JC.consts(), "79.55")
+    r = closing(c, L, kern, jarc=c["jarc"])
+    zero = dict(kern)
+    z0 = closing(dict(c, ell1={k: 0.0 for k in c["ell1"]}, LJ=0.0, vt_lip=0.0, x_B5=0.0, gC=0.0, G_L=c["G_L"]), L, kern, jarc=None)
+    r_flow = kern["r"]
+    print(f"  Groenwall: mine {g['r_tot']:.6f}, j1_close.py {ref['r_tot']:.6f} (J1_lemma 6: 0.41346); G1 mine {g['Gi'][0]:.4e} vs {ref['G1']:.4e}, "
+          f"G5 {g['Gi'][4]:.4e} vs {ref['G5']:.4e}, G2 {g['Gi'][1]:.3e} vs {ref['G2']:.3e}")
+    print(f"  exact flow: r = ||R~|| = {r_flow:.5f}; r_tot = {r['r_tot']:.5f} (e^G I = {math.exp(r['G']) * r['I']:.3e}); rho_flow = {r['rho']:.3e}")
+    print(f"  perturbation zero: r_tot = {z0['r_tot']:.10f} against ||R~|| = {r_flow:.10f}")
+    ok = (abs(g["r_tot"] - ref["r_tot"]) < 1e-4 and abs(g["Gi"][0] - ref["G1"]) < 1e-3 * ref["G1"] and r_flow < r["r_tot"] < ref["r_tot"]
+          and abs(z0["r_tot"] - r_flow) < 1e-12 and r["rho"] < 1)
+    print(f"control: {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     cmd = POS[0] if POS else "check"
-    sys.exit({"check": cmd_check, "adjoint": cmd_adjoint}[cmd]())
+    sys.exit({"check": cmd_check, "adjoint": cmd_adjoint, "epsG": cmd_epsG, "close": cmd_close, "planted": cmd_planted, "control": cmd_control}[cmd]())
