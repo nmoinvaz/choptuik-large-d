@@ -1538,6 +1538,19 @@ def uniform_lemma(K, nu0=151, Nd=1500, nugate=251, quiet=False):
     for nu in range(max(nu0, 5), nugate + 1, 2):
         gate("Psi", Cr.parts[nu]["psi"].upper(), psi1 * nu)
         gate("C2", Cr.parts[nu]["C2"].upper(), d["c2"] * K ** nu / nu)
+    # the step of the induction with the ACTUAL lower orders of Crude in place of the hypothesis: X_nu, vs_nu, eps_nu against the right-hand sides built from U3 to U5 (kernels, weights, Psi, f, ke)
+    for nu in range(max(nu0, 5), nugate + 1, 2):
+        ks = range(2, nu, 2)
+        X, vs, ep, gam, G, Gb = Cr.X, Cr.vs, Cr.eps, Cr.gam, Cr.G, Cr.Gb
+        Qn = Cr.Q[nu]
+        P_ = Cr.parts[nu]
+        sk = sum((gam[k] * (k1 * X[nu - k] + k2 * vs[nu - k] / nu) + G[k] * (k3 * X[nu - k] + k4 * vs[nu - k] / nu) for k in ks), arb(0))
+        gate("step X", X[nu].upper(), (Qn * (1 + (1 + theta) * wsum) + P_["C2"] / (2 * nu - 1) + wsum * sk).upper())
+        sv = sum((X[nu - k] * (gam[k] * (2 / arb(nu) + w / r1l) * nu + G[k] * (Ba / arb(nu) + w * Bb) * nu) + vs[nu - k] * (gam[k] / r1l + G[k] * Bb) for k in ks), arb(0))
+        gate("step vs", vs[nu].upper(), sv.upper())
+        S1 = sum((gam[k] * (nu - k) * Cr.Q[nu - k] for k in ks), arb(0))
+        c2 = psi1 * nu * Qn + a1b * S1 + sum((gam[k] * (c1 * ep[nu - k] + cb * f0 * vs[nu - k]) for k in ks), arb(0)) + P_["lam"]
+        gate("step eps", ep[nu].upper(), (ke * c2).upper())
     # the kernel constants and theta against the actual kernels of Crude.add_order at nu = 11, 51, 151, 251 (every j < 2 nu, m = nu, the largest)
     kw = Cr.w
     for nu in (11, 51, 151, 251):
@@ -1648,8 +1661,9 @@ def template_big(L0, mu_s, N0, N1, Qs="1/50", P=2, infl=1.02, lcut=25, step=100)
         good = rw <= 1.0
         ok &= good
         lvl = float((T[L0] / M.t[L0]).upper().log().mid().str(8, radius=False)) / math.log(10)
+        mar = lvl - (math.log10(0.27017) + nu * math.log10(4.2) - 2 * math.log10(nu))        # level against the bound of --uniform at K = 4.2
         if nu in (N0 + 2, N0 + 22) or nu % step == 1 or nu == N1 or not good:
-            print(f"  nu = {nu}: worst X_nu(l)/T(l) = {rw:.5g} at l = {lw}; log10 [template(L0)/t_L0] = {lvl:.2f}"
+            print(f"  nu = {nu}: worst X_nu(l)/T(l) = {rw:.5g} at l = {lw}; log10 [template(L0)/t_L0] = {lvl:.2f}, minus log10 of the K = 4.2 bound {mar:.2f}"
                   f"{'' if good else '   FAILS'}   [{time.time() - t0:.0f} s]", flush=True)
         if not good:
             break
