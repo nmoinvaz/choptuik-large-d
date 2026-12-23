@@ -49,7 +49,7 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
     --uniform NU0 ND K,K,..
                        10.18 Part A: the nu-uniform growth lemma.  For each K, the hypothesis X_m <= xh K^m m^-2, vs_m <= vh K^m m^-1, eps_m <= eh K^m m^-1 (Crude's X, vs, eps) is closed by
                        induction from NU0 on with uniform constants (pair sums exact to ND and bounded beyond), and every derived bound is checked against Crude to nu = 251.  Exit 1 when a K
-                       does not close.  --mutate=uni_kappa (kernel constants / 10) and uni_w1 (weights <= 1: the head sum costs 2 nu) must fail.
+                       does not close.  --mutate=uni_kappa (kernel constants / 10), uni_w1 (weights <= 1: the head sum costs 2 nu), uni_psi (Psi / 10), uni_theta (theta = 0.4) and uni_gb (Gb bound / 10) must fail.
     --lemmaz_big L0 MU NU,NU,.. [Q]
                        10.18 Part B, a finite check: the bound of Lemma Z (10.16.1) at l up to L0 > 25 (exact majorant table of the orders <= 99 at that L0, the template shape falling like MU w^2 / (4 (l + 1))
                        beyond l = 25), per nu the worst (B0 + B1 + B2)/D in windows of l.  Gate: < 1 for every l < min(L0, 1.8 nu).  --mutate=lzb_mu1 (shape rising 1% faster than |a|) must fail.
@@ -1464,6 +1464,10 @@ def uniform_lemma(K, nu0=151, Nd=1500, nugate=251, quiet=False):
     if MUT == "uni_kappa":                                          # a kernel constant ten times too small
         k1, k3 = k1 / 10, k3 / 10
     psi1, _ = psi_const(Cr, nu0)
+    if MUT == "uni_psi":                                            # Psi / 10
+        psi1 = psi1 / 10
+    if MUT == "uni_theta":                                          # the weight ratio bound 0.4 instead of 0.5228
+        theta = arb("0.4")
     f0 = (arb(2 * nu0) ** 2 / (arb(2 * nu0) ** 2 - arb(1) / 4)).upper()
     ke = (arb(2 * nu0 + 4) / (2 * nu0 + 2)).upper()
     c1 = (cb * (2 + w / 2) * f0 + 1).upper()
@@ -1490,6 +1494,8 @@ def uniform_lemma(K, nu0=151, Nd=1500, nugate=251, quiet=False):
         if not den2.lower() > 0:
             return None
         gb = gh / w / den2
+        if MUT == "uni_gb":                                         # Gb bound / 10
+            gb = gb / 10
         qh = gb * (arb(nu0) / (nu0 - 1)) ** 2 / K
         lam = gG * xh * T1 * (cb * Ths + Thd) / nu0 + gG * cb * Thv * vh * T2
         s1 = (arb(nu0) / (nu0 - 1)) / K * gh * (1 / arb(nu0 - 1) + arb(3) / 2 * gb * T2e)
