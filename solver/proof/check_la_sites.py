@@ -393,6 +393,11 @@ EXEMPT[("route3_lemmaz_rev.py", None)] = ("a review script (independent second i
 # direct group sums and a random Stirling test, gated with margins of many orders; nothing it prints is a fit, and no ENTRY or step 5 command runs it
 EXEMPT[("route3_cut_group.py", None)] = ("a proof script (#361): arb log, exp and lgamma of positive balls and powers of exact positive balls, used as bounds with margins of tens of nats; "
     "float64 logs of the direct group sums, checked with a tolerance of 1e-9 against the proof's own bound; not a certificate, and no ENTRY or step 5 command runs it")
+# lemmaz_group_second.py (#361): the second test of the cut-tail group bound, by a different route (arb_poly products of nonnegative coefficients, a branch and bound on
+# Lemma E by interval boxes, the scalar inequality (F) of the proof); arb log, exp and lgamma of positive balls and exact positive balls to integer powers; float64 math and
+# numpy logs in --consts (a random Stirling test against exact lgamma) and --l2 (the proof's bound D_S against the true cut part, tolerance 1e-9), printed as midpoints
+EXEMPT[("lemmaz_group_second.py", None)] = ("a review script (#361, second implementation): arb log, exp and lgamma of positive balls and powers of exact positive balls, used as bounds "
+    "with margins of tens of nats; float64 math and numpy logs in --consts and --l2, gated with margins of nats or the tolerance 1e-9; not a fit, and no ENTRY or step 5 command runs it")
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
 # the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits
