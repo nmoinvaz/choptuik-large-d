@@ -9,8 +9,17 @@ that did not stay on the sheet is stored without value (design: raw-data reposit
 
     python3 sheetcount.py diag --out=DIR [--rows=0.23154321,0.24404321] [--procs=2] [--allow_unraw]
         det J_3, its smallest singular value and max |Y| along the L root of A = 3.7873456 to both ends
+    python3 sheetcount.py repeat --raw=RAW --out=DIR [--allow_unraw] [--mutate=swap]
+        both roots of A = 3.7873456 at the map's six two-root points, each by its own sheet's walk
+    python3 sheetcount.py chain --raw=RAW --out=DIR [--allow_unraw]
+        the sheet continuous with the known zero, followed to the box's north-west corner
+    python3 sheetcount.py box --raw=RAW --out=DIR --sheet=L,R --quarter=NW,SW,SE [--anchors_extra=JSON] [--procs=N]
+        one cell on one sheet: winding of R around the lifted boundary, leaf sum, zeros, or the broken edge and its cause
+    python3 sheetcount.py csv --out=DIR --csv=solver/inner_stokes/sheetcount_box.csv
+        sheetcount_box.csv from the box_*.json files of DIR (one row per cell and sheet)
     python3 sheetcount.py --selftest [--mutate=nearest|nocontinuity|noaccept|sheetmix|norefine]
-(DIR is a task folder of the raw-data repository, or --allow_unraw)
+RAW is the folder holding fu022mp_jump_map, fu022mp_jump_width and fu022mp_corner_r249 of the raw-data repository.
+DIR is a task folder of the raw-data repository, or --allow_unraw. The code needs float64 only.
 """
 import argparse
 import contextlib
@@ -590,8 +599,11 @@ def write_csv(a):
         if isinstance(b, list):
             b = "; ".join(f"{e['cause']}" for e in b[:2]) if b else ""
         zs = r.get("zeros")
-        rows.append([r["cell"], r["sheet"], r["status"], b, "" if r.get("winding") is None else f"{r['winding']:.6g}",
-                     "" if zs is None else ";".join(f"({z['A']:.6f} {z['wf']:.8f} W{z['W']:+d})" if "A" in z else f"(not located W{z['W']:+d})" for z in zs) if zs else ("" if zs is None else "none")])
+        done = r["status"] == "resolved"
+        wind = r.get("winding")
+        rows.append([r["cell"], r["sheet"], r["status"], b, f"{wind:.6g}" if done and wind is not None else "",
+                     "" if not done else ";".join(f"({z['A']:.6f} {z['wf']:.8f} W{z['W']:+d})" if "A" in z
+                                                  else f"(not located W{z['W']:+d})" for z in zs or []) or "none"])
     import csv
     with open(a.csv, "w", newline="") as fh:
         w = csv.writer(fh)
