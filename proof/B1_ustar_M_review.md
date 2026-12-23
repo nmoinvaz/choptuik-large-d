@@ -75,10 +75,10 @@ B(1/ρ_lo − 1/ρ_hi) + CΔρ).
 Every term falls with n, so the value at e^{L₀} serves all n ≥ e^{L₀}. **Controls** (exit 1): `--mutate=stiff` (wrong
 sign of the stiff term): planted amplification e^{11.8} against e^{−7.4} (A); `domain` (u\* = 1.02 r_p²/√2): R_out
 leaves D; `ball` (radii ×100): \|C − 1\| = 3.06 against ½; `jac` (J_FP/100): a bound below the double precision
-derivative. The linear flow of the inner system (rates written from B5_inner.md Lemma 2, residual 8.8×10⁻⁹ against the
-series) stays below e^G on six rays. The exact system (`b1_ustar_M_rev_exact.py`, mpmath, ln n = 70, worst start, final
-N = 0.3 of the ball) matches it to 10⁻⁶ on θ = 0 (A, B, C), 0.8 (C), 1.2 (B), 1.8708 (C); an arc start is capped at 10⁻³
-of the ball.
+derivative (at every cell centre, and on the half ball's boundary for every 19th cell: smallest J/derivative 1.01). The
+linear flow of the inner system (rates written from B5_inner.md Lemma 2, residual 8.8×10⁻⁹ against the series) stays
+below e^G on six rays. The exact system (`b1_ustar_M_rev_exact.py`, mpmath, ln n = 70, worst start, final N = 0.3 of the
+ball) matches it to 10⁻⁶ on θ = 0 (A, B, C), 0.8 (C), 1.2 (B), 1.8708 (C); an arc start is capped at 10⁻³ of the ball.
 
 ## 3. Part 4: the three numbers of `b1_ustar_M.py` (`b1_ustar_M_rev_numbers.py`, exit 0; `ball`, `domain`, `arc` exit 1)
 
