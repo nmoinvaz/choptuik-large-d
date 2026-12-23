@@ -1892,65 +1892,98 @@ def cmd_relayout(argv):
 
 
 def cmd_regrid(argv):
-    """Form-S states on a grid with one more node before the first, and with more points in tau.
+    """Form-S states on a grid with one more node before the first, one more after the last, and with more points in tau.
 
     The centre series converges only below a radius that shrinks with D (second solution, #1326: about 0.35 at D 28 and 0.31 at
     D 24, against a first node at 0.3), and past it no kc helps. The new node x gets the centre series' own sum there: the centre
-    block of the octo-double residual on the nodes [x, ...] with zeros at x. The value is checked by the state's full residual on
-    the new grid, which must stay at or below --bar (exit 1 otherwise).
+    block of the octo-double residual on the nodes [x, ...] with zeros at x.
+    --xh: the same for the horizon series, whose terms fall more slowly as D falls. The new node between the last one and the
+    horizon gets the end of the Taylor path from the last node: that segment's block of the residual with zeros at xh (the series'
+    sum there would miss the path in the harmonics above kfreeze, whose horizon rows the solve does not impose).
+    The values are checked by the state's full residual on the new grid, which must stay at or below --bar (exit 1 otherwise).
+    With --xh the horizon block may reach the state's own miss at its old last node in those harmonics (printed as "left out"):
+    the path carries that miss on to xh, where it enters the harmonics the solve does impose. Solve such a state again.
     --M: every field then interpolated in tau to M points (eight parts, at 90 digits; the new harmonics are 0). The result
     is a seed: its residual is that of the old M's truncation and is printed, not judged.
 
         form_s.py regrid 'STATES' OUTDIR --x 0.2 [--kc 330 --M 48 --bar 1e-20 --threads 2] [--mutate sign]
-    Each state goes to OUTDIR/<name>_x<x>[_M<M>].npz. --mutate=sign gives the node the sum's negative and must fail."""
+        form_s.py regrid 'STATES' OUTDIR --xh 0.8 [--x 0.1] ...
+    Each state goes to OUTDIR/<name>[_x<x>][_xh<xh>][_M<M>].npz. --mutate=sign gives each new node its value's negative and must
+    fail."""
     import glob
     from octo_corrector import load_o, o8, save_o
     from raw_out import pop_allow, require_raw
     argv = list(argv)
     allow = pop_allow(argv)
-    pos, o = opts(argv, dict(x="0.2", kc="", M="", bar="1e-20", threads="2", plan_tol="1e-40", hmax="0.05", mutate="none"))
-    outdir, x, bad = pos[1], float(o["x"]), 0
+    pos, o = opts(argv, dict(x="", xh="", kc="", M="", bar="1e-20", threads="2", plan_tol="1e-40", hmax="0.05", mutate="none"))
+    if not (o["x"] or o["xh"] or o["M"]):
+        raise SystemExit("regrid needs --x, --xh or --M")
+    outdir, bad = pos[1], 0
+    sgn = -1.0 if o["mutate"] == "sign" else 1.0
     os.makedirs(outdir, exist_ok=True)
     require_raw(os.path.join(outdir, "regrid.jsonl"), allow=allow)
     for path in sorted(p for g in pos[0].split(",") for p in glob.glob(g)):
         z8, meta = load_o(path)
-        M, old = int(meta["M"]), list(meta["nodes"])
-        if not 0 < x < old[0]:
-            raise SystemExit(f"--x {x} is not below the first node {old[0]} of {path}")
+        M, nodes = int(meta["M"]), list(meta["nodes"])
         with mp.workdps(60):
             D = mp.mpf(meta["D_str"])
-        nodes, K, kc, ks = [x] + old, len(old) + 1, int(o["kc"] or meta["kc"]), int(meta["ks"])
+        kc, ks, segs = int(o["kc"] or meta["kc"]), int(meta["ks"]), [list(map(float, g)) for g in meta["segs"]]
         mob, kf = float(meta.get("hmob", 0.0) or 0.0), meta.get("kfreeze", 13)
         kw = dict(kt=int(meta.get("kt", 36)), kc=kc, ks=ks, threads=int(o["threads"]))
 
-        def put(v):
-            return o8([np.ascontiguousarray(np.concatenate([np.asarray(q)[:2 * M], e, np.asarray(q)[2 * M:]]))
-                       for q, e in zip(z8, v)])
-        segs = [[x, old[0]]] + [list(map(float, g)) for g in meta["segs"]]
-        F = make_solver_s(D, M, nodes, segs=segs, mob=mob, kfreeze=kf, **kw).residual_s(put([np.zeros(3 * M)] * 8))
-        sgn = -1.0 if o["mutate"] == "sign" else 1.0
-        zn = put([sgn * np.asarray(F[q])[:3 * M] for q in range(8)])
-        zA = s_to_a(np.asarray(zn[0]) + np.asarray(zn[1]), float(D), M, K, nodes)
-        plan = make_solver(D, M, nodes=nodes, kfreeze=kf, **kw).plan(np.ascontiguousarray(zA), np.zeros(len(zA)),
-                                                                     float(o["plan_tol"]), float(o["hmax"]))
-        segs[0] = list(map(float, plan[0]))
-        b = blocks_s(make_solver_s(D, M, nodes, segs=segs, mob=mob, kfreeze=kf, **kw).residual_s(zn), M, K)
-        ok = max(b) <= float(o["bar"])
-        bad += not ok
-        mn = dict(meta, nodes=nodes, segs=segs, kc=kc, F=max(b), source="form_s.py regrid", regrid_from=os.path.basename(path))
-        tag, line = f"_x{x:g}", f"{os.path.basename(path)}: node {x:g}, kc {kc}: max |F| per block " + " ".join(f"{v:.1e}" for v in b)
-        print(line + (": PASS" if ok else f": FAIL (bar {o['bar']})"), flush=True)
+        def residual(z, m, nodes, segs, kf=kf):
+            return make_solver_s(D, m, nodes, segs=segs, mob=mob, kfreeze=kf, **kw).residual_s(z)
+
+        def plan(z, m, nodes):
+            zA = s_to_a(np.asarray(z[0]) + np.asarray(z[1]), float(D), m, len(nodes), nodes)
+            segs = make_solver(D, m, nodes=nodes, kfreeze=kf, **kw).plan(np.ascontiguousarray(zA), np.zeros(len(zA)),
+                                                                         float(o["plan_tol"]), float(o["hmax"]))
+            return [list(map(float, g)) for g in segs]
+
+        def with_node(z, nodes, segs, x, i):
+            """(state, nodes, segs) with the node x at place i: its value is residual block i with zeros there"""
+            at, new = 2 * M + 3 * M * i, nodes[:i] + [x] + nodes[i:]
+
+            def put(v):
+                return o8([np.ascontiguousarray(np.concatenate([np.asarray(q)[:at], e, np.asarray(q)[at:]])) for q, e in zip(z, v)])
+            j = 0 if i == 0 else i - 1              # the new segment's place in segs
+            seg = [new[j], new[j + 1]]
+            if i:                                   # the path to the new node needs its steps before the node has a value
+                seg = plan(put([np.asarray(q)[at - 3 * M:at] for q in z]), M, new)[j]
+            trial = segs[:j] + [seg] + segs[j:]
+            F = residual(put([np.zeros(3 * M)] * 8), M, new, trial)
+            zn = put([sgn * np.asarray(F[q])[3 * M * i:3 * M * (i + 1)] for q in range(8)])
+            return zn, new, segs[:j] + [plan(zn, M, new)[j]] + segs[j:]
+        zn, tag, left = z8, "", 0.0
+        if o["x"]:
+            if not 0 < float(o["x"]) < nodes[0]:
+                raise SystemExit(f"--x {o['x']} is not below the first node {nodes[0]} of {path}")
+            zn, nodes, segs = with_node(zn, nodes, segs, float(o["x"]), 0)
+            tag += f"_x{float(o['x']):g}"
+        if o["xh"]:
+            if not nodes[-1] < float(o["xh"]) < 1:
+                raise SystemExit(f"--xh {o['xh']} is not between the last node {nodes[-1]} of {path} and the horizon")
+            left = blocks_s(residual(zn, M, nodes, segs, M - 1), M, len(nodes))[-2]
+            zn, nodes, segs = with_node(zn, nodes, segs, float(o["xh"]), len(nodes))
+            tag += f"_xh{float(o['xh']):g}"
+        K, name = len(nodes), os.path.basename(path)
+        mn = dict(meta, nodes=nodes, segs=segs, kc=kc, source="form_s.py regrid", regrid_from=name)
+        if tag:
+            b = blocks_s(residual(zn, M, nodes, segs), M, K)
+            ok = max(b[:-2] + b[-1:]) <= float(o["bar"]) and b[-2] <= max(float(o["bar"]), left)
+            bad += not ok
+            mn.update(F=max(b), solved=bool(meta.get("solved")) and max(b) <= float(o["bar"]))
+            print(f"{name}: nodes {' '.join(f'{x:g}' for x in nodes)}, kc {kc}: max |F| per block " + " ".join(f"{v:.1e}" for v in b)
+                  + (f", left out at the old last node {left:.1e}" if o["xh"] else "")
+                  + (": PASS" if ok else f": FAIL (bar {o['bar']})"), flush=True)
         if o["M"] and int(o["M"]) != M:
             M1 = int(o["M"])
-            zn, mn = resample_s(zn, M, M1, K), dict(mn, M=M1, solved=False)
-            zA = s_to_a(np.asarray(zn[0]) + np.asarray(zn[1]), float(D), M1, K, nodes)
-            segs = make_solver(D, M1, nodes=nodes, kfreeze=kf, **kw).plan(np.ascontiguousarray(zA), np.zeros(len(zA)),
-                                                                          float(o["plan_tol"]), float(o["hmax"]))
-            mn["segs"] = [list(map(float, g)) for g in segs]
-            b = blocks_s(make_solver_s(D, M1, nodes, segs=mn["segs"], mob=mob, kfreeze=kf, **kw).residual_s(zn), M1, K)
-            mn["F"], tag = max(b), tag + f"_M{M1}"
+            zn = resample_s(zn, M, M1, K)
+            segs = plan(zn, M1, nodes)
+            b = blocks_s(residual(zn, M1, nodes, segs), M1, K)
+            mn, tag = dict(mn, M=M1, solved=False, segs=segs, F=max(b)), tag + f"_M{M1}"
             print(f"  M {M} -> {M1}: max |F| per block " + " ".join(f"{v:.1e}" for v in b), flush=True)
-        save_o(os.path.join(outdir, os.path.basename(path)[:-4] + tag + ".npz"), zn, mn)
+        save_o(os.path.join(outdir, name[:-4] + tag + ".npz"), zn, mn)
     return 1 if bad else 0
 
 
