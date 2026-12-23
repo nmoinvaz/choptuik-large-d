@@ -27,6 +27,13 @@ the crossing w* is the root in the bracket of the quadratic in w through the thr
 roots over the 8 shifts of the medians by +- their half-ranges, and dw = max |envelope end - w*|.  x* is the quadratic
 through the medians of Re x1 at w*, dx the largest half-range of Re x1 over the nodes, and A = sqrt(x*).  All +- are
 spreads over approximant choices, not error bounds.
+
+third_zero_planted.csv is step 3, one row per run and number of coefficients: x0 19+0.1j, and for each family
+    python3 third_zero.py planted --family kummer --wp 1.187 --csv third_zero_planted.csv --label kummer_in
+    python3 third_zero.py planted --family kummer --wp 1.23 --csv third_zero_planted.csv --label kummer_out
+and the mutations, each of which must fail:
+    python3 third_zero.py planted --family kummer --wp 1.187 --mutate=wshift:0.005 --ncoef 23,27 --seeds 1,2,3 \
+        --csv third_zero_planted.csv --label kummer_mut_wshift     (and --mutate=noise:1e-6, label kummer_mut_noise)
 """
 import argparse
 import glob
