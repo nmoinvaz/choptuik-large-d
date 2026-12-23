@@ -374,6 +374,222 @@ def CE_of(xr, ustar="0.00855", mu_hi=None, nVi=None):
     return ce
 
 
+def rowabs1(v):
+    return sum((VI_up(x) for x in v), arb(0))
+
+
+def VI_up(x):
+    return arb(abs(x).upper())
+
+
+def ell_bound_M3(adj, xr, ustar="0.00855", flow=None, z1="5.042898757493765e-4", eps_rec=None):
+    """sup of ||l~_nu||_1 (rows nu = 1, 3; the row acting on |S~|_inf) over the box that Lemma P's enclosure and lemma S(3)'s real box
+    cover: l~ = l~0 (I + R~) + rest, l~0 = u* e^{-1/(2u*)} chi_S C^-1 V u*^Lambda (b7_ift.ell_bound at M = 3), ||R~||_inf from the label flow
+    (record), rest = the P and C parts of the fast-type solutions at u* from the homogeneous bridge (the H2 bridge with its forcing and
+    eps-part terms set to zero, started at z1 with unit label amplitude). Returns balls."""
+    J = load_j1()
+    H = J.H
+    BB = H.BB
+    A = J.A
+    ctx.prec = 192
+    inner = H.Inner(H.RP, "1e-9", "5781")
+    fr = H.label_frame(inner)
+    u = A(ustar)
+    xi = u.sqrt()
+    q = inner.cell(acb(u), H.up(u), arb(0))
+    ODD, EVEN = H.ODD, H.EVEN
+    NO = len(ODD)
+    C = q["C"]
+    Cm = acb_mat([[C.get(a - b, acb(0)) for b in ODD] for a in ODD])
+    Ci = Cm.inv()
+    w = inner.rep["w"]
+    Dg = acb_mat([[(1 + I * a * w) if a == b else acb(0) for b in ODD] for a in ODD])
+    lam, V = fr["lam"], fr["V"]
+    upl = acb_mat([[la.exp(lam[j] * la.log(u)) if i == j else acb(0) for j in range(NO)] for i in range(NO)])
+    ef = la.exp(-1 / (2 * u))
+    order = adj["order"]
+    pos = {nm: i for i, nm in enumerate(order)}
+    out = dict(rows=[])
+    # the bridge for the slow parts
+    seg = json.load(open(os.path.join(HERE, f"j1_close_M3_seg_{ustar}.json")))
+    t0 = A(z1)
+    nV, nVi, mu_lo, mu_hi = fr["nV"], fr["nVi"], fr["mu_lo"], fr["mu_hi"]
+    Phi0 = nV * la.pow_arb(t0, mu_lo) * la.exp(-1 / (2 * t0))                     # |Phi(z1)| per unit |S~|_inf
+    er = (eps_rec or {}).get("sP", 3.8e-11), (eps_rec or {}).get("sC", 4.5e-17)
+    xs0 = dict(P=(t0 + A(repr(er[0])) * 10) * Phi0, F=Phi0 / t0, C=A(repr(er[1])) * 10 * Phi0, v=arb(0))
+    cells = []
+    for c in seg["cells"]:
+        cells.append(dict(t2=A(repr(c["t2"])), **{k: A(repr(c[k])) * (1 + arb("1e-12")) for k in ("gF", "gP", "gC", "kP", "kC")},
+                          R_phi=arb(0), R_C=arb(0), TF=arb(0), ell={k: arb(0) for k in "PFCv"}))
+    frame = dict(nV=nV, nVi=nVi, mu_hi=mu_hi, mu_lo=mu_lo, delta=fr["delta"])
+    br = J.bridge_M(frame, H.sups_from(cells, t0), t0, xs0, u, [u], arb(1))[0]
+    pt, psC = br["P"], br["C"]
+    sQ = sum((VI_up(q["Q"][m]) for m in ODD), arb(0))
+    Rn = arb(repr(flow["norm_R"])) * (1 + arb("1e-12"))
+    for a, nu in enumerate(range(1, adj["M"] + 1, 2)):
+        ch = [p_acb(x) for x in adj["chi"][a]]
+        chD = [ch[pos[f"D{m:+d}"]] for m in ODD]
+        chS = [ch[pos[f"S{m:+d}"]] for m in ODD]
+        chC = [ch[pos[f"C{m:+d}"]] for m in EVEN]
+        rowS = acb_mat([chS])
+        l0 = (rowS * Ci * V * upl) * acb(u * ef)
+        l0n = rowabs1([l0[0, j] for j in range(NO)])
+        rhoP = [xi * chD[j] + (rowS * Ci * Dg)[0, j] * u for j in range(NO)]          # the P part of l~: D = xi P, S = z C^-1 (Phi + Dg P - [psi_C Q])
+        SC = rowS * Ci
+        rhoC = [chC[k] - u * sum((SC[0, a] * q["Q"][ODD[a] - EVEN[k]] for a in range(NO) if (ODD[a] - EVEN[k]) in ODD), acb(0)) for k in range(len(EVEN))]
+        t1 = rowabs1(rhoP) * pt
+        t2 = arb(0)
+        t3 = arb(0)
+        t4 = rowabs1(rhoC) * psC
+        rest = t1 + t4
+        t1n = xi * rowabs1(chD) * pt + u * rowabs1([(rowS * Ci * Dg)[0, j] for j in range(NO)]) * pt        # without the cancellation, for the record
+        out.setdefault("nocancel", []).append(t1n)
+        out["rows"].append(dict(nu=nu, l0=l0, l0norm=l0n, rest=rest, tot=l0n * (1 + Rn) + rest, terms=(t1, t2, t3, t4)))
+    out.update(pt=pt, psC=psC, Rn=Rn, sQ=sQ, frame=frame, fr=fr)
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# B7 at M harmonics: Krawczyk's test and the degree test for F = J_D + Q on Theorem A(M)'s box
+# ----------------------------------------------------------------------------------------------------------------------
+def kdata(boxfile):
+    """from Theorem A(M)'s box run (certify_M.krawczyk_test's assembly): Y, the Lohner-set products Y g(p^) and Y Dg(X), the widths"""
+    bx = json.load(open(boxfile))
+    Mx = bx["M"]
+    m = Mx + 1
+    ctx.prec = CM.KPREC
+    s = CS.SysM(Mx)
+    ell = CM.jump_rows(s, None)
+    Cm = [[arb(x) for x in r] for r in bx["C"]]
+    T = CM.T_matrix(Cm, Mx)
+    cb_, Qb, qb, varb = CL.load_lohner(bx["sets"])
+    Dg0 = arb_mat(CM.apply_var(ell, varb))
+    Dmid = arb_mat([[arb(Dg0[i, j].mid()) for j in range(m)] for i in range(m)])
+    Yb = Dmid.inv()
+    Y = arb_mat([[arb(Yb[i, j].mid()) for j in range(m)] for i in range(m)])
+    Yl = Y * ell
+    Yg = CM.apply_set(Yl, cb_, Qb, qb)
+    YJ = CM.apply_var(Yl, varb)
+    g = CM.apply_set(ell, cb_, Qb, qb)
+    h = arb(bx["h"])
+    widths = [h, h] + [arb(bx["w"][(i // 2) % len(bx["w"])]) for i in range(Mx - 1)]
+    return dict(M=Mx, m=m, Y=Y, Yg=Yg, YJ=YJ, g=g, widths=widths, T=T, Dg=Dg0)
+
+
+def up_(x):
+    return arb(abs(x).upper())
+
+
+def b7_core(kd, NQ, NQ_deriv_factor, N_ell, nV, nVi, rho_R, CE_over_n, polyR):
+    """Krawczyk's test for F = g + Q (|Q_k| <= NQ at every real p of X, sup over the polydisc kappa NQ, |dQ/dx_j| <= kappa NQ / (R_j - w_j) by
+    Cauchy) and the degree test: returns (krawczyk margins, degree margin ratio)"""
+    m, Y, YJ, Yg, w = kd["m"], kd["Y"], kd["YJ"], kd["Yg"], kd["widths"]
+    Ynorm = [sum((up_(Y[i, k]) for k in range(m)), arb(0)) for i in range(m)]          # ||Y_i||_1
+    Esum, c = [], []
+    for i in range(m):
+        e = arb(0)
+        for j in range(m):
+            Mij = (arb(1) if i == j else arb(0)) - YJ[i][j]
+            e += up_(Mij) * w[j]
+        Esum.append(e)
+        c.append(up_(Yg[i]))
+    relmar = [1 - (c[i] + Esum[i]) / w[i] for i in range(m)]                  # the test without Q: A(M)'s relative margins
+    # with Q
+    dq = sum((w[j] / (polyR[j] - w[j]) for j in range(m)), arb(0)) * NQ_deriv_factor      # sum_j w_j / r_j kappa
+    kr = []
+    for i in range(m):
+        tot = c[i] + Esum[i] + Ynorm[i] * NQ * (1 + dq)
+        kr.append(1 - tot / w[i])
+    # degree: min over the boundary of |g|_inf >= min_i w_i relmar_i / ||Y_i||_1
+    mbd = min((w[i] * relmar[i] / Ynorm[i] for i in range(m)), key=lambda x: float(x.lower()))
+    return dict(relmar=relmar, kr=kr, mbd=mbd, Ynorm=Ynorm, Esum=Esum, c=c)
+
+
+def vnorm_plus(fr):
+    """||V||_inf over the rows nu = +1, +3 (the harmonics > 0): V's row sums"""
+    V = fr["V"]
+    ODD = list(range(-M, M + 1, 2))
+    return max(sum((up_(V[i, j]) for j in range(V.ncols())), arb(0)) for i, mu in enumerate(ODD) if mu > 0)
+
+
+def rho_Rk(flow):
+    """max over the + rows of the row sums of |R_k| = |V R~ V^-1| from the flow record's raw = V (I + R~) V^-1 (midpoints and radii)"""
+    raw = flow["raw_mid"]
+    rad = flow["raw_rad"]
+    ODD = list(range(-M, M + 1, 2))
+    best = arb(0)
+    for i, mu in enumerate(ODD):
+        if mu < 0:
+            continue
+        sm = arb(0)
+        for j in range(len(ODD)):
+            z = acb(arb(repr(raw[i][j][0])), arb(repr(raw[i][j][1]))) - (1 if i == j else 0)
+            sm += up_(z) + arb(repr(rad[i][j])) * 2          # the stored radius is max(Re rad, Im rad): |error| <= sqrt 2 rad
+        best = sm if sm > best else best
+    return best * (1 + arb("1e-9"))
+
+
+def cmd_b7(adjf, boxf, ustar="0.00855", kappa=1.0, lnmin=100.0, polyR=None, mutate=None, lnn_only=None):
+    J = load_j1()
+    ctx.prec = 192
+    adj = json.load(open(adjf))
+    flow = json.load(open(os.path.join(HERE, f"j1_close_M3_flow_{ustar}.json")))
+    eps = json.load(open(os.path.join(HERE, "j1_close_M3_eps.json")))["rows"]
+    epsr = next(iter(eps.values()))
+    xr = xstar(ustar)
+    CE = CE_of(xr, ustar)
+    ev = ell_bound_M3(adj, xr, ustar, flow, eps_rec=epsr)
+    rows = list(ev["rows"])
+    Nl = max((r["tot"] for r in rows), key=lambda x: float(x.upper()))
+    fr = xr["frame"]
+    nV, nVi = fr["nV"], fr["nVi"]
+    inv = arb(repr(flow["norm_IR_inv"])) * (1 + arb("1e-9"))
+    rho = rho_Rk(flow)
+    kd = kdata(boxf)
+    if mutate == "JD":                                  # Theorem A's centre value shifted by 5e-11 (1 + i)
+        sh = arb_mat([[arb("5e-11")] for _ in range(kd["m"])])
+        Ysh = kd["Y"] * sh
+        kd["Yg"] = [kd["Yg"][i] + Ysh[i, 0] for i in range(kd["m"])]
+    if mutate == "E1e6":
+        CE = CE * 1000000
+    Rrad = polyR or [arb("1e-9")] * 2 + [arb("4e-15")] * (M - 1)
+    w = kd["widths"]
+    NQ_over_E = Nl * inv                                   # |Q_k| <= N_l ||(I + R~)^-1|| |E~|
+    out = dict(lnCE=float(la.log(CE).upper()), Nl=float(Nl.upper()), Nl_rows=[float(r["tot"].upper()) for r in rows], inv=float(inv.upper()),
+               rho_Rk=float(rho.upper()), nV=float(nV.upper()), nVi=float(nVi.upper()), kappa=kappa, polyR=[float(x.upper()) for x in Rrad],
+               x_F=float(xr["x"]["F"].upper()))
+    first, scan = None, []
+    lns = [lnn_only] if lnn_only is not None else [lnmin + k * 0.05 for k in range(0, 1201)]
+    for ln in lns:
+        En = CE * la.exp(arb(-ln))
+        NQ = NQ_over_E * En
+        core = b7_core(kd, NQ, arb(repr(kappa)), None, None, None, None, None, Rrad)
+        okK = all(bool(x > 0) for x in core["kr"])
+        lhs = (1 - rho) * core["mbd"] / (Nl * nVi)
+        rhs = vnorm_plus(ev["fr"]) * En
+        okD = bool(lhs > rhs)
+        scan.append((ln, okK, okD, [float(x.lower()) for x in core["kr"]], float(lhs.lower()) / max(float(rhs.upper()), 1e-300)))
+        if okK and okD and first is None:
+            first = ln
+    res = dict(out, ln_n0=first, scan_first=[s_ for s_ in scan[:1]], relmar=[float(x.lower()) for x in core["relmar"]], mbd=float(core["mbd"].lower()),
+               Ynorm=[float(x.upper()) for x in core["Ynorm"]])
+    # C7: |p_n - p*|_inf <= C7 / n
+    if first is not None:
+        e = max(core["Esum"][i] / w[i] for i in range(kd["m"]))              # row sums of |E| in scaled coordinates (with the Q part it is bounded by 1 - margin)
+        sf = max((core["Ynorm"][k] / w[k] for k in range(kd["m"])), key=float)
+        T = kd["T"]
+        tw = max((sum((up_(T[i][j]) * w[j] for j in range(kd["m"])), arb(0)) for i in range(kd["m"])), key=float)
+        C7 = tw * sf * NQ_over_E * CE / (1 - e)
+        res["C7"] = float(C7.upper())
+        res["lnC7"] = float(la.log(C7).upper())
+        res["Esum_max"] = float(e.upper())
+    # monotone: every ln n above the first passes
+    if first is not None and lnn_only is None:
+        res["monotone"] = all(r[1] and r[2] for r in scan if r[0] >= first)
+    res["last_scan"] = scan[-1] if lnn_only is None else scan[0]
+    return res
+
+
 def main():
     cmd = POS[0] if POS else "adjoint"
     if cmd == "box":
@@ -405,6 +621,28 @@ def main():
             print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
             return 0 if not ok else 3
         return 0 if ok else 1
+    if cmd == "b7":
+        kp = float(OPTS.get("kappa", "1"))
+        res = cmd_b7(OPTS["adj"], os.path.join(HERE, OPTS.get("abox", "data/A_M_box_M3_1e-10.json")), OPTS.get("u", "0.00855"), kp,
+                     float(OPTS.get("lnmin", "100")), mutate=MUT, lnn_only=float(OPTS["lnn"]) if "lnn" in OPTS else None)
+        if "out" in OPTS:
+            json.dump(res, open(OPTS["out"], "w"), indent=1)
+        print(json.dumps({k: v for k, v in res.items() if k not in ("scan_first",)}, indent=1))
+        passed = res["ln_n0"] is not None
+        if MUT:
+            print(f"MUTATION {MUT}: the test must FAIL: {'caught' if not passed else 'NOT caught'}")
+            return 0 if not passed else 3
+        return 0 if passed else 1
+    if cmd == "ell":
+        adj = json.load(open(OPTS["adj"]))
+        flow = json.load(open(os.path.join(HERE, "j1_close_M3_flow_0.00855.json")))
+        eps = json.load(open(os.path.join(HERE, "j1_close_M3_eps.json")))["rows"]
+        epsr = next(iter(eps.values())) if isinstance(eps, dict) else eps[0]
+        ev = ell_bound_M3(adj, None, "0.00855", flow, eps_rec=epsr)
+        print(f"homogeneous bridge at u*: |P| <= {float(ev['pt'].upper()):.4e}, |psi_C| <= {float(ev['psC'].upper()):.4e} per unit |S~| (e^-1/(2u*) = {float(la.exp(-1/(2*arb('0.00855'))).upper()):.3e})")
+        for r in ev["rows"]:
+            print(f"nu = {r['nu']}: ||l~0||_1 = {float(r['l0norm'].upper()):.4e}, rest = {float(r['rest'].upper()):.3e} (t1..t4 " + ", ".join(f"{float(t.upper()):.2e}" for t in r["terms"]) + f"), sup ||l~||_1 <= {float(r['tot'].upper()):.4e}")
+        return 0
     if cmd == "E":
         xr = xstar(OPTS.get("u", "0.00855"))
         ce = CE_of(xr, OPTS.get("u", "0.00855"))
