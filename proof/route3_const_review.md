@@ -81,6 +81,9 @@ odd ν ≤ 149 redone in balls, `BallCrude`, Ψ from (|A|+|B|/j₀)/2 at the ord
 |---|---|---|---|---|---|---|---|---|
 | smallest K (x_h at 4.2) | 4.0486 (0.2477) | 4.0496 | 4.0567 | 4.0730 | 4.1308 (0.2699) | 4.1618 (0.2785) | 4.19986 (0.2895) | 4.20008 |
 
+The 4.033 of [lemmaU_review.md](lemmaU_review.md) takes Ψ in Crude's table from a computed sup; the 4.0486 here takes
+the closed form at each order, which raises X₃ by 1.1% and X₉ by 3.4%. With the computed Ψ this code gives 4.0333.
+
 Controls (exit 1): `--close 0 4.0`; `--close 0.0208 4.2 --split 16`; `--close 0.03` (R2 fails). The CSV has the rest.
 
 **(c) Needed** (`zeros_by_M.csv`, `w_over_winf`; ω∞ = 2π/Δ∞ differs from 2π/1.64389375 by 2.7×10⁻⁹, added with 10⁻⁸):
