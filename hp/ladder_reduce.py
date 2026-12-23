@@ -236,10 +236,15 @@ def stages(z, meta, D, path, start, o):
 
 
 def walk(folder, o):
-    """solve each D of --D from the polynomial in 1/(D - 2) through the --deg + 1 nearest states, and add it to them"""
+    """solve each D of --D from the polynomial in 1/(D - 2) through the --deg + 1 nearest states, and add it to them, in place of a state
+    at the same D. --M resamples the states first: far down the ladder a state from a coarser grid is too far off for Newton, so a finer
+    grid starts at a D where the high harmonics are small"""
     from second_walk import plain
     os.makedirs(folder, exist_ok=True)
     sts = [load_o(p) for p in o["states"].split(",")]
+    if o["M"]:
+        M = int(o["M"])
+        sts = [(z if int(m["M"]) == M else resample_s(z, int(m["M"]), M, len(m["nodes"])), dict(m, M=M)) for z, m in sts]
     for D in o["D"].split(","):
         use = sorted(sts, key=lambda s: abs(1 / (float(s[1]["D"]) - 2) - 1 / (float(D) - 2)))[:int(o["deg"]) + 1]
         z8 = plain(use, D, int(use[0][1]["M"]), len(use[0][1]["nodes"]))
@@ -247,7 +252,7 @@ def walk(folder, o):
         if not stages([C(np.array(q)) for q in z8[:4]], dict(use[0][1]), D, out, "D " + " ".join(f"{float(m['D']):g}" for _, m in use), o):
             print(f"STOP: D {D} not solved", flush=True)
             return 1
-        sts.append(load_o(out))
+        sts = [s for s in sts if float(s[1]["D"]) != float(D)] + [load_o(out)]
     return 0
 
 
