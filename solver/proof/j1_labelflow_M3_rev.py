@@ -805,7 +805,7 @@ def cmd_flow():
     argsup = dict(Theta=None, Xi=None, wP=None)
     stats = dict(K=0, eps1=arb(0), beta=arb(0), maxrad=arb(0))
     npc = 0
-    plog = []
+    theta_tail = []
     for kk in range(len(edges) - 1):
         Ue = edges[kk]
         h = edges[kk + 1] - Ue
@@ -824,6 +824,9 @@ def cmd_flow():
             for key, cols in (("Theta", IF), ("Xi", IC), ("wP", IP)):
                 sub = acb_mat([[Rs[i, j] for j in cols] for i in range(NO)])
                 nv = inf_norm_up(sub)
+                if key == "Theta" and "dump_tail" in OPTS and float(Ue.mid()) > float(OPTS["dump_tail"]):
+                    subm = acb_mat([[mid_of(sub[i, j]) for j in range(NO)] for i in range(NO)])
+                    theta_tail.append((float(sball.mid()), float(inf_norm_up(subm).upper()), float(nv.upper())))
                 if nv > sup[key]:
                     sup[key], argsup[key] = nv, float(sball.mid())
             npc += 1
@@ -860,6 +863,7 @@ def cmd_flow():
                sup_Xi=float(sup["Xi"].upper()), sup_wP=float(sup["wP"].upper()), Xi_at_z1=float(inf_norm_up(RC).upper()),
                wP_at_z1=float(inf_norm_up(RP).upper()), pieces=npc, flint=FLINT_VERSION,
                time_utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()), mutate=MUT)
+    res["theta_tail"] = theta_tail                  # (s, norm of the centre, norm of the enclosure) of Theta on the pieces past --dump_tail
     res["IR_mid"] = [[[float(IR[i, j].real.mid()), float(IR[i, j].imag.mid())] for j in range(NO)] for i in range(NO)]
     res["IR_rad"] = [[float(max(IR[i, j].real.rad(), IR[i, j].imag.rad())) for j in range(NO)] for i in range(NO)]
     res["raw_mid"] = [[[float(raw[i, j].real.mid()), float(raw[i, j].imag.mid())] for j in range(NO)] for i in range(NO)]
@@ -1226,12 +1230,14 @@ def cmd_table():
     """the tables of proof/J1_flow_M3_review.md from the records: --raw=<folder of the rev_*.json> --auth=<folder of the author's lf_*.json>"""
     raw, auth = OPTS["raw"], OPTS["auth"]
     rad = lambda d: max(max(r) for r in d["IR_rad"])
-    print("| u\\* | ‖R̃‖ | ‖(I+R̃)⁻¹‖ mine / theirs | Σ mine / theirs | radius of I+R̃ mine / theirs | ‖H₁‖ |")
+    sig = OPTS.get("sigma")
+    print("| u\\* | ‖R̃‖ | ‖(I+R̃)⁻¹‖ mine / theirs | Σ mine, pieces 0.25 below U 1900 / 0.01 above 1000 / theirs | radius of I+R̃ mine / theirs | ‖H₁‖ |")
     print("|---|---|---|---|---|---|")
     for u in ("0.0045", "0.0072", "0.00855"):
         a = json.load(open(os.path.join(auth, f"lf_M3_u{u}.json")))
         b = json.load(open(os.path.join(raw, f"rev_M3_u{u}.json")))
-        print(f"| {u} | {b['norm_R']:.6f} | {b['norm_IR_inv']:.6f} / {a['norm_IR_inv']:.6f} | {b['Sigma']:.6f} / {a['Sigma']:.6f} | "
+        sf = json.load(open(os.path.join(sig, f"rev_M3_u{u}.json")))["Sigma"] if sig else float("nan")
+        print(f"| {u} | {b['norm_R']:.6f} | {b['norm_IR_inv']:.6f} / {a['norm_IR_inv']:.6f} | {b['Sigma']:.6f} / {sf:.6f} / {a['Sigma']:.6f} | "
               f"{rad(b):.1e} / {rad(a):.1e} | {b['H1_norm']:.6f} |")
     print()
     print("| box (tube factor) | ‖(I+R̃)⁻¹‖ mine / theirs | Σ mine / theirs | radius of I+R̃ mine / theirs |")
@@ -1249,7 +1255,9 @@ def cmd_table():
     e = json.load(open(os.path.join(raw, "rev_eps_M3.json")))["5.042898757493765e-4"]
     h2 = b["wP_at_z1"] * e["sP"] + b["Xi_at_z1"] * e["sC"]
     print(f"slow start at z1: s_P {e['sP']:.4e}, s_C {e['sC']:.4e}, ||w_P|| s_P + ||Xi|| s_C = {h2:.3e}; effect on ||(I+R)^-1|| <= {h2 * b['norm_IR_inv'] ** 2:.2e}")
-    print(f"||IR - H1|| (norm of the difference of the label matrices is not stored; ||R|| - ||H1 - I|| = {b['norm_R'] - b['H1m_norm']:.2e})")
+    z1 = 5.042898757493765e-4
+    bound = b["wP_at_z1"] * z1 * e["V_norm"] * z1 ** e["mu_lo"]
+    print(f"||IR - H1|| <= ||w_P(z1)|| z1 ||V|| z1^mu = {bound:.2e} (start u_P = z1 u_Phi against zero); measured ||R|| - ||H1 - I|| = {b['norm_R'] - b['H1m_norm']:.2e}")
     return 0
 
 
