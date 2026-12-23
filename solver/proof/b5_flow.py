@@ -83,7 +83,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
-if MUT not in (None, "fastsign", "noC", "noeps", "droppanel", "q10", "oldradius", "dropCC", "dropPF", "rcf09", "ball1"):
+if MUT not in (None, "fastsign", "noC", "noeps", "droppanel", "q10", "oldradius", "dropCC", "dropPF", "rcf09", "ball1", "pathout", "tube1e12"):
     print(f"unknown mutation {MUT}")
     sys.exit(2)
 import la  # noqa: E402
@@ -102,6 +102,43 @@ ISF = [0, 0, 1, 1, 0, 0, 0]                 # 1 on the Phi components (the fast 
 NY = 7
 FAST = -1 if MUT == "fastsign" else 1
 PATHC = arb(0)                              # the slope c of the spiral of the second leg (set by run())
+TUBE = None                                 # "path" or "disc" (set by run(): path is the default of --cont)
+
+
+def domain_U0(rp):
+    """lemma S's domain is D = {z : 1/z in U0 + K}, U0 = sqrt(2) / R_+, R_+ = r_p^2, K = {-3 pi/4 <= arg w <= 0} (A_certify.md 11.3);
+    K is {Im w <= 0 and Im w <= Re w}, so z in D iff Im(1/z) <= 0 and Im(1/z) <= Re(1/z) - U0"""
+    return arb(2).sqrt() / arb(rp) ** 2
+
+
+def in_domain_point(z, rp):
+    """the exact test of D at a ball z (certified: True only when every point of the ball is in D)"""
+    v = 1 / acb(z)
+    return bool(v.imag <= 0) and bool(v.imag <= v.real - domain_U0(rp))
+
+
+def in_domain_polar(rho_hi, th_lo, th_hi, rp):
+    """the same test for the points of modulus <= rho_hi and argument in [th_lo, th_hi] (arb numbers; the end points are exact).
+    With v = 1/z = e^{-i th}/rho: Im v <= 0 is sin th >= 0, and Im v <= Re v - U0 is U0 rho <= cos th + sin th; the right side is
+    sqrt2 sin(th + pi/4), concave on [-pi/4, 3 pi/4], so its minimum over [th_lo, th_hi] is at an end point. Returns the largest
+    ratio U0 rho_hi / (cos th + sin th) over the end points, or None when the segment is not in D"""
+    U0 = domain_U0(rp)
+    if not (th_lo >= 0 and th_hi <= 3 * arb.pi() / 4):
+        return None
+    worst = arb(0)
+    for th in (th_lo, th_hi):
+        r = U0 * rho_hi / (la.cos(th) + la.sin(th))
+        if not r < 1:
+            return None
+        worst = max(worst, r, key=float)
+    return worst
+
+
+def tube_free(rep):
+    """lemma S's representation with the tube eta set to 0: Y_N alone (the polynomials and the box), for the series of B_N"""
+    r0 = dict(rep)
+    r0["eta"] = {k: (arb(0), v[1]) for k, v in rep["eta"].items()}
+    return r0
 
 
 def hull_abs(m):
@@ -205,6 +242,25 @@ class Path:
             return self.ea / U, self.ea / (U * U)
         z = acb(self.u) * la.cexp(acb(-self.c, 1) * (acb(ve) + rb))
         return z, z * acb(self.c, -1)
+
+    def zseg(self, kind, ve, h):
+        """complex balls containing z(sigma) and dz/ds(sigma) for the real sigma in [0, h]: the path of the panel itself"""
+        half = arb(h).upper() / 2
+        sg = arb(half.mid(), half.upper())
+        if kind == "ray":
+            U = acb(ve) + acb(sg)
+            return self.ea / U, self.ea / (U * U)
+        z = acb(self.u) * la.cexp(acb(-self.c, 1) * (acb(ve) + sg))
+        return z, z * acb(self.c, -1)
+
+    def domain_ratio(self, kind, va, vb, rp):
+        """the exact test of lemma S's domain on the panel (None when the panel leaves D), see in_domain_polar"""
+        if kind == "ray":
+            rho = 1 / min(va, vb, key=float)
+            return in_domain_polar(arb(rho.upper()), self.alpha, self.alpha, rp)
+        lo, hi = (va, vb) if float(va) <= float(vb) else (vb, va)
+        rho = self.u * la.exp(-self.c * lo)
+        return in_domain_polar(arb(rho.upper()), lo, hi, rp)
 
 
 def outer_radius(z0a, cosk):
@@ -353,13 +409,57 @@ def B_coeffs(Aser, dzs, L):
 # ----------------------------------------------------------------------------------------------------------------------
 
 
-def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens):
+def shift_coeffs(Xi, K, sg0):
+    """Taylor coefficients about sigma = sg0 of the polynomial sum_k Xi[k] sigma^k (synthetic division)"""
+    co = [acb_mat(M) for M in Xi[: K + 1]]
+    for k in range(K):
+        for j in range(K - 1, k - 1, -1):
+            co[j] = co[j] + co[j + 1] * acb(sg0)
+    return co
+
+
+def eval_shifted(co, K, r, err):
+    """enclosure of the shifted series on the real |tau| <= r, with the Taylor remainder err"""
+    acc = co[0]
+    rp_ = arb(1)
+    for k in range(1, K + 1):
+        rp_ = rp_ * r                                        # tau is real, |tau| <= r: tau^k in [-r^k, r^k]
+        acc = acc + co[k] * acb(arb(0, rp_))
+    return with_rad(acc, err)
+
+
+def perturbation_factor(Xi, Psi, K, hb, err, radE, npiece=8):
+    """THE PERTURBATION LEMMA (B_chain.md 17.6). X' = X (Abar + E) on 0 <= sigma <= h, X(0) = I, with Abar the polynomial of the
+    Taylor model (Xi: X_bar = sum Xi_k sigma^k, Psi: X_bar^-1 = sum Psi_k sigma^k, both with the remainder err) and E continuous with
+    |E_ij| <= radE entrywise (so ||E||_inf <= 7 radE). Then G = X X_bar^-1 solves G' = G (X_bar E X_bar^-1), G(0) = I, and
+    ||G(sigma) - I||_inf <= exp(int_0^sigma e) - 1, e = 7 radE ||X_bar||_inf ||X_bar^-1||_inf; X - X_bar = (G - I) X_bar.
+    The norms are the enclosures of the series on npiece pieces of [0, h]. Returns epsG (an upper bound of ||G(h) - I||_inf,
+    hence of ||G(sigma) - I|| for every sigma <= h), int e, and the largest pieces' ||X_bar||, ||X_bar^-1||"""
+    ie = arb(0)
+    nXm, nPm = arb(0), arb(0)
+    for q in range(npiece):
+        sa, sb = hb * q / npiece, hb * (q + 1) / npiece
+        sg0 = (sa + sb) / 2
+        r = arb(((sb - sa) / 2).upper())
+        nX = mnorm(eval_shifted(shift_coeffs(Xi, K, sg0), K, r, err))
+        nP = mnorm(eval_shifted(shift_coeffs(Psi, K, sg0), K, r, err))
+        ie = ie + 7 * radE * nX * nP * arb((sb - sa).upper())
+        nXm, nPm = max(nXm, nX, key=float), max(nPm, nP, key=float)
+    ie = arb(ie.upper())
+    return arb((la.exp(ie) - 1).upper()), ie, nXm, nPm
+
+
+def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens, pert=False):
     """Bser: coefficient matrices B_m (acb balls) of B(sigma) = (dz/ds)(dF_0/dY without the fast term) in sigma about the panel
     end, valid for 0 <= sigma <= h up to the entrywise radius radB (series tail, tube). The fast term a(sigma) = (dz/ds)/(2 z^2)
     on the Phi diagonal is added exactly (ray: constant e^{-i alpha}/2; arc: -i e^{-i(th_e + sigma)}/(2u)).
     X(sigma) = Phi(end <- s), sigma = h - s, solves X' = X A, X(0) = I (A = a E_Phi + B), by Taylor coefficients with the
     majorant tail e^{int ||A_m|| sigma^m}. Returns T = X(h) = Phi(end <- start), hk[i] = int_0^h sum_j |X_ij| Fdens_j ds, and
-    int ||A|| (the size of the exponent)."""
+    int ||A|| (the size of the exponent).
+    pert = False (--tube=disc): radB (and the series tail of a) is added to A_0 as one ball for every sigma.
+    pert = True (--tube=path): A is the polynomial of the Taylor model, exact, and radB + the tail of a bounds E(sigma) for real
+    sigma in [0, h] only; X is X_bar times G of perturbation_factor: T and the enclosures of X carry the radius epsG ||X_bar||.
+    The last item returned is epsG (0 when pert is False)."""
     hb = arb(h.abs_upper())
     L = len(Bser)
     FS = FAST
@@ -391,13 +491,15 @@ def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens):
                 M[i, i] = M[i, i] + a[m]
         Am.append(M)
     rr = arb((radB + ra).upper())
-    for i in range(NY):
-        for j in range(NY):
-            Am[0][i, j] = Am[0][i, j] + acb(arb(0, rr), arb(0, rr))
+    if not pert:
+        for i in range(NY):
+            for j in range(NY):
+                Am[0][i, j] = Am[0][i, j] + acb(arb(0, rr), arb(0, rr))
     beta = [mnorm(M) for M in Am]
     Htot = sum((beta[m] * la.pow_arb(hb, arb(m + 1)) / (m + 1) for m in range(L)), arb(0))
     Xi = [ident()]
     psi = [arb(1)]
+    Psi = [ident()]
     K = 0
     while True:
         k = K
@@ -408,6 +510,11 @@ def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens):
             pacc = pacc + psi[k - m] * beta[m]
         Xi.append(acc * acb(arb(1) / (k + 1)))
         psi.append(pacc / (k + 1))
+        if pert:                                             # Psi = X_bar^-1: Psi' = -A Psi, the same majorant
+            acc2 = acb_mat(NY, NY)
+            for m in range(0, min(k, L - 1) + 1):
+                acc2 = acc2 + Am[m] * Psi[k - m]
+            Psi.append(acc2 * acb(-arb(1) / (k + 1)))
         K += 1
         if K >= 8:
             part = sum((psi[j] * la.pow_arb(hb, arb(j)) for j in range(K + 1)), arb(0))
@@ -417,6 +524,12 @@ def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens):
     if not (tail < arb("1e-18")):
         raise RuntimeError(f"Taylor solution did not converge: int|A| = {float(Htot.upper()):.3g}")
     err = tail
+    epsG, nXm, nPm = arb(0), arb(0), arb(0)
+    if pert:
+        epsG, _, nXm, nPm = perturbation_factor(Xi, Psi, K, hb, err, rr)
+        if not epsG < arb("0.1"):
+            raise RuntimeError(f"the perturbation of a panel is not small: epsG = {float(epsG.upper()):.3g} "
+                               f"(radE = {float(rr.upper()):.3g}, ||X|| = {float(nXm.upper()):.3g}, ||X^-1|| = {float(nPm.upper()):.3g})")
 
     def at(sig):
         acc = acb_mat(NY, NY)
@@ -426,6 +539,8 @@ def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens):
             c = c * sig
         return with_rad(acc, err)
     T = at(arb(hb))
+    if pert:
+        T = with_rad(T, epsG * mnorm(T))
     hk = [arb(0)] * NY
     nn = max(nsub, int(math.ceil(float(hb) / float(OPTS.get("node", "0.3" if kind == "arc" else "0.5")) / (1 if kind == "ray" else 1))))
     if kind == "arc":
@@ -436,17 +551,9 @@ def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens):
         sg0 = hb - sm                                            # the node sigma
         r = arb(((sb - sa) / 2).upper())
         # Taylor shift of Xi to sg0 (synthetic division), then evaluate on |tau| <= r
-        co = [M for M in Xi[: K + 1]]
-        co = [acb_mat(M) for M in co]
-        for k in range(K):
-            for j in range(K - 1, k - 1, -1):
-                co[j] = co[j] + co[j + 1] * acb(sg0)
-        acc = co[0]
-        rp_ = arb(1)
-        for k in range(1, K + 1):
-            rp_ = rp_ * r                                        # tau is real, |tau| <= r: tau^k in [-r^k, r^k]
-            acc = acc + co[k] * acb(arb(0, rp_))
-        Xs = with_rad(acc, err)
+        Xs = eval_shifted(shift_coeffs(Xi, K, sg0), K, r, err)
+        if pert:
+            Xs = with_rad(Xs, epsG * mnorm(Xs))
         length = arb((sb - sa).upper())
         dens = Fdens(arb(sm.mid(), r.upper()))
         for i in range(NY):
@@ -454,19 +561,19 @@ def panel_flow(Bser, radB, kind, th_e, u, alpha_e, h, nsub, Fdens):
             for j in range(NY):
                 a_ += up(Xs[i, j]) * dens[j]
             hk[i] = hk[i] + a_ * length
-    return T, hk, Htot
+    return T, hk, Htot, epsG
 
 
-def sup_check(ob, rep, dp, path, kind, ve, Rc, rY, Mc, kk):
-    """Mc is the sup of |B| over the disc |sigma| <= Rc and the polydisc of radius rY round Y_N; it carries the tail of the
-    series of B and the tube (the second derivative over the ball). Check: B at 12 points sigma on the circle |sigma| = Rc, with
-    the state shifted by 0.9 rY in each of the 10 components (random phases), must not exceed Mc entrywise. Returns the largest
-    |B_ij(sample)| / Mc_ij, <= 1; under --mutate=q10 Mc is divided by 10 here and in radB"""
+def sup_check(ob, rep, dp, path, kind, ve, sigmas, shift, Mc, kk):
+    """Mc is the sup of |B| over the points sigma (a disc for the series tail, a segment of the path for the second-order terms)
+    and the polydisc of radius `shift` round Y_N. Check: B at the given sigma (complex balls), with the state shifted by 0.9 shift in
+    each of the 10 components (random phases), must not exceed Mc entrywise. Returns the largest |B_ij(sample)| / Mc_ij, <= 1;
+    under --mutate=q10 Mc is divided by 10 here and in radB"""
     import random
     rnd = random.Random(kk)
     worst = 0.0
-    for q_ in range(12):
-        sg = arb(Rc) * la.cexp(acb(0, 2) * arb.pi() * q_ / 12)
+    for sg in sigmas:
+        sg = acb(sg)
         if kind == "ray":
             z = path.ea / (acb(ve) + sg)
             dzv = path.ea / (acb(ve) + sg) ** 2
@@ -474,7 +581,7 @@ def sup_check(ob, rep, dp, path, kind, ve, Rc, rY, Mc, kk):
             z = acb(path.u) * la.cexp(acb(-path.c, 1) * (acb(ve) + sg))
             dzv = acb(path.c, -1) * z
         q = BB.cell_inner(rep, dp, z, arb(abs(z).upper()), arb(0))
-        d = arb(rY) * arb("0.9")
+        d = arb(shift) * arb("0.9")
         ph = lambda: la.cexp(acb(0, 2) * arb.pi() * arb(rnd.random()))
         q2 = dict(q)
         for fam in ("P", "Pt", "C", "Ct"):
@@ -604,6 +711,12 @@ def run():
     ss = jb["supersolution"]
     delta = load_delta(OPTS.get("h8log", "b8m_h8_K4_L73.89_d0_1e7_zb0.0089.json"))
     cont = "cont" in OPTS                                     # section 17: the crude ball by continuity, along a path of nondecreasing |z|
+    global TUBE
+    TUBE = OPTS.get("tube", "path" if cont else "disc")     # path: Delta (lemma S's tube) is used only on the path itself; disc: the old Cauchy discs
+    if TUBE not in ("path", "disc"):
+        raise RuntimeError(f"--tube={TUBE}: path or disc")
+    if MUT in ("pathout", "tube1e12") and TUBE != "path":
+        raise RuntimeError(f"--mutate={MUT} acts on --tube=path")
     if cont and not (jb["lemmaS_ok"] and jb["polys_ok"] and jb["dom_ok"]):
         raise RuntimeError(f"the --b5 record at Z = {jb['Z']}, rp = {jb['rp']} does not certify lemma S, the polynomials or the domain")
     xc = crude(ss, delta) if not cont else None               # (B5): crude bound on the sector, units 1/n, weights m
@@ -666,6 +779,9 @@ def run():
                 cover=(cover.lower() if cont else None), rcf=float(OPTS.get("rcf", "1.5")))
     PATHC = path.c
     panels = path.panels
+    if MUT == "pathout":                                      # the last panel runs 0.02 rad below the real axis, outside D
+        k_, a_, b_ = panels[-1]
+        panels[-1] = (k_, a_, arb(-0.02))
     if cont and OPTS.get("r1") is None:
         raise RuntimeError("--cont needs --r1: the path must not decrease in |z| (an arc does)")
     # the theta-bound along the path (cont): the b-mode kernel (t/z)^{(n+1)/2} has modulus (rho_t/rho_z)^{(n+1)/2}, so along a path
@@ -705,6 +821,9 @@ def run():
     ctx.prec = PREC
     dp_t = BB.derived_polys(rep_t)
     ctx.prec = PREC
+    if MUT == "tube1e12":                                  # the tube 10^12 times larger: the ball must move
+        rep_t["eta"] = {k_: (v_[0] * arb("1e12"), v_[1]) for k_, v_ in rep_t["eta"].items()}
+    rep0 = tube_free(rep)                                  # Y_N alone (the tube is added on the path only, --tube=path)
     so = series_ops(rep["w"], Lser)
     jres = jac_check(rep, dp, ob, so, path, panels, Lser, int(OPTS.get("jacpts", "20")))
     for key_, v_ in jres.items():
@@ -714,6 +833,7 @@ def run():
     if "jaconly" in OPTS:
         sys.exit(0)
     maxH, maxrad = arb(0), arb(0)
+    maxeps, maxtail, maxpath, domratio = arb(0), arb(0), arb(0), arb(0)
     xcur = list(x0)
     recs, sup_ratio = [], 0.0
     Zends, X_at = [], []
@@ -730,23 +850,49 @@ def run():
         zser_, dzser_ = path.zser(kind, vb, Lser)
         Aser, _ = A_series(rep, dp, so, zser_, Lser)
         Bser = B_coeffs(Aser, dzser_, Lser)
-        # tail of the series and the tube of the inner solution: bounded on a disc |sigma| <= Rc around the panel end
-        Rc = RCF * h if kind == "arc" else arb(min(float(RCF * h), float(vb) / 2))
-        if cont:                                           # the series disc, and the tube on it, must lie inside lemma S's domain
-            if kind == "ray":
-                Rc = arb(min(float(Rc.upper()), float((vb - 1 / cover.lower()).lower()) * 0.999999))
-                zdmax = 1 / (vb - Rc)
-            else:
-                zdmax = path.u * la.exp(path.c * (Rc - vb))
-            if not (zdmax <= cover and h < Rc):
-                raise RuntimeError(f"panel {kk}: the series disc (radius {float(Rc.upper()):.3g}) reaches |z| = {float(zdmax.upper()):.6f}, "
-                                   f"the domain of lemma S ends at {float(cover.lower()):.6f}, or it does not contain the panel (h = {float(h.upper()):.3g})")
-        zd, dzd = path.zdisc(kind, vb, Rc)
-        qd = BB.cell_inner(rep, dp, zd, up(zd), rY)
-        Ad, Csum = build_A(ob, qd)
-        Bd = Ad * dzd
-        Mc = [[up(Bd[i, j]) for j in range(NY)] for i in range(NY)]
-        Cabs = max((up(Ad[IDX[("C", k)], j]) for k in EVEN for j in range(NY)), key=float)
+        if TUBE == "path":
+            # lemma S's domain: the exact test on the panel (the path only; the series below is of Y_N, which is a polynomial)
+            dr = path.domain_ratio(kind, va, vb, RPV)
+            if dr is None:
+                raise RuntimeError(f"panel {kk} ({kind}, from {float(va):.6g} to {float(vb):.6g}) is not inside lemma S's domain D = "
+                                   f"{{1/z in U0 + K}} (r_p = {RPV})")
+            domratio = max(domratio, dr, key=float)
+            Rc = RCF * h if kind == "arc" else arb(min(float(RCF * h), float(vb) / 2))
+            if not h < Rc:
+                raise RuntimeError(f"the series disc (radius {float(Rc.upper()):.3g}) does not contain the panel (h = {float(h.upper()):.3g})")
+            # (a) the tail of the series of B_N: Cauchy on the disc |sigma| <= Rc, for Y_N alone (no tube, no state ball)
+            zd, dzd = path.zdisc(kind, vb, Rc)
+            qd = BB.cell_inner(rep0, dp, zd, up(zd), arb(0))
+            Ad, Csum_d = build_A(ob, qd)
+            Bd = Ad * dzd
+            Mc = [[up(Bd[i, j]) for j in range(NY)] for i in range(NY)]
+            tailr = (h / Rc) ** Lser / (1 - h / Rc)
+            tail_abs = max((Mc[i][j] * tailr for i in range(NY) for j in range(NY)), key=float)
+            # (b) the tube and the ball W on the path: Cauchy in the state, on the polydisc rY about Y_N(z), at the points of the panel
+            zp_, dzp_ = path.zseg(kind, vb, h)
+            qp = BB.cell_inner(rep0, dp, zp_, up(zp_), rY)
+            Ap, Csum = build_A(ob, qp)
+            Bp = Ap * dzp_
+            Mp = [[up(Bp[i, j]) for j in range(NY)] for i in range(NY)]
+            Cabs = max((up(Ap[IDX[("C", k)], j]) for k in EVEN for j in range(NY)), key=float)
+        else:
+            # tail of the series and the tube of the inner solution: bounded on a disc |sigma| <= Rc around the panel end
+            Rc = RCF * h if kind == "arc" else arb(min(float(RCF * h), float(vb) / 2))
+            if cont:                                           # the series disc, and the tube on it, must lie inside lemma S's domain
+                if kind == "ray":
+                    Rc = arb(min(float(Rc.upper()), float((vb - 1 / cover.lower()).lower()) * 0.999999))
+                    zdmax = 1 / (vb - Rc)
+                else:
+                    zdmax = path.u * la.exp(path.c * (Rc - vb))
+                if not (zdmax <= cover and h < Rc):
+                    raise RuntimeError(f"panel {kk}: the series disc (radius {float(Rc.upper()):.3g}) reaches |z| = {float(zdmax.upper()):.6f}, "
+                                       f"the domain of lemma S ends at {float(cover.lower()):.6f}, or it does not contain the panel (h = {float(h.upper()):.3g})")
+            zd, dzd = path.zdisc(kind, vb, Rc)
+            qd = BB.cell_inner(rep, dp, zd, up(zd), rY)
+            Ad, Csum = build_A(ob, qd)
+            Bd = Ad * dzd
+            Mc = [[up(Bd[i, j]) for j in range(NY)] for i in range(NY)]
+            Cabs = max((up(Ad[IDX[("C", k)], j]) for k in EVEN for j in range(NY)), key=float)
         if not Cabs < Jmax:
             raise RuntimeError(f"C-row Jacobian entry {float(Cabs.upper()):.3g} above the constant {Jmax}")
         zmaxp = max(abs(zs_pt), abs(ze_pt), key=lambda v: float(v.mid()))
@@ -761,8 +907,12 @@ def run():
         ratio = h / Rc
         if not ratio < 1:
             raise RuntimeError(f"the series disc (radius {float(Rc.upper()):.3g}) does not contain the panel (h = {float(h.upper()):.3g})")
-        tailr = ratio ** Lser / (1 - ratio)
-        radB = max((Mc[i][j] * (rho + tailr) for i in range(NY) for j in range(NY)), key=float)
+        if TUBE == "path":
+            radB = tail_abs + max((Mp[i][j] * rho for i in range(NY) for j in range(NY)), key=float)
+            maxtail, maxpath = max(maxtail, tail_abs, key=float), max(maxpath, radB - tail_abs, key=float)
+        else:
+            tailr = ratio ** Lser / (1 - ratio)
+            radB = max((Mc[i][j] * (rho + tailr) for i in range(NY) for j in range(NY)), key=float)
         if MUT == "q10":
             radB = radB / 10                              # Mc / 10 in the tail and the tube
         xvC = (xvray if cont and kind == "ray" else xv) * (Csum + wpad) / 2    # 1/2 [(C + W_C) W_theta]
@@ -778,11 +928,19 @@ def run():
                 return [arb(0), arb(0), arb((R_tot * path.q).upper()), arb((R_tot * path.q).upper())] + [arb((RcC * path.u * path.q).upper())] * 3
         recs.append((kind, va, vb, Fdens, ze_pt))
         if kk % int(OPTS.get("tubeevery", "3")) == 0:
-            sup_ratio = max(sup_ratio, sup_check(ob, rep, dp, path, kind, vb, Rc, rY, Mc, kk))
+            if TUBE == "path":
+                circ = [Rc * la.cexp(acb(0, 2) * arb.pi() * q_ / 12) for q_ in range(12)]
+                seg = [h * q_ / 11 for q_ in range(12)]
+                sup_ratio = max(sup_ratio, sup_check(ob, rep0, dp, path, kind, vb, circ, arb(0), Mc, kk),
+                                sup_check(ob, rep0, dp, path, kind, vb, seg, rY, Mp, kk))
+            else:
+                circ = [Rc * la.cexp(acb(0, 2) * arb.pi() * q_ / 12) for q_ in range(12)]
+                sup_ratio = max(sup_ratio, sup_check(ob, rep, dp, path, kind, vb, circ, rY, Mc, kk))
         ctx.prec = int(OPTS.get("pp", "640"))
-        T, hk, Ht = panel_flow(Bser, radB, kind, vb, path.u, ae, h, nsub, Fdens)
+        T, hk, Ht, epsG = panel_flow(Bser, radB, kind, vb, path.u, ae, h, nsub, Fdens, pert=(TUBE == "path"))
         ctx.prec = PREC
         maxH, maxrad = max(maxH, Ht, key=float), max(maxrad, radB, key=float)
+        maxeps = max(maxeps, epsG, key=float)
         Ta = hull_abs(T)
         xcur = [arb((sum((Ta[i][j] * xcur[j] for j in range(NY)), arb(0)) + hk[i]).upper()) for i in range(NY)]
         Zends.append(ze_pt)
@@ -814,6 +972,8 @@ def run():
                dU=OPTS.get("dU", "16"), dth=OPTS.get("dth", "0.15"), ns=nsub, maxhnorm=float(maxH.upper()), maxradB=float(maxrad.upper()),
                x_end=[float(v.upper()) for v in x], xPhi=[float((v / u).upper()) for v in xphi], xPhi_sum=float(xsum.upper()),
                majorant_sum=float((xc['F-1'] + xc['F+1']).upper()), R_tot=float(R_tot.upper()), RC_tot=float(RCt.upper()), xs_data=[float(v.upper()) for v in xs.values()],
+               tube=TUBE, max_epsG=float(maxeps.upper()), max_tail_abs=float(maxtail.upper()), max_path_rad=float(maxpath.upper()),
+               domain_ratio_max=(float(domratio.upper()) if TUBE == "path" else None), flint_ver=FLINT_VERSION,
                cont=cont, r1=OPTS.get("r1"), spiral_c=float(path.c.mid()), bootstrap=boot, cover=float(cover.lower()), ZB_used=ZB,
                trace=trace, min_ratio=mr, min_where=mw, dom_min=dmin, dom_where=dwhere, sup_ratio=sup_ratio, sec=round(time.time() - t0, 1), mutate=MUT)
     return rec
