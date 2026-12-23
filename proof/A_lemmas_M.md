@@ -1538,7 +1538,8 @@ python3 box_test.py zero $L/box_point.log $L/box_c1.log arc8 $R/I360-mac-capd/ki
 
 **Open items.**
 - The box runs have run on one machine only. At M = 7 CAPD has repeated the covering's flows and, over the smaller box
-  X′, the box path. Lemma 6a(7)'s flow has no second integrator, and CAPD's runs have no independent review.
+  X′, the box path. Lemma 6a(7)'s flow has no second integrator.
+- `solver/proof/capd_flow/` and its runs have not been read by anyone else.
 - Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
 ## 7. What waits for the point certificate
