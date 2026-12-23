@@ -3,7 +3,7 @@
 
     python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--threads=4] [--dt=0.15]
             [--dt_max=0.6] [--steps=60] [--near=1e-6] [--approach=newton|held] [--inner=dd|qd] [--tail=5] [--top=23]
-            [--shift=0]
+            [--ratios=R.json] [--shift=0]
             [--ref=DELTA --ref_tol=1e-9] [--mutate=none|left]
     python3 ladder_reduce.py walk OUTDIR --states=S1.npz,S2.npz,... --D=170,140 [--deg=3] [the same options]
 
@@ -18,7 +18,8 @@ must be far below the others. The directions are taken again after a first point
 current values. OUT_h3.npz and so on are the stages' states, with one json line each in OUT_h3.npz.jsonl, and every
 point is a line of OUT.npz.points.jsonl. --tail=K trusts the start's harmonics up to K: those above, to 23, are held at the values
 their ratios give (with_tail), and are set again after each stage. --top=23 without --tail holds them at the start's own values, for a walk
-from states that have them. Values far off make the free ones drift. On a finer grid (--M) the held harmonics must be close: free them to 21 or 23 at M 32 first.
+from states that have them. --ratios gives
+the ratios per D ({"46": {"7": [re, im], ...}}), e.g. interpolated in D or in the solution's number. Values far off make the free ones drift. On a finer grid (--M) the held harmonics must be close: free them to 21 or 23 at M 32 first.
 
 --shift moves the start by that much along every column of V: a solved state must come back to its own Delta (--ref).
 --mutate=left takes wrong left directions, orthogonal to U. The bordered system is then singular too, and the run must fail.
@@ -295,7 +296,7 @@ def stage(c, z, h, k, o, log, t0):
 
 def main(argv):
     o = dict(D="", kf="3,5,7,9,11,13", M="", ks="300", threads="4", dt="0.15", dt_max="0.6", steps="60", near="1e-6", shift="0", ref="",
-             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton", inner="dd", tail="0", top="0")
+             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton", inner="dd", tail="0", top="0", ratios="")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -320,15 +321,15 @@ def main(argv):
     return 0 if D_str else 1
 
 
-def with_tail(z, M, k, top):
+def with_tail(z, M, k, top, ratios=None):
     """z with p1's harmonics k + 2 to top set from those up to k: the ratio of a harmonic to the one below it settles, each change of the
-    ratio half the last one"""
+    ratio half the last one; ratios {harmonic: [re, im]} gives them instead"""
     p, th = np.asarray(z[0])[:M], np.pi * np.arange(M) / M
     c = {n: 2.0 / M * complex(p @ np.cos(n * th), p @ np.sin(n * th)) for n in range(1, top + 1, 2)}
     q, dp = {n: c[n] / c[n - 2] for n in (k - 2, k)}, np.zeros(M)
     a = c[k]
     for n in range(k + 2, top + 1, 2):
-        q[n] = q[n - 2] + (q[n - 2] - q[n - 4]) / 2
+        q[n] = complex(*ratios[str(n)]) if ratios else q[n - 2] + (q[n - 2] - q[n - 4]) / 2
         a = a * q[n]
         dp += (a - c[n]).real * np.cos(n * th) + (a - c[n]).imag * np.sin(n * th)
     d = np.zeros(len(z[0]))
@@ -342,11 +343,12 @@ def stages(z, meta, D, path, start, o):
     t0, log = time.time(), open(path + ".points.jsonl", "a")
     print(f"D {D}, M {M}, from {start}: Delta {z[0][-1]:.10f}", flush=True)
     tail = int(o["tail"])
+    ratios = json.load(open(o["ratios"]))[D] if o["ratios"] else None
     top = max(13, kfs[-1], int(o["top"]), 23 if tail else 0)
     for i, kf in enumerate(kfs):
         rest = tuple(range(kf + 2, top + 1, 2))
         if tail:
-            z = with_tail(z, M, kfs[i - 1] if i else tail, top)
+            z = with_tail(z, M, kfs[i - 1] if i else tail, top, ratios)
         h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest else None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
         if o["approach"] == "held":
