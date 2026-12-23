@@ -21,7 +21,7 @@ J[2i+1][col j] from the column of Re y_j alone. `--both` writes both directions,
 The change of variables (box_start.py's convert): P = D / xi, V = S / xi^2 - (1 + i mu w) D / xi, c = C - delta_nu0, with
 w a state component. The stored hull is a box in (D, S, C, w); the start set is x + C r0 + R, with r0 the hull's radii,
 C the Jacobian of the change at the hull's centre, and R the product -i mu dw dD / xi, the only part of the change that is
-not linear. So the set contains the image of the hull; it is wider than the image only by R, of order 1e-29 against the
+not linear. So the set contains the image of the hull; it is wider than the image only by R, of order 5e-28 against the
 hull's radii of 1e-15 and 1e-14 (the worst case is printed). Rational entries are rounded outward at 70 digits.
 """
 import json
@@ -627,6 +627,25 @@ def rho(M, log, tag, bfile, rfile, wfile):
     return 0 if ok and over else 3
 
 
+def logcmp(a, b, tag):
+    """two capd_flow logs at one stop: every component of the state and of the columns must overlap (expect=miss for a
+    mutated run, which must not)"""
+    ba, ja = F.read_log(a)[:2]
+    bb, jb = F.read_log(b)[:2]
+    tx, tj = F.Tally(), F.Tally()
+    for i, v in ba[tag].items():
+        tx.add(f"x{i}", v, bb[tag][i])
+    for k, v in ja[tag].items():
+        tj.add(f"J{k}", v, jb[tag][k])
+    for nm, t in (("state", tx), ("columns", tj)):
+        print(f"{nm}: {t.line()}; {words(t)}")
+    miss = tx.miss + tj.miss
+    want = opt("expect", "overlap")
+    good = bool(miss) == (want == "miss")
+    print(f"LOGCMP {tag}: {len(miss)} disjoint of {tx.n + tj.n}; expected {want}: {'PASS' if good else 'FAIL'}")
+    return 0 if good else 3
+
+
 def weights(box, out):
     """Lambda and the Perron weights of the flat estimate (lemma S and part R of lemma6_sector_M.py): SHARED with the
     stored proof, as is the lemma 6a(7) flat estimate itself. Written to out as exact decimals and float hex"""
@@ -666,6 +685,8 @@ def main():
         return weights(args[1], args[2])
     if args and args[0] == "compare":                    # compare <M> <log> <tag> <B.json>
         return compare_stored(int(args[1]), *args[2:5])
+    if args and args[0] == "logcmp":
+        return logcmp(args[1], args[2], args[3])
     if args and args[0] == "known":
         return known(args[1], args[2])
     if args and args[0] == "holo":
