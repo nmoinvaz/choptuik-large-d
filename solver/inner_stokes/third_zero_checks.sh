@@ -3,7 +3,7 @@
 #   git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../../../choptuik-large-d-raw
 #   bash third_zero_checks.sh ../../../choptuik-large-d-raw/I1326-sprite/full
 # Exit 0 only if the plant is counted, the mutated plant is not, the grid with a third of its points dropped reports
-# unresolved cells, and a grid whose point records can't be read has no valued point (--mutate=blind must break that:
+# unresolved cells, one stored point is reproduced (and a shifted one is not), and a grid whose point records can't be read has no valued point (--mutate=blind must break that:
 # `bash third_zero_checks.sh DIR --mutate=blind` exits 1).
 # data/third_zero_points.csv and data/third_zero_cells.csv are written by
 #   python3 third_zero.py cells --grid=D/c_grid.jsonl --grid=D/r_grid.jsonl --A=3.9,0.1,17 --w=0.95,0.05,12 \
@@ -29,4 +29,21 @@ R=$(unread $MUT)
 echo "unreadable records: $R"
 case $R in *" 0 valued,"*) ;; *) echo "unreadable records were valued"; exit 1 ;; esac
 case $(unread --mutate=blind) in *" 0 valued,"*) echo "the blind mutation did not fail"; exit 1 ;; esac
+# the stored point (4.3, 1.1), retuned here from its neighbour's record (25 s); a shift of 1e-5 in A must fail
+known() {
+  $P third_zero.py tune --M=3 --h_lin=1e30 --prec=128 --num_tol=1e-22 --num_n=20 --A="$1" --w=1.10 \
+      --from="$D/../strip1/s_pts/i5_j1.json" --out="$T/k$1.json" --log="$T/k$1.log" >/dev/null || return 2
+  $P - "$T/k$1.json" data/third_zero_points.csv <<'PY'
+import csv, json, sys
+z = complex(*map(float, json.load(open(sys.argv[1]))["r1"]))
+r = next(r for r in csv.DictReader(open(sys.argv[2])) if (r["A"], r["w_over_winf"]) == ("4.3", "1.1"))
+b = complex(float(r["r1_re"]), float(r["r1_im"]))
+d = abs(z - b) / abs(b)
+print(f"known point (4.3, 1.1): r1 differs by {d:.1e}, relative (bar 1e-7)")
+sys.exit(1 if d > 1e-7 else 0)
+PY
+}
+known 4.3 || { echo "the stored point is not reproduced"; exit 1; }
+known 4.30001
+[ $? = 1 ] || { echo "the shifted point did not fail"; exit 1; }
 echo "checks: PASS (the mutations failed as they must)"
