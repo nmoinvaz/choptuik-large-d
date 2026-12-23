@@ -8,7 +8,7 @@ Notation and H1 to H5 as in [J1_lemma.md](J1_lemma.md), M = 3 inputs from [J1_M3
 ## Verdict
 
 - **H5 closes at M = 3 with the exact flow, and the flow no longer limits ln n.** At u\* = 0.00855 the closing constant
-  ρ is 0.029, 0.016, 0.012 at ln n = 82, 89, 100 (ε-parts as sampled) and 0.122, 0.039, 0.015 with the sampled Schwarz
+  ρ is 0.029, 0.016, 0.012 at ln n = 82, 89, 100 (ε-parts as sampled) and 0.123, 0.040, 0.015 with the sampled Schwarz
   constant ×5.77, the factor by which B5(1)'s certified constant exceeds the sampled one at M = 1. Groenwall: e^G − 1 =
   2.87.
 - **The amplification is the flow's own gain, Σ = 1.62, not e^G = 3.9.** Σ = sup_s ‖Θ(s)‖ is
@@ -72,9 +72,9 @@ below. H1: record `b8m3_lcj_arc_M3_L20.json` (θ = 0.0134), θ_w = 0.0268, |P|�
 
 | u\* | ‖R̃‖ | ‖(I+R̃)⁻¹‖ | Σ | ρ at ln n = 82 | 89 | 100 | Groenwall at 82 |
 |---|---|---|---|---|---|---|---|
-| 0.00855 | 0.629 | 1.121 | 1.621 | 0.029 (0.122) | 0.016 (0.039) | 0.012 (0.015) | 2.87 |
+| 0.00855 | 0.629 | 1.121 | 1.621 | 0.029 (0.123) | 0.016 (0.040) | 0.012 (0.015) | 2.87 |
 | 0.0081 | 0.591 | 1.115 | 1.583 | 0.027 (0.111) | 0.014 (0.036) | 0.011 (0.014) | 2.60 |
-| 0.0072 | 0.516 | 1.102 | 1.509 | 0.022 (0.091) | 0.012 (0.029) | 0.009 (0.012) | 2.17 |
+| 0.0072 | 0.516 | 1.102 | 1.509 | 0.022 (0.091) | 0.012 (0.030) | 0.009 (0.012) | 2.13 |
 
 Brackets: ×5.77. At u\* = 0.00855 (ln n = 82, 89, 100): G₁ = 2.7×10⁻³ (1.6×10⁻²), 7.0×10⁻⁴, 8.5×10⁻⁵; G₅ = 5.3×10⁻⁵,
 1.2×10⁻⁵, 1.1×10⁻⁵; d = 5.6, 5.9, 6.4×10⁻³; I = 4.5×10⁻³ (2.6×10⁻²), 1.2×10⁻³, 1.5×10⁻⁴; old form r_tot = ‖R̃‖ + Σd + (1
