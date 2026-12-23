@@ -2,10 +2,10 @@
 """Delta of the second echoing solution and of its control after each stage, from the saved states of #1326.
 
 The stages of a point are the held solve (harmonics 5 and up at their seeds), then harmonics 5, 7, ... released one by one.
-SOURCES names the folder of each. known is the control, second the solution at the second zero of S_1. Harmonics above
-`released` are held, at 0 past 13, so a row's residual F does not bound their effect on Delta: `step`, the change from the
-stage before, shows it. Below D 300 harmonic 3 of p1 is released in the first stage too (h3first), and the last stage is a
-new solve with more terms of the horizon series, so its step holds that change as well. `held_step` is the first-order
+SOURCES names the folder of each, relative to I1326-win2. known is the control, second the solution at the second zero of S_1.
+Harmonics above `released` are held, at 0 past 13, so a row's residual F does not bound their effect on Delta: `step`, the
+change from the stage before, shows it. Below D 300 harmonic 3 of p1 is released in the first stage too (h3first), and the last
+stage is a new solve with more terms of the horizon series, so its step holds that change as well. `held_step` is the first-order
 change of Delta from freeing the held harmonics up to 13, stored with each held solve. A is sqrt(D - 2) times the size of p1's
 first harmonic, which tends to the inner problem's amplitude.
 
@@ -32,6 +32,7 @@ SOURCES = [
     ("known", "1291", [("known_D1291", None)]),
     ("known", "896", [("walk_known/D896", None)]),
     ("known", "747", [("walk_known/D747", None)]),
+    ("second", "2000", [("../I1326-surface/second_D2000", None)]),
     ("second", "1291", [("second_D1291", None)]),
     ("second", "896", [("walk_second/D896", None)]),
     ("second", "747", [("walk2_second/D747", None)]),

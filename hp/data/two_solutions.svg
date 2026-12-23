@@ -37,7 +37,7 @@
 <circle cx="799.3" cy="145.7" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="806.1" y1="138.3" x2="821.3" y2="121.7" stroke="#0b0b0b" stroke-width="1"/>
 <text x="825.3" y="125.7" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">4.96</text>
-<text x="16.0" y="446.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">b. The echo period against D: the second branch, solved at 10 dimensions from 240 to 1,291</text>
+<text x="16.0" y="446.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">b. The echo period against D: the second branch, solved at 11 dimensions from 240 to 2,000</text>
 <text x="16.0" y="462.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">The hollow marker and the dashed line are the selection rule's forecasts for the second solution, not solutions of the full equations.</text>
 <line x1="70.0" y1="492.0" x2="70.0" y2="742.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="70.0" y="757.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
@@ -94,7 +94,7 @@
 <g><circle cx="818.4" cy="565.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>known: D 100000, Δ 1.643997</title></g>
 <line x1="294.6" y1="707.4" x2="850.0" y2="707.4" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="7 5"><title>forecast limit 1.49603</title></line>
 <circle cx="514.2" cy="705.3" r="5.5" fill="#fcfcfb" stroke="#eb6834" stroke-width="2.2"><title>forecast at D 8000: 1.4978 to 1.4983</title></circle>
-<path d="M92.0,640.2 L96.9,642.9 L102.5,645.8 L108.4,648.7 L118.8,653.6 L140.8,662.5 L184.8,676.2 L228.7,685.7 L250.6,689.3 L294.6,694.8" fill="none" stroke="#eb6834" stroke-width="2"/>
+<path d="M92.0,640.2 L96.9,642.9 L102.5,645.8 L108.4,648.7 L118.8,653.6 L140.8,662.5 L184.8,676.2 L228.7,685.7 L250.6,689.3 L294.6,694.8 L347.3,699.2" fill="none" stroke="#eb6834" stroke-width="2"/>
 <g><polygon points="92.0,633.7 98.5,640.2 92.0,646.7 85.5,640.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 240, Δ 1.565859360</title></g>
 <g><polygon points="96.9,636.4 103.4,642.9 96.9,649.4 90.4,642.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 250, Δ 1.563086213</title></g>
 <g><polygon points="102.5,639.3 109.0,645.8 102.5,652.3 96.0,645.8" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 262, Δ 1.560036096</title></g>
@@ -105,6 +105,7 @@
 <g><polygon points="228.7,679.2 235.2,685.7 228.7,692.2 222.2,685.7" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 747, Δ 1.518583294</title></g>
 <g><polygon points="250.6,682.8 257.1,689.3 250.6,695.8 244.1,689.3" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 896, Δ 1.514840279</title></g>
 <g><polygon points="294.6,688.3 301.1,694.8 294.6,701.3 288.1,694.8" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 1291, Δ 1.509092158</title></g>
+<g><polygon points="347.3,692.7 353.8,699.2 347.3,705.7 340.8,699.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>second: D 2000, Δ 1.504463995</title></g>
 <text x="514.2" y="691.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">forecast at D 8,000: 1.498</text>
 <text x="845.3" y="725.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">forecast limit, 1.496</text>
 <circle cx="294.6" cy="694.8" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>

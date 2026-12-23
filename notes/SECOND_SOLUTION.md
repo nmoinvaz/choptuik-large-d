@@ -1,6 +1,6 @@
 # The second echoing solution at finite D (#1326)
 
-**Verdict.** The equations have a second echoing solution at every one of ten dimensions tried, D 240 to 1291, with a
+**Verdict.** The equations have a second echoing solution at every one of eleven dimensions tried, D 240 to 2000, with a
 shorter echo period than the known one. As D grows it tends to the second zero of the selection rule: its amplitude and
 its period, read at D = ∞ from the finite-D solves alone, are A = 3.6685113 and ω/ω∞ = 1.0988427, and the rule's zero is
 at 3.66853 ± 10⁻⁴ and 1.09884 (1.09873 to 1.09894). *Numerical evidence*, no bound. The full solves and the rule share
@@ -11,12 +11,13 @@ the field equations and nothing else past the start.
 ## 1. The solves
 
 Every row has harmonics 1 to 13 of the centre field free, M = 32 points in τ and a residual of 10⁻³¹ or less in
-quad-double. Δ is good to about 10⁻¹¹: that is the largest last step (harmonic 13 at D 360), and the ten points agree
+quad-double. Δ is good to about 10⁻¹¹: that is the largest last step (harmonic 13 at D 360), and the eleven points agree
 with each other better than that (section 2). It is an estimate, not a bound. At D 1291 harmonics 15 to 19 were freed as
 well and moved Δ by 2.1×10⁻¹⁴, and M = 48 changes it by 8×10⁻¹⁹.
 
 | D | Δ, second solution | Δ, known solution | horizon terms |
 |---|---|---|---|
+| 2000 | 1.504463994558 | 1.649074313745 | 3017 |
 | 1291 | 1.509092157645 | 1.651913434025 | 1954 |
 | 896 | 1.514840279166 | 1.655438242294 | 1361 |
 | 747 | 1.518583293874 | 1.657732666135 | 1138 |
@@ -25,7 +26,7 @@ well and moved Δ by 2.1×10⁻¹⁴, and M = 48 changes it by 8×10⁻¹⁹.
 | 300 | 1.551978070708 | 1.678171015401 | 610 |
 | 275 | 1.557030352903 | – | 560 |
 | 262 | 1.560036095591 | – | 560 |
-| 250 | 1.563086213087 | 1.684955205941 | 504 |
+| 250 | 1.563086213087 | 1.684955205942 | 504 |
 | 240 | 1.565859359973 | – | 520 |
 
 The start at D 1291 was built from D = ∞ data alone (`hp/second_seed.py`): the harmonics at the rule's second zero and
@@ -45,16 +46,18 @@ D = ∞ number enters.
 
 | points used | known Δ minus its limit | second Δ | second ω/ω∞ | second A |
 |---|---|---|---|---|
-| 4 | 9.2×10⁻⁹ | 1.4960228190 | 1.098842694 | 3.6685113516 |
-| 5 | 3.1×10⁻¹⁰ | 1.4960227829 | 1.098842721 | 3.6685112770 |
-| 6 | 1.3×10⁻¹¹ | 1.4960227811 | 1.098842722 | 3.6685112733 |
-| 7 | 7.3×10⁻¹³ | 1.4960227810 | 1.098842722 | 3.6685112731 |
-| 10 | – | 1.4960227808 | 1.098842722 | 3.6685112733 |
+| 4 | 2.4×10⁻⁹ | 1.4960227911 | 1.098842715 | 3.6685112939 |
+| 5 | 5.7×10⁻¹¹ | 1.4960227814 | 1.098842722 | 3.6685112738 |
+| 6 | 2.1×10⁻¹² | 1.4960227810 | 1.098842722 | 3.6685112731 |
+| 7 | 9.5×10⁻¹⁴ | 1.4960227810 | 1.098842722 | 3.6685112731 |
+| 8 | 5.3×10⁻¹⁵ | 1.4960227810 | 1.098842722 | 3.6685112730 |
+| 11 | – | 1.4960227811 | 1.098842722 | 3.6685112730 |
 
-- **The control** is the known solution at the seven D that both have. Its limit is known from #1098 (Δ∞ =
-  1.643893745125…), and seven points give it to 7×10⁻¹³. The rows with 4 to 6 points show the same rate for both.
-- **Each point against the other nine.** Left out one at a time, the ten Δ come back to between 1×10⁻¹⁴ and 8×10⁻¹³, and
-  to 6×10⁻¹² at the end point D 1291. So the ten solves lie on one smooth branch. A Δ moved by 10⁻⁶ (`--mutate=point`)
+- **The control** is the known solution at the eight D that both have. Its limit is known from #1098 (Δ∞ =
+  1.643893745125…), and eight points give it to 5×10⁻¹⁵. The second's Δ carry errors near 10⁻¹¹, so past 7 points its
+  limit no longer settles: it moves by 7×10⁻¹¹ between 7 and 11 points.
+- **Each point against the other ten.** Left out one at a time, the Δ come back to between 4×10⁻¹⁴ and 2×10⁻¹², and to
+  9×10⁻¹² at the end point D 2000. So the eleven solves lie on one smooth branch. A Δ moved by 10⁻⁶ (`--mutate=point`)
   fails this test at every point.
 - **Against the rule.** Both coordinates of the zero agree within its own spread. The rule's zero is known to 10⁻⁴ only,
   so the finite-D solves now locate it better than the inner problem does.
@@ -65,16 +68,17 @@ D = ∞ number enters.
   fitted 10.37528. The D = ∞ first-order equations give 17.991, 16.271 and 17.046 with 3, 5 and 7 harmonics
   ([FIRST_ORDER.md](FIRST_ORDER.md) 9).
 
-**Forecasts** from the ten points, written before any of those solves ended. The ± is the spread over 7 to 10 points.
+**Forecasts**, each written before its solve ended. The ± is the spread over 7 to 10 points, and is no bound.
 
-| D | Δ |
-|---|---|
-| 8000 | 1.49813479379 ± 8×10⁻¹¹ |
-| 2000 | 1.504463994549 ± 7×10⁻¹² |
-| 220 | 1.5721563567 ± 1×10⁻¹⁰ |
-| 200 | 1.5797027270 ± 5×10⁻¹⁰ |
-| 170 | 1.594321694 ± 4×10⁻⁹ |
-| 140 | 1.61514207 ± 4×10⁻⁸ |
+| D | from | Δ | solved − forecast |
+|---|---|---|---|
+| 2000 | the ten points to D 1291 | 1.504463994549 ± 7×10⁻¹² | +9.2×10⁻¹², just outside |
+| 8000 | the ten points to D 1291 | 1.49813479379 ± 8×10⁻¹¹ | running |
+| 8000 | the same and D 2000 | 1.49813479391 ± 1.6×10⁻¹¹ | running |
+| 220 | the ten points | 1.5721563567 ± 1×10⁻¹⁰ | |
+| 200 | the ten points | 1.5797027270 ± 5×10⁻¹⁰ | |
+| 170 | the ten points | 1.594321694 ± 4×10⁻⁹ | |
+| 140 | the ten points | 1.61514207 ± 4×10⁻⁸ | |
 
 ## 3. Two traps below D 300
 
@@ -94,12 +98,13 @@ D = ∞ number enters.
   the known solution (GAMMA.md, "The count at the second zero"), so it should not be the threshold of a one-parameter
   family. The same three rates are found at M = 7, where no box was counted. At D 1291 a scan of the real axis finds one
   real growing rate, 1.99956 (GAMMA.md 1.3). It cannot see the pair.
-- Below D 240 nothing is solved yet. The gap to the known Δ narrows from 0.143 at D 1291 to 0.121 at D 240.
+- Below D 240 nothing is solved yet. The gap to the known Δ narrows from 0.145 at D 2000 to 0.121 at D 240.
 - The limit assumes that Δ is a power series in 1/D, as the known solution's limit does.
 
 ## 5. Reproduce
 
-RAW is the raw-data clone. The states, starts and scripts of the runs are in `I1326-win2/`.
+RAW is the raw-data clone. The states, starts and scripts of the runs are in `I1326-win2/` and, for
+D 2000, `I1326-surface/`.
 
 ```
 cd hp

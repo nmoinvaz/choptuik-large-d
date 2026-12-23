@@ -4,7 +4,8 @@
 Delta(D) is interpolated by the polynomial in t = 1/(D - 2) through the K points of largest D and read at t = 0. No D = infinity
 number enters. The control is the known solution at the D that both have (hp/data/delta_all.csv), whose limit is known to 24 digits
 (hp/data/formula_cut_lowD_reader.csv): its error there is the size to expect of the second's. omega/omega_inf = Delta_known(inf) / Delta(inf). The amplitude A (second_solution.csv) is read at t = 0 the same
-way; S_1's zero has A = 3.66853 +- 1e-4 (#203, second_seed.py's ZERO). The rows `forecast` are the same polynomial at D not solved yet,
+way; S_1's zero has A = 3.66853 +- 1e-4 (#203, second_seed.py's ZERO). The rows `forecast` are the polynomial through ten
+of the points at a D that was not solved then: `error` is the spread over 7 to 10 points, `miss` the solve minus the forecast,
 and the rows `slope` its derivative at t = 0, Delta_1; the control is the known solution's 10.37528 (notes/FIRST_ORDER.md section 6).
 
     python3 second_solution_limit.py [--csv=data/second_solution_limit.csv] [--mutate=point]
@@ -23,7 +24,8 @@ import dd_parts
 HERE = os.path.dirname(os.path.abspath(__file__))
 A_ZERO, A_WIDTH = "3.66853", "1e-4"
 SLOPE_KNOWN = "10.37528"
-FORECAST = ("220", "200", "170", "140", "2000", "8000")
+TEN = ("240", "250", "262", "275", "300", "360", "519", "747", "896", "1291")  # solved when the first forecasts were written
+FORECAST = (("220", TEN), ("200", TEN), ("170", TEN), ("140", TEN), ("2000", TEN), ("8000", TEN), ("8000", (*TEN, "2000")))
 
 def data(name):
     with open(os.path.join(HERE, "data", name), newline="") as f:
@@ -87,22 +89,25 @@ def main():
         rows.append(["second", "limit_A", str(len(ds)), str(k), ds[-k], "", mp.nstr(v, 12), mp.nstr(v - mp.mpf(A_ZERO), 3), mp.nstr(w, 3), ""])
     if abs(v - mp.mpf(A_ZERO)) > mp.mpf(A_WIDTH):
         bad.append(f"second: A tends to {mp.nstr(v, 9)}, not to {A_ZERO} +- {A_WIDTH}")
-    for d in FORECAST:
-        got = [value(second, sorted(second, key=float)[-k:], 1 / (mp.mpf(d) - 2)) for k in (7, 8, 9, 10)]
-        rows.append(["second", "forecast", str(len(second)), str(len(second)), "", d, mp.nstr(got[-1][0], 13),
-                     mp.nstr(max(x for x, _ in got) - min(x for x, _ in got), 3), mp.nstr(got[-1][1], 3), ""])
+    for d, ds in FORECAST:
+        ds = sorted(ds, key=float)
+        got = [value(second, ds[-k:], 1 / (mp.mpf(d) - 2)) for k in (7, 8, 9, 10)]
+        rows.append(["second", "forecast", str(len(ds)), "10", "", d, mp.nstr(got[-1][0], 13),
+                     mp.nstr(max(x for x, _ in got) - min(x for x, _ in got), 3), mp.nstr(got[-1][1], 3), "",
+                     mp.nstr(second[d] - got[-1][0], 3) if d in second else ""])
     for name, delta in (("known", known), ("second", second)):
         for d in sorted(delta, key=float):
             v, w = value(delta, [x for x in delta if x != d], 1 / (mp.mpf(d) - 2))
             rows.append([name, "left_out", str(len(delta)), str(len(delta) - 1), "", d, mp.nstr(v, 16), mp.nstr(v - delta[d], 3), mp.nstr(w, 3), ""])
             if name == "second" and abs(v - delta[d]) > mp.mpf("1e-9"):
                 bad.append(f"second: D {d} left out is off by {mp.nstr(v - delta[d], 3)}")
+    rows = [r + [""] * (11 - len(r)) for r in rows]
     for r in rows:
         print("  ".join(f"{x:>10s}" for x in r))
     print("\n".join(f"FAIL {b}" for b in bad) or f"PASS: second's omega/omega_inf in {lo} to {hi}")
     if "csv" in opt and not bad:
         with open(opt["csv"], "w", newline="") as f:
-            csv.writer(f, lineterminator="\n").writerows([["solution", "kind", "points", "used", "lowest_D", "D", "Delta", "error", "largest_weight", "w_over_winf"]] + rows)
+            csv.writer(f, lineterminator="\n").writerows([["solution", "kind", "points", "used", "lowest_D", "D", "Delta", "error", "largest_weight", "w_over_winf", "miss"]] + rows)
     sys.exit(1 if bad else 0)
 
 
