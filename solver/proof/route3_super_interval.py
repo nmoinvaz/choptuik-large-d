@@ -18,7 +18,7 @@ MODES (python3 route3_super_interval.py MODE ...; run under nice -n 10; each exi
         f Lemma E, the facts and the closed inequality of the cut group.  Writes WORK/TAG.json with the worst ratios.
   --cover CSV            the pieces of the CSV (columns tag, lo, hi) cover [-r, r]: exit 1 when a gap
   --collect OUTCSV TAG.json ...    one row per piece; the union and the worst over pieces
-  --check_encl           small run (N0 = 31, l < 400): the ball table contains the tables at both endpoints; --mutate=iv_mid exits 1
+  --check_encl           small run (N0 = 31, l < 400): the ball table and kernels bound the point runs at both endpoints from above; --mutate=iv_mid exits 1
   --fd D1 D2 ...         point runs at s = D (finite differences of 10.16 to 10.20 in ln omega; a reading, not a bound)
 Controls (exit 1): --cover with --mutate=iv_drop (a piece dropped), --check_encl --mutate=iv_mid (omega's ball replaced by its midpoint in the kernels while the constants keep
 the ball), --piece ... --mutate=iv_q (q raised: Lemma Z fails).
@@ -61,9 +61,11 @@ def wball(lo, hi):
 
 
 def fixed_k0(wb, mu="9/10"):
-    """kappa0 = mu w_lo^2/4 as a point (the lower end of the ball's value)"""
+    """kappa0 = mu w_hi^2/4 as a point (rounded down), w_hi the upper end of the piece.  The template then rises with the piece's omega as fast as Crude's level does (the
+    gate G of 10.19.3 falls with omega if kappa0 is held at the lower end: d log10 G / d s about -2 x 10^2, against a room of 2.6e-4), and the margin is evaluated at w_lo
+    with mu_eff = 4 kappa0 / w_lo^2 (ParB), so it is the true margin w_lo^2/4 - kappa0"""
     m = R3.parse_q(mu)
-    return arb((m * wb.lower() * wb.lower() / 4).lower())
+    return arb((m * wb.upper() * wb.upper() / 4).lower())
 
 
 # ------------------------------------------------------------------------------------------------------------------------ the replacements
@@ -109,8 +111,10 @@ class ParB(_Par):
     def __init__(self, M, *a, **kw):
         super().__init__(M, *a, **kw)
         self.k0 = ST["k0"]
-        if MUT == "iv_k0hi":                                  # control: kappa0 at the upper end (no longer below the margin's end)
-            self.k0 = arb((self.mu * ST["wb"].upper() ** 2 / 4).upper())
+        wlo = ST["wb"].lower()
+        self.mu = arb((4 * self.k0 / (wlo * wlo)).upper())    # D' = u [(1 - mu) w^2/4 + ...] is then at least u [w_lo^2/4 - kappa0 + ...] on the ball
+        if MUT == "iv_k0hi":                                  # control: the margin left at (1 - 0.9) w^2/4 although kappa0 sits at the upper end: unsound by mu (w_hi^2 - w_lo^2)/4
+            self.mu = arb("0.9")
         L = len(self.u) - 1
         self.u = [self.ut]
         for l in range(L):
@@ -288,6 +292,19 @@ def step_e(work, tag, exf, crude, ngrid=10):
     return r
 
 
+def facts_B(p):
+    """route3_cut_group.check_facts on a ball: its third item compares t_(j+1)/t_j, a quotient of two wide balls, with j + 1, which a ball cannot decide (the correlation is
+    lost); here r_j = |a^1_j| itself, a ball of its own, is compared with j + 1 for 8 <= j < 1499"""
+    a = p.w * p.w / 4
+    k = arb_poly([8, 1])
+    pol = (k + 1) ** 2 * (k + arb(3) / 4) - a * (2 * k * k + 3 * k + arb(5) / 4) - a * a
+    ok1 = all(bool(pol[i] > 0) for i in range(pol.degree() + 1))
+    ok2 = bool(p.k0 > arb("1.81") ** 2)
+    ok3 = all(bool((((arb(j) + arb(1) / 2) ** 2 + a) * ((arb(j) + 1) ** 2 + a)).sqrt() / (j + 1) <= j + 1) for j in range(8, 1499))
+    print(f"facts: r_k <= k + 1 (polynomial) {ok1}; kappa0 = {p.k0.str(10, radius=False)} > c^2 {ok2}; r_j <= j + 1 on 8 <= j < 1499 {ok3}")
+    return ok1 and ok2 and ok3
+
+
 def step_f(exf, crude):
     """Lemma E, the facts (kappa0 > c^2, r_k <= k + 1) and the closed inequality of the cut group, with P the ball's omega and the fixed kappa0.  Lemma E and the closed
     inequality read kappa0 only (xi = c/sqrt(kappa0), q = sqrt(kappa0) nu); the facts read omega (the polynomial falls in omega: the ball's lower end is the value at w_hi)."""
@@ -299,7 +316,7 @@ def step_f(exf, crude):
     RCG.STATE["P"] = p
     ok = {}
     t0 = time.time()
-    r, lg = quiet(RCG.check_facts)
+    r, lg = quiet(facts_B, p)
     ok["facts"] = bool(r)
     r, lg2 = quiet(RCG.check_lemmaE)
     ok["lemmaE"] = bool(r)
@@ -310,7 +327,7 @@ def step_f(exf, crude):
 
 
 # ------------------------------------------------------------------------------------------------------------------------ driver
-def run_piece(lo, hi, work, tag, steps="abcdef", n1=551):
+def run_piece(lo, hi, work, tag, steps="abcdef", n1=551, ngrid=10):
     os.makedirs(work, exist_ok=True)
     wb = wball(lo, hi)
     use(wb)
@@ -333,7 +350,7 @@ def run_piece(lo, hi, work, tag, steps="abcdef", n1=551):
     if "d" in steps:
         res["d"] = step_d(exf, crude)
     if "e" in steps:
-        res["e"] = step_e(work, tag, exf, crude)
+        res["e"] = step_e(work, tag, exf, crude, ngrid=ngrid)
     if "f" in steps:
         res["f"] = step_f(exf, crude)
     out["res"] = res
@@ -371,7 +388,7 @@ def cover(path, rel):
 
 
 def check_encl(rel="1e-3", N0=31, Lmax=400):
-    """the table and the kernels of the ball [-rel, rel] contain those at the two endpoints and the midpoint (point runs); small sizes.  --mutate=iv_mid fails it"""
+    """the upper ends of the ball [-rel, rel]'s table and kernels are at least those of the point runs at the two endpoints and the midpoint (the point run has its own, lower, Crude level, so it need not lie above the ball's lower end); small sizes.  --mutate=iv_mid fails it"""
     import tempfile
     tmp = tempfile.mkdtemp()
     runs = {}
@@ -389,7 +406,7 @@ def check_encl(rel="1e-3", N0=31, Lmax=400):
         for nu, v in runs["ball"][0]["X"].items():
             for l, (a, b) in enumerate(zip(v, runs[tag][0]["X"][nu])):
                 n += 1
-                if not R3.t2a(a).contains(R3.t2a(b).mid()):
+                if not R3.t2a(b).mid() <= R3.t2a(a).upper():
                     ok = False
                     bad.append((tag, "X", nu, l))
         for k in R3.KSEQ:
@@ -397,10 +414,10 @@ def check_encl(rel="1e-3", N0=31, Lmax=400):
                 if a is None:
                     continue
                 n += 1
-                if not R3.t2a(a).contains(R3.t2a(b).mid()):
+                if not R3.t2a(b).mid() <= R3.t2a(a).upper():
                     ok = False
                     bad.append((tag, k, l))
-    print(f"the ball's table (odd nu <= {N0}, l < {Lmax + 3}) and kernels contain the point runs at s = -{rel}, 0, {rel}: {n} entries, {len(bad)} misses {bad[:4]}: {'ok' if ok else 'FAILS'}")
+    print(f"the ball's table (odd nu <= {N0}, l < {Lmax + 3}) and kernels are at least the point runs at s = -{rel}, 0, {rel}: {n} entries, {len(bad)} misses {bad[:4]}: {'ok' if ok else 'FAILS'}")
     return ok
 
 
@@ -434,10 +451,51 @@ def collect(out, files):
     return all(r["ok"] for r in rows)
 
 
+def fd_table(out, base_json, files):
+    """finite differences in ln omega of the closing quantities from point runs (--piece d d ...): d ln Q / d ln omega = ln(Q(+)/Q(-)) / ln((1 + d+)/(1 + d-)), a reading
+    at the omega of the runs, not a bound.  The base json is the run at s = 0; the pairs are the runs of opposite sign; the third column is the one-sided slope from s = 0."""
+    import csv
+    base = json.load(open(base_json))
+    runs = sorted((json.load(open(f)) for f in files), key=lambda d: float(d["lo"]))
+    rows = []
+
+    def get(d, path):
+        v = d["res"]
+        for p in path:
+            v = v.get(p) if isinstance(v, dict) else None
+            if v is None:
+                return None
+        return v
+    quantities = {"x99 = X_99(0)": ("b", "x99_f"), "direct worst X/T": ("c", "worst"), "gate log10": ("d", "gate_log10"), "Lemma Z worst (B0+B1+B2)/D' at nu = 553 grid point": ("e", "family_worst"),
+                  "kernel bound (B0+B1+B2)/D' for nu >= 1437": ("e", "tk_total"), "Crude sup at 101 / base": ("a", "ratio_to_base", "101"), "Crude sup at 351 / base": ("a", "ratio_to_base", "351")}
+    for name, path in quantities.items():
+        b = get(base, path)
+        for d in runs:
+            v = get(d, path)
+            s = float(d["lo"])
+            if v is None or b is None or s == 0:
+                continue
+            is_ratio = path[0] == "a"
+            if is_ratio:
+                slope = math.log(v) / math.log(1 + s)
+            elif "log10" in name:
+                slope = (v - b) * math.log(10) / math.log(1 + s)          # d ln G / d ln omega with G = 10^gate is a log: report the drop of log10 per ln omega
+            else:
+                slope = math.log(v / b) / math.log(1 + s)
+            rows.append(dict(quantity=name, s=s, value=v, base=b, slope_dlnQ_dlnomega=slope))
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["quantity", "s", "value", "base", "slope_dlnQ_dlnomega"])
+        w.writeheader()
+        w.writerows(rows)
+    for r in rows:
+        print(f"{r['quantity']:55s} s = {r['s']:+.0e}  value {r['value']:.8g}  base {r['base']:.8g}  slope {r['slope_dlnQ_dlnomega']:+.4g}")
+    return True
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith("--mutate=")]
     kw = {}
-    for k in ("--steps", "--n1", "--base_crude"):
+    for k in ("--steps", "--n1", "--base_crude", "--ngrid"):
         if k in args:
             i = args.index(k)
             kw[k] = args[i + 1]
@@ -448,10 +506,12 @@ def main(argv):
         return cover(args[1], args[2])
     if args[:1] == ["--check_encl"]:
         return check_encl(*args[1:2])
+    if args[:1] == ["--fd_table"]:
+        return fd_table(args[1], args[2], args[3:])
     if args[:1] == ["--collect"]:
         return collect(args[1], args[2:])
     if args[:1] == ["--piece"]:
-        return run_piece(args[1], args[2], args[3], args[4], kw.get("--steps", "abcdef"), int(kw.get("--n1", 551)))
+        return run_piece(args[1], args[2], args[3], args[4], kw.get("--steps", "abcdef"), int(kw.get("--n1", 551)), int(kw.get("--ngrid", 10)))
     print(__doc__)
     return True
 
