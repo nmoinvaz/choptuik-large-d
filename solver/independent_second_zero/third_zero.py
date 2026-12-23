@@ -376,9 +376,9 @@ NOISE_SEED_STEP = 1000      # node j of seed s uses numpy seed s + 1000 j, as se
 
 class Planted:
     """planted.py's Kummer family (with da = 0) or arc_family.py's arc family, its parameters from a fit on the
-    virtual nodes 1.09, 1.10, 1.11 (real w = virtual w + offset), shifted in w so that the zero near x0 is real at wp."""
+    virtual nodes 1.09, 1.10, 1.11 (real w = virtual w + offset), shifted in w so that its third zero is real at wp."""
 
-    def __init__(self, family, wp, x0, fit=None, offset=0.0):
+    def __init__(self, family, wp, fit=None, offset=0.0):
         mp.mp.dps = 50
         self.family = family
         self.offset = mp.mpf(str(offset))
@@ -392,9 +392,10 @@ class Planted:
         else:
             raise SystemExit(f"unknown family {family}")
         self.base = b
-        self.x_nat = mp.mpc(x0.real, x0.imag)
+        self.x_nat = mp.mpc("18.7", "0.2")      # the family's third zero near real w = 1.19, to start from
         self.wp = mp.mpf(str(wp))
-        self.wnat = self._w_nat(mp.mpf("1.10"), mp.mpf("1.12"))     # the family's own crossing, whatever wp is
+        # the family's own crossing, searched from the same place whatever wp is
+        self.wnat = self._w_nat(mp.mpf("1.177") - self.offset, mp.mpf("1.197") - self.offset)
         self.shift = self.wp - self.offset - self.wnat
         with mp.workdps(40):
             self.x_true = +self._x1(self.wnat)
@@ -480,7 +481,7 @@ def cmd_planted(a, runner, log):
         log(f"MUTATED: {a.mutate}")
     outside = wp > float(nodes[-1]) or wp < float(nodes[0])
     x0 = complex_arg(a.x0)
-    fam = Planted(a.family, wp + dw_mut, x0, fit, offset)
+    fam = Planted(a.family, wp + dw_mut, fit, offset)
     x_p = fam.x1(wp + dw_mut)
     truth = {w: complex(fam.x1(w)) for w in nodes}
     log(f"family {a.family}, w_p {wp}{' (planted at ' + str(wp + dw_mut) + ')' if dw_mut else ''}, "
