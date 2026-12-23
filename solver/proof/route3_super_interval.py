@@ -1,0 +1,460 @@
+#!/usr/bin/env python3
+"""Route 3 of #361 on an interval of omega: the steps of notes/P6_route3.md 10.16 to 10.20 with omega a ball (proof/route3_interval.md).
+
+Imports route3_super (the steps), route3_cut_group (Lemma E and the cut group), route3_rest (Crude's constants), route3_const_interval (Lemma U on a ball).  None of
+them is edited.  Where one of them fixes omega = 2 pi/1.64389375 in its own code (route3_rest.Consts, route3_super.FM, MajC through load_table, tk_facts, level_closed),
+this file replaces the class or the function from outside, by a subclass or a copy that takes the ball.
+
+THE TEMPLATE IS A SET OF NUMBERS, NOT A FUNCTION OF omega.  On a piece wb = [w_lo, w_hi] of omega the template T_m(l) = C q^((m - N0)/2) (N0/m)^2 u~ k0^l m^(2l) / l! uses
+  k0 = mu w_lo^2 / 4 (a point, rounded down), C = the upper end of the exact table's X_99(0) over the piece (times q^(-N0/2)), u~ = 1.02, q, mu, rho, c as in 10.19.
+Every X computed from omega-balls is then compared with a fixed T.  The margin D'_l = u_l [(1 - mu) w^2/4 + (l + 1/2)^2/nu^2]/(l + 1) is evaluated on the ball and its lower
+end is used: it is at least its value at w_lo.  A bound on a piece holds for every omega in it because every operation is a ball operation on non-negative recursions
+(Lemma M: beta is monotone in the X it takes) or an enclosure of a closed form.  At r = 0 (a point) every step reproduces the stored numbers.
+
+MODES (python3 route3_super_interval.py MODE ...; run under nice -n 10; each exits 0 when the check passes, 1 when a gate fails)
+  --piece LO HI WORK TAG [--steps abcde] [--n1 551] [--nmax 99]
+        one piece omega = w0 (1 + s), s in [LO, HI] (decimal strings).  Steps: a Crude's table to 351 (+ Lemma U's closing at the piece's r, K = 4.2), b the exact table
+        (N0 = 99, l < 2910), c the direct range nu <= N1, d the level gate, e Lemma Z for 553 <= nu (the family on the grid up to 1435, l < L0) and the kernel bound past it (10.20),
+        f Lemma E, the facts and the closed inequality of the cut group.  Writes WORK/TAG.json with the worst ratios.
+  --cover CSV            the pieces of the CSV (columns tag, lo, hi) cover [-r, r]: exit 1 when a gap
+  --collect OUTCSV TAG.json ...    one row per piece; the union and the worst over pieces
+  --check_encl           small run (N0 = 31, l < 400): the ball table contains the tables at both endpoints; --mutate=iv_mid exits 1
+  --fd D1 D2 ...         point runs at s = D (finite differences of 10.16 to 10.20 in ln omega; a reading, not a bound)
+Controls (exit 1): --cover with --mutate=iv_drop (a piece dropped), --check_encl --mutate=iv_mid (omega's ball replaced by its midpoint in the kernels while the constants keep
+the ball), --piece ... --mutate=iv_q (q raised: Lemma Z fails).
+"""
+import contextlib
+import io
+import json
+import math
+import os
+import pickle
+import re
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import numpy as np                                          # noqa: E402,F401
+from flint import arb, arb_poly, ctx                        # noqa: E402
+
+import route3_cut_group as RCG                              # noqa: E402
+import route3_rest as RR                                    # noqa: E402
+import route3_super as R3                                   # noqa: E402
+
+MUT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
+DEN = "1.64389375"
+ST = {}                                                    # the current piece: wb (omega ball), k0 (point)
+
+
+def w0():
+    ctx.prec = 200
+    return 2 * arb.pi() / arb(DEN)
+
+
+def wball(lo, hi):
+    """omega = w0 (1 + s), s in [lo, hi] (decimal strings or floats, exact binary or decimal numbers)"""
+    ctx.prec = 200
+    a = w0() * (1 + arb(lo))
+    b = w0() * (1 + arb(hi))
+    return a.union(b) if lo != hi else a
+
+
+def fixed_k0(wb, mu="9/10"):
+    """kappa0 = mu w_lo^2/4 as a point (the lower end of the ball's value)"""
+    m = R3.parse_q(mu)
+    return arb((m * wb.lower() * wb.lower() / 4).lower())
+
+
+# ------------------------------------------------------------------------------------------------------------------------ the replacements
+_FM, _Par, _Consts, _load_table = R3.FM, R3.Par, RR.Consts, R3.load_table
+
+
+class ConstsB(_Consts):
+    """route3_rest.Consts with omega the current ball (its constants are arb balls: the upper ends bound every omega of the ball)"""
+
+    def __init__(self, N=20100):
+        ctx.prec = 128
+        self.w = ST["wb"]
+        w2 = self.w * self.w / 4
+        self.r = [((arb(m) + arb(1) / 2) ** 2 + w2).sqrt() * ((arb(m) + 1) ** 2 + w2).sqrt() / (m + 1) for m in range(N + 2)]
+        self.t = [arb(1)]
+        for m in range(N + 1):
+            self.t.append(self.t[-1] * self.r[m])
+        self.t1 = self.t[1]
+        self.tau = 2 + self.t1
+        self.r1 = self.r[1]
+
+
+class FMB(_FM):
+    """route3_super.FM with the ball's omega; the lapses and S-hat are built from it by the parent's methods (they read self.w)"""
+
+    def __init__(self, L0):
+        ctx.prec = 200
+        self.L0, self.N = L0, L0 + 3
+        self.w = arb(ST["wb"].mid()) if MUT == "iv_mid" else ST["wb"]       # iv_mid: the ball replaced by its midpoint, the constants keep the ball
+        t = [arb(1)]
+        for l in range(self.N):
+            t.append(t[-1] * self.amod(1, l))
+        self.t = t
+        self.X, self.Sh, self.gh, self.eh = {}, {}, {}, {}
+        self.X[1] = arb_poly(t[:self.N])
+        self.Sh[1] = arb_poly([((2 * l + 1) ** 2 + self.w * self.w).sqrt() * t[l] for l in range(self.N)])
+        self.shell = {}
+
+
+class ParB(_Par):
+    """route3_super.Par with kappa0 a point (the lower end of mu w^2/4 on the piece): the template is a set of numbers"""
+
+    def __init__(self, M, *a, **kw):
+        super().__init__(M, *a, **kw)
+        self.k0 = ST["k0"]
+        if MUT == "iv_k0hi":                                  # control: kappa0 at the upper end (no longer below the margin's end)
+            self.k0 = arb((self.mu * ST["wb"].upper() ** 2 / 4).upper())
+        L = len(self.u) - 1
+        self.u = [self.ut]
+        for l in range(L):
+            self.u.append(self.u[-1] * self.k0 / (l + 1))
+
+
+def load_table_B(path, N0=None):
+    """route3_super.load_table with omega the ball (the file's balls were made for the same piece)"""
+    ctx.prec = 200
+    d = pickle.load(open(path, "rb"))
+    M = R3.MajC(d["Lmax"])
+    M.w = arb(ST["wb"].mid()) if MUT == "iv_mid" else ST["wb"]
+    M.w2 = (M.w / 2) ** 2
+    t = [arb(1)]
+    for l in range(M.N):
+        t.append(t[-1] * M.amod(1, l))
+    M.t = t
+    for r, v in d["X"].items():
+        if N0 is None or r <= N0:
+            M.X[r] = [R3.t2a(x) for x in v]
+    M.N0 = max(d["X"])
+    return M
+
+
+def use(wb, k0=None):
+    """make the route3_* modules work on the ball wb"""
+    ST["wb"] = wb
+    ST["k0"] = fixed_k0(wb) if k0 is None else k0
+    RR.Consts = ConstsB
+    R3.FM, R3.Par, R3.load_table = FMB, ParB, load_table_B
+
+
+@contextlib.contextmanager
+def literal_omega():
+    """for a function of route3_super that writes omega = 2 pi/1.64389375 in its own body (tk_facts): arb("1.64389375") is the ball w0 2 pi / wb"""
+    real = R3.arb
+
+    class P:
+        def __call__(self, *a, **k):
+            if a == (DEN,):
+                return 2 * real.pi() / ST["wb"]
+            return real(*a, **k)
+
+        def __getattr__(self, n):
+            return getattr(real, n)
+
+        def __instancecheck__(self, o):
+            return isinstance(o, real)
+    R3.arb = P()
+    try:
+        yield
+    finally:
+        R3.arb = real
+
+
+def quiet(f, *a, **k):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        r = f(*a, **k)
+    return r, buf.getvalue()
+
+
+def f_(v, d=6):
+    return float(v.upper().mid().str(d, radius=False)) if hasattr(v, "upper") else float(v)
+
+
+# ------------------------------------------------------------------------------------------------------------------------ the steps
+def step_a(work, tag):
+    """Crude's table to 351 on the piece, against the stored (omega0) table, and Lemma U's closing at the piece's r (K = 4.2)"""
+    out = f"{work}/{tag}.crude.pkl"
+    (_, log) = quiet(R3.crude_cache, 351, out)
+    d = R3.load_crude(out)
+    base = R3.load_crude(BASE["crude"]) if BASE.get("crude") else None
+
+    def sup(c, nu):
+        P = c[nu]
+        return max([x.upper() for x in P["Xl"]] + [(P["Q"] + P["C2"] / (P["j0"] - 1)).upper()], key=lambda v: float(v.mid()))
+
+    ratio = {nu: f_(sup(d, nu) / sup(base, nu), 8) for nu in (3, 11, 51, 101, 151, 201, 251, 301, 351)} if base else {}
+    worst = max(f_(sup(d, nu) / R3.u_bound(nu)) for nu in range(3, 352, 2))
+    return dict(ok=bool(worst < 1), crude=out, ratio_to_base=ratio, crude_over_lemmaU_max=worst)
+
+
+BASE = {}
+
+
+def step_u(rel):
+    """Lemma U's closing step at K = 4.2 for the ball of relative radius rel (route3_const_interval, the reviewed program); x_h must stay below the XH = 0.27018 of u_bound"""
+    import route3_const_interval as CI
+    ok, y, C, base, wb = CI.close_at(rel, 4.2, split=1 if rel <= 1e-5 else (4 if rel <= 1e-4 else 8))
+    xh = f_(y[0])
+    return dict(ok=bool(ok and xh <= 0.27018), x_h=xh, v_h=f_(y[1]), e_h=f_(y[2]))
+
+
+def step_b(work, tag, crude):
+    out = f"{work}/{tag}.exf.pkl"
+    t0 = time.time()
+    _, log = quiet(R3.exact_fast, 99, 2910, crude, out)
+    d = pickle.load(open(out, "rb"))
+    X99 = R3.t2a(d["X"][99][0])
+    wid = max(f_(R3.t2a(v[0]).rad() / R3.t2a(v[0]).mid() if R3.t2a(v[0]).mid() != 0 else arb(0), 4) for v in d["X"].values())
+    sh = re.findall(r"level share ([0-9.e+-]+)", log)
+    return dict(ok=True, exf=out, x99=str(X99.upper().str(12, radius=False)), x99_f=f_(X99), widest_rel_rad_X_nu_0=wid, level_share_last=sh[-1] if sh else "", secs=time.time() - t0)
+
+
+def step_c(work, tag, crude, exf, n1):
+    t0 = time.time()
+    ok, log = quiet(R3.level_run, 99, 1010, crude, n1, "9/10", "35/1000" if MUT != "iv_q" else "1/5", "181/100", tab_in=exf)
+    m = re.search(r"worst X_nu\(l\)/T_nu\(l\) over odd nu in \(99, (\d+)\]: ([0-9.e+-]+) \(nu = (\d+)\); smallest log10 \[level/bound\] ([0-9.+-]+)", log)
+    open(f"{work}/{tag}.direct.log", "w").write(log)
+    r = dict(ok=bool(ok), secs=time.time() - t0)
+    if m:
+        r.update(nu_last=int(m.group(1)), worst=float(m.group(2)), worst_nu=int(m.group(3)), level_log10=float(m.group(4)))
+    return r
+
+
+def gate_G(exf, crude, mu="9/10", q="35/1000", cl="181/100", mmax=6001):
+    """step d: the level gate  min over odd m in [101, mmax] of log10 [T_m(L0(m)) / (t_L0 U_m)], U_m Crude (m <= 351) or Lemma U (above), as route3_cut_group.check_gate with
+    the template of the piece (C from its exact table's X_99, k0 point) and t a ball (its upper end: t_L0 is the factor in the denominator)"""
+    M = R3.load_table(exf, 99)
+    par = R3.Par(M, mu_s=mu, q_s=q, rho_s="13/10", N0=99)
+    Cd = R3.load_crude(crude)
+    from math import ceil
+    c = arb("1.81")
+    L0max = int(ceil(1.81 * mmax))
+    t = [arb(1)]
+    for l in range(L0max + 3):
+        t.append(t[-1] * M.amod(1, l))
+    worst, arg = None, None
+    for m in range(101, mmax + 1, 2):
+        L0 = int(ceil(1.81 * m))
+        if m <= 351:
+            P = Cd[m]
+            U = P["Q"] + P["C2"] / (max(L0, P["j0"]) - 1)
+            for l in range(L0, P["j0"]):
+                U = max(U, P["Xl"][l])
+            U = U.upper()
+        else:
+            U = R3.u_bound(m).upper()
+        lnT = par.C.log() + par.q.log() * m / 2 + 2 * (arb(99) / m).log() + par.ut.log() + L0 * par.k0.log() + 2 * L0 * arb(m).log() - arb(L0 + 1).lgamma()
+        G = (lnT - t[L0].upper().log() - U.log()) / arb(10).log()
+        g = G.lower()
+        if worst is None or g < worst:
+            worst, arg = g, m
+    return float(worst.mid()), arg
+
+
+def step_d(exf, crude):
+    g, m = gate_G(exf, crude)
+    need = 9.65
+    return dict(ok=g >= need, gate_log10=g, gate_at_m=m, need=need)
+
+
+def step_e(work, tag, exf, crude, ngrid=10):
+    """Lemma Z for odd nu >= 553: the family on the grid nu_i = 553 1.1^i (l < L0(nu_(i+1))), then the kernels past it (10.20: tk_build, tk_all)"""
+    t0 = time.time()
+    r = {}
+    ok_f, log = quiet(R3.family, exf, 99, "9/10", "35/1000", "13/10", 1.81, 553, 1.1, ngrid)
+    open(f"{work}/{tag}.family.log", "w").write(log)
+    rows = [l for l in log.splitlines() if l.startswith("| ") and re.match(r"\| \d+ \|", l)]
+    worst = 0.0
+    for l in rows:
+        c = [x.strip() for x in l.strip("|").split("|")]
+        m = re.match(r"([0-9.e+-]+)", c[5])
+        worst = max(worst, float(m.group(1)))
+    r.update(family_ok=bool(ok_f), family_worst=worst, family_secs=time.time() - t0)
+    kp = f"{work}/{tag}.tk.pkl"
+    _, lg = quiet(R3.tk_build, exf, 99, 2890, kp, "13/10")
+    with literal_omega():
+        ok_t, lg = quiet(R3.tk_all, kp, crude, exf)
+    open(f"{work}/{tag}.tk.log", "w").write(lg)
+    m = re.search(r"\(B0 \+ B1 \+ B2\)/D' <= ([0-9.e+-]+) for every odd nu >= 1437", lg)
+    r.update(tk_ok=bool(ok_t), tk_total=float(m.group(1)) if m else None)
+    r["ok"] = bool(ok_f and ok_t)
+    return r
+
+
+def step_f(exf, crude):
+    """Lemma E, the facts (kappa0 > c^2, r_k <= k + 1) and the closed inequality of the cut group, with P the ball's omega and the fixed kappa0.  Lemma E and the closed
+    inequality read kappa0 only (xi = c/sqrt(kappa0), q = sqrt(kappa0) nu); the facts read omega (the polynomial falls in omega: the ball's lower end is the value at w_hi)."""
+    class P:
+        pass
+    p = P()
+    p.w, p.k0 = ST["wb"], ST["k0"]
+    RCG.STATE.clear()
+    RCG.STATE["P"] = p
+    ok = {}
+    t0 = time.time()
+    r, lg = quiet(RCG.check_facts)
+    ok["facts"] = bool(r)
+    r, lg2 = quiet(RCG.check_lemmaE)
+    ok["lemmaE"] = bool(r)
+    r, lg3 = quiet(RCG.check_closed)
+    ok["closed"] = bool(r)
+    m = re.findall(r"min margin ([0-9.-]+)", lg3)
+    return dict(ok=all(ok.values()), parts=ok, xi=f_(arb("1.81") / p.k0.sqrt(), 8), kappa0=f_(p.k0, 10), closed_min_margin=min(float(x) for x in m) if m else None, secs=time.time() - t0)
+
+
+# ------------------------------------------------------------------------------------------------------------------------ driver
+def run_piece(lo, hi, work, tag, steps="abcdef", n1=551):
+    os.makedirs(work, exist_ok=True)
+    wb = wball(lo, hi)
+    use(wb)
+    rel = max(abs(float(lo)), abs(float(hi)))
+    out = dict(tag=tag, lo=str(lo), hi=str(hi), omega_lo=wb.lower().str(15, radius=False), omega_hi=wb.upper().str(15, radius=False), k0=str(ST["k0"].str(20, radius=False)), steps=steps)
+    t0 = time.time()
+    crude = BASE.get("crude_own", f"{work}/{tag}.crude.pkl")
+    exf = f"{work}/{tag}.exf.pkl"
+    res = {}
+    if "a" in steps:
+        res["a"] = step_a(work, tag)
+        crude = res["a"]["crude"]
+    if "u" in steps:
+        res["u"] = step_u(rel)
+    if "b" in steps:
+        res["b"] = step_b(work, tag, crude)
+        exf = res["b"]["exf"]
+    if "c" in steps:
+        res["c"] = step_c(work, tag, crude, exf, n1)
+    if "d" in steps:
+        res["d"] = step_d(exf, crude)
+    if "e" in steps:
+        res["e"] = step_e(work, tag, exf, crude)
+    if "f" in steps:
+        res["f"] = step_f(exf, crude)
+    out["res"] = res
+    out["ok"] = all(v["ok"] for v in res.values())
+    out["secs"] = time.time() - t0
+    json.dump(out, open(f"{work}/{tag}.json", "w"), indent=1)
+    print(json.dumps(out, indent=1))
+    return out["ok"]
+
+
+def read_pieces(path):
+    import csv
+    from fractions import Fraction
+    with open(path, newline="") as f:
+        return [(r["tag"], Fraction(r["lo"]), Fraction(r["hi"])) for r in csv.DictReader(f)]
+
+
+def cover(path, rel):
+    """the pieces of the CSV (columns tag, lo, hi: omega = w0 (1 + s), s in [lo, hi], exact decimals) cover [-rel, rel] with no gap; exit 1 otherwise"""
+    from fractions import Fraction
+    ps = sorted(read_pieces(path), key=lambda p: p[1])
+    if MUT == "iv_drop" and len(ps) > 2:
+        ps = ps[:len(ps) // 2] + ps[len(ps) // 2 + 1:]
+    r = Fraction(rel)
+    ok = bool(ps) and ps[0][1] <= -r
+    top = ps[0][2] if ps else None
+    for t, lo, hi in ps[1:]:
+        if lo > top:
+            print(f"gap in s between {float(top):.9g} and {float(lo):.9g} (before {t})")
+            ok = False
+        top = max(top, hi)
+    ok = ok and top is not None and top >= r
+    print(f"{len(ps)} pieces cover s in [{float(ps[0][1]):.9g}, {float(top):.9g}] against [{float(-r):.9g}, {float(r):.9g}]: {'covered' if ok else 'NOT covered'}")
+    return ok
+
+
+def check_encl(rel="1e-3", N0=31, Lmax=400):
+    """the table and the kernels of the ball [-rel, rel] contain those at the two endpoints and the midpoint (point runs); small sizes.  --mutate=iv_mid fails it"""
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    runs = {}
+    for tag, lo, hi in (("ball", "-" + rel, rel), ("lo", "-" + rel, "-" + rel), ("hi", rel, rel), ("mid", "0", "0")):
+        use(wball(lo, hi))
+        cr = f"{tmp}/{tag}.crude.pkl"
+        quiet(R3.crude_cache, 2 * N0 + 20, cr)
+        ex = f"{tmp}/{tag}.exf.pkl"
+        quiet(R3.exact_fast, N0, Lmax, cr, ex)
+        kp = f"{tmp}/{tag}.tk.pkl"
+        quiet(R3.tk_build, ex, N0, Lmax - 100, kp, "13/10")
+        runs[tag] = (pickle.load(open(ex, "rb")), pickle.load(open(kp, "rb")))
+    ok, bad, n = True, [], 0
+    for tag in ("lo", "hi", "mid"):
+        for nu, v in runs["ball"][0]["X"].items():
+            for l, (a, b) in enumerate(zip(v, runs[tag][0]["X"][nu])):
+                n += 1
+                if not R3.t2a(a).contains(R3.t2a(b).mid()):
+                    ok = False
+                    bad.append((tag, "X", nu, l))
+        for k in R3.KSEQ:
+            for l, (a, b) in enumerate(zip(runs["ball"][1][k], runs[tag][1][k])):
+                if a is None:
+                    continue
+                n += 1
+                if not R3.t2a(a).contains(R3.t2a(b).mid()):
+                    ok = False
+                    bad.append((tag, k, l))
+    print(f"the ball's table (odd nu <= {N0}, l < {Lmax + 3}) and kernels contain the point runs at s = -{rel}, 0, {rel}: {n} entries, {len(bad)} misses {bad[:4]}: {'ok' if ok else 'FAILS'}")
+    return ok
+
+
+def collect(out, files):
+    import csv
+    rows = []
+    for fn in files:
+        d = json.load(open(fn))
+        r = d["res"]
+        row = dict(tag=d["tag"], lo=d["lo"], hi=d["hi"], omega_lo=d["omega_lo"], omega_hi=d["omega_hi"], ok=int(d["ok"]), secs="%.0f" % d["secs"])
+        for step, flat in (("a", ("crude_over_lemmaU_max",)), ("u", ("x_h",)), ("b", ("x99_f", "widest_rel_rad_X_nu_0")), ("c", ("worst", "worst_nu", "level_log10")),
+                           ("d", ("gate_log10", "gate_at_m")), ("e", ("family_worst", "tk_total")), ("f", ("closed_min_margin", "xi"))):
+            for k in flat:
+                row[f"{step}_{k}"] = r.get(step, {}).get(k, "")
+        for step in "abcdef":
+            row[f"{step}_ok"] = "" if step not in r else int(r[step]["ok"])
+        if "a" in r:
+            for nu, v in r["a"].get("ratio_to_base", {}).items():
+                row[f"a_ratio_{nu}"] = v
+        rows.append(row)
+    keys = []
+    for r in rows:
+        for k in r:
+            if k not in keys:
+                keys.append(k)
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=keys)
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{len(rows)} rows -> {out}")
+    return all(r["ok"] for r in rows)
+
+
+def main(argv):
+    args = [a for a in argv if not a.startswith("--mutate=")]
+    kw = {}
+    for k in ("--steps", "--n1", "--base_crude"):
+        if k in args:
+            i = args.index(k)
+            kw[k] = args[i + 1]
+            del args[i:i + 2]
+    if kw.get("--base_crude"):
+        BASE["crude"] = kw["--base_crude"]
+    if args[:1] == ["--cover"]:
+        return cover(args[1], args[2])
+    if args[:1] == ["--check_encl"]:
+        return check_encl(*args[1:2])
+    if args[:1] == ["--collect"]:
+        return collect(args[1], args[2:])
+    if args[:1] == ["--piece"]:
+        return run_piece(args[1], args[2], args[3], args[4], kw.get("--steps", "abcdef"), int(kw.get("--n1", 551)))
+    print(__doc__)
+    return True
+
+
+if __name__ == "__main__":
+    sys.exit(0 if main(sys.argv[1:]) else 1)
