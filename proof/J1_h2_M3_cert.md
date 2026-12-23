@@ -1,78 +1,91 @@
 # H2 at three harmonics along the spiral paths, in ball arithmetic (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/j1_h2_path_M3.py` (python-flint 0.9.0, FLINT 3.6.0,
-arb at 192 bits), table `solver/proof/data/j1_h2_path_M3.csv`, raw `I364-h2path-sprite/`. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/j1_h2_path_M3.py` (python-flint
+0.9.0, FLINT 3.6.0, 192 bits), table `solver/proof/data/j1_h2_path_M3.csv`, raw `I364-h2path-sprite/`. Status words as
+in AGENTS.md.
 
 ## Verdict
+- **H2 at M = 3 closes in balls at ln n = 82 with 4 path targets at pad 10⁻¹² (3 at 5×10⁻⁸)**, and at 89 and 100 (§3).
+  *Certified* (computer-assisted) given the inputs of §5; one implementation, no independent review.
+- **My forecast was wrong, and I wrote it late** (forecast.md, after the first run): I expected the enclosed Σx_Φ at 3
+  to 30 times the sampled ones. They are 0.86 to 1.06 times: the path lies inside the sector the sampled sups ran
+  over.
+- γ′ lies in lemma S's domain D (r_p = 0.110) in balls for 21 targets (largest U₀|z|/(cos θ + sin θ) 0.9993); c = 0.03
+  to 0.00855 is refused (1.433). The largest component is x_Φ = 3.2×10⁹ at 0.00855, under the input 10¹⁰.
 
-- **H2 at M = 3 closes in ball arithmetic at ln n = 82 with 4 path targets at pad 10⁻¹², and with 3 at pad 5×10⁻⁸** (§4). *Certified*
-  (computer-assisted) given the inputs of §6, by one implementation, with no independent review yet. J1_M3 2 (doubles): 4 and 3.
-  It closes at 89 and 100 too (4, 3 at 10⁻¹²). H2 does not set ln n₀(3).
-- **My forecast was wrong, and it was written late.** I expected the enclosed Σx_Φ to be 3 to 30 times the sampled ones (forecast.md,
-  put in the file after the first run). They are 0.86 to 1.06 times: the path lies inside the sector the sampled sups ran over, and the
-  cells and the quadrature add 1 to 6 %. At the five targets E_vol is 0.06 to 0.20 below the sampled (§3).
-- **γ′ lies in lemma S's domain D** (r_p = 0.110) for all 12 targets in balls; the largest U₀|z|/(cos θ + sin θ) is 0.9993 (t = u\*). A
-  path with c = 0.03 to 0.00855 is refused (1.434).
-- The largest component is x_Φ = 3.2×10⁹ at 0.00855, below the input 10¹⁰. B5(1)(3)'s super-solution exists in balls at Z₀ = 0.0020935
-  (x_Φ 5.44×10⁴, sampled 5.2×10⁴) and at the anchors Z = 0.0020 to 0.0027.
-
-## 1. Part 1: the state on the path
-
-γ′(t): the ray arg z = π/2 + 0.3 from |z| = 0.002 to r₁ = t e^{−cα}, then ρ = t e^{−cθ} (c as j1_h2_M3's `pick_c`, in balls). Y_in = Y_N
-+ tube: `rev.lemma_S` at r_p = 0.110 over the real box ±10⁻⁹ (N = 44, ball coefficients), the tube ρ_box = 5781 × the centre's =
-1.9604×10⁶ (J1_tube_box 3), read at points of γ′ only. **Cell:** the z-box of the exact parametrization over an interval of the path
-parameter (r on the ray, θ on the spiral), a rectangle in (Re z, Im z); no disc, no Taylor model in s. Each is tested in D in balls
-(θ ∈ [0, 3π/4], U₀ρ_max below the smaller end value of cos θ + sin θ, concave there). `BB.cell_inner` gives P, Φ/z, C, (C − 1)/z, Q′ on
-the box with the state widened by XBALL ε₀/z₀ = 1.2×10⁻¹⁹ (ε₀ = e^{−82}, XBALL = 10¹⁴ an input of the bootstrap ball, 2 max x ≤ XBALL
-checked). **Count:** gain cells of width 0.02 (relative in |z|; Δθ), 114 to 145 per path. At t = 0.00855, widths 0.04, 0.02, 0.01 give E_vol
-18.909, 18.895, 18.885 (dh 0.04). The box ±10⁻⁷ with tube × 578000 gives 18.651 as ±10⁻⁹ does (`tube1e-7_0.00855.json`).
-
-## 2. Part 2: the constants (`BB.cell_jac`, `cell_residual`, `cell_eps_part`, `cell_vt_lip`, as at M = 1)
-
-Largest over the 12 paths, each an upper bound of a cell sup; the sampled sector sups of J1_M3 3 and J1_flow_M3 4 at Z = 0.00855 in brackets.
+## 1. Parts 1 and 2: the state and the constants on the path
+γ′(t): the ray arg z = π/2 + 0.3 from |z| = 0.002 to r₁ = t e^{−cα}, then ρ = t e^{−cθ}. Y_in = Y_N + tube:
+`rev.lemma_S`, r_p = 0.110, real box ±10⁻⁹, tube ρ_box = 5781 × the centre's (J1_tube_box 3), read at points of γ′.
+**A cell** is the z-box of the exact parametrization over an interval of r (ray) or θ (spiral): a rectangle, no disc,
+no Taylor model in s, tested in D in balls; `b5_bounds`' cells give P, Φ/z, C, Q′ on it, the state widened by XBALL
+ε₀/z₀ = 1.2×10⁻¹⁹ (XBALL = 10¹⁴, ε₀ = e^{−82}). **Count:** width 0.02 (relative in |z|; Δθ), 114 to 145 cells a path
+(widths 0.04, 0.02, 0.01: E_vol 18.909, 18.895, 18.885 at 0.00855; the box ±10⁻⁷ with tube × 578000: 18.651 as ±10⁻⁹).
+Largest over the paths (sampled sups in brackets):
 
 | γ_ΦP | γ_ΦΦ | γ_ΦC | γ_CP | γ_CC | γ_Cϑ | R_Φ | R_C | T_F | G_max | ℓ_C | vt_lip |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 80.30 (80.4) | 11.99 (12.1) | 98.7 (105) | 1.43 | 3.87 | 0.515 | 64.0 (67.2) | 3.85 (3.91) | 4.47 (5.00) | 63.6 | 1.1×10⁻¹⁵ | 6850 |
+| 80.3 (80.4) | 12.0 (12.1) | 98.7 (105) | 1.43 | 3.87 | 0.515 | 64.0 (67.2) | 3.85 (3.91) | 4.47 (5.00) | 63.6 | 10⁻¹⁵ | 6850 |
 
-Start sector |z| ≤ 0.0020935, 757 cells: R_Φ 67.2, R_C 3.78, T_F 3.98 (the path values are smaller: the path misses the sector's worst corner).
-The forcing is the inner residual at Y_in (no outer term). **The one input defined through the outer problem is the start data δ** =
-(δ_P, δ_Φ, δ_C, δ_ϑ) = (1, 200, 10, 20) of (H8)(ii) (B8(3): δ_Φ = 181.4); it enters x⁰ = (I − L)⁻¹(F + δ) as an input.
+The forcing is the inner residual at Y_in. **The one input from the outer problem is the start data δ** = (δ_P, δ_Φ,
+δ_C, δ_ϑ) = (1, 200, 10, 20), (H8)(ii) of B8(3); it enters B5(1)(3)'s x⁰ = (I − L)⁻¹(F + δ) at Z₀ = 0.0020935 (x_Φ
+5.44×10⁴).
 
-## 3. Part 3: the recursion (upper sum in balls)
+## 2. Part 3: the recursion (an upper sum; 21 targets in the CSV, five here)
+Kernel on a cell ≤ exp((max h_j − min h_i)/2), h = Re 1/z; integrand by the gain cell's sups; unknown by its cell sup;
+the cell's own term by a ball solve of (I − C)X = a (row sums of D⁻¹CD < 0.5).
 
-Kernel on a quadrature cell ≤ exp((max h_j − min h_i)/2), h = Re 1/z; integrand by the gain cell's sups; unknown by its cell sup; the cell's own
-term solved by a ball solve of (I − C)X = a with row sums of D⁻¹CD below 0.5 (so I − C has a nonnegative inverse). b-mode: 2 max T_F/sin φ.
+| t | c | E_vol ball (sampled) | Σx_Φ ball (sampled) | ratio | max x |
+|---|---|---|---|---|---|
+| 0.0045 | 0.010 | 12.518 (12.58) | 1.72×10⁷ (1.7×10⁷) | 0.98 | 7.1×10⁶ |
+| 0.006 | 0.0612 | 14.273 (14.37) | 9.76×10⁷ (1.0×10⁸) | 0.95 | 4.0×10⁷ |
+| 0.0072 | 0.1672 | 16.736 (16.88) | 1.16×10⁹ (1.3×10⁹) | 0.91 | 4.7×10⁸ |
+| 0.0081 | 0.2339 | 18.488 (18.67) | 6.76×10⁹ (7.7×10⁹) | 0.88 | 2.7×10⁹ |
+| 0.00855 | 0.2339 | 18.651 (18.85) | 7.95×10⁹ (9.2×10⁹) | 0.86 | 3.2×10⁹ |
 
-| t | c | max U₀ρ/(cos+sin) | E_vol ball (sampled) | Σx_Φ ball (sampled) | ratio | max x |
-|---|---|---|---|---|---|---|
-| 0.0045 | 0.010 | 0.7825 | 12.518 (12.58) | 1.72×10⁷ (1.7×10⁷) | 0.98 | 7.1×10⁶ |
-| 0.006 | 0.0612 | 0.9491 | 14.273 (14.37) | 9.76×10⁷ (1.0×10⁸) | 0.95 | 4.0×10⁷ |
-| 0.0072 | 0.1672 | 0.9359 | 16.736 (16.88) | 1.16×10⁹ (1.3×10⁹) | 0.91 | 4.7×10⁸ |
-| 0.0081 | 0.2339 | 0.9467 | 18.488 (18.67) | 6.76×10⁹ (7.7×10⁹) | 0.88 | 2.7×10⁹ |
-| 0.00855 | 0.2339 | 0.9993 | 18.651 (18.85) | 7.95×10⁹ (9.2×10⁹) | 0.86 | 3.2×10⁹ |
+**The spread below is a discretization range, not an enclosure of the exact majorant** (each number is an upper
+bound). At t = 0.00855, Δh ≤ 0.04, 0.02, 0.01, 0.005 per quadrature cell give E_vol 18.895, 18.755, 18.685, 18.651:
+the excess halves, the limit is about 18.62. The rows use dh = 0.005.
 
-Seven more targets (0.0030 to 0.0066) are in the CSV. **The ± here is a discretization range, not an enclosure of the exact majorant:** every number is an
-upper bound, but the sup-sum overestimates the integral of the kernel. Quadrature cells with Δh ≤ dh at t = 0.00855: dh 0.04, 0.02, 0.01, 0.005 give E_vol
-18.895, 18.755, 18.685, 18.651 (65730 cells; the error halves with dh, limit about 18.62). The five rows use dh = 0.005. **Planted truth:** the same constant gains through
-`j1_h2_M3.volterra` (trapezoid, 3000 points) give ball/trapezoid 1.127, 1.061, 1.029, 1.014 at dh 0.02 to 0.0025 (§5).
+## 3. Part 4: the bridges (V, Λ from `rev.generator`: ‖V‖ ≤ 1.399, ‖V⁻¹‖ ≤ 1.660, μ ∈ [2.2176, 2.2370])
+Fewest path targets, breadth-first over the 21; B5(1)(3) anchors Z = 0.0020 to 0.0027; real-axis sups γ_F 61.4, γ_P
+98.0, γ_C 157.4, κ_P 3.21, κ_C 7.12, R_Φ 47.8, R_C 3.60, T_F 3.13 (state widened by pad).
 
-## 4. Part 4: the bridges (`bridge`: V, Λ from `rev.generator`, `rev.eigen_frame`; ‖V‖ ≤ 1.399, ‖V⁻¹‖ ≤ 1.660, μ ∈ [2.2176, 2.2370], δ ≤ 0.0194)
+| ln n | pad 5×10⁻⁸: targets (anchor Z) | pad 10⁻¹²: targets (anchor Z) |
+|---|---|---|
+| 82 | **3**: 0.0030, 0.0038, 0.0052 (0.0026) | **4**: 0.0030, 0.0036, 0.0045, 0.0058 (0.0027) |
+| 89 | 2: 0.0033, 0.0048 (0.0027) | 4: 0.0030, 0.0033, 0.0040, 0.0055 (0.0026) |
+| 100 | 2: 0.0030, 0.0045 (0.0024) | 2: 0.0033, 0.0048 (0.0026) |
 
-__BRIDGETABLE__
+The doubles of J1_M3 2 (targets free) gave 3, 2, 2 and 4, 3, 2. The pass (at most 6 targets at 82, pad 10⁻¹²) holds;
+the last bridge's bound at z = 0.0085 is above the actual |Z¹|.
 
-## 5. Controls (a) to (d), and two more
+## 4. Controls (`check`: exit 0 at M = 3 and 1; other codes in `exit_codes.txt`)
+- **(a)** 20 random points on each of the 5 table paths: the double blocks and forcing of `j1_h2_M3` lie below the
+  cell bounds and in their cell's box; cell/double is 1.0000 to 1.0615 for entries above 1 % of the block's sup. **The
+  stated factor is 1.25.**
+- **(b)** M = 1, c = 0.03: ∫g = 0.34272 (record 0.34284, doubles 0.3415); x_end (122, 1.03×10⁵, 17.1) above the actual
+  |Z¹| (0.364, 84.7, 3.435); E_vol 9.186 (doubles 9.384). M = 3, u\* = 0.0081: x_end (4.8×10⁵, 3.0×10⁹, 294.5) is
+  above the actual |Z¹| too.
+- **(c)** `--mutate=loopsign`, `fastsign`, `cell` exit 1 at M = 3 and at M = 1 (caught by (a), by (b) and the planted
+  recursion, by (a)). **(d)** c = 0.03 to 0.00855 is refused, and `path` exits 1.
+- **Planted truth:** the same constant gains through this sum and `j1_h2_M3.volterra` (trapezoid) give ratios 1.127,
+  1.061, 1.029, 1.014 at dh 0.02 to 0.0025. **Second implementation:** `rev.eval_Z` against `jac_blocks` at 6
+  midpoints overlaps to 2×10⁻¹⁷; `b5_formulas.checks` at M = 3 agrees with the model to 10⁻⁴⁶; the bridge matches
+  `bridge_from` to 1.3 %.
 
-__CONTROLS__
+## 5. Part 5: Lemma H2(3) (conditional)
+M = 3, κ = 0.3, z₀ = 0.002, u\* = 0.00855, ln n ≥ 82, p in x̂ ± 10⁻⁹. At each target of the chain n|W_j| ≤ x_j m_j on
+γ′ (CSV); on a real stage n|W_j| ≤ x′_j m_j with max_j x′_j/(nz) ≤ 10⁻¹²; on (0, s₀] by B5(1)(3).
+- **Proved here (certified, given lemma S(3) and the tube over the box):** γ′ ⊂ D, U₀u\* = 0.9993; the constants of
+  §1; x⁰ at Z₀ and the anchors; the sums of §2; V, Λ, norms; the chain of §3. Trusted: `lemma6_sector_M`, `b5_bounds`,
+  `b5_formulas`, `j1_h2_path_M3`.
+- **Input:** (H8)(i), (H8)(ii) of B8(3): δ above. vt_lip is enclosed (6850), entering as 2ε₀ vt_lip XBALL = 3×10⁻¹⁸.
+  The pad 10⁻¹² is the cell width B5 assumes.
+- **Assumed:** F′'s continuity argument and Lemma Π (B_chain 17.3, 17.6; by hand at M = 1, used at M = 3), with the
+  secant Jacobian bounded by the cells' sup over Y_in ± XBALL ε/z₀ (replaces J1_M3 3's "rest ≪ 1"); J1_lemma 3's label
+  bound at 4 × 4; B5(1)(3) bounding W on the ray at |z| = z₀; ρ_box = 5781 ρ_centre; Braaksma's theorem.
 
-## 6. Part 5: Lemma H2(3), restated
-
-__LEMMA__
-
-## 7. Not done; reported
-
-__NOTDONE__
-
-## 8. Reproduce
-
-__REPRO__
+## 6. Not done; reported
+Not done: independent review; a second implementation of `cell_inner`'s η terms (10⁻¹⁹ here); ln n below 82; J_max of
+B_chain 17.3 (b) is not read. Reported, not fixed: J1_M3 5 and `j1_h2_M3.py` name the raw folders `I364-j1m3-sprite`
+and `I364-sprite`; `b5_formulas.py` has no `--M`. Commands: `exit_codes.txt` of the raw folder.
