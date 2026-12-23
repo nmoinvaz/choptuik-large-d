@@ -268,6 +268,12 @@ EXEMPT.update({
         "numeric_label_variation",
     ("b5_label.py", "<module>", "from scipy.linalg import eig"): "imports of the double-precision control numeric_label_variation",
     ("b5_label.py", "<module>", "from scipy.linalg import expm"): "imports of the double-precision control numeric_label_variation",
+    ("b5_labelflow.py", "numeric_transport"): "the double-precision flow that check() compares the certified transport with: prints "
+        "its differences, feeds no stored output",
+    ("b5_labelflow.py", "rhs"): "right-hand side of the double-precision flow numeric_transport",
+    ("b5_labelflow.py", "check"): "the comparison of the certified label matrix with the double-precision flow: prints its verdict",
+    ("b5_labelflow.py", "<module>", "from scipy.integrate import solve_ivp"): "imports of the double-precision flow numeric_transport",
+    ("b5_labelflow.py", "<module>", "from scipy.linalg import expm"): "imports of the double-precision flow numeric_transport",
 })
 # stored certificate output from a script that no ENTRY runs
 # .sin, .cos, .exp and .log of a ball in these scripts are routed through la.py (#1164); what is exempt is what la.py has no
