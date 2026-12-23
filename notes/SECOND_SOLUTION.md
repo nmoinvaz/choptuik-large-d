@@ -118,7 +118,7 @@ Each start is a polynomial in 1/(D − 2) through the solved points, and harmoni
   and at D 250 it is 1.99626 (2.01170), besides the gauge rate ([MODE_COUNT.md](MODE_COUNT.md) 11). It cannot see
   complex pairs.
 
-## 4. Two traps below D 300
+## 4. Three traps below D 300
 
 - **A horizon series that is too short.** With 430 terms at D 275 harmonic 13's phase is +0.284, off the trend of the
   other points. With 560 it is +0.198, and the forecast was +0.199 ± 0.005. Δ moves by 2×10⁻¹² there. At D 250, harmonic
@@ -126,9 +126,17 @@ Each start is a polynomial in 1/(D − 2) through the solved points, and harmoni
   error, since it is measured with the same truncated series. The usual 1.5 D + 17 terms are enough at D 300, where 467
   and 610 terms give the same Δ to 5×10⁻¹⁵. Below that, use at least 500. From D 360 up a longer series was not tried.
   Holding harmonics 15 to 19 at their extended values instead changes nothing, so the truncation in τ is not the cause.
-- **Harmonic 3 is a weak direction.** At D 262 and 240 a Newton iteration with harmonics 1 and 3 free and 5 to 13 held
-  stops at |F| = 3×10⁻¹³ (D 262), even from the neighbors' states and with a longer series. Harmonic 3 released in its
-  own outer step converges in three steps at D 262 and four at D 240 (`form_s.py release_ls --harm 3,5,7,9,11,13`).
+- **The rule that |F| may not rise.** At D 262 and 240 a Newton iteration with harmonics 1 and 3 free and 5 to 13 held
+  stops at |F| = 3×10⁻¹³ (D 262), even from the neighbors' states and with a longer series. The cause is the step rule,
+  not the equations: harmonic 3 is a weak direction, and a good step along it raises |F| before the next one lowers it.
+  With `form_s.py jump --own 1`, which also accepts a step whose own next correction is smaller, the same start
+  converges at D 262 in 9 steps to 1.1×10⁻²⁸. Without it, 17 steps end at 2.7×10⁻¹³. Releasing harmonic 3 in its own
+  outer step also works (`form_s.py release_ls --harm 3,5,7,9,11,13`): three steps at D 262, four at D 240.
+- **A start rounded to float64.** At D 24 center harmonic 13 has a singular value of 5×10⁻¹⁶, so the 10⁻¹⁶ of rounding
+  in a float64 start is a step of about 0.1 along it. `form_s.py jump` made its starts in float64 until 2026-12-23, also
+  from a single solved state. The D 24 state resampled to M = 48 then left the linear range at once (first step 0.044)
+  and never came back. With the start in eight parts (`--fit o8`, now the default) it converges in 3 steps, and Δ
+  differs from M = 32 by 2.0×10⁻¹³. `form_s.py fit_check` is the planted test, `--mutate f64` its control.
 
 ## 5. What it does not show
 
