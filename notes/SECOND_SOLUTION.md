@@ -97,7 +97,7 @@ D = ∞ number enters.
 - Nothing here says that this solution is critical. At D = ∞ it has three growing modes at M = 3 and 5, against one for
   the known solution (GAMMA.md, "The count at the second zero"), so it should not be the threshold of a one-parameter
   family. The same three rates are found at M = 7, where no box was counted. At D 1291 a scan of the real axis finds one
-  real growing rate, 1.99956 (GAMMA.md 1.3). It cannot see the pair.
+  real growing rate, 1.99956, and at D 2000 it is 1.99973 (GAMMA.md 1.3). Such a scan cannot see the pair.
 - Below D 240 nothing is solved yet. The gap to the known Δ narrows from 0.145 at D 2000 to 0.121 at D 240.
 - The limit assumes that Δ is a power series in 1/D, as the known solution's limit does.
 

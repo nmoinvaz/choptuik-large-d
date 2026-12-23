@@ -137,6 +137,10 @@ out), read by `hp/second_rates.py` at 12 values of λ from 0.1 to 12 in quad-dou
   which have opposite signs (4 of 4). The second state's double-double zero near λ_g is 1.2×10⁻⁶ from it. The
   quad-double pair puts it at 4×10⁻⁸ from λ_g (an estimate, interpolating the two with the trend of ln|det| removed;
   not a bound).
+- **At D 2000** the second solution's growing rate is 1.9997343670 in double-double, and the quad-double pair at ∓ 10⁻⁴
+  confirms it and puts it at 1.99973428. So it is good to about 10⁻⁷. The distance to 2 falls from 4.36×10⁻⁴ to
+  2.66×10⁻⁴ between the two D, slightly faster than 1/n. Quad-double signs at 3.4, 6.7 and 11.1 are all +, so these
+  three points show no further zero; the full scan was not repeated.
 - **Controls.** The known state's growing zero is 2.3×10⁻¹³ from 2.0023321117366066, the stored reading of D 1291 (a
   different state). `check --mutate=slave` (the rate left out of the slaving) and `--mutate=delta` (the other state's Δ)
   both exit 1. A quad-double determinant repeats to 10⁻⁹ in ln|det| at λ = 11.1 and 11.1 + 10⁻¹².

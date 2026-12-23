@@ -25,10 +25,10 @@ the zeros it brackets (#1326). The determinant, its secant root and the exact ra
     python3 second_rates.py qd STATE.npz --lams=a,b,c
         the same determinant in 2 and in 4 parts at each lam: signs equal and ln|det| within --ctol (1e-6); exits 1 if not
     python3 second_rates.py table ROOTS.csv SCAN.csv --roots=a.csv,b.csv --dd=x.jsonl,y.jsonl --qd=u.jsonl,v.jsonl
-            --confirm=c.jsonl,d.jsonl
+            --confirm=c.jsonl,d.jsonl [--names=OLD.npz:NEW.npz,...]
         the repository's tables from a run: ROOTS.csv has one row per root of `roots` (a, b) with the quad-double determinants
         at root -+ 1e-4 (confirm) and its status, SCAN.csv every scanned lam of the double-double (dd) and quad-double (qd)
-        scans. A root is confirmed when the two quad-double signs differ, not confirmed otherwise
+        scans. A root is confirmed when the two quad-double signs differ, not confirmed otherwise. --names renames states
 
 A real scan sees neither complex pairs nor double roots (a double root does not change the sign).
 """
@@ -327,8 +327,14 @@ def cmd_table(argv):
     pos, o = opts(argv, DEFAULTS)
     out_roots, out_scan = pos
 
+    names = dict(v.split(":") for v in o.get("names", "").split(",") if v)
+
     def recs(files):
-        return [json.loads(ln) for f in files.split(",") if f for ln in open(f) if ln.strip()]
+        out = [json.loads(ln) for f in files.split(",") if f for ln in open(f) if ln.strip()]
+        for r in out:
+            st = r["state"].split("|")
+            r["state"] = "|".join([names.get(st[0], st[0])] + st[1:])
+        return out
     conf = recs(o["confirm"])
 
     def at(state, lam):
@@ -341,6 +347,7 @@ def cmd_table(argv):
     rows, seen = [], set()
     for f in o["roots"].split(","):
         for r in csv.DictReader(open(f)):
+            r["state"] = names.get(r["state"], r["state"])
             if r["name"] == "phase":
                 if r["state"] in seen:
                     continue
