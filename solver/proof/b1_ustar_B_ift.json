@@ -1,0 +1,13 @@
+{
+ "ln_n0": 67.1,
+ "C7": 7.924175002410302e+19,
+ "lnC7": 45.81903498058913,
+ "lnorm": 1.4913964025394265e-06,
+ "dl": 149.13964025394264,
+ "invJ": 44.36513654887676,
+ "minbd": 2.626150335880851e-11,
+ "adj": "b1_ustar_B_b7_adjoint.json",
+ "jump": "b1_ustar_B_jump_Kf.json",
+ "ce_deriv": "b1_ustar_B_jump_box.json",
+ "lnmin": 55.0
+}

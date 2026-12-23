@@ -1,0 +1,463 @@
+{
+ "A": {
+  "start_Kf": {
+   "exit": 0,
+   "note": ""
+  },
+  "start_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "consts_path": {
+   "exit": 0,
+   "note": ""
+  },
+  "consts_real": {
+   "exit": 0,
+   "note": ""
+  },
+  "domain": {
+   "exit": 0,
+   "note": ""
+  },
+  "domain_below": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "refuse_r1_flow": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "consts_r1_bad": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "rv_label": {
+   "exit": 0,
+   "note": ""
+  },
+  "rv_flow": {
+   "exit": 0,
+   "note": ""
+  },
+  "rv_T": {
+   "exit": 0,
+   "note": ""
+  },
+  "labelflow": {
+   "exit": 0,
+   "note": ""
+  },
+  "adjoint": {
+   "exit": 0,
+   "note": ""
+  },
+  "inner": {
+   "exit": 0,
+   "note": ""
+  },
+  "label": {
+   "exit": 0,
+   "note": ""
+  },
+  "flow_Kf": {
+   "exit": 0,
+   "note": ""
+  },
+  "flow_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "jump_Kf": {
+   "exit": 0,
+   "note": ""
+  },
+  "jump_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "ift": {
+   "exit": 0,
+   "note": "=> for every n >= n0 = e^72.15 (D = n + 2): exactly one p_n in X satisfies the outer selection condition L(Psi_out) = 0, and |p_n - p*|_inf <= C7/n with C7 = 1.2170e+22 = e^50.853"
+  },
+  "b5x": {
+   "exit": 0,
+   "note": ""
+  },
+  "j1_as_written": {
+   "exit": 0,
+   "note": "(1: G5 as written fails at this L0)"
+  },
+  "j1_split": {
+   "exit": 0,
+   "note": ""
+  },
+  "jscan": {
+   "exit": 0,
+   "note": ""
+  },
+  "label --mutate=dropP": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "flow --mutate=dropP": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "label --mutate=sign": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "flow --mutate=sign": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "j1 --split --mutate=xgap": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "j1 --split --mutate=xb5": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "b7 --mutate=JD (0 = its convention for caught)": {
+   "exit": 0,
+   "note": ""
+  }
+ },
+ "B": {
+  "start_Kf": {
+   "exit": 0,
+   "note": ""
+  },
+  "start_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "consts_path": {
+   "exit": 0,
+   "note": ""
+  },
+  "consts_real": {
+   "exit": 0,
+   "note": ""
+  },
+  "domain": {
+   "exit": 0,
+   "note": ""
+  },
+  "domain_below": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "refuse_r1_flow": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "consts_r1_bad": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "rv_label": {
+   "exit": 0,
+   "note": ""
+  },
+  "rv_flow": {
+   "exit": 0,
+   "note": ""
+  },
+  "rv_T": {
+   "exit": 0,
+   "note": ""
+  },
+  "labelflow": {
+   "exit": 0,
+   "note": ""
+  },
+  "adjoint": {
+   "exit": 0,
+   "note": ""
+  },
+  "inner": {
+   "exit": 0,
+   "note": ""
+  },
+  "label": {
+   "exit": 0,
+   "note": ""
+  },
+  "flow_Kf": {
+   "exit": 0,
+   "note": ""
+  },
+  "flow_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "jump_Kf": {
+   "exit": 0,
+   "note": ""
+  },
+  "jump_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "ift": {
+   "exit": 0,
+   "note": "=> for every n >= n0 = e^67.10 (D = n + 2): exactly one p_n in X satisfies the outer selection condition L(Psi_out) = 0, and |p_n - p*|_inf <= C7/n with C7 = 7.9242e+19 = e^45.819"
+  },
+  "b5x": {
+   "exit": 0,
+   "note": ""
+  },
+  "j1_as_written": {
+   "exit": 1,
+   "note": "(1: G5 as written fails at this L0)"
+  },
+  "j1_split": {
+   "exit": 0,
+   "note": ""
+  },
+  "jscan": {
+   "exit": 0,
+   "note": ""
+  },
+  "label --mutate=dropP": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "flow --mutate=dropP": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "label --mutate=sign": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "flow --mutate=sign": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "j1 --split --mutate=xgap": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "j1 --split --mutate=xb5": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "b7 --mutate=JD (0 = its convention for caught)": {
+   "exit": 0,
+   "note": ""
+  }
+ },
+ "C": {
+  "start_Kf": {
+   "exit": 0,
+   "note": ""
+  },
+  "start_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "consts_path": {
+   "exit": 0,
+   "note": ""
+  },
+  "consts_real": {
+   "exit": 0,
+   "note": ""
+  },
+  "domain": {
+   "exit": 0,
+   "note": ""
+  },
+  "domain_below": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "refuse_r1_flow": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "consts_r1_bad": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "rv_label": {
+   "exit": 0,
+   "note": ""
+  },
+  "rv_flow": {
+   "exit": 0,
+   "note": ""
+  },
+  "rv_T": {
+   "exit": 0,
+   "note": ""
+  },
+  "labelflow": {
+   "exit": 0,
+   "note": ""
+  },
+  "adjoint": {
+   "exit": 0,
+   "note": ""
+  },
+  "inner": {
+   "exit": 0,
+   "note": ""
+  },
+  "label": {
+   "exit": 0,
+   "note": ""
+  },
+  "flow_Kf": {
+   "exit": 0,
+   "note": ""
+  },
+  "flow_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "jump_Kf": {
+   "exit": 0,
+   "note": ""
+  },
+  "jump_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "ift": {
+   "exit": 0,
+   "note": "=> for every n >= n0 = e^64.80 (D = n + 2): exactly one p_n in X satisfies the outer selection condition L(Psi_out) = 0, and |p_n - p*|_inf <= C7/n with C7 = 7.6179e+18 = e^43.477"
+  },
+  "b5x": {
+   "exit": 0,
+   "note": ""
+  },
+  "j1_as_written": {
+   "exit": 1,
+   "note": "(1: G5 as written fails at this L0)"
+  },
+  "j1_split": {
+   "exit": 0,
+   "note": ""
+  },
+  "jscan": {
+   "exit": 0,
+   "note": ""
+  },
+  "label --mutate=dropP": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "flow --mutate=dropP": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "label --mutate=sign": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "flow --mutate=sign": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "j1 --split --mutate=xgap": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "j1 --split --mutate=xb5": {
+   "exit": 1,
+   "note": "(1 = caught)"
+  },
+  "b7 --mutate=JD (0 = its convention for caught)": {
+   "exit": 0,
+   "note": ""
+  }
+ },
+ "default path, u* = 0.00919681": {
+  "domain": {
+   "exit": 0,
+   "note": ""
+  },
+  "domain --below=0.05 (1 = caught)": {
+   "exit": 1,
+   "note": ""
+  },
+  "label": {
+   "exit": 0,
+   "note": ""
+  },
+  "flow": {
+   "exit": 0,
+   "note": ""
+  },
+  "flow_box": {
+   "exit": 0,
+   "note": ""
+  },
+  "label --mutate=dropP (1 = caught)": {
+   "exit": 1,
+   "note": ""
+  },
+  "label --mutate=sign (1 = caught)": {
+   "exit": 1,
+   "note": ""
+  },
+  "flow --mutate=dropP (1 = caught)": {
+   "exit": 1,
+   "note": ""
+  },
+  "flow --mutate=sign (1 = caught)": {
+   "exit": 1,
+   "note": ""
+  },
+  "series": {
+   "exit": 0,
+   "note": ""
+  },
+  "planted": {
+   "exit": 0,
+   "note": ""
+  },
+  "reviewT": {
+   "exit": 0,
+   "note": ""
+  }
+ },
+ "B, first controls (before the isfinite fix; old chain script)": {
+  "j1 split mutate=xgap": {
+   "exit": 1,
+   "note": ":   ln n   67.00: G_L 0.446387 G1 3.346e-02 G5 1.432e+24 d 2.40e-08 r_tot inf  FAILS"
+  },
+  "j1 split mutate=xb5": {
+   "exit": 1,
+   "note": ":   ln n   67.00: G_L 0.446387 G1 3.346e-02 G5 1.566e+07 d 2.40e-08 r_tot inf  FAILS"
+  },
+  "h8 --dref=1,100,10,20 at L0 67": {
+   "exit": 1,
+   "note": ":   series th: per harmonic {-2: 3.2315795089884416, 0: 6.463159018165581, 2: 3.2315795089884416}; lea"
+  },
+  "label --mutate=dropP": {
+   "exit": 1,
+   "note": "eps_flow = 0.14541 (record 0.08568; within 20 %: False)"
+  },
+  "label --mutate=sign": {
+   "exit": 1,
+   "note": "eps_flow = inf (record 0.08568; within 20 %: False)",
+   "earlier_exits": [
+    0
+   ]
+  },
+  "flow --mutate=dropP": {
+   "exit": 1,
+   "note": "x_Phi sum = 32208.2 (record 17404.7; review's true flow 856.2; bar [856, 34809]: False)"
+  },
+  "flow --mutate=sign": {
+   "exit": 1,
+   "note": "x_Phi sum = 354312550671772435882879024466936635480678877751995793408.0 (record 17404.7; review's true flow 856.2; bar [856, 34809]: False)"
+  }
+ }
+}
