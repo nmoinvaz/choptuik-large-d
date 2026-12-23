@@ -36,16 +36,17 @@ CMD = next((a for a in sys.argv[1:] if not a.startswith("--")), "")
 MUT = OPTS.get("mutate")
 import mpmath as mp  # noqa: E402
 
-mp.mp.dps = int(OPTS.get("dps", "60"))
+DPS = int(OPTS.get("dps", "60"))
 sys.argv = [sys.argv[0]]                      # b5_numeric parses argv at import
 import b5_system as BS  # noqa: E402
 
 ODD, EVEN = BS.ODD, BS.EVEN
-U_STAR, R1, S0 = mp.mpf("0.01199025"), mp.mpf("0.00888"), mp.mpf("0.0089") * mp.cos(mp.mpf("0.3"))
-ALPHA = mp.pi / 2 + mp.mpf("0.3")
-C_SP = mp.log(U_STAR / R1) / ALPHA
-ZC = mp.mpf("0.0095") * mp.exp(1j * mp.mpf("0.6"))
-POLE = mp.mpf("1e-20")
+with mp.workdps(DPS):
+    U_STAR, R1, S0 = mp.mpf("0.01199025"), mp.mpf("0.00888"), mp.mpf("0.0089") * mp.cos(mp.mpf("0.3"))
+    ALPHA = mp.pi / 2 + mp.mpf("0.3")
+    C_SP = mp.log(U_STAR / R1) / ALPHA
+    ZC = mp.mpf("0.0095") * mp.exp(1j * mp.mpf("0.6"))
+    POLE = mp.mpf("1e-20")
 KMAX = 12
 
 
@@ -273,4 +274,5 @@ def cmd_selftest():
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     sys.exit({"run": cmd_run, "compare": cmd_compare, "selftest": cmd_selftest}[CMD]())
