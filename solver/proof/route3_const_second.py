@@ -203,8 +203,16 @@ def tail_value(S, kind, n, mut=""):
     return out
 
 
+def powint(x, e):
+    """x^e as a product (python-flint's ** is wrong for a ball that contains 0)"""
+    v = arb(1)
+    for _ in range(e):
+        v = v * x
+    return v
+
+
 def times_j(kind, n, v):
-    return v * arb(n - 1) ** KINDS[kind]["e"]
+    return v * powint(arb(n - 1), KINDS[kind]["e"])
 
 
 def finite_part(S, kind, lo, hi):
@@ -224,7 +232,7 @@ def nrange(kind, N):
 
 # ---------------------------------------------------------------------------------------------------------------------------- one omega ball
 def times_j_pow(S, kind, n, e):
-    return (exact_sum(S, kind, n) * arb(n - 1) ** e).upper()
+    return (exact_sum(S, kind, n) * powint(arb(n - 1), e)).upper()
 
 
 def tail_pow(S, kind, N, e, mut=""):
@@ -356,7 +364,7 @@ def main(argv):
         for n in ns:
             if n - s < 7 or n > S.L:
                 continue
-            jp = arb(n - 1) ** KINDS[kind]["e"]
+            jp = powint(arb(n - 1), KINDS[kind]["e"])
             ex = [x * jp for x in exact_groups(S, kind, n)]
             tv = tail_value(S, kind, n, MUT)
             for gi, grp in enumerate(("near", "far", "mid")):

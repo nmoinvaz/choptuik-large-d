@@ -298,10 +298,10 @@ def cmd_crude_sens(rels, orders=(101, 151, 251, 351), N=300, prec=200):
         base = base_ball(max(orders), C, wb, sp)
         rows.append((rel, {m: base["X"][m] for m in orders}))
     r0 = rows[0][1]
-    print("log10( upper end of Crude's X_m at r / X_m at r = 0 ), rig. psi, constants as in the scan")
-    print("r        " + "  ".join(f"m={m:<4d}" for m in orders))
+    print("upper end of Crude's X_m at r over X_m at r = 0 (rig. psi, constants as in the scan)")
+    print("r        " + "  ".join(f"m={m:<7d}" for m in orders))
     for rel, d in rows[1:]:
-        print(f"{rel:<8g} " + "  ".join(f"{math.log10(d[m] / r0[m]):7.3f}" for m in orders))
+        print(f"{rel:<8g} " + "  ".join(f"{d[m] / r0[m]:9.3g}" for m in orders))
     return rows
 
 
