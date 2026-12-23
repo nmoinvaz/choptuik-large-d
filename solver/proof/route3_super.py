@@ -23,6 +23,15 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
                        float: the H1 level that moves X_nu(0) by 1 percent (Ymax = 0.01 X_nu(0)[no boundary] t_{L0}/prod|a|, in units of t_{L0}),
                        against the fixed-point level X_b and, for nu <= K, the true |x_{nu,L0}|/t_{L0} of the dump.  Gate: the true value is at most
                        Ymax for every nu <= K and every L0 given.  --mutate=level_big (level 1e30 X_b against Ymax) exits 1.
+    --lemmaz N0 Q P INFL RHO NU0 NU1 [DIRECT...]
+                       Lemma Z of 10.16 (the tail of the template): for every odd nu >= NU1 and l < L0, beta_nu(l) <= |a^nu_l| T_nu(l) - T_nu(l+1).  The orders <= N0 are
+                       the exact table, scaled by (RHO q^(-1/2))^order and summed with the total order dropped, the orders above N0 one aggregated tail factor
+                       (T3: no tail factor, one, two or more).  Gate 1: the one-tail and the two-or-more parts, over the margin D_l, are below 1 at NU0 and at larger
+                       nu, nonincreasing (they are polynomials in 1/nu with nonnegative coefficients).  Gate 3: the same with the no-tail part, from NU1 on.
+                       With DIRECT orders: gate 2, the bound dominates the direct beta_nu(l) of the template run, and gate 2b, the one-tail kernel dominates the direct
+                       linear response (the tails scaled by 1e-6).  --mutate=lz_qlow (q = 0.009), lz_wexp0 (p = 0), lz_dropslot (the tail left out of all three slots: the
+                       direct factor, the lapse, S-hat's base; gates 2 and 2b fail), lz_dropE, lz_dropB and lz_dropS (one slot each, which the slack of gate 2 of
+                       about 8 absorbs) are the controls.
 Exit 0 when the mode passes, 1 when a gate fails.
 """
 import math
@@ -386,12 +395,12 @@ def lz_eval(M, u, nu, eps, lam, N0):
     nuA = arb(nu)
     pw = {r: eps ** r for r in range(1, N0 + 1, 2)}
     tau = [u[l] * nuA ** (2 * l) for l in range(L + 1)]
-    tail_mod = 1 if MUT != "lz_dropslot" else 0
+    tail_mod = 1 if MUT not in ("lz_dropslot", "lz_dropS") else 0
     H, Sb = [], []
     for l in range(L + 1):
         hx = sum((M.X[r][l] * pw[r] for r in range(1, N0 + 1, 2)), arb(0))
         sx = sum((((2 * l + 1) ** 2 + (r * w) ** 2).sqrt() * M.X[r][l] * pw[r] for r in range(1, N0 + 1, 2)), arb(0))
-        H.append(T3(hx, tau[l]))
+        H.append(T3(hx, tau[l] if MUT != "lz_dropslot" else arb(0)))
         Sb.append(T3(sx, tau[l] * (2 * l + 1 + w * nuA) * tail_mod))
     E = [None] * (L + 1)
     G = [None] * (L + 1)
@@ -493,6 +502,11 @@ def lemmaz(N0, Qs, P, infl, rho_s, nu0_s, nu1, directs):
     print(f"Lemma Z: N0 = {N0}, Q = {Q.str(8, radius=False)}, P = {P}, INFL = {infl}, rho = {rho.str(6, radius=False)} (scale eps = rho q^(-1/2) = "
           f"{eps.str(8, radius=False)}), nu0 = {nu0}; C = x_N0 q^(-N0/2) = {C.str(8, radius=False)}")
     # (1) the shape margin D_l > 0 and the constants
+    fr = [1 - 4 * (l + 1) * u[l + 1] / (M.w * M.w * u[l]) for l in range(M.L0)]
+    lmin = min(range(M.L0), key=lambda l: float(fr[l].mid().str(8, radius=False)))
+    print(f"shape margin D_l = (w^2/(4(l+1))) u_l - u_(l+1): D_l/((w^2/(4(l+1))) u_l) is at least {float(fr[lmin].str(6, radius=False)):.4g} (at l = {lmin}) over l < {M.L0}"
+          f"{'' if fr[lmin] > 0 else ' FAILS'}")
+    ok &= bool(fr[lmin] > 0)
     W = (arb(N0) ** 2 / (2 * N0)) if P > 1 else arb(nu0) / 2
     print(f"W = sum over odd m > N0 of w_m <= {W.str(8, radius=False)}" + ("" if P > 1 else "  (P <= 1: the sum of w_m grows like nu: W = nu0/2, not uniform)"))
     Sinf = 4 / (rho * rho - 1)
@@ -532,7 +546,7 @@ def lemmaz(N0, Qs, P, infl, rho_s, nu0_s, nu1, directs):
         r0 = max((B0[l] / D[l]).upper() for l in range(M.L0))
         rat = [((B0[l] + B1[l] + B2[l]) / D[l]).upper() for l in range(M.L0)]
         lmax = max(range(M.L0), key=lambda l: float(rat[l].mid().str(8, radius=False)))
-        print(f"| {nu} | {float(r0.str(6, radius=False)):.4g} | {float(rat[lmax].str(6, radius=False)):.4g} ({lmax}) |")
+        print(f"| {nu} | {r0.str(4, radius=False)} | {rat[lmax].str(4, radius=False)} ({lmax}) |")
         if nu >= nu1:
             good = bool(rat[lmax] < 1) and (prev is None or bool(rat[lmax] <= prev * (1 + arb(10) ** -9)))
             ok &= good
