@@ -56,10 +56,10 @@ class Curve:
         self.sa = make_solver(self.D, M, nodes=self.nodes, **self.kw)
         self.s = None
 
-    def plan(self, zh):
+    def plan(self, zh, tol=1e-31):
         """the Taylor steps for the state zh (form A's planner)"""
         zA = s_to_a(zh, float(self.D), self.M, self.K, self.nodes)
-        segs = self.sa.plan(C(zA), np.zeros(len(zA)), 1e-31, 0.05)
+        segs = self.sa.plan(C(zA), np.zeros(len(zA)), tol, 0.05)
         self.segs = [list(map(float, g)) for g in segs]
         self.s = make_solver_s(self.D, self.M, self.nodes, segs=self.segs, mob=self.mob, **self.kw)
 
