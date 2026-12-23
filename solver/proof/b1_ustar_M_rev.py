@@ -372,7 +372,10 @@ def chain_G(ch, nth, nr, fails):
             # its coefficient (x eps0) is added to the constant part, the forcing part to the forcing
             wmax = {"P": cP * up(rhi), "F": arb(1), "C": cC * up(rhi)}
             Av = lv["P"] * nP * wmax["P"] + lv["F"] * nP * wmax["F"] + lv["C"] * nC * wmax["C"]
-            coupl_v = 2 * eps0 * Av
+            selfv = 1 - 2 * eps0 * lv["v"] * nV                      # u_v also feeds its own Lipschitz term: u_v (1 - 2 eps0 lip_v 3) <= the rest
+            if not bool(selfv > arb("0.5")):
+                fails.append(f"{ch}: the b-mode row does not contract (2 eps0 lip_v = {float((1 - selfv).upper()):.3g})")
+            coupl_v = 2 * eps0 * Av / selfv
             JFv = ell["v"] * nV
             Cv_row = (JCv * e1 + eps0 * nV) * coupl_v / (cC * rlo)             # C row, in units of N (u_v / w_C at rho_lo)
             Fv_row = JFv * coupl_v / rlo ** 2
@@ -382,7 +385,7 @@ def chain_G(ch, nth, nr, fails):
             Gth = Gth + max(integ, arb(0), key=float)
             # forcing: F row R_Phi eps/rho^2 (u_F, weight 1); C row R_C eps/(cC rho) (+ the v-row's forcing through J_Cv);
             # v row's constants (V0 + 2 eps0 T_F) go through J_Cv/(cC rho) and ell_v/rho^2
-            V0 = xb["v"] * eps0 + 2 * eps0 * d["TF"]
+            V0 = (xb["v"] * eps0 + 2 * eps0 * d["TF"]) / selfv
             vconst, vcoup = max(vconst, V0, key=float), max(vcoup, coupl_v, key=float)
             fF = d["R_phi"] * eps0 * (1 / rlo - 1 / rhi) + JFv * V0 * (1 / rlo - 1 / rhi)
             fC = (d["R_C"] * eps0 + (JCv * e1 + eps0 * nV) * V0) / cC * la.log(rhi / rlo)
