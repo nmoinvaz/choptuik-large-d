@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Solve a form-S start whose equations hardly feel a few directions: a Lyapunov-Schmidt reduction to k numbers (#1326).
 
-    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--threads=4] [--dt=0.15]
+    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--kc=800] [--threads=4] [--dt=0.15]
             [--dt_max=0.6] [--steps=60] [--near=1e-6] [--approach=newton|held] [--inner=dd|qd] [--tail=5] [--top=23]
             [--ratios=R.json] [--shift=0]
             [--ref=DELTA --ref_tol=1e-9] [--mutate=none|left]
@@ -24,6 +24,9 @@ point is a line of OUT.npz.points.jsonl. --top=23 holds those to 23 as well, for
 they follow the last free one: a tail held by its values while harmonic 7 moved by 4% put Delta 1e-4 off at D 51. The ratios are
 with_tail's estimate, or --ratios' values per D ({"46": {"7": [re, im], ...}}), interpolated in D or in the solution's number.
 On a finer grid (--M) the start's harmonics must be close: free them to 21 or 23 at M 32 first.
+
+--kc is the length of the series from the center (default: the start's own). It must grow with the amplitude: the fifth solution at D 51,
+A 6.81, needs more than 320 terms, and 220 put its Delta 7e-5 off, while every point still converged.
 
 --shift moves the start by that much along every column of V: a solved state must come back to its own Delta (--ref).
 --mutate=left takes wrong left directions, orthogonal to U. The bordered system is then singular too, and the run must fail.
@@ -313,7 +316,7 @@ def stage(c, z, h, k, o, log, t0):
 
 def main(argv):
     o = dict(D="", kf="3,5,7,9,11,13", M="", ks="300", threads="4", dt="0.15", dt_max="0.6", steps="60", near="1e-6", shift="0", ref="",
-             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton", inner="dd", tail="0", top="0", ratios="")
+             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton", inner="dd", tail="0", top="0", ratios="", kc="0")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -357,6 +360,8 @@ def with_tail(z, M, k, top, ratios=None):
 def stages(z, meta, D, path, start, o):
     """the stages of --kf at D from z; the last one's Delta as a string, or None"""
     M, kfs = int(meta["M"]), [int(v) for v in o["kf"].split(",")]
+    if int(o["kc"]):
+        meta = dict(meta, kc=int(o["kc"]))
     t0, log = time.time(), open(path + ".points.jsonl", "a")
     print(f"D {D}, M {M}, from {start}: Delta {z[0][-1]:.10f}", flush=True)
     tail = int(o["tail"])
