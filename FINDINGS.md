@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 538 result · 81 negative · 105 correction · 7 retraction · 44 superseded
+58 discovery · 539 result · 81 negative · 106 correction · 7 retraction · 44 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f917"></a>F917 | 2026-12-23 | With Theorem A(M)'s truncation (every product projected on its harmonics) the two-series join tends to the theorem's zero at M = 3 and 5: fits from D >= 200, points to D 1000, give the limit of Delta within 6.4e-6 of 2 pi/omega* and the 1/n slope within 0.09% (spreads over fits). The grid join's other limit at M = 3 (1.565, not 1.6186) comes mostly from aliasing. | numerical evidence | selection rule | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f915"></a>F915 | 2026-12-23 | Lemma S's error tube at M = 3 now holds over a real parameter box: 1.960e6 at +-1e-9 and 1.960e8 at +-1e-7, contraction 0.99357 (ball arithmetic alone gave 2.2e19). The +-1e-9 box contains Theorem A(3)'s certified zero. With it the label flow at u* = 0.00855 has norm at most 1.11218 and sup 1.5765 over the box. Not covered: H2, (H8), B5(1)'s sups. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f914"></a>F914 | 2026-12-23 | The second echoing solution has three growing modes at finite D: at D 55 and 65 (M 32) a count finds one real rate (1.9513, 1.9646) and one oscillating pair (2.2368 +- 0.7637i, 2.2310 +- 0.8241i). Taken to D = infinity the pair tends to 2.201-2.214 +- 1.174-1.183i, a spread over fits; other equations and code give 2.2101 +- 1.1835i there. So it is not critical. No second M was counted. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f913"></a>F913 | 2026-12-23 | A second implementation of the exact label flow at three harmonics gives the same balls: \|\|(I+R)^-1\|\| <= 1.056034, 1.091286, 1.112179 at u* = 0.0045, 0.0072, 0.00855, given lemma S. Over a box of parameters both codes used the series error at the box centre; the proved error over the box is 10^17 times larger, so the box result is conditional on a bound still to be proved. | conditional | P2 certificate | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
@@ -700,6 +701,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f918"></a>F918 | 2026-12-23 | form_s.py release_ls could stop a harmonic's release at a floor that was not one: a damped or still large step that cut the residual by less than 10 counted. It now needs a step of at most 1e-12, as AGENTS.md's rule says. At low D the horizon series wants --mob 1: at D 12 it is right to 5.8e-65 with 150 terms, against 1.8e-21 with 300 at the large-D choice --mob 8. | correction | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f916"></a>F916 | 2026-12-23 | F901 and F907 claim more than is proved. For odd nu >= 553 Lemma Z also needs a bound on products of two or more tails that were cut at their own level; the step that gave it is false as written (first case m = 101, l = 251). The bound holds in every case tested (pairs and triples at nu = 553 and 1437). A second implementation confirms every other number. The range nu <= 551 stands. | correction | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f908"></a>F908 | 2026-12-23 | form_s.py jump rounded its start to float64. At D 24 center harmonic 13 has singular value 5e-16, so M 48 from a solved state left the linear range at once; with eight parts it converges in 3 steps and Delta agrees with M 32 to 2.0e-13. The stalls at D 262 and 240 have another cause, the rule that \|F\| may not rise: --own 1 converges at D 262 in 9 steps to 1.1e-28. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f894"></a>F894 | 2026-12-23 | Corrects F879: on the circle \|x\| = 12, three harmonics, sector 12 did not meet a wall at arg -1.5515. The two failed steps put the contour next to pole candidates at the predicted point; steps of 0.0125 reach the same targets and go on to -1.5463. There a step of 0.03 passes and 0.05 fails. S1 is not resolved at these points, and the circle is still open. | correction | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
