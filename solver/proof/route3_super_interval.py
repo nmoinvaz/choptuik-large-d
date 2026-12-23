@@ -238,7 +238,7 @@ def tk_envelope_B(d, crude_path, table_path, N=500, scale=None, quiet=False):
 def tk_gate_kernels_B(T, Z, nu=553, J=60):
     """route3_super.tk_gate_kernels on a ball.  It takes the midpoint of the quotient (kernel / lz_eval) of two wide balls, which arb does not keep at the quotient of the
     midpoints once the radii are 1e-2 or more (its a part gave 6.9e-2 on a ball of relative radius 3e-4, with midpoints equal to 12 digits).  The two evaluations are the same
-    expression by two routes, so they are compared where a comparison means something: the midpoints, relative difference <= 1e-40, and the radii, relative difference <= 1e-6.
+    expression by two routes, so they are compared where a comparison means something: the midpoints, relative difference <= 1e-40, and, where the radius is above 1e-40 of the value, the radii, relative difference <= 1e-6.
     --mutate=tk_kern scales kSL by 1 + 1e-6 (fails the midpoints)."""
     M = Z.M
     M.L0 = J
@@ -254,7 +254,8 @@ def tk_gate_kernels_B(T, Z, nu=553, J=60):
         b = c * (ksl + ((1 + nu * w) * K["R"][j] if j >= 1 else arb(0))) + K["kH"][j]
         for x, y in ((a, ba[j].a), (b, bb[j].b)):
             wm = max(wm, abs(float(x.mid() / y.mid() - 1)))
-            wr = max(wr, abs(float(x.rad() / y.rad() - 1)) if y.rad() > 0 else 0.0)
+            if y.rad() > 1e-40 * abs(y.mid()):                 # at a point (radius 1e-57) the radii are rounding noise: only wide radii are compared
+                wr = max(wr, abs(float(x.rad() / y.rad() - 1)))
     print(f"  kernels against lz_eval at nu = {nu}, j < {J} (midpoints, radii): {wm:.2e}, {wr:.2e}")
     return wm < 1e-40 and wr < 1e-6
 
@@ -291,6 +292,7 @@ def step_a(work, tag):
 
 
 BASE = {}
+SFX = "." + MUT if MUT else ""                              # a control run writes its logs and json beside the real ones, never over them
 QRAISED = "2/5"                                             # --mutate=iv_q: q raised from 0.035 until Lemma Z (B0 + B1 + B2 over D') fails
 
 
@@ -317,10 +319,17 @@ def step_b(work, tag, crude):
 
 def step_c(work, tag, crude, exf, n1):
     t0 = time.time()
-    ok, log = quiet(R3.level_run, 99, 1010, crude, n1, "9/10", "35/1000" if MUT != "iv_q" else QRAISED, "181/100", tab_in=exf)
+    clog = f"{work}/{tag}.direct{SFX}.log"
+    if os.path.exists(clog) and not MUT:                    # a finished direct run of this piece is reused (the log is written last)
+        log = open(clog).read()
+        ok = log.rstrip().endswith("closes")
+        secs = float((re.findall(r"\[(\d+) s\]", log) or ["0"])[-1])
+    else:
+        ok, log = quiet(R3.level_run, 99, 1010, crude, n1, "9/10", "35/1000" if MUT != "iv_q" else QRAISED, "181/100", tab_in=exf)
+        open(clog, "w").write(log)
+        secs = time.time() - t0
     m = re.search(r"worst X_nu\(l\)/T_nu\(l\) over odd nu in \(99, (\d+)\]: ([0-9.e+-]+) \(nu = (\d+)\); smallest log10 \[level/bound\] ([0-9.+-]+)", log)
-    open(f"{work}/{tag}.direct.log", "w").write(log)
-    r = dict(ok=bool(ok), secs=time.time() - t0)
+    r = dict(ok=bool(ok), secs=secs)
     if m:
         r.update(nu_last=int(m.group(1)), worst=float(m.group(2)), worst_nu=int(m.group(3)), level_log10=float(m.group(4)))
     return r
@@ -367,7 +376,7 @@ def step_e(work, tag, exf, crude, ngrid=10):
     """Lemma Z for odd nu >= 553: the family on the grid nu_i = 553 1.1^i (l < L0(nu_(i+1))), then the kernels past it (10.20: tk_build, tk_all)"""
     t0 = time.time()
     r = {}
-    flog = f"{work}/{tag}.family.log"
+    flog = f"{work}/{tag}.family{SFX}.log"
     if os.path.exists(flog) and not MUT:                    # a finished family run of this piece is reused (the log is written last)
         log = open(flog).read()
         ok_f = "FAILS" not in log and "NOTCLOSED" not in log
@@ -381,11 +390,11 @@ def step_e(work, tag, exf, crude, ngrid=10):
         m = re.match(r"([0-9.e+-]+)", c[5])
         worst = max(worst, float(m.group(1)))
     r.update(family_ok=bool(ok_f), family_worst=worst, family_secs=time.time() - t0)
-    kp = f"{work}/{tag}.tk.pkl"
+    kp = f"{work}/{tag}.tk{SFX}.pkl"
     _, lg = quiet(R3.tk_build, exf, 99, 2890, kp, "13/10")
     with literal_omega():
         ok_t, lg = quiet(R3.tk_all, kp, crude, exf)
-    open(f"{work}/{tag}.tk.log", "w").write(lg)
+    open(f"{work}/{tag}.tk{SFX}.log", "w").write(lg)
     m = re.search(r"\(B0 \+ B1 \+ B2\)/D' <= ([0-9.e+-]+) for every odd nu >= 1437", lg)
     r.update(tk_ok=bool(ok_t), tk_total=float(m.group(1)) if m else None)
     r["ok"] = bool(ok_f and ok_t)
@@ -403,6 +412,36 @@ def facts_B(p):
     ok3 = all(bool((((arb(j) + arb(1) / 2) ** 2 + a) * ((arb(j) + 1) ** 2 + a)).sqrt() / (j + 1) <= j + 1) for j in range(8, 1499))
     print(f"facts: r_k <= k + 1 (polynomial) {ok1}; kappa0 = {p.k0.str(10, radius=False)} > c^2 {ok2}; r_j <= j + 1 on 8 <= j < 1499 {ok3}")
     return ok1 and ok2 and ok3
+
+
+def step_h(nu0=551, nu1=3001):
+    """H1 at the template level for every odd nu >= nu0 (route3_super.level_closed, which writes omega and kappa0 = mu w^2/4 itself, so it is redone here with the piece's omega ball and
+    its fixed kappa0).  f(nu) = T_nu(L0)/(t_L0 U_nu) rises with nu if (2) the template over t rises in l up to L0(nu + 2): kappa0 (nu + 2)^2 >= |a^1_l| (l + 1) for L0(nu) <= l < L0(nu + 2),
+    checked in arb for odd nu in [nu0, nu1] and above nu1 by (l + 1)^2 + w^2/4 >= |a^1_l|(l + 1), l + 1 <= c nu + 2 c + 1: (kappa0 - c^2) nu^2 >= 2 c (2 c + 1) nu + (2 c + 1)^2 + w^2/4 at nu1 + 2 and
+    nu1 + 2 on (the quadratic's larger root is below nu1); (3) q h(nu0) >= K^2 (no omega).  f(nu0) >= 1 is the level of step c at nu = 551."""
+    k0, w = ST["k0"], ST["wb"]
+    c = arb("1.81")
+    q = arb("0.035")
+    bad = None
+    for nu in range(nu0, nu1 + 1, 2):
+        L0 = int(math.ceil(float((c * nu).mid())))
+        L1 = int(math.ceil(float((c * (nu + 2)).mid())))
+        for l in range(L0, L1):
+            a1 = (((l + arb(1) / 2) ** 2 + w * w / 4) * ((l + 1) ** 2 + w * w / 4)).sqrt()
+            if not (k0 * (nu + 2) ** 2 >= a1):
+                bad = (nu, l)
+                break
+        if bad:
+            break
+    nuB = nu1 + 2
+    b2 = 2 * c * (2 * c + 1)
+    quad = (k0 - c * c) * nuB * nuB - b2 * nuB - (2 * c + 1) ** 2 - w.upper() * w.upper() / 4
+    slope = 2 * (k0 - c * c) * nuB - b2                       # the quadratic is increasing from nuB on if its derivative there is positive
+    hand = bool(quad > 0) and bool(slope > 0)
+    h0 = (1 + arb(2) / nu0) ** (2 * c * nu0 - 2)
+    gain = q * h0
+    g3 = bool(gain >= arb("4.2") ** 2)
+    return dict(ok=bool(bad is None and hand and g3), rise_ok=bad is None, hand_quad=f_(quad), gain=f_(gain), k0_minus_c2=f_(k0 - c * c, 6))
 
 
 def step_f(exf, crude):
@@ -465,10 +504,12 @@ def run_piece(lo, hi, work, tag, steps="abcdef", n1=551, ngrid=10):
         run("e", lambda: step_e(work, tag, exf, crude, ngrid=ngrid))
     if "f" in steps:
         run("f", lambda: step_f(exf, crude))
+    if "h" in steps:
+        run("h", lambda: step_h())
     out["res"] = res
     out["ok"] = all(v["ok"] for v in res.values())
     out["secs"] = time.time() - t0
-    json.dump(out, open(f"{work}/{tag}.json", "w"), indent=1)
+    json.dump(out, open(f"{work}/{tag}{SFX}.json", "w"), indent=1)
     print(json.dumps(out, indent=1))
     return out["ok"]
 
@@ -536,6 +577,28 @@ def check_encl(rel="1e-3", N0=31, Lmax=400):
     return ok
 
 
+def gate_room(lo="-7.8e-4", hi="7.8e-4"):
+    """the smallest gate G (decades) for which route3_cut_group's closed inequality (F) still has a positive margin at the piece's kappa0: (F) carries the gate as the factor
+    10^(-G k) for k cut tails, so its margin is linear in G; found by bisection on check_closed (12 s each).  A reading of the code: that the proof of lemmaZ_cut_group.md
+    uses the gate only through this factor (its (L1)) is read from the note, not checked here"""
+    use(wball(lo, hi))
+
+    class P:
+        pass
+    p = P()
+    p.w, p.k0 = ST["wb"], ST["k0"]
+    RCG.STATE.clear()
+    RCG.STATE["P"] = p
+    a, b = 0.0, 9.65
+    for _ in range(9):
+        g = (a + b) / 2
+        RCG.EPS0 = -g * math.log(10)
+        r, lg = quiet(RCG.check_closed)
+        a, b = (a, g) if r else (g, b)
+    print(f"gate_room: (F) closes for every gate G >= {b:.3f} decades (and fails at {a:.3f}), kappa0 = {ST['k0'].str(10, radius=False)}; the note's gate is 9.65")
+    return True
+
+
 TARGETS = {"r0": "base", "P1": "r1", "P2": "r2", "Q2a": "r2split", "Q2b": "r2split", "P3": "scout", "P4": "scout", "P5": "scout", "P6": "scout"}
 
 
@@ -547,10 +610,10 @@ def collect(out, files):
         r = d["res"]
         row = dict(tag=d["tag"], target=TARGETS.get(d["tag"], ""), lo=d["lo"], hi=d["hi"], omega_lo=d["omega_lo"], omega_hi=d["omega_hi"], ok=int(d["ok"]), secs="%.0f" % d["secs"])
         for step, flat in (("a", ("crude_over_lemmaU_max",)), ("u", ("x_h",)), ("b", ("x99_f", "widest_rel_rad_X_nu_0")), ("c", ("worst", "worst_nu", "level_log10")),
-                           ("d", ("gate_log10", "gate_at_m")), ("e", ("family_worst", "tk_total")), ("f", ("closed_min_margin", "xi"))):
+                           ("d", ("gate_log10", "gate_at_m")), ("e", ("family_worst", "tk_total")), ("f", ("closed_min_margin", "xi")), ("h", ("gain", "k0_minus_c2"))):
             for k in flat:
                 row[f"{step}_{k}"] = r.get(step, {}).get(k, "")
-        for step in "abcdef":
+        for step in "abcdefuh":
             row[f"{step}_ok"] = "" if step not in r else int(r[step]["ok"])
         if "a" in r:
             for nu, v in r["a"].get("ratio_to_base", {}).items():
@@ -624,6 +687,8 @@ def main(argv):
         return cover(args[1], args[2], args[3] if len(args) > 3 else None)
     if args[:1] == ["--check_encl"]:
         return check_encl(*args[1:2])
+    if args[:1] == ["--gate_room"]:
+        return gate_room(*args[1:3])
     if args[:1] == ["--fd_table"]:
         return fd_table(args[1], args[2], args[3:])
     if args[:1] == ["--collect"]:
