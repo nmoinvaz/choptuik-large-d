@@ -17,7 +17,8 @@ raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of t
                             --cells=cells.csv [--need=list.txt] [--depth=3] [--clear=60] [--zero_max=170]
                             [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds] [--expect=n] [--mutate=noplant]
     python3 third_zero.py points --grid=D/T_grid.jsonl [--grid=...] --list=list.txt --out=D/T_grid.jsonl --dir=D/pts
-                            [--procs=4] [--ordered] [tune options]
+                            [--procs=4] [--procs_file=F] [--ordered] [tune options]
+        (--procs_file, if it exists, holds a number that replaces --procs while the run goes on)
         tunes the points of the list (A,w per line) each from the nearest valued point; appends records to --out
         r1's phase on every cell of the grids (several grids may overlap: the later one's point wins), one CSV row per
         point (A, w, evals, seconds, r1, phase) and per cell: winding W of r1's phase around its boundary and the largest
@@ -214,7 +215,14 @@ def points(argv):
         return min(c, key=lambda q: ((q[0] - k[0]) / scale[0]) ** 2 + ((q[1] - k[1]) / scale[1]) ** 2) if c else None
     pend = list(todo)
     print(f"{len(pend)} points to tune, procs {procs}", flush=True)
+    pfile = o.get("procs_file")
     while pend or running:
+        if pfile:
+            try:
+                with open(pfile) as fh:
+                    procs = max(1, int(fh.read()))
+            except (OSError, ValueError):
+                pass
         while pend and len(running) < procs:
             k = pend[0] if "ordered" in o else min(
                 pend, key=lambda k: (lambda q: ((q[0] - k[0]) / scale[0]) ** 2 + ((q[1] - k[1]) / scale[1]) ** 2)(src(k)))
