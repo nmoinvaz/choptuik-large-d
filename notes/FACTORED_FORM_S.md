@@ -1303,14 +1303,15 @@ python3 join2_border.py --newton --state=z_50.2759.json --D=50.2759 --ks=100 --K
 
 ### 13.10 A binomial weight for the horizon series (#89)
 
-**Verdict.** A weight changes the answer (*numerical evidence*; D 50, M = 3, ks 320, 13.7's zero). With w_q = C(s+q−1, q) ν^q
-(s = 1 is 13.8's geometric weight, the "s = 0" baseline) the lower bound of ‖A‖ falls from 1.3·10¹⁵ (s = 1, ν 0.54) to 1.1·10¹⁰
-(s = 9, ν 0.51), and the curvature term ‖Â D²T‖ from 2.5·10¹⁶ to 2.6·10¹⁰. A radius estimate (1 − Z₁)/Z₂ goes from 3·10⁻¹⁸ to
-5·10⁻¹² (largest pair) or 4·10⁻¹³ (sum over the 16 component classes), with the centre carried to order 1000. A log-concave weight
-found by search (ratios 1.7 to order 8, then falling to 0.54) gives Z₂ = 1.4·10⁹, ‖A‖ ≥ 5.9·10⁸ and 5·10⁻¹¹ (largest pair) or
-3·10⁻¹² (classes). So the bar of 10⁻¹² is met by the search weight under both readings and by the binomial under one. **What it
-does not say.** Every norm here is a lower bound (columns, a sample of pairs), ‖C‖ of Z₁ is not computed, the centre's own
-curvature is not scanned, and nothing is a bound: no certificate was made. One certificate covers D to ±(2r/|z₂|)^{1/2} = ±1·10⁻⁵ to
+**Verdict.** A weight changes the answer (*numerical evidence*; D 50, M = 3, ks 320, 13.7's zero). With w_q = C(s+q−1,
+q) ν^q (s = 1 is 13.8's geometric weight, the "s = 0" baseline) the lower bound of ‖A‖ falls from 1.3·10¹⁵ (s = 1, ν
+0.54) to 1.1·10¹⁰ (s = 9, ν 0.51), and the curvature term ‖Â D²T‖ from 2.5·10¹⁶ to 2.6·10¹⁰. A radius estimate (1 −
+Z₁)/Z₂ goes from 3·10⁻¹⁸ to 5·10⁻¹² (largest pair) or 4·10⁻¹³ (sum over the 16 component classes), with the centre
+carried to order 1000. A log-concave weight found by search (ratios 1.7 to order 8, then falling to 0.54) gives Z₂ =
+1.4·10⁹, ‖A‖ ≥ 5.9·10⁸ and 5·10⁻¹¹ (largest pair) or 3·10⁻¹² (classes). These radii are optimistic: every norm in them
+is a lower bound (columns, a sample of pairs), so they only say that a radius of 10⁻¹² is no longer ruled out, where
+13.9 had ruled it out for the geometric weight. **What is missing.** ‖C‖ of Z₁ is not computed, the centre's own
+curvature is not scanned, and no certificate was made. One certificate covers D to ±(2r/|z₂|)^{1/2} = ±1·10⁻⁵ to
 ±4·10⁻⁵, so the 1.24 units of D before D* = 50.2759 need about 10⁴ of them.
 
 **1. Constants.** F is linear in y, so D²H = (0, −D²T); A = [[Â, 0], [CÂ, I]] with Â the exact inverse of the finite block, hence Z₀ = 0
