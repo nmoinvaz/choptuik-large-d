@@ -963,15 +963,22 @@ def dd_max(h, l):
     return float(np.abs(np.asarray(h) + np.asarray(l)).max())
 
 
+QUAD_FLOOR = 1e-18
+QUAD_C = 1e3
+
+
 def t_ND(s, M, zh, zl, legs, nterms, fc, conj_ctl=False, mutate=0):
     """Newton at complex D with the double-double staircase solve, from the stored real state (S16 step 6). legs: the
     Im D of each leg's end (0.0625, or 0.03,0.0625); each leg takes the series along D + i h at the previous state (the
     first at the lifted real state, Im D = 0) of nterms terms, predicts the state, and runs `cd.newton_dd_c` from it. fc =
     (Re, Im, error) is the forecast of Delta at the last Im D, written before the run (forecast.md). Pass: |F|_max <=
-    1e-26 at the end; the last two steps above 1e-20 have order ln r_{k+1} / ln r_k >= 1.6; |Re - fc_re| and |Im - fc_im|
-    <= error. Controls: at Im D = 0 the first Newton step from the lifted state leaves Delta within 1e-25 of the stored one
+    1e-26 at the end; every Newton step that starts above QUAD_FLOOR has |F_{k+1}| <= QUAD_C |F_k|^2,
+    and at least one such step exists; |Re - fc_re| and |Im - fc_im| <= error. Controls: at Im D = 0 the first Newton step from the lifted state leaves Delta within 1e-25 of the stored one
     (the comparison fires on Delta + 1e-20: mutate=2); conj_ctl runs Newton again from the conjugate of the first
-    prediction at -Im D and Delta must be the conjugate; mutate=1 compares with the forecast moved by 3 errors."""
+    leg's prediction at minus that leg's Im D and Delta must be the conjugate of that leg's Delta; mutate=1 compares with
+    the forecast moved by 3 errors; mutate=3 scales every |F_{k+1}| of the quadratic check by 1e9."""
+    from mpmath import mp, mpf
+    mp.dps = 40
     ch, cl = cd.lift(s, zh, zl)
     _, tail = cd.blocks(s, M)
     log = lambda m: print(m, flush=True)
@@ -1006,40 +1013,44 @@ def t_ND(s, M, zh, zl, legs, nterms, fc, conj_ctl=False, mutate=0):
         out["legs"].append(dict(e0=e0, e1=e1, norms=norms, pred=pred, hist=hist, seconds=time.time() - t0))
         if li == 0:
             first_pred = (ph, pl, e1)
+            first_delta = (mpf(float(zh1[tail])) + mpf(float(zl1[tail])), mpf(float(zh1[tail + 1])) + mpf(float(zl1[tail + 1])))
         st = dict(ch=zh1, cl=zl1)
         e0 = e1
     fh, fl = s.residual_c(st["ch"], st["cl"], e0, 0.0)
     fmax = dd_max(fh, fl)
-    hist = out["legs"][-1]["hist"]
-    rels = [h[1] for h in hist if h[1] > 1e-20]
-    order = [np.log(b) / np.log(a) for a, b in zip(rels, rels[1:])][-2:]
-    ok_q = len(order) == 2 and all(o >= 1.6 for o in order)
-    from mpmath import mp, mpf
-    mp.dps = 40
+    quad = []
+    for leg in out["legs"]:
+        fs = [h[0] for h in leg["hist"]]
+        for a, b in zip(fs, fs[1:]):
+            if a > QUAD_FLOOR:
+                quad.append(b * (1e9 if mutate == 3 else 1.0) / a ** 2)
+    order = quad
+    ok_q = len(quad) >= 1 and max(quad) <= QUAD_C
     re = mpf(float(st["ch"][tail])) + mpf(float(st["cl"][tail]))
     im = mpf(float(st["ch"][tail + 1])) + mpf(float(st["cl"][tail + 1]))
     fre, fim, ferr = fc
     shift = 3 * ferr if mutate == 1 else 0.0
     ok_fc = abs(re - mpf(fre) - shift) <= ferr and abs(im - mpf(fim) - shift) <= ferr
-    print(f"  ND end: |F|max {fmax:.2e} (bound 1e-26), orders of the last two steps above 1e-20 {['%.2f' % o for o in order]} (>= 1.6), "
+    print(f"  ND end: |F|max {fmax:.2e} (bound 1e-26), |F_k+1|/|F_k|^2 of the steps above {QUAD_FLOOR:.0e} {['%.2g' % o for o in order]} (<= {QUAD_C:g}), "
           f"Delta = {mp.nstr(re, 20)} + {mp.nstr(im, 20)} i, forecast {fre:.10f} + {fim:.10f} i ± {ferr:.1e}: "
           f"dRe {float(re - mpf(fre)):.2e}, dIm {float(im - mpf(fim)):.2e}", flush=True)
     ok = ok and fmax <= 1e-26 and ok_q and ok_fc
     out.update(fmax=fmax, order=order, Re=str(re), Im=str(im), fc=fc, seconds=time.time() - t00, ok_fc=bool(ok_fc), ok_q=bool(ok_q))
     if conj_ctl:
-        eta = legs[-1]
+        eta = first_pred[2]
+        r1, i1 = first_delta
         ch2, cl2 = cd.conj(s, first_pred[0], first_pred[1], M)
         zh2, zl2, hist2 = cd.newton_dd_c(s, ch2, cl2, (-eta, 0.0), log=log)
         re2 = mpf(float(zh2[tail])) + mpf(float(zl2[tail]))
         im2 = mpf(float(zh2[tail + 1])) + mpf(float(zl2[tail + 1]))
-        dc = max(abs(re2 - re), abs(im2 + im))
+        dc = max(abs(re2 - r1), abs(im2 + i1))
         ok_c = dc <= 1e-24
         print(f"  ND control conjugate: start conj(prediction) at Im D = -{eta}: {len(hist2)} steps, Delta = {mp.nstr(re2, 20)} + {mp.nstr(im2, 20)} i, "
               f"|Delta' - conj Delta| {float(dc):.2e} (bound 1e-24): {'ok' if ok_c else 'FAIL'}", flush=True)
         out["conj"] = dict(re=str(re2), im=str(im2), diff=float(dc))
         ok = ok and ok_c
     LOG["ND"] = out
-    return cc.check("ND", ok, f"|F| {fmax:.1e}, orders {['%.2f' % o for o in order]}, dRe {float(re - mpf(fre)):.1e}, dIm {float(im - mpf(fim)):.1e} (forecast ± {ferr:.1e})")
+    return cc.check("ND", ok, f"|F| {fmax:.1e}, quad {['%.2g' % o for o in order]}, dRe {float(re - mpf(fre)):.1e}, dIm {float(im - mpf(fim)):.1e} (forecast ± {ferr:.1e})")
 
 
 def stored(path, threads):
