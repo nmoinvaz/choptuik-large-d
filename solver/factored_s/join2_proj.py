@@ -70,7 +70,8 @@ class Space:
 class Spaces:
     def __init__(self, M, N=None):
         self.M = M
-        self.N = 2 * M + 4 if N is None else N
+        # a binary product reaches harmonic 2M + 2 and is projected onto M + 1 or less: exact for 2 N > 3M + 3
+        self.N = (3 * M + 3) // 2 + 1 if N is None else N
         self.o = Space(range(1, M + 1, 2), self.N)
         self.e = Space(range(0, M + 2, 2), self.N)
         self.one = zeros(self.e.dim)
@@ -646,13 +647,18 @@ def jac_check(o):
     return 0 if ok else 1
 
 
+def field(space, a, t):
+    """the value at theta = t of the coefficients a on `space`"""
+    return sum((x * (gmpy2.cos if f == "c" else gmpy2.sin)(k * t) for x, (k, f) in zip(a, space.basis)), mpfr(0))
+
+
 def coeffs(vals, space):
     """coefficients of the values at i pi/M0 (M0 = len) on the harmonics of `space` those samples hold (its Nyquist sine is 0)"""
     M0 = len(vals)
     pi = gmpy2.const_pi()
     top = max(k for k, _ in space.basis)
     odd = space.basis[0][0] % 2 == 1
-    ks = range(1, M0 + 1, 2) if odd else range(0, M0, 2)
+    ks = range(1, M0 + 1, 2) if odd else range(0, M0 + 1, 2)
     basis = [(k, f) for k in ks for f in (("c",) if k == 0 or k == M0 else ("c", "s"))]
     S = np.array([[(gmpy2.cos if f == "c" else gmpy2.sin)(k * i * pi / M0) for k, f in basis] for i in range(M0)], dtype=object)
     a = jm.solve_mat(S, np.array(vals, dtype=object)[:, None])[:, 0]
@@ -681,7 +687,6 @@ def full_check(o):
             dropped.append(max(rest.values(), default=0.0))
         zp = np.concatenate(parts + [z[-1:]])
         F, _ = Jn.rows(zp, jac=False)
-        big = Spaces(Mg - 1 if Mg % 2 == 0 else Mg)
         pi = gmpy2.const_pi()
         half = lambda a, space: np.array([field(space, a, i * pi / Mg) for i in range(Mg)], dtype=object)
         zg = np.concatenate([half(parts[0], sp.o), half(parts[1], sp.e), half(parts[2], sp.o), z[-1:]])
@@ -693,10 +698,10 @@ def full_check(o):
                                            (sp.e, F[2 * no:2 * no + ne], Fg[2 * Mg:3 * Mg]))):
             diff.append(float(jm.maxabs(coeffs(g, space)[0] - a)))
         drop = max(dropped)
-        good = max(diff) < 10 * drop
+        good = max(diff) < 0.2 * drop
         ok &= good
-        print("full D %g M %d against %d samples, mutate %s: |F_proj - F_grid| p %.3e m %.3e c %.3e; state above M %.3e  %s"
-              % (D, M, Mg, mut or "none", diff[0], diff[1], diff[2], drop, "ok" if good else "FAIL"))
+        print("full D %g M %d against %d samples, mutate %s: |F_proj - F_grid| p %.3e m %.3e c %.3e; state above M %.3e, ratio %.3f (bar 0.2)  %s"
+              % (D, M, Mg, mut or "none", diff[0], diff[1], diff[2], drop, max(diff) / drop, "ok" if good else "FAIL"))
     print("full:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
@@ -733,39 +738,45 @@ def newton(Jn, z, tol, it_max=30):
 
 
 def walk(Jn, z0, tol, out):
-    """z(mu) with F(z) = mu F(z0), mu from 1 to 0, predicted along dz/dmu and halved when Newton fails"""
-    F0, _ = Jn.rows(z0, jac=False)
-    z, mu, step = z0, mpfr(1), mpfr("0.05")
-
-    def correct(z, mu):
-        F, J = Jn.rows(z)
-        for it in range(12):
-            H = F - mu * F0
-            if jm.maxabs(H) < mpfr("1e-30"):
-                return z, J, it
-            dz = -jm.solve_mat(J, H[:, None])[:, 0]
-            zt = z + dz
-            Ft, _ = Jn.rows(zt, jac=False)
-            if not jm.maxabs(Ft - mu * F0) < jm.maxabs(H):
-                return None, None, it
-            z = zt
-            F, J = Jn.rows(z)
-        return None, None, 12
-
-    _, J = Jn.rows(z)
+    """z(mu) with F(z) = mu F(z0), mu from 1 to 0: chord corrections, a new Jacobian only when they slow down"""
+    F0, J = Jn.rows(z0)
+    z, mu, step = z0, mpfr(1), mpfr("0.1")
+    small = jm.maxabs(F0) * mpfr("1e-6")
     while mu > 0:
         step = min(step, mu)
-        pred = z - jm.solve_mat(J, F0[:, None])[:, 0] * step
-        zt, Jt, its = correct(pred, mu - step)
-        if zt is None:
+        zt = z - jm.solve_mat(J, F0[:, None])[:, 0] * step
+        target = (mu - step) * F0
+        Ft, _ = Jn.rows(zt, jac=False)
+        size, fresh, evals, done = jm.maxabs(Ft - target), False, 1, False
+        while evals < 16:
+            if size < small:
+                done = True
+                break
+            z2 = zt - jm.solve_mat(J, (Ft - target)[:, None])[:, 0]
+            F2, _ = Jn.rows(z2, jac=False)
+            s2, evals = jm.maxabs(F2 - target), evals + 1
+            if s2 < size / 4:
+                zt, Ft, size, fresh = z2, F2, s2, False
+                continue
+            if fresh and not s2 < size:
+                break
+            if s2 < size:
+                zt, Ft, size = z2, F2, s2
+            if fresh and not s2 < size * mpfr("0.6"):
+                break
+            _, J = Jn.rows(zt)
+            fresh = True
+        if not done:
             step /= 2
-            log("  walk: halved, step %.3e at mu %.4e" % (step, mu))
+            log("  walk: halved, step %.3e at mu %.4e, residual %.2e" % (step, mu, size))
             if step < mpfr("1e-6"):
                 return z, mu
+            _, J = Jn.rows(z)
             continue
-        z, J, mu = zt, Jt, mu - step
-        log("  walk: mu %.6e Delta %s its %d" % (mu, jm.to_mp(z[-1]), its))
-        if its <= 3:
+        z, mu = zt, mu - step
+        log("  walk: mu %.6e Delta %s after %d residuals  %s" % (mu, mp.nstr(jm.to_mp(z[-1]), 20), evals,
+                                                                time.strftime("%H:%M:%S", time.gmtime())))
+        if evals <= 5:
             step *= 2
     return z, mu
 
@@ -785,7 +796,7 @@ def solve_one(D, M, y0, Dl0, out, o, route):
     reached = None
     if o.get("walk"):
         jm.setprec(200)
-        Jw = Join(D, M, xl=xl, ks=Jn.ks, K=Jn.K)
+        Jw = Join(D, M, xl=xl, ks=Jn.ks, K=min(Jn.K, 180))
         z, reached = walk(Jw, z + zeros(len(z)), tol, out)
         log("  walk ends at mu %.3e" % reached)
         jm.setprec(bits)
