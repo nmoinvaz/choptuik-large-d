@@ -5,7 +5,8 @@ Delta(D) is interpolated by the polynomial in t = 1/(D - 2) through the K points
 number enters. The control is the known solution at the D that both have (hp/data/delta_all.csv), whose limit is known to 24 digits
 (hp/data/formula_cut_lowD_reader.csv): its error there is the size to expect of the second's. omega/omega_inf = Delta_known(inf) / Delta(inf). The amplitude A (second_solution.csv) is read at t = 0 the same
 way; S_1's zero has A = 3.66853 +- 1e-4 (#203, second_seed.py's ZERO). The rows `forecast` are the polynomial through ten
-of the points at a D that was not solved then: `error` is the spread over 7 to 10 points, `miss` the solve minus the forecast,
+of the points at a D that was not solved then: `error` is the spread over 7 to 10 points, `miss` the solve (below D 240
+from second_solution_low.csv) minus the forecast,
 and the rows `slope` its derivative at t = 0, Delta_1; the control is the known solution's 10.37528 (notes/FIRST_ORDER.md section 6).
 
     python3 second_solution_limit.py [--csv=data/second_solution_limit.csv] [--mutate=point]
@@ -56,6 +57,7 @@ def main():
     for r in data("second_solution.csv"):
         if r["solution"] == "second" and r["M"] == "32" and int(r["released"]) == 13:
             second[r["D"]], amp[r["D"]] = mp.mpf(r["Delta"]), mp.mpf(r["A"])
+    solved = dict({r["D"]: mp.mpf(r["Delta"]) for r in data("second_solution_low.csv")}, **second)
     known = {}
     for r in data("delta_all.csv"):
         d = f"{float(r['D']):g}"
@@ -94,7 +96,7 @@ def main():
         got = [value(second, ds[-k:], 1 / (mp.mpf(d) - 2)) for k in (7, 8, 9, 10)]
         rows.append(["second", "forecast", str(len(ds)), "10", "", d, mp.nstr(got[-1][0], 13),
                      mp.nstr(max(x for x, _ in got) - min(x for x, _ in got), 3), mp.nstr(got[-1][1], 3), "",
-                     mp.nstr(second[d] - got[-1][0], 3) if d in second else ""])
+                     mp.nstr(solved[d] - got[-1][0], 3) if d in solved else ""])
     for name, delta in (("known", known), ("second", second)):
         for d in sorted(delta, key=float):
             v, w = value(delta, [x for x in delta if x != d], 1 / (mp.mpf(d) - 2))
