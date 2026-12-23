@@ -226,6 +226,55 @@ def couple(o):
     def unit(v):
         return v / gmpy2.sqrt(sum(x * x for x in v))
 
+    def correct(xp, along, tol, most=16):
+        """Newton's chord with Broyden updates for H = 0 on the plane through xp across along"""
+        H, Ha, He = S.eval(xp[:L], xp[L])
+        Ai = inverse(bordered(Ha, He, along))
+        x, ok, prev, its, slow, last_x, last_r = xp.copy(), False, None, 0, 0, None, None
+        for its in range(most):
+            if its:
+                H, _, _ = S.eval(x[:L], x[L], jac=False)
+            nH = jm.maxabs(H)
+            if nH < tol:
+                ok = True
+                break
+            slow = slow + 1 if prev is not None and nH > prev / 2 else 0
+            if slow > 2 or (prev is not None and nH > 30 * prev):
+                break
+            prev = nH
+            r = np.concatenate([H, [sum(along * (x - xp))]])
+            if last_x is not None:      # Broyden's update of the chord's inverse
+                dx, w = x - last_x, Ai.dot(r - last_r)
+                Ai = Ai + np.outer(dx - w, dx.dot(Ai)) / dx.dot(w)
+            last_x, last_r = x, r
+            x = x - Ai.dot(r)
+        return x, ok, its, nH, Ha, He, Ai
+
+    def land(past):
+        """the path's point at e = 1, by false position along the path between the two points around it"""
+        (s0, x0), (s1, x1) = past[-2], past[-1]
+        along = unit(x1 - x0)
+        t0, f0, t1, f1, best = mpfr(0), x0[L] - 1, mpfr(1), x1[L] - 1, x1
+        for i in range(30):
+            t = t1 - f1 * (t1 - t0) / (f1 - f0)
+            xp = extrapolate(past, s0 + t * (s1 - s0))
+            x, ok, its, nH, _, _, _ = correct(xp, along, mpfr("1e-35"), 30)
+            if not ok:
+                log("  landing %d: corrector stopped at |H| %.2e after %d" % (i, nH, its))
+                if nH > mpfr("1e-12"):
+                    break
+            f = x[L] - 1
+            log("  landing %d: e - 1 = %.2e Delta %s |H| %.1e" % (i, f, st(x[nlo - 1], 16), nH))
+            best = x
+            if abs(f) < mpfr("1e-24"):
+                break
+            if f * f1 < 0:
+                t0, f0 = t1, f1
+            else:
+                f0 = f0 / 2
+            t1, f1 = t, f
+        return best[:L]
+
     last = jm.zeros(L + 1)
     last[L] = mpfr(1)
     rhs = jm.zeros(L + 1)
@@ -251,26 +300,7 @@ def couple(o):
         x0 = past[-1][1]
         xp = extrapolate(past, past[-1][0] + h) if len(past) > 1 else x0 + h * tau
         along = unit(xp - x0)
-        H, Ha, He = S.eval(xp[:L], xp[L])
-        Ai = inverse(bordered(Ha, He, along))
-        x, ok, prev, its, slow, last_x, last_r = xp.copy(), False, None, 0, 0, None, None
-        for its in range(16):
-            if its:
-                H, _, _ = S.eval(x[:L], x[L], jac=False)
-            nH = jm.maxabs(H)
-            if nH < tol:
-                ok = True
-                break
-            slow = slow + 1 if prev is not None and nH > prev / 2 else 0
-            if slow > 2 or (prev is not None and nH > 30 * prev):
-                break
-            prev = nH
-            r = np.concatenate([H, [sum(along * (x - xp))]])
-            if last_x is not None:      # Broyden's update of the chord's inverse
-                dx, w = x - last_x, Ai.dot(r - last_r)
-                Ai = Ai + np.outer(dx - w, dx.dot(Ai)) / dx.dot(w)
-            last_x, last_r = x, r
-            x = x - Ai.dot(r)
+        x, ok, its, nH, Ha, He, Ai = correct(xp, along, tol)
         if not ok:
             h = h / 2
             past = past[-2:]
@@ -305,15 +335,8 @@ def couple(o):
         before = past[-2][1][L]
         if (e - 1) * (before - 1) > 0:
             continue
-        # the path has crossed e = 1: solve there, from the point the path's polynomial gives at e = 1
-        lo, hi = past[-2][0], past[-1][0]
-        for _ in range(60):
-            mid = (lo + hi) / 2
-            if (extrapolate(past, mid)[L] - 1) * (before - 1) > 0:
-                lo = mid
-            else:
-                hi = mid
-        a1 = extrapolate(past, lo)[:L] + mpfr(0)
+        # the path has crossed e = 1
+        a1 = land(past) + mpfr(0)
         jm.setprec(420)
         if S.mut:
             B, S = S.B, Couple(D, Ml, Mh, K, S.mut)
@@ -330,7 +353,7 @@ def couple(o):
             break
         end = jm.Join(D, Mh, xl="0.7", ks=S.ks, K=K, a=0)
         zh = jm.from_scaled(S.Th.dot(a1 + mpfr(0)), end.n, Mh)
-        sol, _, _ = jm.newton(end, zh, mpfr("1e-70"), it_max=20, log=log)
+        sol, _, _ = jm.newton(end, zh, mpfr("1e-70"), it_max=12, log=log)
         F, _ = end.rows(sol, jac=False)
         reason = "converged" if jm.maxabs(F) < mpfr("1e-60") else "crossed e = 1, Newton did not converge"
         break
