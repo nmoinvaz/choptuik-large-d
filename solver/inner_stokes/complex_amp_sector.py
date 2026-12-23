@@ -345,8 +345,8 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
         r1 = R1S(x)
         guess = J.predictor(hist, x)
         t1 = time.time()
-        if "band" not in MUT and "nopre" not in MUT and not (legs and legs[0][0] == "rad"):
-            # the bands at the predicted point: a pole about to cross the contour makes the root of the present contour jump away (Newton
+        if "band" not in MUT and "nopre" not in MUT and halv > 0 and not (legs and legs[0][0] == "rad"):
+            # after a failed attempt at this point, the bands at the predicted point: a pole about to cross the contour makes the root of the present contour jump away (Newton
             # stops at a step of 1e-3, every trial of it on the other side of the pole), so the contour is chosen before the tuning
             which, pinfo = check_bands(x, guess, r1, cn, d)
             if which == "lower":
@@ -438,6 +438,7 @@ if __name__ == "__main__":
     pos = [a for a in argv if not a.startswith("--")]
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     R1SCALE = float(opt.get("r1scale", 1.0))
+    GOAL = float(opt.get("goal", GOAL))
     if pos[0] == "go":
         if R1SCALE != 1.0:
             print(f"matching radius {R1SCALE} r1_of(x)", flush=True)
