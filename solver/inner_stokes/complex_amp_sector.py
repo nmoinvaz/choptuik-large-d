@@ -19,6 +19,7 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
         above, run backwards too) or, with --seedray, from the end of the ray of the NEXT sector's file.
         --r1const=R: the matching radius is R at every x (with r1_of(x) the root also moves with r1, which the stored du/dx does not carry: on
         sector 13 the Hermite predictor is then off by 1e-3 at a step of 0.009 and the step stays under 0.01);
+        --endarg=A: the arc ends at the angle A of x (rad) instead of at the sector's angle: a backward run meets a forward one at the same point;
         --maxpoints=N limits a pilot to N new accepted points and logs Newton steps. An incomplete sector still exits 1.
     python3 complex_amp_sector.py join R K DIR [--sectors=8,..,15] [--out=DATA_PREFIX]
         junctions of neighbouring sectors (F_+-3 bar 1e-6, S_1 bar 1e-2), the points of the circle reached, sup |S_1| and sup |G| over the
@@ -272,7 +273,7 @@ def detour(xnow, Rr, k, dsign):
     return [("rad", Rr + DELTAS[k]), ("arc", np.exp(1j * ang)), ("rad", Rr)]
 
 
-def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=False, seedray=False, dx0=0.1, maxpoints=None):
+def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=False, seedray=False, dx0=0.1, maxpoints=None, endarg=None):
     SG.ProbC.JE = SG.make_jac_eval()
     if seed and not os.path.exists(fn):
         # chain: the sector starts from the last records of another sector's file (its arc end is this sector's start); the records
@@ -295,7 +296,7 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
     cn = Contours(tuple(last["contour"]) if "contour" in last else (1.0, 0.0, 1.0, 0.0))
     phi0 = 2 * np.pi * j / K
     phi1 = 2 * np.pi * (j + 1) / K
-    x_end = Rr * np.exp(1j * (phi0 if rev else phi1))
+    x_end = Rr * np.exp(1j * (phi0 if rev else phi1)) if endarg is None else Rr * np.exp(1j * endarg)
     e = np.exp(1j * phi0)
     on_ray = abs(x1) < Rr - 1e-9 * Rr
     if on_ray:
@@ -475,7 +476,8 @@ if __name__ == "__main__":
             print(f"matching radius {R1CONST} at every x", flush=True)
         _, finished = go(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], tmax=float(opt.get("tmax", 1100)), dxmax=float(opt.get("dxmax", 0.15)),
                          d=float(opt.get("band", BAND)), seed=opt.get("seed"), rev="rev" in opt, seedray="seedray" in opt, dx0=float(opt.get("dx0", 0.1)),
-                         maxpoints=int(opt["maxpoints"]) if "maxpoints" in opt else None)
+                         maxpoints=int(opt["maxpoints"]) if "maxpoints" in opt else None,
+                         endarg=float(opt["endarg"]) if "endarg" in opt else None)
         sys.exit(0 if finished else 1)
 
 
