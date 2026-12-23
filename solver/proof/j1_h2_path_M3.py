@@ -741,6 +741,11 @@ def double_refs():
     return J2, NH
 
 
+def dbl(J2):
+    """the double-precision series object, npm and omega of j1_h2_M3.py"""
+    return J2.__dict__["inner"], J2.npm, J2.w
+
+
 def actual_z1(u):
     name = {(1, 0.0092): "inner_M1_u0.0092.json"}.get((M, u), f"inner_M{M}_u{u:g}.json")
     for d in (RAW, os.path.join(RAW, "lcj", "inner")):
@@ -780,8 +785,8 @@ def check_points(inner, J2, NH, t, c, npts=20, seed=1, cellw=0.02, verbose=True)
         g = gain_form(cc, inner)
         BN.sample_domain = lambda Z, kappa, nr=6, na=9, zc=zc: iter([zc])
         try:
-            gam = BN.coeff_sups(J2.inner, J2.npm, J2.w, 1.0, 0.3)
-            fo = NH.sampled_forcing(J2.inner, J2.w, 1.0, 0.3)
+            gam = BN.coeff_sups(*dbl(J2), 1.0, 0.3)
+            fo = NH.sampled_forcing(dbl(J2)[0], dbl(J2)[2], 1.0, 0.3)
         finally:
             BN.sample_domain = bn_sample
         if not cl["z"].contains(acb(arb(zc.real), arb(zc.imag))):
