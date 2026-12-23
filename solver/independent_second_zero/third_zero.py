@@ -4,7 +4,7 @@
         [--ncoef 23[,27]] [--procs 4] [--cache DIR] [--out FILE.json] [--csv FILE.csv --label TEXT]
     python3 third_zero.py reproduce --data DIR --ref SECOND_ZERO.json [--mutate=noise:1e-9] [--procs 4]
     python3 third_zero.py planted --family kummer|arc --wp 1.187 [--ncoef 17,20,23,27] [--seeds 1,...,10]
-        [--noise 1e-12] [--fit FIT.json] [--mutate=wshift:0.005|noise:1e-6]  (step 3: forecast.md's criteria; exit 1
+        [--noise 1e-12] [--fit FIT.json] [--zero 3|4] [--mutate=wshift:0.005|noise:1e-6]  (step 3: forecast.md's criteria; exit 1
         when a seed fails them)
     python3 third_zero.py fit --family kummer|arc --data DIR[,DIR] --nodes 1.18,1.19,1.20 [--ncoef 23] --out FIT.json
         (step 4: fit_kummer.py's and fit_arc.py's fits on new nodes, for planted --fit)
@@ -34,6 +34,9 @@ third_zero_planted.csv is step 3, one row per run and number of coefficients: x0
 and the mutations, each of which must fail:
     python3 third_zero.py planted --family kummer --wp 1.187 --mutate=wshift:0.005 --ncoef 23,27 --seeds 1,2,3 \
         --csv third_zero_planted.csv --label kummer_mut_wshift     (and --mutate=noise:1e-6, label kummer_mut_noise)
+The fourth zero's rows (step 6; how many coefficients a test of it needs):
+    python3 third_zero.py planted --family arc --zero 4 --wp 1.27 --nodes 1.26,1.27,1.28 --x0 24.1+0.1j \
+        --ncoef 23,29 --seeds 1,2,3 --csv third_zero_planted.csv --label arc_fourth     (and --ncoef 35,41)
 """
 import argparse
 import glob
@@ -383,9 +386,10 @@ NOISE_SEED_STEP = 1000      # node j of seed s uses numpy seed s + 1000 j, as se
 
 class Planted:
     """planted.py's Kummer family (with da = 0) or arc_family.py's arc family, its parameters from a fit on the
-    virtual nodes 1.09, 1.10, 1.11 (real w = virtual w + offset), shifted in w so that its third zero is real at wp."""
+    virtual nodes 1.09, 1.10, 1.11 (real w = virtual w + offset), shifted in w so that its third zero (or, arc only,
+    its fourth) is real at wp."""
 
-    def __init__(self, family, wp, fit=None, offset=0.0):
+    def __init__(self, family, wp, fit=None, offset=0.0, zero=3):
         mp.mp.dps = 50
         self.family = family
         self.offset = mp.mpf(str(offset))
@@ -399,10 +403,14 @@ class Planted:
         else:
             raise SystemExit(f"unknown family {family}")
         self.base = b
-        self.x_nat = mp.mpc("18.7", "0.2")      # the family's third zero near real w = 1.19, to start from
+        # the zero near its own crossing, to start from: third near real w = 1.2, fourth near 1.27
+        x_start, lo, hi = {3: ("18.7+0.2j", "1.177", "1.197"), 4: ("24.15+0.01j", "1.265", "1.275")}[zero]
+        if zero == 4 and family != "arc":
+            raise SystemExit("the Kummer family's fourth zero never reaches the real axis")
+        self.x_nat = mp.mpc(complex(x_start))
         self.wp = mp.mpf(str(wp))
         # the family's own crossing, searched from the same place whatever wp is
-        self.wnat = self._w_nat(mp.mpf("1.177") - self.offset, mp.mpf("1.197") - self.offset)
+        self.wnat = self._w_nat(mp.mpf(lo) - self.offset, mp.mpf(hi) - self.offset)
         self.shift = self.wp - self.offset - self.wnat
         with mp.workdps(40):
             self.x_true = +self._x1(self.wnat)
@@ -495,7 +503,7 @@ def cmd_planted(a, runner, log):
         log(f"MUTATED: {a.mutate}")
     outside = wp > float(nodes[-1]) or wp < float(nodes[0])
     x0 = complex_arg(a.x0)
-    fam = Planted(a.family, wp + dw_mut, fit, offset)
+    fam = Planted(a.family, wp + dw_mut, fit, offset, a.zero)
     x_p = fam.x1(wp + dw_mut)
     truth = {w: complex(fam.x1(w)) for w in nodes}
     log(f"family {a.family}, w_p {wp}{' (planted at ' + str(wp + dw_mut) + ')' if dw_mut else ''}, "
@@ -780,6 +788,7 @@ def main(argv=None):
     pl.add_argument("--ncoef", default="17,20,23,27")
     pl.add_argument("--seeds", default="1,2,3,4,5,6,7,8,9,10")
     pl.add_argument("--noise", type=float, default=1e-12)
+    pl.add_argument("--zero", type=int, choices=[3, 4], default=3)
     pl.add_argument("--fit")
     pl.add_argument("--mutate")
     pl.add_argument("--out")
