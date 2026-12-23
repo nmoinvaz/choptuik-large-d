@@ -3,6 +3,7 @@
 
     python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--threads=4] [--dt=0.15] [--dt_max=0.6]
             [--steps=60] [--near=1e-6] [--shift=0] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
+    python3 ladder_reduce.py walk OUTDIR --states=S1.npz,S2.npz,... --D=170,140 [--deg=3] [the same options]
 
 At large D the Jacobian of form S has a few singular values between 1e-10 and 1e-16, two for each free harmonic of p1 (its cosine and its sine):
 Newton falls onto a surface of near-solutions and then moves along it by steps of noise. ladder_solve's Newton first brings |F|
@@ -90,7 +91,7 @@ class Reduced:
         Bh[:L, :L], Bl[:L, :L], Bh[:L, L:], Bh[L:, :L] = J[0], J[1], self.U, (self.w[:, None] * self.V).T
         return C(Bh), C(Bl)
 
-    def at(self, z, s, t, tol=1e-31, it_max=15, show=False):
+    def at(self, z, s, t, tol, it_max=15, show=False):
         """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None"""
         from multidouble import dd_solve
         L, k = self.L, self.k
@@ -131,7 +132,7 @@ def stage(c, z, h, k, o, log, t0):
     t, s, last, cap = np.full(k, float(o["shift"])), (np.zeros(k), np.zeros(k)), None, float(o["dt"])
     z = move(z, (r.V @ t) / r.w, np.zeros(c.L))
     for n in range(int(o["steps"])):
-        got = r.at(z, s, t, show=show)
+        got = r.at(z, s, t, min(1e-31, 1e-13 / float(r.gv.max())), show=show)
         if got is None:
             if last is None or np.abs(t - last[0]).max() < 1e-4:
                 print(f"STOP: no point at t {t}", flush=True)
@@ -163,7 +164,7 @@ def stage(c, z, h, k, o, log, t0):
 
 def main(argv):
     o = dict(D="", kf="3,5,7,9,11,13", M="", ks="300", threads="4", dt="0.15", dt_max="0.6", steps="60", near="1e-6", shift="0", ref="",
-             ref_tol="1e-9", mutate="none", show="0")
+             ref_tol="1e-9", mutate="none", show="0", states="", deg="3")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -174,33 +175,56 @@ def main(argv):
         else:
             pos.append(a)
     mp.mp.dps = 60
+    if pos[0] == "walk":
+        return walk(pos[1], o)
     z8, meta = load_o(pos[0])
     if o["M"] and int(o["M"]) != int(meta["M"]):
         z8, meta = resample_s(z8, int(meta["M"]), int(o["M"]), len(meta["nodes"])), dict(meta, M=int(o["M"]))
-    D, M, kfs = o["D"] or meta["D_str"], int(meta["M"]), [int(v) for v in o["kf"].split(",")]
-    z = [C(np.array(q)) for q in z8[:4]]
-    t0, log = time.time(), open(pos[1] + ".points.jsonl", "a")
-    print(f"D {D}, M {M}, {os.path.basename(pos[0])}", flush=True)
-    for n, kf in enumerate(kfs):
+    D_str = stages([C(np.array(q)) for q in z8[:4]], meta, o["D"] or meta["D_str"], pos[1], os.path.basename(pos[0]), o)
+    if D_str and o["ref"]:
+        d = abs(mp.mpf(D_str) - mp.mpf(o["ref"]))
+        ok = d <= mp.mpf(o["ref_tol"])
+        print(f"  against {o['ref']}: off by {mp.nstr(d, 3)}: {'ok' if ok else 'FAIL'}", flush=True)
+        return 0 if ok else 1
+    return 0 if D_str else 1
+
+
+def stages(z, meta, D, path, start, o):
+    """the stages of --kf at D from z; the last one's Delta as a string, or None"""
+    M, kfs = int(meta["M"]), [int(v) for v in o["kf"].split(",")]
+    t0, log = time.time(), open(path + ".points.jsonl", "a")
+    print(f"D {D}, M {M}, from {start}: Delta {z[0][-1]:.10f}", flush=True)
+    for kf in kfs:
         rest = tuple(range(kf + 2, kfs[-1] + 1, 2))
         h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest else None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
         z, nF, ok = newton(c, z, h, float(o["near"]), 30, say="near")
         if not ok:
             print(f"STOP: no near-solution from this start, |F| {nF:.1e}", flush=True)
-            return 1
+            return None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
         z, nF, ok = stage(c, z, h, kf + 1, o, log, t0)
         if not ok:
+            return None
+        out = path if kf == kfs[-1] else path.replace(".npz", f"_h{kf}.npz")
+        D_str = finish(c, z, nF, meta, out, dict(start=start, method="reduce", held=list(rest), mutate=o["mutate"]))
+        o = dict(o, shift="0")
+    return D_str
+
+
+def walk(folder, o):
+    """solve each D of --D from the polynomial in 1/(D - 2) through the --deg + 1 nearest states, and add it to them"""
+    from second_walk import plain
+    os.makedirs(folder, exist_ok=True)
+    sts = [load_o(p) for p in o["states"].split(",")]
+    for D in o["D"].split(","):
+        use = sorted(sts, key=lambda s: abs(1 / (float(s[1]["D"]) - 2) - 1 / (float(D) - 2)))[:int(o["deg"]) + 1]
+        z8 = plain(use, D, int(use[0][1]["M"]), len(use[0][1]["nodes"]))
+        out = os.path.join(folder, f"D{D}.npz")
+        if not stages([C(np.array(q)) for q in z8[:4]], dict(use[0][1]), D, out, "D " + " ".join(f"{float(m['D']):g}" for _, m in use), o):
+            print(f"STOP: D {D} not solved", flush=True)
             return 1
-        out = pos[1] if kf == kfs[-1] else pos[1].replace(".npz", f"_h{kf}.npz")
-        D_str = finish(c, z, nF, meta, out, dict(start=os.path.basename(pos[0]), method="reduce", held=list(rest), mutate=o["mutate"]))
-        o["shift"] = "0"
-    if o["ref"]:
-        d = abs(mp.mpf(D_str) - mp.mpf(o["ref"]))
-        ok = d <= mp.mpf(o["ref_tol"])
-        print(f"  against {o['ref']}: off by {mp.nstr(d, 3)}: {'ok' if ok else 'FAIL'}", flush=True)
-        return 0 if ok else 1
+        sts.append(load_o(out))
     return 0
 
 
