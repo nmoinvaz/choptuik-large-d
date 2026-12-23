@@ -269,7 +269,7 @@ def path(outdir):
     u = [1 / v ** 2 for v in xs]
     lines = ["phi 0 1", "# real axis, u = 1/xi^2, xi = " + ", ".join(str(v) for v in xs)]
     for a, b, v in zip(u, u[1:], stops):
-        lines.append(f"real {a.numerator}/{a.denominator} {b.numerator}/{b.denominator} x{v}")
+        lines.append(f"real {a.numerator}/{a.denominator} {b.numerator}/{b.denominator} x{float(v)}")
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, "path.txt"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
@@ -452,7 +452,7 @@ def compare_stored(M, log, tag, bfile):
         return 3
     odd, even, no, ne, dim = layout(M)
     nd = 2 * no + ne
-    xi = Fraction(tag[1:])
+    xi = Fraction(tag[1:])  # tags are decimals
     y, cols, w = cap_complex(M, box, jac, tag)
     X = to_stored(M, xi, w, y, True)
     Bc = [to_stored(M, xi, w, c, False) for c in cols]
