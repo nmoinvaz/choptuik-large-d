@@ -1301,6 +1301,49 @@ python3 join2_border.py --check --state=Z.json --ks=100 --K=160 --bits=1000 --bo
 python3 join2_border.py --measure --state=Z.json --ks=320 --bits=1700 --border=24:30 --orders=12,19 --csv=m.csv
 python3 join2_border.py --newton --state=z_50.2759.json --D=50.2759 --ks=100 --K=160 --bits=1000 --border=27 --csv=n.csv
 
+### 13.10 A binomial weight for the horizon series (#89)
+
+**Verdict.** A weight changes the answer (*numerical evidence*; D 50, M = 3, ks 320, 13.7's zero). With w_q = C(s+q−1, q) ν^q
+(s = 1 is 13.8's geometric weight, the "s = 0" baseline) the lower bound of ‖A‖ falls from 1.3·10¹⁵ (s = 1, ν 0.54) to 1.1·10¹⁰
+(s = 9, ν 0.51), and the curvature term ‖Â D²T‖ from 2.5·10¹⁶ to 2.6·10¹⁰. A radius estimate (1 − Z₁)/Z₂ goes from 3·10⁻¹⁸ to
+5·10⁻¹² (largest pair) or 4·10⁻¹³ (sum over the 16 component classes), with the centre carried to order 1000. A log-concave weight
+found by search (ratios 1.7 to order 8, then falling to 0.54) gives Z₂ = 1.4·10⁹, ‖A‖ ≥ 5.9·10⁸ and 5·10⁻¹¹ (largest pair) or
+3·10⁻¹² (classes). So the bar of 10⁻¹² is met by the search weight under both readings and by the binomial under one. **What it
+does not say.** Every norm here is a lower bound (columns, a sample of pairs), ‖C‖ of Z₁ is not computed, the centre's own
+curvature is not scanned, and nothing is a bound: no certificate was made. One certificate covers D to ±(2r/|z₂|)^{1/2} = ±1·10⁻⁵ to
+±4·10⁻⁵, so the 1.24 units of D before D* = 50.2759 need about 10⁴ of them.
+
+**1. Constants.** F is linear in y, so D²H = (0, −D²T); A = [[Â, 0], [CÂ, I]] with Â the exact inverse of the finite block, hence Z₀ = 0
+and Y₀ = 10⁻²⁹⁹ (finite orders; the tails' floor 10⁻¹²⁰ is weight-free). Z₁ = max(κ, λ_w + ‖C‖κ), κ = ‖Â_rows‖_w (sup_{q>K0} t_l^q/w_q + (x_l/ρ_c)^{K+1}),
+Â_rows = (Y, S Y) (A4). λ_w ≤ λ(ν_eff) of 13.8.3 with ν_eff the largest ratio w_{q+1}/w_q on q > K0 (the tail kernel is a nonnegative
+majorant), so the last ratio must lie in [t_l = 0.51, 0.54]: below t_l the join's evaluation Σ t_l^q y_q is unbounded. Z₂ ≈ ‖Â D²T_fin‖ + μ_tail
+(2 horizon, 48 centre), not ‖A‖ ‖D²T‖: Â acts on the finite outputs only. The weight enters through: the domain; products
+(‖ab‖_w ≤ ‖a‖_w‖b‖_w, below); the shift t· (norm w₁ = sν) and 1/(1−t) ((1−ν)^{−s}); the evaluation at t_l (≤ 1 when ratios ≥ t_l).
+Derivatives need no gap: the factor k of dU_k is the one L_k divides by, as in 13.8.
+
+**2. Proof of admissibility.** a_q = C(s+q−1, q) has a_0 = 1 and a_q/a_{q−1} = 1 + (s−1)/q, nonincreasing iff s ≥ 1. Then a_{p+q}/a_p = Π_{j≤q} a_{p+j}/a_{p+j−1}
+≤ Π_{j≤q} a_j/a_{j−1} = a_q, so a_{p+q} ≤ a_p a_q, and ‖ab‖_w ≤ Σ|a_p||b_q| w_{p+q} ≤ ‖a‖_w‖b‖_w: a Banach algebra with unit norm 1. For s = 1/2
+a_2 = 3/8 > a_1² = 1/4. `--check`: a_{p+q} ≤ a_p a_q certain in ball arithmetic (200 bits) for s = 1, 3/2, 2, 7, 13/2, 24, 48, 58 and p + q ≤ 300; s = 1/2 fails at (1, 1).
+
+**3. Measured** (`join2_weight_grid_kc1000.csv`; A1 join move, A2 corrected horizon output Rm − S dz, A3 centre output, A4 rows' columns S Y; Z2r = ‖Â D²T‖ over
+157 directions × 585 columns; radius = (1 − Z₁)/(Z2r + 50), Z₁ = max(λ, κ)):
+
+| (s, ν) | A1 | A2 | A4 | ‖A‖ ≥ | Z2r | radius | binds |
+|---|---|---|---|---|---|---|---|
+| (1, 0.54) = 13.9 | 1.30·10¹⁵ | 8.7·10¹³ | 1.5·10⁵ | 1.30·10¹⁵ | 2.5·10¹⁶ | 3·10⁻¹⁸ | A1 |
+| (4, 0.52) | 1.9·10¹² | 1.6·10¹¹ | 2.2·10⁵ | 1.9·10¹² | 2.2·10¹³ | 6·10⁻¹⁵ | A1 |
+| (9, 0.51) | 2.7·10⁹ | 5.4·10⁹ | 1.1·10¹⁰ | 1.1·10¹⁰ | 2.6·10¹⁰ | 5·10⁻¹² | A4 |
+| (24, 0.51) | 1.0·10⁵ | 4.8·10²⁰ | 9.9·10²⁰ | 9.9·10²⁰ | 2.3·10²¹ | none | A4 |
+| (48, 0.51) | 7.0·10⁴ | 4.3·10³³ | 9.1·10³³ | 9.1·10³³ | 2.1·10³⁴ | none | A4 |
+| search weight | 1.2·10⁸ | 3.0·10⁸ | 5.9·10⁸ | 5.9·10⁸ | 1.4·10⁹ | 5·10⁻¹¹ | A4 |
+
+The gain is real at low order (A1 ∝ 1/w₁₉) and so is the price, in S Y: the tangent series (growth near C(n+q, q), 13.9) enters the norm with the same weight (×10 per unit of s). The optimum
+over all log-concave weights of the A pieces alone is 9.2·10⁷ (`join2_weight_convex.csv`, inadmissible: κ = 2.2). The corrected output is what matters: ‖G e‖_w alone is 5·10¹⁶ at (9, 0.51), and Rm − S dz is 3·10⁸ (arb and float64 agree to 1.5·10⁻⁷).
+
+**4. Not done.** ‖C‖; Z₂ over all pairs (the scan samples b: orders 5, 11, 16, 23 give less than the scan's largest, 1.4·10¹⁰ against 2.6·10¹⁰ at (9, 0.51)); the centre's curvature and its columns; any
+bound by ball arithmetic. A certificate needs the finite Green function (3849 columns) and D²T as enclosures, a binomial-weight version of `th_tail`, and the centre to order 1000 (κ = 15 at the stored 620).
+**Commands** (`solver/factored_s/`, docstring of `join2_weight.py`): `--point`, `--resp`, `--check` (exit 0; `--mutate=scale|weight|S` exit 1), `--d2`, `--d2check`, `--arbcheck`, `--grid`, `--convex`, `--opt`.
+
 ## 14. Where the n⁻³ of the join comes from (#1128)
 
 **Verdict.** The n⁻³ is not derived. The structure of the M = 3 join's small block is found; it differs from §12.8's
