@@ -10,18 +10,35 @@ the argument-principle count of det M(lambda) around the expected zeros 0, lam_g
         converges where the plain u-series of the layout of form A does not). The new node's state is the series'
         value in float64, which errs by about 1e-16 e^((D-2) u): at D 250 and u 0.075 that leaves |F| 5e-8 and the
         re-solve moves Delta by 1.2e-7 (u 0.03: 4e-13 and 1e-12), so u shrinks with D
-    python3 second_low.py rates STATE.npz [--lo=0.2 --hi=6.6 --n=12] [--lams=a,b,c] [--kf=13|none] [--threads=1]
+    python3 second_low.py rates STATE.npz [--lo=0.2 --hi=6.6 --n=12] [--lams=a,b,c] [--kf=13|none] [--threads=1] [--ball=PREC]
         sign and ln|det M| at real lambda (hpkernel's mode_det), and the root in every interval where the sign changes
-        (hp/gamma_dd.py find_lam in the bracket). lam_g = 1 + <c1> is printed beside them
+        (hp/gamma_dd.py find_lam in the bracket). lam_g = 1 + <c1> is printed beside them. --ball=PREC takes the sign and
+        ln|det| of the exact determinant of the double-double matrix (python-flint at PREC bits) and prints the
+        brackets only
     python3 second_low.py count STATE.npz --lam=L1 [--also=Z,Z] [--M=N] [--kf=13|none] [--threads=1] [--data=DIR]
-            [--tag=NAME] [--a1= --a2= --aR= --aL= --aLL= --h0= --tol= --Im2= --alias=] --allow_unraw
+            [--tag=NAME] [--a1= --a2= --aR= --aL= --aLL= --h0= --tol= --Im2= --alias=] [--procs=N] [--ball=PREC | --octo=PREC] [--boxes=B0,B1a,..] --allow_unraw
         modecount_wind.count with the expected zeros 0, lam_g, L1 (the real growth rate) and the real values of --also
         (each with its copies 2 i k omega). Boxes and outputs are modecount_wind.py's; wind(g) above 0 in a box is a
         zero that is not expected, and a box with wind(g) = 0 holds exactly its expected ones
+    python3 second_low.py precision STATE.npz --pts="RE,IM;RE,IM" [--ulp] [--prec=320] [--ulp_tol=1e-6] [--out=FILE.json]
+        det M at the points as the double-double LU, the exact determinant of the double-double matrix and of the
+        octo-double matrix (the reference), and the last rounded to double-double; the phase errors against the
+        reference. With --ulp the reference is also taken one ulp of Re lambda up and must move by less than --ulp_tol
+        rad (exit 1 if not); --mutate=double (reference from the first part only) must fail it
     python3 second_low.py csv OUT.csv POINTS.json
         hp/data/second_solution_low.csv from the records of the walk and the counts (a list of dicts)
 
+--procs=N (count): N worker processes evaluate the determinants the count will ask for, in rounds, before it runs (see
+prefetch); the count's result is the sequential one, since it then reads every value from its cache.
+
+--octo=PREC (count): det M is the exact determinant, at PREC bits, of the matrix assembled in octo-double from the
+double-double state (10 to 12 minutes a point at D 250); the tag gets _octo<PREC>.
+--ball=PREC (count): det M is the exact determinant of the double-double matrix at PREC bits (python-flint), not the
+double-double LU's, whose rounding turns the phase by up to 3 rad at D 250; the tag gets _ball<PREC>. --boxes= counts
+only these boxes of modecount_wind.py (and follows only their edges).
+
 --mutate=nolam (count): leaves the real rate out of the expected zeros; the box that holds it must then count 1 more.
+--mutate=nanleak, --mutate=perturb (count with --procs): the controls of prefetch's two checks, both must exit 1.
 """
 import csv
 import json
@@ -86,6 +103,10 @@ def cmd_refit(argv):
     print(f"saved {out}")
 
 
+def boxes_of(o):
+    return o["boxes"].split(",") if "boxes" in o else None
+
+
 def kf_of(o, D):
     if "kf" not in o:
         return "default"
@@ -102,15 +123,152 @@ def cmd_rates(argv):
         list(np.linspace(float(o.get("lo", 0.2)), float(o.get("hi", 6.6)), int(o.get("n", 12))))
     print(f"D {st.D}, M {st.M}, kfreeze {st.kf}, |F| {st.F:.1e}, Delta {st.Delta:.12f}, lam_g {st.lam_g:.10f}", flush=True)
     rows = []
+    ball = int(o.get("ball", 0))
     for lam in lams:
         t = time.time()
-        sg, la, pmin, pmax = st.s.mode_det(st.zh, st.zl, float(lam), 0.0)
+        if ball:
+            from modecount_qdet import ball_det_real
+            h, l = st.s.mode_matrix(st.zh, st.zl, float(lam), 0.0)
+            sg, la, rad = ball_det_real(np.asarray(h), np.asarray(l), ball)
+        else:
+            sg, la, pmin, pmax = st.s.mode_det(st.zh, st.zl, float(lam), 0.0)
         rows.append((lam, sg, la))
         print(f"  lam {lam:.6f}  sign {sg:+.0f}  ln|det| {la:.4f}  ({time.time() - t:.1f} s)", flush=True)
     for (a, sa, _), (b, sb, _) in zip(rows[:-1], rows[1:]):
-        if sa != sb:
+        if sa != sb and ball:
+            print(f"  sign change in ({a:.4f}, {b:.4f})", flush=True)
+        elif sa != sb:
             r, nz, nev = find_lam(st.s, st.zh, st.zl, 0.5 * (a + b), bracket=(a, b), xtol=1e-13)
             print(f"  sign change in ({a:.4f}, {b:.4f}): root {r:.12f}  ({nev} determinants)", flush=True)
+
+
+def octo_matrix(st, re, im, parts=8):
+    """the complex mode matrix at lambda = re + i im in octo-double (hpkernel's mode_matrix_o) on the state's double-double
+    value: (real parts, imaginary parts), eight arrays of n x n each; parts < 8 drops the last ones (the control)"""
+    z8 = [st.zh, st.zl] + [np.zeros_like(st.zh)] * 6
+    r, i = st.s.mode_matrix_o(z8, (float(re), 0.0), (float(im), 0.0), 0)
+    return [np.asarray(p) for p in r][:parts], [np.asarray(p) for p in i][:parts]
+
+
+def ball_octo(R, I, prec):
+    """(ln|det|, arg, radius of ln|det|, radius of arg) of the matrix whose entries are the exact sums of the parts"""
+    from flint import acb, acb_mat, ctx
+    ctx.prec = prec
+    n = R[0].shape[0]
+    A = None
+    for Rk, Ik in zip(R, I):
+        if not (np.any(Rk != 0) or np.any(Ik != 0)):
+            continue
+        Ak = acb_mat([[acb(float(Rk[i, j]), float(Ik[i, j])) for j in range(n)] for i in range(n)])
+        A = Ak if A is None else A + Ak
+    lg = A.det().log()
+    return float(lg.real.mid()), float(lg.imag.mid()), float(lg.real.rad()), float(lg.imag.rad())
+
+
+def make_det(st, ball, octo=0):
+    """det M at complex lambda as (ln|det|, arg, pmin, pmax): the double-double LU's (hpkernel's mode_det), or with
+    ball = PREC the exact determinant of the double-double matrix from python-flint's ball LU at PREC bits (the
+    LU's rounding changes the phase by up to 3 rad at D 250, modecount_qdet.py), or with octo = PREC the exact
+    determinant at PREC bits of the matrix assembled in octo-double (the double-double matrix's own rounding turns the
+    phase by up to 3 rad there too); pmin then holds the ball's radius"""
+    if octo:
+        def det(re, im):
+            b = ball_octo(*octo_matrix(st, re, im), octo)
+            return b[0], b[1], b[3], float("nan")
+        return det
+    if not ball:
+        return lambda re, im: tuple(st.det(re, im))
+    from modecount_qdet import ball_det
+
+    def det(re, im):
+        b = ball_det(*[np.ascontiguousarray(x) for x in st.c.mode_matrix(st.zh, st.zl, float(re), float(im))], ball)
+        return b[0], b[1], b[3], float("nan")
+    return det
+
+
+_PF = {}
+
+
+def _pf_init(path, kf, fmax, ball, octo):
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x40)
+    except (AttributeError, OSError):
+        pass
+    from modecount_common import setup
+    _PF["det"] = make_det(setup(path, threads=1, kf=kf, log=lambda m: None, fmax=fmax), ball, octo)
+
+
+def _pf_eval(pt):
+    t = time.time()
+    return pt, tuple(_PF["det"](*pt)), round(time.time() - t, 2)
+
+
+def prefetch(polished, kf, fmax, ball, octo, info, poles, expected, o, tag, data, procs, log):
+    """Fill the evaluation cache of a count with PROCS worker processes before the count runs. Rounds of the count run
+    on a scratch copy of the cache, where a missing determinant is NaN (a NaN step triggers no bisection); the points
+    it asked for are evaluated in parallel and appended to the real cache; the loop ends when a round asks for none.
+    The real count that follows then finds every point in its cache, so its result is the sequential count's.
+    --mutate=nanleak appends the scratch cache instead (the cache check must fail), --mutate=perturb moves the
+    second worker's copy of the first point (the worker-against-worker check must fail)."""
+    import json
+    import multiprocessing
+    import shutil
+    import modecount_wind as W
+    ctag = o.get("cache", tag)
+    stag = ctag + "_spec"
+    cache = os.path.join(data, f"modecount_{ctag}_evals.jsonl")
+    scache = os.path.join(data, f"modecount_{stag}_evals.jsonl")
+    sres = os.path.join(data, f"modecount_{stag}_results.jsonl")
+    nan = float("nan")
+    checked = False
+    t0 = time.time()
+    with multiprocessing.get_context("spawn").Pool(procs, _pf_init, (polished, kf, fmax, ball, octo)) as pool:
+        for rnd in range(1, 400):
+            if os.path.exists(cache):
+                shutil.copyfile(cache, scache)
+            elif os.path.exists(scache):
+                os.remove(scache)
+            misses = []
+
+            def det_fn(re, im):
+                misses.append((re, im))
+                return nan, nan, nan, nan
+            err = None
+            try:
+                W.count(det_fn, info, poles, dict(o, data=data, cache=stag), lambda m: None, stag, sres, expected=expected,
+                        boxes_only=boxes_of(o))
+            except Exception as e:  # noqa: BLE001 (a NaN in the real-axis fit stops the first rounds)
+                err = e
+            pts = sorted(set(misses))
+            if not pts:
+                if err is not None:
+                    raise err
+                break
+            if o.get("mutate") == "nanleak":
+                with open(cache, "a") as f:
+                    f.write(open(scache).read())
+                continue
+            first = []
+            if not checked:
+                checked = True
+                d = 1e-9 if o.get("mutate") == "perturb" else 0.0
+                first = [pool.apply_async(_pf_eval, (pts[0],)), pool.apply_async(_pf_eval, ((pts[0][0] + d, pts[0][1]),))]
+            with open(cache, "a") as f:
+                for pt, r, sec in pool.imap_unordered(_pf_eval, pts[1:] if first else pts, 1):
+                    f.write(json.dumps(dict(re=pt[0], im=pt[1], lnabs=r[0], arg=r[1], pmin=r[2], pmax=r[3], sec=sec)) + "\n")
+                    f.flush()
+            if first:
+                (pt, r1, sec), (_, r2, _) = first[0].get(), first[1].get()
+                if r1 != r2:
+                    raise SystemExit(f"two workers' determinants at {pt} differ: {r1} against {r2}")
+                with open(cache, "a") as f:
+                    f.write(json.dumps(dict(re=pt[0], im=pt[1], lnabs=r1[0], arg=r1[1], pmin=r1[2], pmax=r1[3], sec=sec)) + "\n")
+                log(f"  prefetch: two workers agree bit for bit at {pt}")
+            log(f"  prefetch round {rnd}: {len(pts)} determinants, {time.time() - t0:.0f} s since the start")
+    bad = [r for r in map(json.loads, open(cache)) if not all(math.isfinite(r[k]) for k in ("lnabs", "arg"))]
+    if bad:
+        raise SystemExit(f"{len(bad)} cached determinants are not finite, e.g. {bad[0]}")
 
 
 def cmd_count(argv):
@@ -127,7 +285,8 @@ def cmd_count(argv):
         logs.append(m)
     st = setup(path, M=int(o["M"]) if "M" in o else None, threads=int(o.get("threads", 1)), kf=kf_of(o, None), log=log,
                fmax=float(o.get("fmax", 1e-15)))
-    tag = o.get("tag", f"D{st.D:.4f}_M{st.M}")
+    ball, octo = int(o.get("ball", 0)), int(o.get("octo", 0))
+    tag = o.get("tag", f"D{st.D:.4f}_M{st.M}") + (f"_ball{ball}" if ball else "") + (f"_octo{octo}" if octo else "")
     logf = os.path.join(data, f"modecount_{tag}.log")
     res = o.get("res", os.path.join(data, "modecount_results.jsonl"))
     require_raw(logf, res)
@@ -148,7 +307,59 @@ def cmd_count(argv):
     poles = [p for _, p in horizon_poles(st)]
     info = dict(D=st.D, M=st.M, kfreeze=st.kf, F=st.F, state=os.path.basename(path), solver="dd (hp + modecount_cx)",
                 Delta=st.Delta, omega=st.omega, lam_g=st.lam_g, lam_f=lam1)
-    W.count(lambda re, im: st.det(re, im), info, poles, dict(o, data=data), log2, tag, res, expected=expected)
+    det = make_det(st, ball, octo)
+    procs = int(o.get("procs", 1))
+    if procs > 1:
+        from hpkernel.driver import save
+        polished = os.path.join(data, f"modecount_{tag}_state.npz")
+        save(polished, st.zh, st.zl, st.meta)
+        prefetch(polished, kf_of(o, None), float(o.get("fmax", 1e-15)), ball, octo, info, poles, expected, o, tag, data, procs,
+                 log2)
+    W.count(det, info, poles, dict(o, data=data), log2, tag, res, expected=expected, boxes_only=boxes_of(o))
+
+
+def cmd_precision(argv):
+    """det M at the given points four ways: the double-double LU's, the exact determinant of the double-double matrix,
+    the exact determinant of the octo-double matrix (the reference), and the exact determinant of the octo-double
+    matrix rounded to double-double (parts 0 and 1: the control, which must show the rounding's phase error). Exits 1
+    when the octo reference moves by more than --ulp_tol (default 1e-6 rad) in phase for one ulp of Re lambda (--ulp):
+    it is smooth to 1e-16 times the slope if it is accurate. --mutate=double builds the reference from the first part
+    only (double precision), which must make --ulp fail."""
+    import json
+    from modecount_common import setup
+    from modecount_qdet import ball_det
+    (path,), o = parse(argv)
+    st = setup(path, threads=1, kf=kf_of(o, None), fmax=float(o.get("fmax", 1e-20)), log=lambda m: None)
+    prec = int(o.get("prec", 320))
+    parts = 1 if o.get("mutate") == "double" else 8
+    wrap = lambda a: math.remainder(a, 2 * math.pi)  # noqa: E731
+    recs, bad = [], False
+    for spec in o["pts"].split(";"):
+        re, im = (float(x) for x in spec.split(","))
+        dd = st.det(re, im)
+        b = ball_det(*[np.ascontiguousarray(x) for x in st.c.mode_matrix(st.zh, st.zl, re, im)], prec)
+        R, I = octo_matrix(st, re, im, parts)
+        oc = ball_octo(R, I, prec)
+        rd = ball_octo(R[:2], I[:2], prec)
+        r = dict(lam=[re, im], dd_lu=dict(lndet=dd[0], arg=dd[1]), dd_ball=dict(lndet=b[0], arg=b[1]),
+                 octo=dict(lndet=oc[0], arg=oc[1], rad_arg=oc[3]), octo_rounded=dict(lndet=rd[0], arg=rd[1]),
+                 err_lu=wrap(dd[1] - oc[1]), err_ddmatrix=wrap(b[1] - oc[1]), err_rounded=wrap(rd[1] - oc[1]))
+        if "ulp" in o:
+            re2 = float(np.nextafter(re, np.inf))
+            R2, I2 = octo_matrix(st, re2, im, parts)
+            o2 = ball_octo(R2, I2, prec)
+            r["ulp"] = dict(darg=wrap(o2[1] - oc[1]), dlndet=o2[0] - oc[0])
+        bad = bad or ("ulp" in r and abs(r["ulp"]["darg"]) > float(o.get("ulp_tol", 1e-6)))
+        recs.append(r)
+        print(f"lambda {re} {im:+}i: octo ln|det| {oc[0]:.9f} arg {oc[1]:+.9f} (ball radius {oc[3]:.0e}); phase errors against it: "
+              f"double-double LU {r['err_lu']:+.2e}, double-double matrix {r['err_ddmatrix']:+.2e}, octo rounded to "
+              f"double-double {r['err_rounded']:+.2e}" + (f"; one ulp up in Re: d arg {r['ulp']['darg']:+.1e}" if "ulp" in r else ""),
+              flush=True)
+    if "out" in o:
+        json.dump(dict(state=os.path.basename(path), D=st.D, F=st.F, prec=prec, points=recs), open(o["out"], "w"), indent=1)
+    if bad:
+        print("FAIL: the octo-double reference is not smooth at one ulp of Re lambda")
+        raise SystemExit(1)
 
 
 def cmd_csv(argv):
@@ -164,7 +375,8 @@ def cmd_csv(argv):
 
 
 def main():
-    cmds = dict(convert=cmd_convert, refit=cmd_refit, rates=cmd_rates, count=cmd_count, csv=cmd_csv)
+    cmds = dict(convert=cmd_convert, refit=cmd_refit, rates=cmd_rates, count=cmd_count, precision=cmd_precision,
+                csv=cmd_csv)
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         raise SystemExit(__doc__)
     cmds[sys.argv[1]](sys.argv[2:])
