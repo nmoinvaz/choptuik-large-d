@@ -1068,7 +1068,7 @@ read (`I1217-mac-close/criteria.md`).
   factorization each.
 - It did not block the walk. The stop at D 3.030 was a stop rule's, and Newton converged from the same state in four
   calls (`I1153-dh610/pilot/p5y_D3.0300_M320.json`). On later charts the walk reached D 3.00884, and on the stretched
-  grid D 3.00596875 with one or two Newton calls per predicted start (`hp/data/stretched_walk.csv` in this repository).
+  grid D 3.00584375 with one or two Newton calls per predicted start (`hp/data/stretched_walk.csv` in this repository).
 
 ## 23. Why the walk stopped at D 3.00584: the last stretch ran out of terms (#1302, 2026-12-23)
 
@@ -1099,3 +1099,9 @@ nodes, in one Newton call, W160's Δ moves by −4.2×10⁻¹³, to 1.9947944461
 other rows' last terms are smaller, so W150 to W158 are not solved again.
 
 The walk's bars now include P5: the last term of either end series is at most 10⁻²⁰ (`hp/i1302/walk_s3.py`).
+
+**The walk goes on (2026-12-23).** W162 converges on the new nodes from the parabola through three points, in one Newton
+call and six chord steps: Δ(3.00584375) = 1.9936585325181057, |F| 1.9×10⁻²⁷. From W160 to W162 the horizon series' last
+term grows 5.0 times, to 4.4×10⁻⁵⁶, as in stage 6, and the centre series' 3.4 times, to 2.1×10⁻⁴⁶. At these rates both
+stay below 10⁻³⁵ to W198 (D 3.0047). The rows are in `hp/data/stretched_walk.csv`, where W160 is now the solve on the
+new nodes.
