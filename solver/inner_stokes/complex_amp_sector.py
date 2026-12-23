@@ -11,8 +11,9 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
     root is under 1e-7: a pole between the two contours would move it by O(1)). If no contour of the family qualifies, or the upper
     band is not clear, the run stops with that message.
 
-    python3 complex_amp_sector.py go R K J FILE [--tmax=1100] [--dxmax=0.15] [--band=0.015]
-        FILE = the sector's file (complex_amp_rays.py's records, or this script's); the last good record starts the walk, which appends to it
+    python3 complex_amp_sector.py go R K J FILE [--tmax=1100] [--dxmax=0.15] [--band=0.015] [--seed=FILE]
+        FILE = the sector's file (complex_amp_rays.py's records, or this script's); the last good record starts the walk, which appends to it;
+        --seed=OTHER (FILE must not exist) starts the sector from the last records of OTHER, a neighbouring sector's arc end: a chain
     python3 complex_amp_sector.py join R K DIR [--sectors=8,..,15] [--out=DATA_PREFIX]
         junctions of neighbouring sectors (F_+-3 bar 1e-6, S_1 bar 1e-2), the points of the circle reached, sup |S_1| and sup |G| over the
         points whose fit spread is under 10 % of |S_1| (and over all of them), and the Cauchy bound on sigma_k from it (exit 1 on a miss);
@@ -103,8 +104,16 @@ def choose(x, u, r1, cn, log, d=BAND, ntry=6):
     return False, dict(cl=rk[0][1] if rk else None, poles=[(abs(p) / r1, float(np.angle(p))) for p in cm.poles][:8])
 
 
-def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print):
+def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None):
     SG.ProbC.JE = SG.make_jac_eval()
+    if seed and not os.path.exists(fn):
+        # chain: the sector starts from the last records of another sector's file (its arc end is this sector's start); the records
+        # are copied with the mark "seed" so that the junction check knows this one is not independent
+        sr = [q for q in R.read_records(seed) if q["stage"] != "fail" and not q["stage"].startswith("stop")][-6:]
+        with open(fn, "w") as fo:
+            for q in sr:
+                fo.write(json.dumps(dict(q, seed=os.path.basename(seed))) + "\n")
+        log(f"seeded from {seed}: {len(sr)} records, last x {complex(*sr[-1]['x']):.4f}")
     recs = [q for q in R.read_records(fn) if q["stage"] != "fail"]
     last = recs[-1]
     hist = [(complex(*q["x"]), np.array([complex(*q["u"][0]), complex(*q["u"][1])]), None) for q in recs[-6:]]
@@ -229,7 +238,7 @@ if __name__ == "__main__":
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     if pos[0] == "go":
         _, finished = go(float(pos[1]), int(pos[2]), int(pos[3]), pos[4], tmax=float(opt.get("tmax", 1100)), dxmax=float(opt.get("dxmax", 0.15)),
-                         d=float(opt.get("band", BAND)))
+                         d=float(opt.get("band", BAND)), seed=opt.get("seed"))
         sys.exit(0 if finished else 1)
 
 
@@ -301,6 +310,8 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1):
             ok = False
             continue
         pa, pb = a[-1], b[-1]
+        if "swap" in MUT and j == js[0]:                   # the control: F_3 and F_-3 exchanged at the end of the first sector's arc
+            pa = dict(pa, u=pa["u"][::-1])
         if abs(pa["x"] - pb["x"]) > 1e-9 * Rr:
             junc.append((j, j + 1, abs(pa["x"] - pb["x"]) / Rr, None, None, "arc end is not at the next sector's angle"))
             ok = False
@@ -311,12 +322,21 @@ def join(Rr, K, d, js, prefix, bar_F=1e-6, bar_S=1e-2, resolved=0.1):
         ok &= good
         junc.append((j, j + 1, abs(pa["x"] - pb["x"]) / Rr, dF, dS, "ok" if good else "FAIL"))
     allp = [p for j in js for p in pts[j]]
+    seeded = {j: any(q.get("seed") for q in R.read_records(os.path.join(d, f"sector_R{Rr:g}_K{K}_{j}.jsonl"))) for j in js}
     for j, jn, dx, dF, dS, st in junc:
+        if seeded.get(jn):
+            st += " (not independent: sector %d was started from the end of sector %d)" % (jn, j)
         print(f"junction {j}|{jn}: |dx|/R {dx}, F_+-3 {dF}, S_1 {dS}: {st}")
     sig = F.load()
     G = lambda p: abs(p["S"] * np.exp(-F.KBAR * p["x"]))
     res = [p for p in allp if p["spread"] < resolved * abs(p["S"])]
-    summ = dict(points=len(allp), resolved=len(res), sup_S_all=max(abs(p["S"]) for p in allp), sup_S_resolved=max(abs(p["S"]) for p in res) if res else float("nan"),
+    # the real-analytic relation at x = -R (the start of sector K/2 reached through the upper half): F_-3/A = conj(F_3/A)
+    sm = {}
+    if K // 2 in pts:
+        r0_ = [p for p in pts[K // 2] if p["stage"] == "ray"]
+        if r0_:
+            sm["closure_F_at_pi"] = float(abs(r0_[-1]["u"][1] - np.conj(r0_[-1]["u"][0])) / abs(r0_[-1]["u"][0]))
+    summ = dict(points=len(allp), **sm, resolved=len(res), sup_S_all=max(abs(p["S"]) for p in allp), sup_S_resolved=max(abs(p["S"]) for p in res) if res else float("nan"),
                 arg_sup_S_resolved=float(np.angle(max(res, key=lambda p: abs(p["S"]))["x"])) if res else float("nan"),
                 sup_G_all=max(G(p) for p in allp), sup_G_resolved=max(G(p) for p in res) if res else float("nan"),
                 phi_min=min(p["phi"] for p in allp), phi_max=max(p["phi"] for p in allp))
