@@ -1836,6 +1836,24 @@
   "closure": 26
  },
  {
+  "check": "m9_zero",
+  "confidence": "strong",
+  "line": 0,
+  "items": 5,
+  "kind": "S",
+  "producers": "solver/proof/m7_wind.py;solver/inner_stokes/zeros_by_M.py",
+  "imports": "",
+  "command": "python3 m7_wind.py tune (notes/P6_scope.md section 2.7), then python3 zeros_by_M.py csv --m9=tune_p3_k1.json",
+  "inputs": "raw",
+  "cost": "",
+  "found_by": "the check",
+  "producer_found": "yes",
+  "reads": "solver/inner_stokes/data/zeros_by_M.csv",
+  "census": "{}",
+  "note": "added after the audit runs (#360): not yet run under float64_audit.py",
+  "closure": 0
+ },
+ {
   "check": "m3_enclosure",
   "confidence": "strong",
   "line": 3993,

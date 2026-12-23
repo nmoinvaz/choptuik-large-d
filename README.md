@@ -552,7 +552,7 @@ The large-D theory credits:
   ([The limit D → ∞](#the-limit-d--), [notes/DINF_FITS.md](notes/DINF_FITS.md)).
 - The limit D → 3. Our polynomial in √(D − 3) keeps Δ(3) finite, between 1.72 and 1.80 over the fit degrees. Ecker
   et al. read a power law Δ → 0. The readings separate below D ≈ 3.04. The double-double family ends at its sonic
-  closing, D ≈ 3.0431, and the tilted-chart march (#1153) continues past it to D = 3.02
+  closing, D ≈ 3.0431, and the tilted-chart march (#1153, #1302) continues past it to below D = 3.006
   ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md); [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3), the
   limit graph).
 - The proof status. The selection rule is a conjecture with hypotheses H1–H2 and gaps (a)–(c). The one-harmonic
@@ -565,11 +565,11 @@ The large-D theory credits:
   decide nothing yet, so a continuously self-similar solution[^7] taking over the threshold is not excluded.
 - Open: the D = ∞ selection rule itself. Without gravity the multiplier is C(n,s) (Proposition 2), asymptotically a
   $`{}_2F_0`$ Stokes constant (the inner problem), and propagation inside the light cone cannot change whether it
-  vanishes (Proposition 3). With gravity, their vanishing with three and five harmonics, and without truncation, selects
-  ω ever closer to ω∞ (to within 5×10⁻⁵ without truncation, at twenty-two orders), with the measured shape
-  ([LARGE_D.md](LARGE_D.md#the-inner-problem-at-large-x)). What remains:
-  - to converge these further (M = 9 and radius checks of M = 7; the amplitude series beyond its twenty-two computed
-    orders across ω);
+  vanishes (Proposition 3). With gravity, their vanishing with three to nine harmonics, and without truncation, selects
+  ω ever closer to ω∞, with the measured shape ([LARGE_D.md](LARGE_D.md#the-inner-problem-at-large-x)). With nine
+  harmonics ω/ω∞ = 0.99999944 ([notes/P6_scope.md](notes/P6_scope.md)); without truncation, at twenty-two orders, it is
+  within 5×10⁻⁵ of 1. What remains:
+  - to converge these further (eleven harmonics; the amplitude series beyond its twenty-two computed orders across ω);
   - to see whether the harmonic-1 condition lands exactly on ω∞;
   - to prove the working hypothesis that this is the selection rule.
 

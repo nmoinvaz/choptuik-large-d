@@ -5470,6 +5470,19 @@ def m7_enclosure():
 
 
 @check
+def m9_zero():
+    """The nine-harmonic zero (#360) and its shift from M = 7: solver/inner_stokes/data/zeros_by_M.csv against the README, PROOF.md and
+    notes/P6_scope.md section 2.7"""
+    r = next(r for r in csv.DictReader(open(os.path.join(ROOT, "solver/inner_stokes/data/zeros_by_M.csv"))) if r["M"] == "9")
+    n = "notes/P6_scope.md"
+    return [("M = 9 omega/omega_inf", float(r["w_over_winf"]), 0.99999944, 1e-8, [("README.md", "ω/ω∞ = 0.99999944"), ("PROOF.md", "0.9999994")]),
+            ("M = 9 amplitude", float(r["A"]), 2.719204124, 1e-9, [(n, "| 9 | 2.719204124 | 0.999999444 |")]),
+            ("M = 9 kappa in omega", float(r["kappa_w"]), -0.033, 1e-3, [(n, "κ₉ = −0.033")]),
+            ("M = 9 kappa in A", float(r["kappa_A"]), -0.051, 1e-3, [(n, "−0.051 in A")]),
+            ("M = 9 coupling a pair", float(r["g"]), 0.57, 1e-2, [(n, "g₉ = 0.57")])]
+
+
+@check
 def m3_enclosure():
     """Theorem A(M = 3)'s zero (#658): the point certificate's enclosure in solver/proof/logs/A_M_krawczyk_M3_1e-10.log,
     and the same box from the independent mpmath-interval recheck (A_M_recheck_M3_1e-10.log) rounded outward, against
