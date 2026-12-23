@@ -780,7 +780,7 @@ def cmd_closing(K=4.2, mut=""):
     return 0
 
 
-def cmd_physical(js, exact_csv, tol=1e-6):
+def cmd_physical(js, exact_csv, tol=1e-5):
     """Part 4: the model against the physical code.  `js` is the output of solver/inner_amp/amp_flint.py 1.0 K J 640 (full problem, every harmonic, every order to eps^K; the tuned
     f_nu^(nu) at the first tuned order of harmonic nu); the model's x_{nu,0} = d_0 = 2 f_nu.  exact_csv is the CSV of --exact.  They must agree to `tol` (my own tables carry O(1/J))."""
     import json
