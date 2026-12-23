@@ -16,7 +16,8 @@ b8m_lc.py's constants (`m1check`).  Arc mode only.
     python3 b8m3_lc.py exponents L0 [--M=3]      the exponents at x = 1 as ball enclosures over the box and n >= e^L0: Re > N_L, spread, non-resonance
     python3 b8m3_lc.py check [--M=3]       the gauge c^K(1) = 1 on every harmonic, atoms against b8m3_ref.py (M = 3), the exponents against
         Galerkin T = -omega d/dtheta - 1 + F^2 of lightcone_exponents.py's form
-    python3 b8m3_lc.py m1check [--lip]     M = 1 through this path against b8m_lc.py's constants (stored log b8m_lc_K4.log: 73.89, full)
+    python3 b8m3_lc.py m1check [L0] [--outer=arc|full] [--stored=b8m_lc_K4.log]   M = 1 through this path against b8m_lc.py's own and the stored log
+        (`m1check 73.89 --outer=full --stored=b8m_lc_K4.log` is the certified M = 1 run, exit 0)
     python3 b8m3_lc.py c5 [--M=3]          |c_5(0)|_1 and |c_6(0)|_1, |c_7(0)|_1 of the first implementation's series (b8m_formal), M = 1 and 3
     python3 b8m3_lc.py d0check L0 [--M=3] [--d0max=6.1e7] [--rec=records.jsonl]    d0 against the series value and against d0max
     python3 b8m3_lc.py csv OUT.csv IN.jsonl [...]      the rows of data/b8m3_lc.csv: python3 b8m3_lc.py csv data/b8m3_lc.csv b8m3_lc_scan_K4_arc_uniq.jsonl
@@ -168,6 +169,15 @@ def cmd_m1check():
             w = rb[key][a]
             worst = max(worst, abs(v - w) / (abs(v) + 1e-300))
     print(f"largest relative difference over the records' numbers: {worst:.2e}")
+    if OPTS.get("stored"):
+        st = json.loads(open(OPTS["stored"] if os.path.isabs(OPTS["stored"]) else os.path.join(HERE, OPTS["stored"])).readline())
+        w2, n2 = 0.0, 0
+        for key in ("hyp", "P_hyp", "ratio", "diag", "kernel", "h_fixed"):
+            for a, v in st.get(key, {}).items():
+                w2 = max(w2, abs(v - rb[key][a]) / (abs(v) + 1e-300))
+                n2 += 1
+        print(f"against the stored record {OPTS['stored']}: {n2} numbers, largest relative difference {w2:.2e}")
+        worst = max(worst, w2)
     return 0 if (ok and res[0][1] and res[1][1] and worst < 1e-9) else 1
 
 
@@ -511,22 +521,35 @@ def cmd_direct():
         for pt in pts:
             if len(pt) == 3:
                 r, a, xv = pt
-                band = "L"
             else:
                 r, a = pt
                 xv = r * mp.expj(a)
-                band = "L" if abs(xv - 1) <= mp.mpf("0.025") else ("N0" if r <= mp.mpf("0.05") else ("Na" if r <= mp.mpf("1.5") else ("Nb" if r <= 20 else "F")))
+            # every band whose closed region holds the point (the radii 0.05, 1.5, 20 belong to two bands)
+            bands = []
+            if abs(xv - 1) <= mp.mpf("0.025"):
+                bands = ["L"]
+            else:
+                tol = mp.mpf("1e-12")
+                if r <= mp.mpf("0.05") + tol:
+                    bands.append("N0")
+                if mp.mpf("0.05") - tol <= r <= mp.mpf("1.5") + tol:
+                    bands.append("Na")
+                if mp.mpf("1.5") - tol <= r <= 20 + tol:
+                    bands.append("Nb")
+                if r >= 20 - tol:
+                    bands.append("F")
             rho = (1 + r) ** 2 / n
             th = r / (1 + r)
             vV, vS, vb, vc = (DR.evv(d, ep, xv, k_) for d, k_ in ((RV, O), (RS, O), (Rb, E), (Rc, E)))
             VK, SK, bK, cK = (DR.evv(d, ep, xv, k_) for d, k_ in ((VT, O), (ST, O), (bT, E), (cT, E)))
             q = DR.qop(ep, xv, om, VK, SK, bK, cK)
             rbh = vb - q * vS
-            rt = dict(V=DR.l1(vV) / (hy[f"V.{band}"] * rho ** 5), S=DR.l1(vS) / (hy[f"S.{band}"] * th * rho ** 5),
-                      b=DR.l1(rbh) / (hy[f"b.{band}"] * th * rho ** 5), c=DR.l1(vc) / (hy[f"c.{band}"] * rho ** 5))
-            for key, v in rt.items():
-                kk = (band, key)
-                worst[kk] = max(worst.get(kk, 0), float(v))
+            for band in bands:
+                rt = dict(V=DR.l1(vV) / (hy[f"V.{band}"] * rho ** 5), S=DR.l1(vS) / (hy[f"S.{band}"] * th * rho ** 5),
+                          b=DR.l1(rbh) / (hy[f"b.{band}"] * th * rho ** 5), c=DR.l1(vc) / (hy[f"c.{band}"] * rho ** 5))
+                for key, v in rt.items():
+                    kk = (band, key)
+                    worst[kk] = max(worst.get(kk, 0), float(v))
         for kk, v in sorted(worst.items()):
             over += v >= 1
             allrows.append((L, kk, v))
