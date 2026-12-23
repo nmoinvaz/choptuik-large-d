@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 518 result · 80 negative · 101 correction · 7 retraction · 42 superseded
+58 discovery · 519 result · 80 negative · 101 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f890"></a>F890 | 2026-12-23 | The last open box of the three-harmonic zero count (A 3.6623 to 3.9123, omega/omega_inf 0.2065 to 0.3065), followed on the sheet continuous with the known zero: the north-west quarter has winding -2.8e-16 and no zero. The lower half stays uncounted: on its south edge the root has no value for A 3.7077 to 3.7395, and J_3 is nearly singular at both ends. | numerical evidence | selection rule | [#1076](https://github.com/nmoinvaz/choptuik-large-d/issues/1076) |
 | <a id="f889"></a>F889 | 2026-12-23 | The truncated inner problem with nine harmonics has a zero at A = 2.7192041244, omega/omega_inf = 0.999999444 (7 harmonics: 1.0000256). The shift from M = 7 is -0.033 of the previous one in omega and -0.051 in A, within the 1/4 that hypothesis (R) allows, so (R)'s first instance holds. One zero in multiprecision, checked at two radii and two precisions, not certified. | numerical evidence | selection rule | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f888"></a>F888 | 2026-12-23 | Lemma J1 (a jump of the outer solution whose label vanishes at u* is zero, read by the inner flow on the real segment) closes with one harmonic at u* = 0.00919681 for n >= e^79.55, at 0.4135 < 1. Two steps await a review. With three harmonics lemma S caps u* at 0.008556, where ln n0(3) would be 82 to 89 in double precision, but the bound on the real segment then needs ln n >= 160. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f887"></a>F887 | 2026-12-23 | The low-D walk's points W152 to W158 are solved at M' 384, down to D 3.00596875 (Delta 1.99592842044), with 1 or 2 Newton calls each and no error estimate yet. The 57-coefficient Delta(D) formula, fitted to D >= 3.00621875 only, misses them by 6.5e-10 to 1.4e-9, inside the spread over its passing fits (1.8e-9 to 7.5e-9). | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) [#1206](https://github.com/nmoinvaz/choptuik-large-d/issues/1206) |
