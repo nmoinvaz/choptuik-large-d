@@ -5,7 +5,7 @@
             [--ref=DELTA --ref_tol=1e-9] [--mutate=none|sign]
     python3 ladder_solve.py walk OUTDIR --states=S1.npz,S2.npz,... --D=65,55,50,46 [--deg=3] [--ks=260] [--threads=2] [--csv=1] [--partial=1]
 
-solve: Newton steps without damping, stopped when a step moves a scaled unknown by more than 1 or |F| fails to meet --tol in 25 steps. First harmonics 1 and 3 of p1 are free and 5 to 13 held at the start's values, then two more are freed at a time up
+solve: Newton steps, each block's step cut to 0.2 in the scaled unknowns, stopped when |F| fails to meet --tol in 40 steps. First harmonics 1 and 3 of p1 are free and 5 to 13 held at the start's values, then two more are freed at a time up
 to --kf; those above --kf are zero. OUT.npz is saved only when every stage converges, with one json line in OUT.npz.jsonl: Delta, A = harmonic 1 of p1 times sqrt(D-2), the harmonics, |F| and Delta's gain (its first-order
 error is at most gain |F|). --mutate=sign starts from the start with p1's harmonic 1 halved, which must not reach the same
 solution. walk: each D from the polynomial in 1/n through the last deg + 1 solved states (second_walk.plain), solved free;
@@ -29,9 +29,17 @@ from form_s import held_field, scale_s  # noqa: E402
 from octo_corrector import load_o, save_o  # noqa: E402
 
 
-def newton(c, z, held=None, tol=1e-36, it_max=25, say=""):
-    """undamped Newton on z in four parts: the residual in quad-double, the Jacobian and its solve in double-double; held:
-    p1's harmonics that stay fixed (four parts), on the horizon block's p rows"""
+def blocks(M, K):
+    """form S's unknowns from the center outward: (p1, c0), each node, (m_h, Delta)"""
+    b = [slice(0, 2 * M)] + [slice(2 * M + 3 * M * i, 2 * M + 3 * M * (i + 1)) for i in range(K)]
+    return b + [slice(2 * M + 3 * M * K, 3 * M + 3 * M * K + 1)]
+
+
+def newton(c, z, held=None, tol=1e-36, it_max=40, say="", cap=0.2):
+    """Newton on z in four parts: the residual in quad-double, the Jacobian and its solve in double-double; held: p1's
+    harmonics that stay fixed (four parts), on the horizon block's p rows. Each block's step is cut to cap in the scaled
+    variables: an outer error e returns at the center as e^2 times up to 1e20, while the center hardly acts on the outer
+    blocks, so these converge whatever the center does and the center follows"""
     from multidouble import dd_solve, qd_axpy
     L, M, K = c.L, c.M, c.K
     off = [np.zeros(L) for _ in range(4)]
@@ -48,11 +56,19 @@ def newton(c, z, held=None, tol=1e-36, it_max=25, say=""):
         t0 = time.time()
         J = c.J(z)
         d = dd_solve(C(J[0]), C(J[1]), C(-np.asarray(f[0])), C(-np.asarray(f[1])))
-        zn = [C(np.asarray(q)) for q in qd_axpy(1.0, C(np.asarray(d[0])), C(np.asarray(d[1])), np.zeros(L), np.zeros(L), *z)]
-        big = float(np.abs(scale_s(zn[0], c.D, M, K) - scale_s(z[0], c.D, M, K)).max())
-        print(f"    {say} it {it}: |F| {nF:.2e}, scaled step {big:.1e}, Delta {zn[0][-1]:.13f}, {time.time() - t0:.0f} s", flush=True)
-        if not np.isfinite(big) or big > 1.0:
+        dh, dl = np.array(d[0]), np.array(d[1])
+        y = np.abs(scale_s(z[0] + dh, c.D, M, K) - scale_s(z[0], c.D, M, K))
+        size = [float(y[b].max()) for b in blocks(M, K)]
+        if not np.all(np.isfinite(size)) or size[-1] > 1.0:
+            print(f"    {say} it {it}: |F| {nF:.2e}, steps by block " + " ".join(f"{v:.0e}" for v in size), flush=True)
             return z, nF, False
+        for b, v in zip(blocks(M, K), size):
+            if v > cap:
+                dh[b] *= cap / v
+                dl[b] *= cap / v
+        zn = [C(np.asarray(q)) for q in qd_axpy(1.0, C(dh), C(dl), np.zeros(L), np.zeros(L), *z)]
+        print(f"    {say} it {it}: |F| {nF:.2e}, steps center to horizon " + " ".join(f"{v:.0e}" for v in size)
+              + f", Delta {zn[0][-1]:.13f}, {time.time() - t0:.0f} s", flush=True)
         z = zn
     return z, nF, bool(nF <= tol)
 
