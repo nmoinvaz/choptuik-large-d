@@ -467,7 +467,7 @@ def smin_power(M, data, ev, say):
     for (n1, j1, s1), (n2, j2, s2) in zip(vals, vals[1:]):
         pj, ps, nm = local_power(j1, j2, n1, n2), local_power(s1, s2, n1, n2), np.sqrt(n1 * n2)
         out.append(dict(D=n2 + 2, J=pj, S=ps))
-        say(f"  D {n1 + 2:g} -> {n2 + 2:g}: J {pj:.3f}, S {ps:.3f}; J's excess x n {(pj - pred) * nm:.0f}")
+        say(f"  D {n1 + 2:g} -> {n2 + 2:g}: J {pj:.3f}, S {ps:.3f}; excess x n: J {(pj - pred) * nm:.0f}, S {(ps - pred) * nm:.0f}")
     return out
 
 
