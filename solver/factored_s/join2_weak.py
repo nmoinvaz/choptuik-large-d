@@ -22,8 +22,8 @@ compare     S(n) = E n^-1 W n^-G K, K = Dk Cmap: E = E(x_l) = ((1 - x_l^2) / x_l
             by 0.5, --mutate=grid compares the grid join's S (M = 3); each must fail.
 
     python3 join2_weak.py exponents
-    python3 join2_weak.py compare --blocks=DIR
     python3 join2_weak.py block --records=I1128-proj-mm5 --out=DIR --procs=6
+    python3 join2_weak.py compare --blocks=DIR --csv=join2_weak.csv
 """
 import argparse
 import csv
@@ -40,6 +40,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "solver", "inner_stokes"))
 from inner_np import Inner  # noqa: E402
 
+GAP = 10  # a point counts when J's singular values split by this factor after the M + 1 smallest
 W_INF = 2 * np.pi / 1.64389375
 BOXES = {3: "A_M_box_M3_1e-10.json", 5: "A_M_box_M5_1e-13.json"}
 ZERO_M1 = [2.54214804761, 0.77699401361]  # proof/A_certify.md 11.7
@@ -97,7 +98,7 @@ class Linear:
         return self.seen[z]
 
     def full(self, u):
-        L, no, ne = len(self.x.k), self.no, self.ne
+        L, no = len(self.x.k), self.no
         dP, dQ, dC = np.zeros(L, complex), np.zeros(L, complex), np.zeros(L, complex)
         dP[self.io], dQ[self.io], dC[self.ie] = u[:no], u[no:2 * no], u[2 * no:]
         return dP, dQ, dC
@@ -109,7 +110,7 @@ class Linear:
         return (x.mul(dC, Q, o) + x.mul(C, dQ, o) - (1 + s) * dP)[self.io]
 
     def apply(self, z, u):
-        x, o, e, s, m = self.x, self.x.odd, self.x.even, self.s, self.x.mul
+        o, e, s, m = self.x.odd, self.x.even, self.s, self.x.mul
         P, Q, C = self.background(z)
         dP, dQ, dC = self.full(u)
         Phi = m(C, Q, o) - (1 + s) * P * o
@@ -161,7 +162,7 @@ def cmd_exponents(o):
                 continue
             zs = [0.002, 0.001, 0.0005]
             vals = [measured(lin, ev[i], vr[:, i], vl[i], z) for z in zs]
-            lim = np.polyfit(zs, vals, 2)[-1]  # extrapolation in z, not a quoted fit of data
+            lim = (vals[0] - 6 * vals[1] + 8 * vals[2]) / 3  # Richardson to z = 0
             err = abs(lim - ev[i])
             good = err < 1e-3
             ok &= bool(good)
@@ -365,7 +366,7 @@ def stokes(p, M, xi1, mutate=None):
     return np.linalg.solve(fast_matrix(p, M, xi1, mutate), jump_jacobian(p, M, xi1))
 
 
-XI1, XI2 = 0.2, 0.22  # the radii of Dk and of its check
+XI1, XI2 = 0.2, 0.18  # the radii of Dk and of its check
 CSV = ["file", "set", "M", "D", "gap", "separated", "ratio_max", "left_share_min", "Jll_smin", "S_sv",
        "det_power_from_previous", "low_row_sine_from_previous", "low_row_sine_times_n", "exponent_error_from_previous"]
 DET_BASIS = ["1", "ln n", "ln n / n", "1 / n", "ln n / n^2", "1 / n^2"]
