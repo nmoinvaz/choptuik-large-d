@@ -25,6 +25,21 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
         ../../data/complex_amp_sector)
 Mutations (each exit 1): go --mutate=band (no band check, so no contour is ever chosen: it stalls where one is needed), join --mutate=swap (F_3 and
 F_-3 exchanged at the end of the first sector), symm --mutate=noswap (the mirror without the swap), known --mutate=shift (the point moved by 1e-3).
+    go options (7.13): --r1scale=F (the matching radius is F r1_of(x); 0.9 on sector 14), --goal=G (the predictor error the step aims at; a
+        step follows (G / error)^(1/4) between 0.4 and 1.5 times the last), --dxmax. The contour is chosen in the order: the one in use, small
+        moves of it (each parameter by one and two grid steps), 7.11's contour, the family with a non-negative cell clearance by distance, and
+        when none has one, those down to -0.04 by clearance; each by its band (1 s), at most 400 s a choice. After a failed attempt the
+        contour is chosen at the predicted point before the next one. Hermite predictor from the records' du.
+        Mutations: go --mutate=oldrule (7.12's choice: the 24 best by cell clearance only), --mutate=tangent (the 7.12 predictor: the tangent
+        at the last point only), --mutate=nopre, --mutate=nocontrol (no step control)
+    python3 complex_amp_sector.py r1test FILE K1,K2 --scale=1.0,0.9 [--csv=data/complex_amp_r1test.csv]
+        tunes records K at scale * r1 from the record's root: F_+-3 and S_1 against the record's (exit 1 on a miss; --mutate=other compares with
+        another point's record). Written with `r1test RAW/I363-circle2-sprite/R12K16/sector_R12_K16_{8,9}.jsonl 50 --scale=1.0,0.9` and `... _15.jsonl 50,75 ...`
+    python3 complex_amp_sector.py stall FILE ARG [--mutate=tangent] [--csv=data/complex_amp_stall.csv]
+        the tuning at R e^{i ARG} from the last records of FILE and, at the iterate it ends on, the Jacobian's singular values, the residual's
+        noise as a Newton step, the bands and the error of S_1 from the step not taken (exit 1 when Newton does not converge). Written with
+        `stall RAW/I363-circle2-sprite/R12K16/sector_R12_K16_14.jsonl -0.5401` and the same with `--mutate=tangent`
+    python3 complex_amp_sector.py meet FILE_A FILE_B [--csv=..] [--tag=T]   two runs at the same points of the circle: F_+-3 and S_1 (exit 1 on a miss; --mutate=swap)
     python3 complex_amp_sector.py twocont FILE K [--csv=data/complex_amp_twocont.csv] [--tag=T]
                                                                     at record K: a second contour B of another clearance, with a clear band, and its Newton step from A's root
     python3 complex_amp_sector.py known NEW OLD X_RE X_IM          the records of two runs at one point: F_+-3 and S_1 (exit 1 on a miss; --mutate=shift)
@@ -629,6 +644,7 @@ def twocont(fn, k, d=BAND, out_csv=None, tag=""):
     recs = [q for q in R.read_records(fn) if q["stage"] != "fail" and not q["stage"].startswith("stop")]
     q = recs[k]
     x, A, F3, Fm3, r1 = J.rec_point(q)
+    r1 = q.get("r1", r1)                                       # the matching radius the record was tuned at
     pa = tuple(q["contour"]) if "contour" in q else (1.0, 0.0, 1.0, 0.0)
     cm = CE.cell_map(A, F3, Fm3, r1, -1)
     cen, hlf = cm.blocked()
