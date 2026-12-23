@@ -3,8 +3,8 @@
 
 The third and the second are read from their tables (the last row of each D, the one with the most harmonics released;
 --low adds the second below D 250), the known solution from its stored states,
-RAWCLONE/I1098-mac-a/ladder_records/D<D> (the highest release there). A is |harmonic 1 of p1| sqrt(D - 2), as in the
-tables. D are those of data/third_solution.csv; the known columns are blank where no state is stored.
+RAWCLONE/I1098-mac-a/ladder_records/D<D> or, to D 215, RAWCLONE/I1177-win2/below216_records/D<D>/record (the highest
+release there). A is |harmonic 1 of p1| sqrt(D - 2), as in the tables. D are those of data/third_solution.csv; the known columns are blank where no state is stored.
 
     python3 third_solution_compare.py RAWCLONE --csv=data/third_solution_compare.csv
     python3 third_solution_compare.py RAWCLONE --check=data/third_solution_compare.csv [--mutate=scale]
@@ -46,13 +46,16 @@ def delta_A(path):
 
 
 def known(clone, D, scale):
-    records = os.path.join(clone, "I1098-mac-a", "ladder_records")
+    if D <= 215:
+        records, sub = os.path.join(clone, "I1177-win2", "below216_records"), os.path.join(f"D{D:.1f}", "record")
+    else:
+        records, sub = os.path.join(clone, "I1098-mac-a", "ladder_records"), f"D{D:g}"
     if not os.path.isdir(records):
         raise SystemExit(f"no {records}")
-    folder = os.path.join(records, f"D{D:g}")
+    folder = os.path.join(records, sub)
     if not os.path.isdir(folder):
         return "", ""
-    files = glob.glob(os.path.join(folder, f"release_ls_h*_D{int(D)}.0000.npz"))
+    files = glob.glob(os.path.join(folder, f"release_ls_h*_D{D:.4f}.npz" if D <= 215 else f"release_ls_h*_D{int(D)}.0000.npz"))
     if not files:
         raise SystemExit(f"no released state in {folder}")
     f = max(files, key=lambda p: int(re.search(r"_h(\d+)_", os.path.basename(p)).group(1)))
