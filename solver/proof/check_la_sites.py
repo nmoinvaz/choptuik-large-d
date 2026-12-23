@@ -183,6 +183,11 @@ DD364F = ("double-precision numerics of #364 (the exact-flow bound on W at M har
           "certifies nothing, and writes a CSV of its own numbers into solver/proof/data and JSON into the raw-data repository")
 EXEMPT[("n0_flow.py", None)] = DD364F
 EXEMPT[("n0_flow_forward.py", None)] = DD364F
+DD364J = ("double-precision numerics of #364 (the review of J1_lemma.md and H2 at M harmonics): numpy eigenvalues, products and absolute "
+          "values of matrices of at most 14 x 14, libm exponentials, and finite-difference Jacobians of the model; numerical evidence, "
+          "certifies nothing, and writes only JSON of its own numbers into the raw-data repository")
+EXEMPT[("j1_h2_M3.py", None)] = DD364J
+EXEMPT[("j1_review_M1.py", None)] = DD364J
 DD364G = ("double-precision numerics of #364 (B8's bootstrap and its kernel gain at M harmonics): numpy evaluates exact polynomials and "
           "their norms at sample points, a 4 x 4 eigenvalue problem and a 6 x 6 determinant check; scipy's Nelder-Mead searches weights; "
           "numerical evidence, certifies nothing, and writes CSVs of its own numbers into solver/proof/data")
