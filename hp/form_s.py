@@ -1333,6 +1333,30 @@ def cmd_release(argv):
     return 0
 
 
+def at_floor(before, after, dz, dz_max=1e-12):
+    """whether a step from size `before` to `after` is at a floor: a cut by less than 10x while the step's max|dz| is at
+    most dz_max (AGENTS.md, Runs). A larger step that cuts by less is still moving the solution."""
+    return after * 10.0 > before and dz <= dz_max
+
+
+def cmd_floor_check(argv):
+    """floor_check [--mutate nodz]: at_floor on steps of real runs. --mutate nodz drops the bound on the step's size, as
+    release_ls did before; it must fail (exit 1)."""
+    _, o = opts(argv, dict(mutate=""))
+    lim = float("inf") if o["mutate"] == "nodz" else 1e-12
+    cases = [("third solution D 896, h11: the pending dDelta grew", 2.9e-9, 2.15e-7, 2.15e-7, False),
+             ("fourth solution D 1291, h5: |F| cut 1.97x by a step of 2.2e-9", 6.6e-33, 3.35e-33, 2.2e-9, False),
+             ("a small step that cuts 2x", 1e-40, 5e-41, 1e-20, True),
+             ("a small step that cuts 100x", 1e-40, 1e-42, 1e-20, False)]
+    bad = 0
+    for name, a, b, dz, want in cases:
+        got = at_floor(a, b, dz, lim)
+        bad += got != want
+        print(f"  {'ok  ' if got == want else 'FAIL'} {name}: floor {got}, expected {want}")
+    print(f"FLOOR CHECK: {'PASS' if not bad else f'FAIL ({bad} of {len(cases)})'}")
+    return int(bad > 0)
+
+
 def release_ls_eta(prev_F, tol, tgt_s, full_s):
     """(seconds, rule) an outer step of release_ls is priced at. An outer that follows one which left |F| within --tol
     meets the release test's residual condition, so it is priced as the last target step: the full step runs only when
@@ -1372,8 +1396,8 @@ def cmd_release_ls(argv):
     of the step is below --tol_h, or the target residual is at most --tol and the pending full step's Delta part is at
     most --ddelta (1e-25): at D 1000 with harmonics past 17 free, a residual of 2e-54 still left a step moving Delta by
     2.7e-22 along the near-null top harmonics. Below --tol the step is taken while it is accepted at a residual below
-    --tol, and the release ends at a Delta floor (the pending Delta part falling by less than 10x in a step), logged as
-    not released. An inner solve that ends at its floor stop counts as solved. Each accepted outer step's state is saved (release_ls_h<k>_D<D>_step.npz; --harm k from it
+    --tol, and the release ends at a Delta floor (the pending Delta part falling by less than 10x in a step whose max|dz|
+    is at most 1e-12, at_floor), logged as not released. An inner solve that ends at its floor stop counts as solved. Each accepted outer step's state is saved (release_ls_h<k>_D<D>_step.npz; --harm k from it
     resumes, since the held values are read from the state). --res: the residual's precision (od, or qd).
     --inner nk: the inner held solves by Newton-Krylov (form_s_nk.NK.newton: GCR on difference jvps of octo-double
     residuals, preconditioned by one reused Jacobian's QDLu); --target nk: the target step too (NK.step); both need
@@ -1495,7 +1519,9 @@ def cmd_release_ls(argv):
             dk = band_coeffs(np.asarray(d[0])[:M], np.asarray(d[1])[:M], M, [k], exact=True,
                              rest=[np.asarray(p)[:M] for p in d[2:]])[0]
             ndk = float(max(abs(dk[0]), abs(dk[1])))
-            rec = dict(harm=k, outer=outer, F=nr, dh=ndk, dDelta_full=float(np.asarray(d[0])[-1]), pmin=pmin, pmax=pmax)
+            dz = float(np.abs(np.asarray(d[0])).max())
+            rec = dict(harm=k, outer=outer, F=nr, dh=ndk, dz=dz, dDelta_full=float(np.asarray(d[0])[-1]),
+                       pmin=pmin, pmax=pmax)
             tgt_s[jk] = time.time() - t0
             print(f"    h{k} outer {outer}: target |F| {nr:.2e}, harmonic-{k} step {ndk:.2e} ({tgt_s[jk]:.0f} s)",
                   flush=True)
@@ -1508,7 +1534,7 @@ def cmd_release_ls(argv):
                 print(f"  h{k} outer {outer}: target |F| {nr:.2e}, harmonic-{k} step {ndk:.2e}, the step's dDelta "
                       f"{rec['dDelta_full']:+.2e}: released", flush=True)
                 break
-            if small and prev_dd is not None and add * 10.0 > prev_dd:
+            if small and prev_dd is not None and at_floor(prev_dd, add, dz):
                 rec.update(done=False, ddelta_floor=add)
                 with open(log, "a") as fh:
                     fh.write(json.dumps(rec) + "\n")
@@ -1573,9 +1599,11 @@ def cmd_release_ls(argv):
             step_s[jk] = rec["s"]
             # with --target nk there is no Jacobian precision to move to: the NK step escalates by itself
             nxt = None if (nk is not None and o["target"] == "nk") else {"dd": "qd", "qd": "qq"}.get(jk)
-            if acc and nt * 10.0 > nr and not (ndk < float(o["tol_h"]) or nt <= float(o["tol"])):
+            if (acc and at_floor(nr, nt, dz, float("inf") if nxt else 1e-12)
+                    and not (ndk < float(o["tol_h"]) or nt <= float(o["tol"]))):
                 # floor stop of the outer iteration: an accepted step that cuts the target residual by less than 10x
-                # hands the harmonic to the next Jacobian precision, and at qq ends its release (not released)
+                # hands the harmonic to the next Jacobian precision, and at qq ends its release (not released) when the
+                # step was small too
                 rec_floor = f"cut {nr / nt:.2f}x (< 10x)"
                 if nxt:
                     jac_by[k] = nxt
@@ -2102,7 +2130,8 @@ def main():
     cmd = sys.argv[1]
     return dict(check=cmd_check, cond=cmd_cond, jump=cmd_jump, planted=cmd_planted, release=cmd_release,
                 release_ls=cmd_release_ls, release_joint=cmd_release_joint, mobcheck=cmd_mobcheck,
-                relayout=cmd_relayout, regrid=cmd_regrid, fit_check=cmd_fit_check)[cmd](sys.argv[2:])
+                relayout=cmd_relayout, regrid=cmd_regrid, fit_check=cmd_fit_check,
+                floor_check=cmd_floor_check)[cmd](sys.argv[2:])
 
 
 if __name__ == "__main__":
