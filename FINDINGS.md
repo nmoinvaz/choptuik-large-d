@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 540 result · 82 negative · 106 correction · 7 retraction · 45 superseded
+58 discovery · 541 result · 82 negative · 106 correction · 7 retraction · 45 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f922"></a>F922 | 2026-12-23 | The low-D walk's stop at D 3.00584375 was its last stretch, x 0.9875 to the horizon: one power series that ran out of its 251 terms. Its last term grew from 3.0e-18 (D 3.00621875, M' 320) to 1.6e-8 (D 3.00590625, M' 384). A node at x 0.992 brings it to 8.6e-57 and the next start from \|F\| 1.67 to 5.5e-5. Solved again, D 3.00590625 moves by -4.2e-13 in Delta. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f920"></a>F920 | 2026-12-23 | Item (M) of Theorem B(1) at a larger u* holds: with weights proportional to the distance from the arc, a crude growth bound along every ray keeps the outer solution in half its ball from n = e^L0 on (growth e^15.0, e^23.2, e^27.9; margin at least e^23). So B(1) at one harmonic holds for n >= e^65, down from e^78.5, assuming Braaksma's theorem. One implementation; a second is running. | certified | P2 certificate | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f919"></a>F919 | 2026-12-23 | CAPD repeats lemma 6a(7)'s backward flow at M = 7 (xi 0.15 to 0.0625, 80 steps, 2.6 h): it overlaps the stored X in 50 of 50 components and B in 850 of 850. The jump bound from CAPD's B is rho_6a <= 0.1480462065045 < 1 (stored 0.1480462067328). Lambda, the weights and the start hull are shared with the stored proof. jump.py has no independent review. | certified | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f917"></a>F917 | 2026-12-23 | With Theorem A(M)'s truncation (every product projected on its harmonics) the two-series join tends to the theorem's zero at M = 3 and 5: fits from D >= 200, points to D 1000, give the limit of Delta within 6.4e-6 of 2 pi/omega* and the 1/n slope within 0.09% (spreads over fits). The grid join's other limit at M = 3 (1.565, not 1.6186) comes mostly from aliasing. | numerical evidence | selection rule | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
