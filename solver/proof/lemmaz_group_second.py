@@ -21,7 +21,7 @@ CLASSES
   --lemmaE        Lemma E of the proof on 1/2 <= y <= 0.9991, own branch and bound (Part 3)
   --consts        the numerical constants of steps 4 and 5 of the proof over their whole ranges (Part 3)
 MUTATIONS (--mutate=NAME; exit codes measured in the review):  gate1e9 (group: exit 0, the claim does not need the gate; --F: exit 1)  gate1e120 (1)  twice (1)  nogamma (0, predicted)
-  lemE_rest, lemE_T (--lemmaE: 1)  l2_dec (--l2: 1)
+  lemE_rest, lemE_T (--lemmaE: 1)  l2_dec (--l2: 1)  gate_need970, gate_K10 (--gate: 1)  consts_stirling, consts_063 (--consts: 1)
   gate1e9: gate 10^-9.65 -> 10^9; gate1e120: -> 10^120; twice: the cut tail is 2 x the slot of order nu for l >= L0(m); nogamma: e^g dropped from every
   slot and from the bound (K -> kappa0), kept in the cut tails.
 EXIT 0 when every enclosure of group/bound for L >= 1 is at most 1 (L = 0 is an equality, u^n), 1 otherwise.
@@ -321,7 +321,7 @@ def gate_run(crude_pkl, table_pkl, mmax):
     lt = [arb(0)]
     for k in range(n):
         lt.append(lt[-1] + STATE["rr"][k].log())
-    need = arb("9.65")
+    need = arb("9.70") if MUT == "gate_need970" else arb("9.65")
     worst, arg = None, None
     prev = None
     nonrise = []
@@ -343,7 +343,7 @@ def gate_run(crude_pkl, table_pkl, mmax):
     print(f"  m in [353, {mmax}] where f is not shown to rise (balls overlap or f falls): {nonrise[:10]} ({len(nonrise)} of {(mmax - 353) // 2})")
     ok = bool(worst >= need)
     # closed argument "f rises" for odd nu >= nu0: f(nu+2)/f(nu) >= q K^-2 (1 + 2/nu)^(2 c nu) (kappa0/(c + 1/(nu+2))^2)^(b - a), b - a >= 3
-    q, Kk, c = arb("0.035"), arb("4.2"), arb("1.81")
+    q, Kk, c = arb("0.035"), arb("10" if MUT == "gate_K10" else "4.2"), arb("1.81")
     k0 = STATE["k0"]
     for nu0 in (353, 551, 6001):
         low = q / Kk ** 2 * (1 + arb(2) / nu0) ** (2 * c * nu0) * (k0 / (c + arb(1) / (nu0 + 2)) ** 2) ** 3
@@ -581,7 +581,8 @@ def consts_main(trials=300000, seed=7):
         # E at lambda = Lam/q (not the maximum over lambda)
         xl = lambda z: z * math.log(z) if z > 0 else 0.0
         E = xl(X) + xl(x) - xl(X - x) - 2 * xl(lam) - 2 * x + 2 * lam + 2 * lam * math.log(y) + (2 * (X - x) * math.log(1 - y) if R > 0 else 0.0)
-        d1 = lns - (q * E + math.log(q / Lam) + 0.001)
+        c0 = -0.002 if MUT == "consts_stirling" else 0.001
+        d1 = lns - (q * E + math.log(q / Lam) + c0)
         Ty = -xi * y * (math.log(1 / y) + (1 - y) / 2)
         d2 = lns - (q * Ty + math.log(q / Lam) + 0.001)
         if d1 > worst1[0]:
@@ -604,7 +605,7 @@ def consts_main(trials=300000, seed=7):
             Lam = c * y * nu
             delta = 202 * (nu - 101) / nu ** 2
             Phi = -math.expm1(Lam * math.log1p(-delta))
-            rr = Phi / (0.63 * min(1.0, 183 * y))
+            rr = Phi / ((0.9 if MUT == "consts_063" else 0.63) * min(1.0, 183 * y))
             if worst3 is None or rr < worst3[0]:
                 worst3 = (rr, nu, y)
     print(f"3. min over nu, y of Phi(c y nu) / (0.63 min(1, 183 y)) = {worst3[0]:.4f} at nu = {worst3[1]}, y = {worst3[2]:.4g} (>= 1 needed); 202 c (1 - 101/203) = {202 * c * (1 - 101 / 203):.3f} >= 183")
