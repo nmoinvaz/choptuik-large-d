@@ -423,6 +423,15 @@ EXEMPT.update({(f, None): REVIEW for f in (
     "review_a3/rv3_lohner_step.py", "review_p2c/p2c_b5_compare.py",
     "review_p2c/p2c_b8_alg.py", "review_p2c/p2c_disc.py", "review_p2c/p2c_disc_11_1_growth.py", "review_p2c/p2c_h8.py",
     "review_366/arc_p2c.py", "b5_flow_review.py", "b5_path_review.py")})
+# b1_ustar_M_rev.py, b1_ustar_M_rev_exact.py (#366, proof/B1_ustar_M_review.md): the bound e^G of (S1) is python-flint balls; the functions below are
+# double-precision controls of it (the inner variational system integrated with scipy, its rates differentiated by central differences, one 2 x 2
+# solve) that print and gate the exit code, and the exact-system test is mpmath; numerical evidence, no ENTRY or step 5 command runs them
+B1MR = ("double-precision controls of the review of (M) (#366, proof/B1_ustar_M_review.md): scipy integrates the inner variational system and numpy "
+        "differentiates its rates by central differences and solves a 2 x 2 system, to compare with the ball bound e^G; they print, gate an exit code "
+        "and write a JSON of their own numbers; numerical evidence, no ENTRY or step 5 command runs them")
+_funcs("b1_ustar_M_rev.py", B1MR, {"np_rates0": ["np.linalg.solve"], "np_state": ["np.polyval"], "inner_residual": ["np.exp", "np.abs"],
+       "planted_amplification": ["np.exp"], "rhs": ["@"], "chain_G": ["math.log", "math.exp"], "<module>": ["from scipy.integrate import solve_ivp"]})
+EXEMPT[("b1_ustar_M_rev_exact.py", None)] = B1MR
 EXEMPT[("review_366/arc_numbers.py", None)] = (
     "a review script that prints numbers derived from stored scan records (n0^0.3, P_S by region, margins) for the #366 note; "
     "no ENTRY or step 5 command runs it, and its printed values are not bit-checked")
