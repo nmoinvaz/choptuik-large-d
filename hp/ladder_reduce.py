@@ -3,7 +3,7 @@
 
     python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--threads=4] [--dt=0.15] [--dt_max=0.6]
             [--steps=60] [--near=1e-6] [--shift=0] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
-            [--approach=newton|held]
+            [--approach=newton|held] [--inner=dd|qd]
     python3 ladder_reduce.py walk OUTDIR --states=S1.npz,S2.npz,... --D=170,140 [--deg=3] [the same options]
 
 At large D the Jacobian of form S has a few singular values between 1e-10 and 1e-16, two for each free harmonic of p1 (its cosine and its sine):
@@ -44,8 +44,8 @@ def move(z, dh, dl):
 
 
 class Reduced:
-    def __init__(self, c, z, held, k, mutate="none"):
-        self.c, self.L, self.k = c, c.L, k
+    def __init__(self, c, z, held, k, mutate="none", qd=False):
+        self.c, self.L, self.k, self.qd = c, c.L, k, qd
         self.off = [np.zeros(c.L) for _ in range(4)]
         if held is not None:
             for q in range(4):
@@ -95,36 +95,48 @@ class Reduced:
         Bh[:L, :L], Bl[:L, :L], Bh[:L, L:], Bh[L:, :L] = J[0], J[1], self.U, (self.w[:, None] * self.V).T
         return C(Bh), C(Bl)
 
-    def slope(self, z, B):
+    def border_q(self, z):
+        L, k = self.L, self.k
+        P = [np.zeros((L + k, L + k)) for _ in range(4)]
+        for q, J in enumerate(self.c.s.jacobian_s(z, 0, tangents=4)):
+            P[q][:L, :L] = np.asarray(J)
+        P[0][:L, L:], P[0][L:, :L] = self.U, (self.w[:, None] * self.V).T
+        return [C(q) for q in P]
+
+    def step(self, z, f, g):
+        """the Newton step for (z, s) in two parts, in quad-double arithmetic with self.qd: at M 48 the bordered system is so
+        ill-conditioned that double-double steps gain a factor of 3 only"""
+        from multidouble import dd_solve, qd_solve
+        if not self.qd:
+            d = dd_solve(*self.border(z), C(-np.append(np.asarray(f[0]), g)), C(-np.append(np.asarray(f[1]), 0 * g)))
+        else:
+            b = [C(-np.append(np.asarray(q), g if i == 0 else 0 * g)[:, None]) for i, q in enumerate(f)]
+            d = [np.asarray(q)[:, 0] for q in qd_solve(*self.border_q(z), *b)]
+        return np.asarray(d[0]), np.asarray(d[1])
+
+    def slope(self, z):
         """ds/dt, k by k; its entries are the weak singular values, 1e-23 at D 140. The double-double solve is good enough down to 1e-10 only: at M 48
         and gains 1e16 its slopes send t the wrong way"""
         from multidouble import dd_solve, qd_solve
         L, k = self.L, self.k
         if self.gv.max() < 1e10:
-            E = np.eye(L + k)
+            B, E = self.border(z), np.eye(L + k)
             return np.array([np.asarray(dd_solve(*B, C(E[L + j]), np.zeros(L + k))[0])[L:] for j in range(k)]).T
-        J = [np.asarray(q) for q in self.c.s.jacobian_s(z, 0, tangents=4)]
-        P = [np.array(B[0]), np.zeros((L + k, L + k)), np.zeros((L + k, L + k)), np.zeros((L + k, L + k))]
-        for q in range(4):
-            P[q][:L, :L] = J[q]
         o, e = np.zeros((L + k, k)), np.zeros((L + k, k))
         e[L:] = np.eye(k)
-        return np.asarray(qd_solve(*[C(q) for q in P], e, o, o, o)[0])[L:]
+        return np.asarray(qd_solve(*self.border_q(z), e, o, o, o)[0])[L:]
 
     def at(self, z, s, t, tol, it_max=15, show=False):
         """z(t), s(t) and the k by k ds/dt by Newton on the bordered system, or None"""
-        from multidouble import dd_solve
-        L, k = self.L, self.k
+        L = self.L
         for it in range(it_max):
             f = self.F(z, s)
             nF, g = float(np.abs(np.asarray(f[0])).max()), self.along(z) - t
             if not np.isfinite(nF):
                 return None
-            B = self.border(z)
             if nF <= tol and np.abs(g).max() <= 1e-12:
-                return z, s, self.slope(z, B), it, nF
-            d = dd_solve(*B, C(-np.append(np.asarray(f[0]), g)), C(-np.append(np.asarray(f[1]), 0 * g)))
-            dh, dl = np.asarray(d[0]), np.asarray(d[1])
+                return z, s, self.slope(z), it, nF
+            dh, dl = self.step(z, f, g)
             big = float(np.abs(self.w * dh[:L]).max())
             if show:
                 print(f"      it {it}: |F| {nF:.1e}, |g| {np.abs(g).max():.1e}, step {big:.1e}", flush=True)
@@ -137,19 +149,17 @@ class Reduced:
         return None
 
 
-def approach(c, z, h, k, near, it_max=15):
+def approach(c, z, h, k, near, qd, it_max=15):
     """Newton from z to |F| <= near with no step along the k weak directions, taken again at every step. A state brought to a finer grid
     is 1e-10 off, and the plain Newton turns that into steps of order 1 along them"""
-    from multidouble import dd_solve
     for it in range(it_max):
         t = time.time()
-        r = Reduced(c, z, h, k, "none")
+        r = Reduced(c, z, h, k, "none", qd)
         f = r.F(z, (np.zeros(k), np.zeros(k)))
         nF = float(np.abs(np.asarray(f[0])).max())
         if not np.isfinite(nF) or nF <= near:
             break
-        d = dd_solve(*r.border(z), C(-np.append(np.asarray(f[0]), np.zeros(k))), C(-np.append(np.asarray(f[1]), np.zeros(k))))
-        dh, dl = np.asarray(d[0])[:c.L], np.asarray(d[1])[:c.L]
+        dh, dl = (d[:c.L] for d in r.step(z, f, np.zeros(k)))
         big = float(np.abs(r.w * dh).max())
         q = min(1.0, 0.3 / big)
         z = move(z, q * dh, q * dl)
@@ -161,7 +171,7 @@ def approach(c, z, h, k, near, it_max=15):
 def stage(c, z, h, k, o, log, t0):
     """a zero of s from z with k directions held; the state, |F| and whether it was found"""
     show = o["show"] == "1"
-    r = Reduced(c, z, h, k, o["mutate"])
+    r = Reduced(c, z, h, k, o["mutate"], o["inner"] == "qd")
     kf = c.kw["kfreeze"]
     print(f"harmonics to {kf} free, {k} directions held, from Delta {z[0][-1]:.10f}, A {abs(c.amp(z)[1]):.6f}; gains "
           + " ".join(f"{g:.0e}" for g in r.gv) + f", {time.time() - t0:.0f} s", flush=True)
@@ -180,7 +190,7 @@ def stage(c, z, h, k, o, log, t0):
         z, s, S, it, nF = got
         if (n == 0 and it > 3) or np.abs(t).max() > 1.0:
             c.plan(z[0], 1e-38)
-            r = Reduced(c, z, h, k, o["mutate"])
+            r = Reduced(c, z, h, k, o["mutate"], o["inner"] == "qd")
             t, s, last = np.zeros(k), (np.zeros(k), np.zeros(k)), None
             print(f"  directions taken again at Delta {z[0][-1]:.10f}; gains " + " ".join(f"{g:.0e}" for g in r.gv) + f", {time.time() - t0:.0f} s", flush=True)
             got = r.at(z, s, t, min(1e-31, 1e-13 / float(r.gv.max())), show=show)
@@ -210,7 +220,7 @@ def stage(c, z, h, k, o, log, t0):
 
 def main(argv):
     o = dict(D="", kf="3,5,7,9,11,13", M="", ks="300", threads="4", dt="0.15", dt_max="0.6", steps="60", near="1e-6", shift="0", ref="",
-             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton")
+             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton", inner="dd")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -245,7 +255,7 @@ def stages(z, meta, D, path, start, o):
         h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest else None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
         if o["approach"] == "held":
-            z, nF, ok = approach(c, z, h, kf + 1, float(o["near"]))
+            z, nF, ok = approach(c, z, h, kf + 1, float(o["near"]), o["inner"] == "qd")
         else:
             z, nF, ok = newton(c, z, h, float(o["near"]), 30, say="near")
         if not ok:
