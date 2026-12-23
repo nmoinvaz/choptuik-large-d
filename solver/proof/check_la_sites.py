@@ -429,7 +429,7 @@ EXEMPT.update({(f, None): REVIEW for f in (
 B1MR = ("double-precision controls of the review of (M) (#366, proof/B1_ustar_M_review.md): scipy integrates the inner variational system and numpy "
         "differentiates its rates by central differences and solves a 2 x 2 system, to compare with the ball bound e^G; they print, gate an exit code "
         "and write a JSON of their own numbers; numerical evidence, no ENTRY or step 5 command runs them")
-_funcs("b1_ustar_M_rev.py", B1MR, {"np_rates0": ["np.linalg.solve"], "np_state": ["np.polyval"], "inner_residual": ["np.exp", "np.abs"],
+_funcs("b1_ustar_M_rev.py", B1MR, {"np_rates0": ["np.linalg.solve"], "np_state": ["np.polyval"], "inner_residual": ["np.exp", "np.abs"], "jacobian_sampled": ["np.random.default_rng", "np.exp"],
        "planted_amplification": ["np.exp"], "rhs": ["@"], "chain_G": ["math.log", "math.exp"], "<module>": ["from scipy.integrate import solve_ivp"]})
 EXEMPT[("b1_ustar_M_rev_exact.py", None)] = B1MR
 EXEMPT[("review_366/arc_numbers.py", None)] = (
