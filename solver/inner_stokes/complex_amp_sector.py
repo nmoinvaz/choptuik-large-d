@@ -19,6 +19,8 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
         above, run backwards too) or, with --seedray, from the end of the ray of the NEXT sector's file.
         --r1const=R: the matching radius is R at every x (with r1_of(x) the root also moves with r1, which the stored du/dx does not carry: on
         sector 13 the Hermite predictor is then off by 1e-3 at a step of 0.009 and the step stays under 0.01);
+        --detourarc=A: a run resumed off the circle (a detour was under way) goes A rad further along it, default 0.15, before it returns radially;
+        every resume starts the leg again, so a detour of a run that is resumed often does not end: --detourarc=0 returns at once;
         --cap=C: the cap of the Newton step along the weak direction (default 0.3). The step there is noise (F's component along it is 1e-5 to
         1e-4 at a root to 1e-8) and the iterations wander along it: on sector 12 at arg -1.46 C = 1e-5 gives the same root to 7e-11 in 5 iterations (90 s)
         against 14 (416 s) at 0.3;
@@ -77,6 +79,7 @@ GOAL = 2e-5                  # the predictor error the step size aims at (relati
 R1SCALE = 1.0                 # the matching radius is R1SCALE r1_of(x) (`go --r1scale=`; 1 = as before)
 
 
+DETARC = 0.15                 # `go --detourarc=A`: a run resumed off the circle goes A rad further along it before it returns (0: returns at once)
 CAP = 0.3                     # `go --cap=C`: the largest relative Newton step along the weak direction (J.newton's cap)
 R1CONST = None                # `go --r1const=R`: one matching radius all along the sector (u then depends on x alone, so its stored du/dx is the whole slope)
 
@@ -336,8 +339,8 @@ def go(Rr, K, j, fn, tmax=1100.0, dxmax=0.15, d=BAND, log=print, seed=None, rev=
     legs, ndet, ndet_here = [], 0, 0           # a detour is a queue of legs: ("rad", radius) and ("arc", unit vector of the end angle)
     if not on_ray and abs(abs(x1) - Rr) > 1e-9 * Rr:
         # a resumed run that stopped on a detour goes on along the detour's circle for 0.15 rad before it returns
-        legs = [("arc", np.exp(1j * (np.angle(x1) + dsign * 0.15))), ("rad", Rr)]
-        log(f"resumed off the circle (|x| {abs(x1):.4f}): 0.15 rad further along it, then back to {Rr}")
+        legs = ([("arc", np.exp(1j * (np.angle(x1) + dsign * DETARC)))] if DETARC > 0 else []) + [("rad", Rr)]
+        log(f"resumed off the circle (|x| {abs(x1):.4f}): {DETARC} rad further along it, then back to {Rr}")
     while time.time() - t0 < tmax:
         if legs:
             kind, tg = legs[0]
@@ -476,6 +479,7 @@ if __name__ == "__main__":
     opt = {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}
     R1SCALE = float(opt.get("r1scale", 1.0))
     CAP = float(opt.get("cap", CAP))
+    DETARC = float(opt.get("detourarc", DETARC))
     R1CONST = float(opt["r1const"]) if "r1const" in opt else None
     GOAL = float(opt.get("goal", GOAL))
     if pos[0] == "go":
