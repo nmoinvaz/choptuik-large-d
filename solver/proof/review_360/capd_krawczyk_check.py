@@ -4,7 +4,7 @@ reader and does the arithmetic in mpmath intervals (iv), with the decimals parse
 fractions. Shares nothing with capd_flow/ (no import).
 
     python3 capd_krawczyk_check.py <box_point.log> <box_c1.log> <tag> <c1.txt> [--ref=<zero.txt>]
-            [--mutate=shift|loose|perm|tag] [--y17=0]
+            [--mutate=shift|loose|perm|tag] [--y17=0] [--sets=<out_box/sets>]
 
 The jump is J_nu = P_nu - conj(P_-nu) at real xi, nu = 1, 3, ..., M: 8 real conditions at M = 7. The state is
 (P_-7 ... P_7, V_-7 ... V_7, c_-8 ... c_8, w) as (Re, Im) pairs, so Re P_mu is component mu + M. The parameter box X' is
@@ -14,6 +14,7 @@ read from the start file's r0 lines, not from chart.json. Y is the inverse of th
 --mutate: shift (J(0) + 2 X'_0 dJ/dx_0: the zero lies 2 half-widths away), loose (the largest derivative widened by its
 own size), perm (columns 0 and 2 of J' exchanged), tag (J(0) from the stop before). Each must exit 3. --mutate=zeroJ sets J(0) = 0
 and passes: the test cannot see what J(0) is, only that it is small (a probe, not a control).
+--sets reads the state and the columns from the saved exact sets' hulls (capd_readback_check.py's reader) instead of the logs.
 Exit 0 if the test passes (and the shares agree with --ref), 3 otherwise.
 """
 import re
@@ -46,6 +47,22 @@ def read(log):
     return box, jac
 
 
+def from_sets(sets, tag):
+    """the state and the columns as the hulls of the saved exact sets (the base-8 files of the last stop), widened outward
+    by 1e-55 relative; only the last stop is saved, so tag must be that stop"""
+    sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+    import capd_readback_check as rb
+
+    def ball(lo, hi):
+        w = max(abs(lo), abs(hi)) * rb.Fraction(1, 10 ** 55)
+        return iv.mpf([mp.mpf((lo - w).numerator) / (lo - w).denominator, mp.mpf((hi + w).numerator) / (hi + w).denominator])
+    sc, vec, mat = rb.read_set(f"{sets}/box_point.set")
+    box = {i: ball(*h) for i, h in enumerate(rb.hull_state(vec, mat, sc))}
+    sc, vec, mat = rb.read_set(f"{sets}/box_c1.set")
+    jac = {k: ball(*h) for k, h in rb.hull_jac(vec, mat, sc, 8).items()}
+    return {tag: box}, {tag: jac}
+
+
 def read_r0(fn):
     r = {}
     for ln in open(fn):
@@ -60,8 +77,11 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     point, c1, tag, start = args
     mut = opt("mutate", "none")
-    boxes, _ = read(point)
-    _, jacs = read(c1)
+    if opt("sets"):
+        boxes, jacs = from_sets(opt("sets"), tag)
+    else:
+        boxes, _ = read(point)
+        _, jacs = read(c1)
     X = read_r0(start)
     m = len(X)
     M = m - 1
