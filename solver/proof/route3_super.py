@@ -346,8 +346,194 @@ def tailconst(N0, Qs):
     return True
 
 
+# ----------------------------------------------------------------------------------------------------------------------------- Lemma Z
+class T3:
+    """a + lam b + R for lam = T3.lam > 0: a, b, R >= 0 arb balls, R = the part of degree >= 2 in lam, evaluated at lam.  Every operation keeps the three
+    parts nonnegative (no subtraction), so there is no cancellation: a = the value with no tail factor, b = the coefficient of exactly one tail factor,
+    R = what two or more tail factors add."""
+    lam = arb(0)
+
+    def __init__(self, a, b=None, r=None):
+        self.a = a
+        self.b = arb(0) if b is None else b
+        self.r = arb(0) if r is None else r
+
+    def __add__(self, o):
+        return T3(self.a + o.a, self.b + o.b, self.r + o.r)
+
+    def __mul__(self, o):
+        if not isinstance(o, T3):
+            return T3(self.a * o, self.b * o, self.r * o)
+        lam = T3.lam
+        return T3(self.a * o.a, self.a * o.b + o.a * self.b,
+                  self.a * o.r + o.a * self.r + lam * lam * self.b * o.b + lam * self.b * o.r + lam * o.b * self.r + self.r * o.r)
+
+
+def lz_sum(xs):
+    out = T3(arb(0))
+    for x in xs:
+        out = out + x
+    return out
+
+
+def lz_eval(M, u, nu, eps, lam, N0):
+    """beta_nu(j), j < L0, as T3: the recursion of Maj.beta with every order summed at once and scaled by eps^order (the total order is dropped, so
+    every monomial of beta_nu with the exact orders <= N0 is counted, times eps^(its exact order)), the odd tables being the exact table plus one
+    'tail' table lam * tau, tau(l) = u_l nu^(2l) (the template without C q^(m/2) w_m), and the nu-dependent factors c_j, |2l+1+i m w| (tail m <= nu)
+    replaced by their upper bounds at nu.  H = sum of odd X, E = (H*H)/4 shifted, G = lapse (all even orders), Sh = S-hat."""
+    T3.lam = lam
+    L, w = M.L0, M.w
+    nuA = arb(nu)
+    pw = {r: eps ** r for r in range(1, N0 + 1, 2)}
+    tau = [u[l] * nuA ** (2 * l) for l in range(L + 1)]
+    tail_mod = 1 if MUT != "lz_dropslot" else 0
+    H, Sb = [], []
+    for l in range(L + 1):
+        hx = sum((M.X[r][l] * pw[r] for r in range(1, N0 + 1, 2)), arb(0))
+        sx = sum((((2 * l + 1) ** 2 + (r * w) ** 2).sqrt() * M.X[r][l] * pw[r] for r in range(1, N0 + 1, 2)), arb(0))
+        H.append(T3(hx, tau[l]))
+        Sb.append(T3(sx, tau[l] * (2 * l + 1 + w * nuA) * tail_mod))
+    E = [None] * (L + 1)
+    G = [None] * (L + 1)
+    for i in range(1, L + 1):
+        E[i] = lz_sum(H[a] * H[i - 1 - a] for a in range(i)) * (arb(1) / 4)
+        G[i] = (E[i] + lz_sum(G[a] * E[i - a] for a in range(1, i))) * (arb(1) / (2 * i))
+    Sa = []
+    for l in range(L + 1):
+        Sa.append(Sb[l] + lz_sum(G[i] * Sa[l - i] for i in range(1, l + 1)))
+    out = []
+    for j in range(L):
+        c = (2 * j + 2 + nuA * w) / (4 * (j + 1))
+        v = lz_sum(G[i] * Sa[j - i] for i in range(1, j + 1)) * c + lz_sum(G[i] * H[j + 1 - i] for i in range(1, j + 2))
+        out.append(v)
+    return out
+
+
+def lz_consts(M, N0, Qs, P, infl):
+    Q = parse_q(Qs)
+    if MUT == "lz_qlow":
+        Q = arb("0.009")
+    xN = M.X[N0][0].upper()
+    u = [arb(max(float((M.X[m][l] / (M.X[m][0] * arb(m) ** (2 * l))).upper().str(17, radius=False)) for m in range(61, N0 + 1, 2)) * infl)
+         for l in range(M.N)]
+    C = xN * Q.sqrt() ** (-N0)
+    return Q, xN, u, C
+
+
+def lz_Sw(nu, rho, P):
+    """sum over the exact order s = 2, 4, .. nu - 101 of rho^-s ((nu)/(nu - s))^P; for P = 0 it is the sum of rho^-s"""
+    tot = arb(0)
+    for s in range(2, nu - 100, 2):
+        tot += arb(rho) ** (-s) * (arb(nu) / (nu - s)) ** P
+    return tot
+
+
+def lz_bound(M, u, C, Q, N0, P, nu, rho, eps, W):
+    """for odd nu: the bound on beta_nu(l)/(C q^(nu/2) w_nu nu^(2l+2)) from one tail factor (B1) and from two or more (B2), and the margin D_l
+    = (w^2/(4(l+1))) u_l - u_{l+1} (|a^nu_l| >= nu^2 w^2 / (4 (l+1)))"""
+    L = M.L0
+    lam = C * W
+    bt = lz_eval(M, u, nu, eps, lam, N0)
+    Sw = lz_Sw(nu, rho, P)
+    wnu = (arb(N0) / nu) ** P
+    B1, B2, D = [], [], []
+    for l in range(L):
+        den = arb(nu) ** (2 * l + 2)
+        B1.append(Sw * bt[l].b / den)
+        B2.append(bt[l].r / (C * wnu * den))
+        D.append(M.w * M.w * u[l] / (4 * (l + 1)) - u[l + 1])
+    return B1, B2, D, bt, Sw
+
+
+def lemmaz(N0, Qs, P, infl, rho_s, nu0_s, directs):
+    rho = parse_q(rho_s)
+    nu0 = int(nu0_s)
+    P = int(P)
+    if MUT == "lz_wexp0":
+        P = 0
+    M = make_arb(25)
+    for nu in range(3, N0 + 1, 2):
+        M.add_order(nu)
+    Q, xN, u, C = lz_consts(M, N0, Qs, P, infl)
+    eps = rho * Q.sqrt() ** (-1)
+    ok = True
+    print(f"Lemma Z: N0 = {N0}, Q = {Q.str(8, radius=False)}, P = {P}, INFL = {infl}, rho = {rho.str(6, radius=False)} (scale eps = rho q^(-1/2) = "
+          f"{eps.str(8, radius=False)}), nu0 = {nu0}; C = x_N0 q^(-N0/2) = {C.str(8, radius=False)}")
+    # (1) the shape margin D_l > 0 and the constants
+    W = (arb(N0) ** 2 / (2 * N0)) if P > 1 else arb(nu0) / 2
+    print(f"W = sum over odd m > N0 of w_m <= {W.str(8, radius=False)}" + ("" if P > 1 else "  (P <= 1: the sum of w_m grows like nu: W = nu0/2, not uniform)"))
+    Sinf = 4 / (rho * rho - 1)
+    # (2) the bound at nu0 and at larger nu
+    rows = []
+    prev = None
+    nus = [nu0, 2 * nu0 + 1, 4 * nu0 + 1, 10 * nu0 + 1, 10 ** 5 + 1, 10 ** 6 + 1, 10 ** 8 + 1, 10 ** 12 + 1]
+    print("| nu | max_l B1/D | max_l B2/D | (B1+B2)/D max (at l) | S_w | S_w limit 4/(rho^2-1) |")
+    print("|---|---|---|---|---|---|")
+    for nu in nus:
+        Wn = W if P > 1 else arb(nu) / 2
+        if nu <= 2 * nu0 + 1:
+            B1, B2, D, bt, Sw = lz_bound(M, u, C, Q, N0, P, nu, rho, eps, Wn)
+        else:
+            lamn = C * Wn
+            B1, B2, D, bt, Sw = lz_bound(M, u, C, Q, N0, P, nu, rho, eps, Wn) if nu < 10 ** 5 else (None,) * 5
+        if B1 is None:
+            # Sw by its closed bound for large nu (no explicit sum)
+            lamn = C * Wn
+            bt = lz_eval(M, u, nu, eps, lamn, N0)
+            Sw = arb(Sinf) + arb(10) ** -50
+            wnu = (arb(N0) / nu) ** P
+            B1, B2, D = [], [], []
+            for l in range(M.L0):
+                den = arb(nu) ** (2 * l + 2)
+                B1.append(Sw * bt[l].b / den)
+                B2.append(bt[l].r / (C * wnu * den))
+                D.append(M.w * M.w * u[l] / (4 * (l + 1)) - u[l + 1])
+        assert all(d.lower() > 0 for d in D), "shape margin D_l <= 0"
+        rat = [((B1[l] + B2[l]) / D[l]).upper() for l in range(M.L0)]
+        r1 = max((B1[l] / D[l]).upper() for l in range(M.L0))
+        r2 = max((B2[l] / D[l]).upper() for l in range(M.L0))
+        lmax = max(range(M.L0), key=lambda l: float(rat[l].mid().str(8, radius=False)))
+        rm = rat[lmax]
+        rows.append(rm)
+        print(f"| {nu} | {float(r1.str(6, radius=False)):.4g} | {float(r2.str(6, radius=False)):.4g} | {float(rm.str(6, radius=False)):.4g} ({lmax}) | "
+              f"{float(Sw.str(6, radius=False)):.5g} | {float(arb(Sinf).str(6, radius=False)):.5g} |")
+        good = bool(rm < 1) and (prev is None or bool(rm <= prev * (1 + arb(10) ** -9)))
+        ok &= good
+        prev = rm
+    print(f"gate 1: (B1 + B2)/D < 1 at every checked nu and nonincreasing in nu: {'ok' if ok else 'FAILS'}")
+    # (3) domination of the direct table
+    if directs:
+        res = {}
+
+        def hook(nu, T, beta, M2, u2, xN2):
+            if nu not in directs:
+                return
+            Wn = W if P > 1 else arb(nu) / 2
+            lam = C * Wn
+            bt = lz_eval(M, u, nu, eps, lam, N0)
+            Sw = lz_Sw(nu, rho, P)
+            wnu = (arb(N0) / nu) ** P
+            qn = Q ** ((nu) // 2) * Q.sqrt()
+            a0 = [bt[l].a * eps ** (-nu) for l in range(M.L0)]
+            ub = [a0[l] + C * qn * wnu * Sw * bt[l].b + qn * bt[l].r for l in range(M.L0)]
+            res[nu] = [(ub[l] / beta[l]).lower() for l in range(M.L0)]
+
+        template(N0, max(directs), Qs, P, infl, hook=hook)
+        print("| nu | min_l bound(l)/direct beta(l) | at l | bound/direct at l = 0 |")
+        print("|---|---|---|---|")
+        for nu in sorted(res):
+            mn = min(range(M.L0), key=lambda l: float(res[nu][l].mid().str(8, radius=False)))
+            good = bool(res[nu][mn] >= 1)
+            ok &= good
+            print(f"| {nu} | {float(res[nu][mn].str(6, radius=False)):.4g}{'' if good else ' FAILS'} | {mn} | {float(res[nu][0].str(6, radius=False)):.4g} |")
+        print(f"gate 2: the bound dominates the direct beta_nu(l) for every l < {M.L0} at each nu above: {'ok' if ok else 'FAILS'}")
+    return ok
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--mutate=")]
+    if args[:1] == ["--lemmaz"]:
+        return lemmaz(int(args[1]), args[2], args[3], float(args[4]), args[5], args[6], [int(a) for a in args[7:]])
     if args[:1] == ["--linshare"]:
         return linshare(int(args[1]), int(args[2]), args[3], int(args[4]), float(args[5]))
     if args[:1] == ["--tailconst"]:
