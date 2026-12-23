@@ -69,8 +69,8 @@ forcing at worst phases 13 027 + tube 0.9. Mine is 19 % below the record from pe
    ∂_pη exists. **Effect:** with K_f's constants (patched copy, chain-C command, `--tubebox=1.2e-9`) `b5_flow.py --cont`
    has radB = 6.4×10⁻⁵ at panel 0 (record: ≤ 3.7×10⁻⁸), x_Φ = 1.2×10⁸ at panel 90, and stops with ε_G = 0.108 ≥ 0.1. At
    the centre's constants the tube is 1.2×10⁻¹⁶, below the state ball wpad = 2.1×10⁻¹³ that sets ρ: invisible. My run
-   takes the 2×10⁻⁶ box (1.5×10⁻⁷ at u\*) and the tube moves the sum by 7×10⁻⁵ of itself. Repair: lemma S for ∂_pη, or
-   box constants with an accounting like §2.
+   takes the 2×10⁻⁶ box (1.5×10⁻⁷ at u\*): 13 791.5; with K_f's or the centre's constants (`--eta=`) 13 790.6, so the
+   tube moves the sum by 7×10⁻⁵ at most. Repair: lemma S for ∂_pη, or box constants with an accounting like §2.
 2. **Lemma Π (true).** G = X X̄⁻¹, (X̄⁻¹)′ = −ĀX̄⁻¹, so G′ = XEX̄⁻¹ = G·X̄EX̄⁻¹, ‖X̄EX̄⁻¹‖ ≤ 7ε‖X̄‖‖X̄⁻¹‖, ‖G − I‖ ≤
    e^{∫q} − 1. `perturbation_factor` does this per panel on 8 pieces; X′ = X·A with X(σ) = Φ(end ← s) matches the order.
 3. **E at the real points (true).** Series tail by Cauchy on |σ| ≤ rcf·h for Y_N alone (a polynomial: no tube, no D
