@@ -5,15 +5,18 @@ python-flint and no code of the certificate.
     box_test.py at <c1.log> <tag> <at.json> [--expect=miss]
         the state and the derivative columns at a stop against box_start.py's own enclosures there: both enclose y+ and
         dy+/dx over X', so every component must overlap
-    box_test.py end <point.log> <c1.log> <tag> <box2.json> [--expect=miss]
+    box_test.py end <point.log> <c1.log> <tag> <box2.json> [--expect=miss] [--mutate=stored]
         at the path's end, the point run's state against the stored run's centre set and the C^1 run's columns against
-        its first derivatives at the centre: every component must overlap
-    box_test.py zero <point.log> <c1.log> <tag> <chart.json> [--json=f.json] [--mutate=shift|loose]
+        its first derivatives at the centre: every component must overlap. --mutate=stored: the stored run's first
+        component moved by three times the two radii together; must fail
+    box_test.py zero <point.log> <c1.log> <tag> <chart.json> [--json=f.json] [--mutate=shift|loose|chart|start]
         the Krawczyk test of J(x) = 0 on X': K = -Y J(0) + (1 - Y J'(X')) X' in the interior of X', with
         J_nu = P_nu - conj(P_-nu) at the real end point (xi_1 J is the certificate's g). If it passes, J has exactly one
         zero in p^ + T X', and J' is non-singular there. --mutate=shift: J(0) + 2 X'_0 dJ/dx_0, so the zero lies 2
-        half-widths away in x_0; --mutate=loose: the largest derivative's interval widened by its own size. Both must
-        fail
+        half-widths away in x_0; --mutate=loose: the largest derivative's interval widened by its own size. Before the
+        test, the runs are tied to X': the start file c1.txt beside the chart must have r0 covering X', the C^1 log's
+        start must enclose that file's set and columns, and the point run must start inside it. --mutate=chart: X'
+        doubled; --mutate=start: the log's start shifted by 2 X'_0 along column 0. All four must fail
     box_test.py inside <chart.json> <box2.json> [--mutate=wide]
         whether p^ + T X' lies in the stored certificate's box, the image of X under p^ + C x + Gamma[x, x] / 2. "zero"
         then proves again that a zero exists there, not that X has only one. --mutate=wide: x_0 up to 10 times X's
@@ -123,7 +126,10 @@ def stored_end(fn):
 
 def end(point, c1, tag, ref):
     M, x, V = stored_end(ref)
-    return finish(tally_run(M, F.read_log(point)[0][tag], F.read_log(c1)[1][tag], x, V))
+    mine = F.read_log(point)[0][tag]
+    if opt("mutate") == "stored":
+        x[0] = S.iadd(x[0], (3 * (S.rad(x[0]) + S.rad(mine[0])),) * 2)
+    return finish(tally_run(M, mine, F.read_log(c1)[1][tag], x, V))
 
 
 def solve_inverse(A):
@@ -141,11 +147,47 @@ def solve_inverse(A):
     return [[Fraction(f"{float(v):.17e}") for v in r[n:]] for r in R]
 
 
+def read_start(fn):
+    """(x, C, D, r0) of box_start.py's C^1 start set, as intervals"""
+    x, C, D, r0 = {}, {}, {}, {}
+    with open(fn) as fh:
+        for ln in fh:
+            p = ln.split()
+            if p and p[0] in ("x", "r0"):
+                (x if p[0] == "x" else r0)[int(p[1])] = (Fraction(p[2]), Fraction(p[3]))
+            elif p and p[0] in ("C", "D"):
+                (C if p[0] == "C" else D)[int(p[1]), int(p[2])] = (Fraction(p[3]), Fraction(p[4]))
+    return x, C, D, r0
+
+
+def tied(chart, X, box_p, box_c, jac_c):
+    """whether the runs started from X': r0 covers it, the C^1 log's start encloses the start file, the point is inside"""
+    x, C, D, r0 = read_start(os.path.join(os.path.dirname(os.path.abspath(chart)), "c1.txt"))
+
+    def holds(a, b):
+        return a[0] <= b[0] and b[1] <= a[1]
+    wide = [k for k in range(len(X)) if not holds(r0[k], (-X[k], X[k]))]
+    if opt("mutate") == "start":
+        box_c = {i: S.iadd(v, S.imul((2 * X[0],) * 2, C[i, 0])) for i, v in box_c.items()}
+    off = []
+    for i, v in x.items():
+        for k in range(len(X)):
+            v = S.iadd(v, S.imul(C[i, k], r0[k]))
+        if not (holds(box_c[i], v) and holds(box_c[i], box_p[i])):
+            off.append(i)
+    cols = [q for q, v in D.items() if not holds(jac_c[q], v)]
+    print(f"  the runs' start: r0 covers X' in {len(X) - len(wide)} of {len(X)}, the C^1 log's start encloses the start set "
+          f"and the point run's in {len(x) - len(off)} of {len(x)}, its columns in {len(D) - len(cols)} of {len(D)}")
+    return not (wide or off or cols)
+
+
 def zero(point, c1, tag, chart):
     ch = F.load(chart)
-    M, X = ch["M"], [Fraction(v) for v in ch["X"]]
+    M, X = ch["M"], [Fraction(v) * (2 if opt("mutate") == "chart" else 1) for v in ch["X"]]
     m = M + 1
-    y, jac = F.read_log(point)[0][tag], F.read_log(c1)[1][tag]
+    (box_p, *_), (box_c, jac_c, *_) = F.read_log(point), F.read_log(c1)
+    y, jac = box_p[tag], jac_c[tag]
+    start = tied(chart, X, box_p["start"], box_c["start"], jac_c["start"])
 
     def jump(get):
         out = []
@@ -178,10 +220,11 @@ def zero(point, c1, tag, chart):
         rows.append(dict(coord=i, half_width=float(X[i]), centre=float(c / X[i]), slope=float(r / X[i]), ok=good))
         print(f"  x_{i}: half-width {float(X[i]):.2e}, |Y J(0)| / width {float(c / X[i]):.3e}, |1 - Y J'| X' / width "
               f"{float(r / X[i]):.3e}: {'inside' if good else 'NOT inside'}")
+    ok = ok and start
     print(f"KRAWCZYK ON X' ({tag}): {'PASS: exactly one zero, J non-singular' if ok else 'FAIL'}")
     if opt("json"):
         with open(opt("json"), "w") as fh:
-            rec = dict(M=M, tag=tag, rows=rows, passed=ok, point=os.path.basename(point), c1=os.path.basename(c1))
+            rec = dict(M=M, tag=tag, rows=rows, start_tied=start, passed=ok, point=os.path.basename(point), c1=os.path.basename(c1))
             json.dump(rec, fh, indent=1)
     return 0 if ok else 3
 

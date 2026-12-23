@@ -1520,7 +1520,13 @@ of 459 each); the same sign and 2 + 10⁻¹² in the field check (exit 3); one s
 3); one interval widened by 10⁶ (exit 5, only overlaps); X′ ten times as wide as X in A
 (`box_test.py inside --mutate=wide`, exit 3). The Krawczyk test fails when J(0) is moved so that the zero lies two
 half-widths away in A, and when one derivative's interval is widened by its own size (`box_test.py zero --mutate=shift`,
-`--mutate=loose`, exit 3 at M = 3 and 7).
+`--mutate=loose`, exit 3 at M = 3 and 7). It also fails when X′ is doubled but the runs are not (`--mutate=chart`), and
+when the C¹ run's start is moved (`--mutate=start`). The comparison with the stored run at ξ₁ fails when one stored
+component is moved (`box_test.py end --mutate=stored`, exit 3).
+
+**Reviewed independently** ([A7_capd_review.md](A7_capd_review.md)): no error found. The reviewer's own code gives the
+same field, the same path (a Taylor series at 60 digits, inside every stop's box), the same Krawczyk test (16 shares)
+and the same count of the covering (613, 601, 12, 0). CAPD itself was not reviewed.
 
 Double precision is not enough at M = 7. Row 21 then overlaps at all 14 discs and agrees at one, with radii up to 2166
 times the stored ones, and the center of the box path ends at ξ₁ = 0.15 with radius 0.54.
@@ -1539,7 +1545,6 @@ python3 box_test.py zero $L/box_point.log $L/box_c1.log arc8 $R/I360-mac-capd/ki
 **Open items.**
 - The box runs have run on one machine only. At M = 7 CAPD has repeated the covering's flows and, over the smaller box
   X′, the box path. Lemma 6a(7)'s flow has no second integrator.
-- `solver/proof/capd_flow/` and its runs have not been read by anyone else.
 - Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
 ## 7. What waits for the point certificate

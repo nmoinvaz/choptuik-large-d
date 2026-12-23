@@ -255,3 +255,19 @@ the truncation, scaling as h²); h = 10⁻²² met, 22 min for 24 forecast.
 - The chart's meaning of ω in "within 10⁻²⁸ of p̂ in A and in ω/ω∞": X′ is 10⁻²⁸ in both A and ω, and I did not check
   whether the second coordinate is ω or ω/ω∞.
 - Windows and macOS builds of the integrator.
+
+## 6. Since the review
+
+The three *should fix* items were closed the same day by the coordinator, on the stored logs. CAPD was not rerun.
+
+1. **Finding 1.** `box_test.py zero` now ties the runs to X′: the start file's `r0` must cover X′, the C¹ log's start
+   must enclose that file's set and columns, and the point run must start inside it. At M = 7 this holds in 8 of 8, 51
+   of 51 and 408 of 408 entries, and the 16 shares are unchanged. X′ doubled (`--mutate=chart`) and the start moved
+   (`--mutate=start`) both exit 3. The same holds at M = 3.
+2. **Finding 2: no fault.** In CAPD's source (`C0DoubletonSet.hpp` and `C1DoubletonSet.hpp`, `move`) the set returned is
+   the intersection of the plain interval image with the doubleton, and what is saved is the doubleton's new
+   representation, which is wider. Both enclose the solution. So a log interval may be narrower than the rebuilt hull,
+   but must overlap it. `capd_readback_check.py` now tests that: every BOX and JAC interval of both runs lies inside its
+   hull (exit 0). One interval moved by three half-widths (`--mutate=boxshift`) or widened (`--mutate=jacwide`) exits 3;
+   they replace the two old mutations.
+3. **Finding 3.** `box_test.py end --mutate=stored` moves one stored component at ξ₁ and exits 3, the unmutated run 0.

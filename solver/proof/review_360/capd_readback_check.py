@@ -7,9 +7,12 @@ capd_flow saves the exact set of its last stop (`box_point.set`, `box_c1.set`, b
 the hull in the log, rounded outward. The hull of the set is rebuilt here from its parts and compared with the log:
     state  x + C r0 + B r, divided by the component's scale (1 for P, KV for V, KC for c and w; the `scales` line),
     column D + Cj R0j + Bj Rj (the C1 set's matrix), divided by its row's scale.
-Each log interval must contain the rebuilt hull (the decimals are rounded outward, so they may only exceed it). Matrices are read as stored: an entry not listed is 0, and a missing Bj or B is the identity.
---mutate=boxlo raises one BOX lower end past the rebuilt hull's by 1e-45; --mutate=jachi lowers one JAC upper end likewise.
-Each must exit 3. Exit 0 when every one of the 51 BOX and 408 JAC intervals passes, 3 otherwise.
+The two are different enclosures of one set. CAPD prints the intersection of the plain interval image with the
+doubleton before its new representation (C0DoubletonSet.hpp and C1DoubletonSet.hpp, `move`), and saves the new
+representation, whose hull is wider. So each log interval must overlap the rebuilt hull, and lie inside it up to 1e-3 of
+its half-width; a log interval may be narrower, and that is no error. --mutate=boxshift moves one BOX interval by three
+half-widths of its hull and --mutate=jacwide widens one JAC interval to three half-widths. Each must exit 3. Exit 0 when
+all 51 BOX and 408 JAC intervals of both runs pass, 3 otherwise.
 """
 import re
 import sys
@@ -110,28 +113,25 @@ def read_log(fn, tag):
 
 
 def judge(name, mine, logv, mut):
-    """the number of intervals whose log decimals do not contain the rebuilt hull, the largest side deficit as a fraction
-    of the hull's half-width (and absolute), and the largest outward excess as a fraction of the endpoint"""
-    short, deficit, dabs, excess = 0, Fraction(0), Fraction(0), Fraction(0)
+    """the number of intervals that miss the rebuilt hull or stick out of it by more than 1e-3 of its half-width"""
+    bad, apart, narrow, out = 0, 0, Fraction(1), Fraction(0)
     for key in sorted(mine):
         lo, hi = mine[key]
         llo, lhi = logv[key]
-        if mut and key == (0 if name == "BOX" else (0, 0)):
-            if mut == "boxlo" and name == "BOX":
-                llo = lo + Fraction(1, 10 ** 45)
-            if mut == "jachi" and name == "JAC":
-                lhi = hi - Fraction(1, 10 ** 45)
         half = max((hi - lo) / 2, Fraction(1, 10 ** 60))
-        d = max(llo - lo, hi - lhi)
-        if d > 0:
-            short += 1
-            deficit = max(deficit, d / half)
-            dabs = max(dabs, d)
-        size = max(abs(lo), abs(hi), Fraction(1, 10 ** 60))
-        excess = max(excess, max(lo - llo, lhi - hi) / size)
-    print(f"{name}: {len(mine)} intervals; log does not contain the rebuilt hull in {short}; largest shortfall of a side "
-          f"{float(dabs):.2e} ({float(deficit):.2e} of the half-width); largest outward excess {float(excess):.2e} of the endpoint")
-    return short
+        if key == (0 if name == "BOX" else (0, 0)):
+            if mut == "boxshift" and name == "BOX":
+                llo, lhi = llo + 3 * half, lhi + 3 * half
+            if mut == "jacwide" and name == "JAC":
+                llo, lhi = lo - 2 * half, hi + 2 * half
+        apart += lhi < lo or hi < llo
+        d = max(lo - llo, lhi - hi) / half
+        out = max(out, d)
+        bad += lhi < lo or hi < llo or d > Fraction(1, 1000)
+        narrow = min(narrow, (lhi - llo) / (2 * half))
+    print(f"{name}: {len(mine)} intervals; disjoint from the rebuilt hull {apart}; sticking out by more than 1e-3 of its "
+          f"half-width {bad - apart} (at most {float(out):.1e}); narrowest log interval {float(narrow):.2e} of its hull")
+    return bad
 
 
 def main():
