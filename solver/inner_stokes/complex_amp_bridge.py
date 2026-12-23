@@ -193,6 +193,7 @@ def relerr(pred, truth):
 
 
 # ---------------------------------------------------------------- the planted test
+OFFS_LOCAL = [0, .005, .01, .015]
 OFFS = dict(g10=[0, .005, .01, .02, .03, .045, .06, .08, .11, .15], g6=[0, .01, .03, .06, .1, .15], u10=list(np.linspace(0, .1, 10)),
             w10=[0, .01, .02, .035, .05, .075, .1, .15, .2, .3], h4=[0, .017, .033, .05], h3=[0, .025, .05], h5=[0, .0125, .025, .0375, .05])
 
@@ -275,19 +276,19 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] in ("hidden", "g
 
 
 # ---------------------------------------------------------------- the matching radius along the gap
-PATH = None            # (t_a, t_b, r_a, r_b): r1 along the circle is r_a up to t_a, r_b from t_b, and a smooth step between (3 z^2 - 2 z^3: no slope at either end)
+PATH = None            # (t_a, t_b, r_a, r_b): r1 along the circle is r_a up to t_a, r_b from t_b, and a smooth step between (the quintic 10 z^3 - 15 z^4 + 6 z^5: no slope and no curvature at either end)
 
 
 def r1_path(t):
     ta, tb, ra, rb = PATH
     z = min(1.0, max(0.0, (t - ta) / (tb - ta)))
-    return ra + (rb - ra) * (3 * z * z - 2 * z ** 3)
+    return ra + (rb - ra) * (10 * z ** 3 - 15 * z ** 4 + 6 * z ** 5)
 
 
 def dr1_dt(t):
     ta, tb, ra, rb = PATH
     z = (t - ta) / (tb - ta)
-    return 0.0 if z <= 0 or z >= 1 else (rb - ra) * (6 * z - 6 * z * z) / (tb - ta)
+    return 0.0 if z <= 0 or z >= 1 else (rb - ra) * (30 * z ** 2 - 60 * z ** 3 + 30 * z ** 4) / (tb - ta)
 
 
 def du_dr1(x, p, Jm, r, A):
@@ -314,7 +315,7 @@ def side_nodes(pool, arg, offs, ext=()):
     return sorted(pick_side(below, ea, -1, ofs) + pick_side(above, eb, +1, ofs), key=lambda c: c["t"].real), (ea, eb)
 
 
-def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=None, tag="", guess_is_root=False, r1dot=0.0):
+def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=None, tag="", guess_is_root=False, r1dot=0.0, prechoose=True):
     """the tuned root at x from the guess: the band of the contour cn at the guess (the cells choose another contour when it is not clear: `complex_amp_sector.choose`
     without the root check, as `go` does after a failed attempt), the Newton step with the weak-direction cap, the bands at the root (another contour with the Newton step
     from the root under 1e-7 when not clear), S_1; the record, with du/dx so that it joins the next fit, is appended to `out`. Returns the record"""
@@ -324,8 +325,11 @@ def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=N
     SG.ProbC.JE = SG.make_jac_eval()
     S.R1CONST = r1
     t0 = time.time()
-    which, pinfo = S.check_bands(x, guess, r1, cn, band)
-    log(f"{tag} x {x:.5f} arg {np.angle(x):+.5f}: bands at the guess: {which} (lower mm {pinfo['lower_mm']:.1e}, W {pinfo['lower_W']:+.2f}), contour {cn.params}")
+    if prechoose:
+        which, pinfo = S.check_bands(x, guess, r1, cn, band)
+        log(f"{tag} x {x:.5f} arg {np.angle(x):+.5f}: bands at the guess: {which} (lower mm {pinfo['lower_mm']:.1e}, W {pinfo['lower_W']:+.2f}), contour {cn.params}")
+    else:
+        which = "clear"        # as `go`: the contour in use is tried first; the bands are judged at the root
     nsw = 0
     if which == "upper":
         raise SystemExit("STOP: the upper band at the guess is not clear")
@@ -369,7 +373,7 @@ def finish_point(x, guess, r1, cn, out, cap=1e-5, band=0.015, log=print, extra=N
     return rec
 
 
-def solve_point(files, arg, r1, out, kind="aaa", offs=None, cap=1e-5, band=0.015, log=print, exclude=(), tag=""):
+def solve_point(files, arg, r1, out, kind="aaa", offs=None, cap=1e-5, band=0.015, log=print, exclude=(), tag="", prechoose=True, local=0):
     """the point at the angle arg from the interpolant of the pool (both sides' records at the matching radius r1, the gap's points among them), by `finish_point`;
     the contour is that of the nearest node"""
     import complex_amp_sector as S
@@ -378,11 +382,16 @@ def solve_point(files, arg, r1, out, kind="aaa", offs=None, cap=1e-5, band=0.015
     if PATH:
         r1 = r1_path(arg)
     nodes, (ea, eb) = side_nodes(pool, arg, offs)
+    other = Interp(nodes, "aaa")(np.array([arg + 0j]))[0]          # the two-sided AAA, for its spread from the guess
+    if local:                                                       # the front's own records only: Hermite through four nodes 0.005 apart (the error is under 1e-6 within 0.004 to 0.008)
+        own = [c for c in pool if local * (c["t"].real - arg) > 0]
+        edge = max(c["t"].real for c in own) if local < 0 else min(c["t"].real for c in own)
+        nodes = sorted(pick_side(own, edge, local, OFFS_LOCAL), key=lambda c: c["t"].real)
+        kind = "herm"
     guess = Interp(nodes, kind)(np.array([arg + 0j]))[0]
-    other = (Interp(side_nodes(pool, arg, OFFS["h4"])[0], "herm") if kind == "aaa" else Interp(nodes, "aaa"))(np.array([arg + 0j]))[0]     # the other interpolant, for its spread
     near = min(nodes, key=lambda c: abs(c["t"].real - arg))
     log(f"{tag} arg {arg:+.5f}: {kind} from {len(nodes)} nodes between {ea:+.4f} and {eb:+.4f}; the other interpolant differs by {float(np.max(np.abs(other - guess) / np.abs(guess))):.1e}")
-    return finish_point(RAD * np.exp(1j * arg), guess, r1, S.Contours(tuple(near["contour"])), out, cap, band, log, tag=tag, r1dot=dr1_dt(arg) if PATH else 0.0,
+    return finish_point(RAD * np.exp(1j * arg), guess, r1, S.Contours(tuple(near["contour"])), out, cap, band, log, tag=tag, r1dot=dr1_dt(arg) if PATH else 0.0, prechoose=prechoose,
                         extra=dict(dx=float(eb - ea), predictor=kind, nodes=[round(c["t"].real, 6) for c in nodes], other=float(np.max(np.abs(other - guess) / np.abs(guess)))))
 
 
@@ -684,19 +693,21 @@ def cmd_walk(pos, opt):
     out = opt["outA"] if side == 12 else opt["outB"]
     files = [opt["in12"], opt["in13"], opt["outA"], opt["outB"]]
     nacc = nfail = 0
+    pre = False
     while time.time() - t0 < tmax:
         fa, fb = fronts(opt)
         gap = fb - fa
         if gap <= gapstop:
             print(f"the fronts are {gap:.4f} apart (A {fa:+.5f}, B {fb:+.5f}): done, {nacc} points, {nfail} failed steps", flush=True)
             return True
-        step = min(h, 0.4 * gap, hmax)
+        step = min(h, (0.35 if side == 12 else 0.65) * gap, hmax)
         arg = fa + step if side == 12 else fb - step
         t1 = time.time()
         try:
-            rec = solve_point([f for f in files if os.path.exists(f)], arg, 0.0, out, kind="aaa", cap=cap, band=float(opt.get("band", 0.012)), tag=f"[{side}] #{nacc}")
+            rec = solve_point([f for f in files if os.path.exists(f)], arg, 0.0, out, kind="aaa", cap=cap, band=float(opt.get("band", 0.012)), tag=f"[{side}] #{nacc}", prechoose=pre, local=-1 if side == 12 else +1)
         except SystemExit as e:
             nfail += 1
+            pre = True            # after a failed attempt the contour is chosen at the guess first, as `go` does
             h = step / 2
             print(f"[{side}] failed step to {arg:+.5f} (step {step:.4f}, {time.time() - t1:.0f} s): {str(e)[:150]}; the step is now {h:.4f}", flush=True)
             if h < 5e-4:
@@ -704,6 +715,7 @@ def cmd_walk(pos, opt):
                 return False
             continue
         nacc += 1
+        pre = False
         h = float(np.clip(step * (1e-5 / max(rec["guess_err"], 1e-9)) ** 0.25, 0.5 * step, 1.5 * step))
         print(f"[{side}] accepted {arg:+.5f}: guess error {rec['guess_err']:.1e} (the two interpolants differ by {rec['other']:.1e}), {time.time() - t1:.0f} s, next step {h:.4f}", flush=True)
     return False
@@ -712,3 +724,67 @@ def cmd_walk(pos, opt):
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "walk":
     argv = sys.argv[1:]
     sys.exit(0 if cmd_walk([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
+
+
+# ---------------------------------------------------------------- the gap read from the interpolants (not a measurement)
+def cmd_interpfile(pos, opt):
+    """interpfile FILES --kind=aaa|herm [--offs=g10] --out=FILE [--n=11] [--ta=-1.41704 --tb=-1.31709]: the interpolant of the records of FILES (both sides) at n angles between
+    ta and tb (ends excluded), written as records (stage "interp", no du) for `complex_amp_winding.py path`, and printed: the smallest |u_+-3|, the phase change of each over the
+    gap (end to end, from the interpolant's own steps) and the largest step. These are readings of an interpolant over a gap that is not walked."""
+    nodes = read_nodes(pos[1].split(","))
+    ta, tb = float(opt.get("ta", -1.41704)), float(opt.get("tb", -1.31709))
+    ns, _ = side_nodes(nodes, 0.5 * (ta + tb), OFFS[opt.get("offs", "g10")] if opt.get("offs", "g10") in OFFS else [float(v) for v in opt["offs"].split(",")])
+    ip = Interp(ns, opt.get("kind", "aaa"))
+    n = int(opt.get("n", 11))
+    tt = np.linspace(ta, tb, n + 2)[1:-1]
+    vals = ip(tt.astype(complex))
+    ends = [min(nodes, key=lambda c: abs(c["t"].real - t)) for t in (ta, tb)]
+    full = np.vstack([ends[0]["u"], vals, ends[1]["u"]])
+    with open(opt["out"], "w") as fo:
+        for t, v in zip(tt, vals):
+            fo.write(json.dumps(dict(stage="interp", t=1.0, x=[float(RAD * np.cos(t)), float(RAD * np.sin(t))], u=[[v[0].real, v[0].imag], [v[1].real, v[1].imag]], r1=None)) + "\n")
+    for k, name in enumerate(("u_3", "u_-3")):
+        st = np.angle(full[1:, k] / full[:-1, k])
+        print(f"{opt.get('kind', 'aaa')} {name}: |u| at the ends {abs(full[0, k]):.4f} {abs(full[-1, k]):.4f}, smallest over the gap {np.abs(full[:, k]).min():.4f}, phase change {st.sum():+.4f} rad, largest step {np.abs(st).max():.3f}")
+    return True
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "interpfile":
+    argv = sys.argv[1:]
+    sys.exit(0 if cmd_interpfile([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
+
+
+# ---------------------------------------------------------------- where the turn of the winding comes from
+def cmd_phases(pos, opt):
+    """phases SPEC ... [--csv=FILE]: the lower half as `complex_amp_winding.py path` reads it (SPEC = FILE[:rev][:off][:sort]): the unwrapped phase of u_3 and u_-3 (u = F/A) against
+    the angle phi (pi to 2 pi, x = R e^{i phi}) at every 0.25 rad, the smallest |u_+-3| and where, and the net turn of each over the half and over 0.5 rad windows (the
+    largest). A winding of 1 of the whole circle is the net turn over the lower half over pi (the upper half is its mirror)"""
+    import complex_amp_winding as W
+    pts = W.path_points(RAD, pos[1:])
+    phi = np.array([p["phi"] for p in pts])
+    out = {}
+    for k, name in enumerate(("u_3", "u_-3")):
+        u = np.array([p["u"][k] for p in pts])
+        ph = np.cumsum(np.concatenate([[np.angle(u[0])], np.angle(u[1:] / u[:-1])]))
+        out[name] = (u, ph)
+        i = int(np.argmin(np.abs(u)))
+        net = ph[-1] - ph[0]
+        w = [(ph[j] - ph[i0]) for i0 in range(0, len(ph), 5) for j in [int(np.searchsorted(phi, phi[i0] + 0.5))] if j < len(ph)]
+        print(f"{name}: phase {ph[0]:+.3f} at phi {phi[0]:.3f} to {ph[-1]:+.3f} at phi {phi[-1]:.3f}: net turn {net:+.4f} rad over the lower half; smallest |u| {abs(u[i]):.4g} at phi {phi[i]:.3f} (x = R e^(i {phi[i] - 2 * np.pi:+.3f})); "
+              f"largest turn over 0.5 rad {max(w, key=abs):+.3f}")
+    rows = []
+    for g in np.arange(np.pi, 2 * np.pi + 1e-9, 0.25):
+        i = int(np.argmin(np.abs(phi - g)))
+        rows.append((phi[i], out["u_3"][1][i], out["u_-3"][1][i], abs(out["u_3"][0][i]), abs(out["u_-3"][0][i])))
+        print(f"   phi {phi[i]:.3f} (arg x {phi[i] - 2 * np.pi:+.3f}): phase u_3 {rows[-1][1]:+.3f} u_-3 {rows[-1][2]:+.3f}; |u_3| {rows[-1][3]:.4f} |u_-3| {rows[-1][4]:.4f}")
+    if opt.get("csv"):
+        with open(opt["csv"], "w") as fo:
+            fo.write("phi,phase_u3,phase_um3,abs_u3,abs_um3\n")
+            for i in range(0, len(phi)):
+                fo.write(f"{phi[i]:.6f},{out['u_3'][1][i]:.6f},{out['u_-3'][1][i]:.6f},{abs(out['u_3'][0][i]):.6e},{abs(out['u_-3'][0][i]):.6e}\n")
+    return True
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "phases":
+    argv = sys.argv[1:]
+    sys.exit(0 if cmd_phases([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
