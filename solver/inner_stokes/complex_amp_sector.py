@@ -21,6 +21,8 @@ Continues a sector's tuned family (exact Jacobian, Hermite predictor, S_1 guard:
         sector 13 the Hermite predictor is then off by 1e-3 at a step of 0.009 and the step stays under 0.01);
         --detourarc=A: a run resumed off the circle (a detour was under way) goes A rad further along it, default 0.15, before it returns radially;
         every resume starts the leg again, so a detour of a run that is resumed often does not end: --detourarc=0 returns at once;
+        --par2: the two lateral sums of each evaluation on two processes (a forked child computes the lower one): the same bits, 1.7 times faster
+        (an evaluation of F and its Jacobian 5.8 s against 10.4 s, of F 4.3 s against 7.1 s, at sector 12, arg -1.43; complex_amp_sing.two_sides);
         --cap=C: the cap of the Newton step along the weak direction (default 0.3). The step there is noise (F's component along it is 1e-5 to
         1e-4 at a root to 1e-8) and the iterations wander along it: on sector 12 at arg -1.46 C = 1e-5 gives the same root to 7e-11 in 5 iterations (90 s)
         against 14 (416 s) at 0.3;
@@ -480,6 +482,7 @@ if __name__ == "__main__":
     R1SCALE = float(opt.get("r1scale", 1.0))
     CAP = float(opt.get("cap", CAP))
     DETARC = float(opt.get("detourarc", DETARC))
+    SG.PAR2 = "par2" in opt
     R1CONST = float(opt["r1const"]) if "r1const" in opt else None
     GOAL = float(opt.get("goal", GOAL))
     if pos[0] == "go":
