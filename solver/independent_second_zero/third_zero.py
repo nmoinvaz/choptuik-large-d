@@ -412,8 +412,15 @@ class Planted:
         x0 = self.x_nat if x0 is None else x0
         if self.family == "arc":
             return self.base.x1(v, x0)
+        # Newton, stopped by the step: mpmath's secant jumps away when it starts on a root already converged
         with mp.workdps(50):
-            return mp.findroot(lambda x: self.base.S(x, v), x0, tol=mp.mpf("1e-35"))
+            x = mp.mpc(x0)
+            for _ in range(60):
+                dx = self.base.S(x, v) / mp.diff(lambda y: self.base.S(y, v), x)
+                x -= dx
+                if abs(dx) < mp.mpf("1e-35") * abs(x):
+                    return x
+            raise RuntimeError(f"no zero from {mp.nstr(x0, 8)} at virtual w {mp.nstr(v, 8)}")
 
     def _w_nat(self, lo, hi):
         with mp.workdps(40):
