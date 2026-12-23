@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 544 result · 82 negative · 106 correction · 7 retraction · 49 superseded
+58 discovery · 545 result · 82 negative · 106 correction · 7 retraction · 49 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f930"></a>F930 | 2026-12-23 | Lemma U (the growth bound for every odd order) and the crude bounds L1 to L5 hold: a review with a second program finds no failing step. It closes at K 4.2, and down to 4.03 with sharper constants. Two printed constants were rounded down: x_h 0.27017 is 9e-7 below the value at order 5. They are now 0.27018 and 0.1594, and the cut-tail checks pass with them. | conditional | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f929"></a>F929 | 2026-12-23 | The low-D walk passes its old stop: Delta 1.9936585325181057 at D 3.00584375 (W162, M' 384), the lowest D so far, in one Newton call from the parabola through three points, \|F\| 1.9e-27. The new node keeps both end series' last terms below 2.2e-46. The 57-coefficient formula, fitted from D 3.00622 up, misses it by 2.2e-9, inside its spread of 1.7e-8. There is no M' error bar until W198. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f927"></a>F927 | 2026-12-23 | The bound on products of cut harmonic tails (F924) has a blind independent review with a second program: every step holds for every odd nu >= 203. The cut part stays at most e^-227 of the room left by the uncut part, tightest at nu = 203, over all pairs at nu 203, 303, 553. Five wording gaps are corrected. The level gate beyond order 353 is now proved from one enclosed value, given Lemma U. | proved | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f926"></a>F926 | 2026-12-23 | Theorem B(1) (one harmonic) now holds from n = e^65, within e^43.48/n of Theorem A's zero (before: e^79.55, e^58.29). A second program, written blind, confirms the crude bound (M) on all four chains (growth exponent 22.83 against 27.93 at chain C) and encloses the inputs Lemma J1 only stated. A further chain closes at e^63.7, limited by B7 and lemma S's domain; no second reader yet. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
