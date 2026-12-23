@@ -43,8 +43,12 @@ def omega_ball(rel):
     return w if rel == 0 else arb(w.mid(), abs(w.mid()) * rel + w.rad())
 
 
+QUIET = False
+
+
 def chk(name, ok, detail=""):
-    print(("PASS " if ok else "FAIL ") + name + (("  " + detail) if detail else ""))
+    if not QUIET or not ok:
+        print(("PASS " if ok else "FAIL ") + name + (("  " + detail) if detail else ""))
     if not ok:
         BAD.append(name)
 
@@ -215,7 +219,7 @@ def finite_part(S, kind, lo, hi):
 
 # ranges (n = index of t in the denominator)
 def nrange(kind, N):
-    return {"cS": (2, N), "Ba": (2, N), "Bb": (2, N), "U": (J0 + 1, N), "Vp": (J0 + 1, N), "V": (J0 + 1, N)}[kind]
+    return {"cS": (1, N), "Ba": (2, N), "Bb": (2, N), "U": (J0 + 1, N), "Vp": (J0 + 1, N), "V": (J0 + 1, N)}[kind]
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- one omega ball
