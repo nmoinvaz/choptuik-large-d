@@ -1431,3 +1431,54 @@ schur --jac=JAC --csv=join2_power.csv                # then zeros, band (--jac),
 join2_power.py sym; python3 join2_power.py --selftest python3 join2_power.py homotopy --M=5 --from=m3a_D50_M3_xl0.7.json
 --out=PREFIX
 ```
+
+## 15. A converged M = 5 join (#1128)
+
+**Verdict.** The M = 5 join converges: max |F| ≤ 10⁻⁷⁵ at 26 D from 50 to 500, and at each a start moved by 10⁻⁶ returns
+(numerical evidence). Its smallest singular value does not keep M = 3's n⁻³ on these D. σ_min/E falls like n^(−3.6) on
+average (E = (0.51/0.49)^(n/2)), and the fitted power drops as D rises. Whether it reaches 3 is open.
+
+| D | 50 | 63.246 | 80 | 120 | 200 | 500 |
+|---|---|---|---|---|---|---|
+| Δ, M = 5 | 1.695516 | 1.659463 | 1.631803 | 1.598360 | 1.572938 | 1.551259 |
+| Δ, M = 3 | 1.777352 | 1.727810 | 1.690648 | 1.646201 | 1.612427 | 1.583410 |
+| σ_min n³/E, M = 5 | 3.15·10⁻⁵ | 2.36·10⁻⁵ | 1.89·10⁻⁵ | 1.38·10⁻⁵ | 1.04·10⁻⁵ | 6.80·10⁻⁶ |
+| σ_min n³/E, M = 3 | 0.850 | 1.313 | 1.145 | 0.930 | 0.961 | 0.716 |
+
+- **The power.** A log fit of σ_min/E against n gives p = 3.89 on D 50 to 120, 3.50 on 120 to 500 and 3.45 on 200 to
+  500 (fit windows, not error bars). The power between neighbouring points is 3.1 to 4.3 (`p_local` in the CSV).
+- **Δ is not converged in M.** M = 5 minus M = 3 is −0.082 at D 50, −0.048 at D 120 and −0.032 at D 500.
+
+**How.** At a point, v is the unit residual. `solve` follows H(a, 1) + μv = 0 in harmonic coefficients a from μ = −|r|
+to μ = 0, halving the step when Newton fails, then runs Newton on the join at 420 bits. A step in D starts from the
+scaled unknowns, extrapolated in 1/n (`ladder`). x_l = 0.7, K = 300, ks as in §12.
+
+- **First point (D 120).** M = 3 → `couple` (coupling e from 0 to 1) → `couple --border` → `solve`. The path alone ends
+  in a flat valley with e − 1 = 3.5·10⁻⁸. From the start moved by 10⁻⁶, Newton's max |F| goes 1.4·10⁻⁷, 3.9·10⁻¹²,
+  3.6·10⁻¹², 2.6·10⁻¹⁹, 2.3·10⁻²⁶, 1.2·10⁻⁴⁷, 1.3·10⁻⁸².
+- **Not a truncation.** At D 50, 120, 320 and 500 the point also joins at x_l = 0.65 and 0.75 with both series 1.5 times
+  longer: max |F| ≤ 1.3·10⁻⁶⁴ (`joins`). At D 500 the point needs one more Newton step first (`--polish`): at 2.6·10⁻⁸¹
+  it gives 1.1·10⁻⁵¹ at x_l = 0.65, and polished it gives 9.4·10⁻⁹⁵. `--mutate=delta` (Δ + 10⁻³⁰) exits 1.
+
+**What did not work.**
+
+- **Large D from the release state** (`hold`, D 300, Δ held, then freed): max |F| stops at 7.9·10⁻⁸ and 1.8·10⁻⁸. The
+  M = 3 control converges.
+- **The coupling alone** (`couple`): at D 30 e turns back at 0.0019 (Δ = 1.9834). At D 50 and 120 the paths reach e
+  near 1, then run along a flat valley (`join2_m5_valley.csv`) without a zero. At D 120 walking μ finds it.
+- **The series tail is not the floor.** At stalled points at D 120 and 200, series 1.5 times longer change F by 6·10⁻⁹
+  and 2·10⁻¹⁰ of max |F| (`tail`).
+- **Weak directions** (`weak`): at the stalled D 200 point, 0.999 of |F| lies in the 6 smallest singular directions.
+  At the stalled D 120 point only 0.49 does, so this is not the whole explanation there.
+
+**The D = ∞ prediction**, 2π/ω* + Δ₁/n with ω* = 3.81918674582 and Δ₁ = 10.4023895719 (#1128), does not describe
+these D. M = 5 sits 0.17 below it at D 50 and 0.11 below at D 500. M = 3 already fails: n(Δ − 2π/3.88177) is 9.5 at
+D 30, 3.3 at 120, −6.7 at 300 and −45 at 1000, against its Δ₁ = 9.89.
+
+**Not shown.** Uniqueness: a walk from another stalled D 120 point ran toward Δ = 1.587 with σ_min ≈ 0.021 |μ|, the two
+falling together, and Newton on the join stops there at 7.5·10⁻¹⁰: not a solution. M = 2 and M = 4 did not converge
+from the starts tried. Not done: D above 500, M = 7, the reason for the power.
+
+**Checks and commands.** `solve` and `ladder` on M = 3 give the stored D 120 Δ to 10⁻⁴⁰ (exit 0). `solve` with one coupling
+sign flipped (`--mutate=coupling`) exits 1, at M = 3 and M = 5. The points are in `join2_m5.csv`; its commands are in
+the docstring of `join2_m5.py`, and the runs' records are outside the repository.
