@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 546 result · 82 negative · 106 correction · 7 retraction · 49 superseded
+58 discovery · 547 result · 82 negative · 106 correction · 7 retraction · 49 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f932"></a>F932 | 2026-12-23 | The ten constants under Lemma U (10.10.2) hold for every l and j: a second program with its own tail bound gives the same table. Lemma C holds for every n. With omega in an interval of relative radius 0.0207 they hold as balls and the closing step of Lemma U still closes at K = 4.2, which covers omega_M for M = 3, 5, 7, 9. Lemma Z, the cut tail and the level gate are not extended to the interval. | certified | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f931"></a>F931 | 2026-12-23 | gamma at D 3.00621875 is 0.10340997792 on a third grid (M' 384), 3.9e-10 below M' 320 and 6.8e-9 below M' 256, so its error bar falls from 6.4e-9 to 3.9e-10. The value is 1.8e-9 from the prediction made before any reading there, 1.7% of its half range. It is the most accurate growth rate below D 3.0077. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
 | <a id="f930"></a>F930 | 2026-12-23 | Lemma U (the growth bound for every odd order) and the crude bounds L1 to L5 hold: a review with a second program finds no failing step. It closes at K 4.2, and down to 4.03 with sharper constants. Two printed constants were rounded down: x_h 0.27017 is 9e-7 below the value at order 5. They are now 0.27018 and 0.1594, and the cut-tail checks pass with them. | conditional | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f929"></a>F929 | 2026-12-23 | The low-D walk passes its old stop: Delta 1.9936585325181057 at D 3.00584375 (W162, M' 384), the lowest D so far, in one Newton call from the parabola through three points, \|F\| 1.9e-27. The new node keeps both end series' last terms below 2.2e-46. The 57-coefficient formula, fitted from D 3.00622 up, misses it by 2.2e-9, inside its spread of 1.7e-8. There is no M' error bar until W198. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) |
