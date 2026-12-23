@@ -34,6 +34,8 @@ from fractions import Fraction
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "review_189"))
 import stored as S  # noqa: E402
+sys.path.insert(0, HERE)
+import flow_io as F  # noqa: E402
 
 W0_STR = "1.64389375"
 PI_LO = Fraction("3.14159265358979323846264338327950288419716939937510")
@@ -93,8 +95,8 @@ def synth(M, xi1):
     nd = 3 * M + 4
     y = []
     for i in range(nd):
-        a = [Fraction(rng.randint(-10 ** 6, 10 ** 6), 10 ** 7) for _ in range(2)]
-        y.append(tuple((v - Fraction(1, 10 ** 12), v + Fraction(1, 10 ** 12)) for v in a))
+        a = [Fraction(rng.randint(-10 ** 6, 10 ** 6), 10 ** 9) for _ in range(2)]
+        y.append(tuple((v - Fraction(1, 10 ** 14), v + Fraction(1, 10 ** 14)) for v in a))
     w = (Fraction(1) - Fraction(1, 10 ** 13), Fraction(1) + Fraction(1, 10 ** 13))
     return M, xi1, y, w
 
@@ -275,8 +277,403 @@ def path(outdir):
     return 0
 
 
+# ---------------------------------------------------------------- complex interval arithmetic in rationals
+
+BITS = 200
+
+
+def rd(x, up):
+    """x (a Fraction) rounded outward to BITS significant bits"""
+    if x == 0:
+        return x
+    e = x.numerator.bit_length() - x.denominator.bit_length()
+    sc = Fraction(2) ** (BITS - e)
+    v = x * sc
+    return Fraction(math.ceil(v) if up else math.floor(v)) / sc
+
+
+def rdi(a):
+    return (rd(a[0], False), rd(a[1], True))
+
+
+def ineg(a):
+    return (-a[1], -a[0])
+
+
+def cadd(a, b):
+    return (S.iadd(a[0], b[0]), S.iadd(a[1], b[1]))
+
+
+def cmul(a, b):
+    return (S.iadd(S.imul(a[0], b[0]), ineg(S.imul(a[1], b[1]))), S.iadd(S.imul(a[0], b[1]), S.imul(a[1], b[0])))
+
+
+def crd(a):
+    return (rdi(a[0]), rdi(a[1]))
+
+
+def cpt(re, im=0):
+    return (pt(re), pt(im))
+
+
+def abs_up(a):
+    """an upper bound of |z| over the box a, in rationals"""
+    m = max(abs(a[0][0]), abs(a[0][1])) ** 2 + max(abs(a[1][0]), abs(a[1][1])) ** 2
+    k = 100
+    n = math.ceil(m * 4 ** k)
+    r = math.isqrt(n)
+    return Fraction(r + (r * r < n), 2 ** k)
+
+
+def cmat_mul(A, B):
+    n, m, p = len(A), len(B), len(B[0])
+    out = []
+    for i in range(n):
+        row = []
+        for j in range(p):
+            acc = cpt(0)
+            for k in range(m):
+                acc = cadd(acc, cmul(A[i][k], B[k][j]))
+            row.append(crd(acc))
+        out.append(row)
+    return out
+
+
+def cmid(a):
+    return complex(float(S.mid(a[0])), float(S.mid(a[1])))
+
+
+def inv_enclosure(G, mutate=None):
+    """an enclosure of G'^-1 for every G' in the square interval matrix G (Krawczyk 1969, Rump 2010 section 10): R, a
+    point inverse of mid(G), E = I - R G, delta >= ||E||_inf (row sums of |E_ij|), delta < 1. Then X' = (R G')^-1 = I + E' X'
+    has ||X' - I||_inf <= delta / (1 - delta) = eps, X' lies in X_0 = I +- eps and in X_(k+1) = I + E X_k, and G'^-1 =
+    X' R. Returns (the enclosure, delta); (None, delta) if delta >= 1. mutate=dropE: the correction dropped, X = I"""
+    import numpy as np
+    n = len(G)
+    R = np.linalg.inv(np.array([[cmid(G[i][j]) for j in range(n)] for i in range(n)]))
+    Rq = [[cpt(Fraction(R[i, j].real), Fraction(R[i, j].imag)) for j in range(n)] for i in range(n)]
+    one = [[cpt(int(i == j)) for j in range(n)] for i in range(n)]
+    RG = cmat_mul(Rq, G)
+    E = [[crd(cadd(one[i][j], (ineg(RG[i][j][0]), ineg(RG[i][j][1])))) for j in range(n)] for i in range(n)]
+    delta = max(sum((abs_up(E[i][j]) for j in range(n)), Fraction(0)) for i in range(n))
+    if delta >= 1:
+        return None, delta
+    eps = delta / (1 - delta)
+    X = [[cadd(one[i][j], ((-eps, eps), (-eps, eps))) for j in range(n)] for i in range(n)]
+    if mutate == "dropE":
+        X = one
+    else:
+        for _ in range(3):
+            EX = cmat_mul(E, X)
+            X = [[crd(cadd(one[i][j], EX[i][j])) for j in range(n)] for i in range(n)]
+    return cmat_mul(X, Rq), delta
+
+
+def inv_selftest(mutate=None):
+    """planted truth: G = A + [-1e-9, 1e-9] noise for an integer matrix A with an exact rational inverse; every entry of
+    A^-1 must lie in the enclosure. --mutate=dropE must lose it"""
+    rng = random.Random(7)
+    n = 6
+    A = [[Fraction(rng.randint(-3, 3) + (4 if i == j else 0)) for j in range(n)] for i in range(n)]
+    Ai = [[Fraction(int(i == j)) for j in range(n)] + [Fraction(0)] * 0 for i in range(n)]
+    M = [r[:] + [Fraction(int(i == j)) for j in range(n)] for i, r in enumerate(A)]
+    for c in range(n):
+        p_ = next(i for i in range(c, n) if M[i][c] != 0)
+        M[c], M[p_] = M[p_], M[c]
+        M[c] = [v / M[c][c] for v in M[c]]
+        for i in range(n):
+            if i != c and M[i][c]:
+                f = M[i][c]
+                M[i] = [a - f * b for a, b in zip(M[i], M[c])]
+    Ai = [r[n:] for r in M]
+    e = Fraction(1, 10 ** 9)
+    G = [[((A[i][j] - e, A[i][j] + e), (-e, e)) for j in range(n)] for i in range(n)]
+    X, delta = inv_enclosure(G, mutate)
+    inside = X is not None and all(X[i][j][0][0] <= Ai[i][j] <= X[i][j][0][1] and X[i][j][1][0] <= 0 <= X[i][j][1][1]
+                                   for i in range(n) for j in range(n))
+    print(f"planted {n} x {n} inverse: delta {float(delta):.3e}; the exact inverse is inside every entry: {inside}")
+    if mutate:
+        return 0 if not inside else 3
+    return 0 if inside else 3
+
+
+def ncols_u(M):
+    odd, even, no, ne, dim = layout(M)
+    return no + ne
+
+
+def cap_complex(M, box, jac, tag, both=False):
+    """capd_flow's stop `tag`: the state as complex intervals (P, V, c) with w, and the u-columns as lists of complex
+    intervals, one real direction per column (columns j = 0 .. no + ne - 1)"""
+    odd, even, no, ne, dim = layout(M)
+    nc = 2 * no + ne
+    b, J = box[tag], jac[tag]
+    y = [(b[2 * k], b[2 * k + 1]) for k in range(nc)]
+    cols = [[(J[(2 * k, j)], J[(2 * k + 1, j)]) for k in range(nc)] for j in range(no + ne)]
+    return y, cols, b[dim - 1]
+
+
+def to_stored(M, xi, w, a, state):
+    """capd (P, V, c) complex entries a -> stored (D, S, C): D = xi P, S = xi^2 (V + (1 + i mu w) P), C = c (+ 1 at nu = 0
+    for a state); intervals, with w the interval of the stop"""
+    odd, even, no, ne, dim = layout(M)
+    out = [None] * (2 * no + ne)
+    for k in range(no):
+        out[k] = (S.imul(a[k][0], pt(xi)), S.imul(a[k][1], pt(xi)))
+        mu = pt(odd[k])
+        mw = S.imul(mu, w)
+        re = S.iadd(S.iadd(a[no + k][0], a[k][0]), ineg(S.imul(mw, a[k][1])))
+        im = S.iadd(S.iadd(a[no + k][1], a[k][1]), S.imul(mw, a[k][0]))
+        out[no + k] = (S.imul(re, pt(xi * xi)), S.imul(im, pt(xi * xi)))
+    for j in range(ne):
+        re, im = a[2 * no + j]
+        if state and even[j] == 0:
+            re = S.iadd(re, pt(1))
+        out[2 * no + j] = (re, im)
+    return out
+
+
+WIDTH = 2.0
+
+
+def words(t):
+    if t.miss:
+        return "miss"
+    return "agree" if t.ratio <= WIDTH else "overlap only"
+
+
+def compare_stored(M, log, tag, bfile):
+    """step 5a: capd_flow's state and u-columns at `tag`, in the stored variables, against the stored X and B"""
+    box, jac, stops, failed = F.read_log(log)
+    if tag not in box or tag not in jac:
+        print(f"no stop {tag} in the log" + (f" ({failed})" if failed else ""))
+        return 3
+    odd, even, no, ne, dim = layout(M)
+    nd = 2 * no + ne
+    xi = Fraction(tag[1:])
+    y, cols, w = cap_complex(M, box, jac, tag)
+    X = to_stored(M, xi, w, y, True)
+    Bc = [to_stored(M, xi, w, c, False) for c in cols]
+    with open(bfile) as fh:
+        d = json.load(fh)
+    tx, tb = F.Tally(), F.Tally()
+    for k in range(nd):
+        for q, nm in ((0, "re"), (1, "im")):
+            tx.add(f"X{k} {nm}", X[k][q], S.midrad(d["X"][k][q]))
+    for j in range(no + ne):
+        for i in range(nd):
+            for q, nm in ((0, "re"), (1, "im")):
+                tb.add(f"B{i},{no + j} {nm}", Bc[j][i][q], S.midrad(d["B"][i][no + j][q]))
+    for nm, t in (("X", tx), ("B (u-columns)", tb)):
+        print(f"{nm}: {t.line()}; {words(t)}")
+    allm = tx.miss + tb.miss
+    if allm:
+        print(f"disjoint: {len(allm)}, first {', '.join(allm[:6])}")
+    verdict = "miss" if allm else ("agree" if max(tx.ratio, tb.ratio) <= WIDTH else "overlap only")
+    print(f"COMPARE {tag}: {verdict}; w at the stop: radius {float(S.rad(w)):.3e}")
+    rec = dict(M=M, tag=tag, verdict=verdict, X=tx.record(), B=tb.record(), log=os.path.basename(log))
+    if opt("json"):
+        with open(opt("json"), "w") as fh:
+            json.dump(rec, fh, indent=1, default=str)
+    want = opt("expect", "overlap")
+    return 0 if (verdict == "miss") == (want == "miss") else 3
+
+
+def read_m5(fn):
+    """capd_m5 c1mp's log: HBOX (hex) and JACD (decimal) lines"""
+    box, jac = {}, {}
+    with open(fn) as fh:
+        for ln in fh:
+            p = ln.split()
+            if not p:
+                continue
+            if p[0] == "HBOX":
+                box.setdefault(p[1], {})[int(p[2])] = (Fraction(float.fromhex(p[3])), Fraction(float.fromhex(p[4])))
+            elif p[0] == "BOX":
+                box.setdefault(p[1], {})[int(p[2])] = (Fraction(p[3]), Fraction(p[4]))
+            elif p[0] == "JACD":
+                jac.setdefault(p[1], {})[(int(p[2]), int(p[3]))] = (Fraction(p[4]), Fraction(p[5]))
+    return box, jac
+
+
+def known(log, bfile):
+    """the known case: capd_m5's #426 log at xia against I184's stored B, read by this file's code (not compare.py). In
+    that log (D, S, C) are the variables and every real column is run, so B_ij = J[2i][2j] + i J[2i+1][2j] and, by
+    holomorphy, = J[2i+1][2j+1] - i J[2i][2j+1]: four real enclosures per complex entry, as the stored B has"""
+    box, jac = read_m5(log)
+    b, J = box["xia"], jac["xia"]
+    with open(bfile) as fh:
+        d = json.load(fh)
+    nd = int(len(d["X"]))
+    tx, tb = F.Tally(), F.Tally()
+    for k in range(nd):
+        for q in (0, 1):
+            tx.add(f"X{k}{'re' if q == 0 else 'im'}", b[2 * k + q], S.midrad(d["X"][k][q]))
+    sgn = -1 if opt("mutate") == "sign" else 1
+    for i in range(nd):
+        for j in range(nd):
+            re, im = S.midrad(d["B"][i][j][0]), S.midrad(d["B"][i][j][1])
+            tb.add(f"B{i},{j} re(a)", J[(2 * i, 2 * j)], re)
+            tb.add(f"B{i},{j} re(b)", J[(2 * i + 1, 2 * j + 1)], re)
+            ia, ib = J[(2 * i + 1, 2 * j)], ineg(J[(2 * i, 2 * j + 1)])
+            if sgn < 0:
+                ia, ib = ineg(ia), ineg(ib)
+            tb.add(f"B{i},{j} im(a)", ia, im)
+            tb.add(f"B{i},{j} im(b)", ib, im)
+    for nm, t in (("X", tx), ("B", tb)):
+        print(f"{nm}: {t.line()}; {words(t)}")
+    miss = tx.miss + tb.miss
+    n = tx.n + tb.n
+    print(f"KNOWN CASE: {n - len(miss)}/{n} overlap, inside {tx.inside + tb.inside}/{n}"
+          + (f"; disjoint {', '.join(miss[:6])}" if miss else ""))
+    want = opt("expect", "overlap")
+    return 0 if (bool(miss) == (want == "miss")) else 3
+
+
+def holo(M, log, tag):
+    """both real directions of every u-column (start --both): J[:, 2s+1] = i J[:, 2s] row by row, every interval pair
+    overlapping. --mutate=sign flips the relation: must be disjoint somewhere"""
+    box, jac, stops, failed = F.read_log(log)
+    odd, even, no, ne, dim = layout(M)
+    nc = 2 * no + ne
+    J = jac[tag]
+    sgn = -1 if opt("mutate") == "sign" else 1
+    t = F.Tally()
+    for s_ in range(no + ne):
+        for k in range(nc):
+            a, b = J[(2 * k, 2 * s_)], J[(2 * k + 1, 2 * s_)]
+            t.add(f"re row {k} col {s_}", J[(2 * k, 2 * s_ + 1)], ineg(b) if sgn > 0 else b)
+            t.add(f"im row {k} col {s_}", J[(2 * k + 1, 2 * s_ + 1)], a if sgn > 0 else ineg(a))
+    big = max(float(max(abs(v[0]), abs(v[1]))) for v in J.values())
+    print(f"HOLOMORPHY {tag}: {t.line()}; entries up to {big:.2e}")
+    ok = not t.miss
+    want = opt("mutate") is None
+    print(f"VERDICT: {'PASS' if ok == want else 'FAIL'} ({'relation holds' if ok else 'relation fails'}; expected "
+          f"{'to hold' if want else 'to fail'})")
+    return 0 if ok == want else 3
+
+
+def rho(M, log, tag, bfile, rfile, wfile):
+    """step 5b: rho_6a from capd_flow's G in rational interval arithmetic and an inverse enclosure of this file's own"""
+    box, jac, stops, failed = F.read_log(log)
+    odd, even, no, ne, dim = layout(M)
+    nc = 2 * no + ne
+    y, cols, w = cap_complex(M, box, jac, tag)
+    n = no + ne
+    mut = opt("mutate")
+    slow = list(range(no)) + list(range(2 * no, nc))
+    fast = list(range(no, 2 * no))
+    jcols = list(range(n))
+    if mut == "partial":
+        extra = [i for i, m in enumerate(odd) if abs(m) >= 3]
+        print(f"MUTATION partial: only J_D,1 = 0 assumed, {len(extra)} more columns join u: G_slow is {len(slow)} x "
+              f"{n + len(extra)}, not square; beta is not determined; refused")
+        return 0
+    Gs = [[cols[j][k] for j in jcols] for k in slow]
+    Gf = [[cols[j][k] for j in jcols] for k in fast]
+    if mut and mut.startswith("colscale"):
+        jj = int(mut.split(":")[1])
+        five = cpt(5)
+        Gf = [[cmul(five, r[c]) if c == jj else r[c] for c in range(n)] for r in Gf]
+    if mut == "Vscale":
+        Gf = [[cmul(cpt(5), v) for v in r] for r in Gf]
+    Gi, delta = inv_enclosure(Gs, "dropE" if mut == "dropE" else None)
+    if Gi is None:
+        print(f"G_slow: ||I - R G_slow|| <= {float(delta):.3e} is not below 1: invertibility not proved")
+        return 2
+    H = cmat_mul(Gf, Gi)
+    with open(wfile) as fh:
+        wd = json.load(fh)
+    lam_hi = Fraction(wd["Lambda_mid"]) + Fraction(wd["Lambda_rad"])
+    lam_lo = Fraction(wd["Lambda_mid"]) - Fraction(wd["Lambda_rad"])
+    comps = [tuple(c) for c in wd["comps"]]
+    wt = [Fraction(float.fromhex(v)) for v in wd["wts"]]
+    cidx = {cp: i for i, cp in enumerate(comps)}
+    k0 = wd["k"]
+    slow_comps = [("p", m) for m in odd] + [("c", nu) for nu in even]
+    kj = [k0 if t == "p" else k0 + 1 for t, _ in slow_comps]
+    ws = [wt[cidx[cp]] for cp in slow_comps]
+    wv = [wt[cidx[("v", m)]] for m in odd]
+    Z = Fraction(wd["Z"])
+    rows = []
+    for r in range(no):
+        acc = sum((abs_up(H[r][j]) * Z ** (kj[j] - k0) / ws[j] for j in range(n)), Fraction(0))
+        rows.append(wv[r] * acc)
+    top = max(rows)
+    hi = lam_hi / (1 - lam_hi) * top
+    lo = lam_lo / (1 - lam_lo) * top
+    hmax = max(float(abs_up(H[r][j])) for r in range(no) for j in range(n))
+    gmax = max(float(abs_up(Gi[i][j])) for i in range(n) for j in range(n))
+    grad = max(float(S.rad(Gi[i][j][q])) for i in range(n) for j in range(n) for q in (0, 1))
+    ok = hi < 1
+    print(f"G_slow^-1: delta {float(delta):.3e}, entries up to {gmax:.4f}, largest radius {grad:.3e}; |H| up to "
+          f"{hmax:.4f}; Lambda in [{float(lam_lo):.12f}, {float(lam_hi):.12f}] (shared with the stored proof)")
+    print(f"rho_6a = {float(hi):.15f} (upper bound; the same with the lower Lambda {float(lo):.15f}) < 1: {ok}"
+          + (f"   [MUTATION {mut}]" if mut else ""))
+    with open(rfile) as fh:
+        st = json.load(fh)
+    sm, sr = st["rho6a_ball"]
+    sball = (Fraction(sm) - Fraction(sr), Fraction(sm) + Fraction(sr))
+    over = S.overlaps((lo, hi), sball)
+    print(f"stored rho_6a {float(Fraction(sm)):.15f} +- {float(Fraction(sr)):.2e} (arb ball): overlaps this one: {over}")
+    rec = dict(M=M, tag=tag, rho_upper=float(hi), rho_upper_exact=str(hi), rho_lower_Lambda=float(lo), ok=ok,
+               overlap_stored=over, stored=float(Fraction(sm)), H_max=hmax, Gslow_inv_max=gmax, Gslow_inv_radius=grad,
+               precond_delta=float(delta), Lambda=[float(lam_lo), float(lam_hi)], mutate=mut, log=os.path.basename(log))
+    if opt("json"):
+        with open(opt("json"), "w") as fh:
+            json.dump(rec, fh, indent=1)
+    if mut:
+        return 0 if not ok else 3
+    return 0 if ok and over else 3
+
+
+def weights(box, out):
+    """Lambda and the Perron weights of the flat estimate (lemma S and part R of lemma6_sector_M.py): SHARED with the
+    stored proof, as is the lemma 6a(7) flat estimate itself. Written to out as exact decimals and float hex"""
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    from flint import arb, ctx
+    import lemma6_common
+    lemma6_common.install()
+    import lemma6_sector_M as L6SM
+    import fixed_point_M as FPM
+    with open(box) as fh:
+        d = json.load(fh)
+    M = int(d["M"])
+    FPM.ZEROS[M] = list(d["p"])
+    rp, k, bx, xia = opt("rp", "0.075"), int(opt("k", "20")), opt("hbox", "1e-6"), opt("xia", "0.0625")
+    ctx.prec = 320
+    from decimal import Decimal
+    Z = str(Decimal(xia) ** 2)
+    St = L6SM.lemma_S_M(M, rp, k, bx, verbose=False)
+    R = L6SM.flat_estimate_M(St, Z, diag=False, verbose=False)
+    if not (St["ok"] and R["ok"]):
+        print("lemma S or the flat estimate failed")
+        return 1
+    lam = R["lam"]
+    rec = dict(M=M, rp=rp, k=k, hbox=bx, xia=xia, Z=Z, Lambda=lam.str(15, radius=True),
+               Lambda_mid=str(Fraction(*[int(v) for v in lam.mid().man_exp()[:1]]) * Fraction(2) ** int(lam.mid().man_exp()[1])),
+               Lambda_rad=str(Fraction(*[int(v) for v in lam.rad().man_exp()[:1]]) * Fraction(2) ** int(lam.rad().man_exp()[1])),
+               comps=[[t, m] for t, m in R["comps"]], wts=[float(v).hex() for v in R["wts"]])
+    with open(out, "w") as fh:
+        json.dump(rec, fh, indent=1)
+    print(f"Lambda = {rec['Lambda']}, {len(rec['wts'])} weights -> {out}")
+    return 0
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if args and args[0] == "weights":
+        return weights(args[1], args[2])
+    if args and args[0] == "compare":                    # compare <M> <log> <tag> <B.json>
+        return compare_stored(int(args[1]), *args[2:5])
+    if args and args[0] == "known":
+        return known(args[1], args[2])
+    if args and args[0] == "holo":
+        return holo(int(args[1]), args[2], args[3])
+    if args and args[0] == "rho":                        # rho <M> <log> <tag> <B.json> <rho.json> <weights.json>
+        return rho(int(args[1]), *args[2:7])
+    if args and args[0] == "invtest":
+        return inv_selftest(opt("mutate"))
     if not args or args[0] not in ("start", "path", "inside"):
         print(__doc__)
         return 2
