@@ -31,7 +31,8 @@ import argcount as AC                                                     # noqa
 R1 = 0.249                                  # xi1 of the continuation's end (start 0.25, one step of 0.001; #1076)
 BOUNDS = dict(rhs=2.4e6, wall=3600.0, noise3=1e7)
 A0 = 3.7873456                              # the edge where S_3 has two roots (the map, #1076)
-KNOWN_ZERO = (2.7264758856, 1.0156)
+KNOWN_ZERO = (2.726475886, 1.015603095)
+KNOWN_F3 = 0.0055437129 - 0.0722097392j      # at xi1 0.2, points_M3_r0.2.jsonl of fu022mp_corner_r249
 
 
 # ------------------------------------------------------------------------------------------- the sheet
@@ -441,7 +442,7 @@ def chain(a):
     raw = find_raw(a)
     zero = KNOWN_ZERO
     start = (round(zero[0] + a.start_offset[0], 7), round(zero[1] + a.start_offset[1], 7))
-    z = (start[0] / 2j) * (0.0532 + 0.0041j)
+    z = KNOWN_F3 * start[0] / zero[0]
     F = new_pass(a, "chain", "chain", {start: z})
     F.raw([start])
     f0 = F.f3(start)
@@ -747,7 +748,7 @@ def main():
     ap.add_argument("--sheet", default="L,R", help="L, R or both, comma separated")
     ap.add_argument("--quarter", default="NW,SW,SE")
     ap.add_argument("--force", action="store_true", help="count a quarter whose corners lack an anchor (their seeds are then the nearest)")
-    ap.add_argument("--start_offset", type=lambda x: tuple(map(float, x.split(","))), default=(0.05, 0.0))
+    ap.add_argument("--start_offset", type=lambda x: tuple(map(float, x.split(","))), default=(0.0, 0.0))
     ap.add_argument("--waypoints", default="3.6623456:0.30654321,3.7873456:0.30654321,3.7873456:0.25654321")
     ap.add_argument("--csv", default=os.path.join(HERE, "sheetcount_box.csv"))
     ap.add_argument("--selftest", action="store_true")
