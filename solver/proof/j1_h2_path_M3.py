@@ -628,8 +628,10 @@ def cmd_path():
         if t in SAMPLED:
             r["sampled"] = dict(E_vol=SAMPLED[t][0], sum_xPhi=SAMPLED[t][1])
         res.append(r)
-    out = dict(M=M, z0=Z0PATH, kappa=KAPPA, rp=RP, L0=L0, xball=fl(XBALL), delta={k: fl(v) for k, v in DELTA.items()}, mutate=MUT,
-               start=dict(Z0=Z0, x={k: max(fl(sd["x"][i]) for i, c in enumerate(COMPS) if c[0] == k) for k in "PFCv"},
+    import flint
+    out = dict(M=M, z0=Z0PATH, kappa=KAPPA, rp=RP, L0=L0, xball=fl(XBALL), python_flint=flint.__version__, flint=R.FLINT_VERSION, prec=PREC,
+               thr=THR, dh=float(OPTS.get("dh", "0.005")), cellw=float(OPTS.get("cellw", "0.02")), delta={k: fl(v) for k, v in DELTA.items()}, mutate=MUT,
+               start=dict(Z0=Z0, in_D=bool(sd["sups"]["in_D"]), ncells=sd["sups"]["ncells"], x={k: max(fl(sd["x"][i]) for i, c in enumerate(COMPS) if c[0] == k) for k in "PFCv"},
                           sups={k: fl(v) for k, v in sd["sups"].items() if k in ("R_phi", "R_C", "TF", "G", "vt_lip")}),
                tube=dict(box=OPTS.get("box", "1e-9"), tubefac=OPTS.get("tubefac", "5781"), rho=fl(inner.S["rho"])), rows=res)
     if "json" in OPTS:
