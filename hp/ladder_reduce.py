@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Solve a form-S start whose equations hardly feel a few directions (#1326): a Lyapunov-Schmidt reduction to k numbers.
 
-    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--k=4] [--kf=3] [--ks=300] [--threads=4] [--dt=0.15] [--steps=40]
-            [--near=1e-6] [--shift=0] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
+    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--threads=4] [--dt=0.15] [--dt_max=0.6]
+            [--steps=60] [--near=1e-6] [--shift=0] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
 
 At large D the Jacobian of form S has a few singular values between 1e-10 and 1e-16, two for each free harmonic of p1 (its cosine and its sine):
 Newton falls onto a surface of near-solutions and then moves along it by steps of noise. ladder_solve's Newton first brings |F|
-below --near, which puts the start z0 near that surface. V and U then span the k weakest right and left directions there
+below --near, which puts the start z0 near that surface. V and U then span the k = kf + 1 weakest right and left directions there
 (inverse iteration; the gains of k + 1 are printed, and the last must be far below the others). F(z) + U s = 0 with V.(z - z0) = t
 is well conditioned: it gives s(t), k smooth numbers of k, and s = 0 is a solution of F = 0. Newton on s(t), each step of t cut to
 --dt, finds it. Lengths are in form S's scaled unknowns.
 
-Harmonics 1 to --kf of p1 are free and those above, to 13, are held at the start's values. --shift moves the start by that much
+--kf lists the stages: harmonics 1 to kf of p1 are free and those above, to the last one listed, are held at their current
+values (OUT_h3.npz and so on are the stages' states). --shift moves the start by that much
 along every column of V (a solved state must come back to its own Delta, --ref). --mutate=left takes wrong left directions,
-orthogonal to U: the bordered system is then singular too, and the run must fail. Every point is a line of OUT.npz.jsonl.
+orthogonal to U: the bordered system is then singular too, and the run must fail. Every point is a line of OUT.npz.points.jsonl.
 """
 import json
 import os
@@ -26,7 +27,7 @@ import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
 from amplitude_curve import C  # noqa: E402
-from form_s import held_field, scale_s  # noqa: E402
+from form_s import held_field, resample_s, scale_s  # noqa: E402
 from ladder_solve import finish, newton, setup  # noqa: E402
 from octo_corrector import load_o  # noqa: E402
 
@@ -120,9 +121,49 @@ class Reduced:
         return None
 
 
+def stage(c, z, h, k, o, log, t0):
+    """a zero of s from z with k directions held; the state, |F| and whether it was found"""
+    show = o["show"] == "1"
+    r = Reduced(c, z, h, k, o["mutate"])
+    kf = c.kw["kfreeze"]
+    print(f"harmonics to {kf} free, {k} directions held, from Delta {z[0][-1]:.10f}, A {abs(c.amp(z)[1]):.6f}; gains "
+          + " ".join(f"{g:.0e}" for g in r.gv) + f", {time.time() - t0:.0f} s", flush=True)
+    t, s, last, cap = np.full(k, float(o["shift"])), (np.zeros(k), np.zeros(k)), None, float(o["dt"])
+    z = move(z, (r.V @ t) / r.w, np.zeros(c.L))
+    for n in range(int(o["steps"])):
+        got = r.at(z, s, t, show=show)
+        if got is None:
+            if last is None or np.abs(t - last[0]).max() < 1e-4:
+                print(f"STOP: no point at t {t}", flush=True)
+                return z, 1.0, False
+            t, cap = 0.5 * (t + last[0]), 0.5 * cap
+            z, s = move(last[1], (r.V @ (t - last[0])) / r.w, np.zeros(c.L)), last[2]
+            print(f"  half the step, {time.time() - t0:.0f} s", flush=True)
+            continue
+        z, s, S, it, nF = got
+        last = (t, z, s)
+        dt = -np.linalg.solve(S / np.abs(S).max(axis=1)[:, None], s[0] / np.abs(S).max(axis=1))
+        big = float(np.abs(dt).max())
+        a = c.amp(z)
+        print(f"  |t| {np.abs(t).max():.6f}: |s| {np.abs(s[0]).max():.1e}, next step {big:.1e}, Delta {z[0][-1]:.13f}, A {abs(a[1]):.7f}, "
+              f"h3/h1 {abs(a[3] / a[1]):.4f}, |F| {nF:.0e} in {it}, {time.time() - t0:.0f} s", flush=True)
+        log.write(json.dumps(dict(D=c.D_str, M=c.M, kf=kf, t=list(t), s=list(s[0]), step=big, Delta=float(z[0][-1]), A=abs(a[1]),
+                                  h={i: abs(q) for i, q in a.items()})) + "\n")
+        log.flush()
+        if big < 1e-11:
+            return z, max(nF, float(np.abs(s[0]).max())), True
+        if it <= 3:
+            cap = min(1.5 * cap, float(o["dt_max"]))
+        dt *= min(1.0, cap / big)
+        t = t + dt
+        z = move(z, (r.V @ dt) / r.w, np.zeros(c.L))
+    print("STOP: the step cap", flush=True)
+    return z, 1.0, False
+
+
 def main(argv):
-    o = dict(D="", k="4", kf="3", ks="300", threads="4", dt="0.15", steps="40", near="1e-6", shift="0", ref="", ref_tol="1e-9", mutate="none",
-             show="0")
+    o = dict(D="", kf="3,5,7,9,11,13", M="", ks="300", threads="4", dt="0.15", dt_max="0.6", steps="60", near="1e-6", shift="0", ref="",
+             ref_tol="1e-9", mutate="none", show="0")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -134,50 +175,27 @@ def main(argv):
             pos.append(a)
     mp.mp.dps = 60
     z8, meta = load_o(pos[0])
-    D, kf, M, k, show = o["D"] or meta["D_str"], int(o["kf"]), int(meta["M"]), int(o["k"]), o["show"] == "1"
+    if o["M"] and int(o["M"]) != int(meta["M"]):
+        z8, meta = resample_s(z8, int(meta["M"]), int(o["M"]), len(meta["nodes"])), dict(meta, M=int(o["M"]))
+    D, M, kfs = o["D"] or meta["D_str"], int(meta["M"]), [int(v) for v in o["kf"].split(",")]
     z = [C(np.array(q)) for q in z8[:4]]
-    h = held_field(list(z8), M, tuple(range(kf + 2, 14, 2)))[:4] if kf < 13 else None
-    t0 = time.time()
-    c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
-    z, nF, ok = newton(c, z, h, float(o["near"]), 30, say="near")
-    if not ok:
-        print(f"STOP: no near-solution from this start, |F| {nF:.1e}", flush=True)
-        return 1
-    c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
-    r = Reduced(c, z, h, k, o["mutate"])
-    print(f"D {D}: harmonics to {kf} free, start Delta {z[0][-1]:.10f}, A {abs(c.amp(z)[1]):.6f}; gains " + " ".join(f"{g:.1e}" for g in r.gv)
-          + f", {time.time() - t0:.0f} s", flush=True)
-    t, s, last = np.full(k, float(o["shift"])), (np.zeros(k), np.zeros(k)), None
-    z = move(z, (r.V @ t) / r.w, np.zeros(c.L))
-    log = open(pos[1] + ".jsonl", "a")
-    for n in range(int(o["steps"])):
-        got = r.at(z, s, t, show=show)
-        if got is None:
-            if last is None or np.abs(t - last[0]).max() < 1e-4:
-                print(f"STOP: no point at t {t}", flush=True)
-                return 1
-            t = 0.5 * (t + last[0])
-            z, s = move(last[1], (r.V @ (t - last[0])) / r.w, np.zeros(c.L)), last[2]
-            print(f"  half the step, {time.time() - t0:.0f} s", flush=True)
-            continue
-        z, s, S, it, nF = got
-        last = (t, z, s)
-        dt = -np.linalg.solve(S / np.abs(S).max(axis=1)[:, None], s[0] / np.abs(S).max(axis=1))
-        big = float(np.abs(dt).max())
-        a = c.amp(z)
-        print(f"  t {' '.join(f'{x:+.6f}' for x in t)}: s {' '.join(f'{x:+.1e}' for x in s[0])}, next step {big:.1e}, Delta {z[0][-1]:.13f}, A {abs(a[1]):.7f}, "
-              f"h3/h1 {abs(a[3] / a[1]):.4f}, |F| {nF:.0e} in {it}, {time.time() - t0:.0f} s", flush=True)
-        log.write(json.dumps(dict(D=D, kf=kf, t=list(t), s=list(s[0]), step=big, Delta=float(z[0][-1]), A=abs(a[1]), h={i: abs(q) for i, q in a.items()})) + "\n")
-        log.flush()
-        if big < 1e-11:
-            break
-        dt *= min(1.0, float(o["dt"]) / big)
-        t = t + dt
-        z = move(z, (r.V @ dt) / r.w, np.zeros(c.L))
-    else:
-        print("STOP: the step cap", flush=True)
-        return 1
-    D_str = finish(c, z, max(nF, float(np.abs(s[0]).max())), meta, pos[1], dict(start=os.path.basename(pos[0]), method="reduce", mutate=o["mutate"]))
+    t0, log = time.time(), open(pos[1] + ".points.jsonl", "a")
+    print(f"D {D}, M {M}, {os.path.basename(pos[0])}", flush=True)
+    for n, kf in enumerate(kfs):
+        rest = tuple(range(kf + 2, kfs[-1] + 1, 2))
+        h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest else None
+        c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
+        z, nF, ok = newton(c, z, h, float(o["near"]), 30, say="near")
+        if not ok:
+            print(f"STOP: no near-solution from this start, |F| {nF:.1e}", flush=True)
+            return 1
+        c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
+        z, nF, ok = stage(c, z, h, kf + 1, o, log, t0)
+        if not ok:
+            return 1
+        out = pos[1] if kf == kfs[-1] else pos[1].replace(".npz", f"_h{kf}.npz")
+        D_str = finish(c, z, nF, meta, out, dict(start=os.path.basename(pos[0]), method="reduce", held=list(rest), mutate=o["mutate"]))
+        o["shift"] = "0"
     if o["ref"]:
         d = abs(mp.mpf(D_str) - mp.mpf(o["ref"]))
         ok = d <= mp.mpf(o["ref_tol"])
