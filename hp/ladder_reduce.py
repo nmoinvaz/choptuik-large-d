@@ -176,24 +176,37 @@ class Reduced:
         return None
 
 
-def approach(c, z, h, k, near, qd, it_max=15):
+def approach(c, z, h, k, near, qd, it_max=40):
     """Newton from z with no step along the k weak directions, taken again at every step, until |F| <= near or the step is 1e-8. |F| keeps
-    its part along the held directions, so it need not fall to near. A state brought to a finer grid is 1e-10 off, and the plain Newton
-    turns that into steps of order 1 along them"""
+    its part along the held left directions, so it need not fall to near; a step that raises the rest of F is cut by 2 at a time. A state
+    brought to a finer grid is 1e-10 off or more, and the plain Newton turns that into steps of order 1 along the weak directions"""
+    o = (np.zeros(k), np.zeros(k))
     for it in range(it_max):
         t = time.time()
         r = Reduced(c, z, h, k, "none", qd)
-        f = r.F(z, (np.zeros(k), np.zeros(k)))
-        nF = float(np.abs(np.asarray(f[0])).max())
+        rest = lambda f: float(np.abs(np.asarray(f[0]) - r.U @ (r.U.T @ np.asarray(f[0]))).max())
+        f = r.F(z, o)
+        nF, n0 = float(np.abs(np.asarray(f[0])).max()), rest(f)
         if not np.isfinite(nF) or nF <= near:
             break
         dh, dl = (d[:c.L] for d in r.step(z, f, np.zeros(k)))
         big = float(np.abs(r.w * dh).max())
-        q = min(1.0, 0.3 / big)
-        z = move(z, q * dh, q * dl)
+        q, best = min(1.0, 0.3 / big), None
+        for _ in range(16):
+            zn = move(z, q * dh, q * dl)
+            n = rest(r.F(zn, o))
+            if np.isfinite(n) and (best is None or n < best[0]):
+                best = (n, zn, q)
+            if n <= (1.0 - 0.25 * q) * n0 or n0 <= 1e-20:
+                break
+            q *= 0.5
+        if best is None:
+            break
+        z = best[1]
         c.plan(z[0], 1e-38)
-        print(f"    held it {it}: |F| {nF:.2e}, step {big:.0e}, Delta {z[0][-1]:.13f}, {time.time() - t:.0f} s", flush=True)
-        if big <= 1e-8:
+        print(f"    held it {it}: |F| {nF:.2e}, off the held directions {n0:.2e}, step {big:.0e} times {best[2]:.3g}, Delta {z[0][-1]:.13f}, "
+              f"{time.time() - t:.0f} s", flush=True)
+        if big <= 1e-8 and best[2] == 1.0:
             return z, nF, True
     return z, nF, bool(nF <= near)
 
