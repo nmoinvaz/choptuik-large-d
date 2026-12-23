@@ -3,6 +3,7 @@
 
     python3 ladder_start.py GUESS.npz --D=200 --solved=IN1.json:STATE1.npz,IN2.json:STATE2.npz[,...] --target=IN.json
             [--ref=STATE.npz] [--deg=N] [--mutate=order]
+    python3 ladder_start.py direct GUESS.npz --states=S1.npz,S2.npz,... --A=2.71924,3.66854,...,TARGET [--ref=STATE.npz] [--mutate=order]
     python3 ladder_start.py extrapolate OUT.json --from=IN2.json,IN3.json,IN4.json --A2=29.60 [--check=IN.json]
 
 IN*.json are second_seed.py's `inputs`: a zero of the D = infinity selection rule with its harmonics F_nu. The solutions
@@ -11,6 +12,9 @@ infinity field at D plus the correction (solved state minus that solution's D = 
 variables), carried to the target's A by the polynomial in A^2 through the solved ones (degree --deg, all of them by
 default). No 1/n term of the D = infinity side is used. --ref prints the distance from a solved state of the target.
 --mutate=order gives each correction to the wrong solution, and the distance must grow.
+
+direct needs no D = infinity field of the target, only its amplitude A there: each scaled unknown at D is the polynomial in A^2
+through the solved states.
 
 extrapolate writes the inputs of a zero that has not been computed: F_nu/F_1^nu as the polynomial in A^2 through the
 given ones, at A^2 = --A2, and Delta0 the same way. --check compares with a computed one.
@@ -113,7 +117,37 @@ def extrapolate(out, o):
                    F=[[f.real, f.imag] for f in F], K1=[[0.0, 0.0]] * len(F), source=o), open(out, "w"), indent=1)
 
 
+def direct(out, o):
+    """the next solution's state at one D from the solved ones there: each scaled unknown as the polynomial in A^2 (at D = infinity)"""
+    from form_s import resample_s, scale_s, unscale_s
+    from octo_corrector import load_o, save_o
+    a2 = [float(v) ** 2 for v in o["A"].split(",")]
+    x, xs = a2[-1], a2[:-1]
+    ys = []
+    for p in o["states"].split(","):
+        z, m = load_o(p)
+        K = len(m["nodes"])
+        if int(m["M"]) != 32:
+            z, m = resample_s(z, int(m["M"]), 32, K), dict(m, M=32)
+        ys.append((scale_s(z[0], float(m["D"]), 32, K), m))
+    if len({(float(m["D"]), tuple(m["nodes"])) for _, m in ys}) != 1:
+        raise SystemExit("STOP: the states are not on one D and one set of nodes")
+    if o.get("mutate") == "order":
+        ys = ys[::-1]
+    m = ys[-1][1]
+    D, w = float(m["D"]), [np.prod([(x - b) / (a - b) for b in xs if b != a]) for a in xs]
+    y = sum(c * v for c, (v, _) in zip(w, ys))
+    th = np.pi * np.arange(32) / 32
+    h = lambda v: [2 / 32 * v[:32] @ np.cos(k * th) for k in (1, 3, 5, 7)]                                  # noqa: E731
+    print(f"D {D:g}, weights {[round(float(c), 3) for c in w]}: Delta {y[-1]:.6f}, harmonics 1, 3, 5, 7 " + " ".join(f"{v:.4f}" for v in h(y)))
+    if "ref" in o:
+        zr, mr = load_o(o["ref"])
+        d = y - scale_s(zr[0], D, 32, len(mr["nodes"]))
+        print(f"  against {os.path.basename(o['ref'])}: Delta {d[-1]:+.2e}, harmonics " + " ".join(f"{v:+.1e}" for v in h(d)) + f", largest {np.abs(d).max():.1e}")
+    save_o(out, [unscale_s(y, D, 32, len(m["nodes"]))] + [np.zeros(len(y))] * 7, dict(m, solved=False, source="ladder_start.py direct"))
+
+
 if __name__ == "__main__":
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
-    (extrapolate(pos[1], opt) if pos[0] == "extrapolate" else start(pos[0], opt))
+    {"extrapolate": lambda: extrapolate(pos[1], opt), "direct": lambda: direct(pos[1], opt)}.get(pos[0], lambda: start(pos[0], opt))()
