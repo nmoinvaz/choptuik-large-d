@@ -193,7 +193,8 @@ def tune(o):
         rec = {"k": k, "g_max": MZ.amax(g), "g_outer": MZ.amax(g, 0, 2), "g_inner": MZ.amax(g, 2),
                "g_upper": MZ.amax(g, 4), "H_step": hs, "H5_step": h5,
                "r1": [x.mid().str(25, radius=False) for x in r1], "g_o": [x.str(20, radius=False) for x in g[:2]],
-               "steps": e["steps"], "sec": e["sec"]}
+               "full_step": [x.mid().str(30, radius=False) for x in e["sF"]], "steps": e["steps"], "sec": e["sec"]}
+        rec["full_step_Aw"] = MZ.amax(e["sF"], 0, 2)
         if hist:
             z0 = complex(float(hist[-1]["r1"][0]), float(hist[-1]["r1"][1]))
             z1 = complex(float(rec["r1"][0]), float(rec["r1"][1]))
@@ -208,7 +209,7 @@ def tune(o):
         hist.append(rec)
         chg = f" (change {rec['r1_change']:.1e})" if "r1_change" in rec else ""
         MZ.logline(log, f"k {k}: |g| {rec['g_max']:.3e} (outer {rec['g_outer']:.2e}, from 5 up {rec['g_upper']:.2e}); "
-                        f"H step {hs:.2e}, H5 step {h5:.2e}; r1 {float(r1[0].mid()):+.6e} {float(r1[1].mid()):+.6e}{chg}; "
+                        f"H step {hs:.2e}, H5 step {h5:.2e}, full step in (A, w) {rec['full_step_Aw']:.2e}; r1 {float(r1[0].mid()):+.6e} {float(r1[1].mid()):+.6e}{chg}; "
                         f"steps {e['steps']}, {e['sec']:.0f} s -> {mode}")
         d = dict(head)
         d.update({"status": status if mode == "done" else "running", "evals": k + 1, "sec": time.time() - t0,
