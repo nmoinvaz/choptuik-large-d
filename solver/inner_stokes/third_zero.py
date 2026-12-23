@@ -18,7 +18,7 @@ the raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point 
                             [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds] [--expect=n]
                             [--mutate=noplant|blind|noneed|noquote]
     python3 third_zero.py verdict --zero=r12.json --zero2=r10.json --m3=A,w --m5=A,w
-                                  [--mutate=step|radius|ratio|shift|untuned]
+                                  [--mutate=step|radius|ratio|shift|same|untuned]
         #1027's rule on an M = 7 zero solved at two radii (records of m7_zero_mp.py run): full step <= 1e-8, the radii
         within 1e-6, |F7/F5| <= 0.2 and a shift from M 5 to 7 smaller than from M 3 to 5. Exit 0 confirmed, 1 not, 3
         undecided, 4 untuned (a record's inner Newton step above 1e-20); each mutation must lose "confirmed"
@@ -381,11 +381,13 @@ def verdict(argv):
             return 4
         ps.append([float(x) for x in d["zero"]])
         step.append(max(d["zero_full_step_outer"], d["zero_full_step_inner"]))
-        z.append((ps[-1][0], ps[-1][1], d["path"][0]))
+        z.append((ps[-1][0], ps[-1][1], d["path"][2]))
     if mut == "step":
         step[0] += 2e-8
     if mut == "radius":
         z[1] = (z[1][0], z[1][1] + 2e-6, z[1][2])
+    if mut == "same":
+        z[1] = (z[1][0], z[1][1], z[0][2])
     m3, m5 = ([float(x) for x in o[k].split(",")] for k in ("m3", "m5"))
     A, w = z[0][0], z[0][1]
     if mut == "shift":
@@ -402,7 +404,9 @@ def verdict(argv):
     print(f"shift M 3 to 5 {s35:.4f}, M 5 to 7 {s57:.4f} (dA {A - m5[0]:+.6f}, dw {w - m5[1]:+.6f}; must be smaller)")
     delta = [1.6438937454 / x for x in (m5[1], z[0][1])]
     print(f"Delta* = 2 pi/omega*: {delta[1]:.6f} at M = 7, {delta[0]:.6f} at M = 5, change {delta[1] - delta[0]:+.6f}")
-    if max(step) > 1e-8 or apart > 1e-6:
+    if z[0][2] == z[1][2]:
+        print(f"both records are at radius {z[0][2]}: two radii are needed")
+    if z[0][2] == z[1][2] or max(step) > 1e-8 or apart > 1e-6:
         v = "UNDECIDED"
     elif ratio >= 0.3 or s57 >= s35:
         v = "NOT CONFIRMED"
