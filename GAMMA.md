@@ -140,7 +140,10 @@ out), read by `hp/second_rates.py` at 12 values of λ from 0.1 to 12 in quad-dou
 - **Controls.** The known state's growing zero is 2.3×10⁻¹³ from 2.0023321117366066, the stored reading of D 1291 (a
   different state). `check --mutate=slave` (the rate left out of the slaving) and `--mutate=delta` (the other state's Δ)
   both exit 1. A quad-double determinant repeats to 10⁻⁹ in ln|det| at λ = 11.1 and 11.1 + 10⁻¹².
-- The growing zero is 0.0028 below the known solution's. Its meaning for the second solution is not settled here.
+- **The growing rate is the rate 2 of section 4, at finite D.** Section 5's argument uses only that the jump vanishes,
+  so that mode exists at every zero of the untruncated inner problem, this one included. The real rate must then tend to
+  2 as D grows, and here it is 0.00044 below. What sets this solution apart at D = ∞ is the pair beside it (section 6),
+  which a scan of the real axis cannot see.
 
 ## 2. What the literature says
 
@@ -467,8 +470,28 @@ The roots at ξ₁ 0.2 and 0.17 agree to 4×10⁻¹⁶ (real) and 2×10⁻¹⁶ 
 moves it by 2.7×10⁻³; A + 10⁻¹² by 1.6, past the linear range) and 9.9×10¹¹ for the pair, against 5×10⁶ and 10⁶ at M =
 3. The stored A (error 5×10⁻⁵⁹) moves each rate by 10⁻⁴⁶, but A rounded to float64 would by 10⁻³ (real) and 4×10⁻⁴
    (pair), so a float64 profile cannot hold the rates either. *Limits:* Re λ outside 0.5 to 4, |Im λ| from 1.81 to 2.11
-   and the exact rate 0 are not counted at M = 5, nor is M = 7; the known zero's stored M = 5 count was not repeated,
+   and the exact rate 0 are not counted at M = 5; the known zero's stored M = 5 count was not repeated,
    only its root. Rows: `solver/inner_pert/data/growth_count.csv`, source `z2m5_*`; runs: raw `I1326-sprite-m5/`.
+
+**The second zero's three rates at M = 7 (#1326, 2026-12-23).** They are found again with seven harmonics, so the pair
+is not an artifact of a truncation at M = 3 or 5. *Numerical evidence*. The roots were followed from forecasts, and no
+box was counted at M = 7, so further growing modes there are not excluded.
+
+| M | real rate | pair |
+|---|---|---|
+| 3 | 1.9783673 | 2.4376084 ± 1.1750907i |
+| 5 | 2.0108571 | 2.1780439 ± 1.2093403i |
+| 7 | 1.9983820 | 2.2101234 ± 1.1834545i |
+
+- **Forecast**, written before the runs: real 2.003 ± 0.01, pair 2.24 ± 0.05 and ±(1.20 ± 0.02)i. All three lie inside.
+- **The real rate is section 4's exact 2**, moved by the truncation: −0.022, +0.011 and −0.0016 at M = 3, 5 and 7. The
+  pair has no such reason to be there.
+- **Two zeros.** The M = 7 zero is solved at the matching radii 0.10 and 0.09, and the two differ by up to 6.5×10⁻¹⁴ in
+  the eight coordinates. From the second one the real rate moves by 1.6×10⁻¹² and the pair by 9×10⁻¹³. The test can
+  fail: with A alone moved by 6.5×10⁻¹⁴, det S at the real root grows by a factor of 10²¹ and no root is left near it.
+  So a zero of S with fewer digits, or a rounded one, would not give these rates.
+- `growth_mp.py check 7` passes at 192 bits (order 120): the exact rate 1 is a zero of det S to 3.2×10⁻¹⁰ of its size.
+  Rows: source `z2m7_*`; runs: raw `I1326-sprite-m7rates/`.
 
 ## 7. Scripts
 
