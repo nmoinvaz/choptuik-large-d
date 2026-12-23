@@ -22,6 +22,7 @@ use multisolver::{Jvp, Problem, ResidualJet};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use crate::model::{self, Ctx};
+use crate::model_c;
 use crate::v8::V8;
 use numpy::ndarray::Array2;
 use numpy::{IntoPyArray, PyArray1, PyArray2, PyReadonlyArray1, PyReadonlyArray2};
@@ -46,6 +47,39 @@ trait Api: Send + Sync {
     fn m(&self) -> usize;
     fn residual(&self, zh: &[f64], zl: &[f64]) -> Result<V, String>;
     fn jacobian(&self, zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>, usize), String>;
+    /// the doubled complex system (model_c): its state length 8M(K+1) + 2
+    fn complex_len(&self) -> usize;
+    /// model_c::lift_state: the doubled state of a real one
+    fn lift_state_c(&self, zh: &[f64], zl: &[f64]) -> V;
+    /// model_c::residual_c at the imaginary part n_im of the dimension; mutate: model_c::CX_MUT_* for this call
+    fn residual_c(&self, n_im: DD, zh: &[f64], zl: &[f64], mutate: u8) -> Result<V, String>;
+    /// model_c::jacobian_c: (hi, lo, ld), column-major
+    fn jacobian_c(&self, n_im: DD, zh: &[f64], zl: &[f64], mutate: u8) -> Result<(Vec<f64>, Vec<f64>, usize), String>;
+    /// model_c::residual_jet_c: the doubled residual's coefficients 0..nout-1 along the jet in D, in the real direction
+    /// (n_dir 0) or the imaginary one (1); the jet lanes are those of residual_jet
+    #[allow(clippy::type_complexity)]
+    fn residual_jet_c(&self, n_im: DD, n_dir: u8, zs: &[(&[f64], &[f64])], nout: usize, mutate: u8) -> Result<Vec<V>, String>;
+    /// model_c::newton_c: (dz hi, dz lo, F hi, F lo)
+    #[allow(clippy::type_complexity)]
+    fn newton_c(&self, n_im: DD, zh: &[f64], zl: &[f64], mutate: u8) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), String>;
+    /// model_c::jacobian_block_c: the doubled f64 Jacobian built and factored in block storage; mutate: model::MUT_* or
+    /// model_c::BMUT_* (controls); jac_mutate: Ctx::mutate for this call
+    fn jacobian_block_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8, fault: f64) -> Result<BlockLu, String>;
+    /// model_c::staircase_blocks_c: the blocks `jacobian_block_c` factors, formed once
+    fn staircase_blocks_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac) -> Result<Vec<Vec<f64>>, String>;
+    /// model_c::stair_map_c: per block, the system row of each buffer row and the unknown of each column (-1: none)
+    #[allow(clippy::type_complexity)]
+    fn stair_map_c(&self, n_im: DD) -> Result<Vec<(Vec<i64>, Vec<i64>)>, String>;
+    /// model_c::staircase_block_dd: block b of the same matrix in double-double, (hi, lo)
+    fn staircase_block_dd(&self, n_im: DD, zh: &[f64], zl: &[f64], b: usize) -> Result<(Vec<f64>, Vec<f64>), String>;
+    /// model_c::matvec_blocks_dd: K z in double-double from the hi and lo planes of the blocks
+    fn matvec_blocks_dd(&self, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String>;
+    /// model_c::equilibrate_blocks_c: power-of-two (row scales, column scales) of the blocks
+    fn equilibrate_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String>;
+    /// model_c::matvec_blocks_c: K z in double-double from the blocks
+    fn matvec_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String>;
+    /// model_c::factor_blocks_c: the staircase LU of the blocks times the scales
+    fn factor_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], rs: &[f64], cs: &[f64]) -> Result<BlockLu, String>;
     /// f64 Jacobian, column-major: (J, ld); `F64Jac` the lanes; mutate: Ctx::mutate for this call (0 = none)
     fn jacobian_f64(&mut self, zh: &[f64], zl: &[f64], mutate: u8, how: F64Jac) -> Result<(Vec<f64>, usize), String>;
     fn plan(&self, zh: &[f64], zl: &[f64], tol: f64, hmax: f64) -> Vec<Vec<f64>>;
@@ -358,6 +392,30 @@ impl<const B: usize> Api for Ctx<B> {
     fn jacobian(&self, zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
         model::jacobian(self, zh, zl, true)
     }
+    fn complex_len(&self) -> usize {
+        model_c::LayoutC::of(self).len()
+    }
+    fn lift_state_c(&self, zh: &[f64], zl: &[f64]) -> V {
+        model_c::lift_state(self, zh, zl)
+    }
+    fn residual_c(&self, n_im: DD, zh: &[f64], zl: &[f64], mutate: u8) -> Result<V, String> {
+        model_c::residual_c(self, n_im, zh, zl, true, mutate)
+    }
+    fn jacobian_c(&self, n_im: DD, zh: &[f64], zl: &[f64], mutate: u8) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
+        model_c::jacobian_c(self, n_im, zh, zl, true, mutate)
+    }
+    fn newton_c(&self, n_im: DD, zh: &[f64], zl: &[f64], mutate: u8) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), String> {
+        model_c::newton_c(self, n_im, zh, zl, true, mutate)
+    }
+    fn residual_jet_c(&self, n_im: DD, n_dir: u8, zs: &[(&[f64], &[f64])], nout: usize, mutate: u8) -> Result<Vec<V>, String> {
+        match nout {
+            0 => Err("nout must be at least 1".into()),
+            1..=8 => model_c::residual_jet_c::<8, B>(self, n_im, n_dir, zs, true, nout, mutate),
+            9..=16 => model_c::residual_jet_c::<16, B>(self, n_im, n_dir, zs, true, nout, mutate),
+            17..=32 => model_c::residual_jet_c::<32, B>(self, n_im, n_dir, zs, true, nout, mutate),
+            _ => Err(format!("nout must be at most 32, not {nout}")),
+        }
+    }
     fn jacobian_f64(&mut self, zh: &[f64], zl: &[f64], mutate: u8, how: F64Jac) -> Result<(Vec<f64>, usize), String> {
         self.mutate = mutate;
         self.f64_dd = how.hdd;
@@ -470,6 +528,49 @@ impl<const B: usize> Api for Ctx<B> {
     }
     fn mode_staircase(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<BlockLu, String> {
         model::mode_staircase(self, zh, zl, lam, true)
+    }
+    fn jacobian_block_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8, fault: f64) -> Result<BlockLu, String> {
+        if how.hdd != 0 {
+            return Err("block storage: horizon_dd is not supported".into());
+        }
+        self.mutate = jac_mutate;
+        let r = match (how.dd_base, how.tangents) {
+            (false, 1) => model_c::jacobian_block_c::<crate::lane::Fu, B>(self, n_im, zh, zl, true, mutate, fault),
+            (false, 4) => model_c::jacobian_block_c::<crate::lane::Fun<4>, B>(self, n_im, zh, zl, true, mutate, fault),
+            (true, 4) => model_c::jacobian_block_c::<crate::lane::Dtn<4>, B>(self, n_im, zh, zl, true, mutate, fault),
+            (d, t) => Err(format!("block storage: tangents {t}{} not built (f64x1, f64x4, dd4 are)", if d { " with dd_base" } else { "" })),
+        };
+        self.mutate = 0;
+        r
+    }
+    fn staircase_blocks_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac) -> Result<Vec<Vec<f64>>, String> {
+        if how.hdd != 0 {
+            return Err("block storage: horizon_dd is not supported".into());
+        }
+        match (how.dd_base, how.tangents) {
+            (false, 1) => model_c::staircase_blocks_c::<crate::lane::Fu, B>(self, n_im, zh, zl, true),
+            (false, 4) => model_c::staircase_blocks_c::<crate::lane::Fun<4>, B>(self, n_im, zh, zl, true),
+            (true, 4) => model_c::staircase_blocks_c::<crate::lane::Dtn<4>, B>(self, n_im, zh, zl, true),
+            (d, t) => Err(format!("block storage: tangents {t}{} not built (f64x1, f64x4, dd4 are)", if d { " with dd_base" } else { "" })),
+        }
+    }
+    fn stair_map_c(&self, n_im: DD) -> Result<Vec<(Vec<i64>, Vec<i64>)>, String> {
+        model_c::stair_map_c(self, n_im)
+    }
+    fn staircase_block_dd(&self, n_im: DD, zh: &[f64], zl: &[f64], b: usize) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model_c::staircase_block_dd(self, n_im, zh, zl, b, true)
+    }
+    fn matvec_blocks_dd(&self, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model_c::matvec_blocks_dd(self, n_im, bh, bl, zh, zl)
+    }
+    fn equilibrate_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model_c::equilibrate_blocks_c(self, n_im, blocks, iters)
+    }
+    fn factor_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], rs: &[f64], cs: &[f64]) -> Result<BlockLu, String> {
+        model_c::factor_blocks_c(self, n_im, blocks, rs, cs, true)
+    }
+    fn matvec_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model_c::matvec_blocks_c(self, n_im, blocks, zh, zl)
     }
     fn jacobian_block(&mut self, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String> {
         if how.hdd != 0 {
@@ -1391,6 +1492,26 @@ impl OctoLast {
 }
 
 impl Solver {
+    /// the doubled system's dense paths: its matrix has twice the rows, so half the real path's M
+    fn dense_c(&self, what: &str) -> PyResult<()> {
+        if 2 * self.api.m() > dense_m_max() {
+            return Err(PyValueError::new_err(format!(
+                "{what}: the doubled dense path is limited to M <= {} (HP_DENSE_M_MAX / 2); at M = {} it does not fit",
+                dense_m_max() / 2,
+                self.api.m()
+            )));
+        }
+        Ok(())
+    }
+    /// the (hi, lo) of a doubled state, checked for contiguity and length
+    fn complex_z<'a>(&self, zh: &'a PyReadonlyArray1<f64>, zl: &'a PyReadonlyArray1<f64>) -> PyResult<(&'a [f64], &'a [f64])> {
+        let (h, l) = (slice(zh, "zh")?, slice(zl, "zl")?);
+        let n = self.api.complex_len();
+        if h.len() != n || l.len() != n {
+            return Err(PyValueError::new_err(format!("the doubled state must have length {n}")));
+        }
+        Ok((h, l))
+    }
     fn dense_ok(&self, what: &str) -> PyResult<()> {
         if self.api.m() > dense_m_max() {
             return Err(PyValueError::new_err(format!(
@@ -1632,6 +1753,323 @@ impl Solver {
             ls.push(arr(py, lo));
         }
         Ok((hs, ls))
+    }
+
+    /// Length of the doubled complex state, 8M(K+1) + 2: per node [re | im] blocks, then (Re Delta, Im Delta).
+    fn complex_len(&self) -> usize {
+        self.api.complex_len()
+    }
+
+    /// The doubled state of a real one: every imaginary entry +0 (notes/COMPLEX_D_PORT.md).
+    fn lift_state<'py>(
+        &self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        if h.len() != self.api.len() || l.len() != self.api.len() {
+            return Err(PyValueError::new_err(format!("z must have length {}", self.api.len())));
+        }
+        let (ch, cl) = self.api.lift_state_c(h, l);
+        Ok((arr(py, ch), arr(py, cl)))
+    }
+
+    /// The doubled residual at the dimension n = n_re + i n_im (n_re is the context's; n_im = n_im_hi + n_im_lo).
+    /// mutate: a model_c::CX_MUT_* control for this call (0 none).
+    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, mutate=0))]
+    fn residual_c<'py>(
+        &self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        mutate: u8,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let (api, pool) = (&self.api, &self.pool);
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let (fh, fl) = py.detach(|| pool.install(|| api.residual_c(n_im, h, l, mutate))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, fh), arr(py, fl)))
+    }
+
+    /// The doubled Jacobian as two (L, L) arrays, L = complex_len() (row = residual, column = unknown); dense, so limited to
+    /// twice the real path's M.
+    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, mutate=0))]
+    fn jacobian_c<'py>(
+        &self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        mutate: u8,
+    ) -> PyResult<(Bound<'py, PyArray2<f64>>, Bound<'py, PyArray2<f64>>)> {
+        self.dense_c("jacobian_c")?;
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let (api, pool) = (&self.api, &self.pool);
+        let n = api.complex_len();
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let (jh, jl, ld) = py.detach(|| pool.install(|| api.jacobian_c(n_im, h, l, mutate))).map_err(PyValueError::new_err)?;
+        let to2 = |v: Vec<f64>| {
+            let mut a = Array2::<f64>::zeros((n, n));
+            for c in 0..n {
+                for r in 0..n {
+                    a[[r, c]] = v[c * ld + r];
+                }
+            }
+            a
+        };
+        Ok((to2(jh).into_pyarray(py), to2(jl).into_pyarray(py)))
+    }
+
+    /// The doubled residual's Taylor coefficients 0..nout-1 along the jet z(h) = sum_k z_k h^k with D + h (n_dir 0) or
+    /// D + i h (n_dir 1) as the variable; z_k absent is zero, as residual_jet. The result is the doubled state's rows.
+    #[pyo3(signature = (zs_hi, zs_lo, nout, n_im_hi=0.0, n_im_lo=0.0, n_dir=0, mutate=0))]
+    #[allow(clippy::type_complexity, clippy::too_many_arguments)]
+    fn residual_jet_c<'py>(
+        &self,
+        py: Python<'py>,
+        zs_hi: Vec<PyReadonlyArray1<'py, f64>>,
+        zs_lo: Vec<PyReadonlyArray1<'py, f64>>,
+        nout: usize,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        n_dir: u8,
+        mutate: u8,
+    ) -> PyResult<(Vec<Bound<'py, PyArray1<f64>>>, Vec<Bound<'py, PyArray1<f64>>>)> {
+        if zs_hi.len() != zs_lo.len() || zs_hi.is_empty() {
+            return Err(PyValueError::new_err("zs_hi and zs_lo must be non-empty lists of the same length"));
+        }
+        if n_dir > 1 {
+            return Err(PyValueError::new_err("n_dir must be 0 (real) or 1 (imaginary)"));
+        }
+        let mut zs: Vec<(&[f64], &[f64])> = Vec::with_capacity(zs_hi.len());
+        for (h, lo) in zs_hi.iter().zip(zs_lo.iter()) {
+            zs.push(self.complex_z(h, lo)?);
+        }
+        let (api, pool) = (&self.api, &self.pool);
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let out = py.detach(|| pool.install(|| api.residual_jet_c(n_im, n_dir, &zs, nout, mutate))).map_err(PyValueError::new_err)?;
+        let (mut hs, mut ls) = (Vec::with_capacity(out.len()), Vec::with_capacity(out.len()));
+        for (h, lo) in out {
+            hs.push(arr(py, h));
+            ls.push(arr(py, lo));
+        }
+        Ok((hs, ls))
+    }
+
+    /// Factor the doubled Jacobian at z (dense double-double LU) and store it as the LU lu_solve uses: (min, max pivot).
+    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, mutate=0))]
+    fn factor_c<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        mutate: u8,
+    ) -> PyResult<(f64, f64)> {
+        self.dense_c("factor_c")?;
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let (api, pool) = (&self.api, &self.pool);
+        let n = api.complex_len();
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let lu = py
+            .detach(|| {
+                pool.install(|| -> Result<_, String> {
+                    let (jh, jl, ld) = api.jacobian_c(n_im, h, l, mutate)?;
+                    DDLu::factor(n, ld, jh, jl, true)
+                })
+            })
+            .map_err(PyValueError::new_err)?;
+        let range = lu.pivot_range();
+        self.lu = Some(Lu::Dense(lu));
+        Ok(range)
+    }
+
+    /// Factor the doubled f64 Jacobian at z in block storage (the staircase LU, `jacobian_block_c`) and store it as the LU
+    /// lu_solve uses: (seconds of the fill, of the factorization, bytes held, min pivot, max pivot). tangents and
+    /// dd_base choose the lanes as newton_mixed's (1 or 4 f64 tangents, or 4 on a double-double base); block_mutate:
+    /// model::MUT_PIVOT (1), MUT_LINK (2), model_c::BMUT_DROP_ROW (3), BMUT_PHASE_INDEX (4), BMUT_ROW_SCALE (5: one row of the middle block times 1 + fault);
+    /// jac_mutate: Ctx::mutate.
+    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, tangents=4, dd_base=true, block_mutate=0, jac_mutate=0, fault=0.0))]
+    #[allow(clippy::too_many_arguments)]
+    fn factor_block_c<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        tangents: usize,
+        dd_base: bool,
+        block_mutate: u8,
+        jac_mutate: u8,
+        fault: f64,
+    ) -> PyResult<(f64, f64, usize, f64, f64)> {
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let how = F64Jac { tangents, dd_base, hdd: 0 };
+        let (api, pool) = (&mut self.api, &self.pool);
+        let lu = py
+            .detach(|| pool.install(|| api.jacobian_block_c(n_im, h, l, how, block_mutate, jac_mutate, fault)))
+            .map_err(PyValueError::new_err)?;
+        let (pmin, pmax) = lu.pivot_range();
+        let out = (lu.t_fill, lu.t_factor, lu.bytes(), pmin, pmax);
+        self.lu = Some(Lu::Staircase(lu));
+        Ok(out)
+    }
+
+    /// The blocks of the doubled f64 Jacobian's staircase at z, as `factor_block_c` forms them before the factorization
+    /// (model_c::staircase_blocks_c): one array per block, NG + NF M rows by its columns, column-major.
+    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, tangents=4, dd_base=true))]
+    fn columns_c<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        tangents: usize,
+        dd_base: bool,
+    ) -> PyResult<Vec<Bound<'py, PyArray1<f64>>>> {
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let how = F64Jac { tangents, dd_base, hdd: 0 };
+        let (api, pool) = (&mut self.api, &self.pool);
+        let blocks = py
+            .detach(|| pool.install(|| api.staircase_blocks_c(n_im, h, l, how)))
+            .map_err(PyValueError::new_err)?;
+        Ok(blocks.into_iter().map(|b| arr(py, b)).collect())
+    }
+
+    /// Block b of the doubled Jacobian's staircase in double-double (model_c::staircase_block_dd): (hi, lo), each
+    /// NG + NF M rows by the block's columns, column-major; the entries are `jacobian_c`'s.
+    #[pyo3(signature = (zh, zl, b, n_im_hi=0.0, n_im_lo=0.0))]
+    fn block_dd_c<'py>(
+        &self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        b: usize,
+        n_im_hi: f64,
+        n_im_lo: f64,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let (api, pool) = (&self.api, &self.pool);
+        let (bh, bl) = py.detach(|| pool.install(|| api.staircase_block_dd(n_im, h, l, b))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, bh), arr(py, bl)))
+    }
+
+    /// The position of every entry of the staircase blocks in the dense matrix: per block, (the system row of each of its
+    /// rows, the unknown of each of its columns), -1 for none.
+    #[pyo3(signature = (n_im_hi=0.0, n_im_lo=0.0))]
+    #[allow(clippy::type_complexity)]
+    fn stair_map_c<'py>(&self, py: Python<'py>, n_im_hi: f64, n_im_lo: f64) -> PyResult<Vec<(Bound<'py, PyArray1<i64>>, Bound<'py, PyArray1<i64>>)>> {
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let map = self.api.stair_map_c(n_im).map_err(PyValueError::new_err)?;
+        Ok(map.into_iter().map(|(r, c)| (PyArray1::from_vec(py, r), PyArray1::from_vec(py, c))).collect())
+    }
+
+    /// K z in double-double, K the double-double blocks of `block_dd_c` (lists of the hi and the lo arrays).
+    #[pyo3(signature = (bh, bl, zh, zl, n_im_hi=0.0, n_im_lo=0.0))]
+    fn matvec_dd_c<'py>(
+        &self,
+        py: Python<'py>,
+        bh: Vec<PyReadonlyArray1<'py, f64>>,
+        bl: Vec<PyReadonlyArray1<'py, f64>>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let cv = |v: &[PyReadonlyArray1<'py, f64>]| -> PyResult<Vec<Vec<f64>>> { v.iter().map(|b| b.as_slice().map(|s| s.to_vec())).collect::<Result<_, _>>().map_err(|e| PyValueError::new_err(e.to_string())) };
+        let (bh, bl) = (cv(&bh)?, cv(&bl)?);
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let (api, pool) = (&self.api, &self.pool);
+        let (yh, yl) = py.detach(|| pool.install(|| api.matvec_blocks_dd(n_im, &bh, &bl, h, l))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, yh), arr(py, yl)))
+    }
+
+    /// Factor the blocks of `columns_c` (a list of arrays) in the staircase LU and store it as the LU lu_solve uses
+    /// (the factors of `factor_block_c`; equil must be 0). Returns (seconds of the fill, of the factorization,
+    /// bytes held, min pivot, max pivot, then the base-2 exponents of the smallest and largest row scale and of the
+    /// smallest and largest column scale).
+    #[pyo3(signature = (blocks, n_im_hi=0.0, n_im_lo=0.0, equil=0))]
+    #[allow(clippy::type_complexity)]
+    fn factor_cols_c<'py>(
+        &mut self,
+        py: Python<'py>,
+        blocks: Vec<PyReadonlyArray1<'py, f64>>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        equil: usize,
+    ) -> PyResult<(f64, f64, usize, f64, f64, i32, i32, i32, i32)> {
+        if equil > 0 {
+            return Err(PyValueError::new_err("equil > 0: the scaled solve is not in this build"));
+        }
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let bl: Vec<Vec<f64>> = blocks.iter().map(|b| b.as_slice().map(|s| s.to_vec())).collect::<Result<_, _>>().map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let (api, pool) = (&self.api, &self.pool);
+        let (lu, rs, cs) = py
+            .detach(|| {
+                pool.install(|| -> Result<_, String> {
+                    let n = api.complex_len();
+                    let (rs, cs) = if equil > 0 { api.equilibrate_blocks_c(n_im, &bl, equil)? } else { (vec![1.0; n], vec![1.0; n]) };
+                    let lu = api.factor_blocks_c(n_im, &bl, &rs, &cs)?;
+                    Ok((lu, rs, cs))
+                })
+            })
+            .map_err(PyValueError::new_err)?;
+        let ex = |v: &[f64], f: fn(f64, f64) -> f64, init: f64| v.iter().fold(init, |a, &x| f(a, x)).log2().round() as i32;
+        let e = (ex(&rs, f64::min, f64::INFINITY), ex(&rs, f64::max, 0.0), ex(&cs, f64::min, f64::INFINITY), ex(&cs, f64::max, 0.0));
+        let (pmin, pmax) = lu.pivot_range();
+        let out = (lu.t_fill, lu.t_factor, lu.bytes(), pmin, pmax, e.0, e.1, e.2, e.3);
+        self.lu = Some(Lu::Staircase(lu));
+        Ok(out)
+    }
+
+    /// K z in double-double, K the matrix of the blocks of `columns_c` (f64 entries) and z a doubled vector (hi, lo).
+    #[pyo3(signature = (blocks, zh, zl, n_im_hi=0.0, n_im_lo=0.0))]
+    fn matvec_cols_c<'py>(
+        &self,
+        py: Python<'py>,
+        blocks: Vec<PyReadonlyArray1<'py, f64>>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let bl: Vec<Vec<f64>> = blocks.iter().map(|b| b.as_slice().map(|s| s.to_vec())).collect::<Result<_, _>>().map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let (api, pool) = (&self.api, &self.pool);
+        let (yh, yl) = py.detach(|| pool.install(|| api.matvec_blocks_c(n_im, &bl, h, l))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, yh), arr(py, yl)))
+    }
+
+    /// The doubled Newton step dz = -J^-1 F (dense double-double LU): (dz hi, dz lo, F hi, F lo).
+    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, mutate=0))]
+    #[allow(clippy::type_complexity)]
+    fn newton_c<'py>(
+        &self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        mutate: u8,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        self.dense_c("newton_c")?;
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let (api, pool) = (&self.api, &self.pool);
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let (dh, dl, fh, fl) = py.detach(|| pool.install(|| api.newton_c(n_im, h, l, mutate))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, dh), arr(py, dl), arr(py, fh), arr(py, fl)))
     }
 
     fn residual<'py>(

@@ -1,0 +1,87 @@
+"""The driver's side of the doubled complex system (#1236): the complex state, the Taylor series in D and the predictor.
+
+The doubled state is a real vector of length 8M(K+1) + 2 (Solver.complex_len): the centre block 4M = [2M re | 2M im], each
+of the K node blocks 8M = [4M re | 4M im], the right block 4M = [2M re | 2M im], then (Re Delta, Im Delta). D is the
+complex dimension n + 2 with n = n_re + i n_im: n_re is the Solver's, n_im is passed to every call.
+
+Double-double values are (hi, lo) pairs of float64 arrays. The series in D is taken along the real direction (n_dir 0, the
+variable h in D + h) or the imaginary one (n_dir 1, D + i h): its coefficients are the real vectors of the doubled state, and
+the step a of `predict` is a real number in either case. F is holomorphic in D, so the imaginary coefficients are i^k times
+the real ones (`rotate`); complexd_check.py uses that as the planted truth.
+
+Taylor coefficients: z_k solves J z_k = -F_k, F_k the order-k coefficient of the residual on the series so far
+(Solver.residual_jet_c), J the doubled Jacobian at z_0 (Solver.factor_c). No iterative refinement: the doubled Jacobian is
+formed and factored in double-double, so the solve is not the f64 LU of the real driver's `coefficients`.
+"""
+import numpy as np
+from multidouble import dd_add, dd_horner, dd_norm
+
+
+def blocks(s, m):
+    """(start, stop) of each [re | im] pair block of the doubled state of an M = m solver, then the (Delta_re, Delta_im) slot"""
+    n = s.complex_len()
+    k = (n - 2) // (8 * m) - 1
+    sizes = [4 * m] + [8 * m] * k + [4 * m]
+    out, o = [], 0
+    for sz in sizes:
+        out.append((o, o + sz))
+        o += sz
+    assert o + 2 == n, (o, n)
+    return out, o
+
+
+def rotate(zh, zl, s, m, times=1):
+    """i^times z: each [re | im] block (a, b) -> (-b, a) per multiplication by i; exact (a sign change and a swap)"""
+    bl, tail = blocks(s, m)
+    h, lo = np.array(zh, dtype=float), np.array(zl, dtype=float)
+    for _ in range(times % 4):
+        nh, nl = h.copy(), lo.copy()
+        for a, b in bl:
+            half = (b - a) // 2
+            nh[a:a + half], nh[a + half:b] = -h[a + half:b], h[a:a + half]
+            nl[a:a + half], nl[a + half:b] = -lo[a + half:b], lo[a:a + half]
+        nh[tail], nh[tail + 1] = -h[tail + 1], h[tail]
+        nl[tail], nl[tail + 1] = -lo[tail + 1], lo[tail]
+        h, lo = nh, nl
+    return h, lo
+
+
+def lift(s, zh, zl):
+    """the doubled state of a real one (imaginary entries +0, Delta_im +0)"""
+    h, lo = s.lift_state(np.ascontiguousarray(zh), np.ascontiguousarray(zl))
+    return np.asarray(h), np.asarray(lo)
+
+
+def coefficients_c(s, zh, zl, n_im, N, n_dir=0, mutate=0):
+    """z_1..z_N of the series in D at the doubled state (zh, zl), the stored LU of `factor_c` taken at it:
+    (Zh, Zl, norms), Zh[0] = zh; norms the double-double 2-norms of z_0..z_N"""
+    nh, nl = n_im
+    Zh, Zl, norms = [np.asarray(zh)], [np.asarray(zl)], [float(dd_norm(zh, zl))]
+    for k in range(1, N + 1):
+        Hs, Ls = s.residual_jet_c(Zh, Zl, k + 1, nh, nl, n_dir, mutate)
+        xh, xl = s.lu_solve(-np.asarray(Hs[k]), -np.asarray(Ls[k]))
+        Zh.append(np.asarray(xh))
+        Zl.append(np.asarray(xl))
+        norms.append(float(dd_norm(xh, xl)))
+    return Zh, Zl, norms
+
+
+def predict(Zh, Zl, a):
+    """z_0 + sum_k z_k a^k in double-double (a float64, a power of two for exact powers)"""
+    return dd_horner(list(Zh), list(Zl), a)
+
+
+def newton_c(s, zh, zl, n_im, tol=1e-28, max_it=12, mutate=0):
+    """Newton's method on the doubled system, each step the dense double-double solve (Solver.newton_c). Returns
+    (zh, zl, history), history a list of (|F|, |dz|/|z|) before each step; stops when |dz| / |z| < tol or at max_it."""
+    nh, nl = n_im
+    zh, zl = np.array(zh, dtype=float), np.array(zl, dtype=float)
+    hist = []
+    for _ in range(max_it):
+        dh, dl, fh, fl = s.newton_c(zh, zl, nh, nl, mutate)
+        rel = float(dd_norm(dh, dl) / dd_norm(zh, zl))
+        hist.append((float(dd_norm(fh, fl)), rel))
+        zh, zl = dd_add(zh, zl, dh, dl)
+        if rel < tol:
+            break
+    return zh, zl, hist
