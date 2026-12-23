@@ -2,8 +2,8 @@
 """Search for a third zero of the selection rule (#1326): m7_wind.py's tune, grid and read with the Taylor order of the
 integrator and the precision under the caller's control, plus the count's bookkeeping (see the subcommands).
 
-m7_wind's numerics default to 256 bits, Taylor order 30 and local tolerance 1e-32 (the M = 7 certificate's). At M = 3 the
-raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of this wrapper is to set those at will
+m7_wind's numerics default to 256 bits, Taylor order 30 and local tolerance 1e-32 (the M = 7 certificate's). At M = 3
+the raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of this wrapper is to set those at will
 (--prec, --num_tol, --num_n) and to measure that r1 does not change.
 
     python3 third_zero.py tune|grid|read|noise ...      as m7_wind.py (same options), plus --num_n=N (Taylor order)
@@ -15,7 +15,12 @@ raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of t
         row-major Jacobian of another M), then Broyden
     python3 third_zero.py cells --grid=D/T_grid.jsonl [--grid=...] --A=a0,dA,n --w=w0,dw,n --csv=points.csv
                             --cells=cells.csv [--need=list.txt] [--depth=3] [--clear=60] [--zero_max=170]
-                            [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds] [--expect=n] [--mutate=noplant|blind|noneed|noquote]
+                            [--max_move=1e-3] [--plant=A0,w0 | --drop=thirds] [--expect=n]
+                            [--mutate=noplant|blind|noneed|noquote]
+    python3 third_zero.py verdict --zero=r12.json --zero2=r10.json --m3=A,w --m5=A,w [--mutate=step|radius|ratio|shift]
+        #1027's rule on an M = 7 zero solved at two radii (records of m7_zero_mp.py run): full step <= 1e-8, the radii
+        within 1e-6, |F7/F5| <= 0.2 and a shift from M 5 to 7 smaller than from M 3 to 5. Exit 0 confirmed, 1 not, 3
+        undecided; each mutation must lose "confirmed"
     python3 third_zero.py points --grid=D/T_grid.jsonl [--grid=...] --list=list.txt --out=D/T_grid.jsonl --dir=D/pts
                             [--procs=4] [--procs_file=F] [--ordered] [tune options]
         (--procs_file, if it exists, holds a number that replaces --procs while the run goes on)
@@ -36,8 +41,8 @@ raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point of t
         harmonics had not moved. --drop=thirds
         removes every third point (by index): the count must report INCOMPLETE cells (exit 1 if none). A REFINE cell
         asks in --need for each midpoint without a value; --mutate=noneed asks only when all five are without one.
-        --cells quotes its reasons; --mutate=noquote writes them raw. Both mutations are for third_zero_checks.sh. Exit 0
-        otherwise; the summary is printed.
+        --cells quotes its reasons; --mutate=noquote writes them raw. Both mutations are for third_zero_checks.sh.
+        Exit 0 otherwise; the summary is printed.
 """
 import cmath
 import csv
@@ -283,7 +288,8 @@ def points(argv):
 
 def locate(argv):
     """Newton's method in (A, w) on r1 of the tuned manifold: forward differences (--h, default 2e-3 in A and 1e-3 in w)
-    from fixed-(A, w) tune runs, three at a time, then Broyden updates; stops when the step is under --tol (1e-6)."""
+    from fixed-(A, w) tune runs, three at a time, then Broyden updates; stops when the step is under --tol (1e-6).
+    Exit 1, "NOT LOCATED", if --iters run out first."""
     import json
     import subprocess
     import time
@@ -327,7 +333,7 @@ def locate(argv):
         z0, z1, z2 = [x[0] for x in evalpts([(A, w), (A + hA, w), (A, w + hw)])]
         J = [[(z1.real - z0.real) / hA, (z2.real - z0.real) / hw],
              [(z1.imag - z0.imag) / hA, (z2.imag - z0.imag) / hw]]
-    z, step = z0, None
+    z, zn, done = z0, z0, False
     for it in range(int(o.get("iters", 6))):
         det = J[0][0] * J[1][1] - J[0][1] * J[1][0]
         dA = -(J[1][1] * z.real - J[0][1] * z.imag) / det
@@ -340,6 +346,7 @@ def locate(argv):
         print(f"it {it}: step ({dA:+.3e}, {dw:+.3e}) -> (A, w) = ({A:.9f}, {w:.9f}); |r1| {abs(zn):.3e} (was {abs(z):.3e})",
               flush=True)
         if max(abs(dA), abs(dw)) < float(o.get("tol", 1e-6)):
+            done = True
             break
         # Broyden
         df = (zn.real - z.real, zn.imag - z.imag)
@@ -349,8 +356,53 @@ def locate(argv):
             J[r][0] += e * dA / q
             J[r][1] += e * dw / q
         z = zn
-    print(f"LOCATED A {A:.9f} w/w_inf {w:.9f}, |r1| {abs(z):.3e}, Jacobian {J}")
-    return 0
+    print(f"{'LOCATED' if done else 'NOT LOCATED (iterations used up)'} A {A:.9f} w/w_inf {w:.9f}, |r1| {abs(zn):.3e}, "
+          f"Jacobian {J}")
+    return 0 if done else 1
+
+
+def verdict(argv):
+    """#1027's rule on an M = 7 zero solved at two radii (--zero, --zero2: m7_zero_mp.py's records), against the M = 3
+    and M = 5 zeros --m3=A,w and --m5=A,w. Exit 0 confirmed, 1 not confirmed, 3 undecided."""
+    import json
+    o = W.opts_of(argv)
+    mut = o.get("mutate")
+    z, ps, step = [], [], []
+    for f in (o["zero"], o["zero2"]):
+        with open(f) as fh:
+            d = json.load(fh)
+        assert d["M"] == 7, f"{f} holds an M = {d['M']} zero"
+        ps.append([float(x) for x in d["zero"]])
+        step.append(max(d["zero_full_step_outer"], d["zero_full_step_inner"]))
+        z.append((ps[-1][0], ps[-1][1], d["path"][0]))
+    if mut == "step":
+        step[0] += 2e-8
+    if mut == "radius":
+        z[1] = (z[1][0], z[1][1] + 2e-6, z[1][2])
+    m3, m5 = ([float(x) for x in o[k].split(",")] for k in ("m3", "m5"))
+    A, w = z[0][0], z[0][1]
+    if mut == "shift":
+        A += 0.2
+    ratio = abs(complex(*ps[0][6:8])) / abs(complex(*ps[0][4:6])) * (3 if mut == "ratio" else 1)
+    r53 = abs(complex(*ps[0][4:6])) / abs(complex(*ps[0][2:4]))
+    s35 = math.hypot(m5[0] - m3[0], m5[1] - m3[1])
+    s57 = math.hypot(A - m5[0], w - m5[1])
+    apart = max(abs(z[0][0] - z[1][0]), abs(z[0][1] - z[1][1]))
+    for (a, b, rho), st in zip(z, step):
+        print(f"M = 7, radius {rho}: A {a:.10f}, w/w_inf {b:.10f}, full step {st:.1e} (bar 1e-8)")
+    print(f"the radii differ by {apart:.1e} in (A, w/w_inf) (bar 1e-6)")
+    print(f"|F5/F3| {r53:.4f}, |F7/F5| {ratio:.4f} (confirmed up to 0.2, undecided below 0.3)")
+    print(f"shift M 3 to 5 {s35:.4f}, M 5 to 7 {s57:.4f} (dA {A - m5[0]:+.6f}, dw {w - m5[1]:+.6f}; must be smaller)")
+    delta = [1.6438937454 / x for x in (m5[1], z[0][1])]
+    print(f"Delta* = 2 pi/omega*: {delta[1]:.6f} at M = 7, {delta[0]:.6f} at M = 5, change {delta[1] - delta[0]:+.6f}")
+    if max(step) > 1e-8 or apart > 1e-6:
+        v = "UNDECIDED"
+    elif ratio >= 0.3 or s57 >= s35:
+        v = "NOT CONFIRMED"
+    else:
+        v = "CONFIRMED" if ratio <= 0.2 else "UNDECIDED"
+    print(v)
+    return {"CONFIRMED": 0, "NOT CONFIRMED": 1, "UNDECIDED": 3}[v]
 
 
 def main():
@@ -365,8 +417,8 @@ def main():
         import m7_zero_mp as MZ
         sys.argv = [sys.argv[0], "run"] + [a for a in argv[1:] if a.split("=")[0] not in ("--prec", "--num_tol", "--num_n")]
         return MZ.main()
-    if argv and argv[0] in ("cells", "points", "locate"):
-        return {"cells": cells, "points": points, "locate": locate}[argv[0]](argv[1:])
+    if argv and argv[0] in ("cells", "points", "locate", "verdict"):
+        return {"cells": cells, "points": points, "locate": locate, "verdict": verdict}[argv[0]](argv[1:])
     o = W.opts_of(argv[1:]) if argv else {}
     if "num_n" in o:
         import certify_M as CM
