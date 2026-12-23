@@ -6,7 +6,8 @@ in AGENTS.md.
 
 ## Verdict
 - **H2 at M = 3 closes in balls at ln n = 82 with 4 path targets at pad 10⁻¹² (3 at 5×10⁻⁸)**, and at 89 and 100 (§3).
-  *Certified* (computer-assisted) given the inputs of §5; one implementation, no independent review.
+  *Certified* (computer-assisted) given the inputs of §5. A second program, written blind, closes H2 at ln n = 82 with
+  4 targets too, with E_vol within 0.03 and Σx_Φ within 3.5 % ([J1_h2_M3_second.md](J1_h2_M3_second.md)).
 - **My forecast was wrong, and I wrote it late** (forecast.md, after the first run): I expected the enclosed Σx_Φ at 3
   to 30 times the sampled ones. They are 0.86 to 1.06 times: the path lies inside the sector the sampled sups ran
   over.
@@ -78,13 +79,18 @@ M = 3, κ = 0.3, z₀ = 0.002, u\* = 0.00855, ln n ≥ 82, p in x̂ ± 10⁻⁹.
 - **Proved here (certified, given lemma S(3) and the tube over the box):** γ′ ⊂ D, U₀u\* = 0.9993; the constants of
   §1; x⁰ at Z₀ and the anchors; the sums of §2; V, Λ, norms; the chain of §3. Trusted: `lemma6_sector_M`, `b5_bounds`,
   `b5_formulas`, `j1_h2_path_M3`.
-- **Input:** (H8)(i), (H8)(ii) of B8(3): δ above. vt_lip is enclosed (6850), entering as 2ε₀ vt_lip XBALL = 3×10⁻¹⁸.
+- **Input:** (H8)(ii): δ above, M = 1's values. They cover B8(3)'s certified ones from ln n = 66 on: δ_P < 10⁻⁶, δ_Φ ≤
+  200, δ_C = 3.727, δ_ϑ = 7.455 (B3_scope 15).
+  (H8)(i), W analytic up to the path, is **not** given by B8(3): it closes in arc mode only, on |z| ≤ n^{−0.4} (B3_scope
+  15.1), and its full mode needs ln n ≥ 180 at radius 0.0035 < u\*. At M = 1, Lemma C ([B1_ustar.md](B1_ustar.md) 2)
+  needs (H8)(i) at the start of the path only and continues W from there; the same step from the arc to z₀ at M = 3 is
+  *open*. vt_lip is enclosed (6850), entering as 2ε₀ vt_lip XBALL = 3×10⁻¹⁸.
   The pad 10⁻¹² is the cell width B5 assumes.
 - **Assumed:** F′'s continuity argument and Lemma Π (B_chain 17.3, 17.6; by hand at M = 1, used at M = 3), with the
   secant Jacobian bounded by the cells' sup over Y_in ± XBALL ε/z₀ (replaces J1_M3 3's "rest ≪ 1"); J1_lemma 3's label
   bound at 4 × 4; B5(1)(3) bounding W on the ray at |z| = z₀; ρ_box = 5781 ρ_centre; Braaksma's theorem.
 
 ## 6. Not done; reported
-Not done: independent review; a second implementation of `cell_inner`'s η terms (10⁻¹⁹ here); ln n below 82; J_max of
+Not done: a second implementation of `cell_inner`'s η terms (10⁻¹⁹ here); ln n below 82; J_max of
 B_chain 17.3 (b) is not read; the JSON hand-over rounds to doubles (10⁻¹⁶). Reported, not fixed: J1_M3 5 and
 `j1_h2_M3.py` name the raw folders `I364-j1m3-sprite` and `I364-sprite`; `b5_formulas.py` has no `--M`.

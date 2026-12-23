@@ -1,7 +1,7 @@
 # H2 at M = 3: a second implementation, written blind (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/j1_h2_second.py` (python-flint
-0.9.0, FLINT 3.6.0, ball arithmetic), checked against `b5_system.py` and `n0_inner.py`. Status words as in
+Written by Claude (Anthropic) for t5, under Nathan Moinvaziri's direction. Code `solver/proof/j1_h2_second.py`
+(python-flint 0.9.0, FLINT 3.6.0, ball arithmetic), checked against `b5_system.py` and `n0_inner.py`. Status words as in
 [AGENTS.md](../AGENTS.md). Compared with [J1_M3.md](J1_M3.md)'s `j1_h2_M3.py` (double precision) only; the first
 certificate was not opened until this was committed.
 
@@ -16,7 +16,8 @@ certificate was not opened until this was committed.
 - **Two lines of F′ do not carry to M = 3.** (H8)(i) on the sector up to u\* is not supplied: B8(3)'s arc mode reaches
   |z| ≤ n^{−0.4} (B3_scope 15.1) and its full mode closes only for ln n ≥ 180 with ρ_max = 0.0035 (B3_scope 14.1). I
   replace it by continuation of Y_out along γ′ (*conjecture*). (H8)(ii)'s δ = (1, 200, 10, 20) is M = 1's, borrowed
-  (B3_scope 15.4, A4). Lemma Π and J1_lemma 3's label bound hold at M = 3 (13 and 4 × 4); this majorant does not use Π.
+  (B3_scope 15.4, A4); it covers B8(3)'s certified values (10⁻⁶, 200, 3.727, 7.455) from ln n = 66 on (B3_scope 15).
+  Lemma Π and J1_lemma 3's label bound hold at M = 3 (13 and 4 × 4); this majorant does not use Π.
 
 ## 1. What is enclosed
 
