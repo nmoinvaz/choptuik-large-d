@@ -13,6 +13,10 @@ their difference, |F|, A and the series tails. Exit 0 when form A converged and 
 
 A = sqrt(D - 2) |first harmonic of p1| (second_solution_csv.py's definition), from the exact sum of the parts.
 
+probe STATE OUTDIR [--ks_list 100,504] [--dD 1e-3] [--gain_max 1e3]: the foothold of a form A state (hp format) for a walk in
+D: |F| at its own D and at D - dD, the same vector. Exit 0 iff |F(D - dD)| / dD <= --gain_max; --mutate scale replaces the
+gain by 1 and must pass a state that fails (the control).
+
 --mutate flipK (K odd, 3 to 13): before Newton, p1's harmonic K is given the opposite sign, which is a different
 state. Newton must then not return to the same Delta: the script exits 1 on its own pass test (the control, #1326).
 """
@@ -28,7 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
-from hpkernel.driver import load, save  # noqa: E402
+from hpkernel.driver import load, make_solver, save  # noqa: E402
 
 from form_s import form_a_dd  # noqa: E402
 from octo_corrector import load_o  # noqa: E402
@@ -101,11 +105,43 @@ def cmd_convert(a):
     return 0 if passed else 1
 
 
+def cmd_probe(a):
+    """foothold: |F| of a form A state in hp format at D and at D - dD, same vector. The ratio |F(D - dD)| / dD is the
+    gain of the horizon series to a step in D: about 1 for the known solution, and the step a predictor can take is
+    about 1e-3 / ratio. Exit 0 iff the ratio is at most --gain_max."""
+    z_h, z_l, m = load(a.state)
+    M, nodes, D = int(m["M"]), [float(x) for x in m["nodes"]], float(m["D"])
+    kt, kc = int(m.get("kt", 36)), int(m["kc"])
+    rows = []
+    for ks in a.ks_list:
+        for dD in (0.0, a.dD):
+            s = make_solver(D - dD, M, nodes=nodes, kt=kt, kc=kc, ks=ks, threads=a.threads, kfreeze=a.kfreeze,
+                            horizon_alpha=0)
+            s.set_segs(s.plan(z_h, z_l, a.plan_tol, 0.05))
+            Fh, _ = s.residual(z_h, z_l)
+            rows.append(dict(ks=ks, dD=dD, F=float(np.abs(np.asarray(Fh)).max())))
+    worst = max(r["F"] for r in rows if r["dD"]) / a.dD
+    if a.mutate == "scale":
+        worst = 1.0
+    rec = dict(D=D, state=a.state, M=M, nodes=nodes, kc=kc, kfreeze=a.kfreeze, dD=a.dD, rows=rows, gain=worst,
+               gain_max=a.gain_max, passed=worst <= a.gain_max, mutate=a.mutate)
+    os.makedirs(a.outdir, exist_ok=True)
+    with open(os.path.join(a.outdir, "probe.jsonl"), "a") as f:
+        f.write(json.dumps(rec) + "\n")
+    for r in rows:
+        print(f"D {D} dD {r['dD']:g} ks {r['ks']}: |F| {r['F']:.2e}")
+    print(f"D {D}: gain |F(D-dD)|/dD = {worst:.2e} (max {a.gain_max:g}) {'FOOTHOLD' if rec['passed'] else 'NO FOOTHOLD'}")
+    return 0 if rec["passed"] else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["convert"])
+    ap.add_argument("cmd", choices=["convert", "probe"])
     ap.add_argument("state")
     ap.add_argument("outdir")
+    ap.add_argument("--ks_list", type=lambda t: [int(x) for x in t.split(",")], default=[100, 504])
+    ap.add_argument("--dD", type=float, default=1e-3)
+    ap.add_argument("--gain_max", type=float, default=1e3)
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--tol", type=float, default=1e-22)
     ap.add_argument("--it_max", type=int, default=12)
@@ -119,6 +155,10 @@ def main():
     ap.add_argument("--pass", dest="pass_", type=float, default=1e-9)
     ap.add_argument(FLAG, action="store_true", help=HELP)
     a = ap.parse_args()
+    if a.cmd == "probe":
+        if a.mutate not in ("none", "scale"):
+            raise SystemExit("probe: --mutate none or scale")
+        sys.exit(cmd_probe(a))
     if a.mutate != "none" and not (a.mutate.startswith("flip") and a.mutate[4:].isdigit()):
         raise SystemExit("--mutate none or flipK")
     sys.exit(cmd_convert(a))
