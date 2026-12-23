@@ -21,6 +21,9 @@
     python3 join2_m5.py ladder --from=A.json --from2=B.json --Ds=D1,D2,... --out=PREFIX
         solve at each D in turn from the two latest points (A is the nearer), into PREFIX_D<D>.json; stops at the first
         that does not converge.
+    python3 join2_m5.py joins --from=POINT.json --out=PREFIX [--xls=0.65,0.75] [--mutate=delta]
+        max|F| of a solved point with the join at other x_l and both series 1.5 times longer, no solve. Exit 0 if below
+        1e-60 at every x_l. --mutate=delta shifts Delta by 1e-30: it must exit 1.
     python3 join2_m5.py hold --state=STATE.npz --D=D [--M=5] [--Dl=] --out=PREFIX [--cut=1e-5 --held=8 --free=30]
         [--mutate=centre]
         start from the stored state's harmonics <= M, hold Delta at --Dl (default the state's) and take minimum-norm
@@ -564,6 +567,26 @@ def hold(o):
     return verdict(rec, o, log)
 
 
+def joins(o):
+    """the solution must join at every x_l where both series converge, with longer series: max |F| there, no solve"""
+    log = Logger(o["out"] + ".log")
+    d = json.load(open(o["from"]))
+    D, M = d["D"], d["M"]
+    z = np.array([mpfr(x) for x in d["z"]], dtype=object)
+    if o.get("mutate") == "delta":
+        z[3 * M] += mpfr("1e-30")
+    out = []
+    for xl in o.get("xls", "0.65,0.75").split(","):
+        Jn = jm.Join(D, M, xl=xl, ks=int(round(1.5 * d["ks"])), K=int(round(1.5 * d["K"])), a=0)
+        F, _ = Jn.rows(z, jac=False)
+        out.append((xl, float(jm.maxabs(F))))
+        log("D %g M %d x_l %s ks %d K %d: max|F| %.3e, tails %.1e %.1e" % (
+            D, M, xl, Jn.ks, Jn.K, out[-1][1], max(Jn.last["tail"]), max(Jn.last["tailc"])))
+    ok = all(F < 1e-60 for _, F in out)
+    log("joins %s mutate=%s" % ("PASS" if ok else "FAIL", o.get("mutate", "none")))
+    return 0 if ok else 1
+
+
 def tail(o):
     log = Logger(o["out"] + ".log")
     d = json.load(open(o["from"]))
@@ -678,7 +701,8 @@ def main():
     jm.setprec(int(o.get("bits", 420)))
     if pos[0] == "csv":
         sys.exit(table(o, pos[1:]))
-    sys.exit({"couple": couple, "solve": solve, "ladder": ladder, "hold": hold, "tail": tail, "weak": weak}[pos[0]](o))
+    sys.exit({"couple": couple, "solve": solve, "ladder": ladder, "hold": hold, "joins": joins,
+              "tail": tail, "weak": weak}[pos[0]](o))
 
 
 if __name__ == "__main__":
