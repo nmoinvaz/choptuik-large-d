@@ -261,6 +261,7 @@ D_SITES = {
     "hp/i1087/held_offset.py": "direct rows read at the decimal, which is D_exact",
     "hp/jump.py": "matches a series row within 1e-9",
     "hp/kf21_rows.py": "qd rows: the double is D_exact; keys",
+    "hp/ladder_solve.py": "orders its own states by D; its comparison with the table is at 1e-6",
     "hp/lam_frontier.py": "the D of a raw state's meta (D_str), not of a table row",
     "hp/lam_gauge.py": "the D of a raw state's meta (D_str), not of a table row",
     "hp/plot_big_picture.py": "plotting",

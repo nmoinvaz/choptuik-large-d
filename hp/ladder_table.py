@@ -6,9 +6,12 @@
 
 write reads every solved stage's record (`*.npz.jsonl`) and names its solution by its folder. `released` is the highest harmonic of the
 center's free data that is solved for (those above it are held at the start's values), and `step` the change of Delta from the
-stage before it. cross takes the row with the most harmonics on the finest grid at each D, and finds each pair's
-crossing from polynomials in 1/(D - 2) through the four, five and six nearest D; the spread of the three is printed with it. The
-known solution's Delta comes from delta_all.csv, the second's also from second_solution_low.csv. --mutate=swap exchanges two solutions at one D, and the spread must grow.
+stage before it.
+
+cross takes, at each D, the row with the most harmonics on the finest grid. It finds each pair's crossing from polynomials in 1/(D - 2)
+through the four, five and six nearest D, and prints the spread of the three. The known solution's Delta comes from
+delta_all.csv and the second's also from second_solution_low.csv. --at prints every solution's Delta at that D.
+--mutate=swap exchanges the third and the fourth at D 50 (--swap), and the spread must pass --tol (exit 1).
 """
 import csv
 import glob

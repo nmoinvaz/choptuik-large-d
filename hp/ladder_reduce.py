@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
-"""Solve a form-S start whose equations hardly feel a few directions (#1326): a Lyapunov-Schmidt reduction to k numbers.
+"""Solve a form-S start whose equations hardly feel a few directions: a Lyapunov-Schmidt reduction to k numbers (#1326).
 
-    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--threads=4] [--dt=0.15] [--dt_max=0.6]
-            [--steps=60] [--near=1e-6] [--shift=0] [--ref=DELTA] [--ref_tol=1e-9] [--mutate=none|left]
-            [--approach=newton|held] [--inner=dd|qd]
+    python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--threads=4] [--dt=0.15]
+            [--dt_max=0.6] [--steps=60] [--near=1e-6] [--approach=newton|held] [--inner=dd|qd] [--shift=0]
+            [--ref=DELTA --ref_tol=1e-9] [--mutate=none|left]
     python3 ladder_reduce.py walk OUTDIR --states=S1.npz,S2.npz,... --D=170,140 [--deg=3] [the same options]
 
-At large D the Jacobian of form S has a few singular values between 1e-10 and 1e-16, two for each free harmonic of p1 (its cosine and its sine):
-Newton falls onto a surface of near-solutions and then moves along it by steps of noise. ladder_solve's Newton first brings |F|
-below --near, which puts the start z0 near that surface (--approach=held: without a step along the weak directions). V and U then span the k = kf + 1 weakest right and left directions there
-(inverse iteration; the gains of k + 1 are printed, and the last must be far below the others). They are taken again after the
-first point when it took more than three steps, and after a move of t by 1. F(z) + U s = 0 with V.(z - z0) = t
-is well conditioned: it gives s(t), k smooth numbers of k, and s = 0 is a solution of F = 0. Newton on s(t), each step of t cut to
---dt, finds it. Lengths are in form S's scaled unknowns.
+At large D form S's Jacobian has singular values down to 1e-28, two for each free harmonic of p1 (its cosine and its sine). Newton falls
+onto a surface of near-solutions and then moves along it by steps of noise. So the start z0 is first brought near that
+surface, to |F| below --near (--approach=held: without a step along the weak directions). Then U and V span the k = kf + 1 weakest
+left and right directions, and F(z) + U s = 0 with V.(z - z0) = t is well conditioned. It gives s(t), k numbers of k, and s = 0 is a
+solution of F = 0. Newton on s(t), each step of t cut to --dt, finds it. The k + 1 smallest gains are printed: the last
+must be far below the others. The directions are taken again after a first point of more than three steps and after t moves by 1.
 
---kf lists the stages: harmonics 1 to kf of p1 are free and those above, to 13 or the last one listed, are held at their current
-values (OUT_h3.npz and so on are the stages' states). --shift moves the start by that much
-along every column of V (a solved state must come back to its own Delta, --ref). --mutate=left takes wrong left directions,
-orthogonal to U: the bordered system is then singular too, and the run must fail. Every point is a line of OUT.npz.points.jsonl.
+--kf lists the stages: harmonics 1 to kf of p1 are free, and those above, to 13 or the last one listed, are held at their
+current values. OUT_h3.npz and so on are the stages' states, with one json line each in OUT_h3.npz.jsonl, and every
+point is a line of OUT.npz.points.jsonl. On a finer grid (--M) the held harmonics must be close: free them to 21 or 23 at M 32 first.
 
-ds/dt is refined against quad-double products J v, everything else comes from the double-double Jacobian, whose directions need not be exact.
+--shift moves the start by that much along every column of V: a solved state must come back to its own Delta (--ref).
+--mutate=left takes wrong left directions, orthogonal to U. The bordered system is then singular too, and the run must fail.
+
+ds/dt is refined against quad-double products J v. Everything else comes from the double-double Jacobian, whose directions need
+not be exact. walk starts each D from the polynomial in 1/(D - 2) through the deg + 1 nearest states, the new ones included.
 """
 import json
 import math

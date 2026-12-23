@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""Solve a form-S start with a quad-double residual and a double-double Jacobian: p1's harmonics freed two at a time (#1326).
+"""Solve a form-S start with a quad-double residual and a double-double Jacobian, p1's harmonics freed two at a time (#1326).
 
-    python3 ladder_solve.py solve GUESS.npz OUT.npz [--D=46] [--first=3] [--kf=13] [--ks=260] [--threads=2] [--tol=1e-36] [--partial=1] [--M=48]
-            [--ref=DELTA --ref_tol=1e-9] [--mutate=none|sign]
-    python3 ladder_solve.py walk OUTDIR --states=S1.npz,S2.npz,... --D=65,55,50,46 [--deg=3] [--ks=260] [--threads=2] [--csv=1] [--partial=1]
+    python3 ladder_solve.py solve GUESS.npz OUT.npz [--D=46] [--first=3] [--kf=13] [--ks=260] [--threads=2] [--tol=1e-36]
+            [--partial=1] [--M=48] [--ref=DELTA --ref_tol=1e-9] [--mutate=none|sign]
+    python3 ladder_solve.py walk OUTDIR --states=S1.npz,S2.npz,... --D=65,55,50,46 [--deg=3] [--ks=260] [--threads=2]
+            [--csv=1] [--partial=1]
 
-solve: Newton steps, each block's step cut to 0.2 in the scaled unknowns, stopped when |F| fails to meet --tol in 120 steps. First harmonics 1 and 3 of p1 are free and 5 to 13 held at the start's values, then two more are freed at a time up
-to --kf; those above --kf are zero. OUT.npz is saved only when every stage converges, with one json line in OUT.npz.jsonl: Delta, A = harmonic 1 of p1 times sqrt(D-2), the harmonics, |F| and Delta's gain (its first-order
-error is at most gain |F|). --mutate=sign starts from the start with p1's harmonic 1 halved, which must not reach the same
-solution. walk: each D from the polynomial in 1/n through the last deg + 1 solved states (second_walk.plain), solved free;
---partial=1 goes on with the last
-stage that converged, and the record's kf says which harmonics are free. --csv=1 compares Delta with hp/data/delta_all.csv interpolated (the known solution) and exits 1 if it is off by 1e-6.
-The weakest direction of the Jacobian (harmonic 13's) is near 1e-22 for the third solution at D 58, so a double-double
-residual leaves steps of 1e-8 there.
+solve takes Newton steps, each block's step cut to 0.2 in the scaled unknowns, and stops when |F| misses --tol in 120 steps. Harmonics
+1 to --first of p1 are free at first and those up to --kf are held at the start's values; then two more are freed at a time.
+Those above --kf are zero. OUT.npz is saved only when every stage converges, with one json line in OUT.npz.jsonl: Delta, A
+(harmonic 1 of p1 times sqrt(D - 2)), the harmonics, |F| and the gain (Delta's error is at most gain times |F|).
+--mutate=sign starts with harmonic 1 halved, and must not reach the same solution.
+
+walk starts each D from the polynomial in 1/(D - 2) through the nearest deg + 1 solved states (second_walk.plain). --partial=1 goes on
+with the last stage that converged, and the record's kf says which harmonics are free. --csv=1 compares Delta with
+delta_all.csv's (the known solution) and exits 1 if it is off by 1e-6.
+
+The Jacobian's weakest direction, harmonic 13's, is near 1e-22 for the third solution at D 58: a double-double residual
+leaves steps of 1e-8 there. ladder_reduce.py goes further.
 """
 import json
 import os
