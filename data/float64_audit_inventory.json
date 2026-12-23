@@ -54,6 +54,24 @@
   "closure": 0
  },
  {
+  "check": "b7_path_chain",
+  "confidence": "strong",
+  "line": 0,
+  "items": 4,
+  "kind": "S",
+  "producers": "solver/proof/b5_flow.py;solver/proof/b5_labelflow.py;solver/proof/b5_jump.py;solver/proof/b7_ift.py;solver/proof/b5_path_review.py",
+  "imports": "",
+  "command": "solver/proof/b5_labelflow.py's header (chain C, --tube=path); solver/proof/b5_path_review.py's header",
+  "inputs": "repository",
+  "cost": "",
+  "found_by": "the check",
+  "producer_found": "yes",
+  "reads": "solver/proof/b7_ift_cont_path_Kf_L79_u0.00919681.json;solver/proof/b5_path_review_ift_u0.00919681.json",
+  "census": "{}",
+  "note": "added after the audit runs (#366): not yet run under float64_audit.py",
+  "closure": 0
+ },
+ {
   "check": "data_points",
   "confidence": "weak",
   "line": 94,

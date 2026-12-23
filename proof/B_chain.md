@@ -30,13 +30,14 @@ Contents
 
 ## 0. Summary
 
-**Theorem B(1) is certified for M = 1, assuming Braaksma's theorem (§§15 and 16).** For every n ≥ n₀ = e^{84.60},
-exactly one parameter in Theorem A's box gives a light-cone-gauge solution that is analytic at the light cone, within
-e^{62.71}/n of Theorem A's zero. §§2 to 15 are the first chain, with n₀ = e^{89.75} and e^{67.84}/n; §16 replaces one of
-its links, the majorant of the outer jump, by the exact flow, at a larger u*. Two independent reviews of the first chain
-([P2_review.md](P2_review.md), [P2b_review.md](P2b_review.md)) re-implement B7, Lemma LC and Lemma J; the rest of §10's
-code is audited or not yet reviewed (C_selection.md §13.1). §16 is reviewed in
-[B_chain_review16.md](../notes/B_chain_review16.md).
+**Theorem B(1) is certified for M = 1, assuming Braaksma's theorem (§§15 to 17).** For every n ≥ n₀ = e^{79.55}, exactly
+one parameter in Theorem A's box gives a light-cone-gauge solution that is analytic at the light cone, within
+e^{58.29}/n of Theorem A's zero. §§2 to 15 are the first chain, with n₀ = e^{89.75} and e^{67.84}/n; §16 replaces one of
+its links, the majorant of the outer jump, by the exact flow, at a larger u* (n₀ = e^{84.60}, e^{62.71}/n), and §17
+carries the flow further. Two independent reviews of the first chain ([P2_review.md](P2_review.md),
+[P2b_review.md](P2b_review.md)) re-implement B7, Lemma LC and Lemma J; the rest of §10's code is audited or not yet
+reviewed (C_selection.md §13.1). §16 is reviewed in [B_chain_review16.md](../notes/B_chain_review16.md), and §17's flow
+has a second implementation ([B1_path_review.md](B1_path_review.md)).
 
 The certified links of the first chain (python-flint; trusted code named in each section):
 - *B5(2)* with constants (§§2–3). The label of the outer jump at the fixed point u* = 0.0081 of the Stokes line is
@@ -1039,9 +1040,10 @@ $`\lvert p_n - p_*\rvert_\infty \le e^{67.84}/n`$, where p* is Theorem A(M = 1)'
 - By B5(2) (§3, with the data of d₀ = 10⁷) and B7 (§8.3, with d(p) holomorphic by Lemma LC), exactly one p ∈ X
   satisfies L_{u*}(Ψ_out) = 0, within e^{67.84}/n of p*. ∎
 
-**The lower threshold (§16).** The theorem holds for every n ≥ e^{84.60}, with |p_n − p*|_∞ ≤ e^{62.71}/n. The proof is
-the same at u* = 0.00850084, with the links of §16.4: (H-LC) and (H-G) by Lemma LC and (H-J) by Lemma J at Z_B = 0.0089
-(both from n ≥ e^{73.89}), and B5(2) and B7 with the exact flow's bound in place of the majorant's.
+**The lower thresholds (§§16, 17).** The theorem holds for every n ≥ e^{79.55}, with |p_n − p*|_∞ ≤ e^{58.29}/n (17.6),
+and so with §16's weaker constants, n ≥ e^{84.60} and e^{62.71}/n. The proof of §16 is the same at u* = 0.00850084, with
+the links of §16.4: (H-LC) and (H-G) by Lemma LC and (H-J) by Lemma J at Z_B = 0.0089 (both from n ≥ e^{73.89}), and
+B5(2) and B7 with the exact flow's bound in place of the majorant's.
 
 **What it rests on.**
 - Braaksma's theorem, through Theorem A(M = 1) and lemma S.
@@ -1056,7 +1058,8 @@ sense of "the" centre-regular solution in the light-cone gauge.
 *Scripts: `solver/proof/b5_flow.py` (new) and its second computation `b5_flow_check.py`; new options `--flow --b5` of
 `b5_jump.py`, `--ce_deriv --label --step` of `b7_ift.py`, `--xil` of `b7_adjoint.py` and `--ustar` of `b8m_lcj.py`,
 `hj_probe.py` and `b5_label.py check`, which leave the stored commands' output as it was. The statements of §§2 to 8 do
-not change; §15 takes its lower threshold from here. Reviewed in [B_chain_review16.md](../notes/B_chain_review16.md).*
+not change; §15 takes its lower thresholds from here and §17. Reviewed in
+[B_chain_review16.md](../notes/B_chain_review16.md).*
 
 **The proof below has the gap of 17.1; its statement holds by 17.6.** Step (3) bounds the tube on a disc of the path
 variable. The arc ends at arg z = 0, so discs near its end reach Im z < 0, outside lemma S's domain. Theorem B(1) for n
@@ -1311,9 +1314,8 @@ lemma S's domain; ε₁ = 0): 1, 1, 1, 1. `b5_flow.py --cont` at u\* = 0.0089870
 `--ustar=0.0092` (a path leaving Z_B) 1. `b5_jump.py --cont` with the flow of another u\*: 1. `b7_ift.py --mutate=JD`:
 0 (its convention for "caught"). **Reported, not fixed:** §16's `b5_flow.py` (the disc code, the default without
 `--cont`) adds the tube to A₀ as one ball for all σ and has discs that leave D (17.6); `--tube=path` removes both, but
-§16's records were not rerun. Quoting e^{84.60} or e^{62.71}, not edited: README.md, PROOF.md, proof/C_selection.md,
-proof/B3_scope.md, notes/P7_scope.md, notes/PROOF_QUEUE.md, FINDINGS.md F859, check_numbers.py,
-data/float64_audit.csv.
+§16's records were not rerun. The README, PROOF.md and C_selection.md quote 17.6's constants
+since the second implementation agreed (2026-12-23).
 
 ### 17.6 The tube on the path only (closes the gap of 17.1)
 *Code: `b5_flow.py --tube=path` (the default of `--cont`) and `b5_labelflow.py --tube=path` (the default);

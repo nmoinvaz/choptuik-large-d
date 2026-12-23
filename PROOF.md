@@ -332,7 +332,7 @@ The canonical status, link by link, is [proof/C_selection.md](proof/C_selection.
 | inner fixed point (B5 part 1) | proved for each fixed M given (H8); certified for M = 1, n ≥ e^{73.89} ([proof/B5_inner.md](proof/B5_inner.md)) |
 | global continuation (B8) | **certified for M = 1** (n ≥ e^{62}; (H8) of B5(1) for n ≥ e^{73.89}); proved for every fixed M without a numerical n₀(M) ([proof/B8_constants.md](proof/B8_constants.md)) |
 | outer Borel plane | hypothesis (H-σ): proved in the linear case and near ζ = 0; not used by Theorem B(M) ([proof/B3_borel.md](proof/B3_borel.md)) |
-| **Theorem B(1)** | **certified, assuming Braaksma's theorem** (n ≥ e^{84.60}, \|p_n − p*\| ≤ e^{62.71}/n; [proof/B_chain.md](proof/B_chain.md) §§15, 16): B5(2) in label form (lemma L), Lemma P and B7 by a Krawczyk test; the light cone by Lemma LC (B8 in the exact light-cone gauge up to x = 1) and Lemma J; B6 and the transport factor are not needed. Two independent reviews ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) confirm the chain for n ≥ e^{89.75}; they re-implement B7, Lemma LC and Lemma J, and the seven corrections, now applied, change no constant. The exact flow of §16 lowers the threshold to e^{84.60}, reviewed in [notes/B_chain_review16.md](notes/B_chain_review16.md) |
+| **Theorem B(1)** | **certified, assuming Braaksma's theorem** (n ≥ e^{79.55}, \|p_n − p*\| ≤ e^{58.29}/n; [proof/B_chain.md](proof/B_chain.md) §§15 to 17): B5(2) in label form (lemma L), Lemma P and B7 by a Krawczyk test; the light cone by Lemma LC (B8 in the exact light-cone gauge up to x = 1) and Lemma J; B6 and the transport factor are not needed. Two independent reviews ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) confirm the chain for n ≥ e^{89.75}; they re-implement B7, Lemma LC and Lemma J, and the seven corrections, now applied, change no constant. The exact flow of §16 lowers the threshold to e^{84.60}, reviewed in [notes/B_chain_review16.md](notes/B_chain_review16.md) |
 
 **Architecture (after Xie–Tanveer for the complex-domain continuation, the matching and the IFT; the θ-strip has no
 counterpart there).** Work with the self-similar unknowns (p, m, b, c) as functions of (x, θ) analytic in θ on a strip
@@ -409,7 +409,7 @@ and if that zero is the unique simple zero in a box containing the numerical lim
 - **That the computed branch is the branch of Theorem B.** The double-double solutions at D = 8.25–67.77 are numerical.
   A certified solution at one D is necessary but not sufficient. Theorem B's uniqueness class exists only for n ≥ n₀,
   so the identification needs an explicit n₀ ≤ D − 2 for the equations the solvers solve, and a certified solution at
-  that D inside the class. For the one-harmonic model n₀ = e^{84.60}. The scoping is
+  that D inside the class. For the one-harmonic model n₀ = e^{79.55}. The scoping is
   [notes/P7_scope.md](notes/P7_scope.md).
 
 The numerical agreement (ω*/ω∞ = 0.999975–1.00005 under the assumption above) then becomes a consistency check of the

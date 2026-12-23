@@ -36,7 +36,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/SOLVER_HP.md", "notes/LOW_D.md", "notes/LOWD_FIGURES.md", "notes/INNER_STOKES.md", "notes/FORMULA_FORMS.md", "notes/LARGE_D_WALL.md",
                      "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "matter/SIGMA_DSS.md",
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
-                     "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md", "proof/C_selection.md",
+                     "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md", "proof/B1_path_review.md", "proof/C_selection.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md",
                      "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md", "notes/P6_scope.md",
@@ -196,17 +196,32 @@ def b7_chain():
 @check
 def b7_flow_chain():
     """proof/B_chain.md 16: the exact-flow chain at u* = 0.00850084 (b5_flow_u0.0085.json, b5_jump_flow_u0.0085.json,
-    b7_ift_flow_u0.0085.json), and Theorem B(1)'s threshold where it is quoted; bounds are rounded outward (#366)"""
+    b7_ift_flow_u0.0085.json); bounds are rounded outward (#366)"""
     B = "proof/B_chain.md"
     flow, jump, ift = (json.load(open(os.path.join(ROOT, "solver/proof", f"{n}_u0.0085.json"))) for n in ("b5_flow", "b5_jump_flow", "b7_ift_flow"))
     up = lambda x, k: math.ceil(x * 10 ** k) / 10 ** k
     return [("ln n0", ift["ln_n0"], 84.60, 0.01,
-             [(B, "n₀ = e^{84.60}"), ("README.md", "n ≥ e<sup>84.60</sup>"), ("PROOF.md", "n₀ = e^{84.60}"), ("proof/C_selection.md", "n₀ = e^{84.60}")]),
+             [(B, "n₀ = e^{84.60}"), ("proof/C_selection.md", "n₀ = e^{84.60}")]),
             ("ln C7", up(ift["lnC7"], 2), 62.71, 0.01,
-             [(B, "e^{62.71}/n"), ("README.md", "e<sup>62.71</sup>/n"), ("PROOF.md", "≤ e^{62.71}/n"), ("proof/C_selection.md", "≤ e^{62.71}/n")]),
+             [(B, "e^{62.71}/n"), ("proof/C_selection.md", "e^{62.71}/n")]),
             ("C7 / 1e27", up(ift["C7"] / 1e27, 4), 1.7136, 1e-4, [(B, "C₇ = 1.7136×10²⁷ = e^{62.709}")]),
             ("ln C_E", up(jump["lnCE"], 3), 71.757, 1e-3, [(B, "C_E = e^{71.757}")]),
             ("the flow's sum of x_Phi", up(flow["xPhi_sum"], 1), 8605.2, 0.1, [(B, "Σ_μ x_{Φ,μ} = **8605.2**")])]
+
+
+@check
+def b7_path_chain():
+    """proof/B_chain.md 17.6 and proof/B1_path_review.md: Theorem B(1)'s threshold where it is quoted, from the path chain at u* = 0.00919681
+    and from its second implementation, whose threshold must not be above it; bounds are rounded outward (#366)"""
+    B, R = "proof/B_chain.md", "proof/B1_path_review.md"
+    ift, ift2 = (json.load(open(os.path.join(ROOT, "solver/proof", f"{n}_u0.00919681.json"))) for n in ("b7_ift_cont_path_Kf_L79", "b5_path_review_ift"))
+    up = lambda x, k: math.ceil(x * 10 ** k) / 10 ** k
+    return [("ln n0", max(ift["ln_n0"], ift2["ln_n0"]), 79.55, 0.01,
+             [(B, "n₀ = e^{79.55}"), ("README.md", "n ≥ e<sup>79.55</sup>"), ("PROOF.md", "n₀ = e^{79.55}"), ("proof/C_selection.md", "n₀ = e^{79.55}")]),
+            ("ln C7", up(max(ift["lnC7"], ift2["lnC7"]), 2), 58.29, 0.01,
+             [(B, "e^{58.29}/n"), ("README.md", "e<sup>58.29</sup>/n"), ("PROOF.md", "≤ e^{58.29}/n"), ("proof/C_selection.md", "≤ e^{58.29}/n")]),
+            ("ln n0, second implementation", ift2["ln_n0"], 79.40, 0.01, [(R, "n₀ = e^{79.40}"), ("README.md", "e<sup>79.40</sup>")]),
+            ("ln C7, second implementation", ift2["lnC7"], 58.103, 1e-3, [(R, "C₇ = e^{58.103}")])]
 
 
 @check
