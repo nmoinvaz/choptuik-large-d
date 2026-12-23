@@ -42,11 +42,21 @@
         E = ((1 - x_l^2)/x_l^2)^(n/2): sigma_n3_over_E is sigma_min n^3/E; p_local is the p of sigma_min/E ~ n^-p
         between a converged M = 5 row and the one below it in D; Delta_minus_zero_1n is Delta less 2 pi/omega* +
         Delta_1/n of the D = infinity zero at that M.
+    python3 join2_m5.py valley --csv=join2_m5_valley.csv LOG ...
+        the bordered curves of couple --border logs, one row per accepted step.
+
+join2_m5.csv and join2_m5_valley.csv here are these two, with OUT the folder of the runs' records and logs:
+    python3 join2_m5.py csv --csv=join2_m5.csv OUT/down*_D*[0-9].json OUT/s_D1??.json OUT/up*_D*[0-9].json \
+        OUT/x_other.json OUT/a_m5_D300.json OUT/a_m5b_D300.json OUT/b[456]_D*[0-9].json OUT/f[23]_D*[0-9].json \
+        OUT/tail[0-9]*.json
+    python3 join2_m5.py valley --csv=join2_m5_valley.csv OUT/d2_D50.log OUT/f2_D50.log OUT/g4_D50.log \
+        OUT/d3_D120.log OUT/f3_D120.log OUT/f5_D120.log OUT/g3_D120.log OUT/f6_D200.log OUT/f7_D200.log
 """
 import csv
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -693,6 +703,24 @@ def table(o, files):
     return 0
 
 
+def valley(o, files):
+    """the bordered curves of couple --border logs: |mu| = e - 1 is the scaled residual's 2-norm at each point"""
+    head = re.compile(r"^couple D (\S+) M \d+ -> (\d+) ")
+    step = re.compile(r"^step (\d+): e - 1 = (\S+) .* Delta (\S+) \|a_hi\| \S+ tail (\S+) ")
+    with open(o["csv"], "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["run", "D", "M", "step", "Delta", "mu", "tail"])
+        for p in files:
+            lines = open(p).read().splitlines()
+            D, M = head.match(lines[0]).groups()
+            for line in lines:
+                m = step.match(line)
+                if m:
+                    k, mu, delta, tl = m.groups()
+                    w.writerow([os.path.basename(p)[:-4], D, M, k, delta, mu, tl])
+    return 0
+
+
 def main():
     o, pos = jm.opts(sys.argv[1:])
     if not pos:
@@ -701,6 +729,8 @@ def main():
     jm.setprec(int(o.get("bits", 420)))
     if pos[0] == "csv":
         sys.exit(table(o, pos[1:]))
+    if pos[0] == "valley":
+        sys.exit(valley(o, pos[1:]))
     sys.exit({"couple": couple, "solve": solve, "ladder": ladder, "hold": hold, "joins": joins,
               "tail": tail, "weak": weak}[pos[0]](o))
 
