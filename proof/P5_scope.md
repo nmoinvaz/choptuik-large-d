@@ -1189,6 +1189,7 @@ sector 10 finishes. The stop of sector 14 at −0.54 was the predictor, not nois
 at −1.5515 was the step length, not a wall: with short steps it goes on to −1.5463, and no further yet. Resolved to 10
 %: 90 of 282 lower-half points; over those sup |S₁| = 7.08×10⁵ at arg −0.691 and sup |G| = 2.74, against 68 allowed.
 That is not sup over the circle.
+Walked further since, and still open (7.14).
 
 - **The rule** (`choose`). Order: the contour in use, small moves of it (each of p₀, b₁, R_b, b₂ by one and two grid
   steps), 7.11's contour, then the family nearest first; the family is limited to cell clearance ≥ 0, and when none has
@@ -1248,3 +1249,34 @@ That is not sup over the circle.
 - **Forecast** (`forecast.md`): the rule passes −2.0043 and the old one stops (yes); r₁ → 0.9 r₁ fails on the left
   (yes); sector 14 passes −0.54 (yes, the cause was the predictor, not the 60 % noise or condition); sectors 11 (yes),
   12, 13 (no); max |S₁| 7.2×10⁵ at −0.78 (7.3×10⁵ at −0.750, fit spread 0.13: not resolved; 7.08×10⁵ at −0.691 is).
+
+### 7.14 The circle |x| = 12 walked from both sides to a gap of 0.10 rad (#363, 2026-12-23)
+
+*Numerical evidence* only, at M = 3 and ω∞. Raw records in `I363-close12-sprite/`; the tables are those of 7.13, now
+with 510 lower-half points.
+
+**Verdict. The circle is still open.** Sector 12 reaches arg x = −1.41704. Sector 13, run
+backwards from sector 14, reaches −1.31709. The junction 12|13 was not run, so the winding of F_{±3}/A round the circle
+is not measured. At sector 12's last pace the gap is about 8.5 h of walking, if that pace holds.
+
+| walk | new points | failed steps | arg x, from and to | cost at the end |
+|---|---|---|---|---|
+| sector 12, forward | 115 | 35 | −1.54632, −1.41704 | 85 h per radian, steps of 0.006 to 0.015 |
+| sector 13, backward | 162 | 35 | −0.78540, −1.31709 | 11 h per radian, 6 between obstructions |
+
+- **What the points say.** 100 of the 510 are resolved to 10 %. Over them sup |S₁| is unchanged, 7.08×10⁵ at arg −0.691,
+  and sup |G| rises from 2.74 to 5.30, against 68 allowed. The gap and the unresolved points are not covered.
+- **The winding, read across the gap.** With the smallest phase step over the gap, F₃/A and F₋₃/A each turn once, not
+  the forecast 0. This is no result: the step of F₋₃/A over the gap, 0.64 rad, is above the bar of 0.5 in
+  `complex_amp_winding.py`, and the two ends use different matching radii. A planted turn is found, and a wider gap or a
+  mirror without its swap fails.
+- **The matching radius must be constant along a walk** (`go --r1const`). r1_of(x) is a staircase in Re x. Each step
+  moves F₋₃ by about 4×10⁻⁴, which the stored du/dx does not carry, so the Hermite guess is off by 10⁻³ and steps over
+  0.009 fail. With one radius, 0.22041, the guess is good to 10⁻⁷ at a step of 0.05.
+- **Two speedups.** Newton's step along the weak direction wanders: with its cap at 10⁻⁵ instead of 0.3 (`--cap`) it
+  finds the same root to 7×10⁻¹¹ in 5 iterations instead of 14. The two lateral sums on two processes (`--par2`) take 39
+  to 44% less time, bit for bit.
+- **Where sector 13 is blocked.** At arg −1.1692, −1.2765 and −1.3171 no contour of the family has a clear band. The
+  first two took a detour of 40 to 60 min each, the first out to |x| = 12.39.
+- **Reproducibility.** The lower half of the tables comes back bit for bit. The mirrored half is refitted, and with one
+  BLAS thread it changes by up to 2×10⁻¹¹ of itself.
