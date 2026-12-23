@@ -1491,9 +1491,22 @@ The two proofs share the truncated system of §1, the lemma behind the start val
 N = 171), p̂, the tilt and the path. The start values themselves are computed twice, by `fixed_point_M.py` for the
 certificate and by `fixed_point_M_b.py` for CAPD (§2.5). From there on the integrator is independent.
 
-At M = 7 only the first leg has run (|ξ| = 0.0545 to 0.056; center at 192 bits, derivatives over X′ at 128 bits). The
-51 components of y and the 408 of dy/dx overlap the enclosures that step (i)'s second implementation gives at |ξ| =
-0.056 by a contraction of its own. This proves nothing yet about a zero.
+At M = 7 the whole path has run, from |ξ| = 0.0545 along the ray to 0.15 and along the arc to the real axis (the center
+at 192 bits, the derivatives over X′ at 128 bits, 27 CPU hours with the controls; raw `I360-dh370/capd7/out_box/`). The
+Krawczyk test passes: K(X′) lies in the interior of X′, and the two parts of its half-width are small shares of X′'s:
+
+| share of X′'s half-width, largest of the two, rounded up | A, ω | B₃, C₃ | B₅, C₅ | B₇, C₇ |
+|---|---|---|---|---|
+| \|Y J(0)\|, the center's offset | 0.0034 | 0.0019 | 0.0015 | 0.0012 |
+| \|1 − Y J′(X′)\| X′, the derivatives' spread | 3.7×10⁻⁵ | 2.2×10⁻⁵ | 1.7×10⁻⁵ | 1.3×10⁻⁵ |
+
+So p̂ + T X′ holds a zero, exactly one, and J is non-singular there (**certified**, trusting CAPD, `capd_flow.cpp`,
+`fixed_point_M_b.py` and `box_test.py`; not reviewed). By the stored certificate X_c holds only one zero, so this one is
+x*, which therefore lies within 10⁻²⁸ of p̂ in A and in ω/ω∞.
+
+At ξ₁ = 0.15 the state's 51 components lie inside the stored run's enclosures at p̂, and the 408 first derivatives
+over X′ overlap the stored ones at p̂. At |ξ| = 0.056 all 459 overlap the enclosures that step (i)'s second
+implementation gives there by a contraction of its own.
 
 At M = 3, where the zero is known, the whole path ran from |ξ| = 0.0741 to ξ₁ = 0.3, the center and the derivatives at
 128 bits. The Krawczyk test of `box_test.py` passes: there is a zero in p̂ + T X′, exactly one, and J is non-singular
@@ -1502,26 +1515,30 @@ Uniqueness in X rests on the stored certificate alone. The state and the first d
 run's in all 135 components.
 
 Controls that must fail, and did: the sign of [[C E] P] flipped, and the 2 of (2 + s) Q changed to 2.000001, each
-disjoint at row 21's first disc (50 and 43 of 51 components); the same sign and 2 + 10⁻¹² in the field check (exit 3);
+disjoint at row 21's first disc (50 and 43 of 51 components); the same two changes on the box path at |ξ| = 0.056 (450 of 459 each); the same sign and 2 + 10⁻¹² in the field check
+(exit 3);
 one stored number shifted by its own size (exit 3); one interval widened by 10⁶ (exit 5, only overlaps); X′ ten times as
-wide as X in A (`box_test.py inside --mutate=wide`, exit 3).
+wide as X in A (`box_test.py inside --mutate=wide`, exit 3). The Krawczyk test fails when J(0) is moved so that the
+zero lies two half-widths away in A, and when one derivative's interval is widened by its own size (`box_test.py zero
+--mutate=shift`, `--mutate=loose`, exit 3 at M = 3 and 7).
 
 Double precision is not enough at M = 7. Row 21 then overlaps at all 14 discs and agrees at one, with radii up to 2166
 times the stored ones, and the center of the box path ends at ξ₁ = 0.15 with radius 0.54.
 
 Reproduce, from `solver/proof/capd_flow/` with the raw-data repository cloned beside this one. This judges row 21's
-stored output again and exits 0; `build.sh` builds the integrator, and `run_full.py` runs the covering and the box
-path:
+stored output again, then the box path's Krawczyk test, and both exit 0; `build.sh` builds the integrator, and
+`run_full.py` runs the covering and the box path:
 
 ```
 R=../../../../choptuik-large-d-raw
 python3 run_full.py replay $R/I360-win2/m7_cert015/cover/lemma6b1_runs_M7_cert015 21 $R/I360-mac-capd/m7/row21_mp_k.log
+L=$R/I360-dh370/capd7/out_box/logs
+python3 box_test.py zero $L/box_point.log $L/box_c1.log arc8 $R/I360-mac-capd/kit/box_1e-28/chart.json
 ```
 
 **Open items.**
-- The box runs have run on one machine only. CAPD has repeated the covering's flows at M = 5 and M = 7. The box path
-  past
-  |ξ| = 0.056 at M = 7 and lemma 6a(7)'s flow have no second integrator.
+- The box runs have run on one machine only. At M = 7 CAPD has repeated the covering's flows and, over the smaller box
+  X′, the box path. Lemma 6a(7)'s flow has no second integrator, and CAPD's runs have no independent review.
 - Step (i) at M = 7 is checked only through the box runs, which raise when it fails.
 
 ## 7. What waits for the point certificate

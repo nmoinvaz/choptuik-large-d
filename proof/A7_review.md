@@ -213,7 +213,7 @@ controls fire, as forecast; time per disc 25 to 52 s against 40 s.
 
 - The five C² box runs, the covering's ray and 22 rows, and lemma 6a's flow are validated integrations I reran only
   through their stored outputs (except lemma 6a: rerun in full). The Lohner/C² flows have no second integrator at M = 7
-  (CAPD was used at M = 5, §6.1).
+  (CAPD was used at M = 5, §6.1; since this review also at M = 7, [A_lemmas_M.md](A_lemmas_M.md) §6.2).
 - Disc lemma: 21 of 592 discs independently; the Y0 boxes of discs k > 0 are the covering's own Lohner output.
 - Step (i) at M = 7 (H0), `fixed_point_M.py` and its majorants: I confirmed only that the box runs raise when the fixed
   point fails, and the log's N = 171. There is no M = 7 entry in `start_cover_lemmas_M.py` (§6.2's open item).
