@@ -3168,6 +3168,88 @@ same with 120), `--fm_check 41 60 crude351.pkl`,
 faster than the exponential, so its margin is thin where the two join: 0.9312 at l = 25 (`--lemmaz_big 100 9/10
 501 35/1000`). The table's x₉₉ grows with L0 (1.92768, 1.94761, 1.96806 ×10⁻¹⁰⁰ at 120, 700, 2910).
 
+### 10.20 Lemma Z for every l: the kernels past the table, the envelope, and the weights of B2 (#361)
+
+Script `solver/proof/route3_super.py` (`--tk_*`; arb at 200 bits, the second evaluation in mpmath, no `np.longdouble`).
+Written 2026-12-23 for issue #361. Status words as in AGENTS.md. Logs go to folder `I361-sprite/kernel/` of the raw-data
+repository. Notation of 10.19 (N₀ = 99, μ = 0.9, q = 0.035, ρ = 1.3, c = 1.81, κ₀, D′, S_w); t_l = |T¹_l|, r_m = |a¹_m|,
+ε = ρq^{−1/2}.
+
+**Verdict.** Lemma Z closes for every odd ν ≥ 553 and every l < 1.81ν, after one change to B2. The change is needed.
+
+- **Theorem** (*proved* by hand down to arb evaluations, which are *certified*; conditional on the model of 10.10.4,
+  10.10.2's sups, L1 to L5 of 10.17.2 for the exact orders at l ≥ 2910, and Lemma U, as in 10.19). ν ≤ 1435: 10.19. ν ≥
+  1437, 2598 ≤ l < 1.81ν: (B0 + B1 + B2′)/D′ ≤ 0.2906 (B1 0.2906, B2′ 3.9×10⁻²⁴, B0 10⁻²²⁶¹), with B1 falling like 1/ν
+  and B2′ constant. So X_ν ≤ T_ν for every odd ν ≥ 101 (direct run to 551), and |f_ν| ≤ ½T_ν(0) =
+  0.51x₉₉q^{(ν−99)/2}(99/ν)², rate q^{1/2} = 0.187 < r_max = 0.1932, with no hypothesis left beyond those and the model.
+- **First step that fails: B2 as in 10.16 and 10.19.** On l = ⌈1.81ν⌉ − 1 it is 7.7×10⁻²³, 4.1×10⁻²², 2.4×10⁻²⁰,
+  2.4×10⁻¹⁶ at ν = 553, 1303, 10⁴ + 1, 10⁶ + 1 (local exponent 2.000 from 10⁶) and reaches 1 at ν = 6.5×10¹³
+  (`--tk_b2old`). Cause: Πw_{m_i} ≤ Wⁿ keeps 1/w_ν = (ν/99)². Weighting the tails by their orders removes it (item 5):
+  B2′ is bounded by 3.9×10⁻²⁴ for all ν.
+- **The envelope.** X_r(l) ≤ Y_r t_l (Y_r Crude's level at 2910) holds for every r ≤ 99 only from l = 2910 (sup over l ≥
+  500 of the ratio is 12.07 at r = 3, l = 500). The envelope used is the table's own: u_i ≤ û t_i (i + 1) for i ≥ N =
+  500, all constants ≤ 10¹²⁶ (H 2.7×10¹²², R 9.2×10¹¹⁹, kSL 5.6×10¹²³). A planted factor 10⁶ on every constant still
+  closes; the j′ > 1200 part of B1 reaches the room only at 10⁵⁹³.
+
+#### 10.20.1 The proof
+
+1. **Facts** (F1 to F5, `--tk_facts`, arb). r_m ≥ m + ½. r_m increases for m ≥ 1 (a polynomial in m − 1 with positive
+   coefficients), so log t is convex there and t_at_{m−a} ≤ t_Nt_{m−N} for N ≤ a ≤ m − N. r_m ≤ m + 1 for m ≥ 8.
+   t_{m−a}/t_m ≤ (m − a + ½)^{−a}. β_j is a polynomial with positive coefficients in h = H₀ and S₀ = Sb₀, of degree 2j +
+   3 in h and 1 in S₀ (exact, j < 9).
+2. **Convolution and recursion lemma.** For m ≥ I₀ = 2N + 1, (fg)_m ≤ t_m(m + 1)[ĝΛ(f) + f̂Λ(g) + f̂ĝκ_C], Λ(f) =
+   Σ_{a<N}f_a(I₀ − a + ½)^{−a} (f, g table below N, envelope above; both ≥ N by the convexity), κ_C = 9.3×10⁻²¹⁴
+   (falling in m). A recursion u_m = d(s_m + Σ_aP_au_{m−a}) closes when d(Λ₁(P) + P̂κ_C) < 1 (2.1×10⁻⁵ for G and Gb,
+   0.020 for R). Constants from the table below 1003 and these bounds: E, G, R, Sa, Gb, GbSa, kSL, bS, kH, bH in the
+   order of their dependence; the table on (1003, 2890) is the gate (below).
+3. **Refined one-tail bound.** The unit-tail kernels (tail at l′ = 0, ν-free: kSL through a lapse, R = (1 − G)⁻¹ for the
+   S-hat slot, kH direct) shift to a tail at l′ = l − j′: c_j ≤ c(l′) = ½ + νω/(4(l′ + 1)) (c falls in the absolute
+   index), the slot is exactly 2l′ + 1 + νω, the lapse division 1/(2i) is at least 1/(2(i + l′)). So b(l) ≤
+   Σ_{j′}B_{j′}τ(l′) with B_{j′} = c(l′)(kSL(j′) + s(l′)R(j′)) + kH(j′), and B1/D′ = S_w(l + 1)/(ν²Δ_l)
+   Σ_{j′}(l)_{j′}(κ₀ν²)^{−j′}B_{j′}. (Taking c at j′, as a unit kernel does, gives B1/D′ = 112.8 at ν = 1437:
+   `tk_b1_cold`.)
+4. **Sum over j′.** For l ≥ 1.81(ν − 2): (l)_{j′} ≤ (cν)^{j′}, c(l′) ≤ ½ + νω/(4(cν − 2c − j′ + 1)), Δ_l ≥ Δ_lo(ν), all
+   nonincreasing in ν. j′ ≤ 1200 from the table. j′ > 1200: the term ratio is (l − j′)r_{j′}/(κ₀ν²) ≤ (cν + 1)²/(4κ₀ν²)
+   = 0.2494 (times ≤ 1.0017), so the tail is at most K̂(ν)V₈·0.26^{1193}/0.74. B0: β^a(l) ≤ Θt_l(l + 1)(l + 2); t_l l!(l
+   + 1)²(l + 2)/(κ₀ν²)^l falls in l (ratio ≤ (l + 2)(l + 3)/(κ₀ν²) < 0.9987), so the value at l = 2598, ν = 1435 bounds
+   it.
+5. **B2′.** For n ≥ 2 tails of orders m_i ≥ 101, M = Σm_i = ν − s, the largest m_i ≥ M/n, so Σ_{compositions}Πw_{m_i} ≤
+   n³W^{n−1}w_M, and w_M = w_ν(ν/M)² with ρ^{−s}(ν/M)² ≤ 4 (a monomial of exact order s carries ρ^{−s}). The nth term of
+   the two-or-more part is multiplied by 4n³w_ν/W, and 1/w_ν is gone. Unit world: r = F(λ̃) − a − λ̃b, F = φ(h + λ̃, S₀
+   + λ̃(1 + νω)), φ as in F5 with x = λ̃/h: Σ_{n≥2}n³C(k, n)xⁿ ≤ k²x²e^{kx}(4 + kx), and 8ykxe^{kx}(1 + 3kx + k²x²) for
+   the S₀ factor, k ≤ 2j′ + 3. Same j′ sum as item 4.
+6. **Reduction in ν** (10.19.1). For each l the claim at ν_*(l) (the least odd ν with 1.81ν > l, so l ≥ 1.81(ν_* − 2))
+   gives it for every ν ≥ ν_*; each bound of items 4 and 5 is nonincreasing in ν (B2′: prefactor × ν and sum/ν), so its
+   value at 1437 serves, and B2′ ≤ D̃_l.
+
+#### 10.20.2 Checks and controls (`--tk_all`, `--tk_oos`, `--tk_second`, `--tk_b2old`; exits in parentheses)
+
+| check | result |
+|---|---|
+| kernels against `lz_eval` (a, b parts) | 7.0×10⁻⁵⁹, 7.6×10⁻⁵⁹ (ν = 553, j < 60) |
+| envelope against the table on (1003, 2890) | worst 0.925 (H, data), 0.853 (Sa), 0.283 to 0.287 (kSL, bS, GbSa), ≤ 3×10⁻⁴ (E, G, R, Gb) |
+| same for N₀ = 21, table to 5900 (`--exact_fast 21 6000`) | worst 0.935 (Sb), 0.919 (Sa), 0.29 (kSL, bS, kH); constants from below 1003 only |
+| refined bound / direct B1/D′ (ν = 553, l < 300; 1437, l < 120) | 1.000 to 1.901; 1.000 to 1.916 |
+| diagonal ν = 1501, l = 2714 to 2716 | direct 0.19986, tables 0.27708, dual numbers 0.27708 (3.7×10⁻³⁷), relaxed 0.2779 |
+| ν = 3001, l = 5429 to 5431; ν = 10001, l = 18099 to 18101 | tables = dual numbers (4×10⁻⁴⁴; 4×10⁻⁵⁶), relaxed 0.1373; 0.04085 |
+| same ν = 3001 with N₀ = 21 (table to 6000, past l = 2910) | direct 0.098987, tables 0.13710, dual numbers 0.13710 (9×10⁻⁴⁶) |
+| Taylor bound / direct two-tail kernel (ν = 553, 1437; j′ < 40) | ≥ 1.5; weighted / r_w ≥ 1.5 |
+| B1/D′ at ν = 1437, 1501, 3001, 10⁴ + 1, 10⁵ + 1 | 0.2906, 0.2779, 0.1373, 0.04085, 0.004073 |
+
+Controls, each exit 1: `tk_env_small` (kSL envelope / 10: gate 2.83), `tk_h_small` (H envelope / 10: 9.25, also in
+`--tk_oos`), `tk_taylor_d` (k ≤ j′ + 1: 0.167), `tk_wt_low` (weighted bound / 100: 0.015), `tk_b1_half` (0.5),
+`tk_fact`, `tk_deg` (F1, F5 broken), `tk_b1_cold` (c at j′: B1/D′ = 112.8), `tk_kern` (kSL × (1 + 10⁻⁶): 7.6×10⁻⁷),
+`tk_second` (second evaluation × 1.0001). `tk_b1_nos` (the slot term dropped) is absorbed by the slack 1.37, exit 0.
+
+**Run** from `solver/proof` under `nice -n 10` (tables of 10.19): `--tk_build exf99_2910.pkl 99 2890 tk2890.pkl 13/10`
+(10 s), `--tk_all tk2890.pkl crude351.pkl exf99_2910.pkl` (6 s), `--tk_oos`,
+`--tk_second tk2890.pkl crude351.pkl exf99_2910.pkl 1501,3001,10001 [direct]`, `--tk_b2old exf99_2910.pkl 553,1303,…`.
+**Not covered:** the model; Lemma U and L1 to L5 (used for H1 and for X_r at l ≥ 2910); the envelope past l = 2890 for
+N₀ = 99 is the lemma, tested to 5900 at N₀ = 21 only; the weights of item 5 and the Taylor bound have no second
+implementation (gate: direct r and r_w from lz_eval at λ̃, 2λ̃); the dual-number run shares the table, ε, ω.
+**Discrepancy:** `Par` defaults to ρ = 6/5, 10.19 uses 13/10 (a first build here with the default gave wrong kernels;
+`--tk_build` takes ρ). 10.19.1's "B2 nonincreasing in ν" is right at fixed l, not along l = 1.81ν.
+
 ## 11. The head j < 2ν (#1015)
 
 Script `solver/proof/route3_head.py`, on `route3_cancel.py`'s exact recursion (`dr_builder`) and §10's lemmas. The
