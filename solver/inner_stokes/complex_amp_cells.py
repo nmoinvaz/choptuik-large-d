@@ -464,9 +464,9 @@ def spec_of(p0, b1, Rb, b2):
 def candidates(cur):
     """the family of contours: (p0, b1, Rb, b2) with the contour ray, arc at p0 to b1, leg out to Rb, arc to b2, leg in to 1, arc to 0"""
     P0 = np.round(np.arange(0.5, 1.001, 0.05), 3)
-    B1 = np.round(np.arange(-0.6, 0.101, 0.1), 3)
+    B1 = np.round(np.arange(-0.6, 0.101, 0.05), 3)
     RB = np.round(np.arange(1.0, 1.401, 0.02), 3)
-    B2 = np.round(np.arange(-0.4, 0.001, 0.04), 3)
+    B2 = np.round(np.arange(-0.4, 0.001, 0.02), 3)
     return [(float(p0), float(b1), float(rb), float(b2)) for p0 in P0 for b1 in B1 for rb in RB for b2 in B2]
 
 

@@ -1106,9 +1106,10 @@ repository. Angles in radians, clearances in units of r₁.
 
 **Verdict. The contour is now chosen by code and the rule finds both poles that stopped the leg walk. The circle |x| =
 12 was not closed: 5 of 16 sectors have records (8, 9, 15 whole; 10 to arg −2.010; 14, run backwards, to −0.538) and 11
-to 13 were not run.** The family stops where poles of the lower sum crowd the contour at its fixed end ξ = r₁ (sector
-10), and at −0.54 on sector 14, where Newton stops at a step of 10⁻³. The largest |S₁| read to 10 % is 4.8×10⁵ at arg
-−0.538, not the circle's maximum.
+to 13 were not run.** Sector 10 stopped at −2.0043 when the choice failed (24 best-ranked contours, none with a clear
+band; the same on a finer grid), though 7.11's hand-picked contour has a clear band and the same root at −2.0104, so no
+wall is shown; sector 14 stops at −0.54, where Newton stops at a step of 10⁻³. The largest |S₁| read to 10 % is 4.8×10⁵
+at arg −0.538, not the circle's maximum.
 
 - **The rule.** The lateral sum is carried once round the boundary of each cell of a polar grid (0.5 to 1.5 r₁, arg −1.2
   to 0.3), with L = ∮Q′/Q dξ. A cell is *clear* only when the state returns to 10⁻⁶ (no branch point: a pole has D ∼
@@ -1136,10 +1137,12 @@ to 13 were not run.** The family stops where poles of the lower sum crowd the co
   The rays of 10 to 13 stall at |x| = 10.7 to 11.5 with the plain contour, so 10 and 14 start from a neighbour's arc end
   (those junctions hold by construction). On the −3π/4 ray at |x| = 10.7 a pole sits 10⁻³ from ξ = r₁, the end of every
   contour. At −2.0043 on sector 10 the band is occupied for the 24 best of 18 480 contours (poles at 1.021 e^(−0.075i),
-  1.026 e^(−0.127i), 0.954 e^(−0.065i)). A detour in x (out by 0.5, 0.08 rad along, back) went round it, but the return
-  stopped at |x| = 12.4 and the resumed run made no point in 13 min. Sector 14 fails at −0.5401, −0.5422, −0.5463. `go
-  --mutate=band` on sector 10 from −2.273 fails at −2.0895, the stall of 7.11 (2 halvings of 243 s); the run with the
-  rule passed it.
+  1.026 e^(−0.127i), 0.954 e^(−0.065i)), but 7.11's (0.7, −0.25, 1.08, −0.06), off the grid of that run (legs in steps
+  of 0.1 rad, outer arcs 0.04), has a clear band at 0.015 at −2.0104 with the same root (step 9×10⁻¹⁴); a grid of 0.05
+  and 0.02 stops at the same point, so the ranking by cell clearance (conservative; 24 tried) misses it. A detour in x
+  (out by 0.5, 0.08 rad along, back) was then tried; its return stopped at |x| = 12.4. Sector 14 fails at −0.5401,
+  −0.5422, −0.5463. `go --mutate=band` on sector 10 from −2.273 fails at −2.0895, the stall of 7.11 (2 halvings of 243
+  s); the run with the rule passed it.
 - **Checks.** Junction 8|9: F±₃ 6.5×10⁻¹², S₁ 6.2×10⁻⁹ (bars 10⁻⁶, 10⁻²; `--mutate=swap` exit 1). Junction 15|0 (arc end
   at 2π against 7.9's ray end): F±₃ 5.3×10⁻¹⁰, S₁ 7.9×10⁻⁴. The middle (10 to 14) is missing, so the winding of the
   whole circle is not closed or refuted and no branch point can be named; at x = −12, F₋₃/A = conj(F₃/A) to 2.5×10⁻¹⁴.
