@@ -5,6 +5,11 @@ Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/proof/b1_ustar_table
 `b5_path_review.py` (options added, defaults unchanged); records `b1_ustar_*.json`; raw files in `I366-ustar-sprite/`
 (t5 copies them: no credentials here). python-flint 0.9.0.
 
+**Reviewed independently** ([B1_ustar_review.md](B1_ustar_review.md)): Claim 1, Lemma C and the split of G5 hold, and a
+second implementation repeats the closing steps of all four chains. So chain D stands without (M), and A, B, C wait for
+(M) alone. The review also found that the thresholds "split closes from" use the amplitude of the older record; with
+each chain's own, A closes from 56.5 and B from 58.0, still below L₀.
+
 ## 0. Verdict
 
 **Up to u\* = 0.0130 no hypothesis of the chain fails once B8's full mode and G5 as written are replaced; one new one,
@@ -24,7 +29,7 @@ the start (Lemma C, §2). (3) (H8)(ii): the reference 200 is a choice, B5(1) tak
 D is the largest u\* that B8's full mode covers (no Lemma C, no (M)), B the largest of step 1 (0.0120), A the best for
 G5 as written, C past the list. *Certified* (python-flint; Braaksma's theorem assumed; every ± an enclosure) for every n
 ≥ n₀, **conditional on** Claim 1 (all four); Lemma C and (M) (A, B, C); the split of G5 (B, C): by hand, new,
-unreviewed, (M) not proved (§2); and the inputs J1_lemma §8 states and does not enclose (|C|, |C⁻¹| ≤ 1.001, the
+reviewed, (M) not proved (§2); and the inputs J1_lemma §8 states and does not enclose (|C|, |C⁻¹| ≤ 1.001, the
 harmonic count). Only double precision, as controls: the review's flow (`b5_flow_review.py`), εZ¹ of H2 (`n0_inner.py`).
 
 ## 1. Step 1: the table (constants at L₀ = 79; `b1_ustar_table.json`)
@@ -52,7 +57,7 @@ from 0.0095 (L₀ = 73.89, 79). δ_Φ: 145.5, 187.4, 281.1 at ρ_max = 0.0089, 0
 u\* = 0.012996, L₀ = 65 (|W|/z = 4.0×10⁻¹¹; a choice: 10⁻⁹ closes, r_tot unchanged); XBALL at r_p = 0.142, u\* = 0.0130
 (20 max x/m above 2×10⁷).
 
-## 2. What the path needs (by hand; new, not reviewed)
+## 2. What the path needs (by hand; new)
 
 **Claim 1: constants over the path's cells.** F′ uses B5(1)'s R_Φ, R_C, T_F, ℓ and vt_lip only as bounds at points z of
 γ′: |z r_Φ| ≤ R_Φε, |[C E₀]|/2 ≤ R_Cε, |zF_ϑ| ≤ T_F, the ε-part, the ϑ-rate's Lipschitz constant. Each is the supremum
