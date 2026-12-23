@@ -16,8 +16,8 @@ free fast-mode admixture of size --amp, relative, 1e-14 by default: lemma S's tu
 Integrator: Bulirsch-Stoer (Gragg midpoint, 12 columns) in mpmath, a step of |Delta U| <= --hu = 0.25 in U = 1/z.
 
     python3 b1_ustar_M_routes.py run --route=R2 --out=<folder> [--n=70] [--amp=1e-14] [--dps=60] [--hu=0.25]
-            [--mutate=data|pole] [--rapid]
-    python3 b1_ustar_M_routes.py compare --out=<folder> [--tol=1e-30] [--mutate=...]      exit 0: every route agrees
+            [--mutate=data|pole] [--tag=NAME]
+    python3 b1_ustar_M_routes.py compare --out=<folder> [--tol=1e-30] [--mutate=...] [--json=<record>]      exit 0: every route agrees
     python3 b1_ustar_M_routes.py selftest   the integrator on a scalar problem with a known answer, 
 --mutate=data: the start data of R2 change by 1e-25 (relative); --mutate=pole: a simple pole of residue 1e-20 planted in the
 Phi rows at z_c = 0.0095 e^{0.6 i}, inside R_out between R1 and R2 (every route gets it). Each must make `compare` exit 1.
@@ -226,7 +226,7 @@ def cmd_run():
     res = dict(route=name, lnn=lnn, amp=OPTS.get("amp", "1e-14"), dps=mp.mp.dps, hu=hu, mutate=MUT, zend=[str(zend.real), str(zend.imag)],
                y=[[str(v.real), str(v.imag)] for v in y], worst_local=str(worst_local), seconds=time.time() - t0,
                w_over_inner=[float(abs(a - b)) for a, b in zip(y, yin)], trace=trace)
-    out = os.path.join(OPTS["out"], f"{name}{'_' + MUT if MUT else ''}.json")
+    out = os.path.join(OPTS["out"], f"{name}{'_' + MUT if MUT else ''}{'_' + OPTS['tag'] if 'tag' in OPTS else ''}.json")
     json.dump(res, open(out, "w"), indent=1)
     print("wrote", out)
     return 0
@@ -234,7 +234,7 @@ def cmd_run():
 
 def cmd_compare():
     d = OPTS["out"]
-    suf = f"_{MUT}" if MUT else ""
+    suf = (f"_{MUT}" if MUT else "") + (f"_{OPTS['tag']}" if "tag" in OPTS else "")
     def fn(n):                                  # --mutate=data: only R2 is rerun with the changed data
         return f"{n}_data.json" if (MUT == "data" and n == "R2") else f"{n}{suf if MUT != 'data' else ''}.json"
     names = [n for n in ("R1", "R2", "R3", "R4", "R5") if os.path.exists(os.path.join(d, fn(n)))]
@@ -242,17 +242,23 @@ def cmd_compare():
     ys = {n: [mp.mpc(mp.mpf(a), mp.mpf(b)) for a, b in r["y"]] for n, r in res.items()}
     scale = max(abs(v) for v in ys[names[0]])
     tol = mp.mpf(OPTS.get("tol", "1e-30"))
-    worst = mp.mpf(0)
+    worst, pairs = mp.mpf(0), {}
     print(f"routes {names}; |Y(u*)| <= {mp.nstr(scale, 4)}; tolerance {OPTS.get('tol', '1e-30')} (relative)")
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             dd = max(abs(p - q) for p, q in zip(ys[a], ys[b])) / scale
             worst = max(worst, dd)
+            pairs[f"{a}-{b}"] = float(dd)
             print(f"  {a} - {b}: max |difference| / max|Y| = {mp.nstr(dd, 3)}")
     for n in names:
         print(f"  {n}: |Y(u*) - inner series| = {mp.nstr(max(res[n]['w_over_inner']), 3)}, local error estimate {res[n]['worst_local'][:8]}")
     ok = len(names) >= 2 and worst <= tol
     print("agree" if ok else "DISAGREE", mp.nstr(worst, 3))
+    if "json" in OPTS:
+        json.dump(dict(routes=names, mutate=MUT, tol=OPTS.get("tol", "1e-30"), max_difference=float(worst), pairs=pairs, scale=float(scale),
+                       lnn=res[names[0]]["lnn"], amp=res[names[0]]["amp"], dps=res[names[0]]["dps"], hu=res[names[0]]["hu"],
+                       worst_local={n: res[n]["worst_local"][:8] for n in names},
+                       seconds={n: res[n]["seconds"] for n in names}, agree=bool(ok)), open(OPTS["json"], "w"), indent=1)
     return 0 if ok else 1
 
 

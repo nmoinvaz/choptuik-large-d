@@ -158,6 +158,9 @@ def main():
     for ch in chains:
         p = load(f"b1_ustar_{ch}_b5_path.json")
         flow = load(f"b1_ustar_{ch}_flow_Kf.json")
+        flowb = load(f"b1_ustar_{ch}_flow_box.json")             # the same flow over the box of radius 1e-6 about the zero's centre
+        if not flowb["ball_ok"] or flowb["ustar"] != flow["ustar"]:
+            fails.append(f"{ch}: the box flow record is not ok or is at another u*")
         h2 = load(f"b1_ustar_{ch}_j1_h2.json")
         b5x = load(f"b1_ustar_{ch}_b5x.json")
         L0 = float(p["n0exp"])
@@ -173,6 +176,7 @@ def main():
         rec = dict(u=p["path"]["ustar"], r1=p["path"]["r1"], c=p["path"]["c"], rp=p["rp"])
         geo, g = geometry(ch, rec, fails)
         num = numbers(ch, L0, h2, flow, fails)
+        num["F_box_nodes_max_x"] = float(flowb["crude_max_x"])
         row = dict(geo, **num)
         if "nocells" not in OPTS:
             row["cells"] = cells2d(ch, g, L0, p["rp"], fails)
