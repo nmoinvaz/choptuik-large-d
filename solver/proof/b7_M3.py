@@ -375,7 +375,26 @@ def CE_of(xr, ustar="0.00855", mu_hi=None, nVi=None):
 
 
 def rowabs1(v):
+    """l1 norm of a row; with --mutate=counts only the first entries M = 1's counts (NO = 2, NE = 3) would have summed"""
+    v = list(v)
+    if MUT == "counts":
+        v = v[:2] if len(v) == M + 1 else v[:3] if len(v) == M + 2 else v
     return sum((VI_up(x) for x in v), arb(0))
+
+
+def used_counts():
+    """the counts this script's sums run over: NO, NE (entries of a harmonic row), N (unknowns of the (P, Phi, C) system)"""
+    if MUT == "counts":
+        return dict(NO=2, NE=3, N=7)
+    s = CS.SysM(M)
+    return dict(NO=len(range(-M, M + 1, 2)), NE=len(range(-(M + 1), M + 2, 2)), N=s.nd)
+
+
+def cmd_counts():
+    want = dict(NO=M + 1, NE=M + 2, N=3 * M + 4)
+    got = used_counts()
+    print(f"M = {M}: counts used {got}, by enumeration (NO = M + 1, NE = M + 2, N = 3M + 4) {want}")
+    return 0 if got == want else 1
 
 
 def VI_up(x):
@@ -619,8 +638,10 @@ def main():
         print("PASS" if ok else "FAIL")
         if MUT:
             print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
-            return 0 if not ok else 3
+            return 1 if not ok else 3
         return 0 if ok else 1
+    if cmd == "counts":
+        return cmd_counts()
     if cmd == "b7":
         kp = float(OPTS.get("kappa", "1"))
         res = cmd_b7(OPTS["adj"], os.path.join(HERE, OPTS.get("abox", "data/A_M_box_M3_1e-10.json")), OPTS.get("u", "0.00855"), kp,
@@ -629,9 +650,9 @@ def main():
             json.dump(res, open(OPTS["out"], "w"), indent=1)
         print(json.dumps({k: v for k, v in res.items() if k not in ("scan_first",)}, indent=1))
         passed = res["ln_n0"] is not None
-        if MUT:
+        if MUT in ("JD", "E1e6"):
             print(f"MUTATION {MUT}: the test must FAIL: {'caught' if not passed else 'NOT caught'}")
-            return 0 if not passed else 3
+            return 1 if not passed else 3
         return 0 if passed else 1
     if cmd == "ell":
         adj = json.load(open(OPTS["adj"]))
