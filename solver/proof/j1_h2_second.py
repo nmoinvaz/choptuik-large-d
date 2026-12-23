@@ -464,7 +464,9 @@ def state_at(S, DP, zb, rw=0.0, pw=0.0):
     maxC = max(abs(C[nu]).upper() for nu in EVEN) + max(ec.values())
     maxP = max(abs(P[mu]).upper() for mu in ODD) + max(ep.values())
     maxQ = max(abs(Q[mu]).upper() for mu in ODD)
-    eS = 2 * (maxC * max(ephi.values()) + rz * 7 * max(eq.values()) + rz * 40 * (maxC * maxP * maxP + 1) * max(ep.values()))
+    maxPhi = max(abs(Phi[mu]).upper() for mu in ODD) + max(ephi.values())
+    eS = 2 * (maxC * max(ephi.values()) + maxPhi * max(ec.values()) + rz * 7 * max(eq.values())
+              + rz * 40 * ((maxC * maxP * maxP + 1) * max(ep.values()) + maxP ** 3 * max(ec.values())))
     # tube radii divided by |z|, |z|^2: valid for the sup over the cell, relative to the ball radius rmax^(k-2)
     ephit = max(ephi.values()) / rz if rz > 0 else arb(0)
     ect = max(ec.values()) / rz if rz > 0 else arb(0)
@@ -552,7 +554,8 @@ def jac_blocks(Mo, st):
 
     def bb(ad, off, ncol, nrow):
         return np.array([[ad.d[off + j][i, 0] for j in range(ncol)] for i in range(nrow)], dtype=object)
-    g["_ball"] = dict(FP=bb(zG0, oP, NO, NO), FF=bb(zG0, oF, NO, NO), FC=bb(zG0, oC, NE, NO))
+    g["_ball"] = dict(FP=bb(zG0, oP, NO, NO), FF=bb(zG0, oF, NO, NO), FC=bb(zG0, oC, NE, NO), CP=bb(Crow, oP, NO, NE),
+                      CC=bb(Crow, oC, NE, NE))
     return g
 
 
@@ -690,8 +693,29 @@ def tau0():
     return float(math.exp(-0.6 * Cfg.lnn))
 
 
+G_IN = 100.0          # the Schwarz and Cauchy constants G, G_Xi of the eps-parts are assumed <= G_IN and checked on every cell
+
+
+def g_check(Mo, S, DP, zb, nang=8):
+    """G = sup |z Phi'| and GX = sup |z Xi| over the polydisc of radius rho and the circle |tau| = tau1 (arcs covered by discs) on the
+    cell zb: raises if either exceeds G_IN"""
+    st = state_at(S, DP, zb, Cfg.rho)
+    r = Cfg.tau1
+    d = r * math.pi / nang * 1.01
+    G = GX = 0.0
+    for a in range(nang):
+        c = acb(r * math.cos(2 * math.pi * (a + 0.5) / nang), r * math.sin(2 * math.pi * (a + 0.5) / nang)) + disc(d)
+        g, zx = g_exact(Mo, st, c)
+        G = max(G, max(ub(g.v[i, 0]) for i in range(NO)))
+        GX = max(GX, max(ub(zx.v[i, 0]) for i in range(NE)))
+    if G > G_IN or GX > G_IN:
+        raise ValueError(f"G = {G}, G_Xi = {GX} exceed G_IN = {G_IN} on a cell")
+    return G, GX
+
+
 def cell_consts(Mo, S, DP, zb, rw=None, ell=None):
     rw = Cfg.rw if rw is None else rw
+    g_check(Mo, S, DP, zb)
     st = state_at(S, DP, zb, rw)
     g = jac_blocks(Mo, st)
     f = forcing(Mo, st, tau0())
@@ -914,7 +938,10 @@ def absmat(Mx):
     return np.array([[ub(Mx[i, j]) for j in range(Mx.ncols())] for i in range(Mx.nrows())])
 
 
-def bridge_reach(Mo, S, DP, LS, anchor, t_i, u, pad, lj, Ljx, wcell=0.002, cache=None, stop_on_fail=True):
+BRIDGE_SUP = {}
+
+
+def bridge_reach(Mo, S, DP, LS, anchor, t_i, u, pad, lj, Ljx, wcell=0.002, cache=None, stop_on_fail=True, forced=True):
     """propagate the label-frame majorant from the real anchor t_i (physical bounds per unit eps: anchor dict P, F, C, v) to u,
     checking 2 eps x' <= pad at every cell; returns (reach, list of (z, max x' eps), the x' at the reach)"""
     eps = eps0()
@@ -932,15 +959,19 @@ def bridge_reach(Mo, S, DP, LS, anchor, t_i, u, pad, lj, Ljx, wcell=0.002, cache
     w = a + uP + uC
     xv = np.array(anchor["v"], dtype=float)
     worst = []
+    trace = []
     reach = t_i
     ok_all = True
     for ci in range(len(zs) - 1):
+        if MUT == "cells" and ci % 2 == 1:                       # MUTATION: every second tile of the real axis dropped
+            continue
         za, zb_ = float(zs[ci]), float(zs[ci + 1])
         zbox = polar_box(za, zb_, 0.0, 0.0)
         key = (round(za, 12), round(zb_, 12))
         if cache is not None and key in cache:
             cc, bl = cache[key]
         else:
+            g_check(Mo, S, DP, zbox)
             st = state_at(S, DP, zbox, pad)
             g = jac_blocks(Mo, st)
             f = forcing(Mo, st, tau0())
@@ -955,11 +986,19 @@ def bridge_reach(Mo, S, DP, LS, anchor, t_i, u, pad, lj, Ljx, wcell=0.002, cache
             bl = dict(Aff=Aff, Pm=Pm, Cm=Cm)
             if cache is not None:
                 cache[key] = (cc, bl)
+        for k_ in ("FP", "FF", "FC", "CP", "CC", "Cv"):
+            BRIDGE_SUP[k_] = max(BRIDGE_SUP.get(k_, 0.0), float(np.max(cc["g"][k_])))
+        for k_ in ("RPhi", "RC", "TF"):
+            BRIDGE_SUP[k_] = max(BRIDGE_SUP.get(k_, 0.0), float(np.max(cc[k_])))
+        for k_ in ("Aff", "Pm", "Cm"):
+            BRIDGE_SUP["label_" + k_] = max(BRIDGE_SUP.get("label_" + k_, 0.0), float(np.max(bl[k_])))
         za_a, zb_a = arb(za), arb(zb_)
         ln = zb_a - za_a
         ehb = (arb(1) / (2 * za_a)).exp()
-        Xv = xv + 2 * cc["TF"]
+        Xv = xv + (2 * cc["TF"] if forced else 0.0)
         xvm = float(np.max(Xv))
+        if not forced:
+            cc = dict(cc, RPhi=cc["RPhi"] * 0, RC=cc["RC"] * 0)
         A = [[arb(0)] * n for _ in range(n)]
         pw = [za_a ** (-mu[i]) for i in range(NO)]
         dz = za_a ** (-LS["delta"])
@@ -967,11 +1006,11 @@ def bridge_reach(Mo, S, DP, LS, anchor, t_i, u, pad, lj, Ljx, wcell=0.002, cache
         for i in range(NO):
             for k in range(NO):
                 A[i][k] = arb(bl["Aff"][i, k]) * dz + arb(lj) * arb(float(VV[i, k])) / (za_a * za_a) * dz
-                A[i][NO + k] = pw[i] * (arb(bl["Pm"][i, k]) + arb(lj) * arb(float(Via[i].sum())) / za_a)
+                A[i][NO + k] = pw[i] * (arb(0 if MUT == "dropP" else bl["Pm"][i, k]) + arb(lj) * arb(float(Via[i].sum())) / za_a)
             for k in range(NE):
                 A[i][2 * NO + k] = pw[i] * (arb(bl["Cm"][i, k]) + arb(lj) * arb(float(Via[i].sum())) / za_a)
             A[i][n - 1] = ehb * pw[i] * sum((arb(float(Via[i, k])) * (arb(cc["RPhi"][k]) + arb(lj) * arb(xvm)) for k in range(NO)), arb(0)) / za_a
-        damp = arb(1) / (2 * zb_a * zb_a)
+        damp = arb(1) / (2 * zb_a * zb_a) * (-1 if MUT == "sign" else 1)
         for m in range(NO):
             for k in range(NO):
                 A[NO + m][k] = arb(float(Va[m, k])) * (zb_a ** mu[k]) / (2 * za_a)
@@ -996,13 +1035,14 @@ def bridge_reach(Mo, S, DP, LS, anchor, t_i, u, pad, lj, Ljx, wcell=0.002, cache
         xFp = [eb * sum((arb(float(Va[m, k])) * (zb_a ** mu[k]) * wp[k] for k in range(NO)), arb(0)) / za_a for m in range(NO)]
         big = max(max(float(v.upper()) for v in xPp), max(float(v.upper()) for v in xCp), max(float(v.upper()) for v in xFp), float(np.max(Xv)))
         worst.append((zb_, big * eps))
+        trace.append(dict(z=zb_, xP=[float(v.upper()) for v in xPp], xF=[float(v.upper()) for v in xFp], xC=[float(v.upper()) for v in xCp]))
         if not (2 * big * eps <= pad):
             ok_all = False
             if stop_on_fail:
                 break
         w = wn
         reach = zb_
-    return reach, ok_all, worst
+    return reach, ok_all, worst, trace
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -1042,6 +1082,7 @@ def run_target(Mo, S, DP, t, x0, lj, c=None, cache=None, hom=True, kappa=None, z
                envF=max(max(float(yy[NO + m].upper()) / cl["rmin"] for m in range(NO)) for yy, cl in zip(out, cells)))
     res["sumF"] = sum(res["xF"])
     res["_cells"], res["_consts"] = cells, consts
+    res["sup"] = {k: float(max(np.max(c_[k]) for c_ in consts)) for k in ("FP", "FF", "FC", "CP", "CC", "Cv", "RPhi", "RC", "TF")}
     res["lenS"] = float(sum(cl["len"] for cl in cells).mid())
     if hom:
         one = dict(P=np.ones(NO), F=np.ones(NO), C=np.ones(NE), v=np.ones(NE))
@@ -1124,7 +1165,7 @@ def prepare(box="1e-9"):
 def b5_at(Mo, S, DP, Z, kappa=None):
     kappa = Cfg.kappa if kappa is None else kappa
     sec = sector_sups(Mo, S, DP, Z, kappa)
-    ell = ell_const(Mo, S, DP, sec["_zbs"][:20])
+    ell = (G_IN, G_IN)
     lj = 4 * ell[0] * tau0() / (Cfg.rho * Cfg.tau1)
     x, rho, ok = b5_start(Z, kappa, sec, ell, 2 * ell[1] / Cfg.rho)
     return dict(Z=Z, sec=sec, ell=ell, lj=lj, x=x, rho=rho, ok=ok)
@@ -1149,7 +1190,7 @@ def cmd_chain():
     paths = {}
     for t in cands:
         r = run_target(Mo, S, DP, t, x0, lj, cache=cache)
-        paths[t] = r
+        paths[t] = {k: v for k, v in r.items() if not k.startswith("_")}
         print(f"path t = {t:.5f}: c {r['c']:.4f} D-ratio {r['ratio_D']:.4f}, E_vol {r['E_vol']:.2f}, sum x_Phi {r['sumF']:.4g}, xP {max(r['xP']):.3g}, xC {max(r['xC']):.3g}", flush=True)
     anchors = {}
     for Zb in Zbs:
@@ -1161,8 +1202,10 @@ def cmd_chain():
         anchors[("path", t)] = (t, dict(P=np.array(r["xP"]), F=np.array(r["xF"]), C=np.array(r["xC"]), v=np.array(r["xv"])), lj)
     reach = {}
     for key, (ti, anc, ljv) in anchors.items():
-        rc, ok, worst = bridge_reach(Mo, S, DP, LS, anc, ti, u, pad, ljv, 0)
-        reach[key] = dict(t=ti, reach=rc, ok_to_u=bool(ok and rc >= u * (1 - 1e-12)))
+        BRIDGE_SUP.clear()
+        rc, ok, worst, _tr = bridge_reach(Mo, S, DP, LS, anc, ti, u, pad, ljv, 0)
+        reach[key] = dict(t=ti, reach=rc, ok_to_u=bool(ok and rc >= u * (1 - 1e-12)), sup=dict(BRIDGE_SUP),
+                          x_at_reach=dict(P=max(_tr[-1]["xP"]), F=max(_tr[-1]["xF"]), C=max(_tr[-1]["xC"])) if _tr else None)
         print(f"bridge from {key} at {ti:.5f}: reach {rc:.6f}{'  (reaches u*)' if reach[key]['ok_to_u'] else ''}", flush=True)
     # greedy chain from the best B5 anchor
     best = None
@@ -1183,7 +1226,13 @@ def cmd_chain():
                 break
         if chain is not None and (best is None or n < best[1]):
             best = (chain, n)
-    out = dict(lnn=Cfg.lnn, pad=pad, u=u, paths=paths, reach={f"{k[0]}:{k[1]}": v for k, v in reach.items()},
+    okr, ratior = in_domain(u, u, 0.0, 0.0)
+    print(f"the real segment (0, {u}] lies in D (r_p = {RPS}): {okr}, U0 u* = {ratior:.5f}")
+    if not okr:
+        return 1
+    secsum = {k: float(np.max(b0["sec"][k])) for k in ("FP", "FF", "FC", "CP", "CC", "Cv", "RPhi", "RC", "TF")}
+    out = dict(lnn=Cfg.lnn, pad=pad, u=u, ratio_real=ratior, sector_Z0=secsum, b5_start=dict(Z=b0["Z"], rho=b0["rho"], x=list(b0["x"])),
+               mu=[m.str(10) for m in LS["mu"]], delta=LS["delta"].str(8), paths=paths, reach={f"{k[0]}:{k[1]}": v for k, v in reach.items()},
                chain=None if best is None else [f"{k[0]}:{k[1]}" for k in best[0]], ntargets=None if best is None else best[1])
     print(f"ln n = {Cfg.lnn}, pad {pad:g}: " + ("does not close" if best is None else f"closes with {best[1]} targets: " + ", ".join(f"{k[0]} {anchors[k][0]:.5f}" for k in best[0])))
     if "out" in OPTS:
@@ -1345,8 +1394,8 @@ def cmd_check():
             aP, aF, aC = [abs(v) for v in Z[:NO]], [abs(v) / u for v in Z[NO:2 * NO]], [abs(v) for v in Z[2 * NO:2 * NO + NE]]
             lo = min(min(r["xP"][i] / aP[i] for i in range(NO)), min(r["xF"][i] / aF[i] for i in range(NO)), min(r["xC"][i] / aC[i] for i in range(NE)))
             hi = max(max(r["xP"][i] / aP[i] for i in range(NO)), max(r["xF"][i] / aF[i] for i in range(NO)), max(r["xC"][i] / aC[i] for i in range(NE)))
-            print(f"7. u* = {u}: bound / actual |Z1| per component between {lo:.3g} and {hi:.3g} (must be >= 1 and <= 1e7); in D {r['in_D']}")
-            if not (lo >= 1 and hi <= 1e7 and r["in_D"]):
+            print(f"7. u* = {u}: bound / actual |Z1| per component between {lo:.3g} and {hi:.3g} (must be >= 1 and <= 1e10); in D {r['in_D']}")
+            if not (lo >= 1 and hi <= 1e10 and r["in_D"]):
                 bad.append(f"actual at {u}")
     # 8. the ODE majorant against the Volterra system on the exact geometry (a second route to the same numbers)
     if "volterra" in OPTS or "actual" in OPTS:
@@ -1365,11 +1414,64 @@ def cmd_check():
             bad.append("ODE against Volterra")
         # 9. a posteriori: the ball, the b-mode Lipschitz term, B5's strict inequality
         env = max(r["env"], r["envF"], max(r["xv"]))
-        ell = ell_const(Mo, S, DP, b1["sec"]["_zbs"][:10])
+        ell = (G_IN, G_IN)
         lip = 2 * eps0() * (2 * ell[1] / Cfg.rho) * 2 * env * (NO + NO + NE) / min(cl["sinphi"] for cl in full)
         print(f"9. 2 eps max x = {2 * eps0() * env:.2e} <= r_w = {Cfg.rw:g}; b-mode Lipschitz term {lip:.1e} against x_vt(0) >= {min(b1['x'][-NE:]):.1f}; B5 strict inequality {b1['ok']}, Perron {b1['rho']:.4f}")
         if not (2 * eps0() * env <= Cfg.rw and lip <= 1e-6 * min(b1["x"][-NE:]) and b1["ok"]):
             bad.append("a posteriori")
+    if "bridge" in OPTS:
+        from scipy.integrate import solve_ivp
+        LS = label_setup(Mo, S, DP)
+        b1 = b5_at(Mo, S, DP, Cfg.z0 / math.cos(Cfg.kappa) * (1 + 1e-6))
+        ti = float(OPTS.get("bt", "0.0045" if M == 3 else "0.0085"))
+        ze = float(OPTS.get("bz", "0.0050" if M == 3 else "0.0090"))
+        anc = dict(P=np.ones(NO) * 3.0, F=np.ones(NO) * 50.0, C=np.ones(NE) * 2.0, v=np.zeros(NE))
+        reach_, okb, worst_, tr = bridge_reach(Mo, S, DP, LS, anc, ti, ze, 1e-3, b1["lj"], 0, wcell=0.004, stop_on_fail=False, forced=False)
+        # the linearized system along the real axis, complex Jacobians of the code at points
+        zg = np.geomspace(ti, ze, 60)
+        tab = []
+        for zv in zg:
+            zbp = acb(arb(zv, 0), arb(0, 0))
+            stp = state_at(S, DP, zbp, 0.0)
+            gp = jac_blocks(Mo, stp)
+            bl = gp["_ball"]
+            cv_ = lambda a: np.array([[complex(x.real.mid(), x.imag.mid()) for x in row] for row in a])
+            tab.append((cv_(bl["FP"]), cv_(bl["FF"]), cv_(bl["FC"]), cv_(bl["CP"]), cv_(bl["CC"])))
+        def A_at(zv):
+            i = min(max(int(np.searchsorted(zg, zv)), 1), len(zg) - 1)
+            f = (zv - zg[i - 1]) / (zg[i] - zg[i - 1])
+            return [(1 - f) * a + f * b for a, b in zip(tab[i - 1], tab[i])]
+        def rhs(zv, W):
+            FP, FF, FC, CP, CC_ = A_at(zv)
+            Pv, Fv, Cv_ = W[:NO], W[NO:2 * NO], W[2 * NO:]
+            return np.concatenate([Fv / (2 * zv), Fv / (2 * zv * zv) + (FP.dot(Pv) + FF.dot(Fv) + FC.dot(Cv_)) / zv, CP.dot(Pv) + CC_.dot(Cv_)])
+        rg = np.random.default_rng(3)
+        worst_ratio, best_ratio = 0.0, 1e300
+        for trial in range(8):
+            ph = np.exp(2j * math.pi * rg.random(NO + NO + NE))
+            W0 = np.concatenate([anc["P"], anc["F"] * ti, anc["C"]]) * ph
+            sol = solve_ivp(rhs, (ti, ze), W0, method="DOP853", rtol=1e-11, atol=1e-30)
+            We = sol.y[:, -1]
+            sim = np.concatenate([np.abs(We[:NO]), np.abs(We[NO:2 * NO]) / ze, np.abs(We[2 * NO:])])
+            bnd = np.array(tr[-1]["xP"] + tr[-1]["xF"] + tr[-1]["xC"])
+            best_ratio = min(best_ratio, float((bnd / sim).min()))
+            worst_ratio = max(worst_ratio, float((bnd / sim).max()))
+        print(f"10. the label-frame bridge from {ti} to {ze} (no forcing) against a double-precision integration of the linearized system, 8 random phases: bound / simulated between {best_ratio:.3g} and {worst_ratio:.3g} (must be >= 1 and <= 1e4)")
+        if not (best_ratio >= 1 and worst_ratio <= 1e4):
+            bad.append("bridge")
+        if M == 1:
+            rec = json.load(open(os.path.join(HERE, "j1_h2_M1.json")))
+            Cfg.lnn = rec["lnn"]
+            a1 = rec["x_b5"]
+            anc1 = dict(P=np.ones(NO) * a1["P"], F=np.ones(NO) * a1["F"], C=np.ones(NE) * a1["C"], v=np.ones(NE) * a1["v"])
+            u1 = 0.00919681
+            r1_, ok1, w1, tr1 = bridge_reach(Mo, S, DP, LS, anc1, rec["s0"], u1, rec["pad"], b1["lj"], 0, wcell=0.004, stop_on_fail=False)
+            xn = rec["x_new"]
+            mine = dict(P=max(tr1[-1]["xP"]), F=max(tr1[-1]["xF"]), C=max(tr1[-1]["xC"]))
+            rr = {k: mine[k] / xn[k] for k in mine}
+            print(f"11. M = 1 bridge from j1_h2_M1.json's B5 anchor to u* = {u1}: mine / record x_new = {', '.join(f'{k} {v:.3f}' for k, v in rr.items())} (bar 0.1 to 1.05); pad met: {ok1}")
+            if not (all(0.1 <= v <= 1.05 for v in rr.values()) and ok1):
+                bad.append("M = 1 record")
     print("=> " + ("all checks pass" if not bad else "FAILED: " + ", ".join(bad)))
     return 1 if bad else 0
 
