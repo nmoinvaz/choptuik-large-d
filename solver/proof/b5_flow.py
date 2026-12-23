@@ -791,6 +791,8 @@ def run():
                 cover=(cover.lower() if cont else None), rcf=float(OPTS.get("rcf", "1.5")))
     PATHC = path.c
     panels = path.panels
+    if TUBE == "path" and not cont:                           # the last arc ends at arg z = 0 exactly (the ball of alpha - alpha k/na is 0 +- 1e-58)
+        panels[-1] = (panels[-1][0], panels[-1][1], arb(0))
     if MUT == "pathout":                                      # the last panel runs 0.02 rad below the real axis, outside D
         k_, a_, b_ = panels[-1]
         panels[-1] = (k_, a_, arb(-0.02))
