@@ -3089,12 +3089,20 @@ repository. Notation of 10.15 to 10.18, with N₀ = 99, μ = 0.9, κ₀ = μω²
 |a^ν_l| ≥ (ν²ω²/4 + (l + ½)²)/(l + 1). The cut: order m has T_m(l) for l < L0(m) and U_mt_l beyond, U_m the sup of |u_m|
 (Crude's pointwise bound for m ≤ 351, Lemma U above).
 
-**Verdict.** Lemma Z is not closed for every ν. It is *certified* for every odd ν ≥ 553 and every l < 2598, so for every
-odd ν ≤ 1435 and every l < L0(ν); the infinite family in l above that is not done.
+**Verdict.** Lemma Z is not closed for every ν. It is *certified* for every odd ν ≤ 551 (the direct range). For odd ν ≥
+553 and every l < 2598, so for every odd ν ≤ 1435 and every l < L0(ν), it is *certified* conditional on the group bound
+for cut tails (correction below); the infinite family in l above that is not done.
 
-- **B2 without 2^l** (*proved* by hand, 10.19.1; *certified* in arb). Over l < L0 and ν = 553 to 1303 the two-or-more
-  part is B2/D′ ≤ 4.6×10⁻²² (the old one reaches 1 at l = 113 to 174, and passes 10³⁰⁸ at l = 567 for ν = 553,
-  `lzl_old`).
+**Correction (2026-12-23, [lemmaZ_review.md](../proof/lemmaZ_review.md) 5).** 10.19.1 says that a cut tail U_mt_l′ lies
+below the slot of its own order m. That is false: the first case is m = 101, l′ = 251. It lies below the slot of order
+ν, which is enough for one tail (B1). For two or more tails the proof needs the group statement: a product of tails,
+some of them cut, is below ũ^{n−1}(κ₀e^γν²)^L/L! times the levels. This is *not proved*. It holds numerically for pairs
+and triples on grids at ν = 553 and 1437 (`route3_lemmaz_rev.py --cut_groups`), and no order-resolved run with the cut
+(ν = 205 to 409) exceeds B2. The direct range ν ≤ 551 does not use it.
+
+- **B2 without 2^l** (*proved* by hand given the group bound for cut tails, 10.19.1; *certified* in arb). Over l < L0
+  and ν = 553 to 1303 the two-or-more part is B2/D′ ≤ 4.6×10⁻²² (the old one reaches 1 at l = 113 to 174, and passes
+  10³⁰⁸ at l = 567 for ν = 553, `lzl_old`).
 - **The cut costs nothing.** With and without the late part U_mt_l the direct run gives X_ν(0)/T_ν(0) equal to 10 digits
   at ν = 101, 103, 105, 151, 201 (`share_cut`, `share_nocut`), and the worst X(l)/T(l) equal to 6 digits at 251.
 - **Level, direct range** (*certified*, finite). Odd ν in (99, 551], L0 = ⌈1.81ν⌉, tails by the template with the cut:
@@ -3115,7 +3123,8 @@ odd ν ≤ 1435 and every l < L0(ν); the infinite family in l above that is not
 
 Old: each tail m^{2l′} became ν^{2l′}, so two tails of index l₁ + l₂ = l summed to 2^l. Now every tail slot is at most
 Cq^{m/2}w_m·ũ(κ₀e^γm²)^{l′}/l′!, γ = 2/(νω + 1): the S-hat slot has (2l′ + 1 + νω) ≤ (νω + 1)e^{γl′}, and a cut tail
-U_mt_l′ is below it for L0(m) ≤ l′ < L0(ν) because (l′ + 1)|a¹_l′| ≤ κ₀ν² there (checked in arb to ν = 801, by 0.0112ν²
+U_mt_l′ is below the slot of order ν, not of order m (correction above), for L0(m) ≤ l′ < L0(ν) because (l′ + 1)|a¹_l′|
+≤ κ₀ν² there (checked in arb to ν = 801, by 0.0112ν²
 > 7.24ν + 7.7 beyond) and the ratio of the two is ≤ 1 at l′ = L0(m) (the level gate). Then n tails convolve to
 ũ^{n−1}(κ₀e^γ(m₁² + … + m_n²))^L/L! and Σm_i ≤ ν gives Σm_i² ≤ ν²: no 2^l. The algebra a + kθ with θ² = ũθ is a product
 of two copies of the series ring, so one pass with the tail replaced by a unit tail at l′ = 0 (`two_tail_R`, λ̃ = CWũ)
@@ -3175,13 +3184,15 @@ Written 2026-12-23 for issue #361. Status words as in AGENTS.md. Logs go to fold
 repository. Notation of 10.19 (N₀ = 99, μ = 0.9, q = 0.035, ρ = 1.3, c = 1.81, κ₀, D′, S_w); t_l = |T¹_l|, r_m = |a¹_m|,
 ε = ρq^{−1/2}.
 
-**Verdict.** Lemma Z closes for every odd ν ≥ 553 and every l < 1.81ν, after one change to B2. The change is needed.
+**Verdict.** Lemma Z closes for every odd ν ≥ 553 and every l < 1.81ν, given the group bound for cut tails that 10.19.1
+needs (its correction; not proved), after one change to B2. The change is needed. Reviewed independently, with a second
+implementation: [lemmaZ_review.md](../proof/lemmaZ_review.md).
 
 - **Theorem** (*proved* by hand down to arb evaluations, which are *certified*; conditional on the model of 10.10.4,
-  10.10.2's sups, L1 to L5 of 10.17.2 for the exact orders at l ≥ 2910, and Lemma U, as in 10.19). ν ≤ 1435: 10.19. ν ≥
-  1437, 2598 ≤ l < 1.81ν: (B0 + B1 + B2′)/D′ ≤ 0.2906 (B1 0.2906, B2′ 3.9×10⁻²⁴, B0 10⁻²²⁶¹), with B1 falling like 1/ν
-  and B2′ constant. So X_ν ≤ T_ν for every odd ν ≥ 101 (direct run to 551), and |f_ν| ≤ ½T_ν(0) =
-  0.51x₉₉q^{(ν−99)/2}(99/ν)², rate q^{1/2} = 0.187 < r_max = 0.1932, with no hypothesis left beyond those and the model.
+  10.10.2's sups, L1 to L5 of 10.17.2 for the exact orders at l ≥ 2910, Lemma U, as in 10.19, and the group bound for
+  cut tails). ν ≤ 1435: 10.19. ν ≥ 1437, 2598 ≤ l < 1.81ν: (B0 + B1 + B2′)/D′ ≤ 0.2906 (B1 0.2906, B2′ 3.9×10⁻²⁴, B0
+  10⁻²²⁶¹), with B1 falling like 1/ν and B2′ constant. So X_ν ≤ T_ν for every odd ν ≥ 101 (direct run to 551), and |f_ν|
+  ≤ ½T_ν(0) = 0.51x₉₉q^{(ν−99)/2}(99/ν)², rate q^{1/2} = 0.187 < r_max = 0.1932, given these.
 - **First step that fails: B2 as in 10.16 and 10.19.** On l = ⌈1.81ν⌉ − 1 it is 7.7×10⁻²³, 4.1×10⁻²², 2.4×10⁻²⁰,
   2.4×10⁻¹⁶ at ν = 553, 1303, 10⁴ + 1, 10⁶ + 1 (local exponent 2.000 from 10⁶) and reaches 1 at ν = 6.5×10¹³
   (`--tk_b2old`). Cause: Πw_{m_i} ≤ Wⁿ keeps 1/w_ν = (ν/99)². Weighting the tails by their orders removes it (item 5):
@@ -3228,7 +3239,7 @@ repository. Notation of 10.19 (N₀ = 99, μ = 0.9, q = 0.035, ρ = 1.3, c = 1.8
 |---|---|
 | kernels against `lz_eval` (a, b parts) | 7.0×10⁻⁵⁹, 7.6×10⁻⁵⁹ (ν = 553, j < 60) |
 | envelope against the table on (1003, 2890) | worst 0.925 (H, data), 0.853 (Sa), 0.283 to 0.287 (kSL, bS, GbSa), ≤ 3×10⁻⁴ (E, G, R, Gb) |
-| same for N₀ = 21, table to 5900 (`--exact_fast 21 6000`) | worst 0.935 (Sb), 0.919 (Sa), 0.29 (kSL, bS, kH); constants from below 1003 only |
+| same for N₀ = 21, table to 5900 (`--exact_fast 21 6000`) | worst 0.935 (Sb), 0.919 (Sa), 0.29 (kSL, bS, kH); constants from below 1003, except H and Sb (table maximum) |
 | refined bound / direct B1/D′ (ν = 553, l < 300; 1437, l < 120) | 1.000 to 1.901; 1.000 to 1.916 |
 | diagonal ν = 1501, l = 2714 to 2716 | direct 0.19986, tables 0.27708, dual numbers 0.27708 (3.7×10⁻³⁷), relaxed 0.2779 |
 | ν = 3001, l = 5429 to 5431; ν = 10001, l = 18099 to 18101 | tables = dual numbers (4×10⁻⁴⁴; 4×10⁻⁵⁶), relaxed 0.1373; 0.04085 |
@@ -3246,9 +3257,9 @@ Controls, each exit 1: `tk_env_small` (kSL envelope / 10: gate 2.83), `tk_h_smal
 `--tk_second tk2890.pkl crude351.pkl exf99_2910.pkl 1501,3001,10001 [direct]`, `--tk_b2old exf99_2910.pkl 553,1303,…`.
 **Not covered:** the model; Lemma U and L1 to L5 (used for H1 and for X_r at l ≥ 2910); the envelope past l = 2890 for
 N₀ = 99 is the lemma, tested to 5900 at N₀ = 21 only; the weights of item 5 and the Taylor bound have no second
-implementation (gate: direct r and r_w from lz_eval at λ̃, 2λ̃); the dual-number run shares the table, ε, ω.
-**Discrepancy:** `Par` defaults to ρ = 6/5, 10.19 uses 13/10 (a first build here with the default gave wrong kernels;
-`--tk_build` takes ρ). 10.19.1's "B2 nonincreasing in ν" is right at fixed l, not along l = 1.81ν.
+implementation here (gate: direct r and r_w from lz_eval at λ̃, 2λ̃; the review has one); the dual-number run shares the
+table, ε, ω. **Discrepancy:** `Par` defaults to ρ = 6/5, 10.19 uses 13/10 (a first build here with the default gave
+wrong kernels; `--tk_build` takes ρ). 10.19.1's "B2 nonincreasing in ν" is right at fixed l, not along l = 1.81ν.
 
 ## 11. The head j < 2ν (#1015)
 
