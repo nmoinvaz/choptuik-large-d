@@ -53,6 +53,7 @@ BOUND_A = {"Dtn4": 1e-5, "Fu": 3e-4}
 MUT = {"S1": 2, "S2": 3, "S3": 4, "S4": 5}
 PLAN_HASH = "none"  # the plan of the state `stored` read, hashed (the key of a saved K)
 OUT, RES, ETA, CPART, S4_SCALE, CMAX = ".", ".", 0.01, "all", 1e-2, 10
+DMUT = 1.0  # D's control: the state is offset by DMUT e while the step is compared with e (--dmut=1.05)
 LOG = {}
 
 
@@ -154,13 +155,13 @@ def dense_ref(s, M, ch, cl, eta, need_J=False):
             gh, gl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
             dz = float(dd_norm(gh, gl) / dd_norm(ch, cl))
             e = np.random.default_rng(1236).uniform(-1, 1, len(ch)) * 1e-10 * float(dd_norm(ch, cl)) / np.sqrt(len(ch))
-            oh, ol = dd_add(ch, cl, e, np.zeros_like(e))
+            oh, ol = dd_add(ch, cl, DMUT * e, np.zeros_like(e))
             fh, fl = s.residual_c(oh, ol, eta, 0.0)
             gh, gl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
             # the step at the offset state, against the offset: -e exactly when J is the Jacobian there
             sh, sl = dd_add(gh, gl, e, np.zeros_like(e))
-            dz_off = float(dd_norm(gh, gl) / np.linalg.norm(e))
-            off = float(dd_norm(sh, sl) / np.linalg.norm(e))
+            dz_off = float(dd_norm(gh, gl) / np.abs(e).max())
+            off = float(dd_norm(sh, sl) / np.abs(e).max())
             print(f"  dense: factor_c (jacobian + LU) {t_fact:.1f} s (returned {t_parts}), one solve {t_solve:.4f} s; forward error cr {cr:.3e}", flush=True)
             LOG["dense"] = dict(b=(bh, bl), bi=(ih, il), x=(np.asarray(xh), np.asarray(xl)), xi=(np.asarray(yh), np.asarray(yl)), cr=cr, dz=dz, dz_off=dz_off, off=off)
             LOG["time_dense"] = dict(factor_c=t_fact, solve=t_solve)
@@ -198,7 +199,7 @@ def t_D2(s, M, ch, cl):
         fh, fl = s.residual_c(oh, ol, ETA, 0.0)
         gh, gl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
         sh, sl = add(gh, gl, e, np.zeros_like(e))
-        out.append((r, float(dd_norm(gh, gl) / np.linalg.norm(e)), float(dd_norm(sh, sl) / np.linalg.norm(e))))
+        out.append((r, float(dd_norm(gh, gl) / np.abs(e).max()), float(dd_norm(sh, sl) / np.abs(e).max())))
         print(f"  D2 r {r:.0e}: |dz|/|e| {out[-1][1]:.6f}, |dz + e|/|e| {out[-1][2]:.3e}", flush=True)
     errs = [o[2] for o in out]
     ok = all(b < a for a, b in zip(errs, errs[1:])) and errs[-1] < 1e-2
@@ -1069,7 +1070,7 @@ def stored(path, threads):
 
 
 def main():
-    global OUT, RES, ETA, CPART, S4_SCALE, CMAX
+    global OUT, RES, ETA, CPART, S4_SCALE, CMAX, DMUT
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     M = int(opts.get("M", 32))
     tests = opts.get("tests", "A,B,C").split(",")
@@ -1078,6 +1079,7 @@ def main():
     ETA = float(opts.get("eta", ETA))
     CPART = opts.get("cpart", CPART)
     S4_SCALE = float(opts.get("s4_scale", S4_SCALE))
+    DMUT = float(opts.get("dmut", DMUT))
     CMAX = int(opts.get("cmax", CMAX))
     cc.OUT = OUT
     if "state" in opts:
