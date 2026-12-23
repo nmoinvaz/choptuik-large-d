@@ -145,6 +145,8 @@ def use(wb, k0=None):
     ST["k0"] = fixed_k0(wb) if k0 is None else k0
     RR.Consts = ConstsB
     R3.FM, R3.Par, R3.load_table = FMB, ParB, load_table_B
+    R3.tk_envelope = tk_envelope_B
+    R3.tk_gate_kernels = tk_gate_kernels_B
 
 
 @contextlib.contextmanager
@@ -170,6 +172,95 @@ def literal_omega():
         R3.arb = real
 
 
+# route3_super.tk_envelope with one change: Y_r, the level of the exact table at l = Lmax, is Crude's number Q + C2/(Lmax - 1), not the quotient X_r(Lmax)/t_Lmax of two wide
+# omega balls (the original asserts that quotient is at most Crude's value, which a ball cannot decide).  Everything else is the original, line for line.
+def tk_envelope_B(d, crude_path, table_path, N=500, scale=None, quiet=False):
+    """The envelope constants of H, Sb, E, G, R, Sa, Gb, GbSa, kSL, (G*H), (Gb*H + G) and bS (index-shifted ones as sequences in their own index), in the order of the
+    dependence; returns (TK, dict of constants).  Every constant is an upper endpoint of an arb ball."""
+    if MUT == "tk_env_small":
+        scale = {"kSL": arb("0.1")}
+    if MUT == "tk_h_small":
+        scale = {"H": arb("0.1")}
+    T = R3.TK(d, N=N, scale=scale)
+    N, I0, L = T.N, T.I0, T.L
+    K, t = T.K, T.t
+    # H beyond the table: Crude's pointwise bound at l = 2910 is the sup for l >= 2910 (it falls like Q + C2/(l - 1) from j0 = 2 nu on)
+    M = R3.load_table(table_path, d["N0"])
+    Cd = R3.load_crude(crude_path)
+    eps = R3.t2a(d["eps"])
+    Lmax = M.L0
+    HY = arb(0)
+    Ys = {}
+    for r in range(1, d["N0"] + 1, 2):
+        # X_r(Lmax) = Y_r t_Lmax by construction (FM.step), Y_r = Crude's level at Lmax: the number itself, not the ball quotient X / t of a wide omega ball
+        Yr = arb(1) if r == 1 else (Cd[r]["Q"] + Cd[r]["C2"] / (Lmax - 1)).upper()
+        assert r == 1 or Cd[r]["j0"] <= Lmax
+        Ys[r] = Yr
+        HY += eps ** r * Yr
+    HY = HY.upper()
+    T.HY = HY
+    worst, lstar = arb(0), 0
+    for r, Yr in Ys.items():
+        for l in range(Lmax, 0, -1):
+            v = (M.X[r][l] / (M.t[l] * Yr)).upper()
+            if v > 1 + arb("1e-12"):
+                lstar = max(lstar, l + 1)
+                break
+        vs = [(M.X[r][l] / (M.t[l] * Yr)).upper() for l in range(N, Lmax + 1)]
+        mx = max(vs)
+        if mx > worst:
+            worst, T.envY_at = mx, (r, N + vs.index(mx))
+    T.envY = worst
+    T.lstar = lstar
+    Hh = T.put("H", K["H"], L - 1, HY / (Lmax + 1))
+    Sbh = T.put("Sb", K["Sb"], L - 1, 2.13 * HY)
+    Eh = T.put("E", K["E"], I0 + 1, arb(1) / 4 * T.conv_bound(Hh, K["H"], Hh, K["H"]))
+    d_g = arb(1) / (2 * (I0 + 1))
+    Gh = T.put("G", K["G"], I0 + 1, T.rec_bound(d_g, Eh, Eh, K["E"], None, K["G"]))
+    Rh = T.put("R", K["R"], I0 + 1, T.rec_bound(arb(1), arb(0), Gh, K["G"], None, K["R"]))
+    Sah = T.put("Sa", K["Sa"], I0 + 1, T.conv_bound(Rh, K["R"], Sbh, K["Sb"]))
+    Ebh = Hh / 2
+    GEb = T.conv_bound(Gh, K["G"], Ebh, K["Eb"])                       # (G * Eb) in the source of Gb
+    Gbh = T.put("Gb", K["Gb"], I0 + 1, T.rec_bound(d_g, Ebh + GEb, Eh, K["E"], None, K["Gb"]))
+    GbSah = T.put("GbSa", K["GbSa"], I0 + 1, T.conv_bound(Gbh, K["Gb"], Sah, K["Sa"]))
+    kSLh = T.put("kSL", K["kSL"], I0 + 1, T.conv_bound(Rh, K["R"], GbSah, K["GbSa"]))
+    bSh = T.put("bS", K["bS"], I0 + 1, T.conv_bound(Gh, K["G"], Sah, K["Sa"]))
+    # index-shifted: kH_j = (Gb H)_{j+1} + G_{j+1}, bH_j = (G H)_{j+1}: as sequences in i = j + 1
+    kHs = [arb(0)] + K["kH"]
+    GH1 = [arb(0)] + K["bH"]
+    kHh = T.put("kHs", kHs, I0 + 1, T.conv_bound(Gbh, K["Gb"], Hh, K["H"]) + Gh)
+    bHh = T.put("bHs", GH1, I0 + 1, T.conv_bound(Gh, K["G"], Hh, K["H"]))
+    if not quiet:
+        for k, v in T.h.items():
+            print(f"  {k:5s} env {float(v[0].mid()):.4e}   table max {float(v[1].mid()):.4e}   closed {float(v[2].mid()):.4e}", flush=True)
+        print(f"  kC = {float(T.kC.mid()):.3e} (log10 {float(T.kC.log().mid()) / math.log(10):.1f}); contractions d (Lam1 + Ph kC) of the recursions G, R, Gb: " + ", ".join(f"{float(x.mid()):.3g}" for x in T.contr), flush=True)
+    return T
+
+
+def tk_gate_kernels_B(T, Z, nu=553, J=60):
+    """route3_super.tk_gate_kernels on a ball.  It takes the midpoint of the quotient (kernel / lz_eval) of two wide balls, which arb does not keep at the quotient of the
+    midpoints once the radii are 1e-2 or more (its a part gave 6.9e-2 on a ball of relative radius 3e-4, with midpoints equal to 12 digits).  The two evaluations are the same
+    expression by two routes, so they are compared where a comparison means something: the midpoints, relative difference <= 1e-40, and the radii, relative difference <= 1e-6.
+    --mutate=tk_kern scales kSL by 1 + 1e-6 (fails the midpoints)."""
+    M = Z.M
+    M.L0 = J
+    unit = [arb(1)] + [arb(0)] * (J + 3)
+    ba = R3.lz_eval(M, unit, nu, Z.par.eps, arb(0), 99)
+    bb = R3.lz_eval(M, unit, nu, Z.par.eps, arb(1), 99)
+    K, w = T.K, Z.w
+    wm = wr = 0.0
+    for j in range(J):
+        c = (2 * j + 2 + nu * w) / (4 * (j + 1))
+        a = c * K["bS"][j] + K["bH"][j]
+        ksl = K["kSL"][j] * (1 + arb("1e-6") if R3.MUT == "tk_kern" else 1)
+        b = c * (ksl + ((1 + nu * w) * K["R"][j] if j >= 1 else arb(0))) + K["kH"][j]
+        for x, y in ((a, ba[j].a), (b, bb[j].b)):
+            wm = max(wm, abs(float(x.mid() / y.mid() - 1)))
+            wr = max(wr, abs(float(x.rad() / y.rad() - 1)) if y.rad() > 0 else 0.0)
+    print(f"  kernels against lz_eval at nu = {nu}, j < {J} (midpoints, radii): {wm:.2e}, {wr:.2e}")
+    return wm < 1e-40 and wr < 1e-6
+
+
 def quiet(f, *a, **k):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
@@ -185,7 +276,8 @@ def f_(v, d=6):
 def step_a(work, tag):
     """Crude's table to 351 on the piece, against the stored (omega0) table, and Lemma U's closing at the piece's r (K = 4.2)"""
     out = f"{work}/{tag}.crude.pkl"
-    (_, log) = quiet(R3.crude_cache, 351, out)
+    if MUT or not os.path.exists(out):                       # a finished table of this piece is reused (the file is written last)
+        quiet(R3.crude_cache, 351, out)
     d = R3.load_crude(out)
     base = R3.load_crude(BASE["crude"]) if BASE.get("crude") else None
 
@@ -199,6 +291,7 @@ def step_a(work, tag):
 
 
 BASE = {}
+QRAISED = "1/5"                                             # --mutate=iv_q: q raised from 0.035 until Lemma Z (B0 + B1 + B2 over D') fails
 
 
 def step_u(rel):
@@ -212,7 +305,9 @@ def step_u(rel):
 def step_b(work, tag, crude):
     out = f"{work}/{tag}.exf.pkl"
     t0 = time.time()
-    _, log = quiet(R3.exact_fast, 99, 2910, crude, out)
+    log = ""
+    if MUT or not os.path.exists(out):
+        _, log = quiet(R3.exact_fast, 99, 2910, crude, out)
     d = pickle.load(open(out, "rb"))
     X99 = R3.t2a(d["X"][99][0])
     wid = max(f_(R3.t2a(v[0]).rad() / R3.t2a(v[0]).mid() if R3.t2a(v[0]).mid() != 0 else arb(0), 4) for v in d["X"].values())
@@ -222,7 +317,7 @@ def step_b(work, tag, crude):
 
 def step_c(work, tag, crude, exf, n1):
     t0 = time.time()
-    ok, log = quiet(R3.level_run, 99, 1010, crude, n1, "9/10", "35/1000" if MUT != "iv_q" else "1/5", "181/100", tab_in=exf)
+    ok, log = quiet(R3.level_run, 99, 1010, crude, n1, "9/10", "35/1000" if MUT != "iv_q" else QRAISED, "181/100", tab_in=exf)
     m = re.search(r"worst X_nu\(l\)/T_nu\(l\) over odd nu in \(99, (\d+)\]: ([0-9.e+-]+) \(nu = (\d+)\); smallest log10 \[level/bound\] ([0-9.+-]+)", log)
     open(f"{work}/{tag}.direct.log", "w").write(log)
     r = dict(ok=bool(ok), secs=time.time() - t0)
@@ -272,8 +367,13 @@ def step_e(work, tag, exf, crude, ngrid=10):
     """Lemma Z for odd nu >= 553: the family on the grid nu_i = 553 1.1^i (l < L0(nu_(i+1))), then the kernels past it (10.20: tk_build, tk_all)"""
     t0 = time.time()
     r = {}
-    ok_f, log = quiet(R3.family, exf, 99, "9/10", "35/1000", "13/10", 1.81, 553, 1.1, ngrid)
-    open(f"{work}/{tag}.family.log", "w").write(log)
+    flog = f"{work}/{tag}.family.log"
+    if os.path.exists(flog) and not MUT:                    # a finished family run of this piece is reused (the log is written last)
+        log = open(flog).read()
+        ok_f = "FAILS" not in log and "NOTCLOSED" not in log
+    else:
+        ok_f, log = quiet(R3.family, exf, 99, "9/10", "35/1000" if MUT != "iv_q" else QRAISED, "13/10", 1.81, 553, 1.1, ngrid)
+        open(flog, "w").write(log)
     rows = [l for l in log.splitlines() if l.startswith("| ") and re.match(r"\| \d+ \|", l)]
     worst = 0.0
     for l in rows:
@@ -337,22 +437,34 @@ def run_piece(lo, hi, work, tag, steps="abcdef", n1=551, ngrid=10):
     crude = BASE.get("crude_own", f"{work}/{tag}.crude.pkl")
     exf = f"{work}/{tag}.exf.pkl"
     res = {}
+
+    def run(step, f):
+        fn = f"{work}/{tag}.step_{step}.json"
+        if os.path.exists(fn) and not MUT:
+            res[step] = json.load(open(fn))
+            return
+        res[step] = f()
+        if not MUT:
+            json.dump(res[step], open(fn, "w"), indent=1)
+
+    nonlocal_crude = [crude]
     if "a" in steps:
-        res["a"] = step_a(work, tag)
-        crude = res["a"]["crude"]
+        run("a", lambda: step_a(work, tag))
+        nonlocal_crude[0] = res["a"]["crude"]
+    crude = nonlocal_crude[0]
     if "u" in steps:
-        res["u"] = step_u(rel)
+        run("u", lambda: step_u(rel))
     if "b" in steps:
-        res["b"] = step_b(work, tag, crude)
+        run("b", lambda: step_b(work, tag, crude))
         exf = res["b"]["exf"]
     if "c" in steps:
-        res["c"] = step_c(work, tag, crude, exf, n1)
+        run("c", lambda: step_c(work, tag, crude, exf, n1))
     if "d" in steps:
-        res["d"] = step_d(exf, crude)
+        run("d", lambda: step_d(exf, crude))
     if "e" in steps:
-        res["e"] = step_e(work, tag, exf, crude, ngrid=ngrid)
+        run("e", lambda: step_e(work, tag, exf, crude, ngrid=ngrid))
     if "f" in steps:
-        res["f"] = step_f(exf, crude)
+        run("f", lambda: step_f(exf, crude))
     out["res"] = res
     out["ok"] = all(v["ok"] for v in res.values())
     out["secs"] = time.time() - t0
