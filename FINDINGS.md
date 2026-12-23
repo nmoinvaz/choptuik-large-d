@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 510 result · 79 negative · 101 correction · 7 retraction · 42 superseded
+58 discovery · 512 result · 79 negative · 101 correction · 7 retraction · 42 superseded
 
 ## Discovery
 
@@ -71,6 +71,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f882"></a>F882 | 2026-12-23 | The two-series join of form S converges with M = 5 time samples at 26 D from 50 to 500 (max\|F\| below 1e-75). Its smallest singular value falls faster than M = 3's n^-3: n^-3.9 to n^-3.45 over the band's size. Its limits, Delta 1.56485 (M = 3) and 1.53752 (M = 5), are not the zeros of Theorem A(M), so that theorem's zero cannot serve as this join's limit. | numerical evidence | P2 certificate | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
+| <a id="f881"></a>F881 | 2026-12-23 | At D 1291 the second echoing solution has one real growing rate, 1.99956, like the known solution (2.00233). Besides it det M has only the gauge rate, 0.98966, between 0.1 and 12. The signs are quad-double, and two determinants bracket each zero. A real scan sees no complex pairs. Double-double signs above 2.3 are rounding there. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f880"></a>F880 | 2026-12-23 | The growth rate at D 3.00621875, the lowest D read, is gamma = 0.1034099783 +- 6.4e-9, the change from grid M' 256 to 320. It lies 1.4e-9 from the prediction made from D >= 3.0076 before the run, whose range was +-1.1e-7. All four predictions below D 3.0076 now hold, the largest miss 1.8e-9. A third grid, M' 384, is running. | numerical evidence | gamma | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f879"></a>F879 | 2026-12-23 | Circle \|x\| = 12, three harmonics: sectors 8 to 11, 14 and 15 are whole, 12 stops at arg -1.55 and 13 was not run, so the circle is not closed and the winding is undecided. The two earlier stops were the contour choice and the predictor. S_1 is resolved to 10 % at 90 of 277 lower-half points: \|S_1\| <= 7.08e5, \|G\| <= 2.74 of the 68 allowed there, no bound on the whole circle. | numerical evidence | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f877"></a>F877 | 2026-12-23 | The gap of F876 is closed: Theorem B(1), M = 1, holds for every n >= e^79.55 with \|p_n - p*\| <= e^58.281/n, given Braaksma's theorem. The tube is read only on the path, which lies in lemma S's domain, by a perturbation lemma. F876 was wrong that e^84.60 stood without this: section 16 has the same gap, and its statement now follows. No second implementation yet. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
