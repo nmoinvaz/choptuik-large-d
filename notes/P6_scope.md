@@ -14,9 +14,9 @@ direction for issue #979; not reviewed. Status words as in AGENTS.md.
 - **(★) is still the open part, and no number contradicts it.** The coupling per pair is 1.21 at M = 5 and 0.85 at
   M = 7. That is an effective σ of 0.095 and −0.08, against the 0.736 that a ratio of ¼ needs (*numerical evidence*,
   §2.1).
-- **No measured ratio lies inside (R)'s range.** (R) is stated for M ≥ 5, so its first instance is δ₇ against δ₅, which
-  M = 9 measures. The measured κ₅ and κ₇ compare δ₃ with δ₁ and δ₅ with δ₃. They support (R) by extrapolation only, and
-  the first coupling ratio wholly inside (★)'s range is also M = 9's (§2.2).
+- **One measured ratio lies inside (R)'s range, and it is inside ¼.** (R) is stated for M ≥ 5, so its first instance
+  is δ₇ against δ₅, which M = 9 measures: κ₉ = −0.033 in ω (§2.7). κ₅ and κ₇ compare δ₃ with δ₁ and δ₅ with δ₃, and
+  support (R) by extrapolation only. g₉ is also the first coupling ratio wholly inside (★)'s range (§2.2).
 - **The M = 7 error bar is not the binding input.** Across rtol 10⁻¹² to 10⁻¹⁴ on x86 and aarch64, κ₇ stays in −0.0485
   to −0.0488 and the limit in 0.999985–0.999991 (§2.3). The zero has converged in rtol from 10⁻¹³ on, at the size of
   its noise estimates (#977). Radius independence (Lemma R) holds to about 2×10⁻⁴ over ξ₁ 0.145–0.15 and is untested
@@ -28,18 +28,17 @@ direction for issue #979; not reviewed. Status words as in AGENTS.md.
   Costin–Tanveer papers were read in full for #987 (LIT_REVIEW.md §6.1), and the inner problem is not in their class.
   Xie–Tanveer was read in full for #365 (LIT_REVIEW.md §6.2; §9 here): it is silent on gap (b). Olde Daalhuis was read
   at metadata level only (LIT_REVIEW.md §6).
-- **M = 9 is blocked at level 5.** Its first level-5 solve stalls at |r₅| ≈ 43 with the floor rule off and at rtol
-  10⁻¹² alike (#974). Level 5's approach radius (0.095–0.125) moves the approach stage's |g| but not the polish stage's
-  end, |r₅| ≈ 42.5 at polish radius 0.15 (#980). So the first test of (R) waits on the polish radius (#999, `hier.py
-  --polish`).
+- **`hier.py`'s M = 9 solve is blocked at level 5.** Its first level-5 solve stalls at |r₅| ≈ 43 with the floor rule
+  off and at rtol 10⁻¹² alike (#974). Level 5's approach radius (0.095–0.125) moves the approach stage's |g| but not the
+  polish stage's end, |r₅| ≈ 42.5 at polish radius 0.15 (#980). §2.7 goes around it, with no levels.
 - **M = 9's zero is not reachable in double precision at ξ₁ 0.11 (#1012, #1028).** With level 5's finite-difference
   step raised (`--h5=1e-4`), the solves end at level 5's evaluation noise (|r₅| about 10⁻⁴ to 10⁻³) and level 3's
   (|r₃| 11 to 22 against its noise 24). The corrected r₁ then scatters from start to start: 1.58×10⁶ in norm over four
   seeded centre solves (90% interval of the true spread 9.8×10⁵ to 4.6×10⁶), above the 7.7×10⁵ of re-evaluating one
   state. Through J's smallest singular value 1.03×10¹⁰ that is an ω error of about 1.5×10⁻⁴, above the 10⁻⁴ set
   before the runs, and J refitted on the four centres is not resolved at #1012's offsets (1.2σ and 1.6σ). More seeded
-  runs would narrow the interval but leave the error near 10⁻⁴. So the M = 9 zero needs a more precise inner solve
-  (the nested levels in double-double) before (R)'s first instance can be read from it.
+  runs would narrow the interval but leave the error near 10⁻⁴. Multiprecision on the full system gives that zero
+  with no nested levels (§2.7).
 - **M = 9 is computed in multiprecision (§2.7).** (R)'s first instance holds with a wide margin: κ₉ = −0.033 in ω
   and g₉ = 0.57 (*numerical evidence*). Next: check symbolically whether Lemma W's cancellations hold
   identically in ν (§4, stage 3).
