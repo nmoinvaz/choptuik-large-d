@@ -790,6 +790,7 @@ def main():
                   f"{r['ln_ratio']:.2f}, weights {r['weights']}, closes {r['closes']} [{r['time']:.0f} s]")
             if not r["closes"]:
                 fails.append(f"{ch}: does not close at e^L0")
+    numeric = []
     if "numeric" in OPTS:
         for r in rows:
             if r.get("G") is None:
@@ -798,11 +799,12 @@ def main():
                 sl = [x for x in r["slab_ratios"] if x[0] <= th < x[1] or (th == 0.0 and x[0] == 0.0)][0]
                 import b1_ustar_M_second_numeric as NUM
                 obs, wj, st_ = NUM.numeric_ray_check(sys.modules[__name__], r["chain"], rep, arb(th), float(la.exp(arb(r["L0"])).mid()))
+                numeric.append(dict(chain=r["chain"], theta=th, observed=float(obs), component=str(wj), slab_bound=sl[2]))
                 print(f"  numeric ray, chain {r['chain']}, theta {th}: observed max |W_j|/half ball {obs:.3g} ({wj}); bound of the slab {sl[2]:.3g}")
                 if not obs <= sl[2]:
                     fails.append(f"{r['chain']}: observed growth {obs:.3g} above the bound {sl[2]:.3g} at theta {th}")
     if OPTS.get("json"):
-        json.dump(dict(rows=rows, fails=fails, mutate=MUT, flint="0.9.0"), open(OPTS["json"], "w"), indent=1)
+        json.dump(dict(rows=rows, numeric=numeric, fails=fails, mutate=MUT, flint="0.9.0"), open(OPTS["json"], "w"), indent=1)
     if fails:
         print("FAILED:", "; ".join(fails))
         return 1
