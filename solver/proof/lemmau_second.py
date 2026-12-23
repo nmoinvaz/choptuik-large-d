@@ -780,6 +780,22 @@ def cmd_closing(K=4.2, mut=""):
     return 0
 
 
+def cmd_physical(js, exact_csv, tol=1e-6):
+    """Part 4: the model against the physical code.  `js` is the output of solver/inner_amp/amp_flint.py 1.0 K J 640 (full problem, every harmonic, every order to eps^K; the tuned
+    f_nu^(nu) at the first tuned order of harmonic nu); the model's x_{nu,0} = d_0 = 2 f_nu.  exact_csv is the CSV of --exact.  They must agree to `tol` (my own tables carry O(1/J))."""
+    import json
+    d = json.load(open(js))
+    mine = {int(r["nu"]): float(r["abs_x0"]) for r in csv.DictReader(open(exact_csv))}
+    for key, v in sorted(d["f"].items()):
+        nu, k = (int(t) for t in key.split("_"))
+        if nu != k or nu < 3:
+            continue
+        ph = 2 * abs(complex(*v))
+        md = mine[nu] * (1.001 if MUT == "phys_off" else 1.0)
+        chk(f"(4) nu = {nu}: physical 2|f_nu^({nu})| = {ph:.10e}, model |x_nu,0| = {md:.10e}, rel diff {ph / md - 1:+.2e}", abs(ph / md - 1) < tol)
+    return 0
+
+
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--mutate")]
     if a and a[0] == "--exact":
@@ -790,6 +806,8 @@ if __name__ == "__main__":
         cmd_consts()
     elif a and a[0] == "--closing":
         cmd_closing(float(a[1]) if len(a) > 1 else 4.2, MUT)
+    elif a and a[0] == "--physical":
+        cmd_physical(a[1], a[2])
     elif a and a[0] == "--psi_identity":
         cmd_psi_identity()
     else:
