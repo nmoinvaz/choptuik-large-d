@@ -17,7 +17,11 @@ the beta equation's quadratic term in the series), --prec=bits (default 192). Ne
 """
 import json
 import math
+import os
 import sys
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
 
 from flint import acb, arb, ctx
 
@@ -628,6 +632,258 @@ def cmd_kernel(o):
     return 0
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# the true size of d: the linearised remainder equation on the real axis
+
+
+class System:
+    """x Z' = G(Z; x) of the reduced system, Z = (V(4), S(4), beta(5), c(5)) as a list of 18 acb."""
+
+    def __init__(self, Om, e, mutate=None):
+        from flint import acb_mat
+        self.acb_mat = acb_mat
+        self.Om = Om
+        self.e = acb(e)
+        self.n = 1 / self.e
+        self.sgn = -1 if mutate == "beta" else 1
+
+    def split(self, y):
+        return ({mu: y[i] for i, mu in enumerate(ODD)}, {mu: y[4 + i] for i, mu in enumerate(ODD)},
+                {nu: y[8 + i] for i, nu in enumerate(EVEN)}, {nu: y[13 + i] for i, nu in enumerate(EVEN)})
+
+    def mat(self, c):
+        return self.acb_mat([[c.get(mu - nu, acb(0)) for nu in ODD] for mu in ODD])
+
+    def G(self, y, x):
+        am = self.acb_mat
+        V, S, be, c = self.split(y)
+        n = self.n
+        e = self.e
+        Cm = self.mat(c)
+        cb = nprod(c, be, EVEN)
+        Bb = self.mat(cb)
+        Ci = Cm.inv()
+        Omm = am([[self.Om[mu] if mu == nu else 0 for nu in ODD] for mu in ODD])
+        I4 = am([[1 if i == j else 0 for j in range(4)] for i in range(4)])
+        Y = am([[V[mu] + S[mu]] for mu in ODD])
+        Dl = (Ci * Y) * x
+        Dd = {mu: Dl[i, 0] for i, mu in enumerate(ODD)}
+        H = {nu: (a + b) / 2 for (nu, a), b in zip(nprod(S, S, EVEN).items(), nprod(Dd, Dd, EVEN).values())}
+        bb = nprod(be, be, EVEN)
+        bH = nprod(be, H, EVEN)
+        Bm = I4 - Bb * Ci + Cm * Omm * Ci
+        x2 = x * x
+        Am = (n - 1) * (Cm * Cm) + Cm * Bb - x2 * Omm - x2 * Bm
+        Dm = x2 * I4 - Cm * Cm
+        Sv = am([[S[mu]] for mu in ODD])
+        Vv = am([[V[mu]] for mu in ODD])
+        GS = Dm.solve(Am * Sv - x2 * (Bm * Vv))
+        SV = Omm * Sv
+        out = [SV[i, 0] for i in range(4)] + [GS[i, 0] for i in range(4)]
+        out += [-(n - 1) * be[nu] - self.sgn * bb[nu] + (1 - e) * H[nu] + e * bH[nu] for nu in EVEN]
+        out += [cb[nu] for nu in EVEN]
+        return out
+
+
+def Gnp(y, x, n, Om, sgn=1):
+    """x Z' = G(Z; x) in complex128 (the Jacobian needs 1e-8 only); y = (V(4), S(4), beta(5), c(5))."""
+    import numpy as np
+    e = 1.0 / n
+    V, S, be, c = y[0:4], y[4:8], y[8:13], y[13:18]
+
+    def cmat(cv):
+        Mx = np.zeros((4, 4), dtype=complex)
+        for i, mu in enumerate(ODD):
+            for k, nu in enumerate(ODD):
+                d = mu - nu
+                if -4 <= d <= 4:
+                    Mx[i, k] = cv[d // 2 + 2]
+        return Mx
+
+    def eprod(a, b):
+        r = np.zeros(5, dtype=complex)
+        for i in range(5):
+            for j in range(5):
+                k = i + j - 2
+                if 0 <= k <= 4:
+                    r[k] += a[i] * b[j]
+        return r
+
+    def oo(a, b):
+        r = np.zeros(5, dtype=complex)
+        for i, m1 in enumerate(ODD):
+            for j, m2 in enumerate(ODD):
+                k = (m1 + m2) // 2 + 2
+                if 0 <= k <= 4:
+                    r[k] += a[i] * b[j]
+        return r
+
+    Cm = cmat(c)
+    cb = eprod(c, be)
+    Bb = cmat(cb)
+    Ci = np.linalg.inv(Cm)
+    Omm = np.diag(Om)
+    Dl = x * (Ci @ (V + S))
+    H = (oo(S, S) + oo(Dl, Dl)) / 2
+    Bm = np.eye(4) - Bb @ Ci + Cm @ Omm @ Ci
+    x2 = x * x
+    Am = (n - 1) * (Cm @ Cm) + Cm @ Bb - x2 * Omm - x2 * Bm
+    Dm = x2 * np.eye(4) - Cm @ Cm
+    GS = np.linalg.solve(Dm, Am @ S - x2 * (Bm @ V))
+    return np.concatenate([Omm @ S, GS, -(n - 1) * be - sgn * eprod(be, be) + (1 - e) * H + e * eprod(be, H), cb])
+
+
+def zk_values(Z, K, x, e):
+    """Z^K(x) and x Z^K'(x) as lists of 18 acb."""
+    def val(p, d=0):
+        q = p.truncate(K)
+        for _ in range(d):
+            q = q.xd()
+        return q.ev(x, e)
+    names = (("V", ODD), ("S", ODD), ("beta", EVEN), ("c", EVEN))
+    y = [val(Z[nm][i]) for nm, idx in names for i in idx]
+    dy = [val(Z[nm][i], 1) for nm, idx in names for i in idx]
+    return y, dy
+
+
+def lin_pieces(sysm, Z, K, x, h=1e-5):
+    """rho = G(Z^K) - x Z^K' in the working precision (the cancellation is the point), and J = dG/dZ at Z^K(x) by central
+    differences of the complex128 copy of G, step h relative to max(|y_j|, 1e-3)."""
+    import numpy as np
+    y, dy = zk_values(Z, K, x, sysm.e)
+    G0 = sysm.G(y, x)
+    rho = [G0[i] - dy[i] for i in range(18)]
+    yc = np.array([complex(v) for v in y])
+    xc = complex(x)
+    nf = float(sysm.n.real.mid())
+    Om = np.array([complex(sysm.Om[mu]) for mu in ODD])
+    J = np.zeros((18, 18), dtype=complex)
+    for j in range(18):
+        d = h * max(abs(yc[j]), 1e-3)
+        yp = yc.copy()
+        ym = yc.copy()
+        yp[j] += d
+        ym[j] -= d
+        J[:, j] = (Gnp(yp, xc, nf, Om, sysm.sgn) - Gnp(ym, xc, nf, Om, sysm.sgn)) / (2 * d)
+    return J, rho
+
+
+def cmd_truth(o):
+    import numpy as np
+    from scipy.integrate import solve_ivp
+    K = int(o.get("K", 4))
+    lnn = float(o.get("lnn", 15))
+    ctx.prec = int(o.get("prec", 256))
+    x0 = float(o.get("x0", "1e-3"))
+    etas = [float(v) for v in o.get("eta", "1e-3,1e-4").split(",")]
+    rtol = float(o.get("rtol", "1e-9"))
+    e = (-arb(lnn)).exp()
+    n = 1 / e
+    nf = float(n.mid())
+    Z = build(CENTRE, K=K, mutate=o.get("mutate"), kmax=7)
+    sysm = System(Z["Om"], acb(e), o.get("mutate"))
+    sc = nf ** 5   # R is carried in units of n^-5
+    cache = {}
+
+    def pieces(x):
+        key = float(x)
+        if key not in cache:
+            if len(cache) > 8:
+                cache.clear()
+            J, rho = lin_pieces(sysm, Z, K, acb(x))
+            cache[key] = (J, np.array([complex(r) for r in rho]) * sc)
+        return cache[key]
+
+    ncol = 6
+    def rhs(x, yflat):
+        Jm, rho = pieces(x)
+        Y = yflat.reshape(18, ncol)
+        dY = Jm @ Y
+        dY[:, 0] += rho
+        return (dY / x).reshape(-1)
+
+    def jac(x, yflat):
+        Jm, rho = pieces(x)
+        Kc = np.kron(Jm / x, np.eye(ncol))
+        return np.block([[Kc.real, -Kc.imag], [Kc.imag, Kc.real]])
+
+    def rhs_r(x, yr):
+        N = 18 * ncol
+        r = rhs(x, yr[:N] + 1j * yr[N:])
+        return np.concatenate([r.real, r.imag])
+
+    # start data at x0: column 0 zero; column 1+j: R_c = e_{nu_j}, R_V = [e_nu 2F]
+    F2 = {mu: 2 * Z["F"][mu] for mu in ODD}
+    Y0 = np.zeros((18, ncol), dtype=complex)
+    for j, nu in enumerate(EVEN):
+        Y0[13 + j, 1 + j] = 1.0
+        for i, mu in enumerate(ODD):
+            if (mu - nu) in F2:
+                Y0[i, 1 + j] = complex(F2[mu - nu])
+    # integrate to the largest 1 - eta, then to each smaller one in turn
+    etas = sorted(etas, reverse=True)
+    x = x0
+    Y = np.concatenate([Y0.reshape(-1).real, Y0.reshape(-1).imag])
+    results = {}
+    for eta in etas:
+        xe = 1 - eta
+        if o.get("trace"):
+            from scipy.integrate import Radau
+            import time as _t
+            rd = Radau(rhs_r, x, Y, xe, jac=jac, rtol=rtol, atol=float(o.get("atol", "1e-8")), first_step=1e-7)
+            t0 = _t.time()
+            ns = 0
+            while rd.status == "running" and _t.time() - t0 < float(o["trace"]):
+                rd.step()
+                ns += 1
+                if ns % 50 == 0:
+                    print(f"   step {ns} x {rd.t:.6f} h {rd.h_abs:.3e} nfev {rd.nfev} nlu {rd.nlu}", flush=True)
+            raise SystemExit(0)
+        sol = solve_ivp(rhs_r, (x, xe), Y, method="Radau", jac=jac, rtol=rtol, atol=float(o.get("atol", "1e-8")), first_step=1e-7 if x == x0 else None)
+        if sol.status != 0:
+            raise RuntimeError(sol.message)
+        Y = sol.y[:, -1]
+        x = xe
+        Yc = (Y[:18 * ncol] + 1j * Y[18 * ncol:]).reshape(18, ncol)
+        Jm, rho = pieces(x)
+        dY = (Jm @ Yc)
+        dY[:, 0] += rho
+        dY = dY / x
+        # gauge: R_c(x) + eta R_c'(x) + eta^2/2 R_c'' ~ 0 (first order here): 5 x 5 solve in numpy complex
+        lhs = Yc[13:, :] + eta * dY[13:, :]
+        Amat = lhs[:, 1:]
+        bvec = -lhs[:, 0]
+        d = np.linalg.solve(Amat, bvec)
+        results[eta] = d
+        print(f"  eta = {eta:g}: nfev {sol.nfev}, njev {sol.njev}; d n^5 = " + ", ".join(f"{complex(v):.5e}" for v in d))
+    # prediction: formal series sum_{k > K} c_k(0) e^k (k <= 7), in units n^-5
+    pred = []
+    for nu in EVEN:
+        d0 = Z["c"][nu].at0()
+        ks = [k for k in sorted(d0) if k > K]
+        if o.get("mutate") == "c5":
+            ks = [k for k in ks if k > 5]
+        pred.append(sum((d0[k] * e ** k for k in ks), acb(0)) * (n ** 5))
+    pred = np.array([complex(p) for p in pred])
+    dnum = results[etas[-1]]
+    d1 = results[etas[0]]
+    print("  formal prediction (c_5 e^5 + c_6 e^6 + c_7 e^7) n^5:", ", ".join(f"{v:.5e}" for v in pred))
+    l1 = sum(abs(dnum))
+    l1p = sum(abs(pred))
+    d0cert = float(o.get("d0", "2.428e7"))
+    print(f"  |d|_1 n^5: numeric {l1:.6e}, formal {l1p:.6e}; numeric / d0 = {l1 / d0cert:.4e} (d0 = {d0cert:.4e})")
+    rel = max(abs(dnum - pred)) / max(abs(pred))
+    conv = max(abs(dnum - d1)) / max(abs(dnum))
+    print(f"  max |numeric - formal| / max|formal| = {rel:.3e}; change between the two eta = {conv:.3e}")
+    ok = rel < 1e-2 and l1 < d0cert
+    print("truth", "PASS" if ok else "FAIL")
+    if "out" in o:
+        json.dump(dict(lnn=lnn, d_numeric=[[v.real, v.imag] for v in map(complex, dnum)],
+                       d_formal=[[v.real, v.imag] for v in map(complex, pred)], l1_numeric=l1, l1_formal=l1p, d0=d0cert,
+                       ratio=l1 / d0cert, eta=etas, x0=x0, rtol=rtol), open(o["out"], "w"), indent=1)
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     pos, o = opts(sys.argv[1:])
     cmd = pos[0] if pos else "series"
@@ -635,5 +891,7 @@ if __name__ == "__main__":
         cmd_series(o)
     elif cmd == "kernel":
         sys.exit(cmd_kernel(o))
+    elif cmd == "truth":
+        sys.exit(cmd_truth(o))
     elif cmd == "check":
         sys.exit(cmd_check(o))
