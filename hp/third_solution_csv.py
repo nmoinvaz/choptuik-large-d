@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Delta of the third echoing solution, and of the control that repeats the second, after each stage, from the saved states of #1326.
+
+The columns, the stages and the two options are second_solution_csv.py's. second_control is the second solution solved again
+by the same route as the third, third the solution at the zero Z1 of the M = 7 selection rule (third_solution_slopes.py).
+
+    python3 third_solution_csv.py RAW/I1326-mm5/third --csv=data/third_solution.csv
+    python3 third_solution_csv.py RAW/I1326-mm5/third --check=data/third_solution.csv [--mutate=low]
+
+--check exits 1 when a row of the raw states differs from the table's; --mutate=low drops the lowest-order parts and must fail.
+"""
+import second_solution_csv as s
+
+ALL = (3, 5, 7, 9, 11, 13)
+s.SOURCES = [
+    ("second_control", "1291", [("second_D1291", ALL)]),
+    ("third", "1291", [("z1_D1291", ALL)]),
+]
+s.__doc__ = __doc__
+
+if __name__ == "__main__":
+    s.main()
