@@ -221,7 +221,7 @@ def template(N0, N1, Qs, P, infl, hook=None):
         worstZ = max(worstZ, zr)
         if (max(r0, rs) > 1.0) and first is None:
             first = (nu, r0, rs)
-        if nu in (N0 + 2, N0 + 4, N0 + 22, N0 + 102, N0 + 202, 301, 401, 501) or nu == N1:
+        if nu in (N0 + 2, N0 + 4, N0 + 22, N0 + 102, N0 + 202, 301, 401, 501, 1001, 2001, 3001, 4001) or nu == N1:
             print(f"  nu = {nu}: X_nu(0)/template = {r0:.5g}, worst X(l)/template(l) over l < {L0} = {rs:.5g}, "
                   f"worst beta(l)/(|a|T(l)-T(l+1)) = {zr:.5g}", flush=True)
         M.X[nu] = T
