@@ -318,8 +318,6 @@ def cpt(re, im=0):
 
 def abs_up(a):
     """an upper bound of |z| over the box a, in rationals"""
-    if opt("abs") == "sum":
-        return sum((max(abs(a[q][0]), abs(a[q][1])) for q in (0, 1)), Fraction(0))
     m = max(abs(a[0][0]), abs(a[0][1])) ** 2 + max(abs(a[1][0]), abs(a[1][1])) ** 2
     k = 100
     n = math.ceil(m * 4 ** k)
