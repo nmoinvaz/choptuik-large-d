@@ -5,8 +5,9 @@
         M = 1, 3, 5 from certify_M.HIER (double precision), M = 7 from proof/data/M7_zero_mp.json, M = 9 from --m9 (a
         proof/m7_zero_mp.py run record). F_M = (C_M - i B_M) / 2, F_1 = A / (2i); dA, dw: the shift from M - 2.
     python3 zeros_by_M.py r1 --rec=R.json
-        r1 of a proof/m7_wind.py tune record or a m7_zero_mp.py run record (its last iteration), de-mixed and
-        normalised as hier.demixed_multi does, at the record's path radius.
+        r1 of a proof/m7_wind.py tune record (its tuned manifold) or a m7_zero_mp.py run record (its last iteration),
+        de-mixed and normalised as hier.demixed_multi does, at the record's path radius. A tune holds the raw inner
+        jumps J_3.. at zero, hier the de-mixed ones; in r1 the two differ by about |K'_1 / K'_3| ~ 1e-5.
     python3 zeros_by_M.py check [--mutate=nodemix]
         the conversion against hier.demixed_multi on one double-precision integration at M = 3; exit 1 on FAIL.
 """
@@ -48,17 +49,20 @@ def mid(s):
 
 
 def record(path):
-    """(x, {nu: J_nu}, radius, M) of a tune record or of a run record's last iteration"""
+    """(x, {nu: J_nu}, radius, M) of a tune record or of a run record's last iteration. A tune record gives the value
+    on the tuned manifold: J_1 = its r1 (g_o + Dg_oH sH), J_nu = 0 above, x = its last p plus the H step sH."""
     with open(path) as fh:
         d = json.load(fh)
-    if "history" in d and "p_in" in d["history"][-1]:
-        h = d["history"][-1]
-        x, g = h["p_in"], h["g"]
-    else:
-        x, g = d["p_final"], d["g"]
     M = d["M"]
-    J = {nu: mid(g[nu - 1]) + 1j * mid(g[nu]) for nu in range(1, M + 1, 2)}
-    return [float(v) for v in x], J, float(d["path"][2]), M
+    if "r1" in d:
+        x = [float(p) + mid(s) for p, s in zip(d["p_final"], d["sH"])]
+        J = {nu: 0j for nu in range(1, M + 1, 2)}
+        J[1] = mid(d["r1"][0]) + 1j * mid(d["r1"][1])
+    else:
+        h = d["history"][-1]
+        x = [float(v) for v in h["p_in"]]
+        J = {nu: mid(h["g"][nu - 1]) + 1j * mid(h["g"][nu]) for nu in range(1, M + 1, 2)}
+    return x, J, float(d["path"][2]), M
 
 
 def harmonic(z, nu):
