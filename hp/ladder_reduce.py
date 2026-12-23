@@ -12,7 +12,8 @@ onto a surface of near-solutions and then moves along it by steps of noise. So t
 surface, to |F| below --near (--approach=held: without a step along the weak directions). Then U and V span the k = kf + 1 weakest
 left and right directions, and F(z) + U s = 0 with V.(z - z0) = t is well conditioned. It gives s(t), k numbers of k, and s = 0 is a
 solution of F = 0. Newton on s(t), each step of t cut to --dt and until the next one, with the same ds/dt, is shorter, finds it. The
-k + 1 smallest gains are printed: the last must be far below the others. The directions are taken again after a first point of more
+k + 1 smallest gains are printed: the last must be far below the others. A step of at most 1e-8 that is not followed by a shorter
+one is the floor of s, and ends the search. The directions are taken again after a first point of more
 than three steps and after t moves by 1.
 
 --kf lists the stages: harmonics 1 to kf of p1 are free, and those above, to 13 or the last one listed, are held at their
@@ -264,6 +265,9 @@ def stage(c, z, h, k, o, log, t0):
     for n in range(int(o["steps"])):
         got = r.at(z, s, t, min(1e-31, 1e-13 / float(r.gv.max())), show=show)
         theta = 0.0 if last is None else np.inf if got is None else np.linalg.norm(full(last[3], got[1])) / np.linalg.norm(last[4])
+        if last is not None and theta > 1.0 - 0.25 * q and np.abs(last[4]).max() <= 1e-8:
+            print(f"  the floor: after a step of {np.abs(last[4]).max():.1e} the next one is no shorter", flush=True)
+            return last[1], max(last[5], float(np.abs(last[2][0]).max())), True
         if got is None and last is None or q < 1e-3 and theta > 1.0 - 0.25 * q:
             print(f"STOP: no {'point at' if got is None else 'shorter next step from'} t {t}", flush=True)
             return z, 1.0, False
@@ -288,7 +292,7 @@ def stage(c, z, h, k, o, log, t0):
                 return z, 1.0, False
             z, s, S, it, nF = got
         dt = full(S, s)
-        last = (t, z, s, S, dt)
+        last = (t, z, s, S, dt, nF)
         big = float(np.abs(dt).max())
         a = c.amp(z)
         print(f"  |t| {np.abs(t).max():.6f}: |s| {np.abs(s[0]).max():.1e}, next step {big:.1e}, Delta {z[0][-1]:.13f}, A {abs(a[1]):.7f}, "
