@@ -1,23 +1,23 @@
 key,value
-points,282
+points,510
 closure_F_at_pi,2.453355229922485e-14
-resolved,90
+resolved,100
 sup_S_all,731692.0773912637
 sup_S_resolved,708469.6562560055
 arg_sup_S_resolved,-0.6908030438118127
 sup_G_all,317.81272958936097
-sup_G_resolved,2.735840837264877
+sup_G_resolved,5.296850326505775
 phi_min,3.141592653589793
 phi_max,6.283185307179586
-mirror_points,282
+mirror_points,510
 sup_S_all_with_mirror,731692.0773912637
 sup_S_resolved_with_mirror,708469.6562560055
 arg_sup_S_resolved_with_mirror,-0.6908030438118127
-sup_G_all_with_mirror,551375.8561144233
-sup_G_resolved_with_mirror,2.735840837264877
-resolved_with_mirror,97
-ratio_G_to_series22_resolved,n 97; 10/50/90 percent 0.74 0.893 1.76
-ratio_G_to_series22_unresolved,n 467; 10/50/90 percent 0.704 157 1.05e+04
+sup_G_all_with_mirror,1149219.1857023248
+sup_G_resolved_with_mirror,5.296850326505775
+resolved_with_mirror,107
+ratio_G_to_series22_resolved,n 107; 10/50/90 percent 0.715 0.829 1.62
+ratio_G_to_series22_unresolved,n 913; 10/50/90 percent 0.689 190 8.52e+04
 cauchy_bound_sigma_0,731692.0773912637
 measured_abs_sigma_0,1.0
 cauchy_bound_sigma_1,60974.339782605304
