@@ -901,3 +901,29 @@ def cmd_edge(pos, opt):
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "edge":
     sys.exit(0 if cmd_edge([a for a in sys.argv[1:] if not a.startswith("--")], {}) else 1)
+
+
+def cmd_junction(pos, opt):
+    """junction FILE_A FILE_B [--bar=1e-6]: the records of the two chains at the same point of the circle (|x - x'| under 1e-7 R) and the matching radius: F_+-3 against each other.
+    Exit 0 when there is such a point and every one agrees to the bar. --mutate=swap exchanges F_3 and F_-3 of the first file's records (exit 1 when the chains agree: the control)"""
+    bar = float(opt.get("bar", 1e-6))
+    A, B = read_nodes([pos[1]], withdu=False), read_nodes([pos[2]], withdu=False)
+    rows = []
+    for a in A:
+        b = min(B, key=lambda c: abs(c["x"] - a["x"]))
+        if abs(b["x"] - a["x"]) > 1e-7 * RAD or abs((a["r1"] or 0) - (b["r1"] or 0)) > 1e-9:
+            continue
+        ua = a["u"][::-1] if "swap" in MUT else a["u"]
+        rows.append((a["t"].real, float(np.max(np.abs(ua - b["u"]) / np.abs(b["u"]))), a["r1"]))
+    for t, e, r1 in rows:
+        print(f"arg {t:+.5f} r1 {r1:.5f}: F_+-3 of the two chains differ by {e:.2e} (bar {bar:.0e}): {'ok' if e < bar else 'FAIL'}")
+    if not rows:
+        print("no point of the two chains in common at one matching radius")
+        return False
+    return all(e < bar for _, e, _ in rows)
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "junction":
+    argv = sys.argv[1:]
+    MUT = {a.split("=")[1] for a in argv if a.startswith("--mutate=")}
+    sys.exit(0 if cmd_junction([a for a in argv if not a.startswith("--")], {k: v for k, _, v in (a[2:].partition("=") for a in argv if a.startswith("--"))}) else 1)
