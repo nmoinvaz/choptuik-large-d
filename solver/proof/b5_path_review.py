@@ -752,9 +752,10 @@ def setup(box="1.2e-9"):
         lemma_s_make()
     ls, eta = lemma_s_load()
     N = ls["N"]
-    b = arb(box)
-    Ab = acb(arb(A_STAR, b), arb(0, b))
-    Wb = acb(arb(WF_STAR, b), arb(0, b))
+    bre, _, bim = box.partition(",")
+    bre, bim = arb(bre), arb(bim or bre)
+    Ab = acb(arb(A_STAR, bre), arb(0, bim))
+    Wb = acb(arb(WF_STAR, bre), arb(0, bim))
     Ys_mid = formal_series(A0, W0_, N)
     Ys_ball = formal_series(Ab, Wb, N)
     ctx.prec = PREC
@@ -876,20 +877,50 @@ def cmd_label():
     qn = norm_inf_up(Qs)
     H2s = arb((H2s * qn).upper())
     eps_flow = arb((n_HmI + n_H1 * eps1 + H2s).upper())
-    res = dict(ustar=U_STAR, z1=Z1, panels=len(panels), eps1=float(eps1.upper()), HmI=float(n_HmI.upper()), H1=float(n_H1.upper()),
+    # the slow components at u*, per unit |a(0)|: ||V^-1 phi_P(u*)|| <= pt, |phi_C(u*)| <= psC (phi_P = u*^(lr + 1) P^, phi_C = u*^(lr + 3) C^)
+    lr_lo = min(float(l.real.lower()) for l in lamp)
+    def slow_end(rows, cols_slow, sl_const):
+        best = arb(0)
+        for i in rows:
+            r = sum((up_abs(T[i, j]) for j in (2, 3)), arb(0)) * (1 + eps1)
+            r += sum((up_abs(T[i, j]) * (Phat if j in (0, 1) else Chat) for j in cols_slow), arb(0))
+            if r > best:
+                best = r
+        return best
+    sl = slow_end((0, 1), (0, 1, 4, 5, 6), None)
+    sc_ = slow_end((4, 5, 6), (0, 1, 4, 5, 6), None)
+    ustar_a = arb(U_STAR)
+    pt = arb((sl * ustar_a ** (arb(lr_lo) + 1) * sc["Vinv_norm"] * arb("1.000001")).upper())
+    psC = arb((sc_ * ustar_a ** (arb(lr_lo) + 3) * arb("1.000001")).upper())
+    res = dict(ustar=U_STAR, z1=Z1, panels=len(panels), eps1=float(eps1.upper()), pt=float(pt.upper()), psC=float(psC.upper()), HmI=float(n_HmI.upper()), H1=float(n_H1.upper()),
                H2s=float(H2s.upper()), eps_flow=float(eps_flow.upper()), kmax=float(pert["Kmax"].upper()),
                perturbation=float(pert["bound"].upper()), int_E=float(pert["m"].upper()),
                H1_entries=[[H1[i, j].mid().str(8) for j in range(2)] for i in range(2)],
                H1_rad=max(float(H1[i, j].rad()) for i in range(2) for j in range(2)),
                lam=[l.mid().str(10) for l in lamp], mutate=MUT, sec=time.time() - t0, flint="0.9.0")
     print(json.dumps(res, indent=1))
+    ref = 0.0857
+    ok = abs(res["eps_flow"] - ref) / ref < 0.2
+    # the review's double-precision label variation R(z0 -> 0) = 0.060587 (b5_flow_review_label.json): ||H1 - I|| differs from it by at
+    # most ||H1|| eps1 (the part of the variation on (0, z1]), and eps_flow bounds it
+    rrev = json.load(open(os.path.join(HERE, "b5_flow_review_label.json")))["rows"][-1]["R"]
+    near = abs(res["HmI"] - rrev) <= res["H1"] * res["eps1"]
+    print(f"review's numeric label variation {rrev:.5f}; | ||H1 - I|| - it | = {abs(res['HmI'] - rrev):.5f} <= ||H1|| eps1 = {res['H1'] * res['eps1']:.5f}: {near}; "
+          f"eps_flow >= it: {res['eps_flow'] >= rrev}")
+    ok = ok and near and res["eps_flow"] >= rrev
+    res["ok"] = bool(ok)
     out = OPTS.get("json")
     if out:
         json.dump(res, open(out, "w"), indent=1)
-    ref = 0.0857
-    ok = abs(res["eps_flow"] - ref) / ref < 0.2
+    if OPTS.get("chain"):                        # a label record in the shape b5_jump.py and b7_ift.py read: the stored one with my values
+        d = json.load(open(os.path.join(HERE, "b5_labelflow_path_u0.00919681.json")))
+        d["ok"] = bool(ok)
+        d["epsL"] = res["eps_flow"]
+        d["flow_pt"], d["flow_psC"] = res["pt"], res["psC"]
+        d["flow_record"] = dict(source="b5_path_review.py label", **{k: res[k] for k in ("eps_flow", "eps1", "HmI", "H1", "H2s", "pt", "psC")})
+        json.dump(d, open(OPTS["chain"], "w"), indent=1)
     print(f"eps_flow = {res['eps_flow']:.5f} (record 0.08568; within 20 %: {ok})")
-    return 0 if (ok and MUT is None) or (MUT and not ok) else 1
+    return 0 if ok else 1
 
 
 
@@ -969,7 +1000,7 @@ NAMES = ["P+1", "P-1", "F+1", "F-1", "C+0", "C+2", "C-2"]
 
 def b5_constants():
     z = json.load(open(os.path.join(HERE, B5_Z)))[0]
-    st = json.load(open(os.path.join(HERE, B5_START)))[0]
+    st = json.load(open(os.path.join(HERE, OPTS.get("start", B5_START))))[0]
     h8 = json.load(open(os.path.join(HERE, H8_JSON)))
     ss = st["supersolution"]
     dl = {"P": h8["delta"]["P"], "F": h8["delta"]["Phi"], "C": h8["delta"]["C"], "v": h8["delta"]["th"]}
@@ -1008,7 +1039,7 @@ def assemble_flow(panels, Sk, xa, gams):
 def cmd_flow():
     t0 = time.time()
     ctx.prec = PREC
-    Ys_mid, Ys_ball, mod, eta, ls = setup()
+    Ys_mid, Ys_ball, mod, eta, ls = setup(OPTS.get("box", "1.2e-9"))
     frame = Frame("W")
     kp, kc = frame.kp, frame.kc
     L0 = arb(OPTS.get("L0", "79"))
@@ -1083,13 +1114,42 @@ def cmd_flow():
                crude_max_x=max(node_x), xball=XBALL, ball_ok=bool(ball_ok),
                Gam_Phi=float(Gam_Phi.upper()), R_C=float(cst["R_C"].upper()), spiral_c=float(c_sp.mid()), mutate=MUT, sec=time.time() - t0,
                flint="0.9.0")
+    rec = 17404.703872465085
+    ok = (xphi <= 2 * rec) and ball_ok
+    # (i) my x at the end bounds the review's true flow row by row (b5_flow_review_flow.json, last row, in V units)
+    rv = json.load(open(os.path.join(HERE, "b5_flow_review_flow.json")))
+    true_last = rv["true_bound"][-1]
+    ust = float(arb(U_STAR).mid())
+    true_x = [true_last[i] / (ust if i in (2, 3) else 1) for i in range(7)]
+    row_ok = all(xs[i] >= true_x[i] for i in range(7))
+    print(f"my x_end against the review's true flow, rows P+1 P-1 F+1 F-1 C0 C2 C-2: min ratio {min(xs[i] / true_x[i] for i in range(7)):.2f} (>= 1: {row_ok})")
+    ok = ok and row_ok
+    # (ii) my nominal transfer matrix against the review's numerical one (b5_path_review_rvT.json, made by `reviewT`), in V units
+    rvt = os.path.join(HERE, "b5_path_review_rvT.json")
+    if os.path.exists(rvt):
+        Trv = json.load(open(rvt))["T"]
+        U0, Ue = 1 / float(arb(Z0).mid()), 1 / ust
+        sc_ = [float(v.upper()) for v in scl]
+        Dn = [sc_[0], sc_[1], sc_[2] * Ue, sc_[3] * Ue, sc_[4], sc_[5], sc_[6]]
+        D0 = [sc_[0], sc_[1], sc_[2] * U0, sc_[3] * U0, sc_[4], sc_[5], sc_[6]]
+        dev, mx = 0.0, 0.0
+        for i in range(7):
+            for j in range(7):
+                mine_ij = complex(float(Sk[0][i, j].real.mid()), float(Sk[0][i, j].imag.mid())) * D0[j] / Dn[i]
+                dev = max(dev, abs(abs(mine_ij) - abs(complex(*Trv[i][j]))))
+                mx = max(mx, abs(complex(*Trv[i][j])))
+        print(f"my |T| against the review's numerical |T| (entrywise, relative to the largest entry): {dev / mx:.2e}")
+        res["T_dev_vs_review"] = dev / mx
+        ok = ok and dev / mx < 3e-3
+    res["ok"] = bool(ok)
     print(json.dumps(res, indent=1))
     if OPTS.get("json"):
         json.dump(res, open(OPTS["json"], "w"), indent=1)
-    rec = 17404.703872465085
-    ok = (xphi <= 2 * rec) and ball_ok
+    if OPTS.get("chain"):                        # the shape b5_jump.py --flow reads: ok, ustar, xPhi = [x_Phi,-1, x_Phi,+1]
+        json.dump(dict(ok=bool(ok), ustar=float(arb(U_STAR).mid()), xPhi=[xs[3], xs[2]], xPhi_sum=xphi, source="b5_path_review.py flow", box=OPTS.get("box", "1.2e-9")),
+                  open(OPTS["chain"], "w"), indent=1)
     print(f"x_Phi sum = {xphi:.1f} (record {rec:.1f}; review's true flow 856.2; bar [856, {2 * rec:.0f}]: {ok})")
-    return 0 if (ok and MUT is None) or (MUT and not ok) else 1
+    return 0 if ok else 1
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -1265,8 +1325,29 @@ def cmd_planted():
     return 0 if ok else 1
 
 
+def cmd_reviewT():
+    """run the review's numerical transport (b5_flow_review.run_flow: BDF on cubic splines of the Jacobian, double precision) and
+    write its transfer matrix X(u* <- z0) and the forced solution Vf at the end of the path, in V units (8 min the first time)"""
+    import numpy as np
+    sys.argv[1:] = ["--cache=" + OPTS.get("cache", os.path.join(os.path.expanduser("~"), "rv_grid.npz"))]
+    import b5_flow_review as R
+    res = R.run_flow()
+    tl = np.array([res["taus"][-1]])
+    T = np.zeros((7, 7), complex)
+    for j in range(7):
+        T[:, j] = R._eval_col(res, j, tl)[0, :7]
+    Vf = R._eval_col(res, 7, tl)[0, :7]
+    out = dict(T=[[[float(T[i, j].real), float(T[i, j].imag)] for j in range(7)] for i in range(7)],
+               Vf=[[float(v.real), float(v.imag)] for v in Vf], source="b5_flow_review.run_flow, default options")
+    json.dump(out, open(OPTS.get("json", os.path.join(HERE, "b5_path_review_rvT.json")), "w"), indent=1)
+    print("written")
+    return 0
+
+
 if __name__ == "__main__":
     ctx.prec = PREC
+    if CMD == "reviewT":
+        sys.exit(cmd_reviewT())
     if CMD == "selfcheck":
         sys.exit(cmd_selfcheck())
     if CMD == "series":
