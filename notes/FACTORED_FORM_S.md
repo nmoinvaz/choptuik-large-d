@@ -1805,4 +1805,6 @@ inverse limit, the size of the 1/n term on the points, and the second derivative
     python3 join2_weak.py radii
 
 and `python3 solver/proof/b8m3_lc.py check --M=3` from the root for the outer side. `join2_weak.csv` has one row per
-point.
+point, made on arm64 macOS. A rerun of `compare` on x86-64 Linux gives the same verdicts and the same digits but in the
+slow row's two sine columns, which move by up to 0.2% (double precision). The blocks and the logs are in raw
+`I1128-weak-mm5/`.
