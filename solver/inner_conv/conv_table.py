@@ -4,6 +4,7 @@
     conv_table.py run first|second --out=DIR --start=STATE.npz A:D,D,... [...]   solve the ladder at each D, continuing from the D before
                                   [--ladder=M:J,...] [--tag=NAME]                records in DIR/NAME.jsonl, states in DIR/states/
     conv_table.py make DIR [DIR ...] --csv=data/conv_table.csv [--mp=DIR]        the table from the records (and conv_vmp.py's JSON files)
+                                   [--full=no]                                    errors only: the full solves are not read
     conv_table.py check [--csv=data/conv_table.csv] [--mutate=e]                 recompute three rows from the stored zeros; exit 1 on a miss
 
 STATE.npz is a state of conv_v.py. At a D the final point is the largest M of the ladder at its largest J. The change by M is its
@@ -41,9 +42,13 @@ def inverse(D, mutate=None):
 
 def solve(M, J, a, D, start, x0, mutate=None):
     """the point (M, J, a, D) from the state (start, x0) of another truncation, variable or D"""
-    s = ConvV(M, J, a, inverse(D, mutate)); x = s.lift(start, x0); t0 = time.time(); x, r, step = newton(s, x); q = s.report(x)
+    s = ConvV(M, J, a, inverse(D, mutate)); x = s.lift(start, x0); t0 = time.time(); x, r, step = newton(s, x); calls = 1
+    while r > 1e-11 and calls < 6:  # newton returns once omega's step is small, which can leave |R| far above its floor
+        x, r2, step = newton(s, x); calls += 1; stuck = not r2 < r / 10; r = min(r, r2)
+        if stuck: break
+    q = s.report(x)
     rec = dict(D=D, M=M, J=J, a=a, Delta=float(q["Delta"]), R=float(r), step=float(step), A=float(q["A"]), radius=float(q["radius"]),
-               sec=round(time.time() - t0, 1), ok=bool(np.isfinite(r) and r < 1e-6 and step < 1e-8))
+               calls=calls, sec=round(time.time() - t0, 1), ok=bool(np.isfinite(r) and r < 1e-8 and step < 1e-8))
     return s, x, rec
 
 
@@ -120,7 +125,7 @@ def ladder_errors(pts):
     return last, cm, cj
 
 
-def make(dirs, out, mpdir):
+def make(dirs, out, mpdir, compare=True):
     recs = {}
     for d in dirs:
         for f in sorted(glob.glob(os.path.join(d, "*.jsonl"))):
@@ -130,11 +135,11 @@ def make(dirs, out, mpdir):
     high = {}
     for f in glob.glob(os.path.join(mpdir, "*.json")) if mpdir else []:
         q = json.load(open(f)); high[os.path.basename(f).split("_")[0], q["D"], q["M"], q["J"]] = q["Delta"]
-    full = Full(); rows = []
+    full = Full() if compare else None; rows = []
     order = lambda k: (k[0], 0 if k[1] == "inf" else 1, -float(k[1]) if k[1] != "inf" else 0)
     for sol, D in sorted(recs, key=order):
         last, cm, cj = ladder_errors(recs[sol, D]); err = None if cm is None or cj is None else max(cm, cj)
-        ref = full.at(sol, D); q = high.get((sol, D, last["M"], last["J"])); e2 = lambda v: "" if v is None else "%.1e" % v
+        ref = full.at(sol, D) if full else None; q = high.get((sol, D, last["M"], last["J"])); e2 = lambda v: "" if v is None else "%.1e" % v
         rows.append(dict(solution=sol, D=D, M=last["M"], J=last["J"], a=last["a"], Delta="%.15f" % last["Delta"], change_M=e2(cm), change_J=e2(cj),
                          diff_full=e2(None if ref is None else float(mp.mpf(last["Delta"]) - ref[0])), R=e2(last["R"]), error=e2(err),
                          full_err="" if ref is None else ref[1], full_source="" if ref is None else ref[2],
@@ -181,7 +186,7 @@ if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--"))
     if not a: sys.exit(__doc__)
     if a[0] == "run": run(a[1], kw["out"], kw["start"], a[2:], kw.get("ladder", LADDER), kw.get("tag", a[1]))
-    elif a[0] == "make": make(a[1:], kw["csv"], kw.get("mp"))
+    elif a[0] == "make": make(a[1:], kw["csv"], kw.get("mp"), kw.get("full") != "no")
     elif a[0] == "check":
         bad = check(kw.get("csv", os.path.join(HERE, "data", "conv_table.csv")), kw.get("mutate"))
         print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
