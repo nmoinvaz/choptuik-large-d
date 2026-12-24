@@ -24,6 +24,7 @@ Eliminating k gives 1 - K(lambda) of A_all_modes.md section 1, and the multiplic
              whole grid, which holds what the cut at J and M leaves out; also the centre file's sha256 in the json),
              --tj=T (spectrum: the further similarity (h_j, k_j) -> T^-j (h_j, k_j), that is the coefficients taken at the radius rho/T. The eigenvalues
              are unchanged in exact arithmetic; the condition numbers, and so float64's error, are not. The second solution needs T = 0.7),
+             --direct (the fields' products by direct convolution in place of FFT. Solution 3 needs it: its errors fall about tenfold),
              --ulp=SEED (every coefficient of the fields Y, c, W, Z, G moved by one unit in the last place, signs from SEED: does a result
              depend on one rounding),
              --eps=1.3e-14 (the size of the error of Y, in the norm of A_all.md section 2, that the data term allows), --rho_p=0.9
@@ -56,8 +57,14 @@ def load(path):
 
 
 def mul2(a, b):
-    """product of two fields (j, mu) arrays, kept on the same grid"""
-    return fftconvolve(a, b)[:JF + 1, MF:3 * MF + 1]
+    """product of two fields (j, mu) arrays, kept on the same grid. By FFT, or with --direct row by row: the FFT's error is a fraction of the largest entry,
+    so it swamps the small ones, which the block's scaling then raises"""
+    if "direct" not in kw: return fftconvolve(a, b)[:JF + 1, MF:3 * MF + 1]
+    out = np.zeros_like(a)
+    for i in range(JF + 1):
+        if a[i].any():
+            for j in range(JF + 1 - i): out[i + j] += np.convolve(a[i], b[j])[MF:3 * MF + 1]
+    return out
 
 
 def fields(rho, om, Y):
@@ -254,7 +261,7 @@ def cmd_spectrum(F):
     if "tj" in kw:
         d = float(kw["tj"]) ** np.tile(np.repeat(np.arange(J + 1), M + 1), 2); Ls *= d[None, :]; Ls /= d[:, None]; s = s * d
     ev = np.linalg.eigvals(Ls); say(f"eigvals in {time.time() - t:.0f} s")
-    se = strip_eigs(ev, om, LINE); res = dict(J=J, M=M, n=n, omega=om, line=LINE)
+    se = strip_eigs(ev, om, LINE); res = dict(J=J, M=M, n=n, omega=om, line=LINE, direct="direct" in kw)
     if "tj" in kw: res["tj"] = float(kw["tj"])
     find = [se[np.argmin(np.abs(se - z))] for z in (0, 1, 2)]; res["sel"] = [complex(z) for z in find]; err = [abs(z - i) for i, z in enumerate(find)]
     say("modes 0, 1, 2 found at", ", ".join(f"{z.real:.12f}{z.imag:+.2e}i" for z in find), " errors", ", ".join(f"{e:.1e}" for e in err))
