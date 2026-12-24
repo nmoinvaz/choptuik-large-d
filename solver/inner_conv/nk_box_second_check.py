@@ -9,6 +9,8 @@ nodes of the interval (the program's A is the polynomial through those), and the
 
     nk_box_second_check.py residual                          the centre in the system written here, at e = 0, 1/4000, 1/2000
     nk_box_second_check.py columns RECORD.json --centre=FILE  at least ten columns, against the bounds in the record
+    nk_box_second_check.py interp RECORD.json --centre=FILE   the error of the interpolation in t, against Lemma 5  [--mutate=deg0]
+    nk_box_second_check.py matprod --centre=FILE [--n=50 --spread=3 --scale=1 --wrong=1e-12]   a float64 product against gamma_(2n+20) |M||N|
         [--mutate=freezec|scalew|noinv]   (residual: --mutate=drope)
 Every command exits 0 only when its check holds.  The program's record must have been made with --probe=N for the same
 sizes (J, M, nu1, L, Jw); the columns are the probe's, at the probe's t, and the bound is the one the program used."""
@@ -264,9 +266,86 @@ def cmd_columns(cfg):
     return 0 if ok else 1
 
 
+# ---- the bound of the interpolation in t, measured ----
+
+def cmd_interp(cfg):
+    """the error of the degree-7 interpolation in t of the block rows of d Phi h, at 21 values of t, against
+    (1 + Lebesgue) tau of the record (Lemma 5)"""
+    rec = json.load(open(cfg.record)); cen = load_centre(cfg.centre)
+    J, M, L = rec["J"], rec["M"], rec["L"]
+    a, b = Fraction(rec["a"]), Fraction(rec["b"]); m, h = (a + b) / 2, (b - a) / 2
+    K = L + 1; sysm = System(K); blk = Block(J, M, K); Jr = J + 1
+    nnode = 8 if cfg.mutate != "deg0" else 1
+    nodes = cheb(nnode)
+    cols = [(0, 1), (0, 11), (5, 5), (J, 1), (J, 11), (J, -11), (J - 3, 3), (6, 9), (1, -7), (9, 1), (J, M), (3, 5), (-1, 0)]
+    bound = (1 + rec["lebesgue"]) * rec["disc"]["tau"]
+    tt = np.linspace(-1, 1, 21)
+    sets = {}
+    def data(t):
+        e = m + h * Fraction(float(t)); Y, w = centre_at(cen, e)
+        return sysm.lay(Y, Jr), w, float(e)
+    nodedata = [data(t) for t in nodes]
+    testdata = [data(t) for t in tt]
+    worst = 0.0; bad = 0
+    print(f"{'q':>3s} {'nu':>4s}  {'largest error of the interpolant':>34s}   bound (1 + Lebesgue) tau = {bound:.3e}")
+    for (q, nu) in cols:
+        def col(dd):
+            Yf, w, e = dd
+            return blk.rows_of(dPhi(sysm, Yf, w, e, J, q, nu))
+        nv = [col(dd) for dd in nodedata]
+        err = 0.0
+        for t, dd in zip(tt, testdata):
+            lag = lagrange(nodes, t)
+            ip = sum(l * v for l, v in zip(lag, nv))
+            err = max(err, float(np.abs(ip - col(dd)).sum()))
+        worst = max(worst, err); bad += err > bound
+        print(f"{q:3d} {nu:4d}  {err:34.3e}  {'ABOVE' if err > bound else 'below'}", flush=True)
+    ok = bad == 0
+    print(f"{len(cols)} columns, {nnode} nodes, largest error {worst:.3e}, bound {bound:.3e}:", "ok" if ok else "FAILS")
+    return 0 if ok else 1
+
+
+# ---- the bound of a float64 matrix product, measured ----
+
+def cmd_matprod(cfg):
+    """|fl(M N) - M N| <= gamma_(2n+20) |M||N| entry by entry, against an exact product (mpmath, 700 bits), on random
+    complex matrices with entries over many orders of magnitude; and the same test with one entry of fl(M N) made
+    wrong by --wrong (default 0)"""
+    import mpmath as mp
+    mp.mp.prec = 700
+    rng = np.random.default_rng(cfg.seed)
+    n = cfg.n; U = 2.0 ** -53
+    g = (2 * n + 20) * U / (1 - (2 * n + 20) * U)
+    worst = 0.0; bad = 0
+    for trial in range(cfg.trials):
+        def rnd(shape):
+            mag = 10.0 ** rng.uniform(-cfg.spread, cfg.spread, shape)
+            return cfg.scale * mag * (rng.standard_normal(shape) + 1j * rng.standard_normal(shape))
+        Mm, Nn = rnd((n, n)), rnd((n, n))
+        # the sum of four products, as the program forms A_k = sum_i A_i D_(k-i) (here: M N + M2 N2 + ...)
+        parts = [(Mm, Nn)] + [(rnd((n, n)), rnd((n, n))) for _ in range(3)]
+        comp = sum(a @ b for a, b in parts)
+        absb = sum(np.abs(a) @ np.abs(b) for a, b in parts)
+        mat = lambda x: mp.matrix(x.tolist())
+        ex = sum((mat(a) * mat(b) for a, b in parts), mp.zeros(n, n))
+        exn = np.array([[complex(ex[i, j]) for j in range(n)] for i in range(n)])
+        # complex(ex) rounds the exact value once, which is within U of it and below the bound by a wide margin
+        err = np.abs(comp - exn)
+        if cfg.wrong:
+            i, j = np.unravel_index(np.argsort((g * absb).ravel())[(n * n) // 2], (n, n))     # an entry with the median bound
+            err[i, j] = abs(comp[i, j] + cfg.wrong - exn[i, j])
+            print(f"    wrong entry {i},{j}: its bound is {g * absb[i, j]:.2e}, the error added {cfg.wrong:.1e}")
+        r = (err / (g * absb)).max()
+        worst = max(worst, r); bad += r > 1
+        print(f"trial {trial}: n = {n}, largest error / gamma |M||N| = {r:.3e}", flush=True)
+    ok = bad == 0
+    print(f"largest ratio {worst:.3e} (must stay below 1):", "ok" if ok else "FAILS")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["residual", "columns"])
+    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod"])
     ap.add_argument("record", nargs="?")
     ap.add_argument("--centre", required=True)
     ap.add_argument("--K", type=int, default=132)
@@ -274,9 +353,15 @@ def main():
     ap.add_argument("--Jlow", type=int, default=60)
     ap.add_argument("--resmax", type=float, default=2e-12)
     ap.add_argument("--tol", type=float, default=1e-3)
-    ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope"])
+    ap.add_argument("--n", type=int, default=50)
+    ap.add_argument("--trials", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--wrong", type=float, default=0.0)
+    ap.add_argument("--spread", type=float, default=3.0)
+    ap.add_argument("--scale", type=float, default=1.0)
+    ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope", "deg0"])
     cfg = ap.parse_args()
-    return cmd_residual(cfg) if cfg.cmd == "residual" else cmd_columns(cfg)
+    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod)[cfg.cmd](cfg)
 
 
 if __name__ == "__main__":
