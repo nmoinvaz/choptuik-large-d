@@ -76,7 +76,7 @@ def main():
         print("  rows from the first row (float64 recursion), sum over mu of |difference| times rho^j; the center's own rows as the reference:\n  j | solver - center | center's recursion - its rows | |row| of the center")
         for j in range(0, J + 1, max(1, J // 12)): print(f"  {j:3d} | {2 * np.abs(Ps[j] - Pc[j]).sum():.2e} | {2 * np.abs(Pc[j] - Pn[j]).sum():.2e} | {2 * np.abs(Pn[j]).sum():.2e}")
     if "box" in kw:
-        o = json.load(open(kw["box"])); lo, hi = map(Fraction, o["box"]); e = 1 / (Fraction(str(Ds)) - 2); s = mp.mpf((e - (lo + hi) / 2) / ((hi - lo) / 2)); t = [mp.mpf(1), s]
+        o = json.load(open(kw["box"])); lo, hi = map(Fraction, o["box"]); e = 1 / (Fraction(str(Ds)) - 2); s = (lambda f: mp.mpf(f.numerator) / f.denominator)((e - (lo + hi) / 2) / ((hi - lo) / 2)); t = [mp.mpf(1), s]
         while len(t) < len(o["w"]): t.append(2 * s * t[-1] - t[-2])
         wb = mp.fsum(mp.mpf(x) * y for x, y in zip(o["w"], t)); rb = mp.mpf(o["radius"]); dd = abs(ws - wb); ok = dd <= rb; bad += not ok
         print(f"  omega of the box polynomial at this D: {mp.nstr(wb, 17)}, |solver - box| = {mp.nstr(dd, 3)} against the box radius {mp.nstr(rb, 3)}: {'inside' if ok else 'OUTSIDE'}")
