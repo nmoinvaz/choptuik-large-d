@@ -34,6 +34,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FORMULA_REFIT.md](FORMULA_REFIT.md) | The rational form for Δ refitted on the double-double rows (#1189 part 2) |
 | [FORM_S_NK.md](FORM_S_NK.md) | Form S releases by Newton–Krylov with a reused Jacobian (#1117) |
 | [GHOST_ADMIXTURE.md](GHOST_ADMIXTURE.md) | Ghost admixture: growth rates of a test scalar field on the DSS solution |
+| [GOOD_LINES.md](GOOD_LINES.md) | Lines on which form A can be integrated inside the light cone (#1326) |
 | [GPU_FEASIBILITY.md](GPU_FEASIBILITY.md) | GPUs for multidouble's arithmetic: a feasibility study for the solver (2026-11-05) |
 | [HARMONY.md](HARMONY.md) | what neighbouring fields and this project can do for each other (2026-11-07) |
 | [HELD_HARMONICS.md](HELD_HARMONICS.md) | Held harmonics: what holding them costs Δ at large D, and a better way to hold them (2026-11-06) |
