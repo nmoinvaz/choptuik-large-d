@@ -26,8 +26,8 @@ $`x=1`$, so an exit is never undone. One $`\lambda`$ in $`(0,1)`$ therefore clos
 $`P_1(x)-x`$ is negative near 0 and can change sign only at a closed ingoing ray. So there is no closed ray exactly
 when every point lies on such a line. This needs neither filling nor non-crossing for "only if".
 
-**Coordinates.** With no closed ray, $`\partial P_\lambda/\partial\lambda \lt 0`$ makes $`\lambda(x_0)`$ smooth on $`[0,1]`$,
-with $`\lambda(0)=0`$ and $`\lambda(1)=1`$. The derivative $`y = \partial x/\partial x_0`$ solves
+**Coordinates.** With no closed ray, $`\partial P_\lambda/\partial\lambda \lt 0`$ makes $`\lambda(x_0)`$ smooth,
+with $`\lambda(0)=0`$, $`\lambda(1)=1`$. The derivative $`y = \partial x/\partial x_0`$ solves
 
 ```math
 \omega y_\theta = (1-\lambda c_x)\,y - \lambda'(x_0)\,c, \qquad y(0)=y(2\pi)=1 .
