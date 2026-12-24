@@ -9,7 +9,7 @@ Derivative along h:  d = H(Y1 h + Z1 dZ + R1 d),  dZ = B(W I d + c h),  dK = A_e
 What the matrices leave out is bounded with weighted norms: a path that moves the harmonic by s in all costs exp(-sigma s) times the operator's bound
 Op = |c|^2/rho + d0 (|c||W| + rho|G|)/2, d0 = (|Y1| + |Z1||c|/rho)/(1 - q), q = |Z1||W|/2 + |R1|, taken with the weights exp(sigma|mu|); powers likewise with x^j.
 
-    nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre] [--mutate=...]      START: conv.py state or saved centre; D = inf allowed; --centre stops once the centre is saved"""
+    nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre=1] [--mutate=...]      START: conv.py state or saved centre; D = inf allowed; --centre=1 stops once the centre is saved"""
 import json
 import sys
 import time
@@ -22,7 +22,7 @@ import conv
 from nk_cert import Fld, U, apply_B, exponential, integral, scale, up
 
 ctx.prec = 128; Z0 = acb(0)
-kw = dict((v[2:] + "=1").split("=")[:2] for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate")
+kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate")
 g4 = lambda k: 4 * (k + 4) * U * 1.01
 
 
@@ -120,7 +120,14 @@ class Norms:
         s.opz = n["c"] + n["Z1"] / (1 - s.q) * s.back if s.q < 1 else np.inf
 
 
-def pack(f): return [[j, i - f.L, float(z.real), float(z.imag)] for j, p in enumerate(f.rows()) for i, z in enumerate(p) if abs(complex(z)) > 1e-40]
+def pack(rows, L):
+    """[power, harmonic, real, imaginary] and the rest beyond float64, as two more numbers"""
+    out = []
+    for j, p in enumerate(rows):
+        for i, z in enumerate(p):
+            if abs(complex(z)) > 1e-40: x, y = float(z.real), float(z.imag); out.append([j, i - L, x, y, float(z.real - x), float(z.imag - y)])
+    return out
+def unpacked(v): return acb(arb(v[2]) + (v[4] if len(v) > 4 else 0), arb(v[3]) + (v[5] if len(v) > 4 else 0)).mid()
 
 
 class Point:
@@ -131,19 +138,21 @@ class Point:
         s.half = {(int(a), int(b)): i for i, (a, b) in enumerate(zip(np.repeat(np.arange(J + 1), len(s.mo)), np.tile(s.mo, J + 1)))}
 
     def load(s, name):
-        """Y (float64, scaled by rho^j), w and Eh of a saved center or a conv.py state"""
-        Jc, Mc, N, L, e, rf = s.Jc, s.Mc, s.N, s.L, s.e, s.rf; full = np.zeros((Jc + 1, 2 * Mc + 1), complex); Eh = None
+        """Y (scaled by rho^j), w and Eh of a saved center or a conv.py state"""
+        Jc, Mc, N, L, e, rf = s.Jc, s.Mc, s.N, s.L, s.e, s.rf; full = [[Z0] * (2 * Mc + 1) for _ in range(Jc + 1)]; Eh = None
         if name.endswith(".json"):
-            o = json.load(open(name)); w = float(o["omega"]); g = rf / float(Fraction(o["rho"]))
-            for j, m, x, y in o["Y"]:
-                if j <= Jc and abs(m) <= Mc: full[j, m + Mc] = (x + 1j * y) * g ** j
+            o = json.load(open(name)); w = arb(o["omega"]).mid(); g = s.fr / Fraction(o["rho"]); g = arb(g.numerator) / g.denominator
+            for v in o["Y"]:
+                if v[0] <= Jc and abs(v[1]) <= Mc: full[v[0]][v[1] + Mc] = unpacked(v) * g ** v[0]
             if o.get("Eh") and e != 0:
                 k = float(e) * (float(Fraction(o["D"])) - 2); h = [[Z0] * (2 * L + 1) for _ in range(N + 1)]                # E - Y^2/2 is close to linear in e
-                for j, m, x, y in o["Eh"]:
-                    if j <= N and abs(m) <= L: h[j][m + L] = acb(x, y) * (g ** j * k)
+                for v in o["Eh"]:
+                    if v[0] <= N and abs(v[1]) <= L: h[v[0]][v[1] + L] = (unpacked(v) * g ** v[0] * k).mid()
                 Eh = Fld.of(h, L)
         else:
-            q, x = conv.load(name); D, w = q.unpack(x); i, l = min(Jc, q.J) + 1, min(Mc, q.L); full[:i, Mc - l:Mc + l + 1] = D[:i, q.L - l:q.L + l + 1] * ((rf / q.rho) ** np.arange(i))[:, None]
+            q, x = conv.load(name); D, w = q.unpack(x); l = min(Mc, q.L)
+            for j in range(min(Jc, q.J) + 1):
+                for m in range(-l, l + 1): v = D[j, q.L + m] * (rf / q.rho) ** j; full[j][m + Mc] = acb(float(v.real), float(v.imag))
         return full, w, Eh
 
     def real(s, Ya):
@@ -162,7 +171,7 @@ class Point:
         full[:n, n] = -K[:, -1]; full[np.arange(n), np.arange(n)] += 1; full[n, [half[(0, 1)], half[(0, -1)]]] = 1; X = np.linalg.inv(full); g = np.append(g, n); return (X + X[np.ix_(g, g)].conj()) / 2
 
     def newton(s, full, w, Eh, goal, its):
-        Ya = s.real([[acb(float(v.real), float(v.imag)) for v in p] for p in full]); Ya = [[v.mid() for v in p] for p in Ya]; s.defect(Ya, arb(float(w)), Eh); s.st.derivative_fields(); J, M, Mc = s.J, s.M, s.Mc; dm, o1 = Mc - M, (Mc + 1) % 2
+        s.defect([[v.mid() for v in p] for p in s.real(full)], arb(w).mid(), Eh); s.st.derivative_fields(); J, M, Mc = s.J, s.M, s.Mc; dm, o1 = Mc - M, (Mc + 1) % 2
         X = s.inverse(Matrices(s.st, J, M, max(M + 14, 41), J + 6, 1e-3)); s.say("inverse of the block:", s.n + 1); past = [np.inf] * 3        # the lag of E makes the steps gain in pairs
         for it in range(its):
             size = up(sum((abs(v) for p in s.big for v in p), arb(0))); s.say(f"centre {it}: |F| {size:.1e}  Delta {float(2 * arb.pi() / s.w):.17g}")
@@ -174,7 +183,7 @@ class Point:
                     else: Ya[j][i] = Ya[j][i] - s.big[j][i]
             w = (s.w - arb(float(d[s.n].real))).mid(); s.defect([[v.mid() for v in p] for p in s.real(Ya)], w, s.st.Eh)
 
-    def save(s, name, D): json.dump(dict(rho=str(s.fr), D=D, omega=s.w.str(50, radius=False), Eh=pack(s.st.Eh) if s.e != 0 else [], Y=[[j, i - s.Mc, float(z.real), float(z.imag)] for j, p in enumerate(s.Ya) for i, z in enumerate(p) if (i - s.Mc) % 2 and abs(complex(z)) > 1e-40]), open(name, "w"))
+    def save(s, name, D): json.dump(dict(rho=str(s.fr), D=D, omega=s.w.str(50, radius=False), Eh=pack(s.st.Eh.rows(), s.st.Eh.L) if s.e != 0 else [], Y=pack(s.Ya, s.Mc)), open(name, "w"))
 
     def bounds(s, X=None, near=None):
         """R and the bounds of every column of 1 - X'F' at the enclosed fields; X: the inverse to use; near: enlarges the norms behind the bounds of infinitely many columns"""
@@ -209,9 +218,9 @@ class Point:
 def main():
     t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True); a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024"))
     ef = Fraction(0) if a[1] == "inf" else 1 / (Fraction(a[1]) - 2); e = arb(ef.numerator) / ef.denominator; s = Point(e, fr, J, M, say); s.newton(*s.load(a[0]), float(kw.get("goal", 1e-14)), int(kw.get("its", 60)))
+    if "centre" in kw: s.save(kw["save"], a[1]); return 0
     s.defect(s.Ya, s.w + arb(1e-6) if mutate == "shift" else s.w, s.st.Eh, True)
     if "save" in kw: s.save(kw["save"], a[1])
-    if "centre" in kw: return 0
     o = s.bounds(); st, mt, b0 = s.st, s.mt, o["b0"]; jj, mc = mt.cols; R = o["R"]
     say(f"D {a[1]} rho {s.rf:.6f} J {J} M {M}, centre {s.Jc}, {s.Mc}: |Y| {st.Y.norm():.3f} |c| {b0.n['c']:.4f} |E| {st.E.norm():.2f} |X'| {o['Xn']:.2e} |X'A| {o['XA']:.2e}; q {b0.q:.2e} ({mt.m_it} steps, {mt.rem:.0e} left), E within {getattr(st, 'eps', 0):.0e}; Op {b0.op:.1f}; defect outside the block {o['out']:.2e}; R {R:.2e}")
     z1, z2 = o["z"][s.inside], o["z"][~s.inside]; a1, a2 = z1.argmax(), z2.argmax(); Z_ = max(z1.max(), z2.max(), o["high"], o["wide"], o["zw"]) * (1 + 1e-12)
