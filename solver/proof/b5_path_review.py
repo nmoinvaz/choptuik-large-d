@@ -310,6 +310,22 @@ def lemma_s_make(path=LS_JSON, box=("2e-6", "1e-6")):
     return rep, out
 
 
+def lemma_s_differs(d):
+    """the entries of the tube file `d` that lemma S, run now with this run's ball and r_p over the file's box, does not give bit for bit
+    (1 s): a file edited, scaled or made by another code is refused"""
+    import b5_bounds as BB
+    keep = ctx.prec
+    ctx.prec = 320
+    rep = BB.inner_rep(RP, 12, d["box"][0], d["box"][1])
+    ctx.prec = keep
+    bad = [] if rep["ball"] == BALL else [f"lemma S ran with the ball {rep['ball']}"]
+    for (kind, m), (coef, ex) in rep["eta"].items():
+        man, e = coef.upper().man_exp()
+        if d["eta"].get(f"{kind}{m:+d}") != [str(man), int(e), int(ex)]:
+            bad.append(f"eta {kind}{m:+d}")
+    return bad
+
+
 def lemma_s_refuse(d, path, flow_box):
     """the reasons (a list; empty = accepted) why the lemma S file `d` is not the reader's own: its ball, r_p and L0 must equal the reader's,
     its box must contain the reader's parameter box, and lemma S must have passed. A file without a ball is of the default ball (the stored
@@ -800,6 +816,8 @@ def setup(box="1.2e-9"):
         lemma_s_make()
     ls, eta = lemma_s_load(path)
     bad = lemma_s_refuse(ls, path, box)
+    if not bad and "eta" in OPTS:
+        bad = [b_ + " differs from lemma S rerun" for b_ in lemma_s_differs(ls)]
     if bad:
         print(f"the lemma S file {path} is not this run's: " + "; ".join(bad) + ": refused")
         sys.exit(1)
