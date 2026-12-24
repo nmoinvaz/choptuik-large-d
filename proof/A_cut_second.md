@@ -4,7 +4,8 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 
 `solver/inner_conv/nk_cut_second.py` proves that the M-harmonic system at D = ∞ has a solution whose series at the
 center converges, one M at a time. It closes at every odd M from 1 to 25, M = 9 among them (§9), and its enclosures
-meet the first program's (§11). Until a review, what it does is called *closes*, not *certified*.
+meet the first program's (§11). Reviewed in [A_cut_second_review.md](A_cut_second_review.md), §12 and §13 excepted: the
+results of §9 are *certified*. The word *closes* below was written before the review.
 
 Sections 2 to 8 were written before the program; the wording of §5.2 was made to match it afterwards. The program and
 its verdict at M = 9 were written without reading `nk_point.py`, `nk_fixed.py`, `nk_cert.py`, `trunc_*.py` or their
@@ -22,8 +23,8 @@ even |ν| ≤ M + 1. Products nest, and each one is cut before the next.
 \xi^2 D' + s\,\xi D = [C S], \qquad \xi^2 S' + s\,\xi S = [C\,\xi D'] + [[C E] D] - [C D], \qquad \xi C' = [C E], \qquad E = \tfrac12 [D D].
 ```
 
-In the note's z = ξ² variables, D = ξP, S = zQ, V = Q − (1+s)P, W = V + [(C−1)Q] and Ê = ½[PP]. The note writes the
-last term of the V equation as [CÊP]. It is [[CÊ]P], the order of the code (`lemma6_usys_M.SysUM`, `SysXiM`,
+In the note's z = ξ² variables, D = ξP, S = zQ, V = Q − (1+s)P, W = V + [(C−1)Q] and Ê = ½[PP]. The
+last term of the V equation is [[CÊ]P], the order of the code (`lemma6_usys_M.SysUM`, `SysXiM`,
 `fixed_point_M.py`, `inner_np.py`). The order [C[ÊP]] and a single cut of the triple product give other systems
 (`--mutate=swap`, `--mutate=oneshot` below).
 
@@ -157,8 +158,9 @@ For the ω column, tail is Σ|A′[c̄Z̄] + A[c̄B′[c̄Ȳ]]| over rows outsid
 centre and of |α|, |β| or ρ/p at rows fixed by the path. So the weighted column sum is at most the same sum with every
 factor replaced by its modulus, the block rows weighted by ṽ d and the others by d, and divided by the column's own
 weight (1 for Y, κ_far for c). The sums are vector–matrix products of the matrices of moduli, on index sets that hold
-only the harmonics of each result, so each product is cut as in the map. Rows run to power J_w + 2J + 1. The arithmetic
-is float, with a factor 1 + 10⁻⁹ for rounding: each entry is a sum of fewer than 10⁵ nonnegative terms.
+only the harmonics of each result, so each product is cut as in the map. Rows run to power J_w + 2J + 1. No such column
+reaches a block row of c, so the weight κ_in plays no part here. The arithmetic is float, with a factor 1 + 10⁻⁹ for
+rounding: each entry is a sum of fewer than 10⁵ nonnegative terms.
 
 There is no tail in harmonics: the columns run over every harmonic of the model.
 
@@ -194,9 +196,9 @@ With K the largest row sum (G_Y + G_c), ‖A†(DF(x) − DF(x̄))‖ ≤ max(�
 
 ## 7. Reality, uniqueness without c, and Δ
 
-**Reality.** S(Y, c, ω) = (Y*, c*, ω*), with (Y*)_(j,μ) = conj Y_(j,−μ) and the same for c, commutes with the cuts, A,
-B and 𝒞, so F(Sx) = SF(x). x̄, A† 's domain and the norm are S-invariant. The one zero x* in the ball is then fixed by
-S: Y is real on the circle and ω is real.
+**Reality.** S(Y, c, ω) = (Y*, c*, ω*), with (Y*)_(j,μ) = conj Y_(j,−μ) and the same for c, commutes with the cuts, A, B
+and 𝒞, so F(Sx) = SF(x). x̄ and the norm are S-invariant, and so is the ball. The one zero x* in the ball is then fixed
+by S (A† need not be invariant, and is not): Y is real on the circle and ω is real.
 
 **The problem without c.** For given (Y, ω), c is fixed by F_c = 0: the map L_Y f = ¼𝒞[f[YY]] raises the power, so
 ‖L_Y^k‖ ≤ (ρ‖Y‖²/4)^k/k! and ‖(I − L_Y)⁻¹‖ ≤ exp(ρ‖Y‖²/4). From c − c̄ = (I − L_Y)⁻¹(¼𝒞[c̄([YY] − [ȲȲ])] − F_c(x̄)),
@@ -224,6 +226,8 @@ From `solver/inner_conv`, with one thread (`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREA
 python3 nk_cut_second.py table --Ms 1,3,5,7,9,11,13,15,17,19,21,23,25 --dir /tmp/nk_cut_second --csv data/nk_cut_second.csv
 python3 nk_cut_second.py verify --centre /tmp/nk_cut_second/centre_M9.json --probe 3
 ```
+
+The `table` command runs without the probe. The review ran it with `--probe 3` at every M from 1 to 13, and it passes.
 
 Block powers J = 60, J_w = 110, ρ = 5/128, κ_in = 4, κ_far = 16, centre on the grid 2^−128. Each row of
 [nk_cut_second.csv](../solver/inner_conv/data/nk_cut_second.csv) says: the M-harmonic system has one zero within r_min
@@ -277,7 +281,8 @@ python3 nk_cut_second_compare.py --mutate shift  # exit 1: 0 of 30 meet
 
 Δ and ω/ω∞ meet `data/trunc_cut.csv` at every odd M from 1 to 25, and ω/ω∞ meets the certified intervals of
 `data/theorem_A_frequencies.csv` at M = 1, 3, 5, 7. At M = 9 the two midpoints of Δ differ by 1.9×10⁻¹⁸, inside the sum
-of the radii, 4.7×10⁻¹⁸. The programs share the model's equations, python-flint and numpy. The second shares no code
+of the radii, 4.7×10⁻¹⁸. The programs share the model's equations, the start values from `conv.py`, python-flint and
+numpy. The comparison sees Δ and ω only: a wrong bound on Z or a radius would not show in it. The second shares no code
 with `nk_point.py`.
 
 ## 12. What this gives for Theorem A(9)

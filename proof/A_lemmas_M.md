@@ -78,7 +78,7 @@ W = V + [(C − 1)Q], Ê = [P²/2]):
 
 ```math
 P' = \frac{V + [(C-1)Q]}{2z}, \qquad
-V' = \frac{V}{2z^2} + \frac{[(C-1)Q] + [(C-1)W]}{2z^2} + \frac{-(2+s_\mu)\,Q - (1+s_\mu)\,W + [C\hat E P]}{2z}, \qquad
+V' = \frac{V}{2z^2} + \frac{[(C-1)Q] + [(C-1)W]}{2z^2} + \frac{-(2+s_\mu)\,Q - (1+s_\mu)\,W + [[C\hat E]P]}{2z}, \qquad
 C' = \tfrac12\,[C\hat E] .
 ```
 
