@@ -3,7 +3,7 @@
 count had covered, with third_zero.py's tuned r1 (xi1 0.12, 128 bits, Taylor order 20, local tolerance 1e-22):
     gap1  A 1.65-3.95 x w/w_inf 1.05-1.80        gap2  A 5.45-7.05 x w/w_inf 1.00-2.20
     gap3  A 0.25-1.65 x w/w_inf 1.05-3.05        gap4  A 1.65-3.95 x w/w_inf 1.80-3.05
-    gap5  A 3.95-5.55 x w/w_inf 1.45-2.45        gap6  A 3.95-5.55 x w/w_inf 0.30-1.00
+    gap5  A 3.95-5.55 x w/w_inf 1.45-2.45        gap6  A 3.95-5.55 x w/w_inf 0.30-1.10
     gap10 A 5.55-7.15 x w/w_inf 0.30-1.10
 D is a folder of raw I1326-win2-gap/ (of choptuik-large-d-raw); D/gapN holds gap N's g_grid.jsonl and its records,
 D/known the known-answer box. A gap without a grid in D is left out.
@@ -54,7 +54,7 @@ import third_zero as T  # noqa: E402
 
 GAPS = {"1": ((1.65, 0.1, 24), (1.05, 0.05, 16)), "2": ((5.45, 0.1, 17), (1.00, 0.05, 25)),
         "3": ((0.25, 0.1, 15), (1.05, 0.1, 21)), "4": ((1.65, 0.1, 24), (1.80, 0.1, 13)),
-        "5": ((3.95, 0.1, 17), (1.45, 0.1, 11)), "6": ((3.95, 0.1, 17), (0.30, 0.1, 8)),
+        "5": ((3.95, 0.1, 17), (1.45, 0.1, 11)), "6": ((3.95, 0.1, 17), (0.30, 0.1, 9)),
         "10": ((5.55, 0.1, 17), (0.30, 0.1, 9))}
 KNOWN = ((3.70, 0.05, 4), (1.10, 0.025, 5))
 ZERO2 = (3.770594553, 1.128592497)         # hier.py, xi1 0.2 (data/second_zeros_by_M.csv)
