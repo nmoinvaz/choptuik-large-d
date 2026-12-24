@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 565 result · 83 negative · 106 correction · 7 retraction · 51 superseded
+58 discovery · 565 result · 83 negative · 107 correction · 7 retraction · 51 superseded
 
 ## Discovery
 
@@ -729,6 +729,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f954"></a>F954 | 2026-12-24 | The M = 1 branch point of y+ is at u* = 9.6746 e^(-2.2043 i), not at angle -2.1198: a loop of radius 0.05 misses by 0.42 at the new point and by 1.8e-14 at the old one. The bisection ran its rays past a second singularity near \|u\| = 5.6, and n0_branch.py had the same fault. Distance to the annulus 15.33; M = 3 and 5 unchanged; no certificate uses the angle. | numerical evidence | selection rule | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f928"></a>F928 | 2026-12-23 | Step H2 of Lemma J1 at three harmonics has a second program, written blind: it closes at ln n = 82 with 4 targets, as the first does (89: 3, 100: 2), with growth exponents within 0.03 and sums within 3.5%. But both programs assume that the solution exists along the path ((H8)(i)), and B8(3) gives that only near 0. At one harmonic Lemma C replaces it; at three that step is open. | conditional | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f918"></a>F918 | 2026-12-23 | form_s.py release_ls could stop a harmonic's release at a floor that was not one: a damped or still large step that cut the residual by less than 10 counted. It now needs a step of at most 1e-12, as AGENTS.md's rule says. At low D the horizon series wants --mob 1: at D 12 it is right to 5.8e-65 with 150 terms, against 1.8e-21 with 300 at the large-D choice --mob 8. | correction | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f908"></a>F908 | 2026-12-23 | form_s.py jump rounded its start to float64. At D 24 center harmonic 13 has singular value 5e-16, so M 48 from a solved state left the linear range at once; with eight parts it converges in 3 steps and Delta agrees with M 32 to 2.0e-13. The stalls at D 262 and 240 have another cause, the rule that \|F\| may not rise: --own 1 converges at D 262 in 9 steps to 1.1e-28. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
