@@ -7,7 +7,11 @@
 --row: the record's line number (from 1); its strip is run again. --fields0: the fields built with --radius=0 (the
 copy "radius0"). Each copy is mode_box.py with the replacements of COPIES, written to DIR. The check: the unchanged
 program gives the record's numbers, and every faulty copy either refuses the strip or gives other numbers. Exit 0 when
-it holds. --mutate=null adds a copy with no change, which must fail the check. "repair" is not a faulty copy: it bounds
+it holds. --mutate=null adds a copy with no change, which must fail the check.
+
+    python3 mode_box_review_mutants.py one DIR mode_box_base FIELDS.npz RE FROM R --M2=71 --dm=26 --want=refused
+
+One strip with the copy in DIR. Exit 1 when the strip is not what --want says (passes or refused). "repair" is not a faulty copy: it bounds
 S3 and Se without dividing them by ap, and only its numbers are printed.
 """
 import importlib
@@ -56,6 +60,7 @@ def one(folder, name, fields, re_, frm, r):
                              initargs=(fields, J, M)) as pool:
         ok, info = s.piece(lam, h, 0.97, pool)
     print("INFO " + json.dumps(dict(info, ok=ok is not None)), flush=True)
+    return int("want" in kw and (ok is not None) != (kw["want"] == "passes"))
 
 
 def apart(a, b):
@@ -122,6 +127,6 @@ def main(fields, records):
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "one":
-        one(*a[1:])
+        sys.exit(one(*a[1:]))
     else:
         sys.exit(main(*a))
