@@ -61,8 +61,8 @@ import certify_M_sys as CS  # noqa: E402
 PREC = 256
 TOL = 1e-36                    # local tolerance of the Taylor steps
 ORDER = 30
-XI0 = "0.063"                  # where the fast solutions start, on the real axis
-J_BG, J_FAST = 60, 90          # most terms of the background's and of the fast solutions' series
+XI0 = "0.075"                  # where the fast solutions start, on the real axis
+J_BG, J_FAST = 90, 90          # most terms of the background's and of the fast solutions' series
 XI1 = ("0.2", "0.25", "0.3")
 AGREE = 1e-10
 FIT_BAR = 3e-3                 # sine of the fitted row to D_k's row that passes
