@@ -14,8 +14,8 @@ Checks (the bounds are those of the note's lemmas with X' = identity, so |X'A| -
   T3 Lemma N:  five columns |(K_M - K) e|_0 <= min over sigma, tau of e^(-sigma (M + 1 - m)) Theta(y + tau, eps + y tau + tau^2/2) / tau;  Lemma Omega: the column of omega, bound Theta e^(-sigma (M + 1)) / w.
   T4 Lemma D (columns above m1, X' = I): |K_M e|_0 <= the note's formula, at columns of harmonic up to 195, M = 261 and the center's Y in n = 12 powers, at the center's omega and at omega 0.05 (where
      the gain 1/(2a) is attained at a few powers); the formula's near terms, tail and the mutated formula (no propagator) are printed.
-    trunc_review_check.py [--only=T1,T2,..] [--mutate=bound|cut|noprop|noprop_all|gain]     exit 0 when every check passes
---mutate=bound: every bound times 1e-9 (T2, T3, T4 must fail);  cut: the M-map's E cut at M - 1 (T1 and T2 must fail);  noprop: Lemma D's propagator e^(rho |E|/2) left out of D_0 (T4 must fail);  gain: Lemma D's gain g(a) divided by 4 (T4 must fail)."""
+    trunc_review_check.py [--only=T1,T2,..] [--mutate=bound|cut|noprop|gain]     exit 0 when every check passes
+--mutate=bound: every bound times 1e-9 (T2, T3, T4 must fail);  cut: the M-map's E cut at M - 1 (T1 and T2 must fail);  noprop: Lemma D's propagator e^(rho |E|/2) left out of D_0 (not detected: the true delta c is 5 to 30 times below even that, see the review's point 5);  gain: Lemma D's gain g(a) divided by 4 (T4 must fail in the small-Y cases)."""
 import json
 import math
 import os
@@ -24,7 +24,7 @@ import time
 
 import numpy as np
 
-kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate"); only = kw.get("only", "T1,T2,T3,T4").split(",")
+kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate"); only = kw.get("only", "T1,T2,T3,T4,T5").split(",")
 RHO = 41 / 1024; CENTER = kw.get("center", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "choptuik-large-d-raw", "I361-modes", "center", "inf130.json"))
 W0 = 2 * np.pi / 1.64389375
 KNOWN = {3: (2.7264758856, 1.0156030948), 5: (2.7185791892, 0.9992284032), 7: (2.7192377412, 1.0000255632)}      # conv.py's KNOWN[("first", M)]: A and omega / W0 (data)
@@ -170,38 +170,55 @@ def t2_t3():
     return ok
 
 
-def lemma_d(M, n, Y, w, e, f, sy, m1, sg, s, mut=None):
+def lemma_d(M, n, Y, w, f, sy, m1, sg, s, mut=None):
     """the note's bound of |K_M e|_0 at a column of harmonic >= m1 (X' = I, no block: the landing term is absent), from the exact norms of the n-power system"""
     rho = RHO; H = sy.H; nE0 = norm0(f["E"]); nc = norm0(f["c"]); nZ = norm0(f["Z"]); y0 = norm0(Y); a = (m1 - s) * w; g = 1 / (2 * a) + 1 / a ** 2
     if mut == "gain": g /= 4
-    D0 = (rho / 2) * (1.0 if mut in ("noprop", "noprop_all") else math.exp(rho * nE0 / 2)) * nc * y0
-    ys = wnorm(Y, sg, H); es = wnorm(f["E"] * 1, sg, H); gam = math.exp(rho * es / 2); Ds = (rho / 2) * gam * gam * ys; Om = gam * gam / rho + 2 * gam * Ds * ys / rho
-    near = g * (nc * nc / rho + nc * D0 * y0 / rho) + D0 * nZ / a; tail = math.exp(-sg * s) * Om
-    if mut == "noprop_all": Ds = (rho / 2) * ys; Om = 1 / rho + 2 * Ds * ys / rho; tail = math.exp(-sg * s) * Om
-    return near, tail
+    D0 = (rho / 2) * (1.0 if mut == "noprop" else math.exp(rho * nE0 / 2)) * nc * y0
+    ys = wnorm(Y, sg, H); es = wnorm(f["E"], sg, H); gam = math.exp(rho * es / 2); Ds = (rho / 2) * gam * gam * ys; Om = gam * gam / rho + 2 * gam * Ds * ys / rho
+    return g * (nc * nc / rho + nc * D0 * y0 / rho) + D0 * nZ / a, math.exp(-sg * s) * Om
 
 
 def t4():
-    ok = True; n = 12; My = 71; M = 261; H = M + 1; t0 = time.time(); mut = mutate if mutate in ("noprop", "gain", "noprop_all") else None
-    for wname, wv in (("center's omega", None), ("omega 0.05", 0.05), ("omega 0.02", 0.02)):
-        Y, wc = load_center(CENTER, n, My, H); w = wc if wv is None else wv; sy = Sys(n, H, M, w=w); f = sy.fields(Y); es = {s: wnorm(f["E"], s, H) for s in (0.05, 0.1, 0.2, 0.3)}
-        print(f"[{time.time() - t0:.0f} s] M {M}, n {n}, {wname} {w}: |c_M|_0 {norm0(f['c']):.3f}, |E|_0 {norm0(f['E']):.2f}, |Z_M|_0 {norm0(f['Z']):.3f}", flush=True)
+    """Lemma D at M = 261 (the note's M0) with the center's Y in n powers: columns of harmonic 101 to 201. The first case is the center itself (the bound is loose by 30 to 150 there); the other two are
+    the cases where the gain 1/(2a) is attained: a small Y (so c is about 1 and the near term is N_1 = A c B c e), omega small enough that t = 2p + 1 = a at a power p of 1 to 3, the column at that power"""
+    ok = True; n = 14; My = 71; M = 261; H = M + 1; t0 = time.time(); mut = mutate if mutate in ("noprop", "gain") else None
+    for name, scale, wv, je in (("center", 1.0, None, 1), ("small Y, w 0.05, column at power 3", 0.05, 0.05, 3), ("small Y, w 0.02, column at power 1", 0.05, 0.02, 1)):
+        Yc, wc = load_center(CENTER, n, My, H); Y = Yc * scale; w = wc if wv is None else wv; sy = Sys(n, H, M, w=w); f = sy.fields(Y)
+        print(f"[{time.time() - t0:.0f} s] {name}: M {M}, n {n}, w {w:.4g}: |c_M|_0 {norm0(f['c']):.3f}, |E|_0 {norm0(f['E']):.3g}, |Z_M|_0 {norm0(f['Z']):.3g}", flush=True)
         for m in (101, 151, 195, 201):
-            e = unit(sy, 1, m); K, dc = sy.tangent(Y, e, f); act = norm0(K); best = (math.inf, None)
+            e = unit(sy, je, m); K, dc = sy.tangent(Y, e, f); act = norm0(K); best = (math.inf, None)
             for sg in (0.05, 0.1, 0.2, 0.3):
                 for s in (5, 10, 20, 40, 60, 80, 100):
                     if m - s <= 1: continue
-                    near, tail = lemma_d(M, n, Y, w, e, f, sy, m, sg, s, mut); v = (near + tail) * (1e-9 if mutate == "bound" else 1)
+                    near, tail = lemma_d(M, n, Y, w, f, sy, m, sg, s, mut); v = (near + tail) * (1e-9 if mutate == "bound" else 1)
                     if v < best[0]: best = (v, (sg, s, near, tail))
             good = act <= best[0]; ok &= good; sg, s, near, tail = best[1]
-            print(("ok   " if good else "FAIL ") + f"T4 column (j 1, mu {m}): |K_M e|_0 {act:.2e} <= {best[0]:.2e} (sigma {sg}, s {s}: near {near:.2e}, tail {tail:.2e}); ratio {act / best[0]:.1e}", flush=True)
+            print(("ok   " if good else "FAIL ") + f"T4 column (j {je}, mu {m}): |K_M e|_0 {act:.2e} <= {best[0]:.2e} (sigma {sg}, s {s}: near {near:.2e}, tail {tail:.2e}); ratio {act / best[0]:.1e}", flush=True)
+    return ok
+
+
+def t5():
+    """Lemma C (X' = I, rho_b = 0): |d^2 (A Phi_M)(h, k)|_0 <= C_M by central differences of my own map in two directions of norm 1 (columns and omega), the center's Y in n powers"""
+    ok = True; n, My = 10, 21; M = 9; H = 2 * My * n + My; Y0, w0 = load_center(CENTER, n, My, H); rho = RHO; y0 = norm0(Y0); E0 = norm0(Sys(n, H, None).E(Y0))
+    best = math.inf
+    for r2 in np.linspace(0.05, 0.99 * w0, 400):
+        k = 1 / (1 - r2 / w0); g2 = math.exp(rho * (E0 + y0 * r2 + r2 * r2 / 2) / 2); best = min(best, 4 * k * k * g2 * g2 * (y0 + r2) / rho / r2 ** 2)
+    best *= 1e-9 if mutate == "bound" else 1
+    def AP(Y, w): sy = Sys(n, H, M, w=w); return sy.Aop(sy.fields(Y)["Phi"])
+    def unitv(j, m): e = np.zeros((n, 2 * H + 1), complex); e[j, m + H] = 1; return e
+    dirs = {"(0,1)": (unitv(0, 1), 0.0), "(2,3)": (unitv(2, 3), 0.0), "(1,9)": (unitv(1, 9), 0.0), "w": (np.zeros((n, 2 * H + 1), complex), 1.0)}; h = 2e-3
+    for a, b in (("(0,1)", "(0,1)"), ("(0,1)", "(2,3)"), ("(1,9)", "(2,3)"), ("(0,1)", "w"), ("(1,9)", "w"), ("w", "w")):
+        (ha, wa), (hb, wb) = dirs[a], dirs[b]; f = lambda sa, sb: AP(Y0 + sa * ha + sb * hb, w0 + sa * wa + sb * wb)
+        d2 = (f(h, h) - f(h, -h) - f(-h, h) + f(-h, -h)) / (4 * h * h); v = norm0(d2); good = v <= best; ok &= good
+        print(("ok   " if good else "FAIL ") + f"T5 Lemma C, M {M}, directions {a}, {b}: |A Phi_M''|_0 {v:.3e} <= C_M(X' = I) {best:.3e}", flush=True)
     return ok
 
 
 def main():
     if not os.path.exists(CENTER): print("the center's file is missing:", CENTER); return 2
     res = {}
-    for name, fn in (("T1", t1), ("T2", t2_t3), ("T4", t4)):
+    for name, fn in (("T1", t1), ("T2", t2_t3), ("T4", t4), ("T5", t5)):
         if name in only or (name == "T2" and "T3" in only): res[name] = fn()
     print("PASS" if all(res.values()) else "FAILED: " + ", ".join(k for k, v in res.items() if not v)); return 0 if all(res.values()) else 1
 
