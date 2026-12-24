@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """nk_box_second_faults.py: faulty copies of nk_box_second.py, run at a small size, against the program's own numbers.
 
-    nk_box_second_faults.py run WORKDIR --centre=FILE [--procs=3] [--only=a,b] [--J=12 --M=11] [--Jw=N] [--probe=N]
+    nk_box_second_faults.py run WORKDIR --centre=FILE [--procs=3] [--only=a,b] [--J=12 --M=11] [--Jw=N] [--probe=N] [--mem=GB] [--threads=N]
         writes WORKDIR/<name>.py for every fault (each text replacement must apply exactly once), runs the unbroken
         program and every copy on interval 3 at the small size, keeping logs in WORKDIR, and prints which of the program's
         printed lines each copy changes.  Exits 1 when a copy prints exactly the same lines as the program (not seen), or
@@ -116,8 +116,8 @@ def run_one(work, name, cfg):
            "--out", os.path.join(work, "out_" + name), "--redo"]
     if cfg.Jw: cmd += ["--Jw", str(cfg.Jw)]
     if cfg.probe: cmd += ["--probe", str(cfg.probe)]
-    lim = lambda: (resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30)), os.nice(10))
-    env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    lim = lambda: (resource.setrlimit(resource.RLIMIT_AS, (cfg.mem << 30, cfg.mem << 30)), os.nice(10))
+    env = dict(os.environ, OMP_NUM_THREADS=str(cfg.threads), OPENBLAS_NUM_THREADS=str(cfg.threads), VECLIB_MAXIMUM_THREADS=str(cfg.threads))
     t0 = time.time()
     with open(log, "w") as f:
         rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, preexec_fn=lim, env=env).returncode
@@ -155,6 +155,8 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--Jw", type=int, default=0, help="the program's --Jw (default: its own)")
     ap.add_argument("--probe", type=int, default=0, help="the program's --probe: a copy that fails the probe exits 1")
+    ap.add_argument("--mem", type=int, default=4, help="address space limit of each run, GB (J = 60 needs about 10)")
+    ap.add_argument("--threads", type=int, default=1, help="BLAS threads of each run")
     ap.add_argument("--J", type=int, default=12)
     ap.add_argument("--M", type=int, default=11)
     cfg = ap.parse_args()
