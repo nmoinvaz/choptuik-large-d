@@ -1,20 +1,20 @@
 # Review of the certificate for a box of dimensions (#361)
 
 Under review: sections 6 and 7 of [A_all.md](A_all.md), `solver/inner_conv/nk_fixed.py`, `nk_point.py` and `nk_box.py`
-at commit 0df6d88c9, and the fixes b812a23f7, 8cf68f039 and 80f36ba02.
+at commit 0df6d88c9, and the fixes b812a23f7, 8cf68f039, 80f36ba02 and 6efbc32e1.
 
 ## Verdict
 
 **Section 7 and the step from the nodes to the box hold. The code had one fault that could change a verdict, and it is
 mended.** At 0df6d88c9 the weighted norms of section 6 were float sums, not bounds (finding 1). This reached
 `nk_point.py` at every D and `nk_box.py`. So a run made with those norms proves nothing until it is repeated, box 1
-included.
+included. Box 1's first repeat did not close (last section).
 
 b812a23f7 encloses the norms. It also broke `nk_box.py`, and `nk_point.py` at D = ∞ (findings 7 and 3). 8cf68f039 mends
 both.
 
-Still open at 849afcb66: findings 2, 4 and 5 (minor, code) and 6 and 8 (text). None of them changes a verdict as far as
-I can see. The probes found no value above a bound.
+6efbc32e1 takes findings 2, 4, 5, 6 and 8, and they hold (last section but one). No finding is open. The probes found no
+value above a bound.
 
 ## Section 7, re-derived before the code was opened
 
@@ -160,7 +160,8 @@ larger than Y's:
 | \|(H′ − H)E/H\| / what `change` forms | 8 | 1.000 |
 
 With `--mutate=norem` and `--mutate=nodouble` it exits 1. `Exact` gave no value at σ = 0.5 and 0.85 or at x = 1.7, which
-is safe and tests nothing. So this covers σ = 0.2 and x = 1.05 and 1.35.
+is safe and tests nothing. So this covers σ = 0.2 and x = 1.05 and 1.35. With 6efbc32e1's `nk_point.py` the table is the
+same and the controls still exit 1.
 
 **How much the fix moves the bounds,** at the weights `bounds` chose, D = 1000, J 60, M 31, center `nk/v_1000.json`:
 
@@ -240,7 +241,7 @@ size. `--mutate=unweighted` exits 1.
    of the moved equation. Proposed sentences, after "encloses the moved fields with their remainders":
 
    > That fixed point is the moved E. Φ commutes with the change of variables, so from one polynomial the iterates in
-   the > two frames are images of each other. Both converge, and convergence in l¹ is convergence of each coefficient.
+   > the two frames are images of each other. Both converge, and convergence in l¹ is convergence of each coefficient.
 
    This needs the polynomial to lie in both balls of contraction. It does to within rounding; the program does not check
    it.
@@ -249,7 +250,7 @@ size. `--mutate=unweighted` exits 1.
 
 **The fix is right.** Every weighted norm used as a bound now comes from `Exact`, and a weight with no enclosure gives
 an infinite bound. 80f36ba02 changes only which weight is asked for: the next lower one that has an enclosure. A minimum
-of upper bounds is an upper bound, so no bound changes. What is left open in `Exact` is finding 2, which is minor.
+of upper bounds is an upper bound, so no bound changes. Finding 2 was left in `Exact`; 6efbc32e1 mends it.
 
 The probe tests `Exact` at σ = 0.2 and x = 1.05 and 1.35, and `nk_weight_check.py` at more weights, up to where `Exact`
 gives a value. No test covers a weight where it gives none.
@@ -273,6 +274,22 @@ none of the 6 weights where it gives one, and gives none at σ = 0.45 and x = 1.
 The float norm with its unweighted error is below the true norm at 6 of the 8 weights here, by 3.1% at σ = 0.45. Section
 6 of A_all.md says 5 of 8. The sixth is x = 1.2, by 9×10⁻⁹, so the count depends on the center.
 
+## Findings 2, 4, 5, 6 and 8 at 6efbc32e1
+
+| finding | the change | verdict |
+|---|---|---|
+| 2 | the moved `Y` carries `Y.e` times the largest weight, x^N e^(σL) | right: `Y` is a polynomial inside its box, so `Y.e` is rounding there |
+| 4 | the tag hashes the options but `mutate`, `poly.json`, `X.npy` and the three programs | right: mutated samples have their own file names |
+| 5 | the edges of the range are printed as fractions | right |
+| 6 | section 7 states the conditions and the column of ω | agrees with `ellipse` and `change`; \|e′\| is at most `high` |
+| 8 | the coefficient of u^j in E follows from those of lower powers | right, and better than what I proposed: it needs no contraction |
+
+On the small box the whole run of 6efbc32e1's `nk_box.py` goes through and `join` reaches a verdict. A join with another
+`--tol`, and one with an `X.npy` changed in one entry, say that a sample belongs to another run (exit 1).
+
+So samples made by older code, box 1's and box 1b's among them, are refused by this `join`. Join them with their own
+code.
+
 ## The run of box 1 and the older code
 
 The run in `out-361/nk/box1` (J 60, M 31, 12 centers, 25 samples, box [0, 1/2000]) was made with an older `nk_box.py`,
@@ -288,3 +305,9 @@ The run in `out-361/nk/box1` (J 60, M 31, 12 centers, 25 samples, box [0, 1/2000
 The center and the inverse are free choices, so which version made `poly.json` and `X.npy` does not matter. The current
 `join`, run on a private copy of the samples with the run tag added, prints the same six lines as `join25.log`: Z
 0.7009, r 6.14e-13, CLOSES. So the old verdict counts exactly as much as a new one would, which is subject to finding 1.
+
+The repeat in `nk/box1b` does not close: `join25.log` says that a sample is not finite or belongs to another run. The
+logs of nodes 18 to 24 of 25, those of largest D, say `near columns inf`. Its code, `boxcode6`, has 8cf68f039's
+`nk_point.py` and `nk_box.py`, without 80f36ba02's step down to a weight that has an enclosure. So box 1 does need
+80f36ba02. `nk/box1c` repeats it with 6efbc32e1's code. Its nodes 18 and 24 are finite; it had not finished when this
+was written.
