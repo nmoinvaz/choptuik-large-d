@@ -12,12 +12,13 @@ Checks (the bounds are those of the note's lemmas with X' = identity, so |X'A| -
   T1 zeros: the M-system's zero at M = 3, 5, 7 (Newton from the center's harmonics), A = |Y_(0,1)| and w/w0 against the stored zeros of conv.py's KNOWN table (data copied: 10 digits), and at M = 5, 9 against the center's omega.
   T2 Lemma V:  ||Phi - Phi_M||_psi <= Theta(y_sigma, eps_sigma) for the center's Y cut to n powers and 21 harmonics, M = 5, 9, 13; and the two (psi2) consequences.
   T3 Lemma N:  five columns |(K_M - K) e|_0 <= min over sigma, tau of e^(-sigma (M + 1 - m)) Theta(y + tau, eps + y tau + tau^2/2) / tau;  Lemma Omega: the column of omega, bound Theta e^(-sigma (M + 1)) / w.
+  T8 delta c of the cut equation against Lemma E's bound and the Leibniz-type value.
   T7 the algebra property (psi1) and (psi3) on random fields.
   T6 the center's weighted norms of trunc_norms.json against my own sums (--norms=FILE).
   T4 Lemma D (columns above m1, X' = I): |K_M e|_0 <= the note's formula, at columns of harmonic up to 195, M = 261 and the center's Y in n = 12 powers, at the center's omega and at omega 0.05 (where
      the gain 1/(2a) is attained at a few powers); the formula's near terms, tail and the mutated formula (no propagator) are printed.
-    trunc_review_check.py [--only=T1,T2,..] [--mutate=bound|cut|noprop|gain|weights|psi2]     exit 0 when every check passes
---mutate=bound: every bound times 1e-9 (T2, T3, T4 must fail);  cut: the M-map's E cut at M - 1 (T1 and T2 must fail);  noprop: Lemma D's propagator e^(rho |E|/2) left out of D_0 (not detected: the true delta c is 5 to 30 times below even that, see the review's point 5);  weights: T6 without the weights (must fail);  gain: Lemma D's gain g(a) divided by 4 (T4 must fail in the small-Y cases)."""
+    trunc_review_check.py [--only=T1,T2,..] [--mutate=bound|cut|noprop|gain|weights|psi2|lemmaE]     exit 0 when every check passes
+--mutate=bound: every bound times 1e-9 (T2, T3, T4 must fail);  cut: the M-map's E cut at M - 1 (T1 and T2 must fail);  noprop: Lemma D's propagator e^(rho |E|/2) left out of D_0 (not detected: the true delta c is 5 to 30 times below even that, see the review's point 5);  weights: T6 without the weights (must fail);  psi2: T7 with slope 2 (must fail);  lemmaE: T8's Lemma E value times 1e-2 (must fail);  gain: Lemma D's gain g(a) divided by 4 (T4 must fail in the small-Y cases)."""
 import json
 import math
 import os
@@ -26,7 +27,7 @@ import time
 
 import numpy as np
 
-kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate"); only = kw.get("only", "T1,T2,T3,T4,T5,T6,T7").split(",")
+kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate"); only = kw.get("only", "T1,T2,T3,T4,T5,T6,T7,T8").split(",")
 RHO = 41 / 1024; CENTER = kw.get("center", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "choptuik-large-d-raw", "I361-modes", "center", "inf130.json"))
 W0 = 2 * np.pi / 1.64389375
 KNOWN = {3: (2.7264758856, 1.0156030948), 5: (2.7185791892, 0.9992284032), 7: (2.7192377412, 1.0000255632)}      # conv.py's KNOWN[("first", M)]: A and omega / W0 (data)
@@ -246,10 +247,24 @@ def t7():
     good = bad1 == 0 and bad3 == 0; ok &= good; print(("ok   " if good else "FAIL ") + f"T7 pairs (h, k) violating psi(h + k) <= psi(h) + |k|: {bad1}; harmonics |h| >= M + 2 with psi(h) > |h|: {bad3}", flush=True); return ok
 
 
+def t8():
+    """delta c of the cut equation against Lemma E and against the Leibniz-type value (rho/2)|c_M|_0 |delta E|_0 that the full system would give (the propagator e^(rho |E|/2) of Lemma D is what the note proves; it replaces
+    the Leibniz value, which the cut equation does not follow): |delta c|_0 <= (rho/2) e^(rho |E_M|_0 / 2) |c_M|_0 |delta E|_0 must hold (Lemma E), and the largest ratio of |delta c|_0 to the Leibniz-type value is printed.
+    Five settings (the center's Y cut to My harmonics, times a factor; M = 3, 5; columns at power 0, harmonic 1 .. 11); the mutation lemmaE multiplies the Lemma E value by 10^-2: it must fail."""
+    ok = True; n = 14; rho = RHO; worst = 0.0; worstL = 0.0
+    for My, M, scale in ((5, 5, 1.0), (5, 5, 2.0), (5, 3, 2.0), (9, 5, 2.0), (9, 5, 3.0)):
+        H = 2 * M + 6; Yc, w = load_center(CENTER, n, My, H); Y = Yc * scale; sy = Sys(n, H, M, w=w); f = sy.fields(Y); nE = norm0(f["E"]); nc = norm0(f["c"]); prop = math.exp(rho * nE / 2)
+        for m in (1, 3, 5, 7, 9, 11):
+            if m > 2 * M + 1: continue
+            e = unit(sy, 0, m); K, dc = sy.tangent(Y, e, f); a = norm0(dc); dEn = norm0(sy.mul(Y, e)); lei = rho / 2 * nc * dEn; lem = rho / 2 * prop * nc * dEn * (1e-2 if mutate == "lemmaE" else 1)
+            worst = max(worst, a / lem); worstL = max(worstL, a / lei)
+    good = worst <= 1; ok &= good; print(("ok   " if good else "FAIL ") + f"T8 |delta c|_0 / (Lemma E value) at most {worst:.2e}; / (Leibniz-type value) at most {worstL:.2f}", flush=True); return ok
+
+
 def main():
     if not os.path.exists(CENTER): print("the center's file is missing:", CENTER); return 2
     res = {}
-    for name, fn in (("T1", t1), ("T2", t2_t3), ("T4", t4), ("T5", t5), ("T6", t6), ("T7", t7)):
+    for name, fn in (("T1", t1), ("T2", t2_t3), ("T4", t4), ("T5", t5), ("T6", t6), ("T7", t7), ("T8", t8)):
         if name in only or (name == "T2" and "T3" in only): res[name] = fn()
     print("PASS" if all(res.values()) else "FAILED: " + ", ".join(k for k, v in res.items() if not v)); return 0 if all(res.values()) else 1
 

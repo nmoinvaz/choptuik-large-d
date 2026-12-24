@@ -16,9 +16,12 @@ multiple of conv's residual_j, for every j, every harmonic and every value of th
 import sys
 
 import sympy as sp
+from mpmath import mp, mpc, mpf
+
+mp.dps = 60
 
 kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); args = [v for v in sys.argv[1:] if not v.startswith("--")]
-M = int(kw.get("M", 3)); NUM = "numeric" in kw; w = sp.Rational(37, 10) if NUM else sp.Symbol("w"); I = sp.I; ODD = [m for m in range(-M, M + 1) if m % 2]; EVEN = [m for m in range(-M - 1, M + 2) if m % 2 == 0]
+M = int(kw.get("M", 3)); NUM = "numeric" in kw; w = mpf(37) / 10 if NUM else sp.Symbol("w"); I = mpc(0, 1) if NUM else sp.I; EXPAND = (lambda x: x) if NUM else sp.expand; ONE = mpf(1) if NUM else sp.Integer(1); HALF = mpf(1) / 2 if NUM else sp.Rational(1, 2); ODD = [m for m in range(-M, M + 1) if m % 2]; EVEN = [m for m in range(-M - 1, M + 2) if m % 2 == 0]
 
 
 def prod(a, b):
@@ -37,12 +40,12 @@ def plus(*ds):
 
 
 def build(J, mut=None):
-    N = J + 2; kO = None if mut == "nocut" else set(ODD); kE = None if mut == "nocut" else set(EVEN); kC = None if mut == "nocut" else set(EVEN); half = sp.Rational(1, 2)
+    N = J + 2; kO = None if mut == "nocut" else set(ODD); kE = None if mut == "nocut" else set(EVEN); kC = None if mut == "nocut" else set(EVEN); half = HALF
     import random
-    rng = random.Random(7); sym = (lambda j, m: sp.Rational(rng.randint(-9, 9), rng.randint(1, 9)) + I * sp.Rational(rng.randint(-9, 9), rng.randint(1, 9))) if NUM else (lambda j, m: sp.Symbol(f"P{j}_{'m' if m < 0 else 'p'}{abs(m)}"))
+    rng = random.Random(7); sym = (lambda j, m: mpc(rng.randint(-9, 9), rng.randint(-9, 9)) / rng.randint(1, 9)) if NUM else (lambda j, m: sp.Symbol(f"P{j}_{'m' if m < 0 else 'p'}{abs(m)}"))
     P = [{m: sym(j, m) for m in ODD} for j in range(N)]
     E = [{k: half * v for k, v in proj(plus(*[prod(P[l], P[k - l]) for l in range(k + 1)]), kE).items()} for k in range(N)]
-    C = [{0: sp.Integer(1)}]
+    C = [{0: ONE}]
     for m in range(1, N): C.append({k: v / (2 * m) for k, v in proj(plus(*[prod(C[l], E[m - 1 - l]) for l in range(m)]), kC).items()})
     cE = lambda m: {k: 2 * m * v for k, v in C[m].items()}                                                           # [C E] at z^(m-1)
     Q, V, W, CQ = [], [], [], []
@@ -53,9 +56,9 @@ def build(J, mut=None):
     if mut == "triple": CEP = [proj(plus(*[prod(prod(C[a], E[b]), P[j - a - b]) for a in range(j + 1) for b in range(j + 1 - a)]), kO) for j in range(N - 1)]
     else: CEP = [proj(plus(*[prod(cE(m), P[j + 1 - m]) for m in range(1, j + 2)]), kO) for j in range(N - 1)]
     g = lambda a, k, m: a[k].get(m, 0) if 0 <= k < len(a) else 0
-    model = {t: {m: sp.expand(half * (g(V, t + 2, m) + g(CQ, t + 2, m) + g(CW, t + 2, m)) + half * (-(2 + s(m)) * g(Q, t + 1, m) - (1 + s(m)) * g(W, t + 1, m) + g(CEP, t + 1, m)) - (t + 1) * g(V, t + 1, m)) for m in ODD} for t in range(-2, J - 1)}
+    model = {t: {m: EXPAND(half * (g(V, t + 2, m) + g(CQ, t + 2, m) + g(CW, t + 2, m)) + half * (-(2 + s(m)) * g(Q, t + 1, m) - (1 + s(m)) * g(W, t + 1, m) + g(CEP, t + 1, m)) - (t + 1) * g(V, t + 1, m)) for m in ODD} for t in range(-2, J - 1)}
     if mut == "ecut":                                                                                                   # conv.py's side with E not projected: its C differs from the model's
-        E = [{k: half * v for k, v in plus(*[prod(P[l], P[k - l]) for l in range(k + 1)]).items()} for k in range(N)]; C = [{0: sp.Integer(1)}]
+        E = [{k: half * v for k, v in plus(*[prod(P[l], P[k - l]) for l in range(k + 1)]).items()} for k in range(N)]; C = [{0: ONE}]
         for m in range(1, N): C.append({k: v / (2 * m) for k, v in proj(plus(*[prod(C[l], E[m - 1 - l]) for l in range(m)]), kC).items()})
         cE = lambda m: {k: 2 * m * v for k, v in C[m].items()}
     S = []
@@ -64,17 +67,21 @@ def build(J, mut=None):
     conv = []
     for j in range(J):
         a = proj(plus(*[prod({k: 2 * l * v for k, v in P[l].items()}, C[j + 1 - l]) for l in range(1, j + 2)], *[prod(cE(j + 1 - l), P[l]) for l in range(j + 1)]), kO)
-        conv.append({m: sp.expand((2 * j + 2 + I * m * w) * S[j][m] - a.get(m, 0)) for m in ODD})
+        conv.append({m: EXPAND((2 * j + 2 + I * m * w) * S[j][m] - a.get(m, 0)) for m in ODD})
     return model, conv
 
 
 def ratios(J, mut=None):
-    """the ratio model / conv at one random rational point, then the identity model = ratio * conv as polynomials (sympy.expand); the set of ratios that hold identically (None where none does)"""
+    """symbolic: the ratio model / conv at one random rational point, then the identity model = ratio * conv as polynomials (sympy.expand); numeric: the ratio of the numbers (60 digits), which must be -1/2 to 1e-40.
+    The set of ratios that hold identically (None where none does)"""
     import random
-    model, conv = build(J, mut); out = set(); z2 = sum(model[-2][m] != 0 for m in ODD); rng = random.Random(5)
+    model, conv = build(J, mut); out = set(); z2 = sum((abs(model[-2][m]) > 1e-40) if NUM else (model[-2][m] != 0) for m in ODD); rng = random.Random(5)
     for j in range(J):
         for m in ODD:
             a, b = model[j - 1][m], conv[j][m]
+            if NUM:
+                if abs(a) < 1e-40 and abs(b) < 1e-40: continue
+                out.add(sp.Rational(-1, 2) if abs(a / b + HALF) < 1e-40 else (None if abs(b) < 1e-40 else sp.Float(0))); continue
             if a == 0 and b == 0: continue
             if b == 0: out.add(None); continue
             pt = {v: sp.Rational(rng.randint(1, 9), rng.randint(1, 9)) + I * sp.Rational(rng.randint(1, 9), rng.randint(1, 9)) for v in (a.free_symbols | b.free_symbols)}; k = sp.nsimplify(sp.simplify(a.subs(pt) / b.subs(pt)))
