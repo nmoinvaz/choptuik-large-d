@@ -1,0 +1,283 @@
+# A_all_second: a second, blind closing of the echoing solution at D = ∞ with every harmonic (#361)
+
+This note is written before the code's verdict and is the method of `solver/inner_conv/nk_second.py`. It uses
+nothing of `nk_cert.py` or `nk_pilot.py` except the equations of the task, which were not read from them. Its status
+words are those of AGENTS.md. Until t5 reviews it, what the code does is called *closes*, not *certified*.
+
+## 1. What is closed
+
+Unknowns are ω > 0 and Y(u, θ) = Σ_{j≥0, μ odd} Y_(j,μ) u^j e^{iμθ}. With T = u d/du the equations at 1/n = 0 are
+
+```math
+(2T + 1 + ω∂_θ) Y = c Z, \qquad u(2T + 2 + ω∂_θ) Z = 2T(cY), \qquad c = \exp\left(\tfrac14 \int_0^u Y^2\, du\right),
+```
+
+with the time shift removed by Y_(0,1) + Y_(0,−1) = 0. The claim the code closes:
+
+> There are an explicit centre (Ȳ, ω̄) and radii r_min < r_orig, so that the problem has exactly one solution (Y, ω)
+> with ‖Y − Ȳ‖ + |ω − ω̄| ≤ r_orig, this solution lies within r_min of the centre, Y has real values on the circle and
+> ω is real. Its Δ = 2π/ω is enclosed.
+
+Here ‖f‖ = Σ|f_(j,μ)| ρ^j with ρ = 5/128, over every power j ≥ 0 and every odd harmonic μ, with no truncation. The
+numbers are in §9. What is not proved by the code is listed in §10.
+
+## 2. Formulation
+
+The unknown is x = (Y, c, ω) in the scaled coefficients Y[j, μ] = Y_(j,μ) ρ^j, c[p, ν] = c_(p,ν) ρ^p (ν even). Then
+ℓ¹ is an algebra whose product is the plain 2D convolution, ‖fg‖ ≤ ‖f‖‖g‖. The operators, with d = 2j + 1 + iμω:
+
+| operator | on scaled coefficients | norm |
+|---|---|---|
+| A | multiply (j, μ) by 1/(2j + 1 + iμω) | ≤ 1/(2j+1) and ≤ 1/(|μ|ω̄) |
+| B | row j′ → row j′−1, factor 2j′/(2j′ + iμω)/ρ | ≤ 1/ρ, and ≤ 1/(ρ|μ|ω̄) |
+| C | row p−1 → row p, factor ρ/p | ≤ ρ/p |
+
+The system is c a polynomial unknown instead of the exponential (it is the unique solution of c = 1 + ¼C(Y²c), a
+Volterra equation, §8):
+
+```math
+F_Y = Y - A(c\,B(c\,Y)), \qquad F_c = c - 1 - \tfrac14\, C(Y^2 c), \qquad F_ω = Y_{0,1} + Y_{0,-1}.
+```
+
+Write F = x − G(x) with DF = I − DG. The ω appears only inside A and B. Derivatives of A, B in ω are −iμA² and
+−2j′iμ/(2j′+iμω)²/ρ.
+
+The columns of DG at a unit vector e are, with P = c̄Ȳ and Z = B(P):
+
+| column | Y rows | c rows |
+|---|---|---|
+| e a Y mode | A(c̄ B(c̄ e)) | ½C(P e) |
+| e a c mode | A(e Z) + A(c̄ B(e Ȳ)) | ¼C(Ȳ² e) |
+| ω | A′(c̄B(c̄Ȳ)) + A(c̄ B′(c̄Ȳ)) (finite) | 0 |
+
+The ω row of DF is the phase condition, whose column in Y is (Y_(0,1) + Y_(0,−1)).
+
+## 3. Method
+
+Radii polynomial with a Newton–Kantorovich step (Day–Lessard–Mischaikow, SIAM J. Numer. Anal. 45 (2007); the
+Newton–Kantorovich theorem as in Hungria–Lessard–James, Math. Comp. 85 (2016)) *(references not re-verified here, see
+notes/REF_CHECK.md)*.
+
+The space is X = ℓ¹ for Y, c and ω with the weighted norm ‖x‖ = ‖Y‖ + Σ κ_p |c_p| + |ω|, where κ is constant in each of
+three zones of c rows and columns: the block (κ_in = 4), the rows p ≤ J_B outside the harmonic block (κ_out = 4), and
+the rows p > J_B (κ_far = 16). All three are powers of 2.
+
+A† = A_B ⊕ I, where A_B is a float matrix (an approximate inverse of the block DF_BB in the weighted coordinates) on the
+block (Y: j ≤ J_B = 60, |μ| ≤ M_B = 51; c: p ≤ 60, |ν| ≤ N_B = 50; and ω; n = 6284 unknowns) and I is the identity on
+the tail.
+
+**Theorem (radii polynomial).** Let ‖A†F(x̄)‖ ≤ Y0, ‖I − A†DF(x̄)‖ ≤ Z < 1 and ‖A†(DF(x) − DF(x̄))‖ ≤ Z2‖x − x̄‖ for
+all x in B(x̄, r_max). If p(r) = Z2 r² − (1 − Z) r + Y0 < 0 for r = r_min and r = r_max (p is convex, so on the whole
+interval), then F has exactly one zero in B(x̄, r_max), and it lies in B(x̄, r_min).
+
+Proof: A† is injective because A_B is invertible, so zeros of F are the fixed points of T(x) = x − A†F(x). Z < 1
+makes A†DF(x̄) invertible. T maps B(x̄, r) into itself with Lipschitz constant Z + Z2 r < 1 when p(r) < 0, since
+‖T(x) − x̄‖ ≤ Y0 + Z r + Z2 r² and ‖DT‖ ≤ Z + Z2 r. The contraction principle finishes. ∎
+
+The three constants are proved in §4 to §7, for the weighted norm above, in the following order: Y0 (exact
+residual), Z (columns), Z2 (second derivative).
+
+## 4. The centre and Y0
+
+The centre is a set of integers on the grid 2^−128, each of Y (odd μ), c (even ν) and ω, with the symmetry
+Y_(j,−μ) = conj Y_(j,μ) (so Y_(0,1) is purely imaginary and Y_(0,1) + Y_(0,−1) = 0 exactly). The support is j ≤ 70,
+|μ| ≤ 91 for both. It comes from start values refined in float, then four exact Newton steps on the block rows
+(`polish`: the exact residual rounded to a float, multiplied with A_B, subtracted as integers).
+
+Because the support is finite, F(x̄) has finite support (J = 210 rows, 547 harmonics) and is computed with no tail, in
+ball arithmetic at 700 bits. The products use Kronecker substitution on `fmpz_poly` and `acb_poly`, with exact integers;
+the only balls are in α, β and the factor ρ/p. So:
+
+**Lemma Y0.** Y0 = Σ_r w_r |F(x̄)_r| over all rows, where w_r = ṽ_r d_r on block rows, d_r on tail rows, ṽ the column
+sums of |A^w|. The sum runs over the finitely many rows with F(x̄)_r ≠ 0, with `acb` upper bounds of each |·| (`upper`:
+the hypot of the midpoints, times 1 + 10⁻¹⁵, plus both radii) and a final factor 1 + 10⁻⁹ for the float sum.
+
+Proof. ‖A†F‖ = ‖A_B F_B‖ + ‖F_T‖, with the weights, and ‖A_B f‖ ≤ Σ ṽ_r |f_r|. ∎
+
+## 5. Z: the columns
+
+I − A†DF(x̄) is bounded by its largest weighted column sum. Let k be a column and e_k its unit vector.
+
+* k in the block: the block rows are (I − A_B DF_BB)e_k; the tail rows are (DG e_k)_T. (§5.1)
+* k outside the block: (I − A†DF)e_k = A†DG e_k = A_B (DG e_k)_B ⊕ (DG e_k)_T, because A† e_k = e_k. (§5.2)
+
+In both cases the sum is taken in the weighted norm, and divided by the weight of the column's own unit vector (1 for Y;
+κ of its zone for c).
+
+### 5.1 Block columns
+
+**Lemma Z-block.** For a block column k, the weighted sum is ≤ colR_k + err_k + tail_k, with
+* colR_k = Σ_i |(I − A^w DF^w)_{ik}| (float, the matrix product),
+* err_k = γ_{n+1} (ṽᵀ|DF^w|)_k + (4·10⁻¹⁵ + γ_{n_in+8}) (ṽᵀ|G^w_abs|)_k, where G_abs is DF assembled with every
+  operand replaced by its absolute value (so it is ≥ the entrywise absolute value of each DG entry),
+* tail_k, the sum over tail rows of weighted |(DG e_k)_r| (§5.3, with the block rows given weight 0).
+
+The proof is that of the rounding model: a float dot product of n terms has relative error ≤ γ_n = nU/(1 − nU) of the
+sum of absolute values (U = 2⁻⁵³); the factor ṽᵀ is the column sum of |A^w|, so it bounds the effect of every error on
+DF in the block on I − A^w DF^w. The entries of DF^w are not exact: each is a float sum of n_in = len(`ej`) products,
+whose operands are floats of exact numbers (the center's c̄, Ȳ rounded to float: relative error ≤ U each; α, β evaluated
+in float: a few U; ω̄ rounded to float: ≤ U on each α, β because |μω|/|d| ≤ 1; the product tables P, Z, P2, Y2, Gw taken
+as the exact balls' midpoints rounded once to float, relative U). 4·10⁻¹⁵ ≈ 36U covers the operand roundings; γ_{n_in+8}
+the sums and the scaling by κ (exact for powers of 2). The product table, not an FFT, is used because an FFT has an
+absolute error, which is not relative to each entry (this was a gap in an earlier draft, closed in the code:
+`exact_products`).
+
+The block's DG entries are complete: the intermediate rows of A(cB(c·)) for a target row j ≤ J_B run over 1 ≤ j′ ≤ J_B +
+1 and harmonics |m| ≤ M_B + M_c (c̄ has support M_c = 91), a finite list (`ej`, `em`). Paths that leave the block and
+come back are in these sums (they run through intermediate rows and harmonics that are not block indices), and paths
+that leave and do not come back are in the tail rows of §5.3.
+
+### 5.2 Columns outside the block, in the window
+
+The window is j0 ≤ J_w = 120 and |μ0| ≤ M_w = 600, outside the block.
+
+**Lemma Z-window.** The weighted column sum of DG e_k over all rows, with weight ṽ_r d_r on block rows and d_r on tail
+rows, is bounded by the "path sums": the same expressions as in §2, with every operand replaced by its absolute value
+and all products carried out exactly in the sense of nonnegative sums.
+
+Proof. Each entry of DG e_k is a finite sum of products of one coefficient of c̄ (or Ȳ, P, Z, Ȳ²), factors α, β at rows
+and harmonics that are fixed by the path, and the unit e_k. The triangle inequality bounds its modulus by the same sum
+of moduli.
+|α(j, μ)| = 1/hypot(2j+1, μω̄) and |β| = 2j′/hypot(2j′, μω̄)/ρ are exact functions of the path indices (no estimate
+of a decay is used; the 1/(|μ|ω̄) gain of A is built into the numbers). The sums are carried out as 2D correlations
+(`corr`) over the nonzero entries of the nonnegative kernels (c̄, Ȳ, P, Z, Ȳ²), on grids that include every row and
+harmonic the support can reach (R = J_w + 2J_c + 4 rows, M_g = M_w + 4M_c + 4 harmonics), in floats, with factor 1 +
+10⁻⁹ for the rounding of sums of nonnegative terms (at most some 10⁵ terms, each with relative error ≤ 10⁻¹⁵). ∎
+
+### 5.3 Tail rows of a block column
+
+The same path sums, with the weight of the block rows set to 0 (`window(True)`), bound the tail rows of a block column.
+This is the weighted sum of |(DG e_k)_T|.
+
+The ω column has no unit vector; its tail rows are bounded by Σ|Gw| over the tail, with Gw the exact (ball) ω-derivative
+of GY (support finite).
+
+### 5.4 Columns beyond the window
+
+Both cases use ‖fg‖ ≤ ‖f‖‖g‖ and the exact support of c̄, Ȳ. N_c, N_Y, N_Z, N_P, N_{Y²} denote the ℓ¹ norms of the
+centre's c̄, Ȳ, Z, P, Ȳ² (upper bounds from `upper`).
+
+**Lemma Z-far-j** (j0 > J_w ≥ J_B + 2, any μ0). The rows touched by a column at j0 are at rows ≥ j0 − 1 > J_B, outside
+the block, with the weight of the zone κ_far. Since |α| ≤ 1/(2j+1), |β| ≤ 1/ρ, and C divides by p ≥ j0 + 1:
+
+* Y column ≤ N_c²/(ρ(2J_w+1)) + ½ρκ_far N_P/(J_w + 2),
+* c column ≤ [N_Z/(2J_w+3) + N_Y N_c/(ρ(2J_w+1)) + ¼ρκ_far N_{Y²}/(J_w+2)]/κ_far.
+
+Proof. A(c̄B(c̄e)): the rows after B are ≥ j0 − 1 ≥ J_w, so |α| ≤ 1/(2J_w+1); the factor |β| ≤ 1/ρ; ‖c̄‖² for the two
+multiplications. ½C(P e): rows p ≥ j0 + 1 ≥ J_w + 2, each term has the factor ρ/p ≤ ρ/(J_w+2), weight κ_far. For a c
+column: A(eZ) at rows ≥ j0, |α| ≤ 1/(2j0+1) ≤ 1/(2J_w+3); the second term as the Y column's with one c̄ replaced by Ȳ;
+¼C(Ȳ²e) as above. ∎
+
+**Lemma Z-far-μ** (|μ0| > M_w, j0 ≤ J_w). A multiplication by c̄ moves a harmonic by at most M_c, so every harmonic
+reached by A is ≥ |μ0| − (shifts), and A gives 1/(|μ|ω̄) there. Here it is crucial that the number of c̄ factors that
+can move the harmonic back toward 0 is bounded (two for a Y column, one c̄ and one Ȳ for a c column), so |μ| ≥ M_w + 1 −
+(their supports):
+
+* Y column: Y rows ≤ N_c²/(ρω̄(M_w + 1 − 2M_c)); c rows ≤ the Y → c profile.
+* c column: Y rows ≤ [N_Z/(ω̄(M_w + 1 − hw(Z))) + N_Y N_c/(ρω̄(M_w + 1 − hw(Ȳ) − M_c))]/κ_out; c rows ≤ the c → c
+  profile.
+
+The profiles are the constants Σ_{p,ν} ½ρκ_p/p |P_{p−1,ν}| and Σ_{p,ν} ¼ρκ_p/p |Ȳ²_{p−1,ν}|, which do not depend on μ0
+once every row reached is outside the block (|μ0| − hw(P) > N_B), because no α or β is involved; they are read from the
+window arrays at the columns μ0 = ±(M_w − 1), ±M_w (all rows reached are outside the block there too, M_w − 182 > 51).
+The c column is divided by κ_out, not the true weight κ_far when j0 > J_B, which is larger: that only overestimates. For
+all of the rows reached, 419 > M_B, so the weights are 1 or κ and the block's ṽ is not involved. ∎
+
+Z is the largest of the seven numbers (block, window Y, window c, far-j Y and c, far-μ Y and c).
+
+## 6. Z2
+
+**Lemma Z2.** On B(x̄, r), with γ = 1/(1 − r/ω̄) (a ball in complex ω has |d| ≥ |d̄|(1 − r/ω̄) since |μ| ≤ |d̄|/ω̄),
+the operators obey |A| ≤ γ, |∂_ωA| ≤ γ²/ω̄, |∂²_ωA| ≤ 2γ³/ω̄², and B the same with an extra 1/ρ (a = γ, a1 = γ²/ω̄,
+a2 = 2γ³/ω̄², b = γ/ρ, b1 = γ²/(ρω̄), b2 = 2γ³/(ρω̄²)). With Y_m = ‖Ȳ‖ + r, c_m = ‖c̄‖ + r/κ_min and κ = κ_min:
+
+K_Y = 4ab·c_m/κ + 2ab·Y_m/κ² + 2(a1b + ab1)c_m² + 4(a1b + ab1)c_m Y_m/κ + (a2b + 2a1b1 + ab2)c_m² Y_m,
+K_c = κ_max·¼ρ(2c_m + 4Y_m/κ),
+
+and ‖A†(DF(x) − DF(x̄))‖ ≤ ‖A†‖(K_Y + K_c)‖x − x̄‖ ≤ Z2‖x − x̄‖ with Z2 = max(ṽ_max, 1)·(K_Y + K_c)(1 + 10⁻⁹).
+
+Proof. DF = I − DG, and G_Y = A(cB(cY)) is trilinear in (c, c, Y) and depends on ω through A and B, so for two unit
+directions h, h′ the second derivative is a sum of terms of three kinds. (1) Two of the directions fill two of the three
+slots: 4 terms (δc, δY) and 2 terms (δc, δc′) give 4ab c_m/κ and 2ab Y_m/κ², as each of the slots not filled by a
+direction holds c_m or Y_m. (2) ω in one direction, another in a slot: (a1b + ab1) times the products of norms, counted
+2, 4 times; (3) ω twice: (a2b + 2a1b1 + ab2)c_m²Y_m. G_c = 1 + ¼C(Y²c) gives ¼ρ(2c_m h h′ + 4Y_m h_Y h′_c) at weight
+κ_max. G_ω is linear. Finally ‖A†z‖ ≤ max(ṽ_max, 1)‖z‖ as in §4. ∎
+
+## 7. The solution, its reality, Δ
+
+**Corollary (existence and uniqueness for F).** Z < 1 and p(r) < 0 for r in a window [r_min, r_max] gives, by §3,
+exactly one zero of F in B(x̄, r_max), within r_min of x̄.
+
+**Reality.** Let S(Y, c, ω) = (Y*, c*, ω*) with (Y*)_(j,μ) = conj Y_(j,−μ), the same for c. S is an antilinear algebra
+automorphism of the scaled algebra (conjugation composed with μ → −μ), and A_{ω*}∘S = S∘A_ω, B alike, C real, so F(Sx) =
+S F(x), including F_ω. The centre is S-invariant by construction, the norm is S-invariant, so the ball is. The zero x*
+is unique in the ball and Sx* is a zero there: Sx* = x*. That is Y_(j,−μ) = conj Y_(j,μ) (Y real-valued on the circle),
+c real, and ω = ω*, real.
+
+**Lemma (the original problem).** A solution (Y, ω) of the original problem (c = the Volterra solution) within r' of the
+centre gives a zero of F in the ball of radius r_max if r' is as in the next statement. Let x = ‖Y − Ȳ‖ + |ω − ω̄|.
+Subtracting the equation of c̄ from that of c = 1 + L_Y c with L_Y f = ¼C(Y²f):
+
+(I − L_Y)(c − c̄) = ¼C((Y² − Ȳ²)c̄) − F_c(x̄).
+
+L_Y raises the row index, and L_Y^k f has the factor ∏ρ/p_i with p_i ≥ i, so ‖L_Y^k‖ ≤ (ρ‖Y‖²/4)^k/k! and
+‖(I − L_Y)^{-1}‖ ≤ exp(ρ‖Y‖²/4). With ‖Y² − Ȳ²‖ ≤ x(2‖Ȳ‖ + x), the weighted ‖x‖_X is at most
+
+x + κ_max e^{ρ(‖Ȳ‖+x)²/4} [ (ρ/4) x (2‖Ȳ‖ + x)‖c̄‖ ] + κ_max e^{ρ(‖Ȳ‖+x)²/4} ‖F_c(x̄)‖,
+
+and r_orig is the largest x for which this is ≤ r_max. (`original_radius`, by bisection on this monotone function.) The
+zero x* of the Corollary has Y*, ω* with ‖Y* − Ȳ‖ + |ω* − ω̄| ≤ r_min ≤ r_orig, and c* the Volterra solution of Y* (c*
+is unique given Y*: the same bound), so (Y*, ω*) is a solution of the original problem, and no other lies within r_orig.
+
+**Δ.** Δ = 2π/ω ∈ 2π/[ω̄ − r_min, ω̄ + r_min], evaluated in `arb` at 200 bits from the exact rational ω̄ = wi·2⁻¹²⁸.
+
+## 8. Rounding, trust and what the code does not check
+
+The code's trust base: python-flint `arb`/`acb` and `fmpz_poly` (python-flint 0.9.0, FLINT 3.6.0, recorded in the
+output), numpy float64 (the matrix product and inverse, to which the statements of §5.1 apply, with the stated model of
+rounding: n terms, γ_n), `scipy.signal.fftconvolve` (used for the probe and the polish only, never for a quoted number).
+The constants 4·10⁻¹⁵ and 1 + 10⁻⁹ are an engineering margin on a documented model, not a proof of the BLAS's rounding:
+numpy's matmul is not guaranteed to be a plain dot product. The first is ≥ 36U of operand rounding, the second ≥ 10⁶ γ_n
+for n ≲ 10⁵, and `INF` is applied to each nonnegative sum. The probe (§9) checks the products against an independent
+evaluation.
+
+## 9. Controls and results
+
+Command: `python3 solver/inner_conv/nk_second.py centre --start start_first.csv --out centre_361.json` builds the
+centre, and `... verify --centre centre_361.json --probe 8` checks it. `--mutate=` names: `cexp` (¼ → ½ in c's
+exponent), `wshift` (ω̄ + 10⁻⁶), `ainv` (A_B at an ω off by 10⁻³), `tail` (far-j Y bound replaced by 5), `tabs` (all
+tables of the window halved: the probe must fire), `tailw` (the ω column's tail bound halved: the probe's finite
+difference must fire). The probe applies the derivative of the equations, evaluated with `Float` and `fftconvolve` on
+grids that include the whole support (it shares the equations with the bounds, not their path sums), to random unit
+columns, inside the block, beside it, far in μ, far in j, and compares the measured weighted column sum with the table's
+number.
+
+Results (run of 2026-12-24, `out-361nk/final.log`, python-flint 0.9.0, FLINT 3.6.0, 183 s):
+
+| quantity | value |
+|---|---|
+| Z, block columns | 0.5987 |
+| Z, window Y / window c | 0.6570 / 0.7243 |
+| Z, far j, Y / c | 0.2755 / 0.1564 |
+| Z, far μ, Y / c | 0.6770 / 0.6382 |
+| Z (largest) | 0.7243 |
+| Y0 | 4.031×10⁻¹⁵ |
+| ‖A†‖ | 3.119×10⁶ |
+| window of r where p < 0 | [1.496×10⁻¹⁴, 1.259×10⁻¹⁰] |
+| r_orig (original problem) | 4.425×10⁻¹² |
+| ω̄ | 3.82213590495805 (grid 2⁻¹²⁸), ± 1.50×10⁻¹⁴ |
+| Δ = 2π/ω | [1.64389374512536 ± 8.93×10⁻¹⁵], midpoint 1.6438937451253575 |
+
+The ± on ω is a rigorous enclosure (r_min), not a spread over fit choices. The probe's measured-to-bound ratios: block
+0.001–0.961 (19 columns), window 0.642–0.998 (48), far j 0.119–0.776 (16), far μ 0.045–0.946 (16), ω column 1.000.
+Controls (each exits 1): `cexp` Y0 = 1.2×10³; `wshift` Y0 = 1.8×10⁻³; `ainv` Z = 680; `tail` Z = 5; `tabs` the probe
+lists 14 columns above the halved tables; `tailw` the probe's ω column check fires.
+
+## 10. Not proved here
+
+* That the equations are those of the problem (they are the task's; the exact residual and Δ agree with the expected
+  1.6438937451253575…).
+* The BLAS rounding model (§8).
+* That the probe samples are enough: it is a test, not a proof (the bounds are, by §5).
+* Nothing is claimed for ρ other than 5/128 or other blocks; the radii window and Z are those of the one run.
+* The second solution (Δ = 1.4960…).
