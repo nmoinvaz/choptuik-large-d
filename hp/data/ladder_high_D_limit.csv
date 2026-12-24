@@ -1,3 +1,2 @@
 solution,points,lowest_D,highest_D,left_out_D,K,Delta_inf,estimate,spread_over_K,w_over_winf,freq_estimate,freq_spread_over_K,A_estimate,A_spread_over_K,worst_left_out,control
 fourth,10,140,1291,519 (off 5.3e-12),6,,1.2986141344599,2.15e-7,1.265883145,4.8383754243614,4.72e-6,4.93974863735,8.85e-7,1.73e-9,"second weak (lacks some of the fit's D), off 4.4e-10 against 1e-7"
-fifth,8,82,250,,6,,1.2274684549513,0.00113,1.339255391,5.1174258348622,0.00549,5.43914963545,0.000859,1.31e-6,second has fewer than 6 points

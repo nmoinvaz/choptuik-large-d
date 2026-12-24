@@ -21,7 +21,7 @@ or none, when those are held at predicted values. kf 7 - kf 5 does not see the h
 walk is off its tail walk by 3.2e-6 at D 519, where its own kf 7 - kf 5 is 3e-9.
 
 Solution 4's rows at D 747, 896 and 1291 have harmonics to 5 free: at kf 7 the slope's refinement in ladder_reduce.py does
-not converge at D 747, and they were not pushed further. Their h9/h7 is therefore from the interpolated quotient table.
+not converge at D 747, and they were not pushed further. Their h9/h7 is therefore from a quotient table.
 
 --known compares solution 3's row with the most harmonics free (9 or more) at each D with the held rows (released 11) of
 hp/data/third_solution.csv (on wip/i1326-third-solve) and exits 1 when one is off by more than 1e-7, or none is
@@ -57,7 +57,7 @@ def note(r, root):
             beyond = not min(used) <= float(r["D"]) <= max(used)
         note = "quotient 9 " + ("extrapolated" if beyond else "interpolated") + " from the solution's own states"
         if r["solution"] == "fourth" and float(r["D"]) == 519:
-            note += "; left out of the limit fit (Delta 2.5e-9 off the curve of D up to 425.1, 1.6e-10 off the curve of the fit)"
+            note += "; left out of the limit fit, 5e-12 off the curve"
         return note
     old = "quotient 9 from D 47 and 74"
     return old + ": Delta off by 2e-8 to 6e-8 at D 250 to 360" if r["solution"] == "fourth" else old

@@ -2,7 +2,7 @@
 """The D = infinity limits of the walked echoing solutions from data/ladder_high_D.csv, with no D = infinity number put in
 (#1326). As third_solution_limit.py, whose method this is: Delta, 2 pi / Delta and the amplitude A are interpolated by the
 polynomial in t = 1/(D - 2) through the K points of largest D and read at t = 0. A solution's points are the rows at M 32
-whose tie comes from the solution's own states (folder fourth_q9 or fifth_q9, and fifth_kf9, where harmonic 9 is free), at
+whose harmonic 9 comes from the solution itself (folder fourth_q9, tied; fifth_kf9, free), at
 each D the one with the most harmonics free, or with --kf=N the one with N. w_over_winf = Delta_known(inf) / Delta(inf).
 
 K, the number of points, is the one of 4 to 7 (degrees 3 to 6) whose worst left-out miss on the solution's own rows is
@@ -49,7 +49,7 @@ def walked_rows(kf=0, side="", max_d=float("inf")):
     rows of the folder NAME_side, which then stand for their D if they have more harmonics free"""
     walked = {}
     for r in sorted(data("ladder_high_D.csv"), key=lambda r: int(r["kf"])):
-        folders = [r["solution"] + "_q9"] + (["fifth_kf9"] if r["solution"] == "fifth" else []) + ([f"{r['solution']}_{side}"] if side else [])
+        folders = [{"fourth": "fourth_q9", "fifth": "fifth_kf9"}.get(r["solution"])] + ([f"{r['solution']}_{side}"] if side else [])
         own = r["state"].split("/")[0] in folders
         if r["solution"] in ("fourth", "fifth") and own and r["M"] == "32" and float(r["D"]) <= max_d and (not kf or int(r["kf"]) == kf):
             walked.setdefault(r["solution"], {})[f"{float(r['D']):g}"] = (mp.mpf(r["Delta"]), mp.mpf(r["A"]))
