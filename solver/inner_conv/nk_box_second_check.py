@@ -9,7 +9,7 @@ nodes of the interval (the program's A is the polynomial through those), and the
 
     nk_box_second_check.py residual                          the centre in the system written here, at e = 0, 1/4000, 1/2000
     nk_box_second_check.py columns RECORD.json --centre=FILE  at least ten columns, against the bounds in the record
-        [--mutate=freezec|signw|noinv]   (residual: --mutate=drope)
+        [--mutate=freezec|scalew|noinv]   (residual: --mutate=drope)
 Every command exits 0 only when its check holds.  The program's record must have been made with --probe=N for the same
 sizes (J, M, nu1, L, Jw); the columns are the probe's, at the probe's t, and the bound is the one the program used."""
 import argparse
@@ -171,7 +171,6 @@ def dPhi(sysm, Yf, w, e, P, q, nu, Pc=None):
         v = sysm.phi(Yh, wh, e, P, cfix)
         out = out + a * v
     d = out / (12 * HFD)
-    if sysm.mut == "signw" and q < 0: d = -d
     return d
 
 
@@ -204,6 +203,7 @@ def column_norm(sysm, blk, A, Yf, w, e, q, nu, Prow):
     """||(1 - A DF) h|| for the column of Y(q, nu) (q < 0: omega), over rows <= Prow; A the block's approximate inverse"""
     K = blk.K
     u = dPhi(sysm, Yf, w, e, Prow, q, nu)                    # d Phi h, rows 0..Prow
+    if sysm.mut == "scalew" and q < 0: u = 1.1 * u           # only here, not in the block: the omega column is 10% off
     inb = np.zeros(u.shape, bool)
     for (p, m) in blk.cols: inb[p, m + K] = True
     outside = float(np.abs(u[~inb]).sum())
@@ -274,7 +274,7 @@ def main():
     ap.add_argument("--Jlow", type=int, default=60)
     ap.add_argument("--resmax", type=float, default=2e-12)
     ap.add_argument("--tol", type=float, default=1e-3)
-    ap.add_argument("--mutate", choices=["freezec", "signw", "noinv", "drope"])
+    ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope"])
     cfg = ap.parse_args()
     return cmd_residual(cfg) if cfg.cmd == "residual" else cmd_columns(cfg)
 
