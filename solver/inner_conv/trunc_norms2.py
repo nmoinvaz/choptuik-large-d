@@ -8,8 +8,9 @@ as trunc_norms.py) it writes, for sigma = 0 and every sigma of the list, an uppe
 The remainder e is a bound of the norm of what is missing, so it counts at most once in y1 and e1 (k + 1 >= 1). Every sum is in arb at 128 bits and the printed value is its upper end.
 trunc_norms.py is not changed and its output is the same bit for bit.
 
-    trunc_norms2.py CENTER.json OUT.json [--Jc=130 --Mc=71 --sigmas=...] [--mutate=unweighted|k0|noerr]
-    trunc_norms2.py ~/in/inf130.json data/trunc_norms2.json      from solver/inner_conv (about 1 minute)
+    trunc_norms2.py CENTER.json OUT.json [--Jc=130 --Mc=71 --sigmas=...] [--old=trunc_norms.json] [--actual=0.3,0.425] [--mutate=unweighted|k0|noerr]
+    trunc_norms2.py ../../../choptuik-large-d-raw/I361-modes/center/inf130.json data/trunc_norms2.json --old=data/trunc_norms.json --actual=0.3,0.425      from solver/inner_conv (15 s)
+--actual adds the center's own ||c||_sigma and ||Z||_sigma (an estimate in section 7 of the note; no bound uses them)
 Self check: y, e against trunc_norms.json (--old=data/trunc_norms.json: equal to 1e-9, except for the rounding term that sum adds, from sigma 0.45), y1 at every sigma and e1 at sigma <= 0.1 against a plain float64 sum over the saved coefficients, e1 below e
 and above e / (2 Jc + 1) (a sum of 1/(k + 1) weights lies between); exit 1 on a miss.
 --mutate=unweighted drops the weights, k0 divides by k instead of k + 1 (k = 0 by 1), noerr drops the remainder: each must exit 1 in the self check."""
@@ -78,6 +79,10 @@ def main():
     out = dict(rho="41/1024", omega=w.str(30, radius=False), Jc=Jc, Mc=Mc, e_remainder_Y=Y.e, e_remainder_E=E.e, sigma={})
     for s in sig:
         k = "0" if mutate == "unweighted" else s; out["sigma"][repr(float(s))] = dict(y=sy[k][0], y1=sy[k][1], e=se[k][0], e1=se[k][1])
+    if "actual" in kw:                                              # not used by any bound: the center's own fields c = exp((1/2) int E), W = cY, Z = BW at the weights, for the estimate of section 7 of the note
+        from nk_fixed import apply_B, exponential, integral
+        rho = arb(41) / 1024; N, Lc = Jc + 30, Mc + 44; Ec = scale((Y * Y).cut(N, Lc), arb(1) / 2); c = exponential(scale(integral(Ec, rho), arb(1) / 2), N, Lc); Wf = (c * Y).cut(N, Lc); Zf = apply_B(Wf, w, rho)
+        out["actual"] = {s: dict(c=weighted_sums(c, [s])[s][0], Z=weighted_sums(Zf, [s])[s][0]) for s in kw["actual"].split(",")}
     print(f"[{time.time() - t0:4.0f} s] remainders: Y {Y.e:.3g}, E {E.e:.3g}", flush=True)
     bad = 0; fl = float_sums(o, Jc, Mc, sig); old = json.load(open(kw["old"]))["sigma"] if "old" in kw else {}
     for s in sig:
