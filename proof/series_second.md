@@ -143,3 +143,47 @@ Written 2026-12-24 05:25 UTC (`date -u`), before any run of `series_second.py`.
   to approach 1.6438937 with the error falling about 15 to 20 times per step of M by 2.
 * Basin: 10% perturbations of (A, ω, B, C) come back to the same zero in a minority of cases for J large, because the
   initial higher coefficients are not known. A staged J (J = 4, 8, 16, ...) should help.
+
+### 1.7 Control checks run on the equations
+
+* `series_second_sympy.py` exits 0 on the four identities of 1.1 and the two symmetries; `--mutate` (drops the 1−ε in
+  G) exits 1.
+* `series_second.py odecheck --M 21 --J0 46 --D 100`: the series is put back into the **original** four equations
+  of LARGE_D.md, with p, m, b, c and x = √n ξ, products pointwise on a 256-point grid and no projection. The largest
+  residual is 1.4e-11 at ξ = 0.05 and 1.6e-13 at the light cone (max |p| = 0.25); at M = 7 and 15 it is 3e-5 and
+  9e-9, so what is left is the harmonic truncation. `--mutate omega` (ω × (1 + 10⁻⁶)) gives 1.1e-6 and exits 1.
+* `series_second.py selftest` reproduces the M = 1 zero (3e-10) and Δ(D = 100) at M = 11 (1e-6) and exits 0;
+  `--mutate=r1`, `--mutate=eps` and `--mutate=h` change one coefficient of the first line, the factor 1+ε(2j+1) and
+  the 1/2 of η = y²/2, and each exits 1.
+
+## 4. Where the method stops in D (written before the first comparison with the other implementation)
+
+Data: `series_second.py finite` (the unknowns of 1.5 at finite n, from the D = ∞ solution lifted to D = 100 and then
+continued in D with the previous D as start), M = 11, 15 and 21, J = 46 to 110, and from D = 90 on scaled units and
+chord steps (`--lam 0.2646 --chord 1`, same equations; the scale only keeps the unknowns of order one at large J, and
+the scaled and unscaled runs agree to 1e-12 where both exist). The reference is hp/data/delta_all.csv: direct rows at
+D = 1000, 250, 100, and a cubic spline through its dd, qd, pinned and direct rows for D between 15 and 110 (leave-one-out
+error 5e-8 above D = 20, worse below, so below D = 20 the stored value is only good to 1e-5).
+
+What the runs show (tables in section 3 and below, from `series_second_tables.py`):
+
+* The error of Δ at fixed J is the sum of an M part (M = 11: 6e-8, M = 15: 1e-11 at D 40–100, M = 21 below the
+  noise of 1e-12) and a J part. The J part is zero until D falls below a value that depends on J, then grows by a factor
+  of about 10 per 3 in D.
+* With J = 46 the series reproduces the stored Δ to 1e-10 down to D = 55 and to 1e-6 down to D = 43; with J = 62 to 1e-10 down
+  to D = 38 and 1e-6 to D = 32; with J = 80 to 1e-10 down to D = 31, to 1e-6 down to D = 28 (M = 15 and 21 agree to
+  3e-7 there, and the spline error is of that size).
+* The J needed grows as D falls. Reading the D at which each J reaches 1e-6: (J, D) = (46, 43), (62, 32), (80, 28). These
+  fit J (D − D*) = const with D* between 17 and 18. The tail condition $`a_{J+1} = 0`$ selects only if the
+  growing mode that it removes grows faster than the selected series. At finite n that mode's ratio per order tends to
+  n (the factor $`1+\varepsilon(2j+1)`$ in the first line), the selected series has ratio $`1/R_\xi^2 \approx 14`$, so the
+  suppression per order tends to $`n R_\xi^2`$, which is 1 at $`D = 2 + 1/R_\xi^2 \approx 16`$.
+* The radius of convergence is estimated from the ratio |a_j| / |a_{j+1}| (max over harmonics) of the converged
+  coefficients: $`R_\xi^2 = 0.07`$–0.08 at every D from ∞ to 19 (D = ∞, M = 21: 0.067–0.072; Padé poles in ξ² at
+  −0.047 ± 0.047i, so the nearest singularities are not on the real axis). The light cone is at ξ₁² = ε. The ratio
+  ε / R² is 0.13 at D = 100, 0.4 at D = 34, 0.5 at D = 28 and 0.7 at D = 20, and 1 at D about 16. In x the radius is
+  √n R_ξ: 2.7 at D = 100, 1.4 at D = 30 and 1.1 at D = 20, against the light cone at x = 1.
+
+The forecast of 1.6 said D about 30–40. The result is that the method works, with J rising, down to D about 20 to 28, and the
+wall is where the light cone meets the radius of convergence, D about 16 (the forecast of D 30–40 was too high, and the
+forecast reasoning used n/2 where the ratio of the removed mode is n).
