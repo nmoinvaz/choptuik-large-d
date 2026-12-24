@@ -112,7 +112,7 @@ def main(argv):
     word = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][len(names)]
     svg = Svg(900)
     xm, ym, y, c = panel(svg, 26, 300, f"The {word} echoing solutions found so far: echo period",
-                         "Each line is a different solution of the same equations. Marks are solved points (every third D for solution 1). Hover for a value.",
+                         "Each line is a different solution of the same equations. Marks are solved points (every third D for solution 1). Solution 7 is provisional.",
                          "echo period Δ", names, period, lambda n, D: value(period[n], D), 0.025, lambda v: f"{v:g}")
     ends(svg, xm, ym, c)
     less = lambda n, D: 1000 * (value(period[n], D) - value(period["known"], D))  # noqa: E731
