@@ -1,0 +1,8 @@
+solution,D,Delta,source
+3,46,1.8609550370,"I1326-mm5/third/t5_values.csv (raw-data repository), full solve of the third solution at D 46"
+3,1291,1.402486271165625513590478438077156647535,"hp/data/third_solution.csv, D 1291 (kf 11)"
+3,inf,1.3852986246145,"hp/data/third_solution_limit.csv, range_Delta; the quoted error 1.32e-7 is a spread over fit choices"
+4,46,1.87849943911,t5's brief for this task (full solve; no file found)
+4,inf,1.2986141,t5's brief for this task (limit; no file found)
+5,46,1.902511966,t5's brief for this task (full solve; no file found)
+5,inf,1.22822,"t5's brief for this task (limit, by judgment, 1e-5; no file found)"

@@ -2,7 +2,9 @@
 """conv_ladder.py: solutions 3, 4 and 5 by the convergent series, at several D and at D = infinity (#361, #1326).
 
     conv_ladder.py run STATE.npz RAW.csv --solution=N --ladder=M:J,M:J,... [--states=DIR]
-        lifts the state along the ladder, one Newton solve each, and appends one row per solve to RAW.csv (a point is written only when |R| < 1e-10, tested here)
+        lifts the state along the ladder, one Newton solve each (repeated up to 4 times while |R| is not accepted and falls: newton returns once its step in omega is small), and appends one row per solve to RAW.csv (a point is written only when |R| < 1e-10, tested here)
+    conv_ladder.py merge OUT.csv RAW.csv [RAW.csv ...]
+        one raw file from several, in the order given: data/conv_ladder_raw.csv
     conv_ladder.py full OUT.csv --high=ladder_high_D.csv [--add=FILE.csv]
         the full solves each point is compared with: from hp/data/ladder_high_D.csv (wip/i1326-highladder), the row of the largest kf of each
         solution and D, the last one in the file; with --add (columns solution,D,Delta,source) the values that are not in it
@@ -11,6 +13,12 @@
         change by J = Delta(M2, J1) - Delta(M2, J0), difference from the full solve = Delta(M2, J1) - Delta_full. The changes are estimates from the ladder, not enclosures.
     conv_ladder.py check [--mutate=swap|full]
         the table on a planted ladder with known changes; exit 1 when a column is wrong. --mutate=swap: the two changes exchanged. --mutate=full: the full value shifted
+
+The files of data/, in the order they are made, from solver/inner_conv (the run files raw3.csv, raw4.csv, raw5a.csv, raw5b.csv, raw5c.csv are the output of `run`; a point of a D takes the last three rows of that D, so the later file wins):
+    python3 conv_ladder.py merge data/conv_ladder_raw.csv raw3.csv raw4.csv raw5a.csv raw5b.csv raw5c.csv
+    python3 conv_ladder.py full data/conv_ladder_full.csv --high=ladder_high_D.csv --add=data/conv_ladder_full_add.csv
+    python3 conv_ladder.py table data/conv_ladder_raw.csv data/conv_ladder_full.csv data/conv_ladder.csv
+(ladder_high_D.csv: `git show origin/wip/i1326-highladder:hp/data/ladder_high_D.csv`; conv_ladder_full_add.csv is typed by hand, each row names its source.)
 Uses numpy and conv_v.py; no 80-bit longdouble."""
 import csv
 import os
@@ -30,11 +38,24 @@ def run(state, raw, solution, ladder, states=None):
     if new: wr.writerow(RAW)
     for M, J in ((int(p), int(q)) for p, q in (v.split(":") for v in ladder.split(","))):
         t0 = time.time(); q = ConvV(M, J, t.a, t.e); x, r, st = newton(q, q.lift(t, x), it=25); r = np.linalg.norm(q.res(x)); h = q.report(x); t = q
-        fl = ulp_floor(q, x); print(f"sol {solution} D {D} M {M} J {J}: |R| {r:.1e} (floor {fl:.1e}) Delta {h['Delta']:.12f} A {h['A']:.9f} w/w_inf {h['w']:.9f}  {time.time() - t0:.0f} s", flush=True)
+        fl = ulp_floor(q, x)
+        for _ in range(4):
+            if accepted(r, fl, 1e-10, 10.0): break
+            y = newton(q, x, it=25)[0]; ry = np.linalg.norm(q.res(y))
+            if ry < r: x, r = y, ry; h = q.report(x); fl = ulp_floor(q, x)
+        print(f"sol {solution} D {D} M {M} J {J}: |R| {r:.1e} (floor {fl:.1e}) Delta {h['Delta']:.12f} A {h['A']:.9f} w/w_inf {h['w']:.9f}  {time.time() - t0:.0f} s", flush=True)
         if not accepted(r, fl, 1e-10, 10.0): sys.exit(f"|R| above 1e-10 and above 10 times the ulp floor {fl:.1e}: nothing written for this point")
         wr.writerow([solution, D, M, J, t.a, f"{r:.1e}", f"{h['Delta']:.14f}", f"{h['A']:.12f}", f"{h['w']:.12f}", f"{time.time() - t0:.0f}", f"{fl:.1e}"]); f.flush()
         if states: os.makedirs(states, exist_ok=True); np.savez(os.path.join(states, f"s{solution}_D{D}_M{M}_J{J}.npz"), M=M, J=J, a=t.a, e=t.e, x=x, D=D)
     f.close()
+
+
+def merge(out, paths):
+    """the rows of the raw files, in the order given, under one header (the files made before the column R_ulp_floor have it empty)"""
+    wr = csv.DictWriter(open(out, "w", newline=""), RAW, extrasaction="raise", restval="")
+    wr.writeheader()
+    for p in paths:
+        for r in csv.DictReader(open(p)): wr.writerow(r)
 
 
 def full(out, high, add):
@@ -81,6 +102,7 @@ def check(mutate):
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if a[0] == "run": run(a[1], a[2], kw["solution"], kw["ladder"], kw.get("states"))
+    elif a[0] == "merge": merge(a[1], a[2:])
     elif a[0] == "full": full(a[1], kw["high"], kw.get("add"))
     elif a[0] == "table": table(a[1], a[2], a[3], kw.get("mutate"))
     elif a[0] == "check": bad = check(kw.get("mutate")); print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
