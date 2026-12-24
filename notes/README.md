@@ -37,6 +37,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [GPU_FEASIBILITY.md](GPU_FEASIBILITY.md) | GPUs for multidouble's arithmetic: a feasibility study for the solver (2026-11-05) |
 | [HARMONY.md](HARMONY.md) | what neighbouring fields and this project can do for each other (2026-11-07) |
 | [HELD_HARMONICS.md](HELD_HARMONICS.md) | Held harmonics: what holding them costs Δ at large D, and a better way to hold them (2026-11-06) |
+| [HIGH_FREQUENCY.md](HIGH_FREQUENCY.md) | Echoing solutions at much higher frequency? (#1326) |
 | [HIGH_M.md](HIGH_M.md) | Larger τ resolutions for the double-double solver (`hp/`), and how far toward D = 3 they get |
 | [HORIZON_RADIUS.md](HORIZON_RADIUS.md) | The horizon series' radius at the chain's front (#693) |
 | [INNER_STOKES.md](INNER_STOKES.md) | The inner problem: its properties and the M = 1, 3, 5, 7 computations |
