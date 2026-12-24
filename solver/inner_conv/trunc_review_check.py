@@ -144,27 +144,26 @@ def best_theta_psi(y_of, e_of, M, m, sigmas, taus, tau_mode):
 
 
 def t2_t3():
-    ok = True; n, My = 10, 21; Hf = 2 * My * n + My; sigmas = [0.05, 0.1, 0.15, 0.2, 0.3]; taus = [0.1, 0.25, 0.5, 1.0, 2.0]
-    t0 = time.time(); full = Sys(n, Hf, None); Y0, w0 = load_center(CENTER, n, My, Hf); full.w = w0; ff = full.fields(Y0)
-    yS = {s: wnorm(Y0, s, Hf) for s in sigmas}; eS = {s: wnorm(full.E(Y0), s, Hf) for s in sigmas}
-    print(f"[{time.time() - t0:.0f} s] full map built: n {n}, harmonics of the center <= {My}, y_0 {wnorm(Y0, 0, Hf):.4f}, |E|_0 {wnorm(full.E(Y0), 0, Hf):.4f}, w {w0:.8f}", flush=True)
-    for M in (5, 9, 13):
-        H2 = Hf; sy = Sys(n, H2, M, w=w0); fm = sy.fields(Y0, M if mutate == "cut" else None)
-        # T2: psi-norm of Phi - Phi_M
-        d = ff["Phi"] - fm["Phi"]; act = {s: psinorm(d, s, H2, M) for s in sigmas}; bound = {s: theta(yS[s], eS[s]) * (1e-9 if mutate == "bound" else 1) for s in sigmas}
-        worst = max(act[s] / bound[s] for s in sigmas); a0 = norm0(d); b0 = min(math.exp(-s * (M + 1)) * bound[s] for s in sigmas)
-        good = worst <= 1 and a0 <= b0; ok &= good; print(("ok   " if good else "FAIL ") + f"T2 M {M}: |Phi - Phi_M|_psi / Theta <= {worst:.2e} over sigma; |Phi - Phi_M|_0 {a0:.2e} <= least e^(-sigma (M + 1)) Theta {b0:.2e}", flush=True)
-        # T3: five columns
-        cols = [(0, 1), (2, 3), (1, M), (3, max(M - 2, 1)), (0, M)] if M > 3 else [(0, 1)]
-        for (j, m) in cols:
-            e = unit(sy, j, m); Kf, _ = full.tangent(Y0, e, ff); Km, _ = sy.tangent(Y0, e, fm); act = norm0(Km - Kf); bd, par = math.inf, None
-            for sg in sigmas:
-                for tau in taus:
-                    v = theta(yS[sg] + tau, eS[sg] + yS[sg] * tau + tau * tau / 2) / tau * math.exp(-sg * (M + 1 - m)) * (1e-9 if mutate == "bound" else 1)
-                    if v < bd: bd, par = v, (sg, tau)
-            good = act <= bd; ok &= good; print(("ok   " if good else "FAIL ") + f"T3 M {M} column (j {j}, mu {m}): |(K_M - K) e|_0 {act:.2e} <= {bd:.2e} (sigma, tau {par}); ratio {act / bd:.1e}", flush=True)
-        dw_f, dw_m = full.omega_col(Y0, ff), sy.omega_col(Y0, fm); act = norm0(dw_m - dw_f); bd = min(math.exp(-s * (M + 1)) * theta(yS[s], eS[s]) / w0 for s in sigmas) * (1e-9 if mutate == "bound" else 1)
-        good = act <= bd; ok &= good; print(("ok   " if good else "FAIL ") + f"T3 M {M} omega column: |(F_M - F)'_w|_0 {act:.2e} <= {bd:.2e}; ratio {act / bd:.1e}", flush=True)
+    ok = True; n, My = 10, 21; Hf = 2 * My * n + My; sigmas = [0.05, 0.1, 0.15, 0.2, 0.3]; taus = [0.1, 0.25, 0.5, 1.0, 2.0]; t0 = time.time(); full = Sys(n, Hf, None); Yc, w0 = load_center(CENTER, n, My, Hf); full.w = w0
+    for scale in (1.0, 0.3, 0.1):                                        # the center times a factor: the bounds are for any Y, and they are closer at small Y
+        Y0 = Yc * scale; ff = full.fields(Y0); yS = {s: wnorm(Y0, s, Hf) for s in sigmas}; eS = {s: wnorm(full.E(Y0), s, Hf) for s in sigmas}
+        print(f"[{time.time() - t0:.0f} s] Y = {scale} x the center (n {n}, harmonics <= {My}): y_0 {wnorm(Y0, 0, Hf):.4f}, |E|_0 {wnorm(full.E(Y0), 0, Hf):.4f}, w {w0:.8f}", flush=True)
+        for M in (5, 9, 13):
+            sy = Sys(n, Hf, M, w=w0); fm = sy.fields(Y0, M if mutate == "cut" else None)
+            d = ff["Phi"] - fm["Phi"]; act = {s: psinorm(d, s, Hf, M) for s in sigmas}; bound = {s: theta(yS[s], eS[s]) * (1e-9 if mutate == "bound" else 1) for s in sigmas}
+            worst = max(act[s] / bound[s] for s in sigmas); a0 = norm0(d); b0 = min(math.exp(-s * (M + 1)) * bound[s] for s in sigmas)
+            good = worst <= 1 and a0 <= b0; ok &= good; print(("ok   " if good else "FAIL ") + f"T2 scale {scale} M {M}: |Phi - Phi_M|_psi / Theta <= {worst:.2e} over sigma; |Phi - Phi_M|_0 {a0:.2e} <= least e^(-sigma (M + 1)) Theta {b0:.2e}", flush=True)
+            if scale != 1.0: continue
+            cols = [(0, 1), (2, 3), (1, M), (3, max(M - 2, 1)), (0, M)]
+            for (j, m) in cols:
+                e = unit(sy, j, m); Kf, _ = full.tangent(Y0, e, ff); Km, _ = sy.tangent(Y0, e, fm); act = norm0(Km - Kf); bd, par = math.inf, None
+                for sg in sigmas:
+                    for tau in taus:
+                        v = theta(yS[sg] + tau, eS[sg] + yS[sg] * tau + tau * tau / 2) / tau * math.exp(-sg * (M + 1 - m)) * (1e-9 if mutate == "bound" else 1)
+                        if v < bd: bd, par = v, (sg, tau)
+                good = act <= bd; ok &= good; print(("ok   " if good else "FAIL ") + f"T3 M {M} column (j {j}, mu {m}): |(K_M - K) e|_0 {act:.2e} <= {bd:.2e} (sigma, tau {par}); ratio {act / bd:.1e}", flush=True)
+            dw_f, dw_m = full.omega_col(Y0, ff), sy.omega_col(Y0, fm); act = norm0(dw_m - dw_f); bd = min(math.exp(-s * (M + 1)) * theta(yS[s], eS[s]) / w0 for s in sigmas) * (1e-9 if mutate == "bound" else 1)
+            good = act <= bd; ok &= good; print(("ok   " if good else "FAIL ") + f"T3 M {M} omega column: |(F_M - F)'_w|_0 {act:.2e} <= {bd:.2e}; ratio {act / bd:.1e}", flush=True)
     # the tangent against central differences once
     sy = Sys(n, 40, 5, w=w0); Yf, _ = load_center(CENTER, n, 5, 40); e = unit(sy, 1, 3); K, _ = sy.tangent(Yf, e); h = 1e-5; fd = -(sy.F1(Yf + h * e) - sy.F1(Yf - h * e)) / (2 * h) + e / 1
     fd = e - (sy.F1(Yf + h * e) - sy.F1(Yf - h * e)) / (2 * h); err = norm0(fd[:-1] - K[:-1]); good = err < 1e-7; ok &= good; print(("ok   " if good else "FAIL ") + f"tangent against central differences (M 5, column j 1 mu 3): {err:.1e}", flush=True)
