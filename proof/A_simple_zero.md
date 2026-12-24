@@ -178,8 +178,8 @@ The script is [simple_zero_check.py](../solver/inner_conv/simple_zero_check.py),
 | jump at ξ = 0.2: ‖J⁻¹δJ‖, δJ between steps h and 2h | 3.0×10⁻⁵ | 5.1×10⁻⁴ |
 
 L is nonsingular at both. That L stands for DS rests on the large-order relation between late coefficients and the first
-exponential, which is used here and not proved. The lateral jump J, in double precision and with no late coefficient, is nonsingular at both
-beyond its difference error.
+exponential, which is used here and not proved. The lateral jump J, in double precision and with no late coefficient, is
+nonsingular at both beyond its difference error.
 
 **Against the certified box (M = 3).** At ξ = 0.3 the difference quotient of J agrees with the box's Jacobian in the
 same variables to 2.2×10⁻⁶ of each column; the box's own radius is 3.6×10⁻⁶. That does not check the determinant. The
