@@ -2,8 +2,8 @@
 
 Reviewed: [A_all_modes_box.md](A_all_modes_box.md) sections 1 to 4 and `solver/inner_conv/mode_box.py` (sha256
 ac5c21eabd5c, the file that made the first records), `moved_by`, added to `fields` at commit 35f2d8cbf, and
-`mode_path.py` as of 7e407acdf. The two
-notes it rests on have their own reviews, not repeated here.
+`mode_path.py` as of 7e407acdf. The two notes it rests on have their own
+reviews, not repeated here.
 
 ## Verdict
 
@@ -146,10 +146,10 @@ fields were made about. Three things are needed:
   within 9.0e-10 (`mode_box_review.py cover --cert2`).
 - Both cover the same box of e. They do.
 
-`mode_box.py join` refuses two field files. `mode_path.py` accepts them, but it compares only the ends of the box, checks
-the hash of one field file and no radius, and a field file does not record its center. Smallest change: it takes every
-field file and matches every hash, box and radius, and `fields` stores the hash of `poly.json`. `run` is the same code
-in ac5c21eabd5c and 6fe8b216c208: the two files differ in `fields` alone.
+`mode_box.py join` refuses two field files. `mode_path.py` accepts them but checks little: the ends of the box, the
+hash of one field file, no radius. A field file does not record its center. Smallest change: `mode_path.py` matches
+every field file's hash, box and radius, and `fields` stores the hash of `poly.json`. `run` is the same code in
+ac5c21eabd5c and 6fe8b216c208: the two differ in `fields` alone.
 
 ## 8. An independent count
 
