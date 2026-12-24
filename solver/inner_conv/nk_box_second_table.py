@@ -4,15 +4,15 @@
 From solver/inner_conv, with the parts given to `nk_box_second.py cover` (CENTRE:DIR:CUT, in increasing e):
 
     python3 nk_box_second_table.py --parts=CENTRE:DIR:CUT,... --out=data/nk_box_second.csv [--check]
-        [--mutate=stale|gap|value] [--md]
+        [--mutate=stale|gap|value] [--md] [--program-sha=HEX]
 
-Every record must close, have been made by the nk_box_second.py beside this script, and continue the one before from
-e = 0. e and D = 2 + 1/e are exact; Z, Y0, Z2, r_min, r_max are the record's numbers; Delta_at_e_lo and Delta_at_e_hi
-are the enclosures of the solution's Delta at the two ends. --md writes nothing and prints one markdown row per part, the
-largest Z, Y0, Z2 and r_min rounded up and the smallest r_max rounded down. --check compares with the file instead of
-writing it. The
-controls each must exit 1: stale (another program's hash), gap (a row dropped), value (one number changed, with
---check). Needs the standard library only."""
+Every record must close, continue the one before from e = 0, and have been made by the nk_box_second.py beside this
+script, or by the one whose sha256 --program-sha gives (for records made before its last change). e and D = 2 + 1/e are
+exact; Z, Y0, Z2, r_min, r_max are the record's numbers; Delta_at_e_lo and Delta_at_e_hi are the enclosures of the
+solution's Delta at the two ends. --md writes nothing and prints one markdown row per part, the largest Z, Y0, Z2 and
+r_min rounded up and the smallest r_max rounded down. --check compares with the file instead of writing it. The controls
+each must exit 1: stale (another program's hash), gap (a row dropped), value (one number changed, with --check).
+Needs the standard library only."""
 import argparse
 import csv
 import hashlib
@@ -72,8 +72,9 @@ def main():
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--md", action="store_true")
     ap.add_argument("--mutate", choices=["stale", "gap", "value"])
+    ap.add_argument("--program-sha")
     cfg = ap.parse_args()
-    program = hashlib.sha256(open(os.path.join(HERE, "nk_box_second.py"), "rb").read()).hexdigest()
+    program = cfg.program_sha or hashlib.sha256(open(os.path.join(HERE, "nk_box_second.py"), "rb").read()).hexdigest()
     if cfg.mutate == "stale": program = hashlib.sha256(program.encode()).hexdigest()
     table = rows(cfg.parts, program)
     if cfg.mutate == "gap": del table[len(table) // 2]
