@@ -278,7 +278,7 @@ def bound():
     rows = []; worst = np.inf
     for i, rec in enumerate(recs):
         e = e1_max(rec, n0, Op0, scale); b = piece_bound(rec, n0, max(e, 1e-16), Op0, scale); worst = min(worst, e)
-        print(f"  piece {i}: {rec['start'][0]:+.3f}{rec['start'][1]:+.3f}i to {rec['end'][0]:+.3f}{rec['end'][1]:+.3f}i: near {rec['near']:.3f} high {rec['high']:.3f} wide {rec['wide']:.3f} X'A {rec['XA']:.2e}: e1 = {e:.3e} (n >= {1 / e if e else np.inf:.2e}); at e1 near {b['near'] if b else np.nan:.3f}")
+        print(f"  piece {i}: {rec['start'][0]:+.3f}{rec['start'][1]:+.3f}i to {rec['end'][0]:+.3f}{rec['end'][1]:+.3f}i: near {rec['near']:.3f} high {rec['high']:.3f} wide {rec['wide']:.3f} X'A {rec['XA']:.2e}: e1 = {e:.3e} (n >= {1 / e if e else np.inf:.2e}); at e1: near {b['near']:.3f} = {rec['near']:.3f} + {b['blk']:.3f} (X'A part) + {b['outr']:.3f} (rows outside), high {b['high']:.3f}, wide {b['wide']:.3f}; eps_J {b['epsJ']:.2e} e1, |S_e| {b['Op_e']:.1f}, |S_e - S_0| {b['dS']:.2e} e1 -> {b['dS'] / max(e, 1e-300):.1f} per unit e")
         rows.append(("bound", f"piece {i} {rec['start'][0]:+.3f}{rec['start'][1]:+.3f}i", f"{e:.4e}", f"e1 by norms; near {rec['near']:.3f}; X'A {rec['XA']:.3e}; J {rec['J']} M {rec['M']}"))
     print(f"  smallest e1 {worst:.3e}: N1 = 1/e1 = {1 / worst if worst else np.inf:.3e} on these pieces", flush=True)
     for e_ in (0.0, 1e-12, 1e-9, 1e-6, 1e-4, 5e-4):
