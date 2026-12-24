@@ -18,8 +18,8 @@ The numbers are midpoints in float64 after the series; the series are exact to P
 fit). Needs no 80-bit longdouble.
 
     stokes_link.py 1 data/stokes_link.csv --prec=1200                    about 4 min; writes the M = 1 rows
-    stokes_link.py 3 data/stokes_link.csv --prec=1500                    about 1 h; rows of the other M in the file are kept
-    options: [--Jz=200] [--J=260] [--deltas=1e-3,1e-4] [--r1=0.25] [--mutate=sign|shuffle]; exit 1 when a criterion fails
+    stokes_link.py 3 data/stokes_link.csv --prec=1500 --J=300 --nc=13 --cache=Z3.json    about 1 h (zero 25 min, then 20 points); rows of the other M in the file are kept
+    options: [--Jz=200] [--J=260] [--nc=7] [--cache=ZEROS.json] [--deltas=1e-3,1e-4] [--r1=0.25] [--mutate=sign|shuffle]; exit 1 when a criterion fails
 
 M is 1 or 3. --mutate=sign flips the sign of the exponents (gamma = 1/2 + E/2): criterion C2 must fail.
 --mutate=shuffle pairs each point's amplitudes with the jump of another point: criterion C3 must fail."""
@@ -51,6 +51,25 @@ def zero(M, prec, Jz):
         D0, w, D, ls = s.newton(D0, w, J, it=40, tol=tol)
         if ls > -0.9 * ctx.prec * 0.30103 + 5: raise SystemExit(f"zero: Newton stopped at 1e{ls:.0f} at J = {J}")
     return s, D0, w, D
+
+
+def zeros_cached(M, prec, Jz, cache):
+    """the zeros at closure depths Jz and Jz - 40 and their series; with a cache file the zeros (not the series) are read from it,
+    or written to it when it is missing (the zero at M = 3 takes about 25 min)"""
+    import json
+    s = Series(M, arb(0)); out = {}
+    if cache and os.path.exists(cache):
+        q = json.load(open(cache)); assert q["M"] == M and q["prec"] == prec and q["Jz"] == Jz, "cache is for another run"
+        for k in ("a", "b"):
+            out[k] = ([acb(arb(x), arb(y)) for x, y in q[k]["D0"]], arb(q[k]["w"]))
+    else:
+        _, D0, w, _ = zero(M, prec, Jz); _, D02, w2, _ = zero(M, prec, Jz - 40)
+        out = {"a": (D0, w), "b": (D02, w2)}
+        if cache:
+            dg = int(prec * 0.30103)
+            json.dump(dict(M=M, prec=prec, Jz=Jz, **{k: dict(D0=[[x.real.str(dg, radius=False), x.imag.str(dg, radius=False)] for x in v[0]], w=v[1].str(dg, radius=False)) for k, v in out.items()}), open(cache, "w"))
+    (D0, w), (D02, w2) = out["a"], out["b"]
+    return s, D0, w, s.run(D0, w, Jz), D02, w2, s.run(D02, w2, Jz - 40)
 
 
 def top(D, j):
@@ -126,6 +145,7 @@ def points(M, D0, w, deltas):
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]; kw = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--"))
     M = int(a[0]); out = a[1]; prec = int(kw.get("prec", 1200)); Jz = int(kw.get("Jz", 200)); J = int(kw.get("J", 260)); mut = kw.get("mutate")
+    nc = int(kw.get("nc", 7)); cache = kw.get("cache")
     deltas = [float(x) for x in kw.get("deltas", "1e-3,1e-4").split(",")]; r1 = float(kw.get("r1", 0.25))
     ctx.prec = prec; mp.mp.dps = 450; rows = []; fails = []; t0 = time.time()
     def add(kind, point, delta, quantity, value): rows.append((M, kind, point, delta, quantity, value))
@@ -133,7 +153,7 @@ def main():
         print(("ok   " if ok else "FAIL ") + name + ": " + text, flush=True)
         if not ok: fails.append(name)
 
-    s, D0, w, Dz = zero(M, prec, Jz)
+    s, D0, w, Dz, D02, w2, Dz2 = zeros_cached(M, prec, Jz, cache)
     add("zero", "zero", 0, "omega", w.str(30, radius=False)); add("zero", "zero", 0, "Delta", (2 * arb.pi() / w).str(30, radius=False))
     add("zero", "zero", 0, "A", (-D0[0].imag).str(30, radius=False))
     for j in (40, 60, 80, 100, 120, 140):
@@ -147,7 +167,6 @@ def main():
     check("C1 radius at the zero", max(ratios) < 40 and abs(rho_est / h - 1) < 0.2,
           f"ratio of consecutive coefficients at most {max(ratios):.1f} for j 60..120 (2 j would be 120..240); rho {rho_est:.4f} from the ratios, {h:.4f} from the pair fit")
     # the zero at another closure depth: the coefficients below 100 agree
-    s2, D02, w2, Dz2 = zero(M, prec, Jz - 40)
     dz = max(float(abs(harm(Dz, j, 1) / harm(Dz2, j, 1) - 1).mid()) for j in range(0, 100))
     add("zero", "zero", 0, "closure_depth_change_j_lt_100", f"{dz:.3e}")
     check("C0 closure depth", dz < 1e-20, f"coefficients j < 100 of closures {Jz} and {Jz - 40} differ by {dz:.1e}")
@@ -158,9 +177,10 @@ def main():
     F = {}
     for k, d in enumerate(D0): F[2 * k + 1] = d / 2; F[-(2 * k + 1)] = d.conjugate() / 2
     keep = ctx.prec; dd, _, _ = iseries(F, acb(w), 30, M + 1, prec=prec); ctx.prec = keep
-    dev = max(float_key(abs(dd[j][1 + M + 1] - harm(Dz, j, 1)) / abs(harm(Dz, j, 1))) for j in range(1, 31))   # log10, the difference is below float64's range
-    add("zero", "zero", 0, "series_vs_inner_series_j1_30_log10", f"{dev:.1f}")
-    check("C7 same series", dev < -30, f"D_(j,1), j = 1..30, from conv_mp and from inner_borel/inner_series.py: relative difference 1e{dev:.0f}")
+    dev = max(float_key(abs(dd[j][1 + M + 1].mid() - harm(Dz, j, 1).mid()) / abs(harm(Dz, j, 1).mid())) for j in range(1, 31))   # midpoints: the radii of the ball arithmetic would hide the difference   # log10, the difference is below float64's range
+    same = dev < -1e8                                                  # float_key gives -1e9 for an exact zero
+    add("zero", "zero", 0, "series_vs_inner_series_j1_30_log10", "identical" if same else f"{dev:.1f}")
+    check("C7 same series", dev < -30, f"D_(j,1), j = 1..30, from conv_mp and from inner_borel/inner_series.py: " + (f"identical to the last bit at {prec} bits" if same else f"relative difference 1e{dev:.0f}"))
     box = {1: dict(A=("2.54214804761338", "2.54214804761975"), wf=("0.776994013607438", "0.776994013612010")),      # A_certify.md 11.7
            3: dict(A=("2.72647588563034", "2.72647588563142"), wf=("1.01560309485744", "1.01560309485803"))}[M]    # A_M.md 630-642
     wf = w / W0_arb(); Az = -D0[0].imag
@@ -182,7 +202,7 @@ def main():
         gam = [mp.mpf(1) / 2 - sgn * E[k] / 2 for k in range(len(nus))]
         order = sorted(range(len(nus)), key=lambda k: (mp.im(gam[k]), mp.re(gam[k]))); gam = [gam[k] for k in order]; Es = [E[k] for k in order]
         seq = [tomp(harm(D, j, 1)) for j in range(J + 1)]
-        am, rs = fit(seq, gam, J - 70, J, 7); am2, rs2 = fit(seq, gam, J - 90, J - 20, 7)
+        am, rs = fit(seq, gam, J - 70, J, nc); am2, rs2 = fit(seq, gam, J - 100, J - 30, nc)
         shift = max(float(abs(x - y) / abs(x)) for x, y in zip(am, am2))
         gr = [10 ** (top(D, j + 1) - top(D, j)) / j for j in (100, 150, 200, 250)]
         jd, jd3 = lateral(M, w1, D1, r1)
@@ -197,7 +217,7 @@ def main():
     # exponents against a free fit of the leading growth: the real part of gamma against the log-slope
     worst = max(r[3] for r in res)
     wshift = max(r[4] for r in res)       # the residual alone is no test: 16 free amplitudes fit any smooth sequence on a narrow window; the amplitudes' change between two windows is
-    check("C2 exponents", worst < 1e-6 and wshift < 1e-6, f"late coefficients fit with the predicted gamma_k: worst relative residual {worst:.1e}, worst change of the amplitudes between the windows j 190..260 and 170..240 {wshift:.1e}, over {len(res)} points")
+    check("C2 exponents", worst < 1e-6 and wshift < 1e-6, f"late coefficients fit with the predicted gamma_k: worst relative residual {worst:.1e}, worst change of the amplitudes between the windows j {J - 70}..{J} and {J - 100}..{J - 30} ({nc} corrections) {wshift:.1e}, over {len(res)} points")
     g = [r[7][-1] for r in res if r[1] == deltas[0]]
     check("C1b growth off the zero", min(g) > 1.5, f"ratio/j at j = 250 at {deltas[0]:g} off the zero: {min(g):.3f} to {max(g):.3f}")
 
