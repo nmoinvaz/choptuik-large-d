@@ -69,26 +69,12 @@ def closed(n, b, c):
                 th=k * (n - 1) * (1 - 1 / b) - r / b * (sp.diff(al, r) / al - sp.diff(a, r) / a))
 
 
-def fields(Yc, w, e, rho):
-    """E, c, Z as coefficient arrays [j, mu] of (u/rho)^j e^(i mu theta) from those of Y: E's and c's equations and the second equation, order by order"""
-    import numpy as np
-    Jn, W = Yc.shape; L = W // 2; mu = np.arange(-L, L + 1); e1 = e / (1 - e); E, c, Z, P = (np.zeros((Jn + 1, W), complex) for _ in range(4)); c[0, L] = 1
-    mul = lambda a, b: np.convolve(a, b)[L:-L] if L else a * b
-    cv = lambda A, B, j: sum((mul(A[i], B[j - i]) for i in range(j + 1)), np.zeros(W, complex))
-    ee = 0.0 if mutate == "kinetic" else e
-    for j in range(Jn):
-        P[j] = cv(Yc, Yc, j) / 2 + (ee * rho * cv(Z, Z, j - 1) / 2 if j else 0)
-        E[j] = (P[j] + (e1 * rho * cv(E, P - E, j - 1) if j else 0)) / (1 + e1 * (2 * j + 2))
-        c[j + 1] = rho * cv(c, E, j) / (2 * (j + 1))
-        if j + 1 < Jn: Z[j] = 2 * (j + 1) / (2 * j + 2 + 1j * mu * w) * cv(c, Yc, j + 1) / rho
-    return E[:Jn], c[:Jn], Z[:Jn], mu
-
-
 def part5():
     import numpy as np
     import conv
+    from mode_pilot import conv2, fields
     s, x = conv.load(kw["state"]); n = 1 / s.e; e = s.e; e1 = e / (1 - e); rho = float(kw.get("rho", 37 / 1024)); tol = float(kw.get("tol", 1e-6)); Dc, w = s.unpack(x)
-    Yc = Dc[:s.J + 1, :-1] * ((rho / s.rho) ** np.arange(s.J + 1))[:, None]; pad = 40; Yc = np.pad(Yc, ((0, 0), (pad, pad))); Ec, cc, Zc, mu = fields(Yc, w, e, rho)
+    Yc = Dc[:s.J + 1, :-1] * ((rho / s.rho) ** np.arange(s.J + 1))[:, None]; pad = 40; Yc = np.pad(Yc, ((0, 0), (pad, pad))); Ec, cc, Zc, mu = fields(Yc, w, e, rho, mutate == "kinetic")
     w = w * (1 + 1e-3) if mutate == "omega" else w
     tg = np.linspace(0, 2 * np.pi, 48, endpoint=False); ug = np.linspace(0, rho, 61)[1:]; Jn = len(Yc); jj = np.arange(Jn)[:, None]; F = np.exp(1j * np.outer(mu, tg)); V = (ug[:, None] / rho) ** np.arange(Jn)[None]
     ev = lambda C, a=0, k=0: (V @ (C * jj ** a * (1j * mu[None]) ** k) @ F).real
@@ -106,12 +92,6 @@ def part5():
     print(f"5. D = {n + 2:.6g}: {s.M} harmonics, {s.J} powers, Delta {2 * np.pi / w:.12f}; u up to rho = {rho:.5f}, {len(ug)} x {len(tg)} points")
     for k, (v, z0) in res.items(): q = np.abs(v).max() / np.abs(z0).max(); check(f"{k}: largest residual over the largest term {q:.1e}", q < tol)
     cone(np, cc, Ec, mu, w, e, rho, n, ev)
-
-
-def conv2(A, B):
-    import numpy as np
-    from scipy.signal import fftconvolve
-    L = A.shape[1] // 2; return fftconvolve(A, B)[:len(A), L:-L]
 
 
 def cone(np, cc, Ec, mu, w, e, rho, n, ev):
