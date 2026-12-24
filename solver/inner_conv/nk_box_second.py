@@ -25,7 +25,8 @@ from flint import arb, ctx, fmpq, fmpq_mat, fmpz_poly
 if not __debug__: raise SystemExit("run without -O: some of the certificate's checks are asserts")
 
 RHO = Fraction(5, 128)
-RHOP = Fraction(3, 64)                    # the second radius, for the powers above Jw
+RATIO = Fraction(6, 5)                    # the second radius over the first
+RHOP = RHO * RATIO                        # the second radius, for the powers above Jw
 BMAX = Fraction(1, 2000)                 # the default upper end of the centre polynomial
 S = 128                                  # the centre is stored on the grid 2^-S
 W = 176                                  # working bits of the centre solver
@@ -325,7 +326,7 @@ def imul(pair, f):
 def set_sizes(jc, mc, rho):
     """the sizes of the centre file in use; the second radius keeps its ratio to the first"""
     global JC, MC, RHO, RHOP
-    JC, MC, RHO, RHOP = jc, mc, rho, rho * Fraction(6, 5)
+    JC, MC, RHO, RHOP = jc, mc, rho, rho * RATIO
 
 
 def load_centre(path):
@@ -939,7 +940,7 @@ class Interval:
     def verdict(s):
         Z = max(float(s.zcol.max()), float(s.zfar.max()), float(s.zj))
         rec = dict(a=str(s.a), b=str(s.b), mutate=s.mut, centre_sha256=s.hash, amin=str(s.amin), bmax=str(s.bmax),
-                   rho=str(RHO), rdisc=str(Fraction(s.cfg.rdisc)), near_top=s.near_top,
+                   rho=str(RHO), rhop=str(RHOP), rdisc=str(Fraction(s.cfg.rdisc)), near_top=s.near_top,
                    J=s.cfg.J, M=s.cfg.M, nu1=s.cfg.nu1, L=s.cfg.L, Jw=s.cfg.Jw, JC=JC, MC=MC, KDEG=KDEG, PD=PD, PA=PA,
                    Z=Z, Z_near=float(s.zcol.max()), Z_near_at=s.near_arg, Z_far_mu=float(s.zfar.max()), Z_far_j=float(s.zj),
                    near_parts={k: float(np.max(v)) for k, v in s.near_parts.items()}, far_parts=s.far_parts,
@@ -1243,7 +1244,7 @@ def run_interval(cfg):
         width = (cen["bmax"] - cen["amin"]) / cfg.cut
         now = dict(code_sha256=code_hash(), centre_sha256=h, a=str(cen["amin"] + cfg.k * width),
                    b=str(cen["amin"] + (cfg.k + 1) * width), J=cfg.J, M=cfg.M, nu1=cfg.nu1, L=cfg.L, Jw=cfg.Jw,
-                   mutate=cfg.mutate, rdisc=str(Fraction(cfg.rdisc)))
+                   mutate=cfg.mutate, rdisc=str(Fraction(cfg.rdisc)), rhop=str(RHOP))
         if all(rec.get(k) == v for k, v in now.items()):
             say(f"{path} exists: closes = {rec['closes']}")
             return 0 if rec["closes"] else 1
@@ -1340,6 +1341,7 @@ def cover(cfg):
 
 
 def main():
+    global RATIO
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("cmd", choices=["centre", "interval", "cover"])
     ap.add_argument("k", nargs="?", type=int, default=0)
@@ -1352,6 +1354,7 @@ def main():
     ap.add_argument("--MC", type=int, default=MC, help="centre: odd harmonics")
     ap.add_argument("--rho", default=str(RHO), help="centre: the radius in u")
     ap.add_argument("--rdisc", default=str(RDISC), help="interval: radius in e of the disc on which DF is bounded")
+    ap.add_argument("--ratio", default=str(RATIO), help="interval: the second radius over rho, above 1")
     ap.add_argument("--parts", help="cover: CENTRE:DIR:CUT,... for several ranges")
     ap.add_argument("--cut", type=int, default=4)
     ap.add_argument("--J", type=int, default=60)
@@ -1364,6 +1367,8 @@ def main():
     ap.add_argument("--probe_mutate", choices=["noinverse"])
     ap.add_argument("--redo", action="store_true")
     cfg = ap.parse_args()
+    RATIO = Fraction(cfg.ratio)
+    if not RATIO > 1: raise SystemExit("the second radius must be above rho")
     ctx.prec = 200
     if cfg.cmd == "centre":
         set_sizes(cfg.JC, cfg.MC, Fraction(cfg.rho))
