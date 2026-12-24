@@ -3,19 +3,22 @@
 x_k = A_k^2, w_k = omega/omega_inf and Delta_k = 1.6438937454 / w_k, and fits of x, w and Delta against k, each zero left
 out in turn and forecast by the others.
 
-    python3 zero_ladder.py [--M=7|5] [--z3_m5=A,w] [--write] [--mutate=point] [--bar=1e-2]
+    python3 zero_ladder.py [--M=7|5] [--z3_m5=A,w] [--write] [--mutate=point] [--plant] [--bar=1e-2]
         --M=5       the M = 5 zeros instead: the four known ones (Z1's from HARMONY.md's table, six digits) and the fifth
                     from --z3_m5 (the located one, `third_zero.py locate`); --M=7 (default) reads the M = 7 tables
         --write     writes data/zero_ladder.csv (M, k, zero, source, A, x, w, delta, dx, dw, ddelta; the d columns are the
                     differences from the zero below): the M = 7 rows, then the M = 5 rows when --z3_m5 is given
         the models, fixed before the data of the fifth zero: P2 and P3 (polynomials of degree 2 and 3 in k) and LN
         (a + b k + c ln(k + 1)), each fitted by la.lstsq (double-double, rounded once to float64) to the other zeros
-        the score of a model: the largest leave-one-out error of x, w or Delta, in units of the mean spacing of that
-        quantity; "law" when the score is at most --bar (default 1e-2)
+        the score of a model for x, w or Delta: its largest leave-one-out error in units of the mean spacing of that
+        quantity; "law" when the score is at most --bar (default 1e-2). Each quantity has its own score, since Delta is
+        constant / w and can't follow the same model as w
         --mutate=point  moves the zero k = 2 by 1e-3 in x and in w before the fits and exits 1 if the scores of the models
                         change (any model that passed the bar must also fail it); 1e-3 is far below the bar of 1e-2
                         spacings, so when no model is a law the bar itself cannot catch it, and the change does
-    Exit 0 if some model is a law, 3 if none is (the result is then the table of scores).
+        --plant         puts x and w on a cubic in k near the table's zeros: P3 must then be a law for both (exit 0), and
+                        with --mutate=point no longer for w (exit 1)
+    Exit 0 if some model is a law for some quantity, 3 if none is (the result is then the table of scores).
     data/zero_ladder.csv is written by
         python3 zero_ladder.py --M=5 --z3_m5=5.455002685,1.362650708 --write      (exit 3: no model is a law)
 Needs multidouble (requirements-dd.txt) for la.py."""
@@ -106,10 +109,7 @@ def run(rows, bar):
     w = np.array([r[3] for r in rows])
     qs = {"x": x, "w": w, "delta": DELTA_NUM / w}
     sc = scores(k, qs)
-    worst = {}
-    for (m, qn), e in sc.items():
-        worst[m] = max(worst.get(m, 0.0), max(abs(v) for v in e))
-    return qs, sc, worst
+    return qs, sc, {key: max(abs(v) for v in e) for key, e in sc.items()}
 
 
 def main():
@@ -121,6 +121,9 @@ def main():
     rows = table5(z3) if Mn == 5 else table()
     if len(rows) < 4:
         sys.exit(f"only {len(rows)} zeros in the tables, need at least 4")
+    if "plant" in o:
+        cubic = [(7.4 + 6.1 * i - 0.2 * i ** 2 + 0.01 * i ** 3, 1.0 + 0.1 * i - 0.004 * i ** 2) for i in range(len(rows))]
+        rows = [(r[0], "planted", math.sqrt(x), w) for r, (x, w) in zip(rows, cubic)]
     base = run(rows, bar)[2]
     if o.get("mutate") == "point":
         rows = [(a, b, A, ww) for (a, b, A, ww) in rows]
@@ -134,14 +137,14 @@ def main():
     for (m, qn), e in sc.items():
         print(f"  {m:2s} {qn:5s} leave-one-out error in spacings: " + " ".join(f"{v:+.2e}" for v in e))
     for m, v in worst.items():
-        print(f"model {m}: score {v:.3e} (without the mutation {base[m]:.3e}), bar {bar:.0e}: "
+        print(f"model {m[0]:2s} for {m[1]:5s}: score {v:.3e} (without the mutation {base[m]:.3e}), bar {bar:.0e}: "
               f"{'law' if v <= bar else 'not a law'}")
-    if "write" in o and "mutate" not in o:
+    if "write" in o and "mutate" not in o and "plant" not in o:
         write(z3)
     if o.get("mutate") == "point":
         change = {m: worst[m] - base[m] for m in worst}
         print("control: change of each model's score by moving zero k = 2 by 1e-3 in x and in w: "
-              + ", ".join(f"{m} {c:+.2e}" for m, c in change.items()))
+              + ", ".join(f"{m} {q} {c:+.2e}" for (m, q), c in change.items()))
         passed = [m for m in worst if base[m] <= bar]
         broke = [m for m in passed if worst[m] > bar]
         if not passed:

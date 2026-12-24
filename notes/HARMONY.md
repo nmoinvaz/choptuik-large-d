@@ -255,12 +255,21 @@ solution. There |F₅/F₃| is 0.108 (Z1 0.097, Z2 0.106) and Δ* = 1.6439/(ω/�
   (5.44, 1.344) at M = 7, Δ* ≈ 1.223; this is a forecast only. The sixth zero was not tried.
 - **The ladder** (`zero_ladder.py`, `data/zero_ladder.csv`; x = A²; fits by `la.lstsq`). At M = 5 the steps are Δx 6.02,
   5.62, 5.43, 5.30 and Δω/ω∞ 0.1037, 0.0926, 0.0857, 0.0814 (M = 7: Δx 6.06, 5.54, 5.35; Δω 0.098, 0.088, 0.081). Fits
-  of x, ω/ω∞ and Δ against k (P2, P3, a + bk + c ln(k + 1)) with each zero left out: the worst error is 7×10⁻² (P3) to
-  2×10⁻¹ spacings at M = 5 and 1.2×10⁻¹ to 1.6×10⁻¹ at M = 7, against the bar of 10⁻². So there is no law at that
-  accuracy. A fit x_k + c ln x_k = a + bk (the two-endpoint form) does no better (0.1 spacings at best, c = 0). Fit
-  forecasts of the fifth zero from the first four at M = 5 (made after `locate` had printed its iterates): P2 (5.434,
-  1.357), P3 (5.469, 1.364), LN (5.459, 1.365); actual (5.455, 1.3627). `--mutate=point` (zero 2 moved 1e-3) changes the
-  scores by 8×10⁻³ to 2.4×10⁻² and exits 1; 10⁻³ is far under the bar, so only the change shows it.
+  of x, ω/ω∞ and Δ against k (P2, P3, LN: a + bk + c ln(k + 1)) with each zero left out; the worst error of each fit, in
+  mean spacings, against a bar of 10⁻² set before the fifth zero's data:
+
+  | quantity | M = 5: P2 | P3 | LN | M = 7: P2 | LN |
+  |---|---|---|---|---|---|
+  | x = A² | 0.047 | 0.027 | 0.016 | 0.059 | 0.010 |
+  | ω/ω∞ | 0.069 | 0.018 | 0.070 | 0.037 | 0.069 |
+  | Δ | 0.201 | 0.071 | 0.201 | 0.115 | 0.159 |
+
+  No fit meets the bar. LN for x comes closest: 0.0158 at M = 5 and 0.0102 at M = 7, with three parameters on five and
+  four zeros. A planted cubic in k is found (`--plant`, exit 0). A fit x_k + c ln x_k = a + bk (the two-endpoint form)
+  does no better (0.1 spacings at best, c = 0). Fit forecasts of the fifth zero from the first four at M = 5 (made after
+  `locate` had printed its iterates): P2 (5.434, 1.357), P3 (5.469, 1.364), LN (5.459, 1.365); actual (5.455, 1.3627).
+  `--mutate=point` (zero 2 moved 1e-3) changes the scores by 1×10⁻⁴ to 6×10⁻² and exits 1; 10⁻³ is far under the bar, so
+  only the change shows it.
 - **Scaling (conjecture, by hand).** The O(1) heat system of FIRST_ORDER.md §1, Y_t = cS, S_t = (cY)_s,
   c_s = cY²/4, is form invariant under s → s/α², Y → αY, S → α²S, c → γc, t → t/(αγ) for any γ. The gauge γ is the
   time reparametrization, so it is not fixed by the equations: γ = 1 gives ω ∝ A and γ ∝ A gives ω ∝ A². The data
