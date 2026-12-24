@@ -289,10 +289,59 @@ index.
 **Controls**, at (60, 31) with `--tj=0.7`: `--mutate=omega`, `scale`, `drop`, `line`, `--claim=4` and `--claim=6` each
 exit 1, as do `check --mutate=omega`, `scale`, `drop`, and the table's script with `--mutate=count`, `mode`, `pair`.
 
-**The third solution** has no D = ∞ center with every harmonic, so its modes were not counted here.
+**The third solution** is counted in the next section.
 
 Commands, from the root (CENTER is the file above; (80, 45) takes 10 minutes and 2.7 GB on one thread; DIR is
 `I361-modes3-surface/` of the raw-data repository, whose `runs.tsv` lists every run):
 
     python3 solver/inner_conv/mode_second.py CENTER spectrum --J=80 --M=45 --claim=5 --tj=0.7 --cond=4 --out=DIR/res/second_80_45_t
     python3 solver/inner_conv/second_modes_csv.py DIR
+
+## The third, fourth and fifth solutions
+
+*Numerical evidence.* The same program at D = ∞ with `--direct`, which forms the fields' products by direct convolution
+in place of the FFT. The FFT's error is a fraction of the largest entry, so it swamps the small ones, which the block's
+scaling then raises. With `--direct` the second solution's 0, 1, 2 are within 4×10⁻⁸ at (60, 31) and 9×10⁻⁸ at (60, 45),
+against 3×10⁻⁷ above, with the same count and pair.
+
+| solution | eigenvalues with Re λ ≥ −0.1 | status |
+|---|---|---|
+| third | 7: 0, 1, 2, 2.1670 ± 1.1495 i, 2.7578 ± 2.2804 i | **not resolved** |
+| fourth | not counted | no center |
+| fifth | not counted | no center |
+
+**The solutions** were remade with `solver/inner_conv/conv_ladder.py` and its starts (branch `wip/i361-conv-ladder`);
+each Δ at D = ∞ agrees with its `conv_ladder.csv` to 10⁻¹². The third's center has ρ = 1/45, 130 powers, 121 harmonics,
+residual 7.8×10⁻¹³ and Δ = 1.3852986177 (SHA-256 `aff82ac6…`).
+
+**The third solution**, at `--tj=0.7`:
+
+| (J, M) | count | errors of 0, 1, 2 |
+|---|---|---|
+| (60, 31) | 7 | 3.3×10⁻⁴, 9×10⁻⁵, 4×10⁻⁵ |
+| (60, 45) | 7 | 1.7×10⁻³, 4×10⁻⁴, 1×10⁻⁴ |
+| (80, 45) | 7 | 2.9×10⁻⁴, 2.4×10⁻⁴, 1×10⁻⁵ |
+
+The bar is 10⁻⁶ on 0, 1, 2, and they miss it. Between the two larger blocks the pair 2.7578 ± 2.2804 i moves by
+2×10⁻⁶ and 2.1670 ± 1.1495 i by 4×10⁻⁵, inside 10⁻⁴; 0 moves by 2×10⁻³. The cause is float64: at λ = 0 the block's
+componentwise condition number, which no diagonal rescaling changes, times 2⁻⁵³ is 3×10⁻⁴ at (60, 31). The eigenvalues
+left of the line do not agree between blocks.
+
+**The fourth and fifth.** The Newton step of `nk_point.py` overflows at its second step, so no center passes `check`.
+Tried: the fourth at ρ = 1/60 (blocks (80, 41), (120, 41)) and 1/45 ((80, 41), (80, 61)); the fifth at ρ = 1/55 and 1/63
+((80, 41)). At (60, 31), on the unrefined start, the block's condition number at λ = 0 is at best 3×10¹³ for the fourth,
+against 3.5×10¹¹ for the third. The fifth's best is 1×10¹¹, so conditioning alone does not explain its failure; the
+cause is not established.
+
+**Controls** (third): `check --direct` passes and exits 1 with `--mutate=omega`, `scale`, `drop`. At (60, 31) the pair
+member 2.7578 − 2.2804 i, moved to 0.5 + i by a rank-one change (`--plant=0.5+1j`), is found within 5×10⁻⁵, and with
+`--mutate=plant` it is not. Moving an unresolved eigenvalue from left of the line is not found. The table's script exits
+1 with `--mutate=count`, `mode`, `stable`, and `conv_center.py check` with `--mutate=sign`.
+
+Table of every eigenvalue with Re λ ≥ −1.5 for the first three: `solver/inner_conv/data/modes_by_solution.csv` and its
+figure `modes_by_solution.svg`. Commands, from the root (DIR is `I361-modes345-surface/` of the raw-data repository):
+
+    python3 solver/inner_conv/conv_center.py DIR/states/s3_walk_Dinf.npz start3.json --rho=1/45
+    python3 solver/inner_conv/nk_point.py start3.json inf 60 31 --Jc=130 --Mc=121 --rho=1/45 --goal=1e-20 --its=14 --centre=1 --save=s3.json
+    python3 solver/inner_conv/mode_second.py DIR/center/s3.json spectrum --J=80 --M=45 --tj=0.7 --direct --cond=1 --claim=7 --out=DIR/res/s3_J80_M45
+    python3 solver/inner_conv/modes_all_csv.py DIR
