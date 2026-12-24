@@ -9,8 +9,8 @@ and the smaller findings, no finding is open, and no probe found a value above i
 The full text is `proof/A_all_box_review.md`.
 
 **Box 1 has no verdict with the mended code yet.** `nk/box1b` (8cf68f039) did not close: nodes 18 to 24 of 25 have
-infinite near columns for want of 80f36ba02. `nk/box1c` repeats it with 6efbc32e1's code; its nodes 18 and 24 are finite,
-and it had not finished when this was written.
+infinite near columns for want of 80f36ba02. `nk/box1c` repeats it with 6efbc32e1's code; its nodes 18 and 24 are
+finite, and it had not finished when this was written.
 
 ## Commits (branch wip/i361-box-review, base 23d1da5e5)
 
@@ -19,8 +19,8 @@ and it had not finished when this was written.
 
 ## Commands, exit codes and decisive lines
 
-`P` is /Users/nathan/Source/venv-1128m/bin/python. The scripts `run_*.sh` in /Users/nathan/Source/out-361box hold the full
-arguments, and the docstring of `nk_box_probe.py` records the commands behind the CSVs.
+`P` is /Users/nathan/Source/venv-1128m/bin/python. The scripts `run_*.sh` in /Users/nathan/Source/out-361box hold the
+full arguments, and the docstring of `nk_box_probe.py` records the commands behind the CSVs.
 
 | command | code under test | exit | decisive line |
 |---|---|---|---|
@@ -74,13 +74,14 @@ arguments, and the docstring of `nk_box_probe.py` records the commands behind th
   6efbc32e1 has it right now.
 - The code at b812a23f7 did not run: `nk_box.py inverse` and `sample`, and `nk_point.py` at D = infinity. Fixed in
   8cf68f039.
-- 6efbc32e1's `join` refuses samples made by older code, box 1's and box 1b's among them. Join those with their own code.
+- 6efbc32e1's `join` refuses samples made by older code, box 1's and box 1b's among them. Join those with their own
+  code.
 
 ## Proposed findings row
 
-Box certificate review (#361, A_all.md sections 6-7): section 7 and the node-to-box step hold. Section 6's weighted norms
-were float sums, not bounds, at 0df6d88c9; fixed by b812a23f7 to 6efbc32e1. Probes off the nodes found nothing above a
-bound (numerical evidence). Box 1 is unproved until a run with the enclosed norms closes.
+Box certificate review (#361, A_all.md sections 6-7): section 7 and the node-to-box step hold. Section 6's weighted
+norms were float sums, not bounds, at 0df6d88c9; fixed by b812a23f7 to 6efbc32e1. Probes off the nodes found nothing
+above a bound (numerical evidence). Box 1 is unproved until a run with the enclosed norms closes.
 
 ## Proposed issue comment
 
