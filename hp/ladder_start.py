@@ -239,7 +239,10 @@ def index(out, table, o):
     if "ref" in o:
         zr, mr = load_o(o["ref"])
         print(f"  against {os.path.basename(o['ref'])}: Delta {g[-1] - sum(float(np.asarray(v)[-1]) for v in zr[:4]):+.2e}")
-    save_o(out, [z] + [np.zeros(len(z))] * 7, dict(ms[ns[-1]], nodes=nodes, solved=False, source=f"ladder_start.py index {n}"))
+    meta = next((ms[k] for k in ns[::-1] if len(ms[k]["nodes"]) == K), None)
+    if meta is None:
+        raise SystemExit("STOP: no state has just the shared nodes, so none has a plan for them")
+    save_o(out, [z] + [np.zeros(len(z))] * 7, dict(meta, solved=False, source=f"ladder_start.py index {n}"))
     D_str = f"{D:g}"
     json.dump({D_str: {str(j): [float(v.real), float(v.imag)] for j, v in q.items()}}, open(table, "w"))
     if bad:
