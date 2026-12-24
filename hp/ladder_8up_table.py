@@ -20,7 +20,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HEAD = ["solution", "D", "M", "kf", "kc", "Delta", "A", "h3/h1", "gain", "|F|", "state"]
+HEAD = ["solution", "D", "M", "kf", "kc", "ks", "Delta", "A", "h3/h1", "gain", "|F|", "state"]
 
 
 def rows(states):
@@ -36,7 +36,7 @@ def rows(states):
             path = os.path.join(states, sub, name)
             rec = json.loads(open(path + ".jsonl").read().splitlines()[-1])
             kc = json.loads(str(np.load(path)["meta"]))["kc"]
-            out.append([int(m[1]), rec["D"], rec["M"], rec["kf"], kc, rec["Delta"], f"{rec['A']:.7f}", f"{rec['h']['3'] / rec['h']['1']:.5f}",
+            out.append([int(m[1]), rec["D"], rec["M"], rec["kf"], kc, rec["ks"], rec["Delta"], f"{rec['A']:.7f}", f"{rec['h']['3'] / rec['h']['1']:.5f}",
                         f"{rec['gain']:.2e}", f"{rec['F']:.1e}", f"{sub}/{name}"])
     return sorted(out, key=lambda r: (r[0], float(r[1]), r[3]))
 

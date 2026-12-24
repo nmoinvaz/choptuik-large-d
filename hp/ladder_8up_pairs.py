@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Delta and the harmonics of pairs of stored states, as a table (#1326).
 
-    python3 ladder_8up_pairs.py LIST.csv OUT.csv
+    python3 ladder_8up_pairs.py LIST.csv OUT.csv STATES
 
 LIST.csv has the columns solution,what,state_a,state_b: two states of one solution at one D, such as a state on M 32 and on M 48, or
-a state before and after a restart. The tables made with it are data/ladder_8up_grid.csv (M 32, 48, 64) and
-data/ladder_8up_restart.csv. Each row of OUT.csv gives D, the two M, state_b's harmonics left free, both Delta from all the states'
+a state before and after a restart, as paths under STATES. With STATES the folder I1326-win2-ladder of the raw-data repository,
+
+    python3 ladder_8up_pairs.py STATES/pairs_restart.csv data/ladder_8up_restart.csv STATES
+    python3 ladder_8up_pairs.py STATES/pairs_grid.csv data/ladder_8up_grid.csv STATES
+
+write the two tables made with it. Each row of OUT.csv gives D, the two M, state_b's harmonics left free, both Delta from all the states'
 parts, their difference, and the largest change of a harmonic both states have, over the largest harmonic of its block. The blocks
 are p1, c0, then p, m and c at each shared node, then m_h; p, m and m_h have odd harmonics, c0 and c even ones.
 """
@@ -46,16 +50,16 @@ def change(a, b):
 
 
 def main(argv):
+    under = lambda p: os.path.join(argv[2], p)      # noqa: E731
     with open(argv[1], "w", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(["solution", "D", "what", "M_a", "M_b", "kf", "Delta_a", "Delta_b", "change", "harmonic_change", "state_a", "state_b"])
         for r in csv.DictReader(open(argv[0])):
-            (a, ma, da), (b, mb, db) = read(r["state_a"]), read(r["state_b"])
+            (a, ma, da), (b, mb, db) = read(under(r["state_a"])), read(under(r["state_b"]))
             if abs(ma["D"] - mb["D"]) > 1e-9:
                 raise SystemExit(f"two D: {r['state_a']} at {ma['D']}, {r['state_b']} at {mb['D']}")
-            short = lambda p: "/".join(p.replace("\\", "/").split("/")[-2:])     # noqa: E731
             w.writerow([r["solution"], f"{mb['D']:g}", r["what"], ma["M"], mb["M"], mb.get("kfreeze"), mp.nstr(da, 20), mp.nstr(db, 20),
-                        mp.nstr(db - da, 3), f"{change(a, b):.1e}", short(r["state_a"]), short(r["state_b"])])
+                        mp.nstr(db - da, 3), f"{change(a, b):.1e}", r["state_a"], r["state_b"]])
     print(f"{argv[1]}: written")
     return 0
 
