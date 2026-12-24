@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
 """Second reader of B7(3) (proof/B7_M3_review.md, #364): chi by a forward variational solve, and the implicit function step.
 
-Shares with b7_M3.py nothing but python-flint and stored records (the centre state y+(0.3; p^) of Theorem A's box run, the
-label-flow records of j1_close_M3, the H2 / jump records). No validated_int, no b7_adjoint, no b7_M3, no la.py.
+Shares with b7_M3.py nothing but python-flint and stored records (A(3)'s box record, the label-flow and H2 records of
+j1_close_M3, B7's adjoint record for comparison). No validated_int, b7_adjoint, la or b7_M3. Scalars are float64 and A(3)'s
+intervals arb: a numerical check, not a certificate. Needs python-flint 0.9.0; no 80-bit longdouble. Paths below are from solver/proof;
+RAW is a task folder of the raw-data repository.
 
-    python3 b7_M3_check.py chi --box=data/A_M_box_M3_1e-10.json --xil=0.0924662 [--M=3] [--out=chi.json] [--tol=1e-45]
-        y+(0.3) from the box record's centre set, integrated back to xi_L by a Picard-Taylor series method (python-flint
-        acb_series, 300 bits, own right-hand side, own tangent-linear field), then the variational equation d(delta)/dxi
-        = Df(y+) delta forward from xi_L to 0.3 along the same y+. chi_nu^T = e_{D_nu}^T Phi(xi_L -> 0.3). Not a ball
-        computation: the error printed is the spread between two truncation tolerances (tol and tol^2)
-
-    python3 b7_M3_check.py chi ... --mutate=row3   chi's row 3 is replaced by row 1 (compare must fail)
+    chi     --box=data/A_M_box_M3_1e-10.json --M=3 --xil=0.0924662100445346467537528857218 --N=60 --tol=1e-85 --out=RAW/chi.json
+            y+(0.3) from the box record's centre set, back to xi_L by a Picard-Taylor series method (acb_series, 300 bits, own right-hand
+            side and tangent field), then Phi(xi_L -> 0.3) along y+ (variational equation forward): chi_nu^T = e_{D_nu}^T Phi. Error:
+            the spread between two (N, tol); (40, 1e-40) is off by 3e-8, (40, 1e-60) by 1e-15
+    corners --box=... --chirec=b7_M3_adj_M3_0.00855.json    chi at complex corners of Lemma P's polydisc against the record's balls
+    ell/b7  b7 --M=3 --box=data/A_M_box_M3_1e-10.json --flow=j1_close_M3_flow_0.00855.json --eps=j1_close_M3_eps.json
+               --vref=RAW/kframe_V_ref_M3.json --chi=RAW/chi.json --chirec=b7_M3_adj_M3_0.00855.json --path=b7_M3_path_far.json
+               --rho=flow|tot|exact [--sigma=ball] [--notail] [--L=a,b] [--lnce=x] [--kappa=k] [--lo=60 --hi=140 --step=0.05] [--out=f.json]
+            Krawczyk and degree tests of the step in R^4 (B7_M3_review.md 1). --rho=flow: the row sums of the flow-only R~ as B7_M3.py
+            takes them; tot: with the Groenwall tail; exact: (1 - mu) sigma, sigma the inverse norm of (I + tM_f)_+ on antisymmetric labels
+    planted M = 1 chain C: planted --point=lemma6_path_point.json --abox=lemma6_path_box_1e-9.json --adj=b1_ustar_C_b7_adjoint.json
+               --label=b1_ustar_C_labelchain.json --jump=b1_ustar_C_jump_Kf.json --ce_deriv=b1_ustar_C_jump_box.json --ref=b1_ustar_C_ift.json
+               --box=b7_box.json      the same assembly at M = 1 against b1_ustar_C_ift.json (ln n0 64.8)
+    bridge  --box=... --M=3 --t0=0.0058 --path=j1_close_M3_path.json --ustar=0.00855     homogeneous label-frame growth from t0 to u*:
+            a lower estimate of C_E of a chain whose last path target is t0
+Mutations (exit 1 = caught; 3 = not caught): b7 --mutate=row3 (chi's last row := first), JD (A's centre shifted 5e-11), E (E~ x 1e6 at the
+threshold), tail (eps_L x 10); planted --mutate=JD|E.
 """
 import json
 import math
