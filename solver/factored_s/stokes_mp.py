@@ -28,7 +28,8 @@ points is closest to a + c / n + d / n^2, whose a is the row.  Neither reads D_k
                                                                  directions differ by more than 1e-10
     stokes_mp.py double --json=FOLDER [--mutate=second]          the M = 3 rows against join2_weak.py's double
                                                                  precision; exit 1 if the slow rows' sine is 3e-3
-    stokes_mp.py compare M --blocks=DIR --json=FOLDER [--planted [--second=1]] [--mutate=second|lambda]
+    stokes_mp.py compare M --blocks=DIR --json=FOLDER [--planted [--second=1] [--left=1] [--h=1e-4]]
+                         [--mutate=second|lambda]
                                                                  D_k's rows (stokes_m<M>.json) against the rows of
                                                                  the join's S in join2_weak.py's block records, or
                                                                  the same code on a made-up S with that D_k;
@@ -522,9 +523,60 @@ def fit_row(data, lam, terms=TERMS):
     return [a[k, 0] for k in range(m)], abs(float(vals[i].real.mid())) ** 0.5 / N ** 0.5
 
 
-def planted(data, lam, V, A, second, seed=1128):
-    """S = E n^-1 Q n^-G (1 + R / n + second (R2 / n^2 + R3 / n^3)) K at the points' D with a known K = V A: the form of section 17.
-    Q is seeded random real in cos and sin, R mixes the modes by amounts relative to each mode's row"""
+def fit_modes(data, lam, orders):
+    """all modes at once: Y(n) = sum_j n^-lambda_j sum_{t < orders[pair of j]} F_jt n^-t with general matrices F,
+    by least squares on n^sigma Y.  Returns per mode the row of F_j0 (its leading right singular vector), the ratio of
+    its second singular value to the first (0 for the law), its size against the first mode's, and the fit's relative
+    residual.  No D_k"""
+    ctx.prec = PREC
+    N, m = len(data), data[0]["Y"].nrows()
+    n0 = data[0]["n"]
+    sigma = sum((x.real for x in lam), arb(0)) / len(lam)
+    keys = [(j, t) for j in range(len(lam)) for t in range(orders[j // 2])]
+    if len(keys) > N:
+        return None
+    ln = [(d["n"] / n0).log() for d in data]
+    B = acb_mat([[mid(((acb(sigma) - lam[j] - t) * acb(x)).exp()) for j, t in keys] for x in ln])
+    scale = [(acb(sigma) * acb(x)).exp() for x in ln]
+    y = acb_mat([[mid(scale[i] * data[i]["Y"][l, k]) for l in range(m) for k in range(m)] for i in range(N)])
+    BH = B.conjugate().transpose()
+    C = solve(BH * B, BH * y)
+    r = B * C - y
+    norm = lambda X: sum((abs(X[i, j]) ** 2 for i in range(X.nrows()) for j in range(X.ncols())), arb(0))  # noqa: E731
+    resid = float((norm(r) / norm(y)).mid()) ** 0.5
+    out = []
+    for j in range(len(lam)):
+        u = keys.index((j, 0))
+        F = acb_mat([[mid(C[u, l * m + k]) for k in range(m)] for l in range(m)])
+        vals, vec = (F.conjugate().transpose() * F).eig(right=True, algorithm="approx")
+        order = sorted(range(m), key=lambda i: -float(vals[i].real.mid()))
+        top = max(float(vals[order[0]].real.mid()), 0.0)
+        out.append(dict(row=[mid(vec[l, order[0]].conjugate()) for l in range(m)],
+                        rank=(max(float(vals[order[1]].real.mid()), 0.0) / top) ** 0.5, size=top ** 0.5))
+    return out, resid
+
+
+def modulo(row, slower):
+    """the part of the row orthogonal to the slower rows"""
+    ctx.prec = PREC
+    dot = lambda a, b: sum((x.conjugate() * y for x, y in zip(a, b)), acb(0))  # noqa: E731
+    basis = []
+    for b in [*slower, row]:
+        v = list(b)
+        for u in basis:
+            c = dot(u, v)
+            v = [mid(x - c * y) for x, y in zip(v, u)]
+        size = dot(v, v).real.sqrt()
+        basis.append([mid(x / size) for x in v])
+    return basis[-1]
+
+
+def planted(data, lam, V, A, second, left=0.0, h=1.0, seed=1128):
+    """S = E n^-1 Q (1 + left L / n) n^-G (1 + R / n + second (R2 / n^2 + R3 / n^3)) K at the points' D with a known
+    K = V A: the form of section 17, plus the left correction L.  Q and L are seeded random real in cos and sin, R
+    mixes the modes by amounts relative to each mode's row.  With left, each mode's row is scaled to norm 1 (the same
+    directions): otherwise L would put the largest row, 1e6 times the slow one, on top of the slow mode.  h < 1 makes
+    the parts of the pairs in Y differ in size by h per pair, the slow one largest, with L in the field basis"""
     ctx.prec = PREC
     rng = random.Random(seed)
     m = A.nrows()
@@ -543,22 +595,28 @@ def planted(data, lam, V, A, second, seed=1128):
     A_ = Vi * (K * I)
     norms = [sum((abs(A_[i, j]) ** 2 for j in range(m)), arb(0)).sqrt() for i in range(m)]
 
+    if left:
+        A_ = acb_mat([[mid(A_[i, j] / norms[i]) for j in range(m)] for i in range(m)])
+        norms = [arb(1)] * m
+
     def mixing(c):
         R0 = Vi * (Ti * gauss(c) * T) * V
         return acb_mat([[mid(R0[i, j] * norms[i] / norms[j]) for j in range(m)] for i in range(m)])
     Q, R1, R2, R3 = gauss(1), mixing(3), mixing(30), mixing(300)
+    L = gauss(3)
+    B = acb_mat([[acb(h ** (i // 2)) if i == j else acb(0) for j in range(m)] for i in range(m)])
     out = []
     for d in data:
         N = acb_mat([[(-lam[i] * acb(d["n"]).log()).exp() if i == j else acb(0) for j in range(m)] for i in range(m)])
         inner = one + R1 * (1 / acb(d["n"])) + (R2 + R3 * (1 / acb(d["n"]))) * (second / acb(d["n"]) ** 2)
-        Y = Q * T * V * N * inner * A_
+        Y = (one + L * (left / acb(d["n"]))) * Q * T * V * B * N * inner * A_
         big = max(float(abs(Y[i, j]).mid()) for i in range(m) for j in range(m))
         assert all(abs(float(Y[i, j].imag.mid())) < 1e-30 * big for i in range(m) for j in range(m)), "not real"
         out.append(dict(d, Y=acb_mat([[acb(Y[i, j].real.mid()) for j in range(m)] for i in range(m)])))
     return out, sym
 
 
-def cmd_compare(M, blocks, folder, mutate, use_planted, second, say=print):
+def cmd_compare(M, blocks, folder, mutate, use_planted, second, left=0.0, h=1.0, say=print):
     """D_k's rows against the rows of the join's S: per window of points from the two-point transfer, and from the fit
     over all points.  mutate: 'second' D_k of the second zero (stokes_m<M>_second.json), 'lambda' the slow pair's
     real part up by 0.5.  second (planted): the size of the 1/n^2 term"""
@@ -566,7 +624,7 @@ def cmd_compare(M, blocks, folder, mutate, use_planted, second, say=print):
     lam, V, A = load_rows(folder, M)
     data = load_blocks(blocks, M)
     if use_planted:
-        data, sym = planted(data, lam, V, A, second)
+        data, sym = planted(data, lam, V, A, second, left, h)
         say(f"M = {M}: planted S at {len(data)} points; D_k differs from i times a real function by {sym:.1e}")
     lam_t, A_t = list(lam), A
     if mutate == "second":
@@ -576,9 +634,29 @@ def cmd_compare(M, blocks, folder, mutate, use_planted, second, say=print):
     want = rows_of(A_t)
     sep = [d for d in data if d["gap"] >= GAP]
     names = ["slow", "second", "third"]
-    res = dict(M=M, mutate=mutate, planted=use_planted, second=second if use_planted else None,
+    res = dict(M=M, mutate=mutate, planted=use_planted, second=second if use_planted else None, left=left, h=h,
                D=[d["D"] for d in sep], not_separated=[d["D"] for d in data if d["gap"] < GAP], pairs=[])
     failed = []
+    npairs = len(lam) // 2
+    joint = {}
+    for dmin in (0, 50, 80):
+        pts = [d for d in sep if d["D"] >= dmin]
+        for orders in ([1] * npairs, [2] * npairs, [3] + [2] * (npairs - 1), [3] * npairs, [2] + [1] * (npairs - 1)):
+            fit = fit_modes(pts, lam_t, orders)
+            if fit is None:
+                continue
+            modes_, resid = fit
+            key = f"D>={dmin} terms={','.join(map(str, orders))}"
+            joint[key] = dict(points=len(pts), free=len(pts) - 2 * sum(orders), residual=resid,
+                              sine=[sine(want[2 * k], modes_[2 * k]["row"]) for k in range(npairs)],
+                              rank=[modes_[2 * k]["rank"] for k in range(npairs)],
+                              size=[modes_[2 * k]["size"] / modes_[0]["size"] for k in range(npairs)])
+    res["joint"] = joint
+    say(f"M = {M}, all modes fitted at once (per pair: sine of F_0's row to D_k's, second/first singular value, size "
+        "against the slow pair)")
+    for key, v in joint.items():
+        say(f"  {key}: {v['points']} points, {v['free']} more than unknowns, residual {v['residual']:.1e}; " +
+            "; ".join(f"{names[k]} {v['sine'][k]:.2e} / {v['rank'][k]:.1e} / {v['size'][k]:.1e}" for k in range(npairs)))
     for pair in range(len(lam) // 2):
         i = 2 * pair
         out = dict(name=names[pair], im=float(lam[i].imag.mid()), windows=[])
@@ -592,11 +670,13 @@ def cmd_compare(M, blocks, folder, mutate, use_planted, second, say=print):
             ext = sine(want[i], extrapolate(before, now)) if before else None
             before = now
             x = max(sines[i], sines[i + 1])
+            mod = sine(modulo(rows[i], want[:i]), modulo(want[i], want[:i])) if i else None
             out["windows"].append(dict(D1=sep[a]["D"], D2=sep[b]["D"], separation=s_, sine=x, sine_n=x * nm,
-                                       extrapolated=ext,
+                                       modulo=mod, modulo_n=None if mod is None else mod * nm, extrapolated=ext,
                                        exponent=[float(exps[i].real.mid()), float(exps[i].imag.mid())]))
             say(f"  D {sep[a]['D']:g} -> {sep[b]['D']:g} (separation {s_:.2f}): row sine {x:.3e}, sine x n "
-                f"{x * nm:.2f}, exponent {float(exps[i].real.mid()):.3f}{float(exps[i].imag.mid()):+.3f}i"
+                f"{x * nm:.2f}, " + (f"modulo slower {mod:.3e} (x n {mod * nm:.2f}), " if i else "")
+                + f"exponent {float(exps[i].real.mid()):.3f}{float(exps[i].imag.mid()):+.3f}i"
                 + (f"; with the window before, to 1/n = 0: {ext:.3e}" if before and ext is not None else ""))
         fits = {}
         for dmin, terms in ((DMIN, TERMS), (50, TERMS), (120, TERMS), (DMIN, 2), (DMIN, 4)):
@@ -618,12 +698,19 @@ def cmd_compare(M, blocks, folder, mutate, use_planted, second, say=print):
         say(f"  {names[pair]} pair: fitted row within {bar:g}: {fit_ok}; sine x n of the last {len(last)} windows "
             + (f"{min(xn):.2f} to {max(xn):.2f}" if xn else "none") + f", like 1/n (ratio under 2): {decays}")
         out.update(fit_ok=fit_ok, decays=decays)
+        if i and last:
+            xm = [w["modulo_n"] for w in last]
+            out["modulo_decays"] = bool(last[-1]["modulo"] < 0.05 and max(xm) < 2 * min(xm))
+            say(f"  {names[pair]} pair modulo the slower: last window {last[-1]['modulo']:.3e}, sine x n of the last "
+                f"{len(last)} windows {min(xm):.2f} to {max(xm):.2f}, like 1/n (ratio under 2): {out['modulo_decays']}")
         res["pairs"].append(out)
         if not (fit_ok and decays):
             failed.append(f"{names[pair]} pair")
     say(f"M = {M}: " + ("every pair passes" if not failed else "MISS " + ", ".join(failed)))
     tag = "planted" if use_planted else "compare"
     tag += f"_m{M}" + (f"_{mutate}" if mutate else "") + (f"_second{second:g}" if use_planted and second else "")
+    tag += f"_left{left:g}" if use_planted and left else ""
+    tag += f"_h{h:g}" if use_planted and h != 1 else ""
     with open(os.path.join(folder, tag + ".json"), "w") as fh:
         json.dump(res, fh, indent=1)
     return res, failed
@@ -681,7 +768,8 @@ def main(argv):
         return cmd_double(flags["json"], flags.get("mutate"))
     if len(words) == 2 and words[0] == "compare" and "blocks" in flags and "json" in flags:
         _, failed = cmd_compare(int(words[1]), flags["blocks"], flags["json"], flags.get("mutate"),
-                                "planted" in flags, float(flags.get("second", 0)))
+                                "planted" in flags, float(flags.get("second", 0)), float(flags.get("left", 0)),
+                                float(flags.get("h", 1)))
         return int(bool(failed))
     if not words or words[0] != "rows" or len(words) < 2:
         print(__doc__)
