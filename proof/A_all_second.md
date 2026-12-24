@@ -28,8 +28,8 @@ The unknown is x = (Y, c, ω) in the scaled coefficients Y[j, μ] = Y_(j,μ) ρ^
 
 | operator | on scaled coefficients | norm |
 |---|---|---|
-| A | multiply (j, μ) by 1/(2j + 1 + iμω) | ≤ 1/(2j+1) and ≤ 1/(|μ|ω̄) |
-| B | row j′ → row j′−1, factor 2j′/(2j′ + iμω)/ρ | ≤ 1/ρ, and ≤ 1/(ρ|μ|ω̄) |
+| A | multiply (j, μ) by 1/(2j + 1 + iμω) | ≤ 1/(2j+1) and ≤ 1/(\|μ\|ω̄) |
+| B | row j′ → row j′−1, factor 2j′/(2j′ + iμω)/ρ | ≤ 1/ρ, and ≤ 1/(ρ\|μ\|ω̄) |
 | C | row p−1 → row p, factor ρ/p | ≤ ρ/p |
 
 The system is c a polynomial unknown instead of the exponential (it is the unique solution of c = 1 + ¼C(Y²c), a
@@ -281,3 +281,57 @@ lists 14 columns above the halved tables; `tailw` the probe's ω column check fi
 * That the probe samples are enough: it is a test, not a proof (the bounds are, by §5).
 * Nothing is claimed for ρ other than 5/128 or other blocks; the radii window and Z are those of the one run.
 * The second solution (Δ = 1.4960…).
+
+## 11. Comparison with `nk_cert.py`
+
+Done after the verdict of §9, with the file read from `origin/wip/i361-nk-review` (blob 093e3dad). Line numbers are
+those of that file.
+
+**What the two share.** The equations of the task and the map F(Y, ω) = (Y − A(cB(cY)), Y₀,₁ + Y₀,₋₁) with c =
+exp(¼∫Y²); the scaled ℓ¹ algebra (ρ^j weights); a Newton–Kantorovich theorem with an approximate inverse that is a float
+matrix on a block and the identity outside; python-flint balls for the centre and the fields (python-flint 0.9.0, FLINT
+3.6.0 in both runs); numpy float64 for the matrices of the near columns; the reflection argument for reality. The start
+values come from `conv.py` in both (my centre was polished from its start file).
+
+**What differs.** nk_cert.py eliminates c: x = (Y, ω), so there is no separate step from a polynomial c to the original
+problem (my §7 has one). It carries each field as a polynomial plus a norm bound `e` of the part left out (lines 31–68),
+and my centre is exact integers on a grid with no remainder. Its fields come from a Taylor polynomial of exp(q/2⁵) and
+five squarings (lines 74–86); mine from an exact Kronecker product. It uses ρ = 37/1024 here and a smaller block
+(J, M) = (80, 45) with the centre at that size; mine ρ = 5/128, block 60 × 51, centre 71 × 91. Its rounding bound is
+the standard 4(k+4)2⁻⁵³|A||B| (line 133, `g4`); mine adds fixed margins (§8).
+
+**Its result**, run here on 2026-12-24 (`nk_cert.py first21.npz 80 45 --M2=105 --d1=16 --rho=37/1024`, exit 0, 492 s,
+`out-361nk/ref_nk/row1.log`): Z = 0.3800, R = 7.94×10⁻¹², C2 = 6.55×10⁷, r = 2.56×10⁻¹¹, and
+Δ = [1.6438937451 ± 3.64×10⁻¹¹]. The ± is the enclosure of the one zero in its ball (r), like my r_min. The enclosures
+overlap: its interval holds mine, [1.64389374512536 ± 8.93×10⁻¹⁵], whose midpoint differs from its printed centre by
+2.5×10⁻¹¹ at most. Its printed digits stop at the ± so the midpoint is not given beyond 10 digits.
+
+**Bounds of nk_cert.py I checked and found no fault in.**
+
+* Product remainder (line 55): e·‖t‖ + e′·‖s‖ with norms that include the remainders. Correct and slightly generous.
+* `integral` (line 70) and `apply_B` (line 90): ‖∫‖ ≤ ρ and ‖B‖ ≤ 1/ρ. Correct. B drops row 0, as 2T does.
+* Taylor remainder of the exponential (line 84): n²⁰/20!·eⁿ with n the norm of q/2⁵ including its remainder. Correct.
+* The second derivative (lines 174–175): g′, g″, h′, h″ and the weights 1/KAPPA are the derivatives of the majorant of
+  the section 3 text, and max(g″h, g′h′, gh″)(t+s)² bounds the quadratic form. Correct. The factor ρ(‖Y‖t + t²/2) in g
+  is twice the ρ(2‖Y‖t + t²)/4 that is needed, so it is safe.
+* Weight of X′ on the second derivative (line 160, `XA`): a row-wise weight times |A|, which is the ℓ¹ norm of X′A.
+* Far-harmonic constant (line 166): (t+1)/(t²+a²) ≤ 1/(2a) + 1/a². I checked it at a = 0.5, 1, 2, 4.
+
+**What I think is not proved, or only asserted, in the file.** None of these is a bound I can show wrong.
+
+1. Lines 148–163 (`spread`, `cut`, `back`): the combination of tail profiles for the far columns has a prose
+   justification in the section 3 text of its notes ("a middle harmonic above L_m that returns"), not a formula by
+   formula one. The constants in `back` (line 162, the products with `XA`, `nc*nW/rf`, `nG`) follow the prose but I did
+   not derive each term. This is the part I would review first.
+2. Line 163, `err`: the fields' float64 error enters through ‖X′‖ and `3*op*(ew/w0 + 1e-14)`. The 1e-14 is a margin.
+3. Lines 129 and 130: factors 1 + 10⁻¹⁰ and 1.001 on float sums stand for the rounding of sums of up to n ≈ 8·10³ terms
+   (n·2⁻⁵³ ≈ 10⁻¹²). True, but not written out.
+4. Line 133, `g4`: the rounding of complex products is taken as 4(k+4)u, without the complex-arithmetic
+   constant stated. It is an engineering margin of the same kind as mine.
+5. Reality: line 6 says "since F and the ball are symmetric" with no word on why X′ need not be symmetric for it
+   (it is not needed: the zero is unique in the ball). The code does symmetrize X (line 109).
+6. The centre file (line 127, `--save`) writes doubles, so a run from `center*.json` starts from a double centre; the
+   runs with `--goal=1e-14` are consistent with that. It does not change a bound.
+
+**Costs.** Its 4-thread run peaked at 11.5 GB resident (`/usr/bin/time -v`), above the 9 GB limit of this task. It was
+run once and not repeated.
