@@ -252,12 +252,13 @@ def formula():
     return value
 
 
-def branch(estar, e):
-    """sqrt(q), q = 1 at e = 0, with the planted branch point(s): a conjugate pair, or one real point."""
+def branch(estar, e, bare=False):
+    """sqrt(q), q = 1 at e = 0, with the planted branch point(s): a conjugate pair, or one real point. A pair is
+    divided by 1 + e/|e*|, which puts a pole at -|e*| and keeps the growth down; bare leaves only the branch points."""
     z = mp.mpc(*estar) if isinstance(estar, tuple) else estar
     if mp.im(z) == 0:
         return mp.sqrt(mp.re(1 - e / z) / (1 + 2 * e))
-    return mp.sqrt(mp.re((1 - e / z) * (1 - e / mp.conj(z)))) / (1 + e / abs(z))
+    return mp.sqrt(mp.re((1 - e / z) * (1 - e / mp.conj(z)))) / (1 if bare else 1 + e / abs(z))
 
 
 def parse_z(text):
@@ -283,7 +284,7 @@ def simple(e):
     return mp.mpf("1.643893745125357513722869") + mp.mpf("10.375") * e / (1 + 18 * e) + mp.mpf("0.2") * (1 - mp.sqrt(1 - e))
 
 
-def planted(real, kind, pair, base="formula", mutate=None, seed=1, factor=1):
+def planted(real, kind, pair, base="formula", mutate=None, seed=1, factor=1, bare=False):
     """The real tables with planted values at the real D values and the real sigmas.
     kind: a key of PLANTS or a branch point as text (two sheets, their difference times factor), "b" (unrelated, the
     same cut at D = 3), "c" (branch points at other places)."""
@@ -297,7 +298,7 @@ def planted(real, kind, pair, base="formula", mutate=None, seed=1, factor=1):
 
     def value(n, e):
         if kind not in ("b", "c"):
-            r = branch(parse_z(PLANTS.get(kind, kind)), e)
+            r = branch(parse_z(PLANTS.get(kind, kind)), e, bare)
             if pair != "23":
                 d = diff(e, j) * mp.mpf(factor) * (mp.mpf("1.02") if mutate == "sheet" else 1)
                 return F(e) + d * ((r - 1) / 2 if n == 1 else -(r + 1) / 2)
@@ -759,9 +760,9 @@ def perturbed(table, floor, seed=7):
 
 
 def plant_case(job):
-    kind, factor, source, method, floor = job
+    kind, factor, source, method, floor, shape = job
     mp.mp.dps = 80
-    tables = planted(real_tables(), kind, "12", factor=factor)
+    tables = planted(real_tables(), kind, "12", factor=factor, bare=shape == "bare")
     tables = {n: perturbed(t, floor) for n, t in tables.items()}
     if source == "p":
         tables[2], n = pair_tables(tables, "p12"), 2
@@ -775,7 +776,7 @@ def plant_case(job):
     if target is not None and found:
         z = complex(parse_z(target))
         miss = "%.3f" % min(abs(y - z) / abs(z) for y, _ in found)
-    return {"kind": kind, "factor": factor, "function": source, "method": method, "floor": floor, "miss": miss,
+    return {"kind": kind, "shape": shape, "factor": factor, "function": source, "method": method, "floor": floor, "miss": miss,
             "found": int(bool(miss) and float(miss) <= 0.10), "points": ";".join(show(z) for z, _ in found),
             "support": ";".join(str(n_) for _, n_ in found)}
 
@@ -793,8 +794,8 @@ def pool_map(function, jobs):
         yield from pool.map(function, jobs)
 
 
-def run_plants(name, path, floor="0"):
-    jobs = [(kind, factor, source, method, floor) for kind, factor, sources in grid(name)
+def run_plants(name, path, floor="0", shape="pole"):
+    jobs = [(kind, factor, source, method, floor, shape) for kind, factor, sources in grid(name)
             for source in sources for method in ("1", "2")]
     records = []
     for r in pool_map(plant_case, jobs):
@@ -921,11 +922,11 @@ def first_degree(rows_, stop=None):
 
 
 def difference_case(job):
-    pair, kind, factor, real_degree = job
+    pair, kind, factor, shape, real_degree = job
     mp.mp.dps = 60
-    rows_ = difference_rows(planted(real_tables(), kind, pair, factor=factor), pair)
+    rows_ = difference_rows(planted(real_tables(), kind, pair, factor=factor, bare=shape == "bare"), pair)
     degree, wrms = first_degree(rows_, real_degree + EXTRA)
-    return {"table": "difference-plant", "pair": pair, "kind": kind, "factor": factor, "rows": len(rows_),
+    return {"table": "difference-plant", "pair": pair, "kind": kind, "shape": shape, "factor": factor, "rows": len(rows_),
             "degree": "" if degree is None else degree, "wrms": "%.3g" % wrms, "excluded": int(degree is None)}
 
 
@@ -941,8 +942,8 @@ def run_difference(path):
         print(pair, "real: rows", len(rows_), "e from %.3g to %.3g" % (min(r[0] for r in rows_),
               max(r[0] for r in rows_)), "degree", degree, "wrms %.2g" % wrms, flush=True)
         kinds = [point_text(r, a) for r in DIFF_RADII for a in DIFF_ANGLES]
-        jobs += [(pair, k, f, degree) for k in kinds for f in ("1", "1e-2", "1e-4")]
-        jobs += [(pair, "b", "1", degree)]
+        jobs += [(pair, k, f, shape, degree) for k in kinds for f in ("1", "1e-2", "1e-4") for shape in ("pole", "bare")]
+        jobs += [(pair, "b", "1", "pole", degree)]
     records += list(pool_map(difference_case, jobs))
     write_csv(path, records)
 
@@ -955,7 +956,7 @@ def run_table(directory, path=None):
     for name in names:
         with open(os.path.join(directory, name), newline="") as f:
             records += list(csv.DictReader(f))
-    columns = ["table", "pair", "method", "floor", "function", "target", "kind", "factor", "left", "window", "family",
+    columns = ["table", "pair", "method", "floor", "function", "target", "kind", "shape", "factor", "left", "window", "family",
                "degree", "rows", "targets", "wrms", "R", "miss", "found", "excluded", "points", "support", "median",
                "p90", "max"]
     with open(path or os.path.join(DATA, "solution_sheets.csv"), "w", newline="") as f:
@@ -989,15 +990,15 @@ def run_score(path=None):
               (direction, mine[0]["targets"], len(good), good[0], good[len(good) // 2]))
     print("planted: found (within 10% of |e*|) both without and with added noise")
     plants = [r for r in records if r["table"].startswith("plant-")]
-    keys = sorted({(r["table"], r["method"], r["function"], r["factor"], r["kind"]) for r in plants})
+    keys = sorted({(r["table"], r["method"], r["function"], r["factor"], r["kind"], r["shape"]) for r in plants})
     for key in keys:
         mine = {r["floor"]: r for r in plants
-                if (r["table"], r["method"], r["function"], r["factor"], r["kind"]) == key}
+                if (r["table"], r["method"], r["function"], r["factor"], r["kind"], r["shape"]) == key}
         floors = sorted(mine)
         found = all(mine[x]["found"] == "1" for x in floors)
         extra = max(len([p for p in mine[x]["points"].split(";") if p]) for x in floors)
-        print("  %-13s method %s function %s factor %-4s %-17s %s miss %s" %
-              (key[0], key[1], key[2], key[3], key[4], "found" if found else ("-    " if not extra else "other"),
+        print("  %-13s method %s function %s factor %-4s %-17s %s %s miss %s" %
+              (key[0], key[1], key[2], key[3], key[4], key[5], "found" if found else ("-    " if not extra else "other"),
                "/".join(mine[x]["miss"] or "none" for x in floors)))
     print("difference test")
     for r in records:
@@ -1007,12 +1008,15 @@ def run_score(path=None):
         for factor in ("1", "1e-2", "1e-4"):
             mine = [r for r in records if r["table"] == "difference-plant" and r["pair"] == pair
                     and r["factor"] == factor and r["kind"] != "b"]
-            table = {}
-            for r in mine:
-                z = complex(parse_z(r["kind"]))
-                table.setdefault(round(abs(z), 3), []).append(int(r["excluded"]))
-            print("  pair %s factor %-4s excluded angles of %d per radius: %s" % (pair, factor, len(DIFF_ANGLES),
-                  ", ".join("%g: %d" % (k, sum(v)) for k, v in sorted(table.items()))))
+            for shape in ("pole", "bare", "both"):
+                table = {}
+                for r in mine:
+                    z = complex(parse_z(r["kind"]))
+                    ok = table.setdefault(round(abs(z), 3), {})
+                    if shape in ("both", r["shape"]):
+                        ok[r["kind"]] = min(ok.get(r["kind"], 1), int(r["excluded"]))
+                print("  pair %s factor %-4s %-4s excluded angles of %d per radius: %s" % (pair, factor, shape,
+                      len(DIFF_ANGLES), ", ".join("%g: %d" % (k, sum(v.values())) for k, v in sorted(table.items()))))
         b = [r for r in records if r["table"] == "difference-plant" and r["pair"] == pair and r["kind"] == "b"]
         print("  pair %s unrelated functions excluded (smooth difference fits if 0): %s" % (pair, b[0]["excluded"]))
 
@@ -1052,7 +1056,7 @@ def check(mutate=None):
 
     mp.mp.dps = 60
     degree, _ = first_degree(difference_rows(real, "12"))
-    tables = planted(real, "b" if mutate == "smooth" else "0.0272+0.0057i", "12")
+    tables = planted(real, "b" if mutate == "smooth" else "0.0272+0.0057i", "12", bare=True)
     plant_degree, wrms = first_degree(difference_rows(tables, "12"), degree + EXTRA)
     print("difference test: real degree %s, planted join fits at degree %s (must be none up to %d)" %
           (degree, plant_degree, degree + EXTRA))
@@ -1069,7 +1073,7 @@ if __name__ == "__main__":
     if command == "accuracy":
         accuracy(options.get("out"))
     elif command == "plants":
-        run_plants(options["grid"], options["out"], options.get("floor", "0"))
+        run_plants(options["grid"], options["out"], options.get("floor", "0"), options.get("shape", "pole"))
     elif command == "real":
         run_real(options["out"])
     elif command == "difference":
@@ -1081,5 +1085,5 @@ if __name__ == "__main__":
     elif command == "check":
         sys.exit(check(options.get("mutate")))
     else:
-        sys.exit("commands: accuracy [--out=F]; plants --grid=G --out=F [--floor=1e-14]; real --out=F; "
+        sys.exit("commands: accuracy [--out=F]; plants --grid=G --out=F [--floor=1e-14] [--shape=bare]; real --out=F; "
                  "difference --out=F; table --runs=DIR; score; check [--mutate=sheet|noise|branch|smooth]")
