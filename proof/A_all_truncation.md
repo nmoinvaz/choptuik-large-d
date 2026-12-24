@@ -16,7 +16,7 @@ rate is proved.
 | Theorem T: for every odd M ≥ 261, one zero of F_M in the ball of radius r_M = 1.33×10⁻¹⁴ around the center, real; \|Y_M − Y\| + \|ω_M − ω\| ≤ 1.55×10⁻¹⁴ (section 7) | *certified*: the lemmas of sections 4 to 6 are *proved* by hand; the numbers come from the certificate's log and `trunc_norms.py` | `nk_point.py`, `nk_fixed.py` (as A_all.md), python-flint; the log of the certificate run |
 | Y_M → Y in norm as M → ∞ (section 7.3) | *proved* from Theorem T | |
 | a rate \|Y_M − Y\| ≤ C e^(−σM) | not proved (section 7.4); *numerical evidence*: \|ω_M − ω\| falls by a factor 14 to 117 per step of M up to M = 17, then sits at the float64 floor (section 10) | |
-| every odd M < 261 (130 values, 1 to 259) | M = 31: *certified* by one run of `nk_point.py --cut=31` (section 9.1). The other 129 are not run; `--cut=M` is written and tested on small blocks (section 9) | `nk_point.py` with the cut, `nk_fixed.py` |
+| every odd M from 1 to 25, and 31, 45, 61, 101 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2, not reviewed). The other odd M below 261 are not run or running | `nk_point.py` with the cut, `nk_fixed.py` |
 | consequences for the multipliers S_ν (section 11) | *conditional* on H1 at each M, as A_stokes_link.md | |
 
 **Forecast scored.** `forecast.md` gave M₀ = 360 (range 250 to 500) before the bounds were computed. The program gives
@@ -400,6 +400,48 @@ trusted code of A_all.md, with the cut and its tests of this section). The 31-ha
 `pilot_cut31_b.log` (to the raw-data repository by t5). My forecast was Z 0.95, 4 to 8 minutes and 1 GB; the run took
 8.7 minutes and 0.81 GB, Z was 0.78. A block of M_b = 19 is enough here, and 126 runs of this kind (M = 9 to 259, this
 one among them) are the finite list.
+
+### 9.2 Small M, and Theorem A's zeros
+
+Written by t5 after the runs of 2026-12-24 on dh170. Not reviewed.
+
+**The columns above M are not needed.** F_M maps every Y into the harmonics |μ| ≤ M, since its last product is cut
+there. So F_M restricts to the closed subspace of the Y with |μ| ≤ M, and each zero of F_M lies in it (Y = AΦ_M(Y)). The
+test of section 7 can be made on that subspace: the block and the diagonal A keep it, and the columns of 1 − X′F_M′ are
+those with |μ| ≤ M. With `--cut=M` the program leaves the others out, and the matrices may end at M₂ = M. At M = 11 the
+largest column left out is 2.08 (at j = 15, μ = 13), so with it the run does not close (`--mutate=beyond`, exit 1), and
+without it Z = 0.746. At M = 13 the runs with M₂ = 28 and M₂ = 13 give the same Z.
+
+**Runs** (`data/trunc_cut.csv`, made by `trunc_cut_table.py`): J = 60, center to power 130, ρ = 41/1024.
+
+| M | Z | Δ_M | ω_M/ω∞ in Theorem A's unit |
+|---|---|---|---|
+| 1 | 0.390 | 2.115709672411595694 | 0.776994013609723957 |
+| 3 | 0.547 | 1.618637987933936231 | 1.015603094857733296 |
+| 5 | 0.616 | 1.645163152613229204 | 0.999228403206567783 |
+| 7 | 0.685 | 1.643851727891098468 | 1.000025563199033433 |
+| 9 | 0.724 | 1.643894663426293852 | 0.999999444352296912 |
+| 11 | 0.746 | 1.643893737290170723 | 1.000000007731539448 |
+
+Every odd M from 1 to 25 closes, and so do 45, 61 and 101. Each row is one exact statement for that M: one zero of F_M
+within the radius given in the file, *certified* by the trusted code of A_all.md with the cut. At M = 7, X′ times 2.1
+and the frequency moved by 10⁻⁶ do not close.
+
+**Against Theorem A.** Theorem A(M) encloses the zeros of the jump conditions, by integrating the inner problem to ξ₁
+and bounding its jumps. It shares the equations with this section, and no method or program. In its unit ω∞ =
+2π/1.64389375 its enclosures of ω/ω∞ contain the values here (`trunc_cut_table.py --against`, exit 0; with ω∞ taken from
+the full solution all four rows differ, exit 1):
+
+| M | Theorem A(M) | here |
+|---|---|---|
+| 1 | [0.776994013607438, 0.776994013612010] | 0.77699401360972396 |
+| 3 | [1.0156030948, 1.0156030950] | 1.01560309485773330 |
+| 5 | [0.99922840320656, 0.99922840320657] | 0.99922840320656778 |
+| 7 | [1.00002556319903, 1.00002556319904] | 1.00002556319903343 |
+
+That is what [A_stokes_link.md](A_stokes_link.md) says must hold: at fixed M the center series converges exactly when
+all S_ν vanish, *proved, conditional* on Braaksma's theorem. The agreement is a check of both certificates, not a proof
+of the link.
 
 ## 10. Comparison (step 5)
 
