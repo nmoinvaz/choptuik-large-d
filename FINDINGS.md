@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 557 result · 83 negative · 106 correction · 7 retraction · 49 superseded
+58 discovery · 558 result · 83 negative · 106 correction · 7 retraction · 49 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f944"></a>F944 | 2026-12-24 | Route 3's tail bound X_nu <= T_nu holds for every odd nu >= 101 at every frequency within 7.8e-4 (relative) of the known zero's, as one ball in arb; that covers the zeros at 5, 7 and 9 harmonics. A second reader's own program agrees at both ends and the middle, and finds the level gate is not thin. Conditional on the model at each frequency, on L1 to L5 and Lemma U's closing. | certified | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f943"></a>F943 | 2026-12-24 | B7(3) at u* = 0.00855: for n >= e^102.5 exactly one p_n in Theorem A(3)'s box solves the outer selection condition with three harmonics, within e^77.7/n of p*. Conditional (the J-arc is numerical evidence; Braaksma). A second reader found the label flow's tail (0.1005) left out of the degree test and repaired it; the label side over complex p is 1.0000073 times its real bound. | conditional | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f942"></a>F942 | 2026-12-24 | Theorem B(1)'s chain E7 (n >= e^62.5, C7 = e^41.112) passes a second reader: the 120 path cells cover all 298 panels (margin 4.1e-4 of 2e-3), lemma S's smaller ball passes in independent majorant code, and B7's test gives 62.395. It assumes what chain E4 assumes. Two of its own checks miss a cell table 30% low or a wrong tube file. The notes quote e^63.7 until E7 is in the repository. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f941"></a>F941 | 2026-12-24 | The weak block S of the projected join at large D: det(S/E) falls with the fast mode's predicted powers (12.88 for 12.91 at M = 3, 19.21 for 19.24 at M = 5). At M = 3 the slower pair's rows tend to those of the Stokes constants' derivative (sine 0.018 at D 500, like 1/n), up to an outer factor not computed. The rows of Theorem A(M)'s own Jacobian do not fit (sine 0.94 to 0.99). | numerical evidence | selection rule | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
