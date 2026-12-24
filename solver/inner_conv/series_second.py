@@ -56,8 +56,8 @@ class Series:
         self.nblk = 2 * (J + 1)
         # layout of the unknown vector
         self.nv = 1 + (self.Me if self.finite else 0) + (self.Mo - 1) + J * self.Mo + (J + 1) * self.Mo
-        self.nr_ser = (J + 1) * self.Mo + (J + 1 if not self.finite else J) * self.Mo
-        self.nr = self.nr_ser + ((self.Me + self.Mo) if self.finite else 0)
+        self.nr_ser = 2 * (J + 1) * self.Mo
+        self.nr = self.nr_ser + (self.Me if self.finite else 0)
         assert self.nr == self.nv, (self.nr, self.nv)
 
     # ---- helpers on coefficient arrays (…, Mo)
@@ -161,24 +161,12 @@ class Series:
         ca = self.conv(gg[:, :J + 2], ag, J + 2)[:, 1:] @ self.Po          # index j+1 -> j
         jj2 = np.arange(J + 1)
         R2 = (2 * jj2 + 2)[None, :, None] * (s - ca) + wcol * self.dth(s)
-        if self.mut == "tail_sign":
-            R2 = R2.copy()
-        if self.finite:
-            R2 = R2[:, :J]
         parts = [R1.reshape(K, -1), R2.reshape(K, -1)]
         if self.finite:
             xi1 = np.sqrt(eps)
             pw = xi1 ** (2 * np.arange(J + 2))
             c1 = (g * pw[None, :, None]).sum(axis=1)[..., :]                    # c(ξ1) coefficients (g_0..g_(J+1))
             parts.append(c1 - np.eye(self.Me)[0][None, :])
-            y1 = (a * (xi1 * pw)[None, :, None]).sum(axis=1)
-            s1 = (s * (xi1 ** 2 * pw[:J + 1])[None, :, None]).sum(axis=1)
-            Gc = (g[:, :J + 1] * (2 * np.arange(J + 1) * pw[:J + 1])[None, :, None]).sum(axis=1)
-            u = y1 + xi1 * s1
-            Gg = (Gc @ self.EeT - 1.0)
-            prod = (Gg * (u @ self.EoT)) @ self.Po
-            reg = -w[:, None] * xi1 * self.dth(u) + xi1 * prod + s1
-            parts.append(reg)
         return np.concatenate(parts, axis=1)
 
     def jac(self, v, chunk=48, h=1e-30):
@@ -289,23 +277,96 @@ class Series:
         return w[0], np.array(F)
 
 
-def stored_start(M):
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
-    return None
+def lift(Sinf, v, eps, J=None, M=None):
+    """Start vector of the finite-n model (same M, J) from a D = infinity vector: g_0 = 1 - ε F²(θ) (LARGE_D.md), the
+    other unknowns as they are"""
+    S = Series(Sinf.M, Sinf.J, eps)
+    w, a, s = Sinf.blocks(v)
+    F = a[0] @ S.EoT / 2
+    g0 = ((1 - eps * F**2) @ S.Pe)
+    return S, S.pack(np.array([w]), g0[None, :], np.concatenate([a, np.zeros((1, S.Mo))])[None], s[None])[0]
+
+
+STARTS = {      # from solver/proof/certify_M.py START: [A, ω/ω∞, B3, C3, B5, C5, ...]
+    1: [2.5421480475, 0.7769940136],
+    3: [2.7264758856199967, 1.0156030948470995, 0.14441947847113112, 0.011087425888287268],
+    5: [2.718579189229888, 0.9992284031945021, 0.1492035749173264, 0.01471905249087869, 0.008405346906375517,
+        0.0014703451817031647],
+    7: [2.719236758, 1.000025616, 0.1489781885, 0.01477082589, 0.008424258841, 0.001511206903,
+        0.00047421005233162084, 0.00012168208161603022],
+    9: [2.71923774123696, 1.00002556319904, 0.148980081765815, 0.0147709109019162, 0.00842441670924801,
+        0.00151122567855478, 0.000474221876922253, 0.000121684325435764, 0.0000265404131870127,
+        0.00000893856359099625],
+}
+
+
+def start_for(M, prev=None):
+    """[A, wf, B3, C3, ...] for M harmonics: the stored one, or the previous solution plus F_M = F_{M-2}^2 / F_{M-4}"""
+    if prev is None:
+        return list(STARTS[M])
+    x = list(prev)
+    z = lambda k: complex(x[2 + 2 * ((k - 3) // 2) + 1], -x[2 + 2 * ((k - 3) // 2)]) if k >= 3 else complex(0, -x[0])
+    k = M
+    zn = z(k - 2) ** 2 / z(k - 4) if k >= 5 else z(k - 2) ** 2 / complex(0, -x[0])
+    return x + [-zn.imag, zn.real]
+
+
+def run_chain(Ms, J0, Jmax, dJ, tol, out, first=None, verbose=True, save=None):
+    """For each M: start from the stored zero (or the previous M), J = J0, J0+dJ, .., until Delta changes by less
+    than tol over two steps. Appends rows to the csv at `out`."""
+    prev = None
+    rows = []
+    for M in Ms:
+        x0 = first if (first is not None and M == Ms[0]) else start_for(M, prev)
+        F = [x0[0]] + list(x0[2:])
+        w = x0[1] * W_INF
+        J = J0 + M
+        S = Series(M, J)
+        v = S.forward(F, w)
+        t0 = time.time()
+        hist_D = []
+        while True:
+            v, r, h = S.newton(v, verbose=False)
+            ww, Fv = S.physical(v)
+            Dl = 2 * np.pi / ww
+            hist_D.append(Dl)
+            row = dict(M=M, J=J, A=Fv[0], wf=ww / W_INF, Delta=Dl, nit=len(h), res=h[-1][0], step=h[-1][1],
+                       secs=time.time() - t0, F=" ".join(f"{q:.17g}" for q in Fv[1:]))
+            rows.append(row)
+            if verbose:
+                print(f"M {M} J {J} nit {len(h)} step {row['step']:.1e} A {Fv[0]:.13f} wf {row['wf']:.13f} Delta {Dl:.14f} "
+                      f"t {row['secs']:.0f}s", flush=True)
+            with open(out, "a") as f:
+                f.write(",".join(str(row[k]) for k in ("M", "J", "A", "wf", "Delta", "nit", "res", "step", "secs", "F")) + "\n")
+            if (len(hist_D) >= 3 and abs(hist_D[-1] - hist_D[-2]) < tol and abs(hist_D[-2] - hist_D[-3]) < tol) or J >= Jmax:
+                break
+            wp, a, s = S.blocks(v)
+            J += dJ
+            S = Series(M, J)
+            v = S.forward(None, wp, a_have=a, s_have=s)
+        prev = [Fv[0], ww / W_INF] + list(Fv[1:])
+        if save:
+            np.save(os.path.join(save, f"inf_M{M}_J{J}.npy"), v)
+    return rows
 
 
 def main():
-    arg = sys.argv[1:]
-    if arg and arg[0] == "m1":
-        J = int(arg[1])
-        S = Series(1, J)
-        F = [2.5421480475]
-        wf = 0.7769940136
-        v = S.forward(F, wf * W_INF)
-        print("nv", S.nv, "initial |R|", np.abs(S.residual(v[None, :].astype(complex))).max())
-        v, r, hist = S.newton(v)
-        w, Fv = S.physical(v)
-        print("A", Fv, "w/winf", w / W_INF, "Delta", 2 * np.pi / w)
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["chain"])
+    ap.add_argument("--M", default="1,3")
+    ap.add_argument("--J0", type=int, default=14)
+    ap.add_argument("--Jmax", type=int, default=80)
+    ap.add_argument("--dJ", type=int, default=2)
+    ap.add_argument("--tol", type=float, default=1e-12)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--save", default=None)
+    a = ap.parse_args()
+    Ms = [int(q) for q in a.M.split(",")]
+    if not os.path.exists(a.out):
+        with open(a.out, "w") as f:
+            f.write("M,J,A,wf,Delta,nit,res,step,secs,F\n")
+    run_chain(Ms, a.J0, a.Jmax, a.dJ, a.tol, a.out, save=a.save)
 
 
 if __name__ == "__main__":
