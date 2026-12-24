@@ -1,0 +1,31 @@
+{
+ "exit_codes": {
+  "band_M1_lowcert": 1,
+  "band_M1_nobeta": 1,
+  "band_M1_sign": 1,
+  "band_M3_lowcert_L": 1,
+  "cert_kbhalf": 1,
+  "cert_noF": 1,
+  "inject_all_1e3": 1,
+  "inject_resid_1": 1,
+  "inject_resid_1e3": 1,
+  "j1_linv": 1,
+  "zeros_Omega_sign": 1,
+  "zeros_gauge": 1
+ },
+ "last_line": {
+  "zeros_gauge": "FAILED",
+  "zeros_Omega_sign": "FAILED",
+  "band_M3_lowcert_L": "=> NOT confirmed",
+  "band_M1_nobeta": "=> NOT confirmed",
+  "band_M1_sign": "=> NOT confirmed",
+  "band_M1_lowcert": "=> NOT confirmed",
+  "inject_all_1e3": "ValueError: divide by x^2: not divisible",
+  "inject_resid_1e3": "ValueError: unbounded term (1, 3), X^-6, on region N0",
+  "inject_resid_1": "ValueError: unbounded term (1, 3), X^-6, on region N0",
+  "j1_linv": "=> a row FAILS",
+  "cert_noF": "REFUSED: the second implementation does not agree",
+  "cert_kbhalf": "REFUSED: the second implementation does not agree"
+ },
+ "all_exit_1": true
+}
