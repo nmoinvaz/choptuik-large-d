@@ -12,8 +12,9 @@ nodes of the interval (the program's A is the polynomial through those), and the
     nk_box_second_check.py interp RECORD.json --centre=FILE   the error of the interpolation in t, against Lemma 5  [--mutate=deg0]
     nk_box_second_check.py fields RECORD.json --centre=FILE   Lemma 1: the stored c, E, Z against the fields computed here
     nk_box_second_check.py second RECORD.json --centre=FILE   Lemma 9: ||D2 Phi(h, h)|| by second differences, against Z2 / a
+    nk_box_second_check.py percolumn DUMP.npz --centre=FILE   Lemmas 6 to 8 per column, against the vectors of nk_box_second_dump.py [--mutate=halve]
     nk_box_second_check.py disc RECORD.json --centre=FILE     Lemma 4: ||P d Phi h|| on circles in complex t, against the record's M [--mutate=pole]
-    nk_box_second_check.py defects --centre=FILE --e=0|1/4000|1/2000 [--expect=a,b,c]   the exact defects of the centre, in integers
+    nk_box_second_check.py defects --centre=FILE (--e=0|1/4000|1/2000 | --interval=K --t=+-1) [--expect=|dc|,|dZ|,|dE|,|A dY|]   the exact defects of the centre, in integers
     nk_box_second_check.py matprod --centre=FILE [--n=50 --spread=3 --scale=1 --wrong=1e-12]   a float64 product against gamma_(2n+20) |M||N|
         [--mutate=freezec|scalew|noinv] [--afree]   (residual: --mutate=drope)
 Every command exits 0 only when its check holds.  The program's record must have been made with --probe=N for the same
@@ -284,6 +285,20 @@ def cmd_interp(cfg):
     K = L + 1; sysm = System(K); blk = Block(J, M, K); Jr = J + 1
     nnode = 8 if cfg.mutate != "deg0" else 1
     nodes = cheb(nnode)
+    # the constants of Lemma 5, recomputed here from the record's M and the nodes
+    rr = float(Fraction(2, 1000) / h)
+    tau = max(rec["disc"]["Mh"], rec["disc"]["Mw"]) * rr ** -8 / (1 - 1 / rr)
+    g = np.linspace(-1, 1, 400001); lam = np.zeros_like(g)
+    for i, ti in enumerate(cheb(8)):
+        l = np.ones_like(g)
+        for k, tk in enumerate(cheb(8)):
+            if k != i: l *= (g - tk) / (ti - tk)
+        lam += np.abs(l)
+    lam = float(lam.max())
+    okc = abs(rec["disc"]["tau"] / tau - 1) < 1e-6 and lam <= rec["lebesgue"] <= 1.01 * lam
+    print(f"tau: record {rec['disc']['tau']:.4e}, here {tau:.4e}; Lebesgue constant: record {rec['lebesgue']:.4f}, here {lam:.4f}:",
+          "ok" if okc else "DIFFERS")
+    if not okc: return 1
     cols = [(0, 1), (0, 11), (5, 5), (J, 1), (J, 11), (J, -11), (J - 3, 3), (6, 9), (1, -7), (9, 1), (J, M), (3, 5), (-1, 0)]
     bound = (1 + rec["lebesgue"]) * rec["disc"]["tau"]
     tt = np.linspace(-1, 1, 21)
@@ -442,9 +457,24 @@ def cmd_defects(cfg):
     (the sum of |coefficient| rho^p), against the record's printed bounds (sup over the interval and its t polynomial)"""
     cen = load_centre(cfg.centre); S = cen["S"]; F = 1 << S
     rn, rd = 5, 128
-    e = Fraction(cfg.e); en, ed = e.numerator, e.denominator
-    Y = exact_values(cen, e, "Y"); c = exact_values(cen, e, "c"); E = exact_values(cen, e, "E"); Z = exact_values(cen, e, "Z")
-    w = exact_values(cen, e, "w")
+    if cfg.interval is None:
+        e = Fraction(cfg.e)
+        Y = exact_values(cen, e, "Y"); c = exact_values(cen, e, "c"); E = exact_values(cen, e, "E"); Z = exact_values(cen, e, "Z")
+        w = exact_values(cen, e, "w")
+    else:        # the degree-7 polynomial in t of interval K (the program's own centre), at t = +1 or -1
+        K = cfg.interval; tt = cfg.t; e = Fraction(2 * K + 1, 16000) + tt * Fraction(1, 16000)
+        n = len(cen["w"]); d4 = 4 ** (n - 1)
+        def cut(a):                     # a: coefficients in s, s = (2K - 3)/4 + t/4, rounded to the grid, value at t
+            tot = 0
+            for j in range(8):
+                Nj = sum(math.comb(k, j) * (2 * K - 3) ** (k - j) * 4 ** (n - 1 - k) * a[k] for k in range(j, n))
+                rj = (2 * abs(Nj) + d4) // (2 * d4)      # halves away from zero
+                tot = tot + (tt ** j) * (np.where(Nj >= 0, rj, -rj) if isinstance(Nj, np.ndarray) else (rj if Nj >= 0 else -rj))
+            return tot
+        pair = lambda f: (cut(cen[f][0]), cut(cen[f][1]))
+        Y, c, E, Z = pair("Y"), pair("c"), pair("E"), pair("Z")
+        w = cut(cen["w"])
+    en, ed = e.numerator, e.denominator
     R = Y[0].shape[0]; MC = Y[0].shape[1] - 1; ME = E[0].shape[1] - 1
     row = lambda A, p: (A[0][p], A[1][p]) if p < A[0].shape[0] else (np.zeros_like(A[0][0]), np.zeros_like(A[1][0]))
     zero = lambda n: np.array([0] * n, dtype=object)
@@ -486,7 +516,7 @@ def cmd_defects(cfg):
         sc = (2 * p * rd * F * F) if p else F * F
         dc += norm([(cr, ci)], sc)
     # delta_Z at power p: rho (2p + i mu omega) Z(p-1) - 2 p (c Y)(p)
-    dZ = 0.0
+    dZ = 0.0; dZ_hi = 0.0
     muZ = np.arange(-MC, MC + 1, 2).astype(object)
     for p in range(1, len(cY) + 1):
         wd = len(cY[0][0])
@@ -496,6 +526,7 @@ def cmd_defects(cfg):
         re = rn * (2 * p * F * zr - muw * w * zi); im = rn * (2 * p * F * zi + muw * w * zr)
         if p < len(cY): re = re - rd * 2 * p * cY[p][0]; im = im - rd * 2 * p * cY[p][1]
         dZ += norm([(re, im)], rd * F * F)
+        if p >= 71: dZ_hi += norm([(re, im)], rd * F * F)
     # delta_E = (1 + e (2p+1)) E(p) - (1 - e) Pbar(p) - e rho (E (Pbar - E))(p-1);  Pbar = (Y Y + e rho u Z Z)/2
     Pb = []
     for p in range(max(len(YY), len(ZZ) + 1)):
@@ -534,11 +565,23 @@ def cmd_defects(cfg):
         if 1 <= p <= len(EPm):
             re = re - padto(EPm[p - 1][0], wd) * (en * rn); im = im - padto(EPm[p - 1][1], wd) * (en * rn)
         dE += norm([(re, im)], ed * F * PS * rd)
-    say(f"e = {e}: |delta_c| {dc:.3e}   |delta_Z| {dZ:.3e}   |delta_E| {dE:.3e}")
+    # delta_Y = (2p + 1 + i mu omega) Y - (1 + e (2p+1)) c Z, then A_omega delta_Y: its rho norm over every row and harmonic
+    cZ = prod(c, Z)
+    dY = 0.0
+    wf = float(w) / float(F)
+    for p in range(len(cZ)):
+        wd = len(cZ[0][0])
+        yr, yi = (padto(row(Y, p)[0], wd), padto(row(Y, p)[1], wd)) if p < Y[0].shape[0] else (zero(wd), zero(wd))
+        muy = np.arange(-(wd - 1), wd, 2).astype(object)
+        re = ed * ((2 * p + 1) * F * yr - muy * w * yi) - (ed + en * (2 * p + 1)) * cZ[p][0]
+        im = ed * ((2 * p + 1) * F * yi + muy * w * yr) - (ed + en * (2 * p + 1)) * cZ[p][1]
+        v = np.array([complex(float(a), float(b)) for a, b in zip(re, im)]) / float(ed * F * F)
+        dY += float(np.abs(v / (2 * p + 1 + 1j * muy.astype(float) * wf)).sum())
+    say(f"e = {e}: |delta_c| {dc:.3e}   |delta_Z| {dZ:.3e} (powers >= 71: {dZ_hi:.3e})   |delta_E| {dE:.3e}   |A delta_Y| {dY:.3e}")
     if not cfg.expect: return 0
     ex = [float(v) for v in cfg.expect.split(",")]
-    ok = all(m <= x * (1 + 1e-9) and m >= x / 10 for m, x in zip((dc, dZ, dE), ex))
-    say(f"the program's printed bounds {ex}: here at most those and at least a tenth of them:", "ok" if ok else "FAILS")
+    ok = all(m <= x * 1.01 and m >= x / 10 for m, x in zip((dc, dZ, dE, dY), ex))     # the program prints three digits
+    say(f"the program's printed bounds {ex}: here at most 1.01 times those and at least a tenth of them:", "ok" if ok else "FAILS")
     return 0 if ok else 1
 
 
@@ -598,9 +641,51 @@ def cmd_disc(cfg):
     return 0 if ok else 1
 
 
+def cmd_percolumn(cfg):
+    """Lemmas 6 to 8 on single columns: the part of d Phi h that A does not touch, measured here at t = -1, 0, 1, against the
+    per-column bounds that nk_box_second_dump.py saved from the program (near columns: the tail; far harmonics: the whole
+    column; far powers: the whole column)"""
+    z = np.load(cfg.record, allow_pickle=False)
+    J, M, nu1, L = int(z["J"]), int(z["M"]), int(z["nu1"]), int(z["L"])
+    a, b = Fraction(str(z["a"])), Fraction(str(z["b"])); m, h = (a + b) / 2, (b - a) / 2
+    cen = load_centre(cfg.centre); K = L + 1; sysm = System(K, cfg.mutate); Pr = J + 36
+    nus = z["nus"]; nn = len(nus)
+    tail, zfar, zj = z["part_tail"], z["zfar"], float(z["zj"])
+    cols = [("near", q, nu) for q in (0, 1, J // 2, J, J + 1) for nu in (1, 3, 5, 11, 21, 41, 61, 81, nu1) if nu <= nu1]
+    cols += [("far_mu", q, nu) for q in (0, 5, J + 1) for nu in (nu1 + 2, nu1 + 10, nu1 + 30)]
+    cols += [("far_j", q, nu) for q in (J + 2, J + 5, J + 20, J + 33) for nu in (1, 31)] + [("omega", -1, 0)]
+    scale = 0.5 if cfg.mutate == "halve" else 1.0
+    bad = 0; worst = 0.0; table = []
+    print(f"{'kind':7s} {'q':>3s} {'nu':>4s} {'t':>3s} {'here':>11s} {'bound':>11s} {'ratio':>7s}")
+    for tval in (-1, 0, 1):
+        e = m + h * tval
+        Y, w = centre_at(cen, e); Yf = sysm.lay(Y, Pr)
+        for kind, q, nu in cols:
+            u = dPhi(sysm, Yf, w, float(e), Pr, q, nu)
+            if kind == "near":
+                inb = np.zeros(u.shape, bool)
+                mu = np.arange(-M, M + 1, 2)
+                for p in range(J + 1): inb[p, mu + K] = True
+                v = float(np.abs(u[~inb]).sum()); bound = float(tail[1 + q * nn + list(nus).index(nu)])
+            elif kind == "omega":
+                inb = np.zeros(u.shape, bool)
+                mu = np.arange(-M, M + 1, 2)
+                for p in range(J + 1): inb[p, mu + K] = True
+                v = float(np.abs(u[~inb]).sum()); bound = float(tail[0])
+            elif kind == "far_mu": v = float(np.abs(u).sum()); bound = float(zfar[q])
+            else: v = float(np.abs(u).sum()); bound = zj
+            bound *= scale
+            r = v / bound; worst = max(worst, r); bad += r > 1 + 1e-9
+            table.append((kind, q, nu, tval, v, bound, r))
+            if tval == 0 or r > 0.9: print(f"{kind:7s} {q:3d} {nu:4d} {tval:+3d} {v:11.4e} {bound:11.4e} {r:7.4f}{'  ABOVE' if r > 1 + 1e-9 else ''}", flush=True)
+    ok = bad == 0
+    print(f"{len(table)} column values, largest measured/bound {worst:.4f}, {bad} above:", "ok" if ok else "FAILS")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod", "fields", "second", "defects", "disc"])
+    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod", "fields", "second", "defects", "disc", "percolumn"])
     ap.add_argument("record", nargs="?")
     ap.add_argument("--centre", required=True)
     ap.add_argument("--K", type=int, default=132)
@@ -610,6 +695,8 @@ def main():
     ap.add_argument("--tol", type=float, default=1e-3)
     ap.add_argument("--afree", action="store_true", help="columns: only those A does not reach, so no block is built (full size)")
     ap.add_argument("--e", default="0", help="defects: 0, 1/4000 or 1/2000")
+    ap.add_argument("--interval", type=int, help="defects: the degree-7 centre of interval K of 4, at --t")
+    ap.add_argument("--t", type=int, default=1, choices=[-1, 1])
     ap.add_argument("--expect", help="defects: the program's printed |dc|,|dZ|,|dE| of an interval with this e at one end")
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--trials", type=int, default=4)
@@ -617,9 +704,9 @@ def main():
     ap.add_argument("--wrong", type=float, default=0.0)
     ap.add_argument("--spread", type=float, default=3.0)
     ap.add_argument("--scale", type=float, default=1.0)
-    ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope", "deg0", "d2x", "pole"])
+    ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope", "deg0", "d2x", "pole", "halve"])
     cfg = ap.parse_args()
-    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod, fields=cmd_fields, second=cmd_second, defects=cmd_defects, disc=cmd_disc)[cfg.cmd](cfg)
+    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod, fields=cmd_fields, second=cmd_second, defects=cmd_defects, disc=cmd_disc, percolumn=cmd_percolumn)[cfg.cmd](cfg)
 
 
 if __name__ == "__main__":
