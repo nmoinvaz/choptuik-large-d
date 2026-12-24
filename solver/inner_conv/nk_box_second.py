@@ -23,7 +23,7 @@ import numpy as np
 from flint import arb, ctx, fmpq, fmpq_mat, fmpz_poly
 
 RHO = Fraction(5, 128)
-RHOP = Fraction(7, 128)                  # the second radius, for the powers above Jw
+RHOP = Fraction(3, 64)                    # the second radius, for the powers above Jw
 BMAX = Fraction(1, 2000)                 # the centre polynomial lives on [0, BMAX]
 S = 128                                  # the centre is stored on the grid 2^-S
 W = 176                                  # working bits of the centre solver
@@ -557,7 +557,7 @@ class Interval:
         say("the triple product E (P - E)")
         EPm = conv3(E, PmE)                                    # on 1/(Es Ps)
         K, R = E[0].shape[0], E[0].shape[1]
-        p1 = (2 * np.arange(R) + 1)[None, :, None]
+        p1 = (2 * np.arange(R).astype(object) + 1)[None, :, None]
         sc = den * Es * Ps * rd                                # the scale of delta_E
         k1 = Ps * rd
         lin = add((E, (den + em * p1) * k1, 0, 0), (E, eh * p1 * k1, 1, 0))
@@ -581,23 +581,23 @@ class Interval:
         ndc = l1((num_r, num_i), one * one)
         ndc[:, 1:] /= (2 * rd * np.arange(1, Rr))[None, :]
         # delta_Z at power p: rho (2p + i mu omega) Z_(p-1) - 2 p (cY)_p
-        Zr = Z[0].shape[1]; muZ = harm(MC)[None, None, :]
-        zp = (2 * np.arange(1, Zr + 1))[None, :, None]
+        Zr = Z[0].shape[1]; muZ = harm(MC).astype(object)[None, None, :]
+        zp = (2 * np.arange(1, Zr + 1).astype(object))[None, :, None]
         terms = [((Z[0] * zp * (rn * one), Z[1] * zp * (rn * one)), 1, 0, 1)]
         for j, wj in enumerate(wi):
             terms.append((imul(Z, muZ * (rn * wj)), 1, j, 1))
-        pz = (2 * np.arange(cY[0].shape[1]))[None, :, None]
+        pz = (2 * np.arange(cY[0].shape[1]).astype(object))[None, :, None]
         terms.append(((cY[0] * pz, cY[1] * pz), -rd, 0, 0))
         dZ = add(*terms)
         ndZ = l1(dZ, rd * one * one)
         # delta_Y = (2p+1 + i mu omega) Y - (1 + e (2p+1)) c Z on the grid 1/(den 2^2S)
-        yr = Y[0].shape[1]; muY = harm(MC)[None, None, :]
-        yp = (2 * np.arange(yr) + 1)[None, :, None]
+        yr = Y[0].shape[1]; muY = harm(MC).astype(object)[None, None, :]
+        yp = (2 * np.arange(yr).astype(object) + 1)[None, :, None]
         e_on = 0 if s.mut == "drope" else 1
         terms = [((Y[0] * yp * (den * one), Y[1] * yp * (den * one)), 1, 0, 0)]
         for j, wj in enumerate(wi):
             terms.append((imul(Y, muY * (den * wj)), 1, j, 0))
-        zz = (2 * np.arange(cZ[0].shape[1]) + 1)[None, :, None]
+        zz = (2 * np.arange(cZ[0].shape[1]).astype(object) + 1)[None, :, None]
         terms.append(((cZ[0] * (den + e_on * em * zz), cZ[1] * (den + e_on * em * zz)), -1, 0, 0))
         terms.append(((cZ[0] * (e_on * eh * zz), cZ[1] * (e_on * eh * zz)), -1, 1, 0))
         s.dY = add(*terms); s.dYscale = den * one * one
