@@ -1,0 +1,7 @@
+M = 5 discs by row radius: 115:24:70,65:12:60,45:8:50,36:6:50,27:4:50,0:2:50
+row 1 (|u| = 378.36): set radius 1.00e-11; centre in, x0+h in, x0-h in, x1+h in, x1-h in, x2+h in, x2-h in, x3+h in, x3-h in, x4+h in, x4-h in, x5+h in, x5-h in
+row 6 (|u| = 245.16): set radius 1.00e-11; centre in, x0+h in, x0-h in, x1+h in, x1-h in, x2+h in, x2-h in, x3+h in, x3-h in, x4+h in, x4-h in, x5+h in, x5-h in
+row 9 (|u| = 165.24): set radius 1.00e-11; centre in, x0+h in, x0-h in, x1+h in, x1-h in, x2+h in, x2-h in, x3+h in, x3-h in, x4+h in, x4-h in, x5+h in, x5-h in
+row 11 (|u| = 118.08): set radius 1.00e-11; centre in, x0+h in, x0-h in, x1+h in, x1-h in, x2+h in, x2-h in, x3+h in, x3-h in, x4+h in, x4-h in, x5+h in, x5-h in
+largest excess of a point over its set: 8.1e-15, inflation 1.0e-11
+C1 PLANTED TRUTH: every point inside its set: True

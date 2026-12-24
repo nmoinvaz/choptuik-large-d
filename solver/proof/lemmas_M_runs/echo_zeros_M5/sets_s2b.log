@@ -1,0 +1,12 @@
+M = 5
+X_b, the covering's ball [RAW/I360-dh170/echo_zeros_M5/cov/s3/ray.json]: centre c = ray.json's x, radius 1e-16 as arb rounds it up: 1e-16 + 1.353e-25
+    c against the certificate's p^ [data/A_M2_box_M5_s2b_1e-16.json]: |p^ - c| = A 2.48e-40, w/w_inf 1.23e-40, B3 5.53e-41, C3 3.78e-40, B5 3.08e-40, C5 2.96e-40
+X_c, the decimal box: p(X), X = +-(9e-25, 1e-30, 1e-31) in the chart around p^
+the ball: radii (1e-24, 1e-30, 1e-31) rounded up (1e-24 + 2.593e-33, ...), the certificate's Krawczyk sub-box and the box of lemma 6a's state set [RAW/I360-dh170/echo_zeros_M5/h3/export6a_sub24.json]
+(0) Krawczyk on the ball: K(X) in int X: True, relative margins +1.000, +1.000, +1.000, +1.000, +1.000, +1.000
+(1) K(X) inside X_c: |K_0| <= 3.16e-30 < 9.00e-25, |K_1| <= 1.56e-30 < 9.00e-25, |K_2| <= 1.88e-38 < 1.00e-30, |K_3| <= 2.04e-38 < 1.00e-30, |K_4| <= 8.67e-39 < 1.00e-31, |K_5| <= 8.70e-39 < 1.00e-31: True; slack in A and w/w_inf 9.000e-25, 9.000e-25
+(2) X_c inside X_b: slack A +1.000e-16, w/w_inf +1.000e-16, B3 +1.000e-16, C3 +1.000e-16, B5 +1.000e-16, C5 +1.000e-16: True; at least 1e-19 in A and w/w_inf: True (excess over 1e-19: +9.990e-17, +9.990e-17)
+(3) X_c inside the ball, the box of lemma 6a's state set: slack in the chart's coordinates +1.000e-25, +1.000e-25, +1.702e-39, +1.702e-39, +3.538e-40, +3.538e-40: True
+    for reference: the ball against X_b: slack A +1.000e-16, w/w_inf +1.000e-16
+    the zero's enclosure p(K(X)): A radius 3.16e-30, w/w_inf radius 1.56e-30, B3 radius 1.29e-30, C3 radius 6.74e-32, B5 radius 1.90e-31, C5 radius 2.08e-32
+THEOREM A SETS (M = 5, mutation None): HOLD
