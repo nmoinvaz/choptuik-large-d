@@ -10,6 +10,7 @@ nodes of the interval (the program's A is the polynomial through those), and the
     nk_box_second_check.py residual                          the centre in the system written here, at e = 0, 1/4000, 1/2000
     nk_box_second_check.py columns RECORD.json --centre=FILE  at least ten columns, against the bounds in the record
     nk_box_second_check.py interp RECORD.json --centre=FILE   the error of the interpolation in t, against Lemma 5  [--mutate=deg0]
+    nk_box_second_check.py fields RECORD.json --centre=FILE   Lemma 1: the stored c, E, Z against the fields computed here
     nk_box_second_check.py matprod --centre=FILE [--n=50 --spread=3 --scale=1 --wrong=1e-12]   a float64 product against gamma_(2n+20) |M||N|
         [--mutate=freezec|scalew|noinv]   (residual: --mutate=drope)
 Every command exits 0 only when its check holds.  The program's record must have been made with --probe=N for the same
@@ -37,8 +38,8 @@ def load_centre(path):
     return cen
 
 
-def centre_at(cen, e):
-    """Y (rows, odd harmonics -MC..MC) and omega of the centre polynomial at the rational e"""
+def centre_at(cen, e, field="Y"):
+    """Y (rows, odd harmonics -MC..MC) and omega of the centre polynomial at the rational e; field: Y, c, E or Z"""
     s = 2 * e / BMAX - 1
     n, dn = s.numerator, s.denominator
     S = cen["S"]
@@ -50,7 +51,7 @@ def centre_at(cen, e):
             acc += part[k] * (n ** k * dn ** (deg - k))
         return np.frompyfunc(lambda x: x / (dn ** deg << S), 1, 1)(acc).astype(float)
 
-    Y = ev(cen["Y"][0]) + 1j * ev(cen["Y"][1])
+    Y = ev(cen[field][0]) + 1j * ev(cen[field][1])
     w = sum(cen["w"][k] * n ** k * dn ** (deg - k) for k in range(deg + 1)) / (dn ** deg << S)
     return Y, float(w)
 
@@ -343,9 +344,44 @@ def cmd_matprod(cfg):
     return 0 if ok else 1
 
 
+def cmd_fields(cfg):
+    """Lemma 1: the stored c, E, Z of the centre against the fields of the same Y computed here, in the rho norm, against
+    the errors the record gives for the whole line of e (eps_all) at e = 1/2000, the largest e of the interval"""
+    rec = json.load(open(cfg.record)); cen = load_centre(cfg.centre)
+    sysm = System(cfg.K, cfg.mutate)
+    e = Fraction(rec["b"])
+    Y, w = centre_at(cen, e)
+    P = cfg.P
+    Yf = sysm.lay(Y, P)
+    c, E, Z, Phi = sysm.fields(Yf, w, float(e), P)
+    K = sysm.K
+    out = {}
+    for name, mine in (("c", c), ("E", E), ("Z", Z)):
+        sto, _ = centre_at(cen, e, name)
+        MCs = sto.shape[1] - 1
+        mu = np.arange(-MCs, MCs + 1, 2)
+        keep = np.abs(mu) <= K
+        rows = min(len(mine), sto.shape[0])
+        err = 0.0
+        for p in range(len(mine)):
+            row = np.array(mine[p])
+            ref = np.zeros(2 * K + 1, complex)
+            if p < sto.shape[0]: ref[mu[keep] + K] = sto[p][keep]
+            err += float(np.abs(row - ref).sum())
+        out[name] = err
+    print("rho-norm of (true field of the centre's Y) - (the centre's stored field), rows 0..%d, |mu| <= %d, at e = %s:" % (P, K, e))
+    ok = True
+    for name in ("c", "E", "Z"):
+        bound = rec["eps_all"][name]
+        print(f"  {name}: here {out[name]:.3e}   record's enclosure {bound:.3e}   ratio {out[name] / bound:.3f}")
+        ok &= out[name] <= bound
+    print("fields check:", "ok" if ok else "FAILS")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod"])
+    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod", "fields"])
     ap.add_argument("record", nargs="?")
     ap.add_argument("--centre", required=True)
     ap.add_argument("--K", type=int, default=132)
@@ -361,7 +397,7 @@ def main():
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope", "deg0"])
     cfg = ap.parse_args()
-    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod)[cfg.cmd](cfg)
+    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod, fields=cmd_fields)[cfg.cmd](cfg)
 
 
 if __name__ == "__main__":
