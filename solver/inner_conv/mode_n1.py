@@ -138,16 +138,16 @@ def pilot():
     (mode_pilot.arcs: one inverse per arc with |G^-1 (G(lam + step) - G(lam))| = 1/2, the 6 smallest singular directions as a border), the bordered inverse,
     and, for the route by perturbation, n times the largest column sum of F_0^-1 dK, of T dK and of s^-1 D at points of the contour (T the inverse without the border, s the border's block)"""
     mp, KE = modes_class(); d = a_[1]; rho = float(kw.get("rho", 0.045)); J, M = (int(v) for v in kw.get("box", "30:17").split(":")); k = int(kw.get("k", 6)); Lr = float(kw.get("right", 16))
-    ms = {n: KE(STATES(d, n), J, M, rho) for n in (None, 2000, 10000, 100000)}; m0 = ms[None]; w = m0.w; pts = contour_points(w, Lr); rows = []
+    sel = [None if v == "inf" else int(v) for v in kw.get("ns", "inf,2000,10000,100000").split(",")]; m0 = KE(STATES(d, None), J, M, rho); ms = {n: (m0 if n is None else KE(STATES(d, n), J, M, rho)) for n in sel}; w = m0.w; pts = contour_points(w, Lr)
     print(f"  box {J}, {M} (rho {rho}): {len(m0.inn)} unknowns; right edge Re = {Lr:g}; norms alone: |K| < 1 from Re = %d (%.3f) at D = infinity" % mp.reach(m0), flush=True)
     for n, m in ms.items():
-        name = "infinity" if n is None else str(n)
+        rows = []; name = "infinity" if n is None else str(n)
         if kw.get("only") != "perturb":
             w1 = mp.winding(m, -0.1, Lr, -0.5 * m.w, 0.5 * m.w); w2 = mp.winding(m, -0.1, Lr, 0.5 * m.w, 1.5 * m.w); arcs, gmax, smin = mp.arcs(m, -0.1, Lr, k)
             print(f"  n {name}: winding {w1[0]:+.6f} (same), {w2[0]:+.6f} (other); largest |F^-1| {max(w1[3], w2[3]):.1e}, |F^-1 dF/dlam| {max(w1[4], w2[4]):.1e}; {arcs:.0f} arcs, bordered inverse {gmax:.1f}, smallest |det| of the corner {smin:.1e}", flush=True)
             rows += [("winding", f"n {name}", f"{w1[0]:.6f} {w2[0]:.6f}", f"same and other strip, Re -0.1 to {Lr:g}; box {J},{M}"), ("inverse", f"n {name}", f"{max(w1[3], w2[3]):.3e}", "largest column sum of F^-1 on the contour"),
                      ("arcs", f"n {name}", f"{arcs:.0f}", f"k = {k} border; bordered inverse {gmax:.2f}; corner det {smin:.1e}")]
-        if n is None or kw.get("only") == "winding": continue
+        if n is None or kw.get("only") == "winding": csv_out(*rows); continue
         worst = np.zeros(4); at = [None] * 4
         for l in pts:
             F0 = m0.F(l); U, sv, Vh = np.linalg.svd(F0); dK = m.K(l) - m0.K(l); Uk = U[:, -k:]; Vk = Vh[-k:].conj().T
@@ -157,7 +157,7 @@ def pilot():
                 if v[i] > worst[i]: worst[i], at[i] = v[i], l
         print(f"  n {name}: n|dK| {worst[0]:.0f} at {at[0]:.2f}; n|F0^-1 dK| {worst[1]:.1e} at {at[1]:.2f}; n|T dK| {worst[2]:.0f} at {at[2]:.2f}; n|s^-1 D| {worst[3]:.1e} at {at[3]:.2f}", flush=True)
         rows += [("perturbation", f"n {name}", " ".join(f"{x:.4g}" for x in worst), "n times the largest column sum over the sampled contour of dK, F0^-1 dK, T dK, s^-1 D")]
-    csv_out(*rows)
+        csv_out(*rows)
 
 
 def field_norms(center, J, M):
@@ -289,23 +289,6 @@ def bound():
     csv_out(*rows)
 
 
-def rouche():
-    """Rouche on the determinant, float64 on the block: the contour's det F_e / det F_0 and its distance from 1, for e = 1/n.
-    If |det F_e / det F_0 - 1| < 1 at every point, det F_e has the winding of det F_0. The ratio is exactly what the large singular directions cancel in:
-    for a simple zero at lam_i its factor is (lam - lam_i(e)) / (lam - lam_i(0)), and the zeros 0 and 1 do not move. Not a proof (a block, not the operator, and sample points)
-        mode_n1.py rouche STATES_DIR [--ns=100,200,500,1000,2000,10000]"""
-    mp, KE = modes_class(); d = a_[1]; rho = float(kw.get("rho", 0.045)); J, M = (int(v) for v in kw.get("box", "36:17").split(":")); ns = [int(v) for v in kw.get("ns", "100,200,500,1000,2000,10000").split(",")]
-    m0 = KE(STATES(d, None), J, M, rho); pts = contour_points(m0.w, 16.0) + [complex(-0.1, 0.5 * m0.w * k / 6) for k in range(1, 6)] + [complex(r, 0.0) for r in (-0.1, -0.05)]
-    ld0 = [np.linalg.slogdet(m0.F(l)) for l in pts]; rows = []
-    for n in ns:
-        m = KE(STATES(d, n), J, M, rho); worst, at = 0.0, None
-        for l, (s0, a0) in zip(pts, ld0):
-            s1, a1 = np.linalg.slogdet(m.F(l)); r = abs(s1 / s0 * np.exp(a1 - a0) - 1)
-            if r > worst: worst, at = r, l
-        print(f"  n {n}: largest |det F_e / det F_0 - 1| over {len(pts)} points of the contour: {worst:.4f} at lam {at:.3f}; times n: {worst * n:.3f}", flush=True); rows.append(("rouche", f"n {n}", f"{worst:.5f}", f"max |det F_e/det F_0 - 1| at {at:.2f}; box {J},{M}; float64 block, sample points"))
-    csv_out(*rows)
-
-
 def boxdeg():
     """How wide a box in e one expansion can take: F_e(lam) = 1 - K_e(lam) on the block at the 10 Chebyshev nodes of [0, 1/2000] (states bx_*), the polynomial of degree d through them
     (least squares for d < 9), and its error at 6 other e of the box, in the three measures of the pilot: |dF|, |T dF| (the inverse without the border, column sums) and |s^-1 U* dF V| (the border).
@@ -325,8 +308,7 @@ def boxdeg():
             Fc = (F[np.argmin(abs(xs))] + F[np.argmax(xs)]) / 2; U, sv, Vh = np.linalg.svd(m0.F(l)); Uk = U[:, -k:]; Vk = Vh[-k:].conj().T; Tm = (Vh[:-k].conj().T / sv[:-k]) @ U[:, :-k].conj().T
             for E in P - Ft:
                 v = np.array([np.abs(E).sum(0).max(), np.abs(Tm @ E).sum(0).max(), np.abs((Uk.conj().T @ E @ Vk) / sv[-k:][:, None]).sum(0).max()]); worst = np.maximum(worst, v)
-        print(f"  degree {deg}: |dF| {worst[0]:.1e}, |T dF| {worst[1]:.1e}, |s^-1 U* dF V| {worst[2]:.1e}", flush=True); rows.append(("boxdeg", f"degree {deg}", " ".join(f"{x:.3e}" for x in worst), f"error of the polynomial in e on [0, 1/2000] at 6 test e; points {len(pts)}; box {J},{M}; measures dF, T dF, border"))
-    csv_out(*rows)
+        print(f"  degree {deg}: |dF| {worst[0]:.1e}, |T dF| {worst[1]:.1e}, |s^-1 U* dF V| {worst[2]:.1e}", flush=True); rows.append(("boxdeg", f"degree {deg}", " ".join(f"{x:.3e}" for x in worst), f"error of the polynomial in e on [0, 1/2000] at 6 test e; points {len(pts)}; box {J},{M}; measures dF, T dF, border")); csv_out(rows[-1])
 
 
 def driftcmd():
@@ -355,7 +337,7 @@ def csv_out(*rows):
         for r_ in rows: fh.write(",".join(str(v).replace(",", ";") for v in r_) + "\n")
 
 
-COMMANDS = {"form": form, "first": first, "pilot": pilot, "bound": bound, "rouche": rouche, "boxdeg": boxdeg, "drift": driftcmd}
+COMMANDS = {"form": form, "first": first, "pilot": pilot, "bound": bound, "boxdeg": boxdeg, "drift": driftcmd}
 
 
 def main():
