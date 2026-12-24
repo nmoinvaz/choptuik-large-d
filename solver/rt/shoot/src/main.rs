@@ -3,14 +3,16 @@
 //!   rtshoot resid STATE [--mutate=coef|cone]                 the residual by block, the constraint, the tails
 //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
+//!   rtshoot sigma STATE [--prec=d|q] [--weak=n]              the smallest singular values of the Jacobian (`galerkin`)
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full and
 //! --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends), --jkt and --jks (its orders in the
-//! steps and in the two series). A state is a text file: `rtshoot 1`, then lines
+//! steps and in the two series). --harm=h solves for the harmonics of t up to h only (`galerkin`). A state is a text file: `rtshoot 1`, then lines
 //! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 mod eqs;
+mod galerkin;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
 use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity, Resampler};
@@ -254,6 +256,9 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
 }
 
 fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<(StateFile, bool), String> {
+    if o.kw.contains_key("harm") {
+        return if o.quad { galerkin::solve_in::<Quad, B>(s, o, 4) } else { galerkin::solve_in::<Double, B>(s, o, 2) };
+    }
     if o.quad {
         solve_in::<Quad, B>(s, o, 4)
     } else {
@@ -348,22 +353,24 @@ fn walk<const B: usize>(dir: &str, mut h: Vec<StateFile>, o: &Opts) -> Result<bo
 }
 
 macro_rules! sized {
-    ($m:expr, $f:ident ( $($a:expr),* )) => {
+    ($m:expr, $($f:ident)::+ ( $($a:expr),* )) => {
         match $m {
-            32 => $f::<4>($($a),*),
-            48 => $f::<6>($($a),*),
-            64 => $f::<8>($($a),*),
-            96 => $f::<12>($($a),*),
+            32 => $($f)::+::<4>($($a),*),
+            48 => $($f)::+::<6>($($a),*),
+            #[cfg(not(feature = "few-sizes"))]
+            64 => $($f)::+::<8>($($a),*),
+            #[cfg(not(feature = "few-sizes"))]
+            96 => $($f)::+::<12>($($a),*),
+            #[cfg(any(feature = "all-sizes", feature = "few-sizes"))]
+            16 => $($f)::+::<2>($($a),*),
+            #[cfg(any(feature = "all-sizes", feature = "few-sizes"))]
+            24 => $($f)::+::<3>($($a),*),
             #[cfg(feature = "all-sizes")]
-            16 => $f::<2>($($a),*),
+            40 => $($f)::+::<5>($($a),*),
             #[cfg(feature = "all-sizes")]
-            24 => $f::<3>($($a),*),
+            80 => $($f)::+::<10>($($a),*),
             #[cfg(feature = "all-sizes")]
-            40 => $f::<5>($($a),*),
-            #[cfg(feature = "all-sizes")]
-            80 => $f::<10>($($a),*),
-            #[cfg(feature = "all-sizes")]
-            128 => $f::<16>($($a),*),
+            128 => $($f)::+::<16>($($a),*),
             m => Err(format!("M = {m} is not compiled (cargo feature all-sizes)")),
         }
     };
@@ -425,7 +432,7 @@ fn run() -> Result<bool, String> {
         Some("cone") => MUT_CONE,
         Some(k) => return Err(format!("--mutate={k}: coef or cone")),
     };
-    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes"];
+    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes", "harm", "weak", "sweeps"];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
     }
@@ -444,6 +451,10 @@ fn run() -> Result<bool, String> {
         ["resid", f] => {
             let s = StateFile::read(f)?;
             sized!(s.m, resid(&s, &o)).map(|_| true)
+        }
+        ["sigma", f] => {
+            let s = StateFile::read(f)?;
+            sized!(s.m, galerkin::sigma(&s, &o)).map(|_| true)
         }
         ["newton", f, out] => {
             let s = StateFile::read(f)?;
