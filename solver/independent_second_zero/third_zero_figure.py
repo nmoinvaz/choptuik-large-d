@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
 from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, host_specs, legend, marker  # noqa: E402,E501
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
+SOLVES_W = 1.186670      # the third solution's D = infinity limit, I1326-win2-s1z/README.md
 
 
 def num(text):
@@ -70,6 +71,8 @@ def main():
                   "crossing ω/ω∞", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.3f}")
     print("\nestimator,ncoef,w_cross,env_lo,env_hi,dw")
     drawn = []
+    svg.line(x0, ym(SOLVES_W), x0 + w, ym(SOLVES_W), INK_SOFT)
+    svg.text(x0 + 8, ym(SOLVES_W) - 6, f"the solves' limit {SOLVES_W:.5f}", size=11, fill=INK)
     for i, (name, label, shape, color) in enumerate((("quadratic", plain, "square", SERIES[1]),
                                                      ("differential", da, "diamond", SERIES[2]))):
         for n in range(17, top + 1):
