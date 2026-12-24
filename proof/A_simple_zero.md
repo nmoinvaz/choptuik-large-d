@@ -1,0 +1,154 @@
+# A_simple_zero: the multipliers have a nonsingular Jacobian at every M that closes (#360, P3 and P6)
+
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+
+## Verdict
+
+Let M be odd, and suppose one of the programs of [A_all_truncation.md](A_all_truncation.md) or
+[A_cut_second.md](A_cut_second.md) closes at M, with zero x* = (Y, ω) and data a*. *Conditional* on Braaksma's theorem
+(H1 of [A_stokes_link.md](A_stokes_link.md) section 1.4):
+
+| claim | status |
+|---|---|
+| S(a*) = 0, and the real (M + 1) × (M + 1) Jacobian DS(a*) is nonsingular (sections 1 to 5) | *proved*, given H1 and the closing inequality at that M |
+| DS(a*) is singular exactly when the program's DF(x*) has a kernel (section 6) | *proved*, given H1 |
+| a* is an isolated zero of S, modulo the phase (section 7) | *proved*, given H1 and the closing inequality |
+| a radius on which it is the only zero | not proved |
+
+The proposed proof holds with one change at step 4: it needs neither a radius of y* larger than ρ nor a finite norm at
+ρ. The kernel vector is taken at a radius ρ′ a little below ρ, where the program's operator is still injective.
+
+M: every odd M from 1 to 37, 45, 61, 101, 199 (first program, one run each, A_all_truncation §9.2, not reviewed), every
+odd M ≥ 261 (its Theorem T), and 1 to 25 (second program, *closes*, not reviewed). At M = 1, 3, 5, 7 Theorem A(M)
+already certifies this without H1 ([A_lemmas_M.md](A_lemmas_M.md) §4.2).
+
+## 1. The data and S: two counts of M + 1 (*proved*)
+
+F = A sin θ + Σ_(ν=3,5,…,M) (B_ν sin νθ + C_ν cos νθ), so F_(−μ) = conj F_μ. The odd harmonics 1 to M give M + 1 real
+numbers, and ω is one more. A shift θ → θ + τ sends F_μ → e^(iμτ)F_μ and commutes with the system. The phase condition
+C_1 = 0 removes it; it is transverse since A ≠ 0 at these zeros. So
+
+```math
+a = (A, \omega, B_3, C_3, \dots, B_M, C_M) \in \mathbb R^{M+1},
+```
+
+and Y_(0,±1) = ∓iA, Y_(0,±ν) = C_ν ∓ iB_ν are affine in a.
+
+Z⁺(u; a) and Z⁻ are the lateral sums of the formal series Ẑ(a) of A_stokes_link §1.1, and Δ = Z⁺ − Z⁻. For real a, Z⁻
+is the reflection σ of Z⁺ (μ → −μ with conjugation), so σΔ = −Δ on u > 0. In the basis of A_stokes_link §1.3, Δ = (x,
+f): x = the P and C components, f = V + (coupling)·C, harmonics odd |μ| ≤ M. Then f_(−μ) = −conj f_μ, which is M + 1
+real numbers. Put
+
+```math
+S(a) := f(u_1; a)\quad\text{at one small fixed } u_1 > 0.
+```
+
+**Which reading of S.** D1 (Δ ≡ 0) gives S = 0. The results below hold for every S(a) = 𝔐(a)f(u1; a) with 𝔐(a)
+invertible and continuous at a*, because S(a*) = 0 gives DS(a*) = 𝔐(a*)Df(a*). That covers the jumps at a point
+(Theorem A's J_D) and coefficients against a basis of fast solutions holomorphic in a (Lemma B4.P step 8). D2 is a
+property, not a function. D3 has the same zeros (A_stokes_link §3.2). Its limit c(a) is not shown here to be
+differentiable in a: that needs the limit to be uniform in a. For the linearized jump g below, D3's coefficient exists
+(Levinson) and vanishes only if g ≡ 0, so a′ ↦ (coefficient of g) is injective; the late coefficients of the
+linearized series measure that map (section 8).
+
+## 2. The derivative of the sums (*proved*, given H1)
+
+Fix a direction a′ and put Ŵ = D_(a′)Ẑ, taken coefficient by coefficient (each Z_j is rational in a). Then (Ẑ, Ŵ) is
+a formal solution of the doubled system
+
+```math
+u^2 Z' = H(u, Z; \omega), \qquad u^2 W' = H_Z(u, Z; \omega)\,W + H_\omega(u, Z; \omega)\,\omega' .
+```
+
+It is polynomial, and its leading matrix has the same shape as before: the slow rows (x and its variation) vanish at u
+= 0, and both fast blocks are ½I, since the V rows of H have the constant coefficient ½ of V. So it is diagonalizable
+with eigenvalues 0 and ½, and H1 applies with the same sectors and the one singular direction arg u = 0. It gives sums
+(Z^±, W^±) with Ŵ as Gevrey-1 expansion of W^±, and Z^± are the sums of Ẑ as before.
+
+S needs W^± = ∂_(a′)Z^±. [B3_borel.md](B3_borel.md) §7.2, Lemma B4.P (*proved*, given H1): Z^±(u; a) is holomorphic in
+a near a*, and on the ray arg u = ±3π/4, |u| ≤ r, |Z^± − Ẑ_N| ≤ C_N|u|^N uniformly on a ball of a. By Cauchy's
+estimate on that ball, ∂_(a′)Z^± − Ŵ_N = O(|u|^N) on the ray. So e = ∂_(a′)Z^± − W^± solves u²e′ = H_Z(u, Z^±)e there
+and is O(|u|^N) for every N.
+
+**Lemma U** (*proved*). On a ray u = te^(iθ), π/2 < |θ| < π, let e = (x, f) solve u²e′ = (A₀ + uR)e with every block of
+R bounded by K, A₀ = diag(0, ½I). If |e| = O(t^N) with N > 2K, then e = 0.
+
+*Proof.* Along the ray dx/dt = (Re)_x / t and df/dt = e^(−iθ)f/(2t²) + (Re)_f / t. The slow part is the integral from 0
+of the first. In f(t) = ∫₀ᵗ exp(e^(−iθ)(1/s − 1/t)/2)(Re)_f ds/s the kernel has modulus at most 1, as cos θ < 0, and
+the term at 0 vanishes. So n(t) = |x| + |f| ≤ 2K∫₀ᵗ n(s)ds/s. If n ≤ Ct^N, then n ≤ (2K/N)Ct^N, and so C = 0. ∎
+
+So ∂_(a′)Z^± = W^± on the ray, hence on the whole sector by the equation. S is real-analytic near a*, and
+
+```math
+\partial_{a'}\Delta(u; a^*) = g := W^+ - W^- .
+```
+
+## 3. A kernel direction of DS makes g vanish (*proved*, given H1)
+
+The closing program gives a solution y* analytic in |u| < ρ with data a*
+([A_all_truncation.md](A_all_truncation.md) Lemma 0, [A_cut_second.md](A_cut_second.md) Lemma M). By A_stokes_link
+Theorem 1, Z⁺ = Z⁻ = y* at a*. So S(a*) = 0, and in g the terms H_ω ω′ cancel:
+
+```math
+u^2 g' = H_Z(u, y^*)\,g = (A_0 + uR(u))\,g, \qquad \lVert R\rVert \le K \text{ near } 0 .
+```
+
+g is O(u^N) on (0, u1] for every N, because W⁺ and W⁻ have the same expansion Ŵ. Since Δ = 0 at a*, the derivative of
+the change of basis drops out: DS(a*)a′ is the fast part of g(u1). Suppose it is 0 and g ≢ 0. Lemma C (A_stokes_link
+§3.2, the linear lemma) applies to g, and its proof shows |x| ≤ 16Ku|f| on (0, u1], u1 ≤ 1/(16K). So f(u1) = 0 forces
+g(u1) = 0, hence g ≡ 0. Contradiction: **DS(a*)a′ = 0 implies W⁺ = W⁻.**
+
+u1 is chosen at a*, below 1/(16K), ρ and the radius of the sectors. K grows with M (at least like (M + 1)ω), so u1
+shrinks with M. That is allowed: M is fixed.
+
+## 4. Then the linearized series converges and lies in a kernel (*proved*, given H1)
+
+W⁺ = W⁻ and Z⁺ = Z⁻. The proof of A_stokes_link Theorem 2 (glue the two sums, remove the monodromy by Watson's lemma,
+then the singularity) uses only H1 for the two sums, so it applies to the doubled system: Ŵ converges near 0. Its sum h
+solves u²h′ = H_Z(u, y*)h + H_ω(u, y*)ω′, whose coefficients are analytic in |u| < ρ with the one singular point u = 0.
+So h, analytic near 0, is analytic in |u| < ρ.
+
+The derivative of the program's map is injective at ρ: each program closes with ‖I − A†DF(x*)‖ \lt 1 (its Z plus the
+second-derivative term, A_all.md Lemma 2; A_cut_second §5), A† its approximate inverse acting on the scaled
+coefficients Y_(j,μ)ρ^j.
+
+**Lemma R** (*proved*). Let DF_ρ′ be the derivative at x* in the coefficients scaled by ρ′, with the same A†. Then ‖I −
+A†DF_ρ′(x*)‖ \lt 1 for every ρ′ ≤ ρ close to ρ, so DF_ρ′(x*) is injective.
+
+*Proof.* The coefficients of x* scaled by ρ′ tend in ℓ¹ to those scaled by ρ as ρ′ → ρ from below (dominated
+convergence). DF_ρ′ is composed of the divisions by 2j + 1 + iμω (no ρ), the shift B (a factor 1/ρ′), the integral (a
+factor ρ′), the cuts, and products with those coefficients; ‖fg‖ ≤ ‖f‖‖g‖. In the first program c_M is a series in Y²
+that converges uniformly (A_all_truncation Lemma E). So DF_ρ′ → DF_ρ in operator norm, and A† is bounded. ∎
+
+So h need not have a finite norm at ρ: as a function analytic in |u| < ρ it has one at every ρ′ \lt ρ.
+
+## 5. Conclusion (*proved*, given H1 and the closing inequality)
+
+Let k = (δY, ω′), δY the Y-series of h (for the second program, (δY, δc, ω′)). For every a the formal series Y(a) with
+ω(a) satisfies F(Y(a), ω(a)) = 0 coefficient by coefficient, the phase row included, since a lies in the slice C_1 = 0
+(Lemma 0; Lemma M). Differentiating in a along a′ gives DF(x*)k = 0 coefficient by coefficient. k has finite norm at
+ρ′, so by Lemma R k = 0. Then ω′ = 0 and δY_0 = 0, which is a′ = 0.
+
+So DS(a*)a′ = 0 implies a′ = 0. S maps a neighbourhood in ℝ^(M+1) to ℝ^(M+1): **DS(a*) is nonsingular.** ∎
+
+## 6. The converse (*proved*, given H1)
+
+Let x* be any zero of the program's system with a convergent series, certificate or not, and k ≠ 0 of finite norm at
+some ρ′ with DF(x*)k = 0. F and DF(x*) commute with the reflection, so k can be taken real. Its rows give δY_(j+1) from
+the lower orders, ω′ and δY_0, so a′ = (δY_0, ω′) is not 0, and the phase row puts a′ in the slice. The series k is
+D_(a′)Ŷ and converges; so Ŵ converges, W⁺ = W⁻ is its sum (A_stokes_link Theorem 1 for the doubled system), g = 0 and
+DS(a*)a′ = 0. With sections 3 to 5: **DS(a*) is singular exactly when DF(x*) has a kernel.**
+
+## 7. Isolation (*proved*, given H1 and the closing inequality)
+
+S is real-analytic near a*, S(a*) = 0 and DS(a*) is injective, so |S(a)| ≥ (σ/2)|a − a*| near a*, σ the smallest
+singular value. Every a near a* with y⁺ ≡ y⁻ has S(a) = 0. So a* is the only such point of some neighbourhood in the
+slice; near a* every solution can be shifted into the slice (A ≠ 0). D2 and D3 have the same zeros as D1.
+
+**No size.** A radius needs a number below σ and a bound on D²S over a ball. The argument gets injectivity by
+contradiction and gives neither: κ \lt 1 bounds the inverse of the series equations, and no explicit bound links them to
+the jump, whose constants in H1 are not explicit. Theorem A(M ≤ 7) gets its box by computing the jump.
+
+**Not claimed.** One zero per M, not all zeros of S. Nothing uniform in M, and nothing at M = ∞, where H1 has no
+counterpart. A_all_truncation §11 (b) lists simplicity of these zeros as not following for M > 7; it follows here,
+given H1.
