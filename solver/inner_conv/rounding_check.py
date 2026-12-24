@@ -1,9 +1,9 @@
 """check of the rounding bound of nk_point.Matrices: the float64 V against the same chain in 80-bit longdouble
 
-usage: rounding_check.py CENTRE.json RHO J M M2 [--mutate=gam]
+usage: rounding_check.py CENTRE.json RHO J M M2 [--cut=M] [--mutate=gam]
 
 For nonnegative row weights wt, the column sums of wt |V64 - V80| must stay below gam * Matrices.weighted(wt), with
-gam = g4(len(o) + N1 + 2) * 12 as in nk_point.bounds. Both chains start from the same float64 operands, so the
+gam = Matrices.gamma as in nk_point.bounds. Both chains start from the same float64 operands, so the
 difference is the rounding of the chain alone. --mutate=gam divides gam by 1e6 and must fail (exit 1). Exit 2: no 80-bit
 longdouble on this platform."""
 import os
@@ -26,7 +26,7 @@ mt = P.Matrices(s.st, s.J, s.M2, s.Lm, s.N1, 1e-3)
 P.Matrices.dt = np.clongdouble
 hi = P.Matrices(s.st, s.J, s.M2, s.Lm, s.N1, 1e-3)
 P.Matrices.dt = complex
-gam = P.g4(len(mt.o) + mt.N1 + 2) * (2 * mt.m_it + 12) / (1e6 if P.mutate == "gam" else 1)
+gam = mt.gamma() / (1e6 if P.mutate == "gam" else 1)
 rng = np.random.default_rng(7); worst = 0.0
 for k in range(4):
     wt = rng.random(len(mt.jr)) * 10.0 ** rng.integers(0, 10, len(mt.jr)) if k else np.ones(len(mt.jr))
