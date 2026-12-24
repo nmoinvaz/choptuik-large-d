@@ -60,6 +60,14 @@ and N is 1 − X̂B̂(t), not 1 − X0 (1 − PKP).
 ν/slope with no cap, past σ > −0.3 on the left edge and q < 0.4 far out. f6b4dd016 caps h at 0.29 + min Re and
 0.28 (1 + Re), which keeps both asserts true. It changes no bound.
 
+**F6. The radius 2.2e-15 of the center has no record.** `data/nk_certificates.csv` has no row for `inf130.json`,
+[A_all_modes.md](A_all_modes.md) gives no command for it, and the file is not in the raw-data repository (searched by
+name under `I361*` and by content). It does reproduce:
+`nk_point.py inf130.json inf 60 31 --Jc=130 --Mc=71` closes with r = 2.1e-15, exit 0, 124 s on 4 threads. With
+J 50, M 27 the same command closes only with r = 3.0e-15 (R 5.14e-16, Z 0.6599). Proposed: name the command in
+section 3 of the note, store the file and the log in the raw-data repository, and add the row with
+`nk_certificates.py`.
+
 ## 1. The paper argument
 
 The operator was derived from the equations of [A_all.md](A_all.md) section 1 before `mode_cert.py` was opened.
@@ -161,7 +169,7 @@ now formed with K(l + x) applied in integers times 2⁻¹⁶⁰ (class `Thin`). 
 q_a, q_b. The polynomial Z has degree d, the order i + m is above d for i ≥ d − m + 1, and
 
 ```math
-\sum_{i>e}(i+1)q^i=\frac{q^{e+1}\left((e+2)-(e+1)q\right)}{(1-q)^2}\le h(e),\qquad e=d-m,
+\sum_{i>e}(i+1)q^i=\frac{q^{e+1}\left((e+2)-(e+1)q\right)}{(1-q)^2}\le h(e)=\frac{(e+2)\,q^{e+1}}{(1-q)^2},\qquad e=d-m,
 ```
 
 so `h(len(Z) - 1 - m)` is right. The border's U, V do not depend on x and have no tail. *Proved.*
