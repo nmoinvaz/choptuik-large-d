@@ -20,7 +20,7 @@ from flint import acb, acb_poly, arb, ctx
 import conv
 import nk_pilot as P
 
-ctx.prec = 160; U = 2.0 ** -53
+U = 2.0 ** -53
 kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate")
 up = lambda x: float(arb(x).abs_upper()) * (1 + 1e-15)
 
@@ -86,8 +86,8 @@ def exponential(q, N, L, s=5, d=4, blocks=5):
     return out
 
 
-def apply_A(f, w): r = f.rows(); return Fld.of([[x / acb(2 * j + 1, (i - f.L) * w) if x != 0 else x for i, x in enumerate(q)] for j, q in enumerate(r)], f.L, f.e)
-def apply_B(f, w, rho): r = f.rows(); return Fld.of([[x * 2 * (j + 1) / acb(2 * j + 2, (i - f.L) * w) / rho if x != 0 else x for i, x in enumerate(q)] for j, q in enumerate(r[1:])], f.L, f.e / float(rho) * (1 + 1e-12))
+def apply_A(f, w): r = f.rows(); return Fld.of([[x / acb(2 * j + 1, (i - f.L) * w) if not x == 0 else x for i, x in enumerate(q)] for j, q in enumerate(r)], f.L, f.e)
+def apply_B(f, w, rho): r = f.rows(); return Fld.of([[x * 2 * (j + 1) / acb(2 * j + 2, (i - f.L) * w) / rho if not x == 0 else x for i, x in enumerate(q)] for j, q in enumerate(r[1:])], f.L, f.e / float(rho) * (1 + 1e-12))
 
 
 def fields(Y, w, rho, N, L):
@@ -116,7 +116,7 @@ def main():
     for it in range(int(kw.get("its", 60))):
         Ya = [[((r[i] + r[2 * Mc - i].conjugate()) / 2).mid() if (i - Mc) % 2 else acb(0) for i in range(2 * Mc + 1)] for r in Ya]; Ya[0][Mc + 1] = acb(0, Ya[0][Mc + 1].imag); Ya[0][Mc - 1] = -Ya[0][Mc + 1]
         Y, (c, W, Z, G), AG, r, big = defect(); size = up(sum((abs(v) for p in big for v in p), arb(0))); say(f"centre {it}: |F| {size:.1e}")
-        if size < float(kw.get("goal", 1e-26)) or it > 6 and size > last / 1.5: break
+        if size < float(kw.get("goal", 1e-26)) or it > 6 and size > last / 1.5 or it == int(kw.get("its", 60)) - 1: break
         last = size; d = X @ np.array([complex(z.mid()) for z in inblock(big)] + [0]); k = 0
         for j in range(Jc + 1):
             for i in range(o1, 2 * Mc + 1, 2):
@@ -166,10 +166,10 @@ def main():
     def beyond(s): a = (M2 + 2 - s) * w0; return nc * nc / rf * (1 / (2 * a) + 1 / a ** 2) + nc * nW * nY / 2 * (1 / (2 * a) + 1 / a ** 2) + rf / 2 * nY * nG / a + far(s) + first(s) * nc / rf / a + XA * far(M2 + 1 - M)
     wide = min(beyond(s) for s in range(4, M2 + 2 - M)) + err; high += err; say(f"what moves by more than 20, 40, 60, 80 harmonics: " + ", ".join(f"{far(s):.0e}" for s in (20, 40, 60, 80)))                         # |mu| > M2, j <= J + 1
     # the column of w: F_w = i mu A^2 (cZ) - A (c dB/dw W)
-    im = lambda f, d: Fld.of([[x * acb(0, i - f.L) / acb(2 * j + d, (i - f.L) * w) if x != 0 else x for i, x in enumerate(q)] for j, q in enumerate(f.rows())], f.L, f.e / w0 * 1.01)
+    im = lambda f, d: Fld.of([[x * acb(0, i - f.L) / acb(2 * j + d, (i - f.L) * w) if not x == 0 else x for i, x in enumerate(q)] for j, q in enumerate(f.rows())], f.L, f.e / w0 * 1.01)
     f1, f2 = apply_A(im(G, 1), w).rows(), apply_A((c * im(Z, 2)).cut(N, L), w); eo = f2.e + G.e; f2 = f2.rows(); Fw = [[(x + y) for x, y in zip(p, q)] for p, q in zip(f1, f2)]; v = np.array([complex(z.mid()) for p in Fw[:J + 1] for z in p[L - M:L + M + 1][(M + 1) % 2::2]]); h = X[:, :n] @ v; h[n] -= 1; h = abs(h); h[n] *= KAPPA
     zw = (h.sum() + g4(n) * float(col[:n] @ abs(v)) + eo * Xn + 1e-13 * Xn + up(sum((abs(x) for j, p in enumerate(Fw) for i, x in enumerate(p) if j > J or abs(i - L) > M), arb(0)))) / KAPPA
-    Z_ = max(z1.max(), z2.max(), high, wide, zw) * (1 + 1e-12); say(f"beyond j {J1}: {high:.4f}; beyond mu {M2}: {wide:.4f}; the column of w: {zw:.2e}   Z = {Z_:.4f}")
+    Z_ = float(np.max([z1.max(), z2.max(), high, wide, zw])) * (1 + 1e-9); say(f"beyond j {J1}: {high:.4f}; beyond mu {M2}: {wide:.4f}; the column of w: {zw:.2e}   Z = {Z_:.4f}")
     # the second derivative on the ball, from the majorant |X' A| (1/rho) h(s) g(t), g = |c|^2 exp(rho(|Y| t + t^2/2)) (|Y| + t), h = (1 - s/w)^-2
     r = float(kw.get("r", 0)) or 2 * R / max(1e-3, 1 - Z_); y1 = nY + r; g = nc * nc * np.exp(rf * (nY * r + r * r / 2)) * y1; q = rf * y1 + 1 / y1; s0 = 1 / (1 - r / KAPPA / w0); C2 = XA / rf * max(g * (q * q + rf - 1 / y1 ** 2) * s0 ** 2, g * q * 2 / w0 * s0 ** 3 / KAPPA, g * 6 / w0 ** 2 * s0 ** 4 / KAPPA ** 2) * 1.0001
     left = R + (Z_ - 1) * r + C2 * r * r / 2; ok = left < 0 and Z_ + C2 * r < 1; Dl = 2 * arb.pi() / arb(w, r / KAPPA); say(f"|X' F''| {C2:.2e}; r {r:.2e}: R + (Z - 1) r + C r^2/2 = {left:.2e}, Z + C r = {Z_ + C2 * r:.4f}")
