@@ -148,9 +148,7 @@ and the sizes (J, J_c, J_w, L, ρ′/ρ, disc, p) agree; the degrees 11, 11, 13,
 the centres and the raw logs. The "What did not close" numbers (Z = 1.041 at (61,1); Y₀ = 1.97×10⁻¹³ against about
 5.7×10⁻¹⁴ allowed, "3.5 times"; q = 0.78, 0.88, 1.00) agree with the raw logs.
 
-## Findings, most serious first
-
-Wrong bound: none.
+## Findings, most serious first (wrong bound: none)
 
 *Gap in the argument*
 
