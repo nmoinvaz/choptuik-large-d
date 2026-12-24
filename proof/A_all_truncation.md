@@ -19,6 +19,7 @@ rate is proved.
 | Y_M → Y in norm as M → ∞ (section 7.3) | *proved* from Theorem T | |
 | a rate \|Y_M − Y\| ≤ C e^(−σM) | not proved (section 7.4); *numerical evidence*: \|ω_M − ω\| falls by a factor 14 to 117 per step of M up to M = 17, then sits at the float64 floor (section 10) | |
 | every odd M from 1 to 39, and 45, 61, 101, 199, 259 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2, not reviewed). The other odd M below 261 are not run or running | `nk_point.py` with the cut, `nk_fixed.py` |
+| the second echoing solution at M = 3, 5, 7 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M --chain=1` each (section 9.3, not reviewed) | `nk_point.py` with the cut and the chain, `nk_fixed.py` |
 | consequences for the multipliers S_ν (section 11) | *conditional* on H1 at each M, as A_stokes_link.md | |
 
 **Forecast scored.** `forecast.md` gave M₀ = 360 (range 250 to 500) before the bounds were computed. The program gives
@@ -455,6 +456,53 @@ the full solution all four rows differ, exit 1):
 That is what [A_stokes_link.md](A_stokes_link.md) says must hold: at fixed M the center series converges exactly when
 all S_ν vanish, *proved, conditional* on Braaksma's theorem. The agreement is a check of both certificates, not a proof
 of the link.
+
+### 9.3 The second echoing solution with 3, 5 and 7 harmonics
+
+Written by t5 after the runs of 2026-12-24 on dh170. Not reviewed.
+
+The full system has a second solution at D = ∞ ([A_all_second.md](A_all_second.md)). The M-harmonic systems have it too,
+at M = 3, 5 and 7 (`data/trunc_cut_second.csv`; the center to power J + 50, M₂ = M, `--chain=1`, `--d1=70`):
+
+| M | ρ | J | Z | radius | Δ_M | ω_M/ω∞ in Theorem A's unit |
+|---|---|---|---|---|---|---|
+| 3 | 1/34 | 150 | 0.7646 | 1.6×10⁻¹⁸ | 1.456587513619988900 | 1.128592504486398940 |
+| 5 | 1/36 | 125 | 0.7739 | 2.5×10⁻¹⁸ | 1.490419064908381678 | 1.102974182701462319 |
+| 7 | 1/36 | 125 | 0.8948 | 9.3×10⁻¹⁸ | 1.49755626780782508 | 1.0977175184251266 |
+
+The full system's Δ is 1.496022781007737.
+
+**What `--chain=1` changes.** Here ‖X′A‖ is about 10⁹, against 6×10⁴ at the first solution (M = 7), so three terms of
+`bounds` that did not matter in section 9.2 are too large. The option is off by default.
+
+1. The rounding of the matrices was one norm for every column. It is now bounded column by column, by the same chain of
+   products on the moduli of every operand (`Matrices.weighted`, as without `--cut`). The projected exponential is
+   solved power by power (`propagate`), so an entry is a sum over paths, and a path that takes p steps has a relative
+   error of at most (1 + g)^p − 1, with g the bound of one step. For g ≤ t this is at most (g/t)((1 + t)^p − 1), since
+   the left side is convex in g and 0 at g = 0. So the chain on moduli is run with every step raised by 1 + t, t = ½,
+   and multiplied by g/t (`Matrices.gamma`).
+2. The column of ω takes its rounding from the same chain.
+3. In `cut_exponential` the powers above N were bounded with the remainder of E inside the weighted norm. The function
+   solves for E without its remainder and adds the remainder's effect as a separate term, so it is not needed there.
+
+**Checks that can fail.**
+
+| check | result | exit |
+|---|---|---|
+| `rounding_check.py START 1/36 14 5 5 --cut=5`: the float64 matrices against 80-bit ones, error / bound | 4.1×10⁻⁴ | 0 |
+| the same with the bound divided by 10⁶ (`--mutate=gam`) | 410 | 1 |
+| M = 5 with ω moved by 10⁻⁶ (`--mutate=shift`) | does not close | 1 |
+| M = 5 with X′ times 2.1 (`--mutate=inverse`) | does not close | 1 |
+| `trunc_cut_table.py --against=data/theorem_A_frequencies_second.csv` | M = 3 and 5 agree | 0 |
+| the same with ω∞ from the full solution (`--mutate=unit`) | both differ | 1 |
+
+**Against Theorem A.** The zeros of the jump conditions at the second solution are certified at M = 3
+([A_lemmas_M.md](A_lemmas_M.md) 7.2, box (10⁻¹⁷, 10⁻¹⁸)) and at M = 5 (#360, box 10⁻¹⁶), conditional on Braaksma's
+theorem. Their ω/ω∞ are 1.12859250448639894 and 1.10297418270146232, and lie in the enclosures above. The two methods
+share the equations and no program.
+
+**The third solution does not close this way.** At M = 3, ρ = 1/38, J = 180: ‖X′A‖ = 2×10¹¹, and the rounding alone
+gives Z = 625. It needs matrices in more than double precision.
 
 ## 10. Comparison (step 5)
 

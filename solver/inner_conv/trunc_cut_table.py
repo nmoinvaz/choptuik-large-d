@@ -2,6 +2,7 @@
 """trunc_cut_table.py: the certificates of the M-harmonic systems at D = infinity (nk_point.py --cut=M) as one table (#361, proof/A_all_truncation.md section 9).
 
     trunc_cut_table.py LOG_DIR [OUT.csv]       every *.log of nk_point.py --cut=M in LOG_DIR; for one M the run with the smallest radius among those that close, else the failure
+                                               data/trunc_cut.csv: the first solution; data/trunc_cut_second.csv: the second (section 9.3), its logs in a folder of their own, against data/theorem_A_frequencies_second.csv
     --against=A_THEOREM.csv                    exit 1 unless each enclosure of w/w_inf there (M,lo,hi; w_inf = 2 pi/1.64389375, Theorem A's unit) meets this table's; --mutate=unit takes w_inf from the full solution, and must fail"""
 import csv
 import glob
