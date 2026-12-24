@@ -13,6 +13,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
 | [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
+| [CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) | The echoing solution as a convergent series at the center (#361) |
 | [CORRECTOR_BASIN.md](CORRECTOR_BASIN.md) | The corrector's basin: Kantorovich estimates of the chain's attempts (#655) |
 | [CRAWL.md](CRAWL.md) | The crawl at the chain's front: where the residual jumps along the Newton step (#700) |
 | [DD_PARTS.md](DD_PARTS.md) | Stored parts read as the doubles they name (#1165) |
