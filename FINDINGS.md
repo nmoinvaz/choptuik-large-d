@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 561 result · 83 negative · 106 correction · 7 retraction · 51 superseded
+58 discovery · 562 result · 83 negative · 106 correction · 7 retraction · 51 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f950"></a>F950 | 2026-12-24 | Lemma J-arc (the outer arc's part of Theorem B) has a second reader: no defect. The coefficients its certificate drops are exactly zero (by induction; exact arithmetic at K = 4), a second program covers the band near the light cone, and 12 of 12 controls fail as they must. With it J1(3)'s ln n = 73 row closes at rho 0.330, 0.651, 0.915. Five helper routines are not read line by line. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f949"></a>F949 | 2026-12-24 | Theorem B(1), the selection theorem with one harmonic, is now quoted from n = e^62.5, within e^41.12/n of Theorem A's zero (before: e^63.7 and e^42.35). Chain E7's code is in the repository, writes and checks its own lemma S file, and reruns to the stored records. The next limit is L0 = 62.5, with B7 at 62.395. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f948"></a>F948 | 2026-12-24 | B7(3) over complex p, second reader: "exactly one" for n >= e^102.5 may be quoted. The bounds grow by at most a factor 1.0000081 over the polydisc (1.0000073 before the last step used the complex box); 16 complex points of a second program lie below them. Krawczyk alone gives existence and uniqueness from ln n 100.9: no degree step needed. | conditional | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f947"></a>F947 | 2026-12-24 | The J-arc (Lemma J on (1, x_1], x_1 = n^0.3) is a lemma with a certificate: M = 1 for n >= e^45, M = 3 for n >= e^73 and at ln n = 82 over the complex box 2e-9. At M = 3, ln n 82: \|Lambda^-1\| <= 5.69e-15, Gamma w <= 0.01 w. A sampled second program agrees. Open: no second reader yet, and Lemma F's zero entries are tested at 5 points, not enclosed. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
