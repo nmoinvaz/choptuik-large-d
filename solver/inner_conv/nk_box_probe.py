@@ -5,16 +5,17 @@ nk_box.py's samples are run on a small box, their locals kept, and join's number
 nk_point.py or nk_box.py: E is solved power by power (its power p needs only lower ones), c, W, Z, cZ with it, and F' by differentiating that recursion. Only poly.json and X.npy are
 read. Each value is divided by the bound nk_box.py would use for it; a ratio above 1 breaks the bound.
 
-    nk_box_probe.py DIR a b K J M N [--mutate=cos|gap|tau|power] [--e=40] [--procs=3] [--csv=FILE] [nk_point.py's box options]
+    nk_box_probe.py DIR a b K J M N [--mutate=cos|gap|tau|notau|power] [--e=40] [--procs=3] [--csv=FILE] [nk_point.py's box options]
 
 DIR holds poly.json and X.npy of "nk_box.py poly a b K DIR J M"; the samples are written into DIR. The table of proof/A_all_box_review.md is written from this directory by
 
     nk_box_probe.py DIR 0 1/500 6 16 9 9 --Jc=40 --Mc=21 --M2=21 --dm=10 --d1=10 --dN=40 --dL=44 --csv=data/nk_box_probe.csv
 
-and again with each --mutate, which must exit 1:
+and again with each --mutate. cos, gap, notau and power must exit 1:
   cos    the bound between nodes replaced by the largest value at the 3 nodes of N = 3 (cosine factor and remainders dropped);
   gap    each node's change of the fields computed for half the gap to its neighbors;
-  tau    tau halved where its ratio is above 0.5, at the lowest frozen power where one is;
+  tau    tau halved where its ratio is above 0.5, at the lowest frozen power where one is (it cannot fire where no ratio is);
+  notau  tau taken as 0;
   power  the part of A_e with the factor e, for |mu| > M2, bounded as if every path ended at power 0.
 Exit 0 when no ratio is above 1, else 1.
 
@@ -613,7 +614,7 @@ def tau_rows(T, D, S, R, pick, cols, mutate):
             u, w_ = D.block(f.F)[0], D.block(ft.F)[0]; d = float(np.abs(f.Xi @ np.append(u - w_, 0)).sum() + np.abs(f.F - ft.F).sum() - np.abs(u - w_).sum()); rows.append(("X'F", d, tF, f"x {x}"))
         halve = mutate == "tau" and low is None and any(d / b > 0.5 for _, d, b, _ in rows)
         if halve: low = n0
-        for name, d, b, at in rows: T.add(f"tau, H frozen above {n0}: {name}", d, b / 2 if halve and d / b > 0.5 else b, at)
+        for name, d, b, at in rows: T.add(f"tau, H frozen above {n0}: {name}", d, 0.0 if mutate == "notau" else b / 2 if halve and d / b > 0.5 else b, at)
 
 
 if __name__ == "__main__":
