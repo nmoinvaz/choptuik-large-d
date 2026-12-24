@@ -27,8 +27,8 @@ Last rung of each ladder. `change by M` = Delta(M2, J0) - Delta(M1, J0), `change
 estimates from the ladder, not enclosures. `difference` = Delta(M2, J1) - the full solve (for D = infinity, the quoted
 limit; the "±" of solution 3's limit, 1.32e-7, is a spread over fit choices).
 
-| solution | D | M, J | |R| | ulp floor | Delta | change by M | change by J | difference |
-|---|---|---|---|---|---|---|---|
+| solution | D | M, J | \|R\| | ulp floor | Delta | change by M | change by J | difference |
+|---|---|---|---|---|---|---|---|---|
 | 3 | inf | 21, 140 | 1.2e-13 | | 1.385298615 | -2.6e-7 | 0 | -9.7e-9 |
 | 3 | 46 | 21, 160 | 2.7e-14 | | 1.860955172 | -8.1e-6 | 1e-14 | 1.4e-7 |
 | 3 | 250 | 21, 140 | 7.0e-14 | | 1.473591156 | -8.0e-7 | -1e-14 | -2.2e-9 |
@@ -83,7 +83,7 @@ b7ed56c8a conv_start.py: the center series of a stored state, in v
 | same, `--mutate=clock` | 1 | v series vs conv_v: power 0 9.7e-2 (limit 1e-6) |
 | same, `--mutate=sign` | 1 | recursion vs conv_mp 3.2e+01 |
 | same, `--mutate=e` | 1 | recursion vs conv_mp 5.3e-3 |
-| `conv_walk.py check walk5_M17/D250.npz` | 0 | state |R| 4.0e-13 accepted; state moved by 1e-9 of itself |R| 9.4e-7 rejected |
+| `conv_walk.py check walk5_M17/D250.npz` | 0 | state \|R\| 4.0e-13 accepted; state moved by 1e-9 of itself \|R\| 9.4e-7 rejected |
 | same, `--mutate=floor` | 1 | 1 FAILED (the moved state is accepted) |
 | `conv_ladder.py check` | 0 | PASS |
 | same, `--mutate=swap` | 1 | 2 FAILED |
