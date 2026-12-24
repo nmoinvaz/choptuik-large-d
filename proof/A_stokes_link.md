@@ -88,6 +88,9 @@ disjoint spectra, so A₀ is diagonalizable by a constant matrix. Consequences:
   of −2iω diag(ν) + 2T(F²) (`inner_borel/inner_stokes.py`, `transport_modes`). They move no Borel singularity.
 - **Stokes weights.** A sum at arg u = φ carries e^(μωφ/2) on harmonic μ ([A_lemmas_M.md](A_lemmas_M.md) lines 90–98):
   it sets the size of S_ν, e^(π|ν|ω/2) on the line, not the existence of the sums.
+- **Rank, leading matrix, exponents.** The system is of Poincaré rank 1 in u (u²Z′ = H). A₀ is diagonalizable, not
+  diagonal in (P, V, C). The algebraic exponents are E_k/2 (k = 1, …, M + 1), complex and distinct at the zeros (rows
+  `exponent` of the CSV); Lemma C uses only |u^(E_k/2)| ≤ u^(−K).
 - **Costin 1998 (read).** Its hypotheses (a2): the eigenvalues of Λ̂ are ℤ-linearly independent, in particular nonzero.
   Here ½ occurs M + 1 times and 0 occurs 2M + 3 times. So its Theorems 1 to 5 do not apply, and the nonresonance fails.
   Braaksma's theorem is used instead; the transseries step is replaced by Lemma C.
@@ -134,13 +137,13 @@ more than π, and f ≡ 0 by Watson's lemma (section 2). So Z̃ is 2π-periodic:
 r_η. Z − Z_0 = O(u) on a closed sector of opening more than 2π, hence on the circle, so Z is bounded and the singularity
 at 0 is removable. Its Taylor series at 0 is its asymptotic expansion, Ẑ. So Ẑ converges, with radius at least r_η. ∎
 
-Hypotheses named: H1 for Z⁺ and Z⁻ on the stated sectors, which contain that arg u = 0 is the only singular direction.
+Hypotheses named: H1 for Z⁺ and Z⁻ on the stated sectors (it includes that arg u = 0 is the only singular direction).
 No type bound is used: the boundedness near 0 comes from the Gevrey asymptotics on the sectors. The monodromy reading:
-Z⁺(ue^(2πi)) = Z⁻(u) always holds as a statement about the sums, and y⁺ ≡ y⁻ makes the sum single-valued around u = 0.
+The two sums are one function seen from the two sides, Z⁺(ue^(2πi)) = Z⁻(u); y⁺ ≡ y⁻ is its single-valuedness around u = 0.
 
 ### 3.2 From the first exponential to y⁺ ≡ y⁻ (*proved*, given H1)
 
-Δ = Z⁺ − Z⁻ is analytic on a sector around arg 0, and by H1(i) on the overlap of the sectors of Z⁺ and Z⁻ it has the
+Δ = Z⁺ − Z⁻ is analytic on a sector around arg 0, and by H1 on the overlap of the sectors of Z⁺ and Z⁻ it has the
 zero expansion with Gevrey bounds, so |Δ| ≤ C e^(−a/u) for some a > 0 on (0, u₀]. It solves a linear equation:
 
 ```math
@@ -202,8 +205,7 @@ of the multipliers at x* is nonsingular ([A_lemmas_M.md](A_lemmas_M.md) §4.2), 
 simple in the parameters (F, ω) as well. Two inputs are not proved here. The system of `conv_mp.py` is the M-model of
 A_lemmas_M.md §1 by reading, by C7, and by C8: the zero of the closed series system lies in the certified box at M = 1
 (A 2.542148047616561, box 2.54214804761338 to 2.54214804761975; ω/ω∞ 0.776994013609724, box 0.776994013607438 to
-0.776994013612010) and at M = 3 (rows `in_certified_box`). The zero is a midpoint, the boxes are enclosures: a
-*numerical evidence* that the two selections agree, and the theorem makes it an identity if the system is the same. A
+0.776994013612010) and at M = 3 (rows `in_certified_box`). The zero is a midpoint and the boxes are enclosures. This is *numerical evidence* that the two selections agree, and the theorem makes it an identity if the system is the same. A
 symbolic comparison of the two systems under the product projections is not done.
 
 ### 4.2 At M = ∞ (this step fails, and why)
@@ -214,8 +216,8 @@ symbolic comparison of the two systems under the product projections is not done
 1. **No theorem makes the sums exist.** For M = ∞ the system is u²Z_u = H + uω∂_θ(·), a PDE in (u, θ) with an unbounded
    operator. Braaksma's theorem is for finite ODE systems. Costin–Tanveer's Borel summability for PDEs (the nearest
    tool, *not read*) needs data analytic in a strip, and the next item says what strip.
-2. **The strip.** A sum at arg u = φ carries e^(μωφ/2) on harmonic μ. Z⁺ lives on 5π/2 + π/2 = 3π of angle, so the
-   harmonics needed are up to e^(5πμω/4); the README's version is S(θ₀) needs F continued to |Im θ| = πω/2, about 6.0 at
+2. **The strip.** A sum at arg u = φ carries e^(μωφ/2) on harmonic μ. Z⁺ is defined over an angle of 3π, so the
+   harmonics needed are up to e^(5πμω/4); [INNER_STOKES.md](../notes/INNER_STOKES.md) says S(θ₀) needs F continued to |Im θ| = πω/2, about 6.0 at
    ω∞ (4.66 at the M = 1 zero). The harmonics of F at the zeros fall by 0.057 per step of two (`zeros_by_M.csv`, column
    `ratio_F`; rows `strip` of the CSV): a strip of about 1.43. A_all.md proves the solution smooth in θ, not analytic in
    a strip of 6.
@@ -248,8 +250,7 @@ changed: anything about M = ∞, Theorem B(1), and A2f (the converse for the fam
 
 `python3 stokes_link.py M data/stokes_link.csv` from `solver/inner_conv`, M = 1 and 3, one CSV for both. Python-flint at
 1200 bits (M = 1) and 1500 (M = 3); the lateral jump from `lateral_np.py` in float64. It needs no 80-bit longdouble.
-Every number below is a row of the CSV. The ± of the table are none: each entry is a computed value (midpoints, not
-enclosures). Pass criteria were written before the final runs (`forecast.md` of the run). The zero is Newton to
+Every number below is a row of the CSV. No ± is quoted: each entry is a computed value (midpoints, not enclosures). Pass criteria were written before the final runs (`forecast.md` of the run). The zero is Newton to
 2^(−0.9·prec) at closure depth 200; the coefficients below j = 100 agree with those from depth 160 to 10⁻⁸⁸ (C0).
 
 | criterion | M = 1 | M = 3 |
@@ -274,10 +275,9 @@ the sign flipped the residual is still 10⁻²¹). The change of the amplitudes 
 
 ## 6. Open
 
-- Braaksma's statement H1(i) to (iii), in the form used (all directions but 0, sums continued in d, uniform radii), is
-  read from [B3_borel.md](B3_borel.md) and [C_selection.md](C_selection.md), not from the paper in this task.
-- Lemma C and Theorems 1 and 2 are checked by no one but their author, and have no second proof. Lemma C is qualitative; its
-  instance with constants is the flat estimate and the backward flow of A_lemmas_M.md §4.
+- Braaksma's statement H1, in the form used (the sums on the stated sectors, one singular direction), is read from [B3_borel.md](B3_borel.md) and [C_selection.md](C_selection.md), not from the paper in this task.
+- Lemma C and Theorems 1 and 2 are checked by no one but their author, and have no second proof. Lemma C is qualitative;
+  its instance with constants is the flat estimate and the backward flow of A_lemmas_M.md §4.
 - The systems of `conv_mp.py` and A_lemmas_M.md §1 are compared by C7 and C8, not symbolically.
 - D3 (coordinates c) against D2 needs Levinson's theorem with a diagonalizable B₁: the E_k are distinct at the zeros
   (rows `exponent`), the theorem is not used.
