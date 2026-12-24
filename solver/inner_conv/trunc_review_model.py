@@ -11,7 +11,7 @@ Harmonics at M = 3: odd mu, |mu| <= M for P, Q (= S/z), V; even nu, |nu| <= M + 
 The first equation of the model fixes Q_j, V_j from P and its C' equation fixes C, as conv.py's S and G. What is left is the V' equation: its coefficient of z^(j-1) must equal a fixed
 multiple of conv's residual_j, for every j, every harmonic and every value of the P_(j,mu) and w (the ratio is printed; sympy simplifies it to a number).
     trunc_review_model.py [J=3] [--mutate=triple|ecut|nocut]      exit 0 when the ratio is one number at every order and the three controls give none
---mutate=triple: [C E P] as one projection of the triple product;  ecut: E not projected;  nocut: no projection at all."""
+--mutate=triple: the model's [C E P] as one projection of the triple product;  ecut: conv's side with E not projected (the model's with);  nocut: no projection at all, on both sides."""
 import sys
 
 import sympy as sp
@@ -36,7 +36,7 @@ def plus(*ds):
 
 
 def build(J, mut=None):
-    N = J + 2; kO = None if mut == "nocut" else set(ODD); kE = None if mut in ("nocut", "ecut") else set(EVEN); kC = None if mut == "nocut" else set(EVEN); half = sp.Rational(1, 2)
+    N = J + 2; kO = None if mut == "nocut" else set(ODD); kE = None if mut == "nocut" else set(EVEN); kC = None if mut == "nocut" else set(EVEN); half = sp.Rational(1, 2)
     P = [{m: sp.Symbol(f"P{j}_{'m' if m < 0 else 'p'}{abs(m)}") for m in ODD} for j in range(N)]
     E = [{k: half * v for k, v in proj(plus(*[prod(P[l], P[k - l]) for l in range(k + 1)]), kE).items()} for k in range(N)]
     C = [{0: sp.Integer(1)}]
@@ -51,6 +51,10 @@ def build(J, mut=None):
     else: CEP = [proj(plus(*[prod(cE(m), P[j + 1 - m]) for m in range(1, j + 2)]), kO) for j in range(N - 1)]
     g = lambda a, k, m: a[k].get(m, 0) if 0 <= k < len(a) else 0
     model = {t: {m: sp.expand(half * (g(V, t + 2, m) + g(CQ, t + 2, m) + g(CW, t + 2, m)) + half * (-(2 + s(m)) * g(Q, t + 1, m) - (1 + s(m)) * g(W, t + 1, m) + g(CEP, t + 1, m)) - (t + 1) * g(V, t + 1, m)) for m in ODD} for t in range(-2, J - 1)}
+    if mut == "ecut":                                                                                                   # conv.py's side with E not projected: its C differs from the model's
+        E = [{k: half * v for k, v in plus(*[prod(P[l], P[k - l]) for l in range(k + 1)]).items()} for k in range(N)]; C = [{0: sp.Integer(1)}]
+        for m in range(1, N): C.append({k: v / (2 * m) for k, v in proj(plus(*[prod(C[l], E[m - 1 - l]) for l in range(m)]), kC).items()})
+        cE = lambda m: {k: 2 * m * v for k, v in C[m].items()}
     S = []
     for j in range(J + 1):
         a = proj(plus(*[prod(C[j - l], S[l]) for l in range(j)]), kO); S.append({m: (2 * j + 1 + I * m * w) * P[j][m] - a.get(m, 0) for m in ODD})
