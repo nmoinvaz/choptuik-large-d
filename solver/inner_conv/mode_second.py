@@ -19,11 +19,17 @@ Eliminating k gives 1 - K(lambda) of A_all_modes.md section 1, and the multiplic
                                       quotient by the three exact modes bounded in a weighted norm; needs the 80-bit np.longdouble of x86
                                       (--ld=0 uses float64 and a rounding bound about 1e3 times larger); about 10 minutes at J = 52
     options: --line=-0.1 (the line Re lambda = line), --claim=3, --out=DIR (json results), --mutate=NAME, --NU=70 (theta harmonics kept),
+             --cond=N (spectrum: for every eigenvalue on or right of the line and the N next ones, the condition number |l||r|/|l.r| by two-sided inverse
+             iteration, the residual |L v - lambda v| / |v| in the scaled block, and the residual of the eigenvector put into the operator on the fields'
+             whole grid, which holds what the cut at J and M leaves out; also the centre file's sha256 in the json),
+             --tj=T (spectrum: the further similarity (h_j, k_j) -> T^-j (h_j, k_j), that is the coefficients taken at the radius rho/T. The eigenvalues
+             are unchanged in exact arithmetic; the condition numbers, and so float64's error, are not. The second solution needs T = 0.7),
              --eps=1.3e-14 (the size of the error of Y, in the norm of A_all.md section 2, that the data term allows), --rho_p=0.9
     mutations (each must make the command exit 1): omega (center's omega + 1e-3), scale (G * (1 + 1e-3)), drop (no c h in
     the k equation), line (the line at Re lambda = 0.5, with the claim 3 kept).
 Exit 0 if the checks of the command pass, 1 if one fails.  The Hill commands (spectrum, quotient, resolvent, tail, blocks) are float64: numerical evidence.
 `floquet` bounds its own numerics and is a certificate for the model system of the center only, conditional on the items of section 7 of the note."""
+import hashlib
 import json
 import sys
 import time
@@ -218,11 +224,31 @@ def cmd_check(F):
     return finish(ok, "check", res)
 
 
+def eigen_data(F, Ls, s, J, M, z):
+    """condition number |l||r|/|l.r| (scaled l2) and residuals of the eigenvalue z of the scaled block Ls, by two-sided inverse iteration"""
+    import scipy.linalg as sl
+    n = len(Ls); A = Ls - z * np.eye(n); lu = sl.lu_factor(A, overwrite_a=True); del A
+    rng = np.random.default_rng(2); r = rng.normal(size=n) + 1j * rng.normal(size=n); l = rng.normal(size=n) + 1j * rng.normal(size=n)
+    for _ in range(3):
+        r = sl.lu_solve(lu, r); r /= np.linalg.norm(r); l = sl.lu_solve(lu, l, trans=2); l /= np.linalg.norm(l)
+    cond = float(1 / abs(l.conj() @ r)); d = float(kw.get("tj", 1)) ** np.tile(np.repeat(np.arange(J + 1), M + 1), 2)
+    cond_rho = float(np.linalg.norm(l / d) * np.linalg.norm(r * d) / abs(l.conj() @ r)); res_block = float(np.linalg.norm(Ls @ r - z * r))
+    mu = np.arange(-M, M + 1, 2); N = (J + 1) * len(mu); v = s * r                                  # back to (h, k) at the centre's rho
+    h = np.zeros_like(F["Y"]); k = np.zeros_like(F["Y"]); h[:J + 1, MF + mu] = v[:N].reshape(J + 1, -1); k[:J + 1, MF + mu] = v[N:].reshape(J + 1, -1)
+    Rh, Rk = apply_L(F, h, k, z); w = np.sqrt(2 * (np.arange(JF + 1) + 1) / F["rho"])[:, None]
+    res_grid = float(np.sqrt(np.linalg.norm(Rh) ** 2 + np.linalg.norm(Rk / w) ** 2) / np.sqrt(np.linalg.norm(h) ** 2 + np.linalg.norm(k / w) ** 2))
+    return dict(re=float(z.real), im=float(z.imag), cond=cond, cond_rho=cond_rho, res_block=res_block, res_grid=res_grid)
+
+
 def cmd_spectrum(F):
     J, M = int(kw.get("J", 40)), int(kw.get("M", 21)); om, rho = F["om"], F["rho"]; t = time.time()
     Lam = lam_nu(F, J, 2 * M + 4); L, jr, mu = hill(Lam, om, J, M); n = len(L); say(f"block J={J} M={M}: n = {n}, built in {time.time() - t:.0f} s"); t = time.time()
-    Ls, s = scaling(L, J, M, rho); ev = np.linalg.eigvals(Ls); say(f"eigvals in {time.time() - t:.0f} s")
+    Ls, s = scaling(L, J, M, rho); del L
+    if "tj" in kw:
+        d = float(kw["tj"]) ** np.tile(np.repeat(np.arange(J + 1), M + 1), 2); Ls *= d[None, :]; Ls /= d[:, None]; s = s * d
+    ev = np.linalg.eigvals(Ls); say(f"eigvals in {time.time() - t:.0f} s")
     se = strip_eigs(ev, om, LINE); res = dict(J=J, M=M, n=n, omega=om, line=LINE)
+    if "tj" in kw: res["tj"] = float(kw["tj"])
     find = [se[np.argmin(np.abs(se - z))] for z in (0, 1, 2)]; res["sel"] = [complex(z) for z in find]; err = [abs(z - i) for i, z in enumerate(find)]
     say("modes 0, 1, 2 found at", ", ".join(f"{z.real:.12f}{z.imag:+.2e}i" for z in find), " errors", ", ".join(f"{e:.1e}" for e in err))
     above = [z for z in se if z.real >= LINE]; rest = [z for z in se if z.real < LINE]; res["count"] = len(above); res["above"] = [complex(z) for z in above]
@@ -237,6 +263,13 @@ def cmd_spectrum(F):
         for z in (0, 1, 2):
             i = np.argmin(np.abs(w - z)); cond.append(np.linalg.norm(vl[:, i]) * np.linalg.norm(vr[:, i]) / abs(vl[:, i].conj() @ vr[:, i]))
         res["cond"] = cond; say("condition numbers of the modes 0, 1, 2 (scaled l2):", ", ".join(f"{c:.2e}" for c in cond))
+    if "cond" in kw:
+        t = time.time(); res["pairs"] = []
+        res["center_sha256"] = hashlib.sha256(open([a for a in sys.argv[1:] if not a.startswith("--")][0], "rb").read()).hexdigest()
+        for z in above + rest[:int(kw["cond"])]:
+            d = eigen_data(F, Ls, s, J, M, complex(z)); res["pairs"].append(d)
+            say(f"  lambda = {d['re']:.10f}{d['im']:+.10f}i  condition {d['cond']:.2e} (at the centre's rho {d['cond_rho']:.2e})  residual in the block {d['res_block']:.1e}, on the whole grid {d['res_grid']:.1e}")
+        say(f"condition numbers and residuals in {time.time() - t:.0f} s")
     return finish(ok, f"spectrum_J{J}_M{M}", res)
 
 
