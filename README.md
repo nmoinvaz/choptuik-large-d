@@ -104,7 +104,7 @@ and who has checked it. [PROOF.md](PROOF.md) and the notes in [proof/](proof/) a
 | Lemma B.3 | inner–outer matching: the outer late-order constant equals the inner Stokes multiplier | proved in the linear case (Proposition 4 with the Weber constant); the nonlinear matching is open | [PROOF.md](PROOF.md) 5 |
 | Lemma B2 | the outer system's fast eigenvalues, with no turning points on the real axis | checked symbolically | [PROOF.md](PROOF.md) 5 |
 | Lemmas L, B5(2), P, LC, J; B7 | the links of Theorem B(1) | certified (python-flint) | [proof/B_chain.md](proof/B_chain.md) |
-| Theorem B(1) | for n ≥ e<sup>63.7</sup>, exactly one parameter in Theorem A's box gives a solution analytic at the light cone, within e<sup>42.35</sup>/n of Theorem A's zero | certified | [proof/B_chain.md](proof/B_chain.md) 15 to 17, [proof/B1_ustar.md](proof/B1_ustar.md) |
+| Theorem B(1) | for n ≥ e<sup>62.5</sup>, exactly one parameter in Theorem A's box gives a solution analytic at the light cone, within e<sup>41.12</sup>/n of Theorem A's zero | certified | [proof/B_chain.md](proof/B_chain.md) 15 to 17, [proof/B1_ustar.md](proof/B1_ustar.md) |
 | Theorem B(M), Corollary C | the selection theorem for M harmonics, and Δ∞ from it | open | [PROOF.md](PROOF.md) 5–7 |
 
 How each was established and checked (the two open results are left out):
@@ -499,9 +499,9 @@ The large-D theory credits:
   Borel singularity per harmonic that moves toward 0 as the harmonic grows ([proof/B3_borel.md](proof/B3_borel.md) §5).
 - The selection theorem for a truncated model (layer B). For M harmonics the theorem is reduced to lemmas
   ([proof/C_selection.md](proof/C_selection.md)). **The one-harmonic selection theorem B(1) is certified, assuming
-  Braaksma's theorem:** for every n ≥ e<sup>63.7</sup>, exactly one parameter p_n = (A_n, ω_n/ω∞) in Theorem A's box
+  Braaksma's theorem:** for every n ≥ e<sup>62.5</sup>, exactly one parameter p_n = (A_n, ω_n/ω∞) in Theorem A's box
   gives a centre-regular solution, in the light-cone gauge, that is analytic across the light cone, and |p_n − p*| ≤
-  e<sup>42.35</sup>/n ([proof/B_chain.md](proof/B_chain.md) §§15 to 17, [proof/B1_ustar.md](proof/B1_ustar.md)). Two
+  e<sup>41.12</sup>/n ([proof/B_chain.md](proof/B_chain.md) §§15 to 17, [proof/B1_ustar.md](proof/B1_ustar.md)). Two
   independent reviews ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) find that
   the first chain, for n ≥ e<sup>89.75</sup>, stands as stated. A third
   ([notes/B_chain_review16.md](notes/B_chain_review16.md)) confirms the step to e<sup>84.60</sup>. The later steps move

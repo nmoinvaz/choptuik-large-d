@@ -11,11 +11,11 @@ R_C per panel, (b) lemma S's tight ball ([B1_ustar_E4_review.md](B1_ustar_E4_rev
 outer selection condition, and |p_n − p\*| ≤ e^{41.112}/n" is *certified* on chain C's terms (python-flint balls,
 Braaksma assumed; *conditional* on Claim 1, Lemma C, the split of G5 and J1's inputs, as for E4). The chain's own checks
 have two holes (§5.1, §5.2); the first is harmless in size, the second is closed by my `cellsR`. The notes keep quoting
-e^{63.7} (chain E4) until chain E7's code and records are in the repository. Three conditions on the repository, none on
-the numbers: (1) the one-line change of `b5_bounds._lemma_S` is only in the raw folder; (2)
-`chain_E7.sh` regenerates `b5_path_review_lemmaS_rp0.139.json` only if it is absent, and the repository's copy is E4's
-ball (still valid, other numbers); (3) `cellsR` belongs in the chain. Thin links: B7's degree test 62.395 against L₀ =
-62.5 (0.105); the tight ball's margin 0.56 %; r_tot 0.862; lemma S's edge as at E4.
+e^{63.7} (chain E4) until chain E7's code and records are in the repository (done 2026-12-24: B1_ustar.md 7). Three
+conditions on the repository, none on the numbers: (1) the one-line change of `b5_bounds._lemma_S` is only in the raw
+folder; (2) `chain_E7.sh` regenerates `b5_path_review_lemmaS_rp0.139.json` only if it is absent, and the repository's
+copy is E4's ball (still valid, other numbers); (3) `cellsR` belongs in the chain. Thin links: B7's degree test 62.395
+against L₀ = 62.5 (0.105); the tight ball's margin 0.56 %; r_tot 0.862; lemma S's edge as at E4.
 
 ## 1. Is (a) allowed? Yes
 
