@@ -258,7 +258,15 @@ def t8():
             if m > 2 * M + 1: continue
             e = unit(sy, 0, m); K, dc = sy.tangent(Y, e, f); a = norm0(dc); dEn = norm0(sy.mul(Y, e)); lei = rho / 2 * nc * dEn; lem = rho / 2 * prop * nc * dEn * (1e-2 if mutate == "lemmaE" else 1)
             worst = max(worst, a / lem); worstL = max(worstL, a / lei)
-    good = worst <= 1; ok &= good; print(("ok   " if good else "FAIL ") + f"T8 |delta c|_0 / (Lemma E value) at most {worst:.2e}; / (Leibniz-type value) at most {worstL:.2f}", flush=True); return ok
+    rng = np.random.default_rng(11); worstR = worstRL = 0.0; n = 9                                   # 300 random cases: M, the center's harmonic count, rho, amplitude, omega, the column
+    for _ in range(300):
+        M = int(rng.choice([1, 3, 5])); My = int(rng.choice([3, 5, 7, 9, 11])); rho = float(rng.choice([0.04, 0.1, 0.3, 0.8])); amp = float(rng.choice([0.3, 1, 3, 8])); H = 2 * M + 4 + My; w = float(rng.uniform(0.2, 4)); Y = np.zeros((n, 2 * H + 1), complex)
+        for j in range(n):
+            for m in range(1, My + 1, 2): v = amp * (rng.normal() + 1j * rng.normal()) * 0.6 ** j / (1 + 0.3 * m); Y[j, H + m] = v; Y[j, H - m] = np.conj(v)
+        sy = Sys(n, H, M, rho=rho, w=w); f = sy.fields(Y); nc = norm0(f["c"]); e = unit(sy, int(rng.integers(0, 3)), int(rng.choice(list(range(1, 2 * M + 2, 2))))); K, dc = sy.tangent(Y, e, f); dEn = norm0(sy.mul(Y, e))
+        if dEn < 1e-300: continue
+        lem = rho / 2 * math.exp(rho * norm0(f["E"]) / 2) * nc * dEn * (1e-2 if mutate == "lemmaE" else 1); lei = rho / 2 * nc * dEn; worstR = max(worstR, norm0(dc) / lem); worstRL = max(worstRL, norm0(dc) / lei)
+    good = worst <= 1 and worstR <= 1; ok &= good; print(("ok   " if good else "FAIL ") + f"T8 |delta c|_0 / (Lemma E value): at most {worst:.2e} in 5 settings, {worstR:.2e} in 300 random cases; / (Leibniz-type value): at most {worstL:.2f} and {worstRL:.2f}", flush=True); return ok
 
 
 def main():
