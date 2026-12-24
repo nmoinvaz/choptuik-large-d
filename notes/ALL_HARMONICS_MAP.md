@@ -49,7 +49,8 @@ said.
 - **T1 (D = ∞, section 5).** For ρ = 37, 41, 46 over 1024 there are a center x₀ with finitely many coefficients and a
   matrix X′ with R = |X′F(x₀)|, |1 − X′F′(x₀)| ≤ Z, |X′F″| ≤ C on the ball of radius r about x₀, such that Lemma 2
   applies (rows 1 to 3 of the table there, `nk_cert.py`, exit 0 each; `--mutate=square`, `shift` and `inverse` exit 1).
-- **T2 (single D, section 6).** The same at D = 1000, 500, 300 and 200 with the finite-n map (`nk_point.py`); the rows
+- **T2 (single D, section 6).** The same at D = 1000, 500, 300 and 200 with the finite-n map (`nk_point.py`; the D = 200
+  row is in the table of `A_all.md` 6 and not in `data/nk_runs.csv`); the rows
   at 10⁴ and 10⁵ used float weighted norms and are being repeated, so they are not counted.
 - **T3 (the box, section 7).** For every real e in [0, 1/2000] there is exactly one zero of F_e within r = 6.14×10⁻¹³
   of an explicit polynomial center x̄(e) (degree 11, `data/nk_box1.json`), with Z = 0.7009, C = 3.31×10⁸ and
