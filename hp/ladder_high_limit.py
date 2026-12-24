@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The D = infinity limits of the walked echoing solutions from data/ladder_high_D.csv, with no D = infinity number put in
 (#1326). As third_solution_limit.py, whose method this is: Delta, 2 pi / Delta and the amplitude A are interpolated by the
-polynomial in t = 1/(D - 2) through the K points of largest D and read at t = 0. A solution's points are its rows at M 32
-with --kf harmonics free. w_over_winf = Delta_known(inf) / Delta(inf). The two controls use the same D, K and code: the
+polynomial in t = 1/(D - 2) through the K points of largest D and read at t = 0. A solution's points are the rows at M 32
+of its own run folder (fourth, fifth; not fourth_plain and the like), at each D the one with the most harmonics free, or
+with --kf=N the one with N. w_over_winf = Delta_known(inf) / Delta(inf). The two controls use the same D, K and code: the
 known solution (data/delta_all.csv), whose limit is known to 24 digits, and the second (data/second_solution.csv), whose
 limit from all its points is SECOND (notes/SECOND_SOLUTION.md section 2). The quoted range is max - min over K = 4 to 7
 (degrees 3 to 6); it is not a bound.
@@ -10,7 +11,7 @@ limit from all its points is SECOND (notes/SECOND_SOLUTION.md section 2). The qu
 Solution 4 belongs to the zero Z2 when every limit of Delta over K is within 5e-3 of 1.297545, every limit of A within 1%
 of 4.935217, and every left-out point of Delta is within LEFT_OUT.
 
-    python3 ladder_high_limit.py [--kf=7] [--csv=data/ladder_high_D_limit.csv] [--mutate=point]
+    python3 ladder_high_limit.py [--kf=5] [--csv=data/ladder_high_D_limit.csv] [--mutate=point]
 
 The table is written when both controls pass. Exit 1 when a control's limit is off by more than CONTROL or a solution's
 left-out point by more than LEFT_OUT. --mutate=point moves Delta at D 519 of the walked and the second solutions by 1e-6 and
@@ -35,14 +36,15 @@ WINDOW = dict(Delta="5e-3", A="1e-2")  # Delta absolute, A relative
 def main():
     opt = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
     mp.mp.dps = 40
-    kf = opt.get("kf", "7")
+    kf = int(opt.get("kf", "0"))
     walked = {}
-    for r in data("ladder_high_D.csv"):
-        if r["solution"] in ("fourth", "fifth") and r["M"] == "32" and r["kf"] == kf:
+    for r in sorted(data("ladder_high_D.csv"), key=lambda r: int(r["kf"])):
+        if r["solution"] in ("fourth", "fifth") and r["state"].split("/")[0] == r["solution"] and r["M"] == "32" and (
+                not kf or int(r["kf"]) == kf):
             d = f"{float(r['D']):g}"
-            walked.setdefault(r["solution"], {})[d] = (mp.mpf(r["Delta"]), mp.mpf(r["A"]))
+            walked.setdefault(r["solution"], {})[d] = (mp.mpf(r["Delta"]), mp.mpf(r["A"]))  # the most harmonics last
     if not walked:
-        sys.exit(f"no rows of solutions 4 or 5 with kf {kf}")
+        sys.exit("no rows of solutions 4 or 5")
     every = {d for v in walked.values() for d in v}
     second = {r["D"]: mp.mpf(r["Delta"]) for r in data("second_solution.csv")
               if r["solution"] == "second" and r["M"] == "32" and r["released"] == "13" and r["D"] in every}
