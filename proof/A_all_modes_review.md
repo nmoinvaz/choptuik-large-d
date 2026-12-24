@@ -11,7 +11,7 @@ changes in e4ce67c25 and edaf48808, and the change of `solver/inner_conv/nk_poin
 - The program bounds what it must (sections 2 and 3).
 - A probe with its own operator finds every bound it tests above the actual value on the pieces probed, and counts 3
   and 2 where the program does (section 4).
-- F1 to F8 are taken in edaf48808 (section 5). F9 and F10 are small and open.
+- F1 to F8 are taken (section 5), and so are 1.1 to 1.3. F9 and F10 are small and open.
 
 Not done here: the contour at J 92, M 41, which is t5's run. The verdict is on the method and the program, not on a
 finished certificate.
@@ -342,7 +342,8 @@ below 1 and `join` says NOT CERTAIN (exit 1). The phases are 3.000000 ± 2.1e-03
 
 ## 5. The two later changes
 
-**edaf48808** (`mode_cert.py`). F1 to F8 are in as proposed, F1 with the gap F9. `join` now also compares a hash of the
+**edaf48808** (`mode_cert.py`). F1 to F4, F7 and F8 are in as proposed, F1 with the gap F9; F5 was in f6b4dd016.
+F6 and 1.1 to 1.3 are taken in 2850ecd45 and 14de51efd. `join` now also compares a hash of the
 four program files, the radius, M2, Jc and Mc, and asks that each piece lie on its edge and move toward its end.
 `mode_cert_table.py` adds up `dlog` and `derr` by stretch; nothing to report.
 
