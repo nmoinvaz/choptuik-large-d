@@ -28,9 +28,9 @@ all, and that each is simple. That is the hypothesis of Theorem M.
 
 Let P be the projection on the block j ≤ J, |μ| ≤ M, and Γ the boundary of the rectangle a ≤ Re λ ≤ b, |Im λ| ≤ ω.
 
-**Lemma 1.** Suppose that for each λ on Γ there is a matrix X₀ on the block for which, with X′ = X₀ on the block and the
-identity elsewhere, every column of 1 − X′(1 − K(λ)) has norm below 1. Then the number of singular points of 1 − K
-inside Γ is the winding number of det(1 − PK(λ)P) along Γ.
+**Lemma 1.** Suppose that for each λ on Γ there are a matrix X₀ on the block and a θ < 1 for which, with X′ = X₀ on the
+block and the identity elsewhere, every column of 1 − X′(1 − K(λ)) has norm at most θ. Then the number of singular
+points of 1 − K inside Γ is the winding number of det(1 − PK(λ)P) along Γ.
 
 *Proof.* Put K_s = PKP + s(K − PKP), 0 ≤ s ≤ 1. A column of 1 − X′(1 − K_s) for a unit vector e in the block is
 (1 − X₀(1 − PKP))e plus s times the rows of Ke outside the block. For e outside the block it is s·X′Ke, because 1 − X′
@@ -40,7 +40,11 @@ Sigal 1971). At s = 0 the operator is a finite matrix and the identity, and the 
 determinant. ∎
 
 By the reflection h_{j,μ} → conj h_{j,−μ}, K(λ̄) is the mirror image of K(λ). So the lower half of Γ gives the same
-phase as the upper half, and the count is the phase over the path b → b + iω → a + iω → a, divided by π.
+phase as the upper half, and the count is the phase over the path b → b + iω → a + iω → a, divided by π. Both ends of
+this path are real, where the determinant is real, so the phase must be a multiple of π.
+
+The program runs the top edge at the float64 number nearest ω. Every piece of that edge shows 1 − K invertible on a disc
+of radius 0.03 or more, so no singular point lies between the two heights.
 
 **To the right.** For p ≥ 1 and R = Re λ > 1, 2p/((2p − 1 + R)(2p + R)) ≤ 1/(4R − 3). So
 
@@ -88,9 +92,10 @@ matrix products, about 10⁻¹² here, would be too much. K is a product of conv
 For g = Z(t) this gives the coefficient of each t^m with one new product of each kind per order, because 1/(d + t) turns
 into the recursion d·p_m + p_{m−1} = s_m. For Y(t) the same is done from the left, with the convolutions reversed. The
 program does it with integers times 2⁻¹⁶⁰ and FLINT's products of integer polynomials (class `Thin`). The numbers of X̂,
-of Z and Y and of the fields are float64 numbers, so they enter exactly, and only cuts at 2⁻¹⁶⁰ are made. They add up to
-less than 10⁻³⁰ an entry. The orders above the last one kept are bounded by the sums of moduli of the next paragraph.
-The products q(t) = Y(t)PKe for all columns e of the box come from the same step.
+of Z and Y and of the fields are float64 numbers, so they enter exactly, and only cuts at 2⁻¹⁶⁰ ≈ 7×10⁻⁴⁹ are made. A
+cut enters an entry through at most 10⁴ coefficients times entries of Z or Y of at most 10¹¹, and the recursions amplify
+it by less than 2. So the cuts add up to less than 10⁻³⁰ an entry. The orders above the last one kept are bounded by the
+sums of moduli of the next paragraph. The products q(t) = Y(t)PKe for all columns e of the box come from the same step.
 
 **The series.** With a = 1/(2j+1+l+iμω) for the row and b likewise for the middle harmonic, K(l+t) = ΣK_m t^m, and an
 entry of K_m is a sum over paths of ±a^{m−i+1}b^{i+1} times products of the fields. What is left above an order is
@@ -128,7 +133,9 @@ though those of W are not. Last, s⁻¹q = (1 + s̄⁻¹(s − s̄))⁻¹x̄ dif
 
 The columns with μ < 0 are computed too, since the reflection changes λ to λ̄.
 
-**Errors.** The fields of the program belong to a center within R of the zero. ‖Y − Ȳ‖ ≤ R and |ω − ω̄| ≤ R change c by
+**Errors.** The fields of the program belong to a center within R = 2.2×10⁻¹⁵ of the zero. The radius comes from the
+certificate of [A_all.md](A_all.md) at this center, `nk_point.py inf130.json inf 60 31 --Jc=130 --Mc=71`, which closes
+with r = 2.1×10⁻¹⁵. ‖Y − Ȳ‖ ≤ R and |ω − ω̄| ≤ R change c by
 at most ‖c‖(exp(ρ(2‖Y‖R + R²)/4) − 1), and then W, Z and G. The factors change by at most κ|ω − ω̄| relative to
 themselves, κ = max(3/(2ω), 1/0.7). This changes a column of X′K by at most ‖X′A‖ times the change of the rest. Rounding
 is bounded as in A_all.md 4, on the sums of moduli.
@@ -159,13 +166,14 @@ over the rows of the largest modulus in the row; call the smaller τ(T). Then |t
 An error E of N changes log det(1 − N) by at most τ(E)/(1 − ν), ν now with the error included; τ(E) is at most the sum
 of the errors of the columns.
 
-F₀ here is made of the fields of the center, not of the zero. Lemma 1 is applied to the operator of the zero, whose
-columns the errors of section 3 cover. For the determinant put K_s = PK̄P + s(K − PK̄P) with K̄ the operator of the
-center: the columns of 1 − X′(1 − K_s) are bounded in the same way for all s, so the count is again that of det(1 −
-PK̄P).
+F₀ here is the box block of the center's operator: it is made of the fields of the center, not of the zero, and it
+leaves out the paths that leave the box and come back. Lemma 1 is applied to the operator of the zero, whose columns the
+errors of section 3 cover. For the determinant put K_s = K̄₀ + s(K − K̄₀) with K̄₀ = 1 − F₀ on the block and 0
+elsewhere. The left-out paths and the center's error are added to each column by the triangle inequality, so the columns
+of 1 − X′(1 − K_s) are bounded in the same way for all s, and the count is again that of det F₀.
 
-The errors of all pieces, divided by π, are added. The count is certain when the sum of the phases divided by π is
-within ½ of an integer, errors included.
+The errors of all pieces, divided by π, are added. The count is accepted only when the sum of the phases divided by π is
+within its error of an integer and the error is below ½.
 
 ## 5. The run
 
