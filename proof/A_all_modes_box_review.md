@@ -1,7 +1,8 @@
 # Review of A_all_modes_box: the count of growing modes at every large D (#361)
 
 Reviewed: [A_all_modes_box.md](A_all_modes_box.md) sections 1 to 4 and `solver/inner_conv/mode_box.py` (sha256
-ac5c21eabd5c, the file that made the records). The two notes it rests on have their own reviews, not repeated here.
+ac5c21eabd5c, the file that made the first records), and `moved_by`, added to `fields` at commit 35f2d8cbf. The two
+notes it rests on have their own reviews, not repeated here.
 
 ## Verdict
 
@@ -63,6 +64,22 @@ constants, the ellipse bound at 12 nodes, H frozen above the box, and the radius
 **Remark.** `fields` reads no certificate: the radius is typed (`--radius=`). It was checked here by hand. The 12
 coefficients of ω in `data/nk_box1.json` (radius 6.14e-13, closes) equal those of the center used
 (`out-361mbrev/center.log`). Smallest change: `fields` reads the radius from that file and compares ω.
+
+**`moved_by`, the radius term (right).** It takes the same recursion as `nk_point.grow`, in 50 digits and without the
+allowance 1e-12·base for rounding.
+
+- The recursion bounds differences of majorants with nonnegative coefficients, so upper bounds of the norms in give an
+  upper bound out. The k in Z(d) is right: |Z′ − Z| ≤ (k − 1)Z + k δW/ρ.
+- The step for d is increasing and convex. So step(d) ≤ d with a chord slope of at most 0.99 on [d, 1.01d] gives one
+  fixed point in [0, d] and a contraction there. The old +1e-9 is not needed.
+- The norms put in are upper bounds: the rigorous state's norms with their remainders, grown over the whole box. e is
+  the box's upper end, where the differences are largest.
+- As a test, `mode_box_review.py moved` changes one coefficient of Y, or ω, by 1e-7 and computes the fields again. At
+  e = 0 and 1/2000 no field moves more than the bound. The bound over the largest change is 1.00 for Y₁ and 2.2 to 6.3
+  for the other nonzero fields. With the bound halved (`--mutate=low`) it fails. This is float64 evidence, not a proof.
+- One weak spot: k = 1/(1 − 1.01R/ω) is still formed in float64. At R = 1e-15, k − 1 comes out 2.22e-16 where
+  2.62e-16 is needed. At 5e-14 and 6.14e-13 it is large enough, and the bound gives Y and ω the full R each although
+  they share it. Smallest change: `moved_by` forms k itself from R and ω in its 50 digits.
 
 ## 4. The bordered inverse
 
@@ -133,4 +150,5 @@ python3 mode_box_review.py count P --e=1/4000 --a=-0.1 --want=3
 python3 mode_box_review.py count P --e=1/4000 --a=1.5 --want=1
 python3 mode_box_review.py norms P R
 python3 mode_box_review.py weights /Users/nathan/Source/out-361/mb/f1.npz
+python3 mode_box_review.py moved P --code=mode_box.py
 ```
