@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """mode_probe.py: probes of mode_cert.py with other code (#361, proof/A_all_modes_review.md).
 
-    python3 mode_probe.py dump CENTER.json J M --radius=R --at=RE,IM --u=RE,IM --r=H --out=FILE.npz [--M2= --Jc= --Mc= --mutate=half]
+    python3 mode_probe.py dump CENTER.json J M --radius=R --at=RE,IM --u=RE,IM --r=H --out=FILE.npz [--M2= --Jc= --Mc= --mutate=half|inverse --thin=sign]
     python3 mode_probe.py columns CENTER.json FILE.npz [--points=3] [--mutate=inverse|sign]
     python3 mode_probe.py phase CENTER.json FILE.npz [--steps=200] [--mutate=reverse]
     python3 mode_probe.py series CENTER.json FILE.npz [--mutate=rows]
+    python3 mode_probe.py residuals CENTER.json FILE.npz [--points=4] [--sample=24] [--mutate=sign|h]
     python3 mode_probe.py crafted DIR PIECES.jsonl...
     python3 mode_probe.py count CENTER.json J M [--a=-0.1 --b=73 --Jc= --Mc= --want=3 --mutate=sign]
 
-dump runs one piece of mode_cert.py and saves its bounds; only dump imports mode_cert.py. crafted writes faulty inputs for its join. The other four rebuild c, W, G and K(lam) from the
+dump runs one piece of mode_cert.py and saves its bounds; only dump imports mode_cert.py. crafted writes faulty inputs for its join. columns, phase, series and count rebuild c, W, G and K(lam) from the
 center's Y with numpy alone: c by the recursion of u c' = u Y^2 c / 4, products by FFT, on a box much larger than the program's.
 columns: the norm of every column of 1 - X'(1 - K) at random lam in the piece's disc, against the piece's bound.
 series: the error of the border's polynomial for s against the true s of my own box operator, by column, against the piece's bound.
 phase: the change of log det(1 - P K P) over the piece by numpy's slogdet in small steps, against dlog +- derr.
+residuals: what mode_cert's polynomials Z, Y and q miss, with K applied a second time in acb_poly from mode_cert's float fields (shared, with the border U, V).
 count: the winding of det(1 - P K P) around the whole rectangle, both halves, and the zeros inside by Newton. Exit 1 when a check fails."""
 import json
 import sys
@@ -197,6 +199,77 @@ def crafted(out, files):
     print("wrote " + ", ".join(f"join_{k}.jsonl" for k in cases) + f" in {out}"); return 0
 
 
+class Exact:
+    """K(lam) h on the program's box in python-flint acb_poly balls at 200 bits, from the program's float fields: a second application of K beside its class Thin.
+    A grid is a dict (j, mu) -> acb. Cuts: g = I(Y h) at power N1 + 1, the middle at power N1, every step at |mu| <= Lm"""
+
+    def __init__(s, z, J, M, N1, Lm):
+        from flint import acb, acb_poly, arb, ctx
+        ctx.prec = 200; s.acb, s.poly = acb, acb_poly; s.J, s.M, s.N1, s.Lm = J, M, N1, Lm; s.rho, s.w = arb(float(z["rho"])), arb(float(z["w"])); s.f = {}
+        for name in ("c", "W", "Y", "G"):
+            f = z["f" + name]; h = f.shape[1] // 2; k = min(h, 2 * Lm); s.S = 2 * Lm + 2 * k + 1; flat = [acb(0)] * ((N1 + 3) * s.S)
+            for j in range(min(len(f), N1 + 3)):
+                for m in range(-k, k + 1): v = complex(f[j, m + h]); flat[j * s.S + m + k] = acb(v.real, v.imag)
+            s.f[name] = acb_poly(flat), k
+
+    def conv(s, name, x, top):
+        poly, k = s.f[name]; flat = [s.acb(0)] * ((max(j for j, m in x) + 1) * s.S)
+        for (j, m), v in x.items(): flat[j * s.S + m + s.Lm] = v
+        c = (poly * s.poly(flat)).coeffs(); n = len(c); return {(j, m): c[i] for j in range(top + 1) for m in range(-s.Lm, s.Lm + 1) for i in (j * s.S + m + s.Lm + k,) if i < n and c[i] != 0}
+
+    def K(s, lam, x):
+        L = s.acb(lam.real, lam.imag); I = s.acb(0, 1); g = {(j + 1, m): s.rho / (2 * (j + 1)) * v for (j, m), v in s.conv("Y", x, s.N1).items()}
+        low = s.conv("W", g, s.N1 + 1) if g else {}
+        for key, v in s.conv("c", x, s.N1 + 1).items(): low[key] = low.get(key, 0) + v
+        e = {(j - 1, m): 2 * j * v / (s.rho * (2 * j + L + I * m * s.w)) for (j, m), v in low.items() if j}
+        out = s.conv("c", e, s.J)
+        for key, v in s.conv("G", g, s.J).items(): out[key] = out.get(key, 0) + (-v if mutate == "sign" else v)
+        return [out.get((j, m), s.acb(0)) / (2 * j + 1 + L + I * m * s.w) for j in range(s.J + 1) for m in odd(s.M)]
+
+
+def residuals(path, piece):
+    """what the program's polynomials Z, Y and q miss, at points of the disc, against its rz, ry, ec and L0, with K applied by Exact; and the factor h(d) for the orders above d"""
+    z = np.load(piece); J, M, N1, Lm = (int(z[k]) for k in ("J", "M", "N1", "Lm")); x = Exact(z, J, M, N1, Lm); acb = x.acb
+    l, r, u = complex(z["l"]), float(z["r"]), complex(z["u"]); Z, Y, qc, rz, ry, ec, L0, U, V = (z[k] for k in ("Z", "Y", "qc", "rz", "ry", "ec", "L0", "U", "V")); n, k = U.shape
+    cols = [(int(j), int(m)) for j, m in zip(z["jc"], z["mc"])]; farc, block = z["farc"], [(j, m) for j in range(J + 1) for m in odd(M)]; far = [c for c, f in zip(cols, farc) if f]; index = {c: i for i, c in enumerate(cols)}; where = {c: i for i, c in enumerate(block)}
+    C = lambda v: acb(float(v.real), float(v.imag)); up = lambda v: float(v.abs_upper())
+    rng = np.random.default_rng(int(kw.get("seed", 7))); count = int(kw.get("sample", 24))
+    pts = [r * u, -r * u, 0j] + [r * np.exp(2j * np.pi * rng.random()) for _ in range(int(kw.get("points", 4)) - 3)]
+    worst = dict(rz=0.0, ry=0.0, ec=0.0, q=0.0)
+    for d in pts:
+        lam = l + d; D = C(d); powers = [acb(1)]
+        for _ in range(max(len(Z), len(Y))): powers.append(powers[-1] * D)
+        Zd = [[sum((C(Z[m, i, c]) * powers[m] for m in range(len(Z))), acb(0)) for c in range(k)] for i in range(n + k)]
+        Yd = [[sum((C(Y[m, a, i]) * powers[m] for m in range(len(Y))), acb(0)) for i in range(n + k)] for a in range(k)]
+        res = [[None] * k for _ in range(n + k)]
+        for c in range(k):
+            Kz = x.K(lam, {block[i]: Zd[i][c] for i in range(n)})
+            for i in range(n): res[i][c] = Zd[i][c] - Kz[i] + sum((C(U[i, a]) * Zd[n + a][c] for a in range(k)), acb(0))
+            for a in range(k): res[n + a][c] = sum((C(V[a, i]) * Zd[i][c] for i in range(n)), acb(0)) - int(a == c)
+        worst["rz"] = max(worst["rz"], max(up(res[i][c]) / rz[i, c] for i in range(n + k) for c in range(k)))
+        for c in range(k):      # |s true - s polynomial| = |Y(x) residual of Z|
+            err = sum(up(sum((Yd[a][i] * res[i][c] for i in range(n + k)), acb(0))) for a in range(k)); worst["ec"] = max(worst["ec"], err / ec[c])
+        for name, group in (("ry", block), ("q", far)):
+            for t in rng.choice(len(group), count, replace=False):
+                c = group[t]; Ke = x.K(lam, {c: acb(1)}); YK = [sum((Yd[a][i] * Ke[i] for i in range(n)), acb(0)) for a in range(k)]
+                if name == "ry":
+                    i0 = where[c]; got = sum(up(Yd[a][i0] - YK[a] + sum((Yd[a][n + b] * C(V[b, i0]) for b in range(k)), acb(0))) for a in range(k)); worst["ry"] = max(worst["ry"], got / ry[i0])
+                else:
+                    f = far.index(c); got = sum(up(YK[a] - sum((C(qc[m, a, f]) * (powers[m] / acb(r) ** m) for m in range(len(qc))), acb(0))) for a in range(k))
+                    worst["q"] = max(worst["q"], got / (L0[index[c]] + 1e-15 * float(np.abs(qc[:, :, f]).sum()) + 1e-28))
+        for b in range(k):
+            got = sum(up(sum((Yd[a][i] * C(U[i, b]) for i in range(n)), acb(0)) - int(a == b)) for a in range(k)); worst["ry"] = max(worst["ry"], got / ry[n + b])
+        say(f"d {d:.5f}: " + ", ".join(f"{k_} {v:.4g}" for k_, v in worst.items()))
+    # the orders above d: |K(l + x) z - sum over i <= d of K_i x^i z| <= right(|z|) h(d), with the program's float K_i
+    Ki, q = z["Ki"], float(z["q"]); zv = Z[0, :n, 0]; full = x.K(l + r * u, {block[i]: C(zv[i]) for i in range(n)}); full = np.array([complex(v.mid()) for v in full]); tail = {}
+    right = np.abs(z["ain"]) * (z["aR0b"] @ np.abs(zv) + z["aCb"] @ (np.abs(z["b"]) * (z["alowb"] @ np.abs(zv)))) * 1.01
+    for d in (1, 2, 3):
+        cut = sum(Ki[i] @ zv * (r * u) ** i for i in range(d + 1)); dd = d + (2 if mutate == "h" else 0); tail[d] = float((np.abs(full - cut) / (right * (dd + 2) * q ** (dd + 1) / (1 - q) ** 2)).max())
+    print(f"piece at {l:.5f}, r {r}, J {J} M {M}" + (f", mutate={mutate}" if mutate else "") + f": {len(pts)} points of the disc, degrees of Z and Y {len(Z) - 1} and {len(Y) - 1}; largest actual / bound: residual of Z {worst['rz']:.4f}, "
+          f"residual of Y ({count} block columns and the {k} of the border) {worst['ry']:.4f}, error of s {worst['ec']:.4f}, q on {count} far columns {worst['q']:.4f}; tail above order 1, 2, 3 at q {q:.3f}: " + ", ".join(f"{v:.3g}" for v in tail.values()))
+    bad = [n_ for n_, v in worst.items() if not v <= 1] + [f"tail {d}" for d, v in tail.items() if not v <= 1]; print("FAILS: " + ", ".join(bad) if bad else "all within the bounds"); return 1 if bad else 0
+
+
 def count(path, J, M):
     N, Lm = J + 24, M + 56; x = Box(path, N + 31, Lm + 20, int(kw.get("Jc", 130)), int(kw.get("Mc", 71))); residual(x); blk = Block(x, J, M, N, Lm)
     a, b, w = float(kw.get("a", -0.1)), float(kw.get("b", 73)), x.w; say(f"block {blk.n}, a {a}, b {b}")
@@ -228,6 +301,8 @@ def count(path, J, M):
 def dump(path, J, M):
     at, u, r = point(kw["at"]), point(kw["u"]), float(kw["r"]); kw.setdefault("Jc", "130"); kw.setdefault("Mc", "71"); kw.setdefault("goal", "1e6")
     sys.argv = [sys.argv[0]] + [f"--{k}={v}" for k, v in kw.items()]; import mode_cert as C
+    if kw.get("thin") == "sign":       # a planted error in the program's class Thin: G with the wrong sign
+        times = C.Thin.times; C.Thin.times = lambda s, name, *a: tuple(-v if name == "G" else v for v in times(s, name, *a))
     s = C.Count(path, J, M, say); seen = {}
 
     def hook(frame, event, arg):
@@ -236,7 +311,9 @@ def dump(path, J, M):
     sys.setprofile(hook); ok, info = s.piece(at, r, u / abs(u), float(kw["goal"])); sys.setprofile(None)
     if ok is None: print("mode_cert refuses the piece: " + ", ".join(f"{k} {v:.4g}" for k, v in info.items() if not isinstance(v, list))); return 1
     np.savez(kw["out"], total=seen["total"], jc=s.jc, mc=s.mc, high=info["high"], wide=info["wide"], near=info["near"], dlog=complex(*ok["dlog"]), derr=ok["derr"], l=at, r=r, u=u / abs(u), J=J, M=M, M2=s.M2, Lm=s.Lm,
-             N1=s.N1, Jc=int(kw["Jc"]), Mc=int(kw["Mc"]), Bh=seen["Bh"], ec=seen["ec"], Zb=np.array([y[s.n0:] for y in seen["Z"]]), W=np.array(seen["W"]), trunc=seen["trunc"], XX=seen["XX"])
+             N1=s.N1, Jc=int(kw["Jc"]), Mc=int(kw["Mc"]), Bh=seen["Bh"], ec=seen["ec"], Zb=np.array([y[s.n0:] for y in seen["Z"]]), W=np.array(seen["W"]), trunc=seen["trunc"], XX=seen["XX"],
+             Z=np.array(seen["Z"]), Y=np.array(seen["Y"]), qc=np.array(seen["qc"]), rz=seen["rz"], ry=seen["ry"], L0=seen["L0"], farc=seen["farc"], U=seen["Bh"][:s.n0, s.n0:], V=seen["Bh"][s.n0:, :s.n0], rho=s.r, w=s.w, fc=s.f["c"], fW=s.f["W"], fY=s.f["Y"], fG=s.f["G"],
+             Ki=np.array([y[:, s.inc] for y in seen["K"][:4]]), q=seen["q"], ain=seen["ain"][:, 0], b=seen["b"], aR0b=s.aR0b, aCb=s.aCb, alowb=s.alowb)
     print(f"near {info['near']:.6g}, high {info['high']:.6g}, wide {info['wide']:.6g}, nu {info['nu']:.3f}, rest of the series of s^-1 {seen['trunc']:.1e}; saved {kw['out']}"); return 0
 
 
@@ -245,7 +322,7 @@ def main():
     if a[0] == "dump": return dump(a[1], int(a[2]), int(a[3]))
     if a[0] == "crafted": return crafted(a[1], a[2:])
     if a[0] == "count": return count(a[1], int(a[2]), int(a[3]))
-    return {"columns": columns, "phase": phase, "series": series}[a[0]](a[1], a[2])
+    return {"columns": columns, "phase": phase, "series": series, "residuals": residuals}[a[0]](a[1], a[2])
 
 
 if __name__ == "__main__": sys.exit(main())
