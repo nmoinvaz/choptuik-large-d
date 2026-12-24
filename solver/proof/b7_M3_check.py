@@ -1,0 +1,798 @@
+#!/usr/bin/env python3
+"""Second reader of B7(3) (proof/B7_M3_review.md, #364): chi by a forward variational solve, and the implicit function step.
+
+Shares with b7_M3.py nothing but python-flint and stored records (the centre state y+(0.3; p^) of Theorem A's box run, the
+label-flow records of j1_close_M3, the H2 / jump records). No validated_int, no b7_adjoint, no b7_M3, no la.py.
+
+    python3 b7_M3_check.py chi --box=data/A_M_box_M3_1e-10.json --xil=0.0924662 [--M=3] [--out=chi.json] [--tol=1e-45]
+        y+(0.3) from the box record's centre set, integrated back to xi_L by a Picard-Taylor series method (python-flint
+        acb_series, 300 bits, own right-hand side, own tangent-linear field), then the variational equation d(delta)/dxi
+        = Df(y+) delta forward from xi_L to 0.3 along the same y+. chi_nu^T = e_{D_nu}^T Phi(xi_L -> 0.3). Not a ball
+        computation: the error printed is the spread between two truncation tolerances (tol and tol^2)
+
+    python3 b7_M3_check.py chi ... --mutate=row3   chi's row 3 is replaced by row 1 (compare must fail)
+"""
+import json
+import math
+import os
+import sys
+import time
+
+from flint import acb, acb_mat, acb_series, arb, ctx
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
+POS = [a for a in sys.argv[1:] if not a.startswith("--")]
+MUT = OPTS.get("mutate")
+PREC = 300
+ctx.prec = PREC
+I_ = acb(0, 1)
+HALF = acb(arb(1) / 2)
+
+
+def layout(M):
+    odd = [m for m in range(-M, M + 1) if m % 2]
+    even = list(range(-(M + 1), M + 2, 2))
+    return odd, even
+
+
+def parse_mid(s):
+    """'[m +/- r]' or 'm' -> the midpoint as an arb with no radius"""
+    s = s.strip().strip("[]")
+    if "+/-" in s:
+        s = s.split("+/-")[0]
+    return arb(s.strip())
+
+
+def parse_c(pair):
+    return acb(parse_mid(pair[0]), parse_mid(pair[1]))
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# tangent-linear arithmetic on series: a value series and a sparse dict of derivative series (one per unknown)
+# ----------------------------------------------------------------------------------------------------------------------
+class Dl:
+    __slots__ = ("a", "d")
+
+    def __init__(self, a, d=None):
+        self.a = a
+        self.d = d if d is not None else {}
+
+    def __add__(self, o):
+        if isinstance(o, Dl):
+            d = dict(self.d)
+            for k, v in o.d.items():
+                d[k] = d[k] + v if k in d else v
+            return Dl(self.a + o.a, d)
+        return Dl(self.a + o, dict(self.d))
+
+    __radd__ = __add__
+
+    def __neg__(self):
+        return Dl(-self.a, {k: -v for k, v in self.d.items()})
+
+    def __sub__(self, o):
+        return self + (-o if isinstance(o, Dl) else -o)
+
+    def __mul__(self, o):
+        if isinstance(o, Dl):
+            d = {k: self.a * v for k, v in o.d.items()}
+            for k, v in self.d.items():
+                d[k] = d[k] + v * o.a if k in d else v * o.a
+            return Dl(self.a * o.a, d)
+        return Dl(self.a * o, {k: v * o for k, v in self.d.items()})
+
+    __rmul__ = __mul__
+
+
+def conv(X, Y, keep):
+    out = {}
+    for t in keep:
+        acc = None
+        for a, xa in X.items():
+            b = t - a
+            if b in Y:
+                p = xa * Y[b]
+                acc = p if acc is None else acc + p
+        out[t] = acc
+    return out
+
+
+def field(yv, xi, ixi, ixi2, w, odd, even):
+    """f(xi, y) with y = (D on odd, S on odd, C on even): the inner secant system, every product projected on its result's
+    harmonics. Derived from the system of proof/A_certify.md section 2 as the M = 1 check of b7_adjoint.py writes it;
+    the projection sets are the odd harmonics |m| <= M and the even ones |nu| <= M + 1."""
+    no, ne = len(odd), len(even)
+    D = {m: yv[i] for i, m in enumerate(odd)}
+    S = {m: yv[no + i] for i, m in enumerate(odd)}
+    C = {n: yv[2 * no + i] for i, n in enumerate(even)}
+    CS = conv(C, S, odd)
+    dD = {m: (CS[m] - (I_ * m * w) * xi * D[m]) * ixi2 for m in odd}
+    E = {n: v * HALF for n, v in conv(D, D, even).items()}
+    cE = conv(C, E, even)
+    xdD = {m: xi * dD[m] for m in odd}
+    a, b, c = conv(C, xdD, odd), conv(cE, D, odd), conv(C, D, odd)
+    r2 = {m: a[m] + b[m] - c[m] for m in odd}
+    dS = {m: (r2[m] - (I_ * m * w) * xi * S[m]) * ixi2 for m in odd}
+    dC = {n: cE[n] * ixi for n in even}
+    return [dD[m] for m in odd] + [dS[m] for m in odd] + [dC[n] for n in even]
+
+
+def taylor(y0, xi0, h, w, odd, even, N, with_J=False):
+    """Picard iteration for y(xi0 + tau) as an order-N series; returns (series list, J coefficients or None). The caller tests h"""
+    n = len(y0)
+    ctx.cap = N + 1
+    xi = acb_series([xi0, 1])
+    ixi = xi.inv()
+    ixi2 = ixi * ixi
+    ys = [acb_series([c]) for c in y0]
+    for it in range(1, N + 1):
+        ctx.cap = it + 1
+        f = field(ys, xi, ixi, ixi2, w, odd, even)
+        ys = [acb_series([y0[i]]) + f[i].integral() for i in range(n)]
+    ctx.cap = N + 1
+    J = None
+    if with_J:
+        yd = [Dl(ys[i], {i: acb_series([1])}) for i in range(n)]
+        f = field(yd, xi, ixi, ixi2, w, odd, even)
+        J = [[(f[i].d[j].coeffs() if j in f[i].d else []) for j in range(n)] for i in range(n)]
+    return ys, J
+
+
+def tail_size(ys, h, N, k=4):
+    """relative size of the last k kept terms of the series at tau = h"""
+    sc = max(float(abs(c[0]).mid()) for c in (s.coeffs() for s in ys) if c)
+    sc = max(sc, 1.0)
+    worst = 0.0
+    ha = abs(h)
+    for s in ys:
+        cs = s.coeffs()
+        for j in range(max(0, len(cs) - k), len(cs)):
+            v = float(abs(cs[j]).mid()) * ha ** j
+            worst = max(worst, v)
+    return worst / sc
+
+
+def eval_series(ys, h):
+    return [sum((c * h ** j for j, c in enumerate(s.coeffs())), acb(0)) for s in ys]
+
+
+def mid_acb(z):
+    return acb(z.real.mid(), z.imag.mid())
+
+
+def midvec(v):
+    return [mid_acb(z) for z in v]
+
+
+def solve_back(y03, w, odd, even, xi_from, xi_to, N, tol, hmax):
+    """backward run; returns nodes [(xi_k, y_k, h_k)] with h_k < 0 the step from node k to k+1"""
+    nodes = []
+    xi, y = acb(xi_from), midvec(y03)
+    h = -hmax
+    target = acb(xi_to)
+    while True:
+        rem = target - xi
+        if float(abs(rem).mid()) < 1e-70:
+            break
+        hh = h
+        while True:
+            hc = hh if abs(hh) < float(abs(rem).mid()) else float(rem.real.mid())
+            ys, _ = taylor(y, xi, hc, w, odd, even, N)
+            if tail_size(ys, hc, N) < tol:
+                break
+            hh = hh * 0.7
+        nodes.append((xi, y, hc))
+        y = midvec(eval_series(ys, acb(arb(hc))))
+        xi = xi + acb(arb(hc))
+        h = min(hc * 1.25, -1e-6) if hc < 0 else hc
+        h = -min(abs(h), hmax)
+        if abs(hc) >= float(abs(rem).mid()) - 1e-60:
+            break
+    nodes.append((xi, y, 0.0))
+    return nodes
+
+
+def forward_phi(nodes, w, odd, even, N):
+    """Phi(xi_L -> 0.3): ordered product of the step transfer matrices of the variational equation along y+ (Taylor series
+    about the left node of each step, steps taken forward)"""
+    n = len(nodes[0][1])
+    Phi = acb_mat([[1 if i == j else 0 for j in range(n)] for i in range(n)])
+    for k in range(len(nodes) - 2, -1, -1):
+        xi_l, y_l = nodes[k + 1][0], nodes[k + 1][1]
+        hk = -nodes[k][2]                                                  # positive step to node k
+        ys, J = taylor(y_l, xi_l, hk, w, odd, even, N, with_J=True)
+        Jk = []
+        for kk in range(N + 1):
+            Jk.append(acb_mat([[ (J[i][j][kk] if kk < len(J[i][j]) else acb(0)) for j in range(n)] for i in range(n)]))
+        Pm = [acb_mat([[1 if i == j else 0 for j in range(n)] for i in range(n)])]
+        for m in range(N):
+            acc = Jk[0] * Pm[m]
+            for kk in range(1, m + 1):
+                acc = acc + Jk[kk] * Pm[m - kk]
+            Pm.append(acc * (acb(1) / (m + 1)))
+        hv = acb(arb(hk))
+        step = Pm[N]
+        for m in range(N - 1, -1, -1):
+            step = step * hv + Pm[m]
+        Phi = step * Phi
+    return Phi
+
+
+def cmd_chi():
+    M = int(OPTS.get("M", "3"))
+    odd, even = layout(M)
+    no, ne = len(odd), len(even)
+    nd = 2 * no + ne
+    bx = json.load(open(OPTS["box"]))
+    cset = bx["sets"]["c"] if "sets" in bx else bx["yX_xi1"]
+    y03 = [parse_c(p) for p in cset[:nd]]
+    if "sets" in bx:
+        wf = arb(bx["p"][1])
+    else:
+        wf = arb(bx["wf"])
+    W0 = 2 * arb.pi() / arb("1.64389375")
+    w = acb(W0 * wf)
+    xil = acb(arb(OPTS["xil"]))
+    N = int(OPTS.get("N", "40"))
+    tol = float(OPTS.get("tol", "1e-45"))
+    t0 = time.time()
+    nodes = solve_back(y03, w, odd, even, acb(arb("0.3")), xil, N, tol, 0.05)
+    t1 = time.time()
+    Phi = forward_phi(nodes, w, odd, even, N)
+    rows = [odd.index(nu) for nu in range(1, M + 1, 2)]
+    chi = [[Phi[r, j] for j in range(nd)] for r in rows]
+    if MUT == "row3":
+        chi[-1] = chi[0]
+    res = dict(M=M, xil=OPTS["xil"], steps=len(nodes) - 1, N=N, tol=tol, sec_back=t1 - t0, sec_fwd=time.time() - t1,
+               order=[f"D{m:+d}" for m in odd] + [f"S{m:+d}" for m in odd] + [f"C{n:+d}" for n in even],
+               y_xiL=[[z.real.mid().str(40), z.imag.mid().str(40)] for z in nodes[-1][1]],
+               chi=[[[z.real.mid().str(40), z.imag.mid().str(40)] for z in row] for row in chi], mutate=MUT)
+    if "out" in OPTS:
+        json.dump(res, open(OPTS["out"], "w"), indent=1)
+    print(f"M = {M}: {res['steps']} steps back, N = {N}, tol {tol:g}; back {res['sec_back']:.0f} s, forward {res['sec_fwd']:.0f} s")
+    for i, row in enumerate(chi):
+        big = max(range(nd), key=lambda j: float(abs(row[j]).mid()))
+        print(f"   chi_{2 * i + 1}: largest entry {res['order'][big]} = {row[big].real.mid().str(12)} + i {row[big].imag.mid().str(12)}")
+    return 0
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the label frame: G = Ct0 - (3/2 + i a w), its eigenframe, l~0, and the k-frame matrix I + V R~ V^-1
+# ----------------------------------------------------------------------------------------------------------------------
+def profile(p, M, odd):
+    """P0_m = 2 F^_m for F = A sin th + sum_{nu>=3} (B_nu sin nu th + C_nu cos nu th), the start values of D = xi P"""
+    P0 = {1: I_ * (-1) * acb(arb(p[0])), -1: I_ * acb(arb(p[0]))}
+    for i, nu in enumerate(range(3, M + 1, 2)):
+        B, Cc = acb(arb(p[2 + 2 * i])), acb(arb(p[3 + 2 * i]))
+        P0[nu] = -I_ * B + Cc
+        P0[-nu] = I_ * B + Cc
+    return P0
+
+
+def generator(p, M, w):
+    odd, even = layout(M)
+    P0 = profile(p, M, odd)
+    E = conv({a: x for a, x in P0.items()}, P0, even)
+    Ct0 = {n: (E[n] / 4 if E[n] is not None else acb(0)) for n in even}
+    no = len(odd)
+    G = acb_mat(no, no)
+    for i, a in enumerate(odd):
+        for j, b in enumerate(odd):
+            G[i, j] = Ct0.get(a - b, acb(0)) - ((acb(3) / 2 + I_ * a * w) if a == b else acb(0))
+    return G
+
+
+def eigenframe(G):
+    no = G.nrows()
+    E, R = G.eig(right=True, algorithm="rump")
+    order = sorted(range(no), key=lambda j: -float(E[j].real.mid()))
+    lam = [E[j] for j in order]
+    cols = [[R[r, j] for r in range(no)] for j in order]
+    sc = [1 / arb(sum((abs(c) ** 2 for c in col), arb(0))).sqrt() for col in cols]
+    V = acb_mat([[cols[j][r] * sc[j] for j in range(no)] for r in range(no)])
+    return lam, V
+
+
+def absmat(Mx):
+    return [[float(abs(Mx[i, j]).mid()) for j in range(Mx.ncols())] for i in range(Mx.nrows())]
+
+
+def kframe(V, IRmid):
+    """M = V R~ V^-1 from the stored mid of I + R~ (S~ frame) and V of the same column phases"""
+    no = V.nrows()
+    R = acb_mat([[acb(arb(IRmid[i][j][0]), arb(IRmid[i][j][1])) - (1 if i == j else 0) for j in range(no)] for i in range(no)])
+    return V * R * V.inv()
+
+
+def cmd_ell():
+    M = int(OPTS.get("M", "3"))
+    odd, even = layout(M)
+    no = len(odd)
+    bx = json.load(open(OPTS["box"]))
+    p = bx["p"]
+    chi = json.load(open(OPTS["chi"]))
+    wf = arb(p[1])
+    w = acb(2 * arb.pi() / arb("1.64389375") * wf)
+    G = generator(p, M, w)
+    lam, V = eigenframe(G)
+    flow = json.load(open(OPTS["flow"]))
+    ustar = arb(OPTS["ustar"])
+    print("eigenvalues mine: " + ", ".join(f"{float(l.real.mid()):.7f}{float(l.imag.mid()):+.7f}i" for l in lam))
+    print("eigenvalues flow record: " + ", ".join(f"{float(parse_mid(l[0])):.7f}{float(parse_mid(l[1])):+.7f}i" for l in flow["lam"]))
+    nV = max(sum(float(abs(V[i, j]).mid()) for j in range(no)) for i in range(no))
+    nVi = max(sum(float(abs(V.inv()[i, j]).mid()) for j in range(no)) for i in range(no))
+    print(f"||V||_inf = {nV:.4f}, ||V^-1||_inf = {nVi:.4f} (record: 1.3991, 1.6602)")
+    # the inner solution at xi_L: C_{a-b}
+    y = [acb(arb(z[0].split("+/-")[0].strip("[ ")), arb(z[1].split("+/-")[0].strip("[ "))) for z in chi["y_xiL"]]
+    Cn = {n: y[2 * no + i] for i, n in enumerate(even)}
+    Cm = acb_mat([[Cn.get(a - b, acb(0)) for b in odd] for a in odd])
+    Ci = Cm.inv()
+    u = ustar
+    ef = (-1 / (2 * u)).exp()
+    upl = acb_mat([[(lam[j] * u.log()).exp() if i == j else acb(0) for j in range(no)] for i in range(no)])
+    IR = flow["IR_mid"]
+    Mk = kframe(V, IR)
+    A = absmat(Mk)
+    print("k-frame M = V R~ V^-1 (flow part): abs rows")
+    for i, a in enumerate(odd):
+        print(f"   row {a:+d}: " + "  ".join(f"{x:.4f}" for x in A[i]) + f"   sum {sum(A[i]):.4f}")
+    sym = max(float(abs(Mk[no - 1 - i, no - 1 - j] - Mk[i, j].conjugate()).mid()) for i in range(no) for j in range(no))
+    print(f"reality symmetry M[-a,-b] = conj M[a,b]: worst violation {sym:.2e} (entries up to {max(max(r) for r in A):.3f})")
+    out = {}
+    for r, nu in enumerate(range(1, M + 1, 2)):
+        chiS = acb_mat([[acb(arb(chi["chi"][r][no + a][0].split("+/-")[0].strip("[ ")), arb(chi["chi"][r][no + a][1].split("+/-")[0].strip("[ ")))
+                         for a in range(no)]])
+        l0 = chiS * Ci * V * upl * acb(u * ef)
+        n1 = sum(float(abs(l0[0, j]).mid()) for j in range(no))
+        print(f"   nu = {nu}: |l~0|_1 = {n1:.4e}; entries " + ", ".join(f"{float(abs(l0[0, j]).mid()):.3e}" for j in range(no)))
+        out[nu] = dict(l0_abs=[float(abs(l0[0, j]).mid()) for j in range(no)], l0_1=n1)
+    if "out" in OPTS:
+        json.dump(dict(lam=[[l.real.mid().str(15), l.imag.mid().str(15)] for l in lam], nV=nV, nVi=nVi, kframe_abs=A, sym=sym, ell0=out),
+                  open(OPTS["out"], "w"), indent=1)
+    return 0
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the implicit function step: Krawczyk and degree, m = M + 1 real parameters, written from proof/B7_M3_review.md section 1
+# ----------------------------------------------------------------------------------------------------------------------
+from flint import arb_mat
+
+
+def ball_of(s):
+    """'[m +/- r]' -> arb(m, r) (the stored enclosure)"""
+    s = s.strip().strip("[]")
+    if "+/-" in s:
+        m, r = s.split("+/-")
+        m = m.strip()
+        return arb(arb(m).mid(), arb(r.strip()).upper()) if m else arb(0, arb(r.strip()).upper())
+    return arb(s)
+
+
+def exact_hex(x):
+    return arb(float.fromhex(x))
+
+
+def theoremA_M3(path):
+    """J_D(x^) (4 real) and the interval matrix dJ_D/dx over the run's box, and the tilt, from the A(3) box record: only the
+    stored final Lohner sets are read (c + Q q, cV + QV qV) and the jump functionals J_nu = D_nu - conj D_-nu applied"""
+    ctx.prec = 256
+    bx = json.load(open(path))
+    M = bx["M"]
+    odd, even = layout(M)
+    nd = 2 * len(odd) + len(even)
+    n = nd + 1
+    m = M + 1
+    S = bx["sets"]
+    z = [ball_of(v[0]) for v in S["c"]] + [ball_of(v[1]) for v in S["c"]]
+    Q = arb_mat([[exact_hex(x) for x in row] for row in S["Q"]])
+    q = arb_mat([[ball_of(x)] for x in S["q"]])
+    cz = arb_mat([[x] for x in z])
+    st = cz + Q * q                                           # the state over the box at the centre of p
+    cV = arb_mat([[ball_of(S["cV"][i][j][0]) for j in range(m)] for i in range(n)] + [[ball_of(S["cV"][i][j][1]) for j in range(m)] for i in range(n)])
+    QV = arb_mat([[exact_hex(x) for x in row] for row in S["QV"]])
+    qV = arb_mat([[ball_of(x) for x in row] for row in S["qV"]])
+    V = cV + QV * qV
+    ell = arb_mat(2 * (m - 0) // 1 * 0 + m, 2 * n)
+    ell = arb_mat(m, 2 * n)
+    r = 0
+    for nu in range(1, M + 1, 2):
+        ip, im = odd.index(nu), odd.index(-nu)
+        ell[r, ip], ell[r, im] = 1, -1                       # Re J_nu = Re D_nu - Re D_-nu
+        ell[r + 1, n + ip], ell[r + 1, n + im] = 1, 1        # Im J_nu = Im D_nu + Im D_-nu
+        r += 2
+    # Y from the midpoints of ell cV, then Y ell is applied to the Lohner sets before the interval products (the leakage of the
+    # inner block cancels in the point matrix; applying Y to an already enclosed matrix loses it)
+    mid = arb_mat([[(ell * cV)[i, j].mid() for j in range(m)] for i in range(m)])
+    Y = mid.inv()
+    Yl = Y * ell
+    YJD = Yl * cz + (Yl * Q) * q
+    wv = [float(arb(bx["h"]).mid())] * 2 + [float(arb(bx["w"][(i // 2) % len(bx["w"])]).mid()) for i in range(M - 1)]
+    YJ = Yl * cV + (Yl * QV) * qV
+    # scaled coordinates xi = x / w: the preconditioner D^-1 Y, the matrix D^-1 (Y J) D, the vector D^-1 Y J_D
+    YJs = arb_mat([[YJ[i, j] * wv[j] / wv[i] for j in range(m)] for i in range(m)])
+    Y = arb_mat([[Y[i, j] / wv[i] for j in range(m)] for i in range(m)])
+    YJD = arb_mat([[YJD[i, 0] / wv[i]] for i in range(m)])
+    JD = ell * st
+    JX = ell * V
+    Cm = [[ball_of(x) for x in row] for row in bx["C"]]
+    w = [float(arb(bx["h"]).mid())] * 2 + [float(arb(bx["w"][(i // 2) % len(bx["w"])]).mid()) for i in range(M - 1)]
+    return dict(m=m, JD=[JD[i, 0] for i in range(m)], JX=JX, w=w, C=Cm, p=bx["p"], Y=Y, YJD=[YJD[i, 0] for i in range(m)], YJs=YJs)
+
+
+def theoremA_M1(point, box):
+    ctx.prec = 256
+    pt, bx = json.load(open(point)), json.load(open(box))
+
+    def cz(p):
+        return acb(ball_of(p[0]), ball_of(p[1]))
+    JD = cz(pt["Dp1"]) - cz(pt["Dm1"]).conjugate()
+    dJ = [cz(bx["dDp1"][k]) - cz(bx["dDm1"][k]).conjugate() for k in range(2)]
+    JX = arb_mat([[dJ[0].real, dJ[1].real], [dJ[0].imag, dJ[1].imag]])
+    h = float(arb(bx["h"]).mid())
+    JXs = arb_mat([[JX[i, j] * h for j in range(2)] for i in range(2)])
+    Y = arb_mat([[JXs[i, j].mid() for j in range(2)] for i in range(2)]).inv()
+    YJD = Y * arb_mat([[JD.real], [JD.imag]])
+    return dict(m=2, JD=[JD.real, JD.imag], JX=JX, w=[h, h], C=[], p=[pt["A"], pt["wf"]], Y=Y, YJD=[YJD[0, 0], YJD[1, 0]], YJs=Y * JXs)
+
+
+def mag(x):
+    return arb(abs(x).upper())
+
+
+def krawczyk(ta, Qb, dQs, shift=None):
+    """K(B) in int B for F = J_D + Q on the unit box (scaled coordinates xi = x / w). Y is the preconditioner of the data; YJD = Y J_D(x^),
+    YJs = Y dJ_D/d xi (interval matrices enclosed with the preconditioner applied first). Qb[i] bounds |Q_i| on B, dQs[i][j] bounds |dQ_i/d xi_j|
+    on B. Row i: |YJD_i| + sum_k |Y_ik| Qb_k + sum_j (mag(delta_ij - YJs_ij) + sum_k |Y_ik| dQs_kj) < 1 gives K(B) in int B"""
+    m = ta["m"]
+    Y, YJD, YJs = ta["Y"], ta["YJD"], ta["YJs"]
+    worst = None
+    ok = True
+    for i in range(m):
+        yj = mag(YJD[i] + (sum((Y[i, k] * shift[k] for k in range(m)), arb(0)) if shift else 0))
+        s = yj + sum((mag(Y[i, k]) * Qb[k] for k in range(m)), arb(0))
+        for j in range(m):
+            s = s + mag((1 if i == j else 0) - YJs[i, j]) + sum((mag(Y[i, k]) * dQs[k][j] for k in range(m)), arb(0))
+        marg = 1 - s
+        if not marg > 0:
+            ok = False
+        worst = marg if worst is None or marg < worst else worst
+    return ok, float(worst.mid())
+
+
+def inv_norm_inf(ta):
+    """||M^-1||_inf <= ||Y||_inf / (1 - ||I - Y M||_inf) for every M in the interval matrix (scaled coordinates)"""
+    m = ta["m"]
+    Y, YJs = ta["Y"], ta["YJs"]
+    nY = max(sum((mag(Y[i, k]) for k in range(m)), arb(0)) for i in range(m))
+    E = max(sum((mag((1 if i == j else 0) - YJs[i, j]) for j in range(m)), arb(0)) for i in range(m))
+    if not E < 1:
+        return None, nY, E
+    return nY / (1 - E), nY, E
+
+
+def boundary_min(ta, shift=None):
+    """lower bound of max_i |J_D,i| on the boundary of the unit box: |J|_inf >= |Y J|_inf / ||Y||_inf and the j-th entry of Y J on the
+    face |xi_j| = 1 is at least 1 - |(Y J(0))_j| - sum_k mag((Y JXs - I)_jk)"""
+    m = ta["m"]
+    Y, YJD, YJs = ta["Y"], ta["YJD"], ta["YJs"]
+    nY = max(sum((mag(Y[i, k]) for k in range(m)), arb(0)) for i in range(m))
+    best = None
+    for j in range(m):
+        yj = mag(YJD[j] + (sum((Y[j, k] * shift[k] for k in range(m)), arb(0)) if shift else 0))
+        e = sum((mag((1 if j == k else 0) - YJs[j, k]) for k in range(m)), arb(0))
+        v = 1 - yj - e
+        best = v if best is None or v < best else best
+    return best / nY, best, nY
+
+
+def boundary_min_sub(ta, nsub=40):
+    """m = 2 only: lower bound of |J_D| (the complex modulus) on the boundary of the box, J_D(x) in J_D(x^) + J(X) x, each side cut in nsub
+    segments; |J_D| >= sqrt(lower|Re|^2 + lower|Im|^2) on a segment"""
+    h = arb(ta["w"][0])
+    JD, JX = ta["JD"], ta["JX"]
+    best = None
+    for side in (0, 1):
+        for sgn in (-1, 1):
+            for k in range(nsub):
+                t = -h + 2 * h * arb(k) / nsub
+                seg = arb((t + h / nsub).mid(), (h / nsub).upper())
+                dp = [None, None]
+                dp[side] = sgn * h
+                dp[1 - side] = seg
+                re = JD[0] + JX[0, 0] * dp[0] + JX[0, 1] * dp[1]
+                im = JD[1] + JX[1, 0] * dp[0] + JX[1, 1] * dp[1]
+                v = arb((arb(abs(re).lower()) ** 2 + arb(abs(im).lower()) ** 2).sqrt().lower())
+                best = v if best is None or v < best else best
+    return best
+
+
+def assemble(ta, lab, lnn, mut=None):
+    """one ln n: (Krawczyk ok, its worst margin, degree ok, ratio lhs / rhs, m_bd). Constants of `lab`: L[nu] rows of the bound of l~ on the
+    box, Lc[nu] on the label-free polydisc (Lemma P's), rP[j] its Cauchy radius in x_j, N = ||(I+R~)^-1||, eps = ||R~||, epsD, rC[j] the
+    Cauchy radius of R~ and E~ in x_j, CE, CEd, rho_plus, nVp, nVi, kappa: the sup over the label polydisc over the real one"""
+    m = ta["m"]
+    w = ta["w"]
+    En = lab["CE"] * math.exp(-lnn) * (1e6 if mut == "E" else 1.0)
+    N, kap = lab["N"], lab["kappa"]
+    Lr = [lab["L"][i // 2 if m > 2 else 0] for i in range(m)]
+    Qb = [arb(L_ * N * En) for L_ in Lr]
+    dQs = []
+    for i in range(m):
+        row = []
+        for j in range(m):
+            dl = lab["Lc"][i // 2 if m > 2 else 0] / lab["rP"][j]
+            d = dl * N * En * kap + Lr[i] * N * N * (lab["epsD"] * kap / lab["rC"][j]) * En * kap + Lr[i] * N * (lab["CEd"] * math.exp(-lnn) * kap / lab["rC"][j])
+            row.append(arb(d * w[j]))
+        dQs.append(row)
+    shift = [arb("5e-11")] * m if mut == "JD" else None
+    ok, marg = krawczyk(ta, Qb, dQs, shift)
+    mb, _, _ = boundary_min(ta, shift)
+    mbd = float(mb.lower())
+    if m == 2 and not shift:
+        mbd = max(mbd, float(boundary_min_sub(ta).lower()))
+    Lmax = max(lab["L"])
+    lhs = (1 - lab["rho_plus"]) * mbd / (Lmax * lab["nVi"])
+    degok = bool(lhs > lab["nVp"] * En)
+    return ok, marg, degok, (lhs / (lab["nVp"] * En) if En > 0 else 0.0), mbd
+
+
+def scan(ta, lab, lo, hi, step, mut=None):
+    first = None
+    rows = []
+    x = lo
+    while x <= hi + 1e-9:
+        ok, marg, degok, ratio, mbd = assemble(ta, lab, x, mut)
+        rows.append((x, ok, marg, degok, ratio))
+        if ok and degok and first is None:
+            first = x
+        x += step
+    return first, rows
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# M = 3 label-side constants and the scan
+# ----------------------------------------------------------------------------------------------------------------------
+def load_vref(path, M):
+    """the column phases of j1_labelflow_M3_rev.eigen_frame (the frame the stored I + R~ is in): my eigensolver returns the same
+    columns up to a unit factor each; the frame is the one definition taken from there"""
+    T = json.load(open(path))
+    return acb_mat([[acb(arb(T["V"][i][j][0]), arb(T["V"][i][j][1])) for j in range(len(T["V"]))] for i in range(len(T["V"]))])
+
+
+def label_frame(box_path, flow_path, eps_path, vref_path, M):
+    bx = json.load(open(box_path))
+    p = bx["p"]
+    w = acb(2 * arb.pi() / arb("1.64389375") * arb(p[1]))
+    G = generator(p, M, w)
+    lam, V0 = eigenframe(G)
+    Vr = load_vref(vref_path, M)
+    no = V0.nrows()
+    # per-column unit factor between my columns and the reference (checked to be a phase: modulus 1 to 1e-6)
+    ph = []
+    for j in range(no):
+        k = max(range(no), key=lambda i: float(abs(V0[i, j]).mid()))
+        ph.append(Vr[k, j] / V0[k, j])
+    V = acb_mat([[V0[i, j] * ph[j] for j in range(no)] for i in range(no)])
+    colfit = max(float(abs(V[i, j] - Vr[i, j]).mid()) for i in range(no) for j in range(no))
+    flow = json.load(open(flow_path))
+    ev = list(json.load(open(eps_path))["rows"].values())[0]
+    IR = acb_mat([[acb(arb(flow["IR_mid"][i][j][0]), arb(flow["IR_mid"][i][j][1])) for j in range(no)] for i in range(no)])
+    IRr = [[flow["IR_rad"][i][j] for j in range(no)] for i in range(no)]
+    Vi = V.inv()
+    R = IR - acb_mat([[1 if i == j else 0 for j in range(no)] for i in range(no)])
+    Mf = V * R * Vi
+    absV = [[float(abs(V[i, j]).mid()) for j in range(no)] for i in range(no)]
+    absVi = [[float(abs(Vi[i, j]).mid()) for j in range(no)] for i in range(no)]
+    eps_t = ev["epsL"]
+    odd = layout(M)[0]
+    plus = [i for i, a in enumerate(odd) if a > 0]
+    IRV = V * IR                                              # rows u_nu = row_nu (V (I + R_flow))
+    nVi = max(sum(absVi[i]) for i in range(no))
+    rho_rows, rho_flow = {}, {}
+    for i in plus:
+        rf = sum(float(abs(Mf[i, j]).mid()) for j in range(no))
+        # radius of the transformed flow matrix
+        rr = sum(sum(absV[i][a] * IRr[a][b] * absVi[b][j] for a in range(no) for b in range(no)) for j in range(no))
+        u1 = sum(float(abs(IRV[i, j]).mid()) for j in range(no))
+        rho_flow[odd[i]] = rf + rr
+        rho_rows[odd[i]] = rf + rr + u1 * eps_t * nVi
+    return dict(lam=lam, V=V, Vi=Vi, IR=IR, IRr=IRr, absV=absV, absVi=absVi, nVi=nVi, nV=max(sum(r) for r in absV),
+                nVp=max(sum(absV[i]) for i in plus), rho_flow=rho_flow, rho_tot=rho_rows, colfit=colfit,
+                Rf=flow["norm_R"], invf=flow["norm_IR_inv"], eps=eps_t, flow=flow, ev=ev, w=w, p=p)
+
+
+def ell_rows(lf, chi_rec, my_chi, M, ustar):
+    """sup over the polydisc of ||l~_nu||_1: l~0 = u e^{-1/2u} chi_S^T C^-1 V u^Lambda with the record's balls for chi_S (|mid| + radius),
+    times (I + R~) (the flow's matrix, then the tail), the remainder terms not included"""
+    odd, even = layout(M)
+    no = len(odd)
+    u = arb(ustar)
+    y = [acb(arb(z[0].split("+/-")[0].strip("[ ")), arb(z[1].split("+/-")[0].strip("[ "))) for z in my_chi["y_xiL"]]
+    Cn = {n: y[2 * no + i] for i, n in enumerate(even)}
+    Cm = acb_mat([[Cn.get(a - b, acb(0)) for b in odd] for a in odd])
+    Ci = Cm.inv()
+    upl = acb_mat([[(lf["lam"][j] * u.log()).exp() if i == j else acb(0) for j in range(no)] for i in range(no)])
+    K = Ci * lf["V"] * upl * acb(u * (-1 / (2 * u)).exp())
+    absK = [[float(abs(K[a, b]).mid()) * 1.0001 for b in range(no)] for a in range(no)]
+    absIR = [[float(abs(lf["IR"][a, b]).mid()) + lf["IRr"][a][b] for b in range(no)] for a in range(no)]
+    out = []
+    for r in range(len(chi_rec["chi"])):
+        bound = []
+        for a in range(no):
+            e = chi_rec["chi"][r][no + a]
+            mr = max(float(abs(ball_of(e[0]).mid())), 0.0)
+            rad = float(ball_of(e[0]).rad()) if False else float(arb(0, ball_of(e[0]).rad()).upper())
+            ri = float(arb(0, ball_of(e[1]).rad()).upper())
+            mc = abs(complex(float(ball_of(e[0]).mid()), float(ball_of(e[1]).mid())))
+            bound.append(mc + math.hypot(rad, ri))
+        l0 = [sum(bound[a] * absK[a][b] for a in range(no)) for b in range(no)]
+        A = [sum(l0[b] * absIR[b][c] for b in range(no)) for c in range(no)]      # entrywise majorant of l~0 (I + R_flow)
+        out.append(dict(l0_1=sum(l0), flow_1=sum(A), tot_1=sum(A) * (1 + lf["eps"])))
+    return out
+
+
+def compare_chi(mine, rec, mut=None):
+    """my chi against the record's: every entry of mine inside the record's ball, and the entries agree to 1e-6 of the row's largest.
+    mut = 'row3' replaces the record's last row by its first (the control)"""
+    rows = list(rec["chi"])
+    if mut == "row3":
+        rows[-1] = rows[0]
+    worst, inside = 0.0, True
+    for r, row in enumerate(rows):
+        big = max(abs(complex(float(ball_of(e[0]).mid()), float(ball_of(e[1]).mid()))) for e in row)
+        for j, e in enumerate(row):
+            m = complex(float(parse_mid(mine["chi"][r][j][0])), float(parse_mid(mine["chi"][r][j][1])))
+            c = complex(float(ball_of(e[0]).mid()), float(ball_of(e[1]).mid()))
+            rad = max(float(ball_of(e[0]).rad()), float(ball_of(e[1]).rad())) if False else max(float(arb(0, ball_of(e[0]).rad()).upper()), float(arb(0, ball_of(e[1]).rad()).upper()))
+            worst = max(worst, abs(m - c) / big)
+            if abs(m - c) > rad:
+                inside = False
+    return inside and worst < 1e-6, worst, inside
+
+
+def cE_log(u, mu_hi, nVi_row, x):
+    """ln C_E = 1/(2u) + (1 - mu_+) ln u + ln(||V^-1|| 2 x): |E~_i| <= e^{1/2u} u^{1 - mu_+} sum_j |V^-1_ij| (x_j + x_-j) / n"""
+    u = float(u)
+    return 1 / (2 * u) + (1 - mu_hi) * math.log(u) + math.log(nVi_row * 2 * x)
+
+
+def cmd_b7():
+    M = int(OPTS.get("M", "3"))
+    ctx.prec = 256
+    ta = theoremA_M3(OPTS["box"])
+    lf = label_frame(OPTS["box"], OPTS["flow"], OPTS["eps"], OPTS["vref"], M)
+    chi = json.load(open(OPTS["chirec"]))
+    mine = json.load(open(OPTS["chi"]))
+    ustar = OPTS.get("ustar", "0.00855")
+    mut = OPTS.get("mutate")
+    okc, worstc, inside = compare_chi(mine, chi, mut)
+    print(f"chi (forward variational, mine) against the record: inside the record's balls {inside}, worst relative difference {worstc:.2e}")
+    if not okc:
+        print("FAIL: chi disagrees with the record" + (f"   [MUTATION {mut}: caught]" if mut else ""))
+        return 1
+    Lr = ell_rows(lf, chi, mine, M, ustar)
+    path = json.load(open(OPTS["path"]))
+    row = [r for r in path["rows"] if abs(r["t"] - float(ustar)) < 1e-12][0]
+    lnCE = cE_log(ustar, float(lf["lam"][0].real.mid()), lf["nVi"], row["x_end"]["F"]) + float(OPTS.get("lnbridge", "0"))
+    if "lnce" in OPTS:
+        lnCE = float(OPTS["lnce"])
+    Rt = lf["Rf"] + lf["eps"] * (1 + lf["Rf"])
+    N = lf["invf"] / (1 - lf["eps"])
+    rho = {"flow": max(lf["rho_flow"].values()), "tot": max(lf["rho_tot"].values())}[OPTS.get("rho", "flow")]
+    Lsel = OPTS.get("L", "mine")
+    L = [x["tot_1"] for x in Lr] if Lsel == "mine" else [float(v) for v in Lsel.split(",")]
+    wd = ta["w"]
+    rpoly = [float(arb(x).mid()) for x in json.load(open(OPTS["chirec"]))["widths"]] if "widths" in json.load(open(OPTS["chirec"])) else None
+    rP = [float(v) for v in OPTS.get("rP", "9e-10,9e-10,3.6e-15,3.6e-15").split(",")]
+    kap = float(OPTS.get("kappa", "1"))
+    lab = dict(L=L, Lc=L, rP=rP, rC=rP, N=N, eps=Rt, epsD=Rt, CE=math.exp(lnCE), CEd=math.exp(lnCE), rho_plus=rho, nVp=lf["nVp"], nVi=lf["nVi"], kappa=kap)
+    print(f"ln C_E = {lnCE:.3f} (x_F(u*) = {row['x_end']['F']:.4e}); L = {L}; N = {N:.4f}, R~ = {Rt:.4f}; rho_plus = {rho:.4f}; kappa = {kap}")
+    first, rows = scan(ta, lab, float(OPTS.get("lo", "60")), float(OPTS.get("hi", "140")), float(OPTS.get("step", "0.05")), None if mut in (None, "E", "row3") else mut)
+    if mut == "E":                                    # E~ times 1e6 at the threshold of the unmutated run
+        if first is None:
+            print("no threshold to test")
+            return 1
+        res = assemble(ta, lab, first, "E")
+        print(f"[MUTATION E] at ln n = {first:.2f}: Krawczyk {res[0]}, degree {res[2]}")
+        return 1 if not (res[0] and res[2]) else 3
+    kr = [r for r in rows if r[1]]
+    dg = [r for r in rows if r[3]]
+    print(f"Krawczyk first passes at ln n = {kr[0][0] if kr else None}; degree first at {dg[0][0] if dg else None}; both: {first}")
+    r_ = inv_norm_inf(ta)
+    if first is not None:
+        En = math.exp(lnCE - first)
+        print(f"   |p_n - p*| <= ||J^-1|| L N C_E / n: scaled ||J^-1|| = {float(r_[0].upper()):.4e}")
+    if mut == "JD":
+        print(f"[MUTATION JD] first pass: {first}")
+        return 1 if first is None else 3
+    if "out" in OPTS:
+        rr = inv_norm_inf(ta)
+        w0 = ta["w"][0]
+        json.dump(dict(M=M, ustar=ustar, lnCE=lnCE, L=L, N=N, Rtilde=Rt, rho_plus=rho, rho_flow=lf["rho_flow"], rho_tot=lf["rho_tot"], kappa=kap,
+                       ln_n0_krawczyk=kr[0][0] if kr else None, ln_n0_degree=dg[0][0] if dg else None, ln_n0=first,
+                       ln_C7=(lnCE + math.log(float(rr[0].upper()) * w0 * max(L) * N)) if first is not None else None,
+                       inv_scaled=float(rr[0].upper()), colfit=lf["colfit"], chi_vs_record=dict(inside=inside, worst=worstc),
+                       lnbridge=float(OPTS.get("lnbridge", "0")), rows=[[r[0], r[1], r[2], r[3], r[4]] for r in rows[::10]]),
+                  open(OPTS["out"], "w"), indent=1)
+    return 0 if first is not None else 1
+
+
+def cmd_planted():
+    """M = 1, chain C (u* = 0.012996): the whole of B7's M = 1 step from my chi's record-side companions, against b1_ustar_C_ift.json.
+    l~ is rebuilt from the formulas of proof/B_chain.md 8.2 (l~0 and the four remainder terms) with V, Lambda from my generator and the
+    inner solution at xi_L from the adjoint record's state (balls)"""
+    ctx.prec = 192
+    M = 1
+    odd, even = layout(M)
+    no = 2
+    ta = theoremA_M1(OPTS["point"], OPTS["abox"])
+    adj = json.load(open(OPTS["adj"]))
+    lab = json.load(open(OPTS["label"]))
+    jump = json.load(open(OPTS["jump"]))
+    jbox = json.load(open(OPTS["ce_deriv"]))
+    ref = json.load(open(OPTS["ref"]))
+    box = json.load(open(OPTS["box"]))
+    u = arb(jump["ustar"])
+    xi = u.sqrt()
+    p = [OPTS.get("A", "2.5421480475"), OPTS.get("wf", "0.7769940136")]
+    w = acb(2 * arb.pi() / arb("1.64389375") * arb(p[1]))
+    G = generator(p, M, w)
+    lam, V = eigenframe(G)
+    chi = [acb(ball_of(c[0]), ball_of(c[1])) for c in adj["chi"]]
+    y = [acb(ball_of(c[0]), ball_of(c[1])) for c in adj["y_xiL"]]
+
+    def up(z):
+        return arb(abs(z).upper())
+    chiD, chiS, chiC = chi[0:2], chi[2:4], chi[4:7]
+    Cn = {n: y[2 * no + i] for i, n in enumerate(even)}
+    Cm = acb_mat([[Cn.get(a - b, acb(0)) for b in odd] for a in odd])
+    Ci = Cm.inv()
+    Dg = acb_mat([[(1 + I_ * a * w) if a == b else acb(0) for b in odd] for a in odd])
+    upl = acb_mat([[(lam[j] * u.log()).exp() if i == j else acb(0) for j in range(no)] for i in range(no)])
+    ef = (-1 / (2 * u)).exp()
+    rowS, rowD = acb_mat([chiS]), acb_mat([chiD])
+    l0 = rowS * Ci * V * upl * acb(u * ef)
+    pt, psC = ef * arb(lab["flow_pt"]), ef * arb(lab["flow_psC"])
+    sQ = sum((up(y[no + i] / (u)) for i in range(no)), arb(0))                  # |Q_m| = |S_m| / z
+    ra = lambda Mx: sum((up(Mx[0, j]) for j in range(Mx.ncols())), arb(0))
+    t1 = xi * ra(rowD * V) * pt
+    t2 = u * ra(rowS * Ci * Dg * V) * pt
+    t3 = u * ra(rowS * Ci) * sQ * psC
+    t4 = sum((up(c) for c in chiC), arb(0)) * psC
+    epsL = arb(jump["epsL"])
+    Lval = ra(l0) * (1 + epsL) + t1 + t2 + t3 + t4
+    print(f"M = 1 chain C: |l~0|_1 = {float(ra(l0).upper()):.4e}, rest {float((t1 + t2 + t3 + t4).upper()):.2e}; l~ <= {float(Lval.upper()):.6e} (b7_ift: {ref['lnorm']:.6e})")
+    rP = float((min(arb(adj_box := box["hr"]) - arb(ta["w"][0]), arb(box["hi"]))).lower())
+    CEv = jump["CE"]
+    CEd = jbox["CE"]
+    Vn, Vin = lab["V_norm"], lab["Vinv_norm"]
+    L = float(Lval.upper())
+    lab3 = dict(L=[L], Lc=[L], rP=[rP, rP], rC=[jump["cauchy"]] * 2, N=1 / (1 - float(epsL.upper())), eps=float(epsL.upper()),
+                epsD=jump.get("epsL_deriv", jump["epsL"]), CE=CEv, CEd=CEd, rho_plus=Vn * Vin * float(epsL.upper()), nVp=Vn, nVi=Vin, kappa=1.0)
+    mut = OPTS.get("mutate")
+    first, rows = scan(ta, lab3, 55.0, 110.0, 0.05, mut if mut == "JD" else None)
+    kr = [r for r in rows if r[1]]
+    dg = [r for r in rows if r[3]]
+    print(f"Krawczyk first at {kr[0][0] if kr else None}, degree first at {dg[0][0] if dg else None}; both {first} (b7_ift: ln n0 = {ref['ln_n0']})")
+    r_ = inv_norm_inf(ta)
+    mbd = float(boundary_min(ta)[0].lower())
+    Dp = ta["w"][0]
+    C7 = float(r_[0].upper()) * Dp * L / (1 - float(epsL.upper())) * CEv
+    mbd = max(mbd, float(boundary_min_sub(ta).lower()))
+    print(f"min on the boundary {mbd:.4e} (b7_ift: {ref['minbd']:.4e}); ||J^-1|| in x units {float(r_[0].upper()) * Dp:.4f} (b7_ift {ref['invJ']:.4f}); C7 = e^{math.log(C7):.3f} (b7_ift e^{ref['lnC7']:.3f})")
+    ok = first is not None and abs(first - ref["ln_n0"]) < 0.051
+    if mut == "E":
+        res = assemble(ta, lab3, ref["ln_n0"], "E")
+        print(f"[MUTATION E] at ln n = {ref['ln_n0']}: Krawczyk {res[0]}, degree {res[2]}")
+        return 1 if not (res[0] and res[2]) else 3
+    if mut == "JD":
+        print(f"[MUTATION JD] first pass: {first}")
+        return 1 if first is None else 3
+    print("planted: " + ("reproduced" if ok else "NOT reproduced"))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    cmd = POS[0] if POS else "chi"
+    sys.exit({"chi": cmd_chi, "ell": cmd_ell, "b7": cmd_b7, "planted": cmd_planted}[cmd]())
