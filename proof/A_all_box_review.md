@@ -1,7 +1,7 @@
 # Review of the certificate for a box of dimensions (#361)
 
 Under review: sections 6 and 7 of [A_all.md](A_all.md), `solver/inner_conv/nk_fixed.py`, `nk_point.py` and `nk_box.py` at
-commit 0df6d88c9, and the fix b812a23f7.
+commit 0df6d88c9, and the fixes b812a23f7 and 8cf68f039.
 
 ## Verdict
 
@@ -139,7 +139,7 @@ Nothing is above its bound. These are values at sample points, not suprema.
 
 3. **Minor at 0df6d88c9, major after the fix. `Exact` does not run at e = 0.** `State` sets `out` and `eps` only for
    e ≠ 0. A box never samples e = 0. b812a23f7 puts `Exact` on `nk_point.py`'s own path, so D = ∞ stops with
-   `AttributeError` (a `State` at e = 0 given to `Exact`, exit 1).
+   `AttributeError` (a `State` at e = 0 given to `Exact`, exit 1). Fixed in 8cf68f039, where the same test exits 0.
 
    ```diff
    -s.memo[sg, x] = n, row, f * (st.out + 2 * st.eps)
@@ -164,7 +164,7 @@ Nothing is above its bound. These are values at sample points, not suprema.
    > |ω(e′) − ω(e_c)| < ω(e_c), and `grow` gives one ball for E. The bound of |F′| also holds the column of ω,
    > (1+|e′|)k(Op_z·|Z| + |G|)k/ω.
 
-7. **Major. b812a23f7 breaks `nk_box.py`.** Both stop the run; neither can give a wrong verdict.
+7. **Major. b812a23f7 breaks `nk_box.py`.** Both stop the run; neither can give a wrong verdict. Fixed in 8cf68f039.
    - `nk_box.py inverse` calls `Matrices`, which line 26 no longer imports: `NameError`.
    - `Point.bounds` calls `near` for `far` before it sets `s.exact`, and `nk_box.py`'s `near` reads `p.exact`:
      `AttributeError` at every node.
