@@ -169,14 +169,15 @@ The older route is [C_selection.md](C_selection.md) and the README table "What i
 | | older route | this route |
 |---|---|---|
 | equations | the M-harmonic model: θ truncated to \|μ\| ≤ M for the large-D system | the exact Einstein-scalar system, every harmonic and power |
-| selection | the inner Stokes multipliers vanish (Conjecture 1); light-cone analyticity of the outer solution | the series converges to |u| = ρ; no multiplier |
+| selection | the inner Stokes multipliers vanish (Conjecture 1); light-cone analyticity of the outer solution | the series converges to \|u\| = ρ; no multiplier |
 | assumes | Braaksma's theorem (B4); matching lemmas B5, B6, B8 | the review of `nk_cert.py`; (H₂) |
 | range | Theorem B(1): n ≥ e^{62.5}, M = 1; Theorem A(M): M = 1, 3, 5, 7, D = ∞ | the n with e c_max² < ρ, expected D ≳ 35 to 65; D = ∞ at once |
 | result | exactly one parameter in the box, \|p_n − p*\| ≤ e^{41.12}/n | existence, and uniqueness inside one ball |
 
-*Disappear:* Braaksma's theorem, the truncation in harmonics (Theorem A(M) has M ≤ 7, and its zero moves by 5×10⁻⁵ from
-M = 7 to every harmonic: 1.64385 against 1.6438937), the threshold e^{62.5}, the matching at the light cone, and the
-exponential weights e^{π|ν|ω/2} of the multipliers.
+*Disappear:* Braaksma's theorem, the truncation in harmonics (Theorem A(M) has M ≤ 7, and in `conv.py` the period moves
+by 4×10⁻⁵ from M = 7 to 21 harmonics: 1.6438517 against 1.6438937451,
+[CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md) 2), the threshold e^{62.5}, the matching at the light cone, and
+the exponential weights e^{π|ν|ω/2} of the multipliers.
 
 *Not covered:* (a) the whole range n → ∞: Theorem B(1) and its bound e^{41.12}/n are a statement for every large n,
 while this route gives one n, or a range by continuation that is not done. (b) Corollary C, Δ∞ as the limit of Δ(D): a
