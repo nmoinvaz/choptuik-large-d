@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Low-frequency zeros of the D = infinity problem besides x2, by the number of harmonics M (#1326). x2's table is
-x2_zero_by_M.py's. "new" is the M = 3 zero near (A, omega/omega_inf) = (7.012, 0.5025). "x1" at M = 3 is
-hp/i1080/zeros.csv's row; its M = 5 row is the zero that Newton in (A, omega) on r1 (third_zero.py locate) reaches from
-that M = 3 place, which does not show by itself that it is x1's continuation.
+x2_zero_by_M.py's. "new" is the M = 3 zero near (A, omega/omega_inf) = (7.012, 0.5025). There are more zeros along the
+same curve: they are "new_" and A to three places, and none is paired with a zero at another M (no shift), since several
+lie within one spacing of each other. "x1" at M = 3 is hp/i1080/zeros.csv's row; its M = 5 row is the zero that Newton
+in (A, omega) on r1 (third_zero.py locate) reaches from that M = 3 place, which does not show by itself that it is x1's
+continuation.
 
     python3 solver/inner_stokes/low_zeros_by_M.py RAW/I1326-macm3-lowzero solver/inner_stokes/data/low_zeros_by_M.csv
 
@@ -10,8 +12,8 @@ that M = 3 place, which does not show by itself that it is x1's continuation.
 0.12, read as point plus full step. The script exits 1 and writes nothing unless each record's last full step is at
 most 1e-8, the two radii agree to 1e-6 in (A, omega/omega_inf), and the known zero x2 at M = 5, found by the same
 commands, agrees with hp/i1080/zeros.csv to 1e-6. Each --mutate=step|radius|control breaks one of these and must exit 1.
-"new" at M = 5 is solved at --prec=160 --num_tol=1e-28 --num_n=26: at the other rows' 128 bits and 1e-22 its two radii
-differ by 7e-7 in A.
+The "new_" rows at M = 5 are solved at --prec=160 --num_tol=1e-28 --num_n=26: at the other rows' 128 bits and 1e-22 the
+two radii of the one near A = 6.944 differ by 7e-7 in A.
 The columns are x2_zero_by_M.py's.
 """
 import csv
@@ -24,7 +26,8 @@ from math import hypot
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RADII = ("0.15", "0.12")
 # (zero, M, folder of the two records zero_r0.15.json and zero_r0.12.json)
-ZEROS = [("new", 3, "m3new"), ("new", 5, "new5/p160"), ("x1", 5, "x1m5")]
+ZEROS = [("new_6.436", 3, "m3b"), ("new_6.732", 3, "m3c"), ("new", 3, "m3new"), ("new_6.793", 5, "z3/p160"),
+         ("new_6.944", 5, "new5/p160"), ("new_7.092", 5, "z2/p160"), ("x1", 5, "x1m5")]
 # rows taken as they are from hp/i1080/zeros.csv
 STORED = [("x1", 3)]
 CONTROL = ("x2", 5, "x2m5")
