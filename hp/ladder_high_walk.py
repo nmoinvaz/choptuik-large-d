@@ -4,7 +4,7 @@
     python3 ladder_high_walk.py OUTDIR --states=S1.npz,S2.npz,... --D=170:504,200:504 [--kf=5,7] [--deg=2] [--threads=4]
             [--mutate=left] [--tail=5 --quot=Q.json [--qstates=S.npz,...]] [--kc=260] [--top=23]
 
---D lists D:ks or D:ks:kf, the last with "+" between the stages (5+7), in place of --kf at that D. With --qstates the tail's
+{D} in --quot stands for the D solved. --D lists D:ks or D:ks:kf, the last with "+" between the stages (5+7), in place of --kf at that D. With --qstates the tail's
 quotients (q7 = r7/r5 over r5/r3 and so on, r_n = harmonic n of p1 over harmonic n - 2) are the solution's own as far as it
 has been solved: q_n from these states and the solved ones with harmonic n free, by the polynomial in 1/(D - 2) through the
 three nearest D; the quotients above are --quot's. The table used is OUTDIR/quot_D{D}.json. Each D starts from the
@@ -97,7 +97,7 @@ def main(argv):
         cmd += [f"--kf={kf}"] + [f"--{k}={o[k]}" for k in ("deg", "threads", "mutate")]
         note = ""
         if o["tail"] != "0":
-            quot = os.path.abspath(o["quot"])
+            quot = os.path.abspath(o["quot"].replace("{D}", D))
             if qstates:
                 out = os.path.join(folder, f"quot_D{D}.json")
                 note = quot_table(qstates, quot, D, out)

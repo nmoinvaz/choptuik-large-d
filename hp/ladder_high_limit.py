@@ -38,8 +38,8 @@ def walked_rows(kf=0):
     """{solution: {D: (Delta, A)}}: M 32 rows of each solution's own run folder, the most free harmonics, or kf of them"""
     walked = {}
     for r in sorted(data("ladder_high_D.csv"), key=lambda r: int(r["kf"])):
-        if r["solution"] in ("fourth", "fifth") and r["state"].split("/")[0] == r["solution"] and r["M"] == "32" and (
-                not kf or int(r["kf"]) == kf):
+        own = r["state"].split("/")[0] in (r["solution"], r["solution"] + "_77")
+        if r["solution"] in ("fourth", "fifth") and own and r["M"] == "32" and (not kf or int(r["kf"]) == kf):
             walked.setdefault(r["solution"], {})[f"{float(r['D']):g}"] = (mp.mpf(r["Delta"]), mp.mpf(r["A"]))
     if not walked:
         sys.exit("no rows of solutions 4 or 5")
