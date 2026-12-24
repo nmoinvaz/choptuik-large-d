@@ -133,8 +133,8 @@ No script needs an 80-bit long double.
 ## Wrong or inconsistent in the task and notes
 
 - `I1326-mm5/third/forecast.md` on origin/main holds no limit in w or A. The limit is in `I1326-win2-s1z/README.md`
-  ("written 2026-12-23 14:56 UTC"). Its cubic uses D 519, so it was not written before D 519 was solved; its quadratic on
-  D 1291, 896, 747 (1.186669, 4.365172) could have been. `I1326-mm5/README.md` has the later fit: 1.186671, 4.3651655.
+  ("written 2026-12-23 14:56 UTC"). Its cubic uses D 519, so it was not written before D 519 was solved; its quadratic
+  on D 1291, 896, 747 (1.186669, 4.365172) could have been. `I1326-mm5/README.md` has the later fit: 1.186671, 4.3651655.
   The differences (2e-6 in w) do not matter here.
 - The rule is worded twice: "the larger of the two errors" (task) and "the larger of three times the solves' own error
   and the approximants' spread" (raw README). Same verdict.
@@ -144,11 +144,12 @@ No script needs an 80-bit long double.
 ## Proposed findings row (status: numerical evidence)
 
 > S1 has a real zero at the third echoing solution: differential approximants at 23 coefficients give w/w_inf 1.1869 +-
-> 0.0008, A 4.3651 +- 0.0021 (spread over approximants), against the solves D = inf limit 1.18667, 4.36517. The quadratic
-> Pade sums decide nothing. Conditional on Conjecture 1.
+> 0.0008, A 4.3651 +- 0.0021 (spread over approximants), against the solves D = inf limit 1.18667, 4.36517. The
+> quadratic Pade sums decide nothing. Conditional on Conjecture 1.
 
 ## Proposed section for notes/HARMONY.md (after "A third zero?")
 
+```markdown
 **The third zero of S₁ against the solves (#1326).** S₁, with every harmonic, has a real zero where the third echoing
 solution was solved (numerical evidence, conditional on Conjecture 1). σ₀…σ₂₂ were computed at ω/ω∞ = 1.18, 1.19 and
 1.20 (K 45, J 1250, 1280 bits; raw `I1326-win2-s1z/`).
@@ -175,6 +176,7 @@ solution was solved (numerical evidence, conditional on Conjecture 1). σ₀…�
   1.28 and 35 coefficients (K 69) with the plain sums. Differential approximants were not tried on it.
 
 ![The third zero of S₁ against the frequency](../solver/independent_second_zero/third_zero.svg)
+```
 
 ## Proposed issue comment
 
