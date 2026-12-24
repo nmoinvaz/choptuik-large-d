@@ -435,6 +435,11 @@ EXEMPT[("route3_cut_group.py", None)] = ("a proof script (#361): arb log, exp an
 # (--fd_table, "not a bound", gated by nothing); nothing is a fit, and no ENTRY or step 5 command runs it
 EXEMPT[("route3_super_interval.py", None)] = ("a proof driver (#361): arb log and lgamma of positive balls for a gate read at its lower end, integer powers of exact positive balls, "
     "a forwarding getattr; float64 math.log in a finite-difference reading that is not a bound; not a certificate for a fit, and no ENTRY or step 5 command runs it")
+# route3_interval_check.py (#361): a second reader's point-value check of route 3 on an interval of omega. Sums of nonnegative terms in 80-bit np.longdouble (np.convolve, sqrt, log,
+# exp of positive numbers; arrays carry a factor S^l, which commutes with the convolution), gated against literal arb sums at 300 bits (1e-15) and against the stored true tables
+# (a lower bound by 1.07); math.log, lgamma and expm1 in the scalar inequality (F) of lemmaZ_cut_group.md with margins of nats; no fit, no matrix, and no ENTRY or step 5 command runs it
+EXEMPT[("route3_interval_check.py", None)] = ("a review script (#361): longdouble sums of nonnegative terms rescaled by S^l, gated against arb literal sums and stored tables; "
+    "math log/lgamma in the scalar inequality (F), margins of nats; not a fit, not a certificate, and no ENTRY or step 5 command runs it")
 # lemmaz_group_second.py (#361): the second test of the cut-tail group bound, by a different route (arb_poly products of nonnegative coefficients, a branch and bound on
 # Lemma E by interval boxes, the scalar inequality (F) of the proof); arb log, exp and lgamma of positive balls and exact positive balls to integer powers; float64 math and
 # numpy logs in --consts (a random Stirling test against exact lgamma) and --l2 (the proof's bound D_S against the true cut part, tolerance 1e-9), printed as midpoints
