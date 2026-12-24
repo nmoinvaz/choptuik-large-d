@@ -1,95 +1,109 @@
 # B7(3), second reader (#364)
 
-Status: draft. §§1 and 2 were committed before `b7_M3.py` and B7_M3.md §§3 to 4 were opened.
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/b7_M3_check.py`, raw
+`I364-b7m3-rev-sprite/`. python-flint 0.9.0, FLINT 3.6.0. Status words as in [AGENTS.md](../AGENTS.md). §§1 and 2 were
+committed before `b7_M3.py` and B7_M3.md §§3 to 4 were opened. Every number is from a file a script wrote.
 
-## 1. The implicit function step in ℝ⁴, by hand (written blind)
+## Verdict
+- **Quote** (u\* = 0.00855): *for n ≥ e^{102.5} on the chain with a path target at u\* (n ≥ e^{128.4} on the J1 chain)
+  some p_n ∈ X(3) solves the outer selection condition, and every solution in X(3) has |p_n − p\*|_∞ ≤ e^{77.7}/n
+  (e^{103.6}/n).* It needs no label data over complex p. *Conditional* on: Theorem A(3), lemma S(3)'s tube over the real
+  box, B8(3), LC(3), the J-arc record (*numerical evidence*), Braaksma, H2 on the chain, lemma L(3) **with its tail**,
+  antisymmetry of k and of L(Ψ_out) for real p, and the degree step of §1 (iii′), §3 (mine, one reader). B7_M3.md says
+  e^{77.6}, e^{103.5}: **both are 0.16 too small** (tail, §3).
+- **Do not quote "exactly one" / uniqueness** without κ (sup over the complex polydisc of the label side Q over its real
+  bound). Krawczyk's threshold at κ = 1, 10, 30, 100, 1000: 100.7, 102.05, 103.0, 104.15, 106.45 (their code,
+  reproduced).
+- **B7_M3.md's degree step does not hold as written.** Its R̃, ‖(I+R̃)⁻¹‖, ℓ̃ and ρ_R (0.578, 1.1122, 0.7586) are the
+  label flow from z_s = 5.04×10⁻⁴ only. The Groenwall tail ε_L = 0.1005 on (0, z_s] is dropped; J1_flow_M3 4 and
+  J1_close_M3 4 keep it (0.736, 1.236) and B7_M3 §1 cites that table. With it the row-sum test gives ρ₊ = 1.049 > 1.
+  Repair: §1 (iii′), §3 (factor 0.623, was 0.241); the quoted n₀ then stand with 0.9 to spare (101.6, 127.6), the
+  Krawczyk threshold moves up 0.1.
+- ρ_R = 0.7586 is the abs row sum of the + rows of M = V R̃ V⁻¹. The verdict's "of I + V R̃ V⁻¹" is wrong (1.763).
+- **What reproduces**: χ (mine, forward variational) agrees with the record to 9.7×10⁻¹³ of the largest entry; the box
+  rerun (641 s) and adjoint (107 s) give the stored χ bit for bit; every command of §5 and its controls; the planted M =
+  1.
 
-**Coordinates.** p = p̂ + T H ξ, ξ ∈ B = [−1, 1]⁴ (Theorem A(3)'s parallelepiped X; H = diag(10⁻¹⁰, 10⁻¹⁰, 4×10⁻¹⁶,
-4×10⁻¹⁶), T the tilt). g(p) = (Re J₁, Im J₁, Re J₃, Im J₃) = J_D, J_ν = D⁺_ν − conj D⁺_{−ν} at ξ = 0.3. Data of A(3): J_D(x̂)
-and an interval matrix 𝒥 ⊇ ∂J_D/∂ξ over B (scaled). Polydisc 𝒫_r = {ξ ∈ ℂ⁴ : dist(ξ, B) ≤ r}. Cauchy: |∂_j f| ≤
-sup_{𝒫_r}|f| / r.
+## 1. The step in ℝ⁴, by hand (written blind)
+Coordinates p = p̂ + T H ξ, ξ ∈ B = [−1,1]⁴ (A(3)'s parallelepiped), g = J_D = (Re, Im J₁, Re, Im J₃) ∈ ℝ⁴ with interval
+Jacobian 𝒥 over B; polydisc 𝒫_r of radius r_j beyond B (Cauchy: |∂_j f| ≤ sup_𝒫 |f|/r). Lemma P: J_ν = χ_ν·ψ(√u\*).
+Lemma L: ψ_Φ = e^{−1/2u\*} V u\*^Λ (I+R̃) S̃, S̃ = V⁻¹k, slow parts linear in S̃, so J_ν = ℓ̃_ν S̃ (ℓ̃: 2 × 4, L = max_ν
+‖ℓ̃_ν‖₁). B5(2): V⁻¹L(Ψ_out) = (I+R̃)S̃ + Ẽ, |Ẽ|_∞ ≤ E_n = C_E/n; N = ‖(I+R̃)⁻¹‖_∞ < 1/(1−‖R̃‖) .
+- **(i)** L(Ψ_out) = 0 ⇒ S̃ = −(I+R̃)⁻¹Ẽ ⇒ F := J_D + Q = 0, Q := ℓ̃(I+R̃)⁻¹Ẽ, |Q_ν| ≤ L N E_n =: Q_b on B (real p).
+- **(ii) Krawczyk, uniqueness.** Q holomorphic on 𝒫_r (the κ-hypothesis) gives F′(B) ⊂ 𝒥 + [−D, D]𝟙𝟙ᵀ, D = κ Q_b/r (or
+  the product rule). With Y ≈ mid(𝒥)⁻¹: for every row i, |(Y J_D(x̂))_i| + Q_b‖Y_i‖₁ + Σ_j(mag(I − Y𝒥)_ij + ‖Y_i‖₁D_j) <
+  1 ⇒ K(B) ⊂ int B, one zero of F. **Proximity needs no Q′:** a solution p_n has J_D(p_n) = −Q, J_D(p\*) = 0, so |ξ_n −
+  ξ\*|_∞ ≤ ‖Y‖Q_b/(1 − ‖I−Y𝒥‖).
+- **(iii) Degree, existence.** k = VS̃, k₋ν = −conj k_ν (A1), M := VR̃V⁻¹, g_t := [(I+tM)k + tVẼ]₊ : B → ℂ² ≅ ℝ⁴. t = 0:
+  zeros of k₊ = those of J_D, one, simple (DJ_D = ℓ̃DS̃ at S̃ = 0; Dk₋ = −conj Dk₊), degree ±1. On ∂B, |k_j| ≤ |k₊|_∞
+  for all four j (A1), so |g_t|_∞ ≥ (1 − ρ₊)|k₊|_∞ − ‖V₊‖E_n with ρ₊ = max over + rows of Σ_j|M_νj| (all four columns,
+  **M without I**) and
+  |k₊|_∞ ≥ m_∂/(L‖V⁻¹‖), m_∂ = min_{∂B}|J_D|_∞ ≥ min_j(1 − |Y J_D|_j − Σ_k mag(Y𝒥−I)_jk)/‖Y_j‖₁. g₁ = [L(Ψ_out)]₊ and
+  L(Ψ_out)₋ = −conj L(Ψ_out)₊ (A2) ⇒ L(Ψ_out) = 0. A1 is used in four places, A2 once; (i), (ii) use neither.
+- **The k-frame replacement is allowed** if it bounds ρ₊ of M, not of I + M (the identity cannot move into the estimate:
+  I + tM has lower bound 1 − tρ₊). The old ‖V‖‖V⁻¹‖‖R̃‖ ≥ ρ₊ was a crude bound of it.
+- **(iii′) Added after step 3.** The row sum is a worst case over phases. The exact constant is σ_t := 1/‖L_t⁻¹‖, L_t: x
+  ↦ [(I+tM_f)k]₊ on antisymmetric k, x = Ag + B ḡ, ‖L_t⁻¹‖ = max_i Σ_j(|A_ij|+|B_ij|). With the tail as a separate
+  factor, (I+R̃) = (I+R_f)(I+T̃) and ‖M_T‖ ≤ μ := ‖V‖ε_L‖V⁻¹‖: |g_t| ≥ (1 − tμ)σ_t|k₊|_∞ − ‖V₊‖E_n, and (1 − ρ₊) is
+  replaced by (1−μ)min_t σ_t.
 
-**Objects.** Lemma P: J_ν = χ_ν·ψ(√u\*) with χ_ν ∈ ℂ¹³ holomorphic on 𝒫_r. Lemma L: ψ_Φ = e^{−1/2u\*} V u\*^Λ (I+R̃) S̃,
-S̃ = V⁻¹k; the slow part of ψ is linear in S̃. Hence J_ν = ℓ̃_ν S̃ with ℓ̃ = ℓ̃₀(I+R̃) + ℓ̃_rest a 2 × 4 holomorphic
-matrix, L := sup max_ν ‖ℓ̃_ν‖₁. B5(2): V⁻¹ L(Ψ_out) = (I+R̃) S̃ + Ẽ with |Ẽ|_∞ ≤ E_n = C_E/n. N := sup ‖(I+R̃)⁻¹‖_∞ ≤
-1/(1−ε) for ε = sup ‖R̃‖_∞ < 1. Real p: everything is as certified. **Complex p (the polydisc) is needed for DQ only**
-(below); call "κ-hypothesis" that ℓ̃, R̃, Ẽ are holomorphic on 𝒫_r with the sups L_r, ε_r, E_r above.
+## 2. My program, before `b7_M3.py` (shares python-flint and stored records only)
+Not shared: `validated_int`, `b7_adjoint`, `la`, `b7_M3`. One frame input: the column phases of
+`j1_labelflow_M3_rev.eigen_frame` (`kframe_V_ref_M3.json`), the frame of the stored I + R̃ (my V agrees to 3×10⁻¹¹ after
+the unit factors). Scalars are float64, A(3)'s intervals arb: numerical, not outward rounded.
+- **χ(p̂), forward variational** (Picard-Taylor series in acb_series, 300 bits, own field and tangent field; y⁺(0.3)
+  from A(3)'s box record, back to √0.00855, then Φ along y⁺): inside every ball, within 9.7×10⁻¹³ of the record's
+  midpoints; error 1.3×10⁻¹⁵ between (N, tol) = (40, 10⁻⁶⁰) and (60, 10⁻⁷⁰), while (40, 10⁻⁴⁰) is off by 3×10⁻⁸ (a
+  tolerance on y becomes 10²⁴ times larger in χ). M = 1, ξ_L = 0.114: within 1.8×10⁻¹¹ of `b1_ustar_C_b7_adjoint.json`.
+- **Label frame from the profile alone**: G = Ct0 − (3/2 + iaω); eigenvalues 2.2370086 ± 11.2786466i, 2.2176421 ±
+  3.8875611i (the record's), ‖V‖ = 1.3991, ‖V⁻¹‖ = 1.6602. M = VR̃_fV⁻¹ from the stored I + R̃_f: + rows 0.7586 (ν = 3),
+  0.2956; reality symmetry M[−a,−b] = conj M[a,b] to 2×10⁻¹⁴.
+- **A(3)**: my assembly reproduces the margins 0.9946, 0.9971, 0.7783, 0.7781 and m_∂ = 1.869×10⁻¹¹. **C_E** = 87.457
+  for the u\* chain from the H2 path record (x_F(u\*) = 3.2017×10⁹) and 52.98 at M = 1. ℓ̃ main term from my C(ξ_L), V,
+  Λ and the record's χ balls: 1.37×10⁻⁶, 4.34×10⁻⁶ (claimed with remainder 2.57×10⁻⁶, 6.55×10⁻⁶).
+- **Planted at M = 1** (`b1_ustar_C_ift.json`): ℓ̃ = 1.51456×10⁻⁶ (1.51480), min over ∂X 2.6262×10⁻¹¹ (equal), ln n₀ =
+  64.80 (64.8), ln C₇ = 43.466 (43.477; my Neumann ‖J⁻¹‖ is 1 % below their determinant form).
+- **Controls**, exit 1 (caught): χ's row 3 := row 1 (relative difference 5.4); A's centre shifted 5×10⁻¹¹ (no n passes);
+  Ẽ × 10⁶ at the threshold; the last two also at M = 1.
 
-**(i) Reduction.** If L(Ψ_out) = 0 then S̃ = −(I+R̃)⁻¹Ẽ, so F := J_D + Q = 0 with Q := ℓ̃(I+R̃)⁻¹Ẽ. Uses N < 1/(1−ε) only
-(no antisymmetry). |Q_ν| ≤ L N E_n =: Q_b on B (real p).
+## 3. Against B7_M3.md and `b7_M3.py` (opened after §2)
+My assembly with *their* inputs (flow-only R̃, ρ = 0.7586, their L, C_E) gives ln n₀ 102.50, 128.40 and ln C₇ 77.55,
+103.46: theirs, to the last digit. The difference is therefore in the inputs. In the code: `inv = flow["norm_IR_inv"]`,
+`Rn = flow["norm_R"]`, `rho_Rk(flow)` read `j1_close_M3_flow_0.00855.json`, a flow from z_s; `j1_close_M3_eps.json`'s
+ε_L is read only for s_P, s_C.
+- **Tail.** With ε_L: R̃ ≤ 0.7366, N = 1.2365 (J1_close's `close` prints both at this u\*), ℓ̃: ν = 1, 3 → 2.70×10⁻⁶,
+  6.91×10⁻⁶. My crude ρ₊ with the tail is 1.049. The record at z_s = 10⁻⁴ (ε_L = 0.0197, `eps` in 3 s) is running
+  (forecast.md) as a second check.
+- **Repair** (§1 iii′): σ_min = 0.8134 (brute force over phases: 0.815), μ = 0.2335, factor 0.623. Results, ln n₀
+  (Krawczyk; degree):
 
-**(ii) Krawczyk and uniqueness.** F is C¹ on B if Q is. Q is holomorphic on 𝒫_r by the κ-hypothesis, so each real partial
-of Re/Im Q_ν is bounded by D_Q := (L_r N_r E_r / r)(2 + N_r ε_r) (product rule; D(I+R̃)⁻¹ = −(I+R̃)⁻¹ DR̃ (I+R̃)⁻¹;
-the 2 is Dℓ̃ and DẼ). F'(B) ⊂ 𝒥 + [−D_Q, D_Q]·𝟙𝟙ᵀ. With Y ≈ mid(𝒥)⁻¹ and F̂ = J_D(x̂) + [−Q_b, Q_b]⁴, for every row i
-```
-|(Y J_D(x̂))_i| + Q_b ‖Y_i‖₁ + Σ_j mag(I − Y𝒥)_ij + 4 D_Q ‖Y_i‖₁  <  1        (K(B) ⊂ int B)
-```
-gives exactly one zero ξ_n of F in B. Every selection zero is a zero of F by (i), so at most one p ∈ X solves L(Ψ_out) =
-0. Error: 0 = J_D(ξ_n) + Q(ξ_n), J_D(ξ\*) = 0, so ξ_n − ξ\* = −M̄⁻¹Q with M̄ ∈ conv 𝒥 and ‖M̄⁻¹‖_∞ ≤ ‖Y‖/(1 − ‖I − Y𝒥‖).
-So |ξ_n − ξ\*|_∞ ≤ ‖Y‖ Q_b/(1 − ‖I − Y𝒥‖), then multiply by T H. In a 2 × 2 code the inverse of an interval matrix is
-taken by its determinant. In ℝ⁴ that is not available: use this Neumann form. ‖Y𝒥 − I‖ < 1 is implied by the test when Q = 0.
-n enters through E_n only and Q_b, D_Q increase with it: passing at n₀ passes every n ≥ n₀.
+| chain | as claimed | with the tail, repaired | ln C₇ claimed → tail |
+|---|---|---|---|
+| u\* target, C_E = 87.46 | 102.5 (100.45; 102.5) | 101.6 (100.65; 101.6) | 77.55 → 77.71 |
+| J1, C_E = 113.37 | 128.4 (126.35; 128.4) | 127.55 (126.55; 127.55) | 103.46 → 103.62 |
 
-**(iii) Existence by degree.** Let k = V S̃ be the label, k_{−ν} = −conj k_ν for real p (A1). Put M := V R̃ V⁻¹, so
-L(Ψ_out) = (I+M) k + V Ẽ. g_t := [(I + tM) k + t V Ẽ]_{+ rows} : B → ℂ² ≅ ℝ⁴, t ∈ [0,1], continuous in (t, ξ).
-*t = 0.* g₀ = k₊. k₊ = 0 ⇔ k = 0 (A1) ⇔ S̃ = 0 ⇒ J_D = 0, so g₀ has the single zero ξ\*. It is simple: DJ_D(ξ\*) =
-ℓ̃ DS̃(ξ\*) because S̃(ξ\*) = 0, DJ_D is invertible (A(3)), so DS̃ and Dk are injective on ℝ⁴; Dk₋ = −conj Dk₊ (A1), so Dk₊
-is injective. deg(g₀, B, 0) = ±1.
-*Boundary.* For ξ ∈ ∂B, row ν of g_t: |g_{t,ν}| ≥ |k_ν| − t Σ_j |M_νj| |k_j| − t Σ_j |V_νj| E_n, and |k_j| ≤ |k₊|_∞ for all
-four j by (A1). Let ρ₊ := max over the + rows of Σ_j |M_νj| (all four columns, the matrix **without** I). Then
-|g_t|_∞ ≥ (1 − ρ₊)|k₊|_∞ − ‖V₊‖ E_n, ‖V₊‖ := max over + rows of Σ_j |V_νj|. And J_ν = ℓ̃_ν V⁻¹ k gives |k₊|_∞ ≥
-max_ν |J_ν| / (‖ℓ̃_ν‖₁ ‖V⁻¹‖_∞) ≥ m_∂ / (L ‖V⁻¹‖_∞), m_∂ := min_{∂B} max_ν |J_ν|. In ℝ⁴ this min is not got by
-subdividing 8 faces: with Y as in (ii), |J_D|_∞ ≥ |Y J_D|_∞ / ‖Y‖, and on the face ξ_j = ±1 the j-th entry of Y J_D(ξ) is ±1 + (Y J_D(x̂))_j + [(Y𝒥 − I)(ξ − ξ̂)]_j, so m_∂ ≥ (1 − |Y J_D(x̂)|_∞ − ‖Y𝒥−I‖_∞)/‖Y‖.
-**Degree condition:** (1 − ρ₊) m_∂ / (L ‖V⁻¹‖) > ‖V₊‖ E_n. Then g_t ≠ 0 on ∂B for all t, deg(g₁) = ±1, g₁ has a zero in
-B. g₁ = [L(Ψ_out)]₊; for real p, L(Ψ_out)₋ = −conj L(Ψ_out)₊ (A2), so L(Ψ_out) = 0 there.
+- **ℓ̃'s remainder** (homogeneous bridge, 2.7×10⁻³¹ per unit label) is 22 times my direct Lemma L estimate (1.2×10⁻³²):
+  safe. Its start amplitude omits (1 + ε_L), immaterial against that slack. **Slow start** d = 1.3×10⁻⁴ (J1_flow_M3 4)
+  is not in R̃: a 10⁻³ change in σ.
+- **Bridge, J1 chain**: my homogeneous label-frame growth from t₀ to u\* (start majorant, forcing excluded) gives ln C_E
+  ≥ 111.09, 106.20, 102.08, 98.35, 95.21, 92.34, 89.91 at t₀ = 0.0058, 0.0062, …, 0.0082 against their 113.4, 108.2,
+  103.8, 99.9, 96.6, 93.5, 91.0: never above, slack 1.1 to 2.3. The majorant is not shown to be a majorant; it is not
+  contradicted.
+- **A weak control**: `check` gates at 10⁻⁶ of max|χ| *beyond the balls* (radii 6 to 20 % of the dominant entries), so a
+  5 % error in an entry passes; the rowswap control is an O(1) error. My midpoint agreement is 10⁻¹².
+- **κ** reproduced. `b7_core` takes κ times Q's real bound in Cauchy's estimate, milder than my product rule (κ² in one
+  term): 100.7 → 106.45 against my 100.05 → 112.15 at κ = 1000. R̃ at 2×10⁻⁹ differs by 10⁻⁶ (κ_R ≈ 1); Ẽ is untested.
 
-**Where antisymmetry is used.** A1 (k = inner multiplier, real p): zeros of k₊ are zeros of k; Dk₊ injective; |k_j| ≤
-|k₊|_∞ in the boundary estimate; |k₊|_∞ = |k|_∞ in the lower bound from J_D. A2 (the outer label, real p): only at
-t = 1, to pass from [L]₊ = 0 to L = 0. Neither is needed for (i), (ii).
+## 4. Step 4: the chain with a path target at u\* (ln n = 100, pad 10⁻¹², B5 anchor Z = 0.0026)
+`j1_h2_second.py chain` (second program, blind to the first): targets 0.0033, 0.0048, 0.00855 at c = 0.005, 0.005,
+0.2301 (first: 0.01, 0.01, 0.2339). E_vol 11.60, 12.70, 18.60 (first 11.65, 12.75, 18.65); Σx_Φ 6.68×10⁶, 1.96×10⁷,
+7.30×10⁹ (first: 7.36×10⁶, 2.15×10⁷, 7.95×10⁹, so −9, −9, −8 %); max x_F at u\* 2.95×10⁹ (3.20×10⁹). Closes with 2
+targets: the bridge from 0.0048 reaches u\* (first: 3 targets, the path at u\*). Their `region` (ratios 0.574, 0.835,
+0.988) and `close` (ρ = 0.00498) rerun with ‖R̃‖ = 0.7366, N = 1.2365 (the tail is used there).
 
-**The k-frame replacement is allowed, with one condition on what is bounded.** The bound |g_t| uses |(Mk)_ν| ≤ Σ_j|M_νj|
-|k|_∞, so what must be < 1 is ρ₊, the abs row sum of the + rows of M = VR̃V⁻¹, entries both ++ and +−. The old test used
-‖V‖‖V⁻¹‖‖R̃‖ ≥ ρ₊, a sufficient crude bound. It may be replaced by ρ₊ itself. A bound on the + rows of I + M would not do:
-the identity cannot be moved into the estimate, because (1−t)I + t(I+M) = I + tM and its lower bound is 1 − tρ₊. Only if
-"row sums at most 0.759" means ρ₊ ≤ 0.759 of M (not of I + M) is B7_M3.md's claim supported. Checked in step 3.
-The tail of R̃ (Groenwall on (0, z_s]) is known only in ‖·‖_∞ in the S̃ frame, so it enters ρ₊ as ε_tail ‖V₊‖‖V⁻¹‖.
-
-## 2. My program `solver/proof/b7_M3_check.py` (written and run before `b7_M3.py` was opened)
-
-Shares with `b7_M3.py`: python-flint 0.9.0 and the stored records only (A(3)'s box record, the label-flow records of
-j1_close_M3, the H2 path records, B7's `adjoint` record for comparison). No `validated_int`, `b7_adjoint`, `la`. One
-frame input: the column phases of `j1_labelflow_M3_rev.eigen_frame` (data file `kframe_V_ref_M3.json`), since the stored
-I + R̃ is in that frame and my eigensolver returns the columns up to a unit factor (V agrees with the reference to 3×10⁻¹¹
-after the factor). All numbers are double-precision scalars with arb for A(3)'s intervals: numerical, not outward rounded.
-
-- **χ(p̂) by a forward variational solve** (Picard-Taylor series, own right-hand side and tangent field, 300 bits, from the
-  box record's centre state at ξ = 0.3 back to √0.00855, then Φ(ξ_L → 0.3) along y⁺): inside every ball of the record, and
-  within 9.7×10⁻¹³ of the record's midpoints (relative to the row's largest entry). Numerical error: 1.3×10⁻¹⁵ between
-  (N, tol) = (40, 10⁻⁶⁰) and (60, 10⁻⁷⁰); (40, 10⁻⁴⁰) is off by 3×10⁻⁸. y(ξ_L) equals the record's to 3.5×10⁻¹⁸. At M = 1,
-  ξ_L = 0.114 (chain C): within 1.8×10⁻¹¹ of `b1_ustar_C_b7_adjoint.json`.
-- **Label frame:** G = Ct0 − (3/2 + i a ω) from the profile alone; eigenvalues 2.2370086 ± 11.2786466i, 2.2176421 ±
-  3.8875611i (the record's to 7 digits), ‖V‖ = 1.3991, ‖V⁻¹‖ = 1.6602. **The k-frame matrix M = V R̃_flow V⁻¹ from the
-  stored I + R̃ has + rows with absolute row sums 0.7586 (ν = 3) and 0.2956 (ν = 1): B7_M3.md's ρ_R is the row sum of M,
-  not of I + M** (those are 1.763 and 1.165). It is the flow from z_s only. **With the Groenwall tail ε_L = 0.1005 on
-  (0, z_s] (the S̃-frame bound that J1_close uses for R̃) my bound is ρ₊ = 1.049**, so the degree test is void. *Open until
-  step 3*: whether B7_M3 includes the tail.
-- **ℓ̃₀ from my own C(ξ_L), V, Λ and the record's χ balls**: ‖ℓ̃‖₁ ≤ 1.37×10⁻⁶ (ν = 1), 4.34×10⁻⁶ (ν = 3), remainder
-  terms not bounded. (The claimed sups are 2.57×10⁻⁶, 6.55×10⁻⁶: 1.5 to 1.9 times mine, so the main term is not
-  under-counted.)
-- **C_E** = e^{1/2u\*} u\*^{1−μ₊} ‖V⁻¹‖ · 2 max x_Φ with x_Φ(u\*) = 3.2017×10⁹ from the H2 path record at t = 0.00855:
-  ln C_E = 87.457 (the claimed 87.46). M = 1 chain C by the same formula: 52.98, the record's.
-- **Assembly** (Krawczyk on A(3)'s parallelepiped in scaled coordinates; the margins of A(3) are reproduced, 0.778 in
-  the inner rows). Both tests, κ = 1, ρ₊ = 0.7586:
-
-| chain | C_E | L | Krawczyk from | degree from | ln n₀ | ln C₇ |
-|---|---|---|---|---|---|---|
-| target at u\* | 87.457 mine | mine | 100.05 | 102.35 | **102.35** | 77.24 |
-| J1 chain, C_E = e^{113.37} given | 113.37 | mine | 126.0 | 128.25 | **128.25** | 103.16 |
-| same, L = 2.57, 6.55 ×10⁻⁶ given | 113.37 | theirs | 126.5 | 128.7 | 128.7 | |
-
-  The claimed values are 102.5 and 128.4 (C₇: e^{77.6}, e^{103.5}). With ρ₊ = 1.049: degree never passes.
-- **Planted at M = 1** (chain C, `b1_ustar_C_ift.json`): my ℓ̃ = 1.51456×10⁻⁶ (record 1.51480×10⁻⁶), min over ∂X 2.6262×10⁻¹¹
-  (equal), ln n₀ = 64.80 = 64.8 (Krawczyk 64.55), ln C₇ = 43.466 (record 43.477; my ‖J⁻¹‖ is the Neumann form, 1 % below).
-- **Controls**, each exit 1 (caught): `--mutate=row3` (χ's row 3 := row 1: relative difference 5.4), `--mutate=JD` (A's centre
-  shifted by 5×10⁻¹¹: no n passes), `--mutate=E` (Ẽ × 10⁶ at the threshold: both tests fail). The same two at M = 1: exit 1.
-  Raw: `~/out364b7r/raw/I364-b7m3-rev-sprite/`.
+## 5. Reproduced (exit; solver/proof), and not done
+`box --M=3` 0 (steps [955,552,72], 641 s), `adjoint` 0, `check` 0 (5.7×10⁻¹⁰), `E` 0 (ln C_E 113.368), `ell` 0, `b7`
+both chains 0, `counts` 0 (`--mutate=counts` 1), `check` on rowswap 1, `m1ift` 0, `b7 --mutate=JD` 1, `--mutate=E1e6` at
+128.4: 1, clean at 128.4: 0, at 128.3: 1. **Not done**: Ẽ, R̃, ℓ̃'s remainder over complex p; a ball enclosure of σ
+(float64; the 2.6× slack absorbs it); u\* = 0.0045, 0.0072; the A1 symmetry of the tail map (the flow part has it to
+10⁻¹⁴).
