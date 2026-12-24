@@ -26,13 +26,14 @@ import numpy as np
 import scipy.linalg as sla
 
 W_INF = 2 * np.pi / 1.64389375            # ω∞ scale used by the stored starts (inner_np.W0)
+MUTATE = None                              # set by --mutate=NAME: r1 | eps | h  (selftest controls)
 
 
 class Series:
     def __init__(self, M, J, eps=0.0, mutate=None):
         self.M, self.J, self.eps = M, J, float(eps)
         self.finite = eps != 0.0
-        self.mut = mutate
+        self.mut = mutate if mutate is not None else MUTATE
         self.mu = np.arange(1, M + 1, 2)
         self.nu = np.arange(2, M + 2, 2)
         self.Mo = 2 * len(self.mu)                 # = M + 1
@@ -110,7 +111,7 @@ class Series:
         # Q_m = ½ Σ_{i+k=m-1} a_i a_k + (ε/2) Σ_{i+k=m-2} s_i s_k   (m = 1..J+1), projected on the even space
         aa = self.conv(ag[:, :L - 1], ag[:, :L - 1], L - 1)            # index m-1
         Qg = np.zeros((K, L, self.N), dtype=aa.dtype)
-        Qg[:, 1:L] = 0.5 * aa
+        Qg[:, 1:L] = (0.5 if self.mut != "h" else 0.4) * aa
         if eps != 0.0:
             ss = self.conv(sg[:, :L - 2], sg[:, :L - 2], L - 2)        # index m-2
             Qg[:, 2:L] += 0.5 * eps * ss
@@ -155,8 +156,9 @@ class Series:
         jj = np.arange(J + 1)
         # first line:  (2j+1) a_j + ω a_j' = (1+ε(2j+1)) P Σ_{i<=j} g_i s_(j-i)
         cs = self.conv(gg[:, :J + 1], sg, J + 1) @ self.Po
-        R1 = (2 * jj + 1)[None, :, None] * a[:, :J + 1] + wcol * self.dth(a[:, :J + 1]) \
-            - (1 + eps * (2 * jj + 1))[None, :, None] * cs
+        c1 = 2 * jj + (2 if self.mut == "r1" else 1)
+        e1 = (1 + eps * (2 * jj + 1)) if self.mut != "eps" else np.ones(J + 1)
+        R1 = c1[None, :, None] * a[:, :J + 1] + wcol * self.dth(a[:, :J + 1]) - e1[None, :, None] * cs
         # second line:  (2j+2) s_j + ω s_j' = (2j+2) P Σ_{i<=j+1} g_i a_(j+1-i)
         ca = self.conv(gg[:, :J + 2], ag, J + 2)[:, 1:] @ self.Po          # index j+1 -> j
         jj2 = np.arange(J + 1)
@@ -374,6 +376,14 @@ def radius2(S, v, tail=8):
     return (r[j0] / r[j1]) ** (1.0 / (j1 - j0))
 
 
+def radius2_mid(S, v, half=4):
+    """the same ratio, from the orders around J/2 (the last orders are bent by the tail condition)"""
+    w, a, s = S.blocks(v)
+    r = np.abs(a).max(axis=1)
+    jc = S.J // 2
+    return (r[jc - half] / r[jc + half]) ** (1.0 / (2 * half))
+
+
 def finite_scan(M, J, Ds, state_file, out, verbose=True):
     S0, v0, h0 = inf_at_J(M, J, state_file)
     R2inf = radius2(S0, v0)
@@ -397,7 +407,7 @@ def finite_scan(M, J, Ds, state_file, out, verbose=True):
             print(f"D {D} M {M} J {J} nit {len(h)} step {h[-1][1]:.1e} Delta {Dl:.13f} R2 {R2:.4f} eps/R2 {eps / R2:.3f} "
                   f"t {time.time() - t0:.1f}s", flush=True)
         with open(out, "a") as f:
-            f.write(",".join(str(q) for q in row) + f",{eps / R2},{h[-1][1]}\n")
+            f.write(",".join(str(q) for q in row) + f",{eps / R2},{h[-1][1]},{radius2_mid(S, v)}\n")
     return rows
 
 
@@ -578,16 +588,57 @@ def odecheck_cmd(M, J, D, state, mutate, thr):
     return int(worst >= thr)
 
 
+def selftest():
+    """Two reproductions with pass thresholds, each of which a --mutate=NAME run must break (exit 1):
+    M = 1 at D = infinity against the stored zero (A, w/winf) = (2.5421480475188947, 0.7769940136467028) to 3e-10, and
+    M = 11, J = 46, D = 100 against Delta = 1.745026484432823 (hp/data/delta_all.csv) to 1e-6 (M = 11's own error is 3e-8)."""
+    bad = 0
+    ok, last, rows = solve_staged(1, [2.5421480475, 0.7769940136], 14, 40, 2)
+    if last is None:
+        print("M = 1: no solution")
+        return 1
+    dA, dw = last[2] - 2.5421480475188947, last[3] - 0.7769940136467028
+    print(f"M = 1, J = {last[0]}: A - A_stored = {dA:.2e}, w/winf - stored = {dw:.2e}")
+    bad += not (abs(dA) < 3e-10 and abs(dw) < 3e-10)
+    # D = 100: needs the D = infinity state of M = 11 (built here, without saved files)
+    S9, v9, _ = _inf_chain(9, 36)
+    S, v = extend_M(S9, v9, 11, 46)
+    v, r, h = S.newton(v, verbose=False)
+    Sinf = S
+    S, vf = lift(Sinf, v, 1.0 / 98.0)
+    vf, r, h = S.newton(vf, verbose=False)
+    D100 = 2 * np.pi / vf[0]
+    print(f"M = 11, J = 46, D = 100: Delta - stored = {D100 - 1.745026484432823:.2e}")
+    bad += not abs(D100 - 1.745026484432823) < 1e-6
+    print("FAIL" if bad else "OK")
+    return 1 if bad else 0
+
+
+def _inf_chain(M, J):
+    """D = infinity zero at M harmonics and J, from the stored start with a ramp in J (no saved state needed)"""
+    x0 = STARTS[M]
+    Jc = 14 + M
+    Sx = Series(M, Jc); v = Sx.forward([x0[0]] + list(x0[2:]), x0[1] * W_INF)
+    while True:
+        v, r, h = Sx.newton(v, verbose=False)
+        if Jc >= J:
+            return Sx, v, h
+        wp, a, s = Sx.blocks(v)
+        Jc += 4
+        Sx = Series(M, Jc)
+        v = Sx.forward(None, wp, a_have=a, s_have=s)
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["chain", "finite", "basin", "build", "jtable", "odecheck"])
+    ap.add_argument("cmd", choices=["chain", "finite", "basin", "build", "jtable", "odecheck", "selftest"])
     ap.add_argument("--M", default="1,3")
     ap.add_argument("--J0", type=int, default=14)
     ap.add_argument("--Jmax", type=int, default=80)
     ap.add_argument("--dJ", type=int, default=2)
     ap.add_argument("--tol", type=float, default=1e-12)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", default=None)
     ap.add_argument("--save", default=None)
     ap.add_argument("--D", default="1000,250,100")
     ap.add_argument("--start", default=None, help="A,wf,B3,C3,.. for the first M of chain")
@@ -603,9 +654,13 @@ def main():
     if a.cmd == "finite":
         if not os.path.exists(a.out):
             with open(a.out, "w") as f:
-                f.write("D,M,J,Delta,nit,res,R2,eps_over_R2,step\n")
+                f.write("D,M,J,Delta,nit,res,R2,eps_over_R2,step,R2mid\n")
         finite_scan(Ms[0], a.J0, [float(q) for q in a.D.split(",")], a.state, a.out)
         return
+    if a.cmd == "selftest":
+        global MUTATE
+        MUTATE = a.mutate
+        sys.exit(selftest())
     if a.cmd == "odecheck":
         sys.exit(odecheck_cmd(Ms[0], a.J0, float(a.D.split(",")[0]), a.state, a.mutate, a.thr))
     if a.cmd == "jtable":
