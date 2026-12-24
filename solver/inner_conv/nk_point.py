@@ -33,7 +33,7 @@ class State:
         s.Y, s.w, s.e, s.rho, s.N, s.L = Y, w, e, rho, N, L; e1 = s.e1 = e / (1 - e); YY = scale((Y * Y).cut(N, L), arb(1) / 2); s.YY = YY
         E = mid(add(YY, Eh)) if Eh is not None and e != 0 else mid(YY)                      # Eh = E - Y^2/2, of order e, is what a step may lag
         for _ in range(its if e != 0 else 0): E = mid(s.phi(E)[0])
-        new, c, W, Z, P = s.phi(E); s.E, eps = E, 0.0; s.Eh = mid(add(new, YY, 1, -1)) if e != 0 else None
+        new, c, W, Z, P = s.phi(E); s.E, eps, s.eps, s.out = E, 0.0, 0.0, new.e; s.Eh = mid(add(new, YY, 1, -1)) if e != 0 else None
         if e == 0: s.E = YY; c = exponential(scale(integral(YY, rho), arb(1) / 2), N, L); W = (c * Y).cut(N, L); Z = apply_B(W, w, rho); P = YY
         elif rigorous:
             s.d = add(new, E, 1, -1); d = s.d.norm(); r = up(rho); q = 1.02 * up(e1) * r * (add(P, E, 1, -2).norm() + E.norm() * up(e) * r * Z.norm() * W.norm() / 2) + 1.02 * up(e) * r * Z.norm() * W.norm() / 2; eps = d / (1 - q); assert q < 0.9 and eps < most, (q, eps)
@@ -207,12 +207,12 @@ class Point:
         st, J, M, M2, Lm, N1, n, half, rf, Jc, Mc, L, w = s.st, s.J, s.M, s.M2, s.Lm, s.N1, s.n, s.half, s.rf, s.Jc, s.Mc, s.L, s.w; st.derivative_fields(); o = s.o = {}
         out = up(sum((abs(v) for j, p in enumerate(s.r) for i, v in enumerate(p) if j > Jc or abs(i - L) > Mc), arb(0)) + sum((abs(v) for j, p in enumerate(s.big) for i, v in enumerate(p) if j > J or abs(i - Mc) > M), arb(0)))
         mt = s.mt = Matrices(st, J, M2, Lm, N1, s.tol); X = s.inverse(mt) if X is None else X; X = X * 2.1 if mutate == "inverse" else X; jj, mc = mt.cols; inside = (jj <= J) & (mc <= M); inb = (mt.jr <= J) & (abs(mt.mr) <= M); s.X, s.inside = X, inside
-        col = np.abs(X).sum(0) * (1 + 1e-10); Xn = top(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in s.inblock()])).sum()) * 1.001 + out + st.AG.e * Xn
+        ex = s.exact = Exact(st); col = np.abs(X).sum(0) * (1 + 1e-10); Xn = top(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in s.inblock()])).sum()) * 1.001 + out + st.AG.e * Xn
         wt = np.ones(len(mt.jr)); wt[inb] = col[:n]; w0, e0 = mt.w0, mt.e0; Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; XA = top(Amax, (wt * mt.ar).max()) * (1 + 1e-12); b0 = Norms(mt); o.update(R=R, out=out, Xn=Xn, XA=XA, b0=b0, w0=w0, e0=e0)
         V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
         Zc = np.abs(H).sum(0) + np.abs(V[~inb]).sum(0) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
         err = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
-        ex = s.exact = Exact(st); sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
+        sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
         fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; best_s = lambda *k: sorted({sg[int(np.argmin([size(b, np.exp(-g * q)) for g, b in zip(sg, fs)]))] for q in k}); best_x = lambda *k: sorted({xs[int(np.argmin([size(b, x ** -float(q)) for x, b in zip(xs, fx)]))] for q in k})
         sgc, xsc = best_s(Lm + 1 - M2, Lm + 1, 2 * Lm + 2 - M2 - M), best_x(N1 - J, N1 + 1); sig, pw = [Norms(mt, sigma=g, exact=ex) for g in sgc], [Norms(mt, x=x, exact=ex) for x in xsc]        # any choice gives a bound
         sgf = o["sgf"] = best_s((M2 + 2 - M) // 3, M2 + 2 - M); sigf = o["sigf"] = [Norms(mt, sigma=g, exact=ex, near=near) for g in sgf]
