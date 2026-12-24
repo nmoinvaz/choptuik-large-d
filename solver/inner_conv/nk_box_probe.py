@@ -217,7 +217,7 @@ def tau(g, n0):
 def sample(i):
     """run Box.sample at node i and keep what the checks compare with"""
     from nk_box import Box, Norms, node
-    box, N = BOX[0], BOX[1]; g = capture(Box.sample.__code__, lambda: box.sample(N, i)); p, o, mt, near = (g[v] for v in ("p", "o", "mt", "near")); ex = p.exact; far = g["far"]; k = g["k"]
+    box, N = BOX[0], BOX[1]; g = capture(Box.sample.__code__, lambda: box.sample(N, i)); p, o, mt, near = (g[v] for v in ("p", "o", "mt", "near")); ex = g["ex"][0] if "ex" in g else p.exact; far = g["far"]; k = g["k"]
     jj, mc = mt.cols; res = dict(i=i, x=float(node(i, N)), gap=g["gap"], N=p.N, J=p.J, M2=p.M2, M=p.M, cols=[(int(a), int(b)) for a, b in zip(jj, mc)], z=o["z"], zw=float(o["zw"]), high=float(o["high"]), wide=float(o["wide"]), R=float(o["R"]),
                                  tV=float(g["tV"]), tF=float(g["tF"]), cut=float(o["cut"]), err=float(o["err"]), n={v: float(far.n[v]) for v in far.n}, op=float(far.op), e=g["e"], w=float(mt.w0))
     # the pieces of beyond(): x(k) and the path lift, at this node
@@ -226,8 +226,8 @@ def sample(i):
     res.update(ef=ef, wf=wf, xb=float(xb), opy=float(v.op), lift=float(2 * v.op / (np.e * np.log(xb))), beyond={j: float(o["beyond"](j)) for j in range(4, p.M2 + 2 - p.M)})
     # the change of the fields at the full gap (as saved) and at half of it
     s = box; e, de = mt.e0, g["de"]; half = np.minimum(2.0, np.arange(s.K) ** 2 * g["gap"] / 2)
-    grown = s.change(ex[0], mt, de / 2, float(s.normY() @ half), float(s.aw @ half), 0.0, 1.0, max(float(s.a), e - de / 2))
-    res["half"] = grown; res["node"] = ex[0](0.0, 1.0)[0]
+    grown = s.change(ex, mt, de / 2, float(s.normY() @ half), float(s.aw @ half), 0.0, 1.0, max(float(s.a), e - de / 2))
+    res["half"] = grown; res["node"] = ex(0.0, 1.0)[0]
     res["tau"] = {n0: tau(g, n0) for n0 in (20, 24, 32, 48, p.N)}
     return res
 
