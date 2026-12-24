@@ -26,6 +26,7 @@ import os
 import sys
 import time
 
+import mpmath
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,8 +35,15 @@ from flint import acb, arb, acb_series, ctx  # noqa: E402
 
 K_MAX = 80                                     # Taylor order of the singularity estimates
 BITS = 192
-U_NOTE = 9.6746 * np.exp(-2.1198j)             # the M = 1 branch point as proof/A_certify.md 12.1 gives it
 LOOP_R = 0.05
+
+
+def cis(t):
+    """exp(i t), by mpmath: the same bits on every platform (check_la_sites.py)"""
+    return complex(mpmath.expj(float(t)))
+
+
+U_NOTE = 9.6746 * cis(-2.1198)                 # the M = 1 branch point as proof/A_certify.md 12.1 gives it
 
 
 def opts_of(argv):
@@ -66,7 +74,7 @@ def singularity(M, c, y, w, mutate=None):
     """(distance by the root test at k = K_MAX - 20 .. K_MAX, position by the ratio method at the same k's)"""
     cs = taylor(M, c, y, w, K_MAX, mutate)
     ks = list(range(K_MAX - 20, K_MAX + 1, 5))
-    dist = [max(abs(s[k]) for s in cs) ** (-1.0 / k) for k in ks]
+    dist = [float(1 / mpmath.root(max(abs(s[k]) for s in cs), k)) for k in ks]
     lead = max(range(len(cs)), key=lambda i: abs(cs[i][K_MAX - 1]))
     s = cs[lead]
 
@@ -82,8 +90,8 @@ def y_plus(M, pstr, rho0, arg):
     import lemma6b1_estimate_M as EM
     ctx.prec = 256
     FPM.ZEROS[M] = list(pstr)
-    sa, N, P, Q, C, _ = FPM.setup_M([acb(arb(v)) for v in pstr], M, f"{rho0 ** -0.5:.10f}")
-    e = complex(np.exp(1j * arg))
+    sa, N, P, Q, C, _ = FPM.setup_M([acb(arb(v)) for v in pstr], M, f"{float(1 / mpmath.sqrt(rho0)):.10f}")
+    e = cis(arg)
     z0 = 1 / acb(rho0 * e.real, rho0 * e.imag)
     w = sa.w
     y = [P[m](z0) for m in sa.odd]
@@ -97,7 +105,7 @@ def y_plus(M, pstr, rho0, arg):
 
     def arc(rho):
         if rho not in arcs:
-            arcs[rho] = EM.integrate(lambda s, r=rho: (r * np.exp(1j * s), 1j * r * np.exp(1j * s)), EM.val(ray, rho),
+            arcs[rho] = EM.integrate(lambda s, r=rho: (r * cis(s), 1j * r * cis(s)), EM.val(ray, rho),
                                      arg, 0.0, M, wc)
         return arcs[rho]
 
@@ -115,7 +123,7 @@ def probe(o):
     assert len(pstr) == M + 1, "--p takes M + 1 values"
     arg = -5 * np.pi / 8                       # u = xi^-2 on the certificate's start ray arg xi = 5 pi / 16
     t00 = time.time()
-    rho0 = 1 / 0.049 ** 2
+    rho0 = 1 / (0.049 * 0.049)
     at, reached, w, ray = y_plus(M, pstr, rho0, arg)
     out = {"M": M, "p": pstr, "rho0": rho0, "arg": arg, "K": K_MAX, "bits": BITS, "ray_ok": bool(ray.success),
            "ray_to": float(ray.t[-1]), "arcs": [], "points": []}
@@ -129,14 +137,14 @@ def probe(o):
             y = at(rho, t)
             if y is None:
                 continue
-            c = complex(rho * np.exp(1j * t))
+            c = complex(rho * cis(t))
             dist, pos = singularity(M, c, y, w)
-            out["points"].append({"rho_xi": r_xi, "abs_u": rho, "arg": t, "max_y": float(np.abs(y).max()),
+            out["points"].append({"rho_xi": r_xi, "abs_u": rho, "arg": t, "max_y": max(abs(complex(v)) for v in y),
                                   "dist": dist, "pos": [[p.real, p.imag] for p in pos]})
             p = pos[-1]
-            print(f"   arg {t:+.3f}: max|y| {np.abs(y).max():.2e}; distance {dist[-1]:6.2f} ({dist[0]:6.2f} at k-20); "
-                  f"at |u| = {abs(p):6.2f}, arg {np.angle(p):+.3f} (|xi| = {abs(p) ** -0.5:.4f}); "
-                  f"k-20 gives |u| = {abs(pos[0]):6.2f}, arg {np.angle(pos[0]):+.3f}", flush=True)
+            print(f"   arg {t:+.3f}: max|y| {max(abs(complex(v)) for v in y):.2e}; distance {dist[-1]:6.2f} ({dist[0]:6.2f} at k-20); "
+                  f"at |u| = {abs(p):6.2f}, arg {float(mpmath.arg(p)):+.3f} (|xi| = {float(1 / mpmath.sqrt(abs(p))):.4f}); "
+                  f"k-20 gives |u| = {abs(pos[0]):6.2f}, arg {float(mpmath.arg(pos[0])):+.3f}", flush=True)
     out["sec"] = time.time() - t00
     with open(o["out"], "w") as fh:
         json.dump(out, fh, indent=1)
@@ -147,14 +155,14 @@ def probe(o):
 def loop_miss(us):
     """|y(after) - y(before)| / |y| for a loop of radius LOOP_R around us, at M = 1"""
     import lemma6b1_estimate as E
-    th = float(np.angle(us))
-    e = complex(np.exp(1j * th))
+    th = float(mpmath.arg(us))
+    e = cis(th)
     sr = E.integrate(E.ray, E.start(260), 260, 5)
     y = E.val(E.integrate(E.arc(10.6), E.val(sr, 10.6), -3 * np.pi / 4, th), th)
     r1 = abs(us) + LOOP_R
     y1 = E.val(E.integrate(lambda t: (t * e, e), y, 10.6, r1), r1)
-    s = E.integrate(lambda t: (us + LOOP_R * e * np.exp(1j * t), 1j * LOOP_R * e * np.exp(1j * t)), y1, 0.0, 2 * np.pi)
-    return float(np.abs(E.val(s, 2 * np.pi) - y1).max() / np.abs(y1).max())
+    s = E.integrate(lambda t: (us + LOOP_R * e * cis(t), 1j * LOOP_R * e * cis(t)), y1, 0.0, 2 * np.pi)
+    return max(abs(complex(v)) for v in E.val(s, 2 * np.pi) - y1) / max(abs(complex(v)) for v in y1)
 
 
 def control(o):
@@ -163,15 +171,15 @@ def control(o):
         raise SystemExit("--mutate=sign only")
     import fixed_point_M as FPM
     at, reached, w, _ = y_plus(1, FPM.ZEROS[1], 262.0, -3 * np.pi / 4)
-    t = float(np.angle(U_NOTE))
+    t = float(mpmath.arg(U_NOTE))
     found = []
     for rho in (12.0, 14.0):
         y = at(rho, t)
-        c = complex(rho * np.exp(1j * t))
+        c = complex(rho * cis(t))
         dist, pos = singularity(1, c, y, w, mutate)
         found.append(pos[-1])
         print(f"c = {rho} e^({t:+.4f} i): distance {dist[-1]:.3f}; position |u| = {abs(pos[-1]):.4f}, "
-              f"arg {np.angle(pos[-1]):+.4f}")
+              f"arg {float(mpmath.arg(pos[-1])):+.4f}")
     spread = abs(found[0] - found[1])
     miss, note = loop_miss(found[0]), loop_miss(U_NOTE)
     bad = not (spread < 0.05 and miss > 0.1)
