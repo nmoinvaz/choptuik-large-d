@@ -139,3 +139,142 @@ def conv_exact(a, b, poly, prec=None):
     re = A * Bq - Ai * Bi; im = A * Bi + Ai * Bq
     co = lambda p: _unflat(p.coeffs(), J, W)
     return co(re), co(im)
+
+
+S = 128                                                  # the center lives on the grid 2^-S
+PREC = 700
+
+
+def to_int(a):
+    """complex float array -> pair of object arrays of integers on the grid 2^-S"""
+    f = lambda x: int(round(float(x) * 2.0 ** S))
+    return np.vectorize(f, otypes=[object])(a.real), np.vectorize(f, otypes=[object])(a.imag)
+
+
+def to_acb(ints, sc):
+    """pair of integer arrays -> object array of exact acb, scaled by 2^-sc"""
+    from flint import acb, arb
+    q = arb(2) ** (-sc); re, im = ints; out = np.empty(re.shape, dtype=object)
+    for idx in np.ndindex(*re.shape): out[idx] = acb(arb(re[idx]) * q, arb(im[idx]) * q)
+    return out
+
+
+def conv_acb(a, b):
+    """2D convolution of two object arrays of acb (rows j, centered harmonics)"""
+    from flint import acb_poly
+    J = a.shape[0] + b.shape[0] - 1; W = a.shape[1] + b.shape[1] - 1
+    fl = lambda x: _flat(x, W)
+    r = (acb_poly(fl(a)) * acb_poly(fl(b))).coeffs()
+    return _unflat(r, J, W)
+
+
+def conv_int(a, b):
+    from flint import fmpz_poly
+    return conv_exact(a, b, fmpz_poly)
+
+
+class Centre:
+    """an exact center: integers on the grid 2^-S for Y (odd harmonics), c (even) and omega, symmetric under mu -> -mu"""
+
+    def __init__(s, Y, c, w, rho_num=5, rho_den=128):
+        s.Yi, s.ci, s.wi = Y, c, w; s.rho_num, s.rho_den = rho_num, rho_den
+        s.J, s.M = Y[0].shape[0], hw(Y[0])
+
+    @staticmethod
+    def from_float(Y, c, w, rho_num=5, rho_den=128):
+        J, M = Y.shape[0], hw(Y); Y = Y.copy(); c = c.copy(); Y[0, M + 1] = 1j * Y[0, M + 1].imag
+        for a in (Y, c): a[:, :M] = np.conj(a[:, M + 1:][:, ::-1])
+        c[:, M] = c[:, M].real; Y[:, M] = 0
+        return Centre(to_int(Y), to_int(c), int(round(w * 2.0 ** S)), rho_num, rho_den)
+
+    def floats(s):
+        f = lambda p: (np.array(p[0], dtype=float) + 1j * np.array(p[1], dtype=float)) * 2.0 ** -S
+        return f(s.Yi), f(s.ci), s.wi * 2.0 ** -S
+
+    def exact(s):
+        """F and the products of the center, as acb balls.  Everything is finitely supported, so nothing is cut."""
+        from flint import acb, arb, ctx
+        ctx.prec = PREC
+        rho = arb(s.rho_num) / s.rho_den; w = arb(s.wi) * arb(2) ** (-S)
+        Y = to_acb(s.Yi, S); c = to_acb(s.ci, S)
+        P1i = conv_int(s.ci, s.Yi); P1 = to_acb(P1i, 2 * S)
+        Y2i = conv_int(s.Yi, s.Yi); Y2 = to_acb(Y2i, 2 * S)
+        Y2ci = conv_int(Y2i, s.ci); Y2c = to_acb(Y2ci, 3 * S)
+        J1, W1 = P1.shape; m1 = (W1 - 1) // 2
+        mu1 = np.arange(-m1, m1 + 1)
+        def table(J, M):
+            jp = np.arange(J)[:, None] + 0 * mu1[None, :]
+            return jp, np.arange(-M, M + 1)[None, :] + 0 * jp
+        jp, mu = table(J1, m1)
+        den = np.empty(P1.shape, dtype=object); bet = np.empty(P1.shape, dtype=object)
+        for (a, b) in np.ndindex(*P1.shape):
+            j_, m_ = int(jp[a, b]), int(mu[a, b]); d = acb(2 * j_, arb(m_) * w); den[a, b] = d
+            bet[a, b] = acb(0) if j_ == 0 else acb(2 * j_) / d / rho
+        Z = (bet * P1)[1:]
+        dZ = np.empty(P1.shape, dtype=object)
+        for (a, b) in np.ndindex(*P1.shape):
+            dZ[a, b] = acb(0) if jp[a, b] == 0 else -acb(0, 1) * int(mu[a, b]) * bet[a, b] / den[a, b]
+        Zp = (dZ * P1)[1:]
+        P2 = conv_acb(c, Z); cZp = conv_acb(c, Zp)
+        J2, W2 = P2.shape; m2 = (W2 - 1) // 2
+        al = np.empty(P2.shape, dtype=object); dal = np.empty(P2.shape, dtype=object)
+        for (a, b) in np.ndindex(*P2.shape):
+            m = b - m2; al[a, b] = 1 / acb(2 * a + 1, arb(m) * w); dal[a, b] = -acb(0, 1) * m * al[a, b] ** 2
+        GY = al * P2; Gw = dal * P2 + al * cZp
+        FY = np.empty(P2.shape, dtype=object); FY[:] = acb(0)
+        FY[:J2, :] = -GY
+        r0, c0 = s.J, (W2 - 1) // 2 - s.M
+        FY[:s.J, c0:c0 + 2 * s.M + 1] = FY[:s.J, c0:c0 + 2 * s.M + 1] + Y
+        J3, W3 = Y2c.shape; Gc = np.empty(Y2c.shape, dtype=object); Gc[:] = acb(0)
+        Cc = np.empty((J3 + 1, W3), dtype=object); Cc[:] = acb(0)
+        for p in range(1, J3 + 1): Cc[p] = Y2c[p - 1] * rho / p / 4
+        Fc = -Cc; m3 = (W3 - 1) // 2; cc0 = m3 - s.M
+        Fc[:s.J, cc0:cc0 + 2 * s.M + 1] = Fc[:s.J, cc0:cc0 + 2 * s.M + 1] + c
+        Fc[0, m3] = Fc[0, m3] - 1
+        Fw = Y[0, s.M + 1] + Y[0, s.M - 1]
+        return dict(FY=FY, Fc=Fc, Fw=Fw, P1=P1, Z=Z, Y2=Y2, Gw=Gw, P2=P2)
+
+
+def mids(a):
+    """complex float array of the midpoints of an object array of acb"""
+    f = lambda z: complex(float(z.real.mid()), float(z.imag.mid()))
+    return np.vectorize(f, otypes=[complex])(a)
+
+
+def block_residual(B, e):
+    """the block's coordinates of the exact residual"""
+    FY, Fc = mids(e["FY"]), mids(e["Fc"])
+    return B.vec(FY, Fc, complex(float(e["Fw"].real.mid()), 0)).astype(complex)
+
+
+def float_block(cen, JB, MB, NB, kappa):
+    Yf, cf, wf = cen.floats(); fl = Float(cen.rho_num / cen.rho_den, wf)
+    B = Block(fl, Yf, cf, JB, MB, NB, kappa); DF = B.assemble(fl.products(Yf, cf)); d = B.weights()
+    return B, DF, d
+
+
+def polish(cen, JB, MB, NB, kappa, steps, show=True):
+    """exact Newton steps on the block rows with the float inverse; the symmetry mu -> -mu is kept exactly"""
+    B, DF, d = float_block(cen, JB, MB, NB, kappa); Aw = np.linalg.inv(d[:, None] * DF / d[None, :])
+    M = cen.M; Yi, ci = [list(map(np.copy, p)) for p in (cen.Yi, cen.ci)]
+    for it in range(steps):
+        e = cen.exact(); r = block_residual(B, e)
+        if show: print(f"  polish {it}: block |F| {np.abs(r).sum():.3e}  F_Y total {sum(abs(complex(z.real.mid(), z.imag.mid())) for z in e['FY'].ravel()):.3e}", flush=True)
+        if it == steps: break
+        dl = (Aw @ (d * r)) / d
+        f = lambda x: int(round(float(x) * 2.0 ** S))
+        for k in range(B.nY):
+            if B.ym[k] > 0:
+                re, im = f(dl[k].real), f(dl[k].imag)
+                Yi[0][B.yj[k], M + B.ym[k]] -= re; Yi[1][B.yj[k], M + B.ym[k]] -= im
+                Yi[0][B.yj[k], M - B.ym[k]] -= re; Yi[1][B.yj[k], M - B.ym[k]] += im
+        for k in range(B.nC):
+            kk = B.nY + k
+            if B.cm[k] > 0:
+                re, im = f(dl[kk].real), f(dl[kk].imag)
+                ci[0][B.cj[k], M + B.cm[k]] -= re; ci[1][B.cj[k], M + B.cm[k]] -= im
+                ci[0][B.cj[k], M - B.cm[k]] -= re; ci[1][B.cj[k], M - B.cm[k]] += im
+            elif B.cm[k] == 0: ci[0][B.cj[k], M] -= f(dl[kk].real)
+        cen = Centre((Yi[0], Yi[1]), (ci[0], ci[1]), cen.wi - f(dl[-1].real), cen.rho_num, cen.rho_den)
+        Yi, ci = [list(map(np.copy, p)) for p in (cen.Yi, cen.ci)]
+    return cen
