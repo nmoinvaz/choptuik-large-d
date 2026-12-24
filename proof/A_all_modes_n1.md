@@ -1,7 +1,7 @@
 # A_all_modes_n1: how large is "every large D" in the count of growing modes (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. No independent review yet. The count at D = ∞
-([A_all_modes.md](A_all_modes.md)) is not certified yet, its contour run is going on, so nothing here is *certified*.
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. No independent review yet. The count at D = ∞ is
+*certified* ([A_all_modes.md](A_all_modes.md)), but the pieces used here come from a test center, so nothing here is.
 Code: `solver/inner_conv/mode_n1.py`. Numbers: [mode_n1.csv](../solver/inner_conv/data/mode_n1.csv). Status words as in
 [AGENTS.md](../AGENTS.md). Notation of A_all.md, e = 1/n.
 
