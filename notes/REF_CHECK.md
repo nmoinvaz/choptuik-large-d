@@ -530,7 +530,7 @@ sizes are in `~/out361lit3/read_log.md` on the sprite.
 | Eckmann, Wittwer, *Computer Methods and Borel Summability Applied to Feigenbaum's Equation*, Lect. Notes Phys. 227 (1985) | Crossref (10.1007/bfb0044703) | Record OK, not read |
 | Koch, *On hyperbolicity in the renormalization of near-critical area-preserving maps*, DCDS 36 (12), 7029–7056 (2016) | Crossref (10.3934/dcds.2016106), the author's page (abstract) | OK, abstract read |
 | Arioli, Koch, Nonlinear Anal. 113, 51–70 (2015) | Crossref (10.1016/j.na.2014.09.023), the author's PDF | OK, read in part |
-| Gameiro, Lessard, SIAM J. Appl. Dyn. Syst. 16, 687–728 (2017); Castelli, Lessard, SIAM J. Appl. Dyn. Syst. 12, 204–245 (2013), arXiv:1112.4874 | Crossref (10.1137/16m1073789); arXiv API; the first read in part from the author's PDF (McGill) | OK; the first's page count as printed there is the preprint's, 35 pp. The second: abstract only. |
+| Gameiro, Lessard, SIAM J. Appl. Dyn. Syst. 16, 687–728 (2017); Castelli, Lessard, SIAM J. Appl. Dyn. Syst. 12, 204–245 (2013), arXiv:1112.4874 | Crossref (10.1137/16m1073789); arXiv API; the first read in part from the author's PDF (McGill) | OK. The first: read in part. The second: abstract only. |
 | Arioli, Koch, J. Differential Equations 265, 2470–2501 (2018); Arch. Ration. Mech. Anal. 197, 1033–1051 (2010) | Crossref (10.1016/j.jde.2018.04.040; 10.1007/s00205-010-0309-7) | Records OK, not read |
 | Barker, Zumbrun, Math. Models Methods Appl. Sci. 26, 2451–2469 (2016) | Crossref (10.1142/s0218202516500585), the author's version read in part | OK |
 | Lessard, Mireles James, J. Comput. Dyn. 7 (1), 123–158 (2020) | Crossref (10.3934/jcd.2020005), the PDF | OK, read in part |
@@ -541,6 +541,7 @@ sizes are in `~/out361lit3/read_log.md` on the sprite.
 | Breden, Cadiot, Zurek, arXiv:2603.27198; Konev, Vyazanitsyn, Knyazev, arXiv:2610.39611 | arXiv API | Preprints *(unverified beyond the record)*; abstracts only |
 | Donninger, Bull. Amer. Math. Soc. 61, 659–685 (2024); Costin, Donninger, Glogić, Huang, CMP 343, 299–310 (2016); Donninger, CPAM 64, 1095–1147 (2011) | Crossref | Records OK (the last two as cited in the bibliography of arXiv:2509.12435), not read |
 | Emparan, Herzog, Rev. Mod. Phys. 92, 045005 (2020), arXiv:2003.11394; Emparan, Suzuki, Tanabe, JHEP 06, 009 (2013), arXiv:1302.6382 | INSPIRE | OK. The first: one section read in the TeX. |
+| Christodoulou, Ann. Math. 140, 607 (1994) and 149, 183 (1999); Rodnianski, Shlapentokh-Rothman, Geom. Funct. Anal. 28, 755–878 (2018), arXiv:1705.09674, and Ann. Math. 198, 231–391 (2023), arXiv:1912.08478 | Crossref (10.2307/2118619; 10.2307/121023; 10.1007/s00039-018-0448-9; 10.4007/annals.2023.198.1.3), INSPIRE, arXiv API (abstracts of the last two) | OK. Christodoulou's papers: records only. |
 | Singh, Ann. Henri Poincaré 26, 2355 (2025), arXiv:2210.11325; Zhang, An, Ann. Henri Poincaré 19, 619 (2018), arXiv:1509.07956 | INSPIRE | OK, abstracts read |
 | Cicortas, Rodnianski, arXiv:2612.15843; Singh, Zheng, arXiv:2605.16095; Bambague, Bezares, Clough, Tobias, arXiv:2610.01964; Nützi, Reiterer, Trubowitz, arXiv:2005.03395 | INSPIRE, arXiv API | Preprints, abstracts read. No journal reference. |
 | Ecker, Ecker, Grumiller, *Angle of null energy condition lines in critical spacetimes*, Phys. Rev. D 112, L021505 (2025), arXiv:2411.09233 | INSPIRE | OK, abstract read |

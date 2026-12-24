@@ -3619,6 +3619,28 @@ lacks; a quotation (at most 25 words) with its place.
   coefficient bound 8.2 is made by arXiv:2604.19725 (it cites Theorem 8.2 for |c_k| ≤ 2C/ρ^k); the chapter's source here
   has 8.1. Not resolved, because the printed book was not seen.
 
+### Rigorous self-similar collapse and naked singularities, by dimension and kind of self-similarity (item 3)
+
+Read: abstracts, except where said. "Uniform in D" means one argument or one bound for a range of dimensions that the
+statement itself ranges over.
+
+| Work | Equations and D | Self-similarity | Large D, uniform in D | Read |
+|---|---|---|---|---|
+| Christodoulou, Ann. Math. 140, 607 (1994); 149, 183 (1999) | Spherical Einstein–scalar, D = 4 | Exact, continuous (CSS) | No: D = 4 | Records only |
+| Rodnianski, Shlapentokh-Rothman, Geom. Funct. Anal. 28, 755 (2018), arXiv:1705.09674 | Einstein vacuum, local theory, "all spacetime dimensions" | Asymptotically self-similar; exact solutions of Fefferman–Graham type | A local theory in every dimension, not a critical solution and not uniform | Abstract |
+| Rodnianski, Shlapentokh-Rothman, Ann. Math. 198, 231 (2023), arXiv:1912.08478 | Einstein vacuum 3 + 1, exterior of a naked singularity | A new self-similarity, not spherical | No | Abstract |
+| An, Zhang, Ann. Henri Poincaré 19, 619 (2018), arXiv:1509.07956 | Higher-dimensional vacuum, as R^(3+1) × S², by lifting 4D Einstein–scalar with an exponential potential | CSS (the 4D solutions) | The dimension is fixed by the lift | Abstract |
+| Singh, Ann. Henri Poincaré 26, 2355 (2025), arXiv:2210.11325 | Spherical Einstein–scalar, D = 4 | Approximately self-similar, near Christodoulou's | No | Abstract |
+| Cicortas, Kehle, ARMA 250, 37 (2026), arXiv:2412.09540 (L28) | Spherical Einstein–scalar, D = 4, exterior | Discretely self-similar on a cone, approximately away from it; small field | No | Read, see L28 |
+| Cicortas, Rodnianski, arXiv:2612.15843 | Circular Einstein–scalar, 2 + 1 with Λ < 0 | Not named in the abstract | No | Abstract |
+| Guo, Hadžić, Jang, Ann. PDE 9, art. 4 (2023), arXiv:2112.10826 | Einstein–Euler, 3 + 1 | Relativistic Larson–Penston, CSS | No | Abstract |
+| Reiterer, Trubowitz (W1) | Spherical Einstein–scalar, D = 4 | Discrete, Choptuik's solution, analytic | No | As W1 |
+| Cadiot, Ionescu, Palasek (W2) | Defocusing wave equation, (d, p) = (9, 3), (7, 5), (6, 7) | Discrete | Higher d for p = 3 by dummy variables | As L30 |
+
+Of these only Reiterer–Trubowitz is Choptuik's solution, and none is uniform in D or treats D other than 4 for the
+Einstein–scalar system. The one local theory for every dimension (Rodnianski and Shlapentokh-Rothman, 2018) is for the
+vacuum equations.
+
 ### Known, must be cited
 
 1. **Reiterer and Trubowitz (W1).** Existence of Choptuik's solution at D = 4 by a contraction in a weighted ℓ¹ space,
