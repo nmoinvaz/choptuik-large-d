@@ -3,6 +3,36 @@
 Status: this is a numerical check, not a proof. It does not use the branch `wip/i361-convergent`. Section 1 was
 committed before any numerics. Sections 2 onward are added as the runs finish.
 
+## Verdict
+
+*Status: numerical evidence (float64), one author's second program; nothing here is an enclosure.*
+
+1. **The claim holds numerically at D = ∞.** All coefficients $`a_j, s_j`$ (j ≤ J, odd harmonics up to M) and ω solved
+   together by Newton's method with $`a_{J+1} = 0`$, with no Stokes multiplier, give the stored zeros: M = 1, 3, 5 to
+   1e-10 (the two stored hier.py solves differ by 2e-11), M = 7 to 7e-15 against the multiprecision zero, the second
+   zero at M = 3 (A = 3.7705945805, to 5e-11) and at M = 5, 7, 9, the third zero to 5e-8. The fourth zero was not
+   reproduced (3e-5, not converged). Δ(M) − Δ∞ falls from 4.7e-1 (M = 1) by a factor 20 to 40 per step of 2 in M to
+   −2.8e-14 at M = 21 (Δ∞ = 1.643893745125357; the float64 floor is 3e-14). The value does not move with J from J = 38
+   (to 1e-13 at M = 21, J = 38…62; at J = 34 it is 1e-12 off).
+2. **Finite D.** At M = 17, J = 46 Δ agrees with the stored direct rows to 2e-13 (D = 1000), 2e-13 (250) and 2e-14
+   (100). With J raised (46, 62, 80, 120, 160; M = 15) it agrees to 1e-10 down to D = 34, to 5e-9 at D = 24 (J = 120)
+   and is stable to 1e-6 in J down to **D = 24** (J = 120 against 160: 4e-10). Below D = 22 float64 Newton no longer
+   converges at J = 160 and the values are wrong (at D = 21 off by 1.6e-4 with M = 9; the residual stays small). The
+   radius of convergence in ξ² is 0.07–0.09 at every D from ∞ to 19; the ratio ε/R² (the light cone against the radius)
+   is 0.13 at D = 100, 0.4 at D = 34, 0.6 at D = 24, so the series converges at the light cone over the whole range
+   reached, and the wall expected where the two meet, D ≈ 16, was not reached.
+3. **The other program is reproduced digit by digit.** D = ∞: at most 1.3e-13 apart at M = 3 … 21. Its finite-D table
+   (c(0, θ) = 1) to 3.5e-13 with my `c0const` variant. The reading differs in one place: c(0, θ) = 1 is not a gauge at
+   finite n (c(0, θ) runs from 0.937 to 1.000 at D = 100); it changes Δ by 1.95e-6, −8e-8, 2e-9, −3e-11, −5e-13, 1e-13
+   at M = 9 … 21, so the converged Δ does not depend on it, but most of its M ≤ 13 errors are this restriction.
+4. **Section 4 of its note is sound with a repair.** The backward map as written (s eliminated) is **not compact**: its
+   tail does not tend to 0 but to the norm of the multiplier $`c^{-1}-1`$ (0.21 at ρ = 0.02, 0.50 at 0.035, 1.1 at 0.05,
+   M = 7, J = 130), because the quasilinear term puts a factor la into S that is divided out only for the target. The
+   pair (a, s) with the norm weight $`\tau_j = (\rho(2j+2))^{-1/2}`$ on s is compact with the bound
+   $`\lVert c\rVert_\rho/\sqrt{\rho(2j'+1)}`$. The 1/n terms change it by $`2.3\,\varepsilon/\rho`$, not
+   $`\varepsilon/\rho`$. At M = 21, J = 46 no block inside the truncation brings the tail below 1/2 (smallest 0.84 at jb
+   = 40, ρ = 0.035, in both forms); the block needed is j ≈ 100 to 120 with harmonics up to 9.
+
 ## 1. The equations, exact in n, in the variable ξ = x/√n
 
 ### 1.1 Substitution
@@ -566,6 +596,15 @@ $`O(1/(n\rho))$ with constant 2.3, which gives D ≳ 150, not the whole range. (
 the numbers are float64 norms of the truncated Jacobian, and the tails over $`j > J`$
 and $`\lvert\mu\rvert > M`$ are not included (they add to the tail). Its own list of what is not shown stands.
 
-## 7. Verdict
+## 7. What is not done, and the limits
 
-See the first lines of this page's report: `~/out361cs/REPORT.md` (copied to the issue).
+* No interval arithmetic; every ± is float64 noise or a spread over J, not an enclosure.
+* The fourth excited zero is not reproduced. The third is reproduced to 5e-8 only.
+* The wall near D = 16 is not reached: float64 Newton stops converging below D = 22 at J = 160 (conditioning), and a run
+  at J = 240 was killed after the ramp took more than an hour. The estimate D ≈ 16 is from the radius, not from a failed
+  run.
+* The tails over j > J and |μ| > M are not part of the norms of section 6. The block sizes quoted there (j ≈ 100 to 120)
+  are extrapolations of the computed tails in J = 130 (M = 7) to jb = 100 and 120.
+* The tail of the 1/n argument (the constant 2.3) is measured for the model with c(0, θ) = 1 at M = 15, J = 46, ρ =
+  0.035.
+* The solver was not run at D < 15 and not for ω other than the selected one beyond the basin runs of section 3.

@@ -167,6 +167,19 @@ def main(d):
                     break
             cells.append("" if lowest is None else f"{lowest:g}")
         print(f"| {J} | " + " | ".join(cells) + f" | last row computed: D = {min(ds):g} |")
+    f9 = os.path.join(d, "series_second_finite_scaledM9_J160.csv")
+    if os.path.exists(f9):
+        print("\n### M = 9, J = 160 (scaled units, chord steps): the same scan to lower D; M = 9 itself is off by 1e-6 to 1e-4 here\n")
+        print("| D | Delta(M=9, J=160) | minus stored (spline) | ε/R² | Newton step at the end |")
+        print("|---|---|---|---|---|")
+        for r in csv.reader(open(f9)):
+            try:
+                D = float(r[0])
+            except ValueError:
+                continue
+            if D < 15 or D == 100:
+                continue
+            print(f"| {D:g} | {float(r[3]):.10f} | {float(r[3]) - float(cs(D)):+.1e} | {float(r[7]):.2f} | {float(r[8]):.0e} |")
     # the check: Delta(M = 21, J = 46) is within 1e-12 of Delta_inf (the sum of the M and J errors is 3e-14)
     d21 = float(b[21]["Delta"]) - DELTA_INF
     if abs(d21) > 1e-12:
