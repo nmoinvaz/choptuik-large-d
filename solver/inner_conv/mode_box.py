@@ -302,7 +302,10 @@ class Piece(Fields):
         say(f"  thin {time.time() - t1:.0f} s ({max(c[5] for c in cs):.0f}, {max(c[8] for c in rs):.0f}), orders {dz - 1}, {dq - 1}; residuals: columns {rz.max():.1e} (nodes {max(b_.max() for b_ in bz):.1e}, first {max(c[4] for c in cs):.1e}, between {max(a1, a2, a3):.1e}), rows {ry.max():.1e} (nodes {max(b_.max() for b_ in by):.1e}, between {max(aP, aT, aE, aK):.1e})")
         # Z, Y, s and q as polynomials in x and y
         zm, ym, qm = mix(Mn, zs), mix(Mn, y), mix(Mn, qf); Zn = np.abs(zm).sum((0, 1)).sum(0) * (1 + 1e-9) + top_ * rz / (1 - nu); Yp = np.abs(ym).sum((0, 1)) * (1 + 1e-9); yb = Yp.sum(0) + float(ry.max()) * col / (1 - nu); vs = v.sum(0) * (1 + 1e-9) + rest + small; ec = float(yb.max()) * rz * (1 + 1e-9) + 60 * U * k * La * np.abs(zs[:, :, n:]).sum((1, 2)).max(0); es = float(ec.max())
-        reg = vs + (nb @ v + nu * (rest + small)) / (1 - nu); S = zm[:, :, n:].transpose(1, 0, 2, 3); "keep" in kw and np.savez(kw["keep"], S=S); got = inverse_poly(S)
+        reg = vs + (nb @ v + nu * (rest + small)) / (1 - nu); S = zm[:, :, n:].transpose(1, 0, 2, 3); "keep" in kw and np.savez(kw["keep"], S=S, es=es); dropped = 0.0
+        for ax in (1, 0):                                                  # the last orders are rounding; without them the series of the inverse is short
+            size = np.abs(S).sum(2).max(-1).sum(1 - ax); past = np.append(size[::-1].cumsum()[::-1], 0.0); top = max(2, int(np.argmax(past <= 0.1 * es))); dropped += float(past[top]); S = S[:, :top] if ax else S[:top]
+        es += dropped * (1 + 1e-9); got = inverse_poly(S)
         if got is None: return None, dict(info, near=9.0, es=es)
         W, trunc = got; aW = np.abs(W).sum((0, 1)); nW = float(aW.sum(0).max()); eps = es * nW / (1 - trunc); info.update(sinv=nW, es=es, eps=eps, trunc=trunc, orders=[dz - 1, dq - 1, len(W) - 1, W.shape[1] - 1])
         if eps > 0.2: return None, dict(info, near=9.0)
@@ -332,7 +335,7 @@ class Piece(Fields):
 def inverse_poly(S, bits=300, most=90):
     """W(x, y) with S W = 1 + a rest on |x|, |y| <= 1 for S(x, y) = sum S[m, a] x^m y^a: float arrays [m, a] and a bound of the rest; None if the series does not settle. W is any polynomial; the rest is an enclosure"""
     from flint import acb, acb_mat, arb, ctx
-    k = S.shape[-1]; old, ctx.prec = ctx.prec, bits; Ky = S.shape[1]; Kw = int(kw.get("Kw", Ky + 2))
+    k = S.shape[-1]; old, ctx.prec = ctx.prec, bits; Ky = S.shape[1]; Kw = int(kw.get("Kw", Ky + 6))
     try:
         mat = lambda x: acb_mat(k, k, [acb(float(v.real), float(v.imag)) for v in x.ravel()]); size = lambda A: max(float(sum((abs(A[i, j]).upper() for i in range(k)), arb(0))) for j in range(k)); num = lambda A: np.array([[complex(A[i, j].mid()) for j in range(k)] for i in range(k)]); amp = np.abs(S).sum(-2).max(-1); P = {(m, a): mat(S[m, a]) for m in range(len(S)) for a in range(Ky)}
         W = {(0, 0): P[0, 0].inv().mid()}; first = size(W[0, 0]); neg = -W[0, 0]; m = 0; tiny = 1e-24 * first; sz = {(0, 0): first}
@@ -343,7 +346,7 @@ def inverse_poly(S, bits=300, most=90):
                 acc = acb_mat(k, k)
                 for i in range(min(m, len(S) - 1) + 1):
                     for b in range(min(a, Ky - 1) + 1):
-                        if (i, b) != (0, 0) and (m - i, a - b) in W and amp[i, b] * sz[m - i, a - b] > 1e-4 * tiny: acc += P[i, b] * W[m - i, a - b]
+                        if (i, b) != (0, 0) and (m - i, a - b) in W and amp[i, b] * sz[m - i, a - b] * first > 1e-2 * tiny: acc += P[i, b] * W[m - i, a - b]
                 w = (neg * acc).mid(); sz[m, a] = size(w); W[m, a] = w; worst = max(worst, sz[m, a])
             if m >= 3 and worst < 1e3 * tiny: break
             if m >= most or worst > 1e8 * first: return None
