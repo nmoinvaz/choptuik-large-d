@@ -314,7 +314,7 @@ def cmd_zeros(mod):
     res = []
     for s in starts:
         z, st = secant(mod, acb(s.real, s.imag))
-        say(f"zero near {s}: {fmt(z, 12)}   last step {st:.1e}")
+        say(f"zero near {s}: {z.real.str(22, radius=False)} {z.imag.str(22, radius=False)}i   last step {st:.1e}")
         res.append((float(z.real.mid()), float(z.imag.mid())))
     return True, res
 
@@ -401,11 +401,11 @@ def cmd_count(mod):
         roots = mpm.polyroots(coef, maxsteps=200, extraprec=50)
         say("zeros from the moments:", ", ".join(f"{float(r.real):.5f}{float(r.imag):+.5f}i" for r in roots))
     pol = []
-    for r in roots:
+    for r in (roots if kw.get("polish", "1") == "1" else []):
         z, st = secant(mod, acb(float(r.real), float(r.imag)))
         pol.append(z)
         say(f"  polished: {fmt(z, 12)} (last step {st:.1e})")
-    res = dict(J=mod.J, M=mod.M, re=re, line=LINE, count=cnt, moments=mom, zeros=[(float(z.real.mid()), float(z.imag.mid())) for z in pol])
+    res = dict(J=mod.J, M=mod.M, re=re, line=LINE, count=cnt, moments=mom, roots_from_moments=[(float(r.real), float(r.imag)) for r in roots], zeros=[(float(z.real.mid()), float(z.imag.mid())) for z in pol])
     if kw.get("out"):
         json.dump(res, open(kw["out"], "w"), indent=1)
     return ok
