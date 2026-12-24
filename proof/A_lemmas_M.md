@@ -1711,7 +1711,7 @@ selection condition holds at exactly one point, and the zero is simple. Assuming
 fundamental zero, the status is *certified*. The trusted code is the fundamental zero's, with `certify_M.py` at
 `CERTIFY_M_NTAY=28 CERTIFY_M_NJAC=16` (higher Taylor orders; the defaults leave every other result unchanged).
 
-| | first zero | second zero |
+| | zero at A = 3.4462 | zero at A = 3.5265 |
 |---|---|---|
 | centre p̂ (A, ω/ω∞) | 3.446218246366727…, 0.347606965217407… | 3.526473056695715…, 0.211497981391215… |
 | box (h, w) | (10⁻¹², 10⁻¹³) | (10⁻¹³, 10⁻¹³) |
@@ -1722,17 +1722,17 @@ fundamental zero, the status is *certified*. The trusted code is the fundamental
 | (H3) ρ₆ₐ | 0.01365 | 0.01259 |
 
 **The certificates are the stored files.** They are the box and point runs:
-- first zero: raw `I1079-macm3/levers/data/`, `A_M_box_M3x1E2_h1e-12_w1e-13.json` (sha256 5a736fd2…) and
+- zero at A = 3.4462: raw `I1079-macm3/levers/data/`, `A_M_box_M3x1E2_h1e-12_w1e-13.json` (sha256 5a736fd2…) and
   `A_M_point_M3x1E2.json` (8d7337a8…);
-- second zero: raw `I1081-dh610/record_c/`, `A_M_box_M3x2E2_h1e-13_w1e-13.json` (7cd7c809…) and
+- zero at A = 3.5265: raw `I1081-dh610/record_c/`, `A_M_box_M3x2E2_h1e-13_w1e-13.json` (7cd7c809…) and
   `A_M_point_M3x2E2.json` (f060ecff…).
 
 They pass where they are loaded (Linux and macOS). Each box run depends on the last bits of its Lohner frames, the
 float64 matrices Q, and not on the working precision: at 384 bits the margins equal those at 256 to the printed digits
-(#1081). At the first zero every rerun passed: three machines, and six runs with the frames moved by one unit in the
-last place. The second zero's first certificate, on the box (10⁻¹², 10⁻¹²), passed on three machines but in only 2 of 6
-runs with the frames moved (smallest margin −0.774). Its certificate of record, on (10⁻¹³, 10⁻¹³), passes in 6 of 6 such
-runs with every margin above +0.82. So its reruns reproduce it, and its zero enclosure is narrower: A in
+(#1081). At the zero at A = 3.4462 every rerun passed: three machines, and six runs with the frames moved by one unit in
+the last place. The first certificate of the zero at A = 3.5265, on the box (10⁻¹², 10⁻¹²), passed on three machines but
+in only 2 of 6 runs with the frames moved (smallest margin −0.774). Its certificate of record, on (10⁻¹³, 10⁻¹³), passes
+in 6 of 6 such runs with every margin above +0.82. So its reruns reproduce it, and its zero enclosure is narrower: A in
 [3.52647305669571, 3.52647305669572], ω/ω∞ in [0.211497981391210, 0.211497981391221]. The review is
 notes/EXCITED_REVIEW_1079.md, with its checks in `solver/proof/review_1079/`; the Linux rerun is raw `I1079-dh610/`.
 
@@ -1743,13 +1743,13 @@ Whether these zeros persist as M grows is not settled (#1080). The three earlier
 
 At D = ∞ the selection rule has zeros besides the three of §6 and 7.1. Each predicts another echoing solution at large
 D. At M = 3 three of them are located (`solver/inner_stokes/data/second_zero_by_M.csv`, notes/HARMONY.md): the second
-zero and two more, called Z1 (third) and Z2 (fourth). The second zero here is the one at A = 3.7706, not the second zero
-of 7.1 (A = 3.5265). The hypotheses of §6 hold at all three, so Theorem A(3) holds at each: in its box the
-three-harmonic selection condition holds at exactly one point, and the zero is simple. Assuming Braaksma's theorem, as
-before, the status is *certified*. The trusted code is that of 7.1 (`certify_M.py` at
-`CERTIFY_M_NTAY=28 CERTIFY_M_NJAC=16`, no `--hier`, whose comparison is with the fundamental zero), plus the changes
-listed below. Every number in the table is read from a stored file by `excited_echo_zeros_M3.py`, which writes
-`data/excited_echo_zeros_M3.csv`.
+zero and two more, called Z1 (third) and Z2 (fourth). The second zero here is the one at A = 3.7706; the two zeros of
+7.1 are named by their A, 3.4462 and 3.5265 (the names of `data/excited_echo_zeros_M3.csv` are this table's). The
+hypotheses of §6 hold at all three, so Theorem A(3) holds at each: in its box the three-harmonic selection condition
+holds at exactly one point, and the zero is simple. Assuming Braaksma's theorem, as before, the status is *certified*.
+The trusted code is that of 7.1 (`certify_M.py` at `CERTIFY_M_NTAY=28 CERTIFY_M_NJAC=16`, no `--hier`, whose comparison
+is with the fundamental zero), plus the changes listed below. Every number in the table is read from a stored file by
+`excited_echo_zeros_M3.py`, which writes `data/excited_echo_zeros_M3.csv`.
 
 | | second zero | Z1 (third) | Z2 (fourth) |
 |---|---|---|---|
