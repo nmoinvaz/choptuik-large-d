@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 566 result · 83 negative · 107 correction · 7 retraction · 51 superseded
+58 discovery · 567 result · 83 negative · 107 correction · 7 retraction · 51 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f956"></a>F956 | 2026-12-24 | The Stokes derivative of the fast mode at the join, D_k = M(xi1)^-1 DJ, is computed at M = 3 and 5 in 256 bits; xi1 = 0.2 and 0.3 agree to 1.3e-23. The projected join's weak-block rows do not pass the test against it: at M = 3 the slow pair approaches it like 1/n but the fit over all D does not, and at M = 5, D up to 500, the rows cannot be told from the second zero's. | numerical evidence | selection rule | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f955"></a>F955 | 2026-12-24 | A fifth echoing zero exists at M = 5: (A, w/w_inf) = (5.455003, 1.362651), \|r1\| 1e-32, winding +1, Delta 1.2064 at D = infinity. Of the box A 5.1-5.8, w 1.22-1.47, 88.4% has no zero and 11.6% is open. M = 7 is not reached, so it is not yet counted. No fit in k meets the 1e-2 bar; A^2 = a + b k + c ln(k + 1) comes closest (0.016 of a spacing at M = 5, 0.010 at M = 7). | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f953"></a>F953 | 2026-12-24 | Second reader of the B8 bound algebra (b8_alg, b8m_lc's evaluate and lipschitz, build_dq): no fault found. Planted truth, 2799 draws an operation, none below the true value, 9 controls fail. An own implementation of G1, g^ and G on L gives the certificate's sums to 6 digits at M = 1 and 3. inv_lo and scale_lo do not check positivity; their callers are positive. | numerical evidence | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f952"></a>F952 | 2026-12-24 | M = 9 point certificate, pilot: zero to a full step of 1.2e-57, same on the 0.15 arc; start data need 384 bits, outer width 1e-24; orders 32/20 cost about 29 h a box on dh610 (scaled from M = 7). Untested: inner widths, second-order term, arc leg, the arc margin to a singularity of y+. Also: the M = 1 branch point of A_certify 12.1 is at angle -2.2044, not -2.1198. | numerical evidence | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
