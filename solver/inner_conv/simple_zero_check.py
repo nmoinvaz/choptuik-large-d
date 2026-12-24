@@ -12,18 +12,22 @@ series system (conv_mp.py's closure), with the linearized recurrence written her
       the ratio of the eigenvector's components;
   K3  L against a central difference of the fitted amplitudes of the value series (step 1e-20);
   K4  planted: the theta shift D_(0,mu) -> i mu D_(0,mu) keeps the series convergent, so its column is zero;
-  K5  the same Jacobian from the lateral jump J_nu = D+_nu - conj D+_-nu at xi = 0.3 (../inner_stokes/lateral_np.py,
-      double precision; it starts from lateral.py's own truncated series at r0 and fits no late coefficient): nonsingular;
-  K6  at M = 3 that matrix against the certified box's Jacobian (../proof/data/A_M_box_M3_1e-10.json).
+  K5  the same Jacobian from the lateral jump J_nu = D+_nu - conj D+_-nu at xi = 0.2 (../inner_stokes/lateral_np.py,
+      double precision; it starts from lateral.py's own truncated series at r0 and fits no late coefficient): it vanishes
+      at the zero, and it is nonsingular beyond the difference error, |J^-1 (J(2h) - J(h))| < 0.1;
+  K6  at M = 3, xi = 0.3: that matrix against the certified box's Jacobian (../proof/data/A_M_box_M3_1e-10.json), entry
+      by entry. It is too ill-conditioned there (about 5e7) for double precision to decide its determinant.
 
 K2 and K5 are two readings of DS; the map between L and the jump (the fast solutions at xi = 0.3) is not computed here.
 
     simple_zero_check.py [--M=1,3] [--J=200] [--prec=600] [--Jz=120] [--nc=13] [--csv=data/simple_zero.csv]
-    simple_zero_check.py --mutate=leading|sign|moved|column      exit 1 when a criterion fails
+    simple_zero_check.py --mutate=leading|sign|moved|column|deep  exit 1 when a criterion fails
 
 The CSV is data/simple_zero.csv, written by  simple_zero_check.py --csv=data/simple_zero.csv
 --mutate=leading gives C(0) a variation (K0 fails). sign: one wrong sign in one product-rule term of the recurrence (K1,
-K3). moved: A times 1.001, off the zero (K4, K6). column: the box's B3 and C3 columns exchanged (K6).
+K3). moved: A times 1.001, off the zero (K4, K5, K6). column: the box's B3 and C3 columns exchanged (K6).
+The turn to the real axis is at |xi| <= 0.2, as in the certificate: turning at 0.3 (lateral_np.jump's r1 = 0.3) returns a
+jump of order 10^3 at the M = 3 zero. deep: K5 at xi = 0.13, where the jump is below the double-precision noise (K5 fails).
 Needs no 80-bit longdouble."""
 import csv
 import json
@@ -40,7 +44,8 @@ from flint import acb, arb, arb_mat, ctx
 import stokes_link as SL
 from stokes_link_check import Model
 
-BARS = dict(K0=1e-30, K1=1e-60, K2sv=0.01, K2win=1e-8, K2harm=1e-8, K3=1e-15, K4=1e-20, K5sv=0.01, K6=1e-5)
+BARS = dict(K0=1e-30, K1=1e-60, K2sv=0.01, K2win=1e-8, K2harm=1e-8, K3=1e-15, K4=1e-20, K5zero=1e-9, K5res=0.1, K6=1e-5)
+JUMP_STEP = {1: 1e-5, 3: 1e-7}
 
 
 def leading(M, mutate):
@@ -148,16 +153,38 @@ def tomp(x):
 
 
 def late(seqs, gam, modes, J, nc, window):
-    """the matrix a_(k,0) (modes x series) from harmonic modes[k] of each series; also the fit's largest residual"""
+    """the matrix a_(k,0) (modes x series) from harmonic modes[k] of each series, by least squares over j0 <= j <= j1, and the
+    largest residual. The design matrix is that of stokes_link.fit, factored once (Gram-Schmidt) at twice the digits of the
+    data: at M = 3 its columns are too nearly dependent for mpmath's qr_solve at the data's precision."""
     j0, j1 = J - window[0], J - window[1]
-    L = mp.matrix(len(gam), len(seqs)); res = 0.0; cache = {}
-    for q, sq in enumerate(seqs):
-        for k, mu in enumerate(modes):
-            if (mu, q) not in cache:
-                cache[mu, q] = SL.fit({j: tomp(sq[j][mu]) for j in range(j0, j1 + 1)}, gam, j0, j1, nc)
-            a, r = cache[mu, q]
-            L[k, q] = a[k]; res = max(res, r)
-    return L, res
+    L = mp.matrix(len(gam), len(seqs)); res = mp.mpf(0)
+    with mp.workdps(2 * mp.mp.dps):
+        cols = [(k, m) for k in range(len(gam)) for m in range(nc + 1)]
+        scale = [1 / mp.gamma(j + mp.re(gam[0])) for j in range(j0, j1 + 1)]
+        Q, R = [], [[mp.mpc(0)] * len(cols) for _ in cols]
+        for c, (k, m) in enumerate(cols):
+            v = [mp.gamma(j + gam[k] - m) * scale[j - j0] for j in range(j0, j1 + 1)]
+            for a, q in enumerate(Q):
+                R[a][c] = mp.fdot(v, q, conjugate=True)
+                v = [x - R[a][c] * y for x, y in zip(v, q)]
+            R[c][c] = mp.sqrt(mp.fsum(abs(x) ** 2 for x in v))
+            Q.append([x / R[c][c] for x in v])
+        cache = {}
+        for q, sq in enumerate(seqs):
+            for k, mu in enumerate(modes):
+                if (mu, q) not in cache:
+                    b = [tomp(sq[j][mu]) / mp.mpf(2) ** j * scale[j - j0] for j in range(j0, j1 + 1)]
+                    y, r = [], list(b)
+                    for col in Q:
+                        y.append(mp.fdot(r, col, conjugate=True))
+                        r = [u - y[-1] * v for u, v in zip(r, col)]
+                    x = [mp.mpc(0)] * len(cols)
+                    for c in reversed(range(len(cols))):
+                        x[c] = (y[c] - mp.fsum(R[c][d] * x[d] for d in range(c + 1, len(cols)))) / R[c][c]
+                    cache[mu, q] = x
+                    res = max(res, max(abs(u) / abs(v) for u, v in zip(r, b) if v != 0))
+                L[k, q] = cache[mu, q][cols.index((k, 0))]
+    return L, float(res)
 
 
 def smallest_sv(L):
@@ -179,21 +206,30 @@ def column_diff(A, B):
     return float(max(max(abs(A[i, j] - B[i, j]) for i in range(B.rows)) / max(abs(B[i, j]) for i in range(B.rows)) for j in range(B.cols)))
 
 
-def jump_jacobian(M, p, w_inf, h=1e-5):
-    """d (Re J1, Im J1, ..) / d (A, wf, B3, C3) of the lateral jump at xi = 0.3 by central differences, double precision"""
-    from lateral_np import jump, Fharm
+def jump_jacobian(M, p, w_inf, h, x1):
+    """(g, dg/dp) for g = (Re J1, Im J1, ..) at xi = x1 and p = (A, wf, B3, C3), dg/dp by central differences, double
+    precision: the ray 3 pi / 8 to |xi| = min(x1, 0.2), the arc to the real axis, and for x1 > 0.2 the axis to x1 (the
+    certificate's path at x1 = 0.3)."""
+    import numpy as np
+    import lateral_np as LN
 
     def g(q):
         d = mp.mp.dps
-        _, JD, _, _ = jump(M, q[1] * w_inf, Fharm(q[0], *(q[2:] or (0.0, 0.0))), r1=0.3)
+        w, phi, r0 = q[1] * w_inf, 3 * np.pi / 8, 0.1 if M == 1 else 0.085
+        Y0, _, _ = LN.series_data(LN.Fharm(q[0], *(q[2:] or (0.0, 0.0))), w, M, r0 * np.exp(1j * phi), True)
+        nm = LN.NP(M, w, True)
+        r = min(x1, 0.2)
+        Y = nm.path(Y0, [("ray", phi, r0, r), ("arc", r, phi, 0.0)] + ([("real", r, x1)] if x1 > r else []), rtol=3e-14, atol=1e-20)
         mp.mp.dps = d                                       # lateral_np sets its own precision
-        return [f(JD[nu]) for nu in range(1, M + 1, 2) for f in (lambda x: float(x.real), lambda x: float(x.imag))]
+        D = {mu: Y[k] for k, mu in enumerate(nm.odd)}
+        J = [D[nu] - np.conj(D[-nu]) for nu in range(1, M + 1, 2)]
+        return [float(x) for z in J for x in (z.real, z.imag)]
 
     cols = []
     for k in range(len(p)):
         a, b = list(p), list(p); a[k] += h; b[k] -= h
         cols.append([(x - y) / (2 * h) for x, y in zip(g(a), g(b))])
-    return mp.matrix([[cols[k][i] for k in range(len(p))] for i in range(len(p))])
+    return mp.matrix(g(p)), mp.matrix([[cols[k][i] for k in range(len(p))] for i in range(len(p))])
 
 
 def box_jacobian(mutate):
@@ -302,24 +338,31 @@ def run(M, opt, rows, fails):
     x = float(max(abs(col[k, 0]) / max(abs(L[k, q]) for q in range(n)) for k in range(n)))
     bar("K4", x < BARS["K4"], "shift_column_over_L", f"{x:.3e}")
 
-    jj = jump_jacobian(M, p, float(w_inf.mid()))
-    jj2 = jump_jacobian(M, p, float(w_inf.mid()), h=2e-5)
+    x1, h = (0.13 if mutate == "deep" else 0.2), JUMP_STEP[M]
+    g0, jj = jump_jacobian(M, p, float(w_inf.mid()), h, x1)
+    _, jj2 = jump_jacobian(M, p, float(w_inf.mid()), 2 * h, x1)
     names = ["A", "wf", "B3", "C3"][:n]
+    row("K5", "xi1", f"{x1:g}"); row("K5", "difference_step", f"{h:g}")
     for i in range(n):
         for k in range(n):
-            row("K5", f"dg{i}_d{names[k]}", mp.nstr(jj[i, k], 8))
-    row("K5", "two_steps_rel", f"{column_diff(jj2, jj):.3e}")
-    sv = smallest_sv(jj)
-    bar("K5", sv > BARS["K5sv"], "smallest_singular_value_equilibrated", f"{sv:.4f}")
-    row("K5", "determinant", mp.nstr(mp.det(jj), 8))
+            row("K5", f"dg{i}_d{names[k]}", mp.nstr(jj[i, k], 12))
+    x = float(max(abs(v) for v in mp.lu_solve(jj, g0)))
+    bar("K5", x < BARS["K5zero"], "newton_step_of_jump_at_zero", f"{x:.3e}")
+    x = float(mp.mnorm(mp.inverse(jj) * (jj2 - jj), mp.inf))
+    bar("K5", x < BARS["K5res"], "norm_inverse_times_step_difference", f"{x:.3e}")
+    row("K5", "smallest_singular_value_equilibrated", f"{smallest_sv(jj):.4e}")
+    row("K5", "determinant", mp.nstr(mp.det(jj), 6))
 
     if M == 3:
         box, rad, pb = box_jacobian(mutate)
+        _, far = jump_jacobian(M, p, float(w_inf.mid()), 1e-8, 0.3)
         row("K6", "point_vs_box_centre", f"{max(abs(a - b) for a, b in zip(p, pb)):.3e}")
         row("K6", "box_enclosure_radius_rel", f"{rad:.3e}")
-        row("K6", "box_determinant", mp.nstr(mp.det(box), 8))
-        x = column_diff(jj, box)
+        row("K6", "box_determinant", mp.nstr(mp.det(box), 6))
+        row("K6", "box_smallest_singular_value_equilibrated", f"{smallest_sv(box):.4e}")
+        x = column_diff(far, box)
         bar("K6", x < BARS["K6"], "jump_vs_certified_jacobian_rel", f"{x:.3e}")
+        row("K6", "norm_inverse_certified_times_difference", f"{float(mp.mnorm(mp.inverse(box) * (far - box), mp.inf)):.3e}")
     print(f"M {M} done in {time.time() - t0:.0f} s", flush=True)
 
 
@@ -330,7 +373,7 @@ def main():
         if k not in opt:
             raise SystemExit(__doc__)
         opt[k] = int(v) if isinstance(opt[k], int) else v
-    if opt["mutate"] not in (None, "leading", "sign", "moved", "column"):
+    if opt["mutate"] not in (None, "leading", "sign", "moved", "column", "deep"):
         raise SystemExit(__doc__)
     rows, fails = [], []
     for M in (int(x) for x in opt["M"].split(",")):

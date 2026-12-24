@@ -1,0 +1,85 @@
+M,check,key,value
+1,K0,max_abs_A0_A0_minus_half,1.09e-71
+1,zero,A,2.54214804761656085586565180065
+1,zero,omega,2.96977670854890300448186938764
+1,K1,recurrence_vs_conv_mp_rel,8.064e-178
+1,K2,gamma0_harmonic1,(-2.731258348 + 2.49184992942j)
+1,K2,gamma1_harmonic-1,(-2.731258348 - 2.49184992942j)
+1,K2,L_00,(-291.064365312 + 795.186015806j)
+1,K2,L_01,(-613.455341797 - 978.29940642j)
+1,K2,L_10,(-291.064365312 - 795.186015806j)
+1,K2,L_11,(-613.455341797 + 978.29940642j)
+1,K2,fit_residual,1.346e-50
+1,K2,smallest_singular_value_equilibrated,0.6221
+1,K2,two_windows_rel,6.015e-18
+1,K2,other_harmonics_vs_eigenvector_rel,6.341e-19
+1,K3,central_difference_vs_L_rel,7.768e-38
+1,K4,shift_column_over_L,5.654e-101
+1,K5,xi1,0.2
+1,K5,difference_step,1e-05
+1,K5,dg0_dA,-2.94620959573e-6
+1,K5,dg0_dwf,4.86073577222e-6
+1,K5,dg1_dA,-3.88486465219e-7
+1,K5,dg1_dwf,-3.23263360524e-6
+1,K5,newton_step_of_jump_at_zero,8.677e-11
+1,K5,norm_inverse_times_step_difference,3.034e-05
+1,K5,smallest_singular_value_equilibrated,7.3074e-01
+1,K5,determinant,1.14123e-11
+3,K0,max_abs_A0_A0_minus_half,3.41e-71
+3,zero,A,2.72647588563088003728342226555
+3,zero,omega,3.88177304253162692686071294039
+3,K1,recurrence_vs_conv_mp_rel,6.100e-179
+3,K2,gamma0_harmonic3,(-3.23700857276 + 11.2786466442j)
+3,K2,gamma1_harmonic1,(-3.21764209894 + 3.88756111037j)
+3,K2,gamma2_harmonic-1,(-3.21764209894 - 3.88756111037j)
+3,K2,gamma3_harmonic-3,(-3.23700857276 - 11.2786466442j)
+3,K2,L_00,(8501960630.85 - 7465169354.01j)
+3,K2,L_01,(-15323233102.0 + 12095053833.0j)
+3,K2,L_02,(-58105630029.4 + 54346515371.8j)
+3,K2,L_03,(-53682974522.7 - 58308128563.6j)
+3,K2,L_10,(36367.2645795 + 6053.79345376j)
+3,K2,L_11,(-36478.4353497 + 47832.2026963j)
+3,K2,L_12,(-131.047558514 - 2040.30041268j)
+3,K2,L_13,(-1995.50631466 + 232.293269373j)
+3,K2,L_20,(36367.2645795 - 6053.79345376j)
+3,K2,L_21,(-36478.4353497 - 47832.2026963j)
+3,K2,L_22,(-131.047558514 + 2040.30041268j)
+3,K2,L_23,(-1995.50631466 - 232.293269373j)
+3,K2,L_30,(8501960630.85 + 7465169354.01j)
+3,K2,L_31,(-15323233102.0 - 12095053833.0j)
+3,K2,L_32,(-58105630029.4 - 54346515371.8j)
+3,K2,L_33,(-53682974522.7 + 58308128563.6j)
+3,K2,fit_residual,7.802e-82
+3,K2,smallest_singular_value_equilibrated,0.7155
+3,K2,two_windows_rel,6.877e-10
+3,K2,other_harmonics_vs_eigenvector_rel,9.871e-10
+3,K3,central_difference_vs_L_rel,2.191e-34
+3,K4,shift_column_over_L,9.230e-61
+3,K5,xi1,0.2
+3,K5,difference_step,1e-07
+3,K5,dg0_dA,-10.8442934285
+3,K5,dg0_dwf,18.7773993654
+3,K5,dg0_dB3,75.9922133909
+3,K5,dg0_dC3,8.94598050753
+3,K5,dg1_dA,2.9271239127
+3,K5,dg1_dwf,-4.1417766472
+3,K5,dg1_dB3,-22.7796482488
+3,K5,dg1_dC3,69.4559763639
+3,K5,dg2_dA,11.6187402836
+3,K5,dg2_dwf,-24.4466735384
+3,K5,dg2_dB3,-70.8279420847
+3,K5,dg2_dC3,-345.283365872
+3,K5,dg3_dA,-49.0931157503
+3,K5,dg3_dwf,83.5281033663
+3,K5,dg3_dB3,347.641329493
+3,K5,dg3_dC3,-74.1859515266
+3,K5,newton_step_of_jump_at_zero,1.707e-11
+3,K5,norm_inverse_times_step_difference,5.140e-04
+3,K5,smallest_singular_value_equilibrated,7.4570e-07
+3,K5,determinant,0.000128005
+3,K6,point_vs_box_centre,0.000e+00
+3,K6,box_enclosure_radius_rel,3.616e-06
+3,K6,box_determinant,1.14867e+13
+3,K6,box_smallest_singular_value_equilibrated,3.0099e-07
+3,K6,jump_vs_certified_jacobian_rel,2.224e-06
+3,K6,norm_inverse_certified_times_difference,8.743e+00
