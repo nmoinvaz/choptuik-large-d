@@ -36,8 +36,9 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewe
    1.6×10⁻¹⁸ against the box polynomial; Y(0, ·) agrees to 1.7×10⁻¹⁶ in harmonics 1 to 19 and to 2.6×10⁻¹³ over all
    harmonics, which is 0.083 of r. The state's p1 carries no harmonic above its freeze at 25, so that last number is
    the solver's cut. A state at D = 2230 or 2232 is 6.8×10⁻⁶ away, 2×10⁶ r. **This is a comparison of digits of the
-   first row only.** The rows j ≥ 1 are not data (the forward recursion multiplies a difference by 10⁶ in three
-   powers), so "the computed solution lies in the ball" is not proved. Section 7.
+   first row only.** The rows j ≥ 1 are not data: the forward recursion multiplies the cut's 2.6×10⁻¹³ by 6×10⁵ in three
+   powers, and even the resolved harmonics (μ ≤ 15) and ω alone carry the difference below the uniqueness radius only to
+   j = 7. So "the computed solution lies in the ball" is not proved. Section 7.
 
 ## 1. What `A_all.md` states, as used here
 
@@ -402,12 +403,32 @@ neighboring D, 2230 and 2232 (`conv.py` states): j = 0 distance 6.81×10⁻⁶ a
 | the rows j ≥ 1 of the stored state | **not data**. The forward recursion (conv.py's, float64) turns the first-row difference 2.6×10⁻¹³ into 1.6×10⁻⁷ at j = 3, 5.4×10⁻³ at j = 6 and 46 at j = 9; the center's own first row, recursed in float64, differs from its own rows by 9×10⁻¹⁴ at j = 3 (rounding alone) |
 | "the stored solution lies in the ball" | **not proved**. It needs the rows j ≥ 1 of an exact solution near the stored one, that is an a posteriori bound for the solver's solution, which does not exist in the repository |
 
-The review of the spacetime note says the solver's center data "cannot be continued to |u| = ρ by the forward recursion"
-(A_all_spacetime_review.md 6(c)) and puts the growth at about tenfold per power. Here 2.6×10⁻¹³ becomes 1.6×10⁻⁷ in
-three powers, about 85 per power. The two numbers may measure different things (a difference and a relative
-difference); I did not find out. What can be stated is the first-row comparison, with the uniqueness radius as margin
-(5000 times the first-row distance), under the premise that the stored solution approximates an exact solution of the
-equations in X.
+**How far the stored digits go in j.** `center_ball.py --rows=12` makes the rows j ≥ 1 from the stored first row and ω
+by `conv.py`'s forward recursion (float64) and takes the sum over μ of |difference|·ρ^j against the center's own rows.
+The columns are the three readings: the solver's whole first row, its harmonics up to 19 with the center's above
+(`--splice=19`), and up to 15 (`--splice=15`). The last column is the float64 recursion's own noise (the center's first
+row recursed against its own rows).
+
+| j | whole row | μ ≤ 19 | μ ≤ 15 | float64 noise |
+|---|---|---|---|---|
+| 0 | 2.56×10⁻¹³ | 1.6×10⁻¹⁶ | 3.6×10⁻¹⁸ | 0 |
+| 1 | 3.97×10⁻¹¹ | 1.7×10⁻¹⁴ | 8.4×10⁻¹⁸ | 4.8×10⁻¹⁶ |
+| 2 | 3.08×10⁻⁹ | 8.9×10⁻¹³ | 2.6×10⁻¹⁶ | 1.5×10⁻¹⁵ |
+| 3 | 1.61×10⁻⁷ | 3.1×10⁻¹¹ | 5.7×10⁻¹⁵ | 9.0×10⁻¹⁴ |
+| 4 | 6.30×10⁻⁶ | 8.5×10⁻¹⁰ | 9.8×10⁻¹⁴ | 5.0×10⁻¹² |
+| 5 | 2.00×10⁻⁴ | 1.9×10⁻⁸ | 1.4×10⁻¹² | 2.2×10⁻¹⁰ |
+| 7 | 1.24×10⁻¹ | 5.6×10⁻⁶ | 1.8×10⁻¹⁰ | 2.3×10⁻⁷ |
+| 8 | 2.52 | 8.1×10⁻⁵ | 1.7×10⁻⁹ | 6.3×10⁻⁶ |
+
+The sum over j of a column stays below the uniqueness radius 1.4×10⁻⁹ to j = 1 (whole row), j = 4 (μ ≤ 19) and j = 7
+(μ ≤ 15). Past that the difference of a nonzero first row grows without a bound, so the formal series of stored data
+is never in the ball, and the question "is the stored solution in the ball" has no answer from data. (The noise column
+is above the μ ≤ 15 column from j = 3 on because the two recursions of that column are run from inputs that differ by
+10⁻¹⁷ and share their rounding, which the noise column's does not.) The growth is about tenfold per power for the
+resolved harmonics, as the review of the spacetime note says (A_all_spacetime_review.md 6(c)), and about 85 per power
+for the cut, which sits at harmonic 23. What can be stated is the first-row comparison, with the uniqueness radius as
+margin (5000 times the first-row distance), under the premise that the stored solution approximates an exact solution of
+the equations in X.
 
 **Other rungs.** D = 2828, 3214, 4000, 10000: single-D centers from `nk_point.py --centre=1` (float64, 80 s each, J 50,
 M 27, no certificate), and the box polynomial for ω. Only D = 2231 has a closing certificate here, so for the others
