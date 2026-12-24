@@ -223,6 +223,11 @@ DD364L = ("double-precision numerics of the review of Lemma LC(3) (#364, proof/L
           "remainder equation, numpy and math evaluate sample points on L and in the band table, one 5 x 5 solve fixes the gauge; "
           "the series and its residuals are python-flint balls; numerical evidence, certifies nothing, prints only")
 EXEMPT[("lc3_review.py", None)] = DD364L
+DD364X = ("double-precision numerics of the second reading of B7_M3_complex.md (#364, proof/B7_M3_complex_review.md): scipy's DOP853 integrates "
+          "the label flow from acb values of the secant matrix at point parameters, numpy eigenvalues, products and absolute values of matrices "
+          "of at most 13 x 13, libm exponentials and trigonometric values of phases; numerical evidence at points, certifies nothing, and "
+          "writes only JSON of its own numbers into the raw-data repository")
+EXEMPT[("b7_M3_complex_check.py", None)] = DD364X
 DD364V = ("review of J1_close_M3.md (#364, proof/J1_close_M3_review.md), j1_close_M3_rev.py: libm values that only print or compare with a wide margin: "
           "`chain` the ln of ratios of boundary values to the half ball (the margins are e^-17 and more), `domain` a double-precision scan of the ratio "
           "U0 rho / (cos + sin) against the stored balls (to 4 digits), `Gball` and `Gz` the centers of the K boxes that cover the circle |tau| = 0.01 "

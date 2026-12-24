@@ -50,7 +50,7 @@ sys.argv = _ARGV
 ODD, EVEN, NO, NE, NY = RV.ODD, RV.EVEN, RV.NO, RV.NE, RV.NY
 IP, IF, IC = RV.IP, RV.IF, RV.IC
 USTAR = "0.00855"
-Z1 = "5.042898757493765e-4"
+Z1 = OPTS.get("z1", "5.042898757493765e-4")            # --z1=1e-4: a deeper start of the label flow (the tail of lemma L in the flow)
 RP_S = "0.110"
 H_FD = 1e-6                                           # step of the forward differences in each parameter (real direction)
 
@@ -372,7 +372,7 @@ def cmd_krawczyk():
     for cons in (False, True):
         thr = {}
         for kap in (1.0, 1.0001, 1.0025, 10.0, 100.0):
-            thr[kap] = next((90 + t * 0.005 for t in range(0, 8001) if all(r[3] > 0 for r in margins(90 + t * 0.005, kap, cons))), None)
+            thr[kap] = next((90 + t * 0.005 for t in range(0, 14001) if all(r[3] > 0 for r in margins(90 + t * 0.005, kap, cons))), float('nan'))
         print(f"  smallest ln n of Krawczyk (K(B) in int B), {'every row with the largest l~ (b7_core)' if cons else 'componentwise Q'}: "
               + ", ".join(f"kappa {k:g}: {v:.3f}" for k, v in thr.items()))
     ok = all(r[3] > 0 for r in margins(ln, kap0))
