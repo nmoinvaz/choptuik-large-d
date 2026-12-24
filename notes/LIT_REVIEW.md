@@ -3717,7 +3717,10 @@ This is a statement about the works above and about the searches, not about the 
    (arXiv:2112.10826, Ann. PDE 9 (2023), abstract read) and, with Schrecker, the stability of the Newtonian one (W7).
    For Einstein–Vlasov the search found Gundlach's physics papers on spherical perturbations of static solutions and the
    statement that for massless particles a critical solution would have infinitely many growing modes (snippets only,
-   not read); Rendall and Velázquez was not obtained.
+   not read). Rendall and Velázquez (Ann. Henri Poincaré 12, 919 (2011), arXiv:1009.2596; 18, 3565 (2017),
+   arXiv:1604.06576) prove by shooting the existence of non-smooth self-similar massless Einstein–Vlasov solutions and
+   cut them off, and Martín-García and Gundlach (PRD 65, 084026 (2002), gr-qc/0112009) construct the general spherical
+   self-similar ones; by their abstracts none counts growing modes.
 6. **Who first counted unstable eigenvalues in an infinite basis with a computer.** Search: Lanford, Koch, Lessard (W9,
    W12). The earliest found is Lanford's computer-assisted proof for the Feigenbaum fixed point (IHES preprint of April
    1981, Theorem 3, with interval arithmetic). Earlier counts in other fields were not searched for.
@@ -3732,8 +3735,9 @@ Recorded in [REF_CHECK.md](REF_CHECK.md), the addendum of the same date, with th
 ### Gap statement
 
 - **Not obtained.** Ehlich and Zeller's paper; Trefethen's printed book; Lanford's Bull. AMS version;
-  Eckmann–Koch–Wittwer 1984; Eckmann and Wittwer 1985; Koch 2016's text (its abstract was read); Rendall and Velázquez;
-  Emparan, Suzuki and Tanabe 2013; the proofs of W7's energy estimates and the code behind its interval arithmetic.
+  Eckmann–Koch–Wittwer 1984; Eckmann and Wittwer 1985; Koch 2016's text (its abstract was read); the texts of the
+  Einstein–Vlasov papers (abstracts were read); Emparan, Suzuki and Tanabe 2013; the proofs of W7's energy estimates and
+  the code behind its interval arithmetic.
 - **Read in part.** W1 (introduction only here); W5 (Emparan–Herzog's one section); W7 (see its row); W10 (§4.2 and §4.3
   by search); W12 (to Problem 2); W16 (§2 and the start of §6).
 - **Found, not read.** Barker, Nguyen, Sandstede, Ventura and Wahl (arXiv:1710.02500, *Computing Evans functions
