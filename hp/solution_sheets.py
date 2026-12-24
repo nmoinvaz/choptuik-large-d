@@ -12,7 +12,8 @@ Run from the repository root, four processes, each command under 10 minutes; RUN
     python3 hp/solution_sheets.py check [--mutate=sheet|noise|branch|smooth]      # the mutations must exit 1
     python3 hp/solution_sheets.py accuracy --out=RUNS/accuracy.csv                # leave-one-out errors of the rows
     python3 hp/solution_sheets.py plants --grid=G --floor=F --out=RUNS/plants_G_F.csv
-        # G strong, far, weak, weaker, near, named, each with F 0 and F 1e-14; and G sparse with F 0
+        # G strong, far, weak, weaker, near, named, echo, each with F 0 and F 1e-14; G echo with F 1e-10 too;
+        # and G sparse with F 0
     python3 hp/solution_sheets.py real --out=RUNS/real.csv
     python3 hp/solution_sheets.py plants --grid=G --floor=F --shape=bare --out=RUNS/plants_G_bare_F.csv
         # G near and strong: plants with no pole at -|e*|
@@ -712,7 +713,7 @@ def show(z):
     return "%.4f%+.4fi" % (z.real, z.imag)
 
 
-GRIDS = ("strong", "far", "weak", "weaker", "near", "named", "sparse")
+GRIDS = ("strong", "far", "weak", "weaker", "near", "named", "echo", "sparse")
 
 
 def grid(name):
@@ -727,6 +728,8 @@ def grid(name):
         return [(point_text(r, a), f, ("1",)) for f in factors for r in (0.1, 0.3) for a in ANGLES]
     if name == "named":                                      # the branch points the pass criteria named
         return [(k, "1", ("1",)) for k in PLANTS.values()] + [("b", "1", ("1",)), ("c", "1", ("1",))]
+    if name == "echo":                                # planted where the first real run had its two points
+        return [(k, "1", ("1",)) for k in ("0.0272+0.0057i", "0.0142+0.0019i")]
     if name == "near":                                       # around the real crossing of solutions 1 and 2, e = 0.0236
         return [(point_text(r, a), "1", ("1",)) for r in (0.01, 0.02) for a in ANGLES]
     if name == "sparse":
@@ -958,7 +961,7 @@ def run_table(directory, path=None):
     """Put the runs' CSVs of one directory into data/solution_sheets.csv."""
     names = ["accuracy.csv", "real.csv"] + ["difference_%s.csv" % p for p in E_PAIRS] + ["plants_%s_%s.csv" % (g, f) for g in GRIDS[:-1] for f in FLOORS] \
         + ["plants_%s_%s_%s.csv" % (g, v, f) for g in ("near", "strong") for v in ("bare", "13") for f in FLOORS] \
-        + ["plants_sparse_0.csv"]
+        + ["plants_sparse_0.csv", "plants_echo_1e-10.csv"]
     records = []
     for name in names:
         with open(os.path.join(directory, name), newline="") as f:
