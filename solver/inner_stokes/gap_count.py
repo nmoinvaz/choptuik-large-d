@@ -39,7 +39,8 @@ midpoint is new. The two tables, from the repository root:
         consecutive points' tuned (B3, C3) must be each other's prediction, |p_q - p_k - (C_k + C_q)/2 (dA, dw)| at
         most SHEET (two roots of S3 = 0 at one point differ by 0.034 or more in F3, 0.068 in (B3, C3):
         notes/DIRECTION_REVIEW.md 2.3). --mutate=sheet moves one point's B3 by 0.068: must exit 1. --need=DIR writes
-        the midpoints still to compute, DIR/needN.txt. Exit 0 iff the sheet test passes and the windings add up.
+        the midpoints still to compute, DIR/needN.txt. Exit 0 iff there is an area with a grid, and each such area has
+        a valued cell, passes the sheet test and has windings that add up.
     python3 gap_count.py join --dir=D --stored=S [--mutate=sheet]
         the sheet test across to what was there before: every valued point of a gap against every point of the stored
         count's grids (S: raw I1326-mm5/zeros7/final/full) within one base cell of it, and the located M = 3 known zero
@@ -267,12 +268,13 @@ def edge_resid(a, b, k, q):
 
 def cells(o):
     d, mut = o["dir"], o.get("mutate")
-    rows, worst, ok_all = [], 0.0, True
+    rows, worst, ok_all, areas = [], 0.0, True, 0
     for name, gap in GAPS.items():
         grid = os.path.join(d, f"gap{name}", "g_grid.jsonl")
         if not os.path.exists(grid):
             print(f"gap {name}: no grid")
             continue
+        areas += 1
         key, val, why = read(grid)
         leaves, need, whole = count(val, gap, why)
         if "need" in o:
@@ -280,8 +282,8 @@ def cells(o):
                 fh.writelines(f"{a},{w}\n" for a, w in sorted(need))
         t = tuned(key, val)
         print(f"gap {name}: xi1 {', '.join(sorted(radius_of(key, val)))}")
-        if mut == "sheet":
-            k = (leaves[0][1], leaves[0][3])
+        k = next((r[7][0] for r in leaves if r[7]), None)        # a point on a counted cell's boundary
+        if mut == "sheet" and k:
             t[k] = ([t[k][0][0] + 0.068] + t[k][0][1:], t[k][1])
         area, gworst, nedge = {}, 0.0, 0
         for a0, a1, w0, w1, lev, wd, s, pts, cl, reason in leaves:
@@ -303,9 +305,10 @@ def cells(o):
         adds = whole is None or whole == wsum
         print(f"gap {name}: leaf windings add to {wsum}, the box's boundary winds {whole}"
               f"{'' if adds else ': FAIL'}")
+        good = nedge > 0 and gworst <= SHEET
         print(f"gap {name}: sheet test on {nedge} boundary steps, largest residual {gworst:.2e} (bar {SHEET:g}): "
-              f"{'PASS' if gworst <= SHEET else 'FAIL'}")
-        ok_all &= gworst <= SHEET and adds
+              f"{'PASS' if good else 'FAIL'}")
+        ok_all &= good and adds
         worst = max(worst, gworst)
     if "csv" in o and not mut:
         with open(o["csv"], "w", newline="") as fh:
@@ -313,6 +316,7 @@ def cells(o):
             out.writerow("gap,A0,A1,w0,w1,level,winding,max_step_deg,boundary_points,class,sheet_residual,reason"
                          .split(","))
             out.writerows(rows)
+    ok_all &= areas > 0
     note = f" [mutated: {mut}]" if mut else ""
     print(f"CELLS {'PASS' if ok_all else 'FAIL'}: largest sheet residual {worst:.2e}{note}")
     return 0 if ok_all else 1
