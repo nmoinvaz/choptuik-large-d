@@ -131,7 +131,7 @@ def main(d):
     # ---- down scan
     print("\n### Delta(D) down to D = 15: Delta(M, J) − stored (spline; leave-one-out error %.0e)\n" % max(loo))
     by = collections.defaultdict(dict)
-    for f in sorted(glob.glob(os.path.join(d, "finite_down.csv")) + glob.glob(os.path.join(d, "finite_deep*.csv"))):
+    for f in sorted(glob.glob(os.path.join(d, "finite_down.csv")) + glob.glob(os.path.join(d, "finite_deep*.csv")) + glob.glob(os.path.join(d, "finite_scaled_J*.csv"))):
         for r in csv.reader(open(f)):
             try:
                 D = float(r[0])
