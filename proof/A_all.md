@@ -5,7 +5,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 | what | status | trusted code | reviews |
 |---|---|---|---|
 | one solution near the center at D = ∞ (sections 1 to 5) | *certified* | `nk_cert.py` | a second, independent program, `nk_second.py`, closes too ([A_all_second.md](A_all_second.md)) |
-| one solution near the center at every real D ≥ 2002 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); no second program |
+| one solution near the center at every real D ≥ 10026/13 = 771.2 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); no second program |
 | single dimensions from 200 up (section 6) | the runs are being repeated with one version of the code | `nk_point.py` | the same two |
 | the second solution (section 8) | not closed | | |
 
@@ -350,6 +350,29 @@ agree to 2.7×10⁻¹⁸ at every one (`nk_box_compare.py`, exit 0; `--mutate=sh
 *Controls:* `--mutate=center` uses x̄(e_c) for every e, and `--mutate=inverse0` uses X′(e_c). On this box both fail
 (exit 1): Z = 1278 and 19299. Only the samples at the two ends of the box were made with the wrong polynomial, the other
 23 are those of the run. That is enough, because the verdict takes the largest value over the nodes.
+
+**The next box, [1/2000, 13/10000], every D from 10026/13 = 771.2 to 2002.** K = 9, the other sizes as before
+(`data/nk_box2.json`).
+
+| part | at the nodes | on the box |
+|---|---|---|
+| near columns and ω | 0.6305 | 0.8577 |
+| high powers | 0.5780 | 0.5780 |
+| high harmonics | 0.6061 | 0.6061 |
+| X′F | 4.38×10⁻¹⁴ | 2.38×10⁻¹² |
+
+C = 5.49×10⁸ and r = 3.35×10⁻¹¹, so Δ(10026/13) = 1.6572993860 ± 2.3×10⁻¹¹. The run (exit 0) was made with nk_point.py
+at 93c1f3b11, which differs from the reviewed version only in the choice of a weight: a weight is now taken only when
+the norms raised for the neighborhood of the node contract with it too. The reviewer read that change
+([A_all_modes_review.md](A_all_modes_review.md)). Seven rows of the full solver and of section 6 lie in the box and
+agree within their errors (`nk_box_compare.py`, exit 0; `--mutate=shift`, exit 1).
+
+*Controls:* `--mutate=center` gives Z = 2831 and `--mutate=inverse0` Z = 41635 (both exit 1).
+
+*One solution across the boxes* (`nk_box_join.py`): at D = 2002 the two centers are 6.3×10⁻¹⁹ apart in the norm of
+section 2, and the first box has no other zero within (1 − Z)/C = 8.9×10⁻¹⁰ of its center. The zero of the second box
+lies within 3.35×10⁻¹¹ of its center, so it is the same zero (exit 0; `--mutate=shift`, which moves ω by 10⁻⁸, exits 1).
+The solutions of both boxes therefore form one branch.
 
 ## 8. The second solution (not closed)
 
