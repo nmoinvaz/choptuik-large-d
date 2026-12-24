@@ -10,13 +10,16 @@ linearized equations itself, order by order in u, from proof/A_all.md section 1.
     python3 mode_box_review.py weights FIELDS.npz               a weighted residual between the nodes of y
     python3 mode_box_review.py cover POLY RECORDS.jsonl ... --re=-0.1 --fields=A.npz[,B.npz] --cert=nk_box1.json
                                [--poly2=P2.json --r2=R]         one line's records cover 0 <= Im lam <= omega
+    python3 mode_box_review.py moved POLY --code=mode_box.py [--e=1/2000 --R=1e-7 --N=14]
+                               moved_by's bound against the largest change of a field I find with |dY| + |dw| = R
 
 --J --M: the block's largest power and odd harmonic.  Exit 0 when the check holds.
 --mutate= noE (no change of E), B (2j+1 for 2j in the Z equation), c (the background's c' = E c, not E c/2),
 tight (weights: La taken as the Lebesgue
 constant itself, without its margin), drop (cover: the middle record left out), far (cover: the second center's
-omega moved by 1e-8).
+omega moved by 1e-8), low (moved: the bound halved).
 """
+import ast
 import hashlib
 import json
 import os
@@ -327,6 +330,72 @@ def cmd_weights(fields):
     return 0 if ok else 1
 
 
+def function(path, name):
+    """one top-level function of a file, without importing the file"""
+    tree = ast.parse(open(path).read())
+    node = next(v for v in tree.body if isinstance(v, ast.FunctionDef) and v.name == name)
+    space = {}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), space)
+    return space[name]
+
+
+def fields_of(e, w, Y, Mx):
+    """c, W, G, Y1, Z1, R1 and E, Z, P as rows [power, harmonic], the powers already scaled by rho^j"""
+    class Given:
+        def at(s, *a):
+            return w, Y
+    b = Back(Given(), e, len(Y), Mx)
+    N, e1 = len(Y), e / (1 - e)
+
+    def mul(f, g):
+        return np.array([sum(conv(f[k], g[j - k]) for k in range(j + 1)) for j in range(N)])
+
+    def u(f):                                   # times u
+        out = np.zeros_like(f)
+        out[1:] = RHO * f[:-1]
+        return out
+    one = lambda f: f + e1 * u(mul(b.E, f))
+    out = dict(Y=b.Y, c=b.c, W=mul(b.c, b.Y), Z=b.Z, G=mul(b.c, b.Z), E=b.E, P=b.P,
+               Y1=one(b.Y), Z1=e * u(one(b.Z)), R1=e1 * u(b.P - 2 * b.E))
+    return {k: v[:-1] for k, v in out.items()}      # Z[N - 1] is not made
+
+
+def cmd_moved(center):
+    moved_by = function(kw["code"], "moved_by")
+    e = float(Fraction(kw.get("e", "1/2000")))
+    R = float(kw.get("R", "1e-7"))
+    N, Mx = int(kw.get("N", 14)), 33
+    w, Y = center.at(e, N, Mx)
+    base = fields_of(e, w, Y, Mx)
+    norm = lambda f: float(np.abs(f).sum())
+    n = {k: norm(v) for k, v in base.items()}
+    bound = moved_by(n, RHO, e, R, 1 / (1 - 1.01 * R / w))
+    names = ("c", "W", "G", "Y1", "Z1", "R1")
+    worst = dict.fromkeys(names, 0.0)
+    moves = [("w", None, None)] + [("Y", j, m) for j in range(N - 1) for m in range(-Mx, Mx + 1, 2)]
+    for kind, j, m in moves:        # to first order the maps are complex-linear in dY, so single terms reach the sup
+        Y2, w2 = Y.copy(), w
+        if kind == "w":
+            w2 = w - R
+        else:
+            Y2[j, m + Mx] += R
+        g = fields_of(e, w2, Y2, Mx)
+        for k in names:
+            worst[k] = max(worst[k], norm(g[k] - base[k]))
+    bad = 0
+    for k in names:
+        limit = bound[k] * (0.5 if kw.get("mutate") == "low" else 1)
+        bad += not worst[k] <= limit * (1 + 1e-6)       # my change is a difference of float64 sums
+        ratio = limit / worst[k] if worst[k] else np.inf
+        print(f"{k:3s} largest change {worst[k]:.3e}, moved_by {bound[k]:.3e}, bound/change {ratio:.4g}")
+    wmin = center.wc[0] - sum(abs(v) for v in center.wc[1:])
+    for r in (6.14e-13, 5e-14, 1e-15):
+        k_ = 1 / (1 - 1.01 * r / w)
+        print(f"R {r:.2e}: k - 1 in float64 {k_ - 1:.4e}, needed R/wmin {r / wmin:.4e}")
+    print("PASS" if not bad else "FAIL")
+    return 0 if not bad else 1
+
+
 def center_terms(poly):
     o = json.load(open(poly))
     return [{(v[0], v[1]): v[2:6] for v in y} for y in o["Y"]], [Fraction(v) for v in o["w"]]
@@ -412,6 +481,8 @@ def cmd_norms(center, files):
 if __name__ == "__main__":
     args = [v for v in sys.argv[1:] if not v.startswith("--")]
     cmd, poly, rest = args[0], args[1], args[2:]
+    if cmd == "moved":
+        sys.exit(cmd_moved(Center(poly)))
     if cmd == "weights":
         sys.exit(cmd_weights(poly))
     if cmd == "cover":
