@@ -115,3 +115,23 @@ bilinear form.
 
 **Section 3, high harmonics.** Write "2(p+1)/(|2p+1+ia||2p+2+ia|) ≤ (t+1)/(t²+a²), with t = 2p+1 and p the power at which
 B acts". The letter j already names the column's power. Add "and s ≤ M₂+1−M".
+
+## Reruns
+
+The logs are summarized in `solver/inner_conv/data/nk_review_runs.csv` (`nk_probe.py --collect`). The third choice is
+ρ = 39/1024, J = 56, M = 29, M₂ = 95, from a start with 21 harmonics and 46 powers. Its center was saved and used for
+the controls and for rows 2 and 3, in place of the `CENTER.json` that is not in the repository. 6 threads.
+
+| run | exit | R | Z | C | r | Δ |
+|---|---|---|---|---|---|---|
+| third, ρ 39/1024 | 0 | 1.53×10⁻¹² | 0.5792 | 3.34×10⁷ | 7.29×10⁻¹² | 1.64389374513 ± 7.8×10⁻¹² |
+| row 1, ρ 37/1024 | 0 | 7.94×10⁻¹² | 0.3800 | 6.55×10⁷ | 2.56×10⁻¹¹ | 1.6438937451 ± 3.6×10⁻¹¹ |
+| row 2, ρ 41/1024 | 0 | 1.11×10⁻¹¹ | 0.6580 | 1.86×10⁷ | 6.46×10⁻¹¹ | 1.6438937451 ± 5.3×10⁻¹¹ |
+| row 3, ρ 46/1024 | 0 | 1.02×10⁻⁹ | 0.7390 | 8.76×10⁶ | 7.84×10⁻⁹ | 1.64389375 ± 8.3×10⁻⁹ |
+| `--mutate=square` | 1 | 1.87 | 45909 | ∞ | 3.7×10³ | none |
+| `--mutate=shift` | 1 | 1.46×10⁻³ | 0.5792 | 3.38×10⁷ | 6.95×10⁻³ | 1.64 ± 6.9×10⁻³ |
+| `--mutate=inverse` | 1 | 5.68×10⁻¹² | 1.1887 | 7.02×10⁷ | 1.14×10⁻⁸ | 1.64389375 ± 9.8×10⁻⁹ |
+
+± is the radius of the ball in which the zero is the only one. The four enclosures, the three printed in A_all.md and the
+stored value overlap pairwise (exit 0; `--mutate=apart` exits 1). Row 1 reproduces the printed R and Z. Rows 2 and 3
+reproduce Z and C, and give a slightly smaller R and r than printed, from the different center.
