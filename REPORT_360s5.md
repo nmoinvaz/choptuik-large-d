@@ -1,15 +1,17 @@
 # REPORT: Theorem A(5) at the second echoing solution's zero (#360, #1326)
 
-Machine dh170-fedora, branch `wip/i360-echo-m5` (made from `origin/wip/base-echo-m5`), raw folder `I360-dh170/echo_zeros_M5/`.
-Start about 23:15 UTC 23 Dec. Finished by the cap, 21:15 UTC 24 Dec; times below are from `date -u` or file mtimes.
+Machine dh170-fedora, branch `wip/i360-echo-m5` (made from `origin/wip/base-echo-m5`), raw folder
+`I360-dh170/echo_zeros_M5/`. Start about 23:15 UTC 23 Dec. Finished by the cap, 21:15 UTC 24 Dec; times below are from
+`date -u` or file mtimes.
 
 ## Verdict
 
-At (A, ω/ω∞) = (3.661910241, 1.102974183), M = 5, the parts of a certificate that the task names all hold:
-the box (Krawczyk, full box and sub-box), H0, H1, H2 (covering), H3, the sets check, and the frame test (6 of 6).
-Theorem A(5) is *certified* at this zero, conditional on Braaksma's theorem, with the trusted code named in
-proof/A_lemmas_M.md 7.3. Two checks that are not on the task's list did not give a good result and are reported below:
-the independent `crosscheck 5` disagrees at p̂ by 1.3×10⁻⁵ and has no other result, and `d2check` fails.
+At (A, ω/ω∞) = (3.661910241, 1.102974183), M = 5, the parts of a certificate that the task names all hold: the box
+(Krawczyk, full box and sub-box), H0, H1, H2 (covering), H3, the sets check, and the frame test (6 of 6). Theorem A(5)
+is *certified* at this zero, conditional on Braaksma's theorem, with the trusted code named in proof/A_lemmas_M.md 7.3.
+Two checks that are not on the task's list did not give a clean result, and the follow-up (below) found the cause of
+one: `crosscheck 5` disagrees at p̂ by 1.3×10⁻⁵ because `inner_np` is float64 (not an error of p̂), and `d2check` fails
+for a reason that is not the finite-difference step and is not found.
 
 ## Commits (tip: see the last line of the hc message)
 
@@ -57,18 +59,10 @@ fd53fb00a, db9b52a9a, 78b57b237 data: refinements, finite differences, chart, bo
 
 ## Not done, or no result
 
-- `d2check` at M = 5 fails (exit 1). The midpoint ratio is 122 at h = 10⁻²⁰, 10⁻¹⁸ and 10⁻¹⁶, and `--mutate=fd` also
-  exits 1. The rigorous Krawczyk test does not use the finite-difference step it checks.
+- `d2check` at M = 5 fails (exit 1) on the stored finite differences: see the follow-up.
 - `krawczyk --hier` exits 1: `HIER[5]` is the fundamental zero's point.
-- `crosscheck 5`, the independent comparison of J against `inner_np`: 
-  - At p̂ it prints DISAGREE: worst |difference| / max|y| 1.3×10⁻⁵ (J₁, J₃, J₅ at ξ = 0.2: this code ~10⁻⁴¹, `inner_np`
-    10⁻⁶ to 10⁻⁵); M = 3 agreed to 10⁻¹². The cause is not known. `inner_np` is a floating-point series, so its accuracy
-    is one candidate; I did not test that.
-  - At the stored `XCHECK[5]` it ran 81 CPU-minutes without a result (stopped). At A + 10⁻³ it ran 15:54 to 19:29 UTC
-    (3.6 h) without a result, and its `--mutate` run (unit Xm, from 17:56) none in 1.6 h; I stopped both units.
-  - So this zero has no independent cross-check of its J. AGENTS.md says a control that fires on real data stops the
-    work until the cause is known; I read this as a cross-check outside the task's list of parts, and I report it
-    instead of stopping. t5 decides.
+- `crosscheck 5` printed DISAGREE at p̂ (1.3×10⁻⁵); its cause is found in the follow-up (float64 rounding in
+  `inner_np`).
 - The zero has not been rerun on another machine or build. No Windows or arm64 comparison was made.
 
 ## Wrong or stale in the notes
@@ -76,8 +70,8 @@ fd53fb00a, db9b52a9a, 78b57b237 data: refinements, finite differences, chart, bo
 - proof/A_lemmas_M.md 7.2, the closing paragraph "What the same certificate needs at M = 5 for the second zero", says
   "Nothing here has been run beyond the start data" and gives estimates (1000 to 1500 discs, 25 to 50 h, a box near
   10⁻²³). Measured: 476 discs, 19.5 h of process time, box (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵). I did not edit 7.2; 7.3 says so.
-- `start_cover_M2.py --rerun` and `theorem_A_sets_M.py --M=5` compare against the fundamental zero's stored runs, so they
-  report NOT COVERED or the wrong inputs at this zero. AGENTS.md describes both as applying at M = 5.
+- `start_cover_M2.py --rerun` and `theorem_A_sets_M.py --M=5` compare against the fundamental zero's stored runs, so
+  they report NOT COVERED or the wrong inputs at this zero. AGENTS.md describes both as applying at M = 5.
 - `lemma6b1_cover_M.py`'s `c1check --mutate=nov` does not fire at h = 10⁻¹⁶ (smallest excess 4.8×10⁻¹⁶ is below the
   inflation 10⁻¹¹). Its help says so for h below 10⁻¹³; `--mutate=far` is the control that fires.
 - `h0M5.py --mutate=shift` (centre moved by 0.5 in A) still verifies, so it is not a control; `widen` is.
@@ -109,16 +103,66 @@ See `forecast.md`. Misses: the default-table covering pilot (forecast pass 65%, 
 full box (forecast 55%, failed), the crosscheck's time (forecast 40–90 min). The frame seeds ended earlier than
 forecast, except seed 2.
 
+## Follow-up, 24 Dec 19:33 to 20:50 UTC (t5's task: cause of the crosscheck and of d2check)
+
+### crosscheck 5: `inner_np` is float64; p̂ is right
+
+| Test | Result |
+|---|---|
+| `inner_np` at p̂, ξ = 0.2, J₁, J₃, J₅ | 10⁻⁶ to 10⁻⁵ (base), each different under rtol/atol 10× looser or tighter, A + 1 ulp, A + 10⁻¹³, start radius ±5% |
+| tolerance sweep against `inner_mp` on the same float64 inputs | no convergence: error floor 1×10⁻⁶ to 1.3×10⁻⁵ of max y |
+| `inner_mp` (mpmath, shares no code with certify_M.py), p̂, 30 digits | \|J\| ≤ 3.7×10⁻²¹ of max(1, max y), 294 s (bar 10⁻²⁰ met) |
+| same, 40 digits | ≤ 5.4×10⁻³¹, 364 s (met) |
+| control A + 10⁻⁶, 30 digits | 3.3×10⁻³ to 6.6×10⁻² (fails the bar, as it must) |
+| this code against `inner_mp` at A + 10⁻⁹ (40 digits) | 3.5×10⁻¹², 4.2×10⁻¹³, 1.9×10⁻¹² (bar 10⁻¹⁰ met; limited by 12 printed digits) |
+| `inner_mp` on `inner_np`'s float64 inputs | \|J₅\| 4.6×10⁻⁷; `inner_np`'s own arithmetic adds about 33× that |
+| `inner_np` noise as a shift of A (ξ = 0.2, 0.25) | 8×10⁻¹⁵; 4×10⁻¹⁴ to 2×10⁻¹³ |
+
+- Deviation from t5's bar: A + 10⁻⁹ instead of A + 10⁻³, because this code did not finish at A + 10⁻³ in 3.6 h.
+- t5's criterion "falls as ξ grows" is not met: the absolute noise rises with ξ (10⁻⁵, 10⁻², 1 at ξ = 0.2, 0.25, 0.3),
+  and as a shift of A it rises too. The ξ = 0.3 run of `inner_mp` was stopped for time; the size of the cancelling terms
+  against the fundamental zero was not measured. dJ/dA is 1.2×10⁸ (J₁) to 1.8×10⁹ (J₅): one ulp of A already gives J
+  of 10⁻⁷.
+- The independent check of the position is t5's convergent-series certificate (`nk_point.py --cut=5 --chain=1`): Δ =
+  1.490419064908381678 ± 9.34×10⁻¹⁹ (enclosure), ω/ω∞ 1.102974182701462319 ± 8.3×10⁻¹⁹, containing our
+  1.1029741827014623191050. It shares the equations and no code with this work; `--chain` is not yet reviewed.
+
+### d2check: the finite difference is converged; the cause of the offset is not found
+
+- All 24 entries with ratio above 1 (worst 122) are in directions k = 4 and 5, where δ = 10⁻²². At δ = 10⁻²⁰ and 10⁻¹⁸
+  for k = 4, 5 `d2check` exits 0 (worst ratio 0.080 and 0.067; `--mutate=fd` exits 1, ratio 61.7 and 54.9). Those passes
+  come from a larger Richardson error (worst err/|FD| 1.9×10⁻⁹, 1.9×10⁻⁵, 0.19 at δ = 10⁻²², 10⁻²⁰, 10⁻¹⁸), not from
+  agreement: the worst deviation from the box midpoint is 5.37×10⁻⁷ |FD| at δ = 10⁻²² and 10⁻²⁰ (same entry (1,1,5)),
+  1.06×10⁻⁶ at 10⁻¹⁸. Noise ∝ 1/δ would have made it fall 10⁴-fold.
+- The quotients at 10⁻²² and 10⁻²⁰ differ by 9.2×10⁻¹⁰ of the column maximum (δ² truncation). Numerics tolerance
+  10⁻³² → 10⁻⁴² and order 30 → 36 change the k = 5 quotient at δ = 10⁻²⁰ by 2.4×10⁻³³.
+- The deviation (3.5×10⁻⁸ to 5.4×10⁻⁷ |FD|; 10⁻²³ of the largest entry; at most 10⁻¹² of the radius) is the same to
+  three digits in the boxes with h = 10⁻¹⁶, 10⁻¹⁸, 10⁻²⁰, and the radius does not shrink with the box. The rigorous
+  enclosure contains FD at all steps. So it is a fixed offset of the midpoint from the converged quotient, and its cause
+  is not found; candidates not tested: the numerics' series start against the rigorous start at the same p, and the
+  second-order chart conversion for k = 4, 5. Steps for k = 0 to 3 were not varied.
+- To t5's "if the d2check fails for a reason in the certificate, stop and tell me": the failure is not in the step
+  and not in the numerics; I cannot say it is in the certificate, and I cannot rule it out. The Krawczyk test does not
+  read this check.
+
+Files: `data/A_M2_fd_M5_s2b_d18.json`, `data/A_M2_fd_M5_s2b_d20.json` (k = 0 to 3 from the stored points), logs
+`logs/A_M2_d2check_M5_s2b_d{18,20}*.log`; scripts and raw output in the raw folder (`cc_*.py`, `d2rows.py`, `d2cmp.py`,
+`tolcmp.py`, `fdtol.py`, `fdd.sh`, `cc/`, `fd18/`, `fd20/`, `fd20t/`).
+
 ## Proposed findings row
 
 *certified*: Theorem A(5) at the second echoing zero (3.661910241, 1.102974183), box (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵), H0–H3, sets
-check and frame test 6 of 6 hold; covering 476 discs, 19.5 h; `crosscheck 5` disagrees at p̂ (1.3×10⁻⁵, cause unknown)
-and has no other result; `d2check` fails. Conditional on Braaksma's theorem. proof/A_lemmas_M.md 7.3, data/excited_echo_zeros_M5.csv.
+check and frame test 6 of 6 hold; covering 476 discs, 19.5 h. `crosscheck 5`'s 1.3×10⁻⁵ is float64 rounding in
+`inner_np` (mp code at 30 and 40 digits: |J| ≤ 4×10⁻²¹ and 5×10⁻³¹ at p̂; t5's separate series certificate contains
+the zero). `d2check` fails by a fixed offset in directions k = 4, 5 (5×10⁻⁷ |FD|), not from the step; cause not found.
+Conditional on Braaksma's theorem. proof/A_lemmas_M.md 7.3, data/excited_echo_zeros_M5.csv.
 
 ## Proposed issue comment
 
 Theorem A(5) is certified at the zero of the second echoing solution, (A, ω/ω∞) = (3.661910241, 1.102974183), M = 5,
-conditional on Braaksma's theorem. Box (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵) with Krawczyk margins +0.969 to +0.991; H0, H1, H2
-(22 rows, 476 discs), H3 (ρ₆ₐ 0.12675) and the sets check hold; the frame test passes 6 of 6. Not done: `crosscheck 5`
-(DISAGREE 1.3×10⁻⁵ at p̂, no result from A + 10⁻³ in 3.6 h) and `d2check` (fails); no other machine. Branch `wip/i360-echo-m5`, section 7.3, `data/excited_echo_zeros_M5.csv`, raw
+conditional on Braaksma's theorem. Box (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵) with Krawczyk margins +0.969 to +0.991; H0, H1, H2 (22
+rows, 476 discs), H3 (ρ₆ₐ 0.12675) and the sets check hold; the frame test passes 6 of 6. `crosscheck 5`'s disagreement
+(1.3×10⁻⁵) is float64 rounding in `inner_np`: an mpmath code reaches |J| ≤ 4×10⁻²¹ at p̂ (30 digits). Open: `d2check`
+fails by a fixed 5×10⁻⁷ offset in directions k = 4, 5, not from the step; the rigorous enclosure contains the finite
+difference. No other machine. Branch `wip/i360-echo-m5`, section 7.3, `data/excited_echo_zeros_M5.csv`, raw
 `I360-dh170/echo_zeros_M5/`.
