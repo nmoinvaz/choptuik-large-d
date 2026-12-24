@@ -19,10 +19,10 @@ and again with each --mutate. cos, gap, notau and power must exit 1:
   power  the part of A_e with the factor e, for |mu| > M2, bounded as if every path ended at power 0.
 Exit 0 when no ratio is above 1, else 1.
 
-    nk_box_probe.py norms START D J M [--csv=FILE] [--mutate=blow] [nk_point.py's box options]
+    nk_box_probe.py sizing START D J M [--csv=FILE] [--mutate=unweighted] [nk_point.py's box options]
 
-nk_point's bounds at one D, then cut, zw and wide again with each weighted norm enclosed (nk_box.Exact) instead of summed over the float fields. Exit 0 when Z stays below 1;
-blow multiplies the enclosed norms by 1000 and must exit 1.
+nk_point's bounds at one D, then each weighted norm it enclosed against the float sum it replaced, and Z. Needs nk_point.Exact (8cf68f039 or later). Exit 0 when no float sum is
+above its enclosure and Z is below 1; unweighted takes the enclosure at weight 1 for every weight and must exit 1.
 
     nk_box_probe.py spot DIR a b K J M N [--e=20] [--csv=FILE] [--mutate=half]
 
@@ -217,54 +217,37 @@ def sample(i):
 
 # ---------------------------------------------------------------- the weighted norms, enclosed
 
-def norms_check(argv):
-    """nk_point.bounds at one D, then cut, zw and wide again with every weighted norm enclosed by nk_box.Exact instead of summed over the float fields"""
-    mutate = next((v.split("=")[1] for v in argv if v.startswith("--mutate=")), None)
-    a = [v for v in argv if not v.startswith("--")]; sys.argv = ["nk_point.py", *[v for v in argv if v.startswith("--") and not v.startswith(("--mutate", "--csv"))]]
+def sizing(argv):
+    """how far nk_point's enclosed weighted norms lie above the float sums they replaced, at the weights bounds() chose (needs nk_point.Exact, 8cf68f039 or later)"""
+    mine = ("--mutate", "--csv"); mutate = next((v.split("=")[1] for v in argv if v.startswith("--mutate=")), None)
+    a = [v for v in argv if not v.startswith("--")]; sys.argv = ["nk_point.py", *[v for v in argv if v.startswith("--") and not v.startswith(mine)]]
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import nk_box
     from nk_point import Norms, Point, kw
     from flint import arb
-    start, Dn, J, M = a[0], a[1], int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024")); e = Fraction(0) if Dn == "inf" else 1 / (Fraction(Dn) - 2)
+    start, Dn, J, M = a[0], a[1], int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024")); e = 1 / (Fraction(Dn) - 2)
     p = Point(arb(e.numerator) / e.denominator, fr, J, M, say); full, w, Eh = p.load(start); p.defect(p.real(full), w, Eh, True)
-    o = p.bounds(); mt = p.mt; say("float bounds done")
-    ex = nk_box.Exact(p.st); blow = 1000.0 if mutate == "blow" else 1.0
+    o = p.bounds(); mt, ex = p.mt, p.exact; keys = sorted(ex.memo); assert keys, "bounds() enclosed no weighted norm"
+    Z = max(o["z"].max(), o["zw"], o["high"], o["wide"]); say(f"Z {Z:.6g}; {len(keys)} weights enclosed")
 
-    def near(n, mt_, sg, x):
-        v = ex(sg, x); return None if v is None else {k: blow * z for k, z in v[0].items()}
+    def op(n, r):
+        q = n["Z1"] * n["W"] / 2 + n["R1"]
+        return n["c"] ** 2 / r + (n["Y1"] + n["Z1"] * n["c"] / r) / (1 - q) * (n["c"] * n["W"] + r * n["G"]) / 2 if q < 1 else np.inf
 
-    sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05)
-    norms = dict(float=([Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]), enclosed=([Norms(mt, sigma=g, near=near) for g in sg], [Norms(mt, x=x, near=near) for x in xs])); say("enclosed norms done")
-    jj, mc = mt.cols; J, M, M2, Lm, N1, rf = p.J, p.M, p.M2, p.Lm, p.N1, p.rf; e0, w0 = mt.e0, mt.w0; XA = o["XA"]; far = o["far"]; err = o["err"]
-    Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; aN = 1 / (2 * N1 + 3) + e0; wf = w0 * 0.999999
-
-    def parts(kind):
-        sig, pw = norms[kind]; moved = lambda k: min(b.op * np.exp(-g * k) if b.q < 1 else np.inf for g, b in zip(sg, sig)); raised = lambda k: min(b.op * x ** -float(k) if b.q < 1 else np.inf for x, b in zip(xs, pw))
-        cut = np.array([Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)])
-        zf = mt.f["Z"]; hz = lambda g, b: b.n["Z"] / w0 if kind == "enclosed" else float((np.abs(zf) * np.exp(g * abs(np.arange(zf.shape[1]) - zf.shape[1] // 2))[None]).sum()) / w0; xz = lambda x, b: b.n["Z"] / w0 if kind == "enclosed" else float((np.abs(zf) * (x ** np.arange(len(zf)))[:, None]).sum()) / w0
-        lost = min((Amax * np.exp(-g * (Lm + 1)) + XA * np.exp(-g * (2 * Lm + 2 - M))) * hz(g, b) * b.opz if b.q < 1 else np.inf for g, b in zip(sg, sig)) + aN * min(x ** -float(N1 + 1) * xz(x, b) * b.opz if b.q < 1 else np.inf for x, b in zip(xs, pw))
-        xb, bx = min(zip(xs, norms["float"][1]), key=lambda v: v[1].op / np.log(v[0]) if v[1].q < 1 else np.inf); up_ = Norms(mt, x=xb, extra=True, near=near if kind == "enclosed" else None); lift = 2 * up_.op / (np.e * np.log(xb))
-
-        def beyond(k):
-            x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2
-            return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + e0 * min(far.op, ((2 * J + 3) * far.op + lift) / x) + (1 / np.sqrt(1 + wf ** 2) + e0) * moved(k) + XA * moved(M2 + 2 - M)
-
-        return cut, lost, min(beyond(k) for k in range(4, M2 + 2 - M)) + err
-
-    cf, lf, wif = parts("float"); ce, le, wie = parts("enclosed")
-    assert abs(cf.max() - o["cut"]) <= 1e-9 * o["cut"] and abs(wif - o["wide"]) <= 1e-9 * o["wide"], (cf.max(), o["cut"], wif, o["wide"])
-    z = o["z"] - cf + ce; zw = o["zw"] - lf + le
-    ratio = lambda ks: max((u.op / v.op for u, v in zip(norms["enclosed"][ks], norms["float"][ks]) if u.q < 1 and v.q < 1), default=np.inf)
-    rows = [("cut, largest", cf.max(), ce.max()), ("near columns", o["z"].max(), z.max()), ("column of w", o["zw"], zw), ("high harmonics", o["wide"], wie), ("Z", max(o["z"].max(), o["zw"], o["high"], o["wide"]), max(z.max(), zw, o["high"], wie))]
-    print(f"D {Dn} J {J} M {M}: enclosed / float, largest over sigma {ratio(0):.4g}, over x {ratio(1):.4g}")
-    for n, u, v in rows: print(f"{n:16s} float {u:.6g}  enclosed {v:.6g}")
+    plain = ex(0.0, 1.0); rows, worst = [], 0.0
+    for sg, x in keys:
+        v = plain if mutate == "unweighted" else ex.memo[sg, x]
+        f = Norms(mt, sigma=sg, x=x).n
+        if v is None: say(f"sigma {sg:.2f} x {x:.2f}: no value"); continue
+        n = v[0]; low = max(f[k] / n[k] for k in f if k in n and n[k] > 0); old = {k: f[k] + mt.err[k] for k in f}; r = mt.rf * x
+        big = max(n[k] / old[k] for k in f if k in n and old[k] > 0); ratio = op(n, r) / op(old, r); worst = max(worst, low)
+        rows.append((float(sg), float(x), low, big, ratio)); say(f"sigma {sg:.2f} x {x:.2f}: float/enclosed {low:.10g}, enclosed/(float + err) {big:.10g}, Op enclosed/float {ratio:.10g}")
     csv = next((v.split("=")[1] for v in argv if v.startswith("--csv=")), None)
     if csv:
         new = not os.path.exists(csv)
         with open(csv, "a") as fh:
-            if new: fh.write("D,J,M,mutate,quantity,float,enclosed\n")
-            for n, u, v in rows: fh.write(f"{Dn},{J},{M},{mutate or ''},{n.replace(',', ';')},{u:.8g},{v:.8g}\n")
-    ok = rows[-1][2] < 1; say("PASSES: Z below 1 with the enclosed norms" if ok else "FAILS: Z not below 1 with the enclosed norms")
+            if new: fh.write("D,J,M,mutate,sigma,x,float_over_enclosed,enclosed_over_float_err,op_ratio,Z\n")
+            for sg, x, low, big, ratio in rows: fh.write(f"{Dn},{J},{M},{mutate or ''},{sg:.2f},{x:.2f},{low:.10g},{big:.10g},{ratio:.10g},{Z:.6g}\n")
+    ok = worst <= 1 + 1e-8 and Z < 1; say(f"{'PASSES' if ok else 'FAILS'}: largest float/enclosed {worst:.10g}, Z {Z:.6g}")
     return 0 if ok else 1
 
 
@@ -408,8 +391,9 @@ def exact(argv):
     """nk_box.Exact's norms, rows and remainders against fields built here, at the state's own box and at a box barely larger than Y's"""
     kw = dict(v[2:].split("=", 1) for v in argv if v.startswith("--")); a = [v for v in argv if not v.startswith("--")]; mutate = kw.get("mutate")
     sys.argv = ["nk_point.py", *[v for v in argv if v.startswith("--") and v[2:].split("=")[0] not in ("mutate", "csv", "P", "L", "small")]]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import nk_box
+    import nk_box, nk_point
     from nk_point import Point, State, kw as opt
+    home = nk_point if hasattr(nk_point, "Exact") else nk_box
     from flint import acb, arb, ctx
     start, Dn, J, M = a[0], a[1], int(a[2]), int(a[3]); fr = Fraction(opt.get("rho", "41/1024")); e = 1 / (Fraction(Dn) - 2); assert fr == Fraction(41, 1024)
     p = Point(arb(e.numerator) / e.denominator, fr, J, M, say); full, w, Eh = p.load(start); p.defect(p.real(full), w, Eh); st = p.st; st.derivative_fields(); say(f"state: box {st.N}, {st.L}; eps {st.eps:.1e}")
@@ -424,18 +408,18 @@ def exact(argv):
     d["R1"] = [zero] + [(Pp[q - 1] - E[q - 1] * 2) * (e1 * rho) for q in range(1, Pb)]
     say(f"fields to power {Pb - 1}, harmonics {Lb}")
     full_coeffs = lambda f: (lambda v: v + [acb(0)] * (2 * Lb + 1 - len(v)))(f.coeffs())
-    B = {k: [full_coeffs(d[k][q]) for q in range(Pb - 1)] for k in nk_box.Exact.KEYS}                   # the last power of Z is not formed
+    B = {k: [full_coeffs(d[k][q]) for q in range(Pb - 1)] for k in home.Exact.KEYS}                   # the last power of Z is not formed
     low = lambda v: max(0.0, float(v.abs_lower()))
     mod = {k: np.array([[low(v) for v in r] for r in B[k]]) for k in B}
-    made = []; orig = nk_box.State
+    made = []; orig = home.State
     def keep(*args, **kws): made.append(orig(*args, **kws)); return made[-1]
-    nk_box.State = keep; T = Table(); ctx.prec = 128
+    home.State = keep; T = Table(); ctx.prec = 128
     small = State(st.Y, st.w, st.e, st.rho, st.Y.N + int(kw.get("small", 4)), st.Y.L + int(kw.get("small", 4)), None, its=4, rigorous=True, most=1e-2); small.derivative_fields()
     say(f"small box {small.N}, {small.L}; eps {small.eps:.1e}")
     pairs = [(g, 1.0) for g in (0.2, 0.5, 0.85)] + [(0.0, x) for x in (1.05, 1.35, 1.7)]
     mm = np.arange(-Lb, Lb + 1); js = np.arange(Pb - 1)
     for name, base in (("state's box", st), ("small box", small)):
-        ex = nk_box.Exact(base)
+        ex = home.Exact(base)
         for sg, x in pairs:
             made.clear(); ctx.prec = 128; got = ex(sg, x); at = f"{name}, sigma {sg}, x {x}"
             if got is None: say(f"{at}: Exact gives up (no bound, so nothing to test)"); continue
@@ -460,7 +444,7 @@ def exact(argv):
                 t = lambda v: v / (1 - v); h = lambda v: 1 / (1 + t(v) * (2 * js + 2))
                 T.add(f"{name}: |(H' - H) E/H| / change()'s", float((np.abs(h(ep) / h(e0) - 1) * En).sum()), bound, f"sigma {sg}, x {x}, e' - e {ep - e0:+.0e}")
             say(f"{at}: done, eps {getattr(moved, 'eps', 0):.1e}")
-    nk_box.State = orig
+    home.State = orig
     return report(T, kw, f"{Dn},{J},{M},,{mutate or ''}")
 
 
@@ -483,7 +467,7 @@ def near_cols(S, R, top, rand):
 
 def main():
     global BOX
-    if sys.argv[1] == "norms": return norms_check(sys.argv[2:])
+    if sys.argv[1] == "sizing": return sizing(sys.argv[2:])
     if sys.argv[1] == "spot": return spot(sys.argv[2:])
     if sys.argv[1] == "xf": return xf(sys.argv[2:])
     if sys.argv[1] == "point": return point(sys.argv[2:])
