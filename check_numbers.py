@@ -226,20 +226,21 @@ def b7_path_chain():
 
 @check
 def b1_ustar_chain():
-    """proof/B1_ustar.md: Theorem B(1)'s threshold where it is quoted, from chain E4's records (u* = 0.01359556). It is the largest of the
-    ln n its records assume, B7's, the one from which J1's split closes, and (M)'s by both programs; bounds are rounded outward (#366)"""
-    U, S, V = "proof/B1_ustar.md", "proof/B1_ustar_M_second.md", "proof/B1_ustar_E4_review.md"
+    """proof/B1_ustar.md: Theorem B(1)'s threshold where it is quoted, from chain E7's records (u* = 0.01359556, lemma S's tight ball, R_Phi per
+    panel). It is the largest of the ln n its records assume, B7's, the one from which J1's split closes, and (M)'s by both programs; bounds
+    are rounded outward (#366)"""
+    U, S = "proof/B1_ustar.md", "proof/B1_ustar_M_second.md"
     rec = lambda n: json.load(open(os.path.join(ROOT, "solver/proof", f"b1_ustar_{n}.json")))
-    ift, path = rec("E4_ift"), rec("E4_b5_path")
-    m1, m2 = (next(r for r in rec(n)["rows"] if r["chain"] == "E4") for n in ("E4_M_rev", "E4_M_second"))
-    n0 = max((path[0] if isinstance(path, list) else path)["n0exp"], ift["ln_n0"], rec("E4_jscan")["split"]["ln_n"], m1["ln_n1"], m2["ln_n1"])
+    ift, path = rec("E7_ift"), rec("E7_b5_path")
+    m1, m2 = (next(r for r in rec(n)["rows"] if r["chain"] == "E7") for n in ("E7_M_rev", "E7_M_second"))
+    n0 = max((path[0] if isinstance(path, list) else path)["n0exp"], ift["ln_n0"], rec("E7_jscan")["split"]["ln_n"], m1["ln_n1"], m2["ln_n1"])
     c = next(r for r in rec("M_second")["rows"] if r["chain"] == "C")
     up = lambda x, k: math.ceil(x * 10 ** k) / 10 ** k
-    return [("ln n0", n0, 63.7, 0.01, [(U, "n₀ = e^{63.7}"), ("proof/B_chain.md", "n₀ = e^{63.7}"), ("README.md", "n ≥ e<sup>63.7</sup>"),
-                                       ("PROOF.md", "n ≥ e^{63.7}"), ("proof/C_selection.md", "n₀ = e^{63.7}")]),
-            ("ln C7", up(ift["lnC7"], 2), 42.35, 0.01, [(U, "C₇ = e^{42.35}"), ("proof/B_chain.md", "e^{42.35}/n"), ("README.md", "e<sup>42.35</sup>/n"),
-                                                        ("PROOF.md", "≤ e^{42.35}/n"), ("proof/C_selection.md", "≤ e^{42.35}/n")]),
-            ("(M)'s growth exponent at E4, second program", up(m2["G"], 2), 24.81, 0.01, [(V, "G 24.81 / 30.45")]),
+    return [("ln n0", n0, 62.5, 0.01, [(U, "n₀ = e^{62.5}"), ("proof/B_chain.md", "n₀ = e^{62.5}"), ("README.md", "n ≥ e<sup>62.5</sup>"),
+                                       ("PROOF.md", "n ≥ e^{62.5}"), ("proof/C_selection.md", "n₀ = e^{62.5}")]),
+            ("ln C7", up(ift["lnC7"], 2), 41.12, 0.01, [(U, "C₇ = e^{41.12}"), ("proof/B_chain.md", "e^{41.12}/n"), ("README.md", "e<sup>41.12</sup>/n"),
+                                                        ("PROOF.md", "≤ e^{41.12}/n"), ("proof/C_selection.md", "≤ e^{41.12}/n")]),
+            ("(M)'s growth exponent at E7, second program", up(m2["G"], 2), 24.81, 0.01, [(U, "G 24.81")]),
             ("(M)'s growth exponent at C, second program", up(c["G"], 2), 22.83, 0.01, [(S, "22.83; 27.93")]),
             ("(M)'s ln(bound / half ball) at C, second program", up(c["ln_ratio"], 2), -26.48, 0.01, [(S, "−26.48; −23.48")])]
 

@@ -814,6 +814,7 @@ def setup(box="1.2e-9"):
         sys.exit(1)
     if "eta" not in OPTS and not os.path.exists(LS_JSON):
         lemma_s_make()
+        ctx.prec = SERPREC                  # lemma_s_make leaves PREC: the series below would be formed at 320 bits, not 640
     ls, eta = lemma_s_load(path)
     bad = lemma_s_refuse(ls, path, box)
     if not bad and "eta" in OPTS:

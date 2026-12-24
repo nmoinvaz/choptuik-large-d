@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
-sys.argv = [sys.argv[0], "--rp=0.141"]                  # b5_label parses argv at import: lemma S at r_p = 0.141, as chain C
+sys.argv = [sys.argv[0], "--rp=0.141"] + ([f"--ball={OPTS['ball']}"] if "ball" in OPTS else [])     # b5_label parses argv at import: lemma S at r_p = 0.141, as chain C; --ball goes on to lemma S
 import la  # noqa: E402
 import b5_bounds as BB  # noqa: E402
 import b5_label as BL  # noqa: E402

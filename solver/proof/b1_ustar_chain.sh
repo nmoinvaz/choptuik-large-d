@@ -51,7 +51,7 @@ $N b1_ustar_table.py consts --width=0.002 --rp="$RP" --ustar="$U" --r1="$R1" --L
 if [ "$CELLS" = panel ]; then
   $N b1_ustar_E4_levers.py cells --ustar="$U" --r1="$R1" --rp="$RP" --L0="$L0" "${BA[@]}" --json="$OUT/cells.json" > "$OUT/cells.log" 2>&1; D cells $?
   # the second reader's R_Phi, R_C, T_F of all 120 cells (own polar boxes, b5_bounds.run, the tube file of this run) against cells.json: exit 1 above 1e-7
-  $N b1_ustar_E7_check.py cellsR --ustar="$U" --r1="$R1" --rp="$RP" --L0="$L0" --eta="$TUBE" --cells="$OUT/cells.json" --json="$OUT/cellsR.json" > "$OUT/cellsR.log" 2>&1; D cellsR $?
+  $N b1_ustar_E7_check.py cellsR --ustar="$U" --r1="$R1" --rp="$RP" --L0="$L0" "${BA[@]}" --eta="$TUBE" --cells="$OUT/cells.json" --json="$OUT/cellsR.json" > "$OUT/cellsR.log" 2>&1; D cellsR $?
 fi
 $N b1_ustar_table.py consts --real --rp="$RP" --ustar="$U" --L0="$L0" --delta="$DR" "${BA[@]}" --json="$OUT/b5_real.json" > "$OUT/consts_real.log" 2>&1; D consts_real $?
 # a path that leaves D is refused (exit 1)
@@ -120,5 +120,7 @@ for c in d["cells"]:
         c["R_phi"] *= 0.7                                      # every R_Phi but the largest, 30 % low
 json.dump(d, open(sys.argv[2], "w"), indent=1)
 P
-  $N b1_ustar_E7_check.py cellsR --only=0,60 --ustar="$U" --r1="$R1" --rp="$RP" --L0="$L0" --eta="$TUBE" --cells="$OUT/ctl_cells_x0.7.json" > "$OUT/ctl_cellsR_x0.7.log" 2>&1; D "cellsR, every R_Phi but the largest x 0.7" $? "(1 = caught)"
+  $N b1_ustar_E7_check.py cellsR --only=0,60 --ustar="$U" --r1="$R1" --rp="$RP" --L0="$L0" "${BA[@]}" --eta="$TUBE" --cells="$OUT/ctl_cells_x0.7.json" > "$OUT/ctl_cellsR_x0.7.log" 2>&1; D "cellsR, every R_Phi but the largest x 0.7" $? "(1 = caught)"
 fi
+# every program that called lemma S logged which ball it used (b5_bounds.py's first line on stderr): none may have used another
+if grep -h "^b5_bounds: lemma S ball" "$OUT"/*.log | grep -v "ball $BALL$"; then D ball_audit 1 "(a program used another ball than $BALL)"; else D ball_audit 0 "(every program that called lemma S used $BALL: $(grep -l "^b5_bounds: lemma S ball" "$OUT"/*.log | wc -l) logs)"; fi
