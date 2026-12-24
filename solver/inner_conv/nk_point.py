@@ -52,13 +52,14 @@ class State:
 
 class Matrices:
     """the derivative dK on the box j <= N1 + 1, |mu| <= Lm for the unit columns j <= J + 1, 0 < mu <= M2 and for w, by float64 products"""
+    dt = complex
     def __init__(s, st, J, M2, Lm, N1, tol):
         s.st, s.N1, s.Lm = st, N1, Lm; mu = lambda l, p: (lambda v: v[v % 2 == p])(np.arange(-l, l + 1)); s.o, s.v = mu(Lm, 1), mu(Lm, 0); s.mi = mu(M2, 1); s.mi = s.mi[s.mi > 0]; s.J1 = J + 1
         s.f, s.err = {}, {}
         for k in ("c", "W", "G", "Y1", "Z1", "R1", "Z", "Y", "E", "P"): s.f[k], s.err[k] = getattr(st, k).floats()
         w, e = float(st.w), float(st.e); s.w0, s.e0 = w, e; s.rf = r = float(st.rho); j = np.arange(N1 + 2)[:, None]; e1 = e / (1 - e)
         s.b = 2 * (j + 1) / (2 * j + 2 + 1j * s.o[None] * w) / r; s.a = (1 + e * (2 * j + 1)) / (2 * j + 1 + 1j * s.o[None] * w); s.h = 1 / (1 + e1 * (2 * j + 2)); nc = (J + 2) * len(s.mi) + 1; s.nc = nc
-        s.cols = (np.repeat(np.arange(J + 2), len(s.mi)), np.tile(s.mi, J + 2)); s.m_it, s.rem = 0, 0.0; s.q = Norms(s, extra=True).q if e else 0; s.ab, s.tol = False, tol; V = np.empty((N1 + 1, len(s.o), nc), complex)
+        s.cols = (np.repeat(np.arange(J + 2), len(s.mi)), np.tile(s.mi, J + 2)); s.m_it, s.rem = 0, 0.0; s.q = Norms(s, extra=True).q if e else 0; s.ab, s.tol = False, tol; V = np.empty((N1 + 1, len(s.o), nc), s.dt)
         def put(c0, nk, P): V[:, :, c0:c0 + nk] = P
         s.sweep(put); s.V = V.reshape((N1 + 1) * len(s.o), nc)
         s.jr, s.mr = np.repeat(np.arange(N1 + 1), len(s.o)), np.tile(s.o, N1 + 1); s.ar = np.abs(s.a[:N1 + 1]).ravel()
@@ -66,7 +67,7 @@ class Matrices:
         """the columns in pieces of powers, then w's: the pieces are independent and the largest array is one piece's; put(first column, count, rows) takes each piece"""
         N1, e, w, j, step, c0 = s.N1, s.e0, s.w0, np.arange(s.N1 + 2)[:, None], int(kw.get("chunk", 12)), 0
         for j0 in list(range(0, s.J1 + 1, step)) + [None]:                                      # the columns in pieces of step powers, then w's: the pieces are independent and the largest array is one piece's
-            j1 = None if j0 is None else min(j0 + step, s.J1 + 1); nk = 1 if j0 is None else (j1 - j0) * len(s.mi); S_Z = np.zeros((N1 + 2, len(s.o), nk), complex); S_Y = np.zeros((N1 + 2, len(s.v), nk), complex)
+            j1 = None if j0 is None else min(j0 + step, s.J1 + 1); nk = 1 if j0 is None else (j1 - j0) * len(s.mi); S_Z = np.zeros((N1 + 2, len(s.o), nk), s.dt); S_Y = np.zeros((N1 + 2, len(s.v), nk), s.dt)
             if j0 is None:
                 zf = s.box(s.f["Z"], s.o); fz = -1j * s.o[None] / (2 * j + 2 + 1j * s.o[None] * w); S_Z[:, :, -1] = zf * (np.abs(fz) if s.ab else fz); S_Z[N1 + 1] = 0
             else: S_Z = s.B(s.unit("c", s.o, j0, j1)); S_Y = s.unit("Y1", s.v, j0, j1)
@@ -87,17 +88,17 @@ class Matrices:
         finally: s.f, s.b, s.a, s.ab = keep + (False,)
         return t
     def box(s, f, r):
-        h = f.shape[1] // 2; out = np.zeros((s.N1 + 2, len(r)), complex); n = min(s.N1 + 2, len(f)); ok = abs(r) <= h; out[:n, ok] = f[:n][:, r[ok] + h]; return out
+        h = f.shape[1] // 2; out = np.zeros((s.N1 + 2, len(r)), s.dt); n = min(s.N1 + 2, len(f)); ok = abs(r) <= h; out[:n, ok] = f[:n][:, r[ok] + h]; return out
     def toep(s, name, ra, rb):
         f = s.f[name]; h = f.shape[1] // 2; m = ra[:, None] - rb[None]; ok = abs(m) <= h; n = min(s.N1 + 2, len(f)); return [np.where(ok, f[d][np.clip(m + h, 0, 2 * h)], 0) for d in range(n)]
     def unit(s, name, ra, j0=0, j1=None):
         """the products with the unit columns of powers j0 to j1 - 1"""
-        j1 = s.J1 + 1 if j1 is None else j1; T = s.toep(name, ra, s.mi); out = np.zeros((s.N1 + 2, len(ra), j1 - j0, len(s.mi)), complex)
+        j1 = s.J1 + 1 if j1 is None else j1; T = s.toep(name, ra, s.mi); out = np.zeros((s.N1 + 2, len(ra), j1 - j0, len(s.mi)), s.dt)
         for j in range(j0, j1):
             for d in range(min(len(T), s.N1 + 2 - j)): out[j + d, :, j - j0] = T[d]
         return out.reshape(s.N1 + 2, len(ra), -1)
     def mul(s, name, ra, rb, X):
-        T = s.toep(name, ra, rb); out = np.zeros((s.N1 + 2, len(ra), X.shape[2]), complex)
+        T = s.toep(name, ra, rb); out = np.zeros((s.N1 + 2, len(ra), X.shape[2]), s.dt)
         for d, t in enumerate(T):
             if t.any(): out[d:] += np.matmul(t, X[:s.N1 + 2 - d])
         return out
