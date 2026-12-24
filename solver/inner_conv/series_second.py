@@ -513,10 +513,75 @@ def jtable(M, Js, state_file, out):
             print(f"M {M} J {J} Delta {2 * np.pi / ww:.14f} nit {len(h)} step {h[-1][1]:.1e}", flush=True)
 
 
+def ode_check(S, v, xis, mutate=None):
+    """Residuals of the four original equations of LARGE_D.md (p, m, b, c in x = sqrt(n) xi, products pointwise on a
+    fine theta grid, no projection) on the series. Returns the largest absolute residual at each xi. At eps = 0 the
+    equations are the limit n -> infinity of the original ones, so only the finite-n case is checked here."""
+    assert S.finite
+    eps = S.eps
+    n = 1.0 / eps
+    w, g0, a, s = S.unpack(v[None, :])
+    w = w[0]
+    if mutate == "omega":
+        w = w * (1 + 1e-6)
+    g, gg, h = S.gh(a, s, g0)
+    a, s, g, h = a[0], s[0], g[0], h[0]
+    Nf = 256
+    th = 2 * np.pi * np.arange(Nf) / Nf
+    mu, nu = S.mu, S.nu
+    Eo = np.empty((Nf, S.Mo)); Eo[:, 0::2] = np.cos(np.outer(th, mu)); Eo[:, 1::2] = np.sin(np.outer(th, mu))
+    Ee = np.empty((Nf, S.Me)); Ee[:, 0] = 1; Ee[:, 1::2] = np.cos(np.outer(th, nu)); Ee[:, 2::2] = np.sin(np.outer(th, nu))
+    J = S.J
+    out = []
+    for xi in xis:
+        j = np.arange(J + 1)
+        q = xi ** (2 * j)
+        y = (a[:J + 1] * (xi * q)[:, None]).sum(0) @ Eo.T
+        yx = (a[:J + 1] * ((2 * j + 1) * q)[:, None]).sum(0) @ Eo.T                 # d/dxi
+        yt = (S.dth(a[:J + 1]) * (xi * q)[:, None]).sum(0) @ Eo.T
+        sg = (s[:J + 1] * (xi ** 2 * q)[:, None]).sum(0) @ Eo.T
+        sx = (s[:J + 1] * ((2 * j + 2) * xi ** (2 * j + 1))[:, None]).sum(0) @ Eo.T
+        st = (S.dth(s[:J + 1]) * (xi ** 2 * q)[:, None]).sum(0) @ Eo.T
+        jg = np.arange(J + 2)
+        c = (g[:J + 2] * (xi ** (2 * jg))[:, None]).sum(0) @ Ee.T
+        cx = (g[:J + 2] * (2 * jg * xi ** np.maximum(2 * jg - 1, 0))[:, None]).sum(0) @ Ee.T
+        jh = np.arange(J + 2)
+        et = (h[:J + 2] * (xi ** (2 * jh))[:, None]).sum(0) @ Ee.T
+        etx = (h[:J + 2] * (2 * jh * xi ** np.maximum(2 * jh - 1, 0))[:, None]).sum(0) @ Ee.T
+        rt = np.sqrt(eps)
+        p_ = (y + rt * sg) / 2; m_ = (rt * sg - y) / 2
+        px = (yx + rt * sx) / 2; mx = (rt * sx - yx) / 2
+        pt = (yt + rt * st) / 2; mt = (rt * st - yt) / 2
+        b = 1 + eps * et; bx = eps * etx
+        x = xi / rt
+        d_dx = lambda f_xi: f_xi * rt                         # d/dx = sqrt(eps) d/dxi
+        G = (n - 1) * c * (b - 1)
+        Rc = x * d_dx(cx) - G
+        Rb = x * d_dx(bx) - b * (p_**2 + m_**2) + (n - 1) * b * (b - 1)
+        Rp = x * (x - c) * d_dx(px) + w * x * pt - G * p_ + c * p_ - (n / 2) * c * (p_ + m_)
+        Rm = x * (x + c) * d_dx(mx) + w * x * mt + G * m_ - c * m_ + (n / 2) * c * (p_ + m_)
+        out.append((xi, [np.abs(R).max() for R in (Rc, Rb, Rp, Rm)], np.abs(p_).max()))
+    return out
+
+
+def odecheck_cmd(M, J, D, state, mutate, thr):
+    """Newton at D from the D = infinity state, then the four original equations of LARGE_D.md on the series. Exit 0
+    when every residual at xi = 0.05 and at the light cone is below thr, 1 otherwise (--mutate omega: omega * (1 + 1e-6))."""
+    Sinf, vinf, _ = inf_at_J(M, J, state)
+    S, v = lift(Sinf, vinf, 1.0 / (D - 2))
+    v, r, h = S.newton(v, verbose=False)
+    worst = 0.0
+    for xi, R, pm in ode_check(S, v, [0.05, np.sqrt(S.eps)], mutate=mutate):
+        print(f"D {D} M {M} J {J} xi {xi:.4f}: |R_c|,|R_b|,|R_p|,|R_m| = " + " ".join(f"{q:.2e}" for q in R) + f"  (max|p| {pm:.3f})")
+        worst = max(worst, max(R))
+    print("Delta", 2 * np.pi / v[0], "worst residual", worst, "threshold", thr, "FAIL" if worst >= thr else "ok")
+    return int(worst >= thr)
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["chain", "finite", "basin", "build", "jtable"])
+    ap.add_argument("cmd", choices=["chain", "finite", "basin", "build", "jtable", "odecheck"])
     ap.add_argument("--M", default="1,3")
     ap.add_argument("--J0", type=int, default=14)
     ap.add_argument("--Jmax", type=int, default=80)
@@ -527,6 +592,8 @@ def main():
     ap.add_argument("--D", default="1000,250,100")
     ap.add_argument("--start", default=None, help="A,wf,B3,C3,.. for the first M of chain")
     ap.add_argument("--Js", default="10,14,18,22,26,30,34,38,42,46,50,54,58")
+    ap.add_argument("--mutate", default=None)
+    ap.add_argument("--thr", type=float, default=1e-10)
     ap.add_argument("--ntrial", type=int, default=20)
     ap.add_argument("--pert", type=float, default=0.1)
     ap.add_argument("--seed", type=int, default=1)
@@ -539,6 +606,8 @@ def main():
                 f.write("D,M,J,Delta,nit,res,R2,eps_over_R2,step\n")
         finite_scan(Ms[0], a.J0, [float(q) for q in a.D.split(",")], a.state, a.out)
         return
+    if a.cmd == "odecheck":
+        sys.exit(odecheck_cmd(Ms[0], a.J0, float(a.D.split(",")[0]), a.state, a.mutate, a.thr))
     if a.cmd == "jtable":
         jtable(Ms[0], [int(q) for q in a.Js.split(",")], a.state, a.out)
         return
