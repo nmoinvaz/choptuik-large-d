@@ -74,10 +74,23 @@ slowly, and the large part of F₀⁻¹ is in s⁻¹, which is a small matrix.
 
 **The bordered inverse.** X̂ is the float64 inverse of B̂(0) and N(t) = 1 − X̂B̂(t). With ν ≥ ‖N(t)‖ on the disc, ν < 1,
 B̂(t)⁻¹ = (1 − N(t))⁻¹X̂. The last k columns Z(t) and the last k rows Y(t) of B̂(t)⁻¹ are computed as polynomials in t
-up to the order D from the recursion that B̂Z = (0, 1) and YB̂ = (0, 1) give order by order. Their defects, with
-everything above the order D and all rounding, are bounded by r_Z and r_Y; then Z(t) is within ‖X̂‖r_Z/(1 − ν) of its
-polynomial, and Y(t) within ‖r_Y‖_∞ times the column sums of |X̂|/(1 − ν). The error of s is bounded by |Y(t)|r_Z, the
-smaller of the two ways.
+from the recursion that B̂Z = (0, 1) and YB̂ = (0, 1) give order by order. Let r_Z and r_Y bound what the polynomials
+miss in these two equations, by row and by column. Then Z(t) is within ‖X̂‖r_Z/(1 − ν) of its polynomial, and Y(t)
+within ‖r_Y‖_∞ times the column sums of |X̂|/(1 − ν). The error of s is bounded by |Y(t)|r_Z.
+
+**r_Z and r_Y in integers.** The error of s is multiplied by ‖s⁻¹‖, up to 5×10¹⁰, so the worst-case rounding of float64
+matrix products, about 10⁻¹² here, would be too much. K is a product of convolutions and diagonal factors:
+
+- (k g)(p, v) = ρ/(2p)·(Ȳ∗g)(p − 1, v), for the powers p ≤ N₁ + 1 and |v| ≤ L_m,
+- e(t) = B-factor(t)·[W̄∗kg + c̄∗g] one power down, for the powers ≤ N₁ and |μ| ≤ L_m,
+- K(l+t)g = a(t)·(c̄∗e(t) + Ḡ∗kg) on the block.
+
+For g = Z(t) this gives the coefficient of each t^m with one new product of each kind per order, because 1/(d + t) turns
+into the recursion d·p_m + p_{m−1} = s_m. For Y(t) the same is done from the left, with the convolutions reversed. The
+program does it with integers times 2⁻¹⁶⁰ and FLINT's products of integer polynomials (class `Thin`). The numbers of X̂,
+of Z and Y and of the fields are float64 numbers, so they enter exactly, and only cuts at 2⁻¹⁶⁰ are made. They add up to
+less than 10⁻³⁰ an entry. The orders above the last one kept are bounded by the sums of moduli of the next paragraph.
+The products q(t) = Y(t)PKe for all columns e of the box come from the same step.
 
 **The series.** With a = 1/(2j+1+l+iμω) for the row and b likewise for the middle harmonic, K(l+t) = ΣK_m t^m, and an
 entry of K_m is a sum over paths of ±a^{m−i+1}b^{i+1} times products of the fields. What is left above an order is
