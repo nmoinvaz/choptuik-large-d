@@ -27,7 +27,7 @@ RHOP = Fraction(3, 64)                    # the second radius, for the powers ab
 BMAX = Fraction(1, 2000)                 # the centre polynomial lives on [0, BMAX]
 S = 128                                  # the centre is stored on the grid 2^-S
 W = 176                                  # working bits of the centre solver
-JC, MC = 70, 91                          # powers and odd harmonics of the centre
+JC, MC = 70, 111                         # powers and odd harmonics of the centre
 CDEG = 11                                # degree of the centre polynomial over [0, BMAX]
 KDEG = 7                                 # degree of the centre polynomial over one interval
 PD, PA = 7, 3                            # degrees of the interpolants of DF and of the approximate inverse
@@ -322,7 +322,7 @@ def imul(pair, f):
 
 def load_centre(path):
     raw = gzip.open(path, "rt").read(); d = json.loads(raw)
-    assert d["S"] == S and d["rho"] == [RHO.numerator, RHO.denominator] and d["bmax"] == str(BMAX)
+    assert (d["JC"], d["MC"]) == (JC, MC) and d["S"] == S and d["rho"] == [RHO.numerator, RHO.denominator] and d["bmax"] == str(BMAX)
     g = lambda v: np.array([[[int(x) for x in row] for row in deg] for deg in v], dtype=object)
     cen = {k: (g(d[k][0]), g(d[k][1])) for k in ("Y", "c", "E", "Z")}
     cen["w"] = [int(x) for x in d["w"]]
