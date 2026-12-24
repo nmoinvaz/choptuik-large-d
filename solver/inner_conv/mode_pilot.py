@@ -12,6 +12,7 @@ lam and lam + 2 i omega are the same mode, and the modes with even harmonics in 
 
     mode_pilot.py STATE.npz --zeros=0,1,2.003 [--box=J:M] [--want=0,1,2.0030045 --tol=1e-6]       the zeros next to the starts, and the known vectors
     mode_pilot.py STATE.npz --count=a:b:c:d,... [--want=3,0]                                       winding of det(1 - K) on Re a..b, Im c..d (in units of omega)
+    mode_pilot.py STATE.npz --arcs=-0.1:16:4 --norms=1                                         what a proof of the count would need
     [--rho=0.036] [--mutate=half|energy|center]          half: lam left out of B; energy: d = 0; center: the time shift tested with 2T + omega d_theta     exit 1 when a check fails"""
 import sys
 import time
@@ -118,6 +119,28 @@ def winding(m, a, b, c, d, say=True):
     return tot / (2 * np.pi), pts, worst, inv, rate
 
 
+def arcs(m, a, b, k):
+    """how many expansion points a proof of the count needs: along the half contour (both sectors: Im = omega/2 from Re a to b, Re = a and Re = b for Im 0..omega; the rest by lam -> conj lam and
+    lam -> lam + 2 i omega), with the k smallest singular directions of 1 - K put aside as a border: G = [[1 - K, U], [V*, 0]], step so that |G^-1 (G(lam + step) - G(lam))| = 1/2"""
+    n = len(m.inn); tot, gmax, smin = 0, 0.0, np.inf
+    for p, q in ((a + 0.5j * m.w, b + 0.5j * m.w), (a, a + 1j * m.w), (b, b + 1j * m.w)):
+        t, cnt, L = 0.0, 0, abs(q - p); u = (q - p) / L
+        while t < L:
+            l = p + t * u; F = m.F(l); U, sv, Vh = np.linalg.svd(F); G = np.zeros((n + k, n + k), complex); G[:n, :n] = F; G[:n, n:] = U[:, -k:]; G[n:, :n] = Vh[-k:]; X = np.linalg.inv(G); h = 1e-4
+            r = np.abs(X[:, :n] @ (m.F(l + h * u) - F)).sum(0).max() / h; gmax = max(gmax, np.abs(X).sum(0).max()); smin = min(smin, np.abs(np.linalg.det(X[n:, n:]))); jump = max(0.5 / r, L / 40); c = jump * 2 * r; cnt += c; t += jump
+        print(f"  {p:.3f} to {q:.3f}: {cnt:.0f} arcs", flush=True); tot += cnt
+    return tot, gmax, smin
+
+
+def reach(m):
+    """the least Re lam (integers) from which |K(lam)| < 1 by norms alone at D = infinity: A after B gains at most max over t > 0 of (t + 1)/((t + Re lam)(t + 1 + Re lam)), A alone 1/(1 + Re lam)"""
+    nm = {k: np.abs(v).sum() for k, v in m.f.items()}; r = m.rho; t = np.arange(1, 4001, 2.0)
+    for L in range(1, 2000):
+        ab = ((t + 1) / ((t + L) * (t + 1 + L))).max(); v = ab * (nm["c"] ** 2 / r + nm["c"] * nm["W"] * nm["Y"] / 2) + r / 2 * nm["G"] * nm["Y"] / (1 + L)
+        if v < 1: return L, v
+    return None, None
+
+
 if __name__ == "__main__":
     assert mutate in (None, "half", "energy", "center")
     t0 = time.time(); a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = (int(v) for v in kw.get("box", "36:17").split(":")); m = Modes(a[0], J, M, float(kw.get("rho", 37 / 1024))); rng = np.random.default_rng(361)
@@ -134,4 +157,7 @@ if __name__ == "__main__":
             p, q, c, d = (float(x) for x in v.split(":")); k, pts, worst, inv, rate = winding(m, p, q, c * m.w, d * m.w)
             print(f"  Re {p:g}..{q:g}, Im {c:g}..{d:g} omega: winding {k:+.6f} ({pts} points, largest phase step {worst:.2f}); on the contour |F^-1| <= {inv:.1f}, |F^-1 dF/dlam| <= {rate:.1f} (column sums)  {time.time() - t0:.0f} s", flush=True)
             if "want" in kw and "zeros" not in kw: check(f"winding {kw['want'].split(',')[i]}", abs(k - float(kw["want"].split(",")[i])) < 1e-6)
+    if "arcs" in kw:
+        p, q, k = kw["arcs"].split(":"); tot, g, d = arcs(m, float(p), float(q), int(k)); print(f"  with {k} directions put aside: {tot:.0f} arcs, bordered inverse at most {g:.0f} (column sums), smallest |det| of its corner {d:.1e}  {time.time() - t0:.0f} s")
+    if "norms" in kw: print("  |K(lam)| < 1 by norms alone from Re lam = %s (%.3f)" % reach(m))
     print("all ok" if not bad else f"{bad} checks failed"); sys.exit(1 if bad else 0)
