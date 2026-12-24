@@ -156,6 +156,151 @@ Written 2026-12-24 05:25 UTC (`date -u`), before any run of `series_second.py`.
   `--mutate=r1`, `--mutate=eps` and `--mutate=h` change one coefficient of the first line, the factor 1+ε(2j+1) and
   the 1/2 of η = y²/2, and each exits 1.
 
+## 2. The solver
+
+`solver/inner_conv/series_second.py` (own code; it imports nothing from `solver/inner_conv/conv.py`, and `conv.py` was
+not opened before section 4 was committed).
+
+* **Basis.** Real: odd harmonics cos μθ, sin μθ (M+1 numbers), even 1, cos νθ, sin νθ (M+2 numbers). Products on a grid of
+  4M+8 points, projected by real sums (Galerkin: each product projected onto the harmonics of its result).
+* **Unknowns.** The series coefficients $`a_j`$ (of y) and $`s_j`$ (of σ) themselves, all of them, and ω. Nothing is
+  eliminated: the first line gives $`s_j`$ and the second gives $`a_{j+1}`$, and both stay as equations. The coefficients
+  of c and η are explicit functions of the a's and s's (section 1.4). The unknown count is in 1.5.
+* **Newton.** The Jacobian is formed exactly by complex step (every operation is real and analytic: matrix products,
+  elementwise products and sums, no abs or conj), batched. Rows and columns are equilibrated by the sizes of the
+  start vector's blocks, the step is damped, and ω may not change by more than 30% per step. Past J = 80 the unknowns are
+  put in the units of the scale symmetry of 1.3 (`--lam 0.2646`, λ² near the radius of convergence), so that they are of
+  order one, and the LU is reused between steps in D (`--chord 1`).
+* **Starts.** From the stored zero by the explicit forward recursion at a first J (16 + M for the zeros that
+  converge from there; 41 and 66 for the excited ones), then J is raised in steps of 2 to 12 by the same recursion from
+  the solved orders, and M by padding the vector with zeros and F_M = F_{M−2}²/F_{M−4}.
+* **Checks.** `selftest` (with three `--mutate=` controls), `odecheck` (section 1.7), and the tables script (its
+  `--mutate`).
+
+Scoring of the forecasts of 1.6: the M = 1 and M = 3 zeros converge from the stored start at J = 14 and 16 to other roots
+(ω/ω∞ = 0.826 and 1.039), reach the stored ones to 1e-6 by J = 22 and 24, and settle to 1e-12 by J = 34 and 36. Forecast of the cost: wrong (a Jacobian at M = 21, J = 46 takes 4.5 s, not 0.5 s per block;
+the rest of the budget went to J up to 160). The 10%-away forecast (a minority returns): right for M = 5 (8 of 40), wrong for
+M = 3 (23 of 40). The differences fall by 20 to 40 per step of 2 in M, as forecast, and stop at 3e-14, the noise of float64
+(forecast 15–20; the measured values are in the table below).
+
+## 3. D = ∞ and D = 1000, 250, 100: the known answers
+
+Every number below is written by `series_second.py` and tabulated by `series_second_tables.py` (the commands are in the
+docstring of the first). The ± are float64 noise, read as the spread of the same quantity at J = 66…80 (excited zeros) or
+J = 34…62 (Δ at D = ∞); none is an enclosure.
+
+#### D = infinity: the zeros against the stored ones
+
+| M | A | ω/ω∞ | A − stored | ω/ω∞ − stored | stored from |
+|---|---|---|---|---|---|
+| 1 | 2.5421480476166 | 0.7769940136097 | 9.8e-11 | -3.7e-11 | HIER (hier.py, second solve) |
+| 3 | 2.7264758856309 | 1.0156030948577 | 1.1e-11 | 1.1e-11 | HIER (hier.py, second solve) |
+| 5 | 2.7185791892118 | 0.9992284032066 | -8.5e-13 | -4.4e-12 | HIER (hier.py, second solve) |
+| 7 | 2.7192377412370 | 1.0000255631991 | -6.7e-15 | 2.1e-14 | FPM_ZEROS (multiprecision zero) |
+
+The M = 1, 3, 5 and 7 zeros agree with the stored ones to 1e-10 or better (the stored M = 1 and 3 zeros are two hier.py
+solves that differ from each other by 2e-11; M = 7 against the multiprecision zero: 7e-15 and 2e-14).
+
+#### Delta(M) at D = infinity, J = 46
+
+Delta_inf = 1.643893745125357. The difference changes sign with M and falls by 20 to 40 per step of 2 until the float64 floor (about 3e-14).
+
+| M | Delta(M, J=46) | Delta(M) − Delta_inf | ratio to the previous M |
+|---|---|---|---|
+| 1 | 2.11570967241165 | +4.7e-01 |  |
+| 3 | 1.61863798793392 | -2.5e-02 | 19 |
+| 5 | 1.64516315261325 | +1.3e-03 | 20 |
+| 7 | 1.64385172789105 | -4.2e-05 | 30 |
+| 9 | 1.64389466342631 | +9.2e-07 | 46 |
+| 11 | 1.64389373729014 | -7.8e-09 | 1.2e+02 |
+| 13 | 1.64389374485073 | -2.7e-10 | 29 |
+| 15 | 1.64389374513836 | +1.3e-11 | 21 |
+| 17 | 1.64389374512507 | -2.9e-13 | 45 |
+| 19 | 1.64389374512535 | -9.8e-15 | 30 |
+| 21 | 1.64389374512533 | -2.8e-14 | 0.35 |
+
+#### Delta(M, J) − Delta_inf, J raised (blank: Newton did not return to the zero)
+
+| M | J=10 | J=14 | J=18 | J=22 | J=26 | J=30 | J=34 | J=38 | J=42 | J=46 | J=50 | J=54 | J=58 | J=62 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 4.3e+00 | 3.5e-01 | 4.8e-01 | 4.7e-01 | 4.7e-01 | 4.7e-01 | 4.7e-01 | 4.7e-01 | 4.7e-01 | 4.7e-01 | 4.7e-01 | 4.7e-01 | 4.7e-01 | 4.7e-01 |
+| 3 | 1.0e+01 | 1.1e-01 | -3.8e-02 | -2.5e-02 | -2.5e-02 | -2.5e-02 | -2.5e-02 | -2.5e-02 | -2.5e-02 | -2.5e-02 | -2.5e-02 | -2.5e-02 | -2.5e-02 | -2.5e-02 |
+| 5 | 8.2e-01 | 7.2e-01 | -6.4e-03 | 1.5e-03 | 1.3e-03 | 1.3e-03 | 1.3e-03 | 1.3e-03 | 1.3e-03 | 1.3e-03 | 1.3e-03 | 1.3e-03 | 1.3e-03 | 1.3e-03 |
+| 7 | 2.9e+01 | 1.0e+00 | -1.7e-03 | 4.6e-05 | -4.2e-05 | -4.2e-05 | -4.2e-05 | -4.2e-05 | -4.2e-05 | -4.2e-05 | -4.2e-05 | -4.2e-05 | -4.2e-05 | -4.2e-05 |
+| 9 | 9.8e-01 | 1.1e+00 | -5.1e-03 | 1.0e-04 | 1.0e-06 | 9.2e-07 | 9.2e-07 | 9.2e-07 | 9.2e-07 | 9.2e-07 | 9.2e-07 | 9.2e-07 | 9.2e-07 | 9.2e-07 |
+| 11 | 9.6e-01 | 9.5e-01 | -4.8e-03 | 1.1e-04 | -9.8e-08 | -8.6e-09 | -7.8e-09 | -7.8e-09 | -7.8e-09 | -7.8e-09 | -7.8e-09 | -7.8e-09 | -7.8e-09 | -7.8e-09 |
+| 13 | 9.6e-01 | 8.8e-01 | -4.6e-03 | 1.1e-04 | -5.9e-08 | -1.1e-09 | -2.7e-10 | -2.7e-10 | -2.7e-10 | -2.7e-10 | -2.7e-10 | -2.7e-10 | -2.7e-10 | -2.7e-10 |
+| 15 | 9.6e-01 | 8.8e-01 | -4.6e-03 | 1.1e-04 | -4.7e-08 | -9.1e-10 | 1.4e-11 | 1.3e-11 | 1.3e-11 | 1.3e-11 | 1.3e-11 | 1.3e-11 | 1.3e-11 | 1.3e-11 |
+| 17 | 9.6e-01 | 8.9e-01 | -4.6e-03 | 1.1e-04 | -5.0e-08 | -9.1e-10 | 8.9e-13 | -2.4e-13 | -2.6e-13 | -2.9e-13 | -2.9e-13 | -2.1e-13 | -2.2e-13 | -2.5e-13 |
+| 19 | 9.6e-01 | 8.9e-01 | -4.6e-03 | 1.1e-04 | -5.1e-08 | -9.0e-10 | 1.2e-12 | -2.2e-14 | 1.2e-14 | -1.8e-14 | 5.2e-14 | 3.7e-14 | 3.3e-14 | -2.5e-14 |
+| 21 | 9.6e-01 | 8.9e-01 | -4.6e-03 | 1.1e-04 | -5.1e-08 | -9.0e-10 | 1.2e-12 | 4.9e-15 | 1.1e-14 | -2.8e-14 | 8.9e-16 | 4.0e-15 | 2.9e-15 | 1.1e-13 |
+
+J is large enough at D = ∞ from J = 34 (M = 17 and above) and from J = 26–30 (M ≤ 11): the difference no longer moves, to the 1e-14 noise,
+when J goes from 34 to 62.
+
+#### The excited zeros at M = 3 (solver/proof/data/excited_echo_zeros_M3.csv)
+
+| zero | J range | A (mean ± spread over J) | A stored | w/winf (mean ± spread) | w stored |
+|---|---|---|---|---|---|
+| second | 66–80 | 3.7705945805 ± 3e-10 | 3.7705945805 | 1.1285925045 ± 1e-10 | 1.1285925045 |
+| third | 66–80 | 4.3241997614 ± 5e-08 | 4.3241997713 | 1.1262555466 ± 4e-08 | 1.1262555495 |
+
+The third zero is limited by float64 (Newton does not converge below a step of 1e-8 at J ≥ 66 at M = 3). The fourth zero (Z2,
+A = 5.00361635) was **not reproduced**: from its stored start the iteration ends on other roots for J = 40…72 (once on the
+third zero), at J = 80 and 90 it ends at A = 5.0036467 and 5.0036358 (3e-5 and 2e-5 from the stored one, with Newton steps of
+4e-8 and 4e-7 that do not converge), and at J = 100 the unscaled vector overflows. With the scaled units (λ = 0.17) the forward
+start at J ≥ 70 is worse, not better. The second zero is reproduced only from J = 44 on: from J = 41 the same start ends at
+A = 4.0014. These are failures to find the zero from the stored start with this solver, not evidence about the zero.
+
+#### Starts 10% away
+
+* M = 3: 23 of 40 starts return to the same zero; the others end at w/winf = 0.285 (5), 0.222 (4), 0.000 (4), 0.149 (2), 0.271 (1), 0.110 (1), 0 failed.
+* M = 5: 8 of 40 starts return to the same zero; the others end at w/winf = 0.187 (8), 0.229 (6), 0.231 (6), 0.141 (4), 0.272 (3), 0.093 (1), 0.315 (1), 0.056 (1), 0.076 (1), 0.174 (1), 0 failed.
+
+The other outcomes are other roots of the truncated system at J = 16 to 40 (static or slow ones with ω/ω∞ below 0.32); they
+are real solutions of the M-harmonic series problem, not failures of the iteration. The returns are from the plain forward
+start of 2, with no globalization other than the damping.
+
+#### Delta(D) at D = 1000, 250, 100: difference to the stored direct rows
+
+| M | J | D=1000 | D=250 | D=100 |
+|---|---|---|---|---|
+| 5 | 16 | +8.9e-02 | +1.4e-01 | +2.1e-01 |
+| 5 | 24 | +1.3e-03 | +1.1e-03 | -5.5e-03 |
+| 5 | 32 | +1.3e-03 | +1.4e-03 | +1.4e-03 |
+| 5 | 46 | +1.3e-03 | +1.4e-03 | +1.4e-03 |
+| 7 | 16 | +6.6e-02 | +1.2e-01 | +2.9e-01 |
+| 7 | 24 | -4.9e-05 | -8.5e-05 | -8.9e-04 |
+| 7 | 32 | -4.2e-05 | -4.3e-05 | -3.9e-05 |
+| 7 | 46 | -4.2e-05 | -4.3e-05 | -4.0e-05 |
+| 9 | 16 | +5.9e-02 | +9.8e-02 | +1.9e-01 |
+| 9 | 24 | -1.6e-05 | -1.2e-04 | -3.9e-03 |
+| 9 | 32 | +8.9e-07 | +7.6e-07 | +1.4e-06 |
+| 9 | 46 | +8.9e-07 | +7.6e-07 | +2.7e-07 |
+| 11 | 16 | +6.2e-02 | +1.1e-01 | +2.0e-01 |
+| 11 | 24 | -1.6e-05 | -1.1e-04 | -3.8e-03 |
+| 11 | 32 | -5.5e-09 | +2.3e-09 | -3.2e-07 |
+| 11 | 46 | -5.4e-09 | +3.4e-09 | +2.7e-08 |
+| 13 | 16 | +6.3e-02 | +1.1e-01 | +2.1e-01 |
+| 13 | 24 | -1.5e-05 | -1.0e-04 | -3.1e-03 |
+| 13 | 32 | -3.6e-10 | -7.6e-11 | +3.8e-07 |
+| 13 | 46 | -3.6e-10 | -6.5e-10 | -1.2e-09 |
+| 15 | 16 | +6.2e-02 | +1.1e-01 | +2.1e-01 |
+| 15 | 24 | -1.5e-05 | -1.0e-04 | -3.2e-03 |
+| 15 | 32 | +7.3e-12 | +3.9e-10 | +4.7e-07 |
+| 15 | 46 | +1.5e-11 | +1.9e-11 | +2.1e-11 |
+| 17 | 16 | +6.2e-02 | +1.1e-01 | +2.1e-01 |
+| 17 | 24 | -1.5e-05 | -1.1e-04 | -3.3e-03 |
+| 17 | 32 | -1.1e-11 | +1.6e-10 | +3.0e-07 |
+| 17 | 46 | -2.1e-13 | -1.8e-13 | -1.9e-14 |
+| 21 | 16 | +6.2e-02 | +1.1e-01 | +2.1e-01 |
+| 21 | 24 | -1.5e-05 | -1.1e-04 | -3.3e-03 |
+| 21 | 32 | -9.7e-12 | +2.2e-10 | +3.3e-07 |
+| 21 | 46 | +6.9e-14 | +3.4e-14 | +1.9e-13 |
+
+At M = 17, J = 46 the three values agree with the stored direct rows to 2e-13, 2e-13 and 2e-14.
+
+
 ## 4. Where the method stops in D (written before the first comparison with the other implementation)
 
 Data: `series_second.py finite` (the unknowns of 1.5 at finite n, from the D = ∞ solution lifted to D = 100 and then
