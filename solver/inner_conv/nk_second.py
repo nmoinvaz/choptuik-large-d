@@ -253,7 +253,8 @@ class Centre:
 
 def mids(a):
     """complex float array of the midpoints of an object array of acb"""
-    f = lambda z: complex(float(z.real.mid()), float(z.imag.mid()))
+    from flint import acb
+    f = lambda z: complex(float((z := acb(z)).real.mid()), float(z.imag.mid()))
     return np.vectorize(f, otypes=[complex])(a)
 
 
