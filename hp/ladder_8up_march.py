@@ -3,18 +3,22 @@
 
     python3 ladder_8up_march.py OUT_DIR SEED.npz [...] --to=74 [--miss=1e-7] [--h0=1e-6] [--h1=1e-3] [--kf=5] [--threads=2]
                                 [--it=16] [--stop_over=N] [--first=STEP] [--keep=0.23] [--grow=4]
-                                [--deg=5] [--hmax=STEP] [--solves=N]
+                                [--deg=5] [--hmax=STEP] [--ties=PATH.json] [--own=APART]
+                                [--solves=N]
 
 Each D starts from the polynomial in D through the last solved states, of degree up to --deg, and takes Newton on the whole tied
 system with the rule of ladder_8up_double.py. The tail's ties are the start's own ratios, which a polynomial of states with the
-same ratios keeps. The horizon series' length ks is the last seed's.
+same ratios keeps, or, with --ties, the polynomial in 1/D through the ties it gives at some D: {"D": {harmonic: [re, im]}}. The horizon series' length ks is the last seed's.
 
 The first step is --h0 from one state (a constant start), the second --h1 along the secant. After that the step is the longest,
 up to --grow times the last, for which the predictions of degree k and k - 1 differ by --miss or less in the weighted unknowns.
 A D is solved, and Newton ends, at |F| 1e-31 or less within --it steps. One of 6 steps or fewer lets the step grow, 7 or 8 keep it, and more halve
 it, though not below --keep. One not solved is retried at half the step; under 1e-10 the march ends. With --stop_over, a solved start of degree 3 or more that needed over
-that many steps ends it with exit 3. Exit 0 where --to is reached.
+that many steps ends it with exit 3. A solve whose first step is 1e-6 or more, or whose
+third or later step is not 10 times shorter than the one before, is given up. With --own, a solved state whose tail ratios
+are over APART from ladder_reduce.py's rule is tied to its own (ladder_8up_ties.py) and solved again before it is used. Exit 0 where --to is reached.
 """
+import json
 import os
 import sys
 import time
@@ -84,7 +88,7 @@ def solve(meta, D, start, kf, threads, it, ties=None):
     def watch(z, nF, zn, top, big, ordinary):
         steps.append(big)
         sizes.append(nF)
-        if abs(delta(zn) - delta(start)) > 0.01:
+        if abs(delta(zn) - delta(start)) > 0.01 or steps[0] >= 1e-6 or (len(steps) > 2 and big > max(steps[-2] / 10, 1e-20)):
             return "stop"
         if big <= 1e-12 and nF <= 1e-31 and (nF <= 1e-40 or (ordinary and top > 0.5 * nF)):
             return "floor"
@@ -99,8 +103,15 @@ def solve(meta, D, start, kf, threads, it, ties=None):
     return [np.asarray(p) for p in got[0]], got[4], len(steps), need, first
 
 
+def ties_at(table, D):
+    """the ties at D: the polynomial in 1/D through table's {D: {harmonic: [re, im]}}"""
+    x = {d: 1 / mp.mpf(d) for d in table}
+    w = {d: mp.fprod((1 / D - x[e]) / (x[d] - x[e]) for e in table if e != d) for d in table}
+    return {int(n): mp.fsum(w[d] * mp.mpc(mp.mpf(table[d][n][0]), mp.mpf(table[d][n][1])) for d in table) for n in next(iter(table.values()))}
+
+
 def main(argv):
-    o = dict(miss="1e-7", h0="1e-6", h1="1e-3", kf="5", threads="2", it="16", stop_over="0", first="", keep="0.23", grow="4", deg="5", hmax="1000", solves="1000")
+    o = dict(miss="1e-7", h0="1e-6", h1="1e-3", kf="5", threads="2", it="16", stop_over="0", first="", keep="0.23", grow="4", deg="5", hmax="1000", ties="", own="", solves="1000")
     o.update(a[2:].split("=", 1) for a in argv if a.startswith("--"))
     out, *seeds = [a for a in argv if not a.startswith("--")]
     os.makedirs(out, exist_ok=True)
@@ -116,6 +127,7 @@ def main(argv):
     zero = np.zeros(3 * M * (K + 1) + 1)
     last = known[-1][0] - known[-2][0] if len(known) > 1 else None
     retry, cap = mp.mpf(o["first"]) if o["first"] else None, None
+    table = json.load(open(o["ties"])) if o["ties"] else None
     for _ in range(int(o["solves"])):
         if D >= to:
             return 0
@@ -140,7 +152,8 @@ def main(argv):
         k = len(nodes) - 1
         print(f"D {name} (step {mp.nstr(h, 3)}, degree {k}): starts at Delta {mp.nstr(delta(start), 14)}", flush=True)
         at_D = dict(meta, D=float(next_D), D_str=name)
-        z, nF, n, need, first = solve(at_D, name, start, int(o["kf"]), int(o["threads"]), int(o["it"]))
+        z, nF, n, need, first = solve(at_D, name, start, int(o["kf"]), int(o["threads"]), int(o["it"]),
+                                      ties=ties_at(table, next_D) if table else None)
         took = time.time() - t0
         if z is None:
             print(f"  NOT SOLVED after {n} steps, first step {first:.1e}, {took:.0f} s", flush=True)
@@ -149,6 +162,26 @@ def main(argv):
                 print(f"STOP: no step of 1e-10 or more from D {mp.nstr(D, 14)}", flush=True)
                 return 1
             continue
+        for _ in range(3 if o["own"] else 0):
+            from ladder_8up_retie import both
+            from ladder_8up_ties import meet
+            has, rule = both(z, M, int(o["kf"]))
+            apart = max(float(abs(rule[n] - has[n])) for n in has)
+            if apart <= float(o["own"]):
+                break
+            _, pred, ties, _ = meet(z, at_D, int(o["kf"]), int(o["threads"]), "", "")
+            z2, nF2, n2, _, first2 = solve(at_D, name, pred, int(o["kf"]), int(o["threads"]), int(o["it"]), ties=ties)
+            if z2 is None:
+                print(f"  re-tie NOT SOLVED after {n2} steps, first step {first2:.1e}, from ties {apart:.1e} off", flush=True)
+                z = None
+                break
+            z, nF = z2, nF2
+        if z is None:
+            retry = h / 2
+            continue
+        if o["own"]:
+            has, rule = both(z, M, int(o["kf"]))
+            print(f"  own ties: {max(float(abs(rule[n] - has[n])) for n in has):.1e} from the rule's", flush=True)
         path = os.path.join(out, f"D{name}.npz")
         save_o(path, z + [np.zeros(len(z[0]))] * 4, dict(at_D, F=nF))
         print(f"SOLVED D {name}, M {M}, kf {o['kf']}: Delta {mp.nstr(delta(z), 34)}, |F| {nF:.1e}, {n} steps ({need} to 1e-31), "
