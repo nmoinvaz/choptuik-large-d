@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 554 result · 83 negative · 106 correction · 7 retraction · 49 superseded
+58 discovery · 555 result · 83 negative · 106 correction · 7 retraction · 49 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f941"></a>F941 | 2026-12-24 | The weak block S of the projected join at large D: det(S/E) falls with the fast mode's predicted powers (12.88 for 12.91 at M = 3, 19.21 for 19.24 at M = 5). At M = 3 the slower pair's rows tend to those of the Stokes constants' derivative (sine 0.018 at D 500, like 1/n), up to an outer factor not computed. The rows of Theorem A(M)'s own Jacobian do not fit (sine 0.94 to 0.99). | numerical evidence | selection rule | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f940"></a>F940 | 2026-12-23 | Theorem A(3) holds at the zeros of the second, third and fourth echoing solutions (A 3.7706, 4.3242, 5.0036): in each box, half-width 1e-17, 1e-17 and 1e-23, the three-harmonic selection rule has exactly one zero, and it is simple. The Krawczyk test, H0 to H3 and the frame test (6 of 6) pass. Assumes Braaksma's theorem, as at the known zero. | certified | selection rule | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f939"></a>F939 | 2026-12-23 | The truncated selection rule's second zero with nine harmonics is at A = 3.668607059, w/w_inf = 1.098976811 (last full step 4e-10; a second path radius agrees to 6e-11). It is 1.3e-4 from the ten solves' limit in w/w_inf (1.1e-3 at M = 7) and 1.0e-4 in A (3e-5 at M = 7). The steps do not yet shrink by a steady factor, so it tests the agreement to 1e-4 only. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f938"></a>F938 | 2026-12-23 | Lemma J1 at three harmonics has its second reader and a second closing program: no gap in the hand steps, and the same rho in all 9 rows and at n = e^73, to 4e-14. The lemma is stated only for the three u* that were run (0.0045, 0.0072, 0.00855). Quote it from n = e^82, where rho = 0.151; at e^73 rho = 0.945 leaves only 5 % slack. Supersedes F935's 'no second reader yet'. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
