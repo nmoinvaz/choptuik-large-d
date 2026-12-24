@@ -43,8 +43,11 @@ By the reflection h_{j,μ} → conj h_{j,−μ}, K(λ̄) is the mirror image of 
 phase as the upper half, and the count is the phase over the path b → b + iω → a + iω → a, divided by π. Both ends of
 this path are real, where the determinant is real, so the phase must be a multiple of π.
 
-The program runs the top edge at the float64 number nearest ω. Every piece of that edge shows 1 − K invertible on a disc
-of radius 0.03 or more, so no singular point lies between the two heights.
+The program runs the top edge at the float64 number h̃ nearest ω. The two heights differ by d ≤ 2.3×10⁻¹⁵, the radius of
+the ball included. Write K(λ) = A_λN_λ, and let λ on the edge and λ′ above or below it, |λ′ − λ| ≤ d. Then
+X′(K(λ′) − K(λ)) = X′A_λ((λ − λ′)A_λ′N_λ′ + N_λ′ − N_λ), so with the X′ of the point λ a column changes by at most 355
+‖X′A_λ‖d ≤ 9×10⁻⁶ (`mode_cert_table.py edge`, from the norms of the fields and the bound of X′A in every record of that
+edge). The largest column there is 0.8615. So 1 − K is invertible at every point between the two heights.
 
 **To the right.** For p ≥ 1 and R = Re λ > 1, 2p/((2p − 1 + R)(2p + R)) ≤ 1/(4R − 3). So
 
@@ -179,4 +182,34 @@ within its error of an integer and the error is below ½.
 
 ## 5. The run
 
-*To be filled in from the logs.*
+Center `inf130.json` (130 powers, 71 harmonics), ball of radius 2.2×10⁻¹⁵ ([A_all.md](A_all.md) section 6), block J =
+60, M = 31, a = −0.1, b = 73. For Re λ ≥ 73, ‖K(λ)‖ ≤ 0.987. The program is mode_cert.py at cb468e0f4. Its hash, those
+of the modules it uses and that of the center are in every record, and `join` refuses records that differ in them. Two
+arm64 Macs ran the pieces, 3 to 70 minutes a stretch. All pieces are in `solver/inner_conv/data/mode_cert.csv`, written
+by `mode_cert_table.py`.
+
+| stretch | from | to | pieces | largest column | phase/π | its error |
+|---|---|---|---|---|---|---|
+| right | 73 | 73 + iω | 1 | 0.8215 | +0.233979 | 6.7×10⁻⁷ |
+| top1 | 73 + iω | 3 + iω | 17 | 0.8615 | +0.112065 | 5.0×10⁻⁴ |
+| top2 | 3 + iω | 0.5 + iω | 5 | 0.6932 | +0.000186 | 1.3×10⁻³ |
+| top3 | 0.5 + iω | −0.1 + iω | 3 | 0.7116 | −0.000030 | 3.6×10⁻⁴ |
+| left1 to left3 | −0.1 + iω | −0.1 | 16 | 0.7227 | +2.653800 | 2.0×10⁻⁴ |
+| **sum** | | | **42** | **0.8615** | **3.000000** | **2.3×10⁻³** |
+
+The phase must be a multiple of π, so it is 3π, and by Lemma 1 there are three singular points. They are the known 0, 1
+and 2.
+
+    mode_cert.py run inf130.json 60 31 --radius=2.2e-15 --from=73,0 --to=73,3.82213590495805 --r=8 --out=right.jsonl
+    mode_cert.py join right.jsonl top1.jsonl ... left3.jsonl --corners=73,3.82213590495805,-0.1 --want=3
+
+*Controls.*
+
+| run | result | exit |
+|---|---|---|
+| a smaller contour, Re λ from −0.1 to 1.5 (27 pieces) | 2.000004 ± 2.3×10⁻³: 0 and 1 | 0 |
+| a loop about 1, Re λ from 0.9 to 1.1 | 1.000000 ± 3.5×10⁻⁶ | 0 |
+| the same loop with `--mutate=half`, which leaves λ out of B | 0.000000 ± 2.2×10⁻⁶, the mode at 1 is gone | 1 |
+| `--mutate=inverse`, the inverse of the block times 2.1 | no piece passes | 1 |
+| `join --want=2`, a missing piece, a wrong corner, records of two programs | refused | 1 |
+| `mode_cert_table.py edge --mutate=height`, the top edge off by 10⁻⁶ | largest column 4.0×10³ | 1 |
