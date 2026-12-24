@@ -186,7 +186,9 @@ dP=Yh+euZ\,dZ,\quad dE=\mathcal D\big[(1+e_1uE)\,dP+e_1u(P-2E)\,dE\big],\quad dc
 dZ=B(dc\,Y+c\,h),\quad d\Phi=A(dc\,Z+c\,dZ).
 ```
 
-It is causal too. For the direction ω, dZ gains (∂_ωB)(cY) and dΦ gains (∂_ωA)(cZ).
+It is causal too. For the direction ω, dZ gains (∂_ωB)(cY) and dΦ gains (∂_ωA)(cZ). Both are a factor
+−iμ/(2p+k+iμω), k = 2 or 1, times the term itself, and |μ/(2p+k+iμω)| ≤ 1/w for real ω ≥ w. So their norms are at most
+βcy/w and αcZ/w.
 
 **Lemma 3 (column bound).** Let y, c, Z, E, P bound the norms of the fields and α ≥ ‖A‖. Put k = d(1 + ε₁ρE),
 g = kερZβcρy/2 + dε₁ρ(P + 2E). If g < 1 then, for a direction h of norm η,
@@ -196,19 +198,28 @@ g = kερZβcρy/2 + dε₁ρ(P + 2E). If g < 1 then, for a direction h of norm 
 \|dZ\|\le\beta(\|dc\|\,y+c\eta),\quad\|d\Phi h\|\le\alpha(\|dc\|\,Z+c\|dZ\|).
 ```
 
+For the direction ω (η = 0), add σ = βcy/w to ‖dZ‖ and αcZ/w to ‖dΦh‖; then ‖dE‖ ≤ kερZσ/(1 − g).
+
 *Proof.* Take norms in the four equations in turn and solve the linear inequality for ‖dE‖. The formal solution is the
 limit of the causal iteration, as in Lemma 1. ∎
 
+**Lemma 3a (two sets of fields).** Let the derivative be taken once with fields f = (Y, c, Z, E, P) and once with f + Δ,
+and let M(·) be the bound of Lemma 3 as a function of the five norms. Then
+‖dΦ_{f+Δ}h − dΦ_f h‖ ≤ M(‖f‖ + ‖Δ‖) − M(‖f‖).
+
+*Proof.* Unrolled by the causal iteration, dΦh is a sum of products of fields, operators and h, with P − 2E written as
+two terms. M is the same sum with every factor replaced by its norm bound, so all its terms are nonnegative. For one
+product, ‖Π(fᵢ+Δᵢ) − Πfᵢ‖ ≤ Π(‖fᵢ‖+‖Δᵢ‖) − Π‖fᵢ‖. ∎
+
 **Complex t.** Take |t| ≤ r with e_r = |m| + hr and δω = Σ_{k≥1}|ω̄ₖ|rᵏ. The constants are ε = e_r, ε₁ = e_r/(1−e_r),
-q = δω/ω̄₀, β = 1/(ρ(1−q)), γ = 1/(2ρ(1−q)), d = 1/(1 − ε₁(2J+4)) on the powers p ≤ J+1, κ = d/(1−e_r) and
-α = (1/√(1+ω̄₀²) + e_r)/(1−q). The norms of Ȳ, c̄, Ē, Z̄ and of the defects are bounded by Σ‖kth coefficient‖rᵏ.
+q = δω/ω̄₀, β = 1/(ρ(1−q)), γ = 1/(2ρ(1−q)), d = 1/(1 − ε₁(2J+4)) on the powers p ≤ J+1, κ = d/(1−e_r),
+α = (1/√(1+ω̄₀²) + e_r)/(1−q) and, for the direction ω, w = ω̄₀(1−q). The norms of Ȳ, c̄, Ē, Z̄ and of the defects are bounded by Σ‖kth coefficient‖rᵏ.
 
 **Lemma 4 (analyticity).** If q < 1 and ε₁(2J+4) < 1, then for every unit h the vector g(t) = P DΦ(x̄(t), e(t)) h is
-analytic on |t| ≤ r, and ‖g‖ ≤ M, where M comes from Lemmas 1 and 3 with the constants above (for h = ω by Cauchy's
-estimate over a disc of radius 1 in ω).
+analytic on |t| ≤ r, and ‖g‖ ≤ M, where M comes from Lemmas 1 and 3 with the constants above.
 
-*Proof.* The rows p ≤ J are a finite recursion, rational in t. Its denominators are 1 + e₁(2p+2) with p ≤ J+1 and
-2p+1+iμω̄, 2p+2+iμω̄, none of which vanishes under the two conditions. Lemma 1 at level J+1 bounds the true fields on
+*Proof.* The rows p ≤ J are a finite recursion, rational in t. Its denominators are 1 − e, 1 + e₁(2p+2) with p ≤ J+1,
+2p+1+iμω̄ and 2p+2+iμω̄, none of which vanishes under the two conditions. Lemma 1 at level J+1 bounds the true fields on
 the disc, and Lemma 3 the derivative. ∎
 
 **Lemma 5 (interpolation).** Let g be analytic with values in a Banach space, ‖g‖ ≤ M on |t| ≤ r > 1, and I_p g its
@@ -226,8 +237,7 @@ power J, over the harmonics |μ| ≤ L. The result differs from P DΦ(x̄(tᵢ))
 
 - rounding: γ_n = nU/(1−nU), U = 2⁻⁵³, times the same recursion with absolute values, where n counts the rounding
   operations along the longest path of the straight-line program;
-- the slaved fields: Lemma 3 at the norms (field + error of Lemma 1 at level J+1) minus Lemma 3 at the norms of the
-  center;
+- the slaved fields: Lemma 3a, with Δ the errors of Lemma 1 at level J+1;
 - harmonics beyond L, bounded in Lemma 6.
 
 So, with D̂ₖ the monomial coefficients of the interpolant of the computed columns, and sup over t in [−1, 1]:
@@ -327,5 +337,9 @@ The intervals are checked to cover [0, 1/2000] with exact rationals.
 
 ## 11. What is trusted
 
-python-flint (arb, acb, fmpz_poly) for exact and ball arithmetic. numpy and Apple Accelerate for float64 matrix
-products, with the standard bound |fl(MN) − MN| ≤ γ_n|M||N|, which assumes a conventional product and IEEE arithmetic.
+python-flint: fmpz_poly for the exact integer convolutions, fmpq_mat for the exact inverses of the Vandermonde
+matrices, arb for the final test. The defects of section 6 are exact: the center is dyadic and every product is taken in
+integers. The rest is float64 through numpy and Apple Accelerate. Matrix products carry the standard bound
+|fl(MN) − MN| ≤ γ_n|M||N|, which assumes a conventional product and IEEE arithmetic. Recursions and sums of
+nonnegative numbers are taken up by a factor that covers their rounding. The approximate inverse needs no accuracy of
+its own: its quality enters Z.
