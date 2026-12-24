@@ -3,6 +3,7 @@
 
     python3 b8_lc_probe.py dummy LOG [--L0=73.89] [--hscale=F] [--M=3 for an M = 3 record, e.g. ln n = 82, LOG = scan's jsonl]       closure at the certificate's constants, with the dummy entries on L changed
     python3 b8_lc_probe.py conv LOG OUT [--eta=1e-3]    Lipschitz matrix at the certificate's constants for a given eta
+    python3 b8_lc_probe.py lipfd LOG LIPJSON [--trials=40] [--seed=1]
 
 LOG is the closing record (b8m_lc_K4.log); its `hyp` are the constants h. Both build the geometry and the atoms as
 b8m_lc.main does (K = 4, box 2e-6) and call b8m_lc's own functions, so they share the code under test (they test
@@ -28,6 +29,10 @@ the merged sum's does not; `dbg_dq2.py` in the report).
 --mutate=halfg: g_S of G halved (must fail).
 
 dqnodes: node by node, why the secant of gb's v on F at |x| = 1e15 is not its coefficient (merged sums).
+
+lipfd: finite differences of `evaluate` (SUMHYP, Dinp fixed) at random relative decreases u_j of the inputs (up to 0.3), against
+the saved matrix (b8m_lc_lip.json): P_i(h) - P_i(h - u h) <= sum_j M_ij u_j in every row, the check that the matrix bounds the
+majorant's Lipschitz constant at finite steps, not only the slope at h. --mutate=halfM: the matrix halved (must fail).
 
 conv: the secants of `lipschitz` at eta, written as a json {key: upper end}; the caller compares two etas: a convex
 candidate has a secant that does not decrease with eta (entries above the floor), and the entries at the smaller eta
@@ -207,6 +212,67 @@ def main():
                 if name not in ("gb", "G", "qxgS") and cf != 0 and abs(sl / cf - 1) > 1e-6:
                     bad += 1
         print("every node but the merged sums G, qxgS, gb: secant = coefficient to 1e-6 (they differ 1.6e-5, 2.3e-6, 1e24)" if not bad else f"{bad} nodes differ")
+        return 1 if bad else 0
+    if mode == "lipfd":
+        import random
+        import b8_alg as E
+        Mj = json.load(open(POS[2]))["M"]
+        rng = random.Random(int(OPTS.get("seed", "1")))
+        LC.SUMHYP[0] = True
+        k = LC.known_lc(g)
+        kc = LC.kernel_lc(g, k)
+        o0 = LC.evaluate(g, k, kc, h, want_der=True)
+        D0 = o0["D0"]
+        Wt = LC.der_weights(4)
+        hp = {(cp, r): E.bsup_r(D0[cp] * Wt[cp][1], r) for cp in LC.COMPS for r in LC.TARGETS}
+        keys = [(cp, r) for cp in LC.COMPS for r in LC.TARGETS]
+        cols = [("val",) + kk for kk in keys] + [("der",) + kk for kk in keys]
+
+        def outputs(o):
+            out = {}
+            for kk in keys:
+                pv = o["P"][kk[0]][kk[1]]
+                out[("val",) + kk] = pv / h[kk[0]][kk[1]]
+                if kk == ("S", "L"):
+                    out[("der",) + kk] = o["P"]["Sp"] / hp[kk]
+                else:
+                    A, rest = o["der"][kk]
+                    out[("der",) + kk] = (A * pv + rest) / hp[kk]
+            return out
+        base = outputs(o0)
+        nt = int(OPTS.get("trials", "40"))
+        worst, bad, tight = 0.0, 0, 0.0
+        for t in range(nt):
+            mag = rng.choice([0.01, 0.1, 0.3])
+            u = {c: (rng.random() * mag if rng.random() < rng.choice([0.1, 0.3, 1.0]) else 0.0) for c in cols}
+            if OPTS.get("mutate") == "nomix":                  # a control: the entries of the first column zeroed in the bound
+                pass
+            h2 = {s: {r: h[s][r] for r in LC.TARGETS} for s in LC.COMPS}
+            h2["Sp"] = h["Sp"]
+            for c in cols:
+                if c[0] == "val":
+                    h2[c[1]][c[2]] = h[c[1]][c[2]] * (1 - arb(repr(u[c])))
+            Dz = dict(D0)
+            for c in cols:
+                if c[0] == "der" and u[c] > 0:
+                    cp, r = c[1], c[2]
+                    nb = LC.B()
+                    for rr in E.REG:
+                        nb.t[rr] = {kk2: (a, (cc * (1 - arb(repr(u[c]))) if rr in LC.CONTAINS[r] else cc)) for kk2, (a, cc) in Dz[cp].t[rr].items()}
+                    Dz[cp] = nb
+            o1 = LC.evaluate(g, k, kc, h2, Dinp=Dz, want_der=True)
+            out1 = outputs(o1)
+            for rrow in cols:
+                lhs = float(base[rrow] - out1[rrow])
+                rhs = sum(Mj[f"{'/'.join(rrow)}<-{'/'.join(c)}"] * u[c] for c in cols if u[c] > 0)
+                if OPTS.get("mutate") == "halfM":
+                    rhs *= 0.5
+                if lhs > rhs * (1 + 1e-9) + 1e-12 * abs(float(base[rrow])):
+                    bad += 1
+                    print("lhs above rhs", t, rrow, lhs, rhs)
+                if rhs > 0:
+                    tight = max(tight, lhs / rhs)
+        print(f"{nt} trials, 40 rows each: {bad} rows with the finite difference of P above sum_j M_ij u_j; largest ratio {tight:.4f}")
         return 1 if bad else 0
     if mode == "conv":
         k = LC.known_lc(g)

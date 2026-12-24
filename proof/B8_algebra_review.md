@@ -12,7 +12,7 @@ certificate changes its status. Each routine, with what was done:
 | `b8_alg.py`: `inv_lo`, `scale_lo` | **holds if** every lower bound given to them is positive | not checked in the code (a non-positive coefficient would give a negative or NaN bound). Audited: 40 and 2 calls in `evaluate` and `build_dq`, M = 1 and M = 3, all positive |
 | `b8_alg.py`: `lo_mono`, `_theta_far(lower=True)`, `lower_one_minus` | **holds** | tested; `lower_one_minus` refuses 1 - s <= 0 |
 | `b8m_lc.evaluate` | **holds** | every closure line equals Lemma R / B_chain 13 (section 4); a second implementation gives the certificate's S candidate, b candidate and G on L to 6 digits with the certificate's Lemma W discounts as input, and at most them with exact sums, M = 1 and M = 3 (section 5) |
-| `b8m_lc.lipschitz`, `contraction_check` | **holds if** the majorant is convex in each h_j | the argument is in the code's docstring and B_chain 13.4; tested: the secants at eta = 1e-9, 1e-6, 1e-3 do not decrease with eta and agree to 9e-5 on the 98 entries above 1e-8; the floor and the weights are on the safe side |
+| `b8m_lc.lipschitz`, `contraction_check` | **holds if** the majorant is convex in each h_j | the argument is in the code's docstring and B_chain 13.4; tested: the secants at eta = 1e-9, 1e-6, 1e-3 do not decrease with eta and agree to 9e-5 on the 98 entries above 1e-8; finite decreases of the inputs by up to 30% stay below the saved matrix in 3200 of 3200 rows; the floor and the weights are on the safe side |
 | `b8m_lcj.build_dq`, `DQ` | **holds** | rules re-derived, body equal to `evaluate`'s; node secants equal their coefficients to 1e-6 at 715 points; a halved coefficient fails |
 | M = 3 counts | **holds** | `absf` and `absw` come from `atoms_M`; no other literal is a harmonic count (section 6) |
 
@@ -197,6 +197,11 @@ of Na doubled in the second run) differs in 9: exit 1.
   entries above 1e-8, the secants never decrease as eta grows (0 violations in 1600 x 2 comparisons, allowing 1e-6
   relative and 1e-55 absolute), and the three agree to 9.2e-5 relative, so the certified eta is not far from the slope.
   Raw `conv_1e-3.json`, `conv_1e-9.json`.
+- **Finite steps against the saved matrix.** `b8_lc_probe.py lipfd` lowers every input (40 values and derivative bounds)
+  by a random relative amount u_j, up to 0.3, in 80 trials (seeds 1 and 2; dense and sparse), runs `evaluate` (SUMHYP,
+  D0 fixed) and checks in each of the 40 rows that P_i(h) - P_i(h - u h) <= sum_j M_ij u_j for the certified matrix
+  `b8m_lc_lip.json`: 0 of 3200 rows violate it (the largest ratio is 1.0000: linear entries are attained). With the
+  matrix halved (`--mutate=halfM`): 186 of 400 rows violate it, exit 1.
 - **The perturbed input.** Value columns raise h[comp][band] by 1 + eta, with `SUMHYP`: the ray band Ra carries h_N0 +
   h_Na, Rb carries h_Nb and the arc Ac carries h_Na, so that each target band is perturbed on its own and the sum bounds
   the max. Derivative columns add eta h' m on `CONTAINS[band]` (N0: N0, Ra; Na: Na, Ra, Ac; L: L; Nb: Nb, Rb; F: F).
@@ -314,8 +319,10 @@ s) closes with ratios 0.990, and the second implementation (section 5) agrees at
 
 ## 7. Not done
 
-- The boxes themselves: `ell` (X^2/|x^2 - 1| sup over each band: lN, 2 sqrt 2, ...) and the claim that each box contains
-  its band are read, not re-derived. They are inputs to every number above.
+- The boxes themselves are read, not re-derived: that each box contains its band (section 2). The ratio ell = sup
+  X^2/|x^2 - 1| of each band, which every divisor uses, is sampled in float64 (`b8_ell_check.py`, numerical evidence,
+  exit 0, control `--mutate=ell` exit 1): N0 1.10526 (certificate 1.10526), Na 80.992 (83.051), Ac 81.000 (83.051), Nb 5
+  (5), F 1.10526 (1.10526), ray 2.485 (2.828).
 - `b8m_atoms` and `b8_gain.atoms_M` as a whole (read: `desc_table`, `mdesc`, `struct_vec`, `Neta`). The tables are
   inputs.
 - The second implementation covers G1, W2, x g_S, g^ and G on L as values. Not covered: S on L (J, supGd, N_L, the
@@ -337,9 +344,11 @@ python3 b8_lc_second.py 1 73.89                                 # 25 s, exit 0; 
 python3 b8_lc_second.py 1 73.89 --hscale=1e30 --mutate=dD       # exit 1 (and --mutate=Gdrop)
 python3 b8m3_lc.py scan 82 --M=3 --box=uniq --outer=arc --out=lc3_82.jsonl      # 18 s
 python3 b8_lc_second.py 3 82 --rec=lc3_82.jsonl --box=uniq      # exit 0
+python3 b8_ell_check.py                                         # exit 0; --mutate=ell: exit 1
 python3 b8_lc_probe.py audit b8m_lc_K4.log                      # exit 0; audit lc3_82.jsonl --M=3 --L0=82: exit 0
 python3 b8_lc_probe.py dummy b8m_lc_K4.log [--hscale=1e30]      # exit 0; --mutate=leak: exit 1
 python3 b8_lc_probe.py dq b8m_lc_K4.log                         # exit 0; --mutate=halfg: exit 1
 python3 b8_lc_probe.py dqnodes b8m_lc_K4.log                    # exit 0
 python3 b8_lc_probe.py conv b8m_lc_K4.log OUT.json --eta=1e-3   # 3 min each; compare with b8m_lc_lip.json (eta = 1e-6)
+python3 b8_lc_probe.py lipfd b8m_lc_K4.log b8m_lc_lip.json --trials=40 --seed=1    # 3 min, exit 0; --mutate=halfM: exit 1
 ```
