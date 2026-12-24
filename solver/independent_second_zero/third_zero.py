@@ -4,14 +4,16 @@
         [--ncoef 23[,27]] [--procs 4] [--cache DIR] [--out FILE.json] [--csv FILE.csv --label TEXT]
     python3 third_zero.py reproduce --data DIR --ref SECOND_ZERO.json [--mutate=noise:1e-9] [--procs 4]
     python3 third_zero.py planted --family kummer|arc --wp 1.187 [--ncoef 17,20,23,27] [--seeds 1,...,10]
-        [--noise 1e-12] [--fit FIT.json] [--zero 3|4] [--mutate=wshift:0.005|noise:1e-6]  (step 3: forecast.md's criteria; exit 1
-        when a seed fails them)
+        [--noise 1e-12] [--fit FIT.json] [--zero 3|4] [--mutate=wshift:0.005|noise:1e-6]
+        (step 3: forecast.md's criteria; exit 1 when a seed fails them)
         --method da (zero and planted) replaces lapl.py's approximants by differential approximants, primary the
         second-order ones, admission rules A1, A3 and Z
     python3 third_zero.py fit --family kummer|arc --data DIR[,DIR] --nodes 1.18,1.19,1.20 [--ncoef 23] --out FIT.json
         (step 4: fit_kummer.py's and fit_arc.py's fits on new nodes, for planted --fit)
     python3 third_zero.py spread --json FILE.json  (the half-ranges against the number of coefficients, from zero's
         output for --ncoef 17,...,23 at 1.09,1.10,1.11, extrapolated to 23 and 27)
+    python3 third_zero.py verdict --csv FILE.csv --label TEXT --ncoef 23 --w W --w_err E --A A --A_err E
+        [--mutate=wshift:0.005]  (exit 0 same zero, 1 other, 2 when dw > 0.01 or undefined)
 
 This is second_zero.py's estimator (#203, v2) with the nodes, the start x0 and the bracket as arguments; it does not
 edit lapl.py or second_zero.py.  The approximants (lapl.qhp_extend, lapl.pade_extend), the admission rules
@@ -29,6 +31,9 @@ the crossing w* is the root in the bracket of the quadratic in w through the thr
 roots over the 8 shifts of the medians by +- their half-ranges, and dw = max |envelope end - w*|.  x* is the quadratic
 through the medians of Re x1 at w*, dx the largest half-range of Re x1 over the nodes, and A = sqrt(x*).  All +- are
 spreads over approximant choices, not error bounds.
+
+I82-win2, I1326-win2-s1z and the other data folders named below are in the raw-data repository
+(git clone https://github.com/nmoinvaz/choptuik-large-d-raw); give their paths there.
 
 third_zero_results.csv is the estimator on data, one row per set and node.  Labels kK_* are the first n = (K+1)/2
 coefficients of I1326-win2-s1z's runs (omega/omega_inf 1.18, 1.19, 1.20), with DIR that folder, stored_third_* the
