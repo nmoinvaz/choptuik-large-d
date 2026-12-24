@@ -7,6 +7,7 @@
         box +-1e-9 times 5781): gF, gP, gC, kP, kC in the label frame, the eps-part coefficients ell_j, G_max, vt_lip, with the state
         widened by rc (the radius of the Schwarz estimate of the secant, `proof/J1_close_M3.md` 2)
     python3 j1_close_M3.py h2      --path=a.json,b.json --out=h2.json [--pad=5e-8,1e-12] [--lnn=82,89,100]
+                                   [--box=1e-9] [--tubefac=5781] [--u=0.00855] [--Zb5=0.0020,...] [--ncell=60]      (printed at the start)
         H2: the chains of j1_h2_path_M3.py `bridge` with the group counts NO and NE where that script writes 2 and 3
     python3 j1_close_M3.py flows   --out=eps.json [--z1=5.042898757493765e-4]     lemma L's Groenwall bound on (0, z1] (eps_L, s_P, s_C)
     python3 j1_close_M3.py inputs  --out=in.json --h2=h2.json [--jarc=REC.json]     H1's data term
@@ -160,6 +161,13 @@ def cmd_h2():
     if OPTS.get("orig") is None:
         H.bridge = bridge_M
     H.OPTS.update(path=OPTS["path"], pad=OPTS.get("pad", "5e-8,1e-12"), lnn=OPTS.get("lnn", "82,89,100"), json=OPTS["out"])
+    H.OPTS.update({k: OPTS[k] for k in ("box", "tubefac", "u", "Zb5", "ncell") if k in OPTS})     # read by H.cmd_bridge
+    make_inner = H.Inner
+
+    def inner_of(rp, box, tubefac):
+        print(f"h2: lemma S at r_p {rp}, box {box}, tubefac {tubefac}", flush=True)
+        return make_inner(rp, box, tubefac)
+    H.Inner = inner_of
     return H.cmd_bridge()
 
 
