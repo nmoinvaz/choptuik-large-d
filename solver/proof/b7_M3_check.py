@@ -763,6 +763,8 @@ def cmd_b7():
     if "lnce" in OPTS:
         lnCE = float(OPTS["lnce"])
     et = 0.0 if OPTS.get("notail") else lf["eps"]                       # --notail: the flow only, as B7_M3.py takes R~
+    if mut == "tail":                                                   # control: the tail ten times larger (mu > 1: no degree test)
+        et *= 10
     Rt = lf["Rf"] + et * (1 + lf["Rf"])
     N = lf["invf"] / (1 - et)
     import numpy as np
@@ -788,7 +790,7 @@ def cmd_b7():
     lab = dict(L=L, Lc=L, rP=rP, rC=rP, N=N, eps=Rt, epsD=Rt, CE=math.exp(lnCE), CEd=math.exp(lnCE), rho_plus=rho, nVp=lf["nVp"], nVi=lf["nVi"], kappa=kap)
     print(f"degree factor: 1 - rho_plus = {1 - rho:.4f}  (sigma_exact of (I + t M_flow)_+ = {sig:.4f}, tail mu = ||V|| eps_L ||V^-1|| = {mu_T:.4f}, (1 - mu) sigma = {(1 - mu_T) * sig:.4f})")
     print(f"ln C_E = {lnCE:.3f} (x_F(u*) = {row['x_end']['F']:.4e}); L = {L}; N = {N:.4f}, R~ = {Rt:.4f}; rho_plus = {rho:.4f}; kappa = {kap}")
-    first, rows = scan(ta, lab, float(OPTS.get("lo", "60")), float(OPTS.get("hi", "140")), float(OPTS.get("step", "0.05")), None if mut in (None, "E", "row3") else mut)
+    first, rows = scan(ta, lab, float(OPTS.get("lo", "60")), float(OPTS.get("hi", "140")), float(OPTS.get("step", "0.05")), None if mut in (None, "E", "row3", "tail") else mut)
     if mut == "E":                                    # E~ times 1e6 at the threshold of the unmutated run
         if first is None:
             print("no threshold to test")
@@ -803,8 +805,8 @@ def cmd_b7():
     if first is not None:
         En = math.exp(lnCE - first)
         print(f"   |p_n - p*| <= ||J^-1|| L N C_E / n: scaled ||J^-1|| = {float(r_[0].upper()):.4e}")
-    if mut == "JD":
-        print(f"[MUTATION JD] first pass: {first}")
+    if mut in ("JD", "tail"):
+        print(f"[MUTATION {mut}] first pass: {first}")
         return 1 if first is None else 3
     if "out" in OPTS:
         rr = inv_norm_inf(ta)
