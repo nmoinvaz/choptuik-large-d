@@ -74,7 +74,7 @@ def longest(known, D, w, tol, top):
     return low
 
 
-def solve(meta, D, start, kf, threads, it, ties=None):
+def solve(meta, D, start, kf, threads, it, ties=None, tol=1e-31):
     """(state or None, |F|, steps, steps until |F| was 1e-31, first Newton step) at D from start, with the tail tied by ties
     {harmonic: ratio to the one below} or else by the start's own ratios"""
     M = int(meta["M"])
@@ -90,14 +90,14 @@ def solve(meta, D, start, kf, threads, it, ties=None):
         sizes.append(nF)
         if abs(delta(zn) - delta(start)) > 0.01 or steps[0] >= 1e-6 or (len(steps) > 3 and big > max(steps[-2] / 2, 1e-20)):
             return "stop"
-        if big <= 1e-12 and nF <= 1e-31 and (nF <= 1e-40 or (ordinary and top > 0.5 * nF)):
+        if big <= 1e-12 and nF <= tol and (nF <= 1e-40 or (ordinary and top > 0.5 * nF)):
             return "floor"
         return None
 
     full.watch = watch
-    got = at(full, z, (np.zeros(0), np.zeros(0)), np.zeros(0), 1e-31, it_max=it, show=True)
+    got = at(full, z, (np.zeros(0), np.zeros(0)), np.zeros(0), tol, it_max=it, show=True)
     first = steps[0] if steps else 0.0
-    if got is None or got[4] > 1e-31 or (steps and steps[-1] > 1e-12):
+    if got is None or got[4] > tol or (steps and steps[-1] > (1e-12 if tol <= 1e-31 else 1e-7)):
         return None, None, len(steps), None, first
     need = next((i for i, v in enumerate(sizes) if v <= 1e-31), len(steps))
     return [np.asarray(p) for p in got[0]], got[4], len(steps), need, first
@@ -153,7 +153,7 @@ def main(argv):
         print(f"D {name} (step {mp.nstr(h, 3)}, degree {k}): starts at Delta {mp.nstr(delta(start), 14)}", flush=True)
         at_D = dict(meta, D=float(next_D), D_str=name)
         z, nF, n, need, first = solve(at_D, name, start, int(o["kf"]), int(o["threads"]), int(o["it"]),
-                                      ties=ties_at(table, next_D) if table else None)
+                                      ties=ties_at(table, next_D) if table else None, tol=1e-22 if o["own"] else 1e-31)
         took = time.time() - t0
         if z is None:
             print(f"  NOT SOLVED after {n} steps, first step {first:.1e}, {took:.0f} s", flush=True)
@@ -162,12 +162,13 @@ def main(argv):
                 print(f"STOP: no step of 1e-10 or more from D {mp.nstr(D, 14)}", flush=True)
                 return 1
             continue
-        for _ in range(3 if o["own"] else 0):
+        full = not o["own"]
+        for _ in range(3 if o["own"] and z is not None else 0):
             from ladder_8up_retie import both
             from ladder_8up_ties import meet
             has, rule = both(z, M, int(o["kf"]))
             apart = max(float(abs(rule[n] - has[n])) for n in has)
-            if apart <= float(o["own"]):
+            if apart <= float(o["own"]) and full:
                 break
             _, pred, ties, _ = meet(z, at_D, int(o["kf"]), int(o["threads"]), "", "")
             z2, nF2, n2, _, first2 = solve(at_D, name, pred, int(o["kf"]), int(o["threads"]), int(o["it"]), ties=ties)
@@ -175,7 +176,7 @@ def main(argv):
                 print(f"  re-tie NOT SOLVED after {n2} steps, first step {first2:.1e}, from ties {apart:.1e} off", flush=True)
                 z = None
                 break
-            z, nF = z2, nF2
+            z, nF, full = z2, nF2, True
         if z is None:
             retry = h / 2
             continue
