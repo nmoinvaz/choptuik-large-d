@@ -140,7 +140,7 @@ def main(argv):
             h = mp.mpf(o["h1"])
         else:
             w = scale_s(zero + 1.0, float(D), M, K) - scale_s(zero, float(D), M, K)
-            h = longest(known, D, w, float(o["miss"]), mp.mpf(o["grow"]) * last)
+            h = longest(known[-int(o["deg"]) - 1:], D, w, float(o["miss"]), mp.mpf(o["grow"]) * last)
         if cap is not None:
             h = min(h, cap)
         h = min(h, mp.mpf(o["hmax"]))
