@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""second_forecast_361.py CENTRE.json --blk=J,M,N [--kappa=kb,ko,kf] [--Jw=130] [--Mw=300] [--v=7.17e10 | --vfile=V.npz] [--mutate=NAME]
+"""second_forecast_361.py CENTRE.json --blk=J,M,N [--kappa=kb,ko,kf] [--Jw=130] [--Mw=300] [--v=7.17e10 | --vfile=V.npz [--fill=F]] [--mutate=NAME]
 
 A forecast of nk_second.py's classes without its block inverse.  It builds nk_second.Bounds with the centre's products in
 floats (nk_second's own are balls) and a weight v on the block's rows in place of |A_B^-1|'s column sums: flat at the
 largest one the runs found (|A|op 7.17e10 at blocks 90,41,40 and 90,51,50), or with --vfile from a smaller block's inverse
 (`v_profile_361.py`; v does not change between blocks 50,31,30 and 60,41,40).  A row outside that block gets the largest v
-of its j or its |mu| in it (v falls with both, so this is an upper bound), and at least 1.  The classes it prints:
+of its j or its |mu| in it (v falls with both, so this is an upper bound), and at least 1; `--fill=F` sets that v by hand
+(an extrapolation: v - 1 falls about 6 times per 10 in j, so F is 1.02 to 1.1 at j 80 to 90 and |mu| 80).  The classes it prints:
 
   block   the mass of the block's columns that leaves the block (the run adds I - A DF, which is ~1e-10, and its rounding
           term gam(n) v |DF|, which this does not have)
@@ -31,6 +32,7 @@ if "vfile" in kw:
     tab = {("Y", j, m): x for j, m, x in zip(pj, pm, pv[:nY0])}; tab.update({("c", j, m): x for j, m, x in zip(pcj, pcm, pv[nY0:-1])})
     jmax = {k: max(x for (kk, j, m), x in tab.items() if kk == k and j == pj.max()) for k in "Yc"}; mmax = {k: max(x for (kk, j, m), x in tab.items() if kk == k and abs(m) == abs(pm if k == "Y" else pcm).max() - (k == "c" and 0)) for k in "Yc"}
     fill = max(1.0, max(jmax.values()), max(mmax.values()))
+    if "fill" in kw: fill = float(kw["fill"])
     vv = [tab.get(("Y", j, m), fill) for j, m in zip(b.B.yj, b.B.ym)] + [tab.get(("c", j, m), fill) for j, m in zip(b.B.cj, b.B.cm)] + [pv[-1]]
     b.v = np.array(vv) * (1 / 100 if kw.get("mutate") == "v" else 1); V = float(b.v.max()); print(f"v from {kw['vfile']}: fill {fill:.3g}, max {V:.3g}")
 else: b.v = np.full(b.n, V)
@@ -48,6 +50,12 @@ def classes():
     jw = np.arange(Jw + 1)[:, None]; mw = np.arange(-Mw, Mw + 1)[None, :]
     inY = (jw <= JB) & (abs(mw) <= MB); inC = (jw <= JB) & (abs(mw) <= NB)
     out["win_Y"] = np.where((mw % 2 == 1) & ~inY, wY, 0).max(); out["win_c"] = np.where((mw % 2 == 0) & ~inC, wC, 0).max()
+    if "detail" in kw:
+        for lab, a in (("Y", np.where((mw % 2 == 1) & ~inY, wY, 0)), ("c", np.where((mw % 2 == 0) & ~inC, wC, 0))):
+            i = np.unravel_index(a.argmax(), a.shape); print(f"  window, worst {lab} column j {i[0]} mu {i[1] - Mw}: {a[i]:.4g}")
+            print("   its parts: " + ", ".join(f"{nm} {p[i]:.4g}" for nm, p in zip(("Y->Y", "Y->c") if lab == "Y" else ("c->Y by Z", "c->Y by Y", "c->c"), partsW[0:2] if lab == "Y" else partsW[2:])))
+            print("   by j (columns past the block's j):", " ".join(f"{j}:{a[j].max():.3g}" for j in range(JB + 1, JB + 6)), "; by |mu| past the block (j <= JB):",
+                  " ".join(f"{m}:{a[:JB + 1, Mw + m].max():.3g}" for m in range((MB if lab == 'Y' else NB) + 1, (MB if lab == 'Y' else NB) + 7)))
     nc, nY1, nZ, nP, nY2 = b.cA.sum(), b.YA.sum(), b.ZA.sum(), b.PA.sum(), b.Y2A.sum(); qc = b.qc(); Jc, Mc = b.cA.shape[0], ns.hw(b.cA)
     out["farj_Y"] = nc * nc / (rho * (2 * Jw + 1)) + 0.5 * rho * kf * nP / (Jw + 2)
     out["farj_c"] = (nZ / (2 * Jw + 3) + nY1 * nc / (rho * (2 * Jw + 1)) + qc * rho * kf * nY2 / (Jw + 2)) / kf
