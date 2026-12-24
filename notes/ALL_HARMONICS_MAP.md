@@ -319,7 +319,7 @@ reading R-conv replaces R-S and the class is T3's ball. "Closed" below is *close
 
 | link | old meaning | closed now? | for which D | by what |
 |---|---|---|---|---|
-| L1 | A(∞): the untruncated S₁ has one simple zero in a box containing ω∞ | R-conv: yes. R-S: no | D = ∞ | T1: one zero of F, within 2.56×10⁻¹¹ (ρ = 37/1024) of the center, with |1 − X′F′| ≤ Z < 1, so F′ is invertible and the zero is simple once the last component of F has removed the shift of θ. R-S is A(∞) with gap (b) (P5 conditional) |
+| L1 | A(∞): the untruncated S₁ has one simple zero in a box containing ω∞ | R-conv: yes. R-S: no | D = ∞ | T1: one zero of F, within 2.56×10⁻¹¹ (ρ = 37/1024) of the center, with \|1 − X′F′\| ≤ Z < 1, so F′ is invertible and the zero is simple once the last component of F has removed the shift of θ. R-S is A(∞) with gap (b) (P5 conditional) |
 | L2 | Theorem B for the solvers' equations, every harmonic, with an explicit n₀ | for the class of T3: yes. For B's statements (characterization, converse, rate): no | single D: 200, 300, 500, 1000, 2231; every real D ≥ 2002 (n ≥ 2000) | T2, T3, T5. Not covered: 1000 < D < 2002 apart from the points above (no box was run there), and D < 200 |
 | L3 | n₀ ≤ n_c for a D_c that a solver reaches | closed for T3's n₀ = 2000 | the ladder records of `I1098-mac-a` hold states from D = 250 to 32000 and beyond, so 2231 to 10⁴ are stored | T3. For B's own n₀ (e^{62.5}) still open |
 | L4 | a certified solution z_c of the full equations at D_c | yes | 200, 300, 500, 1000, 2231 (this run, r = 3.07×10⁻¹²), every real D ≥ 2002 | T2, T3, section 7. "Certified" read as *closes* |
