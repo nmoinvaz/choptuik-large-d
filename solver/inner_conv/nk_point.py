@@ -45,7 +45,7 @@ class State:
         if e == 0: s.E = YY; c = exponential(scale(integral(YY, rho), acb(1) / 2), N, L); W = (c * Y).cut(N, L); Z = apply_B(W, w, rho); P = YY
         elif rigorous:
             d = add(new, E, 1, -1).norm(); r = up(rho); q = 1.02 * up(e1) * r * (add(P, E, 1, -2).norm() + E.norm() * up(e) * r * Z.norm() * W.norm() / 2) + 1.02 * up(e) * r * Z.norm() * W.norm() / 2; eps = d / (1 - q); assert q < 0.9 and eps < 1e-9, (q, eps)
-            s.eps, s.q = eps, q; s.E = Fld(E.p, E.N, E.L, eps); dc = c.norm() * np.expm1(r / 2 * eps) * 1.01; c.e += dc; W.e += dc * Y.norm() * 1.01; Z.e += dc * Y.norm() / r * 1.01; P.e += up(e) * r * (Z.norm() + 1) * dc * Y.norm() / r * 1.02
+            s.eps, s.q, s.tailG = eps, q, new.e + eps; s.E = Fld(E.p, E.N, E.L, eps); dc = c.norm() * np.expm1(r / 2 * eps) * 1.01; c.e += dc; W.e += dc * Y.norm() * 1.01; Z.e += dc * Y.norm() / r * 1.01; P.e += up(e) * r * (Z.norm() + 1) * dc * Y.norm() / r * 1.02
         s.c, s.W, s.Z, s.P = c, W, Z, P; s.G = (c * Z).cut(N, L); s.AG = diagonal(s.G, s.Ae, 1 + up(e))
     def Ae(s, j, m): return (1 + s.e * (2 * j + 1)) / acb(2 * j + 1, m * s.w)
     def phi(s, E):
