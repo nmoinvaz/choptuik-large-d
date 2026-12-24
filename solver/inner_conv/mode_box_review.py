@@ -9,7 +9,7 @@ linearized equations itself, order by order in u, from proof/A_all.md section 1.
     python3 mode_box_review.py norms POLY RECORDS.jsonl ...     |(1-K)^-1| on the block against the records' X
     python3 mode_box_review.py weights FIELDS.npz               a weighted residual between the nodes of y
     python3 mode_box_review.py cover POLY RECORDS.jsonl ... --re=-0.1 --fields=A.npz --cert=nk_box1.json
-                               [--fields2=B.npz --poly2=P2.json --cert2=C2.json]
+                               [--fields2=B.npz --poly2=P2.json --cert2=C2.json or join.log]
                                one line's records cover 0 <= Im lam <= omega; A about POLY, B about P2
     python3 mode_box_review.py moved POLY --code=mode_box.py [--e=1/2000 --R=1e-7 --N=14]
                                moved_by's bound against the largest change of a field I find with |dY| + |dw| = R
@@ -24,6 +24,7 @@ import ast
 import hashlib
 import json
 import os
+import re
 import sys
 from fractions import Fraction
 
@@ -417,10 +418,23 @@ def distance(a, b):
     return total
 
 
+def certificate(path):
+    """a box's numbers, from data/nk_box*.json or from the printed verdict of nk_box.py join (a .log file)"""
+    text = open(path).read()
+    if not path.endswith(".log"):
+        return json.loads(text)
+    words = r"^CLOSES: every real D from (\d+) to infinity, one solution within (\S+) of the center.*, rho (\S+)$"
+    end = re.search(words, text, re.M)
+    z = re.search(r"^Z (\S+); \|X'F''\| <= (\S+); r ", text, re.M)
+    if not (end and z):
+        return dict(closes=False)
+    return dict(box=["0", str(Fraction(1, int(end[1]) - 2))], rho=end[3], radius=end[2], closes=True, Z=z[1], C=z[2])
+
+
 def cmd_cover(poly, files):
     """the records of one line, possibly made with field files about two centers of the same solution"""
-    cert = json.load(open(kw["cert"]))
-    cert2 = json.load(open(kw["cert2"])) if "cert2" in kw else None
+    cert = certificate(kw["cert"])
+    cert2 = certificate(kw["cert2"]) if "cert2" in kw else None
     first = center_terms(poly)
     wmax = float(first[1][0] + sum(abs(v) for v in first[1][1:])) + float(cert["radius"])
     recs = [json.loads(v) for f in files for v in open(f)]
@@ -453,9 +467,10 @@ def cmd_cover(poly, files):
     if not (worst < 1 and nu < 0.9):
         bad.append(f"a column {worst}, nu {nu}")
     per = {s: sum(v["fields"] == s for v in recs) for s in shas}
-    print(f"Re {re_}: {len(recs)} records {per}, {len(same)} settings, to Im {at:.6f}, omega up to {wmax:.6f}, "
-          f"largest column {worst:.4f}, largest nu {nu:.4f}")
-    if "fields2" in kw and cert2 is not None:
+    codes = sorted({v["code"] for v in recs})
+    print(f"Re {re_}: {len(recs)} records {per}, code {codes}, {len(same)} settings, to Im {at:.6f}, "
+          f"omega up to {wmax:.6f}, largest column {worst:.4f}, largest nu {nu:.4f}")
+    if "fields2" in kw and cert2 is not None and cert2["closes"] is True:
         second = center_terms(kw["poly2"])
         if kw.get("mutate") == "far":
             second[1][0] += Fraction(1, 10 ** 8)
