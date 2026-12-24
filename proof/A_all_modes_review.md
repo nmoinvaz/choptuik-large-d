@@ -7,6 +7,59 @@ Not yet done: the probe, its controls, the findings.
 
 Not yet given.
 
+## Findings
+
+None of these changes the count.
+
+**F1. The bound of X′A divides by 1 − ϱ, which does not bound s̄⁻¹ entry by entry.** `XX` in `piece` takes
+\|s̄⁻¹\| y ≤ \|W\| y / (1 − ϱ). The series gives s̄⁻¹ = W (1 + E)⁻¹ − W = a full matrix of size ϱ, so the true bound
+adds max(\|Z\|\|W\|) ϱ/(1 − ϱ) times the column sum of y. ϱ was 4e-28 or less on the pieces probed, so the number
+does not move. The `sing` bound is right: there the term is a norm.
+
+```diff
+-ZW = Zn @ aW + float(Zn.max()) * eps / (1 - eps) * aW.sum(0); XX = (col[:n] / (1 - nu) + ZW @ (Yp + float(ry.max()) * col / (1 - nu))[:, :n] / (1 - trunc)) * ...
++Y2 = (Yp + float(ry.max()) * col / (1 - nu))[:, :n]; ZW = Zn @ aW
++XX = (col[:n] / (1 - nu) + ZW @ Y2 + float(ZW.max()) * trunc / (1 - trunc) * Y2.sum(0) + float(Zn.max()) * eps / (1 - eps) / (1 - trunc) * (aW.sum(0) @ Y2)) * ...
+```
+
+**F2. `join` does not check that the pieces are the contour.** It checks that each piece starts where the last ended,
+shares one coordinate with its end, and that the three corners are met. It accepts a chain that leaves an edge and comes
+back, pieces made with different M2, and records that all carry a `mutate` (3.5). The radius, ρ, Jc and Mc are not in
+the records at all. The records that `run` writes on one edge are on the contour, so a normal run is not affected.
+
+```diff
+-... assert len(start) == len(rec) and len({(v["center"], v["J"], v["M"], str(v["mutate"])) for v in rec}) == 1
++... assert len(start) == len(rec) and len({(v["center"], v["J"], v["M"], v["M2"], v["mutate"]) for v in rec}) == 1 and rec[0]["mutate"] is None
+@@ in the loop, after v and g are read
++        f = 1 if len(goalpost) == 2 else 0; m = 1 - f      # the fixed and the moving coordinate of this edge
++        assert all(abs(x[f] - g[f]) < 1e-9 for x in (at, v["end"])) and abs(g[m] - v["end"][m]) < abs(g[m] - at[m]) and (g[m] - v["end"][m]) * (g[m] - at[m]) >= 0, ("off the contour at", at)
+@@ in run
+-        ... rec = dict(center=name.split("/")[-1], J=J, ...
++        ... rec = dict(center=name.split("/")[-1], radius=kw["radius"], Jc=kw["Jc"], Mc=kw["Mc"], J=J, ...
+```
+
+**F3. `--Jc` or `--Mc` below the centre's extent truncates Y, and the radius does not cover that.** `Point.load` drops
+the coefficients. With Jc 60, Mc 35 on `inf130.json` the centre's residual is 3.9e-7, not 1e-13. The defaults 130 and
+71 keep the whole file, so the real run is right. Proposed, in `Fields.__init__`:
+
+```diff
++        assert all(v[0] <= int(kw["Jc"]) and abs(v[1]) <= int(kw["Mc"]) for v in json.load(open(name))["Y"]), "the centre is cut off: the radius does not cover it"
+```
+
+**F4. The module's docstring describes the method before the border.** X0 is now F₀(t)⁻¹ through the bordered matrix
+and N is 1 − X̂B̂(t), not 1 − X0 (1 − PKP).
+
+```diff
+-On a piece |t| <= r about l: X0 = inverse of the block 1 - P K(l) P in float64, X' = X0 on the block and 1 elsewhere, K(l + t) = sum K_m t^m. Every column ...
++On a piece |t| <= r about l: X0 = the exact inverse of the block 1 - P K(l + t) P, through a bordered matrix B(t), X' = X0 on the block and 1 elsewhere. Every column ...
+-the phase of det(1 - P K P) over the piece comes from log det(1 - N) = -sum tr(N^k)/k, N = 1 - X0 (1 - P K P), with an error bound in the nuclear norm of l^1.
++the phase of det(1 - P K P) = det B det s over the piece comes from log det(1 - N) = -sum tr(N^k)/k, N = 1 - X^ B(t), and from the integral of tr(s^-1 s'), with the error bounds of proof/A_all_modes.md section 4.
+```
+
+**F5. `run` aborted with `AssertionError` when the step grew too far. Fixed on the branch.** The step grew toward
+ν/slope with no cap, past σ > −0.3 on the left edge and q < 0.4 far out. f6b4dd016 caps h at 0.29 + min Re and
+0.28 (1 + Re), which keeps both asserts true. It changes no bound.
+
 ## 1. The paper argument
 
 The operator was derived from the equations of [A_all.md](A_all.md) section 1 before `mode_cert.py` was opened.
@@ -58,7 +111,7 @@ it must and that its rounding is covered as stated.
 | M2, Lm, N1, jc, mc | box, columns j ≤ J + 1 and \|μ\| ≤ M2 | none | fine |
 | `times_c` | C diag(v) low in chunks of 8 powers | inside `eta` | fine |
 | `left` | sums of moduli over the paths of order m | enters through `dlt`, `zo` with 1.01 to spare | fine |
-| sg, ĥ, a, b, qa, qb, q | factors on the whole disc | `eta` | fine; see F5 for the step |
+| sg, ĥ, a, b, qa, qb, q | factors on the whole disc | `eta` | fine; F5 for the step |
 | h(d) | Σ over m > d of (m + 1) q^m | none needed | fine |
 | K, F0, X, V, W̃, B̂, X̂ | any choice is valid | not used as bounds | fine |
 | col, N0, nb, H, Np, Nm | ‖N(t)‖ on the disc | g (col·\|B̂\| + 1), and `dlt` = rest(D + 1) + eta·rest(0)·1.01 | fine |
@@ -86,6 +139,38 @@ odd) are computed one by one and \|μ\| ≥ M2 + 2 are in `wide`. Both signs of 
 at the middle of the piece and used on the disc: a, b enter through the Taylor orders with r qa, r qb, and every scalar
 bound uses σ = Re l − r and ĥ.
 
-## 3. The probe
+## 3. The integer residuals (e4ce67c25)
+
+The commit replaces the rows `rz`, `ry`, `eq`, `qc` of section 2. Z(x), Y(x), their residuals and q = Y(x) P K e are
+now formed with K(l + x) applied in integers times 2⁻¹⁶⁰ (class `Thin`). Read line by line:
+
+| part | what was checked | verdict |
+|---|---|---|
+| `times` | Kronecker packing: a row has room for the widest product, the parity of every call matches, harmonics outside the product give 0 | fine |
+| `adjoint` | it is the transpose of `times`: the sum over (j, m′) of z(j, m′) f(j − i, m′ − m) | fine |
+| `columns` | the recursions of B(l + x) and A(l + x) order by order; g cut at the power N1 + 1, the middle at N1, every step at \|μ\| ≤ Lm, the cuts of `Count.__init__` | fine |
+| `rows` | the same three steps in the reverse order, on every column of the box | fine |
+| `half` | B without λ in both directions, as in the float matrices | fine |
+| data | the float64 fields, ρ = 41/1024 (a dyadic number), w and the border's float U, V are taken as exact; the distance to the true centre stays with `err` | fine |
+| `rz`, `ry` | \|residual\| by order times r^m; the float conversion of the integers is covered by 1 + 1e-12 | fine |
+| orders above the last | see below | proved |
+| `eq` | ‖Y − Y_poly‖ ‖K e‖, the tail `L0`, and 1e-15 Σ\|q_m\| for the conversion | fine |
+| `SLACK` | see below | right, not proved as written |
+
+**The tail.** ‖K_i‖ r^i ≤ (i + 1) q^i times the moduli of K₀, since A and B are geometric series in x with ratios
+q_a, q_b. The polynomial Z has degree d, the order i + m is above d for i ≥ d − m + 1, and
+
+```math
+\sum_{i>e}(i+1)q^i=\frac{q^{e+1}\left((e+2)-(e+1)q\right)}{(1-q)^2}\le h(e),\qquad e=d-m,
+```
+
+so `h(len(Z) - 1 - m)` is right. The border's U, V do not depend on x and have no tail. *Proved.*
+
+**`SLACK`.** The code states that 1e-30 covers all cuts but gives no count. A cut errs by 2⁻¹⁶⁰ ≈ 7e-49. It enters an
+entry through at most some 1e4 field coefficients times entries of Z or Y of at most 1e11, and in the sum weighted by
+r^m the recursions amplify it by at most 1/(1 − q) \lt 2. That is below 1e-32. One such sentence in the docstring
+would do.
+
+## 4. The probe
 
 Pending.
