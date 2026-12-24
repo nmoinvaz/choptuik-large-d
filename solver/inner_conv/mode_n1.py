@@ -9,6 +9,16 @@ and the first-order shift of the physical mode is compared with the fit of hp/da
     mode_n1.py pilot STATES_DIR --csv=FILE                   float64 theta, inverse and phase along the contour at n = 2000, 1e4, 1e5 and infinity
     mode_n1.py bound CENTER.json RECORDS.jsonl... [--e1=..]  the perturbation bound from mode_cert.py's piece records; exit 1 when e1 is too large
 
+    mode_n1.py transport STATES_DIR                           what the exact right vectors of the zeros 0 and 1 buy in n |F_0^-1 dF|
+    mode_n1.py boxdeg STATES_DIR                              the polynomial in e through the states bx_* (the 10 Chebyshev nodes of [0, 1/2000] and 6 tests)
+    mode_n1.py drift STATES_DIR                               the drift of Y and w on [0, 1/2000]
+    STATES_DIR: conv.py states, inf17.npz and st_17_46_<D>.npz (conv.py zero first 46 0.05 3,7,13,17 --out=inf17.npz; conv.py go inf17.npz 17:46:0.05:D,... --out=st),
+    bx_17_46_<D>.npz and boxD.txt (the D of the 10 nodes and 6 tests), lo_17_46_<D>.npz; CENTER.json: nk_point.py inf17.npz inf 30 15 --Jc=60 --Mc=31 --centre=1 --save=inf_c60.json --rho=41/1024
+
+data/mode_n1.csv (kind,where,value,note) is the concatenation of the files written by the commands with --csv=FILE, in the order first, drift, pilot (--ns=inf, 2000, 10000, 100000, and
+--ns=500 and 200 with --only=winding), boxdeg, transport and bound (bound CENTER.json RECORDS.jsonl... --radius=1e-13 --Jc=60 --Mc=31 --rho=41/1024 --states=STATES_DIR --csv=FILE).
+It needs no 80-bit np.longdouble.
+
 Every number a command prints comes from a file it reads or writes. exit 1 when a check fails."""
 import csv
 import os
@@ -329,6 +339,19 @@ def driftcmd():
     csv_out(("drift", "|Y(e)-Y(0)|/e", f"{worst:.4f}", "Chebyshev fit through 10 float64 states, triangle inequality; not certified"), ("drift", "|w(e)-w(0)|/e", f"{ws:.5f}", "certified polynomial of nk_box1.json"))
 
 
+def transport():
+    """what the exact vectors buy: the similarity R_e = 1 + (h_e - h_0) phi with R_e h_0 = h_e for the shifts of theta and of t (h = Y_theta and (2T + 1 + w d_theta) Y at e), phi the
+    pseudo-inverse of (h_0), applied to F_e: n |F_0^-1 (F_0 - R_e^-1 F_e R_e)| against n |F_0^-1 (F_0 - F_e)|, column sums, at points of the contour, n = 2000
+        mode_n1.py transport STATES_DIR"""
+    mp, KE = modes_class(); d = a_[1]; rho = float(kw.get("rho", 0.045)); J, M = (int(v) for v in kw.get("box", "30:17").split(":")); n = int(kw.get("n", 2000))
+    m0 = KE(STATES(d, None), J, M, rho); me = KE(STATES(d, n), J, M, rho); H0 = np.stack([m0.vec("theta"), m0.vec("t")], 1); He = np.stack([me.vec("theta"), me.vec("t")], 1)
+    R = np.eye(len(m0.inn)) + (He - H0) @ np.linalg.pinv(H0); Ri = np.linalg.inv(R); rows = []
+    for l in (complex(-0.1, 0), complex(-0.1, 0.5 * m0.w), complex(-0.1, m0.w), complex(0.5, m0.w), complex(2.0, m0.w)):
+        F0 = m0.F(l); Fe = me.F(l); X = np.linalg.inv(F0); a = n * np.abs(X @ (F0 - Fe)).sum(0).max(); b = n * np.abs(X @ (F0 - Ri @ Fe @ R)).sum(0).max()
+        print(f"  lam {l:.3f}: n|F0^-1 dF| {a:.2e}, with the vectors transported {b:.2e} (gain {a / b:.1f})", flush=True); rows.append(("transport", f"n {n}; lam {l:.3f}", f"{a:.3e} {b:.3e}", f"n|F0^-1 dF| without and with the right vectors of 0 and 1 transported; box {J},{M}"))
+    csv_out(*rows)
+
+
 def csv_out(*rows):
     if "csv" not in kw: return
     new = not os.path.exists(kw["csv"])
@@ -337,7 +360,7 @@ def csv_out(*rows):
         for r_ in rows: fh.write(",".join(str(v).replace(",", ";") for v in r_) + "\n")
 
 
-COMMANDS = {"form": form, "first": first, "pilot": pilot, "bound": bound, "boxdeg": boxdeg, "drift": driftcmd}
+COMMANDS = {"form": form, "first": first, "pilot": pilot, "bound": bound, "boxdeg": boxdeg, "transport": transport, "drift": driftcmd}
 
 
 def main():
