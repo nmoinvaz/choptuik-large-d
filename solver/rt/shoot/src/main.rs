@@ -6,7 +6,8 @@
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full and
-//! --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends). A state is a text file: `rtshoot 1`, then lines
+//! --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends), --jkt and --jks (its orders in the
+//! steps and in the two series). A state is a text file: `rtshoot 1`, then lines
 //! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 mod eqs;
@@ -201,7 +202,7 @@ fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
 /// step, which the f64 one falls back to when it does not reach the bar.
 fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(StateFile, bool), String> {
     let sh = layout::<B>(s, o)?;
-    let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (1e-28, 1e-24) };
+    let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (5e-28, 1e-24) };
     // The terms of an end's series grow like exp(z) in the highest harmonic, M / 2, above its sum: f64 tangents keep
     // the end's columns to about exp(z - 40)
     let grow = |h: f64| (4 * B) as f64 * h / s.z[0][sh.off_global()];
@@ -213,6 +214,12 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
         Some("dd") => [BlockLanes::Double; 2],
         Some(v) => return Err(format!("--ends={v}: f64, dtn or dd")),
     };
+    let int = |k: &str, d: usize| o.kw.get(k).map_or(Ok(d), |v| v.parse::<usize>().map_err(|e| format!("--{k}: {e}")));
+    let (jkt, jks) = (int("jkt", o.kt)?, int("jks", o.ks.max(o.kc))?);
+    // the f64 Jacobian's layout: the same steps, fewer orders
+    let mut sj = Shooting::new(Rt::<B>::new(s.d, jks.min(o.kc), jks.min(o.ks), sh.eq.first, sh.eq.last), sh.nodes.clone(), jkt);
+    sj.eq.mutate = o.mutate;
+    (sj.segs, sj.extra) = (sh.segs.clone(), sh.extra.clone());
     let run = |full: bool, z: &mut Vec<Vec<f64>>| -> Result<bool, String> {
         let t = Instant::now();
         let (r, how) = if full {
@@ -226,7 +233,7 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
                 b if b == sh.k() => ends[1],
                 _ => BlockLanes::Lanes,
             };
-            let factor = |z: &[&[f64]]| sh.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes);
+            let factor = |z: &[&[f64]]| sj.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes);
             let (r, i) = newton_quasi::<P, _, _>(&sh, z, &opts, &q, factor)?;
             (r, format!("{} f64 Jacobians, {} updates", i.factorizations, i.quasi_steps))
         };
@@ -418,7 +425,7 @@ fn run() -> Result<bool, String> {
         Some("cone") => MUT_CONE,
         Some(k) => return Err(format!("--mutate={k}: coef or cone")),
     };
-    let known = ["jac", "ends", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes"];
+    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes"];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
     }
