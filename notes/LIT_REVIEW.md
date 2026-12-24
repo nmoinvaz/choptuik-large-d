@@ -3626,8 +3626,9 @@ lacks; a quotation (at most 25 words) with its place.
    self-similar profile that is not explicit, with interval arithmetic: the nearest proved count to statement (2).
 3. **Lanford (W9), Eckmann, Koch and Wittwer.** A proof by computer that the linearization at a fixed point has exactly
    one unstable eigenvalue, in an infinite coefficient basis (ℓ¹ of Taylor coefficients), with a Rouché-type condition
-   on a contour. Koch 2016 (renormalization of area-preserving maps, a simple expanding eigenvalue) and Lessard–Mireles
-   James (W12) list later counts for compact operators.
+   on a contour. Koch 2016 (DCDS 36, 7029–7056; its abstract on the author's page: the extension of the renormalization
+   operator is hyperbolic at the fixed point "with a single expanding direction", with rigorous bounds on the expanding
+   eigenvalue) and Lessard–Mireles James (W12) list later counts for compact operators.
 4. **Arioli and Koch (W10), Barker and Zumbrun (W11).** Counts of unstable eigenvalues by the argument principle with an
    Evans function in interval arithmetic.
 5. **Gohberg and Sigal (W16).** The operator Rouché theorem used by (2) and by Theorem M.
@@ -3706,9 +3707,9 @@ Recorded in [REF_CHECK.md](REF_CHECK.md), the addendum of the same date, with th
 
 ### Gap statement
 
-- **Not obtained.** Ehlich and Zeller's paper; Trefethen's printed book; Lanford 1982; Eckmann–Koch–Wittwer 1984;
-  Eckmann and Wittwer 1985; Koch 2016's text (the abstract came from a search result); Rendall and Velázquez; Emparan,
-  Suzuki and Tanabe 2013; the proofs of W7's energy estimates and the code behind its interval arithmetic.
+- **Not obtained.** Ehlich and Zeller's paper; Trefethen's printed book; Lanford's Bull. AMS version;
+  Eckmann–Koch–Wittwer 1984; Eckmann and Wittwer 1985; Koch 2016's text (its abstract was read); Rendall and Velázquez;
+  Emparan, Suzuki and Tanabe 2013; the proofs of W7's energy estimates and the code behind its interval arithmetic.
 - **Read in part.** W1 (introduction only here); W5 (Emparan–Herzog's one section); W7 (see its row); W10 (§4.2 and §4.3
   by search); W12 (to Problem 2); W16 (§2 and the start of §6).
 - **Found, not read.** Barker, Nguyen, Sandstede, Ventura and Wahl (arXiv:1710.02500, *Computing Evans functions
