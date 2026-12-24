@@ -431,3 +431,72 @@ rests on the abstract, which says the self-similar solutions become unstable to 
 self-similarity in a Hopf-type bifurcation, with the free complex scalar (κ = 0) on the unstable side and the
 axion–dilaton (κ = 1) on the stable side. Its D = 4 value, κ ≈ 0.0754, is quoted from Gundlach's review, not read in
 the paper's body. SUPPORTED for the sentence, which cites it for the bifurcation; the κ_c values are this repository's.
+
+## Addendum (2026-12-24, issues #1326 and #361): the works of the LIT_REVIEW.md entry on several echoing solutions
+
+Checked on 2026-12-24 on the sprite with curl against INSPIRE (`literature?q=arxiv:...`), the arXiv API and Crossref.
+The records are in `~/out1326lit/bib_inspire.txt`, `bib_arxiv.txt` and `bib_crossref.txt`, to go into the raw-data
+folder of the issue. Rows L1–L41 are those of [LIT_REVIEW.md](LIT_REVIEW.md), last entry. "OK" means authors, title,
+journal, volume, page and year agree with the record. INSPIRE does not index most mathematics, so those were checked in
+Crossref and the arXiv API.
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| Gundlach, Phys. Rev. D 55, 695 (1997), gr-qc/9604019 | INSPIRE | OK |
+| Martín-García, Gundlach, Phys. Rev. D 68, 024011 (2003), gr-qc/0304070 | INSPIRE | OK |
+| Gundlach, Martín-García, Living Rev. Relativ. 10, 5 (2007), 0711.4620 | INSPIRE | OK |
+| Gundlach, Hilditch, Martín-García, arXiv:2507.07636 (2025) | INSPIRE | OK, no journal reference |
+| Sorkin, Oren, Phys. Rev. D 71, 124005 (2005), hep-th/0502034 | INSPIRE | OK |
+| Bland, Preston, Becker, Kunstatter, Husain, Class. Quantum Grav. 22, 5355 (2005), gr-qc/0507088 | INSPIRE | OK (five authors; the first four appear in INSPIRE's short list) |
+| Bland, Kunstatter, Phys. Rev. D 75, 101501 (2007), hep-th/0702226 | INSPIRE, Crossref | OK |
+| Taves, Kunstatter, Phys. Rev. D 84, 044034 (2011), 1105.0878 | INSPIRE | OK |
+| Garfinkle, Cutler, Duncan, Phys. Rev. D 60, 104007 (1999), gr-qc/9908044 | INSPIRE | OK |
+| Rozali, Way, JHEP 11, 106 (2018), 1807.10283 | INSPIRE | OK. INSPIRE title "Gravitating scalar stars in the large D limit", arXiv title "Gravitating Scalars and Critical Collapse in the Large D Limit" |
+| Clark, Pimentel, JHEP 11, 017 (2025), 2504.10590 | INSPIRE | OK |
+| Clark, Pimentel, 2612.11914, 2612.11918, 2612.11898 (Dec 2026) | INSPIRE | OK, preprints |
+| Ecker, Ecker, Grumiller, Jechtl, SciPost Phys. 20, 176 (2026), 2602.10185 | INSPIRE | OK |
+| Ecker, Ecker, Grumiller, Phys. Rev. Lett. 136, 191401 (2026), 2601.14358 | INSPIRE | OK |
+| Ecker, Ecker, Grumiller, 2611.07007 (Nov 2026) | INSPIRE | OK, preprint |
+| Lai, Wen, Phys. Rev. D 114, 124073 (2026), 2610.04960 | INSPIRE | OK |
+| Cicortas, Kehle, Arch. Ration. Mech. Anal. 250, 37 (2026), 2412.09540 | INSPIRE, and the reference list of 2610.06678 | OK |
+| Reiterer, Trubowitz, Commun. Math. Phys. 368, 143 (2019), 1203.3766 | INSPIRE | OK |
+| Hirschmann, Eardley, Phys. Rev. D 52, 5850 (1995), gr-qc/9506078 | INSPIRE | OK |
+| Choptuik, Hirschmann, Liebling, Pretorius, Phys. Rev. D 68, 044007 (2003), gr-qc/0305003 | arXiv API, Crossref | OK |
+| Frolov, Phys. Rev. D 56, 6433 (1997), gr-qc/9704040 | INSPIRE | OK |
+| Garfinkle, Gundlach, Phys. Rev. D 66, 044015 (2002), gr-qc/0205107 | INSPIRE | OK |
+| Jałmużna, Gundlach, Chmaj, Phys. Rev. D 92, 124044 (2015), 1510.02592 | INSPIRE | OK |
+| Bizoń, Chmaj, Schmidt, Phys. Rev. Lett. 95, 071102 (2005), gr-qc/0506074 and 97, 131101 (2006), gr-qc/0608102 | INSPIRE | OK |
+| Bizoń, Commun. Math. Phys. 215, 45 (2000), math-ph/9910026 | INSPIRE | OK |
+| Bizoń, Chmaj, Tabor, Nonlinearity 13, 1411–1423 (2000), math-ph/9912009 | arXiv API, Crossref | OK |
+| Bizoń, Wasserman, Class. Quantum Grav. 19, 3309–3321 (2002) | Crossref, and the reference list of gr-qc/0608102 | Record OK, paper not obtained. Crossref has a second paper by the same authors, Phys. Rev. D 62, 084031 (2000), not opened |
+| Lechner, Thornburg, Husa, Aichelburg, Phys. Rev. D 65, 081501 (2002), gr-qc/0112008 | INSPIRE | OK |
+| Bizoń, Tabor, Phys. Rev. D 64, 121701 (2001), math-ph/0105016; Bizoń, Acta Phys. Polon. B 33, 1893 (2002), math-ph/0206004 | INSPIRE | OK |
+| Bizoń, Maison, Wasserman, Nonlinearity 20, 2061–2074 (2007), math/0702156 | arXiv API, Crossref | OK |
+| Bizoń, Breitenlohner, Maison, Wasserman, Nonlinearity 23, 225 (2010), 0905.3834 | INSPIRE | OK |
+| Volkov, Brodbeck, Lavrelashvili, Straumann, Phys. Lett. B 349, 438 (1995), hep-th/9502045 | INSPIRE | OK |
+| Choptuik, Chmaj, Bizoń, Phys. Rev. Lett. 77, 424 (1996), gr-qc/9603051 | INSPIRE | OK; read only through search snippets |
+| Bartnik, McKinnon, Phys. Rev. Lett. 61, 141–144 (1988); Straumann, Zhou, Phys. Lett. B 237, 353–356 (1990) | Crossref | Records OK, papers not obtained |
+| Maeda, Harada, Phys. Rev. D 64, 124024 (2001), gr-qc/0109095 | INSPIRE | OK |
+| Merle, Raphaël, Rodnianski, Szeftel, Ann. Math. 196, 567–778 (2022), 1912.10998 | Crossref, arXiv API | OK. Crossref title "On the implosion of a compressible fluid I: Smooth self-similar inviscid profile"; the arXiv title is "On smooth self similar solutions to the compressible Euler equations" |
+| Buckmaster, Cao-Labora, Gómez-Serrano, Forum Math. Pi 13, e6 (2025), 2208.09445 | arXiv API, Crossref | OK |
+| Biasi, Commun. Nonlinear Sci. Numer. Simul. 103, 106014 (2021), 2104.05728 | arXiv API, Crossref | OK |
+| Wang et al. (22 authors), 2509.14185; Wang, Léger, Lai, Buckmaster, 2511.22819 | arXiv API | OK as preprints; no journal reference found *(unverified)* |
+| Glogić, Hilditch, Wallauch, 2512.16623 | INSPIRE | OK, preprint |
+| Cadiot, Ionescu, Palasek, 2610.06678 | arXiv API | OK, preprint |
+| Costin, Donninger, Xia, Nonlinearity 29, 2451–2473 (2016), 1411.2947 | Crossref, arXiv API | OK |
+| Costin, Donninger, Glogić, Commun. Math. Phys. 351, 959–972 (2017), 1604.00303 | INSPIRE, Crossref | OK. Crossref gives the issue year as 2016 *(online)* |
+| Biernat, Donninger, Nonlinearity 31, 3543–3566 (2018), 1610.09496 | Crossref, arXiv API | OK |
+| Bizoń, Glogić, Wasserman, Phys. Rev. D 114, 064021 (2026), 2602.00345 | INSPIRE | OK |
+| Bizoń, Kluszczyński, 2610.36784; Bizoń, 2611.21767 and 2611.04861 | INSPIRE | OK, preprints |
+| Reiterer, 1510.05310 (2015) | arXiv API; Crossref found nothing | Preprint, no journal reference found *(unverified)* |
+| Barker, Zumbrun, Math. Models Methods Appl. Sci. 26, 2451–2469 (2016), 1601.00837 | Crossref | OK |
+| Barker, Humpherys, Rudd, Zumbrun, Commun. Math. Phys. 281, 231–249 (2008), 0705.4237 | Crossref | OK |
+| Barker, J. Differ. Equ. 257, 2950–2983 (2014), 1401.5371 | Crossref | OK |
+| Dahne, Figueras, 2410.05480 | arXiv API; Crossref found nothing | Preprint *(unverified)* |
+| Goldstein, Jejjala, 2609.21797 | INSPIRE | OK, preprint |
+| Celletti, Chierchia, J. Math. Phys. 28, 2078–2086 (1987); Commun. Math. Phys. 118, 119–161 (1988) | Crossref | Records OK, papers not obtained |
+| Hunter, Astrophys. J. 218, 834 (1977) | the reference list of 2612.11918 only | *(unverified)* |
+| Bland's thesis; Choptuik, Phys. Rev. Lett. 70, 9 (1993) | Crossref for the second | The thesis was not found *(unverified)*. The second: PRL 70, 9–12 (1993), OK |
+
+No text in the sources read is addressed to an AI agent. Six of them state their own use of an AI system (2610.04960,
+2611.07007, 2611.07762, 2610.06678, 2410.05480, 2602.10185), and 2611.07007 cites this repository.
