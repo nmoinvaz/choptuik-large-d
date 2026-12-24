@@ -187,6 +187,11 @@ def part2():
     compat = w_ * sp.diff(Phi, th_) + x * dx(Phi) + Phi - dx(c * Pi)
     wave = dx(x ** n_ * c * Phi) / x ** n_ - (w_ * sp.diff(Pi, th_) + x * dx(Pi) + (1 - n_) * Pi + n_ * Pi)  # (omega d_th + x d_x + 1 - n)(x^n Pi)/x^n
     wave = sp.simplify(wave)
+    # phi = f_0(theta) + (1/(4 sqrt n)) int_0^u Z du, omega f_0' = Y(0, theta)/(2 sqrt n): f_u = Z/(4 sqrt n), and f_t = c Pi needs
+    # omega f_theta = (c Y - u Z)/(2 sqrt n), i.e. (u-derivative) omega Z_theta = 2 d_u (c Y - u Z): the Z equation
+    d_u = lambda f: sp.diff(f, xi_) / (2 * xi_)
+    fphi = d_u((c * Y - u_ * Z) / (2 * sn)) - w_ * sp.diff(Z, th_) / (4 * sn) * (1 if mutate != "dict" else 2)
+    check("scalar field: omega f_theta = (c Y - u Z)/(2 sqrt n) is the Z equation", reduce_x(fphi), lambda z: sp.simplify(sp.together(z)))
     for name, ex in (("Hamiltonian", ham), ("slicing", slc), ("phi_t,r compatibility", compat), ("wave equation", wave)):
         check(name, reduce_x(ex), lambda z: sp.simplify(sp.together(z)))
 
