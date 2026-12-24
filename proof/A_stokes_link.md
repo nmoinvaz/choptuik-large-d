@@ -7,29 +7,28 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewe
 ## Verdict
 
 1. **Fixed M, both directions: *proved*, *conditional* on Braaksma's theorem in the form (H1) of section 1.4.** For the
-   M-harmonic inner system and given data (F, ω), the formal series at the center converges if and only if y⁺ ≡ y⁻,
-   which is the reading of "every S_ν = 0" in Theorem A(M) ([A_lemmas_M.md](A_lemmas_M.md) lines 630–650, 1242).
-   Direction 1 (convergent ⇒ y⁺ ≡ y⁻) is Watson's uniqueness, section 2. Direction 2 (y⁺ ≡ y⁻ ⇒ convergent) is route
-   (a), section 3.1: the lateral sums glue to a single-valued bounded function on a punctured disc. It needs no bridge
-   equation, no resurgence and no type bound.
-2. **The nonlinear Stokes step is *proved* by a Gronwall lemma (Lemma C, section 3.2), not cited.** A nonzero difference
-   of the lateral sums cannot be smaller than e^(−1/(2u)) times a power, so "the first exponential is absent" means
-   y⁺ ≡ y⁻. Costin 1998 cannot be cited: its hypothesis (a2) excludes zero and repeated eigenvalues, and both occur
-   (section 1.3).
-3. **What follows (section 4).** The certified zeros of Theorem A(M), M = 1, 3, 5, 7, are solutions analytic at the
-   center of the M-harmonic system. Any solution with a convergent series inside a certified box is that zero. At M = 1
-   and 3 the zero of the closed series system lies inside the certified box (C8).
-4. **M = ∞: the link stops, and section 4.2 says where.** There is no Braaksma theorem for the infinite system. Lemma
-   C's constant grows like Mω. Direction 1 survives as a statement about any lateral sum that exists, which is a
-   definition and not a theorem. The F of the zeros has a θ-strip of about 1.43, the sums at the sector edges need about
-   6.
-5. **Checks (section 5, `stokes_link.py`, exit 0 at M = 1 and 3, exit 1 for each of two mutations).** At the zero the
-   series has radius 0.104 (M = 1); 10⁻³ off it the coefficients grow like 2^j Γ(j + γ_k) with the predicted γ_k to
-   2×10⁻³², and the lateral jump is a fixed combination of the amplitudes to 1×10⁻² at δ = 10⁻³ and 1×10⁻³ at 10⁻⁴.
-6. **Read, not read.** Costin 1998, hypotheses and theorems: *read* (arXiv HTML, first 100 000 of 193 245 characters,
-   through the fetch tool). Braaksma 1992: *not re-read in this task* (the PDF is a scan; [B3_borel.md](B3_borel.md)
-   lines 760–767 records a reading). Watson's lemma, Levinson's theorem, Costin's book chapter 5: *not read*; Watson's
-   lemma is proved in section 2, Levinson's is not used.
+   M-harmonic inner system with data (F, ω), the formal series at the center converges if and only if y⁺ ≡ y⁻, the
+   reading of "every S_ν = 0" in Theorem A(M) ([A_lemmas_M.md](A_lemmas_M.md) lines 630–650, 1242). Direction 1
+   (convergent ⇒ y⁺ ≡ y⁻) is Watson's uniqueness, section 2. Direction 2 (y⁺ ≡ y⁻ ⇒ convergent) is route (a), section 3.1:
+   the lateral sums glue to a single-valued bounded function on a punctured disc. No bridge equation, no resurgence, no type
+   bound.
+2. **The nonlinear Stokes step is *proved* by a Gronwall lemma (Lemma C, section 3.2), not cited.** A nonzero difference of the
+   lateral sums is at least e^(−1/(2u)) times a power, so "the first exponential is absent" means y⁺ ≡ y⁻. Costin 1998 cannot be
+   cited: its hypothesis (a2) excludes zero and repeated eigenvalues, and both occur (section 1.3).
+3. **What follows (section 4).** The certified zeros of Theorem A(M), M = 1, 3, 5, 7, are solutions analytic at the center of the
+   M-harmonic system, and a convergent-series solution inside a certified box is that zero. At M = 1 and 3 the zero of the
+   closed series system lies inside the certified box (C8).
+4. **M = ∞: the link stops, and section 4.2 says where.** No Braaksma theorem for the infinite system; Lemma C's constant grows
+   like Mω; direction 1 survives only as a definition; the sums need F analytic in a strip of about 6, the zeros' F has about 1.43.
+5. **Checks (section 5): exit 0 at M = 1 and 3, exit 1 for each mutation.** CHECKSUM
+6. **The weakest point is H1, not the proofs.** That arg u = 0 is the only singular direction, with a fast eigenvalue repeated
+   M + 1 times, is the reading of [C_selection.md](C_selection.md) and [B3_borel.md](B3_borel.md) from Braaksma's "singular
+   directions come from the linear part". I derived the linear part (section 1.3) and did not find the sentence in the paper.
+   *Numerical evidence* only: no other Borel singularity with |ζ| below about 0.7. With another singular direction Theorem 2
+   fails as written and Theorem 1 does not.
+7. **Read, not read.** Costin 1998 hypotheses and theorems: *read* (arXiv HTML, characters 0 to 100 000 of 193 245, through the
+   fetch tool). Braaksma 1992, Watson's lemma, Levinson's theorem, Costin's book chapter 5: *not read* (Watson's lemma is proved
+   in section 2; Levinson's is not used).
 
 ## 1. Set-up
 
@@ -97,12 +96,14 @@ disjoint spectra, so A₀ is diagonalizable by a constant matrix. Consequences:
 
 ### 1.4 The theorem used
 
-**(H1) Braaksma 1992** (not re-read in this task). The system is x^(ν+1)y′ = F(x, y) with ν = 1, F analytic near (0, a)
-(here polynomial), and a formal power-series solution with c₀ = a: all hold. Used in this form, on the Riemann surface
-of log u, for every η > 0 ([C_selection.md](C_selection.md) lines 712–718, which is what "1-summable in every direction
-except arg u = 0" says): Z⁺ is analytic on {0 < |u| < r_η, −π/2 + η < arg u < 5π/2 − η}, solves the system, and has Ẑ as
-asymptotic expansion of Gevrey order 1 on every closed subsector, |Z⁺ − Σ_{j<N} Z_j u^j| ≤ C K^N N! |u|^N; Z⁻ is the
-same on −5π/2 + η < arg u < π/2 − η. That (0, 2π) holds no other singular direction is section 1.3.
+**(H1) Braaksma 1992** (not read in this task: the PDF is a scan; a search snippet of its introduction says the Newton
+polygon fixes the levels and that singular directions go with each level, which is all I saw of it). The system is
+x^(ν+1)y′ = F(x, y) with ν = 1, F analytic near (0, a) (here polynomial), and a formal power-series solution with c₀ =
+a: all hold. Used in this form, on the Riemann surface of log u, for every η > 0 ([C_selection.md](C_selection.md) lines
+712–718, which is what "1-summable in every direction except arg u = 0" says): Z⁺ is analytic on {0 < |u| < r_η, −π/2 +
+η < arg u < 5π/2 − η}, solves the system, and has Ẑ as asymptotic expansion of Gevrey order 1 on every closed subsector,
+|Z⁺ − Σ_{j<N} Z_j u^j| ≤ C K^N N! |u|^N; Z⁻ is the same on −5π/2 + η < arg u < π/2 − η. That (0, 2π) holds no other
+singular direction is section 1.3.
 
 ## 2. Direction 1: a convergent series gives y⁺ ≡ y⁻
 
@@ -137,9 +138,9 @@ more than π, and f ≡ 0 by Watson's lemma (section 2). So Z̃ is 2π-periodic:
 r_η. Z − Z_0 = O(u) on a closed sector of opening more than 2π, hence on the circle, so Z is bounded and the singularity
 at 0 is removable. Its Taylor series at 0 is its asymptotic expansion, Ẑ. So Ẑ converges, with radius at least r_η. ∎
 
-Hypotheses named: H1 for Z⁺ and Z⁻ on the stated sectors (it includes that arg u = 0 is the only singular direction).
-No type bound is used: the boundedness near 0 comes from the Gevrey asymptotics on the sectors. The monodromy reading:
-The two sums are one function seen from the two sides, Z⁺(ue^(2πi)) = Z⁻(u); y⁺ ≡ y⁻ is its single-valuedness around u = 0.
+Hypotheses named: H1 for Z⁺ and Z⁻ on the stated sectors (it includes that arg u = 0 is the only singular direction). No
+type bound is used: the boundedness near 0 comes from the Gevrey asymptotics on the sectors. The monodromy reading: The
+two sums are one function seen from the two sides, Z⁺(ue^(2πi)) = Z⁻(u); y⁺ ≡ y⁻ is its single-valuedness around u = 0.
 
 ### 3.2 From the first exponential to y⁺ ≡ y⁻ (*proved*, given H1)
 
@@ -186,11 +187,12 @@ for fixed M, with K of order Mω (the entries iμω in the O(u) part).
 
 ### 3.3 Route (b), through the Borel transform
 
-The Borel transform B(ζ) of Ẑ is analytic near 0 with singularities on
-[½, ∞) only (H1 and section 1.3). Δ is the Laplace integral of the discontinuity of B across [½, ∞), so Δ ≡ 0 gives B analytic across the whole axis and B entire. Convergence of Ẑ needs B of exponential type (|B(ζ)| ≤ Ce^(τ|ζ|)): then |Z_j| ≲ τ^j. The type does not follow from Δ ≡ 0. It would need a growth bound of B at infinity in every direction, the kind of bound that route A3 of [PROOF.md](../PROOF.md)
-is still trying to prove for S₁. Route (a) gets the same bound for free: boundedness near u = 0 on the sectors is the
-type bound. **(a) is cleaner.** Left open by (b): the type bound, and the check that the singularities of B lie on [½,
-∞) with no other branch at finite distance.
+The Borel transform B(ζ) of Ẑ has its singularities on [½, ∞) only (H1, section 1.3), and Δ is the Laplace integral
+of the discontinuity of B across that axis. So Δ ≡ 0 makes B entire. Convergence of Ẑ needs B of exponential type,
+|B(ζ)| ≤ Ce^(τ|ζ|), and the type does not follow from Δ ≡ 0: it needs a growth bound of B at infinity in every
+direction, the kind of bound that route A3 of [PROOF.md](../PROOF.md) is still trying to prove for S₁. Route (a)
+gets it for free (boundedness near u = 0 on the sectors is the type bound). **(a) is cleaner.** Left open by (b):
+the type bound, and that B has no other branch at finite distance.
 
 ## 4. What follows
 
@@ -199,13 +201,14 @@ type bound. **(a) is cleaner.** Left open by (b): the type bound, and the check 
 **Corollary 4** (*proved*, given H1 and the certificates). For the M-harmonic system, (F, ω) has a convergent center
 series ⇔ y⁺ ≡ y⁻ ⇔ S_ν = 0 for all odd ν ≤ M. In particular: (a) the zero x* of Theorem A(M) for M = 1, 3, 5, 7
 ([A_lemmas_M.md](A_lemmas_M.md) lines 1226–1252, [A_certify.md](A_certify.md) §11.7) is a solution of the M-harmonic
-system analytic at the center, with series radius at least r₀ of Theorem 2; (b) any point of a certified box whose
+system analytic at the center, with a positive radius (Theorem 2); (b) any point of a certified box whose
 series converges is x* (uniqueness of the zero in the box), the other way round; (c) the real (M + 1) × (M + 1) Jacobian
 of the multipliers at x* is nonsingular ([A_lemmas_M.md](A_lemmas_M.md) §4.2), so the convergent-series solution is
 simple in the parameters (F, ω) as well. Two inputs are not proved here. The system of `conv_mp.py` is the M-model of
 A_lemmas_M.md §1 by reading, by C7, and by C8: the zero of the closed series system lies in the certified box at M = 1
 (A 2.542148047616561, box 2.54214804761338 to 2.54214804761975; ω/ω∞ 0.776994013609724, box 0.776994013607438 to
-0.776994013612010) and at M = 3 (rows `in_certified_box`). The zero is a midpoint and the boxes are enclosures. This is *numerical evidence* that the two selections agree, and the theorem makes it an identity if the system is the same. A
+0.776994013612010) and at M = 3 (rows `in_certified_box`). The zero is a midpoint and the boxes are enclosures. This is
+*numerical evidence* that the two selections agree, and the theorem makes it an identity if the system is the same. A
 symbolic comparison of the two systems under the product projections is not done.
 
 ### 4.2 At M = ∞ (this step fails, and why)
@@ -217,10 +220,10 @@ symbolic comparison of the two systems under the product projections is not done
    operator. Braaksma's theorem is for finite ODE systems. Costin–Tanveer's Borel summability for PDEs (the nearest
    tool, *not read*) needs data analytic in a strip, and the next item says what strip.
 2. **The strip.** A sum at arg u = φ carries e^(μωφ/2) on harmonic μ. Z⁺ is defined over an angle of 3π, so the
-   harmonics needed are up to e^(5πμω/4); [INNER_STOKES.md](../notes/INNER_STOKES.md) says S(θ₀) needs F continued to |Im θ| = πω/2, about 6.0 at
-   ω∞ (4.66 at the M = 1 zero). The harmonics of F at the zeros fall by 0.057 per step of two (`zeros_by_M.csv`, column
-   `ratio_F`; rows `strip` of the CSV): a strip of about 1.43. A_all.md proves the solution smooth in θ, not analytic in
-   a strip of 6.
+   harmonics needed are up to e^(5πμω/4); [INNER_STOKES.md](../notes/INNER_STOKES.md) says S(θ₀) needs F continued to
+   |Im θ| = πω/2, about 6.0 at ω∞ (4.66 at the M = 1 zero). The harmonics of F at the zeros fall by 0.057 per step of
+   two (`zeros_by_M.csv`, column `ratio_F`; rows `strip` of the CSV): a strip of about 1.43. A_all.md proves the
+   solution smooth in θ, not analytic in a strip of 6.
 3. **Lemma C's constant.** K ≥ (M + 1)ω from the entries iμω of R, so u₁ = 1/(8K) → 0 as M → ∞. There is no
    M-independent range.
 4. **Direction 1 survives only as a definition.** Watson's lemma holds for Banach-valued functions. If lateral sums
@@ -238,31 +241,32 @@ So at M = ∞ the honest link stays R-conv as the definition, with Theorems 1 an
 
 ### 4.3 Sentences that change status
 
-Proposed text, as a diff, is in the report. The sentences are: [PROOF.md](../PROOF.md) lines 296–313 (the multipliers
-"are rigorously defined": add that for fixed M they all vanish exactly when the inner series converges);
-[ALL_HARMONICS_MAP.md](../notes/ALL_HARMONICS_MAP.md) lines 200–216 (the first argument was written for one direction
-and the second was a *conjecture*: both are *proved*, *conditional* on Braaksma, by Theorems 1 and 2; the "type bound"
-and "bridge equation" are not needed); A0 and A1 of its section 2.1 (R-conv ⇔ R-S at each M);
-[CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md) section 1 ("the series should converge": *proved*, given H1). Not
-changed: anything about M = ∞, Theorem B(1), and A2f (the converse for the family in n).
+The diff is in the report. Sentences: [PROOF.md](../PROOF.md) lines 296–313 (the multipliers "are rigorously defined":
+add that for fixed M they all vanish exactly when the series converges);
+[ALL_HARMONICS_MAP.md](../notes/ALL_HARMONICS_MAP.md) lines 17–21 and 200–216 (the argument for one direction and the
+*conjecture* for the other are both *proved*, *conditional* on Braaksma; no bridge equation or type bound);
+[CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md) section 1 ("the series should converge"). Not changed: M = ∞,
+Theorem B(1), A2f.
 
 ## 5. Checks (`stokes_link.py`)
 
 `python3 stokes_link.py M data/stokes_link.csv` from `solver/inner_conv`, M = 1 and 3, one CSV for both. Python-flint at
 1200 bits (M = 1) and 1500 (M = 3); the lateral jump from `lateral_np.py` in float64. It needs no 80-bit longdouble.
-Every number below is a row of the CSV. No ± is quoted: each entry is a computed value (midpoints, not enclosures). Pass criteria were written before the final runs (`forecast.md` of the run). The zero is Newton to
-2^(−0.9·prec) at closure depth 200; the coefficients below j = 100 agree with those from depth 160 to 10⁻⁸⁸ (C0).
+Every number below is a row of the CSV. No ± is quoted: each entry is a computed value (midpoints, not enclosures). Pass
+criteria were written before the final runs (`forecast.md` of the run). The zero is Newton to 2^(−0.9·prec) at closure
+depth 200; the coefficients below j = 100 agree with those from depth 160 to 10⁻⁸⁸ (C0).
 
 | criterion | M = 1 | M = 3 |
 |---|---|---|
-| C1 radius at the zero: max of \|D_(j+1)\|/\|D_j\|, j 60 to 120 (2j would be 120 to 240); ρ from ratios / from the pair fit | M1_C1 | M3_C1 |
-| C1b ratio/j at j = 250, 10⁻³ off the zero (2 at the limit) | M1_C1b | M3_C1b |
-| C2 fit with γ_k = ½ − E_k/2: residual, change of the amplitudes between two windows | M1_C2 | M3_C2 |
-| C3 link: leave-one-out misfit of JD₁ = Σ κ_k a_k r₁^(E_k), δ = 10⁻³ / 10⁻⁴ | M1_C3 | M3_C3 |
-| C4 \|a(10⁻³)\|/\|a(10⁻⁴)\| (10 expected) | M1_C4 | M3_C4 |
-| C6 \|JD₁\| at the zero over off it | M1_C6 | M3_C6 |
-| C7 same series from `inner_series.py` | M1_C7 | M3_C7 |
-| C8 zero in the certified box | M1_C8 | M3_C8 |
+| C1 radius at the zero: max of \|D_(j+1)\|/\|D_j\|, j 60 to 120 (2j would be 120 to 240); ρ from ratios / from the pair fit | 17.96; 0.1039 / 0.1039 | M3_C1 |
+| C1b ratio/j at j = 250, 10⁻³ off the zero (2 at the limit) | 1.970 to 1.990 | M3_C1b |
+| C2 fit with γ_k = ½ − E_k/2: residual; change of the amplitudes between two windows, relative to the largest (per mode) | 2.5×10⁻³²; 8.5×10⁻¹³ (2.8×10⁻¹²) | M3_C2 |
+| C3 link: leave-one-out misfit of JD₁ = Σ κ_k a_k r₁^(E_k), δ = 10⁻³ / 10⁻⁴ | 1.0×10⁻² / 1.0×10⁻³ | M3_C3 |
+| C4 \|a(10⁻³)\|/\|a(10⁻⁴)\| (10 expected) | 10.08 | M3_C4 |
+| C6 \|JD₁\| at the zero over off it | 4.6×10⁻⁹ | M3_C6 |
+| C7 same series from `inner_series.py` | 10⁻³⁵⁰ (1200 bits) | M3_C7 |
+| C8 zero in the certified box | yes, both | M3_C8 |
+| C9 at the zero, y⁺₁(ξ = 0.25) by integration against the series summed at u = 0.0625: relative difference | 2.6×10⁻¹⁵ | M3_C9 |
 
 What C3 tests: the lateral jump (integrated in the complex plane, no late coefficient) and the late-coefficient
 amplitudes (no integration) are two linear images of the same Stokes data, with fixed coefficients κ_k, independent of
@@ -275,10 +279,18 @@ the sign flipped the residual is still 10⁻²¹). The change of the amplitudes 
 
 ## 6. Open
 
-- Braaksma's statement H1, in the form used (the sums on the stated sectors, one singular direction), is read from [B3_borel.md](B3_borel.md) and [C_selection.md](C_selection.md), not from the paper in this task.
+- Braaksma's statement H1 (above all that one direction is singular), in the form used (the sums on the stated sectors,
+  one singular direction), is read from [B3_borel.md](B3_borel.md) and [C_selection.md](C_selection.md), not from the
+  paper in this task.
 - Lemma C and Theorems 1 and 2 are checked by no one but their author, and have no second proof. Lemma C is qualitative;
   its instance with constants is the flat estimate and the backward flow of A_lemmas_M.md §4.
 - The systems of `conv_mp.py` and A_lemmas_M.md §1 are compared by C7 and C8, not symbolically.
 - D3 (coordinates c) against D2 needs Levinson's theorem with a diagonalizable B₁: the E_k are distinct at the zeros
   (rows `exponent`), the theorem is not used.
 - Section 4.2 items 1 to 5.
+
+## References
+
+Braaksma, Ann. Inst. Fourier 42 (3) (1992) 517–540; Costin, Duke Math. J. 93 (1998) 289–344; Sokal, J. Math. Phys. 21
+(1980) 261–263 (Watson's lemma; not read, proved in section 2). Verified entries: [C_selection.md](C_selection.md)
+References, [notes/REF_CHECK.md](../notes/REF_CHECK.md).
