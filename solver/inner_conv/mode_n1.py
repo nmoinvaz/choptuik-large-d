@@ -94,7 +94,7 @@ def modes_class():
             if mutate == "dropd" and e: d = s.HY
             elif e: d = np.linalg.solve(np.eye(len(s.jv)) - s.HR - s.HZ @ s.B(lam, s.WI), s.HY + s.HZ @ s.B(lam, s.c_))
             else: d = s.HY
-            dZ = s.B(lam, s.WI @ d + s.c_); a = (1 + e * (2 * s.jo + (0 if mutate == "factor" else 1))) / (2 * s.jo + 1 + lam + 1j * s.mo * w)
+            dZ = s.B(lam, s.WI @ d + s.c_); a = (1 + e * (2 * s.jo + (0 if mutate == "factor" else 1))) / (2 * s.jo + 1 + lam + 1j * s.mo * w) * (1 + 1e5 * e if mutate == "extra" else 1)
             return (a[:, None] * (s.GI @ d + s.co @ dZ))[s.inn]
     return mp, KE
 
@@ -127,6 +127,153 @@ def first():
     csv_out(("first", "D = infinity", f"{dl.real:.10f}", f"d lam/d e from <l,K1 h>/<l,K_lam h>; a1 {a1:.10f}; block {J},{M}; mutate {mutate}"))
 
 
+def contour_points(w, L):
+    """about 60 points of the half contour: Re = -0.1 for Im 0 to w, then Im = w for Re -0.1 to L (denser where the inverse is large), and the real axis"""
+    p = [complex(-0.1, w * k / 8) for k in range(9)] + [complex(r, w) for r in (0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 16.0)]
+    return p + [complex(r, 0.0) for r in (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0, 10.0, 16.0, 30.0)] + [complex(r, w / 2) for r in (-0.1, 0.5, 1.0, 2.0, 4.0, 8.0)]
+
+
+def pilot():
+    """float64 pilot beside D = infinity at n = 2000, 1e4, 1e5: the winding of det(1 - K) (phase), the largest inverse, the number of arcs of the direct route
+    (mode_pilot.arcs: one inverse per arc with |G^-1 (G(lam + step) - G(lam))| = 1/2, the 6 smallest singular directions as a border), the bordered inverse,
+    and, for the route by perturbation, n times the largest column sum of F_0^-1 dK, of T dK and of s^-1 D at points of the contour (T the inverse without the border, s the border's block)"""
+    mp, KE = modes_class(); d = a_[1]; rho = float(kw.get("rho", 0.045)); J, M = (int(v) for v in kw.get("box", "30:17").split(":")); k = int(kw.get("k", 6)); Lr = float(kw.get("right", 16))
+    ms = {n: KE(STATES(d, n), J, M, rho) for n in (None, 2000, 10000, 100000)}; m0 = ms[None]; w = m0.w; pts = contour_points(w, Lr); rows = []
+    print(f"  box {J}, {M} (rho {rho}): {len(m0.inn)} unknowns; right edge Re = {Lr:g}; norms alone: |K| < 1 from Re = %d (%.3f) at D = infinity" % mp.reach(m0), flush=True)
+    for n, m in ms.items():
+        name = "infinity" if n is None else str(n); w1 = mp.winding(m, -0.1, Lr, -0.5 * m.w, 0.5 * m.w); w2 = mp.winding(m, -0.1, Lr, 0.5 * m.w, 1.5 * m.w)
+        arcs, gmax, smin = mp.arcs(m, -0.1, Lr, k)
+        print(f"  n {name}: winding {w1[0]:+.6f} (same), {w2[0]:+.6f} (other); largest |F^-1| {max(w1[3], w2[3]):.1e}, |F^-1 dF/dlam| {max(w1[4], w2[4]):.1e}; {arcs:.0f} arcs, bordered inverse {gmax:.1f}, smallest |det| of the corner {smin:.1e}", flush=True)
+        rows += [("winding", f"n {name}", f"{w1[0]:.6f} {w2[0]:.6f}", f"same and other strip, Re -0.1 to {Lr:g}; box {J},{M}"), ("inverse", f"n {name}", f"{max(w1[3], w2[3]):.3e}", "largest column sum of F^-1 on the contour"),
+                 ("arcs", f"n {name}", f"{arcs:.0f}", f"k = {k} border; bordered inverse {gmax:.2f}; corner det {smin:.1e}")]
+        if n is None: continue
+        worst = np.zeros(4); at = [None] * 4
+        for l in pts:
+            F0 = m0.F(l); U, sv, Vh = np.linalg.svd(F0); dK = m.K(l) - m0.K(l); Uk = U[:, -k:]; Vk = Vh[-k:].conj().T
+            Tm = (Vh[:-k].conj().T / sv[:-k]) @ U[:, :-k].conj().T; Rr = np.linalg.solve(np.eye(len(dK)) - Tm @ dK, Vk); X = np.linalg.inv(F0)
+            v = n * np.array([np.abs(dK).sum(0).max(), np.abs(X @ dK).sum(0).max(), np.abs(Tm @ dK).sum(0).max(), np.abs((Uk.conj().T @ dK @ Rr) / sv[-k:][:, None]).sum(0).max()])
+            for i in range(4):
+                if v[i] > worst[i]: worst[i], at[i] = v[i], l
+        print(f"  n {name}: n|dK| {worst[0]:.0f} at {at[0]:.2f}; n|F0^-1 dK| {worst[1]:.1e} at {at[1]:.2f}; n|T dK| {worst[2]:.0f} at {at[2]:.2f}; n|s^-1 D| {worst[3]:.1e} at {at[3]:.2f}", flush=True)
+        rows += [("perturbation", f"n {name}", " ".join(f"{x:.4g}" for x in worst), "n times the largest column sum over the sampled contour of dK, F0^-1 dK, T dK, s^-1 D")]
+    csv_out(*rows)
+
+
+def field_norms(center, J, M):
+    """the norms of the fields of the D = infinity center (mode_cert.Fields) with Z, E, P and the derivative fields of nk_point.grow at e = 0"""
+    sys.path.insert(0, HERE)
+    import mode_cert as mc
+    from scipy.signal import fftconvolve
+    F = mc.Fields(center, J, M); n = dict(F.n); n["Z"] = float(np.abs(F.f["Z"]).sum()) * (1 + 1e-12)
+    YY = float(np.abs(fftconvolve(F.f["Y"], F.f["Y"])).sum()) / 2 * (1 + 1e-9)
+    # |Y^2| is at most |Y|^2, and the convolution of the moduli is at most the product of the norms; E = P = Y^2/2, Y1 = Y, Z1 = R1 = 0 at e = 0
+    n.update(E=min(YY, n["Y"] ** 2 / 2), P=min(YY, n["Y"] ** 2 / 2), Y1=n["Y"], Z1=0.0, R1=0.0)
+    return F, n
+
+
+def drift(d, rho, ns=(500, 1000, 2000, 4000, 10000, 100000)):
+    """|Y_e - Y_0| / e and |w_e - w_0| / e from the conv.py states, in the norm of weight rho^j (float64: numerical evidence)"""
+    mp, KE = modes_class(); m0 = KE(STATES(d, None), 10, 5, rho); out = []
+    for n in ns:
+        m = KE(STATES(d, n), 10, 5, rho); a, b = m.Y, m0.Y; N = min(len(a), len(b)); W = min(a.shape[1], b.shape[1]); ha, hb = a.shape[1] // 2, b.shape[1] // 2
+        dY = float(np.abs(a[:N, ha - W // 2:ha + W // 2 + 1] - b[:N, hb - W // 2:hb + W // 2 + 1]).sum()) + float(np.abs(a[:N]).sum() - np.abs(a[:N, ha - W // 2:ha + W // 2 + 1]).sum())
+        out.append((n, dY * n, abs(m.w - m0.w) * n))
+    return out
+
+
+RHO = 41 / 1024
+Y_SLOPE, W_SLOPE = 100.0, 24.2        # |Y_e - Y_0| <= Y_SLOPE e, |w_e - w_0| <= W_SLOPE e on [0, e1]: drift() says 99.76 and 24.12 at n = 1e5, 97 and 23.6 at n = 500
+
+
+def omega_poly(e):
+    """w(e) - w(0) from the Chebyshev coefficients of data/nk_box1.json (the box [0, 1/2000] of A_all.md 7, center within the box's radius 6.14e-13)"""
+    import json
+    from mpmath import mp, mpf, chebyt
+    mp.dps = 40; o = json.load(open(os.path.join(HERE, "data", "nk_box1.json"))); h = mpf(1) / 4000; f = lambda x: sum(mpf(c) * chebyt(k, (mpf(x) - h) / h) for k, c in enumerate(o["w"]))
+    return float(f(e) - f(0))
+
+
+def delta(n0, e1, sg, w, Jb, scale=1.0):
+    """bounds, per unit |h| in the weighted l1 norm, for every 0 <= e <= e1 at one lam with Re lam >= sg:
+    Sn = |S_e|, dS = |S_e - S_0| and the diagonal changes of A. K_e = A_e S_e, S = G I d + c dZ, with the field changes from the drift of (Y, w):
+    |I(E_e - E_0)| <= rho e1 (|P| + ...) + rho/2 (|P_e - P_0| + ...), since |I (H - 1) f| <= rho e1 |f|; dc = |c| (exp |I dE| - 1)
+    scale multiplies the drift (a planted error)"""
+    from nk_point import grow
+    r = RHO; dY = Y_SLOPE * e1 * scale; dw = W_SLOPE * e1 * scale; kap = max(1 / (1 + sg), 3 / (2 * w)); kB = 1 / w; kk = 1 / (1 - kB * dw) if kB * dw < 1 else np.inf
+    ne = grow(n0, r, 0.0, de=e1, y1=dY, k=kk)
+    if ne is None or not np.isfinite(kk): return None
+    beta = max(1.0, 2 / (2 + sg)); c0, Y0, W0, G0, Z0 = (n0[k] for k in ("c", "Y", "W", "G", "Z")); c, Y, W, G, Z, E, P, Y1, Z1, R1 = (ne[k] for k in ("c", "Y", "W", "G", "Z", "E", "P", "Y1", "Z1", "R1"))
+    q = beta * Z1 * W / 2 + R1
+    if q >= 1: return None
+    d0 = (Y1 + Z1 * beta * c / r) / (1 - q); dz0 = beta / r * (c + r / 2 * W * d0); Sn = G * r / 2 * d0 + c * dz0; rh = Y1 + Z1 * dz0 + R1 * d0
+    e11 = e1 / (1 - e1); PE = P + E
+    dP = dY * (2 * Y0 + dY) / 2 + e1 * r * Z ** 2 / 2; dE = r * e11 * (P + e11 * r * E * PE) + r / 2 * (dP + e11 * r * E * PE)
+    if dE > 30: return None
+    dc = c0 * np.expm1(dE); dW = dc * Y + c0 * dY; dZ = beta / r * (dW + kB * dw * kk * W0) ; dG = dc * Z + c0 * dZ
+    io = r / 2 * d0; idl = r * e11 * rh + r / 2 * (dY + e11 * r * E * Y + Z1 * dz0 + R1 * d0)
+    ddZ = kB * dw * kk * beta / r * (W * io + c) + beta / r * (dW * io + W0 * idl + dc)
+    dS = dG * io + G0 * idl + dc * dz0 + c0 * ddZ
+    Am = 1 / (1 + sg); dA = lambda j: (e1 * (2 * j + 1) * kk + kap * dw * kk * (1 + e1 * (2 * j + 1)))      # |A_e - A_0| / |A_0| on the rows up to j
+    out = dict(Sn=Sn, dS=dS, Am=Am, epsJ=dA(Jb), d0=d0, kap=kap, kk=kk, dY=dY, dw=dw, dc=dc, ne=ne)
+    out["A_out"] = e1 * Am + (Am + e1) * kap * dw * kk * 1.0                                                          # |A_e - A_0| on any row, |A_0| <= Am
+    out["dK"] = out["A_out"] * Sn + (Am + e1) * dS                                                                     # |K_e - K_0| in the column sum norm, no X'
+    return out
+
+
+def piece_bound(rec, n0, e1, Op0, scale=1.0):
+    """the three numbers near, high and wide of a record for every 0 <= e <= e1 (None when they cannot be bounded), and the terms of near"""
+    l = (complex(*rec["start"]) + complex(*rec["end"])) / 2; sg = l.real - rec["r"]; w = float(n0["w"]); Jb = rec["J"]; dl = delta(n0, e1, sg, w, Jb, scale)
+    if dl is None: return None
+    ne = dl["ne"]; Op_e = dl["Sn"]; XA = rec["XA"]; blk = XA * (dl["epsJ"] * dl["Sn"] + dl["dS"]); outr = dl["A_out"] * dl["Sn"] + (dl["Am"] + e1) * dl["dS"]
+    near = rec["near"] + blk + outr; high = rec["high"] * Op_e / Op0 + e1 * Op_e; wide = rec["wide"] * Op_e / Op0 + e1 * Op_e
+    return dict(near=near, high=high, wide=wide, blk=blk, outr=outr, Op_e=Op_e, dS=dl["dS"], epsJ=dl["epsJ"])
+
+
+def e1_max(rec, n0, Op0, scale=1.0, hi=5e-4):
+    """the largest e1 for which near, high and wide of the record stay below 1 (bisection on log e1; the three are increasing in e1)"""
+    ok = lambda e: (lambda b: b is not None and max(b["near"], b["high"], b["wide"]) < 1)(piece_bound(rec, n0, e, Op0, scale))
+    if ok(hi): return hi
+    lo, up = 1e-16, hi
+    if not ok(lo): return 0.0
+    for _ in range(60):
+        mid = np.sqrt(lo * up); lo, up = (mid, up) if ok(mid) else (lo, mid)
+    return lo
+
+
+def verify(d, n0, w, ns=(2000, 10000)):
+    """the bound |K_e - K_0| <= A_out Sn + (Am + e1) dS against the largest column sum of K_e - K_0 on the block (float64), at points of the contour and e = 1/n.
+    The bound must not be below: a planted extra term in K_e (mutate=extra: A times 1 + 1e5 e) must break it"""
+    mp, KE = modes_class(); J, M = 30, 17; m0 = KE(STATES(d, None), J, M, RHO); pts = contour_points(m0.w, 16.0); res = []
+    for n in ns:
+        m = KE(STATES(d, n), J, M, RHO); worst = 0.0; low = np.inf
+        for l in pts:
+            sg = min(l.real, 0.0) if False else l.real; dl = delta(n0, 1 / n, -0.1, w, J); act = np.abs(m.K(l) - m0.K(l)).sum(0).max()
+            worst = max(worst, act); low = min(low, dl["dK"] / max(act, 1e-300)) if act > 0 else low
+        dl = delta(n0, 1 / n, -0.1, w, J); res.append((n, worst, dl["dK"], low)); print(f"  n {n}: actual |K_e - K_0| on {len(pts)} points of the contour at most {worst:.4f}, bound {dl['dK']:.4f}, smallest bound/actual over the points {low:.2f}")
+        check(f"n {n}: the bound covers the actual change at every point", low >= 1)
+    csv_out(*[("verify", f"n {n}", f"{wo:.5f} {bo:.5f}", f"actual and bound of |K_e - K_0|; smallest ratio {lo:.2f}") for n, wo, bo, lo in res])
+
+
+def bound():
+    """e1 from piece records: all columns of 1 - X'(1 - K_e) stay below 1 for e <= e1 on the pieces, by |X'A| times the change of the rest (norms alone).
+        mode_n1.py bound CENTER.json RECORDS.jsonl... --radius=R --Jc=60 --Mc=31 [--J= --M=] [--e1=E] [--scale=S] [--control=1]
+    --e1 asks whether E is allowed (exit 1 when not); --control=1 requires e1_max to pass and 10 e1_max to fail; --scale multiplies the drift of (Y, w), a planted error"""
+    import json
+    names = a_[2:]; recs = [json.loads(l) for f in names for l in open(f)]; assert recs, "no records"; scale = float(kw.get("scale", 1.0))
+    F, n0 = field_norms(a_[1], recs[0]["J"], recs[0]["M"]); n0["w"] = F.w; Op0 = n0["c"] ** 2 / RHO + n0["Y"] * (n0["c"] * n0["W"] + RHO * n0["G"]) / 2
+    print(f"  fields at D = infinity: |Y| {n0['Y']:.3f} |c| {n0['c']:.4f} |W| {n0['W']:.3f} |Z| {n0['Z']:.3f} |G| {n0['G']:.3f} |E| {n0['E']:.3f}; Op_0 {Op0:.1f}; w {F.w:.9f}; drift |Y_e - Y_0| <= {Y_SLOPE:g} e, |w_e - w_0| <= {W_SLOPE:g} e", flush=True)
+    rows = []; worst = np.inf
+    for i, rec in enumerate(recs):
+        e = e1_max(rec, n0, Op0, scale); b = piece_bound(rec, n0, max(e, 1e-16), Op0, scale); worst = min(worst, e)
+        print(f"  piece {i}: {rec['start'][0]:+.3f}{rec['start'][1]:+.3f}i to {rec['end'][0]:+.3f}{rec['end'][1]:+.3f}i: near {rec['near']:.3f} high {rec['high']:.3f} wide {rec['wide']:.3f} X'A {rec['XA']:.2e}: e1 = {e:.3e} (n >= {1 / e if e else np.inf:.2e}); at e1 near {b['near'] if b else np.nan:.3f}")
+        rows.append(("bound", f"piece {i} {rec['start'][0]:+.3f}{rec['start'][1]:+.3f}i", f"{e:.4e}", f"e1 by norms; near {rec['near']:.3f}; X'A {rec['XA']:.3e}; J {rec['J']} M {rec['M']}"))
+    print(f"  smallest e1 {worst:.3e}: N1 = 1/e1 = {1 / worst if worst else np.inf:.3e} on these pieces", flush=True)
+    if "states" in kw: verify(kw["states"], n0, F.w)
+    if "e1" in kw: check(f"e1 = {float(kw['e1']):g} is allowed", float(kw["e1"]) <= worst)
+    if "control" in kw: check(f"e1_max = {worst:.3e} is allowed", all(max(piece_bound(r_, n0, worst, Op0, scale)[k] for k in ("near", "high", "wide")) < 1 for r_ in recs)); check(f"10 e1_max is refused", any(piece_bound(r_, n0, 10 * worst, Op0, scale) is None or max(piece_bound(r_, n0, 10 * worst, Op0, scale)[k] for k in ("near", "high", "wide")) >= 1 for r_ in recs))
+    csv_out(*rows)
+
+
 def csv_out(*rows):
     if "csv" not in kw: return
     new = not os.path.exists(kw["csv"])
@@ -135,7 +282,7 @@ def csv_out(*rows):
         for r_ in rows: fh.write(",".join(str(v).replace(",", ";") for v in r_) + "\n")
 
 
-COMMANDS = {"form": form, "first": first}
+COMMANDS = {"form": form, "first": first, "pilot": pilot, "bound": bound}
 
 
 def main():
