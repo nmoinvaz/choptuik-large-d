@@ -6,6 +6,48 @@ Draft. Under review: [A_all.md](A_all.md) and `solver/inner_conv/nk_cert.py` at 
 
 Pending: the probes and the reruns are not finished.
 
+## Findings
+
+Numbered so they can be picked. None changes a number of A_all.md, as far as the runs below show.
+
+1. **`apply_A`, `apply_B` and `im` leave some balls unmultiplied** (`nk_cert.py` lines 89, 90, 169). The guard is
+   `x != 0`. In python-flint a ball that holds 0 without being exactly 0 is neither `== 0` nor `!= 0`, so it is passed
+   through as it is. `apply_B` then also misses the factor 1/ρ, about 25. The result is not an enclosure. The probe
+   counted such balls in the runs it repeated (see "Probes"): there were none, so the flaw is latent.
+
+   ```diff
+   -... if x != 0 else x ...
+   +... if not x == 0 else x ...
+   ```
+
+2. **R can be the residual of the previous center.** If the refinement loop runs out of `--its` without reaching the goal
+   or stalling, the last step updates Y and ω after `r`, `big` and the fields were computed. R and the fields then belong
+   to the old center, and ω in the matrices and in Δ to the new one. No run of section 5 gets there.
+
+   ```diff
+   -        if size < float(kw.get("goal", 1e-26)) or it > 6 and size > last / 1.5: break
+   +        if size < float(kw.get("goal", 1e-26)) or it > 6 and size > last / 1.5 or it == int(kw.get("its", 60)) - 1: break
+   ```
+
+3. **Some float64 sums are not rounded outward**: the column sums in `Zc`, `high`, `beyond`, `left` and `Z + C r`. Their
+   relative error is below 10⁻¹¹. The closest any run comes to a limit is Z + C r = 0.81 against 1, so no conclusion is
+   near it. The statement "upper bound" holds by margin, not by construction. A factor 1 + 10⁻⁹ on `Z_` and `C2` would
+   close it.
+
+4. **A NaN can be dropped from Z.** `max` of Python keeps the first argument against a later NaN: `max(0.5, nan)` is 0.5.
+   A NaN in `z2`, `high`, `wide` or `zw` would not stop a run from closing. None of the runs printed one.
+
+   ```diff
+   -    Z_ = max(z1.max(), z2.max(), high, wide, zw) * (1 + 1e-12)
+   +    Z_ = np.max([z1.max(), z2.max(), high, wide, zw]) * (1 + 1e-12)
+   ```
+
+5. **Rows 2 and 3 of section 5 cannot be run as written.** `CENTER.json` is not in the repository and no listed command
+   makes it.
+6. **Lemma 1 lacks a step**: Y has a θ derivative. See "Proposed text".
+7. **Lemma 2's third hypothesis is too weak as stated.** See "Proposed text". The bound computed satisfies the stronger one.
+8. **The displayed formula for F′(x₀)e omits the phase component.** The code has it.
+
 ## The lemmas, re-derived before the code was opened
 
 | item | verdict |
