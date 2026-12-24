@@ -24,12 +24,13 @@ Eliminating k gives 1 - K(lambda) of A_all_modes.md section 1, and the multiplic
              whole grid, which holds what the cut at J and M leaves out; also the centre file's sha256 in the json),
              --tj=T (spectrum: the further similarity (h_j, k_j) -> T^-j (h_j, k_j), that is the coefficients taken at the radius rho/T. The eigenvalues
              are unchanged in exact arithmetic; the condition numbers, and so float64's error, are not. The second solution needs T = 0.7),
+             --plant=Z (spectrum only, such as 0.5+1j: a control. The eigenvalue furthest to the right is moved to Z by a rank-one change, and Z must be found),
              --direct (the fields' products by direct convolution in place of FFT. Solution 3 needs it: its errors fall about tenfold),
              --ulp=SEED (every coefficient of the fields Y, c, W, Z, G moved by one unit in the last place, signs from SEED: does a result
              depend on one rounding),
              --eps=1.3e-14 (the size of the error of Y, in the norm of A_all.md section 2, that the data term allows), --rho_p=0.9
     mutations (each must make the command exit 1): omega (center's omega + 1e-3), scale (G * (1 + 1e-3)), drop (no c h in
-    the k equation), line (the line at Re lambda = 0.5, with the claim 3 kept).
+    the k equation), line (the line at Re lambda = 0.5, with the claim 3 kept), plant (with --plant: the rank-one change left out).
 Exit 0 if the checks of the command pass, 1 if one fails.  The Hill commands (spectrum, quotient, resolvent, tail, blocks) are float64: numerical evidence.
 `floquet` bounds its own numerics and is a certificate for the model system of the center only, conditional on the items of section 7 of the note."""
 import hashlib
@@ -254,6 +255,22 @@ def eigen_data(F, Ls, s, J, M, z):
     return dict(re=float(z.real), im=float(z.imag), cond=cond, cond_rho=cond_rho, res_block=res_block, res_grid=res_grid)
 
 
+def plant(Ls, om, z, above, J, M):
+    """the block with its eigenvalue furthest to the right, lam, moved to z by the rank-one change (z - lam) r r^H (r the unit right eigenvector, which leaves
+    every other eigenvalue where it was in exact arithmetic): z must be found to 1e-4 where nothing was, and the count stay. How far the others move is printed
+    and not judged: it is float64's error of the ill-conditioned ones. (Moving an eigenvalue from left of the line fails on solution 3: theirs are not resolved.)"""
+    import scipy.linalg as sl
+    lam = complex(above[0]); n = len(Ls); lu = sl.lu_factor(Ls - lam * np.eye(n), overwrite_a=True); rng = np.random.default_rng(3); r = rng.normal(size=n) + 1j * rng.normal(size=n)
+    for _ in range(3): r = sl.lu_solve(lu, r); r /= np.linalg.norm(r)
+    del lu; Ls += (0 if mutate == "plant" else z - lam) * np.outer(r, r.conj())
+    now = [x for x in strip_eigs(np.linalg.eigvals(Ls), om, LINE) if x.real >= LINE]
+    near = lambda x, xs: min((abs(x - y) for y in xs), default=float("inf"))
+    found = near(z, now); was = near(z, above); kept = max((near(a, now) for a in above[1:]), default=0.0)
+    say(f"planted {z.real:+.4f}{z.imag:+.4f}i in place of {lam.real:+.6f}{lam.imag:+.6f}i: found within {found:.1e} (before: nearest {was:.2f}); count {len(above)} -> {len(now)}; the others moved by {kept:.1e} at most")
+    res = dict(J=J, M=M, planted=z, moved=lam, found=found, count_before=len(above), count_after=len(now), kept=kept)
+    return finish(found < 1e-4 and was > 0.1 and len(now) == len(above), f"plant_J{J}_M{M}", res)
+
+
 def cmd_spectrum(F):
     J, M = int(kw.get("J", 40)), int(kw.get("M", 21)); om, rho = F["om"], F["rho"]; t = time.time()
     Lam = lam_nu(F, J, 2 * M + 4); L, jr, mu = hill(Lam, om, J, M); n = len(L); say(f"block J={J} M={M}: n = {n}, built in {time.time() - t:.0f} s"); t = time.time()
@@ -265,8 +282,9 @@ def cmd_spectrum(F):
     if "tj" in kw: res["tj"] = float(kw["tj"])
     find = [se[np.argmin(np.abs(se - z))] for z in (0, 1, 2)]; res["sel"] = [complex(z) for z in find]; err = [abs(z - i) for i, z in enumerate(find)]
     say("modes 0, 1, 2 found at", ", ".join(f"{z.real:.12f}{z.imag:+.2e}i" for z in find), " errors", ", ".join(f"{e:.1e}" for e in err))
-    above = [z for z in se if z.real >= LINE]; rest = [z for z in se if z.real < LINE]; res["count"] = len(above); res["above"] = [complex(z) for z in above]
+    above = [z for z in se if z.real >= LINE]; rest = [z for z in se if z.real < LINE]; res["count"] = len(above); res["above"] = [complex(z) for z in above]; res["strip"] = [complex(z) for z in se if z.real >= -1.5]
     say(f"eigenvalues in the strip |Im| <= {om:.6f} with Re >= {LINE}: {len(above)} (claim {CLAIM})")
+    if "plant" in kw: return plant(Ls, om, complex(kw["plant"]), above, J, M)
     nxt = rest[0] if rest else None; res["next"] = complex(nxt) if nxt is not None else None
     say("next eigenvalues:", ", ".join(f"{z.real:.6f}{z.imag:+.6f}i" for z in rest[:6]))
     margin = LINE - nxt.real if nxt is not None else float("inf"); res["margin"] = margin; say(f"margin of the next one to the line: {margin:.4f}")
