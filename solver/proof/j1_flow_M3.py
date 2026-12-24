@@ -21,6 +21,9 @@ One backward (adjoint) integration of w(s) = N(u*) T_Phi.(u* <- s), w(u*) = [0, 
     python3 j1_flow_M3.py b5sups --M=1|3 --Z=0.0092 [--rp=] [--n0exp=] [--out=f.json]   B5(1)'s sups over the sector in arb
     --mutate=gensign (check: the Phi <- P block of A with the wrong sign), kernelsign (planted), bigpert (close, control: the rates
     x 1000), linv (the J-arc's Linv x 1e10): each must exit 1. --cal scales the sampled G (5.77 = certified / sampled at M = 1).
+At M = 3 `close` and `scan` are planning numbers, not bounds: the counts in G1, G2 and in L_J (2 for the harmonics of one group, Nh = 2,
+and 10 for the size of the state) are M = 1's, and 5.77 is M = 1's ratio (proof/J1_close_M3.md 5). The record of the proof is
+j1_close_M3.py.
 No 80-bit longdouble: plain float64 and complex128.
 """
 import json
