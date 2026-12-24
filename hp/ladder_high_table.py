@@ -17,6 +17,9 @@ tail is ladder_reduce.py's --tail: the start's harmonics trusted, those above kf
 or none, when those are held at predicted values. kf 7 - kf 5 does not see the harmonics held or tied: solution 4's plain
 walk is off its tail walk by 3.2e-6 at D 519, where its own kf 7 - kf 5 is 3e-9.
 
+Solution 4's rows at D 747, 896 and 1291 have harmonics to 5 free: at kf 7 the slope's refinement in ladder_reduce.py does
+not converge at D 747, and they were not pushed further. Their h9/h7 is therefore from the interpolated quotient table.
+
 --known compares solution 3's row with the most harmonics free (9 or more) at each D with the held rows (released 11) of
 hp/data/third_solution.csv (on wip/i1326-third-solve) and exits 1 when one is off by more than 1e-7, or none is
 compared. --mutate=row moves each of our Delta by 1e-6, and the comparison must fail.
