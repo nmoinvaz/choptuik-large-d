@@ -9,8 +9,10 @@ The numbers are midpoints, not enclosures.
 
     conv_mp.py zero NAME M:J0:J1:STEP[,M:J0:J1:STEP...] [--D=inf] [--prec=700] [--out=FILE.json]     from conv.py's ZEROS
     conv_mp.py go FILE.json M:J0:J1:STEP[,...] [--D=inf] [--prec=700] [--out=FILE.json]
+    conv_mp.py center CENTER.json KEY M:J0:J1:STEP[,...] [--prec=700] [--rate=1] [--out=FILE.json]      from a full solve's center (center_dd.py), at its own D
     conv_mp.py check [--mutate=quasi|kinetic]     against stored values to 20 digits and more; exit 1 when one fails"""
 import json
+import math
 import sys
 import time
 
@@ -83,11 +85,23 @@ class Series:
             D.add((q / (2 * (j + 1))).mid().entries(), n); Dj.scaled(acb(2 * (j + 1)), n, D)
         return D
 
-    def newton(s, D0, w, J, it=12, tol=None):
-        """Newton's method for D_(J+1, mu) = 0"""
+    def approach(s, D0, w, J, show=""):
+        """the same zero from a start that is only close: D_(J+1) = q times its value at the start, q from 1 to 0"""
+        D = s.run(D0, w, J); goal = [D.w[J + 1][s.o.index(2 * i + 1) * s.n] for i in range(s.K)]; q, h, k = 1.0, 0.25, 0
+        while q > 0 and h > 1e-3 and k < 60:
+            k += 1; t = max(0.0, q - h); a, b, D, ls = s.newton(D0, w, J, it=7, tol=arb("1e-12"), goal=[g * t for g in goal])
+            if ls < -6 and abs(b - w) < 0.05: D0, w, q, h = a, b, t, 1.6 * h
+            else: h /= 2
+        if show: print(f"{show}M {s.M} J {J}: approach ends at q {q:.4f} in {k} solves, Delta {(2 * arb.pi() / w).str(12, radius=False)}  A {abs(D0[0]).str(10, radius=False)}", flush=True)
+        return D0, w, q
+
+    def newton(s, D0, w, J, it=12, tol=None, goal=None, rate=None):
+        """Newton's method for D_(J+1, mu) = goal (0), or with rate = (b, c) for D_(J+1) = b D_J - c D_(J-1)"""
         n, K = s.n, s.K; tol = tol or arb(2) ** (-ctx.prec // 3); last = None
         for k in range(it):
-            D = s.run(D0, w, J); f = D.w[J + 1]; rows = [s.o.index(2 * i + 1) for i in range(K)]
+            D = s.run(D0, w, J); f = list(D.w[J + 1]) if rate is None else [x - rate[0] * y + rate[1] * z for x, y, z in zip(D.w[J + 1], D.w[J], D.w[J - 1])]; rows = [s.o.index(2 * i + 1) for i in range(K)]
+            if goal is not None:
+                for i, r in enumerate(rows): f[r * n] = f[r * n] - goal[i]
             A = [[(f[r * n + 1 + q].real if p == 0 else f[r * n + 1 + q].imag) for q in range(2 * K)] for r in rows for p in (0, 1)]
             b = [[-(f[r * n].real if p == 0 else f[r * n].imag)] for r in rows for p in (0, 1)]
             A = [[x / max((abs(y).mid() for y in row), key=float_key) for x in row + c] for row, c in zip(A, b)]
@@ -105,6 +119,29 @@ def float_key(x):
     return float(x.log() / arb(10).log()) if x > 0 else -1e9
 
 
+def rate(D, M, j, W=3):
+    """b, c of D_(i+1) = b D_i - c D_(i-1) from the orders j - W, ..., j + 1: the pair of nearest singularities rho e^(+-i phi); and rho, phi"""
+    r = range(1, min(M, 13) + 1, 2); f = lambda i, m: D.val[i][m + 2 * D.L]; A = [[0.0] * 2 for _ in range(2)]; y = [0.0] * 2
+    for i in range(j - W + 1, j + 1):
+        top = max((abs(f(i, m)).mid() for m in r), key=float_key)
+        for m in r:
+            u, v, q = (complex(float((f(k, m) / top).real.mid()), float((f(k, m) / top).imag.mid())) for k in (i, i - 1, i + 1))
+            for p, z in enumerate((u, -v)): y[p] += (z.conjugate() * q).real; A[p][0] += (z.conjugate() * u).real; A[p][1] += (z.conjugate() * -v).real
+    d = A[0][0] * A[1][1] - A[0][1] * A[1][0]; b, c = (y[0] * A[1][1] - A[0][1] * y[1]) / d, (A[0][0] * y[1] - A[1][0] * y[0]) / d; h = abs(c) ** -0.5
+    return (arb(b), arb(c)), h, math.degrees(math.acos(max(-1, min(1, b * h / 2))))
+
+
+def climb_rate(D0, w, M, Js, e, tag="", show=True, tol="1e-14"):
+    """raise J with the series closed at the measured rate, taken from the orders below J of the last solve (of the start's own series at first)"""
+    s = Series(M, e); D0 = (list(D0) + [acb(0)] * s.K)[:s.K]; D = s.run(D0, w, Js[0]); jr = Js[0] - 1; old = None
+    for J in Js:
+        t0 = time.time(); r, h, ph = rate(D, M, min(jr, J - 1)); a, b, D1, ls = s.newton(D0, w, J, it=14, tol=arb(tol), rate=r); Dl = 2 * arb.pi() / b
+        if show: print(f"{tag}M {M} J {J}: closed at rate {h:.4f}, {ph:.0f} deg; Delta {Dl.str(16, radius=False)}  A {abs(a[0]).str(12, radius=False)}  last step 1e{ls:.0f}" + ("" if old is None else f"  change {float_key(abs(Dl - old)):.1f}") + f"  {time.time() - t0:.1f} s", flush=True)
+        if ls > -8: return None
+        D0, w, D, old, jr = a, b, D1, Dl.mid(), J
+    return D0, w, D
+
+
 def radius(D, J):
     m = [max(float_key(abs(x)) for x in D.val[j] if x != 0) for j in (J // 2, 3 * J // 4)]
     return 10 ** (-(m[1] - m[0]) / (3 * J // 4 - J // 2))
@@ -113,11 +150,14 @@ def radius(D, J):
 W0 = lambda: 2 * arb.pi() / arb("1.64389375")
 
 
-def climb(D0, w, steps, e, mutate=None, show=True, tag=""):
+def climb(D0, w, steps, e, mutate=None, show=True, tag="", near=False):
     """steps (M, J0, J1, dJ): raise J, each solve started from the last"""
     old = None
     for M, J0, J1, dJ in steps:
         s = Series(M, e, mutate); D0 = (list(D0) + [acb(0)] * s.K)[:s.K]
+        if near:
+            D0, w, q = s.approach(D0, w, J0, tag)
+            if q > 0: return None
         for J in list(range(J0, J1, dJ)) + [J1]:
             t0 = time.time(); a, b, D, ls = s.newton(D0, w, J)
             if ls > -10: print(f"{tag}M {M} J {J}: no convergence, last step 1e{ls:.0f}", flush=True); return None
@@ -142,11 +182,15 @@ def check(mutate):
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--")]; kw = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--")); ctx.prec = int(kw.get("prec", 700))
     if a[0] == "check": bad = check(kw.get("mutate")); print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
-    e = arb(0) if kw.get("D", "inf") == "inf" else 1 / (arb(kw["D"]) - 2); steps = [tuple(int(x) for x in v.split(":")) for v in a[2].split(",")]
+    at = json.load(open(a[1]))[a[2]]["D"] if a[0] == "center" else kw.get("D", "inf"); e = arb(0) if at == "inf" else 1 / (arb(at) - 2)
+    steps = [tuple(int(x) for x in v.split(":")) for v in a[3 if a[0] == "center" else 2].split(",")]
     if a[0] == "zero":
         from conv import ZEROS
         M, A, w, H = ZEROS[a[1]]; D0 = [acb(0, -arb(A))] + [acb(c, -b) for b, c in H]; w = arb(w) * W0()
+    elif a[0] == "center":
+        q = json.load(open(a[1]))[a[2]]; D0 = [acb(arb(x), arb(y)) for x, y in q["coef"][0]][:(steps[0][0] + 1) // 2]; w = arb(q["omega"]); D0[0] = acb(0, D0[0].imag)
     else: q = json.load(open(a[1])); D0 = [acb(arb(x), arb(y)) for x, y in q["D0"]]; w = arb(q["omega"])
-    r = climb(D0, w, steps, e, tag=kw.get("tag", ""))
+    if "rate" in kw: M, J0, J1, dJ = steps[0]; r = climb_rate(D0, w, M, list(range(J0, J1 + 1, dJ)), e, tag=kw.get("tag", ""))
+    else: r = climb(D0, w, steps, e, tag=kw.get("tag", ""), near=a[0] == "center")
     if r is None: sys.exit(1)
     if "out" in kw: dump(kw["out"], steps[-1][0], steps[-1][2], *r)
