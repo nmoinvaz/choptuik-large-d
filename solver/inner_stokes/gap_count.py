@@ -1,10 +1,23 @@
 #!/usr/bin/env python3
 """Is there a zero of the selection rule off the ladder? (#1326) The count at D = infinity, M = 3, of the two areas no
-count had covered, with third_zero.py's tuned r1 (xi1 0.12, 128 bits, Taylor order 20, local tolerance 1e-22):
+count had covered, with third_zero.py's tuned r1 (128 bits, Taylor order 20, local tolerance 1e-22):
     gap1  A 1.65-3.95 x w/w_inf 1.05-1.80        gap2  A 5.45-7.05 x w/w_inf 1.00-2.20
     gap3  A 0.25-1.65 x w/w_inf 1.05-3.05        gap4  A 1.65-3.95 x w/w_inf 1.80-3.05
 D is a folder of raw I1326-win2-gap/ (of choptuik-large-d-raw); D/gapN holds gap N's g_grid.jsonl and its records,
 D/known the known-answer box. A gap without a grid in D is left out.
+
+Radius: xi1 0.12, as the count before, and 0.15 for gap 2. The zeros of the full system do not depend on xi1, the
+sheet S3 = 0 off them does: at 0.12 it carries at large A a part that alternates between columns 0.1 apart (A 6.45-7.05,
+w 1.4: C3 up to 6e-4 off the values at 0.15, which run smoothly).
+
+A grid D/gapN/g_grid.jsonl is made from solver/inner_stokes with
+    python3 third_zero.py points --grid=seed.jsonl --grid=D/gapN/g_grid.jsonl --list=D/gapN/list.txt \
+        --out=D/gapN/g_grid.jsonl --dir=D/gapN/pts --M=3 --h_lin=1e30 --prec=128 --num_tol=1e-22 --num_n=20
+    (gap 2: --rho=0.15 too)
+where seed.jsonl holds the stored count's records, list.txt is from `list`, and then from `cells --need` until no
+midpoint is new. The two tables, from the repository root:
+    python3 solver/inner_stokes/gap_count.py cells --dir=D --csv=solver/inner_stokes/data/gap_count_cells.csv
+    python3 solver/inner_stokes/gap_count.py zeros --dir=D --csv=solver/inner_stokes/data/gap_count_zeros.csv
 
     python3 gap_count.py list --gap=1|2|3|4 --out=list.txt      the base grid's points
     python3 gap_count.py selftest [--mutate=corners]
@@ -17,7 +30,7 @@ D/known the known-answer box. A gap without a grid in D is left out.
         planted at PLANT, two, one of them holding the plant; the located zero against hier.py's stored one. Exit 0 iff
         all hold. noplant leaves the plant out, nozero moves the box off the zero's cell, place moves the stored zeros
         by 1e-4: each must exit 1. --need=FILE only writes the midpoints the two counts still ask for.
-    python3 gap_count.py cells --dir=D [--csv=data/gap_count_cells.csv] [--need=DIR] [--mutate=sheet]
+    python3 gap_count.py cells --dir=D [--csv=FILE] [--need=DIR] [--mutate=sheet]
         the count on each gap's grid. A cell's boundary is every tuned point on its four edges, a neighbor's midpoints
         included, so the leaf cells' windings add up to the box's (checked). CLEAR: winding 0 and no boundary phase step
         above 60 deg. ZERO: winding not 0 and no step above 120 deg. REFINE: else, split in four down to 4 levels.
@@ -31,9 +44,15 @@ D/known the known-answer box. A gap without a grid in D is left out.
         count's grids (S: raw I1326-mm5/zeros7/final/full) within one base cell of it, and the located M = 3 known zero
         in D/anchor (its tuned B3, C3 against certify_M.START[3]). --mutate=sheet moves every gap point's B3 by 0.068:
         must exit 1.
-    python3 gap_count.py zeros --dir=D [--csv=data/gap_count_zeros.csv] [--todo=file]
+    python3 gap_count.py zeros --dir=D [--csv=FILE] [--todo=file]
         one row per ZERO cell and radius, with the zero third_zero.py locate found (D/gapN/zero_*) and the nearest
         zero of the ladder's table. --todo=FILE writes "gap A w record" for the ZERO cells without a located zero.
+    python3 gap_count.py radii --dir=D --gap=N --other=D2 [--mutate=plant|same]
+        gap N against D2/g_grid.jsonl, the same box tuned at another radius. On every base cell with all four corners
+        valued at both and no boundary phase step above 120 deg in either, the two windings must agree. Then, for each
+        A of the base grid, the largest and the median difference of the tuned (B3, C3) over the points valued at both.
+        Exit 1 too if the two grids share a radius. plant multiplies D2's r1 by a zero at PLANT2, same reads gap N's
+        own grid as D2: each must exit 1.
     python3 gap_count.py noise --dir=D [--list] [--mutate=noise]
         r1 at points re-tuned at 192 bits, order 30, local tolerance 1e-30 (third_zero.py tune --out=D/gapN/noise/*.json
         --from=the point's own record) against the grid's: |dr1| / |r1| at most NOISE. --list prints "gap A w record" of
@@ -56,6 +75,7 @@ KNOWN = ((3.70, 0.05, 4), (1.10, 0.025, 5))
 ZERO2 = (3.770594553, 1.128592497)         # hier.py, xi1 0.2 (data/second_zeros_by_M.csv)
 ZERO2_B = (3.770595534, 1.128593739)       # hier.py, xi1 0.15
 PLANT = (3.8285, 1.1861)
+PLANT2 = (5.75, 1.225)                     # the middle of one of gap 2's base cells
 SHEET = 5e-3
 CLEAR, ZMAX, DEPTH = 60.0, 120.0, 4
 SELF = ((3.7706, 1.1286), (3.825, 1.1875))     # the selftest's planted zeros
@@ -257,6 +277,7 @@ def cells(o):
             with open(os.path.join(o["need"], f"need{name}.txt"), "w") as fh:
                 fh.writelines(f"{a},{w}\n" for a, w in sorted(need))
         t = tuned(key, val)
+        print(f"gap {name}: xi1 {', '.join(sorted(radius_of(key, val)))}")
         if mut == "sheet":
             k = (leaves[0][1], leaves[0][3])
             t[k] = ([t[k][0][0] + 0.068] + t[k][0][1:], t[k][1])
@@ -293,6 +314,58 @@ def cells(o):
     note = f" [mutated: {mut}]" if mut else ""
     print(f"CELLS {'PASS' if ok_all else 'FAIL'}: largest sheet residual {worst:.2e}{note}")
     return 0 if ok_all else 1
+
+
+def radius_of(key, val):
+    out = set()
+    for k in val:
+        with open(key[k]["file"]) as fh:
+            out.add(str(json.load(fh)["path"][2]))
+    return out
+
+
+def radii(o):
+    mut, gap = o.get("mutate"), GAPS[o["gap"]]
+    grid = os.path.join(o["dir"], f"gap{o['gap']}", "g_grid.jsonl")
+    key, val, _ = read(grid)
+    okey, oval, _ = read(grid if mut == "same" else os.path.join(o["other"], "g_grid.jsonl"))
+    r1, r2 = radius_of(key, val), radius_of(okey, oval)
+    print(f"gap {o['gap']}: xi1 {', '.join(sorted(r1))} ({len(val)} valued) against xi1 {', '.join(sorted(r2))} "
+          f"({len(oval)} valued)")
+    if mut == "plant":
+        oval = planted(oval, PLANT2)
+    ix, ox = index(val), index(oval)
+    (a0, da, na), (w0, dw, nw) = gap
+    both, coarse, differ, wound = 0, 0, [], 0
+    for i in range(na - 1):
+        for j in range(nw - 1):
+            box = (r9(a0 + i * da), r9(a0 + (i + 1) * da), r9(w0 + j * dw), r9(w0 + (j + 1) * dw))
+            c = [(box[0], box[2]), (box[1], box[2]), (box[1], box[3]), (box[0], box[3])]
+            if not all(k in val and k in oval for k in c):
+                continue
+            wd, s = winding(val, boundary(ix, *box))
+            owd, os_ = winding(oval, boundary(ox, *box))
+            if max(s, os_) > ZMAX:
+                coarse += 1
+                continue
+            both += 1
+            wound += wd != 0
+            if wd != owd:
+                differ.append((box, wd, owd))
+    for box, wd, owd in differ:
+        print(f"   windings differ: A {box[0]}-{box[1]}, w {box[2]}-{box[3]}: {wd:+d} and {owd:+d}")
+    print(f"{both} base cells compared, {wound} of them winding, {coarse} left out for a step above {ZMAX:g} deg, "
+          f"{len(differ)} with different windings")
+    t, ot = tuned(key, val), tuned(okey, oval)
+    print("A,points,max_diff_B3C3,median_diff,w_at_max")
+    for i in range(na):
+        a = r9(a0 + i * da)
+        d = sorted((max(abs(x - y) for x, y in zip(t[k][0], ot[k][0])), k[1]) for k in t if k in ot and k[0] == a)
+        if d:
+            print(f"{a},{len(d)},{d[-1][0]:.1e},{d[len(d) // 2][0]:.1e},{d[-1][1]}")
+    good = both > 0 and not differ and not r1 & r2
+    print(f"RADII {'PASS' if good else 'FAIL'}" + (f" [mutated: {mut}]" if mut else ""))
+    return 0 if good else 1
 
 
 def grids(d):
@@ -412,7 +485,7 @@ def noise(o):
 
 def main():
     argv = sys.argv[1:]
-    if not argv or argv[0] not in ("list", "selftest", "known", "cells", "join", "zeros", "noise"):
+    if not argv or argv[0] not in ("list", "selftest", "known", "cells", "join", "zeros", "noise", "radii"):
         print(__doc__)
         return 2
     o = opts(argv[1:])
@@ -421,7 +494,8 @@ def main():
             for a, w in base_points(GAPS[o["gap"]] if o["gap"] in GAPS else KNOWN):
                 fh.write(f"{a},{w}\n")
         return 0
-    run = {"selftest": selftest, "known": known, "cells": cells, "join": join, "zeros": zeros, "noise": noise}
+    run = {"selftest": selftest, "known": known, "cells": cells, "join": join, "zeros": zeros, "noise": noise,
+           "radii": radii}
     return run[argv[0]](o)
 
 
