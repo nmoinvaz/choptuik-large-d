@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Low-frequency zeros of the D = infinity problem besides x2, by the number of harmonics M (#1326). x2's table is
+x2_zero_by_M.py's. "new" is the M = 3 zero near (A, omega/omega_inf) = (7.012, 0.5025).
+
+    python3 solver/inner_stokes/low_zeros_by_M.py RAW/I1326-macm3-lowzero solver/inner_stokes/data/low_zeros_by_M.csv
+
+(from the root). Every zero is m7_zero_mp.py's record of a full Newton run (third_zero.py zero) at radius 0.15 and at
+0.12, read as point plus full step. The script exits 1 and writes nothing unless each record's last full step is at
+most 1e-8, the two radii agree to 1e-6 in (A, omega/omega_inf), and the known zero x2 at M = 5, found by the same
+commands, agrees with hp/i1080/zeros.csv to 1e-6. Each --mutate=step|radius|control breaks one of these and must exit 1.
+The columns are x2_zero_by_M.py's.
+"""
+import csv
+import json
+import os
+import sys
+from decimal import Decimal
+from math import hypot
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+RADII = ("0.15", "0.12")
+# (zero, M, folder of the two records zero_r0.15.json and zero_r0.12.json)
+ZEROS = [("new", 3, "m3new")]
+CONTROL = ("x2", 5, "x2m5")
+
+
+def solved(raw, folder, mutate):
+    """[(point plus full step as Decimals, last full step)] of the folder's records at the two radii"""
+    out = []
+    for rho in RADII:
+        with open(os.path.join(raw, folder, f"zero_r{rho}.json")) as fh:
+            d = json.load(fh)
+        assert d["path"][2] == rho, f"{folder}: record is at radius {d['path'][2]}, not {rho}"
+        h = d["history"][-1]
+        p = [Decimal(x) for x in h["p_out"]]
+        step = max(h["full_step_outer"], h["full_step_inner"])
+        if mutate == "step":
+            step += 2e-8
+        if mutate == "radius" and rho == RADII[1]:
+            p[0] += Decimal("2e-6")
+        out.append((p, step))
+    return out
+
+
+def main(raw, out, mutate=None):
+    with open(os.path.join(ROOT, "hp/i1080/zeros.csv")) as fh:
+        stored = {(r["zero"], int(r["M"])): r for r in csv.DictReader(fh) if r["zero"].startswith("x") and r["A"]}
+    bad, rows, prev = [], [], {}
+    for name, M, folder in [CONTROL] + ZEROS:
+        s = solved(raw, folder, mutate)
+        apart = float(max(abs(a - b) for a, b in zip(s[0][0][:2], s[1][0][:2])))
+        step = max(x[1] for x in s)
+        if step > 1e-8:
+            bad.append(f"{name} M = {M}: full step {step:.1e} above 1e-8")
+        if apart > 1e-6:
+            bad.append(f"{name} M = {M}: the radii differ by {apart:.1e} in (A, w/w_inf)")
+        p = [float(x) for x in s[0][0]]
+        assert len(p) == M + 1, f"{folder}: {len(p)} values at M = {M}"
+        if (name, M, folder) == CONTROL:
+            ref = [float(stored[name, M][k]) for k in ("A", "wf")]
+            if mutate == "control":
+                ref[0] += 1e-4
+            off = max(abs(a - b) for a, b in zip(p, ref))
+            print(f"control {name} M = {M}: A {p[0]:.9f}, w/w_inf {p[1]:.9f}; {off:.1e} from hp/i1080/zeros.csv")
+            if off > 1e-6:
+                bad.append(f"control {name} M = {M}: {off:.1e} from the stored zero")
+            continue
+        F = [p[0]] + [hypot(p[k], p[k + 1]) for k in range(2, M + 1, 2)]
+        ratio = [f"{b / a:.4f}" for a, b in zip(F, F[1:])] + ["", "", ""]
+        q = prev.get(name)
+        rows.append({"zero": name, "M": M, "A": f"{p[0]:.9f}", "w_over_winf": f"{p[1]:.9f}", "F3_over_F1": ratio[0],
+                     "F5_over_F3": ratio[1], "F7_over_F5": ratio[2],
+                     "shift_from_M_minus_2": f"{hypot(p[0] - q[0], p[1] - q[1]):.4f}" if q else "",
+                     "method": "m7_zero_mp.py Newton, radii 0.15 and 0.12",
+                     "source": f"I1326-macm3-lowzero/{folder}/zero_r0.15.json"})
+        prev[name] = p
+        print(f"{name} M = {M}: A {p[0]:.9f}, w/w_inf {p[1]:.9f}; full step {step:.1e}, radii differ by {apart:.1e}")
+    if bad:
+        print("FAIL: " + "; ".join(bad))
+        return 1
+    with open(out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{out}: {len(rows)} rows")
+    return 0
+
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:] if not a.startswith("--mutate=")]
+    muts = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")]
+    if len(args) != 2 or any(m not in ("step", "radius", "control") for m in muts):
+        sys.exit(__doc__)
+    sys.exit(main(args[0], args[1], muts[0] if muts else None))
