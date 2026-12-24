@@ -368,7 +368,7 @@ python3 nk_box_second.py cover --centre=centre.json.gz --out=box
 **Sizes.** The center has degree 11 in e on [0, 1/2000] (12 Chebyshev nodes), powers p ≤ J_c = 70 and harmonics
 |μ| ≤ M_c = 111. On each interval it is shifted to t and cut at degree 7: this is x̄(t). The block is J = 60, M = 51
 (n = 3173); ν₁ = 91, L = 131, J_w = 100, ρ = 5/128, ρ′ = 3/64. A_B has degree 3 in t. The columns are formed at 8
-Chebyshev nodes, with a disc of radius 2×10⁻³ in e. The center takes 16 minutes on
+Chebyshev nodes, with a disc of radius 2×10⁻³ in e. The center takes 13 to 16 minutes on
 3 threads of an Apple M3 and each interval about 5 minutes on 6, with a peak memory of 7.7 GB.
 
 **Intervals.** Every value is rounded to the safe side.
