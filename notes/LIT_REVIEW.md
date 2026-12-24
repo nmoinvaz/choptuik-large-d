@@ -2978,3 +2978,195 @@ What is new, in that the literature searched does not have it:
 - The selection rule (Conjecture 1) and the value of Δ∞ it gives from the D = ∞ equations alone.
 - The symmetry argument of Proposition 5 for γ∞ = 1/2 in the discretely self-similar solution.
 - The computer-assisted certificate in the one-harmonic model.
+
+## Addendum (2026-12-24, issue #361): solving for a selected solution as a convergent series
+
+**Verdict.** The closest work is Reiterer and Trubowitz (CMP 368, 143 (2019); R1), which proves by a contraction in a
+weighted ℓ¹ space of coefficients that the D = 4 echoing solution exists and is analytic across its past light cone,
+with no condition imposed there. It differs from the series method of `notes/CONVERGENT_SERIES.md` (branch
+`wip/i361-convergent`) in its expansion (Fourier in τ times Chebyshev in ξ on [−1, 1], with power series in ξ avoided on
+purpose), in what selects the solution (the decay rate of the space, not the convergence of a series closed from above
+at the center), and in its range (D = 4 only, no large-D scaling and no limit in D). For the mechanism alone, the
+closest is Leaver (1985; R7): the convergence of a series at the next singular point selects the eigenvalue, through the
+minimal solution of a recurrence, in a linear problem.
+
+**Question.** What is published on finding a selected solution as a series whose convergence is the selecting
+condition, and on proofs that work in spaces of convergent series? The method is in `notes/CONVERGENT_SERIES.md`
+(section 1): the unknowns are ω and all coefficients of the center series of the echoing solution at large D, in powers
+of u = ξ² and Fourier modes in θ, the system is closed from above (D_(J+1) = 0) and solved by Newton's method, and the
+condition that selects the solution is that the coefficients go to zero. This entry compares it with the closest
+published work and sorts what is known. It adds no novelty sentence.
+
+**How.**
+- **Searches.** 19 web searches on 2026-12-24 (one in extended mode), then fetches by `curl` from the arXiv e-print
+  server (TeX sources), the INSPIRE and Crossref APIs, and author-hosted PDFs. WebFetch was used on four pages (OSTI's
+  record of Segur–Kruskal; three PDFs or DOI pages that returned nothing readable). AGENTS.md says the shell reaches no
+  website, but on this machine it reached arxiv.org, inspirehep.net and api.crossref.org.
+- **Read as LaTeX.** R1 (arXiv v1, 163,346 characters), R2, R3, R4, R5, R9, R13 (v3), R16 and R18 (the dissertation's
+  "Related works" and abstract). Quotes from them are verbatim, with the math as in the source.
+- **Read as scans, through OCR.** R7 (all 14 pages) and R6 (pages 1–12 of 59), with `rapidocr_onnxruntime` in a
+  throwaway environment. The PDFs have no text layer, so quotes from them are OCR text, checked by eye against the
+  surrounding sentences, and a symbol may be wrong. The page images were not viewed.
+- **Text layer.** R15 (30 pages, `pypdf`).
+- **Records only.** R10, R12 (OSTI's abstract), R14, R17.
+- **Hashes and commands.** `~/out361lit/read_log.md` on the sprite (SHA-256 of every source), to go into the raw-data
+  repository's folder for this issue.
+- **Text addressed to an AI agent.** None in the sources read.
+- **Inferences** are marked *inferred*.
+
+### Closest works
+
+Columns: what was read; what the work contains that `CONVERGENT_SERIES.md` also has; what the method there has that the
+work lacks; a quotation with its place.
+
+| Row | Work | Read | Also in ours | Ours has, it lacks | Quotation (place) |
+|---|---|---|---|---|---|
+| R1 | **M. Reiterer, E. Trubowitz**, *Choptuik's critical spacetime exists*, Commun. Math. Phys. 368 (2019) 143–186, arXiv:1203.3766 | The whole arXiv v1 TeX was fetched. Read in full: the introduction and its four overviews, the 4D→2D→4D reductions, the definitions of the series spaces and operators, the contraction argument and the constraint ("♯") argument, and the parameter values. Skimmed by statements: the exterior estimates, the sections on data structures and code. The published version was not seen and may differ. | The same solution (D = 4 scalar field, DSS), with the period as an unknown on the footing of the fields (their μ). A Newton–Kantorovich contraction around an approximate solution in a weighted ℓ¹ coefficient space, with the infinite tail handled by the diagonal part. The principal part is "morally" diagonal in the two indices, im/2 + μ(n + 1), with an inverse that is O((m + n)⁻¹), and it is upper triangular in the Chebyshev index n, so it is inverted from high n down (the operators Band and BandI). No boundary data anywhere. Analyticity across the light cone is part of the solution space. | A series in powers at the center (they avoid it). Convergence of that series as the selecting condition. A large-D scaling, any D ≠ 4, a limit in D, and a singular parameter. A route to finite n by an implicit function argument. Their proof is a certificate (80 digits, integer arithmetic, N = 654,375 unknowns, a matrix inverse found by Gaussian elimination and a Neumann series), and ours has none yet. | "it is essential to construct (an open neighborhood of) the past light cone of the singularity" (Introduction, after Fig. 2). "This motivates our use of Chebyshev series instead of power series in ξ" (Overview, setup and analysis). "one does not specify initial data anywhere" (same). "Only once we have checked ‖1−XY‖<1 do we know that the construction in (2a) was actually successful." (Overview, role of the computer). |
+| R2 | **C. Gundlach**, *The Choptuik space-time as an eigenvalue problem*, Phys. Rev. Lett. 75, 3214 (1995), arXiv:gr-qc/9507054v2 | TeX in full (about 23,000 characters). | The echoing solution as a nonlinear boundary-value problem with the period Δ as the eigenvalue, periodic in the echoing phase, Fourier modes in that phase. A regular center from an expansion in powers of e^ζ (ζ = ln(r/t) minus a periodic function), whose free data are two periodic functions, and an expansion in powers of ζ at the sonic line to enforce analyticity. Locally unique, found by shooting from both ends and then a relaxation algorithm (Newton-type). The count of free data against boundary conditions. | Convergence of the center series as the condition. All coefficients as unknowns. In the paper the center series only supplies the boundary values at ζ = −∞ (up to one order beyond the leading term). | "Then we can enforce analyticity simply by expanding in powers of ζ." (the paragraph on the sonic line) |
+| R3 | **C. Gundlach**, *Understanding critical collapse of a scalar field*, Phys. Rev. D 55, 695 (1997), arXiv:gr-qc/9604019 | TeX (112,723 characters): Sec. II "Formulation as an eigenvalue problem" and Appendix A in full; the rest by headings and by search for "series", "analytic" and "converge". | The same problem as R2. Section II finds that analyticity at the past self-similarity horizon is one condition, F ≡ 0, on a free periodic function. That is a selection by analyticity at a singular point, in a form that resembles a vanishing Stokes multiplier (*inferred*; the paper does not use the word). App. A: the center expansion "can be solved in closed form" in terms of the free data Y₁(τ) and ξ₀(τ), the analog of our free F(θ) with forward-determined coefficients. | A global condition on all orders at the center. A limit D → ∞. The statement that the center series converges beyond the horizon, which the paper does not make. | "the solution is analytic if and only if F vanishes identically" (Sec. II, Formulation as an eigenvalue problem). "The regularity conditions at ζ → −∞ can be solved in closed form." (App. A) |
+| R4 | **J. M. Martín-García, C. Gundlach**, *Global structure of Choptuik's critical solution in scalar field collapse*, Phys. Rev. D 68, 024011 (2003), arXiv:gr-qc/0304070 | TeX (125,109 characters): the introduction, the expansion near the Cauchy horizon, and the numerics sections on shooting and the past patch (the passages that name Taylor expansions, Fourier decay and analyticity). The rest by headings and by search. | Fourier in τ and shooting in x with Taylor expansions at the center and at the past light cone. The finding that the Fourier spectrum decays slowly near the center (decay exponent a = 0.28 for f_c) and fast farther out, reading it as evidence of analyticity. | Taylor series as unknowns. Their expansions at the center and the light cone are to second order and serve only to start the integration. | "this exponential decay is the best numerical evidence we have in support of the analytical character of the Choptuik spacetime" (Numerics section, Past patch) |
+| R5 | **C. Ecker, F. Ecker, D. Grumiller**, *Analytic discrete self-similar solutions of Einstein–Klein–Gordon at large D*, Phys. Rev. Lett. 136, 191401 (2026), arXiv:2601.14358 | TeX (56,788 characters): abstract, introduction, the summary, and the sections on the NLO solution by search. The supplement by search. Other rows for this paper: §1 and the addendum of #802. | Large D, with a period that is not fixed by the leading orders. Closed-form fields in x at each order in ε = 1/(D − 1). | A series in x at the center. A condition that fixes the period. Their expansion is in ε and a single free function β(τ), and the paper asks whether the 1/D series converges. | "it would be important to understand whether the 1/D series converges and, if so, with which radius of convergence" (Summary and outlook) |
+| R6 | **W. Gautschi**, *Computational aspects of three-term recurrence relations*, SIAM Rev. 9, 24–82 (1967) (and, through it, **Pincherle**, whose paper was not seen) | Pages 1–12 of 59 as OCR text (§0, §1 and the start of §2); the rest from #733's addendum (B2, B7, B8). | The minimal solution, "minimal at infinity", unique up to a factor and fixed by one value. Pincherle's theorem: a continued fraction converges exactly when the recurrence has a minimal solution, and then it gives the ratios of that solution. Backward recurrence and the boundary-value form for computing it. A solution selected by a condition at n → ∞, imposed at large n by a zero. | A nonlinear system, with Fourier harmonics and a full-history (convolution) coupling. An eigenvalue ω that enters the diagonal and is solved together with the coefficients. §0 says of minimal solutions of other functional equations that the problem "has not been thoroughly studied" (p. 28). | "The continued fraction (1.14) converges if and only if the recurrence relation (1.11) possesses a minimal solution" (Theorem 1.1 (Pincherle), p. 31). "We call the solutions of this subspace minimal at infinity" (§0, p. 26) |
+| R7 | **E. W. Leaver**, *An analytic representation for the quasi-normal modes of Kerr black holes*, Proc. R. Soc. Lond. A 402, 285–298 (1985) | OCR text of all 14 pages (a scan, no text layer). Read: the introduction, Sec. 2 (Schwarzschild) and the start of the Kerr section, which carry the method. The numerical results by search. Equations are partly garbled, so the variable of the series in (5) is read from the prose, which does not name it. | **The mechanism.** A series that represents the solution with the right behavior at the horizon r = 1, with coefficients from a three-term recurrence. The boundary condition at spatial infinity is satisfied exactly for those frequencies at which the series converges. Convergence holds only when the coefficient sequence is the minimal solution of the recurrence, and then the ratio of successive coefficients is a continued fraction, which Leaver calls an "n = ∞ boundary condition". The frequencies are the roots of the characteristic continued fraction. The angular equation is treated the same way: a series about u = −1 whose coefficients must be the minimal solution for the boundary condition at u = +1, with a second continued fraction for the separation constant. The method is credited to Jaffe (1934) for the hydrogen molecule ion and Baber and Hassé (1935), both unread. | Nonlinearity. A second variable. More than three terms. All coefficients and the eigenvalue solved at once by Newton's method, where Leaver solves one scalar equation in ω (and a second for the angular constant). A use at a center, with convergence required beyond a light cone. | "The series in (5) will converge uniformly only if the minus sign is obtained in (9)" (Sec. 2, p. 288, OCR). "Equation (10) may be thought of as an 'n = ∞ boundary condition' on the sequence a_n" (same page, OCR). |
+| R8 | **J. C. P. Miller** (1952), **F. W. J. Olver** (1964, 1967), **Olver and Sookne** (1972), **J. Wimp** (1984), DLMF §3.6 | As in #733's addendum (rows B1–B8): Olver 1967 and Gautschi 1997 in part, DLMF §3.6 in full, the others as records. Not re-read here. | Closing a recurrence from above with a zero (y_N = 0) to get the solution that is small at large index, for inhomogeneous equations too (Olver, B4 §3). | A nonlinear or full-history recurrence, and an eigenvalue in the diagonal. #733 found no source for full-history recurrences. | See B4 §3 and B7 (2.14) there. |
+| R9 | **O. Costin**, *On Borel summation and Stokes phenomena for rank-1 nonlinear systems of ordinary differential equations*, Duke Math. J. 93, 289–344 (1998), arXiv:math/0608408 | TeX (173,000 characters): the introduction, the statements of the main results and the definition of the Stokes constants. The proofs were not read. | The Borel transform of the formal solution is analytic at the points lλ_j exactly when the Stokes constant S_j vanishes. So a vanishing multiplier is a condition on the formal series, the reading in P6_scope.md. | A convergence condition at a regular point. The statement that the formal series converges when every S_j vanishes: not found in this paper (*inferred*: it follows if the Borel transform is then entire of exponential type). The harmonics' multipliers with the weights of (★). | "exceptionally, analytic at p = lλ_j, l ∈ ℕ⁺, iff" the displayed constant S_j is zero (Main results, Theorem on the analytic structure, part (i)) |
+| R10 | **B. L. J. Braaksma**, *Multisummability of formal power series solutions of nonlinear meromorphic differential equations*, Ann. Inst. Fourier 42 (3), 517–540 (1992) | Record only (numdam, EuDML). | Formal power series solutions of nonlinear equations are multisummable (a theorem of Écalle, proved here). | (unread) | none |
+| R11 | **X. Xie, S. Tanveer**, *Rigorous results in steady finger selection in viscous fingering*, Arch. Ration. Mech. Anal. 166, 219–286 (2003) | Not re-read. §6.2 above records a full reading of the authors' manuscript (#365). | A contraction, uniform in the small parameter ε, for a problem singular in ε, with a selection by the vanishing of a Stokes-type constant. | Their spaces carry algebraic weights, not geometric decay, and the zeros of the Stokes constant are assumed from numerics. §6.2 gives the line-by-line comparison. | From §6.2: "will not compute the Stokes constants S̃(a), but rely on Combescot et al 's numerical computation" (p. 11, as quoted there) |
+| R12 | **H. Segur, M. D. Kruskal**, *Nonexistence of small-amplitude breather solutions in φ⁴ theory*, Phys. Rev. Lett. 58, 747–750 (1987) | OSTI's abstract only. | A formal series valid to all orders, and a radiation rate beyond all orders that rules out a true breather. | Anything about a convergence condition. | "phi/sup 4/ theory admits no true breathers in this limit" (OSTI record 6837533, abstract) |
+| R13 | **O. M. L. Gomide, M. Guardia, T. M. Seara, C. Zeng**, *On small breathers of nonlinear Klein-Gordon equations via exponentially small homoclinic splitting*, Invent. Math. 240, 661–777 (2025), arXiv:2107.14566 (v3) | TeX (324,938 characters): the abstract, the statements of results in the introduction, the passages on the inner equation, and headings. Proofs not read. | The rigorous version of R12: the obstruction is a Stokes constant C_in of an inner equation, which is independent of the frequency and is nonzero for an open dense set of nonlinearities. A singular perturbation where the problem is analytic in the small amplitude. | A selection through convergence. Their proof goes through analytic continuation of invariant-manifold parameterizations in the complex plane and an inner equation, the multiplier reading. | "This gives a rigorous justification of a formal asymptotic argument by Kruskal and Segur" (abstract) |
+| R14 | **H. Segur, S. Tanveer, H. Levine** (eds.), *Asymptotics beyond All Orders*, NATO ASI Series B 284, Plenum (1991) | **Not obtained.** A book of 30 papers; the record only. | – | – | none |
+| R15 | **A. Hungria, J.-P. Lessard, J. D. Mireles James**, *Rigorous numerics for analytic solutions of differential equations: the radii polynomial approach*, Math. Comp. 85, 1427–1459 (2016) | The author's draft (30 pages, text layer): abstract, introduction, §2 and §3 by statements, headings of §§4–5. | Unknowns are the coefficients of an analytic function in a weighted ℓ¹ space with a geometric weight ν^\|k\|, a Newton-like operator, a finite block with an "eventually diagonal" tail, and a bound on the radius of analyticity from ν. | Convergence as a selection, an eigenvalue in the diagonal, a singular parameter. Their examples are periodic orbits of the Lorenz system and equilibria of Swift–Hohenberg. | "we adapt the method of radii polynomials to the analytic category" (abstract) |
+| R16 | **O. Breden, J.-P. Lessard, J. D. Mireles James**, *Computation of maximal local (un)stable manifold patches by the parameterization method*, Indag. Math. 27, 340–367 (2016), arXiv:1508.02615 | TeX: abstract, Sec. 2, Sec. 3 up to the radii polynomials, headings of the rest. | **The unknown is the whole Taylor series** a_α of an analytic function, truncated at N and set to zero beyond ("completed with 0 for \|α\| ≥ N"), a finite system solved by Newton's method, an approximate inverse that is the exact diagonal (α·λ)⁻¹ for \|α\| ≥ N, and a Newton–Kantorovich contraction in a weighted ℓ¹ space that gives a validated radius. | A solution selected by convergence. Their coefficients are determined forward by the invariance equation, so the truncated system is triangular and the tail only controls the error. No eigenvalue unknown. | "Since the problem is now finite dimensional, we can use Newton's method to compute an approximate zero" (Sec. 3, after the definition of F^[N]) |
+| R17 | **R. Castelli, M. Gameiro, J.-P. Lessard**, *Rigorous numerics for ill-posed PDEs: periodic orbits in the Boussinesq equation*, Arch. Ration. Mech. Anal. 228, 129–157 (online 2017), arXiv:1509.08648 | Abstract only. | Time-periodic solutions in "a weighted ℓ¹ Banach space of space-time Fourier coefficients with geometric decay", by the radii polynomial approach. | Everything else (unread). | "a weighted ℓ¹ Banach space of space-time Fourier coefficients with geometric decay" (abstract) |
+| R18 | **A. Czechowski**, *Rigorous numerics for a singular perturbation problem*, dissertation, Jagiellonian University (2016), arXiv:1909.06207; with **A. Czechowski, P. Zgliczyński**, SIAM J. Appl. Dyn. Syst. 15, 1615–1655 (2016) | Abstract and the "Related works" subsection of the dissertation. The SIAM paper was not opened. | Existence proved for a whole range ε ∈ (0, ε₀] with an explicit ε₀, for a problem whose solution space changes at ε = 0 (FitzHugh–Nagumo). | A Banach fixed-point map that is a bounded change as ε → 0. Their tools are topological (covering relations, isolating segments). Arioli and Koch (2015), cited there, treat one value, ε = 0.01. | "gives no insight on how to design a computer assisted proof for ε arbitrarily small, positive" (Related works, on Arioli and Koch) |
+
+### R1 against `CONVERGENT_SERIES.md`, line by line
+
+Second column: R1's arXiv v1 text. Third column: sections 1 and 4 of the note. "Inferred" marks a reading of how
+the two relate.
+
+| Point | R1 | Ours | Same? |
+|---|---|---|---|
+| Problem | Einstein and a massless scalar in spherical symmetry, D = 4 (Ric = 2 dφ⊗dφ), the DSS solution | The same system in D = n + 2 at large n, and at D = ∞ | Same system. R1 is D = 4. The note's numbers are D ≥ 30 and D = ∞ |
+| Unknowns | μ (with e^{2πμ} the factor by which Θ rescales the null coordinate) and four fields ω₁..ω₄, null derivatives of ζ, φ and the area radius, "an unknown on the same footing as the ω_i" | ω and all coefficients of y, σ, c and η, with Fourier modes | Same shape: the period is an unknown with the fields |
+| Gauge | (τ, ξ) with u_± = −(1 ± ξ)e^{−μτ}, unique up to a shift of τ (an overview, "not part of the existence theorem"), and the shift in τ is fixed by Re(v₁₀) = 0 | c = 1 at the center, which does not change Δ | Different gauges, both fix the shift in τ |
+| Expansion | Fourier in τ (period 4π) times Chebyshev in ξ (Fourier in arccos ξ), coefficients decaying like κ₁^{−\|m\|}κ₂^{−\|n\|}, κ₁ = 65/64, κ₂ = 5/4 | Power series in u = ξ² times Fourier in θ | Different. Both are coefficient spaces with a geometric weight |
+| Point of expansion | None. The analyticity domain is a strip times an ellipse that contains [−1, 1], so \|ξ\| < 41/40 | The center ξ = 0 | Different |
+| Why not power series | "a disk with radius bigger than 1 [...] may already contain singularities" | The method needs the radius to exceed the light cone, u = 1/n, so it needs n large enough, and it fails at D = 27 and 24 | Same fact seen from both sides (*inferred*) |
+| What closes the problem | A square system: as many equations as unknowns, the constraints ("♯") shown to follow from a second linear elliptic system | Truncation at D_(J+1) = 0, "closed from above"; no light-cone condition | Different |
+| What decides analyticity at the light cone | The function space: coefficients with κ₂ > 1 are analytic on an ellipse that reaches past ξ = 1, and "one does not specify initial data anywhere" | The convergence of the series beyond the light cone | Different in form. In both, no condition is imposed at the light cone. |
+| Principal part | "morally multiplication by im/2 + μ(n + 1)", with an inverse O((m + n)⁻¹), upper triangular in n | (2j + 1 + iμω)(2j + 2 + iμω) in the denominator, high harmonics help | Same type of diagonal (*inferred*) |
+| Certification | Contraction on a ball around a reference with 80-digit dyadic coefficients, integer arithmetic only (GMP), ℓ¹ norms, an approximate inverse of a 654,375-square matrix and a Neumann series, a few thousand CPU hours | None. Section 4 gives a plan and its gaps | Theirs is complete for D = 4 |
+| Uniqueness | Not stated formally: "even though we have not formally stated local uniqueness" | Not shown (section 4, item 3) | Same gap |
+| Other D, limit in D | None. The text treats D = 4 only. | D ≥ 30 numerically, D = ∞ and the limit are the aim | Ours only |
+| Perturbations | "We do not study perturbations." | Not studied | Same |
+
+### Known, must be cited
+
+1. **Reiterer and Trubowitz (R1).** The rigorous existence of Choptuik's solution, analytic across the light cone, as
+   a contraction in a weighted ℓ¹ coefficient space with the period an unknown, and a principal part that is diagonal
+   up to a triangular shift. Any statement on proving the echoing solution by contraction in a coefficient space is
+   theirs at D = 4. (Already in this file, §1.)
+2. **Gundlach (R2, R3).** The formulation as an eigenvalue problem, the center expansion with two free periodic
+   functions "solved in closed form", and the finding that analyticity at the past self-similarity horizon is one
+   condition on a free periodic function. Martín-García and Gundlach (R4) for the Fourier decay at the center as
+   evidence of analyticity.
+3. **Leaver (R7), with Jaffe (1934) and Baber and Hassé (1935) as he names them.** A series whose convergence at the
+   next singular point is the boundary condition, selected through the minimal solution of a recurrence and a
+   continued fraction. This is the mechanism of section 1 of the note, in a linear problem.
+4. **Gautschi (R6) and Pincherle**, with Olver, Miller and the sources of #733 (R8). Minimal solutions, Pincherle's
+   theorem, and closing a recurrence from above with a zero.
+5. **Costin (R9) and Braaksma (R10).** The vanishing of a Stokes constant as analyticity of the Borel transform. The
+   Stokes reading of the selection condition at D = ∞ rests on them (P6_scope.md).
+6. **The radii polynomial and parameterization methods (R15, R16, R17).** Coefficients of an analytic function, or of
+   a Fourier series, as unknowns in a weighted ℓ¹ space, a finite block solved by Newton's method, the tail given by
+   the diagonal part, a contraction around the numerical solution. The section 4 argument of the note is of this kind.
+7. **Segur and Kruskal (R12), Gomide, Guardia, Seara and Zeng (R13).** The exponentially small obstruction as a
+   Stokes constant, for breathers.
+8. **Xie and Tanveer (R11), as in §6.2.** A contraction uniform in the small parameter for a problem singular in it.
+
+### Same idea in another problem
+
+- **Leaver (R7).** Selection of an eigenvalue by the convergence of a series at the far singular point. In the black
+  hole problem it is a linear ODE with a three-term recurrence, in a single variable.
+- **Gundlach (R3), Sec. II.** Selection of the solution by analyticity at a singular line, as one condition on a free
+  periodic function: the solution is analytic exactly when F vanishes. It is local, at the horizon, and it is the
+  condition that every harmonic's multiplier vanish, in the form the note's section 1 avoids.
+- **Olver, Gautschi (R6, R8).** A zero at large index for the solution that is small there, for inhomogeneous
+  equations as well (B4, B7 of #733), and the first-order case of a recurrence with one homogeneous solution.
+- **Xie and Tanveer (R11).** A problem singular in the differential equation (ε²F″ + LF = N) becomes a fixed-point map
+  whose linear part is bounded uniformly in ε, with the selection by a Stokes-type constant (§6.2).
+- **Breden, Lessard and Mireles James (R16).** All Taylor coefficients as one Newton system, completed by zero above N.
+- **Czechowski and Zgliczyński (R18).** An explicit range of the small parameter for a singular problem, by topological
+  tools.
+
+### Found in none of the works read
+
+This is a statement about the works above and about the searches, not about the literature.
+
+1. **A series at the center of the echoing solution whose coefficients are all unknowns, with the period, closed from
+   above, and convergence as the selecting condition.** R2–R4 use the center series for a few orders as a boundary
+   value. R1 uses no power series. R5 expands in 1/D.
+2. **The echoing solution at any D other than 4 by a contraction or by a certificate, or a limit D → ∞ of it.** R1 is
+   D = 4. R5 is an expansion in 1/D, and its authors list the convergence of that series as open.
+3. **The 1/n terms as a bounded change of the backward map in a coefficient space, giving a continuation in 1/n by
+   the implicit function theorem.** R11 gets a bound uniform in ε from WKB estimates in spaces with algebraic weights
+   and is not computer-assisted, and R18 uses topological tools.
+4. **A nonlinear version of Pincherle's theorem or of Miller's algorithm, used to select a solution by convergence.**
+   The search (the one on nonlinear recurrences) returned only the linear theory, and Gautschi says of minimal
+   solutions beyond three-term recurrences that they have not been thoroughly studied (R6, §0).
+5. **A Stokes-multiplier-free selection of the echoing solution.** R1–R5 impose no multiplier condition, and a search
+   of their TeX finds none of "Stokes", "Borel", "transseries" or "beyond all orders".
+6. **A statement that the formal series at the center converges beyond the light cone when the solution is the echoing
+   one.** Not in R1–R5. R3 shows only that the formal series is determined by its free data.
+
+### References checked
+
+Each record was compared with the publisher, arXiv or INSPIRE on 2026-12-24.
+
+| Work | Checked against | Result |
+|---|---|---|
+| R1, R2, R3, R4, R5 | INSPIRE API (`literature?q=arxiv:...`) | OK: authors, volume and pages as in the table. INSPIRE titles R2 "space-time", arXiv "spacetime". |
+| R9 | arXiv abs page; Duke 93 (2) in REF_CHECK.md | OK. The arXiv title is "On Borel summation and Stokes phenomena of nonlinear differential systems", not the Duke title. |
+| R7 | Crossref (doi:10.1098/rspa.1985.0119) | OK: Proc. R. Soc. Lond. A 402, 285–298, issued 1985-12-09 |
+| R6 | Crossref (doi:10.1137/1009002) | OK: SIAM Rev. 9, 24–82 |
+| R10 | Crossref (doi:10.5802/aif.1301); numdam | OK: Ann. Inst. Fourier 42, 517–540 (1992) |
+| R12 | Crossref (doi:10.1103/physrevlett.58.747); OSTI | OK: PRL 58, 747–750 (1987-02-23). Crossref has a second entry with the same title at p. 1158, not opened. |
+| R13 | Crossref (doi:10.1007/s00222-025-01327-y); arXiv abs | OK: Invent. Math. 240, 661–777 (2025) |
+| R15 | Crossref (doi:10.1090/mcom/3046) | OK: Math. Comp. 85, 1427–1459, online 2015-09-28. Volume year 2016 *(unverified)*. |
+| R16 | Crossref (doi:10.1016/j.indag.2015.11.001); arXiv abs | OK: Indag. Math. 27, 340–367 |
+| R17 | Crossref (doi:10.1007/s00205-017-1186-0); arXiv abs | OK: ARMA 228, 129–157, online 2017-10-22. Volume year 2018 *(unverified)*. |
+| R18 | arXiv abs (1909.06207); Crossref (doi:10.1137/15m1007707) | OK: SIAM J. Appl. Dyn. Syst. 15, 1615–1655 (2016). The dissertation is dated June 2016 and was posted in 2019. |
+| R11, R14 | REF_CHECK.md (R11); search records from Springer, Colorado and the Max Planck library (R14) | R11 as in REF_CHECK.md. R14: NATO ASI Series B 284, Plenum, 1991; the page count differs between records (389 and 408). |
+| Jaffe (1934, Z. Phys.), Baber and Hassé (1935) | Crossref | Baber and Hassé: Proc. Cambridge Philos. Soc. 31, 564–581 (1935), "The two-centre problem in wave mechanics", OK. Jaffe: not found by Crossref *(unverified)*. |
+| Pincherle (1894) | Gautschi's reference [45] only | *(unverified)* |
+
+### Gap statement
+
+- **Not obtained.** Segur, Tanveer and Levine (R14), the book. Tanveer (1987) and Xie's needle-crystal papers (JDE 197
+  (2004) 349–426 and JDE 216 (2005) 1–31, both in Crossref), where Elsevier's page returned a redirect only. The full
+  text of Segur–Kruskal (R12). The published version of R1. Jaffe (1934) and Baber–Hassé (1935), Pincherle (1894),
+  Miller (1952), Ramis's papers, and the proofs of R9, R10 and R13.
+- **Read in part.** R1: the exterior estimates and the code sections were skimmed, so "read it whole" is not met. R3,
+  R4, R5: read where the series at the center, the horizon and convergence are discussed, and the rest by search. R6:
+  pages 1–12 of 59. R9 and R13: statements only.
+- **Not found.** An explicit theorem that a formal series converges when every Stokes constant vanishes (R9 has the
+  Borel-transform version only). A computer-assisted proof for a problem singular in the differential equation that
+  turns it into a bounded change of a fixed-point map. Any nonlinear minimal-solution theory. Each of these came back
+  empty from the searches above, which are not exhaustive.
+- **Not searched.** Papers citing R1 (INSPIRE's cited-by list was not run), Ramis's and Écalle's work on
+  summability, Painlevé tritronquée solutions as selection by analyticity, and work on the Kruskal–Segur method for
+  other problems.
+- **Rounds.** Round 1: the five groups the task names. Round 2: R15 to R18 and R13, from the first-round searches on
+  radii polynomials, breathers and singular perturbations. Not iterated to dry.
+
+### Discrepancies and proposed text (for the coordinator)
+
+1. **The shell can reach arXiv, INSPIRE and Crossref**, against AGENTS.md ("the shell cannot reach websites at all").
+   They were used here for sources and records. The AGENTS.md line may be out of date for this machine.
+2. **`CONVERGENT_SERIES.md` §4, item 5** says that the closest prior work has not been read. R1–R4 and R7 now have been,
+   as far as this entry says. The sentence can be changed to point here. It needs no novelty sentence.
+3. **R1's reason for avoiding power series** ("a disk with radius bigger than 1 may already contain singularities")
+   bears on the note's §1 "Finite dimension": the note's method needs the light cone, u = 1/n, inside the disk of
+   convergence, and fails at D = 24 and 27. That is the same constraint (*inferred*), and the note could cite R1 for it.
+4. **No novelty sentence was added.** The facts in "Found in none" are stated as facts about the works read.
