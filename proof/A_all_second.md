@@ -280,7 +280,11 @@ lists 14 columns above the halved tables; `tailw` the probe's ω column check fi
 * The BLAS rounding model (§8).
 * That the probe samples are enough: it is a test, not a proof (the bounds are, by §5).
 * Nothing is claimed for ρ other than 5/128 or other blocks; the radii window and Z are those of the one run.
-* The second solution (Δ = 1.4960…).
+* The second solution (Δ = 1.4960…) is not closed. `conv.py zero second 46 0.0361 5,7,…,21` (run here,
+  `out-361nk/ref_nk/ second_start.log`) gives Δ = 1.49602278 and A = 3.66851127. Its printed radius estimate (a
+  numerical estimate of the start, not a bound) falls with M: 0.0460, 0.0448, 0.0438, 0.0430 at M = 15, 17, 19, 21,
+  against 0.0693 at M = 21 for the first solution. So ρ = 5/128 is likely too large for it, and a closing needs a
+  smaller ρ with a retuned block, κ and windows.
 
 ## 11. Comparison with `nk_cert.py`
 
