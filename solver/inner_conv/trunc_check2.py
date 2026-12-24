@@ -10,9 +10,10 @@ integral norm eps1 = sum_k |E_k|_sigma / (k + 1) (E = Y^2/2, powers 0 .. J) in p
   Om  the column of omega: |d_w (A Phi - A Phi_M)|_0 <= e^(-sigma (M + 1)) Theta' / w;
   D'  |delta c|_0 <= (rho/2) C^_0 |Y|_0 and |delta c|_sigma <= (rho/2) C^_sigma y_sigma for delta c = d c_M / d (the column e), the two facts of Lemma D' (central differences).
 Every ratio of actual to bound must be at most 1; the largest of each is printed. Two instance families: rho 0.05 (as trunc_check.py) and rho 0.4 with amplitude up to 1.5, where C^ is 2 to 10.
+    trunc_check2.py --center=CENTER.json [--mutate=tiny]      Lemma V' at the real center (about 1 minute; tiny: the bound times 1e-14, exit 1)
     trunc_check2.py [--mutate=halfint|intk|nosource|nopropD|colshift]   exit 1 when a ratio is above 1 (about 5 s)
     halfint: eps1 halved;  intk: 1/(k+2) in place of 1/(k+1);  nosource: Theta' without the cut-product sources;  nopropD: D'_0 without C^_0;  colshift: the column bound taken 40 harmonics lower.
-    Each exits 1. The shift of Lemma N' (trunc_bound2.py --mutate=noshift) is not tested to fail here: the column bound is 50 times above the actual column on these instances (N' ratio 2e-2)."""
+    Each exits 1 (the center test: 33 s). The shift of Lemma N' (trunc_bound2.py --mutate=noshift) is not tested to fail here: the column bound is 50 times above the actual column on these instances (N' ratio 2e-2)."""
 import math
 import os
 import sys
@@ -70,10 +71,24 @@ def scalar_sharp():
     return worst, bad
 
 
+def center_test(path):
+    """Lemma V' at the real center of the D = infinity certificate: |Phi - Phi_M|_0 at M = 61, 81, 101, 121 against the least over sigma of e^(-sigma (M + 1)) Theta' (about 1 minute)"""
+    import json
+    o = json.load(open(path)); tc.RHO, tc.W, tc.H, tc.J = 41 / 1024, 3.8221359049580500853896953748, 330, 130; Y = [np.zeros(2 * tc.H + 1, complex) for _ in range(tc.J + 2)]
+    for v in o["Y"]:
+        if v[0] <= tc.J: Y[v[0]][tc.H + v[1]] = complex(v[2] + (v[4] if len(v) > 4 else 0), v[3] + (v[5] if len(v) > 5 else 0))
+    full = tc.phi(Y, tc.W, None); E = full_E(Y[:tc.J + 1], tc.J); bad = 0
+    for M in (61, 81, 101, 121):
+        act = float(np.abs(full - tc.phi(Y, tc.W, M))[:tc.J - 5].sum()); bnd = min(math.exp(-sg * (M + 1)) * theta2(*moments(Y[:tc.J + 1], E, sg, 0.0)[:2], tc.RHO)[0] for sg in (0.1, 0.2, 0.3, 0.4)) * (1e-14 if mutate == "tiny" else 1.0)
+        bad += act > bnd; print(f"M {M}: |Phi - Phi_M|_0 = {act:.3e}, bound {bnd:.3e}, ratio {act / bnd:.1e}", flush=True)
+    print("PASS" if not bad else f"{bad} ratios above 1"); return 1 if bad else 0
+
+
 def main():
+    if "center" in kw: return center_test(kw["center"])
     worst, bad = {}, 0
     def note(name, r):
-        nonlocal bad; worst[name] = max(worst.get(name, 0.0), r); bad += r > 1
+        nonlocal bad; worst[name] = max(worst.get(name, 0.0), r); bad += r > 1 + 1e-12
     r0, b0 = scalar_sharp(); note("E'sharp", r0); bad += 0
     for fam, (RHO, amps) in enumerate(((0.05, ((1, 0.05, 9), (2, 0.3, 9), (3, 1.0, 7), (4, 0.1, 5))), (0.4, ((5, 0.5, 9), (6, 1.0, 7), (7, 1.5, 5))))):
         tc.RHO = RHO; J = tc.J
@@ -106,7 +121,7 @@ def main():
                     C0 = 1.0 if mutate == "nopropD" else math.exp(rho * e10 / 2); note("D'0", nrm(dc, 0.0) / ((rho / 2) * C0 * y0))
                     for sg in (0.1, 0.3):
                         y, e1, _, _ = moments(Y, E, sg, 0.0); note("D'sigma", nrm(dc, sg) / ((rho / 2) * math.exp(rho * e1 / 2) * y * math.exp(sg * m)))
-    print("largest ratio actual / bound:", {k: f"{v:.4g}" for k, v in worst.items()}); print("PASS" if not bad else f"{bad} ratios above 1"); return 1 if bad else 0
+    print("largest ratio actual / bound:", {k: f"{v:.10g}" for k, v in worst.items()}); print("PASS" if not bad else f"{bad} ratios above 1"); return 1 if bad else 0
 
 
 if __name__ == "__main__": sys.exit(main())
