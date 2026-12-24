@@ -11,12 +11,52 @@ for μ = 1, 3, .., M; even: 1, cos νθ, sin νθ for ν = 2, .., M+1), products
 back (Galerkin, every product projected onto the harmonics of its result).
 
 Unknowns: ω, a_0 .. a_J, s_0 .. s_J (the phase gauge removes the cos θ coefficient of a_0), and at finite n also g_0(θ).
-Residuals are the series equations of section 1.4 for every order at once, with the tail condition a_(J+1) = 0 at
-ε = 0, or the two light-cone conditions at ξ = √ε for finite n. Newton's method on all of them, Jacobian by complex
-step (batched, no finite differences).
+Residuals are the series equations of section 1.4 for every order at once, with the tail condition a_(J+1) = 0 and, for
+finite n, c(ξ_1, θ) = 1 at the light cone ξ_1 = √ε. Newton's method on all of them, Jacobian by complex step (batched,
+no finite differences).
 
-    python3 series_second.py m1 J                 M = 1 from the stored zero, prints the difference
-    python3 series_second.py zero M J [--mutate=...]
+Commands (run from solver/inner_conv; STATES is a folder for the saved vectors, which are not kept in the repository; the
+csv files of data/ are what these commands wrote, and the tables of proof/series_second.md are made from them by
+series_second_tables.py):
+
+    chain --M 1,3,5,7,9 --J0 14 --Jmax 60 --tol 1e-12 --out data/series_second_chain.csv --save STATES
+        the stored zero of each M, J raised in steps of 2 until Delta changes by less than tol twice
+    build --M 1,3,5,7,9,11,13,15,17,19,21 --J0 46 --save STATES --out data/series_second_build46.csv
+        every M at J = 46 (a saved M, else the M - 2 solution padded with zeros)
+    jtable --M M --Js 10,14,..,62 --state STATES/inf_M{M}_J46.npy --out data/series_second_jtable.csv      (each M = 1..21)
+    chain --M 3 --J0 41 --Jmax 80 --start A,wf,B3,C3 --out data/series_second_exc2.csv     (second zero; --J0 41 for the third)
+        start 3.7705945805051283,1.1285925044863989,0.28036654632493339,0.01035351667408314
+        and 4.3241997713042886,1.1262555494684370,0.39059231255388427,0.00925936150529627 (data/series_second_exc3.csv)
+    chain --M 3 --J0 41 --Jmax 66 --start (second zero) --out x.csv --save STATES_EXC2 ; then
+    build --M 3,5,7,9 --J0 66 --save STATES_EXC2 --out data/series_second_exc2_build.csv
+    basin --M 3 --J0 16 --Jmax 40 --ntrial 38 --pert 0.1 --out data/series_second_basin_M3.csv      (M = 5: --J0 20 --Jmax 44)
+    finite --M M --J0 J --D 1000,250,100 --state STATES/inf_M{M}_J46.npy --out data/series_second_finite_hi.csv
+        (M = 5, 7, 9, 11, 13, 15, 17, 21; J = 16, 24, 32, 46)
+    finite --M M --J0 J --D DLIST --state STATES/inf_M{M}_J46.npy --out data/series_second_finite_down.csv
+        (M, J = 11 30; 11 46; 11 62; 15 46; 15 62; 21 46; DLIST = 100 and the D of hp/data/delta_all.csv rows thinned to a
+        factor 1.06: 74.0,69.687836,65.61234,61.787459,58.170125,54.746085,51.541398,48.473066,45.634923,42.862484,40.34137,
+        37.873933,35.593229,33.509672,31.473124,29.565438,27.80558,26.07972,24.32972,22.852543,21.350101,20.043653,18.786371,
+        17.629495,16.5625,15.5)
+    finite --M M --J0 J --D 100,70,60,50,45,40,37,34,31,28,25,22,19 --state ... --out data/series_second_finite_deep.csv
+        (M, J = 15 80; 15 110 with D 100,70,50,40,34,31,28,25,22,20,18,16; 21 80)
+    finite --M 15 --J0 J --D 100,90,80,70,60,50,45,40,37,34,32,30,28,26,24,22,21,20,19,18,17,16,15 --lam 0.2646 --chord 1
+        --state STATES/inf_M15_J46.npy --out data/series_second_finite_scaled_J{J}.csv        (J = 80, 120, 160)
+    odecheck --M 21 --J0 46 --D 100 --state STATES/inf_M21_J46.npy [--mutate omega]      exit 0 / 1
+    selftest [--mutate=r1|eps|h]                                                     exit 0 / 1
+    c0test --M 9,11,13,15,17,21 --J0 46 --D 100 --state STATES --out data/series_second_c0test.csv
+    theirs --state STATES --out data/series_second_theirs.csv
+        (the last two: c(0, theta) free against c(0, theta) = 1, and the model c(0, theta) = 1 against the values of the
+        other program, typed in THEIRS)
+    The csv files data/series_second_backward_*.csv, series_second_pair_*.csv and series_second_tails_d_M15.csv are written by
+    series_second_backward.py, series_second_pair.py and series_second_tails_d.py (their docstrings give the commands).
+    No code in this file needs 80-bit longdouble: everything is float64.
+
+Files in data/ that the commands above write: series_second_chain.csv, series_second_build46.csv, series_second_jtable.csv,
+series_second_exc2.csv, series_second_exc3.csv, series_second_exc2_build.csv, series_second_basin_M3.csv,
+series_second_basin_M5.csv, series_second_finite_hi.csv, series_second_finite_down.csv, series_second_finite_deep.csv
+(M = 15, J = 80), series_second_finite_deepG.csv (M = 21, J = 80, stopped at D = 22), series_second_finite_deepH.csv (M = 15,
+J = 110, stopped at D = 34), series_second_finite_scaled_J80.csv, series_second_finite_scaled_J120.csv,
+series_second_finite_scaled_J160.csv, series_second_c0test.csv, series_second_theirs.csv.
 """
 import os
 import sys
@@ -683,10 +723,58 @@ def _inf_chain(M, J):
         v = Sx.forward(None, wp, a_have=a, s_have=s)
 
 
+# values of the other program (origin/wip/i361-convergent, solver/inner_conv/data/conv_solutions.csv, first rows with c(0) = 1),
+# typed here to be compared with this program's model of c(0, theta) = 1; Delta to 13 digits
+THEIRS = {(13, 44): {100000: 1.6439974948659, 10000: 1.6449309894807, 4000: 1.6464857939382, 2000: 1.6490743134971,
+                     1000: 1.6542408539280, 500: 1.6645325568433, 250: 1.6849552059860, 150: 1.7118670270099,
+                     100: 1.7450264854007},
+          (9, 80): {100: 1.7450287051491, 70: 1.7869374097408, 50: 1.8416623150947, 40: 1.8885706329841,
+                    35: 1.9215684156674, 30: 1.9653565497414, 27: 1.9803532979167, 24: 1.8120798377776}}
+
+
+def theirs_cmd(state_dir, out):
+    """Delta of the model c(0, theta) = 1 (Series(..., c0const=True)) at the (M, J, D) of the other program, against its values"""
+    lam = 0.25
+    with open(out, "w") as f:
+        f.write("M,J,D,Delta_mine_c0_1,Delta_theirs,difference\n")
+        for (M, J), rows in THEIRS.items():
+            Sinf, vinf, _ = inf_at_J(M, J, os.path.join(state_dir, f"inf_M{M}_J46.npy"), lam=lam)
+            w, a, s = Sinf.blocks(vinf)
+            v = None
+            for D in sorted(rows, reverse=True):
+                S = Series(M, J, 1.0 / (D - 2.0), scale=lam, c0const=True)
+                if v is None:
+                    v = S.pack(np.array([w]), None, np.concatenate([a, np.zeros((1, S.Mo))])[None], s[None])[0]
+                v, r, h = S.newton(v, verbose=False)
+                d = 2 * np.pi / v[0]
+                f.write(f"{M},{J},{D},{d:.13f},{rows[D]:.13f},{d - rows[D]:.2e}\n")
+                f.flush()
+                print(f"M {M} J {J} D {D}: {d:.13f} theirs {rows[D]:.13f} difference {d - rows[D]:.1e}", flush=True)
+
+
+def c0test_cmd(state_dir, Ms, D, J, out):
+    """Delta with c(0, theta) free and c(xi_1) = 1 (the exact model) against c(0, theta) = 1, for each M"""
+    lam = 0.2646
+    with open(out, "w") as f:
+        f.write("M,J,D,Delta_c0_free,Delta_c0_1,difference\n")
+        for M in Ms:
+            Sinf, vinf, _ = inf_at_J(M, J, os.path.join(state_dir, f"inf_M{M}_J46.npy"), lam=lam)
+            S, v = lift(Sinf, vinf, 1.0 / (D - 2.0))
+            v, r, h = S.newton(v, verbose=False)
+            w, g0, a, s = S.unpack(v[None, :])
+            S2 = Series(M, J, 1.0 / (D - 2.0), scale=lam, c0const=True)
+            v2 = S2.pack(np.array([w[0]]), None, a, s)[0]
+            v2, r2, h2 = S2.newton(v2, verbose=False)
+            d1, d2 = 2 * np.pi / v[0], 2 * np.pi / v2[0]
+            f.write(f"{M},{J},{D},{d1:.14f},{d2:.14f},{d2 - d1:.2e}\n")
+            f.flush()
+            print(f"M {M}: c(0, theta) free {d1:.14f}, c(0, theta) = 1 {d2:.14f}, difference {d2 - d1:.2e}", flush=True)
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["chain", "finite", "basin", "build", "jtable", "odecheck", "selftest"])
+    ap.add_argument("cmd", choices=["chain", "finite", "basin", "build", "jtable", "odecheck", "selftest", "theirs", "c0test"])
     ap.add_argument("--M", default="1,3")
     ap.add_argument("--J0", type=int, default=14)
     ap.add_argument("--Jmax", type=int, default=80)
@@ -712,6 +800,12 @@ def main():
             with open(a.out, "w") as f:
                 f.write("D,M,J,Delta,nit,res,R2,eps_over_R2,step,R2mid\n")
         finite_scan(Ms[0], a.J0, [float(q) for q in a.D.split(",")], a.state, a.out, lam=a.lam, chord=a.chord)
+        return
+    if a.cmd == "theirs":
+        theirs_cmd(a.state, a.out)
+        return
+    if a.cmd == "c0test":
+        c0test_cmd(a.state, Ms, float(a.D.split(",")[0]), a.J0, a.out)
         return
     if a.cmd == "selftest":
         global MUTATE
