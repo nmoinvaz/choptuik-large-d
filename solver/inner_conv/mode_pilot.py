@@ -13,6 +13,7 @@ lam and lam + 2 i omega are the same mode, and the modes with even harmonics in 
     mode_pilot.py STATE.npz --zeros=0,1,2.003 [--box=J:M] [--want=0,1,2.0030045 --tol=1e-6]       the zeros next to the starts, and the known vectors
     mode_pilot.py STATE.npz --count=a:b:c:d,... [--want=3,0]                                       winding of det(1 - K) on Re a..b, Im c..d (in units of omega)
     mode_pilot.py STATE.npz --arcs=-0.1:16:4 --norms=1                                         what a proof of the count would need
+    mode_pilot.py STATE.npz --limit=STATE_INF.npz                                              n |K at 1/n - K at 0|, bounded if K converges in norm
     [--rho=0.036] [--csv=data/mode_pilot.csv] [--mutate=half|energy|center]          half: lam left out of B; energy: d = 0; center: the time shift tested with 2T + omega d_theta     exit 1 when a check fails"""
 import os
 import sys
@@ -169,5 +170,9 @@ if __name__ == "__main__":
             if "want" in kw and "zeros" not in kw: check(f"winding {kw['want'].split(',')[i]}", abs(k - float(kw["want"].split(",")[i])) < 1e-6)
     if "arcs" in kw:
         p, q, k = kw["arcs"].split(":"); tot, g, d = arcs(m, float(p), float(q), int(k)); print(f"  with {k} directions put aside: {tot:.0f} arcs, bordered inverse at most {g:.0f} (column sums), smallest |det| of its corner {d:.1e}  {time.time() - t0:.0f} s"); row(m, "arcs", f"Re {p} to {q}; {k} directions aside", f"{tot:.0f}", f"bordered inverse at most {g:.1f}; smallest corner determinant {d:.1e}")
+    if "limit" in kw:
+        z = Modes(kw["limit"], J, M, m.rho); assert not z.e; vals = []
+        for l in (0.5, 2.5, 1 + 0.5j * m.w, 8.0): vals.append(np.abs(m.K(l) - z.K(l)).sum(0).max() / m.e)
+        print(f"  largest column sum of K(lam) at e minus K(lam) at e = 0, times n, at lam 0.5, 2.5, 1 + i omega/2, 8: " + ", ".join(f"{v:.0f}" for v in vals)); row(m, "limit", "lam 0.5; 2.5; 1 + i omega/2; 8", " ".join(f"{v:.1f}" for v in vals), "n times the largest column sum of K at e minus K at e = 0")
     if "norms" in kw: print("  |K(lam)| < 1 by norms alone from Re lam = %s (%.3f)" % reach(m))
     print("all ok" if not bad else f"{bad} checks failed"); sys.exit(1 if bad else 0)

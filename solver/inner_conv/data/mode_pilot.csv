@@ -1,0 +1,35 @@
+D,harmonics_of_state,j_max,mu_max,rho,kind,where,value,note
+100,13,24,13,0.045000,winding,Re -0.1 to 16; Im -0.5 to 0.5 omega,3.000000,113 points; inverse at most 5.2e+08 on the contour
+100,13,24,13,0.045000,winding,Re -0.1 to 16; Im 0.5 to 1.5 omega,-0.000000,107 points; inverse at most 8.2e+09 on the contour
+inf,17,36,17,0.045000,winding,Re -0.1 to 112; Im -0.5 to 0.5 omega,3.000000,176 points; inverse at most 1.4e+07 on the contour
+45.050722,13,24,13,0.045000,winding,Re -0.1 to 16; Im -0.5 to 0.5 omega,6.000000,186 points; inverse at most 1.3e+10 on the contour
+45.050722,13,24,13,0.045000,winding,Re -0.1 to 16; Im 0.5 to 1.5 omega,2.000000,142 points; inverse at most 6.1e+09 on the contour
+inf,17,36,17,0.045000,winding,Re -0.1 to 112; Im 0.5 to 1.5 omega,-0.000000,166 points; inverse at most 8.2e+07 on the contour
+45.050722,13,30,13,0.045000,winding,Re -0.1 to 16; Im -0.5 to 0.5 omega,4.000000,128 points; inverse at most 3.3e+11 on the contour
+45.050722,13,30,13,0.045000,winding,Re -0.1 to 16; Im 0.5 to 1.5 omega,3.000000,140 points; inverse at most 1.6e+11 on the contour
+1000,17,36,17,0.045000,winding,Re -0.1 to 112; Im -0.5 to 0.5 omega,3.000000,176 points; inverse at most 1.8e+07 on the contour
+45.050722,13,44,13,0.045000,winding,Re -0.1 to 16; Im -0.5 to 0.5 omega,3.000000,114 points; inverse at most 3.7e+12 on the contour
+45.050722,13,44,13,0.045000,winding,Re -0.1 to 16; Im 0.5 to 1.5 omega,-0.000000,108 points; inverse at most 1.5e+13 on the contour
+1000,17,36,17,0.045000,winding,Re -0.1 to 112; Im 0.5 to 1.5 omega,0.000000,166 points; inverse at most 1.1e+08 on the contour
+100,13,36,13,0.045000,winding,Re -0.1 to 16; Im -0.5 to 0.5 omega,3.000000,113 points; inverse at most 4.9e+08 on the contour
+100,13,36,13,0.045000,winding,Re -0.1 to 16; Im 0.5 to 1.5 omega,0.000000,103 points; inverse at most 2.7e+09 on the contour
+45.050722,13,54,13,0.045000,winding,Re -0.1 to 16; Im -0.5 to 0.5 omega,3.000000,114 points; inverse at most 3.6e+12 on the contour
+inf,17,36,17,0.045000,zero,start 0,0.000000000000,smallest singular values 1.1e-16 and 7.0e-06
+inf,17,36,17,0.045000,zero,start 1,1.000000000000,smallest singular values 5.4e-17 and 3.1e-05
+inf,17,36,17,0.045000,zero,start 2,2.000000000000,smallest singular values 8.0e-17 and 1.8e-04
+1000,17,36,17,0.045000,zero,start 0,-0.000000000001,smallest singular values 7.5e-17 and 5.2e-06
+1000,17,36,17,0.045000,zero,start 1,1.000000000000,smallest singular values 5.6e-17 and 2.3e-05
+1000,17,36,17,0.045000,zero,start 2.003,2.003004530881,smallest singular values 7.5e-17 and 1.5e-04
+61.021123,13,40,13,0.045000,zero,start 0,0.000000290520,smallest singular values 7.1e-18 and 3.4e-09
+61.021123,13,40,13,0.045000,zero,start 1,1.000000908622,smallest singular values 8.7e-17 and 5.0e-08
+61.021123,13,40,13,0.045000,zero,start 2.0435,2.043535883265,smallest singular values 7.7e-18 and 6.9e-07
+45.050722,13,40,13,0.045000,zero,start 0,0.000305926674,smallest singular values 6.4e-17 and 3.6e-11
+45.050722,13,40,13,0.045000,zero,start 1,1.000677497798,smallest singular values 1.1e-16 and 5.0e-10
+45.050722,13,40,13,0.045000,zero,start 2.0567,2.056724492342,smallest singular values 1.5e-16 and 1.7e-08
+45.050722,13,54,13,0.045000,winding,Re -0.1 to 16; Im 0.5 to 1.5 omega,-0.000000,108 points; inverse at most 1.4e+13 on the contour
+100,13,24,13,0.045000,limit,lam 0.5; 2.5; 1 + i omega/2; 8,74.7 45.1 117.6 30.6,n times the largest column sum of K at e minus K at e = 0
+1000,17,24,13,0.045000,limit,lam 0.5; 2.5; 1 + i omega/2; 8,79.5 49.1 128.7 31.1,n times the largest column sum of K at e minus K at e = 0
+10000,17,24,13,0.045000,limit,lam 0.5; 2.5; 1 + i omega/2; 8,80.0 49.5 129.9 31.1,n times the largest column sum of K at e minus K at e = 0
+inf,17,24,13,0.045000,arcs,Re -0.1 to 16; 4 directions aside,65,bordered inverse at most 12.4; smallest corner determinant 2.6e-15
+inf,17,30,17,0.045000,arcs,Re -0.1 to 112; 4 directions aside,77,bordered inverse at most 13.3; smallest corner determinant 2.6e-15
+1000,17,24,13,0.045000,arcs,Re -0.1 to 112; 4 directions aside,75,bordered inverse at most 12.0; smallest corner determinant 1.0e-15
