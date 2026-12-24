@@ -17,20 +17,20 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewe
    that a solution with a convergent center series exists and is unique in a ball. That S₁ = 0 picks the same solution
    is stated nowhere as a theorem. It is a heuristic in `CONVERGENT_SERIES.md` 1, and it has *numerical evidence* at
    M = 1, 3, 5, 7 (to 10⁻¹⁰, and to 4×10⁻²¹ for the second solution at M = 3) and at M = ∞ (P5's conditional box
-   contains the center). Section 3 gives an argument for one direction at fixed M, *conditional* on Braaksma's theorem
-   and not in the repository before.
+   contains the center). Section 3 gives an argument for one direction at fixed M, *conditional* on Braaksma's theorem,
+   and a conjecture for the other.
 3. **(b) Uniqueness is local**: in a ball of radius r (6.14×10⁻¹³ on the box), and by Lemma 2's own inequalities in one
-   of radius (1 − Z)/C = 9.0×10⁻¹⁰ on the box (`box_rate.py`). Section 4 lists eight things it does not exclude. The
+   of radius (1 − Z)/C = 9.0×10⁻¹⁰ on the box (`box_rate.py`). Section 4 lists seven things it does not exclude. The
    most important: the third echoing solution has a series of radius 0.036, below ρ = 0.040, so it is outside the space
    although it is analytic at its light cone.
 4. **(c) The family is continuous on [0, 1/2000] and real-analytic on (0, 1/2000]** (Propositions C1, C2, section 5;
-   proofs given, unreviewed). Δ(D) → Δ(∞) follows, with no rate. The box alone gives
+   proofs given, unreviewed). Δ(D) → Δ(∞) follows, with no rate from continuity alone. The box alone gives
    |Δ(D) − Δ(∞)| ≤ 10.38/(D − 2) + 5.3×10⁻¹³, a rate with a floor. A rate O(1/n) with no floor needs the box at a
    second radius ρ′ > ρ; the D = ∞ certificate at ρ′ = 46/1024 exists, the finite-e box does not.
-5. **(d) Of the seven links of `P7_scope.md`** L4 and L6 are closed in the new reading, L3 and L2 are closed for the
-   new class only, L1 for the new selection condition at D = ∞, L5 is open, L7 is not used (section 6). The D range:
-   D = 200, 300, 500, 1000 (single D), every real D ≥ 2002 (box). There is no certificate for 1000 < D < 2002 except at
-   those points, and none below 200.
+5. **(d) Of the seven links of `P7_scope.md`** L4 and L6 are closed in the new reading, L3 and L2 are closed for the new
+   class only, L1 for the new selection condition at D = ∞, L5 is open, L7 is not used (section 6). The D range: D =
+   200, 300, 500, 1000 (single D, and 2231 here), every real D ≥ 2002 (box). There is no certificate for 1000 < D < 2002
+   except at those points, and none below 200.
 6. **Are the computed solutions the certified ones?** At D = 2231, a stored full-solver state against the center of a
    single-D run that closes here (J 60, M 31, Z = 0.557, r = 3.07×10⁻¹², exit 0): ω agrees to 8.5×10⁻¹⁸ and to
    1.6×10⁻¹⁸ against the box polynomial; Y(0, ·) agrees to 1.7×10⁻¹⁶ in harmonics 1 to 19 and to 2.6×10⁻¹³ over all
@@ -80,7 +80,7 @@ is "the center series converges" and R-S is "S₁ = 0 (with the tuned harmonics'
 
 | # | Old statement | Bears on it | Verdict | Why |
 |---|---|---|---|---|
-| A0 | Conjecture 1: ω∞ = 2π/Δ∞ is selected by the vanishing of the Stokes multipliers of the n-free inner problem | T1 gives ω∞ = 3.8221359049580501 ± 6.1×10⁻¹³ as the frequency of the one solution with a convergent series | NEEDED | R-conv is proved to select; R-S is the conjecture, and the equivalence is link (a) of section 3 |
+| A0 | Conjecture 1: ω∞ = 2π/Δ∞ is selected by the vanishing of the Stokes multipliers of the n-free inner problem | T3 at e = 0 gives ω∞ = 3.8221359049580501 ± 6.1×10⁻¹³ as the frequency of the one solution with a convergent series | NEEDED | R-conv is proved to select; R-S is the conjecture, and the equivalence is link (a) of section 3 |
 | A1 | Theorem A: for the M-harmonic model there is a box with S_ν = 0 for odd \|ν\| ≥ 3 and S₁ has exactly one zero, simple. *Certified* for M = 1, 3, 5, 7 assuming Braaksma | T1 has all harmonics and no S. Its D = ∞ zero is not a zero of any S₁^(M) | STANDS | A(M)'s zero (M = 7: ω/ω∞ = 1.0000255632 by `conv.py`) is not T1's (1.0000000030): they differ by the truncation. A(M) is the only rigorous statement about multipliers, and T1 neither implies nor uses it |
 | A2a | Theorem B, existence: for all large n there is a DSS solution, regular at the center, analytic across the light cone | T3 and T5: for every real D ≥ 2002 a solution of the exact equations, analytic in \|u\| < ρ and across the cone | SETTLED | Section 2.5, argument 1. Conditional on T5's (H), (H₂); n ≥ 2000 |
 | A2b | Theorem B: F_n → F(A*, ω*) | Proposition C1: Y_n → Y_∞ in ‖·‖ as n → ∞ | SETTLED for F_∞ := T1's center; NEEDED for F_∞ = F(A*, ω*) | Section 2.5, argument 2. Whether T1's center is the profile of a zero of S₁ is link (a) |
@@ -127,7 +127,7 @@ is "the center series converges" and R-S is "S₁ = 0 (with the tuned harmonics'
 | L-LC | Lemma LC: the solution in the light-cone gauge (n ≥ e^{73.89}) | T5 | NC | The family, as B11 |
 | L-J | Lemma J: the outer jump vanishes if its label does | none | NC | The family, as B11 |
 | L-B6 | B6, B6′: light-cone coefficient (B6′ *proved*; B6 up to a block diagonalization) | none | STANDS | Not needed by Theorem B(1) as written there |
-| L-S1 | The coefficient of 1/n, S^{(1)}, not computed | the box gives the first-order slope of Δ in e | NC | Δ′(0) = 10.375 is the slope of ω, not the 1/n coefficient of the profile S^{(1)} |
+| L-S1 | The coefficient of 1/n, S^{(1)}, not computed | the box gives the first-order slope of Δ in e | NC | Δ′(0) = 10.375 is the slope of Δ in e. S^{(1)} is the 1/n term of the multiplier |
 | L-Bra | Assumed: Braaksma's theorem | none | NEEDED | Needed only for R-S |
 
 ### 2.4 notes/PROOF_QUEUE.md, P1 to P9
@@ -153,7 +153,8 @@ analytic across the light cone" ([PROOF.md](../PROOF.md) 1). *New:* T3 and T5.
 *Argument.* Fix a real e in [0, 1/2000]. T3 gives a real zero (Y, ω) of F_e. By T4 it is a solution of the four
 equations with series convergent in |u| < ρ. By T5's Statement 1 every component of the Einstein-scalar equations
 holds. The solution is regular at the center for D ≥ 4 (Statement 2), and its past light cone is the periodic ray x_h
-with e ≤ u_h ≤ e·m² < ρ (Proposition 3b), where e·m² ≤ e‖c‖² < 1.3×10⁻³ for the certified ‖c‖ ≈ 1.54. The fields are
+with e ≤ u_h ≤ e·m² < ρ (Proposition 3b), where e·m² ≤ e‖c‖² is below 1.3×10⁻³ for ‖c‖ = 1.5348, the norm that
+`nk_point.py` prints for the center at D = 2231 (and 1.537 at D = ∞ in `A_all_spacetime.md` 3). The fields are
 analytic in |u| < ρ′ for ρ′ < ρ, and smooth in θ, so the solution is analytic across the cone (Statement 3).
 It is for the exact equations, all harmonics, and n ≥ 2000. It does not give Theorem B's other clauses.
 *Conditional* on (H), (H₂), whose proofs are in the reviews, and on the status of T3.
@@ -167,11 +168,11 @@ F(A*, ω*) for a zero of S₁: that is link (a).
 ## 3. (a) The selection rule
 
 **What `A_all.md` says.** Nothing about S₁. A search of the file for Stokes, multiplier, Borel, Braaksma finds none (its
-one hit for S₁ is the shift s₁ of a path). Neither PROOF.md, nor `PROOF_QUEUE.md` nor `C_selection.md` mentions
-`A_all.md` or `CONVERGENT_SERIES.md`. What `A_all.md` proves is that a zero of F exists and is unique in a ball. The
-word "selection" is used in `A_all_spacetime.md` 3 ("No condition is imposed at the cone: convergence of the series is
-the selection") and in `series_second.md` 1.5 (what picks the period is that the series at the center converges, as at
-n = ∞). Both are about R-conv.
+one hit for S₁ is the shift s₁ of a path). None of PROOF.md, `PROOF_QUEUE.md` and `C_selection.md` mentions `A_all.md`
+or `CONVERGENT_SERIES.md` (a search for both names finds nothing in them). What `A_all.md` proves is that a zero of F
+exists and is unique in a ball. The word "selection" is used in `A_all_spacetime.md` 3 ("No condition is imposed at the
+cone: convergence of the series is the selection") and in `series_second.md` 1.5 (what picks the period is that the
+series at the center converges, as at n = ∞). Both are about R-conv.
 
 **What links the convergent series to S₁ = 0, as the notes record it.**
 
@@ -194,7 +195,7 @@ The M = 3 second-solution line is the strongest: Newton's method on the converge
 the certified zero of A(M = 3), ends 4.1×10⁻²¹ from it, which is about the digits the certified value is stored to. The
 two zeros are found by computations that share the model's equations and no code.
 
-**What I think holds, and what it needs.** Two arguments, neither in the repository, neither reviewed.
+**What I think holds, and what it needs.** Two arguments, neither reviewed.
 
 *Convergent ⇒ S_ν = 0 for every ν* (fixed M, *conditional* on Braaksma's theorem). The inner formal series is the
 series at u = 0 of the same equations (`C_selection.md` Summary: a finite meromorphic system in u = ξ², 1-summable).
@@ -229,18 +230,17 @@ excluded:
    (A_all_spacetime 5, item 4).
 3. **Solutions outside the space.** The series radius falls with the amplitude: 0.07, 0.049, 0.036
    (`CONVERGENT_SERIES.md` 3). The third solution has radius 0.036 < ρ = 0.040. It is a solution regular at the center
-   and analytic at its light cone (the cone is at u about e·c², below 10⁻³) and it is not in 𝒜 for this ρ. So
+   and, if its series radius is the one measured, analytic at its light cone (the cone is at u about e·c², below 10⁻³),
+   and it is not in 𝒜 for this ρ. So
    "analytic at the light cone" is a larger class than "series convergent to ρ". T3 does not say that the solution it
    finds is the only one analytic at the cone.
-4. **Solutions with a smaller series radius at the same Y(0, ·)-neighborhood.** A solution analytic at the cone whose
-   series has radius between u_h and ρ is outside 𝒜 and inside the physically relevant class.
-5. **Solutions with other symmetry.** 𝒜₁ has odd harmonics only (y odd under a half period). Solutions with even
+4. **Solutions with other symmetry.** 𝒜₁ has odd harmonics only (y odd under a half period). Solutions with even
    harmonics in Y, or with a period of Δ/2 or 2Δ in the same variable, are not in X.
-6. **Complex zeros are excluded only in the ball.** X is complex, so the ball excludes complex ω and complex
+5. **Complex zeros are excluded only in the ball.** X is complex, so the ball excludes complex ω and complex
    coefficients near the center, and the real structure is only proved there (Lemma 2, last sentence).
-7. **Other D at the same time.** The box gives one zero for each e, within the ball of that e. It does not say that
-   the zeros at different e lie on one curve. That is Proposition C1 and it needs the common radius (section 5).
-8. **Different gauge.** The gauge is c(0, θ) = 1 and Y_(0,1) + Y_(0,−1) = 0, which fix a time scale and an origin of θ.
+6. **One curve in e.** T3 gives one zero for each e, within the ball of that e, and does not say that they lie on one
+   curve. Proposition C1 does, and it needs the common radius (section 5).
+7. **Different gauge.** The gauge is c(0, θ) = 1 and Y_(0,1) + Y_(0,−1) = 0, which fix a time scale and an origin of θ.
    Any other solution of the same spacetime is the same zero. Not an exclusion, but it limits what "unique" means:
    unique modulo the two symmetries.
 
@@ -360,12 +360,12 @@ harmonics to 95 and 1.5×10⁻¹³ to harmonic 21 (`center_ball.py`), where the 
 harmonic 21 and |Δω| of 2.5×10⁻¹⁴ (mine: 1.3×10⁻¹³). The same order and not the same number: the float64 center is
 the limit on both, so this does not show that the two extractions agree beyond 10⁻¹³.
 
-**The center.** `nk_point.py st_27_46_2231.npz 2231 60 31 --Jc=130 --Mc=71 --M2=101 --save=…` (the start is a
-`conv.py` state at M = 27). It ran 625 s and 4.4 GB and **closes** (exit 0): R = 6.79×10⁻¹³, Z = 0.5572, C = 3.16×10⁸,
-r = 3.07×10⁻¹², Δ = 1.64853856654 ± 3.96×10⁻¹², so the radius of uniqueness by Lemma 2 is (1 − Z)/C = 1.40×10⁻⁹. The
-log: `[625 s] CLOSES: D 2231 J 60 M 31 rho 41/1024: one solution within 3.1e-12 of the centre`. The file written by
-`--save` is the center. The run is a repeat of the D = 1000 and 2000 rows of `nk_runs.csv` at a D that has a stored
-state. Its ± is the radius of the ball in which the zero is the only one found by the choice r = 2R/(1 − Z), a rigorous
+**The center.** `nk_point.py st_27_46_2231.npz 2231 60 31 --Jc=130 --Mc=71 --M2=101 --save=…` (the start is a `conv.py`
+state at M = 27). It ran 625 s and 4.4 GB and **closes** (exit 0): R = 6.79×10⁻¹³, Z = 0.5572, C = 3.16×10⁸, r =
+3.07×10⁻¹², Δ = 1.64853856654 ± 3.96×10⁻¹², so the radius of uniqueness by Lemma 2 is (1 − Z)/C = 1.40×10⁻⁹. The log:
+`[625 s] CLOSES: D 2231 J 60 M 31 rho 41/1024: one solution within 3.1e-12 of the centre`. The file written by `--save`
+is the center. The run is a repeat of the D = 1000 and 2000 rows of `nk_runs.csv` at a D that has a stored state. The ±
+is r = 2R/(1 − Z), the radius `nk_point.py` uses in Lemma 2 (the zero is the only one in that ball), a rigorous
 enclosure only if the certificate is.
 
 **The comparison** (`center_ball.py`, exit 0), norm = Σ|ΔY_(0,μ)| over both signs of μ plus |Δω|:
@@ -402,13 +402,12 @@ neighboring D, 2230 and 2232 (`conv.py` states): j = 0 distance 6.81×10⁻⁶ a
 | the rows j ≥ 1 of the stored state | **not data**. The forward recursion (conv.py's, float64) turns the first-row difference 2.6×10⁻¹³ into 1.6×10⁻⁷ at j = 3, 5.4×10⁻³ at j = 6 and 46 at j = 9; the center's own first row, recursed in float64, differs from its own rows by 9×10⁻¹⁴ at j = 3 (rounding alone) |
 | "the stored solution lies in the ball" | **not proved**. It needs the rows j ≥ 1 of an exact solution near the stored one, that is an a posteriori bound for the solver's solution, which does not exist in the repository |
 
-That is why the review of the spacetime note says the solver's center data "cannot be continued to |u| = ρ by the
-forward recursion" (A_all_spacetime_review.md 6(c)), which puts the growth at about tenfold per power. Here 2.6×10⁻¹³
-becomes 1.6×10⁻⁷ in three powers, about 85 per power. The two numbers may measure different things (a difference
-and a relative difference); I did not find out. The
-statement that can be made is therefore the one on the first row, with the margin that the uniqueness radius gives
-(5000 times the first-row distance), under the premise that the stored solution approximates an exact solution of
-the equations in X.
+The review of the spacetime note says the solver's center data "cannot be continued to |u| = ρ by the forward recursion"
+(A_all_spacetime_review.md 6(c)) and puts the growth at about tenfold per power. Here 2.6×10⁻¹³ becomes 1.6×10⁻⁷ in
+three powers, about 85 per power. The two numbers may measure different things (a difference and a relative
+difference); I did not find out. What can be stated is the first-row comparison, with the uniqueness radius as margin
+(5000 times the first-row distance), under the premise that the stored solution approximates an exact solution of the
+equations in X.
 
 **Other rungs.** D = 2828, 3214, 4000, 10000: single-D centers from `nk_point.py --centre=1` (float64, 80 s each, J 50,
 M 27, no certificate), and the box polynomial for ω. Only D = 2231 has a closing certificate here, so for the others
@@ -440,21 +439,26 @@ only.
 
 ## 9. Commands
 
-From the repository root, with `~/venv/bin/python`; the raw-data states from a clone with
-`git clone --filter=blob:none --no-checkout https://github.com/nmoinvaz/choptuik-large-d-raw` and a sparse checkout of
-`I1098-mac-a/ladder_records/D2231` and its neighbors.
+From `solver/inner_conv/`, with `~/venv/bin/python`, in a scratch folder for the outputs. RAW is a clone of the raw-data
+repository made with `git clone --filter=blob:none --no-checkout https://github.com/nmoinvaz/choptuik-large-d-raw`, with
+`git sparse-checkout set I1098-mac-a/ladder_records/D2231` and a checkout of it. The state's key in the JSON is
+`D2231/release_ls_h25_D2231.0000`.
 
 | command | exit |
 |---|---|
-| `solver/inner_conv/box_rate.py data/nk_box1.json` (from `solver/inner_conv/`) | 0 |
+| `box_rate.py data/nk_box1.json` | 0 |
 | the same with `--mutate=slope` | 1 |
 | `center_from_state.py --selftest` | 0 |
 | `center_from_state.py --selftest --mutate=nogauge`, and `--mutate=noclock` | 1 each |
-| `center_from_state.py solver_D2231.json STATE.npz` | 0 |
-| `nk_point.py st_27_46_2231.npz 2231 60 31 --Jc=130 --Mc=71 --M2=101 --save=nk_full2231.json` | 0 (CLOSES) |
+| `center_from_state.py solver_D2231.json RAW/I1098-mac-a/ladder_records/D2231/release_ls_h25_D2231.0000.npz` | 0 |
+| `conv.py zero first 46 0.05 3,7,13,17 --out=inf17.npz` | 0 |
+| `conv.py go inf17.npz 17:46:0.05:2231,17:46:0.05:2828 --out=st`, then `conv.py go st_17_46_2231.npz 27:46:0.05:2231 --out=st` | 0 |
+| `conv.py go st_27_46_2231.npz 27:46:0.05:2232,27:46:0.05:2230 --out=stn` | 0 |
+| `nk_point.py st_27_46_2231.npz 2231 60 31 --Jc=130 --Mc=71 --M2=101 --save=nk_full2231.json` (625 s, 4.4 GB) | 0 (CLOSES) |
 | `center_ball.py solver_D2231.json D2231/release_ls_h25_D2231.0000 nk_full2231.json --r=3.07e-12 --box=data/nk_box1.json` | 0 |
-| the same with `--mutate=shift`; with `st_27_46_2230.npz`, `…2232.npz`, `…2828.npz` as the center | 1 each |
+| the same with `--mutate=shift`; with `stn_27_46_2230.npz`, `stn_27_46_2232.npz` or `st_27_46_2828.npz` instead of the center | 1 each |
 | `conv.py check`, `conv_mp.py check` | 0, 0 |
+| `map_rows.py` (from the root: `python3 solver/inner_conv/map_rows.py`) | 0 |
+| `map_rows.py --mutate=drop` | 1 |
 
-`python3 solver/inner_conv/map_rows.py` counts the rows of section 2 and checks the numbers quoted in the Verdict (exit
-0; with `--mutate=drop` exit 1).
+`map_rows.py` counts the rows of section 2 and checks the numbers quoted in the Verdict.
