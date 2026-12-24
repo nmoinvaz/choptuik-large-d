@@ -5,7 +5,8 @@
                                           [--mutate=sign]
 
 The rule of ladder_reduce.py (with_tail) gives every ratio above harmonic 5 from p1's quotients u = (q3, q5): the ties R(u), affine
-in u. A state is tied to its own ratios where u(state tied by R(u)) = u. At a solved state, whatever its ties T, one Jacobian
+in u. A state is tied to its own ratios where u(state tied by R(u)) = u. At a solved state, or one a Newton step from it, whose step
+is taken first, whatever its ties T, one Jacobian
 gives dz for the change R(u(state)) - T and for each real part of u. So u* = u(state) + (1 - G)^-1 G d, where G = du(state)/du
 and G d is the change of u(state) on going from T to R(u(state)). Delta at R(u*) is first order: the error is second order.
 
@@ -78,6 +79,9 @@ def meet(z, meta, kf, threads, before, mutate):
     J = c.J(zc)
     lu = DDLu(C(J[0]), C(J[1]))
     base = [mp.fsum(mp.mpf(float(p[i])) for p in f0) for i in range(L)]
+    hi = np.array([float(v) for v in base])
+    x = lu.solve(C(-hi), C(-np.array([float(v - mp.mpf(float(h))) for v, h in zip(base, hi)])))
+    z = list(z) + [np.asarray(x[0]), np.asarray(x[1])]
     have = harmonics(z, M)
     u0, eps, tiny = quotients(have), mp.mpf("1e-9"), mp.mpf("1e-20")
 
@@ -113,10 +117,7 @@ def meet(z, meta, kf, threads, before, mutate):
     us = reals(u0) + du
     star = [mp.mpc(us[0], us[1]), mp.mpc(us[2], us[3])]
     here = delta(z)
-    pred = []
-    for i in range(4):
-        v = [mp.mpf(float(z[i][j])) for j in range(L)] if i < len(z) else [mp.mpf(0)] * L
-        pred.append(v)
+    pred = [[mp.mpf(0)] * L for _ in range(4)]
     whole = [mp.fsum(mp.mpf(float(q[j])) for q in z) for j in range(L)]
     for j in range(L):
         w = whole[j] + sum(mp.mpf(float(dz0[h][j])) for h in (0, 1))
