@@ -57,7 +57,7 @@ def note(r, root):
             beyond = not min(used) <= float(r["D"]) <= max(used)
         note = "quotient 9 " + ("extrapolated" if beyond else "interpolated") + " from the solution's own states"
         if r["solution"] == "fourth" and float(r["D"]) == 519:
-            note += "; Delta 2.5e-9 off the rows up to D 425.1: left out of the limit fit"
+            note += "; left out of the limit fit (Delta 2.5e-9 off the curve of D up to 425.1, 1.6e-10 off the curve of the fit)"
         return note
     old = "quotient 9 from D 47 and 74"
     return old + ": Delta off by 2e-8 to 6e-8 at D 250 to 360" if r["solution"] == "fourth" else old
@@ -78,7 +78,7 @@ def rows(root):
                             A=repr(r["A"]), h3_h1=f"{r['h']['3'] / r['h']['1']:.8f}", gain=f"{r['gain']:.3e}",
                             F=f"{r['F']:.3e}", tail=r["tail"] or "none", ks=r["ks"], utc=r["utc"], state=state))
     # solution 4 above D 519 with quotient 9 from D 47 and 74 is off by 4e-8 or more: not a result
-    out = [r for r in out if not (r["folder"] == "fourth" and float(r["D"]) > 519)]
+    out = [r for r in out if not (r["folder"] in ("fourth", "fourth_77") and float(r["D"]) > 519)]
     rank = lambda r: {"": 0, "_77": 1, "_q9": 2}.get(r["folder"][len(r["solution"]):])  # side runs have none
     best = {}
     for r in out:
