@@ -1,0 +1,29 @@
+{
+ "exit_codes": {
+  "cert_Om1": 1,
+  "cert_kernel": 1,
+  "cert_lowgamma": 1,
+  "cert_noclose": 1,
+  "cert_nolip": 1,
+  "cert_nolip_rec": 1,
+  "cert_notmono": 1,
+  "cert_x1past": 1,
+  "check_lowcert": 1,
+  "check_nocancel": 1,
+  "check_sign": 1
+ },
+ "last_line": {
+  "check_sign": "selftest FAILS",
+  "check_lowcert": "jarc_check: FAIL",
+  "check_nocancel": "jarc_check: FAIL",
+  "cert_nolip_rec": "REFUSED: record: it holds no Lipschitz contraction (run b8m3_lc.py lip, or b8m_lc.py with --lip)",
+  "cert_x1past": "REFUSED: x_1 = n^0.31 = 1.096e+11 is beyond the arc's outer edge R_out = n^gamma0 = 4.827e+10: Y+- are not in K_h there",
+  "cert_noclose": "REFUSED: P(h) < h fails in arb: Lemma LC's closure does not hold with this h",
+  "cert_kernel": "REFUSED: the backward kernel does not decay: its rate (n - 1)(1/2 - hH) dPhi enters with the wrong sign (mutation kernel)",
+  "cert_lowgamma": "REFUSED: the second implementation does not agree",
+  "cert_Om1": "REFUSED: the second implementation does not agree",
+  "cert_nolip": "REFUSED: Lemma LC's Lipschitz contraction fails: theta_LC = 1e+09 >= 1",
+  "cert_notmono": "REFUSED: a bound is above the reference run's"
+ },
+ "all_exit_1": true
+}
