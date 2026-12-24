@@ -39,7 +39,7 @@ SOURCES = [
     ("second", "747", [("walk2_second/D747", None)]),
     ("second", "519", [("walk2_second/D519", LOW), ("walk3_second/D519", TOP), ("../I1326-surface/C_tail/D519/rel", None)]),
     ("second", "360", [("walk3_second/D360", None), ("../I1326-surface/C_tail/D360/rel", None)]),
-    ("second", "300", [("walk3_second/D300", (3,)), ("d275k/D300", (5, 7, 9, 11, 13))]),
+    ("second", "300", [("walk3_second/D300", (3,)), ("d275k/D300", (5, 7, 9, 11, 13)), ("../I1326-surface/C_tail/D300/rel", None)]),
     ("second", "275", [("near250/D275", (3,)), ("d275k/D275", (5, 7, 9, 11, 13))]),
     ("second", "262", [("h3first/D262", (3, 5, 7, 9, 11)), ("h13fin/D262", (13,))]),
     ("second", "250", [("near250/D250k", None)]),

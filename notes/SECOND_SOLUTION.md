@@ -14,8 +14,10 @@ Every row has harmonics 1 to 13 of the centre field free, M = 32 points in τ an
 quad-double. Δ is good to about 10⁻¹¹: that is the largest last step (harmonic 13 at D 360), and the points agree with
 each other better than that (section 2). It is an estimate, not a bound.
 
-A finer grid confirms four of them. At D 360, 519, 1291 and 2000, M = 48 with harmonics to 17 (19 at D 1291) freed moves
-Δ by −1.2×10⁻¹³, −2.6×10⁻¹⁴, +2.1×10⁻¹⁴ and +2.3×10⁻¹⁴. M = 48 alone, with harmonics to 13, moves it by 10⁻¹⁶ or less.
+A finer grid confirms five of them. At D 300, 360, 519, 1291 and 2000, M = 48 with harmonics to 17 (19 at D 300 and
+1291) freed moves Δ by −2.2×10⁻¹³, −1.2×10⁻¹³, −2.6×10⁻¹⁴, +2.1×10⁻¹⁴ and +2.3×10⁻¹⁴. M = 48 alone, with harmonics to
+13, moves it by 10⁻¹⁶ or less. At D 747 the M = 48 solve did not converge: its residual stalled at 5×10⁻²⁵ with harmonic
+13 not released, so that row is M = 32's (raw `I1326-surface/C_tail/D747`).
 
 D 8000 is the weakest row. Harmonic 13's last step there still moved Δ by 1.2×10⁻¹², and the run stopped at a residual
 of 8×10⁻⁴², short of its own target of 10⁻⁴⁸.
