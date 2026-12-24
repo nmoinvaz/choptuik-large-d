@@ -102,11 +102,36 @@ def grow(n, r, e, de=0.0, y1=0.0, k=1.0, dE=0.0, gH=1.0):
                 Z1=(n["Z1"] + b * r * f(b, E) * z - e * r * f(e, n["E"]) * n["Z"]) * w, R1=(n["R1"] + t(b) * r * (P + 2 * E) - t(e) * r * (n["P"] + 2 * n["E"])) * w)
 
 
+class Exact:
+    """norms of the exact fields at (Y, w), with weights exp(sigma |mu|) x^j: f(u, theta) -> f(x u, theta - i sigma) keeps the equations and only multiplies the coefficients, by exp(sigma mu) x^j.
+    So nk_point.State at the moved Y encloses the moved fields, its remainder e in the moved norm; for a real f the weighted norm is |f_0| + 2 sum over mu > 0, at most twice the moved one"""
+    KEYS = ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")
+    def __init__(s, st): s.st, s.N, s.memo = st, st.N, {}
+    def __call__(s, sg, x):
+        """the norms as a dict, the rows' sums of E, and the norm of what H multiplies beyond the box with the error of E"""
+        if (sg, x) not in s.memo:
+            st = s.st; a, b = arb(float(x)), arb(float(sg)); f = 2.0 if sg else 1.0
+            if sg or x != 1:
+                move = lambda F: (lambda pw, ex: Fld.of([[v * (pw[j] * ex[i]) if v is not Z0 else v for i, v in enumerate(q)] for j, q in enumerate(F.rows())], F.L))([a ** j for j in range(F.N + 1)], [(b * (i - F.L)).exp() for i in range(2 * F.L + 1)])
+                try: st = State(move(st.Y), st.w, st.e, st.rho * a, st.N, st.L, mid(move(st.Eh)) if st.Eh is not None else None, its=3, rigorous=True, most=1e-2); st.derivative_fields()
+                except AssertionError: st = None
+            if st is None: s.memo[sg, x] = None
+            else:
+                n = {}
+                for k in s.KEYS:
+                    F = getattr(st, k); A = F.moduli()[:, F.L:]; A[:, 1:] *= 2; n[k] = A.sum() * (1 + 1e-10) + f * F.e
+                    if k == "E": row = A.sum(1) * (1 + 1e-10)
+                s.memo[sg, x] = n, row, f * (st.out + 2 * st.eps)
+        return s.memo[sg, x]
+
+
 class Norms:
-    """the scalars q, d0, Op of the docstring from weighted norms of the float fields; near(n, mt, sigma, x) may enlarge the norms"""
-    def __init__(s, mt, sigma=0.0, x=1.0, extra=False, near=None):
+    """the scalars q, d0, Op of the docstring from weighted norms: of the float fields (no bound: it only chooses weights), with extra their error added (a bound for the weight 1 only),
+    from exact (an Exact) a bound for every weight; near(n, mt, sigma, x) enlarges the norms"""
+    def __init__(s, mt, sigma=0.0, x=1.0, extra=False, near=None, exact=None):
         n = {k: float((np.abs(f) * (x ** np.arange(len(f)))[:, None] * np.exp(sigma * abs(np.arange(f.shape[1]) - f.shape[1] // 2))[None]).sum()) * (1 + 1e-9) + (mt.err[k] if extra else 0) for k, f in mt.f.items()}
-        r = mt.rf * x; n = near(n, mt, sigma, x) if near else n
+        r = mt.rf * x; v = exact(sigma, x) if exact and not near else None; n = near(n, mt, sigma, x) if near else (v and v[0]) if exact else n
+        assert near or sigma == 0 and x == 1 or not extra, "the error of the float fields has no weight"
         if n is None: s.q = s.d0 = s.op = s.opz = s.back = np.inf; return
         s.n, s.r = n, r; s.q = n["Z1"] * n["W"] / 2 + n["R1"]; s.d0 = (n["Y1"] + n["Z1"] * n["c"] / r) / (1 - s.q) if s.q < 1 else np.inf; s.back = (n["c"] * n["W"] + r * n["G"]) / 2; s.op = n["c"] ** 2 / r + s.d0 * s.back
         s.opz = n["c"] + n["Z1"] / (1 - s.q) * s.back if s.q < 1 else np.inf
@@ -187,15 +212,19 @@ class Point:
         V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
         Zc = np.abs(H).sum(0) + np.abs(V[~inb]).sum(0) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
         err = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
-        sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); sig = [Norms(mt, sigma=g) for g in sg]; pw = [Norms(mt, x=x) for x in xs]; moved = lambda k, sig=sig, sg=sg: min(b.op * np.exp(-g * k) if b.q < 1 else np.inf for g, b in zip(sg, sig)); sgf = sorted({sg[int(np.argmin([b.op * np.exp(-g * k) if b.q < 1 else np.inf for g, b in zip(sg, sig)]))] for k in ((M2 + 2 - M) // 3, M2 + 2 - M)}) if near else sg; sigf = o["sigf"] = [Norms(mt, sigma=g, extra=True, near=near) for g in sgf] if near else sig; o["sgf"] = sgf; raised = lambda k: min(b.op * x ** -float(k) if b.q < 1 else np.inf for x, b in zip(xs, pw)); aN = 1 / (2 * N1 + 3) + e0
+        ex = s.exact = Exact(st); sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
+        fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; best_s = lambda *k: sorted({sg[int(np.argmin([size(b, np.exp(-g * q)) for g, b in zip(sg, fs)]))] for q in k}); best_x = lambda *k: sorted({xs[int(np.argmin([size(b, x ** -float(q)) for x, b in zip(xs, fx)]))] for q in k})
+        sgc, xsc = best_s(Lm + 1 - M2, Lm + 1, 2 * Lm + 2 - M2 - M), best_x(N1 - J, N1 + 1); sig, pw = [Norms(mt, sigma=g, exact=ex) for g in sgc], [Norms(mt, x=x, exact=ex) for x in xsc]        # any choice gives a bound
+        sgf = o["sgf"] = best_s((M2 + 2 - M) // 3, M2 + 2 - M); sigf = o["sigf"] = [Norms(mt, sigma=g, exact=ex, near=near) for g in sgf]
+        moved = lambda k, sig=sig, sg=sgc: min(size(b, np.exp(-g * k)) for g, b in zip(sg, sig)); raised = lambda k: min(size(b, x ** -float(k)) for x, b in zip(xsc, pw))
         cut = np.array([Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)]); Zc[:-1] += cut + err
         # the column of w: its source is Z' = -i mu/(2j + 2 + i mu w) Z, of modulus at most |Z|/w; what of it and of G lies outside the box
-        zf, gf = mt.f["Z"], mt.f["G"]; lost = lambda f: float(np.abs(f).sum() - np.abs(mt.box(f, mt.o)[:N1 + 1]).sum()) + 1e-13 * float(np.abs(f).sum()); hz = lambda g: float((np.abs(zf) * np.exp(g * abs(np.arange(zf.shape[1]) - zf.shape[1] // 2))[None]).sum()) / w0; xz = lambda x: float((np.abs(zf) * (x ** np.arange(len(zf)))[:, None]).sum()) / w0
-        zw = Zc[-1] + XA * b0.opz * lost(zf) / w0 + Amax * lost(gf) / w0 + min((Amax * np.exp(-g * (Lm + 1)) + XA * np.exp(-g * (2 * Lm + 2 - M))) * hz(g) * b.opz if b.q < 1 else np.inf for g, b in zip(sg, sig)) + aN * min(x ** -float(N1 + 1) * xz(x) * b.opz if b.q < 1 else np.inf for x, b in zip(xs, pw))
+        zf, gf = mt.f["Z"], mt.f["G"]; lost = lambda f: float(np.abs(f).sum() - np.abs(mt.box(f, mt.o)[:N1 + 1]).sum()) + 1e-13 * float(np.abs(f).sum())
+        zw = Zc[-1] + XA * b0.opz * lost(zf) / w0 + Amax * lost(gf) / w0 + min((Amax * np.exp(-g * (Lm + 1)) + XA * np.exp(-g * (2 * Lm + 2 - M))) * b.n["Z"] / w0 * b.opz if b.q < 1 else np.inf for g, b in zip(sgc, sig)) + aN * min(x ** -float(N1 + 1) * b.n["Z"] / w0 * b.opz if b.q < 1 else np.inf for x, b in zip(xsc, pw))
         zw += XA * ((big_.opz - b0.opz) * b0.n["Z"] / w0 + b0.opz * (mt.err["Z"] + mt.err["G"]) / w0 + (b0.opz * b0.n["Z"] + b0.n["G"]) / w0 * (1e-13 + 3 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
         ef, wf = e0 + s.reach[0], w0 * 0.999999 / s.reach[1]                                          # the largest e and the smallest w that high and wide must serve
         high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + err if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
-        xb, _ = min(zip(xs, pw), key=lambda v: v[1].op / np.log(v[0]) if v[1].q < 1 else np.inf); lift = 2 * Norms(mt, x=xb, extra=True, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
+        xb, _ = min(zip(xs, fx), key=lambda v: v[1].op / np.log(v[0]) if v[1].q < 1 else np.inf); lift = 2 * Norms(mt, x=xb, exact=ex, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
         def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * XA * moved(M2 + 2 - M, sigf, sgf)
         wide = min(beyond(k) for k in range(4, M2 + 2 - M)) + err if far.q < 1 else np.inf; o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond); return o
 

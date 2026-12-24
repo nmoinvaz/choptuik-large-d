@@ -180,7 +180,15 @@ iteration. What the last step leaves is at most q/(1−q) times that step.
 Φ′^k. So K e_{j,μ} is a sum over paths, each a chain of shifts s₁, s₂, … of the harmonic. Replace every norm in Op by
 the norm with the weight e^{σ|μ|}, and call the result Op_σ (it needs q_σ < 1). The paths with Σ|s_i| ≥ s then have
 total size at most e^{−σs}Op_σ, times the bound on A_e and the weight of the row they end in. The same holds for the
-powers with the weight x^j, where ρ becomes ρx. The program takes the best of 17 values of σ and 14 of x.
+powers with the weight x^j, where ρ becomes ρx.
+
+*The weighted norms are enclosed* (`Exact` in `nk_point.py`). Here the part of a field that is not stored matters: a
+bound of its norm bounds nothing once the weight is above 1. The change of variables f(u, θ) → f(xu, θ − iσ) keeps the
+equations with ρ replaced by ρx, and multiplies the coefficient (j, μ) by x^j e^{σμ}. So the program run on the moved Y
+encloses the moved fields with their remainders. For a real field the norm with weight x^j e^{σ|μ|} is |f₀| + 2Σ_{μ>0},
+at most twice the moved norm. Float norms at 17 values of σ and 14 of x only choose which few weights to enclose; any
+choice gives a bound. `nk_weight_check.py` compares the enclosures with the fields on a larger box (exit 0;
+`--mutate=unweighted`, the stored part with an unweighted error, is below the true norm at 5 of 8 weights and exits 1).
 
 - *Paths that leave the box at |μ| > L_m:* Σ|s_i| ≥ L_m + 1 − μ, with weight 1. Those that come back into the block have
   Σ|s_i| ≥ 2L_m + 2 − μ − M, with weight |X′A|, the largest |X′| column sum times |A_e|.
@@ -221,7 +229,8 @@ tk), on two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r�
 is missing. Every bound here is a sum of moduli, so this loses nothing. `nk_fixed.py` compares each operation with the
 ball arithmetic of `nk_cert.py` (exit 0; `--mutate=1`, which drops the error of the products, exits 1).
 
-**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`):
+**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`). These runs used float weighted norms, before `Exact`, so
+they prove nothing yet; they are being repeated:
 
 | D | J, M / Jc, Mc (M₂) | Z | r | Δ |
 |---|---|---|---|---|
@@ -277,10 +286,6 @@ fields follow, and with them |F′| ≤ 2 + (1+|e′|)k·Op′ and |X′| ≤ ma
 **Columns far out.** Their bounds (section 6) contain only norms of fields, |A_e|, e and ω. At each node the norms are
 raised by `grow` to hold for all real e up to halfway to the next node, with |T_k(s′) − T_k(s)| ≤ min(2, k²|s′−s|).
 
-**Weighted norms.** The change of variables f(u, θ) → f(xu, θ − iσ) keeps the equations with ρ replaced by ρx, and
-multiplies the coefficient (j, μ) by x^j e^{σμ}. So the same program run on the moved Y encloses the moved fields with
-their remainders. For a real field the norm with weight x^j e^{σ|μ|} is |f₀| + 2Σ_{μ>0}, at most twice the moved norm.
-
 **The end.** With Z, R and the constant C of the second derivative valid for all e in the box, Lemma 2 applies at each e
 with the same r.
 
@@ -295,8 +300,8 @@ with the same r.
 | X′F | 2.27×10⁻¹⁴ | 9.17×10⁻¹⁴ |
 
 C = 3.31×10⁸, and the inequalities of Lemma 2 hold with r = 6.14×10⁻¹³. So Δ(∞) = 1.643893745125 ± 6.3×10⁻¹³ and Δ(2002)
-= 1.649069145382 ± 3.0×10⁻¹³. This run used the program before its last changes (strict verdict, sharper bound of the
-high harmonics); it is to be repeated with the final one.
+= 1.649069145382 ± 3.0×10⁻¹³. This run used float weighted norms in the cuts of the matrices (section 6), so it is not
+yet a proof; it is to be repeated with the final program.
 
 *Comparison:* the full solver of `hp/` has 15 rows of Δ(D) with D > 2002. It shares no code with this program. The two
 agree to 2.7×10⁻¹⁸ at every one (`nk_box_compare.py`, exit 0; `--mutate=shift`, which moves ω by 10⁻⁹, exits 1).

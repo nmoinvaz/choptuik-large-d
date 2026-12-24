@@ -23,34 +23,11 @@ import numpy as np
 from flint import acb, arb, arb_mat
 
 from nk_fixed import Fld, Z0, mid, top, up
-from nk_point import Matrices, Norms, Point, State, grow, kw, pack, unpacked
+from nk_point import Norms, Point, grow, kw, pack, unpacked
 
 mutate = kw.get("mutate"); ELL = (3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 17.0, 20.0)
 node = lambda k, K: Fraction(round(np.cos(np.pi * (2 * k + 1) / (2 * K)) * 2 ** 30), 2 ** 30)
 ball = lambda f: arb(f.numerator) / f.denominator
-
-
-class Exact:
-    """norms of the exact fields at (Y, w), with weights exp(sigma |mu|) x^j: f(u, theta) -> f(x u, theta - i sigma) keeps the equations and only multiplies the coefficients, by exp(sigma mu) x^j.
-    So nk_point.State at the moved Y encloses the moved fields, its remainder e in the moved norm; for a real f the weighted norm is |f_0| + 2 sum over mu > 0, at most twice the moved one"""
-    KEYS = ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")
-    def __init__(s, st): s.st, s.N, s.memo = st, st.N, {}
-    def __call__(s, sg, x):
-        """the norms as a dict, the rows' sums of E, and the norm of what H multiplies beyond the box with the error of E"""
-        if (sg, x) not in s.memo:
-            st = s.st; a, b = arb(float(x)), arb(float(sg)); f = 2.0 if sg else 1.0
-            if sg or x != 1:
-                move = lambda F: (lambda pw, ex: Fld.of([[v * (pw[j] * ex[i]) if v is not Z0 else v for i, v in enumerate(q)] for j, q in enumerate(F.rows())], F.L))([a ** j for j in range(F.N + 1)], [(b * (i - F.L)).exp() for i in range(2 * F.L + 1)])
-                try: st = State(move(st.Y), st.w, st.e, st.rho * a, st.N, st.L, mid(move(st.Eh)), its=3, rigorous=True, most=1e-2); st.derivative_fields()
-                except AssertionError: st = None
-            if st is None: s.memo[sg, x] = None
-            else:
-                n = {}
-                for k in s.KEYS:
-                    F = getattr(st, k); A = F.moduli()[:, F.L:]; A[:, 1:] *= 2; n[k] = A.sum() * (1 + 1e-10) + f * F.e
-                    if k == "E": row = A.sum(1) * (1 + 1e-10)
-                s.memo[sg, x] = n, row, f * (st.out + 2 * st.eps)
-        return s.memo[sg, x]
 
 
 def cheb(s, K):
@@ -103,10 +80,9 @@ class Box:
 
     def sample(s, N, i):
         x = node(i, N); p = s.point(x); s.read(p); X = s.at(p, x, mutate); xs = sorted([float(node(k, N)) for k in range(N)]); g = [-1.0] + [(u + v) / 2 for u, v in zip(xs, xs[1:])] + [1.0]; r = xs.index(float(x)); gap = max(g[r + 1] - xs[r], xs[r] - g[r]) * (1 + 1e-9)
-        k2 = np.minimum(2.0, np.arange(s.K) ** 2 * gap); a, h = float(s.a), float(s.h); de = h * gap; e = float(p.e); low = max(a, e - de); w1 = float(s.aw @ k2); ex = []
+        k2 = np.minimum(2.0, np.arange(s.K) ** 2 * gap); a, h = float(s.a), float(s.h); de = h * gap; e = float(p.e); low = max(a, e - de); w1 = float(s.aw @ k2)
         def near(n, mt, sigma, q):
-            if not ex: ex.append(Exact(p.st))
-            return s.change(ex[0], mt, de, float(s.normY(sigma, q) @ k2), w1, sigma, q, low)
+            return s.change(p.exact, mt, de, float(s.normY(sigma, q) @ k2), w1, sigma, q, low)
         k = 1 / (1 - w1 / float(p.w)) * (1 + 1e-12); grownX = float(s.nX @ k2); p.reach = (de, k, 1.0); o = p.bounds(X, near); mt = p.mt; XA0 = o["XA"]; Af = 1 / np.sqrt(1 + (o["w0"] / k) ** 2) + o["e0"] + de; XA = top(Af, XA0 * k + (float(s.nX.sum()) * k * de + grownX * Af)) * (1 + 1e-9)          # |X'(e) A_e| for e up to the neighbors
         p.reach = (de, k, XA / XA0); far = o["far"]; f = far.n; b, rf = e + de, p.rf; t = b / (1 - b)
         # wide again with the enlarged weight: its last term is linear in it
@@ -123,7 +99,7 @@ class Box:
         dd = (top(Td, Tw) + t * rf * tE * f["Y"] + 1.01 * b * rf * ((1 + t * rf * f["E"]) * dZ + t * rf * tE * f["Z"]) * (f["W"] * d0 / 2 + src) + f["Z1"] * (dW * d0 / 2 + ds) + t * rf * (dP + 2 * tE) * d0) / (1 - q) * 1.01
         tV = 1.01 * XA * (rf * f["G"] * dd / 2 + dG * rf * d0 / 2 + dc * (f["W"] * d0 / 2 + src) + f["c"] * (dW * d0 / 2 + f["W"] * dd / 2 + ds) + dG * k / o["w0"]) + 20 * s.K * 2.3e-16 * s.nX.sum() * (2 + far.op); tF = 1.01 * XA * dG + 20 * s.K * 2.3e-16 * s.nX.sum() * up(sum((abs(z) for z in p.inblock()), arb(0)))
         res = dict(z=o["z"], zw=o["zw"], high=o["high"], wide=o["wide"], R=o["R"], tV=tV, tF=tF, XA=XA, w0=o["w0"] / k, e=b, n=np.array([f[v] for v in ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")]), N=N, i=i, box=np.array(s.tag()), own=top(o["z"].max(), o["zw"]))
-        if 2 * i == N - 1: res["B"] = np.array([s.ellipse(ex[0], mt, v) for v in ELL])
+        if 2 * i == N - 1: res["B"] = np.array([s.ellipse(p.exact, mt, v) for v in ELL])
         np.savez(f"{s.dir}/s{N}_{i}{mutate or str()}.npz", **res); print(f"node {i}/{N}: e {e:.4e} (up to {de:.1e} away) near columns {o['z'].max():.4f}, w {o['zw']:.1e}, high {o['high']:.4f}, wide {o['wide']:.4f}; R {o['R']:.2e}; |X'A| {XA0:.2e} (box {XA:.2e}); tau {tV:.1e}, {tF:.1e}", flush=True)
         if "B" in res: print("ellipses:", " ".join(f"{v:.0f}: {b[0]:.1e}, {b[1]:.1e};" for v, b in zip(ELL, res["B"])), flush=True)
 
