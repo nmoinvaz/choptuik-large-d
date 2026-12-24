@@ -248,21 +248,25 @@ def predicted_jump(a, gam, u, nc, norm):
     return norm * 1j * mp.exp(-1 / (2 * mp.mpf(u))) * tot
 
 
-def vacuity(path, mut):
+def vacuity(path, mut, M=1):
     """K6: C3's leave-one-out misfit with the stored a_k and (i) the stored JD_1, (ii) a made-up smooth function of the parameters"""
-    rows = [r for r in csv.DictReader(open(path)) if r["M"] == "1" and r["kind"] == "point"]
-    off = {"w+": (1, 0), "w-": (-1, 0), "D0im+": (0, 1), "D0im-": (0, -1), "w+2": (2, 0), "w+D0im+": (1, 1)}    # in units of delta, (omega, A)
+    rows = [r for r in csv.DictReader(open(path)) if r["M"] == str(M) and r["kind"] == "point"]
+    names = ["w", "D0im"] + (["D1re", "D1im"] if M == 3 else []); nq = len(names)
+    off = {}
+    for i, nm in enumerate(names):
+        for sg in (1, -1): off[f"{nm}{'+' if sg > 0 else '-'}"] = tuple(sg if k == i else 0 for k in range(nq))
+    off["w+2"] = tuple(2 if k == 0 else 0 for k in range(nq)); off["w+D0im+"] = tuple(1 if k < 2 else 0 for k in range(nq))    # in units of delta
     out = []
     for d in sorted({r["delta"] for r in rows}, key=float):
         pts = {}
         for r in rows:
             if r["delta"] == d: pts.setdefault(r["point"].split("@")[0], {})[r["quantity"]] = r["value"]
         tags = [t for t in off if t in pts]; dv = float(d)
-        a = np.array([[complex(pts[t]["a0"]), complex(pts[t]["a1"])] for t in tags])
+        nk = M + 1; a = np.array([[complex(pts[t][f"a{k}"]) for k in range(nk)] for t in tags])
         jd = np.array([complex(pts[t]["JD1"]) for t in tags])
         x = np.array([off[t] for t in tags], float) * dv
-        g = np.array([0.31 - 0.8j, -1.7 + 0.4j]); q = np.array([0.9 + 0.2j, -0.3 + 1.1j, 0.5 - 0.6j])
-        fake = (x @ g) + q[0] * x[:, 0] ** 2 + q[1] * x[:, 0] * x[:, 1] + q[2] * x[:, 1] ** 2
+        rng = np.random.default_rng(5); g = rng.normal(size=nq) + 1j * rng.normal(size=nq); q = rng.normal(size=(nq, nq)) + 1j * rng.normal(size=(nq, nq))
+        fake = (x @ g) + np.einsum("pi,ij,pj->p", x, q, x)
         if mut == "rough": fake = (x @ g) * np.sqrt(np.abs(x).sum(1) / dv) * np.sign(x[:, 0] + 0.3)
         def loo(b):
             m = []
@@ -273,13 +277,13 @@ def vacuity(path, mut):
         out.append((dv, loo(jd), loo(fake)))
         print(f"   delta {dv:g}: leave-one-out misfit {out[-1][1]:.1e} for the stored JD_1, {out[-1][2]:.1e} for a made-up smooth function of the two parameters")
     ok = all(m[2] < 5 * m[1] for m in out) and len(out) > 1 and 5 < out[1][2] / out[0][2] < 20     # within a factor 5 of the stored JD_1, and O(delta)
-    print(("ok   " if ok else "FAIL ") + "K6 C3 cannot tell the stored JD_1 from a made-up smooth function: misfit stored / made-up " + ", ".join(f"{m[1]:.1e} / {m[2]:.1e} at {m[0]:g}" for m in out))
+    print(("ok   " if ok else "FAIL ") + f"K6 (M = {M}) C3 cannot tell the stored JD_1 from a made-up smooth function: misfit stored / made-up " + ", ".join(f"{m[1]:.1e} / {m[2]:.1e} at {m[0]:g}" for m in out))
     sys.exit(0 if ok else 1)
 
 
 def main():
     kw = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--"))
-    if "vacuity" in kw: vacuity(kw["vacuity"], kw.get("mutate"))
+    if "vacuity" in kw: vacuity(kw["vacuity"], kw.get("mutate"), int(kw.get("M", 1)))
     M = int(kw.get("M", 1)); r1 = float(kw.get("r1", 0.25)); delta = float(kw.get("delta", 1e-3)); mut = kw.get("mutate"); prec = int(kw.get("prec", 1200))
     J = int(kw.get("J", 260)); nc = int(kw.get("nc", 7)); fails = []; t0 = time.time()
     assert M == 1, "only M = 1 is written"
