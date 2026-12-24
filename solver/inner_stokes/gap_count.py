@@ -36,6 +36,10 @@ D/known the known-answer box. A gap without a grid in D is left out.
     python3 gap_count.py zeros --dir=D [--csv=data/gap_count_zeros.csv] [--todo=file]
         one row per ZERO cell and radius, with the zero third_zero.py locate found (D/gapN/zero_*) and the nearest
         zero of the ladder's table. --todo=FILE writes "gap A w record" for the ZERO cells without a located zero.
+    python3 gap_count.py plant --dir=D [--gaps=7,8] [--mutate=noplant]
+        one zero planted at the centre of a base cell near the middle of each gap with a grid in D (r1 times
+        (A - A0) + i (w - w0)): it must be one more ZERO cell, holding the plant with winding +1, no cell unresolved, the
+        leaf windings adding to the box's. --mutate=noplant counts the unplanted values: must exit 1.
     python3 gap_count.py noise --dir=D [--list] [--mutate=noise]
         r1 at points re-tuned at 192 bits, order 30, local tolerance 1e-30 (third_zero.py tune --out=D/gapN/noise/*.json
         --from=the point's own record) against the grid's: |dr1| / |r1| at most NOISE. --list prints "gap A w record" of
@@ -148,8 +152,8 @@ def count(val, gap, why={}, corners_only=False):
     return leaves, need, whole
 
 
-def planted(val, at):
-    return {k: z * complex(k[0] - at[0], 2 * (k[1] - at[1])) for k, z in val.items()}
+def planted(val, at, wt=2):
+    return {k: z * complex(k[0] - at[0], wt * (k[1] - at[1])) for k, z in val.items()}
 
 
 def holds(r, p):
@@ -228,6 +232,45 @@ def known(o):
     good = ok and ok2 and ok3
     print(f"KNOWN {'PASS' if good else 'FAIL'}" + (f" [mutated: {mut}]" if mut else ""))
     return 0 if good else 1
+
+
+def plant_at(gap):
+    """the centre of the base cell nearest the middle of the gap's box"""
+    (a0, da, na), (w0, dw, nw) = gap
+    return r9(a0 + (na // 2 - 0.5) * da), r9(w0 + (nw // 2 - 0.5) * dw)
+
+
+def plant(o):
+    """one zero planted at the centre of a base cell near the middle of each gap with a grid in --dir (or of --gaps=7,8):
+    r1 times (A - A0) + i (w - w0), as third_zero.py cells --plant does. The count must show one more ZERO cell, holding
+    the plant with winding +1, the leaf windings adding up to the box's. --mutate=noplant counts the unplanted values
+    as if planted: must exit 1."""
+    d, mut = o["dir"], o.get("mutate")
+    names = o["gaps"].split(",") if "gaps" in o else list(GAPS)
+    ok, n = True, 0
+    for name in names:
+        grid = os.path.join(d, f"gap{name}", "g_grid.jsonl")
+        if not os.path.exists(grid):
+            continue
+        gap = GAPS[name]
+        _, val, why = read(grid)
+        at = plant_at(gap)
+        leaves, _, whole = count(val, gap, why)
+        plain = [r for r in leaves if r[8] == "ZERO"]
+        pv = val if mut == "noplant" else planted(val, at, 1)
+        leaves2, _, whole2 = count(pv, gap, why)
+        zc = [r for r in leaves2 if r[8] == "ZERO"]
+        here = [r for r in zc if holds(r, at)]
+        left = sum(r[8] in ("REFINE", "INCOMPLETE") for r in leaves2)
+        good = (len(zc) == len(plain) + 1 and len(here) == 1 and here[0][5] == 1 and not left
+                and whole2 == sum(r[5] or 0 for r in leaves2))
+        ok &= good
+        n += 1
+        print(f"gap {name}: plant at {at}: {len(plain)} ZERO cells before, {len(zc)} after, {len(here)} holding the "
+              f"plant (winding {[r[5] for r in here]}), {left} unresolved, box {whole2}: {'PASS' if good else 'FAIL'}")
+    ok &= n > 0
+    print(f"PLANT {'PASS' if ok else 'FAIL'}" + (f" [mutated: {mut}]" if mut else ""))
+    return 0 if ok else 1
 
 
 def tuned(key, val):
@@ -416,7 +459,7 @@ def noise(o):
 
 def main():
     argv = sys.argv[1:]
-    if not argv or argv[0] not in ("list", "selftest", "known", "cells", "join", "zeros", "noise"):
+    if not argv or argv[0] not in ("list", "selftest", "known", "cells", "join", "zeros", "noise", "plant"):
         print(__doc__)
         return 2
     o = opts(argv[1:])
@@ -425,7 +468,8 @@ def main():
             for a, w in base_points(GAPS[o["gap"]] if o["gap"] in GAPS else KNOWN):
                 fh.write(f"{a},{w}\n")
         return 0
-    run = {"selftest": selftest, "known": known, "cells": cells, "join": join, "zeros": zeros, "noise": noise}
+    run = {"selftest": selftest, "known": known, "cells": cells, "join": join, "zeros": zeros, "noise": noise,
+           "plant": plant}
     return run[argv[0]](o)
 
 

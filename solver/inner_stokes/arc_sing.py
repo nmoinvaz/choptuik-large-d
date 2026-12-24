@@ -5,9 +5,11 @@ last Taylor coefficients of the state (leg parameter t): c_k / c_{k+1} -> t_s, c
 sits at xi(t + t_s) and has a pole of order p (p is the fit's, not a proof). Not a certificate.
 
     python3 arc_sing.py trace --from=rec.json --A=a --w=w [--p=A,w,B3,C3] [--rho=0.12] [--prec=128] [--num_tol=1e-22]
-                              [--num_n=20] [--arg=5pi/16 factor of pi/8 as a decimal, default 2.5] [--r0=] [--out=f.csv]
-                              [--cpu_limit=s] [--every=n]
+                              [--num_n=20] [--arg=2.5 (units of pi/8)] [--r0=] [--out=f.csv]
+                              [--cpu_limit=s] [--every=n] [--cols=1] [--num_rate=2]
         the start harmonics are --p (A, w, B3, C3) or --from's tuned record moved to (A, w) as m7_wind.py tune does.
+        --cols=1 also carries the derivative columns and the step rule of the real runs (m7_wind.py tune), and
+        adds the binding rule (traj, rate or colJ), A0 (the linearization's row-sum norm), h_rate, h_col, Wmax.
         one CSV row per --every-th step: leg, t, h, |xi|, arg xi, the singularity's xi_s (re, im), its distance to the
         path point in units of h, the pole order p, the fit's spread, and the largest |D|.
 """
@@ -56,7 +58,6 @@ def trace(o):
     import certify_M_lohner as CL
     import certify_M_sys as CS
     from flint import acb, arb, ctx, acb_mat
-    import flint
     MZ, CM, path = W.setup(o)
     CM.NUM_N = int(o.get("num_n", 20))
     M = MZ.M
@@ -78,7 +79,7 @@ def trace(o):
         os.environ["CERTIFY_M_START"] = old
     ctx.prec = CM.PREC
     N, tol = CM.NUM_N, CM.NUM_TOL
-    y = [acb(v.mid()) for v in vals] + [acb(CS.W0() * p[1]).mid() if False else acb((CS.W0() * p[1]).mid())]
+    y = [acb(v.mid()) for v in vals] + [acb((CS.W0() * p[1]).mid())]
     nd = s.nd
     limit = float(o.get("cpu_limit", 1e9))
     every = int(o.get("every", 50))
@@ -92,7 +93,6 @@ def trace(o):
     Wc = None
     if "cols" in o:
         from flint import acb_mat
-        vals2, cols_, _, _ = CM.start_data(M, p, dirs) if False else (None, None, None, None)
         old = os.environ.get("CERTIFY_M_START")
         os.environ["CERTIFY_M_START"] = "placeholder"
         _, cols_, _, _ = CM.start_data(M, p, dirs)
@@ -141,8 +141,7 @@ def trace(o):
                 if est:
                     ts, pp, sp = est
                     # xi at t + t_s (complex t): the leg's analytic formula
-                    from flint import acb as _a
-                    xs = leg.xi(_a(t) + _a(ts.real, ts.imag))
+                    xs = leg.xi(acb(t) + acb(ts.real, ts.imag))
                     row += [float(xs.real.mid()), float(xs.imag.mid()), abs(ts) / h, pp, sp]
                 else:
                     row += [None] * 5
