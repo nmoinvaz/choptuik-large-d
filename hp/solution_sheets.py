@@ -10,9 +10,9 @@ tables with the real D values and errors. notes/SOLUTION_SHEETS.md has the verdi
 Run from the repository root, four processes, each command under 10 minutes; RUNS is any directory for the outputs:
 
     python3 hp/solution_sheets.py check [--mutate=sheet|noise|branch|smooth]      # the mutations must exit 1
-    python3 hp/solution_sheets.py accuracy                                        # leave-one-out errors of the rows
+    python3 hp/solution_sheets.py accuracy --out=RUNS/accuracy.csv                # leave-one-out errors of the rows
     python3 hp/solution_sheets.py plants --grid=G --floor=F --out=RUNS/plants_G_F.csv
-        # G strong, far, weak, weaker, near, each with F 0 and F 1e-14; and G sparse with F 0
+        # G strong, far, weak, weaker, near, named, each with F 0 and F 1e-14; and G sparse with F 0
     python3 hp/solution_sheets.py real --out=RUNS/real.csv
     python3 hp/solution_sheets.py difference --out=RUNS/difference.csv
     python3 hp/solution_sheets.py table --runs=RUNS                               # writes hp/data/solution_sheets.csv
@@ -159,21 +159,36 @@ def loo_first(first, D_targets=None):
     return out
 
 
-def accuracy():
+def accuracy(path=None):
+    """The leave-one-out errors of the three solutions' rows, printed and, with path, written as CSV."""
+    records = []
+
+    def add(function, lo, hi, values, degree=""):
+        s = sorted(values)
+        records.append({"table": "accuracy", "function": function, "kind": "D %g to %g" % (lo, hi), "rows": len(s),
+                        "degree": degree, "median": mp.nstr(s[len(s) // 2], 3), "p90": mp.nstr(s[9 * len(s) // 10], 3),
+                        "max": mp.nstr(s[-1], 3)})
+        print("solution %s, %s: %d rows, leave-one-out median %s, 90%% %s, max %s" %
+              (function, records[-1]["kind"], len(s), records[-1]["median"], records[-1]["p90"], records[-1]["max"]))
+
     with mp.workdps(DPS):
         first = read_first()
         miss = loo_first(first)
         for lo, hi in ((3, 4), (4, 6), (6, 12), (12, 36), (36, 74), (74, 300), (300, 1e6)):
-            s = sorted(miss[i] for i, r in enumerate(first) if lo <= r[1] < hi)
-            if s:
-                print(f"solution 1, D {lo} to {hi}: {len(s)} rows, leave-one-out miss median "
-                      f"{mp.nstr(s[len(s) // 2], 3)}, 90% {mp.nstr(s[9 * len(s) // 10], 3)}")
+            values = [miss[i] for i, r in enumerate(first) if lo <= r[1] < hi]
+            if values:
+                add("1", lo, hi, values)
         for name, t in (("2", read_second()), ("3", read_third())):
             a = loo_table(t)
-            print(f"solution {name}: {len(t)} rows, degree {next(iter(a.values()))[2]}")
-            for D in sorted(t):
-                extra = f" omitted harmonic {mp.nstr(t[D][2], 3)}" if name == "3" else ""
-                print(f"  D {D:g}: sigma {mp.nstr(a[D][0], 3)} miss {mp.nstr(a[D][1], 3)}{extra}")
+            degree = next(iter(a.values()))[2]
+            for lo, hi in ((36, 74), (74, 170), (170, 1e4)):
+                values = [a[D][0] for D in t if lo <= D < hi]
+                if values:
+                    add(name, lo, hi, values, degree)
+            if name == "3":
+                add("3 omitted harmonic", 47, 1291, [abs(t[D][2]) for D in t])
+    if path:
+        write_csv(path, records)
 
 
 # Rows with their accuracy, and the plants. Both methods take their data from here.
@@ -691,7 +706,7 @@ def show(z):
     return "%.4f%+.4fi" % (z.real, z.imag)
 
 
-GRIDS = ("strong", "far", "weak", "weaker", "near", "sparse")
+GRIDS = ("strong", "far", "weak", "weaker", "near", "named", "sparse")
 
 
 def grid(name):
@@ -704,6 +719,8 @@ def grid(name):
     if name in ("weak", "weaker"):
         factors = ("1e-2",) if name == "weak" else ("1e-4", "1e-6")
         return [(point_text(r, a), f, ("1",)) for f in factors for r in (0.1, 0.3) for a in ANGLES]
+    if name == "named":                                      # the branch points the pass criteria named
+        return [(k, "1", ("1",)) for k in PLANTS.values()] + [("b", "1", ("1",)), ("c", "1", ("1",))]
     if name == "near":                                       # around the real crossing of solutions 1 and 2, e = 0.0236
         return [(point_text(r, a), "1", ("1",)) for r in (0.01, 0.02) for a in ANGLES]
     if name == "sparse":
@@ -932,14 +949,15 @@ def run_difference(path):
 
 def run_table(directory, path=None):
     """Put the runs' CSVs of one directory into data/solution_sheets.csv."""
-    names = ["real.csv", "difference.csv"] + ["plants_%s_%s.csv" % (g, f) for g in GRIDS[:-1] for f in FLOORS] \
+    names = ["accuracy.csv", "real.csv", "difference.csv"] + ["plants_%s_%s.csv" % (g, f) for g in GRIDS[:-1] for f in FLOORS] \
         + ["plants_sparse_0.csv"]
     records = []
     for name in names:
         with open(os.path.join(directory, name), newline="") as f:
             records += list(csv.DictReader(f))
     columns = ["table", "pair", "method", "floor", "function", "target", "kind", "factor", "left", "window", "family",
-               "degree", "rows", "targets", "wrms", "R", "miss", "found", "excluded", "points", "support"]
+               "degree", "rows", "targets", "wrms", "R", "miss", "found", "excluded", "points", "support", "median",
+               "p90", "max"]
     with open(path or os.path.join(DATA, "solution_sheets.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=columns, restval="", lineterminator="\n")
         w.writeheader()
@@ -1049,7 +1067,7 @@ if __name__ == "__main__":
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     options = dict(a[2:].split("=", 1) for a in sys.argv[2:])
     if command == "accuracy":
-        accuracy()
+        accuracy(options.get("out"))
     elif command == "plants":
         run_plants(options["grid"], options["out"], options.get("floor", "0"))
     elif command == "real":
@@ -1063,5 +1081,5 @@ if __name__ == "__main__":
     elif command == "check":
         sys.exit(check(options.get("mutate")))
     else:
-        sys.exit("commands: accuracy; plants --grid=strong|weak|near|sparse --out=F [--floor=1e-14]; real --out=F; "
+        sys.exit("commands: accuracy [--out=F]; plants --grid=G --out=F [--floor=1e-14]; real --out=F; "
                  "difference --out=F; table --runs=DIR; score; check [--mutate=sheet|noise|branch|smooth]")
