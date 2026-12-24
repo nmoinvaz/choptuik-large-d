@@ -15,7 +15,7 @@ up to --grow times the last, for which the predictions of degree k and k - 1 dif
 A D is solved, and Newton ends, at |F| 1e-31 or less within --it steps. One of 6 steps or fewer lets the step grow, 7 or 8 keep it, and more halve
 it, though not below --keep. One not solved is retried at half the step; under 1e-10 the march ends. With --stop_over, a solved start of degree 3 or more that needed over
 that many steps ends it with exit 3. A solve whose first step is 1e-6 or more, or whose
-third or later step is not 10 times shorter than the one before, is given up. With --own, a solved state whose tail ratios
+fourth or later step is not 2 times shorter than the one before, is given up. With --own, a solved state whose tail ratios
 are over APART from ladder_reduce.py's rule is tied to its own (ladder_8up_ties.py) and solved again before it is used. Exit 0 where --to is reached.
 """
 import json
@@ -88,7 +88,7 @@ def solve(meta, D, start, kf, threads, it, ties=None):
     def watch(z, nF, zn, top, big, ordinary):
         steps.append(big)
         sizes.append(nF)
-        if abs(delta(zn) - delta(start)) > 0.01 or steps[0] >= 1e-6 or (len(steps) > 2 and big > max(steps[-2] / 10, 1e-20)):
+        if abs(delta(zn) - delta(start)) > 0.01 or steps[0] >= 1e-6 or (len(steps) > 3 and big > max(steps[-2] / 2, 1e-20)):
             return "stop"
         if big <= 1e-12 and nF <= 1e-31 and (nF <= 1e-40 or (ordinary and top > 0.5 * nF)):
             return "floor"
