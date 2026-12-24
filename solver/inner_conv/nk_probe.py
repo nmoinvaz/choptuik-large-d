@@ -5,14 +5,19 @@ A certificate run is made and its X', center and column bounds are kept (--state
 then computed again here, sharing no code with nk_cert.py: c = exp((1/4) int Y^2) comes from the recursion p c_p = sum k q_k
 c_(p-k), the products run over boxes of --P powers and --H harmonics beyond the column, and X' is applied in balls.
 
-    nk_probe.py --state=FILE [--mutate=dropie|half|swap|i2] [--P=150] [--H=160] [--procs=4] [--csv=FILE] [--only=block|d2|fd] START J M [nk_cert.py's options]
+    nk_probe.py --state=FILE [--mutate=dropie|half|swap|i2|smallbox] [--P=150] [--H=160] [--procs=4] [--csv=FILE] [--only=block|d2|fd|box|stale] START J M [nk_cert.py's options]
 
-The table of the review is written by the commands below, from this directory. START is a conv.py state with 21 harmonics and
+--only=stale exits 1 when the residual the run used for R is not that of its final center, as with --its=1.
+
+The tables of the review are written by the commands below, from this directory. START is a conv.py state with 21 harmonics and
 46 powers, and C the center made from it by
 nk_cert.py START 56 29 --M2=95 --rho=39/1024 --Jc=90 --Mc=51 --goal=1e-14 --save=C
 
     nk_probe.py --state=p41.pkl --csv=data/nk_probe.csv C 50 27 --M2=85 --rho=41/1024 --Jc=90 --Mc=51 --goal=1e-14
     nk_probe.py --state=p39.pkl --csv=data/nk_probe.csv C 56 29 --M2=95 --rho=39/1024 --Jc=90 --Mc=51 --goal=1e-14
+    nk_probe.py --state=p41.pkl --csv=data/nk_probe.csv --only=block --mutate=half|swap|dropie C 50 27 ... (as above)
+    nk_probe.py --state=p41.pkl --csv=data/nk_probe.csv --only=fd --mutate=dropie|i2 C 50 27 ...
+    nk_probe.py --state=its1.pkl --csv=data/nk_probe.csv --only=stale START 30 15 --its=1
 
 and data/nk_review_runs.csv, the reruns of nk_cert.py, by  nk_probe.py --collect=DIR --csv=data/nk_review_runs.csv  from the logs
 run_NAME.log in DIR (their first line is the command, rerun.rc holds the exit codes), which also exits 1 when two enclosures of
@@ -20,7 +25,10 @@ Delta do not overlap (--mutate=apart must).
 
 Exit 0 when every ratio |exact| / bound is at most 1 and the checks of the derivative pass, 1 otherwise. Mutations, each of
 which must exit 1: dropie drops the term I_e cZ of the derivative; half halves every bound whose ratio is above 0.5; swap
-swaps two rows of X'; i2 drops int hk/2 from the second derivative, which the difference quotient must catch."""
+swaps two rows of X'; i2 drops int hk/2 from the second derivative, which the difference quotient must catch.
+
+--only=box compares a few columns on two boxes, and exits 1 when they differ by more than 1e-6; with --mutate=smallbox the
+first box is too small and it must."""
 import json
 import multiprocessing as mp
 import os
@@ -368,12 +376,26 @@ def main():
     say(f"balls holding 0 that nk_cert left unmultiplied: {S['skipped']['A'][0]} in apply_A (largest {S['skipped']['A'][1]:.1e}), {S['skipped']['B'][0]} in apply_B (largest {S['skipped']['B'][1]:.1e})")
     say(f"A(cZ) behind the run's R differs from A(cZ) at its final (Y, w) by at most {S['stale']:.1e}")
     bad = []; csv = []
+    csv.append(("balls holding 0 left unmultiplied", S["skipped"]["A"][0] + S["skipped"]["B"][0], max(S["skipped"]["A"][1], S["skipped"]["B"][1]), "", ""))
+    csv.append(("A(cZ) behind R minus A(cZ) at the final center", 1, S["stale"], "", ""))
+    if only == "stale":
+        if not S["stale"] < 1e-20: bad.append("R is the residual of an earlier center")
+        return report(kw, S, bad, csv)
     if only in (None, "fd"):
         for name, d in fd_check(S, mutate).items():
             say(f"difference quotient, {name}: relative difference {d:.1e}")
             if not d < 1e-8: bad.append("derivative " + name)
             csv.append(("difference quotient " + name.replace(",", ";"), 1, d, "", ""))
     if only == "fd": return report(kw, S, bad, csv)
+    if only == "box":
+        small = Model(S, 20, 30) if mutate == "smallbox" else Model(S, int(kw.get("P", 150)), int(kw.get("H", 160)))
+        large = Model(S, int(kw.get("P", 150)) + 50, int(kw.get("H", 160)) + 60)
+        J, M2 = S["J"], S["M2"]
+        for j, mu in ((0, 1), (J, 1), (J + 1, 1), (41, -33), (J + 1, M2 + 2), (J + 2, 1)):
+            a, b = float(small.column(j, mu).mid()), float(large.column(j, mu).mid()); d = abs(a - b) / b
+            say(f"column j {j}, mu {mu}: {a:.12g} on the box, {b:.12g} on the box with 50 more powers and 60 more harmonics, relative difference {d:.1e}")
+            if not d < 1e-6: bad.append(f"box at j {j}, mu {mu}")
+        return report(kw, S, bad, csv)
     MODEL = Model(S, int(kw.get("P", 150)), int(kw.get("H", 160)), mutate)
     say(f"fields to power {MODEL.P} and harmonic {MODEL.H}; |cZ| on this box {float(sum((abs(x) for r in MODEL.G.rows for x in r), arb(0)).mid()):.3f}")
     # the residual and the reality of the center
@@ -398,7 +420,7 @@ def main():
             top = max(rs, key=ratio); over = sum(ratio(r) > 1 for r in rs)
             say(f"{cls:22s} {len(rs):4d} columns: largest ratio {ratio(top):.7f} at j {top[1]}, mu {top[2]} (|(1-X'F')e| {top[3]:.6g}, bound {top[4]:.6g}); over 1: {over}")
             if over: bad.append(cls)
-            csv.append((cls, len(rs), ratio(top), *(("", "") if cls == "column of w" else top[1:3])))
+            csv.append((cls, len(rs), ratio(top), *(("", "") if cls == "column of w" else top[1:3]), over))
     if only in (None, "d2"):
         pr = pairs(S); got = pool.map(one_pair, pr, chunksize=1)
         top = max(got, key=lambda t: t[1]); ratio = top[1] / S["C2"]
@@ -410,11 +432,11 @@ def main():
 
 
 def report(kw, S, bad, csv):
-    if "csv" in kw and not kw.get("mutate"):
+    if "csv" in kw:
         new = not os.path.exists(kw["csv"])
         with open(kw["csv"], "a") as f:
-            if new: f.write("rho,J,M,M2,class,count,ratio_or_difference,at_j_or_h,at_mu_or_k\n")
-            for row in csv: f.write(f"{S['rf']},{S['J']},{S['M']},{S['M2']},{row[0]},{row[1]},{row[2]:.7g},{row[3]},{row[4]}\n")
+            if new: f.write("rho,J,M,M2,mutate,class,count,ratio_or_difference,at_j_or_h,at_mu_or_k,over_1\n")
+            for row in csv: f.write(f"{S['rf']},{S['J']},{S['M']},{S['M2']},{kw.get('mutate', '')},{row[0]},{row[1]},{row[2]:.7g},{row[3]},{row[4]},{row[5] if len(row) > 5 else ''}\n")
     say("FAILS: " + ", ".join(bad) if bad else "PASSES: nothing above its bound")
     return 1 if bad else 0
 
