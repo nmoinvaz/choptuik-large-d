@@ -20,7 +20,7 @@ Checks (exit 0 when every one passes, 1 otherwise):
   U  uniqueness radius r_big <= rho_b (the radius of Lemma C), the runs at M = 199, 259 of data/trunc_cut.csv against the ball of T' (necessary condition)
   H  how low (printed, not a check): the least M of this method when m0 may be below the log's M2 (D' does not use the matrices' columns)
 
-    trunc_review2_check.py [--only=N,I,E,V,N',D,K,Z,U,H] [--center=FILE] [--log=FILE] [--mutate=NAME]
+    trunc_review2_check.py [--only=N,I,E,V,N',D,K,Z,U,H] [--center=FILE] [--log=FILE] [--csv=BOUNDS.csv] [--mutate=NAME]
 --mutate=   (each must exit 1)
   k0        the integral norm with 1/k instead of 1/(k + 1)           intk     the integral norm with 1/(k + 2)
   noac      a_c = 0 (a_c halved is not a fault: the two sources of c - c_M split E)   noshift  Lemma N' at the center (no shift of the point)
@@ -362,7 +362,7 @@ class Bnd:
 
 def check_Z():
     if not NORMS: check_N()
-    B = Bnd(); ok = True; rows = {int(r["M"]) if r["M"] != "inf" else math.inf: r for r in csv.DictReader(open(os.path.join(DATA, "trunc_bounds2.csv")))}
+    B = Bnd(); ok = True; rows = {int(r["M"]) if r["M"] != "inf" else math.inf: r for r in csv.DictReader(open(kw.get("csv", os.path.join(DATA, "trunc_bounds2.csv"))))}
     for M in (135, 137, 155):
         v = B.verdict(M); r = rows[M]; good = True
         for mine, theirs in ((v["zA"], r["Z_near"]), (v["zH"], r["Z_high_wide"]), (v["zD"], r["Z_direct"]), (v["Z"], r["Z_M"]), (v["RM"], r["R_M"]), (v["r"], r["r"])):
