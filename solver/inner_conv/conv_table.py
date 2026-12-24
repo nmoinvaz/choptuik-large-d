@@ -9,7 +9,7 @@
 
 STATE.npz is a state of conv_v.py. At a D the final point is the largest M of the ladder at its largest J. The change by M is its
 distance from M - 2 at the same J, the change by J from the J before at the same M, and the quoted error is the larger of the two: an
-estimate from the ladder, not an enclosure. The difference from the full solve is Delta here minus Delta of hp/data/delta_all.csv
+estimate from the ladder, not an enclosure. radius is that of the series in v at the final point, from its coefficients. The difference from the full solve is Delta here minus Delta of hp/data/delta_all.csv
 (first solution) or hp/data/second_solution_low.csv (second). Where delta_all.csv has no row at D, the value is a Lagrange
 interpolation through the 8 nearest rows of kind dd, and ref_spread is its distance from the one through 10."""
 import csv
@@ -32,7 +32,7 @@ sys.path.insert(0, HP)
 from dd_parts import D_exact, total  # noqa: E402
 
 LADDER = "9:80,11:80,13:80,15:80,17:80,17:120,17:170,15:170"
-FIELDS = ["solution", "D", "M", "J", "a", "Delta", "change_M", "change_J", "diff_full", "R", "error", "full_err", "full_source", "ref_spread",
+FIELDS = ["solution", "D", "M", "J", "a", "Delta", "change_M", "change_J", "diff_full", "R", "radius", "error", "full_err", "full_source", "ref_spread",
           "diff_300bit"]
 
 
@@ -99,7 +99,7 @@ class Full:
         s.first = {}
         for r in rows_of("delta_all.csv"): s.first.setdefault(D_exact(r), r)
         s.dd = sorted((D, r) for D, r in s.first.items() if r["kind"] == "dd")
-        s.second = {Fraction(r["D"]): r for r in rows_of("second_solution_low.csv")}
+        s.second = {D_exact(r, "direct"): r for r in rows_of("second_solution_low.csv")}  # its D are whole numbers
 
     def at(s, sol, D):
         if D == "inf": return None
@@ -141,7 +141,7 @@ def make(dirs, out, mpdir, compare=True):
         last, cm, cj = ladder_errors(recs[sol, D]); err = None if cm is None or cj is None else max(cm, cj)
         ref = full.at(sol, D) if full else None; q = high.get((sol, D, last["M"], last["J"])); e2 = lambda v: "" if v is None else "%.1e" % v
         rows.append(dict(solution=sol, D=D, M=last["M"], J=last["J"], a=last["a"], Delta="%.15f" % last["Delta"], change_M=e2(cm), change_J=e2(cj),
-                         diff_full=e2(None if ref is None else float(mp.mpf(last["Delta"]) - ref[0])), R=e2(last["R"]), error=e2(err),
+                         diff_full=e2(None if ref is None else float(mp.mpf(last["Delta"]) - ref[0])), R=e2(last["R"]), radius="%.3f" % last["radius"], error=e2(err),
                          full_err="" if ref is None else ref[1], full_source="" if ref is None else ref[2],
                          ref_spread="" if ref is None or ref[3] == "" else e2(ref[3]), diff_300bit=e2(None if q is None else float(mp.mpf(last["Delta"]) - mp.mpf(q)))))
     with open(out, "w", newline="") as h:
