@@ -13,7 +13,8 @@ All of it also trusts python-flint, FLINT and the error bound of float64 matrix 
 of each section. Nothing here excludes solutions outside the balls, and nothing here is a statement about S₁.
 
 Code: `solver/inner_conv/nk_cert.py` (the bounds at D = ∞), `nk_point.py` (section 6, finite D), `form_check.py`
-(section 1), `conv.py` (the start). The method and the variables: [notes/CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md).
+(section 1), `conv.py` (the start). The method and the variables:
+[notes/CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md).
 
 ## 1. The equations in divergence form
 
