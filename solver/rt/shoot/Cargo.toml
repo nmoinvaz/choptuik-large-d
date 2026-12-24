@@ -11,9 +11,9 @@ description = "The Reiterer-Trubowitz equations of the discretely self-similar s
 all-sizes = []
 
 [dependencies]
-# the versions hp/Cargo.toml pins
+# the newest releases
 multidouble = "=10.5.1"
-multishoot = "=10.2.2"
+multishoot = "=11.0.0"
 multisolver = "=0.9.3"
 rayon = "1.10"
 

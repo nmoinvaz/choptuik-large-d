@@ -4,10 +4,10 @@
 #[allow(dead_code)]
 mod eqs;
 use eqs::Rt;
-use multishoot::lane::{Dtn, Du, Fu, Fun, Lane};
+use multishoot::lane::{Dtn, Fu, Fun, Lane, DV};
 use multishoot::multidouble::linalg::DDLu;
-use multishoot::periodic::{sin_cos_grid, Parity};
-use multishoot::{Double, Equations, ExtraRow, Plan, Problem, Shooting, DD};
+use multishoot::periodic::{dmat_c, sin_cos_grid, Parity};
+use multishoot::{Double, Equations, ExtraRow, Fl, Plan, Problem, Shooting, DD};
 use std::collections::HashMap;
 use std::time::Instant;
 
@@ -45,6 +45,11 @@ fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
     let mut sh = Shooting::new(Rt::<B>::new(d, kc, ks, nodes[0], *nodes.last().unwrap()), nodes, kt);
     let terms = (0..m).map(|j| (2 * m + j, sin_cos_grid(Parity::Odd, m, j, 1).1)).collect();
     sh.extra.push(ExtraRow { terms, rhs: DD::ZERO });
+    match kw.get("mat").map(|v| v.as_str()) {
+        Some("dense") => (sh.eq.de, sh.eq.od) = (dmat_c(Parity::Even), dmat_c(Parity::Odd)),
+        Some("fft") => println!("  products by FFT: {:?} {:?}", sh.eq.de.d.use_fft(), sh.eq.od.d.use_fft()),
+        _ => {}
+    }
     let plan = Plan { kt, tol: g("plan_tol", 1e-30), hmax: 0.5 };
     let (tp, _) = time(3, || sh.try_plan_segments(&z[0], &z[1], &plan).unwrap());
     let steps: Vec<usize> = sh.segs.iter().map(|v| v.len() - 1).collect();
@@ -57,6 +62,11 @@ fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
     println!("  residual {t1:9.4} s, serial {t2:9.4} s, max|F| {fm:.2e}");
     let (t3, prep) = time(5, || sh.eq.try_prepare(&z[0], &z[1]).unwrap());
     println!("  prepare {t3:9.4} s");
+    let (o, og) = (sh.off_right(), sh.off_global());
+    let fld = |i: usize| Fl::<DV, B>::load(&z[0][o + i * m..o + (i + 1) * m], &z[1][o + i * m..o + (i + 1) * m]);
+    let mu = DV::splat(DD::new(z[0][og], z[1][og]));
+    let (t4, _) = time(5, || sh.eq.cone::<DV>(&[fld(0), fld(1), fld(2), fld(3)], mu, &prep));
+    println!("  light cone's series {t4:9.4} s of one thread");
     let gl = sh.globals::<Double>(&zr);
     let tasks = sh.jac_tasks();
     let mut est = 0.0;
@@ -68,6 +78,16 @@ fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
         line += &format!(" {:.2}", 1e3 * t);
     }
     println!("  double-double column by block (ms):{line}; all columns {est:.1} s of one thread");
+    let groups = sh.f64_groups::<Fun<8>>();
+    let mut line = String::new();
+    let mut est = 0.0;
+    for b in 0..=sh.k() {
+        let mine: Vec<_> = groups.iter().filter(|t| t[0].0 == b).collect();
+        let (t, _) = time(3, || sh.jac_columns_f64::<Fun<8>>(&zr, &gl, &prep, mine[1]));
+        est += t * mine.len() as f64;
+        line += &format!(" {:.2}", 1e3 * t);
+    }
+    println!("  eight f64 columns by block (ms):{line}; all columns {est:.1} s of one thread");
     let mut reference = None;
     if g("full", 0.0) > 0.0 {
         let (t, (c, ld)) = time(1, || Problem::<Double>::jacobian(&sh, &zr, true).unwrap());
@@ -88,12 +108,14 @@ fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
         });
         println!("  double-double solve {t:9.4} s");
     }
-    f64_jac::<Fu, B>("Fu", &sh, &zr, &reference);
+    if g("fu", 0.0) > 0.0 {
+        f64_jac::<Fu, B>("Fu", &sh, &zr, &reference);
+    }
     f64_jac::<Fun<4>, B>("Fun<4>", &sh, &zr, &reference);
     f64_jac::<Fun<8>, B>("Fun<8>", &sh, &zr, &reference);
-    f64_jac::<Dtn<4>, B>("Dtn<4>", &sh, &zr, &reference);
-    f64_jac::<Dtn<8>, B>("Dtn<8>", &sh, &zr, &reference);
-    let _ = std::marker::PhantomData::<Du>;
+    if g("dtn", 0.0) > 0.0 {
+        f64_jac::<Dtn<4>, B>("Dtn<4>", &sh, &zr, &reference);
+    }
 }
 
 fn main() {

@@ -30,6 +30,7 @@ use multishoot::multidouble::od::OD;
 use multishoot::periodic::{dmat_c, DMatC, Parity};
 use multishoot::lane::Lane;
 use multishoot::series::{series_lus, PeriodicLu};
+use multishoot::multidouble::field::cs_sq;
 use multishoot::{cs, horner, Equations, Fl, LaneConst, Rate, State, Work, DD};
 
 pub const W: usize = 0;
@@ -88,27 +89,68 @@ fn od_half() -> DD {
     DD::from_f64(0.5)
 }
 
-/// the quadratic terms' order k of (R_1, R_2, R_3, R_4) from the fields' orders 0..=k
+/// The quadratic terms' sums at one order, with e = w - 2 s_2 and v = s_3 - s_2: w e, s_2^2, d_2^2, s_4^2, d_4^2,
+/// w v + d_2 d_3 and s_4 s_2 - d_4 d_2
+type Sums<T, const B: usize> = [Fl<T, B>; 7];
+
+/// (R_1, R_2, R_3, R_4) from their sums
 #[inline(always)]
-pub fn quads<T: Lane, const B: usize>(f: &[&[Fl<T, B>]; NF], k: usize, n3: T::P, n2: T::P) -> [Fl<T, B>; 4] {
-    let [w, s2, d2, s3, d3, s4, d4] = *f;
-    let ww = cs(w, w, k);
-    let ws = cs(w, s2, k);
-    let ss = cs(s2, s2, k);
-    let dd = cs(d2, d2, k);
-    let uu = cs(s4, s4, k);
-    let vv = cs(d4, d4, k);
-    let cross = cs(s3, w, k) + cs(d3, d2, k);
-    let r1 = (ww + dd).mulp(n3).mul_pwr2(2.0) - ws.mulp(n2).mul_pwr2(4.0) + cross.mul_pwr2(4.0) - (uu + vv).mul_pwr2(2.0);
-    let r2 = (ww - ws.mul_pwr2(2.0)).mulp(n3) - ss + dd.mulp(n2);
-    let r3 = (ws - (ww + dd).mul_pwr2(0.5)).mulp(n3) - (uu - vv).mul_pwr2(0.5);
-    let r4 = cs(s4, s2, k) - cs(d4, d2, k);
+fn quads<T: Lane, const B: usize>(s: &Sums<T, B>, n3: T::P, n2: T::P) -> [Fl<T, B>; 4] {
+    let [we, ss, dd, uu, vv, cross, r4] = *s;
+    let a = (we + dd).mulp(n3);
+    let r1 = (a + cross.mul_pwr2(2.0) - (uu + vv)).mul_pwr2(2.0);
+    let r2 = we.mulp(n3) - ss + dd.mulp(n2);
+    let r3 = -(a + (uu - vv)).mul_pwr2(0.5);
     [r1, r2, r3, r4]
+}
+
+/// e and v at one order
+#[inline(always)]
+fn combined<T: Lane, const B: usize>(w: &Fl<T, B>, s2: &Fl<T, B>, s3: &Fl<T, B>) -> [Fl<T, B>; 2] {
+    [*w - s2.mul_pwr2(2.0), *s3 - *s2]
+}
+
+/// the sums of the odd fields w, e, v, s_2, s_4 at order k of their product
+#[inline(always)]
+fn odd_sums<T: Lane, const B: usize>(f: [&[Fl<T, B>]; 5], k: usize) -> [Fl<T, B>; 5] {
+    let [w, e, v, s2, s4] = f;
+    [cs(w, e, k), cs_sq(s2, k), cs_sq(s4, k), cs(w, v, k), cs(s4, s2, k)]
+}
+
+/// the sums of the even fields d_2, d_3, d_4 at order k of their product
+#[inline(always)]
+fn even_sums<T: Lane, const B: usize>(f: [&[Fl<T, B>]; 3], k: usize) -> [Fl<T, B>; 4] {
+    let [d2, d3, d4] = f;
+    [cs_sq(d2, k), cs_sq(d4, k), cs(d2, d3, k), cs(d4, d2, k)]
+}
+
+#[inline(always)]
+fn join<T: Lane, const B: usize>(o: [Fl<T, B>; 5], e: [Fl<T, B>; 4]) -> Sums<T, B> {
+    [o[0], o[1], e[0], o[2], e[1], o[3] + e[2], o[4] - e[3]]
+}
+
+/// the sums at order k from the series of the fields and of e and v (entries NF and NF + 1)
+#[inline(always)]
+fn sums<T: Lane, const B: usize>(f: &[&[Fl<T, B>]; NF + 2], k: usize) -> Sums<T, B> {
+    let [w, s2, d2, _, d3, s4, d4, e, v] = *f;
+    join(odd_sums([w, e, v, s2, s4], k), even_sums([d2, d3, d4], k))
+}
+
+/// the terms of the sums' order k with the fields' orders 0 and k, from those orders alone
+#[inline(always)]
+fn end_sums<T: Lane, const B: usize>(f: &[Vec<Fl<T, B>>; NF + 2], k: usize) -> Sums<T, B> {
+    let sq = |a: usize| if k == 0 { f[a][0] * f[a][0] } else { (f[a][0] * f[a][k]).mul_pwr2(2.0) };
+    let pr = |a: usize, b: usize| if k == 0 { f[a][0] * f[b][0] } else { f[a][0] * f[b][k] + f[a][k] * f[b][0] };
+    let (e, v) = (NF, NF + 1);
+    join([pr(W, e), sq(S2), sq(S4), pr(W, v), pr(S4, S2)], [sq(D2), sq(D4), pr(D2, D3), pr(D4, D2)])
 }
 
 impl<const B: usize> Rt<B> {
     pub fn new(dim: DD, kc: usize, ks: usize, first: f64, last: f64) -> Self {
-        Rt { dim, de: dmat_c::<B>(Parity::Even), od: dmat_c::<B>(Parity::Odd), kc, ks, first, last, mutate: MUT_NONE }
+        let (mut de, mut od) = (dmat_c::<B>(Parity::Even), dmat_c::<B>(Parity::Odd));
+        // the f64 lanes' products by halves
+        let _ = (de.d.use_halves(), od.d.use_halves());
+        Rt { dim, de, od, kc, ks, first, last, mutate: MUT_NONE }
     }
 
     fn dims<T: Lane>(&self) -> (T::P, T::P, T::P) {
@@ -133,38 +175,43 @@ impl<const B: usize> Rt<B> {
         let one = Fl::<T, B>::splat(DD::ONE);
         let imu = (one / one.mul_t(mu)).0[0];
         let z = Fl::<T, B>::zero();
-        let mut f: [Vec<Fl<T, B>>; NF] = std::array::from_fn(|_| vec![z; self.kc + 1]);
-        f[D2][0] = data[0];
-        f[D3][0] = data[1];
-        f[D4][0] = data[2];
+        // entry q is order 2q + 1 of w, s_i, e and v, order 2q of d_i
+        let mut h: [Vec<Fl<T, B>>; NF + 2] = std::array::from_fn(|_| Vec::with_capacity(self.kc / 2 + 1));
+        h[D2].push(data[0]);
+        h[D3].push(data[1]);
+        h[D4].push(data[2]);
         for n in 1..=self.kc {
-            let j = n - 1;
-            let nn = LaneConst::from_f64(n as f64);
+            let q = (n - 1) / 2;
             if n % 2 == 1 {
+                let nn = LaneConst::from_f64(n as f64);
                 let [r1, r2, r3, r4] = {
-                    let v: [&[Fl<T, B>]; NF] = std::array::from_fn(|i| &f[i][..]);
-                    quads(&v, j, n3, n2)
+                    let [w, s2, d2, _, d3, s4, d4, e, v] = &h;
+                    let o = if q > 0 { odd_sums([w, e, v, s2, s4], q - 1) } else { [z; 5] };
+                    quads(&join(o, even_sums([d2, d3, d4], q)), n3, n2)
                 };
                 let lift = |g: &Fl<T, B>, odd: bool| nn.mul(*g) + self.dt(g, odd, rate).mul_t(imu);
                 let pn = T::P::one() / (T::P::from_f64(n as f64) + n2);
                 let w = -(r1.mul_t(imu).mulp(pn)).mul_pwr2(sig * 0.125);
                 let s2 = LaneConst::recip(n as u64 + 2)
-                    .mul((lift(&f[D2][j], false) - r2.mul_t(imu).mul_pwr2(0.5)).mul_pwr2(sig) - w.mulp(n3).mul_pwr2(2.0));
+                    .mul((lift(&h[D2][q], false) - r2.mul_t(imu).mul_pwr2(0.5)).mul_pwr2(sig) - w.mulp(n3).mul_pwr2(2.0));
                 let s3 = LaneConst::recip(n as u64)
-                    .mul((lift(&f[D3][j], false) - r3.mul_t(imu).mulp(n2).mul_pwr2(0.5)).mul_pwr2(sig) + w.mulp(c3));
-                let s4 = (lift(&f[D4][j], true) + r4.mul_t(imu).mulp(n2).mul_pwr2(0.5)).mul_pwr2(sig).mulp(pn);
-                f[W][n] = w;
-                f[S2][n] = s2;
-                f[S3][n] = s3;
-                f[S4][n] = s4;
+                    .mul((lift(&h[D3][q], false) - r3.mul_t(imu).mulp(n2).mul_pwr2(0.5)).mul_pwr2(sig) + w.mulp(c3));
+                let s4 = (lift(&h[D4][q], true) + r4.mul_t(imu).mulp(n2).mul_pwr2(0.5)).mul_pwr2(sig).mulp(pn);
+                let [e, v] = combined(&w, &s2, &s3);
+                for (i, x) in [(W, w), (S2, s2), (S3, s3), (S4, s4), (NF, e), (NF + 1, v)] {
+                    h[i].push(x);
+                }
             } else {
                 for (s, d, odd) in [(S2, D2, false), (S3, D3, false), (S4, D4, true)] {
-                    let g = f[s][j];
-                    f[d][n] = (g + LaneConst::recip(n as u64).mul(self.dt(&g, odd, rate).mul_t(imu))).mul_pwr2(sig);
+                    let g = h[s][q];
+                    h[d].push((g + LaneConst::recip(n as u64).mul(self.dt(&g, odd, rate).mul_t(imu))).mul_pwr2(sig));
                 }
             }
         }
-        f
+        std::array::from_fn(|i| {
+            let odd = matches!(i, W | S2 | S3 | S4) as usize;
+            (0..=self.kc).map(|n| if n % 2 == odd { h[i][n / 2] } else { z }).collect()
+        })
     }
 
     /// omega_1 at the light cone from omega_2^+ = p and omega_2^- = m there
@@ -198,7 +245,8 @@ impl<const B: usize> Rt<B> {
         let imu = (one / one.mul_t(mu)).0[0];
         let half = T::splat(od_half());
         let z = Fl::<T, B>::zero();
-        let mut f: [Vec<Fl<T, B>>; NF] = std::array::from_fn(|_| vec![z; ks + 1]);
+        // the fields, e and v
+        let mut f: [Vec<Fl<T, B>>; NF + 2] = std::array::from_fn(|_| vec![z; ks + 1]);
         // omega_i^+ and omega_i^-, i = 2, 3, 4
         let mut p: [Vec<Fl<T, B>>; 3] = std::array::from_fn(|_| vec![z; ks + 1]);
         let mut m: [Vec<Fl<T, B>>; 3] = std::array::from_fn(|_| vec![z; ks + 1]);
@@ -213,20 +261,34 @@ impl<const B: usize> Rt<B> {
         let mut last = [z; 4];
         for k in 0..=ks {
             let kmu = mu.mulf(k as f64);
-            // the sources S_i of order k, the unknown omega_i^+ of order k entered as they are solved for; `prev` holds
             // the quadratic terms of order k - 1, times the scale
             let prev: [Fl<T, B>; 4] = std::array::from_fn(|i| last[i].mul_pwr2(sig));
-            let set = |f: &mut [Vec<Fl<T, B>>; NF], p: &Fl<T, B>, m: &Fl<T, B>, i: usize| {
-                f[1 + 2 * i][k] = *p + *m;
-                f[2 + 2 * i][k] = *p - *m;
+            let put = |f: &mut [Vec<Fl<T, B>>; NF + 2], p: &[Vec<Fl<T, B>>; 3], i: usize| {
+                f[1 + 2 * i][k] = p[i][k] + m[i][k];
+                f[2 + 2 * i][k] = p[i][k] - m[i][k];
+                let [e, v] = combined(&f[W][k], &f[S2][k], &f[S3][k]);
+                f[NF][k] = e;
+                f[NF + 1][k] = v;
             };
             for i in 0..3 {
-                let (pi, mi) = (p[i][k], m[i][k]);
-                set(&mut f, &pi, &mi, i);
+                put(&mut f, &p, i);
             }
-            let src = |f: &[Vec<Fl<T, B>>; NF], i: usize| -> Fl<T, B> {
-                let v: [&[Fl<T, B>]; NF] = std::array::from_fn(|j| &f[j][..]);
-                let r = quads(&v, k, n3, n2)[i + 1] - prev[i + 1];
+            // the sums of order k, the unknown omega_i^+ of order k entered as they are solved for
+            let inner = if k < 2 {
+                [z; 7]
+            } else {
+                let v: [&[Fl<T, B>]; NF + 2] = std::array::from_fn(|i| &f[i][1..k]);
+                sums(&v, k - 2)
+            };
+            let now = |f: &[Vec<Fl<T, B>>; NF + 2]| {
+                let ends = end_sums(f, k);
+                let s: Sums<T, B> = std::array::from_fn(|i| inner[i] + ends[i]);
+                quads(&s, n3, n2)
+            };
+            let mut r = now(&f);
+            // the source S_i of order k
+            let src = |f: &[Vec<Fl<T, B>>; NF + 2], r: &[Fl<T, B>; 4], i: usize| -> Fl<T, B> {
+                let r = r[i + 1] - prev[i + 1];
                 match i {
                     0 => (f[W][k].mulp(n3) + f[S2][k]).mul_t(mu) + r.mul_pwr2(0.25),
                     1 => (-(f[W][k].mulp(c3).mul_t(mu)) + r.mulp(n2).mul_pwr2(0.5)).mul_pwr2(0.5),
@@ -235,41 +297,40 @@ impl<const B: usize> Rt<B> {
             };
             // omega_2^+ first, then omega_4^+, then omega_3^+, whose source holds the other two
             for i in [0usize, 2, 1] {
-                if !(i == 0 && k == 0) {
-                    let rhs = g[i].mul_pwr2(sig) + src(&f, i);
-                    let kappa = kap[i] + one.mul_t(kmu);
-                    let (lu, d) = match i {
-                        0 => (&prep.l2[k], &self.de),
-                        1 => (&prep.l3[k], &self.de),
-                        _ => (&prep.l4[k], &self.od),
-                    };
-                    p[i][k] = lu.solve(d, half, &kappa, &rhs);
-                    let (pi, mi) = (p[i][k], m[i][k]);
-                    set(&mut f, &pi, &mi, i);
+                if i == 0 && k == 0 {
+                    continue;
                 }
+                let rhs = g[i].mul_pwr2(sig) + src(&f, &r, i);
+                let kappa = kap[i] + one.mul_t(kmu);
+                let (lu, d) = match i {
+                    0 => (&prep.l2[k], &self.de),
+                    1 => (&prep.l3[k], &self.de),
+                    _ => (&prep.l4[k], &self.od),
+                };
+                p[i][k] = lu.solve(d, half, &kappa, &rhs);
+                put(&mut f, &p, i);
+                r = now(&f);
             }
             let k1 = k as f64 + 1.0;
             for i in 0..3 {
                 g[i] = p[i][k].mul_t(mu.mulf(k1)) + self.dt(&p[i][k], i == 2, rate);
                 let lm = m[i][k].mul_t(mu.mulf(k1)) + self.dt(&m[i][k], i == 2, rate);
                 let hs = h[i].mul_pwr2(sig);
-                let sk = src(&f, i);
+                let sk = src(&f, &r, i);
                 if k < ks {
                     m[i][k + 1] = LaneConst::recip(k as u64 + 1).mul((lm + sk - hs).mul_t(imu)).mul_pwr2(0.5 * sig);
                 }
                 h[i] = hs - sk;
             }
-            let v: [&[Fl<T, B>]; NF] = std::array::from_fn(|j| &f[j][..]);
-            let now = quads(&v, k, n3, n2);
             if k < ks {
                 let kn = T::P::from_f64(k as f64) + n2;
                 f[W][k + 1] = LaneConst::recip(k as u64 + 1)
-                    .mul(f[W][k].mulp(kn) + (now[0] - prev[0]).mul_t(imu).mul_pwr2(0.125))
+                    .mul(f[W][k].mulp(kn) + (r[0] - prev[0]).mul_t(imu).mul_pwr2(0.125))
                     .mul_pwr2(sig);
             }
-            last = now;
+            last = r;
         }
-        f
+        std::array::from_fn(|i| std::mem::take(&mut f[i]))
     }
 
     pub fn sum<T: Lane>(s: &[Vec<Fl<T, B>>; NF], x: DD, sig: f64) -> State<T, B> {
@@ -285,11 +346,12 @@ impl<const B: usize> Rt<B> {
     /// The constraint C at a point xi of a state: w_t + mu xi w' + mu w + (R_1^+ - R_1^-) / 8, zero on the solution
     pub fn constraint<T: Lane>(&self, x: f64, s: &State<T, B>, mu: T) -> Fl<T, B> {
         let (n3, n2, _) = self.dims::<T>();
-        let v: Vec<[Fl<T, B>; 1]> = s.iter().map(|f| [*f]).collect();
-        let r: [&[Fl<T, B>]; NF] = std::array::from_fn(|i| &v[i][..]);
-        let r1 = quads(&r, 0, n3, n2)[0];
-        let (w, s2, d2, s3, d3, s4, d4) = (s[0], s[1], s[2], s[3], s[4], s[5], s[6]);
-        let _ = s2;
+        let mut v: [Vec<Fl<T, B>>; NF + 2] = std::array::from_fn(|i| s.get(i).map_or(Vec::new(), |f| vec![*f]));
+        let ev = combined(&s[W], &s[S2], &s[S3]);
+        v[NF].push(ev[0]);
+        v[NF + 1].push(ev[1]);
+        let r1 = quads(&end_sums(&v, 0), n3, n2)[0];
+        let (w, d2, s3, d3, s4, d4) = (s[W], s[D2], s[S3], s[D3], s[S4], s[D4]);
         // mu xi w' = -mu n2 w - xi R_1 / 8
         let odd = (d3 * w + s3 * d2 - w * d2 - s4 * d4).mul_pwr2(0.5);
         let xf = LaneConst::from_f64(x);
@@ -302,7 +364,8 @@ impl<const B: usize> Equations<B> for Rt<B> {
     const NL: usize = 3;
     const NR: usize = 4;
     const NG: usize = 1;
-    const NAUX: usize = 10;
+    const NAUX: usize = 12;
+    const REUSE_WORK: bool = true;
     type Prep = Prep;
 
     fn prepare(&self, zh: &[f64], zl: &[f64]) -> Prep {
@@ -356,9 +419,12 @@ impl<const B: usize> Equations<B> for Rt<B> {
         let (c, aux) = (&mut w.c, &mut w.aux);
         for k in 0..kt {
             let kf = k as f64;
+            let [e, v] = combined(&c[W][k], &c[S2][k], &c[S3][k]);
+            aux[10][k] = e;
+            aux[11][k] = v;
             let r = {
-                let v: [&[Fl<T, B>]; NF] = std::array::from_fn(|i| &c[i][..]);
-                quads(&v, k, n3, n2)
+                let v: [&[Fl<T, B>]; NF + 2] = std::array::from_fn(|i| if i < NF { &c[i][..] } else { &aux[3 + i][..] });
+                quads(&sums(&v, k), n3, n2)
             };
             for (i, ri) in r.iter().enumerate() {
                 aux[6 + i][k] = *ri;

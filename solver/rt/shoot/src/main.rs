@@ -4,15 +4,17 @@
 //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states
 //!
-//! Options of all three: --kt, --kc, --ks (orders), --plan_tol. A state is a text file: `rtshoot 1`, then lines
+//! Options of all three: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full. A state is a text file: `rtshoot 1`, then lines
 //! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 mod eqs;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
-use multishoot::lane::DV;
+use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity};
+use multishoot::fast::Storage;
 use multishoot::{Double, ExtraRow, Fl, Native, Plan, Precision, Problem, Quad, Rate, Shooting, DD};
 use multisolver::newton::NewtonOpts;
+use multisolver::quasi::QuasiOpts;
 use std::collections::HashMap;
 use std::io::Write;
 use std::time::Instant;
@@ -193,19 +195,37 @@ fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
     Ok(())
 }
 
+/// Newton's method from a state, the residual in P. The Newton matrix is the f64 Jacobian, factored in the staircase
+/// of its nonzero blocks and kept while Broyden's updates contract; `--jac=full` is the exact Jacobian in P at every
+/// step, which the f64 one falls back to when it does not reach the bar.
 fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(StateFile, bool), String> {
     let sh = layout::<B>(s, o)?;
+    let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (1e-28, 1e-24) };
+    let run = |full: bool, z: &mut Vec<Vec<f64>>| -> Result<bool, String> {
+        let t = Instant::now();
+        let (r, how) = if full {
+            let opts = NewtonOpts { tol, floor_cut: 10.0, max_iter: o.iter, ..Default::default() };
+            (sh.newton::<P>(z, &opts)?, "full Jacobians".to_string())
+        } else {
+            let opts = NewtonOpts { tol, floor_cut: 2.0, max_iter: 4 * o.iter, ..Default::default() };
+            let q = QuasiOpts { theta_max: 0.5, max_updates: 40 };
+            let (r, i) = sh.newton_quasi_mixed::<P, Fun<8>>(z, &opts, &q, Storage::Staircase)?;
+            (r, format!("{} f64 Jacobians, {} updates", i.factorizations, i.quasi_steps))
+        };
+        let f = r.fnorm.iter().map(|v| format!("{v:.1e}")).collect::<Vec<_>>().join(" ");
+        println!("  Newton |F| {f}; {:?}; {how}; {} unknowns, {:.1} s", r.stop, sh.len(), t.elapsed().as_secs_f64());
+        // at the floor of the arithmetic, or below the bar
+        Ok(r.converged || *r.fnorm.last().unwrap() < bar)
+    };
     let mut z = s.parts(np);
-    let t = Instant::now();
-    let opts = NewtonOpts { tol: if np == 4 { 1e-55 } else { 1e-28 }, floor_cut: 10.0, max_iter: o.iter, ..Default::default() };
-    let r = sh.newton::<P>(&mut z, &opts)?;
-    let out = StateFile { z, ..s.clone() };
-    let f = r.fnorm.iter().map(|v| format!("{v:.1e}")).collect::<Vec<_>>().join(" ");
-    let last = *r.fnorm.last().unwrap();
-    // at the floor of the arithmetic, or below the bar
-    let ok = r.converged || last < if np == 4 { 1e-45 } else { 1e-24 };
-    println!("  Newton |F| {f}; {:?}; {} unknowns, {:.1} s", r.stop, sh.len(), t.elapsed().as_secs_f64());
-    Ok((out, ok))
+    let mut full = o.kw.get("jac").is_some_and(|v| v == "full");
+    let mut ok = run(full, &mut z).or_else(|e| if full { Err(e) } else { println!("  failed: {e}"); Ok(false) })?;
+    if !ok && !full {
+        full = true;
+        z = s.parts(np);
+        ok = run(full, &mut z)?;
+    }
+    Ok((StateFile { z, ..s.clone() }, ok))
 }
 
 fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<(StateFile, bool), String> {
@@ -342,7 +362,7 @@ fn run() -> Result<bool, String> {
         Some("cone") => MUT_CONE,
         Some(k) => return Err(format!("--mutate={k}: coef or cone")),
     };
-    let known = ["kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order"];
+    let known = ["jac", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order"];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
     }
