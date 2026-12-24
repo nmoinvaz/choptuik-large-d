@@ -21,6 +21,7 @@ import argparse, json, os, random, sys
 from fractions import Fraction
 
 import numpy as np
+np.seterr(invalid="ignore", divide="ignore")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "proof"))
@@ -274,14 +275,420 @@ def cmd_lemma(a):
     return 0 if ok else 1
 
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the derivative at a stored center, in 80-bit complex floats, by an own dense convolution
+
+RHO = np.longdouble(5) / np.longdouble(128)
+
+
+def need_longdouble():
+    if np.finfo(np.longdouble).nmant < 63:
+        sys.exit("this check needs an 80-bit np.longdouble (x86-64); this machine has a %d-bit mantissa" % (np.finfo(np.longdouble).nmant + 1))
+
+
+def ld(x, S):
+    """the integer x times 2^-S as a longdouble, with one rounding"""
+    neg = x < 0; x = abs(x); hi, lo = x >> 64, x & ((1 << 64) - 1)
+    v = np.ldexp(np.longdouble(hi), 64 - S) + np.ldexp(np.longdouble(lo), -S)
+    return -v if neg else v
+
+
+def load_centre(path):
+    d = json.load(open(path)); S = d["S"]; M = d["M"]
+    conv = lambda k: [[int(x) for x in row] for row in d[k]]
+    Yr, Yi, cr, ci = (conv(k) for k in ("Yre", "Yim", "cre", "cim"))
+    mk = lambda re, im: np.array([[ld(a, S) + 1j * ld(b, S) for a, b in zip(r1, r2)] for r1, r2 in zip(re, im)], dtype=np.clongdouble)
+    return dict(M=M, S=S, Y=mk(Yr, Yi), c=mk(cr, ci), w=ld(int(d["w"]), S), ints=(Yr, Yi, cr, ci, int(d["w"])), rho=d["rho"])
+
+
+class RA:
+    """rows r0, r0 + 1, ... of a harmonic array: a (rows, 2H + 1) clongdouble array, harmonic h at column h + H"""
+
+    def __init__(s, r0, a): s.r0, s.a = r0, a
+
+    @property
+    def H(s): return (s.a.shape[1] - 1) // 2
+
+    def cut(s, H):
+        out = np.zeros((s.a.shape[0], 2 * H + 1), np.clongdouble); k = min(H, s.H)
+        out[:, H - k:H + k + 1] = s.a[:, s.H - k:s.H + k + 1]; return RA(s.r0, out)
+
+    def __add__(s, o):
+        r0 = min(s.r0, o.r0); r1 = max(s.r0 + s.a.shape[0], o.r0 + o.a.shape[0]); H = max(s.H, o.H)
+        out = np.zeros((r1 - r0, 2 * H + 1), np.clongdouble)
+        for x in (s, o): out[x.r0 - r0:x.r0 - r0 + x.a.shape[0], H - x.H:H + x.H + 1] += x.a
+        return RA(r0, out)
+
+    def scale(s, q): return RA(s.r0, s.a * q)
+    def absum(s, w=1.0): return float(np.abs(s.a).sum() * w)
+
+
+def mul(a, b, Hout):
+    """the product of two row arrays with the cut to the harmonics |h| <= Hout"""
+    Ha, Hb = a.H, b.H; S = 2 * (Ha + Hb) + 1
+    A = np.zeros((a.a.shape[0], S), np.clongdouble); B = np.zeros((b.a.shape[0], S), np.clongdouble)
+    A[:, :2 * Ha + 1] = a.a; B[:, :2 * Hb + 1] = b.a
+    flat = np.convolve(A.ravel(), B.ravel()); R = a.a.shape[0] + b.a.shape[0]
+    full = np.zeros(R * S, np.clongdouble); full[:flat.size] = flat; full = full.reshape(R, S)
+    out = np.zeros((R, 2 * Hout + 1), np.clongdouble); lo = Ha + Hb - Hout; k = min(Hout, Ha + Hb)
+    out[:, Hout - k:Hout + k + 1] = full[:, Ha + Hb - k:Ha + Hb + k + 1]
+    return RA(a.r0 + b.r0, out)
+
+
+def harm(H): return np.arange(-H, H + 1)[None, :]
+
+
+def opA(x, w):
+    j = np.arange(x.r0, x.r0 + x.a.shape[0])[:, None]
+    return RA(x.r0, x.a / (2 * j + 1 + 1j * harm(x.H) * w))
+
+
+def opB(x, w):
+    """row t to row t - 1, times 2t / (2t + i mu w) / rho; row 0 is dropped"""
+    t = np.arange(x.r0, x.r0 + x.a.shape[0])[:, None]
+    f = x.a * (2 * t / (2 * t + 1j * harm(x.H) * w) / RHO)
+    if x.r0 == 0: return RA(0, f[1:])
+    return RA(x.r0 - 1, f)
+
+
+def opC(x):
+    """row p - 1 to row p, times rho / p"""
+    p = np.arange(x.r0 + 1, x.r0 + 1 + x.a.shape[0])[:, None]
+    return RA(x.r0 + 1, x.a * (RHO / p))
+
+
+class Own:
+    """the derivative DG of the map at a stored center, column by column"""
+
+    def __init__(s, ctr, cscale=1.0):
+        s.M = M = ctr["M"]; s.w = ctr["w"]; s.J = ctr["Y"].shape[0] - 1
+        s.Y = RA(0, ctr["Y"]); s.c = RA(0, ctr["c"] * cscale)
+        s.Z = opB(mul(s.c, s.Y, M), s.w); s.Y2 = mul(s.Y, s.Y, M + 1)
+
+    def column(s, kind, j0, m0):
+        M, w = s.M, s.w
+        if kind == "Y":
+            e = np.zeros((1, 2 * M + 1), np.clongdouble); e[0, M + m0] = 1; e = RA(j0, e)
+            dY = opA(mul(s.c, opB(mul(s.c, e, M), w), M), w)
+            dc = opC(mul(s.c, mul(s.Y, e, M + 1), M + 1)).scale(0.5)
+        else:
+            e = np.zeros((1, 2 * M + 3), np.clongdouble); e[0, M + 1 + m0] = 1; e = RA(j0, e)
+            dY = opA(mul(e, s.Z, M) + mul(s.c, opB(mul(e, s.Y, M), w), M), w)
+            dc = opC(mul(e, s.Y2, M + 1)).scale(0.25)
+        return dY, dc
+
+    def omega(s):
+        M, w = s.M, s.w; P = mul(s.c, s.Y, M); Z = opB(P, w)
+        t = np.arange(P.a.shape[0])[:, None]
+        Zp = RA(0, (-1j * harm(P.H) * (2 * t / (2 * t + 1j * harm(P.H) * w) / RHO) / (2 * t + 1j * harm(P.H) * w) * P.a)[1:])
+        P2 = mul(s.c, Z, M); j = np.arange(P2.a.shape[0])[:, None]
+        al = 1 / (2 * j + 1 + 1j * harm(M) * w)
+        return RA(0, -1j * harm(M) * al * al * P2.a) + opA(mul(s.c, Zp, M), w)
+
+
+class Index:
+    """the block's coordinates: Y (j, mu), c (p, nu), omega; the order of nk_cut_second.Block"""
+
+    def __init__(s, M, J):
+        s.M, s.J = M, J; s.nY = (J + 1) * (M + 1); s.nC = (J + 1) * (M + 2); s.n = s.nY + s.nC + 1
+
+    def y(s, j, m): return j * (s.M + 1) + (m + s.M) // 2
+    def c(s, p, n): return s.nY + p * (s.M + 2) + (n + s.M + 1) // 2
+
+    def vec(s, dY, dc):
+        v = np.zeros(s.n, np.clongdouble)
+        for x, H, f in ((dY, s.M, s.y), (dc, s.M + 1, s.c)):
+            for i in range(x.a.shape[0]):
+                j = x.r0 + i
+                if j > s.J: break
+                for m in range(-H, H + 1):
+                    if abs(x.a[i, H + m]) > 0 and (m % 2 == (1 if H == s.M else 0)): v[f(j, m)] += x.a[i, H + m]
+        return v
+
+    def tail(s, dY, dc, kfar):
+        t = 0.0
+        for x, wgt in ((dY, 1.0), (dc, kfar)):
+            lo = max(0, s.J + 1 - x.r0); t += float(np.abs(x.a[lo:]).sum()) * wgt
+        return t
+
+
+
+def cmd_columns(a):
+    need_longdouble()
+    import time
+    import nk_cut_second as N
+    cen = N.load(a.centre); ctr = load_centre(a.centre); M = ctr["M"]; J = cen.JB; Jw = a.Jw
+    t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True)
+    b = N.Bounds(cen, a.kin, a.kfar, Jw); o = b.bounds_Z(); kin, kfar = float(a.kin), float(a.kfar)
+    own = Own(ctr, 1.25 if a.mutate == "plant" else 1.0); ix = Index(M, J)
+    say(f"program: Z {o['Z']:.6f} (block {o['block']:.6f}, win_Y {o['win_Y']:.6f}, win_c {o['win_c']:.6f}, farj {o['farj_Y']:.6f} {o['farj_c']:.6f})")
+    d = np.concatenate([np.ones(ix.nY), np.full(ix.nC, kin), [1.0]])
+    # the block of DF = I - DG, columns by own convolution
+    DG = np.zeros((ix.n, ix.n), np.clongdouble); tails = np.zeros(ix.n)
+    cols = [("Y", j, m) for j in range(J + 1) for m in range(-M, M + 1) if m % 2] + [("c", p, n) for p in range(J + 1) for n in range(-M - 1, M + 2) if n % 2 == 0]
+    for k, (kind, j0, m0) in enumerate(cols):
+        dY, dc = own.column(kind, j0, m0); DG[:, k] = ix.vec(dY, dc); tails[k] = ix.tail(dY, dc, kfar) / (1.0 if kind == "Y" else kin)
+    om = own.omega(); DG[:ix.nY, -1] = ix.vec(om, RA(0, np.zeros((1, 2 * M + 3), np.clongdouble)))[:ix.nY]
+    tail_om = ix.tail(om, RA(0, np.zeros((1, 2 * M + 3), np.clongdouble)), kfar); tails[-1] = tail_om
+    DF = -DG; DF[np.arange(ix.n - 1), np.arange(ix.n - 1)] += 1; DF[-1, ix.y(0, 1)] = DF[-1, ix.y(0, -1)] = 1
+    DFw = DF * (d[:, None] / d[None, :]).astype(np.longdouble)
+    say("block of DF formed; |DF - program's float DF| (weighted, largest entry):",
+        f"{float(np.abs(DFw - b.DFw.astype(np.clongdouble)).max()):.3e}")
+    Aw = b.Aw.astype(np.clongdouble)
+    R = np.eye(ix.n, dtype=np.clongdouble) - Aw @ DFw
+    true_block = np.abs(R).sum(0).astype(float) + tails
+    say("block columns: largest |I - A DF| column sum (own) %.6f, program's bound %.6f" % (true_block.max(), o["tot"].max()))
+    bad = 0; stats = {}
+    def rec(cls, true, bound, what):
+        nonlocal bad
+        stats.setdefault(cls, []).append(true / bound)
+        if not true <= bound * (1 + 1e-12):
+            bad += 1
+            if bad <= 8: print(f"  VIOLATION {cls} {what}: own {true:.9g} > printed bound {bound:.9g}")
+    for k, (kind, j0, m0) in enumerate(cols): rec("block Y" if kind == "Y" else "block c", true_block[k], o["tot"][k], (kind, j0, m0))
+    rec("omega column", true_block[-1], o["tot"][-1], "omega")
+    # window and far columns: A_B (DG e)_B plus the tail rows
+    col = o["col"]
+    def measure(kind, j0, m0):
+        dY, dc = own.column(kind, j0, m0); dk = 1.0 if kind == "Y" else kfar
+        u = ix.vec(dY, dc); u[-1] = 0
+        return (float(np.abs(Aw @ (d * u).astype(np.clongdouble)).sum()) + ix.tail(dY, dc, kfar)) / dk
+    for kind, key, win in (("Y", "cY", "win_Y"), ("c", "cC", "win_c")):
+        jj, mm = col[key]
+        idx = [i for i in range(len(jj)) if jj[i] > J]
+        step = max(1, len(idx) // a.per_class) if not a.all_window else 1
+        for i in idx[::step] + [idx[-1]]:
+            rec(f"window {kind}", measure(kind, int(jj[i]), int(mm[i])), col[win][i], (kind, int(jj[i]), int(mm[i])))
+        hs = [m for m in range(-(M if kind == "Y" else M + 1), (M if kind == "Y" else M + 1) + 1) if m % 2 == (1 if kind == "Y" else 0)]
+        for j0 in (Jw + 1, Jw + 2, Jw + 10, 2 * Jw, 5 * Jw, 20 * Jw):
+            for m0 in hs[::max(1, len(hs) // 6)] + [hs[-1]]:
+                rec(f"far {kind}", measure(kind, j0, m0), o["farj_Y" if kind == "Y" else "farj_c"], (kind, j0, m0))
+        say(f"{kind} columns in the window and beyond done")
+    print("class          columns   own/bound: smallest  largest")
+    for cls, v in stats.items(): print(f"{cls:14s} {len(v):6d}   {min(v):9.4f} {max(v):9.4f}")
+    print("columns check passes: every own column sum is below the printed bound" if not bad else f"columns check FAILS: {bad} violations")
+    return 1 if bad else 0
+
+
+
+def cmd_y0(a):
+    """F(x) of a stored centre by own sparse arithmetic in python-flint balls, against nk_cut_second's F and Y0"""
+    import time
+    from flint import acb, arb, ctx
+    import nk_cut_second as N
+    ctx.prec = 900; t0 = time.time()
+    ctr = load_centre(a.centre); M = ctr["M"]; S = ctr["S"]; Yr, Yi, cr, ci, wi = ctr["ints"]
+    J = len(Yr) - 1
+    # sparse exact Gaussian integers: dict (row, harmonic) -> (re, im), the value being (re + i im) 2^-S
+    gi = lambda R, I, H: {(j, m): (R[j][m + H], I[j][m + H]) for j in range(len(R)) for m in range(-H, H + 1) if R[j][m + H] or I[j][m + H]}
+    if a.mutate == "dropend":
+        cr = [row[:] for row in cr]; ci = [row[:] for row in ci]
+        cr[J][:] = [0] * len(cr[J]); ci[J][:] = [0] * len(ci[J])      # the last row of c lost
+    Y = gi(Yr, Yi, M); c = gi(cr, ci, M + 1)
+    stray = [k for k in Y if k[1] % 2 == 0] + [k for k in c if k[1] % 2]
+    asym = sum(1 for (j, m), (x, y) in Y.items() if Y.get((j, -m)) != (x, -y)) + sum(1 for (j, m), (x, y) in c.items() if c.get((j, -m)) != (x, -y))
+    print(f"  stray harmonics (Y even or c odd): {len(stray)}; entries breaking the conjugate symmetry mu -> -mu: {asym}; rows of Y {len(Yr)}, of c {len(cr)}")
+    assert not stray and not asym
+    cutp = lambda d, H: {k: v for k, v in d.items() if abs(k[1]) <= H}
+
+    def pmul(f, g, H):
+        out = {}
+        for (j1, m1), (a1, b1) in f.items():
+            for (j2, m2), (a2, b2) in g.items():
+                m = m1 + m2
+                if abs(m) > H: continue
+                k = (j1 + j2, m); re, im = out.get(k, (0, 0)); out[k] = (re + a1 * a2 - b1 * b2, im + a1 * b2 + b1 * a2)
+        return out
+    P1 = pmul(c, Y, M)                                            # scale 2^-2S
+    Y2 = pmul(Y, Y, M + 1)                                        # 2^-2S
+    Y2c = pmul(Y2, c, M + 1)                                      # 2^-3S
+    w = arb(wi) * arb(2) ** (-S); rho = arb(5) / 128
+    q = lambda sc: arb(2) ** (-sc)
+    toacb = lambda v, sc: acb(arb(v[0]) * q(sc), arb(v[1]) * q(sc))
+    Z = {}
+    for (t, m), v in P1.items():
+        if t >= 1: Z[(t - 1, m)] = acb(2 * t) / acb(2 * t, arb(m) * w) / rho * toacb(v, 2 * S)
+    # [c Z]
+    P2 = {}
+    cA = {k: toacb(v, S) for k, v in c.items()}
+    for (j1, m1), v1 in cA.items():
+        for (j2, m2), v2 in Z.items():
+            m = m1 + m2
+            if abs(m) > M: continue
+            k = (j1 + j2, m); P2[k] = P2.get(k, acb(0)) + v1 * v2
+    FY = {}
+    for k, v in Y.items(): FY[k] = toacb(v, S)
+    for (j, m), v in P2.items():
+        FY[(j, m)] = FY.get((j, m), acb(0)) - v / acb(2 * j + 1, arb(m) * w)
+    Fc = {k: toacb(v, S) for k, v in c.items()}
+    Fc[(0, 0)] = Fc.get((0, 0), acb(0)) - 1
+    for (p1, m), v in Y2c.items():
+        k = (p1 + 1, m); Fc[k] = Fc.get(k, acb(0)) - toacb(v, 3 * S) * rho / (p1 + 1) / 4
+    Fw = toacb(Y.get((0, 1), (0, 0)), S) + toacb(Y.get((0, -1), (0, 0)), S)
+    # compare with the program's balls
+    cen = N.load(a.centre); e = cen.exact()
+    worst = 0.0
+    for name, mine, theirs, hh in (("FY", FY, e["FY"], M), ("Fc", Fc, e["Fc"], M + 1)):
+        for (j, m), v in mine.items():
+            if j < theirs.shape[0]:
+                worst = max(worst, float(abs(v - theirs[j, hh + m]).abs_upper() if hasattr(abs(v - theirs[j, hh + m]), "abs_upper") else abs(complex(v - theirs[j, hh + m]))))
+            else: worst = max(worst, float(abs(complex(v))))
+        # entries only the program has
+        for j in range(theirs.shape[0]):
+            for m in range(-hh, hh + 1):
+                if (j, m) not in mine: worst = max(worst, abs(complex(theirs[j, hh + m])))
+    print(f"M {M}: largest |own F - program's F| over every coefficient: {worst:.3e}  (own has {len(FY)} Y and {len(Fc)} c coefficients)")
+    print(f"  F_omega own: {complex(Fw)}")
+    # Y0 with the weights of the program's block inverse
+    b = N.Bounds(cen, a.kin, a.kfar, max(a.Jw, cen.JB + 2)); v = b.v
+    B = b.B; JB = cen.JB; up = lambda z: float(abs(complex(z))) * (1 + 1e-15) + float(z.real.rad() + z.imag.rad())
+    tot = 0.0
+    for (j, m), z in FY.items():
+        tot += (v[B.yi(j, m)] if j <= JB and abs(m) <= M and m % 2 else 1.0) * up(z)
+    for (p, n), z in Fc.items():
+        tot += (a.kin * v[B.nY + p * (M + 2) + (n + M + 1) // 2] if p <= JB else a.kfar) * up(z)
+    tot += v[-1] * up(Fw)
+    y0p = b.y0(); mine = tot * (1 + 1e-9)
+    print(f"  Y0 own {mine:.6e}  program {y0p:.6e}  ratio {mine / y0p:.9f}  (the program multiplies by 1 + 1e-9 and rounds each ball up)")
+    rows = max(j for (j, m) in FY); rc = max(p for (p, n) in Fc)
+    print(f"  highest row of F_Y {rows}, of F_c {rc} (3J + 1 = {3 * JB + 1})  [{time.time() - t0:.0f} s]")
+    ok = worst < 1e-100 and abs(mine / y0p - 1) < 1e-6 and abs(complex(Fw)) < 1e-100
+    print("y0 check passes" if ok else "y0 check FAILS"); return 0 if ok else 1
+
+
+
+def own_F(ctr):
+    """F_Y, F_c of the centre as python-flint balls (sparse dicts), by exact integer products; also the l1 norms"""
+    from flint import acb, arb, ctx
+    ctx.prec = 900
+    M = ctr["M"]; S = ctr["S"]; Yr, Yi, cr, ci, wi = ctr["ints"]
+    gi = lambda R, I, H: {(j, m): (R[j][m + H], I[j][m + H]) for j in range(len(R)) for m in range(-H, H + 1) if R[j][m + H] or I[j][m + H]}
+    Y = gi(Yr, Yi, M); c = gi(cr, ci, M + 1)
+
+    def pmul(f, g, H):
+        out = {}
+        for (j1, m1), (a1, b1) in f.items():
+            for (j2, m2), (a2, b2) in g.items():
+                m = m1 + m2
+                if abs(m) > H: continue
+                k = (j1 + j2, m); re, im = out.get(k, (0, 0)); out[k] = (re + a1 * a2 - b1 * b2, im + a1 * b2 + b1 * a2)
+        return out
+    Y2 = pmul(Y, Y, M + 1); Y2c = pmul(Y2, c, M + 1)
+    q = lambda sc: arb(2) ** (-sc); toacb = lambda v, sc: acb(arb(v[0]) * q(sc), arb(v[1]) * q(sc)); rho = arb(5) / 128
+    Fc = {k: toacb(v, S) for k, v in c.items()}; Fc[(0, 0)] = Fc.get((0, 0), acb(0)) - 1
+    for (p1, m), v in Y2c.items():
+        k = (p1 + 1, m); Fc[k] = Fc.get(k, acb(0)) - toacb(v, 3 * S) * rho / (p1 + 1) / 4
+    up = lambda z: float(abs(complex(z))) * (1 + 1e-15) + float(z.real.rad() + z.imag.rad())
+    nY = sum(float(np.hypot(float(a), float(b))) * 2.0 ** -S for a, b in Y.values()) * (1 + 1e-12)
+    nc = sum(float(np.hypot(float(a), float(b))) * 2.0 ** -S for a, b in c.values()) * (1 + 1e-12)
+    nFc = sum(up(z) for z in Fc.values())
+    return dict(nY=nY, nc=nc, nFc=nFc, Y=Y, c=c, S=S)
+
+
+def my_K(r, nY, nc, w, rho, kin, kfar):
+    """the sup of the weighted norm of D^2 F on the ball of radius r, from the pair bounds derived in forecast.md"""
+    kmin, kmax = min(kin, kfar), max(kin, kfar); g = 1 / (1 - r / w)
+    a, a1, a2 = g, g * g / w, 2 * g ** 3 / w ** 2                   # |A|, |A'|, |A''| on the ball
+    b, b1, b2 = g / rho, g * g / (rho * w), 2 * g ** 3 / (rho * w ** 2)
+    Ym, cm = nY + r, nc + r / kmin
+    YY = kmax * rho * cm / 2                                        # G_c, both directions in Y
+    Yc = 2 * a * b * cm / kmin + kmax * rho * Ym / (2 * kmin)
+    cc = 2 * a * b * Ym / kmin ** 2
+    Yw = (a1 * b + a * b1) * cm ** 2
+    cw = 2 * (a1 * b + a * b1) * cm * Ym / kmin
+    ww = (a2 * b + 2 * a1 * b1 + a * b2) * cm ** 2 * Ym
+    return max(YY, Yc, cc, Yw, cw, ww)
+
+
+def cmd_original(a):
+    import mpmath as mp
+    import nk_cut_second as N
+    mp.mp.dps = 40
+    ctr = load_centre(a.centre); M = ctr["M"]; f = own_F(ctr); w = float(ctr["w"]); rho = 5 / 128
+    cen = N.load(a.centre); b = N.Bounds(cen, a.kin, a.kfar, 110); o = b.bounds_Z(); Z = o["Z"]; Y0 = b.y0()
+    Aop = max(b.v.max(), 1.0)
+    print(f"M {M}: own N(Y) {f['nY']:.9g} (program {b.nY_:.9g}), N(c) {f['nc']:.9g} (program {b.nc:.9g}), |F_c|_1 {f['nFc']:.4e}, omega {w:.12f}")
+    # the radii polynomial with the own K
+    p = lambda r: Aop * my_K(r, f["nY"], f["nc"], w, rho, a.kin, a.kfar) * r * r - (1 - Z) * r + Y0
+    lo, hi = 1e-300, w / 2
+    # r_min: the smallest root; r_max: the largest root below omega / 2, by bisection from the minimum of p
+    rs = 10.0 ** np.linspace(-30, -0.5, 6000); good = [r for r in rs if p(r) < 0]
+    rmin_grid, rmax_grid = min(good), max(good)
+    def root(x0, x1):
+        for _ in range(200):
+            m = (x0 + x1) / 2
+            if (p(m) < 0) == (p(x0) < 0): x0 = m
+            else: x1 = m
+        return x0
+    rmax = root(max(good), min(max(good) * 1.5, w / 2)); rmin = root(rmin_grid / 1.5, rmin_grid)
+    prog = json.load(open(os.path.join(os.path.dirname(a.centre), f"verify_M{M}.json")))
+    print(f"  own radii: r_min {rmin:.4e} r_max {rmax:.4e};  program (4-digit grid): r_min {prog['rmin']:.4e} r_max {prog['rmax']:.4e}")
+    okr = rmax >= prog["rmax"] * (1 - 1e-6) and rmin <= prog["rmin"] * (1 + 1e-6) and prog["rmax"] <= rmax * 1.0001 + 1e-30
+    # uniqueness without c: x + kmax exp(rho (N(Y) + x)^2 / 4) (rho/4 x (2N(Y) + x) N(c) + |F_c|) <= r_max
+    km = max(a.kin, a.kfar); expf = (lambda t: 1.0) if a.mutate == "noexp" else mp.exp
+    ok_x = lambda x: x + km * expf(mp.mpf(rho) * (f["nY"] + x) ** 2 / 4) * (mp.mpf(rho) / 4 * x * (2 * f["nY"] + x) * f["nc"] + f["nFc"]) <= prog["rmax"]
+    xl, xh = mp.mpf(0), mp.mpf(prog["rmax"])
+    for _ in range(200):
+        xm = (xl + xh) / 2
+        if ok_x(xm): xl = xm
+        else: xh = xm
+    print(f"  own radius of uniqueness without c: {float(xl):.4e}   program {prog['r_original']:.4e}")
+    okx = abs(float(xl) / prog["r_original"] - 1) < 1e-3 and float(xl) >= prog["r_original"] * (1 - 1e-9)
+    # planted test of the c map: Y' = Y + delta with |delta|_1 = x; c' from c = 1 + (1/4) C [c [Y'Y']] row by row, up to row R
+    from flint import acb, arb
+    ctx_prec = 300
+    rng = np.random.default_rng(3); H = M + 1
+    Yd = {k: (float(np.longdouble(v[0]) * np.ldexp(np.longdouble(1), -f["S"])), float(np.longdouble(v[1]) * np.ldexp(np.longdouble(1), -f["S"]))) for k, v in f["Y"].items()}
+    worst = 0.0
+    for x in (1e-8, 1e-3, 0.3, 1.0):
+        delta = {}
+        keys = [(j, m) for j in range(0, 12) for m in range(-M, M + 1) if m % 2]
+        wts = rng.random(len(keys)); wts = wts / wts.sum() * x
+        for kk, wv in zip(keys, wts): delta[kk] = wv * np.exp(1j * rng.random() * 6.28)
+        Yp = np.zeros((a.rows, 2 * M + 1), complex)
+        for (j, m), (re, im) in Yd.items(): Yp[j, M + m] += re + 1j * im
+        for (j, m), v in delta.items(): Yp[j, M + m] += v
+        Y2 = np.zeros((a.rows, 2 * H + 1), complex)
+        from scipy.signal import convolve2d
+        full = convolve2d(Yp, Yp)[:a.rows]; Y2[:, :] = full[:, M * 2 - H:M * 2 + H + 1] if False else 0
+        # harmonics of the product, cut to |nu| <= M + 1
+        for nu in range(-H, H + 1): Y2[:, H + nu] = full[:a.rows, 2 * M + nu] if abs(nu) <= 2 * M else 0
+        cc = np.zeros((a.rows, 2 * H + 1), complex); cc[0, H] = 1
+        for pw in range(1, a.rows):
+            t = np.zeros(2 * H + 1, complex)
+            for q in range(pw):
+                full2 = np.convolve(cc[q], Y2[pw - 1 - q])
+                t += full2[H:3 * H + 1]
+            cc[pw] = rho / pw / 4 * t
+        cbar = np.zeros((a.rows, 2 * H + 1), complex)
+        for (j, m), (re, im) in f["c"].items(): cbar[j, H + m] += (re * 2.0 ** -f["S"]) + 1j * (im * 2.0 ** -f["S"])
+        actual = np.abs(cc - cbar).sum()
+        nYp = f["nY"] + x; bound = float(mp.exp(mp.mpf(rho) * nYp ** 2 / 4) * (rho / 4 * x * (2 * f["nY"] + x) * f["nc"] + f["nFc"]))
+        if a.mutate == "noexp": bound /= float(mp.exp(mp.mpf(rho) * nYp ** 2 / 4))
+        if a.mutate == "tight": bound /= 100
+        print(f"  planted: |Y'-Y|_1 = {x:g}: |c' - c|_1 = {actual:.6e}  bound {bound:.6e}  ratio {actual / bound:.4f}")
+        worst = max(worst, actual / bound)
+    ok = okr and okx and worst <= 1
+    print("original check passes" if ok else "original check FAILS"); return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0]); sub = ap.add_subparsers(dest="cmd", required=True)
     l = sub.add_parser("lemma"); l.add_argument("--M", type=int, default=3); l.add_argument("--N", type=int, default=9)
     l.add_argument("--trials", type=int, default=3); l.add_argument("--seed", type=int, default=1)
     l.add_argument("--skip-code", action="store_true")
     l.add_argument("--mutate", choices=["swap", "oneshot", "ximix", "cutlate", "vshift"])
+    y = sub.add_parser("y0"); y.add_argument("--centre", required=True); y.add_argument("--Jw", type=int, default=110)
+    y.add_argument("--kin", type=float, default=4.0); y.add_argument("--kfar", type=float, default=16.0); y.add_argument("--mutate", choices=["dropend"])
+    g = sub.add_parser("original"); g.add_argument("--centre", required=True); g.add_argument("--kin", type=float, default=4.0)
+    g.add_argument("--kfar", type=float, default=16.0); g.add_argument("--rows", type=int, default=260); g.add_argument("--mutate", choices=["noexp", "tight"])
+    c = sub.add_parser("columns"); c.add_argument("--centre", required=True); c.add_argument("--Jw", type=int, default=110)
+    c.add_argument("--kin", type=float, default=4.0); c.add_argument("--kfar", type=float, default=16.0)
+    c.add_argument("--per-class", type=int, default=40); c.add_argument("--all-window", action="store_true")
+    c.add_argument("--mutate", choices=["plant"])
     a = ap.parse_args()
-    return {"lemma": cmd_lemma}[a.cmd](a)
+    return {"lemma": cmd_lemma, "columns": cmd_columns, "y0": cmd_y0, "original": cmd_original}[a.cmd](a)
 
 
 if __name__ == "__main__":
