@@ -215,11 +215,12 @@ class Point:
         Zc = np.abs(H).sum(0) + np.abs(V[~inb]).sum(0) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
         err = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
         sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
-        fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; enclosed = lambda ws, i, at: next((ws[k] for k in range(int(i), -1, -1) if ex(*at(ws[k])) is not None), ws[0])
+        fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; enclosed = lambda ws, i, at, ok=None: next((ws[k] for k in range(int(i), -1, -1) if (ok(ws[k]) if ok else ex(*at(ws[k])) is not None)), ws[0])
         at_s, at_x = lambda g: (g, 1.0), lambda x: (0.0, x)                                                       # the wanted weight, or the next lower one whose norms can be enclosed
-        best_s = lambda *k: sorted({enclosed(sg, np.argmin([size(b, np.exp(-g * q)) for g, b in zip(sg, fs)]), at_s) for q in k}); best_x = lambda *k: sorted({enclosed(xs, np.argmin([size(b, x ** -float(q)) for x, b in zip(xs, fx)]), at_x) for q in k})
+        best_s = lambda *k, ok=None: sorted({enclosed(sg, np.argmin([size(b, np.exp(-g * q)) for g, b in zip(sg, fs)]), at_s, ok) for q in k}); best_x = lambda *k: sorted({enclosed(xs, np.argmin([size(b, x ** -float(q)) for x, b in zip(xs, fx)]), at_x) for q in k})
         sgc, xsc = best_s(Lm + 1 - M2, Lm + 1, 2 * Lm + 2 - M2 - M), best_x(N1 - J, N1 + 1); sig, pw = [Norms(mt, sigma=g, exact=ex) for g in sgc], [Norms(mt, x=x, exact=ex) for x in xsc]        # any choice gives a bound
-        sgf = o["sgf"] = best_s((M2 + 2 - M) // 3, M2 + 2 - M); sigf = o["sigf"] = [Norms(mt, sigma=g, exact=ex, near=near) for g in sgf]
+        held = lambda **at: Norms(mt, exact=ex, near=near, **at).q < 1                                          # near raises the norms, so its own must contract too
+        sgf = o["sgf"] = best_s((M2 + 2 - M) // 3, M2 + 2 - M, ok=lambda g: held(sigma=g)); sigf = o["sigf"] = [Norms(mt, sigma=g, exact=ex, near=near) for g in sgf]
         moved = lambda k, sig=sig, sg=sgc: min(size(b, np.exp(-g * k)) for g, b in zip(sg, sig)); raised = lambda k: min(size(b, x ** -float(k)) for x, b in zip(xsc, pw))
         cut = np.array([Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)]); Zc[:-1] += cut + err
         # the column of w: its source is Z' = -i mu/(2j + 2 + i mu w) Z, of modulus at most |Z|/w; what of it and of G lies outside the box
@@ -228,7 +229,7 @@ class Point:
         zw += XA * ((big_.opz - b0.opz) * b0.n["Z"] / w0 + b0.opz * (mt.err["Z"] + mt.err["G"]) / w0 + (b0.opz * b0.n["Z"] + b0.n["G"]) / w0 * (1e-13 + 3 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
         ef, wf = e0 + s.reach[0], w0 * 0.999999 / s.reach[1]                                          # the largest e and the smallest w that high and wide must serve
         high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + err if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
-        xb = enclosed(xs, np.argmin([b.op / np.log(x) if b.q < 1 else np.inf for x, b in zip(xs, fx)]), at_x); lift = 2 * Norms(mt, x=xb, exact=ex, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
+        xb = enclosed(xs, np.argmin([b.op / np.log(x) if b.q < 1 else np.inf for x, b in zip(xs, fx)]), at_x, lambda x: held(x=x)); lift = 2 * Norms(mt, x=xb, exact=ex, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
         def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * XA * moved(M2 + 2 - M, sigf, sgf)
         wide = min(beyond(k) for k in range(4, M2 + 2 - M)) + err if far.q < 1 else np.inf; o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond); return o
 
