@@ -13,7 +13,7 @@ Every ratio of actual to bound must be at most 1; the largest of each is printed
     trunc_check2.py --center=CENTER.json [--mutate=tiny]      Lemma V' at the real center (about 1 minute; tiny: the bound times 1e-14, exit 1)
     trunc_check2.py [--mutate=halfint|intk|nosource|nopropD|colshift]   exit 1 when a ratio is above 1 (about 5 s)
     halfint: eps1 halved;  intk: 1/(k+2) in place of 1/(k+1);  nosource: Theta' without the cut-product sources;  nopropD: D'_0 without C^_0;  colshift: the column bound taken 40 harmonics lower.
-    Each exits 1 (the center test: 33 s). The shift of Lemma N' (trunc_bound2.py --mutate=noshift) is not tested to fail here: the column bound is 50 times above the actual column on these instances (N' ratio 2e-2)."""
+    Each exits 1 (the center test: 66 s). The shift of Lemma N' (trunc_bound2.py --mutate=noshift) is not tested to fail here: the column bound is 50 times above the actual column on these instances (N' ratio 2e-2)."""
 import math
 import os
 import sys
@@ -81,6 +81,10 @@ def center_test(path):
     for M in (61, 81, 101, 121):
         act = float(np.abs(full - tc.phi(Y, tc.W, M))[:tc.J - 5].sum()); bnd = min(math.exp(-sg * (M + 1)) * theta2(*moments(Y[:tc.J + 1], E, sg, 0.0)[:2], tc.RHO)[0] for sg in (0.1, 0.2, 0.3, 0.4)) * (1e-14 if mutate == "tiny" else 1.0)
         bad += act > bnd; print(f"M {M}: |Phi - Phi_M|_0 = {act:.3e}, bound {bnd:.3e}, ratio {act / bnd:.1e}", flush=True)
+    y0 = sum(float(np.abs(Y[j]).sum()) for j in range(tc.J + 1)); e10 = sum(float(np.abs(E[k]).sum()) / (k + 1) for k in range(len(E))); D0 = (tc.RHO / 2) * math.exp(tc.RHO * e10 / 2) * y0 * (1e-14 if mutate == "tiny" else 1.0)
+    for m in (1, 31, 71):                                              # Lemma D': |delta c|_0 for the unit column at (0, m), M = 101 cut, central difference
+        h = 1e-5; G1, G2 = (tc.phi(tc.shifted(Y, 0, m, s_ * h), tc.W, 101, True)[1] for s_ in (1, -1)); act = nrm([(G1[i] - G2[i]) / (2 * h) for i in range(len(G1))], 0.0)
+        bad += act > D0; print(f"column (0, {m}): |delta c|_0 = {act:.3e}, D0 = {D0:.3e}, ratio {act / D0:.2e}", flush=True)
     print("PASS" if not bad else f"{bad} ratios above 1"); return 1 if bad else 0
 
 
