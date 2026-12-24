@@ -69,7 +69,7 @@ The margin is ≥ 33 by hand (k ≥ 2, T < 101) and 45.4 in arb, at every ν. He
 ## Checks (`--all t99.pkl crude351.pkl`, exit 0; logs in folder `I361-cutgroup-sprite` of the raw-data repository)
 | check | result |
 |---|---|
-| gate G, odd m in [101, 6001], arb | min log₁₀ = 9.65026 at m = 101 (the proof needs 9.65) |
+| gate G, odd m in [101, 6001], arb | min log₁₀ = 9.65026 at m = 101 (the bar 9.65; the proof closes for G ≥ 0.0324) |
 | r_k ≤ k+1, κ₀ > c² | cubic coefficients 135.7, 110.7, 19.4, 1; t_{j+1}/t_j ≤ j+1 to j = 1500 |
 | cut tail vs slot of order ν / of order m | ln cut/slot_ν ≤ −644 (ν = 553) … −2107; slot_m exceeded from l = 251 (m = 101) to 1362 (m = 501) |
 | Lemma 1 (L1) | max ln(ε/bound) = −6×10⁻⁴ (m = 101), ≤ −1.7 for m ≥ 103 |
@@ -82,10 +82,10 @@ The margin is ≥ 33 by hand (k ≥ 2, T < 101) and 45.4 in arb, at every ν. He
 `--mutate=slot` (cut tail claimed below the slot of order m) fails `slots` (the false step: first l = 251 at m = 101).
 `--mutate=rest` ((1−y)² dropped) fails `lemmaE` (E ≤ T already false at y = 10⁻⁶) and `direct` (the cut part of the
 bound then exceeds the gap, ln = +118 at ν = 553). `--mutate=gate` (10^{−9.65} → 10⁹) fails `closed`: the margin 45.4 is
-2 × 22.2, the gate alone, at S = both tails with T = 1 (−40.5 mutated); with the true Σy_j² (split 101, ν−102) it is 400
-to 411, and elsewhere the margin is hundreds of nats. `--mutate=tight` (a gate of 10^{−9.70}, which the data do not
-give) fails `gate` and `direct_cut` (+0.1145 = 0.05 ln 10 at m = 101, L = 183: the bound (L2) is tight where the gate
-is).
+2 × 22.2 from the gate and 0.96 without it, at S = both tails with T = 1 (−40.5 mutated); with the true Σy_j² (split
+101, ν−102) it is 400 to 411, and elsewhere the margin is hundreds of nats. `--mutate=tight` (a gate of 10^{−9.70},
+which the data do not give) fails `gate` and `direct_cut` (+0.1145 = 0.05 ln 10 at m = 101, L = 183: the bound (L2) is
+tight where the gate is).
 
 ## Notes on the sketch and the review
 - ε_j falls with l (the ratio is ≤ 1), it does not grow; the e^γ of the sketch's ratio cancels because the cut profile
@@ -93,7 +93,10 @@ is).
 - Several cut tails need no induction: (L1) and Vandermonde's identity merge them into one tail of order m_S (step 3),
   whose cost is Φ_k, a polynomial. The review's profile divides the cut tail by ũ (`prof`); here it does not, 2% larger.
 - The gap of step 2 (δ ≈ 202/ν) is not what limits the proof: against a small cut set it is hundreds of nats too large.
-  Only S = all tails (T = 1) is thin, and there the gate alone gives the margin (2 × 9.65 decades).
+  The smallest margin is at S = all tails (T = 1), k = 2: 45.4, of which the gate gives 2 × 22.2 and the rest 0.96. The
+  proof does not need 9.65: it closes for every gate G ≥ 0.0324 (*numerical evidence*,
+  [route3_interval_review.md](route3_interval_review.md) 4), and at such a small G the thin case is k = 14, T = 1 (ν =
+  1415).
 
 ## What it gives for 10.19 and 10.20
 - B2′/D′ = 1.6×10⁻²⁴ is unchanged: the lemma is the inequality that 10.19.1 and 10.20 item 5 use, and changes no number.

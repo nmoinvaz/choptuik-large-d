@@ -3,7 +3,8 @@
 Notes: [P6_route3.md](../notes/P6_route3.md) 10.16 to 10.20; [route3_const_review.md](route3_const_review.md). Program
 `solver/proof/route3_super_interval.py` (imports `route3_super`, `route3_rest`, `route3_cut_group`,
 `route3_const_interval`, edits none), data `solver/proof/data/route3_interval.csv`. 2026-12-23. ω = ω₀(1 + s), ω₀ =
-2π/1.64389375.
+2π/1.64389375. Second reader: [route3_interval_review.md](route3_interval_review.md) (no step fails; its corrections are
+below).
 
 ## Verdict
 
@@ -14,11 +15,12 @@ Notes: [P6_route3.md](../notes/P6_route3.md) 10.16 to 10.20; [route3_const_revie
   all printed digits (0.47483, 9.65026, 0.5647 to 0.2319, 0.2906, ξ 0.99835, x₉₉).
 - **Worst ratio on the interval against ω₀.** Direct range 0.47487 (r₁), 0.47596 (r₂) against 0.47483. Lemma Z's B/D′ at
   ν = 553 0.5655, 0.5878 against 0.5647. Kernel bound for ν ≥ 1437 0.2907, 0.2932 against 0.2906. Gate 9.65040, 9.6537
-  against 9.65026 (needs 9.65). Envelope ratio 0.925, 0.933 against 0.925. Every ratio moves by under 4.1%.
-- **One change to the note's setup, forced by the gate.** The template of a piece is a set of numbers, with κ₀ =
-  μω_hi²/4 at the piece's upper end and the margin taken at ω_lo (§2). With κ₀ at the lower end, as at r = 0, G(101) has
-  2.6×10⁻⁴ decades of room and falls 114 per unit of ln ω: it fails beyond |s| = 5×10⁻⁶, so even r₁ fails. As one piece
-  the gate fails by r = 1.5×10⁻³ (9.489).
+  against 9.65026 (the runs ask for 9.65; the proof needs 0.0324, review §4). Envelope ratio 0.925, 0.933 against 0.925.
+  Every ratio moves by under 4.1%.
+- **One change to the note's setup, forced by the 9.65 asked of the gate.** The template of a piece is a set of numbers,
+  with κ₀ = μω_hi²/4 at the piece's upper end and the margin taken at ω_lo (§2). With κ₀ at the lower end, as at r = 0,
+  G(101) has 2.6×10⁻⁴ decades of room and falls 114 per unit of ln ω: it fails beyond |s| = 5×10⁻⁶, so even r₁ fails. As
+  one piece the gate fails by r = 1.5×10⁻³ (9.489).
 - **Not claimed.** r_max = r_t e^{0.736} is a reading at ω₀ (r_t = 0.09253): the rate 0.187 is proved for each ω of the
   interval, not 0.187 < r_max(ω). The second evaluations and float cross-checks were not rerun on balls (§5).
 
@@ -32,7 +34,7 @@ piece) and the half-width they allow if the log of the ratio stays linear in r (
 |---|---|---|---|---|---|
 | x₉₉ = X₉₉(0) (T's level C) | 1.96806×10⁻¹⁰⁰ | | −102.5 | ball width 2r | |
 | Crude's sup at ν = 101, 351 | | | +144, +501 | | |
-| gate G(101), log₁₀ (needs 9.65) | 9.65026 | 6.0×10⁻⁴ | +114 | +10 at r₂, −250 at 1.5×10⁻³ | 5×10⁻⁶ (κ₀ lower), 10⁻³ (upper) |
+| gate G(101), log₁₀ (bar 9.65) | 9.65026 | 6.0×10⁻⁴ | +114 | +10 at r₂, −250 at 1.5×10⁻³ | 5×10⁻⁶ (κ₀ lower), 10⁻³ (upper) |
 | direct range, worst X/T (ν = 137) | 0.47483 | 0.745 | +0.93 | +3.0 | 0.24 |
 | Lemma Z, B/D′ at ν = 553 (l = 1102) | 0.5647 | 0.571 | | +52 | 0.011 |
 | kernel bound, ν ≥ 1437 | 0.2906 | 1.24 | | +11 | 0.1 |
@@ -69,13 +71,15 @@ midpoints and radii are compared); `check_facts` compares r_j, not t_{j+1}/t_j.
 
 Every step closes in every column. Crude's own majorant passes x_hK^ν/ν² (x_h = 0.27018, its base's maximum: 0.999964 at
 r = 0) by 1.001 at r₁ and 1.02 at r₂: not a failure, since the interval's x_h is the review's and bounds the true sup.
-The ball over-estimates Crude's level at ν = 101 by 1.4 at r₂ (true growth 1.12); the gate pays it. **The gate is the
-thin step**: the half [−r₂, 0] with κ₀ at its own upper end (Q2a) gives 9.6328 and fails; the full piece passes by
-3.7×10⁻³ decades because its κ₀ is higher; Q2c is that half with the full piece's κ₀ (`--k0s`): 9.7567, all steps close.
-Largest single piece at the note's 9.65: between 7.8×10⁻⁴ and 1.5×10⁻³ (P5 9.489; P6, 2×10⁻³: 9.254; P4, 3×10⁻³: 8.599,
-other steps close, Lemma Z 0.6645). **Reading**: `--gate_room` finds (F) closing for every gate ≥ 0.038 decades (45 nats
-of margin, the gate entering as 10^(−G) per cut tail); if `lemmaZ_cut_group.md` uses G only there (read, not checked),
-the gate does not limit r. Coverage: `--cover`, §4.
+The ball over-estimates Crude's level at ν = 101 by 1.4 at r₂ (true growth 1.12); the gate pays it. The gate at the bar
+of 9.65 is the first step to fail as r grows, but the bar is a choice, not a need (below): the half [−r₂, 0] with κ₀ at
+its own upper end (Q2a) gives 9.6328 and fails; the full piece passes by 3.7×10⁻³ decades because its κ₀ is higher; Q2c
+is that half with the full piece's κ₀ (`--k0s`): 9.7567, all steps close. Largest single piece at the note's 9.65:
+between 7.8×10⁻⁴ and 1.5×10⁻³ (P5 9.489; P6, 2×10⁻³: 9.254; P4, 3×10⁻³: 8.599, other steps close, Lemma Z 0.6645).
+`--gate_room` finds (F) closing for every gate ≥ 0.038 decades, the upper bracket of its bisection. The review shows
+that the cut-group proof uses G only as 10^(−G) per cut tail and closes for G ≥ 0.0324 (smallest 0.03232 at ν = 1415, k
+= 14, T = 1): the gate does not limit r. The 0.0324 is *numerical evidence* (float64); arb closes (F) at 0.038, and the
+hand regime y > ½, T ≥ 101 is not redone at a small G. Coverage: `--cover`, §4.
 
 ## 3. What it gives (Part 3)
 | item | status for r₁ and r₂ |
@@ -100,10 +104,10 @@ the gate does not limit r. Coverage: `--cover`, §4.
 - Not rerun on balls: `--second_eval`, `--planted_pair`, `route3_lemmaz_check.py`, `route3_lemmaz_rev.py`, the float64
   `direct` and `direct_cut` of the cut group, `tk_second`, `tk_oos`: cross-checks at ω₀ (10.19.3, 10.20.2); the arb
   steps are the proof.
-- The review's constants and the note's (Crude, here) both hold on the ball (10⁻⁷ apart at r = 0). Not checked: the hand
-  proof of `lemmaZ_cut_group.md` for a gate G ≠ 9.65, and the ω-dependence of the model.
-- 10.19.3's hand step "0.0112ν² > 7.24ν + 7.7" (`level_closed`): I could not rebuild 0.0112 from κ₀ − c² = 0.01086 at
-  ω₀. Step h uses its own inequality (positive and increasing at ν = 3003) and checks every odd ν to 3001 in arb.
+- The review's constants and the note's (Crude, here) both hold on the ball (10⁻⁷ apart at r = 0). Not checked: the
+  ω-dependence of the model.
+- 10.19.1's hand step (`level_closed`) had 0.0112, above κ₀ − c² = 0.01086; the review corrected it to 0.0108. Step h
+  uses its own inequality (positive and increasing at ν = 3003) and checks every odd ν to 3001 in arb.
 
 Reproduce: the commands are in the script's docstring (50 min per piece, `nice -n 10`); the CSV is `--collect` of the
 pieces' json.
