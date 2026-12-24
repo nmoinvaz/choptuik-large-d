@@ -15,6 +15,10 @@ rebuilds from the equations of section 1 of proof/A_all_box_second.md:
         the cover, written here; exits 0 only when every interval closes, the ends touch and neighbours join
     nk_box_low_check.py delta --parts=... --D=300,2828.4271247461903 [--mutate=shift]
         rows of hp/data/delta_all.csv read as AGENTS.md says, against the centre's omega at e = 1/(D - 2)
+    nk_box_low_check.py table --csv=data/nk_box_second.csv --note=../../proof/A_all_box_second.md
+        the two tables of section 14 against the CSV
+    nk_box_low_check.py perturb --centre=IN --out=OUT --dw=X --dy=Y --records=DIR --records_out=DIR2 -n=N
+        a copy of a centre moved in omega / Y(0, 1), and its records re-tagged: made-up input for cover, not a certificate
     nk_box_low_check.py selftest      the pieces that need no centre file, each with a mutation that must fail
 [--mutate=drope|noinv|stale|shiftw] for sample.  Every command exits 0 only when its check holds.
 Needs python-flint; no 80-bit longdouble."""
@@ -200,7 +204,7 @@ def centre_rows(cen_at, win, P):
     d = (win.no - (MC + 1)) // 2
     assert d >= 0 and (win.no - (MC + 1)) % 2 == 0, "the window must hold the centre's harmonics"
     rows = []
-    for p in range(min(re.shape[1], P + 2)):
+    for p in range(min(re.shape[0], P + 2)):
         r = [0] * win.no; i = [0] * win.no
         r[d:d + MC + 1] = [int(x) for x in re[p]]; i[d:d + MC + 1] = [int(x) for x in im[p]]
         rows.append((r, i))
@@ -419,11 +423,20 @@ def check_sample(args):
     invs = []
     t0 = time.time()
     for j, tj in enumerate(nodes_a):
+        cache = None
+        if args.cache and mut in (None, "noinv", "stale"):
+            os.makedirs(args.cache, exist_ok=True)
+            cache = os.path.join(args.cache, f"inv_{str(a).replace('/', '_')}_{str(b).replace('/', '_')}_{J}_{M}_{K}_{j}.npy")
+        if cache and os.path.exists(cache):
+            invs.append(np.load(cache)); block.omega_asym = float("nan"); ej = a
+            say(f"A node {j + 1}/4 t = {tj:+.5f} from {cache}")
+            continue
         tf = Fraction(tj).limit_denominator(10 ** 12)
         ej, win, Yr, w, fx = one_point(cen, a, b, tf, KDEG, J, M, K, J + 2, mut)
         Fs = Fl(fx, Yr, win, J + 2)
         D = block.matrix(Fs, ej, float(Fraction(w, 1 << B)), win)
         invs.append(np.linalg.inv(D))
+        if cache: np.save(cache, invs[-1])
         say(f"A node {j + 1}/4 t = {tj:+.5f} e = {float(ej):.6e}; omega column asymmetry {block.omega_asym:.1e}; {time.time() - t0:.0f} s")
     L = lagrange(nodes_t, float(t))
     Ainv = sum(l * v for l, v in zip(L, invs))
@@ -636,6 +649,91 @@ def check_delta(args):
     return 0 if ok else 1
 
 
+
+# ------------------------------------------------------------------ the numbers of section 14
+
+SUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
+
+
+def num(text):
+    """'8.09×10⁻¹³' or '0.7501' -> float"""
+    text = text.strip().replace("$", "")
+    if "×10" in text:
+        m, x = text.split("×10"); return float(m) * 10.0 ** int(x.translate(SUP))
+    return float(text)
+
+
+def check_table(args):
+    """the tables of section 14 of the note against the rows of the CSV: the largest Z, Y0, Z2, r_min and the smallest r_max
+    of each range must be covered by the printed value (rounded to the safe side) and within 1 percent of it; the
+    interval counts and the sizes"""
+    import csv
+    rows = list(csv.DictReader(open(args.csv)))
+    text = open(args.note).read().split("## 14.")[1]
+    lines = [l for l in text.split("\n") if l.startswith("| [")]
+    res = [l for l in lines if "×10" in l and l.count("|") >= 9 and "intervals" not in l and len(l.split("|")) > 9]
+    sizes = [l for l in lines if len(l.split("|")) == 12 and "×10" not in l]
+    ranges = [(Fraction(0), Fraction(1, 2000)), (Fraction(1, 2000), Fraction(13, 10000)), (Fraction(13, 10000), Fraction(21, 6250)),
+              (Fraction(21, 6250), Fraction(9, 2500))]
+    ok = True
+    assert len(res) == 4 and len(sizes) == 4, (len(res), len(sizes))
+    cutoff = 0
+    for (lo, hi), rl, sl in zip(ranges, res, sizes):
+        sel = [r for r in rows if lo <= Fraction(r["e_lo"]) and Fraction(r["e_hi"]) <= hi]
+        cells = [c.strip() for c in rl.split("|")[1:-1]]
+        n_note = int(cells[2])
+        got = dict(Z=max(float(r["Z"]) for r in sel), Y0=max(float(r["Y0"]) for r in sel), Z2=max(float(r["Z2"]) for r in sel),
+                   r_min=max(float(r["r_min"]) for r in sel), r_max=min(float(r["r_max"]) for r in sel))
+        note = dict(Z=num(cells[3]), Y0=num(cells[4]), Z2=num(cells[5]), r_min=num(cells[6]), r_max=num(cells[7]))
+        if args.mutate == "value": note["Z"] *= 0.9
+        for k in got:
+            safe = note[k] >= got[k] if k != "r_max" else note[k] <= got[k]
+            close = abs(note[k] - got[k]) <= 0.01 * got[k]
+            if not (safe and close): ok = False
+            print(f"  [{lo}, {hi}] {k:5s} CSV {got[k]:.5g} note {note[k]:.5g} {'ok' if safe and close else 'DIFFERS'}")
+        if n_note != len(sel): ok = False; print(f"  intervals: CSV {len(sel)} note {n_note}")
+        sc = [c.strip() for c in sl.split("|")[1:-1]]
+        r0 = sel[0]
+        want = [r0["J"], str(max(int(r["JC"]) for r in sel)), None, r0["Jw"], r0["L"], None, r0["rdisc"].replace("/", "/"), r0["PD"]]
+        for r in sel:
+            for k in ("J", "Jw", "L", "PD", "rdisc", "rhop"): assert r[k] == r0[k], f"{k} changes inside a range"
+        got_sz = [r0["J"], r0["JC"], r0["Jw"], r0["L"], str(Fraction(r0["rhop"]) / Fraction(r0["rho"])), r0["rdisc"], r0["PD"]]
+        note_sz = [sc[1], sc[2], sc[4], sc[5], sc[6], sc[7], sc[8]]
+        if got_sz != note_sz: ok = False
+        print(f"  sizes [{lo}, {hi}]: CSV J, JC, Jw, L, rho'/rho, disc, p = {got_sz}; note {note_sz}")
+    say("the tables of section 14 agree with the CSV" if ok else "the tables of section 14 DIFFER from the CSV")
+    return 0 if ok else 1
+
+
+
+# ------------------------------------------------------------------ made-up inputs for the cover, from real ones
+
+def check_perturb(args):
+    """perturb: write a copy of a centre file with omega's constant term raised by --dw (and Y(0, +1), Y(0, -1) moved by
+    --dy each, keeping Y(0,1) + Y(0,-1) = 0), and copies of its records (folder --records, N pieces) with the new
+    centre's hash; the copies are what a cover would see if that centre had been run.  Not a certificate."""
+    import shutil
+    raw = json.loads(gzip.open(args.centre, "rt").read())
+    scale = 1 << raw["S"]
+    raw["w"][0] = str(int(raw["w"][0]) + int(Fraction(args.dw) * scale)) if isinstance(raw["w"][0], str) else raw["w"][0] + int(Fraction(args.dw) * scale)
+    dy = int(Fraction(args.dy) * scale)
+    if dy:
+        im = raw["Y"][1]; mc = len(im[0][0]) - 1                         # degree 0, power 0, harmonics -MC..MC in steps of 2
+        i_plus = mc // 2 + 1; i_minus = mc // 2
+        assert mc % 2 == 1
+        im[0][0][i_plus] = str(int(im[0][0][i_plus]) + dy); im[0][0][i_minus] = str(int(im[0][0][i_minus]) - dy)
+    text = json.dumps(raw)
+    with gzip.open(args.out, "wt") as f: f.write(text)
+    sha = hashlib.sha256(text.encode()).hexdigest()
+    os.makedirs(args.records_out, exist_ok=True)
+    for k in range(args.n):
+        r = json.load(open(os.path.join(args.records, f"interval_{k}_of_{args.n}.json")))
+        r["centre_sha256"] = sha
+        json.dump(r, open(os.path.join(args.records_out, f"interval_{k}_of_{args.n}.json"), "w"), indent=1)
+    say(f"wrote {args.out} (dw {args.dw}, dy {args.dy}) and {args.n} records with its hash")
+    return 0
+
+
 # ------------------------------------------------------------------ self test of the pieces
 
 def selftest(args):
@@ -706,15 +804,16 @@ def selftest(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["sample", "cover", "selftest", "delta"])
+    ap.add_argument("cmd", choices=["sample", "cover", "selftest", "delta", "table", "perturb"])
     ap.add_argument("--centre"); ap.add_argument("--record"); ap.add_argument("--e")
     ap.add_argument("--K", type=int, default=151); ap.add_argument("--pmax", type=int, default=140)
-    ap.add_argument("--parts"); ap.add_argument("--out"); ap.add_argument("--D", help="delta: D texts of rows of delta_all.csv, comma separated")
-    ap.add_argument("--mutate", choices=["drope", "noinv", "stale", "shiftw", "gap", "join", "endpoint", "radius", "first", "last", "shift"])
+    ap.add_argument("--parts"); ap.add_argument("--out"); ap.add_argument("--csv"); ap.add_argument("--cache"); ap.add_argument("--note"); ap.add_argument("--dw", default="0"); ap.add_argument("--dy", default="0")
+    ap.add_argument("--records"); ap.add_argument("--records_out"); ap.add_argument("-n", type=int, default=4); ap.add_argument("--D", help="delta: D texts of rows of delta_all.csv, comma separated")
+    ap.add_argument("--mutate", choices=["drope", "noinv", "stale", "shiftw", "gap", "join", "endpoint", "radius", "first", "last", "shift", "value"])
     args = ap.parse_args()
     if not __debug__: raise SystemExit("run without -O")
     ctx.prec = 200
-    return {"sample": check_sample, "cover": check_cover, "selftest": selftest, "delta": check_delta}[args.cmd](args)
+    return {"sample": check_sample, "cover": check_cover, "selftest": selftest, "delta": check_delta, "table": check_table, "perturb": check_perturb}[args.cmd](args)
 
 
 if __name__ == "__main__":
