@@ -46,7 +46,7 @@ from flint import acb, arb, ctx  # noqa: E402
 import la  # noqa: E402
 
 CPLAIN = [a for a in sys.argv[1:] if a.startswith("--")]
-sys.argv = [sys.argv[0]]                       # b5_bounds parses argv at import
+sys.argv = [sys.argv[0]] + ([f"--ball={OPTS['ball']}"] if "ball" in OPTS else [])      # b5_bounds parses argv at import; lemma S's ball goes on
 import b5_bounds as BB  # noqa: E402
 import b5_formulas as BF  # noqa: E402
 

@@ -1,0 +1,13 @@
+{
+ "ln_n0": 62.4,
+ "C7": 7.156666470099227e+17,
+ "lnC7": 41.111990876655014,
+ "lnorm": 1.5247230388445523e-06,
+ "dl": 152.47230388445524,
+ "invJ": 44.36513654887676,
+ "minbd": 2.626150335880851e-11,
+ "adj": "/home/sprite/out366e7/raw/I366-E7port-sprite/chain/b7_adjoint.json",
+ "jump": "/home/sprite/out366e7/raw/I366-E7port-sprite/chain/jump_Kf.json",
+ "ce_deriv": "/home/sprite/out366e7/raw/I366-E7port-sprite/chain/jump_box.json",
+ "lnmin": 55.0
+}
