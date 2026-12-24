@@ -12,7 +12,7 @@ limit from all its points is SECOND (notes/SECOND_SOLUTION.md section 2). The qu
 Solution 4 belongs to the zero Z2 when every limit of Delta over K is within 5e-3 of 1.297545, every limit of A within 1%
 of 4.935217, and every left-out point of Delta is within LEFT_OUT.
 
-    python3 ladder_high_limit.py [--kf=5] [--csv=data/ladder_high_D_limit.csv] [--mutate=point]
+    python3 ladder_high_limit.py [--kf=5] [--side=kf9] [--csv=data/ladder_high_D_limit.csv] [--mutate=point]
 
 The table is written when both controls pass. Exit 1 when a control's limit is off by more than CONTROL or a solution's
 left-out point by more than LEFT_OUT. --mutate=point moves Delta at D 519 of the walked and the second solutions by 1e-6 and
@@ -34,11 +34,13 @@ Z2 = dict(Delta="1.297545", A="4.935217")
 WINDOW = dict(Delta="5e-3", A="1e-2")  # Delta absolute, A relative
 
 
-def walked_rows(kf=0):
-    """{solution: {D: (Delta, A)}}: M 32 rows of each solution's own run folder, the most free harmonics, or kf of them"""
+def walked_rows(kf=0, side=""):
+    """{solution: {D: (Delta, A)}}: M 32 rows of each solution's own run folder, the most free harmonics, or kf of them. side adds the rows of
+    the folders NAME_side, which then stand for their D if they have more harmonics free"""
     walked = {}
     for r in sorted(data("ladder_high_D.csv"), key=lambda r: int(r["kf"])):
-        own = r["state"].split("/")[0] in (r["solution"], r["solution"] + "_77")
+        folders = [r["solution"], r["solution"] + "_77"] + ([f"{r['solution']}_{side}"] if side else [])
+        own = r["state"].split("/")[0] in folders
         if r["solution"] in ("fourth", "fifth") and own and r["M"] == "32" and (not kf or int(r["kf"]) == kf):
             walked.setdefault(r["solution"], {})[f"{float(r['D']):g}"] = (mp.mpf(r["Delta"]), mp.mpf(r["A"]))
     if not walked:
@@ -49,7 +51,7 @@ def walked_rows(kf=0):
 def main():
     opt = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
     mp.mp.dps = 40
-    walked = walked_rows(int(opt.get("kf", "0")))
+    walked = walked_rows(int(opt.get("kf", "0")), opt.get("side", ""))
     every = {d for v in walked.values() for d in v}
     second = {r["D"]: mp.mpf(r["Delta"]) for r in data("second_solution.csv")
               if r["solution"] == "second" and r["M"] == "32" and r["released"] == "13" and r["D"] in every}
