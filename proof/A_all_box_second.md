@@ -5,8 +5,9 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (i
 **Status:** closes on all of [0, 1/2000] (computer-assisted, with the trusted code of section 11; not reviewed).
 The results are in section 12.
 
-This note was written without reading section 7 of [A_all.md](A_all.md), its programs or their reviews. The equations
-are those of section 1 there, and the starting point is the certificate at e = 0 of [A_all_second.md](A_all_second.md).
+Sections 1 to 12 were worked out, and the verdict printed, without reading section 7 of [A_all.md](A_all.md), its
+programs or their reviews; section 13 compares the two. The equations are those of section 1 there, and the starting
+point is the certificate at e = 0 of [A_all_second.md](A_all_second.md).
 
 **Statement aimed at.** For every real e in [0, 1/2000] the system of section 1 has exactly one solution (Y, ω) within
 an explicit radius of an explicit center x̄(e), and it is real.
@@ -411,5 +412,58 @@ Each ± is the radius of a rigorous enclosure. At e = 0 the interval of [A_all_s
 | `cover --mutate=gap` | an interval is left out | the cover fails: nothing covers [1/4000, 3/8000] |
 
 **Probe.** `interval 0 --probe=12` applies the exact derivative to columns in the block, beside it and far outside,
-at values of t that are not nodes. All 12 norms are below the bounds used, the largest at 0.79 of its bound.
+at values of t that are not nodes. All 12 norms are below the bounds used, the largest at 0.79 of its bound. With
+`--probe_mutate=noinverse`, which leaves A† out of the measured side, 5 of the 12 are above their bounds and the run
+exits 1.
 
+## 13. Against section 7 of A_all.md
+
+Written after the verdict, from [A_all.md](A_all.md), `nk_box.py`, `nk_point.py` and their reviews as they stand at
+commit bcf7dbd99 of `wip/i361-convergent`. One change was made to the program of this note after reading them: it
+refuses `python -O`.
+
+**Overlap.**
+
+| e | here | section 7 of A_all.md |
+|---|---|---|
+| 0 | 1.64389374513 ± 5.9×10⁻¹² | 1.643893745125 ± 6.3×10⁻¹³ |
+| 1/2000 | 1.64906914538 ± 3.5×10⁻¹² | 1.649069145382 ± 3.0×10⁻¹³ |
+
+The enclosures of section 7 lie inside these at both ends. Whether the two balls hold the same solution is not checked:
+the Y of their center is not in the repository.
+
+**Shared.** An error in any of these would pass both.
+
+- The equations of section 1.
+- The method: Newton–Kantorovich with an approximate inverse that depends on e, in a weighted ℓ¹ algebra
+  (ρ = 41/1024 there, 5/128 here), E eliminated as a function of (Y, ω), Cauchy's estimate for the second derivative.
+- Some sizes: a center of degree 11 in e, a block with J = 60 (M = 31 there, 51 here).
+- The tools: python-flint, float64 matrix products through numpy, and `conv.py` for the float starting guess of the
+  center.
+- The author: both were written by Claude.
+
+No code of theirs is imported here.
+
+**What differs across e.** There: one interval, bounds at 25 values of e and an interpolation bound on an ellipse, with
+H frozen above a power and the change added back (τ). Here: four intervals, interpolation of DF in t with a bound on a
+disc, and exact integer defects.
+
+**Bounds of their programs.** I found no bound that is wrong. These are not proved by the text and the programs
+together. None of them is near to changing the verdict, as far as I can judge without running their programs.
+
+1. `nk_point.py:41`: the contraction constant q of E is taken at one E and raised by 2% for its change over the ball of
+   radius ε. The change is not bounded. Finding 2 of [A_all_finite_review.md](A_all_finite_review.md) judged this
+   harmless where ε/‖E‖ < 10⁻², with an `assert` that then gave ε < 10⁻³. `Exact`, added since, allows ε up to 10⁻²
+   (line 118) and does not record the ε it reaches.
+2. `nk_point.py:41` and `nk_box.py:108` check conditions of the proof with `assert`, and `nk_point.py:119` rejects a
+   weight by catching the failure. Under `python -O` neither check runs and no weight is rejected, and nothing says so.
+   A first line such as `if not __debug__: raise SystemExit` closes this.
+3. `nk_box.py:83`: X′(e) at a node is evaluated in float64, so the matrix behind a node's bounds is not exactly the
+   polynomial of the interpolation argument. Line 110 adds 20K·2.3×10⁻¹⁶·Σ‖X_k‖·(2 + Op) to τ, which covers the
+   difference. Section 7 does not say so.
+4. `nk_box.py:100–110`: section 7 gives the idea of τ, not the formulas or their factors 1.01. The box review marks
+   them right in form. I did not derive them.
+5. `nk_point.py:216`: the rounding of the chain of float64 products that builds the matrices is bounded by Op times
+   g4·(2m + 6). Section 6 does not state this bound, and row 8 of the finite review calls it plausible, not proved.
+6. `nk_box.py:130–139`: the verdict is computed in float64 without directed rounding. With Z = 0.70 this cannot change
+   it.
