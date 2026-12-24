@@ -3128,8 +3128,9 @@ An independent review with a second program, its own proof attempted first, foun
 Old: each tail m^{2l′} became ν^{2l′}, so two tails of index l₁ + l₂ = l summed to 2^l. Now every tail slot is at most
 Cq^{m/2}w_m·ũ(κ₀e^γm²)^{l′}/l′!, γ = 2/(νω + 1): the S-hat slot has (2l′ + 1 + νω) ≤ (νω + 1)e^{γl′}, and a cut tail
 U_mt_l′ is below the slot of order ν, not of order m (correction above), for L0(m) ≤ l′ < L0(ν) because (l′ + 1)|a¹_l′|
-≤ κ₀ν² there (checked in arb to ν = 801, by 0.0112ν²
-> 7.24ν + 7.7 beyond) and the ratio of the two is ≤ 1 at l′ = L0(m) (the level gate). Then n tails, none of them cut,
+≤ κ₀ν² there (checked in arb to ν = 801; beyond, l′ + 1 < cν + 2 and (κ₀ − c²)ν² > 4cν + 4 + ω²/4 follow from
+0.0108ν² > 7.24ν + 7.7, since 0.0108 ≤ κ₀ − c² = 0.01086) and the ratio of the two is ≤ 1 at l′ = L0(m) (the level
+gate). Then n tails, none of them cut,
 > convolve to ũ^{n−1}(κ₀e^γ(m₁² + … + m_n²))^L/L! and Σm_i ≤ ν gives Σm_i² ≤ ν²: no 2^l. With cut tails among them the
 > same bound at ν² is the theorem of [lemmaZ_cut_group.md](../proof/lemmaZ_cut_group.md). The algebra a + kθ with θ² =
 > ũθ is a product
