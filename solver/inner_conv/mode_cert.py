@@ -10,6 +10,7 @@ On a piece |t| <= r about l: X0 = inverse of the block 1 - P K(l) P in float64, 
 the phase of det(1 - P K P) over the piece comes from log det(1 - N) = -sum tr(N^k)/k, N = 1 - X0 (1 - P K P), with an error bound in the nuclear norm of l^1.
 half: lam left out of B. inverse: X0 times 2.1."""
 import json
+import math
 import os
 import sys
 import time
@@ -59,7 +60,7 @@ class Count(Fields):
         full = lambda name, ra, rb: s.toep(name, ra, R, rb, R); k = s.toep("Y", v, R, mi, J + 2); k = np.concatenate([np.zeros((len(v), k.shape[1]), complex), k[:-len(v)]]) * np.repeat(np.concatenate([[0], r / 2 / np.arange(1, R)]), len(v))[:, None]; ak = np.abs(k)
         g, s.top = (s.N1 + 1) * q, q; T = full("G", s.o, v); s.R0 = (T @ k)[:g]; s.aR0 = (np.abs(T) @ ak)[:g]; T = full("W", s.o, v); u = s.toep("c", s.o, R, mi, J + 2); low, alow = T @ k + u, np.abs(T) @ ak + np.abs(u); del T, u, k, ak
         s.low, s.alow = low[q:], alow[q:]; C = full("c", s.o, s.o)[:g, :g]; s.aC = np.abs(C); s.jr, s.mr = np.repeat(np.arange(s.N1 + 1), q), np.tile(s.o, s.N1 + 1); s.inr = (s.jr <= J) & (abs(s.mr) <= M); s.inc = (s.jc <= J) & (abs(s.mc) <= M)
-        s.n0 = int(s.inc.sum()); s.Cin, s.Cout = C[s.inr], C[~s.inr]; del C; s.R0in, s.R0out = s.R0[s.inr], s.R0[~s.inr]; del s.R0; s.pos = np.nonzero(s.inc)[0]; s.round = g4(len(v) * R) + g4(g) + g4(s.n0) + 4e-14
+        s.n0 = int(s.inc.sum()); s.Cin, s.Cout = C[s.inr], C[~s.inr]; del C; s.R0in, s.R0out = s.R0[s.inr], s.R0[~s.inr]; del s.R0; s.aR0b, s.aCb, s.alowb = s.aR0[s.inr][:, s.inc], s.aC[s.inr], s.alow[:, s.inc]; s.round = g4(len(v) * R) + g4(g) + g4(s.n0) + 4e-14
         c, W, Y, G = (s.f[x] for x in ("c", "W", "Y", "G")); al = [(1 / r, (c, c)), (0.5, (c, W, Y)), (r / 2, (G, Y))]; s.far, s.farj = Tail(0, al), Tail(1, al); s.first, s.onec = Tail(0, [(1, (c,)), (r / 2, (W, Y))]), Tail(0, [(1, (c,))]); s.tY, s.home = Tail(0, [(1, (Y,))]), Tail(0, [(1 / r, (c, W)), (1, (G,))])
         say(f"block {s.n0}, {len(s.jc)} columns, {g} rows; |Y| {s.n['Y']:.3f} |c| {s.n['c']:.4f} |cY| {s.n['W']:.3f} |cZ| {s.n['G']:.3f}, errors {s.e['Y']:.0e} {s.e['c']:.0e} {s.e['W']:.0e} {s.e['G']:.0e}; w {s.w:.15f}")
 
@@ -77,37 +78,65 @@ class Count(Fields):
             i, k = np.searchsorted(jr, (a, a + 8)); e, c = min(a + 8, s.N1 + 1) * q, min(a + 9, s.J + 2) * nm; out[i:k, :c] = C[i:k, :e] @ X[:e, :c]
         return out
 
+    def left(s, wt, a, b, top, qa, qb, r):
+        """S_m r^m, m < top: the sums of moduli over the paths of order m into each column, the rows weighted by wt"""
+        g = [(wt * abs(a) * (r * qa) ** i) @ s.aC for i in range(top)]; return [(wt * abs(a) * (r * qa) ** m) @ s.aR0 + sum(g[i] * abs(b) * (r * qb) ** (m - i) for i in range(m + 1)) @ s.alow for m in range(top)]
+
     def piece(s, l, r, u, goal):
-        """the columns on |lam - l| <= r and the change of log det over l + u [-r, r] with its error; None and a shorter r if a column passes goal"""
-        J, M, w, n0, inc, inr = s.J, s.M, s.w, s.n0, s.inc, s.inr; sg = l.real - r; assert sg > -0.3 and abs(l.imag) + 0 * r <= w * (1 + 1e-12); hat = max(0.0, abs(l.imag) + (r if u.imag else 0) - w); half = mutate == "half"
-        da, db = 2 * s.jr + 1 + l + 1j * s.mr * w, 2 * s.jr + 2 + (0 if half else l) + 1j * s.mr * w; a, b = 1 / da, 2 * (s.jr + 1) / db / s.r; qa, qb = np.abs(1 / da), np.abs(1 / db) * (0 if half else 1); ab_ = np.abs(b); ain = a[inr][:, None]; aout = a[~inr][:, None]; jin, jout = s.jr[inr], s.jr[~inr]
-        Kin = ain * (s.R0in + s.times_c(s.Cin, jin, b)); F0 = np.eye(n0) - Kin[:, inc]; X = np.linalg.inv(F0); X = X * 2.1 if mutate == "inverse" else X; col = np.abs(X).sum(0) * (1 + 1e-10); Xn = max(1.0, col.max())
-        # S_m: the sum of moduli over the paths of order m in t, for rows with the weights wt; what the series leaves out, and the rounding of what it keeps
-        wi, wo = np.zeros(len(a)), np.ones(len(a)); wi[inr] = col; wo[inr] = 0; tail = 45
-        def orders(wt, top):
-            g = [(wt * abs(a) * qa ** i * r ** i) @ s.aC for i in range(top)]; return [(wt * abs(a) * qa ** m * r ** m) @ s.aR0 + sum(g[i] * ab_ * qb ** (m - i) * r ** (m - i) for i in range(m + 1)) @ s.alow for m in range(top)]
-        Si, So = orders(wi, tail), orders(wo, 12); q = r * max(qa.max(), qb.max()); assert q < 0.4; crude = lambda S0, m: S0 * (m + 1) * q ** m / (1 - q) ** 2; Ri = np.cumsum((Si + [crude(Si[0], tail)])[::-1], 0)[::-1]; Ro = np.cumsum((So + [crude(So[0], 12)])[::-1], 0)[::-1]
-        D = next(m for m in range(2, tail) if Ri[m + 1].max() < 4e-3 and Ri[m + 1][inc].sum() < 4e-3); Do = next(m for m in range(1, 12) if Ro[m + 1].max() < 4e-3); rnd = s.round * (Ri[0] + Ro[0]) * 1.01
-        # the block rows: |N| on the block columns, |X0 K| on the others
-        N0 = np.zeros_like(Kin); N0[:, ~inc] = X @ Kin[:, ~inc]; N0[:, inc] = -(X @ F0); N0[np.arange(n0), s.pos] += 1; size = np.abs(N0); Np, Nm = N0[:, inc].copy(), N0[:, inc].copy(); K, slope = Kin, 0.0; bm = b.copy()
+        """the columns on |lam - l| <= r and the change of log det(1 - P K P) over l + u [-r, r] with its error; None if a column passes goal"""
+        J, M, w, n, inc, inr, half = s.J, s.M, s.w, s.n0, s.inc, s.inr, mutate == "half"; k = int(kw.get("border", 6)); sg = l.real - r; assert sg > -0.3 and abs(l.imag) <= w * (1 + 1e-12); hat = max(0.0, abs(l.imag) + r - w)
+        da, db = 2 * s.jr + 1 + l + 1j * s.mr * w, 2 * s.jr + 2 + (0 if half else l) + 1j * s.mr * w; a, b = 1 / da, 2 * (s.jr + 1) / db / s.r; qa, qb = np.abs(1 / da), np.abs(1 / db) * (0 if half else 1); ain, aout = a[inr][:, None], a[~inr][:, None]; jin, jout = s.jr[inr], s.jr[~inr]; farc = ~inc
+        q = r * max(qa.max(), qb.max()); assert q < 0.4; h = lambda d: (d + 2) * q ** (d + 1) / (1 - q) ** 2; g = g4(n + k); eta = s.round + g; Am, bB = 1 / (1 + sg), max(1.0, 2 / (2 + sg))
+        # the border: the directions in which the inverse of the block is large
+        K = [ain * (s.R0in + s.times_c(s.Cin, jin, b))]; F0 = np.eye(n) - K[0][:, inc]; X = np.linalg.inv(F0); Q = np.random.default_rng(1).normal(size=(n, k)) + 0j
+        for _ in range(12): Q = np.linalg.qr(X @ (X.conj().T @ Q))[0]
+        V = Q; Un = np.linalg.qr(X.conj().T @ V)[0]; Bh = np.zeros((n + k, n + k), complex); Bh[:n, :n] = F0; Bh[:n, n:] = Un * 50; Bh[n:, :n] = V.conj().T * np.abs(V).sum(0)[:, None]; big = float(np.abs(X).sum(0).max()); del X
+        Xh = np.linalg.inv(Bh); Xh = Xh * 2.1 if mutate == "inverse" else Xh; col = np.abs(Xh).sum(0) * (1 + 1e-10); aB = np.abs(Bh)
+        # orders in t: K_m, X^ K_m, the last k columns Z and rows Y of the bordered inverse
+        N0 = -(Xh @ Bh); N0[np.arange(n + k), np.arange(n + k)] += 1; nb = np.abs(N0).sum(0) + g * (col @ aB + 1); H = Xh[:, :n] @ K[0][:, farc]; v = np.abs(H); Np, Nm = N0.copy(), N0.copy(); Z, Y = [Xh[:, n:].copy()], [Xh[n:].copy()]; bm = b.copy(); first = None
+        S = s.left(_put(inr, col[:n]), a, b, 40, qa, qb, r); rest = np.cumsum((S + [S[0] * h(39)])[::-1], 0)[::-1]; D = next(m for m in range(3, 40) if rest[m + 1].max() < 1e-12 or m == int(kw.get("D", 14)))
         for m in range(1, D + 1):
-            bm = bm * (0 if half else -1 / db); K = -ain * K + ain * s.times_c(s.Cin, jin, bm); H = (X @ K) * r ** m; A = np.abs(H); slope = A.sum(0) / r if m == 1 else slope; size += A; Np += u ** m * H[:, inc]; Nm += (-u) ** m * H[:, inc]
-        z = size.sum(0); K = aout * (s.R0out + s.times_c(s.Cout, jout, b)); zo = np.abs(K).sum(0); bm = b.copy()
-        for m in range(1, Do + 1): bm = bm * (0 if half else -1 / db); K = -aout * K + aout * s.times_c(s.Cout, jout, bm); zo += np.abs(K).sum(0) * r ** m
-        # what the box leaves out
-        Am, bB, n, rho = 1 / (1 + sg), max(1.0, 2 / (2 + sg)), s.n, s.r; XA = max(Am, (col * np.abs(a[inr]) / (1 - r * qa[inr])).max()) * (1 + 1e-9); mc = abs(s.mc); wL = (s.Lm + 1) * w - hat
-        cut = np.array([bB * s.far(s.Lm - v) / wL + bB * s.farj(s.N1 - j - 1) / (2 * s.N1 + 3 + sg) for j, v in zip(s.jc, mc)]); into = np.array([s.first(s.Lm - v) * bB / rho * XA * s.onec(s.Lm - M) + rho / 2 * s.tY(s.Lm - v) * XA * s.home(s.Lm - M) * bB for v in mc])
-        back = into + np.array([s.first(s.Lm - v) * bB / rho * n["c"] * Am + rho / 2 * s.tY(s.Lm - v) * (n["c"] * n["W"] / rho * bB + n["G"]) * Am for v in mc]); dK = s.defect(bB); err = Xn * Am * dK; total = (z + zo + Ri[D + 1] + Ro[Do + 1] + rnd) * (1 + 1e-9) + cut + back + err
-        high = bB * n["c"] ** 2 / rho / (2 * J + 3 + sg) + rho / 2 * n["Y"] / (J + 3) * (bB * n["c"] * n["W"] / rho + n["G"]) / (2 * J + 5 + sg) + err
-        def beyond(k): x = (s.M2 + 1 - k) * w - hat; g = 1 / (2 * x) + (1 + max(0.0, -sg)) / x ** 2; return g * (n["c"] ** 2 / rho + n["c"] * n["W"] * n["Y"] / 2) + rho / 2 * n["Y"] * n["G"] / x + s.far(k) * bB * Am + s.first(k) * bB * n["c"] / rho / x + XA * bB * s.far(s.M2 + 1 - M)
-        wide = min(beyond(k) for k in range(4, s.M2 - M)) + err; near = float(total.max()); steep = float(slope.max()); at = int(total.argmax()); worst = max(near, high, wide); info = dict(near=near, high=float(high), wide=float(wide), at=[int(s.jc[at]), int(s.mc[at])], X=float(Xn), D=D, middle=float((np.abs(N0).sum(0) + zo).max()), steep=steep, cuts=float((cut + back).max()), errors=float(rnd.max() + err), left=float((Ri[D + 1] + Ro[Do + 1]).max()))
-        if not worst < goal: return None, info
-        # the phase: log det(1 - N) at both ends; the nuclear norm of the error of N bounds the error
-        nuc = Xn * float(np.abs(a[inr] / (1 - r * qa[inr])).sum()) * dK + float((Ri[D + 1] + rnd + into)[inc].sum()); out, e = [], 0.0
+            bm = bm * (0 if half else -1 / db); K.append(-ain * K[-1] + ain * s.times_c(s.Cin, jin, bm)); H = (Xh[:, :n] @ K[m]) * r ** m; A = np.abs(H); nb[:n] += A[:, inc].sum(0); v += A[:, farc]; Np[:, :n] += u ** m * H[:, inc]; Nm[:, :n] += (-u) ** m * H[:, inc]; first = float(A.sum(0).max()) / r if m == 1 else first
+            Z.append(Xh[:, :n] @ sum(K[i][:, inc] @ Z[m - i][:n] for i in range(1, m + 1))); Y.append(sum(Y[m - i][:, :n] @ K[i][:, inc] for i in range(1, m + 1)) @ Xh[:n])
+        dlt = rest[D + 1] + eta * rest[0] * 1.01; nb[:n] += dlt[inc]; nu = float(nb.max()) * (1 + 1e-9); info = dict(nu=nu, slope=first, X=big, D=D)
+        if nu >= 0.9: return None, dict(info, near=9.0, high=0.0, wide=0.0)
+        # what the polynomials Z and Y miss
+        right = lambda x: abs(ain) * (s.aR0b @ x + s.aCb @ (abs(b)[:, None] * (s.alowb @ x))); ez = np.zeros(k); rz = np.zeros((n + k, k))
+        for m in range(D + 1):
+            E = (Bh @ Z[m]) - np.vstack([sum((K[i][:, inc] @ Z[m - i][:n] for i in range(1, m + 1)), np.zeros((n, k))), np.zeros((k, k))]); E[n:] -= np.eye(k) * (m == 0); z = np.abs(Z[m]) * r ** m; t = right(z[:n]); rz += np.abs(E) * r ** m + 2 * g * (aB @ z); rz[:n] += t * (h(D - m) + eta * (1 + h(0)) * 2)
+        ez = (col @ rz) / (1 - nu) * (1 + 1e-9); Zn = sum(np.abs(z) * r ** m for m, z in enumerate(Z)).sum(0) + ez; ry = np.zeros(n + k); wy = np.zeros(n + k); L0 = np.zeros(len(s.jc))
+        for m in range(D + 1):
+            E = (Y[m] @ Bh); E[:, :n] -= sum((Y[m - i][:, :n] @ K[i][:, inc] for i in range(1, m + 1)), np.zeros((k, n))); E[:, n:] -= np.eye(k) * (m == 0); y = np.abs(Y[m]).sum(0) * r ** m; c1 = s.left(_put(inr, y[:n]), a, b, 1, qa, qb, r)[0]; ry += np.abs(E).sum(0) * r ** m + 2 * g * (y @ aB); ry[:n] += c1[inc] * (h(D - m) + eta * (1 + h(0)) * 2); L0 += c1 * (h(D - m) + eta * (1 + h(0)) * 2); wy += y
+        yb = wy + float(ry.max()) * col / (1 - nu); es = float((yb @ rz).max()) * (1 + 1e-9)                        # |Y(t)| by column; the error of s
+        # the far columns through the bordered inverse, without and with the border
+        vs = v.sum(0) + dlt[farc]; reg = vs + (nb @ v + nu * dlt[farc]) / (1 - nu); eq = float(ry.max()) * vs / (1 - nu) + L0[farc]; sc, qc = [z[n:] for z in Z], [sum(Y[i][:, :n] @ K[m - i][:, farc] for i in range(m + 1)) for m in range(D + 1)]; shift = lambda c, x: [sum(_binom(m, i) * x ** (m - i) * c[m] for m in range(i, D + 1)) for i in range(D + 1)]
+        sing, big2, dlog, derr, t, steps = np.zeros(vs.shape), 0.0, 0j, 0.0, -r, 0; d = r / 4
+        while t < r * (1 - 1e-12):
+            d = min(d, (r - t) / 2); si = shift(sc, u * (t + d)); inv = np.linalg.inv(si[0]); ai = np.abs(inv).sum(0); hs = [float(np.abs(inv @ x).sum(0).max()) * d ** m for m, x in enumerate(si)]; mm = sum(hs[1:]) + float(ai.max()) * es + 1e-12 * float((ai @ np.abs(si[0])).max())
+            if mm > 0.4: d *= 0.5; assert d > r * 1e-6, ("the border's matrix is too near singular", l, mm); continue
+            qi = shift(qc, u * (t + d)); amp = (sum((np.abs(inv @ x) * Zn[:, None]).sum(0) * d ** m for m, x in enumerate(qi)) + float(ai.max() * Zn.max()) * (eq + 1e-14 * sum(np.abs(x).sum(0) * r ** m for m, x in enumerate(qc)))) / (1 - mm * float(Zn.max() / Zn.min())) if mm * Zn.max() / Zn.min() < 1 else np.full(vs.shape, np.inf)
+            sing = np.maximum(sing, amp); big2 = max(big2, float(ai.max()) / (1 - mm)); e = lambda x: np.log(np.linalg.eigvals(inv @ sum(x ** m * v_ for m, v_ in enumerate(si)))).sum(); dlog += e(u * d) - e(-u * d); derr += 2 * k * (float(ai.max()) * es + 1e-12 * float((ai @ np.abs(si[0])).max())) / (1 - mm) + 1e-9; t += 2 * d; steps += 1; d *= 1.5
+        # the rows outside the block, and what the box leaves out
+        So = s.left(np.where(inr, 0.0, 1.0), a, b, 8, qa, qb, r); Ro = np.cumsum((So + [So[0] * h(7)])[::-1], 0)[::-1]; Do = next(m for m in range(1, 8) if Ro[m + 1].max() < 4e-3 or m == 7); Kc = aout * (s.R0out + s.times_c(s.Cout, jout, b)); zo = np.abs(Kc).sum(0); bm = b.copy()
+        for m in range(1, Do + 1): bm = bm * (0 if half else -1 / db); Kc = -aout * Kc + aout * s.times_c(s.Cout, jout, bm); zo += np.abs(Kc).sum(0) * r ** m
+        zo += Ro[Do + 1] + eta * Ro[0]; f, rho = s.n, s.r; XX = (col[:n] / (1 - nu) + float(Zn.max()) * big2 * yb[:n]) * np.abs(a[inr]) / (1 - r * qa[inr]) * (1 + 1e-9); XA = max(Am, float(XX.max()))
+        hm = np.arange(1, M + 1, 2); env = np.array([float(XX[abs(s.mr[inr]) >= m].max()) for m in hm]); lev = env - np.append(env[1:], 0.0); land = lambda T, z: float(sum(v_ * T(z - m) for v_, m in zip(lev, hm)))      # paths from the harmonic z + 1 or beyond into the block, with X'A's weight where they land
+        mc = abs(s.mc); wL = (s.Lm + 1) * w - hat
+        Lc, Lh, Lf = land(s.onec, s.Lm), land(s.home, s.Lm), land(s.far, s.M2 + 1); cut = np.array([bB * s.far(s.Lm - v_) / wL + bB * s.farj(s.N1 - j - 1) / (2 * s.N1 + 3 + sg) for j, v_ in zip(s.jc, mc)]); into = np.array([s.first(s.Lm - v_) * bB / rho * Lc + rho / 2 * s.tY(s.Lm - v_) * Lh * bB for v_ in mc])
+        back = into + np.array([s.first(s.Lm - v_) * bB / rho * f["c"] * Am + rho / 2 * s.tY(s.Lm - v_) * (f["c"] * f["W"] / rho * bB + f["G"]) * Am for v_ in mc]); err = XA * s.defect(bB); total = zo * (1 + 1e-9) + cut + back + err; total[farc] += (reg + sing) * (1 + 1e-9)
+        high = bB * f["c"] ** 2 / rho / (2 * J + 3 + sg) + rho / 2 * f["Y"] / (J + 3) * (bB * f["c"] * f["W"] / rho + f["G"]) / (2 * J + 5 + sg) + err
+        def beyond(z): x = (s.M2 + 1 - z) * w - hat; y = 1 / (2 * x) + (1 + max(0.0, -sg)) / x ** 2; return y * (f["c"] ** 2 / rho + f["c"] * f["W"] * f["Y"] / 2) + rho / 2 * f["Y"] * f["G"] / x + s.far(z) * bB * Am + s.first(z) * bB * f["c"] / rho / x + bB * Lf
+        wide = min(beyond(z) for z in range(4, s.M2 - M)) + err; near = float(total.max()); at = int(total.argmax()); info.update(near=near, high=float(high), wide=float(wide), at=[int(s.jc[at]), int(s.mc[at])], XA=float(XA), out=float(zo.max()), regular=float(reg.max()), border=float(sing.max()), edge=float(env[-1]), es=es * big2, cuts=float((cut + back).max()), errors=float(err), steps=steps)
+        if not max(near, high, wide) < goal: return None, info
+        # the phase of the bordered matrix: log det(1 - N) at both ends
+        size = lambda x: (float(np.abs(x).sum(0).max()), min(float(np.abs(x).sum(0).sum()), float(np.abs(x).max(1).sum()))); nuc = float(dlt[inc].sum()) + g * float((col @ aB + 1).sum()); out = []
         for N in (Np, Nm):
-            N2 = N @ N; N3 = N2 @ N; tr = [np.trace(N), np.sum(N * N.T), np.sum(N2 * N.T), np.sum(N2 * N2.T), np.sum(N3 * N2.T), np.sum(N3 * N3.T)]; size = lambda x: (float(np.abs(x).sum(0).max()), min(float(np.abs(x).sum(0).sum()), float(np.abs(x).max(1).sum()))); v = size(N)[0]; v3, t3 = size(N3)
-            v += float((Ri[D + 1] + rnd + into)[inc].max()) + err; assert v < 1 and v3 < 1; rest = t3 * v3 * (v / 7 + v * v / 8 + v3 / 9) / (1 - v3); e += rest + nuc / (1 - v) + 1e-6; out.append(-sum(x / (k + 1) for k, x in enumerate(tr)))
-        d = out[0] - out[1]; info.update(dlog=[float(d.real), float(d.imag)], derr=float(e)); return info, info
+            N2 = N @ N; N3 = N2 @ N; tr = [np.trace(N), np.sum(N * N.T), np.sum(N2 * N.T), np.sum(N2 * N2.T), np.sum(N3 * N2.T), np.sum(N3 * N3.T)]; v3, t3 = size(N3); assert v3 < 0.9, v3; derr += t3 * v3 * (nu / 7 + nu * nu / 8 + v3 / 9) / (1 - v3) + nuc / (1 - nu) + 1e-6; out.append(-sum(x / (i + 1) for i, x in enumerate(tr)))
+        dlog += out[0] - out[1]; info.update(dlog=[float(dlog.real), float(dlog.imag)], derr=float(derr)); return info, info
+
+
+def _put(mask, x): out = np.zeros(len(mask)); out[mask] = x; return out
+def _binom(m, i): return float(math.comb(m, i))
 
 
 def run(name, J, M):
@@ -115,11 +144,11 @@ def run(name, J, M):
     if os.path.exists(file):
         for v in map(json.loads, open(file)): t, r = v["t"][1], v["r"]
     while t < L * (1 - 1e-13):
-        h = min(r, (L - t) / 2); h = (L - t) / 2 if L - t - 2 * h < 1e-3 * h else h; ok, i = s.piece(p + u * (t + h), h, u, goal); best = 0.92 * max(0.02, goal - 0.01 - i["middle"]) / i["steep"]
-        if ok is None: r = min(0.7 * h, best); say(f"  too long at {p + u * (t + h):.5f}: r {h:.4f}, near {i['near']:.3f} high {i['high']:.3f} wide {i['wide']:.3f}, middle {i['middle']:.3f}, slope {i['steep']:.2f}, |X| {i['X']:.1e}, D {i['D']}"); assert r > 1e-4 and max(i["high"], i["wide"], i["middle"]) < goal; continue
+        h = min(r, (L - t) / 2); h = (L - t) / 2 if L - t - 2 * h < 1e-3 * h else h; ok, i = s.piece(p + u * (t + h), h, u, goal); best = float(kw.get("nu", 0.6)) / i["slope"]
+        if ok is None: r = min(0.7 * h, best); say(f"  too long at {p + u * (t + h):.5f}: r {h:.4f}; " + ", ".join(f"{k} {v:.3g}" for k, v in i.items() if not isinstance(v, list))); assert r > 1e-4; continue
         b = q if t + 2 * h >= L * (1 - 1e-13) else p + u * (t + 2 * h); a = p + u * t; rec = dict(center=name.split("/")[-1], J=J, M=M, M2=s.M2, mutate=mutate, start=[a.real, a.imag], end=[b.real, b.imag], t=[t, t + 2 * h if b != q else L], r=h, **ok)
         with open(file, "a") as f: f.write(json.dumps(rec) + "\n")
-        say(f"{a:.5f} to {b:.5f}: near {i['near']:.4f} at {i['at']} (middle {i['middle']:.4f}, slope {i['steep']:.2f}, cuts {i['cuts']:.1e}, errors {i['errors']:.1e}), high {i['high']:.4f}, wide {i['wide']:.4f}; |X| {i['X']:.1e} D {i['D']}; phase/pi {ok['dlog'][1] / np.pi:+.6f} +- {ok['derr'] / np.pi:.1e}"); t = rec["t"][1]; r = min(best, 1.6 * h)
+        say(f"{a:.5f} to {b:.5f}: near {i['near']:.4f} at {i['at']} (outside {i['out']:.3f}, regular {i['regular']:.3f}, border {i['border']:.1e}, cuts {i['cuts']:.1e}, errors {i['errors']:.1e}), high {i['high']:.4f}, wide {i['wide']:.4f}; nu {i['nu']:.3f}, slope {i['slope']:.2f}, |X| {i['X']:.1e} ({i['XA']:.1e}), D {i['D']}, {i['steps']} steps, X'A at M {i['edge']:.1e}, error of the border {i['es']:.1e}; phase/pi {ok['dlog'][1] / np.pi:+.6f} +- {ok['derr'] / np.pi:.1e}"); t = rec["t"][1]; r = min(best, 1.6 * h)
     say("stretch done"); return 0
 
 
