@@ -130,6 +130,8 @@ though those of W are not. Last, s⁻¹q = (1 + s̄⁻¹(s − s̄))⁻¹x̄ dif
 - The columns of X′A in the block are bounded one by one, by χ(m) for harmonics |μ| ≥ m, with χ decreasing. A path that
   starts at a harmonic beyond z and lands in the block at |μ| = m shifts by more than z − m, so the paths into the block
   add up to at most Σ_m (χ(m) − χ(m+2))·S(z − m), with S(q) the bound for shifts beyond q.
+- In χ the error of s acts on a column y of Y, not on x̄. s̄⁻¹y has norm at most 1ᵀ|W||y| + ‖W‖ϱ/(1 − ϱ)·‖y‖, and the
+  error of s adds at most ε/(1 − ε) times this, times the largest entry of |Z|. ϱ is stored with every piece (`trunc`).
 
 The columns with μ < 0 are computed too, since the reflection changes λ to λ̄.
 
