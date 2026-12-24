@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 556 result · 83 negative · 106 correction · 7 retraction · 49 superseded
+58 discovery · 557 result · 83 negative · 106 correction · 7 retraction · 49 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f943"></a>F943 | 2026-12-24 | B7(3) at u* = 0.00855: for n >= e^102.5 exactly one p_n in Theorem A(3)'s box solves the outer selection condition with three harmonics, within e^77.7/n of p*. Conditional (the J-arc is numerical evidence; Braaksma). A second reader found the label flow's tail (0.1005) left out of the degree test and repaired it; the label side over complex p is 1.0000073 times its real bound. | conditional | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f942"></a>F942 | 2026-12-24 | Theorem B(1)'s chain E7 (n >= e^62.5, C7 = e^41.112) passes a second reader: the 120 path cells cover all 298 panels (margin 4.1e-4 of 2e-3), lemma S's smaller ball passes in independent majorant code, and B7's test gives 62.395. It assumes what chain E4 assumes. Two of its own checks miss a cell table 30% low or a wrong tube file. The notes quote e^63.7 until E7 is in the repository. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f941"></a>F941 | 2026-12-24 | The weak block S of the projected join at large D: det(S/E) falls with the fast mode's predicted powers (12.88 for 12.91 at M = 3, 19.21 for 19.24 at M = 5). At M = 3 the slower pair's rows tend to those of the Stokes constants' derivative (sine 0.018 at D 500, like 1/n), up to an outer factor not computed. The rows of Theorem A(M)'s own Jacobian do not fit (sine 0.94 to 0.99). | numerical evidence | selection rule | [#1128](https://github.com/nmoinvaz/choptuik-large-d/issues/1128) |
 | <a id="f940"></a>F940 | 2026-12-23 | Theorem A(3) holds at the zeros of the second, third and fourth echoing solutions (A 3.7706, 4.3242, 5.0036): in each box, half-width 1e-17, 1e-17 and 1e-23, the three-harmonic selection rule has exactly one zero, and it is simple. The Krawczyk test, H0 to H3 and the frame test (6 of 6) pass. Assumes Braaksma's theorem, as at the known zero. | certified | selection rule | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
