@@ -4,10 +4,11 @@
 At M 48 one direction of the high harmonics near the horizon sees x^2 = a with a tiny a: from far off, Newton halves x and |F|
 falls by 4. When a step is half the last one and |F| a quarter, this takes Schroeder's step for a double root, twice Newton's
 (E. Schroeder, Math. Ann. 2 (1870) 317, unverified). That lands where the two roots meet, where Newton's step goes all the way
-back, so from there it moves along that step by sqrt(|F| now / |F| before) of the distance before. Both sides are roots and |F|
-does not tell them apart: the side keeps the sign, along the first such step of the run, that the first point had, and the first
-point takes the side with the smaller top harmonics of m near the horizon. Where those do not differ either, the iteration
-gives no point. Once a step is below 1e-15 none is damped, since |F| is not monotone between the two roots. Far from them it is
+back, so from there it moves along that step by sqrt(|F| now / |F| before) of the distance before. Where the next step does not
+go back, the two roots are not the matter and it is an ordinary one. Both sides are roots and |F| does not tell them apart: the
+side keeps the sign, along the first such step in this direction, that was taken then, and that first one takes the side with the
+smaller top harmonics. Where those do not differ either, the iteration gives no point. Each converged point is written to
+OUT.npz.last.npz, with the signs in OUT.npz.sides.npz, from which a run goes on. Once a step is below 1e-15 none is damped, since |F| is not monotone between the two roots. Far from them it is
 Reduced.at's damped iteration. ladder_reduce.py is not edited.
 """
 import os
@@ -21,18 +22,21 @@ import numpy as np  # noqa: E402
 import ladder_reduce  # noqa: E402
 from ladder_reduce import C, move  # noqa: E402
 from ladder_8up_same import own_tail  # noqa: E402
+from octo_corrector import load_o, save_o  # noqa: E402
 
-KEPT = {}                                           # "v": the direction the sign is read along, "sign": the side of the first point
+KEPT = []                                           # (direction the sign is read along, sign) of each pair of roots met
+SAVE = {}                                           # "path", "meta": where the converged points go
 
 
 def top_size(c, z):
-    """the size of the three highest harmonics of m at the last two nodes, from all of z's parts"""
+    """the size of the three highest harmonics of every block of z, from all of its parts"""
     M, K = c.M, c.K
+    blocks = [(0, True), (M, False)] + [(2 * M + 3 * M * b + M * f, f < 2) for b in range(K) for f in range(3)]       # (offset, odd)
     with mp.workdps(60):
         out = mp.mpf(0)
-        for b in (K - 2, K - 1):
-            v = [mp.fsum(mp.mpf(float(np.asarray(q)[2 * M + 3 * M * b + M + i])) for q in z) for i in range(M)]
-            for n in (M - 1, M - 3, M - 5):
+        for o, odd in blocks:
+            v = [mp.fsum(mp.mpf(float(np.asarray(q)[o + i])) for q in z) for i in range(M)]
+            for n in range(M - 1 if odd else M - 2, M - 7, -2):
                 out += abs(mp.fsum(x * mp.expjpi(mp.mpf(n * i) / M) for i, x in enumerate(v)) * 2 / M) ** 2
         return mp.sqrt(out)
 
@@ -64,19 +68,24 @@ def at(self, z, s, t, tol, it_max=80, show=False):
         """q with the sign that keeps the side, or None"""
         u = self.w * dh[:L]
         u = u / np.linalg.norm(u)
-        if "v" not in KEPT:
-            sizes = [top_size(self.c, take(z, s, dh, dl, v)[0]) for v in (q, -q)]
-            if abs(sizes[0] - sizes[1]) <= mp.mpf("1e-25") * (sizes[0] + sizes[1]):
-                print("      no side: the two have the same top harmonics", flush=True)
-                return None
-            v = q if sizes[0] < sizes[1] else -q
-            KEPT.update(v=u, sign=np.sign(v))
-            return v
-        along = float(u @ KEPT["v"])
-        if abs(along) < 0.5:
-            print(f"      no side: the step is {along:.2f} along the first one", flush=True)
+        for v, sign in KEPT:
+            along = float(u @ v)
+            if abs(along) >= 0.5:
+                return sign * np.sign(along) * q
+        sizes = [top_size(self.c, take(z, s, dh, dl, b)[0]) for b in (q, -q)]
+        if abs(sizes[0] - sizes[1]) <= mp.mpf("1e-45") * (sizes[0] + sizes[1]):
+            print("      no side: the two have the same top harmonics", flush=True)
             return None
-        return KEPT["sign"] * np.sign(along) * q
+        b = q if sizes[0] < sizes[1] else -q
+        KEPT.append((u, float(np.sign(b))))
+        print(f"      side of pair {len(KEPT)}: the one with the smaller top harmonics", flush=True)
+        return b
+
+    def done(z, s, it, nF):
+        if "path" in SAVE:
+            save_o(SAVE["path"] + ".last.npz", [np.asarray(p) for p in z] + [np.zeros(L)] * 4, SAVE["meta"])
+            np.savez(SAVE["path"] + ".sides.npz", v=np.array([v for v, _ in KEPT]), sign=np.array([g for _, g in KEPT]))
+        return z, s, self.slope(z), it, nF
 
     f, last, doubled = self.F(z, s), None, False
     for it in range(it_max):
@@ -84,7 +93,7 @@ def at(self, z, s, t, tol, it_max=80, show=False):
         if not np.isfinite(nF):
             return None
         if nF <= tol and np.abs(g).max() <= 1e-12:
-            return z, s, self.slope(z), it, nF
+            return done(z, s, it, nF)
         lu = DDLu(*self.border(z))
         step = lambda f, g: lu.solve(C(-np.append(np.asarray(f[0]), g)), C(-np.append(np.asarray(f[1]), 0 * g)))  # noqa: E731
         dh, dl = (np.asarray(p) for p in step(f, g))
@@ -93,7 +102,7 @@ def at(self, z, s, t, tol, it_max=80, show=False):
             return None
         ratio = float(dh[:L] @ last[0] / (last[0] @ last[0])) if last else 0.0
         how = ""
-        if doubled:
+        if doubled and dh[:L] @ last[0] < -0.9 * np.linalg.norm(dh[:L]) * np.linalg.norm(last[0]):
             q = 2.0 * last[2] * float(np.sqrt(nF / last[1])) / big
             q, how = (side * q if side else signed(z, s, dh, dl, q)), ", from where the roots meet"
             if q is None:
@@ -113,11 +122,11 @@ def at(self, z, s, t, tol, it_max=80, show=False):
                 zn, sn, fn, top = take(z, s, dh, dl, q)
             else:
                 self.stalled = z, s
-                return (z, s, self.slope(z), it, nF) if big <= 1e-20 else None
+                return done(z, s, it, nF) if big <= 1e-20 else None
         if show:
             print(f"      it {it}: |F| {nF:.1e}, step {big:.1e} times {q:.3g}, then |F| {top:.1e}{how}", flush=True)
         if big <= 1e-25 and top >= nF:
-            return z, s, self.slope(z), it, nF
+            return done(z, s, it, nF)
         last, doubled = (dh[:L], nF, big), how == ", twice Newton's"
         z, s, f = zn, sn, fn
     self.stalled = z, s
@@ -127,4 +136,12 @@ def at(self, z, s, t, tol, it_max=80, show=False):
 if __name__ == "__main__":
     ladder_reduce.Reduced.at = at
     ladder_reduce.with_tail = own_tail
+    opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
+    files = [a for a in sys.argv[1:] if not a.startswith("--")]
+    meta = load_o(files[0])[1]
+    SAVE.update(path=files[1], meta=dict(meta, M=int(opts.get("M") or meta["M"]), D=float(opts.get("D") or meta["D"]),
+                                         D_str=opts.get("D") or meta["D_str"]))
+    if os.path.exists(files[0].replace(".last.npz", ".sides.npz")) and files[0].endswith(".last.npz"):
+        kept = np.load(files[0].replace(".last.npz", ".sides.npz"))
+        KEPT.extend((v, float(g)) for v, g in zip(kept["v"], kept["sign"]))
     sys.exit(ladder_reduce.main(sys.argv[1:]))
