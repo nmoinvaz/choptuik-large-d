@@ -1,10 +1,19 @@
 # The echoing solution with every harmonic, at D = ∞ and at finite D (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewed: no independent review and no second
-implementation has been finished, so nothing here is *certified* yet.** Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+
+| what | status | trusted code | reviews |
+|---|---|---|---|
+| one solution near the center at D = ∞ (sections 1 to 5) | *certified* | `nk_cert.py` | a second, independent program, `nk_second.py`, closes too ([A_all_second.md](A_all_second.md)) |
+| one solution near the center at every real D ≥ 2002 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); no second program |
+| single dimensions from 200 up (section 6) | the runs are being repeated with one version of the code | `nk_point.py` | the same two |
+| the second solution (section 8) | not closed | | |
+
+All of it also trusts python-flint, FLINT and the error bound of float64 matrix products. "Near the center" is the ball
+of each section. Nothing here excludes solutions outside the balls, and nothing here is a statement about S₁.
+
 Code: `solver/inner_conv/nk_cert.py` (the bounds at D = ∞), `nk_point.py` (section 6, finite D), `form_check.py`
-(section 1), `conv.py` (the start). The method and the
-variables: [notes/CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md).
+(section 1), `conv.py` (the start). The method and the variables: [notes/CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md).
 
 ## 1. The equations in divergence form
 
@@ -337,8 +346,9 @@ review of this section passed.
 *Comparison:* the full solver of `hp/` has 15 rows of Δ(D) with D > 2002. It shares no code with this program. The two
 agree to 2.7×10⁻¹⁸ at every one (`nk_box_compare.py`, exit 0; `--mutate=shift`, which moves ω by 10⁻⁹, exits 1).
 
-*Controls:* `--mutate=center` uses x̄(e_c) for every e, and `--mutate=inverse0` uses X′(e_c). On this box both fail:
-Z = 1278 and 19299.
+*Controls:* `--mutate=center` uses x̄(e_c) for every e, and `--mutate=inverse0` uses X′(e_c). On this box both fail
+(exit 1): Z = 1278 and 19299. Only the samples at the two ends of the box were made with the wrong polynomial, the other
+23 are those of the run. That is enough, because the verdict takes the largest value over the nodes.
 
 ## 8. The second solution (not closed)
 
