@@ -40,8 +40,9 @@ component of F only fixes the origin of θ. ∎
 
 ## 3. The contraction
 
-Let x₀ = (Ȳ, ω̄) be real with Ȳ_{j,μ} = 0 unless j ≤ J and |μ| ≤ M (the *block*). Let X′ be a matrix on the block and ω,
-and the identity on all other coefficients. Suppose
+Let the *block* be the coefficients with j ≤ J and |μ| ≤ M. Let X′ be a matrix on the block and ω, and the identity on
+all other coefficients. Let x₀ = (Ȳ, ω̄) be real with finitely many coefficients, j ≤ J_c and |μ| ≤ M_c, where J_c ≥ J
+and M_c ≥ M: the center may reach beyond the block. Suppose
 
 - |X′F(x₀)| ≤ R,
 - |(1 − X′F′(x₀))h| ≤ Z|h| for all h,
@@ -69,9 +70,10 @@ harmonics |μ″| ≤ L_m too, and multiplied by X′. What the boxes leave out:
 - *Output outside the box.* Every coefficient of K e at a shift s in the harmonic is at most the sum of (1/ρ)|c|∗|c|,
   ½|c|∗|W|∗|Ȳ| and (ρ/2)|cZ|∗|Ȳ| at that shift, times |A|, with |f| the sum of |f_{j,μ}|ρ^j over j. Outside,
   |A| ≤ 1/(L_m ω̄) or 1/(2N₁+3). The same with the shift in the power. These coefficients are not in the block.
-- *A middle harmonic above L_m that returns.* The even harmonics of Ȳe never leave the box, since L_m − M₂ > M. For the
-  odd ones the first factor moves by more than L_m − μ, and the second c brings the rest back: to the block (weight
-  |X′|, a further shift of at least L_m − M) or beside it (weight 1).
+- *A middle harmonic above L_m that returns.* For the odd ones the first factor (c, or W∗Ȳ through I_e) moves by more
+  than L_m − μ, and the second c brings the rest back: to the block (weight |X′|, a further shift of at least L_m − M)
+  or beside it (weight 1). For the even ones Ȳ itself moves by more than L_m − μ. Its tail there times
+  (ρ/2)(‖c‖‖W‖/ρ + ‖cZ‖) and |X′| bounds the rest.
 
 **High powers: j ≥ J+2, every μ.** K e has no power below j − 1 ≥ J+1, so X′ acts as the identity, and
 
@@ -95,21 +97,31 @@ and C is the largest of g″h, g′h′ and gh″ times |X′A|/ρ.
 ## 4. What is computed, and how
 
 Fields (Ȳ, c, W, Z, cZ) are polynomials of python-flint balls at 160 bits, scaled by ρ^j, each with a number that bounds
-the norm of everything left out (powers above N, harmonics above L, the tail of the exponential). The matrices are float64.
+the norm of everything left out (powers above N, harmonics above L, the tail of the exponential). The exponential is a
+Taylor polynomial of exp(q/2⁵) of degree 19 followed by five squarings. The center is found by Newton steps x ← x − X′F(x),
+which are plain iteration beyond the block. The matrices are float64.
 The rounding of each product AB with inner size k is bounded by 4(k+4)2^{−53}|A||B|, carried through the weights of X′.
 The distance between a field's ball and its float64 value is added through ‖X′‖.
 
 Trusted: python-flint/FLINT, numpy's products (IEEE float64 and any summation order), and this file's lemmas.
 
-## 5. The run
+## 5. The runs
 
-`python3 nk_cert.py START.npz 80 45 --M2=105 --d1=16 --rho=37/1024` in `solver/inner_conv/`, 200 s with 6 threads and
-about 10 GB. START is a state of `conv.py` with 21 harmonics and 46 powers.
+In `solver/inner_conv/`, 1 to 4 minutes each with 5 or 6 threads. START is a state of `conv.py` with 21 harmonics and 46
+powers, or a center saved by `--save=`.
 
-| ρ | R | Z | C | r | Δ |
-|---|---|---|---|---|---|
-| 41/1024 | 1.99×10⁻¹⁰ | 0.3816 | 1.86×10⁷ | 6.45×10⁻¹⁰ | 1.643893745 ± 4.1×10⁻¹⁰ |
-| 37/1024 | 7.94×10⁻¹² | 0.3800 | 6.55×10⁷ | 2.56×10⁻¹¹ | 1.6438937451 ± 3.7×10⁻¹¹ |
+    nk_cert.py START 80 45 --M2=105 --d1=16 --rho=37/1024
+    nk_cert.py CENTER.json 50 27 --M2=85 --rho=41/1024 --Jc=90 --Mc=51 --goal=1e-14
+    nk_cert.py CENTER.json 60 31 --M2=89 --rho=46/1024 --Jc=90 --Mc=51 --goal=1e-14
 
-Both runs exit 0. ± is the radius of the ball in which the zero is the only one. The stored value of Δ at D = ∞ from 20
-full solves, 1.64389374512536, lies inside both.
+| ρ | block J, M | center J_c, M_c | R | Z | C | r | Δ |
+|---|---|---|---|---|---|---|---|
+| 37/1024 | 80, 45 | 80, 45 | 7.94×10⁻¹² | 0.3800 | 6.55×10⁷ | 2.56×10⁻¹¹ | 1.6438937451 ± 3.7×10⁻¹¹ |
+| 41/1024 | 50, 27 | 90, 51 | 1.18×10⁻¹¹ | 0.6580 | 1.86×10⁷ | 6.90×10⁻¹¹ | 1.6438937451 ± 5.6×10⁻¹¹ |
+| 46/1024 | 60, 31 | 90, 51 | 1.03×10⁻⁹ | 0.7390 | 8.76×10⁶ | 7.88×10⁻⁹ | 1.64389375 ± 8.3×10⁻⁹ |
+
+All exit 0. ± is the radius of the ball in which the zero is the only one. The stored Δ at D = ∞ from 20 full solves,
+1.64389374512536, lies inside each.
+
+Controls, all exit 1: `--mutate=square` (1/8 for the 1/4 in c), `--mutate=shift` (the center's ω moved by 10⁻⁶),
+`--mutate=inverse` (X′ times 2.1; any X′ that keeps Z below 1 is allowed, so a factor 1.7 still closes).
