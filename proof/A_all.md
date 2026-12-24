@@ -5,10 +5,10 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 | what | status | trusted code | reviews |
 |---|---|---|---|
 | one solution near the center at D = ∞ (sections 1 to 5) | *certified* | `nk_cert.py` | a second, independent program, `nk_second.py`, closes too ([A_all_second.md](A_all_second.md)) |
-| one solution near the center at every real D ≥ 10026/13 = 771.2 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); no second program |
+| one solution near the center at every real D ≥ 6292/21 = 299.6 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); for D ≥ 2002 a second program, `nk_box_second.py`, closes too ([A_all_box_second.md](A_all_box_second.md)) |
 | D = 200, 300, 500, 1000, 10000 and 100000, each alone (section 6) | *certified* | `nk_point.py`, `nk_fixed.py` | the same two |
 | exactly one growing physical mode at D = ∞ and, by Theorem M, at every D ≥ some N₁ ([A_all_modes.md](A_all_modes.md), [A_all_spacetime_review.md](A_all_spacetime_review.md)) | the count is *certified*, Theorem M *proved*; N₁ has no value yet | `mode_cert.py`, `nk_point.py`, `nk_fixed.py` | [A_all_modes_review.md](A_all_modes_review.md) |
-| the second solution (section 8) | not closed | | |
+| a second solution at D = ∞, one zero near its own center (section 8) | *certified* | `nk_point.py`, `nk_fixed.py` | [A_all_second_review.md](A_all_second_review.md); no second program closes yet |
 
 All of it also trusts python-flint, FLINT and the error bound of float64 matrix products. "Near the center" is the ball
 of each section. Nothing here excludes solutions outside the balls, and nothing here is a statement about S₁.
@@ -335,6 +335,64 @@ the column of ω too, which is at most (1+|e′|)k²(Op_z‖Z‖ + ‖G‖)/ω, 
 **Columns far out.** Their bounds (section 6) contain only norms of fields, |A_e|, e and ω. At each node the norms are
 raised by `grow` to hold for all real e up to halfway to the next node, with |T_k(s′) − T_k(s)| ≤ min(2, k²|s′−s|).
 
+**The small terms, written out.** The second program's note (section 13 of [A_all_box_second.md](A_all_box_second.md))
+asked for these. All norms are those of the node, raised by `grow`; t = e₁, k is the factor by which ω can lower
+1/|a + iμω|, and N₀ is the power above which H̃ is frozen.
+
+*τ.* H and H̃ lie in [0, 1] at real e and are equal up to the power N₀. A part of a series above the power N₀ has norm
+at most x^(−N₀−1) times its norm with the weight x^j, for any x > 1. Write q for the contraction constant of E, d₀ for
+the bound of the derivative d of E, and s₀ = max(‖c‖/ρ, k‖Z‖/ω), which bounds what a unit column adds to dZ. The changes
+from H to H̃ are then, in this order:
+
+```math
+\begin{aligned}
+\delta E&=\frac{x^{-N_0-1}}{1-q}\big(\|P\|_x+t\rho x\|E\|_x(\|P\|_x+\|E\|_x)\big), & \delta c&=\tfrac{\rho}{2}\|c\|\,\delta E,\quad
+\delta W=\|Y\|\,\delta c,\quad \delta Z=\tfrac{k}{\rho}\,\delta W,\\
+\delta G&=\|Z\|\,\delta c+\|c\|\,\delta Z, & \delta P&=e\rho\|Z\|\,\delta Z,\quad
+\delta s=\max\big(\tfrac{\delta c}{\rho},\tfrac{k\,\delta Z}{\omega}\big).
+\end{aligned}
+```
+
+The derivative solves d = H(Y₁h + Z₁dZ + R₁d) with dZ = B(W·Id + ch). Its change is at most
+
+```math
+\begin{aligned}
+\delta d=\frac{1}{1-q}\Big[&T+t\rho\|Y\|\,\delta E+e\rho\big((1+t\rho\|E\|)\,\delta Z+t\rho\|Z\|\,\delta E\big)\big(\tfrac12\|W\|d_0+s_0\big)\\
+&+\|Z_1\|\big(\tfrac12 d_0\,\delta W+\delta s\big)+t\rho\,(\delta P+2\,\delta E)\,d_0\Big].
+\end{aligned}
+```
+
+T is the part of the right side above N₀. A column at a power j ≤ J+1 has the weight x^j, so T ≤
+x^(−N₀+J)(‖Y₁‖ₓ + ‖Z₁‖ₓ(‖W‖ₓd₀/2 + ‖c‖ₓ/(ρx)) + ‖R₁‖ₓd₀); for the column of ω, which starts at any power, the weight is
+x^(−N₀−1). Last, dK = A(G·Id + c·dZ) changes by at most
+
+```math
+\frac{\tau}{|X'A|}=\tfrac{\rho}{2}\big(\|G\|\,\delta d+d_0\,\delta G\big)+\delta c\,\big(\tfrac12\|W\|d_0+s_0\big)
++\|c\|\big(\tfrac12 d_0\,\delta W+\tfrac12\|W\|\,\delta d+\delta s\big)+\frac{k}{\omega}\,\delta G ,
+```
+
+and X′F by τ_F = |X′A|·δG. These keep the first order in the changes. The program multiplies each step by 1.01 and
+refuses δE ≥ 10⁻⁶, so the products of two changes that are left out are far inside the 1%.
+
+*X′ in float64.* At a node X′(e) = Σ X_kT_k(s) is summed in float64. The sum of K terms is off by at most
+(K+2)·2⁻⁵³·Σ‖X_k‖ in the norm, and F′ has norm at most 2 + Op. The program adds 20K·2.3×10⁻¹⁶·Σ‖X_k‖·(2 + Op) to τ,
+more than twenty times as much, and the same with ‖F‖ to τ_F. So the interpolation argument holds for the exact
+polynomial X′(e).
+
+*Products of the block's matrices.* A column of dK is a sum of paths. A path that goes round the equation of d at most m
+times has at most 2m + 6 matrix products, each off by at most g|A||B| with g = 4(k+4)2⁻⁵³·1.01 (section 4). All bounds
+are taken with moduli, so the sum of the errors is at most Op·((1+g)^(2m+6) − 1). The program adds Op·g·(2m+6) and, for
+the entries of the factors, Op·10⁻¹³. With k below 10⁴ and m ≤ 12 the second order in g is below 10⁻¹⁹.
+
+*E on its ball.* The program encloses E by the contraction constant q taken at the approximate E, raised by 2%, and gets
+a radius ε. The 2% has to cover q on the whole ball. There ‖W‖ is at most e^(ρε/2)‖W‖, because c changes by the factor
+e^(I·δE), and ‖Z‖ rises by at most ‖W‖(e^(ρε/2) − 1)/ρ. The largest rise at the nodes is measured by `nk_box.py margin`
+(running; no result yet).
+
+*The verdict's arithmetic.* It is done in float64 without directed rounding, after Z and X′F are raised by 1 + 10⁻⁹. It
+has fewer than ten operations, so its own rounding is below 10⁻¹⁴ of its largest term. The programs refuse to run under
+`python -O`, which would skip the conditions they check with `assert`.
+
 **The end.** With Z, R and the constant C of the second derivative valid for all e in the box, Lemma 2 applies at each e
 with the same r.
 
@@ -382,20 +440,53 @@ section 2, and the first box has no other zero within (1 − Z)/C = 8.9×10⁻¹
 lies within 3.35×10⁻¹¹ of its center, so it is the same zero (exit 0; `--mutate=shift`, which moves ω by 10⁻⁸, exits 1).
 The solutions of both boxes therefore form one branch.
 
-## 8. The second solution (not closed)
+**The third box, [13/10000, 21/6250], every D from 6292/21 = 299.6 to 771.2.** K = 10, J 66, M 31, center 130, 71, M₂
+121, N₀ = 240 and 61 nodes (`data/nk_box3.json`; the bounds at each node of the three boxes are in
+`data/nk_box_nodes.csv`).
 
-**Status: no certificate.** The center is *numerical evidence*. At ρ = 31/1024 the series of the second echoing solution
-at D = ∞ solves the equations to |F| = 7.6×10⁻²⁸ with a center of 125 powers and 119 harmonics
-(`nk_point.py --centre=1`), at Δ = 1.4960227810077.
+| part | at the nodes | on the box |
+|---|---|---|
+| near columns and ω | 0.7593 | 0.8824 |
+| high powers | 0.6555 | 0.6555 |
+| high harmonics | 0.7877 | 0.7877 |
+| X′F | 6.78×10⁻¹⁴ | 1.44×10⁻¹³ |
 
-The bounds of sections 3 to 5 do not close there with float64 matrices. The derivative on the block has two singular
-values near 10⁻¹⁰, so |X′| = 1.1×10¹⁰ and |X′A| = 2.3×10⁸, against 1.9×10⁶ and 6×10⁴ at the first solution. Three bounds
-carry that size:
+C = 1.94×10⁹ and r = 2.45×10⁻¹², so Δ(6292/21) = 1.678214217 ± 5×10⁻¹² and Δ(10026/13) = 1.657299386 ± 4×10⁻¹² (exit 0).
+The run used nk_point.py at 93c1f3b11.
 
-- *Rounding:* |X′A|·Op times the relative error of the float64 matrices is 5.0 at J = 120.
-- *High harmonics:* the bound is 1.2×10⁹ at M₂ = M + 30. A forecast from the fields' norms gives 1.31 at M + 110 and
-  0.87 at M + 130 (`nk_forecast.py`).
-- *The defect:* C = 3.75×10¹² needs R near 2×10⁻¹⁵, and the run has 1.8×10⁻¹¹.
+*Controls:* `--mutate=center` gives Z = 14428 and `--mutate=inverse0` Z = 199184 (both exit 1).
 
-The bounds for high powers pass (0.505 at J = 120). Runs: `data/nk_certificates.csv`, written by `nk_certificates.py`
-from the logs in `I361-sprite-z2/logs` of the raw-data repository. They were made with nk_point.py at 072dea2d.
+*One branch, and the comparison.* At D = 771.2 its center is 1.4×10⁻¹⁷ from that of the second box, whose zero is the
+only one within 2.5×10⁻¹⁰. So it is the same branch (`nk_box_join.py`, exit 0; `--mutate=shift`, exit 1). Seventeen rows
+of the full solver and of section 6 lie in the box and agree within r (`nk_box_compare.py`, exit 0; `--mutate=shift`,
+exit 1).
+
+## 8. The second solution at D = ∞
+
+The second echoing solution has a certificate of the same kind, at ρ = 1/36 instead of 41/1024:
+
+| | first solution (section 5) | second solution |
+|---|---|---|
+| Δ = 2π/ω | 1.643893745125357514 ± 8.7×10⁻¹⁹ | 1.496022781007737 ± 5.22×10⁻¹⁶ |
+| radius r of the ball that holds one zero | 1.4×10⁻¹⁸ | 2.06×10⁻¹⁶ |
+| R | 3.29×10⁻¹⁹ | 3.58×10⁻¹⁷ |
+| Z | 0.5185 | 0.6519 |
+| \|X′A\| | 6×10⁴ | 1.25×10⁹ |
+
+*Certified* by `nk_point.py`; settings, bounds and controls are in [A_all_second.md](A_all_second.md) section 12. With ω
+moved by 10⁻⁶ or X′ multiplied by 2.1 it does not close. The two values of ω are 0.378 apart, so **the equations at D =
+∞ have at least two echoing solutions with every harmonic**, each unique in its own ball. Nothing here counts the
+solutions between or beyond them.
+
+An independent review ([A_all_second_review.md](A_all_second_review.md)) reproduced the run and derived its bounds on
+paper. Two limits remain:
+
+- Z is set by the bound for the powers j > 91. The bounds for the landing of high harmonics and for the rounding of the
+  matrices have a factor 10⁴ to spare, so a run that closes does not test them. For the landing the simplest possible
+  bound, the largest weight of X′A for every harmonic, closes too.
+- `nk_second.py`, the second program of the first solution, does not close here with blocks up to (90, 51), the largest
+  tried in 31 GB. So this claim rests on one program.
+
+Earlier runs at ρ = 31/1024 failed in the rounding, in the bound for high harmonics (1.2×10⁹) and in R
+(`data/nk_certificates.csv`; logs in `I361-sprite-z2/logs` of the raw-data repository). A_all_second.md section 12 lists
+the changes that closed the gap.
