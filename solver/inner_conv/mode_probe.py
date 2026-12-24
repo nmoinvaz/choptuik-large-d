@@ -15,8 +15,18 @@ columns: the norm of every column of 1 - X'(1 - K) at random lam in the piece's 
 series: the error of the border's polynomial for s against the true s of my own box operator, by column, against the piece's bound.
 phase: the change of log det(1 - P K P) over the piece by numpy's slogdet in small steps, against dlog +- derr.
 residuals: what mode_cert's polynomials Z, Y and q miss, with K applied a second time in acb_poly from mode_cert's float fields (shared, with the border U, V).
-count: the winding of det(1 - P K P) around the whole rectangle, both halves, and the zeros inside by Newton. Exit 1 when a check fails."""
+count: the winding of det(1 - P K P) around the whole rectangle, both halves, and the zeros inside by Newton.
+
+    python3 mode_probe.py records CENTER.json PIECES.jsonl... [--rev=HEAD --bound=73 --want=3 --op=1 --old=1 --mutate=hole|phase|disc|column|center|code|top|sign]
+
+records checks the finished contour without mode_cert.py: one code (that of --rev) and center, the discs cover the half contour once, columns below 1,
+phase and error give --want, the top-edge radii; --op=1 takes the phase of every piece again from my own determinant. --old=1: records without hashes.
+Exit 1 when a check fails."""
+import hashlib
 import json
+import math
+import os
+import subprocess
 import sys
 import time
 
@@ -318,10 +328,69 @@ def dump(path, J, M):
     print(f"near {info['near']:.6g}, high {info['high']:.6g}, wide {info['wide']:.6g}, nu {info['nu']:.3f}, rest of the series of s^-1 {seen['trunc']:.1e}; saved {kw['out']}"); return 0
 
 
+def records(path, files):
+    """run's records with my own code: one code and center, the discs cover the half contour once, columns below 1, phase and error give --want, and the
+    phase of every piece against my own determinant. --mutate=hole|phase|disc|column|center|code|top|sign puts in one fault"""
+    rec = [json.loads(v) for f in files for v in open(f)]; bad = []; old = "old" in kw; big_j = float(kw.get("bound", 73)); w = float(json.load(open(path))["omega"])
+    keys = ("code", "center", "radius", "J", "M", "M2", "Jc", "Mc", "mutate") + (() if old else ("sha", "flint"))
+    src = lambda v: subprocess.run(["git", "show", f"{kw.get('rev', 'HEAD')}:solver/inner_conv/{v}"], capture_output=True, check=True, cwd=os.path.dirname(os.path.abspath(__file__))).stdout
+    top = [v for v in rec if v["start"][1] == w and v["end"][1] == w]; t = top[len(top) // 2]
+    if mutate == "hole": rec.remove(t)
+    if mutate == "phase": t["dlog"][1] += 0.3
+    if mutate == "disc": t["r"] *= 0.9
+    if mutate == "column": t["near"] = 1.2
+    if mutate == "center": t["sha"] = "0" * 12
+    if mutate == "code": t["code"] = "0" * 12
+    if mutate == "top": t["r"], t["end"] = 0.02, [t["start"][0] - 0.04, w]
+    one = {k: sorted({str(v.get(k)) for v in rec}) for k in keys}; bad += [f"{k} differs" for k, v in one.items() if len(v) != 1]
+    print("; ".join(f"{k} {' / '.join(v)}" for k, v in one.items()))
+    if not old:
+        sha = hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]; code = " ".join(hashlib.sha256(src(v)).hexdigest()[:12] for v in ("mode_cert.py", "nk_point.py", "nk_fixed.py", "nk_cert.py"))
+        bad += ["center hash is not that of my file"] * (one["sha"] != [sha]) + [f"code hashes are not those of {kw.get('rev', 'HEAD')}"] * (one["code"] != [code])
+    bad += ["mutated records"] * (one["mutate"] != ["None"])
+    start = {}; A = min(v["start"][0] for v in rec); B = max(v["start"][0] for v in rec)
+    for v in rec: start.setdefault((round(v["start"][0], 9), round(v["start"][1], 9)), []).append(v)
+    corners = [complex(B, 0), complex(B, w), complex(A, w), complex(A, 0)]; at, edge, path_, gap = corners[0], 0, [], 0.0
+    while edge < 3:
+        here = start.get((round(at.real, 9), round(at.imag, 9)), [])
+        if len(here) != 1: bad.append(f"{len(here)} pieces start at {at:.9f}"); break
+        v = here[0]; a, b = complex(*v["start"]), complex(*v["end"]); p, q = corners[edge], corners[edge + 1]; u = (q - p) / abs(q - p)
+        gap = max(gap, abs(a - at)); along = lambda z: (z - p) * u.conjugate()
+        if max(abs(along(a).imag), abs(along(b).imag)) > 0 or not along(a).real < along(b).real <= abs(q - p): bad.append(f"the piece at {a:.6f} leaves the contour"); break
+        if abs(b - a) > 2 * v["r"] + 1e-10: bad.append(f"the disc of the piece at {a:.6f} does not reach its end")
+        path_.append(v); at = b
+        if at == q: edge += 1
+    bad += [f"gap {gap:.1e} between pieces"] * (gap > 1e-12) + [f"{len(rec) - len(path_)} records off the path"] * (len(path_) != len(rec))
+    bad += [f"A = {A}, B = {B}: not left of -0.1 and right of {big_j}"] * (not (A <= -0.1 and B >= big_j)) + ["does not end on the real axis"] * (at != corners[3])
+    worst = {k: max(v[k] for v in rec) for k in ("near", "high", "wide")}; bad += [f"column {k} {v} is not below 1" for k, v in worst.items() if not v < 1]
+    want = int(kw.get("want", 3)); k = math.fsum(v["dlog"][1] for v in path_) / np.pi; d = math.fsum(v["derr"] for v in path_) / np.pi
+    bad += [f"phase / pi {k:.6f} +- {d:.1e} is not {want}"] * (not (abs(k - want) <= d + 1e-9 and d < 0.5))
+    radii = [v["r"] for v in path_ if v["start"][1] == w and v["end"][1] == w]; low = min(radii, default=0.0); bad += [f"a top-edge radius is {low:.4f}, below the note's 0.03"] * (low < 0.03)
+    print(f"{len(path_)} of {len(rec)} pieces chain from {corners[0]} to {at}, largest gap {gap:.1e}; columns at most " + ", ".join(f"{n} {v:.6f}" for n, v in worst.items()) +
+          f"\n  phase / pi {k:.9f} +- {d:.1e} (sum of the records' derr); top edge: {len(radii)} pieces, smallest radius {low:.4f}; centre radius {one['radius']}")
+    if "op" in kw:
+        v = rec[0]; J, M, N, Lm = v["J"], v["M"], v["J"] + 16, v["M2"] + 24; x = Box(path, N + 31, Lm + 40, int(v.get("Jc", 130)), int(v.get("Mc", 71))); residual(x); blk = Block(x, J, M, N, Lm); say(f"block {blk.n}")
+        value = quiet(lambda lam: np.linalg.slogdet(blk(lam))); old_ = value(corners[0]); total, far, over, evals = 0.0, 0.0, -1.0, 1
+        for i, v in enumerate(path_):
+            a, b = complex(*v["start"]), complex(*v["end"]); s_, h, got = 0.0, 1.0, 0.0
+            while s_ < 1:
+                h = min(h, 1 - s_); new = value(a + (b - a) * (s_ + h)); evals += 1; step = np.angle(new[0] * np.conj(old_[0]))
+                if abs(step) > 1: h /= 2; assert h > 1e-6; continue
+                got += step; s_ += h; old_ = new
+            if abs(got) > 1.5 or h < 1:       # a long turn: the same piece again in 8 steps
+                pts = [value(a + (b - a) * j / 8) for j in range(9)]; evals += 9; got = sum(np.angle(pts[j + 1][0] * np.conj(pts[j][0])) for j in range(8))
+            gap_ = abs(got - v["dlog"][1]); far = max(far, gap_); over = max(over, gap_ - v["derr"]); total += got
+            if i % 25 == 0: say(f"piece {i}: {a:.4f} mine {got:+.6f} theirs {v['dlog'][1]:+.6f}")
+        bad += [f"my determinant differs from a piece's phase by {over:.1e} more than its derr"] * bool(over > 1e-6) + [f"my phase / pi {total / np.pi:.6f} is not {want}"] * bool(abs(total / np.pi - want) > 1e-6)
+        print(f"  my operator, J {J} M {M}, paths cut at {N}, {Lm}: phase / pi {total / np.pi:.9f} ({evals} determinants); largest difference from a piece's phase {far:.2e}, largest difference less its derr {over:.2e}")
+    print(f"records" + (f" mutate={mutate}" if mutate else "") + ": " + ("FAILS: " + "; ".join(bad) if bad else "all checks pass")); return 1 if bad else 0
+
+
 def main():
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "dump": return dump(a[1], int(a[2]), int(a[3]))
     if a[0] == "crafted": return crafted(a[1], a[2:])
+    if a[0] == "records": return records(a[1], a[2:])
     if a[0] == "count": return count(a[1], int(a[2]), int(a[3]))
     return {"columns": columns, "phase": phase, "series": series, "residuals": residuals}[a[0]](a[1], a[2])
 
