@@ -764,12 +764,13 @@ lifts ρ_S by 5 % only.
 
 **The branch point of Y_in.** `n0_branch.py` compares the value at (ρ, θ_t) reached by the ray at α and then the arc
 with the one reached by the ray at θ_t: they differ by order 1 only if the sector between them holds a branch point. It
-finds z* = 0.1034 e^{2.1198i} at M = 1 (the value 0.1034 e^{2.120i} of A_certify.md §12, within 0.1 %: the planted
-check; the control `--mutate=thetaA` puts the ray past z*, finds nothing and exits 0), and **z*(3) = 0.0860
-e^{2.1825i}**, **z*(5) = 0.0843 e^{2.2307i}** (to the 2⁻¹⁴ bisection of d ≷ 10⁻⁴). Y_in is bounded on the whole arc at
+finds z* = 0.1034 e^{2.2044i} at M = 1 (the value 1/u* of A_certify.md §12.1, within 0.1 %: the planted check, with arg*
+read at 1.25 ρ* so that the loop holds only the nearest singularity; the control `--mutate=thetaA` puts the ray past z*,
+finds nothing and exits 0), and **z*(3) = 0.0860 e^{2.1825i}**, **z*(5) = 0.0843 e^{2.2307i}** (to the 2⁻¹⁴ bisection of
+d ≷ 10⁻⁴). Y_in is bounded on the whole arc at
 |z| = 0.04 and 0.07 at M = 3 (largest |P|, |Φ|, |C| over the arc, from 0.1 rad below its start: 3.7, 5.5, 1.11 at |z| = 0.04 and 4.3, 14.9, 1.16 at |z| = 0.07; `n0_branch_arc_M3_rho*.log`). So the profile's singularity is not what stops M = 3. Its
-path passes at 0.027 from z* when |z| = 0.086 (as at M = 1 when |z| = 0.09, where x_Φ tripled). The two limits above
-come first.
+path passes at 0.027 from z* when |z| = 0.086 (at M = 1 it passes at 0.035 when |z| = 0.09, where x_Φ tripled). The two
+limits above come first.
 
 ### 10.6 ln n₀(3) with lever (a) beside M = 1's
 
