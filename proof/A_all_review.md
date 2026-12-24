@@ -34,7 +34,7 @@ Numbered so they can be picked. None changes a number of A_all.md, as far as the
    or stalling, the last step updates Y and ω after `r`, `big` and the fields were computed. R and the fields then belong
    to the old center, and ω in the matrices and in Δ to the new one. No run of section 5 gets there: in the two runs probed,
    A(cZ) behind R and at the final center differ by 5×10⁻⁴⁷. With `30 15 --its=1` they differ by 7.0×10⁻¹¹ (that run
-   does not close).
+   does not close). `nk_probe.py --only=stale` on that run exits 1.
 
    ```diff
    -        if size < float(kw.get("goal", 1e-26)) or it > 6 and size > last / 1.5: break
@@ -188,7 +188,9 @@ No ratio is above 1. Both runs exit 0.
 A swap of rows leaves a sum of moduli unchanged, so it shows only in the two columns whose diagonal it moves.
 
 **Limits.** The probe samples; it does not cover every column. It evaluates on a finite box, so each value is a lower
-estimate up to the tail beyond the box. F″ is taken at the center, not over the ball of radius r.
+estimate up to the tail beyond the box. For six columns of the first set, 50 more powers and 60 more harmonics change none
+of the 12 digits printed (`--only=box`, exit 0; `--mutate=smallbox` exits 1). F″ is taken at the center, not over the
+ball of radius r.
 
 ## What is trusted, and what the review shares with the certificate
 

@@ -1,17 +1,72 @@
-rho,J,M,M2,class,count,largest_ratio,at_j_or_h,at_mu_or_k
-0.0400390625,50,27,85,difference quotient F' e(0,1),1,1.63549e-30,,
-0.0400390625,50,27,85,difference quotient F' e(3,-5),1,9.818324e-32,,
-0.0400390625,50,27,85,difference quotient F' w,1,1.148273e-29,,
-0.0400390625,50,27,85,difference quotient F'' e(0,1) e(0,1),1,2.0067e-18,,
-0.0400390625,50,27,85,difference quotient F'' e(0,1) e(2,-3),1,6.592889e-19,,
-0.0400390625,50,27,85,difference quotient F'' e(1,3) w,1,1.389715e-18,,
-0.0400390625,50,27,85,difference quotient F'' w w,1,1.114675e-18,,
-0.0400390625,50,27,85,R,1,0.8582592,,
-0.0400390625,50,27,85,column of w,1,0.8405582,-1,0
-0.0400390625,50,27,85,block,84,0.9990233,50,1
-0.0400390625,50,27,85,next to the block,61,0.9999259,41,-33
-0.0400390625,50,27,85,|mu| just above M2,32,0.09033021,51,87
-0.0400390625,50,27,85,|mu| far above M2,30,0.008243267,44,281
-0.0400390625,50,27,85,j just above J+1,32,0.8201953,52,1
-0.0400390625,50,27,85,j far above J+1,20,0.09526344,280,113
-0.0400390625,50,27,85,second derivative,101,0.000134051,(2; -11),(4; 11)
+rho,J,M,M2,mutate,class,count,ratio_or_difference,at_j_or_h,at_mu_or_k,over_1
+0.0400390625,50,27,85,,balls holding 0 left unmultiplied,0,0,,,
+0.0400390625,50,27,85,,A(cZ) behind R minus A(cZ) at the final center,1,5.526367e-47,,,
+0.0400390625,50,27,85,,difference quotient F' e(0;1),1,1.63549e-30,,,
+0.0400390625,50,27,85,,difference quotient F' e(3;-5),1,9.818324e-32,,,
+0.0400390625,50,27,85,,difference quotient F' w,1,1.148273e-29,,,
+0.0400390625,50,27,85,,difference quotient F'' e(0;1) e(0;1),1,2.0067e-18,,,
+0.0400390625,50,27,85,,difference quotient F'' e(0;1) e(2;-3),1,6.592889e-19,,,
+0.0400390625,50,27,85,,difference quotient F'' e(1;3) w,1,1.389715e-18,,,
+0.0400390625,50,27,85,,difference quotient F'' w w,1,1.114675e-18,,,
+0.0400390625,50,27,85,,R,1,0.8582592,,,
+0.0400390625,50,27,85,,column of w,1,0.8405582,,,0
+0.0400390625,50,27,85,,block,84,0.9990233,50,1,0
+0.0400390625,50,27,85,,next to the block,61,0.9999259,41,-33,0
+0.0400390625,50,27,85,,|mu| just above M2,32,0.09033021,51,87,0
+0.0400390625,50,27,85,,|mu| far above M2,30,0.008243267,44,281,0
+0.0400390625,50,27,85,,j just above J+1,32,0.8201953,52,1,0
+0.0400390625,50,27,85,,j far above J+1,20,0.09526344,280,113,0
+0.0400390625,50,27,85,,second derivative,101,0.000134051,(2; -11),(4; 11),
+0.0400390625,50,27,85,half,balls holding 0 left unmultiplied,0,0,,,
+0.0400390625,50,27,85,half,A(cZ) behind R minus A(cZ) at the final center,1,5.526367e-47,,,
+0.0400390625,50,27,85,half,R,1,0.8582592,,,
+0.0400390625,50,27,85,half,column of w,1,1.681116,,,1
+0.0400390625,50,27,85,half,block,24,1.998047,50,1,16
+0.0400390625,50,27,85,swap,balls holding 0 left unmultiplied,0,0,,,
+0.0400390625,50,27,85,swap,A(cZ) behind R minus A(cZ) at the final center,1,5.526367e-47,,,
+0.0400390625,50,27,85,swap,R,1,0.8582592,,,
+0.0400390625,50,27,85,swap,column of w,1,0.8405582,,,0
+0.0400390625,50,27,85,swap,block,24,146673.9,0,1,1
+0.0400390625,50,27,85,dropie,balls holding 0 left unmultiplied,0,0,,,
+0.0400390625,50,27,85,dropie,A(cZ) behind R minus A(cZ) at the final center,1,5.526367e-47,,,
+0.0400390625,50,27,85,dropie,R,1,0.8582592,,,
+0.0400390625,50,27,85,dropie,column of w,1,0.8405582,,,0
+0.0400390625,50,27,85,dropie,block,24,4695460,19,-5,22
+0.0400390625,50,27,85,dropie,balls holding 0 left unmultiplied,0,0,,,
+0.0400390625,50,27,85,dropie,A(cZ) behind R minus A(cZ) at the final center,1,5.526367e-47,,,
+0.0400390625,50,27,85,dropie,difference quotient F' e(0;1),1,0.08206601,,,
+0.0400390625,50,27,85,dropie,difference quotient F' e(3;-5),1,0.0235744,,,
+0.0400390625,50,27,85,dropie,difference quotient F' w,1,1.148273e-29,,,
+0.0400390625,50,27,85,dropie,difference quotient F'' e(0;1) e(0;1),1,2.0067e-18,,,
+0.0400390625,50,27,85,dropie,difference quotient F'' e(0;1) e(2;-3),1,6.592889e-19,,,
+0.0400390625,50,27,85,dropie,difference quotient F'' e(1;3) w,1,0.03211652,,,
+0.0400390625,50,27,85,dropie,difference quotient F'' w w,1,1.114675e-18,,,
+0.0400390625,50,27,85,i2,balls holding 0 left unmultiplied,0,0,,,
+0.0400390625,50,27,85,i2,A(cZ) behind R minus A(cZ) at the final center,1,5.526367e-47,,,
+0.0400390625,50,27,85,i2,difference quotient F' e(0;1),1,1.63549e-30,,,
+0.0400390625,50,27,85,i2,difference quotient F' e(3;-5),1,9.818324e-32,,,
+0.0400390625,50,27,85,i2,difference quotient F' w,1,1.148273e-29,,,
+0.0400390625,50,27,85,i2,difference quotient F'' e(0;1) e(0;1),1,0.3333333,,,
+0.0400390625,50,27,85,i2,difference quotient F'' e(0;1) e(2;-3),1,0.1676693,,,
+0.0400390625,50,27,85,i2,difference quotient F'' e(1;3) w,1,1.389715e-18,,,
+0.0400390625,50,27,85,i2,difference quotient F'' w w,1,1.114675e-18,,,
+0.0380859375,56,29,95,,balls holding 0 left unmultiplied,0,0,,,
+0.0380859375,56,29,95,,A(cZ) behind R minus A(cZ) at the final center,1,4.843521e-47,,,
+0.0380859375,56,29,95,,difference quotient F' e(0;1),1,1.555763e-30,,,
+0.0380859375,56,29,95,,difference quotient F' e(3;-5),1,9.339381e-32,,,
+0.0380859375,56,29,95,,difference quotient F' w,1,1.148276e-29,,,
+0.0380859375,56,29,95,,difference quotient F'' e(0;1) e(0;1),1,1.875065e-18,,,
+0.0380859375,56,29,95,,difference quotient F'' e(0;1) e(2;-3),1,6.268318e-19,,,
+0.0380859375,56,29,95,,difference quotient F'' e(1;3) w,1,1.335205e-18,,,
+0.0380859375,56,29,95,,difference quotient F'' w w,1,1.039093e-18,,,
+0.0380859375,56,29,95,,R,1,0.4371155,,,
+0.0380859375,56,29,95,,column of w,1,0.2454621,,,0
+0.0380859375,56,29,95,,block,84,0.9994746,56,1,0
+0.0380859375,56,29,95,,next to the block,61,0.9998919,57,1,0
+0.0380859375,56,29,95,,|mu| just above M2,32,0.1077972,57,97,0
+0.0380859375,56,29,95,,|mu| far above M2,30,0.008964031,44,311,0
+0.0380859375,56,29,95,,j just above J+1,32,0.8426282,58,1,0
+0.0380859375,56,29,95,,j far above J+1,20,0.1088678,434,39,0
+0.0380859375,56,29,95,,second derivative,101,2.463513e-05,(2; -1),(2; 1),
+0.0400390625,30,15,63,,balls holding 0 left unmultiplied,0,0,,,
+0.0400390625,30,15,63,,A(cZ) behind R minus A(cZ) at the final center,1,7.033196e-11,,,
