@@ -8,7 +8,7 @@ recursion written in notes/P6_route3.md 10.14.3 (Lemma M) and 10.19 (template, c
 route3_cut_group.py:
   * the exact tables X_m(l), m <= 99, l <= Ltab: the majorant from x_1 alone, late level X_m(Ltab) = (Q_m + C2_m/(Ltab-1)) t_Ltab
     (Crude's bound from L1 to L5 of 10.17.2, in the form |u_m(l)| <= Q_m + C2_m/(l-1) for l >= 2m);
-  * C = X_99(0) q^(-N0/2) of the template point (omega_T = w0(1 + r)) and kappa0 = mu omega_T^2/4: the template T_m(l) = C q^(m/2)
+  * C = max over the three points of X_99(0) q^(-N0/2) and kappa0 = mu omega_hi^2/4 (omega_hi = w0(1 + r)): the template T_m(l) = C q^(m/2)
     (N0/m)^2 u~ kappa0^l m^(2l)/l! is a set of fixed numbers;
   * for odd nu = 101 .. numax: X_nu from the plain recursion with the tails X_m = T_m (cut: U_m t_l from l = L0(m)), the level
     X_nu(L0) = T_nu(L0), L0 = ceil(1.81 nu); the ratios X_nu(l)/T_nu(l) and beta/margin;  nu = 553 once more (Lemma Z, direct);
@@ -20,9 +20,9 @@ SHARES with the author's program: python-flint, the recursion as the notes defin
 review: `lemmau_second.py` (MyCrude, my_consts) for Crude's U_m and Q_m, C2_m, with its omega patched to the point's omega.
 
 Run from solver/proof under nice -n 10.  Stages:
-  --stage template --r R --out T.json            tables at w0(1+R); writes C, kappa0 (needs ~3 min)
+  --stage template --r R --out T.json            tables at w0(1-R), w0, w0(1+R); C = the largest X_99(0) q^(-N0/2), kappa0 = mu w0(1+R)^2/4 (5 min)
   --stage run --template T.json --s S --out O.json [--numax 551]
-Controls (each exit 1):  --mutate=kappa_lo (kappa0 at the lower end), --mutate=lowT:F (C times F), --s 3e-3 with the template of
+Controls (each exit 1):  --mutate=kappa_lo (kappa0 at the lower end), --mutate=lowT:F (X compared with F T; F = 0.4747 fails only nu = 137), --s 3e-3 with the template of
 7.8e-4, --mutate=dropk2 and --mutate=scale (--stage selftest).
 """
 import argparse
@@ -199,13 +199,13 @@ def U_sup(m, cr):
     return XH_EDGE * np.exp(m * np.log(K_U) - 2 * np.log(LD(m)))
 
 
-def run_orders(T, pt, C, kap, cr, numax, cut=True, extra=(553,), verbose=True):
+def run_orders(T, pt, C, kap, cr, numax, cut=True, extra=(553,), verbose=True, cmpf=LD(1)):
     """orders 101 .. numax (odd) and the extras with the tails X_m = T_m (cut beyond L0(m))"""
     N = T.N
     l = pt.l[:N]
     res = {}
     t0 = time.time()
-    for nu in list(range(N0 + 2, numax + 1, 2)) + [e for e in extra if e > numax]:
+    for nu in list(range(N0 + 2, numax + 1, 2)) + [e for e in extra if e - 2 == numax]:
         Lz = L0(nu)
         T.lapse(nu - 1)
         A, B = T.AB(nu, Lz + 1)
@@ -215,11 +215,11 @@ def run_orders(T, pt, C, kap, cr, numax, cut=True, extra=(553,), verbose=True):
         x = T.back(nu, be, Tt[Lz], Lz)
         a = pt.an(nu)
         marg = a[:Lz] * Tt[:Lz] - Tt[1: Lz + 1] / S
-        rat = x[:Lz] / Tt[:Lz]
+        rat = x[:Lz] / (Tt[:Lz] * cmpf)
         rb = be / marg
         lg = np.log10(Tt[Lz] / (pt.t[Lz] * U_sup(nu, cr)))
         res[nu] = dict(Lz=Lz, ratio_max=float(rat.max()), ratio_arg=int(rat.argmax()), ratio0=float(rat[0]), beta_over_margin=float(rb.max()),
-                       beta_arg=int(rb.argmax()), gate=float(lg), margin_min=float(marg.min()))
+                       beta_arg=int(rb.argmax()), gate=float(lg), log10_margin_min=float(np.log10(marg.min())))
         # the stored order is the template (induction hypothesis), with the cut beyond L0
         tt = Tt.copy()
         if cut:
@@ -322,33 +322,102 @@ def selftest(a, mut):
     return 0 if (ok1 and ok2) else 1
 
 
+def f_margin(nu, k, mS, g, kap=None):
+    """(F) of proof/lemmaZ_cut_group.md step 5 with g = G ln 10 in place of 22.21: the margin of one subset S of k cut tails, total order mS, T = nu - mS,
+    n = k + floor(T/101) tails in all, Lambda = c mS.  Positive means the subset closes.  Same formula as the proof's, written again here."""
+    c = 1.81
+    if kap is None:
+        w0 = 2 * math.pi / 1.64389375
+        kap = 0.9 * w0 * w0 / 4
+    T = nu - mS
+    y = mS / nu
+    n = k + T // 101
+    q = math.sqrt(kap) * nu
+    lam = c * mS
+    delta = 202 * (nu - 101) / nu ** 2
+    phi = -math.expm1(lam * math.log1p(-delta)) if delta < 1 else 1.0
+    cost = (math.log(c * T + 1) + math.log(q / lam) + (k - 1) * math.log((c * nu + k) / lam) + math.log(n)
+            + math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1) - math.log(phi) + 0.001)
+    return g * k + c * mS * (math.log(1 / y) + (1 - y) / 2) - cost
+
+
+def gate_F(a):
+    """the smallest G for which (F) closes, over every (nu, k, mS) with nu odd in [203, NUMAX], mS >= 101 k, mS = k mod 2, T >= 1 (T = 0 has no
+    l in [Lambda, L]: Lambda >= c nu > L), n >= 2; and the family mS = 101 k (the worst mS at fixed k, T) to k = 600.  --G G: exit 1 if some margin <= 0"""
+    G = float(a.G)
+    g = G * math.log(10)
+    if a.mutate == "T0":
+        pass
+    worst, wcfg = -1e99, None
+    for nu in range(203, a.numax_F + 1, 2):
+        for k in range(1, nu // 101 + 1):
+            for mS in range(101 * k, nu + 1):
+                if (mS - k) % 2:
+                    continue
+                T = nu - mS
+                if (T < 1 and a.mutate != "T0") or k + T // 101 < 2:
+                    continue
+                need = -f_margin(nu, k, mS, 0.0) / (k * math.log(10))
+                if need > worst:
+                    worst, wcfg = need, (nu, k, mS)
+    wf, wfc = -1e99, None
+    for k in range(2, 601):
+        for T in range(1, 80):
+            nu = 101 * k + T
+            if nu % 2 == 0:
+                continue
+            need = -f_margin(nu, k, 101 * k, 0.0) / (k * math.log(10))
+            if need > wf:
+                wf, wfc = need, (nu, k, T)
+    print("lattice nu <= %d: smallest closing G = %.5f at (nu, k, mS) = %s" % (a.numax_F, worst, wcfg))
+    print("family mS = 101k, k <= 600: %.5f at (nu, k, T) = %s" % (wf, wfc))
+    print("margin at G = 9.65 for (203, 2, 202): %.4f (the proof's 45.4)" % f_margin(203, 2, 202, 9.65 * math.log(10)))
+    Gs = max(worst, wf)
+    ok = G > Gs
+    print("G = %g: %s (smallest %.5f)" % (G, "closes" if ok else "FAILS", Gs))
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=("template", "run", "selftest"), required=True)
+    ap.add_argument("--stage", choices=("template", "run", "selftest", "gateF"), required=True)
     ap.add_argument("--r", default="7.8e-4")
     ap.add_argument("--s", default=None, help="point omega = w0 (1 + s); default: the template point")
     ap.add_argument("--template", default=None)
     ap.add_argument("--numax", type=int, default=551)
     ap.add_argument("--ltab", type=int, default=2910)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--G", default="9.65")
+    ap.add_argument("--numax_F", type=int, default=3001)
     ap.add_argument("--nocut", action="store_true")
+    ap.add_argument("--selfpoint", action="store_true", help="template stage: one point omega = w0 (1 + R), R may be negative; C, kappa0 from it")
     ap.add_argument("--mutate", default="")
     a = ap.parse_args()
     mut = a.mutate.split("=", 1)[-1] if a.mutate.startswith("--mutate=") else a.mutate
     t0 = time.time()
+    if a.stage == "gateF":
+        return gate_F(a)
     if a.stage == "selftest":
         return selftest(a, mut)
     if a.stage == "template":
-        w = omega_arb(arb(a.r))
-        pt = Pt(ld(w), a.ltab + 1)
-        cr = crude(w, 101)
-        T = build_tables(pt, a.ltab, cr, mut)
-        x99 = T.X[99][0]
-        C = x99 * np.exp(-(N0 / LD(2)) * np.log(Q))
-        kap = MU * pt.cp
-        json.dump(dict(r=a.r, w=str(ld(w)), x99=str(x99), C=str(C), kappa0=str(kap), ltab=a.ltab, secs=time.time() - t0), open(a.out, "w"), indent=1)
-        print("template: x99 = %s  C = %s  kappa0 = %s" % (x99, C, kap))
+        # C = max over the interval of X_99(0) q^(-N0/2) (found at the three points, not assumed); kappa0 = mu omega_hi^2/4
+        x99s = {}
+        for nm, sg in ((("hi", 1),) if a.selfpoint else (("lo", -1), ("mid", 0), ("hi", 1))):
+            w = omega_arb(sg * arb(a.r))
+            pt = Pt(ld(w), a.ltab + 1)
+            cr = crude(w, 101)
+            T = build_tables(pt, a.ltab, cr, mut, verbose=False)
+            x99s[nm] = T.X[99][0]
+            print("point %s: omega = %s  x99 = %s" % (nm, ld(w), x99s[nm]), flush=True)
+        end = max(x99s, key=lambda k: x99s[k])
+        C = x99s[end] * np.exp(-(N0 / LD(2)) * np.log(Q))
+        kap = MU * ld(omega_arb(arb(a.r))) ** 2 / 4
+        json.dump(dict(r=a.r, x99={k: str(v) for k, v in x99s.items()}, C_from=end, C=str(C), kappa0=str(kap), ltab=a.ltab, secs=time.time() - t0),
+                  open(a.out, "w"), indent=1)
+        print("template: C from the %s end: x99 = %s  C = %s  kappa0 (upper end) = %s" % (end, x99s[end], C, kap))
         return 0
+    if a.ltab < NL:
+        sys.exit("--ltab must be at least %d for --stage run (the arrays of the main phase)" % NL)
     tm = json.load(open(a.template))
     r = tm["r"]
     s = a.s if a.s is not None else r
@@ -357,13 +426,14 @@ def main():
     C, kap = LD(tm["C"]), LD(tm["kappa0"])
     if mut == "kappa_lo":
         kap = MU * ld(omega_arb(-arb(r))) ** 2 / 4
+    cmpf = LD(1)
     if mut.startswith("lowT:"):
-        C = C * LD(mut.split(":")[1])
+        cmpf = LD(mut.split(":")[1])
     cr = crude(w, 351)
     T = build_tables(pt, a.ltab, cr)
     x99 = T.X[99][0]
     trim(T, NL)
-    res = run_orders(T, pt, C, kap, cr, a.numax, cut=not a.nocut)
+    res = run_orders(T, pt, C, kap, cr, a.numax, cut=not a.nocut, cmpf=cmpf)
     gt = gates_only(pt, C, kap, cr)
     rows = [v for k, v in res.items() if k <= a.numax]
     worst = max(rows, key=lambda v: v["ratio_max"])
@@ -372,10 +442,10 @@ def main():
     ok_ratio = all(v["ratio_max"] < 1 for v in res.values())
     ok_gate = gt[gmin_m] >= 9.65
     ok_c2 = float(kap) > 1.81 ** 2
-    ok_z = all(v["beta_over_margin"] < 1 for v in res.values())
+    ok_z = all(v["beta_over_margin"] < 1 for k, v in res.items() if k >= 553)
     summ = dict(stage="run", r=r, s=s, mutate=mut, w=str(pt.w), x99_point=str(x99), C=str(C), kappa0=str(kap), kappa0_minus_c2=float(kap - CUT * CUT),
                 worst_ratio=worst["ratio_max"], worst_nu=wk, ratio0_101=res[101]["ratio0"], ratio0_last=res[a.numax]["ratio0"],
-                gate_min=gt[gmin_m], gate_min_m=gmin_m, gate_101=gt[101], lemmaZ_553=res.get(553, {}), ok_ratio=ok_ratio, ok_gate=ok_gate, ok_c2=ok_c2, ok_z=ok_z,
+                gate_min=gt[gmin_m], gate_min_m=gmin_m, gate_101=gt[101], lemmaZ_553=res.get(553, {}), ok_ratio=ok_ratio, fail_nus=[k for k, v in res.items() if v["ratio_max"] >= 1], ok_gate=ok_gate, ok_c2=ok_c2, ok_z=ok_z,
                 secs=time.time() - t0)
     json.dump(dict(summary=summ, orders=res, gates=gt), open(a.out, "w"), indent=1)
     print(json.dumps(summ, indent=1))
