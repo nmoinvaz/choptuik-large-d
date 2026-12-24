@@ -234,7 +234,7 @@ class Point:
 
     def curvature(s, r, XA, n, w0, e0):
         """C with |X'F''(x)(h, k)| <= C |h||k| on the ball of radius r, by Cauchy's estimate in s and t of x + s h + t k, each on a circle of radius (r2 - r)/2; K(x + h) = A(G) there"""
-        def sup(r2): k = 1 / (1 - r2 / w0); g = grow(n, s.rf, e0, y1=r2, k=k); return XA * k * g["G"] if g else np.inf
+        def sup(r2): k = 1 / (1 - r2 / w0) if r2 < 0.99 * w0 else np.inf; g = grow(n, s.rf, e0, y1=r2, k=k) if k < np.inf else None; return XA * k * g["G"] if g else np.inf
         return min((4 * sup(x) / (x - r) ** 2 if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50))
 
 

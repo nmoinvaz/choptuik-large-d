@@ -500,8 +500,16 @@ $`\xi^{-1}`$ times mine.
 
 There is one difference. Its finite-n model sets $`G_0 = 1`$, that is c(0, θ) = 1 for **every** θ, and calls it a gauge.
 In my equations the scale symmetry (1.3) fixes only a constant: the true $`c(0,\theta)`$ is not constant (at D = 100 it
-runs from 0.937 to 1.000 over θ) and is fixed by $`c(\xi_1,\theta) = 1`$. So $`G_0 = 1`$ is a restriction, not a gauge,
-at finite n. At n = ∞ the two agree (c(0) is a constant there).
+runs from 0.937 to 1.000 over θ) and is fixed by $`c(\xi_1,\theta) = 1`$. So in a truncated model $`G_0 = 1`$ gives
+other numbers at finite n. At n = ∞ the two agree (c(0) is a constant there).
+
+**Correction by t5.** For the exact equations c(0, θ) = 1 is a gauge at every n, and the word "restriction" in this note
+holds for the truncated model only. Besides the scale there is the clock: a new time T(t), with −T = e^(−τ)g(τ) and g
+periodic, gives τ′ = τ − ln g, x′ = x/g and c′ = c/(g − g_τ), with p, m and b unchanged, and all four equations keep
+their form (*checked symbolically*, `gauge_check.py`; `--mutate` exits 1). The choice g(τ) = ∫₀^∞ e^(−s) c(0, τ+s) ds
+makes c′(0, ·) = 1: the new time is the proper time at the center. The light cone then moves in x′, and the period does
+not change. A cut at M harmonics does not commute with this change of θ, which is why the numbers differ at M ≤ 13 and
+agree to 1e-13 at M = 21.
 
 ### 5.2 Values, digit by digit
 
