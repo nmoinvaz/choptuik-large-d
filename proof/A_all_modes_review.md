@@ -1,15 +1,24 @@
 # Review of A_all_modes: the count of growing modes at D = ∞ (#361)
 
-**Draft.** Reviewed: [A_all_modes.md](A_all_modes.md) sections 1 to 4 and `solver/inner_conv/mode_cert.py` at 37f3c5e75.
-Not yet done: the probe, its controls, the findings.
+Reviewed: [A_all_modes.md](A_all_modes.md) sections 1 to 4, `solver/inner_conv/mode_cert.py` at 37f3c5e75 and its
+changes in e4ce67c25 and edaf48808, and the change of `solver/inner_conv/nk_point.py` in 93c1f3b11.
 
 ## Verdict
 
-Not yet given.
+**No fault found that changes the count.**
+
+- The argument of the note is right (section 1).
+- The program bounds what it must (sections 2 and 3).
+- A probe with its own operator finds every bound it tests above the actual value on the pieces probed, and counts 3
+  and 2 where the program does (section 4).
+- F1 to F8 are taken in edaf48808 (section 5). F9 and F10 are small and open.
+
+Not done here: the contour at J 92, M 41, which is t5's run. The verdict is on the method and the program, not on a
+finished certificate.
 
 ## Findings
 
-None of these changes the count.
+None of these changes the count. F1 to F8 refer to the code at 37f3c5e75 and e4ce67c25.
 
 **F1. The bound of X′A divides by 1 − ϱ, which does not bound s̄⁻¹ entry by entry.** `XX` in `piece` takes
 \|s̄⁻¹\| y ≤ \|W\| y / (1 − ϱ). The series gives s̄⁻¹ = W (1 + E)⁻¹ − W = a full matrix of size ϱ, so the true bound
@@ -99,6 +108,28 @@ should be sharp:
 ```
 
 The changed line accepts the right pieces (3.000000, exit 0) and refuses the moved ones (NOT CERTAIN, exit 1).
+
+**F9. The F1 line, as proposed here and committed, still misses a second-order term.** The error of s multiplies
+‖s̄⁻¹y‖₁ with y the column of Y P K e. That is at most 1ᵀ\|W\|\|y\| plus ‖W‖ ϱ/(1 − ϱ) ‖y‖₁, since (1 + E)⁻¹ mixes
+the components of y. Dividing the first part by 1 − ϱ does not give the second. The term is of size ε ϱ, with ϱ 4.2e-28
+or less on the pieces probed (the program itself only asks ϱ \lt 1e-3).
+
+```diff
+-... + float(Zn.max()) * eps / (1 - eps) / (1 - trunc) * (aW.sum(0) @ Y2)) * ...
++... + float(Zn.max()) * eps / (1 - eps) * (aW.sum(0) @ Y2 + float(aW.sum(0).max()) * trunc / (1 - trunc) * Y2.sum(0))) * ...
+```
+
+**F10. A record names neither the flint versions nor the center's content.** AGENTS.md asks for the versions with every
+certificate run. The center is recorded by file name and radius only. Proposed, comparing the hash in `join` and only
+recording the versions:
+
+```diff
++import flint
+-rec = dict(code=CODE, center=name.split("/")[-1], ...
++rec = dict(code=CODE, flint=flint.__version__ + " " + flint.__FLINT_VERSION__, sha=hashlib.sha256(open(name, "rb").read()).hexdigest()[:12], center=name.split("/")[-1], ...
+-len({(v["code"], v["center"], ...
++len({(v["code"], v["sha"], v["center"], ...
+```
 
 ## 1. The paper argument
 
@@ -283,3 +314,62 @@ Newton. It shares only the center file with the program.
 
 The count is that of a float computation at one truncation. It is evidence, not a bound.
 
+
+**Controls.** Each must be seen. "Piece" is the one at the origin unless named. All on e4ce67c25.
+
+| control | what fires | exit |
+|---|---|---|
+| `mode_cert.py --mutate=half`: `dump` accepts the piece | `columns`: block above its bound (1.000017) | 1 |
+| the same piece | `phase`: off by 0.14; `residuals` fail | 1, 1 |
+| `mode_cert.py --mutate=inverse` | the program refuses the piece (ν 1.258) | 1 |
+| `columns --mutate=inverse` | block 6032 times its bound, box 1.60 | 1 |
+| `columns --mutate=sign` | box 1.17 times its bound | 1 |
+| `phase --mutate=reverse`, `--mutate=sign` | off by 2.23 and 0.92 | 1, 1 |
+| `series --mutate=rows`: rows and columns of the error of s exchanged | the trace term needs 1.097 of what is given | 1 |
+| `residuals --mutate=sign`, `--mutate=h` | residuals and tails above their bounds; the tails alone | 1, 1 |
+| one piece removed before `join` | "no piece starts at" | 1 |
+| corner B = 1.5 | the count is 2 (below) | |
+| ĥ set to 0 on the corner piece | **nothing** | 0 |
+
+The last control does not fire, and this probe cannot make it fire. With ĥ = 0 the bounds `total`, `high`, `wide`, `rz`,
+`ry` and `ec` agree with the right ones to six digits. ĥ is at most r, and it moves a factor 1/(nω) by 5e-4 or less
+where it enters. So ĥ rests on the argument on paper (section 1).
+
+**The program on a small contour.** J 30, M 15, 69 pieces in five stretches, with `--goal=1e6`, so the columns are not
+below 1 and `join` says NOT CERTAIN (exit 1). The phases are 3.000000 ± 2.1e-03 for the contour to 73 (60 pieces) and
+2.000002 ± 1.4e-03 for the contour to 1.5 (30 pieces). Here ± is the program's bound of the phase over π. At
+37f3c5e75 the same contours gave 3.000000 ± 7.4e-03 (214 pieces) and 2.000002 ± 8.1e-03 (35 pieces).
+
+## 5. The two later changes
+
+**edaf48808** (`mode_cert.py`). F1 to F8 are in as proposed, F1 with the gap F9. `join` now also compares a hash of the
+four program files, the radius, M2, Jc and Mc, and asks that each piece lie on its edge and move toward its end.
+`mode_cert_table.py` adds up `dlog` and `derr` by stretch; nothing to report.
+
+The old and the new `join` on the crafted files (`mode_probe.py crafted`). The old one ran on e4ce67c25's records, the
+new one on the same records with the new fields added.
+
+| file | old `join` | new `join` |
+|---|---|---|
+| base | 3, exit 0 | 3, exit 0 |
+| leaves an edge and comes back | 3, exit 0 | "off the contour", exit 1 |
+| pieces with two values of M2 | 3, exit 0 | refused, exit 1 |
+| all records marked `mutate` | 3, exit 0 | NOT CERTAIN, exit 1 |
+| one piece removed | refused, exit 1 | refused, exit 1 |
+| one `dlog` moved by 0.525 | 3, exit 0 (F8, on 214 pieces) | 3.167113, NOT CERTAIN, exit 1 |
+| one record with another code hash | | refused, exit 1 |
+
+`run` with `--Jc=60 --Mc=35` now stops: "the center is cut off" (exit 1). So the commands of section 4 with that cut
+need e4ce67c25. With Jc 130, Mc 71 and the block J 30, M 15 the final code passes the two assertions of F7,
+and the probe passes on two pieces (all four checks, exit 0):
+
+| piece | block | in the box | j \gt J + 1 | \|μ\| \gt M2 | \|phase − `dlog`\| |
+|---|---|---|---|---|---|
+| −0.1 + 0.05i | 0.999571 | 0.997523 | 0.735205 | 0.000014 | 1.2e-10 |
+| 73 + 2i | 0.999946 | 0.999141 | 0.385721 | 0.057754 | 4.0e-15 |
+
+**93c1f3b11** (`nk_point.py`). A weight of the high-harmonics bound is now kept only if the norms built with it contract
+(q \lt 1), through `near` where one is given. It chooses a weight and changes no bound. A weight whose norms cannot be
+enclosed is still dropped: `near` calls the exact enclosure and returns nothing, so q is infinite. The radius of this
+review's center still closes: `nk_point.py inf130.json inf 60 31 --Jc=130 --Mc=71` gives r = 2.14e-15, under the 2.2e-15
+of the run (exit 0, 77 s). The new choice was not exercised on `nk_box.py`.
