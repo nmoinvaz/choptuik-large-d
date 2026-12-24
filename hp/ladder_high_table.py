@@ -6,7 +6,7 @@
 
 The run folders are named third, fourth or fifth, with a suffix after "_" for a side run (third_kf13, fourth_m48). kf is
 the number of the last free harmonic of p1, h3_h1 the ratio of its harmonics 3 and 1, gain what turns |F| into Delta's
-error, and change this stage's Delta minus the one before it at the same D, M and folder. state is relative to the folder
+error, and change this stage's Delta minus the one before it of the same solution, D and M. state is relative to the folder
 given.
 
 --known compares solution 3's rows with 11 harmonics free with the held rows (released 11) of
@@ -39,10 +39,10 @@ def rows(root):
         out.append(dict(solution=name, folder=folder, D=r["D"], M=r["M"], kf=r["kf"], Delta=r["Delta"], A=repr(r["A"]),
                         h3_h1=f"{r['h']['3'] / r['h']['1']:.8f}", gain=f"{r['gain']:.3e}", F=f"{r['F']:.3e}",
                         ks=r["ks"], utc=r["utc"], state=os.path.relpath(path[:-6], root)))
-    out.sort(key=lambda r: (NAMES.index(r["solution"]), Decimal(r["D"]), r["folder"], r["M"], r["kf"]))
+    out.sort(key=lambda r: (NAMES.index(r["solution"]), Decimal(r["D"]), r["M"], r["kf"], r["folder"]))
     last = {}
     for r in out:
-        key = (r["folder"], r["D"], r["M"])
+        key = (r["solution"], r["D"], r["M"])
         r["change"] = f"{Decimal(r['Delta']) - last[key]:.3e}" if key in last else ""
         last[key] = Decimal(r["Delta"])
     return out

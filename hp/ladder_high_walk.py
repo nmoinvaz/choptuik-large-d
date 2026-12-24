@@ -2,7 +2,7 @@
 """Walk one echoing solution up in D with ladder_reduce.py, one D at a time, each D with its own horizon length (#1326).
 
     python3 ladder_high_walk.py OUTDIR --states=S1.npz,S2.npz,... --D=170:504,200:504 [--kf=5,7] [--deg=2] [--threads=4]
-            [--mutate=left] [--tail=5 --quot=Q.json] [--kc=260]
+            [--mutate=left] [--tail=5 --quot=Q.json] [--kc=260] [--top=23]
 
 --D lists D:ks. Each D starts from the polynomial in 1/(D - 2) through the deg + 1 nearest of the given and the already
 solved states, and its log is OUTDIR/D{D}.log. A D whose start is not near the solution is ended at once: the largest
@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def main(argv):
-    o = dict(states="", D="", kf="5,7", deg="2", threads="4", mutate="none", tail="0", quot="", kc="0", min_gain="1e17",
+    o = dict(states="", D="", kf="5,7", deg="2", threads="4", mutate="none", tail="0", quot="", kc="0", top="0", min_gain="1e17",
              max_s="1e-14")
     pos = []
     for a in argv:
@@ -40,8 +40,7 @@ def main(argv):
         cmd += [f"--{k}={o[k]}" for k in ("kf", "deg", "threads", "mutate")]
         if o["tail"] != "0":
             cmd += [f"--tail={o['tail']}", f"--quot={os.path.abspath(o['quot'])}"]
-        if o["kc"] != "0":
-            cmd.append(f"--kc={o['kc']}")
+        cmd += [f"--{k}={o[k]}" for k in ("kc", "top") if o[k] != "0"]
         t0, again, far = time.time(), False, ""
         with open(os.path.join(folder, f"D{D}.log"), "a") as log:
             log.write("cmd " + " ".join(cmd) + "\n")
