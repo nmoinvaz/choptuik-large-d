@@ -18,7 +18,7 @@ Run from the repository root, four processes, each command under 10 minutes; RUN
         # G near and strong: plants with no pole at -|e*|
     python3 hp/solution_sheets.py plants --grid=G --floor=F --pair=13 --out=RUNS/plants_G_13_F.csv
         # G near and strong: the jump of solutions 1 and 3
-    python3 hp/solution_sheets.py difference --out=RUNS/difference.csv
+    python3 hp/solution_sheets.py difference --pair=P --out=RUNS/difference_P.csv   # P: 12, 13, 23
     python3 hp/solution_sheets.py table --runs=RUNS                               # writes hp/data/solution_sheets.csv
     python3 hp/solution_sheets.py score                                           # the note's numbers from that file
 """
@@ -936,11 +936,11 @@ def difference_case(job):
             "degree": "" if degree is None else degree, "wrms": "%.3g" % wrms, "excluded": int(degree is None)}
 
 
-def run_difference(path):
+def run_difference(path, pair_name):
     mp.mp.dps = 60
     real = real_tables()
     records, jobs = [], []
-    for pair in E_PAIRS:
+    for pair in (pair_name,):
         rows_ = difference_rows(real, pair)
         degree, wrms = first_degree(rows_)
         records.append({"table": "difference-real", "pair": pair, "kind": "", "shape": "", "factor": "", "rows": len(rows_),
@@ -956,7 +956,7 @@ def run_difference(path):
 
 def run_table(directory, path=None):
     """Put the runs' CSVs of one directory into data/solution_sheets.csv."""
-    names = ["accuracy.csv", "real.csv", "difference.csv"] + ["plants_%s_%s.csv" % (g, f) for g in GRIDS[:-1] for f in FLOORS] \
+    names = ["accuracy.csv", "real.csv"] + ["difference_%s.csv" % p for p in E_PAIRS] + ["plants_%s_%s.csv" % (g, f) for g in GRIDS[:-1] for f in FLOORS] \
         + ["plants_%s_%s_%s.csv" % (g, v, f) for g in ("near", "strong") for v in ("bare", "13") for f in FLOORS] \
         + ["plants_sparse_0.csv"]
     records = []
@@ -1118,7 +1118,7 @@ if __name__ == "__main__":
     elif command == "real":
         run_real(options["out"])
     elif command == "difference":
-        run_difference(options["out"])
+        run_difference(options["out"], options["pair"])
     elif command == "table":
         run_table(options["runs"], options.get("out"))
     elif command == "score":
@@ -1127,4 +1127,4 @@ if __name__ == "__main__":
         sys.exit(check(options.get("mutate")))
     else:
         sys.exit("commands: accuracy [--out=F]; plants --grid=G --out=F [--floor=1e-14] [--shape=bare]; real --out=F; "
-                 "difference --out=F; table --runs=DIR; score; check [--mutate=sheet|noise|branch|smooth]")
+                 "difference --pair=12|13|23 --out=F; table --runs=DIR; score; check [--mutate=sheet|noise|branch|smooth]")
