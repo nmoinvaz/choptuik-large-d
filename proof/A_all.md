@@ -210,8 +210,9 @@ bound of its norm bounds nothing once the weight is above 1. The change of varia
 equations with ρ replaced by ρx, and multiplies the coefficient (j, μ) by x^j e^{σμ}. So the program run on the moved Y
 encloses the moved fields with their remainders. For a real field the norm with weight x^j e^{σ|μ|} is |f₀| + 2Σ_{μ>0},
 at most twice the moved norm. Float norms at 17 values of σ and 14 of x only choose which few weights to enclose; any
-choice gives a bound. `nk_weight_check.py` compares the enclosures with the fields on a larger box (exit 0;
-`--mutate=unweighted`, the stored part with an unweighted error, is below the true norm at 5 of 8 weights and exits 1).
+choice gives a bound, and where a weight has no enclosure the next lower one is taken. `nk_weight_check.py` compares the
+enclosures with the fields on a larger box (exit 0; `--mutate=unweighted`, the stored part with an unweighted error, is
+below the true norm at 5 of 8 weights and exits 1).
 
 - *Paths that leave the box at |μ| > L_m:* Σ|s_i| ≥ L_m + 1 − μ, with weight 1. Those that come back into the block have
   Σ|s_i| ≥ 2L_m + 2 − μ − M, with weight |X′A|, the largest |X′| column sum times |A_e|.
@@ -252,7 +253,7 @@ tk), on two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r�
 is missing. Every bound here is a sum of moduli, so this loses nothing. `nk_fixed.py` compares each operation with the
 ball arithmetic of `nk_cert.py` (exit 0; `--mutate=1`, which drops the error of the products, exits 1).
 
-**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`). The rows of D 1000, 500 and 300 are
+**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`). The rows of D 1000 and below are
 runs with the enclosed weighted norms. The two rows above them used float weighted norms, before `Exact`, so they prove
 nothing yet; they are being repeated:
 
@@ -263,6 +264,7 @@ nothing yet; they are being repeated:
 | 1000 | 60, 31 / 130, 71 (101) | 0.6059 | 1.2×10⁻¹¹ | 1.6542408541 ± 5.10×10⁻¹¹ |
 | 500 | 60, 31 / 110, 61 (113) | 0.6959 | 9.7×10⁻¹² | 1.66453255699 ± 4.81×10⁻¹² |
 | 300 | 66, 31 / 110, 61 (121) | 0.7589 | 3.2×10⁻¹¹ | 1.6781710154 ± 1.52×10⁻¹¹ |
+| 200 | 72, 33 / 130, 71 (151) | 0.8856 | 1.4×10⁻¹³ | 1.6950887524622 ± 6.5×10⁻¹⁴ |
 
 ## 7. One certificate for a box of dimensions
 
