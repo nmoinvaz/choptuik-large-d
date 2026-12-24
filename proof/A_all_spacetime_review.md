@@ -331,6 +331,9 @@ From `solver/inner_conv/`, Python 3.14 with sympy, numpy and scipy (`center_dd.p
 The exits in bold are failures of the pilot itself, not controls (section 5). `--limit`, `--arcs` and `--norms` only
 print numbers and have no criterion, so their exit 0 shows nothing.
 
+Four of these runs (Re λ to 112 at D = ∞ and 1000, J = 36 at D = 100, J = 54 at D = 45) went through a pipe that hid the
+exit code. Their 0 is read from the last line, "all ok", which the program prints exactly when it exits 0.
+
 ## 9. The forecast, and what came out
 
 Committed at 34fddf802, 08:06 UTC, before the first run of `mode_pilot.py`:
