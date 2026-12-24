@@ -121,6 +121,45 @@ On box 1 itself, [0, 1/2000] with J 60, M 31, at three nodes, both ends and 20 r
 | column of ω / its interpolation | 20 | 8.7e-5 |
 
 Nothing is above its bound. These are values at sample points, not suprema.
+Both runs used `nk_point.py` of 0df6d88c9. The fix changes only how weighted norms are bounded, and the sizing below shows
+that it moves them up at the weights in use.
+
+**Controls** on the small box, each of which changes one step of a bound:
+
+| `--mutate=` | what fails | exit |
+|---|---|---|
+| `cos` | near column against the bound on the box, and against its own interpolation | 1 |
+| `gap` | change of \|Y\| against `grow`: ratio 1.996 | 1 |
+| `notau` | τ for the column and for X′F | 1 |
+| `power` | the part of A_e with e against its bound | 1 |
+| `tau` | nothing: it halves only a τ ratio above 0.5, and the largest is 1.5×10⁻¹² | 0 |
+
+So the run says little about τ beyond its sign: the true differences are 12 orders below the bound.
+
+**`Exact` against fields built by the probe,** on one center of the small box, for `Exact`'s own box and for one barely
+larger than Y's:
+
+| class | values | largest ratio |
+|---|---|---|
+| weighted norm / `Exact`'s | 40 | 1.000 |
+| distance from the moved state / its remainder | 40 | 0.977 |
+| \|(H′ − H)E/H\| / what `change` forms | 8 | 1.000 |
+
+With `--mutate=norem` and `--mutate=nodouble` it exits 1. `Exact` gave no value at σ = 0.5 and 0.85 or at x = 1.7, which is
+safe and tests nothing. So this covers σ = 0.2 and x = 1.05 and 1.35.
+
+**How much the fix moves the bounds,** at the weights `bounds` chose, D = 1000, J 60, M 31, center `nk/v_1000.json`:
+
+| weight | Op, enclosed / float with its error |
+|---|---|
+| x = 1.2 | 1.000000 |
+| x = 1.45 | 1.000000 |
+| σ = 0.35 | 1.000000 |
+| σ = 0.40 | 1.000229 |
+| x = 1.5 | no value from `Exact` |
+
+Z is 0.605939, the coordinator's 0.6059. So at this D the float norms were wrong in principle and by little in size.
+`--mutate=unweighted` exits 1.
 
 ## Findings
 
