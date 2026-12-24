@@ -9,7 +9,7 @@ Derivative along h:  d = H(Y1 h + Z1 dZ + R1 d),  dZ = B(W I d + c h),  dK = A_e
 What the matrices leave out is bounded with weighted norms: a path that moves the harmonic by s in all costs exp(-sigma s) times the operator's bound
 Op = |c|^2/rho + d0 (|c||W| + rho|G|)/2, d0 = (|Y1| + |Z1||c|/rho)/(1 - q), q = |Z1||W|/2 + |R1|, taken with the weights exp(sigma|mu|); powers likewise with x^j.
 
-    nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--mutate=...]      START: conv.py state or saved centre; D = inf allowed"""
+    nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre] [--mutate=...]      START: conv.py state or saved centre; D = inf allowed; --centre stops once the centre is saved"""
 import json
 import sys
 import time
@@ -22,7 +22,7 @@ import conv
 from nk_cert import Fld, U, apply_B, exponential, integral, scale, up
 
 ctx.prec = 128; Z0 = acb(0)
-kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate")
+kw = dict((v[2:] + "=1").split("=")[:2] for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate")
 g4 = lambda k: 4 * (k + 4) * U * 1.01
 
 
@@ -145,6 +145,7 @@ def main():
     if mutate == "shift": w = w + arb(1e-6)
     st, r, big = defect(st.Eh, True); st.derivative_fields()
     if "save" in kw: json.dump(dict(rho=str(fr), D=a[1], omega=w.str(50, radius=False), Eh=pack(st.Eh) if e != 0 else [], Y=[[j, i - Mc, float(z.real), float(z.imag)] for j, p in enumerate(Ya) for i, z in enumerate(p) if (i - Mc) % 2 and abs(complex(z)) > 1e-40]), open(kw["save"], "w"))
+    if "centre" in kw: return 0
     out = up(sum((abs(v) for j, p in enumerate(r) for i, v in enumerate(p) if j > Jc or abs(i - L) > Mc), arb(0)) + sum((abs(v) for j, p in enumerate(big) for i, v in enumerate(p) if j > J or abs(i - Mc) > M), arb(0)))
     mt = Matrices(st, J, M2, Lm, N1, tol); X, inb, inside, half = inverse(mt); jj, mc = mt.cols; X = X * 2.1 if mutate == "inverse" else X                     # the inverse at the final centre
     col = np.abs(X).sum(0) * (1 + 1e-10); Xn = max(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in inblock(big)])).sum()) * 1.001 + out + st.AG.e * Xn
