@@ -300,7 +300,7 @@ real e all x̄(e) are real, and they satisfy the closing condition.
 **From nodes to the box.** Let f(e) take values in a Banach space, be analytic inside the ellipse with foci ±1 in s and
 sum of half axes ϱ, and satisfy |f| ≤ B there. Its Chebyshev series cut after degree d misses at most ε = 2Bϱ^(−d)/(ϱ−1)
 (Trefethen, *Approximation Theory and Approximation Practice*, Theorem 8.2). A polynomial of degree d < N is at most
-1/cos(πd/2N) times its maximum over the N Chebyshev nodes (Ehlich and Zeller 1964). Both hold for values in a Banach
+1/cos(πd/2N) times its maximum over the zeros of T_N (Ehlich and Zeller 1964). Both hold for values in a Banach
 space, by applying a functional. So
 
 ```math

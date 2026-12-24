@@ -166,10 +166,10 @@ given a zero (Y, ω)):
 only singular points of 1 − K(λ) with Re λ ≥ −δ, up to shifts by 2iω, are 0, 1 and 2, each simple. Then for all n above
 some N₁ the solution of Proposition L has exactly three there: 0, 1 and a real simple λ(n) with |λ(n) − 2| ≤ C/n.* So it
 has exactly one physical growing mode among the spherical perturbations in 𝒜_ρ, and γ = 1/λ(n) → 1/2. *Proof.* Gohberg
-and Sigal's operator form of Rouché's theorem (1971; I read secondary statements of it, not the paper) keeps the count
-under the O(e) change. By 4, 0 and 1 stay. The third is real, because λ̄ is a singular point when λ is. Far to the right
-there are none, uniformly in small e: K(λ) has A_λ as its last factor, |A_λ| ≤ e + 1/(1 + Re λ), and B_λ is no larger
-than at λ = 0, so ‖K(λ)‖ < 1. ∎
+and Sigal's operator form of Rouché's theorem (1971, Theorem 2.2, read in translation;
+[LIT_REVIEW.md](../notes/LIT_REVIEW.md), last section) keeps the count under the O(e) change. By 4, 0 and 1 stay. The
+third is real, because λ̄ is a singular point when λ is. Far to the right there are none, uniformly in small e: K(λ) has
+A_λ as its last factor, |A_λ| ≤ e + 1/(1 + Re λ), and B_λ is no larger than at λ = 0, so ‖K(λ)‖ < 1. ∎
 
 **The pilot** (*numerical evidence*, float64). `mode_pilot.py` forms K(λ) on j ≤ J, |μ| ≤ M from a state of `conv.py`.
 The forecast was committed first (section 9).

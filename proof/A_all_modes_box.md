@@ -60,13 +60,13 @@ A box that does not start at e = 0 has to share its first e with one that does.
 
 ## 3. One piece of the line
 
-A piece is λ = l + rx, |x| ≤ 1, with Re l = a, and e = e_c + hy for all real y in [−1, 1] at once. X′ is the exact inverse
-of the block of 1 − K̄(λ, e), with K̄ the operator of the fields below, and the identity elsewhere. If every column of
-1 − X′(1 − K) has norm below 1, then X′(1 − K) is invertible, and so is 1 − K, because X′ is a bijection.
+A piece is λ = l + rx, |x| ≤ 1, with Re l = a, and e = e_c + hy for all real y in [−1, 1] at once. X′ is the exact
+inverse of the block of 1 − K̄(λ, e), with K̄ the operator of the fields below, and the identity elsewhere. If every
+column of 1 − X′(1 − K) has norm below 1, then X′(1 − K) is invertible, and so is 1 − K, because X′ is a bijection.
 
 **The fields.** The box certificate gives the solution as polynomials in y. The program evaluates the state in ball
-arithmetic at K_f = 12 Chebyshev nodes of y, forms c, W, G, Y₁, Z₁, R₁ there, and interpolates them. A field differs from
-its polynomial by at most the sum of
+arithmetic at K_f = 12 Chebyshev nodes of y, forms c, W, G, Y₁, Z₁, R₁ there, and interpolates them. A field differs
+from its polynomial by at most the sum of
 
 - the Chebyshev orders ≥ N_y = 9, which are dropped,
 - the balls of the states and the rounding of the interpolation, each times the Lebesgue constants,
@@ -83,19 +83,19 @@ B̂(x, y) = ((F, 50W̃), (V*, 0)), B̂⁻¹ = ((T, Z), (Y, s)), F⁻¹ = T − Z
 | Z(x, y), Y(x, y), and q = YK̄e | polynomials in x at the 9 nodes of y, with measured residuals | 10⁻¹² |
 | s⁻¹ | a polynomial in x and y in 300 bits, its product with s̄ enclosed | relative 10⁻³ |
 
-- *What the first row leaves out.* Cauchy's estimate in x on a larger circle and in y on an ellipse, with the majorant of
-  section 4 for ‖K̄‖ there; the energy equation's iteration by its contraction factor; the powers of the fields above
+- *What the first row leaves out.* Cauchy's estimate in x on a larger circle and in y on an ellipse, with the majorant
+  of section 4 for ‖K̄‖ there; the energy equation's iteration by its contraction factor; the powers of the fields above
   the ones used; the rounding of float32.
 - *The residuals of the second row.* The unknowns are Z and also d and z for each of its columns, so every equation is
   linear in the unknowns with polynomial coefficients. The coefficient of each x^m is formed with products whose main
   part is exact: both factors are split on grids so coarse that every partial sum is a float64 number (`xmul`). What is
   left is bounded with γ_k. Between the nodes of y the residual is a polynomial of known degree; its interpolant is
   bounded by the Lebesgue constant and its aliased orders by the Chebyshev norms of the factors.
-- *From residuals to errors.* If B̂Z̄ = (0, 1) + r_Z after d and z are eliminated, then Z − Z̄ = −B̂⁻¹r_Z. The same holds
-  for Y, and s has the error |Y|r_Z.
+- *From residuals to errors.* If B̂Z̄ = (0, 1) + r_Z after d and z are eliminated, then Z − Z̄ = −B̂⁻¹r_Z. The same
+  holds for Y, and s has the error |Y|r_Z.
 
-**Columns.** As in [A_all_modes.md](A_all_modes.md) section 3: for e in the block the part of Ke outside the block; for e
-outside, that part, ‖X̂K̄e‖ + ‖N X̂K̄e‖/(1 − ν) and Σ_p‖Z_p‖|(s⁻¹q)_p|. Then come the paths that leave the box, the
+**Columns.** As in [A_all_modes.md](A_all_modes.md) section 3: for e in the block the part of Ke outside the block; for
+e outside, that part, ‖X̂K̄e‖ + ‖N X̂K̄e‖/(1 − ν) and Σ_p‖Z_p‖|(s⁻¹q)_p|. Then come the paths that leave the box, the
 columns beyond it, and ‖X′A‖ times the change of K when the fields and ω move by their errors.
 
 ## 4. The rest of the space
