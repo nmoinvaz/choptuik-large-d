@@ -22,12 +22,35 @@ from fractions import Fraction
 import numpy as np
 from flint import acb, arb, arb_mat
 
-from nk_cert import up
-from nk_point import Fld, Matrices, Norms, Point, Z0, grow, kw, pack, unpacked
+from nk_fixed import Fld, mid, up
+from nk_point import Matrices, Norms, Point, State, Z0, grow, kw, pack, unpacked
 
 mutate = kw.get("mutate"); ELL = (3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 17.0, 20.0)
 node = lambda k, K: Fraction(round(np.cos(np.pi * (2 * k + 1) / (2 * K)) * 2 ** 30), 2 ** 30)
 ball = lambda f: arb(f.numerator) / f.denominator
+
+
+class Exact:
+    """norms of the exact fields at (Y, w), with weights exp(sigma |mu|) x^j: f(u, theta) -> f(x u, theta - i sigma) keeps the equations and only multiplies the coefficients, by exp(sigma mu) x^j.
+    So nk_point.State at the moved Y encloses the moved fields, its remainder e in the moved norm; for a real f the weighted norm is |f_0| + 2 sum over mu > 0, at most twice the moved one"""
+    KEYS = ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")
+    def __init__(s, st): s.st, s.N, s.memo = st, st.N, {}
+    def __call__(s, sg, x):
+        """the norms as a dict, the rows' sums of E, and the norm of what H multiplies beyond the box with the error of E"""
+        if (sg, x) not in s.memo:
+            st = s.st; a, b = arb(float(x)), arb(float(sg)); f = 2.0 if sg else 1.0
+            if sg or x != 1:
+                move = lambda F: (lambda pw, ex: Fld.of([[v * (pw[j] * ex[i]) if v != 0 else v for i, v in enumerate(q)] for j, q in enumerate(F.rows())], F.L))([a ** j for j in range(F.N + 1)], [(b * (i - F.L)).exp() for i in range(2 * F.L + 1)])
+                try: st = State(move(st.Y), st.w, st.e, st.rho * a, st.N, st.L, mid(move(st.Eh)), its=3, rigorous=True, most=1e-2); st.derivative_fields()
+                except AssertionError: st = None
+            if st is None: s.memo[sg, x] = None
+            else:
+                n = {}
+                for k in s.KEYS:
+                    F = getattr(st, k); A = F.moduli()[:, F.L:]; A[:, 1:] *= 2; n[k] = A.sum() * (1 + 1e-10) + f * F.e
+                    if k == "E": row = A.sum(1) * (1 + 1e-10)
+                s.memo[sg, x] = n, row, f * (st.out + 2 * st.eps)
+        return s.memo[sg, x]
 
 
 def cheb(s, K):
@@ -67,42 +90,46 @@ class Box:
 
     def at(s, p, x, m=None):
         """the fields at xbar(e), e = e_c + h x, and X'(e)"""
-        t = cheb(ball(x), s.K); t = t[:1] + [v * 0 for v in t[1:]] if m == "center" else t; add = lambda C: [[sum((v * c for v, c in zip(q, t)), Z0) for q in zip(*r)] for r in zip(*C)]; p.defect(add(s.Y), sum((v * c for v, c in zip(s.w, t)), arb(0)), Fld.of([[v.mid() for v in r] for r in add(s.Eh)], p.L), True)
+        t = cheb(ball(x), s.K); t = t[:1] + [v * 0 for v in t[1:]] if m == "center" else t; add = lambda C: [[sum((v * c for v, c in zip(q, t)), Z0) for q in zip(*r)] for r in zip(*C)]; p.defect(add(s.Y), sum((v * c for v, c in zip(s.w, t)), arb(0)), Fld.of([[v.mid() for v in r] for r in add(s.Eh)], p.L), True, 5)
         tf = [float(v.mid()) for v in cheb(ball(x), s.K)]; tf = tf[:1] + [0.0] * (s.K - 1) if m == "inverse0" else tf; return sum(c * v for c, v in zip(s.Xm, tf))
 
-    def change(s, n, mt, p, de, y1, w1, sigma, x, low, tail, gH=1.0):
-        """nk_point.grow around the state's e for |e' - e| <= de, Re e' >= low; tail bounds what (H' - H) can do beyond the power N"""
-        e = mt.e0; f = np.abs(mt.f["E"]); L = f.shape[1] // 2; j = np.arange(len(f)); m = 2 * j + 2.0; eta = m * de / ((1 - e) * (1 + low * (m - 1))); row = (f * np.exp(sigma * abs(np.arange(-L, L + 1)))[None]).sum(1) * x ** j; w = mt.w0
-        return grow(n, mt.rf * x, e, de, y1, 1 / (1 - w1 / w), (eta * row).sum() * (1 + 1e-9) + tail, gH) if w1 < w else None
+    def change(s, ex, mt, de, y1, w1, sigma, x, low, gH=1.0):
+        """nk_point.grow from the exact fields around the state's e to every e' with |e' - e| <= de, Re e' >= low; there |H'/H - 1| = m|e' - e|/((1 - e)|1 + e'(m - 1)|), m = 2j + 2"""
+        e, w = mt.e0, mt.w0; v = ex(sigma, x)
+        if v is None or w1 >= w: return None
+        n, row, d = v; m = 2 * np.arange(len(row)) + 2.0; eta = m * de / ((1 - e) * (1 + low * (m - 1))); return grow(n, mt.rf * x, e, de, y1, 1 / (1 - w1 / w), (eta * row).sum() * (1 + 1e-9) + (1 + gH) * (1 + eta.max()) * d, gH)
 
     def sample(s, N, i):
         x = node(i, N); p = s.point(x); s.read(p); X = s.at(p, x, mutate); xs = sorted([float(node(k, N)) for k in range(N)]); g = [-1.0] + [(u + v) / 2 for u, v in zip(xs, xs[1:])] + [1.0]; r = xs.index(float(x)); gap = max(g[r + 1] - xs[r], xs[r] - g[r]) * (1 + 1e-9)
-        k2 = np.minimum(2.0, np.arange(s.K) ** 2 * gap); a, h = float(s.a), float(s.h); de = h * gap; e = float(p.e); low = max(a, e - de); w1 = float(s.aw @ k2); tail = p.st.tailG
-        near = lambda n, mt, sigma, q: s.change(n, mt, p, de, float(s.normY(sigma, q) @ k2), w1, sigma, q, low, tail * q ** 400 if q == 1.0 else tail * 10); wf = float(s.w[0]); k = 1 / (1 - w1 / float(p.w)); grownX = float(s.nX @ k2)
-        XA0 = 0.0; p.reach = (de, k, 1.0); o = p.bounds(X, near); mt = p.mt; XA0 = o["XA"]; Af = 1 / np.sqrt(1 + (o["w0"] / k) ** 2) + o["e0"] + de; XA = XA0 * k + (float(s.nX @ np.ones(s.K)) * de + grownX * Af) * (1 + 1e-9)          # |X'(e) A_e| for e up to the neighbors
+        k2 = np.minimum(2.0, np.arange(s.K) ** 2 * gap); a, h = float(s.a), float(s.h); de = h * gap; e = float(p.e); low = max(a, e - de); w1 = float(s.aw @ k2); ex = []
+        def near(n, mt, sigma, q):
+            if not ex: ex.append(Exact(p.st))
+            return s.change(ex[0], mt, de, float(s.normY(sigma, q) @ k2), w1, sigma, q, low)
+        k = 1 / (1 - w1 / float(p.w)) * (1 + 1e-12); grownX = float(s.nX @ k2); p.reach = (de, k, 1.0); o = p.bounds(X, near); mt = p.mt; XA0 = o["XA"]; Af = 1 / np.sqrt(1 + (o["w0"] / k) ** 2) + o["e0"] + de; XA = max(Af, XA0 * k + (float(s.nX.sum()) * k * de + grownX * Af)) * (1 + 1e-9)          # |X'(e) A_e| for e up to the neighbors
         p.reach = (de, k, XA / XA0); far = o["far"]; f = far.n; b, rf = e + de, p.rf; t = b / (1 - b)
         # wide again with the enlarged weight: its last term is linear in it
-        sg = np.arange(0.05, 0.9, 0.05); sf = [Norms(mt, sigma=v, extra=True, near=near) for v in sg]; o["wide"] += (XA - XA0) * min(q.op * np.exp(-v * (p.M2 + 2 - p.M)) if q.q < 1 else np.inf for v, q in zip(sg, sf))
+        o["wide"] += (XA - XA0) * min(q.op * np.exp(-v * (p.M2 + 2 - p.M)) if q.q < 1 else np.inf for v, q in zip(o["sgf"], o["sigf"]))
         # tau: the difference between H and H frozen above the power N, at real e
         TE = Td = Tw = np.inf
-        for q in np.arange(1.1, 1.75, 0.05):
+        good = [q for q in np.arange(1.1, 1.75, 0.05) if Norms(mt, x=q).q < 0.5]
+        for q in good[-1:-6:-2]:
             v = Norms(mt, x=q, extra=True, near=near)
             if not v.q < 1: continue
             u, rx = v.n, rf * q; TE = min(TE, q ** -float(p.N + 1) * (u["P"] + t * rx * u["E"] * (u["P"] + u["E"]))); arg = lambda src, d: u["Z1"] * (u["W"] * d / 2 + src) + u["R1"] * d
             Td = min(Td, q ** -float(p.N - p.J) * (u["Y1"] + arg(u["c"] / rx, v.d0))); zs = u["Z"] * k / o["w0"]; Tw = min(Tw, q ** -float(p.N + 1) * arg(zs, u["Z1"] * zs / (1 - v.q)))
-        q, d0 = far.q, max(far.d0, f["Z1"] * f["Z"] * k / o["w0"] / (1 - far.q)); src = max(f["c"] / rf, f["Z"] * k / o["w0"]); tE = TE / (1 - q); dc = 1.01 * f["c"] * rf * tE / 2; dW = dc * f["Y"]; dZ = k * dW / rf; dG = 1.01 * (dc * f["Z"] + f["c"] * dZ); dP = 1.01 * b * rf * f["Z"] * dZ
-        dd = (max(Td, Tw) + t * rf * tE * f["Y"] + 1.01 * b * rf * ((1 + t * rf * f["E"]) * dZ + t * rf * tE * f["Z"]) * (f["W"] * d0 / 2 + src) + f["Z1"] * (dW * d0 / 2 + dc / rf) + t * rf * (dP + 2 * tE) * d0) / (1 - q) * 1.01
-        tV = 1.01 * XA * (rf * f["G"] * dd / 2 + dG * rf * d0 / 2 + dc * (f["W"] * d0 / 2 + src) + f["c"] * (dW * d0 / 2 + f["W"] * dd / 2 + dc / rf) + dG * k / o["w0"]) + 20 * s.K * 2.3e-16 * s.nX.sum() * (1 + far.op); tF = 1.01 * XA * dG
+        q, d0 = far.q, max(far.d0, f["Z1"] * f["Z"] * k / o["w0"] / (1 - far.q)); src = max(f["c"] / rf, f["Z"] * k / o["w0"]); tE = 1.01 * TE / (1 - q); assert q < 0.9 and tE < 1e-6, (q, tE); dc = 1.01 * f["c"] * rf * tE / 2; dW = dc * f["Y"]; dZ = 1.01 * k * dW / rf; ds = max(dc / rf, dZ * k / o["w0"]); dG = 1.01 * (dc * f["Z"] + f["c"] * dZ); dP = 1.01 * b * rf * f["Z"] * dZ
+        dd = (max(Td, Tw) + t * rf * tE * f["Y"] + 1.01 * b * rf * ((1 + t * rf * f["E"]) * dZ + t * rf * tE * f["Z"]) * (f["W"] * d0 / 2 + src) + f["Z1"] * (dW * d0 / 2 + ds) + t * rf * (dP + 2 * tE) * d0) / (1 - q) * 1.01
+        tV = 1.01 * XA * (rf * f["G"] * dd / 2 + dG * rf * d0 / 2 + dc * (f["W"] * d0 / 2 + src) + f["c"] * (dW * d0 / 2 + f["W"] * dd / 2 + ds) + dG * k / o["w0"]) + 20 * s.K * 2.3e-16 * s.nX.sum() * (2 + far.op); tF = 1.01 * XA * dG + 20 * s.K * 2.3e-16 * s.nX.sum() * up(sum((abs(z) for z in p.inblock()), arb(0)))
         res = dict(z=o["z"], zw=o["zw"], high=o["high"], wide=o["wide"], R=o["R"], tV=tV, tF=tF, XA=XA, w0=o["w0"] / k, e=b, n=np.array([f[v] for v in ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")]), mid=(p.w * 1).str(40), N=N, i=i, own=max(o["z"].max(), o["zw"]))
-        if 2 * i == N - 1: res["B"] = np.array([s.ellipse(p, mt, o, v) for v in ELL])
+        if 2 * i == N - 1: res["B"] = np.array([s.ellipse(ex[0], mt, v) for v in ELL])
         np.savez(f"{s.dir}/s{i}.npz", **res); print(f"node {i}/{N}: e {e:.4e} (up to {de:.1e} away) near columns {o['z'].max():.4f}, w {o['zw']:.1e}, high {o['high']:.4f}, wide {o['wide']:.4f}; R {o['R']:.2e}; |X'A| {XA0:.2e} (box {XA:.2e}); tau {tV:.1e}, {tF:.1e}", flush=True)
         if "B" in res: print("ellipses:", " ".join(f"{v:.0f}: {b[0]:.1e}, {b[1]:.1e};" for v, b in zip(ELL, res["B"])), flush=True)
 
-    def ellipse(s, p, mt, o, R):
+    def ellipse(s, ex, mt, R):
         """(bound of |(1 - X'F')h|, bound of |X'F|) for e inside the ellipse of parameter R, or infinities"""
-        al = (R + 1 / R) / 2; h, e, rf = float(s.h) * (1 + 1e-12), mt.e0, p.rf; t = np.array([(R ** m + R ** -m) / 2 for m in range(s.K)]) * (1 + 1e-9); t1 = np.where(np.arange(s.K) > 0, t + 1, 0); low = e - h * al; top = e + h * al; last = 1 + min(low, 0) * (2 * p.N + 1); bad = (np.inf, np.inf)
+        al = (R + 1 / R) / 2; h, e, rf = float(s.h) * (1 + 1e-12), mt.e0, mt.rf; t = np.array([(R ** m + R ** -m) / 2 for m in range(s.K)]) * (1 + 1e-9); t1 = np.where(np.arange(s.K) > 0, t + 1, 0); low = e - h * al; top = e + h * al; last = 1 + min(low, 0) * (2 * ex.N + 1); bad = (np.inf, np.inf)
         if last <= 0.05 or top > 0.2: return bad
-        gH = (1 + top) / last; big = Norms(mt, extra=True).n; w1 = float(s.aw @ t1); tail = (gH + 1) * (1 + e / (1 - e) * (2 * p.N + 2)) * (p.st.tailG + 1e-15); g = s.change(big, mt, p, h * al, float(s.normY() @ t1), w1, 0.0, 1.0, low, tail, gH)
+        gH = (1 + top) / last; w1 = float(s.aw @ t1); g = s.change(ex, mt, h * al, float(s.normY() @ t1), w1, 0.0, 1.0, low, gH)
         if g is None: return bad
         w = mt.w0; k = 1 / (1 - w1 / w); q = gH * (k * g["Z1"] * g["W"] / 2 + g["R1"])
         if q >= 1: return bad
@@ -114,13 +141,14 @@ class Box:
             best = (np.inf,)
             for v, b in zip(ELL, B):
                 for d in range(1, N):
-                    eps = 2 * b[col] * v ** -float(d) / (v - 1); cos = np.cos(np.pi * d / (2 * N)) - d * d * 2 ** -30; val = (top + tau + eps) / cos + eps + tau if cos > 0 else np.inf; best = min(best, (val, v, d, eps, 1 / cos))
+                    eps = 2 * b[col] * v ** -float(d) / (v - 1); cos = np.cos(np.pi * d / (2 * N)) - d * N * 2 ** -30; val = (top + tau + eps) / cos + eps + tau if cos > 0 else np.inf; best = min(best, (val, v, d, eps, 1 / cos))
             return best
         nz = between(max(float(v["own"]) for v in f), get("tV"), 0); nr = between(get("R"), get("tF"), 1); Z, R = max(nz[0], get("high"), get("wide")) * (1 + 1e-9), nr[0] * (1 + 1e-9); D = lambda e: "infinity" if e == 0 else f"{float(2 + 1 / e):.6g}"
         print(f"near columns: at the nodes {max(float(v['own']) for v in f):.4f}, on the box {nz[0]:.4f} (ellipse {nz[1]:.0f}, degree {nz[2]}, eps {nz[3]:.1e}, factor {nz[4]:.3f}); high powers {get('high'):.4f}; high harmonics {get('wide'):.4f}; tau {get('tV'):.1e}")
         print(f"X'F: at the nodes {get('R'):.2e}, on the box {R:.2e} (ellipse {nr[1]:.0f}, degree {nr[2]}, eps {nr[3]:.1e}, factor {nr[4]:.3f})"); r = 2 * R / max(1e-3, 1 - Z); C = 0.0; p = s.point(Fraction(0)); names = ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")
         for v in f: C = max(C, p.curvature(r, float(v["XA"]), dict(zip(names, map(float, v["n"]))), float(v["w0"]), float(v["e"]))[0])
         left = R + (Z - 1) * r + C * r * r / 2; ok = left < 0 and Z + C * r < 1; print(f"Z {Z:.4f}; |X'F''| <= {C:.2e}; r {r:.2e}: R + (Z - 1) r + C r^2/2 = {left:.2e}, Z + C r = {Z + C * r:.4f}")
+        om = [arb(v) for v in json.load(open(f"{s.dir}/poly.json"))["w"]]; ends = [2 * arb.pi() / (sum((v * x ** m for m, v in enumerate(om)), arb(0)) + arb(0, r)) for x in (1, -1)]; print(f"Delta at D = {D(s.b)}: {ends[0].str(25)}; at D = {D(s.a)}: {ends[1].str(25)}")
         print(f"{'CLOSES' if ok else 'DOES NOT CLOSE'}: every real D from {D(s.b)} to {D(s.a)}, one solution within {r:.1e} of the center polynomial (degree {s.K - 1}), {N} nodes, J {s.J}, M {s.M}, rho {s.fr}", flush=True); return 0 if ok else 1
 
 

@@ -16,46 +16,38 @@ import time
 from fractions import Fraction
 
 import numpy as np
-from flint import acb, acb_poly, arb, ctx
+from flint import acb, arb, ctx
 
 import conv
-from nk_cert import Fld, U, apply_B, exponential, integral, scale, up
+from nk_cert import U
+from nk_fixed import Fld, add, apply_B, diagonal, exponential, integral, mid, scale, times_u, up
 
 ctx.prec = 128; Z0 = acb(0)
 kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate")
 g4 = lambda k: 4 * (k + 4) * U * 1.01
 
 
-def add(f, g, a=1, b=1):
-    """a f + b g on the larger of the two boxes"""
-    L, N = max(f.L, g.L), max(f.N, g.N); z = [Z0] * (2 * L + 1); pad = lambda r, l: r if l == L else [[Z0] * (L - l) + list(q) + [Z0] * (L - l) for q in r]; x, y = pad(f.rows(), f.L), pad(g.rows(), g.L); x += [z] * (N + 1 - len(x)); y += [z] * (N + 1 - len(y))
-    return Fld.of([[p * a + q * b for p, q in zip(r, s)] for r, s in zip(x, y)], L, (f.e * up(arb(abs(a))) + g.e * up(arb(abs(b)))) * (1 + 1e-12))
-def times_u(f, rho): return Fld.of([[Z0] * (2 * f.L + 1)] + [[x * rho for x in q] for q in f.rows()], f.L, f.e * up(rho))
-def mid(f): return Fld.of([[x.mid() for x in q] for q in f.rows()], f.L)
-def diagonal(f, d, bound=1.0): return Fld.of([[x * d(j, i - f.L) if x != 0 else x for i, x in enumerate(q)] for j, q in enumerate(f.rows())], f.L, f.e * bound * (1 + 1e-12))
-
-
 class State:
     """the fields at (Y, w), all enclosures; E is solved by iteration and enclosed by its contraction"""
-    def __init__(s, Y, w, e, rho, N, L, Eh=None, its=1, rigorous=False):
-        s.Y, s.w, s.e, s.rho, s.N, s.L = Y, w, e, rho, N, L; e1 = s.e1 = e / (1 - e); YY = scale((Y * Y).cut(N, L), acb(1) / 2); s.YY = YY
+    def __init__(s, Y, w, e, rho, N, L, Eh=None, its=1, rigorous=False, most=1e-9):
+        s.Y, s.w, s.e, s.rho, s.N, s.L = Y, w, e, rho, N, L; e1 = s.e1 = e / (1 - e); YY = scale((Y * Y).cut(N, L), arb(1) / 2); s.YY = YY
         E = mid(add(YY, Eh)) if Eh is not None and e != 0 else mid(YY)                      # Eh = E - Y^2/2, of order e, is what a step may lag
         for _ in range(its if e != 0 else 0): E = mid(s.phi(E)[0])
         new, c, W, Z, P = s.phi(E); s.E, eps = E, 0.0; s.Eh = mid(add(new, YY, 1, -1)) if e != 0 else None
-        if e == 0: s.E = YY; c = exponential(scale(integral(YY, rho), acb(1) / 2), N, L); W = (c * Y).cut(N, L); Z = apply_B(W, w, rho); P = YY
+        if e == 0: s.E = YY; c = exponential(scale(integral(YY, rho), arb(1) / 2), N, L); W = (c * Y).cut(N, L); Z = apply_B(W, w, rho); P = YY
         elif rigorous:
-            d = add(new, E, 1, -1).norm(); r = up(rho); q = 1.02 * up(e1) * r * (add(P, E, 1, -2).norm() + E.norm() * up(e) * r * Z.norm() * W.norm() / 2) + 1.02 * up(e) * r * Z.norm() * W.norm() / 2; eps = d / (1 - q); assert q < 0.9 and eps < 1e-9, (q, eps)
-            s.eps, s.q, s.tailG = eps, q, new.e + eps; s.E = Fld(E.p, E.N, E.L, eps); dc = c.norm() * np.expm1(r / 2 * eps) * 1.01; c.e += dc; W.e += dc * Y.norm() * 1.01; Z.e += dc * Y.norm() / r * 1.01; P.e += up(e) * r * (Z.norm() + 1) * dc * Y.norm() / r * 1.02
+            s.d = add(new, E, 1, -1); d = s.d.norm(); r = up(rho); q = 1.02 * up(e1) * r * (add(P, E, 1, -2).norm() + E.norm() * up(e) * r * Z.norm() * W.norm() / 2) + 1.02 * up(e) * r * Z.norm() * W.norm() / 2; eps = d / (1 - q); assert q < 0.9 and eps < most, (q, eps)
+            s.eps, s.q, s.out = eps, q, new.e; s.E = Fld(E.re, E.im, E.N, E.L, eps); dc = c.norm() * np.expm1(r / 2 * eps) * 1.01; c.e += dc; W.e += dc * Y.norm() * 1.01; Z.e += dc * Y.norm() / r * 1.01; P.e += up(e) * r * (Z.norm() + 1) * dc * Y.norm() / r * 1.02
         s.c, s.W, s.Z, s.P = c, W, Z, P; s.G = (c * Z).cut(N, L); s.AG = diagonal(s.G, s.Ae, 1 + up(e))
     def Ae(s, j, m): return (1 + s.e * (2 * j + 1)) / acb(2 * j + 1, m * s.w)
     def phi(s, E):
-        c = exponential(scale(integral(E, s.rho), acb(1) / 2), s.N, s.L); W = (c * s.Y).cut(s.N, s.L); Z = apply_B(W, s.w, s.rho)
+        c = exponential(scale(integral(E, s.rho), arb(1) / 2), s.N, s.L); W = (c * s.Y).cut(s.N, s.L); Z = apply_B(W, s.w, s.rho)
         if s.e == 0: return s.YY, c, W, Z, s.YY
         P = add(s.YY, times_u((Z * Z).cut(s.N, s.L), s.rho), 1, s.e / 2).cut(s.N, s.L); X = add(P, times_u((E * add(P, E, 1, -1)).cut(s.N, s.L), s.rho), 1, s.e1).cut(s.N, s.L)
         return diagonal(X, lambda j, m: 1 / (1 + s.e1 * (2 * j + 2))), c, W, Z, P
     def derivative_fields(s):
         N, L = s.N, s.L; one = lambda f: add(f, times_u((s.E * f).cut(N, L), s.rho), 1, s.e1).cut(N, L) if s.e != 0 else f
-        z = Fld.of([[Z0] * (2 * L + 1)], L); s.Y1 = one(s.Y); s.Z1 = scale(times_u(one(s.Z), s.rho), acb(s.e)).cut(N, L) if s.e != 0 else z; s.R1 = scale(times_u(add(s.P, s.E, 1, -2), s.rho), acb(s.e1)).cut(N, L) if s.e != 0 else z
+        z = Fld.of([[Z0] * (2 * L + 1)], L); s.Y1 = one(s.Y); s.Z1 = scale(times_u(one(s.Z), s.rho), s.e).cut(N, L) if s.e != 0 else z; s.R1 = scale(times_u(add(s.P, s.E, 1, -2), s.rho), s.e1).cut(N, L) if s.e != 0 else z
 
 
 class Matrices:
@@ -158,9 +150,9 @@ class Point:
     def real(s, Ya):
         Mc = s.Mc; Ya = [[((r[i] + r[2 * Mc - i].conjugate()) / 2) if (i - Mc) % 2 else Z0 for i in range(2 * Mc + 1)] for r in Ya]; Ya[0][Mc + 1] = (Ya[0][Mc + 1] - Ya[0][Mc + 1].conjugate()) / 2; Ya[0][Mc - 1] = -Ya[0][Mc + 1]; return Ya
 
-    def defect(s, Ya, w, Eh, rig=False):
+    def defect(s, Ya, w, Eh, rig=False, its=2):
         """the fields at (Y, w) and F's first component, on the center's box and beyond it"""
-        L, Mc = s.L, s.Mc; s.Ya, s.w = Ya, w; s.st = State(Fld.of(Ya, Mc), w, s.e, s.rho, s.N, L, Eh, rigorous=rig, its=2 if rig else 0); s.r = s.st.AG.rows(); s.big = [[(y - v) for y, v in zip(p, q[L - Mc:L + Mc + 1])] for p, q in zip(Ya, s.r)]
+        L, Mc = s.L, s.Mc; s.Ya, s.w = Ya, w; s.st = State(Fld.of(Ya, Mc), w, s.e, s.rho, s.N, L, Eh, rigorous=rig, its=its if rig else 0); s.r = s.st.AG.rows(); s.big = [[(y - v) for y, v in zip(p, q[L - Mc:L + Mc + 1])] for p, q in zip(Ya, s.r)]
     def inblock(s): dm, M = s.Mc - s.M, s.M; return [z for p in s.big[:s.J + 1] for z in p[dm:dm + 2 * M + 1][(M + 1) % 2::2]]
 
     def inverse(s, mt):
@@ -195,16 +187,15 @@ class Point:
         V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
         Zc = np.abs(H).sum(0) + np.abs(V[~inb]).sum(0) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
         err = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
-        sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); sig = [Norms(mt, sigma=g) for g in sg]; pw = [Norms(mt, x=x) for x in xs]; sigf = [Norms(mt, sigma=g, extra=True, near=near) for g in sg] if near else sig
-        moved = lambda k, sig=sig: min(b.op * np.exp(-g * k) if b.q < 1 else np.inf for g, b in zip(sg, sig)); raised = lambda k: min(b.op * x ** -float(k) if b.q < 1 else np.inf for x, b in zip(xs, pw)); aN = 1 / (2 * N1 + 3) + e0
+        sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); sig = [Norms(mt, sigma=g) for g in sg]; pw = [Norms(mt, x=x) for x in xs]; moved = lambda k, sig=sig, sg=sg: min(b.op * np.exp(-g * k) if b.q < 1 else np.inf for g, b in zip(sg, sig)); sgf = sorted({sg[int(np.argmin([b.op * np.exp(-g * k) if b.q < 1 else np.inf for g, b in zip(sg, sig)]))] for k in ((M2 + 2 - M) // 3, M2 + 2 - M)}) if near else sg; sigf = o["sigf"] = [Norms(mt, sigma=g, extra=True, near=near) for g in sgf] if near else sig; o["sgf"] = sgf; raised = lambda k: min(b.op * x ** -float(k) if b.q < 1 else np.inf for x, b in zip(xs, pw)); aN = 1 / (2 * N1 + 3) + e0
         cut = np.array([Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)]); Zc[:-1] += cut + err
         # the column of w: its source is Z' = -i mu/(2j + 2 + i mu w) Z, of modulus at most |Z|/w; what of it and of G lies outside the box
         zf, gf = mt.f["Z"], mt.f["G"]; lost = lambda f: float(np.abs(f).sum() - np.abs(mt.box(f, mt.o)[:N1 + 1]).sum()) + 1e-13 * float(np.abs(f).sum()); hz = lambda g: float((np.abs(zf) * np.exp(g * abs(np.arange(zf.shape[1]) - zf.shape[1] // 2))[None]).sum()) / w0; xz = lambda x: float((np.abs(zf) * (x ** np.arange(len(zf)))[:, None]).sum()) / w0
         zw = Zc[-1] + XA * b0.opz * lost(zf) / w0 + Amax * lost(gf) / w0 + min((Amax * np.exp(-g * (Lm + 1)) + XA * np.exp(-g * (2 * Lm + 2 - M))) * hz(g) * b.opz if b.q < 1 else np.inf for g, b in zip(sg, sig)) + aN * min(x ** -float(N1 + 1) * xz(x) * b.opz if b.q < 1 else np.inf for x, b in zip(xs, pw))
         zw += XA * ((big_.opz - b0.opz) * b0.n["Z"] / w0 + b0.opz * (mt.err["Z"] + mt.err["G"]) / w0 + (b0.opz * b0.n["Z"] + b0.n["G"]) / w0 * (1e-13 + 3 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
-        ef, wf = e0 + s.reach[0], w0 / s.reach[1]                                          # the largest e and the smallest w that high and wide must serve
-        high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + err if far.q < 1 else np.inf; Af = Amax + s.reach[0]
-        def beyond(k): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2 + ef; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + (1 / x + ef) * far.d0 * rf * far.n["G"] / 2 + Af * moved(k, sigf) + s.reach[2] * XA * moved(M2 + 2 - M, sigf)
+        ef, wf = e0 + s.reach[0], w0 * 0.999999 / s.reach[1]                                          # the largest e and the smallest w that high and wide must serve
+        high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + err if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
+        def beyond(k): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2 + ef; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + (1 / x + ef) * far.d0 * rf * far.n["G"] / 2 + Af * moved(k, sigf, sgf) + s.reach[2] * XA * moved(M2 + 2 - M, sigf, sgf)
         wide = min(beyond(k) for k in range(4, M2 + 2 - M)) + err if far.q < 1 else np.inf; o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far); return o
 
     reach = (0.0, 1.0, 1.0)

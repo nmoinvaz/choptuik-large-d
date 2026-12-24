@@ -199,7 +199,7 @@ at most 1/(2x) + 1/x² + e as in section 3, and A_e alone 1/x + e. So these path
 
 The rest is e^{−σs}Op_σ with weight 1, and e^{−σ(M₂+2−M)}Op_σ with weight |X′A| for the paths that end in the block.
 
-**Second derivative.** Let |h| ≤ r₂ be complex. Then |2j+2+iμω| falls by at most the factor 1 − r₂/ω̄. The fixed-point
-equation for E has a majorant with positive coefficients, so E moves by at most the d that solves the scalar inequality
-in `sup`, and K(x₀+h) is bounded by S(r₂). For |x − x₀| ≤ r Cauchy's estimate in s and t of K(x + sh + tk), on two
-circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r₂−r)²·|h||k|.
+**Second derivative.** Let |h| ≤ r₂ be complex. Then |2j+2+iμω| falls by at most the factor 1 − r₂/ω̄. The function
+`grow` bounds the change of E by a scalar inequality with positive coefficients (written out in section 7), and from it the
+norms of all fields, so K(x₀+h) is bounded by S(r₂). For |x − x₀| ≤ r Cauchy's estimate in s and t of K(x + sh + tk), on
+two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r₂−r)²·|h||k|.
