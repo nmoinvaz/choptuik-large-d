@@ -251,7 +251,7 @@ class Point:
             """what lands in the block's rows of harmonic m (+m and -m together) comes from a shift of at least M2 + 2 - m, and X'A weighs those rows by aw[m]: a column's mass past a shift k is at most moved(k)"""
             return sum(aw[m] * moved(M2 + 2 - m, sigf, sgf) for m in range(1, M + 1, 2))
         def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * land(M2)
-        wide = min(beyond(k) for k in range(4, M2 + 2 - M)) + errf if far.q < 1 else np.inf; o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond); return o
+        wide = min(beyond(k) for k in range(4, M2 + 2 - M)) + errf if far.q < 1 else np.inf; o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond, land=land, aw=aw); return o
 
     reach = (0.0, 1.0, 1.0)
 
