@@ -18,6 +18,7 @@ def fixed(x):
     m, k = x.mid().man_exp(); k = int(k) + P; return (m << k if k >= 0 else m >> -k), float(x.rad()) * (1 + 1e-9) + (0.0 if k >= 0 else ULP)
 def moduli(a, b): return np.hypot(np.fromiter((int(x) for x in a), float, len(a)), np.fromiter((int(x) for x in b), float, len(b))) * ULP
 total = lambda v: float(np.sum(v)) * (1 + 1e-10)
+top = lambda *v: float(np.max(v))                                                            # a NaN stays a NaN here, while max() can drop it
 
 
 class Fld:

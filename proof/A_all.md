@@ -36,7 +36,10 @@ For real ω: ‖A‖ ≤ 1, ‖B‖ ≤ 1/ρ, ‖∫₀^u f‖ ≤ ρ‖f‖, so
 
 **Lemma 1.** A zero (Y, ω) of F with ω real and Y real (Y_{j,−μ} the conjugate of Y_{j,μ}) gives a solution of the
 equations at D = ∞ with period 2π/ω in the logarithm of ξ, analytic at the center and for |u| < ρ, with y odd under a
-half period. *Proof.* Comparing coefficients, Y = A(cZ) is the first equation and Z = B(cY) the second. The last
+half period. *Proof.* Y = A(cB(cY)), and A after B gains a factor of at most 1/max(2j+1, |μ|ω) in the coefficient (j,
+μ). The weights (1+|μ|)^k are submultiplicative and commute with B and ∫. So if Y has finite norm with the weight
+(1+|μ|)^k, then so do c and cY, and Y has finite norm with the weight (1+|μ|)^(k+1). Hence Y is smooth in θ, and both
+equations hold term by term. Comparing coefficients, Y = A(cZ) is the first equation and Z = B(cY) the second. The last
 component of F only fixes the origin of θ. ∎
 
 ## 3. The contraction
@@ -60,8 +63,10 @@ The norm |x| is a sum over coefficients, so Z is the largest |(1 − X′F′(x�
 (j, μ) scaled by ρ^{−j}, and ω). By the reflection only μ > 0 is needed. For e = e_{j,μ}, with I_e = ½∫₀^u Ȳe,
 
 ```math
-F'(x_0)e = e - K e, \qquad K e = A\big(cI_e Z + c\,B(cI_e\,\bar Y + c\,e)\big).
+F'(x_0)e = e - K e, \qquad K e = A\big(cI_e Z + c\,B(cI_e\,\bar Y + c\,e)\big),
 ```
+
+and the last component of F′(x₀)e is e_{0,1} + e_{0,−1}.
 
 ‖I_e‖ ≤ (ρ/2)‖Ȳ‖/(j+1), because ∫ divides the power j′ ≥ j by j′+1.
 
@@ -82,11 +87,11 @@ harmonics |μ″| ≤ L_m too, and multiplied by X′. What the boxes leave out:
 \|Ke\| \le \frac{\|c\|^2}{\rho(2J+3)} + \frac{\rho}{2}\,\frac{\|\bar Y\|}{J+3}\,\frac{\|c\|\|W\|/\rho + \|cZ\|}{2J+5}.
 ```
 
-**High harmonics: j ≤ J+1, |μ| > M₂.** Take any s. For the parts whose middle and last harmonics both differ from μ by
-at most s, both are at least a/ω̄ in size, a = (M₂+2−s)ω̄. There A and B together give at most
-2(j+1)/(|2j+1+ia||2j+2+ia|) ≤ (t+1)/(t²+a²) ≤ 1/(2a) + 1/a², with t = 2j+1. The part cI_eZ has A alone, at most 1/a. The
-other parts move by more than s at the middle or at the end and are bounded by the tails above, without any gain. What
-lands in the block moves by more than M₂+1−M and gets the weight |X′|.
+**High harmonics: j ≤ J+1, |μ| > M₂.** Take any s ≤ M₂+1−M. For the parts whose middle and last harmonics both differ
+from μ by at most s, both are at least a/ω̄ in size, a = (M₂+2−s)ω̄. There A and B together give at most
+2(p+1)/(|2p+1+ia||2p+2+ia|) ≤ (t+1)/(t²+a²) ≤ 1/(2a) + 1/a², with t = 2p+1 and p the power at which B acts. The part
+cI_eZ has A alone, at most 1/a. The other parts move by more than s at the middle or at the end and are bounded by the
+tails above, without any gain. What lands in the block moves by more than M₂+1−M and gets the weight |X′|.
 
 **The column of ω.** F_ω = iμA²(cZ) + A(c·iμZ/(2j+2+iμω̄)), computed as fields.
 
@@ -200,6 +205,6 @@ at most 1/(2x) + 1/x² + e as in section 3, and A_e alone 1/x + e. So these path
 The rest is e^{−σs}Op_σ with weight 1, and e^{−σ(M₂+2−M)}Op_σ with weight |X′A| for the paths that end in the block.
 
 **Second derivative.** Let |h| ≤ r₂ be complex. Then |2j+2+iμω| falls by at most the factor 1 − r₂/ω̄. The function
-`grow` bounds the change of E by a scalar inequality with positive coefficients (written out in section 7), and from it the
-norms of all fields, so K(x₀+h) is bounded by S(r₂). For |x − x₀| ≤ r Cauchy's estimate in s and t of K(x + sh + tk), on
-two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r₂−r)²·|h||k|.
+`grow` bounds the change of E by a scalar inequality with positive coefficients (written out in section 7), and from it
+the norms of all fields, so K(x₀+h) is bounded by S(r₂). For |x − x₀| ≤ r Cauchy's estimate in s and t of K(x + sh +
+tk), on two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r₂−r)²·|h||k|.

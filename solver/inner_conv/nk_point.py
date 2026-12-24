@@ -20,7 +20,7 @@ from flint import acb, arb, ctx
 
 import conv
 from nk_cert import U
-from nk_fixed import Fld, add, apply_B, diagonal, exponential, integral, mid, scale, times_u, up
+from nk_fixed import Fld, add, apply_B, diagonal, exponential, integral, mid, scale, times_u, top, up
 
 ctx.prec = 128; Z0 = acb(0)
 kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate")
@@ -182,8 +182,8 @@ class Point:
         st, J, M, M2, Lm, N1, n, half, rf, Jc, Mc, L, w = s.st, s.J, s.M, s.M2, s.Lm, s.N1, s.n, s.half, s.rf, s.Jc, s.Mc, s.L, s.w; st.derivative_fields(); o = s.o = {}
         out = up(sum((abs(v) for j, p in enumerate(s.r) for i, v in enumerate(p) if j > Jc or abs(i - L) > Mc), arb(0)) + sum((abs(v) for j, p in enumerate(s.big) for i, v in enumerate(p) if j > J or abs(i - Mc) > M), arb(0)))
         mt = s.mt = Matrices(st, J, M2, Lm, N1, s.tol); X = s.inverse(mt) if X is None else X; X = X * 2.1 if mutate == "inverse" else X; jj, mc = mt.cols; inside = (jj <= J) & (mc <= M); inb = (mt.jr <= J) & (abs(mt.mr) <= M); s.X, s.inside = X, inside
-        col = np.abs(X).sum(0) * (1 + 1e-10); Xn = max(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in s.inblock()])).sum()) * 1.001 + out + st.AG.e * Xn
-        wt = np.ones(len(mt.jr)); wt[inb] = col[:n]; w0, e0 = mt.w0, mt.e0; Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; XA = max(Amax, (wt * mt.ar).max()) * (1 + 1e-12); b0 = Norms(mt); o.update(R=R, out=out, Xn=Xn, XA=XA, b0=b0, w0=w0, e0=e0)
+        col = np.abs(X).sum(0) * (1 + 1e-10); Xn = top(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in s.inblock()])).sum()) * 1.001 + out + st.AG.e * Xn
+        wt = np.ones(len(mt.jr)); wt[inb] = col[:n]; w0, e0 = mt.w0, mt.e0; Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; XA = top(Amax, (wt * mt.ar).max()) * (1 + 1e-12); b0 = Norms(mt); o.update(R=R, out=out, Xn=Xn, XA=XA, b0=b0, w0=w0, e0=e0)
         V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
         Zc = np.abs(H).sum(0) + np.abs(V[~inb]).sum(0) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
         err = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
@@ -214,7 +214,7 @@ def main():
     if "save" in kw: s.save(kw["save"], a[1])
     o = s.bounds(); st, mt, b0 = s.st, s.mt, o["b0"]; jj, mc = mt.cols; R = o["R"]
     say(f"D {a[1]} rho {s.rf:.6f} J {J} M {M}, centre {s.Jc}, {s.Mc}: |Y| {st.Y.norm():.3f} |c| {b0.n['c']:.4f} |E| {st.E.norm():.2f} |X'| {o['Xn']:.2e} |X'A| {o['XA']:.2e}; q {b0.q:.2e} ({mt.m_it} steps, {mt.rem:.0e} left), E within {getattr(st, 'eps', 0):.0e}; Op {b0.op:.1f}; defect outside the block {o['out']:.2e}; R {R:.2e}")
-    z1, z2 = o["z"][s.inside], o["z"][~s.inside]; a1, a2 = z1.argmax(), z2.argmax(); Z_ = max(z1.max(), z2.max(), o["high"], o["wide"], o["zw"]) * (1 + 1e-12)
+    z1, z2 = o["z"][s.inside], o["z"][~s.inside]; a1, a2 = z1.argmax(), z2.argmax(); Z_ = top(z1.max(), z2.max(), o["high"], o["wide"], o["zw"]) * (1 + 1e-12)
     say(f"columns: block {z1.max():.4f} at j {jj[s.inside][a1]}, mu {mc[s.inside][a1]}; next to it {z2.max():.4f} at j {jj[~s.inside][a2]}, mu {mc[~s.inside][a2]} (cuts {o['cut']:.1e}, errors {o['err']:.1e}); j > {J + 1}: {o['high']:.4f}; |mu| > {s.M2}: {o['wide']:.4f}; w: {o['zw']:.1e}   Z = {Z_:.4f}")
     r = 2 * R / max(1e-3, 1 - Z_); C, r2 = s.curvature(r, o["XA"], Norms(mt, extra=True).n, mt.w0, mt.e0); left = R + (Z_ - 1) * r + C * r * r / 2; ok = left < 0 and Z_ + C * r < 1; Dl = 2 * arb.pi() / arb(s.w, r)
     say(f"|X' F''| <= {C:.2e} (r2 {r2:.2f}); r {r:.2e}: R + (Z - 1) r + C r^2/2 = {left:.2e}, Z + C r = {Z_ + C * r:.4f}")
