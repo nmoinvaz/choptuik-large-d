@@ -6,6 +6,7 @@
 
 MAIN: a checkout of main (delta_all, second_solution, second_solution_low, third_solution and their limits); HIGH: ladder_high_D.csv; LOW: a report with the second solution's rows below D 13, `| D | M 48 | M 64 | ... | resolved |`.
 data/ladder_solutions.csv gives D 45 to 140. One row per solution and D: the row with the most released harmonics at the largest M. The table is for the graph, 10 digits; the source file has the rest.
+data/published_lowD_marks.csv: the published values ringed in the second panel (rows of main's published_delta.csv, and Bland's thesis, Table 4.4).
 data/solutions_newest.csv gives the rows that no other table has yet, and they win over the rest.
 grade: solved; preliminary (too few grid points or released harmonics); unconfirmed (one grid only); or estimate (a limit whose fit has not passed its checks).
 """
@@ -73,17 +74,18 @@ def main(argv):
     def curves(xm, ym, sel, f, step):
         for i, n in enumerate(NAMES):
             keep = [p for p in pts[n] if sel(*p)]; c = SERIES[i]; line = keep[:1]
-            for a, b in zip(keep, keep[1:]): line += bend(a, b)
+            for a, b in zip(keep, keep[1:]): line += bend(a, b, max(1, min(16, round(40 * math.log(b[0] / a[0])))))
             svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(f(a, b)):.1f}" for a, b in line)}" fill="none" stroke="{c}" stroke-width="2"/>'); last = -99.0
-            for a, b in keep if n != "first" else []:
+            for a, b in keep:
                 if xm(a) - last >= step: marker(svg, SHAPE[i], xm(a), ym(f(a, b)), c, f"{n}, D {a:g}: {b:.6f}" + (" (not final)" if (n, a) in open_ else "")); last = xm(a); (n, a) in open_ and svg.add(f'<circle cx="{xm(a):.1f}" cy="{ym(f(a, b)):.1f}" r="2.2" fill="{SURFACE}" pointer-events="none"/>')
     names = [(n, SERIES[i]) for i, n in enumerate(NAMES)]
-    y = caption(svg, 16, 26, "Every echoing solution found so far", "The echo period by dimension. Marks are solved points, a mark with a hole is not final, and dashed lines run to the limit at infinite D."); legend(svg, 985, y + 4, names); y += 26; h = 390
+    y = caption(svg, 16, 26, "Every echoing solution found so far", "The echo period by dimension. Marks are solved points (where they are dense, one mark stands for several), a mark with a hole is not final, and dashed lines run to the limit at infinite D."); legend(svg, 985, y + 4, names); y += 26; h = 390
     xm, ym = axes(svg, x0, y, w, h, (3, END, "log"), (1.0, 4.6), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: "" if v == END else f"{v:,.0f}", yfmt=lambda v: f"{v:.1f}"); svg.line(xl, y, xl, y + h, INK_SOFT); svg.text(xl, y + h + 15, "∞", size=13, fill=INK, anchor="middle"); at = -99.0
     for i, n in enumerate(NAMES):
         if n in lim: v, g = lim[n]; a, b = pts[n][-1]; svg.add(f'<path d="M{xm(a):.1f},{ym(b):.1f} L{xl:.1f},{ym(v):.1f}" fill="none" stroke="{SERIES[i]}" stroke-width="1.5" stroke-dasharray="4 4"/>'); marker(svg, SHAPE[i], xl, ym(v), SERIES[i], f"{n}, D = infinity: {v:.6f} ({g})"); at = max(ym(v), at + 14); svg.text(xl + 12, at + 4, f"{v:.4f}" + ("" if g == "solved" else "*"), size=11, fill=SERIES[i], weight="bold", tabular=True)
-    curves(xm, ym, lambda D, v: True, lambda D, v: v, 9); y = caption(svg, 16, y + h + 84, "Toward D = 3", "Only the first two have been solved below D 45: the first down to D 3.005, the second to D 7.5, and to D 6.5 on grids too coarse to be final."); y += 8; h = 330
+    curves(xm, ym, lambda D, v: True, lambda D, v: v, 9); y = caption(svg, 16, y + h + 84, "Toward D = 3", "White rings are published values: Bland 2007 at D 3.02, Martín-García and Gundlach 2003 at D 4, Ecker et al. 2026 at the rest."); y += 8; h = 330
     xm, ym = axes(svg, x0, y, w, h, (2.8, 12), (1.8, 4.6), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}"); curves(xm, ym, lambda D, v: D <= 12, lambda D, v: v, 9)
+    for r in read(os.path.join(HERE, "data", "published_lowD_marks.csv")): X, Y = xm(float(r["D"])), ym(float(r["Delta"])); svg.add(f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="7" fill="none" stroke="{INK}" stroke-width="1.5"><title>{r["ref"]}, D {r["D"]}: {r["Delta"]}</title></circle>')
     a, b = pts["first"][0]; callout(svg, xm(a), ym(b), f"first: {b:.3f} at D {a:.3f}", 40, 4); a, b = min(p for p in pts["second"] if ("second", p[0]) not in open_); callout(svg, xm(a), ym(b), f"second: last final point, {b:.4f} at D {a:g}", 60, -20); y = caption(svg, 16, y + h + 84, "Where they change order", "The same points, less the first solution's period. From the longest echo down, the order is 6, 5, 4, 3, 1, 2 at D 45 and 1, 2, 3, 4, 5, 6, 7 at D 74."); y += 8; h = 300
     xm, ym = axes(svg, x0, y, w, h, (44, 82), (-0.18, 0.1), "dimension of spacetime D", "Δ less Δ of the first", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:+.2f}"); curves(xm, ym, lambda D, v: 44 <= D <= 82, lambda D, v: v - first(D), 9); y += h
     h = footnote(svg, ["hp/data/solutions_all_D.csv"], host_specs(), ["* estimate: the fit has not passed its checks", "solutions 5 to 7 stop where they have not been solved further, not where they end", "solution 7 is solved on one grid only"], y + 50, REPO); open(dest, "w").write(svg.finish(h))

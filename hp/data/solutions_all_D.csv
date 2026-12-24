@@ -1,4 +1,5 @@
 solution,D,Delta,grade,source
+first,3.00496875,1.9775706897,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
 first,3.00503125,1.9787299711,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
 first,3.00509375,1.9798879036,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
 first,3.00515625,1.9810444241,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
@@ -2664,6 +2665,8 @@ second,7.25,4.0724192840,preliminary,"form S, dh370 (I1326 second solution towar
 second,7.375,4.0149724120,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
 second,7.4375,3.9872534990,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
 second,7.5,3.9601733616,solved,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.5625,3.9337101076,solved,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.6875,3.8825514520,solved,"form S, dh370 (I1326 second solution toward D 3)"
 second,8,3.7640916266,solved,form S at M 64 (wip/i1326-scan)
 second,8.25,3.6779407675,solved,form S at M 64 (wip/i1326-scan)
 second,8.5,3.5984713564,solved,form S at M 64 (wip/i1326-scan)
@@ -2790,7 +2793,7 @@ sixth,51,1.8538656699,solved,ladder_solutions.csv
 sixth,53,1.8267101581,solved,ladder_solutions.csv
 sixth,55,1.8017207228,solved,ladder_solutions.csv
 sixth,57,1.7786597321,solved,ladder_solutions.csv
-sixth,59,1.7573903114,solved,ladder_solutions.csv
+sixth,59,1.7576248133,solved,own-tail solves (I1326-ladder)
 sixth,59.00000001,1.7576248132,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,59.00100001,1.7576145488,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,59.00500001,1.7575734948,solved,"march at M 48, win2 (ladder_8up_march.csv)"
@@ -2808,7 +2811,7 @@ sixth,62.0114505,1.7282790769,solved,"march at M 48, win2 (ladder_8up_march.csv)
 sixth,62.3774505,1.7249137595,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,62.7434505,1.7215893244,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,62.9734505,1.7195207807,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,63,1.7192830154,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,63,1.7192818723,solved,own-tail solves (I1326-ladder)
 sixth,68,1.6779465112,solved,ladder_solutions.csv
 sixth,74,1.6359689698,solved,own-tail solves (I1326-ladder)
 seventh,64,1.7079328560,unconfirmed,ladder_solutions.csv

@@ -50,7 +50,6 @@ sixth,62.01145049756,1.72827907687980288534504452234,48,solved,"march at M 48, w
 sixth,62.37745049756,1.72491375952495522133654110666,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,62.74345049756,1.72158932440393069009694441682,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,62.97345049756,1.71952078072393932398314238695,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,63.0,1.71928301538995553049750382301,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 fourth,inf,1.2986141345,,estimate,ladder_high_D_limit.csv
 fifth,inf,1.22822,,estimate,"fit by hand, +- 1e-5 (I1326 highladder report)"
 second,inf,1.496022781007737,,solved,"nk_point.py, all harmonics (I361-second-dh370), in review"
@@ -68,4 +67,9 @@ first,3.00528125,1.98335299747284762952,384,solved,"stretched walk, dh610 (I1302
 first,3.00521875,1.98219947379373071942,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
 first,3.00515625,1.98104442410391459233,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
 first,3.00509375,1.97988790357836246481,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00503125,1.97872997111342687487,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+second,7.6875,3.8825514520222217,96,solved,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.5625,3.933710107625404,96,solved,"form S, dh370 (I1326 second solution toward D 3)"
+first,3.00503125,1.9787299711134268748,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00496875,1.9775706896615173018,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+sixth,59,1.757624813346961642,48,solved,own-tail solves (I1326-ladder)
+sixth,63,1.719281872341486,48,solved,own-tail solves (I1326-ladder)
