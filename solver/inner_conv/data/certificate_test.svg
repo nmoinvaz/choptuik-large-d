@@ -11,12 +11,12 @@
 <circle cx="568.3" cy="72" r="4.5" fill="#2a78d6"/>
 <line x1="78.0" y1="98.0" x2="78.0" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="78.0" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
-<line x1="338.0" y1="98.0" x2="338.0" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="338.0" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
-<line x1="598.0" y1="98.0" x2="598.0" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="598.0" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
-<line x1="858.0" y1="98.0" x2="858.0" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="858.0" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="300.9" y1="98.0" x2="300.9" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="300.9" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="523.7" y1="98.0" x2="523.7" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="523.7" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="746.6" y1="98.0" x2="746.6" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="746.6" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="78.0" y1="358.0" x2="858.0" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="72.0" y="362.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.00</text>
 <line x1="78.0" y1="254.0" x2="858.0" y2="254.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -27,30 +27,34 @@
 <line x1="78.0" y1="98.0" x2="78.0" y2="358.0" stroke="#52514e" stroke-width="1"/>
 <text x="468.0" y="392.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension of spacetime D</text>
 <text x="34.5" y="228.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 34.5 228.0)">bound (below 1 passes)</text>
-<rect x="100.0" y="200.15" width="24.0" height="157.85" rx="2" fill="#2a78d6"><title>D 300, first terms: 0.7589</title></rect>
-<rect x="130.0" y="221.74" width="24.0" height="136.26" rx="2" fill="#eb6834"><title>D 300, high powers: 0.6551</title></rect>
-<rect x="160.0" y="205.58" width="24.0" height="152.42" rx="2" fill="#1baf7a"><title>D 300, high harmonics: 0.7328</title></rect>
-<text x="143.0" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">300</text>
-<rect x="230.0" y="213.25" width="24.0" height="144.75" rx="2" fill="#2a78d6"><title>D 500, first terms: 0.6959</title></rect>
-<rect x="260.0" y="229.06" width="24.0" height="128.94" rx="2" fill="#eb6834"><title>D 500, high powers: 0.6199</title></rect>
-<rect x="290.0" y="179.97" width="24.0" height="178.03" rx="2" fill="#1baf7a"><title>D 500, high harmonics: 0.8559</title></rect>
-<text x="273.0" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
-<rect x="360.0" y="231.97" width="24.0" height="126.03" rx="2" fill="#2a78d6"><title>D 1000, first terms: 0.6059</title></rect>
-<rect x="390.0" y="241.17" width="24.0" height="116.83" rx="2" fill="#eb6834"><title>D 1000, high powers: 0.5617</title></rect>
-<rect x="420.0" y="216.64" width="24.0" height="141.36" rx="2" fill="#1baf7a"><title>D 1000, high harmonics: 0.6796</title></rect>
-<text x="403.0" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1,000</text>
-<rect x="490.0" y="218.79" width="24.0" height="139.21" rx="2" fill="#2a78d6"><title>D 10000, first terms: 0.6693</title></rect>
-<rect x="520.0" y="231.60" width="24.0" height="126.40" rx="2" fill="#eb6834"><title>D 10000, high powers: 0.6077</title></rect>
-<rect x="550.0" y="238.69" width="24.0" height="119.31" rx="2" fill="#1baf7a"><title>D 10000, high harmonics: 0.5736</title></rect>
-<text x="533.0" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10,000</text>
-<rect x="620.0" y="220.51" width="24.0" height="137.49" rx="2" fill="#2a78d6"><title>D 100000, first terms: 0.6610</title></rect>
-<rect x="650.0" y="232.74" width="24.0" height="125.26" rx="2" fill="#eb6834"><title>D 100000, high powers: 0.6022</title></rect>
-<rect x="680.0" y="243.39" width="24.0" height="114.61" rx="2" fill="#1baf7a"><title>D 100000, high harmonics: 0.5510</title></rect>
-<text x="663.0" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100,000</text>
-<rect x="750.0" y="220.74" width="24.0" height="137.26" rx="2" fill="#2a78d6"><title>D inf, first terms: 0.6599</title></rect>
-<rect x="780.0" y="232.91" width="24.0" height="125.09" rx="2" fill="#eb6834"><title>D inf, high powers: 0.6014</title></rect>
-<rect x="810.0" y="244.08" width="24.0" height="113.92" rx="2" fill="#1baf7a"><title>D inf, high harmonics: 0.5477</title></rect>
-<text x="793.0" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">∞</text>
+<rect x="100.0" y="173.80" width="24.0" height="184.20" rx="2" fill="#2a78d6"><title>D 200, first terms: 0.8856</title></rect>
+<rect x="130.0" y="207.87" width="24.0" height="150.13" rx="2" fill="#eb6834"><title>D 200, high powers: 0.7218</title></rect>
+<rect x="160.0" y="200.48" width="24.0" height="157.52" rx="2" fill="#1baf7a"><title>D 200, high harmonics: 0.7573</title></rect>
+<text x="133.7" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<rect x="211.4" y="200.15" width="24.0" height="157.85" rx="2" fill="#2a78d6"><title>D 300, first terms: 0.7589</title></rect>
+<rect x="241.4" y="221.74" width="24.0" height="136.26" rx="2" fill="#eb6834"><title>D 300, high powers: 0.6551</title></rect>
+<rect x="271.4" y="205.58" width="24.0" height="152.42" rx="2" fill="#1baf7a"><title>D 300, high harmonics: 0.7328</title></rect>
+<text x="245.1" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">300</text>
+<rect x="322.9" y="213.25" width="24.0" height="144.75" rx="2" fill="#2a78d6"><title>D 500, first terms: 0.6959</title></rect>
+<rect x="352.9" y="229.06" width="24.0" height="128.94" rx="2" fill="#eb6834"><title>D 500, high powers: 0.6199</title></rect>
+<rect x="382.9" y="233.53" width="24.0" height="124.47" rx="2" fill="#1baf7a"><title>D 500, high harmonics: 0.5984</title></rect>
+<text x="356.6" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<rect x="434.3" y="231.97" width="24.0" height="126.03" rx="2" fill="#2a78d6"><title>D 1000, first terms: 0.6059</title></rect>
+<rect x="464.3" y="241.17" width="24.0" height="116.83" rx="2" fill="#eb6834"><title>D 1000, high powers: 0.5617</title></rect>
+<rect x="494.3" y="240.50" width="24.0" height="117.50" rx="2" fill="#1baf7a"><title>D 1000, high harmonics: 0.5649</title></rect>
+<text x="468.0" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1,000</text>
+<rect x="545.7" y="218.79" width="24.0" height="139.21" rx="2" fill="#2a78d6"><title>D 10000, first terms: 0.6693</title></rect>
+<rect x="575.7" y="231.60" width="24.0" height="126.40" rx="2" fill="#eb6834"><title>D 10000, high powers: 0.6077</title></rect>
+<rect x="605.7" y="239.27" width="24.0" height="118.73" rx="2" fill="#1baf7a"><title>D 10000, high harmonics: 0.5708</title></rect>
+<text x="579.4" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10,000</text>
+<rect x="657.1" y="220.51" width="24.0" height="137.49" rx="2" fill="#2a78d6"><title>D 100000, first terms: 0.6610</title></rect>
+<rect x="687.1" y="232.74" width="24.0" height="125.26" rx="2" fill="#eb6834"><title>D 100000, high powers: 0.6022</title></rect>
+<rect x="717.1" y="241.94" width="24.0" height="116.06" rx="2" fill="#1baf7a"><title>D 100000, high harmonics: 0.5580</title></rect>
+<text x="690.9" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100,000</text>
+<rect x="768.6" y="249.78" width="24.0" height="108.22" rx="2" fill="#2a78d6"><title>D inf, first terms: 0.5203</title></rect>
+<rect x="798.6" y="254.00" width="24.0" height="104.00" rx="2" fill="#eb6834"><title>D inf, high powers: 0.5000</title></rect>
+<rect x="828.6" y="267.69" width="24.0" height="90.31" rx="2" fill="#1baf7a"><title>D inf, high harmonics: 0.4342</title></rect>
+<text x="802.3" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">∞</text>
 <line x1="78.0" y1="150.0" x2="858.0" y2="150.0" stroke="#0b0b0b" stroke-width="1.5"/>
 <text x="854.0" y="144.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">limit</text>
 <text x="16.0" y="424.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">data/nk_runs.csv (nk_point.py)  ·  Apple M5, 32 GB, macOS 27.0.1</text>

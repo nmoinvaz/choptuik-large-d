@@ -7,10 +7,12 @@
 The scalar field is sqrt(n) phi = F(theta) + (1/4) int_0^u Z du with w F' = Y(0, theta)/2 (proof/A_all_spacetime.md 1), at r = x |t|, u = x^2/n. The light cone is at x near 1.
 """
 import csv
+import glob
 import json
 import math
 import os
 import sys
+from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA, HP = os.path.join(HERE, "data"), os.path.join(HERE, "..", "..", "hp")
@@ -59,19 +61,35 @@ def echo(out):
     save(svg, y + 270 + 50, ["data/echo_field.csv (nk_point.py's center)"], out, "echo_field.svg"); print("largest field:", {x: max(float(r[f"r_{x}"]) for r in rows) for x in RADII})
 
 
+def certified():
+    """the smallest D from which the boxes of data/nk_box*.json cover every D up to infinity, joined without a gap"""
+    at = 0.0
+    for a, b in sorted(tuple(float(Fraction(v)) for v in o["box"]) for o in map(json.load, map(open, glob.glob(os.path.join(DATA, "nk_box[0-9].json")))) if o["closes"]):
+        if a <= at < b: at = b
+    return 2 + 1 / at
+
+
+def best(runs):
+    """one run per D, the one with the smallest radius"""
+    keep = {}
+    for r in runs:
+        if r["D"] not in keep or float(r["radius"]) < float(keep[r["D"]]["radius"]): keep[r["D"]] = r
+    return list(keep.values())
+
+
 def period(out):
-    pts = sorted((float(r["D"]), float(r["Delta"])) for r in read(os.path.join(HP, "data", "delta_all.csv")) if float(r["D"]) >= 4); runs = [r for r in read(os.path.join(DATA, "nk_runs.csv")) if r["closes"] == "yes"]; lim = next(float(r["Delta"]) for r in runs if r["D"] == "inf"); svg = Svg(900)
-    y = caption(svg, 16, 26, "The echo period by dimension", "The line is the full numerical solver. The marks are dimensions where the test passes. Their error bars are far below a pixel.")
-    legend(svg, 860, y + 4, [("numerical solver", SERIES[0]), ("test passes", SERIES[1]), ("limit D = ∞", SERIES[-1])]); y += 26; xm, ym = axes(svg, 78, y, 780, 300, (3, 130000, "log"), (1.5, 3.5), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: f"{v:,.0f}", yfmt=lambda v: f"{v:.1f}")
-    path(svg, xm, ym, [(3, lim), (130000, lim)], SERIES[-1], 1.5, "5 4"); path(svg, xm, ym, pts, SERIES[0]); print("| D | Delta | +- | full solver |\n|---|---|---|---|")
+    pts = sorted((float(r["D"]), float(r["Delta"])) for r in read(os.path.join(HP, "data", "delta_all.csv")) if float(r["D"]) >= 4); runs = best(r for r in read(os.path.join(DATA, "nk_runs.csv")) if r["closes"] == "yes"); low = certified(); lim = next(float(r["Delta"]) for r in runs if r["D"] == "inf"); svg = Svg(900)
+    y = caption(svg, 16, 26, "The echo period by dimension", f"The thick line: every D from {low:.0f} up is covered by one proof. The squares: single dimensions with their own proof. Errors are far below a pixel.")
+    legend(svg, 860, y + 4, [("numerical solver", SERIES[0]), ("proved by computer", SERIES[1]), ("limit D = ∞", SERIES[-1])]); y += 26; xm, ym = axes(svg, 78, y, 780, 300, (3, 130000, "log"), (1.5, 3.5), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: f"{v:,.0f}", yfmt=lambda v: f"{v:.1f}")
+    path(svg, xm, ym, [(3, lim), (130000, lim)], SERIES[-1], 1.5, "5 4"); i = next(i for i, p in enumerate(pts) if p[0] >= low); (d0, v0), (d1, v1) = pts[i - 1], pts[i]; path(svg, xm, ym, [(low, v0 + (v1 - v0) * (1 / low - 1 / d0) / (1 / d1 - 1 / d0)), *pts[i:], (130000, lim)], SERIES[1], 8); path(svg, xm, ym, pts, SERIES[0]); print("| D | Delta | +- | full solver |\n|---|---|---|---|")
     for r in runs:
         if r["D"] == "inf": continue
         d = float(r["D"]); marker(svg, "square", xm(d), ym(float(r["Delta"])), SERIES[1], f"D {r['D']}: {r['Delta']} ± {r['Delta_err']}"); print(f"| {r['D']} | {r['Delta']} | {r['Delta_err']} | {min(pts, key=lambda p: abs(p[0] - d))} |")
-    callout(svg, xm(4), ym(pts[0][1]), "D = 4: Choptuik 1993, proved by Reiterer and Trubowitz", 40, 16); save(svg, y + 300 + 50, ["hp/data/delta_all.csv (full solver)", "data/nk_runs.csv (nk_point.py)"], out, "period_by_dimension.svg")
+    callout(svg, xm(4), ym(pts[0][1]), "D = 4: Choptuik 1993, proved by Reiterer and Trubowitz", 40, 16); save(svg, y + 300 + 50, ["hp/data/delta_all.csv (full solver)", "data/nk_runs.csv, data/nk_box*.json"], out, "period_by_dimension.svg")
 
 
 def test(out):
-    runs = read(os.path.join(DATA, "nk_runs.csv"))[::-1]; svg = Svg(900); kinds = [("near", "first terms"), ("high_powers", "high powers"), ("high_harmonics", "high harmonics")]
+    runs = best(read(os.path.join(DATA, "nk_runs.csv")))[::-1]; svg = Svg(900); kinds = [("near", "first terms"), ("high_powers", "high powers"), ("high_harmonics", "high harmonics")]
     y = caption(svg, 16, 26, "The test, by dimension", "How far one step of the method can stretch an error, bounded over all infinitely many terms. Below 1 on all three parts, an exact solution must exist.")
     legend(svg, 860, y + 4, [(v, SERIES[i]) for i, (_, v) in enumerate(kinds)]); y += 26; x0, w, h = 78, 780, 260; xm, ym = axes(svg, x0, y, w, h, (0, len(runs)), (0, 1.25), "dimension of spacetime D", "bound (below 1 passes)", xfmt=lambda v: "", yfmt=lambda v: f"{v:.2f}"); step = w / len(runs); print("| D | " + " | ".join(v for _, v in kinds) + " | passes |\n|---|---|---|---|---|")
     for i, r in enumerate(runs):
