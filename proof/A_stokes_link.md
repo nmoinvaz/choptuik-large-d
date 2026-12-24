@@ -25,7 +25,9 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed in
 5. **Checks (section 5): exit 0 at M = 1 and 3, exit 1 for each mutation.** The series has radius 0.104 at the M = 1
    zero and 0.086 at the M = 3 zero, and there y⁺ by integration equals its sum to 2.6×10⁻¹⁵ and 1.1×10⁻¹¹. Off the zero
    the late coefficients follow the predicted exponents. At M = 1 the lateral jump equals 2πi e^(−1/(2u)) Σ a
-   (2u)^(−γ+m), with no fitted constant, to 6×10⁻⁴ at u = 0.04 (`stokes_link_check.py`, a second program).
+   (2u)^(−γ+m), with no fitted constant, to 6×10⁻⁴ at u = 0.04 (`stokes_link_check.py`, a second program). At M = 3
+   another program finds the same at u = 0.02 and 0.01 ([A_stokes_link_review.md](A_stokes_link_review.md), Three
+   harmonics).
 6. **The weakest point is H1.** Braaksma's Definition 2 and Theorem 1 (pp. 523–525) take the singular directions from
    the eigenvalues of the invertible leading matrices, here ½ I. They ask nothing of the multiplicity or of the level-0
    block ([review](A_stokes_link_review.md), point 1). The Gevrey-1 bound is not printed there; it follows from
@@ -279,7 +281,8 @@ linearization and no fitted constant, Δ = Z⁺ − Z⁻, integrated from both s
 to 6×10⁻⁴ at u = 0.04 (M = 1 only).
 
 C2 can fail: moving every exponent by ε changes the amplitudes by 0.19ε, 1.9×10⁻⁹ at ε = 10⁻⁸, against its limit 10⁻⁹.
-At M = 3 the weak modes, 10⁻⁷ of the largest, are seen only to about 10⁻³ to 10⁻² (an estimate).
+At M = 3 the weak modes, 10⁻⁷ of the largest where only S₃ moves and 10⁻⁵ along A and ω, are seen only to about 10⁻³ to
+10⁻² (an estimate).
 
 **Two criteria were changed after data.** (i) C2 measures the amplitudes' change against the largest amplitude: where
 only S₃ moves, the ν = ±1 amplitudes are 10⁻⁷ of the ν = ±3 ones, and per mode their change is 10⁻⁴ at M = 3 (the fit
@@ -298,8 +301,9 @@ flipped it is still 10⁻²¹); the window change is.
 ## 6. Open
 
 - H1 is a cited theorem: its statement was read, its proof was not.
-- Lemma C and Theorems 1, 2: read by one reviewer, no second proof. No second program at M = 3. Lemma C is qualitative;
-  its instance with constants is the flat estimate and the backward flow of A_lemmas_M.md §4.
+- Lemma C and Theorems 1, 2: read by one reviewer, no second proof. The second program at M = 3 is numerical evidence
+  for the jump, not a second proof. Lemma C is qualitative; its instance with constants is the flat estimate and the
+  backward flow of A_lemmas_M.md §4.
 - Section 4.2, items 1 to 5.
 
 ## References

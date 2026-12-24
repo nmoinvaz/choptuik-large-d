@@ -195,7 +195,7 @@ radius 0.0058, K5b 1.6); `series` (Y_(5,1) × (1 + 10⁻⁶): K0 5.6×10⁻¹³)
 
 ## 8. Not done
 
-- M = 3 was not rerun (about 1 h) and has no independent check; K5 is written for M = 1.
+- M = 3 was not rerun (about 1 h), and K5 is written for M = 1. A later check at M = 3 is in the section Three harmonics.
 - Levinson's theorem is cited, not reproved; Braaksma's proof (his §3 to 8) and Costin–Tanveer were not read.
 
 ## Three harmonics
