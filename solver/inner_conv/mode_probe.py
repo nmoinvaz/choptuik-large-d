@@ -5,9 +5,10 @@
     python3 mode_probe.py columns CENTER.json FILE.npz [--points=3] [--mutate=inverse|sign]
     python3 mode_probe.py phase CENTER.json FILE.npz [--steps=200] [--mutate=reverse]
     python3 mode_probe.py series CENTER.json FILE.npz [--mutate=rows]
+    python3 mode_probe.py crafted DIR PIECES.jsonl...
     python3 mode_probe.py count CENTER.json J M [--a=-0.1 --b=73 --Jc= --Mc= --want=3 --mutate=sign]
 
-dump runs one piece of mode_cert.py and saves its bounds; only dump imports mode_cert.py. The other three rebuild c, W, G and K(lam) from the
+dump runs one piece of mode_cert.py and saves its bounds; only dump imports mode_cert.py. crafted writes faulty inputs for its join. The other four rebuild c, W, G and K(lam) from the
 center's Y with numpy alone: c by the recursion of u c' = u Y^2 c / 4, products by FFT, on a box much larger than the program's.
 columns: the norm of every column of 1 - X'(1 - K) at random lam in the piece's disc, against the piece's bound.
 series: the error of the border's polynomial for s against the true s of my own box operator, by column, against the piece's bound.
@@ -183,6 +184,19 @@ def series(path, piece):
           f" largest column sum / bound {cols:.3e}, largest row sum / the bound of the same index {rows:.3e}: " + ("COVERED" if q <= 1 else "FAILS")); return 0 if q <= 1 else 1
 
 
+def crafted(out, files):
+    """files for mode_cert.py join: run's records with near, high and wide set to 0.5 so that only join's checks of the pieces decide,
+    as they are (base), and with one fault each: an edge piece led off the contour and back (detour), one record with another M2 (mixed),
+    every record marked mutate = half (marked), one piece removed (hole)"""
+    rec = [dict(json.loads(v), near=0.5, high=0.5, wide=0.5) for f in files for v in open(f)]
+    left = [i for i, v in enumerate(rec) if abs(v["start"][0] + 0.1) < 1e-9 and abs(v["end"][0] + 0.1) < 1e-9]; i = left[len(left) // 2]; v = rec[i]; off = [[0.5, v["start"][1]], [0.5, v["end"][1]]]
+    path = [dict(v, end=off[0]), dict(v, start=off[0], end=off[1], dlog=[0, 0], derr=0), dict(v, start=off[1], dlog=[0, 0], derr=0)]
+    cases = dict(base=rec, detour=rec[:i] + path + rec[i + 1:], mixed=rec[:i] + [dict(v, M2=v["M2"] + 2)] + rec[i + 1:], marked=[dict(x, mutate="half") for x in rec], hole=rec[:i] + rec[i + 1:])
+    for name, data in cases.items():
+        with open(f"{out}/join_{name}.jsonl", "w") as h: h.writelines(json.dumps(x) + "\n" for x in data)
+    print("wrote " + ", ".join(f"join_{k}.jsonl" for k in cases) + f" in {out}"); return 0
+
+
 def count(path, J, M):
     N, Lm = J + 24, M + 56; x = Box(path, N + 31, Lm + 20, int(kw.get("Jc", 130)), int(kw.get("Mc", 71))); residual(x); blk = Block(x, J, M, N, Lm)
     a, b, w = float(kw.get("a", -0.1)), float(kw.get("b", 73)), x.w; say(f"block {blk.n}, a {a}, b {b}")
@@ -229,6 +243,7 @@ def dump(path, J, M):
 def main():
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "dump": return dump(a[1], int(a[2]), int(a[3]))
+    if a[0] == "crafted": return crafted(a[1], a[2:])
     if a[0] == "count": return count(a[1], int(a[2]), int(a[3]))
     return {"columns": columns, "phase": phase, "series": series}[a[0]](a[1], a[2])
 
