@@ -14,7 +14,7 @@ Part A (the center of nk_point.py --cut=CUT at the block J, MB; default CUT 11, 
   A6 remainders: those of E, W, G are what their operands give (products cut by Pi add nothing: e(W) <= e(c)|Y| + e(Y)|c| + 1e-24), and the center's residual R is at least mine.
 Part B (planted, CUT 1, tiny): the Picard solution of c for an E whose exponential is known in closed form; the fields at planted Y; and Lemma D at a Y where the propagator is needed (the
 true |Pi(Y dc)| and |Pi(Z dc)| exceed |c||Y|, |c||Z|, so n[W], n[G] without the propagator would be too small).
-    trunc_cut_check2.py START_M11.npz [--cut=11 --J=24 --MB=3 --M2=7] [--mutate=NAME]      exit 1 when a comparison fails; START: conv.py zero first 46 0.0402 5,7,9,11 --out=START_M11.npz
+    trunc_cut_check2.py START_M11.npz [--cut=11 --J=24 --MB=3 --M2=7 --Jc=44 --dN=40 --d1=6 --dm=6] [--mutate=NAME]      exit 1 when a comparison fails; START: conv.py zero first 46 0.0402 5,7,9,11 --out=START_M11.npz
     --part=A|B runs one part;  --mutate= (the check's own controls, each must exit 1): refc (my c with 1/k for 1/(2k)), refpi (my cut one harmonic low), bounds (the program's z, high, wide times 1e-3),
     nopropref (Lemma D compared with n[W] without the propagator), plantedtruth (Part B's closed form with a wrong ratio)"""
 import os
@@ -84,7 +84,7 @@ def lemma_d(ref, F, sg, x):
 def build(kind):
     """the program at the small block: the module nk_point imported with the options below"""
     global K
-    sys.argv = [sys.argv[0], args[0], "inf", str(J), str(MB), "--Jc=44", f"--Mc={CUT}", f"--cut={CUT}", "--dN=40", "--d1=6", "--dm=6", f"--M2={M2}", "--rho=41/1024", "--goal=1e-14"]
+    sys.argv = [sys.argv[0], args[0], "inf", str(J), str(MB), f"--Jc={kw.get('Jc', 44)}", f"--Mc={CUT}", f"--cut={CUT}", f"--dN={kw.get('dN', 40)}", f"--d1={kw.get('d1', 6)}", f"--dm={kw.get('dm', 6)}", f"--M2={M2}", "--rho=41/1024", "--goal=1e-14"]
     import nk_point as K
     s = K.Point(K.arb(0), RHO, J, MB, lambda *v: None); s.newton(*s.load(args[0]), 1e-14, 20); s.defect(s.Ya, s.w, s.st.Eh, True); return s, s.bounds()
 
