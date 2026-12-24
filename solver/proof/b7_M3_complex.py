@@ -116,7 +116,7 @@ def cmd_tube():
     bstr = OPTS.get("box", "1.5e-9")
     K = int(OPTS.get("K", "3"))
     t0 = time.time()
-    out = LT.box_tube(M, rp, k, bstr, K, OPTS.get("tmut"), corners=False)
+    out = LT.box_tube(M, rp, k, bstr, K, OPTS.get("tmut"), corners=(MUT == "corners"))    # --mutate=corners: the real corners of lemma6_tube_box, at complex points
     b = out["b"]
     ok = bool(out["ok"])
     x = list(FPM.ZEROS[M])
@@ -141,6 +141,9 @@ def cmd_tube():
                    factor=float((out["rho"] / out["rho_centre"]).upper()), tubefac=int(math.ceil(float((out["rho"] / out["rho_centre"]).upper()) * (1 + 1e-12))),
                    worst_sampled=worst, ratio_to_sampled=float(out["rho"].upper()) / worst, sampled=rows, sec=time.time() - t0)
         json.dump(rec, open(OPTS["json"], "w"), indent=1)
+    if MUT or OPTS.get("tmut"):
+        print(f"MUTATION {MUT or OPTS.get('tmut')}: the tube must FAIL: {'caught' if not ok else 'NOT caught'}")
+        return 1 if not ok else 3
     return 0 if ok else 1
 
 
@@ -346,8 +349,32 @@ def cmd_growth():
     return 0 if ok else 1
 
 
+def cmd_h2cx():
+    """j1_close_M3.py h2 with the box and the tube factor handed to j1_h2_path_M3's bridge: `j1_close_M3.py h2` passes only path, pad, lnn and out to it,
+    so its bridge reads the default real box 1e-9 / 5781 whatever --box says. --path=a,b --box= --tubefac= --pad= --lnn= --out="""
+    patch_complex()
+    sys.argv = [sys.argv[0], "--M=3"]
+    import j1_close_M3 as J
+    J.OPTS.update(path=OPTS["path"], pad=OPTS.get("pad", "1e-12"), lnn=OPTS.get("lnn", "82,100"), out=OPTS["out"])
+    J.H.OPTS.update(box=OPTS["box"], tubefac=OPTS["tubefac"])
+    return J.cmd_h2()
+
+
+def cmd_chainreccx():
+    """b7_M3.py chainrec on the complex records of --work: a h2-format record of the chain --chain=t1,t2,.. (ln n --lnn, pad, anchor) for `region` and `close`"""
+    B, J = b7_env(OPTS["work"])
+    H = J.H
+    Orig = H.Inner
+    H.Inner = lambda rp, b_, f_: Orig(rp, OPTS["box"], OPTS["tubefac"])
+    B.HERE = OPTS["work"]
+    row = B.chainrec([float(t) for t in OPTS["chain"].split(",")], float(OPTS.get("lnn", "100")), float(OPTS.get("pad", "1e-12")), float(OPTS.get("anchor", "0.0026")),
+                     ["j1_close_M3_path.json"], OPTS["out"])
+    print(f"chain {row['targets']} at ln n = {row['lnn']}, pad {row['pad']}: stages need/pad " + ", ".join(f"{s_['need_over_pad']:.3g}" for s_ in row["stages"]))
+    return 0
+
+
 def main():
-    return dict(cover=cmd_cover, tube=cmd_tube, exec=cmd_exec, m1start=cmd_m1start, mkwork=cmd_mkwork, b7cx=cmd_b7cx, reflect=cmd_reflect, growth=cmd_growth)[CMD]()
+    return dict(chainreccx=cmd_chainreccx, h2cx=cmd_h2cx, cover=cmd_cover, tube=cmd_tube, exec=cmd_exec, m1start=cmd_m1start, mkwork=cmd_mkwork, b7cx=cmd_b7cx, reflect=cmd_reflect, growth=cmd_growth)[CMD]()
 
 
 if __name__ == "__main__":
