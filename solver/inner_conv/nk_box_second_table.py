@@ -6,13 +6,13 @@ From solver/inner_conv, with the parts given to `nk_box_second.py cover` (CENTRE
     python3 nk_box_second_table.py --parts=CENTRE:DIR:CUT,... --out=data/nk_box_second.csv [--check]
         [--mutate=stale|gap|value] [--md]
 
-Every record must close, have been made by the nk_box_second.py beside this script or by an earlier one that EARLIER
-lists, and continue the one before from e = 0. e and D = 2 + 1/e are exact; Z, Y0, Z2, r_min, r_max are the record's numbers; Delta_at_e_lo and Delta_at_e_hi
-are the enclosures of the solution's Delta at the two ends. --md writes nothing and prints one markdown row per part, the
-largest Z, Y0, Z2 and r_min rounded up and the smallest r_max rounded down. --check compares with the file instead of
-writing it. The
-controls each must exit 1: stale (another program's hash), gap (a row dropped), value (one number changed, with
---check). Needs the standard library only."""
+A part may hold only some intervals of its cut. Every record must close, have been made by the nk_box_second.py beside
+this script or by an earlier one that EARLIER lists, and continue the one before from e = 0. e and D = 2 + 1/e are
+exact; Z, Y0, Z2, r_min, r_max are the record's numbers; Delta_at_e_lo and Delta_at_e_hi are the enclosures of the
+solution's Delta at the two ends. --md writes nothing and prints one markdown row per part, the largest Z, Y0, Z2 and
+r_min rounded up and the smallest r_max rounded down. --check compares with the file instead of writing it. The controls
+each must exit 1: stale (another program's hash), gap (a row dropped), value (one number changed, with --check). Needs
+the standard library only."""
 import argparse
 import csv
 import hashlib
@@ -38,7 +38,9 @@ def rows(parts, programs):
     for part in parts.split(","):
         _, folder, cut = part.split(":")
         for k in range(int(cut)):
-            r = json.load(open(os.path.join(folder, f"interval_{k}_of_{cut}.json")))
+            path = os.path.join(folder, f"interval_{k}_of_{cut}.json")
+            if not os.path.exists(path): continue
+            r = json.load(open(path))
             a, b = Fraction(r["a"]), Fraction(r["b"])
             if not r["closes"]: raise SystemExit(f"[{a}, {b}] does not close")
             if r["code_sha256"] not in programs: raise SystemExit(f"[{a}, {b}] was made by another program")
@@ -60,7 +62,9 @@ def markdown(parts, table):
     print("|" + "---|" * 10)
     start = 0
     for part in parts.split(","):
-        n = int(part.split(":")[2]); rows_ = table[start:start + n]; start += n
+        _, folder, cut = part.split(":")
+        n = sum(os.path.exists(os.path.join(folder, f"interval_{k}_of_{cut}.json")) for k in range(int(cut)))
+        rows_ = table[start:start + n]; start += n
         top = lambda k: max(float(r[k]) for r in rows_)
         print(f"| [{rows_[0]['e_lo']}, {rows_[-1]['e_hi']}] | {float(Fraction(rows_[-1]['D_lo'])):.4f} to "
               f"{rows_[0]['D_hi'] if rows_[0]['D_hi'] == 'inf' else format(float(Fraction(rows_[0]['D_hi'])), '.4f')} | {n} | "
