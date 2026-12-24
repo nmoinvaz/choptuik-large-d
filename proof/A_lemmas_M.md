@@ -1868,14 +1868,48 @@ of 13×17, which is not square, and a backward integration whose steps are swapp
 0 (`--mutate=coupling` exits 1). `startcheck 5` and `startcheck_p.py` exit 0, and their mutations exit 1.
 
 **Checks that did not give a result here.**
-- `d2check` at M = 5 fails: its midpoint ratio is 122 at h = 10⁻²⁰, 10⁻¹⁸ and 10⁻¹⁶ alike, and `--mutate=fd` also exits
-  1. The rigorous Krawczyk test does not use the finite-difference step it checks.
+- `d2check` at M = 5 exits 1 on the stored finite differences (steps δ = 10⁻¹⁰ for k = 0, 1, 10⁻¹⁹ for k = 2, 3 and
+  10⁻²² for k = 4, 5): the midpoint ratio is 122, with 24 of 126 entries above 1, all in directions k = 4 and 5. The 122
+  is the same in the boxes with h = 10⁻²⁰, 10⁻¹⁸ and 10⁻¹⁶ (h is the box's, not the step). The finite difference is not
+  the cause, and the cause is not found:
+  - Re-differencing k = 4, 5 at δ = 10⁻²⁰ and at 10⁻¹⁸ gives exit 0 (worst midpoint ratio 0.080 and 0.067; with
+    `--mutate=fd` exit 1 at both, ratio 61.7 and 54.9). They pass because the Richardson error grows as δ²: the worst
+    err / |FD| is 1.9×10⁻⁹ at 10⁻²², 1.9×10⁻⁵ at 10⁻²⁰ and 0.19 at 10⁻¹⁸. The worst deviation of the FD from the box's
+    midpoint does not move: 5.37×10⁻⁷ |FD| at 10⁻²² and 10⁻²⁰ and 1.06×10⁻⁶ at 10⁻¹⁸, at entry (i, j, k) = (1, 1, 5).
+    Rounding noise ∝ 1/δ would have made it fall 10⁴-fold. A pass here is not agreement to 10⁻¹⁰.
+  - The difference quotients at 10⁻²² and 10⁻²⁰ differ by 9.2×10⁻¹⁰ of their column's largest entry (δ² truncation).
+    Tightening the numerics from tol 10⁻³² and order 30 to 10⁻⁴² and 36 changes the k = 5 quotient at δ = 10⁻²⁰ by
+    2.4×10⁻³³. So the quotient is converged, and the deviation is not rounding in it.
+  - The deviation of Y⊗W(X)'s midpoint from the quotient (3.5×10⁻⁸ to 5.4×10⁻⁷ |FD| at the worst entries of k = 4, 5;
+    about 10⁻²³ of the largest entry and at most 10⁻¹² of the enclosure's radius) is the same to three digits in all
+    three boxes, and the radius does not shrink with the box (2.0 to 2.8×10²⁰ at entry (0, 0, 5)). Entries with k ≤ 3
+    deviate by about 5×10⁻⁹ |FD| and pass.
+  - The rigorous enclosure contains FD at every step, by a radius of at least 2.7×10² |FD| in the entries examined.
+    The Krawczyk test does not use this check. Candidates not tested: the numerics' start (series) against the
+    rigorous start at the same p, and the second-order chart conversion in k = 4, 5. Other steps for k = 0, 1, 2, 3
+    were not tried.
 - `krawczyk --hier` exits 1: `HIER[5]` is the fundamental zero's point.
-- `crosscheck 5`, the comparison of J against the independent `inner_np`, does not agree at p̂: the worst difference is
-  1.3×10⁻⁵ of max |y|, where M = 3 agreed to 10⁻¹² (above; `inner_np` is a floating-point series, so this may be its
-  accuracy, but that was not tested). At the stored `XCHECK[5]` it ran 81 CPU-minutes
-  without a result and was stopped, and from A + 10⁻³ it ran 3.6 h without one and was stopped. So this zero has no
-  independent cross-check of its J, and the cause of the 1.3×10⁻⁵ is not known.
+- `crosscheck 5`, the comparison of J against `inner_np`, prints DISAGREE at p̂ (1.3×10⁻⁵ of max |y|; M = 3 agreed to
+  10⁻¹²). The disagreement is float64 rounding in `inner_np`, not an error of p̂. At the stored `XCHECK[5]` and at
+  A + 10⁻³ this code's J did not finish (81 CPU-minutes and 3.6 h), so the bar's second part is run at A + 10⁻⁹.
+  - `inner_np` at p̂, M = 5, ξ = 0.2: J₁, J₃, J₅ are 10⁻⁶ to 10⁻⁵ and change by their own size with rtol/atol 10× looser
+    or tighter, with A moved by one ulp or by 10⁻¹³, and with the start radius moved by ±5%. They do not converge as
+    the tolerances tighten (floor 10⁻⁶ to 10⁻⁵). All of them lie along one direction (J₁ : J₃ : J₅ about 1 : 5.5 : 14).
+  - A second code, `inner_stokes/inner_mp.py` (mpmath Taylor integrator, no code shared with `certify_M.py`), gives at
+    p̂
+    |J| ≤ 3.7×10⁻²¹ of max(1, max |y|) at 30 digits and ≤ 5.4×10⁻³¹ at 40 digits (bar 10⁻²⁰ met). Its control at
+    A + 10⁻⁶, 30 digits, gives 3.3×10⁻³ to 6.6×10⁻² and fails the bar, as it must.
+  - At A + 10⁻⁹ this code's J and `inner_mp`'s (40 digits) agree to 3.5×10⁻¹², 4.2×10⁻¹³ and 1.9×10⁻¹² (J₁, J₃, J₅
+    relative; limited by the 12 printed digits; bar 10⁻¹⁰ met).
+  - Sensitivity: dJ/dA is 1.2×10⁸ (J₁) to 1.8×10⁹ (J₅). `inner_mp` run on `inner_np`'s own float64 inputs gives
+    |J₅| 4.6×10⁻⁷ (the double representation of p̂ alone); `inner_np`'s own arithmetic adds about 33× that. Its noise
+    equals a shift of A by 8×10⁻¹⁵ at ξ = 0.2 and by 4×10⁻¹⁴ to 2×10⁻¹³ at ξ = 0.25, so it does not fall as ξ grows.
+    The size of the cancelling terms against the fundamental zero was not measured.
+  - A separate certificate, `nk_point.py --cut=5 --chain=1` (convergent series, shares the equations and no code with
+    this one; its `--chain` option is not yet reviewed), closes at the second solution with 5 harmonics at
+    Δ = 1.490419064908381678 ± 9.34×10⁻¹⁹ (a rigorous enclosure), ω/ω∞ = 1.102974182701462319 ± 8.3×10⁻¹⁹. Our
+    ω/ω∞ = 1.1029741827014623191050 lies inside. Its M = 3 run gives 1.128592504486398940 ± 7.7×10⁻¹⁹ against the stored
+    1.12859250448639893999616.
 - `start_cover_M2.py --rerun` and `theorem_A_sets_M.py --M=5` compare against the fundamental zero's stored runs, so
   they do not apply to this zero. `theorem_A_sets_M5_s2.py` does the same check on this zero's own files.
 
