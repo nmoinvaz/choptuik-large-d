@@ -9,9 +9,14 @@
    from C_u = -z^2 [C E]/2 (d/dP ~ z^2 |P|, integrated from infinity: |P|/|u|), the C-coupling -([(C-1)Q] + [(C-1)W])/2
    of V_u (d/dC ~ (Q + W)/2) through the fast kernel (1/a, and |t| >= |u|/sqrt 2 on its path), and the linear coupling
    P_u = -z V/2 (integrated from infinity: 1/(2|u|)). A contraction needs g < 1 at least.
-3. The branch point of y+ (review R6): bisection on which side arcs and inward rays pass it.
+3. The branch point of y+ (review R6): bisection on which side arcs and inward rays pass it. Its radius comes from the arcs
+   |u| = rho to the real axis, its angle from rays inward from |u| = 25 that stop just inside the radius, so that no
+   other singularity of y+ lies on them (a pole near |u| = 5, whose ray at arg u = -2.1198 an earlier version ran
+   into by ending the rays at |u| = 5, read as the branch point's angle). A loop of radius 0.05 around the point must
+   not return y to itself (the miss must exceed 0.1); if it does, the search failed and the exit code is 1.
 
-    python3 lemma6b1_estimate.py
+    python3 lemma6b1_estimate.py [--mutate=ray5]       --mutate=ray5 ends the rays at |u| = 5 (the earlier version) and
+                                                       must exit 1
 """
 import os
 import sys
@@ -94,7 +99,24 @@ def val(sol, t):
     return y[:7] + 1j * y[7:]
 
 
+LOOP_R = 0.05
+
+
+def loop_miss(sr, us):
+    """|y(after) - y(before)| / |y| for a loop of radius LOOP_R around us: about 1 around a branch point, 0 elsewhere"""
+    th = float(np.angle(us))
+    e = np.exp(1j * th)
+    r1 = abs(us) + LOOP_R
+    y = val(integrate(arc(r1 + 0.1), val(sr, r1 + 0.1), -3 * np.pi / 4, th), th)
+    y1 = val(integrate(lambda t: (t * e, e), y, r1 + 0.1, r1), r1)
+    s = integrate(lambda t: (us + LOOP_R * e * np.exp(1j * t), 1j * LOOP_R * e * np.exp(1j * t)), y1, 0.0, 2 * np.pi)
+    return max(abs(v) for v in val(s, 2 * np.pi) - y1) / max(abs(v) for v in y1)
+
+
 def main():
+    mutate = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
+    if mutate not in (None, "ray5"):
+        raise SystemExit("--mutate=ray5 only")
     sr = integrate(ray, start(260), 260, 5)
     print("1-2. y+ on arcs |u| = rho (max over the arc), and the route-1 loop gain g (natural norms):")
     a = 2 ** 0.5 / 4
@@ -121,9 +143,11 @@ def main():
     rs = (lo + hi) / 2
     s25 = integrate(arc(25.0), val(sr, 25.0), -3 * np.pi / 4, 0.0)
 
+    r_end = 5.0 if mutate == "ray5" else rs - 0.5
+
     def ray_end(th):
         e = np.exp(1j * th)
-        return val(integrate(lambda t: (t * e, e), val(s25, th), 25.0, 5.0), 5.0)[1]
+        return val(integrate(lambda t: (t * e, e), val(s25, th), 25.0, r_end), r_end)[1]
     ta, tb = -2.3, -2.1
     va, vb = ray_end(ta), ray_end(tb)
     for _ in range(30):
@@ -133,8 +157,13 @@ def main():
     th = (ta + tb) / 2
     us = rs * np.exp(1j * th)
     print(f"3. branch point of y+: u* = {rs:.4f} e^({th:.4f} i), xi* = {rs ** -0.5:.4f} e^({-th / 2:.4f} i); distance "
-          f"from 14 e^(-3 i pi/4): {abs(us - 14 * E3):.3f}")
+          f"from 14 e^(-3 i pi/4): {abs(us - 14 * E3):.3f}; from the annulus |u| >= 25 (inside the sector): {25 - rs:.3f}")
+    miss = loop_miss(sr, us)
+    bad = not miss > 0.1
+    print(f"   loop of radius {LOOP_R} around it: miss {miss:.3e} (a branch point needs > 0.1): " + ("FAIL" if bad else "PASS")
+          + (f" [mutated: {mutate}]" if mutate else ""))
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
