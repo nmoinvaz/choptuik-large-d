@@ -270,6 +270,7 @@ class Point:
         moved = lambda k, sig=sig, sg=sgc: min(size(b, np.exp(-g * k)) for g, b in zip(sg, sig)); raised = lambda k: min(size(b, x ** -float(k)) for x, b in zip(xsc, pw))
         leave = 0.0 if CUT and Lm >= CUT + 1 else 1.0                                           # no path leaves the box through the harmonics when the M-system ends inside it
         cut = np.array([leave * (Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M)) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)]); Zc[:-1] += cut + err
+        if CUT and mutate != "beyond": Zc[:-1][np.abs(mc) > CUT] = 0.0                              # F_M maps into |mu| <= CUT, so it is a map of that subspace, which holds each of its zeros
         # the column of w: its source is Z' = -i mu/(2j + 2 + i mu w) Z, of modulus at most |Z|/w; what of it and of G lies outside the box
         zf, gf = mt.f["Z"], mt.f["G"]; lost = lambda f: float(np.abs(f).sum() - np.abs(mt.box(f, mt.o)[:N1 + 1]).sum()) + 1e-13 * float(np.abs(f).sum())
         zw = Zc[-1] + XA * b0.opz * lost(zf) / w0 + Amax * lost(gf) / w0 + min(leave * (Amax * np.exp(-g * (Lm + 1)) + XA * np.exp(-g * (2 * Lm + 2 - M))) * b.n["Z"] / w0 * b.opz if b.q < 1 else np.inf for g, b in zip(sgc, sig)) + aN * min(x ** -float(N1 + 1) * b.n["Z"] / w0 * b.opz if b.q < 1 else np.inf for x, b in zip(xsc, pw))
