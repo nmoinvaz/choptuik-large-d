@@ -129,22 +129,22 @@ class Box:
 
     def ellipse(s, ex, mt, R):
         """(bound of |(1 - X'F')h|, bound of |X'F|) for e inside the ellipse of parameter R, or infinities"""
-        al = (R + 1 / R) / 2; h, e, rf = float(s.h) * (1 + 1e-12), mt.e0, mt.rf; t = np.array([(R ** m + R ** -m) / 2 for m in range(s.K)]) * (1 + 1e-9); t1 = np.where(np.arange(s.K) > 0, t + 1, 0); low = e - h * al; top = e + h * al; last = 1 + min(low, 0) * (2 * ex.N + 1); bad = (np.inf, np.inf)
-        if last <= 0.05 or top > 0.2: return bad
-        gH = (1 + top) / last; w1 = float(s.aw @ t1); g = s.change(ex, mt, h * al, float(s.normY() @ t1), w1, 0.0, 1.0, low, gH)
+        al = (R + 1 / R) / 2; h, e, rf = float(s.h) * (1 + 1e-12), mt.e0, mt.rf; t = np.array([(R ** m + R ** -m) / 2 for m in range(s.K)]) * (1 + 1e-9); t1 = np.where(np.arange(s.K) > 0, t + 1, 0); low = e - h * al; high = e + h * al; last = 1 + min(low, 0) * (2 * ex.N + 1); bad = (np.inf, np.inf)
+        if last <= 0.05 or high > 0.2: return bad
+        gH = (1 + high) / last; w1 = float(s.aw @ t1); g = s.change(ex, mt, h * al, float(s.normY() @ t1), w1, 0.0, 1.0, low, gH)
         if g is None: return bad
         w = mt.w0; k = 1 / (1 - w1 / w); q = gH * (k * g["Z1"] * g["W"] / 2 + g["R1"])
         if q >= 1: return bad
-        d0 = gH * (g["Y1"] + g["Z1"] * g["c"] * k / rf) / (1 - q); back = (g["c"] * g["W"] * k + rf * g["G"]) / 2; op = g["c"] ** 2 * k / rf + d0 * back; opz = g["c"] + gH * g["Z1"] / (1 - q) * back; A = k * (1 + top); XO = top(1.0, s.nX @ t); return 1 + XO * (2 + A * top(op, (opz * g["Z"] + g["G"]) * k / w)), XO * (g["Y"] + A * g["G"])
+        d0 = gH * (g["Y1"] + g["Z1"] * g["c"] * k / rf) / (1 - q); back = (g["c"] * g["W"] * k + rf * g["G"]) / 2; op = g["c"] ** 2 * k / rf + d0 * back; opz = g["c"] + gH * g["Z1"] / (1 - q) * back; A = k * (1 + high); XO = top(1.0, s.nX @ t); return 1 + XO * (2 + A * top(op, (opz * g["Z"] + g["G"]) * k / w)), XO * (g["Y"] + A * g["G"])
 
     def join(s, N):
         f = [np.load(f"{s.dir}/s{N}_{i}{mutate or str()}.npz") for i in range(N)]; B = f[(N - 1) // 2]["B"]; get = lambda k: top(*[float(v[k]) for v in f])
         if any(int(v["N"]) != N or int(v["i"]) != i or v["box"].tolist() != s.tag() or not all(np.isfinite(v[k]).all() for k in ("z", "zw", "high", "wide", "R", "tV", "tF", "XA", "w0", "e", "n", "own")) for i, v in enumerate(f)): print("DOES NOT CLOSE: a sample is not finite or belongs to another run"); return 1
-        def between(top, tau, col):
+        def between(most, tau, col):
             best = (np.inf,)
             for v, b in zip(ELL, B):
                 for d in range(1, N):
-                    eps = 2 * b[col] * v ** -float(d) / (v - 1); cos = np.cos(np.pi * d / (2 * N)) - d * N * 2 ** -30; val = (top + tau + eps) / cos + eps + tau if cos > 0 else np.inf; best = min(best, (val, v, d, eps, 1 / cos))
+                    eps = 2 * b[col] * v ** -float(d) / (v - 1); cos = np.cos(np.pi * d / (2 * N)) - d * N * 2 ** -30; val = (most + tau + eps) / cos + eps + tau if cos > 0 else np.inf; best = min(best, (val, v, d, eps, 1 / cos))
             return best
         nz = between(get("own"), get("tV"), 0); nr = between(get("R"), get("tF"), 1); Z, R = top(nz[0], get("high"), get("wide")) * (1 + 1e-9), nr[0] * (1 + 1e-9); D = lambda e: "infinity" if e == 0 else f"{float(2 + 1 / e):.6g}"
         print(f"near columns: at the nodes {max(float(v['own']) for v in f):.4f}, on the box {nz[0]:.4f} (ellipse {nz[1]:.0f}, degree {nz[2]}, eps {nz[3]:.1e}, factor {nz[4]:.3f}); high powers {get('high'):.4f}; high harmonics {get('wide'):.4f}; tau {get('tV'):.1e}")

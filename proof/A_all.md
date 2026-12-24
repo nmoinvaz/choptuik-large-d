@@ -208,3 +208,74 @@ The rest is e^{−σs}Op_σ with weight 1, and e^{−σ(M₂+2−M)}Op_σ with w
 `grow` bounds the change of E by a scalar inequality with positive coefficients (written out in section 7), and from it
 the norms of all fields, so K(x₀+h) is bounded by S(r₂). For |x − x₀| ≤ r Cauchy's estimate in s and t of K(x + sh +
 tk), on two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r₂−r)²·|h||k|.
+
+**Fixed point.** The fields are stored by `nk_fixed.py` as integers times 2⁻¹²⁸ with one bound of the norm of all that
+is missing. Every bound here is a sum of moduli, so this loses nothing. `nk_fixed.py` compares each operation with the
+ball arithmetic of `nk_cert.py` (exit 0; `--mutate=1`, which drops the error of the products, exits 1).
+
+**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`):
+
+| D | J, M / Jc, Mc (M₂) | Z | r | Δ |
+|---|---|---|---|---|
+| 100000 | 50, 27 / 90, 51 (75) | 0.6610 | 7.9×10⁻¹¹ | 1.6439974951 ± 7.42×10⁻¹¹ |
+| 10000 | 50, 27 / 90, 51 (75) | 0.6693 | 1.6×10⁻¹⁰ | 1.644930990 ± 3.20×10⁻¹⁰ |
+| 1000 | 60, 31 / 130, 71 (101) | 0.6796 | 1.0×10⁻¹³ | 1.6542408541459 ± 5.30×10⁻¹⁴ |
+| 500 | 60, 31 / 110, 61 (113) | 0.8559 | 2.2×10⁻¹² | 1.66453255699 ± 1.51×10⁻¹² |
+| 300 | 66, 31 / 110, 61 (125) | 1.1436 | does not close | the bound of \|μ\| > M₂ is above 1; every other column is below 0.76 |
+
+## 7. One certificate for a box of dimensions
+
+Code: `nk_box.py`. Let [a, b] with 0 ≤ a < b be an interval of e = 1/n, e_c its middle, h half its length, and
+s = (e − e_c)/h. The claim is that for **every** real e in [a, b] there is one solution within r of an explicit center
+x̄(e). At a = 0 this covers every D from 2 + 1/b to ∞.
+
+**The center and the inverse are polynomials.** F(·, e) is solved in fixed point at K Chebyshev nodes. Then
+x̄(e) = Σ_{k<K} x̄_k T_k(s) and X′(e) = Σ_{k<K} X_k T_k(s) are the interpolating polynomials. They need no error bound:
+x̄ and X′ are free choices, and the certificate only asks how small X′(e)F(x̄(e), e) and 1 − X′(e)F′(x̄(e), e) are. For
+real e all x̄(e) are real, and they satisfy the closing condition.
+
+**From nodes to the box.** Let f(e) take values in a Banach space, be analytic inside the ellipse with foci ±1 in s and
+sum of half axes ϱ, and satisfy |f| ≤ B there. Its Chebyshev series cut after degree d misses at most ε = 2Bϱ^(−d)/(ϱ−1)
+(Trefethen, *Approximation Theory and Approximation Practice*, Theorem 8.2). A polynomial of degree d < N is at most
+1/cos(πd/2N) times its maximum over the N Chebyshev nodes (Ehlich and Zeller 1964). Both hold for values in a Banach
+space, by applying a functional. So
+
+```math
+\sup_{[a,b]}|f| \le \frac{\max_i|f(e_i)| + \varepsilon}{\cos(\pi d/2N)} + \varepsilon .
+```
+
+The program uses this for the columns of 1 − X′F′ with j ≤ J+1, |μ| ≤ M₂ and for ω (one bound for all of them), and for
+X′F. It takes the best d and ϱ. The nodes are rounded to multiples of 2⁻³⁰, which lowers the cosine by at most dN·2⁻³⁰.
+
+**H has poles.** H = (1−e)/(1+e(m−1)), m = 2j+2, has a pole at e = −1/(m−1), and these poles accumulate at 0. So f is
+built with H̃, which equals H for j ≤ N₀ and keeps the value of j = N₀ above. H̃ has no pole for Re e > −1/(2N₀+1), and
+|H̃| ≤ (1+|e|)/(1 − (2N₀+1)·max(0, −Re e)). At real e the two differ by at most 1 in modulus and only above the power
+N₀. With the weight x^j the terms above N₀ are at most x^(−N₀−1) times their weighted norm. This gives a bound τ_E of
+the change of E, then of every field, of the derivative, and at last τ of a column and τ_F of X′F. They are added at the
+nodes and once more on the box.
+
+**The bound B on the ellipse.** Between e_c and a point e′ of the ellipse, |T_k(s′) − T_k(0)| ≤ t_k + 1 with
+t_k = (ϱ^k + ϱ^(−k))/2. So Y and ω move by at most Σ‖Y_k‖(t_k+1) and Σ|ω_k|(t_k+1), and |H̃/H − 1| ≤
+m|e′−e|/((1−e)(1 + (m−1)Re e′)) for j ≤ N₀. The function `grow` bounds the change d of E by the scalar inequality
+
+```math
+d \ge \delta_H + g\,\big[\Phi_+(y+y_1, z(d), \|E\|+d, e+|e'-e|) - \Phi_+(y, z, \|E\|, e)\big]
+```
+
+with Φ₊ the majorant of Φ/H with positive coefficients, g the bound of |H̃| and δ_H the change of H on E. A solution d
+with slope below 1 there is a ball that Φ maps into itself and contracts, so E is analytic in e′. The norms of all
+fields follow, and with them |F′| ≤ 2 + (1+|e′|)k·Op′ and |X′| ≤ max(1, Σ‖X_k‖t_k).
+
+**Columns far out.** Their bounds (section 6) contain only norms of fields, |A_e|, e and ω. At each node the norms are
+raised by `grow` to hold for all real e up to halfway to the next node, with |T_k(s′) − T_k(s)| ≤ min(2, k²|s′−s|).
+
+**Weighted norms.** The change of variables f(u, θ) → f(xu, θ − iσ) keeps the equations with ρ replaced by ρx, and
+multiplies the coefficient (j, μ) by x^j e^{σμ}. So the same program run on the moved Y encloses the moved fields with
+their remainders. For a real field the norm with weight x^j e^{σ|μ|} is |f₀| + 2Σ_{μ>0}, at most twice the moved norm.
+
+**The end.** With Z, R and the constant C of the second derivative valid for all e in the box, Lemma 2 applies at each e
+with the same r.
+
+*Runs:* the first box is [0, 1/2000], every D from 2002 to ∞. No run of it has ended yet.
+
+*Controls:* `--mutate=center` uses x̄(e_c) for every e, and `--mutate=inverse0` uses X′(e_c).
