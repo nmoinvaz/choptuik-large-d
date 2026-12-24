@@ -5,8 +5,9 @@ conv_start.py gives the first powers of the v series from Y(0, theta) and omega;
 --L are data. A Gauss-Newton solve weighs the equations against those powers (and omega), the data weight falling along --W, and the last solves use the
 equations alone. The unknowns above power L are fixed by the equations only. |R| is printed before Newton and after it.
 
-    conv_seed.py ROWS.json KEY M:J[,M:J...] [--a=0.07] [--L=3] [--prec=600] [--W=...] [--show=1] [--out=FILE.npz] [--from=STATE.npz]
+    conv_seed.py ROWS.json KEY M:J[,M:J...] [--a=0.07] [--L=3] [--prec=600] [--W=...] [--show=1] [--out=FILE.npz] [--from=STATE.npz] [--go=1]
         --from=STATE.npz: continue a state of this program (the rows file only gives D), without the seed
+        --go=1: go on up the ladder from a state that did not converge (the exit is 0)
 Uses python-flint; no 80-bit longdouble."""
 import json
 import sys
@@ -55,7 +56,7 @@ def main():
         print(f"{key} M {M} J {J} a {A:.4f} L {L}: |R| {r0:.1e} -> {r:.1e}, step {st:.0e}, Delta {h['Delta']:.10f}  A {h['A']:.7f}  w/w_inf {h['w']:.6f}  "
               f"radius {h['radius']:.3f} tails {h['tail_j']:.0e} {h['tail_mu']:.0e}  {time.time() - t0:.0f} s", flush=True)
         if "out" in kw: np.savez(kw["out"], M=M, J=J, a=A, e=q.e, x=x, D=D)
-        if r > 1e-7: sys.exit(1)
+        if r > 1e-7 and "go" not in kw: sys.exit(1)
 
 
 if __name__ == "__main__": main()
