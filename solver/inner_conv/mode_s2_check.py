@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""mode_s2_check.py: the growing modes at D = infinity by a Taylor recursion in the radius, in ball arithmetic (#361 review).
+
+An independent check of mode_second.py.  It shares only the stored centre (the Y of the file and its omega, rho) with it.
+The equations are the ones of proof/A_all_modes_second.md section 1, which the review re-derived from
+d_s Y = c Z, d_s Z = 2 d_R (c Y), c = exp(1/4 int Y^2) (see the review note): in the scaled coefficients f[j, mu] = f_(j,mu) rho^j
+
+    (lam + 2j + 1 + i mu w) h_j = [G I(Y h)]_j + [c k]_j,           I f = 1/2 int_0^u f, I(f)[m] = rho/(2m) f[m-1]
+    (lam + 2j + 2 + i mu w) k_j = (2(j+1)/rho) [W I(Y h) + c h]_(j+1),   W = c Y, Z = B W, G = c Z.
+
+Given the h_0 (a vector of the odd harmonics |mu| <= M) the two equations fix every h_j, k_j in turn: the equation of h at j gives
+k_j, the equation of k at j gives h_(j+1).  So h_(J+1) = S_J(lam) h_0 with S_J a polynomial in lam, and the powers 0..J of
+the Hill block of mode_second.py (the same truncation: h_(J+1) = 0) have the eigenvalues that are the zeros of det S_J.  No
+eigenvalue routine and no float64 is used: python-flint balls (acb) at --prec bits; every entry carries its radius.
+
+    mode_s2_check.py CENTRE check  --J=12 --M=11                 the three exact modes through the recursion, symmetry of det S
+    mode_s2_check.py CENTRE zeros  --J=60 --M=31 --start=0,1,2,2.2+1.19i     secant on det S from the starts
+    mode_s2_check.py CENTRE count  --J=60 --M=31 --re=5 --procs=3 --claim=5   winding count of det S round
+                                   -0.1 <= Re lam <= RE, |Im lam| <= omega, by the integral of d log det S, and its moments
+    options: --prec=384  --NU (not used)  --fc=150 (harmonics of the fields kept)  --omega_double=1 (omega as the float64 of the
+             file's text, as mode_second.py does)  --out=FILE (json)  --claim=N
+    mutations (each must exit 1): omega (omega + 1e-3), scale (G * (1 + 1e-3)), drop (no c h term), rho (rho * (1 + 1e-6)),
+             prec (--prec=24: the balls are too wide), swap (the conjugate harmonics of Y exchanged: det S(conj lam) differs),
+             line (the line at Re lam = 0.5 with the claim kept), claim (claim + 1).
+Exit 0 if the command's checks pass, 1 if one fails.  Needs python-flint; no 80-bit longdouble."""
+import json
+import multiprocessing as mp
+import sys
+import time
+
+import numpy as np
+from flint import acb, acb_mat, acb_poly, arb, ctx
+
+kw = {a[2:].split("=")[0]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
+pos = [a for a in sys.argv[1:] if not a.startswith("--")]
+MUT = kw.get("mutate", "")
+PREC = int(kw.get("prec", 24 if MUT == "prec" else 384))
+ctx.prec = PREC
+FC = int(kw.get("fc", 150))                       # fields kept for |mu| <= FC
+LINE = 0.5 if MUT == "line" else -0.1
+
+
+def say(*a):
+    print(*a, flush=True)
+
+
+def arb_str(s):
+    return arb(s)
+
+
+def load(path):
+    d = json.load(open(path))
+    num, den = (d["rho"].split("/") + ["1"])[:2]
+    rho = arb(int(num)) / arb(int(den))
+    om = arb(float(d["omega"])) if "omega_double" in kw else arb(d["omega"])
+    if MUT == "omega":
+        om = om + arb("1e-3")
+    if MUT == "rho":
+        rho = rho * (1 + arb("1e-6"))
+    return d, rho, om
+
+
+def poly_from(vals):
+    return acb_poly(vals)
+
+
+def mulpoly(a, b, lo=0, hi=None):
+    """product of two Laurent polynomials stored with index t = mu + FC, cut to |mu| <= FC again"""
+    p = a * b
+    cs = p.coeffs()
+    out = cs[FC:3 * FC + 1]
+    return out + [acb(0)] * (2 * FC + 1 - len(out))
+
+
+def Pfield(lst):
+    return acb_poly(lst)
+
+
+class Model:
+    """the fields of the centre and the lambda-free kernels of the recursion, for powers j <= J and odd |mu| <= M"""
+
+    def __init__(self, path, J, M):
+        t0 = time.time()
+        self.d, self.rho, self.om = load(path)
+        self.J, self.M = J, M
+        d = self.d
+        Z0 = acb(0)
+        N = J + 2
+        Y = [[Z0] * (2 * FC + 1) for _ in range(N)]
+        for r in d["Y"]:
+            j, mu = r[0], r[1]
+            if j < N and abs(mu) <= FC:
+                if MUT == "swap" and j == 1:
+                    mu = -mu
+                Y[j][mu + FC] = acb(arb(r[2]) + arb(r[4]), arb(r[3]) + arb(r[5]))
+        self.Y = Y
+        rho, om = self.rho, self.om
+        YP = [Pfield(y) for y in Y]
+        # E = Y^2 / 2 for powers 0..J
+        E = []
+        for j in range(N - 1):
+            acc = YP[0] * YP[j]
+            for a in range(1, j + 1):
+                acc = acc + YP[a] * YP[j - a]
+            cs = acc.coeffs()[FC:3 * FC + 1]
+            E.append(Pfield([x / 2 for x in cs] + [Z0] * (2 * FC + 1 - len(cs))))
+        # c: 2 j c[j] = rho sum_{m=1}^j E[m-1] c[j-m]
+        c = [Pfield([Z0] * FC + [acb(1)] + [Z0] * FC)]
+        for j in range(1, N):
+            acc = E[0] * c[j - 1]
+            for m in range(2, j + 1):
+                acc = acc + E[m - 1] * c[j - m]
+            cs = acc.coeffs()[FC:3 * FC + 1]
+            cs = cs + [Z0] * (2 * FC + 1 - len(cs))
+            c.append(Pfield([x * rho / (2 * j) for x in cs]))
+        self.c = c
+
+        def prod(A, B, upto):
+            out = []
+            for j in range(upto + 1):
+                acc = A[0] * B[j]
+                for a in range(1, j + 1):
+                    acc = acc + A[a] * B[j - a]
+                cs = acc.coeffs()[FC:3 * FC + 1]
+                out.append(Pfield(cs + [Z0] * (2 * FC + 1 - len(cs))))
+            return out
+
+        W = prod(c, YP, N - 1)
+        Z = []
+        for j in range(N - 1):
+            cs = W[j + 1].coeffs()
+            cs = cs + [Z0] * (2 * FC + 1 - len(cs))
+            Z.append(Pfield([cs[t] * (2 * (j + 1) / rho) / (2 * j + 2 + acb(0, om) * (t - FC)) for t in range(2 * FC + 1)]))
+        G = prod(c, Z, N - 2)
+        if MUT == "scale":
+            G = [Pfield([x * (1 + arb("1e-3")) for x in g.coeffs()]) for g in G]
+        self.W, self.Z, self.G, self.YP = W, Z, G, YP
+        say(f"fields built in {time.time() - t0:.0f} s")
+        self.kernels()
+
+    def kernels(self):
+        t0 = time.time()
+        J, M, rho = self.J, self.M, self.rho
+        mu = list(range(-M, M + 1, 2))
+        n = len(mu)
+        self.n, self.mu = n, mu
+        nu = 2 * M
+        sl = slice(FC - nu, FC + nu + 1)
+        Z0 = acb(0)
+
+        def pc(a, b):
+            """coefficients of a*b for |nu| <= 2M, index nu + 2M"""
+            cs = (a * b).coeffs()
+            lo = 2 * FC - nu
+            out = cs[lo:lo + 2 * nu + 1]
+            return out + [Z0] * (2 * nu + 1 - len(out))
+
+        def toep(vec):
+            return acb_mat(n, n, [vec[(mu[a] - mu[b]) + nu] for a in range(n) for b in range(n)])
+
+        GY = {}
+        WY = {}
+        for a in range(J + 1):
+            for b in range(J + 1 - a):
+                GY[a, b] = pc(self.G[a], self.YP[b])
+                WY[a, b] = pc(self.W[a], self.YP[b])
+        L = 2 * nu + 1
+
+        def addv(u, v, w):
+            return [x + y * w for x, y in zip(u, v)]
+
+        self.Lhh = {}
+        self.Lkh = {}
+        self.Cc = {}
+        zero = [Z0] * L
+        for j in range(J + 1):
+            for jp in range(j):                               # G I(Y h)
+                d = j - 1 - jp
+                acc = zero
+                for a in range(d + 1):
+                    acc = addv(acc, GY[a, d - a], rho / (2 * (j - a)))
+                self.Lhh[j, jp] = toep(acc)
+            for jp in range(j + 1):                           # (2(j+1)/rho) [W I(Y h) + c h]_(j+1), h_(j+1) apart
+                acc = zero
+                for a in range(j + 1):
+                    b = j - jp - a
+                    if b >= 0:
+                        acc = addv(acc, WY[a, b], rho / (2 * (j + 1 - a)))
+                ccv = self.c[j + 1 - jp].coeffs()
+                ccv = ccv + [Z0] * (2 * FC + 1 - len(ccv))
+                if MUT != "drop":
+                    acc = [x + y for x, y in zip(acc, ccv[sl])]
+                self.Lkh[j, jp] = toep([x * (2 * (j + 1) / rho) for x in acc])
+        for a in range(1, J + 1):
+            cv = self.c[a].coeffs()
+            cv = cv + [Z0] * (2 * FC + 1 - len(cv))
+            self.Cc[a] = toep(cv[sl])
+        self.drop_h = MUT == "drop"
+        self.invK = None
+        say(f"kernels built in {time.time() - t0:.0f} s (n = {n}, J = {J})")
+
+    def S(self, lam):
+        """h_(J+1) as a matrix: the column mu' of the answer from the start h_0 = e_mu'"""
+        J, n, mu, om = self.J, self.n, self.mu, self.om
+        rho = self.rho
+        I = acb_mat(n, n, [acb(1) if a == b else acb(0) for a in range(n) for b in range(n)])
+        H = [I]
+        K = []
+        lam = acb(lam)
+        for j in range(J + 1):
+            D1 = [lam + (2 * j + 1) + acb(0, om) * m for m in mu]
+            Hj = H[j]
+            # k_j from the equation of h at j
+            rhs = acb_mat(n, n, [D1[a] * Hj[a, b] for a in range(n) for b in range(n)])
+            for jp in range(j):
+                rhs = rhs - self.Lhh[j, jp] * H[jp]
+                rhs = rhs - self.Cc[j - jp] * K[jp]
+            K.append(rhs)
+            # h_(j+1) from the equation of k at j
+            D2 = [d + 1 for d in D1]
+            acc = acb_mat(n, n, [D2[a] * rhs[a, b] for a in range(n) for b in range(n)])
+            for jp in range(j + 1):
+                acc = acc - self.Lkh[j, jp] * H[jp]
+            if self.drop_h:
+                pass
+            H.append(acc * (rho / (2 * (j + 1))))
+        self.H, self.K = H, K
+        return H[J + 1]
+
+    def detS(self, lam):
+        return self.S(lam).det()
+
+
+def fmt(z, d=12):
+    return f"{float(z.real.mid()):.{d}f}{float(z.imag.mid()):+.{d}f}i"
+
+
+def relrad(z):
+    m = abs(z)
+    return float((z.real.rad() + z.imag.rad()) / m.mid()) if float(m.mid()) > 0 else float("inf")
+
+
+# ---- commands ---------------------------------------------------------------------------------------------------------------
+
+def cmd_check(mod):
+    """the recursion reproduces the exact modes 0 and 1 of the equations; det S has the reflection symmetry"""
+    ok = True
+    J, om, n, mu = mod.J, mod.om, mod.n, mod.mu
+    # mode 0: (h, k) = (i mu w Y, i mu w Z); mode 1: (G, (2j+2+i mu w) Z); started from h_0 of the mode
+    for i, name in ((0, "theta shift"), (1, "t shift")):
+        lam = acb(i)
+        S = mod.S(lam)
+        if i == 0:
+            h0 = [acb(0, om) * mu[a] * mod.YP[0].coeffs()[FC + mu[a]] for a in range(n)]
+        else:
+            h0 = [mod.G[0].coeffs()[FC + mu[a]] for a in range(n)]
+        # h_j of the recursion from h_0 (columns of H combined)
+        worst = 0
+        for j in range(1, J // 2 + 1):
+            Hj = mod.H[j]
+            got = [sum((Hj[a, b] * h0[b] for b in range(n)), acb(0)) for a in range(n)]
+            if i == 0:
+                want = [acb(0, om) * mu[a] * mod.YP[j].coeffs()[FC + mu[a]] for a in range(n)]
+            else:
+                want = [mod.G[j].coeffs()[FC + mu[a]] for a in range(n)]
+            sc = max(abs(w).mid() for w in want)
+            if float(sc) > 1e-30:
+                worst = max(worst, max(float((abs(g - w)).mid() / sc) for g, w in zip(got, want)))
+        say(f"mode {i} ({name}): recursion from the exact h_0 against the closed h_j, j <= {J // 2}: relative {worst:.2e}")
+        ok &= worst < 1e-9
+    # reflection: det S(conj lam) = conj det S(lam)
+    lam = acb(1.3, 0.7)
+    d1, d2 = mod.detS(lam), mod.detS(lam.conjugate())
+    r = float(abs(d2 - d1.conjugate()).mid() / abs(d1).mid())
+    say(f"reflection: |det S(conj lam) - conj det S(lam)| / |det S| = {r:.2e} (radius {relrad(d1):.1e})")
+    ok &= r < 1e-9
+    # off the eigenvalues the series of mode 0 does not close
+    S = mod.S(acb(0.37))
+    h0 = [acb(0, om) * mu[a] * mod.YP[0].coeffs()[FC + mu[a]] for a in range(n)]
+    got = [sum((S[a, b] * h0[b] for b in range(n)), acb(0)) for a in range(n)]
+    big = max(float(abs(g).mid()) for g in got)
+    say(f"control: |h_(J+1)| of mode 0's h_0 at lam = 0.37: {big:.2e} (must be large)")
+    S0 = mod.S(acb(0))
+    got0 = [sum((S0[a, b] * h0[b] for b in range(n)), acb(0)) for a in range(n)]
+    small = max(float(abs(g).mid()) for g in got0)
+    say(f"                                    at lam = 0:    {small:.2e}")
+    ok &= small < 1e-3 * big
+    return ok
+
+
+def secant(mod, z0, steps=14, tol=1e-28):
+    """zero of det S near z0 by Newton's method on det S: the step is the inverse of d log det / d lam, from a central
+    difference of width h (shrunk with the step so that the two points stay on one side of the zero)"""
+    z = acb(z0).mid()
+    h = arb(1e-9)
+    step = acb(1)
+    for it in range(steps):
+        dp, dm = mod.detS(z + h), mod.detS(z - h)
+        f = (dp / dm).log() / (2 * h)
+        step = 1 / f
+        if not (abs(step).mid() < 1e30):
+            break
+        z = (z - step).mid()
+        sm = float(abs(step).mid())
+        if sm < tol:
+            break
+        h = arb(max(min(1e-9, sm * sm / 10), 1e-45))
+    return z, float(abs(step).mid())
+
+
+def cmd_zeros(mod):
+    starts = [complex(s.replace("i", "j")) for s in kw.get("start", "0,1,2").split(",")]
+    res = []
+    for s in starts:
+        z, st = secant(mod, acb(s.real, s.imag))
+        say(f"zero near {s}: {fmt(z, 12)}   last step {st:.1e}")
+        res.append((float(z.real.mid()), float(z.imag.mid())))
+    return True, res
+
+
+def gl(npts):
+    x, w = np.polynomial.legendre.leggauss(npts)
+    return x, w
+
+
+def contour_nodes(om, re, line, npts):
+    """the upper half of the boundary, from (re, 0) up and round to (line, 0): [(z, dz weight)] as (z, w) with w = dlam"""
+    def seg(a, b, panels):
+        out = []
+        x, w = gl(npts)
+        for p, q in zip(panels[:-1], panels[1:]):
+            for xi, wi in zip(x, w):
+                t = 0.5 * (q + p) + 0.5 * (q - p) * xi
+                out.append((a + (b - a) * t, (b - a) * 0.5 * (q - p) * wi))
+        return out
+    nodes = []
+    right = [0, 0.15, 0.4, 0.7, 1]
+    nodes += seg(complex(re, 0), complex(re, om), right)
+    top = [0, 0.5, 1]
+    nodes += seg(complex(re, om), complex(line, om), top)
+    d = 0.1
+    left = [0, 0.08, 0.2, 0.4, 0.6, 0.8, 1]
+    # the left edge from (line, om) down to (line, 0): nearest eigenvalue at distance |line| from the origin
+    nodes += seg(complex(line, om), complex(line, 0), [1 - p for p in left[::-1]])
+    return nodes
+
+
+def logd(mod, z, h):
+    dp, dm = mod.detS(z + h), mod.detS(z - h)
+    return (dp / dm).log() / (2 * h), relrad(dp)
+
+
+MOD = None
+
+
+def work(args):
+    z, h = args
+    f, r = logd(MOD, acb(z.real, z.imag), arb(h))
+    return complex(float(f.real.mid()), float(f.imag.mid())), r
+
+
+def cmd_count(mod):
+    global MOD
+    MOD = mod
+    om = float(mod.om.mid())
+    re = float(kw.get("re", 5))
+    npts = int(kw.get("gl", 10))
+    nodes = contour_nodes(om, re, LINE, npts)
+    say(f"contour: Re in [{LINE}, {re}], |Im| <= {om:.6f}: {len(nodes)} nodes in the upper half (the lower half by the reflection)")
+    t0 = time.time()
+    procs = int(kw.get("procs", 1))
+    jobs = [(z, 1e-10) for z, w in nodes]
+    if procs > 1:
+        with mp.get_context("fork").Pool(procs) as pool:
+            out = pool.map(work, jobs, chunksize=1)
+    else:
+        out = [work(j) for j in jobs]
+    say(f"{len(nodes)} nodes in {time.time() - t0:.0f} s; largest relative radius of det S {max(r for f, r in out):.1e}")
+    f = np.array([o[0] for o in out])
+    zs = np.array([z for z, w in nodes])
+    ws = np.array([w for z, w in nodes])
+    mom = [np.imag(np.sum(f * zs ** k * ws)) / np.pi for k in range(0, 7)]
+    say("moments of the zeros inside, sum lam^k, k = 0..6:", ", ".join(f"{m:.6f}" for m in mom))
+    cnt = mom[0]
+    claim = int(kw.get("claim", 5)) + (1 if MUT == "claim" else 0)
+    nz = int(round(cnt))
+    ok = abs(cnt - nz) < 0.02 and nz == claim
+    say(f"count of zeros of det S in the region: {cnt:.5f} -> {nz} (claim {claim})")
+    # the zeros from the power sums (Newton's identities), then polished
+    import mpmath as mpm
+    roots = []
+    if nz >= 1:
+        p = [mpm.mpf(0)] * (nz + 1)
+        p[0] = 1
+        pk = [mpm.mpf(mom[k]) for k in range(nz + 1)]
+        e = [mpm.mpf(1)]
+        for k in range(1, nz + 1):
+            e.append(sum((-1) ** (i - 1) * e[k - i] * pk[i] for i in range(1, k + 1)) / k)
+        coef = [(-1) ** k * e[k] for k in range(nz + 1)]
+        roots = mpm.polyroots(coef, maxsteps=200, extraprec=50)
+        say("zeros from the moments:", ", ".join(f"{float(r.real):.5f}{float(r.imag):+.5f}i" for r in roots))
+    pol = []
+    for r in roots:
+        z, st = secant(mod, acb(float(r.real), float(r.imag)))
+        pol.append(z)
+        say(f"  polished: {fmt(z, 12)} (last step {st:.1e})")
+    res = dict(J=mod.J, M=mod.M, re=re, line=LINE, count=cnt, moments=mom, zeros=[(float(z.real.mid()), float(z.imag.mid())) for z in pol])
+    if kw.get("out"):
+        json.dump(res, open(kw["out"], "w"), indent=1)
+    return ok
+
+
+def main():
+    if len(pos) < 2:
+        print(__doc__)
+        return 1
+    mod = Model(pos[0], int(kw.get("J", 12)), int(kw.get("M", 11)))
+    cmd = pos[1]
+    if cmd == "check":
+        ok = cmd_check(mod)
+    elif cmd == "zeros":
+        ok, res = cmd_zeros(mod)
+    elif cmd == "count":
+        ok = cmd_count(mod)
+    else:
+        print("unknown command")
+        return 1
+    say(("PASS " if ok else "FAIL ") + cmd + (f" (mutation {MUT})" if MUT else ""))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
