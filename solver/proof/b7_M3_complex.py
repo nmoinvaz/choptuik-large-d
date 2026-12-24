@@ -488,8 +488,42 @@ def cmd_summary():
     return 0
 
 
+def _leaves(x, path=""):
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k not in ("sec", "time_utc"):
+                yield from _leaves(v, f"{path}/{k}")
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            yield from _leaves(v, f"{path}[{i}]")
+    elif isinstance(x, (int, float)) and not isinstance(x, bool):
+        yield path, float(x)
+
+
+def cmd_rowcmp():
+    """path records (H2 on gamma') at complex POINTS (`path --box=0 --xc=..`, --pts=a,b) against the polydisc records --rec=a,b, row by row (same t): every
+    numeric leaf of the point's row (x_end, sums, sups, gains, ell) must be <= the record's (1 + 1e-12). --shrink=f scales the record by f (control: f < 1 fails)"""
+    rec = {round(r["t"], 6): r for rf in OPTS["rec"].split(",") for r in json.load(open(rf))["rows"]}
+    f = float(OPTS.get("shrink", "1"))
+    worst, bad, n = 0.0, [], 0
+    for pf in OPTS["pts"].split(","):
+        for r in json.load(open(pf))["rows"]:
+            q = rec[round(r["t"], 6)]
+            a, b = dict(_leaves(r)), dict(_leaves(q))
+            for k, v in a.items():
+                if k.endswith("/t") or k.endswith("/c") or not abs(b.get(k, 0.0)) > 0:
+                    continue
+                n += 1
+                ratio = v / (b[k] * f)
+                worst = max(worst, ratio)
+                if ratio > 1 + 1e-12:
+                    bad.append((os.path.basename(pf), r["t"], k, ratio))
+    print(f"{n} leaves compared; largest point / record = {worst:.9f}; {len(bad)} violations" + (": " + str(bad[:3]) if bad else ""))
+    return 1 if bad else 0
+
+
 def main():
-    return dict(summary=cmd_summary, jarc=cmd_jarc, flowcmp=cmd_flowcmp, pointcmp=cmd_pointcmp, chainreccx=cmd_chainreccx, h2cx=cmd_h2cx, cover=cmd_cover, tube=cmd_tube, exec=cmd_exec, m1start=cmd_m1start, mkwork=cmd_mkwork, b7cx=cmd_b7cx, reflect=cmd_reflect, growth=cmd_growth)[CMD]()
+    return dict(rowcmp=cmd_rowcmp, summary=cmd_summary, jarc=cmd_jarc, flowcmp=cmd_flowcmp, pointcmp=cmd_pointcmp, chainreccx=cmd_chainreccx, h2cx=cmd_h2cx, cover=cmd_cover, tube=cmd_tube, exec=cmd_exec, m1start=cmd_m1start, mkwork=cmd_mkwork, b7cx=cmd_b7cx, reflect=cmd_reflect, growth=cmd_growth)[CMD]()
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ bounds, not a spread over fit choices.
   5.4×10⁻⁷ lemma S's plain complex box run fails (F + lip ρ ≥ ρ at lip 0.9986): the first failure is the ball radius of
   Y_N (§1 item 4), not the label.
 - **Planted at M = 1** (complex boxes 1.01×10⁻⁶, 2×10⁻⁶): the same bounds (R_Φ 1.000006 of the record, R_C and T_F
-  1.000000, lip 0.932646 for 0.932646; the label matrix overlaps the record's in every entry). Controls: §4, 20 of 20 as
+  1.000000, lip 0.932646 for 0.932646; the label matrix overlaps the record's in every entry). Controls: §4, 22 of 22 as
   wanted.
 
 ## 1. Real-p uses between the tube and `close` (table committed 2026-12-23 23:38 UTC, before any run; results added)
@@ -77,9 +77,10 @@ needed. Cover (`cover`): the discs of X_ℂ need b = 1.369×10⁻⁹, its square
 Both chains, paths, peak and `region` are as the real ones: stage need/pad 0.0105, 0.0158, 0.0227, 0.0022, 0.162 (J1
 chain to u\*) and 0.873, 0.17, 0.135 (u\* chain), equal to 4 digits; ln of boundary ÷ half ball −63.4 (arc), −59.6 (γ′),
 −22.3 (real). **Points.** `seg` at 6 complex points (\|δᵢ\| = 1.5×10⁻⁹, phases 0, π/2, ±π/4, alternating, mixed) and the
-flow at 2: every value is inside the polydisc record. The label matrix moves by 1.4×10⁻⁹ over the points against the
-record's radius 5×10⁻⁶: **the κ above is wrapping, not sensitivity**. The real J1 record is exceeded by 2×10⁻⁹ (μ_hi,
-T_F).
+flow and the H2 paths (t = 0.0045, 0.00855) at 2: every value, 128 leaves of the paths, is inside the polydisc record
+(shared with the box runs: series code, cells; not shared: the Taylor-model tube, the box balls). The label matrix moves
+by 1.4×10⁻⁹ over the points against the record's radius 5×10⁻⁶: **the κ above is wrapping, not sensitivity**. The real
+J1 records are exceeded by 2×10⁻⁹ (μ_hi, T_F, R_C).
 
 ## 4. Controls (exit code = wanted; `b7_M3_complex_controls.json`)
 
@@ -88,9 +89,9 @@ T_F).
   (relative error 4.3 at a coefficient); clean 0 (10⁻⁷³).
 - **Growth left out** (`growth --eta=1e-2 --mutate=nogrowth`): 1, bound ÷ direct 0.916, 0.564, 0.385 at z_s, t₀, ε₀;
   with it 0, η = 5.7×10⁻⁹ 0.
-- Tube with real corners at complex points 1, `--tmut=jet` 1; `m1start --bar=0.999` 1 (clean 0); points against the real
-  record 1 (0 against the complex one); flow at points with the record's radii ×10⁻⁴ 1 (0 at ×1); `b7cx` at ln n = 128.4
-  0, with C_E ×10⁶ 1, at 128.3 1; `close --mutate=pad` 1.
+- Tube with real corners at complex points 1, `--tmut=jet` 1; `m1start --bar=0.999` 1 (clean 0); points, segment and
+  paths, against the real records 1 (0 against the complex ones); flow at points with the record's radii ×10⁻⁴ 1 (0 at
+  ×1); `b7cx` at ln n = 128.4 0, with C_E ×10⁶ 1, at 128.3 1; `close --mutate=pad` 1.
 
 ## 5. Found, not done, reproduce
 
