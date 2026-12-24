@@ -27,10 +27,10 @@
 <line x1="78.0" y1="98.0" x2="78.0" y2="358.0" stroke="#52514e" stroke-width="1"/>
 <text x="468.0" y="392.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension of spacetime D</text>
 <text x="34.5" y="228.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 34.5 228.0)">bound (below 1 passes)</text>
-<rect x="100.0" y="200.13" width="24.0" height="157.87" rx="2" fill="#2a78d6"><title>D 300, first terms: 0.7590</title></rect>
-<rect x="130.0" y="221.72" width="24.0" height="136.28" rx="2" fill="#eb6834"><title>D 300, high powers: 0.6552</title></rect>
-<rect x="160.0" y="120.13" width="24.0" height="237.87" rx="2" fill="#1baf7a"><title>D 300, high harmonics: 1.1436</title></rect>
-<text x="143.0" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">300 (fails)</text>
+<rect x="100.0" y="200.15" width="24.0" height="157.85" rx="2" fill="#2a78d6"><title>D 300, first terms: 0.7589</title></rect>
+<rect x="130.0" y="221.74" width="24.0" height="136.26" rx="2" fill="#eb6834"><title>D 300, high powers: 0.6551</title></rect>
+<rect x="160.0" y="205.58" width="24.0" height="152.42" rx="2" fill="#1baf7a"><title>D 300, high harmonics: 0.7328</title></rect>
+<text x="143.0" y="373.0" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">300</text>
 <rect x="230.0" y="213.25" width="24.0" height="144.75" rx="2" fill="#2a78d6"><title>D 500, first terms: 0.6959</title></rect>
 <rect x="260.0" y="229.06" width="24.0" height="128.94" rx="2" fill="#eb6834"><title>D 500, high powers: 0.6199</title></rect>
 <rect x="290.0" y="179.97" width="24.0" height="178.03" rx="2" fill="#1baf7a"><title>D 500, high harmonics: 0.8559</title></rect>
