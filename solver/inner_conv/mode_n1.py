@@ -79,7 +79,7 @@ def form():
     return bad
 
 
-STATES = lambda d, n: os.path.join(d, "inf17.npz" if n is None else f"st_17_46_{n + 2}.npz")
+STATES = lambda d, n: os.path.join(d, "inf17.npz" if n is None else next(f for f in (f"st_17_46_{n + 2}.npz", f"lo_17_46_{n + 2}.npz") if os.path.exists(os.path.join(d, f))))
 
 
 def modes_class():
@@ -128,9 +128,9 @@ def first():
 
 
 def contour_points(w, L):
-    """about 60 points of the half contour: Re = -0.1 for Im 0 to w, then Im = w for Re -0.1 to L (denser where the inverse is large), and the real axis"""
-    p = [complex(-0.1, w * k / 8) for k in range(9)] + [complex(r, w) for r in (0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 16.0)]
-    return p + [complex(r, 0.0) for r in (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0, 10.0, 16.0, 30.0)] + [complex(r, w / 2) for r in (-0.1, 0.5, 1.0, 2.0, 4.0, 8.0)]
+    """about 40 points of the half contour of mode_cert.py: Re = -0.1 for Im 0 to w, Im = w for Re -0.1 to L (denser where the inverse is large), Re = L for Im 0 to w"""
+    return ([complex(-0.1, w * k / 8) for k in range(9)] + [complex(r, w) for r in (0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 8.0, L)] + [complex(L, w * k / 4) for k in range(4)]
+            + [complex(-0.1, w * x) for x in (0.02, 0.05, 0.1, 0.9, 0.95)])
 
 
 def pilot():
@@ -141,12 +141,13 @@ def pilot():
     ms = {n: KE(STATES(d, n), J, M, rho) for n in (None, 2000, 10000, 100000)}; m0 = ms[None]; w = m0.w; pts = contour_points(w, Lr); rows = []
     print(f"  box {J}, {M} (rho {rho}): {len(m0.inn)} unknowns; right edge Re = {Lr:g}; norms alone: |K| < 1 from Re = %d (%.3f) at D = infinity" % mp.reach(m0), flush=True)
     for n, m in ms.items():
-        name = "infinity" if n is None else str(n); w1 = mp.winding(m, -0.1, Lr, -0.5 * m.w, 0.5 * m.w); w2 = mp.winding(m, -0.1, Lr, 0.5 * m.w, 1.5 * m.w)
-        arcs, gmax, smin = mp.arcs(m, -0.1, Lr, k)
-        print(f"  n {name}: winding {w1[0]:+.6f} (same), {w2[0]:+.6f} (other); largest |F^-1| {max(w1[3], w2[3]):.1e}, |F^-1 dF/dlam| {max(w1[4], w2[4]):.1e}; {arcs:.0f} arcs, bordered inverse {gmax:.1f}, smallest |det| of the corner {smin:.1e}", flush=True)
-        rows += [("winding", f"n {name}", f"{w1[0]:.6f} {w2[0]:.6f}", f"same and other strip, Re -0.1 to {Lr:g}; box {J},{M}"), ("inverse", f"n {name}", f"{max(w1[3], w2[3]):.3e}", "largest column sum of F^-1 on the contour"),
-                 ("arcs", f"n {name}", f"{arcs:.0f}", f"k = {k} border; bordered inverse {gmax:.2f}; corner det {smin:.1e}")]
-        if n is None: continue
+        name = "infinity" if n is None else str(n)
+        if kw.get("only") != "perturb":
+            w1 = mp.winding(m, -0.1, Lr, -0.5 * m.w, 0.5 * m.w); w2 = mp.winding(m, -0.1, Lr, 0.5 * m.w, 1.5 * m.w); arcs, gmax, smin = mp.arcs(m, -0.1, Lr, k)
+            print(f"  n {name}: winding {w1[0]:+.6f} (same), {w2[0]:+.6f} (other); largest |F^-1| {max(w1[3], w2[3]):.1e}, |F^-1 dF/dlam| {max(w1[4], w2[4]):.1e}; {arcs:.0f} arcs, bordered inverse {gmax:.1f}, smallest |det| of the corner {smin:.1e}", flush=True)
+            rows += [("winding", f"n {name}", f"{w1[0]:.6f} {w2[0]:.6f}", f"same and other strip, Re -0.1 to {Lr:g}; box {J},{M}"), ("inverse", f"n {name}", f"{max(w1[3], w2[3]):.3e}", "largest column sum of F^-1 on the contour"),
+                     ("arcs", f"n {name}", f"{arcs:.0f}", f"k = {k} border; bordered inverse {gmax:.2f}; corner det {smin:.1e}")]
+        if n is None or kw.get("only") == "winding": continue
         worst = np.zeros(4); at = [None] * 4
         for l in pts:
             F0 = m0.F(l); U, sv, Vh = np.linalg.svd(F0); dK = m.K(l) - m0.K(l); Uk = U[:, -k:]; Vk = Vh[-k:].conj().T
@@ -254,6 +255,18 @@ def verify(d, n0, w, ns=(2000, 10000)):
     csv_out(*[("verify", f"n {n}", f"{wo:.5f} {bo:.5f}", f"actual and bound of |K_e - K_0|; smallest ratio {lo:.2f}") for n, wo, bo, lo in res])
 
 
+def right_edge(n0, e1, w, scale=1.0):
+    """the least integer R >= 2 with |K_e(lam)| < 0.99 for Re lam >= R and every e <= e1: A_e = (1 + e(2j + 1))/(2j + 1 + lam + i mu w) is A_0's size plus at most e, so
+    |K_e| <= (c^2/rho + d0 c W/2)/(4R - 3) + rho d0 G/(2(1 + R)) + e1 Sn  (the A B gain of A_all_modes.md 2 for the fields at e, d0 in place of |Y|)"""
+    dl = delta(n0, e1, 2.0, w, 60, scale)
+    if dl is None: return None
+    ne = dl["ne"]; r = RHO; d0 = dl["d0"]; R = 2
+    while ((ne["c"] ** 2 / r + d0 * ne["c"] * ne["W"] / 2) / (4 * R - 3) + r * d0 * ne["G"] / (2 * (1 + R)) + e1 * dl["Sn"]) >= 0.99:
+        R += 1
+        if R > 10 ** 5: return None
+    return R
+
+
 def bound():
     """e1 from piece records: all columns of 1 - X'(1 - K_e) stay below 1 for e <= e1 on the pieces, by |X'A| times the change of the rest (norms alone).
         mode_n1.py bound CENTER.json RECORDS.jsonl... --radius=R --Jc=60 --Mc=31 [--J= --M=] [--e1=E] [--scale=S] [--control=1]
@@ -268,10 +281,70 @@ def bound():
         print(f"  piece {i}: {rec['start'][0]:+.3f}{rec['start'][1]:+.3f}i to {rec['end'][0]:+.3f}{rec['end'][1]:+.3f}i: near {rec['near']:.3f} high {rec['high']:.3f} wide {rec['wide']:.3f} X'A {rec['XA']:.2e}: e1 = {e:.3e} (n >= {1 / e if e else np.inf:.2e}); at e1 near {b['near'] if b else np.nan:.3f}")
         rows.append(("bound", f"piece {i} {rec['start'][0]:+.3f}{rec['start'][1]:+.3f}i", f"{e:.4e}", f"e1 by norms; near {rec['near']:.3f}; X'A {rec['XA']:.3e}; J {rec['J']} M {rec['M']}"))
     print(f"  smallest e1 {worst:.3e}: N1 = 1/e1 = {1 / worst if worst else np.inf:.3e} on these pieces", flush=True)
+    for e_ in (0.0, 1e-12, 1e-9, 1e-6, 1e-4, 5e-4):
+        R = right_edge(n0, max(e_, 1e-30), F.w, scale); print(f"  to the right: |K_e(lam)| < 0.99 for Re lam >= {R} when e <= {e_:g}"); rows.append(("right", f"e {e_:g}", f"{R}", "least integer R with |K_e| < 0.99 for Re lam >= R, by norms"))
     if "states" in kw: verify(kw["states"], n0, F.w)
     if "e1" in kw: check(f"e1 = {float(kw['e1']):g} is allowed", float(kw["e1"]) <= worst)
     if "control" in kw: check(f"e1_max = {worst:.3e} is allowed", all(max(piece_bound(r_, n0, worst, Op0, scale)[k] for k in ("near", "high", "wide")) < 1 for r_ in recs)); check(f"10 e1_max is refused", any(piece_bound(r_, n0, 10 * worst, Op0, scale) is None or max(piece_bound(r_, n0, 10 * worst, Op0, scale)[k] for k in ("near", "high", "wide")) >= 1 for r_ in recs))
     csv_out(*rows)
+
+
+def rouche():
+    """Rouche on the determinant, float64 on the block: the contour's det F_e / det F_0 and its distance from 1, for e = 1/n.
+    If |det F_e / det F_0 - 1| < 1 at every point, det F_e has the winding of det F_0. The ratio is exactly what the large singular directions cancel in:
+    for a simple zero at lam_i its factor is (lam - lam_i(e)) / (lam - lam_i(0)), and the zeros 0 and 1 do not move. Not a proof (a block, not the operator, and sample points)
+        mode_n1.py rouche STATES_DIR [--ns=100,200,500,1000,2000,10000]"""
+    mp, KE = modes_class(); d = a_[1]; rho = float(kw.get("rho", 0.045)); J, M = (int(v) for v in kw.get("box", "36:17").split(":")); ns = [int(v) for v in kw.get("ns", "100,200,500,1000,2000,10000").split(",")]
+    m0 = KE(STATES(d, None), J, M, rho); pts = contour_points(m0.w, 16.0) + [complex(-0.1, 0.5 * m0.w * k / 6) for k in range(1, 6)] + [complex(r, 0.0) for r in (-0.1, -0.05)]
+    ld0 = [np.linalg.slogdet(m0.F(l)) for l in pts]; rows = []
+    for n in ns:
+        m = KE(STATES(d, n), J, M, rho); worst, at = 0.0, None
+        for l, (s0, a0) in zip(pts, ld0):
+            s1, a1 = np.linalg.slogdet(m.F(l)); r = abs(s1 / s0 * np.exp(a1 - a0) - 1)
+            if r > worst: worst, at = r, l
+        print(f"  n {n}: largest |det F_e / det F_0 - 1| over {len(pts)} points of the contour: {worst:.4f} at lam {at:.3f}; times n: {worst * n:.3f}", flush=True); rows.append(("rouche", f"n {n}", f"{worst:.5f}", f"max |det F_e/det F_0 - 1| at {at:.2f}; box {J},{M}; float64 block, sample points"))
+    csv_out(*rows)
+
+
+def boxdeg():
+    """How wide a box in e one expansion can take: F_e(lam) = 1 - K_e(lam) on the block at the 10 Chebyshev nodes of [0, 1/2000] (states bx_*), the polynomial of degree d through them
+    (least squares for d < 9), and its error at 6 other e of the box, in the three measures of the pilot: |dF|, |T dF| (the inverse without the border, column sums) and |s^-1 U* dF V| (the border).
+    The border measure is the one that needs the most orders: it must be below 1/2 for the expansion to serve the box.
+        mode_n1.py boxdeg STATES_DIR"""
+    mp, KE = modes_class(); d = a_[1]; rho = float(kw.get("rho", 0.045)); J, M = (int(v) for v in kw.get("box", "30:17").split(":")); k = 6
+    Ds = open(os.path.join(d, "boxD.txt")).read().strip().split(","); Ds = [v.split(":")[-1] for v in Ds]; nodes, tests = Ds[:10], Ds[10:]
+    load = lambda D: KE(os.path.join(d, f"bx_17_46_{D}.npz"), J, M, rho); mn = [load(D) for D in nodes]; mt = [load(D) for D in tests]; m0 = KE(STATES(d, None), J, M, rho)
+    en = np.array([m.e for m in mn]); et = np.array([m.e for m in mt]); h = 2.5e-4; xs = (en - h) / h; xt = (et - h) / h; rows = []
+    print(f"  nodes e from {en.min():.2e} to {en.max():.2e}; tests {et.min():.2e} to {et.max():.2e}", flush=True)
+    pts = [complex(-0.1, 0.0), complex(-0.1, 0.5 * m0.w), complex(-0.1, m0.w), complex(0.5, 0.0), complex(1.5, 0.0), complex(1.5, m0.w), complex(3.0, 0.0), complex(0.5, m0.w)]
+    for deg in range(1, 10):
+        worst = np.zeros(3)
+        for l in pts:
+            F = np.array([m.F(l) for m in mn]); Ft = np.array([m.F(l) for m in mt]); sh = F.shape; V = np.polynomial.chebyshev.chebvander(xs, deg)
+            coef = np.linalg.lstsq(V, F.reshape(len(xs), -1), rcond=None)[0]; P = (np.polynomial.chebyshev.chebvander(xt, deg) @ coef).reshape(Ft.shape)
+            Fc = (F[np.argmin(abs(xs))] + F[np.argmax(xs)]) / 2; U, sv, Vh = np.linalg.svd(m0.F(l)); Uk = U[:, -k:]; Vk = Vh[-k:].conj().T; Tm = (Vh[:-k].conj().T / sv[:-k]) @ U[:, :-k].conj().T
+            for E in P - Ft:
+                v = np.array([np.abs(E).sum(0).max(), np.abs(Tm @ E).sum(0).max(), np.abs((Uk.conj().T @ E @ Vk) / sv[-k:][:, None]).sum(0).max()]); worst = np.maximum(worst, v)
+        print(f"  degree {deg}: |dF| {worst[0]:.1e}, |T dF| {worst[1]:.1e}, |s^-1 U* dF V| {worst[2]:.1e}", flush=True); rows.append(("boxdeg", f"degree {deg}", " ".join(f"{x:.3e}" for x in worst), f"error of the polynomial in e on [0, 1/2000] at 6 test e; points {len(pts)}; box {J},{M}; measures dF, T dF, border"))
+    csv_out(*rows)
+
+
+def driftcmd():
+    """the drift of the center on [0, 1/2000]: w from the certified polynomial of data/nk_box1.json, Y from the Chebyshev fit through the 10 states bx_*:
+    |Y(e) - Y(0)| <= sum_k |Y_k| |T_k(s) - T_k(-1)|, s = (e - 1/4000) 4000, over a grid, divided by e, against Y_SLOPE; and w(e) - w(0) against W_SLOPE.
+        mode_n1.py drift STATES_DIR"""
+    mp, KE = modes_class(); d = a_[1]; Ds = [v.split(":")[-1] for v in open(os.path.join(d, "boxD.txt")).read().strip().split(",")][:10]
+    ms = [KE(os.path.join(d, f"bx_17_46_{D}.npz"), 10, 5, RHO) for D in Ds]; m0 = KE(STATES(d, None), 10, 5, RHO); h = 2.5e-4; xs = np.array([(m.e - h) / h for m in ms])
+    Ya = np.array([m.Y for m in ms]); V = np.polynomial.chebyshev.chebvander(xs, 9); co = np.linalg.solve(V, Ya.reshape(10, -1)).reshape(Ya.shape)
+    nk = np.array([np.abs(c).sum() for c in co]); T = lambda k, x: np.cos(k * np.arccos(np.clip(x, -1, 1)))
+    grid = np.linspace(1e-7, 5e-4, 200); worst = 0.0
+    for e in grid:
+        x = (e - h) / h; worst = max(worst, sum(nk[k] * abs(T(k, x) - T(k, -1.0)) for k in range(1, 10)) / e)
+    ws = max(abs(omega_poly(e)) / e for e in grid)
+    print(f"  |Y(e) - Y(0)| / e <= {worst:.3f} on (0, 1/2000] (sum of |Y_k| over k = {nk[0]:.3f}, {nk[1]:.2e}, {nk[2]:.2e}, ..., {nk[9]:.1e}); Y_SLOPE = {Y_SLOPE:g}")
+    print(f"  |w(e) - w(0)| / e <= {ws:.4f} from nk_box1.json on (0, 1/2000]; W_SLOPE = {W_SLOPE:g}")
+    check("Y_SLOPE covers the fit", worst <= Y_SLOPE); check("W_SLOPE covers the certified polynomial", ws <= W_SLOPE)
+    csv_out(("drift", "|Y(e)-Y(0)|/e", f"{worst:.4f}", "Chebyshev fit through 10 float64 states, triangle inequality; not certified"), ("drift", "|w(e)-w(0)|/e", f"{ws:.5f}", "certified polynomial of nk_box1.json"))
 
 
 def csv_out(*rows):
@@ -282,7 +355,7 @@ def csv_out(*rows):
         for r_ in rows: fh.write(",".join(str(v).replace(",", ";") for v in r_) + "\n")
 
 
-COMMANDS = {"form": form, "first": first, "pilot": pilot, "bound": bound}
+COMMANDS = {"form": form, "first": first, "pilot": pilot, "bound": bound, "rouche": rouche, "boxdeg": boxdeg, "drift": driftcmd}
 
 
 def main():
