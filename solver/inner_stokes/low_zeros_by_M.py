@@ -10,6 +10,8 @@ that M = 3 place, which does not show by itself that it is x1's continuation.
 0.12, read as point plus full step. The script exits 1 and writes nothing unless each record's last full step is at
 most 1e-8, the two radii agree to 1e-6 in (A, omega/omega_inf), and the known zero x2 at M = 5, found by the same
 commands, agrees with hp/i1080/zeros.csv to 1e-6. Each --mutate=step|radius|control breaks one of these and must exit 1.
+"new" at M = 5 is solved at --prec=160 --num_tol=1e-28 --num_n=26: at the other rows' 128 bits and 1e-22 its two radii
+differ by 7e-7 in A.
 The columns are x2_zero_by_M.py's.
 """
 import csv
@@ -22,7 +24,7 @@ from math import hypot
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RADII = ("0.15", "0.12")
 # (zero, M, folder of the two records zero_r0.15.json and zero_r0.12.json)
-ZEROS = [("new", 3, "m3new"), ("x1", 5, "x1m5")]
+ZEROS = [("new", 3, "m3new"), ("new", 5, "new5/p160"), ("x1", 5, "x1m5")]
 # rows taken as they are from hp/i1080/zeros.csv
 STORED = [("x1", 3)]
 CONTROL = ("x2", 5, "x2m5")

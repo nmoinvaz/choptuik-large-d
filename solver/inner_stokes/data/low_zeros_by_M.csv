@@ -1,4 +1,5 @@
 zero,M,A,w_over_winf,F3_over_F1,F5_over_F3,F7_over_F5,shift_from_M_minus_2,method,source
 x1,3,3.446218246,0.347606965,0.2337,,,,stored,hp/i1080/zeros.csv
 new,3,7.012253155,0.502467316,0.2468,,,,"m7_zero_mp.py Newton, radii 0.15 and 0.12",I1326-macm3-lowzero/m3new/zero_r0.15.json
+new,5,6.944116772,0.514168736,0.2681,0.3934,,0.0691,"m7_zero_mp.py Newton, radii 0.15 and 0.12",I1326-macm3-lowzero/new5/p160/zero_r0.15.json
 x1,5,3.533921990,0.271898609,0.2839,0.4018,,0.1159,"m7_zero_mp.py Newton, radii 0.15 and 0.12",I1326-macm3-lowzero/x1m5/zero_r0.15.json
