@@ -685,6 +685,57 @@ def sigma_exact(Mf, grid=101):
     return out
 
 
+def sigma_ball(Mf, grid=100):
+    """sigma_exact in ball arithmetic: lower bound of min over t in [0, 1] of 1 / ||L_t^-1|| for the real-linear map L_t: x -> [(I + t M) k]_+ on
+    antisymmetric k, M an acb_mat (order -3, -1, +1, +3). On the grid by arb_mat.inv; between grid points ||L_t^-1|| <= n_k / (1 - n_k h rho)
+    with rho the norm of x -> [M k]_+ (the Lipschitz constant of t -> L_t). The entries of M carry the radii of the stored I + R~"""
+    n = Mf.nrows() // 2
+
+    def pairs(Bm):
+        """(A, Bc) of x -> [Bm k]_+ , x = k_+ : g = A x + Bc conj x, as acb matrices"""
+        A = acb_mat([[Bm[n + i, n + j] for j in range(n)] for i in range(n)])
+        Bc = acb_mat([[-Bm[n + i, n - 1 - j] for j in range(n)] for i in range(n)])
+        return A, Bc
+
+    def norm_of(A, Bc):
+        return max(sum((abs(A[i, j]).upper() + abs(Bc[i, j]).upper() for j in range(n)), arb(0)) for i in range(n))
+
+    def real_of(A, Bc):
+        R = arb_mat(2 * n, 2 * n)
+        for i in range(n):
+            for j in range(n):
+                a, b = A[i, j], Bc[i, j]
+                R[2 * i, 2 * j] = a.real + b.real
+                R[2 * i, 2 * j + 1] = -a.imag + b.imag
+                R[2 * i + 1, 2 * j] = a.imag + b.imag
+                R[2 * i + 1, 2 * j + 1] = a.real - b.real
+        return R
+
+    def inv_norm(R):
+        Ri = R.inv()
+        A = acb_mat(n, n)
+        Bc = acb_mat(n, n)
+        for i in range(n):
+            for j in range(n):
+                p00, p01, p10, p11 = Ri[2 * i, 2 * j], Ri[2 * i, 2 * j + 1], Ri[2 * i + 1, 2 * j], Ri[2 * i + 1, 2 * j + 1]
+                A[i, j] = acb((p00 + p11) / 2, (p10 - p01) / 2)
+                Bc[i, j] = acb((p00 - p11) / 2, (p10 + p01) / 2)
+        return norm_of(A, Bc)
+
+    A_M, B_M = pairs(Mf)
+    rho = norm_of(A_M, B_M)
+    one = acb_mat([[1 if i == j else 0 for j in range(2 * n)] for i in range(2 * n)])
+    h = arb(1) / grid
+    worst = arb(0)
+    for k in range(grid + 1):
+        t = arb(k) / grid
+        A, Bc = pairs(one + Mf * acb(t))
+        nk = inv_norm(real_of(A, Bc))
+        up = nk / (1 - nk * h * rho) if (nk * h * rho) < 1 else arb("inf")
+        worst = up if up > worst else worst
+    return 1 / worst, rho
+
+
 def cE_log(u, mu_hi, nVi_row, x):
     """ln C_E = 1/(2u) + (1 - mu_+) ln u + ln(||V^-1|| 2 x): |E~_i| <= e^{1/2u} u^{1 - mu_+} sum_j |V^-1_ij| (x_j + x_-j) / n"""
     u = float(u)
@@ -717,7 +768,14 @@ def cmd_b7():
     import numpy as np
     Mfn = np.array([[complex(float(z.real.mid()), float(z.imag.mid())) for z in row] for row in
                     [[(lf["V"] * (lf["IR"] - acb_mat([[1 if i == j else 0 for j in range(4)] for i in range(4)])) * lf["Vi"])[i, j] for j in range(4)] for i in range(4)]])
-    sig = sigma_exact(Mfn) - 1e-4                                      # the entries of I + R~ carry radii below 1e-6; 1e-4 is generous
+    sig = sigma_exact(Mfn) - 1e-4                                      # float64 value with a generous allowance
+    IRb = acb_mat([[acb(arb(lf["flow"]["IR_mid"][i][j][0], lf["flow"]["IR_rad"][i][j]), arb(lf["flow"]["IR_mid"][i][j][1], lf["flow"]["IR_rad"][i][j]))
+                    for j in range(4)] for i in range(4)])
+    Mball = lf["V"] * (IRb - acb_mat([[1 if i == j else 0 for j in range(4)] for i in range(4)])) * lf["Vi"]
+    sig_ball, rho_ball = sigma_ball(Mball)
+    print(f"sigma in balls (grid 100 and the Lipschitz step): {float(sig_ball.lower()):.6f}; rho of M_flow {float(rho_ball.upper()):.6f}")
+    if OPTS.get("sigma") == "ball":
+        sig = float(sig_ball.lower())
     mu_T = lf["nV"] * et * lf["nVi"]
     rho_sel = OPTS.get("rho", "flow")
     rho = {"flow": max(lf["rho_flow"].values()), "tot": max(lf["rho_tot"].values()), "exact": 1 - (1 - mu_T) * sig}[rho_sel]
