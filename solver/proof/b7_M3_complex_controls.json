@@ -1,0 +1,122 @@
+[
+ {
+  "control": "tube 1e-9, clean",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "tube 1e-9, real corners at complex points",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "tube 1e-9, lemma6_tube_box --mutate=jet",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "tube 1.5e-6 (1000 x 1.5e-9): the tube alone",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "label flow 1.5e-6 (1000 x 1.5e-9)",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "label flow M = 1, 2e-3 (1000 x 2e-6)",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "reflect, clean",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "reflect, conj y+ kept at complex p",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "growth eta = 5.7e-9, clean",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "growth eta = 1e-2, clean",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "growth eta = 1e-2, factor left out",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "M = 1 start vs record, clean",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "M = 1 start vs record, bar 0.999",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "points vs the complex record",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "points vs the REAL record",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "flow at points vs the complex record",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "flow at points, record radii x 1e-4",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "b7cx at ln n = 128.4, clean",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "b7cx at ln n = 128.4, C_E x 1e6",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
+  "control": "b7cx at ln n = 128.3, clean (no n passes below 128.4)",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ }
+]

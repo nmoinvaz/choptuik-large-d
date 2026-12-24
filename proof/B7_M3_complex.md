@@ -1,57 +1,108 @@
 # B7(3): the label side over complex p (#364)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
-`solver/proof/b7_M3_complex.py`, raw `I364-b7m3-cx-sprite/`. python-flint 0.9.0, FLINT 3.6.0. No second reader.
+`solver/proof/b7_M3_complex.py` (+ `.sh`, `_b8.sh`, `_controls.sh`), records `b7_M3_complex_*.json`, raw
+`I364-b7m3-cx-sprite/`. python-flint 0.9.0, FLINT 3.6.0. No second reader. A ratio below is a ratio of two arb upper
+bounds, not a spread over fit choices.
 
 ## Verdict
 
-(not yet written: step 1 of the task, the table of §1, comes first)
+- **κ = 1.0000073 over the polydisc that covers X_ℂ, so B7(3)'s uniqueness no longer waits for it.** Every step between
+  lemma S(3)'s tube and `close` was re-run over the complex box Re, Im ∈ [−b, b] about x̂, at b = 1.5×10⁻⁹ and 2×10⁻⁹,
+  then 5×10⁻⁷. κ = bound over the polydisc ÷ real bound, at b = 2×10⁻⁹ (1.5×10⁻⁹): ‖R̃‖ 1.0000065 (1.0000043),
+  ‖(I+R̃)⁻¹‖ 1.0000040 (1.0000027), ρ_R 1.0000201 (1.0000133), Ẽ 1.0000015 (1.0000010), ℓ̃ 1.0000018 (1.0000011), the
+  product in \|Q\| 1.0000073 (1.0000048). With κ = 1.0001 in `b7_M3.py b7`: **J1 chain ln n₀ = 128.4 (Krawczyk 126.65),
+  ln C₇ = 103.46; chain to u\*: ln n₀ = 102.5 (100.7), ln C₇ = 77.55**, as B7_M3.md. *Certified* (computer-assisted) for
+  the label side; B7(3) still rests on what B7_M3.md assumed (Braaksma, lemma S(3), B8(3), the J-arc *numerical
+  evidence*, one reader of H2).
+- **No operation lacks a replacement** (§1). Three real-p constructs were replaced: the real corners of the tube's
+  first-degree part, the real box of its Lipschitz matrix, the integer tube factor. The J1 tube (×5781) does not cover
+  complex p: lemma S's own ρ at complex points of 10⁻⁹ reaches 2.44×10⁶ against that tube's 1.96×10⁶.
+- **Largest polydisc with everything passing: 5×10⁻⁷** (κ = 1.0025, ln n₀ 128.45 and 102.55, ρ = 0.1515 and 0.0050). At
+  5.4×10⁻⁷ lemma S's plain complex box run fails (F + lip ρ ≥ ρ at lip 0.9986): the first failure is the ball radius of
+  Y_N (§1 item 4), not the label.
+- **Planted at M = 1** (complex boxes 1.01×10⁻⁶, 2×10⁻⁶): the same bounds (R_Φ 1.000006 of the record, R_C and T_F
+  1.000000, lip 0.932646 for 0.932646; the label matrix overlaps the record's in every entry). Controls: §4, 20 of 20 as
+  wanted.
 
-## 2. Forecast (committed 2026-12-23 23:40 UTC, before any run; scored in §3)
+## 1. Real-p uses between the tube and `close` (table committed 2026-12-23 23:38 UTC, before any run; results added)
 
-| quantity | forecast (range) | why |
-|---|---|---|
-| κ_R̃ = sup over X_ℂ ÷ real bound, ‖R̃‖, ‖(I+R̃)⁻¹‖, Σ | 1.0001 (1.00003 to 1.001) | the real flow moved 2×10⁻⁴ for a tube ×100 (J1_tube_box 3); only the radius of I + R̃ (7.9×10⁻⁷) scales with b |
-| κ_Ẽ = x_F(u\*) complex ÷ real | 1.001 (1 to 1.1) | the pad 10⁻¹² and the margins need/pad 0.002 to 0.02 absorb a 10⁻⁹ ball; the Gronwall exponent is ≲ 30 |
-| κ_ℓ̃ (ψ part) | 1.001 (1 to 1.1) | same bridge, forcing 0 |
-| largest b for which every step passes | 2×10⁻⁹ to 10⁻⁸ | lemma S's lip is 0.9936 and the tube grows ∝ b; at 10⁻⁷ the real flow still closed (×578000) |
-| first failure | complex lip (item 2) or the ball radii of Y_N (item 4), not the label | |
-| time | tube 5 to 15 min per b, flow 11 min, paths 30 to 60 min on 4 processes | the real paths were 80 s per target |
-| ln n₀ (J1 chain) | 128.4, +0.1 at most | κ ≤ 15 costs nothing (B7_M3 §1) |
-
-## 1. Real-p uses between lemma S(3)'s tube and `j1_close_M3.py close`, and what replaces each over complex p
-
-Written from the code before any run, 2026-12-23 23:38 UTC. "Majorant" = the operation only takes moduli, so it holds on
-complex |δ| ≤ b unchanged. Parameters: x = (A, ω/ω_∞, B₃, C₃), ω = W₀ x₂ with W₀ = 3.822, so |Im ω| ≤ W₀ b.
+"Majorant": only moduli are taken, so it holds for complex δ, \|δ\| ≤ b. ω = W₀x₂ with W₀ = 3.822, so \|Im ω\| ≤ W₀b.
 
 | # | where | real-p use | over complex p | status |
 |---|---|---|---|---|
-| 1 | `lemma6_tube_box.corner_max` (default) | max over the 2⁴ **real** sign vectors s of Σ aₖ\|c_k0 + b g·s\|, "convex in δ so a corner" | a complex δ is not at a real corner: use the triangle bound Σ aₖ(\|c_k0\| + b Σᵢ\|g_k,i\|) = `--corners=0`. Costs ×1.39 (2.73×10⁶ against 1.96×10⁶ at 10⁻⁹) | majorant after the switch |
-| 2 | `box_tube`, Lipschitz matrix: `xb = L6.xs_of(M, b)` | the box is `acb(arb(v, b))`, imaginary radius 0, so the matrix of moduli and lip = 0.99357 are for real p. **`b7_M3_tube_complex.json` kept this** | `xs_of` with the imaginary radius b too (the square contains the disc); lip, F + lip ρ < ρ and the 9 sums are rerun | **rerun needed** |
-| 3 | `TM`, `PT` (Taylor models), `lower_ok` | none: coefficients are acb, remainders are sums of moduli, "contains 0" is on acb | none | majorant |
-| 4 | `lemma6_sector_M.xs_of`, `FPM.run_M` ball run (coefficients of Y_N over the box) | real box; the ball arithmetic of acb is correct for a complex ball | complex `xs_of`. The ball radii may grow (acb products of squares); measured | rerun; radii are measured |
-| 5 | `perron(L, sym=True)`: w_μ = min(w_μ, w_−μ) | a norm weight that is symmetric in μ → −μ. No conjugation is used: lip is recomputed with the symmetrized weights | none | majorant |
-| 6 | `run_M(diag=True)`: \|t/z\|^(3/2 − μ Im ω) ≤ 1 needs 3/2 − M\|Im ω\| ≥ 0 | lemma S runs with `diag=False` and `intbound_strict`; its kernels are in z, with ω only inside coefficient moduli | none for lemma S; `diag` is Lemma P's and holds (3/2 − 3·5.7×10⁻⁹) | majorant |
-| 7 | `j1_labelflow_M3_rev.lemma_S`, `tubefac` | the integer 5781 is ⌈ρ_box/339.11⌉ of the **real** run | 8040 (b = 10⁻⁹), 12060 (1.5×10⁻⁹) from the complex tube, passed as `--tubefac` | replace |
-| 8 | `state_from_S`, `ball(r)`: acb(±r, ±r) added to Y_N | the tube is a bound on \|η\| of a complex function: already complex | none | majorant |
-| 9 | `label_frame`: `eigen_frame` (Rump on the ball G), order by Re λ mid, μ_hi, μ_lo from Re λ, δ = μ_hi − μ_lo | Re λ of a complex λ is used as the exponent: for real z > 0, \|z^λ\| = z^(Re λ), exact. Re λ of the label (3/2 + iμω) is −(3/2 − μ Im ω): **the growth is in μ_hi, μ_lo** | the ball G over the polydisc has Re λ spread 2·3·W₀ b = 3.4×10⁻⁸ (1.5×10⁻⁹); δ moves from 0.01937 by that; size of the factor in the next paragraph | majorant, if G is a complex ball over the polydisc |
-| 10 | `bridge` (H2), `closing`, `slow_data`: t₀^(−δ), `la.pow_arb(t0, −mu_hi)` | real z, positive exponents from item 9 | same code, with items 7, 9 | majorant |
-| 11 | `Panel` (label flow), propagator norm exp(m σ), `psi_blocks` (z^Λ with complex Λ, `la.cexp`) | the transport is for real U = 1/z; Z = z² A is a complex matrix already; the bound uses norms | none | majorant |
-| 12 | H2 on γ′: kernels exp((h_j − h_i)/2), h = Re 1/z | Re of **z**, not of p | none | majorant |
-| 13 | `peak`, `region`, `start`, `cell_field`: cells in z, Schwarz widening r = 10⁻⁶ about Y_in | the state is a ball: Y_N(p-ball) + tube | none | majorant |
-| 14 | `close`: ‖(I+R̃)⁻¹‖ from the radius of I + R̃ (Neumann series in ‖·‖∞) | norms | none | majorant |
-| 15 | B8(3) arc mode, LC(3), J-arc, (H8)(ii) (inputs of `start`, `inputs`, `close`) | `b8m3_cert.box_params`: complex squares already, "uniq" = X(3), 10⁻¹⁰; the J-arc record is at X(3) | the hull of X_ℂ is 12.5 times larger (1.25×10⁻⁹): B8(3)'s own closure holds at every width from 10⁻¹⁰ to 0.3 at ln n = 20 (`b8m3_widths_K4_arc.json`, K = 4, closes 1.1), but LC(3), the J-arc and (H8)(ii) are not rerun at 1.25×10⁻⁹ here | **not covered by this run** |
-| 16 | Y⁻ = conj(Y⁺) (b7_M3 `adjoint_run`: `ys = conj(yb)`, the union `H`) | exact for real p only. For complex p: Y⁻(p) = conj(Y⁺(p̄)), so on a polydisc symmetric under p → p̄ the union of Y⁺ and its conjugate ball is right; **the conjugate of Y⁺ at the same p is wrong** | the union (already in b7_M3); the label side carries both signs of μ and uses no conjugate | majorant; control in §4 |
-| 17 | the antisymmetry of Ψ (Ψ ≡ 0 once ψ_Φ(u\*) = 0) | a statement at the zero, real by A(3) | none: B7 uses bounds on R̃, Ẽ, ℓ̃ only, not Ψ ≡ 0 off the real axis | not needed |
-| 18 | Cauchy for DQ (b7_M3 `b7`, κ) | radius r_j = R_j − w_j around X(3) | κ measured below | the point of this note |
+| 1 | `lemma6_tube_box.corner_max` | max over the 2⁴ real sign vectors of Σ aₖ\|c + b g·s\|, "convex, so a corner" | triangle bound, `--corners=0` | replaced: ρ ×1.39 (2.7266×10⁶ against 1.9604×10⁶) |
+| 2 | `box_tube`, `xs_of` of the Lipschitz matrix | `acb(arb(v, b))`, imaginary radius 0; `b7_M3_tube_complex.json` kept it | imaginary radius b too | rerun: lip 0.993566, ρ 4.08966×10⁶ at 1.5×10⁻⁹, as that record to 5 digits |
+| 3 | Taylor models, `lower_ok` | none (acb coefficients, sums of moduli) | none | majorant |
+| 4 | ball run of Y_N (`lemma_S_M`, its `ok`) | real box | complex box: radii double (ρ 6.72×10¹⁹ against 3.36×10¹⁹ at 1.5×10⁻⁹) | **limits b < 5.4×10⁻⁷** |
+| 5 | `perron(sym=True)`, w_μ = min(w_μ, w_−μ) | a norm weight; lip recomputed with it; no conjugation | none | majorant |
+| 6 | `run_M(diag)`, \|t/z\|^(3/2 − μ Im ω) ≤ 1 | lemma S runs without `diag` | none (Lemma P's `diag`: 3/2 − 3·5.7×10⁻⁹) | majorant |
+| 7 | `lemma_S(tubefac)` | 5781 = ⌈ρ_box/339.11⌉ of the real tube | 8041 (10⁻⁹), 12060 (1.5×10⁻⁹), 16080 (2×10⁻⁹), 4023596 (5×10⁻⁷) | replaced |
+| 8 | `state_from_S`, `ball(r)` = acb(±r, ±r) | a bound on \|η\| of a complex function | none | majorant |
+| 9 | `label_frame`: Re λ for μ_lo, μ_hi, δ; `eigen_frame` | for real z, \|z^λ\| = z^(Re λ), exact | the frame of the complex ball G | majorant; growth below |
+| 10 | `bridge`, `closing`, `slow_data`: t₀^(−δ) | real z, exponents of item 9 | same code | majorant |
+| 11 | `Panel`, exp(mσ), `psi_blocks`; H2 kernels exp((h_j − h_i)/2), h = Re 1/z | Re of z, not of p; norms | none | majorant |
+| 12 | `peak`, `region`, `start`, `cell_field`, `inputs`, `close` | cells in z about the state ball | none | majorant |
+| 13 | B8(3): LC(3), (H8)(ii), J-arc | complex squares, at `uniq` (10⁻¹⁰); `b8m3_lcj` refuses other boxes | at 1.5×10⁻⁹: LC θ 0.0476, d₀ 2.38×10⁷ (≤ 2.43×10⁷); (H8)(ii) proved, δ_Φ 198.82, 185.69, 182.11, 181.41 at ln n 66, 73, 82, 100; J-arc θ 0.014557 with the guard widened by the driver | rerun |
+| 14 | Y⁻ = conj Y⁺ (`adjoint_run`) | exact for real p; for complex p Y⁻(p) = conj Y⁺(p̄) | the union already there; the label side carries both signs of μ | majorant; `reflect` |
+| 15 | antisymmetry of Ψ | a statement at the zero | not used by B7 | not needed |
 
-**Growth of the label's modulus.** ω = ω̂ + i η gives |z^(iμω)| = z^(−μη) for real z, so (1/z)^(3|η|) at μ = 3.
-|η| ≤ W₀ b = 3.8×10⁻⁹ (b = 10⁻⁹) or 5.7×10⁻⁹ (1.5×10⁻⁹):
+**Growth of the label** (`growth`; mpmath eigenvalues of the midpoint G are the independent value). For real z,
+\|z^(iμω)\| = z^(−μ Im ω). At Im ω = η = 5.7×10⁻⁹ the frame's z^(μ_lo) and z^(−μ_hi) move by 1 + 10⁻⁷ at z = 5.04×10⁻⁴,
+1 + 9×10⁻⁷ at t₀ = e^(−49.2), 1 + 1.4×10⁻⁶ at ε₀ = e^(−82). At η = 10⁻²: 1.09, 1.77, 2.59 (z^(μ_lo)) and 1.27, 4.59,
+12.7 (z^(−μ_hi)); the shifts of μ_lo, μ_hi are −1.16 η and +3.10 η. They sit in the ball's Re λ, so no new lemma is
+needed. Cover (`cover`): the discs of X_ℂ need b = 1.369×10⁻⁹, its squares 1.783×10⁻⁹ (B7_M3.md says 1.25×10⁻⁹).
 
-| z | 5.04×10⁻⁴ (flow start) | e^(−49.2) = t₀ (H2 anchor of the bridge) | e^(−82) = ε₀ |
-|---|---|---|---|
-| factor at \|η\| = 5.7×10⁻⁹ | 1 + 1.3×10⁻⁷ | 1 + 8.5×10⁻⁷ | 1 + 1.4×10⁻⁶ |
-| factor at \|η\| = 10⁻² (control) | 1.26 | 4.4 | 11.7 |
+## 2. Forecast (committed 23:40 UTC) against the result
 
-At the polydisc of this task the factor is below 1 + 2×10⁻⁶: it does not decide anything. No place has no replacement
-except item 15, which is B8(3)'s, outside the chain between the tube and `close`.
+| quantity | forecast | got |
+|---|---|---|
+| κ_R̃ | 1.0001 (1.00003 to 1.001) | 1.0000027 to 1.0000133 at 1.5×10⁻⁹: **below the range** |
+| κ_Ẽ, κ_ℓ̃ | 1.001 (1 to 1.1) | 1.0000010, 1.0000011: in range |
+| largest b | 2×10⁻⁹ to 10⁻⁸ | 5×10⁻⁷ passes: **miss**, 50 times above |
+| first failure | complex lip or Y_N radii | Y_N radii (item 4) |
+| time | tube 5 to 15 min, paths 30 to 60 | tube 36 s, flow 11.6 min, 4 + 3 targets 5 min on 2 processes: **miss**, low |
+| ln n₀ | 128.4 (+0.1 at most) | 128.4 |
+
+## 3. Results (`summary` → `b7_M3_complex_summary.json`; real = J1_close_M3's records at ±10⁻⁹, ×5781, `--U_far=1900 --piece_far=0.05`)
+
+| b (complex box) | 10⁻⁹ | 1.5×10⁻⁹ | 2×10⁻⁹ | 5×10⁻⁷ | 1.5×10⁻⁶ |
+|---|---|---|---|---|---|
+| ρ_box of the tube (K = 3); ρ_box ÷ largest ρ at 24 complex points | 2.7265×10⁶; 1.12 | 4.0897×10⁶; 1.12 | 5.4528×10⁶; 1.12 | 1.3645×10⁹; 1.12 | 4.1039×10⁹; 1.12 |
+| ‖R̃‖, ‖(I+R̃)⁻¹‖ (real 0.577932, 1.112180) | | 0.577935, 1.112183 | 0.577936, 1.112185 | 0.579200, 1.113674 | flow refused |
+| Σ; sup‖Ξ‖, sup‖w_P‖ in 10⁶ (real 1.576530; 6.6255, 3.8701) | | 1.576532; 6.6255, 3.8701 | 1.576533; 6.6256, 3.8701 | 1.577644; 6.6502, 3.8720 | |
+| radius of I + R̃ (real 7.3×10⁻⁷) | | 2.2×10⁻⁶ | 3.0×10⁻⁶ | 7.5×10⁻⁴ | |
+| ρ of `close` at ln n = 82, 100 (real 0.151, 0.0050); H1 to H5 | | 0.15096, 0.004982; ok | 0.15096, 0.004982; ok | 0.15152, 0.005002; ok | |
+
+Both chains, paths, peak and `region` are as the real ones: stage need/pad 0.0105, 0.0158, 0.0227, 0.0022, 0.162 (J1
+chain to u\*) and 0.873, 0.17, 0.135 (u\* chain), equal to 4 digits; ln of boundary ÷ half ball −63.4 (arc), −59.6 (γ′),
+−22.3 (real). **Points.** `seg` at 6 complex points (\|δᵢ\| = 1.5×10⁻⁹, phases 0, π/2, ±π/4, alternating, mixed) and the
+flow at 2: every value is inside the polydisc record. The label matrix moves by 1.4×10⁻⁹ over the points against the
+record's radius 5×10⁻⁶: **the κ above is wrapping, not sensitivity**. The real J1 record is exceeded by 2×10⁻⁹ (μ_hi,
+T_F).
+
+## 4. Controls (exit code = wanted; `b7_M3_complex_controls.json`)
+
+- **Polydisc 1000 times larger:** the tube alone at 1.5×10⁻⁶ holds (0); the label flow at 1.5×10⁻⁶ exits 1 (lemma S's
+  plain run does not close); at M = 1 the flow at 2×10⁻³ exits 1. **Conjugation kept** (`reflect --mutate=conj`): 1
+  (relative error 4.3 at a coefficient); clean 0 (10⁻⁷³).
+- **Growth left out** (`growth --eta=1e-2 --mutate=nogrowth`): 1, bound ÷ direct 0.916, 0.564, 0.385 at z_s, t₀, ε₀;
+  with it 0, η = 5.7×10⁻⁹ 0.
+- Tube with real corners at complex points 1, `--tmut=jet` 1; `m1start --bar=0.999` 1 (clean 0); points against the real
+  record 1 (0 against the complex one); flow at points with the record's radii ×10⁻⁴ 1 (0 at ×1); `b7cx` at ln n = 128.4
+  0, with C_E ×10⁶ 1, at 128.3 1; `close --mutate=pad` 1.
+
+## 5. Found, not done, reproduce
+
+- **Found.** (a) `j1_close_M3.py h2` does not forward `--box`/`--tubefac` to the bridge (it reads 10⁻⁹ and 5781 whatever
+  is said); `h2cx` does. (b) `b7_M3.py ell` hard-codes `Inner(1e-9, 5781)` and `b7` reads `j1_close_M3_*.json` by name:
+  `mkwork` + `b7cx` swap the folder. (c) B7_M3.md's evidence flow at 2×10⁻⁹ (Σ 1.5808, "κ near 1") lacked
+  `--U_far=1900 --piece_far=0.05`: with them Σ = 1.576533, Ξ and w_P are the real ones. (d) `b8m3_lcj.py`'s `CERT_BOXES`
+  guard refuses any box but `uniq` and `zero`. (e) My first flows had the (c) fault too: kept as `*_nofar`.
+- **Not done.** A second reader of the driver; the J-arc stays *numerical evidence*; b between 5.2×10⁻⁷ and 5.4×10⁻⁷
+  (the gate flips there, nothing run); u\* = 0.0045, 0.0072; the label flow past 5×10⁻⁷.
+- **Reproduce** (solver/proof): `b7_M3_complex.py tube --box=1.5e-9`; `bash b7_M3_complex.sh $RAW 1.5e-9 12060`;
+  `bash b7_M3_complex_b8.sh $RAW 1.5e-9`; `b7_M3_complex.py summary --raw=$RAW --boxes=1.5e-9,2e-9,5e-7 --out=s.json`;
+  `bash b7_M3_complex_controls.sh $RAW c.json`; then
+  `b7_M3.py b7 --M=3 --adj=b7_M3_adj_M3_0.00855.json --lnmin=100 --kappa=1.0001` (u\* chain: add
+  `--chain=0.0033,0.0048,0.00855 --chain_lnn=100 --chain_anchor=0.0026 --paths=b7_M3_path_far.json`).
