@@ -211,9 +211,10 @@ and let M(·) be the bound of Lemma 3 as a function of the five norms. Then
 two terms. M is the same sum with every factor replaced by its norm bound, so all its terms are nonnegative. For one
 product, ‖Π(fᵢ+Δᵢ) − Πfᵢ‖ ≤ Π(‖fᵢ‖+‖Δᵢ‖) − Π‖fᵢ‖. ∎
 
-**Complex t.** Take |t| ≤ r with e_r = |m| + hr and δω = Σ_{k≥1}|ω̄ₖ|rᵏ. The constants are ε = e_r, ε₁ = e_r/(1−e_r),
-q = δω/ω̄₀, β = 1/(ρ(1−q)), γ = 1/(2ρ(1−q)), d = 1/(1 − ε₁(2J+4)) on the powers p ≤ J+1, κ = d/(1−e_r),
-α = (1/√(1+ω̄₀²) + e_r)/(1−q) and, for the direction ω, w = ω̄₀(1−q). The norms of Ȳ, c̄, Ē, Z̄ and of the defects are bounded by Σ‖kth coefficient‖rᵏ.
+**Complex t.** Take |t| ≤ r with e_r = |m| + hr and δω = Σ_{k≥1}|ω̄ₖ|rᵏ. The constants are ε = e_r, ε₁ = e_r/(1−e_r), q
+= δω/ω̄₀, β = 1/(ρ(1−q)), γ = 1/(2ρ(1−q)), d = 1/(1 − ε₁(2J+4)) on the powers p ≤ J+1, κ = d/(1−e_r), α = (1/√(1+ω̄₀²) +
+e_r)/(1−q) and, for the direction ω, w = ω̄₀(1−q). The norms of Ȳ, c̄, Ē, Z̄ and of the defects are bounded by Σ‖kth
+coefficient‖rᵏ.
 
 **Lemma 4 (analyticity).** If q < 1 and ε₁(2J+4) < 1, then for every unit h the vector g(t) = P DΦ(x̄(t), e(t)) h is
 analytic on |t| ≤ r, and ‖g‖ ≤ M, where M comes from Lemmas 1 and 3 with the constants above.
