@@ -2,10 +2,11 @@
 """Is there a zero of the selection rule off the ladder? (#1326) The count at D = infinity, M = 3, of the two areas no
 count had covered, with third_zero.py's tuned r1 (xi1 0.12, 128 bits, Taylor order 20, local tolerance 1e-22):
     gap1  A 1.65-3.95 x w/w_inf 1.05-1.80        gap2  A 5.45-7.05 x w/w_inf 1.00-2.20
-D is a folder of raw I1326-win2-gap/ (of choptuik-large-d-raw); D/gap1 and D/gap2 hold g_grid.jsonl and its records,
-D/known the known-answer box, D/seed nothing that the commands below need.
+    gap3  A 0.25-1.65 x w/w_inf 1.05-3.05        gap4  A 1.65-3.95 x w/w_inf 1.80-3.05
+D is a folder of raw I1326-win2-gap/ (of choptuik-large-d-raw); D/gapN holds gap N's g_grid.jsonl and its records,
+D/known the known-answer box. A gap without a grid in D is left out.
 
-    python3 gap_count.py list --gap=1|2 --out=list.txt      the base grid's points
+    python3 gap_count.py list --gap=1|2|3|4 --out=list.txt      the base grid's points
     python3 gap_count.py known --dir=D/known [--mutate=noplant|nozero|place]
         the box A 3.70-3.85 x w 1.10-1.20 around the second zero: one ZERO cell, holding the stored zero; with a factor
         planted at PLANT, two, one of them holding the plant; the located zero against hier.py's stored one. Exit 0 iff
@@ -17,7 +18,7 @@ D/known the known-answer box, D/seed nothing that the commands below need.
         tuned (B3, C3) must be each other's prediction along the edge, |p_q - p_k - (C_k + C_q)/2 (dA, dw)| at most
         SHEET (two roots of S3 = 0 at one point differ by 0.034 or more in F3, 0.068 in (B3, C3):
         notes/DIRECTION_REVIEW.md 2.3). --mutate=sheet moves one corner's B3 by 0.068: must exit 1. --need=DIR writes
-        the midpoints still to compute, DIR/need1.txt and need2.txt. Exit 0 iff every valued edge passes the sheet test.
+        the midpoints still to compute, DIR/needN.txt. Exit 0 iff every valued edge passes the sheet test.
 """
 import csv
 import json
@@ -30,7 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import third_zero as T  # noqa: E402
 
-GAPS = {"1": ((1.65, 0.1, 24), (1.05, 0.05, 16)), "2": ((5.45, 0.1, 17), (1.00, 0.05, 25))}
+GAPS = {"1": ((1.65, 0.1, 24), (1.05, 0.05, 16)), "2": ((5.45, 0.1, 17), (1.00, 0.05, 25)),
+        "3": ((0.25, 0.1, 15), (1.05, 0.1, 21)), "4": ((1.65, 0.1, 24), (1.80, 0.1, 13))}
 KNOWN = ((3.70, 0.05, 4), (1.10, 0.025, 5))
 ZERO2 = (3.770594553, 1.128592497)         # hier.py, xi1 0.2 (data/second_zeros_by_M.csv)
 ZERO2_B = (3.770595534, 1.128593739)       # hier.py, xi1 0.15
