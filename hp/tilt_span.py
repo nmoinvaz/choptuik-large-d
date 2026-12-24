@@ -91,10 +91,13 @@ class Lines:
         self.w = (-1.0) ** np.arange(n)
         self.w[[0, -1]] /= 2
         self.f = []
-        for a, b in zip(self.nodes, self.nodes[1:]):
+        segs = meta.get("segs") or s.plan(zh, zl, TS, HM)
+        for a, b, g in zip(self.nodes, self.nodes[1:], segs):
             x = [float(v) for v in (a + b) / 2 + (b - a) / 2 * self.t]
             x[0], x[-1] = a, b
-            h, low = renode(s, zh, zl, self.nodes, x, self.M)
+            h, low = renode(s, zh, zl, self.nodes, x, self.M, h=float(np.abs(np.diff(g)).min()))
+            if not np.isfinite(h).all():
+                raise SystemExit(f"the state cannot be read between {a:g} and {b:g}")
             self.f.append((np.asarray(h) + np.asarray(low))[2 * self.M:2 * self.M + 4 * self.M * n].reshape(n, 4, self.M))
 
     def at(self, x):
