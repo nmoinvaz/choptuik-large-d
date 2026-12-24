@@ -6,7 +6,9 @@
    |u| = const to the real axis (lemma6b1_estimate_M.py's right-hand side). At points of the annulus: Taylor
    coefficients by Picard iteration (lemma6b1_estimate_M.root_test's way), the root test for the distance to the
    nearest singularity, and the ratio method (C. Domb, M. F. Sykes, Proc. R. Soc. A 240 (1957) 214) for where it is.
-2. chart: the centre record certify_M2.py chart reads (p^, the tilt C) from a record of m7_zero_mp.py.
+2. chart: the centre record certify_M2.py chart reads (p^, the tilt C) from a record of m7_zero_mp.py. A run record
+   keeps Dg to 20 digits, which at M = 9 leaves C wrong in the fourth: enough to plan with, not for a certificate,
+   whose centre record is m7_zero_mp.py check --out (60 digits).
 
     python3 m9_pilot.py probe --M=9 --p=A,wf,B3,C3,...,B9,C9 --out=f.json
     python3 m9_pilot.py control [--mutate=sign]     M = 1: the branch point that the ratio method finds must be one:
