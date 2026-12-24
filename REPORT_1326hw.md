@@ -4,8 +4,10 @@
 
 - **Area 5** (A 3.95-5.55 x w/w_inf 1.45-2.45, radius 0.12): winding 0 on 100% of the area, no zero, no point without a
   value.
-- **Area 10** (A 5.55-7.15 x w/w_inf 0.30-1.10, radius 0.15): winding 0 (CLEAR) on 43.73% of the area, two zeros located,
-  at (7.012253, 0.502467) and (6.281668, 0.473998), no value on 37.32% (25.60% INCOMPLETE, 11.72% open) and 18.96% undecided (REFINE).
+- **Area 10** (A 5.55-7.15 x w/w_inf 0.30-1.10, radius 0.15): winding 0 (CLEAR) on 43.73% of the area, two zeros
+  located,
+  at (7.012253, 0.502467) and (6.281668, 0.473998), no value on 37.32% (25.60% INCOMPLETE, 11.72% open) and 18.96%
+  undecided (REFINE).
 
 "Zero" means a zero of r1 at M = 3. It says nothing on whether higher harmonics confirm it (#1027's rule).
 
@@ -141,7 +143,8 @@ The base, origin/wip/i1326-gapcount, has gained three commits since I branched (
 
 ## Commands, exit codes, decisive lines
 
-The repository scripts run from `solver/inner_stokes` or the root, my own (`python3 ...`) from $OUT; $OUT is C:/Users/nathan/Source/out-1326hw (raw folder `I1326-surface-count/`). The full
+The repository scripts run from `solver/inner_stokes` or the root, my own (`python3 ...`) from $OUT; $OUT is
+C:/Users/nathan/Source/out-1326hw (raw folder `I1326-surface-count/`). The full
 list is `logs/steps.log`.
 
 | command | exit | decisive line |
@@ -237,10 +240,13 @@ list is `logs/steps.log`.
 
 ## Proposed findings row
 
+```
 D = ∞, M = 3 (numerical evidence): A 3.95–5.55 × ω/ω∞ 1.45–2.45 winds 0 everywhere. A 5.55–7.15 × ω/ω∞ 0.30–1.10 (ξ₁ 0.15) has two located zeros, (7.012253, 0.502467) and (6.281668, 0.473998), |F₃/F₁| 0.247 and 0.245, not followed to M = 5. 43.7% of that area winds 0; the rest is undecided, without values or open. Raw I1326-surface-count/.
+```
 
 ## Proposed issue comment
 
+```markdown
 Two more winding counts at D = ∞, M = 3 (numerical evidence; branch `wip/i1326-highcount`, raw `I1326-surface-count/`).
 
 - A 3.95–5.55 × ω/ω∞ 1.45–2.45: winding 0 on every cell, every point valued. No zero.
@@ -254,6 +260,7 @@ Two more winding counts at D = ∞, M = 3 (numerical evidence; branch `wip/i1326
 Neither has been followed to M = 5. Two earlier low-frequency zeros with similar ratios did not converge there, so these are not solutions yet.
 
 The second area is only partly counted. 43.7% winds 0, 19.0% is undecided, 25.6% lacks a corner, and ω/ω∞ ≤ 0.4 above A = 5.65 (11.7%) is open because the inner integration fails there. Six more leaves wind ±1 on a step near 180° and are undecided.
+```
 
 ## Area 10: every cell that is not CLEAR
 
