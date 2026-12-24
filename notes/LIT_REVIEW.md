@@ -3005,6 +3005,13 @@ Two papers of the Vienna authors must be kept apart:
 | Ecker, Ecker, Grumiller, Jechtl, arXiv:2602.10185 | "closely follows" the earlier shooting codes; the constraint is solved for the metric at each x, because "it can be solved exactly" there; horizon series in x − 1 to order 2, or 3 from D 4.8; "the closest converged result", then quadratic extrapolation, steps of about 0.01 in D | 3.05 to 5.5 |
 | Ecker, Ecker, Grumiller, arXiv:2611.07007 | the Reiterer–Trubowitz system, all fields at once on a Fourier × Chebyshev grid; the Ω₅ equations are not solved; no horizon series; steps of 1/2 in D by linear extrapolation | 4 to 200 |
 
+**Their code** (github.com/EckerChristian/CriticalSpacetimeCrystal at f002d0af, read, not run).
+`code/delta/inner/fieldsfromy.f` gets ia2 = 1/a² at every x from a linear periodic equation in τ, "Calculate ia2 from
+its constraint: ia2,tau + coeff1 ia2 + coeff2 = 0", with coeff2 = D − 3 and coeff1 = −(D − 3) − (a quadratic in the two
+scalar fields). That is the momentum constraint in the form our form S solves. `derivs.f` steps only the two scalar
+fields and f (our c) in x, so the Hamiltonian constraint is not integrated. The README calls the code a modified version
+of Martín-García and Gundlach's of 2003 (gr-qc/0304070), generalized to every D. The 2003 original was not seen.
+
 | claim | closest prior work read | verdict |
 |---|---|---|
 | form A: a momentum violation grows like x^−(n−1) | Bondi, van der Burg and Metzner (1962) and Sachs (1962), as told by Winicour, arXiv:0810.1903 Sec. 4.2.1 and arXiv:1105.3493 Eqs. (3.4)–(3.6): with the main equations solved, the Bianchi identity leaves (r² G_A^r)_,r = 0 and (r² G_u^r)_,r = 0 | **the same kind of identity.** On form A's equations ours is x^(n−1) c E = constant in x (checked symbolically; with x^(n−2) it fails). Its use to explain why a critical-collapse solver fails at large D was not found |
