@@ -1,0 +1,75 @@
+box,J,M,N,mutate,class,count,largest_ratio,over_1,at
+0 1/1000,16,9,9,,at a node: near column / z,108,0.999999,0,node 7 j 17 mu 1
+0 1/1000,16,9,9,,at a node: column of w / zw,9,0.00301238,0,node 8
+0 1/1000,16,9,9,,at a node: |X'F| / R,9,0.98413,0,node 8
+0 1/1000,16,9,9,,change of |Y| / allowed by grow,16,0.99781,0,node 8 x -0.9255
+0 1/1000,16,9,9,,change of |c| / allowed by grow,16,0.0827055,0,node 8 x -0.9255
+0 1/1000,16,9,9,,change of |W| / allowed by grow,16,0.132254,0,node 8 x -0.9255
+0 1/1000,16,9,9,,change of |Z| / allowed by grow,16,0.057901,0,node 8 x -0.9255
+0 1/1000,16,9,9,,change of |G| / allowed by grow,16,0.0379051,0,node 8 x -0.9255
+0 1/1000,16,9,9,,change of |E| / allowed by grow,16,0.434939,0,node 8 x -0.9255
+0 1/1000,16,9,9,,change of |P| / allowed by grow,16,0.465485,0,node 8 x -0.9255
+0 1/1000,16,9,9,,near column / bound on the box,1040,0.655267,0,x 1.0000 j 17 mu 1
+0 1/1000,16,9,9,,near column / its own interpolation,1040,0.655267,0,x 1.0000 j 17 mu 1
+0 1/1000,16,9,9,,column of w / its own interpolation,40,4.02869e-05,0,x 1.0000
+0 1/1000,16,9,9,,|X'F| / bound on the box,40,3.00628e-07,0,x 1.0000
+0 1/1000,16,9,9,,column j >= J+2 / nearest node's high,240,0.728023,0,x -0.8647 j 18 mu 1
+0 1/1000,16,9,9,,column |mu| > M2 / nearest node's wide,360,9.78068e-07,0,x -0.9567 j 0 mu 23
+0 1/1000,16,9,9,,rise: sum |G'h| y^(p - j) / Op_y,360,0.0542541,0,x -1.0000 j 17 mu 23
+0 1/1000,16,9,9,,e part of A_e; shifts up to 4 / its bound,360,0.0530905,0,x 0.1535 j 17 mu 23
+0 1/1000,16,9,9,,e part of A_e; shifts up to 8 / its bound,360,0.0445441,0,x 0.1535 j 17 mu 23
+0 1/1000,16,9,9,,e part of A_e; shifts up to 12 / its bound,360,0.0342756,0,x 0.1535 j 17 mu 23
+0 1/1000,16,9,9,,tau; H frozen above 20: column,33,1.52401e-12,0,x 1.0 h (17; 1)
+0 1/1000,16,9,9,,tau; H frozen above 20: X'F,3,4.3862e-14,0,x 1.0
+0 1/1000,16,9,9,,tau; H frozen above 24: column,33,3.69547e-13,0,x 1.0 h (17; 1)
+0 1/1000,16,9,9,,tau; H frozen above 24: X'F,3,1.51121e-14,0,x 0.0
+0 1/1000,16,9,9,,tau; H frozen above 32: column,33,3.20708e-14,0,x 1.0 h (17; 1)
+0 1/1000,16,9,9,,tau; H frozen above 32: X'F,3,2.2409e-15,0,x 0.0
+0 1/1000,16,9,9,,tau; H frozen above 48: column,33,4.02348e-16,0,x 0.0 h (17; 1)
+0 1/1000,16,9,9,,tau; H frozen above 48: X'F,3,3.10127e-17,0,x 0.0
+0 1/1000,16,9,9,,tau; H frozen above 80: column,33,1.18486e-19,0,x 0.0 h (17; 1)
+0 1/1000,16,9,9,,tau; H frozen above 80: X'F,3,4.03921e-21,0,x 0.0
+0 1/1000,16,9,9,,ellipse 3: |(1 - X'F')h| / B; Y,228,0.00260658,0,theta 0.05 h (17; 1)
+0 1/1000,16,9,9,,ellipse 3: |F'h| / ((B-1)/|X'|); Y,228,0.0240969,0,theta 4.68 h (1; 1)
+0 1/1000,16,9,9,,ellipse 3: |(1 - X'F')h| / B; w,12,1.70046e-11,0,theta 0.05 h w
+0 1/1000,16,9,9,,ellipse 3: |F'h| / ((B-1)/|X'|); w,12,0.0186858,0,theta 0.05 h w
+0 1/1000,16,9,9,,ellipse 3: |X'F| / B,12,9.92046e-14,0,theta 0.05
+0 1/1000,16,9,9,,ellipse 3: |F| / (B/|X'|),12,2.60565e-07,0,theta 0.05
+0 1/1000,16,9,9,,ellipse 4: |(1 - X'F')h| / B; Y,228,0.0023304,0,theta 0.37 h (17; 1)
+0 1/1000,16,9,9,,ellipse 4: |F'h| / ((B-1)/|X'|); Y,228,0.0182369,0,theta 1.57 h (3; 1)
+0 1/1000,16,9,9,,ellipse 4: |(1 - X'F')h| / B; w,12,1.43479e-11,0,theta 6.04 h w
+0 1/1000,16,9,9,,ellipse 4: |F'h| / ((B-1)/|X'|); w,12,0.0168057,0,theta 6.04 h w
+0 1/1000,16,9,9,,ellipse 4: |X'F| / B,12,8.40277e-14,0,theta 6.04
+0 1/1000,16,9,9,,ellipse 4: |F| / (B/|X'|),12,2.36237e-07,0,theta 6.04
+0 1/1000,16,9,9,,ellipse 5: |(1 - X'F')h| / B; Y,228,0.0020652,0,theta 0.24 h (17; 1)
+0 1/1000,16,9,9,,ellipse 5: |F'h| / ((B-1)/|X'|); Y,228,0.0160109,0,theta 2.72 h (3; 1)
+0 1/1000,16,9,9,,ellipse 5: |(1 - X'F')h| / B; w,12,1.18546e-11,0,theta 0.24 h w
+0 1/1000,16,9,9,,ellipse 5: |F'h| / ((B-1)/|X'|); w,12,0.0148152,0,theta 0.24 h w
+0 1/1000,16,9,9,,ellipse 5: |X'F| / B,12,7.02467e-14,0,theta 0.24
+0 1/1000,16,9,9,,ellipse 5: |F| / (B/|X'|),12,2.1189e-07,0,theta 0.24
+0 1/1000,16,9,9,,ellipse 6: |(1 - X'F')h| / B; Y,228,0.0017694,0,theta 0.13 h (17; 1)
+0 1/1000,16,9,9,,ellipse 6: |F'h| / ((B-1)/|X'|); Y,228,0.00803069,0,theta 5.29 h (7; 1)
+0 1/1000,16,9,9,,ellipse 6: |(1 - X'F')h| / B; w,12,9.56214e-12,0,theta 6.25 h w
+0 1/1000,16,9,9,,ellipse 6: |F'h| / ((B-1)/|X'|); w,12,0.0127315,0,theta 6.25 h w
+0 1/1000,16,9,9,,ellipse 6: |X'F| / B,12,5.79489e-14,0,theta 6.25
+0 1/1000,16,9,9,,ellipse 6: |F| / (B/|X'|),12,1.87758e-07,0,theta 6.25
+0 1/1000,16,9,9,,ellipse 8: |(1 - X'F')h| / B; Y,228,0.00112412,0,theta 0.29 h (17; 1)
+0 1/1000,16,9,9,,ellipse 8: |F'h| / ((B-1)/|X'|); Y,228,0.00785689,0,theta 1.29 h (0; 1)
+0 1/1000,16,9,9,,ellipse 8: |(1 - X'F')h| / B; w,12,5.46756e-12,0,theta 0.29 h w
+0 1/1000,16,9,9,,ellipse 8: |F'h| / ((B-1)/|X'|); w,12,0.008185,0,theta 0.29 h w
+0 1/1000,16,9,9,,ellipse 8: |X'F| / B,12,3.65912e-14,0,theta 0.29
+0 1/1000,16,9,9,,ellipse 8: |F| / (B/|X'|),12,1.36927e-07,0,theta 0.29
+0 1/2000,60,31,25,,at a node: near column / z,54,0.995154,0,x -0.9980 j 61 mu 1
+0 1/2000,60,31,25,,column of w / its own interpolation,20,8.71145e-05,0,x 1.0000
+0 1/2000,60,31,25,,column j >= J+2 / nearest node's high,100,0.824928,0,x 1.0000 j 62 mu 1
+0 1/2000,60,31,25,,column |mu| > M2 / nearest node's wide,140,0.0862236,0,x -0.9980 j 61 mu 103
+0 1/2000,60,31,25,,near column / bound on the box,306,0.795972,0,x 1.0000 j 61 mu 1
+0 1/2000,60,31,25,,near column / its own interpolation,306,0.795972,0,x 1.0000 j 61 mu 1
+0 1/2000,60,31,25,,|X'F| / bound on the box,3,0.00473056,0,x 0.999000
+D 300,66,31,,,column |mu| > M2 / nk_point's wide,24,0.059097,0,j 67 mu 123 value 0.0433
+214907532198/79583699,30,17,,,state's box: weighted norm / Exact's,30,1,0,Y1; sigma 0.0; x 1.05
+214907532198/79583699,30,17,,,state's box: distance from the moved state / its remainder,30,0.929127,0,Y1; sigma 0.0; x 1.35
+214907532198/79583699,30,17,,,state's box: |(H' - H) E/H| / change()'s,6,1,0,sigma 0.0; x 1.05; e' - e -2e-06
+214907532198/79583699,30,17,,,small box: weighted norm / Exact's,10,1,0,Y; sigma 0.0; x 1.05
+214907532198/79583699,30,17,,,small box: distance from the moved state / its remainder,10,0.97739,0,P; sigma 0.0; x 1.05
+214907532198/79583699,30,17,,,small box: |(H' - H) E/H| / change()'s,2,0.2804,0,sigma 0.0; x 1.05; e' - e -2e-06
