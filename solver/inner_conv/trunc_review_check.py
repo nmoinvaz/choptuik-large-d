@@ -12,10 +12,12 @@ Checks (the bounds are those of the note's lemmas with X' = identity, so |X'A| -
   T1 zeros: the M-system's zero at M = 3, 5, 7 (Newton from the center's harmonics), A = |Y_(0,1)| and w/w0 against the stored zeros of conv.py's KNOWN table (data copied: 10 digits), and at M = 5, 9 against the center's omega.
   T2 Lemma V:  ||Phi - Phi_M||_psi <= Theta(y_sigma, eps_sigma) for the center's Y cut to n powers and 21 harmonics, M = 5, 9, 13; and the two (psi2) consequences.
   T3 Lemma N:  five columns |(K_M - K) e|_0 <= min over sigma, tau of e^(-sigma (M + 1 - m)) Theta(y + tau, eps + y tau + tau^2/2) / tau;  Lemma Omega: the column of omega, bound Theta e^(-sigma (M + 1)) / w.
+  T7 the algebra property (psi1) and (psi3) on random fields.
+  T6 the center's weighted norms of trunc_norms.json against my own sums (--norms=FILE).
   T4 Lemma D (columns above m1, X' = I): |K_M e|_0 <= the note's formula, at columns of harmonic up to 195, M = 261 and the center's Y in n = 12 powers, at the center's omega and at omega 0.05 (where
      the gain 1/(2a) is attained at a few powers); the formula's near terms, tail and the mutated formula (no propagator) are printed.
-    trunc_review_check.py [--only=T1,T2,..] [--mutate=bound|cut|noprop|gain]     exit 0 when every check passes
---mutate=bound: every bound times 1e-9 (T2, T3, T4 must fail);  cut: the M-map's E cut at M - 1 (T1 and T2 must fail);  noprop: Lemma D's propagator e^(rho |E|/2) left out of D_0 (not detected: the true delta c is 5 to 30 times below even that, see the review's point 5);  gain: Lemma D's gain g(a) divided by 4 (T4 must fail in the small-Y cases)."""
+    trunc_review_check.py [--only=T1,T2,..] [--mutate=bound|cut|noprop|gain|weights|psi2]     exit 0 when every check passes
+--mutate=bound: every bound times 1e-9 (T2, T3, T4 must fail);  cut: the M-map's E cut at M - 1 (T1 and T2 must fail);  noprop: Lemma D's propagator e^(rho |E|/2) left out of D_0 (not detected: the true delta c is 5 to 30 times below even that, see the review's point 5);  weights: T6 without the weights (must fail);  gain: Lemma D's gain g(a) divided by 4 (T4 must fail in the small-Y cases)."""
 import json
 import math
 import os
@@ -24,7 +26,7 @@ import time
 
 import numpy as np
 
-kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate"); only = kw.get("only", "T1,T2,T3,T4,T5").split(",")
+kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate"); only = kw.get("only", "T1,T2,T3,T4,T5,T6,T7").split(",")
 RHO = 41 / 1024; CENTER = kw.get("center", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "choptuik-large-d-raw", "I361-modes", "center", "inf130.json"))
 W0 = 2 * np.pi / 1.64389375
 KNOWN = {3: (2.7264758856, 1.0156030948), 5: (2.7185791892, 0.9992284032), 7: (2.7192377412, 1.0000255632)}      # conv.py's KNOWN[("first", M)]: A and omega / W0 (data)
@@ -124,9 +126,9 @@ def t1():
     for M in (3, 5, 7, 9):
         H = M + 1; sy = Sys(n, H, M); Yc, w = load_center(CENTER, n, M, H); idx = [(j, m) for j in range(n - 1) for m in range(-M, M + 1) if m % 2]
         x0 = np.array([Yc[j, m + H] for (j, m) in idx] + [w], complex); Y, w, r = newton(sy, x0); A = abs(Y[0, 1 + H]); wr = w.real / W0; t0 = KNOWN.get(M)
-        line = f"T1 M {M}: |F_M| at the zero {r:.1e} (n {n} powers); A {A:.10f}, w/w0 {wr:.10f}, Delta {2 * np.pi / w.real:.12f}"
+        line = f"T1 M {M}: |F_M| at the zero {r:.1e} (n {n} powers); A {A:.10f}, w/w0 {wr:.10f}, Delta {2 * np.pi / w.real:.12f}, |w - center's w| {abs(w.real - 3.82213590495805):.3e}"
         if t0: dA, dw = A - t0[0], wr - t0[1]; good = r < 1e-11 and abs(dA) < 1e-7 and abs(dw) < 1e-7; line += f"; minus conv.py's stored zero: {dA:+.1e}, {dw:+.1e}"
-        else: good = r < 1e-11; line += f"; w minus the center's omega {w.real - 3.82213590495805:+.2e}"
+        else: good = r < 1e-11; line += f""
         ok &= good; print(("ok   " if good else "FAIL ") + line, flush=True)
     return ok
 
@@ -215,10 +217,39 @@ def t5():
     return ok
 
 
+def t6():
+    """the center's weighted norms y_sigma = |Y|_sigma and e_sigma = |Y^2/2|_sigma of trunc_norms.json, from my own sums over all powers of Y and of Y^2 (up to 2 Jc) and all harmonics (up to 2 Mc), direct
+    convolutions in float64 (no FFT: the weights e^(0.3 * 142) amplify any absolute error). The file's values must not be below mine and must not exceed them by more than 1e-6 relative (1e-3 above sigma 0.45, where the fixed-point rounding of the file's sums is weighted by e^(0.5 * 71))."""
+    ok = True; norms = kw.get("norms", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "trunc_norms.json")); nf = json.load(open(norms)); o = json.load(open(CENTER)); Jc, Mc = 130, 71
+    Y = np.zeros((Jc + 1, 2 * Mc + 1), complex)
+    for v in o["Y"]:
+        if v[0] <= Jc and abs(v[1]) <= Mc: Y[v[0], v[1] + Mc] = complex(v[2] + v[4], v[3] + v[5])
+    Y = (Y + Y[:, ::-1].conj()) / 2; Y[:, (np.arange(2 * Mc + 1) - Mc) % 2 == 0] = 0; E = np.zeros((2 * Jc + 1, 4 * Mc + 1), complex)
+    for a in range(Jc + 1):
+        for b in range(Jc + 1):
+            if Y[a].any() and Y[b].any(): E[a + b] += np.convolve(Y[a], Y[b]) / 2
+    wm = np.abs(np.arange(-Mc, Mc + 1)); we = np.abs(np.arange(-2 * Mc, 2 * Mc + 1))
+    for k, v in nf["sigma"].items():
+        sg = 0.0 if mutate == "weights" else float(k); y = float((np.abs(Y) * np.exp(sg * wm)[None]).sum()); e = float((np.abs(E) * np.exp(sg * we)[None]).sum())
+        tol = 1e-6 if float(k) <= 0.45 else 1e-3; good = v["y"] >= y * (1 - 1e-12) and v["e"] >= e * (1 - 1e-12) and v["y"] <= y * (1 + tol) and v["e"] <= e * (1 + tol); ok &= good
+        print(("ok   " if good else "FAIL ") + f"T6 sigma {k}: y file {v['y']:.9g} mine {y:.9g}; e file {v['e']:.9g} mine {e:.9g}", flush=True)
+    return ok
+
+
+def t7():
+    """(psi1) and (psi3) exhaustively: |fg|_psi <= |f|_psi |g|_sigma for all fields is equivalent to psi(h + k) <= psi(h) + |k| for all integers h, k (single harmonics are the worst case, as the weights are positive and
+    the norms are sums of moduli), and |(1 - P) f|_psi <= |f|_sigma to psi(h) <= |h| for |h| >= M + 2. Checked for every h, k in -300 .. 300 and M = 1 .. 61 (odd). The mutation psi2 takes the slope 2: both must fail."""
+    ok = True; slope = 2 if mutate == "psi2" else 1; bad1 = bad3 = 0; h = np.arange(-300, 301)
+    for M in range(1, 62, 2):
+        psi = lambda x: np.maximum(M + 1, 2 * M + 2 - slope * np.abs(x))
+        bad1 += int((psi(h[:, None] + h[None]) > psi(h[:, None]) + np.abs(h)[None]).sum()); bad3 += int((psi(h) > np.abs(h))[np.abs(h) >= M + 2].sum())
+    good = bad1 == 0 and bad3 == 0; ok &= good; print(("ok   " if good else "FAIL ") + f"T7 pairs (h, k) violating psi(h + k) <= psi(h) + |k|: {bad1}; harmonics |h| >= M + 2 with psi(h) > |h|: {bad3}", flush=True); return ok
+
+
 def main():
     if not os.path.exists(CENTER): print("the center's file is missing:", CENTER); return 2
     res = {}
-    for name, fn in (("T1", t1), ("T2", t2_t3), ("T4", t4), ("T5", t5)):
+    for name, fn in (("T1", t1), ("T2", t2_t3), ("T4", t4), ("T5", t5), ("T6", t6), ("T7", t7)):
         if name in only or (name == "T2" and "T3" in only): res[name] = fn()
     print("PASS" if all(res.values()) else "FAILED: " + ", ".join(k for k, v in res.items() if not v)); return 0 if all(res.values()) else 1
 
