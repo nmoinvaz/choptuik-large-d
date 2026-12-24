@@ -28,8 +28,8 @@ The M = 5 zero of the same winding nearest to (7.012, 0.5025) is (7.091649, 0.52
 distance, not a continuation.
 
 Digits are those of `solver/inner_stokes/data/low_zeros_by_M.csv`. No ± is quoted: each listed zero is a full Newton
-solve that agrees at radii 0.15 and 0.12 to better than 2×10⁻¹⁶, except two rows I did not solve: the laptop's, and x1 at M = 3
-(`hp/i1080/zeros.csv`).
+solve that agrees at radii 0.15 and 0.12 to better than 2×10⁻¹⁶, except two rows I did not solve: the laptop's, and x1
+at M = 3 (`hp/i1080/zeros.csv`).
 
 ## Why there is a chain
 
