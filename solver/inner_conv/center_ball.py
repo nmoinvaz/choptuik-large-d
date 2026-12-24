@@ -6,10 +6,12 @@ and omega (center_from_state.py: its j = 0 row), so this measures the j = 0 part
 bound of the distance in the full norm. The rows j >= 1 of the solver's solution are not data: the forward recursion makes them from Y_(0, .) and omega with
 an error that grows faster than any power, so nothing here bounds them.
 
-    center_ball.py SOLVER.json KEY CENTER --r=R [--box=data/nk_box1.json] [--mutate=shift] [--rows=J --M=27 --rho=41/1024]
+    center_ball.py SOLVER.json KEY CENTER --r=R [--box=data/nk_box1.json] [--mutate=shift] [--rows=J --M=27 --rho=41/1024 --splice=19]
         CENTER: nk_point.py's --save file (D, omega, Y as [j, mu, re, im, re_low, im_low]) at the same D, or a conv.py state (.npz)
         --r: the radius the center's certificate gives; the j = 0 distance must be at most R (exit 1 otherwise)
         --box: nk_box.py's file; omega of the box polynomial at this D must be within its radius of the solver's omega (the part that does not need the center)
+        --rows=J: also the rows j = 1 to J that the first row and omega make by conv.py's forward recursion, against the center's own rows;
+          --splice=K: with the solver's harmonics above K taken from the center (what the stored digits below K alone give)
         --mutate=shift: omega of the center moved by 1e-9, must exit 1
 Exit 1 when a distance is above its radius. Uses mpmath at 45 digits (no 80-bit longdouble)."""
 import json
@@ -72,6 +74,7 @@ def main():
     if "rows" in kw:                                           # the rows j >= 1 that the first row and omega make, against the center's own
         import numpy as np
         J, M = int(kw["rows"]), int(kw.get("M", 27)); rho = float(Fraction(kw.get("rho", "41/1024"))); e = float(1 / (Fraction(str(Ds)) - 2))
+        if "splice" in kw: ys = {m: (v if m <= int(kw["splice"]) else yc.get(m, 0)) for m, v in ys.items()}           # the solver's harmonics above the freeze replaced by the center's
         Ps = forward_rows(ys, ws, e, rho, M, J); Pc = forward_rows(yc, wc, e, rho, M, J); Pn = center_rows(a[2], J, M, rho) if not a[2].endswith(".npz") else Pc
         print("  rows from the first row (float64 recursion), sum over mu of |difference| times rho^j; the center's own rows as the reference:\n  j | solver - center | center's recursion - its rows | |row| of the center")
         for j in range(0, J + 1, max(1, J // 12)): print(f"  {j:3d} | {2 * np.abs(Ps[j] - Pc[j]).sum():.2e} | {2 * np.abs(Pc[j] - Pn[j]).sum():.2e} | {2 * np.abs(Pn[j]).sum():.2e}")
