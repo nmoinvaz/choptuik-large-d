@@ -2,14 +2,15 @@
 """Tie a solved state's tail to its own ratios, those ladder_reduce.py's rule takes from the free harmonics (#1326).
 
     python3 ladder_8up_retie.py SOLVED.npz OUT_DIR [--kf=5] [--threads=2] [--rounds=6] [--moved=1e-10] [--miss=1e-7]
-                                [--h0=1e-6] [--h1=1e-3] [--grow=4]
+                                [--h0=1e-6] [--h1=1e-3] [--grow=4] [--to=TIES.json]
     python3 ladder_8up_retie.py --check STATE.npz [--kf=5]
 
 A march's states keep the tail ratios of its first state. Here each round marches from the ties the state has to those the rule
 (with_tail) takes from it, ties (1 - x) old + x new for x from 0 to 1, the predictor built up as in ladder_8up_march.py, and the
 next round takes the rule's ratios from the state reached. It ends, exit 0, when a round moves Delta by --moved or less, and
-writes OUT_DIR/own.npz. --check exits 0 where the state's tail is within 1e-6 of the rule's ratios, else 1.
+writes OUT_DIR/own.npz. --to marches once, to the ties ladder_8up_ties.py wrote, and writes OUT_DIR/at_ties.npz. --check exits 0 where the state's tail is within 1e-6 of the rule's ratios, else 1.
 """
+import json
 import os
 import sys
 import time
@@ -38,7 +39,7 @@ def both(z, M, kf):
 
 
 def main(argv):
-    o = dict(kf="5", threads="2", rounds="6", moved="1e-10", miss="1e-7", h0="1e-6", h1="1e-3", grow="4")
+    o = dict(kf="5", threads="2", rounds="6", moved="1e-10", miss="1e-7", h0="1e-6", h1="1e-3", grow="4", to="")
     o.update(a[2:].split("=", 1) for a in argv if a.startswith("--") and "=" in a)
     files = [a for a in argv if not a.startswith("--")]
     z8, meta = load_o(files[0])
@@ -57,6 +58,8 @@ def main(argv):
     print(f"D {D}, M {M}, from {files[0]}: Delta {mp.nstr(old_Delta, 34)}, ratios {apart:.1e} from the rule's", flush=True)
     for turn in range(1, int(o["rounds"]) + 1):
         has, rule = both(z, M, kf)
+        if o["to"]:
+            rule = {int(n): mp.mpc(mp.mpf(v[0]), mp.mpf(v[1])) for n, v in json.load(open(o["to"]))["ties"].items()}
         known, x, last, retry = [(mp.mpf(0), z)], mp.mpf(0), None, None
         while x < 1:
             t0 = time.time()
@@ -88,6 +91,9 @@ def main(argv):
         moved, old_Delta = delta(z) - old_Delta, delta(z)
         save_o(os.path.join(out, f"round{turn}.npz"), z + [np.zeros(len(z[0]))] * 4, dict(meta, F=nF))
         print(f"round {turn}: Delta {mp.nstr(old_Delta, 34)}, moved {mp.nstr(moved, 3)}", flush=True)
+        if o["to"]:
+            save_o(os.path.join(out, "at_ties.npz"), z + [np.zeros(len(z[0]))] * 4, dict(meta, F=nF))
+            return 0
         if abs(moved) <= mp.mpf(o["moved"]):
             save_o(os.path.join(out, "own.npz"), z + [np.zeros(len(z[0]))] * 4, dict(meta, F=nF))
             print(f"OWN D {D}: Delta {mp.nstr(old_Delta, 34)}, |F| {nF:.1e}", flush=True)
