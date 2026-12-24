@@ -284,6 +284,22 @@ their remainders. For a real field the norm with weight x^j e^{σ|μ|} is |f₀|
 **The end.** With Z, R and the constant C of the second derivative valid for all e in the box, Lemma 2 applies at each e
 with the same r.
 
-*Runs:* the first box is [0, 1/2000], every D from 2002 to ∞. No run of it has ended yet.
+*Run:* the box [0, 1/2000], every D from 2002 to ∞, with K = 12, 25 nodes, J 60, M 31, center 130, 71, M₂ 101
+(`data/nk_box1.json`).
 
-*Controls:* `--mutate=center` uses x̄(e_c) for every e, and `--mutate=inverse0` uses X′(e_c).
+| part | at the nodes | on the box |
+|---|---|---|
+| near columns and ω | 0.5615 | 0.7009 |
+| high powers | 0.5304 | 0.5304 |
+| high harmonics | 0.5543 | 0.5543 |
+| X′F | 2.27×10⁻¹⁴ | 9.17×10⁻¹⁴ |
+
+C = 3.31×10⁸, and the inequalities of Lemma 2 hold with r = 6.14×10⁻¹³. So Δ(∞) = 1.643893745125 ± 6.3×10⁻¹³ and Δ(2002)
+= 1.649069145382 ± 3.0×10⁻¹³. This run used the program before its last changes (strict verdict, sharper bound of the
+high harmonics); it is to be repeated with the final one.
+
+*Comparison:* the full solver of `hp/` has 15 rows of Δ(D) with D > 2002. It shares no code with this program. The two
+agree to 2.7×10⁻¹⁸ at every one (`nk_box_compare.py`, exit 0; `--mutate=shift`, which moves ω by 10⁻⁹, exits 1).
+
+*Controls:* `--mutate=center` uses x̄(e_c) for every e, and `--mutate=inverse0` uses X′(e_c). On this box both fail:
+Z = 1278 and 19299.
