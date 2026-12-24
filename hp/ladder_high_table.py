@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""The solutions walked up to large D, one row per solved stage, from the runs' json lines (#1326).
+
+    python3 ladder_high_table.py RAW/I1326-ladder/high -o data/ladder_high_D.csv
+    python3 ladder_high_table.py RAW/I1326-ladder/high --known=third_solution.csv [--mutate=row]
+
+The run folders are named third, fourth or fifth, with a suffix after "_" for a side run (third_kf13, fourth_m48). kf is
+the number of the last free harmonic of p1, h3_h1 the ratio of its harmonics 3 and 1, gain what turns |F| into Delta's
+error, and change this stage's Delta minus the one before it at the same D, M and folder. state is relative to the folder
+given.
+
+--known compares solution 3's rows with 11 harmonics free with the held rows (released 11) of
+hp/data/third_solution.csv (on wip/i1326-third-solve) and exits 1 when one is off by more than 1e-7, or none is
+compared. --mutate=row moves each of our Delta by 1e-6, and the comparison must fail.
+"""
+import csv
+import glob
+import json
+import os
+import sys
+from decimal import Decimal, getcontext
+
+getcontext().prec = 50
+NAMES = ["third", "fourth", "fifth"]
+BAR = Decimal("1e-7")
+
+
+def rows(root):
+    out = []
+    for path in glob.glob(os.path.join(root, "*", "D*.npz.jsonl")):
+        folder = os.path.basename(os.path.dirname(path))
+        name = folder.split("_")[0]
+        if name not in NAMES:
+            continue
+        with open(path) as fh:
+            r = json.loads(fh.read().splitlines()[-1])
+        if r["mutate"] != "none":
+            continue
+        out.append(dict(solution=name, folder=folder, D=r["D"], M=r["M"], kf=r["kf"], Delta=r["Delta"], A=repr(r["A"]),
+                        h3_h1=f"{r['h']['3'] / r['h']['1']:.8f}", gain=f"{r['gain']:.3e}", F=f"{r['F']:.3e}",
+                        ks=r["ks"], utc=r["utc"], state=os.path.relpath(path[:-6], root)))
+    out.sort(key=lambda r: (NAMES.index(r["solution"]), Decimal(r["D"]), r["folder"], r["M"], r["kf"]))
+    last = {}
+    for r in out:
+        key = (r["folder"], r["D"], r["M"])
+        r["change"] = f"{Decimal(r['Delta']) - last[key]:.3e}" if key in last else ""
+        last[key] = Decimal(r["Delta"])
+    return out
+
+
+def known(table, path, mutate):
+    with open(path) as fh:
+        held = {Decimal(r["D"]): Decimal(r["Delta"]) for r in csv.DictReader(fh)
+                if r["released"] == "11" and r["solution"] in ("third", "3")}
+    n, bad = 0, 0
+    for r in table:
+        if r["solution"] != "third" or r["kf"] != 11 or r["M"] != 32 or Decimal(r["D"]) not in held:
+            continue
+        d = Decimal(r["Delta"]) + (Decimal("1e-6") if mutate == "row" else 0) - held[Decimal(r["D"])]
+        ok = abs(d) <= BAR
+        print(f"D {r['D']} ({r['folder']}): ours minus the held row {d:.3e}: {'ok' if ok else 'FAIL'}")
+        n, bad = n + 1, bad + (not ok)
+    print(f"{n} rows compared, {bad} off by more than {BAR}")
+    return 0 if n and not bad else 1
+
+
+def main(argv):
+    o = dict(o="", known="", mutate="none")
+    pos = []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "-o":
+            o["o"], i = argv[i + 1], i + 1
+        elif a.startswith("--"):
+            key, v = a[2:].split("=", 1)
+            if key not in o:
+                raise SystemExit(f"unknown option --{key}")
+            o[key] = v
+        else:
+            pos.append(a)
+        i += 1
+    table = rows(pos[0])
+    if o["known"]:
+        return known(table, o["known"], o["mutate"])
+    cols = ["solution", "D", "M", "kf", "Delta", "A", "h3_h1", "gain", "F", "change", "ks", "utc", "state"]
+    with open(o["o"], "w", newline="") as fh:
+        w = csv.DictWriter(fh, cols, extrasaction="ignore", lineterminator="\n")
+        w.writeheader()
+        w.writerows(table)
+    print(f"{o['o']}: {len(table)} rows")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
