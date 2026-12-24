@@ -7,9 +7,12 @@ linearized equations itself, order by order in u, from proof/A_all.md section 1.
     python3 mode_box_review.py node  POLY                       K h against mode_box.Node at three lam and two e
     python3 mode_box_review.py count POLY --e=1/4000 --a=-0.1 [--want=3] [--out=F.json]
     python3 mode_box_review.py norms POLY RECORDS.jsonl ...     |(1-K)^-1| on the block against the records' X
+    python3 mode_box_review.py weights FIELDS.npz               a weighted residual between the nodes of y
 
 --J --M: the block's largest power and odd harmonic.  Exit 0 when the check holds.
---mutate= noE (no change of E), B (2j+1 for 2j in the Z equation), c (the background's c' = E c, not E c/2).
+--mutate= noE (no change of E), B (2j+1 for 2j in the Z equation), c (the background's c' = E c, not E c/2),
+tight (weights: La taken as the Lebesgue
+constant itself, without its margin).
 """
 import json
 import os
@@ -280,6 +283,46 @@ def cmd_count(center):
     return 0 if ok else 1
 
 
+def cmd_weights(fields):
+    """mode_box.py divides a residual by a weight v(y) at each node and bounds it between the nodes by
+    La max_n + aliases. That step needs La >= max_y sum_n |L_n(y)| v(y_n)/v(y), L_n the nodes' Lagrange basis."""
+    o = np.load(fields)
+    w, ec, h = o["w"], float(o["ec"]), float(o["h"])
+    N = len(w)
+    at = np.cos(np.pi * (2 * np.arange(N) + 1) / (2 * N))
+    La = 1.01 * (2 / np.pi * np.log(N) + 1)
+    y = np.linspace(-1, 1, 2001)
+    others = lambda n: [(y - at[m]) / (at[n] - at[m]) for m in range(N) if m != n]
+    L = np.abs(np.array([np.prod(others(n), 0) for n in range(N)]))
+    om_y = w @ np.array([np.prod(others(n), 0) for n in range(N)])
+    j = np.arange(80)[:, None]                                        # the powers 0 .. N1+1
+    weight = lambda e: 1 + e[None] * (2 * j + 1)
+    ratio = weight(ec + h * at)[:, :, None] / weight(ec + h * y)[:, None, :]      # [j, node, y]
+    S3 = float((ratio.max(0) * L).sum(0).max())                                   # the norm adds the powers first
+    a, r, top = float(kw.get("a", -0.1)), float(kw.get("r", 0.13)), float(w.max())
+    t = np.linspace(0, top, 401)[:, None]                             # Im lam
+    D, worst = 0.0, np.zeros((len(t), N, len(y)))
+    for c in (1, 2):
+        for k in range(4):
+            for m in range(-9, 10):
+                Rn = np.abs(2 * k + c + a + 1j * (m * w[None] + t)) - r          # [t, node]
+                Ry = np.abs(2 * k + c + a + 1j * (m * om_y[None] + t)) - r       # [t, y]
+                use = np.where(Ry >= 0.05, (Rn @ L) / np.maximum(Ry, 0.05), 0.0)
+                D = max(D, float(use.max()))
+                for i in range(len(t)):                              # each node's largest ratio of this k, m
+                    if Ry[i].min() >= 0.05:
+                        worst[i] = np.maximum(worst[i], Rn[i][:, None] / Ry[i][None])
+    D = max(D, float((worst * L[None]).sum(1).max()))                  # and with the entries added first
+    print(f"{N} nodes: Lebesgue constant {L.sum(0).max():.4f}, the program's La {La:.4f}")
+    print(f"factor needed: S1, S2 (weight |D| - r) {D:.4f}; S3, Se (weight 1 + e(2j+1)) {S3:.4f}")
+    if kw.get("mutate") == "tight":
+        La = L.sum(0).max()
+    ok = D <= La and S3 <= La
+    over = f"S3 {100 * (S3 / La - 1):+.2f}%, S1 and S2 {100 * (D / La - 1):+.2f}%"
+    print("PASS" if ok else "FAIL", f"factor over La = {La:.4f}: {over}")
+    return 0 if ok else 1
+
+
 def cmd_norms(center, files):
     """X of a record is |F^-1| (column sums) of the program's block J 60, M 31 at the piece's middle"""
     recs = [json.loads(v) for f in files for v in open(f)]
@@ -300,6 +343,8 @@ def cmd_norms(center, files):
 if __name__ == "__main__":
     args = [v for v in sys.argv[1:] if not v.startswith("--")]
     cmd, poly, rest = args[0], args[1], args[2:]
+    if cmd == "weights":
+        sys.exit(cmd_weights(poly))
     center = Center(poly)
     run = dict(back=lambda: cmd_back(center), node=lambda: cmd_node(center), count=lambda: cmd_count(center),
                norms=lambda: cmd_norms(center, rest))[cmd]
