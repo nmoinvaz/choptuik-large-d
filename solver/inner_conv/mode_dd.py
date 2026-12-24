@@ -1,0 +1,474 @@
+#!/usr/bin/env python3
+"""mode_dd.py: the eigenvalues of mode_second.py's block in double-double (#361, #1326, proof/A_all_modes_second.md). Run through
+
+    mode_second.py CENTER.json spectrum --prec=dd --J=60 --M=31 --tj=0.7 --claim=7 --out=DIR [--from=FLOAT64.json] [--plant=Z] [--full=Z] [--mutate=...]
+
+The entries: the center's Y (each coefficient the sum of the two floats stored for its real and imaginary part), omega (its decimal string) and rho (the fraction) are
+taken as exact numbers, and the fields c, W, Z, G and the block's entries are formed from them in 192-bit fixed point (FLINT integer polynomials, one power
+at a time, cut at the powers 130 and harmonics 215 of mode_second.py's fields). Each entry of the scaled block is then rounded once to double-double.
+
+The solves: k = Q h/(D2 + z) eliminates the diagonal k-block, and a float64 LU of the remaining system of order N + 1 preconditions a chord Newton iteration
+on the eigenpair (h, k, z) whose residual is formed in double-double from the whole block. The limit is the eigenpair of the double-double block; the float64
+LU only sets the rate. --full=Z checks this once against multidouble's dd_solve of the unreduced real system of order 4N (about 2 GB at J 60, M 31).
+
+Each float64 eigenvalue with Re >= -1.5 (from --from, or from np.linalg.eigvals here) is refined. A count of the block's eigenvalues with Re >= line and
+|Im| <= omega that uses neither list is made by the winding of det(z - L)/det(z + D) along a rectangle that holds every eigenvalue of the block on its right
+(float64 LU at each point). The command exits 1 unless the refinements converge to distinct eigenvalues, the winding count, the refined count, the
+float64 count and --claim agree, and 0, 1, 2 are within --tol (1e-6) of an eigenvalue.
+--mutate=f64 (entries rounded to float64 first), lost (one refined eigenvalue above the line is left out before the counts are compared), plant (with
+--plant: the rank-one change left out), omega, scale, drop, line (as in mode_second.py). Numerical evidence, not a certificate."""
+import hashlib
+import json
+import sys
+import time
+from fractions import Fraction
+
+import numpy as np
+import scipy.linalg as sl
+from flint import fmpz, fmpz_poly
+
+import multidouble as md
+
+P = 192
+ONE = fmpz(1) << P
+JN, MF = 130, 215          # the powers and harmonics of mode_second.py's fields
+
+
+def say(*a):
+    print(*a, flush=True)
+
+
+def fx(x):
+    """the float x as an integer times 2^-P, exactly"""
+    f = Fraction(x); return fmpz((f.numerator << P) // f.denominator)
+
+
+class Row:
+    """one power's harmonics mu = -MF..MF as a pair of integer polynomials (re, im) times 2^-P"""
+    __slots__ = ("re", "im")
+
+    def __init__(s, re, im): s.re, s.im = re, im
+
+    @staticmethod
+    def zero(): return Row(fmpz_poly([]), fmpz_poly([]))
+    def __add__(s, t): return Row(s.re + t.re, s.im + t.im)
+
+    def __mul__(s, t):
+        """the product, harmonics |mu| <= MF kept, each coefficient floored to 2^-P"""
+        x, y = s.re * t.re, s.im * t.im; z = (s.re + s.im) * (t.re + t.im) - x - y
+        return Row(cut(x - y), cut(z))
+
+    def times(s, num, den=1):
+        """the exact rational num/den times the row, floored"""
+        num, den = fmpz(num), fmpz(den); return Row(fmpz_poly([(a * num) // den for a in s.re.coeffs()]), fmpz_poly([(a * num) // den for a in s.im.coeffs()]))
+
+    def coeffs(s):
+        n = 2 * MF + 1; a, b = s.re.coeffs(), s.im.coeffs(); return a + [fmpz(0)] * (n - len(a)), b + [fmpz(0)] * (n - len(b))
+
+
+def cut(p):
+    """harmonics [-MF, MF] of a product of two rows (indices MF..3MF), times 2^-P"""
+    c = p.coeffs()[MF:3 * MF + 1]; return fmpz_poly([a >> P for a in c])
+
+
+def conv(f, g, j):
+    """sum_a f[a] g[j-a]"""
+    out = Row.zero()
+    for a in range(j + 1):
+        if f[a] is not None and g[j - a] is not None:
+            out = out + f[a] * g[j - a]
+    return out
+
+
+class Center:
+    def __init__(s, path, mutate):
+        d = json.load(open(path)); s.rho = Fraction(d["rho"]); om = Fraction(d["omega"])
+        if mutate == "omega": om += Fraction(1, 1000)
+        s.om = om; s.Om = fmpz((om.numerator << P) // om.denominator)
+        re = [[fmpz(0)] * (2 * MF + 1) for _ in range(JN + 1)]; im = [[fmpz(0)] * (2 * MF + 1) for _ in range(JN + 1)]
+        for r in d["Y"]:
+            if r[0] <= JN and abs(r[1]) <= MF:
+                re[r[0]][r[1] + MF] += fx(r[2]) + fx(r[4]); im[r[0]][r[1] + MF] += fx(r[3]) + fx(r[5])
+        s.Y = [Row(fmpz_poly(a), fmpz_poly(b)) for a, b in zip(re, im)]
+        s.sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def fields(C, top, mutate):
+    """c = exp(1/4 int Y^2) from 2 j c_j = rho sum_m E_(m-1) c_(j-m), E = Y^2/2; W = cY; Z = B W; G = cZ, for powers <= top (Z and G: < top)"""
+    p, q = C.rho.numerator, C.rho.denominator; Y = C.Y
+    E = [conv(Y, Y, m).times(1, 2) for m in range(top)]
+    c = [Row(fmpz_poly([fmpz(0)] * MF + [ONE]), fmpz_poly([]))]
+    for j in range(1, top + 1):
+        acc = Row.zero()
+        for m in range(1, j + 1): acc = acc + E[m - 1] * c[j - m]
+        c.append(acc.times(p, 2 * j * q))
+    W = [conv(c, Y, j) for j in range(top + 1)]
+    Z = []
+    for j in range(top):
+        re, im = W[j + 1].coeffs(); A = fmpz(2 * j + 2) << P; zr, zi = [], []
+        for i, (a, b) in enumerate(zip(re, im)):
+            w = fmpz(i - MF) * C.Om; den = A * A + w * w
+            zr.append((((a * A + b * w) << P) // den) * (2 * (j + 1) * q) // p)
+            zi.append((((b * A - a * w) << P) // den) * (2 * (j + 1) * q) // p)
+        Z.append(Row(fmpz_poly(zr), fmpz_poly(zi)))
+    G = [conv(c, Z, j) for j in range(top)]
+    if mutate == "scale": G = [g.times(1001, 1000) for g in G]
+    return c, W, G
+
+
+def to_dd(v):
+    """a list of integers times 2^-P as (hi, lo) float64 arrays, the pair rounded from the integer"""
+    hi = np.empty(len(v)); lo = np.empty(len(v)); scale = 2.0 ** -P
+    for i, a in enumerate(v):
+        h = float(int(a)); hi[i] = h * scale; lo[i] = float(int(a) - int(h)) * scale
+    return hi, lo
+
+
+class Block:
+    """the scaled block of mode_second.py with the k-block kept diagonal: L = [[A, C], [Q, -diag(d2)]], A, C, Q as (re_hi, re_lo, im_hi, im_lo), and d1, d2 = d1 + 1 as
+    (re_hi, re_lo, im_hi, im_lo)"""
+
+    def __init__(s, C, J, M, tj, mutate, say_=say):
+        t0 = time.time(); c, W, G = fields(C, J + 2, mutate)
+        say_(f"fields in {P}-bit fixed point to power {J + 2} in {time.time() - t0:.0f} s"); t0 = time.time()
+        Y = C.Y; rho = C.rho; s.J, s.M, s.om = J, M, C.om; n = s.n = M + 1; N = s.N = (J + 1) * n
+        t = [Fraction(float(tj) ** j) for j in range(J + 1)]                             # the radial scaling h_j -> t_j h_j, and s_j t_j for k_j, with exact floats
+        sj = [Fraction(float(np.sqrt(2 * (j + 1) / float(rho)))) for j in range(J + 1)]
+        GY = [[G[a] * Y[b] if a + b <= J - 1 else None for b in range(J + 1)] for a in range(J + 1)]
+        WY = [[W[a] * Y[b] if a + b <= J else None for b in range(J + 1)] for a in range(J + 1)]
+        A_, C_, Q_ = [[None] * (J + 1) for _ in range(J + 1)], [[None] * (J + 1) for _ in range(J + 1)], [[None] * (J + 1) for _ in range(J + 1)]
+        p, q = rho.numerator, rho.denominator
+        for j in range(J + 1):
+            for jp in range(J + 1):
+                if jp < j:
+                    d = j - 1 - jp; acc = Row.zero()
+                    for a in range(d + 1): acc = acc + GY[a][d - a].times(p, 2 * (j - a) * q)
+                    A_[j][jp] = acc.times((t[jp] / t[j]).numerator, (t[jp] / t[j]).denominator)
+                if jp <= j:
+                    f = sj[jp] * t[jp] / t[j]; C_[j][jp] = c[j - jp].times(f.numerator, f.denominator)
+                if jp <= j + 1:
+                    acc = Row.zero()
+                    if mutate != "drop": acc = c[j + 1 - jp].times(2 * (j + 1) * q, p)
+                    for a in range(j - jp + 1): acc = acc + WY[a][j - jp - a].times(j + 1, j + 1 - a)
+                    f = t[jp] / (sj[j] * t[j]); Q_[j][jp] = acc.times(f.numerator, f.denominator)
+        say_(f"block entries in {time.time() - t0:.0f} s"); t0 = time.time()
+        nu = np.arange(-2 * M, 2 * M + 1, 2); index = (np.arange(n)[:, None] - np.arange(n)[None, :]) + M
+        offsets = [int(v) + MF for v in nu]
+
+        def assemble(blocks):
+            out = [np.zeros((N, N)) for _ in range(4)]
+            for j in range(J + 1):
+                for jp in range(J + 1):
+                    r = blocks[j][jp]
+                    if r is None: continue
+                    re, im = r.coeffs()
+                    rh, rl = to_dd([re[o] for o in offsets]); ih, il = to_dd([im[o] for o in offsets])
+                    for a, v in zip(out, (rh, rl, ih, il)): a[j * n:(j + 1) * n, jp * n:(jp + 1) * n] = v[index]
+            return out
+
+        s.A = assemble(A_); s.C = assemble(C_); s.Q = assemble(Q_)
+        mu = list(range(-M, M + 1, 2)); re1, im1 = [], []
+        for j in range(J + 1):
+            for m in mu: re1.append(fmpz(2 * j + 1) << P); im1.append(fmpz(m) * C.Om)
+        r1 = to_dd(re1); r2 = to_dd([v + ONE for v in re1]); i1 = to_dd(im1)
+        s.d1 = [r1[0], r1[1], i1[0], i1[1]]; s.d2 = [r2[0], r2[1], i1[0], i1[1]]
+        d = np.arange(N)
+        for k in range(4):                                                             # A = G I(Y .) - diag(d1)
+            s.A[k][d, d] = -s.d1[k]
+        if mutate == "f64":
+            for blk in (s.A, s.C, s.Q, s.d1, s.d2):
+                blk[1][:] = 0; blk[3][:] = 0
+        say_(f"block assembled in {time.time() - t0:.0f} s: N = {N}, complex order {2 * N}")
+
+    def floats(s):
+        f = lambda B: B[0] + 1j * B[2]
+        return f(s.A), f(s.C), f(s.Q), s.d1[0] + 1j * s.d1[2], s.d2[0] + 1j * s.d2[2]
+
+    def full_float(s):
+        A, C, Q, _, d2 = s.floats(); N = s.N; L = np.zeros((2 * N, 2 * N), complex)
+        L[:N, :N] = A; L[:N, N:] = C; L[N:, :N] = Q; L[N:, N:] = -np.diag(d2); return L
+
+    def norm_inf(s):
+        """the largest row sum of moduli: every eigenvalue lies within it"""
+        A, C, Q, _, d2 = s.floats()
+        return float(max((np.abs(A).sum(1) + np.abs(C).sum(1)).max(), (np.abs(Q).sum(1) + np.abs(d2)).max()))
+
+
+# ---- double-double complex vectors as [re_hi, re_lo, im_hi, im_lo] ------------------------------------------------------------------------
+
+def mv(B, x):
+    """B x for a complex double-double matrix and vector"""
+    a1 = md.dd_matvec(B[0], B[1], x[0], x[1]); a2 = md.dd_matvec(B[2], B[3], x[2], x[3])
+    b1 = md.dd_matvec(B[0], B[1], x[2], x[3]); b2 = md.dd_matvec(B[2], B[3], x[0], x[1])
+    re = md.sub(a1[0], a1[1], a2[0], a2[1]); im = md.add(b1[0], b1[1], b2[0], b2[1])
+    return [re[0], re[1], im[0], im[1]]
+
+
+def cadd(a, b, sign=1):
+    f = md.add if sign > 0 else md.sub
+    re = f(a[0], a[1], b[0], b[1]); im = f(a[2], a[3], b[2], b[3]); return [re[0], re[1], im[0], im[1]]
+
+
+def cmul(a, b):
+    """elementwise complex product"""
+    p1 = md.mul(a[0], a[1], b[0], b[1]); p2 = md.mul(a[2], a[3], b[2], b[3]); p3 = md.mul(a[0], a[1], b[2], b[3]); p4 = md.mul(a[2], a[3], b[0], b[1])
+    re = md.sub(p1[0], p1[1], p2[0], p2[1]); im = md.add(p3[0], p3[1], p4[0], p4[1]); return [re[0], re[1], im[0], im[1]]
+
+
+def cfrom(v):
+    """a complex128 vector as a double-double one"""
+    return [v.real.copy(), np.zeros(len(v)), v.imag.copy(), np.zeros(len(v))]
+
+
+def ctop(a):
+    return a[0] + 1j * a[2]
+
+
+def full_z(z, n):
+    return [np.full(n, z[0]), np.full(n, z[1]), np.full(n, z[2]), np.full(n, z[3])]
+
+
+def residual(B, h, k, z):
+    """(L - z)(h, k) in double-double"""
+    Z = full_z(z, B.N)
+    rh = cadd(cadd(mv(B.A, h), mv(B.C, k)), cmul(Z, h), -1)
+    rk = cadd(cadd(mv(B.Q, h), cmul(B.d2, k), -1), cmul(Z, k), -1)
+    return rh, rk
+
+
+def schur(B64, z):
+    """S = A - z - C (-d2 - z)^-1 Q, and p = -d2 - z"""
+    A, C, Q, _, d2 = B64; p = -d2 - z
+    S = A - (C / p[None, :]) @ Q; S[np.diag_indices_from(S)] -= z
+    return S, p
+
+
+def start(B, B64, z0):
+    """an eigenvector (h, k) of the block near z0 by inverse iteration on the eliminated system, and the left one, with the condition number |l||x|/|l.x|"""
+    A, C, Q, _, d2 = B64; S, p = schur(B64, z0); lu = sl.lu_factor(S, check_finite=False); del S
+    rng = np.random.default_rng(1); h = rng.normal(size=B.N) + 1j * rng.normal(size=B.N); l = rng.normal(size=B.N) + 1j * rng.normal(size=B.N)
+    for _ in range(3):
+        h = sl.lu_solve(lu, h, check_finite=False); h /= np.linalg.norm(h)
+        l = sl.lu_solve(lu, l, trans=2, check_finite=False); l /= np.linalg.norm(l)
+    k = -(Q @ h) / p; lk = -(C.conj().T @ l) / np.conj(p)
+    cond = float(np.sqrt(np.vdot(l, l).real + np.vdot(lk, lk).real) * np.sqrt(np.vdot(h, h).real + np.vdot(k, k).real) / abs(np.vdot(l, h) + np.vdot(lk, k)))
+    return h, k, cond
+
+
+def factor(B64, z, h, k):
+    """the LU of the bordered matrix [[S, -x_h + C p^-1 x_k], [w^H, 0]] with w = h/|h|^2"""
+    A, C, Q, _, d2 = B64; S, p = schur(B64, z); w = h / np.vdot(h, h).real
+    M = np.zeros((len(h) + 1, len(h) + 1), complex); M[:-1, :-1] = S; del S
+    M[:-1, -1] = -h + C @ (k / p); M[-1, :-1] = w.conj()
+    return sl.lu_factor(M, overwrite_a=True, check_finite=False), p, w
+
+
+def refine(B, B64, z0, max_factor=8, max_it=60):
+    """chord Newton on (L - z) x = 0, w^H h = 1: the residual in double-double, the correction from a float64 LU that is formed again when the steps stop falling.
+    Returns z (four floats), h, k (double-double), and what it saw"""
+    A, C, Q, _, d2 = B64; z0 = complex(z0); h0, k0, cond = start(B, B64, z0)
+    m = np.argmax(np.abs(h0)); ph = np.abs(h0[m]) / h0[m]; h0 = h0 * ph; k0 = k0 * ph
+    h, k = cfrom(h0), cfrom(k0); z = [z0.real, 0.0, z0.imag, 0.0]
+    lu = None; nf = 0; steps = []; w = None; its = 0
+    for its in range(max_it):
+        if lu is None:
+            hf, kf, zf = ctop(h), ctop(k), z[0] + 1j * z[2]
+            lu, p, w0 = factor(B64, zf, hf, kf); nf += 1
+            if w is None: w = w0                                                                    # the normalization stays that of the first factorization
+            fresh = True
+        rh, rk = residual(B, h, k, z)
+        g = complex(np.vdot(w, ctop(h)) - 1)
+        rhf, rkf = ctop(rh), ctop(rk)
+        rhs = np.concatenate([-rhf + C @ (rkf / p), [-g]])
+        sol = sl.lu_solve(lu, rhs, check_finite=False); dh, dz = sol[:-1], complex(sol[-1])
+        dk = (-rkf - Q @ dh + ctop(k) * dz) / p
+        h = cadd(h, cfrom(dh)); k = cadd(k, cfrom(dk))
+        zr = md.add(np.array([z[0]]), np.array([z[1]]), np.array([dz.real]), np.zeros(1)); zi = md.add(np.array([z[2]]), np.array([z[3]]), np.array([dz.imag]), np.zeros(1))
+        z = [float(zr[0][0]), float(zr[1][0]), float(zi[0][0]), float(zi[1][0])]
+        size = max(abs(dz) / (1 + abs(z[0] + 1j * z[2])), float(np.linalg.norm(dh) / np.linalg.norm(ctop(h))))
+        steps.append(size)
+        if size < 1e-24 or (len(steps) > 3 and size < 1e-13 and size > 0.3 * steps[-3]): break       # converged, or at the floor of the double-double residual
+        if not fresh and len(steps) > 2 and size > 0.1 * steps[-2]:
+            if nf >= max_factor: break
+            lu = None
+        fresh = False
+    rh, rk = residual(B, h, k, z)
+    rel = float(np.sqrt(np.linalg.norm(ctop(rh)) ** 2 + np.linalg.norm(ctop(rk)) ** 2) / np.sqrt(np.linalg.norm(ctop(h)) ** 2 + np.linalg.norm(ctop(k)) ** 2))
+    zf = z[0] + 1j * z[2]
+    info = dict(re=z[0], im=z[2], re_lo=z[1], im_lo=z[3], start_re=z0.real, start_im=z0.imag, moved=abs(zf - z0), step=steps[-1], steps=len(steps),
+                factorizations=nf, residual=rel, cond=cond, converged=bool(steps[-1] < 1e-14))
+    return z, h, k, info
+
+
+def full_check(B, z, h, k):
+    """one step of inverse iteration with multidouble's dd_solve on the unreduced real form of (L - sigma), sigma = z + 1e-7 (1 + i): sigma + (w.x)/(w.y) is
+    the eigenvalue again, by a solve that shares neither the elimination nor the float64 LU"""
+    N = B.N; n = 2 * N; sig = [z[0] + 1e-7, z[1], z[2] + 1e-7, z[3]]
+    def full(i_hi, i_lo):
+        M = [np.zeros((n, n)), np.zeros((n, n))]
+        for m, part in zip(M, (i_hi, i_lo)):
+            m[:N, :N] = B.A[part]; m[:N, N:] = B.C[part]; m[N:, :N] = B.Q[part]
+        return M
+    Lr = full(0, 1); Li = full(2, 3)
+    d = np.arange(N); dg = [B.d2[0], B.d2[1], B.d2[2], B.d2[3]]
+    Lr[0][N + d, N + d] = -dg[0]; Lr[1][N + d, N + d] = -dg[1]; Li[0][N + d, N + d] = -dg[2]; Li[1][N + d, N + d] = -dg[3]
+    for M, hi, lo in ((Lr, sig[0], sig[1]), (Li, sig[2], sig[3])):
+        dd = np.arange(n); s = md.sub(M[0][dd, dd], M[1][dd, dd], np.full(n, hi), np.full(n, lo)); M[0][dd, dd] = s[0]; M[1][dd, dd] = s[1]
+    R = [np.zeros((2 * n, 2 * n)), np.zeros((2 * n, 2 * n))]
+    for part in (0, 1):
+        R[part][:n, :n] = Lr[part]; R[part][n:, n:] = Lr[part]; R[part][:n, n:] = -Li[part]; R[part][n:, :n] = Li[part]
+    del Lr, Li
+    x = [np.concatenate([h[0], k[0], h[2], k[2]]), np.concatenate([h[1], k[1], h[3], k[3]])]
+    say(f"full double-double solve: real order {2 * n}"); t = time.time()
+    yh, yl = md.dd_solve(R[0], R[1], x[0], x[1], max_steps=0)
+    del R; say(f"  solved in {time.time() - t:.0f} s")
+    y = yh[:n] + 1j * yh[n:]; xc = x[0][:n] + 1j * x[0][n:]
+    ylo = yl[:n] + 1j * yl[n:]; xlo = x[1][:n] + 1j * x[1][n:]
+    w = xc / np.vdot(xc, xc).real
+    mu = (np.vdot(w, y) + np.vdot(w, ylo)) / (np.vdot(w, xc) + np.vdot(w, xlo))               # y = x / (lambda - sigma)
+    lam = (z[0] + 1e-7 + 1j * (z[2] + 1e-7)) + 1 / mu
+    d = abs(lam - (z[0] + 1j * z[2]))
+    say(f"  eigenvalue from the full solve differs from the refined one by {d:.1e}")
+    return d
+
+
+# ---- the count by the winding of the determinant, float64 ----------------------------------------------------------------------------------
+
+def log_f(B64, z):
+    """log of det(z - L)/det((z + D1)(z + D2)) = det(z - A - C (d2 + z)^-1 Q)/det(z + d1), and an estimate of the norm of the inverse of the eliminated matrix"""
+    A, C, Q, d1, d2 = B64
+    Mz = -A - (C / (d2 + z)[None, :]) @ Q; Mz[np.diag_indices_from(Mz)] += z
+    lu, piv = sl.lu_factor(Mz, overwrite_a=True, check_finite=False)
+    swaps = int(np.sum(piv != np.arange(len(piv))))
+    val = np.sum(np.log(np.diag(lu))) + 1j * np.pi * swaps - np.sum(np.log(z + d1))
+    rng = np.random.default_rng(1); v = rng.normal(size=len(piv)) + 1j * rng.normal(size=len(piv)); v /= np.linalg.norm(v); g = 0.0
+    for _ in range(2):
+        v = sl.lu_solve((lu, piv), v, check_finite=False); g = float(np.linalg.norm(v)); v /= g
+        v = sl.lu_solve((lu, piv), v, trans=2, check_finite=False); g2 = float(np.linalg.norm(v)); v /= g2
+    return val, float(np.sqrt(g * g2))
+
+
+def winding(B64, line, om, right, symmetric=True, say_=say):
+    """the number of eigenvalues of the block in line <= Re <= right, |Im| <= om: the winding of log_f along the rectangle. symmetric: the block is real in cos and
+    sin of theta, so f(conj z) = conj f(z) (checked at a point) and the upper half is walked and doubled. A segment is halved until the argument moves by less than
+    0.7 along it and by the same along its two halves"""
+    top = om * (1 + 1e-9)
+    xs = [float(v) for v in line + np.geomspace(right - line, 0.5, 12)]; xs[0] = right                   # the long sides: geometric steps toward the eigenvalues
+    ys = [top * i / 4 for i in range(5)]
+    up = [complex(right, y) for y in ys] + [complex(x, top) for x in xs[1:]] + [complex(line, y) for y in ys[::-1]]
+    pts = up if symmetric else up + [complex(line, -y) for y in ys[1:]] + [complex(x, -top) for x in xs[::-1]] + [complex(right, -y) for y in ys[::-1][1:]]
+    cache = {}
+
+    def f(z):
+        if z not in cache:
+            t = time.time(); cache[z] = log_f(B64, z)
+            if len(cache) % 20 == 1: say_(f"    point {len(cache)}: z = {z.real:.6g}{z.imag:+.6g}i  ({time.time() - t:.1f} s a point)")
+        return cache[z]
+
+    def turn(a, b): return float(np.angle(np.exp(1j * (f(b)[0].imag - f(a)[0].imag))))
+    total = 0.0; stack = list(zip(pts, pts[1:]))[::-1]
+    while stack:
+        a, b = stack.pop(); d = turn(a, b); m = (a + b) / 2
+        if abs(d) < 0.7 and abs((f(b)[0] - f(a)[0]).real) < 1.5:
+            d1, d2 = turn(a, m), turn(m, b)
+            if abs(d1) < 0.7 and abs(d2) < 0.7 and abs(d1 + d2 - d) < 1e-6:
+                total += d; continue
+        if abs(b - a) < 1e-4: raise SystemExit(f"winding: the argument does not settle near {a}")
+        stack.append((m, b)); stack.append((a, m))
+    w = total / (np.pi if symmetric else 2 * np.pi)
+    z0 = complex(0.3, 0.7 * om)
+    sym = abs(np.angle(np.exp(1j * (f(z0)[0].imag + f(z0.conjugate())[0].imag)))) + abs(f(z0)[0].real - f(z0.conjugate())[0].real) if symmetric else 0.0
+    return dict(count=int(round(w)), winding=float(w), points=len(cache), symmetry=float(sym), inverse_norm=float(max(v[1] for v in cache.values())), line=line, right=right,
+                symmetric=symmetric)
+
+
+# ---- the command --------------------------------------------------------------------------------------------------------------------------
+
+def plant(B, B64, z_new, target):
+    """Brauer's rank-one change on the h columns, L + x q^H with q = 0 on k and q^H x = z_new - lambda: moves the eigenvalue lambda near target to z_new and no other"""
+    z, h, k, info = refine(B, B64, target)
+    lam = z[0] + 1j * z[2]; hf, kf = ctop(h), ctop(k); q = hf / np.vdot(hf, hf).real * np.conj(z_new - lam)
+    qc = cfrom(q.conj())
+    def add_outer(M, x):
+        for i in range(B.N):
+            row = cmul(full_z([x[0][i], x[1][i], x[2][i], x[3][i]], B.N), qc)
+            new = cadd([M[0][i], M[1][i], M[2][i], M[3][i]], row)
+            for a, v in zip(M, new): a[i] = v
+    add_outer(B.A, h); add_outer(B.Q, k)
+    return lam, info
+
+
+def match(a, b):
+    """the largest distance from a member of a to the nearest of b"""
+    return max((min((abs(x - y) for y in b), default=float("inf")) for x in a), default=0.0)
+
+
+def spectrum(path, kw, finish, float_block):
+    mutate = kw.get("mutate", "")
+    J, M = int(kw.get("J", 60)), int(kw.get("M", 31)); tj = float(kw.get("tj", 1)); claim = int(kw.get("claim", 3))
+    line = float(kw.get("line", 0.5 if mutate == "line" else -0.1)); tol = float(kw.get("tol", 1e-6)); t0 = time.time()
+    C = Center(path, mutate); om = float(C.om)
+    B = Block(C, J, M, tj, mutate)
+    lam_planted = None; z_new = None
+    if "plant" in kw:
+        z_new = complex(kw["plant"]); target = complex(kw.get("from_eig", -1.270058 + 3.415809j))
+    B64 = B.floats()
+    if "compare" in kw:                                                                        # against mode_second.py's float64 block, built by other code
+        t = time.time(); Lf = float_block(path, J, M, tj); Ld = B.full_float(); row = np.abs(Lf).max(1); worst = float((np.abs(Ld - Lf).max(1) / row).max()); del Lf, Ld
+        say(f"assembly: the double-double block against the float64 block, largest difference in a row over the row's largest entry {worst:.1e} ({time.time() - t:.0f} s)")
+        compared = worst
+    else:
+        compared = None
+    if "plant" in kw and mutate != "plant":
+        lam_planted, pinfo = plant(B, B64, z_new, target)
+        B64 = B.floats()
+        say(f"planted {z_new.real:+.4f}{z_new.imag:+.4f}i in place of {lam_planted.real:+.6f}{lam_planted.imag:+.6f}i by a rank-one change of the double-double block")
+    res = dict(precision="dd", J=J, M=M, n=2 * B.N, omega=om, line=line, tj=tj, center_sha256=C.sha, mutate=mutate, direct=True, assembly_difference=compared)
+
+    if "from" in kw and "plant" not in kw:
+        old = json.load(open(kw["from"]))
+        if old["center_sha256"] != C.sha: raise SystemExit(f"--from: {kw['from']} is of another center")
+        if (old["J"], old["M"]) != (J, M): raise SystemExit("--from: another block")
+        floats = [complex(z) for z in old["strip"]]; res["float64_from"] = dict(path=kw["from"].replace("\\", "/"), sha256=hashlib.sha256(open(kw["from"], "rb").read()).hexdigest())
+    else:
+        t = time.time(); ev = np.linalg.eigvals(B.full_float()); say(f"float64 eigvals in {time.time() - t:.0f} s")
+        floats = [complex(z) for z in ev[(np.abs(ev.imag) <= om * (1 + 1e-9)) & (ev.real >= -1.5)]]
+    floats.sort(key=lambda z: (-z.real, -z.imag))
+    say(f"float64 list: {len(floats)} eigenvalues with Re >= -1.5, |Im| <= {om:.6f}, {sum(z.real >= line for z in floats)} of them with Re >= {line}")
+
+    pairs = []
+    for z0 in floats:
+        t = time.time(); z, h, k, info = refine(B, B64, z0)
+        pairs.append(info); zf = info["re"] + 1j * info["im"]
+        say(f"  {z0.real:+.6f}{z0.imag:+.6f}i -> {zf.real:+.15f}{zf.imag:+.15f}i  moved {info['moved']:.1e}  step {info['step']:.1e}  residual {info['residual']:.1e}  "
+            f"condition {info['cond']:.1e}  {info['factorizations']} LU, {time.time() - t:.0f} s{'' if info['converged'] else '  NOT CONVERGED'}")
+        if "full" in kw and abs(zf - complex(kw["full"])) < 1e-2:
+            res["full_solve_difference"] = full_check(B, z, h, k); res["full_solve_of"] = [info["re"], info["im"]]
+    refined = [p["re"] + 1j * p["im"] for p in pairs]
+    if mutate == "lost":
+        i = next(i for i, z in enumerate(refined) if z.real >= line and min(abs(z - a) for a in (0, 1, 2)) > 0.1); del refined[i]; del pairs[i]
+    close = min((abs(a - b) for i, a in enumerate(refined) for b in refined[i + 1:]), default=float("inf"))
+    inside = [z for z in refined if abs(z.imag) <= om * (1 + 1e-9) and z.real >= -1.5]
+    above = [z for z in inside if z.real >= line]
+    errs = [min((abs(complex((p["re"] - i) + p["re_lo"], p["im"] + p["im_lo"])) for p in pairs), default=float("inf")) for i in (0, 1, 2)]
+    res.update(pairs=pairs, strip=[repr(complex(z)) for z in inside], count=len(above), above=[repr(complex(z)) for z in above], errors=errs,
+               distinct=close, float64_count=sum(z.real >= line for z in floats), float64_strip=[repr(complex(z)) for z in floats],
+               matched=match([z for z in floats if z.real >= line], above))
+    say(f"refined: {len(inside)} in the strip with Re >= -1.5, {len(above)} with Re >= {line}; closest two {close:.1e} apart")
+    say("errors of the modes 0, 1, 2: " + ", ".join(f"{e:.2e}" for e in errs))
+    t = time.time(); right = B.norm_inf() + 1
+    say(f"winding count along Re {line} and {right:.0f} (the largest row sum of moduli plus 1), |Im| <= {om:.6f}")
+    wn = winding(B64, line, om, right, symmetric="plant" not in kw)
+    res["winding"] = wn
+    say(f"winding {wn['winding']:.4f} from {wn['points']} points in {time.time() - t:.0f} s: {wn['count']} eigenvalues with Re >= {line}; largest |M^-1| on the contour {wn['inverse_norm']:.1e}; "
+        f"conjugate symmetry off by {wn['symmetry']:.1e}")
+    ok = all(p["converged"] for p in pairs) and close > 1e-6 and abs(wn["winding"] - wn["count"]) < 1e-2 and wn["symmetry"] < 1e-3
+    ok &= wn["count"] == len(above) == res["float64_count"] == claim
+    ok &= all(e < tol for e in errs) and (compared is None or compared < 1e-10)
+    if "plant" in kw:
+        found = min((abs(z - z_new) for z in refined), default=float("inf")); res["planted"] = dict(at=repr(z_new), moved_from=None if lam_planted is None else repr(complex(lam_planted)), found=found)
+        say(f"planted value: nearest refined eigenvalue {found:.1e} away")
+        ok = all(p["converged"] for p in pairs) and found < 1e-10 and wn["count"] == len(above) == res["float64_count"] == claim
+    say(f"total {time.time() - t0:.0f} s")
+    name = f"spectrum_J{J}_M{M}_dd" + ("_plant" if "plant" in kw else "")
+    return finish(bool(ok), name, res)

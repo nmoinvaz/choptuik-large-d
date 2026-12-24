@@ -26,6 +26,7 @@ Eliminating k gives 1 - K(lambda) of A_all_modes.md section 1, and the multiplic
              are unchanged in exact arithmetic; the condition numbers, and so float64's error, are not. The second solution needs T = 0.7),
              --plant=Z (spectrum only, such as 0.5+1j: a control. The eigenvalue furthest to the right is moved to Z by a rank-one change, and Z must be found),
              --direct (the fields' products by direct convolution in place of FFT. Solution 3 needs it: its errors fall about tenfold),
+             --prec=dd (spectrum only: the block's entries, residuals and solves in double-double, each eigenvalue with Re >= -1.5 refined; see mode_dd.py),
              --ulp=SEED (every coefficient of the fields Y, c, W, Z, G moved by one unit in the last place, signs from SEED: does a result
              depend on one rounding),
              --eps=1.3e-14 (the size of the error of Y, in the norm of A_all.md section 2, that the data term allows), --rho_p=0.9
@@ -513,9 +514,19 @@ def cmd_resolvent(F):
     return finish(min(min(v[0]) for v in res.values()) < 1e-5, f"resolvent_J{J}_M{M}", dict(res={str(k): v for k, v in res.items()}))
 
 
+def float_block(path, J, M, tj):
+    """the scaled block of spectrum, in float64 (mode_dd.py --compare)"""
+    F = fld(path); L = hill(lam_nu(F, J, 2 * M + 4), F["om"], J, M)[0]; Ls = scaling(L, J, M, F["rho"])[0]
+    d = tj ** np.tile(np.repeat(np.arange(J + 1), M + 1), 2); Ls *= d[None, :]; Ls /= d[:, None]; return Ls
+
+
 def main():
     arg = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(arg) < 2 or arg[1] not in ("check", "spectrum", "quotient", "floquet", "blocks", "tail", "resolvent"): print(__doc__); return 2
+    if kw.get("prec", "f64") not in ("f64", "dd") or (kw.get("prec") == "dd" and arg[1] != "spectrum"): print("--prec=dd goes with spectrum only"); return 2
+    if kw.get("prec") == "dd":
+        import mode_dd                                       # needs multidouble (requirements-dd.txt)
+        return mode_dd.spectrum(arg[0], kw, finish, float_block)
     F = fld(arg[0]); return dict(check=cmd_check, spectrum=cmd_spectrum, quotient=cmd_quotient, floquet=cmd_floquet, blocks=cmd_blocks, tail=cmd_tail, resolvent=cmd_resolvent)[arg[1]](F)
 
 
