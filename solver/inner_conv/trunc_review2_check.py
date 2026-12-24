@@ -276,7 +276,7 @@ def check_Np():
 # ----- D -----
 def check_D():
     d, Yd = read_center(); ok = True; n = 9; om0 = float(d["omega"][:25]); worst0 = worstS = worstT = 0.0; tot = {}
-    for name, My, M, rho, scale, omv in (("center rho 0.04", 21, 41, RHO, 1.0, om0), ("rho 0.4", 7, 15, 0.4, 0.5, om0), ("rho 0.8", 5, 9, 0.8, 0.3, om0),
+    for name, My, M, rho, scale, omv in (("center rho 0.04", 21, 41, RHO, 1.0, om0), ("rho 0.4", 7, 15, 0.4, 0.5, om0), ("rho 0.8", 5, 9, 0.8, 0.3, om0), ("rho 0.4, large Y: the propagator is 22", 7, 15, 0.4, 1.0, om0),
                                          ("small Y, w 0.05: the gain 1/(2a) is attained", 5, 21, RHO, 0.05, 0.05), ("small Y, w 0.02", 5, 21, RHO, 0.05, 0.02)):
         om = omv; c0 = cS = cT = 0.0; H = M + 2 + 2 * My + 10; Y = np.zeros((n, 2 * H + 1), complex)
         for (j, mu), (a, b) in Yd.items():
