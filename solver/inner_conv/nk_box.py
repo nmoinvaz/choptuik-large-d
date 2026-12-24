@@ -23,7 +23,7 @@ import numpy as np
 from flint import acb, arb, arb_mat
 
 from nk_fixed import Fld, Z0, mid, top, up
-from nk_point import Norms, Point, grow, kw, pack, unpacked
+from nk_point import Matrices, Norms, Point, grow, kw, pack, unpacked
 
 mutate = kw.get("mutate"); ELL = (3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 17.0, 20.0)
 node = lambda k, K: Fraction(round(np.cos(np.pi * (2 * k + 1) / (2 * K)) * 2 ** 30), 2 ** 30)

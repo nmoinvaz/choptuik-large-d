@@ -147,7 +147,9 @@ For given (Y, ω) let E solve E = Φ(E), where c = exp(I E), W = cY, Z = B W, P 
 ```
 
 Then F(Y, ω) = (Y − A_e(cZ), Y_{0,1} + Y_{0,−1}). Lemma 1 holds with these equations: a real zero is a solution at
-dimension D = n + 2, analytic for |u| < ρ. Lemma 2 is unchanged.
+dimension D = n + 2, analytic for |u| < ρ. What such a zero says about spacetimes is in
+[A_all_spacetime.md](A_all_spacetime.md) and its [review](A_all_spacetime_review.md). By the review's Proposition L the
+D = ∞ certificate alone gives a zero for every large n. Lemma 2 is unchanged.
 
 **E is well defined.** With Z₁ = e u(1+e₁uE)Z and R₁ = e₁u(P−2E), the derivative of Φ is
 

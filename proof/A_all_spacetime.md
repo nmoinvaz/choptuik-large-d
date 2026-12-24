@@ -10,10 +10,11 @@ each exit 1), `solver/inner_conv/cone_margin.py` (data: `data/cone_margin.csv`).
 **(H)** n = D − 2 ≥ 2, e = 1/n, e₁ = 1/(n−1), ρ > 0, ω > 0, and real fields Y, Z, E, c on u ∈ [0, ρ], θ ∈ ℝ with Y, Z
 odd and E, c even in θ-harmonics, all in 𝒜 of [A_all.md](A_all.md) 2, that solve the four equations of A_all.md 1 for
 |u| ≤ ρ, with c(0, θ) = 1 and Y(0, ·) ≢ 0. Also **(H₂)**: Y, Z, E, c and all their θ-derivatives converge absolutely for
-|u| ≤ ρ′ < ρ. (H₂) should follow from (H): A and B gain 1/|μ|. That is not written out here.
+|u| ≤ ρ′ < ρ. (H₂) follows from the certificate: [A_all_spacetime_review.md](A_all_spacetime_review.md), Lemma H.
 
-(H) is a hypothesis. At D = ∞ (e = 0) `nk_cert.py` closes it, unreviewed. No finite n has been run: its map has e = 0.
-Every statement below is *conditional* on (H) and (H₂), except the identities that say so.
+(H) is a hypothesis. At D = ∞ (e = 0) `nk_cert.py` closes it, unreviewed. `nk_point.py` has the finite-n map (A_all.md
+6), and `nk_box.py` takes all n above a bound at once (A_all.md 7); both are under review. Every statement below is
+*conditional* on (H) and (H₂), except the identities that say so.
 
 ## 1. From the fields to the metric and the scalar field
 
@@ -82,15 +83,15 @@ equation for E reads 2e₁uE_u = P(1 + e₁uE) − E(1 + 2e₁ + e₁uE) (checke
 + 2e₁) ≥ 0. If E < 0 on (u₀, u₁] and E(u₀) = 0, then near u₀ the right side is ≥ −E(1 + 2e₁ + e₁uE) > 0, so E′ > 0, and
 E cannot go below 0. c = exp(½∫E) ≥ 1. ∎
 
-**Proposition 3b** (*proved*, under (H)). Let c_max = sup{c(u, θ) : 0 ≤ u ≤ ρ} (at most ‖c‖). If **e c_max² < ρ**, in
-particular if e‖c‖² < ρ, then there is a periodic ray x_h with 1 ≤ mean x_h ≤ max x_h ≤ c_max, so u_h(θ) ≤ e c_max² < ρ
-for all θ. If also e x_ρ ‖cE‖ < 1, with x_ρ = √(ρ/e), it is the only ray reaching the point (0, 0), and rays below it
-hit the center and rays above it leave to x = ∞. *Proof.* f = (x − c)/ω is negative at x_− < 1 (c ≥ 1) and positive at
-every x_+ with c_max < x_+ < x_ρ, for all θ. The Poincaré map P of 2π is increasing, P(x_−) < x_−, P(x_+) > x_+, so it
-has a fixed point in between. ∂_x f = (1 − c_x)/ω and c_x = ceE x ≥ 0. When c_x < 1, P′ > 1, so the fixed point is
-unique, and neighbours move away from it in forward τ. The mean follows from ∮f = 0. ∎
+**Proposition 3b** (*proved*, under (H)). Let m = sup{c(u, θ) : 0 ≤ u ≤ ρ} (at most ‖c‖). If **e m² < ρ**, in particular
+if e‖c‖² < ρ, then there is a periodic ray x_h, and every periodic ray with u ≤ ρ satisfies 1 ≤ x ≤ m. So
+e ≤ u_h(θ) ≤ e m² < ρ for all θ. If also c_x < 1 for 1 ≤ x ≤ m, where c_x = e x cE, then x_h is the only one, and the
+only ray in this region that reaches the point (0, 0). Rays below it hit the center and rays above it leave the region.
+*Proof.* Backward in θ no ray leaves [1, m], since x − c ≤ 0 at x = 1 and x − c ≥ 0 at x = m. So the backward period
+map takes [1, m] into itself and has a fixed point. The rest is Lemma C of
+[A_all_spacetime_review.md](A_all_spacetime_review.md). ∎
 
-**Statement 3** (*proved*, under (H), (H₂) and e c_max² < ρ). The fields are analytic in u on |u| ≤ ρ′ and C^∞ in θ, so
+**Statement 3** (*proved*, under (H), (H₂) and e m² < ρ). The fields are analytic in u on |u| ≤ ρ′ and C^∞ in θ, so
 the solution is C^∞ across the cone and analytic in r at fixed t, and it solves every equation there (Statement 1). No
 condition is imposed at the cone: convergence of the series is the selection. The equations are singular only on
 x = c, and the solution passes through it.
@@ -195,6 +196,7 @@ solutions of Theorem A(M = 3): not run. (e) Theorem B(1)'s statement is about a 
 4. The cone's uniqueness needs e x_ρ ‖cE‖ < 1; at D = ∞ the norms alone do not give it (‖E‖ ≤ ‖Y‖²/2 is crude).
    Existence and the bound u_h < ρ do not need it.
 5. Local existence beyond ρ is cited (Kato), not proved. R–T's extent beyond the cone is not read. The finite-n numbers
-   of §3 are the D = ∞ fields; no certificate has been run at finite n.
+   of §3 are the D = ∞ fields; with the finite-n solutions at D = 1000 to 45 max c_x on 1 ≤ x ≤ m is 0.016 to 0.25 (the
+   review, section 2).
 6. Statement 1 is checked at n = 2, 3, 4 by brute-force curvature and for symbolic n through the closed forms of G^t_t,
    G^r_r, G_tr, G^θ_θ (the last confirmed by the r identity); the series check uses mpmath at 50 digits.

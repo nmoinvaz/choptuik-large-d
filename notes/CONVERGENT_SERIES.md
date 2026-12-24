@@ -41,7 +41,8 @@ D_{j,\mu} = \frac{2(j+1)\,D_{j+1,\mu}}{(2j+1+i\mu\omega)(2j+2+i\mu\omega)} + \do
 So the truncated system is closed from above, D_{J+1} = 0, and solved by Newton's method for all D_{j,μ} (j ≤ J,
 |μ| ≤ M) and ω at once. High harmonics help convergence here, where in (★) they hurt.
 
-**Finite dimension.** The past light cone lies at u = 1/n up to the gauge. A regular solution always has a series at the
+**Finite dimension.** The past light cone lies at u_h(θ) = x_h(θ)²/n, with x_h the periodic solution of ωx′ = x − c
+(at D = 45 the mean of x_h is 1.084). A regular solution always has a series at the
 center. The extra demand is that it converges beyond the light cone, up to a fixed u = ρ > 1/n, which is analyticity at
 the light cone. The method therefore needs 1/n below the radius of convergence.
 
