@@ -71,7 +71,7 @@ Contents
 - **The two contractions are written** (Sections 10–11): the global continuation B8 and the inner–outer matching B5(1)
   are proved for each fixed M and certified with explicit constants for M = 1 ([B8_constants.md](B8_constants.md),
   [B5_inner.md](B5_inner.md)).
-- **Theorem B(1) is certified for M = 1, assuming Braaksma's theorem**, for every n ≥ e^{63.7} ([B_chain.md](B_chain.md)
+- **Theorem B(1) is certified for M = 1, assuming Braaksma's theorem**, for every n ≥ e^{62.5} ([B_chain.md](B_chain.md)
   §§15 to 17, the threshold by [B1_ustar.md](B1_ustar.md); Section 13.1 lists every link of the first chain, n ≥
   e^{89.75}, with its status and threshold). The theorem is proved with the selection function "label of the outer jump
   at a fixed point of the Stokes line" rather than the light-cone coefficient C_{n,μ}; B6 and the factor κ_{n,μ} are not
@@ -1023,10 +1023,10 @@ This section is the canonical statement of layer B's status; PROOF.md and the RE
 ### 13.1 Theorem B(1): the status of the chain
 
 **Theorem B(1), the selection theorem for the one-harmonic model, is certified, assuming Braaksma's theorem**
-([B_chain.md](B_chain.md) §§15 to 17). For every n ≥ n₀ = e^{63.7} (D = n + 2), there is exactly one parameter p_n =
+([B_chain.md](B_chain.md) §§15 to 17). For every n ≥ n₀ = e^{62.5} (D = n + 2), there is exactly one parameter p_n =
 (A_n, ω_n/ω∞) in Theorem A's box X = x̂ ± 10⁻⁹ for which the light-cone-gauge solution of Lemma LC (the unique
 centre-regular solution with c(1) = 1 whose remainder lies in 𝒦_h, a neighbourhood of the formal series) is analytic at
-the light cone, and |p_n − p*|_∞ ≤ e^{42.35}/n. The table below is the first chain's (n₀ = e^{89.75}, e^{67.84}/n); §16
+the light cone, and |p_n − p*|_∞ ≤ e^{41.12}/n. The table below is the first chain's (n₀ = e^{89.75}, e^{67.84}/n); §16
 replaces its B5(1) bound at u* by the exact flow, and reruns every link at u* = 0.00850084 (n₀ = e^{84.60},
 e^{62.71}/n); §17 carries the flow to u* = 0.00919681 (n₀ = e^{79.55}, e^{58.29}/n), and [B1_ustar.md](B1_ustar.md) to
 u* = 0.012996, the threshold quoted here. B7, Lemma LC and Lemma J have independent second implementations in other
