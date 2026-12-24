@@ -18,7 +18,7 @@ is no larger M from which "the rest" stands. One gap in the text, three wordings
 | 1 | section 7: "135 is the method's value, about 125 the most one more change would give", "103 is the floor" | wording (claims optimality that is not there: 123 with the same lemmas) |
 | 2 | Lemma E′ is stated for sources below C(t)g(t) *coefficientwise*; Lemma D′ uses it pointwise on [0, ρ] | gap in the text, the proof covers it |
 | 3 | controls: a lowering "is caught because the ball verdict disagrees" holds only for a mutation made in one of two codes | wording (four mutations made in both pass unseen) |
-| 4 | the log's `nk_point.py` and `nk_cert.py` (hashes 2e56cf44b967, 710f8e20c944) are in no commit | wording / provenance (point 6) |
+| 4 | the log's `nk_point.py` and `nk_cert.py` (hashes 2e56cf44b967, 710f8e20c944) are in no commit | wording / provenance; closed by a rerun (section 6) |
 
 ## 1. My own derivation (written before section 2 to 4 of the note were read; `~/out361trunc2rev/own_proof.md`)
 
@@ -142,7 +142,11 @@ or run `trunc_review2_check.py --only=Z` in the Lint workflow. The shift of N′
   (coefficientwise is what V′ has, and it implies this).
 - **Point 4 (provenance).** The log's header: `nk_point.py 2e56cf44b967, nk_cert.py 710f8e20c944` (`nk_fixed.py` matches
   the repository). Of the 34 commits of `nk_point.py` none hashes to it, with or without CRLF. I rerun the current
-  `nk_point.py` at the log's arguments: RERUN-RESULT.
+  `nk_point.py` at the log's arguments (501 s, 1.7 GB, exit 0, `rerun_nk_point.log`): CLOSES with R 5.14×10⁻¹⁶, |X′A|
+  5.95×10⁴, C 2.42×10⁸, and every class no larger than the log's: block 0.0940 (log 0.0944), next to it 0.5199 (0.5203),
+  j > 61 0.4996 (0.5000), |μ| > 101 0.4337 (0.4342), ω 5.1×10⁻⁶ (1.1×10⁻⁴). So the condition of T ("a rerun needs its
+  own Z_*, R and XA no larger than the logged ones") holds for the current code, and T′ stands on either. The note
+  should say so and name the commit.
 - Section 5: "y₁σ, e₁σ … upper bounds in balls": `trunc_norms2.py` writes `float(ball.abs_upper())`, which rounds to
   nearest and can be one unit low (10⁻¹⁶ relative); the factors 1 + 10⁻⁹ downstream cover it. Say "upper bounds to
   10⁻¹⁶".
