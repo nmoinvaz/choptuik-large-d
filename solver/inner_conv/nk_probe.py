@@ -68,8 +68,8 @@ def capture(state, args):
 
     mon.register_callback(2, mon.events.PY_RETURN, on_return); mon.set_local_events(2, C.main.__code__, mon.events.PY_RETURN)
     C.main(); C.apply_A, C.apply_B = A0, B0
-    Y, w = got["Y"], got["w"]; f = C.fields(Y, w, got["rho"], got["N"], got["L"]); again = C.apply_A(f[3], w).rows()
-    stale = max(float(abs(x - y).mid()) for p, q in zip(again, got["r"]) for x, y in zip(p, q))     # is r the residual at the final (Y, w)?
+    w = got["w"]; f = C.fields(C.Fld.of(got["Ya"], got["Mc"]), w, got["rho"], got["N"], got["L"]); again = C.apply_A(f[3], w).rows()
+    stale = max(float(abs(x - y).mid()) for p, q in zip(again, got["AG"].rows()) for x, y in zip(p, q))     # is the residual that of the final (Y, w)?
     S = {k: got[k] for k in "X n J M J1 M2 Jc Mc KAPPA rf Zc ji mc high wide zw C2 r Z_ R code".split()}
     S.update(Ya=[[(exact(z.real.mid()), exact(z.imag.mid())) for z in p] for p in got["Ya"]], w=exact(w.mid()), skipped=skipped, stale=stale, args=args)
     pickle.dump(S, open(state, "wb"))
@@ -354,7 +354,7 @@ def main():
     S = pickle.load(open(state, "rb"))
     say(f"the run: nk_cert.py {' '.join(a if '/' not in a or a.startswith('--rho') else os.path.basename(a) for a in S['args'])}: exit {S['code']}, Z {S['Z_']:.4f}, R {S['R']:.2e}, C {S['C2']:.2e}, r {S['r']:.2e}")
     say(f"balls holding 0 that nk_cert left unmultiplied: {S['skipped']['A'][0]} in apply_A (largest {S['skipped']['A'][1]:.1e}), {S['skipped']['B'][0]} in apply_B (largest {S['skipped']['B'][1]:.1e})")
-    say(f"r in the run differs from the residual at its final (Y, w) by at most {S['stale']:.1e}")
+    say(f"A(cZ) behind the run's R differs from A(cZ) at its final (Y, w) by at most {S['stale']:.1e}")
     bad = []; csv = []
     if only in (None, "fd"):
         for name, d in fd_check(S, mutate).items():
