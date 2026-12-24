@@ -340,11 +340,6 @@ impl<const B: usize> Rt<B> {
         s.iter().map(|v| horner(v, h)).collect()
     }
 
-    /// 1 - last in double-double, exact
-    pub fn u0(&self) -> DD {
-        DD::ONE - DD::from_f64(self.last)
-    }
-
     /// The constraint C at a point xi of a state: w_t + mu xi w' + mu w + (R_1^+ - R_1^-) / 8, zero on the solution
     pub fn constraint<T: Lane>(&self, x: f64, s: &State<T, B>, mu: T) -> Fl<T, B> {
         let (n3, n2, _) = self.dims::<T>();
@@ -469,13 +464,13 @@ impl<const B: usize> Equations<B> for Rt<B> {
         }
     }
 
-    fn left_state<T: Lane>(&self, _x: f64, data: &[Fl<T, B>], g: &[T], prep: &Prep) -> State<T, B> {
+    fn left_state<T: Lane>(&self, x: f64, data: &[Fl<T, B>], g: &[T], prep: &Prep) -> State<T, B> {
         let s = self.centre(data, g[0], &prep.rate.0);
-        Self::sum(&s, DD::from_f64(self.first), scale(self.first))
+        Self::sum(&s, DD::from_f64(x), scale(self.first))
     }
 
-    fn right_state<T: Lane>(&self, _x: f64, data: &[Fl<T, B>], g: &[T], prep: &Prep) -> State<T, B> {
+    fn right_state<T: Lane>(&self, x: f64, data: &[Fl<T, B>], g: &[T], prep: &Prep) -> State<T, B> {
         let s = self.cone(data, g[0], prep);
-        Self::sum(&s, self.u0(), scale(1.0 - self.last))
+        Self::sum(&s, DD::ONE - DD::from_f64(x), scale(1.0 - self.last))
     }
 }

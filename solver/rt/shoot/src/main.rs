@@ -2,16 +2,17 @@
 //!
 //!   rtshoot resid STATE [--mutate=coef|cone]                 the residual by block, the constraint, the tails
 //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
+//!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states
 //!
-//! Options of all three: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full and
+//! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full and
 //! --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends). A state is a text file: `rtshoot 1`, then lines
 //! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 mod eqs;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
 use multishoot::lane::{Fun, DV};
-use multishoot::periodic::{sin_cos_grid, spectrum, Parity};
+use multishoot::periodic::{sin_cos_grid, spectrum, Parity, Resampler};
 use multishoot::{BlockLanes, Double, ExtraRow, Fl, Native, Plan, Precision, Problem, Quad, Rate, Shooting, Storage, DD};
 use multisolver::newton::NewtonOpts;
 use multisolver::quasi::{newton_quasi, QuasiOpts};
@@ -352,6 +353,44 @@ macro_rules! sized {
     };
 }
 
+/// A state moved to other nodes in double-double, by the end series and the Taylor paths
+fn renoded<const B: usize>(s: &StateFile, nodes: &[f64], o: &Opts) -> Result<StateFile, String> {
+    let sh = layout::<B>(s, o)?;
+    let z = s.parts(2);
+    let (h, l) = sh.renode(&z[0], &z[1], nodes, &Plan { kt: o.kt, tol: o.plan_tol, hmax: 0.5 })?;
+    Ok(StateFile { nodes: nodes.to_vec(), z: vec![h, l], ..s.clone() })
+}
+
+/// A state moved to m points in t, its harmonics cut or continued by zeros
+fn resampled(s: &StateFile, m: usize) -> StateFile {
+    let z = s.parts(2);
+    let rs = [Resampler::new(Parity::Even, s.m, m), Resampler::new(Parity::Odd, s.m, m)];
+    let mut odd = vec![0, 0, 1];
+    for _ in &s.nodes {
+        odd.extend([0, 0, 0, 0, 0, 1, 1]);
+    }
+    odd.extend([0, 0, 0, 1]);
+    let at = |i: usize| DD::new(z[0][i], z[1][i]);
+    let mut v: Vec<DD> = Vec::new();
+    for (b, &p) in odd.iter().enumerate() {
+        v.extend(rs[p].apply(&(b * s.m..(b + 1) * s.m).map(at).collect::<Vec<_>>()));
+    }
+    v.push(at(z[0].len() - 1));
+    StateFile { m, z: vec![v.iter().map(|x| x.hi).collect(), v.iter().map(|x| x.lo).collect()], ..s.clone() }
+}
+
+fn regrid(s: &StateFile, out: &str, o: &Opts) -> Result<bool, String> {
+    let mut r = s.clone();
+    if let Some(v) = o.kw.get("nodes") {
+        let nodes = v.split(',').map(|x| x.parse::<f64>().map_err(|e| format!("--nodes: {x}: {e}"))).collect::<Result<Vec<_>, _>>()?;
+        r = sized!(s.m, renoded(s, &nodes, o))?;
+    }
+    if let Some(v) = o.kw.get("M") {
+        r = resampled(&r, v.parse().map_err(|e| format!("--M: {e}"))?);
+    }
+    r.write(out).map(|_| true)
+}
+
 fn run() -> Result<bool, String> {
     let (mut pos, mut kw) = (Vec::new(), HashMap::new());
     for a in std::env::args().skip(1) {
@@ -370,7 +409,7 @@ fn run() -> Result<bool, String> {
         Some("cone") => MUT_CONE,
         Some(k) => return Err(format!("--mutate={k}: coef or cone")),
     };
-    let known = ["jac", "ends", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order"];
+    let known = ["jac", "ends", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes"];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
     }
@@ -394,6 +433,7 @@ fn run() -> Result<bool, String> {
             let s = StateFile::read(f)?;
             sized!(s.m, newton(&s, out, &o))
         }
+        ["regrid", f, out] => regrid(&StateFile::read(f)?, out, &o),
         ["walk", dir, files @ ..] if !files.is_empty() => {
             let h = files.iter().map(|f| StateFile::read(f)).collect::<Result<Vec<_>, _>>()?;
             let m = h[0].m;
