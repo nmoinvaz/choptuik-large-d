@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """The states of a march in D (ladder_8up_march.py) as a table, and a check that their Delta lies on one smooth curve (#1326).
 
-    python3 ladder_8up_march_table.py STATES SOLUTION [--out=data/ladder_8up_march.csv]
+    python3 ladder_8up_march_table.py STATES SOLUTION [OWN.npz ...] [--out=data/ladder_8up_march.csv]
     python3 ladder_8up_march_table.py --check [--in=data/ladder_8up_march.csv] [--mutate=delta]
 
 STATES holds the march's D<D>.npz files. With STATES the folder I1326-win2-ladder/states/boot6 of the raw-data repository,
 
-    python3 ladder_8up_march_table.py STATES 6
+    python3 ladder_8up_march_table.py STATES 6 STATES/../own63b/at_ties.npz STATES/../own74b/at_ties.npz
 
 writes data/ladder_8up_march.csv. The tail of each state is tied by the ratios of the march's first state (column ties is
-"first"), or by the ratios ladder_reduce.py's rule takes from its own harmonics ("own", ladder_8up_retie.py's own.npz).
+"first"), or, for the OWN files, by ties that meet the ratios ladder_reduce.py's rule takes from their own harmonics ("own",
+from ladder_8up_ties.py and ladder_8up_retie.py --to).
 
 --check predicts each inner D's Delta from the polynomial through up to three rows on each side of it and exits 1 where one is
 off by more than 1e-6. It takes the "first" rows only, and skips a row within 1e-4 of the one before. --mutate=delta adds 1e-5
@@ -39,7 +40,7 @@ def row(path, solution, ties):
     h = [abs(2.0 / M * complex(p1 @ np.cos(n * th), p1 @ np.sin(n * th))) for n in (1, 3)]
     A = h[0] * float(mp.sqrt(mp.mpf(m["D_str"]) - 2))
     return [solution, m["D_str"], M, int(m.get("kfreeze", 5)), ties, mp.nstr(Delta, 30), f"{A:.7f}", f"{h[1] / h[0]:.5f}",
-            f"{float(m['F']):.1e}", os.path.basename(path)]
+            f"{float(m['F']):.1e}", "/".join(os.path.normpath(path).split(os.sep)[-2:])]
 
 
 def check(path, mutate):
@@ -69,9 +70,9 @@ def main(argv):
     out = o.get("out", os.path.join(HERE, "data", "ladder_8up_march.csv"))
     if "--check" in argv:
         return check(o.get("in", out), o.get("mutate", ""))
-    states, solution = [a for a in argv if not a.startswith("--")]
-    rows = [row(os.path.join(states, n), int(solution), "own" if n == "own.npz" else "first")
-            for n in os.listdir(states) if n.endswith(".npz") and (n.startswith("D") or n == "own.npz")]
+    states, solution, *own = [a for a in argv if not a.startswith("--")]
+    rows = [row(os.path.join(states, n), int(solution), "first") for n in os.listdir(states) if n.startswith("D") and n.endswith(".npz")]
+    rows += [row(p, int(solution), "own") for p in own]
     rows.sort(key=lambda r: (float(r[1]), r[4]))
     with open(out, "w", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
