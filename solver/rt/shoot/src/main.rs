@@ -202,10 +202,15 @@ fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
 fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(StateFile, bool), String> {
     let sh = layout::<B>(s, o)?;
     let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (1e-28, 1e-24) };
+    // The terms of an end's series grow like exp(z) in the highest harmonic, M / 2, above its sum: f64 tangents keep
+    // the end's columns to about exp(z - 40)
+    let grow = |h: f64| (4 * B) as f64 * h / s.z[0][sh.off_global()];
+    let auto = |z: f64| if z < 30.0 { BlockLanes::Dtn4 } else { BlockLanes::Double };
     let ends = match o.kw.get("ends").map(|v| v.as_str()) {
-        None | Some("f64") => BlockLanes::Lanes,
-        Some("dtn") => BlockLanes::Dtn4,
-        Some("dd") => BlockLanes::Double,
+        None => [auto(grow(sh.eq.first)), auto(grow(0.5 * (1.0 - sh.eq.last)))],
+        Some("f64") => [BlockLanes::Lanes; 2],
+        Some("dtn") => [BlockLanes::Dtn4; 2],
+        Some("dd") => [BlockLanes::Double; 2],
         Some(v) => return Err(format!("--ends={v}: f64, dtn or dd")),
     };
     let run = |full: bool, z: &mut Vec<Vec<f64>>| -> Result<bool, String> {
@@ -216,7 +221,11 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
         } else {
             let opts = NewtonOpts { tol, floor_cut: 2.0, max_iter: 4 * o.iter, ..Default::default() };
             let q = QuasiOpts { theta_max: 0.5, max_updates: 40 };
-            let lanes = |b: usize| if b == 0 || b == sh.k() { ends } else { BlockLanes::Lanes };
+            let lanes = |b: usize| match b {
+                0 => ends[0],
+                b if b == sh.k() => ends[1],
+                _ => BlockLanes::Lanes,
+            };
             let factor = |z: &[&[f64]]| sh.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes);
             let (r, i) = newton_quasi::<P, _, _>(&sh, z, &opts, &q, factor)?;
             (r, format!("{} f64 Jacobians, {} updates", i.factorizations, i.quasi_steps))
