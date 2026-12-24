@@ -9,14 +9,14 @@ quantities as atoms_M, and lists every dropped (quantity, eps-order, x-power) wi
 the zero polynomial in the parameters is zero for every complex p, which is what Lemma F states (an identity in the parameters).
 
 Symbols: eps (e), x, the profile coefficients F_mu (mu odd, |mu| <= M) and w = i*omega (so Omega_mu = mu*w and every number is
-rational). They are independent, which is more general than the box (F_{-mu} is tied to F_mu there). --sym=N makes only N of the
+rational). They are independent, which is more general than the box (F_{-mu} is tied to F_mu there). --sym=N or --symset=NAMES makes only N of the
 parameters symbols and gives the others random rational values (a Schwartz-Zippel test, not an identity in those parameters);
 the default makes all of them symbols.
 
-    python3 jarc_zeros.py --M=1 [--K=4] [--sym=N] [--seed=1] [--mutate=NAME] [--json=out.json]
+    python3 jarc_zeros.py --M=1 [--K=4] [--sym=N or --symset=NAMES] [--seed=1] [--mutate=NAME] [--json=out.json]
         --crosscheck    also compare every coefficient of the exact series with b8m_formal.formal (balls, 256 bits) at that rational point
-    mutations (each must exit 1):  Omega_sign (the Omega Delta term of S_k with the other sign), gauge (c_k(1) = 0 replaced by c_k(0) = 0),
-        zero_size (a dropped coefficient set to 1e3 times its size at the five points of jarc_cert.structural_zeros: see jarc_zeros_inject.py)
+    mutations (each must exit 1):  Omega_sign (the Omega Delta term of S_k with the other sign), gauge (c_k(1) = 0 replaced by c_k(0) = 0);
+        a dropped coefficient put back as a number is jarc_zeros_inject.py's control
 Exit 0 only if every dropped coefficient is the zero polynomial. Needs python-flint 0.9.0; no 80-bit longdouble.
 """
 import json
@@ -50,7 +50,7 @@ class Ring:
         par = self.names[2:]
         rnd = random.Random(seed)
         self.val = {}                                   # parameter -> rational value (when it is not a symbol)
-        sym = set(par[:nsym]) if nsym < len(par) else set(par)
+        sym = set(OPTS['symset'].split(',')) if 'symset' in OPTS else (set(par[:nsym]) if nsym < len(par) else set(par))
         self.par = {}
         for nm in par:
             if nm in sym:
@@ -62,7 +62,7 @@ class Ring:
         self.F = {m: self.par[f"F{m}".replace("-", "m")] for m in self.O}
         self.w = self.par["w"]
         self.xi = self.names.index("x")
-        self.ei = self.names.index("e")
+        self.eidx = self.names.index("e")
 
     # polynomial helpers --------------------------------------------------------------------------
     def dx(self, p):
@@ -221,7 +221,7 @@ def bad_terms(R, p, jmin, m0, parity):
     """the exact nonzero terms of p that atoms' struct_vec would drop: eps-order < jmin, x-power < m0, or x-parity != parity"""
     bad = []
     for exp, c in p.to_dict().items():
-        m, j = exp[R.xi], exp[R.ei]
+        m, j = exp[R.xi], exp[R.eidx]
         drop = (jmin is not None and j < jmin) or m < m0 or (parity is not None and m % 2 != parity)
         if drop:
             bad.append((j, m, exp, c))
