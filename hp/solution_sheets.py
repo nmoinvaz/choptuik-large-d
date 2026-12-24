@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Are two echoing solutions sheets of one function of complex D? (#1326, #1236)
+"""Are the echoing solutions two sheets of one function of complex D? (#1326, #1236)
 
-The reader, the plants and two methods that share nothing but the reader and the plants.
-In e = 1/(D - 2), two sheets of a square-root branch point e* have s = Delta_i + Delta_j and p = (Delta_i - Delta_j)^2
-regular at e*.
+If two solutions are sheets of one function joined at a complex e* (e = 1/(D - 2)), each Delta_i has a square-root
+branch point there and s = Delta_1 + Delta_2 and p = (Delta_1 - Delta_2)^2 are regular. This looks for such points from
+the stored rows: quadratic (Shafer) approximants (method 1, mpmath), poles of rational approximants (method 2,
+python-flint) and the polynomial degree of Delta_i - Delta_j on the real rows. Every rule is calibrated on planted
+tables with the real D values and errors. notes/SOLUTION_SHEETS.md has the verdict.
 
-M1 (mpmath): a quadratic (Shafer) approximant P f^2 + Q f + R = 0, P, Q, R of one degree, fitted to one solution alone;
-its second root -Q/P - f is read at the other solution's D.
-M2 (python-flint): the poles of [m/m] rational approximants of each solution, and of s and p, at the sparse D set.
+Run from the repository root, four processes, each command under 10 minutes; RUNS is any directory for the outputs:
 
-    python3 solution_sheets.py accuracy                        # leave-one-out accuracy of every row used
-    python3 solution_sheets.py plants  --method=1 [--out=F]    # the planted tests of one method
-    python3 solution_sheets.py real    --method=1 [--out=F]    # the stored rows
-    python3 solution_sheets.py table DIR                       # hp/data/solution_sheets.csv from the four outputs
-    python3 solution_sheets.py check                           # the stored table against the pass criteria
-    --mutate=NAME (noise, sheet, ident) is a control that must make plants or check exit 1.
-
-The pass criteria are in notes/SOLUTION_SHEETS.md.
+    python3 hp/solution_sheets.py check [--mutate=sheet|noise|branch|smooth]      # the mutations must exit 1
+    python3 hp/solution_sheets.py accuracy                                        # leave-one-out errors of the rows
+    python3 hp/solution_sheets.py plants --grid=G --floor=F --out=RUNS/plants_G_F.csv
+        # G strong, far, weak, weaker, near, each with F 0 and F 1e-14; and G sparse with F 0
+    python3 hp/solution_sheets.py real --out=RUNS/real.csv
+    python3 hp/solution_sheets.py difference --out=RUNS/difference.csv
+    python3 hp/solution_sheets.py table --runs=RUNS                               # writes hp/data/solution_sheets.csv
+    python3 hp/solution_sheets.py score                                           # the note's numbers from that file
 """
 import csv
 import os
@@ -691,18 +691,24 @@ def show(z):
     return "%.4f%+.4fi" % (z.real, z.imag)
 
 
+GRIDS = ("strong", "far", "weak", "weaker", "near", "sparse")
+
+
 def grid(name):
     """[(kind, factor, sources)]"""
     if name == "strong":
-        out = [(point_text(r, a), "1", ("1",)) for r in (0.05, 0.1, 0.2, 0.3, 0.45) for a in ANGLES]
+        out = [(point_text(r, a), "1", ("1",)) for r in (0.05, 0.1, 0.2) for a in ANGLES]
         return out + [(k, "1", ("1",)) for k in ("-0.0547", "-0.2", "b", "c")]
-    if name == "weak":
-        return [(point_text(r, a), f, ("1",)) for f in ("1e-2", "1e-4", "1e-6") for r in (0.1, 0.3) for a in ANGLES]
+    if name == "far":
+        return [(point_text(r, a), "1", ("1",)) for r in (0.3, 0.45) for a in ANGLES]
+    if name in ("weak", "weaker"):
+        factors = ("1e-2",) if name == "weak" else ("1e-4", "1e-6")
+        return [(point_text(r, a), f, ("1",)) for f in factors for r in (0.1, 0.3) for a in ANGLES]
     if name == "near":                                       # around the real crossing of solutions 1 and 2, e = 0.0236
         return [(point_text(r, a), "1", ("1",)) for r in (0.01, 0.02) for a in ANGLES]
     if name == "sparse":
         return [(point_text(r, a), "1", ("2", "p")) for r in (0.01, 0.02, 0.03, 0.06) for a in (45, 90, 135)]
-    sys.exit("grids: strong, weak, near, sparse")
+    sys.exit("grids: " + ", ".join(GRIDS))
 
 
 def pair_tables(tables, source):
@@ -721,10 +727,25 @@ def pair_tables(tables, source):
     return Table(out)
 
 
+# A point must also survive noise added to the rows at this level, above solution 1's stated errors at D > 12.
+FLOORS = ("0", "1e-14")
+
+
+def perturbed(table, floor, seed=7):
+    """The table with Gaussian noise of size floor added and no row's sigma below it."""
+    import random
+    if floor == "0":
+        return table
+    rng, f = random.Random(seed), mp.mpf(floor)
+    return Table([(e, D, y + f * mp.mpf(rng.gauss(0, 1)), max(sig, f))
+                  for e, D, y, sig in zip(table.e, table.D, table.y, table.s)])
+
+
 def plant_case(job):
-    kind, factor, source, method, mutate = job
+    kind, factor, source, method, floor = job
     mp.mp.dps = 80
-    tables = planted(real_tables(), kind, "12", mutate=mutate, factor=factor)
+    tables = planted(real_tables(), kind, "12", factor=factor)
+    tables = {n: perturbed(t, floor) for n, t in tables.items()}
     if source == "p":
         tables[2], n = pair_tables(tables, "p12"), 2
     else:
@@ -737,7 +758,7 @@ def plant_case(job):
     if target is not None and found:
         z = complex(parse_z(target))
         miss = "%.3f" % min(abs(y - z) / abs(z) for y, _ in found)
-    return {"kind": kind, "factor": factor, "source": source, "method": method, "miss": miss,
+    return {"kind": kind, "factor": factor, "function": source, "method": method, "floor": floor, "miss": miss,
             "found": int(bool(miss) and float(miss) <= 0.10), "points": ";".join(show(z) for z, _ in found),
             "support": ";".join(str(n_) for _, n_ in found)}
 
@@ -755,13 +776,13 @@ def pool_map(function, jobs):
         yield from pool.map(function, jobs)
 
 
-def run_plants(name, path):
-    jobs = [(kind, factor, source, method, None) for kind, factor, sources in grid(name)
+def run_plants(name, path, floor="0"):
+    jobs = [(kind, factor, source, method, floor) for kind, factor, sources in grid(name)
             for source in sources for method in ("1", "2")]
     records = []
     for r in pool_map(plant_case, jobs):
-        records.append(r)
-        print(r["method"], r["source"], r["factor"], r["kind"], r["miss"], r["points"], r["support"], flush=True)
+        records.append(dict(table="plant-" + name, **r))
+        print(r["method"], r["function"], r["factor"], r["kind"], r["miss"], r["points"], r["support"], flush=True)
         write_csv(path, records)
 
 
@@ -770,17 +791,20 @@ def run_plants(name, path):
 def real_case(job):
     mp.mp.dps = 80
     real = real_tables()
+    floor = job[-1]
+    real = {n: perturbed(t, floor) for n, t in real.items()}
     if job[0] == "fit1":
-        _, src, dst, left = job
+        _, src, dst, left, _ = job
         out = []
         for f in method1(real, src, dst, a=mp.mpf(left)):
             zeros = [z for z in f["zeros"] if z.imag >= OFF_AXIS * abs(z)]
-            out.append({"pair": "%d%d" % (min(src, dst), max(src, dst)), "method": "1", "function": str(src),
+            out.append({"table": "real", "floor": floor, "pair": "%d%d" % (min(src, dst), max(src, dst)), "method": "1",
+                        "function": str(src),
                         "target": str(dst), "left": left, "window": f["window"], "family": f["family"],
                         "degree": f["degree"], "rows": f["rows"], "targets": f["targets"], "wrms": "%.3g" % f["wrms"],
                         "R": "%.3g" % f["R"] if f["targets"] else "", "points": ";".join(show(z) for z in zeros)})
         return out
-    _, source, left = job
+    _, source, left, _ = job
     if source in ("1", "2", "3"):
         t, pair = real[int(source)], ""
     else:
@@ -789,26 +813,27 @@ def real_case(job):
     windows = [("1", "1"), ("0.2", "0.2")] if dense else [("1", "1"), ("0.015", "0.015")]
     degrees = M2_DEGREES if dense else M2_SPARSE
     fits = poles_of(t.e, t.y, t.s, degrees, left, windows)
-    return [{"pair": pair, "method": "2", "function": source, "target": "", "left": left, "window": name,
+    return [{"table": "real", "floor": floor, "pair": pair, "method": "2", "function": source, "target": "", "left": left, "window": name,
              "family": "pade", "degree": m, "rows": len(t.e), "targets": "", "wrms": "%.3g" % wrms, "R": "",
              "points": ";".join(show(z) for z in zs if z.imag >= OFF_AXIS * abs(z))} for name, m, wrms, zs in fits]
 
 
 def verdict_points(records):
-    """The recurring off-axis points of each function by each method, from the rows of the real run."""
+    """The recurring off-axis points of each function by each method and floor, from the rows of the real run."""
     out = {}
-    for method, function in sorted({(r["method"], r["function"]) for r in records}):
+    for method, function, floor in sorted({(r["method"], r["function"], r["floor"]) for r in records}):
         found = []
         for left in LEFT:
-            mine = [r for r in records if (r["method"], r["function"], r["left"]) == (method, function, left)]
+            mine = [r for r in records
+                    if (r["method"], r["function"], r["floor"], r["left"]) == (method, function, floor, left)]
             if method == "1":
                 mine = [r for r in mine if r["target"] == min(x["target"] for x in mine)]  # one fit serves both targets
             zs = [[complex(parse_z(t)) for t in r["points"].split(";") if t] for r in mine]
             if method == "1":
-                fits = [{"zeros": z, "family": r["family"], "degree": r["degree"]} for r, z in zip(mine, zs)]
+                fits = [{"zeros": z, "family": r["family"], "degree": int(r["degree"])} for r, z in zip(mine, zs)]
                 found.append([(z, n) for z, n, _ in stable_points(fits)])
             else:
-                found.append(recurring([(r["window"], r["degree"], 0, z) for r, z in zip(mine, zs)]))
+                found.append(recurring([(r["window"], int(r["degree"]), 0, z) for r, z in zip(mine, zs)]))
         if method == "1":
             points = []
             for z, n in found[0] + found[1]:
@@ -817,26 +842,164 @@ def verdict_points(records):
             points.sort(key=lambda t: -t[1])
         else:
             points = agreed(*found)
-        out[method, function] = points
+        out[method, function, floor] = points
     return out
 
 
 def run_real(path):
-    jobs = [("fit1", i, j, left) for i, j in ((1, 2), (2, 1), (1, 3), (3, 1), (2, 3), (3, 2)) for left in LEFT]
-    jobs += [("fit2", source, left) for source in ("1", "2", "3", "s12", "p12", "s13", "p13", "s23", "p23")
-             for left in LEFT]
+    jobs = [("fit1", i, j, left, floor) for floor in FLOORS
+            for i, j in ((1, 2), (2, 1), (1, 3), (3, 1), (2, 3), (3, 2)) for left in LEFT]
+    jobs += [("fit2", source, left, floor) for floor in FLOORS
+             for source in ("1", "2", "3", "s12", "p12", "s13", "p13", "s23", "p23") for left in LEFT]
     records = [r for out in pool_map(real_case, jobs) for r in out]
     write_csv(path, records)
-    for (method, function), points in verdict_points(records).items():
-        print("method", method, "function", function, [(show(z), n) for z, n in points[:6]])
+
+
+# The difference test. Two sheets that are joined at e* have Delta_i - Delta_j = sqrt(p), singular at e*; a polynomial
+# that fits the difference on the real rows bounds how close to them such a point can be, as far as plants show.
+
+DIFF_RADII = (0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1)
+DIFF_ANGLES = (10, 45, 90, 135, 170)
+EXTRA = 2                                                    # degrees a plant is given beyond the real difference's
+
+
+def difference_rows(tables, pair):
+    """(e, Delta_i - Delta_j, sigma) on the D of solution j's rows where solution i is known."""
+    i, j = E_PAIRS[pair]
+    out = []
+    for e, D, y, sig in zip(tables[j].e, tables[j].D, tables[j].y, tables[j].s):
+        f, sf = value_at(tables[i], D, e)
+        if f is not None:
+            out.append((e, f - y, mp.sqrt((sf or 0) ** 2 + sig ** 2)))
+    return out
+
+
+def polynomial_wrms(rows_, n):
+    """rms of residual / sigma of the weighted least-squares polynomial of degree n."""
+    es = [r[0] for r in rows_]
+    lo, hi = min(es), max(es)
+    A, b = mp.matrix(len(rows_), n + 1), mp.matrix(len(rows_), 1)
+    for k, (e, d, sig) in enumerate(rows_):
+        t = (2 * e - hi - lo) / (hi - lo)
+        v = [mp.mpf(1), t]
+        for _ in range(n - 1):
+            v.append(2 * t * v[-1] - v[-2])
+        for c in range(n + 1):
+            A[k, c] = v[c] / sig
+        b[k] = d / sig
+    r = A * mp.lu_solve(A.T * A, A.T * b) - b
+    return float(mp.sqrt(mp.fdot(r, r) / len(rows_)))
+
+
+def first_degree(rows_, stop=None):
+    """(degree, wrms) of the first polynomial degree from 2 with wrms <= ACCEPT, with 3 rows to spare; else the best."""
+    best = None
+    for n in range(2, min(len(rows_) - 3, stop or len(rows_)) + 1):
+        w = polynomial_wrms(rows_, n)
+        if w <= ACCEPT:
+            return n, w
+        if best is None or w < best[1]:
+            best = (n, w)
+    return None, best[1]
+
+
+def difference_case(job):
+    pair, kind, factor, real_degree = job
+    mp.mp.dps = 60
+    rows_ = difference_rows(planted(real_tables(), kind, pair, factor=factor), pair)
+    degree, wrms = first_degree(rows_, real_degree + EXTRA)
+    return {"table": "difference-plant", "pair": pair, "kind": kind, "factor": factor, "rows": len(rows_),
+            "degree": "" if degree is None else degree, "wrms": "%.3g" % wrms, "excluded": int(degree is None)}
+
+
+def run_difference(path):
+    mp.mp.dps = 60
+    real = real_tables()
+    records, jobs = [], []
+    for pair in E_PAIRS:
+        rows_ = difference_rows(real, pair)
+        degree, wrms = first_degree(rows_)
+        records.append({"table": "difference-real", "pair": pair, "kind": "", "factor": "", "rows": len(rows_),
+                        "degree": degree, "wrms": "%.3g" % wrms, "excluded": ""})
+        print(pair, "real: rows", len(rows_), "e from %.3g to %.3g" % (min(r[0] for r in rows_),
+              max(r[0] for r in rows_)), "degree", degree, "wrms %.2g" % wrms, flush=True)
+        kinds = [point_text(r, a) for r in DIFF_RADII for a in DIFF_ANGLES]
+        jobs += [(pair, k, f, degree) for k in kinds for f in ("1", "1e-2", "1e-4")]
+        jobs += [(pair, "b", "1", degree)]
+    records += list(pool_map(difference_case, jobs))
+    write_csv(path, records)
+
+
+def run_table(directory, path=None):
+    """Put the runs' CSVs of one directory into data/solution_sheets.csv."""
+    names = ["real.csv", "difference.csv"] + ["plants_%s_%s.csv" % (g, f) for g in GRIDS[:-1] for f in FLOORS] \
+        + ["plants_sparse_0.csv"]
+    records = []
+    for name in names:
+        with open(os.path.join(directory, name), newline="") as f:
+            records += list(csv.DictReader(f))
+    columns = ["table", "pair", "method", "floor", "function", "target", "kind", "factor", "left", "window", "family",
+               "degree", "rows", "targets", "wrms", "R", "miss", "found", "excluded", "points", "support"]
+    with open(path or os.path.join(DATA, "solution_sheets.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=columns, restval="", lineterminator="\n")
+        w.writeheader()
+        w.writerows(records)
+    print(len(records), "rows")
+
+
+def run_score(path=None):
+    """The numbers of the note, from data/solution_sheets.csv."""
+    with open(path or os.path.join(DATA, "solution_sheets.csv"), newline="") as f:
+        records = list(csv.DictReader(f))
+    real = [r for r in records if r["table"] == "real"]
+    points = verdict_points(real)
+    print("real rows: recurring points, without and with added noise")
+    for method, function in sorted({(k[0], k[1]) for k in points}):
+        sets = [points[method, function, floor] for floor in FLOORS]
+        both = [show(z) for z, _ in sets[0] if any(abs(z - y) < 0.1 * abs(z) for y, _ in sets[1])]
+        if any(sets):
+            print("  method", method, "function", function, *("floor %s: %s;" % (fl, " ".join(
+                "%s(%d)" % (show(z), n) for z, n in pts[:4]) or "none") for fl, pts in zip(FLOORS, sets)),
+                "in both:", " ".join(both) or "none")
+        else:
+            print("  method", method, "function", function, "none")
+    print("forecast of the other solution, accepted fits without added noise: R = 1 means no information")
     for direction in ("12", "21", "13", "31", "23", "32"):
-        mine = [r for r in records if r["method"] == "1" and r["function"] + r["target"] == direction]
+        mine = [r for r in real if r["method"] == "1" and r["floor"] == "0" and r["function"] + r["target"] == direction]
         good = sorted(float(r["R"]) for r in mine if r["R"] and float(r["wrms"]) <= ACCEPT)
-        print("forecast", direction, "targets", mine[0]["targets"] if mine else 0, "accepted fits", len(good),
-              "R min %.3g median %.3g" % (good[0], good[len(good) // 2]) if good else "")
+        print("  %s targets %s fits %d R min %.3g median %.3g" %
+              (direction, mine[0]["targets"], len(good), good[0], good[len(good) // 2]))
+    print("planted: found (within 10% of |e*|) both without and with added noise")
+    plants = [r for r in records if r["table"].startswith("plant-")]
+    keys = sorted({(r["table"], r["method"], r["function"], r["factor"], r["kind"]) for r in plants})
+    for key in keys:
+        mine = {r["floor"]: r for r in plants
+                if (r["table"], r["method"], r["function"], r["factor"], r["kind"]) == key}
+        floors = sorted(mine)
+        found = all(mine[x]["found"] == "1" for x in floors)
+        extra = max(len([p for p in mine[x]["points"].split(";") if p]) for x in floors)
+        print("  %-13s method %s function %s factor %-4s %-17s %s miss %s" %
+              (key[0], key[1], key[2], key[3], key[4], "found" if found else ("-    " if not extra else "other"),
+               "/".join(mine[x]["miss"] or "none" for x in floors)))
+    print("difference test")
+    for r in records:
+        if r["table"] == "difference-real":
+            print("  pair", r["pair"], "real difference: degree", r["degree"], "wrms", r["wrms"], "rows", r["rows"])
+    for pair in E_PAIRS:
+        for factor in ("1", "1e-2", "1e-4"):
+            mine = [r for r in records if r["table"] == "difference-plant" and r["pair"] == pair
+                    and r["factor"] == factor and r["kind"] != "b"]
+            table = {}
+            for r in mine:
+                z = complex(parse_z(r["kind"]))
+                table.setdefault(round(abs(z), 3), []).append(int(r["excluded"]))
+            print("  pair %s factor %-4s excluded angles of %d per radius: %s" % (pair, factor, len(DIFF_ANGLES),
+                  ", ".join("%g: %d" % (k, sum(v)) for k, v in sorted(table.items()))))
+        b = [r for r in records if r["table"] == "difference-plant" and r["pair"] == pair and r["kind"] == "b"]
+        print("  pair %s unrelated functions excluded (smooth difference fits if 0): %s" % (pair, b[0]["excluded"]))
 
 
-# Checks. Each can fail: --mutate=sheet, noise or branch must give exit 1.
+# Checks. Each can fail: --mutate=sheet, noise, branch or smooth must give exit 1.
 
 def check(mutate=None):
     mp.mp.dps = 80
@@ -869,6 +1032,15 @@ def check(mutate=None):
         if found:
             bad.append("method %s control" % method)
 
+    mp.mp.dps = 60
+    degree, _ = first_degree(difference_rows(real, "12"))
+    tables = planted(real, "b" if mutate == "smooth" else "0.0272+0.0057i", "12")
+    plant_degree, wrms = first_degree(difference_rows(tables, "12"), degree + EXTRA)
+    print("difference test: real degree %s, planted join fits at degree %s (must be none up to %d)" %
+          (degree, plant_degree, degree + EXTRA))
+    if plant_degree is not None:
+        bad.append("difference test")
+
     print("FAIL: " + ", ".join(bad) if bad else "all checks pass")
     return 1 if bad else 0
 
@@ -879,10 +1051,17 @@ if __name__ == "__main__":
     if command == "accuracy":
         accuracy()
     elif command == "plants":
-        run_plants(options["grid"], options["out"])
+        run_plants(options["grid"], options["out"], options.get("floor", "0"))
     elif command == "real":
-        run_real(options.get("out", os.path.join(DATA, "solution_sheets.csv")))
+        run_real(options["out"])
+    elif command == "difference":
+        run_difference(options["out"])
+    elif command == "table":
+        run_table(options["runs"], options.get("out"))
+    elif command == "score":
+        run_score(options.get("table"))
     elif command == "check":
         sys.exit(check(options.get("mutate")))
     else:
-        sys.exit("commands: accuracy, plants --grid=strong|weak|near|sparse --out=F, real [--out=F], check [--mutate=M]")
+        sys.exit("commands: accuracy; plants --grid=strong|weak|near|sparse --out=F [--floor=1e-14]; real --out=F; "
+                 "difference --out=F; table --runs=DIR; score; check [--mutate=sheet|noise|branch|smooth]")
