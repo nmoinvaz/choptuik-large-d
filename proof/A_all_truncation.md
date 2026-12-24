@@ -472,8 +472,8 @@ at M = 3, 5 and 7 (`data/trunc_cut_second.csv`; the center to power J + 50, M₂
 
 The full system's Δ is 1.496022781007737.
 
-Commands, from `solver/inner_conv` (M = 5; three minutes, 0.2 GB; M = 3 takes 1.004/34, `--rho=1/34`, J 150 and `--dN=180`,
-M = 7 takes the list 5,7):
+Commands, from `solver/inner_conv` (M = 5; three minutes, 0.2 GB; M = 3 takes 1.004/34, `--rho=1/34`, J 150 and
+`--dN=180`, M = 7 takes the list 5,7):
 
 ```
 python3 conv.py zero second 70 0.0278889 5 --out=START_second_5.npz
