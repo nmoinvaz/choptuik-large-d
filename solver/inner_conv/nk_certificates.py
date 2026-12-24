@@ -8,7 +8,7 @@ data/nk_certificates.csv (#361). The CSV is written only by `write`; this script
 Columns: solution, D, rho, J, M, Jc, Mc, M2, R, Z, C, r, Delta, half_width, exit, command, log. R, Z, C, r are the numbers the log prints (R, Z,
 |X' F''|, r), Delta is the middle of its ball and half_width the radius of the ball [Delta +/- half_width] in which the zero is the only one
 (a rigorous enclosure when exit is 0). A run that does not close has its numbers and the exit code 1. Delta is empty when the log has none.
-The first solution's three runs are those of proof/A_all.md section 5; their logs are rerun with `run`. The five stored logs were made with
+The row of inf130.json is the center of the mode count (proof/A_all_modes.md). The first solution's three runs are those of proof/A_all.md section 5; their logs are rerun with `run`. These five logs were made with
 nk_point.py at 072dea2d, before its weighted norms were enclosed (8cf68f039); they are in I361-sprite-z2/logs of the raw-data repository."""
 import glob
 import os

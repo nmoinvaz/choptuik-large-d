@@ -1,4 +1,5 @@
 solution,D,rho,J,M,Jc,Mc,M2,R,Z,C,r,Delta,half_width,exit,command,log
+first,inf,41/1024,60,31,130,71,89,5.14e-16,0.5203,2.42e+08,2.14e-15,1.64389374512536,3.41e-15,0,"nk_point.py ~/Source/out-361/nk/f6/inf130.json inf 60 31 --Jc=130 --Mc=71",first_inf130.log
 first,inf,41/1024,50,27,90,51,85,1.35e-11,0.6599,2.42e+08,7.92e-11,1.6438937451,5.95e-11,0,"nk_point.py ~/out361z2/c/first_cen.json inf 50 27 --rho=41/1024 --Jc=90 --Mc=51 --M2=85",first_run2.log
 first,inf,46/1024,60,31,90,51,89,3.00e-09,0.8912,1.05e+08,5.51e-08,1.6438937,6.89e-8,1,"nk_point.py ~/out361z2/c/first_cen.json inf 60 31 --rho=46/1024 --Jc=90 --Mc=51 --M2=89",first_run3.log
 first,inf,46/1024,60,31,120,75,89,2.39e-13,0.9167,1.05e+08,5.74e-12,1.64389374513,7.12e-12,0,"nk_point.py ~/out361z2/c/first_cen_46.json inf 60 31 --rho=46/1024 --Jc=120 --Mc=75 --M2=89",first_run3_bigcentre.log
