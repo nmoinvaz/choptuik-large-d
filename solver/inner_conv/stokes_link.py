@@ -19,10 +19,11 @@ fit). Needs no 80-bit longdouble.
 
     stokes_link.py 1 data/stokes_link.csv --prec=1200                    about 4 min; writes the M = 1 rows
     stokes_link.py 3 data/stokes_link.csv --prec=1500 --J=300 --nc=13 --cache=Z3.json    about 1 h (zero 25 min, then 20 points); rows of the other M in the file are kept
-    options: [--Jz=200] [--J=260] [--nc=7] [--cache=ZEROS.json] [--deltas=1e-3,1e-4] [--r1=0.25] [--mutate=sign|shuffle]; exit 1 when a criterion fails
+    options: [--Jz=200] [--J=260] [--nc=7] [--cache=ZEROS.json] [--deltas=1e-3,1e-4] [--r1=0.25] [--mutate=sign|shuffle|sum]; exit 1 when a criterion fails
 
 M is 1 or 3. --mutate=sign flips the sign of the exponents (gamma = 1/2 + E/2): criterion C2 must fail.
---mutate=shuffle pairs each point's amplitudes with the jump of another point: criterion C3 must fail."""
+--mutate=shuffle pairs each point's amplitudes with the jump of another point: criterion C3 must fail.
+--mutate=sum sums the series of a point 1e-3 off the zero in C9: it must fail."""
 import csv
 import math
 import os
@@ -120,6 +121,17 @@ def lateral(M, w, D0, r1):
     return complex(JD[1]), complex(JD[M]) if M > 1 else None
 
 
+def lateral_D(M, w, D0, r1):
+    """D^+_1 at real xi = r1: lateral_np.jump's integration (ray arg xi = 3 pi/8 from the series, then the arc to the real axis), whose
+    state is read before the jump is formed. D there is y = sum_j D_(j,mu) xi^(2j+1)"""
+    from lateral_np import series_data, NP, Fharm
+    A = -float(D0[0].imag.mid()); B3 = -float(D0[1].imag.mid()) if M > 1 else 0.0; C3 = float(D0[1].real.mid()) if M > 1 else 0.0
+    d0 = mp.mp.dps; wf = float(w.mid()); r0 = 0.1 if M <= 1 else 0.085; phi0 = 3 * np.pi / 8
+    Y0, jt, err = series_data(Fharm(A, B3, C3), wf, M, r0 * np.exp(1j * phi0), True)
+    nm = NP(M, wf, True); Y = nm.path(Y0, [("ray", phi0, r0, r1), ("arc", r1, phi0, 0.0)]); mp.mp.dps = d0
+    return complex(Y[list(nm.odd).index(1)])
+
+
 def points(M, D0, w, deltas):
     """(tag, delta, D0', w'): relative moves of omega and of each real coordinate of the free data"""
     out = []
@@ -145,7 +157,7 @@ def points(M, D0, w, deltas):
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]; kw = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--"))
     M = int(a[0]); out = a[1]; prec = int(kw.get("prec", 1200)); Jz = int(kw.get("Jz", 200)); J = int(kw.get("J", 260)); mut = kw.get("mutate")
-    nc = int(kw.get("nc", 7)); cache = kw.get("cache")
+    nc = int(kw.get("nc", 7)); cache = kw.get("cache"); skip_points = kw.get("points") == "0"   # --points=0: only the checks at the zero
     deltas = [float(x) for x in kw.get("deltas", "1e-3,1e-4").split(",")]; r1 = float(kw.get("r1", 0.25))
     ctx.prec = prec; mp.mp.dps = 450; rows = []; fails = []; t0 = time.time()
     def add(kind, point, delta, quantity, value): rows.append((M, kind, point, delta, quantity, value))
@@ -187,6 +199,13 @@ def main():
     inA = arb(box["A"][0]) <= Az <= arb(box["A"][1]); inw = arb(box["wf"][0]) <= wf <= arb(box["wf"][1])
     add("zero", "zero", 0, "wf", wf.str(20, radius=False)); add("zero", "zero", 0, "in_certified_box", str(bool(inA and inw)))
     check("C8 certified box", bool(inA and inw), f"A {Az.str(16, radius=False)} in {box['A']}: {bool(inA)}; omega/omega_inf {wf.str(15, radius=False)} in {box['wf']}: {bool(inw)}")
+    # direction 1 at the zero, head on: y+ by integration is the sum of the convergent series at u = r1^2 (inside the radius)
+    Dc = Dz if mut != "sum" else s.run(D0, w * (1 + arb("1e-3")), Jz)       # mutation: the series of a point off the zero (divergent)
+    ssum = sum((harm(Dc, j, 1) * arb(r1) ** (2 * j + 1) for j in range(0, 121)), acb(0)); yp = lateral_D(M, w, D0, r1)
+    dif = abs(yp - complex(ssum.real.mid(), ssum.imag.mid())) / abs(yp)
+    add("zero", "zero", 0, "yplus_1_lateral", f"{yp.real:.12e}{yp.imag:+.12e}j"); add("zero", "zero", 0, "yplus_1_series_sum", f"{complex(ssum.real.mid(), ssum.imag.mid()).real:.12e}{complex(ssum.real.mid(), ssum.imag.mid()).imag:+.12e}j")
+    add("zero", "zero", 0, "yplus_vs_series_sum_rel", f"{dif:.3e}")
+    check("C9 y+ is the sum of the series", dif < 1e-7, f"at the zero, y+_1(xi = {r1}) by integration against the series summed to j = 120 at u = {r1 ** 2}: relative difference {dif:.1e}")
     zf = os.path.join(here, "..", "inner_stokes", "data", "zeros_by_M.csv")
     with open(zf) as f: zr = list(csv.DictReader(f))
     for r in zr:
@@ -194,7 +213,8 @@ def main():
     add("strip", "needed", 0, "pi_omega_over_2", f"{math.pi * float(w.mid()) / 2:.4f}")
 
     # 2. and 3. off-zero points
-    pts = points(M, D0, w, deltas); gam_zero = None; res = []
+    if skip_points: print("points skipped" + ("; FAILED: " + ", ".join(fails) if fails else ""), flush=True); sys.exit(1 if fails else 0)
+    pts = points(M, D0, w, deltas); res = []
     t1 = time.time()
     for tag, d, D1, w1 in pts:
         D = s.run(D1, w1, J)
@@ -203,21 +223,22 @@ def main():
         order = sorted(range(len(nus)), key=lambda k: (mp.im(gam[k]), mp.re(gam[k]))); gam = [gam[k] for k in order]; Es = [E[k] for k in order]
         seq = [tomp(harm(D, j, 1)) for j in range(J + 1)]
         am, rs = fit(seq, gam, J - 70, J, nc); am2, rs2 = fit(seq, gam, J - 100, J - 30, nc)
-        shift = max(float(abs(x - y) / abs(x)) for x, y in zip(am, am2))
+        shift = max(float(abs(x - y) / abs(x)) for x, y in zip(am, am2))                       # per mode: a weak mode (1e-7 of the largest) is conditioned only to about 1e-4
+        shift_abs = float(max(abs(x - y) for x, y in zip(am, am2)) / max(abs(x) for x in am))   # relative to the largest amplitude
         gr = [10 ** (top(D, j + 1) - top(D, j)) / j for j in (100, 150, 200, 250)]
         jd, jd3 = lateral(M, w1, D1, r1)
-        res.append((tag, d, am, rs, shift, jd, jd3, gr, gam, Es))
+        res.append((tag, d, am, rs, shift, jd, jd3, gr, gam, Es, shift_abs))
         pn = f"{tag}@{d:g}"
-        add("point", pn, d, "fit_residual", f"{rs:.3e}"); add("point", pn, d, "window_shift", f"{shift:.3e}")
+        add("point", pn, d, "fit_residual", f"{rs:.3e}"); add("point", pn, d, "window_shift", f"{shift:.3e}"); add("point", pn, d, "window_shift_vs_largest", f"{shift_abs:.3e}")
         for k, x in enumerate(am): add("point", pn, d, f"a{k}", f"{complex(x).real:.12e}{complex(x).imag:+.12e}j")
         add("point", pn, d, "JD1", f"{jd.real:.12e}{jd.imag:+.12e}j")
         for j, g in zip((100, 150, 200, 250), gr): add("point", pn, d, f"ratio_per_j{j}", f"{g:.4f}")
-        print(f"  {pn}: fit residual {rs:.1e}, window shift {shift:.1e}, |JD1| {abs(jd):.3e}, |a| {[f'{abs(complex(x)):.2e}' for x in am]}, ratio/j at 250 {gr[-1]:.3f}  {time.time() - t1:.0f} s", flush=True)
+        print(f"  {pn}: fit residual {rs:.1e}, window shift {shift:.1e} ({shift_abs:.1e} of the largest amplitude), |JD1| {abs(jd):.3e}, |a| {[f'{abs(complex(x)):.2e}' for x in am]}, ratio/j at 250 {gr[-1]:.3f}  {time.time() - t1:.0f} s", flush=True)
     for k, g in enumerate(res[0][8]): add("exponent", "w+", deltas[0], f"gamma{k}", f"{complex(g).real:.10f}{complex(g).imag:+.10f}j")
     # exponents against a free fit of the leading growth: the real part of gamma against the log-slope
     worst = max(r[3] for r in res)
-    wshift = max(r[4] for r in res)       # the residual alone is no test: 16 free amplitudes fit any smooth sequence on a narrow window; the amplitudes' change between two windows is
-    check("C2 exponents", worst < 1e-6 and wshift < 1e-6, f"late coefficients fit with the predicted gamma_k: worst relative residual {worst:.1e}, worst change of the amplitudes between the windows j {J - 70}..{J} and {J - 100}..{J - 30} ({nc} corrections) {wshift:.1e}, over {len(res)} points")
+    wshift = max(r[10] for r in res)      # the residual alone is no test: 16 free amplitudes fit any smooth sequence on a narrow window; the amplitudes' change between two windows is
+    check("C2 exponents", worst < 1e-6 and wshift < 1e-9, f"late coefficients fit with the predicted gamma_k: worst relative residual {worst:.1e}, worst change of the amplitudes between the windows j {J - 70}..{J} and {J - 100}..{J - 30} ({nc} corrections), relative to the largest amplitude, {wshift:.1e} (per mode {max(r[4] for r in res):.1e}), over {len(res)} points")
     g = [r[7][-1] for r in res if r[1] == deltas[0]]
     check("C1b growth off the zero", min(g) > 1.5, f"ratio/j at j = 250 at {deltas[0]:g} off the zero: {min(g):.3f} to {max(g):.3f}")
 
