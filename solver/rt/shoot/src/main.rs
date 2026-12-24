@@ -15,10 +15,11 @@
 //!
 //! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
 //! (Newton's first contraction the step aims at, 0.125), --err (the prediction's error max |dz| it aims at, none),
-//! --jump (a larger error refuses the step, none). A point is solved again when a field's top quarter of harmonics
-//! exceeds --top of its largest, on the next number of t points of --Ms, and when an end series' last terms exceed
-//! --tail, with 40 more terms: at most --kmax at the centre, and at most --ks_max at the light cone, whose node then
-//! moves nearer to 1. OUTDIR gets D<D>.rts and a row of walk.csv per point, and last.txt.
+//! --jump (a larger error refuses the step, none). A point whose constraint is above both --constraint (1e-6) and
+//! --constraint_ratio (1000) times the last point's is a false root and refuses the step. A point is solved again when
+//! a field's top quarter of harmonics exceeds --top of its largest, on the next number of t points of --Ms, and when an
+//! end series' last terms exceed --tail, with 40 more terms: at most --kmax at the centre, and at most --ks_max at the
+//! light cone, whose node then moves nearer to 1. OUTDIR gets D<D>.rts and a row of walk.csv per point, and last.txt.
 mod eqs;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
 use multishoot::lane::{Fun, DV};
@@ -186,7 +187,8 @@ fn tails<const B: usize>(sh: &Shooting<Rt<B>, B>, s: &StateFile) -> Quality {
             let hi = sp.iter().filter(|e| e.0 as f64 > 0.75 * kmax).map(mag).fold(0.0, f64::max);
             top = top.max(hi / all);
         }
-        c = c.max(sh.eq.constraint(sh.nodes[i], &st, DV::splat(mu)).amax());
+        let v = sh.eq.constraint(sh.nodes[i], &st, DV::splat(mu)).amax();
+        c = if v > c || v.is_nan() { v } else { c };
     }
     let last = |v: &[Fl<DV, B>], x: f64| {
         let n = v.len() - 1;
@@ -281,7 +283,7 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
     let mut full = o.kw.get("jac").is_some_and(|v| v == "full");
     let (mut ok, slow, mut theta) =
         run(full, &mut z).or_else(|e| if full { Err(e) } else { println!("  failed: {e}"); Ok((false, false, 0.0)) })?;
-    if !ok && !slow && o.kw.get("jac").is_none() {
+    if !ok && !slow && !o.kw.contains_key("jac") {
         full = true;
         z = s.parts(np);
         (ok, _, theta) = run(full, &mut z)?;
@@ -381,6 +383,8 @@ struct Walker {
     top: f64,
     tail: f64,
     jump: f64,
+    constraint: f64,
+    constraint_ratio: f64,
     /// the last point's quality
     last: Option<Quality>,
     from: Instant,
@@ -453,9 +457,17 @@ impl<P: Precision<Native>> multisolver::walk::Walk<P> for Walker {
         }
         let q = sized!(self.m, quality(&self.state(new), &self.o))?;
         println!("  prediction off by {err:.1e}; {q}");
+        let above = |x: f64, bar: f64| x.is_nan() || x > bar;
+        // Newton's method converges to roots that are no solutions of the full system: their constraint is not small
+        let before = sized!(self.m, quality(&self.state(&hist[hist.len() - 1]), &self.o))?.constraint;
+        let bar = self.constraint.max(self.constraint_ratio * before);
+        if above(q.constraint, bar) {
+            let why = format!("the constraint is {:.1e}, above {bar:.1e} (the last point's is {before:.1e})", q.constraint);
+            println!("  refused: {why}");
+            return Ok(Verdict::Refuse(why));
+        }
         let (top, centre, cone) = (q.top, q.centre, q.cone);
         self.last = Some(q);
-        let above = |x: f64, bar: f64| x.is_nan() || x > bar;
         if above(top, self.top) {
             let Some(&m2) = self.sizes.iter().find(|&&m| m > self.m) else {
                 return Ok(Verdict::Stop(format!("the top quarter of harmonics is {top:.1e} at M {}", self.m)));
@@ -595,6 +607,8 @@ fn walk(dir: &str, files: &[&str], o: &Opts) -> Result<bool, String> {
         top: get("top", 1e-12)?,
         tail: get("tail", 1e-22)?,
         jump: get("jump", f64::INFINITY)?,
+        constraint: get("constraint", 1e-6)?,
+        constraint_ratio: get("constraint_ratio", 1e3)?,
         last: None,
         from: Instant::now(),
         o,
@@ -636,7 +650,8 @@ fn run() -> Result<bool, String> {
     };
     let known = [
         "jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to", "step",
-        "min_step", "max_step", "order", "theta", "err", "jump", "top", "Ms", "tail", "kmax", "ks_max",
+        "min_step", "max_step", "order", "theta", "err", "jump", "constraint", "constraint_ratio", "top", "Ms",
+        "tail", "kmax", "ks_max",
     ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
