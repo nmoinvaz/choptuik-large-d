@@ -6,7 +6,7 @@ unchanged program's:
   trunc_bound.py  (2 s)   needs the certificate's log and trunc_norms.json:  M0, the Z, R, C, r and r_big rows
   nk_point.py     (20 s)  at the small configuration of trunc_cut_check.py (block 24, 3; center 44, 9; --cut=9) with two box sizes: --M2=21 (the columns reach 2M + 3, so `wide` is 0) and --M2=15
                           (`wide` is computed); the lines compared are the one with R, Op, |X'A| and the one with the five column classes and Z, and the verdict;  and trunc_cut_check.py (3 s, exit code)
-Verdict per fault: SAME = the copy prints the same numbers (the fault is invisible to the program's output); DIFF = the numbers change; CAUGHT = trunc_cut_check.py exits 1 on the copy.
+For trunc_bound.py the search stops at M = 420 (a fault that never closes would otherwise search to 2001).\nVerdict per fault: SAME = the copy prints the same numbers (the fault is invisible to the program's output); DIFF = the numbers change; CAUGHT = trunc_cut_check.py exits 1 on the copy.
     trunc_review_faults.py LOG NORMS.json START.npz WORKDIR [--only=name,name] [--procs=3]       START: conv.py zero first 46 0.0402 5,7,9 --out=START.npz
 Writes WORKDIR/faults.tsv. Exit 0 always (it reports; it does not decide which faults must be seen)."""
 import concurrent.futures as cf
@@ -69,8 +69,10 @@ def clean(t): return [re.sub(r"^\[ *\d+ s\] ", "", l) for l in t.splitlines() if
 
 
 def run_bound(work):
-    r = subprocess.run([PY, os.path.join(work, "trunc_bound.py"), LOG, NORMS, os.path.join(work, "out.csv")], capture_output=True, text=True, cwd=work, timeout=300)
-    first = [l for l in r.stdout.splitlines() if l.startswith("M0") or l.startswith("{'M': 261") or l.startswith("{'M': 'inf'") or l.startswith("no odd")]; return r.returncode, first
+    r = subprocess.run([PY, os.path.join(work, "trunc_bound.py"), LOG, NORMS, os.path.join(work, "out.csv"), "--Mmax=420"], capture_output=True, text=True, cwd=work, timeout=600)
+    keys = ("M", "Z_near", "Z_high_wide", "Z_direct", "Z_omega", "Z_M", "R_M", "C_M", "r", "r_big", "closes"); rows = [eval(l) for l in r.stdout.splitlines() if l.startswith("{'M'")]
+    first = [l for l in r.stdout.splitlines() if l.startswith("M0") or l.startswith("no odd")] + [" ".join(f"{k}={v}" for k, v in o.items() if k in keys) for o in rows[:1] + rows[-1:]]
+    return r.returncode, first
 
 
 def run_nk(work, m2):
