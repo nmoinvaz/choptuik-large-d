@@ -301,6 +301,11 @@ row of the block has |μ| ≤ M, so it needs |s| ≥ |ν| − M. ∎
 
 Lemmas 6 to 8 cover every column: p ≥ J+2 (Lemma 7); p ≤ J+1 and |ν| > ν₁ (Lemma 8); the rest are computed.
 
+**The high powers in e.** The factor 1/(1 + e₁(2p+2)) does not change uniformly little with e over all p. No step in e
+is taken where p is large. Sections 6 and 7 step in e only in the rows p ≤ J of the block, where Lemma 4 asks
+ε₁(2J+4) < 1. Every row and column beyond the block uses |1/(1 + e₁(2p+2))| ≤ 1, which holds at every real e of the
+interval.
+
 ## 9. The second derivative: Z₂
 
 Let y₀, c₀, Z₀, E₀, P₀ bound the norms at x̄(t), uniformly in t, and ω̲ ≤ ω̄. For v = (v_Y, v_ω) with ‖v_Y‖, |v_ω| ≤ s,
