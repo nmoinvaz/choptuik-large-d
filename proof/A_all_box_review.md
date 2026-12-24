@@ -208,6 +208,11 @@ Every float norm and float sum that is left in `bounds`, `nk_point.main` and `nk
 A large weight can overflow inside a moved `State` (my sizing probe prints the warnings). This is safe. The error becomes
 NaN, every test `q < 1` is then false, and the bound is infinite or NaN, which does not close.
 
+`nk_weight_check.py` at 8cf68f039, on the D = 1000 center `nk/v_1000.json`, exits 0: `Exact` is below the lower value at
+none of the 6 weights where it gives one, and gives none at σ = 0.45 and x = 1.5. With `--mutate=unweighted` it exits 1.
+The float norm with its unweighted error is below the true norm at 6 of the 8 weights here, by 3.1% at σ = 0.45. Section 6
+of A_all.md says 5 of 8. The sixth is x = 1.2, by 9×10⁻⁹, so the count depends on the center.
+
 ## The run of box 1 and the older code
 
 The run in `out-361/nk/box1` (J 60, M 31, 12 centers, 25 samples, box [0, 1/2000]) was made with an older `nk_box.py`,
