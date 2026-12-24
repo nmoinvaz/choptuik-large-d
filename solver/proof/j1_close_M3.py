@@ -656,16 +656,21 @@ def cell_field(inner, z, rmax, wpad):
     return fin, fl(cdev)
 
 
+def h8_records(d):
+    """the records of a b8m3_h8.py json: a list (the stored j1_close_M3_h8.json) or {meta, records} (what --json writes now)"""
+    return d["records"] if isinstance(d, dict) else d
+
+
 def cmd_start():
     """The start of the bootstrap on the arc |z| = n^-0.4 (B5_inner 4 with (H8)(i) on the arc only): the super-solution x of B5(1)(3) at the anchors Z, the strict
     improvement theta = max_j (b_j + (L x)_j)/x_j < 1, 2 x below XBALL, the field finite over the polydisc and |C - 1|_1 < 1/2 on every cell of the sector,
-    and the data delta against the certified delta of B8(3) (--h8 = b8m3_h8.py's json). --mutate=delta (delta_Phi = 10^14), xball (XBALL = 10^5): exit 1"""
+    and the data delta against the certified delta of B8(3) (--h8 = b8m3_h8.py's json, a list or {meta, records}). --mutate=delta (delta_Phi = 10^14), xball (XBALL = 10^5): exit 1"""
     inner = H.Inner(H.RP, OPTS.get("box", "1e-9"), OPTS.get("tubefac", "5781"))
     xball = 1e5 if MUT == "xball" else fl(H.XBALL)
     dl = dict(H.DELTA)
     if MUT == "delta":
         dl["F"] = A("1e14")
-    h8 = {round(r["L0"], 6): r for r in load(OPTS["h8"])} if "h8" in OPTS else {}      # b8m3_h8.py's records, as a json list
+    h8 = {round(r["L0"], 6): r for r in h8_records(load(OPTS["h8"]))} if "h8" in OPTS else {}
     rows, bad = [], 0
     for Zs in OPTS.get("Z", "0.0020935,0.0020,0.0024,0.0026,0.0027").split(","):
         sd = H.b5_superdata(inner, Zs, H.KAPPA, n_r=12, d_theta=0.03, delta=dl)
