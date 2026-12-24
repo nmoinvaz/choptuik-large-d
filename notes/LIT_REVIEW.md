@@ -2978,3 +2978,20 @@ What is new, in that the literature searched does not have it:
 - The selection rule (Conjecture 1) and the value of Δ∞ it gives from the D = ∞ equations alone.
 - The symmetry argument of Proposition 5 for γ∞ = 1/2 in the discretely self-similar solution.
 - The computer-assisted certificate in the one-harmonic model.
+
+## Addendum (2026-12-24, #1326): who solves which constraint, for forms S and A
+
+Read through WebFetch (a small model quoting the page), characters 0 to 100000 of each of the longer three; the rest
+of them is unread. The question: which parts of form S are in the published solves.
+
+| work | how the metric function is found | constraint violation | dimension |
+|---|---|---|---|
+| Gundlach, PRL 75, 3214 (1995), gr-qc/9507054 | "not considered as independent, but reconstructed at each step from the other fields by solving equation" (12), a periodic ODE | "conserved by the four 'evolution equations' above"; no growth rate | 4 |
+| Gundlach, PRD 55, 695 (1997), gr-qc/9604019, Sec. II C | "The field a is not evolved in ζ, but reconstructed at each step from the constraint (19)"; no reason given | "propagated by the evolution equations"; no growth rate | 4 |
+| Martín-García and Gundlach, PRD 68, 024011 (2003), gr-qc/0304070, Secs. III.A, IV | Eq. (16) is an x-equation for a⁻², Eq. (17) the τ-equation; "again linear in a⁻²"; the text read does not say which is used in the numerics | absent | 4 |
+| Ecker, Ecker, Grumiller and Jechtl, SciPost Phys. 20, 176 (2026), arXiv:2602.10185v1, Secs. 3.3, 4.1 | Eq. (32e), ∂_τω = [(f−x)ψ₊² − (f+x)ψ₋²]/(2x) + (D−3)(e^ω−1), "at each integration step in x, Eq. (32e) is solved for" the modes of ω (e^ω = a²); the solution formula is Eqs. (62), (63) | absent | 3.05 to 5.5, equation for every D |
+
+Not found in the parts read: xE_x = −(n−1)a²E for a momentum residual when a is integrated in x, H_τ = (n−1)a²H for a
+Hamiltonian residual when a is slaved, the size 1/(n−1) of the slaving's inverse, and any argument from them on which
+constraint to impose at which D. So imposing the momentum constraint at each x is prior work, for every D since Ecker et
+al.; the statements on error growth are not in these texts as far as read.
