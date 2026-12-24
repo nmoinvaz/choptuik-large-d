@@ -243,6 +243,9 @@ EXEMPT.update({("b7_M3.py", "_step", "** with an exponent not proved int"): B7M3
 NUMREAD = ("b7_M3_check.py (#364, proof/B7_M3_review.md): the second reader's program. Its numbers are double-precision scalars and ball midpoints taken from "
            "another program's records and its own forward solve, each stated as a numerical check in the review; A(3)'s intervals are arb at 256 bits. It certifies nothing")
 EXEMPT.update({("b7_M3_check.py", None): NUMREAD})
+B3ROOM = ("b3_chain_room.py (#364, proof/B3_chain.md 5): reads the records of Theorem B(3)'s chain and prints the terms of ln n0 and the improvement each would "
+          "need, in double precision; every number is printed from a record, none is an input of a certificate")
+EXEMPT[("b3_chain_room.py", None)] = B3ROOM
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
