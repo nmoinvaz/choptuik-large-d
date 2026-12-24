@@ -396,7 +396,7 @@ def exact(argv):
     home = nk_point if hasattr(nk_point, "Exact") else nk_box
     from flint import acb, arb, ctx
     start, Dn, J, M = a[0], a[1], int(a[2]), int(a[3]); fr = Fraction(opt.get("rho", "41/1024")); e = 1 / (Fraction(Dn) - 2); assert fr == Fraction(41, 1024)
-    p = Point(arb(e.numerator) / e.denominator, fr, J, M, say); full, w, Eh = p.load(start); p.defect(p.real(full), w, Eh); st = p.st; st.derivative_fields(); say(f"state: box {st.N}, {st.L}; eps {st.eps:.1e}")
+    p = Point(arb(e.numerator) / e.denominator, fr, J, M, say); full, w, Eh = p.load(start); p.defect(p.real(full), w, Eh, True); st = p.st; st.derivative_fields(); say(f"state: box {st.N}, {st.L}; eps {st.eps:.1e}")
     Y = [dict() for _ in range(st.Y.N + 1)]
     for j, q in enumerate(st.Y.rows()):
         for i, v in enumerate(q):
@@ -602,7 +602,7 @@ def tau_rows(T, D, S, R, pick, cols, mutate):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] in ("norms", "spot", "xf", "point", "exact"): sys.exit(main())
+    if sys.argv[1] in ("sizing", "spot", "xf", "point", "exact"): sys.exit(main())
     opt = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--"))
     D_M2[0] = int(opt["M2"]); D_J[0] = int([v for v in sys.argv[1:] if not v.startswith("--")][4])
     sys.exit(main())
