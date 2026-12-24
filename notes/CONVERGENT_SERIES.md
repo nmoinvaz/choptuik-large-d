@@ -111,3 +111,43 @@ by exponentials, and small steps in 1/n could carry it down to dimensions that a
 4. An independent review of the equations in section 1 and a second implementation.
 5. The closest prior work has not been read for this method (Reiterer and Trubowitz's proof at D = 4 first), so nothing
    here is claimed to be new.
+
+## 5. A table from D = 1000 to where it stops
+
+`solver/inner_conv/conv_table.py` solves each D in v = u/(u + a) over a ladder: M = 9 to 17 at J = 80 powers, then
+J = 120 and 170 at M = 17. The quoted error is the larger of the last change by M and by J. It is an estimate from the
+ladder, not an enclosure. Table: `solver/inner_conv/data/conv_table.csv`. All of it is *numerical evidence*.
+
+| solution | D | quoted error at most | difference from the full solve at most |
+|---|---|---|---|
+| first | 1000 to 30 | 1×10⁻¹⁰ | 2.4×10⁻¹² |
+| first | 24 to 10 | 4.3×10⁻¹⁰ | 9.2×10⁻¹² |
+| first | 9 | 3.1×10⁻⁹ | 9.0×10⁻¹² |
+| first | 8 | 5.8×10⁻⁷ | 2.6×10⁻⁹ |
+| first | 7 | 2.7×10⁻⁴ | 6.0×10⁻⁷ |
+| first | 6.5 | 2.1×10⁻³ | 6.2×10⁻⁵ |
+| second | 100 to 36 | 7.0×10⁻⁷ | 5.7×10⁻⁸ |
+| second | 30 to 12 | 1.5×10⁻⁵ | no full solve |
+
+No difference is above 3 times its quoted error. M sets the error of the first solution down to D = 10, J from D = 9
+down, and M that of the second everywhere. The second solution's full solves end at D = 36.
+
+**Where it stops (first solution).** The powers J fail first. Below D = 6.5 a singularity comes close to |v| = 1: the
+radius in v is 1.01 to 1.06 (column `radius`), and J = 200 is too few.
+
+| D | a | M, J | difference from the full solve |
+|---|---|---|---|
+| 6.25 | 0.08 | 13, 200 | 5.5×10⁻⁵ |
+| 6 | 0.08 | 13, 200 | −1.3×10⁻³ |
+| 6 | 0.06 | 11, 200 | −4.0×10⁻⁵ |
+| 5.75 | 0.06 | 11, 200 | −3.9×10⁻⁴ |
+| 5.5 | 0.06 | 11, 200 | 1.7×10⁻² |
+
+A smaller a gets further down, so the limit depends on a. At D = 5.5 no ladder settles and some points do not converge.
+
+- Harmonics do not fail first: at D = 6.5 the change by M is 1.7×10⁻⁵, against 2.1×10⁻³ by J.
+- Float64 does not: at D = 12 and 6.5, 300-bit solves (`conv_vmp.py`) differ by less than 5×10⁻¹⁴.
+- Memory did not run out.
+
+`conv_v.newton` returns once the step in ω is small, which can leave a large residual, so the table script repeats it.
+`python3 conv_table.py check`, run in `solver/inner_conv`, recomputes three rows; with `--mutate=e` it must fail.
