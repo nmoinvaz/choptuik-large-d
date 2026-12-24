@@ -1,12 +1,13 @@
 # Review of A_all_modes_box: the count of growing modes at every large D (#361)
 
 Reviewed: [A_all_modes_box.md](A_all_modes_box.md) sections 1 to 4 and `solver/inner_conv/mode_box.py` (sha256
-ac5c21eabd5c, the file that made the first records), and `moved_by`, added to `fields` at commit 35f2d8cbf. The two
+ac5c21eabd5c, the file that made the first records), `moved_by`, added to `fields` at commit 35f2d8cbf, and
+`mode_path.py` as of 7e407acdf. The two
 notes it rests on have their own reviews, not repeated here.
 
 ## Verdict
 
-**Points 7 and 9 are not done yet.**
+**The line Re −0.1 was not complete at 22:00 UTC.** It reached Im λ = 3.215 of 3.822.
 
 No fault found in points 1 to 6 and 8 that changes a count or a bound's validity.
 
@@ -18,7 +19,7 @@ No fault found in points 1 to 6 and 8 that changes a count or a bound's validity
 | 4 | the bordered inverse | right, but badly explained |
 | 5 | what `heavy` leaves out | right, but badly explained |
 | 6 | the paths that leave the box | right, but badly explained |
-| 7 | the records | not done yet |
+| 7 | the records | Re 1.5 right; Re −0.1 incomplete; two field files allowed |
 | 8 | an independent count | right: 3 at a = −0.1 and 1 at a = 1.5 |
 | 9 | faulty copies | right: none of 8 gives the unchanged numbers; 5 still pass the strip |
 
@@ -124,6 +125,32 @@ The program's `into` is this sum. A path may leave and return any number of time
 tails' convolutions, the cut Neumann series, `outside` and the right edge of `sides` also hold. The note says "the same
 sums over paths" and nothing about χ. Smallest change: the two sentences above.
 
+## 7. The records
+
+`join`, run again on the records as they stood at 22:00 UTC:
+
+| line | records | reaches Im λ | ω up to | largest column | result |
+|---|---|---|---|---|---|
+| Re 1.5 | 17 | 3.830 | 3.822 | 0.755 | no mode |
+| Re −0.1 | 13 and 5 | 3.215 | 3.822 | 0.958 | **not shown**: incomplete |
+
+So at 22:00 UTC the certificates give one mode right of Re λ = 1.5 for every D ≥ 2002. They do not yet give the count
+of three right of −0.1, and so not "one physical growing mode".
+
+**Two field files are allowed.** Each disc proves 1 − K(λ, e) invertible for every e of the box, at the solution its
+fields were made about. Three things are needed:
+
+- Each radius is certified. The first is in `data/nk_box1.json`. The second, 5e-14, is above the 8.3e-15 of
+  `nk/box1p/join33.log`, which closes.
+- Both zeros are the same solution. The distance of the centers plus 8.3e-15 is 8.4e-15, and the first zero is unique
+  within 9.0e-10 (`mode_box_review.py cover --cert2`).
+- Both cover the same box of e. They do.
+
+`mode_box.py join` refuses two field files. `mode_path.py` accepts them, but it compares only the ends of the box, checks
+the hash of one field file and no radius, and a field file does not record its center. Smallest change: it takes every
+field file and matches every hash, box and radius, and `fields` stores the hash of `poly.json`. `run` is the same code
+in ac5c21eabd5c and 6fe8b216c208: the two files differ in `fields` alone.
+
 ## 8. An independent count
 
 `mode_box_review.py count` forms the block of 1 − K(λ, e) from the box's Y and ω only and follows the phase of its
@@ -167,7 +194,9 @@ operator it is given. What catches a wrong operator is `check`, on the modes 0 a
 
 ## Commands
 
-From `solver/inner_conv`, with P = `/Users/nathan/Source/out-361/nk/box1/poly.json` and R a copy of a record file.
+From `solver/inner_conv`, with P = `/Users/nathan/Source/out-361/nk/box1/poly.json` and R a copy of a record file. P2 is
+`out-361/nk/box1p/poly.json`, F1 and F2 are `out-361/mb/f1.npz` and `out-361/mb2/f1.npz`, and R1 and R2 are the
+records of the line Re −0.1 made with them.
 
 ```sh
 python3 mode_box_review.py back P
@@ -177,6 +206,9 @@ python3 mode_box_review.py count P --e=1/4000 --a=1.5 --want=1
 python3 mode_box_review.py norms P R
 python3 mode_box_review.py weights /Users/nathan/Source/out-361/mb/f1.npz
 python3 mode_box_review.py moved P --code=mode_box.py --e=1/4000
+python3 mode_box.py join /Users/nathan/Source/out-361/mb/f1.npz /Users/nathan/Source/out-361/mb/b1_p15.jsonl --re=1.5
+python3 mode_box_review.py cover P R1 R2 --re=-0.1 --fields=F1.npz --cert=data/nk_box1.json --fields2=F2.npz \
+    --poly2=P2 --cert2=join33.log
 python3 mode_box.py fields 0 1/2000 12 /Users/nathan/Source/out-361/nk/box1b 60 31 f0.npz --radius=0 --rho=41/1024 \
     --Jc=130 --Mc=71 --M2=101 --procs=3
 python3 mode_box_review_mutants.py /Users/nathan/Source/out-361/mb/f1.npz R --row=1 --out=mut --fields0=f0.npz
