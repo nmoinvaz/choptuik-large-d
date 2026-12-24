@@ -31,8 +31,12 @@ through the medians of Re x1 at w*, dx the largest half-range of Re x1 over the 
 spreads over approximant choices, not error bounds.
 
 third_zero_results.csv is the estimator on data, one row per set and node.  Labels kK_* are the first n = (K+1)/2
-coefficients of I1326-win2-s1z's runs (omega/omega_inf 1.18, 1.19, 1.20), with DIR that folder, and fourth_* the stored
-nodes of I82-win2 searched for the fourth zero:
+coefficients of I1326-win2-s1z's runs (omega/omega_inf 1.18, 1.19, 1.20), with DIR that folder, stored_third_* the
+third zero on the stored nodes, and fourth_* the stored nodes of I82-win2 searched for the fourth zero:
+    python3 third_zero.py zero --data I82-win2 --nodes 1.09,1.10,1.11 --x0 18.3+1.1j --bracket 1.09,1.3 \
+        --ncoef 17,18,19,20,21,22,23 --csv third_zero_results.csv --label stored_third_23
+    python3 third_zero.py zero --data T155-win2,T153-macm3,I82-win2 --nodes 1.06,1.08,1.09,1.10,1.11,1.12,1.14 \
+        --x0 18.3+1.1j --bracket 1.06,1.14 --ncoef 17 --csv third_zero_results.csv --label stored_third_17
     python3 third_zero.py zero --data DIR --nodes 1.18,1.19,1.20 --x0 19+0.1j --ncoef 17 --csv third_zero_results.csv \
         --label k33_x0_19+0.1j          (and x0 18.7, 19.3; --method da labels k33_da_x0_*, also x0 19.6)
     python3 third_zero.py zero --data DIR --nodes 1.09,1.10,1.11 --x0 22.07+3.12j --ncoef 23 --bracket 1.09,1.40 \
