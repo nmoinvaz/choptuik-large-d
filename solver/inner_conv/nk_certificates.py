@@ -8,7 +8,8 @@ data/nk_certificates.csv (#361). The CSV is written only by `write`; this script
 Columns: solution, D, rho, J, M, Jc, Mc, M2, R, Z, C, r, Delta, half_width, exit, command, log. R, Z, C, r are the numbers the log prints (R, Z,
 |X' F''|, r), Delta is the middle of its ball and half_width the radius of the ball [Delta +/- half_width] in which the zero is the only one
 (a rigorous enclosure when exit is 0). A run that does not close has its numbers and the exit code 1. Delta is empty when the log has none.
-The first solution's three runs are those of proof/A_all.md section 5; their logs are rerun with `run`. Needs no longdouble."""
+The first solution's three runs are those of proof/A_all.md section 5; their logs are rerun with `run`. The five stored logs were made with
+nk_point.py at 072dea2d, before its weighted norms were enclosed (8cf68f039); they are in I361-sprite-z2/logs of the raw-data repository."""
 import glob
 import os
 import re
@@ -28,7 +29,7 @@ def run(log, solution, D, cmd):
 
 def parse(path):
     t = open(path).read(); head = re.match(r"# solution=(\S+) D=(\S+) command=(.*)", t); ex = re.findall(r"# exit=(\d+)", t)
-    cmd = head.group(3).replace(os.path.expanduser("~"), "~"); arg = lambda k, d="": (re.search(rf"--{k}=(\S+)", cmd) or [None, d])[1]; pos = [v for v in cmd.split()[1:] if not v.startswith("--")]; i = 2 if cmd.startswith("nk_point") else 1
+    cmd = re.sub(r"/(?:home|Users)/[^/ ]+", "~", head.group(3)); arg = lambda k, d="": (re.search(rf"--{k}=(\S+)", cmd) or [None, d])[1]; pos = [v for v in cmd.split()[1:] if not v.startswith("--")]; i = 2 if cmd.startswith("nk_point") else 1
     J, M = int(pos[i]), int(pos[i + 1]); first = lambda pat, flags=0: (re.findall(pat, t, flags) or [None])[-1]
     R = first(r"; R ([0-9.e+-]+)"); Z = first(r"Z = ([0-9.e+-]+)\n"); C = first(r"\|X' F''\| (?:<= )?([0-9.e+-]+)[ ;]"); r = first(r"; r ([0-9.e+-]+):")
     m = re.search(r"Delta = \[?([0-9.]+)(?: \+/- ([0-9.e+-]+)\])?", t); D, hw = (m.group(1), m.group(2) or "") if m else ("", "")
