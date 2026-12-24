@@ -68,11 +68,12 @@ python3 nk_cut_second_model.py --mutate=swap                      # exit 1; also
 All eight early and late cuts exit 1. A late cut of [YY] changes nothing at M = 1, where [YY] has no harmonic above
 M + 1, and fails at M = 3, 5 and 9.
 
-**The first program's system.** [A_all_truncation.md](A_all_truncation.md) §2 defines F_M by E = ½[YY],
-c = 1 + ½∫[cE], W = [cY], Z = BW, Φ = [cZ] and Y = AΦ, with the same phase row. That is the second system above, term
-by term, so Lemma M applies to it, and the two programs and Theorem A speak of one model. That section says it does not
-show that these cuts are those of A_lemmas_M.md §1; Lemma M does. This compares the definitions, not the code of
-`nk_point.py`; §11 compares the results.
+**The first program's system.** [A_all_truncation.md](A_all_truncation.md) §2 defines F_M by E = ½[YY], c = 1 + ½∫[cE],
+W = [cY], Z = BW, Φ = [cZ] and Y = AΦ, with the same phase row. That is the second system above, term by term, so Lemma
+M applies to it, and the two programs and Theorem A speak of one model. That section says it does not show that these
+cuts are those of A_lemmas_M.md §1; Lemma M does. A review added to `wip/i361-convergent` after this work began
+(`A_all_truncation_review.md` point 1, commit e7b03a507) shows the same for `conv.py`'s system by another route. This
+compares the definitions, not the code of `nk_point.py`; §11 compares the results.
 
 ## 2. Unknowns and the map
 
