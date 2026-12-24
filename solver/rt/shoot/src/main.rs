@@ -305,10 +305,21 @@ fn walk<const B: usize>(dir: &str, mut h: Vec<StateFile>, o: &Opts) -> Result<bo
 macro_rules! sized {
     ($m:expr, $f:ident ( $($a:expr),* )) => {
         match $m {
-            16 => $f::<2>($($a),*), 24 => $f::<3>($($a),*), 32 => $f::<4>($($a),*), 40 => $f::<5>($($a),*),
-            48 => $f::<6>($($a),*), 64 => $f::<8>($($a),*), 80 => $f::<10>($($a),*), 96 => $f::<12>($($a),*),
+            32 => $f::<4>($($a),*),
+            48 => $f::<6>($($a),*),
+            64 => $f::<8>($($a),*),
+            96 => $f::<12>($($a),*),
+            #[cfg(feature = "all-sizes")]
+            16 => $f::<2>($($a),*),
+            #[cfg(feature = "all-sizes")]
+            24 => $f::<3>($($a),*),
+            #[cfg(feature = "all-sizes")]
+            40 => $f::<5>($($a),*),
+            #[cfg(feature = "all-sizes")]
+            80 => $f::<10>($($a),*),
+            #[cfg(feature = "all-sizes")]
             128 => $f::<16>($($a),*),
-            m => Err(format!("M = {m} is not compiled")),
+            m => Err(format!("M = {m} is not compiled (cargo feature all-sizes)")),
         }
     };
 }

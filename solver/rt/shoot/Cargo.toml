@@ -6,6 +6,10 @@ description = "The Reiterer-Trubowitz equations of the discretely self-similar s
 
 [workspace]
 
+[features]
+# every number of t points, not only 32, 48, 64 and 96
+all-sizes = []
+
 [dependencies]
 # the versions hp/Cargo.toml pins
 multidouble = "=10.5.1"
@@ -19,3 +23,9 @@ codegen-units = 1
 lto = "fat"
 # a stripped Mach-O fails to load on macOS 27 (as hp/Cargo.toml)
 strip = false
+
+# minutes faster to build, for work on the code
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
