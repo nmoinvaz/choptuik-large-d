@@ -13,7 +13,6 @@ import mpmath as mp
 import numpy as np
 from scipy.optimize import least_squares
 
-mp.mp.dps = 30
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -52,6 +51,7 @@ def fit_node(path):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = 30
     argv = sys.argv[1:]
     out = os.path.join(HERE, "kummer_fit.json")
     if "--out" in argv:
