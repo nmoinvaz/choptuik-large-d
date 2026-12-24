@@ -3545,6 +3545,7 @@ lacks; a quotation (at most 25 words) with its place.
 | W14 | **C. Gundlach**, PRD 55, 695 (1997) (L1); **J. M. Martín-García, C. Gundlach**, PRD 59, 064031 (1999), arXiv:gr-qc/9809059 | L1 as in the #1326 entry. The second: the INSPIRE record only (title "All nonspherical perturbations of the Choptuik space-time decay"). | (2) The count of growing modes of Choptuik's solution, numerically: one. The 1998 paper on the fluid solutions counts by a numerical contour integral (#619, for another system). | A proof. | "I have found exactly one unstable mode of the critical solution." (L1, Perturbations, universality) |
 | W15 | **M. Reiterer**, arXiv:1510.05310 (2015) (L35) | As in L35. | (2) A class of time-periodic linear hyperbolic equations with finitely many growing solutions, motivated by Choptuik's spacetime. | The number. | "only finitely many independent growing solutions are left" (L35, Introduction) |
 | W16 | **I. Gohberg, E. I. Sigal**, Mat. Sb. 84 (126), 607–629 (1971); Math. USSR-Sb. 13, 603–625 (1971) | The English translation (23 pp, text layer): §2 (definitions, Theorems 2.1 and 2.2) and the start of §6. | The operator Rouché theorem, which `A_all_modes.md` §2 and `A_all_spacetime_review.md` Theorem M use. See "The three references" below. | – | See below. |
+| W17 | **M. Gameiro, J.-P. Lessard**, SIAM J. Appl. Dyn. Syst. 16, 687–728 (2017); **R. Castelli, J.-P. Lessard**, SIAM J. Appl. Dyn. Syst. 12, 204–245 (2013), arXiv:1112.4874 | The first: author's PDF (35 pp, text layer), abstract and introduction, and the passages on Floquet exponents by search. The second: abstract. | (2) A time-periodic background, in a weighted Banach space of Fourier coefficients: periodic orbits of the Kuramoto–Sivashinsky PDE by the radii polynomial approach, then the Floquet exponents by an eigenvalue problem solved rigorously. The second solves for the Floquet normal form of a periodic linear ODE, with R and the Fourier coefficients of Q as unknowns, by a fixed point in a space of rapidly decaying coefficients. | A count: the first can prove only that an orbit is unstable (a positive exponent), and the second computes stable and unstable bundles of ODE periodic orbits. A winding number. | "can only prove that some solutions are unstable" (Gameiro–Lessard, Introduction) |
 
 ### The three references
 
@@ -3630,7 +3631,8 @@ lacks; a quotation (at most 25 words) with its place.
    operator is hyperbolic at the fixed point "with a single expanding direction", with rigorous bounds on the expanding
    eigenvalue) and Lessard–Mireles James (W12) list later counts for compact operators.
 4. **Arioli and Koch (W10), Barker and Zumbrun (W11).** Counts of unstable eigenvalues by the argument principle with an
-   Evans function in interval arithmetic.
+   Evans function, by computer; and **Gameiro and Lessard (W17)**, Floquet exponents of a periodic orbit in a Fourier
+   basis, by which an orbit is proved unstable.
 5. **Gohberg and Sigal (W16).** The operator Rouché theorem used by (2) and by Theorem M.
 6. **Ecker, Ecker, Grumiller, Jechtl (W3, W4), Rozali and Way, Emparan and Herzog (W5), Clark and Pimentel.** The
    echoing solution at continuous D, its limit at D = ∞ numerically, the large-D expansion, and the statement that the

@@ -530,6 +530,7 @@ sizes are in `~/out361lit3/read_log.md` on the sprite.
 | Eckmann, Wittwer, *Computer Methods and Borel Summability Applied to Feigenbaum's Equation*, Lect. Notes Phys. 227 (1985) | Crossref (10.1007/bfb0044703) | Record OK, not read |
 | Koch, *On hyperbolicity in the renormalization of near-critical area-preserving maps*, DCDS 36 (12), 7029–7056 (2016) | Crossref (10.3934/dcds.2016106), the author's page (abstract) | OK, abstract read |
 | Arioli, Koch, Nonlinear Anal. 113, 51–70 (2015) | Crossref (10.1016/j.na.2014.09.023), the author's PDF | OK, read in part |
+| Gameiro, Lessard, SIAM J. Appl. Dyn. Syst. 16, 687–728 (2017); Castelli, Lessard, SIAM J. Appl. Dyn. Syst. 12, 204–245 (2013), arXiv:1112.4874 | Crossref (10.1137/16m1073789); arXiv API; the first read in part from the author's PDF (McGill) | OK; the first's page count as printed there is the preprint's, 35 pp. The second: abstract only. |
 | Arioli, Koch, J. Differential Equations 265, 2470–2501 (2018); Arch. Ration. Mech. Anal. 197, 1033–1051 (2010) | Crossref (10.1016/j.jde.2018.04.040; 10.1007/s00205-010-0309-7) | Records OK, not read |
 | Barker, Zumbrun, Math. Models Methods Appl. Sci. 26, 2451–2469 (2016) | Crossref (10.1142/s0218202516500585), the author's version read in part | OK |
 | Lessard, Mireles James, J. Comput. Dyn. 7 (1), 123–158 (2020) | Crossref (10.3934/jcd.2020005), the PDF | OK, read in part |
