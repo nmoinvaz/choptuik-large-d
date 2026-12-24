@@ -11,7 +11,9 @@ enclosure, inputs the same decimals and doubles) and the program stops with exit
 
     trunc_bound2.py LOG NORMS.json NORMS2.json OUT.csv [--Mmax=801] [--zcap=0.99] [--mutate=...]
     from solver/inner_conv, the raw-data repository cloned beside this one:
-    trunc_bound2.py ../../../choptuik-large-d-raw/I361-modes/single_D/inf130.log data/trunc_norms.json data/trunc_norms2.json data/trunc_bounds2.csv
+    trunc_bound2.py ../../../choptuik-large-d-raw/I361-modes/single_D/inf130.log data/trunc_norms.json data/trunc_norms2.json data/trunc_bounds2.csv --cut=data/trunc_cut.csv
+--cut=CSV   compare the certified zeros of the runs of nk_point.py --cut=M (data/trunc_cut.csv) with the ball of Theorem T' (exit 1 if a run at M >= M0' does not meet it; --mutate=cutshift moves the ball: must fail)
+--whatif=F  not a proof: Theta' divided by F, the M0' that would give (section 6 of the note)
 Prints the least odd M at which some P = (sigma, tau, m0, sigma_d, shift) closes, the pieces at M0' and M0' - 2 (which row binds), the same P at every larger M (each term, and the maximum) and at infinity.
 --mutate=   (each makes the program exit 1, or M0' not exist below Mmax; the first three are those of trunc_bound.py)
   XA        |X'A| times 10^9                                    nodouble  the block rows with the single cost e^(-sigma (M + 1 - m))
@@ -19,6 +21,7 @@ Prints the least odd M at which some P = (sigma, tau, m0, sigma_d, shift) closes
   halfint   eps1 halved (the integral of the series taken as half of itself)        oldexp    trunc_bound.py's constants back in (with this program's grid: M0 is the old one, about 255 to 261; the ball verdict then disagrees: exit 1)
   twoC      the second factor C back in a_c (Lemma V' with C^2 where it has one factor)
   noshift   Lemma N' at Y without the shift (the column's own contribution left out)
+  cutshift  the ball of --cut moved by 1e-13 in Delta
   ballfake  the ball verdict told that Z is 1.05 times larger: must disagree with the float one
 Exit 0 when M0' <= Mmax and the ball verdict closes at M0', M0' + 2, 2 M0' + 1, 10^4 + 1 and infinity."""
 import csv
@@ -78,6 +81,13 @@ class Bounds2(T.Bounds):
         tail = 0.0 if mutate == "notail" else math.exp(-sg * sh) * Om + s.XA * math.exp(-sg * (m1 - s.Mb)) * Om
         return (gg * (nc * nc / r + nc * D0 * n0["Y"] / r) + D0 * nZ / a + tail) * UP
 
+    def pieces(s, M, P):
+        """the numbers the note quotes at (M, P): C^ at the center and at the shifted point, Theta', Delta(101), V_M, D0 and the four terms of Lemma D'"""
+        sg, tau, m0, sd, sh = P; r, w, n0 = s.rho, s.w, s.n0; L = s.L; th0, C0s, a_c0, a_W0 = s.theta(s.y[sg], None, sg, 0.0); th1, C1, a_c1, _ = s.theta(s.y[sg] + tau, None, sg, tau); y = s.y[sd]; thd, C, a_c, a_W = s.theta(y, None, sd, 0.0)
+        damp = math.exp(-sd * (M + 1)) if M < math.inf else 0.0; nc = n0["c"] + damp * a_c; nZ = n0["Z"] + damp * a_W / r; a = (m0 + 2 - sh) * w; gg = 1 / (2 * a) + 1 / a ** 2; D0 = s.d0(); Dsg = (r / 2) * C * y; Om = C * C / r + 2 * C * Dsg * y / r
+        return dict(C_hat_center=C0s, C_hat_shifted=C1, theta_center=th0, theta_shifted_over_tau=th1 / tau, Delta_M2=s.rows(M, L["M2"], sg, tau), V_M=s.rows(M, 0, sg), C_hat_0=s.chat(0.0), D0=D0, gain=gg, a=a, N1=gg * nc * nc / r, N2=gg * nc * D0 * n0["Y"] / r, N3=D0 * nZ / a,
+                    tail=math.exp(-sd * sh) * Om, landing=s.XA * math.exp(-sd * (m0 + 2 - s.Mb)) * Om)
+
     def grid_params(s, M):
         """candidate (tau, m0, sd, sh): the grids of trunc_bound.py, finer"""
         L = s.L; m0s = sorted({m for m in range(L["M2"], M, 4) if m % 2} | {M - 2 * k - 1 for k in range(0, 40) if (M - 2 * k - 1) % 2 and M - 2 * k - 1 >= L["M2"]}); return m0s
@@ -91,6 +101,7 @@ class Bounds2(T.Bounds):
             dd = min((s.direct(M, m0 + 2, sd, sh), sd, sh) for sd in s.sig for sh in s.SHIFTS if m0 + 2 - sh > s.Mb + 8) if m0 + 2 - min(s.SHIFTS) > s.Mb + 8 else None
             if dd is None: continue
             for sg, tau in itertools.product(s.sig, s.TAUS):
+                if s.rows(M, 0, sg) > L["R"]: continue                      # Lemma R's V_M above the certificate's R: the radius would grow with it
                 dm, dn = s.rows(M, m0, sg, tau), s.rows(M, L["M2"], sg, tau); Z = max(L["near"] + dn, wide + dm, dd[0], L["omega"] + s.rows(M, 0, sg) / s.w)
                 if best is None or Z < best[0]: best = (Z, (sg, tau, m0, dd[1], dd[2]))
         return best
@@ -143,6 +154,31 @@ class Ball:
         return dict(Z=Zm, rows=Zs, R=R, C=C, r=r, rbig=(one - Zm) / (2 * C), closes=bool(c1 and c2 and c3))
 
 
+def compare_cut(path, B, P, M0, norms):
+    """the certified zeros of data/trunc_cut.csv (nk_point.py --cut=M, one exact statement each) against the ball of Theorem T' for the M >= M0' among them: the run's enclosure of Delta = 2 pi / w must meet
+    the image of |w - w_center| <= r_M (its radius is wider than the ball, so a meeting is necessary and not sufficient); the others (T' does not apply) are compared with the ball's width"""
+    import csv as _csv
+    ctx.prec = 200; wc = arb(norms["omega"]); Dc = 2 * arb.pi() / wc; ok = True; shift = arb("1e-13") if mutate == "cutshift" else arb(0)
+    for r in _csv.DictReader(open(path)):
+        M = int(r["M"]); 
+        if M < 45 or not r["closes"] == "True": continue
+        rad = B.evaluate(M, P)["r"] if M >= M0 else None; run = arb(r["Delta"], arb(r["Delta_err"])); d = abs(run - Dc - shift); dm = float(d.abs_upper())
+        if rad is None: print(f"M {M}: |Delta_M - Delta_center| <= {dm:.2e} (the run's interval); T' does not apply (M < {M0})"); continue
+        lo, hi = 2 * arb.pi() / (wc + rad), 2 * arb.pi() / (wc - rad); lo_run, hi_run = run - shift, run - shift; rlo, rhi = float((lo_run - run.rad()).mid()), 0; meets = not ((run - shift) + run.rad() < lo) and not ((run - shift) - run.rad() > hi)
+        print(f"M {M}: ball of T' in Delta [{float(lo.mid()):.15f} +/- {float(hi - lo) / 2:.1e}], the run's [{float((run - shift).mid()):.15f} +/- {float(run.rad()):.1e}]: {'meet' if meets else 'DO NOT MEET'}"); ok = ok and meets
+    return ok
+
+
+def whatif(B, log, f, zcap, Mmax):
+    """an estimate, not a proof: Theta' divided by f everywhere (what a change of the constants by that factor would give); prints M0'"""
+    old = B.theta
+    B.theta = lambda y, eps, sg=None, tau=0.0, old=old: tuple([old(y, eps, sg, tau)[0] / f] + list(old(y, eps, sg, tau)[1:]))
+    for M in range(log["M2"] + 2, Mmax + 1, 2):
+        b = B.search(M)
+        if b is not None and b[0] <= zcap and B.evaluate(M, b[1])["closes"]: print(f"what if Theta' / {f:g}: M0' = {M}, P = {b[1]}, Z_M = {b[0]:.4f}"); return 0
+    print(f"what if Theta' / {f:g}: no M up to {Mmax}"); return 0
+
+
 def main():
     log = T.read_log(args[0]); B = Bounds2(log, json.load(open(args[1])), json.load(open(args[2]))); Mmax = int(kw.get("Mmax", 801)); zcap = float(kw.get("zcap", 0.99)); first = None; prev = None
     print("log:", log); norms, norms2 = json.load(open(args[1])), json.load(open(args[2]))
@@ -158,6 +194,7 @@ def main():
     rows = [B.evaluate(M, P) for M in [M0, M0 + 2, M0 + 20, M0 + 100, 2 * M0 + 1, 10 ** 3 + 1, 10 ** 4 + 1, 10 ** 6 + 1, math.inf]]
     for r in rows: print({k: (f"{v:.4g}" if isinstance(v, float) else v) for k, v in r.items()})
     print("terms at M0' (float):", {k: round(v, 5) for k, v in B.terms(M0, P).items()})
+    print("pieces at M0':", {k: float(f"{v:.4g}") for k, v in B.pieces(M0, P).items()})
     for M in (M0 - 2, M0 - 4):
         b = B.search(M); print(f"M0' - {M0 - M}: best P {b[1]}, Z_M = {b[0]:.4f}; terms:", {k: round(v, 5) for k, v in B.terms(M, b[1]).items()})
     z = [r["Z_M"] for r in rows]; mono = all(a >= b - 1e-12 for a, b in zip(z, z[1:])); print("Z_M does not grow with M, all rows close (float):", mono and all(r["closes"] for r in rows))
@@ -168,8 +205,11 @@ def main():
     for M in [M0, M0 + 2, 2 * M0 + 1, 10 ** 4 + 1, math.inf]:
         v = balls.verdict(M, P); fl = B.evaluate(M, P); rel = abs(float(v["Z"].abs_upper()) / fl["Z_M"] - 1)
         print(f"ball verdict at M = {M}: Z <= {float(v['Z'].abs_upper()):.6f} (float {fl['Z_M']:.6f}, relative difference {rel:.1e}), closes {v['closes']}"); okb = okb and v["closes"] and rel < 1e-6
+    okc = True
+    if "cut" in kw: okc = compare_cut(kw["cut"], B, P, M0, norms)
+    if "whatif" in kw: return whatif(B, log, float(kw["whatif"]), zcap, Mmax)
     with open(args[3], "w", newline="") as f: w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
-    return 0 if okb and mono_rows and allclose and mono else 1
+    return 0 if okb and mono_rows and allclose and mono and okc else 1
 
 
 if __name__ == "__main__": sys.exit(main())
