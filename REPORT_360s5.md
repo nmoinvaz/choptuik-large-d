@@ -149,6 +149,28 @@ Files: `data/A_M2_fd_M5_s2b_d18.json`, `data/A_M2_fd_M5_s2b_d20.json` (k = 0 to 
 `logs/A_M2_d2check_M5_s2b_d{18,20}*.log`; scripts and raw output in the raw folder (`cc_*.py`, `d2rows.py`, `d2cmp.py`,
 `tolcmp.py`, `fdtol.py`, `fdd.sh`, `cc/`, `fd18/`, `fd20/`, `fd20t/`).
 
+### d2check: order 22 and N 160 reruns (t5's test, 20:53 UTC on)
+
+**Order 22 run pending** (unit `i360s5-boxj22`, `CERTIFY_M_NJAC=22`, box (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵), own `--out`
+`boxes/box_M5_s2b_1e-16_j22.json`); its `d2check` against the stored 10⁻²² differences and the deviation at (0,0,5),
+(0,1,5), (1,1,5), (1,1,4) follow when it ends. Baseline (stored box, `d2new.sh`): dev/|FD| 3.5×10⁻⁸, 2.8×10⁻⁸, 5.4×10⁻⁷,
+9.6×10⁻⁹; ratios 122, 114, 91, 55; exit 1, `--mutate=fd` exit 1.
+
+- A box run is not 12 minutes: the stored log has leg ray 10610 s, arc 4553 s, real 500 s (15521 s with the checkpoint
+  resume). At 21:07 UTC both runs were at ray step 275 of about 2300, 3 s per step.
+- The N = 160 run was stopped at 21:10 UTC on t5's word (its start data is 2600 times wider: V0 radius 1.3×10⁻¹² against
+  5×10⁻¹⁶ at the same ray step), unfinished, no result.
+- Where the order enters (read, not run): `LohnerM2._step` in `certify_M2_lohner.py` takes the remainder of the second
+  derivatives at the same NJ as the first ones. Line 331: `remJ = hh ** (NJ + 1) * (VR[NJ + 1] * Vt)` (first
+  derivatives, J). Lines 345 to 347: `betaR`, `PsiR = psi_coeffs(AR, betaR, Pt, NJ + 1)` and
+  `remH = hh ** (NJ + 1) * PsiR[NJ + 1]` (second derivatives, H). Both are balls from the a-priori sets `Vt` and `Pt`
+  over the step, added to the Taylor sums of order NJ (lines 337, 340, 350). `certify_M2.py` line 255 to 256 passes
+  `NJ` = 16 from `CERTIFY_M_NJAC` to `start_set2`. The remainder is a rigorous enclosure of a term of size h^17 times
+  the 17th coefficient; its midpoint does not have to sit at the true value, so the box's midpoint carries the cut
+  while the radius covers it. The real leg takes h up to 6.6×10⁻³ (log line `real t 0.135515 h 6.62e-03`), where the cut
+  h^17 relative to h^23 is a factor of about 10¹³ for a unit ratio of coefficients. Whether this is the 5×10⁻⁷ |FD| is
+  what the order 22 run decides.
+
 ## Proposed findings row
 
 *certified*: Theorem A(5) at the second echoing zero (3.661910241, 1.102974183), box (10⁻¹⁶, 10⁻²⁴, 10⁻²⁵), H0–H3, sets
