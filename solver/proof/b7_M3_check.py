@@ -930,6 +930,50 @@ def cmd_bridge():
     return 0
 
 
+def cmd_corners():
+    """chi at complex points of the polydisc of Lemma P (x = scale (1 + i) times a sign pattern in the outer coordinates, and the inner
+    ones at 4e-6 of it), y+(0.3; p) = c + cV x to first order from A(3)'s record: how much chi moves across the polydisc against the radii of
+    the record's balls (numerical, a sample of corners; the record's balls are the enclosure)"""
+    M = int(OPTS.get("M", "3"))
+    odd, even = layout(M)
+    no, ne = len(odd), len(even)
+    nd = 2 * no + ne
+    m = M + 1
+    bx = json.load(open(OPTS["box"]))
+    S = bx["sets"]
+    c = [parse_c(p) for p in S["c"]]
+    cV = [[parse_c(S["cV"][i][j]) for j in range(m)] for i in range(len(c))]
+    rec = json.load(open(OPTS["chirec"]))
+    xil = acb(arb(OPTS.get("xil", "0.0924662100445346467537528857218")))
+    N, tol = int(OPTS.get("N", "40")), float(OPTS.get("tol", "1e-60"))
+    sc = arb(OPTS.get("scale", "1e-9"))
+    base = None
+    res = []
+    for pat in ([0, 0, 0, 0], [1, 1, 0, 0], [1, -1, 0, 0], [-1, 1, 1, 1], [0, 0, 1, -1]):
+        xv = [acb(sc * pat[j], sc * pat[j]) * (1 if j < 2 else arb("4e-6")) for j in range(m)]
+        yy = [c[i] + sum((cV[i][j] * xv[j] for j in range(m)), acb(0)) for i in range(len(c))]
+        nodes = solve_back(yy[:nd], yy[nd], odd, even, acb(arb("0.3")), xil, N, tol, 0.05)
+        Phi = forward_phi(nodes, yy[nd], odd, even, N)
+        chi = [[Phi[odd.index(nu), j] for j in range(nd)] for nu in range(1, M + 1, 2)]
+        if base is None:
+            base = chi
+        big = [max(float(abs(z).mid()) for z in row) for row in base]
+        dv = max(float(abs(chi[r][j] - base[r][j]).mid()) / big[r] for r in range(len(chi)) for j in range(nd))
+        inside = True
+        for r in range(len(chi)):
+            for j in range(nd):
+                e = rec["chi"][r][j]
+                a, b = ball_of(e[0]), ball_of(e[1])
+                dr = abs(float(chi[r][j].real.mid()) - float(a.mid())); di = abs(float(chi[r][j].imag.mid()) - float(b.mid()))
+                if dr > float(a.rad()) or di > float(b.rad()):
+                    inside = False
+        res.append(dict(pattern=pat, max_change_over_row_max=dv, inside_record_balls=inside))
+        print(f"corner {pat}: largest change of an entry, relative to the row's largest: {dv:.3e}; inside the record's balls: {inside}")
+    if "out" in OPTS:
+        json.dump(res, open(OPTS["out"], "w"), indent=1)
+    return 0 if all(r["inside_record_balls"] for r in res) else 1
+
+
 if __name__ == "__main__":
     cmd = POS[0] if POS else "chi"
-    sys.exit({"chi": cmd_chi, "ell": cmd_ell, "b7": cmd_b7, "planted": cmd_planted, "bridge": cmd_bridge}[cmd]())
+    sys.exit({"chi": cmd_chi, "ell": cmd_ell, "b7": cmd_b7, "planted": cmd_planted, "bridge": cmd_bridge, "corners": cmd_corners}[cmd]())

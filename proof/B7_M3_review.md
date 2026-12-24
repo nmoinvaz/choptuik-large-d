@@ -7,10 +7,10 @@ committed before `b7_M3.py` and B7_M3.md §§3 to 4 were opened. Every number is
 ## Verdict
 - **Quote** (u\* = 0.00855): *for n ≥ e^{102.5} on the chain with a path target at u\* (n ≥ e^{128.4} on the J1 chain)
   some p_n ∈ X(3) solves the outer selection condition, and every solution in X(3) has |p_n − p\*|_∞ ≤ e^{77.7}/n
-  (e^{103.6}/n).* It needs no label data over complex p. *Conditional* on: Theorem A(3), lemma S(3)'s tube over the real
-  box, B8(3), LC(3), the J-arc record (*numerical evidence*), Braaksma, H2 on the chain, lemma L(3) **with its tail**,
-  antisymmetry of k and of L(Ψ_out) for real p, and the degree step of §1 (iii′), §3 (mine, one reader). B7_M3.md says
-  e^{77.6}, e^{103.5}: **both are 0.16 too small** (tail, §3).
+  (e^{103.6}/n).* It needs no label data over complex p. *Conditional* on: Theorem A(3), lemma 6a, lemma S(3)'s tube
+  over the real box, B8(3), LC(3), the J-arc record (*numerical evidence*), Braaksma, H2 on the chain, lemma L(3) **with
+  its tail**, antisymmetry of k and of L(Ψ_out) for real p, and the degree step of §1 (iii′), §3 (mine, one reader).
+  B7_M3.md says e^{77.6}, e^{103.5}: **both are 0.16 too small** (tail, §3).
 - **Do not quote "exactly one" / uniqueness** without κ (sup over the complex polydisc of the label side Q over its real
   bound). Krawczyk's threshold at κ = 1, 10, 30, 100, 1000: 100.7, 102.05, 103.0, 104.15, 106.45 (their code,
   reproduced).
@@ -35,9 +35,9 @@ Lemma L: ψ_Φ = e^{−1/2u\*} V u\*^Λ (I+R̃) S̃, S̃ = V⁻¹k, slow parts l
   1 ⇒ K(B) ⊂ int B, one zero of F. **Proximity needs no Q′:** a solution p_n has J_D(p_n) = −Q, J_D(p\*) = 0, so |ξ_n −
   ξ\*|_∞ ≤ ‖Y‖Q_b/(1 − ‖I−Y𝒥‖).
 - **(iii) Degree, existence.** k = VS̃, k₋ν = −conj k_ν (A1), M := VR̃V⁻¹, g_t := [(I+tM)k + tVẼ]₊ : B → ℂ² ≅ ℝ⁴. t = 0:
-  zeros of k₊ = those of J_D, one, simple (DJ_D = ℓ̃DS̃ at S̃ = 0; Dk₋ = −conj Dk₊), degree ±1. On ∂B, |k_j| ≤ |k₊|_∞
-  for all four j (A1), so |g_t|_∞ ≥ (1 − ρ₊)|k₊|_∞ − ‖V₊‖E_n with ρ₊ = max over + rows of Σ_j|M_νj| (all four columns,
-  **M without I**) and
+  k₊ = 0 ⇔ J_D = 0 (⇐ is lemma 6a, assumed), so one zero, simple (DJ_D = ℓ̃DS̃ at S̃ = 0; Dk₋ = −conj Dk₊), degree ±1.
+  On ∂B, |k_j| ≤ |k₊|_∞ for all four j (A1), so |g_t|_∞ ≥ (1 − ρ₊)|k₊|_∞ − ‖V₊‖E_n with ρ₊ = max over + rows of
+  Σ_j|M_νj| (all four columns, **M without I**) and
   |k₊|_∞ ≥ m_∂/(L‖V⁻¹‖), m_∂ = min_{∂B}|J_D|_∞ ≥ min_j(1 − |Y J_D|_j − Σ_k mag(Y𝒥−I)_jk)/‖Y_j‖₁. g₁ = [L(Ψ_out)]₊ and
   L(Ψ_out)₋ = −conj L(Ψ_out)₊ (A2) ⇒ L(Ψ_out) = 0. A1 is used in four places, A2 once; (i), (ii) use neither.
 - **The k-frame replacement is allowed** if it bounds ρ₊ of M, not of I + M (the identity cannot move into the estimate:
