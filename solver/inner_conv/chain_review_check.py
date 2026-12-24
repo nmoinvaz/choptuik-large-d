@@ -20,7 +20,8 @@ the float64 w and rho, and the chain on the moduli is written again in numpy.
      --mutate=gam_drop and --mutate=wt_one are nk_point's own and lower the bound only; D must fail for them.
 My own mutants (each must exit 1): bound_div (B's bound / 1e7), gam_small (A's gamma / 1e3), ref_shift (the reference's b uses 2j + 1),
 v_flip (one entry of V64 changed by 1e-6 relative (1e-9 passes: the bound is 4 orders above the rounding)), chain_flat (my chain without the raise, C and D must fail).
-Exit 0 if all parts run pass, 1 if one fails, 2 if the platform lacks what is needed."""
+No 80-bit np.longdouble is needed: the reference is python-flint's arbitrary precision, so it runs the same on an ARM Mac.
+Exit 0 if every part run passes, 1 if one fails."""
 import os
 import sys
 import time
