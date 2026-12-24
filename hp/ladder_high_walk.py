@@ -5,12 +5,13 @@
             [--mutate=left] [--tail=5 --quot=Q.json [--qstates=S.npz,...]] [--kc=260] [--top=23]
 
 --D lists D:ks or D:ks:kf, the last with "+" between the stages (5+7), in place of --kf at that D. With --qstates the tail's
-first quotient (r7/r5 over r5/r3, r_n = harmonic n of p1 over harmonic n - 2) is the solution's own: from these states and
-the solved ones with harmonic 7 free, by the polynomial in 1/(D - 2) through the three nearest; the quotients above are
---quot's. The table used is OUTDIR/quot_D{D}.json. Each D starts from the polynomial in 1/(D - 2) through the deg + 1 nearest of the given and the already
-solved states, and its log is OUTDIR/D{D}.log. A D whose start is not near the solution is ended at once: the largest
-first gain after "directions taken again" below --min_gain (1e17), or |s| at the first point above --max_s (1e-14). The
-walk ends at the first D that is not solved, with exit code 1.
+quotients (q7 = r7/r5 over r5/r3 and so on, r_n = harmonic n of p1 over harmonic n - 2) are the solution's own as far as it
+has been solved: q_n from these states and the solved ones with harmonic n free, by the polynomial in 1/(D - 2) through the
+three nearest D; the quotients above are --quot's. The table used is OUTDIR/quot_D{D}.json. Each D starts from the
+polynomial in 1/(D - 2) through the deg + 1 nearest of the given and the already solved states, and its log is
+OUTDIR/D{D}.log. A D whose start is not near the solution is ended at once: the largest first gain after "directions taken
+again" below --min_gain (1e17), or |s| at the first point above --max_s (1e-14). The walk ends at the first D that is not
+solved, with exit code 1.
 """
 import json
 import os
@@ -24,35 +25,38 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def quotient(path):
-    """D, kfreeze and (r7/r5) / (r5/r3) of a stored state"""
+def quotients(path):
+    """D and {n: (r_n/r_{n-2}) / ...} of a stored state, for the odd n from 7 to the most harmonics it has free"""
     z = np.load(path, allow_pickle=True)
     meta = json.loads(z["meta"].item())
     M = int(meta["M"])
     p, th = z["zh"][:M], np.pi * np.arange(M) / M
-    c = {n: complex(p @ np.cos(n * th), p @ np.sin(n * th)) for n in (3, 5, 7)}
-    return float(meta["D_str"]), int(meta["kfreeze"]), (c[7] / c[5]) / (c[5] / c[3])
+    c = {n: complex(p @ np.cos(n * th), p @ np.sin(n * th)) for n in range(3, int(meta["kfreeze"]) + 1, 2)}
+    q = {n: (c[n] / c[n - 2]) / (c[n - 2] / c[n - 4]) for n in c if n >= 7}
+    return float(meta["D_str"]), q
 
 
 def quot_table(sources, table, D, out):
-    """table with its quotient 7 replaced by the solved states' at D"""
+    """table with each quotient the solved states have replaced by theirs at D"""
     at = {}
     for path in sources:
-        d, kf, q = quotient(path)
-        if kf >= 7:
-            at[d] = q  # a later source at the same D replaces an earlier one
+        d, q = quotients(path)
+        for n, v in q.items():
+            at.setdefault(n, {})[d] = v  # a later source at the same D replaces an earlier one
     t = lambda d: 1.0 / (d - 2.0)
-    use = sorted(at, key=lambda d: abs(t(d) - t(float(D))))[:3]
-    q = 0j
-    for a in use:
-        w = np.prod([(t(float(D)) - t(b)) / (t(a) - t(b)) for b in use if b != a])
-        q += complex(w) * at[a]
     with open(table) as fh:
         got = json.load(fh)["quotients"]
-    got["7"] = [q.real, q.imag]
+    used, note = {}, []
+    for n, have in sorted(at.items()):
+        use = sorted(have, key=lambda d: abs(t(d) - t(float(D))))[:3]
+        q = 0j
+        for a in use:
+            q += complex(np.prod([(t(float(D)) - t(b)) / (t(a) - t(b)) for b in use if b != a])) * have[a]
+        got[str(n)], used[n] = [q.real, q.imag], use
+        note.append(f"quotient {n} {q.real:.5f}{q.imag:+.5f}i from D " + " ".join(f"{d:g}" for d in use))
     with open(out, "w") as fh:
-        json.dump(dict(quotients=got, D=D, from_D=use), fh)
-    return f"quotient 7 {q.real:.5f}{q.imag:+.5f}i from D " + " ".join(f"{d:g}" for d in use)
+        json.dump(dict(quotients=got, D=D, from_D=used), fh)
+    return "; ".join(note)
 
 
 def main(argv):
