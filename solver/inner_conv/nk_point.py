@@ -102,21 +102,29 @@ class Norms:
         s.opz = n["c"] + n["Z1"] / (1 - s.q) * s.back if s.q < 1 else np.inf
 
 
+def pack(f): return [[j, i - f.L, float(z.real), float(z.imag)] for j, p in enumerate(f.rows()) for i, z in enumerate(p) if abs(complex(z)) > 1e-40]
+
+
 def main():
     t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True); a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024")); rho = arb(fr.numerator) / fr.denominator; rf = float(fr)
     ef = Fraction(0) if a[1] == "inf" else 1 / (Fraction(a[1]) - 2); e = arb(ef.numerator) / ef.denominator; Jc, Mc = int(kw.get("Jc", J)), int(kw.get("Mc", M)); N, L = Jc + int(kw.get("dN", 30)), Mc + int(kw.get("dL", 44)); Fld.S = 4 * max(L, 2 * Mc) + 3
     M2 = int(kw.get("M2", M + 58)) // 2 * 2 + 1; Lm = M2 + int(kw.get("dm", 30)); N1 = J + int(kw.get("d1", 24)); tol = float(kw.get("tol", 2e-9))
-    full = np.zeros((Jc + 1, 2 * Mc + 1), complex)
+    full = np.zeros((Jc + 1, 2 * Mc + 1), complex); Eh = None
     if a[0].endswith(".json"):
         o = json.load(open(a[0])); w = float(o["omega"]); g = rf / float(Fraction(o["rho"]))
         for j, m, x, y in o["Y"]:
             if j <= Jc and abs(m) <= Mc: full[j, m + Mc] = (x + 1j * y) * g ** j
+        if o.get("Eh") and e != 0:
+            k = float(e) * (float(Fraction(o["D"])) - 2); h = [[Z0] * (2 * L + 1) for _ in range(N + 1)]                    # E - Y^2/2 is close to linear in e
+            for j, m, x, y in o["Eh"]:
+                if j <= N and abs(m) <= L: h[j][m + L] = acb(x, y) * (g ** j * k)
+            Eh = Fld.of(h, L)
     else:
         q, x = conv.load(a[0]); D, w = q.unpack(x); i, l = min(Jc, q.J) + 1, min(Mc, q.L); full[:i, Mc - l:Mc + l + 1] = D[:i, q.L - l:q.L + l + 1] * ((rf / q.rho) ** np.arange(i))[:, None]
     Ya = [[acb(float(v.real), float(v.imag)) for v in p] for p in full]; w = arb(float(w)); mo = np.arange(-M, M + 1); mo = mo[mo % 2 == 1]; n = (J + 1) * len(mo); dm = Mc - M; o1 = (Mc + 1) % 2
     def real(Ya): Ya = [[((r[i] + r[2 * Mc - i].conjugate()) / 2).mid() if (i - Mc) % 2 else Z0 for i in range(2 * Mc + 1)] for r in Ya]; Ya[0][Mc + 1] = acb(0, Ya[0][Mc + 1].imag); Ya[0][Mc - 1] = -Ya[0][Mc + 1]; return Ya
     def defect(Eh, rig=False): st = State(Fld.of(Ya, Mc), w, e, rho, N, L, Eh, rigorous=rig, its=2 if rig else 0); r = st.AG.rows(); return st, r, [[(y - v) for y, v in zip(p, q[L - Mc:L + Mc + 1])] for p, q in zip(Ya, r)]
-    inblock = lambda big: [z for p in big[:J + 1] for z in p[dm:dm + 2 * M + 1][(M + 1) % 2::2]]; Ya = real(Ya); st, r, big = defect(None); st.derivative_fields()
+    inblock = lambda big: [z for p in big[:J + 1] for z in p[dm:dm + 2 * M + 1][(M + 1) % 2::2]]; Ya = real(Ya); st, r, big = defect(Eh); st.derivative_fields()
     # the approximate inverse, from the matrices at the start
     def inverse(mt):
         jj, m = mt.cols; inside = (jj <= J) & (m <= M); inb = (mt.jr <= J) & (abs(mt.mr) <= M); K = mt.V[inb]; p = np.nonzero(inside)[0]; full = np.zeros((n + 1, n + 1), complex); half = {(int(a), int(b)): i for i, (a, b) in enumerate(zip(np.repeat(np.arange(J + 1), len(mo)), np.tile(mo, J + 1)))}
@@ -124,11 +132,11 @@ def main():
         for i in p: k = half[(int(jj[i]), int(m[i]))]; k2 = half[(int(jj[i]), -int(m[i]))]; full[:n, k] = -K[:, i]; full[:n, k2] = -K[g, i].conj()
         full[:n, n] = -K[:, -1]; full[np.arange(n), np.arange(n)] += 1; full[n, [half[(0, 1)], half[(0, -1)]]] = 1; X = np.linalg.inv(full); g = np.append(g, n); return (X + X[np.ix_(g, g)].conj()) / 2, inb, inside, half
     X, inb, inside, half = inverse(Matrices(st, J, M, max(M + 14, 41), J + 6, 1e-3)); say("inverse of the block:", n + 1)
-    last = np.inf
-    for it in range(int(kw.get("its", 40))):
+    past = [np.inf] * 3                                                                      # the lag of E makes the steps gain in pairs
+    for it in range(int(kw.get("its", 60))):
         size = up(sum((abs(v) for p in big for v in p), arb(0))); say(f"centre {it}: |F| {size:.1e}  Delta {float(2 * arb.pi() / w):.17g}")
-        if size < float(kw.get("goal", 1e-14)) or it > 6 and size > last / 1.3: break
-        last = size; d = X @ np.array([complex(z.mid()) for z in inblock(big)] + [0]); k = 0
+        if size < float(kw.get("goal", 1e-14)) or it > 8 and size > past[-3] / 1.3: break
+        past.append(size); d = X @ np.array([complex(z.mid()) for z in inblock(big)] + [0]); k = 0
         for j in range(Jc + 1):
             for i in range(o1, 2 * Mc + 1, 2):
                 if j <= J and dm <= i <= dm + 2 * M: Ya[j][i] = Ya[j][i] - acb(float(d[k].real), float(d[k].imag)); k += 1
@@ -136,7 +144,7 @@ def main():
         w = (w - arb(float(d[n].real))).mid(); Ya = real(Ya); st, r, big = defect(st.Eh)
     if mutate == "shift": w = w + arb(1e-6)
     st, r, big = defect(st.Eh, True); st.derivative_fields()
-    if "save" in kw: json.dump(dict(rho=str(fr), D=a[1], omega=w.str(50, radius=False), Y=[[j, i - Mc, float(z.real), float(z.imag)] for j, p in enumerate(Ya) for i, z in enumerate(p) if (i - Mc) % 2 and abs(complex(z)) > 1e-40]), open(kw["save"], "w"))
+    if "save" in kw: json.dump(dict(rho=str(fr), D=a[1], omega=w.str(50, radius=False), Eh=pack(st.Eh) if e != 0 else [], Y=[[j, i - Mc, float(z.real), float(z.imag)] for j, p in enumerate(Ya) for i, z in enumerate(p) if (i - Mc) % 2 and abs(complex(z)) > 1e-40]), open(kw["save"], "w"))
     out = up(sum((abs(v) for j, p in enumerate(r) for i, v in enumerate(p) if j > Jc or abs(i - L) > Mc), arb(0)) + sum((abs(v) for j, p in enumerate(big) for i, v in enumerate(p) if j > J or abs(i - Mc) > M), arb(0)))
     mt = Matrices(st, J, M2, Lm, N1, tol); X, inb, inside, half = inverse(mt); jj, mc = mt.cols; X = X * 2.1 if mutate == "inverse" else X                     # the inverse at the final centre
     col = np.abs(X).sum(0) * (1 + 1e-10); Xn = max(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in inblock(big)])).sum()) * 1.001 + out + st.AG.e * Xn
@@ -160,8 +168,9 @@ def main():
     nY, nc, nZ, nE, ee, e1 = st.Y.norm(), st.c.norm(), st.Z.norm(), st.E.norm(), e0 * (1 + 1e-12), e0 / (1 - e0) * (1 + 1e-12)
     def sup(r2):
         y, k = nY + r2, 1 / (1 - r2 / w0); p = lambda y, z: y * y / 2 + ee * rf * z * z / 2; maj = lambda y, z, E: p(y, z) + e1 * rf * E * (p(y, z) + E); base = maj(nY, nZ, nE); step = lambda d: maj(y, nc * np.exp(rf * d / 2) * y / rf * k, nE + d) - base; d = 0.0
-        for _ in range(200): d = step(d) if step(d) < 1e6 else np.inf
-        if not d < 1e5: return np.inf
+        for _ in range(200):
+            d = step(d)
+            if not d < 200: return np.inf
         d *= 1 + 1e-6; return XA * k * k * (nc * np.exp(rf * d / 2)) ** 2 / rf * y if step(d) <= d and (step(1.01 * d + 1e-9) - step(d)) < 0.0099 * d + 1e-9 else np.inf
     r = 2 * R / max(1e-3, 1 - Z_); C, r2 = min((2 * sup(x) / (x - r) ** 2 if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50)); left = R + (Z_ - 1) * r + C * r * r / 2; ok = left < 0 and Z_ + C * r < 1; Dl = 2 * arb.pi() / arb(w, r)
     say(f"|X' F''| <= {C:.2e} (r2 {r2:.2f}); r {r:.2e}: R + (Z - 1) r + C r^2/2 = {left:.2e}, Z + C r = {Z_ + C * r:.4f}")
