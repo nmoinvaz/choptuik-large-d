@@ -77,26 +77,42 @@ class Block:
 
     def weights(s): return np.concatenate([np.ones(s.nY), np.full(s.nC, s.kappa), [1.0]])
 
-    def assemble(s, q):
-        """DF as a dense complex matrix, in the unweighted coordinates; DF = I - DG.  q: the products of the center"""
-        fl, Y, c, rho = s.fl, s.Y, s.c, s.fl.rho
+    def assemble(s, q, ab=False):
+        """DF as a dense complex matrix, in the unweighted coordinates; DF = I - DG.  q: the products of the center.
+        With ab, every operand is replaced by its absolute value and the result is |DG| + I (nonnegative)"""
+        f = np.abs if ab else (lambda x: x)
+        fl, Y, c, rho = s.fl, f(s.Y), f(s.c), s.fl.rho
         nY, nC, n = s.nY, s.nC, s.n; G = np.zeros((n, n), complex)
-        al = 1 / (2 * s.yj + 1 + 1j * s.ym * fl.w)
-        be = 2 * s.ej / (2 * s.ej + 1j * s.em * fl.w) / rho
+        al = f(1 / (2 * s.yj + 1 + 1j * s.ym * fl.w))
+        be = f(2 * s.ej / (2 * s.ej + 1j * s.em * fl.w) / rho)
         T1 = be[:, None] * mulmat(c, s.ej, s.em, s.yj, s.ym)
         T2 = mulmat(c, s.yj, s.ym, s.ej - 1, s.em)
         G[:nY, :nY] = al[:, None] * (T2 @ T1)
         Tc = be[:, None] * mulmat(Y, s.ej, s.em, s.cj, s.cm)
-        G[:nY, nY:nY + nC] = al[:, None] * (mulmat(q["Z"], s.yj, s.ym, s.cj, s.cm) + T2 @ Tc)
+        G[:nY, nY:nY + nC] = al[:, None] * (mulmat(f(q["Z"]), s.yj, s.ym, s.cj, s.cm) + T2 @ Tc)
         ok = s.cj >= 1; rr = np.where(ok, s.cj - 1, 0); pw = np.where(ok, rho / np.maximum(s.cj, 1), 0)
-        G[nY:nY + nC, :nY] = 0.5 * pw[:, None] * np.where(ok[:, None], mulmat(q["P"], rr, s.cm, s.yj, s.ym), 0)
-        G[nY:nY + nC, nY:nY + nC] = 0.25 * pw[:, None] * np.where(ok[:, None], mulmat(q["Y2"], rr, s.cm, s.cj, s.cm), 0)
-        Gw = q["Gw"]; m = hw(Gw); ok = (s.yj < Gw.shape[0]) & (np.abs(s.ym) <= m)
+        G[nY:nY + nC, :nY] = 0.5 * pw[:, None] * np.where(ok[:, None], mulmat(f(q["P"]), rr, s.cm, s.yj, s.ym), 0)
+        G[nY:nY + nC, nY:nY + nC] = 0.25 * pw[:, None] * np.where(ok[:, None], mulmat(f(q["Y2"]), rr, s.cm, s.cj, s.cm), 0)
+        Gw = f(q["Gw"]); m = hw(Gw); ok = (s.yj < Gw.shape[0]) & (np.abs(s.ym) <= m)
         G[:nY, n - 1] = np.where(ok, Gw[np.clip(s.yj, 0, Gw.shape[0] - 1), np.clip(m + s.ym, 0, 2 * m)], 0)
-        DF = -G; DF[np.arange(n - 1), np.arange(n - 1)] += 1
+        DF = G if ab else -G; DF[np.arange(n - 1), np.arange(n - 1)] += 1
         i0 = np.where((s.yj == 0) & (s.ym == 1))[0][0]; i1 = np.where((s.yj == 0) & (s.ym == -1))[0][0]
         DF[n - 1, i0] = DF[n - 1, i1] = 1
         return DF
+
+    def assemble_cols(s, q, yj2, ym2, cj2, cm2, ab=False):
+        """DG on the block rows (without the omega row) for the extra columns given by index lists; same operands as assemble"""
+        f = np.abs if ab else (lambda x: x)
+        Y, c, rho, nY, nC = f(s.Y), f(s.c), s.fl.rho, s.nY, s.nC
+        be = f(2 * s.ej / (2 * s.ej + 1j * s.em * s.fl.w) / rho); al = f(1 / (2 * s.yj + 1 + 1j * s.ym * s.fl.w))
+        T2 = mulmat(c, s.yj, s.ym, s.ej - 1, s.em)
+        G = np.zeros((nY + nC, len(yj2) + len(cj2)), complex); ny2 = len(yj2)
+        G[:nY, :ny2] = al[:, None] * (T2 @ (be[:, None] * mulmat(c, s.ej, s.em, yj2, ym2)))
+        G[:nY, ny2:] = al[:, None] * (mulmat(f(q["Z"]), s.yj, s.ym, cj2, cm2) + T2 @ (be[:, None] * mulmat(Y, s.ej, s.em, cj2, cm2)))
+        ok = s.cj >= 1; rr = np.where(ok, s.cj - 1, 0); pw = np.where(ok, rho / np.maximum(s.cj, 1), 0)
+        G[nY:, :ny2] = 0.5 * pw[:, None] * np.where(ok[:, None], mulmat(f(q["P"]), rr, s.cm, yj2, ym2), 0)
+        G[nY:, ny2:] = 0.25 * pw[:, None] * np.where(ok[:, None], mulmat(f(q["Y2"]), rr, s.cm, cj2, cm2), 0)
+        return G
 
     def vec(s, Y, c, w):
         """unknowns -> the block's coordinates"""
@@ -191,7 +207,7 @@ class Centre:
         f = lambda p: (np.array(p[0], dtype=float) + 1j * np.array(p[1], dtype=float)) * 2.0 ** -S
         return f(s.Yi), f(s.ci), s.wi * 2.0 ** -S
 
-    def exact(s):
+    def exact(s, qc=0.25):
         """F and the products of the center, as acb balls.  Everything is finitely supported, so nothing is cut."""
         from flint import acb, arb, ctx
         ctx.prec = PREC
@@ -227,7 +243,7 @@ class Centre:
         FY[:s.J, c0:c0 + 2 * s.M + 1] = FY[:s.J, c0:c0 + 2 * s.M + 1] + Y
         J3, W3 = Y2c.shape; Gc = np.empty(Y2c.shape, dtype=object); Gc[:] = acb(0)
         Cc = np.empty((J3 + 1, W3), dtype=object); Cc[:] = acb(0)
-        for p in range(1, J3 + 1): Cc[p] = Y2c[p - 1] * rho / p / 4
+        for p in range(1, J3 + 1): Cc[p] = Y2c[p - 1] * rho / p * qc
         Fc = -Cc; m3 = (W3 - 1) // 2; cc0 = m3 - s.M
         Fc[:s.J, cc0:cc0 + 2 * s.M + 1] = Fc[:s.J, cc0:cc0 + 2 * s.M + 1] + c
         Fc[0, m3] = Fc[0, m3] - 1
@@ -278,3 +294,158 @@ def polish(cen, JB, MB, NB, kappa, steps, show=True):
         cen = Centre((Yi[0], Yi[1]), (ci[0], ci[1]), cen.wi - f(dl[-1].real), cen.rho_num, cen.rho_den)
         Yi, ci = [list(map(np.copy, p)) for p in (cen.Yi, cen.ci)]
     return cen
+
+
+# ---- bounds ----
+
+INF = 1 + 1e-9                                            # covers the float rounding of nonnegative sums
+U = 2.0 ** -53
+
+
+def gam(n): return n * U / (1 - n * U)
+
+
+def upper(a):
+    """float upper bounds of |z| for an object array of acb"""
+    def f(z):
+        m = np.hypot(abs(float(z.real.mid())), abs(float(z.imag.mid()))) * (1 + 1e-15)
+        return m + float(z.real.rad()) + float(z.imag.rad())
+    return np.vectorize(f, otypes=[float])(a) * INF
+
+
+def corr(kern, g, sh, nj, Mw):
+    """out[j0, Mw + m0] = sum_{a, nu} kern[a, nu] g[j0 + a + sh, m0 + nu] over the nonzeros of kern (floats >= 0)"""
+    mk, mg = hw(kern), hw(g); out = np.zeros((nj, 2 * Mw + 1))
+    assert mg >= Mw + mk and g.shape[0] >= nj + kern.shape[0] - 1 + sh
+    for a in range(kern.shape[0]):
+        for i in np.nonzero(kern[a])[0]:
+            nu = i - mk; out += kern[a, i] * g[a + sh:a + sh + nj, mg + nu - Mw:mg + nu + Mw + 1]
+    return out
+
+
+class Bounds:
+    """column bounds of A^dagger DG over the whole space, in the weighted norm |Y| + kappa |c| + |omega|"""
+
+    def __init__(s, cen, JB, MB, NB, kappa, Jw, Mw, mutate=None, kout=None, kfar=None):
+        s.ko = float(kappa if kout is None else kout); s.kf = float(s.ko if kfar is None else kfar)
+        s.cen, s.JB, s.MB, s.NB, s.kappa, s.Jw, s.Mw, s.mut = cen, JB, MB, NB, kappa, Jw, Mw, mutate
+        s.rho = cen.rho_num / cen.rho_den; s.e = cen.exact(0.5 if mutate == "cexp" else 0.25)
+        s.cA = np.abs(np.array(cen.ci[0], float) + 1j * np.array(cen.ci[1], float)) * 2.0 ** -S * INF
+        s.YA = np.abs(np.array(cen.Yi[0], float) + 1j * np.array(cen.Yi[1], float)) * 2.0 ** -S * INF
+        s.ZA, s.PA, s.Y2A = upper(s.e["Z"]), upper(s.e["P1"]), upper(s.e["Y2"])
+        s.w = cen.wi * 2.0 ** -S
+        s.B, s.DF, s.d = float_block(cen, JB, MB, NB, kappa)
+        if mutate == "ainv":
+            fl = Float(s.rho, s.w * (1 + 1e-3)); Bm = Block(fl, *cen.floats()[:2], JB, MB, NB, kappa)
+            DFm = Bm.assemble(fl.products(*cen.floats()[:2])); s.Aw = np.linalg.inv(s.d[:, None] * DFm / s.d[None, :])
+        else: s.Aw = np.linalg.inv(s.d[:, None] * s.DF / s.d[None, :])
+        s.DFw = s.d[:, None] * s.DF / s.d[None, :]
+        s.v = np.abs(s.Aw).sum(0) * INF
+        s.n, s.nY, s.nC = s.B.n, s.B.nY, s.B.nC
+
+    def ab_grids(s, R, Mg):
+        j = np.arange(R)[:, None]; m = np.arange(-Mg, Mg + 1)[None, :]
+        al = 1 / np.hypot(2 * j + 1, m * s.w); jj = np.maximum(j, 1)
+        be = np.where(j > 0, 2 * j / np.hypot(2 * jj, m * s.w) / s.rho, 0)
+        return al * INF, be * INF
+
+    def weights(s, R, Mg, blockcols):
+        """row weights d_r (times v_r for the rows of the block, unless the column is a block column, which has 0 there)"""
+        B, k = s.B, s.kappa
+        WY = np.ones((R, 2 * Mg + 1)); Wc = np.full((R, 2 * Mg + 1), s.ko); Wc[B.JB + 1:] = s.kf
+        if blockcols: WY[:B.JB + 1, Mg - B.MB:Mg + B.MB + 1] = 0; Wc[:B.JB + 1, Mg - B.NB:Mg + B.NB + 1] = 0
+        else:
+            WY[B.yj, Mg + B.ym] = s.v[:s.nY]; Wc[B.cj, Mg + B.cm] = k * s.v[s.nY:s.nY + s.nC]
+        return WY, Wc
+
+    def window(s, blockcols):
+        """sums over rows of W |DG e_k| for k in the window, from the four path sums; returns (Y columns, c columns)"""
+        Jw, Mw, rho, k = s.Jw, s.Mw, s.rho, s.kappa
+        Jc, Mc = s.cA.shape[0], hw(s.cA)
+        R = Jw + 2 * Jc + 4; Mg = Mw + 4 * Mc + 4
+        al, be = s.ab_grids(R, Mg); WY, Wc = s.weights(R, Mg, blockcols)
+        S2 = corr(s.cA, al * WY, 0, Jw + Jc, Mw + 2 * Mc)
+        R1 = np.zeros((Jw + Jc + 1, 2 * (Mw + 2 * Mc) + 1)); R1[1:] = be[1:Jw + Jc + 1, Mg - Mw - 2 * Mc:Mg + Mw + 2 * Mc + 1] * S2
+        pr = np.arange(R)[:, None]; pp = np.maximum(pr, 1)
+        H1 = np.where(pr > 0, 0.5 * rho / pp * Wc, 0); H2 = np.where(pr > 0, s.qc() * rho / pp * Wc, 0)
+        NYY = corr(s.cA, R1, 0, Jw + 1, Mw)
+        NYc = corr(s.PA, H1, 1, Jw + 1, Mw)
+        N1 = corr(s.ZA, al * WY, 0, Jw + 1, Mw)
+        N2 = corr(s.YA, R1, 0, Jw + 1, Mw)
+        Ncc = corr(s.Y2A, H2, 1, Jw + 1, Mw)
+        kc = k if blockcols else np.where(np.arange(Jw + 1) <= s.B.JB, s.ko, s.kf)[:, None]
+        return NYY + NYc, (N1 + N2 + Ncc) / kc, (NYY, NYc, N1 / kc, N2 / kc, Ncc / kc)
+
+    def qc(s): return 0.25
+
+    def block_part(s):
+        """per block column: the block rows (I - A_B DF_BB), the rounding of that product and of DF, and the tail rows"""
+        n, B, k = s.n, s.B, s.kappa
+        R = np.eye(n) - s.Aw @ s.DFw; colR = np.abs(R).sum(0) * INF
+        fl = B.fl; Yf, cf, wf = s.cen.floats(); q = fl.products(Yf, cf)
+        Gab = B.assemble(q, ab=True); Gab[np.arange(n - 1), np.arange(n - 1)] -= 1
+        Gab[n - 1, :] = 0; Gabw = s.d[:, None] * Gab.real / s.d[None, :]
+        nin = len(B.ej)
+        err = gam(n + 1) * (s.v @ np.abs(s.DFw)) + (1e-15 + gam(nin + 8)) * (s.v @ Gabw)
+        return colR, err * INF
+
+    def far_and_total(s):
+        """the largest column sum over all columns; returns the pieces for the report"""
+        B, k, rho, w = s.B, s.kappa, s.rho, s.w; Jw, Mw = s.Jw, s.Mw
+        Jc, Mc = s.cA.shape[0], hw(s.cA); out = {}
+        wY, wC, partsW = s.window(False); bY, bC, partsB = s.window(True)
+        colR, err = s.block_part()
+        Gw = upper(s.e["Gw"]); mg = hw(Gw)
+        jj = np.arange(Gw.shape[0])[:, None]; mm = np.arange(-mg, mg + 1)[None, :]
+        tailw = Gw[~((jj <= B.JB) & (abs(mm) <= B.MB))].sum() * INF
+        tot = np.zeros(s.n)
+        tot[:s.nY] = colR[:s.nY] + err[:s.nY] + bY[B.yj, Mw + B.ym]
+        tot[s.nY:s.nY + s.nC] = colR[s.nY:s.nY + s.nC] + err[s.nY:s.nY + s.nC] + bC[B.cj, Mw + B.cm]
+        tot[-1] = colR[-1] + err[-1] + tailw
+        out["block"] = tot.max(); out["block_arg"] = int(tot.argmax()); out["block_cols"] = tot
+        jw = np.arange(Jw + 1)[:, None]; mw = np.arange(-Mw, Mw + 1)[None, :]
+        inB_Y = (jw <= B.JB) & (abs(mw) <= B.MB); inB_c = (jw <= B.JB) & (abs(mw) <= B.NB)
+        wYm = np.where((mw % 2 == 1) & ~inB_Y, wY, 0); wCm = np.where((mw % 2 == 0) & ~inB_c, wC, 0)
+        out["win_Y"] = wYm.max(); out["win_c"] = wCm.max()
+        out["win_Y_arg"] = np.unravel_index(wYm.argmax(), wYm.shape); out["win_c_arg"] = np.unravel_index(wCm.argmax(), wCm.shape)
+        nc, nY1, nZ, nP, nY2 = s.cA.sum() * INF, s.YA.sum() * INF, s.ZA.sum() * INF, s.PA.sum() * INF, s.Y2A.sum() * INF
+        qc = s.qc()
+        ko = s.kf
+        farj_Y = nc * nc / (rho * (2 * Jw + 1)) + 0.5 * rho * ko * nP / (Jw + 2)
+        farj_c = (nZ / (2 * Jw + 3) + nY1 * nc / (rho * (2 * Jw + 1)) + qc * rho * ko * nY2 / (Jw + 2)) / ko
+        if s.mut == "tail": farj_Y = 5.0
+        out["farj_Y"], out["farj_c"] = farj_Y, farj_c
+        NYc_prof = partsW[1][:, [2 * Mw - 1, 2 * Mw, 0, 1]].max()      # the Y -> c coupling does not decay in mu
+        Ncc_prof = partsW[4][:, [2 * Mw - 1, 2 * Mw, 0, 1]].max()
+        gm = Mw + 1 - 2 * Mc
+        farm_Y = nc * nc / (rho * w * gm) + NYc_prof
+        farm_c = (nZ / (w * (Mw + 1 - hw(s.ZA))) + nY1 * nc / (rho * w * (Mw + 1 - hw(s.YA) - Mc))) / s.ko + Ncc_prof
+        out["farm_Y"], out["farm_c"] = farm_Y, farm_c
+        out["Z"] = max(out["block"], out["win_Y"], out["win_c"], farj_Y, farj_c, farm_Y, farm_c)
+        out["parts"] = dict(nc=nc, nY=nY1, nZ=nZ, nP=nP, nY2=nY2)
+        return out
+
+    def y0(s):
+        e = s.e; FY, Fc = upper(e["FY"]), upper(e["Fc"]); R = max(FY.shape[0], Fc.shape[0]); Mg = hw(FY)
+        WY, Wc = s.weights(R, Mg, False)
+        tot = (WY[:FY.shape[0]] * FY).sum() + (Wc[:Fc.shape[0]] * Fc).sum() + s.v[-1] * abs(float(e["Fw"].real.mid()) + float(e["Fw"].real.rad()))
+        return tot * INF
+
+    def Kbound(s, r):
+        k, rho, w = min(s.kappa, s.ko, s.kf), s.rho, s.w; kM = max(s.kappa, s.ko, s.kf); g = 1 / (1 - r / w)
+        a, b = g, g / rho; a1, b1 = g * g / w, g * g / (rho * w); a2, b2 = 2 * g ** 3 / w ** 2, 2 * g ** 3 / (rho * w ** 2)
+        Ym = s.YA.sum() * INF + r; cm = s.cA.sum() * INF + r / k
+        KY = 4 * a * b * cm / k + 2 * a * b * Ym / k ** 2 + 2 * (a1 * b + a * b1) * cm ** 2 + 4 * (a1 * b + a * b1) * cm * Ym / k + (a2 * b + 2 * a1 * b1 + a * b2) * cm ** 2 * Ym
+        Kc = kM * s.qc() * rho * (2 * cm + 4 * Ym / k)
+        return (KY + Kc) * INF
+
+    def verdict(s, Z, Y0):
+        Aop = max(s.v.max(), 1.0); res = {}
+        if Z >= 1: return dict(ok=False, Z=Z, Y0=Y0, Aop=Aop)
+        rs = [10.0 ** (-e / 4) for e in range(8, 80)]
+        good = []
+        for r in rs:
+            Z2 = Aop * s.Kbound(r); p = Z2 * r * r - (1 - Z) * r + Y0
+            if p < 0: good.append((r, Z2))
+        if not good: return dict(ok=False, Z=Z, Y0=Y0, Aop=Aop)
+        return dict(ok=True, Z=Z, Y0=Y0, Aop=Aop, rmin=min(g[0] for g in good), rmax=max(g[0] for g in good), Z2=good[0][1])
