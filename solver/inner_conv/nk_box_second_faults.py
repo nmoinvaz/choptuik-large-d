@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """nk_box_second_faults.py: faulty copies of nk_box_second.py, run at a small size, against the program's own numbers.
 
-    nk_box_second_faults.py run WORKDIR --centre=FILE [--procs=3] [--only=a,b] [--J=12 --M=11]
+    nk_box_second_faults.py run WORKDIR --centre=FILE [--procs=3] [--only=a,b] [--J=12 --M=11] [--Jw=N] [--probe=N]
         writes WORKDIR/<name>.py for every fault (each text replacement must apply exactly once), runs the unbroken
         program and every copy on interval 3 at the small size, keeping logs in WORKDIR, and prints which of the program's
         printed lines each copy changes.  Exits 1 when a copy prints exactly the same lines as the program (not seen), or
@@ -108,6 +108,8 @@ def run_one(work, name, cfg):
     log = os.path.join(work, name + ".log")
     cmd = [sys.executable, "-u", script, "interval", "3", "--J", str(cfg.J), "--M", str(cfg.M), "--centre", cfg.centre,
            "--out", os.path.join(work, "out_" + name), "--redo"]
+    if cfg.Jw: cmd += ["--Jw", str(cfg.Jw)]
+    if cfg.probe: cmd += ["--probe", str(cfg.probe)]
     lim = lambda: (resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30)), os.nice(10))
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     t0 = time.time()
@@ -132,7 +134,8 @@ def cmd_run(cfg):
         diff = [k for k, _ in KEYS if cur.get(k) != base.get(k)]
         if not diff: same.append(name)
         print(f"{name:14s} {rc:4d}  {', '.join(diff) if diff else 'NONE'}   ({FAULTS[name][0]})")
-    print("\nunchanged program: exit", res[0][1])
+    print("\nexit codes of the copies:", " ".join(f"{n}={rc}" for n, rc, _ in res[1:]))
+    print("unchanged program: exit", res[0][1])
     print("copies that print the same numbers as the program:", ", ".join(same) if same else "none")
     return 1 if same else 0
 
@@ -144,6 +147,8 @@ def main():
     ap.add_argument("--centre")
     ap.add_argument("--procs", type=int, default=3)
     ap.add_argument("--only")
+    ap.add_argument("--Jw", type=int, default=0, help="the program's --Jw (default: its own)")
+    ap.add_argument("--probe", type=int, default=0, help="the program's --probe: a copy that fails the probe exits 1")
     ap.add_argument("--J", type=int, default=12)
     ap.add_argument("--M", type=int, default=11)
     cfg = ap.parse_args()
