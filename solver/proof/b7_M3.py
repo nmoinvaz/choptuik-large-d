@@ -18,7 +18,11 @@ nu = 1, 3, .. as m columns of one adjoint Lohner set.
                             --paths=a.json,b.json]       Krawczyk and the degree test for F = J_D + Q on Theorem A(3)'s box; ln n0 and C7
     python3 b7_M3.py chainrec --chain=.. --lnn=100 --out=h2.json   a j1_close_M3_h2.json-format record of that chain, for j1_close_M3.py region / close
     python3 b7_M3.py counts --M=3 | m1ift --M=1             the counts of the sums; the planted M = 1 assembly against chain C's ift record
-Mutations (exit 1 = caught): `adjoint --mutate=transpose` and `rowswap` (then `check` exits 1); `b7 --mutate=JD|E1e6`; `counts --mutate=counts`.
+Mutations (exit 1 = caught): `adjoint --mutate=transpose` and `rowswap` (then `check` exits 1); `check --mutate=nudge`; `m1ift --mutate=lnorm`;
+`b7 --mutate=JD|E1e6`; `counts --mutate=counts`. Gates: `check` passes when no ball misses scipy's value (1e-12 of the row's
+largest entry) and every midpoint is within 1e-8 of it (the balls are 8.6e-5 and 0.15 wide, so their own test cannot see less);
+`m1ift` when ln n0 is within 0.3 and ln C7 within 0.05 of the stored values and the Krawczyk margin ratio is within 0.7 to 0.85.
+`ell` and `b7` take `--sbox=1e-9 --tubefac=5781` (lemma S's box and tube factor) and `--amp=1` (a factor on the start amplitude).
 """
 import json
 import os
@@ -292,19 +296,24 @@ def check(adj, bx):
     pos = {nm: i for i, nm in enumerate(names)}
     worst = 0.0
     midd = 0.0
+    radmax = 0.0
     for a, nu in enumerate(range(1, adj["M"] + 1, 2)):
         for j, nm in enumerate(adj["order"]):
             ref = p_acb(adj["chi"][a][j])
             num = chi[a, pos[nm]]
+            if MUT == "nudge":                                  # scipy's value moved by 1e-7 of the row's largest entry: under the old gate of 1e-6
+                num = num + 1e-7 * max(abs(chi[a, k]) for k in range(chi.shape[1]))
             err = abs(complex(float(ref.real.mid()), float(ref.imag.mid())) - num)
             rad = VI.rad_of(ref)
             scale = max(abs(chi[a, k]) for k in range(chi.shape[1]))
             rel = max(err - rad, 0) / scale
             worst = max(worst, rel)
             midd = max(midd, abs(complex(float(ref.real.mid()), float(ref.imag.mid())) - num) / scale)
+            radmax = max(radmax, rad / scale)
     print(f"midpoints against scipy: worst |mid - scipy| / max|chi_nu| = {midd:.2e}; max|chi| scipy {float(np.abs(chi).max()):.4e}")
     print(f"adjoint against scipy DOP853 (n0_margin.py, {nst} steps): worst excess beyond the ball, relative to max|chi_nu| = {worst:.2e}")
-    return worst
+    print(f"widest ball radius, relative to max|chi_nu|: {radmax:.2e}")
+    return worst, midd, radmax
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -411,7 +420,7 @@ def VI_up(x):
     return arb(abs(x).upper())
 
 
-def ell_bound_M3(adj, xr, ustar="0.00855", flow=None, z1="5.042898757493765e-4", eps_rec=None):
+def ell_bound_M3(adj, xr, ustar="0.00855", flow=None, z1="5.042898757493765e-4", eps_rec=None, sbox="1e-9", tubefac="5781", amp=1):
     """sup of ||l~_nu||_1 (rows nu = 1, 3; the row acting on |S~|_inf) over the box that Lemma P's enclosure and lemma S(3)'s real box
     cover: l~ = l~0 (I + R~) + rest, l~0 = u* e^{-1/(2u*)} chi_S C^-1 V u*^Lambda (b7_ift.ell_bound at M = 3), ||R~||_inf from the label flow
     (record), rest = the P and C parts of the fast-type solutions at u* from the homogeneous bridge (the H2 bridge with its forcing and
@@ -421,7 +430,7 @@ def ell_bound_M3(adj, xr, ustar="0.00855", flow=None, z1="5.042898757493765e-4",
     BB = H.BB
     A = J.A
     ctx.prec = 192
-    inner = H.Inner(H.RP, "1e-9", "5781")
+    inner = H.Inner(H.RP, sbox, tubefac)
     fr = H.label_frame(inner)
     u = A(ustar)
     xi = u.sqrt()
@@ -443,7 +452,7 @@ def ell_bound_M3(adj, xr, ustar="0.00855", flow=None, z1="5.042898757493765e-4",
     seg = json.load(open(os.path.join(HERE, f"j1_close_M3_seg_{ustar}.json")))
     t0 = A(z1)
     nV, nVi, mu_lo, mu_hi = fr["nV"], fr["nVi"], fr["mu_lo"], fr["mu_hi"]
-    Phi0 = nV * la.pow_arb(t0, mu_lo) * la.exp(-1 / (2 * t0))                     # |Phi(z1)| per unit |S~|_inf
+    Phi0 = nV * la.pow_arb(t0, mu_lo) * la.exp(-1 / (2 * t0)) * A(repr(amp))        # |Phi(z1)| per unit |S~|_inf
     er = (eps_rec or {}).get("sP", 3.8e-11), (eps_rec or {}).get("sC", 4.5e-17)
     xs0 = dict(P=(t0 + A(repr(er[0])) * 10) * Phi0, F=Phi0 / t0, C=A(repr(er[1])) * 10 * Phi0, v=arb(0))
     cells = []
@@ -558,6 +567,12 @@ def rho_Rk(flow):
     return best * (1 + arb("1e-9"))
 
 
+def ell_opts():
+    """lemma S's box and tube factor for the homogeneous bridge, and a factor on its start amplitude (all as the J1 record took them
+    unless given: --sbox=1e-9 --tubefac=5781 --amp=1)"""
+    return dict(sbox=OPTS.get("sbox", "1e-9"), tubefac=OPTS.get("tubefac", "5781"), amp=float(OPTS.get("amp", "1")))
+
+
 def cmd_b7(adjf, boxf, ustar="0.00855", kappa=1.0, lnmin=100.0, polyR=None, mutate=None, lnn_only=None):
     J = load_j1()
     ctx.prec = 192
@@ -571,7 +586,7 @@ def cmd_b7(adjf, boxf, ustar="0.00855", kappa=1.0, lnmin=100.0, polyR=None, muta
     else:
         xr = xstar(ustar)
     CE = CE_of(xr, ustar)
-    ev = ell_bound_M3(adj, xr, ustar, flow, eps_rec=epsr)
+    ev = ell_bound_M3(adj, xr, ustar, flow, eps_rec=epsr, **ell_opts())
     rows = list(ev["rows"])
     Nl = max((r["tot"] for r in rows), key=lambda x: float(x.upper()))
     fr = xr["frame"]
@@ -635,7 +650,7 @@ def cmd_m1ift(chain="C"):
     jump = json.load(open(os.path.join(HERE, f"b1_ustar_{chain}_jump_Kf.json")))
     lab = json.load(open(os.path.join(HERE, f"b1_ustar_{chain}_labelchain.json")))
     kd = kdata(os.path.join(HERE, "data/A_M_box_M1_1e-9.json"))
-    L = arb(repr(ift["lnorm"]))
+    L = arb(repr(ift["lnorm"])) * (arb("1.15") if MUT == "lnorm" else 1)       # the mutation: l~ 15 % too large
     CE = arb(repr(jump["CE"]))
     epsL = arb(repr(jump["epsL"]))
     Vn, Vin = arb(repr(lab["V_norm"])), arb(repr(lab["Vinv_norm"]))
@@ -695,8 +710,8 @@ def main():
         return 0
     if cmd == "check":
         adj, bx = json.load(open(OPTS["adj"])), json.load(open(OPTS["box"]))
-        w = check(adj, bx)
-        ok = w < 1e-6
+        w, midd, radmax = check(adj, bx)
+        ok = w < 1e-12 and midd < 1e-8                    # measured: excess 0, midpoints 5.7e-10 (M = 3), 1.6e-11 (M = 1)
         print("PASS" if ok else "FAIL")
         if MUT:
             print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
@@ -704,10 +719,14 @@ def main():
         return 0 if ok else 1
     if cmd == "m1ift":
         r = cmd_m1ift(OPTS.get("chain", "C"))
-        ok = abs(r["ln_n0"] - r["ln_n0_stored"]) < 0.5 and abs(r["lnC7"] - r["lnC7_stored"]) < 1.0
+        # measured: ln n0 65.05 against 64.8 (this file's margin is 0.769 of b7_ift's, ln(1/0.769) = 0.26), ln C7 within 0.017
+        ok = abs(r["ln_n0"] - r["ln_n0_stored"]) < 0.3 and abs(r["lnC7"] - r["lnC7_stored"]) < 0.05 and 0.7 < r["mbd"] / r["minbd_stored"] < 0.85
         if "out" in OPTS:
             json.dump(r, open(OPTS["out"], "w"), indent=1)
         print("PASS" if ok else "FAIL")
+        if MUT:
+            print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
+            return 1 if not ok else 3
         return 0 if ok else 1
     if cmd == "chainrec":
         row = chainrec([float(t) for t in OPTS["chain"].split(",")], float(OPTS.get("lnn", "100")), float(OPTS.get("pad", "1e-12")), float(OPTS.get("anchor", "0.0026")),
@@ -733,7 +752,7 @@ def main():
         flow = json.load(open(os.path.join(HERE, "j1_close_M3_flow_0.00855.json")))
         eps = json.load(open(os.path.join(HERE, "j1_close_M3_eps.json")))["rows"]
         epsr = next(iter(eps.values())) if isinstance(eps, dict) else eps[0]
-        ev = ell_bound_M3(adj, None, "0.00855", flow, eps_rec=epsr)
+        ev = ell_bound_M3(adj, None, "0.00855", flow, eps_rec=epsr, **ell_opts())
         print(f"homogeneous bridge at u*: |P| <= {float(ev['pt'].upper()):.4e}, |psi_C| <= {float(ev['psC'].upper()):.4e} per unit |S~| (e^-1/(2u*) = {float(la.exp(-1/(2*arb('0.00855'))).upper()):.3e})")
         for r in ev["rows"]:
             print(f"nu = {r['nu']}: ||l~0||_1 = {float(r['l0norm'].upper()):.4e}, rest = {float(r['rest'].upper()):.3e} (t1..t4 " + ", ".join(f"{float(t.upper()):.2e}" for t in r["terms"]) + f"), sup ||l~||_1 <= {float(r['tot'].upper()):.4e}")
