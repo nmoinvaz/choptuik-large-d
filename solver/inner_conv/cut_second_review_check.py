@@ -25,6 +25,7 @@ np.seterr(invalid="ignore", divide="ignore")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+if os.environ.get("CUT_SECOND_DIR"): sys.path.insert(0, os.environ["CUT_SECOND_DIR"])      # a faulty copy of nk_cut_second.py
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -229,6 +230,35 @@ def same(A, B, upto):
     return bad
 
 
+
+def f_rows(M, w, Y, c, N, rho, rho_op=None):
+    """the map of section 2 of the note, F_Y and F_c rows, on scaled series (Y_j rho^j, c_p rho^p) in exact arithmetic;
+    Y, c are the unscaled series of `series_y`.  Rows j <= N - 2 of F_Y and p <= N - 1 of F_c depend only on the N given terms."""
+    odd, even = odd_set(M), even_set(M); rho_op = rho_op or rho
+    Ys = [dscale(Y[j], rho ** j) for j in range(N)]; cs = [dscale(c[p], rho ** p) for p in range(N)]
+    P1 = [sprod(cs, Ys, odd, t) for t in range(N)]
+    Z = []
+    for t in range(1, N):
+        Z.append({m: G(2 * t) * (G(2 * t) + G(0, m * w)).inv() * P1[t][m].sc(1 / rho_op) for m in odd})
+    P2 = [sprod(cs, Z, odd, j) for j in range(N - 1)]
+    FY = [{m: Ys[j][m] - P2[j][m] * (G(2 * j + 1) + G(0, m * w)).inv() for m in odd} for j in range(N - 1)]
+    Y2 = [sprod(Ys, Ys, even, q) for q in range(N)]
+    FC = []
+    for p in range(N):
+        row = {n: cs[p][n] - (ONE if (p == 0 and n == 0) else ZERO) for n in even}
+        if p >= 1: row = dsub(row, dscale(sprod(cs, Y2, even, p - 1), rho_op / (4 * p)))
+        FC.append(row)
+    return FY, FC
+
+
+def check_f(M, w, Y0, N, mutate):
+    Y, Z, c = series_y(M, w, Y0, N)
+    rho = Fraction(5, 128)
+    FY, FC = f_rows(M, w, Y, c, N, rho, Fraction(5, 127) if mutate == "frho" else None)
+    nz = sum(0 if v.iszero() else 1 for row in FY + FC for v in row.values())
+    return nz
+
+
 def code_residual(M, w, P, Q, C, N, mutate=None):
     """lemma6_usys_M.rhs_gen_M (the right-hand side Theorem A integrates) on the z-form series: -z^2 dY/dz against it"""
     from flint import acb, acb_series, arb, ctx
@@ -265,8 +295,9 @@ def cmd_lemma(a):
         dx, sx, cx = series_xi(M, w, Y0, N, "swap" if a.mutate == "ximix" else "cut2")
         b1 = same(Pz, Yn, N) + same(Qz, Zn, N) + same(Cz, cn, N)
         b2 = same(dx, Yn, N) + same(sx, Zn, N) + same(cx, cn, N)
-        print(f"M {M} trial {trial}: z-form against Y,Z,c: {b1} unequal coefficients; xi-form against Y,Z,c: {b2}")
-        ok &= b1 == 0 and b2 == 0
+        bf = check_f(M, w, Y0, N, a.mutate)
+        print(f"M {M} trial {trial}: z-form against Y,Z,c: {b1} unequal coefficients; xi-form against Y,Z,c: {b2}; F of section 2 on the (Y, c) series: {bf} nonzero coefficients")
+        ok &= b1 == 0 and b2 == 0 and bf == 0
         if trial == 0 and not a.skip_code:
             res = code_residual(M, w, Pz, Qz, Cz, N, a.mutate)
             print(f"  rhs_gen_M against -z^2 dP/dz and the other components, powers < {N - 3}: largest difference {res:.3e}")
@@ -673,22 +704,101 @@ def cmd_original(a):
     print("original check passes" if ok else "original check FAILS"); return 0 if ok else 1
 
 
+
+def resid_ints(M, S, Y, c, wi):
+    """F_Y, F_c of the centre given as sparse dicts of Gaussian integers on the grid 2^-S: F as dicts of python-flint balls"""
+    from flint import acb, arb, ctx
+    ctx.prec = 900
+    def pmul(f, g, H):
+        out = {}
+        for (j1, m1), (a1, b1) in f.items():
+            for (j2, m2), (a2, b2) in g.items():
+                m = m1 + m2
+                if abs(m) > H: continue
+                k = (j1 + j2, m); re, im = out.get(k, (0, 0)); out[k] = (re + a1 * a2 - b1 * b2, im + a1 * b2 + b1 * a2)
+        return out
+    q = lambda sc: arb(2) ** (-sc); toacb = lambda v, sc: acb(arb(v[0]) * q(sc), arb(v[1]) * q(sc))
+    P1 = pmul(c, Y, M); Y2 = pmul(Y, Y, M + 1); Y2c = pmul(Y2, c, M + 1)
+    w = arb(wi) * q(S); rho = arb(5) / 128; Z = {}
+    for (t, m), v in P1.items():
+        if t >= 1: Z[(t - 1, m)] = acb(2 * t) / acb(2 * t, arb(m) * w) / rho * toacb(v, 2 * S)
+    cA = {k: toacb(v, S) for k, v in c.items()}; P2 = {}
+    for (j1, m1), v1 in cA.items():
+        for (j2, m2), v2 in Z.items():
+            m = m1 + m2
+            if abs(m) <= M: P2[(j1 + j2, m)] = P2.get((j1 + j2, m), acb(0)) + v1 * v2
+    FY = {k: toacb(v, S) for k, v in Y.items()}
+    for (j, m), v in P2.items(): FY[(j, m)] = FY.get((j, m), acb(0)) - v / acb(2 * j + 1, arb(m) * w)
+    Fc = dict(cA); Fc[(0, 0)] = Fc.get((0, 0), acb(0)) - 1
+    for (p1, m), v in Y2c.items(): Fc[(p1 + 1, m)] = Fc.get((p1 + 1, m), acb(0)) - toacb(v, 3 * S) * rho / (p1 + 1) / 4
+    return FY, Fc
+
+
+def cmd_deriv(a):
+    """the columns of DG by a central difference of the exact residual with step 2^-128, against the own convolution columns"""
+    need_longdouble()
+    from flint import arb
+    ctr = load_centre(a.centre); M = ctr["M"]; S = ctr["S"]; Yr, Yi, cr, ci, wi = ctr["ints"]
+    gi = lambda R, I, H: {(j, m): (R[j][m + H], I[j][m + H]) for j in range(len(R)) for m in range(-H, H + 1) if R[j][m + H] or I[j][m + H]}
+    Y0d = gi(Yr, Yi, M); c0d = gi(cr, ci, M + 1); J = len(Yr) - 1
+    own = Own(ctr, 1.001 if a.mutate == "plant" else 1.0); rng = random.Random(a.seed); worst = 0.0
+    cases = [("Y", 0, 1), ("Y", 0, -M), ("c", 0, 0), ("c", 0, M + 1)]
+    for kind, H, par in (("Y", M, 1), ("c", M + 1, 0)):
+        hs = [m for m in range(-H, H + 1) if m % 2 == par]
+        cases += [(kind, rng.choice([1, 2, 5, 17, 30, J - 1, J, J + 1, J + 5, 3 * J]), rng.choice(hs)) for _ in range(a.count)]
+    cases.append(("w", 0, 0))
+    def fd(kind, j0, m0):
+        out = []
+        for sg in (1, -1):
+            Yd, cd, w1 = dict(Y0d), dict(c0d), wi
+            if kind == "Y": Yd[(j0, m0)] = tuple(x + (sg if i == 0 else 0) for i, x in enumerate(Yd.get((j0, m0), (0, 0))))
+            elif kind == "c": cd[(j0, m0)] = tuple(x + (sg if i == 0 else 0) for i, x in enumerate(cd.get((j0, m0), (0, 0))))
+            else: w1 = wi + sg
+            out.append(resid_ints(M, S, Yd, cd, w1))
+        h = arb(2) ** (-S)
+        d = lambda i, k: (out[0][i].get(k, 0) - out[1][i].get(k, 0)) / (2 * h) if k in out[0][i] or k in out[1][i] else 0
+        return {i: {k: (out[0][i][k] - out[1][i][k]) / (2 * h) for k in set(out[0][i]) | set(out[1][i]) if k in out[0][i] and k in out[1][i]} for i in (0, 1)}
+    for kind, j0, m0 in cases:
+        dF = fd(kind, j0, m0)
+        if kind == "w": dY, dc = own.omega(), RA(0, np.zeros((1, 2 * M + 3), np.clongdouble))
+        else: dY, dc = own.column(kind, j0, m0)
+        # DG e = e - dF (the omega column: DG e = -dF)
+        err = 0.0
+        for idx, x, H in ((0, dY, M), (1, dc, M + 1)):
+            seen = set()
+            for k, v in dF[idx].items():
+                j, m = k
+                mine = x.a[j - x.r0, H + m] if 0 <= j - x.r0 < x.a.shape[0] and abs(m) <= H else 0
+                e_part = 1.0 if (kind == ("Y" if idx == 0 else "c") and k == (j0, m0)) else 0.0
+                fdval = complex(e_part - v) if kind != "w" else complex(-v)
+                err = max(err, abs(fdval - complex(mine))); seen.add(k)
+            for i in range(x.a.shape[0]):
+                for m in range(-H, H + 1):
+                    if (x.r0 + i, m) not in seen and abs(x.a[i, H + m]) > 1e-12 and m % 2 == (1 if idx == 0 else 0):
+                        err = max(err, float(abs(x.a[i, H + m])))
+        worst = max(worst, err)
+        print(f"  {kind} ({j0:3d}, {m0:3d}): largest |central difference - own column| over every row: {err:.2e}")
+    print("derivative check passes" if worst < 1e-15 else "derivative check FAILS"); return 0 if worst < 1e-15 else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0]); sub = ap.add_subparsers(dest="cmd", required=True)
     l = sub.add_parser("lemma"); l.add_argument("--M", type=int, default=3); l.add_argument("--N", type=int, default=9)
     l.add_argument("--trials", type=int, default=3); l.add_argument("--seed", type=int, default=1)
     l.add_argument("--skip-code", action="store_true")
-    l.add_argument("--mutate", choices=["swap", "oneshot", "ximix", "cutlate", "vshift"])
+    l.add_argument("--mutate", choices=["swap", "oneshot", "ximix", "cutlate", "vshift", "frho"])
     y = sub.add_parser("y0"); y.add_argument("--centre", required=True); y.add_argument("--Jw", type=int, default=110)
     y.add_argument("--kin", type=float, default=4.0); y.add_argument("--kfar", type=float, default=16.0); y.add_argument("--mutate", choices=["dropend"])
     g = sub.add_parser("original"); g.add_argument("--centre", required=True); g.add_argument("--kin", type=float, default=4.0)
     g.add_argument("--kfar", type=float, default=16.0); g.add_argument("--rows", type=int, default=260); g.add_argument("--mutate", choices=["noexp", "tight"])
+    dd = sub.add_parser("deriv"); dd.add_argument("--centre", required=True); dd.add_argument("--count", type=int, default=6); dd.add_argument("--seed", type=int, default=2)
+    dd.add_argument("--mutate", choices=["plant"])
     c = sub.add_parser("columns"); c.add_argument("--centre", required=True); c.add_argument("--Jw", type=int, default=110)
     c.add_argument("--kin", type=float, default=4.0); c.add_argument("--kfar", type=float, default=16.0)
     c.add_argument("--per-class", type=int, default=40); c.add_argument("--all-window", action="store_true")
     c.add_argument("--mutate", choices=["plant"])
     a = ap.parse_args()
-    return {"lemma": cmd_lemma, "columns": cmd_columns, "y0": cmd_y0, "original": cmd_original}[a.cmd](a)
+    return {"lemma": cmd_lemma, "columns": cmd_columns, "y0": cmd_y0, "original": cmd_original, "deriv": cmd_deriv}[a.cmd](a)
 
 
 if __name__ == "__main__":
