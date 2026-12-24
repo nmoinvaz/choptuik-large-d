@@ -17,10 +17,10 @@ phase: the change of log det(1 - P K P) over the piece by numpy's slogdet in sma
 residuals: what mode_cert's polynomials Z, Y and q miss, with K applied a second time in acb_poly from mode_cert's float fields (shared, with the border U, V).
 count: the winding of det(1 - P K P) around the whole rectangle, both halves, and the zeros inside by Newton.
 
-    python3 mode_probe.py records CENTER.json PIECES.jsonl... [--rev=HEAD --bound=73 --want=3 --op=1 --old=1 --mutate=hole|phase|disc|column|center|code|top|sign]
+    python3 mode_probe.py records CENTER.json PIECES.jsonl... [--rev=HEAD --bound=73 --want=3 --op=1 --old=1 --mutate=hole|phase|disc|column|end|center|code|top|height|sign]
 
 records checks the finished contour without mode_cert.py: one code (that of --rev) and center, the discs cover the half contour once, columns below 1,
-phase and error give --want, the top-edge radii; --op=1 takes the phase of every piece again from my own determinant. --old=1: records without hashes.
+phase and error give --want, the top- and left-edge radii, the columns between the float height and w; --op=1 takes the phase of every piece again from my own determinant. --old=1: records without hashes.
 Exit 1 when a check fails."""
 import hashlib
 import json
@@ -29,6 +29,7 @@ import os
 import subprocess
 import sys
 import time
+from fractions import Fraction
 
 import numpy as np
 
@@ -330,7 +331,7 @@ def dump(path, J, M):
 
 def records(path, files):
     """run's records with my own code: one code and center, the discs cover the half contour once, columns below 1, phase and error give --want, and the
-    phase of every piece against my own determinant. --mutate=hole|phase|disc|column|center|code|top|sign puts in one fault"""
+    phase of every piece against my own determinant. --mutate=hole|phase|disc|column|end|center|code|top|height|sign puts in one fault"""
     rec = [json.loads(v) for f in files for v in open(f)]; bad = []; old = "old" in kw; big_j = float(kw.get("bound", 73)); w = float(json.load(open(path))["omega"])
     keys = ("code", "center", "radius", "J", "M", "M2", "Jc", "Mc", "mutate") + (() if old else ("sha", "flint"))
     src = lambda v: subprocess.run(["git", "show", f"{kw.get('rev', 'HEAD')}:solver/inner_conv/{v}"], capture_output=True, check=True, cwd=os.path.dirname(os.path.abspath(__file__))).stdout
@@ -338,7 +339,8 @@ def records(path, files):
     if mutate == "hole": rec.remove(t)
     if mutate == "phase": t["dlog"][1] += 0.3
     if mutate == "disc": t["r"] *= 0.9
-    if mutate == "column": t["near"] = 1.2
+    if mutate == "column": t["near"] = 1.01
+    if mutate == "end": t["end"][0] -= 0.01
     if mutate == "center": t["sha"] = "0" * 12
     if mutate == "code": t["code"] = "0" * 12
     if mutate == "top": t["r"], t["end"] = 0.02, [t["start"][0] - 0.04, w]
@@ -366,10 +368,19 @@ def records(path, files):
     want = int(kw.get("want", 3)); k = math.fsum(v["dlog"][1] for v in path_) / np.pi; d = math.fsum(v["derr"] for v in path_) / np.pi
     bad += [f"phase / pi {k:.6f} +- {d:.1e} is not {want}"] * (not (abs(k - want) <= d + 1e-9 and d < 0.5))
     radii = [v["r"] for v in path_ if v["start"][1] == w and v["end"][1] == w]; low = min(radii, default=0.0); bad += [f"a top-edge radius is {low:.4f}, below the note's 0.03"] * (low < 0.03)
+    lefts = [v["r"] for v in path_ if v["start"][0] == A and v["end"][0] == A]; least = min(lefts, default=0.0); bad += [f"a left-edge radius is {least:.4f}, below 0.03"] * (least < 0.03)
     print(f"{len(path_)} of {len(rec)} pieces chain from {corners[0]} to {at}, largest gap {gap:.1e}; columns at most " + ", ".join(f"{n} {v:.6f}" for n, v in worst.items()) +
-          f"\n  phase / pi {k:.9f} +- {d:.1e} (sum of the records' derr); top edge: {len(radii)} pieces, smallest radius {low:.4f}; centre radius {one['radius']}")
+          f"\n  phase / pi {k:.9f} +- {d:.1e} (sum of the records' derr); top edge: {len(radii)} pieces, smallest radius {low:.4f}; left edge: {len(lefts)}, smallest {least:.4f}; centre radius {one['radius']}")
+    v = rec[0]; J, M, N, Lm = v["J"], v["M"], v["J"] + 16, v["M2"] + 24; x = Box(path, N + 31, Lm + 40, int(v.get("Jc", 130)), int(v.get("Mc", 71)))
+    # the top edge is run at a float height h, not at w: K = A N, and X'(K' - K) = X'A((lam - lam')A'N' + N' - N), |A| <= 1/0.9 for Re lam >= -0.1
+    n = lambda a: float(np.abs(a).sum()); cB = n(x.c) * 2 / (1.9 * x.rho) * (n(x.W) * x.rho * n(x.Y) / 2 + n(x.c)); per = (n(x.G) * x.rho * n(x.Y) / 2 + cB) / 0.9 + cB / 1.9
+    if "XA" in rec[0]:
+        d = float(abs(Fraction(json.load(open(path))["omega"]) - Fraction(w))) + float(rec[0]["radius"] or 0) + (1e-6 if mutate == "height" else 0)
+        edge_ = [u for u in path_ if u["start"][1] == w and u["end"][1] == w]; change = max(per * u["XA"] * d for u in edge_); col = max(per * u["XA"] * d + max(u["near"], u["high"], u["wide"]) for u in edge_)
+        print(f"  heights: they differ by at most {d:.2e}; a column of X'K changes by at most {per:.1f} |X'A| d <= {change:.2e} (|X'A| <= {max(u['XA'] for u in edge_):.2e}); column plus change at most {col:.6f}")
+        bad += [f"a column between the two heights reaches {col:.4f}"] * bool(not col < 1)
     if "op" in kw:
-        v = rec[0]; J, M, N, Lm = v["J"], v["M"], v["J"] + 16, v["M2"] + 24; x = Box(path, N + 31, Lm + 40, int(v.get("Jc", 130)), int(v.get("Mc", 71))); residual(x); blk = Block(x, J, M, N, Lm); say(f"block {blk.n}")
+        residual(x); blk = Block(x, J, M, N, Lm); say(f"block {blk.n}")
         value = quiet(lambda lam: np.linalg.slogdet(blk(lam))); old_ = value(corners[0]); total, far, over, evals = 0.0, 0.0, -1.0, 1
         for i, v in enumerate(path_):
             a, b = complex(*v["start"]), complex(*v["end"]); s_, h, got = 0.0, 1.0, 0.0
