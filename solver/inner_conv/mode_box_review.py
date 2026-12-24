@@ -8,7 +8,8 @@ linearized equations itself, order by order in u, from proof/A_all.md section 1.
     python3 mode_box_review.py count POLY --e=1/4000 --a=-0.1 [--want=3] [--out=F.json]
     python3 mode_box_review.py norms POLY RECORDS.jsonl ...     |(1-K)^-1| on the block against the records' X
 
---J --M: the block's largest power and odd harmonic.  --mutate=noE|B|dc: faulty copies.  Exit 0 when the check holds.
+--J --M: the block's largest power and odd harmonic.  Exit 0 when the check holds.
+--mutate= noE (no change of E), B (2j+1 for 2j in the Z equation), c (the background's c' = E c, not E c/2).
 """
 import json
 import os
@@ -18,7 +19,7 @@ from fractions import Fraction
 import numpy as np
 
 kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--") and "=" in v)
-mutate = kw.get("mutate") if kw.get("mutate") in ("noE", "B", "dc") else None
+mutate = kw.get("mutate") if kw.get("mutate") in ("noE", "B", "c") else None
 RHO = 41 / 1024
 odds = lambda M: np.arange(-M, M + 1, 2)            # M odd
 evens = lambda M: np.arange(-M + 1, M, 2)
@@ -65,7 +66,7 @@ class Back:
         c[0, Mx] = 1
         for j in range(N):
             if j:
-                c[j] = sum(conv(E[k], c[j - 1 - k]) for k in range(j)) * RHO / (2 * j)
+                c[j] = sum(conv(E[k], c[j - 1 - k]) for k in range(j)) * RHO / ((1 if mutate == "c" else 2) * j)
             cY[j] = sum(conv(c[k], Y[j - k]) for k in range(j + 1))
             if j:
                 Z[j - 1] = 2 * j / (2 * j + 1j * m * s.w) * cY[j] / RHO
@@ -128,8 +129,7 @@ class Lin:
         for j in range(top):
             if j:
                 Idc[j] = RHO * dE[j - 1] / (2 * j)
-                if mutate != "dc":
-                    dc[j] = prod(s.c_ee, Idc, j)
+                dc[j] = prod(s.c_ee, Idc, j)
             dcY = prod(s.c_oo, hh, j) + prod(s.Y_oe, dc, j)
             if j:
                 den = 2 * j + (1 if mutate == "B" else 0) + lam + 1j * o * s.w
