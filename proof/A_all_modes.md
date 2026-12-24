@@ -130,8 +130,10 @@ On the piece X̂B̂(t) = 1 − N(t) with ‖N(t)‖ ≤ ν < 1. Along it
 
 is one continuous branch, so its difference between t = r and t = −r is the change of log det B̂: X̂ is constant and
 cancels. For s̄ the change is the integral of tr(s̄⁻¹s̄′) along the piece, taken with W and integrated term by term,
-with an error of at most 2kϱ‖W‖Σm‖S_m‖/(1 − ϱ). From s̄ to s it moves by at most kε/(1 − ε) at each end. The two changes
-add up to that of log det F₀. The pieces meet at the same λ, so the changes of all pieces add up.
+with an error of at most 2kϱ‖W‖Σm‖S_m‖/(1 − ϱ). From s̄ to s it moves by log det(1 + H) at each end, H = s̄⁻¹(s − s̄)
+with ‖H‖ ≤ ε. Its first term is a trace, at most Σ_c (ε_s)_c·max_p|(s̄⁻¹)_{cp}| with (ε_s)_c the bound of column c of s
+− s̄, and the terms of higher order add at most kε²/(2(1 − ε)). The two changes add up to that of log det F₀. The pieces
+meet at the same λ, so the changes of all pieces add up.
 
 The program takes k ≤ 6. An operator T on ℓ¹ has nuclear norm at most the sum of its column sums, and at most the sum
 over the rows of the largest modulus in the row; call the smaller τ(T). Then |tr T S| ≤ τ(T)‖S‖. With N₃ = N³ and ν₃ =

@@ -106,16 +106,17 @@ class Count(Fields):
         ez = (col @ rz) / (1 - nu) * (1 + 1e-9); Zn = sum(np.abs(z) * r ** m for m, z in enumerate(Z)).sum(0) + ez; ry = np.zeros(n + k); wy = np.zeros(n + k); L0 = np.zeros(len(s.jc)); Yp = np.zeros((k, n + k))
         for m in range(D + 1):
             E = (Y[m] @ Bh); E[:, :n] -= sum((Y[m - i][:, :n] @ K[i][:, inc] for i in range(1, m + 1)), np.zeros((k, n))); E[:, n:] -= np.eye(k) * (m == 0); yp = np.abs(Y[m]) * r ** m; Yp += yp; y = yp.sum(0); c1 = s.left(_put(inr, y[:n]), a, b, 1, qa, qb, r)[0]; ry += np.abs(E).sum(0) * r ** m + 2 * g * (y @ aB); ry[:n] += c1[inc] * (h(D - m) + eta * (1 + h(0)) * 2); L0 += c1 * (h(D - m) + eta * (1 + h(0)) * 2); wy += y
-        yb = wy + float(ry.max()) * col / (1 - nu); es = float((yb @ rz).max()) * (1 + 1e-9)                        # |Y(t)| by column; the error of s
+        yb = wy + float(ry.max()) * col / (1 - nu); ec = (yb @ rz) * (1 + 1e-9)                        # |Y(t)| by column; the columns of the error of s
         # the far columns through the bordered inverse, without and with the border
         vs = v.sum(0) + dlt[farc]; reg = vs + (nb @ v + nu * dlt[farc]) / (1 - nu); eq = float(ry.max()) * vs / (1 - nu) + L0[farc]; qc = [sum(Y[i][:, :n] @ K[m - i][:, farc] for i in range(m + 1)) * r ** m for m in range(D + 1)]
-        es += 2e-15 * k * sum(float(np.abs(z[n:]).max()) * r ** m for m, z in enumerate(Z)); got = inverse_series([z[n:] * r ** m for m, z in enumerate(Z)], u)
+        ec = ec + 2e-15 * k * sum(float(np.abs(z[n:]).max()) * r ** m for m, z in enumerate(Z)); es = float(ec.max()); got = inverse_series([z[n:] * r ** m for m, z in enumerate(Z)], u)
         if got is None: return None, dict(info, near=9.0, high=0.0, wide=0.0)
         W, trunc, dlog, dtr = got; aW = sum(np.abs(x) for x in W); nW = float(aW.sum(0).max()); eps = es * nW / (1 - trunc) * (1 + 1e-9); info.update(orders=len(W), sinv=nW, es=eps)
         if eps > 0.1: return None, dict(info, near=9.0, high=0.0, wide=0.0)
         x = np.zeros((k, vs.size)); aq = sum(np.abs(v_) for v_ in qc)
         for m in range(len(W) + D): x += np.abs(sum(W[i] @ qc[m - i] for i in range(max(0, m - D), min(m, len(W) - 1) + 1)))
-        x += (4e-16 * (len(W) + k + 4) * aW @ aq + nW / (1 - trunc) * (trunc * aq.sum(0) + eq)) * (1 + 1e-9); sing = Zn @ x + float(Zn.max()) * eps / (1 - eps) * x.sum(0); derr = 2 * k * eps / (1 - eps) + dtr
+        x += (4e-16 * (len(W) + k + 4) * aW @ aq + nW / (1 - trunc) * (trunc * aq.sum(0) + eq)) * (1 + 1e-9); sing = Zn @ x + float(Zn.max()) * eps / (1 - eps) * x.sum(0); ends = [np.abs(sum(w * (v_ * u) ** m for m, w in enumerate(W))) + aW * 1e-13 + nW * trunc / (1 - trunc) for v_ in (1, -1)]
+        derr = sum(float(ec @ v_.max(1)) for v_ in ends) + k * eps ** 2 / (1 - eps) + dtr          # tr of the inverse times the error at both ends, and the higher powers
         # the rows outside the block, and what the box leaves out
         So = s.left(np.where(inr, 0.0, 1.0), a, b, 8, qa, qb, r); Ro = np.cumsum((So + [So[0] * h(7)])[::-1], 0)[::-1]; Do = next(m for m in range(1, 8) if Ro[m + 1].max() < 4e-3 or m == 7); Kc = aout * (s.R0out + s.times_c(s.Cout, jout, b)); zo = np.abs(Kc).sum(0); bm = b.copy()
         for m in range(1, Do + 1): bm = bm * (0 if half else -1 / db); Kc = -aout * Kc + aout * s.times_c(s.Cout, jout, bm); zo += np.abs(Kc).sum(0) * r ** m
@@ -160,15 +161,15 @@ def inverse_series(S, u, bits=400, most=160):
 
 
 def run(name, J, M):
-    t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True); s = Count(name, J, M, say); p, q, goal = point(kw["from"]), point(kw["to"]), float(kw.get("goal", 0.95)); L = abs(q - p); u = (q - p) / L; t, r = 0.0, float(kw.get("r", 0.05)); file = kw["out"]
+    t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True); s = Count(name, J, M, say); p, q, goal = point(kw["from"]), point(kw["to"]), float(kw.get("goal", 0.95)); L = abs(q - p); u = (q - p) / L; t, r, calm = 0.0, float(kw.get("r", 0.05)), 0; file = kw["out"]
     if os.path.exists(file):
         for v in map(json.loads, open(file)): t, r = v["t"][1], v["r"]
     while t < L * (1 - 1e-13):
         h = min(r, (L - t) / 2); h = (L - t) / 2 if L - t - 2 * h < 1e-3 * h else h; ok, i = s.piece(p + u * (t + h), h, u, goal); best = float(kw.get("nu", 0.6)) / i["slope"]
-        if ok is None: r = min(0.7 * h, best); say(f"  too long at {p + u * (t + h):.5f}: r {h:.4f}; " + ", ".join(f"{k} {v:.3g}" for k, v in i.items() if not isinstance(v, list))); assert r > 1e-4; continue
+        if ok is None: r = min(0.7 * h, best); calm = 5; say(f"  too long at {p + u * (t + h):.5f}: r {h:.4f}; " + ", ".join(f"{k} {v:.3g}" for k, v in i.items() if not isinstance(v, list))); assert r > 1e-4; continue
         b = q if t + 2 * h >= L * (1 - 1e-13) else p + u * (t + 2 * h); a = p + u * t; rec = dict(center=name.split("/")[-1], J=J, M=M, M2=s.M2, mutate=mutate, start=[a.real, a.imag], end=[b.real, b.imag], t=[t, t + 2 * h if b != q else L], r=h, **ok)
         with open(file, "a") as f: f.write(json.dumps(rec) + "\n")
-        say(f"{a:.5f} to {b:.5f}: near {i['near']:.4f} at {i['at']} (outside {i['out']:.3f}, regular {i['regular']:.3f}, border {i['border']:.1e}, cuts {i['cuts']:.1e}, errors {i['errors']:.1e}), high {i['high']:.4f}, wide {i['wide']:.4f}; nu {i['nu']:.3f}, slope {i['slope']:.2f}, |X| {i['X']:.1e} ({i['XA']:.1e}), D {i['D']}, {i['orders']} orders of the border's inverse {i['sinv']:.1e}, X'A at M {i['edge']:.1e}, error {i['es']:.1e}; phase/pi {ok['dlog'][1] / np.pi:+.6f} +- {ok['derr'] / np.pi:.1e}"); t = rec["t"][1]; r = min(best, 1.6 * h)
+        say(f"{a:.5f} to {b:.5f}: near {i['near']:.4f} at {i['at']} (outside {i['out']:.3f}, regular {i['regular']:.3f}, border {i['border']:.1e}, cuts {i['cuts']:.1e}, errors {i['errors']:.1e}), high {i['high']:.4f}, wide {i['wide']:.4f}; nu {i['nu']:.3f}, slope {i['slope']:.2f}, |X| {i['X']:.1e} ({i['XA']:.1e}), D {i['D']}, {i['orders']} orders of the border's inverse {i['sinv']:.1e}, X'A at M {i['edge']:.1e}, error {i['es']:.1e}; phase/pi {ok['dlog'][1] / np.pi:+.6f} +- {ok['derr'] / np.pi:.1e}"); t = rec["t"][1]; r = min(best, (1.02 if calm else 1.6) * h); calm = max(0, calm - 1)
     say("stretch done"); return 0
 
 
