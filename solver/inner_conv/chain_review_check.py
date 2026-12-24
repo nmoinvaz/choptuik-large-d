@@ -15,10 +15,11 @@ the float64 w and rho, and the chain on the moduli is written again in numpy.
      against gamma() * Matrices.weighted(wt) and against my own Gamma * my own chain. Every ratio must be < 1. Also with the
      exact rho (1/36 is not a float64): the rounding of rho is not in gamma(), the ratio shows what it adds.
   C  my chain on the moduli equals Matrices.weighted column by column (relative 1e-9).
-  D  the wiring of nk_point.bounds: err - errf = gamma() * max over the columns of my chain with the real weights (relative 1e-6).
+  D  the wiring of nk_point.bounds, run twice (gamma() and gamma() patched to 0): the difference of each column's Z (and of w's zw) is
+     gamma() * my chain with the real weights, to 1e-6.
      --mutate=gam_drop and --mutate=wt_one are nk_point's own and lower the bound only; D must fail for them.
 My own mutants (each must exit 1): bound_div (B's bound / 1e7), gam_small (A's gamma / 1e3), ref_shift (the reference's b uses 2j + 1),
-v_flip (one entry of V64 changed by 1e-9 relative), chain_flat (my chain without the raise, C and D must fail).
+v_flip (one entry of V64 changed by 1e-6 relative (1e-9 passes: the bound is 4 orders above the rounding)), chain_flat (my chain without the raise, C and D must fail).
 Exit 0 if all parts run pass, 1 if one fails, 2 if the platform lacks what is needed."""
 import os
 import sys
@@ -52,7 +53,7 @@ mt = P.Matrices(s.st, s.J, s.M2, s.Lm, s.N1, 1e-3)
 assert mt.pro and mt.e0 == 0, "this check is for --cut at D = infinity"
 N1, o, v, nc = mt.N1, mt.o, mt.v, mt.nc; n2 = N1 + 2; U = 2.0 ** -53; t = P.RISE; r2 = 2 ** 0.5
 V = mt.V.copy()
-if mut == "v_flip": V[len(o) * 3 + 1, 5] *= 1 + 1e-9
+if mut == "v_flip": V[len(o) * 3 + 1, 5] *= 1 + 1e-6
 
 
 def weights():
@@ -189,9 +190,12 @@ def chain(wt, cols, rise=None):
 # ---- the sample ---------------------------------------------------------------------------------------------------------
 jj, mc_ = mt.cols
 cand = [(int(j), int(m)) for j in sorted({0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 100, 110, 120, s.J, s.J + 1} & set(range(s.J + 2))) for m in mt.mi]
-rng = np.random.default_rng(11); cols = cand + [None]
-if len(cols) < NCOL: cols += [(int(j), int(m)) for j, m in zip(rng.integers(0, s.J + 2, NCOL - len(cols)), rng.choice(mt.mi, NCOL - len(cols))) if (int(j), int(m)) not in cols]
-cols = cols[:max(NCOL, 40)]; assert len(cols) >= 40
+rng = np.random.default_rng(11); last = [c for c in cand if c[0] >= s.J]; rest = [c for c in cand if c[0] < s.J]; NC = max(NCOL, 40)       # the columns at the top powers, w's, and the rest in a fixed random order
+cols = last + [None] + [rest[i] for i in sorted(rng.permutation(len(rest))[:max(0, NC - len(last) - 1)])]
+while len(cols) < NC:
+    c = (int(rng.integers(0, s.J + 2)), int(rng.choice(mt.mi)))
+    if c not in cols: cols.append(c)
+assert len(cols) >= 40 and None in cols and len(set(cols)) == len(cols)
 if "A" in ONLY: G = part_A()
 wt_real = weights(); rnd = rng.random(len(wt_real)) * 10.0 ** rng.integers(0, 6, len(wt_real))
 if "B" in ONLY or "C" in ONLY:
@@ -210,8 +214,11 @@ if "B" in ONLY or "C" in ONLY:
         check("B the rounding of rho and w costs less than the bound's slack", worstx < 1, f"{worstx:.2e}")
     if "C" in ONLY: check("C my chain equals Matrices.weighted", cdiff < 1e-9, f"largest relative difference {cdiff:.1e}")
 if "D" in ONLY:
-    o_ = s.bounds(); mt2 = s.mt; assert mt2.gamma() == mt.gamma()
-    allc = [(int(a), int(b)) for a, b in zip(jj, mc_)] + [None]; Tm = chain(wt_real, allc, 0.0 if mut == "chain_flat" else None); st = s.st; b0 = o_["b0"]; big = P.Norms(mt2, extra=True)
-    errf = o_["XA"] * (abs(big.op - b0.op) + b0.op * (1e-13 + 2 * P.up(s.w - P.arb(mt2.w0)) / mt2.w0) + mt2.rem * b0.back); got = o_["err"] - errf; want = mt2.gamma() * Tm.max()
-    check("D bounds() charges gamma * the chain with the real weights", abs(got / want - 1) < 1e-6, f"err - errf {got:.4e}, gamma * max chain {want:.4e}, ratio {got / want if want else float('nan'):.6f}")
+    o1 = s.bounds(); g_ = mt.gamma(); orig = P.Matrices.gamma; P.Matrices.gamma = lambda self: 0.0                  # the same bounds with the rounding charged 0: the difference is what bounds() charges
+    try: o0 = s.bounds()
+    finally: P.Matrices.gamma = orig
+    allc = [(int(a), int(b)) for a, b in zip(jj, mc_)] + [None]; Tm = chain(wt_real, allc, 0.0 if mut == "chain_flat" else None); want = g_ * Tm; dz = o1["z"] - o0["z"]; dzw = o1["zw"] - o0["zw"]; big = want[:-1] > 1e-9
+    bad = np.abs(dz - want[:-1]).max(); rel = np.abs(dz[big] / want[:-1][big] - 1).max() if big.any() else 0.0
+    check("D every column's Z is charged gamma * my chain with the real weights", bad < 1e-12 and rel < 1e-6, f"largest |charged - gamma chain| {bad:.1e} over {len(dz)} columns, relative {rel:.1e} where the charge is above 1e-9 ({int(big.sum())} columns); the largest charge {want.max():.4e}")
+    check("D w's column is charged gamma * my chain with the real weights", abs(dzw - want[-1]) < 1e-12 + 1e-6 * want[-1], f"charged {dzw:.4e}, gamma chain {want[-1]:.4e}")
 print(("PASS" if not fails else "FAIL: " + ", ".join(fails)) + f" ({time.time() - t0:.0f} s)"); sys.exit(1 if fails else 0)
