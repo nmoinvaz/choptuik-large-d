@@ -104,6 +104,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SIGMA_XCHECK.md](SIGMA_XCHECK.md) | Cross-check of #82's amplitude coefficients against K 33 runs (#395) |
 | [SLAVING_BOUND.md](SLAVING_BOUND.md) | a D-uniform bound for form S's slaving solve (#1128, question 1) |
 | [SLAVING_REVIEW.md](SLAVING_REVIEW.md) | a review of SLAVING_BOUND.md, and what a large-D certificate in form S still needs (#1128, questions 2 to 4) |
+| [SOLUTION_SHEETS.md](SOLUTION_SHEETS.md) | Are the echoing solutions sheets of one function of complex D? (#1326, #1236) |
 | [SOLVER_HP.md](SOLVER_HP.md) | The double-double solver: how it works, benchmarks, spacing, a sample of points, error indicators |
 | [SOLVER_SURVEY.md](SOLVER_SURVEY.md) | Survey: the double-double solver (`hp/`) against existing tools, and whether to split it out |
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
