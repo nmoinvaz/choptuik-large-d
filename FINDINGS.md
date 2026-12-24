@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 568 result · 83 negative · 107 correction · 7 retraction · 51 superseded
+58 discovery · 568 result · 84 negative · 107 correction · 7 retraction · 51 superseded
 
 ## Discovery
 
@@ -644,6 +644,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f958"></a>F958 | 2026-12-24 | No two of solutions 1, 2 and 3 are shown joined at a complex D. For 1-2 and 1-3 no joint branch point where planted ones are found (e = 1/(D-2): \|e\| to 0.02 up to 160 deg, to 0.2 up to 90 deg; 0.3-0.45 up to 60 deg for 1-2). 2-3 undecided; negative real e untested. A second root of a quadratic approximant never recovers a planted second sheet (notes/SOLUTION_SHEETS.md). | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1236](https://github.com/nmoinvaz/choptuik-large-d/issues/1236) |
 | <a id="f936"></a>F936 | 2026-12-23 | The gap of the circle \|x\| = 12 between arg -1.417 and -1.317 was not bridged. The two sides cannot be brought to one matching radius, and both fronts stop at steps of 0.0015 to 0.003. An interpolant that bridges known stretches of 0.10 rad to 2e-6 is off by 2e-3 only 0.02 rad into the real gap. Read through it the winding would be +1, not the forecast 0, but that is no measurement. | negative result | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f921"></a>F921 | 2026-12-23 | The circle \|x\| = 12 of S1's complex plane (M = 3) is still open after 277 more solved points from both sides: 0.10 rad is left near arg x = -1.37, about 8.5 h at the last pace. Over the resolved points sup \|G\| is 5.30 against 68 allowed (was 2.74). The winding of F_+-3/A is not measured; read across the gap it is +1, not the forecast 0. | numerical evidence | inner problem | [#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363) |
 | <a id="f897"></a>F897 | 2026-12-23 | Adding the ninth harmonic to the truncated selection rule moves the lower ones by 0.135, 0.036 and 0.053 of the new one; adding the seventh moved them by 0.277 and 0.114. So the pattern does not repeat, and route 2 of P6 gets no support from it (two cases, not a refutation). At one path radius \|delta_7 / delta_5\| = 0.035, against the 1/4 that (R) allows. Point values. | numerical evidence | inner problem | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
