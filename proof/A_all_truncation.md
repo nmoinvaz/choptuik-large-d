@@ -18,8 +18,8 @@ rate is proved.
 | Theorem T: for every odd M ≥ 261, one zero of F_M in the ball of radius r_M = 1.33×10⁻¹⁴ around the center, real; \|Y_M − Y\| + \|ω_M − ω\| ≤ 1.55×10⁻¹⁴ (section 7) | *certified*: the lemmas of sections 4 to 6 are *proved* by hand; the numbers come from the certificate's log and `trunc_norms.py` | `nk_point.py`, `nk_fixed.py` (as A_all.md), python-flint; the log of the certificate run |
 | Y_M → Y in norm as M → ∞ (section 7.3) | *proved* from Theorem T | |
 | a rate \|Y_M − Y\| ≤ C e^(−σM) | not proved (section 7.4); *numerical evidence*: \|ω_M − ω\| falls by a factor 14 to 117 per step of M up to M = 17, then sits at the float64 floor (section 10) | |
-| every odd M from 1 to 39, and 45, 61, 101, 199, 259 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2, not reviewed). The other odd M below 261 are not run or running | `nk_point.py` with the cut, `nk_fixed.py` |
-| the second echoing solution at M = 3, 5, 7 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M --chain=1` each (section 9.3, not reviewed) | `nk_point.py` with the cut and the chain, `nk_fixed.py` |
+| every odd M from 1 to 39, and 45, 61, 101, 199, 259 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2, reviewed in [A_all_truncation_review2.md](A_all_truncation_review2.md)). The other odd M below 261 are not run or running | `nk_point.py` with the cut, `nk_fixed.py` |
+| the second echoing solution at M = 3, 5, 7 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M --chain=1` each (section 9.3, reviewed in [A_all_truncation_chain_review.md](A_all_truncation_chain_review.md)) | `nk_point.py` with the cut and the chain, `nk_fixed.py` |
 | consequences for the multipliers S_ν (section 11) | *conditional* on H1 at each M, as A_stokes_link.md | |
 
 **Forecast scored.** `forecast.md` gave M₀ = 360 (range 250 to 500) before the bounds were computed. The program gives
@@ -390,7 +390,9 @@ point 9). δc has no power below j + 1 ≥ J + 3, so (J + 3)V ≤ (ρ/2)(Vε̂ +
 of c·δE. Then V ≤ (ρ/(2(J + 3)))‖φ‖/(1 − ρ‖E‖/(2(J + 3))) ≤ (ρ/(2(J + 3)))e^(ρ‖E‖/2)‖φ‖. ∎
 
 **What `trunc_cut_check.py` does not test:** `State`'s W and G, `Norms`, `high` and `wide`. Seven faulty copies in those
-places change the printed numbers and pass it (`trunc_review_faults.py`).
+places change the printed numbers and pass it (`trunc_review_faults.py`). `trunc_cut_check2.py` catches all seven
+(`trunc_cut_faults2.py`), and [A_all_truncation_review2.md](A_all_truncation_review2.md) section 3 lists what it cannot
+see.
 
 ### 9.1 The pilot (M = 31)
 
@@ -417,16 +419,21 @@ one among them) are the finite list.
 
 ### 9.2 Small M, and Theorem A's zeros
 
-Written by t5 after the runs of 2026-12-24 on dh170. Not reviewed.
+Written by t5 after the runs of 2026-12-24 on dh170. Reviewed in
+[A_all_truncation_review2.md](A_all_truncation_review2.md): it stands, and its corrections are in the text.
 
-**The columns above M are not needed.** F_M maps every Y into the harmonics |μ| ≤ M, since its last product is cut
-there. So F_M restricts to the closed subspace of the Y with |μ| ≤ M, and each zero of F_M lies in it (Y = AΦ_M(Y)). The
+**The columns above M are not needed.** K_M maps every Y into the harmonics |μ| ≤ M, since its last product is cut
+there. So each zero of F_M = 1 − K_M lies in the closed subspace of the Y with |μ| ≤ M, and F_M maps that subspace into
+itself. A zero that is unique in the subspace's part of a ball is therefore unique in the whole ball. The
 test of section 7 can be made on that subspace: the block and the diagonal A keep it, and the columns of 1 − X′F_M′ are
 those with |μ| ≤ M. With `--cut=M` the program leaves the others out, and the matrices may end at M₂ = M. At M = 11 the
-largest column left out is 2.08 (at j = 15, μ = 13), so with it the run does not close (`--mutate=beyond`, exit 1), and
-without it Z = 0.746. At M = 13 the runs with M₂ = 28 and M₂ = 13 give the same Z.
+largest column left out is 2.08 (at j = 15, μ = 13), so with it the run does not close (`--mutate=beyond`
+with M₂ ≥ 2M + 3, exit 1), and without it Z = 0.746. At M = 13 the runs with M₂ = 28 and M₂ = 13 give the same Z.
 
-**Runs** (`data/trunc_cut.csv`, made by `trunc_cut_table.py`): J = 60, center to power 130, ρ = 41/1024.
+**Runs** (`data/trunc_cut.csv`, made by `trunc_cut_table.py`): J = 60, center to power 130, ρ = 41/1024. For M = 11:
+`nk_point.py START inf 60 11 --Jc=130 --Mc=11 --cut=11 --M2=11 --goal=1e-30 --dN=70`, with START the full solution's
+center or `conv.py`'s zero. It gives the digits below; the radius depends on `--goal` and `--dN`, and the file's
+are from runs with others.
 
 | M | Z | Δ_M | ω_M/ω∞ in Theorem A's unit |
 |---|---|---|---|
@@ -442,14 +449,16 @@ zero of F_M within the radius given in the file, *certified* by the trusted code
 times 2.1 and the frequency moved by 10⁻⁶ do not close.
 
 **Against Theorem A.** Theorem A(M) encloses the zeros of the jump conditions, by integrating the inner problem to ξ₁
-and bounding its jumps. It shares the equations with this section, and no method or program. In its unit ω∞ =
+and bounding its jumps. It shares the equations with this section, the start values (ten digits) and python-flint, and
+no other program. The review compares all 20 coordinates (A, ω, B, C) at M = 1, 3, 5, 7 (`trunc_cut_zero_compare.py`),
+and each lies in Theorem A's enclosure. In its unit ω∞ =
 2π/1.64389375 its enclosures of ω/ω∞ contain the values here (`trunc_cut_table.py --against`, exit 0; with ω∞ taken from
 the full solution all four rows differ, exit 1):
 
 | M | Theorem A(M) | here |
 |---|---|---|
 | 1 | [0.776994013607438, 0.776994013612010] | 0.77699401360972396 |
-| 3 | [1.0156030948, 1.0156030950] | 1.01560309485773330 |
+| 3 | [1.0156030948, 1.0156030950] (the search box; the theorem's enclosure in A_M.md is 1.7×10⁻¹³ wide) | 1.01560309485773330 |
 | 5 | [0.99922840320656, 0.99922840320657] | 0.99922840320656778 |
 | 7 | [1.00002556319903, 1.00002556319904] | 1.00002556319903343 |
 
@@ -459,7 +468,9 @@ of the link.
 
 ### 9.3 The second echoing solution with 3, 5 and 7 harmonics
 
-Written by t5 after the runs of 2026-12-24 on dh170. Not reviewed.
+Written by t5 after the runs of 2026-12-24 on dh170. Reviewed in
+[A_all_truncation_chain_review.md](A_all_truncation_chain_review.md): the closings stand, and its corrections are in the
+text.
 
 The full system has a second solution at D = ∞ ([A_all_second.md](A_all_second.md)). The M-harmonic systems have it too,
 at M = 3, 5 and 7 (`data/trunc_cut_second.csv`; the center to power J + 50, M₂ = M, `--chain=1`, `--d1=70`):
@@ -472,7 +483,7 @@ at M = 3, 5 and 7 (`data/trunc_cut_second.csv`; the center to power J + 50, M₂
 
 The full system's Δ is 1.496022781007737.
 
-Commands, from `solver/inner_conv` (M = 5; three minutes, 0.2 GB; M = 3 takes 1.004/34, `--rho=1/34`, J 150 and
+Commands, from `solver/inner_conv` (M = 5; 1 to 3 minutes, 0.2 GB; M = 3 takes 1.004/34, `--rho=1/34`, J 150 and
 `--dN=180`, M = 7 takes the list 5,7):
 
 ```
@@ -482,7 +493,8 @@ python3 rounding_check.py START_second_5.npz 1/36 14 5 5 --cut=5
 ```
 
 **What `--chain=1` changes.** Here ‖X′A‖ is about 10⁹, against 6×10⁴ at the first solution (M = 7), so three terms of
-`bounds` that did not matter in section 9.2 are too large. The option is off by default.
+`bounds` that did not matter in section 9.2 are too large. The option is off by default. Changes 1 and 3 are
+needed (M = 5 does not close without either); change 2 is not.
 
 1. The rounding of the matrices was one norm for every column. It is now bounded column by column, by the same chain of
    products on the moduli of every operand (`Matrices.weighted`, as without `--cut`). The projected exponential is
@@ -498,24 +510,27 @@ python3 rounding_check.py START_second_5.npz 1/36 14 5 5 --cut=5
 
 | check | result | exit |
 |---|---|---|
-| `rounding_check.py START 1/36 14 5 5 --cut=5`: the float64 matrices against 80-bit ones, error / bound | 4.1×10⁻⁴ | 0 |
-| the same with the bound divided by 10⁶ (`--mutate=gam`) | 410 | 1 |
+| `rounding_check.py START 1/36 14 5 5 --cut=5`: the float64 matrices against 80-bit ones, error / bound | 3.9×10⁻⁴ | 0 |
+| the same with the bound divided by 10⁶ (`--mutate=gam`) | 391 | 1 |
+| the same with the bound left out of `bounds` (`--mutate=gam_drop`), or with unit weights (`--mutate=wt_one`) | the charge test fails | 1, 1 |
 | M = 5 with ω moved by 10⁻⁶ (`--mutate=shift`) | does not close | 1 |
 | M = 5 with X′ times 2.1 (`--mutate=inverse`) | does not close | 1 |
 | `trunc_cut_table.py --against=data/theorem_A_frequencies_second.csv` | M = 3 and 5 agree | 0 |
 | the same with ω∞ from the full solution (`--mutate=unit`) | both differ | 1 |
 
 Without the option the program prints the same lines as before it (M = 7, compared line by line). Two faults only lower
-a bound (`--mutate=gam_drop`, `--mutate=wt_one`), so the program closes with them; `rounding_check.py` is what tests
-that bound.
+a bound (`--mutate=gam_drop`, `--mutate=wt_one`), so the program closes with them; `rounding_check.py` compares
+what `bounds` charges with the bound, and fails with both. In 256-bit matrices the true error of 48 columns is at most
+1.6×10⁻⁴ of the bound at M = 3, 5 and 7 (`chain_review_check.py`).
 
 **Against Theorem A.** The zeros of the jump conditions at the second solution are certified at M = 3
 ([A_lemmas_M.md](A_lemmas_M.md) 7.2, box (10⁻¹⁷, 10⁻¹⁸)) and at M = 5 (#360, box 10⁻¹⁶), conditional on Braaksma's
-theorem. Their ω/ω∞ are 1.12859250448639894 and 1.10297418270146232, and lie in the enclosures above. The two methods
-share the equations and no program.
+theorem. The midpoints of their boxes for ω/ω∞ are 1.12859250448639894 and 1.10297418270146232, and lie in the
+enclosures above. The two methods share the equations and no program.
 
-**The third solution does not close this way.** At M = 3, ρ = 1/38, J = 180: ‖X′A‖ = 2×10¹¹, and the rounding alone
-gives Z = 625. It needs matrices in more than double precision.
+**The third solution does not close this way.** At M = 3, ρ = 1/38, J = 180 (`--Jc=230 --dN=180`): ‖X′A‖ = 2×10¹¹ and
+Z = 624. Of that 41 is the rounding of the matrices and the rest the program's allowance for its inputs, so either alone
+is too large. It needs matrices in more than double precision.
 
 ## 10. Comparison (step 5)
 

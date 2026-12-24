@@ -62,7 +62,7 @@ def cut_exponential(E, rho, N, L):
     while K + 2 <= x or tail(K) > 1e-38: K += 1
     rnd = 0.0                                                                           # rounding of the steps, each from exact inputs: the step map has norm powers x^i / i!, so they add up to at most e^x times their sum
     for _ in range(K): c = drop_powers(add(one, scale(integral(drop_powers(pi(c * E), N), rho), arb(1) / 2)), N); rnd += c.e; c = Fld(c.re, c.im, c.N, c.L)
-    rows = E.moduli().sum(1); k = np.arange(len(rows)); logs = [-(N + 1) * np.log(lam) + float(rho) * lam * (float((rows * lam ** k).sum()) + (0.0 if "chain" in kw else Ee * lam ** (N + 1))) / 2 for lam in (1.02, 1.05, 1.1, 1.2, 1.3, 1.5, 1.8)]
+    rows = E.moduli().sum(1); k = np.arange(len(rows)); logs = [-(N + 1) * np.log(lam) + float(rho) * lam * (float((rows * lam ** k).sum()) + (0.0 if kw.get("chain") == "1" else Ee * lam ** (N + 1))) / 2 for lam in (1.02, 1.05, 1.1, 1.2, 1.3, 1.5, 1.8)]
     c.e += rnd * float(np.exp(x)) * 1.01 + tail(K) * 1.01 + 1e-38 + float(np.exp(min(logs))) * 1.01 + float(rho) / 2 * float(np.exp(2 * x)) * Ee * 1.01 if min(logs) < 700 and x < 300 else np.inf; return c                  # the powers above N: |c_(>N)| <= lam^(-N-1) |c|_lam <= lam^(-N-1) exp(rho lam |E|_lam / 2), E in the radius lam rho; c is the solution for E without its remainder Ee, whose effect is the last term, so Ee need not enter the norm (--chain leaves it out)
 
 
@@ -291,7 +291,7 @@ class Point:
         V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
         Zc = np.abs(H).sum(0) + np.concatenate([np.abs(V[:, c:c + 800][~inb]).sum(0) for c in range(0, V.shape[1], 800)]) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
         gam = g4(len(mt.o) + N1 + 2) * (2 * mt.m_it + 12); errf = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0) + mt.rem * b0.back)
-        columns = bool(CUT) and "chain" in kw                                                      # the rounding of every column, w's too, from weighted
+        columns = bool(CUT) and kw.get("chain") == "1"                                                      # the rounding of every column, w's too, from weighted
         if CUT and not columns: errV = XA * b0.op * g4(len(mt.jr)) * (2 * mt.m_it + 6) * np.ones(mt.nc); gam = g4(len(mt.jr)) * (2 * mt.m_it + 6)          # propagate's recursion is as deep as the powers
         else: gV = mt.gamma(); Tc = mt.weighted(np.ones_like(wt) if mutate == "wt_one" else wt) if e0 == 0 and mutate != "norm" else XA * b0.op * np.ones(mt.nc); errV = gV * Tc * (0 if mutate == "gam_drop" else 1)
         err = errf + errV.max()
@@ -319,7 +319,7 @@ class Point:
             return 0.0 if mutate == "land_zero" else sum(aw[m] * moved(M2 + 2 + m if mutate == "land_sign" else M2 + 2 - m, sigf, sgf) for m in range(1, M - 1 if mutate == "land_m" else M + 1, 2))
         def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * land(M2)
         wide = 0.0 if CUT and M2 >= (2 * CUT + 2 if mutate == "beyond" else CUT) else min(beyond(k) for k in range(4, M2 + 2 - M)) + errf if far.q < 1 else np.inf       # --cut: every column of the subspace |mu| <= CUT is in the matrices
-        o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond, land=land, aw=aw, errV=errV, gam=gam); return o
+        o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond, land=land, aw=aw, errV=errV, gam=gam, wt=wt); return o
 
     reach = (0.0, 1.0, 1.0)
 

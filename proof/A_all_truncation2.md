@@ -1,9 +1,10 @@
 # Theorem T′: the M-harmonic zeros from M = 135 on (#361, problem P6)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Not
-reviewed. It changes four lemmas of [A_all_truncation.md](A_all_truncation.md) (the note T below) and cites it for all
-else: the system F_M (section 2), the norms and (ψ1) to (ψ3) (section 3), Lemmas 0, C and the proof of convergence
-(7.3), the log's constants (sections 5 and 8). Theorem T and its section are not changed.
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Reviewed in [A_all_truncation2_review.md](A_all_truncation2_review.md): the theorem stands from 135 on, and the review's
+corrections are in the text. It changes four lemmas of [A_all_truncation.md](A_all_truncation.md) (the note T below) and
+cites it for all else: the system F_M (section 2), the norms and (ψ1) to (ψ3) (section 3), Lemmas 0, C and the proof of
+convergence (7.3), the log's constants (sections 5 and 8). Theorem T and its section are not changed.
 
 ## Verdict
 
@@ -41,8 +42,8 @@ property of Π used (in the recursion of E′ and in (ψ3)); no commutation with
 ## 2. Lemma E′
 
 Let (a, b) be (σ, σ) or (ψ, σ), Q be Π or the identity, ε̂(t) = Σ‖E_k‖_σ t^k/ρ^k (so ε̂(ρ) = ‖E‖_σ), C(t) =
-exp(½∫₀^t ε̂) and Ĉ = C(ρ) = e^(ρ⟨E⟩_σ/2). Let v = ½∫Q(vE + s) with v(0) = 0, and suppose the series of a-norms of
-s is below C(t)g(t) coefficientwise, g a series with nonnegative coefficients. Then
+exp(½∫₀^t ε̂) and Ĉ = C(ρ) = e^(ρ⟨E⟩_σ/2). Let v = ½∫Q(vE + s) with v(0) = 0, and suppose the series φ̂(t) of the
+a-norms of s is at most C(t)g(t) at every t in [0, ρ], g a series with nonnegative coefficients. Then
 
 ```math
 \|v\|_a \le \tfrac12\hat C\int_0^\rho g(t)\,dt,\qquad\text{and}\qquad \hat c(t) \le C(t),\ \ \|c\|_b \le \hat C
@@ -172,11 +173,13 @@ review's float64 estimates are 195 for D₀ alone and 137 with Θ′, D_σ and N
 **Controls** (each exits 1): `XA` (|X′A|×10⁹: no M up to 801), `nodouble` (M₀′ 161), `noprop`, `notail`, `halfint` (M₀′
 129), `twoC` (a_c with Ĉ², M₀′ 141), `noshift` (N′ at the center, M₀′ 129), `ballfake` (ball Z × 1.05), `cutshift`.
 Those that lower a constant or drop a term are caught because the ball verdict, which they do not touch, then disagrees
-with the float64 one by more than 1e-6; those that raise one change M₀′.
+with the float64 one by more than 1e-6; those that raise one change M₀′. A lowering made in both codes would pass here;
+the review's own program (`trunc_review2_check.py`) catches the four it tried.
 
 Trusted besides the certificate's code: `trunc_norms2.py` (balls) and `trunc_bound2.py` (float64 with the factor 1 +
 10⁻⁹ in the search; balls in the verdict). X′ is not stored: a rerun needs Z_*, R and XA no larger than the log's (as
-T).
+T). The log's versions of `nk_point.py` and `nk_cert.py` are in no commit. The review's rerun with the program in the
+repository gives the log's R and XA and no class of Z above the log's.
 
 ## 7. What binds, and how low it can go
 
@@ -199,8 +202,9 @@ columns cover. The changes that can be made are small: the center's own fields a
 by about 10 to 30, and M₀′ to about 127; but Lemma N′ needs the fields at Ȳ + te, not at Ȳ. A second weight for the
 tail, or a split of the wide columns (empty here), does not touch Δ(101). Counting the lost columns exactly up to some
 harmonic is what `nk_point.py --cut=M` does for one M at a time (the runs of 9.2); a bound uniform in M from it needs a
-lemma for the paths that reach M + 1, that is, Lemma V with the actual fields. I did not write it. So: 135 is the
-method's value, and about 125 the most one more change would give.
+lemma for the paths that reach M + 1, that is, Lemma V with the actual fields. I did not write it. So 135 is what
+these lemmas give with m₀ = 101. By the review's float64 scan the same lemmas with a smaller m₀ reach 123 (Z 0.9386,
+Lemma D′ binds), not proved.
 
 ## 8. Against the runs
 
