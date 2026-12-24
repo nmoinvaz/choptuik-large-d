@@ -16,7 +16,7 @@ the note are right but badly explained, and three small changes to the program a
 | 1, 2 the system; the Newton–Kantorovich inequalities | right; both radii recomputed for the four intervals |
 | 3 interpolation in e | right but badly explained |
 | 4 what the block leaves out | right; Lemmas 7 and 8 re-derived and equal |
-| 5 the defect Y₀ | right but badly explained; Y₀ is a bound 10² to 10³ times what it bounds |
+| 5 the defect Y₀ | right but badly explained; Y₀ is more than 10² times what it bounds |
 | 6 the arithmetic | right but badly explained (the count n) |
 | 7 own check | `nk_box_second_check.py`, 9 commands, each with a mutation that fails |
 | 8 section 13 | points 3, 4, 6 fair; 1 and 2 fair then, closed now; 5 holds for this program too |
@@ -113,8 +113,8 @@ P̄, δ_E = 4.2×10⁻².
 α₀η_∞ is 7.85×10⁻¹³ of Y₀ = 8.08×10⁻¹³: α₀ ≥ ‖A‖ times η_∞ = (‖c̄‖ + ε_c)ε_Z + ε_c‖Z̄‖ on all powers, the bound of what
 the stored slaved fields hide, not a defect of the centre. ε_Z = β‖Y‖ε_c + γ‖δ_Z‖ takes γ = 1/(2ρ) = 12.8, the value at
 power 0, where δ_Z sits at powers ≥ 71 and 1/(ρ(2p+2)) ≤ 0.18. Measured ‖Z − Z̄‖ ≤ 2.5×10⁻¹⁴ (1.2×10⁻¹⁴ of it on rows 71
-to 100, the cut at J_c) against 1.9×10⁻¹² enclosed, and ‖F(x̄)‖ ≈ 3×10⁻¹⁵ (point 1), so Y₀ is 10² to 10³ times what it
-bounds. The note's "the cut of the center at power J_c" is right (edit 2).
+to 100, the cut at J_c) against 1.9×10⁻¹² enclosed, and ‖F(x̄)‖ ≈ 3×10⁻¹⁵ (point 1), so Y₀ is more than 10² times what
+it bounds. The note's "the cut of the center at power J_c" is right (edit 2).
 
 ## 6. The arithmetic: right but badly explained
 
