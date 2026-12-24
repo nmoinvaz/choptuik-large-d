@@ -14,8 +14,8 @@ left and right directions, and F(z) + U s = 0 with V.(z - z0) = t is well condit
 solution of F = 0. Newton on s(t), each step of t cut to --dt and until the next one, with the same ds/dt, is shorter, finds it. The
 k + 1 smallest gains are printed: the last must be far below the others. A step of at most 1e-8 that is not followed by a shorter
 one is the floor of s, and ends the search. The directions are taken again at the first points until the gains stop growing, after a
-first point of more than three steps, and after t moves by 1. The first set comes from a start that is still 1e-10 off the surface, which hides the weakest ones:
-their gains read 1e15 in place of 1e24 for the seventh solution at D 68, and no step along them helped.
+first point of more than three steps, and after t moves by 1. The first set comes from a start still 1e-10 off the surface, which hides
+the weakest ones: their gains read 1e15 in place of 1e24 for the seventh solution at D 68, and no step along them helped.
 
 --kf lists the stages: harmonics 1 to kf of p1 are free, and those above, to 13 or the last one listed, are held at their
 current values. OUT_h3.npz and so on are the stages' states, with one json line each in OUT_h3.npz.jsonl, and every
