@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""mode_probe.py: probes of mode_cert.py with other code (#361, proof/A_all_modes_review.md).
+
+    python3 mode_probe.py dump CENTER.json J M --radius=R --at=RE,IM --u=RE,IM --r=H --out=FILE.npz [--M2= --Jc= --Mc= --mutate=half]
+    python3 mode_probe.py columns CENTER.json FILE.npz [--points=3] [--mutate=inverse|sign]
+    python3 mode_probe.py phase CENTER.json FILE.npz [--steps=200] [--mutate=reverse]
+    python3 mode_probe.py count CENTER.json J M [--a=-0.1 --b=73 --Jc= --Mc= --want=3 --mutate=sign]
+
+dump runs one piece of mode_cert.py and saves its bounds; only dump imports mode_cert.py. The other three rebuild c, W, G and K(lam) from the
+center's Y with numpy alone: c by the recursion of u c' = u Y^2 c / 4, products by FFT, on a box much larger than the program's.
+columns: the norm of every column of 1 - X'(1 - K) at random lam in the piece's disc, against the piece's bound.
+phase: the change of log det(1 - P K P) over the piece by numpy's slogdet in small steps, against dlog +- derr.
+count: the winding of det(1 - P K P) around the whole rectangle, both halves, and the zeros inside by Newton. Exit 1 when a check fails."""
+import json
+import sys
+import time
+
+import numpy as np
+
+kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate"); T0 = time.time()
+say = lambda *v: print(f"[{time.time() - T0:5.0f} s]", *v, flush=True)
+point = lambda s: complex(*[float(v) for v in s.split(",")])
+
+
+class Box:
+    """fields on powers j < P and harmonics |mu| <= L, coefficient of (u/rho)^j e^(i mu theta) at [j, mu + L]; the norm is the sum of the moduli"""
+
+    def __init__(s, path, P, L, Jc, Mc):
+        o = json.load(open(path)); n, d = o["rho"].split("/"); s.rho = int(n) / int(d); s.w = float(o["omega"]); s.P, s.L, s.H = P, L, 2 * L + 1
+        s.mu = np.arange(-L, L + 1); s.j = np.arange(P)[:, None]; s.shape = (fast(2 * P - 1), fast(2 * s.H - 1))
+        Y = np.zeros((P, s.H), complex)
+        for j, m, x, y, xl, yl in o["Y"]:
+            if j <= min(Jc, P - 1) and abs(m) <= min(Mc, L) and m % 2: Y[j, m + L] = complex(x + xl, y + yl)
+        s.Y = Y; Y2 = s.conv(s.F(Y), s.F(Y)); c = np.zeros((P, s.H), complex); c[0, L] = 1
+        for j in range(1, P): c[j] = s.rho / 4 / j * sum(np.convolve(Y2[k], c[j - 1 - k])[L:L + s.H] for k in range(j))
+        s.c = c; s.FY, s.Fc = s.F(Y), s.F(c); s.W = s.conv(s.Fc, s.FY); s.Z = s.B(s.W, 0.0); s.G = s.conv(s.Fc, s.F(s.Z)); s.FW, s.FG = s.F(s.W), s.F(s.G)
+
+    def F(s, a): return np.fft.fft2(a, s.shape)
+    def conv(s, A, B): return np.fft.ifft2(A * B)[..., :s.P, s.L:s.L + s.H]
+
+    def B(s, f, lam):
+        out = np.zeros_like(f); j = s.j[:-1]; out[..., :-1, :] = 2 * (j + 1) * f[..., 1:, :] / (s.rho * (2 * j + 2 + lam + 1j * s.mu * s.w)); return out
+
+    def half_I(s, f):
+        out = np.zeros_like(f); out[..., 1:, :] = s.rho / 2 * f[..., :-1, :] / s.j[1:]; return out
+
+    def A(s, lam): return 1 / (2 * s.j + 1 + lam + 1j * s.mu * s.w)
+
+    def mask(s, N, L): return (s.j <= N) & (abs(s.mu) <= L)
+
+    def stages(s, h, box=None):
+        """the lam-independent parts of K h: low = W I(Y h) + c h and G I(Y h); box = (N, L) cuts the paths at power N and harmonic L"""
+        cut = (lambda f, N: f) if box is None else (lambda f, N: f * s.mask(N, box[1]))
+        H = s.F(h); I = cut(s.half_I(s.conv(s.FY, H)), box[0] + 1 if box else 0); I = s.F(I)
+        return cut(s.conv(s.FW, I) + s.conv(s.Fc, H), box[0] + 1 if box else 0), cut(s.conv(s.FG, I), box[0] if box else 0)
+
+    def K(s, lam, h, box=None):
+        low, gi = s.stages(h, box); b = s.B(low, lam)
+        if box: b = b * s.mask(*box)
+        out = s.conv(s.Fc, s.F(b))
+        if box: out = out * s.mask(*box)
+        return s.A(lam) * (out + (-gi if mutate == "sign" else gi))
+
+    def units(s, cols):
+        e = np.zeros((len(cols), s.P, s.H), complex)
+        for i, (j, m) in enumerate(cols): e[i, j, m + s.L] = 1
+        return e
+
+
+def fast(n):
+    """the smallest 2^a 3^b 5^c >= n"""
+    while True:
+        k = n
+        for p in (2, 3, 5):
+            while k % p == 0: k //= p
+        if k == 1: return n
+        n += 1
+
+
+odd = lambda M: [m for m in range(-M, M + 1) if m % 2]
+
+
+class Block:
+    """1 - P K(lam) P on j <= J, |mu| <= M as a dense matrix, the paths cut at (N, Lm)"""
+
+    def __init__(s, box, J, M, N, Lm, chunk=32):
+        s.box, s.J, s.M = box, J, M; s.cols = [(j, m) for j in range(J + 1) for m in odd(M)]; n = s.n = len(s.cols)
+        s.jr = np.repeat(np.arange(N + 1), len(odd(Lm))); s.mr = np.tile(odd(Lm), N + 1); s.low = np.zeros((len(s.jr), n), complex); s.gi = np.zeros((n, n), complex)
+        jb, mb = np.array(s.cols).T; s.jb, s.mb = jb, mb
+        for i in range(0, n, chunk):
+            low, gi = box.stages(box.units(s.cols[i:i + chunk]), (N, Lm)); s.low[:, i:i + chunk] = low[:, s.jr + 1, s.mr + box.L].T; s.gi[:, i:i + chunk] = gi[:, jb, mb + box.L].T
+        dj = jb[:, None] - s.jr[None]; dm = mb[:, None] - s.mr[None]; ok = (dj >= 0) & (abs(dm) <= box.L)
+        s.C = np.where(ok, box.c[np.clip(dj, 0, box.P - 1), np.clip(dm + box.L, 0, box.H - 1)], 0)
+
+    def __call__(s, lam, deriv=False):
+        x, w, rho = s.box, s.box.w, s.box.rho; a = 1 / (2 * s.jb + 1 + lam + 1j * s.mb * w); d = 2 * s.jr + 2 + lam + 1j * s.mr * w; b = 2 * (s.jr + 1) / (rho * d)
+        inner = s.C @ (b[:, None] * s.low) + (-s.gi if mutate == "sign" else s.gi); F = np.eye(s.n) - a[:, None] * inner
+        if not deriv: return F
+        return F, a[:, None] ** 2 * inner + a[:, None] * (s.C @ ((b / d)[:, None] * s.low))
+
+
+quiet = np.errstate(all="ignore")
+
+
+def logdet_path(block, pts):
+    """the change of log det along the points, and the largest step of the phase"""
+    total, big, old = 0, 0.0, None
+    for lam in pts:
+        with np.errstate(all="ignore"): s, l = np.linalg.slogdet(block(lam))  # Accelerate sets spurious float flags
+        if old: d = complex(l - old[1], np.angle(s * np.conj(old[0]))); total += d; big = max(big, abs(d.imag))
+        old = (s, l)
+    return total, big
+
+
+def load(path, piece):
+    z = np.load(piece); J, M, M2, Lm, N1, Jc, Mc = (int(z[k]) for k in ("J", "M", "M2", "Lm", "N1", "Jc", "Mc"))
+    return z, Box(path, N1 + 31, Lm + 40, Jc, Mc), J, M, M2, Lm, N1
+
+
+def residual(x):
+    """how well the center solves (2T + 1 + w d_theta) Y = c Z, and the two exact modes d_theta Y at 0 and c Z at 1, in relative norm"""
+    r = (2 * x.j + 1 + 1j * x.mu * x.w) * x.Y - x.G; n = lambda v: np.abs(v).sum()
+    say(f"|(2T + 1 + w d) Y - cZ| / |Y| = {n(r) / n(x.Y):.1e}")
+    for lam, h, name in ((0.0, 1j * x.mu * x.Y, "d_theta Y at 0"), (1.0, x.G, "cZ at 1")):
+        say(f"|(1 - K) h| / |h| = {n(h - x.K(lam, h[None])[0]) / n(h):.1e} for h = {name}")
+
+
+def columns(path, piece):
+    z, x, J, M, M2, Lm, N1 = load(path, piece); residual(x); l, r = complex(z["l"]), float(z["r"]); total = z["total"]; index = {(int(j), int(m)): i for i, (j, m) in enumerate(zip(z["jc"], z["mc"]))}
+    blk = Block(x, J, M, N1, Lm); inb = x.mask(J, M)
+    classes = {"block": [c for c in index if c[0] <= J and abs(c[1]) <= M], "in the box": [c for c in index if not (c[0] <= J and abs(c[1]) <= M)],
+               "j > J + 1": [(j, m) for j in (J + 2, J + 3, J + 5, J + 9, J + 14) for m in sorted({s * k for s in (1, -1) for k in (1, 3, 7, M, M + 2, M2, M2 + 2, M2 + 8)})],
+               "|mu| > M2": [(j, m) for j in (0, 1, 2, 4, 8, 16, J, J + 1, J + 2) for m in (s * (M2 + k) for s in (1, -1) for k in (2, 4, 6, 12, 24))]}
+    bound = {"block": lambda c: total[index[c]], "in the box": lambda c: total[index[c]], "j > J + 1": lambda c: float(z["high"]), "|mu| > M2": lambda c: float(z["wide"])}
+    rng = np.random.default_rng(int(kw.get("seed", 7))); pts = [l, l + r * np.exp(2j * np.pi * rng.random())]
+    pts += [l + r * np.sqrt(rng.random()) * np.exp(2j * np.pi * rng.random()) for _ in range(int(kw.get("points", 3)) - 2)]
+    worst = {k: (0.0, None, None) for k in classes}
+    for lam in pts:
+        X = np.linalg.inv(blk(lam)) * (2.1 if mutate == "inverse" else 1)
+        for name, cols in classes.items():
+            for i in range(0, len(cols), 32):
+                part = cols[i:i + 32]; v = x.K(lam, x.units(part)); pk = v[:, blk.jb, blk.mb + x.L].T; v[:, inb] = 0; top = X @ pk
+                if name == "block":
+                    for k, c in enumerate(part): t = blk.cols.index(c); e = np.zeros(blk.n); e[t] = 1; top[:, k] = e - X @ (e - pk[:, k])
+                norm = np.abs(top).sum(0) + np.abs(v).sum((1, 2))
+                for c, y in zip(part, norm):
+                    if y / bound[name](c) > worst[name][0]: worst[name] = (y / bound[name](c), c, (y, bound[name](c), lam))
+        say(f"lam {lam:.5f}: " + ", ".join(f"{k} {v[0]:.4f}" for k, v in worst.items()))
+    print(f"piece {l - r * complex(z['u']):.5f} to {l + r * complex(z['u']):.5f}, block J {J} M {M} M2 {M2}, {len(pts)} points of the disc" + (f", mutate={mutate}" if mutate else ""))
+    print("| class | columns | largest actual / bound | at (j, mu) | actual | bound |\n|---|---|---|---|---|---|")
+    for k, (q, c, (y, b, lam)) in worst.items(): print(f"| {k} | {len(classes[k])} | {q:.6f} | ({c[0]}, {c[1]}) | {y:.6g} | {b:.6g} |")
+    bad = [k for k, v in worst.items() if not v[0] <= 1]; print("FAILS: " + ", ".join(bad) if bad else "no column passes its bound"); return 1 if bad else 0
+
+
+def phase(path, piece):
+    z, x, J, M, M2, Lm, N1 = load(path, piece); l, r, u = complex(z["l"]), float(z["r"]), complex(z["u"]); steps = int(kw.get("steps", 200))
+    ts = np.linspace(-r, r, steps + 1)[::-1 if mutate == "reverse" else 1]; got, big = logdet_path(Block(x, J, M, N1, Lm), l + u * ts)
+    full, _ = logdet_path(Block(x, J, M, N1 + 24, Lm + 30), (l - u * r, l + u * r)); dlog, derr = complex(z["dlog"]), float(z["derr"]); gap = abs(got - dlog)
+    ok = big < 1 and gap <= derr + 1e-6
+    print(f"piece {l - r * u:.5f} to {l + r * u:.5f}, J {J} M {M}" + (f", mutate={mutate}" if mutate else "") + f": slogdet in {steps} steps {got.real:+.8f} {got.imag:+.8f}i (largest step {big:.1e});"
+          f" mode_cert dlog {dlog.real:+.8f} {dlog.imag:+.8f}i +- {derr:.1e}; |difference| {gap:.2e}; block with longer paths, ends only, imaginary part {full.imag:+.8f} mod 2 pi: " + ("AGREES" if ok else "FAILS"))
+    return 0 if ok else 1
+
+
+def count(path, J, M):
+    N, Lm = J + 24, M + 56; x = Box(path, N + 31, Lm + 20, int(kw.get("Jc", 130)), int(kw.get("Mc", 71))); residual(x); blk = Block(x, J, M, N, Lm)
+    a, b, w = float(kw.get("a", -0.1)), float(kw.get("b", 73)), x.w; say(f"block {blk.n}, a {a}, b {b}")
+    value = quiet(lambda lam: np.linalg.slogdet(blk(lam))); corners = [b - 1j * w, b + 1j * w, a + 1j * w, a - 1j * w, b - 1j * w]; total = 0; moments = np.zeros(4, complex); evals = 1
+    for p, q in zip(corners, corners[1:]):
+        t, h, old = 0.0, 0.01, value(p)
+        while t < 1:
+            h = min(h, 1 - t); mid, new = value(p + (q - p) * (t + h / 2)), value(p + (q - p) * (t + h)); evals += 2
+            d1 = complex(mid[1] - old[1], np.angle(mid[0] * np.conj(old[0]))); d2 = complex(new[1] - mid[1], np.angle(new[0] * np.conj(mid[0])))
+            if max(abs(d1.imag), abs(d2.imag)) > 0.4: h /= 2; assert h > 1e-9; continue
+            for d, lam in ((d1, p + (q - p) * (t + h / 4)), (d2, p + (q - p) * (t + 3 * h / 4))): total += d; moments += d * lam ** np.arange(4) / (2j * np.pi)
+            t += h; old = new
+            if max(abs(d1.imag), abs(d2.imag)) < 0.1: h *= 1.6
+        say(f"edge {p:.3f} to {q:.3f} done, phase/2pi so far {total.imag / 2 / np.pi:.6f}")
+    k = total.imag / 2 / np.pi; n = round(k)
+    print(f"count J {J} M {M}" + (f" mutate={mutate}" if mutate else "") + f": winding of det(1 - PKP) around Re {a} to {b}, |Im| <= w: {k:.8f} ({evals} determinants)")
+    if 0 < n <= 3:
+        s1, s2, s3 = moments[1:4]; e1 = s1; e2 = (e1 * s1 - s2) / 2; e3 = (e2 * s1 - e1 * s2 + s3) / 3
+        start = np.roots([1, -e1, e2, -e3][:n + 1])
+        for lam in start:
+            lam0 = lam
+            for _ in range(30):
+                F, D = blk(lam, deriv=True); step = 1 / np.trace(np.linalg.solve(F, D)); lam -= step
+                if abs(step) < 1e-11: break
+            sv = np.linalg.svd(blk(lam), compute_uv=False)
+            print(f"  zero from the moments {lam0:.4f}, Newton {lam.real:+.10f} {lam.imag:+.10f}i, last step {abs(step):.1e}, two smallest singular values {sv[-1]:.1e} {sv[-2]:.1e}")
+    want = int(kw.get("want", 3)); print(f"count {n}, wanted {want}: " + ("AGREES" if n == want and abs(k - n) < 0.01 else "FAILS")); return 0 if n == want and abs(k - n) < 0.01 else 1
+
+
+def dump(path, J, M):
+    at, u, r = point(kw["at"]), point(kw["u"]), float(kw["r"]); kw.setdefault("Jc", "130"); kw.setdefault("Mc", "71"); kw.setdefault("goal", "1e6")
+    sys.argv = [sys.argv[0]] + [f"--{k}={v}" for k, v in kw.items()]; import mode_cert as C
+    s = C.Count(path, J, M, say); seen = {}
+
+    def hook(frame, event, arg):
+        if event == "return" and frame.f_code.co_name == "piece": seen.update(frame.f_locals)
+
+    sys.setprofile(hook); ok, info = s.piece(at, r, u / abs(u), float(kw["goal"])); sys.setprofile(None)
+    if ok is None: print("mode_cert refuses the piece: " + ", ".join(f"{k} {v:.4g}" for k, v in info.items() if not isinstance(v, list))); return 1
+    np.savez(kw["out"], total=seen["total"], jc=s.jc, mc=s.mc, high=info["high"], wide=info["wide"], near=info["near"], dlog=complex(*ok["dlog"]), derr=ok["derr"], l=at, r=r, u=u / abs(u), J=J, M=M, M2=s.M2, Lm=s.Lm,
+             N1=s.N1, Jc=int(kw["Jc"]), Mc=int(kw["Mc"]), ec=seen["ec"], Zb=np.array([y[s.n0:] for y in seen["Z"]]), W=np.array(seen["W"]), trunc=seen["trunc"], XX=seen["XX"])
+    print(f"near {info['near']:.6g}, high {info['high']:.6g}, wide {info['wide']:.6g}, nu {info['nu']:.3f}, rest of the series of s^-1 {seen['trunc']:.1e}; saved {kw['out']}"); return 0
+
+
+def main():
+    a = [v for v in sys.argv[1:] if not v.startswith("--")]
+    if a[0] == "dump": return dump(a[1], int(a[2]), int(a[3]))
+    if a[0] == "count": return count(a[1], int(a[2]), int(a[3]))
+    return (columns if a[0] == "columns" else phase)(a[1], a[2])
+
+
+if __name__ == "__main__": sys.exit(main())
