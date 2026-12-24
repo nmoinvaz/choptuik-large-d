@@ -20,7 +20,7 @@ No fault found in points 1 to 6 and 8 that changes a count or a bound's validity
 | 6 | the paths that leave the box | right, but badly explained |
 | 7 | the records | not done yet |
 | 8 | an independent count | right: 3 at a = −0.1 and 1 at a = 1.5 |
-| 9 | faulty copies | not done yet |
+| 9 | faulty copies | right: none of 8 gives the unchanged numbers; 5 still pass the strip |
 
 ## 1. The argument
 
@@ -95,7 +95,9 @@ Three things the note or the program should say:
    largest, and multiplies by the Lebesgue constant La. The weights depend on y, so the factor needed is
    max_y Σ_n |L_n(y)| v(y_n)/v(y), not the Lebesgue constant. For v = 1 + e(2j + 1) it is 2.3873, and the program's La
    is 2.4228. So it holds, by the 1% margin in La (1.46% to spare). Without that margin, at the constant itself
-   (2.3619), it would not (`weights`, `--mutate=tight` fails). Smallest change: a comment at `lebesgue`.
+   (2.3619), it would not (`weights`, `--mutate=tight` fails). Smallest change: a comment at `lebesgue`, or no
+   division by 1 + e(2j + 1) at all: on row 1 of the line that raises s's error by 0.10% and the strip still passes
+   (copy `repair` of point 9).
 2. **K̄ is the operator on the finite box.** The note's "K̄ the operator of the fields" reads as the full operator. The
    paths that leave the box are added afterwards (`cut`).
 3. **The aliasing weight 1.3h** covers (2j + 1)h/(|D₁| − r) for r ≤ 0.13, which is how the lines were run
@@ -141,6 +143,28 @@ The norm of (1 − K)⁻¹ on the block agrees with the records' X at five point
 0.059% at a = −0.1 and 0.002% at a = 1.5. With `--mutate=noE` it is off by 80% and fails. This is numerical evidence,
 not a bound.
 
+## 9. Faulty copies
+
+One strip (Re −0.1, Im 0 to 0.126) by `mode_box.py` and by copies of it (`mode_box_review_mutants.py`). The unchanged
+program gives the record's numbers exactly. `near` and `wide` are two of the column bounds, which must stay below 1;
+`es` is the error of s.
+
+| copy | change | strip | near | wide | es |
+|---|---|---|---|---|---|
+| none | | passes | 0.6428 | 0.8594 | 4.41e-15 |
+| `rows` | a sign in `rows_left` | refused | 7.1e6 | 1.1725 | 4.49e-15 |
+| `alias0` | aliasing set to 0 | passes | 0.6428 | 0.8594 | 3.37e-15 |
+| `chi` | χ replaced by its last value | passes | 0.6276 | 0.8438 | 4.41e-15 |
+| `radius0` | fields built with radius 0 | passes | 0.6329 | 0.8494 | 4.41e-15 |
+| `halfe` | half the e-range | passes | 0.5896 | 0.7976 | 4.13e-15 |
+| `energy` | energy equation off | passes | 0.5977 | 0.8156 | 4.41e-15 |
+| `inverse` | X′ times 2.1 | refused | stops at ν = 1.37 | | |
+| `half` | λ left out of B | refused | 0.9763 | 1.1968 | 4.46e-15 |
+
+No copy gives the same numbers. Five still pass. Four of them only shrink a bound, which a strip with room to spare
+cannot show. The fifth, `energy`, is a wrong operator whose columns stay below 1: a strip proves invertibility of the
+operator it is given. What catches a wrong operator is `check`, on the modes 0 and 1, and point 8.
+
 ## Commands
 
 From `solver/inner_conv`, with P = `/Users/nathan/Source/out-361/nk/box1/poly.json` and R a copy of a record file.
@@ -153,4 +177,7 @@ python3 mode_box_review.py count P --e=1/4000 --a=1.5 --want=1
 python3 mode_box_review.py norms P R
 python3 mode_box_review.py weights /Users/nathan/Source/out-361/mb/f1.npz
 python3 mode_box_review.py moved P --code=mode_box.py --e=1/4000
+python3 mode_box.py fields 0 1/2000 12 /Users/nathan/Source/out-361/nk/box1b 60 31 f0.npz --radius=0 --rho=41/1024 \
+    --Jc=130 --Mc=71 --M2=101 --procs=3
+python3 mode_box_review_mutants.py /Users/nathan/Source/out-361/mb/f1.npz R --row=1 --out=mut --fields0=f0.npz
 ```
