@@ -1,17 +1,12 @@
-"""High-precision formal series of the finite-n inner problem and a shooting solve for its data (python-flint midpoints).
+"""High-precision formal series of the finite-n inner problem (python-flint midpoints).
 
-The upward recursion gives every Y_{j,mu} from Y_0 (all harmonics) and omega. For the one-parameter-free data (omega
-given) the late orders are small only if Y_0 is right to a precision that grows with j, so the recursion runs at 256 bits.
-This is a start for the Newton iteration of nk_finite_second_core.py; nothing here is a proof.
-
-  python3 nk_finite_second_hp.py M Jend out.npy      shoot at harmonics 1..M odd, orders 0..Jend, omega = 2 pi / Delta(1000)
+The upward recursion gives every Y_{j,mu}, Z, P, E, g = c - 1 from Y_0 (all harmonics) and omega. It grows like 35^j unless
+Y_0 is right to a precision that grows with j, so it runs at 256 bits; `nk_finite_second.py start` solves
+Y_{J,mu} = 0 (mu = 3..M) for a given |Y_{0,1}| with Newton on this function and uses the series as the start of the
+float64 Newton iteration of nk_finite_second_core.py. Nothing here is a proof: the arithmetic is on midpoints.
 """
-import sys
-import numpy as np
-from flint import acb, arb, acb_poly, arb_mat, ctx, fmpq
+from flint import acb, arb, acb_poly
 
-import os
-DROP = os.environ.get("DROP", "none")
 DELTA = "1.65424085414589171645655842384388151905073884530552946821427018769834"
 
 
@@ -84,68 +79,3 @@ def formal_hp(J, M, e, om, a1, fs):
             Y[j + 1] = subl([(2 * j + 2 + iw[i]) * Z[j][i] / (2 * (j + 1)) for i in range(K)], gy)
             Y[j + 1] = [Y[j + 1][i] if (i - M) % 2 else acb(0) for i in range(K)]
     return Y, Z, P, E, g
-
-
-def shoot(M, Jend, prec=256, q0=None, iters=12, verbose=True, rs=0.03, om=None):
-    """Newton, omega fixed: unknowns a1, f_3..f_M (complex); conditions Y_{Jend,mu} = 0, mu = 1..M odd, without Re mu = 1."""
-    ctx.prec = prec
-    e = arb(1) / 998
-    nh = (M + 1) // 2
-    q = [x if isinstance(x, arb) else arb(x) for x in q0] + [arb(0)] * (1 + 2 * (nh - 1) - len(q0))
-    sc = arb(rs) ** Jend
-
-    def cond(q):
-        Y = formal_hp(Jend, M, e, om, q[0], [acb(q[1 + 2 * k], q[2 + 2 * k]) for k in range(nh - 1)])[0]
-        out = []
-        for m in range(1, M + 1, 2):
-            c = Y[Jend][M + m]
-            if m > 1 or DROP != "re":
-                out.append((c.real * sc).mid())
-            if m > 1 or DROP != "im":
-                out.append((c.imag * sc).mid())
-        return out
-
-    n = len(q)
-    mid = lambda M_: arb_mat(M_.nrows(), M_.ncols(), [x.mid() for x in M_.entries()])
-    nrm = lambda r: max(abs(float(x)) for x in r)
-    r = cond(q)
-    for it in range(iters):
-        nr = nrm(r)
-        if verbose:
-            print(f"  it {it}: max|cond| = {nr:.3e}  a1 = {q[0].str(20)}", flush=True)
-        if nr < 1e-45:
-            break
-        A = arb_mat(len(r), n)
-        for c in range(n):
-            h = arb(10) ** (-prec // 6) * (abs(q[c]) + arb("1e-3"))
-            qq = list(q)
-            qq[c] = qq[c] + h
-            rr = cond(qq)
-            for i in range(len(r)):
-                A[i, c] = (rr[i] - r[i]) / h
-        At = A.transpose()
-        d = mid(At * A).solve(mid(At * arb_mat(len(r), 1, r)))
-        t = arb(1)
-        while True:
-            qn = [(q[i] - t * d[i, 0]).mid() for i in range(n)]
-            rn = cond(qn)
-            if nrm(rn) < nr or t < 1e-6:
-                break
-            t = t / 2
-        q, r = qn, rn
-    return q, r
-
-
-if __name__ == "__main__":
-    out = sys.argv[1]
-    stages = [tuple(int(y) for y in x.split(",")) for x in sys.argv[2:]]   # M,J
-    ctx.prec = 256
-    om0 = 2 * arb.pi() / arb(DELTA)
-    q = [1.668104853017, 0.010324608306, 0.068272296630]
-    for si, (M, Jend) in enumerate(stages):
-        q, r = shoot(M, Jend, q0=q, iters=14, verbose=True, om=om0)
-        print("M", M, "Jend", Jend, "final max|cond|", max(abs(float(x)) for x in r), "a1", q[0].str(25), flush=True)
-        np.save(out, np.array([float(x) for x in q]))
-        with open(out + ".txt", "w") as fh:
-            for x in q:
-                fh.write(x.str(70) + "\n")
