@@ -23,13 +23,16 @@ recursion of j1_h2_M3.volterra as an upper sum in ball arithmetic. Numbers are e
         --c=auto takes the smallest c of j1_h2_M3.pick_c's grid whose path is in D in balls (up to 0.95 or the endpoint's own ratio); a path
         outside D is refused (exit 1). --dh bounds the change of Re 1/z on a quadrature cell, --cellw is the width of a gain cell.
     python3 j1_h2_path_M3.py bridge  --path=a.json,b.json [--lnn=82,89,100] [--pad=5e-8,1e-12] [--json=f]
-        the real-axis bridges and the chain with the fewest path targets (breadth-first over the targets of the path files)
+        the real-axis bridges and the chain with the fewest path targets (breadth-first over the targets of the path files).
+        Its terms carry M = 1's harmonic counts (2 for the odd and 3 for the even group), so at M = 3 it is a planning run; the
+        record of the proof is j1_close_M3.py h2, which replaces `bridge` by one with M's counts
     python3 j1_h2_path_M3.py check   [--M=3|1]    controls (a) to (d), the planted recursion, the second implementation of the Jacobians
     python3 j1_h2_path_M3.py csv     --path=a.json,... --sampled=s.json,... --csv=solver/proof/data/j1_h2_path_M3.csv
         --sampled: `j1_h2_M3.py path --M=3 --targets=... --json=s.json` (doubles, sampled sector sups), the same targets
     --mutate=loopsign (the Phi <- P and Phi <- C gains dropped), fastsign (the fast kernel's sign), cell (cell radii halved): `check` exits 1
-    --M=1 runs the same code at one harmonic (lemma S at r_p = 0.141, centre zero), for the controls (b). Exit 0 when the run closes or the checks pass.
+    --M=1 runs the same code at one harmonic (lemma S at r_p = 0.141, centre zero), for the controls (b).
 Needs python-flint 0.9.0 and the sibling scripts. No 80-bit longdouble. Exit 0 when the run closes or the checks pass, 1 otherwise.
+The x it reports is the value at the target, not its maximum along the path, and it is not compared with --xball.
 """
 import json
 import os
@@ -73,7 +76,7 @@ KAPPA = OPTS.get("kappa", "0.3")
 Z0PATH = OPTS.get("z0", "0.002")
 L0 = float(OPTS.get("L0", "82"))                         # the constants hold for every ln n >= L0
 GAMMA = 0.3
-XBALL = arb(OPTS.get("xball", "1e14"))                   # the bootstrap ball 2x <= XBALL (an input; the run checks max x against it)
+XBALL = arb(OPTS.get("xball", "1e14"))                   # the bootstrap ball 2x <= XBALL (an input; nothing here compares max x with it)
 DELTA = {k: arb(v) for k, v in zip("PFCv", OPTS.get("delta", "1,200,10,20").split(","))}   # (H8)(ii) data of B5(1) at z0: an input
 PI = arb.pi()
 THR = float(OPTS.get("thr", "0.01"))                     # quadrature: ds gamma / |z| per cell
@@ -589,6 +592,9 @@ def bridge(frame, sups, t0, xs0, u, zgrid, eps):
     return out
 
 
+_BRIDGE_M1 = bridge                                   # j1_close_M3.py replaces `bridge` with M's counts
+
+
 # ======================================================================================================================
 # commands
 # ======================================================================================================================
@@ -709,6 +715,8 @@ def run_chain(frame, cells, anchors, rows, u, lnn, pad):
 
 
 def cmd_bridge():
+    if M != 1 and bridge is _BRIDGE_M1:
+        print("note: this bridge has M = 1's harmonic counts (2, 3); the proof's record is j1_close_M3.py h2", flush=True)
     inner = Inner(RP, OPTS.get("box", "1e-9" if M == 3 else "0"), OPTS.get("tubefac", "5781" if M == 3 else "1"))
     frame = label_frame(inner)
     rows = load_rows(OPTS["path"])
