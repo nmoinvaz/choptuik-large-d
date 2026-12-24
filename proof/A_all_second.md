@@ -402,7 +402,15 @@ The matrices are built in chunks of 12 powers. The peak is 7.3 GB; the first bui
 | the columns at the window's edge, mass into the block rows / `land` | `landing_check.py CENTRE 1/32 12 11 31` | PASS, 9.0×10⁻⁵ | 0 |
 | the same with the bound divided by 10⁶ | `… --mutate=land` | FAIL, 90 | 1 |
 
-Two runs of the whole certificate with a mutation follow (pending).
+Two runs of the whole certificate with a mutation, on the closing configuration, from an archive of `346e01466`
+(`out-361nk/s2/ctl_shift.log`, `ctl_inverse.log`; 45 and 43 min, 7.4 and 7.3 GB):
+
+| mutation | decisive line | exit |
+|---|---|---|
+| `--mutate=shift`: ω moved by 10⁻⁶ before the defect | R 2.89, \|X′F″\| ≤ ∞, DOES NOT CLOSE | 1 |
+| `--mutate=inverse`: X′ times 2.1 | Z 1.9556 (block column), Z + Cr 5.7358, DOES NOT CLOSE | 1 |
+
+The unmutated run closes with R 3.58×10⁻¹⁷ and Z 0.6519.
 
 **Not proved here.** The rounding model of §8 holds in this section too: the bound of point 1 treats each product as a
 sum of len(o) + N1 + 2 terms in any order, which is the standard model and not a property of numpy's matmul. The landing
