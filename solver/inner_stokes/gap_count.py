@@ -16,7 +16,10 @@ A grid D/gapN/g_grid.jsonl is made from solver/inner_stokes with
         --out=D/gapN/g_grid.jsonl --dir=D/gapN/pts --M=3 --h_lin=1e30 --prec=128 --num_tol=1e-22 --num_n=20
     (gap 2: --rho=0.15 too)
 where seed.jsonl holds the stored count's records, list.txt is from `list`, and then from `cells --need` until no
-midpoint is new. The two tables, from the repository root:
+midpoint is new. Gap 2's run stopped short of that (the raw folder's gap2_more.py and run3.sh made its lists): no tune
+in A >= 6.4 with w >= 1.775, where the path to xi1 = 0.15 runs into a singularity; after three midpoint rounds, more
+midpoints only at A <= 6.05. The cells left open are INCOMPLETE or REFINE in the table. The two tables, from the
+repository root:
     python3 solver/inner_stokes/gap_count.py cells --dir=D --csv=solver/inner_stokes/data/gap_count_cells.csv
     python3 solver/inner_stokes/gap_count.py zeros --dir=D --csv=solver/inner_stokes/data/gap_count_zeros.csv
 
@@ -78,7 +81,7 @@ KNOWN = ((3.70, 0.05, 4), (1.10, 0.025, 5))
 ZERO2 = (3.770594553, 1.128592497)         # hier.py, xi1 0.2 (data/second_zeros_by_M.csv)
 ZERO2_B = (3.770595534, 1.128593739)       # hier.py, xi1 0.15
 PLANT = (3.8285, 1.1861)
-PLANT2 = (5.75, 1.225)                     # the middle of one of gap 2's base cells
+PLANT2 = (6.0, 1.925)          # the middle of a gap 2 base cell where r1 turns under 6 deg a side at both radii
 SHEET = 5e-3
 CLEAR, ZMAX, DEPTH = 60.0, 120.0, 4
 SELF = ((3.7706, 1.1286), (3.825, 1.1875))     # the selftest's planted zeros
