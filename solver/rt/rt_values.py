@@ -1,7 +1,10 @@
 """The table of Delta solved by rtshoot: read from its logs, compared with our own form's values (#1328).
 
-    python3 solver/rt/rt_values.py collect SOLUTION=LOG ... [-o solver/rt/data/rt_values.csv] [--known=CSV]
-    python3 solver/rt/rt_values.py check [--bar=1e-13] [--mutate]      exit 1 when a row at 64 points or more misses its known value
+    python3 solver/rt/rt_values.py collect SOLUTION=LOG ... [-o solver/rt/data/rt_values.csv] [--known=CSV] [--mutate=keep]
+    python3 solver/rt/rt_values.py check [-o CSV] [--bar=1e-13] [--mutate]      exit 1 when a row at 48 points or more misses its known value
+
+The solver does not impose RT's constraint, so a root of its equations need not solve Einstein's. A row whose constraint exceeds 1e-3
+is a false root: collect prints it and leaves it out (--mutate=keep writes it), and check fails on one.
 
 SOLUTION is 1 or 2, as in notes/SECOND_SOLUTION.md. Rows are kept by (solution, D, M); a later log replaces an earlier row.
 The known values: hp/data/delta_all.csv for the first solution; for the second a file with the columns D, Delta, from (--known).
@@ -21,6 +24,7 @@ FIRST = os.path.join(HERE, "..", "..", "hp", "data", "delta_all.csv")
 HEAD = ["solution", "D", "M", "Delta", "constraint", "top_harmonics", "seconds", "known", "known_err", "known_from", "difference"]
 SOLVED = re.compile(r"SOLVED D (\S+) Delta (\S+)(?: start error \S+)?;? ?(?:M (\d+))?;? ?constraint (\S+), top quarter of harmonics (\S+),")
 NEWTON = re.compile(r"Newton .*; (\d+) unknowns, (\S+) s")
+FALSE_ROOT = Decimal("1e-3")
 kw = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "") for a in sys.argv[2:] if a.startswith("--"))
 
 
@@ -55,13 +59,26 @@ def compare(r, ref):
     r["difference"] = f"{abs(Decimal(r['Delta']) - Decimal(v[0])):.1e}" if v else ""
 
 
+def false_root(r):
+    return Decimal(r["constraint"]) > FALSE_ROOT
+
+
+def target():
+    return sys.argv[sys.argv.index("-o") + 1] if "-o" in sys.argv else OUT
+
+
 def collect():
-    out = sys.argv[sys.argv.index("-o") + 1] if "-o" in sys.argv else OUT
+    out = target()
     T = rows(out)
     for a in sys.argv[2:]:
         if re.match(r"[12]=", a):
             sol, path = a.split("=", 1)
-            T.update({(int(sol), Decimal(r["D"]), r["M"]): r for r in read(int(sol), path)})
+            for r in read(int(sol), path):
+                if false_root(r):
+                    print(f"false root left out: solution {sol} D {r['D']} M {r['M']} Delta {r['Delta']} constraint {r['constraint']}")
+                    if kw.get("mutate") != "keep":
+                        continue
+                T[int(sol), Decimal(r["D"]), r["M"]] = r
     ref = {1: known(FIRST), 2: known(kw["known"]) if "known" in kw else None}
     for (sol, _, _), r in T.items():
         if ref[sol] is not None:
@@ -77,7 +94,11 @@ def collect():
 
 def check():
     bar, bad, n = Decimal(kw.get("bar", "1e-13")), 0, 0
-    for (sol, D, M), r in sorted(rows(OUT).items()):
+    for (sol, D, M), r in sorted(rows(target()).items()):
+        if false_root(r):
+            bad += 1
+            print(f"solution {sol} D {D} M {M}: constraint {r['constraint']} FAIL")
+            continue
         if not r["known"] or M < 48:
             continue
         v = Decimal(r["Delta"]) * (1 + Decimal("1e-11") if "mutate" in kw else 1)
