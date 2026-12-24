@@ -6,6 +6,7 @@
     python3 ladder_start.py direct GUESS.npz --states=S1.npz,S2.npz,... --A=2.71924,3.66854,...,TARGET [--ref=STATE.npz] [--mutate=order]
             [--fix=SOLVED.npz,GUESS.npz] [--D=D]
     python3 ladder_start.py extrapolate OUT.json --from=IN2.json,IN3.json,IN4.json --A2=29.60 [--check=IN.json]
+    python3 ladder_start.py index GUESS.npz RATIOS.json --states=1:S1.npz,2:S2.npz,... --n=7 [--ref=STATE.npz] [--mutate=order]
 
 IN*.json are second_seed.py's `inputs`: a zero of the D = infinity selection rule with its harmonics F_nu. The solutions
 have A = 2.72, 3.67, 4.36, 4.94, ..., and at one D their fields change smoothly with A. The start is the target's own D =
@@ -21,6 +22,11 @@ is nearest to --ref, a solved state of the target.
 
 extrapolate writes the inputs of a zero that has not been computed: F_nu/F_1^nu as the polynomial in A^2 through the
 given ones, at A^2 = --A2, and Delta0 the same way. --check compares with a computed one.
+
+index needs the solutions' numbers only. At one D every scaled unknown is close to a polynomial in 1/(n + 1), n the solution's number,
+and so are the ratios of neighboring harmonics of p1, up to 11; past 11 each change of the ratio is half the last one. RATIOS.json has them
+for ladder_reduce.py's --ratios. Each given solution is first predicted from its five nearest others: a misfit well above
+1e-2 means a wrong state or a wrong number.
 """
 import json
 import os
@@ -168,7 +174,74 @@ def direct(out, o):
     save_o(out, [unscale_s(y, D, 32, len(m["nodes"]))] + [np.zeros(len(y))] * 7, dict(m, solved=False, source="ladder_start.py direct"))
 
 
+def index(out, table, o):
+    """the state of solution --n at one D from the solved ones there, as polynomials in 1/(n + 1), and the ratios of its harmonics"""
+    from form_s import resample_s, scale_s, unscale_s
+    from octo_corrector import load_o, save_o
+    M, th, zs, ms = 32, np.pi * np.arange(32) / 32, {}, {}
+    for item in o["states"].split(","):
+        k, path = item.split(":", 1)
+        z, m = load_o(path)
+        if int(m["M"]) != M:
+            z, m = resample_s(z, int(m["M"]), M, len(m["nodes"])), dict(m, M=M)
+        zs[int(k)], ms[int(k)] = sum(np.asarray(q) for q in z[::-1]), m
+    ns = sorted(zs)
+    nodes = [x for x in ms[ns[0]]["nodes"] if all(min(abs(x - y) for y in m["nodes"]) < 1e-12 for m in ms.values())]
+    D, K = float(ms[ns[0]]["D"]), len(nodes)
+    if any(abs(float(m["D"]) - D) > 1e-9 for m in ms.values()):
+        raise SystemExit("STOP: the states are not on one D: " + " ".join(f"{k}: {ms[k]['D']}" for k in ns))
+    for k in ns:
+        mine = [i for i, x in enumerate(ms[k]["nodes"]) if min(abs(x - y) for y in nodes) < 1e-12]
+        own = len(ms[k]["nodes"])
+        blocks = [zs[k][:M]] + [zs[k][M + 3 * M * i:M + 3 * M * (i + 1)] for i in mine] + [zs[k][M + 3 * M * own:]]
+        zs[k] = scale_s(np.concatenate(blocks), D, M, K)
+    if o.get("mutate") == "order":
+        zs = dict(zip(ns, [zs[k] for k in ns[::-1]]))
+    coef = lambda v: {k: 2 / M * complex(v[:M] @ np.cos(k * th), v[:M] @ np.sin(k * th)) for k in range(1, 12, 2)}   # noqa: E731
+
+    def predict(n, use):
+        w = weights([1 / (k + 1) for k in use], 1 / (n + 1))
+        g, c = sum(a * zs[k] for a, k in zip(w, use)), {k: coef(zs[k]) for k in use}
+        q = {j: sum(a * c[k][j] / c[k][j - 2] for a, k in zip(w, use)) for j in range(3, 12, 2)}
+        for j in range(13, 24, 2):
+            q[j] = q[j - 2] + (q[j - 2] - q[j - 4]) / 2
+        a, p = coef(g)[1], np.zeros(M)
+        for j in range(1, 24, 2):
+            a = a * q.get(j, 1.0)
+            p += a.real * np.cos(j * th) + a.imag * np.sin(j * th)
+        return np.concatenate([p, g[M:]]), q
+
+    bad = 0
+    for k in ns:
+        use = sorted(sorted((q for q in ns if q != k), key=lambda q: abs(q - k))[:5])
+        if len(use) >= 3:
+            g = predict(k, use)[0]
+            off = float(np.linalg.norm(g - zs[k]) / np.linalg.norm(zs[k]))
+            bad += k == ns[-1] and off > 1e-2
+            print(f"  solution {k} from {use}: relative misfit {off:.1e}, Delta {g[-1]:.6f} for {zs[k][-1]:.6f}")
+    n = int(o["n"])
+    g, q = predict(n, ns)
+    z = unscale_s(g, D, M, K)
+    print(f"D {D:g}, solution {n} from {ns}: Delta {g[-1]:.6f}, A {abs(coef(z)[1]) * np.sqrt(D - 2):.4f}, ratios "
+          + " ".join(f"{j}: {abs(q[j]):.4f}" for j in (3, 5, 7, 9, 11, 23)))
+    if "ref" in o:
+        zr, mr = load_o(o["ref"])
+        print(f"  against {os.path.basename(o['ref'])}: Delta {g[-1] - sum(float(np.asarray(v)[-1]) for v in zr[:4]):+.2e}")
+    save_o(out, [z] + [np.zeros(len(z))] * 7, dict(ms[ns[-1]], nodes=nodes, solved=False, source=f"ladder_start.py index {n}"))
+    D_str = f"{D:g}"
+    json.dump({D_str: {str(j): [float(v.real), float(v.imag)] for j, v in q.items()}}, open(table, "w"))
+    if bad:
+        raise SystemExit(f"STOP: solution {ns[-1]} does not fit the others")
+
+
 if __name__ == "__main__":
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
-    {"extrapolate": lambda: extrapolate(pos[1], opt), "direct": lambda: direct(pos[1], opt)}.get(pos[0], lambda: start(pos[0], opt))()
+    if pos[0] == "extrapolate":
+        extrapolate(pos[1], opt)
+    elif pos[0] == "direct":
+        direct(pos[1], opt)
+    elif pos[0] == "index":
+        index(pos[1], pos[2], opt)
+    else:
+        start(pos[0], opt)
