@@ -19,7 +19,7 @@ by code that imports nothing from b1_ustar_E4_levers.py or b5_bounds_tight.py.  
     python3 b1_ustar_E7_check.py flow --cellsR=... --cells=... [--need=cover.json] [--assign=rule|needed] <options of b5_path_review.py flow>
         F' with R_Phi, R_C of each panel assigned by my rule; --mutate=smallest (--panel=k) must fail with --need
     python3 b1_ustar_E7_check.py b7 --dir=RECORDS [--mutate=xphi]      B7's degree inequality from the records, mpmath
-    python3 b1_ustar_E7_check.py cmp --a=DIR --b=DIR                    two folders of json records, relative 1e-12
+    python3 b1_ustar_E7_check.py cmp --a=DIR --b=DIR [--exact=1 --ignore=ball]   two folders of json records, relative 1e-12, or bit for bit
 Run it from solver/proof (the repository's b5_bounds.py, not the tight copy).  No 80-bit longdouble.
 
 Exit 0 when every check passes, 1 when one fails.  python-flint 0.9.0; no 80-bit longdouble.
@@ -764,41 +764,83 @@ def cmd_b7():
 
 
 
-def _walk(a, b, path, out, tol, skip):
+def _norm_str(x):
+    """a string with every token that holds a / reduced to its last component: the paths of two runs differ, nothing else"""
+    return " ".join(t.rsplit("/", 1)[-1] if "/" in t else t for t in x.split(" "))
+
+
+def _walk(a, b, path, out, tol, skip, exact=False, ignore=()):
     if isinstance(a, dict) and isinstance(b, dict):
         for k in sorted(set(a) | set(b)):
-            if any(sk in str(k) for sk in skip):
+            if any(sk in str(k) for sk in skip) or str(k) in ignore:
                 continue
             if k not in a or k not in b:
                 out.append((path + "/" + str(k), "missing", None))
             else:
-                _walk(a[k], b[k], path + "/" + str(k), out, tol, skip)
+                _walk(a[k], b[k], path + "/" + str(k), out, tol, skip, exact, ignore)
     elif isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
             out.append((path, "length", (len(a), len(b))))
         else:
             for i, (x, y) in enumerate(zip(a, b)):
-                _walk(x, y, f"{path}[{i}]", out, tol, skip)
+                _walk(x, y, f"{path}[{i}]", out, tol, skip, exact, ignore)
     elif isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        if exact:
+            if a != b or type(a) is not type(b):
+                out.append((path, "value", abs(a - b) / max(abs(a), abs(b), 1e-300)))
+            return
         d = abs(a - b) / max(abs(a), abs(b), 1e-300)
         if d > tol:
             out.append((path, "value", d))
+    elif exact and isinstance(a, str) and isinstance(b, str):
+        if _norm_str(a) != _norm_str(b):
+            out.append((path, "differs", None))
     elif a != b:
         out.append((path, "differs", None))
 
 
+def _bump_first_float(x):
+    """x with its first float (depth first, dict order) moved one ulp up; the control --mutate=ulp of cmp"""
+    done = []
+
+    def go(v):
+        if done:
+            return v
+        if isinstance(v, float) and v == v and abs(v) != float("inf"):
+            done.append(1)
+            return math.nextafter(v, float("inf"))
+        if isinstance(v, dict):
+            return {k: go(w) for k, w in v.items()}
+        if isinstance(v, list):
+            return [go(w) for w in v]
+        return v
+    return go(x)
+
+
 def cmd_cmp():
-    """my comparison of two folders of records: every .json of --a that --b has, numbers to a relative --tol (1e-12), keys with time, sec, path
-    or the folder names skipped; prints the files that differ and the largest relative difference"""
+    """my comparison of two folders of records: every .json of --a that --b has.  Default: numbers to a relative --tol (1e-12), keys with time,
+    sec, path or the folder names skipped.  --exact=1: every number equal bit for bit (a float with a float, an int with an int), strings equal
+    but for the directory part of a path, and only the keys of --ignore (default time,sec,flint: timings and versions) skipped; --ignore=
+    adds more, whole key names.  Every file of --a must be in --b (a missing one fails).  Prints the files that differ and the largest relative
+    difference"""
     A, B = OPTS["a"], OPTS["b"]
+    exact = OPTS.get("exact") == "1"
     tol = float(OPTS.get("tol", "1e-12"))
-    skip = ("sec", "time", "path", "chain", "flow\"", "adj", "jump", "ce_deriv", "h8log", "flint")
-    files = sorted(f for f in os.listdir(A) if f.endswith(".json") and os.path.exists(os.path.join(B, f)))
-    nd, worst = 0, 0.0
+    skip = ("sec", "time", "flint") if exact else ("sec", "time", "path", "chain", "flow\"", "adj", "jump", "ce_deriv", "h8log", "flint")
+    ignore = tuple(k for k in OPTS.get("ignore", "").split(",") if k)
+    files = sorted(f for f in os.listdir(A) if f.endswith(".json"))
+    nd, worst, nmiss = 0, 0.0, 0
     for f in files:
         out = []
+        if not os.path.exists(os.path.join(B, f)):
+            say(f"  {f}: not in {B}")
+            nmiss += 1
+            continue
         try:
-            _walk(json.load(open(os.path.join(A, f))), json.load(open(os.path.join(B, f))), "", out, tol, skip)
+            jb = json.load(open(os.path.join(B, f)))
+            if MUT == "ulp" and f == files[0]:
+                jb = _bump_first_float(jb)                                          # a control: one ulp in the first float of the first file
+            _walk(json.load(open(os.path.join(A, f))), jb, "", out, tol, skip, exact, ignore)
         except Exception as e:                                                      # unreadable json
             out.append(("", f"unreadable: {e}", None))
         if out:
@@ -806,8 +848,8 @@ def cmd_cmp():
             vals = [o[2] for o in out if o[1] == "value"]
             worst = max([worst] + vals)
             say(f"  {f}: {len(out)} differences, largest relative {max(vals) if vals else 'n/a'}; first {out[0][0]} {out[0][1]}")
-    say(f"{len(files)} files compared at relative {tol}: {nd} differ (largest relative difference {worst:.2e})")
-    return 0 if nd == 0 else 1
+    say(f"{len(files)} files compared ({'bit for bit' if exact else f'relative {tol}'}): {nd} differ, {nmiss} missing (largest relative difference {worst:.2e})")
+    return 0 if nd == 0 and nmiss == 0 else 1
 
 
 if __name__ == "__main__":
