@@ -103,7 +103,7 @@ def local_record(f, grid):
     last two or three path parts beside the grid or one folder up"""
     if os.path.exists(f):
         return f
-    parts = f.split("/")
+    parts = f.replace("\\", "/").split("/")
     g = os.path.dirname(os.path.abspath(grid))
     for n in (3, 2):
         for base in (g, os.path.dirname(g)):
