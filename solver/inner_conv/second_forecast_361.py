@@ -40,6 +40,11 @@ def classes():
     B = b.B; wY, wC, partsW = b.window(False); bY, bC, partsB = b.window(True); out = {}
     out["leave"] = max(bY[B.yj, Mw + B.ym].max(), bC[B.cj, Mw + B.cm].max())
     out["leave_Y"], out["leave_c"] = bY[B.yj, Mw + B.ym].max(), bC[B.cj, Mw + B.cm].max()
+    if "detail" in kw:
+        for lab, a, jj, mm, names in (("Y", bY, B.yj, B.ym, ("Y->Y", "Y->c")), ("c", bC, B.cj, B.cm, ("c->Y by Z", "c->Y by Y", "c->c"))):
+            i = np.argmax(a[jj, Mw + mm]); parts = partsB[0:2] if lab == "Y" else partsB[2:]
+            print(f"  leaving block, worst {lab} column j {jj[i]} mu {mm[i]}: " + ", ".join(f"{nm} {p[jj[i], Mw + mm[i]]:.4g}" for nm, p in zip(names, parts)))
+            print("   by j:", " ".join(f"{j}:{a[jj, Mw + mm][jj == j].max():.3f}" for j in (0, 1, 5, 20, 45, 60, 80, 85, 88, 90) if j <= JB))
     jw = np.arange(Jw + 1)[:, None]; mw = np.arange(-Mw, Mw + 1)[None, :]
     inY = (jw <= JB) & (abs(mw) <= MB); inC = (jw <= JB) & (abs(mw) <= NB)
     out["win_Y"] = np.where((mw % 2 == 1) & ~inY, wY, 0).max(); out["win_c"] = np.where((mw % 2 == 0) & ~inC, wC, 0).max()
