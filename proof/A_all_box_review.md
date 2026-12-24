@@ -1,7 +1,7 @@
 # Review of the certificate for a box of dimensions (#361)
 
 Under review: sections 6 and 7 of [A_all.md](A_all.md), `solver/inner_conv/nk_fixed.py`, `nk_point.py` and `nk_box.py` at
-commit 23d1da5e5.
+commit 0df6d88c9.
 
 ## Verdict
 
@@ -48,5 +48,25 @@ Proofs of the less obvious ones:
 | the paths' weights σ and x | right |
 | paths ending above N₁ cannot return | right: only B lowers the power, by one, and I or Z₁ makes it up before the next B |
 | high powers | right |
-| high harmonics | right, given that the rest carries the bound of \|A_e\| |
+| high harmonics, with the sharper part in e of 0df6d88c9 | right; `lift` and `beyond` compute the text's formula |
 | second derivative, 4S/(r₂−r)² | right if S bounds X′K, or \|X′\| is multiplied in |
+
+The sharper high-harmonics step. A path that ends at power p and rose q = p - j powers carries e·min(1, (2p+1)/x), and
+p ≤ J+1+q. For y > 1 and every real q, q ≤ y^q/(e ln y), so the sum over paths is at most
+(2J+3)·Op + 2·Op_y/(e ln y). This also holds for q = -1. `lift` is 2·Op_y/(e ln y), `beyond` takes the smaller of it
+and Op, with the largest e and the smallest ω that the node serves.
+
+## Findings
+
+1. **The weighted norms of sections 6 are not upper bounds as computed (the proof has a gap).** `Norms(mt, sigma=…)` and
+   `Norms(mt, x=…)` sum the float fields with the weight e^(σ|μ|) x^j, and add `mt.err` without the weight.
+   `Fld.floats()` defines `mt.err` as a bound in the norm of radius ρ of everything left out: the powers above N, the
+   harmonics above L and the tail of exp. Those are the terms the weight enlarges, so the sum does not bound the weighted
+   norm of the field.
+   - In `nk_point.py` this reaches the paths that leave the box (`cut`), the column of ω (`zw`), the terms
+     e^(-σs)·Op_σ of `wide` and `lift`.
+   - In `nk_box.py` the far columns use `Exact`, which encloses the moved fields and is right. `cut`, `zw` and `err` still
+     use the float sums.
+
+   The fix is to take the chosen σ and x from the float sums and to enclose those norms with `Exact`, moved from
+   `nk_box.py` into `nk_point.py`.
