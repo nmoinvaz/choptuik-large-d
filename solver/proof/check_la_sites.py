@@ -606,6 +606,9 @@ _pow(IVPOW, {"review_354/sector_m3/maj.py": ["inv_bound", "prove"],
 _pow("a stopping tolerance or difference step 10^-(dps - c) in mpmath's mp (pure Python; mp.dps is an int): it only decides "
      "when the iteration that builds a candidate V or Perron vector stops; the certificate check runs on exact Fractions",
      {"review_354/phi_prime.py": ["fixed_point", "jacobian", "perron"]})
+_funcs("jarc_check.py", "the sampled second implementation of Gamma (proof/J_arc.md 4): n = e^L0 and the x grid are sample points and an input at "
+       "800 bits, not bounds; the check compares its sampled values with the certificate's bounds and derives no bound from them",
+       {"main": [".exp", "** with an exponent not proved int", "math.exp", "math.log"]})
 # What the scan reports. A numpy, math, cmath or scipy attribute outside the lists of exact operations is a site (the lists
 # fail closed: an operation not named is reported). The names below are operations whose result is the same on every
 # platform for every argument type: constants, shape and indexing operations, comparisons, rounding to an integer (round
