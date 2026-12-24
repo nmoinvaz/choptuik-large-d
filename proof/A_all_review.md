@@ -51,3 +51,25 @@ last column.
 | column of ω, `zw` | right | 10⁻¹³‖X′‖ and g4 |
 | `Z_` | Python `max`, which drops a NaN that is not first (finding 4) | (1+10⁻¹²) |
 | `C2`, `left`, `Dl` | the majorant of section 3; the enclosure of Δ = 2π/ω over the ball | factor 1.0001; `Dl` in balls |
+
+## Proposed text
+
+**Lemma 1, a sentence before "Comparing coefficients".**
+
+> Y has its θ derivatives. Y = A(c B(cY)), and A after B gains a factor of at most 1/max(2j+1, |μ|ω) in the coefficient
+> (j, μ). The weights (1+|μ|)^k are submultiplicative and commute with B and ∫. So if Y has finite norm with the weight
+> (1+|μ|)^k, so do c and cY, and then Y has finite norm with the weight (1+|μ|)^{k+1}. Hence Y is smooth in θ, and both
+> equations hold term by term.
+
+**Lemma 2.** The third hypothesis is used on the diagonal, and the contraction needs two different vectors. In a norm that
+is a sum of moduli, the diagonal bound C gives only 2C for the bilinear form. Replace it by
+
+> - |X′F″(x)(h, k)| ≤ C|h||k| for all h, k and all |x − x₀| ≤ r.
+
+The bound of section 3 satisfies this: the largest of the three second partial derivatives of the majorant bounds the
+bilinear form.
+
+**Section 3, the derivative.** Add: "and the last component of F′(x₀)e is e_{0,1} + e_{0,−1}".
+
+**Section 3, high harmonics.** Write "2(p+1)/(|2p+1+ia||2p+2+ia|) ≤ (t+1)/(t²+a²), with t = 2p+1 and p the power at which
+B acts". The letter j already names the column's power. Add "and s ≤ M₂+1−M".
