@@ -1,6 +1,8 @@
 # Do the solutions with M harmonics converge to the solution with all of them? (#361, problem P6)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Reviewed in [A_all_truncation_review.md](A_all_truncation_review.md): Theorem T stands. Section 9.2 is not in that
+review.
 
 ## Verdict
 
@@ -12,11 +14,11 @@ rate is proved.
 | claim | status | trusted |
 |---|---|---|
 | F_M, the M-harmonic system in the variables of A_all.md; its zeros are the series solutions of `conv.py`'s system (section 2) | *proved* (recurrences compared term by term); *checked numerically* by `trunc_fm.py` (exit 0; four wrong cuts exit 1) | |
-| `conv.py`'s system is the model of [A_lemmas_M.md](A_lemmas_M.md) section 1 | not proved here; *numerical evidence* (zeros agree to 10⁻¹⁰ at M = 1, 3, 5, 7) | |
+| `conv.py`'s system is the model of [A_lemmas_M.md](A_lemmas_M.md) section 1 | *proved*: `conv.py`'s second row is the model's V′ equation after W = 2TP (the review, point 1); *checked symbolically* by `trunc_review_model.py`; the zeros agree to 10⁻¹⁰ at M = 1, 3, 5, 7 | |
 | Theorem T: for every odd M ≥ 261, one zero of F_M in the ball of radius r_M = 1.33×10⁻¹⁴ around the center, real; \|Y_M − Y\| + \|ω_M − ω\| ≤ 1.55×10⁻¹⁴ (section 7) | *certified*: the lemmas of sections 4 to 6 are *proved* by hand; the numbers come from the certificate's log and `trunc_norms.py` | `nk_point.py`, `nk_fixed.py` (as A_all.md), python-flint; the log of the certificate run |
 | Y_M → Y in norm as M → ∞ (section 7.3) | *proved* from Theorem T | |
 | a rate \|Y_M − Y\| ≤ C e^(−σM) | not proved (section 7.4); *numerical evidence*: \|ω_M − ω\| falls by a factor 14 to 117 per step of M up to M = 17, then sits at the float64 floor (section 10) | |
-| every odd M from 1 to 25, and 31, 45, 61, 101 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2, not reviewed). The other odd M below 261 are not run or running | `nk_point.py` with the cut, `nk_fixed.py` |
+| every odd M from 1 to 37, and 45, 61, 101, 199 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2, not reviewed). The other odd M below 261 are not run or running | `nk_point.py` with the cut, `nk_fixed.py` |
 | consequences for the multipliers S_ν (section 11) | *conditional* on H1 at each M, as A_stokes_link.md | |
 
 **Forecast scored.** `forecast.md` gave M₀ = 360 (range 250 to 500) before the bounds were computed. The program gives
@@ -207,8 +209,8 @@ M_b ≥ m₁ − M_b, and X′ weighs those rows by at most XA. ∎
 
 `trunc_check.py` compares the near and tail terms of Lemma D (no landing term: its test has no block) with central
 differences at the columns of harmonic 13, 21 and 31 for M = 5 and 7: the largest ratio of actual to bound is 5×10⁻⁴.
-Its two mutations (`noprop`, `notail`) do not make it fail, so this is a consistency check with a slack of 2000, not a
-tight one.
+Its two mutations (`noprop`, `notail`) do not make it fail, so it is a consistency check only. `trunc_review_check.py`
+(T4) reaches the ratio 0.65 in a sharp case, and its mutation of the gain fires. No test there reaches the propagator.
 
 The propagator e^(ρ‖E‖₀/2) = 3.03 (against c's 1.54) is what Lemma E gives for δc. The full certificate's Op uses δc =
 c·I(δE), which fails for the cut equation.
@@ -264,12 +266,16 @@ m₀, s, σ_d alone, so it does not grow: the verdict at M₀ holds at every odd
 The bound |x_M − x| ≤ r_M + r = 1.55×10⁻¹⁴ holds as both zeros are within r_M and r of x₀. Δ = 2π/ω, so |dΔ| = 0.43|dω|.
 ∎
 
+X′ is the matrix of the logged run and is not stored, so a rerun needs its own Z_*, R and XA to be no larger than the
+logged ones. The zero is the only one within r_big = 1.79×10⁻¹¹ of the center. Trusted besides the certificate's code:
+`trunc_bound.py` and `trunc_norms.py`, in float64 with factors 1 + 10⁻⁹ and 1 + 10⁻¹⁰.
+
 ### 7.2 What each term costs
 
 At M₀ the sum of Lemma D is 0.922: N₁ 0.062, N₂ 0.628, N₃ 0.228, the tail e^(−σs)Ω_σ 0.004, the landing term 1.4×10⁻¹⁰.
 N₂ dominates, because δc carries the propagator (D₀ = 1.21, against 0.40 for c·I(δE)) and ‖W‖ = ‖cY‖ = 13.2 is replaced
 by ‖c‖‖Ȳ‖ = 19.8. The gain is g(a) = 1.05×10⁻³ at a = 478. Δ(m₀) = 0.411 at M₀ is e^(−σ(M₀+1−m₀)) = 10⁻⁹ times Θ/τ,
-about 4×10⁸ at σ = 0.3, τ = 0.25 (γ = 20.7).
+about 4×10⁸ at σ = 0.3, τ = 0.25 (γ is 20.7 at the center and 23.4 at Lemma N's shifted point).
 |X′A| matters only in the landing terms, which are 10⁻¹⁰: a block row at harmonic h ≤ 31 needs a shift of
 2(M + 1) − 31 − m. With the weights by harmonic (`aw`, `land` of the branch `wip/i361-second-solution`) the bound would
 not move. Multiplying XA by 10⁹ (`--mutate=XA`) leaves no M up to 701 and exits 1.
@@ -378,6 +384,13 @@ The 126 runs together are about 150 core-hours at the full run's rate (a third o
 the certificate closes is known for M = 31 only (section 9.1): Op is 3.6 times the full certificate's (the propagator),
 and the small test block at M = 9 does not close.
 
+**The factor of `high`.** For j ≥ J + 2 the bound of δc keeps the factor 1/(J + 3) in the cut system too (the review,
+point 9). δc has no power below j + 1 ≥ J + 3, so (J + 3)V ≤ (ρ/2)(Vε̂ + φ̂) at ρ, with V the majorant of δc and φ̂ that
+of c·δE. Then V ≤ (ρ/(2(J + 3)))‖φ‖/(1 − ρ‖E‖/(2(J + 3))) ≤ (ρ/(2(J + 3)))e^(ρ‖E‖/2)‖φ‖. ∎
+
+**What `trunc_cut_check.py` does not test:** `State`'s W and G, `Norms`, `high` and `wide`. Seven faulty copies in those
+places change the printed numbers and pass it (`trunc_review_faults.py`).
+
 ### 9.1 The pilot (M = 31)
 
 **Run 1** (`nk_point.py START_m31.npz inf 50 19 --Jc=90 --Mc=31 --cut=31 --M2=31`, 441 s, 0.33 GB): Z = 1.7×10¹⁵. The
@@ -423,7 +436,7 @@ without it Z = 0.746. At M = 13 the runs with M₂ = 28 and M₂ = 13 give the s
 | 9 | 0.724 | 1.643894663426293852 | 0.999999444352296912 |
 | 11 | 0.746 | 1.643893737290170723 | 1.000000007731539448 |
 
-Every odd M from 1 to 25 closes, and so do 45, 61 and 101. Each row is one exact statement for that M: one zero of F_M
+Every odd M from 1 to 37 closes, and so do 45, 61, 101 and 199. Each row is one exact statement for that M: one zero of F_M
 within the radius given in the file, *certified* by the trusted code of A_all.md with the cut. At M = 7, X′ times 2.1
 and the frequency moved by 10⁻⁶ do not close.
 
@@ -502,7 +515,7 @@ From `solver/inner_conv`, after `git clone https://github.com/nmoinvaz/choptuik-
     python3 trunc_check.py                        5 s, exit 0; --mutate=nosource|colshift exit 1
     python3 trunc_check.py --center=../../../choptuik-large-d-raw/I361-modes/center/inf130.json      1 min, exit 0; --mutate=tiny exit 1
     python3 trunc_norms.py ../../../choptuik-large-d-raw/I361-modes/center/inf130.json data/trunc_norms.json      12 s; --mutate=unweighted exit 1
-    python3 trunc_bound.py ../../../choptuik-large-d-raw/I361-modes/single_D/inf130.log data/trunc_norms.json data/trunc_bounds.csv     2 s, M0 = 261; --mutate=XA exit 1
+    python3 trunc_bound.py ../../../choptuik-large-d-raw/I361-modes/single_D/inf130.log data/trunc_norms.json data/trunc_bounds.csv     2 s, M0 = 261; --mutate=XA --Mmax=701 exit 1 in 2 min
     python3 trunc_compare.py data/trunc_compare.csv data/trunc_norms.json      3 min; --mutate=shift exit 1
     python3 conv.py zero first 46 0.0402 5,7,9 --out=START_m9.npz
     python3 trunc_cut_check.py START_m9.npz       3 s, exit 0; --mutate=leibniz|full exit 1
