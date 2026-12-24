@@ -10,14 +10,15 @@ Harmonics at M = 3: odd mu, |mu| <= M for P, Q (= S/z), V; even nu, |nu| <= M + 
          residual_j = (2j + 2 + s) S_j - sum_(l = 1..j+1) 2 l [D_l G_(j+1-l)] - sum_(l = 0..j) [C_(j+1-l) D_l].
 The first equation of the model fixes Q_j, V_j from P and its C' equation fixes C, as conv.py's S and G. What is left is the V' equation: its coefficient of z^(j-1) must equal a fixed
 multiple of conv's residual_j, for every j, every harmonic and every value of the P_(j,mu) and w (the ratio is printed; sympy simplifies it to a number).
-    trunc_review_model.py [J=3] [--mutate=triple|ecut|nocut]      exit 0 when the ratio is one number at every order and the three controls give none
+    trunc_review_model.py [J=3] [--M=3] [--numeric=1] [--mutate=triple|ecut|nocut]      --numeric=1: the P_(j,mu) are random rationals and w = 37/10 (exact arithmetic, any J and M; the identity is then tested at one point)
+         exit 0 when the ratio is one number at every order and the three controls give none
 --mutate=triple: the model's [C E P] as one projection of the triple product;  ecut: conv's side with E not projected (the model's with);  nocut: no projection at all, on both sides."""
 import sys
 
 import sympy as sp
 
 kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); args = [v for v in sys.argv[1:] if not v.startswith("--")]
-M = 3; w = sp.Symbol("w"); I = sp.I; ODD = [m for m in range(-M, M + 1) if m % 2]; EVEN = [m for m in range(-M - 1, M + 2) if m % 2 == 0]
+M = int(kw.get("M", 3)); NUM = "numeric" in kw; w = sp.Rational(37, 10) if NUM else sp.Symbol("w"); I = sp.I; ODD = [m for m in range(-M, M + 1) if m % 2]; EVEN = [m for m in range(-M - 1, M + 2) if m % 2 == 0]
 
 
 def prod(a, b):
@@ -37,7 +38,9 @@ def plus(*ds):
 
 def build(J, mut=None):
     N = J + 2; kO = None if mut == "nocut" else set(ODD); kE = None if mut == "nocut" else set(EVEN); kC = None if mut == "nocut" else set(EVEN); half = sp.Rational(1, 2)
-    P = [{m: sp.Symbol(f"P{j}_{'m' if m < 0 else 'p'}{abs(m)}") for m in ODD} for j in range(N)]
+    import random
+    rng = random.Random(7); sym = (lambda j, m: sp.Rational(rng.randint(-9, 9), rng.randint(1, 9)) + I * sp.Rational(rng.randint(-9, 9), rng.randint(1, 9))) if NUM else (lambda j, m: sp.Symbol(f"P{j}_{'m' if m < 0 else 'p'}{abs(m)}"))
+    P = [{m: sym(j, m) for m in ODD} for j in range(N)]
     E = [{k: half * v for k, v in proj(plus(*[prod(P[l], P[k - l]) for l in range(k + 1)]), kE).items()} for k in range(N)]
     C = [{0: sp.Integer(1)}]
     for m in range(1, N): C.append({k: v / (2 * m) for k, v in proj(plus(*[prod(C[l], E[m - 1 - l]) for l in range(m)]), kC).items()})

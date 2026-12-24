@@ -89,7 +89,7 @@ def one(fault):
     name = fault[0]; work = os.path.join(WORK, "run_" + name)
     if os.path.exists(work): shutil.rmtree(work)
     shutil.copytree(HERE, work, ignore=shutil.ignore_patterns("__pycache__", "*.npz")); os.makedirs(os.path.join(work, "data"), exist_ok=True)
-    if fault[0] != "baseline": apply(work, fault)
+    if not fault[0].startswith("baseline"): apply(work, fault)
     if fault[1] == "trunc_bound.py": return name, dict(bound=run_bound(work))
     return name, dict(nk21=run_nk(work, 21), nk15=run_nk(work, 15), chk=run_cutcheck(work))
 
