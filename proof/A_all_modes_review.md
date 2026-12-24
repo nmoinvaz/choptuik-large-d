@@ -143,9 +143,9 @@ it must and that its rounding is covered as stated.
 | `join` | that the pieces are the contour | 1e-12 on shared coordinates, 1e-9 on ends | see F2 |
 
 The seams were checked: the columns j = J + 1 are computed one by one and j ≥ J + 2 are in `high`; \|μ\| ≤ M2 (M2 is
-odd) are computed one by one and \|μ\| ≥ M2 + 2 are in `wide`. Both signs of μ are columns. No bound of a column is taken
-at the middle of the piece and used on the disc: a, b enter through the Taylor orders with r qa, r qb, and every scalar
-bound uses σ = Re l − r and ĥ.
+odd) are computed one by one and \|μ\| ≥ M2 + 2 are in `wide`. Both signs of μ are columns. No bound of a column is
+taken at the middle of the piece and used on the disc: a, b enter through the Taylor orders with r qa, r qb, and
+every scalar bound uses σ = Re l − r and ĥ.
 
 ## 3. The integer residuals (e4ce67c25)
 
