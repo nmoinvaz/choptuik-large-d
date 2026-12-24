@@ -3724,9 +3724,9 @@ This is a statement about the works above and about the searches, not about the 
 6. **Who first counted unstable eigenvalues in an infinite basis with a computer.** Search: Lanford, Koch, Lessard (W9,
    W12). The earliest found is Lanford's computer-assisted proof for the Feigenbaum fixed point (IHES preprint of April
    1981, Theorem 3, with interval arithmetic). Earlier counts in other fields were not searched for.
-7. **The first count by a winding number of an infinite-dimensional determinant in a coefficient basis.** Not found. The
-   nearest: W10 (argument principle on an Evans function), W16 (the operator theorem), W9 (a Rouché-type condition
-   without a determinant).
+7. **A count by a winding number of an infinite-dimensional determinant in a coefficient basis, in any problem.** Not
+   found. The nearest: W10 (argument principle on an Evans function), W16 (the operator theorem), W9 (a Rouché-type
+   condition without a determinant).
 
 ### References checked
 
