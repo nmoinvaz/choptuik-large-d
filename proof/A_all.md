@@ -81,6 +81,24 @@ harmonics |μ″| ≤ L_m too, and multiplied by X′. What the boxes leave out:
   or beside it (weight 1). For the even ones Ȳ itself moves by more than L_m − μ. Its tail there times
   (ρ/2)(‖c‖‖W‖/ρ + ‖cZ‖) and |X′| bounds the rest.
 
+In formulas, let τ_f(s) be the sum of the profile |f| over shifts beyond s, and χ = max(1/|1 + iω̄|, the largest column
+sum of |X′| times |A| there). The three parts of K e are c∗c with factor 1/ρ, c∗W∗Ȳ with ½ and cZ∗Ȳ with ρ/2; let τ_K
+be the tail of their sum, by harmonic, and τ_K′ the same by power. Then `cut` and `back` in the code are
+
+```math
+\frac{\tau_K(L_m-\mu)}{L_m\bar\omega}+\frac{\tau'_K(N_1-j-1)}{2N_1+3},
+```
+
+```math
+\frac{\tau_1(L_m-\mu)}{\rho}\big(\chi\,\tau_c(L_m-M)+\|c\|\big)
++\frac{\rho}{2}\,\tau_{\bar Y}(L_m-\mu)\Big(\chi\,\tau_2(L_m-M)+\frac{\|c\|\|W\|}{\rho}+\|cZ\|\Big),
+```
+
+with τ₁ the tail of |c| + (ρ/2)|W|∗|Ȳ| (the map from e to the first middle harmonic, before B ≤ 1/ρ) and τ₂ that of
+|c|∗|W|/ρ + |cZ| (the map from I_e to the end). In the power, a part's shift is the sum of its fields' powers, −1 for B
+and +1 for ∫. So an output power above N₁ needs powers that add up to at least N₁ − j, the case of cZ∗Ȳ, and to more in
+the other two.
+
 **High powers: j ≥ J+2, every μ.** K e has no power below j − 1 ≥ J+1, so X′ acts as the identity, and
 
 ```math
@@ -106,8 +124,11 @@ Fields (Ȳ, c, W, Z, cZ) are polynomials of python-flint balls at 160 bits, scal
 the norm of everything left out (powers above N, harmonics above L, the tail of the exponential). The exponential is a
 Taylor polynomial of exp(q/2⁵) of degree 19 followed by five squarings. The center is found by Newton steps x ← x −
 X′F(x), which are plain iteration beyond the block. The matrices are float64. The rounding of each product AB with inner
-size k is bounded by 4(k+4)2^{−53}|A||B|, carried through the weights of X′. The distance between a field's ball and its
-float64 value is added through ‖X′‖.
+size k is bounded by 4(k+4)2^{−53}|A||B|, carried through the weights of X′: the real and the imaginary part of an entry
+are sums of 2k real products, each with an error of at most 2k·2^{−53}|A||B| to first order, together 2√2·k. The
+distance between a field's ball and its float64 value is added through ‖X′‖, with 3·10^{−14} times the operator's bound
+for the rounding of the factors of A and B (each is off by a few 2^{−53}). Sums of positive float64 numbers, fewer than
+10⁵ terms, are raised by 10^{−10} or more, where 10⁵·2^{−53} is 1.1·10^{−11}.
 
 Trusted: python-flint/FLINT, numpy's products (IEEE float64 and any summation order), and this file's lemmas.
 
@@ -231,15 +252,16 @@ tk), on two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r�
 is missing. Every bound here is a sum of moduli, so this loses nothing. `nk_fixed.py` compares each operation with the
 ball arithmetic of `nk_cert.py` (exit 0; `--mutate=1`, which drops the error of the products, exits 1).
 
-**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`). These runs used float weighted norms, before `Exact`, so
-they prove nothing yet; they are being repeated:
+**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`). The rows of D 1000, 500 and 300 are
+runs with the enclosed weighted norms. The two rows above them used float weighted norms, before `Exact`, so they prove
+nothing yet; they are being repeated:
 
 | D | J, M / Jc, Mc (M₂) | Z | r | Δ |
 |---|---|---|---|---|
 | 100000 | 50, 27 / 90, 51 (85) | 0.6610 | 7.9×10⁻¹¹ | 1.6439974951 ± 7.42×10⁻¹¹ |
 | 10000 | 50, 27 / 90, 51 (85) | 0.6693 | 1.6×10⁻¹⁰ | 1.644930990 ± 3.20×10⁻¹⁰ |
-| 1000 | 60, 31 / 130, 71 (101) | 0.6796 | 1.0×10⁻¹³ | 1.6542408541459 ± 5.30×10⁻¹⁴ |
-| 500 | 60, 31 / 110, 61 (113) | 0.8559 | 2.2×10⁻¹² | 1.66453255699 ± 1.51×10⁻¹² |
+| 1000 | 60, 31 / 130, 71 (101) | 0.6059 | 1.2×10⁻¹¹ | 1.6542408541 ± 5.10×10⁻¹¹ |
+| 500 | 60, 31 / 110, 61 (113) | 0.6959 | 9.7×10⁻¹² | 1.66453255699 ± 4.81×10⁻¹² |
 | 300 | 66, 31 / 110, 61 (121) | 0.7589 | 3.2×10⁻¹¹ | 1.6781710154 ± 1.52×10⁻¹¹ |
 
 ## 7. One certificate for a box of dimensions
