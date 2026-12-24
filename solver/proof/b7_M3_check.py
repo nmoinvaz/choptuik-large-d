@@ -793,6 +793,101 @@ def cmd_planted():
     return 0 if ok else 1
 
 
+def tmap(y, xi, w, odd, even):
+    """T: (W_D, W_S, W_C) -> (W_P, W_Phi, W_C) at the state y (D, S, C on odd, odd, even harmonics), z = xi^2:
+    W_P = W_D / xi, Q = S / z, W_Phi = [C W_Q] + [W_C Q] - (1 + i a w) W_P  (the linearization of C Q = Phi + D P)"""
+    no, ne = len(odd), len(even)
+    nd = 2 * no + ne
+    z = xi * xi
+    Cn = {n: y[2 * no + i] for i, n in enumerate(even)}
+    Q = {a: y[no + i] / z for i, a in enumerate(odd)}
+    T = acb_mat(nd, nd)
+    for i, a in enumerate(odd):
+        T[i, i] = 1 / xi
+        row = no + i
+        for j, b in enumerate(odd):
+            T[row, no + j] = Cn.get(a - b, acb(0)) / z
+        T[row, i] = -(1 + I_ * a * w) / xi
+        for k, n in enumerate(even):
+            if (a - n) in Q:
+                T[row, 2 * no + k] = Q[a - n]
+    for k in range(ne):
+        T[2 * no + k, 2 * no + k] = 1
+    return T
+
+
+def cmd_bridge():
+    """a lower estimate of what the real-axis bridge of H2 must dominate: the homogeneous variational flow along y+ from t0 to u* in the
+    label frame (a~ = e^{1/2z} z^-Lambda V^-1 W_Phi, e^{1/2z} W_P, e^{1/2z} W_C), applied to the worst case of the start majorant
+    (|W_Phi| <= 2 x_F t0, |W_P| <= 2 x_P, |W_C| <= 2 x_C per unit eps): ln of max_j |a~_j(u*)|. Forcing and the nonlinear terms add to it"""
+    M = int(OPTS.get("M", "3"))
+    odd, even = layout(M)
+    no, ne = len(odd), len(even)
+    nd = 2 * no + ne
+    bx = json.load(open(OPTS["box"]))
+    y03 = [parse_c(p) for p in bx["sets"]["c"][:nd]]
+    wf = arb(bx["p"][1])
+    w = acb(2 * arb.pi() / arb("1.64389375") * wf)
+    ustar = arb(OPTS.get("ustar", "0.00855"))
+    t0 = arb(OPTS["t0"])
+    N = int(OPTS.get("N", "40"))
+    tol = float(OPTS.get("tol", "1e-60"))
+    xb, xa = ustar.sqrt(), t0.sqrt()
+    nb = solve_back(y03, w, odd, even, acb(arb("0.3")), acb(xb), N, tol, 0.05)
+    na = solve_back(nb[-1][1], w, odd, even, acb(xb), acb(xa), N, tol, 0.05)
+    Phi = forward_phi(na, w, odd, even, N)                     # xi_a -> xi_b in (D, S, C)
+    yb, ya = na[0][1], na[-1][1]
+    Tb, Ta = tmap(yb, acb(xb), w, odd, even), tmap(ya, acb(xa), w, odd, even)
+    Gm = Tb * Phi * Ta.inv()
+    G = generator(bx["p"], M, w)
+    lam, V0 = eigenframe(G)
+    Vi = V0.inv()
+
+    def lab(z):
+        Sm = acb_mat(nd, nd)
+        e = (1 / (2 * z)).exp()
+        for j in range(no):
+            for k in range(no):
+                Sm[j, no + k] = e * (-(lam[j] * z.log())).exp() * Vi[j, k]
+        for i in range(no):
+            Sm[no + i, i] = e
+        for k in range(ne):
+            Sm[2 * no + k, 2 * no + k] = e
+        return Sm
+    # the label-frame transfer: rows (a~, P, C) from columns (P, Phi, C): reorder so that the first block is a~
+    def reorder(Sm):
+        # Sm acts on (P, Phi, C) with a~ in rows 0..no-1 from Phi columns, P in rows no.. from P columns
+        return Sm
+    St, Su = lab(t0), lab(ustar)
+    Lg = Su * Gm * St.inv()                                   # on (P,Phi,C) coordinates into (a~, P~, C~): the Phi columns of Su are mapped to rows 0..no-1
+    path = json.load(open(OPTS["path"]))
+    row = [r for r in path["rows"] if abs(r["t"] - float(OPTS["t0"])) < 1e-12][0]
+    xP, xF, xC = row["x_end"]["P"], row["x_end"]["F"], row["x_end"]["C"]
+    e0 = (1 / (2 * t0)).exp()
+    # start vector in the label variables: [a~ (no), P~ (no), C~ (ne)]
+    mu_hi = float(lam[0].real.mid())
+    nVi = max(sum(float(abs(Vi[i, j]).mid()) for j in range(no)) for i in range(no))
+    a0 = float((e0 * t0 ** (1 - mu_hi)).mid()) * nVi * 2 * xF
+    p0 = float(e0.mid()) * 2 * xP
+    c0 = float(e0.mid()) * 2 * xC
+    start = [a0] * no + [p0] * no + [c0] * ne
+    # Lg's column order is (P, Phi, C) but St.inv() maps (a~, P~, C~) -> (P, Phi, C): its columns are (a~, P~, C~) in the order of St's rows
+    # St rows: 0..no-1 = a~ (from Phi columns), no..2no-1 = P~ (from P columns), then C~. Lg = Su Gm St^-1 has the same row/column order.
+    out = []
+    for j in range(no):
+        out.append(sum(float(abs(Lg[j, k]).mid()) * start[k] for k in range(nd)))
+    lin = max(out)
+    CE_lin = lin * 1.0
+    print(f"t0 = {t0.str(5)} -> u* = {ustar.str(5)}: x_F(t0) = {xF:.4g}, x_P {xP:.4g}, x_C {xC:.4g}")
+    print(f"homogeneous label-frame response at u*: ln max_j |a~_j| = {math.log(lin):.3f} (per unit eps; = ln C_E without forcing)")
+    print(f"   start a~ bound ln {math.log(a0):.3f}; growth of the a~ block ||G_aa||_inf {max(sum(float(abs(Lg[j, k]).mid()) for k in range(no)) for j in range(no)):.4g}; "
+          f"P~ -> a~ {max(sum(float(abs(Lg[j, no + k]).mid()) for k in range(no)) for j in range(no)):.4g}; C~ -> a~ {max(sum(float(abs(Lg[j, 2 * no + k]).mid()) for k in range(ne)) for j in range(no)):.4g}")
+    if "out" in OPTS:
+        json.dump(dict(t0=OPTS["t0"], ustar=str(ustar), lnCE_linear=math.log(lin), start_ln=math.log(a0), xF=xF, xP=xP, xC=xC,
+                       Gaa=max(sum(float(abs(Lg[j, k]).mid()) for k in range(no)) for j in range(no))), open(OPTS["out"], "w"), indent=1)
+    return 0
+
+
 if __name__ == "__main__":
     cmd = POS[0] if POS else "chi"
-    sys.exit({"chi": cmd_chi, "ell": cmd_ell, "b7": cmd_b7, "planted": cmd_planted}[cmd]())
+    sys.exit({"chi": cmd_chi, "ell": cmd_ell, "b7": cmd_b7, "planted": cmd_planted, "bridge": cmd_bridge}[cmd]())

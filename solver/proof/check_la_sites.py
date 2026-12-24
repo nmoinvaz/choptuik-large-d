@@ -230,6 +230,9 @@ B7M3 = ("b7_M3.py (#364, proof/B7_M3.md): `_step` is certify_M_lohner.LohnerM._s
         "with n0_margin.py's scipy adjoint (numerical evidence, a control that prints and gates at 1e-6 relative; sqrt(u*) and |x| as floats)")
 EXEMPT.update({("b7_M3.py", "_step", "** with an exponent not proved int"): B7M3, ("b7_M3.py", "check", "** with a float exponent"): B7M3,
                ("b7_M3.py", "check", "np.abs"): B7M3})
+NUMREAD = ("b7_M3_check.py (#364, proof/B7_M3_review.md): the second reader's program. Its numbers are double-precision scalars and ball midpoints taken from "
+           "another program's records and its own forward solve, each stated as a numerical check in the review; A(3)'s intervals are arb at 256 bits. It certifies nothing")
+EXEMPT.update({("b7_M3_check.py", None): NUMREAD})
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
