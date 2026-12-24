@@ -15,7 +15,8 @@ nk_cert.py START 56 29 --M2=95 --rho=39/1024 --Jc=90 --Mc=51 --goal=1e-14 --save
     nk_probe.py --state=p39.pkl --csv=data/nk_probe.csv C 56 29 --M2=95 --rho=39/1024 --Jc=90 --Mc=51 --goal=1e-14
 
 and data/nk_review_runs.csv, the reruns of nk_cert.py, by  nk_probe.py --collect=DIR --csv=data/nk_review_runs.csv  from the logs
-run_NAME.log in DIR (their first line is the command, rerun.rc holds the exit codes).
+run_NAME.log in DIR (their first line is the command, rerun.rc holds the exit codes), which also exits 1 when two enclosures of
+Delta do not overlap (--mutate=apart must).
 
 Exit 0 when every ratio |exact| / bound is at most 1 and the checks of the derivative pass, 1 otherwise. Mutations, each of
 which must exit 1: dropie drops the term I_e cZ of the derivative; half halves every bound whose ratio is above 0.5; swap
@@ -329,8 +330,12 @@ def one_column(c): cls, j, mu = c; return cls, j, mu, float(MODEL.column(j, mu).
 def one_pair(p): return p, float(MODEL.second(*p).abs_upper())
 
 
-def collect(folder, path):
-    """the logs of the reruns of nk_cert.py as a table"""
+PRINTED = {"A_all.md row 1": "[1.6438937451 +/- 3.7e-11]", "A_all.md row 2": "[1.6438937451 +/- 5.6e-11]", "A_all.md row 3": "[1.64389375 +/- 8.3e-9]",
+           "the stored D = infinity value": "1.64389374512536"}
+
+
+def collect(folder, path, mutate=None):
+    """the logs of the reruns of nk_cert.py as a table; 1 when the Delta of two runs that close, or of one and a printed value, do not overlap"""
     rc = dict(l.split()[0:3:2] for l in open(os.path.join(folder, "rerun.rc")))
     pat = dict(R=r"; R (\S+)$", Z=r"  Z = (\S+)$", C=r"\|X' F''\| (\S+);", r=r"; r (\S+):", Delta=r"Delta = (.*)$", X=r"\|X\| (\S+?);")
     with open(path, "w") as f:
@@ -339,7 +344,14 @@ def collect(folder, path):
             text = open(os.path.join(folder, f"run_{name}.log")).read(); cmd = text.splitlines()[0].split(": ", 1)[1].replace(folder.rstrip("/") + "/", "").replace("start/", "")
             v = {k: (m[-1] if (m := re.findall(p, text, re.M)) else "") for k, p in pat.items()}
             f.write(",".join([name, cmd, code, v["X"], v["R"], v["Z"], v["C"], v["r"], v["Delta"]]) + "\n")
-    return 0
+    balls = {k: arb(v) for k, v in PRINTED.items()}
+    for row in open(path).read().splitlines()[1:]:
+        cell = row.split(",")
+        if cell[2] == "0": balls[cell[0]] = arb(cell[-1])
+    if mutate == "apart": balls[next(iter(k for k in balls if k not in PRINTED))] += arb("1e-6")
+    apart = [(a, b) for a in balls for b in balls if a < b and not balls[a].overlaps(balls[b])]
+    print(f"Delta: {len(balls)} balls, {len(apart)} pairs that do not overlap" + "".join(f"; {a} and {b}" for a, b in apart[:4]))
+    return 1 if apart else 0
 
 
 def main():
@@ -347,7 +359,7 @@ def main():
     mine = ("state", "mutate", "P", "H", "procs", "csv", "only", "collect", "capture")
     kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--") and v[2:].split("=")[0] in mine)
     rest = [v for v in sys.argv[1:] if not (v.startswith("--") and v[2:].split("=")[0] in mine)]
-    if "collect" in kw: return collect(kw["collect"], kw["csv"])
+    if "collect" in kw: return collect(kw["collect"], kw["csv"], kw.get("mutate"))
     if "capture" in kw: capture(kw["capture"], rest); return 0
     state, mutate, only = kw["state"], kw.get("mutate"), kw.get("only")
     if not os.path.exists(state): subprocess.run([sys.executable, os.path.abspath(__file__), "--capture=" + state, *rest], check=True)
@@ -401,7 +413,7 @@ def report(kw, S, bad, csv):
     if "csv" in kw and not kw.get("mutate"):
         new = not os.path.exists(kw["csv"])
         with open(kw["csv"], "a") as f:
-            if new: f.write("rho,J,M,M2,class,count,largest_ratio,at_j_or_h,at_mu_or_k\n")
+            if new: f.write("rho,J,M,M2,class,count,ratio_or_difference,at_j_or_h,at_mu_or_k\n")
             for row in csv: f.write(f"{S['rf']},{S['J']},{S['M']},{S['M2']},{row[0]},{row[1]},{row[2]:.7g},{row[3]},{row[4]}\n")
     say("FAILS: " + ", ".join(bad) if bad else "PASSES: nothing above its bound")
     return 1 if bad else 0
