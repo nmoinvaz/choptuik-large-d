@@ -57,7 +57,8 @@ x₁)Λ⁻¹(x₁)C⁺ψ_Φ(x₁), and |b_S|/m(x) ≤ ‖Λ⁻¹‖|C⁺||ψ_Φ(
 arb). Then ‖v‖_w ≤ ‖b‖_w/(1 − θ_w), as N(Ψ) < ∞ (B_chain 14, θ₀ for (1, 1 + δ/2]). At x₁, with s_V = s_c = ρ₁ = (1 +
 x₁)²/n, s_β = ρ₁/n + ρ₁²:
 |v_j(x₁)| ≤ (w_j/w_S)s_j(x₁)·λ|ψ_Φ|, λ = 2‖Λ⁻¹‖·1.001/(1 − θ_w) = 3.1×10⁻⁸ (2 for ℓ¹ against sup; |C|, |C⁻¹| ≤ 1.001 since C − 1 = O(ρ),
-*certified* in J_arc.md 5). With |P⁻|∞ ≤ 2.5422 (P = 2F + O(z), A = 2.5421480475): |ψ_P(z₁)| ≤ c_P|ψ_Φ|, c_P = 3.08×10⁻⁸,
+*certified* in J_arc.md 5). With |P⁻|∞ ≤ 2.5422 (P = 2F + O(z), A = 2.5421480475): |ψ_P(z₁)| ≤ c_P|ψ_Φ|, c_P =
+3.08×10⁻⁸,
 |ψ_C(z₁)| ≤ 4.7×10⁻²²|ψ_Φ|, |ψ_ϑ(z₁)| ≤ 2.4×10⁻⁷|ψ_Φ| (ln n = 79.55). If ψ_Φ(x₁) = 0 then b = 0, N(Ψ) = 0, Ψ ≡ 0 on (1, x₁].
 
 ## 3. H2: Y^± on the real segment
