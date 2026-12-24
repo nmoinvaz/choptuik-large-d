@@ -98,9 +98,14 @@ class Conv:
                 dn = lb[:, None] * dS[j, s.p] - (da + db)[s.p] / r; dn[:, -1] += imu[m] * S[j, m]; dn = dn / (la * lb)[:, None]
                 dn[:, -1] -= R[j] * imu[m] * (1 / la + 1 / lb); i = 2 * j * s.K + 2 * np.arange(s.K); Jm[i], Jm[i + 1] = dn.real, dn.imag
         f = s.pack(R, D[0, s.L + 1].real)
+        s.S = S
         if not T: return f
         Jm[s.n, 0] = 0 if s.mutate == "jac" else 1
         return f, Jm
+
+    def series_S(s, x):
+        """the residual and the scaled coefficients of sigma"""
+        f = s.res(x); return f, s.S
 
     def forward(s, A, w, H, grow=1e9):
         """a start from a zero: the formal series up to its smallest term"""
