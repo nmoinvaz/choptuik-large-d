@@ -9,8 +9,8 @@ Reference values are read from the repository, not typed: Delta_inf = 1.64389374
 START and HIER of solver/proof/certify_M.py, solver/proof/data/excited_echo_zeros_M3.csv, hp/data/delta_all.csv (D =
 1000, 250, 100 as direct rows; D between 15 and 110 by a cubic spline through its dd, qd, pinned, direct rows,
 whose leave-one-out error is printed).
---mutate shifts Delta_inf by 1e-9, so the M = 21 difference printed is 1e-9 where the clean run prints 1e-14, and the
-script exits 1.
+--mutate shifts Delta_inf by 1e-9: the M = 21 difference is then 1e-9 instead of 3e-14, the check that it is below 1e-12
+fails and the script exits 1.
 """
 import ast
 import collections
@@ -140,7 +140,7 @@ def main(d):
             except ValueError:
                 continue
             by[round(D, 6)][(int(r[1]), int(r[2]))] = (float(r[3]), float(r[7]), r[4])
-    keys = sorted({k for v in by.values() for k in v if k[1] in (46, 62, 80, 110) and k[0] in (11, 15, 21)})
+    keys = sorted({k for v in by.values() for k in v if (k[0] == 15 and k[1] in (46, 62, 80, 120, 160)) or (k[0] == 21 and k[1] in (46, 80))})
     print("| D | " + " | ".join(f"M={M} J={J}" for M, J in keys) + " | ε/R² |")
     print("|---|" + "---|" * (len(keys) + 1))
     for D in sorted(by, reverse=True):
@@ -149,9 +149,28 @@ def main(d):
         cells = []
         for k in keys:
             cells.append("" if k not in by[D] else "%+.0e" % (by[D][k][0] - float(cs(D))))
-        e2 = [v[1] for v in by[D].values()][0]
+        e2 = by[D][(15, 80)][1] if (15, 80) in by[D] else [v[1] for v in by[D].values()][0]
         print(f"| {D:g} | " + " | ".join(cells) + f" | {e2:.2f} |")
-    if MUT:
+    print("\n### Smallest D with Delta(M = 15, J) within a tolerance of the stored value, every larger D of the scan within it too\n")
+    print("| J | 1e-10 | 1e-8 | 1e-6 | scan ends at |")
+    print("|---|---|---|---|---|")
+    for J in (46, 62, 80, 120, 160):
+        ds = sorted((D for D in by if (15, J) in by[D] and D < 100), reverse=True)
+        cells = []
+        for tol in (1e-10, 1e-8, 1e-6):
+            ok = [D for D in ds]
+            lowest = None
+            for D in ds:
+                if abs(by[D][(15, J)][0] - float(cs(D))) < tol:
+                    lowest = D
+                else:
+                    break
+            cells.append("" if lowest is None else f"{lowest:g}")
+        print(f"| {J} | " + " | ".join(cells) + f" | last row computed: D = {min(ds):g} |")
+    # the check: Delta(M = 21, J = 46) is within 1e-12 of Delta_inf (the sum of the M and J errors is 3e-14)
+    d21 = float(b[21]["Delta"]) - DELTA_INF
+    if abs(d21) > 1e-12:
+        print(f"\nFAIL: Delta(21, 46) - Delta_inf = {d21:.1e}")
         bad = 1
     return bad
 
