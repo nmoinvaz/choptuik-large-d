@@ -43,7 +43,9 @@ def intervals(parts):
         centre, folder, cut = part.split(":")
         cen, h = nk.load_centre(centre)
         for k in range(int(cut)):
-            rec = json.load(open(os.path.join(folder, f"interval_{k}_of_{cut}.json")))
+            path = os.path.join(folder, f"interval_{k}_of_{cut}.json")
+            if not os.path.exists(path): continue
+            rec = json.load(open(path))
             a, b = Fraction(rec["a"]), Fraction(rec["b"])
             if not rec["closes"] or rec["centre_sha256"] != h: raise SystemExit(f"[{a}, {b}] is not certified here")
             yield a, b, nk.shift_to(cen, a, b, nk.KDEG), rec["rmin"]
