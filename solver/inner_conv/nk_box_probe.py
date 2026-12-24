@@ -44,9 +44,9 @@ the columns of a finished run of nk_box.py (poly.json, X.npy, s<N>_<i>.npz in DI
 
     nk_box_probe.py xf BOX1 0 1/2000 12 60 31 25 --nr=9.17e-14 --csv=data/nk_box_probe.csv
 
-    nk_box_probe.py point START D J M --wide=BOUND [--csv=FILE] [--mutate=half] [nk_point.py's box options]
+    nk_box_probe.py point START D J M --wide=BOUND [--csv=FILE] [--mutate=noidentity] [nk_point.py's box options]
 
-|(1 - X'F')h| for columns |mu| > M2 at one D, against the bound nk_point.py printed. half must exit 1. Recorded (START is out-361/nk/v3/d300.json):
+|(1 - X'F')h| for columns |mu| > M2 at one D, against the bound nk_point.py printed. noidentity takes |F'h| instead, needs no inverse, and must exit 1. Recorded (START is out-361/nk/v3/d300.json):
 
     nk_box_probe.py point START 300 66 31 --M2=121 --Jc=110 --Mc=61 --wide=0.7328 --csv=data/nk_box_probe.csv
 
@@ -217,7 +217,7 @@ def tau(g, n0):
 def sample(i):
     """run Box.sample at node i and keep what the checks compare with"""
     from nk_box import Box, Norms, node
-    box, N = BOX[0], BOX[1]; g = capture(Box.sample.__code__, lambda: box.sample(N, i)); p, o, mt, near, ex = (g[v] for v in ("p", "o", "mt", "near", "ex")); far = g["far"]; k = g["k"]
+    box, N = BOX[0], BOX[1]; g = capture(Box.sample.__code__, lambda: box.sample(N, i)); p, o, mt, near = (g[v] for v in ("p", "o", "mt", "near")); ex = p.exact; far = g["far"]; k = g["k"]
     jj, mc = mt.cols; res = dict(i=i, x=float(node(i, N)), gap=g["gap"], N=p.N, J=p.J, M2=p.M2, M=p.M, cols=[(int(a), int(b)) for a, b in zip(jj, mc)], z=o["z"], zw=float(o["zw"]), high=float(o["high"]), wide=float(o["wide"]), R=float(o["R"]),
                                  tV=float(g["tV"]), tF=float(g["tF"]), cut=float(o["cut"]), err=float(o["err"]), n={v: float(far.n[v]) for v in far.n}, op=float(far.op), e=g["e"], w=float(mt.w0))
     # the pieces of beyond(): x(k) and the path lift, at this node
@@ -388,7 +388,8 @@ def point(argv):
     from flint import arb
     start, Dn, J, M = a[0], a[1], int(a[2]), int(a[3]); fr = Fraction(opt.get("rho", "41/1024")); e = 1 / (Fraction(Dn) - 2)
     p = Point(arb(e.numerator) / e.denominator, fr, J, M, say); full, w, Eh = p.load(start); p.defect(p.real(full), w, Eh); p.st.derivative_fields()
-    X = p.inverse(Matrices(p.st, p.J, p.M2, p.Lm, p.N1, p.tol)); say("X' of nk_point")
+    n = (J + 1) * len(range(-M + (M + 1) % 2, M + 1, 2)) + 1
+    X = np.zeros((n, n)) if mutate == "noidentity" else p.inverse(Matrices(p.st, p.J, p.M2, p.Lm, p.N1, p.tol)); say("X' of nk_point")
     o = json.load(open(start)); Mc = p.Mc; Y = np.zeros((p.Jc + 1, 2 * Mc + 1), complex)
     for v in o["Y"]:
         if v[0] <= p.Jc and abs(v[1]) <= Mc: Y[v[0], v[1] + Mc] = complex(float(v[2]), float(v[3]))
@@ -396,8 +397,8 @@ def point(argv):
     D = Data.__new__(Data); D.J, D.M = J, M; mo = np.arange(-M, M + 1); mo = mo[mo % 2 == 1]; D.jb = np.repeat(np.arange(J + 1), len(mo)); D.mb = np.tile(mo, J + 1); D.n = len(D.jb)
     say(f"|F| {np.abs(f.F).sum():.1e}")
     cols = [(j, p.M2 + 2) for j in (0, 1, 2, J // 4, J // 2, 3 * J // 4, J - 2, J - 1, J, J + 1)] + [(j, p.M2 + d) for j in (0, J, J + 1) for d in (4, 8, 16, 40)] + [(J + 1, m) for m in (2 * p.M2 + 1, 4 * p.M2 + 1)]
-    got = D.columns(f, cols, batch=16); T = Table(); bound = wide * (0.5 if mutate == "half" else 1.0)
-    for h, r in zip(cols, got): T.add("column |mu| > M2 / nk_point's wide", r["v"], bound, f"j {h[0]} mu {h[1]} value {r['v']:.4f}")
+    got = D.columns(f, cols, batch=16); T = Table(); key = "F" if mutate == "noidentity" else "v"
+    for h, r in zip(cols, got): T.add("column |mu| > M2 / nk_point's wide", r[key], wide, f"j {h[0]} mu {h[1]} value {r[key]:.4f}")
     for h, r in sorted(zip(cols, got), key=lambda q: -q[1]["v"])[:6]: say(f"j {h[0]} mu {h[1]}: |(1 - X'F')h| = {r['v']:.4f} (bound {wide})")
     return report(T, kw, f"D {Dn},{J},{M},,{mutate or ''}")
 
@@ -549,8 +550,8 @@ def main():
             T.add("near column / its own interpolation", r["v"], near_bound(zmax3[c] if mutate == "cos" else zmax[c], tV, 0, S), f"x {x:.4f} j {cols[c][0]} mu {cols[c][1]}")
         zw = max(s_["zw"] for s_ in (three if mutate == "cos" else S))
         T.add("column of w / its own interpolation", got[np_]["v"], near_bound(zw, tV, 0, S), f"x {x:.4f}")
-        xf = D.XF(f)[0]
-        T.add("|X'F| / bound on the box", xf, max(s_["R"] for s_ in three) if mutate == "cos" else nr[0], f"x {x:.4f}")
+        xv = D.XF(f)[0]
+        T.add("|X'F| / bound on the box", xv, max(s_["R"] for s_ in three) if mutate == "cos" else nr[0], f"x {x:.4f}")
         for h, r in zip(hi_, got[np_ + 1:]):
             T.add("column j >= J+2 / nearest node's high", r["v"], v["high"], f"x {x:.4f} j {h[0]} mu {h[1]}")
         for h, r in zip(wi_, got[np_ + 1 + len(hi_):]):
@@ -573,7 +574,7 @@ def main():
                 what = "w" if h == "w" else "Y"
                 T.add(f"ellipse {rb:g}: |(1 - X'F')h| / B, {what}", r["v"], bb[0], f"theta {th:.2f} h {h}")
                 T.add(f"ellipse {rb:g}: |F'h| / ((B-1)/|X'|), {what}", r["F"], (bb[0] - 1) / XO, f"theta {th:.2f} h {h}")
-            xf, ff = D.XF(f); T.add(f"ellipse {rb:g}: |X'F| / B", xf, bb[1], f"theta {th:.2f}"); T.add(f"ellipse {rb:g}: |F| / (B/|X'|)", ff, bb[1] / XO, f"theta {th:.2f}")
+            xv, ff = D.XF(f); T.add(f"ellipse {rb:g}: |X'F| / B", xv, bb[1], f"theta {th:.2f}"); T.add(f"ellipse {rb:g}: |F| / (B/|X'|)", ff, bb[1] / XO, f"theta {th:.2f}")
         say(f"ellipse {rb:g} done")
 
     return report(T, kw, f"{lo} {hi},{J},{M},{N},{mutate or ''}")

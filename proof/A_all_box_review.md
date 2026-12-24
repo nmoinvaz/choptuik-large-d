@@ -13,7 +13,7 @@ included.
 b812a23f7 encloses the norms. It also broke `nk_box.py`, and `nk_point.py` at D = ∞ (findings 7 and 3). 8cf68f039 mends
 both.
 
-Still open at 8cf68f039: findings 2, 4 and 5 (minor, code) and 6 and 8 (text). None of them changes a verdict as far as
+Still open at 849afcb66: findings 2, 4 and 5 (minor, code) and 6 and 8 (text). None of them changes a verdict as far as
 I can see. The probes found no value above a bound.
 
 ## Section 7, re-derived before the code was opened
