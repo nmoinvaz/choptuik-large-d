@@ -33,17 +33,22 @@ M = int(OPTS.get("M", "3"))
 MUT = OPTS.get("mutate")
 
 
-def patch_complex():
-    """lemma6_sector_M.xs_of with the imaginary radius too: x +- b becomes the square |Re|, |Im| <= b about each parameter"""
+def patch_complex(xc=None):
+    """lemma6_sector_M.xs_of with the imaginary radius too: x +- b becomes the square |Re|, |Im| <= b about each parameter. xc = (re, im) offsets
+    (decimal strings, one pair per parameter) of a complex POINT x^ + re + i im that replaces the centre when the box is 0 (--xc=re:im,re:im,..)"""
     import lemma6_sector_M as L6
     import fixed_point_M as FPM
     from flint import acb, arb, ctx
+    if xc is None and "xc" in OPTS:
+        xc = [tuple(t.split(":")) for t in OPTS["xc"].split(",")]
 
     def xs_of_c(M_, box="0"):
         ctx.prec = 320
         xs = FPM.ZEROS[M_]
         if box and float(box) > 0:
             return [acb(arb(v, arb(box)), arb(0, arb(box))) for v in xs]
+        if xc is not None:
+            return [acb(arb(v) + arb(re), arb(im)) for v, (re, im) in zip(xs, xc)]
         return [acb(v) for v in xs]
     L6.xs_of = xs_of_c
     return L6
@@ -68,8 +73,8 @@ def cmd_cover():
     cr = [(abs(arb(r[0])), abs(arb(r[1]))) for r in rec["C"]]
     names = ("A", "w/w_inf", "B3", "C3")
     out = {}
-    for shape, f in (("disc", 1), ("square", 2 ** 0.5)):
-        f = arb(f) if f == 1 else arb(2).sqrt()
+    for shape in ("disc", "square"):
+        f = arb(1) if shape == "disc" else arb(2).sqrt()
         half = [ho * f, ho * f] + [ho * f * (a + b_) + hi * f for a, b_ in cr]
         need = [abs(arb(x) - arb(pi)) + h for x, pi, h in zip(FPM.ZEROS[M], p, half)]
         out[shape] = dict(offset=[float(abs(arb(x) - arb(pi)).upper()) for x, pi in zip(FPM.ZEROS[M], p)], half=[float(h.upper()) for h in half],
@@ -98,8 +103,11 @@ def sample_points_c(M_, b, n, seed):
     while len(pts) < n:
         row = []
         for _ in range(M + 1):
-            r, t = random.uniform(0.2, 1.0), random.uniform(0, 2 * math.pi)
-            row.append(acb(arb(r * math.cos(t)) * b, arb(r * math.sin(t)) * b))
+            while True:                                          # a random point of the unit disc, not too small
+                u, v = random.uniform(-1, 1), random.uniform(-1, 1)
+                if 0.04 <= u * u + v * v <= 1:
+                    break
+            row.append(acb(arb(u) * b, arb(v) * b))
         pts.append(row)
     return pts[:n]
 
@@ -228,6 +236,7 @@ def cmd_b7cx():
     --chain=.. --chain_lnn=.. --chain_anchor=.. (a chain other than the J1 record's), --out=f"""
     B, J = b7_env(OPTS["work"])
     from flint import arb
+    import la
     H = J.H
     adj = OPTS.get("adj", os.path.join(HERE, "b7_M3_adj_M3_0.00855.json"))
     real_here = B.HERE
@@ -249,7 +258,7 @@ def cmd_b7cx():
         res[tag] = r
         print(f"{tag:8s}: ln C_E {r['lnCE']:.4f}  N_l {r['Nl']:.6e}  ||(I+R)^-1|| {r['inv']:.6f}  rho_Rk {r['rho_Rk']:.6f}  ln n0 (Krawczyk {r['ln_n0_krawczyk']}, degree {r['ln_n0_degree']})  ln C7 {r.get('lnC7')}")
     H.Inner = Orig
-    kE = math.exp(res["complex"]["lnCE"] - res["real"]["lnCE"])
+    kE = float(la.exp(arb(res["complex"]["lnCE"] - res["real"]["lnCE"])).upper())
     kl = res["complex"]["Nl"] / res["real"]["Nl"]
     kR = res["complex"]["inv"] / res["real"]["inv"]
     kRk = res["complex"]["rho_Rk"] / res["real"]["rho_Rk"]
@@ -258,6 +267,10 @@ def cmd_b7cx():
     out = dict(box=OPTS["box"], tubefac=OPTS["tubefac"], real=res["real"], complex=res["complex"], kappa=kap, chain=chain)
     if "out" in OPTS:
         json.dump(out, open(OPTS["out"], "w"), indent=1)
+    if MUT:
+        caught = res["complex"]["ln_n0"] is None
+        print(f"MUTATION {MUT}: no ln n may pass: {'caught' if caught else 'NOT caught'}")
+        return 1 if caught else 3
     return 0
 
 
@@ -334,7 +347,7 @@ def cmd_growth():
           f" (shifts {float((mu_lo - fr0['mu_lo']).mid()) / float(eta.mid()):.3f} eta, {float((mu_hi - fr0['mu_hi']).mid()) / float(eta.mid()):.3f} eta)")
     for nm, z in pts.items():
         zz = mp.mpf(z.mid().str(30, radius=False))
-        direct = max(abs(zz ** l) for l in ev)                       # mpmath, the midpoint matrix: independent of the ball frame
+        direct = max(abs(mp.power(zz, l)) for l in ev)                       # mpmath, the midpoint matrix: independent of the ball frame
         bound = mp.mpf(la.pow_arb(z, mu_use).upper().str(30, radius=False))
         good = bound >= direct * (1 - mp.mpf("1e-6"))
         ok &= bool(good)
@@ -373,8 +386,109 @@ def cmd_chainreccx():
     return 0
 
 
+def cmd_pointcmp():
+    """the segment sups and the label frame at complex POINTS of the polydisc (`seg --box=0 --xc=..`, files --pts=a,b,..) against a record --rec: every
+    point value must be below (mu_lo: above) the record's. With --rec = the REAL box record of J1_close_M3 the same check is the control: points off
+    the real axis may exceed it (exit 1 = caught)"""
+    rec = json.load(open(OPTS["rec"]))
+    keys = ("gF", "gP", "gC", "kP", "kC", "R_phi", "R_C", "TF", "G", "vt_lip")
+    worst, bad = {}, []
+    for pf in OPTS["pts"].split(","):
+        pt = json.load(open(pf))
+        for k in keys:
+            r = pt["sups"][k] / rec["sups"][k]
+            worst[k] = max(worst.get(k, 0), r)
+            if r > 1 + 1e-12:
+                bad.append((pf, k, r))
+        for k in ("P", "F", "C", "v"):
+            r = pt["sups"]["ell"][k] / rec["sups"]["ell"][k]
+            worst["ell" + k] = max(worst.get("ell" + k, 0), r)
+            if r > 1 + 1e-12:
+                bad.append((pf, "ell" + k, r))
+        for k in ("mu_hi", "nV", "nVi", "delta"):
+            r = pt["frame"][k] / rec["frame"][k]
+            worst["frame_" + k] = max(worst.get("frame_" + k, 0), r)
+            if r > 1 + 1e-12:
+                bad.append((pf, "frame_" + k, r))
+        r = rec["frame"]["mu_lo"] / pt["frame"]["mu_lo"]
+        worst["frame_mu_lo"] = max(worst.get("frame_mu_lo", 0), r)
+        if r > 1 + 1e-12:
+            bad.append((pf, "frame_mu_lo", r))
+    print("largest point / record: " + ", ".join(f"{k} {v:.9f}" for k, v in worst.items()))
+    print(f"{len(bad)} violations" + (": " + ", ".join(f"{os.path.basename(a)}:{b} {c:.9f}" for a, b, c in bad[:6]) if bad else ""))
+    return 1 if bad else 0
+
+
+def cmd_flowcmp():
+    """the label flow at complex POINTS (`flow --box=0 --xc=..`, --pts=a,b) against the polydisc record --rec: every entry of the raw 4 x 4 matrix of a point
+    lies in the record's ball (centre distance <= radius_rec + radius_point, per entry, radius = max(Re rad, Im rad) stored: times sqrt 2), and
+    ||R~||, ||(I+R~)^-1||, Sigma of the point are below the record's. --shrink=f multiplies the record's radii by f (the control: f = 1e-3 must fail)"""
+    rec = json.load(open(OPTS["rec"]))
+    f = float(OPTS.get("shrink", "1"))
+    worst_ratio, bad = 0.0, []
+    for pf in OPTS["pts"].split(","):
+        pt = json.load(open(pf))
+        for i in range(4):
+            for j in range(4):
+                a, b = pt["raw_mid"][i][j], rec["raw_mid"][i][j]
+                dist = abs(complex(*a) - complex(*b))
+                rad = (pt["raw_rad"][i][j] + rec["raw_rad"][i][j] * f) * 1.4142135623730951
+                worst_ratio = max(worst_ratio, dist / rad)
+                if dist > rad:
+                    bad.append((os.path.basename(pf), i, j, dist / rad))
+        for k in ("norm_R", "norm_IR_inv", "Sigma"):
+            if pt[k] > rec[k] * (1 + 1e-12):
+                bad.append((os.path.basename(pf), k, pt[k] / rec[k]))
+        print(f"{os.path.basename(pf)}: ||R~|| {pt['norm_R']:.8f} (record {rec['norm_R']:.8f}), inv {pt['norm_IR_inv']:.8f} ({rec['norm_IR_inv']:.8f}), Sigma {pt['Sigma']:.6f} ({rec['Sigma']:.6f})")
+    pts = [json.load(open(pf)) for pf in OPTS["pts"].split(",")]
+    spread = max((abs(complex(*a["raw_mid"][i][j]) - complex(*b["raw_mid"][i][j])) for a in pts for b in pts for i in range(4) for j in range(4)), default=0.0)
+    rr = max(max(r) for r in rec["raw_rad"])
+    print(f"largest entry distance / (sum of radii) = {worst_ratio:.4g}; spread of the points' raw matrices {spread:.2e} against the record's radius {rr:.2e}; {len(bad)} violations"
+          + (": " + str(bad[:4]) if bad else ""))
+    return 1 if bad else 0
+
+
+def cmd_jarc():
+    """b8m3_lcj.py's J-arc over the complex box --box: the program refuses a box that is not one of its certified ones (CERT_BOXES: uniq, zero), which exist so
+    that the box contains Theorem A(3)'s zero. The polydisc contains `uniq`, so the guard is widened to it here and nowhere else. --log=lc lip record
+    (b8m3_lc.py lip 82 --box=B --outer=arc --out=) --L0=82 --json=out"""
+    sys.argv = [sys.argv[0], "--outer=arc", f"--log={OPTS['log']}", f"--L0={OPTS.get('L0', '82')}", f"--json={OPTS['json']}"]
+    import b8m3_lcj as LJ
+    LJ.CERT_BOXES[3] = LJ.CERT_BOXES[3] + (OPTS["box"],)
+    return LJ.main()
+
+
+def cmd_summary():
+    """the numbers of proof/B7_M3_complex.md 3 from the records of b7_M3_complex.sh: per box b the tube, the label flow, the closing and kappa. --raw=D --boxes=b1,b2,.. --out=f"""
+    raw = OPTS["raw"]
+    real = json.load(open(os.path.join(HERE, "j1_close_M3_flow_0.00855.json")))
+    rows = []
+    for b in OPTS["boxes"].split(","):
+        def ld(name):
+            pth = os.path.join(raw, name)
+            return json.load(open(pth)) if os.path.exists(pth) else None
+        t, f, cl, cu = ld(f"tube_cx_{b}.json"), ld(f"flow_cx_{b}_0.00855.json"), ld(f"close_cx_{b}.json"), ld(f"close_cx_{b}_U.json")
+        kj, ku = ld(f"b7cx_{b}_J1chain.json"), ld(f"b7cx_{b}_Uchain.json")
+        row = dict(box=b, tube_ok=t and t["ok"], rho_box=t and t["rho_box"], tubefac=t and t["tubefac"], lip=t and t["lip"], ratio_to_sampled=t and t["ratio_to_sampled"])
+        if f:
+            row.update(norm_R=f["norm_R"], inv=f["norm_IR_inv"], Sigma=f["Sigma"], Xi=f["sup_Xi"], wP=f["sup_wP"], radius=max(max(r) for r in f["IR_rad"]),
+                       kR=f["norm_R"] / real["norm_R"], kinv=f["norm_IR_inv"] / real["norm_IR_inv"], kSigma=f["Sigma"] / real["Sigma"], kXi=f["sup_Xi"] / real["sup_Xi"], kwP=f["sup_wP"] / real["sup_wP"])
+        for tag, c in (("close_J1", cl), ("close_U", cu)):
+            if c:
+                row[tag] = dict(rho=[r["rho"] for r in c["rows"]], lnn=[r["lnn"] for r in c["rows"]], ok=all(r["ok"] for r in c["rows"]))
+        for tag, k in (("J1", kj), ("U", ku)):
+            if k:
+                row["b7_" + tag] = dict(kappa=k["kappa"], ln_n0_krawczyk=k["complex"]["ln_n0_krawczyk"], ln_n0_degree=k["complex"]["ln_n0_degree"], lnC7=k["complex"]["lnC7"],
+                                        lnCE=k["complex"]["lnCE"], Nl=k["complex"]["Nl"])
+        rows.append(row)
+        print(json.dumps(row)[:600])
+    if "out" in OPTS:
+        json.dump(dict(real_flow=dict(norm_R=real["norm_R"], inv=real["norm_IR_inv"], Sigma=real["Sigma"], Xi=real["sup_Xi"], wP=real["sup_wP"]), rows=rows), open(OPTS["out"], "w"), indent=1)
+    return 0
+
+
 def main():
-    return dict(chainreccx=cmd_chainreccx, h2cx=cmd_h2cx, cover=cmd_cover, tube=cmd_tube, exec=cmd_exec, m1start=cmd_m1start, mkwork=cmd_mkwork, b7cx=cmd_b7cx, reflect=cmd_reflect, growth=cmd_growth)[CMD]()
+    return dict(summary=cmd_summary, jarc=cmd_jarc, flowcmp=cmd_flowcmp, pointcmp=cmd_pointcmp, chainreccx=cmd_chainreccx, h2cx=cmd_h2cx, cover=cmd_cover, tube=cmd_tube, exec=cmd_exec, m1start=cmd_m1start, mkwork=cmd_mkwork, b7cx=cmd_b7cx, reflect=cmd_reflect, growth=cmd_growth)[CMD]()
 
 
 if __name__ == "__main__":
