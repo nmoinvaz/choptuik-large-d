@@ -31,7 +31,7 @@ JC, MC = 70, 91                          # powers and odd harmonics of the centr
 CDEG = 9                                 # degree of the centre polynomial over [0, BMAX]
 KDEG = 7                                 # degree of the centre polynomial over one interval
 PD, PA = 7, 3                            # degrees of the interpolants of DF and of the approximate inverse
-RDISC = Fraction(4, 1000)                # radius in e of the disc on which DF is bounded
+RDISC = Fraction(2, 1000)                # radius in e of the disc on which DF is bounded
 UP = 1 + 1e-9                            # covers the rounding of sums of nonnegative floats
 UNIT = 2.0 ** -53
 
@@ -1214,7 +1214,10 @@ def run_interval(cfg):
     path = record_path(cfg, cfg.k)
     if os.path.exists(path) and not cfg.redo and not cfg.probe:
         rec = json.load(open(path))
-        if rec.get("code_sha256") == code_hash():
+        width = Fraction(cfg.bmax) / cfg.cut
+        now = dict(code_sha256=code_hash(), centre_sha256=load_centre(cfg.centre)[1], a=str(cfg.k * width),
+                   b=str((cfg.k + 1) * width), J=cfg.J, M=cfg.M, nu1=cfg.nu1, L=cfg.L, Jw=cfg.Jw, mutate=cfg.mutate)
+        if all(rec.get(k) == v for k, v in now.items()):
             say(f"{path} exists: closes = {rec['closes']}")
             return 0 if rec["closes"] else 1
     t0 = time.time()
@@ -1266,6 +1269,7 @@ def cover(cfg):
         pos = b
         if not r["closes"]: say(f"[{a}, {b}] does not close"); ok = False
         if r["centre_sha256"] != h: say(f"[{a}, {b}] was run with another centre"); ok = False
+        if r["code_sha256"] != recs[0]["code_sha256"]: say(f"[{a}, {b}] was run with other code"); ok = False
     if pos != Fraction(cfg.bmax): say(f"gap: nothing covers [{pos}, {cfg.bmax}]"); ok = False
     joins = []
     for left, right in zip(recs, recs[1:]):
