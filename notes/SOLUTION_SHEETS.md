@@ -112,8 +112,9 @@ The real crossings at D 44.42, 46.49 and 49.18 are not joins: the solutions diff
 
 ## 5. Reproduce
 
-From the repository root, with mpmath and python-flint. Each command uses 4 processes and ran in under 10 minutes on an
-M5 Pro that was shared with other jobs; the longest, a strong grid with noise, took 9.9. `RUNS` is any directory.
+From the repository root, with mpmath and python-flint. Each command uses at most 4 processes and ran in under 10
+minutes on an M5 Pro that was shared with other jobs; the longest, a strong grid with noise, took 9.9. `RUNS` is any
+directory.
 
 ```
 python3 hp/solution_sheets.py check                                    # --mutate=sheet|noise|branch|smooth exit 1
