@@ -2,7 +2,7 @@
 """March one solution up in D from solved states on one grid, the predictor built up from the first one (#1326).
 
     python3 ladder_8up_march.py OUT_DIR SEED.npz [...] --to=74 [--miss=1e-7] [--h0=1e-6] [--h1=1e-3] [--kf=5] [--threads=2]
-                                [--it=16] [--stop_over=N] [--first=STEP] [--solves=N]
+                                [--it=16] [--stop_over=N] [--first=STEP] [--keep=0.23] [--solves=N]
 
 Each D starts from the polynomial in D through the last solved states, of degree up to 5, and takes Newton on the whole tied
 system with the rule of ladder_8up_double.py. The tail's ties are the start's own ratios, which a polynomial of states with the
@@ -10,8 +10,8 @@ same ratios keeps. The horizon series' length ks is the last seed's.
 
 The first step is --h0 from one state (a constant start), the second --h1 along the secant. After that the step is the longest,
 up to four times the last, for which the predictions of degree k and k - 1 differ by --miss or less in the weighted unknowns.
-A D is solved at |F| 1e-31 or less within --it steps. One that needs more than 5 halves the next step, and one not solved is
-retried at half the step; under 1e-10 the march ends. With --stop_over, a solved start of degree 3 or more that needed over
+A D is solved at |F| 1e-31 or less within --it steps. One of 6 steps or fewer lets the step grow, 7 or 8 keep it, and more halve
+it, though not below --keep. One not solved is retried at half the step; under 1e-10 the march ends. With --stop_over, a solved start of degree 3 or more that needed over
 that many steps ends it with exit 3. Exit 0 where --to is reached.
 """
 import os
@@ -99,7 +99,7 @@ def solve(meta, D, start, kf, threads, it, ties=None):
 
 
 def main(argv):
-    o = dict(miss="1e-7", h0="1e-6", h1="1e-3", kf="5", threads="2", it="16", stop_over="0", first="", solves="1000")
+    o = dict(miss="1e-7", h0="1e-6", h1="1e-3", kf="5", threads="2", it="16", stop_over="0", first="", keep="0.23", solves="1000")
     o.update(a[2:].split("=", 1) for a in argv if a.startswith("--"))
     out, *seeds = [a for a in argv if not a.startswith("--")]
     os.makedirs(out, exist_ok=True)
@@ -152,7 +152,7 @@ def main(argv):
               f"first {first:.1e}, predicted Delta {mp.nstr(delta(start), 34)}, {took:.0f} s, {path}", flush=True)
         known.append((next_D, z))
         D, last, retry = next_D, h, None
-        cap = h / 2 if need > 5 else None
+        cap = max(h / 2, mp.mpf(o["keep"])) if n > 8 else h if n > 6 else None
         if k >= 3 and 0 < int(o["stop_over"]) < n:
             print(f"STOP: a start of degree {k} needed {n} steps at D {name}", flush=True)
             return 3
