@@ -34,7 +34,7 @@ in double precision from the truncated series on arg u = +-3 pi/4, then the arc 
 Mutations (each must exit 1; for K6 only rough): gamma  (gamma_k = +b_k, K4 and K5),  norm  (factor pi instead of 2 pi, K5),
 zero  (K3 and K5 at a point 1e-3 off the zero),  series  (the recursion's Y_(5,1) multiplied by 1 + 1e-6, K0),
 rough  (K6: the made-up function is not smooth at the zero, |dp|^(1/2)).
-Needs no 80-bit longdouble. About 10 min on one process."""
+Needs no 80-bit longdouble. About 40 s on one process."""
 import csv
 import math
 import os

@@ -136,7 +136,7 @@ gives
 
 ## 6. The program
 
-**Reruns, M = 1** (`~/out364linkrev/runs/r2_M1_*.log`, 277–287 s each, 1200 bits):
+**Reruns, M = 1** (run logs of the review, not in the repository; 277–287 s each, 1200 bits):
 
 | run | exit | decisive line |
 |---|---|---|
@@ -180,7 +180,7 @@ no reflection. Its limit is the m sum cut at its smallest term (about 1/(4u) ter
 6×10⁻⁴ at 0.04, 2×10⁻² at 0.0625, 0.54 at 0.09 (fails by design). It is sensitive to the exponents: ε = 10⁻¹⁰ gives
 1.2×10⁻², ε = 10⁻⁸ 3.5×10⁻², above the limit 5×10⁻³ (the high corrections a_(k,m) absorb the error).
 **Mutations, all exit 1:** `gamma` (γ = +b: K4 1.6, K5 1.0); `norm` (π for 2π: K5 0.50); `zero` (point 10⁻³ off: K3
-radius 0.0058, K5b 1.6); `series` (Y_(5,1) × (1 + 10⁻⁶): K0 5.6×10⁻¹³). Logs: `~/out364linkrev/runs/check_*.log`.
+radius 0.0058, K5b 1.6); `series` (Y_(5,1) × (1 + 10⁻⁶): K0 5.6×10⁻¹³). Logs as above.
 
 ## 7. Section 4.2 (five steps open; A_all.md closes none)
 
