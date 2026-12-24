@@ -24,8 +24,8 @@ extrapolate writes the inputs of a zero that has not been computed: F_nu/F_1^nu 
 given ones, at A^2 = --A2, and Delta0 the same way. --check compares with a computed one.
 
 index needs the solutions' numbers only. At one D every scaled unknown is close to a polynomial in 1/(n + 1), n the solution's number,
-and so are the ratios of neighboring harmonics of p1, up to 11; past 11 each change of the ratio is half the last one. RATIOS.json has them
-for ladder_reduce.py's --ratios. Each given solution is first predicted from its five nearest others: a misfit well above
+and so are the ratios r3 = h3/h1 and r5 of neighboring harmonics of p1. For 7, 9 and 11 the quotient r_j/r_(j-2) is a quadratic in 1/(n + 1),
+as it hardly changes with n. Past 11 h_j goes as rho^j j^-p, with p from r11/r9. RATIOS.json has them for ladder_reduce.py's --ratios. Each given solution is first predicted from its five nearest others: a misfit well above
 1e-2 means a wrong state or a wrong number.
 """
 import json
@@ -33,9 +33,11 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "solver", "proof")]
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
+
+import la  # noqa: E402     double-double least squares
 
 
 def weights(xs, x):
@@ -202,9 +204,17 @@ def index(out, table, o):
     def predict(n, use):
         w = weights([1 / (k + 1) for k in use], 1 / (n + 1))
         g, c = sum(a * zs[k] for a, k in zip(w, use)), {k: coef(zs[k]) for k in use}
-        q = {j: sum(a * c[k][j] / c[k][j - 2] for a, k in zip(w, use)) for j in range(3, 12, 2)}
+        rat = {k: {j: c[k][j] / c[k][j - 2] for j in range(3, 12, 2)} for k in use}
+        q = {j: sum(a * rat[k][j] for a, k in zip(w, use)) for j in (3, 5)}
+        x = np.array([1 / (k + 1) for k in use])
+        X, X1 = np.vander(x, min(3, len(x))), np.vander([1 / (n + 1)], min(3, len(x)))
+        for j in (7, 9, 11):
+            quo = np.array([rat[k][j] / rat[k][j - 2] for k in use])
+            q[j] = q[j - 2] * complex((X1 @ la.lstsq(X, quo.real)[0])[0], (X1 @ la.lstsq(X, quo.imag)[0])[0])
+        lg = lambda j: np.log((j - 2) ** 2 / (j * (j - 4)))   # noqa: E731
+        pw = np.log(abs(q[11] / q[9])) / lg(11)
         for j in range(13, 24, 2):
-            q[j] = q[j - 2] + (q[j - 2] - q[j - 4]) / 2
+            q[j] = q[j - 2] * np.exp(pw * lg(j))
         a, p = coef(g)[1], np.zeros(M)
         for j in range(1, 24, 2):
             a = a * q.get(j, 1.0)
@@ -215,10 +225,12 @@ def index(out, table, o):
     for k in ns:
         use = sorted(sorted((q for q in ns if q != k), key=lambda q: abs(q - k))[:5])
         if len(use) >= 3:
-            g = predict(k, use)[0]
+            g, q = predict(k, use)
+            c = coef(zs[k])
             off = float(np.linalg.norm(g - zs[k]) / np.linalg.norm(zs[k]))
             bad += k == ns[-1] and off > 1e-2
-            print(f"  solution {k} from {use}: relative misfit {off:.1e}, Delta {g[-1]:.6f} for {zs[k][-1]:.6f}")
+            print(f"  solution {k} from {use}: relative misfit {off:.1e}, Delta {g[-1]:.6f} for {zs[k][-1]:.6f}, ratios off by "
+                  + " ".join(f"{j}: {abs(q[j] - c[j] / c[j - 2]):.1e}" for j in (3, 5, 7, 9, 11)))
     n = int(o["n"])
     g, q = predict(n, ns)
     z = unscale_s(g, D, M, K)
