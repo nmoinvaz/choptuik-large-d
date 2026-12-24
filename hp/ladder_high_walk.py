@@ -2,25 +2,62 @@
 """Walk one echoing solution up in D with ladder_reduce.py, one D at a time, each D with its own horizon length (#1326).
 
     python3 ladder_high_walk.py OUTDIR --states=S1.npz,S2.npz,... --D=170:504,200:504 [--kf=5,7] [--deg=2] [--threads=4]
-            [--mutate=left] [--tail=5 --quot=Q.json] [--kc=260] [--top=23]
+            [--mutate=left] [--tail=5 --quot=Q.json [--qstates=S.npz,...]] [--kc=260] [--top=23]
 
---D lists D:ks. Each D starts from the polynomial in 1/(D - 2) through the deg + 1 nearest of the given and the already
+--D lists D:ks or D:ks:kf, the last with "+" between the stages (5+7), in place of --kf at that D. With --qstates the tail's
+first quotient (r7/r5 over r5/r3, r_n = harmonic n of p1 over harmonic n - 2) is the solution's own: from these states and
+the solved ones with harmonic 7 free, by the polynomial in 1/(D - 2) through the three nearest; the quotients above are
+--quot's. The table used is OUTDIR/quot_D{D}.json. Each D starts from the polynomial in 1/(D - 2) through the deg + 1 nearest of the given and the already
 solved states, and its log is OUTDIR/D{D}.log. A D whose start is not near the solution is ended at once: the largest
 first gain after "directions taken again" below --min_gain (1e17), or |s| at the first point above --max_s (1e-14). The
 walk ends at the first D that is not solved, with exit code 1.
 """
+import json
 import os
 import re
 import subprocess
 import sys
 import time
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def quotient(path):
+    """D, kfreeze and (r7/r5) / (r5/r3) of a stored state"""
+    z = np.load(path, allow_pickle=True)
+    meta = json.loads(z["meta"].item())
+    M = int(meta["M"])
+    p, th = z["zh"][:M], np.pi * np.arange(M) / M
+    c = {n: complex(p @ np.cos(n * th), p @ np.sin(n * th)) for n in (3, 5, 7)}
+    return float(meta["D_str"]), int(meta["kfreeze"]), (c[7] / c[5]) / (c[5] / c[3])
+
+
+def quot_table(sources, table, D, out):
+    """table with its quotient 7 replaced by the solved states' at D"""
+    at = {}
+    for path in sources:
+        d, kf, q = quotient(path)
+        if kf >= 7:
+            at[d] = q  # a later source at the same D replaces an earlier one
+    t = lambda d: 1.0 / (d - 2.0)
+    use = sorted(at, key=lambda d: abs(t(d) - t(float(D))))[:3]
+    q = 0j
+    for a in use:
+        w = np.prod([(t(float(D)) - t(b)) / (t(a) - t(b)) for b in use if b != a])
+        q += complex(w) * at[a]
+    with open(table) as fh:
+        got = json.load(fh)["quotients"]
+    got["7"] = [q.real, q.imag]
+    with open(out, "w") as fh:
+        json.dump(dict(quotients=got, D=D, from_D=use), fh)
+    return f"quotient 7 {q.real:.5f}{q.imag:+.5f}i from D " + " ".join(f"{d:g}" for d in use)
 
 
 def main(argv):
     o = dict(states="", D="", kf="5,7", deg="2", threads="4", mutate="none", tail="0", quot="", kc="0", top="0", min_gain="1e17",
-             max_s="1e-14")
+             max_s="1e-14", qstates="")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -33,17 +70,25 @@ def main(argv):
     folder = os.path.abspath(pos[0])
     os.makedirs(folder, exist_ok=True)
     states = [os.path.abspath(p) for p in o["states"].split(",")]
+    qstates = [os.path.abspath(p) for p in o["qstates"].split(",") if p]
     for item in o["D"].split(","):
-        D, ks = item.split(":")
+        D, ks, kf = (item.split(":") + [""])[:3]
+        kf = kf.replace("+", ",") or o["kf"]
         cmd = [sys.executable, "-u", os.path.join(HERE, "ladder_reduce.py"), "walk", folder, "--states=" + ",".join(states),
                f"--D={D}", f"--ks={ks}", "--near=1e-10", "--approach=held", "--dt=0.05", "--dt_max=0.2"]
-        cmd += [f"--{k}={o[k]}" for k in ("kf", "deg", "threads", "mutate")]
+        cmd += [f"--kf={kf}"] + [f"--{k}={o[k]}" for k in ("deg", "threads", "mutate")]
+        note = ""
         if o["tail"] != "0":
-            cmd += [f"--tail={o['tail']}", f"--quot={os.path.abspath(o['quot'])}"]
+            quot = os.path.abspath(o["quot"])
+            if qstates:
+                out = os.path.join(folder, f"quot_D{D}.json")
+                note = quot_table(qstates, quot, D, out)
+                quot = out
+            cmd += [f"--tail={o['tail']}", f"--quot={quot}"]
         cmd += [f"--{k}={o[k]}" for k in ("kc", "top") if o[k] != "0"]
         t0, again, far = time.time(), False, ""
         with open(os.path.join(folder, f"D{D}.log"), "a") as log:
-            log.write("cmd " + " ".join(cmd) + "\n")
+            log.write("cmd " + " ".join(cmd) + "\n" + note + "\n")
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             for line in p.stdout:
                 log.write(line)
@@ -63,10 +108,12 @@ def main(argv):
             rc = p.wait()
             end = f"STOP: the start is not near the solution: {far}" if far else f"rc {rc}"
             log.write(end + "\n")
-        print(f"D {D}, ks {ks}: {end}, {time.time() - t0:.0f} s", flush=True)
+        print(f"D {D}, ks {ks}, kf {kf}: {end}, {time.time() - t0:.0f} s. {note}", flush=True)
         if rc or far:
             return 1
         states.append(os.path.join(folder, f"D{D}.npz"))
+        if qstates:
+            qstates.append(states[-1])
     return 0
 
 
