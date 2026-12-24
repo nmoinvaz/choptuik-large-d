@@ -1,7 +1,8 @@
 # A second, blind implementation of the echoing solution as a convergent series at the centre (#361)
 
-Status: this is a numerical check, not a proof. It does not use the branch `wip/i361-convergent`. Section 1 was
-committed before any numerics. Sections 2 onward are added as the runs finish.
+Written by Claude (Anthropic) for #361; not reviewed. Status: this is a numerical check, not a proof. Sections 1 to 4
+were written and committed without opening the branch `wip/i361-convergent`; section 5 compares with it afterwards.
+Section 1 was committed before any numerics.
 
 ## Verdict
 
@@ -545,9 +546,9 @@ differs from its text. Against the stored direct rows:
   5e-6 from the stored one). At J = 80 the restricted model is less accurate than the model with c(0, θ) free at M = 15
   (5e-6 against 8e-10 at D = 30), so the light-cone condition is not idle at finite J.
 * Its D = 27 value (1.98035, "wrong") is the M = 9 value. With M = 15 and c(0, θ) = 1 at J = 80 the value is 2.00060 and
-  with c(0, θ) free 1.9985–2.0006 by interpolation of D = 28 and 26 (1.98641, 2.01095). So the failure at D = 27 of its
-  run is a failure of M = 9, not of the radius of convergence: the wall for this solver is D about 16 and for J = 80 at
-  M = 15 D about 26.
+  with c(0, θ) free about 1.9987 by linear interpolation between D = 28 and 26 (1.98641, 2.01095). So the failure at D =
+  27 of its run is a failure of M = 9, not of the radius of convergence: the wall for this solver is D about 16 and for
+  J = 80 at M = 15 D about 26.
 
 ### 5.3 Its sentences, sections 1 to 3
 
