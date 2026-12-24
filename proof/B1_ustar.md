@@ -11,11 +11,12 @@ besides. (M) has a proof since ([B1_ustar_M.md](B1_ustar_M.md)), and its review
 ([B1_ustar_M_review.md](B1_ustar_M_review.md)) finds a shorter one: a crude Groenwall bound with weights ½ρ on P and
 0.01ρ on C closes along every ray at n = e^{L₀} itself. That bound is *certified* by two independent programs
 ([B1_ustar_M_second.md](B1_ustar_M_second.md)), which also encloses the inputs J1_lemma §8 only states. Chain C gives n₀
-= e^{65}, C₇ = e^{43.48}. **Chain E7 (§7), at u\* = 0.01359556, is the
-threshold to quote: n₀ = e^{62.5}, C₇ = e^{41.12}.** It is chain E4 ([B1_ustar_M_second.md](B1_ustar_M_second.md) 4, n₀ =
-e^{63.7}, C₇ = e^{42.35}) with two changes, and its second readers ([B1_ustar_E4_review.md](B1_ustar_E4_review.md),
-[B1_ustar_E7_review.md](B1_ustar_E7_review.md)) find that every link holds. The review also found that the thresholds "split closes from" use the amplitude of the
-older record; with each chain's own, A closes from 56.5 and B from 58.0, still below L₀.
+= e^{65}, C₇ = e^{43.48}. **Chain E7 (§7), at u\* = 0.01359556, is the threshold to quote: n₀ = e^{62.5},
+C₇ = e^{41.12}.** It is chain E4 ([B1_ustar_M_second.md](B1_ustar_M_second.md) 4, n₀ = e^{63.7}, C₇ = e^{42.35}) with
+two changes, and its second readers ([B1_ustar_E4_review.md](B1_ustar_E4_review.md),
+[B1_ustar_E7_review.md](B1_ustar_E7_review.md)) find that every link holds. The review also found that the thresholds
+"split closes from" use the amplitude of the older record; with each chain's own, A closes from 56.5 and B from 58.0,
+still below L₀.
 
 ## 0. Verdict
 
@@ -133,3 +134,22 @@ so the curve flattens near 0.0135 (about e^64, not run). **Forecasts** (`forecas
 ```
 bash b1_ustar_chain.sh outB 0.01199025 0.1095 0.00888 67 b1_ustar_h8_L67_zb0.0092.json 0.139 1,1000,10,20   # chain B, 40 min
 ```
+
+## 7. Chain E7: what changes against E4 (#366)
+
+E7 is E4's u\*, r_p = 0.139 and r₁ = 0.00888 with L₀ = 62.5, pad 10⁻⁸, and two changes. (a) F′ takes R_Φ and R_C per
+panel, the largest over the cells its polar box meets (`b1_ustar_E4_levers.py flow`): 38.8 at the start to 78.68 at u\*,
+not one supremum 218.18; Σx_Φ is 29 472 (K_f) and 29 608 (box) against 101 041. It needs only that the 120 cells cover
+the path, since Claim 1 reads the constants at points. (b) Lemma S's ball is ρ ← 1.05F/(1 − lip(ρ)) while it falls, not
+4F/(1 − lip₀) (`b5_bounds.py --ball=tight`): ρ = 7.419×10¹⁷ against 2.826×10¹⁸, lip 0.92893, F + lip ρ < ρ by 0.34 % of
+ρ. ρ only sets the tube; the identification of y⁺ − Y_N with the fixed point does not use it. The run writes the tube
+file (`b5_path_review.py tube`) with its ball, r_p, L₀ and box, and the flows refuse another. (H8) at L₀ 62.5: δ_Φ 749.6
+≤ 1000.
+
+**The link that sets the threshold is L₀ = 62.5**; B7's degree test is at 62.395 (grid 62.40; C₇ = e^{41.112}, quoted
+e^{41.12}), 0.105 below. The rest holds below: the split of G5 closes from 61.5 (r_tot 0.8622 at 62.5), H2's pad needs
+2.62×10⁻⁹ of the 10⁻⁸ given, (M) has G 24.81 and ln(bound/half ball) −22.20 (second program), −18.62 (first). **To lower
+it:** L₀ down to 62.4 (a new (H8) record), then B7 sets it, at most 0.105 in all; B7's terms: −ln min\|J_D\| = 24.363 is
+∝ −ln h with h = 10⁻⁹ (h = 10⁻⁸ gains 2.30; Theorem A over X at 10⁻⁸ not run); ln Σx_Φ = 10.29, and a sharper lemma S
+(series terms at u\* 4×10⁻²² against a tube of 1.1×10⁻⁶) could take R_Φ from 78.7 toward 32, at most 0.9; u\* is capped
+by D's edge 0.013662. *Certified* on chain C's terms, *conditional* as E4's. Command: `b1_ustar_chain.sh`'s header.

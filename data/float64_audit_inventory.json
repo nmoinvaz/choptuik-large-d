@@ -79,7 +79,7 @@
   "kind": "S",
   "producers": "solver/proof/b1_ustar_table.py;solver/proof/b5_path_review.py;solver/proof/b5_flow.py;solver/proof/b5_jump.py;solver/proof/b7_ift.py;solver/proof/b1_ustar_M_second.py",
   "imports": "",
-  "command": "solver/proof/b1_ustar_chain.sh's header (chains C and E7); solver/proof/b1_ustar_M_second.py --numeric --json=b1_ustar_M_second.json",
+  "command": "solver/proof/b1_ustar_chain.sh's header (chain C; chain E7 with --ball=tight --cells=panel, and its M records by b1_ustar_M_rev.py and b1_ustar_M_second.py --chains=E7 --ball=tight); solver/proof/b1_ustar_M_second.py --numeric --json=b1_ustar_M_second.json",
   "inputs": "repository",
   "cost": "",
   "found_by": "the check",
