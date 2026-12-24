@@ -68,6 +68,38 @@ J 50, M 27 the same command closes only with r = 3.0e-15 (R 5.14e-16, Z 0.6599).
 section 3 of the note, store the file and the log in the raw-data repository, and add the row with
 `nk_certificates.py`.
 
+**F7. Nothing in the program ties `Thin` to the matrices K_m, and a wrong order of the recursion is not seen.** `Thin`
+is a second implementation of K(l + x). The residuals of Z and Y are formed with it, so an error in it from order 1 on
+gives a wrong Z whose residual, formed with the same error, is small. On a scratch copy with one planted sign in the
+x-recursion of `Thin.columns`, `dump` accepts the piece (exit 0). Its near is 41404 at the origin piece against 65780
+with the right code, so no bound flags it, and its `dlog` is off by 0.525 rad. A planted sign in `Thin.rows` is also
+accepted, and the actual residual of Y is then 2.9e11 times its bound. The probe catches both. The code as committed
+is right (section 3). Proposed, comparing orders 0 and 1 in every piece:
+
+```diff
+             Z.append(z); p, nxt = map(every, zip(*[f_(z[:n, i]) for i, f_ in enumerate(cols)])); ...
++            if m < 2: assert np.abs(th.floats(p) - sum(K[i][:, inc] @ Z[m - i][:n] for i in range(m + 1))).max() < 1e-9 * max(1.0, float(np.abs(Z[0][:n]).sum(0).max())), ("Thin and K disagree at order", m)
+@@ the rows
+             Y.append(y); p, nxt = map(every, zip(*[f_(y[i, :n]) for i, f_ in enumerate(lines)])); p, nxt = (tuple(v_.T for v_ in q_) for q_ in (p, nxt)); ...
++            if m < 2: assert np.abs(th.floats(p) - sum(Y[m - i][:, :n] @ K[i] for i in range(m + 1))).max() < 1e-9 * max(1.0, float(np.abs(Y[0][:, :n]).sum(1).max())), ("Thin and K disagree at row order", m)
+```
+
+With both lines, six pieces at J 30, M 15 pass (exit 0), and each planted sign stops the piece at order 1 (exit 1).
+The tolerance has not been tried at J 92, M 41.
+
+**F8. `join` accepts a phase that is not within its error of an integer.** It reports a count when
+\|k − n\| + d \lt 0.5, where k is the phase over π and d its bound. Both ends of the upper contour are on the real axis,
+where the determinant is real, so a right k is within d of an integer. With the `dlog` of one piece of 214 moved by
+0.525, `join` prints 3.167113 ± 7.4e-03 and counts 3 (exit 0). This is the only test over the whole contour, so it
+should be sharp:
+
+```diff
+-    k, d = phase / np.pi, err / np.pi; near = round(k); sure = abs(k - near) + d < 0.5 and worst < 1 and n == len(rec); ...
++    k, d = phase / np.pi, err / np.pi; near = round(k); sure = abs(k - near) <= d + 1e-9 and worst < 1 and n == len(rec); ...
+```
+
+The changed line accepts the right pieces (3.000000, exit 0) and refuses the moved ones (NOT CERTAIN, exit 1).
+
 ## 1. The paper argument
 
 The operator was derived from the equations of [A_all.md](A_all.md) section 1 before `mode_cert.py` was opened.
