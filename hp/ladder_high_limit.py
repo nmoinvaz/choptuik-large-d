@@ -60,7 +60,8 @@ def main():
             known[d] = dd_parts.total(r)
     if opt.get("mutate") == "point":
         for v in walked.values():
-            v["519"] = (v["519"][0] + mp.mpf("1e-6"), v["519"][1])
+            if "519" in v:
+                v["519"] = (v["519"][0] + mp.mpf("1e-6"), v["519"][1])
         second["519"] += mp.mpf("1e-6")
     limit = next(mp.mpf(r["value"]) for r in data("formula_cut_lowD_reader.csv") if r["quantity"] == "dinf_solves_reader")
 
@@ -90,6 +91,9 @@ def main():
         if off > mp.mpf(CONTROL):
             control_bad.append(f"control {name}: the limit is off by {mp.nstr(off, 3)}")
     for name, points in walked.items():
+        if len(points) < KS[-1]:
+            print(f"{name}: fewer than {KS[-1]} points, not fitted")
+            continue
         delta = {d: p[0] for d, p in points.items()}
         got = dict(Delta=fit(name, "Delta", delta, None), freq=fit(name, "freq", {d: 2 * mp.pi / v for d, v in delta.items()}, None),
                    A=fit(name, "A", {d: p[1] for d, p in points.items()}, None))

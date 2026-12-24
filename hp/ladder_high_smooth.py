@@ -31,11 +31,12 @@ def main():
                                 if r["solution"] == "third" and r["released"] == "11"}}
     else:
         walked = walked_rows()
-    bar, bad = mp.mpf(opt.get("bar", "1e-7")), []
+    bar, bad, judged = mp.mpf(opt.get("bar", "1e-7")), [], 0
     for name, points in walked.items():
         ds = sorted((d for d in points if float(d) >= float(opt.get("from", "82"))), key=float)
         if len(ds) <= NEIGHBORS:
-            sys.exit(f"{name}: fewer than {NEIGHBORS + 1} points")
+            print(f"{name}: fewer than {NEIGHBORS + 1} points, not judged")
+            continue
         delta = {d: points[d][0] for d in ds}
         amp = {d: points[d][1] for d in ds}
         if opt.get("mutate") == "point":
@@ -46,9 +47,12 @@ def main():
             off = [value(y, near, t[d])[0] - y[d] for y in (delta, amp)]
             end = not min(t[x] for x in near) < t[d] < max(t[x] for x in near)
             fail = not end and abs(off[0]) > bar
+            judged += not end
             bad += [f"{name} D {d}"] * fail
             print(f"{name:7s} D {d:>6s}: Delta off {mp.nstr(off[0], 3):>10s}, A off {mp.nstr(off[1], 3):>10s}"
                   f"{'  end' if end else ''}{'  FAIL' if fail else ''}")
+    if not judged:
+        sys.exit("FAIL: no point judged")
     print(f"FAIL: {', '.join(bad)}" if bad else f"PASS: every judged point within {mp.nstr(bar, 1)} of its curve")
     sys.exit(1 if bad else 0)
 

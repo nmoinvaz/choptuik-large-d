@@ -4,7 +4,8 @@
     python3 ladder_high_table.py RAW/I1326-ladder/high -o data/ladder_high_D.csv
     python3 ladder_high_table.py RAW/I1326-ladder/high --known=third_solution.csv [--mutate=row]
 
-The run folders are named third, fourth or fifth, with a suffix after "_" for a side run (third_kf13, fourth_m48). kf is
+The run folders are named third, fourth or fifth, with a suffix after "_" for a side run (third_kf13, fourth_m48). Folders
+ending in _plain, the walks with no tail, are left out. kf is
 the number of the last free harmonic of p1, h3_h1 the ratio of its harmonics 3 and 1, gain what turns |F| into Delta's
 error, and change this stage's Delta minus the one before it of the same solution, D and M. state is relative to the folder
 given.
@@ -30,7 +31,7 @@ def rows(root):
     for path in glob.glob(os.path.join(root, "*", "D*.npz.jsonl")):
         folder = os.path.basename(os.path.dirname(path))
         name = folder.split("_")[0]
-        if name not in NAMES:
+        if name not in NAMES or folder.endswith("_plain"):
             continue
         with open(path) as fh:
             r = json.loads(fh.read().splitlines()[-1])
