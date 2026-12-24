@@ -29,7 +29,7 @@ use multishoot::multidouble::dual::Param;
 use multishoot::multidouble::od::OD;
 use multishoot::periodic::{dmat_c, DMatC, Parity};
 use multishoot::lane::Lane;
-use multishoot::series::{series_lus, PeriodicLu};
+use multishoot::series::{series_lus, series_lus_f64, PeriodicLu};
 use multishoot::multidouble::field::cs_sq;
 use multishoot::{cs, horner, Equations, Fl, LaneConst, Rate, State, Work, DD};
 
@@ -60,6 +60,8 @@ pub struct Rt<const B: usize> {
     pub ks: usize,
     pub first: f64,
     pub last: f64,
+    /// whether the light cone's solves have double-double factors, not refined f64 ones
+    pub dd_factors: bool,
     pub mutate: u8,
 }
 
@@ -150,7 +152,7 @@ impl<const B: usize> Rt<B> {
         let (mut de, mut od) = (dmat_c::<B>(Parity::Even), dmat_c::<B>(Parity::Odd));
         // the f64 lanes' products by halves
         let _ = (de.d.use_halves(), od.d.use_halves());
-        Rt { dim, de, od, kc, ks, first, last, mutate: MUT_NONE }
+        Rt { dim, de, od, kc, ks, first, last, dd_factors: false, mutate: MUT_NONE }
     }
 
     fn dims<T: Lane>(&self) -> (T::P, T::P, T::P) {
@@ -386,17 +388,20 @@ impl<const B: usize> Equations<B> for Rt<B> {
         let (p2, m2) = (fld(0), fld(1));
         let w = self.cone_w(&p2, &m2, V::splat(mu), &Rate::ZERO);
         let [k2, k3, k4] = self.cone_kappas(&p2, &m2, &w, V::splat(mu));
-        let lus = |d: &DMatC<B>, kap: &Fl<V, B>| {
-            series_lus(&d.d, od_half(), self.ks, |k| (0..m).map(|i| kap.get(i) + mu.mul_f(k as f64)).collect(), rate, true)
+        // the orders k >= k0, the lower ones by k0's factors
+        let lus = |d: &DMatC<B>, kap: &Fl<V, B>, k0: usize| {
+            let kappa = |k: usize| (0..m).map(|i| kap.get(i) + mu.mul_f(k.max(k0) as f64)).collect();
+            if self.dd_factors {
+                series_lus(&d.d, od_half(), self.ks, kappa, rate, true)
+            } else {
+                series_lus_f64(&d.d, od_half(), self.ks, kappa, rate, true)
+            }
         };
-        let one = Fl::<V, B>::splat(DD::ONE);
-        // order 0 of omega_2^+ is data, and its operator can be singular: order 1's factors stand in for it
-        let k2s = |k: usize| -> Vec<DD> { (0..m).map(|i| k2.get(i) + mu.mul_f(k.max(1) as f64)).collect() };
-        let _ = one;
         Ok(Prep {
-            l2: series_lus(&self.de.d, od_half(), self.ks, k2s, rate, true)?,
-            l3: lus(&self.de, &k3)?,
-            l4: lus(&self.od, &k4)?,
+            // order 0 of omega_2^+ is data, and its operator can be singular
+            l2: lus(&self.de, &k2, 1)?,
+            l3: lus(&self.de, &k3, 0)?,
+            l4: lus(&self.od, &k4, 0)?,
             rate: Rate2(rate),
         })
     }

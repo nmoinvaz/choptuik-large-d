@@ -13,7 +13,8 @@ all-sizes = []
 [dependencies]
 # the newest releases
 multidouble = "=10.5.1"
-multishoot = "=11.0.0"
+# 11.0.0 with f64 factors of the periodic solves and the staircase Jacobian's lanes by block
+multishoot = { git = "https://github.com/nmoinvaz/multishoot", rev = "d83a072" }
 multisolver = "=0.9.3"
 rayon = "1.10"
 

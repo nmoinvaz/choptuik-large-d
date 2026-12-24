@@ -1,10 +1,12 @@
 //! Times of the RT solver's parts at a state: cargo run --profile quick --example bench -- STATE [--kt=] [--kc=] [--ks=]
-//! [--plan_tol=] [--full=1] (the double-double Jacobian and its LU as well). Threads by RAYON_NUM_THREADS.
+//! [--plan_tol=] [--full=1] (the double-double Jacobian and its LU, and the f64 ones' errors) [--fu=1] [--ends=1]
+//! [--dtn=1] (more lanes) [--factors=dd] [--mat=dense|fft]. Threads by RAYON_NUM_THREADS.
 #[path = "../src/eqs.rs"]
 #[allow(dead_code)]
 mod eqs;
 use eqs::Rt;
 use multishoot::lane::{Dtn, Fu, Fun, Lane, DV};
+use multishoot::{BlockLanes, Storage};
 use multishoot::multidouble::linalg::DDLu;
 use multishoot::periodic::{dmat_c, sin_cos_grid, Parity};
 use multishoot::{Double, Equations, ExtraRow, Fl, Plan, Problem, Shooting, DD};
@@ -23,19 +25,48 @@ fn time<R>(n: usize, mut f: impl FnMut() -> R) -> (f64, R) {
     (best, out.unwrap())
 }
 
-fn f64_jac<T: Lane, const B: usize>(name: &str, sh: &Shooting<Rt<B>, B>, z: &[&[f64]], reference: &Option<Vec<f64>>) {
-    let (t, r) = time(1, || sh.jacobian_f64::<T>(z, true).unwrap());
-    let err = reference.as_ref().map_or(String::new(), |c| {
-        let n = c.len();
-        let (mut e, mut big) = (0f64, 0f64);
-        for i in 0..n {
-            e = e.max((c[i] - r.0[i]).abs());
-            big = big.max(c[i].abs());
-        }
-        format!("  max|J~ - J| {:.1e} of {:.1e}", e, big)
+/// The exact Jacobian (its hi parts, column-major), and the solve of J x = F by its double-double factors
+struct Reference {
+    c: Vec<f64>,
+    x: Vec<DD>,
+}
+
+fn f64_jac<T: Lane, const B: usize>(
+    name: &str,
+    sh: &Shooting<Rt<B>, B>,
+    z: &[&[f64]],
+    f: &[DD],
+    reference: &Option<Reference>,
+    lanes: impl Fn(usize) -> BlockLanes,
+) {
+    let (t, lu) = time(1, || sh.mixed_lu_by::<T>(z, Storage::Staircase, true, &lanes).unwrap());
+    let (ts, mut x) = time(3, || {
+        let mut x = f.to_vec();
+        lu.solve(&mut x);
+        x
     });
-    let (t2, _) = time(1, || sh.jacobian_staircase::<T>(z, true).unwrap());
-    println!("  f64 Jacobian {name:8} {t:9.3} s; with the staircase LU {t2:9.3} s{err}");
+    println!("  f64 Jacobian {name:16} with its staircase LU {t:9.3} s, solve {ts:8.4} s");
+    if let Some(r) = reference {
+        let (c, ld) = sh.jacobian_f64_by::<T>(z, true, &lanes).unwrap();
+        let line: String = (0..=sh.k())
+            .map(|b| {
+                let rows = sh.row_block(b)..sh.row_block(b) + 7 * 8 * B;
+                let mut e = 0f64;
+                for j in 0..sh.len() {
+                    for i in rows.clone() {
+                        e = e.max((c[j * ld + i] - r.c[j * ld + i]).abs());
+                    }
+                }
+                format!(" {e:.0e}")
+            })
+            .collect();
+        let big = r.x.iter().map(|v| v.hi.abs()).fold(0.0, f64::max);
+        for (a, b) in x.iter_mut().zip(&r.x) {
+            *a = *a - *b;
+        }
+        let e = x.iter().map(|v| v.hi.abs()).fold(0.0, f64::max);
+        println!("    max|J~ - J| by block:{line}; its step off the exact one's by {:.1e}", e / big);
+    }
 }
 
 fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<String, String>) {
@@ -45,6 +76,7 @@ fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
     let mut sh = Shooting::new(Rt::<B>::new(d, kc, ks, nodes[0], *nodes.last().unwrap()), nodes, kt);
     let terms = (0..m).map(|j| (2 * m + j, sin_cos_grid(Parity::Odd, m, j, 1).1)).collect();
     sh.extra.push(ExtraRow { terms, rhs: DD::ZERO });
+    sh.eq.dd_factors = kw.get("factors").is_some_and(|v| v == "dd");
     match kw.get("mat").map(|v| v.as_str()) {
         Some("dense") => (sh.eq.de, sh.eq.od) = (dmat_c(Parity::Even), dmat_c(Parity::Odd)),
         Some("fft") => println!("  products by FFT: {:?} {:?}", sh.eq.de.d.use_fft(), sh.eq.od.d.use_fft()),
@@ -92,7 +124,7 @@ fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
     if g("full", 0.0) > 0.0 {
         let (t, (c, ld)) = time(1, || Problem::<Double>::jacobian(&sh, &zr, true).unwrap());
         println!("  double-double Jacobian {t:9.3} s");
-        reference = Some(c[0].clone());
+        let c0 = c[0].clone();
         let mut it = c.into_iter();
         let (hi, lo) = (it.next().unwrap(), it.next().unwrap());
         let mut a = Some((hi, lo));
@@ -107,14 +139,24 @@ fn bench<const B: usize>(d: DD, nodes: Vec<f64>, z: Vec<Vec<f64>>, kw: &HashMap<
             b
         });
         println!("  double-double solve {t:9.4} s");
+        let mut x = f.clone();
+        lu.solve(&mut x);
+        reference = Some(Reference { c: c0, x });
     }
+    let inside = |_: usize| BlockLanes::Lanes;
     if g("fu", 0.0) > 0.0 {
-        f64_jac::<Fu, B>("Fu", &sh, &zr, &reference);
+        f64_jac::<Fu, B>("Fu", &sh, &zr, &f, &reference, inside);
     }
-    f64_jac::<Fun<4>, B>("Fun<4>", &sh, &zr, &reference);
-    f64_jac::<Fun<8>, B>("Fun<8>", &sh, &zr, &reference);
+    f64_jac::<Fun<4>, B>("Fun<4>", &sh, &zr, &f, &reference, inside);
+    f64_jac::<Fun<8>, B>("Fun<8>", &sh, &zr, &f, &reference, inside);
+    if g("ends", 0.0) > 0.0 {
+        let k = sh.k();
+        let ends = |l: BlockLanes| move |b: usize| if b == 0 || b == k { l } else { BlockLanes::Lanes };
+        f64_jac::<Fun<8>, B>("ends Dtn<4>", &sh, &zr, &f, &reference, ends(BlockLanes::Dtn4));
+        f64_jac::<Fun<8>, B>("ends Double", &sh, &zr, &f, &reference, ends(BlockLanes::Double));
+    }
     if g("dtn", 0.0) > 0.0 {
-        f64_jac::<Dtn<4>, B>("Dtn<4>", &sh, &zr, &reference);
+        f64_jac::<Dtn<4>, B>("Dtn<4>", &sh, &zr, &f, &reference, inside);
     }
 }
 
@@ -152,7 +194,8 @@ fn main() {
     z.resize(2, vec![0.0; n]);
     match m {
         48 => bench::<6>(d, nodes, z, &kw),
+        64 => bench::<8>(d, nodes, z, &kw),
         96 => bench::<12>(d, nodes, z, &kw),
-        _ => panic!("M = {m}: 48 or 96"),
+        _ => panic!("M = {m}: 48, 64 or 96"),
     }
 }

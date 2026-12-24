@@ -4,17 +4,17 @@
 //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
 //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states
 //!
-//! Options of all three: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full. A state is a text file: `rtshoot 1`, then lines
+//! Options of all three: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full and
+//! --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends). A state is a text file: `rtshoot 1`, then lines
 //! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 mod eqs;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
 use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity};
-use multishoot::fast::Storage;
-use multishoot::{Double, ExtraRow, Fl, Native, Plan, Precision, Problem, Quad, Rate, Shooting, DD};
+use multishoot::{BlockLanes, Double, ExtraRow, Fl, Native, Plan, Precision, Problem, Quad, Rate, Shooting, Storage, DD};
 use multisolver::newton::NewtonOpts;
-use multisolver::quasi::QuasiOpts;
+use multisolver::quasi::{newton_quasi, QuasiOpts};
 use std::collections::HashMap;
 use std::io::Write;
 use std::time::Instant;
@@ -201,6 +201,12 @@ fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
 fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(StateFile, bool), String> {
     let sh = layout::<B>(s, o)?;
     let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (1e-28, 1e-24) };
+    let ends = match o.kw.get("ends").map(|v| v.as_str()) {
+        None | Some("f64") => BlockLanes::Lanes,
+        Some("dtn") => BlockLanes::Dtn4,
+        Some("dd") => BlockLanes::Double,
+        Some(v) => return Err(format!("--ends={v}: f64, dtn or dd")),
+    };
     let run = |full: bool, z: &mut Vec<Vec<f64>>| -> Result<bool, String> {
         let t = Instant::now();
         let (r, how) = if full {
@@ -209,7 +215,9 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
         } else {
             let opts = NewtonOpts { tol, floor_cut: 2.0, max_iter: 4 * o.iter, ..Default::default() };
             let q = QuasiOpts { theta_max: 0.5, max_updates: 40 };
-            let (r, i) = sh.newton_quasi_mixed::<P, Fun<8>>(z, &opts, &q, Storage::Staircase)?;
+            let lanes = |b: usize| if b == 0 || b == sh.k() { ends } else { BlockLanes::Lanes };
+            let factor = |z: &[&[f64]]| sh.mixed_lu_by::<Fun<8>>(z, Storage::Staircase, opts.par, lanes);
+            let (r, i) = newton_quasi::<P, _, _>(&sh, z, &opts, &q, factor)?;
             (r, format!("{} f64 Jacobians, {} updates", i.factorizations, i.quasi_steps))
         };
         let f = r.fnorm.iter().map(|v| format!("{v:.1e}")).collect::<Vec<_>>().join(" ");
@@ -362,7 +370,7 @@ fn run() -> Result<bool, String> {
         Some("cone") => MUT_CONE,
         Some(k) => return Err(format!("--mutate={k}: coef or cone")),
     };
-    let known = ["jac", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order"];
+    let known = ["jac", "ends", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order"];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
     }

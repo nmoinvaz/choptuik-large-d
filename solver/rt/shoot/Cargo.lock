@@ -45,8 +45,7 @@ dependencies = [
 [[package]]
 name = "multishoot"
 version = "11.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3507454cd35e5f64006c168a35dbab5a2424820e593eebd5022ef2f62121224b"
+source = "git+https://github.com/nmoinvaz/multishoot?rev=d83a072#d83a07285b71a710c64e50f40dfc67f4136ea285"
 dependencies = [
  "multidouble",
  "multisolver",
