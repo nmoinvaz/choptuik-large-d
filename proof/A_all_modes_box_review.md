@@ -1,0 +1,136 @@
+# Review of A_all_modes_box: the count of growing modes at every large D (#361)
+
+Reviewed: [A_all_modes_box.md](A_all_modes_box.md) sections 1 to 4 and `solver/inner_conv/mode_box.py` (sha256
+ac5c21eabd5c, the file that made the records). The two notes it rests on have their own reviews, not repeated here.
+
+## Verdict
+
+**Points 7 and 9 are not done yet.**
+
+No fault found in points 1 to 6 and 8 that changes a count or a bound's validity.
+
+| point | subject | verdict |
+|---|---|---|
+| 1 | section 2, the argument | right, but badly explained |
+| 2 | the operator at e > 0 | right |
+| 3 | the fields' error terms | right |
+| 4 | the bordered inverse | right, but badly explained |
+| 5 | what `heavy` leaves out | right, but badly explained |
+| 6 | the paths that leave the box | right, but badly explained |
+| 7 | the records | not done yet |
+| 8 | an independent count | right: 3 at a = −0.1 and 1 at a = 1.5 |
+| 9 | faulty copies | not done yet |
+
+## 1. The argument
+
+The cylinder, the right edge, the Fredholm claim, Lemma 1, the two lines and the reality of the third mode hold.
+
+- K(λ + 2iω) is K(λ) conjugated by multiplication with e^{2iθ}, at every e.
+- Columns beyond finitely many powers and harmonics have norms below 1. So 1 − K is invertible plus finite rank on
+  Re λ ≥ a.
+- One point right of Re λ = 1.5 that is its own mirror image lies on Im λ = 0 or Im λ = ω. It moves continuously with e
+  and the two lines stay apart, so it stays real.
+
+Two repairs of the text:
+
+1. **Section 1 leaves out "with odd harmonics".** `A_all_modes.md` says h has odd harmonics. The program works on those
+   only, and the counts 3 and 1 are counts for them. On all harmonics every mode would be counted twice per period.
+   Smallest change: "A perturbation with odd harmonics is a mode exactly when h = K h; those with even harmonics are
+   those with odd ones at λ + iω."
+2. **Continuity in e is argued for A and B only.** H(e) = (1 − e)/(1 + e(2j + 1)) is not continuous in norm at e = 0:
+   H_j(e) → 0 as j → ∞ while H_j(0) = 1. The conclusion still holds, because d enters K only through I d, and
+   ‖I (H(e) − H(0))‖ ≤ ρe. The other terms with e (Z₁, R₁, e₁uE Y) are O(e) in norm. Smallest change: that sentence.
+
+**What follows.** With Theorem M ([A_all_spacetime_review.md](A_all_spacetime_review.md)) and the D = ∞ count, "one
+physical growing mode for every D of the box" follows once both lines are done, for spherical perturbations in 𝒜_ρ. It
+is conditional on those certificates.
+
+**A second box** does not start at e = 0. It needs an e shared with a counted box, the same solution there from both
+certificates (their uniqueness balls overlap), and its own fields, lines and sides. The note's one sentence should
+name the second condition.
+
+## 2. The operator
+
+Derived from the divergence form of [A_all.md](A_all.md): K, A, B, H, Y₁, Z₁, R₁ are as in the note. My own float64
+code (`mode_box_review.py`) makes E, c, Z and the linearizations itself. It agrees with `mode_box.Node` to 2.1e-16 at
+three λ and two e. With the change of E left out (`--mutate=noE`) they differ by 0.17 to 0.20 and the check fails.
+
+## 3. The fields
+
+Each of the five terms bounds what it says: the dropped orders in y, the states' balls and rounding with the Lebesgue
+constants, the ellipse bound at 12 nodes, H frozen above the box, and the radius.
+
+**Remark.** `fields` reads no certificate: the radius is typed (`--radius=`). It was checked here by hand. The 12
+coefficients of ω in `data/nk_box1.json` (radius 6.14e-13, closes) equal those of the center used
+(`out-361mbrev/center.log`). Smallest change: `fields` reads the radius from that file and compares ω.
+
+## 4. The bordered inverse
+
+Checked: ν; the skipped small orders; `reg`; the Schur formula; the equations of `columns_left` and `rows_left`,
+including the row adjoint of B; residual to error; the aliasing between the nodes; the rounding of s's enclosure and
+of the dropped orders. The exact part of `xmul` has grids coarse enough that its partial sums are float64 numbers.
+
+Three things the note or the program should say:
+
+1. **A weighted step is used and not stated.** The program divides each residual by a weight at a node of y, takes the
+   largest, and multiplies by the Lebesgue constant La. The weights depend on y, so the factor needed is
+   max_y Σ_n |L_n(y)| v(y_n)/v(y), not the Lebesgue constant. For v = 1 + e(2j + 1) it is 2.3873, and the program's La
+   is 2.4228. So it holds, by the 1% margin in La (1.46% to spare). Without that margin, at the constant itself
+   (2.3619), it would not (`weights`, `--mutate=tight` fails). Smallest change: a comment at `lebesgue`.
+2. **K̄ is the operator on the finite box.** The note's "K̄ the operator of the fields" reads as the full operator. The
+   paths that leave the box are added afterwards (`cut`).
+3. **The aliasing weight 1.3h** covers (2j + 1)h/(|D₁| − r) for r ≤ 0.13, which is how the lines were run
+   (`--rmax=0.13`). The default `--rmax` is 0.2 and the cap 0.29 + Re λ allows r = 0.19, where the factor is
+   1/(0.9 − 0.19) = 1.41. It touches only the aliasing terms. Smallest change: 1.3 → 1.5.
+
+## 5. What `heavy` leaves out
+
+Right: Cauchy's estimate in x takes the factors on the larger disc; the ellipse bound in y is that of a degree 3
+interpolant; the iteration's error is q³d₀ at order 0 and q/(1 − q) of one step above; 3e-7 is above float32's 2.4e-7;
+the short fields are covered by the difference of the two operator norms. The constants in the code are not explained.
+
+## 6. Paths that leave the box
+
+Derived on paper first. A path from a harmonic |μ| ≥ z with shifts s_i ends at |m| ≥ z − Σ|s_i|. Let T(t) bound the
+weight of all paths with Σ|s_i| ≥ t, and χ(m) the largest column of X′A at harmonics ≥ m, which does not increase.
+The paths that end in the block weigh at most
+
+```math
+\sum_{m\ \text{odd}}^{M}\big(\chi(m)-\chi(m+2)\big)\,T(z-m),\qquad \chi(M+2)=0 .
+```
+
+The program's `into` is this sum. A path may leave and return any number of times, because only Σ|s_i| is used. The
+tails' convolutions, the cut Neumann series, `outside` and the right edge of `sides` also hold. The note says "the same
+sums over paths" and nothing about χ. Smallest change: the two sentences above.
+
+## 8. An independent count
+
+`mode_box_review.py count` forms the block of 1 − K(λ, e) from the box's Y and ω only and follows the phase of its
+determinant round the rectangle of the cylinder, in float64. It shares with the program the center `poly.json` and the
+equations. It shares no code.
+
+| e | a = −0.1 | a = 1.5 |
+|---|---|---|
+| 0 | 3 | 1 |
+| 1/4000 | 3 | 1 |
+| 1/2000 | 3 | 1 |
+
+Controls: a = 0.5 gives 2 and a = 2.5 gives 0. Faulty copies at e = 1/4000, a = −0.1 give 1 (`noE`), 2 (`B`) and 8
+(`c`), and each fails against 3.
+
+The norm of (1 − K)⁻¹ on the block agrees with the records' X at five points of each line, at e = 1/4000: within
+0.059% at a = −0.1 and 0.002% at a = 1.5. With `--mutate=noE` it is off by 80% and fails. This is numerical evidence,
+not a bound.
+
+## Commands
+
+From `solver/inner_conv`, with P = `/Users/nathan/Source/out-361/nk/box1/poly.json` and R a copy of a record file.
+
+```sh
+python3 mode_box_review.py back P
+python3 mode_box_review.py node P
+python3 mode_box_review.py count P --e=1/4000 --a=-0.1 --want=3
+python3 mode_box_review.py count P --e=1/4000 --a=1.5 --want=1
+python3 mode_box_review.py norms P R
+python3 mode_box_review.py weights /Users/nathan/Source/out-361/mb/f1.npz
+```
