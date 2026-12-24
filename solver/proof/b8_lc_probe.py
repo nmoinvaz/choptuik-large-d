@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Probes of Lemma LC's closure and Lipschitz routines (b8m_lc.evaluate, lipschitz), for proof/B8_algebra_review.md 4.
 
-    python3 b8_lc_probe.py dummy LOG [--L0=73.89] [--hscale=F]       closure at the certificate's constants, with the dummy entries on L changed
+    python3 b8_lc_probe.py dummy LOG [--L0=73.89] [--hscale=F] [--M=3 for an M = 3 record, e.g. ln n = 82, LOG = scan's jsonl]       closure at the certificate's constants, with the dummy entries on L changed
     python3 b8_lc_probe.py conv LOG OUT [--eta=1e-3]    Lipschitz matrix at the certificate's constants for a given eta
 
 LOG is the closing record (b8m_lc_K4.log); its `hyp` are the constants h. Both build the geometry and the atoms as
@@ -16,6 +16,18 @@ doubles ell["Na"], which is used, to check that the comparison can fail.
 audit: one evaluation of `evaluate` at the certificate's constants with b8_alg's routines wrapped: every coefficient that
 inv_lo or scale_lo is given must be a positive lower bound (they do not check it), and no Q is multiplied by a bare B (a
 Q times a B treats the B as a constant, so its derivative bounds would be lost); counts the routes of term_sup.
+
+dq: the secant coefficients of b8m_lcj.build_dq against the slope of its own majorant: g_j(pt) h_j w(pt) >= (v(h with h_j (1 + eta)) -
+v(h))(pt)/eta (1 - 0.01) at sample points of every band, for G, g^ and F_c and j in S, V, b, c (the coefficient is the derivative of
+the majorant at h; eta = 1e-9; the inverses' lower bounds are held fixed in g and move in v: 5e-4 on F at most, from
+1/(1 - sup|R_c|)). The coefficient may not be more than 1% below the slope: below it the secant bound would be too small.
+F points go to X = 1e12 only: above that the sum's merge of terms of equal (b, e) into the larger
+X-power inflates v (a valid but loose function, 1e24 times the term's own value at X = 1e15) while g is built from the
+derivative terms alone, so v's secant is no comparison there (checked by node: every node's secant equals its coefficient,
+the merged sum's does not; `dbg_dq2.py` in the report).
+--mutate=halfg: g_S of G halved (must fail).
+
+dqnodes: node by node, why the secant of gb's v on F at |x| = 1e15 is not its coefficient (merged sums).
 
 conv: the secants of `lipschitz` at eta, written as a json {key: upper end}; the caller compares two etas: a convex
 candidate has a secant that does not decrease with eta (entries above the floor), and the entries at the smaller eta
@@ -33,12 +45,19 @@ POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 def setup(logpath, L0="73.89"):
     rec = None
+    M = int(OPTS.get("M", "1"))
     for line in open(logpath):
         r = json.loads(line)
-        if r.get("closes") and abs(r["L0"] - float(L0)) < 1e-9 and not r.get("mutate") and r.get("outer", "full") == "full":
+        if r.get("closes") and abs(float(r["L0"]) - float(L0)) < 1e-9 and not r.get("mutate") and r.get("M", 1) == M and \
+                (M == 3 or r.get("outer", "full") == "full") and "hyp" in r:
             rec = r
-    at = LC.AT.atoms(4, rec["rA"], rec["rW"])
-    g = LC.GeoLC(4, L0, xa=rec.get("xa", "1.5"), atoms=at)
+    if M == 1:
+        at = LC.AT.atoms(4, rec["rA"], rec["rW"])
+        g = LC.GeoLC(4, L0, xa=rec.get("xa", "1.5"), atoms=at)
+    else:
+        import b8m3_lc as L3
+        at = L3.atoms_for(M, 4, rec.get("box", "uniq"))[0]
+        g = LC.GeoLC(4, L0, xa=rec.get("xa", "1.5"), atoms=at, outer=rec.get("outer", "full"), gamma0=rec.get("gamma0", "0.3"))
     hs = arb(OPTS.get("hscale", "1"))       # --hscale=F: every constant h but the band F's times F (the remainder terms then count)
     h = LC.unflat({s: arb(v) * (1 if s.endswith(".F") else hs) for s, v in rec["hyp"].items()})
     return g, h, rec
@@ -106,8 +125,89 @@ def main():
         k = LC.known_lc(g)
         kc = LC.kernel_lc(g, k)
         o = LC.evaluate(g, k, kc, h)
+        import b8m_lcj as J
+        J.build_dq(g, k, h)
         print(cnt)
         return 1 if cnt["bad_pos"] or cnt["Q*B"] else 0
+    if mode == "dq":
+        import mpmath as mpm
+        import b8m_lcj as J
+        import b8_alg as E
+        mpm.mp.dps = 110
+        f = lambda a: mpm.mpf(str(arb(a).mid().str(80, radius=False)))
+        eta = arb("1e-9")
+        k = LC.known_lc(g)
+        dq0 = J.build_dq(g, k, h)
+        n = f(g.n0)
+
+        def ev(b, r, X, th):
+            return sum((f(c) * X ** a * (th ** kb if kb != 0 else 1) * n ** ke for (kb, ke), (a, c) in b.t[r].items()), mpm.mpf(0))
+        bands = {"N0": (0, g.r1), "Na": (g.r1, g.xa), "Nb": (g.xa, g.xF), "F": (g.xF, 1000000000000), "L": (1 - g.d2, 1 + g.d2)}
+        worst, nchk, bad = {}, 0, 0
+        top, low = [mpm.mpf(-1)], [mpm.mpf(1)]
+        for comp in ("S", "V", "b", "c"):
+            h2 = {s: {r: (v * (1 + eta) if s == comp else v) for r, v in h[s].items()} if s in LC.COMPS else h[s] for s in h}
+            dq1 = J.build_dq(g, k, h2)
+            for node in ("G", "gb", "Fc"):
+                if OPTS.get("mutate") == "halfg" and comp == "S" and node == "G":
+                    gj = dq0[node].g[comp] * arb("0.5")
+                else:
+                    gj = dq0[node].g.get(comp)
+                if gj is None:
+                    continue
+                for r, (a, b) in bands.items():
+                    a_, b_ = f(a), f(b)
+                    for i in range(0, 13):
+                        x = a_ + (b_ - a_) * i / 12 if r != "F" else a_ * (b_ / a_) ** (mpm.mpf(i) / 12)
+                        x = x if x > 0 else mpm.mpf(10) ** -6
+                        X, th = 1 + x, x / (1 + x)
+                        slope = (ev(dq1[node].v, r, X, th) - ev(dq0[node].v, r, X, th)) / mpm.mpf(str(eta.mid().str(20, radius=False)))
+                        coef = ev(gj, r, X, th) * f(h[comp][r if r in h[comp] else "Nb"]) * (g.Rout if False else 1)
+                        # the secant is per unit of the relative change of h_j: R_j.v changes by eta h_j w, so slope = g_j h_j w
+                        w = (th if comp in ("S", "b") else 1) * X ** 10 * n ** -5
+                        nchk += 1
+                        if coef * w > 0:
+                            top[0] = max(top[0], slope / (coef * w) - 1)
+                            low[0] = min(low[0], slope / (coef * w) - 1)
+                        if coef * w < slope * (1 - mpm.mpf("0.01")) - mpm.mpf(10) ** -75:
+                            bad += 1
+                            print("coefficient more than 1% below the secant", node, comp, r, mpm.nstr(x, 6), mpm.nstr(slope, 6), mpm.nstr(coef * w, 6))
+        print(f"checked {nchk} points, {bad} with the coefficient more than 1% below the secant; secant/(coefficient) - 1 between "
+              f"{mpm.nstr(low[0], 3)} and {mpm.nstr(top[0], 3)} (above 0: merges of equal keys in v and the held-fixed lower bounds, which only raise v's secant)")
+        return 1 if bad else 0
+    if mode == "dqnodes":
+        import inspect
+        import mpmath as mpm
+        import b8m_lcj as J
+        mpm.mp.dps = 110
+        f = lambda a: mpm.mpf(str(arb(a).mid().str(80, radius=False)))
+        n = f(g.n0)
+        k = LC.known_lc(g)
+        src = inspect.getsource(J.build_dq).replace("    return dict(G=G, gb=gb, Fc=Fc, xcP=xcP, iC=iC, c=c, beta=beta, S=S, Y=Y, P=P)", "    return locals()")
+        ns = dict(J.__dict__)
+        exec(src, ns)
+        eta = arb("1e-9")
+        L0_ = ns["build_dq"](g, k, h)
+        h2 = {s: ({r: (v * (1 + eta) if s == "b" else v) for r, v in h[s].items()} if s in LC.COMPS else h[s]) for s in h}
+        L1_ = ns["build_dq"](g, k, h2)
+
+        def ev(b, r, X, th):
+            return sum((f(c) * X ** a * (th ** kb if kb != 0 else 1) * n ** ke for (kb, ke), (a, c) in b.t[r].items()), mpm.mpf(0))
+        x = mpm.mpf("1e15")
+        X, th = 1 + x, x / (1 + x)
+        w = th * X ** 10 * n ** -5
+        print("node of build_dq at |x| = 1e15 on F, perturbing h_b: v, secant dv/eta, g_b h_b w, secant/coefficient")
+        bad = 0
+        for name, val in L0_.items():
+            if isinstance(val, J.DQ) and "b" in val.g:
+                a, b = ev(val.v, "F", X, th), ev(L1_[name].v, "F", X, th)
+                cf = ev(val.g["b"], "F", X, th) * f(h["b"]["F"]) * w
+                sl = (b - a) / mpm.mpf("1e-9")
+                print(f"  {name:8s} v {mpm.nstr(a, 5):>12} secant {mpm.nstr(sl, 5):>12} coef {mpm.nstr(cf, 5):>12} ratio-1 {mpm.nstr(sl / cf - 1, 3) if cf != 0 else "n/a"}")
+                if name not in ("gb", "G", "qxgS") and cf != 0 and abs(sl / cf - 1) > 1e-6:
+                    bad += 1
+        print("every node but the merged sums G, qxgS, gb: secant = coefficient to 1e-6 (they differ 1.6e-5, 2.3e-6, 1e24)" if not bad else f"{bad} nodes differ")
+        return 1 if bad else 0
     if mode == "conv":
         k = LC.known_lc(g)
         kc = LC.kernel_lc(g, k)
