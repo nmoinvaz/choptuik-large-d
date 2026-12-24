@@ -28,12 +28,12 @@ K.Matrices.dt = np.clongdouble; hi = K.Matrices(s.st, s.J, s.M2, s.Lm, s.N1, s.t
 n, X = s.n, s.X; col = np.abs(X).sum(0) * (1 + 1e-10); inb = (mt.jr <= s.J) & (abs(mt.mr) <= s.M); wr = np.ones(len(mt.jr)); wr[inb] = col[:n]
 XA, op = o["XA"], o["b0"].op; old = XA * op * K.g4(len(mt.jr)) * (2 * mt.m_it + 6) * np.ones(mt.nc); gam = K.g4(len(mt.o) + mt.N1 + 2) * (2 * mt.m_it + 12)
 cut, e0 = "cut" in kw, mt.e0
-rng = np.random.default_rng(5); worst_new = worst_old = 0.0; print(f"D {D}, cut {kw.get('cut')}, {mt.nc} columns, m_it {mt.m_it} ({hi.m_it} in longdouble); old term {old[0]:.2e} per column")
+rng = np.random.default_rng(5); worst_new = worst_old = 0.0; print(f"D {D}, cut {kw.get('cut')}, {mt.nc} columns, m_it {mt.m_it} ({hi.m_it} in longdouble); old term {old[0]:.2e} per column, the program's {o['errV'].max():.2e}")
 for k, wt in enumerate((wr, np.ones(len(mt.jr)), rng.random(len(mt.jr)) * 10.0 ** rng.integers(0, 6, len(mt.jr)))):
     if k and (cut or e0 != 0): break                                  # the bounds of the cut system and of finite D are for the weights of bounds only
-    new = old if cut else gam * mt.weighted(wt) if e0 == 0 else gam * XA * op * np.ones(mt.nc); new = new / (1e6 if kw.get("mutate") == "gam" else 1)
+    new = o["errV"] if k == 0 else gam * mt.weighted(wt); new = new / (1e6 if kw.get("mutate") == "gam" else 1)         # the program's own term for the weights of bounds
     act = (wt[:, None] * np.abs(mt.V.astype(np.clongdouble) - hi.V)).sum(0).astype(float); rn, ro = float((act / new).max()), (float((act / old).max()) if k == 0 else 0.0); worst_new, worst_old = max(worst_new, rn), max(worst_old, ro)
     print(f"weights {('block X', 'ones', 'random')[k]}: largest actual {act.max():.2e}; actual / new term {rn:.3e}; actual / old term {ro:.3e}", flush=True)
-b0 = o["b0"]; gw = K.g4(len(mt.jr)) * (2 * mt.m_it + 6) if cut else gam; wb = XA * gw * (b0.opz * b0.n["Z"] + b0.n["G"]) / mt.w0 / (1e6 if kw.get("mutate") == "gam" else 1)
+b0 = o["b0"]; gw = o["gam"]; wb = XA * gw * (b0.opz * b0.n["Z"] + b0.n["G"]) / mt.w0 / (1e6 if kw.get("mutate") == "gam" else 1)
 actw = float((wr * np.abs(mt.V[:, -1].astype(np.clongdouble) - hi.V[:, -1])).sum()); print(f"column of w: actual {actw:.2e}, the rounding term of zw {wb:.2e}: ratio {actw / wb:.3e}"); worst_new = max(worst_new, actw / wb)
 ok = worst_new < 1; print(f"{'PASS' if ok else 'FAIL'}: largest actual / new term {worst_new:.3e}, / old term {worst_old:.3e}"); sys.exit(0 if ok else 1)
