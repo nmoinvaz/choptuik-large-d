@@ -195,11 +195,19 @@ powers with the weight x^j, where ρ becomes ρx. The program takes the best of 
 
 As J grows this tends to e‖c‖²/ρ. At ρ near 0.04 that is about 57/n, so this norm cannot reach n below about 60.
 
-**High harmonics, j ≤ J+1 and |μ| > M₂.** For paths that stay within s of μ, put x = (M₂+2−s)ω̄. A_e and B together give
-at most 1/(2x) + 1/x² + e as in section 3, and A_e alone 1/x + e. So these paths give at most
+**High harmonics, j ≤ J+1 and |μ| > M₂.** For paths that stay within s of μ, put x = (M₂+2−s)ω̄. Split A_e into the part
+without e and the part e(2p+1)/(2p+1+iμω), p the power at which the path ends. The first part gives, with B as in
+section 3 or alone,
 
 ```math
-\Big(\frac{1}{2x}+\frac1{x^2}+e\Big)\Big(\frac{\|c\|^2}{\rho}+\frac{d_0\|c\|\|W\|}{2}\Big) + \Big(\frac1x+e\Big)\frac{d_0\,\rho\|G\|}{2}.
+\Big(\frac{1}{2x}+\frac1{x^2}\Big)\Big(\frac{\|c\|^2}{\rho}+\frac{d_0\|c\|\|W\|}{2}\Big) + \frac{d_0\,\rho\|G\|}{2x}.
+```
+
+The second part is at most e·min(1, (2p+1)/x). A path that rises by q powers ends at p = j + q ≤ J+1+q. The norms with
+the weight y^j, y > 1, count each path with the factor y^q, and q ≤ y^q/(exp(1)·ln y). So the second part gives at most
+
+```math
+e\,\min\Big(\mathrm{Op},\ \frac1x\Big((2J+3)\,\mathrm{Op} + \frac{2\,\mathrm{Op}_y}{\exp(1)\,\ln y}\Big)\Big).
 ```
 
 The rest is e^{−σs}Op_σ with weight 1, and e^{−σ(M₂+2−M)}Op_σ with weight |X′A| for the paths that end in the block.
