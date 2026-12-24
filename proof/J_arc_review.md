@@ -35,19 +35,19 @@ My ‖Λ⁻¹(x₁)‖ at ln n = 45 (1.7×10⁻⁸) took the h of ln n = 73.89; 
 ## 2. The structural zeros (`jarc_zeros.py`)
 **Induction, every odd M and K** (recursion of `b8m_formal`). V_k, S_k, β_k, c_k are even in x and Δ_k odd, since every
 term is a product of such factors, x², xΩΔ, and ∫s^(m−1)ds keeps parity. S_k, β_k = O(x²): S_k is a sum of [c_iS_{k−i}],
-[cS], x²Δ′, xΩΔ, [[cβ]S], x[cS′], Δ = O(x); β_k of β − xβ′, [ββ], H (Δ² = O(x²)). S₀ = β₀ = 0, c₀
-= 1. The residuals' low orders are the equations that define S_k, β_k, Δ_k, c_k: τ_D, τ_b vanish below ε^K, τ_v, ρ₄
-below ε^(K+1), for every p. τ_v's x¹ term is [c(0)Δ′(0)] − Y(0) = 0, since Δ_k′(0) = 0 (k ≥ 1) and V_k(0) = [c_k(0)2F].
-Γ = (C² − I)/(x² − 1) divides exactly (c_k(1) = 0, c even) and has no ε⁰ term, like det C − 1. **Exact arithmetic over
-Q** (symbols x, ε, F_μ, ω′ = iω). M = 1: 69 quantities, 163 880 terms, 0 dropped coefficients that are not the zero
-polynomial. M = 3 (141 quantities): 0, with {F₋₃,F₋₁}, {ω′,F₁}, {ω′,F₃}, {F₁,F₃} symbolic (2.4 to 4.4×10⁶ terms), with
-{F₋₃,F₋₁,F₁} (1.3×10⁷ terms) and at 8 random rational points of all five (the others rational).
-`--crosscheck` at a rational point: the exact series and `b8m_formal.formal` agree to 3×10⁻⁷⁰ (M = 1), 1.7×10⁻⁶⁵ (M =
-3). `--mutate=Omega_sign`, `--mutate=gauge`: exit 1. **A dropped coefficient as large as at the five points** (1.8×10⁻⁶⁶
-at M = 1, 2.2×10⁻⁶⁵ at M = 3) changes no Γ entry: the run stops. `jarc_zeros_inject.py` restores each at 10³ times that:
-`unbounded term (1, 3), X^-6, on region N0`, and for the series atoms `divide by x^2: not divisible`; exit 1. Were it
-accepted, a residual coefficient s at ε⁰ adds about s(n/4)⁵ to the closure (10²⁹ at ln n = 45): the 10⁻⁵⁰ bar of
-`structural_zeros` protects nothing; the identity does.
+[cS], x²Δ′, xΩΔ, [[cβ]S], x[cS′], Δ = O(x); β_k of β − xβ′, [ββ], H (Δ² = O(x²)). S₀ = β₀ = 0, c₀ = 1. The residuals'
+low orders are the equations that define S_k, β_k, Δ_k, c_k: τ_D, τ_b vanish below ε^K, τ_v, ρ₄ below ε^(K+1), for every
+p. τ_v's x¹ term is [c(0)Δ′(0)] − Y(0) = 0, since Δ_k′(0) = 0 (k ≥ 1) and V_k(0) = [c_k(0)2F]. Γ = (C² − I)/(x² − 1)
+divides exactly (c_k(1) = 0, c even) and has no ε⁰ term, like det C − 1. **Exact arithmetic over Q** (symbols x, ε, F_μ,
+ω′ = iω). M = 1: 69 quantities, 163 880 terms, 0 dropped coefficients that are not the zero polynomial. M = 3 (141
+quantities): 0, with {F₋₃,F₋₁}, {ω′,F₁}, {ω′,F₃}, {F₁,F₃} symbolic (2.4 to 4.4×10⁶ terms), with {F₋₃,F₋₁,F₁} (1.3×10⁷
+terms) and at 8 random rational points of all five (the others rational). `--crosscheck` at a rational point: the exact
+series and `b8m_formal.formal` agree to 3×10⁻⁷⁰ (M = 1), 1.7×10⁻⁶⁵ (M = 3). `--mutate=Omega_sign`, `--mutate=gauge`:
+exit 1. **A dropped coefficient as large as at the five points** (1.8×10⁻⁶⁶ at M = 1, 2.2×10⁻⁶⁵ at M = 3): at a
+wrong-parity power of x, the one slot the algebra accepts, it changes no Γ entry at 16 digits (also at 10³ times); at an
+order it has no slot for, `jarc_zeros_inject.py` is refused (exit 1): `unbounded term (1, 3), X^-6, on region N0`
+(residuals), `divide by x^2: not divisible` (S, β). Were it accepted, a residual coefficient s at ε⁰ adds about s(n/4)⁵
+to the closure (10²⁹ at ln n = 45): the 10⁻⁵⁰ bar of `structural_zeros` protects nothing; the identity does.
 
 ## 3. The band L (`jarc_band_check.py`; shares `b8m_formal.formal`, the box constants and the shapes ρ)
 From B_chain 13.3, 14, B8_constants 1.2, 4, in mpmath at 120 digits: the field, D with the quotient Q of R_c as a
