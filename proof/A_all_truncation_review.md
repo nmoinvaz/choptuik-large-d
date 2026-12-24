@@ -51,8 +51,8 @@ zeros at M = 3, 5, 7 to 6×10⁻¹¹.
 violates 26522 pairs and exits 1), so ‖fg‖_ψ ≤ ‖f‖_ψ‖g‖_σ; (ψ2), (ψ3) follow from ψ ≥ M + 1, ψ(h) ≥ 2M + 2 − |h|, ψ =
 M + 1 ≤ |h| for |h| ≥ M + 1. Lemma E: the cut equation's series of moduli is coefficient-wise below the uncut majorant
 ODE's solution (Π only removes terms), at most ½ρe^(ρε̂(ρ)/2)φ̂(ρ) at t = ρ. Right. T8 checks δc against it (5
-settings, largest ratio 0.16; `--mutate=lemmaE`, bound × 10⁻², exits 1). It is crude: ∫₀^ρε̂ = ρΣ|E_k|/(k + 1) is
-0.576·2/ρ at the center, ρε̂(ρ) is 55.6·ρ.
+settings: largest ratio 0.16; 300 random cases of M, Y, ρ, ω, column: 0.61; `--mutate=lemmaE`, bound × 10⁻², exits 1).
+It is crude: ∫₀^ρε̂ = ρΣ|E_k|/(k + 1) is 0.576·2/ρ at the center, ρε̂(ρ) is 55.6·ρ.
 
 ## 3. Lemma V
 Terms: a_c = ργ²ε (Lemma E (ψ, σ), two sources ≤ γε); a_W = a_c y + γy; Z − Z_M gives a_W/ρ; Φ − Φ_M = (c − c_M)Z +
@@ -90,8 +90,8 @@ against 0.90). Slack: (i) g(a) peaks at p ≈ 240 but the fields' mass sits at p
 10⁻⁴ (actual N₁, N₂, N₃ 2.8×10⁻⁴, 2.7×10⁻⁴, 6.1×10⁻³ against 0.057, 0.58, 0.21); (ii) ‖δc‖₀ is 0.10 to 0.18 against D₀
 = 1.20. **Sharp case**, the gain at its peak: Y = 0.05 × the center (c ≈ 1), ω = 0.05, column at power 3, harmonic
 195: |K_M e|₀ = 1.20 against 1.85 (σ = 0.3, s = 20), **ratio 0.65** (0.49 to 0.66 in seven more columns);
-`--mutate=gain` (g/4) exits 1 (ratio 2.3). `noprop`, `notail` cannot fire: ‖δc‖₀ is at most 0.47 of even
-(ρ/2)‖c_M‖₀‖δE‖₀ in every case (T8), so no column reaches D₀. The propagator is a sufficient device; I do not know
+`--mutate=gain` (g/4) exits 1 (ratio 2.3). `noprop`, `notail` cannot fire: ‖δc‖₀ is at most 0.47 (0.68 in 300 random
+cases) of even (ρ/2)‖c_M‖₀‖δE‖₀ (T8), so no column reaches D₀. The propagator is a sufficient device; I do not know
 that it is needed.
 
 **A sharper bound.** The majorant of c_M is below C(s) = exp(½∫₀^sê) and exp(½∫_s^ρê)C(s) = C(ρ), so ‖δc‖₀ ≤
