@@ -2,12 +2,14 @@
 """The second program's certificates at one D, set beside the stored Delta, nk_point.py's enclosure and the box
 certificate (#89, proof/A_finite_D.md). Writes data/nk_box_second_point.csv.
 
-    python3 nk_box_second_point.py --run=DIR --box=CENTRE:DIR:CUT,... [--out=FILE] [--check] [--mutate=stored|e]
+    python3 nk_box_second_point.py --run=DIR --box=CENTRE:DIR:CUT,... [--out=FILE] [--check]
+        [--mutate=stored|e|overlap|cone]
 
 DIR holds, for each D:  centre/e_D.json.gz and box/D/interval_0_of_1.json (this program),
 nkp/c_D.json and logs/nkp_D.log (nk_point.py --save), and centre/off_D.json.gz (the centre at e (1 + 1e-6)).
 --box are the parts of nk_box_second.py cover. --mutate=stored moves every stored Delta by 10 radii;
---mutate=e puts the centre at e (1 + 1e-6) in place of the one at e in both joins. Each must exit 1.
+--mutate=e puts the centre at e (1 + 1e-6) in place of the one at e in both joins. --mutate=overlap moves
+nk_point.py's Delta by 10 times both radii. --mutate=cone takes 100 times the norm of c. Each must exit 1.
 """
 import argparse
 import csv
@@ -28,8 +30,9 @@ import dd_parts  # noqa: E402
 
 DS = (100000, 10000, 1000, 300)
 NAMES = ("D e J Jw JC rho Z Z_at Y0 Z2 rmin rmax Delta Delta_rad stored_Delta stored_minus_Delta distance_over_rad "
-         "inside nkp_Z nkp_r nkp_Delta nkp_Delta_err Delta_balls_overlap centre_distance theirs_in_mine mine_in_theirs box_a box_b "
-         "box_distance box_rmin box_rmax point_in_box norm_c e_norm_c_squared code_sha256").split()
+         "inside nkp_Z nkp_r nkp_Delta nkp_Delta_err Delta_balls_overlap centre_distance theirs_in_mine "
+         "mine_in_theirs box_a box_b box_distance box_rmin box_rmax point_in_box abs_Y01 norm_c e_norm_c_squared "
+         "code_sha256").split()
 ONE = 1 << nb.S
 
 
@@ -144,24 +147,32 @@ def one(D, run, parts, mutate):
     rt = float(tr) * 1.006                                       # the log prints three digits
     d = distance(Y, w, rho, Yt, wt, rhot, rho)
     a_in, b_in = d + rt <= r1, d + r0 <= rt
-    overlap = bool(Delta.overlaps(arb(tD) + arb(0, arb(tDe))))
+    other = arb(tD) + arb(0, arb(tDe))
+    if mutate == "overlap":
+        other += 10 * (rad + arb(tDe))
+    overlap = bool(Delta.overlaps(other))
     centre, box = box_part(parts, e)
     Yb, wb, rhob, _ = mine(centre, e, (Fraction(box["a"]), Fraction(box["b"])))
     db = distance(Yb, wb, rhob, Y, w, rho, rhob)
     in_box = db + r0 <= box["rmax"]
-    nc = norm_c(path)
+    nc = norm_c(path) * (100 if mutate == "cone" else 1)
+    y01 = abs(complex(*map(float, mine(path)[0][0, 1])))
     row = [D, str(e), rec["J"], rec["Jw"], rec["JC"], rec["rho"], "%.4f" % rec["Z"], "%s %s" % tuple(rec["Z_near_at"]),
-           "%.3e" % rec["Y0"], "%.3e" % rec["Z2"], "%.4e" % r0, "%.4e" % r1, mid.str(30, radius=False), "%.3e" % float(rad),
-           text, off.str(4, radius=False), "%.3e" % over, "yes" if inside else "no", tZ, tr, tD, tDe, "yes" if overlap else "no", "%.3e" % d,
+           "%.3e" % rec["Y0"], "%.3e" % rec["Z2"], "%.4e" % r0, "%.4e" % r1, mid.str(30, radius=False),
+           "%.3e" % float(rad),
+           text, off.str(4, radius=False), "%.3e" % over, "yes" if inside else "no", tZ, tr, tD, tDe,
+           "yes" if overlap else "no", "%.3e" % d,
            "yes" if a_in else "no", "yes" if b_in else "no", box["a"], box["b"], "%.3e" % db, "%.4e" % box["rmin"],
-           "%.4e" % box["rmax"], "yes" if in_box else "no", "%.4f" % nc, "%.3e" % (float(e) * nc * nc), rec["code_sha256"]]
+           "%.4e" % box["rmax"], "yes" if in_box else "no", "%.4f" % y01, "%.4f" % nc,
+           "%.3e" % (float(e) * nc * nc), rec["code_sha256"]]
     good = inside and overlap and (a_in or b_in) and in_box and float(e) * nc * nc < float(rho)
     print(f"D = {D}: Z {row[6]}, r_min {row[10]}, r_max {row[11]}; Delta {row[12]} +- {row[13]}")
     print(f"  stored - Delta = {row[15]}, {row[16]} radii: {'inside' if inside else 'OUTSIDE'}")
-    print(f"  nk_point: centres {d:.3e} apart, its r {tr}; theirs in mine {"yes" if a_in else "no"}, mine in theirs {"yes" if b_in else "no"}; "
-          f"Delta balls {'overlap' if overlap else 'DO NOT overlap'}")
+    print(f"  nk_point: centres {d:.3e} apart, its r {tr}; theirs in mine {row[24]}, "
+          f"mine in theirs {row[25]}; Delta balls {'overlap' if overlap else 'DO NOT overlap'}")
     print(f"  box [{box['a']}, {box['b']}]: centres {db:.3e} apart, r_max {box['rmax']:.3e}; "
           f"{'same solution' if in_box else 'NOT shown to be the same'}")
+    print(f"  |Y(0, 1)| = {row[32]}; e ||c||^2 = {row[34]} against rho = {float(rho):.4f}")
     return row, good
 
 
@@ -171,7 +182,7 @@ def main():
     ap.add_argument("--box", required=True)
     ap.add_argument("--out", default=os.path.join(HERE, "data", "nk_box_second_point.csv"))
     ap.add_argument("--check", action="store_true", help="compare with --out, write nothing")
-    ap.add_argument("--mutate", choices=["stored", "e"])
+    ap.add_argument("--mutate", choices=["stored", "e", "overlap", "cone"])
     cfg = ap.parse_args()
     ctx.prec = 256
     rows, ok = [], True
