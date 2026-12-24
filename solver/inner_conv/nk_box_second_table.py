@@ -22,7 +22,8 @@ from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COLUMNS = ["e_lo", "e_hi", "D_lo", "D_hi", "Z", "Y0", "Z2", "r_min", "r_max", "Delta_at_e_lo", "Delta_at_e_hi",
-           "J", "M", "nu1", "L", "Jw", "JC", "MC", "rho", "centre_sha256", "program_sha256"]
+           "J", "M", "nu1", "L", "Jw", "JC", "MC", "rho", "rhop", "rdisc",
+           "PD", "centre_sha256", "program_sha256"]
 
 
 def rows(parts, program):
@@ -38,6 +39,7 @@ def rows(parts, program):
                             Z=repr(r["Z"]), Y0=repr(r["Y0"]), Z2=repr(r["Z2"]), r_min=repr(r["rmin"]),
                             r_max=repr(r["rmax"]), Delta_at_e_lo=r["Delta_a"], Delta_at_e_hi=r["Delta_b"],
                             J=r["J"], M=r["M"], nu1=r["nu1"], L=r["L"], Jw=r["Jw"], JC=r["JC"], MC=r["MC"], rho=r["rho"],
+                            rhop=r["rhop"], rdisc=r["rdisc"], PD=r["PD"],
                             centre_sha256=r["centre_sha256"], program_sha256=r["code_sha256"]))
     return out
 
