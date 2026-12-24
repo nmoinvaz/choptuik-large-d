@@ -91,7 +91,9 @@ def build(kind):
 
 def part_a():
     import time
-    t0 = time.time(); s, o = build("A"); st, mt, X = s.st, s.mt, s.X; w = float(st.w); jj, mc = mt.cols; N1, n = mt.N1, s.n; nref = len(s.Ya); say = lambda *v: print(f"[{time.time() - t0:4.0f} s]", *v, flush=True)
+    t0 = time.time(); s, o = build("A")
+    if MUT == "bounds": o = dict(o, z=o["z"] * 1e-3, high=o["high"] * 1e-3, wide=o["wide"] * 1e-3, zw=o["zw"] * 1e-3)
+    st, mt, X = s.st, s.mt, s.X; w = float(st.w); jj, mc = mt.cols; N1, n = mt.N1, s.n; nref = len(s.Ya); say = lambda *v: print(f"[{time.time() - t0:4.0f} s]", *v, flush=True)
     ref = Ref(nref, CUT, rho, w); Y = np.zeros((nref, 2 * ref.H + 1), complex)
     for j, p in enumerate(s.Ya):
         for i, v in enumerate(p): Y[j, i - s.Mc + ref.H] = complex(v)
@@ -119,7 +121,7 @@ def part_a():
         worstv = max(worstv, np.abs(V - mine).max() / max(np.abs(mine).max(), 1e-300)); inb = (int(j), int(m)) if inrow(int(j), int(m)) else None
         z = column(dK, inb, 1.0 if (j == 0 and m == 1) else 0.0); ratios.append(z / zp[i]); bad += z > zp[i] * (1 + 1e-9)
     check(f"A1 matrices: {len(jj)} columns, largest relative difference of the entries {worstv:.1e}", worstv < 1e-9)
-    check(f"A2 columns: {bad} of {len(jj)} above the bound z; largest actual / bound {max(ratios):.3g} (at column {int(np.argmax(ratios))}: j {jj[int(np.argmax(ratios))]}, mu {mc[int(np.argmax(ratios))]})", bad == 0)
+    check(f"A2 columns: {bad} of {len(jj)} above the bound z; largest actual / bound {max(ratios):.10f} (at column {int(np.argmax(ratios))}: j {jj[int(np.argmax(ratios))]}, mu {mc[int(np.argmax(ratios))]})", bad == 0)
     dw = ref.omega(F); zw = column(dw, None, 0.0, True); check(f"A2 column of w: actual {zw:.4g} <= zw {o['zw']:.4g}", zw <= o["zw"] * (1 + 1e-9))
     # high, wide
     hi = max(column(ref.tangent(F, ref.unit(jh, m))[0], None) for jh in range(J + 2, J + 9) for m in range(1, CUT + 1, 2)); check(f"A3 columns of power J + 2 .. J + 8: actual {hi:.4g} <= high {o['high']:.4g}", hi <= o["high"] * (1 + 1e-9))
@@ -132,6 +134,8 @@ def part_a():
     if M2 < CUT: check(f"A4 columns of harmonic {M2 + 2} .. {CUT} (j <= J + 1): actual {need[0]:.4g} <= wide {o['wide']:.4g}", need[0] <= o["wide"] * (1 + 1e-9))
     else: print(f"     A4 M2 {M2} >= CUT {CUT}: no column of harmonic <= CUT is outside the matrices (wide {o['wide']:.3g}); the columns above CUT reach {ghost:.4g} and are not needed")
     if M2 < CUT: print(f"     A4 the columns above CUT (harmonic {CUT + 2} .. {2 * CUT + 3}), not needed: actual {ghost:.4g} against wide {o['wide']:.4g}")
+    far = o["far"]; ef = s.reach[0]; hp = (1 / (2 * J + 3) + ef) * np.array([far.n["c"] ** 2 / s.rf, far.d0 * far.back / (J + 3)])
+    print(f"     pieces of high: c^2 / rho {hp[0]:.4g}, d0 back / (J + 3) {hp[1]:.4g}; of wide: landing term {s.reach[2] * o['land'](s.M2) if M2 < CUT else 0.0:.4g} of {o['wide']:.4g}; of the column bounds: tail beyond the box (cut) {o['cut']:.3g}, errors {o['err']:.3g} of {zp.max():.4g}")
     # A5 Norms
     for sg, x in ((0.0, 1.0), (0.3, 1.0), (0.0, 1.3)):
         nn = K.Norms(mt, sigma=sg, x=x); r = rho * x; mine = {k: wnorm(F[k], ref, sg, x) for k in ("c", "Y", "Z", "E")}
@@ -146,7 +150,7 @@ def part_a():
         check(f"A6 remainder of {name}: {got:.3e} <= what its factors give {want:.3e} (+ 1e-24)", got <= want * 1.001 + 1e-24)
     print(f"     A6 size of what Pi drops from Y^2/2: {dropE:.3e} (a fault that keeps it as a remainder adds that to E, which is {st.YY.e:.1e}); the powers of Y^2/2 above N: {tailE:.1e}")
     # A7 the residual R at the center is at least mine: block rows weighted by X', the others by 1
-    Fres = Y - ref.A(F["Phi"]); col = np.abs(X).sum(0) * (1 + 1e-10); blk = np.array([Fres[j, m + ref.H] for (j, m) in sorted(half, key=half.get)]); Rm = float((col[:n] * np.abs(blk)).sum()) + float(np.abs(Fres[ro, rm]).sum()); Rm += col[n] * abs(Y[0, ref.H + 1] + Y[0, ref.H - 1])
+    Fres = Y - ref.A(F["Phi"]); col = np.abs(X).sum(0) * (1 + 1e-10); blk = np.array([Fres[j, m + ref.H] for (j, m) in sorted(half, key=half.get)]); Rm = float((col[:n] * np.abs(blk)).sum()) + float(np.abs(Fres[ro, rm]).sum()); Rm += col[n] * float(abs(s.Ya[0][s.Mc + 1] + s.Ya[0][s.Mc - 1]).upper())          # the phase row of the center, from its balls
     check(f"A7 R of the program {o['R']:.3e} >= my residual of the center {Rm:.3e}", o["R"] >= Rm * (1 - 1e-9))
     return 1 if FAILS else 0
 
@@ -218,6 +222,13 @@ def part_b():
     mt = K.Matrices(st, 2, 3, 10, 8, 1e-9); nn = K.Norms(mt); dW, dG = lemma_d(ref, F, 0.0, 1.0); kk = float(np.exp(rho * nn.n["E"] / 2)); nWm, nGm = kk * np.abs(F["c"]).sum() * np.abs(Y).sum(), kk * np.abs(F["c"]).sum() * np.abs(F["Z"]).sum()
     check(f"B5 at the planted Y (x = {rho * nn.n['E'] / 2:.1f}): Lemma D, |Pi(Y dc)|/(r/2) {dW:.4g} <= n[W] {nn.n['W']:.4g}; |Pi(Z dc)|/(r/2) {dG:.4g} <= n[G] {nn.n['G']:.4g}", dW <= nn.n["W"] * (1 + 1e-9) and dG <= nn.n["G"] * (1 + 1e-9))
     check(f"B5 n[W], n[G] are e^(r |E| / 2) |c| |Y|, |c| |Z|: {nn.n['W'] / nWm:.6f}, {nn.n['G'] / nGm:.6f}", abs(nn.n["W"] / nWm - 1) < 1e-6 and abs(nn.n["G"] / nGm - 1) < 1e-6)
+    # B7: x = rho |E| / 2 above 38 is refused with a message (the tail's factorial overflows a float there), x = 37 runs
+    big = lambda x: K.Fld.of([[Z0, Z0, acb(2 * x / rho), Z0, Z0]], L)
+    try: K.cut_exponential(big(45.0), rA, 40, L); got = "no refusal"
+    except AssertionError as err: got = str(err)
+    except OverflowError as err: got = "OverflowError: " + str(err)
+    check(f"B7 x = 45 is refused: {got[:90]}", "38" in got and "Overflow" not in got)
+    c37 = K.cut_exponential(big(37.0), rA, 40, L); check(f"B7 x = 37 runs: c has {c37.N + 1} powers, remainder {c37.e:.2e}", np.isfinite(c37.e))
     return 1 if FAILS else 0
 
 
