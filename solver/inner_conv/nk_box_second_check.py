@@ -11,8 +11,9 @@ nodes of the interval (the program's A is the polynomial through those), and the
     nk_box_second_check.py columns RECORD.json --centre=FILE  at least ten columns, against the bounds in the record
     nk_box_second_check.py interp RECORD.json --centre=FILE   the error of the interpolation in t, against Lemma 5  [--mutate=deg0]
     nk_box_second_check.py fields RECORD.json --centre=FILE   Lemma 1: the stored c, E, Z against the fields computed here
+    nk_box_second_check.py second RECORD.json --centre=FILE   Lemma 9: ||D2 Phi(h, h)|| by second differences, against Z2 / a
     nk_box_second_check.py matprod --centre=FILE [--n=50 --spread=3 --scale=1 --wrong=1e-12]   a float64 product against gamma_(2n+20) |M||N|
-        [--mutate=freezec|scalew|noinv]   (residual: --mutate=drope)
+        [--mutate=freezec|scalew|noinv] [--afree]   (residual: --mutate=drope)
 Every command exits 0 only when its check holds.  The program's record must have been made with --probe=N for the same
 sizes (J, M, nu1, L, Jw); the columns are the probe's, at the probe's t, and the bound is the one the program used."""
 import argparse
@@ -210,6 +211,7 @@ def column_norm(sysm, blk, A, Yf, w, e, q, nu, Prow):
     inb = np.zeros(u.shape, bool)
     for (p, m) in blk.cols: inb[p, m + K] = True
     outside = float(np.abs(u[~inb]).sum())
+    if A is None: return outside                              # a column that A does not reach (far powers or far harmonics)
     hB = np.zeros(blk.n, complex)
     if q < 0: hB[blk.ny] = 1
     elif (q, nu) in blk.idx: hB[blk.idx[(q, nu)]] = 1
@@ -234,10 +236,12 @@ def cmd_columns(cfg):
     probes = rec.get("probe")
     if not probes:
         print("the record has no probe: run the program with --probe=N at the same sizes"); return 1
+    if cfg.afree:       # only the columns that A does not reach: powers above J + 1 or harmonics above nu1
+        probes = [pr for pr in probes if pr["q"] >= J + 2 or pr["nu"] > rec["nu1"]]
     # A at the nodes (own exact inverses of the block at four Chebyshev nodes of the interval)
     ta = cheb(NODES_A)
     inv = []
-    for tj in ta:
+    for tj in (ta if not cfg.afree else []):
         e = m + h * Fraction(tj)
         Y, w = centre_at(cen, e)
         Yf = sysm.lay(Y, Jp)
@@ -251,7 +255,7 @@ def cmd_columns(cfg):
         Y, w = centre_at(cen, e)
         Yf = sysm.lay(Y, Jp)
         lag = lagrange(ta, t)
-        A = sum(l * Ai for l, Ai in zip(lag, inv))
+        A = sum(l * Ai for l, Ai in zip(lag, inv)) if not cfg.afree else None
         q, nu = (-1, 0) if pr["kind"] == "omega" else (pr["q"], pr["nu"])
         v = column_norm(sysm, blk, A, Yf, w, float(e), q, nu, Jp)
         ratio = v / pr["measured"]
@@ -261,7 +265,7 @@ def cmd_columns(cfg):
         bad += (not below) + (not agree)
         print(f"{pr['kind']:10s} {pr['q']:3d} {pr['nu']:4d} {t:+7.3f} {v:12.5g} {pr['measured']:12.5g} {ratio:8.5f} {pr['bound']:12.5g}"
               f"{'' if below else '  ABOVE BOUND'}{'' if agree else '  DISAGREES'}", flush=True)
-    ok = bad == 0 and nch >= 10
+    ok = bad == 0 and nch >= (10 if not cfg.afree else 3)
     print(f"{nch} columns, largest relative difference from the program's measured value {worst:.2e}, {bad} failures:",
           "ok" if ok else "FAILS")
     return 0 if ok else 1
@@ -379,9 +383,44 @@ def cmd_fields(cfg):
     return 0 if ok else 1
 
 
+def cmd_second(cfg):
+    """Lemma 9: the norm of d^2 Phi (h, h), by a central second difference of the map here, for unit vectors h and for
+    random combinations of unit vectors (and omega), against Z2 / a of the record, the program's bound for ||D^2 Phi||"""
+    rec = json.load(open(cfg.record)); cen = load_centre(cfg.centre)
+    J, L = rec["J"], rec["L"]; a, b = Fraction(rec["a"]), Fraction(rec["b"])
+    K = L + 1; sysm = System(K, cfg.mutate); Pr = J + 24
+    bound = rec["Z2"] / rec["adag"]
+    rng = np.random.default_rng(7)
+    dl = 1e-3
+    worst = 0.0; bad = 0; rows = []
+    for e in (a, (a + b) / 2, b):
+        Y, w = centre_at(cen, e); Yf = sysm.lay(Y, Pr)
+        base = sysm.phi(Yf, w, float(e), Pr)
+        dirs = [("unit", [(q, nu, 1.0)]) for q, nu in ((0, 1), (3, 5), (J, 1), (5, -9))] + [("omega", [(-1, 0, 1.0)])]
+        for k in range(6):
+            n = 30; qs = rng.integers(0, J + 1, n); nus = 2 * rng.integers(0, 14, n) + 1; sg = rng.choice([-1, 1], n)
+            wts = (rng.standard_normal(n) + 1j * rng.standard_normal(n)); wts = wts / np.abs(wts).sum() * (1 - 0.1 * (k % 2)) 
+            dirs.append(("mixed", [(int(q), int(nu * s_), wt) for q, nu, s_, wt in zip(qs, nus, sg, wts)] + ([(-1, 0, 0.1)] if k % 2 else [])))
+        for name, comb in dirs:
+            def at(sgn):
+                Yh = Yf.copy(); wh = w
+                for q, nu, wt in comb:
+                    if q < 0: wh = wh + sgn * dl * wt
+                    else: Yh[q, nu + K] += sgn * dl * wt
+                return sysm.phi(Yh, wh, float(e), Pr)
+            d2 = (at(1) - 2 * base + at(-1)) / dl ** 2
+            nrm = float(np.abs(d2).sum()) * (1.0 if cfg.mutate != "d2x" else 1000.0)
+            worst = max(worst, nrm); bad += nrm > bound
+            rows.append((str(e), name, nrm))
+            print(f"  e = {str(e):8s} {name:6s} ||D2 Phi(h, h)|| = {nrm:10.3f}", flush=True)
+    ok = bad == 0
+    print(f"{len(rows)} directions, largest {worst:.3f}, bound Z2/a = {bound:.3f}:", "ok" if ok else "FAILS")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod", "fields"])
+    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod", "fields", "second"])
     ap.add_argument("record", nargs="?")
     ap.add_argument("--centre", required=True)
     ap.add_argument("--K", type=int, default=132)
@@ -389,15 +428,16 @@ def main():
     ap.add_argument("--Jlow", type=int, default=60)
     ap.add_argument("--resmax", type=float, default=2e-12)
     ap.add_argument("--tol", type=float, default=1e-3)
+    ap.add_argument("--afree", action="store_true", help="columns: only those A does not reach, so no block is built (full size)")
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--trials", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--wrong", type=float, default=0.0)
     ap.add_argument("--spread", type=float, default=3.0)
     ap.add_argument("--scale", type=float, default=1.0)
-    ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope", "deg0"])
+    ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope", "deg0", "d2x"])
     cfg = ap.parse_args()
-    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod, fields=cmd_fields)[cfg.cmd](cfg)
+    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod, fields=cmd_fields, second=cmd_second)[cfg.cmd](cfg)
 
 
 if __name__ == "__main__":
