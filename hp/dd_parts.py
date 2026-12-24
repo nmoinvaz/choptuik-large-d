@@ -280,6 +280,8 @@ D_SITES = {
     "solver/factored_s/join2_mp.py": "matches a direct row within 1e-9",
     "solver/harmony/dss_explosions/compare.py": "float64 interpolation, printed to 6 digits",
     "solver/harmony/dss_explosions/hopf_vs_delta.py": "float64 interpolation, printed to 8 digits",
+    "solver/inner_conv/plot_spacetime.py": "a figure",
+    "solver/inner_conv/series_second_tables.py": "float64 table, compared to 1e-10",
     "solver/rt/rt_run.py": "matches a row within 1e-9",
     "video/quest_large_d.py": "video",
 }
