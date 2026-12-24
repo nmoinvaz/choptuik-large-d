@@ -22,6 +22,8 @@ from fractions import Fraction
 import numpy as np
 from flint import arb, ctx, fmpq, fmpq_mat, fmpz_poly
 
+if not __debug__: raise SystemExit("run without -O: some of the certificate's checks are asserts")
+
 RHO = Fraction(5, 128)
 RHOP = Fraction(3, 64)                    # the second radius, for the powers above Jw
 BMAX = Fraction(1, 2000)                 # the centre polynomial lives on [0, BMAX]

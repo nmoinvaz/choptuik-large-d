@@ -351,6 +351,9 @@ integers. The rest is float64 through numpy and Apple Accelerate. Matrix product
 nonnegative numbers are taken up by a factor that covers their rounding. The approximate inverse needs no accuracy of
 its own: its quality enters Z.
 
+Some checks are `assert` statements, among them the symmetry of the center, so the program refuses to run under
+`python -O`, which would skip them.
+
 ## 12. Results
 
 Run from `solver/inner_conv`:
