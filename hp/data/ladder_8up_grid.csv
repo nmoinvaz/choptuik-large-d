@@ -1,0 +1,3 @@
+solution,D,what,M_a,M_b,kf,Delta_a,Delta_b,change,harmonic_change,state_a,state_b
+6,50,M 32 to 48,32,48,5,1.8684353146265178941,1.8675537003789147905,-0.000882,9.8e-05,grid/m32null_50.npz,grid/t5_grid6_D50.npz
+6,59,M 32 to 48,32,48,5,1.7573667882176916589,1.7576248133469616422,0.000258,1.0e-04,grid/m32_6_59.npz,grid/m48_6_59b.npz
