@@ -72,14 +72,12 @@ class Series:
                 out[i * n + 1] += acb(0, m) * val[i * n]
             return acb_mat(len(rows), n, out)
         for j in range(J + 1):
-            if j: order(j)
             t = diag(D.w[j], 2 * j + 1, o, D.w[j])
             if j:
                 t = t - mul(S if s.mutate == "kinetic" else Se, G, o, 0, j, j) * (0 if s.mutate == "quasi" else 1)
                 if e: t = t - mul(S, C, o, 0, j, j) * e
             t = (t / (1 + e * (2 * j + 1))).mid(); S.add(t.entries(), n); Se.scaled(1 + e * (2 * j + 1), n, S)
-            order(j + 1) if j == 0 else None
-            if j: order(j + 1) if len(G.val) == j + 1 else None
+            order(j + 1)
             q = diag(S.w[j], 2 * j + 2, o, S.w[j]) - mul(D, C, o, 0, j + 1, j + 1)
             if j: q = q - mul(Dj, G, o, 1, j + 1, j + 1)
             D.add((q / (2 * (j + 1))).mid().entries(), n); Dj.scaled(acb(2 * (j + 1)), n, D)
