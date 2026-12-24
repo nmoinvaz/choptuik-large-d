@@ -3,7 +3,32 @@
 Claude (Anthropic) for Nathan Moinvaziri, 2026-12-24. Status words as in [AGENTS.md](../AGENTS.md).
 
 ## Verdict
-(written last)
+Nothing wrong was found in the routines. Each routine, with what was done:
+
+| routine | verdict | basis |
+|---|---|---|
+| `b8_alg.py`: sums, merge, product, `mono`, `term_sup`, `bsup`, `from_desc`, `Q`, `qinv` | **holds** | read whole (section 2); 2799 draws an operation at 53 bits, 900 at 256, 0 below the true value; the smallest bound/true is 1 + 6e-17 (attained); 9 of 9 controls exit 1 |
+| `b8_alg.py`: `inv_lo`, `scale_lo` | **holds if** every lower bound given to them is positive | not checked in the code (a non-positive coefficient would give a negative or NaN bound). Audited: 40 and 2 calls in `evaluate` and `build_dq`, M = 1 and M = 3, all positive |
+| `b8_alg.py`: `lo_mono`, `_theta_far(lower=True)`, `lower_one_minus` | **holds** | tested; `lower_one_minus` refuses 1 - s <= 0 |
+| `b8m_lc.evaluate` | **holds** | every closure line equals Lemma R / B_chain 13 (section 4); a second implementation gives the certificate's S candidate, b candidate and G on L to 6 digits with the certificate's Lemma W discounts as input, and at most them with exact sums, M = 1 and M = 3 (section 5) |
+| `b8m_lc.lipschitz`, `contraction_check` | **holds if** the majorant is convex in each h_j | the argument is in the code's docstring and B_chain 13.4; tested: the secants at eta = 1e-9, 1e-6, 1e-3 do not decrease with eta and agree to 9e-5 on the 98 entries above 1e-8; the floor and the weights are on the safe side |
+| `b8m_lcj.build_dq`, `DQ` | **holds** | rules re-derived, body equal to `evaluate`'s; node secants equal their coefficients to 1e-6 at 715 points; a halved coefficient fails |
+| M = 3 counts | **holds** | `absf` and `absw` come from `atoms_M`; no other literal is a harmonic count (section 6) |
+
+A fault in any of them would have moved all three certificates (lemma LC at M = 1 and 3, (H8), J-arc). None is moved.
+
+Findings that are not faults (reported, not repaired):
+1. At the certified h the remainder-dependent terms of G1 (dD D^-1 (...), dA0 S, dB0 V) are 1e-26 to 1e-32 of the sum; rho2 is all of it
+   (`--shares`). The closure numbers, which reviewers compared, therefore cannot see an error in those terms. They matter for the
+   Lipschitz matrix, and there they are small or at the floor. A slip in them cannot move a quoted number by more than the
+   share. I checked them by reading and at scaled h.
+2. `inv_lo`, `scale_lo` do not check positivity. All current callers pass positive values.
+3. The dummy `ell["L"] = 1e6` and `D.lo` on L are never used: `evaluate`'s 41 outputs are bit for bit the same at 1e6 and 1e15 (h as certified
+   and scaled by 1e20, 1e25, 1e30).
+4. The b candidate on L has no phi_delta term (a radial path, not B8's Q_x with its arc); valid because the integrals are path independent,
+   but B_chain.md 13.2 does not say it.
+5. My forecast for the second implementation (0.15 to 1.0) was missed at Na (0.08 to 0.13): Lemma W's discounts, shown by `--lw` giving 1.0000000.
+6. `b8m_bounds.py` 135 comment ("= |omega| for M = 1") is stale for M = 3, where `absw = M |omega|` is used.
 
 ## 1. What each routine must guarantee (written from B_chain.md 13, 14 and B8_constants.md 1, 2, 3, 4, before the code was opened)
 
@@ -240,15 +265,62 @@ the certificate's own function as input, my formulas for G1, W2, x g_S, g^ and G
 at both M. A missing or a wrong term of the size of the sum would show; only a term below 1e-6 of its sum would not.
 
 **How big the terms are, and what the numbers cannot see.** At the certified h the remainder-dependent terms of G1 are tiny: dD D^-1 (...)
-is 3.7e-26 of G1 on Na, 1.3e-28 on Nb, 1.2e-28 on N0; rho2 is all the rest (`share.py` in the report, `b8_lc_second.py` mutation
+is 3.7e-26 of G1 on Na, 1.3e-28 on Nb, 1.2e-28 on N0; rho2 is all the rest (`b8_lc_second.py 1 73.89 --shares`; mutation
 `rho2` drops it: 14 of 17 values move, exit 1, M = 1 and M = 3). So the closure at n_0 is a check of rho2, A^K, D^K and the kernel gains;
 the nonlinear terms enter only the Lipschitz matrix, where their entries are the 1204 floored ones or small. To test them the run
 scales h by a factor (`--hscale`, every band but F). At h x 1e20, with the remainder terms at 4e-6 of the sum, the 17 numbers
 still agree to 1e-5 (0 flagged); at h x 1e25 mine is at most 1 + 1e-9 of the certificate's and at least 0.91; at 1e30 at least 0.19 (the
 certificate's sup decouples X and theta in the remainder terms, a factor 5 on Na at 1e30). **Controls:** `--mutate=rho2` exit 1;
 `--mutate=dD` (drop dD D^-1) and `--mutate=Gdrop` (drop G2 on L) at `--hscale=1e30`: 3 and 1 of 17 values move by more than 1e-6,
-exit 1. G2 on L stays at 5e-5 of G even at h x 1e30, so the number cannot test it; it rests on the reading of section 4.
+exit 1. G2 on L stays at 6e-5 of G even at h x 1e30, so the number cannot test it; it rests on the reading of section 4.
 
 The second implementation and `evaluate` share the descriptor tables and the gains (inputs), the constants h, and `ell`. They do not share
 `b8_alg`, `known`, `build`, `build_L` or `gbeta`.
 
+## 6. M-dependence
+
+Which counts in these routines are harmonic counts written for M = 1, and what is right at M = 3 (odd harmonics O = {mu odd, |mu| <= M},
+M + 1 of them: 2 and 4; even harmonics E = {nu even, |nu| <= M + 1}, M + 2 of them: 3 and 5; operators are |O| x |O|).
+
+| count | where | M = 1 | right at M = 3 | the code |
+|---|---|---|---|---|
+| 4 absf d0 in R_V = [d 2F] + ... | `b8m_lc.py` 549, `b8m_bounds.py` 356 | \|2F\|_1 = 4 max\|F\| (F_{+1} = F_{-1}) | \|2F\|_1 = 2 sum_mu \|F_mu\| (4 terms) | right: `atoms_M` sets `absf = sum\|F\|/2`, so 4 absf = \|2F\|_1 (docstring of `b8_gain.atoms_M`; M = 3 closure reads it) |
+| \|\|Omega\|\| = absw | `Om` in `known`, V candidate, Gamma_{V,S} = 2 absw n/(n-1) in `b8m_lcj.py` 357, `b8m3_lcj.py` 209 | \|omega\| | M \|omega\| (largest \|mu\|) | right: `atoms_M` `absw = M \|omega\|`. The comment at `b8m_bounds.py` 135 still says \|omega\|: stale, harmless |
+| the 2 in 2\|c^K\| + \|R_c\|, `cK*2`, `rcp*4`, `rcpp*2`, `x2*2` | `evaluate`, `build_L`, `build_dq` | from (C^K R_C + R_C C^K + R_C^2) and the Leibniz rule | the same | not harmonic counts: operator-norm products \|\|[a f]\|\| <= \|a\|_1 \|f\|_1, valid for any M |
+| the 1/2 in N_L = (n_0 - 1)(1 - c1 d/2)/2 - eta_L | `kernel_lc` | from x + 1 = 2 at x = 1 | the same | geometry. The resonance condition on the exponents at x = 1, which at M = 3 is a condition on four exponents, is checked by `b8m3_lc.py exponents` (not here) |
+| 2 sqrt 2, ell, lN, 10^6 | `GeoLC` | geometry of the bands | the same | no harmonics. 10^6 is the dummy for L (section 4) |
+| the sizes of A^K, D^K, Gamma, det, adj | `atoms_M` (`mult_op`, `det_adj`, `mat_mul`) | 2 x 2 | 4 x 4 | generic over `MF.harm(M)`, no literal. `Neta` = t1 + t2 + t3 + t4 is eta~ det; by hand: (n-1)Gamma + C B/x^2 - Omega - I + B C^-1 - C Omega C^-1 times det, with C^-1 det = adj and Omega C adj = det Omega: t3 + t4 = -det(Omega + I) - C Omega adj + B adj. Equal. (Written for any M) |
+| the induced l1 norm of an operator as the largest column sum | `b8m_atoms.mdesc` | 2 columns | 4 columns | `desc_max` takes the termwise maximum over columns: at least the maximum of the column sums, so valid (loose) |
+
+No literal count in `b8_alg.py`, `evaluate`, `lipschitz`, `build_dq` is wrong at M = 3. Three places count on the atoms: `absf`, `absw`, and the
+shape of the tables. The closure at M = 3 (`b8m3_lc.py scan 82 --M=3 --box=uniq --outer=arc`, 18 s) closes with ratios 0.990 and h
+close to M = 1's, and the second implementation (section 5) agrees at M = 3 as at M = 1.
+
+## 7. Not done
+
+- The boxes themselves: `ell` (X^2/|x^2 - 1| sup over each band: lN, 2 sqrt 2, ...) and the claim that each box contains its band are
+  read, not re-derived. They are inputs to every number above.
+- `b8m_atoms` and `b8_gain.atoms_M` as a whole (read: `desc_table`, `mdesc`, `struct_vec`, `Neta`). The tables are inputs.
+- The second implementation covers G1, W2, x g_S, g^ and G on L as values. Not covered: S on L (J, supGd, N_L, the derivative |x R_S'|),
+  the c and V candidates, d0, `kernel_lc`'s gains (inputs), the second derivative bounds of c on L.
+- The remainder-dependent terms (dD D^-1, dA0, dB0, G2) are below 1e-26 of the sums at n_0 (section 5), so no compared number tests them;
+  the evidence for them is the reading (section 4), the scaled runs (h x 1e20 to 1e30) and the mutation controls.
+- `lipschitz` at M = 3 was not rerun with other eta (M = 1 only).
+- Lemma R itself (the identities) is checked elsewhere (`b8m_identities.py`).
+
+## 8. Reproduce (from `solver/proof`; times from this machine, 8 cores, nice 10)
+
+```
+python3 b8_alg_check.py --draws=2800 --procs=3                  # 7 min, exit 0
+python3 b8_alg_check.py --draws=900 --procs=3 --prec=256        # 3 min, exit 0
+python3 b8_alg_check.py --draws=300 --mutate=NAME               # NAME in exp1 expn uplo dropkey norefuse thlo badmerge invlo qinvd: each exit 1
+python3 b8_lc_second.py 1 73.89                                 # 25 s, exit 0; --mutate=rho2: exit 1; --hscale=1e20: exit 0
+python3 b8_lc_second.py 1 73.89 --hscale=1e30 --mutate=dD       # exit 1 (and --mutate=Gdrop)
+python3 b8m3_lc.py scan 82 --M=3 --box=uniq --outer=arc --out=lc3_82.jsonl      # 18 s
+python3 b8_lc_second.py 3 82 --rec=lc3_82.jsonl --box=uniq      # exit 0
+python3 b8_lc_probe.py audit b8m_lc_K4.log                      # exit 0; audit lc3_82.jsonl --M=3 --L0=82: exit 0
+python3 b8_lc_probe.py dummy b8m_lc_K4.log [--hscale=1e30]      # exit 0; --mutate=leak: exit 1
+python3 b8_lc_probe.py dq b8m_lc_K4.log                         # exit 0; --mutate=halfg: exit 1
+python3 b8_lc_probe.py dqnodes b8m_lc_K4.log                    # exit 0
+python3 b8_lc_probe.py conv b8m_lc_K4.log OUT.json --eta=1e-3   # 3 min each; compare with b8m_lc_lip.json (eta = 1e-6)
+```

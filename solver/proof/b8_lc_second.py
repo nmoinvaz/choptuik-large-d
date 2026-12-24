@@ -19,7 +19,7 @@ Three lines:
   (2) g^ of (I3) and the b candidate   sup |g^| (n_0/(n_0 - 1)) / (n w)  +  (n_0/(n_0 - 1)/n_0 + phi_delta) sup |x g^'| ... /w.
   (3) G = G1 + G2 on L (13.3): sup_L |G|/w (value only).
 
-    python3 b8_lc_second.py M L0 [--rec=LOG] [--box=...] [--hscale=F] [--mutate=NAME]
+    python3 b8_lc_second.py M L0 [--rec=LOG] [--box=...] [--hscale=F] [--mutate=NAME] [--shares]
 M = 1: the certified closing record (b8m_lc_K4.log); M = 3: a record of b8m3_lc.py scan/lip (--rec=file.jsonl, --box=uniq,
 --outer=arc by default there). Prints, per line and region, the certificate's value, this value and their ratio, twice: with exact sums (at most the
 certificate's; exit 1 if above) and with the certificate's own Lemma W discounts as inputs (must equal it to 1e-6 on N0, Na,
@@ -360,6 +360,18 @@ def main():
                 rec = r
         at = L3.atoms_for(M, 4, rec.get("box", OPTS.get("box", "uniq")))[0]
         geo = LC.GeoLC(4, L0, xa=rec.get("xa", "1.5"), atoms=at, outer=rec.get("outer", "full"), gamma0=rec.get("gamma0", "0.3"))
+    if "shares" in OPTS:        # how much of G1 is rho_2: the share of the dD D^-1 term and of rho_2 at three points
+        hs0 = LC.unflat({s: arb(repr(v)) for s, v in rec["hyp"].items()})
+        f0 = lambda a: mpm.mpf(str(arb(a).mid().str(40, radius=False)))
+        n_ = f0(geo.n0)
+        for band, rr in (("Na", "1.2"), ("Nb", "10"), ("N0", "0.04")):
+            r_ = mpm.mpf(rr)
+            P = Pt(geo.D, geo.C, r_, n_, f0(geo.ell[band]), 4)
+            v = point_values(P, band, hs0, f0(geo.C["absw"]))["R2"]
+            dDt = mul(v["dD"], v["iD"], add(mul(v["A0"], v["S"]), mul(P.x2, v["B0"], v["V"])))
+            print(f"{band} |x| = {rr}: dD D^-1 (...) / G1 = {mpm.nstr(P.iAK[0] * dDt[0] / v['G1'][0], 3)}, "
+                  f"rho2 / G1 = {mpm.nstr(P.iAK[0] * P.rho2[0] / v['G1'][0], 3)}")
+        return 0
     hs = arb(OPTS.get("hscale", "1"))       # --hscale=1e25: every constant h but the band F's times this, so that the remainder terms that are
     h = LC.unflat({s: arb(repr(v)) * (1 if s.endswith(".F") else hs) for s, v in rec["hyp"].items()})     # 1e-26 of the sums at the certificate's h count
     k = LC.known_lc(geo)
