@@ -13,6 +13,8 @@ rebuilds from the equations of section 1 of proof/A_all_box_second.md:
         ||A F|| against Y0 of the record, and 20 columns of 1 - A DF against the record's bounds
     nk_box_low_check.py cover --parts=CENTRE:DIR:CUT,... [--mutate=gap|join|endpoint|radius|first|last]
         the cover, written here; exits 0 only when every interval closes, the ends touch and neighbours join
+    nk_box_low_check.py delta --parts=... --D=300,2828.4271247461903 [--mutate=shift]
+        rows of hp/data/delta_all.csv read as AGENTS.md says, against the centre's omega at e = 1/(D - 2)
     nk_box_low_check.py selftest      the pieces that need no centre file, each with a mutation that must fail
 [--mutate=drope|noinv|stale|shiftw] for sample.  Every command exits 0 only when its check holds.
 Needs python-flint; no 80-bit longdouble."""
@@ -194,7 +196,7 @@ def to_float(rows):
 def centre_rows(cen_at, win, P):
     """the centre's Y rows on the odd window (ints), rows 0..JC"""
     re, im = cen_at["Y"]
-    MC = re.shape[2] - 1
+    MC = re.shape[1] - 1
     d = (win.no - (MC + 1)) // 2
     assert d >= 0 and (win.no - (MC + 1)) % 2 == 0, "the window must hold the centre's harmonics"
     rows = []
@@ -588,6 +590,52 @@ def join_distance(c0, a0, b0, t0, c1, a1, b1, t1):
     return float(s.upper())
 
 
+
+# ------------------------------------------------------------------ stored Delta, two rows by hand
+
+def check_delta(args):
+    """rows of hp/data/delta_all.csv by their D text, read as AGENTS.md says: D from its decimal, the Delta parts as the
+    doubles they name; against 2 pi / (omega +- rmin) from the centre at e = 1/(D - 2), omega evaluated exactly"""
+    import csv
+    from decimal import Decimal
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp", "data", "delta_all.csv")
+    rows = {r["D"]: r for r in csv.DictReader(open(root))}
+    parts = [p.split(":") for p in args.parts.split(",")]
+    ctx.prec = 200
+    ok = True
+    for text in args.D.split(","):
+        r = rows[text]
+        assert r["kind"] in ("direct", "ladder_fit"), "this check reads only rows solved at the decimal of D"
+        Dx = Fraction(Decimal(text)); e = 1 / (Dx - 2)
+        stored = sum((Fraction(float(r[q])) for q in ("Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3") if r[q]), Fraction(0))
+        if args.mutate == "shift": stored *= 1 + Fraction(1, 10 ** 8)
+        hit = None
+        for centre, folder, cut in parts:
+            cen = load_centre(centre)
+            for k in range(int(cut)):
+                rec = json.load(open(os.path.join(folder, f"interval_{k}_of_{cut}.json")))
+                a, b = Fraction(rec["a"]), Fraction(rec["b"])
+                if a <= e <= b and hit is None: hit = (cen, a, b, rec)
+        assert hit, f"no interval holds e = {e}"
+        cen, a, b, rec = hit
+        t = (2 * e - a - b) / (b - a)
+        w = centre_at(cen, weights(cen, a, b, KDEG, t))["w"]
+        om = arb(w) / arb(2) ** B
+        ball = 2 * arb.pi() / (om + arb(0, rec["rmin"]))
+        err = arb(r["err"] or "0")
+        gap = abs(arb(stored.numerator) / arb(stored.denominator) - ball.mid())
+        good = bool(gap <= ball.rad() + err)
+        # the same row read as float(D): how far Delta moves
+        e_f = 1 / (Fraction(float(text)) - 2)
+        w_f = centre_at(cen, weights(cen, a, b, KDEG, (2 * e_f - a - b) / (b - a)))["w"]
+        dmove = abs(2 * arb.pi() / (arb(w_f) / arb(2) ** B) - 2 * arb.pi() / om)
+        say(f"D = {text:>20s} ({r['kind']}) e = {float(e):.9e} in [{a}, {b}]: stored {float(stored):.16f}, centre "
+            f"{float(ball.mid()):.16f}, |gap| {float(gap.mid()):.2e}, radius {float(ball.rad()):.2e}, row err {r['err']}; "
+            f"reading D as float moves Delta by {float(dmove.mid()):.1e}: {'inside' if good else 'OUTSIDE'}")
+        ok &= good
+    return 0 if ok else 1
+
+
 # ------------------------------------------------------------------ self test of the pieces
 
 def selftest(args):
@@ -658,15 +706,15 @@ def selftest(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["sample", "cover", "selftest"])
+    ap.add_argument("cmd", choices=["sample", "cover", "selftest", "delta"])
     ap.add_argument("--centre"); ap.add_argument("--record"); ap.add_argument("--e")
     ap.add_argument("--K", type=int, default=151); ap.add_argument("--pmax", type=int, default=140)
-    ap.add_argument("--parts"); ap.add_argument("--out")
-    ap.add_argument("--mutate", choices=["drope", "noinv", "stale", "shiftw", "gap", "join", "endpoint", "radius", "first", "last"])
+    ap.add_argument("--parts"); ap.add_argument("--out"); ap.add_argument("--D", help="delta: D texts of rows of delta_all.csv, comma separated")
+    ap.add_argument("--mutate", choices=["drope", "noinv", "stale", "shiftw", "gap", "join", "endpoint", "radius", "first", "last", "shift"])
     args = ap.parse_args()
     if not __debug__: raise SystemExit("run without -O")
     ctx.prec = 200
-    return {"sample": check_sample, "cover": check_cover, "selftest": selftest}[args.cmd](args)
+    return {"sample": check_sample, "cover": check_cover, "selftest": selftest, "delta": check_delta}[args.cmd](args)
 
 
 if __name__ == "__main__":
