@@ -351,7 +351,7 @@ below 1 and `join` says NOT CERTAIN (exit 1). The phases are 3.000000 ± 2.1e-03
 `mode_cert.py`. The 51 hashes both machines list are those of cb468e0f4 and of the `inf130.json` reviewed here.
 
 Run it from the folder of the records, with `REPO` the checkout and `C` the path of `inf130.json` (SHA-256
-b8c874d4107d...; I find no copy in the raw-data repository).
+b8c874d4107d...; raw `I361-modes/center/`).
 
     python $REPO/solver/inner_conv/mode_probe.py records $C right.jsonl top1.jsonl top2.jsonl top3.jsonl left1.jsonl left2.jsonl left3.jsonl --rev=cb468e0f4 --op=1
 

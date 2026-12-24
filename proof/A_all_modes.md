@@ -1,6 +1,12 @@
 # A_all_modes: how many growing modes the D = ∞ solution has (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. No independent review yet.
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed in
+[A_all_modes_review.md](A_all_modes_review.md), the argument, the program and the final records.
+
+**Status: *certified*,** with `mode_cert.py`, `nk_point.py`, `nk_fixed.py` and `nk_cert.py` at cb468e0f4, python-flint
+0.9.0, FLINT 3.6.0 and the error bound of float64 matrix products as the trusted code. It rests on the solution at D = ∞
+of [A_all.md](A_all.md) section 6. The review's own operator gives the same phases to 8.4×10⁻⁷ and the same count in
+float64.
 
 Theorem M of [A_all_spacetime_review.md](A_all_spacetime_review.md) turns one count at D = ∞ into a statement for every
 large D: exactly one growing physical mode. This note proves the count by computer. Code:
@@ -184,9 +190,9 @@ within its error of an integer and the error is below ½.
 
 Center `inf130.json` (130 powers, 71 harmonics), ball of radius 2.2×10⁻¹⁵ ([A_all.md](A_all.md) section 6), block J =
 60, M = 31, a = −0.1, b = 73. For Re λ ≥ 73, ‖K(λ)‖ ≤ 0.987. The program is mode_cert.py at cb468e0f4. Its hash, those
-of the modules it uses and that of the center are in every record, and `join` refuses records that differ in them. Two
-arm64 Macs ran the pieces, 3 to 70 minutes a stretch. All pieces are in `solver/inner_conv/data/mode_cert.csv`, written
-by `mode_cert_table.py`.
+of the modules it uses and that of the center are in every record (raw `I361-modes/`), and `join` refuses records that
+differ in them. Two arm64 Macs ran the pieces, 3 to 70 minutes a stretch. All pieces are in
+`solver/inner_conv/data/mode_cert.csv`, written by `mode_cert_table.py`.
 
 | stretch | from | to | pieces | largest column | phase/π | its error |
 |---|---|---|---|---|---|---|

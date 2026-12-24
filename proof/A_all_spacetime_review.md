@@ -15,10 +15,10 @@ rests on `nk_cert.py` or `nk_point.py` is *certified* yet. Code: `solver/inner_c
 - **No wrong statement was found** in [A_all_spacetime.md](A_all_spacetime.md). One proof has a step to repair (section
   2, finding 1), one condition is stronger than needed (2), and three remarks are out of date or too cautious (3 to 5).
 - **The two small gaps close on paper** (section 3): smoothness in θ, and the uniqueness and place of the cone.
-- **"The critical solution"?** Not yet. Its meaning in the literature is one growing mode, and that is not proved. A
-  float64 pilot (section 5) finds one physical growing mode at D = ∞, 1000, 100 and 45, among spherical modes that are
-  analytic at the cone. By Theorem M a proof of the count at D = ∞ alone would serve every large D. The pilot suggests
-  less than a day of computing for it, once the code is written.
+- **"The critical solution"?** Its meaning in the literature is one growing mode. A float64 pilot (section 5) finds one
+  physical growing mode at D = ∞, 1000, 100 and 45, among spherical modes that are analytic at the cone. The count at
+  D = ∞ has since been *certified* ([A_all_modes.md](A_all_modes.md)). By Theorem M it serves every D above some bound,
+  which has no value yet. Modes that are not spherical are not covered.
 
 ## 2. The independent check
 

@@ -7,6 +7,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 | one solution near the center at D = ∞ (sections 1 to 5) | *certified* | `nk_cert.py` | a second, independent program, `nk_second.py`, closes too ([A_all_second.md](A_all_second.md)) |
 | one solution near the center at every real D ≥ 10026/13 = 771.2 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); no second program |
 | D = 200, 300, 500, 1000, 10000 and 100000, each alone (section 6) | *certified* | `nk_point.py`, `nk_fixed.py` | the same two |
+| exactly one growing physical mode at D = ∞ and, by Theorem M, at every D ≥ some N₁ ([A_all_modes.md](A_all_modes.md), [A_all_spacetime_review.md](A_all_spacetime_review.md)) | the count is *certified*, Theorem M *proved*; N₁ has no value yet | `mode_cert.py`, `nk_point.py`, `nk_fixed.py` | [A_all_modes_review.md](A_all_modes_review.md) |
 | the second solution (section 8) | not closed | | |
 
 All of it also trusts python-flint, FLINT and the error bound of float64 matrix products. "Near the center" is the ball
