@@ -339,3 +339,21 @@ agree to 2.7×10⁻¹⁸ at every one (`nk_box_compare.py`, exit 0; `--mutate=sh
 
 *Controls:* `--mutate=center` uses x̄(e_c) for every e, and `--mutate=inverse0` uses X′(e_c). On this box both fail:
 Z = 1278 and 19299.
+
+## 8. The second solution (not closed)
+
+**Status: no certificate.** The center is *numerical evidence*. At ρ = 31/1024 the series of the second echoing solution
+at D = ∞ solves the equations to |F| = 7.6×10⁻²⁸ with a center of 125 powers and 119 harmonics
+(`nk_point.py --centre=1`), at Δ = 1.4960227810077.
+
+The bounds of sections 3 to 5 do not close there with float64 matrices. The derivative on the block has two singular
+values near 10⁻¹⁰, so |X′| = 1.1×10¹⁰ and |X′A| = 2.3×10⁸, against 1.9×10⁶ and 6×10⁴ at the first solution. Three bounds
+carry that size:
+
+- *Rounding:* |X′A|·Op times the relative error of the float64 matrices is 5.0 at J = 120.
+- *High harmonics:* the bound is 1.2×10⁹ at M₂ = M + 30. A forecast from the fields' norms gives 1.31 at M + 110 and
+  0.87 at M + 130 (`nk_forecast.py`).
+- *The defect:* C = 3.75×10¹² needs R near 2×10⁻¹⁵, and the run has 1.8×10⁻¹¹.
+
+The bounds for high powers pass (0.505 at J = 120). Runs: `data/nk_certificates.csv`, written by `nk_certificates.py`
+from the logs in `I361-sprite-z2/logs` of the raw-data repository. They were made with nk_point.py at 072dea2d.

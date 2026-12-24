@@ -10,7 +10,9 @@ What the matrices leave out is bounded with weighted norms: a path that moves th
 Op = |c|^2/rho + d0 (|c||W| + rho|G|)/2, d0 = (|Y1| + |Z1||c|/rho)/(1 - q), q = |Z1||W|/2 + |R1|, taken with the weights exp(sigma|mu|); powers likewise with x^j.
 
     nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre=1] [--mutate=...]      START: conv.py state or saved centre; D = inf allowed; --centre=1 stops once the centre is saved"""
+import hashlib
 import json
+import os
 import sys
 import time
 from fractions import Fraction
@@ -239,7 +241,7 @@ class Point:
 
 
 def main():
-    t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True); a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024"))
+    t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True); say("code " + ", ".join(f"{v} {hashlib.sha256(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), v), 'rb').read()).hexdigest()[:12]}" for v in ("nk_point.py", "nk_fixed.py", "nk_cert.py")) + "; " + " ".join(sys.argv[1:])); a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024"))
     ef = Fraction(0) if a[1] == "inf" else 1 / (Fraction(a[1]) - 2); e = arb(ef.numerator) / ef.denominator; s = Point(e, fr, J, M, say); s.newton(*s.load(a[0]), float(kw.get("goal", 1e-14)), int(kw.get("its", 60)))
     if "centre" in kw: s.save(kw["save"], a[1]); return 0
     s.defect(s.Ya, s.w + arb(1e-6) if mutate == "shift" else s.w, s.st.Eh, True)

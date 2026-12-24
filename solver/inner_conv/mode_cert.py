@@ -16,7 +16,7 @@ import time
 from fractions import Fraction
 
 import numpy as np
-from flint import acb, acb_mat, arb, ctx
+from flint import acb, acb_mat, arb, ctx, fmpz, fmpz_poly
 
 from nk_point import Point, kw
 
@@ -52,9 +52,65 @@ class Fields:
         n = s.n; return (n["c"] ** 2 / s.r + n["c"] * n["W"] * n["Y"] / 2) / (4 * R - 3) + s.r / 2 * n["Y"] * n["G"] / (1 + R)
 
 
+class Thin:
+    """K(l + x) on the box, applied to a few columns (`columns`) or from the left to a few rows (`rows`), order by order in x, in integers times 2^-P.
+    The fields' coefficients, l and w are the float64 numbers of `Count`, taken as exact, and no float64 matrix product enters. Each division or cut errs by at most 2^-P an entry, and SLACK covers all of them."""
+    P = 160; SLACK = 1e-30
+
+    def __init__(s, cnt):
+        old, ctx.prec = ctx.prec, s.P + 40; s.c, s.one, s.R = cnt, fmpz(1) << s.P, cnt.N1 + 2; s.v = np.arange(-cnt.Lm, cnt.Lm + 1); s.v = s.v[s.v % 2 == 0]; s.mb = cnt.o[abs(cnt.o) <= cnt.M]; mi = np.arange(-cnt.M2, cnt.M2 + 1); s.mi = mi[mi % 2 != 0]; f = {}
+        for n, odd in (("c", 0), ("W", 1), ("Y", 1), ("G", 1)): z = cnt.f[n][:s.R + 1]; h = z.shape[1] // 2; m = np.arange(-h, h + 1); m = m[(m - odd) % 2 == 0]; z = z[:, m + h]; k = np.nonzero(np.abs(z).max(0))[0]; f[n] = z[:, k[0]:k[-1] + 1], int(m[k[0]])
+        s.S = len(cnt.o) + 2 + max(z.shape[1] for z, _ in f.values()); s.f = {n: (s.pack(s.ints(z)), m0) for n, (z, m0) in f.items()}; j = [arb(int(v) + 1) for v in range(s.R - 1)]; s.half_r, s.over_r = (np.array([[s.fixed(v)] for v in x], object) for x in ([arb(cnt.r) / 2 / v for v in j], [2 * v / arb(cnt.r) for v in j])); ctx.prec = old
+    def fixed(s, x): m, k = x.mid().man_exp(); k = int(k) + s.P; return m << k if k >= 0 else m >> -k
+    def ints(s, z): g = lambda x: np.array([fmpz(int(v)) for v in np.ldexp(x.ravel(), s.P)], object).reshape(x.shape); z = np.asarray(z, complex); return g(z.real), g(z.imag)
+    def floats(s, z): g = lambda x: np.array([float(int(v)) for v in x.ravel()]).reshape(x.shape) * 2.0 ** -s.P; return g(z[0]) + 1j * g(z[1])
+    def pack(s, z):
+        def g(x): out = np.full((x.shape[0], s.S), fmpz(0), object); out[:, :x.shape[1]] = x; return fmpz_poly(out.ravel().tolist())
+        return g(z[0]), g(z[1])
+    def mul(s, z, a): return (z[0] * a[0] - z[1] * a[1]) // s.one, (z[0] * a[1] + z[1] * a[0]) // s.one
+    def real(s, z, a): return tuple(v * a // s.one for v in z)
+    def lift(s, z): return tuple(np.vstack([np.full((1, v.shape[1]), fmpz(0), object), v]) for v in z)
+
+    def times(s, name, z, mz, top, ms):
+        """(field z)(j, m) for j <= top and m in ms; z has the powers from 0 and the harmonics mz, mz + 2, ..."""
+        ((fr, fi), mf), (zr, zi) = s.f[name], s.pack(z); x, y = fr * zr, fi * zi; w = (fr + fi) * (zr + zi) - x - y; n, k = (top + 1) * s.S, (ms - mz - mf) // 2; ok = (k >= 0) & (k < s.S); out = []
+        for q in (x - y, w): q = q.coeffs()[:n]; q = np.array(q + [fmpz(0)] * (n - len(q)), object).reshape(top + 1, s.S); r = np.full((top + 1, len(ms)), fmpz(0), object); r[:, ok] = q[:, k[ok]] // s.one; out.append(r)
+        return tuple(out)
+    def adjoint(s, name, z, mz, top, ms):
+        """sum over (j, m') of z(j, m') field(j - i, m' - m), for i <= top and m in ms"""
+        n, q = z[0].shape; out = []
+        for x in s.times(name, tuple(v[::-1, ::-1] for v in z), -(mz + 2 * (q - 1)), n - 1, -ms): r = np.full((top + 1, len(ms)), fmpz(0), object); k = min(n, top + 1); r[:k] = x[::-1][:k]; out.append(r)
+        return tuple(out)
+
+    def at(s, l, half=False):
+        """the point l: 1/(2j + 1 + l + i m w) on the block, 1/(2j + 2 + l + i m w) on the middle rows"""
+        old, ctx.prec = ctx.prec, s.P + 40; c, w, L = s.c, arb(s.c.w), acb(l.real, l.imag); s.half = half
+        def table(n, ms, k, L): q = [[1 / (acb(2 * j + k, int(m) * w) + L) for m in ms] for j in range(n)]; return tuple(np.array([[s.fixed(getattr(v, part)) for v in x] for x in q], object) for part in ("real", "imag"))
+        s.ia, s.ib = table(c.J + 1, s.mb, 1, L), table(c.N1 + 1, c.o, 2, 0 * L if half else L); ctx.prec = old; return s
+
+    def columns(s):
+        """step(z_m), m = 0, 1, ...: the coefficient m of K(l + x) z(x), as integers, and the coefficient m + 1 of the columns sent so far"""
+        c, o, mb, v0, state = s.c, s.c.o, s.mb, int(s.v[0]), {}
+        def step(z):
+            x = s.ints(z.reshape(c.J + 1, len(mb))); g = s.lift(s.real(s.times("Y", x, int(mb[0]), s.R - 2, s.v), s.half_r)); low = tuple((a + b)[1:] for a, b in zip(s.times("W", g, v0, c.N1 + 1, o), s.times("c", x, int(mb[0]), c.N1 + 1, o)))
+            e = s.mul(s.real(low, s.over_r), s.ib); S = tuple(a + b for a, b in zip(s.times("c", e, int(o[0]), c.J, mb), s.times("G", g, v0, c.J, mb)))
+            if state: e, S = (tuple(a + b for a, b in zip(q, state[k])) for k, q in (("e", e), ("S", S))); S = tuple(a - b for a, b in zip(S, state["p"]))
+            p = s.mul(S, s.ia); en = tuple(0 * v if s.half else -v for v in s.mul(e, s.ib)); state.update(e=en, S=s.times("c", en, int(o[0]), c.J, mb), p=p); return p, s.mul(tuple(a - b for a, b in zip(state["S"], p)), s.ia)
+        return step
+
+    def rows(s):
+        """step(y_m): the coefficient m of y(x) K(l + x) on every column of the box, as integers, and the coefficient m + 1 of the rows sent so far"""
+        c, o, mb, state = s.c, s.c.o, s.mb, {}
+        def middle(p, e): q = s.real(s.adjoint("c", p, int(mb[0]), c.N1, o), s.over_r); return s.mul(q if e is None or s.half else tuple(a - b for a, b in zip(q, e)), s.ib)
+        def end(p, e): e = s.lift(e); f = s.real(tuple((a + b)[1:] for a, b in zip(s.adjoint("G", p, int(mb[0]), s.R - 1, s.v), s.adjoint("W", e, int(o[0]), s.R - 1, s.v))), s.half_r); return tuple(a + b for a, b in zip(s.adjoint("Y", f, int(s.v[0]), c.J + 1, s.mi), s.adjoint("c", e, int(o[0]), c.J + 1, s.mi)))
+        def step(y):
+            x = s.ints(y.reshape(c.J + 1, len(mb))); p = s.mul(tuple(a - b for a, b in zip(x, state["p"])) if state else x, s.ia); e = middle(p, state.get("e")); state.update(p=p, e=e); q = tuple(-v for v in s.mul(p, s.ia)); return end(p, e), end(q, middle(q, e))
+        return step
+
+
 class Count(Fields):
     def __init__(s, name, J, M, say):
-        super().__init__(name, J, M); s.J, s.M, s.say = J, M, say; s.M2 = int(kw.get("M2", M + 34)) // 2 * 2 + 1; s.Lm = s.M2 + int(kw.get("dm", 24)) // 2 * 2; s.N1 = J + int(kw.get("d1", 16)); R = s.N1 + 2; r = s.r
+        super().__init__(name, J, M); s.J, s.M, s.say, s.thin = J, M, say, None; s.M2 = int(kw.get("M2", M + 34)) // 2 * 2 + 1; s.Lm = s.M2 + int(kw.get("dm", 24)) // 2 * 2; s.N1 = J + int(kw.get("d1", 16)); R = s.N1 + 2; r = s.r
         odd = lambda l: (lambda v: v[v % 2 != 0])(np.arange(-l, l + 1)); s.o = odd(s.Lm); v = np.arange(-s.Lm, s.Lm + 1); v = v[v % 2 == 0]; mi = odd(s.M2); q = len(s.o); s.jc, s.mc = np.repeat(np.arange(J + 2), len(mi)), np.tile(mi, J + 2)
         full = lambda name, ra, rb: s.toep(name, ra, R, rb, R); k = s.toep("Y", v, R, mi, J + 2); k = np.concatenate([np.zeros((len(v), k.shape[1]), complex), k[:-len(v)]]) * np.repeat(np.concatenate([[0], r / 2 / np.arange(1, R)]), len(v))[:, None]; ak = np.abs(k)
         g, s.top = (s.N1 + 1) * q, q; T = full("G", s.o, v); s.R0 = (T @ k)[:g]; s.aR0 = (np.abs(T) @ ak)[:g]; T = full("W", s.o, v); u = s.toep("c", s.o, R, mi, J + 2); low, alow = T @ k + u, np.abs(T) @ ak + np.abs(u); del T, u, k, ak
@@ -92,29 +148,37 @@ class Count(Fields):
         V = Q; Un = np.linalg.qr(X.conj().T @ V)[0]; Bh = np.zeros((n + k, n + k), complex); Bh[:n, :n] = F0; Bh[:n, n:] = Un * 50; Bh[n:, :n] = V.conj().T * np.abs(V).sum(0)[:, None]; big = float(np.abs(X).sum(0).max()); del X
         Xh = np.linalg.inv(Bh); Xh = Xh * 2.1 if mutate == "inverse" else Xh; col = np.abs(Xh).sum(0) * (1 + 1e-10); aB = np.abs(Bh)
         # orders in t: K_m, X^ K_m, the last k columns Z and rows Y of the bordered inverse
-        N0 = -(Xh @ Bh); N0[np.arange(n + k), np.arange(n + k)] += 1; nb = np.abs(N0).sum(0) + g * (col @ aB + 1); H = Xh[:, :n] @ K[0][:, farc]; v = np.abs(H); Np, Nm = N0.copy(), N0.copy(); Z, Y = [Xh[:, n:].copy()], [Xh[n:].copy()]; bm = b.copy(); first = None
+        N0 = -(Xh @ Bh); N0[np.arange(n + k), np.arange(n + k)] += 1; nb = np.abs(N0).sum(0) + g * (col @ aB + 1); H = Xh[:, :n] @ K[0][:, farc]; v = np.abs(H); Np, Nm = N0.copy(), N0.copy(); bm = b.copy(); first = None
         S = s.left(_put(inr, col[:n]), a, b, 40, qa, qb, r); rest = np.cumsum((S + [S[0] * h(39)])[::-1], 0)[::-1]; D = next(m for m in range(3, 40) if rest[m + 1].max() < 1e-13 or m == int(kw.get("D", 24)))
         for m in range(1, D + 1):
             bm = bm * (0 if half else -1 / db); K.append(-ain * K[-1] + ain * s.times_c(s.Cin, jin, bm)); H = (Xh[:, :n] @ K[m]) * r ** m; A = np.abs(H); nb[:n] += A[:, inc].sum(0); v += A[:, farc]; Np[:, :n] += u ** m * H[:, inc]; Nm[:, :n] += (-u) ** m * H[:, inc]; first = float(A.sum(0).max()) / r if m == 1 else first
-            Z.append(Xh[:, :n] @ sum(K[i][:, inc] @ Z[m - i][:n] for i in range(1, m + 1))); Y.append(sum(Y[m - i][:, :n] @ K[i][:, inc] for i in range(1, m + 1)) @ Xh[:n])
         dlt = rest[D + 1] + eta * rest[0] * 1.01; nb[:n] += dlt[inc]; nu = float(nb.max()) * (1 + 1e-9); info = dict(nu=nu, slope=first, X=big, D=D)
         if nu >= 0.9: return None, dict(info, near=9.0, high=0.0, wide=0.0)
-        # what the polynomials Z and Y miss
-        right = lambda x: abs(ain) * (s.aR0b @ x + s.aCb @ (abs(b)[:, None] * (s.alowb @ x))); ez = np.zeros(k); rz = np.zeros((n + k, k))
-        for m in range(D + 1):
-            E = (Bh @ Z[m]) - np.vstack([sum((K[i][:, inc] @ Z[m - i][:n] for i in range(1, m + 1)), np.zeros((n, k))), np.zeros((k, k))]); E[n:] -= np.eye(k) * (m == 0); z = np.abs(Z[m]) * r ** m; t = right(z[:n]); rz += np.abs(E) * r ** m + 2 * g * (aB @ z); rz[:n] += t * (h(D - m) + eta * (1 + h(0)) * 2)
-        ez = (col @ rz) / (1 - nu) * (1 + 1e-9); Zn = sum(np.abs(z) * r ** m for m, z in enumerate(Z)).sum(0) + ez; ry = np.zeros(n + k); wy = np.zeros(n + k); L0 = np.zeros(len(s.jc)); Yp = np.zeros((k, n + k))
-        for m in range(D + 1):
-            E = (Y[m] @ Bh); E[:, :n] -= sum((Y[m - i][:, :n] @ K[i][:, inc] for i in range(1, m + 1)), np.zeros((k, n))); E[:, n:] -= np.eye(k) * (m == 0); yp = np.abs(Y[m]) * r ** m; Yp += yp; y = yp.sum(0); c1 = s.left(_put(inr, y[:n]), a, b, 1, qa, qb, r)[0]; ry += np.abs(E).sum(0) * r ** m + 2 * g * (y @ aB); ry[:n] += c1[inc] * (h(D - m) + eta * (1 + h(0)) * 2); L0 += c1 * (h(D - m) + eta * (1 + h(0)) * 2); wy += y
+        # the columns Z and the rows Y as polynomials, and exactly what they miss: Bh(x) Z - (0, 1) and Y Bh(x) - (0, 1), order by order in integers
+        s.thin = s.thin or Thin(s); th = s.thin.at(l, half); top, dot, off = 40, lambda x, y: tuple(v // th.one for v in (x[0] @ y[0] - x[1] @ y[1], x[0] @ y[1] + x[1] @ y[0])), lambda x, y, z: np.abs(th.floats(tuple(a_ - b_ + c_ for a_, b_, c_ in zip(x, y, z)))) * (1 + 1e-12) + 100 * th.SLACK
+        flat = lambda v: tuple(x.reshape(-1) for x in v); every = lambda q: tuple(np.stack(v, 1) for v in zip(*map(flat, q))); unit = lambda m: tuple(np.array([[th.one * (i_ == j_ and m == 0 and c_ == 0) for j_ in range(k)] for i_ in range(k)], object) for c_ in (0, 1)); none = unit(-1); Un, Vn = th.ints(Bh[:n, n:]), th.ints(Bh[n:, :n])
+        right = lambda x: abs(ain) * (s.aR0b @ x + s.aCb @ (abs(b)[:, None] * (s.alowb @ x))) * 1.01; Z, z, rz, Zn, cols = [], Xh[:, n:].copy(), np.zeros((n + k, k)), np.zeros((n + k, k)), [th.columns() for _ in range(k)]
+        for m in range(top + 1):
+            Z.append(z); p, nxt = map(every, zip(*[f_(z[:n, i]) for i, f_ in enumerate(cols)])); zi, zk = th.ints(z[:n]), th.ints(z[n:]); az = np.abs(z) * r ** m; Zn += az; rz[:n] += off(zi, p, dot(Un, zk)) * r ** m; rz[n:] += off(dot(Vn, zi), unit(m), none) * r ** m
+            if m >= D and az.sum(0).max() * h(0) < 1e-16 or m == top: break
+            z = Xh[:, :n] @ th.floats(nxt)
+        for m, z in enumerate(Z): rz[:n] += right(np.abs(z[:n]) * r ** m) * h(len(Z) - 1 - m)
+        Zn = Zn.sum(0) + (col @ rz) / (1 - nu) * (1 + 1e-9); Y, y, ry, wy, L0, Yp, qc, lines = [], Xh[n:].copy(), np.zeros(n + k), np.zeros(n + k), np.zeros(len(s.jc)), np.zeros((k, n + k)), [], [th.rows() for _ in range(k)]
+        for m in range(top + 1):
+            Y.append(y); p, nxt = map(every, zip(*[f_(y[i, :n]) for i, f_ in enumerate(lines)])); p, nxt = (tuple(v_.T for v_ in q_) for q_ in (p, nxt)); yi, yk = th.ints(y[:, :n]), th.ints(y[:, n:]); ay = np.abs(y) * r ** m; Yp += ay; wy += ay.sum(0)
+            ry[:n] += off(yi, tuple(v_[:, inc] for v_ in p), dot(yk, Vn)).sum(0) * r ** m; ry[n:] += off(dot(yi, Un), unit(m), none).sum(0) * r ** m; qc.append(th.floats(tuple(v_[:, farc] for v_ in p)) * r ** m)
+            if m >= D and ay.sum(1).max() * h(0) < 1e-16 or m == top: break
+            y = th.floats(tuple(v_[:, inc] for v_ in nxt)) @ Xh[:n]
+        for m, y in enumerate(Y): c1 = s.left(_put(inr, (np.abs(y[:, :n]) * r ** m).sum(0)), a, b, 1, qa, qb, r)[0] * h(len(Y) - 1 - m) * 1.01; ry[:n] += c1[inc]; L0 += c1
         yb = wy + float(ry.max()) * col / (1 - nu); ec = (yb @ rz) * (1 + 1e-9)                        # |Y(t)| by column; the columns of the error of s
         # the far columns through the bordered inverse, without and with the border
-        vs = v.sum(0) + dlt[farc]; reg = vs + (nb @ v + nu * dlt[farc]) / (1 - nu); eq = float(ry.max()) * vs / (1 - nu) + L0[farc]; qc = [sum(Y[i][:, :n] @ K[m - i][:, farc] for i in range(m + 1)) * r ** m for m in range(D + 1)]
+        vs = v.sum(0) + dlt[farc]; reg = vs + (nb @ v + nu * dlt[farc]) / (1 - nu); aq = sum(np.abs(q_) for q_ in qc); eq = float(ry.max()) * vs / (1 - nu) + L0[farc] + 1e-15 * aq.sum(0) + 100 * th.SLACK
         ec = ec + 2e-15 * k * sum(float(np.abs(z[n:]).max()) * r ** m for m, z in enumerate(Z)); es = float(ec.max()); got = inverse_series([z[n:] * r ** m for m, z in enumerate(Z)], u)
         if got is None: return None, dict(info, near=9.0, high=0.0, wide=0.0)
-        W, trunc, dlog, dtr = got; aW = sum(np.abs(x) for x in W); nW = float(aW.sum(0).max()); eps = es * nW / (1 - trunc) * (1 + 1e-9); info.update(orders=len(W), sinv=nW, es=eps)
+        W, trunc, dlog, dtr = got; aW = sum(np.abs(x) for x in W); nW = float(aW.sum(0).max()); eps = es * nW / (1 - trunc) * (1 + 1e-9); info.update(orders=len(W), sinv=nW, es=eps, DZ=len(Z) - 1)
         if eps > 0.1: return None, dict(info, near=9.0, high=0.0, wide=0.0)
-        x = np.zeros((k, vs.size)); aq = sum(np.abs(v_) for v_ in qc)
-        for m in range(len(W) + D): x += np.abs(sum(W[i] @ qc[m - i] for i in range(max(0, m - D), min(m, len(W) - 1) + 1)))
+        x = np.zeros((k, vs.size))
+        for m in range(len(W) + len(qc) - 1): x += np.abs(sum(W[i] @ qc[m - i] for i in range(max(0, m - len(qc) + 1), min(m, len(W) - 1) + 1)))
         x += (4e-16 * (len(W) + k + 4) * aW @ aq + nW / (1 - trunc) * (trunc * aq.sum(0) + eq)) * (1 + 1e-9); sing = Zn @ x + float(Zn.max()) * eps / (1 - eps) * x.sum(0); ends = [np.abs(sum(w * (v_ * u) ** m for m, w in enumerate(W))) + aW * 1e-13 + nW * trunc / (1 - trunc) for v_ in (1, -1)]
         derr = sum(float(ec @ v_.max(1)) for v_ in ends) + k * eps ** 2 / (1 - eps) + dtr          # tr of the inverse times the error at both ends, and the higher powers
         # the rows outside the block, and what the box leaves out
@@ -165,7 +229,7 @@ def run(name, J, M):
     if os.path.exists(file):
         for v in map(json.loads, open(file)): t, r = v["t"][1], v["r"]
     while t < L * (1 - 1e-13):
-        h = min(r, (L - t) / 2); h = (L - t) / 2 if L - t - 2 * h < 1e-3 * h else h; ok, i = s.piece(p + u * (t + h), h, u, goal); best = float(kw.get("nu", 0.6)) / i["slope"]
+        h = min(r, (L - t) / 2, 0.29 + min(p.real, q.real), 0.28 * (1 + (p + u * t).real)); h = (L - t) / 2 if L - t - 2 * h < 1e-3 * h else h; ok, i = s.piece(p + u * (t + h), h, u, goal); best = float(kw.get("nu", 0.6)) / i["slope"]
         if ok is None: r = min(0.7 * h, best); calm = 5; say(f"  too long at {p + u * (t + h):.5f}: r {h:.4f}; " + ", ".join(f"{k} {v:.3g}" for k, v in i.items() if not isinstance(v, list))); assert r > 1e-4; continue
         b = q if t + 2 * h >= L * (1 - 1e-13) else p + u * (t + 2 * h); a = p + u * t; rec = dict(center=name.split("/")[-1], J=J, M=M, M2=s.M2, mutate=mutate, start=[a.real, a.imag], end=[b.real, b.imag], t=[t, t + 2 * h if b != q else L], r=h, **ok)
         with open(file, "a") as f: f.write(json.dumps(rec) + "\n")
