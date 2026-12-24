@@ -1,6 +1,6 @@
 # B7(3), second reader (#364)
 
-Status: draft. Step 1 below was written before `b7_M3.py` and B7_M3.md §§3 to 4 were opened.
+Status: draft. §§1 and 2 were committed before `b7_M3.py` and B7_M3.md §§3 to 4 were opened.
 
 ## 1. The implicit function step in ℝ⁴, by hand (written blind)
 
@@ -53,3 +53,43 @@ t = 1, to pass from [L]₊ = 0 to L = 0. Neither is needed for (i), (ii).
 the identity cannot be moved into the estimate, because (1−t)I + t(I+M) = I + tM and its lower bound is 1 − tρ₊. Only if
 "row sums at most 0.759" means ρ₊ ≤ 0.759 of M (not of I + M) is B7_M3.md's claim supported. Checked in step 3.
 The tail of R̃ (Groenwall on (0, z_s]) is known only in ‖·‖_∞ in the S̃ frame, so it enters ρ₊ as ε_tail ‖V₊‖‖V⁻¹‖.
+
+## 2. My program `solver/proof/b7_M3_check.py` (written and run before `b7_M3.py` was opened)
+
+Shares with `b7_M3.py`: python-flint 0.9.0 and the stored records only (A(3)'s box record, the label-flow records of
+j1_close_M3, the H2 path records, B7's `adjoint` record for comparison). No `validated_int`, `b7_adjoint`, `la`. One
+frame input: the column phases of `j1_labelflow_M3_rev.eigen_frame` (data file `kframe_V_ref_M3.json`), since the stored
+I + R̃ is in that frame and my eigensolver returns the columns up to a unit factor (V agrees with the reference to 3×10⁻¹¹
+after the factor). All numbers are double-precision scalars with arb for A(3)'s intervals: numerical, not outward rounded.
+
+- **χ(p̂) by a forward variational solve** (Picard-Taylor series, own right-hand side and tangent field, 300 bits, from the
+  box record's centre state at ξ = 0.3 back to √0.00855, then Φ(ξ_L → 0.3) along y⁺): inside every ball of the record, and
+  within 9.7×10⁻¹³ of the record's midpoints (relative to the row's largest entry). Numerical error: 1.3×10⁻¹⁵ between
+  (N, tol) = (40, 10⁻⁶⁰) and (60, 10⁻⁷⁰); (40, 10⁻⁴⁰) is off by 3×10⁻⁸. y(ξ_L) equals the record's to 3.5×10⁻¹⁸. At M = 1,
+  ξ_L = 0.114 (chain C): within 1.8×10⁻¹¹ of `b1_ustar_C_b7_adjoint.json`.
+- **Label frame:** G = Ct0 − (3/2 + i a ω) from the profile alone; eigenvalues 2.2370086 ± 11.2786466i, 2.2176421 ±
+  3.8875611i (the record's to 7 digits), ‖V‖ = 1.3991, ‖V⁻¹‖ = 1.6602. **The k-frame matrix M = V R̃_flow V⁻¹ from the
+  stored I + R̃ has + rows with absolute row sums 0.7586 (ν = 3) and 0.2956 (ν = 1): B7_M3.md's ρ_R is the row sum of M,
+  not of I + M** (those are 1.763 and 1.165). It is the flow from z_s only. **With the Groenwall tail ε_L = 0.1005 on
+  (0, z_s] (the S̃-frame bound that J1_close uses for R̃) my bound is ρ₊ = 1.049**, so the degree test is void. *Open until
+  step 3*: whether B7_M3 includes the tail.
+- **ℓ̃₀ from my own C(ξ_L), V, Λ and the record's χ balls**: ‖ℓ̃‖₁ ≤ 1.37×10⁻⁶ (ν = 1), 4.34×10⁻⁶ (ν = 3), remainder
+  terms not bounded. (The claimed sups are 2.57×10⁻⁶, 6.55×10⁻⁶: 1.5 to 1.9 times mine, so the main term is not
+  under-counted.)
+- **C_E** = e^{1/2u\*} u\*^{1−μ₊} ‖V⁻¹‖ · 2 max x_Φ with x_Φ(u\*) = 3.2017×10⁹ from the H2 path record at t = 0.00855:
+  ln C_E = 87.457 (the claimed 87.46). M = 1 chain C by the same formula: 52.98, the record's.
+- **Assembly** (Krawczyk on A(3)'s parallelepiped in scaled coordinates; the margins of A(3) are reproduced, 0.778 in
+  the inner rows). Both tests, κ = 1, ρ₊ = 0.7586:
+
+| chain | C_E | L | Krawczyk from | degree from | ln n₀ | ln C₇ |
+|---|---|---|---|---|---|---|
+| target at u\* | 87.457 mine | mine | 100.05 | 102.35 | **102.35** | 77.24 |
+| J1 chain, C_E = e^{113.37} given | 113.37 | mine | 126.0 | 128.25 | **128.25** | 103.16 |
+| same, L = 2.57, 6.55 ×10⁻⁶ given | 113.37 | theirs | 126.5 | 128.7 | 128.7 | |
+
+  The claimed values are 102.5 and 128.4 (C₇: e^{77.6}, e^{103.5}). With ρ₊ = 1.049: degree never passes.
+- **Planted at M = 1** (chain C, `b1_ustar_C_ift.json`): my ℓ̃ = 1.51456×10⁻⁶ (record 1.51480×10⁻⁶), min over ∂X 2.6262×10⁻¹¹
+  (equal), ln n₀ = 64.80 = 64.8 (Krawczyk 64.55), ln C₇ = 43.466 (record 43.477; my ‖J⁻¹‖ is the Neumann form, 1 % below).
+- **Controls**, each exit 1 (caught): `--mutate=row3` (χ's row 3 := row 1: relative difference 5.4), `--mutate=JD` (A's centre
+  shifted by 5×10⁻¹¹: no n passes), `--mutate=E` (Ẽ × 10⁶ at the threshold: both tests fail). The same two at M = 1: exit 1.
+  Raw: `~/out364b7r/raw/I364-b7m3-rev-sprite/`.
