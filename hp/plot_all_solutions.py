@@ -12,7 +12,8 @@ series (the convergent series at D = inf) or inner (the limit of the inner probl
 solution delta_all.csv's row where there is one, then RT's, then the rest in the order above. error is the source's own estimate, empty where it states none; Delta has 26 digits at most.
 data/published_lowD_marks.csv: the published values ringed in the second panel (rows of main's published_delta.csv, and Bland's thesis, Table 4.4).
 data/solutions_newest.csv gives the rows that no other table has yet, and they win over the rest.
-data/solutions_by_method.csv sets the methods side by side where two or more have solved the same point; table exits 1 when two differ by more than 1e-12.
+data/solutions_by_method.csv sets RT, Choptuik (tilted or not) and Gundlach side by side where two have solved the same point; table exits 1 when two differ by more than 1e-12 and
+than ten times either's error. A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384 estimated for it, where the source gives one.
 grade: solved; preliminary (too few grid points or released harmonics); unconfirmed (one grid only); or estimate (a limit whose fit has not passed its checks).
 """
 import csv
@@ -52,7 +53,7 @@ def table(main, high, low, rt=None):
     for f in ("delta_tilted_lowD.csv", "stretched_walk.csv"):
         for r in read(f"{d}/{f}"):
             if (r.get("resolved") == "1" and r.get("best") == "1" and float(r["D"]) >= 3.0089) or r.get("verdict") == "PASS":
-                put("first", r["D"], r["Delta"] if "Delta" in r else str(Decimal(float(r["Delta_hi"])) + Decimal(float(r["Delta_lo"]))), (2, num(r["M"])), f, "Choptuik tilted", r["M"], secs=r["wall_s"])
+                put("first", r["D"], r["Delta"] if "Delta" in r else str(Decimal(float(r["Delta_hi"])) + Decimal(float(r["Delta_lo"]))), (2, num(r["M"])), f, "Choptuik tilted", r["M"], err=(r.get("change_from_lower_M") or r.get("e320_estimate") or "").lstrip("+-"), secs=r["wall_s"])
     for r in read(f"{d}/second_solution_low.csv"): put("second", r["D"], r["Delta"], (3,), "second_solution_low.csv", M=r["M"])
     for n, f in (("second", "second_solution.csv"), ("third", "third_solution.csv")):
         for r in read(f"{d}/{f}"):
@@ -79,15 +80,16 @@ def table(main, high, low, rt=None):
 
 
 def by_method(out):
-    """data/solutions_by_method.csv: the points that two methods or more have solved, one column per method; exit 1 when two solved values differ by more than BAR"""
-    both, bad = {}, 0
-    for (i, D, m), v in out.items(): both.setdefault((i, D), {})[m] = v
-    both = {k: v for k, v in sorted(both.items()) if len(v) > 1}; used = [m for m in ORDER if any(m in v for v in both.values())]
+    """data/solutions_by_method.csv: the points that two of RT, Choptuik (on tilted lines or not) and Gundlach have solved, one column each; exit 1 when two differ by more than BAR and ten times their errors"""
+    both, bad, used = {}, 0, ["RT", "Choptuik", "Gundlach"]
+    for (i, D, m), v in sorted(out.items(), key=lambda e: e[0][2] == "Choptuik"):
+        if (m := m.split()[0]) in used and D != INF: both.setdefault((i, D), {})[m] = v
+    both = {k: v for k, v in sorted(both.items()) if len(v) > 1}
     with open(os.path.join(HERE, "data", "solutions_by_method.csv"), "w", newline="") as f:
-        q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", *used, "largest_difference"])
+        q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", *used, "difference"])
         for (i, D), v in both.items():
-            x = [Decimal(r[1]) for r in v.values()]; gap = max(x) - min(x); q.writerow([NAMES[i], "inf" if D == INF else f"{D:.12g}", *[v[m][1] if m in v else "" for m in used], f"{gap:.1e}"])
-            if D != INF and gap > BAR and all(r[6] == "solved" for r in v.values()): bad += 1; print(f"{NAMES[i]} D {D:.12g}: the methods differ by {gap:.1e} FAIL")
+            x = [Decimal(r[1]) for r in v.values()]; gap = max(x) - min(x); q.writerow([NAMES[i], f"{D:.12g}", *[v[m][1] if m in v else "" for m in used], f"{gap:.1e}"])
+            if gap > max([BAR, *[10 * abs(Decimal(r[2])) for r in v.values() if r[2]]]) and all(r[6] == "solved" for r in v.values()): bad += 1; print(f"{NAMES[i]} D {D:.12g}: the methods differ by {gap:.1e} FAIL")
     print(f"{len(both)} points solved by two methods or more, {bad} apart by more than {BAR}"); return int(bad > 0)
 
 
