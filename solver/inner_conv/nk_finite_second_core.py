@@ -159,16 +159,19 @@ def jacobian_analytic(L, v0):
     JK = L.J * L.K
     B, wc = jacobian_blocks(L, X, om)
     off = {f: i * JK for i, f in enumerate(FIELDS)}
-    full = np.zeros((5 * JK, 5 * JK), complex)
-    for (fr, fc), Bm in B.items():
-        full[off[fr]:off[fr] + JK, off[fc]:off[fc] + JK] = Bm
-    sel = np.array([off[f] + j * L.K + k for (f, j, k) in L.idx])
+    # unknown positions per field
+    ipos = {f: [] for f in FIELDS}
+    for i, (f, j, k) in enumerate(L.idx):
+        ipos[f].append((i, j * L.K + k))
+    sel = {f: (np.array([a for a, b in ipos[f]]), np.array([b for a, b in ipos[f]])) for f in FIELDS}
     Jm = np.zeros((L.N, L.N), complex)
-    Jm[:-1, :-1] = full[np.ix_(sel, sel)]
-    col = np.zeros(5 * JK, complex)
+    for (fr, fc), Bm in B.items():
+        ri, rb = sel[fr]
+        ci, cb = sel[fc]
+        Jm[np.ix_(ri, ci)] = Bm[np.ix_(rb, cb)]
     for f in ("Y", "Z"):
-        col[off[f]:off[f] + JK] = wc[f]
-    Jm[:-1, -1] = col[sel]
+        ri, rb = sel[f]
+        Jm[ri, -1] = wc[f][rb]
     Jm[-1, L.pos[("Y", 0, L.M + 1)]] = 1
     Jm[-1, L.pos[("Y", 0, L.M - 1)]] = 1
     return Jm
