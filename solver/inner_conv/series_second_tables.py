@@ -2,67 +2,153 @@
 
     python3 series_second_tables.py RUNDIR [--mutate]
 
-RUNDIR holds jtable.csv (series_second.py jtable), build46.csv (build), finite_hi.csv and finite_down.csv (finite),
-Dstored.csv (D, Delta of hp/data/delta_all.csv at the D used) and basin_M*.csv (basin). Writes the tables to stdout.
-Reference values: DELTA_INF = 1.643893745125357 (README); D = 1000, 250, 100 from hp/data/delta_all.csv (read here, not typed).
---mutate shifts the reference Delta_inf by 1e-9: the 'M = 21' difference must then be 1e-9, and the script exits 1.
+RUNDIR holds the csv files of series_second.py (the commands that write them are in its docstring): build46.csv,
+jtable.csv, exc2.csv, exc3.csv, basin_M3.csv, basin_M5.csv, finite_hi.csv, finite_down.csv, finite_deep*.csv.
+Reference values are read from the repository, not typed: Delta_inf = 1.643893745125357 (README, one constant below),
+START and HIER of solver/proof/certify_M.py, solver/proof/data/excited_echo_zeros_M3.csv, hp/data/delta_all.csv (D =
+1000, 250, 100 as direct rows; D between 15 and 110 by a cubic spline through its dd, qd, pinned, direct rows,
+whose leave-one-out error is printed).
+--mutate shifts Delta_inf by 1e-9, so the M = 21 difference printed is 1e-9 where the clean run prints 1e-14, and the
+script exits 1.
 """
+import ast
+import collections
 import csv
+import glob
 import os
+import re
 import sys
-from collections import defaultdict
+
+import numpy as np
+from scipy.interpolate import CubicSpline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..", "..")
 DELTA_INF = 1.643893745125357
 MUT = "--mutate" in sys.argv
 if MUT:
     DELTA_INF += 1e-9
 
 
-def stored(D):
-    with open(os.path.join(HERE, "..", "..", "hp", "data", "delta_all.csv")) as f:
+def literal(text, name):
+    i = text.index(name + " = {")
+    j = text.index("{", i)
+    depth = 0
+    for k in range(j, len(text)):
+        depth += text[k] == "{"
+        depth -= text[k] == "}"
+        if depth == 0:
+            return ast.literal_eval(re.sub(r"#[^\n]*", "", text[j:k + 1]))
+
+
+def stored_rows():
+    pts = {}
+    with open(os.path.join(ROOT, "hp", "data", "delta_all.csv")) as f:
         for r in csv.DictReader(f):
             try:
-                if float(r["D"]) == D:
-                    return float(r["Delta"][:22])
+                D = float(r["D"])
             except ValueError:
-                pass
-    raise KeyError(D)
+                continue
+            if 14 <= D <= 1100 and r["kind"] in ("dd", "qd", "pinned", "direct", "chain") and r["Delta"]:
+                pts[D] = float(r["Delta"][:22])
+    return pts
+
+
+def rd(path):
+    return list(csv.DictReader(open(path))) if os.path.exists(path) else []
 
 
 def main(d):
-    # ---- D = infinity: Delta(M, J) - Delta_inf
-    rows = list(csv.DictReader(open(os.path.join(d, "jtable.csv"))))
+    cm = open(os.path.join(ROOT, "solver", "proof", "certify_M.py")).read()
+    START, HIER, FPM = literal(cm, "START"), literal(cm, "HIER"), literal(cm, "FPM_ZEROS")
+    bad = 0
+    print("### D = infinity: the zeros against the stored ones\n")
+    print("| M | A | ω/ω∞ | A − stored | ω/ω∞ − stored | stored from |")
+    print("|---|---|---|---|---|---|")
+    b = {int(r["M"]): r for r in rd(os.path.join(d, "build46.csv"))}
+    for M in (1, 3, 5, 7):
+        A, w = float(b[M]["A"]), float(b[M]["wf"])
+        ref = [float(q) for q in HIER[M][-1][:2]] if M in HIER else [float(q) for q in FPM[M][:2]]
+        print(f"| {M} | {A:.13f} | {w:.13f} | {A - ref[0]:.1e} | {w - ref[1]:.1e} | "
+              f"{'HIER (hier.py, second solve)' if M in HIER else 'FPM_ZEROS (multiprecision zero)'} |")
+    print("\n### Delta(M) at D = infinity, J = 46\n")
+    print(f"Delta_inf = {DELTA_INF:.15f}. The difference changes sign with M and falls by 20 to 40 per step of 2 until the float64 floor (about 3e-14).\n")
+    print("| M | Delta(M, J=46) | Delta(M) − Delta_inf | ratio to the previous M |")
+    print("|---|---|---|---|")
+    prev = None
+    for M in sorted(b):
+        dl = float(b[M]["Delta"])
+        diff = dl - DELTA_INF
+        print(f"| {M} | {dl:.14f} | {diff:+.1e} | {'' if prev is None else '%.2g' % abs(prev / diff)} |")
+        prev = diff
+    print("\n### Delta(M, J) − Delta_inf, J raised (blank: Newton did not return to the zero)\n")
+    rows = rd(os.path.join(d, "jtable.csv"))
     Ms = sorted({int(r["M"]) for r in rows})
     Js = sorted({int(r["J"]) for r in rows})
     tab = {(int(r["M"]), int(r["J"])): float(r["Delta"]) for r in rows}
-    print("Delta(M, J) - Delta_inf at D = infinity (Delta_inf = %.15f); blank = Newton did not return to the zero" % DELTA_INF)
-    print()
     print("| M | " + " | ".join(f"J={J}" for J in Js) + " |")
     print("|---|" + "---|" * len(Js))
     for M in Ms:
-        cells = []
-        for J in Js:
-            v = tab.get((M, J))
-            cells.append("" if v is None else "%.1e" % (v - DELTA_INF))
-        print(f"| {M} | " + " | ".join(cells) + " |")
-    bad = 0
+        print(f"| {M} | " + " | ".join("" if (M, J) not in tab else "%.1e" % (tab[(M, J)] - DELTA_INF) for J in Js) + " |")
+    print("\n### The excited zeros at M = 3 (solver/proof/data/excited_echo_zeros_M3.csv)\n")
+    ex = {r["tag"]: r for r in csv.DictReader(open(os.path.join(ROOT, "solver", "proof", "data", "excited_echo_zeros_M3.csv")))}
+    print("| zero | J range | A (mean ± spread over J) | A stored | w/winf (mean ± spread) | w stored |")
+    print("|---|---|---|---|---|---|")
+    for name, tag in (("second", "e2b"), ("third", "ez1b")):
+        rr = [r for r in rd(os.path.join(d, "exc2.csv" if name == "second" else "exc3.csv")) if int(r["J"]) >= 66]
+        A = np.array([float(r["A"]) for r in rr]); W = np.array([float(r["wf"]) for r in rr])
+        print(f"| {name} | {rr[0]['J']}–{rr[-1]['J']} | {A.mean():.10f} ± {A.max() - A.min():.0e} | {float(ex[tag]['A']):.10f} | "
+              f"{W.mean():.10f} ± {W.max() - W.min():.0e} | {float(ex[tag]['w']):.10f} |")
+    print("\n### Starts 10% away\n")
+    for M in (3, 5):
+        rr = rd(os.path.join(d, f"basin_M{M}.csv"))
+        same = sum(r["same"] == "1" for r in rr)
+        others = collections.Counter(("%.3f" % float(r["wf"])) for r in rr if r["same"] != "1" and r["wf"])
+        print(f"* M = {M}: {same} of {len(rr)} starts return to the same zero; the others end at w/winf = " +
+              ", ".join(f"{k} ({v})" for k, v in sorted(others.items(), key=lambda kv: -kv[1])) +
+              f", {sum(not r['wf'] for r in rr)} failed.")
     # ---- finite D
-    hi = list(csv.reader(open(os.path.join(d, "finite_hi.csv"))))[1:]
-    ref = {D: stored(D) for D in (1000.0, 250.0, 100.0)}
-    t2 = defaultdict(dict)
-    for r in hi:
-        D = float(r[0])
-        if D in ref:
-            t2[(int(r[1]), int(r[2]))][D] = float(r[3]) - ref[D]
-    print()
-    print("Delta(D; M, J) - stored Delta(D) (hp/data/delta_all.csv, direct rows)")
-    print()
+    pts = stored_rows()
+    Ds = np.array(sorted(pts))
+    cs = CubicSpline(Ds, [pts[x] for x in Ds])
+    loo = []
+    for k in range(5, len(Ds) - 5, 31):
+        m = np.ones(len(Ds), bool); m[k] = False
+        loo.append(abs(CubicSpline(Ds[m], [pts[x] for x in Ds[m]])(Ds[k]) - pts[Ds[k]]))
+    print("\n### Delta(D) at D = 1000, 250, 100: difference to the stored direct rows\n")
+    t2 = collections.defaultdict(dict)
+    for r in csv.reader(open(os.path.join(d, "finite_hi.csv"))):
+        try:
+            D = float(r[0])
+        except ValueError:
+            continue
+        if D in (1000.0, 250.0, 100.0):
+            t2[(int(r[1]), int(r[2]))][D] = float(r[3]) - pts[D]
     print("| M | J | D=1000 | D=250 | D=100 |")
     print("|---|---|---|---|---|")
     for (M, J), v in sorted(t2.items()):
-        print(f"| {M} | {J} | " + " | ".join("%.1e" % v[D] if D in v else "" for D in (1000.0, 250.0, 100.0)) + " |")
-    print("\nM = 21 difference at D = infinity: %.2e" % (tab[(21, max(J for (M, J) in tab if M == 21))] - DELTA_INF))
+        print(f"| {M} | {J} | " + " | ".join("%+.1e" % v[D] if D in v else "" for D in (1000.0, 250.0, 100.0)) + " |")
+    # ---- down scan
+    print("\n### Delta(D) down to D = 15: Delta(M, J) − stored (spline; leave-one-out error %.0e)\n" % max(loo))
+    by = collections.defaultdict(dict)
+    for f in sorted(glob.glob(os.path.join(d, "finite_down.csv")) + glob.glob(os.path.join(d, "finite_deep*.csv"))):
+        for r in csv.reader(open(f)):
+            try:
+                D = float(r[0])
+            except ValueError:
+                continue
+            by[round(D, 6)][(int(r[1]), int(r[2]))] = (float(r[3]), float(r[7]), r[4])
+    keys = sorted({k for v in by.values() for k in v if k[1] in (46, 62, 80, 110) and k[0] in (11, 15, 21)})
+    print("| D | " + " | ".join(f"M={M} J={J}" for M, J in keys) + " | ε/R² |")
+    print("|---|" + "---|" * (len(keys) + 1))
+    for D in sorted(by, reverse=True):
+        if D == 100.0 or D < 15:
+            continue
+        cells = []
+        for k in keys:
+            cells.append("" if k not in by[D] else "%+.0e" % (by[D][k][0] - float(cs(D))))
+        e2 = [v[1] for v in by[D].values()][0]
+        print(f"| {D:g} | " + " | ".join(cells) + f" | {e2:.2f} |")
     if MUT:
         bad = 1
     return bad

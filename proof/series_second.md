@@ -116,24 +116,23 @@ phase gauge removes one. The equations are the first line for j = 0..J and the s
 $`a_{J+1} := 0`$ (the tail condition). That is 2(J+1)(M+1) equations for 2(J+1)(M+1) − 1 + 1 unknowns. $`g_j, h_j`$ are
 explicit functions of the $`a`$'s. No elimination of s is made, and no polynomial in ξ is integrated.
 
-**Unknowns and equations at finite n.** The same, plus $`g_0(\theta)`$ (M+2 numbers), no tail condition (the second
-line only for j = 0..J−1), and 2M+3 conditions at the light cone ξ₁ = √ε:
+**Unknowns and equations at finite n.** The same, plus $`g_0(\theta)`$ (M+2 numbers, the value of c at the centre), and
+M+2 conditions at the light cone ξ₁ = √ε: $`c(\xi_1,\theta) = 1`$, that is $`\sum_j g_j\,\xi_1^{2j} = 1`$ on the M+2
+even numbers. The tail condition $`a_{J+1} = 0`$ stays: it is what selects the solution at every n.
+Counts: unknowns 2(J+1)(M+1) − 1 + (M+2) + 1, equations 2(J+1)(M+1) + (M+2). They are equal.
 
-* $`c(\xi_1,\theta) = 1`$: $`\sum_j g_j\,\xi_1^{2j} = 1`$ on the M+2 even numbers.
-* regularity of p at x = c = 1, which is the right side of the p equation at x = 1 (where c = 1) set to zero:
-
-```math
--\omega\sqrt\varepsilon\,\partial_\theta(y + \sqrt\varepsilon\sigma) + \sqrt\varepsilon\,(G-1)\,(y+\sqrt\varepsilon\sigma) + \sigma = 0 \quad\text{at } \xi = \sqrt\varepsilon,
-```
-
-  on the M+1 odd numbers. (This is $`2\sqrt\varepsilon`$ times the right side of the p equation with p, p+m replaced.) The
-  analogous condition for m at x = −1 follows from m(x) = p(−x).
-
-Counts: unknowns (2J+2)(M+1) − 1 + (M+2) + 1, equations (2J+1)(M+1) + (M+2) + (M+1). They are equal.
+*Correction made after the first run.* The first version of this page also imposed regularity of p at x = c = 1
+(the right side of the p equation set to zero there) and had no tail condition at finite n. That is wrong in two ways.
+Regularity at the light cone is not a condition on a convergent series: if the series converges at ξ₁ and c(ξ₁, θ) = 1,
+the sum is analytic there and the p equation gives 0 = 0 · p_x, so the right side vanishes on its own. In the
+equations of 1.4 the leading terms of that right side cancel identically (the first line at j = 0 reads
+$`s_0 = a_0 + \omega a_0'`$), which made the condition's Jacobian of order ε² and the system singular to rounding. And
+Proposition 1 of LARGE_D.md says every formal 1/n series is analytic at the light cone for any F and ω, so the light
+cone alone cannot pick the period. What picks it is that the series at the centre converges, as at n = ∞.
 
 ### 1.6 Forecast (written before the first run)
 
-Written 2026-12-24 05:50 UTC, before any run of `series_second.py`.
+Written 2026-12-24 05:25 UTC (`date -u`), before any run of `series_second.py`.
 
 * At ε = 0 and M = 1 the Newton iteration from the stored zero (A = 2.5421480475, ω/ω∞ = 0.7769940136) should converge
   in a few steps for J = 8..20 and give the stored values to 1e-9 or better, if the claim holds. If the series
