@@ -3485,16 +3485,17 @@ equations, the same kind of proof (a contraction in a weighted ℓ¹ space of Fo
 certified arithmetic), at D = 4 only. For (2), exactly one growing spherical mode, no work counts the growing modes of
 Choptuik's solution at any D. Gundlach lists "prove … codim-1 stability" of the DSS scalar solution as open (talk of
 2024; W6). The closest proved counts are of other solutions: Guo, Hadžić, Jang and Schrecker (arXiv:2509.12435; W7)
-prove that the Larson–Penston profile, which is continuously self-similar, not explicit and not gravitational in the
-Einstein sense, has exactly one eigenvalue with non-negative real part, by energy estimates and interval arithmetic in
-ODEs. Lanford (1982, 1984; W9) proved for the Feigenbaum fixed point that the spectrum of the linearization is inside
-the unit disk but for one simple eigenvalue, in a coefficient space, by an operator estimate on the unit circle that is
-a form of Rouché's theorem. Arioli and Koch (2015; W10) count eigenvalues in a region by an argument principle with
-an interval-arithmetic Evans function. None counts by a winding number in a basis of Fourier modes and powers at once.
-For (3), the period enclosed, Reiterer and Trubowitz enclose it at D = 4 to 10⁻⁸⁰ (W1). At D = ∞ the numerical value
-1.6439 is in Ecker, Ecker and Grumiller (arXiv:2611.07007; W4), without an enclosure. The large-D works (Emparan and
-Herzog, Rozali and Way, Ecker et al., Clark and Pimentel) are formal or numerical, and none proves a statement at large
-D or at D = ∞. This entry adds no novelty sentence.
+prove that the Larson–Penston profile, which is continuously self-similar and not explicit, for the isothermal
+Euler–Poisson system (Newtonian gravity), has exactly one eigenvalue with non-negative real part, by energy estimates
+and interval arithmetic for ODEs. Lanford (1982, 1984; W9) proved for the Feigenbaum fixed point that the spectrum of
+the linearization is inside the unit disk but for one simple eigenvalue, in a coefficient space, by an operator estimate
+on the unit circle that is a form of Rouché's theorem. Arioli and Koch (2015; W10) count the eigenvalues of a pulse in a
+region by an argument principle on an Evans function estimated by computer, and Barker and Zumbrun (2016; W11) do so
+with interval arithmetic and Rouché's theorem. None counts by a winding number in a basis of Fourier modes and powers at
+once. For (3), the period enclosed, Reiterer and Trubowitz enclose K, half the period, at D = 4 to within 10⁻⁸⁰ (W1). At
+D = ∞ the numerical value 1.6439 is in Ecker, Ecker and Grumiller (arXiv:2611.07007; W4), without an enclosure. The
+large-D works (Emparan and Herzog, Rozali and Way, Ecker et al., Clark and Pimentel) are formal or numerical, and none
+proves a statement at large D or at D = ∞. This entry adds no novelty sentence.
 
 **Question.** What earlier work has the three statements of `proof/A_all.md`, `proof/A_all_modes.md` and
 `proof/A_all_spacetime.md`, or the nearest to each? The task's items were: (1) rigorous stability and mode counts for
@@ -3503,15 +3504,16 @@ interval arithmetic; (3) rigorous self-similar collapse at D ≠ 4; (4) large D;
 Ehlich and Zeller, Trefethen); (6) author sweeps.
 
 **How.**
-- **Searches.** 18 web searches on 2026-12-24 (all standard mode), 11 INSPIRE queries, one INSPIRE cited-by list
-  (Reiterer–Trubowitz, 30 records, recid 1094078), one Semantic Scholar citation list (24 records, HTTP 200 this time),
-  arXiv API queries and Crossref lookups. The words, the channels and the empty results are in "Searched and not
-  found" below. The shell reached arxiv.org, export.arxiv.org, inspirehep.net, api.crossref.org, mathnet.ru, zbmath.org,
-  chebfun.org, par.nsf.gov and some author pages; it did not reach the AMS site (403), Springer (503) or www2.math.uu.se.
-  AGENTS.md says the shell reaches no website; as in the entries above, that line is out of date on this machine.
+- **Searches.** 18 web searches on 2026-12-24 (all standard mode), 21 INSPIRE queries (one a cited-by list of
+  Reiterer–Trubowitz, 30 records, recid 1094078, and eleven author sweeps), one Semantic Scholar citation list (24
+  entries, HTTP 200 this time), arXiv API queries and Crossref lookups. Every web query and the counts are in
+  `~/out361lit3/search_log.md` on the sprite; the topics and the empty results are in "Searched and not found" below.
+  The shell reached arxiv.org, export.arxiv.org, inspirehep.net, api.crossref.org, mathnet.ru, zbmath.org, chebfun.org,
+  par.nsf.gov and some author pages; it did not reach the AMS site (403), Springer (503) or www2.math.uu.se. AGENTS.md
+  says the shell reaches no website; as in the entries above, that line is out of date on this machine.
 - **Read.** Quotes are verbatim from the text layer or the TeX, with the symbol as extracted. PDFs were read with
-  PyMuPDF (text layer), in a throwaway environment outside the repository. Hashes and commands: `~/out361lit3/read_log.md`
-  on the sprite (to go into the raw-data repository's folder for this issue).
+  PyMuPDF (text layer), in a throwaway environment outside the repository. Hashes and commands:
+  `~/out361lit3/read_log.md` on the sprite (to go into the raw-data repository's folder for this issue).
 - **Not obtained.** Ehlich and Zeller's paper itself (Springer returned 503; the zbMATH review was read). Trefethen's
   printed book (the chapter's source file on the book's site was read). Lanford 1982 (the 1984 survey by the same author
   was read). Eckmann, Koch and Wittwer 1984, Eckmann and Wittwer 1985, Koch 2016 (records, abstracts).
@@ -3525,38 +3527,38 @@ lacks; a quotation (at most 25 words) with its place.
 
 | Row | Work | Read | Also in ours | Ours has, it lacks | Quotation (place) |
 |---|---|---|---|---|---|
-| W1 | **M. Reiterer, E. Trubowitz**, *Choptuik's critical spacetime exists*, CMP 368, 143–186 (2019), arXiv:1203.3766 (R1, L29 above) | TeX of arXiv v1 (63 MB archive, `choptuik.tex`): the introduction, the statement of the enclosure of K, and the paragraph on perturbations, here; the rest as recorded in R1. The published version was not seen. | (1) The solution exists as an exact analytic spacetime, by a contraction in a weighted ℓ¹ space of Fourier–Chebyshev coefficients, with computer arithmetic that is exact. (3) The period is enclosed: K, with e^(−K) the factor by which Θ rescales lengths, is proved within 10⁻⁸⁰ of a 80-digit number (2K is the echoing period in the units of Θ, *inferred* from the 3.4454… they compare with). | D ≠ 4: every real D ≥ 772 and D = ∞; the count of growing modes; a bound that holds up to a singular limit. | "We do not study perturbations about the Choptuik spacetime, that are relevant for many of the (conjectured) properties of the solution." (Introduction) |
+| W1 | **M. Reiterer, E. Trubowitz**, *Choptuik's critical spacetime exists*, CMP 368, 143–186 (2019), arXiv:1203.3766 (R1, L29 above) | TeX of arXiv v1 (`choptuik.tex` in the source archive): the introduction, the statement of the enclosure of K, and the paragraph on perturbations, here; the rest as recorded in R1. The published version was not seen. | (1) The solution exists as an exact analytic spacetime, by a contraction in a weighted ℓ¹ space of Fourier–Chebyshev coefficients, with exact integer arithmetic. (3) The period is enclosed: Θ maps each region of one sign of φ to the next region of the other sign and rescales lengths by e^(−K), and they prove K to within 10⁻⁸⁰ of an 80-digit number (K ≈ 1.72; they compare 2K, i.e. the echoing period, with the numerical 3.445452402(3) of Martín-García and Gundlach). | D ≠ 4: every real D ≥ 772 and D = ∞; the count of growing modes; a bound that holds up to a singular limit. | "We do not study perturbations about the Choptuik spacetime, that are relevant for many of the (conjectured) properties of the solution." (Introduction) |
 | W2 | **M. Cadiot, A. D. Ionescu, S. Palasek**, arXiv:2610.06678 (2026) (L30) | As in L30: abstract, introduction, Theorem 1, references. | (1) Exact DSS profiles, real-analytic across the light cone, of a wave equation, by a Newton–Kantorovich argument in Fourier–Chebyshev coefficients with inverse bounds uniform in the Fourier index. Several dimensions come from one computation: all d ≥ 9 for p = 3 follow from d = 9 by dummy variables and finite speed of propagation. | Gravity; a selected solution among several; a dimension range that comes from the large-D scaling and not from adding dummy variables. | "The main analytic ingredients are an exact description of the linear mode operators and uniform bounds for their inverses." (abstract) |
 | W3 | **C. Ecker, F. Ecker, D. Grumiller, T. Jechtl**, SciPost Phys. 20, 176 (2026), arXiv:2602.10185 (L11) | As in L11. | (1), (3) The echoing solution and its period, found numerically for continuous D > 3, by Newton's method from both ends. | A proof; an enclosure. | "In practice, only a single such solution exists, so the CSC and its echoing period Δ are uniquely determined." (L11, Constructing critical spacetime crystals) |
 | W4 | **C. Ecker, F. Ecker, D. Grumiller**, arXiv:2611.07007 (preprint) (L13) and Phys. Rev. Lett. 136, 191401 (2026), arXiv:2601.14358 (L12) | As in L12 and L13. | (3) Δ → 1.6439 at D = ∞ from numerics to D ≤ 200 (L13). Closed-form fields at each order in 1/D (L12). | A rigorous bound on Δ; convergence of the 1/D series, which L12 lists as open. | "it would be important to understand whether the 1/D series converges and, if so, with which radius of convergence" (L12, Summary and outlook) |
 | W5 | **R. Emparan, C. P. Herzog**, Rev. Mod. Phys. 92, 045005 (2020), arXiv:2003.11394; **M. Rozali, B. Way**, JHEP 11, 106 (2018), arXiv:1807.10283 (L9); **R. Emparan, R. Suzuki, K. Tanabe**, JHEP 06, 009 (2013), arXiv:1302.6382; **C. R. Clark, G. L. Pimentel**, JHEP 11, 017 (2025), arXiv:2504.10590 (L10) | Emparan–Herzog: the section "Critical collapse and Choptuik scaling" (about 50 lines of the TeX), in full. Rozali–Way and Clark–Pimentel: as L9 and L10. Emparan–Suzuki–Tanabe: record only. | The large-D scaling as a route to critical collapse; γ → 1/2 at large D from the numerics of Sorkin–Oren and Bland et al. | Any theorem: all four are formal or numerical. | "The behavior with D of the echoing period is less clear" (Emparan–Herzog, Critical collapse and Choptuik scaling) |
-| W6 | **C. Gundlach**, *The interplay of mathematics and numerics in understanding naked singularity formation in critical collapse*, talk at the Joint Mathematical Relativity Colloquium, 3 Oct 2024, slides, 18 pp | Text layer; pages 15–18 read, the rest by search for "Reiterer", "codim" and "analytic". | (2) The statement that the mode count is open. The slides call the DSS solution's codimension-one mode stability numerically demonstrated, with "conjectured to be in C^∞". | A proof of the count. | "DSS spherical scalar: prove naked singularity and and codim-1 stability (in some Sobolev space)" (p. 18, Mathematical, "Things to do"; the repeated "and" is in the slide) |
+| W6 | **C. Gundlach**, *The interplay of mathematics and numerics in understanding naked singularity formation in critical collapse*, talk at the Joint Mathematical Relativity Colloquium, 3 Oct 2024, slides, 18 pp | Text layer; pages 15–18 read, the rest by search for "Reiterer", "codim" and "analytic". | (2) The statement that the mode count is open. Slide 15 lists "Numerical demonstration of codimension-one mode stability" for the DSS solution and "Rei-Tru19 methods could be extended to prove analyticity up to Cauchy horizon and codim-1 mode stability". | A proof of the count. | "DSS spherical scalar: prove naked singularity and and codim-1 stability (in some Sobolev space)" (p. 18, Mathematical, "Things to do"; the repeated "and" is in the slide) |
 | W7 | **Y. Guo, M. Hadžić, J. Jang, M. Schrecker**, *Nonlinear stability of the Larson–Penston collapse*, arXiv:2509.12435 (2025, preprint) | TeX (494,584 characters): abstract, the introduction (the paragraphs on mode stability), the statement of Theorem "Mode stability", the outline of its proof and the start of the interval-arithmetic section (lines 370–380, 1747, 2176–2310). The proofs of the energy estimates were not read. | (2) **A proved exact count of growing modes of a self-similar solution that is not explicit,** with a computer: the linearization has exactly one eigenvalue with non-negative real part, λ = 1 (the time shift), shown by a high-order energy method in the low and high frequency regimes and VNODE-LP interval arithmetic for the ODE in the middle range. | Gravity (isothermal Euler–Poisson, not Einstein); DSS (it is CSS); a winding number; Fourier modes. The proof is ODE-based, through Frobenius expansions at the center and the sonic point. | "it has exactly one eigenvalue with non-negative real part given by λ=1" (Theorem, Mode stability) |
-| W8 | **R. Donninger**, Bull. Amer. Math. Soc. 61, 659–685 (2024); **O. Costin, R. Donninger, I. Glogić, M. Huang**, CMP 343, 299–310 (2016); **O. Costin, R. Donninger, X. Xia**, Nonlinearity 29, 2451 (2016) (L32) | The survey and the second paper: records, and GHJS's account of them (the introduction of W7, lines 372–378). | Mode stability proved for wave maps and Yang–Mills for explicit profiles, by a supersymmetric factorization. | A profile that is not explicit; a computer; DSS. | "if it is a rational function of the self-similar variable" (W7, introduction, on when the technique of these works applies) |
-| W9 | **O. E. Lanford III**, *Computer-assisted proofs in analysis*, Physica A 124, 465–470 (1984); *A computer-assisted proof of the Feigenbaum conjectures*, Bull. AMS 6, 427–434 (1982); **J.-P. Eckmann, H. Koch, P. Wittwer**, Mem. AMS 47, no. 289 (1984) | The 1984 survey, all six pages (text layer; the author's symbol Γ is garbled). The two others: Crossref records. | (2) **A count of unstable eigenvalues of the linearization at a fixed point, in an infinite coefficient basis, by computer:** the spectrum is inside the unit disk except for one simple eigenvalue larger than one. The method is a bound on ‖(Γ − e^{iθ})⁻¹(DT(f) − Γ)‖ for all real θ, with Γ an approximate operator whose spectrum is known, i.e. a Rouché-type condition on the unit circle. The space is power series in the variable x², with the sum of the coefficients as norm. | Spacetime; a time-periodic problem; a determinant; a winding number. | "if Γ has spectrum inside the unit disk except for a single simple expanding eigenvalue, then the same will be true for DT(g)" (p. 466–467, from the OCR-free text layer, with Γ restored) |
-| W10 | **G. Arioli, H. Koch**, *Existence and stability of traveling pulse solutions of the FitzHugh–Nagumo equation*, Nonlinear Anal. 113, 51–70 (2015) | The author's PDF (31 pp, text layer): abstract, introduction, §4.2 and §4.3 by search. | (2) A count by the argument principle with computer estimates: the number of eigenvalues in a region is found from the Evans function along its boundary. For the periodic pulse the problem is reduced to matrices by perturbation theory, in a Fourier basis. | A time-periodic background; a determinant of an infinite operator; Einstein's equations. | "we determine the number of eigenvalues in R by estimating the Evans function along the boundary of R and then applying the argument principle" (Introduction) |
-| W11 | **B. Barker, K. Zumbrun**, Math. Models Methods Appl. Sci. 26, 2451 (2016), arXiv:1601.00837; **B. Barker**, JDE 257, 2950 (2014) (L36) | The first: abstract (text layer of the author's version). The second: abstract. | (2) Counting unstable eigenvalues of a nonlinear wave by the winding of an interval-arithmetic Evans function, for a finite range of a parameter, with the ends covered by other arguments. | An infinite basis; a time-periodic problem. | "We carry out the first rigorous numerical proof based on Evans function computations" (abstract) |
+| W8 | **R. Donninger**, Bull. Amer. Math. Soc. 61, 659–685 (2024); **O. Costin, R. Donninger, I. Glogić, M. Huang**, CMP 343, 299–310 (2016); **O. Costin, R. Donninger, X. Xia**, Nonlinearity 29, 2451 (2016) (L32) | Records and abstracts (L32), and GHJS's account of them (the introduction of W7, lines 372–378). | Mode stability (the only growing mode is the time shift) proved for explicit self-similar profiles of wave maps and Yang–Mills. | A profile that is not explicit; a computer; DSS. | "if it is a rational function of the self-similar variable" (W7, introduction, on when the technique of these works applies) |
+| W9 | **O. E. Lanford III**, *Computer-assisted proofs in analysis*, Physica A 124, 465–470 (1984); *A computer-assisted proof of the Feigenbaum conjectures*, Bull. AMS 6, 427–434 (1982); **J.-P. Eckmann, H. Koch, P. Wittwer**, Mem. AMS 47, no. 289 (1984) | The 1984 survey, all six pages (text layer; the author's symbol Γ is garbled). The two others: Crossref records. | (2) **A count of unstable eigenvalues of the linearization at a fixed point, in an infinite coefficient basis, by computer:** the spectrum of DT(g) is inside the unit disk except for one simple eigenvalue larger than one. The method is a condition (4) on the operator (Γ − e^{iθ})⁻¹(DT(f) − Γ) for all real θ, with Γ an approximate operator whose spectrum is known (rank one, Γe₀ = 4.669 e₀, Γe_n = 0 for n > 0): a Rouché-type condition on the unit circle (*inferred*; the symbols of (4) are garbled in the text layer). The space is power series in z = x² about z = 1 with the sum of the scaled coefficients as the norm, "well adapted to making accurate estimates of norms of linear operators" (p. 467). | Spacetime; a time-periodic problem; a determinant; a winding number. | "has spectrum inside the unit disk except for a single simple expanding eigenvalue, then the same will be true for DT(g)" (p. 466–467; the approximate operator's symbol is garbled in the text layer) |
+| W10 | **G. Arioli, H. Koch**, *Existence and stability of traveling pulse solutions of the FitzHugh–Nagumo equation*, Nonlinear Anal. 113, 51–70 (2015) | The author's PDF (31 pp, text layer): abstract, introduction, §4.2 and §4.3 by search. | (2) A count by the argument principle with computer estimates: for the homoclinic pulse the number of eigenvalues in a region R is found from the Evans function along its boundary. For the periodic pulse the problem is reduced via perturbation theory to estimates on matrices. | A time-periodic background; a determinant of an infinite operator; Einstein's equations. | "we determine the number of eigenvalues in R by estimating the Evans function along the boundary of R and then applying the argument principle" (Introduction, on the homoclinic case) |
+| W11 | **B. Barker, K. Zumbrun**, Math. Models Methods Appl. Sci. 26, 2451 (2016), arXiv:1601.00837; **B. Barker**, JDE 257, 2950 (2014) (L36) | The first: abstract, introduction and §2.2 by search (19 pp, text layer of the author's version). The second: abstract (L36). | (2) Counting unstable eigenvalues of a nonlinear wave by the winding number of an Evans function in interval arithmetic: Rouché's theorem gives the winding number of the exact function from that of the computed one when the relative error is below one on the contour. Done for a finite range of shock strengths, with the ends covered by energy estimates and asymptotics. | An infinite basis; a time-periodic problem. | "Provided the relative error in the Evans approximation is strictly less than one everywhere along the contour" (Introduction) |
 | W12 | **J. P. Lessard, J. D. Mireles James**, J. Comput. Dyn. 7, 123–158 (2020) | Text layer (36 pp): abstract and introduction (to Problem 2). | (2) Validated Morse indices (counts of unstable eigenvalues) of an infinite-dimensional linear problem in a Chebyshev basis, with truncation bounds. They name the argument principle for the count and say it scales poorly with the dimension of the system. They list earlier validated counts for compact maps (Koch 2016, Mireles James 2017) and for parabolic equilibria. | A nonlinear problem with a time-periodic background; Einstein's equations. | "our method leads to validated counts" (abstract) |
 | W13 | **M. Breden, M. Cadiot, A. Zurek**, arXiv:2603.27198 (2026); **M. Cadiot, J.-P. Lessard, J.-C. Nave**, arXiv:2302.12877; **L. van der Aalst, M. Cadiot**, arXiv:2509.16693 | Abstracts. | (2) Existence of a solution and its linear stability (the Morse index or the spectrum's side of the imaginary axis) in one computer-assisted argument, in Gegenbauer or Fourier bases. | The same limits as W12; each treats a stationary or traveling solution. | "This allows for a definitive conclusion regarding the (in)stability of the verified solution" (Breden–Cadiot–Zurek, abstract) |
-| W14 | **C. Gundlach**, PRD 55, 695 (1997); **J. M. Martín-García, C. Gundlach**, PRD 59, 064031 (1999), arXiv:gr-qc/9809059; **C. Gundlach**, PRD 57, 7080 (1998) (#619) | As in L1, #619 and the review. | (2) The count of growing modes of Choptuik's solution, numerically: one. | A proof. | "I have found exactly one unstable mode of the critical solution." (L1, Perturbations, universality) |
+| W14 | **C. Gundlach**, PRD 55, 695 (1997) (L1); **J. M. Martín-García, C. Gundlach**, PRD 59, 064031 (1999), arXiv:gr-qc/9809059 | L1 as in the #1326 entry. The second: the INSPIRE record only (title "All nonspherical perturbations of the Choptuik space-time decay"). | (2) The count of growing modes of Choptuik's solution, numerically: one. The 1998 paper on the fluid solutions counts by a numerical contour integral (#619, for another system). | A proof. | "I have found exactly one unstable mode of the critical solution." (L1, Perturbations, universality) |
 | W15 | **M. Reiterer**, arXiv:1510.05310 (2015) (L35) | As in L35. | (2) A class of time-periodic linear hyperbolic equations with finitely many growing solutions, motivated by Choptuik's spacetime. | The number. | "only finitely many independent growing solutions are left" (L35, Introduction) |
 | W16 | **I. Gohberg, E. I. Sigal**, Mat. Sb. 84 (126), 607–629 (1971); Math. USSR-Sb. 13, 603–625 (1971) | The English translation (23 pp, text layer): §2 (definitions, Theorems 2.1 and 2.2) and the start of §6. | The operator Rouché theorem, which `A_all_modes.md` §2 and `A_all_spacetime_review.md` Theorem M use. See "The three references" below. | – | See below. |
 
 ### The three references
 
 **Gohberg and Sigal 1971 (operator Rouché).**
-- **Record.** I. C. Gohberg and E. I. Sigal, *An operator generalization of the logarithmic residue theorem and the theorem
-  of Rouché*, Matematicheskii Sbornik 84 (126), no. 4, 607–629 (1971); English: Math. USSR-Sbornik 13, no. 4, 603–625
-  (1971), DOI 10.1070/SM1971v013n04ABEH003702. Crossref gives "I C Gohberg" and "E I Sigal", Mathnet "Gokhberg". Checked
-  against Mathnet (Mi sm3169) and Crossref.
+- **Record.** I. C. Gohberg and E. I. Sigal, *An operator generalization of the logarithmic residue theorem and the
+  theorem of Rouché*, Matematicheskii Sbornik 84 (126), no. 4, 607–629 (1971); English: Math. USSR-Sbornik 13, no. 4,
+  603–625 (1971), DOI 10.1070/SM1971v013n04ABEH003702. Crossref gives "I C Gohberg" and "E I Sigal", Mathnet "Gokhberg".
+  Checked against Mathnet (Mi sm3169) and Crossref.
 - **Theorem as printed** (Theorem 2.2, English p. 610). "Let A(λ) be an operator-valued function which is normal with
   respect to a simple closed rectifiable contour Γ bounding a domain G. If an operator-valued function S(λ) which is
-  finitely meromorphic in G and continuous at Γ satisfies the condition ‖A⁻¹(λ)S(λ)‖ < 1 (λ ∈ Γ), then B(λ) = A(λ) + S(λ)
-  is also normal with respect to Γ, and M(B(λ); Γ) = M(A(λ); Γ)." Normal with respect to Γ (§2): finitely meromorphic and
-  of Fredholm type in G, continuous at Γ, and invertible for all λ in G ∪ Γ except at finitely many points, each a
-  normal point. M(A; Γ) is the sum of the multiplicities of the characteristic values in G minus that of the poles; for
-  an analytic family it is the number of zeros with multiplicity, and for a matrix function the order of the zeros of
-  its determinant.
+  finitely meromorphic in G and continuous at Γ satisfies the condition ‖A⁻¹(λ)S(λ)‖ < 1 (λ ∈ Γ), then B(λ) = A(λ) +
+  S(λ) is also normal with respect to Γ, and M(B(λ); Γ) = M(A(λ); Γ)." Normal with respect to Γ (§2): finitely
+  meromorphic and of Fredholm type in G, continuous at Γ, and invertible for all λ in G ∪ Γ except at finitely many
+  points, each a normal point. M(A; Γ) is the sum of the multiplicities of the characteristic values in G minus that of
+  the poles; for an analytic family it is the number of zeros with multiplicity, and for a matrix function the order of
+  the zeros of its determinant.
 - **Does our use have the hypotheses?** `A_all_modes.md` §2 takes 1 − K(λ) with K compact and analytic for Re λ > −1: it
   is analytic and of Fredholm type, so normal wrt Γ when invertible on Γ. The theorem is stated with the exact inverse
   and the norm of A⁻¹S. The note's condition is on 1 − X′(1 − K_s), with X′ the bordered inverse of the block and
@@ -3577,9 +3579,9 @@ lacks; a quotation (at most 25 words) with its place.
   x_μ = cos(π(2μ − 1)/2m), and a polynomial P of degree n < m with |P(x_μ)| ≤ 1: "|P(x)| ≤ 1/cos(πn/2m) (x ∈ I)", with
   I = [−1, 1]. The review says the proof substitutes x = cos y, which turns P into a trigonometric polynomial whose
   grid points are equidistant. Case 1 of the paper (equidistant points) is a different bound.
-- **Does our use match?** `nk_box.py` uses the nodes cos(π(2k + 1)/2K), k = 0..K − 1, which are the zeros of T_K, with
-  d < N. That is case 2: the constant 1/cos(πd/2N) and the hypothesis d < N agree. The note's step to Banach values (apply a
-  functional, and for a complex functional take Re(e^{iφ}ℓ∘p), a real polynomial of the same degree with
+- **Does our use match?** `nk_box.py` uses the nodes cos(π(2k + 1)/2K), k = 0..K − 1, which are the zeros of T_K, with d
+  < N. That is case 2: the constant 1/cos(πd/2N) and the hypothesis d < N agree. The note's step to Banach values (apply
+  a functional, and for a complex functional take Re(e^{iφ}ℓ∘p), a real polynomial of the same degree with
   |q(x_i)| ≤ max |p(x_i)|) is right: the maximum of |p| at x* is reached by the real part with the phase that makes
   p(x*) real.
 - **Check by computation** (`~/out361lit3/scripts/ez_check.py`, a linear program per evaluation point on 801 points; log
@@ -3594,31 +3596,32 @@ lacks; a quotation (at most 25 words) with its place.
 - **Record.** L. N. Trefethen, SIAM, Philadelphia, 2013; Extended Edition 2019, DOI 10.1137/1.9781611975949 (Crossref).
   The 2013 DOI was not found in Crossref by the number tried.
 - **Theorem as printed** in the source file of the chapter (`chap8.m`, the book's site, chebfun.org/ATAP, SHA-256
-  42e5252f…; page and edition of the printed copy not seen). **Theorem 8.1** (Chebyshev coefficients of analytic functions):
-  "Let a function f analytic in [−1, 1] be analytically continuable to the open Bernstein ellipse E_ρ, where it satisfies
+  42e5252f…; page and edition of the printed copy not seen). **Theorem 8.1** (Chebyshev coefficients of analytic
+  functions): "Let a function f analytic in [−1, 1] be analytically continuable to the open Bernstein ellipse E_ρ, where
+  it satisfies
   |f(x)| ≤ M for some M. Then its Chebyshev coefficients satisfy |a₀| ≤ M and |a_k| ≤ 2Mρ^(−k), k ≥ 1." **Theorem 8.2**
   (Convergence for analytic functions): "If f has the properties of Theorem 8.1, then for each n ≥ 0 its Chebyshev
-  projections satisfy ‖f − f_n‖ ≤ 2Mρ^(−n)/(ρ − 1) (8.2) and its Chebyshev interpolants satisfy ‖f − p_n‖ ≤
-  4Mρ^(−n)/(ρ − 1) (8.3)." The proof cites (4.8), f − f_n = Σ_{k>n} a_k T_k. E_ρ is the ellipse with foci ±1 and the sum of
-  its semi-axes equal to ρ (Bernstein ellipse, chapter 8).
+  projections satisfy ‖f − f_n‖ ≤ 2Mρ^(−n)/(ρ − 1) (8.2) and its Chebyshev interpolants satisfy ‖f − p_n‖ ≤ 4Mρ^(−n)/(ρ
+  − 1) (8.3)." The proof cites (4.8), f − f_n = Σ_{k>n} a_k T_k. E_ρ is the ellipse with foci ±1 and the sum of its
+  semi-axes equal to ρ (Bernstein ellipse, chapter 8).
 - **Our use** (`A_all.md` §7, `nk_box.py`): ε = 2Bϱ^(−d)/(ϱ − 1) for the Chebyshev series cut after degree d. That is
-  (8.2) with n = d, M = B, ρ = ϱ, so the constant and the hypotheses agree. Three points:
-  the **coefficient bound is Theorem 8.1 and the truncation bound is Theorem 8.2** in this source, so a citation of
-  "Theorem 8.2" is right for ε and "Theorem 8.1" is the one for the coefficients; the box [a, b] is mapped to [−1, 1] and
-  the ellipse of the note has half axes whose sum is ϱh with h the half width, which is the scaled E_ρ with ρ = ϱ;
-  and the book treats a scalar function. For values in a Banach space the note applies a functional of norm 1 to f, which
-  gives a scalar function with the same bound on the ellipse and the same Chebyshev coefficients up to ℓ, and then takes
-  the supremum over ℓ. That is right and not in the book. B must bound f on the open ellipse and not only on its
-  boundary, which holds for an analytic function by the maximum principle.
-  The statement that a different edition numbers the coefficient bound 8.2 is made by arXiv:2604.19725 (it cites Theorem
-  8.2 for |c_k| ≤ 2C/ρ^k); the chapter's source here has 8.1. Not resolved, because the printed book was not seen.
+  (8.2) with n = d, M = B, ρ = ϱ, so the constant and the hypotheses agree. Three points: the **coefficient bound is
+  Theorem 8.1 and the truncation bound is Theorem 8.2** in this source, so a citation of "Theorem 8.2" is right for ε
+  and "Theorem 8.1" is the one for the coefficients; the box [a, b] is mapped to [−1, 1] and the ellipse of the note has
+  half axes whose sum is ϱh with h the half width, which is the scaled E_ρ with ρ = ϱ; and the book treats a scalar
+  function. For values in a Banach space the note applies a functional of norm 1 to f, which gives a scalar function
+  with the same bound on the ellipse and whose Chebyshev coefficients are ℓ of those of f, and then takes the supremum
+  over ℓ. That is right and not in the book. B must bound f on the open ellipse and not only on its boundary, which
+  holds for an analytic function by the maximum principle. The statement that a different edition numbers the
+  coefficient bound 8.2 is made by arXiv:2604.19725 (it cites Theorem 8.2 for |c_k| ≤ 2C/ρ^k); the chapter's source here
+  has 8.1. Not resolved, because the printed book was not seen.
 
 ### Known, must be cited
 
 1. **Reiterer and Trubowitz (W1).** Existence of Choptuik's solution at D = 4 by a contraction in a weighted ℓ¹ space,
    and its period (K) enclosed to 10⁻⁸⁰, both computer-assisted. They state that perturbations are not studied.
-2. **Guo, Hadžić, Jang, Schrecker (W7).** A proved count of growing modes (exactly one, the time shift) of a self-similar
-   profile that is not explicit, with interval arithmetic: the nearest proved count to statement (2).
+2. **Guo, Hadžić, Jang, Schrecker (W7).** A proved count of growing modes (exactly one, the time shift) of a
+   self-similar profile that is not explicit, with interval arithmetic: the nearest proved count to statement (2).
 3. **Lanford (W9), Eckmann, Koch and Wittwer.** A count of unstable eigenvalues of the linearization of a fixed point in
    an infinite coefficient basis, by computer, with a Rouché-type condition on a contour. Koch 2016 (renormalization of
    area-preserving maps, a simple expanding eigenvalue) and Lessard–Mireles James (W12) list later counts for compact
@@ -3626,8 +3629,8 @@ lacks; a quotation (at most 25 words) with its place.
 4. **Arioli and Koch (W10), Barker and Zumbrun (W11).** Counts of unstable eigenvalues by the argument principle with an
    Evans function in interval arithmetic.
 5. **Gohberg and Sigal (W16).** The operator Rouché theorem used by (2) and by Theorem M.
-6. **Ecker, Ecker, Grumiller, Jechtl (W3, W4), Rozali and Way, Emparan and Herzog (W5), Clark and Pimentel.** The echoing
-   solution at continuous D, its limit at D = ∞ numerically, the large-D expansion, and the statement that the
+6. **Ecker, Ecker, Grumiller, Jechtl (W3, W4), Rozali and Way, Emparan and Herzog (W5), Clark and Pimentel.** The
+   echoing solution at continuous D, its limit at D = ∞ numerically, the large-D expansion, and the statement that the
    dependence of the period on D is less clear.
 7. **Gundlach (W6, W14); Martín-García and Gundlach.** The count, numerically (one growing mode); the open problem of a
    proof.
@@ -3653,35 +3656,37 @@ lacks; a quotation (at most 25 words) with its place.
 
 This is a statement about the works above and about the searches, not about the literature.
 
-1. **A proof that Choptuik's solution has exactly one growing mode, at D = 4 or any D, or a rigorous count of its
-   modes after arXiv:1203.3766.** Searched on 2026-12-24 (web, standard): "proof exactly one unstable mode Choptuik critical
+1. **A proof that Choptuik's solution has exactly one growing mode, at D = 4 or any D, or a rigorous count of its modes
+   after arXiv:1203.3766.** Searched on 2026-12-24 (web, standard): "proof exactly one unstable mode Choptuik critical
    solution discretely self-similar rigorous linear stability computer-assisted"; "Reiterer Trubowitz Choptuik critical
    spacetime unstable modes number of growing modes rigorous follow-up". INSPIRE cited-by of 1203.3766 (30 records) and
-   Semantic Scholar (24 records): titles read; the citing works on collapse are W3, W4, W2-class papers and numerical
-   papers, none a count. The Gundlach talk (W6) says it is to be done. Reiterer–Trubowitz author sweep on INSPIRE and arXiv
-   (a Reiterer; a Trubowitz): nothing on Choptuik after 2019; the later items are on big bang spacetimes (arXiv:2005.03395),
-   amplitudes and Lie algebras.
+   Semantic Scholar (24 entries): titles read. The citing works on collapse are arXiv:2611.07007, 2602.10185,
+   2601.14358, 2504.10590, 2412.09540, 2512.16623, 2507.07636 and numerical papers (2509.03584, 2308.03943, 2307.04372
+   among them); none counts modes. Semantic Scholar adds arXiv:2603.29544 (the Nirenberg problem, computer-assisted),
+   not on collapse. The Gundlach talk (W6) says it is to be done. Reiterer–Trubowitz author sweep on INSPIRE and arXiv
+   (a Reiterer; a Trubowitz): nothing on Choptuik after 2019; the later items are on big bang spacetimes
+   (arXiv:2005.03395), amplitudes and Lie algebras.
 2. **A count of growing modes of a time-periodic (Floquet) or discretely self-similar solution of a nonlinear problem by
    a winding number or an argument principle in an infinite basis.** Searches: "computer-assisted proof exact number of
    unstable eigenvalues winding number determinant Fourier Chebyshev infinite-dimensional validated spectral count";
    "validated numerics Floquet eigenvalue count unstable periodic orbit PDE rigorous Evans function OR argument
-   principle Lessard van den Berg Breden"; arXiv API queries on Evans, interval and winding. Found W10–W13, whose problems
-   are stationary, traveling or periodic with one variable. Glogić, Hilditch and Wallauch (L27) count for a DSS family,
-   with explicit profiles.
+   principle Lessard van den Berg Breden"; arXiv API queries on Evans, interval and winding. Found W10–W13, whose
+   problems are stationary, traveling or periodic with one variable. Glogić, Hilditch and Wallauch (L27) count for a DSS
+   family, with explicit profiles.
 3. **A rigorous self-similar solution of the massless scalar in D ≠ 4.** Searches: "self-similar naked singularity
-   Einstein scalar field higher dimensions rigorous existence Christodoulou dimension d=5 6 Rodnianski Shlapentokh-Rothman
-   Singh An Zhang"; INSPIRE "Einstein-scalar and self-similar" (6 records). Found, by abstract only: Christodoulou's CSS
-   family (D = 4), An and Zhang (arXiv:1509.07956, higher-dimensional *vacuum* by lifting 4D CSS solutions with an
-   exponential potential), Singh (arXiv:2210.11325, approximately self-similar, D = 4), Singh and Zheng
-   (arXiv:2605.16095, stability of the CSS ones), Cicortas and Kehle (D = 4, DSS, exterior), Cicortas and Rodnianski
-   (arXiv:2612.15843, 2+1 with a negative Λ, locally naked singularities, no self-similarity named in the abstract). None
-   is uniform in D or covers a range of D.
+   Einstein scalar field higher dimensions rigorous existence Christodoulou dimension d=5 6 Rodnianski
+   Shlapentokh-Rothman Singh An Zhang"; INSPIRE "Einstein-scalar and self-similar" (6 records). Found, by abstract only:
+   Christodoulou's CSS family (D = 4), An and Zhang (arXiv:1509.07956, higher-dimensional *vacuum* by lifting 4D CSS
+   solutions with an exponential potential), Singh (arXiv:2210.11325, approximately self-similar, D = 4), Singh and
+   Zheng (arXiv:2605.16095, stability of the CSS ones), Cicortas and Kehle (D = 4, DSS, exterior), Cicortas and
+   Rodnianski (arXiv:2612.15843, 2+1 with a negative Λ, locally naked singularities, no self-similarity named in the
+   abstract). None is uniform in D or covers a range of D.
 4. **A proof at large D of a critical solution, or of the D → ∞ limit.** Search: "large D limit critical collapse proof
    rigorous Einstein scalar D→∞ limit existence echoing solution Rozali Way Emparan Suzuki Tanabe Ecker Clark Pimentel".
    W5 and W4 are formal or numerical. Emparan–Herzog call the problem a motivation for the scaling.
 5. **A rigorous mode count for the Einstein–Euler self-similar solutions or Einstein–Vlasov.** Search: "Einstein-Euler
-   self-similar blowup Guo Hadzic Jang stability finite codimension …" and "Einstein-Vlasov self-similar critical collapse
-   rigorous mode count …". Guo, Hadžić and Jang prove existence of the relativistic Larson–Penston solution
+   self-similar blowup Guo Hadzic Jang stability finite codimension …" and "Einstein-Vlasov self-similar critical
+   collapse rigorous mode count …". Guo, Hadžić and Jang prove existence of the relativistic Larson–Penston solution
    (arXiv:2112.10826, Ann. PDE 9 (2023), abstract read) and, with Schrecker, the stability of the Newtonian one (W7).
    For Einstein–Vlasov the search found Gundlach's physics papers on spherical perturbations of static solutions and the
    statement that for massless particles a critical solution would have infinitely many growing modes (snippets only,
@@ -3690,8 +3695,8 @@ This is a statement about the works above and about the searches, not about the 
    W12). The earliest found is Lanford's computer-assisted proof for the Feigenbaum fixed point (announced 1981–82). An
    earlier one was not searched for in the physics of the 1970s.
 7. **The first count by a winding number of an infinite-dimensional determinant in a coefficient basis.** Not found. The
-   nearest: W10 (argument principle on an Evans function), W16 (the operator theorem), W9 (a Rouché-type condition without
-   a determinant).
+   nearest: W10 (argument principle on an Evans function), W16 (the operator theorem), W9 (a Rouché-type condition
+   without a determinant).
 
 ### References checked
 
@@ -3702,26 +3707,28 @@ Recorded in [REF_CHECK.md](REF_CHECK.md), the addendum of the same date, with th
 - **Not obtained.** Ehlich and Zeller's paper; Trefethen's printed book; Lanford 1982; Eckmann–Koch–Wittwer 1984;
   Eckmann and Wittwer 1985; Koch 2016's text (the abstract came from a search result); Rendall and Velázquez; Emparan,
   Suzuki and Tanabe 2013; the proofs of W7's energy estimates and the code behind its interval arithmetic.
-- **Read in part.** W1 (introduction only here); W5 (Emparan–Herzog's one section); W7 (see its row); W10 (§4.2 and §4.3 by
-  search); W12 (to Problem 2); W16 (§2 and the start of §6).
-- **Not searched.** Barker–Nguyen–Sandstede–Ventura–Wahl (arXiv:1710.02500, *Computing Evans functions numerically via
-  boundary-value problems*, Physica D 367, 2018) was found: it is numerical, not interval arithmetic (abstract only).
-  Per-author sweeps were run only for Reiterer, Trubowitz, Ecker (both), Grumiller, Jechtl, Hadžić, Jang and Schrecker
-  (INSPIRE and the arXiv API; the last three returned nothing on critical collapse in 2025–26 beyond W7 and its
-  siblings) and not for Lanford, Koch, Arioli, Barker, Zumbrun, Lessard, Donninger or Gundlach.
+- **Read in part.** W1 (introduction only here); W5 (Emparan–Herzog's one section); W7 (see its row); W10 (§4.2 and §4.3
+  by search); W12 (to Problem 2); W16 (§2 and the start of §6).
+- **Found, not read.** Barker, Nguyen, Sandstede, Ventura and Wahl (arXiv:1710.02500, *Computing Evans functions
+  numerically via boundary-value problems*, Physica D 367 (2018); the task wrote "Wahl" and the search spelled the fifth
+  author "Wayne" in the query only): by its abstract it is a numerical scheme, with a convergence proof for the
+  algorithm, and no interval arithmetic or count.
+- **Not searched.** Per-author sweeps were run only for Reiterer, Trubowitz, Ecker (both), Grumiller, Jechtl, Hadžić,
+  Jang and Schrecker (INSPIRE and the arXiv API; the last three returned nothing on critical collapse in 2025–26 beyond
+  W7 and its siblings) and not for Lanford, Koch, Arioli, Barker, Zumbrun, Lessard, Donninger or Gundlach.
 - **Rounds.** Round 1: the five groups of the task. Round 2: W7 and W9, which the first round's searches surfaced. Not
   iterated to dry.
 
 ### Earlier entries that this one corrects or qualifies (for the coordinator)
 
-1. **The #1326 entry, "The count of growing modes, by method"** ends with "No proof of the count for a solution that is not
-   explicit was found, and none by the argument principle." That holds for a *discretely* self-similar solution. For a
-   *continuously* self-similar, non-explicit one W7 has a proof (energy estimates and interval arithmetic), and its list
-   of methods (i)–(v) lacks that one. The #361 entry's row "Found in none" 4 ("A proof that Choptuik's solution has
+1. **The #1326 entry, "The count of growing modes, by method"** ends with "No proof of the count for a solution that is
+   not explicit was found, and none by the argument principle." That holds for a *discretely* self-similar solution. For
+   a *continuously* self-similar, non-explicit one W7 has a proof (energy estimates and interval arithmetic), and its
+   list of methods (i)–(v) lacks that one. The #361 entry's row "Found in none" 4 ("A proof that Choptuik's solution has
    exactly one growing mode, by any method") still stands.
 2. **Counts by computer in a coefficient space predate the #1326 entry's examples** (W9, 1982–84), and the same entry's
    "Same idea in another problem" has none of them.
 3. **`proof/A_all_spacetime_review.md`, Theorem M** says "I read secondary statements of it, not the paper": the paper's
    translation was read here (Theorem 2.2).
-4. **`proof/A_all.md` §7 and `nk_box.py`** cite "Theorem 8.2" for ε: right for the truncation bound; the coefficient bound
-   is Theorem 8.1 in the chapter's source.
+4. **`proof/A_all.md` §7 and `nk_box.py`** cite "Theorem 8.2" for ε: right for the truncation bound; the coefficient
+   bound is Theorem 8.1 in the chapter's source.
