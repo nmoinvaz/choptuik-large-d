@@ -3,20 +3,30 @@
 //!   rtshoot resid STATE [--mutate=coef|cone]                 the residual by block, the constraint, the tails
 //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
 //!   rtshoot regrid STATE OUT [--nodes=x,...] [--M=m]         the state at other nodes, on another number of t points
-//!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states
+//!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D            continuation in D (multisolver's `walk`) from solved states
+//!   rtshoot walk OUTDIR --to=D                               the same walk, resumed from OUTDIR/last.txt
 //!
-//! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full and
-//! --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends), --jkt and --jks (its orders in the
-//! steps and in the two series). A state is a text file: `rtshoot 1`, then lines
-//! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
+//! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full (without it f64, then full
+//! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
+//! --jkt and --jks (its orders in the steps and in the two series) and --slow=N (stop after N steps in a row with new
+//! Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in newton). A state is a text file: `rtshoot 1`,
+//! then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
+//!
+//! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
+//! (Newton's first contraction the step aims at, 0.125), --err (the prediction's error max |dz| it aims at, none),
+//! --jump (a larger error refuses the step, none). A point is solved again when a field's top quarter of harmonics
+//! exceeds --top of its largest, on the next number of t points of --Ms, and when an end series' last terms exceed
+//! --tail, with 40 more terms: at most --kmax at the centre, and at most --ks_max at the light cone, whose node then
+//! moves nearer to 1. OUTDIR gets D<D>.rts and a row of walk.csv per point, and last.txt.
 mod eqs;
 use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
 use multishoot::lane::{Fun, DV};
 use multishoot::periodic::{sin_cos_grid, spectrum, Parity, Resampler};
 use multishoot::{BlockLanes, Double, ExtraRow, Fl, Native, Plan, Precision, Problem, Quad, Rate, Shooting, Storage, DD};
-use multisolver::newton::NewtonOpts;
+use multisolver::newton::{NewtonOpts, Stop};
 use multisolver::quasi::{newton_quasi, QuasiOpts};
+use multisolver::walk::{Point, Taken, Verdict, WalkOpts};
 use std::collections::HashMap;
 use std::io::Write;
 use std::time::Instant;
@@ -85,6 +95,7 @@ impl StateFile {
     }
 }
 
+#[derive(Clone)]
 struct Opts {
     kt: usize,
     kc: usize,
@@ -137,9 +148,27 @@ fn show(x: DD) -> String {
     format!("{}.{:012}{:014}", ip as i64, (i - ip * scaled) as i64, lo as i64)
 }
 
-/// The largest harmonics of each field in t above three quarters of the grid, over the nodes, and the last terms of the
-/// two series, relative to the field
-fn tails<const B: usize>(sh: &Shooting<Rt<B>, B>, s: &StateFile) -> String {
+/// The constraint's largest value at the nodes; the largest harmonics of each field in t above three quarters of the
+/// grid, over the nodes, relative to the field; the last terms of the two series
+struct Quality {
+    constraint: f64,
+    top: f64,
+    centre: f64,
+    cone: f64,
+}
+
+impl std::fmt::Display for Quality {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Quality { constraint, top, centre, cone } = self;
+        write!(f, "constraint {constraint:.1e}, top quarter of harmonics {top:.1e}, series ends: centre {centre:.1e}, light cone {cone:.1e}")
+    }
+}
+
+fn quality<const B: usize>(s: &StateFile, o: &Opts) -> Result<Quality, String> {
+    Ok(tails(&layout::<B>(s, o)?, s))
+}
+
+fn tails<const B: usize>(sh: &Shooting<Rt<B>, B>, s: &StateFile) -> Quality {
     let z = s.parts(2);
     let m = 8 * B;
     let (mut top, mut c) = (0f64, 0f64);
@@ -177,7 +206,7 @@ fn tails<const B: usize>(sh: &Shooting<Rt<B>, B>, s: &StateFile) -> String {
             co = co.max(last(v, u / eqs::scale(u)));
         }
     }
-    format!("constraint {c:.1e}, top quarter of harmonics {top:.1e}, series ends: centre {ce:.1e}, light cone {co:.1e}")
+    Quality { constraint: c, top, centre: ce, cone: co }
 }
 
 fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
@@ -197,10 +226,13 @@ fn resid<const B: usize>(s: &StateFile, o: &Opts) -> Result<(), String> {
     Ok(())
 }
 
+/// A solve's last state, whether it converged, and its first step's contraction theta_0
+type Solved = (StateFile, bool, f64);
+
 /// Newton's method from a state, the residual in P. The Newton matrix is the f64 Jacobian, factored in the staircase
 /// of its nonzero blocks and kept while Broyden's updates contract; `--jac=full` is the exact Jacobian in P at every
 /// step, which the f64 one falls back to when it does not reach the bar.
-fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(StateFile, bool), String> {
+fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
     let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (5e-28, 1e-24) };
     // The terms of an end's series grow like exp(z) in the highest harmonic, M / 2, above its sum: f64 tangents keep
@@ -220,13 +252,15 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
     let mut sj = Shooting::new(Rt::<B>::new(s.d, jks.min(o.kc), jks.min(o.ks), sh.eq.first, sh.eq.last), sh.nodes.clone(), jkt);
     sj.eq.mutate = o.mutate;
     (sj.segs, sj.extra) = (sh.segs.clone(), sh.extra.clone());
-    let run = |full: bool, z: &mut Vec<Vec<f64>>| -> Result<bool, String> {
+    let slow_steps = o.kw.get("slow").map_or(Ok(0), |v| v.parse().map_err(|e| format!("--slow: {e}")))?;
+    // converged, stopped by the slow rule, theta_0
+    let run = |full: bool, z: &mut Vec<Vec<f64>>| -> Result<(bool, bool, f64), String> {
         let t = Instant::now();
         let (r, how) = if full {
-            let opts = NewtonOpts { tol, floor_cut: 10.0, max_iter: o.iter, ..Default::default() };
+            let opts = NewtonOpts { tol, floor_cut: 10.0, slow_steps, max_iter: o.iter, ..Default::default() };
             (sh.newton::<P>(z, &opts)?, "full Jacobians".to_string())
         } else {
-            let opts = NewtonOpts { tol, floor_cut: 2.0, max_iter: 4 * o.iter, ..Default::default() };
+            let opts = NewtonOpts { tol, floor_cut: 2.0, slow_steps, max_iter: 4 * o.iter, ..Default::default() };
             let q = QuasiOpts { theta_max: 0.5, max_updates: 40 };
             let lanes = |b: usize| match b {
                 0 => ends[0],
@@ -240,20 +274,22 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
         let f = r.fnorm.iter().map(|v| format!("{v:.1e}")).collect::<Vec<_>>().join(" ");
         println!("  Newton |F| {f}; {:?}; {how}; {} unknowns, {:.1} s", r.stop, sh.len(), t.elapsed().as_secs_f64());
         // at the floor of the arithmetic, or below the bar
-        Ok(r.converged || *r.fnorm.last().unwrap() < bar)
+        let ok = r.converged || *r.fnorm.last().unwrap() < bar;
+        Ok((ok, matches!(r.stop, Stop::Slow { .. }), r.first_contraction()))
     };
     let mut z = s.parts(np);
     let mut full = o.kw.get("jac").is_some_and(|v| v == "full");
-    let mut ok = run(full, &mut z).or_else(|e| if full { Err(e) } else { println!("  failed: {e}"); Ok(false) })?;
-    if !ok && !full {
+    let (mut ok, slow, mut theta) =
+        run(full, &mut z).or_else(|e| if full { Err(e) } else { println!("  failed: {e}"); Ok((false, false, 0.0)) })?;
+    if !ok && !slow && !full {
         full = true;
         z = s.parts(np);
-        ok = run(full, &mut z)?;
+        (ok, _, theta) = run(full, &mut z)?;
     }
-    Ok((StateFile { z, ..s.clone() }, ok))
+    Ok((StateFile { z, ..s.clone() }, ok, theta))
 }
 
-fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<(StateFile, bool), String> {
+fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<Solved, String> {
     if o.quad {
         solve_in::<Quad, B>(s, o, 4)
     } else {
@@ -262,89 +298,11 @@ fn solve<const B: usize>(s: &StateFile, o: &Opts) -> Result<(StateFile, bool), S
 }
 
 fn newton<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<bool, String> {
-    let (r, ok) = solve::<B>(s, o)?;
+    let (r, ok, _) = solve::<B>(s, o)?;
     r.write(out)?;
     let sh = layout::<B>(&r, o)?;
     println!("{} D {} Delta {} M {}; {}", if ok { "SOLVED" } else { "NOT SOLVED" }, r.d.hi, show(delta(&r)), r.m, tails(&sh, &r));
     Ok(ok)
-}
-
-/// The state at D predicted by Lagrange's polynomial through the given ones (their grids alike)
-fn predict(h: &[StateFile], d: f64) -> StateFile {
-    let n = h[0].z[0].len();
-    let mut out = StateFile { d: DD::from_f64(d), z: vec![vec![0.0; n]; 2], ..h[0].clone() };
-    let w: Vec<DD> = (0..h.len())
-        .map(|i| {
-            let mut a = DD::ONE;
-            for j in 0..h.len() {
-                if j != i {
-                    a = a * (DD::from_f64(d) - h[j].d) / (h[i].d - h[j].d);
-                }
-            }
-            a
-        })
-        .collect();
-    for i in 0..n {
-        let mut v = DD::ZERO;
-        for (s, wi) in h.iter().zip(&w) {
-            let lo = if s.z.len() > 1 { s.z[1][i] } else { 0.0 };
-            v = v + DD::new(s.z[0][i], lo) * *wi;
-        }
-        out.z[0][i] = v.hi;
-        out.z[1][i] = v.lo;
-    }
-    out
-}
-
-fn walk<const B: usize>(dir: &str, mut h: Vec<StateFile>, o: &Opts) -> Result<bool, String> {
-    let get = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
-    let (to, mut step) = (get("to", f64::NAN)?, get("step", 0.03125)?);
-    let (smin, smax, order) = (get("min_step", 1.0 / 4096.0)?, get("max_step", 0.25)?, get("order", 4.0)? as usize);
-    if to.is_nan() {
-        return Err("walk needs --to=D".into());
-    }
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let t = Instant::now();
-    h.sort_by(|a, b| b.d.hi.total_cmp(&a.d.hi));
-    let sgn = if to < h.last().unwrap().d.hi { -1.0 } else { 1.0 };
-    if sgn > 0.0 {
-        h.reverse();
-    }
-    loop {
-        let d0 = h.last().unwrap().d.hi;
-        if (to - d0) * sgn <= 0.0 {
-            println!("walk end at D {d0}");
-            return Ok(true);
-        }
-        let d = if (to - d0) * sgn < step * 1.0001 { to } else { d0 + sgn * step };
-        let s = predict(&h[h.len().saturating_sub(order)..], d);
-        println!("[{:5.0} s] D {d}: step {step}, {} states", t.elapsed().as_secs_f64(), h.len().min(order));
-        let dp = delta(&s);
-        match solve::<B>(&s, o) {
-            Ok((r, true)) => {
-                let e = (delta(&r) - dp).hi.abs();
-                let sh = layout::<B>(&r, o)?;
-                println!("[{:5.0} s] SOLVED D {d} Delta {} start error {e:.1e}; {}", t.elapsed().as_secs_f64(), show(delta(&r)), tails(&sh, &r));
-                r.write(&format!("{dir}/D{d}.rts"))?;
-                h.push(r);
-                if e < 3e-6 && step < smax {
-                    step *= 2.0;
-                } else if e > 1e-3 {
-                    step /= 2.0;
-                }
-            }
-            other => {
-                if let Err(e) = other {
-                    println!("  failed: {e}");
-                }
-                step /= 2.0;
-                if step < smin {
-                    println!("STOP at D {d0}: the step fell below {smin}");
-                    return Ok(false);
-                }
-            }
-        }
-    }
 }
 
 macro_rules! sized {
@@ -395,16 +353,265 @@ fn resampled(s: &StateFile, m: usize) -> StateFile {
     StateFile { m, z: vec![v.iter().map(|x| x.hi).collect(), v.iter().map(|x| x.lo).collect()], ..s.clone() }
 }
 
+/// A state moved to other nodes and to m points in t (double-double)
+fn moved(s: &StateFile, nodes: &[f64], m: usize, o: &Opts) -> Result<StateFile, String> {
+    let r = if s.nodes == nodes { s.clone() } else { sized!(s.m, renoded(s, nodes, o))? };
+    Ok(if s.m == m { r } else { resampled(&r, m) })
+}
+
 fn regrid(s: &StateFile, out: &str, o: &Opts) -> Result<bool, String> {
-    let mut r = s.clone();
-    if let Some(v) = o.kw.get("nodes") {
-        let nodes = v.split(',').map(|x| x.parse::<f64>().map_err(|e| format!("--nodes: {x}: {e}"))).collect::<Result<Vec<_>, _>>()?;
-        r = sized!(s.m, renoded(s, &nodes, o))?;
+    let nodes = match o.kw.get("nodes") {
+        Some(v) => v.split(',').map(|x| x.parse::<f64>().map_err(|e| format!("--nodes: {x}: {e}"))).collect::<Result<Vec<_>, _>>()?,
+        None => s.nodes.clone(),
+    };
+    let m = o.kw.get("M").map_or(Ok(s.m), |v| v.parse().map_err(|e| format!("--M: {e}")))?;
+    moved(s, &nodes, m, o)?.write(out).map(|_| true)
+}
+
+/// The walk's side of the solver: the layout of its states, the bars of its checks and what it saves
+struct Walker {
+    dir: String,
+    /// the orders kc and ks as raised so far
+    o: Opts,
+    m: usize,
+    nodes: Vec<f64>,
+    sizes: Vec<usize>,
+    kmax: usize,
+    ks_max: usize,
+    top: f64,
+    tail: f64,
+    jump: f64,
+    /// the last point's quality
+    last: Option<Quality>,
+    from: Instant,
+}
+
+impl Walker {
+    fn state(&self, pt: &Point) -> StateFile {
+        StateFile { d: pt.p, m: self.m, nodes: self.nodes.clone(), z: pt.z.clone() }
     }
-    if let Some(v) = o.kw.get("M") {
-        r = resampled(&r, v.parse().map_err(|e| format!("--M: {e}"))?);
+
+    /// The file that holds a kept state: D<D>.rts as solved, or its copy on the walk's present grid, written if missing
+    fn kept(&self, s: &StateFile) -> Result<String, String> {
+        let moved = format!("D{}_M{}_x{}.rts", s.d.hi, s.m, s.nodes.last().unwrap());
+        for name in [format!("D{}.rts", s.d.hi), moved] {
+            let path = format!("{}/{name}", self.dir);
+            if !std::path::Path::new(&path).exists() {
+                s.write(&path)?;
+                return Ok(name);
+            }
+            let t = StateFile::read(&path)?;
+            if (t.m, &t.nodes) == (s.m, &s.nodes) {
+                return Ok(name);
+            }
+        }
+        Err(format!("{}: two files of D {} and neither of M {} at the nodes {:?}", self.dir, s.d.hi, s.m, s.nodes))
     }
-    r.write(out).map(|_| true)
+
+    /// Moves every state to other nodes and to m points in t
+    fn move_all<P: Precision<Native>>(&mut self, hist: &mut [Point], new: &mut Point, nodes: Vec<f64>, m: usize) -> Result<(), String> {
+        for pt in hist.iter_mut().chain([new]) {
+            pt.z = moved(&self.state(pt), &nodes, m, &self.o)?.parts(P::PARTS);
+        }
+        println!("  the states moved to M {m}, nodes {nodes:?}");
+        (self.nodes, self.m) = (nodes, m);
+        Ok(())
+    }
+
+    /// Writes the last state and any other not yet on disk, and last.txt, from which the walk resumes
+    fn save(&self, hist: &[Point], step: f64) -> Result<(), String> {
+        let mut o = format!("rtshoot walk 1\nstep {step:?}\nkc {}\nks {}\n", self.o.kc, self.o.ks);
+        let new = self.state(&hist[hist.len() - 1]);
+        new.write(&format!("{}/D{}.rts", self.dir, new.d.hi))?;
+        for pt in hist {
+            o += &format!("state {}\n", self.kept(&self.state(pt))?);
+        }
+        let path = format!("{}/last.txt", self.dir);
+        std::fs::write(format!("{path}.tmp"), o)
+            .and_then(|_| std::fs::rename(format!("{path}.tmp"), &path))
+            .map_err(|e| format!("{path}: {e}"))
+    }
+}
+
+impl<P: Precision<Native>> multisolver::walk::Walk<P> for Walker {
+    fn solve(&mut self, p: DD, z: &mut Vec<Vec<f64>>) -> Result<f64, String> {
+        let s = self.state(&Point { p, z: z.clone() });
+        println!("[{:5.0} s] D {} M {} kc {} ks {}", self.from.elapsed().as_secs_f64(), p.hi, self.m, self.o.kc, self.o.ks);
+        let solved = sized!(self.m, solve(&s, &self.o)).inspect_err(|e| println!("  failed: {e}"));
+        let (r, true, theta) = solved? else {
+            return Err("Newton's method did not converge".into());
+        };
+        *z = r.parts(P::PARTS);
+        println!("  theta_0 {theta:.1e}");
+        Ok(theta)
+    }
+
+    fn check(&mut self, hist: &mut [Point], new: &mut Point, err: f64) -> Result<Verdict, String> {
+        if err > self.jump {
+            println!("  refused: prediction off by {err:.1e}");
+            return Ok(Verdict::Refuse(format!("the prediction was off by {err:.1e}")));
+        }
+        let q = sized!(self.m, quality(&self.state(new), &self.o))?;
+        println!("  prediction off by {err:.1e}; {q}");
+        let (top, centre, cone) = (q.top, q.centre, q.cone);
+        self.last = Some(q);
+        // NaN fails each comparison
+        if !(top <= self.top) {
+            let Some(&m2) = self.sizes.iter().find(|&&m| m > self.m) else {
+                return Ok(Verdict::Stop(format!("the top quarter of harmonics is {top:.1e} at M {}", self.m)));
+            };
+            self.move_all::<P>(hist, new, self.nodes.clone(), m2)?;
+            return Ok(Verdict::Again);
+        }
+        if !(centre <= self.tail) {
+            if self.o.kc >= self.kmax {
+                return Ok(Verdict::Stop(format!("the series at the centre ends at {centre:.1e} with {} terms", self.o.kc)));
+            }
+            self.o.kc = (self.o.kc + 40).min(self.kmax);
+            return Ok(Verdict::Again);
+        }
+        if !(cone <= self.tail) {
+            if self.o.ks < self.ks_max {
+                self.o.ks = (self.o.ks + 40).min(self.ks_max);
+                return Ok(Verdict::Again);
+            }
+            let k = self.nodes.len();
+            // the terms fall by 0.75 per order, 1e-10 at 80; a gap of more than 0.15 keeps the old node as well
+            let x = 1.0 - 0.75 * (1.0 - self.nodes[k - 1]);
+            if x > 0.99 {
+                return Ok(Verdict::Stop(format!("the series at the light cone ends at {cone:.1e} from the node {}", self.nodes[k - 1])));
+            }
+            let mut nodes = self.nodes.clone();
+            if k > 1 && x - nodes[k - 2] <= 0.15 {
+                nodes[k - 1] = x;
+            } else {
+                nodes.push(x);
+            }
+            self.move_all::<P>(hist, new, nodes, self.m)?;
+            return Ok(Verdict::Again);
+        }
+        Ok(Verdict::Take)
+    }
+
+    fn taken(&mut self, hist: &mut [Point], at: &Taken) -> Result<bool, String> {
+        let s = self.state(&hist[hist.len() - 1]);
+        self.save(hist, at.next)?;
+        let path = format!("{}/walk.csv", self.dir);
+        let new = !std::path::Path::new(&path).exists();
+        let mut row = String::new();
+        if new {
+            row += "D,M,kc,ks,Delta,mu,step,points,theta,err,refused,constraint,top,centre,cone,next,seconds\n";
+        }
+        let q = self.last.as_ref().ok_or("a point taken without a check")?;
+        let mu = DD::new(*s.z[0].last().unwrap(), *s.z[1].last().unwrap());
+        row += &format!(
+            "{},{},{},{},{},{},{},{},{:.2e},{:.2e},{},{:.2e},{:.2e},{:.2e},{:.2e},{},{:.0}\n",
+            at.p.hi, self.m, self.o.kc, self.o.ks, show(delta(&s)), show(mu), at.step, at.points, at.theta, at.err, at.refused,
+            q.constraint, q.top, q.centre, q.cone, at.next, self.from.elapsed().as_secs_f64()
+        );
+        std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .and_then(|mut f| f.write_all(row.as_bytes()))
+            .map_err(|e| format!("{path}: {e}"))?;
+        println!("[{:5.0} s] SOLVED D {} Delta {} next step {}", self.from.elapsed().as_secs_f64(), at.p.hi, show(delta(&s)), at.next);
+        Ok(true)
+    }
+}
+
+/// The states, step and orders kc and ks that DIR/last.txt names
+fn resume(dir: &str) -> Result<(Vec<StateFile>, f64, usize, usize), String> {
+    let path = format!("{dir}/last.txt");
+    let t = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
+    let (mut h, mut step, mut k) = (Vec::new(), f64::NAN, [0usize; 2]);
+    if t.lines().next() != Some("rtshoot walk 1") {
+        return Err(format!("{path}: not a walk of rtshoot walk 1"));
+    }
+    for line in t.lines().skip(1) {
+        let (key, v) = line.split_once(' ').ok_or(format!("{path}: {line}"))?;
+        let bad = |e: &dyn std::fmt::Display| format!("{path}: {line}: {e}");
+        match key {
+            "step" => step = v.parse().map_err(|e| bad(&e))?,
+            "kc" => k[0] = v.parse().map_err(|e| bad(&e))?,
+            "ks" => k[1] = v.parse().map_err(|e| bad(&e))?,
+            "state" => h.push(StateFile::read(&format!("{dir}/{v}"))?),
+            _ => return Err(bad(&"unknown line")),
+        }
+    }
+    Ok((h, step, k[0], k[1]))
+}
+
+fn compiled<const B: usize>() -> Result<(), String> {
+    Ok(())
+}
+
+fn walk(dir: &str, files: &[&str], o: &Opts) -> Result<bool, String> {
+    let get = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
+    let to = get("to", f64::NAN)?;
+    if to.is_nan() {
+        return Err("walk needs --to=D".into());
+    }
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let mut o = o.clone();
+    o.kw.entry("slow".into()).or_insert("2".into());
+    let mut step = get("step", 0.03125)?;
+    let mut h = files.iter().map(|f| StateFile::read(f)).collect::<Result<Vec<_>, _>>()?;
+    if h.is_empty() {
+        (h, step, o.kc, o.ks) = resume(dir)?;
+    } else if std::path::Path::new(&format!("{dir}/last.txt")).exists() {
+        return Err(format!("{dir} holds a walk: resume it without STATE, or give another OUTDIR"));
+    }
+    // in the direction of travel: the last state is the one nearest to `to`
+    h.sort_by(|a, b| (b.d.hi - to).abs().total_cmp(&(a.d.hi - to).abs()));
+    if h.is_empty() {
+        return Err("walk: no state".into());
+    }
+    let (m, nodes) = (h.iter().map(|s| s.m).max().unwrap(), h[h.len() - 1].nodes.clone());
+    // a state may come from another grid
+    h = h.iter().map(|s| moved(s, &nodes, m, &o)).collect::<Result<_, _>>()?;
+    let sizes = o.kw.get("Ms").map_or(if cfg!(feature = "all-sizes") { "48,64,96,128" } else { "48,64,96" }, |v| v);
+    let sizes = sizes.split(',').map(|v| v.parse::<usize>().map_err(|e| format!("--Ms: {e}"))).collect::<Result<Vec<_>, _>>()?;
+    for &m in &sizes {
+        sized!(m, compiled())?;
+    }
+    let opts = WalkOpts {
+        order: get("order", 4.0)? as usize,
+        step,
+        step_min: get("min_step", 1.0 / 4096.0)?,
+        step_max: get("max_step", 0.25)?,
+        theta_target: get("theta", 0.125)?,
+        err_target: get("err", f64::INFINITY)?,
+    };
+    let w = Walker {
+        dir: dir.to_string(),
+        m,
+        nodes,
+        sizes,
+        kmax: get("kmax", 240.0)? as usize,
+        ks_max: get("ks_max", 120.0)? as usize,
+        top: get("top", 1e-12)?,
+        tail: get("tail", 1e-22)?,
+        jump: get("jump", f64::INFINITY)?,
+        last: None,
+        from: Instant::now(),
+        o,
+    };
+    let quad = w.o.quad;
+    let run = if quad { walk_in::<Quad> } else { walk_in::<Double> };
+    let rep = run(w, h, to, &opts)?;
+    println!("walk {}: {} points, {} steps refused", rep.end, rep.taken.len(), rep.refused.len());
+    Ok(rep.reached())
+}
+
+fn walk_in<P: Precision<Native>>(
+    mut w: Walker,
+    h: Vec<StateFile>,
+    to: f64,
+    opts: &WalkOpts,
+) -> Result<multisolver::walk::Report, String> {
+    let mut hist: Vec<Point> = h.into_iter().map(|s| Point { p: s.d, z: s.parts(P::PARTS) }).collect();
+    multisolver::walk::walk::<P, _>(&mut w, &mut hist, DD::from_f64(to), opts)
 }
 
 fn run() -> Result<bool, String> {
@@ -425,7 +632,10 @@ fn run() -> Result<bool, String> {
         Some("cone") => MUT_CONE,
         Some(k) => return Err(format!("--mutate={k}: coef or cone")),
     };
-    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes"];
+    let known = [
+        "jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "slow", "M", "nodes", "to", "step",
+        "min_step", "max_step", "order", "theta", "err", "jump", "top", "Ms", "tail", "kmax", "ks_max",
+    ];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
     }
@@ -450,12 +660,8 @@ fn run() -> Result<bool, String> {
             sized!(s.m, newton(&s, out, &o))
         }
         ["regrid", f, out] => regrid(&StateFile::read(f)?, out, &o),
-        ["walk", dir, files @ ..] if !files.is_empty() => {
-            let h = files.iter().map(|f| StateFile::read(f)).collect::<Result<Vec<_>, _>>()?;
-            let m = h[0].m;
-            sized!(m, walk(dir, h.clone(), &o))
-        }
-        _ => Err("rtshoot resid STATE | newton STATE OUT | walk OUTDIR STATE... --to=D".into()),
+        ["walk", dir, files @ ..] => walk(dir, files, &o),
+        _ => Err("rtshoot resid STATE | newton STATE OUT | regrid STATE OUT | walk OUTDIR [STATE...] --to=D".into()),
     }
 }
 

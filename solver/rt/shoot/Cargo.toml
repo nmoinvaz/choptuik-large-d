@@ -18,6 +18,10 @@ multishoot = { git = "https://github.com/nmoinvaz/multishoot", rev = "9bf29829bf
 multisolver = "=0.9.3"
 rayon = "1.10"
 
+# multisolver's `walk`, until its release
+[patch.crates-io]
+multisolver = { git = "https://github.com/nmoinvaz/multisolver", branch = "feat/walk" }
+
 [profile.release]
 opt-level = 3
 codegen-units = 1
