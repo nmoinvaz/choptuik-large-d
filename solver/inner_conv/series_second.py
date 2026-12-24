@@ -30,12 +30,14 @@ MUTATE = None                              # set by --mutate=NAME: r1 | eps | h 
 
 
 class Series:
-    def __init__(self, M, J, eps=0.0, mutate=None, scale=1.0):
+    def __init__(self, M, J, eps=0.0, mutate=None, scale=1.0, c0const=False):
         # scale = λ: the unknowns are a_j λ^(2j+1), s_j λ^(2j+2) and c/λ (the symmetry of 1.3: ξ → λξ, c → c/λ). With
         # λ² near the radius of convergence R_ξ² the unknowns stay of order one at large J. Delta does not depend on it.
         self.lam = float(scale)
         self.M, self.J, self.eps = M, J, float(eps)
         self.finite = eps != 0.0
+        # c0const: c(0, θ) = 1/λ for every θ (no unknown g_0, no condition c(ξ_1) = 1): a restriction, not a gauge
+        self.free_c0 = self.finite and not c0const
         self.mut = mutate if mutate is not None else MUTATE
         self.mu = np.arange(1, M + 1, 2)
         self.nu = np.arange(2, M + 2, 2)
@@ -59,9 +61,9 @@ class Series:
         self.mu_rep = np.repeat(self.mu, 2).astype(float)
         self.nblk = 2 * (J + 1)
         # layout of the unknown vector
-        self.nv = 1 + (self.Me if self.finite else 0) + (self.Mo - 1) + J * self.Mo + (J + 1) * self.Mo
+        self.nv = 1 + (self.Me if self.free_c0 else 0) + (self.Mo - 1) + J * self.Mo + (J + 1) * self.Mo
         self.nr_ser = 2 * (J + 1) * self.Mo
-        self.nr = self.nr_ser + (self.Me if self.finite else 0)
+        self.nr = self.nr_ser + (self.Me if self.free_c0 else 0)
         assert self.nr == self.nv, (self.nr, self.nv)
 
     # ---- helpers on coefficient arrays (…, Mo)
@@ -79,7 +81,7 @@ class Series:
         i = 0
         w = V[:, i]; i += 1
         g0 = None
-        if self.finite:
+        if self.free_c0:
             g0 = V[:, i:i + Me]; i += Me
         a = np.zeros((K, J + 2, Mo), dtype=V.dtype)          # a_0 .. a_J, a_(J+1) = 0
         a[:, 0, 1:] = V[:, i:i + Mo - 1]; i += Mo - 1          # cos θ coefficient of a_0 is 0 (phase gauge)
@@ -90,7 +92,7 @@ class Series:
     def pack(self, w, g0, a, s):
         K = np.shape(a)[0]
         parts = [np.asarray(w).reshape(K, 1)]
-        if self.finite:
+        if self.free_c0:
             parts.append(g0)
         parts += [a[:, 0, 1:], a[:, 1:self.J + 1, :].reshape(K, -1), s.reshape(K, -1)]
         return np.concatenate(parts, axis=1)
@@ -124,7 +126,7 @@ class Series:
         Qg = Q @ self.EeT
         g = np.zeros((K, L, self.Me), dtype=Q.dtype)
         gg = np.zeros((K, L, self.N), dtype=Q.dtype)
-        if self.finite:
+        if self.free_c0:
             g[:, 0] = g0
         else:
             g[:, 0, 0] = 1.0 / self.lam
@@ -167,7 +169,7 @@ class Series:
         jj2 = np.arange(J + 1)
         R2 = (2 * jj2 + 2)[None, :, None] * (s - ca) + wcol * self.dth(s)
         parts = [R1.reshape(K, -1), R2.reshape(K, -1)]
-        if self.finite:
+        if self.free_c0:
             xi1 = np.sqrt(eps) / self.lam
             pw = xi1 ** (2 * np.arange(J + 2))
             c1 = (g * pw[None, :, None]).sum(axis=1)[..., :]                    # c(ξ1) coefficients (g_0..g_(J+1))
@@ -195,7 +197,7 @@ class Series:
         A = np.repeat(ma[:, None], self.Mo, axis=1)
         Sm = np.repeat(ms[:, None], self.Mo, axis=1)
         parts = [np.array([abs(w[0])])]
-        if self.finite:
+        if self.free_c0:
             parts.append(np.ones(self.Me))
         parts += [A[0, 1:], A[1:].reshape(-1), Sm.reshape(-1)]
         return np.concatenate(parts)
