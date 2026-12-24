@@ -38,9 +38,9 @@ def main(argv):
         meta = json.loads(np.load(path, allow_pickle=True)["meta"].item())
         with open(path + ".jsonl") as fh:
             row = json.loads(fh.read().splitlines()[-1])
-        D, kf = meta["D_str"], row["kf"]
+        D, kf = f"{float(meta['D_str']):g}", row["kf"]  # the file names drop the trailing .0
         cmd = [sys.executable, "-u", os.path.join(HERE, "ladder_reduce.py"), os.path.abspath(path),
-               os.path.join(folder, f"D{D}.npz"), f"--D={D}", f"--kf={kf}", f"--ks={row['ks']}", "--near=1e-10", "--approach=held",
+               os.path.join(folder, f"D{D}.npz"), f"--D={meta['D_str']}", f"--kf={kf}", f"--ks={row['ks']}", "--near=1e-10", "--approach=held",
                "--dt=0.05", "--dt_max=0.2", f"--tail={7 if kf >= 7 else 5}", f"--quot={os.path.abspath(o['quot'].replace('{D}', D))}",
                f"--shift={o['shift']}", f"--ref={row['Delta']}", f"--ref_tol={o['tol']}", f"--threads={o['threads']}",
                f"--mutate={o['mutate']}"]
