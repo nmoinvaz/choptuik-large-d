@@ -418,9 +418,127 @@ def cmd_second(cfg):
     return 0 if ok else 1
 
 
+def exact_values(cen, e, field):
+    """the centre polynomial's field at e = BMAX (s = 1), BMAX / 2 (s = 0) or 0 (s = -1), as exact integer pairs on 2^-S"""
+    s = 2 * e / BMAX - 1
+    assert s in (1, 0, -1), "only the three values of e where the polynomial's s is an integer"
+    k = len(cen["w"])
+    f = lambda part: sum(part[j] * int(s) ** j for j in range(k)) if s != 0 else part[0]
+    if field == "w": return f(np.array(cen["w"], dtype=object))
+    return f(cen[field][0]), f(cen[field][1])
+
+
+def ocv(a, b):
+    """exact complex convolution in the harmonic of two (re, im) pairs of 1-d integer object arrays"""
+    (ar, ai), (br, bi) = a, b
+    c = lambda x, y: np.convolve(x, y)
+    return c(ar, br) - c(ai, bi), c(ar, bi) + c(ai, br)
+
+
+def cmd_defects(cfg):
+    """the defects delta_c, delta_Z, delta_E of the centre at e = 0, BMAX / 2, BMAX in exact integers, their rho norms
+    (the sum of |coefficient| rho^p), against the record's printed bounds (sup over the interval and its t polynomial)"""
+    cen = load_centre(cfg.centre); S = cen["S"]; F = 1 << S
+    rn, rd = 5, 128
+    e = Fraction(cfg.e); en, ed = e.numerator, e.denominator
+    Y = exact_values(cen, e, "Y"); c = exact_values(cen, e, "c"); E = exact_values(cen, e, "E"); Z = exact_values(cen, e, "Z")
+    w = exact_values(cen, e, "w")
+    R = Y[0].shape[0]; MC = Y[0].shape[1] - 1; ME = E[0].shape[1] - 1
+    row = lambda A, p: (A[0][p], A[1][p]) if p < A[0].shape[0] else (np.zeros_like(A[0][0]), np.zeros_like(A[1][0]))
+    zero = lambda n: np.array([0] * n, dtype=object)
+    def prod(A, B, shift=0, lim=None):
+        """(A B)(p) = sum_m A(m) B(p - m - shift): a list of (re, im) pairs, p = shift .. """
+        la, lb = A[0].shape[0], B[0].shape[0]
+        out = []
+        for p in range(la + lb - 1 + shift):
+            re = None
+            for m in range(la):
+                j = p - shift - m
+                if 0 <= j < lb:
+                    r_, i_ = ocv(row(A, m), row(B, j))
+                    re = (r_, i_) if re is None else (re[0] + r_, re[1] + i_)
+            out.append(re if re is not None else (zero(1), zero(1)))
+        return out
+    def padto(v, n):
+        d = (n - len(v)) // 2
+        return np.concatenate([zero(d), v, zero(d)]) if d > 0 else v
+    def norm(vals, scale, rows=None):
+        t = 0.0
+        for re, im in vals:
+            t += float(np.abs(np.array([complex(float(x), float(y)) for x, y in zip(re, im)])).sum())
+        return t / scale
+    say = lambda *a: print(*a, flush=True)
+    say("products ...")
+    EC = prod(E, c)                    # E c on F^2, harmonic width 2 ME + 1
+    cY = prod(c, Y)
+    YY = prod(Y, Y)
+    ZZ = prod(Z, Z)
+    # delta_c (p >= 1): 2 p rd F c(p) - rn (E c)(p-1), over 2 p rd F^2; p = 0: c(0) - 1
+    dc = 0.0
+    for p in range(len(EC) + 1):
+        wd = 2 * ME + 1
+        cr = padto(row(c, p)[0], wd) * (2 * p * rd * F) if p else padto(row(c, 0)[0] - 0, wd) * F
+        ci = padto(row(c, p)[1], wd) * (2 * p * rd * F) if p else padto(row(c, 0)[1], wd) * F
+        if p >= 1 and p - 1 < len(EC): cr = cr - EC[p - 1][0] * rn; ci = ci - EC[p - 1][1] * rn
+        if p == 0: cr = cr.copy(); cr[ME] -= F * F
+        sc = (2 * p * rd * F * F) if p else F * F
+        dc += norm([(cr, ci)], sc)
+    # delta_Z at power p: rho (2p + i mu omega) Z(p-1) - 2 p (c Y)(p)
+    dZ = 0.0
+    muZ = np.arange(-MC, MC + 1, 2).astype(object)
+    for p in range(1, len(cY) + 1):
+        wd = len(cY[0][0])
+        zr, zi = (padto(row(Z, p - 1)[0], wd), padto(row(Z, p - 1)[1], wd)) if p - 1 < Z[0].shape[0] else (zero(wd), zero(wd))
+        muw = padto(muZ, wd) * 0 + np.arange(-(wd - 1), wd, 2).astype(object)
+        # (2 p F + i mu w) (zr + i zi) = (2pF zr - mu w zi) + i (2pF zi + mu w zr)
+        re = rn * (2 * p * F * zr - muw * w * zi); im = rn * (2 * p * F * zi + muw * w * zr)
+        if p < len(cY): re = re - rd * 2 * p * cY[p][0]; im = im - rd * 2 * p * cY[p][1]
+        dZ += norm([(re, im)], rd * F * F)
+    # delta_E = (1 + e (2p+1)) E(p) - (1 - e) Pbar(p) - e rho (E (Pbar - E))(p-1);  Pbar = (Y Y + e rho u Z Z)/2
+    Pb = []
+    for p in range(max(len(YY), len(ZZ) + 1)):
+        re = zero(len(YY[0][0])); im = zero(len(YY[0][0]))
+        if p < len(YY): re = re + YY[p][0] * (ed * rd); im = im + YY[p][1] * (ed * rd)
+        if 1 <= p <= len(ZZ):
+            z_ = padto(ZZ[p - 1][0], len(re)); zi_ = padto(ZZ[p - 1][1], len(re))
+            if cfg.mutate != "drope": re = re + z_ * (en * rn); im = im + zi_ * (en * rn)
+        Pb.append((re, im))                            # on 1 / (2 ed rd F^2) after the factor 1/2 below
+    PS = 2 * ed * rd * F * F
+    Pm = []
+    for p in range(len(Pb)):
+        er_, ei_ = row(E, p)
+        wd = len(Pb[p][0])
+        Pm.append((Pb[p][0] - padto(er_, wd) * (PS // F), Pb[p][1] - padto(ei_, wd) * (PS // F)))   # (P - E) on 1 / PS
+    EPm = prod(E, (np.array([x[0] for x in Pm], dtype=object), np.array([x[1] for x in Pm], dtype=object))) if False else None
+    # E (P - E) through the rows, harmonic by harmonic
+    EPm = []
+    for p in range(E[0].shape[0] + len(Pm) - 1):
+        acc = None
+        for m in range(E[0].shape[0]):
+            j = p - m
+            if 0 <= j < len(Pm):
+                r_, i_ = ocv(row(E, m), Pm[j])
+                acc = (r_, i_) if acc is None else (acc[0] + r_, acc[1] + i_)
+        EPm.append(acc)
+    dE = 0.0
+    for p in range(len(Pb) + 1):
+        wd = len(EPm[0][0])
+        mu0 = padto(row(E, p)[0], wd) * ((ed + en * (2 * p + 1)) * PS * rd) if p < E[0].shape[0] else zero(wd)
+        mu1 = padto(row(E, p)[1], wd) * ((ed + en * (2 * p + 1)) * PS * rd) if p < E[0].shape[0] else zero(wd)
+        # on denominator ed * PS * F ... keep everything over  ed * F * PS
+        re = mu0.copy(); im = mu1.copy()
+        if p < len(Pb):
+            re = re - padto(Pb[p][0], wd) * ((ed - en) * F * rd) * 1; im = im - padto(Pb[p][1], wd) * ((ed - en) * F * rd) * 1
+        if 1 <= p <= len(EPm):
+            re = re - padto(EPm[p - 1][0], wd) * (en * rn); im = im - padto(EPm[p - 1][1], wd) * (en * rn)
+        dE += norm([(re, im)], ed * F * PS * rd)
+    say(f"e = {e}: |delta_c| {dc:.3e}   |delta_Z| {dZ:.3e}   |delta_E| {dE:.3e}")
+    return dict(dc=dc, dZ=dZ, dE=dE)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod", "fields", "second"])
+    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod", "fields", "second", "defects"])
     ap.add_argument("record", nargs="?")
     ap.add_argument("--centre", required=True)
     ap.add_argument("--K", type=int, default=132)
@@ -429,6 +547,7 @@ def main():
     ap.add_argument("--resmax", type=float, default=2e-12)
     ap.add_argument("--tol", type=float, default=1e-3)
     ap.add_argument("--afree", action="store_true", help="columns: only those A does not reach, so no block is built (full size)")
+    ap.add_argument("--e", default="0", help="defects: 0, 1/4000 or 1/2000")
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--trials", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)
@@ -437,7 +556,7 @@ def main():
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope", "deg0", "d2x"])
     cfg = ap.parse_args()
-    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod, fields=cmd_fields, second=cmd_second)[cfg.cmd](cfg)
+    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod, fields=cmd_fields, second=cmd_second, defects=cmd_defects)[cfg.cmd](cfg)
 
 
 if __name__ == "__main__":
