@@ -41,8 +41,13 @@ third zero on the stored nodes, and fourth_* the stored nodes of I82-win2 search
         --label k33_x0_19+0.1j          (and x0 18.7, 19.3; --method da labels k33_da_x0_*, also x0 19.6)
     python3 third_zero.py zero --data DIR --nodes 1.09,1.10,1.11 --x0 22.07+3.12j --ncoef 23 --bracket 1.09,1.40 \
         --csv third_zero_results.csv --label fourth_x0_22.07+3.12j          (and x0 22.2+2.2j)
-The planted rows labelled kK_* are the planted runs below with --fit FIT.json, FIT from
+The planted rows labelled kK_* are the planted runs below with --fit FIT.json and --ncoef n, FIT from
     python3 third_zero.py fit --family kummer|arc --data DIR --ncoef n --out FIT.json
+with --family arcq on the arc's fit.  x0 is 19+0.1j for the arc and 19.6+0j for the refitted Kummer family and arcq;
+the k45_*_kummer_x0_19_* rows repeat the Kummer family from 19+0.1j, its zero at 23 coefficients being out of 19.6's
+reach.  The comparison with the solves' limit (I1326-win2-s1z/README.md) is
+    python3 third_zero.py verdict --csv third_zero_results.csv --label k45_da_x0_19+0.1j --ncoef 23 \
+        --w 1.186670 --w_err 1e-6 --A 4.365166 --A_err 6e-6          (--mutate=wshift:0.005 must give OTHER, exit 1)
 
 third_zero_planted.csv is step 3, one row per run and number of coefficients: x0 19+0.1j, and for each family
     python3 third_zero.py planted --family kummer --wp 1.187 --csv third_zero_planted.csv --label kummer_in
@@ -59,6 +64,7 @@ The fourth zero's rows (step 6; how many coefficients a test of it needs):
         --ncoef 23,29 --seeds 1,2,3 --csv third_zero_planted.csv --label arc_fourth     (and --ncoef 35,41)
 """
 import argparse
+import csv
 import glob
 import hashlib
 import itertools
@@ -882,6 +888,29 @@ def cmd_spread(a, runner, log):
     return 0
 
 
+def cmd_verdict(a, runner, log):
+    """SAME ZERO when w and A = sqrt(Re x) both agree with the solves' within the larger of the two errors.  Exit 0 same,
+    1 other, 2 when the spread decides nothing."""
+    with open(a.csv) as f:
+        rows = [r for r in csv.DictReader(f)
+                if r["label"] == a.label and r["set"] == "primary" and int(r["ncoef"]) == a.ncoef]
+    w_s = a.w + (float(a.mutate.removeprefix("wshift:")) if a.mutate else 0.0)
+    if a.mutate:
+        log(f"MUTATED: {a.mutate}")
+    if not rows or not rows[0]["dw"] or float(rows[0]["dw"]) > 0.01:
+        log(f"{a.label}, {a.ncoef} coefficients: dw {rows[0]['dw'] or 'not defined' if rows else 'no row'}: DECIDES NOTHING")
+        return 2
+    w, dw, x, dx = (float(rows[0][k]) for k in ("w_cross", "dw", "x_cross", "dx"))
+    A, dA = x ** 0.5, ((x + dx) ** 0.5 - (x - dx) ** 0.5) / 2
+    same = abs(w - w_s) <= max(dw, a.w_err) and abs(A - a.A) <= max(dA, a.A_err)
+    log(f"{a.label}, {a.ncoef} coefficients")
+    log(f"  S1:     w {w:.6f} +- {dw:.6f}, x {x:.4f} +- {dx:.4f}, A {A:.6f} +- {dA:.6f}")
+    log(f"  solves: w {w_s:.6f} +- {a.w_err:.1g}, A {a.A:.6f} +- {a.A_err:.1g}")
+    log(f"  S1 - solves: w {w - w_s:+.6f}, A {A - a.A:+.6f}")
+    log("SAME ZERO" if same else "OTHER")
+    return 0 if same else 1
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -922,9 +951,16 @@ def main(argv=None):
     ft.add_argument("--nodes", default="1.18,1.19,1.20")
     ft.add_argument("--ncoef")
     ft.add_argument("--out", required=True)
+    v = sub.add_parser("verdict")
+    v.add_argument("--csv", required=True)
+    v.add_argument("--label", required=True)
+    v.add_argument("--ncoef", type=int, required=True)
+    for k in ("--w", "--w_err", "--A", "--A_err"):
+        v.add_argument(k, type=float, required=True)
+    v.add_argument("--mutate")
     for q in (z, pl):
         q.add_argument("--method", choices=["lapl", "da"], default="lapl")
-    for q in (z, r, s, pl, ft):
+    for q in (z, r, s, pl, ft, v):
         q.add_argument("--procs", type=int, default=4)
         q.add_argument("--cache")
     a = p.parse_args(argv)
@@ -937,7 +973,7 @@ def main(argv=None):
     runner = Runner(a.procs, a.cache, log)
     try:
         return {"zero": cmd_zero, "reproduce": cmd_reproduce, "spread": cmd_spread,
-                "planted": cmd_planted, "fit": cmd_fit}[a.cmd](a, runner, log)
+                "planted": cmd_planted, "fit": cmd_fit, "verdict": cmd_verdict}[a.cmd](a, runner, log)
     finally:
         runner.close()
 
