@@ -116,7 +116,7 @@ def jacobian(L, v0):
     return Jm
 
 
-def newton(L, v, steps=12, tol=1e-13, verbose=True, damp=True):
+def newton(L, v, steps=12, tol=1e-13, verbose=True, damp=True, fix_om=False, frozen=()):
     for it in range(steps):
         r = resvec(L, v)
         nr = np.abs(r).max()
@@ -124,8 +124,14 @@ def newton(L, v, steps=12, tol=1e-13, verbose=True, damp=True):
             print(f"  newton it {it}: max|F| = {nr:.3e}  omega = {v[-1]:.15f}", flush=True)
         if nr < tol:
             break
-        Jm = jacobian(L, v)
-        d = np.linalg.lstsq(Jm, r, rcond=1e-14)[0]
+        Jm = jacobian_analytic(L, v)
+        fr = list(frozen) + ([L.N - 1] if fix_om else [])
+        if fr:
+            free = np.array([i for i in range(L.N) if i not in set(fr)])
+            d = np.zeros(L.N, complex)
+            d[free] = np.linalg.lstsq(Jm[:, free], r, rcond=1e-14)[0]
+        else:
+            d = np.linalg.lstsq(Jm, r, rcond=1e-14)[0]
         t = 1.0
         while damp and t > 1e-4:
             if np.abs(resvec(L, v - t * d)).max() < nr * (1 - 0.1 * t):
@@ -158,3 +164,82 @@ def formal_start(L, A, om):
             gy = sum(cm(g[k], Y[j + 1 - k]) for k in range(1, j + 2))
             Y[j + 1] = ((2 * j + 2 + 1j * mu * om) * Z[j] / (2 * (j + 1)) - gy) * L.par["Y"]
     return X
+
+
+def convmat(a, Jout, Jin, M):
+    """Matrix of f -> (a f) truncated, f of shape (Jin, K), result (Jout, K); a has shape (>=1, K), mu in [-M, M]."""
+    K = 2 * M + 1
+    ap = np.zeros((a.shape[0], 4 * M + 1), complex)
+    ap[:, M:3 * M + 1] = a
+    ii = np.arange(K)
+    T_idx = (ii[:, None] - ii[None, :]) + 2 * M  # index of m - m' in the padded array
+    out = np.zeros((Jout * K, Jin * K), complex)
+    for d in range(min(a.shape[0], Jout)):
+        T = ap[d][T_idx]
+        if not T.any():
+            continue
+        for j in range(d, Jout):
+            jp = j - d
+            if jp < Jin:
+                out[j * K:(j + 1) * K, jp * K:(jp + 1) * K] = T
+    return out
+
+
+def jacobian_analytic(L, v0):
+    J, M, K, e, e1 = L.J, L.M, L.K, L.e, L.e1
+    X, om = L.unpack(v0)
+    Y, Z, P, E, g = (X[f] for f in FIELDS)
+    JK = J * K
+    I = np.eye(JK, dtype=complex)
+    jj = np.repeat(np.arange(J), K)
+    mu = np.tile(L.mu, J)
+    S = np.zeros((JK, JK))  # (S f)_j = f_{j-1}
+    for j in range(1, J):
+        S[j * K:(j + 1) * K, (j - 1) * K:j * K] = np.eye(K)
+    # up-shift from J+1 rows: (ST f)_j = f_{j+1}, j = 0..J-1, input rows 0..J
+    ST = np.zeros((JK, (J + 1) * K))
+    for j in range(J):
+        ST[j * K:(j + 1) * K, (j + 1) * K:(j + 2) * K] = np.eye(K)
+    cv = lambda a, Jout=J, Jin=J: convmat(a, Jout, Jin, M)
+    D1 = np.diag(2 * jj + 1 + 1j * mu * om)
+    D2 = np.diag(2 * jj + 2 + 1j * mu * om)
+    Lam1 = np.diag(1 + e * (2 * jj + 1))
+    Lam2 = np.diag(2.0 * (jj + 1))
+    Lam4 = np.diag(1 + e1 * (2 * jj + 2))
+    Z0 = np.zeros((JK, JK), complex)
+    gJ1 = cv(g, J + 1, J)  # (J+1)K x JK
+    IY = np.vstack([I, np.zeros((K, JK))])  # identity padded to J+1 rows
+    blocks = {}
+    blocks[("Y", "Y")] = D1
+    blocks[("Y", "Z")] = -Lam1 @ (I + cv(g))
+    blocks[("Y", "g")] = -Lam1 @ cv(Z)
+    blocks[("Z", "Z")] = D2
+    blocks[("Z", "Y")] = -Lam2 @ ST @ (IY + cv(g, J + 1, J)) if False else -Lam2 @ (ST @ (np.vstack([I, np.zeros((K, JK))]) + cv(g, J + 1, J)))
+    blocks[("Z", "g")] = -Lam2 @ (ST @ cv(Y, J + 1, J))
+    blocks[("P", "P")] = I
+    blocks[("P", "Y")] = -cv(Y)
+    blocks[("P", "Z")] = -e * (S @ cv(Z))
+    blocks[("E", "E")] = Lam4 - e1 * (S @ cv(P - 2 * E))
+    blocks[("E", "P")] = -I - e1 * (S @ cv(E))
+    blocks[("g", "g")] = np.diag(2.0 * jj) - S @ cv(E)
+    blocks[("g", "E")] = -S @ (I + cv(g))
+    # selection of unknown rows/cols
+    off = {f: i * JK for i, f in enumerate(FIELDS)}
+    full = np.zeros((5 * JK, 5 * JK), complex)
+    for (fr, fc), B in blocks.items():
+        full[off[fr]:off[fr] + JK, off[fc]:off[fc] + JK] = B
+    sel = np.array([off[f] + j * K + k for (f, j, k) in L.idx])
+    Jm = np.zeros((L.N, L.N), complex)
+    Jm[:-1, :-1] = full[np.ix_(sel, sel)]
+    # omega column: i mu Y, i mu Z
+    wc = np.zeros(5 * JK, complex)
+    wc[off["Y"]:off["Y"] + JK] = 1j * mu * Y.reshape(-1)
+    wc[off["Z"]:off["Z"] + JK] = 1j * mu * Z.reshape(-1)
+    Jm[:-1, -1] = wc[sel]
+    # gauge row
+    Jm[-1, L.pos[("Y", 0, M + 1)]] = 1
+    Jm[-1, L.pos[("Y", 0, M - 1)]] = 1
+    # scaling to scaled unknowns / rows
+    sc = np.array([L.sc[j] for (f, j, k) in L.idx] + [1.0])
+    Jm = (sc[:, None] * Jm) / sc[None, :]
+    return Jm
