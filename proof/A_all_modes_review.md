@@ -217,4 +217,69 @@ exactly and the bound of the error of s as |Y(t)| r_Z agree with `Thin` and `pie
 
 ## 4. The probe
 
-Pending.
+`solver/inner_conv/mode_probe.py` builds c, W, G and K(λ) from the center's Y with numpy alone, on a box with more
+than 30 extra powers and harmonics. Its usage is in its docstring. Unless stated, the block is J 30, M 15 with M2 25,
+`--Jc=60 --Mc=35`, the center is `inf130.json`, and `mode_cert.py` is that of e4ce67c25. This center has a residual of
+3.9e-7 at that cut (F3), so these runs test the bounds, not the theorem.
+
+| check | what it takes from `mode_cert.py` |
+|---|---|
+| `columns`, `phase`, `count` | only the bounds it tests |
+| `series` | the bordered matrix, the polynomial for s, its error |
+| `residuals` | the float fields, the border's U and V, the polynomials Z, Y, q. K is applied a second time in 200-bit balls |
+
+**Columns.** The norm of every column of 1 − X′(1 − K(λ)) at random λ in the disc, over the piece's bound. Six pieces,
+largest ratio by class:
+
+| piece (center, radius) | block | in the box | j \gt J + 1 | \|μ\| \gt M2 |
+|---|---|---|---|---|
+| −0.1 + 0.05i, 0.05 | 0.999599 | 0.997522 | 0.735205 | 0.000014 |
+| −0.07 + iω, 0.03 | 0.999327 | 0.996369 | 0.756961 | 0.000005 |
+| −0.1 + 1.9i, 0.15 | 0.999446 | 0.995570 | 0.697923 | 0.000016 |
+| 1.0 + iω, 0.12 | 0.999754 | 0.998877 | 0.784461 | 0.000184 |
+| 1.5 + 1.0i, 0.3 | 0.999494 | 0.998716 | 0.778034 | 0.000768 |
+| 73 + 2i, 0.5 | 0.999946 | 0.999141 | 0.385721 | 0.057833 |
+
+No ratio is above 1. The same holds at J 40, M 21 on the corner piece (0.999353, 0.999575, 0.771819, 0.000353). The
+bounds of the block and box classes are close to the truth.
+
+**Phase and error of s.** `phase` follows log det(1 − PKP) by `slogdet` in 200 steps. `series` compares the polynomial
+for s with the inverse of the probe's own bordered block.
+
+| piece | \|phase − `dlog`\| | `derr` | largest error of s by column |
+|---|---|---|---|
+| −0.1 + 0.05i | 4.5e-10 | 3.7e-6 | 4.2e-18 |
+| −0.07 + iω | 7.4e-10 | 8.3e-6 | 1.9e-17 |
+| −0.1 + 1.9i | 1.2e-7 | 1.4e-5 | 2.5e-17 |
+| 1.0 + iω | 4.0e-8 | 4.3e-6 | 2.1e-17 |
+| 1.5 + 1.0i | 3.6e-7 | 5.2e-5 | 4.3e-17 |
+| 73 + 2i | 4.9e-15 | 2.0e-6 | 1.3e-17 |
+
+The errors of s are covered: the bounds are 2.3e-16 to 7.3e-16, and no column sum passes 0.18 of its bound. Three
+pieces placed on the zeros 0, 1, 2 are refused by `dump` (exit 1).
+
+**Residuals.** The largest actual residual over its bound, at 4 points of each disc:
+
+| piece | of Z | of Y | error of s | q on far columns | tail above order 1 |
+|---|---|---|---|---|---|
+| −0.1 + 0.05i | 1.0000 | 0.9979 | 0.0156 | 0.0016 | 0.234 |
+| −0.07 + iω | 1.0000 | 0.9998 | 0.0122 | 0.0021 | 0.022 |
+| −0.1 + 1.9i | 0.9999 | 0.9948 | 0.0372 | 0.0017 | 0.072 |
+| 1.0 + iω | 1.0000 | 0.9936 | 0.0093 | 0.0008 | 0.098 |
+| 1.5 + 1.0i | 0.9997 | 0.9967 | 0.0743 | 0.0021 | 0.235 |
+| 73 + 2i | 1.0000 | 0.9998 | 0.0338 | 0.0299 | 0.818 |
+| corner, J 40, M 21 | 1.0000 | 0.9986 | 0.0317 | 0.0025 | 0.022 |
+
+Every ratio is at most 1 (1.0000 is rounded). The tails at orders 2 and 3 are smaller than at order 1.
+
+**A second count.** `count` takes the winding of det(1 − PKP) at J 40, M 21 by its own code, and finds the zeros by
+Newton. It shares only the center file with the program.
+
+| contour | winding | determinants | zeros found | exit |
+|---|---|---|---|---|
+| −0.1 to 73 | 3.00000000 | 173 | 0, 1, 2 | 0 |
+| −0.1 to 1.5, `--want=2` | 2.00000000 | 185 | 0, 1 | 0 |
+| −0.1 to 73, J 30, M 15, `--mutate=sign` | 2.00000000 | 123 | 0.974 ± 0.278i | 1 |
+
+The count is that of a float computation at one truncation. It is evidence, not a bound.
+
