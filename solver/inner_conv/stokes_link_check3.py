@@ -24,6 +24,7 @@ The modes are named by their dominant harmonic: 3 and -3 are the strong ones, 1 
   K2   the linearization: A_0^2 = A_0/2, trace (M+1)/2, slow rows 0, and dH_Z/du gives the matrix -3/2 - s + T(C_1)
   K0b  the fast solutions solve the linearized equation (H differentiated numerically)
   K0c  the integrator reproduces the series at a point where the series is still accurate
+  K0d  the jump changes by less than 1e-25 with more Taylor terms, shorter steps, a smaller start and more bits
   K3   radius of the coefficients at the zero
   K4   growth off the zero with exact h: residual, change between two windows, K_(-k) = conj K_k
   K5   jump by integration against the predicted jump, harmonics 1 and 3, at u = 0.02 and 0.01 (bar 1e-2, falling)
@@ -39,13 +40,15 @@ Command, from solver/inner_conv (about 10 minutes, one process), which writes da
 --start=A,omega,ReD3,ImD3 starts Newton there (it still runs to convergence at the last depth). Mutations, each must exit 1:
 --mutate=sign (gamma -> -gamma), norm (pi for 2 pi), zero (a point 1e-6 off used as the zero), series (the recursion's
 Y_(5,1) times 1 + 1e-6 after the zero is found), swap (the weak and strong modes exchange exponents), dir (K7's direction
-tilted out of the null space by 1e-3). Needs no 80-bit longdouble."""
+tilted out of the null space by 1e-3), b (K2's formula matrix minus 1), fast (one w_m of the fast solutions times
+1 + 1e-6, K0b), step (K0d's second setting coarse instead of fine). Needs no 80-bit longdouble."""
 import csv
 import os
 import sys
 import time
 from operator import mul
 
+import numpy as np
 from flint import acb, acb_mat, acb_poly, arb, arb_mat, ctx
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -198,8 +201,9 @@ def jac_series(Z, w, N):
     C = [P(Z[2 * NO + k]) for k in range(NE)]
     nil = acb_poly([])
     one = acb_poly([1])
+    half = acb(1) / 2
     G = [acb_poly(cut(sum((C[k] * S[b] for k, b in CO[i]), nil) - (1 + s[i]) * Y[i])) for i in range(NO)]
-    E = [acb_poly(cut(sum((Y[a] * Y[b] for a, b in OO[k]), nil) / 2)) for k in range(NE)]
+    E = [acb_poly(cut(sum((Y[a] * Y[b] for a, b in OO[k]), nil) * half)) for k in range(NE)]
     CE = [acb_poly(cut(sum((C[a] * E[b] for a, b in EE[k]), nil))) for k in range(NE)]
     out = [[[ZERO] * NV for _ in range(NV)] for _ in range(N)]
     for col in range(NV):
@@ -209,10 +213,10 @@ def jac_series(Z, w, N):
         dG = [sum((dC[k] * S[b] + C[k] * dS[b] for k, b in CO[i]), nil) - (1 + s[i]) * dY[i] for i in range(NO)]
         dE = [sum((Y[a] * dY[b] for a, b in OO[k]), nil) for k in range(NE)]
         dCE = [acb_poly(cut(sum((dC[a] * E[b] + C[a] * dE[b] for a, b in EE[k]), nil))) for k in range(NE)]
-        dHY = [cut(dG[i] / 2) for i in range(NO)]
-        dHS1 = [cut(sum((dC[k] * G[b] + C[k] * dG[b] for k, b in CO[i]), nil) / 2) for i in range(NO)]
-        dHS2 = [cut((sum((dCE[k] * Y[b] + CE[k] * dY[b] for k, b in CO[i]), nil) - (2 + s[i]) * dS[i]) / 2) for i in range(NO)]
-        dHC = [cut(dCE[k] / 2) for k in range(NE)]
+        dHY = [cut(dG[i] * half) for i in range(NO)]
+        dHS1 = [cut(sum((dC[k] * G[b] + C[k] * dG[b] for k, b in CO[i]), nil) * half) for i in range(NO)]
+        dHS2 = [cut((sum((dCE[k] * Y[b] + CE[k] * dY[b] for k, b in CO[i]), nil) - (2 + s[i]) * dS[i]) * half) for i in range(NO)]
+        dHC = [cut(dCE[k] * half) for k in range(NE)]
         for i in range(NO):
             for n in range(N):
                 out[n][i][col] = dHY[i][n - 1] if n >= 1 else ZERO
@@ -242,7 +246,7 @@ def B_formula(Z, w):
     return acb_mat([[(C1.get(m - n, ZERO) - (arb(3) / 2 + s[i] if m == n else 0)) for n in ODD] for i, m in enumerate(ODD)])
 
 
-def modes(Z, w, mm):
+def modes(Z, w, mm, bad=False):
     """the four fast solutions: exponent b, gamma and the vectors w_0 .. w_(mm+1) (13-vectors), named by dominant harmonic"""
     A = jac_series(Z, w, mm + 3)
     V, L = fast_left_right(w, Z)
@@ -266,6 +270,8 @@ def modes(Z, w, mm):
                 t += A[n] * ws[m + 1 - n]
             c = (I * (b + m) - B).solve(L * t - L * wsl * (b + m), algorithm="approx")
             v = wsl + V * c
+            if bad and m == 3:
+                v = v * (1 + arb("1e-6"))
             ws.append(acb_mat([[v[i, 0].mid()] for i in range(NV)]))
         out[mu] = dict(b=b, gamma=(-(b + 1)).mid(), w=ws)
     assert sorted(out) == ODD, f"modes not separated: {sorted(out)}"
@@ -460,7 +466,7 @@ def rel(a, b, ref):
 def main():
     kw = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--"))
     mut = kw.get("mutate")
-    assert mut in (None, "sign", "norm", "zero", "series", "swap", "dir")
+    assert mut in (None, "sign", "norm", "zero", "series", "swap", "dir", "b", "fast", "step")
     sol = int(kw.get("sol", 1))
     prec = int(kw.get("prec", 1200))
     J = int(kw.get("J", 260))
@@ -491,6 +497,8 @@ def main():
     else:
         start = [ref["A"][:14], ref["omega"][:14]] if sol == 1 else ["3.7706", arb("1.1286") * winf]
         p0 = find_zero(start + [0, 0], [60, 100, 140, 200], prec, True)
+    if mut == "zero":
+        p0[0] = (p0[0] * (1 + arb("1e-6"))).mid()           # a point off the zero, used as the zero from here on
     A, w, d3r, d3i = p0
     for name, v in zip(("A", "omega", "D3re", "D3im"), p0):
         put("zero", "zero", "", "", name, v.str(40, radius=False))
@@ -506,12 +514,12 @@ def main():
     if sol == 1:
         dA = aabs(A - arb(ref["A"]))
         dw = aabs(w - arb(ref["omega"]))
-        dtop = max(abs(float((abs(Z0[i1][j]).log() / arb(10).log()).mid()) - float(ref[f"log10_top_j{j}"])) for j in (40, 60, 80, 100, 120, 140))
+        dtop = max(abs(float((abs(Z0[i3][j]).log() / arb(10).log()).mid()) - float(ref[f"log10_top_j{j}"])) for j in (40, 60, 80, 100, 120, 140))   # top harmonic
         put("compare", "zero", "", "", "A_minus_stored", f"{dA:.3e}")
         put("compare", "zero", "", "", "omega_minus_stored", f"{dw:.3e}")
-        put("compare", "zero", "", 1, "max_log10_top_minus_stored", f"{dtop:.3e}")
+        put("compare", "zero", "", 3, "max_log10_top_minus_stored", f"{dtop:.3e}")
         check("K1 zero against stored", dA < 1e-25 and dw < 1e-25 and dtop < 1e-5,
-              f"A - stored {dA:.1e}, omega - stored {dw:.1e}, log10|D_(j,1)| j 40..140 differ by at most {dtop:.1e}")
+              f"A - stored {dA:.1e}, omega - stored {dw:.1e}, log10|D_(j,3)| j 40..140 differ by at most {dtop:.1e}")
     # ---- K0
     u = arb("0.0007")
     Ncut = 90
@@ -521,7 +529,7 @@ def main():
     res0 = max(aabs(u * u * dZu[q] - Hv[q]) for q in range(NV)) / max(aabs(x) for x in Hv)
     check("K0 series solves the system", res0 < 1e-60, f"|u^2 Z' - H|/|H| = {res0:.1e} at u = 7e-4, {Ncut} terms")
     # ---- K2
-    md0, A0s = modes(Z0, w, mm)
+    md0, A0s = modes(Z0, w, mm, bad=(mut == "fast"))
     V, L = fast_left_right(w, Z0)
     A0 = A0s[0]
     P = A0 * A0 * 2 - A0
@@ -532,6 +540,8 @@ def main():
     dvl = max(aabs(dVL[r, c]) for r in range(NV) for c in range(NV))
     Bn = L * A0s[1] * V
     Bf = B_formula(Z0, w)
+    if mut == "b":
+        Bf -= acb_mat([[1 if i == j else 0 for j in range(NO)] for i in range(NO)])
     dB = max(aabs(Bn[r, c] - Bf[r, c]) for r in range(NO) for c in range(NO))
     check("K2 linearization", nil < 1e-100 and aabs(tr - arb(M + 1) / 2) < 1e-100 and slow == 0 and dvl < 1e-100 and dB < 1e-100,
           f"|2 A0^2 - A0| {nil:.1e}, trace {num(tr, 3)}, slow rows of A0 {slow:.1e}, |2 A0 - V L| {dvl:.1e}, |L A1 V - formula| {dB:.1e}")
@@ -643,6 +653,19 @@ def main():
                 if u1 in us:
                     k5[(tag, u1, m)] = e
                     k5w[(tag, u1, m)] = ew
+    fine = dict(opt, N=opt["N"] + 25, theta="0.08", u0="0.0015", prec=opt["prec"] + 200)
+    if mut == "step":
+        fine = dict(opt, N=14, theta="0.3")
+    Zf = series(off[use[0]]["p"], J, bad=(mut == "series"))
+    worsti = 0.0
+    for u1 in us:
+        D, _ = jump(Zf, J, off[use[0]]["p"][1], u1, fine)
+        for i, m in ((i1, 1), (i3, 3)):
+            q = rel(D[i], off[use[0]][("D", u1)][i], D[i])
+            worsti = max(worsti, q)
+            put("jump", use[0], u1, m, "integration_change_finer_steps", f"{q:.3e}")
+    check("K0d integration error", worsti < 1e-25,
+          f"Delta at {use[0]} with more Taylor terms, shorter steps, a smaller start and 200 more bits changes by at most {worsti:.1e} (relative)")
     check("K4 growth of the coefficients", k4[0] < 1e-30 and k4[1] < 1e-20 and k4[2] < 1e-30,
           f"exact h: fit residual {k4[0]:.1e}, change of each K between windows {k4[1]:.1e}, K_(-k) - conj K_k {k4[2]:.1e}")
     fall = all(k5[(t, us[1], m)] <= max(k5[(t, us[0], m)], 1e-12) for t in use for m in (1, 3))
@@ -653,11 +676,10 @@ def main():
           f"(integrated - strong) against weak, worst at u = {us[1]}: {max(v for k, v in k5w.items() if k[1] == us[1]):.2e}, at u = {us[0]}: "
           f"{max(v for k, v in k5w.items() if k[1] == us[0]):.2e}")
     # ---- K5b: at the zero
-    pz = [A * (1 + arb("1e-6")), w, d3r, d3i] if mut == "zero" else p0
-    Zz = series(pz, J, bad=(mut == "series"))
+    Zz = series(p0, J, bad=(mut == "series"))
     worstz = 0.0
     for u1 in us:
-        D, ierr = jump(Zz, J, pz[1], u1, opt)
+        D, ierr = jump(Zz, J, w, u1, opt)
         for i, m in ((i1, 1), (i3, 3)):
             q = aabs(D[i]) / aabs(off[use[0]][("D", u1)][i])
             worstz = max(worstz, q)
@@ -667,16 +689,23 @@ def main():
     # ---- K7: directions with K_3 = 0 to first order
     h = arb(10) ** -40
     cols = []
+    md, _ = modes(Z0, w, mm)
+    Kz, _ = fit_K(Z0, md, gammas(md), J - 40, J, mm)
     for c in range(4):
         p = [p0[i] + (h if i == c else 0) for i in range(4)]
         Z = series(p, J, bad=(mut == "series"))
         md, _ = modes(Z, p[1], mm)
         K, _ = fit_K(Z, md, gammas(md), J - 40, J, mm)
-        cols.append([(K[3].real / h).mid(), (K[3].imag / h).mid(), (K[1].real / h).mid(), (K[1].imag / h).mid()])
+        dK3, dK1 = (K[3] - Kz[3]) / h, (K[1] - Kz[1]) / h
+        cols.append([dK3.real.mid(), dK3.imag.mid(), dK1.real.mid(), dK1.imag.mid()])
     J4 = [[cols[c][r] for c in range(4)] for r in range(4)]
     for r, nm in enumerate(("ReK3", "ImK3", "ReK1", "ImK1")):
         for c, pn in enumerate(("A", "omega", "D3re", "D3im")):
             put("jacobian", "zero", "", "", f"d{nm}_d{pn}", J4[r][c].str(12, radius=False))
+    sv = np.linalg.svd(np.array([[float(x.mid()) for x in r] for r in J4]), compute_uv=False)
+    for n, x in enumerate(sv):
+        put("jacobian", "zero", "", "", f"singular_value_{n + 1}", f"{x:.4e}")
+    log("   d(K_3, K_1)/d(A, omega, D3): singular values " + " ".join(f"{x:.3e}" for x in sv))
     pairs = [(a, b) for a in range(4) for b in range(a + 1, 4)]
     a, b = max(pairs, key=lambda q: aabs(acb(J4[0][q[0]] * J4[1][q[1]] - J4[0][q[1]] * J4[1][q[0]])))
     free = [c for c in range(4) if c not in (a, b)]
