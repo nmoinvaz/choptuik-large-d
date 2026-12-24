@@ -1942,8 +1942,11 @@ of 13×17, which is not square, and a backward integration whose steps are swapp
 - `d2check` at M = 5 fails: its midpoint ratio is 122 at h = 10⁻²⁰, 10⁻¹⁸ and 10⁻¹⁶ alike, and `--mutate=fd` also exits
   1. The rigorous Krawczyk test does not use the finite-difference step it checks.
 - `krawczyk --hier` exits 1: `HIER[5]` is the fundamental zero's point.
-- `crosscheck 5` at the stored `XCHECK[5]` ran 81 CPU-minutes without a result and was stopped. At p̂ it prints
-  DISAGREE at 1.3×10⁻⁵. A run from A + 10⁻³ has no result yet (see below).
+- `crosscheck 5`, the comparison of J against the independent `inner_np`, does not agree at p̂: the worst difference is
+  1.3×10⁻⁵ of max |y|, where M = 3 agreed to 10⁻¹² (above; `inner_np` is a floating-point series, so this may be its
+  accuracy, but that was not tested). At the stored `XCHECK[5]` it ran 81 CPU-minutes
+  without a result and was stopped, and from A + 10⁻³ it ran 3.6 h without one and was stopped. So this zero has no
+  independent cross-check of its J, and the cause of the 1.3×10⁻⁵ is not known.
 - `start_cover_M2.py --rerun` and `theorem_A_sets_M.py --M=5` compare against the fundamental zero's stored runs, so
   they do not apply to this zero. `theorem_A_sets_M5_s2.py` does the same check on this zero's own files.
 
