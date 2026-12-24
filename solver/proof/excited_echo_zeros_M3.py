@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 M = 5 if any(a.split("=")[0] == "--M" and a.split("=")[-1] == "5" for a in sys.argv[1:]) else 3
 RUNS = os.path.join(HERE, "lemmas_M_runs", f"echo_zeros_M{M}")
-OUT = os.path.join(DATA, f"excited_echo_zeros_M{M}.csv")
+OUT = os.path.join(DATA, {3: "excited_echo_zeros_M3.csv", 5: "excited_echo_zeros_M5.csv"}[M])
 
 # tag, name, table (A, w/w_inf) as quoted by the task (second_zero_by_M.csv; notes/HARMONY.md, M = 3 row),
 # the record box's file, its point file, lemma S's radius rp and the covering's radius, the start radius R0.
