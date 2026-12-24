@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 560 result · 83 negative · 106 correction · 7 retraction · 49 superseded
+58 discovery · 562 result · 83 negative · 106 correction · 7 retraction · 49 superseded
 
 ## Discovery
 
@@ -71,6 +71,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f948"></a>F948 | 2026-12-24 | B7(3) over complex p, second reader: "exactly one" for n >= e^102.5 may be quoted. The bounds grow by at most a factor 1.0000081 over the polydisc (1.0000073 before the last step used the complex box); 16 complex points of a second program lie below them. Krawczyk alone gives existence and uniqueness from ln n 100.9: no degree step needed. | conditional | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
+| <a id="f947"></a>F947 | 2026-12-24 | The J-arc (Lemma J on (1, x_1], x_1 = n^0.3) is a lemma with a certificate: M = 1 for n >= e^45, M = 3 for n >= e^73 and at ln n = 82 over the complex box 2e-9. At M = 3, ln n 82: \|Lambda^-1\| <= 5.69e-15, Gamma w <= 0.01 w. A sampled second program agrees. Open: no second reader yet, and Lemma F's zero entries are tested at 5 points, not enclosed. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f946"></a>F946 | 2026-12-24 | The second solution's Delta at D 300 holds on a finer grid: M = 48 with harmonics to 19 free gives 1.5519780707073025, 2.2e-13 below the M = 32 row. With D 360, 519, 1291 and 2000 that makes five D where M = 48 moves Delta by at most 2.2e-13. At D 747 the M = 48 solve did not converge: its residual stalled at 5e-25 with harmonic 13 not released. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f945"></a>F945 | 2026-12-24 | A third echoing solution follows the M = 7 zero Z1: form S solves from D 1291 to 47, harmonics to 11 free. Limit at D = infinity: Delta 1.3852986 +- 1.3e-7 (spread over fits), A 4.36517, w/w_inf 1.186671. Another start and solver on the same kernel agrees at D 47 to 2.7e-10. Open: freeing harmonic 13 at D 300 and 1291 moves Delta by 3.1e-9 and 1.8e-9, out of line with the neighbors. | numerical evidence | selection rule | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f944"></a>F944 | 2026-12-24 | Route 3's tail bound X_nu <= T_nu holds for every odd nu >= 101 at every frequency within 7.8e-4 (relative) of the known zero's, as one ball in arb; that covers the zeros at 5, 7 and 9 harmonics. A second reader's own program agrees at both ends and the middle, and finds the level gate is not thin. Conditional on the model at each frequency, on L1 to L5 and Lemma U's closing. | certified | selection rule | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
