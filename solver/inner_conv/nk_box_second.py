@@ -339,7 +339,7 @@ def load_centre(path):
     assert all(cen[k][0].shape == (len(d["w"]), JC + 1, MC + (1 if k in "YZ" else 2)) for k in cen)
     cen["w"] = [int(x) for x in d["w"]]
     cen["amin"], cen["bmax"] = Fraction(d.get("amin", "0")), Fraction(d["bmax"])
-    assert 0 <= cen["amin"] < cen["bmax"]
+    assert 0 <= cen["amin"] <= cen["bmax"]
     return cen, hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -371,6 +371,9 @@ def shift_poly(cen, s0, sig, kdeg):
 def shift_to(cen, a, b, kdeg):
     """the centre on [a, b] as a polynomial in t"""
     wide = cen["bmax"] - cen["amin"]
+    if not wide:
+        assert a == b == cen["amin"], "a centre at one e serves that e only"
+        return shift_poly(cen, Fraction(0), Fraction(0), kdeg)
     return shift_poly(cen, (a + b - 2 * cen["amin"]) / wide - 1, (b - a) / wide, kdeg)
 
 
@@ -654,8 +657,8 @@ class Interval:
         rp = float(RHOP)
         s.cp = s.consts(None, rp)
         s.eps_p = enclose(s.Np, rp, 1.0, None, s.cp)
-        # complex disc
-        r = float(Fraction(s.cfg.rdisc) / s.h)
+        # complex disc; at one e nothing depends on t, so any radius serves and nothing is interpolated
+        r = float(Fraction(s.cfg.rdisc) / s.h) if s.h else 1.0
         dw = sum(abs(x) * r ** k for k, x in enumerate(wc) if k) * UP
         q = dw / s.w0
         er = float(s.m + s.h * Fraction(r)) * (1 + 1e-12)
@@ -665,7 +668,7 @@ class Interval:
         Fd = fnorms(s.N, r, J + 1, eps_d)
         s.Mh = colbound(Fd, rho, cd)["out"]
         s.Mw = colbound_w(Fd, rho, cd, s.w0 * (1 - q))["out"]
-        tau = max(s.Mh, s.Mw) * r ** -(PD + 1) / (1 - 1 / r)
+        tau = max(s.Mh, s.Mw) * r ** -(PD + 1) / (1 - 1 / r) if s.h else 0.0
         s.disc = dict(r=r, q=q, er=er, d=cd["d"], Mh=s.Mh, Mw=s.Mw, tau=tau, eps=eps_d["E"])
         say("disc: r %.0f q %.3f d %.2f M %.3g Mw %.3g tau %.2e" % (r, q, cd["d"], s.Mh, s.Mw, tau))
         say("field errors: low E %.2e, all E %.2e, at rho' E %.2e" % (s.eps_low["E"], s.eps_all["E"], s.eps_p["E"]))
