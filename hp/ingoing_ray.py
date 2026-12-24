@@ -4,7 +4,8 @@
     python3 ingoing_ray.py planted [--mutate=k|sign]        made fields whose rays are known exactly, with and without a closed one
     python3 ingoing_ray.py state STATE.npz --name=first --src=RAW_PATH --csv=OUT.csv [--mutate=node|kappa|slope]
     python3 ingoing_ray.py table RAW_DIR                   every state of STATES and LEVELS (RAW_DIR: a clone of choptuik-large-d-raw)
-                                                           into data/ingoing_ray.csv, one process each
+                                                           into data/ingoing_ray.csv, one process each;
+                                                           --reuse=A.csv,B.csv copies the rows those hold
 
 A ray is omega x_theta = x - c(theta, x), and c has period pi. P1(x0) is x after one period, 0 if the ray reaches the
 center. The measure is the drop of ln(x/(1 - x)) over a period, drop = ln(x0 (1 - P1) / ((1 - x0) P1)), at its least
@@ -50,7 +51,8 @@ STATES = dict(
             "I1326-dh370/scan/full/lift/M64_knone_D12/jump_s_D12.0000.npz",
             "I1326-dh370/scan/full/lift/M64_knone_D10/jump_s_D10.0000.npz",
             "I1326-dh370/scan/full/lift/rs96_M96_knone_D8_s/jump_s_D8.0000.npz",
-            "I1326-dh370/scan/full/lift/M64_knone_D7.5_d5/jump_s_D7.5000.npz"])
+            "I1326-dh370/scan/full/lift/M64_knone_D7.5_d5/jump_s_D7.5000.npz",
+            "I1326-dh370/scan/full/lift/M48_k21_D7/jump_s_D7.0000.npz"])
 # the same solutions at lower M, for the error in M
 LEVELS = dict(
     first=["I1231-macm3/states/lift1231_D3.5000_M256.npz"],
@@ -316,22 +318,34 @@ def state():
                drop09=f"{r['drop09']:.10f}", drop09_err=f"{err[1]:.1e}", ratio=f"{r['ratio']:.10f}", ratio_err=f"{err[2]:.1e}",
                ratio_x0=f"{r['ratio_x0']:.6f}", ratio_gl=f"{gl:.6f}", x_fall=f"{r['x_fall']:.4f}", join=f"{join:.1e}",
                kappa_diff=f"{kdiff:.1e}", slope_rel=f"{srel:.1e}", readings=len(var))
+    write(out, row)
+    return 0
+
+
+def write(out, row):
     new = not os.path.exists(out)
     with open(out, "a", newline="") as f:
         wr = csv.DictWriter(f, row, lineterminator="\n")
         if new:
             wr.writeheader()
         wr.writerow(row)
-    return 0
 
 
 def table():
     here = os.path.dirname(os.path.abspath(__file__))
     out, bad = os.path.join(here, "data", "ingoing_ray.csv"), 0
+    done = {}
+    for name in kw.get("reuse", "").split(","):               # rows of an earlier run, not recomputed
+        if name:
+            with open(name, newline="") as f:
+                done.update({r["state"]: r for r in csv.DictReader(f)})
     if os.path.exists(out):
         os.remove(out)
     for name, paths in list(STATES.items()) + list(LEVELS.items()):
         for path in paths:
+            if path in done:
+                write(out, done[path])
+                continue
             r = subprocess.run([sys.executable, os.path.abspath(__file__), "state", os.path.join(args[1], path),
                                 f"--name={name}", f"--src={path}", f"--csv={out}"])
             print(f"exit {r.returncode} {path}", flush=True)
