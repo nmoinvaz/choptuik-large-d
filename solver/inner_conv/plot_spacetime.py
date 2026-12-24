@@ -61,7 +61,7 @@ def echo(out):
 
 def period(out):
     pts = sorted((float(r["D"]), float(r["Delta"])) for r in read(os.path.join(HP, "data", "delta_all.csv")) if float(r["D"]) >= 4); runs = [r for r in read(os.path.join(DATA, "nk_runs.csv")) if r["closes"] == "yes"]; lim = next(float(r["Delta"]) for r in runs if r["D"] == "inf"); svg = Svg(900)
-    y = caption(svg, 16, 26, "The echo period by dimension", "The line is the full numerical solver. The marks are dimensions where the test below passes. Their error bars are far below a pixel.")
+    y = caption(svg, 16, 26, "The echo period by dimension", "The line is the full numerical solver. The marks are dimensions where the test passes. Their error bars are far below a pixel.")
     legend(svg, 860, y + 4, [("numerical solver", SERIES[0]), ("test passes", SERIES[1]), ("limit D = ∞", SERIES[-1])]); y += 26; xm, ym = axes(svg, 78, y, 780, 300, (3, 130000, "log"), (1.5, 3.5), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: f"{v:,.0f}", yfmt=lambda v: f"{v:.1f}")
     path(svg, xm, ym, [(3, lim), (130000, lim)], SERIES[-1], 1.5, "5 4"); path(svg, xm, ym, pts, SERIES[0]); print("| D | Delta | +- | full solver |\n|---|---|---|---|")
     for r in runs:
