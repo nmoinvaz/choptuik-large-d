@@ -121,7 +121,17 @@ On box 1 itself, [0, 1/2000] with J 60, M 31, at three nodes, both ends and 20 r
 | column of ω / its interpolation | 20 | 8.7e-5 |
 
 Nothing is above its bound. These are values at sample points, not suprema.
-Both runs used `nk_point.py` of 0df6d88c9. The fix changes only how weighted norms are bounded, and the sizing below shows
+Two more on box 1, with 8cf68f039, and one at D = 300, J 66, M 31, center `nk/v3/d300.json`:
+
+| class | values | largest ratio | control |
+|---|---|---|---|
+| \|X′F\| in 150 bits / bound on the box (9.17×10⁻¹⁴) | 3 | 0.0047 | `shift`, ω moved by 10⁻¹²: exit 1 |
+| column \|μ\| > M₂ at D = 300 / `wide` (0.7328) | 24 | 0.059 | `noidentity`: exit 1 |
+
+The D = 300 test is weak. The largest column found is 0.043, so it would not see a bound too small by a factor below 17.
+`--mutate=half` of the box 1 spot test exits 1.
+
+Both runs in the two tables above used `nk_point.py` of 0df6d88c9. The fix changes only how weighted norms are bounded, and the sizing below shows
 that it moves them up at the weights in use.
 
 **Controls** on the small box, each of which changes one step of a bound:
