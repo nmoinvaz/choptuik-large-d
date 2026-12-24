@@ -250,6 +250,8 @@ class Series:
             js = ns
             if na > ns + 1:
                 js = na - 1
+            elif na == ns:                  # a solved vector: a_(Jp+1) was the tail 0, recompute it from s_Jp
+                js = ns - 1
         for j in range(js, J + 1):
             g, gg, h = self.gh(a, s, None)
             ag = a @ self.EoT; sg = s @ self.EoT
@@ -360,6 +362,17 @@ def inf_at_J(M, J, state_file, verbose=False):
     Sf = Series(M, Jf)
     assert Sf.nv == len(v0), (Sf.nv, len(v0))
     w, a, s = Sf.blocks(v0)
+    if J > Jf + 16:                          # ramp in J: the explicit recursion past the solved orders grows like j!
+        Jc, vc = Jf, v0
+        while Jc < J:
+            Jn = min(J, Jc + 12)
+            Sc = Series(M, Jc)
+            wc, ac, sc = Sc.blocks(vc)
+            Sn = Series(M, Jn)
+            vn = Sn.forward(None, wc, a_have=ac, s_have=sc)
+            vc, r, h = Sn.newton(vn, verbose=verbose)
+            Jc = Jn
+        return Sn, vc, h
     S = Series(M, J)
     k = min(J, Jf)
     v = S.forward(None, w, a_have=a[:k], s_have=s[:k - 1]) if J != Jf else v0
