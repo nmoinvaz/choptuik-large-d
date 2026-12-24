@@ -13,7 +13,7 @@ norm and no other within 3.5×10⁻¹⁰; without c it is the only one with ‖Y
 (computer-assisted), with the trusted code of §8 of the note: python-flint balls, and numpy's matrix product under the
 rounding model of §5.1. §12 of the note (the step to Theorem A, Braaksma's theorem) was not reviewed here.
 
-I rebuilt M = 1, 3, 5, 7, 9, 11, 13 from no stored center: every column of `data/nk_cut_second.csv` is byte for byte the
+I rebuilt M = 1 to 25 from no stored center: every column of `data/nk_cut_second.csv` is byte for byte the
 same, the program hash included. Points 1 to 14:
 
 | # | point | verdict |
@@ -71,11 +71,12 @@ J_w):
 | window Y, window c | 501, 551 | 0.840 to 0.885, 0.699 to 0.739 |
 | far Y, far c | 66, 72 | ≤ 0.828, ≤ 0.687 |
 
-No violation. M = 5, 7, 11, 13 (sample of 40 or more window columns per class): the same ranges (window Y ≤ 0.890). Z is
-set by the window Y columns, 0.6668 at M = 9; the true column sums there are ≤ 0.885 of it. The planted control (own c
-× 1.25) violates 606 columns and exits 1. DG itself: `deriv` forms 11 to 15 columns by a central difference of the exact
-integer residual at step 2⁻¹²⁸ (python-flint, 900 bits) and compares every row with the own column: ≤ 2.2×10⁻¹⁹
-at M = 3, 5, 7, 9, 11, 13 (the 80-bit rounding of the own column); scaling c by 1.001 in it exits 1.
+No violation. M = 5, 7, 11, 13, 25 (a sample of 30 or more window columns per class): the same ranges (window Y ≤ 0.890,
+block c ≤ 0.865 at M = 13 and 0.880 at M = 25). Z is set by the window Y columns, 0.6668 at M = 9; the true column sums
+there are ≤ 0.885 of it. The planted control (own c × 1.25) violates 606 columns and exits 1. DG itself: `deriv` forms
+11 to 15 columns by a central difference of the exact integer residual at step 2⁻¹²⁸ (python-flint, 900 bits) and
+compares every row with the own column: ≤ 2.2×10⁻¹⁹ at M = 3, 5, 7, 9, 11, 13 (the 80-bit rounding of the own column);
+scaling c by 1.001 in it exits 1.
 
 **Dead weight.** In `Bounds.columns` the block c rows of a window column get the weight κ_in·ṽ. No window column reaches
 a c row at power ≤ J (the lowest is j0 + 1 > J), so the term never counts: `w_block_c` changes no number.
@@ -95,7 +96,8 @@ to 1, c′ from the recurrence to 260 rows: ‖c′ − c̄‖₁ ≤ 0.015 of t
 recomputes r_min and r_max from my own K(r): 6.55×10⁻¹⁸ and 3.58×10⁻¹⁰ against the grid's 6.68×10⁻¹⁸ and 3.55×10⁻¹⁰.
 
 **K (`kcheck`).** Block part of |A (DF(x) − DF(x̄))| at ten points on the sphere of radius r_max (ω ±, Y, c, mixed,
-single coordinates): ≤ 0.0016 of Aop K r at M = 3. This is a necessary test only; it would catch a K too small by 600×.
+single coordinates): ≤ 0.0016 of Aop K r at M = 3 and at M = 9 (ω+, Y(0,1), c(1,0)). A necessary test only: it would
+catch a K too small by 600×, and `tightK` (÷ 10⁵) exits 1.
 
 ## 3. Arithmetic
 
@@ -108,6 +110,7 @@ single coordinates): ≤ 0.0016 of Aop K r at M = 3. This is a necessary test on
 | `Aw @ DFw`, `abs().sum` | n = 1282 terms | γ(n + 4); 1 + 10⁻⁹ ≥ 1.4×10⁻¹³ |
 | column sums of moduli, `colsums` | 3 products, ≤ 6000 terms | 1 + 10⁻⁹ ≥ 2×10⁻¹² (M = 25) |
 | `upper()` of balls | hypot, radii | 1 + 10⁻¹⁵, the radii added |
+| the rounding model itself | OpenBLAS here | measured, `columns`: entries 0.024 of (32U + γ(m + 4))\|G\|, products 0.002 of γ(n + 4); `tightround` exits 1 |
 | `fftconvolve` | start values (`newton`) only | no bound uses it; the center is then polished on exact integers |
 | p(r) on the grid | float | the grid points are 2% above r_min and 1% below r_max (own roots, M = 9) |
 
@@ -158,14 +161,14 @@ first program catches `win_edge` and `cut_c_exact` only, and the program catches
 
 ## 5. What the agreement of the two programs shows
 
-The two programs share the equations (the same map F_M, by Lemma M), the start values from `conv.py`, python-flint and
-numpy, the phase gauge Y_(0,1) imaginary, and the task and its author's reading of Theorem A. They differ in the space
-(ρ = 41/1024 against 5/128, norms, what is unknown), in the code, and in how the center is found. Overlap of Δ and ω at
-13 values of M shows that no coding error in either shifts the zero by more than its radius (10⁻¹⁸ to 10⁻¹⁴): a wrong
-cut, operator or sign moves ω by 10⁻³ or more (`early`, `late`, `wshift`). It does not show that the model is the one of
-the physics, since both build it from the same equations; and it says nothing about Z, Y0, K or the radii of uniqueness,
-because a wrong bound does not move the center. Of the 26 faulty copies, the comparison sees the 2 that already stop the
-program. The checks of this note, not the agreement, support the bounds.
+The two programs share the equations (the same map F_M, by Lemma M), python-flint and numpy, the phase gauge Y_(0,1)
+imaginary, the stored numbers the second starts from (`conv.py`'s zeros) and the task's reading of Theorem A. They
+differ in the space (ρ = 41/1024 in `nk_point.py`'s default against 5/128; norms; unknowns) and in the code. Overlap of
+Δ and ω at 13 values of M shows that no coding error in either shifts the zero by more than its radius (10⁻¹⁸ to 10⁻¹⁴):
+a wrong cut, operator or sign moves ω by 10⁻³ or more (`early`, `late`, `wshift`). It does not show that the model is
+the one of the physics, since both build it from the same equations; and it says nothing about Z, Y0, K or the radii of
+uniqueness, because a wrong bound does not move the center. Of the 26 faulty copies, the comparison sees the 2 that
+already stop the program. The checks of this note, not the agreement, support the bounds.
 
 ## 6. Proposed changes (none made)
 
