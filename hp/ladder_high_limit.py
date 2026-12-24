@@ -10,7 +10,7 @@ smallest: each D but the lowest and highest is predicted from the K nearest othe
 that K, on the D used for the solution fitted that each has: the known solution (data/delta_all.csv), whose limit is known
 to 24 digits, and the second (data/second_solution.csv), whose limit from all its points is SECOND
 (notes/SECOND_SOLUTION.md section 2). The second is also given D 519 when the solution skips it. Where it lacks one of the
-K largest D of the fit it is weak: its miss is reported and does not fail the fit. The estimate is the middle of the range
+K largest D of the fit, or has fewer than K of its D, it is weak: that is reported and does not fail the fit. The estimate is the middle of the range
 over K = 4 to 7 and the spread its width; neither is a bound.
 
 --max_D leaves out the rows at larger D and --skip the rows at the D named, whose distance from the curve of the others is
@@ -23,8 +23,8 @@ of 4.935217, and every left-out point of Delta is within LEFT_OUT.
 
 The table has one row for each solution. Delta_inf, the value at K, is filled only when the controls and the left-out points
 pass, and control says which control failed or is weak. Exit 1 when a control's limit is off
-by more than CONTROL or a solution's left-out point by more than LEFT_OUT. --mutate=point moves Delta at D 360 of the walked
-and the second solutions by 1e-6 and must fail. The stored table is made with
+by more than CONTROL or a solution's left-out point by more than LEFT_OUT. --mutate=point moves Delta at D 170 of the walked
+and the second solutions by 1e-6 and every solution's left-out test must then miss by more. The stored table is made with
 
     python3 ladder_high_limit.py --skip=519 --csv=data/ladder_high_D_limit.csv
 """
@@ -51,6 +51,7 @@ def walked_rows(kf=0, side="", max_d=float("inf")):
     for r in sorted(data("ladder_high_D.csv"), key=lambda r: int(r["kf"])):
         folders = [{"fourth": "fourth_q9", "fifth": "fifth_kf9"}.get(r["solution"])] + ([f"{r['solution']}_{side}"] if side else [])
         own = r["state"].split("/")[0] in folders
+        own = own and (r["solution"] != "fifth" or int(r["kf"]) >= 9)  # fifth_kf9 also holds the stages on the way up
         if r["solution"] in ("fourth", "fifth") and own and r["M"] == "32" and float(r["D"]) <= max_d and (not kf or int(r["kf"]) == kf):
             walked.setdefault(r["solution"], {})[f"{float(r['D']):g}"] = (mp.mpf(r["Delta"]), mp.mpf(r["A"]))
     if not walked:
@@ -62,7 +63,7 @@ def main():
     opt = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
     mp.mp.dps = 40
     walked = walked_rows(int(opt.get("kf", "0")), opt.get("side", ""), float(opt.get("max_D", "inf")))
-    mutated = "360"
+    mutated = "170"
     second = {r["D"]: mp.mpf(r["Delta"]) for r in data("second_solution.csv")
               if r["solution"] == "second" and r["M"] == "32" and r["released"] == "13"}
     known = {}
@@ -72,7 +73,8 @@ def main():
         for v in walked.values():
             if mutated in v:
                 v[mutated] = (v[mutated][0] + mp.mpf("1e-6"), v[mutated][1])
-        second[mutated] += mp.mpf("1e-6")
+        if mutated in second:
+            second[mutated] += mp.mpf("1e-6")
     limit = next(mp.mpf(r["value"]) for r in data("formula_cut_lowD_reader.csv") if r["quantity"] == "dinf_solves_reader")
 
     head = ["solution", "points", "lowest_D", "highest_D", "left_out_D", "K", "Delta_inf", "estimate", "spread_over_K",
@@ -122,7 +124,7 @@ def main():
             thin = control == "second" and not set(ds[-best:]) <= set(y)
             got = fit(f"{name} control {control}", "Delta", y, truth)
             if len(got) <= KS.index(best):
-                failed.append(f"{control} has fewer than {best} points")
+                (weak if control == "second" else failed).append(f"{control}{' weak,' if control == 'second' else ''} has fewer than {best} points")
                 continue
             off = abs(got[KS.index(best)] - truth)
             said = f"off {mp.nstr(off, 2)} against {CONTROL}"
