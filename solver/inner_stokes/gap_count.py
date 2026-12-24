@@ -34,6 +34,10 @@ D/known the known-answer box. A gap without a grid in D is left out.
     python3 gap_count.py zeros --dir=D [--csv=data/gap_count_zeros.csv] [--todo=file]
         one row per ZERO cell and radius, with the zero third_zero.py locate found (D/gapN/zero_*) and the nearest
         zero of the ladder's table. --todo=FILE writes "gap A w record" for the ZERO cells without a located zero.
+    python3 gap_count.py noise --dir=D [--list] [--mutate=noise]
+        r1 at points re-tuned at 192 bits, order 30, local tolerance 1e-30 (third_zero.py tune --out=D/gapN/noise/*.json
+        --from=the point's own record) against the grid's: |dr1| / |r1| at most NOISE. --list prints "gap A w record" of
+        each grid's four corners and the middle of its far side. --mutate=noise adds 1e-2 |r1| to each re-tune: exit 1.
 """
 import cmath
 import csv
@@ -57,6 +61,7 @@ CLEAR, ZMAX, DEPTH = 60.0, 120.0, 4
 SELF = ((3.7706, 1.1286), (3.825, 1.1875))     # the selftest's planted zeros
 LADDER = ((2.7265, 1.0156), (3.7706, 1.1286), (4.3242, 1.1263), (5.0036, 1.4037))      # solutions 1-4 at M = 3
 KNOWN1 = (0.14441947847113112, 0.011087425888287268)     # B3, C3 of the known zero (certify_M.START[3])
+NOISE = 1e-3
 
 
 def opts(argv):
@@ -373,9 +378,41 @@ def zeros(o):
     return 0
 
 
+def noise(o):
+    ok, worst, n = True, 0.0, 0
+    for name, ((a0, da, na), (w0, dw, nw)), grid in grids(o["dir"]):
+        key, val, _ = read(grid)
+        if "list" in o:
+            a1, w1 = r9(a0 + (na - 1) * da), r9(w0 + (nw - 1) * dw)
+            for c in ((a0, w0), (a1, w0), (a0, w1), (a1, w1), (a1, r9(w0 + (nw // 2) * dw))):
+                if c in val:
+                    print(f"{name} {c[0]} {c[1]} {key[c]['file'].replace(chr(92), '/')}")
+            continue
+        nd = os.path.join(os.path.dirname(grid), "noise")
+        for f in sorted(x for x in os.listdir(nd) if x.endswith(".json")) if os.path.isdir(nd) else []:
+            with open(os.path.join(nd, f)) as fh:
+                d = json.load(fh)
+            k = (r9(float(d["A"])), r9(float(d["w"])))
+            z0, z1 = val[k], complex(float(d["r1"][0]), float(d["r1"][1]))
+            if o.get("mutate") == "noise":
+                z1 += 1e-2 * abs(z0)
+            rel = abs(z1 - z0) / abs(z0)
+            good = d["status"] == "converged" and d["prec"] == 192 and rel <= NOISE
+            ok &= good
+            worst, n = max(worst, rel), n + 1
+            print(f"gap {name} A {k[0]} w {k[1]}: |r1| {abs(z0):.3e}, at 192 bits |dr1|/|r1| {rel:.2e} "
+                  f"(bar {NOISE:g}): {'PASS' if good else 'FAIL'}")
+    if "list" in o:
+        return 0
+    ok &= n > 0
+    note = " [mutated: noise]" if o.get("mutate") else ""
+    print(f"NOISE {'PASS' if ok else 'FAIL'}: {n} points, largest |dr1|/|r1| {worst:.2e}{note}")
+    return 0 if ok else 1
+
+
 def main():
     argv = sys.argv[1:]
-    if not argv or argv[0] not in ("list", "selftest", "known", "cells", "join", "zeros"):
+    if not argv or argv[0] not in ("list", "selftest", "known", "cells", "join", "zeros", "noise"):
         print(__doc__)
         return 2
     o = opts(argv[1:])
@@ -384,7 +421,8 @@ def main():
             for a, w in base_points(GAPS[o["gap"]] if o["gap"] in GAPS else KNOWN):
                 fh.write(f"{a},{w}\n")
         return 0
-    return {"selftest": selftest, "known": known, "cells": cells, "join": join, "zeros": zeros}[argv[0]](o)
+    run = {"selftest": selftest, "known": known, "cells": cells, "join": join, "zeros": zeros, "noise": noise}
+    return run[argv[0]](o)
 
 
 if __name__ == "__main__":
