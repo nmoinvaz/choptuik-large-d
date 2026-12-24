@@ -32,6 +32,9 @@ roots over the 8 shifts of the medians by +- their half-ranges, and dw = max |en
 through the medians of Re x1 at w*, dx the largest half-range of Re x1 over the nodes, and A = sqrt(x*).  All +- are
 spreads over approximant choices, not error bounds.
 
+--method da uses differential approximants (Guttmann and Joyce 1972, J. Phys. A 5, L81), sum_k P_k(t) theta^k F = R(t)
+with theta = t d/dt: second order and homogeneous (primary), first order with R (the cross-check set da1).
+
 I82-win2, I1326-win2-s1z and the other data folders named below are in the raw-data repository
 (git clone https://github.com/nmoinvaz/choptuik-large-d-raw); give their paths there.
 
