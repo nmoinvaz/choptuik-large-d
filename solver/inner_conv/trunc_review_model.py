@@ -11,7 +11,7 @@ Harmonics at M = 3: odd mu, |mu| <= M for P, Q (= S/z), V; even nu, |nu| <= M + 
 The first equation of the model fixes Q_j, V_j from P and its C' equation fixes C, as conv.py's S and G. What is left is the V' equation: its coefficient of z^(j-1) must equal a fixed
 multiple of conv's residual_j, for every j, every harmonic and every value of the P_(j,mu) and w (the ratio is printed; sympy simplifies it to a number).
     trunc_review_model.py [J=3] [--M=3] [--numeric=1] [--mutate=triple|ecut|nocut]      --numeric=1: the P_(j,mu) are random rationals and w = 37/10 (exact arithmetic, any J and M; the identity is then tested at one point)
-         exit 0 when the ratio is one number at every order and the three controls give none
+         exit 0 when the ratio is one number at every order and the three controls give none; with --mutate=X only the mutated comparison runs and it must exit 1
 --mutate=triple: the model's [C E P] as one projection of the triple product;  ecut: conv's side with E not projected (the model's with);  nocut: no projection at all, on both sides."""
 import sys
 
@@ -83,11 +83,12 @@ def ratios(J, mut=None):
 
 
 def main():
-    J = int(args[0]) if args else 3; ok = True; r, z2 = ratios(J); one = len(r) == 1 and None not in r and z2 == 0
-    print(f"M {M}, orders j < {J}: ratio (V' equation at z^(j-1)) / (conv.py residual_j) = {r}; the z^-2 coefficient is 0 in every harmonic: {z2 == 0}")
-    ok = ok and one
-    for mut in ("triple", "ecut", "nocut"):
-        r2, z = ratios(J, mut); bad = len(r2) == 1 and None not in r2 and z == 0; print(f"control {mut}: {len(r2)} distinct ratios, a single number: {bad}"); ok = ok and not bad
+    J = int(args[0]) if args else 3; mut = kw.get("mutate"); r, z2 = ratios(J, mut); one = len(r) == 1 and None not in r and z2 == 0
+    print(f"M {M}, orders j < {J}{' (numeric)' if NUM else ''}, mutate {mut}: ratio (V' equation at z^(j-1)) / (conv.py residual_j) = {r}; the z^-2 coefficient is 0 in every harmonic: {z2 == 0}")
+    if mut: print("PASS" if one else "FAIL: no single ratio"); return 0 if one else 1
+    ok = one
+    for m in ("triple", "ecut", "nocut"):
+        r2, z = ratios(J, m); bad = len(r2) == 1 and None not in r2 and z == 0; print(f"control {m}: {len(r2)} distinct ratios, a single number: {bad}"); ok = ok and not bad
     print("PASS" if ok else "FAILED"); return 0 if ok else 1
 
 
