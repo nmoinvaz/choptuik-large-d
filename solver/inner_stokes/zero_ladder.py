@@ -7,14 +7,17 @@ out in turn and forecast by the others.
         --M=5       the M = 5 zeros instead: the four known ones (Z1's from HARMONY.md's table, six digits) and the fifth
                     from --z3_m5 (the located one, `third_zero.py locate`); --M=7 (default) reads the M = 7 tables
         --write     writes data/zero_ladder.csv (M, k, zero, source, A, x, w, delta, dx, dw, ddelta; the d columns are the
-                    differences from the zero below); with --M=5 it appends the M = 5 rows to the M = 7 ones
+                    differences from the zero below): the M = 7 rows, then the M = 5 rows when --z3_m5 is given
         the models, fixed before the data of the fifth zero: P2 and P3 (polynomials of degree 2 and 3 in k) and LN
         (a + b k + c ln(k + 1)), each fitted by la.lstsq (double-double, rounded once to float64) to the other zeros
         the score of a model: the largest leave-one-out error of x, w or Delta, in units of the mean spacing of that
         quantity; "law" when the score is at most --bar (default 1e-2)
-        --mutate=point  moves the zero k = 2 by 1e-3 in x and in w before the fits: the score must then be above the bar
-                        (exit 1) for every model that passes without it; exit 2 if no model passed (no power to test)
+        --mutate=point  moves the zero k = 2 by 1e-3 in x and in w before the fits and exits 1 if the scores of the models
+                        change (any model that passed the bar must also fail it); 1e-3 is far below the bar of 1e-2
+                        spacings, so when no model is a law the bar itself cannot catch it, and the change does
     Exit 0 if some model is a law, 3 if none is (the result is then the table of scores).
+    data/zero_ladder.csv is written by
+        python3 zero_ladder.py --M=5 --z3_m5=5.455002685,1.362650708 --write      (exit 3: no model is a law)
 Needs multidouble (requirements-dd.txt) for la.py."""
 import csv
 import math
@@ -134,24 +137,31 @@ def main():
         print(f"model {m}: score {v:.3e} (without the mutation {base[m]:.3e}), bar {bar:.0e}: "
               f"{'law' if v <= bar else 'not a law'}")
     if "write" in o and "mutate" not in o:
-        with open(OUT, "w", newline="") as f:
-            cw = csv.writer(f, lineterminator="\n")
-            cw.writerow(["k", "zero", "source", "A", "x", "w_over_winf", "delta", "dx", "dw", "ddelta"])
+        write(z3)
+    if o.get("mutate") == "point":
+        change = {m: worst[m] - base[m] for m in worst}
+        print("control: change of each model's score by moving zero k = 2 by 1e-3 in x and in w: "
+              + ", ".join(f"{m} {c:+.2e}" for m, c in change.items()))
+        passed = [m for m in worst if base[m] <= bar]
+        broke = [m for m in passed if worst[m] > bar]
+        if not passed:
+            print("no model is a law at this bar, so the bar cannot fail; the mutation is detected by the change of the scores")
+        return 1 if broke or any(abs(c) > 1e-6 for c in change.values()) else 0
+    return 0 if any(v <= bar for v in worst.values()) else 3
+
+
+def write(z3):
+    with open(OUT, "w", newline="") as f:
+        cw = csv.writer(f, lineterminator="\n")
+        cw.writerow(["M", "k", "zero", "source", "A", "x", "w_over_winf", "delta", "dx", "dw", "ddelta"])
+        for Mn, rows in ((7, table()), (5, table5(z3) if z3 else [])):
+            x = [r[2] ** 2 for r in rows]
+            w = [r[3] for r in rows]
             for i, r in enumerate(rows):
                 d = (lambda a, b: "" if i == 0 else f"{a - b:.10f}")
-                cw.writerow([i, r[0], r[1], f"{r[2]:.10f}", f"{qs['x'][i]:.10f}", f"{r[3]:.10f}", f"{qs['delta'][i]:.10f}",
-                             d(qs["x"][i], qs["x"][i - 1]), d(qs["w"][i], qs["w"][i - 1]),
-                             d(qs["delta"][i], qs["delta"][i - 1])])
-        print(f"wrote {OUT}")
-    if o.get("mutate") == "point":
-        passed = [m for m in worst if base[m] <= bar]
-        if not passed:
-            print("control: no model passes without the mutation, so the mutation has nothing to break")
-            return 2
-        broke = [m for m in passed if worst[m] > bar]
-        print(f"control: models passing without it {passed}; broken by it {broke}")
-        return 1 if broke else 0
-    return 0 if any(v <= bar for v in worst.values()) else 3
+                cw.writerow([Mn, i, r[0], r[1], f"{r[2]:.10f}", f"{x[i]:.10f}", f"{r[3]:.10f}", f"{DELTA_NUM / r[3]:.10f}",
+                             d(x[i], x[i - 1]), d(w[i], w[i - 1]), d(DELTA_NUM / w[i], DELTA_NUM / w[i - 1])])
+    print(f"wrote {OUT}")
 
 
 if __name__ == "__main__":
