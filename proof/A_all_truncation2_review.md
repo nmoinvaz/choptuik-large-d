@@ -166,6 +166,6 @@ or run `trunc_review2_check.py --only=Z` in the Lint workflow. The shift of N′
 
 From `solver/inner_conv`, with `--center=…/I361-modes/center/inf130.json --log=…/I361-modes/single_D/inf130.log`:
 
-    trunc_review2_check.py                 about 40 s, exit 0 (also --only=N,I,E,V,N',D,K,Z,U,H); each --mutate=k0|intk|noac|
+    trunc_review2_check.py                 about 10 s, exit 0 (also --only=N,I,E,V,N',D,K,Z,U,H); each --mutate=k0|intk|noac|
                                            noshift|nopropD|hole|dropy|halfZ|cutshift exits 1 (with its --only)
     trunc_review2_check.py --only=Z --csv=MUTATED.csv      my formulas against another bounds file
