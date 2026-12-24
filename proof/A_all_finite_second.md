@@ -173,11 +173,13 @@ inside the block, pulled back) and the leakage $`\|A_tDF_{tb}\|`$ (a block colum
 | 0.05 | 56 | 15 | 1.062 | 1.089 | 7.0e6 |
 | 0.05 | 40 | 21 | 1.152 | 1.152 | 2.1e7 |
 | 0.05 | 56 | 21 | 1.030 | 1.030 | 8.8e5 |
+| 0.05 | 64 | 25 | 0.862 | 0.862 | 1.6e7 |
 | 0.04 | 40 | 15 | 2.94 | 2.94 | 1.5e9 |
 | 0.06 | 40 | 15 | 3.20 | 3.20 | 1.1e8 |
 
-These are the rows of `est_table.log`. The layout beyond the block is $`J_b = J + 12`$, $`M_b = 29`$, and the plain
-$`\|A_b\|`$ is $`7.6\times10^{5}`$ (ρ = 0.05), $`7.0\times10^{6}`$ (0.04), $`7.2\times10^{5}`$ (0.06).
+These are the rows of `est_table.log` and `est_64_25.log`. The layout beyond the block is $`J_b = J + 12`$ ($`J + 8`$ in
+the last row), $`M_b = 29`$, and the plain $`\|A_b\|`$ is $`7.6\times10^{5}`$ (ρ = 0.05), $`7.0\times10^{6}`$ (0.04),
+$`7.2\times10^{5}`$ (0.06).
 
 Without weights the same numbers are 100 to 800 (return 169, leakage 214 at ρ = 0.05, J = 56, M = 21). The field-level
 coupling matrix of the tail columns (Lemma 6; rows $`Y,Z,P,E,g`$ over their diagonals, columns j = 18 to 22, ρ = 0.05)
@@ -189,16 +191,23 @@ below 0.2; its spectral radius is 1.47, which no choice of weights lowers, so a 
 1. **The tail inverse.** The field-level coupling matrix of the tail has spectral radius 1.47 (ρ = 0.05), so the
    diagonal of $`DF`$ is not a tail inverse in any weights. The exact inverse of the truncated tail, which is not a
    proof object, gives the table above.
-2. **With the exact tail inverse and the best weights, $`Z_1`$ is above 1 for the blocks tried.** The best measured is
-   1.03 (ρ = 0.05, J = 56, M = 21, return = leakage). It falls with $`J`$ (1.22, 1.15, 1.06 at J = 40, 48, 56 for M =
-   15) and with $`M`$ (1.22, 1.15 at J = 40 for M = 15, 21), and ρ = 0.05 is better than 0.04 (2.9) and 0.06 (3.2) at J
-   = 40. The trend crosses 1 at about J = 64 to 72 and M = 25 to 31 (an extrapolation of eight points), which is the
-   task's hint (60 powers, 31 harmonics).
-3. **The center's own defect.** At ρ = 0.05 the series falls by 0.71 per order, so a center that stops at $`J_0`$ leaves
-   a truncation defect that, with $`\|A_b\| \approx 10^{6}`$ to $`10^{7}`$ (weighted), is below $`10^{-8}`$ only for
-   $`J_0 \gtrsim 100`$; the measured center has $`J_0 = 40`$ to 56 and its embedded residual beyond $`J_0`$ is
-   $`4.7\times10^{-2}`$. So $`Y_0`$ is not small with these centers, and the block of Lemma 3's argument ($`J \ge J_0`$)
-   would have about 8000 to 11000 unknowns at M = 15 to 21.
+2. **With the exact tail inverse of the truncated tail and the best weights, $`Z_1`$ falls below 1 only at the hinted
+   block.** It is 1.22, 1.15, 1.06 at J = 40, 48, 56 for M = 15, 1.15 and 1.03 at J = 40 and 56 for M = 21, and 0.862 at
+   J = 64, M = 25 (ρ = 0.05; ρ = 0.04 gives 2.9 and ρ = 0.06 gives 3.2 at J = 40, M = 15). The spectral radius of the
+   tail coupling matrix falls from 1.47 (block J = 40) to 1.19 (J = 64). The 0.862 is an estimate, not a bound: the tail
+   inverse is that of the layout cut at $`J_b = 72`$, so the images of block columns that would land beyond row 72 are
+   dropped (their share is about $`0.71^{9}`$ of the center's coefficients), and the tail columns within 8 rows of the
+   cut are left out.
+3. **The center's own defect is far too large.** For the center with $`J_0 = 40`$, $`M_0 = 25`$ and the block J = 64, M
+   = 25 the weighted defect $`\|AF(X_0)\|`$ is $`3.4\times10^{-3}`$ on the block and $`8.7\times10^{-2}`$ in total
+   (`est_64_25.log`); the rows beyond the center's support carry its truncation, which at ρ = 0.05 falls by 0.71 per
+   order. A center with $`J_0 = 56`$, $`M_0 = 15`$ has the block part $`7.6\times10^{-7}`$ and the total 21 (the missing
+   harmonics 17 to 29: `est_64_15_J56.log`). The weighted $`\|A_b\|`$ is $`1.6\times10^{7}`$, and $`Z_2`$ is of the
+   order of $`\|A_b\|`$ times the coefficients of the bilinear terms (not computed); the radii polynomial needs
+   $`Y_0 \le (1-Z_1)^2/(2Z_2)`$, which with $`1 - Z_1 = 0.14`$ and $`Z_2 \sim 10^{9}`$ (a guess, not a measurement)
+   means $`Y_0 \lesssim 10^{-11}`$. That needs the truncation $`0.087 \times 0.71^{J_0 - 40} \lesssim 10^{-11}`$, that
+   is $`J_0 \approx 105`$ to 110, and a block that contains it (Lemma 6): about 14000 unknowns at M = 25, which does not
+   fit the 9 GB of this machine in a dense complex inverse.
 4. **No ball-arithmetic code exists**: no $`Y_0`$, no rigorous $`A_b`$ (a float inverse with a bound for the rounding of
    $`A_bJ_b`$ is straightforward and was not written), no $`Z_2`$ (Lemma 2 gives its form), no tail lemmas with numbers.
    The controls of the task that need them (the zero tail bound with a planted column, the probe of the derivative on
