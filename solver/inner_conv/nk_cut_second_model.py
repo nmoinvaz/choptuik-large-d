@@ -3,7 +3,7 @@
 
 System 1, proof/A_lemmas_M.md section 1, in z = xi^2 with Q = V + (1+s)P, W = V + [(C-1)Q], E = [P P]/2, s = i mu omega:
     2z P' = W,   2 C' = [C E],   2z^2 V' = V + [(C-1)Q] + [(C-1)W] + z (-(2+s)Q - (1+s)W + [[C E] P]).
-System 2, proof/A_cut_second.md section 2, with T = u d/du:
+System 2, proof/A_cut_second.md section 1, with T = u d/du:
     (2T+1+s)Y = [cZ],   u(2T+2+s)Z = 2T[cY],   2Tc = [c u [Y Y]/2].
 D, P, Q, Y, Z have odd |mu| <= M, C, E, c have even |nu| <= M+1, and [] is the cut to the result's harmonics.
 The claim is P = Y, Q = Z, C = c, coefficient by coefficient up to u^J, in exact Gaussian rationals.
