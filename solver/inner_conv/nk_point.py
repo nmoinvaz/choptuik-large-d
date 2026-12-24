@@ -44,7 +44,7 @@ class State:
         new, c, W, Z, P = s.phi(E); s.E, eps = E, 0.0; s.Eh = mid(add(new, YY, 1, -1)) if e != 0 else None
         if e == 0: s.E = YY; c = exponential(scale(integral(YY, rho), acb(1) / 2), N, L); W = (c * Y).cut(N, L); Z = apply_B(W, w, rho); P = YY
         elif rigorous:
-            d = add(new, E, 1, -1).norm(); r = up(rho); q = 1.02 * up(e1) * r * (add(P, E, 1, -2).norm() + E.norm() * up(e) * r * Z.norm() * W.norm() / 2) + 1.02 * up(e) * r * Z.norm() * W.norm() / 2; eps = d / (1 - q); assert q < 0.9 and eps < 1e-3, (q, eps)
+            d = add(new, E, 1, -1).norm(); r = up(rho); q = 1.02 * up(e1) * r * (add(P, E, 1, -2).norm() + E.norm() * up(e) * r * Z.norm() * W.norm() / 2) + 1.02 * up(e) * r * Z.norm() * W.norm() / 2; eps = d / (1 - q); assert q < 0.9 and eps < 1e-9, (q, eps)
             s.eps, s.q = eps, q; s.E = Fld(E.p, E.N, E.L, eps); dc = c.norm() * np.expm1(r / 2 * eps) * 1.01; c.e += dc; W.e += dc * Y.norm() * 1.01; Z.e += dc * Y.norm() / r * 1.01; P.e += up(e) * r * (Z.norm() + 1) * dc * Y.norm() / r * 1.02
         s.c, s.W, s.Z, s.P = c, W, Z, P; s.G = (c * Z).cut(N, L); s.AG = diagonal(s.G, s.Ae, 1 + up(e))
     def Ae(s, j, m): return (1 + s.e * (2 * j + 1)) / acb(2 * j + 1, m * s.w)
@@ -164,7 +164,7 @@ def main():
     def beyond(s): x = (M2 + 2 - s) * w0; g = 1 / (2 * x) + 1 / x ** 2 + e0; return g * (big_.n["c"] ** 2 / rf + big_.d0 * big_.n["c"] * big_.n["W"] / 2) + (1 / x + e0) * big_.d0 * rf * big_.n["G"] / 2 + Amax * moved(s) + XA * moved(M2 + 2 - M)
     wide = min(beyond(s) for s in range(4, M2 + 2 - M)) + err; Z_ = max(z1.max(), z2.max(), high, wide, zw) * (1 + 1e-12)
     say(f"columns: block {z1.max():.4f} at j {jj[inside][a1]}, mu {mc[inside][a1]}; next to it {z2.max():.4f} at j {jj[~inside][a2]}, mu {mc[~inside][a2]} (cuts {cut.max():.1e}, errors {err:.1e}); j > {J + 1}: {high:.4f}; |mu| > {M2}: {wide:.4f}; w: {zw:.1e}   Z = {Z_:.4f}")
-    # the second derivative by Cauchy's estimate on balls of radius r2
+    # X' F''(x)(h, k) by Cauchy's estimate in s and t of x + s h + t k, each on a circle of radius (r2 - r)/2
     nY, nc, nZ, nE, ee, e1 = st.Y.norm(), st.c.norm(), st.Z.norm(), st.E.norm(), e0 * (1 + 1e-12), e0 / (1 - e0) * (1 + 1e-12)
     def sup(r2):
         y, k = nY + r2, 1 / (1 - r2 / w0); p = lambda y, z: y * y / 2 + ee * rf * z * z / 2; maj = lambda y, z, E: p(y, z) + e1 * rf * E * (p(y, z) + E); base = maj(nY, nZ, nE); step = lambda d: maj(y, nc * np.exp(rf * d / 2) * y / rf * k, nE + d) - base; d = 0.0
@@ -172,7 +172,7 @@ def main():
             d = step(d)
             if not d < 200: return np.inf
         d *= 1 + 1e-6; return XA * k * k * (nc * np.exp(rf * d / 2)) ** 2 / rf * y if step(d) <= d and (step(1.01 * d + 1e-9) - step(d)) < 0.0099 * d + 1e-9 else np.inf
-    r = 2 * R / max(1e-3, 1 - Z_); C, r2 = min((2 * sup(x) / (x - r) ** 2 if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50)); left = R + (Z_ - 1) * r + C * r * r / 2; ok = left < 0 and Z_ + C * r < 1; Dl = 2 * arb.pi() / arb(w, r)
+    r = 2 * R / max(1e-3, 1 - Z_); C, r2 = min((4 * sup(x) / (x - r) ** 2 if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50)); left = R + (Z_ - 1) * r + C * r * r / 2; ok = left < 0 and Z_ + C * r < 1; Dl = 2 * arb.pi() / arb(w, r)
     say(f"|X' F''| <= {C:.2e} (r2 {r2:.2f}); r {r:.2e}: R + (Z - 1) r + C r^2/2 = {left:.2e}, Z + C r = {Z_ + C * r:.4f}")
     print(f"{'CLOSES' if ok else 'DOES NOT CLOSE'}: D {a[1]} J {J} M {M} rho {fr}: one solution within {r:.1e} of the centre; Delta = {Dl.str(25)}", flush=True); return 0 if ok else 1
 
