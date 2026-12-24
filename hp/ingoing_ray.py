@@ -36,6 +36,8 @@ STATES = dict(
     first=["I1177-win2/below216_records/D100.0/record/release_ls_h25_D100.0000.npz",
            "I141-mac/states/modecount_state_D30.0688_M64.npz",
            "I1176-dh170/inputs/up_D10.0000.npz",
+           "I1231-dh170c/d8.0/states/lift1231_D8.0000_M96.npz",
+           "I1231-dh170b/states/lift1231_D7.0000_M96.npz",
            "I1231-macm3e/states/lift1231e_D7.5000_M96.npz",
            "I1231-dh170b/states/lift1231_D6.0000_M96.npz",
            "I95-mac/states/lowDn_D4.0000_M64.npz",
