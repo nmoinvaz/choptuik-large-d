@@ -71,8 +71,9 @@ My assembly with *their* inputs (flow-only R̃, ρ = 0.7586, their L, C_E) gives
 `Rn = flow["norm_R"]`, `rho_Rk(flow)` read `j1_close_M3_flow_0.00855.json`, a flow from z_s; `j1_close_M3_eps.json`'s
 ε_L is read only for s_P, s_C.
 - **Tail.** With ε_L: R̃ ≤ 0.7366, N = 1.2365 (J1_close's `close` prints both at this u\*), ℓ̃: ν = 1, 3 → 2.70×10⁻⁶,
-  6.91×10⁻⁶. My crude ρ₊ with the tail is 1.049. The record at z_s = 10⁻⁴ (ε_L = 0.0197) is running
-  (forecast.md) as a second check.
+  6.91×10⁻⁶. My crude ρ₊ with the tail is 1.049. **It is not bookkeeping**: a label flow from z₁ = 10⁻⁴ (85 min, `p4`
+  exit 0) moves ‖R̃_f‖ 0.578 → 0.616; the label changes by 0.0251 between the starts (Groenwall bound 0.0824). With it
+  and ε_L = 0.0197 the row-sum test gives ρ₊ = 0.867 and ln n₀ = 103.15 (u\* chain), the exact one 101.4.
 - **Repair** (§1 iii′): σ_min ≥ 0.806 in balls (float64 0.813; brute force over phases 0.815), μ = 0.2335, factor 0.618.
   Results, ln n₀ (Krawczyk; degree):
 
