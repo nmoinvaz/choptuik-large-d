@@ -302,9 +302,10 @@ The run in `out-361/nk/box1` (J 60, M 31, 12 centers, 25 samples, box [0, 1/2000
 | the high harmonics use the weaker bound in e, (1/x + e) | no: it is a larger upper bound of the same quantity |
 | `v != 0` for `v is not Z0` | no: the same values |
 
-The center and the inverse are free choices, so which version made `poly.json` and `X.npy` does not matter. The current
-`join`, run on a private copy of the samples with the run tag added, prints the same six lines as `join25.log`: Z
-0.7009, r 6.14e-13, CLOSES. So the old verdict counts exactly as much as a new one would, which is subject to finding 1.
+The center and the inverse are free choices, so which version made `poly.json` and `X.npy` does not matter. The `join`
+of 80f36ba02, run on a private copy of the samples with the run tag added, prints the same five lines as `join25.log`
+(exit 0): Z 0.7009, r 6.14e-13, CLOSES. So the old verdict counts exactly as much as a new one would, which is subject
+to finding 1.
 
 The repeat in `nk/box1b` does not close: `join25.log` says that a sample is not finite or belongs to another run. The
 logs of nodes 18 to 24 of 25, those of largest D, say `near columns inf`. Its code, `boxcode6`, has 8cf68f039's
