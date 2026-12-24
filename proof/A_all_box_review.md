@@ -70,3 +70,19 @@ and Op, with the largest e and the smallest ω that the node serves.
 
    The fix is to take the chosen σ and x from the float sums and to enclose those norms with `Exact`, moved from
    `nk_box.py` into `nk_point.py`.
+
+## The run of box 1 and the older code
+
+The run in `out-361/nk/box1` (J 60, M 31, 12 centers, 25 samples, box [0, 1/2000]) was made with an older `nk_box.py`,
+`nk_point.py` and `nk_fixed.py`. Against 0df6d88c9 they differ in four things.
+
+| difference of the old code | does it weaken the old verdict? |
+|---|---|
+| `max` where the new code has `top`, which keeps a NaN | no: all stored numbers of the 25 samples are finite |
+| `join` does not check that a sample belongs to the run | no: each sample's index, count and own largest column are consistent |
+| the high harmonics use the weaker bound in e, (1/x + e) | no: it is a larger upper bound of the same quantity |
+| `v != 0` for `v is not Z0` | no: the same values |
+
+The center and the inverse are free choices, so which version made `poly.json` and `X.npy` does not matter. The current
+`join`, run on a private copy of the samples with the run tag added, prints the same six lines as `join25.log`: Z 0.7009,
+r 6.14e-13, CLOSES. So the old verdict counts exactly as much as a new one would, which is subject to finding 1.

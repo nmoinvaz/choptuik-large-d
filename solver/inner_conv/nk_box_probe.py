@@ -16,7 +16,12 @@ and again with each --mutate, which must exit 1:
   gap    each node's change of the fields computed for half the gap to its neighbors;
   tau    tau halved where its ratio is above 0.5, at the lowest frozen power where one is;
   power  the part of A_e with the factor e, for |mu| > M2, bounded as if every path ended at power 0.
-Exit 0 when no ratio is above 1, else 1."""
+Exit 0 when no ratio is above 1, else 1.
+
+    nk_box_probe.py norms START D J M [--csv=FILE] [--mutate=blow] [nk_point.py's box options]
+
+nk_point's bounds at one D, then cut, zw and wide again with each weighted norm enclosed (nk_box.Exact) instead of summed over the float fields. Exit 0 when Z stays below 1;
+blow multiplies the enclosed norms by 1000 and must exit 1."""
 import json
 import multiprocessing as mp
 import os
@@ -192,6 +197,59 @@ def sample(i):
     return res
 
 
+# ---------------------------------------------------------------- the weighted norms, enclosed
+
+def norms_check(argv):
+    """nk_point.bounds at one D, then cut, zw and wide again with every weighted norm enclosed by nk_box.Exact instead of summed over the float fields"""
+    mutate = next((v.split("=")[1] for v in argv if v.startswith("--mutate=")), None)
+    a = [v for v in argv if not v.startswith("--")]; sys.argv = ["nk_point.py", *[v for v in argv if v.startswith("--") and not v.startswith(("--mutate", "--csv"))]]
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import nk_box
+    from nk_point import Norms, Point, kw
+    from flint import arb
+    start, Dn, J, M = a[0], a[1], int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024")); e = Fraction(0) if Dn == "inf" else 1 / (Fraction(Dn) - 2)
+    p = Point(arb(e.numerator) / e.denominator, fr, J, M, say); full, w, Eh = p.load(start); p.defect(p.real(full), w, Eh, True)
+    o = p.bounds(); mt = p.mt; say("float bounds done")
+    ex = nk_box.Exact(p.st); blow = 1000.0 if mutate == "blow" else 1.0
+
+    def near(n, mt_, sg, x):
+        v = ex(sg, x); return None if v is None else {k: blow * z for k, z in v[0].items()}
+
+    sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05)
+    norms = dict(float=([Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]), enclosed=([Norms(mt, sigma=g, near=near) for g in sg], [Norms(mt, x=x, near=near) for x in xs])); say("enclosed norms done")
+    jj, mc = mt.cols; J, M, M2, Lm, N1, rf = p.J, p.M, p.M2, p.Lm, p.N1, p.rf; e0, w0 = mt.e0, mt.w0; XA = o["XA"]; far = o["far"]; err = o["err"]
+    Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; aN = 1 / (2 * N1 + 3) + e0; wf = w0 * 0.999999
+
+    def parts(kind):
+        sig, pw = norms[kind]; moved = lambda k: min(b.op * np.exp(-g * k) if b.q < 1 else np.inf for g, b in zip(sg, sig)); raised = lambda k: min(b.op * x ** -float(k) if b.q < 1 else np.inf for x, b in zip(xs, pw))
+        cut = np.array([Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)])
+        zf = mt.f["Z"]; hz = lambda g, b: b.n["Z"] / w0 if kind == "enclosed" else float((np.abs(zf) * np.exp(g * abs(np.arange(zf.shape[1]) - zf.shape[1] // 2))[None]).sum()) / w0; xz = lambda x, b: b.n["Z"] / w0 if kind == "enclosed" else float((np.abs(zf) * (x ** np.arange(len(zf)))[:, None]).sum()) / w0
+        lost = min((Amax * np.exp(-g * (Lm + 1)) + XA * np.exp(-g * (2 * Lm + 2 - M))) * hz(g, b) * b.opz if b.q < 1 else np.inf for g, b in zip(sg, sig)) + aN * min(x ** -float(N1 + 1) * xz(x, b) * b.opz if b.q < 1 else np.inf for x, b in zip(xs, pw))
+        xb, bx = min(zip(xs, norms["float"][1]), key=lambda v: v[1].op / np.log(v[0]) if v[1].q < 1 else np.inf); up_ = Norms(mt, x=xb, extra=True, near=near if kind == "enclosed" else None); lift = 2 * up_.op / (np.e * np.log(xb))
+
+        def beyond(k):
+            x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2
+            return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + e0 * min(far.op, ((2 * J + 3) * far.op + lift) / x) + (1 / np.sqrt(1 + wf ** 2) + e0) * moved(k) + XA * moved(M2 + 2 - M)
+
+        return cut, lost, min(beyond(k) for k in range(4, M2 + 2 - M)) + err
+
+    cf, lf, wif = parts("float"); ce, le, wie = parts("enclosed")
+    assert abs(cf.max() - o["cut"]) <= 1e-9 * o["cut"] and abs(wif - o["wide"]) <= 1e-9 * o["wide"], (cf.max(), o["cut"], wif, o["wide"])
+    z = o["z"] - cf + ce; zw = o["zw"] - lf + le
+    ratio = lambda ks: max((u.op / v.op for u, v in zip(norms["enclosed"][ks], norms["float"][ks]) if u.q < 1 and v.q < 1), default=np.inf)
+    rows = [("cut, largest", cf.max(), ce.max()), ("near columns", o["z"].max(), z.max()), ("column of w", o["zw"], zw), ("high harmonics", o["wide"], wie), ("Z", max(o["z"].max(), o["zw"], o["high"], o["wide"]), max(z.max(), zw, o["high"], wie))]
+    print(f"D {Dn} J {J} M {M}: enclosed / float, largest over sigma {ratio(0):.4g}, over x {ratio(1):.4g}")
+    for n, u, v in rows: print(f"{n:16s} float {u:.6g}  enclosed {v:.6g}")
+    csv = next((v.split("=")[1] for v in argv if v.startswith("--csv=")), None)
+    if csv:
+        new = not os.path.exists(csv)
+        with open(csv, "a") as fh:
+            if new: fh.write("D,J,M,mutate,quantity,float,enclosed\n")
+            for n, u, v in rows: fh.write(f"{Dn},{J},{M},{mutate or ''},{n.replace(',', ';')},{u:.8g},{v:.8g}\n")
+    ok = rows[-1][2] < 1; say("PASSES: Z below 1 with the enclosed norms" if ok else "FAILS: Z not below 1 with the enclosed norms")
+    return 0 if ok else 1
+
+
 # ---------------------------------------------------------------- the tests
 
 class Table:
@@ -211,6 +269,7 @@ def near_cols(S, R, top, rand):
 
 def main():
     global BOX
+    if sys.argv[1] == "norms": return norms_check(sys.argv[2:])
     mine = ("mutate", "e", "procs", "csv")
     kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--") and v[2:].split("=")[0] in mine)
     opts = [v for v in sys.argv[1:] if v.startswith("--") and v[2:].split("=")[0] not in mine]
@@ -350,6 +409,7 @@ def tau_rows(T, D, S, R, pick, cols, mutate):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "norms": sys.exit(main())
     opt = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--"))
     D_M2[0] = int(opt["M2"]); D_J[0] = int([v for v in sys.argv[1:] if not v.startswith("--")][4])
     sys.exit(main())
