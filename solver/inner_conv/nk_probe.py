@@ -372,7 +372,7 @@ def main():
         for name, d in fd_check(S, mutate).items():
             say(f"difference quotient, {name}: relative difference {d:.1e}")
             if not d < 1e-8: bad.append("derivative " + name)
-            csv.append(("difference quotient " + name, 1, d, "", ""))
+            csv.append(("difference quotient " + name.replace(",", ";"), 1, d, "", ""))
     if only == "fd": return report(kw, S, bad, csv)
     MODEL = Model(S, int(kw.get("P", 150)), int(kw.get("H", 160)), mutate)
     say(f"fields to power {MODEL.P} and harmonic {MODEL.H}; |cZ| on this box {float(sum((abs(x) for r in MODEL.G.rows for x in r), arb(0)).mid()):.3f}")
@@ -398,7 +398,7 @@ def main():
             top = max(rs, key=ratio); over = sum(ratio(r) > 1 for r in rs)
             say(f"{cls:22s} {len(rs):4d} columns: largest ratio {ratio(top):.7f} at j {top[1]}, mu {top[2]} (|(1-X'F')e| {top[3]:.6g}, bound {top[4]:.6g}); over 1: {over}")
             if over: bad.append(cls)
-            csv.append((cls, len(rs), ratio(top), top[1], top[2]))
+            csv.append((cls, len(rs), ratio(top), *(("", "") if cls == "column of w" else top[1:3])))
     if only in (None, "d2"):
         pr = pairs(S); got = pool.map(one_pair, pr, chunksize=1)
         top = max(got, key=lambda t: t[1]); ratio = top[1] / S["C2"]
