@@ -3,9 +3,13 @@
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 
 `solver/inner_conv/nk_cut_second.py` proves that the M-harmonic system at D = ∞ has a solution whose series at the
-center converges, one M at a time. Sections 2 to 8 were written before the program. The program was written without
-reading `nk_point.py`, `nk_fixed.py`, `nk_cert.py`, `trunc_*.py` or their data; it starts from `nk_second.py`
-([A_all_second.md](A_all_second.md)). Until a review, what it does is called *closes*, not *certified*.
+center converges, one M at a time. It closes at every odd M from 1 to 25, M = 9 among them (§9), and its enclosures
+meet the first program's (§11). Until a review, what it does is called *closes*, not *certified*.
+
+Sections 2 to 8 were written before the program; the wording of §5.2 was made to match it afterwards. The program and
+its verdict at M = 9 were written without reading `nk_point.py`, `nk_fixed.py`, `nk_cert.py`, `trunc_*.py` or their
+data; it starts from `nk_second.py` ([A_all_second.md](A_all_second.md)). The last paragraph of §1 and §§9 to 13 were
+written after that verdict.
 
 ## 1. The two systems are one
 
@@ -63,6 +67,12 @@ python3 nk_cut_second_model.py --mutate=swap                      # exit 1; also
 
 All eight early and late cuts exit 1. A late cut of [YY] changes nothing at M = 1, where [YY] has no harmonic above
 M + 1, and fails at M = 3, 5 and 9.
+
+**The first program's system.** [A_all_truncation.md](A_all_truncation.md) §2 defines F_M by E = ½[YY],
+c = 1 + ½∫[cE], W = [cY], Z = BW, Φ = [cZ] and Y = AΦ, with the same phase row. That is the second system above, term
+by term, so Lemma M applies to it, and the two programs and Theorem A speak of one model. That section says it does not
+show that these cuts are those of A_lemmas_M.md §1; Lemma M does. This compares the definitions, not the code of
+`nk_point.py`; §11 compares the results.
 
 ## 2. Unknowns and the map
 
@@ -145,9 +155,9 @@ For the ω column, tail is Σ|A′[c̄Z̄] + A[c̄B′[c̄Ȳ]]| over rows outsid
 (I − A†DF)e_k = A_B(DG e_k)_B ⊕ (DG e_k)_T. Each entry of DG e_k is a sum over paths of products of coefficients of the
 centre and of |α|, |β| or ρ/p at rows fixed by the path. So the weighted column sum is at most the same sum with every
 factor replaced by its modulus, the block rows weighted by ṽ d and the others by d, and divided by the column's own
-weight (1 for Y, κ_far for c). The cuts are zeros of the weight at each intermediate and final harmonic outside the
-result's set. The sums are 2D correlations of nonnegative arrays in float, with a factor 1 + 10⁻⁹ for their rounding
-(at most 10⁵ nonnegative terms).
+weight (1 for Y, κ_far for c). The sums are vector–matrix products of the matrices of moduli, on index sets that hold
+only the harmonics of each result, so each product is cut as in the map. Rows run to power J_w + 2J + 1. The arithmetic
+is float, with a factor 1 + 10⁻⁹ for rounding: each entry is a sum of fewer than 10⁵ nonnegative terms.
 
 There is no tail in harmonics: the columns run over every harmonic of the model.
 
@@ -204,3 +214,106 @@ python-flint `arb`, `acb`, `acb_poly` (the centre's products, F(x̄), the tables
 and inverse, under the rounding model of section 5.1, which is assumed of the BLAS; sums of nonnegative floats with the
 factor 1 + 10⁻⁹. The start values come from `conv.py` and carry no weight: the bounds are checked at whatever x̄ they
 lead to. No `np.longdouble` is used.
+
+## 9. Results
+
+From `solver/inner_conv`, with one thread (`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1`):
+
+```
+python3 nk_cut_second.py table --Ms 1,3,5,7,9,11,13,15,17,19,21,23,25 --dir /tmp/nk_cut_second --csv data/nk_cut_second.csv
+python3 nk_cut_second.py verify --centre /tmp/nk_cut_second/centre_M9.json --probe 3
+```
+
+Block powers J = 60, J_w = 110, ρ = 5/128, κ_in = 4, κ_far = 16, centre on the grid 2^−128. Each row of
+[nk_cut_second.csv](../solver/inner_conv/data/nk_cut_second.csv) says: the M-harmonic system has one zero within r_min
+(`radius_zero`) of the centre and no other within r_max (`radius_unique`); r_orig is `radius_unique_without_c`. The
+radii of Δ and ω/ω∞ are enclosures, with ω∞ = 2π/1.64389375.
+
+| M | Z | r_min | Δ | ω/ω∞ |
+|---|---|---|---|---|
+| 1 | 0.465 | 8.0×10⁻²⁶ | 2.115709672411595693990880 ± 3.1×10⁻²⁵ | 0.7769940136097239573150406 ± 4.7×10⁻²⁶ |
+| 3 | 0.631 | 5.4×10⁻²⁰ | 1.6186379879339362308 ± 3.1×10⁻²⁰ | 1.0156030948577332960 ± 3.2×10⁻²⁰ |
+| 5 | 0.654 | 4.8×10⁻¹⁹ | 1.645163152613229204 ± 2.3×10⁻¹⁹ | 0.999228403206567783 ± 5.4×10⁻¹⁹ |
+| 7 | 0.664 | 2.0×10⁻¹⁸ | 1.64385172789109847 ± 3.1×10⁻¹⁸ | 1.00002556319903343 ± 3.1×10⁻¹⁸ |
+| 9 | 0.667 | 6.7×10⁻¹⁸ | 1.64389466342629385 ± 4.8×10⁻¹⁸ | 0.99999944435229691 ± 3.5×10⁻¹⁸ |
+
+M = 11 to 25 close too, with Z ≤ 0.669; r_min grows from 2.4×10⁻¹⁷ to 1.1×10⁻¹⁴, set by the rows of F(x̄) past the
+block. At M = 9 the zero is the only one within r_max = 3.5×10⁻¹⁰, and without c within r_orig = 1.25×10⁻¹¹; A =
+2.719204124438 at the centre. The run of all thirteen took 167 s and 4.0 GB at its peak (python-flint 0.9.0, FLINT
+3.6.0, arm64 macOS).
+
+## 10. Controls
+
+All at M = 9, on the centre of §9. Each exits 1.
+
+| `--mutate` | what is broken | outcome |
+|---|---|---|
+| `wshift` | ω of the centre + 10⁻⁶ | does not close: Y0 = 1.8×10⁻³ |
+| `ainv` | A_B × 2.1 | does not close: Z = 1.69 |
+| `drop` | the harmonics ±10 of c left out of [cZ] in F | does not close: Y0 = 3.9 |
+| `early` | [YY] cut at M − 1 in F | does not close: Y0 = 1.2 |
+| `late` | [cY] cut at M + 2 in F | does not close: Y0 = 2.0 |
+| `tabs` | window and tail sums halved | still closes; the probe finds 31 columns above their bound |
+| `farj` | far-power bounds halved | still closes; the probe finds 7 |
+
+```
+python3 nk_cut_second.py verify --centre /tmp/nk_cut_second/centre_M9.json --mutate wshift          # also ainv, drop, early, late
+python3 nk_cut_second.py verify --centre /tmp/nk_cut_second/centre_M9.json --probe 3 --mutate tabs  # also farj
+```
+
+**The probe.** A halved bound need not stop the certificate, so `--probe N` tests the column bounds themselves. It
+applies I − A†DF to unit vectors, with DG formed by direct 2D convolution rather than the program's matrices, and
+requires each column's norm to be at most the bound used for it; the ω column is a central difference of the exact
+residual. It shares A_B, the operators A, B, 𝒞 and the centre with the program. Unmutated it passes, with measured over
+bound at most 0.66 in the block, 0.89 in the window and 0.80 at far powers.
+
+## 11. Comparison with the first program
+
+```
+python3 nk_cut_second_compare.py                 # exit 0: 30 of 30 comparisons meet
+python3 nk_cut_second_compare.py --mutate shift  # exit 1: 0 of 30 meet
+```
+
+Δ and ω/ω∞ meet `data/trunc_cut.csv` at every odd M from 1 to 25, and ω/ω∞ meets the certified intervals of
+`data/theorem_A_frequencies.csv` at M = 1, 3, 5, 7. At M = 9 the two midpoints of Δ differ by 1.9×10⁻¹⁸, inside the sum
+of the radii, 4.7×10⁻¹⁸. The programs share the model's equations, python-flint and numpy. The second shares no code
+with `nk_point.py`.
+
+## 12. What this gives for Theorem A(9)
+
+Theorem A(M) ([A_lemmas_M.md](A_lemmas_M.md) §6) says that y⁺ ≡ y⁻ holds at exactly one point of a box of the data, and
+that the Jacobian of the multipliers is nonsingular there. At M = 9 this note gives part of that:
+
+| statement at M = 9 | status | hypotheses or what is missing |
+|---|---|---|
+| The model has a real solution (Y, c, ω), analytic for \|u\| < 5/128, within r_min of x̄; ω and Δ are enclosed | closes (§9) | the trust of §8 |
+| No other solution has ‖Y − Ȳ‖ + \|ω − ω̄\| ≤ r_orig | closes | same |
+| The derivative of the series map is invertible at the solution | closes (Z < 1) | this is not the Jacobian of the multipliers |
+| At its (F, ω), y⁺ ≡ y⁻, so S_ν = 0 for ν = 1, 3, …, 9 | follows, *conditional* on Braaksma's theorem | [A_stokes_link.md](A_stokes_link.md) Theorem 1 |
+| Exactly one zero of the multipliers in a box of (A, ω, B_ν, C_ν) | not obtained | see below |
+| The Jacobian of (Re S_ν, Im S_ν) is nonsingular at the zero | not obtained | Theorem A(M)'s route, lemmas 6a and 6b |
+
+**H1.** It is Braaksma's theorem in the form of [A_stokes_link.md](A_stokes_link.md) §1.4, a cited theorem that is
+assumed, here as in Theorem A(M). Nothing more is needed at M = 9: §1.3 and §1.4 there check its hypotheses for every
+finite M, and [A_stokes_link_review.md](A_stokes_link_review.md) §1 reads them against the paper. Theorem 1 there uses
+H1 and a positive radius of convergence. The series of x* is the formal solution of that note, by Lemma M, with F_μ =
+Y_(0,μ)/2 and the same gauge.
+
+**A box.** Uniqueness here is in a ball of the norm, at ρ = 5/128. Theorem 2 there gives every zero of the multipliers a
+convergent series, but not the radius 5/128 and not a bound on its norm. So a box statement needs one more step: a proof
+that every zero in the box has its series in the ball, or Theorem A(M)'s route. The box would be in all ten real data:
+A, ω, and B_ν, C_ν for ν = 3, …, 9.
+
+So this is not Theorem A(9). It gives existence of a zero at M = 9, *conditional* on Braaksma's theorem, once a review
+accepts the program.
+
+**M = 3, 5, 7.** [A_stokes_link.md](A_stokes_link.md) Corollary 4(b) identifies a solution whose series converges with
+Theorem A(M)'s zero if its data lie in the certified box. Only ω was compared here (§11), so no identification is
+claimed.
+
+## 13. Not done
+
+- No independent review of the program or of this note.
+- No box in the data, and no Jacobian of the multipliers (§12).
+- M above 25 was not run; the first program goes further.
+- The code of `nk_point.py` was not read against §1.
