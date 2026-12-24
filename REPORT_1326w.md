@@ -134,8 +134,8 @@ No script needs an 80-bit long double.
 
 - `I1326-mm5/third/forecast.md` on origin/main holds no limit in w or A. The limit is in `I1326-win2-s1z/README.md`
   ("written 2026-12-23 14:56 UTC"). Its cubic uses D 519, so it was not written before D 519 was solved; its quadratic
-  on D 1291, 896, 747 (1.186669, 4.365172) could have been. `I1326-mm5/README.md` has the later fit: 1.186671, 4.3651655.
-  The differences (2e-6 in w) do not matter here.
+  on D 1291, 896, 747 (1.186669, 4.365172) could have been. `I1326-mm5/README.md` has the later fit: 1.186671,
+  4.3651655. The differences (2e-6 in w) do not matter here.
 - The rule is worded twice: "the larger of the two errors" (task) and "the larger of three times the solves' own error
   and the approximants' spread" (raw README). Same verdict.
 - That README's test names lapl.py's sums. They decide nothing on these data.
