@@ -453,7 +453,7 @@ python3 b5_numeric.py zmax --M=5 --kappas=0.44,0.46,0.48,0.5,0.52,0.54 --ref=$OU
 python3 $OUT/loops.py 5 $OUT/loops_M5.json                      # the parts of L
 python3 n0_growth.py planted                                    # exit 0; --mutate=col|pow|ratio: exit 0 when caught
 python3 n0_growth.py fit $OUT/zmax_M1.json $OUT3/zmax_M3.json $OUT/zmax_M5.json --json=$OUT/growth.json
-python3 b5_system.py --M=5                                      # and --M=1, --M=3; --mutate=cvt: exit 0 when caught
+python3 b5_system.py --M=5                                      # and --M=1, --M=3; --mutate=cvt: exit 1 when caught
 ```
 
 ## 9. Z_max(7) and the growth of ln n₀(M) with four points
@@ -592,7 +592,7 @@ picture: p = 1.856 by least squares and 1.980 through M = 3, 5, 7. So does 1/Z_m
 `I364-mac/zmax3/`):
 
 ```
-python3 b5_system.py --M=7                                      # --mutate=cvt: exit 0 when caught
+python3 b5_system.py --M=7                                      # --mutate=cvt: exit 1 when caught
 python3 b5_numeric.py zmax --M=1 --planted --kappas=0.2,0.25,0.3,0.35,0.4,0.5,0.6 --ref=$OUT3/zmax_M1.json --json=$OUT/zmax_M1.json
 python3 b5_numeric.py zmax --M=7 --kappas=0.2,0.25,0.3,0.35,0.4,0.5,0.6 --ref=$OUT/zmax_M1.json --json=$OUT/zmax_M7.json   # ~5 min
 python3 b5_numeric.py zmax --M=7 --kappas=0.2,0.25,0.3,0.35,0.4,0.5,0.6 --nr=12 --na=25 --json=$OUT/zmax_M7_fine.json    # ~10 min

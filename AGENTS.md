@@ -122,7 +122,8 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   (the M = 1 review narrowed a claim this way; proof/A_review.md). Every assumed fact (Braaksma's theorem) is named.
   New certificate code gets an independent review and, ideally, a second implementation before its claim is relied on.
 - **Reproducing a certificate on another machine or build:** certificates made with the arithmetic of #1159 (`la.py`,
-  `detla.py`; `fixed_point_M.py` prefix 1f1945fa8089f4b1) are bit for bit equal on x86-64 Linux, arm64 macOS and Windows
+  `detla.py`; `fixed_point_M.py` sha256 prefix 1f1945fa8089f4b1, or 24f385393086c3a8 from 53991f84 on,
+  which adds only M = 7 settings) are bit for bit equal on x86-64 Linux, arm64 macOS and Windows
   given the same python-flint and FLINT. Check that with `solver/proof/step5_compare.py` on the outputs of
   `step5_run.py`, not by the bounds: every number must match, apart from the timings. A difference is a defect in a
   call site (`check_la_sites.py` lists them), not rounding to accept.
