@@ -30,7 +30,10 @@ MUTATE = None                              # set by --mutate=NAME: r1 | eps | h 
 
 
 class Series:
-    def __init__(self, M, J, eps=0.0, mutate=None):
+    def __init__(self, M, J, eps=0.0, mutate=None, scale=1.0):
+        # scale = λ: the unknowns are a_j λ^(2j+1), s_j λ^(2j+2) and c/λ (the symmetry of 1.3: ξ → λξ, c → c/λ). With
+        # λ² near the radius of convergence R_ξ² the unknowns stay of order one at large J. Delta does not depend on it.
+        self.lam = float(scale)
         self.M, self.J, self.eps = M, J, float(eps)
         self.finite = eps != 0.0
         self.mut = mutate if mutate is not None else MUTATE
@@ -124,7 +127,7 @@ class Series:
         if self.finite:
             g[:, 0] = g0
         else:
-            g[:, 0, 0] = 1.0
+            g[:, 0, 0] = 1.0 / self.lam
         gg[:, 0] = g[:, 0] @ self.EeT
         for m in range(1, L):
             if eps == 0.0:
@@ -165,10 +168,10 @@ class Series:
         R2 = (2 * jj2 + 2)[None, :, None] * (s - ca) + wcol * self.dth(s)
         parts = [R1.reshape(K, -1), R2.reshape(K, -1)]
         if self.finite:
-            xi1 = np.sqrt(eps)
+            xi1 = np.sqrt(eps) / self.lam
             pw = xi1 ** (2 * np.arange(J + 2))
             c1 = (g * pw[None, :, None]).sum(axis=1)[..., :]                    # c(ξ1) coefficients (g_0..g_(J+1))
-            parts.append(c1 - np.eye(self.Me)[0][None, :])
+            parts.append(c1 - np.eye(self.Me)[0][None, :] / self.lam)
         return np.concatenate(parts, axis=1)
 
     def jac(self, v, chunk=48, h=1e-30):
@@ -197,18 +200,33 @@ class Series:
         parts += [A[0, 1:], A[1:].reshape(-1), Sm.reshape(-1)]
         return np.concatenate(parts)
 
-    def newton(self, v, maxit=40, tol=1e-12, verbose=True, cs=None, maxrel=0.3):
-        """damped Newton on the equilibrated system; the merit is the max of the row-scaled residual"""
+    def newton(self, v, maxit=40, tol=1e-12, verbose=True, cs=None, maxrel=0.3, cache=None):
+        """Damped Newton on the equilibrated system; the merit is the max of the row-scaled residual.
+        cache = {} turns on chord steps: the LU of the scaled Jacobian is kept (also across calls, for a slowly
+        moving problem) and rebuilt when a step does not shrink by a factor 2."""
         hist = []
+        if cache is not None and "cs" in cache:
+            cs = cache["cs"]
         cs = self.colscale(v) if cs is None else cs
         r = self.residual(v[None, :].astype(complex)).real[0]
-        rs = None
+        rs = cache.get("rs") if cache is not None else None
+        lu = cache.get("lu") if cache is not None else None
+        fresh = lu is None
         for it in range(maxit):
-            Jm = self.jac(v)
-            Js = Jm * cs[None, :]
-            if rs is None:
-                rs = 1.0 / np.maximum(np.abs(Js).max(axis=1), 1e-300)
-            dz = -np.linalg.solve(Js * rs[:, None], r * rs)           # in scaled unknowns z = v / cs
+            if lu is None or (not fresh and cache is None):
+                lu = None
+            if lu is None:
+                Jm = self.jac(v)
+                Js = Jm * cs[None, :]
+                if rs is None or cache is None:
+                    rs = 1.0 / np.maximum(np.abs(Js).max(axis=1), 1e-300)
+                lu = sla.lu_factor(Js * rs[:, None])
+                fresh = True
+                if cache is not None:
+                    cache.update(lu=lu, rs=rs, cs=cs)
+            else:
+                fresh = False
+            dz = -sla.lu_solve(lu, r * rs)                              # in scaled unknowns z = v / cs
             dx = cs * dz
             lam = 1.0
             nr0 = np.abs(rs * r).max()
@@ -222,11 +240,17 @@ class Series:
                     break
                 lam /= 2
             v, r = vn, rn
-            hist.append((np.abs(rs * r).max(), np.abs(lam * dz).max(), lam))
+            step = np.abs(lam * dz).max()
+            hist.append((np.abs(rs * r).max(), step, lam))
             if verbose:
-                print(f"  it {it}: |R|scaled {hist[-1][0]:.3e}  step {hist[-1][1]:.3e}  lam {lam:.3g}  w/winf {v[0]/W_INF:.9f}", flush=True)
-            if hist[-1][1] < tol:
+                print(f"  it {it}: |R|scaled {hist[-1][0]:.3e}  step {step:.3e}  lam {lam:.3g}  "
+                      f"w/winf {v[0]/W_INF:.9f}{'' if fresh else ' (chord)'}", flush=True)
+            if step < tol:
                 break
+            if cache is not None and not fresh and len(hist) >= 2 and step > 0.5 * hist[-2][1]:
+                lu = None                                                # the old Jacobian no longer pays
+                if "lu" in cache:
+                    cache.pop("lu")
         return v, r, hist
 
     # ---- starts by the explicit recursion (ε = 0, g_0 = 1)
@@ -242,7 +266,7 @@ class Series:
             for i, k in enumerate(range(1, len(self.mu))):
                 a0[2 * k + 1] = 2 * F[1 + 2 * i]               # B sin νθ
                 a0[2 * k] = 2 * F[2 + 2 * i]                   # C cos νθ
-            a[0, 0] = a0
+            a[0, 0] = a0 * self.lam
             js = 0
         else:
             na, ns = a_have.shape[0], s_have.shape[0]
@@ -274,7 +298,7 @@ class Series:
 
     def physical(self, v):
         w, g0, a, s = self.unpack(v[None, :])
-        a0 = a[0, 0]
+        a0 = a[0, 0] / self.lam
         F = [a0[1] / 2]
         for k in range(1, len(self.mu)):
             F += [a0[2 * k + 1] / 2, a0[2 * k] / 2]
@@ -284,10 +308,10 @@ class Series:
 def lift(Sinf, v, eps, J=None, M=None):
     """Start vector of the finite-n model (same M, J) from a D = infinity vector: g_0 = 1 - ε F²(θ) (LARGE_D.md), the
     other unknowns as they are"""
-    S = Series(Sinf.M, Sinf.J, eps)
+    S = Series(Sinf.M, Sinf.J, eps, scale=Sinf.lam)
     w, a, s = Sinf.blocks(v)
-    F = a[0] @ S.EoT / 2
-    g0 = ((1 - eps * F**2) @ S.Pe)
+    F = a[0] @ S.EoT / 2 / S.lam
+    g0 = ((1 - eps * F**2) @ S.Pe) / S.lam
     return S, S.pack(np.array([w]), g0[None, :], np.concatenate([a, np.zeros((1, S.Mo))])[None], s[None])[0]
 
 
@@ -354,26 +378,40 @@ def run_chain(Ms, J0, Jmax, dJ, tol, out, first=None, verbose=True, save=None):
     return rows
 
 
-def inf_at_J(M, J, state_file, verbose=False):
-    """D = infinity solution at (M, J), continued from the blocks of a saved vector"""
+def rescale(v, M, lam_from, lam_to):
+    """A D = infinity vector in the units lam_from, in the units lam_to: a_j -> a_j r^(2j+1), s_j -> s_j r^(2j+2)"""
+    Jf = round((len(v) - 1 - M) / (2 * (M + 1)) - 0.5)
+    S = Series(M, Jf, scale=lam_from)
+    w, a, s = S.blocks(v)
+    r = lam_to / lam_from
+    a = a * (r ** (2 * np.arange(Jf + 1) + 1))[:, None]
+    s = s * (r ** (2 * np.arange(Jf + 1) + 2))[:, None]
+    St = Series(M, Jf, scale=lam_to)
+    return St.pack(np.array([w]), None, np.concatenate([a, np.zeros((1, S.Mo))])[None], s[None])[0]
+
+
+def inf_at_J(M, J, state_file, verbose=False, lam=1.0):
+    """D = infinity solution at (M, J), continued from the blocks of a saved vector (saved with lam = 1)"""
     v0 = np.load(state_file)
+    if lam != 1.0:
+        v0 = rescale(v0, M, 1.0, lam)
     Jf = (len(v0) - 1 - (M + 1) + 1) // (2 * (M + 1)) - 1 + 0       # nv = 1 + M + (J)(M+1) + (J+1)(M+1)
     Jf = round((len(v0) - 1 - M) / (2 * (M + 1)) - 0.5)
-    Sf = Series(M, Jf)
+    Sf = Series(M, Jf, scale=lam)
     assert Sf.nv == len(v0), (Sf.nv, len(v0))
     w, a, s = Sf.blocks(v0)
     if J > Jf + 16:                          # ramp in J: the explicit recursion past the solved orders grows like j!
         Jc, vc = Jf, v0
         while Jc < J:
             Jn = min(J, Jc + 12)
-            Sc = Series(M, Jc)
+            Sc = Series(M, Jc, scale=lam)
             wc, ac, sc = Sc.blocks(vc)
-            Sn = Series(M, Jn)
+            Sn = Series(M, Jn, scale=lam)
             vn = Sn.forward(None, wc, a_have=ac, s_have=sc)
             vc, r, h = Sn.newton(vn, verbose=verbose)
             Jc = Jn
         return Sn, vc, h
-    S = Series(M, J)
+    S = Series(M, J, scale=lam)
     k = min(J, Jf)
     v = S.forward(None, w, a_have=a[:k], s_have=s[:k - 1]) if J != Jf else v0
     v, r, h = S.newton(v, verbose=verbose)
@@ -397,30 +435,31 @@ def radius2_mid(S, v, half=4):
     return (r[jc - half] / r[jc + half]) ** (1.0 / (2 * half))
 
 
-def finite_scan(M, J, Ds, state_file, out, verbose=True):
-    S0, v0, h0 = inf_at_J(M, J, state_file)
-    R2inf = radius2(S0, v0)
+def finite_scan(M, J, Ds, state_file, out, verbose=True, lam=1.0, chord=False):
+    S0, v0, h0 = inf_at_J(M, J, state_file, lam=lam)
+    R2inf = radius2(S0, v0) * S0.lam**2
     rows = [("inf", M, J, 2 * np.pi / v0[0], len(h0), h0[-1][0], R2inf)]
     S, v = S0, v0
     first = True
+    cache = {} if chord else None
     for D in Ds:
         eps = 1.0 / (D - 2)
         if first:
             S, v = lift(S0, v0, eps)
             first = False
         else:
-            S = Series(M, J, eps)
+            S = Series(M, J, eps, scale=lam)
         t0 = time.time()
-        v, r, h = S.newton(v, verbose=False)
+        v, r, h = S.newton(v, verbose=False, cache=cache)
         Dl = 2 * np.pi / v[0]
-        R2 = radius2(S, v)
+        R2 = radius2(S, v) * S.lam**2
         row = (D, M, J, Dl, len(h), h[-1][0], R2)
         rows.append(row)
         if verbose:
             print(f"D {D} M {M} J {J} nit {len(h)} step {h[-1][1]:.1e} Delta {Dl:.13f} R2 {R2:.4f} eps/R2 {eps / R2:.3f} "
                   f"t {time.time() - t0:.1f}s", flush=True)
         with open(out, "a") as f:
-            f.write(",".join(str(q) for q in row) + f",{eps / R2},{h[-1][1]},{radius2_mid(S, v)}\n")
+            f.write(",".join(str(q) for q in row) + f",{eps / R2},{h[-1][1]},{radius2_mid(S, v) * S.lam**2}\n")
     return rows
 
 
@@ -656,6 +695,8 @@ def main():
     ap.add_argument("--D", default="1000,250,100")
     ap.add_argument("--start", default=None, help="A,wf,B3,C3,.. for the first M of chain")
     ap.add_argument("--Js", default="10,14,18,22,26,30,34,38,42,46,50,54,58")
+    ap.add_argument("--lam", type=float, default=1.0)
+    ap.add_argument("--chord", type=int, default=0)
     ap.add_argument("--mutate", default=None)
     ap.add_argument("--thr", type=float, default=1e-10)
     ap.add_argument("--ntrial", type=int, default=20)
@@ -668,7 +709,7 @@ def main():
         if not os.path.exists(a.out):
             with open(a.out, "w") as f:
                 f.write("D,M,J,Delta,nit,res,R2,eps_over_R2,step,R2mid\n")
-        finite_scan(Ms[0], a.J0, [float(q) for q in a.D.split(",")], a.state, a.out)
+        finite_scan(Ms[0], a.J0, [float(q) for q in a.D.split(",")], a.state, a.out, lam=a.lam, chord=a.chord)
         return
     if a.cmd == "selftest":
         global MUTATE
