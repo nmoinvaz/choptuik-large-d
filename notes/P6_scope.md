@@ -879,6 +879,28 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   Braaksma's theorem, and an independent review finds no error ([A_lemmas_M.md](../proof/A_lemmas_M.md) §6.2,
   [A7_review.md](../proof/A7_review.md), #360).
 
+### 8.8 A certificate at M = 9: what it would take
+
+Pilots only, nothing certified (raw `I360-macm3-m9cert/`; `solver/proof/m9_pilot.py`). All numbers are numerical
+evidence.
+
+- **Zero.** Full Newton steps at 320 bits end at 1.2×10⁻⁵⁷ (outer) on the path 0.049, 5π/16, arc 0.11. The arc of
+  radius 0.15 gives the same zero (full step 6.2×10⁻⁵⁴), so the certificate's path can be used. §2.7 says the path
+  does not reach 0.15. Its run that collapsed at 0.12 started at the M = 7 zero's (A, ω), not at this zero.
+- **Start data.** Step (i) holds at r₀ = 0.049 with N = 211, at 384 bits. It fails at the 320 bits that
+  `fixed_point_M.run_M` sets, so a certificate needs that line changed.
+- **Orders.** After 400 steps the centre's max|q| is 2×10⁻³⁴ at orders 20/12, 2×10⁻⁴⁹ at 28/16 and 2×10⁻⁵⁶ at 32/18.
+  At jet orders 20 and 22, V₀'s radius sits on a floor set by the start data's Cauchy bound (sup|η| / c, c = 10⁻³).
+- **Outer width.** The first-order term of the interval test is in the outer columns, so it scales with h / w. With
+  h = 10⁻¹⁸ it is estimated at about 3×10³ at the end of the path, and with h = 10⁻²⁴ at about 3×10⁻³.
+- **Cost, extrapolated from M = 7.** One box run on dh610 at orders 32/20 takes about 29 h (24 h at 32/18; the s/step
+  of 32/20 is interpolated). With all five runs in parallel the kit takes about 32 h, and with the main box first 60 h.
+- **Not known.** The inner widths (guessed; the width rule needs the 40 finite-difference points), the second-order
+  term, the arc leg at M = 9 in the box run, and the growth of V₀ past ray t = 0.19. The covering of Theorem A(9) was
+  not studied.
+- **Singularity margin.** At arg 0 the root test puts y₊'s nearest singularity 12 (in u) from the arc |u| = 44.4. The
+  ratio method puts it at |u| ≈ 40.5, about 4 inside the arc. The margin of the 0.15 arc is therefore not established.
+
 ## 9. Xie–Tanveer against gap (b) (#365)
 
 Written 2026-12-18 for issue #365, a draft for review. Status words as in AGENTS.md, and nothing in this section is
