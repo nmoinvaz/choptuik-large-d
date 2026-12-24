@@ -102,6 +102,18 @@
   "ok": true
  },
  {
+  "control": "H2 paths (targets 0.0045, 0.00855) at points vs the complex records",
+  "want": 0,
+  "got": 0,
+  "ok": true
+ },
+ {
+  "control": "H2 paths at points vs the REAL records",
+  "want": 1,
+  "got": 1,
+  "ok": true
+ },
+ {
   "control": "b7cx at ln n = 128.4, clean",
   "want": 0,
   "got": 0,
