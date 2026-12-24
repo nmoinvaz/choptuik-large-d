@@ -26,6 +26,14 @@ D/known the known-answer box. A gap without a grid in D is left out.
         most SHEET (two roots of S3 = 0 at one point differ by 0.034 or more in F3, 0.068 in (B3, C3):
         notes/DIRECTION_REVIEW.md 2.3). --mutate=sheet moves one point's B3 by 0.068: must exit 1. --need=DIR writes
         the midpoints still to compute, DIR/needN.txt. Exit 0 iff the sheet test passes and the windings add up.
+    python3 gap_count.py join --dir=D --stored=S [--mutate=sheet]
+        the sheet test across to what was there before: every valued point of a gap against every point of the stored
+        count's grids (S: raw I1326-mm5/zeros7/final/full) within one base cell of it, and the located M = 3 known zero
+        in D/anchor (its tuned B3, C3 against certify_M.START[3]). --mutate=sheet moves every gap point's B3 by 0.068:
+        must exit 1.
+    python3 gap_count.py zeros --dir=D [--csv=data/gap_count_zeros.csv] [--todo=file]
+        one row per ZERO cell and radius, with the zero third_zero.py locate found (D/gapN/zero_*) and the nearest
+        zero of the ladder's table. --todo=FILE writes "gap A w record" for the ZERO cells without a located zero.
 """
 import cmath
 import csv
@@ -47,6 +55,8 @@ PLANT = (3.8285, 1.1861)
 SHEET = 5e-3
 CLEAR, ZMAX, DEPTH = 60.0, 120.0, 4
 SELF = ((3.7706, 1.1286), (3.825, 1.1875))     # the selftest's planted zeros
+LADDER = ((2.7265, 1.0156), (3.7706, 1.1286), (4.3242, 1.1263), (5.0036, 1.4037))      # solutions 1-4 at M = 3
+KNOWN1 = (0.14441947847113112, 0.011087425888287268)     # B3, C3 of the known zero (certify_M.START[3])
 
 
 def opts(argv):
@@ -280,9 +290,92 @@ def cells(o):
     return 0 if ok_all else 1
 
 
+def grids(d):
+    return [(n, g, os.path.join(d, f"gap{n}", "g_grid.jsonl")) for n, g in GAPS.items()
+            if os.path.exists(os.path.join(d, f"gap{n}", "g_grid.jsonl"))]
+
+
+def join(o):
+    mut = o.get("mutate")
+    stored = [os.path.join(o["stored"], f"{g}_grid.jsonl") for g in ("c", "r", "n")]
+    skey, sval, _ = T.read_points(stored, {})
+    st = tuned(skey, sval)
+    ok, seen = True, 0
+    for name, gap, grid in grids(o["dir"]):
+        key, val, _ = read(grid)
+        t = tuned(key, val)
+        if mut == "sheet":
+            t = {k: ([v[0][0] + 0.068] + v[0][1:], v[1]) for k, v in t.items()}
+        (_, da, _), (_, dw, _) = gap
+        res = [edge_resid(st[s], t[k], s, k) for k in t for s in st
+               if abs(s[0] - k[0]) <= da + 1e-9 and abs(s[1] - k[1]) <= dw + 1e-9]
+        if not res:
+            print(f"gap {name}: no stored point within a base cell")
+            continue
+        seen += len(res)
+        good = max(res) <= SHEET
+        ok &= good
+        print(f"gap {name} against the stored count: {len(res)} pairs, largest residual {max(res):.2e} "
+              f"(bar {SHEET:g}): {'PASS' if good else 'FAIL'}")
+    d = os.path.join(o["dir"], "anchor")
+    z, r1, f = located(d)
+    with open(f) as fh:
+        p = [float(x) for x in json.load(fh)["p_tuned"][2:]]
+    if mut == "sheet":
+        p = [p[0] + 0.068] + p[1:]
+    off = max(abs(a - b) for a, b in zip(p, KNOWN1))
+    good = off <= 1e-6 and max(abs(z[0] - LADDER[0][0]), abs(z[1] - LADDER[0][1])) <= 1e-3
+    ok &= good
+    print(f"known zero from a gap record: A {z[0]:.10f}, w {z[1]:.10f}, |r1| {r1:.2e}; tuned B3, C3 off certify_M's by "
+          f"{off:.1e} (bar 1e-6): {'PASS' if good else 'FAIL'}")
+    ok &= seen > 0
+    print(f"JOIN {'PASS' if ok else 'FAIL'}" + (" [mutated: sheet]" if mut else ""))
+    return 0 if ok else 1
+
+
+def zeros(o):
+    d, rows, todo = o["dir"], [], []
+    for name, gap, grid in grids(d):
+        key, val, why = read(grid)
+        leaves, _, _ = count(val, gap, why)
+        gdir = os.path.dirname(grid)
+        found = []
+        for sub in sorted(x for x in os.listdir(gdir) if x.startswith("zero_")):
+            z, r1, f = located(os.path.join(gdir, sub))
+            with open(f) as fh:
+                rec = json.load(fh)
+            found.append((z, r1, str(rec["path"][2]), sub))
+        for r in leaves:
+            if r[8] != "ZERO":
+                continue
+            here = [x for x in found if holds(r, x[0])]
+            if not here:
+                c = ((r[0] + r[1]) / 2, (r[2] + r[3]) / 2)
+                near = min(val, key=lambda k: ((k[0] - c[0]) / 0.1) ** 2 + ((k[1] - c[1]) / 0.05) ** 2)
+                todo.append(f"{name} {c[0]:.6f} {c[1]:.6f} {key[near]['file'].replace(chr(92), '/')}")
+                rows.append([name, r[0], r[1], r[2], r[3], r[5], "", "", "", "", "", "", "not located"])
+            for z, r1, rho, sub in here:
+                dist, i = min((math.hypot(z[0] - a, z[1] - w), i + 1) for i, (a, w) in enumerate(LADDER))
+                rows.append([name, r[0], r[1], r[2], r[3], r[5], rho, f"{z[0]:.10f}", f"{z[1]:.10f}", f"{r1:.1e}",
+                             i, f"{dist:.2e}", f"solution {i}" if dist < 1e-3 else "not in the table"])
+    head = "gap,A0,A1,w0,w1,winding,xi1,A,w_over_winf,abs_r1,nearest_solution,distance,which".split(",")
+    for r in rows:
+        print(",".join(map(str, r)))
+    print(f"{len(rows)} rows, {len(todo)} ZERO cells to locate")
+    if "todo" in o:
+        with open(o["todo"], "w") as fh:
+            fh.writelines(line + "\n" for line in todo)
+    if "csv" in o:
+        with open(o["csv"], "w", newline="") as fh:
+            out = csv.writer(fh, lineterminator="\n")
+            out.writerow(head)
+            out.writerows(rows)
+    return 0
+
+
 def main():
     argv = sys.argv[1:]
-    if not argv or argv[0] not in ("list", "selftest", "known", "cells"):
+    if not argv or argv[0] not in ("list", "selftest", "known", "cells", "join", "zeros"):
         print(__doc__)
         return 2
     o = opts(argv[1:])
@@ -291,7 +384,7 @@ def main():
             for a, w in base_points(GAPS[o["gap"]] if o["gap"] in GAPS else KNOWN):
                 fh.write(f"{a},{w}\n")
         return 0
-    return {"selftest": selftest, "known": known, "cells": cells}[argv[0]](o)
+    return {"selftest": selftest, "known": known, "cells": cells, "join": join, "zeros": zeros}[argv[0]](o)
 
 
 if __name__ == "__main__":
