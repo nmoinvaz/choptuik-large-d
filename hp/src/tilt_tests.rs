@@ -116,7 +116,7 @@ fn tilt_chart() {
 fn tilt_span() {
     let (mut ctx, zh, zl) = synth_parity::<B>();
     let (s1, omega) = at_node1(&ctx, &zh, &zl);
-    let far = ctx.nodes[2];
+    let far = *ctx.segs[2].last().unwrap();
     let both = |ctx: &Ctx<B>| {
         let mut w = work::<DV, B>(ctx.kt);
         let mid = taylor_path(ctx, &s1, &ctx.segs[1], omega, &mut w);
