@@ -121,7 +121,12 @@ On box 1 itself, [0, 1/2000] with J 60, M 31, at three nodes, both ends and 20 r
 | column of ω / its interpolation | 20 | 8.7e-5 |
 
 Nothing is above its bound. These are values at sample points, not suprema.
-Two more on box 1, with 8cf68f039, and one at D = 300, J 66, M 31, center `nk/v3/d300.json`:
+
+The small box table is from the code of 80f36ba02, and 0df6d88c9's gives the same values. The box 1 table and the small box's
+controls are from 0df6d88c9. The fix changes only how weighted norms are bounded, and the sizing below shows that it moves them up
+at the weights in use. The rows are in `solver/inner_conv/data/nk_box_probe.csv`.
+
+One more on box 1 and one at D = 300 (J 66, M 31, center `nk/v3/d300.json`), both with 8cf68f039:
 
 | class | values | largest ratio | control |
 |---|---|---|---|
@@ -130,9 +135,6 @@ Two more on box 1, with 8cf68f039, and one at D = 300, J 66, M 31, center `nk/v3
 
 The D = 300 test is weak. The largest column found is 0.043, so it would not see a bound too small by a factor below 17.
 `--mutate=half` of the box 1 spot test exits 1.
-
-Both runs in the two tables above used `nk_point.py` of 0df6d88c9. The fix changes only how weighted norms are bounded, and the sizing below shows
-that it moves them up at the weights in use.
 
 **Controls** on the small box, each of which changes one step of a bound:
 
@@ -168,7 +170,7 @@ safe and tests nothing. So this covers σ = 0.2 and x = 1.05 and 1.35.
 | σ = 0.40 | 1.000229 |
 | x = 1.5 | no value from `Exact` |
 
-Z is 0.605939, the coordinator's 0.6059. So at this D the float norms were wrong in principle and by little in size.
+Z is 0.605939, and `nk/v4/d1000.log` has 0.6059. So at this D the float norms were wrong in principle and by little in size.
 `--mutate=unweighted` exits 1.
 
 ## Findings
@@ -261,7 +263,7 @@ Every float norm and float sum that is left in `bounds`, `nk_point.main` and `nk
 | `lost` in `zw` | the stored part of Z and G outside the box | right: the next line adds `mt.err`, with no smaller factor |
 | `normY`, `nX`, `aw` | moduli of the center and of X′ | right: margins of 1e-12 and 1e-9 |
 
-A large weight can overflow inside a moved `State` (my sizing probe prints the warnings). This is safe. The error becomes
+A large weight can overflow inside a moved `State` (my `Exact` probe prints the warnings). This is safe. The error becomes
 NaN, every test `q < 1` is then false, and the bound is infinite or NaN, which does not close.
 
 `nk_weight_check.py` at 8cf68f039, on the D = 1000 center `nk/v_1000.json`, exits 0: `Exact` is below the lower value at
