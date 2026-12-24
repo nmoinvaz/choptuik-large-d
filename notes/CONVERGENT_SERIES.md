@@ -2,7 +2,8 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not reviewed. Status words as in
 [AGENTS.md](../AGENTS.md). Everything in sections 2 and 3 is *numerical evidence*, section 4 is an argument and not a
-proof. Code: `solver/inner_conv/conv.py`. Table: `solver/inner_conv/data/conv_solutions.csv`.
+proof. Code: `solver/inner_conv/conv.py`,
+`conv_v.py`. Table: `solver/inner_conv/data/conv_solutions.csv`.
 
 ## 1. The idea
 
@@ -77,10 +78,14 @@ The differences have the size of the harmonics left out at M = 13 (2.7×10⁻¹�
 
 ## 3. Where it stops
 
-- **Low D.** With M = 9 the value at D = 70 differs from the stored one by 2.6×10⁻⁶, the size of the harmonics left out.
-  The runs go on smoothly to D = 30, not yet compared with stored values or repeated at a larger J. At D = 27 and 24
-  Newton still ends at a small residual, but on a period that is wrong (1.98 and 1.81, where Δ must keep growing). The
-  residual does not show this failure, so a value counts only when it is stable in J.
+- **Low D, series in u.** The nearest singularities lie at |u| = 0.09 to 0.10, about 127° away from the positive axis
+  (three-term fits of the coefficients, D = 100 to 28). The light cone moves out to u = 0.036 to 0.060 at D = 30, and
+  the number of powers needed grows fast: at D = 30, M = 9, the period moves from 1.96536 (J = 70) to 1.96496 (J = 84).
+  At D = 27 with J = 80 Newton ends at a small residual on a wrong period. The residual does not show this failure.
+- **Low D, series in v = u/(u + a).** This variable maps 0 ≤ u < ∞ onto 0 ≤ v < 1, and a ≤ −2 Re u_* keeps the
+  singularities outside |v| = 1, so the light cone is always inside. `conv_v.py` solves the same equations in it, with
+  the coefficients of both fields as unknowns. At D = 12 it gives 2.389188591 (M = 13, J = 80) against the stored
+  2.389188554, and at D = 10 2.521085 (M = 9, J = 110) against 2.521079.
 - **Higher solutions.** The radius in u falls as the amplitude A grows: 0.07 for the first solution, 0.049 for the
   second, 0.036 for the third. More powers J are needed, about 2/ρ.
 - **Precision.** The scaled system has singular values near e^{−1/(2ρ)}, so ρ should be close to the radius.
