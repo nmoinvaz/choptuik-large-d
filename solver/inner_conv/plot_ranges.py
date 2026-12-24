@@ -11,7 +11,7 @@ import sys
 from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, "data"); sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
-from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, host_specs, legend, marker  # noqa: E402
+from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, legend, marker  # noqa: E402
 
 FAR = 1e6
 read = lambda name: list(csv.DictReader(open(os.path.join(DATA, name), newline="")))
@@ -40,7 +40,7 @@ def main():
     for r in nodes:
         if lo <= float(r["D"]) <= hi: marker(svg, "circle", xm(float(r["D"])), ym(big(r)), SERIES[0], f"D = {r['D']}: {big(r):.4f}")
     svg.text(468, ym(z) - 9, f"nothing in this range can rise above {z:.2f}", size=12, fill=INK, anchor="middle"); print(f"| {len(nodes)} points inside, largest | {big(top):.4f} |")
-    h = footnote(svg, ["data/nk_runs.csv, data/nk_box*.json, data/nk_box_nodes.csv (nk_point.py, nk_box.py)"], host_specs(), [], y + h + 50, "https://github.com/nmoinvaz/choptuik-large-d"); open(os.path.join(kw.get("out", DATA), "proof_ranges.svg"), "w").write(svg.finish(h))
+    h = footnote(svg, ["data/nk_runs.csv, data/nk_box*.json, data/nk_box_nodes.csv (nk_point.py, nk_box.py)"], "runs: Apple M5 Pro and Linux x86", [], y + h + 50, "https://github.com/nmoinvaz/choptuik-large-d"); open(os.path.join(kw.get("out", DATA), "proof_ranges.svg"), "w").write(svg.finish(h))
 
 
 if __name__ == "__main__": main()
