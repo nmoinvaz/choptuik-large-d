@@ -33,7 +33,7 @@ The modes are named by their dominant harmonic: 3 and -3 are the strong ones, 1 
   K7   two real directions of (A, omega, D3) that keep K_3 = 0 to first order: the jump of the weak modes alone
   K8   (--mode=compare, --sol=1) the stored amplitudes, exponents, jumps and y+ of stokes_link.py, recomputed here
 
-Command, from solver/inner_conv (about 10 minutes, one process), which writes data/stokes_link_check3.csv:
+Commands, from solver/inner_conv (about 15, 15 and 7 minutes, one process each), which write data/stokes_link_check3.csv:
 
     python3 stokes_link_check3.py --sol=1 --csv=data/stokes_link_check3.csv
     python3 stokes_link_check3.py --sol=2 --csv=data/stokes_link_check3.csv
@@ -47,7 +47,7 @@ conjugate pair and the ratios beat; the block radii are rows of the CSV).
 Y_(5,1) times 1 + 1e-6 after the zero is found), swap (the weak and strong modes exchange exponents), dir (K7's direction
 tilted out of the null space by 1e-3), b (K2's formula matrix minus 1), fast (one w_m of the fast solutions times
 1 + 1e-6, K0b), step (K0d's second setting coarse instead of fine), and with --mode=compare, stored (the points moved
-by 2 delta, K8). Needs no 80-bit longdouble."""
+by 2 delta, K8 and K8b) and zero (y+ taken a point 1e-6 off the zero, K8c). Needs no 80-bit longdouble."""
 import cmath
 import csv
 import math
@@ -511,12 +511,15 @@ def compare(p0, J, mm, opt, mut, put, check):
         put("compare", tag, u1, 1, "JD1_relative_difference", f"{e:.3e}")
         log(f"   {tag}: a_k differ by {max(rel(K[m] * h_of(md[m], 0, i1), acb_of(st[(tag, f'a{k}')]), K[m] * h_of(md[m], 0, i1)) for k, m in enumerate(ODD) if abs(m) == 3):.1e} (strong), "
             f"{max(rel(K[m] * h_of(md[m], 0, i1), acb_of(st[(tag, f'a{k}')]), K[m] * h_of(md[m], 0, i1)) for k, m in enumerate(ODD) if abs(m) == 1):.1e} (weak); JD1 by {e:.1e}")
-    Z = series(p0, J)
+    pz = list(p0)
+    if mut == "zero":
+        pz[0] = (pz[0] * (1 + arb("1e-6"))).mid()           # a point off the zero, used as the zero
+    Z = series(pz, J)
     ctx_prec = ctx.prec
     ctx.prec = opt["prec"]
-    zp, _ = lateral(Z, J, p0[1], u1, 1, opt)
+    zp, _ = lateral(Z, J, pz[1], u1, 1, opt)
     ctx.prec = ctx_prec
-    ssum = sum((Z[i1][j] * xi ** (2 * j + 1) for j in range(J + 1)), ZERO)
+    ssum = sum((Z[i1][j] * xi ** (2 * j + 1) for j in range(121)), ZERO)     # past j = 200 it diverges
     for name, mine, key in (("yplus_1_lateral", zp[i1] * xi, "yplus_1_lateral"), ("yplus_1_series_sum", ssum, "yplus_1_series_sum")):
         e = rel(mine, acb_of(st[("zero", key)]), mine)
         put("compare", "zero", u1, 1, f"{name}_here", num(mine, 12))
