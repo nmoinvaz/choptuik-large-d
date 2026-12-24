@@ -302,7 +302,7 @@ STARTS = {      # from solver/proof/certify_M.py START: [A, ω/ω∞, B3, C3, B5
 
 def start_for(M, prev=None):
     """[A, wf, B3, C3, ...] for M harmonics: the stored one, or the previous solution plus F_M = F_{M-2}^2 / F_{M-4}"""
-    if prev is None:
+    if M in STARTS:
         return list(STARTS[M])
     x = list(prev)
     z = lambda k: complex(x[2 + 2 * ((k - 3) // 2) + 1], -x[2 + 2 * ((k - 3) // 2)]) if k >= 3 else complex(0, -x[0])
@@ -350,10 +350,173 @@ def run_chain(Ms, J0, Jmax, dJ, tol, out, first=None, verbose=True, save=None):
     return rows
 
 
+def inf_at_J(M, J, state_file, verbose=False):
+    """D = infinity solution at (M, J), continued from the blocks of a saved vector"""
+    v0 = np.load(state_file)
+    Jf = (len(v0) - 1 - (M + 1) + 1) // (2 * (M + 1)) - 1 + 0       # nv = 1 + M + (J)(M+1) + (J+1)(M+1)
+    Jf = round((len(v0) - 1 - M) / (2 * (M + 1)) - 0.5)
+    Sf = Series(M, Jf)
+    assert Sf.nv == len(v0), (Sf.nv, len(v0))
+    w, a, s = Sf.blocks(v0)
+    S = Series(M, J)
+    k = min(J, Jf)
+    v = S.forward(None, w, a_have=a[:k], s_have=s[:k - 1]) if J != Jf else v0
+    v, r, h = S.newton(v, verbose=verbose)
+    return S, v, h
+
+
+def radius2(S, v, tail=8):
+    """geometric-mean ratio |a_j| / |a_(j+1)| over the last orders: the estimate of R_xi^2 (radius of the series in xi)"""
+    w, a, s = S.blocks(v)
+    r = np.abs(a).max(axis=1)
+    j1 = S.J - 2
+    j0 = max(2, j1 - tail)
+    return (r[j0] / r[j1]) ** (1.0 / (j1 - j0))
+
+
+def finite_scan(M, J, Ds, state_file, out, verbose=True):
+    S0, v0, h0 = inf_at_J(M, J, state_file)
+    R2inf = radius2(S0, v0)
+    rows = [("inf", M, J, 2 * np.pi / v0[0], len(h0), h0[-1][0], R2inf)]
+    S, v = S0, v0
+    first = True
+    for D in Ds:
+        eps = 1.0 / (D - 2)
+        if first:
+            S, v = lift(S0, v0, eps)
+            first = False
+        else:
+            S = Series(M, J, eps)
+        t0 = time.time()
+        v, r, h = S.newton(v, verbose=False)
+        Dl = 2 * np.pi / v[0]
+        R2 = radius2(S, v)
+        row = (D, M, J, Dl, len(h), h[-1][0], R2)
+        rows.append(row)
+        if verbose:
+            print(f"D {D} M {M} J {J} nit {len(h)} step {h[-1][1]:.1e} Delta {Dl:.13f} R2 {R2:.4f} eps/R2 {eps / R2:.3f} "
+                  f"t {time.time() - t0:.1f}s", flush=True)
+        with open(out, "a") as f:
+            f.write(",".join(str(q) for q in row) + f",{eps / R2},{h[-1][1]}\n")
+    return rows
+
+
+def solve_staged(M, x0, J0, Jmax, dJ, tol=1e-12):
+    """J = J0, J0+dJ, .. from the start x0 = [A, wf, B3, C3, ..]. Returns (ok, last row dict, list of rows) where ok is
+    True when Newton converged at every stage and Delta is stable to tol over the last two stages."""
+    F = [x0[0]] + list(x0[2:])
+    J = J0
+    S = Series(M, J)
+    v = S.forward(F, x0[1] * W_INF)
+    Ds, rows = [], []
+    while True:
+        try:
+            v, r, h = S.newton(v, verbose=False)
+        except np.linalg.LinAlgError:
+            return False, None, rows
+        conv = h[-1][1] < 1e-9
+        ww, Fv = S.physical(v)
+        if not np.all(np.isfinite(v)) or ww <= 0:
+            return False, None, rows
+        Ds.append(2 * np.pi / ww)
+        rows.append((J, conv, Fv[0], ww / W_INF, Ds[-1]))
+        if J >= Jmax:
+            break
+        wp, a, s = S.blocks(v)
+        J += dJ
+        S = Series(M, J)
+        v = S.forward(None, wp, a_have=a, s_have=s)
+    ok = rows[-1][1] and rows[-2][1] and abs(Ds[-1] - Ds[-2]) < tol * 100
+    return ok, rows[-1], rows
+
+
+def basin(M, start, pert, ntrial, seed, J0, Jmax, dJ, out):
+    """Newton from starts whose every component is moved by a random factor 1 + pert*u, u in [-1, 1] (and the
+    corner starts all +pert and all -pert). Reports where each ends and whether it is the unperturbed zero."""
+    x0 = np.array([float(q) for q in start.split(",")]) if start else np.array(STARTS[M])
+    ok0, last0, _ = solve_staged(M, list(x0), J0, Jmax, dJ)
+    ref = np.array([last0[2], last0[3]])
+    rng = np.random.default_rng(seed)
+    trials = [("all+", x0 * (1 + pert)), ("all-", x0 * (1 - pert))]
+    for k in range(ntrial):
+        trials.append((f"rand{k}", x0 * (1 + pert * rng.uniform(-1, 1, size=len(x0)))))
+    nsame = ntot = 0
+    with open(out, "w") as f:
+        f.write("trial,M,pert,start,ok,A,wf,Delta,same,J_last\n")
+        for name, x in trials:
+            ok, last, rows = solve_staged(M, list(x), J0, Jmax, dJ)
+            ntot += 1
+            if last is None:
+                f.write(f"{name},{M},{pert},{' '.join('%.6g' % q for q in x)},0,,,,0,\n")
+                print(name, "fail", flush=True)
+                continue
+            same = ok and abs(last[2] - ref[0]) < 1e-8 and abs(last[3] - ref[1]) < 1e-8
+            nsame += same
+            f.write(f"{name},{M},{pert},{' '.join('%.6g' % q for q in x)},{int(ok)},{last[2]:.12f},{last[3]:.12f},"
+                    f"{last[4]:.12f},{int(same)},{last[0]}\n")
+            print(name, "ok" if ok else "notconv", f"A {last[2]:.9f} wf {last[3]:.9f} same {same}", flush=True)
+    print(f"M = {M}: {nsame} of {ntot} starts {pert:.0%} away return to the same zero (reference A {ref[0]:.12f}, wf {ref[1]:.12f})")
+
+
+def extend_M(S_old, v_old, M_new, J=None):
+    """Same J (or a new one), more harmonics: the old blocks are copied, the new harmonics start at zero except the
+    first block, where F_(M_new) = F_(M_new-2)^2 / F_(M_new-4) (complex amplitudes)."""
+    J = S_old.J if J is None else J
+    S = Series(M_new, J)
+    w, a, s = S_old.blocks(v_old)
+    Jc = min(J, S_old.J)
+    an = np.zeros((S.J + 2, S.Mo)); sn = np.zeros((S.J + 1, S.Mo))
+    an[:Jc + 1, :S_old.Mo] = a[:Jc + 1]; sn[:Jc + 1, :S_old.Mo] = s[:Jc + 1]
+
+    def amp(k):                              # complex amplitude C - iB of F's harmonic k, from a_0 = 2F
+        i = (k - 1) // 2
+        return complex(an[0, 2 * i] / 2, -an[0, 2 * i + 1] / 2)
+    if M_new >= 5:
+        zn = amp(M_new - 2) ** 2 / amp(M_new - 4)
+        i = (M_new - 1) // 2
+        an[0, 2 * i], an[0, 2 * i + 1] = 2 * zn.real, -2 * zn.imag
+    v = S.pack(np.array([w]), None, an[None], sn[None])[0]
+    return S, v
+
+
+def build(Ms, J, state_dir, out):
+    """Converge at fixed J for each M, each from the previous M's solution (extend_M); save the vector."""
+    first = Ms[0]
+    for M in Ms:
+        t0 = time.time()
+        prev = sorted(f for f in os.listdir(state_dir) if f.startswith(f"inf_M{M}_J"))
+        if prev:                              # a saved solution at this M: continue it to J
+            S, v, h = inf_at_J(M, J, os.path.join(state_dir, prev[-1]))
+        else:
+            S, v = extend_M(Sprev, vprev, M, J)
+            v, r, h = S.newton(v, verbose=False)
+        ww, Fv = S.physical(v)
+        row = (M, J, Fv[0], ww / W_INF, 2 * np.pi / ww, len(h), h[-1][0], h[-1][1], time.time() - t0)
+        print(f"M {M} J {J} nit {len(h)} step {h[-1][1]:.1e} A {Fv[0]:.13f} wf {ww / W_INF:.13f} Delta {2 * np.pi / ww:.14f} "
+              f"t {row[-1]:.0f}s", flush=True)
+        with open(out, "a") as f:
+            f.write(",".join(str(q) for q in row) + "," + " ".join(f"{q:.17g}" for q in Fv[1:]) + "\n")
+        np.save(os.path.join(state_dir, f"inf_M{M}_J{J}.npy"), v)
+        Sprev, vprev = S, v
+
+
+def jtable(M, Js, state_file, out):
+    """Delta, A and omega of the D = infinity zero at M harmonics for each J in Js, each from the saved vector"""
+    new = not os.path.exists(out)
+    with open(out, "a") as f:
+        if new:
+            f.write("M,J,A,wf,Delta,nit,step\n")
+        for J in Js:
+            S, v, h = inf_at_J(M, J, state_file)
+            ww, Fv = S.physical(v)
+            f.write(f"{M},{J},{Fv[0]:.15f},{ww / W_INF:.15f},{2 * np.pi / ww:.15f},{len(h)},{h[-1][1]:.2e}\n")
+            print(f"M {M} J {J} Delta {2 * np.pi / ww:.14f} nit {len(h)} step {h[-1][1]:.1e}", flush=True)
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["chain"])
+    ap.add_argument("cmd", choices=["chain", "finite", "basin", "build", "jtable"])
     ap.add_argument("--M", default="1,3")
     ap.add_argument("--J0", type=int, default=14)
     ap.add_argument("--Jmax", type=int, default=80)
@@ -361,12 +524,38 @@ def main():
     ap.add_argument("--tol", type=float, default=1e-12)
     ap.add_argument("--out", required=True)
     ap.add_argument("--save", default=None)
+    ap.add_argument("--D", default="1000,250,100")
+    ap.add_argument("--start", default=None, help="A,wf,B3,C3,.. for the first M of chain")
+    ap.add_argument("--Js", default="10,14,18,22,26,30,34,38,42,46,50,54,58")
+    ap.add_argument("--ntrial", type=int, default=20)
+    ap.add_argument("--pert", type=float, default=0.1)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--state", default=None)
     a = ap.parse_args()
     Ms = [int(q) for q in a.M.split(",")]
+    if a.cmd == "finite":
+        if not os.path.exists(a.out):
+            with open(a.out, "w") as f:
+                f.write("D,M,J,Delta,nit,res,R2,eps_over_R2,step\n")
+        finite_scan(Ms[0], a.J0, [float(q) for q in a.D.split(",")], a.state, a.out)
+        return
+    if a.cmd == "jtable":
+        jtable(Ms[0], [int(q) for q in a.Js.split(",")], a.state, a.out)
+        return
+    if a.cmd == "build":
+        if not os.path.exists(a.out):
+            with open(a.out, "w") as f:
+                f.write("M,J,A,wf,Delta,nit,res,step,secs,F\n")
+        build(Ms, a.J0, a.save, a.out)
+        return
+    if a.cmd == "basin":
+        basin(Ms[0], a.start, a.pert, a.ntrial, a.seed, a.J0, a.Jmax, a.dJ, a.out)
+        return
     if not os.path.exists(a.out):
         with open(a.out, "w") as f:
             f.write("M,J,A,wf,Delta,nit,res,step,secs,F\n")
-    run_chain(Ms, a.J0, a.Jmax, a.dJ, a.tol, a.out, save=a.save)
+    first = [float(q) for q in a.start.split(",")] if a.start else None
+    run_chain(Ms, a.J0, a.Jmax, a.dJ, a.tol, a.out, first=first, save=a.save)
 
 
 if __name__ == "__main__":
