@@ -8,12 +8,16 @@ linearized equations itself, order by order in u, from proof/A_all.md section 1.
     python3 mode_box_review.py count POLY --e=1/4000 --a=-0.1 [--want=3] [--out=F.json]
     python3 mode_box_review.py norms POLY RECORDS.jsonl ...     |(1-K)^-1| on the block against the records' X
     python3 mode_box_review.py weights FIELDS.npz               a weighted residual between the nodes of y
+    python3 mode_box_review.py cover POLY RECORDS.jsonl ... --re=-0.1 --fields=A.npz[,B.npz] --cert=nk_box1.json
+                               [--poly2=P2.json --r2=R]         one line's records cover 0 <= Im lam <= omega
 
 --J --M: the block's largest power and odd harmonic.  Exit 0 when the check holds.
 --mutate= noE (no change of E), B (2j+1 for 2j in the Z equation), c (the background's c' = E c, not E c/2),
 tight (weights: La taken as the Lebesgue
-constant itself, without its margin).
+constant itself, without its margin), drop (cover: the middle record left out), far (cover: the second center's
+omega moved by 1e-8).
 """
+import hashlib
 import json
 import os
 import sys
@@ -323,6 +327,71 @@ def cmd_weights(fields):
     return 0 if ok else 1
 
 
+def center_terms(poly):
+    o = json.load(open(poly))
+    return [{(v[0], v[1]): v[2:6] for v in y} for y in o["Y"]], [Fraction(v) for v in o["w"]]
+
+
+def distance(a, b):
+    """a bound of |x1(e) - x2(e)| over the box from the Chebyshev coefficients: |Y| (weighted l1) + |omega|"""
+    (Ya, wa), (Yb, wb) = a, b
+    assert len(Ya) == len(Yb) == len(wa) == len(wb), "degrees differ"
+    total = float(sum(abs(x - y) for x, y in zip(wa, wb)))
+    zero = [0.0, 0.0, 0.0, 0.0]
+    for ya, yb in zip(Ya, Yb):
+        keys = sorted(set(ya) | set(yb))
+        u, v = (np.array([y.get(k, zero) for k in keys]) for y in (ya, yb))
+        d = (u[:, 0] - v[:, 0] + u[:, 2] - v[:, 2]) + 1j * (u[:, 1] - v[:, 1] + u[:, 3] - v[:, 3])
+        total += float(np.abs(d).sum())
+    return total
+
+
+def cmd_cover(poly, files):
+    """the records of one line, possibly made with two field files of the same solution"""
+    cert = json.load(open(kw["cert"]))
+    first = center_terms(poly)
+    wmax = float(first[1][0] + sum(abs(v) for v in first[1][1:])) + float(cert["radius"])
+    shas = [hashlib.sha256(open(f, "rb").read()).hexdigest()[:12] for f in kw["fields"].split(",")]
+    recs = [json.loads(v) for f in files for v in open(f)]
+    if kw.get("mutate") == "drop":
+        del recs[len(recs) // 2]
+    re_ = float(kw["re"])
+    bad = []
+    same = {tuple(str(v[k]) for k in ("code", "J", "M", "M2", "Lm", "N1", "re", "mutate")) for v in recs}
+    if len(same) != 1 or recs[0]["re"] != re_ or recs[0]["mutate"] is not None:
+        bad.append(f"records of different runs: {sorted(same)}")
+    if {v["fields"] for v in recs} - set(shas):
+        bad.append(f"records of other field files: {sorted({v['fields'] for v in recs} - set(shas))}")
+    at, worst, nu = 0.0, 0.0, 0.0
+    for v in sorted(recs, key=lambda v: v["l"][1] - v["r"]):
+        if v["l"][0] != re_ or v["l"][1] - v["r"] > at + 1e-12:
+            bad.append(f"gap at Im {at:.6f} (next disc from {v['l'][1] - v['r']:.6f})")
+        at = max(at, v["l"][1] + v["r"] * (1 - 1e-7))
+        worst, nu = max(worst, v["near"], v["high"], v["wide"]), max(nu, v["nu"])
+    if at < wmax:
+        bad.append(f"ends at Im {at:.6f}, omega reaches {wmax:.6f}")
+    if not (worst < 1 and nu < 0.9):
+        bad.append(f"a column {worst}, nu {nu}")
+    per = {s: sum(v["fields"] == s for v in recs) for s in shas}
+    print(f"Re {re_}: {len(recs)} records {per}, to Im {at:.6f}, omega up to {wmax:.6f}, largest column {worst:.4f}, "
+          f"largest nu {nu:.4f}")
+    if "poly2" in kw:
+        second = center_terms(kw["poly2"])
+        if kw.get("mutate") == "far":
+            second[1][0] += Fraction(1, 10 ** 8)
+        d = distance(first, second) + float(kw["r2"])
+        unique = (1 - float(cert["Z"])) / float(cert["C"])
+        print(f"centers: distance + r2 = {d:.3e}, the first box's zero is unique within {unique:.3e}")
+        if not d < unique:
+            bad.append("the second center may be another solution")
+    elif len(shas) > 1:
+        bad.append("two field files and no --poly2")
+    for b in bad[:6]:
+        print(" ", b)
+    print("PASS" if not bad else "FAIL")
+    return 0 if not bad else 1
+
+
 def cmd_norms(center, files):
     """X of a record is |F^-1| (column sums) of the program's block J 60, M 31 at the piece's middle"""
     recs = [json.loads(v) for f in files for v in open(f)]
@@ -345,6 +414,8 @@ if __name__ == "__main__":
     cmd, poly, rest = args[0], args[1], args[2:]
     if cmd == "weights":
         sys.exit(cmd_weights(poly))
+    if cmd == "cover":
+        sys.exit(cmd_cover(poly, rest))
     center = Center(poly)
     run = dict(back=lambda: cmd_back(center), node=lambda: cmd_node(center), count=lambda: cmd_count(center),
                norms=lambda: cmd_norms(center, rest))[cmd]
