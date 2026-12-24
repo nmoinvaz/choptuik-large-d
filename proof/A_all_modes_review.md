@@ -303,13 +303,13 @@ pieces placed on the zeros 0, 1, 2 are refused by `dump` (exit 1).
 
 Every ratio is at most 1 (1.0000 is rounded). The tails at orders 2 and 3 are smaller than at order 1.
 
-**A second count.** `count` takes the winding of det(1 − PKP) at J 40, M 21 by its own code, and finds the zeros by
-Newton. It shares only the center file with the program.
+**A second count.** `count` takes the winding of det(1 − PKP) by its own code, and finds the zeros by Newton. It shares only the center file with the program.
 
 | contour | winding | determinants | zeros found | exit |
 |---|---|---|---|---|
-| −0.1 to 73 | 3.00000000 | 173 | 0, 1, 2 | 0 |
-| −0.1 to 1.5, `--want=2` | 2.00000000 | 185 | 0, 1 | 0 |
+| −0.1 to 73, J 40, M 21 | 3.00000000 | 173 | 0, 1, 2 | 0 |
+| −0.1 to 73, J 60, M 31 | 3.00000000 | 175 | 0, 1, 2 | 0 |
+| −0.1 to 1.5, J 40, M 21, `--want=2` | 2.00000000 | 185 | 0, 1 | 0 |
 | −0.1 to 73, J 30, M 15, `--mutate=sign` | 2.00000000 | 123 | 0.974 ± 0.278i | 1 |
 
 The count is that of a float computation at one truncation. It is evidence, not a bound.
