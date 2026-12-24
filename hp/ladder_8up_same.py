@@ -6,7 +6,8 @@
 ladder_reduce.py builds the tail anew at each stage start, from the ratios of the harmonics below it. From a solved state
 that is another tail than the one it was solved with. Here p1 stays as it is and each harmonic above --tail keeps the
 state's own ratio to the one below, so the same equations can be solved on another grid or with another series.
-ladder_reduce.py is not edited.
+A stage's point gets 80 Newton iterations in place of 25: at M 48 from a resampled state the highest harmonics converge
+linearly, |F| by 4 per step. ladder_reduce.py is not edited.
 """
 import os
 import sys
@@ -26,6 +27,14 @@ def own_tail(z, M, k, top, ratios=None, quot=None):
         return z, {n: c[n] / c[n - 2] for n in range(k + 2, top + 1, 2)}
 
 
+_at = ladder_reduce.Reduced.at
+
+
+def at(self, z, s, t, tol, it_max=80, show=False):
+    return _at(self, z, s, t, tol, it_max, show)
+
+
 if __name__ == "__main__":
+    ladder_reduce.Reduced.at = at
     ladder_reduce.with_tail = own_tail
     sys.exit(ladder_reduce.main(sys.argv[1:]))
