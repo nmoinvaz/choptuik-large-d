@@ -6,7 +6,7 @@ may differ in fields, J, M and all other settings, if they are about the same e 
 distance over the box plus the smaller radius below the uniqueness radius (1 - Z)/C of the other certificate (mode_box_review.py cover --poly2).
 
     mode_path.py FIELDS.npz RECORDS.jsonl [RECORDS.jsonl ...] --re=-0.1     exit 0 if the discs cover 0 <= Im lam <= w(e) for every e of the box
-    --mutate=drop (without the middle piece), --mutate=short (the last disc taken half as large): both must exit 1"""
+    --mutate=drop (without the middle piece), --mutate=short (the widest disc taken half as large): both must exit 1"""
 import json
 import sys
 
@@ -19,7 +19,7 @@ def main():
     ends = {tuple(v["box"].split()[:2]) for v in rec}; assert len(ends) == 1 and all(v["re"] == re and v["mutate"] is None for v in rec), "pieces of another box or line, or of a mutated run"
     assert any(v["fields"] == s.sha for v in rec), "FIELDS.npz made none of the pieces"
     if kw.get("mutate") == "drop": rec.pop(len(rec) // 2)
-    if kw.get("mutate") == "short": rec[-1]["r"] /= 2
+    if kw.get("mutate") == "short": max(rec, key=lambda v: v["r"])["r"] /= 2
     at, worst, ok = 0.0, 0.0, True
     for v in rec:
         (x, y), r = v["l"], v["r"]; bad = x != re or not r > 0
