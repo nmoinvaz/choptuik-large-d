@@ -6,8 +6,9 @@
    largest |P|, |V|, |C_0 - 1| on each arc.
 2. The distance to the nearest singularity of y+ at points of the annulus, by the root test on Taylor coefficients
    (|p_k|^(-1/k) at k = 40..60, computed by Picard iteration on power series at 64 bits): it sets the disc radii.
-3. The same at M = 1, against the branch point located in proof/A_certify.md 12.1 (u* = 9.6746 e^{-2.1198 i}): a check
-   that the root test sees it.
+3. The same at M = 1 (--M=1), against the branch point located in proof/A_certify.md 12.1 (u* = 9.6746 e^{-2.2043 i}):
+   a check that the root test sees it. At u = 20, 25 and 30 e^{-3 i pi/4} the radius estimates are 10.1, 15.0 and 19.9
+   (k = 60) against the distances 10.54, 15.51 and 20.49 to u*. The estimates sit 4 % to 5 % below the distances.
 
     python3 lemma6b1_estimate_M.py [--M=3] [--rho0=262]
 """

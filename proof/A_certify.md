@@ -1511,14 +1511,18 @@ the nearest singularity of y⁺, not 0.1% of |u|. The nearest singularity is the
 script locates it, by bisection on which side arcs and inward rays pass it:
 
 ```math
-u^* = 9.6746\,e^{-2.1198\,i}, \qquad \xi^* = 0.3215\,e^{1.0599\,i} .
+u^* = 9.6746\,e^{-2.2043\,i}, \qquad \xi^* = 0.3215\,e^{1.1022\,i} .
 ```
 
-From the annulus it is at distance 15 or more. So the second-order treatment of d can be replaced by Taylor expansions
-of order 40–70 at isolated points, each validated on a disc (12.2). No family is integrated: one single-trajectory
-Lohner run per arc carries the values from disc to disc. The first-order excess that stopped the tubes (11.4 item 3)
-never arises. The cost is 178 discs and 3591 units of arc length in u, against about 1300 tubes for the brute-force
-sweep.
+The annulus is |u| ≥ 25 with arg u between −3π/4 and 0, and arg u* lies in that range, so its nearest point is the one
+on |u| = 25 at the same angle: the distance is 25 − 9.6746 = 15.33 (printed by the script). A loop of radius 0.05 around
+u* does not return y⁺ to itself (miss 0.42; around a regular point it is 10⁻¹⁴), which is what a branch point does. Rays
+that end at |u| = 5 instead pass a second singularity of y⁺ near |u| = 4.6 to 5.6 on arg u ≈ −2.12, around which a loop
+does return y⁺ to itself (a pole, not established); the script ends its rays at |u| = 9.17, short of it. So the
+second-order treatment of d can be replaced by Taylor expansions of order 40–70 at isolated points, each validated on a
+disc (12.2). No family is integrated: one single-trajectory Lohner run per arc carries the values from disc to disc. The
+first-order excess that stopped the tubes (11.4 item 3) never arises. The cost is 178 discs and 3591 units of arc length
+in u, against about 1300 tubes for the brute-force sweep.
 
 ### 12.2 The disc lemma
 
@@ -1724,11 +1728,11 @@ Each test breaks one input and checks that the corresponding check then fails.
 |---|---|---|---|
 | `--mutate=sign` | lemma D's defect computed with the fast term of the wrong sign (V_u = +V/2 + …), on the 7 discs of row 11 | certify no disc | **caught**: 0 of 7 certified. On every disc the defect coefficients below order n no longer contain 0 (`lemma6b1_runs/mutate_sign.log`, 80 s) |
 | `check --drop=5,6` | tile (5, 6) left out of the covering | print FAIL | **caught**: FAIL, three failures. Tile (5, 7) has no agreement point, the meeting set of tile (6, 5) is disconnected, and the centre direction of (5, 6) at \|u\| = 128.8 is not covered |
-| `control` | discs at 14e^{−3iπ/4} of radius 2 to 8; the branch point u* (12.1) is at distance 5.12 | certify no radius above 5.12 | **consistent**: radii 2 and 3 certified (Λ = 0.09, 0.26); radii 4, 4.5, 5.5, 6 and 8 not (Λ = 1.11, 467, then far above 1). The ray run continued to \|u\| = 14 in 82 steps (`lemma6b1_runs/control.log`, 32 s) |
+| `control` | discs at 14e^{−3iπ/4} of radius 2 to 8; the branch point u* (12.1) is at distance 4.67 | certify no radius above 4.67 | **consistent**: radii 2 and 3 certified (Λ = 0.09, 0.26); radii 4, 4.5, 5.5, 6 and 8 not (Λ = 1.11, 467, then far above 1). The ray run continued to \|u\| = 14 in 82 steps (`lemma6b1_runs/control.log`, 32 s) |
 
 The control is the meaningful one. Lemma D cannot pass on a disc that contains a singularity of the solution, and it
 does not. It does pass on the smaller discs at the same centre, so the failure comes from the singularity, not from
-the place. It stops before the singularity (radius 4 against distance 5.12) because y⁺ grows towards u*: on the disc
+the place. It stops before the singularity (radius 4 against distance 4.67) because y⁺ grows towards u*: on the disc
 of radius 3 the bound is already sup |y − y(c)| ≤ 40.
 
 What is not tested: a system that is wrong in the same way in the Taylor recursion and in the defect. Lemma D would
@@ -1814,7 +1818,7 @@ python3 lemma6b1_cover.py check --json=lemma6b1_check_1e-9.json   # the checks o
 python3 lemma6b1_cover.py --mutate=sign         # mutation: no disc of row 11 may be certified, ~1.5 min
 python3 lemma6b1_cover.py check --drop=5,6      # mutation: must print FAIL, 1 s
 python3 lemma6b1_cover.py control               # negative control at the branch point, ~0.5 min
-python3 lemma6b1_estimate.py                    # route assessment and the branch point (double precision), ~3 min
+python3 lemma6b1_estimate.py                    # route assessment and the branch point (double precision), ~30 s
 ```
 
 `rows` skips the rows already saved, so it can be restarted after an interruption; `row --j=J` runs one row.
