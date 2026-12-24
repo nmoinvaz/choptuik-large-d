@@ -18,7 +18,7 @@ rate is proved.
 | Theorem T: for every odd M ≥ 261, one zero of F_M in the ball of radius r_M = 1.33×10⁻¹⁴ around the center, real; \|Y_M − Y\| + \|ω_M − ω\| ≤ 1.55×10⁻¹⁴ (section 7) | *certified*: the lemmas of sections 4 to 6 are *proved* by hand; the numbers come from the certificate's log and `trunc_norms.py` | `nk_point.py`, `nk_fixed.py` (as A_all.md), python-flint; the log of the certificate run |
 | Y_M → Y in norm as M → ∞ (section 7.3) | *proved* from Theorem T | |
 | a rate \|Y_M − Y\| ≤ C e^(−σM) | not proved (section 7.4); *numerical evidence*: \|ω_M − ω\| falls by a factor 14 to 117 per step of M up to M = 17, then sits at the float64 floor (section 10) | |
-| every odd M from 1 to 37, and 45, 61, 101, 199 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2, not reviewed). The other odd M below 261 are not run or running | `nk_point.py` with the cut, `nk_fixed.py` |
+| every odd M from 1 to 39, and 45, 61, 101, 199, 259 | one zero of F_M each: *certified* by one run of `nk_point.py --cut=M` each (section 9.2, not reviewed). The other odd M below 261 are not run or running | `nk_point.py` with the cut, `nk_fixed.py` |
 | consequences for the multipliers S_ν (section 11) | *conditional* on H1 at each M, as A_stokes_link.md | |
 
 **Forecast scored.** `forecast.md` gave M₀ = 360 (range 250 to 500) before the bounds were computed. The program gives
@@ -436,9 +436,9 @@ without it Z = 0.746. At M = 13 the runs with M₂ = 28 and M₂ = 13 give the s
 | 9 | 0.724 | 1.643894663426293852 | 0.999999444352296912 |
 | 11 | 0.746 | 1.643893737290170723 | 1.000000007731539448 |
 
-Every odd M from 1 to 37 closes, and so do 45, 61, 101 and 199. Each row is one exact statement for that M: one zero of F_M
-within the radius given in the file, *certified* by the trusted code of A_all.md with the cut. At M = 7, X′ times 2.1
-and the frequency moved by 10⁻⁶ do not close.
+Every odd M from 1 to 39 closes, and so do 45, 61, 101, 199 and 259. Each row is one exact statement for that M: one
+zero of F_M within the radius given in the file, *certified* by the trusted code of A_all.md with the cut. At M = 7, X′
+times 2.1 and the frequency moved by 10⁻⁶ do not close.
 
 **Against Theorem A.** Theorem A(M) encloses the zeros of the jump conditions, by integrating the inner problem to ξ₁
 and bounding its jumps. It shares the equations with this section, and no method or program. In its unit ω∞ =
