@@ -297,9 +297,10 @@ def secant(mod, z0, steps=14, tol=1e-28):
     for it in range(steps):
         dp, dm = mod.detS(z + h), mod.detS(z - h)
         f = (dp / dm).log() / (2 * h)
-        step = 1 / f
-        if not (abs(step).mid() < 1e30):
-            break
+        stp = 1 / f
+        if not (abs(stp).mid() < 1e30):
+            break                                             # the ball of det S holds zero: z is already at the zero
+        step = stp
         z = (z - step).mid()
         sm = float(abs(step).mid())
         if sm < tol:
@@ -410,7 +411,54 @@ def cmd_count(mod):
     return ok
 
 
+def cmd_limit():
+    """step 4 of the review: the pair of the second solution against the inner problem's M = 3, 5, 7 and the finite-D rates.
+    The all-harmonic pair is given as --pair=RE,IM (from `zeros`).  Prints the extrapolations of the finite-D pair to 1/(D-2) = 0 by
+    the polynomial through its last k points, and the distance of the inner problem's M = 3, 5, 7 from the pair."""
+    import csv
+    import os
+    import re
+    import mpmath as mpm
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    pre, pim = [mpm.mpf(x) for x in kw["pair"].split(",")]
+    rows = []
+    for r in csv.DictReader(open(os.path.join(root, "hp", "data", "second_solution_low_modes.csv"))):
+        m = re.match(r"([\d.]+) \+- ([\d.]+)i", r["complex_rates"])
+        rows.append((mpm.mpf(r["D"]), mpm.mpf(m[1]), mpm.mpf(m[2])))
+    rows.sort()
+    rows = rows[::-1]                                         # D = 80, 65, 55, 50
+    x = [1 / (r[0] - 2) for r in rows]
+
+    def at0(k, i):
+        pts = list(range(k))
+        return mpm.fsum(rows[j][i] * mpm.fprod(x[m] / (x[m] - x[j]) for m in pts if m != j) for j in pts)
+    ok = True
+    say("finite-D pair (hp/data/second_solution_low_modes.csv), extrapolated to D = infinity by the polynomial through the k largest D:")
+    say("  k   Re           Im           (Im, k) - Im(k-1)")
+    prev = None
+    ims = []
+    for k in range(1, len(rows) + 1):
+        re_, im_ = at0(k, 1), at0(k, 2)
+        ims.append(im_)
+        say(f"  {k}   {float(re_):.6f}   {float(im_):.6f}   " + ("" if prev is None else f"{float(im_ - prev):+.6f}"))
+        prev = im_
+    say(f"all-harmonic pair here: {float(pre):.6f} {float(pim):+.6f} i; Im - Im(k = 4) = {float(pim - ims[-1]):+.6f}, Re - Re(k = 4) = {float(pre - at0(4, 1)):+.6f}")
+    inc = [ims[i + 1] - ims[i] for i in range(len(ims) - 1)]
+    say(f"increments of the extrapolation in Im: {', '.join(f'{float(v):+.5f}' for v in inc)}; they keep their sign and the last is {float(inc[-1] / inc[-2]):.2f} of the one before")
+    say("inner problem (solver/inner_pert/data/growth_count.csv, rows z2*, xi1 0.2), distance from the all-harmonic pair:")
+    prevd = None
+    for r in csv.DictReader(open(os.path.join(root, "solver", "inner_pert", "data", "growth_count.csv"))):
+        if r["what"] == "root" and "z2" in r["source"] and "pair" in r["source"] and r["xi1"] == "0.2" and r["M"] in ("3", "5", "7") and "rtol" not in r["source"] and "m3_pair" not in r["source"]:
+            dre, dim = mpm.mpf(r["lam_re"]) - pre, mpm.mpf(r["lam_im"]) - pim
+            nrm = mpm.sqrt(dre ** 2 + dim ** 2)
+            say(f"  M = {r['M']}: {r['lam_re']} {r['lam_im']} i: change {float(dre):+.5f} {float(dim):+.5f} i, |.| {float(nrm):.5f}" + ("" if prevd is None else f", {float(nrm / prevd):.2f} of the one before"))
+            prevd = nrm
+    return ok
+
+
 def main():
+    if len(pos) == 1 and pos[0] == "limit":
+        return 0 if cmd_limit() else 1
     if len(pos) < 2:
         print(__doc__)
         return 1
