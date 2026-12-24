@@ -2,15 +2,16 @@
 """conv.py: the echoing solution as a convergent power series at the center, all harmonics and powers solved together (#361).
 
 In xi = x/sqrt(n), u = xi^2, with e = 1/n (variables: notes/CONVERGENT_SERIES.md):
-    L y = c sigma + e c (xi sigma_xi + (eta - 1) sigma),   L sigma = c xi y_xi + c (eta - 1) y,   xi c_xi = c eta,   L = xi d_xi + omega d_theta
+    xi L y = c sigma + e c (xi sigma_xi + (eta - 1) sigma),   xi L sigma = c xi y_xi + c (eta - 1) y,   xi c_xi = c eta,   L = xi d_xi + omega d_theta
     eta (1 + 2 m e1) = P + e1 [eta (P - eta)]  at the power xi^(2m),   P = (y^2 + e sigma^2)/2,   e1 = e/(1 - e)
     y = sum_j D_j xi^(2j+1),  sigma = sum_j S_j xi^(2j+2),  c = sum_j G_j xi^(2j),  G_0 = 1  (the gauge; the period does not depend on it).
 Unknowns: D_(j,mu) for j <= J and odd mu <= M, scaled by rho^j, and omega; D_(J+1) = 0; the phase is fixed by Re D_(0,1) = 0.
 The light cone is at u = 1/n, so the series selects a solution only while 1/n is below its radius of convergence.
 
-    conv.py zero NAME J RHO [M,M,...] [--D=inf] --out=FILE     from a stored zero (first1, first, second, third, fourth)
-    conv.py go STATE M:J:RHO:D,... --out=PREFIX                continue a state through (M, J, rho, D) steps
+    conv.py zero NAME J RHO [M,M,...] --out=FILE [--csv=FILE]            from a stored zero (first1, first, second, third, fourth)
+    conv.py go STATE M:J:RHO:D,... --out=PREFIX [--name=NAME --csv=FILE]  continue a state through (M, J, rho, D) steps
     conv.py check [--mutate=quasi|kinetic|jac]                 known zeros and the exact Jacobian; exit 1 when one fails"""
+import os
 import sys
 import time
 
@@ -23,6 +24,9 @@ ZEROS = {   # name: M, A, omega / W0, [(B_nu, C_nu)]: solver/proof/certify_M.py 
     "second": (3, 3.7705945805051283, 1.1285925044863989, [(0.28036654632493339, 0.01035351667408314)]),
     "third": (3, 4.3241997713042886, 1.1262555494684370, [(0.39059231255388427, 0.00925936150529627)]),
     "fourth": (3, 5.0036163536098381, 1.4036514920604870, [(0.40253518874339583, 0.00767167507625360)])}
+DIRECT = {  # hp/data/delta_all.csv, kind direct, rounded to 15 digits
+    "100": "1.74502648443282", "150": "1.71186702661391", "250": "1.68495520594156", "1000": "1.65424085414589", "2000": "1.64907431374529",
+    "4000": "1.64648579420010", "10000": "1.64493098975030", "100000": "1.64399749514007"}
 KNOWN = {("first1", 1): (2.5421480475, 0.7769940136), ("first", 3): (2.7264758856, 1.0156030948), ("first", 5): (2.7185791892, 0.9992284032),
          ("first", 7): (2.7192377412, 1.0000255632), ("second", 3): (3.7705945805, 1.1285925045), ("second", 5): (3.6619102406, 1.1029741827),
          ("second", 7): (3.6685430927, 1.0977175184), ("second", 9): (3.6686070589, 1.0989768110), ("third", 3): (4.3241997713, 1.1262555495),
@@ -142,6 +146,14 @@ def line(s, x, r, step, name=None, t0=None):
             + (f"  minus known {q['A']-k[0]:+.0e} {q['w']-k[1]:+.0e}" if k else "") + (f"  {time.time()-t0:.0f} s" if t0 else ""))
 
 
+def row(f, s, x, r, name):
+    """one line of the table data/conv_solutions.csv"""
+    q = s.report(x); D = "inf" if not s.e else "%.10g" % (1 / s.e + 2); ref = DIRECT.get(D) if name == "first" else None
+    v = [name, D, s.M, s.J, s.rho, "%.0e" % r, "%.13f" % q["Delta"], "%.10f" % q["A"], "%.10f" % q["w"], "%.4f" % q["radius"], "%.0e" % q["tail_j"], ref or "", "%.1e" % (q["Delta"] - float(ref)) if ref else ""]
+    new = not os.path.exists(f)
+    with open(f, "a") as h: h.write(("solution,D,M,J,rho,residual,Delta,A,w_over_w0,radius_u,last_over_first_power,Delta_direct,difference\n" if new else "") + ",".join(map(str, v)) + "\n")
+
+
 def save(f, s, x): np.savez(f, M=s.M, J=s.J, rho=s.rho, e=s.e, x=x)
 def load(f): z = np.load(f); s = Conv(int(z["M"]), int(z["J"]), float(z["rho"]), float(z["e"])); return s, z["x"]
 
@@ -171,10 +183,12 @@ if __name__ == "__main__":
         for M in Ms:
             t = Conv(M, J, rho); x = t.lift(s, x); s = t; t0 = time.time(); x, r, st = s.newton(x); print(a[1], line(s, x, r, st, a[1], t0), flush=True)
             if r > 1e-8: sys.exit(1)
+            if "csv" in kw: row(kw["csv"], s, x, r, a[1])
         if "out" in kw: save(kw["out"], s, x)
     elif a[0] == "go":
         s, x = load(a[1])
         for v in a[2].split(","):
             M, J, rho, D = v.split(":"); t = Conv(int(M), int(J), float(rho), inv(D)); x = t.lift(s, x); s = t; t0 = time.time(); x, r, st = s.newton(x); print(line(s, x, r, st, kw.get("name"), t0), flush=True)
             if r > 1e-8: sys.exit(1)
+            if "csv" in kw: row(kw["csv"], s, x, r, kw["name"])
             save(f"{kw['out']}_{M}_{J}_{D}.npz", s, x)
