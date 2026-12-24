@@ -341,8 +341,8 @@ with the same r.
 | X′F | 2.27×10⁻¹⁴ | 9.17×10⁻¹⁴ |
 
 C = 3.31×10⁸, and the inequalities of Lemma 2 hold with r = 6.14×10⁻¹³. So Δ(∞) = 1.643893745125 ± 6.3×10⁻¹³ and Δ(2002)
-= 1.649069145382 ± 3.0×10⁻¹³. The run (exit 0) was made with nk_box.py and nk_point.py at 6efbc32e1, the version the
-review of this section passed.
+= 1.649069145382 ± 3.0×10⁻¹³. The ± here hold the rounding of the printed digits too; the radius alone gives 2.7×10⁻¹³.
+The run (exit 0) was made with nk_box.py and nk_point.py at 6efbc32e1, the version the review of this section passed.
 
 *Comparison:* the full solver of `hp/` has 15 rows of Δ(D) with D > 2002. It shares no code with this program. The two
 agree to 2.7×10⁻¹⁸ at every one (`nk_box_compare.py`, exit 0; `--mutate=shift`, which moves ω by 10⁻⁹, exits 1).
