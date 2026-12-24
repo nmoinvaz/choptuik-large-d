@@ -234,7 +234,7 @@ class Point:
         V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
         Zc = np.abs(H).sum(0) + np.concatenate([np.abs(V[:, c:c + 800][~inb]).sum(0) for c in range(0, V.shape[1], 800)]) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
         gam = g4(len(mt.o) + N1 + 2) * (2 * mt.m_it + 12); errf = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0) + mt.rem * b0.back)
-        Tc = mt.weighted(wt) if e0 == 0 and mutate != "norm" else XA * b0.op * np.ones(mt.nc); errV = gam * Tc; err = errf + errV.max()
+        Tc = mt.weighted(np.ones_like(wt) if mutate == "wt_one" else wt) if e0 == 0 and mutate != "norm" else XA * b0.op * np.ones(mt.nc); errV = gam * Tc * (0 if mutate == "gam_drop" else 1); err = errf + errV.max()
         sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
         fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; enclosed = lambda ws, i, at, ok=None: next((ws[k] for k in range(int(i), -1, -1) if (ok(ws[k]) if ok else ex(*at(ws[k])) is not None)), ws[0])
         at_s, at_x = lambda g: (g, 1.0), lambda x: (0.0, x)                                                       # the wanted weight, or the next lower one whose norms can be enclosed
@@ -251,10 +251,10 @@ class Point:
         ef, wf = e0 + s.reach[0], w0 * 0.999999 / s.reach[1]                                          # the largest e and the smallest w that high and wide must serve
         high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + errf if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
         xb = enclosed(xs, np.argmin([b.op / np.log(x) if b.q < 1 else np.inf for x, b in zip(xs, fx)]), at_x, lambda x: held(x=x)); lift = 2 * Norms(mt, x=xb, exact=ex, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
-        hm = np.abs(mt.mr); aw = np.zeros(Lm + 2); np.maximum.at(aw, hm, wt * mt.ar); aw = np.maximum(aw, Amax) * (1 + 1e-12) if mutate != "nolanding" else XA * np.ones(Lm + 2)
+        hm = np.abs(mt.mr); aw = np.zeros(Lm + 2); np.maximum.at(aw, hm, mt.ar if mutate == "aw_nowt" else wt * mt.ar); aw = np.maximum(aw, Amax) * (1 + 1e-12) if mutate != "nolanding" else XA * np.ones(Lm + 2)
         def land(M2):
             """what lands in the block's rows of harmonic m (+m and -m together) comes from a shift of at least M2 + 2 - m, and X'A weighs those rows by aw[m]: a column's mass past a shift k is at most moved(k)"""
-            return sum(aw[m] * moved(M2 + 2 - m, sigf, sgf) for m in range(1, M + 1, 2))
+            return 0.0 if mutate == "land_zero" else sum(aw[m] * moved(M2 + 2 + m if mutate == "land_sign" else M2 + 2 - m, sigf, sgf) for m in range(1, M - 1 if mutate == "land_m" else M + 1, 2))
         def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * land(M2)
         wide = min(beyond(k) for k in range(4, M2 + 2 - M)) + errf if far.q < 1 else np.inf; o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond, land=land, aw=aw); return o
 
@@ -263,7 +263,7 @@ class Point:
     def curvature(s, r, XA, n, w0, e0):
         """C with |X'F''(x)(h, k)| <= C |h||k| on the ball of radius r, by Cauchy's estimate in s and t of x + s h + t k, each on a circle of radius (r2 - r)/2; K(x + h) = A(G) there"""
         def sup(r2): k = 1 / (1 - r2 / w0) if r2 < 0.99 * w0 else np.inf; g = grow(n, s.rf, e0, y1=r2, k=k) if k < np.inf else None; return XA * k * g["G"] if g else np.inf
-        return min((4 * sup(x) / (x - r) ** 2 if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50))
+        return min((4 * sup(x) / (x - r) ** 2 / (100 if mutate == "C_low" else 1) if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50))
 
 
 def main():
