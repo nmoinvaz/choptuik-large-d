@@ -8,8 +8,9 @@ linearized equations itself, order by order in u, from proof/A_all.md section 1.
     python3 mode_box_review.py count POLY --e=1/4000 --a=-0.1 [--want=3] [--out=F.json]
     python3 mode_box_review.py norms POLY RECORDS.jsonl ...     |(1-K)^-1| on the block against the records' X
     python3 mode_box_review.py weights FIELDS.npz               a weighted residual between the nodes of y
-    python3 mode_box_review.py cover POLY RECORDS.jsonl ... --re=-0.1 --fields=A.npz[,B.npz] --cert=nk_box1.json
-                               [--poly2=P2.json --r2=R]         one line's records cover 0 <= Im lam <= omega
+    python3 mode_box_review.py cover POLY RECORDS.jsonl ... --re=-0.1 --fields=A.npz --cert=nk_box1.json
+                               [--fields2=B.npz --poly2=P2.json --cert2=C2.json]
+                               one line's records cover 0 <= Im lam <= omega; A about POLY, B about P2
     python3 mode_box_review.py moved POLY --code=mode_box.py [--e=1/2000 --R=1e-7 --N=14]
                                moved_by's bound against the largest change of a field I find with |dY| + |dw| = R
 
@@ -391,7 +392,8 @@ def cmd_moved(center):
     wmin = center.wc[0] - sum(abs(v) for v in center.wc[1:])
     for r in (6.14e-13, 5e-14, 1e-15):
         k_ = 1 / (1 - 1.01 * r / w)
-        print(f"R {r:.2e}: k - 1 in float64 {k_ - 1:.4e}, needed R/wmin {r / wmin:.4e}")
+        print(f"R {r:.2e}: k - 1 in float64 {k_ - 1:.4e}, needed R/wmin {r / wmin:.4e}, "
+              f"spare of the 1.01 alone {1.01 * r / w - r / wmin:.2e}")
     print("PASS" if not bad else "FAIL")
     return 0 if not bad else 1
 
@@ -416,19 +418,28 @@ def distance(a, b):
 
 
 def cmd_cover(poly, files):
-    """the records of one line, possibly made with two field files of the same solution"""
+    """the records of one line, possibly made with field files about two centers of the same solution"""
     cert = json.load(open(kw["cert"]))
+    cert2 = json.load(open(kw["cert2"])) if "cert2" in kw else None
     first = center_terms(poly)
     wmax = float(first[1][0] + sum(abs(v) for v in first[1][1:])) + float(cert["radius"])
-    shas = [hashlib.sha256(open(f, "rb").read()).hexdigest()[:12] for f in kw["fields"].split(",")]
     recs = [json.loads(v) for f in files for v in open(f)]
     if kw.get("mutate") == "drop":
         del recs[len(recs) // 2]
     re_ = float(kw["re"])
-    bad = []
+    bad, shas = [], []
+    for name, c in (("fields", cert), ("fields2", cert2)):
+        for f in kw[name].split(",") if name in kw else []:
+            shas.append(hashlib.sha256(open(f, "rb").read()).hexdigest()[:12])
+            o = np.load(f)
+            box, R = str(o["box"]).split(), float(o["R"])
+            if c is None or c["closes"] is not True:
+                bad.append(f"{f}: no closed certificate for its center")
+            elif box[:2] != c["box"] or box[box.index("rho") + 1] != c["rho"] or R < float(c["radius"]):
+                bad.append(f"{f}: box {box[:2]}, radius {R:.2e} not covered by the certificate")
     same = {tuple(str(v[k]) for k in ("code", "J", "M", "M2", "Lm", "N1", "re", "mutate")) for v in recs}
-    if len(same) != 1 or recs[0]["re"] != re_ or recs[0]["mutate"] is not None:
-        bad.append(f"records of different runs: {sorted(same)}")
+    if any(v["re"] != re_ or v["mutate"] is not None for v in recs):
+        bad.append(f"records of another line or a faulty run: {sorted(same)}")
     if {v["fields"] for v in recs} - set(shas):
         bad.append(f"records of other field files: {sorted({v['fields'] for v in recs} - set(shas))}")
     at, worst, nu = 0.0, 0.0, 0.0
@@ -442,19 +453,17 @@ def cmd_cover(poly, files):
     if not (worst < 1 and nu < 0.9):
         bad.append(f"a column {worst}, nu {nu}")
     per = {s: sum(v["fields"] == s for v in recs) for s in shas}
-    print(f"Re {re_}: {len(recs)} records {per}, to Im {at:.6f}, omega up to {wmax:.6f}, largest column {worst:.4f}, "
-          f"largest nu {nu:.4f}")
-    if "poly2" in kw:
+    print(f"Re {re_}: {len(recs)} records {per}, {len(same)} settings, to Im {at:.6f}, omega up to {wmax:.6f}, "
+          f"largest column {worst:.4f}, largest nu {nu:.4f}")
+    if "fields2" in kw and cert2 is not None:
         second = center_terms(kw["poly2"])
         if kw.get("mutate") == "far":
             second[1][0] += Fraction(1, 10 ** 8)
-        d = distance(first, second) + float(kw["r2"])
+        d = distance(first, second) + float(cert2["radius"])
         unique = (1 - float(cert["Z"])) / float(cert["C"])
-        print(f"centers: distance + r2 = {d:.3e}, the first box's zero is unique within {unique:.3e}")
+        print(f"centers: distance + second radius = {d:.3e}, the first box's zero is unique within {unique:.3e}")
         if not d < unique:
             bad.append("the second center may be another solution")
-    elif len(shas) > 1:
-        bad.append("two field files and no --poly2")
     for b in bad[:6]:
         print(" ", b)
     print("PASS" if not bad else "FAIL")
