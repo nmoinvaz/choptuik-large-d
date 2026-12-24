@@ -11,7 +11,8 @@ center. The measure is the drop of ln(x/(1 - x)) over a period, drop = ln(x0 (1 
 over the x0 that survive and over eight starting phases: a closed ray has drop = 0, and a ray that reaches the center
 has an infinite drop. At the horizon drop tends to ln P1'(1) = pi kappa/omega, kappa = 1 - <c_x(theta, 1)>, with
 c_x(theta, 1) = (D - 3)(a_h^2 - 1) from the horizon data. c is read over 0 < x < 1 from the state (the kernel's centre
-series, Taylor steps and horizon series) into Chebyshev polynomials on every segment. drop's error is its largest change
+series, Taylor steps and horizon series) into Chebyshev polynomials on every segment; the horizon series is read from
+x = 0.8 (or the last node) on, since at D 100 its radius in 1 - x is 0.30. drop's error is its largest change
 under: every other node left out (two ways), 32 points a segment for 24, and twice the theta steps.
 
 Exit 1 if the c read from neighboring nodes does not join (above 1e-9, or 1e-4 for a converted state, whose join
@@ -50,6 +51,7 @@ STATES = dict(
             "I1326-dh370/scan/full/lift/M64_knone_D10/jump_s_D10.0000.npz",
             "I1326-dh370/scan/full/lift/rs96_M96_knone_D8_s/jump_s_D8.0000.npz",
             "I1326-dh370/scan/full/lift/M64_knone_D7.5_d5/jump_s_D7.5000.npz"])
+XM = 0.8                                            # the horizon series is read from here on, Taylor steps below
 JOIN_A, JOIN_S, ONE_BAR, KAPPA_BAR, SLOPE_BAR = 1e-9, 1e-4, 1e-10, 1e-9, 2e-3
 
 
@@ -195,12 +197,14 @@ class State:
                                           + [z[2 * M + 4 * M * len(self.nodes):]])
         zh, zl = blocks(self.zh), blocks(self.zl)
         s = self.solver if len(keep) == len(self.nodes) else self.make(dict(self.meta, nodes=nodes))
-        breaks = [0.0] + nodes + [1.0]
+        breaks = [0.0] + nodes + ([XM] if nodes[-1] < XM else []) + [1.0]
         F = []
         for i, (a, b) in enumerate(zip(breaks, breaks[1:])):
             x = points(a, b, t)
             step = min(self.step[keep[i - 1]:keep[i]]) if 0 < i < len(nodes) else 0.004
-            h, low = renode(s, zh, zl, nodes, [float(v) for v in x], M, h=step)
+            out = i == len(nodes) and b < 1                          # the last node to XM, outward
+            h, low = renode(s, zh, zl, nodes, [float(v) for v in x], M, h=min(self.step[-1], 0.004) if out else step,
+                            beyond="integrate" if out else "horizon")
             c = (np.asarray(h) + np.asarray(low))[2 * M:2 * M + 4 * M * n].reshape(n, 4, M)[:, 3]
             if not np.isfinite(c).all():
                 raise SystemExit(f"the state cannot be read between {a:g} and {b:g}")
@@ -238,10 +242,14 @@ class State:
             xs[-1] = b
             h, low = s.integrate(self.zh, self.zl, node(self.zh, i), node(self.zl, i), xs)
             worst = max(worst, np.abs(c(h) + c(low) - stored(i + 1)).max())
-        for i, x in ((0, nodes[0] * (1 - 1e-12)), (len(nodes) - 1, nodes[-1] * (1 + 1e-12))):
-            h = renode(s, self.zh, self.zl, nodes, [x], M)[0]
-            worst = max(worst, np.abs(h[2 * M + 3 * M:2 * M + 4 * M] - stored(i)).max())
-        return worst
+        c_of = lambda h: h[2 * M + 3 * M:2 * M + 4 * M]                 # noqa: E731
+        worst = max(worst, np.abs(c_of(renode(s, self.zh, self.zl, nodes, [nodes[0] * (1 - 1e-12)], M)[0]) - stored(0)).max())
+        if nodes[-1] < XM:                                              # at XM, the Taylor steps against the horizon series
+            h, low = renode(s, self.zh, self.zl, nodes, [XM], M, h=min(self.step[-1], 0.004), beyond="integrate")
+            want, x = c_of(h + low), XM
+        else:
+            want, x = stored(len(nodes) - 1), nodes[-1] * (1 + 1e-12)
+        return max(worst, np.abs(c_of(renode(s, self.zh, self.zl, nodes, [x], M)[0]) - want).max())
 
 
 def state():
