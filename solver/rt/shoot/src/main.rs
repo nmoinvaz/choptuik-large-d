@@ -7,16 +7,10 @@
 //!   rtshoot walk OUTDIR --to=D                               the same walk, resumed from OUTDIR/last.txt
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full (without it f64, then full
-<<<<<<< HEAD
 //! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
 //! --jkt and --jks (its orders in the steps and in the two series) and --slow=N (stop after N steps in a row with new
 //! Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in newton). A state is a text file: `rtshoot 1`,
 //! then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
-=======
-//! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends) and
-//! --slow=N (stop after N steps in a row with new Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in
-//! newton). A state is a text file: `rtshoot 1`, then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
->>>>>>> 683e3cb (rtshoot: refuse a walk's step when the f64 solve fails)
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 //!
 //! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
