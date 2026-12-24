@@ -144,24 +144,27 @@ Trusted: python-flint/FLINT, numpy's products (IEEE float64 and any summation or
 
 ## 5. The runs
 
-In `solver/inner_conv/`, 1 to 4 minutes each with 5 or 6 threads. START is a state of `conv.py` with 21 harmonics and 46
-powers, or a center saved by `--save=`.
+In `solver/inner_conv/`, 1 to 8 minutes each with 3 threads. START.npz is a state of `conv.py` with 21 harmonics and 46
+powers, and the first run writes CENTER.json, from which the last two start.
 
-    nk_cert.py START 80 45 --M2=105 --d1=16 --rho=37/1024
+    nk_cert.py START.npz 60 31 --M2=89 --rho=41/1024 --Jc=170 --Mc=85 --goal=1e-23 --save=CENTER.json
+    nk_cert.py START.npz 80 45 --M2=105 --d1=16 --rho=37/1024
     nk_cert.py CENTER.json 50 27 --M2=85 --rho=41/1024 --Jc=90 --Mc=51 --goal=1e-14
     nk_cert.py CENTER.json 60 31 --M2=89 --rho=46/1024 --Jc=90 --Mc=51 --goal=1e-14
 
 | ρ | block J, M | center J_c, M_c | R | Z | C | r | Δ |
 |---|---|---|---|---|---|---|---|
-| 37/1024 | 80, 45 | 80, 45 | 7.94×10⁻¹² | 0.3800 | 6.55×10⁷ | 2.56×10⁻¹¹ | 1.6438937451 ± 3.7×10⁻¹¹ |
-| 41/1024 | 50, 27 | 90, 51 | 1.18×10⁻¹¹ | 0.6580 | 1.86×10⁷ | 6.90×10⁻¹¹ | 1.6438937451 ± 5.6×10⁻¹¹ |
-| 46/1024 | 60, 31 | 90, 51 | 1.03×10⁻⁹ | 0.7390 | 8.76×10⁶ | 7.88×10⁻⁹ | 1.64389375 ± 8.3×10⁻⁹ |
+| 41/1024 | 60, 31 | 170, 85 | 3.29×10⁻¹⁹ | 0.5185 | 1.86×10⁷ | 1.4×10⁻¹⁸ | 1.643893745125357514 ± 8.7×10⁻¹⁹ |
+| 37/1024 | 80, 45 | 80, 45 | 7.94×10⁻¹² | 0.3800 | 6.55×10⁷ | 2.6×10⁻¹¹ | 1.6438937451 ± 3.7×10⁻¹¹ |
+| 41/1024 | 50, 27 | 90, 51 | 9.49×10⁻¹² | 0.6580 | 1.86×10⁷ | 5.6×10⁻¹¹ | 1.6438937451 ± 5.0×10⁻¹¹ |
+| 46/1024 | 60, 31 | 90, 51 | 1.02×10⁻⁹ | 0.7390 | 8.76×10⁶ | 7.9×10⁻⁹ | 1.64389375 ± 8.3×10⁻⁹ |
 
-All exit 0. ± is the radius of the ball in which the zero is the only one. The stored Δ at D = ∞ from 20 full solves,
-1.64389374512536, lies inside each.
+All exit 0, and all in `data/nk_certificates.csv` (logs `inf_*.log`). ± encloses Δ of the one zero in the ball of radius
+r. The value from 20 full solves, 1.643893745125357513722869 (README), lies inside each.
 
-Controls, all exit 1: `--mutate=square` (1/8 for the 1/4 in c), `--mutate=shift` (the center's ω moved by 10⁻⁶),
-`--mutate=inverse` (X′ times 2.1; any X′ that keeps Z below 1 is allowed, so a factor 1.7 still closes).
+Controls, the third command with one more option, all exit 1: `--mutate=square` (1/8 for the 1/4 in c) gives Z = 24477,
+`--mutate=shift` (the center's ω moved by 10⁻⁶) R = 1.6×10⁻³, and `--mutate=inverse` (X′ times 2.1) Z = 1.21. Any X′
+that keeps Z below 1 is allowed, so a factor 1.7 still closes.
 
 ## 6. Finite dimensions
 
