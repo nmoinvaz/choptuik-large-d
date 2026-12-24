@@ -24,6 +24,8 @@ Eliminating k gives 1 - K(lambda) of A_all_modes.md section 1, and the multiplic
              whole grid, which holds what the cut at J and M leaves out; also the centre file's sha256 in the json),
              --tj=T (spectrum: the further similarity (h_j, k_j) -> T^-j (h_j, k_j), that is the coefficients taken at the radius rho/T. The eigenvalues
              are unchanged in exact arithmetic; the condition numbers, and so float64's error, are not. The second solution needs T = 0.7),
+             --ulp=SEED (every coefficient of the fields Y, c, W, Z, G moved by one unit in the last place, signs from SEED: does a result
+             depend on one rounding),
              --eps=1.3e-14 (the size of the error of Y, in the norm of A_all.md section 2, that the data term allows), --rho_p=0.9
     mutations (each must make the command exit 1): omega (center's omega + 1e-3), scale (G * (1 + 1e-3)), drop (no c h in
     the k equation), line (the line at Re lambda = 0.5, with the claim 3 kept).
@@ -72,7 +74,12 @@ def fields(rho, om, Y):
     return dict(Y=Y, c=c, W=W, Z=Z, G=G, om=om, rho=rho)
 
 
-def fld(path): return fields(*load(path))
+def fld(path):
+    F = fields(*load(path))
+    if "ulp" in kw:
+        rng = np.random.default_rng(int(kw["ulp"]))
+        for k in ("Y", "c", "W", "Z", "G"): F[k] = F[k] * (1 + 2.0 ** -52 * rng.choice([-1.0, 1.0], size=F[k].shape))
+    return F
 
 
 # ---- the operator on arrays (used for the checks: no matrices) --------------------------------------------------------------
