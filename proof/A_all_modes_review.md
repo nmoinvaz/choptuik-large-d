@@ -124,7 +124,7 @@ it must and that its rounding is covered as stated.
 | K, F0, X, V, W̃, B̂, X̂ | any choice is valid | not used as bounds | fine |
 | col, N0, nb, H, Np, Nm | ‖N(t)‖ on the disc | g (col·\|B̂\| + 1), and `dlt` = rest(D + 1) + eta·rest(0)·1.01 | fine |
 | `nu` | column sums of N | times 1 + 1e-9, refused from 0.9 | fine |
-| `rz`, `ry`, `eq`, `qc` | residuals of Z and Y, Y(t) P K e | being replaced on the branch | left for the new commit |
+| `rz`, `ry`, `eq`, `qc` | residuals of Z and Y, Y(t) P K e | replaced at e4ce67c25 | see section 3 |
 | `ec` | error of s by column, \|Y(t)\| r_Z | times 1 + 1e-9, plus 2e-15 k Σ\|Z_m\| r^m | fine |
 | `es`, `eps` | s̄⁻¹ (s − s̄) | times 1 + 1e-9, refused above 0.1 | fine |
 | x, `sing` | columns of Z s⁻¹ Y P K e | 4e-16 (len W + k + 4) on the moduli | fine |
@@ -178,6 +178,10 @@ so `h(len(Z) - 1 - m)` is right. The border's U, V do not depend on x and have n
 entry through at most some 1e4 field coefficients times entries of Z or Y of at most 1e11, and in the sum weighted by
 r^m the recursions amplify it by at most 1/(1 − q) \lt 2. That is below 1e-32. One such sentence in the docstring
 would do.
+
+**The note's new text** (7d117906e, "r_Z and r_Y in integers") states what the code does. "They add up to less than
+10⁻³⁰ an entry" is the claim above, stated without the count. The order-by-order recursion, the list of what enters
+exactly and the bound of the error of s as |Y(t)| r_Z agree with `Thin` and `piece`.
 
 ## 4. The probe
 
