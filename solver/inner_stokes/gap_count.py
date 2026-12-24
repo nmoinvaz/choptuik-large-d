@@ -161,7 +161,8 @@ def cells(o):
             out = csv.writer(fh, lineterminator="\n")
             out.writerow("gap,A0,A1,w0,w1,level,winding,max_step_deg,class,sheet_residual,reason".split(","))
             out.writerows(rows)
-    print(f"SHEETS {'PASS' if ok_all else 'FAIL'}: largest residual {worst:.2e}" + (f" [mutated: {mut}]" if mut else ""))
+    note = f" [mutated: {mut}]" if mut else ""
+    print(f"SHEETS {'PASS' if ok_all else 'FAIL'}: largest residual {worst:.2e}{note}")
     return 0 if ok_all else 1
 
 
