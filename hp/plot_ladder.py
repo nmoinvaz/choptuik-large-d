@@ -113,12 +113,12 @@ def main(argv):
     svg = Svg(900)
     xm, ym, y, c = panel(svg, 26, 300, f"The {word} echoing solutions found so far: echo period",
                          "Each line is a different solution of the same equations. Marks are solved points (every third D for solution 1). Hover for a value.",
-                         "echo period Δ", names, period, lambda n, D: value(period[n], D), 0.01, lambda v: f"{v:g}")
+                         "echo period Δ", names, period, lambda n, D: value(period[n], D), 0.025, lambda v: f"{v:g}")
     ends(svg, xm, ym, c)
     less = lambda n, D: 1000 * (value(period[n], D) - value(period["known"], D))  # noqa: E731
     xm, ym, y, c = panel(svg, y + 84, 380, "The same, less solution 1's period",
                          "Rings mark where two solutions have the same period. The crossings are spread out: no D has them all equal.",
-                         "Δ less solution 1's (thousandths)", names, period, less, 4, lambda v: f"{v:g}")
+                         "Δ less solution 1's (thousandths)", names, period, less, 12, lambda v: f"{v:g}")
     ends(svg, xm, ym, c)
     print("| pair | D | echo period there |\n|---|---|---|")
     for a, b in itertools.combinations(names, 2):
