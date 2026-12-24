@@ -262,6 +262,12 @@ H_e′ strongly (dominated convergence: each term of ‖(H_e − H_e′)f‖ is 
 difference from the identity acts as e₁(2j + 2) on the power j, which is unbounded in j. So the strong sense is all
 there is at 0.
 
+**The two routes the task names.** *Uniqueness and compactness*: a closed ball of X is not compact, and the sequence
+x*(e_k) has no a priori decay of its coefficients uniform in k, so a convergent subsequence is not available; the
+contraction below replaces it and needs no compactness. *The implicit function theorem at each e*: it needs F_e(x)
+to be differentiable in e. That holds for e > 0 (Proposition C2) and fails at e = 0, where H_e − 1 is not small in
+operator norm. So the IFT gives analyticity on (0, b] and the contraction gives continuity at 0.
+
 **Proposition C1 (continuity).** x*(e), the zero in B(x̄(e), r_u), is a continuous function [a, b] → X. In particular
 ω*(e) and Δ = 2π/ω*(e) are continuous in e, including e = 0 (D = ∞) when a = 0.
 
