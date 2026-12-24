@@ -49,8 +49,8 @@ invertible and continuous at a*, because S(a*) = 0 gives DS(a*) = 𝔐(a*)Df(a*)
 (Theorem A's J_D) and coefficients against a basis of fast solutions holomorphic in a (Lemma B4.P step 8). D2 is a
 property, not a function. D3 has the same zeros (A_stokes_link §3.2). Its limit c(a) is not shown here to be
 differentiable in a: that needs the limit to be uniform in a. For the linearized jump g below, D3's coefficient exists
-and solution ↦ coefficient is a bijection (Levinson, A_stokes_link §1.2), so a′ ↦ (coefficient of g) is injective. The
-late coefficients of the linearized series measure that map (section 8).
+and solution ↦ coefficient is a bijection (Levinson, A_stokes_link §1.2), so a′ ↦ (coefficient of g) is injective.
+Section 8 reads that map from late coefficients, through a large-order relation that is not proved here.
 
 ## 2. The derivative of the sums (*proved*, given H1)
 
@@ -65,7 +65,8 @@ It is polynomial. Its leading matrix at u = 0 has zero rows for P, C and their v
 are O(u) for every Z. In the V rows, the coefficient of V is ½I + [(C − 1)·] + ½[(C − 1)[(C − 1)·]], which is ½I at
 C(0) = 1. Its derivative along Ŵ carries δC(0) = 0, as C(0) = 1 for every a. So δV in the doubled V rows has the
 block ½I, and V does not enter them: the leading matrix is diagonalizable with eigenvalues 0 and ½. H1 applies with the
-same sectors and the one singular direction arg u = 0 (*checked* numerically at random data by `simple_zero_check.py`). It gives sums
+same sectors and the one singular direction arg u = 0 (*checked* numerically at random data by
+`simple_zero_check.py`). It gives sums
 (Z^±, W^±) with Ŵ as Gevrey-1 expansion of W^±, and Z^± are the sums of Ẑ as before.
 
 S needs W^± = ∂_(a′)Z^±. [B3_borel.md](B3_borel.md) §7.2, Lemma B4.P (*proved*, given H1): Z^±(u; a) is holomorphic in
@@ -156,3 +157,42 @@ the jump, whose constants in H1 are not explicit. Theorem A(M ≤ 7) gets its bo
 **Not claimed.** One zero per M, not all zeros of S. Nothing uniform in M, and nothing at M = ∞, where H1 has no
 counterpart. A_all_truncation §11 (b) lists simplicity of these zeros as not following for M > 7; it follows here,
 given H1.
+
+## 8. Checks (*numerical evidence*; `simple_zero_check.py`, M = 1 and 3)
+
+The script is [simple_zero_check.py](../solver/inner_conv/simple_zero_check.py), its numbers are in
+`solver/inner_conv/data/simple_zero.csv`. The data here are (A, ω/ω∞, B₃, C₃), at the zero to 600 bits, series to j =
+200. The linearized recurrence is written in the model's variables P, Q, C and compared with the tangent columns of
+`conv_mp.py`. L is the (M + 1) × (M + 1) matrix of leading late coefficients of the linearized series.
+
+| criterion | M = 1 | M = 3 |
+|---|---|---|
+| leading matrix of section 2 at random data, max of A₀(A₀ − ½) | 1.1×10⁻⁷¹ | 3.4×10⁻⁷¹ |
+| recurrence against `conv_mp.py`'s columns, relative | 8.1×10⁻¹⁷⁸ | 6.1×10⁻¹⁷⁹ |
+| L, smallest singular value (rows and columns scaled to 1) | 0.62 | 0.72 |
+| L, two fit windows, relative | 6.0×10⁻¹⁸ | 6.9×10⁻¹⁰ |
+| L from the other harmonics against the eigenvector's ratios | 6.3×10⁻¹⁹ | 9.9×10⁻¹⁰ |
+| L against a central difference of the value series, step 10⁻²⁰ | 7.8×10⁻³⁸ | 2.2×10⁻³⁴ |
+| planted: the θ-shift column over L | 5.7×10⁻¹⁰¹ | 9.2×10⁻⁶¹ |
+| jump at ξ = 0.2: Newton step it implies at the zero | 8.7×10⁻¹¹ | 1.7×10⁻¹¹ |
+| jump at ξ = 0.2: ‖J⁻¹δJ‖, δJ between steps h and 2h | 3.0×10⁻⁵ | 5.1×10⁻⁴ |
+
+L is nonsingular at both. That L stands for DS rests on the large-order relation between late coefficients and the first
+exponential, which is used here and not proved. The lateral jump J, in double precision and with no late coefficient, is nonsingular at both
+beyond its difference error.
+
+**Against the certified box (M = 3).** At ξ = 0.3 the difference quotient of J agrees with the box's Jacobian in the
+same variables to 2.2×10⁻⁶ of each column; the box's own radius is 3.6×10⁻⁶. That does not check the determinant. The
+certified matrix is ill-conditioned there (smallest scaled singular value 3.0×10⁻⁷), and ‖J_box⁻¹(J − J_box)‖ is 8.7.
+Its nonsingularity rests on the box's Krawczyk test. No change of variables from L to J is computed here (it needs the
+fast solutions at ξ), so L and J are not compared by ratios or by sign.
+
+**Controls,** each exit 1: `--mutate=leading` (C(0) varies) fails the first row; `sign` (one sign in the linearized
+recurrence) the second, sixth and seventh; `moved` (A × 1.001) the fit windows, harmonics, planted column, Newton step
+and box comparison; `column` (two box columns exchanged) the box comparison; `deep` (J at ξ = 0.13, below the noise)
+both jump rows.
+
+**Two cautions.** `lateral_np.jump` with its default r1 = 0.3 turns to the real axis at |ξ| = 0.3. At the M = 3 zero it
+returns J₁ of order 10³ instead of 0, so the script turns at 0.2, as `certify_M.py` does. And the first criterion on J,
+a scaled singular value above 0.01, fired at M = 3; the certified matrix fails it too, so it measured conditioning. It
+was replaced by ‖J⁻¹δJ‖ \lt 0.1, chosen after the numbers were seen.
