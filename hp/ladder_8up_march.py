@@ -2,7 +2,7 @@
 """March one solution up in D from solved states on one grid, the predictor built up from the first one (#1326).
 
     python3 ladder_8up_march.py OUT_DIR SEED.npz [...] --to=74 [--miss=1e-7] [--h0=1e-6] [--h1=1e-3] [--kf=5] [--threads=2]
-                                [--solves=N]
+                                [--it=16] [--solves=N]
 
 Each D starts from the polynomial in D through the last solved states, of degree up to 5, and takes Newton on the whole tied
 system with the rule of ladder_8up_double.py. The tail's ties are the start's own ratios, which a polynomial of states with the
@@ -10,7 +10,7 @@ same ratios keeps. The horizon series' length ks is the last seed's.
 
 The first step is --h0 from one state (a constant start), the second --h1 along the secant. After that the step is the longest,
 up to four times the last, for which the predictions of degree k and k - 1 differ by --miss or less in the weighted unknowns.
-A D is solved at |F| 1e-31 or less within 8 steps. One that needs more than 5 halves the next step, and one not solved is
+A D is solved at |F| 1e-31 or less within --it steps. One that needs more than 5 halves the next step, and one not solved is
 retried at half the step; under 1e-10 the march ends. Exit 0 where --to is reached.
 """
 import os
@@ -68,7 +68,7 @@ def longest(known, D, w, tol, top):
     return low
 
 
-def solve(meta, D, start, kf, threads):
+def solve(meta, D, start, kf, threads, it):
     """(state or None, |F|, steps, steps until |F| was 1e-31, first Newton step) at D from start"""
     M = int(meta["M"])
     z, q = own_tail([C(p) for p in start], M, kf, 23)
@@ -87,7 +87,7 @@ def solve(meta, D, start, kf, threads):
         return None
 
     full.watch = watch
-    got = at(full, z, (np.zeros(0), np.zeros(0)), np.zeros(0), 0.0, it_max=8, show=True)
+    got = at(full, z, (np.zeros(0), np.zeros(0)), np.zeros(0), 0.0, it_max=it, show=True)
     first = steps[0] if steps else 0.0
     if got is None or got[4] > 1e-31 or (steps and steps[-1] > 1e-12):
         return None, None, len(steps), None, first
@@ -96,7 +96,7 @@ def solve(meta, D, start, kf, threads):
 
 
 def main(argv):
-    o = dict(miss="1e-7", h0="1e-6", h1="1e-3", kf="5", threads="2", solves="1000")
+    o = dict(miss="1e-7", h0="1e-6", h1="1e-3", kf="5", threads="2", it="16", solves="1000")
     o.update(a[2:].split("=", 1) for a in argv if a.startswith("--"))
     out, *seeds = [a for a in argv if not a.startswith("--")]
     os.makedirs(out, exist_ok=True)
@@ -134,7 +134,7 @@ def main(argv):
         k = min(len(known), 6) - 1
         print(f"D {name} (step {mp.nstr(h, 3)}, degree {k}): starts at Delta {mp.nstr(delta(start), 14)}", flush=True)
         at_D = dict(meta, D=float(next_D), D_str=name)
-        z, nF, n, need, first = solve(at_D, name, start, int(o["kf"]), int(o["threads"]))
+        z, nF, n, need, first = solve(at_D, name, start, int(o["kf"]), int(o["threads"]), int(o["it"]))
         took = time.time() - t0
         if z is None:
             print(f"  NOT SOLVED after {n} steps, first step {first:.1e}, {took:.0f} s", flush=True)
