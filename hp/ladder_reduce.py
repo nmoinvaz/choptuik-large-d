@@ -202,7 +202,9 @@ class Reduced:
             q = min(1.0, 0.3 / big) if big > 0 else 1.0
             for _ in range(12):
                 zn, new = move(z, q * dh[:L], q * dl[:L]), s[0] + q * dh[L:]
-                sn = (new, (s[0] - new) + q * dh[L:] + s[1] + q * dl[L:])
+                low = (s[0] - new) + q * dh[L:] + s[1] + q * dl[L:]
+                hi = new + low
+                sn = (hi, (new - (hi - (hi - new))) + (low - (hi - new)))        # two_sum: stage() reads the first part alone
                 fn = self.F(zn, sn)
                 fine = np.isfinite(np.asarray(fn[0])).all()
                 theta = size(step(fn, gap(zn))) / d0 if fine and d0 > 0 else (0.0 if fine else np.inf)
