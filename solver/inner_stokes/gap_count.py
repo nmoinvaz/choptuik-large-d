@@ -5,6 +5,8 @@ count had covered, with third_zero.py's tuned r1 (xi1 0.12, 128 bits, Taylor ord
     gap3  A 0.25-1.65 x w/w_inf 1.05-3.05        gap4  A 1.65-3.95 x w/w_inf 1.80-3.05
     gap5  A 3.95-5.55 x w/w_inf 1.45-2.45        gap6  A 3.95-5.55 x w/w_inf 0.30-1.10
     gap10 A 5.55-7.15 x w/w_inf 0.30-1.10
+gap10 is tuned at xi1 0.15 (third_zero.py points --rho=0.15): at 0.12 its |r1| above A = 6 is 1e-25 to 1e-23 and the
+sheet test's median residual 85 times that at 0.15.
 D is a folder of raw I1326-win2-gap/ (of choptuik-large-d-raw); D/gapN holds gap N's g_grid.jsonl and its records,
 D/known the known-answer box. A gap without a grid in D is left out.
 
