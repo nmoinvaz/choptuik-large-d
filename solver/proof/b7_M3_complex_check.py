@@ -12,10 +12,16 @@ N(z) = z^-Lam V^-1 with V Lam V^-1 = G the generator at z = 0 (columns of V of u
 I + R~ = Theta(z1) + N(u*) w_P(z1) V z1^Lam z1 (fast start u_P = z1 u_Phi); Sigma = sup_s ||Theta(s)||, row-sum norm.
 x = (A, w/w_inf, B3, C3) = the lemma S centre FPM.ZEROS[3] plus delta (four complex numbers).
 
-    python3 b7_M3_complex_check.py run --out=f.json [--set=base|small|big] [--procs=4] [--mutate=NAME]
-    python3 b7_M3_complex_check.py analyze --in=f.json [--rec=RECORD.json] [--mutate=NAME] [--fail=...]
-Mutations (analyze or run must then exit 1): conj (conjugate of omega in the vector field), rec1e-3 (record bound lowered by 1e-3
-of itself), big (the set 'big': |delta| 1000 times larger, against the stored bounds). Needs numpy, scipy; no 80-bit longdouble.
+    python3 b7_M3_complex_check.py run --set=base|small|big|worst --out=f.json [--procs=4] [--only=a,b] [--base=base.json] [--mutate=conj]
+        base: centre, four forward differences (step 1e-6) and six points with |delta_j| = 2e-9 (4 phases + 2 square corners); small and
+        big: the same points x 250 (5e-7) and x 1000 (2e-6); worst: square corners that maximize the first-order rise (from base.json)
+    python3 b7_M3_complex_check.py analyze --in=base.json [--also=small.json,big.json,worst.json]      derivatives, holomorphy check (exit 1 on a fail)
+    python3 b7_M3_complex_check.py compare --rec=flow_cx_2e-9_0.00855.json --pts=a.json,b.json [--only=p0,wR] [--mutate=rec1e-3]
+        norms and the 4 x 4 matrix V(I+R~)V^-1 against the author's polydisc record, entry by entry
+    python3 b7_M3_complex_check.py frame --rec=seg_cx_2e-9_0.00855.json [--set=base|small|big] [--mutate=rec1e-3]   ||V||, ||V^-1||, mu, delta
+    python3 b7_M3_complex_check.py krawczyk [--lnn=102.5] [--kappa=1.0001] [--lnCE=87.457] [--mutate=E1e6]     B7's inequality by hand (step 4)
+Controls (exit 1 wanted): run --mutate=conj then analyze; compare --mutate=rec1e-3; compare of the worst-phase points of `big` (2e-6) against the
+2e-9 record; frame --set=big; krawczyk --kappa=100, --mutate=E1e6. Needs numpy, scipy; no 80-bit longdouble.
 """
 import json
 import math
@@ -29,7 +35,7 @@ OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a 
 POS = [a for a in sys.argv[1:] if not a.startswith("--")]
 CMD = POS[0] if POS else "analyze"
 MUT = OPTS.get("mutate")
-if MUT not in (None, "conj", "rec1e-3", "big", "kappa"):
+if MUT not in (None, "conj", "rec1e-3", "E1e6"):
     print(f"unknown mutation {MUT}")
     sys.exit(2)
 _ARGV = sys.argv
@@ -324,7 +330,10 @@ def cmd_krawczyk():
     """step 4: Krawczyk's inequality for F = J_D + Q on A(3)'s box, by hand, with the tail (eps_L = 0.1005) kept. Shares the stored real
     records only: kdata of b7_M3.py (A(3)'s box run: Y, the products Y g(p^) and Y Dg(X)); the rest is written here.
     Inputs from B7_M3_review.md 3 (the tail kept): l~ rows 2.70e-6 (nu = 1), 6.91e-6 (nu = 3), ||(I+R~)^-1|| = 1.2365, ln C_E = 87.457
-    (u* chain). Row i of the test: |Y g|_i + sum_j mag(I - Y J)_ij w_j + ||Y_i||_1 Q (1 + kappa sum_j w_j / r_j) < w_i."""
+    (u* chain; 113.368 on the J1 chain). Row i of the test, for kappa = sup over the polydisc / the real bound of Q:
+        |Y g|_i + sum_j mag(I - Y J)_ij w_j + sum_k |Y_ik| Q_k (1 + kappa sum_j w_j / r_j) < w_i,   Q_k = l~_k ||(I+R~)^-1|| C_E / n,
+    r_j = R_j - w_j (Cauchy radii), R = 10 w. Exit 0 iff every row holds at --lnn (default 102.5) and --kappa (default 1.0001).
+    Mutations: E1e6 (C_E x 10^6), --kappa=100 (a polydisc bound 10^2 times the real one): exit 1."""
     a0 = sys.argv
     sys.argv = [a0[0]]
     import b7_M3 as B7
@@ -337,56 +346,105 @@ def cmd_krawczyk():
     c = [ab(Yg[i]) for i in range(m)]
     Esum = [sum(ab((1 if i == j else 0) - YJ[i][j]) * w[j] for j in range(m)) for i in range(m)]
     relmar = [1 - (c[i] + Esum[i]) / w[i] for i in range(m)]
-    lnCE = float(OPTS.get("lnCE", "87.457"))
+    lnCE = float(OPTS.get("lnCE", "87.457")) + (math.log(1e6) if MUT == "E1e6" else 0.0)
     inv = float(OPTS.get("inv", "1.2365"))
-    ell = [float(OPTS.get("ell1", "2.70e-6")), float(OPTS.get("ell1", "2.70e-6")), float(OPTS.get("ell3", "6.91e-6")), float(OPTS.get("ell3", "6.91e-6"))]
+    ell = [float(OPTS.get("ell1", "2.70e-6"))] * 2 + [float(OPTS.get("ell3", "6.91e-6"))] * 2
     R = [float(OPTS.get("Ro", "1e-9"))] * 2 + [float(OPTS.get("Ri", "4e-15"))] * 2
     dq = sum(w[j] / (R[j] - w[j]) for j in range(m))
     ln = float(OPTS.get("lnn", "102.5"))
-    En = math.exp(lnCE - ln)
-    print(f"A(3) box: w = {w}, ||Y_i||_1 = {['%.4g' % x for x in Ynorm]}, relative margins without Q {['%.4f' % x for x in relmar]}")
-    print(f"ln n = {ln}: E_n = e^{lnCE - ln:.3f} = {En:.3e}; Q_nu = ell_nu {inv} E_n = {['%.3e' % (e * inv * En) for e in ell]}; sum_j w_j/r_j = {dq:.4f} "
-          f"(R = 10 w)")
-    kmax = None
-    for kap in (1.0, 1.0001, 1.0025, 10.0, 100.0):
-        rows = []
+    kap0 = float(OPTS.get("kappa", "1.0001"))
+
+    def margins(lnx, kap, conservative=False):
+        En = math.exp(lnCE - lnx)
+        out = []
         for i in range(m):
-            q = sum(ab(Y[i, k]) * ell[k] * inv * En for k in range(m))      # sum_k |Y_ik| Q_k, componentwise
-            qmax = Ynorm[i] * max(ell) * inv * En                           # b7_core's version: the largest row of l~ for every k
-            t_real = q / w[i]
-            t_der = q * kap * dq / w[i]
-            rows.append((relmar[i], t_real, t_der, relmar[i] - t_real - t_der, relmar[i] - qmax / w[i] * (1 + kap * dq)))
-        print(f"kappa {kap:g}: " + "; ".join(f"row {i}: margin {r[0]:.4f} - real {r[1]:.4f} - Cauchy {r[2]:.4f} = {r[3]:+.4f} (b7_core {r[4]:+.4f})" for i, r in enumerate(rows)))
-    # the break-even kappa per row, and the ln n at which Krawczyk fails, at kappa = 1.0001 and 1e6
+            q = Ynorm[i] * max(ell) * inv * En if conservative else sum(ab(Y[i, k]) * ell[k] * inv * En for k in range(m))
+            out.append((relmar[i], q / w[i], q * kap * dq / w[i], relmar[i] - q / w[i] * (1 + kap * dq)))
+        return out
+    print(f"A(3) box: w = {w}, ||Y_i||_1 = {['%.4g' % x for x in Ynorm]}, margins without Q {['%.4f' % x for x in relmar]}; sum_j w_j/r_j = {dq:.4f}")
+    print(f"ln n = {ln}: E_n = e^{lnCE - ln:.3f} = {math.exp(lnCE - ln):.3e}; Q_nu = l~_nu {inv} E_n = {['%.3e' % (e * inv * math.exp(lnCE - ln)) for e in ell[::2]]}")
+    for kap in (1.0, 1.0001, 1.0025, 10.0, 31.0, 100.0):
+        mg = margins(ln, kap)
+        print(f"  kappa {kap:g}: " + "; ".join(f"row {i}: {r[0]:.4f} - real {r[1]:.4f} - Cauchy {r[2]:.4f} = {r[3]:+.4f}" for i, r in enumerate(mg)))
     for i in range(m):
-        q = sum(ab(Y[i, k]) * ell[k] * inv * En for k in range(m))
-        kb = (relmar[i] - q / w[i]) / (q * dq / w[i])
-        print(f"row {i}: kappa that exhausts the row at ln n = {ln}: {kb:.4g}")
-    ok = True
-    for kap in (1.0001, 1.0025):
-        for i in range(m):
-            q = sum(ab(Y[i, k]) * ell[k] * inv * En for k in range(m))
-            ok &= relmar[i] - q / w[i] * (1 + kap * dq) > 0
-    thr = {}
-    for kap in (1.0, 1.0001, 1.0025, 10.0, 100.0):
-        lo = None
-        for t in range(0, 4001):
-            lnx = 90 + t * 0.005
-            En_ = math.exp(lnCE - lnx)
-            if all(relmar[i] - sum(ab(Y[i, k]) * ell[k] * inv * En_ for k in range(m)) / w[i] * (1 + kap * dq) > 0 for i in range(m)):
-                lo = lnx
-                break
-        thr[kap] = lo
-    print("smallest ln n at which Krawczyk's inequality holds (componentwise Q, tail kept): " + ", ".join(f"kappa {k:g}: {v}" for k, v in thr.items()))
-    if MUT == "kappa":                                  # a kappa 1e6 times too small a Cauchy term must be caught: the test fails
-        ok &= relmar[2] - 1e12 > 0
-    print("checks: PASS" if ok else "checks: FAIL")
+        r = margins(ln, 1.0)[i]
+        print(f"  row {i}: kappa that exhausts it at ln n = {ln}: {(r[0] - r[1]) / (r[1] * dq):.4g}")
+    for cons in (False, True):
+        thr = {}
+        for kap in (1.0, 1.0001, 1.0025, 10.0, 100.0):
+            thr[kap] = next((90 + t * 0.005 for t in range(0, 8001) if all(r[3] > 0 for r in margins(90 + t * 0.005, kap, cons))), None)
+        print(f"  smallest ln n of Krawczyk (K(B) in int B), {'every row with the largest l~ (b7_core)' if cons else 'componentwise Q'}: "
+              + ", ".join(f"kappa {k:g}: {v:.3f}" for k, v in thr.items()))
+    ok = all(r[3] > 0 for r in margins(ln, kap0))
+    print(f"Krawczyk at ln n = {ln}, kappa = {kap0:g}: {'every row holds' if ok else 'a row FAILS'}")
     return 0 if ok else 1
+
+
+def cmd_compare():
+    """my point values against the author's polydisc record of the label flow (--rec=flow_cx_2e-9_0.00855.json, the file of b7_M3_complex.sh):
+    ||R~||, ||(I+R~)^-1||, Sigma below the record's bounds, and the 4 x 4 matrix V (I + R~) V^-1 inside the record's ball entry by entry
+    (distance <= sqrt 2 x the stored radius, as flowcmp: the record stores max(Re rad, Im rad)). --pts=a.json,b.json (the sets of `run`, not
+    the centre or the derivative points). --mutate=rec1e-3 lowers every bound and radius of the record by 1e-3 of itself: exit 1."""
+    rec = json.load(open(OPTS["rec"]))
+    f = 1 - 1e-3 if MUT == "rec1e-3" else 1.0
+    bad, worst, n = [], 0.0, 0
+    for fn in OPTS["pts"].split(","):
+        d = json.load(open(fn))
+        d.pop("_meta", None)
+        for k, r in d.items():
+            if k in ("centre", "d0", "d1", "d2", "d3") or ("only" in OPTS and k not in OPTS["only"].split(",")):
+                continue
+            n += 1
+            for key, rk in (("normR", "norm_R"), ("norminv", "norm_IR_inv"), ("Sigma", "Sigma")):
+                if r[key] > rec[rk] * f:
+                    bad.append((os.path.basename(fn), k, key, r[key], rec[rk] * f))
+            mine = np.array([[complex(*c) for c in row] for row in r["raw"]])
+            mid = np.array([[complex(*c) for c in row] for row in rec["raw_mid"]])
+            rad = np.array(rec["raw_rad"]) * f * math.sqrt(2)
+            ratio = float(np.max(np.abs(mine - mid) / rad))
+            worst = max(worst, ratio)
+            if ratio > 1:
+                bad.append((os.path.basename(fn), k, "raw entry", ratio, 1.0))
+    print(f"{n} points against {os.path.basename(OPTS['rec'])} (bounds x {f}): ||R|| <= {rec['norm_R'] * f:.9f}, ||(I+R)^-1|| <= {rec['norm_IR_inv'] * f:.9f}, "
+          f"Sigma <= {rec['Sigma'] * f:.9f}; largest entry distance / (sqrt 2 radius) = {worst:.4g}; {len(bad)} violations"
+          + (": " + "; ".join(f"{a}:{b} {c} {d_:.9g} > {e:.9g}" for a, b, c, d_, e in bad[:4]) if bad else ""))
+    return 1 if bad else 0
+
+
+def cmd_frame():
+    """the frame of G at complex points (no flow: 0.3 s a point) against the polydisc record's `frame` (--rec=seg_cx_2e-9_0.00855.json): ||V||,
+    ||V^-1|| (row sums), mu_hi, delta = mu_hi - mu_lo at or below the record's, mu_lo at or above. --set=base|small|big (the phases of `run`,
+    scaled by --scale of 2e-9: 1, 250, 1000), --mutate=rec1e-3 (the record's numbers lowered / raised by 1e-3 of themselves): exit 1."""
+    rec = json.load(open(OPTS["rec"]))["frame"]
+    f = 1e-3 if MUT == "rec1e-3" else 0.0
+    sc = {"base": 1.0, "small": 250.0, "big": 1000.0}[OPTS.get("set", "base")]
+    bad, n = [], 0
+    for k, d in point_sets("base").items():
+        if k[0] not in "pc":
+            continue
+        dd = [(x * sc, y * sc) for x, y in d]
+        m = Model(dd)
+        nV, nVi = norm_inf(m.V), norm_inf(m.Vi)
+        mu_hi, mu_lo = float(m.lam.real.max()), float(m.lam.real.min())
+        n += 1
+        for nm, v, bound, lo in (("nV", nV, rec["nV"], False), ("nVi", nVi, rec["nVi"], False), ("mu_hi", mu_hi, rec["mu_hi"], False),
+                                 ("delta", mu_hi - mu_lo, rec["delta"], False), ("mu_lo", mu_lo, rec["mu_lo"], True)):
+            lim = bound * (1 + f) if lo else bound * (1 - f)
+            if (v < lim) if lo else (v > lim):
+                bad.append((k, nm, v, lim))
+    print(f"{n} points of the set {OPTS.get('set', 'base')} against {os.path.basename(OPTS['rec'])} frame (nV {rec['nV']:.9f}, nVi {rec['nVi']:.9f}, mu_hi "
+          f"{rec['mu_hi']:.9f}, mu_lo {rec['mu_lo']:.9f}, delta {rec['delta']:.9f}); {len(bad)} violations"
+          + (": " + "; ".join(f"{a} {b} {c:.9f} vs {d_:.9f}" for a, b, c, d_ in bad[:3]) if bad else ""))
+    return 1 if bad else 0
 
 
 def main():
     if CMD == "run":
         return cmd_run()
+    if CMD == "frame":
+        return cmd_frame()
+    if CMD == "compare":
+        return cmd_compare()
     if CMD == "krawczyk":
         return cmd_krawczyk()
     return cmd_analyze()
