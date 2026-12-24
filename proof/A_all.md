@@ -6,7 +6,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 |---|---|---|---|
 | one solution near the center at D = ∞ (sections 1 to 5) | *certified* | `nk_cert.py` | a second, independent program, `nk_second.py`, closes too ([A_all_second.md](A_all_second.md)) |
 | one solution near the center at every real D ≥ 10026/13 = 771.2 and at D = ∞ (section 7) | *certified* | `nk_box.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_review.md](A_all_box_review.md), [A_all_finite_review.md](A_all_finite_review.md); no second program |
-| single dimensions from 200 up (section 6) | the runs are being repeated with one version of the code | `nk_point.py` | the same two |
+| D = 200, 300, 500, 1000, 10000 and 100000, each alone (section 6) | *certified* | `nk_point.py`, `nk_fixed.py` | the same two |
 | the second solution (section 8) | not closed | | |
 
 All of it also trusts python-flint, FLINT and the error bound of float64 matrix products. "Near the center" is the ball
@@ -268,18 +268,22 @@ tk), on two circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r�
 is missing. Every bound here is a sum of moduli, so this loses nothing. `nk_fixed.py` compares each operation with the
 ball arithmetic of `nk_cert.py` (exit 0; `--mutate=1`, which drops the error of the products, exits 1).
 
-**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`). The rows of D 1000 and below are
-runs with the enclosed weighted norms. The two rows above them used float weighted norms, before `Exact`, so they prove
-nothing yet; they are being repeated:
+**Runs at one D** (`nk_point.py START D J M --rho=41/1024 …`), all with nk_point.py at 1b21213ef. The logs give
+`data/nk_runs.csv` (`nk_runs.py`).
 
 | D | J, M / Jc, Mc (M₂) | Z | r | Δ |
 |---|---|---|---|---|
-| 100000 | 50, 27 / 90, 51 (85) | 0.6610 | 7.9×10⁻¹¹ | 1.6439974951 ± 7.42×10⁻¹¹ |
-| 10000 | 50, 27 / 90, 51 (85) | 0.6693 | 1.6×10⁻¹⁰ | 1.644930990 ± 3.20×10⁻¹⁰ |
-| 1000 | 60, 31 / 130, 71 (101) | 0.6059 | 1.2×10⁻¹¹ | 1.6542408541 ± 5.10×10⁻¹¹ |
-| 500 | 60, 31 / 110, 61 (113) | 0.6959 | 9.7×10⁻¹² | 1.66453255699 ± 4.81×10⁻¹² |
-| 300 | 66, 31 / 110, 61 (121) | 0.7589 | 3.2×10⁻¹¹ | 1.6781710154 ± 1.52×10⁻¹¹ |
-| 200 | 72, 33 / 130, 71 (151) | 0.8856 | 1.4×10⁻¹³ | 1.6950887524622 ± 6.5×10⁻¹⁴ |
+| ∞ | 60, 31 / 130, 71 (101) | 0.5203 | 2.2×10⁻¹⁵ | 1.64389374512536 ± 3.41×10⁻¹⁵ |
+| ∞ | 50, 27 / 90, 51 (85) | 0.6599 | 8.0×10⁻¹¹ | 1.6438937451 ± 5.95×10⁻¹¹ |
+| 100000 | 50, 27 / 90, 51 (85) | 0.6610 | 7.5×10⁻¹¹ | 1.6439974951 ± 7.21×10⁻¹¹ |
+| 10000 | 50, 27 / 90, 51 (85) | 0.6693 | 1.7×10⁻¹⁰ | 1.644930990 ± 3.20×10⁻¹⁰ |
+| 1000 | 60, 31 / 130, 71 (101) | 0.6059 | 1.3×10⁻¹¹ | 1.6542408541 ± 5.10×10⁻¹¹ |
+| 500 | 60, 31 / 110, 61 (113) | 0.6959 | 9.8×10⁻¹² | 1.66453255699 ± 4.81×10⁻¹² |
+| 300 | 66, 31 / 110, 61 (121) | 0.7589 | 4.2×10⁻¹¹ | 1.6781710154 ± 1.95×10⁻¹¹ |
+| 200 | 72, 33 / 130, 71 (151) | 0.8856 | 1.4×10⁻¹³ | 1.6950887524622 ± 6.48×10⁻¹⁴ |
+
+All exit 0, and the full solver's Δ lies inside each. Controls at D = 1000, both exit 1: `--mutate=shift` gives
+r = 9.2×10⁻³ and Z + Cr = 4.2×10⁶, `--mutate=inverse` Z = 1.21.
 
 ## 7. One certificate for a box of dimensions
 
