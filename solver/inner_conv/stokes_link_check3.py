@@ -31,18 +31,26 @@ The modes are named by their dominant harmonic: 3 and -3 are the strong ones, 1 
   K5w  the weak modes: (integrated - strong prediction) against the weak prediction (bar 1e-2)
   K5b  the jump at the zero over the jump off it (bar 1e-20)
   K7   two real directions of (A, omega, D3) that keep K_3 = 0 to first order: the jump of the weak modes alone
+  K8   (--mode=compare, --sol=1) the stored amplitudes, exponents, jumps and y+ of stokes_link.py, recomputed here
 
 Command, from solver/inner_conv (about 10 minutes, one process), which writes data/stokes_link_check3.csv:
 
     python3 stokes_link_check3.py --sol=1 --csv=data/stokes_link_check3.csv
     python3 stokes_link_check3.py --sol=2 --csv=data/stokes_link_check3.csv
+    python3 stokes_link_check3.py --mode=compare --csv=data/stokes_link_check3.csv
+
+--sol=2 exits 1: K3's bar on single ratios, set for solution 1, does not hold there (the nearest singularities are a
+conjugate pair and the ratios beat; the block radii are rows of the CSV).
 
 --start=A,omega,ReD3,ImD3 starts Newton there (it still runs to convergence at the last depth). Mutations, each must exit 1:
 --mutate=sign (gamma -> -gamma), norm (pi for 2 pi), zero (a point 1e-6 off used as the zero), series (the recursion's
 Y_(5,1) times 1 + 1e-6 after the zero is found), swap (the weak and strong modes exchange exponents), dir (K7's direction
 tilted out of the null space by 1e-3), b (K2's formula matrix minus 1), fast (one w_m of the fast solutions times
-1 + 1e-6, K0b), step (K0d's second setting coarse instead of fine). Needs no 80-bit longdouble."""
+1 + 1e-6, K0b), step (K0d's second setting coarse instead of fine), and with --mode=compare, stored (the points moved
+by 2 delta, K8). Needs no 80-bit longdouble."""
+import cmath
 import csv
+import math
 import os
 import sys
 import time
@@ -463,10 +471,85 @@ def rel(a, b, ref):
     return float((abs(a - b) / abs(ref)).mid())
 
 
+def compare(p0, J, mm, opt, mut, put, check):
+    """K8: stokes_link.py's stored M = 3 rows, at its own points, rebuilt here from this program's zero.
+    Its a_k is the coefficient of Gamma(j + gamma_k) in D_(j,1) / 2^j, which is K_k h_(k,0,1) here; its JD1 is the jump of
+    y = xi Y at xi = 1/4, so u = 1/16."""
+    st = {}
+    with open(STORED) as f:
+        for r in csv.DictReader(f):
+            if r["M"] == str(M):
+                st[(r["point"], r["quantity"])] = r["value"]
+    i1 = ODD.index(1)
+    xi, u1 = arb("0.25"), "0.0625"
+    worst = dict(strong=0.0, weak=0.0, jump=0.0, gamma=0.0)
+    for name, d in (("w+", "1e-06"), ("D0im+", "1e-06"), ("D1re+", "1e-06"), ("D1im+", "1e-06"), ("w+", "1e-07")):
+        tag = f"{name}@{d}"
+        dd = arb(d) * (2 if mut == "stored" else 1)
+        p = list(p0)
+        c = {"w+": 1, "D0im+": 0, "D1re+": 2, "D1im+": 3}[name]
+        p[c] = (p[c] * (1 + dd)).mid()                     # its moves are relative, one real coordinate at a time
+        Z = series(p, J)
+        md, _ = modes(Z, p[1], mm)
+        gam = {mu: md[mu]["gamma"] for mu in ODD}
+        K, res = fit_K(Z, md, gam, J - 40, J, mm)
+        for k, mu in enumerate(ODD):                       # its a0..a3 are ordered by Im gamma: -3, -1, 1, 3
+            mine = K[mu] * h_of(md[mu], 0, i1)
+            theirs = acb_of(st[(tag, f"a{k}")])
+            e = rel(mine, theirs, mine)
+            kind = "strong" if abs(mu) == 3 else "weak"
+            worst[kind] = max(worst[kind], e)
+            put("compare", tag, "", mu, "a_here", num(mine, 12))
+            put("compare", tag, "", mu, "a_relative_difference", f"{e:.3e}")
+            if tag == "w+@1e-06":
+                worst["gamma"] = max(worst["gamma"], rel(gam[mu], acb_of(st[("w+", f"gamma{k}")]), gam[mu]))
+        D, _ = jump(Z, J, p[1], u1, opt)
+        mine = D[i1] * xi
+        e = rel(mine, acb_of(st[(tag, "JD1")]), mine)
+        worst["jump"] = max(worst["jump"], e)
+        put("compare", tag, u1, 1, "JD1_here", num(mine, 12))
+        put("compare", tag, u1, 1, "JD1_relative_difference", f"{e:.3e}")
+        log(f"   {tag}: a_k differ by {max(rel(K[m] * h_of(md[m], 0, i1), acb_of(st[(tag, f'a{k}')]), K[m] * h_of(md[m], 0, i1)) for k, m in enumerate(ODD) if abs(m) == 3):.1e} (strong), "
+            f"{max(rel(K[m] * h_of(md[m], 0, i1), acb_of(st[(tag, f'a{k}')]), K[m] * h_of(md[m], 0, i1)) for k, m in enumerate(ODD) if abs(m) == 1):.1e} (weak); JD1 by {e:.1e}")
+    Z = series(p0, J)
+    ctx_prec = ctx.prec
+    ctx.prec = opt["prec"]
+    zp, _ = lateral(Z, J, p0[1], u1, 1, opt)
+    ctx.prec = ctx_prec
+    ssum = sum((Z[i1][j] * xi ** (2 * j + 1) for j in range(J + 1)), ZERO)
+    for name, mine, key in (("yplus_1_lateral", zp[i1] * xi, "yplus_1_lateral"), ("yplus_1_series_sum", ssum, "yplus_1_series_sum")):
+        e = rel(mine, acb_of(st[("zero", key)]), mine)
+        put("compare", "zero", u1, 1, f"{name}_here", num(mine, 12))
+        put("compare", "zero", u1, 1, f"{name}_relative_difference", f"{e:.3e}")
+        worst[name] = e
+    check("K8 amplitudes", worst["strong"] < 1e-6 and worst["weak"] < 5e-2 and worst["gamma"] < 1e-9,
+          f"stored a_k against K_k g_k at 5 points: strong {worst['strong']:.1e}, weak {worst['weak']:.1e}; exponents {worst['gamma']:.1e}")
+    check("K8b jump", worst["jump"] < 1e-4, f"stored JD1 against xi Delta_1 integrated here at 5 points: at most {worst['jump']:.1e}")
+    check("K8c y+ at the zero", worst["yplus_1_lateral"] < 1e-9 and worst["yplus_1_series_sum"] < 1e-9,
+          f"stored y+_1(1/4): by integration {worst['yplus_1_lateral']:.1e}, by the series sum {worst['yplus_1_series_sum']:.1e}")
+
+
+def acb_of(s):
+    z = complex(s)
+    return acb(arb(z.real), arb(z.imag))
+
+
+def write_csv(path, label, rows):
+    old = []
+    if os.path.exists(path):
+        with open(path, newline="") as f:
+            old = [r for r in list(csv.reader(f))[1:] if r[0] != label]
+    new = [[label] + [str(x) for x in r] for r in rows]
+    with open(path, "w", newline="") as f:
+        wr = csv.writer(f, lineterminator="\n")
+        wr.writerow(["solution", "kind", "point", "u", "harmonic", "quantity", "value"])
+        wr.writerows(sorted(old + new, key=lambda r: r[0]))
+
+
 def main():
     kw = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--"))
     mut = kw.get("mutate")
-    assert mut in (None, "sign", "norm", "zero", "series", "swap", "dir", "b", "fast", "step")
+    assert mut in (None, "sign", "norm", "zero", "series", "swap", "dir", "b", "fast", "step", "stored")
     sol = int(kw.get("sol", 1))
     prec = int(kw.get("prec", 1200))
     J = int(kw.get("J", 260))
@@ -497,6 +580,12 @@ def main():
     else:
         start = [ref["A"][:14], ref["omega"][:14]] if sol == 1 else ["3.7706", arb("1.1286") * winf]
         p0 = find_zero(start + [0, 0], [60, 100, 140, 200], prec, True)
+    if kw.get("mode") == "compare":
+        compare(p0, J, mm, opt, mut, put, check)
+        log("done; " + ("FAILED: " + ", ".join(fails) if fails else "all checks pass"))
+        if "csv" in kw and not mut:
+            write_csv(kw["csv"], "compare", rows)
+        sys.exit(1 if fails else 0)
     if mut == "zero":
         p0[0] = (p0[0] * (1 + arb("1e-6"))).mid()           # a point off the zero, used as the zero from here on
     A, w, d3r, d3i = p0
@@ -586,6 +675,15 @@ def main():
         ratios[m] = (max(r), rho)
         put("zero", "zero", "", m, "max_ratio_j60_120", f"{max(r):.4f}")
         put("zero", "zero", "", m, "rho_j60_120", f"{rho:.5f}")
+        for j in (60, 100, 140):                        # single ratios beat when the nearest singularities are a pair
+            put("zero", "zero", "", m, f"rho_block_j{j}_{j + 40}", f"{float((-(abs(Z0[i][j + 40] / Z0[i][j]).log()) / 40).exp().mid()):.5f}")
+        y = [complex(float((Z0[i][120 + k] / Z0[i][120]).real.mid()), float((Z0[i][120 + k] / Z0[i][120]).imag.mid())) for k in range(4)]
+        det = y[1] * y[1] - y[0] * y[2]                 # y_(k+2) = a y_(k+1) + b y_k: the two nearest singularities are 1 / roots
+        ra, rb = (y[2] * y[1] - y[3] * y[0]) / det, (y[3] * y[1] - y[2] * y[2]) / det
+        for n, sg in enumerate((1, -1)):
+            x = 1 / ((ra + sg * cmath.sqrt(ra * ra + 4 * rb)) / 2)
+            put("zero", "zero", "", m, f"singularity_{n + 1}_abs_u_j120", f"{abs(x):.5f}")
+            put("zero", "zero", "", m, f"singularity_{n + 1}_arg_u_over_pi_j120", f"{cmath.phase(x) / math.pi:.4f}")
     lim = (0.07, 0.10) if sol == 1 else (0.0, 1.0)
     check("K3 radius at the zero", all(v[0] < 40 and lim[0] < v[1] < lim[1] for v in ratios.values()),
           ", ".join(f"harmonic {m}: ratio at most {v[0]:.2f} (j 60..120), radius {v[1]:.4f}" for m, v in ratios.items()))
@@ -759,16 +857,7 @@ def main():
           f"|K_3/K_1| at most {k7['strong']:.1e}; jump against the weak modes alone {k7['weak']:.2e}, against all modes {k7['full']:.2e}")
     log("done; " + ("FAILED: " + ", ".join(fails) if fails else "all checks pass"))
     if "csv" in kw and not mut:
-        path = kw["csv"]
-        old = []
-        if os.path.exists(path):
-            with open(path, newline="") as f:
-                old = [r for r in list(csv.reader(f))[1:] if r[0] != str(sol)]
-        new = [[str(sol)] + [str(x) for x in r] for r in rows]
-        with open(path, "w", newline="") as f:
-            wr = csv.writer(f, lineterminator="\n")
-            wr.writerow(["solution", "kind", "point", "u", "harmonic", "quantity", "value"])
-            wr.writerows(sorted(old + new, key=lambda r: r[0]))
+        write_csv(kw["csv"], str(sol), rows)
     sys.exit(1 if fails else 0)
 
 
