@@ -8,8 +8,8 @@ words as in [AGENTS.md](../AGENTS.md). Code: `solver/inner_conv/cut_second_revie
 ## Verdict
 
 **The claim stands at M = 9.** I found no error in a formula, an inequality, a number or the program that changes it:
-the M = 9 system has a solution (Y, c, ω), analytic for |u| < 5/128, within 6.7×10⁻¹⁸ of the stored center in the
-note's norm and no other within 3.5×10⁻¹⁰; without c it is the only one with ‖Y − Ȳ‖ + |ω − ω̄| ≤ 1.25×10⁻¹¹. *Certified*
+the M = 9 system has a solution (Y, c, ω), analytic for |u| < 5/128, within 6.7×10⁻¹⁸ of the stored center in the note's
+norm and no other within 3.5×10⁻¹⁰; without c it is the only one with ‖Y − Ȳ‖ + |ω − ω̄| ≤ 1.25×10⁻¹¹. *Certified*
 (computer-assisted), with the trusted code of §8 of the note: python-flint balls, and numpy's matrix product under the
 rounding model of §5.1. §12 of the note (the step to Theorem A, Braaksma's theorem) was not reviewed here.
 
@@ -42,10 +42,10 @@ Not errors: the constants are far from sharp (K by 600×, the c map by 65×), an
 `[CÊP]` of A_lemmas_M.md §1 (line 81) means that and nothing else.
 
 `cut_second_review_check.py lemma` builds three series in exact Gaussian rationals at random (ω, Y_(0,μ)), each from its
-own recurrence written without the program: the z-form of A_lemmas_M.md §1 (W = 2zP′, Q from [(C − 1)Q], the V′
-equation at order z^(k+1)), the ξ-form of `inner_np.py`, and the (Y, Z, c) system. They agree in every coefficient to
-order 9 at M = 1, 3, 5, 9 (three random data each); the z-form series then goes through `rhs_gen_M` as an acb series
-(difference below 10⁻¹⁰⁰ at 3000 bits); and F of §2, formed on the scaled (Y, c) series, vanishes in every row it can see.
+own recurrence written without the program: the z-form of A_lemmas_M.md §1 (W = 2zP′, Q from [(C − 1)Q], the V′ equation
+at order z^(k+1)), the ξ-form of `inner_np.py`, and the (Y, Z, c) system. They agree in every coefficient to order 9 at
+M = 1, 3, 5, 9 (three random data each); the z-form series then goes through `rhs_gen_M` as an acb series (difference
+below 10⁻¹⁰⁰ at 3000 bits); and F of §2, formed on the scaled (Y, c) series, vanishes in every row it can see.
 
 | `--mutate` | what is changed | exit, M = 3 | exit, M = 9 |
 |---|---|---|---|
@@ -61,8 +61,9 @@ So the other orders do give other systems, and the one the note certifies is the
 ## 2. What the program does, point by point
 
 **Columns (`cut_second_review_check.py columns`).** DG for every column by a dense convolution in 80-bit complex floats
-(`np.longdouble`; the script stops on a 64-bit one), I − A_B DF formed in 80 bits with the program's A_B, and compared with
-the printed bound. At M = 9, all 1282 block columns, all 1052 window columns and 138 far columns (powers up to 20 J_w):
+(`np.longdouble`; the script stops on a 64-bit one), I − A_B DF formed in 80 bits with the program's A_B, and compared
+with the printed bound. At M = 9, all 1282 block columns, all 1052 window columns and 138 far columns (powers up to 20
+J_w):
 
 | class | columns | own / printed bound |
 |---|---|---|
@@ -80,21 +81,21 @@ at M = 3, 5, 7, 9, 11, 13 (the 80-bit rounding of the own column); scaling c by 
 a c row at power ≤ J (the lowest is j0 + 1 > J), so the term never counts: `w_block_c` changes no number.
 
 **The commands of §9.** `table` runs with `--probe 0` by default, so the documented rows were made without the probe;
-the probe was run for M = 9 only. Probed here for M = 1 to 13 (`table --probe 3`: passes, measured over bound: block ≤ 0.85,
-window ≤ 0.93, far ≤ 0.80); `tabs` (31 columns above) and `farj` (7) at M = 9 give the note's counts and exit 1.
+the probe was run for M = 9 only. Probed here for M = 1 to 13 (`table --probe 3`: passes, measured over bound: block ≤
+0.85, window ≤ 0.93, far ≤ 0.80); `tabs` (31 columns above) and `farj` (7) at M = 9 give the note's counts and exit 1.
 
-**Y0 (`y0`).** Own sparse integer products and python-flint balls (900 bits) give F_Y, F_c, F_ω of the stored integers on the
-grid 2⁻¹²⁸ (no stray harmonic, conjugate symmetric, rows to 3J + 1 = 181, nothing outside the grid); the largest
-difference to the program's balls is 6×10⁻²¹⁰ at M = 3 to 13; Y0 equals the program's up to its 1 + 10⁻⁹. `dropend`
-(c's last row lost) exits 1.
+**Y0 (`y0`).** Own sparse integer products and python-flint balls (900 bits) give F_Y, F_c, F_ω of the stored integers
+on the grid 2⁻¹²⁸ (no stray harmonic, conjugate symmetric, rows to 3J + 1 = 181, nothing outside the grid); the largest
+difference to the program's balls is 6×10⁻²¹⁰ at M = 3 to 13; Y0 equals the program's up to its 1 + 10⁻⁹. `dropend` (c's
+last row lost) exits 1.
 
 **Uniqueness without c (`original`).** c − c̄ = (I − L_Y)⁻¹(¼𝒞[c̄([YY] − [ȲȲ])] − F_c(x̄)), ‖L_Y^k‖ ≤ (ρN²/4)^k/k!:
 right. Own bisection gives r_orig to 5 digits at M = 3 to 13 (M = 9: 1.2565×10⁻¹¹). Planted: Y′ = Ȳ + δ with ‖δ‖₁ up
 to 1, c′ from the recurrence to 260 rows: ‖c′ − c̄‖₁ ≤ 0.015 of the bound. `noexp` and `tight` exit 1. The same script
 recomputes r_min and r_max from my own K(r): 6.55×10⁻¹⁸ and 3.58×10⁻¹⁰ against the grid's 6.68×10⁻¹⁸ and 3.55×10⁻¹⁰.
 
-**K (`kcheck`).** Block part of |A (DF(x) − DF(x̄))| at ten points on the sphere of radius r_max (ω ±, Y, c, mixed, single
-coordinates): ≤ 0.0016 of Aop K r at M = 3. This is a necessary test only; it would catch a K too small by 600×.
+**K (`kcheck`).** Block part of |A (DF(x) − DF(x̄))| at ten points on the sphere of radius r_max (ω ±, Y, c, mixed,
+single coordinates): ≤ 0.0016 of Aop K r at M = 3. This is a necessary test only; it would catch a K too small by 600×.
 
 ## 3. Arithmetic
 
@@ -115,8 +116,8 @@ At M = 9 the printed block bound is 0.594 and the own largest block column is 0.
 
 ## 4. 26 faulty copies (`cut_second_review_faults.py`, one fault each, M = 9, 31 min)
 
-"program": `verify --probe 3` exits 1 or the run does not close. "compare": `table` or `nk_cut_second_compare.py` exits 1.
-"mine": `y0`, `original` or `columns` exits 1. Z, Y0, r_max are the printed ones: 0.667, 2.18×10⁻¹⁸, 3.55×10⁻¹⁰.
+"program": `verify --probe 3` exits 1 or the run does not close. "compare": `table` or `nk_cut_second_compare.py` exits
+1. "mine": `y0`, `original` or `columns` exits 1. Z, Y0, r_max are the printed ones: 0.667, 2.18×10⁻¹⁸, 3.55×10⁻¹⁰.
 
 | fault (function) | program | compare | mine | effect when nothing catches it |
 |---|---|---|---|---|
@@ -148,23 +149,23 @@ At M = 9 the printed block bound is 0.594 and the own largest block column is 0.
 | `Fc_row` (exact) last row of F_c dropped | no | no | y0 | Y0 changes by less than 10⁻¹⁶ |
 
 Caught by nothing: `w_block_c`, `rows_short`, `K_cw`, `K_gamma`, `INF_one`, `gam_quarter`, `y0_tail`, `y0_cw`, `far_Y2`,
-`far_j_Y`, `upper_rad`, `radii_w`. None changes Z, Y0, r_min or r_max in a printed digit (the largest, `INF_one`, is 5×10⁻⁹ relative); `far_Y2` and
-`far_j_Y` are still valid bounds at M = 9, since the true far Y columns are at most 0.263 against 0.264 and 0.315, but
-the first would not be a valid bound in general. Caught only by one of my checks: `K_ww`, `Aop_one`, `orig_exp`, `orig_Fc`
-(`original`), `Fc_row` (`y0`), `v_rows` (`columns`). Caught by the program's probe and mine: `w_block_Y`, `omega_col`, `cut_E`,
-`beta_rho`, `pw_C`; by the probe only: `omega_tail`. The comparison with the first program catches `win_edge` and
-`cut_c_exact` only, and the program catches those itself.
+`far_j_Y`, `upper_rad`, `radii_w`. None changes Z, Y0, r_min or r_max in a printed digit (the largest, `INF_one`, is
+5×10⁻⁹ relative); `far_Y2` and `far_j_Y` are still valid bounds at M = 9, since the true far Y columns are at most 0.263
+against 0.264 and 0.315, but the first would not be a valid bound in general. Caught only by one of my checks: `K_ww`,
+`Aop_one`, `orig_exp`, `orig_Fc` (`original`), `Fc_row` (`y0`), `v_rows` (`columns`). Caught by the program's probe and
+mine: `w_block_Y`, `omega_col`, `cut_E`, `beta_rho`, `pw_C`; by the probe only: `omega_tail`. The comparison with the
+first program catches `win_edge` and `cut_c_exact` only, and the program catches those itself.
 
 ## 5. What the agreement of the two programs shows
 
 The two programs share the equations (the same map F_M, by Lemma M), the start values from `conv.py`, python-flint and
 numpy, the phase gauge Y_(0,1) imaginary, and the task and its author's reading of Theorem A. They differ in the space
 (ρ = 41/1024 against 5/128, norms, what is unknown), in the code, and in how the center is found. Overlap of Δ and ω at
-13 values of M shows that no coding error in either shifts the zero by more than its radius (10⁻¹⁸ to 10⁻¹⁴): a wrong cut,
-operator or sign moves ω by 10⁻³ or more (`early`, `late`, `wshift`). It does not show that the model is the one of the
-physics, since both build it from the same equations; and it says nothing about Z, Y0, K or the radii of uniqueness,
-because a wrong bound does not move the center. Of the 26 faulty copies, the comparison sees
-the 2 that already stop the program. The checks of this note, not the agreement, support the bounds.
+13 values of M shows that no coding error in either shifts the zero by more than its radius (10⁻¹⁸ to 10⁻¹⁴): a wrong
+cut, operator or sign moves ω by 10⁻³ or more (`early`, `late`, `wshift`). It does not show that the model is the one of
+the physics, since both build it from the same equations; and it says nothing about Z, Y0, K or the radii of uniqueness,
+because a wrong bound does not move the center. Of the 26 faulty copies, the comparison sees the 2 that already stop the
+program. The checks of this note, not the agreement, support the bounds.
 
 ## 6. Proposed changes (none made)
 
