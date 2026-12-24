@@ -240,7 +240,7 @@ So, with D̂ₖ the monomial coefficients of the interpolant of the computed col
 plus the rounding of the matrix products, γ times Σ|Aᵢ||D̂ₖ₋ᵢ|.
 
 **Lemma 6 (the rows off the block).** Let Φ^abs be the recursion for dΦ with every array replaced by the sum over k of
-the absolute values of its t-coefficients, |1/(2p+1+iμω)| and |1/(2p+2+iμω)| taken at ω̄₀ and divided by 1−q, e and e₁
+the absolute values of its t-coefficients, |1/(2p+1+iμω)| and |1/(2p+2+iμω)| taken at a number ω̲ ≤ min ω̄, e and e₁
 by b and b/(1−b), 𝒟 by 1, and every difference by a sum. Then Φ^abs h dominates |dΦ(x̄(t))h| coefficient by coefficient
 for all t in [−1, 1], up to the error of the slaved fields.
 
@@ -255,6 +255,9 @@ The recursion is run on p ≤ J_w and |μ| ≤ L. What it drops is bounded as fo
 *Proof.* Every operation of the derivative is linear in the states with coefficients whose absolute values are those
 used, so the bound follows by induction on the power. The two tail statements follow from ‖·‖_ρ ≤ (ρ/ρ′)^{J_w+1}‖·‖_ρ′
 on powers above J_w, and from ‖h‖_ρ′ = (ρ′/ρ)^q. ∎
+
+The other term, (1 − P) DΦh, is at most the sum of Φ^abs over the rows outside the block, plus the two tails of Lemma 6
+and the slaved fields' error on all powers. A† does not multiply these.
 
 **The columns computed this way** are those with p ≤ J+1 and |μ| ≤ ν₁, block and neighbors. The center and A_B commute
 with S, so the columns at μ and −μ have equal norms, and only μ > 0 is run.
@@ -275,14 +278,14 @@ where |(1 + e(2p+1))/(2p+1+iμω)| ≤ 1/(2J+3) + e. ∎
 The bound does not go to zero as J grows: the factor tends to e, not to 0.
 
 **Lemma 8 (far harmonics).** Let h sit at p ≤ J+1 and harmonic ν with |ν| > ν₁. Run Φ^abs with the harmonic counted from
-ν (the shift s), |B| ≤ 1/ρ, and A at shift s bounded by b′ + 1/|2p+1 + i ω̲ max(1, ν₁+1−|s|)|, where ω̲ ≤ inf ω̄ and
-b′ ≥ b. The result bounds |dΦh| at harmonic ν+s for every such ν. So
+ν (the shift s). With m = max(1, ν₁+1−|s|), bound B into power p by 2(p+1)/(ρ|2p+2+iω̲m|) and A at power p by
+(1 + b(2p+1))/|2p+1+iω̲m|, where ω̲ ≤ min ω̄. The result bounds |dΦh| at harmonic ν+s for every such ν. So
 
 ```math
 \|(1-A^\dagger DF)h\|\le\sum_{p,\,s}\Phi^{abs}(p,s)+a^\dagger\sum_{p\le J,\ |s|\ge\nu_1+1-M}\Phi^{abs}(p,s).
 ```
 
-*Proof.* The recursion does not see ν except through |1/(2p+1+iμω)| with μ = ν+s, where |μ| ≥ max(1, |ν|−|s|). A row of
+*Proof.* The recursion does not see ν except through |1/(2p+1+iμω)| and |1/(2p+2+iμω)| with μ = ν+s, where |μ| ≥ m. A row of
 the block has |μ| ≤ M, so it needs |s| ≥ |ν| − M. ∎
 
 Lemmas 6 to 8 cover every column: p ≥ J+2 (Lemma 7); p ≤ J+1 and |ν| > ν₁ (Lemma 8); the rest are computed.
