@@ -151,7 +151,7 @@ three weights, to 10⁻⁷; Lemma D: |Π(Y dc)|/(ρ/2) is at most 13.2 against n
 n[G] = 420.5, and n[W], n[G] are e^(ρ|E|/2)|c||Y|, |c||Z| as the docstring says. A6 the remainders of E, W, G are what
 their factors give (9.3×10⁻²⁴, 3.9×10⁻¹¹, 1.7×10⁻⁹) while what Π drops from Y²/2 is 5.0×10⁻². A7 R is at least half my
 residual. At the real block (J 60, M_b 11, M₂ 11, `check2_A_tight.log`) z reaches 0.694 of its bound, `high` 0.4125 of
-0.5701, the column of w 2.7×10⁻¹² of 2.5×10⁻⁵.
+0.5701, the column of w 2.7×10⁻¹² of 2.5×10⁻⁵, and R is 9.730×10⁻¹⁰ against my residual 9.710×10⁻¹⁰.
 
 **The faulty copies** (`faults2_final2/`; clean exit 0, `clean_round` 0). The first seven are those of the last review's
 point 11.
