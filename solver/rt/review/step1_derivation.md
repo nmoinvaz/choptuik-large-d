@@ -1,6 +1,6 @@
 # Step 1: the first-order xi system of the RT problem in general D (derived before reading any solver file)
 
-Written 2026-12-24 23:55 UTC (`date -u`), before opening eqs.rs (either version), rt_shoot_eqs_check.py,
+Written 2026-12-24 23:42 UTC (`date -u`), before opening eqs.rs (either version), rt_shoot_eqs_check.py,
 notes/RT_FORMULATION.md. Scripts: d1_check4.py, d1_general.py, d1_frob0.py, d1_frob0b.py, d1_frob1.py (all sympy or
 numpy; the Omega_n below were also checked against an independent warped-product reduction, d1_general.py).
 
