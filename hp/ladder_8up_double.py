@@ -43,7 +43,8 @@ def top_size(c, z):
 
 def at(self, z, s, t, tol, it_max=80, show=False):
     """Reduced.at with the same arguments and result. self.rule False is Reduced.at's iteration alone; self.side 1 or -1 takes that side
-    where the roots meet, 0 the kept one"""
+    where the roots meet, 0 the kept one. self.watch(z, |F|, next, |F| after, step, ordinary) is called before each step is taken:
+    "floor" ends at the better of the two states, "stop" gives no point"""
     from multidouble import DDLu
     L, k = self.L, self.k
     rule, side = getattr(self, "rule", True), getattr(self, "side", 0)
@@ -92,7 +93,7 @@ def at(self, z, s, t, tol, it_max=80, show=False):
         nF, g = float(np.abs(np.asarray(f[0])).max()), gap(z)
         if not np.isfinite(nF):
             return None
-        if nF <= tol and np.abs(g).max() <= 1e-12:
+        if nF <= tol and np.abs(g).max(initial=0.0) <= 1e-12:
             return done(z, s, it, nF)
         lu = DDLu(*self.border(z))
         step = lambda f, g: lu.solve(C(-np.append(np.asarray(f[0]), g)), C(-np.append(np.asarray(f[1]), 0 * g)))  # noqa: E731
@@ -127,6 +128,12 @@ def at(self, z, s, t, tol, it_max=80, show=False):
             print(f"      it {it}: |F| {nF:.1e}, step {big:.1e} times {q:.3g}, then |F| {top:.1e}{how}", flush=True)
         if big <= 1e-25 and top >= nF:
             return done(z, s, it, nF)
+        watch = getattr(self, "watch", None)
+        verdict = watch(z, nF, zn, top, big, not how) if watch else None
+        if verdict == "floor":
+            return done(zn, sn, it + 1, top) if top < nF else done(z, s, it, nF)
+        if verdict == "stop":
+            return None
         last, doubled = (dh[:L], nF, big), how == ", twice Newton's"
         z, s, f = zn, sn, fn
     self.stalled = z, s
