@@ -203,10 +203,33 @@ def point_sets(name):
     return pts
 
 
+def worst_points(base):
+    """corners of the square |Re|, |Im| <= b that maximize the first-order change of ||R~|| and of ||(I+R~)^-1|| (from the derivative
+    matrices of `base`): delta_j = b (s_r + i s_i), s_r = sgn Re g_j, s_i = -sgn Im g_j, g_j the gradient of the row sum along p_j"""
+    Ic, J, _ = derivatives(base)
+    Id = np.eye(NO)
+    A = np.linalg.inv(Ic)
+    out = {}
+    for nm in ("R", "inv"):
+        if nm == "R":
+            Mx = Ic - Id
+            r = int(np.argmax(np.sum(np.abs(Mx), axis=1)))
+            u = Mx[r] / np.abs(Mx[r])
+            g = [np.sum(np.conj(u) * J[j][r]) for j in range(4)]
+        else:
+            r = int(np.argmax(np.sum(np.abs(A), axis=1)))
+            u = A[r] / np.abs(A[r])
+            g = [np.sum(np.conj(u) * (-(A @ J[j] @ A)[r])) for j in range(4)]
+        for tag, b in (("", 2e-9), ("s", 5e-7), ("b", 2e-6)):
+            d = [((b if g[j].real >= 0 else -b), (-b if g[j].imag >= 0 else b)) for j in range(4)]
+            out[f"w{nm}{tag}"] = d
+    return out
+
+
 def cmd_run():
     from multiprocessing import Pool
     name = OPTS.get("set", "base")
-    pts = point_sets(name)
+    pts = worst_points(json.load(open(OPTS["base"]))) if name == "worst" else point_sets(name)
     if "only" in OPTS:
         pts = {k: v for k, v in pts.items() if k in OPTS["only"].split(",")}
     if name != "base" or "nocentre" in OPTS:

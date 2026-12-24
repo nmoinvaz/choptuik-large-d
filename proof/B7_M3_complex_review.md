@@ -40,3 +40,44 @@ Uniqueness needs: lemma S's tube, the label flow with its tail, ℓ̃ (rows ±ν
 the polydisc of radius b ≥ 1.369×10⁻⁹ about x̂, as holomorphic functions of p with the bounds; and lemma 6a for the
 equivalence of F = 0 and the outer condition (a real-p hypothesis). Existence by Krawczyk needs the same: K(B) ⊂ int B
 gives one zero in B. **The degree step is then not needed at ln n where Krawczyk holds** (§4).
+
+## 2. My numbers: point values at complex p (`b7_M3_complex_check.py run`, `analyze`; before the author's record was opened)
+
+**What is shared**: python-flint, `fixed_point_M.setup_M` (the series Y_N at any acb x), `j1_labelflow_M3_rev.vector_field` and
+`assemble_Z` (the model of the (P, Φ, C) system), the stored real record `j1_close_M3_flow_0.00855.json`. **Not shared**: panels,
+balls, tube, Cauchy estimates, the author's complex code. The flow is integrated by DOP853 (rtol 10⁻¹²) from acb values of Z(U) =
+z²A at 128 bits, in the label frame (V of unit columns, a phase fixed by the centre's frame), z₁ = 5.0429×10⁻⁴, u\* = 0.00855,
+no tail. Values are point values, not enclosures. **Reproduces the real record** at the centre: V(I+R̃)V⁻¹ within 1.3×10⁻¹³ of
+`raw_mid` (largest entry 1.59); ‖R̃‖ 0.5779308 (record's bound over ±10⁻⁹: 0.5779321), ‖(I+R̃)⁻¹‖ 1.1121790 (1.1121805), Σ
+1.5697063 (1.5765301, enclosing the box); 51 s a point.
+
+| set | points | largest rise of ‖R̃‖ | of ‖(I+R̃)⁻¹‖ | of Σ | of μ_hi |
+|---|---|---|---|---|---|
+| \|δ_j\| = 2×10⁻⁹, 4 phases (0, 90, 180, 270; 45, ..; 10, 200, ..; 170, 20, ..) | 4 | +2.9×10⁻⁹ | +1.3×10⁻⁹ | +3.1×10⁻⁹ | +2.9×10⁻⁸ |
+| corners of \|Re\|, \|Im\| ≤ 2×10⁻⁹ (modulus 2.83×10⁻⁹) | 2 | +1.6×10⁻⁹ | +1.3×10⁻⁹ | +3.1×10⁻⁹ | +2.9×10⁻⁸ |
+| phases that maximize the first-order rise (square corners) | 2 | +3.3×10⁻⁹ | +2.3×10⁻⁹ | +3.6×10⁻⁹ | |
+| \|δ_j\| = 5×10⁻⁷ (4 phases + 2 corners) | 6 | +7.3×10⁻⁷ | +3.3×10⁻⁷ | +7.8×10⁻⁷ | +7.2×10⁻⁶ |
+| \|δ_j\| = 2×10⁻⁶, 1000 × larger (same phases) | 6 | +2.9×10⁻⁶ | +1.3×10⁻⁶ | +3.1×10⁻⁶ | +2.9×10⁻⁵ |
+| worst-phase corners at 5×10⁻⁷ and 2×10⁻⁶ | 4 | +8.3×10⁻⁷, +3.3×10⁻⁶ | +5.8×10⁻⁷, +2.3×10⁻⁶ | +9×10⁻⁷, +3.6×10⁻⁶ | |
+
+Σ is read at s = z₁ (Θ(z₁) = H1, as in the record). μ_lo, μ_hi are the least and the largest Re λ of G (2.2176421, 2.2370086 at
+the centre): the pairs λ, λ̄ split by ≲ 3×10⁻⁸ at 2×10⁻⁹. **Derivatives** (forward difference, step 10⁻⁶ in one real parameter, per
+unit of the parameter; the complex points are not used):
+
+| p_j | ‖∂(I+R̃)‖ | ∂‖R̃‖ | ∂‖(I+R̃)⁻¹‖ | ∂Σ | ∂μ_hi |
+|---|---|---|---|---|---|
+| A | 0.25 | −0.093 | +0.142 | −0.095 | +2.75 |
+| ω/ω_∞ | 2.96 | +0.911 | +0.376 | +0.914 | −0.021 |
+| B₃ | 0.35 | −0.150 | −0.014 | −0.122 | +0.194 |
+| C₃ | 0.16 | +0.050 | +0.098 | +0.047 | +0.009 |
+
+**Is κ near 1 because p matters little, or because a parameter was not varied?** All four were varied, each in its own run, and
+the six complex points at 2×10⁻⁹ agree with the first-order Taylor series of those real derivatives to 1.7×10⁻¹³ (the second order;
+`analyze` requires ≤ 10⁻³ of the first-order change + 10⁻¹¹; at 5×10⁻⁷ and 2×10⁻⁶ 6×10⁻¹¹ and 5×10⁻¹⁰). So I + R̃ is holomorphic
+in p and moves by Σ_j ‖∂_j‖ |δ_j| ≤ 1.05×10⁻⁸ over the square polydisc of 2×10⁻⁹ (measured: 3×10⁻⁹): **p matters little**. κ − 1 =
+7.3×10⁻⁶ of the author is 400 × that, at 5×10⁻⁷ (κ − 1 = 2.5×10⁻³ against 2.6×10⁻⁶) 700 ×. The excess is not p: it is the ball
+product's wrap, which grows with the box (J1_flow_M3 6: the radius of I + R̃ is 6.7×10⁵ to 9×10⁵ × box, about 400 × the true change).
+
+**Controls** (`b7_M3_complex_check.py`): `run --mutate=conj` (ω conjugated in the vector field, 7 points) then `analyze`: exit 1
+(holomorphy residual 2.1×10⁻⁷ against 10⁻¹¹; the real derivative points are unchanged, as conj ω = ω). The record controls
+(bound lowered by 10⁻³, a polydisc 1000 × larger) are in §3, after the record was opened.
