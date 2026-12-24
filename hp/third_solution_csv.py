@@ -58,6 +58,7 @@ s.SOURCES = [
     ("third", "58", [("walk_z1p/D58", ALL[:-1])]),
     ("third", "54", [("walk_z1p/D54", ALL[:-1])]),
     ("third", "50", [("walk_z1p/D50", ALL[:-1])]),
+    ("third", "47", [("walk_z1p/D47", ALL[:-1])]),
 ]
 s.__doc__ = __doc__
 s.COLS = s.COLS + ["error", "error_is", "note"]
