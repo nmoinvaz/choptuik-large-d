@@ -9,7 +9,7 @@ quotients (q7 = r7/r5 over r5/r3 and so on, r_n = harmonic n of p1 over harmonic
 has been solved: q_n from these states and the solved ones with harmonic n free, by the polynomial in 1/(D - 2) through the
 three nearest D; the quotients above are --quot's. The table used is OUTDIR/quot_D{D}.json. Each D starts from the
 polynomial in 1/(D - 2) through the deg + 1 nearest of the given and the already solved states, and its log is
-OUTDIR/D{D}.log. A D whose start is not near the solution is ended at once: the largest first gain after "directions taken
+OUTDIR/D{D}.log. A solved state takes the place of a given one at its D, and two given ones at one D are refused. A D whose start is not near the solution is ended at once: the largest first gain after "directions taken
 again" below --min_gain (1e17), or |s| at the first point above --max_s (1e-14). The walk ends at the first D that is not
 solved, with exit code 1.
 """
@@ -34,6 +34,18 @@ def quotients(path):
     c = {n: complex(p @ np.cos(n * th), p @ np.sin(n * th)) for n in range(3, int(meta["kfreeze"]) + 1, 2)}
     q = {n: (c[n] / c[n - 2]) / (c[n - 2] / c[n - 4]) for n in c if n >= 7}
     return float(meta["D_str"]), q
+
+
+def d_of(path):
+    return float(json.loads(np.load(path, allow_pickle=True)["meta"].item())["D_str"])
+
+
+def added(states, new):
+    """states with new in place of a state at the same D: two states at one D break the polynomial through them"""
+    out = [s for s in states if d_of(s) != d_of(new)] + [new]
+    if len({d_of(s) for s in out}) != len(out):
+        raise SystemExit("two of the given states are at the same D")
+    return out
 
 
 def quot_table(sources, table, D, out):
@@ -75,6 +87,8 @@ def main(argv):
     os.makedirs(folder, exist_ok=True)
     states = [os.path.abspath(p) for p in o["states"].split(",")]
     qstates = [os.path.abspath(p) for p in o["qstates"].split(",") if p]
+    if len({d_of(p) for p in states}) != len(states):
+        raise SystemExit("two of the given states are at the same D")
     for item in o["D"].split(","):
         D, ks, kf = (item.split(":") + [""])[:3]
         kf = kf.replace("+", ",") or o["kf"]
@@ -115,7 +129,7 @@ def main(argv):
         print(f"D {D}, ks {ks}, kf {kf}: {end}, {time.time() - t0:.0f} s. {note}", flush=True)
         if rc or far:
             return 1
-        states.append(os.path.join(folder, f"D{D}.npz"))
+        states = added(states, os.path.join(folder, f"D{D}.npz"))
         if qstates:
             qstates.append(states[-1])
     return 0
