@@ -35,6 +35,7 @@ def centre(src, out, blk, steps, show=True):
     for it in range(400):
         Gc = ns.pad(fl.C(fftconvolve(fftconvolve(Y, Y), c)) / 4, J, M); Gc[0, M] += 1; d = np.abs(Gc - c).sum(); c = Gc
         if d < 1e-17: break
+    c[:, (np.arange(-M, M + 1) % 2 != 0)] = 0; c[:, :M] = np.conj(c[:, M + 1:][:, ::-1]); c[:, M] = c[:, M].real
     Yi[1][:, M] = 0; Yi[0][:, M] = 0
     cen = ns.Centre((Yi[0], Yi[1]), ns.to_int(c), wi, *ns.RHO)
     cen = ns.polish(cen, blk[0], blk[1], blk[2], 4.0, steps, show)
