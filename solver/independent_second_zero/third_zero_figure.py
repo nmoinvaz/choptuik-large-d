@@ -10,7 +10,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
-from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, host_specs, legend, marker  # noqa: E402,E501
+from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, legend, marker  # noqa: E402,E501
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 SOLVES_W = 1.186670      # the third solution's D = infinity limit, I1326-win2-s1z/README.md
@@ -94,7 +94,7 @@ def main():
     if "quadratic" not in [n for n, _ in drawn]:
         svg.text(x0 + 8, y1 + 16, "the quadratic approximants' medians do not cross", size=11, fill=INK)
 
-    height = footnote(svg, ["third_zero.py, third_zero_results.csv", f"sigma to order K = {K}"], host_specs(),
+    height = footnote(svg, ["third_zero.py, third_zero_results.csv", f"sigma to order K = {K}"], "Core Ultra 7 265K, Windows 11",
                       [], y1 + h2 + 36, REPO)
     with open(os.path.join(HERE, "third_zero.svg"), "w", encoding="utf-8", newline="\n") as f:
         f.write(svg.finish(height))
