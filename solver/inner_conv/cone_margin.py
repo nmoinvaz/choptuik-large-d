@@ -7,7 +7,11 @@ each rho and writes ||Y||, ||c|| (the norm of A_all.md 2, at least c_max), the c
 makes e c_max^2 < rho. Float64; numerical evidence for the size of the threshold, since E at finite n differs from Y^2/2 by O(e).
 
     conv.py zero first 46 0.05 3,7,13,21 --out=STATE.npz            (the start, 5 s)
-    cone_margin.py STATE.npz 37/1024,41/1024,46/1024 --csv=data/cone_margin.csv"""
+    cone_margin.py STATE.npz 37/1024,41/1024,46/1024 --csv=data/cone_margin.csv --cone=40,45,60,100,250 --cone_csv=data/cone_curve.csv
+
+With --cone=N,... (at the first rho) it also integrates the cone, w x' = x - c(x, theta) with e = 1/n and c from the D = infinity fields,
+backward in theta (the stable direction) over 30 periods, and writes the range of u_h = e x_h^2, e c_max^2, and the largest c_x = c e x E
+(E = Y^2/2) on the cone: the hypotheses of Proposition 3b."""
 import sys
 from fractions import Fraction
 
@@ -42,5 +46,37 @@ for fr in a[1].split(","):
     nc = sum(np.abs(np.fft.fft(cj[j])).sum() / len(th) for j in range(Jn))     # ||c|| = sum |c_(j,mu)| rho^j
     rows.append(f"{rho:.8f},{nY:.4f},{nc:.4f},{cmax:.4f},{nc ** 2 / rho:.2f},{cmax ** 2 / rho:.2f}")
 print("\n".join(rows))
+if "cone" in kw:
+    from scipy.integrate import solve_ivp
+    rho = float(Fraction(a[1].split(",")[0]))
+    g = (rho / s.rho) ** np.arange(Jn)
+    Ys = D[:Jn] * g[:, None]
+    mus = np.arange(-s.L, s.L + 2)[:Ys.shape[1]]
+    thg = np.arange(64) * 2 * np.pi / 64
+    # c_j(theta) on the grid, scaled by rho^j, as above
+    Yg = np.array([[(Ys[j] * np.exp(1j * mus * t)).sum().real for t in thg] for j in range(Jn)])
+    sqg = np.array([sum(Yg[k] * Yg[j - k] for k in range(j + 1)) for j in range(Jn)])
+    cg = np.zeros((Jn, 64)); cg[0] = 1
+    for j in range(1, Jn):
+        cg[j] = sum(cg[k] * sqg[j - 1 - k] / 2 for k in range(j)) * rho / (2 * j)
+    Cf = np.fft.fft(cg, axis=1) / 64
+    ms = np.fft.fftfreq(64, 1 / 64)
+    def cfun(u, t):
+        return (sum((u / rho) ** j * (Cf[j] * np.exp(1j * ms * t)).sum().real for j in range(Jn)))
+    rows2 = ["n,u_h_min,u_h_max,e_cmax2,rho,x_h_mean,max_cx_on_cone"]
+    for nn in (float(v) for v in kw["cone"].split(",")):
+        e = 1 / nn
+        f = lambda t, X: [(X[0] - cfun(e * X[0] ** 2, t)) / float(w)]
+        sol = solve_ivp(f, [0, -60 * np.pi], [1.2], rtol=1e-11, atol=1e-12, dense_output=True)       # backward, 30 periods
+        tt = -60 * np.pi + np.linspace(0, 2 * np.pi, 256, endpoint=False)
+        xh = sol.sol(tt)[0]; uh = e * xh ** 2
+        cm = max(cfun(rho, t) for t in thg)
+        cx = []
+        for X, t in zip(xh[::16], tt[::16]):
+            h = 1e-6; cx.append((cfun(e * (X + h) ** 2, t) - cfun(e * (X - h) ** 2, t)) / (2 * h))
+        rows2.append(f"{nn:g},{uh.min():.5f},{uh.max():.5f},{e * cm ** 2:.5f},{rho:.5f},{xh.mean():.4f},{max(cx):.4f}")
+    print("\n".join(rows2))
+    if "cone_csv" in kw:
+        open(kw["cone_csv"], "w").write("\n".join(rows2) + "\n")
 if "csv" in kw:
     open(kw["csv"], "w").write("\n".join(rows) + "\n")

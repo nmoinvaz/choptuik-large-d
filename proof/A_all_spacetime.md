@@ -83,7 +83,7 @@ equation for E reads 2e₁uE_u = P(1 + e₁uE) − E(1 + 2e₁ + e₁uE) (checke
 E cannot go below 0. c = exp(½∫E) ≥ 1. ∎
 
 **Proposition 3b** (*proved*, under (H)). Let c_max = sup{c(u, θ) : 0 ≤ u ≤ ρ} (at most ‖c‖). If **e c_max² < ρ**, in
-particular if e‖c‖² < ρ, then there is a periodic ray x_h with 1 ≤ mean x_h ≤ max x_h < c_max, so u_h(θ) < e c_max² < ρ
+particular if e‖c‖² < ρ, then there is a periodic ray x_h with 1 ≤ mean x_h ≤ max x_h ≤ c_max, so u_h(θ) ≤ e c_max² < ρ
 for all θ. If also e x_ρ ‖cE‖ < 1, with x_ρ = √(ρ/e), it is the only ray reaching the point (0, 0), and rays below it
 hit the center and rays above it leave to x = ∞. *Proof.* f = (x − c)/ω is negative at x_− < 1 (c ≥ 1) and positive at
 every x_+ with c_max < x_+ < x_ρ, for all θ. The Poincaré map P of 2π is increasing, P(x_−) < x_−, P(x_+) > x_+, so it
@@ -104,10 +104,11 @@ powers). It is the fields at e = 0, but E at finite n differs by O(e).
 | 41/1024 | 12.90 | 1.537 | 1.203 | 59.0 | 36.1 |
 | 46/1024 | 15.10 | 1.685 | 1.221 | 63.2 | 33.2 |
 
-The radius of the D = ∞ series is 0.069 (`data/conv_solutions.csv`). The method does not reach D = 4: the nearest
-singularities lie at |u| = 0.09 to 0.10 ([CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md) 3) and the cone at
-u_h ≈ e ≥ 0.5 for n = 2. The theorem below is for the D where (H) holds, expected D ≳ 35 to 65, unless the variable
-v = u/(u + a) is used.
+The cone itself, from the cone ODE with these fields (`data/cone_curve.csv`, ρ = 37/1024): at n = 40, u_h lies in
+[0.0289, 0.0300] against ρ = 0.0361, e c_max² = 0.0353, mean x_h = 1.085 and c_x ≤ 0.23 on the cone. At n = 250,
+u_h ≈ 0.0041. The D = ∞ series has radius 0.069 (`data/conv_solutions.csv`). The method does not reach D = 4: the
+nearest singularities lie at |u| = 0.09 to 0.10 ([CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md) 3) and u_h ≈ e c²
+is above 0.5 for n = 2. The theorem below is for the D where (H) holds, expected D ≳ 35 to 65.
 
 ## 4. Beyond u = ρ
 
@@ -193,8 +194,7 @@ solutions of Theorem A(M = 3): not run. (e) Theorem B(1)'s statement is about a 
    space only if the series is unique, which is not shown here.
 4. The cone's uniqueness needs e x_ρ ‖cE‖ < 1; at D = ∞ the norms alone do not give it (‖E‖ ≤ ‖Y‖²/2 is crude).
    Existence and the bound u_h < ρ do not need it.
-5. Local existence beyond ρ is cited (Kato), not proved. R–T's extent beyond the cone is not read.
-6. The finite-n numbers of §3 are the D = ∞ fields. No certificate has been run at finite n.
-7. The check of Statement 1 is symbolic at n = 2, 3, 4 (brute-force curvature) and for symbolic n through the closed
-   forms of G^t_t, G^r_r, G_tr, G^θ_θ, with G^θ_θ confirmed by the r identity; the series check uses mpmath at 50
-   digits.
+5. Local existence beyond ρ is cited (Kato), not proved. R–T's extent beyond the cone is not read. The finite-n numbers
+   of §3 are the D = ∞ fields; no certificate has been run at finite n.
+6. Statement 1 is checked at n = 2, 3, 4 by brute-force curvature and for symbolic n through the closed forms of G^t_t,
+   G^r_r, G_tr, G^θ_θ (the last confirmed by the r identity); the series check uses mpmath at 50 digits.
