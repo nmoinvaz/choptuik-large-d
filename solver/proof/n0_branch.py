@@ -9,9 +9,11 @@ b5_system.Model.f_0. Two routes to the same end point (rho, theta_t) are compare
 They agree to the integrator's error unless the closed loop A - B, the sector theta_A < arg z < theta_t, |z| < rho, holds
 a branch point of Y_in; then they differ by order 1. So
     rho*  the smallest rho at which d(rho, theta_t) = |Y_A - Y_B|/|Y_B| exceeds D_ON, for theta_t beyond arg z*,
-    arg*  the smallest theta_t at which d exceeds D_ON for rho beyond |z*|,
+    arg*  the smallest theta_t at which d exceeds D_ON for rho beyond |z*|, taken at rho = 1.25 rho* so that the loop holds
+          no singularity but the nearest one (at rho = 0.2 it also holds a second singularity of Y_in, at M = 1 near
+          |z| = 0.18 and arg z = 2.12, and the bisection found that one's angle),
 both found by bisection, give z* = rho* e^{i arg*}. The planted check: at M = 1 the branch point is
-z* = xi*^2 = 0.1034 e^{2.120i} (notes/P7_scope.md 4.4.2, proof/A_certify.md 12), and the search must find it within 2 %.
+z* = xi*^2 = 0.1034 e^{2.2043i} (proof/A_certify.md 12.1), and the search must find it within 2 %.
 
     python3 n0_branch.py [--M=1|3|5] [--kappa=0.3]          locate z*; exit 0 if (M = 1) it agrees with the known value
     python3 n0_branch.py scan --rhos=0.05,0.1,0.15 --theta=2.6 [--M=3]      d(rho, theta_t) at the listed rho
@@ -30,6 +32,8 @@ z* = xi*^2 = 0.1034 e^{2.120i} (notes/P7_scope.md 4.4.2, proof/A_certify.md 12),
                                              check must fail
     python3 n0_branch.py --mutate=thetaA     route A's ray at theta_A = 2.6, past z*: the loop no longer holds it, so the
                                              search finds nothing and the planted check must fail (exit 0 when caught)
+    python3 n0_branch.py --mutate=argwide    arg* searched at rho = 0.2 as before: it reads the second singularity's
+                                             angle, and the planted check must fail (exit 0 when caught)
 """
 import math
 import os
@@ -48,7 +52,7 @@ Z0 = float(OPTS.get("z0", "2e-3"))
 KAP = float(OPTS.get("kappa", "0.3"))
 THETA_A = 2.6 if MUT == "thetaA" else math.pi / 2 + KAP
 D_ON = 1e-4
-KNOWN = (0.1034, 2.120)                                       # M = 1: |z*|, arg z* (A_certify.md 12)
+KNOWN = (0.1034, 2.2043)                                      # M = 1: |z*|, arg z* (A_certify.md 12.1)
 
 
 def y_end(theta_ray, rho, theta_end=None):
@@ -94,11 +98,12 @@ def locate(theta_hi=2.6, rho_hi=0.2):
             d = math.inf
         lo, hi = (lo, mid) if d > D_ON else (mid, hi)
     rho_s = hi
-    lo, hi = THETA_A + 1e-3, theta_hi                         # arg*: smallest theta_t with d > D_ON at rho_hi
+    rho_arg = rho_hi if MUT == "argwide" else min(rho_hi, 1.25 * rho_s)
+    lo, hi = THETA_A + 1e-3, theta_hi                         # arg*: smallest theta_t with d > D_ON at rho_arg
     for _ in range(14):
         mid = (lo + hi) / 2
         try:
-            d = dist(rho_hi, mid)
+            d = dist(rho_arg, mid)
         except RuntimeError:
             d = math.inf
         lo, hi = (lo, mid) if d > D_ON else (mid, hi)

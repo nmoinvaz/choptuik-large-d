@@ -253,8 +253,8 @@ disc's centre to the whole disc, with a bound M on |y − y₀|. This section re
 - **Pass criteria.** Every disc certified (Λ < 1, the vanishing orders hold, b closes). The margins (Λ and max_j M_j)
   are recorded and committed before the stored ones are read in full, then compared.
 - **Controls, which must each fail.**
-  - (K1) A too-large disc: disc (11, 0)'s stored input with radius 16. The branch point u* = 9.6746e^{−2.1198i}
-    (A_certify.md §12.1) lies at distance about 15.7 from its centre, so it is inside.
+  - (K1) A too-large disc: disc (11, 0)'s stored input with radius 16. The branch point u* = 9.6746e^{−2.2043i}
+    (A_certify.md §12.1) lies at distance about 15.4 from its centre (24.94e^{−3πi/4}), so it is inside.
   - (K2) The sign mutation: the defect computed with the fast term's sign flipped (V_u = +V/2 + …), while the Taylor
     coefficients use the true equation, on the 12 ray discs. Every certificate must fail.
 - **Planted checks, which must pass.** The equation against `SysU.rhs` (relative 10⁻⁴⁰ at 10 random points), and the
