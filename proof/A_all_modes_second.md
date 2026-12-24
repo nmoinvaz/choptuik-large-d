@@ -235,3 +235,64 @@ one, and no step I could show false.
 For a fleet machine: `spectrum --J=100 --M=51` (n = 10504, about 6 GB, 40 minutes) and
 `floquet --J=80 --N=64 --K=40 --NU=90` (about 1 hour). Raw output: folder `I361-modes2-sprite/` of the raw-data
 repository.
+
+## The second solution
+
+*Numerical evidence*, float64, not a certificate. Δ = 1.4960227810077, ω = 4.19992622234480,
+[A_all_second.md](A_all_second.md) §12's solution. On Re λ ≥ −0.1, |Im λ| ≤ ω there are **five** eigenvalues: 0, 1, 2
+(the closed forms of §2) and the pair **2.206976 ± 1.187382 i**. So it has three growing modes besides the two time
+shifts, against one for the first solution.
+
+The center is `I361-second-dh370/s2/centre_36_big.json` of the raw-data repository (ρ = 1/36, 130 powers, 121
+harmonics, sha256 `2ca8109c`). `check` passes: center residual 6.0e-15, closed forms 7e-13 to 2.4e-12. The smaller
+`centre_36.json` (65 harmonics, `fc930f42`) fails it (2.0e-10 against 1e-11) and is not used.
+
+**Float64 needs another scaling here.** The condition numbers of 0, 1, 2 are 5.3e9, 1.1e9, 1.4e8 (first solution: 2.2e5,
+4.8e4, 4.4e3), and as §4's program was, the modes miss the bar of 1e-6. `--tj=0.7` takes the block's coefficients at the
+radius ρ/0.7 (a similarity, so the same eigenvalues in exact arithmetic) and lowers them to 2.7e7, 1.1e7, 1.8e6. The 0.7
+was chosen from the condition numbers at (40, 21). Errors of 0, 1, 2 (`data/second_modes_all.csv`; count 5 in every
+row):
+
+| J, M | n | without `--tj` | `--tj=0.7` | pair with `--tj=0.7` | exit, without / with |
+|---|---|---|---|---|---|
+| 40, 21 | 1804 | 1.2e-5, 1.3e-5, 2.1e-7 | 9.7e-6, 1.3e-5, 1.1e-7 | 2.2069767 ± 1.1873819 i | 1 / 1 |
+| 60, 31 | 3904 | 1.3e-5, 3.1e-6, 2.1e-7 | 3.1e-7, 5.3e-8, 6.7e-9 | 2.2069765 ± 1.1873819 i | 1 / 0 |
+| 60, 45 | 5612 | 9.5e-6, 7.6e-6, 1.1e-6 | 2.8e-7, 6.2e-8, 1.2e-8 | 2.2069765 ± 1.1873819 i | 1 / 0 |
+| 80, 45 | 7452 | 1.0e-5, 2.5e-6, 4.0e-7 | 2.9e-7, 5.8e-8, 1.3e-8 | 2.2069765 ± 1.1873819 i | 1 / 0 |
+
+At (40, 21) the error is the cut. From (60, 31) on, mode 0 stays near 3e-7: that is float64's floor, 3 times under the
+bar. With t from 0.65 to 0.8, or with every coefficient of the fields moved by one unit in the last place (`--ulp=1`, 2,
+3), it is 2.0e-7 to 4.2e-7 at (60, 31). Between (60, 45) and (80, 45) no eigenvalue above the line moves by more than
+5.1e-8 (the pair: 3e-9). The pair's condition number is 5.9e5.
+
+**Next eigenvalue.** −1.126 ± 3.939 i, condition 1.5e11: the two conjugates differ by 3e-3, which is rounding. The
+margin to the line is 1.03.
+
+**No cut in the harmonic.** `floquet --J=52 --N=48 --K=36 --NU=70 --ld=0` (float64) gives the multipliers of λ =
+2.00000000, 0.99999997, 0.00000044, 2.20697649 ± 1.18738188 i, then −1.1262 − 3.9407 i. Its certificate part then stops
+with an error (exit 1) and nothing is claimed from it.
+
+**The far part** (`tail --J=80`). The numerical abscissa is +14.41 at J₀ = 0, +4.51 at 20, −5.63 at 30, −17.19 at 40 and
+−42.84 at 60; the first solution's is already −5.52 at 20. So the part beyond power 30 loses norm by itself, and the
+blocks above cut beyond that. The command exits 1: its bar sits at J₀ = 20. The infinite tail is not bounded, in either
+index.
+
+**Against the other computations.**
+
+- The inner problem with 7 harmonics ([GAMMA.md](../GAMMA.md), "The count at the second zero") has 2.2101 ± 1.1835 i:
+  −0.0031 and +0.0039 from the pair here. Its real rate 1.998 is the exact 2.
+- The limit from finite D, 2.201 to 2.214 ± 1.174 i to 1.183 i (a spread over fits): the real part here is inside, the
+  imaginary part 0.004 above it.
+- The first solution through the same commands, as the control: 0, 1, 2 within 6.7e-10 at (40, 21), (60, 31) and (60,
+  45), count 3, next −1.270058 ± 3.415809 i.
+
+**Controls**, at (60, 31) with `--tj=0.7`: `--mutate=omega`, `scale`, `drop`, `line`, `--claim=4` and `--claim=6` each
+exit 1, as do `check --mutate=omega`, `scale`, `drop`, and the table's script with `--mutate=count`, `mode`, `pair`.
+
+**The third solution** has no D = ∞ center with every harmonic, so its modes were not counted here.
+
+Commands, from the root (CENTER is the file above; (80, 45) takes 10 minutes and 2.7 GB on one thread; DIR is
+`I361-modes3-surface/` of the raw-data repository, whose `runs.tsv` lists every run):
+
+    python3 solver/inner_conv/mode_second.py CENTER spectrum --J=80 --M=45 --claim=5 --tj=0.7 --cond=4 --out=DIR/res/second_80_45_t
+    python3 solver/inner_conv/second_modes_csv.py DIR
