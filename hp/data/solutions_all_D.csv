@@ -113,6 +113,7 @@ first,3.04335,2.4332179889879445332614683,8.6e-13,Choptuik,512,51089.1,solved,1,
 first,3.04355,2.4348407709477585927270256,8.1e-13,Choptuik,512,87690.3,solved,1,delta_all.csv
 first,3.04375,2.4364591132719132705297650,7.7e-13,Choptuik,512,65548.5,solved,1,delta_all.csv
 first,3.044375,2.4414880959935818414915015,6.6e-13,Choptuik,512,58219.8,solved,1,delta_all.csv
+first,3.045,2.4464747274656108849884164,,RT,64,411.1,solved,0,solver/rt/data/rt_values.csv
 first,3.045,2.4464747274656110489676694,5.7e-13,Choptuik,512,56362.6,solved,1,delta_all.csv
 first,3.0475,2.4660121465213909119188656,,RT,64,296.9,solved,0,solver/rt/data/rt_values.csv
 first,3.0475,2.4660121465213909826502396,3.2e-13,Choptuik,512,97010.8,solved,1,delta_all.csv
@@ -129,8 +130,10 @@ first,3.1,2.7733107040822074721887806,3.8e-18,Choptuik,512,24318.2,solved,1,delt
 first,3.1125,2.8271466675333253608677101,6.8e-19,Choptuik,512,13459.2,solved,1,delta_all.csv
 first,3.11875,2.8521465028722470188884706,4.3e-19,Choptuik,512,13686.5,solved,1,delta_all.csv
 first,3.125,2.8759922379133473048953312,1.4e-19,Choptuik,512,34542.2,solved,1,delta_all.csv
+first,3.15,2.9613196424559985526227950,,RT,64,190.6,solved,0,solver/rt/data/rt_values.csv
 first,3.15,2.9613196424559985526227944,5.2e-21,Choptuik,512,23300.0,solved,1,delta_all.csv
 first,3.175,3.0333229496269680922170859,1.1e-19,Choptuik,384,5600.1,solved,1,delta_all.csv
+first,3.2,3.0947374327007192123840772,,RT,64,216.1,solved,0,solver/rt/data/rt_values.csv
 first,3.2,3.0947374327007192123840778,6.1e-20,Choptuik,384,3022.7,solved,1,delta_all.csv
 first,3.25,3.1931538137721876825650856,1.6e-18,Choptuik,320,22514.4,solved,1,delta_all.csv
 first,3.3,3.2672125673874703896535130,1.3e-20,Choptuik,320,22392.0,solved,1,delta_all.csv
@@ -2669,6 +2672,43 @@ first,50000,1.6441012394726117959192000,2.2e-25,Gundlach,48,,solved,1,delta_all.
 first,100000,1.6439974951400694168067097,1.2e-24,Gundlach,48,,solved,1,delta_all.csv
 first,inf,1.6438937451253575,,series,,,solved,1,proof/A_all.md
 first,inf,1.6438937451261,7.25e-13,inner,,,solved,0,third_solution_limit.csv
+second,3.0775,8.9324701855501613127027838,,RT,96,22.3,solved,1,solver/rt/data/rt_values.csv
+second,3.0975,9.0071085344679520776022725,,RT,96,21.6,solved,1,solver/rt/data/rt_values.csv
+second,3.1175,9.0574333579589725837914770,,RT,96,20.4,solved,1,solver/rt/data/rt_values.csv
+second,3.1375,9.0903863214100772135595868,,RT,96,20.6,solved,1,solver/rt/data/rt_values.csv
+second,3.1575,9.1103101467696576944915762,,RT,96,20.1,solved,1,solver/rt/data/rt_values.csv
+second,3.1775,9.1201239419617405056845984,,RT,96,19.5,solved,1,solver/rt/data/rt_values.csv
+second,3.1975,9.1218938024981283580914461,,RT,96,19.4,solved,1,solver/rt/data/rt_values.csv
+second,3.2175,9.1171398688438995857679088,,RT,96,18.1,solved,1,solver/rt/data/rt_values.csv
+second,3.2375,9.1070147449516865209255976,,RT,96,17.9,solved,1,solver/rt/data/rt_values.csv
+second,3.2575,9.0924135347267416034438114,,RT,96,18.0,solved,1,solver/rt/data/rt_values.csv
+second,3.2775,9.0740450169033367014041986,,RT,96,19.0,solved,1,solver/rt/data/rt_values.csv
+second,3.2975,9.0524795135321681977744049,,RT,96,19.6,solved,1,solver/rt/data/rt_values.csv
+second,3.3175,9.0281821472118058012235809,,RT,96,19.3,solved,1,solver/rt/data/rt_values.csv
+second,3.334375,9.0058411445083739737628355,,RT,64,6.3,solved,1,solver/rt/data/rt_values.csv
+second,3.3375,9.0015365913217910247551680,,RT,96,20.8,solved,1,solver/rt/data/rt_values.csv
+second,3.34375,8.9927803040382547496576224,,RT,64,8.3,solved,1,solver/rt/data/rt_values.csv
+second,3.35625,8.9747086972807076866663268,,RT,96,15.6,solved,1,solver/rt/data/rt_values.csv
+second,3.38125,8.9365448037644598643805650,,RT,96,18.7,solved,1,solver/rt/data/rt_values.csv
+second,3.53125,8.6691634545647798749131092,,RT,96,34.1,solved,1,solver/rt/data/rt_values.csv
+second,3.73125,8.2629991336049766928321303,,RT,96,38.9,solved,1,solver/rt/data/rt_values.csv
+second,3.93125,7.8409322783103668652234440,,RT,96,39.0,solved,1,solver/rt/data/rt_values.csv
+second,4.13125,7.4243174428849319376075620,,RT,96,41.1,solved,1,solver/rt/data/rt_values.csv
+second,4.33125,7.0268179083490893874344715,,RT,64,8.3,solved,1,solver/rt/data/rt_values.csv
+second,4.43125,6.8381712823131100684546614,,RT,64,8.7,solved,1,solver/rt/data/rt_values.csv
+second,4.53125,6.6572403392638196444804970,,RT,64,8.5,solved,1,solver/rt/data/rt_values.csv
+second,4.63125,6.4844231014415296156332875,,RT,64,8.4,solved,1,solver/rt/data/rt_values.csv
+second,4.73125,6.3198887469510951991309487,,RT,64,21.6,solved,1,solver/rt/data/rt_values.csv
+second,4.83125,6.1636203510649800532385064,,RT,64,7.7,solved,1,solver/rt/data/rt_values.csv
+second,4.93125,6.0154582967654619738923999,,RT,64,7.2,solved,1,solver/rt/data/rt_values.csv
+second,5.03125,5.8751400916320463818312840,,RT,64,7.9,solved,1,solver/rt/data/rt_values.csv
+second,5.13125,5.7423342654863371683742584,,RT,64,9.4,solved,1,solver/rt/data/rt_values.csv
+second,5.23125,5.6166676083155293899511078,,RT,64,7.6,solved,1,solver/rt/data/rt_values.csv
+second,5.33125,5.4977460410886725035512431,,RT,64,7.5,solved,1,solver/rt/data/rt_values.csv
+second,5.43125,5.3851699483741271147404505,,RT,64,7.6,solved,1,solver/rt/data/rt_values.csv
+second,5.53125,5.2785449869230500019109975,,RT,64,7.7,solved,1,solver/rt/data/rt_values.csv
+second,5.63125,5.1774893622151863906780603,,RT,48,98.1,solved,1,solver/rt/data/rt_values.csv
+second,5.73125,5.0816384421714212101354811,,RT,48,72.6,solved,1,solver/rt/data/rt_values.csv
 second,5.83125,4.9906474209048957554691103,,RT,48,74.8,solved,1,solver/rt/data/rt_values.csv
 second,5.93125,4.9041925919429296866717115,,RT,48,75.3,solved,1,solver/rt/data/rt_values.csv
 second,6.03125,4.8219716562994017074658617,,RT,48,102.9,solved,1,solver/rt/data/rt_values.csv
@@ -2677,8 +2717,13 @@ second,6.23125,4.6691268390116064088487358,,RT,48,103.8,solved,1,solver/rt/data/
 second,6.33125,4.5980003916114304580162884,,RT,48,76.8,solved,1,solver/rt/data/rt_values.csv
 second,6.43125,4.5301005343824166513488149,,RT,48,81.4,solved,1,solver/rt/data/rt_values.csv
 second,6.5,4.485220692029,,Gundlach,48,,preliminary,1,"form S, 13 harmonics free, dh370"
+second,6.52734375,4.467700759461954143629898,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,6.53125,4.4652206810169502965416446,,RT,48,84.9,solved,1,solver/rt/data/rt_values.csv
+second,6.56640625,4.443092849740560173148761,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.609375,4.416510958810134939721909,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,6.63125,4.4031699421207314695916488,,RT,48,85.4,solved,1,solver/rt/data/rt_values.csv
+second,6.64453125,4.395132057895158056915574,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.66796875,4.381060449352248372261411,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,6.68359375,4.371758558812712450739563,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,6.69921875,4.362519284548831263380879,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,6.71875,4.351057307478673396605974,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
@@ -2713,11 +2758,11 @@ second,7.3203125,4.039768442201730261715216,,Choptuik tilted,96,,solved,1,"form 
 second,7.375,4.014972412,,Gundlach,64,,preliminary,1,"form S, dh370 (I1326 second solution toward D 3)"
 second,7.37890625,4.013220837779388041904834,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,7.41796875,3.995845984688768114688396,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.4375,3.987253499,,Gundlach,64,,preliminary,1,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.4375,3.9872534988350460,,Gundlach,96,,preliminary,1,"form S, dh370 (I1326 second solution toward D 3)"
 second,7.4453125,3.983834007143587361637125,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,7.46875,3.973634974709797573283977,,Choptuik tilted,96,,solved,1,"form A on tilted lines, mm5 (I1326-s2-mm5)"
 second,7.5,3.9601733615781975337159346,,RT,48,64.8,solved,1,solver/rt/data/rt_values.csv
-second,7.5,3.96017336157175,,Gundlach,96,,solved,0,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.5,3.960173361578197468239,,Gundlach,96,,solved,0,"form S, dh370 (I1326 second solution toward D 3)"
 second,7.5625,3.933710107625404,,Gundlach,96,,solved,1,"form S, dh370 (I1326 second solution toward D 3)"
 second,7.6875,3.8825514520222217,,Gundlach,96,,solved,1,"form S, dh370 (I1326 second solution toward D 3)"
 second,8,3.7640916265690949017559783,,RT,64,196.2,solved,1,solver/rt/data/rt_values.csv

@@ -12,6 +12,7 @@ series (the convergent series at D = inf) or inner (the limit of the inner probl
 solution delta_all.csv's row where there is one, then RT's, then the rest in the order above. error is the source's own estimate, empty where it states none; Delta has 26 digits at most.
 data/published_lowD_marks.csv: the published values ringed in the second panel (rows of main's published_delta.csv, and Bland's thesis, Table 4.4).
 data/solutions_newest.csv gives the rows that no other table has yet, and they win over the rest.
+data/solutions_by_method.csv sets the methods side by side where two or more have solved the same point; table exits 1 when two differ by more than 1e-12.
 grade: solved; preliminary (too few grid points or released harmonics); unconfirmed (one grid only); or estimate (a limit whose fit has not passed its checks).
 """
 import csv
@@ -26,6 +27,7 @@ sys.path.insert(0, HERE)
 from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, callout, caption, footnote, host_specs, legend, marker  # noqa: E402
 
 REPO, TABLE = "https://github.com/nmoinvaz/choptuik-large-d", os.path.join(HERE, "data", "solutions_all_D.csv")
+BAR = Decimal("1e-12")
 NAMES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"]; INF = 1e9
 SHAPE = ["circle", "square", "diamond", "triangle", "cross", "triangle-down", "circle"]
 
@@ -73,6 +75,20 @@ def table(main, high, low, rt=None):
         q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", "Delta", "error", "method", "M", "seconds", "grade", "best", "source"])
         q.writerows([NAMES[i], "inf" if D == INF else f"{D:.12g}", *v[1:7], int(best[i, D][1] == m), v[7]] for (i, D, m), v in sorted(out.items(), key=lambda e: (e[0][0], e[0][1], ORDER.index(e[0][2]))))
     print(len(out), "rows,", len(best), "points")
+    return by_method(out)
+
+
+def by_method(out):
+    """data/solutions_by_method.csv: the points that two methods or more have solved, one column per method; exit 1 when two solved values differ by more than BAR"""
+    both, bad = {}, 0
+    for (i, D, m), v in out.items(): both.setdefault((i, D), {})[m] = v
+    both = {k: v for k, v in sorted(both.items()) if len(v) > 1}; used = [m for m in ORDER if any(m in v for v in both.values())]
+    with open(os.path.join(HERE, "data", "solutions_by_method.csv"), "w", newline="") as f:
+        q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", *used, "largest_difference"])
+        for (i, D), v in both.items():
+            x = [Decimal(r[1]) for r in v.values()]; gap = max(x) - min(x); q.writerow([NAMES[i], "inf" if D == INF else f"{D:.12g}", *[v[m][1] if m in v else "" for m in used], f"{gap:.1e}"])
+            if D != INF and gap > BAR and all(r[6] == "solved" for r in v.values()): bad += 1; print(f"{NAMES[i]} D {D:.12g}: the methods differ by {gap:.1e} FAIL")
+    print(f"{len(both)} points solved by two methods or more, {bad} apart by more than {BAR}"); return int(bad > 0)
 
 
 def main(argv):
