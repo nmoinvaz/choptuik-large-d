@@ -455,22 +455,22 @@ impl<P: Precision<Native>> multisolver::walk::Walk<P> for Walker {
         println!("  prediction off by {err:.1e}; {q}");
         let (top, centre, cone) = (q.top, q.centre, q.cone);
         self.last = Some(q);
-        // NaN fails each comparison
-        if !(top <= self.top) {
+        let above = |x: f64, bar: f64| x.is_nan() || x > bar;
+        if above(top, self.top) {
             let Some(&m2) = self.sizes.iter().find(|&&m| m > self.m) else {
                 return Ok(Verdict::Stop(format!("the top quarter of harmonics is {top:.1e} at M {}", self.m)));
             };
             self.move_all::<P>(hist, new, self.nodes.clone(), m2)?;
             return Ok(Verdict::Again);
         }
-        if !(centre <= self.tail) {
+        if above(centre, self.tail) {
             if self.o.kc >= self.kmax {
                 return Ok(Verdict::Stop(format!("the series at the centre ends at {centre:.1e} with {} terms", self.o.kc)));
             }
             self.o.kc = (self.o.kc + 40).min(self.kmax);
             return Ok(Verdict::Again);
         }
-        if !(cone <= self.tail) {
+        if above(cone, self.tail) {
             if self.o.ks < self.ks_max {
                 self.o.ks = (self.o.ks + 40).min(self.ks_max);
                 return Ok(Verdict::Again);

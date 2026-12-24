@@ -55,7 +55,7 @@ dependencies = [
 [[package]]
 name = "multisolver"
 version = "0.9.3"
-source = "git+https://github.com/nmoinvaz/multisolver?branch=feat%2Fwalk#c8e9d7f75fc8aaa6d99c88867353d28065426cb8"
+source = "git+https://github.com/nmoinvaz/multisolver?branch=feat%2Fwalk#5c9592f7bf07fc459cad5a761f56ed7965bb0ce2"
 dependencies = [
  "multidouble",
  "rayon",
