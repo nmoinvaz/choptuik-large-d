@@ -7,9 +7,15 @@ read. Each value is divided by the bound nk_box.py would use for it; a ratio abo
 
     nk_box_probe.py DIR a b K J M N [--mutate=cos|gap|tau|notau|power] [--e=40] [--procs=3] [--csv=FILE] [nk_point.py's box options]
 
-DIR holds poly.json and X.npy of "nk_box.py poly a b K DIR J M"; the samples are written into DIR. The table of proof/A_all_box_review.md is written from this directory by
+DIR holds poly.json and X.npy of "nk_box.py poly a b K DIR J M"; the samples are written into DIR. The tables of proof/A_all_box_review.md are data/nk_box_probe.csv and
+data/nk_box_sizing.csv. The small box: with OPTS="--Jc=40 --Mc=21 --dm=10 --d1=10 --dN=40 --dL=44" and C0 the file c0.json of box 1's run, for each line "k D" of "nk_box.py nodes 0 1/1000 6"
 
-    nk_box_probe.py DIR 0 1/500 6 16 9 9 --Jc=40 --Mc=21 --M2=21 --dm=10 --d1=10 --dN=40 --dL=44 --csv=data/nk_box_probe.csv
+    nk_point.py C0 D 30 17 $OPTS --M2=35 --goal=1e-12 --centre=1 --save=DIR/ck.json
+    nk_box.py inverse 0 1/1000 6 DIR 16 9 k $OPTS --M2=21
+
+then "nk_box.py poly 0 1/1000 6 DIR 16 9 $OPTS --M2=21", and
+
+    nk_box_probe.py DIR 0 1/1000 6 16 9 9 $OPTS --M2=21 --csv=data/nk_box_probe.csv
 
 and again with each --mutate. cos, gap, notau and power must exit 1:
   cos    the bound between nodes replaced by the largest value at the 3 nodes of N = 3 (cosine factor and remainders dropped);
@@ -22,24 +28,35 @@ Exit 0 when no ratio is above 1, else 1.
     nk_box_probe.py sizing START D J M [--csv=FILE] [--mutate=unweighted] [nk_point.py's box options]
 
 nk_point's bounds at one D, then each weighted norm it enclosed against the float sum it replaced, and Z. Needs nk_point.Exact (8cf68f039 or later). Exit 0 when no float sum is
-above its enclosure and Z is below 1; unweighted takes the enclosure at weight 1 for every weight and must exit 1.
+above its enclosure and Z is below 1; unweighted takes the enclosure at weight 1 for every weight and must exit 1. Recorded (START is box 1's out-361/nk/v_1000.json):
+
+    nk_box_probe.py sizing START 1000 60 31 --Jc=130 --Mc=71 --M2=101 --csv=data/nk_box_sizing.csv
 
     nk_box_probe.py spot DIR a b K J M N [--e=20] [--csv=FILE] [--mutate=half]
 
-the columns of a finished run of nk_box.py (poly.json, X.npy, s<N>_<i>.npz in DIR) at three nodes, both ends and random e, against its samples. half halves every bound and must exit 1.
+the columns of a finished run of nk_box.py (poly.json, X.npy, s<N>_<i>.npz in DIR) at three nodes, both ends and random e, against its samples. half halves every bound and must exit 1. Recorded (BOX1 is a copy of the finished run's folder, whose samples carry the run tag):
+
+    nk_box_probe.py spot BOX1 0 1/2000 12 60 31 25 --M2=101 --csv=data/nk_box_probe.csv
 
     nk_box_probe.py xf DIR a b K J M N --nr=BOUND [--e=3] [--csv=FILE] [--mutate=half|shift]
 
-|X'F| of the same run at e near the upper end and at random e, F in 150 bits from the equations. half halves the bound; shift moves omega by 1e-12; both must exit 1.
+|X'F| of the same run at e near the upper end and at random e, F in 150 bits from the equations. half halves the bound; shift moves omega by 1e-12. shift must exit 1; half exits 1 only when a ratio is above 0.5. Recorded:
+
+    nk_box_probe.py xf BOX1 0 1/2000 12 60 31 25 --nr=9.17e-14 --csv=data/nk_box_probe.csv
 
     nk_box_probe.py point START D J M --wide=BOUND [--csv=FILE] [--mutate=half] [nk_point.py's box options]
 
-|(1 - X'F')h| for columns |mu| > M2 at one D, against the bound nk_point.py printed. half must exit 1.
+|(1 - X'F')h| for columns |mu| > M2 at one D, against the bound nk_point.py printed. half must exit 1. Recorded (START is out-361/nk/v3/d300.json):
+
+    nk_box_probe.py point START 300 66 31 --M2=121 --Jc=110 --Mc=61 --wide=0.7328 --csv=data/nk_box_probe.csv
 
     nk_box_probe.py exact START D J M [--csv=FILE] [--small=4] [--P=] [--L=] [--mutate=norem|nodouble] [nk_point.py's box options]
 
-nk_box.Exact at sigma 0.2 to 0.85 and x 1.05 to 1.7 against lower bounds from the fields built here: the weighted norms, the moved state's remainders and the sum
-change() forms. norem takes the remainders as 0 and nodouble drops the double count of mu > 0; both must exit 1."""
+Exact (nk_point's, or nk_box's before b812a23f7) at sigma 0.2 to 0.85 and x 1.05 to 1.7 against lower bounds from the fields built here: the weighted norms, the moved state's remainders and the sum
+change() forms. A weight where Exact gives no value is not tested. norem takes the remainders as 0 and nodouble drops the double count of mu > 0; both must exit 1. Recorded
+(DIR/c3.json is the small box's center at k = 3, D = 214907532198/79583699):
+
+    nk_box_probe.py exact DIR/c3.json 214907532198/79583699 30 17 --Jc=40 --Mc=21 --M2=35 --dm=10 --d1=10 --dN=40 --dL=44 --csv=data/nk_box_probe.csv"""
 import json
 import multiprocessing as mp
 import os
@@ -388,7 +405,7 @@ def point(argv):
 # ---------------------------------------------------------------- Exact: the fields at a moved radius and a shifted theta
 
 def exact(argv):
-    """nk_box.Exact's norms, rows and remainders against fields built here, at the state's own box and at a box barely larger than Y's"""
+    """Exact's norms, rows and remainders against fields built here, at the state's own box and at a box barely larger than Y's"""
     kw = dict(v[2:].split("=", 1) for v in argv if v.startswith("--")); a = [v for v in argv if not v.startswith("--")]; mutate = kw.get("mutate")
     sys.argv = ["nk_point.py", *[v for v in argv if v.startswith("--") and v[2:].split("=")[0] not in ("mutate", "csv", "P", "L", "small")]]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import nk_box, nk_point
