@@ -5,4 +5,5 @@
   |u| =  60 (|xi| = 0.1291): max|P| 2.98, max|V| 1.22, max|Q| 10.38, max|C_0 - 1| 0.058;  g = 0.57
   |u| =  40 (|xi| = 0.1581): max|P| 3.24, max|V| 2.12, max|Q| 12.05, max|C_0 - 1| 0.090;  g = 1.12
   |u| =  25 (|xi| = 0.2000): max|P| 3.85, max|V| 4.53, max|Q| 16.25, max|C_0 - 1| 0.154;  g = 3.11
-3. branch point of y+: u* = 9.6746 e^(-2.1198 i), xi* = 0.3215 e^(1.0599 i); distance from 14 e^(-3 i pi/4): 5.123
+3. branch point of y+: u* = 9.6746 e^(-2.2043 i), xi* = 0.3215 e^(1.1022 i); distance from 14 e^(-3 i pi/4): 4.672; from the annulus |u| >= 25 (inside the sector): 15.325
+   loop of radius 0.05 around it: miss 4.185e-01 (a branch point needs > 0.1): PASS
