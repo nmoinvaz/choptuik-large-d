@@ -1,0 +1,328 @@
+# A second certificate for every real e in [0, 1/2000], with every harmonic
+
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (issue #361).
+
+**Status:** method only; no run has closed yet. Section 12 will hold the results.
+
+This note was written without reading section 7 of [A_all.md](A_all.md), its programs or their reviews. The equations are
+those of section 1 there, and the starting point is the certificate at e = 0 of [A_all_second.md](A_all_second.md).
+
+**Statement aimed at.** For every real e in [0, 1/2000] the system of section 1 has exactly one solution (Y, ω) within an
+explicit radius of an explicit center x̄(e), and it is real.
+
+The code is [nk_box_second.py](../solver/inner_conv/nk_box_second.py).
+
+## 1. Unknowns and map
+
+With e = 1/(D − 2), e₁ = e/(1 − e) and T = u d/du:
+
+```math
+(2T+1+\omega\partial_\theta)Y=(1+e(2T+1))(cZ),\qquad u(2T+2+\omega\partial_\theta)Z=2T(cY),
+```
+
+```math
+c=\exp\Big(\tfrac12\int_0^uE\Big),\qquad (1+e_1(2T+2))E=P+e_1uE(P-E),\qquad P=\tfrac12\big(Y^2+euZ^2\big).
+```
+
+**Space.** A sequence f = (f(p, μ)), p ≥ 0 the power of u and μ the harmonic, has the norm ‖f‖ = Σ|f(p, μ)|ρᵖ with
+ρ = 5/128. It is a Banach algebra. Y lives on odd μ, and x = (Y, ω) has the norm ‖Y‖ + |ω|.
+
+**Operators.** On the coefficient of uᵖ and harmonic μ:
+
+- A multiplies by (1 + e(2p+1))/(2p+1+iμω).
+- (Bf)(p) = 2(p+1) f(p+1)/(2p+2+iμω), and ‖Bf‖ ≤ ‖f‖/ρ for real ω.
+- 𝒟 multiplies by 1/(1 + e₁(2p+2)), and ‖𝒟f‖ ≤ ‖f‖ for real e in [0, 1).
+- u shifts up by one power, so ‖uf‖ = ρ‖f‖; ∫ does the same and divides by p.
+
+**Map.** Y is the only field unknown. c, E, Z and P are functions of (Y, ω, e):
+
+```math
+c=1+\tfrac12\int(Ec),\quad Z=B(cY),\quad P=\tfrac12\big(Y^2+euZ^2\big),\quad E=\mathcal D\big[P+e_1uE(P-E)\big],
+```
+
+```math
+F(Y,\omega)=\big(Y-\Phi(Y,\omega),\ Y(0,1)+Y(0,-1)\big),\qquad\Phi=A(cZ).
+```
+
+The second component fixes the time shift.
+
+## 2. The slaved fields
+
+Write ‖f‖_N for the part of the norm with p ≤ N. Then ‖fg‖_N ≤ ‖f‖_N‖g‖_N, ‖uf‖_N = ρ‖f‖_{N−1} and
+‖Bf‖_N ≤ ‖f‖_{N+1}/ρ.
+
+**Causality.** In the system for (c, Z, P, E), c(p) uses E below p, Z(p−1) uses c up to p, P(p) uses Z below p, and the
+right side of the E equation at power p uses E below p only. So for any (Y, ω, e) with no vanishing denominator there is
+exactly one formal solution, built power by power.
+
+**Constants.** Let d ≥ ‖𝒟‖, ε ≥ |e|, ε₁ ≥ |e₁|, β ≥ ‖B‖, κ ≥ ‖𝒟/(1−e)‖, and γ ≥ sup 1/(ρ|2p+2+iμω|). For real e and ω,
+d = 1, β = 1/ρ, κ = 1/(1−e), γ = 1/(2ρ). For complex arguments they are those of section 7.
+
+**Lemma 1 (enclosure of c, E, Z).** Let c̄, Ē, Z̄ be any finite arrays, P̄ = (Y² + euZ̄²)/2, and define the defects
+
+```math
+\delta_c=\bar c-1-\tfrac12\int(\bar E\bar c),\qquad \delta_Z=u(2T+2+\omega\partial_\theta)\bar Z-2T(\bar cY),
+```
+
+```math
+\delta_E=(1-e+e(2T+2))\bar E-(1-e)\bar P-eu\bar E(\bar P-\bar E).
+```
+
+Let numbers εE, εc, εZ, εP satisfy
+
+```math
+\varepsilon_c=e^{\rho(\|\bar E\|_N+\varepsilon_E)/2}\Big(\tfrac{\rho}{2}\|\bar c\|_{N+1}\varepsilon_E+\|\delta_c\|_{N+1}\Big),\qquad
+\varepsilon_Z=\beta\|Y\|_{N+1}\varepsilon_c+\gamma\|\delta_Z\|_{N+1},
+```
+
+```math
+\varepsilon_P=\tfrac{\varepsilon\rho}{2}\,\varepsilon_Z\,(2\|\bar Z\|_N+\varepsilon_Z),
+```
+
+```math
+d\Big[\varepsilon_P+\varepsilon_1\rho\big(\varepsilon_E(\|\bar P\|_N+\varepsilon_P+\|\bar E\|_N+\varepsilon_E)
++\|\bar E\|_N(\varepsilon_P+\varepsilon_E)\big)\Big]+\kappa\|\delta_E\|_N\le\varepsilon_E .
+```
+
+Then the true fields have ‖E − Ē‖_N ≤ εE, ‖c − c̄‖_{N+1} ≤ εc, ‖Z − Z̄‖_N ≤ εZ and ‖P − P̄‖_N ≤ εP. N may be ∞.
+
+*Proof.* Take E′ with ‖E′ − Ē‖_N ≤ εE and let c′, Z′, P′ be built from it, and G(E′) = 𝒟[P′ + e₁uE′(P′ − E′)].
+
+- c′ − c̄ = g solves g = ½∫(E′g) + ½∫((E′ − Ē)c̄) − δ_c. The operator L g = ½∫(E′g) has ‖Lⁿ‖ ≤ (ρ‖E′‖/2)ⁿ/n!,
+  because ‖Lg‖ at radius s is at most ½∫₀ˢ‖E′‖‖g‖ and both norms grow with s. So (1−L)⁻¹ costs at most e^{ρ‖E′‖/2},
+  which gives ‖c′ − c̄‖ ≤ εc.
+- Z′ − Z̄ = B((c′ − c̄)Y) + (B(c̄Y) − Z̄). At power p the second term is −δ_Z(p+1)/(2p+2+iμω), so its norm is at most
+  γ‖δ_Z‖_{N+1}. Hence ‖Z′ − Z̄‖ ≤ εZ, and P′ − P̄ = (e/2)u(Z′ − Z̄)(Z′ + Z̄) gives ‖P′ − P̄‖ ≤ εP.
+- The definition of δ_E says Ē = 𝒟[P̄ + e₁uĒ(P̄ − Ē)] + 𝒟δ_E/(1−e). So
+
+```math
+G(E')-\bar E=\mathcal D\Big[(P'-\bar P)+e_1u\big((E'-\bar E)(P'-E')+\bar E((P'-\bar P)-(E'-\bar E))\big)\Big]
+-\frac{\mathcal D\,\delta_E}{1-e},
+```
+
+  and the last condition says ‖G(E′) − Ē‖_N ≤ εE.
+
+So G maps the ball into itself. Iterate G from Ē. By causality the k-th iterate agrees with the true E below power k,
+and every iterate is in the ball, so every finite part of ‖E − Ē‖_N is at most εE. ∎
+
+## 3. A zero is a real solution
+
+**Smoothness.** A zero in this space satisfies the equations of section 1 coefficient by coefficient, with all series
+convergent for |u| ≤ ρ. It is also analytic in θ. Weight each coefficient by e^{σ|μ|}. Every bound below is built from
+norms of finitely many arrays, so it is continuous in σ at σ = 0, and the strict inequalities of section 5 survive a
+small σ > 0. The contraction then gives a zero in the weighted space within the same radius. It is also a zero in the
+unweighted ball, so by uniqueness it is the same one.
+
+**Reality.** Let S send Y(p, μ) to the conjugate of Y(p, −μ) and ω to its conjugate. S is an isometry, F(Sx) = S F(x)
+for real e, and the center is fixed by S exactly. So if x is the zero in the ball, Sx is one too, and Sx = x.
+
+## 4. The center and the approximate inverse
+
+Cut [0, 1/2000] into intervals [a, b] and write e = m + ht with t in [−1, 1].
+
+- **Center.** Ȳ(t) and ω̄(t) are polynomials in t with exact dyadic coefficients, supported on p ≤ J_c, |μ| ≤ M_c,
+  with S Ȳ = Ȳ and Ȳ(0,1) + Ȳ(0,−1) = 0 identically in t. Polynomials c̄(t), Ē(t), Z̄(t) on the same support approximate
+  the slaved fields.
+- **Block.** The unknowns (p, μ) with p ≤ J and |μ| ≤ M, and ω. P is the projection on it.
+- **Approximate inverse.** A†(t) = A_B(t) ⊕ (identity off the block), with A_B(t) = Σ Aᵢtⁱ a matrix polynomial.
+
+A†(t) has to move with t. With A† fixed at e = 0, ‖1 − A†DF‖ is about 10⁸ e at J = 24.
+
+## 5. The test
+
+For each t, with x = x̄(t) + v, the radii polynomial argument needs
+
+```math
+Y_0\ge\|A^\dagger F(\bar x)\|,\qquad Z\ge\|1-A^\dagger DF(\bar x)\|,\qquad
+Z_2\ge\sup_{\|v\|\le r_*}\|A^\dagger\|\,\|D^2\Phi(\bar x+v)\|,
+```
+
+uniformly in t. If r ≤ r_* has Y₀ + (Z−1)r + Z₂r²/2 < 0 and Z + Z₂r < 1, then v ↦ v − A†F(x̄ + v) is a contraction of the
+ball of radius r into itself. A† is injective, since Z < 1 makes A†DF(x̄) invertible and A_B is square. So F has exactly
+one zero within r of x̄(t).
+
+## 6. The defect: Y₀
+
+Let q = sup|ω̄(t) − ω̄₀|/ω̄₀, A₀(p, μ) = 1/(2p+1+iμω̄₀) and α₀ ≥ sup over odd μ of |A(p, μ)|. Define
+
+```math
+\delta_Y=(2T+1+\bar\omega\partial_\theta)\bar Y-(1+e(2T+1))(\bar c\bar Z),
+```
+
+a polynomial in t with exact coefficients.
+
+**Lemma 2.** F(x̄) = (A_ω δ_Y − A(cZ − c̄Z̄), 0), where A_ω multiplies by 1/(2p+1+iμω̄). Hence, with f = A₀δ_Y,
+
+```math
+\|A^\dagger F\|\le\Big\|\sum_it^iA_i\,Pf(t)\Big\|+a^\dagger\frac{q}{1-q}\|Pf\|+a^\dagger\alpha_0\,\eta_J
++\frac{\|(1-P)f\|}{1-q}+\alpha_0\,\eta_\infty,
+```
+
+where a† ≥ max(1, ‖A_B(t)‖) and η_N = (‖c̄‖_N + εc) εZ + εc‖Z̄‖_N with the errors of Lemma 1 at level N.
+
+*Proof.* The first identity is the definition of δ_Y. A_ω = A₀ − iμ(ω̄ − ω̄₀)A_ω A₀, and |μ(ω̄ − ω̄₀)A_ω| ≤ q/(1−q).
+The rows of the block use c, Z only up to power J (causality), so the low errors apply to them. ∎
+
+The low errors matter. The truncation of the center at power J_c enters η_∞, which A† does not multiply, but not η_J.
+
+## 7. The block columns and their neighbors: the step from single e to all of them
+
+A column of 1 − A†DF(x̄) is applied to a unit vector h: h = e^{iμθ}uᵖ/ρᵖ, or ω. Since the identity and the time-shift
+row are constant,
+
+```math
+(1-A^\dagger DF)h=\big[\chi h-A_B\,P\,DF\,h\big]+(1-P)\,D\Phi\,h,
+```
+
+with χ = 1 for h in the block and 0 outside it. P DF h is exactly P h − P DΦ h, and P DΦ h is zero for p ≥ J+2.
+
+**The derivative.** For a direction (h, 0):
+
+```math
+dP=Yh+euZ\,dZ,\quad dE=\mathcal D\big[(1+e_1uE)\,dP+e_1u(P-2E)\,dE\big],\quad dc=\tfrac{c}{2}\int dE,
+```
+
+```math
+dZ=B(dc\,Y+c\,h),\quad d\Phi=A(dc\,Z+c\,dZ).
+```
+
+It is causal too. For the direction ω, dZ gains (∂_ωB)(cY) and dΦ gains (∂_ωA)(cZ).
+
+**Lemma 3 (column bound).** Let y, c, Z, E, P bound the norms of the fields and α ≥ ‖A‖. Put k = d(1 + ε₁ρE),
+g = kερZβcρy/2 + dε₁ρ(P + 2E). If g < 1 then, for a direction h of norm η,
+
+```math
+\|dE\|\le\frac{k\eta\,(y+\varepsilon\rho Z\beta c)}{1-g},\quad\|dc\|\le\tfrac{c\rho}{2}\|dE\|,\quad
+\|dZ\|\le\beta(\|dc\|\,y+c\eta),\quad\|d\Phi h\|\le\alpha(\|dc\|\,Z+c\|dZ\|).
+```
+
+*Proof.* Take norms in the four equations in turn and solve the linear inequality for ‖dE‖. The formal solution is the
+limit of the causal iteration, as in Lemma 1. ∎
+
+**Complex t.** Take |t| ≤ r with e_r = |m| + hr and δω = Σ_{k≥1}|ω̄ₖ|rᵏ. The constants are ε = e_r, ε₁ = e_r/(1−e_r),
+q = δω/ω̄₀, β = 1/(ρ(1−q)), γ = 1/(2ρ(1−q)), d = 1/(1 − ε₁(2J+4)) on the powers p ≤ J+1, κ = d/(1−e_r) and
+α = (1/√(1+ω̄₀²) + e_r)/(1−q). The norms of Ȳ, c̄, Ē, Z̄ and of the defects are bounded by Σ‖kth coefficient‖rᵏ.
+
+**Lemma 4 (analyticity).** If q < 1 and ε₁(2J+4) < 1, then for every unit h the vector g(t) = P DΦ(x̄(t), e(t)) h is
+analytic on |t| ≤ r, and ‖g‖ ≤ M, where M comes from Lemmas 1 and 3 with the constants above (for h = ω by Cauchy's
+estimate over a disc of radius 1 in ω).
+
+*Proof.* The rows p ≤ J are a finite recursion, rational in t. Its denominators are 1 + e₁(2p+2) with p ≤ J+1 and
+2p+1+iμω̄, 2p+2+iμω̄, none of which vanishes under the two conditions. Lemma 1 at level J+1 bounds the true fields on
+the disc, and Lemma 3 the derivative. ∎
+
+**Lemma 5 (interpolation).** Let g be analytic with values in a Banach space, ‖g‖ ≤ M on |t| ≤ r > 1, and I_p g its
+interpolant at the nodes tᵢ in [−1, 1], with Lagrange basis ℓᵢ and Λ ≥ max Σ|ℓᵢ|. Then on [−1, 1]
+
+```math
+\|g-I_pg\|\le(1+\Lambda)\,\frac{Mr^{-(p+1)}}{1-1/r}.
+```
+
+*Proof.* g = Σgₖtᵏ with ‖gₖ‖ ≤ Mr^{−k}. I_p keeps the terms up to degree p, so g − I_p g = τ − I_p τ with τ the rest,
+and ‖τ‖ ≤ Mr^{−(p+1)}/(1 − 1/r). ∎
+
+**The computed columns.** At each node the recursion above is run in float64 on the center rounded to float64, up to
+power J, over the harmonics |μ| ≤ L. The result differs from P DΦ(x̄(tᵢ))h by at most the sum δ of:
+
+- rounding: γ_n = nU/(1−nU), U = 2⁻⁵³, times the same recursion with absolute values, where n counts the rounding
+  operations along the longest path of the straight-line program;
+- the slaved fields: Lemma 3 at the norms (field + error of Lemma 1 at level J+1) minus Lemma 3 at the norms of the
+  center;
+- harmonics beyond L, bounded in Lemma 6.
+
+So, with D̂ₖ the monomial coefficients of the interpolant of the computed columns, and sup over t in [−1, 1]:
+
+```math
+\big\|\chi h-A_B P\,DF\,h\big\|\le\sum_k\Big\|\chi_{k0}h-\sum_iA_i\hat D_{k-i}h\Big\|
++a^\dagger\Big[(1+\Lambda)\frac{Mr^{-(p+1)}}{1-1/r}+\Lambda\,\delta\Big],
+```
+
+plus the rounding of the matrix products, γ times Σ|Aᵢ||D̂ₖ₋ᵢ|.
+
+**Lemma 6 (the rows off the block).** Let Φ^abs be the recursion for dΦ with every array replaced by the sum over k of
+the absolute values of its t-coefficients, |1/(2p+1+iμω)| and |1/(2p+2+iμω)| taken at ω̄₀ and divided by 1−q, e and e₁
+by b and b/(1−b), 𝒟 by 1, and every difference by a sum. Then Φ^abs h dominates |dΦ(x̄(t))h| coefficient by coefficient
+for all t in [−1, 1], up to the error of the slaved fields.
+
+The recursion is run on p ≤ J_w and |μ| ≤ L. What it drops is bounded as follows.
+
+- **Powers above J_w.** For a second radius ρ′ > ρ, Σ_{p>J_w} |(dΦh)(p)|ρᵖ ≤ (ρ/ρ′)^{J_w+1−q} C′, where h is at power q
+  and C′ is the bound of Lemma 3 at radius ρ′.
+- **Harmonics above L.** The kept states X solve the truncated causal system, and the lost part Δ solves the same
+  linear system with the dropped terms as its source. So Δ is bounded by the linear inequalities of Lemma 3 with those
+  norms as sources.
+
+*Proof.* Every operation of the derivative is linear in the states with coefficients whose absolute values are those
+used, so the bound follows by induction on the power. The two tail statements follow from ‖·‖_ρ ≤ (ρ/ρ′)^{J_w+1}‖·‖_ρ′
+on powers above J_w, and from ‖h‖_ρ′ = (ρ′/ρ)^q. ∎
+
+**The columns computed this way** are those with p ≤ J+1 and |μ| ≤ ν₁, block and neighbors. The center and A_B commute
+with S, so the columns at μ and −μ have equal norms, and only μ > 0 is run.
+
+## 8. The far columns
+
+**Lemma 7 (far powers).** Let h sit at power q ≥ J+2 with ‖h‖ = 1. Then P DΦ h = 0 and, with ρ̂ = ρ/(2(J+3)),
+
+```math
+\|D\Phi h\|\le\alpha_{\rm far}(\|dc\|\,Z+c\,\|dZ\|),\qquad\alpha_{\rm far}=\frac1{2J+3}+b,
+```
+
+where dE, dc, dZ are bounded as in Lemma 3 with cρ/2 replaced by cρ̂.
+
+*Proof.* dE starts at power q, so ∫dE costs ρ/(q+1) ≤ ρ/(J+3). B lowers the power by one, so dΦ starts at q−1 ≥ J+1,
+where |(1 + e(2p+1))/(2p+1+iμω)| ≤ 1/(2J+3) + e. ∎
+
+The bound does not go to zero as J grows: the factor tends to e, not to 0.
+
+**Lemma 8 (far harmonics).** Let h sit at p ≤ J+1 and harmonic ν with |ν| > ν₁. Run Φ^abs with the harmonic counted from
+ν (the shift s), |B| ≤ 1/ρ, and A at shift s bounded by b′ + 1/|2p+1 + i ω̲ max(1, ν₁+1−|s|)|, where ω̲ ≤ inf ω̄ and
+b′ ≥ b. The result bounds |dΦh| at harmonic ν+s for every such ν. So
+
+```math
+\|(1-A^\dagger DF)h\|\le\sum_{p,\,s}\Phi^{abs}(p,s)+a^\dagger\sum_{p\le J,\ |s|\ge\nu_1+1-M}\Phi^{abs}(p,s).
+```
+
+*Proof.* The recursion does not see ν except through |1/(2p+1+iμω)| with μ = ν+s, where |μ| ≥ max(1, |ν|−|s|). A row of
+the block has |μ| ≤ M, so it needs |s| ≥ |ν| − M. ∎
+
+Lemmas 6 to 8 cover every column: p ≥ J+2 (Lemma 7); p ≤ J+1 and |ν| > ν₁ (Lemma 8); the rest are computed.
+
+## 9. The second derivative: Z₂
+
+Let y₀, c₀, Z₀, E₀, P₀ bound the norms at x̄(t), uniformly in t, and ω̲ ≤ ω̄. For v = (v_Y, v_ω) with ‖v_Y‖, |v_ω| ≤ s,
+let ΔE, the smallest nonnegative solution, satisfy
+
+```math
+\Delta P=y_0s+\tfrac{s^2}{2}+b\rho\big(Z_0\Delta Z+\tfrac{\Delta Z^2}{2}\big),\qquad
+\Delta E=\Delta P+b_1\rho\big[\Delta E(P_0+E_0)+(E_0+\Delta E)(\Delta P+\Delta E)\big],
+```
+
+```math
+\Delta Z=\frac1\rho\Big[\frac{c_0e^{\rho\Delta E/2}(y_0+s)-c_0y_0}{1-s/\underline\omega}
++\frac{c_0y_0\,s/\underline\omega}{1-s/\underline\omega}\Big],
+\qquad g(s)=\frac{\alpha_0\,c_0e^{\rho\Delta E/2}\,(Z_0+\Delta Z)}{1-s/\underline\omega}.
+```
+
+Here b₁ = b/(1−b). Any ΔE with right side ≤ ΔE will do.
+
+**Lemma 9.** For r_* < s the second derivative of Φ has norm at most 2(g(s) − g(0))/(s − r_*)² on ‖v‖ ≤ r_*.
+
+*Proof.* Expand every field about x̄. Each increment is a power series in v whose majorant has nonnegative coefficients
+and satisfies the relations above, with c(x̄+v) = c(x̄) exp(½∫ΔE). So g majorizes Φ(x̄+v) − Φ(x̄) from degree one on, and
+its second derivative at r_* majorizes D²Φ there. Cauchy's estimate on the circle of radius s − r_* about r_* gives the
+bound, and the terms of degree 0 and 1 do not enter g″. ∎
+
+So Z₂ = a†·2(g(s) − g(0))/(s − r_*)².
+
+## 10. The cover
+
+Each interval writes its own record. At a shared end e the two centers are compared: if
+‖x̄_left − x̄_right‖ + r_min(left) ≤ r_max(right), both balls hold the same solution, so the solutions form one branch.
+The intervals are checked to cover [0, 1/2000] with exact rationals.
+
+Δ = 2π/ω is enclosed at e = 0 and e = 1/2000 from ω̄ at the end of the interval and the radius.
+
+## 11. What is trusted
+
+python-flint (arb, acb, fmpz_poly) for exact and ball arithmetic. numpy and Apple Accelerate for float64 matrix products,
+with the standard bound |fl(MN) − MN| ≤ γ_n|M||N|, which assumes a conventional product and IEEE arithmetic.
