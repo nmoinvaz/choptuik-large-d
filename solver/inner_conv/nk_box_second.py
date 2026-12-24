@@ -7,7 +7,7 @@ Each field has one parity of harmonics (Y, Z odd; c, E, P even), with mu = -K, -
     nk_box_second.py centre --out=FILE [--amin=A --bmax=B]     one centre polynomial in e on [A, B], default [0, 1/2000]
     nk_box_second.py interval K --centre=FILE --out=DIR        certify the K-th of --cut equal parts of the centre's range
         [--mutate=e0centre|drope|ainv] [--probe=N [--probe_mutate=noinverse]]
-    nk_box_second.py cover --parts=CENTRE:DIR:CUT,... --out=DIR [--mutate=gap|join]
+    nk_box_second.py cover --parts=CENTRE:DIR:CUT,... --out=DIR [--mutate=gap|join|radius]
 Every command exits 0 only when its check holds."""
 import argparse
 import gzip
@@ -35,6 +35,7 @@ CDEG = 11                                # degree of the centre polynomial over 
 KDEG = 7                                 # degree of the centre polynomial over one interval
 PD, PA = 7, 3                            # degrees of the interpolants of DF and of the approximate inverse
 RDISC = Fraction(2, 1000)                # radius in e of the disc on which DF is bounded
+RSTAR = 1e-6                             # radius of the ball on which Z2 holds
 UP = 1 + 1e-9                            # covers the rounding of sums of nonnegative floats
 UNIT = 2.0 ** -53
 
@@ -824,6 +825,10 @@ class Interval:
         for name, v in s.near_parts.items():
             say(f"  {name:8s} largest {np.max(v):.4g}")
         say("near columns: Z = %.4f at %s" % (s.zcol.max(), s.near_arg))
+        inblock = np.zeros(nc, bool); inblock[1:] = (q_of[1:] <= J) & (np.tile(nus, J + 2) <= cfg.M)
+        beside = ~inblock; beside[0] = False
+        say("  omega column %.4g, block columns %.4g, beside the block %.4g"
+            % (s.zcol[0], s.zcol[inblock].max(), s.zcol[beside].max()))
         s.F_abs = F
 
     def far_mu(s):
@@ -902,7 +907,7 @@ class Interval:
         s.y0_parts = parts
         say("Y0 = %.3e  (%s)" % (s.Y0, ", ".join(f"{k} {v:.2e}" for k, v in parts.items())))
 
-    def second(s, rstar=1e-6, sr=1.0):
+    def second(s, rstar=RSTAR, sr=1.0):
         """Lemma 9"""
         rho = float(RHO); F = s.F1a; b = float(s.b) * (1 + 1e-12); b1 = b / (1 - b)
         y0, c0, Z0, E0, P0 = F["y"], F["c"], F["Z"], F["E"], F["P"]
@@ -1026,6 +1031,7 @@ def probe(s, n, mutate):
     rng = np.random.default_rng(361)
     blk, J, cfg = s.blk, s.cfg.J, s.cfg
     Jp, Mo, bits, hbits = J + 36, cfg.L, 200, 60
+    assert Mo >= MC, "the probe needs --L at least the centre's harmonics"
     cases = [("block", int(rng.integers(0, J + 1)), int(rng.integers(0, (cfg.M + 1) // 2)) * 2 + 1),
              ("block low", 0, 1), ("omega", 0, 0)]
     if isinstance(s.near_arg, tuple): cases.append(("worst", s.near_arg[0], s.near_arg[1]))
@@ -1281,6 +1287,14 @@ def run_interval(cfg):
     return 0 if rec["closes"] and good else 1
 
 
+def radius_test(rec):
+    """the two inequalities again, in arb, from the record's Z, Y0, Z2 and radii"""
+    Z, Y0, Z2, r0, r1 = (rec.get(k) for k in ("Z", "Y0", "Z2", "rmin", "rmax"))
+    if r0 is None or r1 is None or not (r0 <= r1 <= RSTAR and Z < 1): return False
+    poly = lambda r: arb(Y0) + (arb(Z) - 1) * arb(r) + arb(Z2) * arb(r) * arb(r) / 2
+    return all(bool(poly(r) < 0) and bool(arb(Z) + arb(Z2) * arb(r) < 1) for r in (r0, r1))
+
+
 def cover(cfg):
     """the records of every part cover [0, the last end], each closes, and neighbors hold the same solution"""
     parts = [p.split(":") for p in cfg.parts.split(",")] if cfg.parts else [[cfg.centre, cfg.out, str(cfg.cut)]]
@@ -1296,11 +1310,12 @@ def cover(cfg):
             recs.append((Fraction(r["a"]), Fraction(r["b"]), r, cen, RHO))
     recs.sort(key=lambda x: x[0])
     if cfg.mutate == "gap": del recs[len(recs) // 2]
+    if cfg.mutate == "radius": recs[len(recs) // 2][2]["Z2"] *= 1e3      # "closes" stays true
     pos = Fraction(0)
     for a, b, r, _, _ in recs:
         if a != pos: say(f"gap or overlap: covered up to {pos}, the next interval starts at {a}"); ok = False
         pos = b
-        if not r["closes"]: say(f"[{a}, {b}] does not close"); ok = False
+        if not (r["closes"] and radius_test(r)): say(f"[{a}, {b}] does not close"); ok = False
         if r["code_sha256"] != recs[0][2]["code_sha256"]: say(f"[{a}, {b}] was run with other code"); ok = False
     top = max(Fraction(load_centre(c)[0]["bmax"]) for c, _, _ in parts)
     if pos != top: say(f"gap: nothing covers [{pos}, {top}]"); ok = False
@@ -1363,7 +1378,7 @@ def main():
     ap.add_argument("--nu1", type=int, default=91)
     ap.add_argument("--L", type=int, default=131)
     ap.add_argument("--Jw", type=int, default=100)
-    ap.add_argument("--mutate", choices=["e0centre", "drope", "ainv", "gap", "join"])
+    ap.add_argument("--mutate", choices=["e0centre", "drope", "ainv", "gap", "join", "radius"])
     ap.add_argument("--probe", type=int, default=0)
     ap.add_argument("--probe_mutate", choices=["noinverse"])
     ap.add_argument("--redo", action="store_true")
