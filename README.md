@@ -54,6 +54,7 @@ Each ± says what kind of bar it is, and the second table gives the details.
 | Theorem B(1) | with one harmonic, exactly one solution for n = D − 2 ≥ e<sup>65</sup> | certified | [The selection at D = ∞](#the-selection-at-d---and-its-proofs) |
 | Proofs in Lean 4 | 33 of the 39 formal results | proved in Lean | [In Lean](#what-is-proved-and-how) |
 | Δ near D = 4 | agrees with the published values at D = 4; largest at D = 3.755725 | numerical evidence | [Published work](#relation-to-published-work) |
+| Other echoing solutions | six more; the second solved at points from D = 6.4 to 8000 | numerical evidence | [More than one solution](#more-than-one-solution) |
 | The limit D → 3 | a finite Δ(3), or Δ → 0 | open | [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | The echo's shape | a single harmonic from D ≈ 45 up, a pulse near D = 3 | numerical evidence | [The echo](#the-echo) |
 
@@ -392,6 +393,19 @@ power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α f
 - the √(D − 3) formula follows it to 6.8×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
 - a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.008859375, and the
   measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412.
+
+### More than one solution
+
+![Every echoing solution found so far: the echo period by dimension](hp/data/solutions_all_D.svg)
+
+The equations have more than one echoing solution (*numerical evidence*). Seven are solved so far. The first is
+Choptuik's critical solution, the subject of the rest of this page: it has a single growing disturbance. The second has
+three at D = 55 and 65.
+
+The second is solved at points from D = 6.4 to 8000, the others at D = 45 and above, and the seventh on one grid only.
+Each has its own echo period, and the order of the periods changes between D = 44 and 66. Every point is in
+[hp/data/solutions_all_D.csv](hp/data/solutions_all_D.csv), and [notes/SECOND_SOLUTION.md](notes/SECOND_SOLUTION.md) has
+the details.
 
 ### The echo
 
