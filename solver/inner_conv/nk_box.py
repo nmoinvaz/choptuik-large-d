@@ -12,6 +12,7 @@ The factor H has poles at e1 = -1/(2j + 2), so f uses H with the powers above N 
     nk_box.py poly a b K DIR J M                  DIR/poly.json, DIR/X.npy
     nk_box.py sample a b K DIR J M N i            DIR/s<N>_<i>.npz; the middle i = (N - 1)/2 (N odd) also bounds B on the ellipses
     nk_box.py join a b K DIR J M N                the verdict: exit 0 if it closes
+    nk_box.py margin a b K DIR J M N [--procs=8]  at every node and weight: the contraction constant of E on its whole ball against the one used; exit 0 if none is above (--mutate=tight: without the 2%, exits 1)
 the options of nk_point.py (--rho --Jc --Mc --M2 --dm --d1 --dN --dL) must be the same in every call; --mutate=center (xbar(e) = xbar(e_c)) or inverse0 (X'(e) = X'(e_c)) in sample must not close"""
 import hashlib
 import json
@@ -141,6 +142,13 @@ class Box:
         print(f"{'CLOSES' if ok else 'DOES NOT CLOSE'}: every real D from {D(s.b)} to {D(s.a)}, one solution within {r:.1e} of the center polynomial (degree {s.K - 1}), {N} nodes, J {s.J}, M {s.M}, rho {s.fr}", flush=True); return 0 if ok else 1
 
 
+def margin(job):
+    """the largest (constant on the ball)/(constant at its center) over the weights nk_point.py may take, at one node"""
+    s, N, i = job; x = node(i, N); p = s.point(x); s.read(p); s.Xm = np.zeros((s.K, 1, 1)); nk_point.State.seen.clear(); s.at(p, x); p.st.derivative_fields(); ex = nk_point.Exact(p.st)
+    got = sum(ex(g, y) is not None for g, y in [(0.0, 1.0)] + [(g, 1.0) for g in np.arange(0.05, 0.9, 0.05)] + [(0.0, y) for y in np.arange(1.05, 1.75, 0.05)]); v = [(q1 / q * 1.02, eps, q) for eps, q1, q in nk_point.State.seen if q < 0.9 and eps < 1e-2]
+    return i, float(p.e), got, len(v), max(v)
+
+
 def main():
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; lo, hi, K = Fraction(a[1]), Fraction(a[2]), int(a[3])
     if a[0] == "nodes":
@@ -152,7 +160,12 @@ def main():
     elif a[0] == "poly": s.poly()
     elif a[0] == "sample": s.sample(int(a[7]), int(a[8]))
     elif a[0] == "join": return s.join(int(a[7]))
-    else: sys.exit("nodes, inverse, poly, sample or join")
+    elif a[0] == "margin":
+        import multiprocessing as mp; N = int(a[7]); worst = 0.0; cap = 1.0 if mutate == "tight" else 1.02; fewest = 99
+        with mp.get_context("spawn").Pool(int(kw.get("procs", 8))) as pool:
+            for i, e, got, n, (r, eps, q) in pool.imap_unordered(margin, [(s, N, i) for i in range(N)]): worst = max(worst, r); fewest = min(fewest, n); print(f"node {i}: e {e:.4e}, {got} weights enclosed, {n} balls; largest rise {r:.8f} at radius {eps:.1e}, constant {q:.3f}", flush=True)
+        ok = worst <= cap and fewest > 0; print(f"{'PASS' if ok else 'FAIL'}: {N} nodes, the constant rises by a factor of at most {worst:.8f} on its ball, {cap} allowed"); return 0 if ok else 1
+    else: sys.exit("nodes, inverse, poly, sample, join or margin")
     return 0
 
 

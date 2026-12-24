@@ -368,6 +368,21 @@ def inverse_poly(S, bits=300, most=90):
 
 
 # ---------------------------------------------------------------- commands
+def moved_by(n, r, e, R, k, digits=50):
+    """bounds of |f' - f| for the fields f at every Y' with |Y' - Y| <= R and 1/|a + i mu w'| <= k/|a + i mu w|: the recursion of nk_point.grow in 50 digits, where the differences need no allowance for rounding"""
+    import mpmath as mp
+    with mp.workdps(digits):
+        n = {q: mp.mpf(float(v)) for q, v in n.items()}; r, e, R, k = (mp.mpf(float(v)) for v in (r, e, R, k)); t = e / (1 - e); y = n["Y"] + R; p = lambda y, z: (y * y + e * r * z * z) / 2; maj = lambda y, z, E: p(y, z) + t * r * E * (p(y, z) + E)
+        base = maj(n["Y"], n["Z"], n["E"]); W = lambda d: n["c"] * (mp.exp(r * d / 2) * y - n["Y"]); Z = lambda d: k * (n["Z"] + W(d) / r); step = lambda d: maj(y, Z(d), n["E"] + d) - base; d = mp.mpf(0)
+        for _ in range(400):
+            new = step(d); assert new < 200, "E's equation does not contract"
+            if abs(new - d) <= new * mp.mpf("1e-9"): break
+            d = new
+        d = new * (1 + mp.mpf("1e-6")); assert step(d) <= d and step(1.01 * d) - step(d) <= 0.0099 * d, "E's equation does not contract"
+        c, z, E = n["c"] * mp.exp(r * d / 2), Z(d), n["E"] + d; P = n["P"] + p(y, z) - p(n["Y"], n["Z"]); f = lambda E: 1 + t * r * E
+        out = dict(c=c - n["c"], W=W(d), G=c * z - n["c"] * n["Z"], Y1=y * f(E) - n["Y"] * f(n["E"]), Z1=e * r * (f(E) * z - f(n["E"]) * n["Z"]), R1=t * r * (P + 2 * E - n["P"] - 2 * n["E"])); return {q: float(v) * (1 + 1e-12) for q, v in out.items()}
+
+
 def _state(a):
     lo, hi, K, folder, J, M, x = a; import nk_box; from fractions import Fraction; b = nk_box.Box(Fraction(lo), Fraction(hi), K, folder, J, M); x = Fraction(x); p = b.point(x); b.read(p); b.at(p, x); st = p.st; st.derivative_fields(); f, e = {}, {}
     for k in NAMES + ("Y",): f[k], e[k] = getattr(st, k).floats()
@@ -388,7 +403,7 @@ def _state(a):
             if qq > 0.9: continue
             dE = 1.01 * TE / (1 - qq); dc = 1.01 * v["c"] * rf * dE / 2; dW = dc * v["Y"]; dZ = 1.05 * dW / rf; dG = 1.01 * (dc * v["Z"] + v["c"] * dZ); dP = 1.01 * float(b.b) * rf * v["Z"] * dZ; new = dict(c=dc, W=dW, G=dG, Y1=e1 * rf * dE * v["Y"], Z1=float(b.b) * rf * ((1 + e1 * rf * v["E"]) * dZ + 1.01 * e1 * rf * dE * v["Z"]), R1=e1 * rf * (dP + 2.01 * dE))
             if max(new.values()) < tau: tau = max(new.values()); keep = new
-        R = float(kw["radius"]); v = b.change(ex, ns, h, y1(1.0), w1, 0.0, 1.0, float(b.a)); g = nk_box.nk_point.grow(v, ns.rf, float(b.b), 0.0, R, 1 / (1 - 1.01 * R / ns.w0)); out.update(err=err, tau=keep, moved={k: g[k] - v[k] for k in NAMES}, ec=str(b.c), h=str(b.h))
+        R = float(kw["radius"]); v = b.change(ex, ns, h, y1(1.0), w1, 0.0, 1.0, float(b.a)); out.update(err=err, tau=keep, moved=moved_by(v, ns.rf, float(b.b), R, 1 / (1 - 1.01 * R / ns.w0) + 1e-15), ec=str(b.c), h=str(b.h))
     return out
 
 

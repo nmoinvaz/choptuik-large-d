@@ -1,6 +1,7 @@
 # The convergent center series and the selection rule S = 0, at fixed M (#364, #361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewed.** Status words as in
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed in
+[A_stokes_link_review.md](A_stokes_link_review.md), whose edits are in this text. Status words as in
 [AGENTS.md](../AGENTS.md). Nothing here says a result is new. Code: `solver/inner_conv/stokes_link.py`, data
 `solver/inner_conv/data/stokes_link.csv`.
 
@@ -23,16 +24,18 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewe
    the zeros' F has about 1.43.
 5. **Checks (section 5): exit 0 at M = 1 and 3, exit 1 for each mutation.** The series has radius 0.104 at the M = 1
    zero and 0.086 at the M = 3 zero, and there y⁺ by integration equals its sum to 2.6×10⁻¹⁵ and 1.1×10⁻¹¹. Off the zero
-   the late coefficients follow the predicted exponents, and the lateral jump is a fixed combination of their amplitudes
-   to 10⁻² (M = 1) and 10⁻³ (M = 3) of itself.
-6. **The weakest point is H1, not the proofs.** That arg u = 0 is the only singular direction, with a fast eigenvalue
-   repeated M + 1 times, is the reading of [C_selection.md](C_selection.md) and [B3_borel.md](B3_borel.md) from
-   Braaksma's "singular directions come from the linear part". I derived the linear part (section 1.3) and did not find
-   the sentence in the paper. *Numerical evidence* only: no other Borel singularity with |ζ| below about 0.7. With
-   another singular direction Theorem 2 fails as written and Theorem 1 does not.
+   the late coefficients follow the predicted exponents. At M = 1 the lateral jump equals 2πi e^(−1/(2u)) Σ a
+   (2u)^(−γ+m), with no fitted constant, to 6×10⁻⁴ at u = 0.04 (`stokes_link_check.py`, a second program). At M = 3
+   another program finds the same at u = 0.02 and 0.01 ([A_stokes_link_review.md](A_stokes_link_review.md), Three
+   harmonics).
+6. **The weakest point is H1.** Braaksma's Definition 2 and Theorem 1 (pp. 523–525) take the singular directions from
+   the eigenvalues of the invertible leading matrices, here ½ I. They ask nothing of the multiplicity or of the level-0
+   block ([review](A_stokes_link_review.md), point 1). The Gevrey-1 bound is not printed there; it follows from
+   1-summability. The numerical fit, no other Borel singularity with |ζ| below about 0.7, is a cross-check.
 7. **Read, not read.** *Read*: Costin 1998, hypotheses and theorems (arXiv HTML, characters 0 to 100 000 of 193 245,
-   through the fetch tool). *Not read*: Braaksma 1992, Watson's lemma (proved in section 2), Levinson's theorem
-   (unused), Costin's book chapter 5.
+   through the fetch tool); Braaksma 1992, pp. 517 and 521–525 (page images, by the reviewer). *Not read*: Braaksma's
+   proof (sections 3 to 8), Watson's lemma (proved in section 2), Levinson's theorem (cited in section 1.2), Costin's
+   book chapter 5.
 
 ## 1. Set-up
 
@@ -73,18 +76,21 @@ lemma 6a(M): J_(D,μ)(ξ₁) = 0 for μ = 1, …, M ⇔ ψ ≡ 0 ⇔ y⁺ ≡ y�
 M = 3, 5, 7 and for M = 1 in [A_certify.md](A_certify.md) §11); (D2) the first exponential is absent: Δ =
 O(e^(−(1/2+ε)/u)) for some ε > 0 ([C_selection.md](C_selection.md) §4.1: the multiplier is the coefficient of the first
 term of the difference); (D3) the vector c of coefficients in Δ = e^(−1/(2u))u^(B)(c + o(1)). Section 3.2 proves D1 ⇔
-D2. D3 ⇔ D2 needs Levinson's theorem for u g′ = (B₁ + O(u))g and is not used.
+D2. D3 ⇔ D2: with Δ = (x, f), g = e^(1/(2u))f and |x| ≤ 16Ku|f| (Lemma C), u g′ = (B + E)g with E = O(u). Levinson's
+theorem (Coddington and Levinson, chapter 3, Theorem 8.1) gives g = u^B(c + o(1)) with solution ↦ c a bijection, so
+c = 0 gives f ≡ 0 and Δ ≡ 0. Theorem A(M) proves D1. D1 ⇒ D3 is trivial, and D3 ⇒ D1 is this step.
 
 ### 1.3 Singular directions, resonance, weights, and what fails for Costin
 
 A₀ = ∂_Z H(0, a) is block lower triangular for (slow = P, C; fast = V): zero rows for P and C, ½ on the V block, some
-coupling B from P, C into V. Its eigenvalues are 0 (multiplicity 2M + 3) and ½ (multiplicity M + 1), the blocks have
-disjoint spectra, so A₀ is diagonalizable by a constant matrix. Consequences:
+coupling B from C into V ([δC Q₀]/2). Its eigenvalues are 0 (multiplicity 2M + 3) and ½ (multiplicity M + 1), the blocks
+have disjoint spectra, so A₀ is diagonalizable by a constant matrix. Consequences:
 
 - **Level and directions.** After that change of basis the slow rows are still O(u) (they were O(u) in every column), so
-  the slow block is regular singular: no fractional slopes, one level, k = 1. The only exponential is e^(−1/(2u)); the
-  Borel singulants are k/2, k ≥ 1, all on arg ζ = 0 ([C_selection.md](C_selection.md) lines 712–714). So arg u = 0 is
-  the only singular direction. *Numerical evidence* that nothing else is near: the late coefficients fit to 2.5×10⁻³²
+  the slow block is regular singular: no fractional slopes, one level, k = 1. Braaksma's Definition 2 (p. 525) makes the
+  singular directions those of ξ with ξ an eigenvalue of the leading matrix ½ I. The only exponential is e^(−1/(2u));
+  the Borel singulants are k/2, k ≥ 1, all on arg ζ = 0 ([C_selection.md](C_selection.md) lines 712–714). So arg u = 0
+  is the only singular direction. *Numerical evidence* that nothing else is near: the late coefficients fit to 2.5×10⁻³²
   with the modes at ζ = ½ alone, which excludes another singularity with |ζ| below about 0.7 (constants of order 1
   assumed; ζ = 1 gives 2⁻ʲ, below the fit).
 - **Resonance with iμω, Stokes weights.** The slow homogeneous solutions u^(−(1+iμω)/2) are not in the formal series;
@@ -101,8 +107,10 @@ disjoint spectra, so A₀ is diagonalizable by a constant matrix. Consequences:
 
 ### 1.4 The theorem used
 
-**(H1) Braaksma 1992** (not read in this task: the PDF is a scan; a search snippet of its introduction says the Newton
-polygon fixes the levels and that singular directions go with each level, which is all I saw of it). The system is
+**(H1) Braaksma 1992**, pp. 517, 523 and 525. Theorem 1 with Definition 2: the singular directions of level k are the
+directions of ξ with kξᵏ an eigenvalue of an invertible leading matrix A_j, whatever its multiplicity. The level-0 block
+is unrestricted. Corollary: the multisums exist on every sector that holds no pair of Stokes directions arg ξ ± π/(2k),
+the sectors below. The Gevrey-1 bound is part of 1-summability (Nevanlinna) and is not printed there. The system is
 x^(ν+1)y′ = F(x, y) with ν = 1, F analytic near (0, a) (here polynomial), and a formal power-series solution with c₀ =
 a: all hold. Used in this form, on the Riemann surface of log u, for every η > 0 ([C_selection.md](C_selection.md) lines
 712–718, which is what "1-summable in every direction except arg u = 0" says): Z⁺ is analytic on {0 < |u| < r_η, −π/2 +
@@ -162,13 +170,13 @@ f), x slow (dimension 2M + 3), f fast (M + 1), norms Euclidean. Then
 u^2x' = u(R_{xx}x + R_{xf}f),\qquad u^2f' = \tfrac12 f + u(R_{fx}x + R_{ff}f),\qquad \|R_{\cdot\cdot}\| \le K.
 ```
 
-**Lemma C** (*proved*). If Δ ≢ 0 solves this on (0, u₀] with |Δ| = O(uᴺ) for every N, then there are κ > 0 and u₁ > 0
-with
+**Lemma C** (*proved*). Let K bound every block of R. If Δ ≢ 0 solves this on (0, u₀] with |Δ| = O(uᴺ) for every N, then
+there are κ > 0 and u₁ > 0 with
 |Δ(u)| ≥ κ e^(−1/(2u)) u^K for 0 < u ≤ u₁ (K as above).
 
-*Proof.* Let u₁ ≤ 1/(8K). If f ≡ 0 on an interval, it is zero (analytic), and |x|′ ≥ −(K/u)|x| gives |x| ≥ cu^K, against
-the decay; so f ≠ 0 except at isolated points. Where f ≠ 0 put r = |x|/|f|. From the equations, with |f|′ = Re⟨f,
-f′⟩/|f|,
+*Proof.* Let u₁ ≤ 1/(16K). If f ≡ 0 on an interval, it is zero (analytic), and |x|′ ≥ −(K/u)|x| gives |x| ≥ cu^K,
+against the decay; so f ≠ 0 except at isolated points. Where f ≠ 0 put r = |x|/|f|. From the equations, with |f|′ =
+Re⟨f, f′⟩/|f|,
 
 ```math
 |x|' \le \tfrac Ku(|x| + |f|),\qquad |f|' \ge |f|\Big(\tfrac{1/2 - Ku}{u^2} - \tfrac{Kr}{u}\Big),\qquad |f|' \le |f|\Big(\tfrac{1/2 + Ku}{u^2}\Big) + \tfrac{K|x|}{u}.
@@ -200,7 +208,8 @@ open by (b): the type bound, and that B has no other branch at finite distance.
 
 ### 4.1 At fixed M
 
-**Corollary 4** (*proved*, given H1 and the certificates). For the M-harmonic system, (F, ω) has a convergent center
+**Corollary 4** (*proved*, given H1 and the certificates). For the M-harmonic system with real F and ω (only then is
+y⁻, the reflection of y⁺, the lateral sum Z⁻), (F, ω) has a convergent center
 series ⇔ y⁺ ≡ y⁻ ⇔ S_ν = 0 for all odd ν ≤ M. So: (a) the zero x* of Theorem A(M), M = 1, 3, 5, 7
 ([A_lemmas_M.md](A_lemmas_M.md) lines 1226–1252, [A_certify.md](A_certify.md) §11.7), is a solution analytic at the
 center, with positive radius (Theorem 2); (b) a point of a certified box whose series converges is x* (uniqueness in the
@@ -264,11 +273,16 @@ criteria were written before the final runs (`forecast.md`; two were changed, be
 | C8 zero in the certified box | yes, both | yes, both |
 | C9 at the zero, y⁺₁(ξ = 0.25) by integration against the series summed at u = 0.0625: relative difference | 2.6×10⁻¹⁵ | 1.1×10⁻¹¹ |
 
-What C3 tests: the lateral jump (integrated in the complex plane, no late coefficient) and the late-coefficient
-amplitudes (no integration) are two linear images of the same Stokes data, with fixed coefficients κ_k independent of
-the point; the misfit is O(δ), as the smooth dependence of κ on the point predicts (it falls tenfold with δ, both at M =
-1 and M = 3). It fixes no absolute normalization between a_k and S_ν (κ is fitted: 2 or 4 complex numbers against 6 or
-10 complex equations).
+What C3 tests: smoothness only. The points span 2 (M = 1) or 4 (M = 3) real directions, so the 2 or 4 complex κ_k match
+any first-order jump. What is left is second order, O(δ) for every C² function: a made-up smooth function in place of
+JD₁ gives a misfit of 7.6×10⁻² against 2.7×10⁻² at M = 1, and 6.0×10⁻⁴ against 1.2×10⁻³ at M = 3
+(`stokes_link_check.py --vacuity`). The link is tested by `stokes_link_check.py` K5: with the exponents from the
+linearization and no fitted constant, Δ = Z⁺ − Z⁻, integrated from both sides, equals 2πi e^(−1/(2u)) Σ a (2u)^(−γ+m)
+to 6×10⁻⁴ at u = 0.04 (M = 1 only).
+
+C2 can fail: moving every exponent by ε changes the amplitudes by 0.19ε, 1.9×10⁻⁹ at ε = 10⁻⁸, against its limit 10⁻⁹.
+At M = 3 the weak modes, 10⁻⁷ of the largest where only S₃ moves and 10⁻⁵ along A and ω, are seen only to about 10⁻³ to
+10⁻² (an estimate).
 
 **Two criteria were changed after data.** (i) C2 measures the amplitudes' change against the largest amplitude: where
 only S₃ moves, the ν = ±1 amplitudes are 10⁻⁷ of the ν = ±3 ones, and per mode their change is 10⁻⁴ at M = 3 (the fit
@@ -286,12 +300,11 @@ flipped it is still 10⁻²¹); the window change is.
 
 ## 6. Open
 
-- H1, above all that one direction is singular, is read from [B3_borel.md](B3_borel.md) and
-  [C_selection.md](C_selection.md), not from the paper.
-- Lemma C and Theorems 1, 2: no reader but their author, no second proof. Lemma C is qualitative; its instance with
-  constants is the flat estimate and the backward flow of A_lemmas_M.md §4.
-- D3 against D2 needs Levinson's theorem (the E_k are distinct at the zeros, rows `exponent`); not used. Section 4.2,
-  items 1 to 5.
+- H1 is a cited theorem: its statement was read, its proof was not.
+- Lemma C and Theorems 1, 2: read by one reviewer, no second proof. The second program at M = 3 is numerical evidence
+  for the jump, not a second proof. Lemma C is qualitative; its instance with constants is the flat estimate and the
+  backward flow of A_lemmas_M.md §4.
+- Section 4.2, items 1 to 5.
 
 ## References
 

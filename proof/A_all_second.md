@@ -280,7 +280,8 @@ lists 14 columns above the halved tables; `tailw` the probe's ω column check fi
 * The BLAS rounding model (§8).
 * That the probe samples are enough: it is a test, not a proof (the bounds are, by §5).
 * Nothing is claimed for ρ other than 5/128 or other blocks; the radii window and Z are those of the one run.
-* The second solution (Δ = 1.4960…) is not closed. `conv.py zero second 46 0.0361 5,7,…,21` (run here,
+* The second solution (Δ = 1.4960…) is not closed by `nk_cert.py` at ρ = 5/128, and §12 closes it with `nk_point.py` at
+  another ρ. `conv.py zero second 46 0.0361 5,7,…,21` (run here,
   `out-361nk/ref_nk/ second_start.log`) gives Δ = 1.49602278 and A = 3.66851127. Its printed radius estimate (a
   numerical estimate of the start, not a bound) falls with M: 0.0460, 0.0448, 0.0438, 0.0430 at M = 15, 17, 19, 21,
   against 0.0693 at M = 21 for the first solution. So ρ = 5/128 is likely too large for it, and a closing needs a
@@ -339,3 +340,79 @@ overlap: its interval holds mine, [1.64389374512536 ± 8.93×10⁻¹⁵], whose 
 
 **Costs.** Its 4-thread run peaked at 11.5 GB resident (`/usr/bin/time -v`), above the 9 GB limit of this task. It was
 run once and not repeated.
+
+## 12. The second echoing solution
+
+`nk_point.py` closes the second solution at D = ∞, every harmonic, at ρ = 1/36. The claim is that of §1 with this
+centre, this ρ and these radii.
+
+| quantity | value |
+|---|---|
+| ρ, block (J, M), window M2 | 1/36, 90, 41, 161 |
+| centre box (J_c, M_c), cuts (dN, dL) | 130, 121, 80, 130 |
+| \|F\| at the centre | 3.0×10⁻³⁰ |
+| \|Y\|, \|c\| | 19.856, 1.6998 |
+| \|X′\|, \|X′A\| | 6.20×10¹⁰, 1.25×10⁹ |
+| R | 3.58×10⁻¹⁷ |
+| Z: block 0.4074, next to the block 0.6501, j > 91 0.6519, \|μ\| > 161 0.5971, w 0.27 | 0.6519 |
+| C (bound of \|X′F″\|) | 1.20×10¹³ |
+| r | 2.06×10⁻¹⁶ |
+| R + (Z − 1)r + Cr²/2 | −3.55×10⁻¹⁷ |
+| Z + Cr | 0.6544 |
+| Δ = 2π/ω | [1.496022781007737 ± 5.22×10⁻¹⁶] |
+
+The ± is the radius r of the ball that holds the one zero, as in §9. The first solution's Δ is
+[1.64389374512536 ± 8.93×10⁻¹⁵] (§9), so the two enclosures are disjoint. The run is `out-361nk/s2/run36c.log` (43 min,
+7.3 GB resident, exit 0), python-flint 0.9.0, FLINT 3.6.0, float64 with OpenBLAS at 4 threads, code `b39fa6a1a`.
+`346e01466` makes the same V bit for bit (hash checked at 2 threads; the BLAS thread count changes V's last bits).
+
+**Why ρ = 1/36.** The block of F′ has a pair of near-null singular values that fall roughly like ρ²³ as ρ falls, so a
+small ρ makes ‖X′‖ large (6.2×10¹⁰ here). A larger ρ makes the tail bounds much worse: the float estimate of the
+high-harmonic column at M2 = 141 is 0.80 at 1/36, 1.4 at 1/32, 2.3 at 1/30 and 5.0 at 1/28 (`s2/forecast_norms.py`).
+At 1/36 the two requirements fit.
+
+**What changed from the first `nk_point.py` runs.** The first run at 1/36 (`run36b_90_41_141.log`) did not close: Z was
+33.04 and R 2.8×10⁻¹². Four terms of `bounds` were too coarse at ‖X′‖ ~ 10¹⁰.
+
+1. The rounding of the float matrix V was charged as one sum over len(jr) ≈ 2×10⁴ terms. A column of V is a sum, over at
+   most N1 + 2 powers, of float matrix products of inner length len(o). The error of that chain is at most
+   γ_len(o) + γ_(N1+2) times the same chain on moduli, so `g4(len(o) + N1 + 2)` replaces `g4(len(jr))`, about 55 times
+   smaller. The operation count is 2·m_it + 12, up from 2·m_it + 6.
+2. The rounding was multiplied by the largest weight of X′A and by the operator norm. It is now weighted by column:
+   `Matrices.weighted(wt)` runs the same chain on the moduli of every operand and returns the column sums of wt times
+   the result, which is entrywise at least |V| as every step multiplies or adds nonnegative numbers. At M2 61, dN 80 the
+   term `err` is 0.171 (`s2/tnew.log`).
+3. `high` and `wide` carried a rounding term for V. They bound the columns past the block by norms of the fields and
+   never use V, so they keep only the float-norm terms (`errf`).
+4. The wide column used the largest weight XA for every harmonic it can land in. A column past M2 reaches harmonic m of
+   the block rows with a shift of at least M2 + 2 − m, and the block rows of harmonic m weigh aw[m]. `land(M2)` is
+   Σ aw[m]·moved(M2 + 2 − m).
+
+R carried AG.e·‖X′‖, the rounding of the fields past the box. AG.e is 4.5×10⁻²³ at (dN, dL) = (30, 44), 8.5×10⁻²⁵ at
+(40, 130) and 5.8×10⁻²⁸ at (80, 130) (`s2/ag_probe.py`), so (80, 130) gives R 3.58×10⁻¹⁷.
+
+The matrices are built in chunks of 12 powers. The peak is 7.3 GB; the first build at this size was killed at 12 GB.
+
+**Checks that can fail.** CENTRE is `out-361nk/s2/centre_32.json`; both scripts are run from `solver/inner_conv`.
+
+| check | command | result | exit |
+|---|---|---|---|
+| V against the same chain in 80-bit longdouble, error / bound | `rounding_check.py CENTRE 1/32 12 11 31` | PASS, 3.8×10⁻⁴ | 0 |
+| the same with the bound divided by 10⁶ | `… --mutate=gam` | FAIL, 3.8×10² | 1 |
+| the columns at the window's edge, mass into the block rows / `land` | `landing_check.py CENTRE 1/32 12 11 31` | PASS, 9.0×10⁻⁵ | 0 |
+| the same with the bound divided by 10⁶ | `… --mutate=land` | FAIL, 90 | 1 |
+
+Two runs of the whole certificate with a mutation, on the closing configuration, from an archive of `346e01466`
+(`out-361nk/s2/ctl_shift.log`, `ctl_inverse.log`; 45 and 43 min, 7.4 and 7.3 GB):
+
+| mutation | decisive line | exit |
+|---|---|---|
+| `--mutate=shift`: ω moved by 10⁻⁶ before the defect | R 2.89, \|X′F″\| ≤ ∞, DOES NOT CLOSE | 1 |
+| `--mutate=inverse`: X′ times 2.1 | Z 1.9556 (block column), Z + Cr 5.7358, DOES NOT CLOSE | 1 |
+
+The unmutated run closes with R 3.58×10⁻¹⁷ and Z 0.6519.
+
+**Not proved here.** The rounding model of §8 holds in this section too: the bound of point 1 treats each product as a
+sum of len(o) + N1 + 2 terms in any order, which is the standard model and not a property of numpy's matmul. The landing
+check is a test of `land` on a small case (ρ 1/32, M2 31, block 12 × 11), not on the closing configuration. That the
+equations are those of the problem is the task's, as in §10.

@@ -680,9 +680,11 @@ The three steps of §11.5 carry over, with these dimensions.
 \rho_{6a} = \frac{\Lambda}{1-\Lambda}\,\max_\mu w_{v,\mu}\sum_j \lvert H_{\mu j}\rvert\,\frac{Z^{k_j-k}}{w_j} .
 ```
 
-ρ₆ₐ < 1 gives β = 0, then b = 0 and ψ = T₀ψ with ‖T₀‖ < 1, so ψ = 0 on (0, Z], and y⁺ ≡ y⁻ by uniqueness for the
-ODE. The multipliers are the coefficients of the first exponential term of y⁺ − y⁻ (Lemma B4(M)), so they all vanish.
-The converse implications are trivial. ∎
+ρ₆ₐ < 1 gives β = 0, then b = 0 and ψ = T₀ψ with ‖T₀‖ < 1, so ψ = 0 on (0, Z], and y⁺ ≡ y⁻ by uniqueness for the ODE.
+The multipliers are the coefficients of the first exponential term of y⁺ − y⁻ (Lemma B4(M)), so they all vanish.
+Conversely, y⁺ ≡ y⁻ gives ψ ≡ 0 and J = 0 trivially. That S₁ = … = S_M = 0 gives ψ ≡ 0 is Levinson's theorem for the
+fast block, the step D3 ⇒ D1 of [A_stokes_link.md](A_stokes_link.md) section 1.2. The existence of the zero does not use
+it; its uniqueness in the box does when it is stated for the S_ν and not for J. ∎
 
 The code encloses G_slow⁻¹ by preconditioning (Krawczyk 1969; Rump 2010, §10). With R an approximate inverse of
 mid G_slow, taken as a point matrix, it proves ‖I − R G_slow‖∞ ≤ δ < 1 over the whole ball. So every G_slow in the ball

@@ -2,7 +2,9 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (issue #361).
 
-**Status:** closes on all of [0, 1/2000] (computer-assisted, with the trusted code of section 11; not reviewed).
+**Status:** closes on all of [0, 1/2000] (*certified*: computer-assisted, with the trusted
+code of section 11). Reviewed once, with a program of the reviewer's own:
+[A_all_box_second_review.md](A_all_box_second_review.md).
 The results are in section 12.
 
 Sections 1 to 12 were worked out, and the verdict printed, without reading section 7 of [A_all.md](A_all.md), its
@@ -112,7 +114,9 @@ and every iterate is in the ball, so every finite part of ‖E − Ē‖_N is at
 **Smoothness.** A zero in this space satisfies the equations of section 1 coefficient by coefficient, with all series
 convergent for |u| ≤ ρ. It is also analytic in θ. Weight each coefficient by e^{σ|μ|}. Every bound below is built from
 norms of finitely many arrays, so it is continuous in σ at σ = 0, and the strict inequalities of section 5 survive a
-small σ > 0. The contraction then gives a zero in the weighted space within the same radius. It is also a zero in the
+small σ > 0. The weight is submultiplicative and commutes with A, B, 𝒟 and ∫. A far column's weighted bound is
+Σ_s Φ^abs(p, s)e^{σ|s|}, finite for p ≤ J_w; above J_w the second radius leaves room for σ below ln(ρ′/ρ) over the
+largest shift. The contraction then gives a zero in the weighted space within the same radius. It is also a zero in the
 unweighted ball, so by uniqueness it is the same one.
 
 **Reality.** Let S send Y(p, μ) to the conjugate of Y(p, −μ) and ω to its conjugate. S is an isometry, F(Sx) = S F(x)
@@ -235,6 +239,9 @@ interpolant at the nodes tᵢ in [−1, 1], with Lagrange basis ℓᵢ and Λ �
 *Proof.* g = Σgₖtᵏ with ‖gₖ‖ ≤ Mr^{−k}. I_p keeps the terms up to degree p, so g − I_p g = τ − I_p τ with τ the rest,
 and ‖τ‖ ≤ Mr^{−(p+1)}/(1 − 1/r). ∎
 
+M bounds the whole column ‖dΦh‖, not only its rows in the block. At J = 60 on [3/8000, 1/2000]: r = 32, r⁻⁸/(1 − 1/r) =
+9.4×10⁻¹³, M = 115 (70 for the column of ω), τ = 1.08×10⁻¹⁰ and a†(1 + Λ)τ = 1.15×10⁻³.
+
 **The computed columns.** At each node the recursion above is run in float64 on the center rounded to float64, up to
 power J, over the harmonics |μ| ≤ L. The result differs from P DΦ(x̄(tᵢ))h by at most the sum δ of:
 
@@ -331,7 +338,8 @@ Here b₁ = b/(1−b). Any ΔE with right side ≤ ΔE will do.
 *Proof.* Expand every field about x̄. Each increment is a power series in v whose majorant has nonnegative coefficients
 and satisfies the relations above, with c(x̄+v) = c(x̄) exp(½∫ΔE). So g majorizes Φ(x̄+v) − Φ(x̄) from degree one on,
 and its second derivative at r_* majorizes D²Φ there. Cauchy's estimate on the circle of radius s − r_* about r_* gives
-the bound, and the terms of degree 0 and 1 do not enter g″. ∎
+the bound, and the terms of degree 0 and 1 do not enter g″. Each increment is a sum of k-linear maps with norm bounds
+g_k, so no polarization constant enters, and k(k−1)r_*^{k−2}(s − r_*)² ≤ 2s^k for k ≥ 2 (equality at k = 2, r_* = 0). ∎
 
 So Z₂ = a†·2(g(s) − g(0))/(s − r_*)².
 
@@ -349,7 +357,9 @@ python-flint: fmpz_poly for the exact integer convolutions, fmpq_mat for the exa
 matrices, arb for the final test. The defects of section 6 are exact: the center is dyadic and every product is taken in
 integers. The rest is float64 through numpy and Apple Accelerate. Matrix products carry the standard bound
 |fl(MN) − MN| ≤ γ_n|M||N|, which assumes a conventional product and IEEE arithmetic. Recursions and sums of
-nonnegative numbers are taken up by a factor that covers their rounding. The approximate inverse needs no accuracy of
+nonnegative numbers are taken up by a factor that covers their rounding. The recursion for dΦ is linear in its states
+(dE, dc, dZ, dP) and the fields are inputs, so each term of a result follows one chain of operations, and n counts the
+longest chain: 4(J_w + 3) steps of at most 2L + J_w + 20. The approximate inverse needs no accuracy of
 its own: its quality enters Z.
 
 Some checks are `assert` statements, among them the symmetry of the center, so the program refuses to run under
@@ -381,6 +391,8 @@ Chebyshev nodes, with a disc of radius 2×10⁻³ in e. The center takes 13 to 1
 | [3/8000, 1/2000] | 0.7501 | 8.09×10⁻¹³ | 2.46×10⁹ | 3.29×10⁻¹² | 1.01×10⁻¹⁰ |
 
 The largest Z is at the block's neighbor (p, ν) = (61, 1). Y₀ is almost all α₀η_∞, the cut of the center at power J_c.
+δ_Z sits entirely at powers ≥ 71, and ε_Z takes γ = 1/(2ρ), the value at power 0, where 1/(ρ(2p+2)) ≤ 0.18 would do. The
+measured ‖Z − Z̄‖ is 2.5×10⁻¹⁴, against 1.9×10⁻¹² enclosed.
 At the three shared ends the two centers differ by less than 3×10⁻²⁵, and the balls hold the same solution.
 
 **Result.** For every real e in [0, 1/2000] the system of section 1 has a solution (Y, ω) with
@@ -469,3 +481,6 @@ together. None of them is near to changing the verdict, as far as I can judge wi
    g4·(2m + 6). Section 6 does not state this bound, and row 8 of the finite review calls it plausible, not proved.
 6. `nk_box.py:135–139`: the verdict is computed in float64 without directed rounding, after Z and X′F are raised by a
    factor 1 + 10⁻⁹. With Z = 0.70 rounding cannot change it.
+
+Points 1 and 2 are closed since 83eee7bdd (`nk_box.py margin` and the `__debug__` line). Point 5 holds for this program
+too: its n is a path length (section 11).
