@@ -1,8 +1,9 @@
-# The echoing solution at D = ∞ with every harmonic (#361)
+# The echoing solution with every harmonic, at D = ∞ and at finite D (#361)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewed: no independent review and no second
 implementation has been finished, so nothing here is *certified* yet.** Status words as in [AGENTS.md](../AGENTS.md).
-Code: `solver/inner_conv/nk_cert.py` (the bounds), `form_check.py` (section 1), `conv.py` (the start). The method and the
+Code: `solver/inner_conv/nk_cert.py` (the bounds at D = ∞), `nk_point.py` (section 6, finite D), `form_check.py`
+(section 1), `conv.py` (the start). The method and the
 variables: [notes/CONVERGENT_SERIES.md](../notes/CONVERGENT_SERIES.md).
 
 ## 1. The equations in divergence form
@@ -46,11 +47,11 @@ and M_c ≥ M: the center may reach beyond the block. Suppose
 
 - |X′F(x₀)| ≤ R,
 - |(1 − X′F′(x₀))h| ≤ Z|h| for all h,
-- |X′F″(x)(h, h)| ≤ C|h|² for all |x − x₀| ≤ r.
+- |X′F″(x)(h, k)| ≤ C|h||k| for all h, k and all |x − x₀| ≤ r.
 
-**Lemma 2.** If R + (Z−1)r + Cr²/2 < 0 and Z + Cr < 1, then F has exactly one zero with |x − x₀| ≤ r, and it is real when
-X′ commutes with the reflection (Y_{j,μ}, ω) → (conj Y_{j,−μ}, conj ω).
-*Proof.* G(x) = x − X′F(x) maps the ball into itself and contracts it by Z + Cr, so it has one fixed point there. Since
+**Lemma 2.** If R + (Z−1)r + Cr²/2 < 0 and Z + Cr < 1, then F has exactly one zero with |x − x₀| ≤ r, and it is real
+when X′ commutes with the reflection (Y_{j,μ}, ω) → (conj Y_{j,−μ}, conj ω). *Proof.* G(x) = x − X′F(x) maps the ball
+into itself and contracts it by Z + Cr, so it has one fixed point there. Since
 |1 − X′F′(x₀)| < 1, X′F′(x₀) is invertible, so X′ is onto. X′ is a finite matrix plus the identity, so it is then
 invertible, and fixed points are zeros of F. F commutes with the reflection and the ball is symmetric, so the reflected
 zero is the same zero. ∎
@@ -81,8 +82,8 @@ harmonics |μ″| ≤ L_m too, and multiplied by X′. What the boxes leave out:
 \|Ke\| \le \frac{\|c\|^2}{\rho(2J+3)} + \frac{\rho}{2}\,\frac{\|\bar Y\|}{J+3}\,\frac{\|c\|\|W\|/\rho + \|cZ\|}{2J+5}.
 ```
 
-**High harmonics: j ≤ J+1, |μ| > M₂.** Take any s. For the parts whose middle and last harmonics both differ from μ by at
-most s, both are at least a/ω̄ in size, a = (M₂+2−s)ω̄. There A and B together give at most
+**High harmonics: j ≤ J+1, |μ| > M₂.** Take any s. For the parts whose middle and last harmonics both differ from μ by
+at most s, both are at least a/ω̄ in size, a = (M₂+2−s)ω̄. There A and B together give at most
 2(j+1)/(|2j+1+ia||2j+2+ia|) ≤ (t+1)/(t²+a²) ≤ 1/(2a) + 1/a², with t = 2j+1. The part cI_eZ has A alone, at most 1/a. The
 other parts move by more than s at the middle or at the end and are bounded by the tails above, without any gain. What
 lands in the block moves by more than M₂+1−M and gets the weight |X′|.
@@ -91,17 +92,17 @@ lands in the block moves by more than M₂+1−M and gets the weight |X′|.
 
 **Second derivative.** Put g(t) = ‖c‖² e^{ρ(‖Ȳ‖t + t²/2)}(‖Ȳ‖ + t) and h(s) = (1 − s/ω̄)^{−2}. The power series of
 A(cB(cY)) around x₀ in (δY, δω) is majorized by |X′A|·(1/ρ)·h(|δω|)·g(‖δY‖), because ‖c(Ȳ+δ)‖ ≤ ‖c‖e^{ρ(2‖Ȳ‖t+t²)/4} and
-|iμA|, |iμ/(2j+2+iμω̄)| ≤ 1/ω̄. Its coefficients are positive, so its second derivatives at (r, r) bound those on the ball,
-and C is the largest of g″h, g′h′ and gh″ times |X′A|/ρ.
+|iμA|, |iμ/(2j+2+iμω̄)| ≤ 1/ω̄. Its coefficients are positive, so its second derivatives at (r, r) bound those on the ball
+in any two directions h, k, and C is the largest of g″h, g′h′ and gh″ times |X′A|/ρ.
 
 ## 4. What is computed, and how
 
 Fields (Ȳ, c, W, Z, cZ) are polynomials of python-flint balls at 160 bits, scaled by ρ^j, each with a number that bounds
 the norm of everything left out (powers above N, harmonics above L, the tail of the exponential). The exponential is a
-Taylor polynomial of exp(q/2⁵) of degree 19 followed by five squarings. The center is found by Newton steps x ← x − X′F(x),
-which are plain iteration beyond the block. The matrices are float64.
-The rounding of each product AB with inner size k is bounded by 4(k+4)2^{−53}|A||B|, carried through the weights of X′.
-The distance between a field's ball and its float64 value is added through ‖X′‖.
+Taylor polynomial of exp(q/2⁵) of degree 19 followed by five squarings. The center is found by Newton steps x ← x −
+X′F(x), which are plain iteration beyond the block. The matrices are float64. The rounding of each product AB with inner
+size k is bounded by 4(k+4)2^{−53}|A||B|, carried through the weights of X′. The distance between a field's ball and its
+float64 value is added through ‖X′‖.
 
 Trusted: python-flint/FLINT, numpy's products (IEEE float64 and any summation order), and this file's lemmas.
 
@@ -125,3 +126,80 @@ All exit 0. ± is the radius of the ball in which the zero is the only one. The 
 
 Controls, all exit 1: `--mutate=square` (1/8 for the 1/4 in c), `--mutate=shift` (the center's ω moved by 10⁻⁶),
 `--mutate=inverse` (X′ times 2.1; any X′ that keeps Z below 1 is allowed, so a factor 1.7 still closes).
+
+## 6. Finite dimensions
+
+Code: `nk_point.py`, which shares the fields, the exponential and the operator B with `nk_cert.py`. Let e = 1/n > 0.
+Write I f = ½∫₀^u f, and define
+
+- A_e(ω): multiply the coefficient (j, μ) by (1+e(2j+1))/(2j+1+iμω), so ‖A_e‖ ≤ 1 + e,
+- H: multiply the power j by 1/(1+e₁(2j+2)), so ‖H‖ ≤ 1.
+
+For given (Y, ω) let E solve E = Φ(E), where c = exp(I E), W = cY, Z = B W, P = ½(Y² + e uZ²) and
+
+```math
+\Phi(E) = H\big(P + e_1\,uE(P-E)\big).
+```
+
+Then F(Y, ω) = (Y − A_e(cZ), Y_{0,1} + Y_{0,−1}). Lemma 1 holds with these equations: a real zero is a solution at
+dimension D = n + 2, analytic for |u| < ρ. Lemma 2 is unchanged.
+
+**E is well defined.** With Z₁ = e u(1+e₁uE)Z and R₁ = e₁u(P−2E), the derivative of Φ is
+
+```math
+\Phi'(E)k = H\big(Z_1\,B(W\,I k) + R_1k\big), \qquad \|\Phi'(E)\| \le q = \tfrac12\|Z_1\|\|W\| + \|R_1\|,
+```
+
+because ‖Ik‖ ≤ (ρ/2)‖k‖ and ‖B‖ ≤ 1/ρ. The program iterates Φ, takes the last iterate E₀ and encloses the fixed point in
+the ball of radius ‖Φ(E₀) − E₀‖/(1−q), with q raised by 2% for its change over that ball. It stops unless q < 0.9 and
+the radius is below 10⁻⁹. The error of E is carried into c, W, Z, P and cZ.
+
+**The derivative of F.** Put Y₁ = (1+e₁uE)Y, G = cZ. For a change h of Y, the changes d of E and δZ of Z solve
+
+```math
+d = H(Y_1h + Z_1\,\delta Z + R_1d), \qquad \delta Z = B(W\,Id + c\,h),
+```
+
+and F′h = h − Kh with Kh = A_e(G·Id + c·δZ). For the column of ω the source is δZ₀ = −iμZ/(2j+2+iμω) in place of B(ch),
+and Kh gains −iμ/(2j+1+iμω)·A_e G. With
+
+```math
+d_0 = \frac{\|Y_1\| + \|Z_1\|\|c\|/\rho}{1-q}, \qquad \beta = \tfrac12\big(\|c\|\|W\| + \rho\|G\|\big), \qquad
+\mathrm{Op} = \frac{\|c\|^2}{\rho} + d_0\beta,
+```
+
+‖d‖ ≤ d₀‖h‖ and Kh is A_e applied to something of norm at most Op‖h‖. The equation for d is solved on the box by
+iteration. What the last step leaves is at most q/(1−q) times that step.
+
+**What the matrices leave out.** K is a sum of products of fields, of diagonal operators and of the series (1−Φ′)⁻¹ = Σ
+Φ′^k. So K e_{j,μ} is a sum over paths, each a chain of shifts s₁, s₂, … of the harmonic. Replace every norm in Op by
+the norm with the weight e^{σ|μ|}, and call the result Op_σ (it needs q_σ < 1). The paths with Σ|s_i| ≥ s then have
+total size at most e^{−σs}Op_σ, times the bound on A_e and the weight of the row they end in. The same holds for the
+powers with the weight x^j, where ρ becomes ρx. The program takes the best of 17 values of σ and 14 of x.
+
+- *Paths that leave the box at |μ| > L_m:* Σ|s_i| ≥ L_m + 1 − μ, with weight 1. Those that come back into the block have
+  Σ|s_i| ≥ 2L_m + 2 − μ − M, with weight |X′A|, the largest |X′| column sum times |A_e|.
+- *Paths that end above the power N₁:* a rise of at least N₁ + 1 − j, where |A_e| ≤ 1/(2N₁+3) + e. A path above N₁ + 1
+  cannot come back: Z₁ carries a factor u, so between two uses of B the power does not fall.
+
+**High powers, j ≥ J+2.** X′ is the identity there, |A_e| ≤ 1/(2J+3) + e, and Id gains 1/(J+3):
+
+```math
+\|Kh\| \le \Big(\frac{1}{2J+3} + e\Big)\Big(\frac{\|c\|^2}{\rho} + \frac{d_0\,\beta}{J+3}\Big).
+```
+
+As J grows this tends to e‖c‖²/ρ. At ρ near 0.04 that is about 57/n, so this norm cannot reach n below about 60.
+
+**High harmonics, j ≤ J+1 and |μ| > M₂.** For paths that stay within s of μ, put x = (M₂+2−s)ω̄. A_e and B together give
+at most 1/(2x) + 1/x² + e as in section 3, and A_e alone 1/x + e. So these paths give at most
+
+```math
+\Big(\frac{1}{2x}+\frac1{x^2}+e\Big)\Big(\frac{\|c\|^2}{\rho}+\frac{d_0\|c\|\|W\|}{2}\Big) + \Big(\frac1x+e\Big)\frac{d_0\,\rho\|G\|}{2}.
+```
+
+The rest is e^{−σs}Op_σ with weight 1, and e^{−σ(M₂+2−M)}Op_σ with weight |X′A| for the paths that end in the block.
+
+**Second derivative.** Let |h| ≤ r₂ be complex. Then |2j+2+iμω| falls by at most the factor 1 − r₂/ω̄. The fixed-point
+equation for E has a majorant with positive coefficients, so E moves by at most the d that solves the scalar inequality
+in `sup`, and K(x₀+h) is bounded by S(r₂). For |x − x₀| ≤ r Cauchy's estimate in s and t of K(x + sh + tk), on two
+circles of radius (r₂−r)/2, gives |X′F″(x)(h, k)| ≤ 4S/(r₂−r)²·|h||k|.
