@@ -6,9 +6,10 @@
     python3 mode_cert.py right CENTER.json --radius=R      the B from which on |K(lam)| < 1 by norms alone
 
 CENTER.json with --radius: a zero of F lies within R of it (nk_point.py's verdict for that file, --save). K(lam) h = A (G I(Y h) + c B(W I(Y h) + c h)), A = 1/(2j + 1 + lam + i mu w), B: u^(j+1) -> 2(j + 1)/(2j + 2 + lam + i mu w) u^j.
-On a piece |t| <= r about l: X0 = inverse of the block 1 - P K(l) P in float64, X' = X0 on the block and 1 elsewhere, K(l + t) = sum K_m t^m. Every column of 1 - X'(1 - K) below 1 makes the homotopy from 1 - P K P to 1 - K invertible;
-the phase of det(1 - P K P) over the piece comes from log det(1 - N) = -sum tr(N^k)/k, N = 1 - X0 (1 - P K P), with an error bound in the nuclear norm of l^1.
+On a piece |t| <= r about l: X0 = the exact inverse of the block 1 - P K(l + t) P, through a bordered matrix B(t), X' = X0 on the block and 1 elsewhere. Every column of 1 - X'(1 - K) below 1 makes the homotopy from 1 - P K P to 1 - K invertible;
+the phase of det(1 - P K P) = det B det s over the piece comes from log det(1 - N) = -sum tr(N^k)/k, N = 1 - X^ B(t), and from the integral of tr(s^-1 s'), with the error bounds of proof/A_all_modes.md 4.
 half: lam left out of B. inverse: X0 times 2.1."""
+import hashlib
 import json
 import os
 import sys
@@ -20,7 +21,7 @@ from flint import acb, acb_mat, arb, ctx, fmpz, fmpz_poly
 
 from nk_point import Point, kw
 
-U = 2.0 ** -53; mutate = kw.get("mutate"); g4 = lambda k: 4 * (k + 4) * U * 1.01; point = lambda s: complex(*[float(v) for v in s.split(",")])
+CODE = " ".join(hashlib.sha256(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), v), "rb").read()).hexdigest()[:12] for v in ("mode_cert.py", "nk_point.py", "nk_fixed.py", "nk_cert.py")); U = 2.0 ** -53; mutate = kw.get("mutate"); g4 = lambda k: 4 * (k + 4) * U * 1.01; point = lambda s: complex(*[float(v) for v in s.split(",")])
 
 
 class Tail:
@@ -39,7 +40,7 @@ class Tail:
 class Fields:
     """the fields at the zero, as float64 arrays, the norms of their errors, and what the norms alone say"""
     def __init__(s, name, J, M):
-        kw.setdefault("Jc", "130"); kw.setdefault("Mc", "71"); p = Point(arb(0), Fraction(kw.get("rho", "41/1024")), J, M); full, w, _ = p.load(name); p.defect([[v.mid() for v in r] for r in p.real(full)], w, None, True); st = p.st
+        kw.setdefault("Jc", "130"); kw.setdefault("Mc", "71"); assert all(v[0] <= int(kw["Jc"]) and abs(v[1]) <= int(kw["Mc"]) for v in json.load(open(name))["Y"]), "the center is cut off: the radius does not cover it"; p = Point(arb(0), Fraction(kw.get("rho", "41/1024")), J, M); full, w, _ = p.load(name); p.defect([[v.mid() for v in r] for r in p.real(full)], w, None, True); st = p.st
         R = s.R = float(kw["radius"]) + 1e-25; r = s.r = float(p.rf); s.w = float(w); s.f, e, n = {}, {}, {}
         for k in ("Y", "c", "W", "Z", "G"): s.f[k], e[k] = getattr(st, k).floats(); n[k] = float(getattr(st, k).norm()) * (1 + 1e-12)
         s.kap = max(1.5 / s.w, 1 / 0.7); dw = s.dw = R + abs(float((w - arb(s.w)).abs_upper())); dY = R; dc = n["c"] * np.expm1(r * (n["Y"] * R + R * R / 2) / 2) * (1 + 1e-9) + 1e-300; dW = dc * (n["Y"] + R) + n["c"] * dY; dZ = dW / r + n["Z"] * dw * s.kap; dG = dc * (n["Z"] + dZ) + n["c"] * dZ
@@ -159,13 +160,17 @@ class Count(Fields):
         flat = lambda v: tuple(x.reshape(-1) for x in v); every = lambda q: tuple(np.stack(v, 1) for v in zip(*map(flat, q))); unit = lambda m: tuple(np.array([[th.one * (i_ == j_ and m == 0 and c_ == 0) for j_ in range(k)] for i_ in range(k)], object) for c_ in (0, 1)); none = unit(-1); Un, Vn = th.ints(Bh[:n, n:]), th.ints(Bh[n:, :n])
         right = lambda x: abs(ain) * (s.aR0b @ x + s.aCb @ (abs(b)[:, None] * (s.alowb @ x))) * 1.01; Z, z, rz, Zn, cols = [], Xh[:, n:].copy(), np.zeros((n + k, k)), np.zeros((n + k, k)), [th.columns() for _ in range(k)]
         for m in range(top + 1):
-            Z.append(z); p, nxt = map(every, zip(*[f_(z[:n, i]) for i, f_ in enumerate(cols)])); zi, zk = th.ints(z[:n]), th.ints(z[n:]); az = np.abs(z) * r ** m; Zn += az; rz[:n] += off(zi, p, dot(Un, zk)) * r ** m; rz[n:] += off(dot(Vn, zi), unit(m), none) * r ** m
+            Z.append(z); p, nxt = map(every, zip(*[f_(z[:n, i]) for i, f_ in enumerate(cols)]))
+            if m < 2: assert np.abs(th.floats(p) - sum(K[i][:, inc] @ Z[m - i][:n] for i in range(m + 1))).max() < 1e-9 * max(1.0, float(np.abs(Z[0][:n]).sum(0).max())), ("Thin and K disagree at order", m)
+            zi, zk = th.ints(z[:n]), th.ints(z[n:]); az = np.abs(z) * r ** m; Zn += az; rz[:n] += off(zi, p, dot(Un, zk)) * r ** m; rz[n:] += off(dot(Vn, zi), unit(m), none) * r ** m
             if m >= D and az.sum(0).max() * h(0) < 1e-16 or m == top: break
             z = Xh[:, :n] @ th.floats(nxt)
         for m, z in enumerate(Z): rz[:n] += right(np.abs(z[:n]) * r ** m) * h(len(Z) - 1 - m)
         Zn = Zn.sum(0) + (col @ rz) / (1 - nu) * (1 + 1e-9); Y, y, ry, wy, L0, Yp, qc, lines = [], Xh[n:].copy(), np.zeros(n + k), np.zeros(n + k), np.zeros(len(s.jc)), np.zeros((k, n + k)), [], [th.rows() for _ in range(k)]
         for m in range(top + 1):
-            Y.append(y); p, nxt = map(every, zip(*[f_(y[i, :n]) for i, f_ in enumerate(lines)])); p, nxt = (tuple(v_.T for v_ in q_) for q_ in (p, nxt)); yi, yk = th.ints(y[:, :n]), th.ints(y[:, n:]); ay = np.abs(y) * r ** m; Yp += ay; wy += ay.sum(0)
+            Y.append(y); p, nxt = map(every, zip(*[f_(y[i, :n]) for i, f_ in enumerate(lines)])); p, nxt = (tuple(v_.T for v_ in q_) for q_ in (p, nxt))
+            if m < 2: assert np.abs(th.floats(p) - sum(Y[m - i][:, :n] @ K[i] for i in range(m + 1))).max() < 1e-9 * max(1.0, float(np.abs(Y[0][:, :n]).sum(1).max())), ("Thin and K disagree at row order", m)
+            yi, yk = th.ints(y[:, :n]), th.ints(y[:, n:]); ay = np.abs(y) * r ** m; Yp += ay; wy += ay.sum(0)
             ry[:n] += off(yi, tuple(v_[:, inc] for v_ in p), dot(yk, Vn)).sum(0) * r ** m; ry[n:] += off(dot(yi, Un), unit(m), none).sum(0) * r ** m; qc.append(th.floats(tuple(v_[:, farc] for v_ in p)) * r ** m)
             if m >= D and ay.sum(1).max() * h(0) < 1e-16 or m == top: break
             y = th.floats(tuple(v_[:, inc] for v_ in nxt)) @ Xh[:n]
@@ -184,7 +189,7 @@ class Count(Fields):
         # the rows outside the block, and what the box leaves out
         So = s.left(np.where(inr, 0.0, 1.0), a, b, 8, qa, qb, r); Ro = np.cumsum((So + [So[0] * h(7)])[::-1], 0)[::-1]; Do = next(m for m in range(1, 8) if Ro[m + 1].max() < 4e-3 or m == 7); Kc = aout * (s.R0out + s.times_c(s.Cout, jout, b)); zo = np.abs(Kc).sum(0); bm = b.copy()
         for m in range(1, Do + 1): bm = bm * (0 if half else -1 / db); Kc = -aout * Kc + aout * s.times_c(s.Cout, jout, bm); zo += np.abs(Kc).sum(0) * r ** m
-        zo += Ro[Do + 1] + eta * Ro[0]; f, rho = s.n, s.r; ZW = Zn @ aW + float(Zn.max()) * eps / (1 - eps) * aW.sum(0); XX = (col[:n] / (1 - nu) + ZW @ (Yp + float(ry.max()) * col / (1 - nu))[:, :n] / (1 - trunc)) * np.abs(a[inr]) / (1 - r * qa[inr]) * (1 + 1e-9); XA = max(Am, float(XX.max()))
+        zo += Ro[Do + 1] + eta * Ro[0]; f, rho = s.n, s.r; Y2 = (Yp + float(ry.max()) * col / (1 - nu))[:, :n]; ZW = Zn @ aW; XX = (col[:n] / (1 - nu) + ZW @ Y2 + float(ZW.max()) * trunc / (1 - trunc) * Y2.sum(0) + float(Zn.max()) * eps / (1 - eps) / (1 - trunc) * (aW.sum(0) @ Y2)) * np.abs(a[inr]) / (1 - r * qa[inr]) * (1 + 1e-9); XA = max(Am, float(XX.max()))
         hm = np.arange(1, M + 1, 2); env = np.array([float(XX[abs(s.mr[inr]) >= m].max()) for m in hm]); lev = env - np.append(env[1:], 0.0); land = lambda T, z: float(sum(v_ * T(z - m) for v_, m in zip(lev, hm)))      # paths from the harmonic z + 1 or beyond into the block, with X'A's weight where they land
         mc = abs(s.mc); wL = (s.Lm + 1) * w - hat
         Lc, Lh, Lf = land(s.onec, s.Lm), land(s.home, s.Lm), land(s.far, s.M2 + 1); cut = np.array([bB * s.far(s.Lm - v_) / wL + bB * s.farj(s.N1 - j - 1) / (2 * s.N1 + 3 + sg) for j, v_ in zip(s.jc, mc)]); into = np.array([s.first(s.Lm - v_) * bB / rho * Lc + rho / 2 * s.tY(s.Lm - v_) * Lh * bB for v_ in mc])
@@ -231,19 +236,20 @@ def run(name, J, M):
     while t < L * (1 - 1e-13):
         h = min(r, (L - t) / 2, 0.29 + min(p.real, q.real), 0.28 * (1 + (p + u * t).real)); h = (L - t) / 2 if L - t - 2 * h < 1e-3 * h else h; ok, i = s.piece(p + u * (t + h), h, u, goal); best = float(kw.get("nu", 0.6)) / i["slope"]
         if ok is None: r = min(0.7 * h, best); calm = 5; say(f"  too long at {p + u * (t + h):.5f}: r {h:.4f}; " + ", ".join(f"{k} {v:.3g}" for k, v in i.items() if not isinstance(v, list))); assert r > 1e-4; continue
-        b = q if t + 2 * h >= L * (1 - 1e-13) else p + u * (t + 2 * h); a = p + u * t; rec = dict(center=name.split("/")[-1], J=J, M=M, M2=s.M2, mutate=mutate, start=[a.real, a.imag], end=[b.real, b.imag], t=[t, t + 2 * h if b != q else L], r=h, **ok)
+        b = q if t + 2 * h >= L * (1 - 1e-13) else p + u * (t + 2 * h); a = p + u * t; rec = dict(code=CODE, center=name.split("/")[-1], radius=kw["radius"], Jc=int(kw["Jc"]), Mc=int(kw["Mc"]), J=J, M=M, M2=s.M2, mutate=mutate, start=[a.real, a.imag], end=[b.real, b.imag], t=[t, t + 2 * h if b != q else L], r=h, **ok)
         with open(file, "a") as f: f.write(json.dumps(rec) + "\n")
         say(f"{a:.5f} to {b:.5f}: near {i['near']:.4f} at {i['at']} (outside {i['out']:.3f}, regular {i['regular']:.3f}, border {i['border']:.1e}, cuts {i['cuts']:.1e}, errors {i['errors']:.1e}), high {i['high']:.4f}, wide {i['wide']:.4f}; nu {i['nu']:.3f}, slope {i['slope']:.2f}, |X| {i['X']:.1e} ({i['XA']:.1e}), D {i['D']}, {i['orders']} orders of the border's inverse {i['sinv']:.1e}, X'A at M {i['edge']:.1e}, error {i['es']:.1e}; phase/pi {ok['dlog'][1] / np.pi:+.6f} +- {ok['derr'] / np.pi:.1e}"); t = rec["t"][1]; r = min(best, (1.02 if calm else 1.6) * h); calm = max(0, calm - 1)
     say("stretch done"); return 0
 
 
 def join(files):
-    B, W, A = (float(v) for v in kw["corners"].split(",")); rec = [json.loads(v) for f in files for v in open(f)]; key = lambda v: (round(v[0], 9), round(v[1], 9)); start = {key(v["start"]): v for v in rec}; assert len(start) == len(rec) and len({(v["center"], v["J"], v["M"], str(v["mutate"])) for v in rec}) == 1
+    B, W, A = (float(v) for v in kw["corners"].split(",")); rec = [json.loads(v) for f in files for v in open(f)]; key = lambda v: (round(v[0], 9), round(v[1], 9)); start = {key(v["start"]): v for v in rec}; assert len(start) == len(rec) and len({(v["code"], v["center"], v["radius"], v["J"], v["M"], v["M2"], v["Jc"], v["Mc"], str(v["mutate"])) for v in rec}) == 1
     at, n, phase, err, worst = [B, 0.0], 0, 0.0, 0.0, 0.0; goalpost = [[B, W], [A, W], [A, 0.0]]
     while goalpost:
         v = start.get(key(at)); assert v is not None, ("no piece starts at", at); g = goalpost[0]; assert (abs(v["end"][0] - at[0]) < 1e-12 or abs(v["end"][1] - at[1]) < 1e-12) and max(abs(x - y) for x, y in zip(v["start"], at)) < 1e-9
+        f = 1 if len(goalpost) == 2 else 0; m = 1 - f; assert all(abs(x[f] - g[f]) < 1e-9 for x in (at, v["end"])) and abs(g[m] - v["end"][m]) < abs(g[m] - at[m]) and (g[m] - v["end"][m]) * (g[m] - at[m]) >= -1e-18, ("off the contour at", at)
         phase += v["dlog"][1]; err += v["derr"]; worst = max(worst, v["near"], v["high"], v["wide"]); n += 1; at = v["end"]; goalpost = goalpost[1:] if max(abs(x - y) for x, y in zip(at, g)) < 1e-9 else goalpost
-    k, d = phase / np.pi, err / np.pi; near = round(k); sure = abs(k - near) + d < 0.5 and worst < 1 and n == len(rec); print(f"{n} pieces of {len(rec)}, columns at most {worst:.4f}; singular points with Re lam from {A:g} to {B:g}: {k:.6f} +- {d:.1e}" + (f": {near}" if sure else ": NOT CERTAIN")); return int(not sure or "want" in kw and near != int(kw["want"]))
+    k, d = phase / np.pi, err / np.pi; near = round(k); sure = abs(k - near) <= d + 1e-9 and d < 0.5 and worst < 1 and n == len(rec) and rec[0]["mutate"] is None; print(f"{n} pieces of {len(rec)}, columns at most {worst:.4f}; singular points with Re lam from {A:g} to {B:g}: {k:.6f} +- {d:.1e}" + (f": {near}" if sure else ": NOT CERTAIN")); return int(not sure or "want" in kw and near != int(kw["want"]))
 
 
 def right(name):
