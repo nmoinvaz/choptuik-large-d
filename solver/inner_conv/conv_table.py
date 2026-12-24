@@ -7,11 +7,13 @@
                                    [--full=no]                                    errors only: the full solves are not read
     conv_table.py check [--csv=data/conv_table.csv] [--mutate=e]                 recompute three rows from the stored zeros; exit 1 on a miss
 
-STATE.npz is a state of conv_v.py. At a D the final point is the largest M of the ladder at its largest J. The change by M is its
-distance from M - 2 at the same J, the change by J from the J before at the same M, and the quoted error is the larger of the two: an
-estimate from the ladder, not an enclosure. radius is that of the series in v at the final point, from its coefficients. The difference from the full solve is Delta here minus Delta of hp/data/delta_all.csv
-(first solution) or hp/data/second_solution_low.csv (second). Where delta_all.csv has no row at D, the value is a Lagrange
-interpolation through the 8 nearest rows of kind dd, and ref_spread is its distance from the one through 10."""
+STATE.npz is a state of conv_v.py. The table has one row per solution, D and a. In a row the final point is the largest M of
+the ladder at its largest J. The change by M is its distance from M - 2 at the same J, the change by J from the J before at
+the same M, and the quoted error is the larger of the two: an estimate from the ladder, not an enclosure. radius is that of
+the series in v at the final point, from its coefficients. The difference from the full solve is Delta here minus Delta of
+hp/data/delta_all.csv (first solution) or hp/data/second_solution_low.csv (second). Where delta_all.csv has no row at D, the
+value is a Lagrange interpolation through the 8 nearest rows of kind dd, and ref_spread is its distance from the one
+through 10."""
 import csv
 import glob
 import json
@@ -131,15 +133,15 @@ def make(dirs, out, mpdir, compare=True):
         for f in sorted(glob.glob(os.path.join(d, "*.jsonl"))):
             for line in open(f):
                 r = json.loads(line)
-                if r["ok"]: recs.setdefault((r["solution"], r["D"]), {})[r["M"], r["J"]] = r
+                if r["ok"]: recs.setdefault((r["solution"], r["D"], r["a"]), {})[r["M"], r["J"]] = r
     high = {}
     for f in glob.glob(os.path.join(mpdir, "*.json")) if mpdir else []:
-        q = json.load(open(f)); high[os.path.basename(f).split("_")[0], q["D"], q["M"], q["J"]] = q["Delta"]
+        q = json.load(open(f)); high[os.path.basename(f).split("_")[0], q["D"], float(q["a"]), q["M"], q["J"]] = q["Delta"]
     full = Full() if compare else None; rows = []
-    order = lambda k: (k[0], 0 if k[1] == "inf" else 1, -float(k[1]) if k[1] != "inf" else 0)
-    for sol, D in sorted(recs, key=order):
-        last, cm, cj = ladder_errors(recs[sol, D]); err = None if cm is None or cj is None else max(cm, cj)
-        ref = full.at(sol, D) if full else None; q = high.get((sol, D, last["M"], last["J"])); e2 = lambda v: "" if v is None else "%.1e" % v
+    order = lambda k: (k[0], 0 if k[1] == "inf" else 1, -float(k[1]) if k[1] != "inf" else 0, -k[2])
+    for sol, D, a in sorted(recs, key=order):
+        last, cm, cj = ladder_errors(recs[sol, D, a]); err = None if cm is None or cj is None else max(cm, cj)
+        ref = full.at(sol, D) if full else None; q = high.get((sol, D, a, last["M"], last["J"])); e2 = lambda v: "" if v is None else "%.1e" % v
         rows.append(dict(solution=sol, D=D, M=last["M"], J=last["J"], a=last["a"], Delta="%.15f" % last["Delta"], change_M=e2(cm), change_J=e2(cj),
                          diff_full=e2(None if ref is None else float(mp.mpf(last["Delta"]) - ref[0])), R=e2(last["R"]), radius="%.3f" % last["radius"], error=e2(err),
                          full_err="" if ref is None else ref[1], full_source="" if ref is None else ref[2],
@@ -165,8 +167,8 @@ def origin(sol):
 
 
 CHECKED = [("first", "1000"), ("first", "12"), ("second", "100")]
-# the D steps from infinity to each checked row
-PATH = {("first", "1000"): ["1000"], ("first", "12"): ["100", "40", "20", "12"], ("second", "100"): ["300", "100"]}
+# the D steps from infinity to each checked row, solved at M = 9, J = 80; a longer step, as from D 40 to 20, does not converge
+PATH = {("first", "1000"): ["1000"], ("first", "12"): ["100", "50", "30", "24", "20", "16", "14", "12"], ("second", "100"): ["300", "100"]}
 
 
 def check(path, mutate):
@@ -174,11 +176,14 @@ def check(path, mutate):
     for sol, D in CHECKED:
         row = table[sol, D]; M, J, a = int(row["M"]), int(row["J"]), float(row["a"])
         if sol not in base: base[sol] = origin(sol)
-        s, x = base[sol]
-        for step in PATH[sol, D]: s, x, rec = solve(13, 80, a, step, s, x, mutate)
-        s, x, rec = solve(M, 80, a, D, s, x, mutate); s, x, rec = solve(M, J, a, D, s, x, mutate)
-        d = rec["Delta"] - float(row["Delta"]); tol = max(1e-11, float(row["error"]) / 10); ok = rec["ok"] and abs(d) < tol; bad += not ok
-        print(("ok  " if ok else "FAIL"), f"{sol} D {D} M {M} J {J} a {a}: Delta {rec['Delta']:.13f}, minus the table's {d:+.1e} (allowed {tol:.0e})", flush=True)
+        s, x = base[sol]; name = f"{sol} D {D} M {M} J {J} a {a}"
+        for step, m, j in [(v, 9, 80) for v in PATH[sol, D]] + [(D, 13, 80), (D, M, 80), (D, M, J)]:
+            s, x, rec = solve(m, j, a, step, s, x, mutate)
+            if not rec["ok"]: break
+        if not rec["ok"]:
+            bad += 1; print("FAIL", f"{name}: the solve at D {step} M {m} J {j} did not converge", flush=True); continue
+        d = rec["Delta"] - float(row["Delta"]); tol = max(1e-11, float(row["error"]) / 10); ok = abs(d) < tol; bad += not ok
+        print(("ok  " if ok else "FAIL"), f"{name}: Delta {rec['Delta']:.13f}, minus the table's {d:+.1e} (allowed {tol:.0e})", flush=True)
     return bad
 
 
