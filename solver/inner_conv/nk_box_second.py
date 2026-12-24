@@ -214,13 +214,15 @@ def deriv(F, fac, J, qmax, nus, mE, mZ, omega, track, keep):
                 cols = slice(off + q * nn, off + (q + 1) * nn)
                 z[cols] += F.row("c", p - q, atc)
                 if track and p - q < fc.shape[0]: raw[cols] += outc @ np.abs(fc[p - q])
-            z *= fac["bz"][p - 1][None, :]; lost["Z"][:n] += raw * fac["normB"]
+            z *= fac["bz"][p - 1][None, :]
+            if track: lost["Z"][:n] += raw * fac["normB"]
             if omega: z[0] += fac["dbz"][p - 1] * F.row("Z", p - 1, mZ)
             dZ.append(z)
             raw = np.zeros(n)
             o = conv(n, nZ, [(dc, TZ_EZ, LZ_EZ if track else None, [(m, p - 1 - m) for m in range(p)]),
                              (dZ, Tc_Z, Lc_Z if track else None, [(m, p - 1 - m) for m in range(p)])], raw)
-            o *= fac["al"][p - 1][None, :]; lost["O"][:n] += raw * fac["normA"]
+            o *= fac["al"][p - 1][None, :]
+            if track: lost["O"][:n] += raw * fac["normA"]
             if omega:
                 o[0] += fac["dal"][p - 1] * F.row("Phi", p - 1, mZ)
             keep(p - 1, o)
