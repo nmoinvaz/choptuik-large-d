@@ -508,19 +508,26 @@ def check_sample(args):
                 hvec = np.zeros(block.n, complex)
         v = hvec - Ainv @ pdf
         offrows = rows.copy(); offrows[:J + 1][:, sel] = 0
-        norm = float(np.abs(v).sum()) + float(np.abs(offrows).sum())
-        results.append((kind, sp, norm))
+        blk_part, tail_part = float(np.abs(v).sum()), float(np.abs(offrows).sum())
+        norm = blk_part + tail_part
+        results.append((kind, sp, norm, blk_part, tail_part))
     # comparison with the record's bounds
     bound = {"block": rec["Z_near"], "beside_mu": rec["Z_near"], "beside_j": rec["Z_near"], "omega": rec["Z_near"],
              "far_j": rec["Z_far_j"], "far_mu": rec["Z_far_mu"]}
     top = {tuple(x["at"]) if isinstance(x["at"], list) else x["at"]: x["Z"] for x in rec.get("near_top", [])}
     out = []
-    for kind, sp, norm in results:
+    parts = {tuple(x["at"]): x for x in rec.get("near_top", [])}
+    for kind, sp, norm, blk_part, tail_part in results:
         bd = bound[kind] if kind != "block" or sp is not None else rec["Z_near"]
         if sp is not None and tuple(sp) in top: bd = top[tuple(sp)]
         ratio = norm / bd
-        out.append(dict(kind=kind, col=sp, norm=norm, bound=bd, ratio=ratio))
-        say(f"  column {kind:9s} {str(sp):10s} ||(1 - A DF) h|| = {norm:.5f}   bound {bd:.5f}   ratio {ratio:.3f}")
+        out.append(dict(kind=kind, col=sp, norm=norm, bound=bd, ratio=ratio, block_part=blk_part, tail_part=tail_part))
+        extra = ""
+        if sp is not None and tuple(sp) in parts:
+            x = parts[tuple(sp)]
+            extra = f"   block {blk_part:.4f} of {x['block']:.4f}, tail {tail_part:.4f} of {x['tail']:.4f}"
+            ok &= blk_part <= x["block"] and tail_part <= x["tail"]
+        say(f"  column {kind:9s} {str(sp):10s} ||(1 - A DF) h|| = {norm:.5f}   bound {bd:.5f}   ratio {ratio:.3f}{extra}")
         ok &= ratio <= 1
     zmax = max(r["ratio"] for r in out)
     say(f"largest ratio {zmax:.3f}; column of the record's worst: {rec['Z_near_at']}")
