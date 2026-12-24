@@ -7,25 +7,32 @@ D is a folder of raw I1326-win2-gap/ (of choptuik-large-d-raw); D/gapN holds gap
 D/known the known-answer box. A gap without a grid in D is left out.
 
     python3 gap_count.py list --gap=1|2|3|4 --out=list.txt      the base grid's points
-    python3 gap_count.py known --dir=D/known [--mutate=noplant|nozero|place]
+    python3 gap_count.py selftest [--mutate=corners]
+        the count on a planted analytic map through the same code, its points added as the cells ask: two zeros, one
+        0.0036 above an edge. Exit 0 iff the two ZERO cells hold the two zeros and the windings add up to the box's.
+        --mutate=corners judges each cell by its four corners only, with a ZERO cell's step up to 170 deg
+        (third_zero.py cells' rule): it must exit 1.
+    python3 gap_count.py known --dir=D/known [--need=list.txt] [--mutate=noplant|nozero|place]
         the box A 3.70-3.85 x w 1.10-1.20 around the second zero: one ZERO cell, holding the stored zero; with a factor
         planted at PLANT, two, one of them holding the plant; the located zero against hier.py's stored one. Exit 0 iff
-        all hold. noplant leaves the plant out, nozero moves the box off the zero's cell, place moves the stored zero by
-        1e-4: each must exit 1.
+        all hold. noplant leaves the plant out, nozero moves the box off the zero's cell, place moves the stored zeros
+        by 1e-4: each must exit 1. --need=FILE only writes the midpoints the two counts still ask for.
     python3 gap_count.py cells --dir=D [--csv=data/gap_count_cells.csv] [--need=DIR] [--mutate=sheet]
-        third_zero.py's cells on each gap's grid (CLEAR: winding 0 and no boundary phase step above 60 deg; ZERO;
-        REFINE; INCOMPLETE), the area of each class, and the sheet test on every leaf cell's four edges: the corners'
-        tuned (B3, C3) must be each other's prediction along the edge, |p_q - p_k - (C_k + C_q)/2 (dA, dw)| at most
-        SHEET (two roots of S3 = 0 at one point differ by 0.034 or more in F3, 0.068 in (B3, C3):
-        notes/DIRECTION_REVIEW.md 2.3). --mutate=sheet moves one corner's B3 by 0.068: must exit 1. --need=DIR writes
-        the midpoints still to compute, DIR/needN.txt. Exit 0 iff every valued edge passes the sheet test.
+        the count on each gap's grid. A cell's boundary is every tuned point on its four edges, a neighbor's midpoints
+        included, so the leaf cells' windings add up to the box's (checked). CLEAR: winding 0 and no boundary phase step
+        above 60 deg. ZERO: winding not 0 and no step above 120 deg. REFINE: else, split in four down to 4 levels.
+        INCOMPLETE: a corner has no value. Then the area of each class, and the sheet test on every leaf's boundary:
+        consecutive points' tuned (B3, C3) must be each other's prediction, |p_q - p_k - (C_k + C_q)/2 (dA, dw)| at
+        most SHEET (two roots of S3 = 0 at one point differ by 0.034 or more in F3, 0.068 in (B3, C3):
+        notes/DIRECTION_REVIEW.md 2.3). --mutate=sheet moves one point's B3 by 0.068: must exit 1. --need=DIR writes
+        the midpoints still to compute, DIR/needN.txt. Exit 0 iff the sheet test passes and the windings add up.
 """
+import cmath
 import csv
 import json
 import math
 import os
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -36,8 +43,10 @@ GAPS = {"1": ((1.65, 0.1, 24), (1.05, 0.05, 16)), "2": ((5.45, 0.1, 17), (1.00, 
 KNOWN = ((3.70, 0.05, 4), (1.10, 0.025, 5))
 ZERO2 = (3.770594553, 1.128592497)         # hier.py, xi1 0.2 (data/second_zeros_by_M.csv)
 ZERO2_B = (3.770595534, 1.128593739)       # hier.py, xi1 0.15
-PLANT = (3.825, 1.1875)
+PLANT = (3.8285, 1.1861)
 SHEET = 5e-3
+CLEAR, ZMAX, DEPTH = 60.0, 120.0, 4
+SELF = ((3.7706, 1.1286), (3.825, 1.1875))     # the selftest's planted zeros
 
 
 def opts(argv):
@@ -54,47 +63,145 @@ def base_points(gap):
     return [(round(a0 + i * da, 9), round(w0 + j * dw, 9)) for i in range(na) for j in range(nw)]
 
 
-def run_cells(grid, gap, extra=()):
-    """third_zero's cells on the grid: its CSV rows as dicts"""
-    with tempfile.TemporaryDirectory() as tmp:
-        out = os.path.join(tmp, "cells.csv")
-        T.cells([f"--grid={grid}", *axis_args(gap), f"--cells={out}", *extra])
-        with open(out) as fh:
-            return list(csv.DictReader(fh))
+def r9(x):
+    return round(x, 9)
+
+
+def boundary(ix, a0, a1, w0, w1):
+    """the points of ix = (A's by w, w's by A) on the cell's edges, counterclockwise from (a0, w0)"""
+    byw, bya = ix
+    return ([(a, w0) for a in byw.get(w0, []) if a0 <= a <= a1] + [(a1, w) for w in bya.get(a1, []) if w0 < w < w1]
+            + [(a, w1) for a in reversed(byw.get(w1, [])) if a0 <= a <= a1]
+            + [(a0, w) for w in reversed(bya.get(a0, [])) if w0 < w < w1])
+
+
+def winding(val, pts):
+    """(winding number of val's phase along the closed path pts, largest step in degrees)"""
+    st = [T.W.dphi(val[pts[i]], val[pts[(i + 1) % len(pts)]]) for i in range(len(pts))]
+    return round(sum(st) / (2 * math.pi)), math.degrees(max(abs(x) for x in st))
+
+
+def index(val):
+    byw, bya = {}, {}
+    for a, w in sorted(val):
+        byw.setdefault(w, []).append(a)
+        bya.setdefault(a, []).append(w)
+    return byw, bya
+
+
+def count(val, gap, why={}, corners_only=False):
+    """the quadtree count of the gap's box on the valued points val: (leaves, midpoints still needed, the box's
+    winding or None). A leaf is (a0, a1, w0, w1, level, winding, step, boundary points, class, reason)"""
+    (a0, da, na), (w0, dw, nw) = gap
+    ix = index(val)
+    zmax = 170.0 if corners_only else ZMAX
+    leaves, need = [], set()
+
+    def walk(x0, x1, y0, y1, lev):
+        c = [(r9(x0), r9(y0)), (r9(x1), r9(y0)), (r9(x1), r9(y1)), (r9(x0), r9(y1))]
+        bad = [f"({k[0]}, {k[1]}): {why.get(k, 'missing')}" for k in c if k not in val]
+        if bad:
+            leaves.append((c[0][0], c[1][0], c[0][1], c[2][1], lev, None, None, [], "INCOMPLETE", "; ".join(bad)))
+            return
+        pts = c if corners_only else boundary(ix, c[0][0], c[1][0], c[0][1], c[2][1])
+        wd, s = winding(val, pts)
+        cl = "CLEAR" if not wd and s <= CLEAR else "ZERO" if wd and s <= zmax else "REFINE"
+        reason = ""
+        if cl == "REFINE" and lev < DEPTH:
+            xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+            mids = [(r9(xm), r9(y0)), (r9(x1), r9(ym)), (r9(xm), r9(y1)), (r9(x0), r9(ym)), (r9(xm), r9(ym))]
+            need.update(k for k in mids if k not in val)
+            if any(k in val for k in mids):
+                for p0, p1 in ((x0, xm), (xm, x1)):
+                    for q0, q1 in ((y0, ym), (ym, y1)):
+                        walk(p0, p1, q0, q1, lev + 1)
+                return
+            reason = "no midpoint valued"
+        elif cl == "REFINE":
+            reason = "depth limit"
+        leaves.append((c[0][0], c[1][0], c[0][1], c[2][1], lev, wd, s, pts, cl, reason))
+
+    for i in range(na - 1):
+        for j in range(nw - 1):
+            walk(a0 + i * da, a0 + (i + 1) * da, w0 + j * dw, w0 + (j + 1) * dw, 0)
+    ring = boundary(ix, r9(a0), r9(a0 + (na - 1) * da), r9(w0), r9(w0 + (nw - 1) * dw))
+    whole = winding(val, ring)[0] if ring and all(r[8] != "INCOMPLETE" for r in leaves) else None
+    return leaves, need, whole
+
+
+def planted(val, at):
+    return {k: z * complex(k[0] - at[0], 2 * (k[1] - at[1])) for k, z in val.items()}
 
 
 def holds(r, p):
-    return float(r["A0"]) <= p[0] <= float(r["A1"]) and float(r["w0"]) <= p[1] <= float(r["w1"])
+    return r[0] <= p[0] <= r[1] and r[2] <= p[1] <= r[3]
+
+
+def selftest(o):
+    def f(k):
+        v = cmath.exp(1j * 14 * k[0])
+        for a, w in SELF:
+            v *= complex(k[0] - a, 2 * (k[1] - w))
+        return v
+    corners = o.get("mutate") == "corners"
+    val = {k: f(k) for k in base_points(KNOWN)}
+    while True:
+        leaves, need, whole = count(val, KNOWN, corners_only=corners)
+        if not need - set(val):
+            break
+        val.update({k: f(k) for k in need})
+    zc = [r for r in leaves if r[8] == "ZERO"]
+    tot = sum(r[5] or 0 for r in leaves)
+    ok = (len(zc) == 2 and all(sum(holds(r, z) for r in zc) == 1 for z in SELF) and tot == whole == 2
+          and not any(r[8] == "REFINE" for r in leaves))
+    note = f" [mutated: {o['mutate']}]" if corners else ""
+    print(f"selftest: {len(val)} points, {len(leaves)} leaves, {len(zc)} ZERO cells, windings add to {tot}, box "
+          f"{whole}: {'PASS' if ok else 'FAIL'}{note}")
+    return 0 if ok else 1
 
 
 def located(d):
     """the last (A, w) of a third_zero.py locate run and its |r1|"""
-    last = [json.loads(line) for line in open(os.path.join(d, "locate.jsonl"))][-1]
+    with open(os.path.join(d, "locate.jsonl")) as fh:
+        last = [json.loads(line) for line in fh][-1]
     return (last["A"], last["w"]), abs(complex(*map(float, last["r1"]))), last["file"]
+
+
+def read(grid):
+    """the grid's records and values, a point being valued under third_zero's own rules"""
+    return T.read_points([grid], {})
 
 
 def known(o):
     d, mut = o["dir"], o.get("mutate")
-    grid = os.path.join(d, "g_grid.jsonl")
-    gap = KNOWN
-    if mut == "nozero":
-        gap = ((3.70, 0.05, 2), KNOWN[1])           # A 3.70-3.75 only: the zero left out
-    plain = [r for r in run_cells(grid, gap) if r["class"] == "ZERO"]
-    ok = len(plain) == 1 and holds(plain[0], ZERO2) and abs(int(plain[0]["winding"])) == 1
-    print(f"plain: {len(plain)} ZERO cell(s), winding {[r['winding'] for r in plain]}, holds the stored zero: "
-          f"{bool(plain) and holds(plain[0], ZERO2)}: {'PASS' if ok else 'FAIL'}")
-    extra = [] if mut == "noplant" else [f"--plant={PLANT[0]},{PLANT[1]}"]
-    planted = [r for r in run_cells(grid, gap, extra) if r["class"] == "ZERO"]
-    at = [r for r in planted if holds(r, PLANT)]
-    ok2 = len(planted) == len(plain) + 1 and len(at) == 1 and at[0]["winding"] == "1"
-    print(f"planted at {PLANT}: {len(planted)} ZERO cells, {len(at)} holding the plant, winding "
-          f"{[r['winding'] for r in at]}: {'PASS' if ok2 else 'FAIL'}")
+    _, val, why = read(os.path.join(d, "g_grid.jsonl"))
+    if "need" in o:
+        want = set()
+        for v in (val, planted(val, PLANT)):
+            want |= count(v, KNOWN, why)[1]
+        with open(o["need"], "w") as fh:
+            fh.writelines(f"{a},{w}\n" for a, w in sorted(want))
+        return 0
+    gap = ((3.70, 0.05, 2), KNOWN[1]) if mut == "nozero" else KNOWN      # nozero: A 3.70-3.75 only
+    leaves, _, whole = count(val, gap, why)
+    plain = [r for r in leaves if r[8] == "ZERO"]
+    left = sum(r[8] in ("REFINE", "INCOMPLETE") for r in leaves)
+    ok = len(plain) == 1 and holds(plain[0], ZERO2) and abs(plain[0][5]) == 1 and not left and whole == plain[0][5]
+    print(f"plain: {len(leaves)} leaves, {len(plain)} ZERO cell(s), winding {[r[5] for r in plain]}, box {whole}, "
+          f"{left} unresolved, holds the stored zero: {bool(plain) and holds(plain[0], ZERO2)}: "
+          f"{'PASS' if ok else 'FAIL'}")
+    pv = val if mut == "noplant" else planted(val, PLANT)
+    leaves2, _, whole2 = count(pv, gap, why)
+    zc = [r for r in leaves2 if r[8] == "ZERO"]
+    at = [r for r in zc if holds(r, PLANT)]
+    ok2 = len(zc) == len(plain) + 1 and len(at) == 1 and at[0][5] == 1 and whole2 == sum(r[5] or 0 for r in leaves2)
+    print(f"planted at {PLANT}: {len(zc)} ZERO cells, {len(at)} holding the plant, winding {[r[5] for r in at]}, box "
+          f"{whole2}: {'PASS' if ok2 else 'FAIL'}")
     ok3 = True
-    stored = (ZERO2[0] + (1e-4 if mut == "place" else 0), ZERO2[1])
+    shift = 1e-4 if mut == "place" else 0
     for sub in sorted(x for x in os.listdir(d) if x.startswith("locate")):
         z, r1, _ = located(os.path.join(d, sub))
-        e1 = max(abs(z[0] - stored[0]), abs(z[1] - stored[1]))
-        e2 = max(abs(z[0] - ZERO2_B[0]), abs(z[1] - ZERO2_B[1]))
+        e1, e2 = (max(abs(z[0] - s[0] - shift), abs(z[1] - s[1])) for s in (ZERO2, ZERO2_B))
         good = min(e1, e2) <= 2e-6
         ok3 &= good
         print(f"{sub}: A {z[0]:.10f}, w {z[1]:.10f}, |r1| {r1:.2e}; from hier.py's zero at xi1 0.2 {e1:.1e}, at 0.15 "
@@ -104,9 +211,8 @@ def known(o):
     return 0 if good else 1
 
 
-def tuned(grid):
-    """{(A, w): ((B3, C3), C)} of the grid's valued points, C the tilt d(B3, C3)/d(A, w)"""
-    key, val, _ = T.read_points([grid], {})
+def tuned(key, val):
+    """{(A, w): ((B3, C3), C)} of the valued points, C the tilt d(B3, C3)/d(A, w)"""
     out = {}
     for k in val:
         with open(key[k]["file"]) as fh:
@@ -116,7 +222,7 @@ def tuned(grid):
 
 
 def edge_resid(a, b, k, q):
-    """the trapezoid prediction of (B3, C3) from corner k to corner q against q's tuned values (max norm)"""
+    """the trapezoid prediction of (B3, C3) from point k to point q against q's tuned values (max norm)"""
     (pk, Ck), (pq, Cq) = a, b
     d = (q[0] - k[0], q[1] - k[1])
     return max(abs(pq[i] - pk[i] - sum((Ck[i][j] + Cq[i][j]) / 2 * d[j] for j in (0, 1))) for i in range(len(pk)))
@@ -130,45 +236,53 @@ def cells(o):
         if not os.path.exists(grid):
             print(f"gap {name}: no grid")
             continue
-        extra = [f"--need={os.path.join(o['need'], f'need{name}.txt')}"] if "need" in o else []
-        leaves = run_cells(grid, gap, extra)
-        t = tuned(grid)
+        key, val, why = read(grid)
+        leaves, need, whole = count(val, gap, why)
+        if "need" in o:
+            with open(os.path.join(o["need"], f"need{name}.txt"), "w") as fh:
+                fh.writelines(f"{a},{w}\n" for a, w in sorted(need))
+        t = tuned(key, val)
         if mut == "sheet":
-            k = (round(float(leaves[0]["A1"]), 9), round(float(leaves[0]["w1"]), 9))
+            k = (leaves[0][1], leaves[0][3])
             t[k] = ([t[k][0][0] + 0.068] + t[k][0][1:], t[k][1])
-        area = {}
-        gworst, nedge = 0.0, 0
-        for r in leaves:
-            a0, a1, w0, w1 = (round(float(r[x]), 9) for x in ("A0", "A1", "w0", "w1"))
-            c = [(a0, w0), (a1, w0), (a1, w1), (a0, w1)]
-            res = [edge_resid(t[c[i]], t[c[(i + 1) % 4]], c[i], c[(i + 1) % 4])
-                   for i in range(4) if c[i] in t and c[(i + 1) % 4] in t]
+        area, gworst, nedge = {}, 0.0, 0
+        for a0, a1, w0, w1, lev, wd, s, pts, cl, reason in leaves:
+            res = [edge_resid(t[pts[i]], t[pts[(i + 1) % len(pts)]], pts[i], pts[(i + 1) % len(pts)])
+                   for i in range(len(pts))]
             nedge += len(res)
-            m = max(res) if res else float("nan")
             gworst = max([gworst] + res)
-            area[r["class"]] = area.get(r["class"], 0.0) + (a1 - a0) * (w1 - w0)
-            rows.append([name, a0, a1, w0, w1, r["level"], r["winding"], r["max_step_deg"], r["class"],
-                         "" if not res else f"{m:.2e}", r["reason"]])
-        tot = sum(area.values())
-        print(f"gap {name}: area {tot:.4f}: " + ", ".join(f"{k} {v:.4f} ({100 * v / tot:.2f}%)"
-                                                          for k, v in sorted(area.items())))
-        print(f"gap {name}: sheet test on {nedge} leaf edges, largest residual {gworst:.2e} (bar {SHEET:g}): "
+            area[cl] = area.get(cl, 0.0) + (a1 - a0) * (w1 - w0)
+            rows.append([name, a0, a1, w0, w1, lev, "" if wd is None else wd, "" if s is None else round(s, 1),
+                         len(pts), cl, f"{max(res):.2e}" if res else "", reason])
+        tot, wsum = sum(area.values()), sum(r[5] or 0 for r in leaves)
+        shares = ", ".join(f"{k} {v:.4f} ({100 * v / tot:.2f}%)" for k, v in sorted(area.items()))
+        print(f"gap {name}: {len(key)} points, {len(val)} valued, {len(leaves)} leaves, "
+              f"{len(need - set(val))} midpoints not valued; area {tot:.4f}: {shares}")
+        for r in leaves:
+            if r[8] == "ZERO":
+                print(f"gap {name}:    ZERO cell A {r[0]}-{r[1]}, w {r[2]}-{r[3]}: winding {r[5]:+d}, largest step "
+                      f"{r[6]:.1f} deg")
+        adds = whole is None or whole == wsum
+        print(f"gap {name}: leaf windings add to {wsum}, the box's boundary winds {whole}"
+              f"{'' if adds else ': FAIL'}")
+        print(f"gap {name}: sheet test on {nedge} boundary steps, largest residual {gworst:.2e} (bar {SHEET:g}): "
               f"{'PASS' if gworst <= SHEET else 'FAIL'}")
-        ok_all &= gworst <= SHEET
+        ok_all &= gworst <= SHEET and adds
         worst = max(worst, gworst)
     if "csv" in o and not mut:
         with open(o["csv"], "w", newline="") as fh:
             out = csv.writer(fh, lineterminator="\n")
-            out.writerow("gap,A0,A1,w0,w1,level,winding,max_step_deg,class,sheet_residual,reason".split(","))
+            out.writerow("gap,A0,A1,w0,w1,level,winding,max_step_deg,boundary_points,class,sheet_residual,reason"
+                         .split(","))
             out.writerows(rows)
     note = f" [mutated: {mut}]" if mut else ""
-    print(f"SHEETS {'PASS' if ok_all else 'FAIL'}: largest residual {worst:.2e}{note}")
+    print(f"CELLS {'PASS' if ok_all else 'FAIL'}: largest sheet residual {worst:.2e}{note}")
     return 0 if ok_all else 1
 
 
 def main():
     argv = sys.argv[1:]
-    if not argv or argv[0] not in ("list", "known", "cells"):
+    if not argv or argv[0] not in ("list", "selftest", "known", "cells"):
         print(__doc__)
         return 2
     o = opts(argv[1:])
@@ -177,7 +291,7 @@ def main():
             for a, w in base_points(GAPS[o["gap"]] if o["gap"] in GAPS else KNOWN):
                 fh.write(f"{a},{w}\n")
         return 0
-    return {"known": known, "cells": cells}[argv[0]](o)
+    return {"selftest": selftest, "known": known, "cells": cells}[argv[0]](o)
 
 
 if __name__ == "__main__":
