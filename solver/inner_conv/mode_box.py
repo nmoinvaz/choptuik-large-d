@@ -232,7 +232,7 @@ def alias(N, *seqs):
 class Piece(Fields):
     def heavy(s, l, r, mx, yh):
         """K_m(y) for the orders m <= mx of x at the nodes yh: on the block rows all box columns, and per column the sum over orders in x and y of the outside rows"""
-        J, N, q = s.J, s.N, len(s.mi); Kh = len(yh); G = []; Mo = to_mono(Kh); nc = len(s.jc); blk = np.zeros((mx + 1, Kh, s.n, nc), np.complex64); zo = np.zeros(nc); step = 2; its = int(kw.get("its", 2))
+        J, N, q = s.J, s.N, len(s.mi); Kh = len(yh); G = []; Mo = to_mono(Kh); nc = len(s.jc); blk = np.zeros((mx + 1, Kh, s.n, nc), np.complex64); zo = np.zeros(nc); step = 2; its = int(kw.get("its", 3))
         for y in yh: F, e, w = s.at(y); G.append(Node({k: v[:s.short[k]] for k, v in F.items()}, e, w, s.rho, s.o, s.v, N, l, r))
         def part(a):
             b = min(a + step, J + 2); j0 = max(a - 1, 0); n = N - j0; cols = slice(a * q, b * q); inr = s.inr[j0:]; keep = [[None] * Kh for _ in range(mx + 1)]
@@ -272,7 +272,7 @@ class Piece(Fields):
         more = s.ops(max(1.0, B.max()), n={k: v + s.cutoff[k] for k, v in s.nn.items()}); return best, by, A.max() * q["back"] * d / (1 - q["q"]) + (g4(2 * len(s.o) + 2 * s.N) * 30 + 3e-7) * A.max() * q["op"] + 1.01 * A.max() * (more["op"] - q["op"])
 
     def piece(s, l, r, goal, pool, say=lambda *v: None):
-        t0 = time.time(); mx, Kh, its = int(kw.get("mx", 6)), int(kw.get("Kh", 4)), int(kw.get("its", 2)); n, k, sg, ny = s.n, KB, l.real - r, s.Ny; assert sg > -0.3 and 0 <= l.imag <= s.wmax + 0.2; e = s.emax; fac = s.factors(l, r); assert fac is not None; Aup, Bup, _ = fac; beta = max(1.0, Bup.max()); Am = Aup.max(); o = s.ops(beta); nn = s.nn
+        t0 = time.time(); mx, Kh, its = int(kw.get("mx", 6)), int(kw.get("Kh", 4)), int(kw.get("its", 3)); n, k, sg, ny = s.n, KB, l.real - r, s.Ny; assert sg > -0.3 and 0 <= l.imag <= s.wmax + 0.2; e = s.emax; fac = s.factors(l, r); assert fac is not None; Aup, Bup, _ = fac; beta = max(1.0, Bup.max()); Am = Aup.max(); o = s.ops(beta); nn = s.nn
         ex, ey, ei = s.heavy_error(l, r, mx, Kh, its); lost = (ex[0] + ey[0] + ei) * 1.01; yh = nodes(Kh); blk, zo = s.heavy(l, r, mx, yh); zo = zo * (1 + 1e-9) + lost; say(f"  heavy {time.time() - t0:.0f} s, left out {ex[0]:.1e} (x, {ex[1]:.1f}), {ey[0]:.1e} (y, {ey[1]:.1f}), {ei:.1e}")
         inc, far = s.inc, ~s.inc; co = blk; tk = lambda y: y ** np.arange(Kh)
         F0 = np.eye(n) - co[0, 0][:, inc].astype(complex); X = np.linalg.inv(F0); Q = np.random.default_rng(1).normal(size=(n, k)) + 0j
@@ -316,19 +316,19 @@ class Piece(Fields):
                 else: eq = eq + np.abs(W[a, b]).sum(0).max() / nW * aq.sum(0)
         x = np.abs(acc).sum((0, 1)) + (4e-16 * (W.shape[0] * W.shape[1] + k + 4) * aW @ aq + nW / (1 - trunc) * (trunc * aq.sum(0) + eq)) * (1 + 1e-9); sing = Zn @ x + float(Zn.max()) * eps / (1 - eps) * x.sum(0)
         # X'A on the block, and what the box leaves out
-        Y2 = (Yp + float(ry.max()) * col / (1 - nu))[:, :n]; ZW = Zn @ aW; bd = lambda T: T.sum(0); XX = (col[:n] / (1 - nu) + ZW @ Y2 + (float(ZW.max()) * trunc + float(Zn.max()) * eps * (1 + trunc)) / (1 - trunc) / (1 - eps) * (aW.sum(0) @ Y2 + bd(Y2)) + float(Zn.max()) * nW * trunc / (1 - trunc) * bd(Y2)) * s.get_block(Aup) * (1 + 1e-9); XA = max(Am, float(XX.max()))
+        Y2 = (Yp + float(ry.max()) * col / (1 - nu))[:, :n]; ZW = Zn @ aW; bd = lambda T: T.sum(0); XX = (col[:n] / (1 - nu) + ZW @ Y2 + (float(ZW.max()) * trunc + float(Zn.max()) * eps * (1 + trunc)) / (1 - trunc) / (1 - eps) * (aW.sum(0) @ Y2 + bd(Y2)) + float(Zn.max()) * nW * trunc / (1 - trunc) * bd(Y2)) * s.get_block(Aup) * (1 + 1e-9); XA = max(Am, float(XX.max())); mr = np.tile(abs(s.mb), s.J + 1); chi = {m: max(Am, float(XX[mr >= m].max())) for m in range(1, s.M + 1, 2)}; chi[s.M + 2] = 0.0; into = lambda T, z: sum((chi[m] - chi[m + 2]) * T(z - m) for m in range(1, s.M + 1, 2))   # paths from a harmonic >= z into the block: those that end at |mu| = m shift by z - m or more, and weigh chi[m] or less
         big_n = {q: nn[q] + s.err[q] for q in NAMES}; kap = max(1.5 / s.wmin, 1 / 0.7); g = 1 + 2 * kap * s.dw + 1e-15; o2 = s.ops(beta * g, n=big_n); err = XA * (o2["op"] * g - o["op"]) * (1 + 1e-9); T, TJ = s.tails(sg); mc = abs(s.mc); aN = (1 + e * (2 * s.N1 + 3)) / (2 * s.N1 + 3 + sg)
-        cut = np.array([Am * T(L + 1 - m) + XA * T(2 * L + 2 - m - s.M) + aN * TJ(s.N1 - j) for j, m in zip(s.jc, mc)]); total = zo + cut + err; total[far] += (reg + sing) * (1 + 1e-9); high, wide, z = s.outside(sg, max(0.0, l.imag + r - s.wmin), s.J, s.M2, XA, o2, T, s.M); high += err; wide += err; near = float(total.max()); at = int(total.argmax())
-        info.update(near=near, high=high, wide=wide, at=[int(s.jc[at]), int(s.mc[at])], XA=XA, out=float(zo.max()), regular=float(reg.max()), border=float(sing.max()), cuts=float(cut.max()), errors=float(err), seconds=time.time() - t0); return (info if max(near, high, wide) < goal else None), info
+        cut = np.array([Am * T(L + 1 - m) + into(lambda k: T(L + 1 - m + k), L + 1) + aN * TJ(s.N1 - j) for j, m in zip(s.jc, mc)]); total = zo + cut + err; total[far] += (reg + sing) * (1 + 1e-9); high, wide, z = s.outside(sg, max(0.0, l.imag + r - s.wmin), s.J, s.M2, into(T, s.M2 + 2), o2, T, s.M); high += err; wide += err; near = float(total.max()); at = int(total.argmax())
+        info.update(near=near, high=high, wide=wide, at=[int(s.jc[at]), int(s.mc[at])], XA=XA, land=float(into(T, s.M2 + 2)), out=float(zo.max()), regular=float(reg.max()), border=float(sing.max()), cuts=float(cut.max()), errors=float(err), seconds=time.time() - t0); return (info if max(near, high, wide) < goal else None), info
     def get_block(s, A): return A[:s.J + 1][:, s.ib].ravel()
 
-    def outside(s, sg, hat, J, M2, XA, o, T, M):
-        """the columns j >= J + 2, and |mu| > M2 with j <= J + 1; XA is the weight of paths that end in the block"""
+    def outside(s, sg, hat, J, M2, land, o, T, M):
+        """the columns j >= J + 2, and |mu| > M2 with j <= J + 1; land bounds the paths that end in the block"""
         n = o["n"]; e = s.emax; rh = s.rho; beta = max(1.0, 2 / (2 + sg)); Am = (1 + e) / (1 + sg); high = (1 + e * (2 * J + 3)) / (2 * J + 3 + sg) * (beta * n["c"] ** 2 / rh + o["d0"] * o["back"] / (J + 3)); best = (np.inf, 0)
-        for z in range(4, M2 - M if XA > Am else M2 - 2):
+        for z in range(4, M2 - 2):
             x = (M2 + 1 - z) * s.wmin - hat
             if x <= 1: break
-            y = 1 / (2 * x) + (1 + max(0.0, -sg)) / x ** 2; v = y * (n["c"] ** 2 / rh + o["d0"] * n["c"] * n["W"] / 2) + rh / 2 * n["G"] * o["d0"] / x + e * max(1.0, 1 / (1 + sg)) * o["op"] + Am * T(z + 1) + XA * T(M2 + 2 - M); best = min(best, (v, z))
+            y = 1 / (2 * x) + (1 + max(0.0, -sg)) / x ** 2; v = y * (n["c"] ** 2 / rh + o["d0"] * n["c"] * n["W"] / 2) + rh / 2 * n["G"] * o["d0"] / x + e * max(1.0, 1 / (1 + sg)) * o["op"] + Am * T(z + 1) + land; best = min(best, (v, z))
         return float(high), float(best[0]), best[1]
 
 
@@ -434,7 +434,7 @@ def run(a):
 
 
 def sides(a):
-    s = Piece(a[0], int(a[1]), int(a[2])); re = float(kw["re"]); big = {k: s.nn[k] + s.err[k] for k in NAMES}; o = s.ops(max(1.0, 2 / (2 + re)) * (1 + 4 * s.dw), n=big); T, _ = s.tails(re); hi, wi, z = s.outside(re, 0.0, int(kw.get("Jf", 150)), int(kw.get("Mf", 201)), (1 + s.emax) / (1 + re), o, T, 0); o1 = s.ops(1.0, n=big); n, e = big, s.emax; b = 2.0
+    s = Piece(a[0], int(a[1]), int(a[2])); re = float(kw["re"]); big = {k: s.nn[k] + s.err[k] for k in NAMES}; o = s.ops(max(1.0, 2 / (2 + re)) * (1 + 4 * s.dw), n=big); T, _ = s.tails(re); hi, wi, z = s.outside(re, 0.0, int(kw.get("Jf", 150)), int(kw.get("Mf", 201)), 0.0, o, T, 0); o1 = s.ops(1.0, n=big); n, e = big, s.emax; b = 2.0
     size = lambda R: (1 / (4 * R - 3) + e) * (n["c"] ** 2 / s.rho + o1["d0"] * n["c"] * n["W"] / 2) + (1 / (1 + R) + e) * s.rho * n["G"] * o1["d0"] / 2
     while size(b) >= 1 and b < 1e6: b *= 1.05
     print(f"|K| <= {size(b):.4f} for Re lam >= {b:.1f}; for Re lam >= {re} the columns beyond the powers {int(kw.get('Jf', 150)) + 1} and the harmonics {kw.get('Mf', 201)} have norms below {hi:.4f}, {wi:.4f}"); ok = b < 1e6 and max(hi, wi) < 1; print("PASS" if ok else "FAIL"); return 0 if ok else 1
