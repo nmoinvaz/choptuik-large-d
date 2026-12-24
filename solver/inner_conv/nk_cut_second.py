@@ -14,6 +14,7 @@ From this directory (the centers go into DIR and are reused):
     python3 nk_cut_second.py verify --centre DIR/centre_M9.json --probe 3 --mutate tabs                        # exit 1; also farj
 """
 import argparse, hashlib, json, os, sys, time
+from decimal import ROUND_CEILING, ROUND_FLOOR, Context
 
 import numpy as np
 from scipy.signal import convolve2d, fftconvolve
@@ -532,6 +533,18 @@ class Probe:
 
 # ---- driver ----
 
+def sig(x, rounding):
+    """x to 4 significant digits, rounded the stated way."""
+    return f"{Context(prec=4, rounding=rounding).create_decimal_from_float(x):.3e}"
+
+
+def printed(b, digits):
+    """A decimal midpoint and a radius whose ball contains the arb ball b."""
+    from flint import arb
+    mid = b.str(digits, radius=True).split(" +/-")[0].lstrip("[").rstrip("]")
+    return mid, sig(float((b - arb(mid)).abs_upper()) * (1 + 1e-12), ROUND_CEILING)
+
+
 def verify(cen, kin=4.0, kfar=16.0, Jw=110, mutate=None, probe=0, out=None):
     import flint
     from flint import arb, ctx
@@ -551,7 +564,7 @@ def verify(cen, kin=4.0, kfar=16.0, Jw=110, mutate=None, probe=0, out=None):
         wl = arb(cen.wi) * arb(2) ** (-S); wb = wl + arb(0, rmin); D = 2 * arb.pi() / wb; ratio = wb / (2 * arb.pi() / arb("1.64389375"))
         Yf = cen.floats()[0]
         res.update(rmin=rmin, rmax=rmax, r_original=b.original(rmax), omega=wb.str(40, radius=True), ratio=ratio.str(30, radius=True),
-                   Delta=D.str(30, radius=True), Delta_rad=float(D.rad()), A=float(-Yf[0, cen.M + 1].imag))
+                   Delta=D.str(30, radius=True), Delta_csv=printed(D, 25), ratio_csv=printed(ratio, 25), A=float(-Yf[0, cen.M + 1].imag))
         print(f"  CLOSES: one zero within {rmin:.3e} of the center, and no other within {rmax:.3e}")
         print(f"  without c: unique within |Y - Ybar|_1 + |omega - wbar| <= {res['r_original']:.3e}")
         print(f"  Delta = 2 pi / omega in {D.str(25, radius=True)}")
@@ -588,11 +601,11 @@ def table(Ms, dirname, JB, csv, kin, kfar, Jw, probe):
         cen = centre_for(M, dirname, JB, kin)
         r = verify(cen, kin, kfar, Jw, probe=probe, out=os.path.join(dirname, f"verify_M{M}.json"))
         if not r["ok_all"]: bad += 1; continue
-        lines.append(",".join(map(str, [M, r["Delta"].split(" +/-")[0].lstrip("["), f"{r['Delta_rad']:.3e}",
-                                        r["ratio"].split(" +/-")[0].lstrip("["), f"{r['A']:.15f}", f"{r['rmin']:.3e}", f"{r['rmax']:.3e}",
-                                        f"{r['r_original']:.3e}", f"{r['Z']['Z']:.6f}", f"{r['Y0']:.3e}", r["n"], r["JB"], r["Jw"], sha256()])))
+        up, down = ROUND_CEILING, ROUND_FLOOR
+        lines.append(",".join(map(str, [M, *r["Delta_csv"], *r["ratio_csv"], f"{r['A']:.15f}", sig(r["rmin"], up), sig(r["rmax"], down),
+                                        sig(r["r_original"], down), sig(r["Z"]["Z"], up), sig(r["Y0"], up), r["n"], r["JB"], r["Jw"], sha256()])))
         with open(csv, "w") as h:
-            h.write("M,Delta,Delta_radius,omega_over_omega_inf,A_center,radius_zero,radius_unique,radius_unique_without_c,Z,Y0,"
+            h.write("M,Delta,Delta_radius,omega_over_omega_inf,omega_radius,A_center,radius_zero,radius_unique,radius_unique_without_c,Z,Y0,"
                     "block_size,block_powers,window_powers,program_sha256\n" + "\n".join(lines) + "\n")
     return bad
 
