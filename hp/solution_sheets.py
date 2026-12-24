@@ -56,6 +56,11 @@ def read_first():
     return sorted(out)
 
 
+def D_key(row):
+    """A solution 2 or 3 row's D, read at its decimal: the double that keys the tables."""
+    return float(dd_parts.D_exact(row, "direct"))
+
+
 def read_second():
     """Solution 2: the last stage of each D from D 240 up, the low-D table below. {D: (Delta, A)}."""
     best = {}
@@ -63,18 +68,19 @@ def read_second():
         if r["solution"] != "second":
             continue
         key = (int(r["M"]), int(r["released"]))
-        if r["D"] not in best or key > best[r["D"]][0]:
-            best[r["D"]] = (key, mp.mpf(r["Delta"]), mp.mpf(r["A"]))
-    out = {float(D): (v[1], v[2]) for D, v in best.items()}
+        D = D_key(r)
+        if D not in best or key > best[D][0]:
+            best[D] = (key, mp.mpf(r["Delta"]), mp.mpf(r["A"]))
+    out = {D: (v[1], v[2]) for D, v in best.items()}
     for r in rows("second_solution_low.csv"):
-        out.setdefault(float(r["D"]), (mp.mpf(r["Delta"]), mp.mpf(r["A"])))
+        out.setdefault(D_key(r), (mp.mpf(r["Delta"]), mp.mpf(r["A"])))
     return out
 
 
 def read_third():
     """Solution 3: harmonics to 11 free and 13 held, the one set made the same way at all 23 D. {D: (Delta, A, size of
     the omitted harmonic where stored)}."""
-    return {float(r["D"]): (mp.mpf(r["Delta"]), mp.mpf(r["A"]), mp.mpf(r["error"]) if r["error"][:1].isdigit() else mp.mpf(0))
+    return {D_key(r): (mp.mpf(r["Delta"]), mp.mpf(r["A"]), mp.mpf(r["error"]) if r["error"][:1].isdigit() else mp.mpf(0))
             for r in rows("third_solution.csv") if r["solution"] == "third" and r["released"] == "11"}
 
 
@@ -166,7 +172,8 @@ def loo_first(first, D_targets=None):
 
 
 def accuracy(path=None):
-    """The leave-one-out errors of the three solutions' rows, printed and, with path, written as CSV."""
+    """The leave-one-out errors of the three solutions' rows and the stored sizes of solution 3's omitted harmonic,
+    printed and, with path, written as CSV."""
     records = []
 
     def add(function, lo, hi, values, degree=""):
@@ -174,8 +181,9 @@ def accuracy(path=None):
         records.append({"table": "accuracy", "function": function, "kind": "D %g to %g" % (lo, hi), "rows": len(s),
                         "degree": degree, "median": mp.nstr(s[len(s) // 2], 3), "p90": mp.nstr(s[9 * len(s) // 10], 3),
                         "max": mp.nstr(s[-1], 3)})
-        print("solution %s, %s: %d rows, leave-one-out median %s, 90%% %s, max %s" %
-              (function, records[-1]["kind"], len(s), records[-1]["median"], records[-1]["p90"], records[-1]["max"]))
+        print("solution %s, %s: %d rows, %s median %s, 90%% %s, max %s" %
+              (function, records[-1]["kind"], len(s), "stored size" if "omitted" in function else "leave-one-out",
+               records[-1]["median"], records[-1]["p90"], records[-1]["max"]))
 
     with mp.workdps(DPS):
         first = read_first()
@@ -192,7 +200,7 @@ def accuracy(path=None):
                 if values:
                     add(name, lo, hi, values, degree)
             if name == "3":
-                add("3 omitted harmonic", 47, 1291, [abs(t[D][2]) for D in t])
+                add("3 omitted harmonic", 47, 1291, [abs(t[D][2]) for D in t if t[D][2]])   # "open" rows store none
     if path:
         write_csv(path, records)
 
@@ -1019,9 +1027,10 @@ def run_score(path=None):
             wrong += [z for z in sets[0] if all(any(abs(z - y) < 0.1 * abs(z) for y in other) for other in sets[1:])
                       and len(sets) > 1 and not any(min(abs(z - t), abs(z - t.conjugate())) < 0.1 * abs(t)
                                                     for t in truth)]
-        n = false.setdefault((pair, method, function), [0, 0])
-        n[0] += bool(wrong)
-        n[1] += 1
+        if len(mine) > len({r["shape"] or "pole" for r in mine}):       # one run cannot show that a point recurs
+            n = false.setdefault((pair, method, function), [0, 0])
+            n[0] += bool(wrong)
+            n[1] += 1
         if wrong:
             print("  false point: pair %s method %s function %s factor %s %s: %s" %
                   (pair, method, function, factor, kind, " ".join(show(z) for z in wrong)))
