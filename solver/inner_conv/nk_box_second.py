@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""nk_box_second.py: a second certificate for every real e = 1/(D - 2) in [0, 1/2000] with every harmonic (#361).
+"""nk_box_second.py: a second certificate for every real e = 1/(D - 2) in a range with every harmonic (#361).
 
 The lemmas are proof/A_all_box_second.md.  Arrays hold scaled coefficients f_(p,mu) rho^p, a row for each power u^p.
 Each field has one parity of harmonics (Y, Z odd; c, E, P even), with mu = -K, -K+2, ..., K.
 
-    nk_box_second.py centre --out=FILE                         one centre polynomial in e on [0, 1/2000]
-    nk_box_second.py interval K --centre=FILE --out=DIR        certify the K-th of --cut equal parts of [0, --bmax]
+    nk_box_second.py centre --out=FILE [--amin=A --bmax=B]     one centre polynomial in e on [A, B], default [0, 1/2000]
+    nk_box_second.py interval K --centre=FILE --out=DIR        certify the K-th of --cut equal parts of the centre's range
         [--mutate=e0centre|drope|ainv] [--probe=N [--probe_mutate=noinverse]]
-    nk_box_second.py cover --centre=FILE --out=DIR [--mutate=gap]
+    nk_box_second.py cover --parts=CENTRE:DIR:CUT,... --out=DIR [--mutate=gap|join]
 Every command exits 0 only when its check holds."""
 import argparse
 import gzip
@@ -26,11 +26,11 @@ if not __debug__: raise SystemExit("run without -O: some of the certificate's ch
 
 RHO = Fraction(5, 128)
 RHOP = Fraction(3, 64)                    # the second radius, for the powers above Jw
-BMAX = Fraction(1, 2000)                 # the centre polynomial lives on [0, BMAX]
+BMAX = Fraction(1, 2000)                 # the default upper end of the centre polynomial
 S = 128                                  # the centre is stored on the grid 2^-S
 W = 176                                  # working bits of the centre solver
 JC, MC = 70, 111                         # powers and odd harmonics of the centre
-CDEG = 11                                # degree of the centre polynomial over [0, BMAX]
+CDEG = 11                                # degree of the centre polynomial over its range
 KDEG = 7                                 # degree of the centre polynomial over one interval
 PD, PA = 7, 3                            # degrees of the interpolants of DF and of the approximate inverse
 RDISC = Fraction(2, 1000)                # radius in e of the disc on which DF is bounded
@@ -322,17 +322,28 @@ def imul(pair, f):
 
 # ---- the centre file ----
 
+def set_sizes(jc, mc, rho):
+    """the sizes of the centre file in use; the second radius keeps its ratio to the first"""
+    global JC, MC, RHO, RHOP
+    JC, MC, RHO, RHOP = jc, mc, rho, rho * Fraction(6, 5)
+
+
 def load_centre(path):
     raw = gzip.open(path, "rt").read(); d = json.loads(raw)
-    assert (d["JC"], d["MC"]) == (JC, MC) and d["S"] == S and d["rho"] == [RHO.numerator, RHO.denominator] and d["bmax"] == str(BMAX)
+    assert d["S"] == S
+    set_sizes(d["JC"], d["MC"], Fraction(*d["rho"]))
     g = lambda v: np.array([[[int(x) for x in row] for row in deg] for deg in v], dtype=object)
     cen = {k: (g(d[k][0]), g(d[k][1])) for k in ("Y", "c", "E", "Z")}
+    assert all(cen[k][0].shape == (len(d["w"]), JC + 1, MC + (1 if k in "YZ" else 2)) for k in cen)
     cen["w"] = [int(x) for x in d["w"]]
+    cen["amin"], cen["bmax"] = Fraction(d.get("amin", "0")), Fraction(d["bmax"])
+    assert 0 <= cen["amin"] < cen["bmax"]
     return cen, hashlib.sha256(raw.encode()).hexdigest()
 
 
 def shift_poly(cen, s0, sig, kdeg):
-    """the centre as a polynomial in t, with s = s0 + sig t on [-1, 1] and s = 2 e / BMAX - 1, cut at degree kdeg"""
+    """the centre as a polynomial in t, with s = s0 + sig t on [-1, 1] and s = 2 (e - amin)/(bmax - amin) - 1,
+    cut at degree kdeg"""
     n = len(cen["w"])
     T = [[math.comb(k, j) * s0 ** (k - j) * sig ** j if k >= j else Fraction(0) for k in range(n)] for j in range(kdeg + 1)]
     den = 1
@@ -353,6 +364,12 @@ def shift_poly(cen, s0, sig, kdeg):
     res = {k: (one(cen[k][0]), one(cen[k][1])) for k in ("Y", "c", "E", "Z")}
     res["w"] = [near_int(sum(cen["w"][k] * Ti[j][k] for k in range(n)), den) for j in range(kdeg + 1)]
     return res
+
+
+def shift_to(cen, a, b, kdeg):
+    """the centre on [a, b] as a polynomial in t"""
+    wide = cen["bmax"] - cen["amin"]
+    return shift_poly(cen, (a + b - 2 * cen["amin"]) / wide - 1, (b - a) / wide, kdeg)
 
 
 def check_symmetry(c):
@@ -524,8 +541,9 @@ class Interval:
     def __init__(s, k, cfg):
         s.cfg = cfg; s.mut = cfg.mutate
         cen, s.hash = load_centre(cfg.centre)
-        width = Fraction(cfg.bmax) / cfg.cut
-        s.a, s.b = k * width, (k + 1) * width
+        s.amin, s.bmax = cen["amin"], cen["bmax"]
+        width = (s.bmax - s.amin) / cfg.cut
+        s.a, s.b = s.amin + k * width, s.amin + (k + 1) * width
         s.m, s.h = (s.a + s.b) / 2, (s.b - s.a) / 2
         if s.mut == "e0centre":
             c0 = shift_poly(cen, Fraction(-1), Fraction(0), 0)
@@ -533,7 +551,7 @@ class Interval:
                      for k in ("Y", "c", "E", "Z")}
             s.cen["w"] = c0["w"] + [0] * KDEG
         else:
-            s.cen = shift_poly(cen, 2 * s.m / BMAX - 1, 2 * s.h / BMAX, KDEG)
+            s.cen = shift_to(cen, s.a, s.b, KDEG)
         assert check_symmetry(s.cen), "the centre is not symmetric"
         s.blk = Block(cfg.J, cfg.M)
         s.nus = np.arange(1, cfg.nu1 + 1, 2)
@@ -635,7 +653,7 @@ class Interval:
         s.cp = s.consts(None, rp)
         s.eps_p = enclose(s.Np, rp, 1.0, None, s.cp)
         # complex disc
-        r = float(RDISC / s.h)
+        r = float(Fraction(s.cfg.rdisc) / s.h)
         dw = sum(abs(x) * r ** k for k, x in enumerate(wc) if k) * UP
         q = dw / s.w0
         er = float(s.m + s.h * Fraction(r)) * (1 + 1e-12)
@@ -797,7 +815,11 @@ class Interval:
         s.zcol = (total + rounding + interp + lam_leb * delta + tail) * UP
         s.leb = lam_leb
         k = int(s.zcol.argmax())
-        s.near_arg = "omega" if k == 0 else (int((k - 1) // nn), int(nus[(k - 1) % nn]))
+        col = lambda k: "omega" if k == 0 else (int((k - 1) // nn), int(nus[(k - 1) % nn]))
+        s.near_arg = col(k)
+        s.near_top = [dict(at=col(int(i)), Z=float(s.zcol[i]),
+                           **{n_: float(np.broadcast_to(v, nc)[i]) for n_, v in s.near_parts.items()})
+                      for i in np.argsort(s.zcol)[::-1][:6]]
         for name, v in s.near_parts.items():
             say(f"  {name:8s} largest {np.max(v):.4g}")
         say("near columns: Z = %.4f at %s" % (s.zcol.max(), s.near_arg))
@@ -916,7 +938,8 @@ class Interval:
 
     def verdict(s):
         Z = max(float(s.zcol.max()), float(s.zfar.max()), float(s.zj))
-        rec = dict(a=str(s.a), b=str(s.b), mutate=s.mut, centre_sha256=s.hash,
+        rec = dict(a=str(s.a), b=str(s.b), mutate=s.mut, centre_sha256=s.hash, amin=str(s.amin), bmax=str(s.bmax),
+                   rho=str(RHO), rdisc=str(Fraction(s.cfg.rdisc)), near_top=s.near_top,
                    J=s.cfg.J, M=s.cfg.M, nu1=s.cfg.nu1, L=s.cfg.L, Jw=s.cfg.Jw, JC=JC, MC=MC, KDEG=KDEG, PD=PD, PA=PA,
                    Z=Z, Z_near=float(s.zcol.max()), Z_near_at=s.near_arg, Z_far_mu=float(s.zfar.max()), Z_far_j=float(s.zj),
                    near_parts={k: float(np.max(v)) for k, v in s.near_parts.items()}, far_parts=s.far_parts,
@@ -1132,19 +1155,19 @@ def solve_node(e, start_Y, start_w, J, M, nus, mE, mZ, L):
     return dict(Y=Yi, c=c, E=E, Z=Z, w=wi)
 
 
-def make_centre(path, J, M, L):
+def make_centre(path, J, M, L, amin, bmax, cdeg):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import conv
     M0, A, w0, H = conv.ZEROS["first"]
     s = conv.Conv(3, 30, float(RHO)); x = s.newton(s.forward(A, w0 * conv.W0, H))[0]
     t = conv.Conv(21, 46, float(RHO)); x = t.newton(t.lift(s, x))[0]
     say("start from conv.py at e = 0, J = 46, M = 21")
-    nodes, _ = cheb(CDEG + 1)
+    nodes, _ = cheb(cdeg + 1)
     mE, mZ = harm(L + 1), harm(L)
     sols = []
     prev = None
     for i, sn in enumerate(nodes):
-        e = (1 + Fraction(sn)) * BMAX / 2
+        e = amin + (1 + Fraction(sn)) * (bmax - amin) / 2
         if prev is None:
             u = conv.Conv(21, 46, float(RHO), e=float(e)); y = u.newton(u.lift(t, x))[0]
             D, w = u.unpack(y)
@@ -1155,13 +1178,13 @@ def make_centre(path, J, M, L):
             Y, w = prev
             u = conv.Conv(21, 46, float(RHO), e=float(e)); y = u.newton(u.lift(t, x))[0]
             w = u.unpack(y)[1]
-        say(f"centre node {i + 1}/{CDEG + 1}: e = {float(e):.6e}")
+        say(f"centre node {i + 1}/{cdeg + 1}: e = {float(e):.6e}")
         sol = solve_node(e, Y, float(w), J, M, None, mE, mZ, L)
         one = 1 << W
         prev = (np.array([[complex(a / one, b / one) for a, b in zip(*row)] for row in sol["Y"]]), sol["w"] / one)
         sols.append(sol)
     say("interpolating in e")
-    n = CDEG + 1
+    n = cdeg + 1
     V = fmpq_mat(n, n)
     for i, x_ in enumerate(nodes):
         fr = Fraction(x_)
@@ -1174,7 +1197,8 @@ def make_centre(path, J, M, L):
     Wi = [[int(q * den) for q in row] for row in Wq]
     sc = den << (W - S)
     rnd = np.frompyfunc(lambda v: near_int(v, sc), 1, 1)
-    out = dict(S=S, rho=[RHO.numerator, RHO.denominator], bmax=str(BMAX), JC=JC, MC=MC, degree=CDEG)
+    out = dict(S=S, rho=[RHO.numerator, RHO.denominator], bmax=str(bmax), JC=JC, MC=MC, degree=cdeg)
+    if amin: out["amin"] = str(amin)
     for name in ("Y", "c", "E", "Z"):
         out[name] = []
         for part in (0, 1):
@@ -1215,9 +1239,11 @@ def run_interval(cfg):
     path = record_path(cfg, cfg.k)
     if os.path.exists(path) and not cfg.redo and not cfg.probe:
         rec = json.load(open(path))
-        width = Fraction(cfg.bmax) / cfg.cut
-        now = dict(code_sha256=code_hash(), centre_sha256=load_centre(cfg.centre)[1], a=str(cfg.k * width),
-                   b=str((cfg.k + 1) * width), J=cfg.J, M=cfg.M, nu1=cfg.nu1, L=cfg.L, Jw=cfg.Jw, mutate=cfg.mutate)
+        cen, h = load_centre(cfg.centre)
+        width = (cen["bmax"] - cen["amin"]) / cfg.cut
+        now = dict(code_sha256=code_hash(), centre_sha256=h, a=str(cen["amin"] + cfg.k * width),
+                   b=str(cen["amin"] + (cfg.k + 1) * width), J=cfg.J, M=cfg.M, nu1=cfg.nu1, L=cfg.L, Jw=cfg.Jw,
+                   mutate=cfg.mutate, rdisc=str(Fraction(cfg.rdisc)))
         if all(rec.get(k) == v for k, v in now.items()):
             say(f"{path} exists: closes = {rec['closes']}")
             return 0 if rec["closes"] else 1
@@ -1255,50 +1281,60 @@ def run_interval(cfg):
 
 
 def cover(cfg):
-    """the records cover [0, bmax], every one closes, and neighbors hold the same solution"""
-    cen, h = load_centre(cfg.centre)
-    recs = []
-    for k in range(cfg.cut):
-        p = record_path(argparse.Namespace(out=cfg.out, cut=cfg.cut, mutate=None), k)
-        if cfg.mutate == "gap" and k == cfg.cut // 2: continue
-        if os.path.exists(p): recs.append(json.load(open(p)))
+    """the records of every part cover [0, the last end], each closes, and neighbors hold the same solution"""
+    parts = [p.split(":") for p in cfg.parts.split(",")] if cfg.parts else [[cfg.centre, cfg.out, str(cfg.cut)]]
     ok = True
+    recs = []
+    for centre, out, cut in parts:
+        cen, h = load_centre(centre)
+        for k in range(int(cut)):
+            p = record_path(argparse.Namespace(out=out, cut=int(cut), mutate=None), k)
+            if not os.path.exists(p): continue
+            r = json.load(open(p))
+            if r["centre_sha256"] != h: say(f"[{r['a']}, {r['b']}] was run with another centre"); ok = False
+            recs.append((Fraction(r["a"]), Fraction(r["b"]), r, cen, RHO))
+    recs.sort(key=lambda x: x[0])
+    if cfg.mutate == "gap": del recs[len(recs) // 2]
     pos = Fraction(0)
-    for r in recs:
-        a, b = Fraction(r["a"]), Fraction(r["b"])
-        if a != pos: say(f"gap: nothing covers [{pos}, {a}]"); ok = False
+    for a, b, r, _, _ in recs:
+        if a != pos: say(f"gap or overlap: covered up to {pos}, the next interval starts at {a}"); ok = False
         pos = b
         if not r["closes"]: say(f"[{a}, {b}] does not close"); ok = False
-        if r["centre_sha256"] != h: say(f"[{a}, {b}] was run with another centre"); ok = False
-        if r["code_sha256"] != recs[0]["code_sha256"]: say(f"[{a}, {b}] was run with other code"); ok = False
-    if pos != Fraction(cfg.bmax): say(f"gap: nothing covers [{pos}, {cfg.bmax}]"); ok = False
+        if r["code_sha256"] != recs[0][2]["code_sha256"]: say(f"[{a}, {b}] was run with other code"); ok = False
+    top = max(Fraction(load_centre(c)[0]["bmax"]) for c, _, _ in parts)
+    if pos != top: say(f"gap: nothing covers [{pos}, {top}]"); ok = False
     joins = []
     for left, right in zip(recs, recs[1:]):
-        if not (left["closes"] and right["closes"]) or Fraction(left["b"]) != Fraction(right["a"]): continue
+        (a0, b0, r0, c0, rho0), (a1, b1, r1, c1, rho1) = left, right
+        if not (r0["closes"] and r1["closes"]) or b0 != a1: continue
+        assert rho0 == rho1, "a join between two radii is not coded"
         ends = []
-        for r, t in ((left, 1), (right, -1)):
-            a, b = Fraction(r["a"]), Fraction(r["b"])
-            c = shift_poly(cen, (a + b) / BMAX - 1, (b - a) / BMAX, KDEG)
+        for a, b, cen, t in ((a0, b0, c0, 1), (a1, b1, c1, -1)):
+            c = shift_to(cen, a, b, KDEG)
             Y = [sum(c["Y"][i][k] * t ** k for k in range(KDEG + 1)) for i in (0, 1)]
             ends.append((Y, sum(x * t ** k for k, x in enumerate(c["w"]))))
-        d = ends[0][0][0] - ends[1][0][0], ends[0][0][1] - ends[1][0][1]
+        rows = max(ends[0][0][0].shape[0], ends[1][0][0].shape[0]); wide = max(ends[0][0][0].shape[1], ends[1][0][0].shape[1])
+        same_shape = lambda x: pad_to(x[None], (1, rows, wide), (0, 0, (wide - x.shape[1]) // 2))[0]
+        d = [same_shape(ends[0][0][i]) - same_shape(ends[1][0][i]) for i in (0, 1)]
         dist = float(l1((d[0][None], d[1][None]), 1 << S).sum()) + abs(ends[0][1] - ends[1][1]) / 2.0 ** S * UP
-        same = dist + left["rmin"] <= right["rmax"]
-        joins.append(dict(e=left["b"], distance=dist, ok=same))
-        say(f"join at e = {left['b']}: centres differ by {dist:.2e}; {'same solution' if same else 'NOT shown to be the same'}")
+        if cfg.mutate == "join": dist += 2 * r1["rmax"]
+        same = dist + r0["rmin"] <= r1["rmax"]
+        joins.append(dict(e=str(b0), distance=dist, ok=same))
+        say(f"join at e = {b0}: centres differ by {dist:.2e}; {'same solution' if same else 'NOT shown to be the same'}")
         ok &= same
     if ok:
-        say(f"[0, {cfg.bmax}] is covered by {len(recs)} intervals that close and join")
+        say(f"[0, {pos}] is covered by {len(recs)} intervals that close and join, one unbroken range")
         say("radius: every solution within %.3e of its centre, unique within %.3e"
-            % (max(r["rmin"] for r in recs), min(r["rmax"] for r in recs)))
-        say(f"Delta(0)          = {recs[0]['Delta_a']}")
-        say(f"Delta({cfg.bmax})     = {recs[-1]['Delta_b']}")
+            % (max(r[2]["rmin"] for r in recs), min(r[2]["rmax"] for r in recs)))
+        say(f"Delta(0) = {recs[0][2]['Delta_a']}")
+        say(f"Delta({pos}) = {recs[-1][2]['Delta_b']}")
     else:
         say("the cover FAILS")
     tag = "" if not cfg.mutate else "_" + cfg.mutate
-    with open(os.path.join(cfg.out, f"cover_of_{cfg.cut}{tag}.json"), "w") as f:
-        json.dump(dict(ok=bool(ok), bmax=str(cfg.bmax), cut=cfg.cut, mutate=cfg.mutate, joins=joins, code_sha256=code_hash(),
-                       intervals=[{k: r.get(k) for k in ("a", "b", "closes", "Z", "Y0", "Z2", "rmin", "rmax", "Delta_a", "Delta_b")}
+    os.makedirs(cfg.out, exist_ok=True)
+    with open(os.path.join(cfg.out, f"cover{tag}.json"), "w") as f:
+        json.dump(dict(ok=bool(ok), top=str(pos), parts=parts, mutate=cfg.mutate, joins=joins, code_sha256=code_hash(),
+                       intervals=[{k: r[2].get(k) for k in ("a", "b", "closes", "Z", "Y0", "Z2", "rmin", "rmax", "Delta_a", "Delta_b")}
                                   for r in recs]), f, indent=1)
     return 0 if ok else 1
 
@@ -1308,23 +1344,30 @@ def main():
     ap.add_argument("cmd", choices=["centre", "interval", "cover"])
     ap.add_argument("k", nargs="?", type=int, default=0)
     ap.add_argument("--centre")
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--bmax", default=str(BMAX))
+    ap.add_argument("--out", required=True, help="interval: record folder; centre: file; cover: folder for cover.json")
+    ap.add_argument("--amin", default="0", help="centre: the lower end in e")
+    ap.add_argument("--bmax", default=str(BMAX), help="centre: the upper end in e")
+    ap.add_argument("--cdeg", type=int, default=CDEG, help="centre: its degree in e")
+    ap.add_argument("--JC", type=int, default=JC, help="centre: powers")
+    ap.add_argument("--MC", type=int, default=MC, help="centre: odd harmonics")
+    ap.add_argument("--rho", default=str(RHO), help="centre: the radius in u")
+    ap.add_argument("--rdisc", default=str(RDISC), help="interval: radius in e of the disc on which DF is bounded")
+    ap.add_argument("--parts", help="cover: CENTRE:DIR:CUT,... for several ranges")
     ap.add_argument("--cut", type=int, default=4)
     ap.add_argument("--J", type=int, default=60)
     ap.add_argument("--M", type=int, default=51)
     ap.add_argument("--nu1", type=int, default=91)
     ap.add_argument("--L", type=int, default=131)
     ap.add_argument("--Jw", type=int, default=100)
-    ap.add_argument("--mutate", choices=["e0centre", "drope", "ainv", "gap"])
+    ap.add_argument("--mutate", choices=["e0centre", "drope", "ainv", "gap", "join"])
     ap.add_argument("--probe", type=int, default=0)
     ap.add_argument("--probe_mutate", choices=["noinverse"])
     ap.add_argument("--redo", action="store_true")
     cfg = ap.parse_args()
     ctx.prec = 200
     if cfg.cmd == "centre":
-        make_centre(cfg.out, cfg.J, cfg.M, cfg.L); return 0
-    if Fraction(cfg.bmax) > BMAX: raise SystemExit("bmax is beyond the centre polynomial")
+        set_sizes(cfg.JC, cfg.MC, Fraction(cfg.rho))
+        make_centre(cfg.out, cfg.J, cfg.M, cfg.L, Fraction(cfg.amin), Fraction(cfg.bmax), cfg.cdeg); return 0
     return run_interval(cfg) if cfg.cmd == "interval" else cover(cfg)
 
 
