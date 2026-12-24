@@ -43,11 +43,13 @@ FAULTS = [
      "the norm of c halved"),
     ("box_d", "in_box = db + r0 <= box[\"rmax\"]", "in_box = db <= box[\"rmax\"]", False,
      "the single-D radius left out of the box join"),
+    ("box_d_1e14", "in_box = db + r0 <= box[\"rmax\"]", "in_box = 1e14 * db + r0 <= box[\"rmax\"]", True,
+     "the distance to the box centre times 1e14 (shows the box join can fail on it)"),
     ("box_rmin", "in_box = db + r0 <= box[\"rmax\"]", "in_box = db + r0 <= box[\"rmin\"]", True,
      "the box join against the existence radius"),
     ("e_wrong", "e = Fraction(1, D - 2)", "e = Fraction(1, D - 1)", True, "e from D - 1"),
-    ("rho_conv", "db = distance(Yb, wb, rhob, Y, w, rho, rhob)", "db = distance(Yb, wb, rhob, Y, w, rho, rho)", False,
-     "the box join with the second program's rho for the first (equal rho in all runs, so an equivalent fault: the rescale is untested)"),
+    ("rho_conv", "db = distance(Yb, wb, rhob, Y, w, rho, rhob)", "db = distance(Yb, wb, rhob, Y, w, rho, rho)", True,
+     "the box join measured in the single-D norm (rho 41/1024) instead of the box norm (5/128): the distance() assertion stops it"),
 ]
 EXPECT_CAUGHT = [f[0] for f in FAULTS if f[3]]
 
