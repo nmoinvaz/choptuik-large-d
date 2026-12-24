@@ -1,5 +1,5 @@
-solution,D,what,M_a,M_b,kf,Delta_a,Delta_b,change,harmonic_change,state_a,state_b
-6,50,M 32 to 48,32,48,5,1.8684353146265178941,1.8675537003789147905,-0.000882,9.8e-05,grid/m32null_50.npz,grid/t5_grid6_D50.npz
-6,59,M 32 to 48,32,48,5,1.7573667882176916589,1.7576248133469616422,0.000258,1.0e-04,grid/m32_6_59.npz,grid/m48_6_59b.npz
-5,74,M 32 to 48,32,48,5,1.6431441780584150823,1.6431440885483058351,-8.95e-8,8.5e-08,grid/m32_5_74.npz,grid/m48_5_74.npz
-6,50,M 48 to 64,48,64,5,1.8675537003789147905,1.8675536802823733696,-2.01e-8,1.4e-08,restart/6_D50_m48.npz,grid/m64_6_50.npz
+solution,D,what,M_a,M_b,kf,Delta_a,Delta_b,change,harmonic_change,state_a,state_b,note
+6,50,M 32 to 48,32,48,5,1.8684353146265178941,1.8675537003789147905,-0.000882,9.8e-05,grid/m32null_50.npz,grid/t5_grid6_D50.npz,M 48 is good to about 2e-8 for solution 6 (its M 48 to 64 change at D 50)
+6,59,M 32 to 48,32,48,5,1.7573667882176916589,1.7576248133469616422,0.000258,1.0e-04,grid/m32_6_59.npz,grid/m48_6_59b.npz,M 48 is good to about 2e-8 for solution 6 (its M 48 to 64 change at D 50)
+5,74,M 32 to 48,32,48,5,1.6431441780584150823,1.6431440885483058351,-8.95e-8,8.5e-08,grid/m32_5_74.npz,grid/m48_5_74.npz,
+6,50,M 48 to 64,48,64,5,1.8675537003789147905,1.8675536802823733696,-2.01e-8,1.4e-08,restart/6_D50_m48.npz,grid/m64_6_50.npz,
