@@ -18,14 +18,14 @@ c' = 3.652181, κ₀ = 0.9c' = 3.286963, κ₀ − c² = 0.010863.
 | margin: \|a^ν_l\|T(l) − T(l+1) ≥ T(l)[ν²(c' − κ₀) + (l+½)²]/(l+1) | \|a^ν_l\| ≥ (ν²c' + (l+½)²)/(l+1) | rises | ω_lo (with κ₀ a number) |
 | D' = ũκ₀^l/l!·[(c' − κ₀) + (l+½)²/ν²]/(l+1) | c' − κ₀ | rises | ω_lo; μ_eff = κ₀/c'(ω_lo) |
 | numerator of Lemma Z (β: c_j, slot 2l+1+νω, r_l, X_m of the exact table, t_l) | all increase | rises | ω_hi |
-| B0 ∝ (exact products)/C | exact table ∝ ω^≈2m up; C fixed | rises | ω_hi |
+| B0 ∝ (exact products)/C | x_{m,0} ∝ ω^{−m} (falls); C fixed | rises as ω falls | ω_lo |
 | B2 ∝ C | C fixed | none | none (room 10⁻²²) |
 | γ = 2/(νω+1) in e^γ, K = κ₀e^γ | falls with ω | falls | ω_lo for γ, ω_hi for the factor νω+1 of the slot |
 | r_l ≤ l+1 (l ≥ 8), r_l increasing (12 + ¾c' − c'² ≥ 0) | c' | worse as c' rises | ω_hi (slack at r = 7.8×10⁻⁴: r₈ = 8.907 ≤ 9; 12+¾c'−c'² = 1.36) |
 | r_l ≥ l + ½ | none | none | none |
 | (l+1)r_l ≤ κ₀ν² on l < L0(ν), from (l+1)² ≤ (cν+1)² | κ₀ only (r_l ≤ l+1 is ω-free once true) | rises with κ₀ | the smaller κ₀ is the bad end: ω_lo if κ₀ = μω²/4 |
 | c² < κ₀ (cut-group theorem) | κ₀ | rises | lower κ₀ |
-| C = x₉₉q^{−N₀/2}, tables m ≤ 99, kernels, envelopes | ω through every recursion | rises (ω^≈2m), not proved monotone | needs a ball; no derivative bound |
+| C = x₉₉q^{−N₀/2}, tables m ≤ 99, kernels, envelopes | ω through every recursion | x_{99,0} ∝ ω^{−99} (program), not proved monotone | ω_lo for C; needs a ball |
 | gate G: U_mt_{L0} ≤ 10^{−G}T_m(L0) | U_m (Crude, ∝ ω^≈2m) up, t_{L0} up (weakly), T fixed | G falls with ω | ω_hi |
 | level f(ν) = T_ν(L0)/(t_{L0}U_ν) rises with ν | same, plus (l+1)r_l ≤ κ₀ν² | falls with ω | ω_hi |
 | r_max = r_t e^{0.736} vs q^{1/2} | a reading at ω₀ | unknown | not an interval statement |
@@ -44,9 +44,10 @@ So **yes**: a template with κ₀ = μω_hi²/4 is allowed at ω_lo. It costs 0.
 under 0.2%. **The constant 0.0112 of 10.19.1 is above κ₀(hi) − c² = 0.01106 for r = 3×10⁻⁵** and above κ₀ − c² = 0.01086
 at ω₀: it is a slip, not a property of the interval (step 5).
 
-**C.** C ∝ X₉₉(0) rises with ω (≈ ω^{198}: ×1.17 at r = 7.8×10⁻⁴), so a fixed C is taken at ω_hi, an upper bound for the
-exact tables at every ω. B0 needs C large, B2 small; B2 has room 10⁻²². The bad end for B0/D' is then ω_hi in the
-numerator and ω_lo in D'.
+**C (corrected after step 2).** I wrote that C ∝ X₉₉(0) rises with ω (taking the ω^{2m} growth of Crude's X_m, which is in the
+unit t_l, for the growth of x_{m,0}). **Wrong.** X₉₉(0) *falls* like ω^{−99}: 2.1320, 1.9681, 1.8169×10⁻¹⁰⁰ at ω₀(1 − r),
+ω₀, ω₀(1 + r), r = 7.8×10⁻⁴. A fixed C is therefore the **lower** end's (the program takes the maximum over three points).
+B0 needs C large, B2 small; B2 has room 10⁻²². So the template is (C at ω_lo, κ₀ at ω_hi).
 
-**Gate.** With T fixed the gate is thinnest at ω_hi. T built at ω_hi (C and κ₀ at the upper end) gives the gate of a
-self-consistent run at ω_hi; T built at ω₀ or ω_lo does not.
+**Gate.** With T fixed the gate is thinnest at ω_hi (U_m and t_L0 rise with ω). It also rises with C, so the template
+(C_lo, κ₀(hi)) has more gate at ω_hi than one built at ω_hi.
