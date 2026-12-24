@@ -472,18 +472,17 @@ def inv_norm_inf(ta):
 
 
 def boundary_min(ta, shift=None):
-    """lower bound of max_i |J_D,i| on the boundary of the unit box: |J|_inf >= |Y J|_inf / ||Y||_inf and the j-th entry of Y J on the
-    face |xi_j| = 1 is at least 1 - |(Y J(0))_j| - sum_k mag((Y JXs - I)_jk)"""
+    """lower bound of max_i |J_D,i| on the boundary of the unit box: on the face |xi_j| = 1 the j-th entry of Y J is at least
+    1 - |(Y J(0))_j| - sum_k mag((Y JXs - I)_jk) =: v_j, and |J|_inf >= |(Y J)_j| / ||Y_j||_1 (row j of Y); the minimum over j"""
     m = ta["m"]
     Y, YJD, YJs = ta["Y"], ta["YJD"], ta["YJs"]
-    nY = max(sum((mag(Y[i, k]) for k in range(m)), arb(0)) for i in range(m))
     best = None
     for j in range(m):
         yj = mag(YJD[j] + (sum((Y[j, k] * shift[k] for k in range(m)), arb(0)) if shift else 0))
         e = sum((mag((1 if j == k else 0) - YJs[j, k]) for k in range(m)), arb(0))
-        v = 1 - yj - e
+        v = (1 - yj - e) / sum((mag(Y[j, k]) for k in range(m)), arb(0))
         best = v if best is None or v < best else best
-    return best / nY, best, nY
+    return best, None, None
 
 
 def boundary_min_sub(ta, nsub=40):
@@ -532,7 +531,7 @@ def assemble(ta, lab, lnn, mut=None):
     if m == 2 and not shift:
         mbd = max(mbd, float(boundary_min_sub(ta).lower()))
     Lmax = max(lab["L"])
-    lhs = (1 - lab["rho_plus"]) * mbd / (Lmax * lab["nVi"])
+    lhs = (lab["deg_factor"] if "deg_factor" in lab else 1 - lab["rho_plus"]) * mbd / (Lmax * lab["nVi"])
     degok = bool(lhs > lab["nVp"] * En)
     return ok, marg, degok, (lhs / (lab["nVp"] * En) if En > 0 else 0.0), mbd
 
@@ -651,6 +650,41 @@ def compare_chi(mine, rec, mut=None):
     return inside and worst < 1e-6, worst, inside
 
 
+def sigma_exact(Mf, grid=101):
+    """min over t in [0, 1] of the largest c with |[(I + t Mf) k]_+|_max >= c |k_+|_max for every antisymmetric k (k_-nu = - conj k_nu): the
+    inverse of the norm of the real-linear map x -> [(I + t Mf) k]_+ (x = k_+, in C^2) in the norm max_j |x_j|: with x = A g + B conj g
+    that norm is max_i sum_j (|A_ij| + |B_ij|). Mf: complex 4 x 4 in the order (-3, -1, +1, +3)"""
+    import numpy as np
+    n = Mf.shape[0] // 2
+    out = 1.0
+    for t in [i / (grid - 1) for i in range(grid)]:
+        Bm = np.eye(2 * n) + t * Mf
+        A = Bm[n:, n:].copy()
+        Bc = np.zeros((n, n), complex)
+        for j in range(n):                                  # k_{-nu_j} = - conj k_{nu_j}: column n-1-j of the minus block multiplies conj(x_j)
+            Bc[:, j] = -Bm[n:, n - 1 - j]
+        R = np.zeros((2 * n, 2 * n))
+        for i in range(n):
+            for j in range(n):
+                a, b = A[i, j], Bc[i, j]
+                R[2 * i, 2 * j] += a.real + b.real
+                R[2 * i, 2 * j + 1] += -a.imag + b.imag
+                R[2 * i + 1, 2 * j] += a.imag + b.imag
+                R[2 * i + 1, 2 * j + 1] += a.real - b.real
+        Ri = np.linalg.inv(R)
+        nrm = 0.0
+        for i in range(n):
+            tot = 0.0
+            for j in range(n):
+                blk = Ri[2 * i:2 * i + 2, 2 * j:2 * j + 2]
+                a = (blk[0, 0] + blk[1, 1]) / 2 + 1j * (blk[1, 0] - blk[0, 1]) / 2
+                b = (blk[0, 0] - blk[1, 1]) / 2 + 1j * (blk[1, 0] + blk[0, 1]) / 2
+                tot += abs(a) + abs(b)
+            nrm = max(nrm, tot)
+        out = min(out, 1 / nrm)
+    return out
+
+
 def cE_log(u, mu_hi, nVi_row, x):
     """ln C_E = 1/(2u) + (1 - mu_+) ln u + ln(||V^-1|| 2 x): |E~_i| <= e^{1/2u} u^{1 - mu_+} sum_j |V^-1_ij| (x_j + x_-j) / n"""
     u = float(u)
@@ -677,9 +711,16 @@ def cmd_b7():
     lnCE = cE_log(ustar, float(lf["lam"][0].real.mid()), lf["nVi"], row["x_end"]["F"]) + float(OPTS.get("lnbridge", "0"))
     if "lnce" in OPTS:
         lnCE = float(OPTS["lnce"])
-    Rt = lf["Rf"] + lf["eps"] * (1 + lf["Rf"])
-    N = lf["invf"] / (1 - lf["eps"])
-    rho = {"flow": max(lf["rho_flow"].values()), "tot": max(lf["rho_tot"].values())}[OPTS.get("rho", "flow")]
+    et = 0.0 if OPTS.get("notail") else lf["eps"]                       # --notail: the flow only, as B7_M3.py takes R~
+    Rt = lf["Rf"] + et * (1 + lf["Rf"])
+    N = lf["invf"] / (1 - et)
+    import numpy as np
+    Mfn = np.array([[complex(float(z.real.mid()), float(z.imag.mid())) for z in row] for row in
+                    [[(lf["V"] * (lf["IR"] - acb_mat([[1 if i == j else 0 for j in range(4)] for i in range(4)])) * lf["Vi"])[i, j] for j in range(4)] for i in range(4)]])
+    sig = sigma_exact(Mfn) - 1e-4                                      # the entries of I + R~ carry radii below 1e-6; 1e-4 is generous
+    mu_T = lf["nV"] * et * lf["nVi"]
+    rho_sel = OPTS.get("rho", "flow")
+    rho = {"flow": max(lf["rho_flow"].values()), "tot": max(lf["rho_tot"].values()), "exact": 1 - (1 - mu_T) * sig}[rho_sel]
     Lsel = OPTS.get("L", "mine")
     L = [x["tot_1"] for x in Lr] if Lsel == "mine" else [float(v) for v in Lsel.split(",")]
     wd = ta["w"]
@@ -687,6 +728,7 @@ def cmd_b7():
     rP = [float(v) for v in OPTS.get("rP", "9e-10,9e-10,3.6e-15,3.6e-15").split(",")]
     kap = float(OPTS.get("kappa", "1"))
     lab = dict(L=L, Lc=L, rP=rP, rC=rP, N=N, eps=Rt, epsD=Rt, CE=math.exp(lnCE), CEd=math.exp(lnCE), rho_plus=rho, nVp=lf["nVp"], nVi=lf["nVi"], kappa=kap)
+    print(f"degree factor: 1 - rho_plus = {1 - rho:.4f}  (sigma_exact of (I + t M_flow)_+ = {sig:.4f}, tail mu = ||V|| eps_L ||V^-1|| = {mu_T:.4f}, (1 - mu) sigma = {(1 - mu_T) * sig:.4f})")
     print(f"ln C_E = {lnCE:.3f} (x_F(u*) = {row['x_end']['F']:.4e}); L = {L}; N = {N:.4f}, R~ = {Rt:.4f}; rho_plus = {rho:.4f}; kappa = {kap}")
     first, rows = scan(ta, lab, float(OPTS.get("lo", "60")), float(OPTS.get("hi", "140")), float(OPTS.get("step", "0.05")), None if mut in (None, "E", "row3") else mut)
     if mut == "E":                                    # E~ times 1e6 at the threshold of the unmutated run
