@@ -24,7 +24,9 @@ c "points vs the complex record" 0 $N pointcmp --pts=$(ls $RAW/points/seg_pt?.js
 c "points vs the REAL record" 1 $N pointcmp --pts=$(ls $RAW/points/seg_pt?.json | tr '\n' ',' | sed 's/,$//') --rec=j1_close_M3_seg_0.00855.json
 c "flow at points vs the complex record" 0 $N flowcmp --pts=$RAW/points/flow_pt2.json,$RAW/points/flow_pt5.json --rec=$RAW/flow_cx_1.5e-9_0.00855_nofar.json
 c "flow at points, record radii x 1e-4" 1 $N flowcmp --pts=$RAW/points/flow_pt2.json,$RAW/points/flow_pt5.json --rec=$RAW/flow_cx_1.5e-9_0.00855_nofar.json --shrink=1e-4
-c "b7cx, C_E x 1e6" 1 $N b7cx --work=$RAW/work_1.5e-9 --box=1.5e-9 --tubefac=12060 --lnmin=100 --mutate=E1e6
+c "b7cx at ln n = 128.4, clean" 0 $N b7cx --work=$RAW/work_1.5e-9 --box=1.5e-9 --tubefac=12060 --lnn=128.4
+c "b7cx at ln n = 128.4, C_E x 1e6" 1 $N b7cx --work=$RAW/work_1.5e-9 --box=1.5e-9 --tubefac=12060 --lnn=128.4 --mutate=E1e6
+c "b7cx at ln n = 128.3, clean (no n passes below 128.4)" 1 $N b7cx --work=$RAW/work_1.5e-9 --box=1.5e-9 --tubefac=12060 --lnn=128.3 --mutate=clean
 "$PY" - "$OUTJ" <<PYEOF
 import json, sys
 rows = [r.split("|") for r in """$(printf "$rows")""".strip().split("\n")]

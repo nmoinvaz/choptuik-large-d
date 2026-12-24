@@ -254,7 +254,8 @@ def cmd_b7cx():
         H.Inner = lambda rp, b_, f_, box=box, fac=fac: Orig(rp, box, fac)
         if tag == "complex" and "chain" in OPTS:
             B.OPTS.pop("paths", None)
-        r = B.cmd_b7(adj, os.path.join(real_here, "data/A_M_box_M3_1e-10.json"), "0.00855", 1.0, float(OPTS.get("lnmin", "100")), mutate=MUT)
+        r = B.cmd_b7(adj, os.path.join(real_here, "data/A_M_box_M3_1e-10.json"), "0.00855", 1.0, float(OPTS.get("lnmin", "100")), mutate=MUT,
+                     lnn_only=float(OPTS["lnn"]) if "lnn" in OPTS else None)
         res[tag] = r
         print(f"{tag:8s}: ln C_E {r['lnCE']:.4f}  N_l {r['Nl']:.6e}  ||(I+R)^-1|| {r['inv']:.6f}  rho_Rk {r['rho_Rk']:.6f}  ln n0 (Krawczyk {r['ln_n0_krawczyk']}, degree {r['ln_n0_degree']})  ln C7 {r.get('lnC7')}")
     H.Inner = Orig
