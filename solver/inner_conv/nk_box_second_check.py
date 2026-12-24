@@ -12,6 +12,7 @@ nodes of the interval (the program's A is the polynomial through those), and the
     nk_box_second_check.py interp RECORD.json --centre=FILE   the error of the interpolation in t, against Lemma 5  [--mutate=deg0]
     nk_box_second_check.py fields RECORD.json --centre=FILE   Lemma 1: the stored c, E, Z against the fields computed here
     nk_box_second_check.py second RECORD.json --centre=FILE   Lemma 9: ||D2 Phi(h, h)|| by second differences, against Z2 / a
+    nk_box_second_check.py disc RECORD.json --centre=FILE     Lemma 4: ||P d Phi h|| on circles in complex t, against the record's M [--mutate=pole]
     nk_box_second_check.py defects --centre=FILE --e=0|1/4000|1/2000 [--expect=a,b,c]   the exact defects of the centre, in integers
     nk_box_second_check.py matprod --centre=FILE [--n=50 --spread=3 --scale=1 --wrong=1e-12]   a float64 product against gamma_(2n+20) |M||N|
         [--mutate=freezec|scalew|noinv] [--afree]   (residual: --mutate=drope)
@@ -541,9 +542,65 @@ def cmd_defects(cfg):
     return 0 if ok else 1
 
 
+def centre_poly_t(cen, s0, sig, kdeg=7):
+    """the centre as a polynomial in t (s = s0 + sig t), Taylor-shifted exactly and cut at degree kdeg: floats, per field"""
+    n = len(cen["w"]); S = cen["S"]
+    out = {}
+    for name in ("Y", "w"):
+        coef = []
+        for j in range(kdeg + 1):
+            tot = None
+            for k in range(j, n):
+                f = math.comb(k, j) * s0 ** (k - j) * sig ** j
+                if name == "w": term = cen["w"][k] * f
+                else: term = (cen[name][0][k] * f, cen[name][1][k] * f)
+                if tot is None: tot = term
+                elif name == "w": tot = tot + term
+                else: tot = (tot[0] + term[0], tot[1] + term[1])
+            if name == "w": coef.append(float(tot / (1 << S)))
+            else:
+                ev = lambda a: np.frompyfunc(lambda x: float(x / (1 << S)), 1, 1)(a).astype(float)
+                coef.append(ev(tot[0]) + 1j * ev(tot[1]))
+        out[name] = coef
+    return out
+
+
+def cmd_disc(cfg):
+    """Lemma 4: the block rows of d Phi h at complex t on circles |t| = r, r = RDISC / h, against the record's M and Mw"""
+    rec = json.load(open(cfg.record)); cen = load_centre(cfg.centre)
+    J, M, L = rec["J"], rec["M"], rec["L"]
+    a, b = Fraction(rec["a"]), Fraction(rec["b"]); m, h = (a + b) / 2, (b - a) / 2
+    s0, sig = 2 * m / BMAX - 1, 2 * h / BMAX
+    poly = centre_poly_t(cen, s0, sig)
+    K = L + 1; sysm = System(K, cfg.mutate); blk = Block(J, M, K)
+    r = float(Fraction(2, 1000) / h)
+    cols = [(0, 1), (3, 5), (J, 1), (J, 11), (J - 2, 7), (-1, 0)]
+    worst = {"col": 0.0, "om": 0.0}; bad = 0
+    print(f"disc radius r = {r:g} in t; the record's bounds: columns {rec['disc']['Mh']:.3f}, omega {rec['disc']['Mw']:.3f}")
+    radii = (r / 4, r / 2, r) if cfg.mutate != "pole" else (float((Fraction(1, 2 * J - 1) + m) / h),)     # a circle through the pole e = -1/(2J-1) of 1/(1 + e1 (2p+2)), p = J-1
+    for rad in radii:
+        for ang in np.linspace(0, 2 * math.pi, 12, endpoint=False):
+            t = rad * np.exp(1j * ang)
+            Yc = sum(poly["Y"][j] * t ** j for j in range(len(poly["Y"])))
+            w = sum(poly["w"][j] * t ** j for j in range(len(poly["w"])))
+            e = float(m) + float(h) * t
+            Yf = sysm.lay(Yc, J + 1)
+            for (q, nu) in cols:
+                u = dPhi(sysm, Yf, w, e, J, q, nu)
+                v = float(np.abs(u).sum()); v = v if np.isfinite(v) else float('inf')      # all rows <= J: at most the whole column
+                key = "om" if q < 0 else "col"
+                worst[key] = max(worst[key], v)
+    for key, nm in (("col", "Mh"), ("om", "Mw")):
+        bound = rec["disc"][nm]; bad += worst[key] > bound
+        print(f"  largest ||d Phi h|| over rows <= {J} on |t| <= {r:g}: {worst[key]:.3f}   record's {nm} {bound:.3f}   ratio {worst[key] / bound:.3f}")
+    ok = bad == 0
+    print("disc check:", "ok" if ok else "FAILS")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod", "fields", "second", "defects"])
+    ap.add_argument("cmd", choices=["residual", "columns", "interp", "matprod", "fields", "second", "defects", "disc"])
     ap.add_argument("record", nargs="?")
     ap.add_argument("--centre", required=True)
     ap.add_argument("--K", type=int, default=132)
@@ -560,9 +617,9 @@ def main():
     ap.add_argument("--wrong", type=float, default=0.0)
     ap.add_argument("--spread", type=float, default=3.0)
     ap.add_argument("--scale", type=float, default=1.0)
-    ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope", "deg0", "d2x"])
+    ap.add_argument("--mutate", choices=["freezec", "scalew", "noinv", "drope", "deg0", "d2x", "pole"])
     cfg = ap.parse_args()
-    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod, fields=cmd_fields, second=cmd_second, defects=cmd_defects)[cfg.cmd](cfg)
+    return dict(residual=cmd_residual, columns=cmd_columns, interp=cmd_interp, matprod=cmd_matprod, fields=cmd_fields, second=cmd_second, defects=cmd_defects, disc=cmd_disc)[cfg.cmd](cfg)
 
 
 if __name__ == "__main__":
