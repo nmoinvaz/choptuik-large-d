@@ -103,7 +103,7 @@ MODES (python-flint arb, 200 bits, omega = 2 pi / 1.64389375 as a ball, unless t
     --planted_pair TABLE NU MA MB
                        10.19 planted two-tail case: only the tail orders MA, MB (weight 1), the pair part of the direct beta (three runs, a quadratic in the scale) against the bound.
     --level_closed MU Q CL NU0
-                       10.19 H1 at the template level for every odd nu >= NU0 from Lemma U: the three steps of its docstring.  --mutate=lc_q fails.
+                       10.19 H1 at the template level for every odd nu >= NU0 from Lemma U: the three steps of its docstring.  --mutate=lc_q, lc_c fail.
     --tk_build TABLE N0 LK OUT [RHO]
                        10.20: the unit-tail kernels (nu-free) of the exact majorant table of the orders <= N0 (rho = 13/10): H, Sb, E, G (lapse), R = (1 - G)^-1, Sa, Eb, Gb, GbSa, kSL, kH, bS, bH, to
                        index LK (arb 200 bits, pickled; `--tk_build exf99_2910.pkl 99 2890 tk2890.pkl 13/10`, 10 s).
@@ -2592,8 +2592,8 @@ def fm_check(N0, L0, crude_path, tol="1e-40"):
 def level_closed(mu_s, q_s, cl_s, nu0, nu1=801):
     """H1 at the template level for every odd nu >= NU0, by Lemma U.  With f(nu) = T_nu(L0(nu)) / t_L0 over U_nu = xh K^nu / nu^2 (L0 = ceil(cl nu)):
     (1) f(NU0) >= 1 (arb); (2) the template over t rises in l up to L0(nu + 2): kappa0 (nu + 2)^2 >= (l + 1) |a^1_l| for L0(nu) <= l < L0(nu + 2), checked for odd nu <= NU1 and
-    by (l + 1)^2 + w^2 / 4 <= kappa0 nu^2 beyond (hand: 0.0112 nu^2 > 7.24 nu + 7.7); (3) at fixed L the level gains q ((nu + 2)/nu)^(2L - 2) >= q h(NU0), h(nu) = (1 + 2/nu)^(2 cl nu - 2)
-    (increasing), against the bound's gain K^2 nu^2 / (nu + 2)^2 <= K^2: q h(NU0) >= K^2.  Then f(nu + 2) >= f(nu) for every odd nu >= NU0.  --mutate=lc_q (q = 0.009) fails (3)."""
+    by (l + 1)^2 + w^2 / 4 <= kappa0 nu^2 beyond (hand: l + 1 < cl nu + 2, so it is enough that (kappa0 - cl^2) nu^2 > 4 cl nu + 4 + w^2 / 4, and 0.0108 nu^2 > 7.24 nu + 7.7 with 0.0108 <= kappa0 - cl^2 = 0.010863); (3) at fixed L the level gains q ((nu + 2)/nu)^(2L - 2) >= q h(NU0), h(nu) = (1 + 2/nu)^(2 cl nu - 2)
+    (increasing), against the bound's gain K^2 nu^2 / (nu + 2)^2 <= K^2: q h(NU0) >= K^2.  Then f(nu + 2) >= f(nu) for every odd nu >= NU0.  --mutate=lc_q (q = 0.009) fails (3), --mutate=lc_c (0.0112 for 0.0108, above kappa0 - cl^2) fails (2)."""
     mu, q, cl = parse_q(mu_s), parse_q(q_s), parse_q(cl_s)
     if MUT == "lc_q":
         q = arb("0.009")
@@ -2614,7 +2614,8 @@ def level_closed(mu_s, q_s, cl_s, nu0, nu1=801):
         if bad:
             break
     nuB = nu1 + 2
-    hand = bool(arb("0.0112") * nuB * nuB > arb("7.24") * nuB + arb("7.7"))
+    c_hand = arb("0.0112") if MUT == "lc_c" else arb("0.0108")
+    hand = bool(c_hand <= k0 - cl * cl) and bool(c_hand * nuB * nuB > arb("7.24") * nuB + arb("7.7")) and bool(2 * c_hand * nuB > arb("7.24")) and bool(4 + w * w / 4 <= arb("7.7"))
     ok &= (bad is None) and hand
     print(f"(2) template / t_l nondecreasing up to L0(nu + 2) for odd nu in [{nu0}, {nu1}]: {'ok' if bad is None else 'FAILS at ' + str(bad)}; hand step above {nu1}: {'ok' if hand else 'FAILS'}")
     # (3)
