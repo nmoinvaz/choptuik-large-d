@@ -92,8 +92,15 @@ leave the box and come back. For a column e outside the block but in the box it 
 \|F_0^{-1}PKe\| \le \|\hat X PKe\| + \frac{\|N\,\hat X PKe\|}{1-\nu} + \sum_p \|Z_p\|\,\big|\big(s(t)^{-1}\,Y(t)PKe\big)_p\big| .
 ```
 
-The last term is bounded on sub-pieces |t − t₀| ≤ d: s(t) = s(t₀)(1 − M(t)) with ‖M‖ ≤ 0.4 there, from the Taylor
-coefficients of s at t₀.
+**The inverse of the border's matrix.** s(t)⁻¹ has norms up to 10¹⁰, and its large direction turns with t, so it is not
+s(0)⁻¹ up to a small factor. In x = t/r let s̄ = Σ S_m x^m be the computed polynomial, with |s − s̄| ≤ ε_s in the norm.
+The program computes the Taylor polynomial W of s̄⁻¹ with 400 bits, up to the order where its coefficients are below
+10⁻³⁰ of the first, and encloses the coefficients of s̄W − 1 in ball arithmetic; let ϱ be the sum of their norms. ϱ < 1
+gives s̄⁻¹ = W(s̄W)⁻¹ on the disc and ‖s̄⁻¹‖ ≤ ‖W‖/(1 − ϱ), where ‖W‖ is the norm of Σ|W_m|. If det F₀ had a zero in the
+disc, W would not converge and the piece is refused. With q(t) = Y(t)PKe, computed as a polynomial with an error ε_q,
+x̄ = s̄⁻¹q is Wq up to ‖W‖(ϱ‖q‖ + ε_q)/(1 − ϱ). The product Wq is formed order by order: its coefficients are small,
+though those of W are not. Last, s⁻¹q = (1 + s̄⁻¹(s − s̄))⁻¹x̄ differs from x̄ by at most ε/(1 − ε)·‖x̄‖ with ε =
+ε_s‖W‖/(1 − ϱ).
 
 **The rest of the space** is treated as in A_all.md 3, with these changes. σ is the smallest Re λ on the disc.
 
@@ -122,9 +129,9 @@ On the piece X̂B̂(t) = 1 − N(t) with ‖N(t)‖ ≤ ν < 1. Along it
 ```
 
 is one continuous branch, so its difference between t = r and t = −r is the change of log det B̂: X̂ is constant and
-cancels. On each sub-piece the same holds for s(t₀)⁻¹s(t) = 1 − M(t), ‖M‖ ≤ 0.4, whose eigenvalues stay in a disc of
-radius 0.4 around 1, where the principal logarithm is continuous. The two changes add up to that of log det F₀. The
-pieces meet at the same λ, so the changes of all pieces add up.
+cancels. For s̄ the change is the integral of tr(s̄⁻¹s̄′) along the piece, taken with W and integrated term by term,
+with an error of at most 2kϱ‖W‖Σm‖S_m‖/(1 − ϱ). From s̄ to s it moves by at most kε/(1 − ε) at each end. The two changes
+add up to that of log det F₀. The pieces meet at the same λ, so the changes of all pieces add up.
 
 The program takes k ≤ 6. An operator T on ℓ¹ has nuclear norm at most the sum of its column sums, and at most the sum
 over the rows of the largest modulus in the row; call the smaller τ(T). Then |tr T S| ≤ τ(T)‖S‖. With N₃ = N³ and ν₃ =
@@ -135,7 +142,7 @@ over the rows of the largest modulus in the row; call the smaller τ(T). Then |t
 ```
 
 An error E of N changes log det(1 − N) by at most τ(E)/(1 − ν), ν now with the error included; τ(E) is at most the sum
-of the errors of the columns. An error of s by ε changes log det s by at most k·max‖s⁻¹‖ε/(1 − ‖M‖) at each end.
+of the errors of the columns.
 
 F₀ here is made of the fields of the center, not of the zero. Lemma 1 is applied to the operator of the zero, whose
 columns the errors of section 3 cover. For the determinant put K_s = PK̄P + s(K − PK̄P) with K̄ the operator of the

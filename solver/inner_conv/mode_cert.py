@@ -10,14 +10,13 @@ On a piece |t| <= r about l: X0 = inverse of the block 1 - P K(l) P in float64, 
 the phase of det(1 - P K P) over the piece comes from log det(1 - N) = -sum tr(N^k)/k, N = 1 - X0 (1 - P K P), with an error bound in the nuclear norm of l^1.
 half: lam left out of B. inverse: X0 times 2.1."""
 import json
-import math
 import os
 import sys
 import time
 from fractions import Fraction
 
 import numpy as np
-from flint import arb
+from flint import acb, acb_mat, arb, ctx
 
 from nk_point import Point, kw
 
@@ -94,7 +93,7 @@ class Count(Fields):
         Xh = np.linalg.inv(Bh); Xh = Xh * 2.1 if mutate == "inverse" else Xh; col = np.abs(Xh).sum(0) * (1 + 1e-10); aB = np.abs(Bh)
         # orders in t: K_m, X^ K_m, the last k columns Z and rows Y of the bordered inverse
         N0 = -(Xh @ Bh); N0[np.arange(n + k), np.arange(n + k)] += 1; nb = np.abs(N0).sum(0) + g * (col @ aB + 1); H = Xh[:, :n] @ K[0][:, farc]; v = np.abs(H); Np, Nm = N0.copy(), N0.copy(); Z, Y = [Xh[:, n:].copy()], [Xh[n:].copy()]; bm = b.copy(); first = None
-        S = s.left(_put(inr, col[:n]), a, b, 40, qa, qb, r); rest = np.cumsum((S + [S[0] * h(39)])[::-1], 0)[::-1]; D = next(m for m in range(3, 40) if rest[m + 1].max() < 1e-12 or m == int(kw.get("D", 14)))
+        S = s.left(_put(inr, col[:n]), a, b, 40, qa, qb, r); rest = np.cumsum((S + [S[0] * h(39)])[::-1], 0)[::-1]; D = next(m for m in range(3, 40) if rest[m + 1].max() < 1e-13 or m == int(kw.get("D", 24)))
         for m in range(1, D + 1):
             bm = bm * (0 if half else -1 / db); K.append(-ain * K[-1] + ain * s.times_c(s.Cin, jin, bm)); H = (Xh[:, :n] @ K[m]) * r ** m; A = np.abs(H); nb[:n] += A[:, inc].sum(0); v += A[:, farc]; Np[:, :n] += u ** m * H[:, inc]; Nm[:, :n] += (-u) ** m * H[:, inc]; first = float(A.sum(0).max()) / r if m == 1 else first
             Z.append(Xh[:, :n] @ sum(K[i][:, inc] @ Z[m - i][:n] for i in range(1, m + 1))); Y.append(sum(Y[m - i][:, :n] @ K[i][:, inc] for i in range(1, m + 1)) @ Xh[:n])
@@ -104,29 +103,30 @@ class Count(Fields):
         right = lambda x: abs(ain) * (s.aR0b @ x + s.aCb @ (abs(b)[:, None] * (s.alowb @ x))); ez = np.zeros(k); rz = np.zeros((n + k, k))
         for m in range(D + 1):
             E = (Bh @ Z[m]) - np.vstack([sum((K[i][:, inc] @ Z[m - i][:n] for i in range(1, m + 1)), np.zeros((n, k))), np.zeros((k, k))]); E[n:] -= np.eye(k) * (m == 0); z = np.abs(Z[m]) * r ** m; t = right(z[:n]); rz += np.abs(E) * r ** m + 2 * g * (aB @ z); rz[:n] += t * (h(D - m) + eta * (1 + h(0)) * 2)
-        ez = (col @ rz) / (1 - nu) * (1 + 1e-9); Zn = sum(np.abs(z) * r ** m for m, z in enumerate(Z)).sum(0) + ez; ry = np.zeros(n + k); wy = np.zeros(n + k); L0 = np.zeros(len(s.jc))
+        ez = (col @ rz) / (1 - nu) * (1 + 1e-9); Zn = sum(np.abs(z) * r ** m for m, z in enumerate(Z)).sum(0) + ez; ry = np.zeros(n + k); wy = np.zeros(n + k); L0 = np.zeros(len(s.jc)); Yp = np.zeros((k, n + k))
         for m in range(D + 1):
-            E = (Y[m] @ Bh); E[:, :n] -= sum((Y[m - i][:, :n] @ K[i][:, inc] for i in range(1, m + 1)), np.zeros((k, n))); E[:, n:] -= np.eye(k) * (m == 0); y = np.abs(Y[m]).sum(0) * r ** m; c1 = s.left(_put(inr, y[:n]), a, b, 1, qa, qb, r)[0]; ry += np.abs(E).sum(0) * r ** m + 2 * g * (y @ aB); ry[:n] += c1[inc] * (h(D - m) + eta * (1 + h(0)) * 2); L0 += c1 * (h(D - m) + eta * (1 + h(0)) * 2); wy += y
+            E = (Y[m] @ Bh); E[:, :n] -= sum((Y[m - i][:, :n] @ K[i][:, inc] for i in range(1, m + 1)), np.zeros((k, n))); E[:, n:] -= np.eye(k) * (m == 0); yp = np.abs(Y[m]) * r ** m; Yp += yp; y = yp.sum(0); c1 = s.left(_put(inr, y[:n]), a, b, 1, qa, qb, r)[0]; ry += np.abs(E).sum(0) * r ** m + 2 * g * (y @ aB); ry[:n] += c1[inc] * (h(D - m) + eta * (1 + h(0)) * 2); L0 += c1 * (h(D - m) + eta * (1 + h(0)) * 2); wy += y
         yb = wy + float(ry.max()) * col / (1 - nu); es = float((yb @ rz).max()) * (1 + 1e-9)                        # |Y(t)| by column; the error of s
         # the far columns through the bordered inverse, without and with the border
-        vs = v.sum(0) + dlt[farc]; reg = vs + (nb @ v + nu * dlt[farc]) / (1 - nu); eq = float(ry.max()) * vs / (1 - nu) + L0[farc]; sc, qc = [z[n:] for z in Z], [sum(Y[i][:, :n] @ K[m - i][:, farc] for i in range(m + 1)) for m in range(D + 1)]; shift = lambda c, x: [sum(_binom(m, i) * x ** (m - i) * c[m] for m in range(i, D + 1)) for i in range(D + 1)]
-        sing, big2, dlog, derr, t, steps = np.zeros(vs.shape), 0.0, 0j, 0.0, -r, 0; d = r / 4
-        while t < r * (1 - 1e-12):
-            d = min(d, (r - t) / 2); si = shift(sc, u * (t + d)); inv = np.linalg.inv(si[0]); ai = np.abs(inv).sum(0); hs = [float(np.abs(inv @ x).sum(0).max()) * d ** m for m, x in enumerate(si)]; mm = sum(hs[1:]) + float(ai.max()) * es + 1e-12 * float((ai @ np.abs(si[0])).max())
-            if mm > 0.4: d *= 0.5; assert d > r * 1e-6, ("the border's matrix is too near singular", l, mm); continue
-            qi = shift(qc, u * (t + d)); amp = (sum((np.abs(inv @ x) * Zn[:, None]).sum(0) * d ** m for m, x in enumerate(qi)) + float(ai.max() * Zn.max()) * (eq + 1e-14 * sum(np.abs(x).sum(0) * r ** m for m, x in enumerate(qc)))) / (1 - mm * float(Zn.max() / Zn.min())) if mm * Zn.max() / Zn.min() < 1 else np.full(vs.shape, np.inf)
-            sing = np.maximum(sing, amp); big2 = max(big2, float(ai.max()) / (1 - mm)); e = lambda x: np.log(np.linalg.eigvals(inv @ sum(x ** m * v_ for m, v_ in enumerate(si)))).sum(); dlog += e(u * d) - e(-u * d); derr += 2 * k * (float(ai.max()) * es + 1e-12 * float((ai @ np.abs(si[0])).max())) / (1 - mm) + 1e-9; t += 2 * d; steps += 1; d *= 1.5
+        vs = v.sum(0) + dlt[farc]; reg = vs + (nb @ v + nu * dlt[farc]) / (1 - nu); eq = float(ry.max()) * vs / (1 - nu) + L0[farc]; qc = [sum(Y[i][:, :n] @ K[m - i][:, farc] for i in range(m + 1)) * r ** m for m in range(D + 1)]
+        es += 2e-15 * k * sum(float(np.abs(z[n:]).max()) * r ** m for m, z in enumerate(Z)); got = inverse_series([z[n:] * r ** m for m, z in enumerate(Z)], u)
+        if got is None: return None, dict(info, near=9.0, high=0.0, wide=0.0)
+        W, trunc, dlog, dtr = got; aW = sum(np.abs(x) for x in W); nW = float(aW.sum(0).max()); eps = es * nW / (1 - trunc) * (1 + 1e-9); info.update(orders=len(W), sinv=nW, es=eps)
+        if eps > 0.1: return None, dict(info, near=9.0, high=0.0, wide=0.0)
+        x = np.zeros((k, vs.size)); aq = sum(np.abs(v_) for v_ in qc)
+        for m in range(len(W) + D): x += np.abs(sum(W[i] @ qc[m - i] for i in range(max(0, m - D), min(m, len(W) - 1) + 1)))
+        x += (4e-16 * (len(W) + k + 4) * aW @ aq + nW / (1 - trunc) * (trunc * aq.sum(0) + eq)) * (1 + 1e-9); sing = Zn @ x + float(Zn.max()) * eps / (1 - eps) * x.sum(0); derr = 2 * k * eps / (1 - eps) + dtr
         # the rows outside the block, and what the box leaves out
         So = s.left(np.where(inr, 0.0, 1.0), a, b, 8, qa, qb, r); Ro = np.cumsum((So + [So[0] * h(7)])[::-1], 0)[::-1]; Do = next(m for m in range(1, 8) if Ro[m + 1].max() < 4e-3 or m == 7); Kc = aout * (s.R0out + s.times_c(s.Cout, jout, b)); zo = np.abs(Kc).sum(0); bm = b.copy()
         for m in range(1, Do + 1): bm = bm * (0 if half else -1 / db); Kc = -aout * Kc + aout * s.times_c(s.Cout, jout, bm); zo += np.abs(Kc).sum(0) * r ** m
-        zo += Ro[Do + 1] + eta * Ro[0]; f, rho = s.n, s.r; XX = (col[:n] / (1 - nu) + float(Zn.max()) * big2 * yb[:n]) * np.abs(a[inr]) / (1 - r * qa[inr]) * (1 + 1e-9); XA = max(Am, float(XX.max()))
+        zo += Ro[Do + 1] + eta * Ro[0]; f, rho = s.n, s.r; ZW = Zn @ aW + float(Zn.max()) * eps / (1 - eps) * aW.sum(0); XX = (col[:n] / (1 - nu) + ZW @ (Yp + float(ry.max()) * col / (1 - nu))[:, :n] / (1 - trunc)) * np.abs(a[inr]) / (1 - r * qa[inr]) * (1 + 1e-9); XA = max(Am, float(XX.max()))
         hm = np.arange(1, M + 1, 2); env = np.array([float(XX[abs(s.mr[inr]) >= m].max()) for m in hm]); lev = env - np.append(env[1:], 0.0); land = lambda T, z: float(sum(v_ * T(z - m) for v_, m in zip(lev, hm)))      # paths from the harmonic z + 1 or beyond into the block, with X'A's weight where they land
         mc = abs(s.mc); wL = (s.Lm + 1) * w - hat
         Lc, Lh, Lf = land(s.onec, s.Lm), land(s.home, s.Lm), land(s.far, s.M2 + 1); cut = np.array([bB * s.far(s.Lm - v_) / wL + bB * s.farj(s.N1 - j - 1) / (2 * s.N1 + 3 + sg) for j, v_ in zip(s.jc, mc)]); into = np.array([s.first(s.Lm - v_) * bB / rho * Lc + rho / 2 * s.tY(s.Lm - v_) * Lh * bB for v_ in mc])
         back = into + np.array([s.first(s.Lm - v_) * bB / rho * f["c"] * Am + rho / 2 * s.tY(s.Lm - v_) * (f["c"] * f["W"] / rho * bB + f["G"]) * Am for v_ in mc]); err = XA * s.defect(bB); total = zo * (1 + 1e-9) + cut + back + err; total[farc] += (reg + sing) * (1 + 1e-9)
         high = bB * f["c"] ** 2 / rho / (2 * J + 3 + sg) + rho / 2 * f["Y"] / (J + 3) * (bB * f["c"] * f["W"] / rho + f["G"]) / (2 * J + 5 + sg) + err
         def beyond(z): x = (s.M2 + 1 - z) * w - hat; y = 1 / (2 * x) + (1 + max(0.0, -sg)) / x ** 2; return y * (f["c"] ** 2 / rho + f["c"] * f["W"] * f["Y"] / 2) + rho / 2 * f["Y"] * f["G"] / x + s.far(z) * bB * Am + s.first(z) * bB * f["c"] / rho / x + bB * Lf
-        wide = min(beyond(z) for z in range(4, s.M2 - M)) + err; near = float(total.max()); at = int(total.argmax()); info.update(near=near, high=float(high), wide=float(wide), at=[int(s.jc[at]), int(s.mc[at])], XA=float(XA), out=float(zo.max()), regular=float(reg.max()), border=float(sing.max()), edge=float(env[-1]), es=es * big2, cuts=float((cut + back).max()), errors=float(err), steps=steps)
+        wide = min(beyond(z) for z in range(4, s.M2 - M)) + err; near = float(total.max()); at = int(total.argmax()); info.update(near=near, high=float(high), wide=float(wide), at=[int(s.jc[at]), int(s.mc[at])], XA=float(XA), out=float(zo.max()), regular=float(reg.max()), border=float(sing.max()), edge=float(env[-1]), cuts=float((cut + back).max()), errors=float(err))
         if not max(near, high, wide) < goal: return None, info
         # the phase of the bordered matrix: log det(1 - N) at both ends
         size = lambda x: (float(np.abs(x).sum(0).max()), min(float(np.abs(x).sum(0).sum()), float(np.abs(x).max(1).sum()))); nuc = float(dlt[inc].sum()) + g * float((col @ aB + 1).sum()); out = []
@@ -136,7 +136,27 @@ class Count(Fields):
 
 
 def _put(mask, x): out = np.zeros(len(mask)); out[mask] = x; return out
-def _binom(m, i): return float(math.comb(m, i))
+
+
+def inverse_series(S, u, bits=400, most=160):
+    """the polynomial W in x with s(x) W(x) = 1 + a rest for s(x) = sum S[m] x^m on |x| <= 1, as float arrays; the norm of the rest; the change of log det s from -u to u and its error. None if the series does not converge.
+    S has entries of size 1 and an inverse of up to 1e10, and its large direction turns with x, hence the precision. W is any polynomial (midpoints only); the rest is an enclosure"""
+    k = len(S[0]); ctx.prec, old = bits, ctx.prec
+    try:
+        S = [acb_mat(k, k, [acb(float(v.real), float(v.imag)) for v in x.ravel()]) for x in S]; size = lambda A: max(sum((abs(A[i, j]).upper() for i in range(k)), arb(0)) for j in range(k)); num = lambda A: np.array([[complex(A[i, j].mid()) for j in range(k)] for i in range(k)])
+        W = [S[0].inv().mid()]; first = float(size(W[0]))
+        while len(W) <= most:
+            m = len(W); W.append(-W[0] * sum((S[i] * W[m - i] for i in range(1, min(m, len(S) - 1) + 1)), acb_mat(k, k))); W[-1] = W[-1].mid()
+            if m >= 4 and all(float(size(w)) < 1e-30 * first for w in W[-3:]): break
+        else: return None
+        one = acb_mat(k, k, [int(i == j) for i in range(k) for j in range(k)]); rest = sum(float(size(sum((S[i] * W[m - i] for i in range(max(0, m - len(W) + 1), min(m, len(S) - 1) + 1)), acb_mat(k, k)) - (one if m == 0 else 0 * one))) for m in range(len(W) + len(S) - 1)) * (1 + 1e-9)
+        if not rest < 1e-3: return None
+        z = acb(float(u.real), float(u.imag)); log = acb(0); nW = sum(float(size(w)) for w in W); dS = sum(m * float(size(x)) for m, x in enumerate(S))
+        for m in range(0, len(W) + len(S) - 2, 2):
+            c = sum((sum((W[m + 1 - i][a, b] * S[i][b, a] for a in range(k) for b in range(k)), acb(0)) * i for i in range(max(1, m + 2 - len(W)), min(m + 1, len(S) - 1) + 1)), acb(0)); log += c * z ** (m + 1) * 2 / (m + 1)
+        return [num(w) for w in W], rest, complex(log.mid()), float(log.rad()) * 2 + 2 * k * nW * rest * dS / (1 - rest) + 1e-12
+    finally: ctx.prec = old
+
 
 
 def run(name, J, M):
@@ -148,7 +168,7 @@ def run(name, J, M):
         if ok is None: r = min(0.7 * h, best); say(f"  too long at {p + u * (t + h):.5f}: r {h:.4f}; " + ", ".join(f"{k} {v:.3g}" for k, v in i.items() if not isinstance(v, list))); assert r > 1e-4; continue
         b = q if t + 2 * h >= L * (1 - 1e-13) else p + u * (t + 2 * h); a = p + u * t; rec = dict(center=name.split("/")[-1], J=J, M=M, M2=s.M2, mutate=mutate, start=[a.real, a.imag], end=[b.real, b.imag], t=[t, t + 2 * h if b != q else L], r=h, **ok)
         with open(file, "a") as f: f.write(json.dumps(rec) + "\n")
-        say(f"{a:.5f} to {b:.5f}: near {i['near']:.4f} at {i['at']} (outside {i['out']:.3f}, regular {i['regular']:.3f}, border {i['border']:.1e}, cuts {i['cuts']:.1e}, errors {i['errors']:.1e}), high {i['high']:.4f}, wide {i['wide']:.4f}; nu {i['nu']:.3f}, slope {i['slope']:.2f}, |X| {i['X']:.1e} ({i['XA']:.1e}), D {i['D']}, {i['steps']} steps, X'A at M {i['edge']:.1e}, error of the border {i['es']:.1e}; phase/pi {ok['dlog'][1] / np.pi:+.6f} +- {ok['derr'] / np.pi:.1e}"); t = rec["t"][1]; r = min(best, 1.6 * h)
+        say(f"{a:.5f} to {b:.5f}: near {i['near']:.4f} at {i['at']} (outside {i['out']:.3f}, regular {i['regular']:.3f}, border {i['border']:.1e}, cuts {i['cuts']:.1e}, errors {i['errors']:.1e}), high {i['high']:.4f}, wide {i['wide']:.4f}; nu {i['nu']:.3f}, slope {i['slope']:.2f}, |X| {i['X']:.1e} ({i['XA']:.1e}), D {i['D']}, {i['orders']} orders of the border's inverse {i['sinv']:.1e}, X'A at M {i['edge']:.1e}, error {i['es']:.1e}; phase/pi {ok['dlog'][1] / np.pi:+.6f} +- {ok['derr'] / np.pi:.1e}"); t = rec["t"][1]; r = min(best, 1.6 * h)
     say("stretch done"); return 0
 
 
