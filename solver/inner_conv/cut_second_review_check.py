@@ -472,6 +472,17 @@ def cmd_columns(a):
     say("block of DF formed; |DF - program's float DF| (weighted, largest entry):",
         f"{float(np.abs(DFw - b.DFw.astype(np.clongdouble)).max()):.3e}")
     Aw = b.Aw.astype(np.clongdouble)
+    # the rounding model of section 5.1: each float entry of DF^w within (32 U + gamma(m + 4)) |G|^w of the own one, and
+    # the float product A^w DF^w within gamma(n + 4) |A^w||DF^w| (column sums) of the exact product of the same floats
+    cen_f = cen.floats(); Gab, mm = b.B.DF(b.rho, cen_f[2], cen_f[1], cen_f[0], N.mids(b.e["Z"]), N.mids(b.e["Y2"]), N.mids(b.e["Gw"]), ab=True)
+    tr = 1e-3 if a.mutate == "tightround" else 1.0     # the control shrinks the allowance 1000 times
+    ent = tr * (32 * N.U + N.gam(mm + 4)) * (d[:, None] * Gab / d[None, :])
+    diff = np.abs(DFw - b.DFw.astype(np.clongdouble)).astype(float)
+    r_ent = float(np.max(diff[ent > 0] / ent[ent > 0])); n_zero = int(((ent == 0) & (diff > 1e-30)).sum())
+    P_float = b.Aw @ b.DFw; P_exact = Aw @ b.DFw.astype(np.clongdouble)
+    r_prod = float(np.max(np.abs(P_float - P_exact).sum(0) / (tr * N.gam(ix.n + 4) * (b.v @ np.abs(b.DFw)))))
+    say(f"rounding model: largest entry error / its allowance {r_ent:.3f} ({n_zero} entries outside the allowance's support); product error / gamma(n + 4) (v^T |DF^w|) {r_prod:.3f}")
+    if r_ent > 1 or n_zero or r_prod > 1: print("ROUNDING MODEL VIOLATED"); return 1
     R = np.eye(ix.n, dtype=np.clongdouble) - Aw @ DFw
     true_block = np.abs(R).sum(0).astype(float) + tails
     say("block columns: largest |I - A DF| column sum (own) %.6f, program's bound %.6f" % (true_block.max(), o["tot"].max()))
@@ -841,7 +852,7 @@ def cmd_selftest(a):
     """every check on the centre of M = 3 in DIR, then each with its --mutate, which must exit 1"""
     import subprocess, time
     me = os.path.abspath(__file__); c3 = os.path.join(a.dir, "centre_M3.json")
-    plan = [("lemma --M 3", []), ("lemma --M 9", []), ("y0 --centre " + c3, ["dropend"]), ("columns --centre " + c3, ["plant"]),
+    plan = [("lemma --M 3", []), ("lemma --M 9", []), ("y0 --centre " + c3, ["dropend"]), ("columns --centre " + c3, ["plant", "tightround"]),
             ("original --centre " + c3, ["noexp", "tight"]), ("deriv --centre " + c3 + " --count 3", ["plant"]), ("kcheck --centre " + c3, ["tightK"])]
     plan[0] = ("lemma --M 3", ["swap", "oneshot", "ximix", "cutlate", "vshift", "frho"])
     bad = 0
@@ -873,7 +884,7 @@ def main():
     c = sub.add_parser("columns"); c.add_argument("--centre", required=True); c.add_argument("--Jw", type=int, default=110)
     c.add_argument("--kin", type=float, default=4.0); c.add_argument("--kfar", type=float, default=16.0)
     c.add_argument("--per-class", type=int, default=40); c.add_argument("--all-window", action="store_true")
-    c.add_argument("--mutate", choices=["plant"])
+    c.add_argument("--mutate", choices=["plant", "tightround"])
     a = ap.parse_args()
     return {"lemma": cmd_lemma, "columns": cmd_columns, "y0": cmd_y0, "original": cmd_original, "deriv": cmd_deriv, "kcheck": cmd_kcheck, "selftest": cmd_selftest}[a.cmd](a)
 
