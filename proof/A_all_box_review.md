@@ -1,7 +1,7 @@
 # Review of the certificate for a box of dimensions (#361)
 
-Under review: sections 6 and 7 of [A_all.md](A_all.md), `solver/inner_conv/nk_fixed.py`, `nk_point.py` and `nk_box.py` at
-commit 0df6d88c9, and the fixes b812a23f7, 8cf68f039 and 80f36ba02.
+Under review: sections 6 and 7 of [A_all.md](A_all.md), `solver/inner_conv/nk_fixed.py`, `nk_point.py` and `nk_box.py`
+at commit 0df6d88c9, and the fixes b812a23f7, 8cf68f039 and 80f36ba02.
 
 ## Verdict
 
@@ -39,11 +39,11 @@ Proofs of the less obvious ones:
 
 - **Banach values.** For a functional ℓ of norm 1, ℓ∘f obeys the scalar theorem, which gives the tail of the series.
   For Ehlich and Zeller take Re(e^(iφ)ℓ∘p), a real polynomial.
-- **Rounded nodes.** p(cos φ) is a trigonometric polynomial of degree d, so |dp/dφ| ≤ d·max|p| (Bernstein). Moving s by δ
-  moves φ by at most δ/sin(π/2N) to first order, at most Nδ. So the cosine drops by at most dNδ.
+- **Rounded nodes.** p(cos φ) is a trigonometric polynomial of degree d, so |dp/dφ| ≤ d·max|p| (Bernstein). Moving s by
+  δ moves φ by at most δ/sin(π/2N) to first order, at most Nδ. So the cosine drops by at most dNδ.
 - **grow.** Φ(E+d′, Y′, e′) − E = H̃′[G′ − G] + (H̃′/H − 1)E, where G is Φ before H and E = HG. A majorant with positive
-  coefficients bounds G′ − G by its difference, and its derivative in d bounds the Lipschitz constant in the ball. So the
-  inequality maps the ball into itself and a slope below 1 contracts it.
+  coefficients bounds G′ − G by its difference, and its derivative in d bounds the Lipschitz constant in the ball. So
+  the inequality maps the ball into itself and a slope below 1 contracts it.
 - **Cauchy.** (s, t) → K(x + sh + tk) is analytic for |s|, |t| ≤ (r₂−r)/2, so the mixed derivative is at most
   S/((r₂−r)/2)².
 
@@ -83,16 +83,18 @@ and Op, with the largest e and the smallest ω that the node serves.
 | `join`: C from the raised norms of every sample | right |
 | `join`: which samples belong to the run | finding 4 |
 
-A column's bound at a node need not be analytic: it only has to be at least \|f(e_i)\|, so `cut` and `err` inside it do no
-harm to the interpolation.
+A column's bound at a node need not be analytic: it only has to be at least \|f(e_i)\|, so `cut` and `err` inside it do
+no harm to the interpolation.
 
 ## Probes
 
-`solver/inner_conv/nk_box_probe.py` computes F and F′ in complex128 from the equations, sharing no code with `nk_point.py`
-or `nk_box.py`, and divides each value by the bound the certificate would use for it. A ratio above 1 would break it.
+`solver/inner_conv/nk_box_probe.py` computes F and F′ in complex128 from the equations, sharing no code with
+`nk_point.py` or `nk_box.py`, and divides each value by the bound the certificate would use for it. A ratio above 1
+would break it.
 
 On a small box, [0, 1/1000] with J 16, M 9, 6 centers and 9 samples, at 40 real e between the nodes. This box is not
-resolved and does not close: its near columns are bounded by 2.8e6. So its ratios against the bounds on the box are weak.
+resolved and does not close: its near columns are bounded by 2.8e6. So its ratios against the bounds on the box are
+weak.
 
 | class | values | largest ratio |
 |---|---|---|
@@ -122,9 +124,9 @@ On box 1 itself, [0, 1/2000] with J 60, M 31, at three nodes, both ends and 20 r
 
 Nothing is above its bound. These are values at sample points, not suprema.
 
-The small box table is from the code of 80f36ba02, and 0df6d88c9's gives the same values. The box 1 table and the small box's
-controls are from 0df6d88c9. The fix changes only how weighted norms are bounded, and the sizing below shows that it moves them up
-at the weights in use. The rows are in `solver/inner_conv/data/nk_box_probe.csv`.
+The small box table is from the code of 80f36ba02, and 0df6d88c9's gives the same values. The box 1 table and the small
+box's controls are from 0df6d88c9. The fix changes only how weighted norms are bounded, and the sizing below shows that
+it moves them up at the weights in use. The rows are in `solver/inner_conv/data/nk_box_probe.csv`.
 
 One more on box 1 and one at D = 300 (J 66, M 31, center `nk/v3/d300.json`), both with 8cf68f039:
 
@@ -157,8 +159,8 @@ larger than Y's:
 | distance from the moved state / its remainder | 40 | 0.977 |
 | \|(H′ − H)E/H\| / what `change` forms | 8 | 1.000 |
 
-With `--mutate=norem` and `--mutate=nodouble` it exits 1. `Exact` gave no value at σ = 0.5 and 0.85 or at x = 1.7, which is
-safe and tests nothing. So this covers σ = 0.2 and x = 1.05 and 1.35.
+With `--mutate=norem` and `--mutate=nodouble` it exits 1. `Exact` gave no value at σ = 0.5 and 0.85 or at x = 1.7, which
+is safe and tests nothing. So this covers σ = 0.2 and x = 1.05 and 1.35.
 
 **How much the fix moves the bounds,** at the weights `bounds` chose, D = 1000, J 60, M 31, center `nk/v_1000.json`:
 
@@ -170,20 +172,20 @@ safe and tests nothing. So this covers σ = 0.2 and x = 1.05 and 1.35.
 | σ = 0.40 | 1.000229 |
 | x = 1.5 | no value from `Exact` |
 
-Z is 0.605939, and `nk/v4/d1000.log` has 0.6059. So at this D the float norms were wrong in principle and by little in size.
-`--mutate=unweighted` exits 1.
+Z is 0.605939, and `nk/v4/d1000.log` has 0.6059. So at this D the float norms were wrong in principle and by little in
+size. `--mutate=unweighted` exits 1.
 
 ## Findings
 
 1. **Major. The weighted norms of section 6 are not upper bounds as computed.** `Norms(mt, sigma=…)` and
    `Norms(mt, x=…)` sum the float fields with the weight e^(σ|μ|) x^j, and add `mt.err` without the weight.
    `Fld.floats()` defines `mt.err` as a bound in the norm of radius ρ of everything left out: the powers above N, the
-   harmonics above L and the tail of exp. Those are the terms the weight enlarges, so the sum does not bound the weighted
-   norm of the field.
+   harmonics above L and the tail of exp. Those are the terms the weight enlarges, so the sum does not bound the
+   weighted norm of the field.
    - In `nk_point.py` this reaches the paths that leave the box (`cut`), the column of ω (`zw`), the terms
      e^(-σs)·Op_σ of `wide` and `lift`.
-   - In `nk_box.py` the far columns use `Exact`, which encloses the moved fields and is right. `cut`, `zw` and `err` still
-     use the float sums.
+   - In `nk_box.py` the far columns use `Exact`, which encloses the moved fields and is right. `cut`, `zw` and `err`
+     still use the float sums.
 
    Fixed in b812a23f7: the float sums only choose σ and x, and `Exact`, moved into `nk_point.py`, encloses the norms
    used.
@@ -234,20 +236,20 @@ Z is 0.605939, and `nk/v4/d1000.log` has 0.6059. So at this D the float norms we
    +from nk_point import Matrices, Norms, Point, grow, kw, pack, unpacked
    ```
 
-8. **Text. Section 6 does not say why the enclosed moved fields are the moved fields.** `State` certifies a fixed point of
-   the moved equation. Proposed sentences, after "encloses the moved fields with their remainders":
+8. **Text. Section 6 does not say why the enclosed moved fields are the moved fields.** `State` certifies a fixed point
+   of the moved equation. Proposed sentences, after "encloses the moved fields with their remainders":
 
-   > That fixed point is the moved E. Φ commutes with the change of variables, so from one polynomial the iterates in the
-   > two frames are images of each other. Both converge, and convergence in l¹ is convergence of each coefficient.
+   > That fixed point is the moved E. Φ commutes with the change of variables, so from one polynomial the iterates in
+   the > two frames are images of each other. Both converge, and convergence in l¹ is convergence of each coefficient.
 
    This needs the polynomial to lie in both balls of contraction. It does to within rounding; the program does not check
    it.
 
 ## The fix, b812a23f7, 8cf68f039 and 80f36ba02
 
-**The fix is right.** Every weighted norm used as a bound now comes from `Exact`, and a weight with no enclosure gives an
-infinite bound. 80f36ba02 changes only which weight is asked for: the next lower one that has an enclosure. A minimum of
-upper bounds is an upper bound, so no bound changes. What is left open in `Exact` is finding 2, which is minor.
+**The fix is right.** Every weighted norm used as a bound now comes from `Exact`, and a weight with no enclosure gives
+an infinite bound. 80f36ba02 changes only which weight is asked for: the next lower one that has an enclosure. A minimum
+of upper bounds is an upper bound, so no bound changes. What is left open in `Exact` is finding 2, which is minor.
 
 The probe tests `Exact` at σ = 0.2 and x = 1.05 and 1.35, and `nk_weight_check.py` at more weights, up to where `Exact`
 gives a value. No test covers a weight where it gives none.
@@ -263,13 +265,13 @@ Every float norm and float sum that is left in `bounds`, `nk_point.main` and `nk
 | `lost` in `zw` | the stored part of Z and G outside the box | right: the next line adds `mt.err`, with no smaller factor |
 | `normY`, `nX`, `aw` | moduli of the center and of X′ | right: margins of 1e-12 and 1e-9 |
 
-A large weight can overflow inside a moved `State` (my `Exact` probe prints the warnings). This is safe. The error becomes
-NaN, every test `q < 1` is then false, and the bound is infinite or NaN, which does not close.
+A large weight can overflow inside a moved `State` (my `Exact` probe prints the warnings). This is safe. The error
+becomes NaN, every test `q < 1` is then false, and the bound is infinite or NaN, which does not close.
 
 `nk_weight_check.py` at 8cf68f039, on the D = 1000 center `nk/v_1000.json`, exits 0: `Exact` is below the lower value at
 none of the 6 weights where it gives one, and gives none at σ = 0.45 and x = 1.5. With `--mutate=unweighted` it exits 1.
-The float norm with its unweighted error is below the true norm at 6 of the 8 weights here, by 3.1% at σ = 0.45. Section 6
-of A_all.md says 5 of 8. The sixth is x = 1.2, by 9×10⁻⁹, so the count depends on the center.
+The float norm with its unweighted error is below the true norm at 6 of the 8 weights here, by 3.1% at σ = 0.45. Section
+6 of A_all.md says 5 of 8. The sixth is x = 1.2, by 9×10⁻⁹, so the count depends on the center.
 
 ## The run of box 1 and the older code
 
@@ -284,5 +286,5 @@ The run in `out-361/nk/box1` (J 60, M 31, 12 centers, 25 samples, box [0, 1/2000
 | `v != 0` for `v is not Z0` | no: the same values |
 
 The center and the inverse are free choices, so which version made `poly.json` and `X.npy` does not matter. The current
-`join`, run on a private copy of the samples with the run tag added, prints the same six lines as `join25.log`: Z 0.7009,
-r 6.14e-13, CLOSES. So the old verdict counts exactly as much as a new one would, which is subject to finding 1.
+`join`, run on a private copy of the samples with the run tag added, prints the same six lines as `join25.log`: Z
+0.7009, r 6.14e-13, CLOSES. So the old verdict counts exactly as much as a new one would, which is subject to finding 1.
