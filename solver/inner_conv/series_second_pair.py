@@ -11,6 +11,12 @@ solution:
       t_j rho^(j+1) for s_j, t_j = sqrt(2j+2) (the factor that balances the 1/la gain against the shift s_j ~ a_(j+1)).
 
     python3 series_second_pair.py STATEFILE M J LAM RHO S [--mutate=drop_c]
+    python3 series_second_pair.py STATEFILE M J LAM --scan --out=FILE.csv [--rhos=.. --ss=.. --jbs=.. --mb=..]
+
+Files: data/series_second_pair_M7_J130.csv is written by
+    series_second_pair.py inf_M7_J46.npy 7 130 0.2646 --scan --rhos=0.02,0.035,0.05 --ss=0 --jbs=8,16,24,32,40,60,80,100,120 --mb=7 --out=data/series_second_pair_M7_J130.csv
+and data/series_second_pair_M21_J46.csv by
+    series_second_pair.py inf_M21_J46.npy 21 46 0.2646 --scan --rhos=0.02,0.035 --ss=0,0.35 --jbs=8,16,24,32,40 --mb=21 --out=data/series_second_pair_M21_J46.csv
 
 --mutate=drop_c sets c = 1 in the multiplier: (1) is then 0, the check that it is not 0 fails, exit 1.
 """
@@ -49,9 +55,31 @@ def c_inverse_norm(S, v, rho_t, s, mutate=None):
     return Ainv, Ac, np.abs(coef[0]).sum()
 
 
+def scan(state, M, J, lam, rhos, sss, jbs, mb, out):
+    """tails of the pair map (balanced norm) over rho, s and blocks; csv rows"""
+    S, v, h = inf_at_J(M, J, state, lam=lam)
+    al, be = pair_blocks(S, v)
+    nh = S.Mo // 2
+    mu = S.mu.astype(float)
+    with open(out, "w") as f:
+        f.write("rho,s,balanced,jb,mb,tail_norm\n")
+        for rho in rhos:
+            for s in sss:
+                for bal in (0, 1):
+                    N = pair_norm(al, be, rho / lam**2, s, mu, J, bool(bal))
+                    for jb in jbs:
+                        if jb < J - 4:
+                            f.write(f"{rho},{s},{bal},{jb},{mb},{pair_tail(N, jb, mb, nh):.6g}\n")
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     kw = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+    if "scan" in [a[2:] for a in sys.argv[1:] if a.startswith("--") and "=" not in a]:
+        scan(args[0], int(args[1]), int(args[2]), float(args[3]), [float(q) for q in kw.get("rhos", "0.02,0.035,0.05").split(",")],
+             [float(q) for q in kw.get("ss", "0").split(",")], [int(q) for q in kw.get("jbs", "8,16,24,32,40,60,80,100,120").split(",")],
+             int(kw.get("mb", args[1])), kw["out"])
+        return
     state, M, J, lam, rho, s = args[0], int(args[1]), int(args[2]), float(args[3]), float(args[4]), float(args[5])
     S, v, h = inf_at_J(M, J, state, lam=lam)
     rho_t = rho / lam**2
@@ -62,9 +90,6 @@ def main():
     print("ok" if ok else "FAIL: c^(-1) - 1 is zero")
     sys.exit(0 if ok else 1)
 
-
-if __name__ == "__main__":
-    main()
 
 
 def pair_blocks(S, v):
@@ -129,3 +154,7 @@ def pair_tail_parts(N, jb, mb, nh):
     M6 = N * out[None, :, :, None, None, None] * out[None, None, None, None, :, :]
     return {(f, g): M6[:, :, :, g].sum(axis=(1, 2))[f].max() for f in range(2) for g in range(2) if True} if False else \
         {(f, g): M6[f].sum(axis=(0, 1))[g].max() for f in range(2) for g in range(2)}
+
+
+if __name__ == "__main__":
+    main()

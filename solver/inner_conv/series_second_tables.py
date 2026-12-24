@@ -2,8 +2,9 @@
 
     python3 series_second_tables.py RUNDIR [--mutate]
 
-RUNDIR holds the csv files of series_second.py (the commands that write them are in its docstring): build46.csv,
-jtable.csv, exc2.csv, exc3.csv, basin_M3.csv, basin_M5.csv, finite_hi.csv, finite_down.csv, finite_deep*.csv.
+RUNDIR is solver/inner_conv/data, with the csv files of series_second.py (the commands that write them are in its docstring):
+series_second_build46.csv, _jtable.csv, _exc2.csv, _exc3.csv, _basin_M3.csv, _basin_M5.csv, _finite_hi.csv, _finite_down.csv,
+_finite_deep*.csv, _finite_scaled_J*.csv.
 Reference values are read from the repository, not typed: Delta_inf = 1.643893745125357 (README, one constant below),
 START and HIER of solver/proof/certify_M.py, solver/proof/data/excited_echo_zeros_M3.csv, hp/data/delta_all.csv (D =
 1000, 250, 100 as direct rows; D between 15 and 110 by a cubic spline through its dd, qd, pinned, direct rows,
@@ -55,6 +56,7 @@ def stored_rows():
 
 
 def rd(path):
+    path = os.path.join(os.path.dirname(path), "series_second_" + os.path.basename(path))
     return list(csv.DictReader(open(path))) if os.path.exists(path) else []
 
 
@@ -117,7 +119,7 @@ def main(d):
         loo.append(abs(CubicSpline(Ds[m], [pts[x] for x in Ds[m]])(Ds[k]) - pts[Ds[k]]))
     print("\n### Delta(D) at D = 1000, 250, 100: difference to the stored direct rows\n")
     t2 = collections.defaultdict(dict)
-    for r in csv.reader(open(os.path.join(d, "finite_hi.csv"))):
+    for r in csv.reader(open(os.path.join(d, "series_second_finite_hi.csv"))):
         try:
             D = float(r[0])
         except ValueError:
@@ -131,7 +133,7 @@ def main(d):
     # ---- down scan
     print("\n### Delta(D) down to D = 15: Delta(M, J) − stored (spline; leave-one-out error %.0e)\n" % max(loo))
     by = collections.defaultdict(dict)
-    for f in sorted(glob.glob(os.path.join(d, "finite_down.csv")) + glob.glob(os.path.join(d, "finite_deep*.csv")) + glob.glob(os.path.join(d, "finite_scaled_J*.csv"))):
+    for f in sorted(glob.glob(os.path.join(d, "series_second_finite_down.csv")) + glob.glob(os.path.join(d, "series_second_finite_deep*.csv")) + glob.glob(os.path.join(d, "series_second_finite_scaled_J*.csv"))):
         for r in csv.reader(open(f)):
             try:
                 D = float(r[0])

@@ -17,7 +17,13 @@ exactly (complex step), writes each (target mu, source mu') block as the real-li
 operator norm in |.| is |alpha| + |beta|, and evaluates the operator norm on the space with the norm
 sum |z_{j,mu}| rho^j e^{s mu} (the column sums of |alpha| + |beta| times the weight of the target over the weight of the source).
 
-    python3 series_second_backward.py STATEFILE M J [--rho 0.05 --s 0] [--mutate=norm]
+    python3 series_second_backward.py STATEFILE M J [--rho=0.05 --s=0] [--mutate=norm]
+    python3 series_second_backward.py STATEFILE M J --scan [--lam=0.2646 --rhos=.. --ss=.. --jbs=.. --mbs=.. --out=FILE.csv]
+
+Files: data/series_second_backward_M21_J46.csv is written by
+    series_second_backward.py inf_M21_J46.npy 21 46 --scan --lam=0.2646 --out=data/series_second_backward_M21_J46.csv
+and data/series_second_backward_M7_J130.csv by
+    series_second_backward.py inf_M7_J46.npy 7 130 --scan --lam=0.2646 --rhos=0.02,0.035,0.05,0.065 --ss=0 --jbs=8,16,24,32,40,60,80,100 --mbs=7 --out=data/series_second_backward_M7_J130.csv
 
 STATEFILE: the D = infinity vector (series_second.py build, files inf_M{M}_J{J}.npy).
 Prints, for the blocks j <= jb, mu <= mb: the norm of the whole T', of T' restricted to the outside of the block (both
@@ -160,12 +166,12 @@ def tails_at(S, v, rho, s, blocks, finite_T=True):
     return [tail_norm(NT, jb, mb, nh)[0] for jb, mb in blocks], aT, bT
 
 
-def scan(state, M, J, rhos, sss, jbs, mbs, out=None):
-    """Tail norms of T' over a grid of weights (rho, s) and blocks (jb, mb); also of the displayed linear term alone."""
-    S = Series(M, J)
-    v = np.load(state)
-    assert len(v) == S.nv
-    alpha, beta, la, lb, w = build_T(S, v)
+def scan(state, M, J, rhos, sss, jbs, mbs, out=None, lam=0.2646):
+    """Tail norms of T' over a grid of weights (rho, s) and blocks (jb, mb); also of the displayed linear term alone.
+    The solution is taken in the units lam (inf_at_J ramps J up from the state's J); rho is for the unscaled a_j."""
+    from series_second import inf_at_J
+    S, v, h = inf_at_J(M, J, state, lam=lam)
+    alpha, beta, la, lb, w = T_from_full(S, v)
     nh = S.Mo // 2
     mu = S.mu.astype(float)
     aT = -alpha.copy(); bT = -beta.copy()
@@ -175,9 +181,10 @@ def scan(state, M, J, rhos, sss, jbs, mbs, out=None):
     rows = []
     mus = 2 * np.arange(nh) + 1
     for rho in rhos:
+        rt = rho / lam**2
         for s in sss:
-            NT = weighted_norm_matrix(aT, bT, rho, s, mu)
-            lin = np.abs(2 * (np.arange(J + 1)[:, None] + 1) / (la * lb)) / rho            # source (j+1, mu) -> target (j, mu)
+            NT = weighted_norm_matrix(aT, bT, rt, s, mu)
+            lin = np.abs(2 * (np.arange(J + 1)[:, None] + 1) / (la * lb)) / rho           # source (j+1, mu) -> target (j, mu); the conjugation by lam leaves it unchanged
             for jb in jbs:
                 for mb in mbs:
                     tn, arg = tail_norm(NT, jb, mb, nh)
@@ -200,7 +207,7 @@ def main():
         rows = scan(state, M, J, [float(q) for q in kw.get("rhos", "0.02,0.035,0.05,0.065").split(",")],
                     [float(q) for q in kw.get("ss", "0,0.35").split(",")],
                     [int(q) for q in kw.get("jbs", "8,16,24,32,40,44").split(",")],
-                    [int(q) for q in kw.get("mbs", "1,5,9,21").split(",")], kw.get("out"))
+                    [int(q) for q in kw.get("mbs", "1,5,9,21").split(",")], kw.get("out"), float(kw.get("lam", 0.2646)))
         for r in rows:
             print("rho %.3f s %.2f jb %2d mb %2d  tail norm of T' %9.4g  of the linear term %9.4g  (T' whole: %.4g)" % r)
         return 0
