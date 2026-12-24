@@ -36,6 +36,10 @@ RISE = 0.5                                                 # the raise of every 
 CUT = int(kw["cut"]) if "cut" in kw else None             # --cut=M: the M-harmonic system of proof/A_all_truncation.md, D = infinity only; off by default, and then nothing here changes
 
 
+class Refused(AssertionError):
+    """the program cannot enclose this case: main() prints the reason and exits 2 (Exact catches it as an AssertionError)"""
+
+
 def pi(f):
     """the projection of the M-system: the harmonics above CUT + 1 are dropped, and the drop is no error (the M-system has no such terms); the identity without --cut"""
     if CUT is None or f.L <= CUT + 1: return f
@@ -53,7 +57,7 @@ def cut_exponential(E, rho, N, L):
     so K steps leave at most the tail of exp(x) beyond K, taken below 1e-38 and added to the remainder; the powers above N are dropped and bounded by the weight lam: lam^(-N-1) exp(rho lam |E|_lam / 2)"""
     one = Fld.of([[acb(1) if i == L else Z0 for i in range(2 * L + 1)]], L); c = one; E = E.widen(L) if E.L < L else E; x = float(rho) * E.norm() / 2; Ee = E.e; E = Fld(E.re, E.im, E.N, E.L)      # E's own remainder is added at the end, it must not grow with the steps
     tail = lambda K: x ** (K + 1) / float(np.prod(np.arange(1, K + 2, dtype=object))) / (1 - x / (K + 2))
-    assert x < 100, "rho |E| / 2 too large for the Picard series"                      # Exact catches it and takes the next lower weight
+    if x >= 38: raise Refused(f"rho |E| / 2 = {x:.1f} is 38 or more: the Picard series needs over 170 steps and the factorial of its tail overflows a float")      # Exact catches it and takes the next lower weight
     K = 1
     while K + 2 <= x or tail(K) > 1e-38: K += 1
     rnd = 0.0                                                                           # rounding of the steps, each from exact inputs: the step map has norm powers x^i / i!, so they add up to at most e^x times their sum
@@ -343,4 +347,6 @@ def main():
     print(f"{'CLOSES' if ok else 'DOES NOT CLOSE'}: D {a[1]} J {J} M {M} rho {fr}{f' (the M-system cut at {CUT}: harmonics up to {CUT + 1})' if CUT else ''}: one solution within {r:.1e} of the centre; Delta = {Dl.str(25)}", flush=True); return 0 if ok else 1
 
 
-if __name__ == "__main__": sys.exit(main())
+if __name__ == "__main__":
+    try: sys.exit(main())
+    except Refused as err: print(f"REFUSED: {err}", flush=True); sys.exit(2)
