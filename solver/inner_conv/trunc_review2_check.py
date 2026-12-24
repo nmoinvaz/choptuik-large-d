@@ -244,13 +244,13 @@ def check_V():
     for M, My, rho, amp, w, sg in cases:
         n = 7; Y, H = instance(rng, n, M, My, rho, amp); sF, sM, fF, fM, y, e1 = pieces(Y, H, M, rho, w, sg); th, C, ac, aW = theta(y, e1, rho)
         if not math.isfinite(th): continue
-        worst["ac"] = max(worst["ac"], psin(fF["c"] - fM["c"], sg, H, M) / ac); worst["aW"] = max(worst["aW"], psin(fF["W"] - fM["W"], sg, H, M) / aW); worst["th"] = max(worst["th"], psin(fF["Phi"] - fM["Phi"], sg, H, M) / th)
+        worst["ac"] = max(worst["ac"], psin(fF["c"] - fM["c"], sg, H, M) / (ac + 1e-300)); worst["aW"] = max(worst["aW"], psin(fF["W"] - fM["W"], sg, H, M) / (aW + 1e-300)); worst["th"] = max(worst["th"], psin(fF["Phi"] - fM["Phi"], sg, H, M) / (th + 1e-300))
     # planted: E purely at lost harmonics (M = 1, Y at harmonic +-3, power 0 only) and E at the edge (Y at +-3 with M = 3: E at +-6, 0)
     for M, mY in ((1, 3), (3, 3), (3, 5)):
         for rho in (0.4, 0.9):
             for amp in (0.5, 2.0, 5.0):
                 n = 5; H = 2 * mY + M + 4; Y = np.zeros((n, 2 * H + 1), complex); Y[0, H + mY] = amp; Y[0, H - mY] = amp; sg = 0.2; sF, sM, fF, fM, y, e1 = pieces(Y, H, M, rho, 1.3, sg); th, C, ac, aW = theta(y, e1, rho)
-                worst["ac"] = max(worst["ac"], psin(fF["c"] - fM["c"], sg, H, M) / ac); worst["aW"] = max(worst["aW"], psin(fF["W"] - fM["W"], sg, H, M) / aW); worst["th"] = max(worst["th"], psin(fF["Phi"] - fM["Phi"], sg, H, M) / th)
+                worst["ac"] = max(worst["ac"], psin(fF["c"] - fM["c"], sg, H, M) / (ac + 1e-300)); worst["aW"] = max(worst["aW"], psin(fF["W"] - fM["W"], sg, H, M) / (aW + 1e-300)); worst["th"] = max(worst["th"], psin(fF["Phi"] - fM["Phi"], sg, H, M) / (th + 1e-300))
     good = max(worst.values()) <= 1; ok &= good; say(good, f"V actual/bound at most: c - c_M {worst['ac']:.3f}, W - W_M {worst['aW']:.3f}, Phi - Phi_M {worst['th']:.4f} (150 random systems + 18 planted)")
     return ok
 
@@ -263,7 +263,7 @@ def check_Np():
         e = np.zeros_like(Y); e[j0, H + mcol] = 1.0; T = tau * math.exp(-sg * mcol)
         ye, ee = (y if mutate == "noshift" else y + tau), (e1 if mutate == "noshift" else e1 + y1 * tau + tau * tau / 2); th = theta(ye, ee, rho)[0]
         for phi in np.linspace(0, 2 * np.pi, 5, endpoint=False):
-            Yt = Y + T * np.exp(1j * phi) * e; ft, fmt = sF.fields(Yt), sM.fields(Yt); worst = max(worst, psin(ft["Phi"] - fmt["Phi"], sg, H, M) / th)
+            Yt = Y + T * np.exp(1j * phi) * e; ft, fmt = sF.fields(Yt), sM.fields(Yt); worst = max(worst, psin(ft["Phi"] - fmt["Phi"], sg, H, M) / (th + 1e-300))
         Kf, _ = sF.tangent(Y, e, fF); Km, _ = sM.tangent(Y, e, fM); worst_col = max(worst_col, n0(Km - Kf) / (math.exp(-sg * (M + 1 - mcol)) * th / tau))
     good = worst <= 1 and worst_col <= 1; ok &= good; say(good, f"N' |w(t)|_psi / Theta'(shifted point) at most {worst:.4f} on circles of 60 random instances; column |K_M e - K e|_0 / bound at most {worst_col:.4f}")
     # planted: Y = 0, e at harmonic M: the center's Theta' is 0 but w(t) is not; the shifted Theta' covers it
