@@ -231,6 +231,37 @@ M = 5).
   point gives INCOMPLETE cells; an unreadable record gets no value. `third_zero_checks.sh` runs them and their
   mutations.
 
+**Is there anything off the ladder? (#1326).** No zero off the ladder shows in what could be counted (numerical
+evidence). At M = 3 the two areas below hold solution 2 and one zero outside the table of solutions 1–4, (A, ω/ω∞) =
+(5.689113, 1.653483). At M = 5 a box around that place holds no zero, and the fifth zero lies lower, so it is most
+likely solution 5 seen at M = 3 (a judgment). Of the second area 28%, all at A above 6.01, is not resolved.
+
+| area, A × ω/ω∞ | M | ξ₁ | winding 0 | holds a zero | not resolved |
+|---|---|---|---|---|---|
+| 1.65–3.95 × 1.05–1.80 | 3 | 0.12 | 99.71% | 0.29%: solution 2 | 0 |
+| 5.45–7.05 × 1.00–2.20 | 3 | 0.15 | 71.73% | 0.26%: (5.689113, 1.653483) | 28.01% |
+| 5.43–5.49 × 1.335–1.395 | 5 | 0.12 | | winding 1: the fifth zero | 0 |
+| 5.57–5.81 × 1.53–1.77 | 5 | 0.10 | all 32 cells | none | 0 |
+
+- **Open in the second area** (0.54 of its 1.92). Nothing below A 6.01. Above it: 0.24 is the corner A ≥ 6.45,
+  ω/ω∞ ≥ 1.8, where the path to ξ₁ 0.15 runs into a singularity; 0.20 more at ω/ω∞ ≥ 1.65, where tunes fail; and 0.09
+  below 1.65, mostly midpoints not computed before the time cap.
+- **At M = 5** the tunes are at fixed (A, ω/ω∞), with no walk from M = 3. The first box is a known truth: the fifth
+  zero, (5.455003, 1.362651), in raw `I1326-dh370/`. The second holds a move of 0.1 in A and in ω/ω∞ from the M = 3
+  place. ω/ω∞ 1.395–1.53 between the boxes is not counted, nor is M = 7 there.
+- **Radius.** A zero does not depend on ξ₁ (the new one agrees to 10⁻⁹ at 0.12 and 0.15), but the sheet S₃ = 0 away
+  from zeros does at large A. The largest difference of the tuned (B₃, C₃) between ξ₁ 0.12 and 0.15:
+
+| A | 5.45 | 6.05 | 6.45 | 7.05 |
+|---|---|---|---|---|
+| difference | 1.7×10⁻⁵ | 9.7×10⁻⁵ | 7.4×10⁻⁴ | 6.3×10⁻⁴ |
+
+- **Method.** `solver/inner_stokes/gap_count.py`: `third_zero.py`'s tuned r₁, each cell's winding read from every tuned
+  point on its edges (winding 0 with phase steps at most 60°, a zero with steps at most 120°). M = 5: `gap_count_m5.py`.
+  Tables `data/gap_count_cells.csv`, `gap_count_zeros.csv`, `gap_count_m5.csv`; points raw `I1326-win2-gap/`.
+- **Checks.** A box around solution 2 returns its stored zero to 2×10⁻⁶ and counts a planted zero; leaving the plant
+  out, moving the box or moving the stored zero fails. Re-tunes at 192 bits move r₁ by at most 3×10⁻¹⁴ of itself.
+
 ## What we can give them
 
 | field | their open item | our pilot (agreement between runs) | next step, cost |
