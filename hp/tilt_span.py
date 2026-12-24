@@ -70,7 +70,7 @@ def to_x():
     meta = dict(D=float(m["D_str"]), D_str=m["D_str"], M=M, nodes=nodes, kt=36, kc=int(m["kc"]), ks=int(m["ks"]), source=args[1])
     s = solver(meta)
     more = [float(v) for v in kw.get("add", "0.8,0.9").split(",") if v]
-    zh, zl = renode(s, z, np.zeros_like(z), nodes, nodes + more, M, beyond="integrate")
+    zh, zl = renode(s, z, np.zeros_like(z), nodes, nodes + more, M)
     meta["nodes"] = nodes + more
     s = solver(meta)
     meta["segs"] = [list(g) for g in s.plan(zh, zl, TS, HM)]
