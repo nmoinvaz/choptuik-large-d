@@ -21,11 +21,12 @@ cache = {}; orig = P.Matrices
 
 
 def matrices(*args):
-    if "mt" not in cache:
-        mt = orig(*args); w0 = mt.weighted; memo = {}
+    key = (id(args[0]),) + tuple(args[1:])
+    if key not in cache:
+        mt = orig(*args); w0 = mt.weighted; memo = {}; mt.key = key
         def weighted(wt): k = np.asarray(wt).tobytes(); memo[k] = memo[k] if k in memo else w0(wt); return memo[k]
-        mt.weighted = weighted; cache["mt"] = mt
-    return cache["mt"]
+        mt.weighted = weighted; cache[key] = mt
+    return cache[key]
 
 
 norms = P.Norms; nmemo = {}
@@ -42,7 +43,7 @@ def Exact(st): return ecache.setdefault(id(st), exact_cls(st))
 
 
 P.Matrices = matrices; P.Norms = Norms; P.Exact = Exact; inv = P.Point.inverse
-P.Point.inverse = lambda s, mt: cache.setdefault("X", inv(s, mt))
+P.Point.inverse = lambda s, mt: cache["X", mt.key] if ("X", mt.key) in cache else cache.setdefault(("X", mt.key), inv(s, mt))
 e = P.arb(0); s = P.Point(e, fr, J, M, say); s.newton(*s.load(a[0]), float(P.kw.get("goal", 1e-14)), int(P.kw.get("its", 60))); s.defect(s.Ya, s.w, s.st.Eh, True)
 first = None
 for name in names:
