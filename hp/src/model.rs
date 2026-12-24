@@ -116,10 +116,11 @@ pub struct Ctx<const B: usize> {
     /// (multishoot's `jacobian` on every thread); c > 0 at most c, the rest of the pool's threads shared among their
     /// series (`form_s::jacobian_sub_s_in`), the same bits
     pub cif: usize,
-    /// The tilted chart of one segment (#1153, notes/LOW_D_CONTINUE.md section 3): None, the default, every
-    /// segment marches in x; Some, the segment between nodes xa and xb marches in xi with x = xi + h(theta) beta(xi)
-    /// at each grid angle (`Tilt`, `taylor_coeffs_tilted`), outward or inward as the segment runs. beta and its slope vanish at both nodes, so the node states, the unknowns
-    /// and every other segment are unchanged; only that segment's Taylor recursion differs.
+    /// The tilted chart (#1153, notes/LOW_D_CONTINUE.md section 3): None, the default, every segment marches in x;
+    /// Some, the segments from node xa to node xb march in xi with x = xi + h(theta) beta(xi) at each grid angle
+    /// (`Tilt`, `taylor_coeffs_tilted`), outward or inward as they run. beta and its slope vanish at xa and xb, so
+    /// those node states and every segment outside are unchanged; a node in between holds the state on its line of
+    /// constant xi.
     pub tilt: Option<Tilt<B>>,
     /// omega's 2 pi (`omega_of`): 0, the default, DD::TWO_PI in every lane, 2 pi (1 + 9.53e-34); TWO_PI_LANE, 2 pi
     /// rounded to the quad- and octo-double lanes' precision (`TWO_PI_PARTS`). The double-double LUs built with
@@ -130,7 +131,7 @@ pub struct Ctx<const B: usize> {
     pub freeze_m: u8,
 }
 
-/// The tilted chart of one segment (`Ctx::tilt`): between nodes xa and xb the march runs in xi, with
+/// The tilted chart (`Ctx::tilt`): between nodes xa and xb, one segment or several, the march runs in xi, with
 /// x = xi + h beta(xi), beta = 16 s^2 (1 - s)^2, s = (xi - xa)/(xb - xa), at each grid angle. h and hp = dh/dtheta
 /// are given on the half grid (period pi, as c). The march in x stops where x - c turns zero on an angle (the low-D
 /// family's sonic closing); in xi the p and m equations divide by x -+ c - omega x_theta instead, which h keeps away

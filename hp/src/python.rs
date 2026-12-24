@@ -144,7 +144,7 @@ trait Api: Send + Sync {
     /// form S's Jacobian columns of the horizon evaluated at once (Ctx::cif): 0 all, c at most c
     fn set_cols_in_flight(&mut self, c: usize);
     /// the tilted chart of one segment (Ctx::tilt, model::Tilt): None clears it; Some((xa, xb, h hi, h lo, hp hi,
-    /// hp lo, mutate, gp)) with h and hp of length M on the half grid, [xa, xb] two consecutive nodes, and gp the
+    /// hp lo, mutate, gp)) with h and hp of length M on the half grid, xa < xb two nodes, and gp the
     /// grid's g'(s_j) on a mapped tau grid (None on the uniform one)
     #[allow(clippy::type_complexity)]
     fn set_tilt(&mut self, t: Option<(f64, f64, Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, u8, Option<Vec<f64>>)>) -> Result<(), String>;
@@ -654,10 +654,17 @@ impl<const B: usize> Api for Ctx<B> {
         if hh.len() != m || hl.len() != m || qh.len() != m || ql.len() != m {
             return Err(format!("set_tilt: h and hp need {m} values (the half grid), hi and lo"));
         }
-        let Some(b) = (1..self.nodes.len()).find(|&b| self.nodes[b - 1] == xa && self.nodes[b] == xb) else {
-            return Err(format!("set_tilt: [{xa}, {xb}] is not a segment between two consecutive nodes"));
+        let at = |x: f64| self.nodes.iter().position(|&n| n == x);
+        let (Some(a), Some(b)) = (at(xa), at(xb)) else {
+            return Err(format!("set_tilt: {xa} and {xb} are not both nodes"));
         };
+        if a >= b {
+            return Err(format!("set_tilt: [{xa}, {xb}] holds no segment"));
+        }
         let inward = self.seg_inward(b);
+        if (a + 1..b).any(|i| self.seg_inward(i) != inward) {
+            return Err(format!("set_tilt: the segments of [{xa}, {xb}] do not all run the same way"));
+        }
         if mutate > model::TILT_MUT_MIXED || (mutate == model::TILT_MUT_MIXED && !inward) {
             return Err(format!("set_tilt: mutate must be 0, 1, or 2 on an inward segment, not {mutate}"));
         }
@@ -2263,9 +2270,10 @@ impl Solver {
         Ok(())
     }
 
-    /// The tilted chart of one segment (#1153, notes/LOW_D_CONTINUE.md section 3): on [xa, xb], two consecutive
-    /// nodes, the march runs in xi with x = xi + h(theta) beta(xi), beta = 16 s^2 (1 - s)^2, s = (xi - xa)/(xb - xa),
-    /// outward or inward as the segment runs (an inward one when xa is at or past match_node). h and hp = dh/dtheta are
+    /// The tilted chart (#1153, notes/LOW_D_CONTINUE.md section 3): on [xa, xb], xa and xb two nodes, the march runs
+    /// in xi with x = xi + h(theta) beta(xi), beta = 16 s^2 (1 - s)^2, s = (xi - xa)/(xb - xa), outward or inward as
+    /// its segments run (inward when xa is at or past match_node; all must run the same way). The state at a node
+    /// between xa and xb is the solution on that node's line xi = const, not at x = const. h and hp = dh/dtheta are
     /// given on the half grid as double-double (hi, lo), length M; on a mapped tau grid gp gives g'(s_j), length M, for
     /// the check that hp is h's derivative. mutate = 1 drops the chart's term omega x_theta, mutate = 2 (inward only)
     /// runs the segment's first step in x (the controls). With no arguments the tilt is cleared and every segment

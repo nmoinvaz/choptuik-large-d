@@ -9,6 +9,8 @@
 //!   agree to double-double rounding.
 //! - tilt_chart: with h = 1e-4 cos 2 theta both charts reach the same node state (beta vanishes there), up to the
 //!   tau truncation of the two charts; its control, the chart's term omega x_theta dropped, misses by far more.
+//! - tilt_span: the same with one bump over two segments: the state at the node between them is on its tilted line,
+//!   so it differs from the march in x, and the state at the far end does not.
 //! - tilt_untouched: the other segments' steps keep their bits with the tilt set.
 //! - tilt_inward: out through the tilted segment and back in, the inward march on the inward chart, returns the node
 //!   state as the march in x does; its control, the inward segment's first step in x (TILT_MUT_MIXED), misses by far
@@ -108,6 +110,29 @@ fn tilt_chart() {
     assert!(d.is_finite() && dc.is_finite());
     assert!(d < 1e-12, "the tilted chart misses the march in x by {d:e} at M 16 (6.6e-14 when written)");
     assert!(dc > 1e3 * d, "the control must miss by far more than the chart: {dc:e} against {d:e}");
+}
+
+#[test]
+fn tilt_span() {
+    let (mut ctx, zh, zl) = synth_parity::<B>();
+    let (s1, omega) = at_node1(&ctx, &zh, &zl);
+    let far = ctx.nodes[2];
+    let both = |ctx: &Ctx<B>| {
+        let mut w = work::<DV, B>(ctx.kt);
+        let mid = taylor_path(ctx, &s1, &ctx.segs[1], omega, &mut w);
+        let end = taylor_path(ctx, &mid, &ctx.segs[2], omega, &mut w);
+        (mid, end)
+    };
+    let plain = both(&ctx);
+    ctx.tilt = Some(Tilt { xb: far, ..tilt(1e-4, 0) });
+    let tilted = both(&ctx);
+    ctx.tilt = Some(Tilt { xb: far, ..tilt(1e-4, TILT_MUT_NOCHART) });
+    let control = both(&ctx);
+    let (mid, end, dc) = (rel(&plain.0, &tilted.0), rel(&plain.1, &tilted.1), rel(&plain.1, &control.1));
+    println!("tilt_span to {far}: at the node between {mid:.3e}, at the far end {end:.3e}; the control {dc:.3e}");
+    assert!(mid > 1e-6, "the node between lies on a tilted line, its state must differ: {mid:e}");
+    assert!(end < 1e-11, "the chart over two segments misses the march in x by {end:e}");
+    assert!(dc > 1e3 * end, "the control must miss by far more than the chart: {dc:e} against {end:e}");
 }
 
 #[test]
