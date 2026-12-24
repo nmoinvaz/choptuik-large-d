@@ -2,7 +2,8 @@
 """Is there a zero of the selection rule off the ladder? (#1326) The count at D = infinity, M = 3, of the two areas no
 count had covered, with third_zero.py's tuned r1 (128 bits, Taylor order 20, local tolerance 1e-22):
     gap1  A 1.65-3.95 x w/w_inf 1.05-1.80        gap2  A 5.45-7.05 x w/w_inf 1.00-2.20
-    gap3  A 0.25-1.65 x w/w_inf 1.05-3.05        gap4  A 1.65-3.95 x w/w_inf 1.80-3.05
+    gap3  A 0.25-1.65 x w/w_inf 1.05-2.55        gap4  A 1.65-3.95 x w/w_inf 1.80-2.50
+    gap9  A 2.45-3.95 x w/w_inf 0.30-1.10
 D is a folder of raw I1326-win2-gap/ (of choptuik-large-d-raw); D/gapN holds gap N's g_grid.jsonl and its records,
 D/known the known-answer box. A gap without a grid in D is left out.
 
@@ -19,7 +20,7 @@ midpoint is new. The two tables, from the repository root:
     python3 solver/inner_stokes/gap_count.py cells --dir=D --csv=solver/inner_stokes/data/gap_count_cells.csv
     python3 solver/inner_stokes/gap_count.py zeros --dir=D --csv=solver/inner_stokes/data/gap_count_zeros.csv
 
-    python3 gap_count.py list --gap=1|2|3|4 --out=list.txt      the base grid's points
+    python3 gap_count.py list --gap=1|2|3|4|9 --out=list.txt      the base grid's points
     python3 gap_count.py selftest [--mutate=corners]
         the count on a planted analytic map through the same code, its points added as the cells ask: two zeros, one
         0.0036 above an edge. Exit 0 iff the two ZERO cells hold the two zeros and the windings add up to the box's.
@@ -70,7 +71,8 @@ sys.path.insert(0, HERE)
 import third_zero as T  # noqa: E402
 
 GAPS = {"1": ((1.65, 0.1, 24), (1.05, 0.05, 16)), "2": ((5.45, 0.1, 17), (1.00, 0.05, 25)),
-        "3": ((0.25, 0.1, 15), (1.05, 0.1, 21)), "4": ((1.65, 0.1, 24), (1.80, 0.1, 13))}
+        "3": ((0.25, 0.1, 15), (1.05, 0.1, 16)), "4": ((1.65, 0.1, 24), (1.80, 0.1, 8)),
+        "9": ((2.45, 0.1, 16), (0.30, 0.1, 9))}
 KNOWN = ((3.70, 0.05, 4), (1.10, 0.025, 5))
 ZERO2 = (3.770594553, 1.128592497)         # hier.py, xi1 0.2 (data/second_zeros_by_M.csv)
 ZERO2_B = (3.770595534, 1.128593739)       # hier.py, xi1 0.15
