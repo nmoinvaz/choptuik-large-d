@@ -940,7 +940,7 @@ def run_difference(path):
     for pair in E_PAIRS:
         rows_ = difference_rows(real, pair)
         degree, wrms = first_degree(rows_)
-        records.append({"table": "difference-real", "pair": pair, "kind": "", "factor": "", "rows": len(rows_),
+        records.append({"table": "difference-real", "pair": pair, "kind": "", "shape": "", "factor": "", "rows": len(rows_),
                         "degree": degree, "wrms": "%.3g" % wrms, "excluded": ""})
         print(pair, "real: rows", len(rows_), "e from %.3g to %.3g" % (min(r[0] for r in rows_),
               max(r[0] for r in rows_)), "degree", degree, "wrms %.2g" % wrms, flush=True)
