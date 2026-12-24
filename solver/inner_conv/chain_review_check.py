@@ -208,7 +208,7 @@ if "B" in ONLY or "C" in ONLY:
         if "B" in ONLY:
             e = ref_err(cols, ref, wt); ex = ref_err(cols, refx, wt); rp = e / (gam * wtil[idx]); rm = e / (G * mine) if "A" in ONLY else rp; rx = ex / (gam * wtil[idx])
             worst, worstx, worstm = max(worst, rp.max()), max(worstx, rx.max()), max(worstm, rm.max()); k = int(rp.argmax())
-            say(f"weights {label}: error / (gamma * weighted): max {rp.max():.2e} at column {cols[k]}, median {np.median(rp):.2e}; / (my Gamma * my chain) max {rm.max():.2e}; with the exact rho: max {rx.max():.2e}; error / weighted max {(e / wtil[idx]).max():.2e}")
+            say(f"weights {label}: error / (gamma * weighted): max {rp.max():.2e} at column {cols[k]}, median {np.median(rp):.2e}; / (my Gamma * my chain) max {rm.max():.2e}; with the exact rho: max {rx.max():.2e}; error / weighted max {(e / wtil[idx]).max():.2e}; w's column {rp[cols.index(None)]:.2e}")
     if "B" in ONLY:
         check("B the true error of 40+ columns is below the bound", worst < 1, f"largest ratio {worst:.2e} (program's bound), {worstm:.2e} (mine); with rho exact (not float64) {worstx:.2e}")
         check("B the rounding of rho and w costs less than the bound's slack", worstx < 1, f"{worstx:.2e}")
@@ -217,8 +217,9 @@ if "D" in ONLY:
     o1 = s.bounds(); g_ = mt.gamma(); orig = P.Matrices.gamma; P.Matrices.gamma = lambda self: 0.0                  # the same bounds with the rounding charged 0: the difference is what bounds() charges
     try: o0 = s.bounds()
     finally: P.Matrices.gamma = orig
-    allc = [(int(a), int(b)) for a, b in zip(jj, mc_)] + [None]; Tm = chain(wt_real, allc, 0.0 if mut == "chain_flat" else None); want = g_ * Tm; dz = o1["z"] - o0["z"]; dzw = o1["zw"] - o0["zw"]; big = want[:-1] > 1e-9
-    bad = np.abs(dz - want[:-1]).max(); rel = np.abs(dz[big] / want[:-1][big] - 1).max() if big.any() else 0.0
-    check("D every column's Z is charged gamma * my chain with the real weights", bad < 1e-12 and rel < 1e-6, f"largest |charged - gamma chain| {bad:.1e} over {len(dz)} columns, relative {rel:.1e} where the charge is above 1e-9 ({int(big.sum())} columns); the largest charge {want.max():.4e}")
-    check("D w's column is charged gamma * my chain with the real weights", abs(dzw - want[-1]) < 1e-12 + 1e-6 * want[-1], f"charged {dzw:.4e}, gamma chain {want[-1]:.4e}")
+    allc = [(int(a), int(b)) for a, b in zip(jj, mc_)] + [None]; Tm = chain(wt_real, allc, 0.0 if mut == "chain_flat" else None); want = g_ * Tm; dz = o1["z"] - o0["z"]; dzw = o1["zw"] - o0["zw"]
+    tol = 1e-6 * want[:-1] + 1e-15 * (np.abs(o1["z"]) + np.abs(o0["z"])) + 1e-14                                         # Z's own float64 rounding is relative 1e-16 of Z
+    bad = np.abs(dz - want[:-1]) > tol; big = want[:-1] > 1e-9; rel = np.abs(dz[big] / want[:-1][big] - 1).max() if big.any() else 0.0
+    check("D every column's Z is charged gamma * my chain with the real weights", not bad.any(), f"{int(bad.sum())} of {len(dz)} columns differ by more than 1e-6 of the charge plus Z's rounding; largest relative difference {rel:.1e} where the charge is above 1e-9 ({int(big.sum())} columns); the largest charge {want.max():.4e}")
+    check("D w's column is charged gamma * my chain with the real weights", abs(dzw - want[-1]) < 1e-14 + 1e-6 * want[-1] + 1e-15 * (abs(o1["zw"]) + abs(o0["zw"])), f"charged {dzw:.4e}, gamma chain {want[-1]:.4e}")
 print(("PASS" if not fails else "FAIL: " + ", ".join(fails)) + f" ({time.time() - t0:.0f} s)"); sys.exit(1 if fails else 0)
