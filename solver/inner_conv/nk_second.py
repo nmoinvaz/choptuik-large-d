@@ -263,9 +263,15 @@ def block_residual(B, e):
     return B.vec(FY, Fc, complex(float(e["Fw"].real.mid()), 0)).astype(complex)
 
 
-def float_block(cen, JB, MB, NB, kappa):
+def exact_products(e):
+    """the products of the center rounded once to complex floats (relative error U per component)"""
+    q = {k: mids(e[k]) for k in ("P1", "Z", "P2", "Y2", "Gw")}; q["P"] = q["P1"]; return q
+
+
+def float_block(cen, JB, MB, NB, kappa, e=None):
+    """B, DF, d; with e (the exact products) the entries are rounded exact values, otherwise FFT products (polish only)"""
     Yf, cf, wf = cen.floats(); fl = Float(cen.rho_num / cen.rho_den, wf)
-    B = Block(fl, Yf, cf, JB, MB, NB, kappa); DF = B.assemble(fl.products(Yf, cf)); d = B.weights()
+    B = Block(fl, Yf, cf, JB, MB, NB, kappa); DF = B.assemble(fl.products(Yf, cf) if e is None else exact_products(e)); d = B.weights()
     return B, DF, d
 
 
@@ -334,7 +340,7 @@ class Bounds:
         s.YA = np.abs(np.array(cen.Yi[0], float) + 1j * np.array(cen.Yi[1], float)) * 2.0 ** -S * INF
         s.ZA, s.PA, s.Y2A = upper(s.e["Z"]), upper(s.e["P1"]), upper(s.e["Y2"])
         s.w = cen.wi * 2.0 ** -S
-        s.B, s.DF, s.d = float_block(cen, JB, MB, NB, kappa)
+        s.B, s.DF, s.d = float_block(cen, JB, MB, NB, kappa, s.e)
         if mutate == "ainv":
             fl = Float(s.rho, s.w * (1 + 1e-3)); Bm = Block(fl, *cen.floats()[:2], JB, MB, NB, kappa)
             DFm = Bm.assemble(fl.products(*cen.floats()[:2])); s.Aw = np.linalg.inv(s.d[:, None] * DFm / s.d[None, :])
@@ -382,11 +388,11 @@ class Bounds:
         """per block column: the block rows (I - A_B DF_BB), the rounding of that product and of DF, and the tail rows"""
         n, B, k = s.n, s.B, s.kappa
         R = np.eye(n) - s.Aw @ s.DFw; colR = np.abs(R).sum(0) * INF
-        fl = B.fl; Yf, cf, wf = s.cen.floats(); q = fl.products(Yf, cf)
+        fl = B.fl; q = exact_products(s.e)
         Gab = B.assemble(q, ab=True); Gab[np.arange(n - 1), np.arange(n - 1)] -= 1
         Gab[n - 1, :] = 0; Gabw = s.d[:, None] * Gab.real / s.d[None, :]
         nin = len(B.ej)
-        err = gam(n + 1) * (s.v @ np.abs(s.DFw)) + (1e-15 + gam(nin + 8)) * (s.v @ Gabw)
+        err = gam(n + 1) * (s.v @ np.abs(s.DFw)) + (4e-15 + gam(nin + 8)) * (s.v @ Gabw)
         return colR, err * INF
 
     def far_and_total(s):
@@ -394,6 +400,7 @@ class Bounds:
         B, k, rho, w = s.B, s.kappa, s.rho, s.w; Jw, Mw = s.Jw, s.Mw
         Jc, Mc = s.cA.shape[0], hw(s.cA); out = {}
         wY, wC, partsW = s.window(False); bY, bC, partsB = s.window(True)
+        if s.mut == "tabs": wY, wC, bY, bC = wY * 0.5, wC * 0.5, bY * 0.5, bC * 0.5
         colR, err = s.block_part()
         Gw = upper(s.e["Gw"]); mg = hw(Gw)
         jj = np.arange(Gw.shape[0])[:, None]; mm = np.arange(-mg, mg + 1)[None, :]
@@ -421,6 +428,7 @@ class Bounds:
         farm_Y = nc * nc / (rho * w * gm) + NYc_prof
         farm_c = (nZ / (w * (Mw + 1 - hw(s.ZA))) + nY1 * nc / (rho * w * (Mw + 1 - hw(s.YA) - Mc))) / s.ko + Ncc_prof
         out["farm_Y"], out["farm_c"] = farm_Y, farm_c
+        out["wY"], out["wC"], out["tot"] = wY, wC, tot
         out["Z"] = max(out["block"], out["win_Y"], out["win_c"], farj_Y, farj_c, farm_Y, farm_c)
         out["parts"] = dict(nc=nc, nY=nY1, nZ=nZ, nP=nP, nY2=nY2)
         return out
@@ -430,6 +438,8 @@ class Bounds:
         WY, Wc = s.weights(R, Mg, False)
         tot = (WY[:FY.shape[0]] * FY).sum() + (Wc[:Fc.shape[0]] * Fc).sum() + s.v[-1] * abs(float(e["Fw"].real.mid()) + float(e["Fw"].real.rad()))
         return tot * INF
+
+    def Aop(s): return max(s.v.max(), 1.0)
 
     def Kbound(s, r):
         k, rho, w = min(s.kappa, s.ko, s.kf), s.rho, s.w; kM = max(s.kappa, s.ko, s.kf); g = 1 / (1 - r / w)
@@ -449,3 +459,179 @@ class Bounds:
             if p < 0: good.append((r, Z2))
         if not good: return dict(ok=False, Z=Z, Y0=Y0, Aop=Aop)
         return dict(ok=True, Z=Z, Y0=Y0, Aop=Aop, rmin=min(g[0] for g in good), rmax=max(g[0] for g in good), Z2=good[0][1])
+
+
+# ---- the center file and the driver ----
+
+RHO = (5, 128)
+SHAPE = (71, 91)                                         # J rows, M harmonics of the stored center
+
+
+def make_centre(start, blk=(60, 51, 30), iters=12, steps=3, show=True):
+    """start values (columns j, mu, re, im, unscaled; omega in the row j = -1) -> exact center on the grid 2^-S"""
+    data = np.loadtxt(start, delimiter=",", skiprows=1); J, M = SHAPE; rho = RHO[0] / RHO[1]
+    w = float(data[data[:, 0] == -1][0, 2]); Y = np.zeros((J, 2 * M + 1), complex)
+    for j, mu, re, im in data[data[:, 0] >= 0]: Y[int(j), M + int(mu)] = (re + 1j * im) * rho ** int(j)
+    fl = Float(rho, w); c = np.zeros((J, 2 * M + 1), complex); c[0, M] = 1
+    for it in range(400):
+        Gc = pad(fl.C(fftconvolve(fftconvolve(Y, Y), c)) / 4, J, M); Gc[0, M] += 1; d = np.abs(Gc - c).sum(); c = Gc
+        if d < 1e-17: break
+    B = Block(fl, Y, c, *blk); Ainv = np.linalg.inv(B.assemble(fl.products(Y, c)))
+    Y, c, w = refine(Y, c, w, rho, B, Ainv, iters, J, M, show)
+    cen = Centre.from_float(Y, c, w, *RHO)
+    return polish(cen, 60, 51, 50, 4.0, steps, show)
+
+
+def save_centre(cen, path):
+    import json
+    f = lambda p: [[str(int(x)) for x in row] for row in p]
+    json.dump(dict(S=S, rho=list(RHO), Yre=f(cen.Yi[0]), Yim=f(cen.Yi[1]), cre=f(cen.ci[0]), cim=f(cen.ci[1]), w=str(int(cen.wi))), open(path, "w"))
+
+
+def load_centre(path):
+    import json
+    d = json.load(open(path)); assert d["S"] == S
+    g = lambda k: np.array([[int(x) for x in row] for row in d[k]], dtype=object)
+    return Centre((g("Yre"), g("Yim")), (g("cre"), g("cim")), int(d["w"]), *d["rho"])
+
+
+def addc(*arrs):
+    """sum of centered arrays of different shapes (rows from 0)"""
+    J = max(a.shape[0] for a in arrs); M = max(hw(a) for a in arrs); out = np.zeros((J, 2 * M + 1), complex)
+    for a in arrs: m = hw(a); out[:a.shape[0], M - m:M + m + 1] += a
+    return out
+
+
+def at(a, j, mu):
+    m = hw(a); return a[j, m + mu] if 0 <= j < a.shape[0] and abs(mu) <= m else 0
+
+
+class Probe:
+    """applies the exact derivative at the center to one unit column and measures the weighted norm of (I - A DF) e_k
+    with its own FFT operators, to be compared with the bounds the tables give for that column"""
+
+    def __init__(s, b):
+        s.b = b; s.Y, s.c, s.w = b.cen.floats(); s.fl = Float(b.rho, s.w); s.B = b.B
+        s.P1 = fftconvolve(s.c, s.Y); s.Zb = s.fl.B(s.P1); s.Y2 = fftconvolve(s.Y, s.Y)
+
+    def dG(s, kind, j0, mu0):
+        fl, Y, c = s.fl, s.Y, s.c; e = np.zeros((j0 + 1, 2 * abs(mu0) + 1), complex); e[j0, abs(mu0) + mu0] = 1
+        if kind == "Y":
+            inner = fl.B(addc(fftconvolve(c, e)))
+            return fl.A(fftconvolve(c, inner)), fl.C(0.25 * 2 * fftconvolve(s.P1, e))
+        inner = fl.B(addc(fftconvolve(e, Y)))
+        return fl.A(addc(fftconvolve(e, s.Zb), fftconvolve(c, inner))), fl.C(0.25 * fftconvolve(s.Y2, e))
+
+    def measure(s, kind, j0, mu0):
+        b, B = s.b, s.b.B; dY, dc = s.dG(kind, j0, mu0); n = B.n
+        xb = np.concatenate([[at(dY, j, m) for j, m in zip(B.yj, B.ym)], [at(dc, j, m) for j, m in zip(B.cj, B.cm)], [0]])
+        inblk = (j0 <= B.JB) and abs(mu0) <= (B.MB if kind == "Y" else B.NB)
+        ek = np.zeros(n, complex); u = -xb
+        if inblk:
+            i = np.where((B.yj == j0) & (B.ym == mu0))[0][0] if kind == "Y" else B.nY + np.where((B.cj == j0) & (B.cm == mu0))[0][0]
+            ek[i] = 1; u = ek - xb
+            if kind == "Y" and j0 == 0 and abs(mu0) == 1: u[-1] = 1
+        dk = 1.0 if kind == "Y" else (b.kappa if inblk else (b.ko if j0 <= B.JB else b.kf))
+        top = b.d * ek / dk - b.Aw @ (b.d * u / dk)
+        tot = np.abs(top).sum()
+        for a, isY in ((dY, True), (dc, False)):
+            m = hw(a); jj = np.arange(a.shape[0])[:, None]; mm = np.arange(-m, m + 1)[None, :]
+            lim = B.MB if isY else B.NB; wrow = np.ones_like(jj, dtype=float) if isY else np.where(jj <= B.JB, b.ko, b.kf)
+            tot += (np.abs(a) * np.where((jj <= B.JB) & (abs(mm) <= lim), 0, wrow)).sum() / dk
+        return tot
+
+    def bound(s, out, kind, j0, mu0):
+        b = s.b; B = b.B; lim = B.MB if kind == "Y" else B.NB
+        if j0 <= B.JB and abs(mu0) <= lim:
+            i = np.where((B.yj == j0) & (B.ym == mu0))[0][0] if kind == "Y" else B.nY + np.where((B.cj == j0) & (B.cm == mu0))[0][0]
+            return out["tot"][i], "block"
+        if j0 > b.Jw: return (out["farj_Y"] if kind == "Y" else out["farj_c"]), "far j"
+        if abs(mu0) > b.Mw: return (out["farm_Y"] if kind == "Y" else out["farm_c"]), "far mu"
+        return (out["wY"] if kind == "Y" else out["wC"])[j0, b.Mw + mu0], "window"
+
+    def run(s, out, count, seed=1, show=True):
+        b, B = s.b, s.b.B; rng = np.random.default_rng(seed); cases = []
+        for _ in range(count):
+            for kind in "Yc":
+                odd = 1 if kind == "Y" else 0; f = lambda m: m - ((m - odd) % 2)
+                lim = B.MB if kind == "Y" else B.NB
+                cases += [(kind, int(rng.integers(0, B.JB + 1)), f(int(rng.integers(-lim, lim + 1)))),
+                          (kind, int(rng.integers(0, B.JB + 1)), f(int(rng.choice([-1, 1]) * rng.integers(lim + 1, lim + 12)))),
+                          (kind, int(rng.integers(B.JB + 1, B.JB + 9)), f(int(rng.integers(-60, 61)))),
+                          (kind, int(rng.integers(0, b.Jw + 1)), f(int(rng.integers(-b.Mw, b.Mw + 1)))),
+                          (kind, int(rng.integers(b.Jw + 1, b.Jw + 80)), f(int(rng.integers(-300, 301)))),
+                          (kind, int(rng.integers(0, 40)), f(int(rng.choice([-1, 1]) * rng.integers(b.Mw + 1, b.Mw + 400))))]
+        worst = 0.0; low = 1e9; bad = 0; kinds = {}
+        for kind, j0, mu0 in cases:
+            if kind == "c" and j0 == 0 and mu0 == 0 and False: continue
+            m = s.measure(kind, j0, mu0); bd, where = s.bound(out, kind, j0, mu0); r = m / bd
+            kinds.setdefault(where, []).append(r); worst = max(worst, r)
+            if m > bd * (1 + 1e-6) + 1e-12: bad += 1; print(f"  PROBE FAIL {kind} j0={j0} mu0={mu0} {where}: measured {m:.4g} > bound {bd:.4g}")
+        if show:
+            for k, v in kinds.items(): print(f"  probe {k}: {len(v)} columns, measured/bound in [{min(v):.3f}, {max(v):.3f}]")
+        return bad == 0, worst, {k: (len(v), min(v), max(v)) for k, v in kinds.items()}
+
+
+def original_radius(b, r):
+    """largest r' such that every zero (Y, c(Y), omega) of the original problem with |Y - Ybar| + |omega - wbar| <= r' lies in the ball of radius r:
+    c - cbar = (I - L_Y)^-1 (rho C((Y^2 - Ybar^2) cbar) / 4 - F_c), ||(I - L_Y)^-1|| <= exp(rho |Y|^2 / 4)"""
+    km = max(b.kappa, b.ko, b.kf); rho = b.rho; Yb = b.YA.sum() * INF; cb = b.cA.sum() * INF
+    Fc = upper(b.e["Fc"]).sum(); phi = km * Fc * INF
+    ok = lambda x: x * (1 + km * np.exp(rho * (Yb + x) ** 2 / 4) * rho / 4 * (2 * Yb + x) * cb) + np.exp(rho * (Yb + x) ** 2 / 4) * phi <= r
+    lo, hi = 0.0, r
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        if ok(mid): lo = mid
+        else: hi = mid
+    return lo
+
+
+def verify(centre, blk, kap, Jw, Mw, mutate=None, probe=0, out=None):
+    import json, time, flint
+    from flint import arb, ctx
+    t0 = time.time(); cen = load_centre(centre)
+    if mutate == "wshift": cen = Centre(cen.Yi, cen.ci, cen.wi + int(round(1e-6 * 2.0 ** S)), *RHO)
+    b = Bounds(cen, *blk, kap[0], Jw, Mw, mutate=mutate, kout=kap[1], kfar=kap[2])
+    o = b.far_and_total(); Y0 = b.y0(); v = b.verdict(o["Z"], Y0)
+    print(f"python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, block j<={blk[0]} |mu|<={blk[1]} |nu|<={blk[2]} (n = {b.n}), kappa {kap}, Jw {Jw}, Mw {Mw}, mutate {mutate}")
+    for k in ("block", "win_Y", "win_c", "farj_Y", "farj_c", "farm_Y", "farm_c", "Z"): print(f"  {k:7s} {o[k]:.6f}")
+    print(f"  Y0 {Y0:.4e}  |A|op {v['Aop']:.4e}")
+    res = dict(ok=bool(v["ok"]), mutate=mutate, python_flint=flint.__version__, FLINT=flint.__FLINT_VERSION__, blk=blk, kappa=kap, Jw=Jw, Mw=Mw,
+               Z={k: float(o[k]) for k in ("block", "win_Y", "win_c", "farj_Y", "farj_c", "farm_Y", "farm_c", "Z")}, Y0=float(Y0), Aop=float(v["Aop"]), n=b.n)
+    if v["ok"]:
+        w = b.w; Z = o["Z"]; rs = [10.0 ** (-e / 40) for e in range(320, 640)]; good = []
+        for r in rs:
+            if b.Aop() * b.Kbound(r) * r * r - (1 - Z) * r + Y0 < 0: good.append(r)
+        rmin, rmax = min(good), max(good); rp = original_radius(b, rmax)
+        ctx.prec = 200; wl = arb(cen.wi) * arb(2) ** (-S); D = 2 * arb.pi() / (wl + arb(0, rmin))
+        res.update(rmin=rmin, rmax=rmax, r_original=rp, omega=cen.wi * 2.0 ** -S, Delta=D.str(20, radius=True), Delta_mid=float(D.mid()), Delta_rad=float(D.rad()))
+        print(f"  radii polynomial holds on [{rmin:.4e}, {rmax:.4e}] (the zero is within {rmin:.3e} of the center, unique within {rmax:.3e})")
+        print(f"  original problem: unique within |Y - Ybar|_1 + |omega - wbar| <= {rp:.4e}")
+        print(f"  omega in {cen.wi * 2.0 ** -S:.16f} +- {rmin:.2e}, Delta = 2 pi / omega in {D.str(18, radius=True)}")
+    else: print("  the radii polynomial FAILS: Z >= 1 or no radius")
+    good_probe = True
+    if probe:
+        good_probe, worst, kinds = Probe(b).run(o, probe); res.update(probe_ok=bool(good_probe), probe_worst=float(worst), probe=kinds)
+        print(f"  probe {'passes' if good_probe else 'FAILS'} (largest measured/bound {worst:.4f})")
+    res["seconds"] = time.time() - t0; res["ok_all"] = bool(v["ok"] and good_probe)
+    if out: json.dump(res, open(out, "w"), indent=1, default=float)
+    return res["ok_all"]
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("centre"); c.add_argument("--start", required=True); c.add_argument("--out", required=True)
+    v = sub.add_parser("verify"); v.add_argument("--centre", required=True); v.add_argument("--blk", default="60,51,50")
+    v.add_argument("--kappa", default="4,4,16", help="block, far harmonics, far powers (powers of 2)")
+    v.add_argument("--Jw", type=int, default=120); v.add_argument("--Mw", type=int, default=600)
+    v.add_argument("--mutate", default=None, choices=["ainv", "cexp", "tail", "wshift", "tabs"]); v.add_argument("--probe", type=int, default=0)
+    v.add_argument("--out", default=None)
+    a = ap.parse_args()
+    if a.cmd == "centre": save_centre(make_centre(a.start), a.out); return 0
+    return 0 if verify(a.centre, tuple(int(x) for x in a.blk.split(",")), tuple(float(x) for x in a.kappa.split(",")), a.Jw, a.Mw, a.mutate, a.probe, a.out) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
