@@ -21,7 +21,24 @@ Exit 0 when no ratio is above 1, else 1.
     nk_box_probe.py norms START D J M [--csv=FILE] [--mutate=blow] [nk_point.py's box options]
 
 nk_point's bounds at one D, then cut, zw and wide again with each weighted norm enclosed (nk_box.Exact) instead of summed over the float fields. Exit 0 when Z stays below 1;
-blow multiplies the enclosed norms by 1000 and must exit 1."""
+blow multiplies the enclosed norms by 1000 and must exit 1.
+
+    nk_box_probe.py spot DIR a b K J M N [--e=20] [--csv=FILE] [--mutate=half]
+
+the columns of a finished run of nk_box.py (poly.json, X.npy, s<N>_<i>.npz in DIR) at three nodes, both ends and random e, against its samples. half halves every bound and must exit 1.
+
+    nk_box_probe.py xf DIR a b K J M N --nr=BOUND [--e=3] [--csv=FILE] [--mutate=half|shift]
+
+|X'F| of the same run at e near the upper end and at random e, F in 150 bits from the equations. half halves the bound; shift moves omega by 1e-12; both must exit 1.
+
+    nk_box_probe.py point START D J M --wide=BOUND [--csv=FILE] [--mutate=half] [nk_point.py's box options]
+
+|(1 - X'F')h| for columns |mu| > M2 at one D, against the bound nk_point.py printed. half must exit 1.
+
+    nk_box_probe.py exact START D J M [--csv=FILE] [--small=4] [--P=] [--L=] [--mutate=norem|nodouble] [nk_point.py's box options]
+
+nk_box.Exact at sigma 0.2 to 0.85 and x 1.05 to 1.7 against lower bounds from the fields built here: the weighted norms, the moved state's remainders and the sum
+change() forms. norem takes the remainders as 0 and nodouble drops the double count of mu > 0; both must exit 1."""
 import json
 import multiprocessing as mp
 import os
@@ -105,7 +122,7 @@ class Data:
             r = np.zeros((Jc + 1, 2 * Mc + 1), complex)
             for v in y: r[v[0], v[1] + Mc] = complex(v[2], v[3])
             odd = np.arange(-Mc, Mc + 1) % 2 == 1; r = np.where(odd, (r + r[:, ::-1].conj()) / 2, 0); x = 1j * r[0, Mc + 1].imag; r[0, Mc + 1], r[0, Mc - 1] = x, -x; s.Y[k] = r
-        s.X = np.load(f"{folder}/X.npy")
+        s.X = np.load(f"{folder}/X.npy", mmap_mode="r")
         mo = np.arange(-M, M + 1); mo = mo[mo % 2 == 1]; s.jb = np.repeat(np.arange(J + 1), len(mo)); s.mb = np.tile(mo, J + 1); s.n = len(s.jb)
 
     def T(s, x):
@@ -250,6 +267,202 @@ def norms_check(argv):
     return 0 if ok else 1
 
 
+# ---------------------------------------------------------------- a finished run
+
+def spot(argv):
+    """the columns of a finished run of nk_box.py, computed at its nodes and at random e, against the stored samples s<N>_<i>.npz"""
+    kw = dict(v[2:].split("=", 1) for v in argv if v.startswith("--")); a = [v for v in argv if not v.startswith("--")]
+    folder, lo, hi, K, J, M, N = a[0], Fraction(a[1]), Fraction(a[2]), int(a[3]), int(a[4]), int(a[5]), int(a[6]); mutate = kw.get("mutate"); ne = int(kw.get("e", 20)); M2 = int(kw.get("M2", M + 58)) // 2 * 2 + 1
+    node = lambda k: Fraction(round(np.cos(np.pi * (2 * k + 1) / (2 * N)) * 2 ** 30), 2 ** 30)
+    S = [dict(np.load(f"{folder}/s{N}_{i}.npz"), x=float(node(i))) for i in range(N)]; B = S[(N - 1) // 2]["B"]; ELL = (3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 17.0, 20.0)
+    mi = np.arange(1, M2 + 1, 2); cols = [(int(j), int(m)) for j in range(J + 2) for m in mi]; assert all(len(v["z"]) == len(cols) for v in S)
+    zmax = np.max([v["z"] for v in S], 0); tV = max(float(v["tV"]) for v in S)
+
+    def between(most):
+        return min(((most + tV + eps) / c + eps + tV for v, b in zip(ELL, B) for d in range(1, N) for eps, c in [(2 * b[0] * v ** -float(d) / (v - 1), np.cos(np.pi * d / (2 * N)) - d * N * 2 ** -30)] if np.isfinite(eps) and c > 0), default=np.inf)
+
+    nz = between(max(float(v["own"]) for v in S)); D = Data(folder, lo, hi, K, J, M); R = random.Random(361); T = Table(); say(f"{len(cols)} near columns, on the box {nz:.4f}")
+    ins = [c for c, (j, m) in enumerate(cols) if j <= J and m <= M]; out = [c for c in range(len(cols)) if c not in set(ins)]
+    pick = list(np.argsort(zmax)[::-1][:6]) + list(np.argsort(np.where(np.arange(len(cols)) % 1 == 0, zmax, 0) * np.isin(np.arange(len(cols)), ins))[::-1][:2]) + R.sample(ins, 5) + R.sample(out, 5)
+    odd = lambda u, v: R.choice(range(u | 1, v + 1, 2))
+    far_high = lambda: [(J + 2, 1), (J + 2, odd(1, M2))] + [(R.randint(J + 2, J + 30), odd(1, 2 * M2)) for _ in range(3)]
+    far_wide = lambda: [(J + 1, M2 + 2), (0, M2 + 2), (J, M2 + 2)] + [(R.randint(0, J + 1), odd(M2 + 2, M2 + 16)) for _ in range(3)] + [(R.randint(0, J + 1), odd(2 * M2, 3 * M2))]
+    xs = [float(node(i)) for i in (0, (N - 1) // 2, N - 1)] + [-1.0, 1.0] + [R.uniform(-1, 1) for _ in range(ne)]
+    for it, x in enumerate(xs):
+        f = D.at(x); v = min(S, key=lambda s_: abs(s_["x"] - x)); at_node = it < 3; hi_, wi_ = far_high(), far_wide(); names = [cols[c] for c in pick] + ["w"] + hi_ + wi_
+        got = D.columns(f, names, batch=24); n_ = len(pick); halve = 0.5 if mutate == "half" else 1.0
+        for c, r in zip(pick, got[:n_]):
+            at = f"x {x:.4f} j {cols[c][0]} mu {cols[c][1]}"
+            if at_node: T.add("at a node: near column / z", r["v"], halve * v["z"][c], at)
+            else: T.add("near column / bound on the box", r["v"], halve * nz, at); T.add("near column / its own interpolation", r["v"], halve * between(zmax[c]), at)
+        T.add("column of w / its own interpolation", got[n_]["v"], halve * between(max(float(s_["zw"]) for s_ in S)), f"x {x:.4f}")
+        for h, r in zip(hi_, got[n_ + 1:]): T.add("column j >= J+2 / nearest node's high", r["v"], halve * float(v["high"]), f"x {x:.4f} j {h[0]} mu {h[1]}")
+        for h, r in zip(wi_, got[n_ + 1 + len(hi_):]): T.add("column |mu| > M2 / nearest node's wide", r["v"], halve * float(v["wide"]), f"x {x:.4f} j {h[0]} mu {h[1]}")
+        say(f"e {it + 1} of {len(xs)} done")
+    return report(T, kw, f"{lo} {hi},{J},{M},{N},{mutate or ''}")
+
+
+def report(T, kw, head):
+    bad = [k for k, v in T.rows.items() if v[3]]
+    print()
+    for k, (n, best, where, over) in T.rows.items(): print(f"{k:45s} {n:5d}  largest ratio {best:10.4g}  over 1: {over:4d}  at {where}")
+    if "csv" in kw:
+        new = not os.path.exists(kw["csv"])
+        with open(kw["csv"], "a") as fh:
+            if new: fh.write("box,J,M,N,mutate,class,count,largest_ratio,over_1,at\n")
+            for k, (n, best, where, over) in T.rows.items(): fh.write(f"{head},{k.replace(',', ';')},{n},{best:.6g},{over},{str(where).replace(',', ';')}\n")
+    say("FAILS: " + "; ".join(bad) if bad else "PASSES: nothing above its bound")
+    return 1 if bad else 0
+
+
+# ---------------------------------------------------------------- F itself, in extended precision
+
+def fields(e, w, Y, L=115, P=150, prec=150):
+    """the fields at (Y, w, e) in ball arithmetic, power by power, a power a polynomial in exp(i theta) cut at |mu| <= L; Y[j] = {mu: acb} scaled by rho^j"""
+    from flint import acb, acb_poly, arb, ctx
+    ctx.prec = prec; rho = arb(41) / 1024; e1 = e / (1 - e); ms = range(-L, L + 1); zero = acb_poly([0])
+    mul = lambda a, b: acb_poly((a * b).coeffs()[L:3 * L + 1])
+    conv = lambda a, b, p, lo, hi: sum((mul(a[k], b[p - k]) for k in range(lo, hi + 1)), zero)
+    diag = lambda a, f: (lambda c: acb_poly([v * f(i - L) for i, v in enumerate(c)]))(a.coeffs())
+    y = [acb_poly([Y[p].get(m, 0) if p < len(Y) else 0 for m in ms]) for p in range(P)]
+    c, W, Z, E, Pp, S, kq = ([zero] * P for _ in range(7))
+    for p in range(P):
+        if p == 0: c[0] = acb_poly([1 if m == 0 else 0 for m in ms])
+        else: kq[p] = E[p - 1] * (rho / 2); c[p] = conv(kq, c, p, 1, p) * (arb(1) / p)
+        W[p] = conv(c, y, p, 0, p)
+        if p: Z[p - 1] = diag(W[p], lambda m: 2 * p / (rho * acb(2 * p, m * w)))
+        Pp[p] = (conv(y, y, p, 0, p) + (conv(Z, Z, p - 1, 0, p - 1) * (e * rho) if p else zero)) * (arb(1) / 2)
+        E[p] = (Pp[p] + (conv(E, S, p - 1, 0, p - 1) * (e1 * rho) if p else zero)) * (1 / (1 + e1 * (2 * p + 2))); S[p] = Pp[p] - E[p]
+    return dict(Y=y, c=c, W=W, Z=Z, E=E, P=Pp, S=S, conv=conv, diag=diag, rho=rho, e1=e1, zero=zero)
+
+
+def residual(e, w, Y, X, J, M, L=115, P=150, prec=150):
+    """(|X' F|, |F|) at real e"""
+    from flint import acb, arb
+    d = fields(e, w, Y, L, P, prec); conv, diag, y, c, Z = d["conv"], d["diag"], d["Y"], d["c"], d["Z"]
+    mo = [m for m in range(-M, M + 1) if m % 2]; block = np.zeros((J + 1) * len(mo) + 1, complex); out = arb(0); total = arb(0)
+    for p in range(P - 1):
+        G = diag(conv(c, Z, p, 0, p), lambda m: (1 + e * (2 * p + 1)) / acb(2 * p + 1, m * w)); f = (y[p] - G).coeffs(); f += [acb(0)] * (2 * L + 1 - len(f))
+        for i, v in enumerate(f):
+            m = i - L; a = abs(v); total += a
+            if p <= J and m % 2 and abs(m) <= M: block[p * len(mo) + mo.index(m)] = complex(float(v.real.mid()), float(v.imag.mid()))
+            else: out += a
+    return float(np.abs(X @ block).sum() + float(out.mid())), float(total.mid())
+
+
+def xf(argv):
+    """|X' F| of a finished box run at random e in extended precision, against join's bound --nr and the nearest sample's R"""
+    from flint import acb, arb, ctx
+    kw = dict(v[2:].split("=", 1) for v in argv if v.startswith("--")); a = [v for v in argv if not v.startswith("--")]; ctx.prec = 150
+    folder, lo, hi, K, J, M, N = a[0], Fraction(a[1]), Fraction(a[2]), int(a[3]), int(a[4]), int(a[5]), int(a[6]); nr = float(kw["nr"]); mutate = kw.get("mutate")
+    node = lambda k: Fraction(round(np.cos(np.pi * (2 * k + 1) / (2 * N)) * 2 ** 30), 2 ** 30); S = [dict(np.load(f"{folder}/s{N}_{i}.npz"), x=float(node(i))) for i in range(N)]
+    o = json.load(open(f"{folder}/poly.json")); X = np.load(f"{folder}/X.npy", mmap_mode="r"); R = random.Random(362); T = Table()
+    val = lambda v, i: arb(v[2 + i]) + (v[4 + i] if len(v) > 4 else 0); ball = lambda f: arb(f.numerator) / f.denominator; Mc = max(abs(v[1]) for y in o["Y"] for v in y)
+    for it in range(int(kw.get("e", 3))):
+        x = Fraction(R.randint(-10 ** 6, 10 ** 6), 10 ** 6) if it else Fraction(999, 1000); ctx.prec = 150; s = ball(x); t = [arb(1), s]
+        while len(t) < K: t.append(2 * s * t[-1] - t[-2])
+        e = ball((lo + hi) / 2 + (hi - lo) / 2 * x); w = sum((arb(v) * q for v, q in zip(o["w"], t)), arb(0)).mid()
+        rows = {}
+        for y, q in zip(o["Y"], t):
+            for v in y: rows[v[0], v[1]] = rows.get((v[0], v[1]), 0) + acb(val(v, 0), val(v, 1)) * q
+        Y = [dict() for _ in range(max(j for j, m in rows) + 1)]
+        for (j, m), v in rows.items():
+            if m % 2: Y[j][m] = ((v + rows.get((j, -m), acb(0)).conjugate()) / 2).mid()
+        v1 = (Y[0].get(1, acb(0)) - Y[0].get(1, acb(0)).conjugate()) / 2; Y[0][1], Y[0][-1] = v1, -v1
+        Xi = np.tensordot(np.array([float(q.mid()) for q in t]), X, 1); got, F = residual(e.mid(), w, Y, Xi, J, M); v = min(S, key=lambda s_: abs(s_["x"] - float(x)))
+        half = 0.5 if mutate == "half" else 1.0
+        if mutate == "shift": w += arb("1e-12"); got, F = residual(e.mid(), w, Y, Xi, J, M)
+        say(f"x {float(x):+.6f} e {float(e.mid()):.6e}: |F| {F:.3e} |X'F| {got:.3e}; bound on the box {nr:.3e}, nearest node's {float(v['R']):.3e}")
+        T.add("|X'F| / bound on the box", got, half * nr, f"x {float(x):.6f}")
+    return report(T, kw, f"{lo} {hi},{J},{M},{N},{mutate or ''}")
+
+
+# ---------------------------------------------------------------- the columns |mu| > M2 at one D
+
+def point(argv):
+    """|(1 - X'F')h| for columns |mu| > M2 at one D, against nk_point's printed bound --wide; X' is nk_point's, F' is this file's"""
+    kw = dict(v[2:].split("=", 1) for v in argv if v.startswith("--")); a = [v for v in argv if not v.startswith("--")]; mutate = kw.get("mutate"); wide = float(kw["wide"])
+    sys.argv = ["nk_point.py", *[v for v in argv if v.startswith("--") and v[2:].split("=")[0] not in ("wide", "mutate", "csv")]]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from nk_point import Matrices, Point, kw as opt
+    from flint import arb
+    start, Dn, J, M = a[0], a[1], int(a[2]), int(a[3]); fr = Fraction(opt.get("rho", "41/1024")); e = 1 / (Fraction(Dn) - 2)
+    p = Point(arb(e.numerator) / e.denominator, fr, J, M, say); full, w, Eh = p.load(start); p.defect(p.real(full), w, Eh); p.st.derivative_fields()
+    X = p.inverse(Matrices(p.st, p.J, p.M2, p.Lm, p.N1, p.tol)); say("X' of nk_point")
+    o = json.load(open(start)); Mc = p.Mc; Y = np.zeros((p.Jc + 1, 2 * Mc + 1), complex)
+    for v in o["Y"]:
+        if v[0] <= p.Jc and abs(v[1]) <= Mc: Y[v[0], v[1] + Mc] = complex(float(v[2]), float(v[3]))
+    f = Fields(float(e), float(o["omega"]), Y); f.Xi = X
+    D = Data.__new__(Data); D.J, D.M = J, M; mo = np.arange(-M, M + 1); mo = mo[mo % 2 == 1]; D.jb = np.repeat(np.arange(J + 1), len(mo)); D.mb = np.tile(mo, J + 1); D.n = len(D.jb)
+    say(f"|F| {np.abs(f.F).sum():.1e}")
+    cols = [(j, p.M2 + 2) for j in (0, 1, 2, J // 4, J // 2, 3 * J // 4, J - 2, J - 1, J, J + 1)] + [(j, p.M2 + d) for j in (0, J, J + 1) for d in (4, 8, 16, 40)] + [(J + 1, m) for m in (2 * p.M2 + 1, 4 * p.M2 + 1)]
+    got = D.columns(f, cols, batch=16); T = Table(); bound = wide * (0.5 if mutate == "half" else 1.0)
+    for h, r in zip(cols, got): T.add("column |mu| > M2 / nk_point's wide", r["v"], bound, f"j {h[0]} mu {h[1]} value {r['v']:.4f}")
+    for h, r in sorted(zip(cols, got), key=lambda q: -q[1]["v"])[:6]: say(f"j {h[0]} mu {h[1]}: |(1 - X'F')h| = {r['v']:.4f} (bound {wide})")
+    return report(T, kw, f"D {Dn},{J},{M},,{mutate or ''}")
+
+
+# ---------------------------------------------------------------- Exact: the fields at a moved radius and a shifted theta
+
+def exact(argv):
+    """nk_box.Exact's norms, rows and remainders against fields built here, at the state's own box and at a box barely larger than Y's"""
+    kw = dict(v[2:].split("=", 1) for v in argv if v.startswith("--")); a = [v for v in argv if not v.startswith("--")]; mutate = kw.get("mutate")
+    sys.argv = ["nk_point.py", *[v for v in argv if v.startswith("--") and v[2:].split("=")[0] not in ("mutate", "csv", "P", "L", "small")]]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import nk_box
+    from nk_point import Point, State, kw as opt
+    from flint import acb, arb, ctx
+    start, Dn, J, M = a[0], a[1], int(a[2]), int(a[3]); fr = Fraction(opt.get("rho", "41/1024")); e = 1 / (Fraction(Dn) - 2); assert fr == Fraction(41, 1024)
+    p = Point(arb(e.numerator) / e.denominator, fr, J, M, say); full, w, Eh = p.load(start); p.defect(p.real(full), w, Eh); st = p.st; st.derivative_fields(); say(f"state: box {st.N}, {st.L}; eps {st.eps:.1e}")
+    Y = [dict() for _ in range(st.Y.N + 1)]
+    for j, q in enumerate(st.Y.rows()):
+        for i, v in enumerate(q):
+            if i - st.Y.L and (v != 0): Y[j][i - st.Y.L] = v
+    Pb, Lb = int(kw.get("P", st.N + 40)), int(kw.get("L", st.L + 80)); d = fields(st.e, st.w, Y, Lb, Pb, 220)
+    conv, diag, y, c, Z, E, Pp, rho, e1, zero = (d[v] for v in ("conv", "diag", "Y", "c", "Z", "E", "P", "rho", "e1", "zero")); ee = st.e
+    one = lambda f: [f[q] + (conv(E, f, q - 1, 0, q - 1) * (e1 * rho) if q else zero) for q in range(Pb)]
+    d["G"] = [conv(c, Z, q, 0, q) for q in range(Pb)]; d["Y1"] = one(y); oz = one(Z); d["Z1"] = [zero] + [oz[q - 1] * (ee * rho) for q in range(1, Pb)]
+    d["R1"] = [zero] + [(Pp[q - 1] - E[q - 1] * 2) * (e1 * rho) for q in range(1, Pb)]
+    say(f"fields to power {Pb - 1}, harmonics {Lb}")
+    full_coeffs = lambda f: (lambda v: v + [acb(0)] * (2 * Lb + 1 - len(v)))(f.coeffs())
+    B = {k: [full_coeffs(d[k][q]) for q in range(Pb - 1)] for k in nk_box.Exact.KEYS}                   # the last power of Z is not formed
+    low = lambda v: max(0.0, float(v.abs_lower()))
+    mod = {k: np.array([[low(v) for v in r] for r in B[k]]) for k in B}
+    made = []; orig = nk_box.State
+    def keep(*args, **kws): made.append(orig(*args, **kws)); return made[-1]
+    nk_box.State = keep; T = Table(); ctx.prec = 128
+    small = State(st.Y, st.w, st.e, st.rho, st.Y.N + int(kw.get("small", 4)), st.Y.L + int(kw.get("small", 4)), None, its=4, rigorous=True, most=1e-2); small.derivative_fields()
+    say(f"small box {small.N}, {small.L}; eps {small.eps:.1e}")
+    pairs = [(g, 1.0) for g in (0.2, 0.5, 0.85)] + [(0.0, x) for x in (1.05, 1.35, 1.7)]
+    mm = np.arange(-Lb, Lb + 1); js = np.arange(Pb - 1)
+    for name, base in (("state's box", st), ("small box", small)):
+        ex = nk_box.Exact(base)
+        for sg, x in pairs:
+            made.clear(); ctx.prec = 128; got = ex(sg, x); at = f"{name}, sigma {sg}, x {x}"
+            if got is None: say(f"{at}: Exact gives up (no bound, so nothing to test)"); continue
+            n, row, dd = got; moved = made[-1] if made else base; moved.derivative_fields(); ctx.prec = 220
+            wj = x ** js; wa = np.exp(sg * np.abs(mm)); N, L = moved.N, moved.L
+            px = [arb(float(x)) ** int(j) for j in js]; pm = [(arb(float(sg)) * int(m)).exp() for m in mm]
+            for k in ex.KEYS:
+                F = getattr(moved, k); rows = F.rows(); true = float((mod[k] * wj[:, None] * wa[None]).sum())
+                T.add(f"{name}: weighted norm / Exact's", true, n[k] if mutate != "nodouble" else float(F.moduli()[:, F.L:].sum()), f"{k}, sigma {sg}, x {x}")
+                gap = arb(0)
+                for q in range(Pb - 1):
+                    for i, v in enumerate(B[k][q]):
+                        m = i - Lb; u = v * (px[q] * pm[i])
+                        if q <= F.N and abs(m) <= F.L: u = u - rows[q][m + F.L]
+                        gap += u.abs_lower()
+                T.add(f"{name}: distance from the moved state / its remainder", float(gap.mid()), 0.0 if mutate == "norem" else F.e, f"{k}, sigma {sg}, x {x}")
+            # the sum change() forms from the rows of E and the remainder, at the box's ends
+            de = float(kw.get("de", 2e-6)); e0 = float(st.e.mid()); lo = e0 - de; mj = 2 * np.arange(len(row)) + 2.0; eta = mj * de / ((1 - e0) * (1 + lo * (mj - 1)))
+            gH = (1 + e0 + de) / (1 + min(lo, 0) * (2 * ex.N + 1)); bound = (eta * row).sum() * (1 + 1e-9) + (1 + gH) * (1 + eta.max()) * dd
+            En = (mod["E"] * wj[:, None] * wa[None]).sum(1)
+            for ep in (e0 - de, e0 + de):
+                t = lambda v: v / (1 - v); h = lambda v: 1 / (1 + t(v) * (2 * js + 2))
+                T.add(f"{name}: |(H' - H) E/H| / change()'s", float((np.abs(h(ep) / h(e0) - 1) * En).sum()), bound, f"sigma {sg}, x {x}, e' - e {ep - e0:+.0e}")
+            say(f"{at}: done, eps {getattr(moved, 'eps', 0):.1e}")
+    nk_box.State = orig
+    return report(T, kw, f"{Dn},{J},{M},,{mutate or ''}")
+
+
 # ---------------------------------------------------------------- the tests
 
 class Table:
@@ -270,6 +483,10 @@ def near_cols(S, R, top, rand):
 def main():
     global BOX
     if sys.argv[1] == "norms": return norms_check(sys.argv[2:])
+    if sys.argv[1] == "spot": return spot(sys.argv[2:])
+    if sys.argv[1] == "xf": return xf(sys.argv[2:])
+    if sys.argv[1] == "point": return point(sys.argv[2:])
+    if sys.argv[1] == "exact": return exact(sys.argv[2:])
     mine = ("mutate", "e", "procs", "csv")
     kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--") and v[2:].split("=")[0] in mine)
     opts = [v for v in sys.argv[1:] if v.startswith("--") and v[2:].split("=")[0] not in mine]
@@ -357,16 +574,7 @@ def main():
             xf, ff = D.XF(f); T.add(f"ellipse {rb:g}: |X'F| / B", xf, bb[1], f"theta {th:.2f}"); T.add(f"ellipse {rb:g}: |F| / (B/|X'|)", ff, bb[1] / XO, f"theta {th:.2f}")
         say(f"ellipse {rb:g} done")
 
-    bad = [k for k, v in T.rows.items() if v[3]]
-    print()
-    for k, (n, best, where, over) in T.rows.items(): print(f"{k:45s} {n:5d}  largest ratio {best:10.4g}  over 1: {over:4d}  at {where}")
-    if "csv" in kw:
-        new = not os.path.exists(kw["csv"])
-        with open(kw["csv"], "a") as fh:
-            if new: fh.write("box,J,M,N,mutate,class,count,largest_ratio,over_1,at\n")
-            for k, (n, best, where, over) in T.rows.items(): fh.write(f"{lo} {hi},{J},{M},{N},{mutate or ''},{k.replace(',', ';')},{n},{best:.6g},{over},{str(where).replace(',', ';')}\n")
-    say("FAILS: " + "; ".join(bad) if bad else "PASSES: nothing above its bound")
-    return 1 if bad else 0
+    return report(T, kw, f"{lo} {hi},{J},{M},{N},{mutate or ''}")
 
 
 def box_nX(folder):
@@ -409,7 +617,7 @@ def tau_rows(T, D, S, R, pick, cols, mutate):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "norms": sys.exit(main())
+    if sys.argv[1] in ("norms", "spot", "xf", "point", "exact"): sys.exit(main())
     opt = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--"))
     D_M2[0] = int(opt["M2"]); D_J[0] = int([v for v in sys.argv[1:] if not v.startswith("--")][4])
     sys.exit(main())
