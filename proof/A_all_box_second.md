@@ -4,11 +4,11 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (i
 
 **Status:** method only; no run has closed yet. Section 12 will hold the results.
 
-This note was written without reading section 7 of [A_all.md](A_all.md), its programs or their reviews. The equations are
-those of section 1 there, and the starting point is the certificate at e = 0 of [A_all_second.md](A_all_second.md).
+This note was written without reading section 7 of [A_all.md](A_all.md), its programs or their reviews. The equations
+are those of section 1 there, and the starting point is the certificate at e = 0 of [A_all_second.md](A_all_second.md).
 
-**Statement aimed at.** For every real e in [0, 1/2000] the system of section 1 has exactly one solution (Y, ω) within an
-explicit radius of an explicit center x̄(e), and it is real.
+**Statement aimed at.** For every real e in [0, 1/2000] the system of section 1 has exactly one solution (Y, ω) within
+an explicit radius of an explicit center x̄(e), and it is real.
 
 The code is [nk_box_second.py](../solver/inner_conv/nk_box_second.py).
 
@@ -137,9 +137,9 @@ Y_0\ge\|A^\dagger F(\bar x)\|,\qquad Z\ge\|1-A^\dagger DF(\bar x)\|,\qquad
 Z_2\ge\sup_{\|v\|\le r_*}\|A^\dagger\|\,\|D^2\Phi(\bar x+v)\|,
 ```
 
-uniformly in t. If r ≤ r_* has Y₀ + (Z−1)r + Z₂r²/2 < 0 and Z + Z₂r < 1, then v ↦ v − A†F(x̄ + v) is a contraction of the
-ball of radius r into itself. A† is injective, since Z < 1 makes A†DF(x̄) invertible and A_B is square. So F has exactly
-one zero within r of x̄(t).
+uniformly in t. If r ≤ r_* has Y₀ + (Z−1)r + Z₂r²/2 < 0 and Z + Z₂r < 1, then v ↦ v − A†F(x̄ + v) is a contraction of
+the ball of radius r into itself. A† is injective, since Z < 1 makes A†DF(x̄) invertible and A_B is square. So F has
+exactly one zero within r of x̄(t).
 
 ## 6. The defect: Y₀
 
@@ -285,8 +285,8 @@ The bound does not go to zero as J grows: the factor tends to e, not to 0.
 \|(1-A^\dagger DF)h\|\le\sum_{p,\,s}\Phi^{abs}(p,s)+a^\dagger\sum_{p\le J,\ |s|\ge\nu_1+1-M}\Phi^{abs}(p,s).
 ```
 
-*Proof.* The recursion does not see ν except through |1/(2p+1+iμω)| and |1/(2p+2+iμω)| with μ = ν+s, where |μ| ≥ m. A row of
-the block has |μ| ≤ M, so it needs |s| ≥ |ν| − M. ∎
+*Proof.* The recursion does not see ν except through |1/(2p+1+iμω)| and |1/(2p+2+iμω)| with μ = ν+s, where |μ| ≥ m. A
+row of the block has |μ| ≤ M, so it needs |s| ≥ |ν| − M. ∎
 
 Lemmas 6 to 8 cover every column: p ≥ J+2 (Lemma 7); p ≤ J+1 and |ν| > ν₁ (Lemma 8); the rest are computed.
 
@@ -311,9 +311,9 @@ Here b₁ = b/(1−b). Any ΔE with right side ≤ ΔE will do.
 **Lemma 9.** For r_* < s the second derivative of Φ has norm at most 2(g(s) − g(0))/(s − r_*)² on ‖v‖ ≤ r_*.
 
 *Proof.* Expand every field about x̄. Each increment is a power series in v whose majorant has nonnegative coefficients
-and satisfies the relations above, with c(x̄+v) = c(x̄) exp(½∫ΔE). So g majorizes Φ(x̄+v) − Φ(x̄) from degree one on, and
-its second derivative at r_* majorizes D²Φ there. Cauchy's estimate on the circle of radius s − r_* about r_* gives the
-bound, and the terms of degree 0 and 1 do not enter g″. ∎
+and satisfies the relations above, with c(x̄+v) = c(x̄) exp(½∫ΔE). So g majorizes Φ(x̄+v) − Φ(x̄) from degree one on,
+and its second derivative at r_* majorizes D²Φ there. Cauchy's estimate on the circle of radius s − r_* about r_* gives
+the bound, and the terms of degree 0 and 1 do not enter g″. ∎
 
 So Z₂ = a†·2(g(s) − g(0))/(s − r_*)².
 
@@ -327,5 +327,5 @@ The intervals are checked to cover [0, 1/2000] with exact rationals.
 
 ## 11. What is trusted
 
-python-flint (arb, acb, fmpz_poly) for exact and ball arithmetic. numpy and Apple Accelerate for float64 matrix products,
-with the standard bound |fl(MN) − MN| ≤ γ_n|M||N|, which assumes a conventional product and IEEE arithmetic.
+python-flint (arb, acb, fmpz_poly) for exact and ball arithmetic. numpy and Apple Accelerate for float64 matrix
+products, with the standard bound |fl(MN) − MN| ≤ γ_n|M||N|, which assumes a conventional product and IEEE arithmetic.
