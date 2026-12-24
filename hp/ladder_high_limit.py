@@ -3,7 +3,8 @@
 (#1326). As third_solution_limit.py, whose method this is: Delta, 2 pi / Delta and the amplitude A are interpolated by the
 polynomial in t = 1/(D - 2) through the K points of largest D and read at t = 0. A solution's points are the rows at M 32
 of its own run folder (fourth, fifth; not fourth_plain and the like), at each D the one with the most harmonics free, or
-with --kf=N the one with N. w_over_winf = Delta_known(inf) / Delta(inf). The two controls use the same D, K and code: the
+with --kf=N the one with N. w_over_winf = Delta_known(inf) / Delta(inf). The two controls use the same code and K, on the walked
+D that each has: the
 known solution (data/delta_all.csv), whose limit is known to 24 digits, and the second (data/second_solution.csv), whose
 limit from all its points is SECOND (notes/SECOND_SOLUTION.md section 2). The quoted range is max - min over K = 4 to 7
 (degrees 3 to 6); it is not a bound.
@@ -33,18 +34,22 @@ Z2 = dict(Delta="1.297545", A="4.935217")
 WINDOW = dict(Delta="5e-3", A="1e-2")  # Delta absolute, A relative
 
 
-def main():
-    opt = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
-    mp.mp.dps = 40
-    kf = int(opt.get("kf", "0"))
+def walked_rows(kf=0):
+    """{solution: {D: (Delta, A)}}: M 32 rows of each solution's own run folder, the most free harmonics, or kf of them"""
     walked = {}
     for r in sorted(data("ladder_high_D.csv"), key=lambda r: int(r["kf"])):
         if r["solution"] in ("fourth", "fifth") and r["state"].split("/")[0] == r["solution"] and r["M"] == "32" and (
                 not kf or int(r["kf"]) == kf):
-            d = f"{float(r['D']):g}"
-            walked.setdefault(r["solution"], {})[d] = (mp.mpf(r["Delta"]), mp.mpf(r["A"]))  # the most harmonics last
+            walked.setdefault(r["solution"], {})[f"{float(r['D']):g}"] = (mp.mpf(r["Delta"]), mp.mpf(r["A"]))
     if not walked:
         sys.exit("no rows of solutions 4 or 5")
+    return walked
+
+
+def main():
+    opt = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
+    mp.mp.dps = 40
+    walked = walked_rows(int(opt.get("kf", "0")))
     every = {d for v in walked.values() for d in v}
     second = {r["D"]: mp.mpf(r["Delta"]) for r in data("second_solution.csv")
               if r["solution"] == "second" and r["M"] == "32" and r["released"] == "13" and r["D"] in every}
