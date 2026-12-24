@@ -166,7 +166,7 @@ weighted sums. Its `none` line has every number of the real run. Whole-run contr
 | `C_low` | Cauchy's C / 100 | 0.6519 | 1.20e11 | 0.6519 | closes |
 | `norm` | Tc without weights | 1.670 | 1.20e13 | 2.528 | no |
 | `inverse` | X′ × 2.1 | 1.956 | 2.52e13 | 5.736 | no |
-| `shift` (whole run) | ω + 10⁻⁶ | see REPORT.md | | | no |
+| `shift` (whole run, `nk_point.py`) | ω + 10⁻⁶ after Newton | 0.6518 | ∞ | ∞ | no: R 2.89, r 16.6, exit 1 |
 
 Eight of eleven still close: **a finding**. The two that fail are the two that move the block class (`norm`, `inverse`)
 and the centre (`shift`). A repair would be a check per term that fails when the term is off by 2×.
