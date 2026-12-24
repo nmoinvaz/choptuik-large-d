@@ -45,7 +45,7 @@ dependencies = [
 [[package]]
 name = "multishoot"
 version = "11.0.0"
-source = "git+https://github.com/nmoinvaz/multishoot?rev=d83a072#d83a07285b71a710c64e50f40dfc67f4136ea285"
+source = "git+https://github.com/nmoinvaz/multishoot?rev=9bf29829bfdc1427881ff0e8ff251eb477889e94#9bf29829bfdc1427881ff0e8ff251eb477889e94"
 dependencies = [
  "multidouble",
  "multisolver",
