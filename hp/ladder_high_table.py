@@ -9,7 +9,7 @@ the number of the last free harmonic of p1, h3_h1 the ratio of its harmonics 3 a
 error, and change this stage's Delta minus the one before it of the same solution, D and M. state is relative to the folder
 given.
 
---known compares solution 3's rows with 11 harmonics free with the held rows (released 11) of
+--known compares solution 3's row with the most harmonics free (9 or more) at each D with the held rows (released 11) of
 hp/data/third_solution.csv (on wip/i1326-third-solve) and exits 1 when one is off by more than 1e-7, or none is
 compared. --mutate=row moves each of our Delta by 1e-6, and the comparison must fail.
 """
@@ -52,13 +52,14 @@ def known(table, path, mutate):
     with open(path) as fh:
         held = {Decimal(r["D"]): Decimal(r["Delta"]) for r in csv.DictReader(fh)
                 if r["released"] == "11" and r["solution"] in ("third", "3")}
-    n, bad = 0, 0
+    n, bad, best = 0, 0, {}
     for r in table:
-        if r["solution"] != "third" or r["kf"] != 11 or r["M"] != 32 or Decimal(r["D"]) not in held:
-            continue
+        if r["solution"] == "third" and r["kf"] >= 9 and r["M"] == 32 and Decimal(r["D"]) in held:
+            best[Decimal(r["D"])] = r  # the rows come in order of kf
+    for r in best.values():
         d = Decimal(r["Delta"]) + (Decimal("1e-6") if mutate == "row" else 0) - held[Decimal(r["D"])]
         ok = abs(d) <= BAR
-        print(f"D {r['D']} ({r['folder']}): ours minus the held row {d:.3e}: {'ok' if ok else 'FAIL'}")
+        print(f"D {r['D']} kf {r['kf']} ({r['folder']}): ours minus the held row {d:.3e}: {'ok' if ok else 'FAIL'}")
         n, bad = n + 1, bad + (not ok)
     print(f"{n} rows compared, {bad} off by more than {BAR}")
     return 0 if n and not bad else 1
