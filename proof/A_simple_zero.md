@@ -18,9 +18,10 @@ Let M be odd, and suppose one of the programs of [A_all_truncation.md](A_all_tru
 The proposed proof holds with one change at step 4: it needs neither a radius of y* larger than ρ nor a finite norm at
 ρ. The kernel vector is taken at a radius ρ′ a little below ρ, where the program's operator is still injective.
 
-M: every odd M from 1 to 37, 45, 61, 101, 199 (first program, one run each, A_all_truncation §9.2, not reviewed), every
-odd M ≥ 261 (its Theorem T), and 1 to 25 (second program, *closes*, not reviewed). At M = 1, 3, 5, 7 Theorem A(M)
-already certifies this without H1 ([A_lemmas_M.md](A_lemmas_M.md) §4.2).
+M: every odd M ≥ 261 (Theorem T, *certified*, reviewed in
+[A_all_truncation_review.md](A_all_truncation_review.md)); M from 1 to 37, 45, 61, 101, 199 (first program, one run
+each, A_all_truncation §9.2, not reviewed); odd M from 1 to 25 (second program, *closes*, not reviewed). At M = 1, 3, 5,
+7 the boxes of Theorem A(M) already certify a nonsingular Jacobian without H1 ([A_lemmas_M.md](A_lemmas_M.md) §4.2).
 
 ## 1. The data and S: two counts of M + 1 (*proved*)
 
@@ -48,8 +49,8 @@ invertible and continuous at a*, because S(a*) = 0 gives DS(a*) = 𝔐(a*)Df(a*)
 (Theorem A's J_D) and coefficients against a basis of fast solutions holomorphic in a (Lemma B4.P step 8). D2 is a
 property, not a function. D3 has the same zeros (A_stokes_link §3.2). Its limit c(a) is not shown here to be
 differentiable in a: that needs the limit to be uniform in a. For the linearized jump g below, D3's coefficient exists
-(Levinson) and vanishes only if g ≡ 0, so a′ ↦ (coefficient of g) is injective; the late coefficients of the
-linearized series measure that map (section 8).
+and solution ↦ coefficient is a bijection (Levinson, A_stokes_link §1.2), so a′ ↦ (coefficient of g) is injective. The
+late coefficients of the linearized series measure that map (section 8).
 
 ## 2. The derivative of the sums (*proved*, given H1)
 
@@ -60,13 +61,16 @@ a formal solution of the doubled system
 u^2 Z' = H(u, Z; \omega), \qquad u^2 W' = H_Z(u, Z; \omega)\,W + H_\omega(u, Z; \omega)\,\omega' .
 ```
 
-It is polynomial, and its leading matrix has the same shape as before: the slow rows (x and its variation) vanish at u
-= 0, and both fast blocks are ½I, since the V rows of H have the constant coefficient ½ of V. So it is diagonalizable
-with eigenvalues 0 and ½, and H1 applies with the same sectors and the one singular direction arg u = 0. It gives sums
+It is polynomial. Its leading matrix at u = 0 has zero rows for P, C and their variations, since the P and C rows of H
+are O(u) for every Z. In the V rows, the coefficient of V is ½I + [(C − 1)·] + ½[(C − 1)[(C − 1)·]], which is ½I at
+C(0) = 1. Its derivative along Ŵ carries δC(0) = 0, as C(0) = 1 for every a. So δV in the doubled V rows has the
+block ½I, and V does not enter them: the leading matrix is diagonalizable with eigenvalues 0 and ½. H1 applies with the
+same sectors and the one singular direction arg u = 0 (*checked* numerically at random data by `simple_zero_check.py`). It gives sums
 (Z^±, W^±) with Ŵ as Gevrey-1 expansion of W^±, and Z^± are the sums of Ẑ as before.
 
 S needs W^± = ∂_(a′)Z^±. [B3_borel.md](B3_borel.md) §7.2, Lemma B4.P (*proved*, given H1): Z^±(u; a) is holomorphic in
-a near a*, and on the ray arg u = ±3π/4, |u| ≤ r, |Z^± − Ẑ_N| ≤ C_N|u|^N uniformly on a ball of a. By Cauchy's
+a near a*, and on the ray arg u = ±3π/4, |u| ≤ r, |Z^± − Ẑ_N| ≤ C_N|u|^N uniformly on a ball of a (step 4 of its
+proof). By Cauchy's
 estimate on that ball, ∂_(a′)Z^± − Ŵ_N = O(|u|^N) on the ray. So e = ∂_(a′)Z^± − W^± solves u²e′ = H_Z(u, Z^±)e there
 and is O(|u|^N) for every N.
 
@@ -98,7 +102,7 @@ the change of basis drops out: DS(a*)a′ is the fast part of g(u1). Suppose it 
 §3.2, the linear lemma) applies to g, and its proof shows |x| ≤ 16Ku|f| on (0, u1], u1 ≤ 1/(16K). So f(u1) = 0 forces
 g(u1) = 0, hence g ≡ 0. Contradiction: **DS(a*)a′ = 0 implies W⁺ = W⁻.**
 
-u1 is chosen at a*, below 1/(16K), ρ and the radius of the sectors. K grows with M (at least like (M + 1)ω), so u1
+u1 is chosen at a*, below 1/(16K), ρ and the radius of the sectors. K is of order Mω (A_stokes_link §3.2), so u1
 shrinks with M. That is allowed: M is fixed.
 
 ## 4. Then the linearized series converges and lies in a kernel (*proved*, given H1)
@@ -109,7 +113,7 @@ solves u²h′ = H_Z(u, y*)h + H_ω(u, y*)ω′, whose coefficients are analytic
 So h, analytic near 0, is analytic in |u| < ρ.
 
 The derivative of the program's map is injective at ρ: each program closes with ‖I − A†DF(x*)‖ \lt 1 (its Z plus the
-second-derivative term, A_all.md Lemma 2; A_cut_second §5), A† its approximate inverse acting on the scaled
+second-derivative term, A_all.md Lemma 2; A_cut_second §3), A† its approximate inverse acting on the scaled
 coefficients Y_(j,μ)ρ^j.
 
 **Lemma R** (*proved*). Let DF_ρ′ be the derivative at x* in the coefficients scaled by ρ′, with the same A†. Then ‖I −
