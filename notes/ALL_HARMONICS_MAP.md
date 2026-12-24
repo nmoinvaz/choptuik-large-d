@@ -219,10 +219,11 @@ for R-S, which needs at least the second argument and uniformity in M.
 
 ## 4. (b) What local uniqueness does not exclude
 
-T1 to T3 say that F has one zero in a ball. The ball has radius r = 6.14×10⁻¹³ (box), and by the inequalities of Lemma
-2 the zero is the only one in a ball of radius (1 − Z)/C = 9.04×10⁻¹⁰, which is 1472 r (`box_rate.py`, exit 0; this
-uses C as the file gives it, found for radius r, and its Cauchy estimate changes by a factor not computed here). Not
-excluded:
+T1 to T3 say that F has one zero in a ball. The ball has radius r = 6.14×10⁻¹³ (box), and by the inequalities of Lemma 2
+the zero is the only one in a ball of radius (1 − Z)/C = 9.04×10⁻¹⁰, which is 1472 r (`box_rate.py`, exit 0; this uses C
+as the file gives it, found for radius r. By the Cauchy estimate behind it, C(r) = 4S/(r₂ − r)², so for a larger radius
+it is multiplied by ((r₂ − r)/(r₂ − r_u))², which is 1 + 2×10⁻⁹ for r₂ near 1; the file does not store r₂, and the
+radius is any one below (1 − Z)/C). Not excluded:
 
 1. **Other zeros of F farther away.** Lemma 2 says nothing outside the ball.
 2. **The excited echoing solutions.** The second, third and fourth solutions at D = ∞ have other Δ and larger |Y(0, ·)|
@@ -396,7 +397,7 @@ neighboring D, 2230 and 2232 (`conv.py` states): j = 0 distance 6.81×10⁻⁶ a
 
 | claim | status |
 |---|---|
-| F at D = 2231 has exactly one zero within 3.07×10⁻¹² of the saved center, and only one within 1.40×10⁻⁹ | *closes* (Lemma 2, `nk_point.py`); the second part needs C at that radius, not rerun |
+| F at D = 2231 has exactly one zero within 3.07×10⁻¹² of the saved center, and only one within 1.40×10⁻⁹ | *closes* (Lemma 2, `nk_point.py`); the second part uses C(r)·((r₂ − r)/(r₂ − r_u))², and the log gives r₂ = 0.93, so C grows by 3×10⁻⁹ in relative size and the radius is 1.40×10⁻⁹ to 8 digits. `nk_point.py` was not run at r_u |
 | a solution of the exact equations with convergent series, real Y, within that radius of the center in ‖·‖ is that zero | follows from the first (Lemma 2) |
 | the stored state's ω equals the zero's to 10⁻¹⁷ | comparison of digits: it is 8.5×10⁻¹⁸ from the center, which is within r of the zero |
 | the first row of the stored state is near the zero's | comparison of digits: 2.6×10⁻¹³ from the center's first row, which is within r = 3.07×10⁻¹² of the zero's (Lemma 2), so within 3.3×10⁻¹² of the zero's. The margin to the uniqueness radius is 1.4×10⁻⁹ |
@@ -453,7 +454,8 @@ only.
 
 - No review of `A_all.md` and its companions. The status words are those they carry.
 - No certificate at the other ladder D (the run is 10 minutes and 4.4 GB at J 60, M 31).
-- C at the uniqueness radius, and the box at ρ′ for Proposition C3.
+- `nk_point.py` at the uniqueness radius (only the relative change of C, 3×10⁻⁹, is computed above), and the box at ρ′
+  for Proposition C3.
 - No comparison of the solver's fields at x = 0.3 to 0.7 with the certified fields (the solver's series is the same
   recursion, and its nodes after the first come from integrating it).
 - The two arguments of section 3 are not written to the standard of a proof.
