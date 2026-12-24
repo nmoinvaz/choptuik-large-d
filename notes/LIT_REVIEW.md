@@ -3554,14 +3554,15 @@ lacks; a quotation (at most 25 words) with its place.
   theorem of Rouché*, Matematicheskii Sbornik 84 (126), no. 4, 607–629 (1971); English: Math. USSR-Sbornik 13, no. 4,
   603–625 (1971), DOI 10.1070/SM1971v013n04ABEH003702. Crossref gives "I C Gohberg" and "E I Sigal", Mathnet "Gokhberg".
   Checked against Mathnet (Mi sm3169) and Crossref.
-- **Theorem as printed** (Theorem 2.2, English p. 610). "Let A(λ) be an operator-valued function which is normal with
-  respect to a simple closed rectifiable contour Γ bounding a domain G. If an operator-valued function S(λ) which is
-  finitely meromorphic in G and continuous at Γ satisfies the condition ‖A⁻¹(λ)S(λ)‖ < 1 (λ ∈ Γ), then B(λ) = A(λ) +
-  S(λ) is also normal with respect to Γ, and M(B(λ); Γ) = M(A(λ); Γ)." Normal with respect to Γ (§2): finitely
-  meromorphic and of Fredholm type in G, continuous at Γ, and invertible for all λ in G ∪ Γ except at finitely many
-  points, each a normal point. M(A; Γ) is the sum of the multiplicities of the characteristic values in G minus that of
-  the poles; for an analytic family it is the number of zeros with multiplicity, and for a matrix function the order of
-  the zeros of its determinant.
+- **Theorem as printed** (Theorem 2.2, English p. 610; the text layer garbles the formulas, so the norm condition is
+  read as ‖A⁻¹(λ)S(λ)‖ < 1 for λ ∈ Γ). "Let A(λ) be an operator-valued function which is normal with respect to a simple
+  closed rectifiable contour Γ bounding a domain G. If an operator-valued function S(λ) which is finitely meromorphic in
+  G and continuous at Γ satisfies the condition [‖A⁻¹(λ)S(λ)‖ < 1 on Γ], then B(λ) = A(λ) + S(λ) is also normal with
+  respect to Γ, and M(B(λ); Γ) = M(A(λ); Γ)." Normal with respect to Γ (§2): finitely meromorphic and of Fredholm type
+  in G, continuous at Γ, and invertible for all λ in G ∪ Γ except at finitely many points of G, each a normal point.
+  M(A; Γ) is the sum of the multiplicities M = N − P (null minus polar multiplicity, §1) over the characteristic values
+  and poles in G. For an analytic family P = 0, so it is the number of zeros with multiplicity; for a matrix function
+  that is the order of the zeros of its determinant (*inferred* from the definitions).
 - **Does our use have the hypotheses?** `A_all_modes.md` §2 takes 1 − K(λ) with K compact and analytic for Re λ > −1: it
   is analytic and of Fredholm type, so normal wrt Γ when invertible on Γ. The theorem is stated with the exact inverse
   and the norm of A⁻¹S. The note's condition is on 1 − X′(1 − K_s), with X′ the bordered inverse of the block and
@@ -3584,9 +3585,9 @@ lacks; a quotation (at most 25 words) with its place.
   grid points are equidistant. Case 1 of the paper (equidistant points) is a different bound.
 - **Does our use match?** `nk_box.py` uses the nodes cos(π(2k + 1)/2K), k = 0..K − 1, which are the zeros of T_K, with d
   < N. That is case 2: the constant 1/cos(πd/2N) and the hypothesis d < N agree. The note's step to Banach values (apply
-  a functional, and for a complex functional take Re(e^{iφ}ℓ∘p), a real polynomial of the same degree with
-  |q(x_i)| ≤ max |p(x_i)|) is right: the maximum of |p| at x* is reached by the real part with the phase that makes
-  p(x*) real.
+  a functional, and for a complex functional take Re(e^{iφ}ℓ∘p), a real polynomial q of the same degree whose values at
+  the nodes are at most max |p(x_i)| in size) is right: the maximum of |p| at x* is reached by the real part with the
+  phase that makes p(x*) real.
 - **Check by computation** (`~/out361lit3/scripts/ez_check.py`, a linear program per evaluation point on 801 points; log
   `ez_check.log`). The largest ratio of sup |p| to the largest |p(x_i)| over real polynomials of degree d at the zeros
   of T_N is below the formula in every case run, and **equal to it for N = 6, d = 3 (1.414214)**, so the constant cannot
@@ -3601,12 +3602,11 @@ lacks; a quotation (at most 25 words) with its place.
 - **Theorem as printed** in the source file of the chapter (`chap8.m`, the book's site, chebfun.org/ATAP, SHA-256
   42e5252f…; page and edition of the printed copy not seen). **Theorem 8.1** (Chebyshev coefficients of analytic
   functions): "Let a function f analytic in [−1, 1] be analytically continuable to the open Bernstein ellipse E_ρ, where
-  it satisfies
-  |f(x)| ≤ M for some M. Then its Chebyshev coefficients satisfy |a₀| ≤ M and |a_k| ≤ 2Mρ^(−k), k ≥ 1." **Theorem 8.2**
-  (Convergence for analytic functions): "If f has the properties of Theorem 8.1, then for each n ≥ 0 its Chebyshev
-  projections satisfy ‖f − f_n‖ ≤ 2Mρ^(−n)/(ρ − 1) (8.2) and its Chebyshev interpolants satisfy ‖f − p_n‖ ≤ 4Mρ^(−n)/(ρ
-  − 1) (8.3)." The proof cites (4.8), f − f_n = Σ_{k>n} a_k T_k. E_ρ is the ellipse with foci ±1 and the sum of its
-  semi-axes equal to ρ (Bernstein ellipse, chapter 8).
+  it satisfies |f(x)| ≤ M for some M. Then its Chebyshev coefficients satisfy |a₀| ≤ M and |a_k| ≤ 2Mρ^(−k), k ≥ 1."
+  **Theorem 8.2** (Convergence for analytic functions): "If f has the properties of Theorem 8.1, then for each n ≥ 0 its
+  Chebyshev projections satisfy ‖f − f_n‖ ≤ 2Mρ^(−n)/(ρ − 1) (8.2) and its Chebyshev interpolants satisfy ‖f − p_n‖ ≤
+  4Mρ^(−n)/(ρ − 1) (8.3)." The proof cites (4.8), f − f_n = Σ_{k>n} a_k T_k. E_ρ is the ellipse with foci ±1 and the sum
+  of its semi-axes equal to ρ (Bernstein ellipse, chapter 8).
 - **Our use** (`A_all.md` §7, `nk_box.py`): ε = 2Bϱ^(−d)/(ϱ − 1) for the Chebyshev series cut after degree d. That is
   (8.2) with n = d, M = B, ρ = ϱ, so the constant and the hypotheses agree. Three points: the **coefficient bound is
   Theorem 8.1 and the truncation bound is Theorem 8.2** in this source, so a citation of "Theorem 8.2" is right for ε
