@@ -7,9 +7,11 @@ rounding noise, about 1e-66 to 1e-60), and jarc_cert's main() is run on those at
 contraction and Gamma are then those of a series whose zeros are not exact. jarc_cert's own bar on the dropped values (1e-50) does not see
 them, since they are below it: what fires is the closure, or the second implementation's comparison.
 
-    python3 jarc_zeros_inject.py --M=1 --L0=45 --rec=lc.jsonl --check=chk.json [--which=all|resid|series] [--scale=1e3] [--json=out.json]
+    python3 jarc_zeros_inject.py --M=1 --L0=45 --rec=lc.jsonl --check=chk.json [--which=all|resid|series|parity] [--scale=1e3] [--json=out.json]
 The other options are jarc_cert.py's. `resid` = the residual atoms (tau_D, tau_v, tau_b, rho_4: dropped orders below K and K + 1 in eps), `series` =
-every other atom (parities, vanishing orders at x = 0, the eps^0 terms of S, beta, c - 1, Gamma, det).
+every other atom (parities, vanishing orders at x = 0, the eps^0 terms of S, beta, c - 1, Gamma, det), `parity` = only the wrong-parity powers of x
+of every atom whose order in eps and in x is otherwise allowed (the one kind the bound algebra does not refuse: the run then goes through and its
+Gamma can be compared with the certificate's: `--json=` writes it).
 Exit status is jarc_cert's: 1 means the certificate refuses (the control caught it). Needs python-flint 0.9.0; no 80-bit longdouble.
 """
 import os
@@ -32,7 +34,7 @@ SIZE = [None]
 def struct_vec_inject(v, jmin=None, m0=0, parity=None):
     """b8m_atoms.struct_vec with each dropped coefficient set to SIZE * SCALE instead of 0 (kinds per WHICH)"""
     resid = jmin is not None and jmin >= 4
-    use = WHICH == "all" or (WHICH == "resid" and resid) or (WHICH == "series" and not resid)
+    use = WHICH == "all" or (WHICH == "resid" and resid) or (WHICH == "series" and not resid) or WHICH == "parity"
     out, rem = {}, arb(0)
     for k, p in v.items():
         q = {}
@@ -43,7 +45,8 @@ def struct_vec_inject(v, jmin=None, m0=0, parity=None):
                 if drop:
                     u = arb(abs(cf).upper())
                     rem = u if u > rem else rem
-                    cs.append(acb(SIZE[0] * SCALE) if use and SIZE[0] else acb(0))
+                    only_parity = (jmin is None or j >= jmin) and m >= m0                 # the wrong-parity powers of x alone
+                    cs.append(acb(SIZE[0] * SCALE) if use and SIZE[0] and (WHICH != "parity" or only_parity) else acb(0))
                 else:
                     cs.append(cf)
             qq = acb_poly(cs)
