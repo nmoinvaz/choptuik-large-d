@@ -11,7 +11,7 @@ cubic-spline interpolated in x (good_lines.py: linear in x). The derivative in x
 is positive everywhere exactly when neighboring lines do not touch. Exit 1 if a line fails, if y <= 0, or if a comparison
 is above its bar.
 
-planted: omega = 2, lines x = s (1 + 0.1 cos 2 theta), lam(s) = s + 0.2 sin(2 pi s), not monotone in s. --exact compares
+planted: omega = 2, lines x = s h0(theta), h0 = 1 + 0.1 cos 2 theta + 0.01 cos 10 theta, lam(s) = s + 0.2 sin(2 pi s), not monotone in s. --exact compares
 with these.
 """
 import sys
@@ -22,18 +22,20 @@ from scipy.interpolate import CubicSpline
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 kw = dict((a[2:].split("=", 1) + ["1"])[:2] for a in sys.argv[1:] if a.startswith("--"))
-E, W = 0.1, 2.0                                     # the planted field's amplitude and omega
+W = 2.0                                             # the planted field's omega
 
 
 def plam(s): return s + 0.2 * np.sin(2 * np.pi * s)
 
 
+def ph0(th): return 1 + 0.1 * np.cos(2 * th) + 0.01 * np.cos(10 * th)
+
+
 def planted():
     M, xi = 64, np.linspace(0.02, 1, 300)
     th = np.pi * np.arange(M) / M
-    h0 = 1 + E * np.cos(2 * th)
-    s = xi[:, None] / h0
-    c = s * (h0 + 2 * W * E * np.sin(2 * th)) / plam(s)
+    s = xi[:, None] / ph0(th)
+    c = s * (ph0(th) + W * (0.2 * np.sin(2 * th) + 0.1 * np.sin(10 * th))) / plam(s)
     np.savez(args[1], xi=xi, c=c, h=np.zeros(M), valley=[0, 0], omega=W, M=M, D="planted")
     return 0
 
@@ -163,9 +165,8 @@ def solve():
         print(f"against {kw['against'].rsplit('/', 1)[-1]}: largest |lam difference| {dl:.2e}, largest |x difference|/x0 {dx:.2e} (bar {bar:g})")
         ok = ok and dl < bar and dx < bar
     if "exact" in kw:
-        h0 = 1 + E * np.cos(2 * th)
-        s = x0s / (1 + E)
-        dl, dx = np.abs(lams - plam(s)).max(), (np.abs(xs - np.outer(s, h0)) / x0s[:, None]).max()
+        s = x0s / ph0(0.0)
+        dl, dx = np.abs(lams - plam(s)).max(), (np.abs(xs - np.outer(s, ph0(th))) / x0s[:, None]).max()
         bar = float(kw.get("bar", 1e-6))
         print(f"against the planted lines: largest |lam error| {dl:.2e}, largest |x error|/x0 {dx:.2e} (bar {bar:g})")
         ok = ok and dl < bar and dx < bar
