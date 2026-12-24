@@ -6,7 +6,7 @@
     conv_ladder.py full OUT.csv --high=ladder_high_D.csv [--add=FILE.csv]
         the full solves each point is compared with: from hp/data/ladder_high_D.csv (wip/i1326-highladder), the row of the largest kf of each
         solution and D, the last one in the file; with --add (columns solution,D,Delta,source) the values that are not in it
-    conv_ladder.py table RAW.csv FULL.csv OUT.csv [--mutate=swap]
+    conv_ladder.py table RAW.csv[,RAW.csv...] FULL.csv OUT.csv [--mutate=swap]
         data/conv_ladder.csv: for each solution and D the last three solves of its ladder, (M1, J0), (M2, J0), (M2, J1): change by M = Delta(M2, J0) - Delta(M1, J0),
         change by J = Delta(M2, J1) - Delta(M2, J0), difference from the full solve = Delta(M2, J1) - Delta_full. The changes are estimates from the ladder, not enclosures.
     conv_ladder.py check [--mutate=swap|full]
@@ -17,21 +17,22 @@ import os
 import sys
 import time
 
-RAW = ["solution", "D", "M", "J", "a", "R", "Delta", "A", "w_over_winf", "seconds"]
-OUT = ["solution", "D", "M", "J", "a", "R", "Delta", "A", "w_over_winf", "change_M", "change_J", "diff_full", "full_source"]
+RAW = ["solution", "D", "M", "J", "a", "R", "Delta", "A", "w_over_winf", "seconds", "R_ulp_floor"]
+OUT = ["solution", "D", "M", "J", "a", "R", "R_ulp_floor", "Delta", "A", "w_over_winf", "change_M", "change_J", "diff_full", "full_source"]
 
 
 def run(state, raw, solution, ladder, states=None):
     import numpy as np
     from conv_v import ConvV, newton
+    from conv_walk import accepted, ulp_floor
     z = np.load(state); t = ConvV(int(z["M"]), int(z["J"]), float(z["a"]), float(z["e"])); x = z["x"]; D = "inf" if t.e == 0 else f"{2 + 1 / t.e:.10g}"
     new = not os.path.exists(raw); f = open(raw, "a", newline=""); wr = csv.writer(f)
     if new: wr.writerow(RAW)
     for M, J in ((int(p), int(q)) for p, q in (v.split(":") for v in ladder.split(","))):
         t0 = time.time(); q = ConvV(M, J, t.a, t.e); x, r, st = newton(q, q.lift(t, x), it=25); r = np.linalg.norm(q.res(x)); h = q.report(x); t = q
-        print(f"sol {solution} D {D} M {M} J {J}: |R| {r:.1e} Delta {h['Delta']:.12f} A {h['A']:.9f} w/w_inf {h['w']:.9f}  {time.time() - t0:.0f} s", flush=True)
-        if r > 1e-10: sys.exit("|R| above 1e-10: nothing written for this point")
-        wr.writerow([solution, D, M, J, t.a, f"{r:.1e}", f"{h['Delta']:.14f}", f"{h['A']:.12f}", f"{h['w']:.12f}", f"{time.time() - t0:.0f}"]); f.flush()
+        fl = ulp_floor(q, x); print(f"sol {solution} D {D} M {M} J {J}: |R| {r:.1e} (floor {fl:.1e}) Delta {h['Delta']:.12f} A {h['A']:.9f} w/w_inf {h['w']:.9f}  {time.time() - t0:.0f} s", flush=True)
+        if not accepted(r, fl, 1e-10, 10.0): sys.exit(f"|R| above 1e-10 and above 10 times the ulp floor {fl:.1e}: nothing written for this point")
+        wr.writerow([solution, D, M, J, t.a, f"{r:.1e}", f"{h['Delta']:.14f}", f"{h['A']:.12f}", f"{h['w']:.12f}", f"{time.time() - t0:.0f}", f"{fl:.1e}"]); f.flush()
         if states: os.makedirs(states, exist_ok=True); np.savez(os.path.join(states, f"s{solution}_D{D}_M{M}_J{J}.npz"), M=M, J=J, a=t.a, e=t.e, x=x, D=D)
     f.close()
 
@@ -50,17 +51,18 @@ def full(out, high, add):
 def table(raw, fullcsv, out, mutate=None):
     from mpmath import mp, mpf
     mp.dps = 30; fl = {(r["solution"], r["D"]): r for r in csv.DictReader(open(fullcsv))}; groups = {}
-    for r in csv.DictReader(open(raw)): groups.setdefault((r["solution"], r["D"]), []).append(r)
+    for path in raw.split(","):
+        for r in csv.DictReader(open(path)): groups.setdefault((r["solution"], r["D"]), []).append(r)
     wr = csv.writer(open(out, "w", newline="")); wr.writerow(OUT)
     for (s, D), g in groups.items():
         if len(g) < 3: raise SystemExit(f"solution {s} D {D}: fewer than 3 solves")
         a, b, c = g[-3:]
         if not (int(a["M"]) < int(b["M"]) == int(c["M"]) and int(a["J"]) == int(b["J"]) < int(c["J"])): raise SystemExit(f"solution {s} D {D}: the last three are not (M1, J0), (M2, J0), (M2, J1)")
-        if max(float(r["R"]) for r in (a, b, c)) > 1e-10: raise SystemExit(f"solution {s} D {D}: |R| above 1e-10")
+        if any(float(r["R"]) > max(1e-10, 10 * float(r.get("R_ulp_floor") or 0)) for r in (a, b, c)): raise SystemExit(f"solution {s} D {D}: |R| above 1e-10 and above 10 times the ulp floor")
         d = [mpf(r["Delta"]) for r in (a, b, c)]; cm, cj = d[1] - d[0], d[2] - d[1]
         if mutate == "swap": cm, cj = cj, cm
         f = fl.get((s, D)); df = d[2] - mpf(f["Delta"]) * (1 + (mpf("1e-6") if mutate == "full" else 0)) if f else None
-        wr.writerow([s, D, c["M"], c["J"], c["a"], c["R"], c["Delta"], c["A"], c["w_over_winf"], mp.nstr(cm, 3), mp.nstr(cj, 3), mp.nstr(df, 3) if f else "", f["source"] if f else ""])
+        wr.writerow([s, D, c["M"], c["J"], c["a"], c["R"], c.get("R_ulp_floor", ""), c["Delta"], c["A"], c["w_over_winf"], mp.nstr(cm, 3), mp.nstr(cj, 3), mp.nstr(df, 3) if f else "", f["source"] if f else ""])
 
 
 def check(mutate):
@@ -68,7 +70,7 @@ def check(mutate):
     d = tempfile.mkdtemp(); raw, fl, out = (os.path.join(d, n) for n in ("raw.csv", "full.csv", "out.csv"))
     with open(raw, "w", newline="") as f:
         wr = csv.writer(f); wr.writerow(RAW)
-        for M, J, v in ((13, 80, "1.00000000000000"), (17, 80, "1.00000100000000"), (17, 120, "1.00000100300000")): wr.writerow([3, "46", M, J, 0.05, "1.0e-14", v, "4.2", "0.88", 1])
+        for M, J, v in ((13, 80, "1.00000000000000"), (17, 80, "1.00000100000000"), (17, 120, "1.00000100300000")): wr.writerow([3, "46", M, J, 0.05, "1.0e-14", v, "4.2", "0.88", 1, "1.0e-15"])
     with open(fl, "w", newline="") as f: wr = csv.writer(f); wr.writerow(["solution", "D", "Delta", "source"]); wr.writerow([3, "46", "1.00000100200000", "planted"])
     table(raw, fl, out, mutate); r = next(csv.DictReader(open(out))); bad = 0
     for col, want in (("change_M", 1e-6), ("change_J", 3e-9), ("diff_full", 1e-9)):
