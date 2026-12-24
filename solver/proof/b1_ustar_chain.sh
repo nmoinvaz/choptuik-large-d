@@ -15,6 +15,10 @@
 # Chain B of the note: bash b1_ustar_chain.sh outB 0.01199025 0.1095 0.00888 67 b1_ustar_h8_L67_zb0.0092.json 0.139 1,1000,10,20
 # Chain E7 (u* = 0.01359556, r1 = 0.00888, L0 = 62.5, pad 1e-8; H8 = h8.json of the E7 folder, record of B8 at L0 62.5; about 70 min):
 #   bash b1_ustar_chain.sh --ball=tight --cells=panel outE7 0.01359556 0.1166 0.00888 62.5 H8.json 0.139 1,1000,10,20 1e-8
+# Chain E7's M records (b1_ustar_E7_M_rev.json, b1_ustar_E7_M_second.json), in a folder of symlinks to this one that holds the chain's b5_path.json and
+#   j1_h2.json as b1_ustar_E7_b5_path.json and b1_ustar_E7_j1_h2.json: python3 b1_ustar_M_rev.py --chains=E7 --ball=tight --json=b1_ustar_E7_M_rev.json
+#   and python3 b1_ustar_M_second.py --chains=E7 --ball=tight --json=b1_ustar_E7_M_second.json (30 s each); the other three records are the chain's
+#   b5_path.json, ift.json and jscan.json copied to b1_ustar_E7_{b5_path,ift,jscan}.json.
 # Chain A: 0.01050625 0.1025 0.0088792 73 b1_ustar_h8_L73_zb0.0092.json 0.139 1,1000,10,20.  Chain C: 0.012996 0.114 0.00888 65 ... 1,2000,10,20 1e-9
 # Exit codes are written to OUT/done.txt ("(1 = caught)" marks a control). Needs python-flint 0.9.0; no 80-bit longdouble. Run one chain per OUT.
 set -u
