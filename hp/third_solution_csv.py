@@ -22,8 +22,11 @@ Where h13_z1/D<D>_full has an end state, a further row has harmonic 13 free, fro
 residual it stopped at and note says so. Its error is the larger of the first Newton step of the same solve with harmonic
 15 free (h15_z1/D<D>_full) and the largest change of Delta among the harmonic 13 solve's steps after the second, which are
 steps at the floor. It is not a bound, and open where there is no harmonic 15 solve. The harmonic 15 solve's own end state
-is a last row, released 15, with error open: nothing frees harmonic 17. At D 47 it moves Delta by 7.0e-9, at D 360 and 1291
-by no more than the steps at its floor.
+is a last row, released 15, with error open: nothing frees harmonic 17. It moves Delta by up to 7.0e-9 at D 47 to 80, by
+2.6e-9 at D 300, and by less than 1e-15 at D 250 and from 360 up. At D 300 and 1291 the harmonic 13 shift from held is larger
+than at a smaller D, unlike at every other D from 250 up. The two full solve rows at those D have error open and say so: the
+cause is not known. A full solve from the held state at D 300 with harmonic 15 free did not converge in 12 steps
+(h15_from_held/D300_full), so it decides nothing.
 
     python3 third_solution_csv.py RAW/I1326-mm5/third --csv=data/third_solution.csv
     python3 third_solution_csv.py RAW/I1326-mm5/third --check=data/third_solution.csv [--mutate=low]
@@ -124,6 +127,23 @@ def full_row(raw, D, parts, held, kf):
             str(meta["kc"]), s.mp.nstr(amp, 20), err, "" if err == "open" else FULL_IS, note]
 
 
+def flag_out_of_line(out):
+    """Mark the full solves of a D from 250 up whose harmonic-13 shift from held is larger than at a smaller D."""
+    shifts = sorted((float(r[1]), abs(float(r[5])), r[1]) for r in out
+                    if r[0] == "third" and r[3] == "13" and float(r[1]) >= 250)
+    least, bad = float("inf"), set()
+    for _, shift, D in shifts:
+        if shift > least:
+            bad.add(D)
+        else:
+            least = shift
+    for r in out:
+        if r[0] == "third" and r[1] in bad and r[3] in ("13", "15"):
+            r[11], r[12] = "open", ""
+            r[13] += "; out of line: the harmonic-13 shift exceeds that at a smaller D"
+    return out
+
+
 def rows(raw, parts):
     out = stage_rows(raw, parts)
     last = {(r[0], r[1]): i for i, r in enumerate(out)}
@@ -137,7 +157,7 @@ def rows(raw, parts):
         out.insert(i + 1, full_row(raw, D, parts, held, 13))
         if full_end(raw, D, 15):
             out.insert(i + 2, full_row(raw, D, parts, held, 15))
-    return out
+    return flag_out_of_line(out)
 
 
 s.rows = rows

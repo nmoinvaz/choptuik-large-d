@@ -8,9 +8,11 @@ solution (data/delta_all.csv), whose limit is known to 24 digits, and the second
 all its points is SECOND (notes/SECOND_SOLUTION.md section 2). Their errors are the size to expect of the third's at that D
 set. The quoted spread is max - min over K = 4 to 7 (degrees 3 to 6); it is not a bound.
 
-    python3 third_solution_limit.py [--csv=data/third_solution_limit.csv] [--rows=held] [--mutate=point]
+    python3 third_solution_limit.py [--rows=held] [--csv=data/third_solution_limit.csv] [--mutate=point]
 
---rows=held takes each D's row with harmonic 13 held instead, to size what freeing it changes. Exit 1 when a control's limit is
+--rows=held takes each D's row with harmonic 13 held instead, to size what freeing it changes. The table's released column
+says which rows a line used. data/third_solution_limit.csv is from --rows=held: the harmonic 13 free rows fail the left-out test
+(at D 58, 80, 250, 300 and 896), so they write no table. Exit 1 when a control's limit is
 off by more than CONTROL, or a left-out point of the third is off by more than LEFT_OUT. --mutate=point moves Delta at D 519 of
 the third and of the second by 1e-6 and must fail.
 """
@@ -75,7 +77,8 @@ def main():
                      mp.nstr(w, 3), ""])
         if abs(v - third[d]) > mp.mpf(LEFT_OUT):
             bad.append(f"third: D {d} left out is off by {mp.nstr(v - third[d], 3)}")
-    head = ["solution", "kind", "points", "used", "lowest_D", "D", "value", "error", "largest_weight", "w_over_winf"]
+    head = ["solution", "kind", "points", "used", "lowest_D", "D", "value", "error", "largest_weight", "w_over_winf", "released"]
+    rows = [r + [released] for r in rows]
     for r in [head] + rows:
         print("  ".join(f"{x:>10s}" for x in r))
     print("\n".join(f"FAIL {b}" for b in bad) or "PASS: the two controls and the third's left-out points")
