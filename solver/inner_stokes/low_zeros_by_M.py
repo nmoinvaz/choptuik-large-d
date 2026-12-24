@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Low-frequency zeros of the D = infinity problem besides x2, by the number of harmonics M (#1326). x2's table is
-x2_zero_by_M.py's. "new" is the M = 3 zero near (A, omega/omega_inf) = (7.012, 0.5025).
+x2_zero_by_M.py's. "new" is the M = 3 zero near (A, omega/omega_inf) = (7.012, 0.5025). "x1" at M = 3 is
+hp/i1080/zeros.csv's row; its M = 5 row is the zero that Newton in (A, omega) on r1 (third_zero.py locate) reaches from
+that M = 3 place, which does not show by itself that it is x1's continuation.
 
     python3 solver/inner_stokes/low_zeros_by_M.py RAW/I1326-macm3-lowzero solver/inner_stokes/data/low_zeros_by_M.csv
 
@@ -20,7 +22,9 @@ from math import hypot
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RADII = ("0.15", "0.12")
 # (zero, M, folder of the two records zero_r0.15.json and zero_r0.12.json)
-ZEROS = [("new", 3, "m3new")]
+ZEROS = [("new", 3, "m3new"), ("x1", 5, "x1m5")]
+# rows taken as they are from hp/i1080/zeros.csv
+STORED = [("x1", 3)]
 CONTROL = ("x2", 5, "x2m5")
 
 
@@ -42,10 +46,23 @@ def solved(raw, folder, mutate):
     return out
 
 
+def row(name, M, p, q, method, source):
+    """one CSV row; p = [A, w, B3, C3, ...], q = the same zero's p at M - 2, or None"""
+    F = [p[0]] + [hypot(p[k], p[k + 1]) for k in range(2, M + 1, 2)]
+    ratio = [f"{b / a:.4f}" for a, b in zip(F, F[1:])] + ["", "", ""]
+    return {"zero": name, "M": M, "A": f"{p[0]:.9f}", "w_over_winf": f"{p[1]:.9f}", "F3_over_F1": ratio[0],
+            "F5_over_F3": ratio[1], "F7_over_F5": ratio[2],
+            "shift_from_M_minus_2": f"{hypot(p[0] - q[0], p[1] - q[1]):.4f}" if q else "",
+            "method": method, "source": source}
+
+
 def main(raw, out, mutate=None):
     with open(os.path.join(ROOT, "hp/i1080/zeros.csv")) as fh:
         stored = {(r["zero"], int(r["M"])): r for r in csv.DictReader(fh) if r["zero"].startswith("x") and r["A"]}
     bad, rows, prev = [], [], {}
+    for name, M in STORED:
+        prev[name] = [float(stored[name, M][k]) for k in ("A", "wf", "B3", "C3")]
+        rows.append(row(name, M, prev[name], None, "stored", "hp/i1080/zeros.csv"))
     for name, M, folder in [CONTROL] + ZEROS:
         s = solved(raw, folder, mutate)
         apart = float(max(abs(a - b) for a, b in zip(s[0][0][:2], s[1][0][:2])))
@@ -65,14 +82,8 @@ def main(raw, out, mutate=None):
             if off > 1e-6:
                 bad.append(f"control {name} M = {M}: {off:.1e} from the stored zero")
             continue
-        F = [p[0]] + [hypot(p[k], p[k + 1]) for k in range(2, M + 1, 2)]
-        ratio = [f"{b / a:.4f}" for a, b in zip(F, F[1:])] + ["", "", ""]
-        q = prev.get(name)
-        rows.append({"zero": name, "M": M, "A": f"{p[0]:.9f}", "w_over_winf": f"{p[1]:.9f}", "F3_over_F1": ratio[0],
-                     "F5_over_F3": ratio[1], "F7_over_F5": ratio[2],
-                     "shift_from_M_minus_2": f"{hypot(p[0] - q[0], p[1] - q[1]):.4f}" if q else "",
-                     "method": "m7_zero_mp.py Newton, radii 0.15 and 0.12",
-                     "source": f"I1326-macm3-lowzero/{folder}/zero_r0.15.json"})
+        rows.append(row(name, M, p, prev.get(name), "m7_zero_mp.py Newton, radii 0.15 and 0.12",
+                        f"I1326-macm3-lowzero/{folder}/zero_r0.15.json"))
         prev[name] = p
         print(f"{name} M = {M}: A {p[0]:.9f}, w/w_inf {p[1]:.9f}; full step {step:.1e}, radii differ by {apart:.1e}")
     if bad:
