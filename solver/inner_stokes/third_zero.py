@@ -26,7 +26,11 @@ the raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point 
         within 1e-6, |F7/F5| <= 0.2 and a shift from M 5 to 7 smaller than from M 3 to 5. Exit 0 confirmed, 1 not, 3
         undecided, 4 untuned (a record's inner Newton step above 1e-20); each mutation must lose "confirmed"
     python3 third_zero.py points --grid=D/T_grid.jsonl [--grid=...] --list=list.txt --out=D/T_grid.jsonl --dir=D/pts
-                            [--seed=S_grid.jsonl] [--cpu_limit=s] [--procs=4] [--procs_file=F] [--ordered] [tune options]
+                            [--seed=S_grid.jsonl] [--cpu_limit=s] [--reach=r] [--stones=h] [--procs=4]
+                            [--procs_file=F] [--ordered] [tune options]
+        (--reach: a point waits until a valued point is within r of it, distances in units of --sa and --sw. --stones:
+        after a try with no usable value the midpoint to its start is listed too, and the point waits for it, while
+        that distance is above h. Points still waiting when nothing runs are left without a value and printed.)
         (--seed grids are starts only: a listed point they hold is computed too. A point whose tune uses more than
         --cpu_limit seconds of CPU is stopped and recorded as "no value" with the arc's last step; CPU seconds, so a
         suspended process does not count. It is not tried again.)
@@ -267,9 +271,16 @@ def points(argv):
     limit = [f"--cpu_limit={o['cpu_limit']}"] if "cpu_limit" in o else []
     running, tried, n = {}, {}, 0
 
+    def dist(q, k):
+        return math.hypot((q[0] - k[0]) / scale[0], (q[1] - k[1]) / scale[1])
+    reach, stones = float(o.get("reach", math.inf)), float(o.get("stones", math.inf))
+    wait, dead = {}, set()                       # point -> the stone it waits for; points that have failed
+
     def src(k):
-        c = [q for q in good if q not in tried.get(k, ())]
-        return min(c, key=lambda q: ((q[0] - k[0]) / scale[0]) ** 2 + ((q[1] - k[1]) / scale[1]) ** 2) if c else None
+        if k in wait and (wait[k] in pend or wait[k] in running):
+            return None
+        c = [q for q in good if q not in tried.get(k, ()) and dist(q, k) <= reach + 1e-6]
+        return min(c, key=lambda q: dist(q, k)) if c else None
     pend = list(todo)
     print(f"{len(pend)} points to tune, procs {procs}", flush=True)
     pfile = o.get("procs_file")
@@ -281,12 +292,11 @@ def points(argv):
             except (OSError, ValueError):
                 pass
         while pend and len(running) < procs:
-            k = pend[0] if "ordered" in o else min(
-                pend, key=lambda k: (lambda q: ((q[0] - k[0]) / scale[0]) ** 2 + ((q[1] - k[1]) / scale[1]) ** 2)(src(k)))
+            ready = [(k, q) for k, q in ((k, src(k)) for k in pend) if q is not None]
+            if not ready:
+                break
+            k, q = ready[0] if "ordered" in o else min(ready, key=lambda kq: dist(kq[1], kq[0]))
             pend.remove(k)
-            q = src(k)
-            if q is None:
-                continue
             tried.setdefault(k, set()).add(q)
             n += 1
             f = os.path.join(pdir, f"p{k[0]:.6f}_{k[1]:.6f}_{len(tried[k])}.json")
@@ -298,6 +308,8 @@ def points(argv):
             fh = open(f[:-5] + ".stdout", "w")
             running[k] = (subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, creationflags=LOW), fh, q,
                           time.time(), f)
+        if pend and not running:
+            break
         done = [k for k, v in running.items() if v[0].poll() is not None]
         if not done:
             time.sleep(3)
@@ -330,8 +342,21 @@ def points(argv):
                   f"{' last step ' + str(rec['last_step']) if 'last_step' in rec else ''}", flush=True)
             if ok:
                 good[k] = f
-            elif len(tried[k]) < 2 and rec["status"] != "no value":
+                continue
+            dead.add(k)
+            m = (round((k[0] + q[0]) / 2, 9), round((k[1] + q[1]) / 2, 9))
+            if rec["status"] == "no value":
+                continue
+            if "stones" in o and dist(q, k) > stones and len(tried[k]) < 6:
+                wait[k] = m
+                if m not in good and m not in dead and m not in pend and m not in running \
+                        and key.get(m, {}).get("status") != "no value":
+                    pend.append(m)
                 pend.append(k)
+            elif "stones" not in o and len(tried[k]) < 2:
+                pend.append(k)
+    if pend:
+        print(f"{len(pend)} points left without a value, none in reach: {sorted(pend)[:8]}", flush=True)
     return 0
 
 
