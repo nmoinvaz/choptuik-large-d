@@ -252,8 +252,10 @@ def cmd_b7cx():
         B.OPTS.clear()
         B.OPTS.update(chain)
         H.Inner = lambda rp, b_, f_, box=box, fac=fac: Orig(rp, box, fac)
-        if tag == "complex" and "chain" in OPTS:
-            B.OPTS.pop("paths", None)
+        if tag == "complex":
+            patch_complex()                                  # after the real pass, whose box stays real
+            if "chain" in OPTS:
+                B.OPTS.pop("paths", None)
         r = B.cmd_b7(adj, os.path.join(real_here, "data/A_M_box_M3_1e-10.json"), "0.00855", 1.0, float(OPTS.get("lnmin", "100")), mutate=MUT,
                      lnn_only=float(OPTS["lnn"]) if "lnn" in OPTS else None)
         res[tag] = r
