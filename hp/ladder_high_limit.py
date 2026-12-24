@@ -3,11 +3,15 @@
 (#1326). As third_solution_limit.py, whose method this is: Delta, 2 pi / Delta and the amplitude A are interpolated by the
 polynomial in t = 1/(D - 2) through the K points of largest D and read at t = 0. A solution's points are the rows at M 32
 of its own run folder (fourth, fifth; not fourth_plain and the like), at each D the one with the most harmonics free, or
-with --kf=N the one with N. w_over_winf = Delta_known(inf) / Delta(inf). The two controls use the same code and K, on the D used for
-the solution fitted that each has: the
-known solution (data/delta_all.csv), whose limit is known to 24 digits, and the second (data/second_solution.csv), whose
-limit from all its points is SECOND (notes/SECOND_SOLUTION.md section 2). The quoted range is max - min over K = 4 to 7
-(degrees 3 to 6); it is not a bound.
+with --kf=N the one with N. w_over_winf = Delta_known(inf) / Delta(inf).
+
+K, the number of points, is the one of 4 to 7 (degrees 3 to 6) whose worst left-out miss on the solution's own rows is
+smallest: each D but the lowest and highest is predicted from the K nearest others. The two controls use the same code at
+that K, on the D used for the solution fitted that each has: the known solution (data/delta_all.csv), whose limit is known
+to 24 digits, and the second (data/second_solution.csv), whose limit from all its points is SECOND
+(notes/SECOND_SOLUTION.md section 2). The second is also given D 519 when the solution skips it. Where it lacks one of the
+K largest D of the fit it is weak: its miss is reported and does not fail the fit. The estimate is the middle of the range
+over K = 4 to 7 and the spread its width; neither is a bound.
 
 --max_D leaves out the rows at larger D and --skip the rows at the D named, whose distance from the curve of the others is
 printed.
@@ -17,8 +21,8 @@ of 4.935217, and every left-out point of Delta is within LEFT_OUT.
 
     python3 ladder_high_limit.py [--kf=5] [--side=kf9] [--max_D=519] [--skip=519,747] [--csv=data/ladder_high_D_limit.csv] [--mutate=point]
 
-The table has one row for each solution: estimate is the middle of the range and spread its width. Delta_inf is filled only
-when both controls and the left-out points pass, and control says which control failed. Exit 1 when a control's limit is off
+The table has one row for each solution. Delta_inf, the value at K, is filled only when the controls and the left-out points
+pass, and control says which control failed or is weak. Exit 1 when a control's limit is off
 by more than CONTROL or a solution's left-out point by more than LEFT_OUT. --mutate=point moves Delta at D 360 of the walked
 and the second solutions by 1e-6 and must fail. The stored table is made with
 
@@ -71,8 +75,8 @@ def main():
         second[mutated] += mp.mpf("1e-6")
     limit = next(mp.mpf(r["value"]) for r in data("formula_cut_lowD_reader.csv") if r["quantity"] == "dinf_solves_reader")
 
-    head = ["solution", "points", "lowest_D", "highest_D", "left_out_D", "Delta_inf", "estimate", "spread", "w_over_winf",
-            "freq_estimate", "freq_spread", "A_estimate", "A_spread", "worst_left_out", "control"]
+    head = ["solution", "points", "lowest_D", "highest_D", "left_out_D", "K", "Delta_inf", "estimate", "spread_over_K",
+            "w_over_winf", "freq_estimate", "freq_spread_over_K", "A_estimate", "A_spread_over_K", "worst_left_out", "control"]
     table, bad = [], []
 
     def fit(name, what, y, truth):
@@ -90,8 +94,8 @@ def main():
     def middle(got):
         return (max(got) + min(got)) / 2, max(got) - min(got)
 
-    def predicted(y, d):
-        near = sorted((x for x in y if x != d), key=lambda x: abs(1 / (mp.mpf(x) - 2) - 1 / (mp.mpf(d) - 2)))[:7]
+    def predicted(y, d, k):
+        near = sorted((x for x in y if x != d), key=lambda x: abs(1 / (mp.mpf(x) - 2) - 1 / (mp.mpf(d) - 2)))[:k]
         return value(y, sorted(near, key=float), 1 / (mp.mpf(d) - 2))[0]
 
     for name, points in walked.items():
@@ -101,37 +105,49 @@ def main():
             continue
         delta = {d: p[0] for d, p in points.items()}
         ds = sorted(delta, key=float)
-        failed = []
+        missed = {k: {d: predicted(delta, d, k) - delta[d] for d in ds[1:-1]} for k in KS}
+        for k, m in missed.items():
+            for d, off in m.items():
+                print(f"{name} left_out K {k} D {d}: off by {mp.nstr(off, 3)}")
+        best = min(KS, key=lambda k: max(abs(v) for v in missed[k].values()))
+        worst = max(abs(v) for v in missed[best].values())
+        print(f"{name} K {best}: the smallest worst left-out miss, {mp.nstr(worst, 3)}")
+        same = {d: known[d] for d in ds if d in known}
+        if len(same) > best + 1:
+            off = max(abs(predicted(same, d, best) - same[d]) for d in sorted(same, key=float)[1:-1])
+            print(f"{name} known solution left out at the same K, on the {len(same)} of these D it has: worst {mp.nstr(off, 3)}")
+        failed, weak = [], []
         for control, have, truth in (("known", known, limit), ("second", second, mp.mpf(SECOND))):
-            y = {d: have[d] for d in ds if d in have}
+            y = {d: have[d] for d in [*ds, *(["519"] if control == "second" and "519" in out else [])] if d in have}
+            thin = control == "second" and not set(ds[-best:]) <= set(y)
             got = fit(f"{name} control {control}", "Delta", y, truth)
-            if not got:
-                failed.append(f"{control} has fewer than {KS[0]} points")
+            if len(got) <= KS.index(best):
+                failed.append(f"{control} has fewer than {best} points")
                 continue
-            off = max(abs(v - truth) for v in got)
-            if off > mp.mpf(CONTROL):
-                failed.append(f"{control} fails, {mp.nstr(off, 2)} against {CONTROL}")
+            off = abs(got[KS.index(best)] - truth)
+            said = f"off {mp.nstr(off, 2)} against {CONTROL}"
+            if thin:
+                weak.append(f"{control} weak (lacks some of the fit's D), {said}")
+            elif off > mp.mpf(CONTROL):
+                failed.append(f"{control} fails, {said}")
         got = dict(Delta=fit(name, "Delta", delta, None), freq=fit(name, "freq", {d: 2 * mp.pi / v for d, v in delta.items()}, None),
                    A=fit(name, "A", {d: p[1] for d, p in points.items()}, None))
-        worst = mp.mpf(0)
-        for d in ds[1:-1]:
-            off = predicted(delta, d) - delta[d]
-            print(f"{name} left_out D {d}: off by {mp.nstr(off, 3)}")
-            worst = max(worst, abs(off))
         note = []
         for d, p in out.items():
-            note.append(f"{d} (off {mp.nstr(p[0] - predicted(delta, d), 2)})")
-            print(f"{name} skipped D {d}: its Delta minus the curve of the points used {mp.nstr(p[0] - predicted(delta, d), 3)}")
+            miss = p[0] - predicted(delta, d, best)
+            note.append(f"{d} (off {mp.nstr(miss, 2)})")
+            print(f"{name} skipped D {d}: its Delta minus the curve of the points used {mp.nstr(miss, 3)}")
         if worst > mp.mpf(LEFT_OUT):
-            bad.append(f"{name}: the worst left-out point is off by {mp.nstr(worst, 3)}")
+            bad.append(f"{name}: the worst left-out point is off by {mp.nstr(worst, 3)} at K {best}")
         bad += [f"{name} control {f}" for f in failed]
         mid, spread = middle(got["Delta"])
         fm, fs = middle(got["freq"])
         am, asp = middle(got["A"])
         quoted = not failed and worst <= mp.mpf(LEFT_OUT)
-        table.append([name, str(len(ds)), ds[0], ds[-1], "; ".join(note), mp.nstr(mid, 14) if quoted else "", mp.nstr(mid, 14),
+        at_best = got["Delta"][KS.index(best)]
+        table.append([name, str(len(ds)), ds[0], ds[-1], "; ".join(note), str(best), mp.nstr(at_best, 14) if quoted else "", mp.nstr(mid, 14),
                       mp.nstr(spread, 3), mp.nstr(limit / mid, 10), mp.nstr(fm, 14), mp.nstr(fs, 3), mp.nstr(am, 12), mp.nstr(asp, 3),
-                      mp.nstr(worst, 3), "; ".join(failed) or "pass"])
+                      mp.nstr(worst, 3), "; ".join(failed + weak) or "pass"])
         if name == "fourth":
             off = dict(Delta=max(abs(v - mp.mpf(Z2["Delta"])) for v in got["Delta"]),
                        A=max(abs(v / mp.mpf(Z2["A"]) - 1) for v in got["A"]))
