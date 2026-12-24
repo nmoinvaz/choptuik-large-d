@@ -31,9 +31,9 @@ The modes are named by their dominant harmonic: 3 and -3 are the strong ones, 1 
   K5w  the weak modes: (integrated - strong prediction) against the weak prediction (bar 1e-2)
   K5b  the jump at the zero over the jump off it (bar 1e-20)
   K7   two real directions of (A, omega, D3) that keep K_3 = 0 to first order: the jump of the weak modes alone
-  K8   (--mode=compare, --sol=1) the stored amplitudes, exponents, jumps and y+ of stokes_link.py, recomputed here
+  K8   (--mode=compare, --sol=1) stokes_link.py's stored amplitudes, jumps (all 20 points), exponents and y+, redone here
 
-Commands, from solver/inner_conv (about 15, 15 and 7 minutes, one process each), which write data/stokes_link_check3.csv:
+Commands, from solver/inner_conv (about 15, 15 and 22 minutes, one process each), which write data/stokes_link_check3.csv:
 
     python3 stokes_link_check3.py --sol=1 --csv=data/stokes_link_check3.csv
     python3 stokes_link_check3.py --sol=2 --csv=data/stokes_link_check3.csv
@@ -483,12 +483,15 @@ def compare(p0, J, mm, opt, mut, put, check):
     i1 = ODD.index(1)
     xi, u1 = arb("0.25"), "0.0625"
     worst = dict(strong=0.0, weak=0.0, jump=0.0, gamma=0.0)
-    for name, d in (("w+", "1e-06"), ("D0im+", "1e-06"), ("D1re+", "1e-06"), ("D1im+", "1e-06"), ("w+", "1e-07")):
+    idx = {"D0im": 0, "w": 1, "D1re": 2, "D1im": 3}         # D0 = -i A, D1 = D3
+    moves = [(f"{c}{'+' if s > 0 else '-'}", [(c, s)]) for c in ("w", "D0im", "D1re", "D1im") for s in (1, -1)]
+    moves += [("w+2", [("w", 2)]), ("w+D0im+", [("w", 1), ("D0im", 1)])]
+    for d, (name, mv) in [(d, m) for d in ("1e-06", "1e-07") for m in moves]:
         tag = f"{name}@{d}"
         dd = arb(d) * (2 if mut == "stored" else 1)
         p = list(p0)
-        c = {"w+": 1, "D0im+": 0, "D1re+": 2, "D1im+": 3}[name]
-        p[c] = (p[c] * (1 + dd)).mid()                     # its moves are relative, one real coordinate at a time
+        for c, s in mv:                                     # its moves are relative
+            p[idx[c]] = (p[idx[c]] * (1 + s * dd)).mid()
         Z = series(p, J)
         md, _ = modes(Z, p[1], mm)
         gam = {mu: md[mu]["gamma"] for mu in ODD}
@@ -526,8 +529,8 @@ def compare(p0, J, mm, opt, mut, put, check):
         put("compare", "zero", u1, 1, f"{name}_relative_difference", f"{e:.3e}")
         worst[name] = e
     check("K8 amplitudes", worst["strong"] < 1e-6 and worst["weak"] < 5e-2 and worst["gamma"] < 1e-9,
-          f"stored a_k against K_k g_k at 5 points: strong {worst['strong']:.1e}, weak {worst['weak']:.1e}; exponents {worst['gamma']:.1e}")
-    check("K8b jump", worst["jump"] < 1e-4, f"stored JD1 against xi Delta_1 integrated here at 5 points: at most {worst['jump']:.1e}")
+          f"stored a_k against K_k g_k at {2 * len(moves)} points: strong {worst['strong']:.1e}, weak {worst['weak']:.1e}; exponents {worst['gamma']:.1e}")
+    check("K8b jump", worst["jump"] < 1e-4, f"stored JD1 against xi Delta_1 integrated here at {2 * len(moves)} points: at most {worst['jump']:.1e}")
     check("K8c y+ at the zero", worst["yplus_1_lateral"] < 1e-9 and worst["yplus_1_series_sum"] < 1e-9,
           f"stored y+_1(1/4): by integration {worst['yplus_1_lateral']:.1e}, by the series sum {worst['yplus_1_series_sum']:.1e}")
 
