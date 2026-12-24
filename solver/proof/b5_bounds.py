@@ -33,7 +33,6 @@ What is computed (every number an upper bound, rigorous):
                         (the dominant coupling) and the run must lose the contraction at the default Z
       --mutate=series   one series coefficient off by 1e-6 relative: lemma S must fail
 """
-import atexit
 import json
 import math
 import os
@@ -153,19 +152,13 @@ def _lemma_S(rp, k, A, wf, N, kmins, box):
     selfmap = F + lip * rho
     ok = bool(lip < 1) and bool(selfmap < rho) and all(lows)
     ctx.prec = PREC
+    if not _BALL_USED:
+        print(f"b5_bounds: lemma S ball {BALL}", file=sys.stderr, flush=True)       # once a process, first: a log's last line stays the result's
     _BALL_USED.append(BALL)
     # eta bounds: |eta_j(z)| <= (rho / w_j) |z|^{kw_j} on D
     eta = {cp: (rho / arb(wts[i]), kw[cp]) for i, cp in enumerate(comps)}
     return dict(N=N, k=k, R=R, rp=rp, lip=lip, ok=ok, P=P, Q=Q, C=C, w=w, eta=eta, rho=rho, wts=wts, comps=comps,
                 a_eff=arb(a_eff), A=A, wf=wf, ball=BALL)
-
-
-def _say_ball():
-    if _BALL_USED:
-        print(f"b5_bounds: lemma S ball {BALL} ({len(_BALL_USED)} calls)", file=sys.stderr)
-
-
-atexit.register(_say_ball)
 
 
 # ----------------------------------------------------------------------------------------------------------------------

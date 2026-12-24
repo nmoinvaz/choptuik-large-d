@@ -591,7 +591,7 @@ def load_eta(path):
 def bb_with(eta_mode, eta_file=None, mine=None):
     """b5_bounds (the repository's, not the tight copy) with lemma S's tube replaced: 'old' as it is, 'file' by a stored tube,
     'mine' by e_j = rho/w_j of my own lemma S, 'zero' eta = 0"""
-    sys.argv = ["x", f"--delta={OPTS.get('delta', '1,1000,10,20')}", "--vtlip=1"]
+    sys.argv = ["x", f"--delta={OPTS.get('delta', '1,1000,10,20')}", "--vtlip=1"] + ([f"--ball={OPTS['ball']}"] if "ball" in OPTS else [])
     import b5_bounds as BB
     from flint import arb
     if not hasattr(BB, "_orig_inner_rep"):
