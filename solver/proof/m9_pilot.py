@@ -14,7 +14,7 @@
     python3 m9_pilot.py control [--mutate=sign]     M = 1: the branch point that the ratio method finds must be one:
                                                     y must not come back after a loop around it (integrated with
                                                     lemma6b1_estimate.py's own right-hand side). The loop around
-                                                    proof/A_certify.md 12.1's u* = 9.6746 e^{-2.1198 i} is reported.
+                                                    proof/A_certify.md 12.1's u* = 9.6746 e^{-2.2043 i} is reported.
                                                     --mutate=sign flips a sign in the Taylor recursion's equations
                                                     and must fail (exit 1)
     python3 m9_pilot.py chart --M=9 --rec=newton.json --out=centre.json [--p=...]
@@ -43,7 +43,7 @@ def cis(t):
     return complex(mpmath.expj(float(t)))
 
 
-U_NOTE = 9.6746 * cis(-2.1198)                 # the M = 1 branch point as proof/A_certify.md 12.1 gives it
+U_NOTE = 9.6746 * cis(-2.2043)                 # the M = 1 branch point as proof/A_certify.md 12.1 gives it
 
 
 def opts_of(argv):

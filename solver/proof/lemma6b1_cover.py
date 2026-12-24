@@ -28,8 +28,8 @@ The method (section 12.2). Rows j = 0, 1, ... of polar tiles T_jk = { a_j < |u| 
                                                           the wrong sign of the fast term in the defect; no
                                                           certificate may pass
     python3 lemma6b1_cover.py control                     negative control: discs at 14 e^{-3 i pi/4} of radius 2 ... 8;
-                                                          y+ has a branch point at distance 5.12 (review R6), so the
-                                                          radii above 5.12 must fail
+                                                          y+ has a branch point at distance 4.67 (review R6), so the
+                                                          radii above 4.67 must fail
     python3 lemma6b1_cover.py check --drop=j,k            mutation test of the gluing check: tile (j, k) left out;
                                                           the check must fail
     Every command takes --tag=T. Its runs are then read from and written to lemma6b1_runs<T>/ and no other run
@@ -427,9 +427,9 @@ def check(h="1e-9", drop=None, verbose=True, drop_row=None):
 
 def control(h="1e-9"):
     """negative control: the Lohner run continued along the start ray from the last row to |u| = 14, and discs at
-    14 e^{-3 i pi/4} of growing radius. y+ has a branch point near u* = 9.675 e^{-2.120 i} (xi* = 0.3215 e^{1.060 i};
-    review R6; located in double precision, so not rigorous), at distance 5.12 from that centre, so no certificate may
-    pass once the radius exceeds 5.12."""
+    14 e^{-3 i pi/4} of growing radius. y+ has a branch point near u* = 9.675 e^{-2.204 i} (xi* = 0.3215 e^{1.102 i};
+    review R6; located in double precision, so not rigorous), at distance 4.67 from that centre, so no certificate may
+    pass once the radius exceeds 4.67."""
     rows = design()
     with open(os.path.join(RUNS, "ray.json")) as fh:
         ray = json.load(fh)

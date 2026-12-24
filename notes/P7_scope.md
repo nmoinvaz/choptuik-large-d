@@ -263,7 +263,7 @@ thresholds of B5(1) and B8. Each lever changes some of these terms, and the esti
     terms against the linear flow), estimated by hand from the sizes above.
   - Where the analyticity of (H8)(i) up to Z_b comes from: B8 (its closing radius, lever (d)) or B5(1)'s own
     continuation, with B8 needed only up to the inner arc |x| = n^γ.
-  - Which Z_b the discs allow: read from A_certify.md §12 (rows, bands, the branch point z* = ξ*² = 0.1034e^{2.120i}).
+  - Which Z_b the discs allow: read from A_certify.md §12 (rows, bands, the branch point z* = ξ*² = 0.1034e^{2.204i}).
 - (b) **S^{(1)}.** The error becomes O(e^{1/(2u*)}n⁻²), so 2 ln n₀ = 1/(2u*) + (1 − μ₊) ln u* + ln ‖V⁻¹‖ + ln(x^{(2)}
   sum) + (B7's margin). x^{(2)} is the second-order coefficient. It is estimated as the forced part of the second-order
   inner correction Z^{(2)}, integrated like Z^{(1)}, with the b-mode slaved to second order. Its start data at z → 0
