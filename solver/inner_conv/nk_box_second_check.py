@@ -12,6 +12,7 @@ nodes of the interval (the program's A is the polynomial through those), and the
     nk_box_second_check.py interp RECORD.json --centre=FILE   the error of the interpolation in t, against Lemma 5  [--mutate=deg0]
     nk_box_second_check.py fields RECORD.json --centre=FILE   Lemma 1: the stored c, E, Z against the fields computed here
     nk_box_second_check.py second RECORD.json --centre=FILE   Lemma 9: ||D2 Phi(h, h)|| by second differences, against Z2 / a
+    nk_box_second_check.py defects --centre=FILE --e=0|1/4000|1/2000 [--expect=a,b,c]   the exact defects of the centre, in integers
     nk_box_second_check.py matprod --centre=FILE [--n=50 --spread=3 --scale=1 --wrong=1e-12]   a float64 product against gamma_(2n+20) |M||N|
         [--mutate=freezec|scalew|noinv] [--afree]   (residual: --mutate=drope)
 Every command exits 0 only when its check holds.  The program's record must have been made with --probe=N for the same
@@ -533,7 +534,11 @@ def cmd_defects(cfg):
             re = re - padto(EPm[p - 1][0], wd) * (en * rn); im = im - padto(EPm[p - 1][1], wd) * (en * rn)
         dE += norm([(re, im)], ed * F * PS * rd)
     say(f"e = {e}: |delta_c| {dc:.3e}   |delta_Z| {dZ:.3e}   |delta_E| {dE:.3e}")
-    return dict(dc=dc, dZ=dZ, dE=dE)
+    if not cfg.expect: return 0
+    ex = [float(v) for v in cfg.expect.split(",")]
+    ok = all(m <= x * (1 + 1e-9) and m >= x / 10 for m, x in zip((dc, dZ, dE), ex))
+    say(f"the program's printed bounds {ex}: here at most those and at least a tenth of them:", "ok" if ok else "FAILS")
+    return 0 if ok else 1
 
 
 def main():
@@ -548,6 +553,7 @@ def main():
     ap.add_argument("--tol", type=float, default=1e-3)
     ap.add_argument("--afree", action="store_true", help="columns: only those A does not reach, so no block is built (full size)")
     ap.add_argument("--e", default="0", help="defects: 0, 1/4000 or 1/2000")
+    ap.add_argument("--expect", help="defects: the program's printed |dc|,|dZ|,|dE| of an interval with this e at one end")
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--trials", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)

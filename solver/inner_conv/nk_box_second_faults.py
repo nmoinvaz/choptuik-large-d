@@ -39,6 +39,12 @@ FAULTS = {
                    '''                             ], raw)''')]),
     "toep_edge": ("the outermost harmonic of every field dropped from the convolutions",
                   [('            ok = np.abs(d) <= K; idx', '            ok = np.abs(d) < K; idx')]),
+    "toep_two": ("the harmonic path of shift 2 dropped from the convolutions",
+                 [('            ok = np.abs(d) <= K; idx', '            ok = (np.abs(d) <= K) & (np.abs(d) != 2); idx')]),
+    "wlo_mid": ("the lower bound of omega taken as its value at the middle of the interval",
+                [('        s.wlo = (wc[0] - sum(abs(x) for x in wc[1:])) * (1 - 1e-12)', '        s.wlo = wc[0]')]),
+    "b_mid": ("the largest e of the interval taken as its middle in the constants",
+              [('        b = float(s.b) * (1 + 1e-12) if er is None else er', '        b = float(s.m) if er is None else er')]),
     "disc_r2": ("the disc's radius in the interpolation error is twice the one of the constants",
                 [('tau = max(s.Mh, s.Mw) * r ** -(PD + 1) / (1 - 1 / r)', 'tau = max(s.Mh, s.Mw) * (2 * r) ** -(PD + 1) / (1 - 1 / (2 * r))')]),
     "disc_exp": ("the interpolation error has one power of r too many",
@@ -76,7 +82,7 @@ KEYS = [("disc", r"disc: "), ("field errors", r"field errors"), ("column bound",
         ("inverse", r"approximate inverse"), ("largest", r"largest tail"), ("block", r"  block    largest"),
         ("rounding", r"  rounding largest"), ("interp", r"  interp   largest"), ("node", r"  node     largest"),
         ("tail", r"  tail     largest"), ("near Z", r"near columns: Z"), ("far harm", r"far harmonics"),
-        ("far pow", r"far powers"), ("Y0", r"Y0 = "), ("Z2", r"Z2 = "), ("final", r"\S+ Z = ")]
+        ("far pow", r"far powers"), ("Y0", r"Y0 = "), ("Z2", r"Z2 = "), ("final", r"\S+ Z = "), ("probe", r"probe: ")]
 
 
 def make(work):
@@ -99,7 +105,7 @@ def lines(path):
     for ln in open(path, errors="replace"):
         ln = re.sub(r"^\d\d:\d\d:\d\d ", "", ln.rstrip("\n"))
         for key, pat in KEYS:
-            if re.match(pat, ln) or (key == "final" and re.match(r"Z = ", ln)): out[key] = ln
+            if re.match(pat, ln) or (key == "final" and re.match(r"Z = ", ln)): out[key] = re.sub(r"^\d\d:\d\d:\d\d ", "", ln)
     return out
 
 
