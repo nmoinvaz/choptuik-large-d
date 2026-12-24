@@ -273,7 +273,7 @@ def cmd_check(mod):
     d1, d2 = mod.detS(lam), mod.detS(lam.conjugate())
     r = float(abs(d2 - d1.conjugate()).mid() / abs(d1).mid())
     say(f"reflection: |det S(conj lam) - conj det S(lam)| / |det S| = {r:.2e} (radius {relrad(d1):.1e})")
-    ok &= r < 1e-9
+    ok &= r < 1e-9 and relrad(d1) < 1e-12
     # off the eigenvalues the series of mode 0 does not close
     S = mod.S(acb(0.37))
     h0 = [acb(0, om) * mu[a] * mod.YP[0].coeffs()[FC + mu[a]] for a in range(n)]
@@ -311,12 +311,57 @@ def secant(mod, z0, steps=14, tol=1e-28):
 
 def cmd_zeros(mod):
     starts = [complex(s.replace("i", "j")) for s in kw.get("start", "0,1,2").split(",")]
+    expect = [complex(s.replace("i", "j")) for s in kw["expect"].split(",")] if "expect" in kw else []
+    tol = float(kw.get("tol", 1e-6))
     res = []
-    for s in starts:
+    ok = True
+    for i, s in enumerate(starts):
         z, st = secant(mod, acb(s.real, s.imag))
-        say(f"zero near {s}: {z.real.str(22, radius=False)} {z.imag.str(22, radius=False)}i   last step {st:.1e}")
-        res.append((float(z.real.mid()), float(z.imag.mid())))
-    return True, res
+        line = f"zero near {s}: {z.real.str(22, radius=False)} {z.imag.str(22, radius=False)}i   last step {st:.1e}"
+        zc = complex(float(z.real.mid()), float(z.imag.mid()))
+        if i < len(expect):
+            e = abs(zc - expect[i])
+            line += f"   |zero - {expect[i]}| = {e:.2e}"
+            ok &= e < tol
+        say(line)
+        res.append((zc.real, zc.imag))
+    return ok, res
+
+
+def cmd_vector(mod):
+    """the eigenvector at lam = --lam=RE+IMi of det S's zero: the null vector v of S (SVD in mpmath), and the sizes of h_j, k_j
+    (scaled coefficients) along j and of h_0 along mu, which show what the cut at J and M leaves out"""
+    import mpmath as mpm
+    mpm.mp.dps = 60
+    lam = complex(kw["lam"].replace("i", "j"))
+    S = mod.S(acb(lam.real, lam.imag) if "lamx" not in kw else acb(kw["lamx"]))
+    n = mod.n
+    A = mpm.matrix(n, n)
+    for a in range(n):
+        for b in range(n):
+            A[a, b] = mpm.mpc(mpm.mpf(S[a, b].real.mid().str(70, radius=False)), mpm.mpf(S[a, b].imag.mid().str(70, radius=False)))
+    U, sv, Vh = mpm.svd_c(A)
+    say(f"singular values of S: largest {float(sv[0]):.3e}, smallest {float(sv[n - 1]):.3e}, next {float(sv[n - 2]):.3e}")
+    v = [Vh[n - 1, b].conjugate() for b in range(n)]
+    va = [acb(arb(str(x.real)), arb(str(x.imag))) for x in v]
+    out = []
+    ref = None
+    for j in range(mod.J + 2):
+        h = [sum((mod.H[j][a, b] * va[b] for b in range(n)), acb(0)) for a in range(n)]
+        hm = max(float(abs(x).mid()) for x in h)
+        km = 0.0
+        if j <= mod.J:
+            k = [sum((mod.K[j][a, b] * va[b] for b in range(n)), acb(0)) for a in range(n)]
+            km = max(float(abs(x).mid()) for x in k)
+        ref = ref or hm
+        out.append((j, hm / ref, km / ref))
+    say("  j    max|h_j| / max|h_0|   max|k_j| / max|h_0|   (scaled coefficients, the center's rho)")
+    for j, hm, km in out:
+        if j % 10 == 0 or j >= mod.J - 1:
+            say(f"  {j:3d}  {hm:.3e}   {km:.3e}")
+    h0 = [abs(x).mid() for x in [sum((mod.H[0][a, b] * va[b] for b in range(n)), acb(0)) for a in range(n)]]
+    say(f"h_0 over mu: |mu| = 1: {float(max(h0[n // 2], h0[n // 2 - 1])):.3e}, |mu| = {mod.M}: {float(max(h0[0], h0[-1])):.3e} (relative to the largest {float(max(h0)):.3e})")
+    return True
 
 
 def gl(npts):
@@ -470,6 +515,8 @@ def main():
         ok, res = cmd_zeros(mod)
     elif cmd == "count":
         ok = cmd_count(mod)
+    elif cmd == "vector":
+        ok = cmd_vector(mod)
     else:
         print("unknown command")
         return 1
