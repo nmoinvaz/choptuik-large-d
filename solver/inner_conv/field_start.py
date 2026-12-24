@@ -38,7 +38,7 @@ def main():
                 f1 = z[0] + 1j * z[1]; th = th + np.angle(f1 / abs(f1) * 1j)
             print(f"nodes {keep.sum()} up to v {v.max():.2f}; the first fit misses by {abs(B @ z - data).max():.1e}, |R| {np.linalg.norm(q.res(z)):.1e}", flush=True)
             for W in [float(k) for k in kw.get("W", "1000,1000,1000,1000,100,100,100,10,10,10,1,1,1,0.1,0.1").split(",")]:
-                R, Jm = q.res(z, True); H = np.concatenate([Jm, W * B]); r = np.concatenate([R, W * (B @ z - data)]); d = np.linalg.lstsq(H, -r, rcond=1e-14)[0]; lam = 1.0; F = np.linalg.norm(r)
+                R, Jm = q.res(z, True); H = np.concatenate([Jm, W * B]); r = np.concatenate([R, W * (B @ z - data)]); Qh, Rh = np.linalg.qr(H); d = np.linalg.solve(Rh, -(Qh.T @ r)); lam = 1.0; F = np.linalg.norm(r)
                 while lam > 1e-3 and np.linalg.norm(np.concatenate([q.res(z + lam * d), W * (B @ (z + lam * d) - data)])) > F: lam /= 2
                 z = z + lam * d
                 if "show" in kw: print(f"   weight {W:g}: |R| {np.linalg.norm(q.res(z)):.1e}, data missed by {abs(B @ z - data).max():.1e}, damping {lam:.2g}, Delta {2 * np.pi / z[-1]:.8f}", flush=True)
