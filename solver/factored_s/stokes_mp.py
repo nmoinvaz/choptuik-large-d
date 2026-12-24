@@ -19,10 +19,15 @@ functions are certify_M_sys's.  None of join2_weak.py's linear algebra is used: 
 thing compared.
 
 The join's weak block (compare) is S = E n^-1 W n^-G K with n = D - 2, E = ((1 - x_l^2) / x_l^2)^(n / 2) and G
-diagonal in D_k's modes, so Y = n S / E obeys Y(n1)^-1 Y(n2) = A^-1 (n1 / n2)^Lambda A with A the rows.  Two
-estimators of a row: the left eigenvectors of that transfer between two points, whose windows are chosen from the
-phases Im lambda ln n alone (error of order 1 / n), and, for each mode, the p for which n^lambda p Y(n) over all
-points is closest to a + c / n + d / n^2, whose a is the row.  Neither reads D_k to form its row.
+diagonal in D_k's modes, so Y = n S / E obeys Y(n1)^-1 Y(n2) = A^-1 (n1 / n2)^Lambda A with A the rows.  Three
+estimators of a row, none of which reads D_k to form it:
+  - the left eigenvectors of that transfer between two points, whose windows are chosen from the phases
+    Im lambda ln n alone (error of order 1 / n);
+  - for each mode, the p for which n^lambda p Y(n) over all points is closest to a + c / n + d / n^2: a is the row;
+  - all modes at once, Y(n) = sum_j n^-lambda_j (F_j0 + F_j1 / n + ...): the row is F_j0's (printed, not tested).
+The pass criterion of a pair is the second estimator within its bar and the first falling like 1 / n.  For a faster
+pair compare also prints the sine of the rows' parts orthogonal to the slower pairs' rows ("modulo"), since a 1 / n
+correction of W puts the slow mode, the largest part of Y, on top of a faster one.
 
     stokes_mp.py rows 3 5 [--mutate=coupling|second] [--csv]     D_k's rows at xi1 = 0.2, 0.25, 0.3; exit 1 if the
                                                                  directions differ by more than 1e-10
@@ -33,7 +38,9 @@ points is closest to a + c / n + d / n^2, whose a is the row.  Neither reads D_k
                                                                  D_k's rows (stokes_m<M>.json) against the rows of
                                                                  the join's S in join2_weak.py's block records, or
                                                                  the same code on a made-up S with that D_k;
-                                                                 exit 1 if a pair misses
+                                                                 --second=1 adds 1 / n^2 terms to it, --left a
+                                                                 1 / n correction of W, --h a ratio of the pairs'
+                                                                 sizes; exit 1 if a pair misses
     stokes_mp.py rows M --at=second --json=FOLDER                D_k at the second zero, for compare --mutate=second
 The controls must exit 1: coupling flips the sign of one coupling in the integrator's equations, second takes DJ at
 the second zero.  `stokes_mp.py rows 3 5 --csv` writes stokes_mp.csv.  --json=FOLDER also writes
