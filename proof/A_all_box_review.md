@@ -5,7 +5,16 @@ commit 0df6d88c9, and the fixes b812a23f7 and 8cf68f039.
 
 ## Verdict
 
-Pending: the code has not been read yet.
+**Section 7 and the step from the nodes to the box hold. The code had one fault that could change a verdict, and it is
+mended.** At 0df6d88c9 the weighted norms of section 6 were float sums, not bounds (finding 1). This reached
+`nk_point.py` at every D and `nk_box.py`. So a run made with those norms proves nothing until it is repeated, box 1
+included.
+
+b812a23f7 encloses the norms. It also broke `nk_box.py`, and `nk_point.py` at D = ∞ (findings 7 and 3). 8cf68f039 mends
+both.
+
+Still open at 8cf68f039: findings 2, 4 and 5 (minor, code) and 6 and 8 (text). None of them changes a verdict as far as
+I can see. The probes found no value above a bound.
 
 ## Section 7, re-derived before the code was opened
 
@@ -125,8 +134,8 @@ Nothing is above its bound. These are values at sample points, not suprema.
    - In `nk_box.py` the far columns use `Exact`, which encloses the moved fields and is right. `cut`, `zw` and `err` still
      use the float sums.
 
-   The coordinator confirmed this by reading and is writing the fix on wip/i361-convergent: the float sums only choose σ
-   and x, and `Exact`, moved into `nk_point.py`, encloses the norms used.
+   Fixed in b812a23f7: the float sums only choose σ and x, and `Exact`, moved into `nk_point.py`, encloses the norms
+   used.
 
 2. **Minor. `Exact` drops the remainder of Y.** `F.rows()` returns the integer midpoints, and `Fld.of` of the moved rows
    starts at 0, so the moved state encloses the fields at the midpoints of Y. `Y.e` is small, but the largest weight is
