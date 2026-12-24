@@ -84,11 +84,11 @@ My assembly with *their* inputs (flow-only R̃, ρ = 0.7586, their L, C_E) gives
 
 - **ℓ̃'s remainder** (homogeneous bridge, 2.7×10⁻³¹ per unit label) is 22 times my direct Lemma L estimate (1.2×10⁻³²):
   safe. Its start amplitude omits (1 + ε_L), immaterial against that slack. **Slow start** d = 1.3×10⁻⁴ (J1_flow_M3 4)
-  is not in R̃: a 10⁻³ change in σ.
+  is not in R̃: at most 3×10⁻⁴ in σ.
 - **Bridge, J1 chain**: my homogeneous label-frame growth from t₀ to u\* (start majorant, forcing excluded) gives ln C_E
-  ≥ 111.09, 106.20, 102.08, 98.35, 95.21, 92.34, 89.91 at t₀ = 0.0058, 0.0062, …, 0.0082 against their 113.4, 108.2,
-  103.8, 99.9, 96.6, 93.5, 91.0: never above, slack 1.1 to 2.3. The majorant is not shown to be a majorant; it is not
-  contradicted.
+  ≥ 111.09, 106.20, 102.08, 98.35, 95.21, 92.34, 89.91, 87.80 at t₀ = 0.0058, 0.0062, …, 0.0082, 0.0085 against their
+  113.4, 108.2, 103.8, 99.9, 96.6, 93.5, 91.0, 88.7: never above, slack 0.9 to 2.3. Their bound is not shown to be a
+  majorant; it is not contradicted.
 - **Weak controls**: `check` gates at 10⁻⁶ of max|χ| *beyond the balls* (6 to 20 % of the dominant entries): a 5 % error
   passes, the rowswap is O(1). `m1ift` accepts 0.5 in ln n₀ and 1 in ln C₇ (65.05, 43.460 against 64.80, 43.477).
   **Lemma P's balls** are 10⁶ times wider than the movement of χ over complex corners of the polydisc (≤ 3.7×10⁻⁸
