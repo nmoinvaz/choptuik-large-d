@@ -19,8 +19,8 @@ second_zero.py (v2).  No approximant, no Borel or Laplace step: sigma_k ~ 1/k!, 
         [--fit FIT.json] --csv cp_selection_planted.csv --label NAME [--mutate=wshift:DW|truncate:M]
 
 Exit status.  zero: 0 unless an input is missing.  planted: 1 when, at the largest N of --ncoef, any seed has no crossing, a
-crossing farther than 0.005 from w_p, or an x_c farther than 0.05 from x_p (the criteria written down before the runs,
-C1 of the forecast file of the task; second_zero.py's P1 for w).  --mutate=wshift:DW moves the planted crossing to w_p + DW while the
+crossing farther than 0.005 from w_p, or an x_c farther than 0.05 from x_p (the criteria,
+written down before the runs; second_zero.py's P1 for w).  --mutate=wshift:DW moves the planted crossing to w_p + DW while the
 criteria still test w_p, so a passing family must then exit 1.  --mutate=truncate:M uses M coefficients, which must fail.
 
 Commands that write the CSVs of this directory (from solver/independent_second_zero, RAW = the raw-data clone):
@@ -38,9 +38,9 @@ and the controls, each of which must exit 1 (a shift of 0.005 is the criterion's
         --label kummer_first_mut_wshift
     python3 cp_selection.py planted --zero 1 --wp 1.0 --fit cp_first_fit.json --mutate=truncate:8 --csv cp_selection_planted.csv \
         --label kummer_first_mut_truncate
-The long planted runs (exact coefficients, noise 0, N up to 71) that give the N this estimator needs:
-    python3 cp_selection.py planted --zero 2 --wp 1.095 --ncoef 17,20,...,71 --seeds 1 --noise 0 --csv cp_selection_planted.csv \
-        --label kummer_second_long                       (exit 0 when N = 71 passes; the same with --zero 1 --fit and
+The long planted runs (exact coefficients, noise 0, N up to 59) that give the N this estimator needs:
+    python3 cp_selection.py planted --zero 2 --wp 1.095 --ncoef 17,20,...,59 --seeds 1 --noise 0 --csv cp_selection_planted.csv \
+        --label kummer_second_long                       (exit 0 when N = 59 passes; the same with --zero 1 --fit and
         kummer_first_long, and with --shift 1.3,0.65 and the labels ..._long_shift)
 --shift 1.3,0.65 replaces S by e^{-zx} S, z near the middle of the Laplace-plane arc of the Kummer fits (za, zp of
 cp_first_fit.json and kummer_fit.json), which removes the exponential growth of the coefficients and leaves the zeros alone.

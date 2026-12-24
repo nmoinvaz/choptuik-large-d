@@ -19,10 +19,11 @@ compiled PDF. Nothing here says a result of ours is new.
   (background) and n = 100 (perturbations). Ours has Theorem B(1) at M = 1, certified for n ≥ e^62.5 given Braaksma's
   theorem ([proof/C_selection.md](../proof/C_selection.md) 13.1), and numbers at M = ∞.
 - **The count "one more growing mode per member" is stated, not argued** (CP26b, Summary, fourth bullet); the earlier
-  numerical support is GRHB with two modes at w ≤ 0.03 (CP26c Table 1, from Harada–Maeda).
+  numerical support is GRHB with two modes at w ≤ 0.03 (CP26c Table 1, citing Harada and Maeda, gr-qc/0101064).
 - **Their estimator in our variables does not help.** It is the roots of the partial sum of S₁ in x = A² (section 5).
-  On the planted families it needs 41 coefficients at the second zero and 23 at the first (error 2×10⁻³ in ω); the
-  data have 23. On data it finds no second zero and the first to 2×10⁻³. lapl.py's approximants reach 10⁻⁷ and 10⁻⁴.
+  On planted families it needs 41 coefficients at the second zero (26 with the exponential factor removed) and 23 at the
+  first; the data have 23. On data it finds no second zero and the first to 2×10⁻³ in ω, against 10⁻⁷ and 10⁻⁵ for
+  lapl.py's approximants.
 - **Uniqueness.** Both statements are about a solution found by a Newton or relaxation step from a start near the
   known one; neither text reports a search for another. Our second solution is a different branch (A 4.0 against 2.9 at
   D 80, three growing modes against one), so a start continued in D from D = 4 cannot reach it (section 6).
@@ -111,23 +112,55 @@ terms at x peak near k = (x − 2.5)/0.6, i.e. 8 at the first zero and 18 at the
 
 **Planted truth** (Kummer family fitted to the data, as in second_zero.py; noise 10⁻¹² relative, seeds 1 to 5; exact
 coefficients for the long runs). Criteria fixed before the runs: \|ω_c − ω_p\| ≤ 0.005 and \|x_c − x_p\| ≤ 0.05.
-RESULTS_PLANTED
+Error dω = ω_c − ω_p of the crossing on exact coefficients (seed 1), against N; "–" is no crossing in the bracket.
+
+| zero, estimator | N=17 | N=20 | N=23 | N=26 | N=29 | N=32 | N=38 | N=41 | N=44 | N=50 | N=59 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| second, plain | – | – | – | – | – | – | – | 0.0016 | −5.3×10⁻⁴ | 4×10⁻⁶ | 1.9×10⁻⁹ |
+| second, e^(−zx) S | – | – | −0.012 | −4.5×10⁻⁴ | −2.6×10⁻⁶ | 2.1×10⁻⁸ | 6.7×10⁻¹² | 4.8×10⁻¹⁴ | 2.6×10⁻¹⁶ | 3.4×10⁻²¹ | 3.7×10⁻²⁹ |
+| first, plain | – | 0.0071 | −0.0017 | 8.3×10⁻⁵ | 4.8×10⁻⁶ | −5.9×10⁻⁷ | 3.9×10⁻¹⁰ | −2.5×10⁻¹¹ | 2.8×10⁻¹³ | −2×10⁻¹⁶ | −3.6×10⁻²² |
+| first, e^(−zx) S | −4.9×10⁻⁴ | −4.8×10⁻⁶ | −2.2×10⁻⁸ | −4.9×10⁻¹¹ | −2.6×10⁻¹⁴ | 1.4×10⁻¹⁶ | 6.6×10⁻²² | 6.6×10⁻²⁵ | 4.7×10⁻²⁸ | 8.8×10⁻³⁵ | −1.4×10⁻⁴⁵ |
+
+With the criteria above: the plain estimator passes at N = 41 (second zero; dx = −0.0099) and N = 23 (first zero; N = 20
+fails); with 10⁻¹² noise on five seeds the results at N = 17, 20, 23 are those of the table (the noise does not
+show). The shifted one passes at N = 26 (second; dx = −0.014, but −0.37 at N = 23) and N = 17 (first). z = 1.3 + 0.65i
+is near the middle of the Laplace-plane arc of the Kummer fits and is not tuned; the zeros do not depend on it.
 
 **Data** (nodes of I82-win2 at ω/ω∞ 1.09, 1.10, 1.11 and of T99-win2 at 0.99, 1.00, 1.01, 23 coefficients; reference
 values from the finite-D solves, A 3.6685113 and ω/ω∞ 1.0988427, and for the first zero ω/ω∞ = 1 and A 2.71920576,
 the M = 9 limit). dω and dA are against the reference. "Baseline" is lapl.py's primary set at the same N
 (third_zero.py, cp_selection_baseline.csv).
-RESULTS_DATA
+
+| set | N | ω_c | dω | dA | step of x |
+|---|---|---|---|---|---|
+| first, plain | 21 | 1.000476 | 4.8×10⁻⁴ | −0.012 | 0.078 |
+| first, plain | 22 | 0.997069 | −0.0029 | −0.0075 | 0.045 |
+| first, plain | 23 | 0.997600 | −0.0024 | −0.0025 | 0.026 |
+| first, e^(−zx) S | 21 | 1.000415 | 4.2×10⁻⁴ | 8.7×10⁻⁴ | 0.011 |
+| first, e^(−zx) S | 22 | 0.999685 | −3.1×10⁻⁴ | −2.2×10⁻⁵ | 0.0077 |
+| first, e^(−zx) S | 23 | 0.999991 | −9.1×10⁻⁶ | −2.6×10⁻⁴ | 0.0042 |
+| second, plain | 21 to 23 | none | – | – | 0.70, 0.58, 0.52 |
+| second, e^(−zx) S | 21 to 23 | none | – | – | 0.93, 0.79, 1.7 |
+| baseline, first | 23 | 1.0000000 | spread 4×10⁻⁹ | A 2.719205 | – |
+| baseline, second | 23 | 1.098837 | spread 1.1×10⁻⁴ | A 3.668537 | – |
+
+The step (|x_N − x_{N−1}|) is the estimator's own sign of non-convergence: 0.03 to 0.5 at N = 23, against 3×10⁻⁸ in x
+for the baseline. The plain roots nearest x₀ at the second node are 10.7 − 1.6i at N = 23, still moving outward with N.
 
 **Controls.** `--mutate=wshift:0.02` moves the planted crossing and exits 1; `--mutate=truncate:8` exits 1. A shift of
 0.005, the width of the criterion, did not fire (exit 0) and was replaced by 0.02.
 
-**Reading.** The partial sums do not resolve a zero until N exceeds the order at which their terms stop growing: at the
-second zero that is 41 coefficients on the planted family and the data stop at 23. Removing the exponential helps the
-first zero a little and the second not at all. CP's roots converge because 1/Γ(n − κ) suppresses the tail; ours has no
-such factor for a_n, so the finite-order condition is a truncation of S₁ itself. Verdict: **does not help**, for both
-zeros, at the number of coefficients we have. Their rule needs the polynomial a_n at large n, which here would be the
-late-order coefficients of the inner series before the fit, not stored.
+**Reading.** The roots of a partial sum are resolved only once N passes a threshold that grows with the size of the
+root, and moving roots form a front that sweeps outward as N grows; CP see the same (their App. C: "to resolve a large
+η₀ one needs a correspondingly large truncation order n"). They reach n = 250 because a_n are exact polynomial
+coefficients of a recursion. Ours cost about a day per node at k = 24 and each is a fit, so 23 are available, and the
+second zero needs 41 (26 if the exponential is removed first, which is not their step). In CP one index n is both the
+order of the late coefficient and the degree of the polynomial; here they are two, and each σ_k is already the j → ∞
+limit at fixed k, so what remains is the Taylor truncation in k. **Verdict: does not help** at the coefficients we
+have: the first zero to 2×10⁻³ in ω (9×10⁻⁶ with the exponential removed, but 3×10⁻⁴ one order earlier), the second not
+at all, against 10⁻⁷ and 10⁻⁵ for lapl.py's approximants, which continue the series beyond its data. It is route A1 of
+[PROOF.md](../PROOF.md) 4 again. With 26 or more coefficients and the exponential removed it would work on the planted
+family; that is a test for a future σ₂₆.
 
 ## 6. Uniqueness as published, and what it would take to land on our second solution
 
@@ -173,4 +206,6 @@ solution; "unique" is a statement about the solution their start converges to.
 - **README line 573** says that without truncation the first zero is within 5×10⁻⁵ of ω∞. The same nodes (T99-win2, 23
   coefficients) give ω/ω∞ = 1.0000000 to the seven digits printed by lapl.py's primary set (cp_selection_baseline.csv).
   They do not conflict (a bound and a value); the line could be tightened.
+- CP's larger roots have an asymptotically constant spacing (their App. C). Three zeros of S₁ (A 2.7192, 3.6685, 4.3652)
+  do not decide whether ours do; not tested.
 - The first control (`wshift:0.005`) was too weak (exit 0); see section 5.

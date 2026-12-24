@@ -421,7 +421,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/independent_eeg_effect/` | 5 | Alternative reading of effect.py's measure: rms over tau in [0, Delta(D)) instead of one period of beta~. |
 | `solver/independent_eeg_eq16/` | 2 | Independent check of a write-up on Eq. |
 | `solver/independent_eeg_nnlo/` | 3 | Order-by-order check of the large-D series of C. |
-| `solver/independent_second_zero/` | 15 | Planted family of issue #214: a Laplace integral over a curved arc, fitted to the data, with a known zero crossing. |
+| `solver/independent_second_zero/` | 16 | Planted family of issue #214: a Laplace integral over a curved arc, fitted to the data, with a known zero crossing. |
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
