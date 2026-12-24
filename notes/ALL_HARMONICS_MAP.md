@@ -420,15 +420,15 @@ row recursed against its own rows).
 | 7 | 1.24×10⁻¹ | 5.6×10⁻⁶ | 1.8×10⁻¹⁰ | 2.3×10⁻⁷ |
 | 8 | 2.52 | 8.1×10⁻⁵ | 1.7×10⁻⁹ | 6.3×10⁻⁶ |
 
-The sum over j of a column stays below the uniqueness radius 1.4×10⁻⁹ to j = 1 (whole row), j = 4 (μ ≤ 19) and j = 7
-(μ ≤ 15). Past that the difference of a nonzero first row grows without a bound, so the formal series of stored data
-is never in the ball, and the question "is the stored solution in the ball" has no answer from data. (The noise column
-is above the μ ≤ 15 column from j = 3 on because the two recursions of that column are run from inputs that differ by
-10⁻¹⁷ and share their rounding, which the noise column's does not.) The growth is about tenfold per power for the
-resolved harmonics, as the review of the spacetime note says (A_all_spacetime_review.md 6(c)), and about 85 per power
-for the cut, which sits at harmonic 23. What can be stated is the first-row comparison, with the uniqueness radius as
-margin (5000 times the first-row distance), under the premise that the stored solution approximates an exact solution of
-the equations in X.
+The sum over j of a column stays below the uniqueness radius 1.4×10⁻⁹ to j = 1 (whole row), j = 4 (μ ≤ 19) and j = 7 (μ
+≤ 15). Past that the difference of a nonzero first row grows without a bound, so the formal series of stored data is
+never in the ball, and the question "is the stored solution in the ball" has no answer from data. (The noise column
+compares one recursion with the center's stored rows. The other columns compare two recursions whose rounding is nearly
+the same and cancels, which is why they can lie below it.) The growth is about tenfold per power for the resolved
+harmonics, as the review of the spacetime note says (A_all_spacetime_review.md 6(c)), and about 85 per power for the
+cut, which sits at harmonic 23. What can be stated is the first-row comparison, with the uniqueness radius as margin
+(5000 times the first-row distance), under the premise that the stored solution approximates an exact solution of the
+equations in X.
 
 **Other rungs.** D = 2828, 3214, 4000, 10000: single-D centers from `nk_point.py --centre=1` (float64, 80 s each, J 50,
 M 27, no certificate), and the box polynomial for ω. Only D = 2231 has a closing certificate here, so for the others
