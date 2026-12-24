@@ -1,7 +1,7 @@
 # Review of the certificate for a box of dimensions (#361)
 
 Under review: sections 6 and 7 of [A_all.md](A_all.md), `solver/inner_conv/nk_fixed.py`, `nk_point.py` and `nk_box.py` at
-commit 0df6d88c9, and the fixes b812a23f7 and 8cf68f039.
+commit 0df6d88c9, and the fixes b812a23f7, 8cf68f039 and 80f36ba02.
 
 ## Verdict
 
@@ -231,7 +231,14 @@ Z is 0.605939, the coordinator's 0.6059. So at this D the float norms were wrong
    This needs the polynomial to lie in both balls of contraction. It does to within rounding; the program does not check
    it.
 
-## The fix, b812a23f7
+## The fix, b812a23f7, 8cf68f039 and 80f36ba02
+
+**The fix is right.** Every weighted norm used as a bound now comes from `Exact`, and a weight with no enclosure gives an
+infinite bound. 80f36ba02 changes only which weight is asked for: the next lower one that has an enclosure. A minimum of
+upper bounds is an upper bound, so no bound changes. What is left open in `Exact` is finding 2, which is minor.
+
+The probe tests `Exact` at σ = 0.2 and x = 1.05 and 1.35, and `nk_weight_check.py` at more weights, up to where `Exact`
+gives a value. No test covers a weight where it gives none.
 
 Every float norm and float sum that is left in `bounds`, `nk_point.main` and `nk_box.sample`:
 
