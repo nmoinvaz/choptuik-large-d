@@ -347,7 +347,92 @@ about 1e-5).
 
 The tables are in `series_second_tables.py`'s output; the two that matter:
 
-TABLE_DOWN
+#### Delta(D) down to D = 15: Delta(M, J) − stored (spline; leave-one-out error 6e-06)
+
+| D | M=15 J=46 | M=15 J=62 | M=15 J=80 | M=15 J=120 | M=15 J=160 | M=21 J=46 | M=21 J=80 | ε/R² |
+|---|---|---|---|---|---|---|---|---|
+| 90 |  |  | +2e-11 | +2e-11 | +2e-11 |  |  | 0.15 |
+| 80 |  |  | +2e-11 | +2e-11 | +2e-11 |  |  | 0.16 |
+| 74 | +2e-11 | +2e-11 |  |  |  | +2e-15 |  | 0.19 |
+| 70 |  |  | +1e-11 | +1e-11 | +1e-11 |  | -4e-13 | 0.18 |
+| 69.6878 | +2e-11 | +1e-11 |  |  |  | -1e-14 |  | 0.20 |
+| 65.6123 | +3e-11 | +1e-11 |  |  |  | -6e-13 |  | 0.22 |
+| 61.7875 | +1e-10 | +7e-12 |  |  |  | -1e-12 |  | 0.23 |
+| 60 |  |  | +6e-12 | +5e-12 | +5e-12 |  | -1e-12 | 0.22 |
+| 58.1701 | +5e-10 | +3e-12 |  |  |  | +6e-12 |  | 0.25 |
+| 54.7461 | +2e-09 | -1e-12 |  |  |  | +1e-10 |  | 0.26 |
+| 51.5414 | +1e-08 | -6e-12 |  |  |  | +9e-10 |  | 0.28 |
+| 50 |  |  | -1e-11 | -1e-11 | -1e-11 |  | -8e-13 | 0.27 |
+| 48.4731 | +6e-08 | -2e-11 |  |  |  | +7e-09 |  | 0.30 |
+| 45.6349 | +4e-07 | -2e-11 |  |  |  | +5e-08 |  | 0.33 |
+| 45 |  |  | -2e-11 | -2e-11 | -2e-11 |  | +1e-12 | 0.28 |
+| 42.8625 | +2e-06 | -3e-11 |  |  |  | +3e-07 |  | 0.35 |
+| 40.3414 | +1e-05 | -1e-10 |  |  |  | +2e-06 |  | 0.38 |
+| 40 |  |  | -4e-11 | -4e-11 | -4e-11 |  | +4e-12 | 0.33 |
+| 37.8739 | +9e-05 | -1e-09 |  |  |  | +2e-05 |  | 0.40 |
+| 37 |  |  | -4e-11 | -5e-11 | -5e-11 |  | -2e-12 | 0.37 |
+| 35.5932 | +6e-04 | -2e-08 |  |  |  | +1e-04 |  | 0.42 |
+| 34 |  |  | -5e-11 | -7e-11 | -5e-11 |  | +2e-11 | 0.40 |
+| 33.5097 | +4e-03 | -2e-07 |  |  |  | +5e-04 |  | 0.43 |
+| 32 |  |  | -1e-10 | -8e-11 | -3e-11 |  |  | 0.42 |
+| 31.4731 | +1e-02 | -4e-06 |  |  |  | +6e-04 |  | 0.44 |
+| 31 |  |  | -1e-10 |  |  |  | +6e-11 | 0.44 |
+| 30 |  |  | -8e-10 | -3e-10 | -1e-11 |  |  | 0.46 |
+| 29.5654 | +2e-02 | -7e-05 |  |  |  | -7e-03 |  | 0.45 |
+| 28 |  |  | -7e-08 | +5e-10 | -2e-10 |  | -3e-07 | 0.50 |
+| 27.8056 | +1e-02 | -2e-03 |  |  |  | -3e-02 |  | 0.48 |
+| 26.0797 | -1e-02 | -1e-01 |  |  |  |  |  | 0.51 |
+| 26 |  |  | -2e-05 | +2e-09 | +9e-10 |  |  | 0.54 |
+| 25 |  |  | -4e-04 |  |  |  | -3e-03 | 0.56 |
+| 24.3297 | -5e-02 | -2e-01 |  |  |  |  |  | 0.55 |
+| 24 |  |  | -9e-03 | +5e-09 | +5e-09 |  |  | 0.59 |
+| 22.8525 | -8e-02 | -2e-01 |  |  |  |  |  | 0.57 |
+| 22 |  |  | -5e-02 | +2e-03 | -2e-07 |  | -1e-01 | 0.62 |
+| 21.3501 | -1e-01 | -3e-01 |  |  |  |  |  | 0.58 |
+| 21 |  |  | -6e-02 | +1e-02 |  |  |  | 0.66 |
+| 20.0437 | -2e-01 | -3e-01 |  |  |  |  |  | 0.60 |
+| 20 |  |  | -6e-02 | -1e-02 |  |  |  | 0.70 |
+| 19 |  |  | -8e-02 | -5e-02 |  |  |  | 0.68 |
+| 18.7864 | -2e-01 | -4e-01 |  |  |  |  |  | 0.63 |
+| 18 |  |  | -1e-01 | -1e-01 |  |  |  | 0.74 |
+| 17.6295 | -2e-01 | -4e-01 |  |  |  |  |  | 0.66 |
+| 17 |  |  | -2e-01 |  |  |  |  | 0.72 |
+| 16.5625 | -3e-01 | -5e-01 |  |  |  |  |  | 0.69 |
+| 16 |  |  | -2e-01 |  |  |  |  | 0.78 |
+| 15.5 | -3e-01 | -5e-01 |  |  |  |  |  | 0.71 |
+| 15 |  |  | -3e-01 |  |  |  |  | 0.76 |
+
+#### Smallest D with Delta(M = 15, J) within a tolerance of the stored value, every larger D of the scan within it too
+
+| J | 1e-10 | 1e-8 | 1e-6 | scan ends at |
+|---|---|---|---|---|
+| 46 | 65.6123 | 54.7461 | 45.6349 | last row computed: D = 15.5 |
+| 62 | 40.3414 | 37.8739 | 33.5097 | last row computed: D = 15.5 |
+| 80 | 34 | 30 | 28 | last row computed: D = 15 |
+| 120 | 32 | 24 | 24 | last row computed: D = 18 |
+| 160 | 30 | 24 | 22 | last row computed: D = 22 |
+
+#### M = 9, J = 160 (scaled units, chord steps): the same scan to lower D; M = 9 itself is off by 1e-6 to 1e-4 here
+
+| D | Delta(M=9, J=160) | minus stored (spline) | ε/R² | Newton step at the end |
+|---|---|---|---|---|
+| 80 | 1.7695679035 | -1.1e-08 | 0.15 | 4e-18 |
+| 60 | 1.8098888903 | -5.7e-07 | 0.21 | 5e-17 |
+| 50 | 1.8416584260 | -1.1e-06 | 0.26 | 2e-14 |
+| 45 | 1.8626129559 | -1.4e-06 | 0.29 | 1e-12 |
+| 40 | 1.8885663122 | -1.9e-06 | 0.33 | 5e-13 |
+| 36 | 1.9142660751 | -2.3e-06 | 0.36 | 6e-15 |
+| 33 | 1.9374201704 | -2.7e-06 | 0.37 | 3e-13 |
+| 30 | 1.9649547667 | -3.1e-06 | 0.43 | 6e-14 |
+| 28 | 1.9864061871 | -3.4e-06 | 0.49 | 8e-14 |
+| 26 | 2.0109668572 | -3.7e-06 | 0.54 | 7e-13 |
+| 24 | 2.0393739251 | -3.9e-06 | 0.62 | 5e-13 |
+| 22 | 2.0726201184 | -4.0e-06 | 0.64 | 2e-05 |
+| 21 | 2.0913085277 | -1.6e-04 | 0.69 | 2e-04 |
+| 20 | 2.0470638618 | -6.5e-02 | 0.68 | 6e-05 |
+| 19 | 2.0264314023 | -1.1e-01 | 0.69 | 6e-13 |
+| 18 | 2.0069133359 | -1.5e-01 | 0.72 | 2e-13 |
+| 17 | 1.9854063663 | -2.0e-01 | 0.73 | 1e-05 |
 
 What the runs show:
 
@@ -358,12 +443,15 @@ What the runs show:
   D. The smallest D within 1e-6 of the stored value is 45.6, 33.5, 28 and 24 for J = 46, 62, 80 and 120 (M = 15). So J
   has to rise as D falls: from 46 at D = 45 to 120 at D = 24, about as 1/(D − 10) over this range (a fit of two
   parameters to four points, not a law).
-* **The smallest D at which Δ is stable to 1e-6 in J** (the same M = 15, J raised by 50% and agreeing to 1e-6): D = 28
-  from the pair J = 80, 120 (7e-8 at D = 28, 1.6e-5 at D = 26), and D = DSTABLE from the pair J = 120, 160. Against the
-  stored values, J = 120 agrees to 5e-9 at D = 24 and is off by 1.8e-3, 1.4e-2 at D = 22, 21. Below D = 24 the series
-  needs a J larger than 160 and Newton in float64 no longer converges (steps of 1e-8 to 1e-3 at J = 120 and 160, D ≤ 28;
-  each such step takes 10 to 25 minutes): the residual is small and the period is wrong, as the other note warns. At D ≤
-  21 the J = 120 values are not even monotonic in D (2.106 at D = 21, 2.101 at D = 20, 2.080 at D = 19).
+* **The smallest D at which Δ is stable to 1e-6 in J** (M = 15, J raised by 50% and the two values agreeing to 1e-6): D
+  = 28 from the pair J = 80, 120 (7e-8 at D = 28, 1.6e-5 at D = 26) and **D = 24** from the pair J = 120, 160 (4e-10 at
+  D = 24, 7e-10 at 26 and 28). At D = 22 the two differ by 1.8e-3 (J = 120 is wrong there), while J = 160 agrees with
+  the stored value to 2e-7 and with the M = 9, J = 160 run to 4e-6 (the M = 9 error); a pair (160, 200) was not
+  computed, so J-stability is not shown at D = 22. Against the stored values J = 120 agrees to 5e-9 at D = 24 and is off
+  by 1.8e-3, 1.4e-2 at D = 22, 21. At D = 21 the M = 9, J = 160 run is off by 1.6e-4 and at D ≤ 20 by 0.06 or more.
+  Below D = 28 the Newton iteration at J = 120 and 160 ends its 40 steps at a step of 1e-9 to 1e-3 (each D takes 10 to
+  25 minutes): the residual is small and the period is wrong, as the other note warns. At D ≤ 21 the J = 120 values are
+  not even monotonic in D (2.106 at D = 21, 2.101 at D = 20, 2.080 at D = 19).
 * The radius of convergence is estimated from the ratio |a_j| / |a_{j+1}| (max over harmonics) of the converged
   coefficients: $`R_\xi^2 = 0.07`$–0.09 at every D from ∞ to 19 (D = ∞, M = 21: 0.067–0.072; Padé poles in ξ² at −0.047
   ± 0.047i, so the nearest singularities are not on the real axis). The light cone is at ξ₁² = ε. The ratio ε/R² is 0.13
