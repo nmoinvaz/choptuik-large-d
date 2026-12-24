@@ -254,3 +254,26 @@ python3 nk_finite_second.py estimate lad_M25_J40.npy 25 40 68 29 0.05 56 21     
   formulation. The two are not the same operator (unknowns $`P, E, g`$ and $`Z`$ here), so this is not a discrepancy.
 - A float64 formal series loses digits at once: at j = 8 it differs from the 200-bit series by $`2\times10^{-8}`$
   relative, so no float64 shooting gives a center (several attempts here converged to Y = 0 or to other roots).
+
+## 9. After the first attempt was read (D = ∞ and finite D)
+
+Read after the estimate above had printed its verdict: `proof/A_all.md` and the header, the state class and the table of
+`nk_point.py`/`nk_cert.py` on `origin/wip/i361-convergent` (headers and the E enclosure only, no line-by-line review).
+
+- *Shared with this note:* the equations (their section 1 is the same system; both are checked symbolically by separate
+  scripts), the algebra of Lemma 1 with the weight $`\rho^j`$, a start from a Newton ladder, float64 products with a
+  stated rounding bound, and the sizes: ρ = 37/1024 to 46/1024 (0.036 to 0.045), blocks J = 50 to 80, M = 27 to 45,
+  centers $`J_c`$ = 90, $`M_c`$ = 51. Their numbers at D = ∞ (Z = 0.38 to 0.74) and this note's measured 0.86 at J = 64,
+  M = 25 are of the same size.
+- *Different:* they eliminate $`E`$ and $`c`$ (unknowns $`Y`$ and ω only, $`F = Y - A_e(cB(cY))`$), so a column
+  $`e_{j,\mu}`$ of $`Y`$ has $`Ke`$ of norm at most $`\|c\|^2/(\rho(2J+3))`$ for $`j \ge J+2`$ and the tail inverse is
+  the identity. This note keeps $`P, E, g`$ as unknowns; their unit columns have the non-decaying couplings of Lemma 6,
+  which the elimination removes (the slaved fields are never unit columns). They also use a reflection (only
+  $`\mu > 0`$), harmonic weights $`e^{\sigma|\mu|}`$ and a majorant series for the second derivative.
+- *Enclosures:* none to compare; this note has none. Their finite-D file has the same structure as their D = ∞ one (the
+  line 47 contraction of the map for $`E`$, $`q < 0.9`$, with the enclosure $`\varepsilon = d/(1-q)`$ of the fixed
+  point). No bound of `nk_point.py` was found wrong here, and none was checked past that.
+
+The lesson for a second certificate is that the elimination of $`E`$ and $`c`$ is what makes the tail trivial, so a
+closing second implementation should keep $`Y`$ and ω as the only unknowns and bound the slaved fields through their
+contraction, as they do.
