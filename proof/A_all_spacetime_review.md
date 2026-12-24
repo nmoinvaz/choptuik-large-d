@@ -2,7 +2,7 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. In progress, not reviewed.
 
-## Forecast for the mode pilot (written 2026-12-24 08:15 UTC, before the first run of `solver/inner_conv/mode_pilot.py`)
+## Forecast for the mode pilot (committed 2026-12-24 08:06 UTC, before the first run of `solver/inner_conv/mode_pilot.py`)
 
 A perturbation e^{λτ}h(u, θ) of Y satisfies h = K(λ)h, where K(λ) is the derivative K of A_all.md 6 with 2j+1+iμω and 2j+2+iμω
 replaced by 2j+1+λ+iμω and 2j+2+λ+iμω. In the gauge c = 1 at the center I expect 1 − K(λ) to be singular at
