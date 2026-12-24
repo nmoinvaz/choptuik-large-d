@@ -14,6 +14,8 @@ import csv
 import os
 import sys
 
+import numpy as np
+
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 mutate = kw.get("mutate")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -77,11 +79,68 @@ def form():
     return bad
 
 
-COMMANDS = {"form": form}
+STATES = lambda d, n: os.path.join(d, "inf17.npz" if n is None else f"st_17_46_{n + 2}.npz")
+
+
+def modes_class():
+    """mode_pilot.Modes with K_e(lam) rewritten so that a planted fault can enter: factor puts 1 + 2 e j in place of 1 + e (2 j + 1) in A, dropd leaves
+    the feedback of E (Z1 and R1) out of d, omega takes the denominators' omega from the center series at e = 0 (the drift of omega left out)"""
+    sys.path.insert(0, HERE)
+    import mode_pilot as mp
+
+    class KE(mp.Modes):
+        def K(s, lam):
+            e = s.e; w = s.w0 if mutate == "omega" and hasattr(s, "w0") else s.w
+            if mutate == "dropd" and e: d = s.HY
+            elif e: d = np.linalg.solve(np.eye(len(s.jv)) - s.HR - s.HZ @ s.B(lam, s.WI), s.HY + s.HZ @ s.B(lam, s.c_))
+            else: d = s.HY
+            dZ = s.B(lam, s.WI @ d + s.c_); a = (1 + e * (2 * s.jo + (0 if mutate == "factor" else 1))) / (2 * s.jo + 1 + lam + 1j * s.mo * w)
+            return (a[:, None] * (s.GI @ d + s.co @ dZ))[s.inn]
+    return mp, KE
+
+
+def first():
+    """lam'(0) of the physical mode at D = infinity: with F = 1 - K_e(lam), F h = 0 and l F = 0 at lam = 2, e = 0,
+        d lam / d e = - <l, K1 h> / <l, K_lam h>,   K1 = d/de of K_e(lam) along the zeros (Y_e, w_e) of the solver, K_lam = d/dlam K_0(lam).
+    K1 is (8 D(e) - 6 D(2e) + D(4e))/3 with D(e) = (K_e - K_0)/e from the states at n = 1e5 (and 5e4, 2.5e4), which removes the terms of order e and e^2.
+    K_lam is the Cauchy sum of K_0 on a circle of radius 0.05 round 2 with 16 points, exact for the polynomial part up to order 15."""
+    mp, KE = modes_class(); d = a_[1]; rho = float(kw.get("rho", 0.045)); J, M = (int(v) for v in kw.get("box", "36:17").split(":"))
+    m0 = KE(STATES(d, None), J, M, rho); ns = (100000, 50000, 25000); ms = [KE(STATES(d, n), J, M, rho) for n in ns]
+    for m in ms: m.w0 = m0.w
+    m0.w0 = m0.w; lam0 = 2.0
+    U, sv, Vh = np.linalg.svd(m0.F(lam0)); h = Vh[-1].conj(); lrow = U[:, -1].conj()
+    print(f"  F(2) at e = 0: smallest singular values {sv[-1]:.1e}, {sv[-2]:.1e}", flush=True)
+    N = 16; r = 0.05; phi = 2 * np.pi * np.arange(N) / N; ring = [lam0 + r * np.exp(1j * f) for f in phi]
+    Klam = sum(lrow @ m0.K(z) @ h * np.exp(-1j * f) for z, f in zip(ring, phi)) / (N * r)
+    K0 = m0.K(lam0); Dn = [(m.K(lam0) - K0) / m.e for m in ms]; K1 = (8 * Dn[0] - 6 * Dn[1] + Dn[2]) / 3
+    dl = -(lrow @ K1 @ h) / Klam
+    ref = {r_["points"] + "/" + r_["constant"]: r_ for r_ in csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "gamma_form_s_fit.csv")))}["all/free"]
+    a1 = float(ref["a1"]); print(f"  <l, K_lam h> = {Klam:.6e}, <l, K1 h> = {(lrow @ K1 @ h):.6e}")
+    print(f"  d lam/d e at D = infinity: {dl.real:.10f} {dl.imag:+.1e}i;  a1 of hp/data/gamma_form_s_fit.csv: {a1:.10f};  difference {dl.real - a1:+.2e} ({abs(dl.real / a1 - 1):.1e} relative)")
+    # the zeros themselves, against the fit through a2 (n = D - 2); mode_pilot.zero is the secant search on 1/(a F^-1 b)
+    rng = np.random.default_rng(361); a2, a3 = float(ref["a2"]), float(ref["a3"]); rows = []
+    for n, m in zip(ns, ms):
+        z = mp.zero(m, 2.0 + a1 / n, rng); fit = a1 / n + a2 / n ** 2 + a3 / n ** 3; rows.append((n, z.real - 2, fit))
+        print(f"  n {n}: zero - 2 = {z.real - 2:.12e} {z.imag:+.0e}i, fit {fit:.12e}, difference {z.real - 2 - fit:+.1e}, (zero - 2) n = {(z.real - 2) * n:.9f}")
+    check(f"d lam / d e within 1e-6 of a1 (relative {abs(dl.real / a1 - 1):.1e})", abs(dl.real / a1 - 1) < 1e-6)
+    check("(zero - 2) n within 1e-8 of the fit through a3", all(abs(x - f) * n < 1e-8 for n, x, f in rows))
+    csv_out(("first", "D = infinity", f"{dl.real:.10f}", f"d lam/d e from <l,K1 h>/<l,K_lam h>; a1 {a1:.10f}; block {J},{M}; mutate {mutate}"))
+
+
+def csv_out(*rows):
+    if "csv" not in kw: return
+    new = not os.path.exists(kw["csv"])
+    with open(kw["csv"], "a") as fh:
+        fh.write("kind,where,value,note\n" if new else "")
+        for r_ in rows: fh.write(",".join(str(v).replace(",", ";") for v in r_) + "\n")
+
+
+COMMANDS = {"form": form, "first": first}
 
 
 def main():
-    a = [v for v in sys.argv[1:] if not v.startswith("--")]
+    global a_
+    a_ = a = [v for v in sys.argv[1:] if not v.startswith("--")]
     assert a and a[0] in COMMANDS, __doc__
     COMMANDS[a[0]](); print("all ok" if not bad else f"{bad} checks failed"); return 1 if bad else 0
 
