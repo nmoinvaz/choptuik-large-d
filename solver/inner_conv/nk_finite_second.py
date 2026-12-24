@@ -199,6 +199,14 @@ def cmd_estimate(src, Mc, Jc, Jb, Mb, rho, Jblk, Mblk, mutate):
             best = r
     ret, leak, nA = z(best.x)
     w = np.exp(best.x - best.x[0])
+    # defect of the embedded center: A F(X_0) with A = A_b on the block and the exact inverse of the truncated tail
+    Fv = resvec(Lb, vb)
+    xB = Ab @ Fv[B]
+    xT = Ti @ Fv[T]
+    wf = np.exp(best.x)
+    y0 = sum(wf[fidx[B[i]]] * abs(xB[i]) for i in range(len(B))) + sum(wf[fidx[T[i]]] * abs(xT[i]) for i in range(len(T)))
+    y0_blk = sum(wf[fidx[B[i]]] * abs(xB[i]) for i in range(len(B)))
+    print(f"defect ||A F(X_0)|| in the same weights: block part {y0_blk:.3e}, total {y0:.3e} (the tail part is the truncation of the center at J_0 = {Jc}, M_0 = {Mc})")
     print(f"rho {rho} big (J {Jb}, M {Mb}) block (J {Jblk}, M {Mblk}) block size {len(B)} tail size {len(T)}")
     print(f"residual of the embedded center {np.abs(resvec(Lb, vb)).max():.2e}  (rows beyond the center's J are its truncation)")
     print(f"unweighted: return {z(np.zeros(6))[0]:.3e} leakage {z(np.zeros(6))[1]:.3e} ||A_b|| {z(np.zeros(6))[2]:.3e}")
