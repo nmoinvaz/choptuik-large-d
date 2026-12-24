@@ -87,6 +87,7 @@ class State:
 
 class Matrices:
     """the derivative dK on the box j <= N1 + 1, |mu| <= Lm for the unit columns j <= J + 1, 0 < mu <= M2 and for w, by float64 products"""
+    dt = complex
     def __init__(s, st, J, M2, Lm, N1, tol):
         if CUT: Lm = min(Lm, CUT + 1)                                                    # the M-system has no harmonics above CUT + 1; columns above CUT stay: they have rows at most CUT + 1
         s.st, s.N1, s.Lm = st, N1, Lm; mu = lambda l, p: (lambda v: v[v % 2 == p])(np.arange(-l, l + 1)); s.o, s.v = mu(Lm, 1), mu(Lm, 0); s.mi = mu(M2, 1); s.mi = s.mi[s.mi > 0]; s.J1 = J + 1
@@ -94,17 +95,37 @@ class Matrices:
         for k in ("c", "W", "G", "Y1", "Z1", "R1", "Z", "Y", "E", "P"): s.f[k], s.err[k] = getattr(st, k).floats()
         w, e = float(st.w), float(st.e); s.w0, s.e0 = w, e; s.rf = r = float(st.rho); j = np.arange(N1 + 2)[:, None]; e1 = e / (1 - e)
         s.b = 2 * (j + 1) / (2 * j + 2 + 1j * s.o[None] * w) / r; s.a = (1 + e * (2 * j + 1)) / (2 * j + 1 + 1j * s.o[None] * w); s.h = 1 / (1 + e1 * (2 * j + 2)); nc = (J + 2) * len(s.mi) + 1; s.nc = nc
-        s.cols = (np.repeat(np.arange(J + 2), len(s.mi)), np.tile(s.mi, J + 2)); S_Z = np.zeros((N1 + 2, len(s.o), nc), complex); S_Y = np.zeros((N1 + 2, len(s.v), nc), complex)
-        S_Z[:, :, :-1] = s.unit("c", s.o); S_Z = s.B(S_Z); S_Y[:, :, :-1] = s.unit("Y1", s.v)
-        zf = s.box(s.f["Z"], s.o); S_Z[:, :, -1] = zf * (-1j * s.o[None] / (2 * j + 2 + 1j * s.o[None] * w)); S_Z[N1 + 1] = 0; H = s.h[:, :, None]; d = H * S_Y; s.m_it, s.rem, s.remV = 0, 0.0, 0.0; q = Norms(s, extra=True).q if e else 0
-        def rest(d): k = s.I(d); return k, S_Z + s.B(s.mul("W", s.o, s.v, k))
-        if CUT and mutate != "leibniz":                                                            # --mutate=leibniz: c times an integral, as without --cut (must fail trunc_cut_check.py)
-            def rest(d): dc = s.propagate(d); return dc, S_Z + s.B(s.mul("Y", s.o, s.v, dc))                    # delta c of the projected equation, not c times an integral
-        while e:                                                                             # what is left after the last step is at most q/(1 - q) times that step
-            k, dZ = rest(d); new = H * (S_Y + s.mul("Z1", s.v, s.o, dZ) + s.mul("R1", s.v, s.v, d)); s.rem = float(np.abs(new - d).sum((0, 1)).max()) * q / (1 - q) * 1.001 if q < 1 else np.inf; d = new; s.m_it += 1
-            if s.rem < tol or s.m_it >= 12: break
-        k, dZ = rest(d); V = s.mul("Z" if CUT and mutate != "leibniz" else "G", s.o, s.v, k) + s.mul("c", s.o, s.o, dZ); V *= s.a[:, :, None]; gf = s.box(s.f["G"], s.o); V[:, :, -1] += -1j * s.o[None] / (2 * j + 1 + 1j * s.o[None] * w) * s.a * gf; s.V = V[:N1 + 1].reshape((N1 + 1) * len(s.o), nc)
+        s.cols = (np.repeat(np.arange(J + 2), len(s.mi)), np.tile(s.mi, J + 2)); s.m_it, s.rem = 0, 0.0; s.q = Norms(s, extra=True).q if e else 0; s.ab, s.tol = False, tol; s.pro = bool(CUT) and mutate != "leibniz";                  # --mutate=leibniz: c times an integral, as without --cut (must fail trunc_cut_check.py)
+        V = np.empty((N1 + 1, len(s.o), nc), s.dt)
+        def put(c0, nk, P): V[:, :, c0:c0 + nk] = P
+        s.sweep(put); s.V = V.reshape((N1 + 1) * len(s.o), nc)
         s.jr, s.mr = np.repeat(np.arange(N1 + 1), len(s.o)), np.tile(s.o, N1 + 1); s.ar = np.abs(s.a[:N1 + 1]).ravel()
+    def sweep(s, put):
+        """the columns in pieces of powers, then w's: the pieces are independent and the largest array is one piece's; put(first column, count, rows) takes each piece"""
+        N1, e, w, j, step, c0 = s.N1, s.e0, s.w0, np.arange(s.N1 + 2)[:, None], int(kw.get("chunk", 12)), 0
+        for j0 in list(range(0, s.J1 + 1, step)) + [None]:                                      # the columns in pieces of step powers, then w's: the pieces are independent and the largest array is one piece's
+            j1 = None if j0 is None else min(j0 + step, s.J1 + 1); nk = 1 if j0 is None else (j1 - j0) * len(s.mi); S_Z = np.zeros((N1 + 2, len(s.o), nk), s.dt); S_Y = np.zeros((N1 + 2, len(s.v), nk), s.dt)
+            if j0 is None:
+                zf = s.box(s.f["Z"], s.o); fz = -1j * s.o[None] / (2 * j + 2 + 1j * s.o[None] * w); S_Z[:, :, -1] = zf * (np.abs(fz) if s.ab else fz); S_Z[N1 + 1] = 0
+            else: S_Z = s.B(s.unit("c", s.o, j0, j1)); S_Y = s.unit("Y1", s.v, j0, j1)
+            H = s.h[:, :, None]; d = H * S_Y; m_it = 0
+            def rest(d):
+                if s.pro: dc = s.propagate(d); return dc, S_Z + s.B(s.mul("Y", s.o, s.v, dc))                    # delta c of the projected equation, not c times an integral
+                k = s.I(d); return k, S_Z + s.B(s.mul("W", s.o, s.v, k))
+            while e and not s.ab:                                                                         # what is left after the last step is at most q/(1 - q) times that step
+                k, dZ = rest(d); new = H * (S_Y + s.mul("Z1", s.v, s.o, dZ) + s.mul("R1", s.v, s.v, d)); rem = float(np.abs(new - d).sum((0, 1)).max()) * s.q / (1 - s.q) * 1.001 if s.q < 1 else np.inf; d = new; m_it += 1
+                if rem < s.tol or m_it >= 12: break
+            k, dZ = rest(d); P = s.mul("Z" if s.pro else "G", s.o, s.v, k) + s.mul("c", s.o, s.o, dZ); P *= s.a[:, :, None]
+            if j0 is None: gf = s.box(s.f["G"], s.o); fg = -1j * s.o[None] / (2 * j + 1 + 1j * s.o[None] * w); P[:, :, -1] += (np.abs(fg) if s.ab else fg) * s.a * gf
+            put(c0, nk, P[:N1 + 1]); c0 += nk
+            if not s.ab: s.m_it = max(s.m_it, m_it); s.rem = max(s.rem, rem if e else 0.0)
+    def weighted(s, wt):
+        """the column sums of wt (one weight per row) times the entries of the same chain on the moduli of every operand: what bounds the rounding of V's entries, which is relative to the moduli of the terms summed (D = infinity)"""
+        assert s.e0 == 0; keep = s.f, s.b, s.a; s.f, s.b, s.a, s.ab = {k: np.abs(f) for k, f in s.f.items()}, np.abs(s.b), np.abs(s.a), True; t = np.zeros(s.nc); wt = np.asarray(wt)[:, None]
+        def put(c0, nk, P): t[c0:c0 + nk] = (wt * P.real.reshape(len(wt), nk)).sum(0)
+        try: s.sweep(put)
+        finally: s.f, s.b, s.a, s.ab = keep + (False,)
+        return t
     def propagate(s, d):
         """delta c = I(pi(delta c E + c d)) for the columns d = delta E: the equation is solved power by power (exact, no iteration left over), the term c d for all powers at once"""
         cd = s.mul("c", s.v, s.v, d); TE = s.toep("E", s.v, s.v); dc = np.zeros_like(d)
@@ -115,17 +136,17 @@ class Matrices:
             dc[m] = acc * (s.rf / 2 / m)
         return dc
     def box(s, f, r):
-        h = f.shape[1] // 2; out = np.zeros((s.N1 + 2, len(r)), complex); n = min(s.N1 + 2, len(f)); ok = abs(r) <= h; out[:n, ok] = f[:n][:, r[ok] + h]; return out
+        h = f.shape[1] // 2; out = np.zeros((s.N1 + 2, len(r)), s.dt); n = min(s.N1 + 2, len(f)); ok = abs(r) <= h; out[:n, ok] = f[:n][:, r[ok] + h]; return out
     def toep(s, name, ra, rb):
         f = s.f[name]; h = f.shape[1] // 2; m = ra[:, None] - rb[None]; ok = abs(m) <= h; n = min(s.N1 + 2, len(f)); return [np.where(ok, f[d][np.clip(m + h, 0, 2 * h)], 0) for d in range(n)]
-    def unit(s, name, ra):
-        """the products with the unit columns"""
-        T = s.toep(name, ra, s.mi); out = np.zeros((s.N1 + 2, len(ra), s.J1 + 1, len(s.mi)), complex)
-        for j in range(s.J1 + 1):
-            for d in range(min(len(T), s.N1 + 2 - j)): out[j + d, :, j] = T[d]
+    def unit(s, name, ra, j0=0, j1=None):
+        """the products with the unit columns of powers j0 to j1 - 1"""
+        j1 = s.J1 + 1 if j1 is None else j1; T = s.toep(name, ra, s.mi); out = np.zeros((s.N1 + 2, len(ra), j1 - j0, len(s.mi)), s.dt)
+        for j in range(j0, j1):
+            for d in range(min(len(T), s.N1 + 2 - j)): out[j + d, :, j - j0] = T[d]
         return out.reshape(s.N1 + 2, len(ra), -1)
     def mul(s, name, ra, rb, X):
-        T = s.toep(name, ra, rb); out = np.zeros((s.N1 + 2, len(ra), X.shape[2]), complex)
+        T = s.toep(name, ra, rb); out = np.zeros((s.N1 + 2, len(ra), X.shape[2]), s.dt)
         for d, t in enumerate(T):
             if t.any(): out[d:] += np.matmul(t, X[:s.N1 + 2 - d])
         return out
@@ -258,8 +279,11 @@ class Point:
         ex = s.exact = Exact(st); col = np.abs(X).sum(0) * (1 + 1e-10); Xn = top(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in s.inblock()])).sum()) * 1.001 + out + st.AG.e * Xn
         wt = np.ones(len(mt.jr)); wt[inb] = col[:n]; w0, e0 = mt.w0, mt.e0; Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; XA = top(Amax, (wt * mt.ar).max()) * (1 + 1e-12); b0 = Norms(mt); o.update(R=R, out=out, Xn=Xn, XA=XA, b0=b0, w0=w0, e0=e0)
         V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
-        Zc = np.abs(H).sum(0) + np.abs(V[~inb]).sum(0) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
-        err = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back + mt.remV)
+        Zc = np.abs(H).sum(0) + np.concatenate([np.abs(V[:, c:c + 800][~inb]).sum(0) for c in range(0, V.shape[1], 800)]) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
+        gam = g4(len(mt.o) + N1 + 2) * (2 * mt.m_it + 12); errf = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0) + mt.rem * b0.back)
+        if CUT: errV = XA * b0.op * g4(len(mt.jr)) * (2 * mt.m_it + 6) * np.ones(mt.nc); gam = g4(len(mt.jr)) * (2 * mt.m_it + 6)          # propagate's recursion is as deep as the powers
+        else: Tc = mt.weighted(np.ones_like(wt) if mutate == "wt_one" else wt) if e0 == 0 and mutate != "norm" else XA * b0.op * np.ones(mt.nc); errV = gam * Tc * (0 if mutate == "gam_drop" else 1)
+        err = errf + errV.max()
         sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
         fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; enclosed = lambda ws, i, at, ok=None: next((ws[k] for k in range(int(i), -1, -1) if (ok(ws[k]) if ok else ex(*at(ws[k])) is not None)), ws[0])
         at_s, at_x = lambda g: (g, 1.0), lambda x: (0.0, x)                                                       # the wanted weight, or the next lower one whose norms can be enclosed
@@ -269,18 +293,22 @@ class Point:
         sgf = o["sgf"] = best_s((M2 + 2 - M) // 3, M2 + 2 - M, ok=lambda g: held(sigma=g)); sigf = o["sigf"] = [Norms(mt, sigma=g, exact=ex, near=near) for g in sgf]
         moved = lambda k, sig=sig, sg=sgc: min(size(b, np.exp(-g * k)) for g, b in zip(sg, sig)); raised = lambda k: min(size(b, x ** -float(k)) for x, b in zip(xsc, pw))
         leave = 0.0 if CUT and Lm >= CUT + 1 else 1.0                                           # no path leaves the box through the harmonics when the M-system ends inside it
-        cut = np.array([leave * (Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M)) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)]); Zc[:-1] += cut + err
+        cut = np.array([leave * (Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M)) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)]); Zc[:-1] += cut + errf + errV[:-1]
         if CUT and mutate != "beyond": Zc[:-1][np.abs(mc) > CUT] = 0.0                              # F_M maps into |mu| <= CUT, so it is a map of that subspace, which holds each of its zeros
         # the column of w: its source is Z' = -i mu/(2j + 2 + i mu w) Z, of modulus at most |Z|/w; what of it and of G lies outside the box
         zf, gf = mt.f["Z"], mt.f["G"]; lost = lambda f: float(np.abs(f).sum() - np.abs(mt.box(f, mt.o)[:N1 + 1]).sum()) + 1e-13 * float(np.abs(f).sum())
         zw = Zc[-1] + XA * b0.opz * lost(zf) / w0 + Amax * lost(gf) / w0 + min(leave * (Amax * np.exp(-g * (Lm + 1)) + XA * np.exp(-g * (2 * Lm + 2 - M))) * b.n["Z"] / w0 * b.opz if b.q < 1 else np.inf for g, b in zip(sgc, sig)) + aN * min(x ** -float(N1 + 1) * b.n["Z"] / w0 * b.opz if b.q < 1 else np.inf for x, b in zip(xsc, pw))
-        zw += XA * ((big_.opz - b0.opz) * b0.n["Z"] / w0 + b0.opz * (mt.err["Z"] + mt.err["G"]) / w0 + (b0.opz * b0.n["Z"] + b0.n["G"]) / w0 * (1e-13 + 3 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
+        zw += XA * ((big_.opz - b0.opz) * b0.n["Z"] / w0 + b0.opz * (mt.err["Z"] + mt.err["G"]) / w0 + (b0.opz * b0.n["Z"] + b0.n["G"]) / w0 * (1e-13 + 3 * up(w - arb(w0)) / w0 + gam) + mt.rem * b0.back)
         ef, wf = e0 + s.reach[0], w0 * 0.999999 / s.reach[1]                                          # the largest e and the smallest w that high and wide must serve
-        high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + err if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
+        high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + errf if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
         xb = enclosed(xs, np.argmin([b.op / np.log(x) if b.q < 1 else np.inf for x, b in zip(xs, fx)]), at_x, lambda x: held(x=x)); lift = 2 * Norms(mt, x=xb, exact=ex, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
-        def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * XA * moved(M2 + 2 - M, sigf, sgf)
-        wide = 0.0 if CUT and M2 >= (2 * CUT + 2 if mutate == "beyond" else CUT) else min(beyond(k) for k in range(4, M2 + 2 - M)) + err if far.q < 1 else np.inf       # --cut: every column of the subspace |mu| <= CUT is in the matrices
-        o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond); return o
+        hm = np.abs(mt.mr); aw = np.zeros(Lm + 2); np.maximum.at(aw, hm, mt.ar if mutate == "aw_nowt" else wt * mt.ar); aw = np.maximum(aw, Amax) * (1 + 1e-12) if mutate != "nolanding" else XA * np.ones(Lm + 2)
+        def land(M2):
+            """what lands in the block's rows of harmonic m (+m and -m together) comes from a shift of at least M2 + 2 - m, and X'A weighs those rows by aw[m]: a column's mass past a shift k is at most moved(k)"""
+            return 0.0 if mutate == "land_zero" else sum(aw[m] * moved(M2 + 2 + m if mutate == "land_sign" else M2 + 2 - m, sigf, sgf) for m in range(1, M - 1 if mutate == "land_m" else M + 1, 2))
+        def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * land(M2)
+        wide = 0.0 if CUT and M2 >= (2 * CUT + 2 if mutate == "beyond" else CUT) else min(beyond(k) for k in range(4, M2 + 2 - M)) + errf if far.q < 1 else np.inf       # --cut: every column of the subspace |mu| <= CUT is in the matrices
+        o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond, land=land, aw=aw); return o
 
     reach = (0.0, 1.0, 1.0)
 
@@ -290,7 +318,7 @@ class Point:
             k = 1 / (1 - r2 / w0) if r2 < 0.99 * w0 else np.inf
             if CUT: g2 = np.exp(s.rf * (n["E"] + n["Y"] * r2 + r2 * r2 / 2) / 2); return XA * k * k * g2 * g2 * (n["Y"] + r2) / s.rf if k < np.inf else np.inf       # the majorants of the projected exponential, trunc_bound.py's Lemma C
             g = grow(n, s.rf, e0, y1=r2, k=k) if k < np.inf else None; return XA * k * g["G"] if g else np.inf
-        return min((4 * sup(x) / (x - r) ** 2 if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50))
+        return min((4 * sup(x) / (x - r) ** 2 / (100 if mutate == "C_low" else 1) if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50))
 
 
 def main():
