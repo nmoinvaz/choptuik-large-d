@@ -205,7 +205,8 @@ def located(d):
     """the last (A, w) of a third_zero.py locate run and its |r1|"""
     with open(os.path.join(d, "locate.jsonl")) as fh:
         last = [json.loads(line) for line in fh][-1]
-    return (last["A"], last["w"]), abs(complex(*map(float, last["r1"]))), last["file"]
+    f = T.local_record(last["file"], os.path.join(d, "locate.jsonl"))
+    return (last["A"], last["w"]), abs(complex(*map(float, last["r1"]))), f
 
 
 def read(grid):
