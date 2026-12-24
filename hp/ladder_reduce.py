@@ -13,8 +13,9 @@ surface, to |F| below --near (--approach=held: without a step along the weak dir
 left and right directions, and F(z) + U s = 0 with V.(z - z0) = t is well conditioned. It gives s(t), k numbers of k, and s = 0 is a
 solution of F = 0. Newton on s(t), each step of t cut to --dt and until the next one, with the same ds/dt, is shorter, finds it. The
 k + 1 smallest gains are printed: the last must be far below the others. A step of at most 1e-8 that is not followed by a shorter
-one is the floor of s, and ends the search. The directions are taken again after a first point of more than three steps and after t
-moves by 1.
+one is the floor of s, and ends the search. The directions are taken again at the first point, after a first point of more than
+three steps, and after t moves by 1. The first set comes from a start that is still 1e-10 off the surface, which hides the weakest ones:
+their gains read 1e15 in place of 1e24 for the seventh solution at D 68, and no step along them helped.
 
 --kf lists the stages: harmonics 1 to kf of p1 are free, and those above, to 13 or the last one listed, are held at their
 current values. OUT_h3.npz and so on are the stages' states, with one json line each in OUT_h3.npz.jsonl, and every
@@ -265,6 +266,7 @@ def stage(c, z, h, k, o, log, t0):
     print(f"harmonics to {kf} free, {k} directions held, from Delta {z[0][-1]:.10f}, A {abs(c.amp(z)[1]):.6f}; gains "
           + " ".join(f"{g:.0e}" for g in r.gv) + f", {time.time() - t0:.0f} s", flush=True)
     t, s, last, cap, q = np.full(k, float(o["shift"])), (np.zeros(k), np.zeros(k)), None, float(o["dt"]), 1.0
+    rough = True
     full = lambda S, s: -np.linalg.solve(S / np.abs(S).max(axis=1)[:, None], s[0] / np.abs(S).max(axis=1))          # noqa: E731
     z = move(z, (r.V @ t) / r.w, np.zeros(c.L))
     for n in range(int(o["steps"])):
@@ -285,7 +287,8 @@ def stage(c, z, h, k, o, log, t0):
             continue
         z, s, S, it, nF = got
         easy = it <= 3
-        if not easy or np.abs(t).max() > 1.0:
+        if rough or not easy or np.abs(t).max() > 1.0:
+            rough = False
             c.plan(z[0], 1e-38)
             r = Reduced(c, z, h, k, o["mutate"], o["inner"] == "qd")
             t, s, last = np.zeros(k), (np.zeros(k), np.zeros(k)), None
