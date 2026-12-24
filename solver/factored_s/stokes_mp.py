@@ -29,7 +29,8 @@ The pass criterion of a pair is the second estimator within its bar and the firs
 pair compare also prints the sine of the rows' parts orthogonal to the slower pairs' rows ("modulo"), since a 1 / n
 correction of W puts the slow mode, the largest part of Y, on top of a faster one.
 
-    stokes_mp.py rows 3 5 [--mutate=coupling|second] [--csv]     D_k's rows at xi1 = 0.2, 0.25, 0.3; exit 1 if the
+    stokes_mp.py rows 3 5 [--mutate=coupling|second|series] [--csv]
+                                                                 D_k's rows at xi1 = 0.2, 0.25, 0.3; exit 1 if the
                                                                  directions differ by more than 1e-10
     stokes_mp.py double --json=FOLDER [--mutate=second]          the M = 3 rows against join2_weak.py's double
                                                                  precision; exit 1 if the slow rows' sine is 3e-3
@@ -43,7 +44,8 @@ correction of W puts the slow mode, the largest part of Y, on top of a faster on
                                                                  sizes; exit 1 if a pair misses
     stokes_mp.py rows M --at=second --json=FOLDER                D_k at the second zero, for compare --mutate=second
 The controls must exit 1: coupling flips the sign of one coupling in the integrator's equations, so p is no longer a
-zero (max |J| check), second takes DJ at the second zero (M = 3).  The integrator has no step limit, and a path that
+zero (max |J| check), second takes DJ at the second zero (M = 3), series puts a relative error of 1e-6 into one
+coefficient of each fast solution (residual check).  The integrator has no step limit, and a path that
 blows up does not return: run the second zero and the controls under a time limit (gtimeout).
 `stokes_mp.py rows 3 5 --csv` writes stokes_mp.csv.  --json=FOLDER also writes stokes_m<M>.json with D_k (strings),
 which `double` and `compare` read.
@@ -315,7 +317,7 @@ def residual(bg, p, f, n, xi0):
     return max(float(abs(du[i] - Au[i]).mid()) for i in range(sys_.nd)) / top
 
 
-def fast_matrix(M, p, xi1s, tol=TOL, xi0=XI0):
+def fast_matrix(M, p, xi1s, tol=TOL, xi0=XI0, wrong=False):
     """the D-components at each xi1 of the fast solutions, one column per mode"""
     bg = background(M, p)
     _, md = modes(bg)
@@ -325,6 +327,8 @@ def fast_matrix(M, p, xi1s, tol=TOL, xi0=XI0):
     starts, info = [], []
     for lam, v in md:
         f, n, small = series(bg, lam, v, float(z0.mid()))
+        if wrong:
+            f.Q[1] = {mu: c * (1 + acb("1e-6")) for mu, c in f.Q[1].items()}
         u, _ = evaluate(f, n, arb(xi0))
         starts.append(u + [acb(0)])
         info.append(dict(terms=n, smallest=small, residual=residual(bg, p, f, n, xi0)))
@@ -383,7 +387,7 @@ def stokes(M, p, xi1s=XI1, mutate=None, tol=TOL, xi0=XI0, say=print):
         say(f"  DJ at xi1 {xi1}: max |J| {big:.2e}, {steps} steps [{time.time() - t0:.0f} s]", flush=True)
         if mutate != "second" and not big < NOT_ZERO:
             raise SystemExit(f"stokes_mp: max |J| {big:.1e} at xi1 {xi1}: p is not a zero of these equations")
-    Ms, md, info = fast_matrix(M, p, xi1s, tol, xi0)
+    Ms, md, info = fast_matrix(M, p, xi1s, tol, xi0, mutate == "series")
     CS.MUTATE.discard("coupling")
     for (lam, _), x in zip(md, info):
         say(f"  mode {float(lam.real.mid()):.6f} {float(lam.imag.mid()):+.6f}i: {x['terms']} terms, smallest "
