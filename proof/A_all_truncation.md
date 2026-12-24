@@ -496,6 +496,10 @@ The full system's Δ is 1.496022781007737.
 | `trunc_cut_table.py --against=data/theorem_A_frequencies_second.csv` | M = 3 and 5 agree | 0 |
 | the same with ω∞ from the full solution (`--mutate=unit`) | both differ | 1 |
 
+Without the option the program prints the same lines as before it (M = 7, compared line by line). Two faults only lower
+a bound (`--mutate=gam_drop`, `--mutate=wt_one`), so the program closes with them; `rounding_check.py` is what tests that
+bound.
+
 **Against Theorem A.** The zeros of the jump conditions at the second solution are certified at M = 3
 ([A_lemmas_M.md](A_lemmas_M.md) 7.2, box (10⁻¹⁷, 10⁻¹⁸)) and at M = 5 (#360, box 10⁻¹⁶), conditional on Braaksma's
 theorem. Their ω/ω∞ are 1.12859250448639894 and 1.10297418270146232, and lie in the enclosures above. The two methods
