@@ -263,6 +263,7 @@ D_SITES = {
     "hp/kf21_rows.py": "qd rows: the double is D_exact; keys",
     "hp/lam_frontier.py": "the D of a raw state's meta (D_str), not of a table row",
     "hp/lam_gauge.py": "the D of a raw state's meta (D_str), not of a table row",
+    "hp/plot_all_solutions.py": "a table at 12 digits of D and its graph; Delta is copied as text",
     "hp/plot_big_picture.py": "plotting",
     "hp/plot_conditioning.py": "plotting",
     "hp/plot_error_methods.py": "plotting",
