@@ -11,10 +11,11 @@ changes in e4ce67c25 and edaf48808, and the change of `solver/inner_conv/nk_poin
 - The program bounds what it must (sections 2 and 3).
 - A probe with its own operator finds every bound it tests above the actual value on the pieces probed, and counts 3
   and 2 where the program does (section 4).
-- F1 to F8 are taken (section 5), and so are 1.1 to 1.3. F9 and F10 are closed in cb468e0f4.
+- F1 to F8 are taken (section 5), and so are 1.1 and 1.2. F9 and F10 are closed in cb468e0f4.
+- My 1.3 was wrong. The note now bounds the change of K between the float height and ω, and that closes it.
 
-Not done here: the contour at J 92, M 41, which is t5's run. The verdict is on the method and the program, not on a
-finished certificate.
+**The certificate** (cb468e0f4, J 60, M 31, 42 pieces): **no fault found, and it shows the count 3.** My own checks of
+its records pass, and fail on each faulty copy (end of section 4).
 
 ## Findings
 
@@ -143,7 +144,7 @@ The operator was derived from the equations of [A_all.md](A_all.md) section 1 be
 | Lemma 1 (homotopy, no commuting, compactness, analyticity, multiplicities) | right; see 1.1 |
 | the version with the center's operator (end of section 4) | right; see 1.2 |
 | mirror argument, real axis included | right |
-| top edge at a float height instead of ω | right, not written; see 1.3 |
+| top edge at a float height instead of ω | right with the bound of 1.3; my first reason was wrong |
 | bound to the right, every p ≥ 1 and complex λ | right |
 | bordered inverse, both Schur formulas | right |
 | r_Z, r_Y, the error of s as \|Y(t)\| r_Z | right |
@@ -159,9 +160,14 @@ The program's class bounds give one. Proposed: "every column of 1 − X′(1 −
 without the paths that leave the box and come back. The homotopy still holds, because those paths are bounded by the
 triangle inequality with the rest of the column. Proposed: say "the box block of the center's operator".
 
-1.3. The top edge is run at the float nearest ω, not at ω. Every piece of the top edge certifies invertibility on a disc
-of radius r, far larger than the rounding of ω. So no singular point lies between the two heights. The note should say
-so.
+1.3. The top edge is run at the float nearest ω, not at ω. I wrote here that every piece certifies a disc far larger
+than the rounding, so that no singular point lies between the two heights. That is wrong: neighboring discs only
+touch on the edge, so near those points they do not reach above it.
+
+The note now bounds the change instead (section 2). With K = AN, X′(K(λ′) − K(λ)) = X′A((λ − λ′)A′N′ + N′ − N). For
+Re λ ≥ −0.1, |A| ≤ 1/0.9 and |B′ − B| ≤ |B|d/1.9, where |λ′ − λ| ≤ d. So a column of X′K changes by at most
+‖X′A‖d(‖N‖/0.9 + ‖c‖ ‖B‖q/1.9), q = ‖W‖ρ‖Y‖/2 + ‖c‖. This is right, and so is `edge` in `mode_cert_table.py`. From
+my own norms of the fields the constant is 354.7 (the note: 355).
 
 ## 2. The code
 
@@ -341,10 +347,50 @@ below 1 and `join` says NOT CERTAIN (exit 1). The phases are 3.000000 ± 2.1e-03
 2.000002 ± 1.4e-03 for the contour to 1.5 (30 pieces). Here ± is the program's bound of the phase over π. At
 37f3c5e75 the same contours gave 3.000000 ± 7.4e-03 (214 pieces) and 2.000002 ± 8.1e-03 (35 pieces).
 
+**The certificate's records** (`records`, 42 pieces in seven files, code cb468e0f4, J 60, M 31). It does not import
+`mode_cert.py`. The 51 hashes both machines list are those of cb468e0f4 and of the `inf130.json` reviewed here.
+
+    mode_probe.py records inf130.json right.jsonl top1.jsonl top2.jsonl top3.jsonl left1.jsonl left2.jsonl left3.jsonl --rev=cb468e0f4 --op=1
+
+The contour to 1.5 is `midR.jsonl`, `midT.jsonl`, `top3.jsonl` and `left1` to `left3`.
+
+| check | contour to 73 | contour to 1.5, `--bound=1.5 --want=2` |
+|---|---|---|
+| pieces that chain over the half contour, no gap | 42 of 42 | 27 of 27 |
+| largest column: block, high, wide | 0.861514, 0.584805, 0.722720 | 0.533018, 0.584805, 0.722720 |
+| phase/π, sum of the records | 2.999999887 ± 2.3e-03 | 2.000003673 ± 2.3e-03 |
+| phase/π, my determinant | 3.000000000 | 2.000000000 |
+| largest difference of a piece's phase from mine | 8.4e-07 | 6.7e-06 |
+| smallest radius on the top edge | 0.0400 (25 pieces) | 0.0400 (5) |
+| smallest radius on the left edge | 0.0450 (16) | 0.0450 (16) |
+| largest column plus the change between the heights | 0.861514 | 0.711597 |
+| exit | 0 | 0 |
+
+Here ± is the program's bound. The two heights differ by at most 2.23e-15, and the change is at most 8.73e-06. So the
+radii are 0.03 or more on both edges.
+
+| faulty copy of the 42 records | what fires | exit |
+|---|---|---|
+| a file with one piece's end moved | no piece starts there | 1 |
+| a file with one column at 1.01 | column not below 1 | 1 |
+| `--mutate=hole`, `end`, `disc` | the chain breaks; the disc does not reach its end | 1 |
+| `--mutate=column` | column not below 1, between the heights too | 1 |
+| `--mutate=phase` | phase/π 3.095 | 1 |
+| `--mutate=center`, `code` | the hashes differ | 1 |
+| `--mutate=top`, a top piece of radius 0.02 | below 0.03 | 1 |
+| `--mutate=height`, the top edge off by 1e-6 | a column reaches 3.9e3 | 1 |
+| `--mutate=sign --op=1`, a sign of my operator | my phase/π is 2 | 1 |
+
+Limits of this check. The column bounds and `derr` are read from the records, not computed again; the probes above
+tested them on pieces of their own. The bound to the right of 73 is the program's `right`. The loop about 1 and its
+run with `--mutate=half` were only added up: 1.000000 ± 3.5e-06 and 0.000000 ± 2.2e-06. The note's table of section 5
+agrees with the records, and `data/mode_cert.csv` holds exactly their rows.
+
 ## 5. The two later changes
 
 **edaf48808** (`mode_cert.py`). F1 to F4, F7 and F8 are in as proposed, F1 with the gap F9; F5 was in f6b4dd016.
-F6 and 1.1 to 1.3 are taken in 2850ecd45 and 14de51efd. `join` now also compares a hash of the
+F6, 1.1 and 1.2 are taken in 2850ecd45 and 14de51efd; my 1.3 was taken there and is replaced
+since. `join` now also compares a hash of the
 four program files, the radius, M2, Jc and Mc, and asks that each piece lie on its edge and move toward its end.
 `mode_cert_table.py` adds up `dlog` and `derr` by stretch; nothing to report.
 
