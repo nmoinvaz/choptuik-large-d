@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""nk_point.py: the certificate of nk_cert.py at one finite dimension D = n + 2 (or D = infinity), every harmonic (#361, proof/A_all.md).
+
+With e = 1/n, e1 = e/(1 - e), I f = (1/2) int_0^u f, and Z = B(cY):
+    F(Y, w) = (Y - A_e(c B(cY)), Y_(0,1) + Y_(0,-1)),  c = exp(I E),  E = H (P + e1 u E (P - E)),  P = (Y^2 + e u Z^2)/2,
+    A_e = (1 + e(2j + 1))/(2j + 1 + i mu w),  B: u^(j+1) -> 2(j + 1)/(2j + 2 + i mu w) u^j,  H = 1/(1 + e1(2j + 2)).
+Derivative along h:  d = H(Y1 h + Z1 dZ + R1 d),  dZ = B(W I d + c h),  dK = A_e(G I d + c dZ),
+    Y1 = (1 + e1 u E) Y,  Z1 = e u (1 + e1 u E) Z,  R1 = e1 u (P - 2E),  W = cY,  G = cZ.
+What the matrices leave out is bounded with weighted norms: a path that moves the harmonic by s in all costs exp(-sigma s) times the operator's bound
+Op = |c|^2/rho + d0 (|c||W| + rho|G|)/2, d0 = (|Y1| + |Z1||c|/rho)/(1 - q), q = |Z1||W|/2 + |R1|, taken with the weights exp(sigma|mu|); powers likewise with x^j.
+
+    nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre=1] [--mutate=...]      START: conv.py state or saved centre; D = inf allowed; --centre=1 stops once the centre is saved"""
+import json
+import sys
+import time
+from fractions import Fraction
+
+import numpy as np
+from flint import acb, arb, ctx
+
+import conv
+from nk_cert import U
+from nk_fixed import Fld, add, apply_B, diagonal, exponential, integral, mid, scale, times_u, top, up
+
+ctx.prec = 128; Z0 = acb(0)
+kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); mutate = kw.get("mutate")
+g4 = lambda k: 4 * (k + 4) * U * 1.01
+
+
+class State:
+    """the fields at (Y, w), all enclosures; E is solved by iteration and enclosed by its contraction"""
+    def __init__(s, Y, w, e, rho, N, L, Eh=None, its=1, rigorous=False, most=1e-9):
+        s.Y, s.w, s.e, s.rho, s.N, s.L = Y, w, e, rho, N, L; e1 = s.e1 = e / (1 - e); YY = scale((Y * Y).cut(N, L), arb(1) / 2); s.YY = YY
+        E = mid(add(YY, Eh)) if Eh is not None and e != 0 else mid(YY)                      # Eh = E - Y^2/2, of order e, is what a step may lag
+        for _ in range(its if e != 0 else 0): E = mid(s.phi(E)[0])
+        new, c, W, Z, P = s.phi(E); s.E, eps = E, 0.0; s.Eh = mid(add(new, YY, 1, -1)) if e != 0 else None
+        if e == 0: s.E = YY; c = exponential(scale(integral(YY, rho), arb(1) / 2), N, L); W = (c * Y).cut(N, L); Z = apply_B(W, w, rho); P = YY
+        elif rigorous:
+            s.d = add(new, E, 1, -1); d = s.d.norm(); r = up(rho); q = 1.02 * up(e1) * r * (add(P, E, 1, -2).norm() + E.norm() * up(e) * r * Z.norm() * W.norm() / 2) + 1.02 * up(e) * r * Z.norm() * W.norm() / 2; eps = d / (1 - q); assert q < 0.9 and eps < most, (q, eps)
+            s.eps, s.q, s.out = eps, q, new.e; s.E = Fld(E.re, E.im, E.N, E.L, eps); dc = c.norm() * np.expm1(r / 2 * eps) * 1.01; c.e += dc; W.e += dc * Y.norm() * 1.01; Z.e += dc * Y.norm() / r * 1.01; P.e += up(e) * r * (Z.norm() + 1) * dc * Y.norm() / r * 1.02
+        s.c, s.W, s.Z, s.P = c, W, Z, P; s.G = (c * Z).cut(N, L); s.AG = diagonal(s.G, s.Ae, 1 + up(e))
+    def Ae(s, j, m): return (1 + s.e * (2 * j + 1)) / acb(2 * j + 1, m * s.w)
+    def phi(s, E):
+        c = exponential(scale(integral(E, s.rho), arb(1) / 2), s.N, s.L); W = (c * s.Y).cut(s.N, s.L); Z = apply_B(W, s.w, s.rho)
+        if s.e == 0: return s.YY, c, W, Z, s.YY
+        P = add(s.YY, times_u((Z * Z).cut(s.N, s.L), s.rho), 1, s.e / 2).cut(s.N, s.L); X = add(P, times_u((E * add(P, E, 1, -1)).cut(s.N, s.L), s.rho), 1, s.e1).cut(s.N, s.L)
+        return diagonal(X, lambda j, m: 1 / (1 + s.e1 * (2 * j + 2))), c, W, Z, P
+    def derivative_fields(s):
+        N, L = s.N, s.L; one = lambda f: add(f, times_u((s.E * f).cut(N, L), s.rho), 1, s.e1).cut(N, L) if s.e != 0 else f
+        z = Fld.of([[Z0] * (2 * L + 1)], L); s.Y1 = one(s.Y); s.Z1 = scale(times_u(one(s.Z), s.rho), s.e).cut(N, L) if s.e != 0 else z; s.R1 = scale(times_u(add(s.P, s.E, 1, -2), s.rho), s.e1).cut(N, L) if s.e != 0 else z
+
+
+class Matrices:
+    """the derivative dK on the box j <= N1 + 1, |mu| <= Lm for the unit columns j <= J + 1, 0 < mu <= M2 and for w, by float64 products"""
+    def __init__(s, st, J, M2, Lm, N1, tol):
+        s.st, s.N1, s.Lm = st, N1, Lm; mu = lambda l, p: (lambda v: v[v % 2 == p])(np.arange(-l, l + 1)); s.o, s.v = mu(Lm, 1), mu(Lm, 0); s.mi = mu(M2, 1); s.mi = s.mi[s.mi > 0]; s.J1 = J + 1
+        s.f, s.err = {}, {}
+        for k in ("c", "W", "G", "Y1", "Z1", "R1", "Z", "Y", "E", "P"): s.f[k], s.err[k] = getattr(st, k).floats()
+        w, e = float(st.w), float(st.e); s.w0, s.e0 = w, e; s.rf = r = float(st.rho); j = np.arange(N1 + 2)[:, None]; e1 = e / (1 - e)
+        s.b = 2 * (j + 1) / (2 * j + 2 + 1j * s.o[None] * w) / r; s.a = (1 + e * (2 * j + 1)) / (2 * j + 1 + 1j * s.o[None] * w); s.h = 1 / (1 + e1 * (2 * j + 2)); nc = (J + 2) * len(s.mi) + 1; s.nc = nc
+        s.cols = (np.repeat(np.arange(J + 2), len(s.mi)), np.tile(s.mi, J + 2)); S_Z = np.zeros((N1 + 2, len(s.o), nc), complex); S_Y = np.zeros((N1 + 2, len(s.v), nc), complex)
+        S_Z[:, :, :-1] = s.unit("c", s.o); S_Z = s.B(S_Z); S_Y[:, :, :-1] = s.unit("Y1", s.v)
+        zf = s.box(s.f["Z"], s.o); S_Z[:, :, -1] = zf * (-1j * s.o[None] / (2 * j + 2 + 1j * s.o[None] * w)); S_Z[N1 + 1] = 0; H = s.h[:, :, None]; d = H * S_Y; s.m_it, s.rem = 0, 0.0; q = Norms(s, extra=True).q if e else 0
+        def rest(d): k = s.I(d); return k, S_Z + s.B(s.mul("W", s.o, s.v, k))
+        while e:                                                                             # what is left after the last step is at most q/(1 - q) times that step
+            k, dZ = rest(d); new = H * (S_Y + s.mul("Z1", s.v, s.o, dZ) + s.mul("R1", s.v, s.v, d)); s.rem = float(np.abs(new - d).sum((0, 1)).max()) * q / (1 - q) * 1.001 if q < 1 else np.inf; d = new; s.m_it += 1
+            if s.rem < tol or s.m_it >= 12: break
+        k, dZ = rest(d); V = s.mul("G", s.o, s.v, k) + s.mul("c", s.o, s.o, dZ); V *= s.a[:, :, None]; gf = s.box(s.f["G"], s.o); V[:, :, -1] += -1j * s.o[None] / (2 * j + 1 + 1j * s.o[None] * w) * s.a * gf; s.V = V[:N1 + 1].reshape((N1 + 1) * len(s.o), nc)
+        s.jr, s.mr = np.repeat(np.arange(N1 + 1), len(s.o)), np.tile(s.o, N1 + 1); s.ar = np.abs(s.a[:N1 + 1]).ravel()
+    def box(s, f, r):
+        h = f.shape[1] // 2; out = np.zeros((s.N1 + 2, len(r)), complex); n = min(s.N1 + 2, len(f)); ok = abs(r) <= h; out[:n, ok] = f[:n][:, r[ok] + h]; return out
+    def toep(s, name, ra, rb):
+        f = s.f[name]; h = f.shape[1] // 2; m = ra[:, None] - rb[None]; ok = abs(m) <= h; n = min(s.N1 + 2, len(f)); return [np.where(ok, f[d][np.clip(m + h, 0, 2 * h)], 0) for d in range(n)]
+    def unit(s, name, ra):
+        """the products with the unit columns"""
+        T = s.toep(name, ra, s.mi); out = np.zeros((s.N1 + 2, len(ra), s.J1 + 1, len(s.mi)), complex)
+        for j in range(s.J1 + 1):
+            for d in range(min(len(T), s.N1 + 2 - j)): out[j + d, :, j] = T[d]
+        return out.reshape(s.N1 + 2, len(ra), -1)
+    def mul(s, name, ra, rb, X):
+        T = s.toep(name, ra, rb); out = np.zeros((s.N1 + 2, len(ra), X.shape[2]), complex)
+        for d, t in enumerate(T):
+            if t.any(): out[d:] += np.matmul(t, X[:s.N1 + 2 - d])
+        return out
+    def B(s, X): out = np.zeros_like(X); out[:-1] = s.b[:-1, :, None] * X[1:]; return out
+    def I(s, X): out = np.zeros_like(X); out[1:] = X[:-1] * (s.rf / 2 / np.arange(1, s.N1 + 2))[:, None, None]; return out
+
+
+def grow(n, r, e, de=0.0, y1=0.0, k=1.0, dE=0.0, gH=1.0):
+    """norms of the fields for every (Y, w, e') with |Y' - Y| <= y1, |e' - e| <= de and 1/|a + i mu w'| <= k/|a + i mu w|; dE bounds |(H' - H)(E/H)|, gH bounds |H'|; None if E's equation does not contract"""
+    b, t = e + de, lambda e: e / (1 - e); y = n["Y"] + y1; p = lambda y, z, e: (y * y + e * r * z * z) / 2; maj = lambda y, z, E, e: p(y, z, e) + t(e) * r * E * (p(y, z, e) + E)
+    base = maj(n["Y"], n["Z"], n["E"], e); W = lambda d: n["c"] * (np.exp(r * d / 2) * y - n["Y"]); Z = lambda d: k * (n["Z"] + W(d) / r); step = lambda d: dE + gH * (maj(y, Z(d), n["E"] + d, b) - base) + 1e-12 * base; d = 0.0
+    for _ in range(400):
+        new = step(d)
+        if not new < 200: return None
+        if abs(new - d) < 1e-9 * new: break
+        d = new
+    d = new * (1 + 1e-6)
+    if not (step(d) <= d and step(1.01 * d + 1e-9) - step(d) < 0.0099 * d + 1e-9): return None
+    c, z, E = n["c"] * np.exp(r * d / 2), Z(d), n["E"] + d; P = n["P"] + p(y, z, b) - p(n["Y"], n["Z"], e); f = lambda e, E: 1 + t(e) * r * E; w = 1 + 1e-12
+    return dict(Y=y * w, c=c * w, W=(n["W"] + W(d)) * w, Z=z * w, G=(n["G"] + c * z - n["c"] * n["Z"]) * w, E=E * w, P=P * w, Y1=(n["Y1"] + y * f(b, E) - n["Y"] * f(e, n["E"])) * w,
+                Z1=(n["Z1"] + b * r * f(b, E) * z - e * r * f(e, n["E"]) * n["Z"]) * w, R1=(n["R1"] + t(b) * r * (P + 2 * E) - t(e) * r * (n["P"] + 2 * n["E"])) * w)
+
+
+class Norms:
+    """the scalars q, d0, Op of the docstring from weighted norms of the float fields; near(n, mt, sigma, x) may enlarge the norms"""
+    def __init__(s, mt, sigma=0.0, x=1.0, extra=False, near=None):
+        n = {k: float((np.abs(f) * (x ** np.arange(len(f)))[:, None] * np.exp(sigma * abs(np.arange(f.shape[1]) - f.shape[1] // 2))[None]).sum()) * (1 + 1e-9) + (mt.err[k] if extra else 0) for k, f in mt.f.items()}
+        r = mt.rf * x; n = near(n, mt, sigma, x) if near else n
+        if n is None: s.q = s.d0 = s.op = s.opz = s.back = np.inf; return
+        s.n, s.r = n, r; s.q = n["Z1"] * n["W"] / 2 + n["R1"]; s.d0 = (n["Y1"] + n["Z1"] * n["c"] / r) / (1 - s.q) if s.q < 1 else np.inf; s.back = (n["c"] * n["W"] + r * n["G"]) / 2; s.op = n["c"] ** 2 / r + s.d0 * s.back
+        s.opz = n["c"] + n["Z1"] / (1 - s.q) * s.back if s.q < 1 else np.inf
+
+
+def pack(rows, L):
+    """[power, harmonic, real, imaginary] and the rest beyond float64, as two more numbers"""
+    out = []
+    for j, p in enumerate(rows):
+        for i, z in enumerate(p):
+            if abs(complex(z)) > 1e-40: x, y = float(z.real), float(z.imag); out.append([j, i - L, x, y, float(z.real - x), float(z.imag - y)])
+    return out
+def unpacked(v): return acb(arb(v[2]) + (v[4] if len(v) > 4 else 0), arb(v[3]) + (v[5] if len(v) > 4 else 0)).mid()
+
+
+class Point:
+    """one center: the box of its powers and harmonics, the block, the near columns and the matrices' box"""
+    def __init__(s, e, fr, J, M, say=print):
+        s.e, s.fr, s.J, s.M, s.say = e, fr, J, M, say; s.rho = arb(fr.numerator) / fr.denominator; s.rf = float(fr); s.Jc, s.Mc = int(kw.get("Jc", J)), int(kw.get("Mc", M)); s.N, s.L = s.Jc + int(kw.get("dN", 30)), s.Mc + int(kw.get("dL", 44)); Fld.S = 4 * max(s.L, 2 * s.Mc) + 3
+        s.M2 = int(kw.get("M2", M + 58)) // 2 * 2 + 1; s.Lm = s.M2 + int(kw.get("dm", 30)); s.N1 = J + int(kw.get("d1", 24)); s.tol = float(kw.get("tol", 2e-9)); s.mo = np.arange(-M, M + 1); s.mo = s.mo[s.mo % 2 == 1]; s.n = (J + 1) * len(s.mo)
+        s.half = {(int(a), int(b)): i for i, (a, b) in enumerate(zip(np.repeat(np.arange(J + 1), len(s.mo)), np.tile(s.mo, J + 1)))}
+
+    def load(s, name):
+        """Y (scaled by rho^j), w and Eh of a saved center or a conv.py state"""
+        Jc, Mc, N, L, e, rf = s.Jc, s.Mc, s.N, s.L, s.e, s.rf; full = [[Z0] * (2 * Mc + 1) for _ in range(Jc + 1)]; Eh = None
+        if name.endswith(".json"):
+            o = json.load(open(name)); w = arb(o["omega"]).mid(); g = s.fr / Fraction(o["rho"]); g = arb(g.numerator) / g.denominator
+            for v in o["Y"]:
+                if v[0] <= Jc and abs(v[1]) <= Mc: full[v[0]][v[1] + Mc] = unpacked(v) * g ** v[0]
+            if o.get("Eh") and e != 0:
+                k = float(e) * (float(Fraction(o["D"])) - 2); h = [[Z0] * (2 * L + 1) for _ in range(N + 1)]                # E - Y^2/2 is close to linear in e
+                for v in o["Eh"]:
+                    if v[0] <= N and abs(v[1]) <= L: h[v[0]][v[1] + L] = (unpacked(v) * g ** v[0] * k).mid()
+                Eh = Fld.of(h, L)
+        else:
+            q, x = conv.load(name); D, w = q.unpack(x); l = min(Mc, q.L)
+            for j in range(min(Jc, q.J) + 1):
+                for m in range(-l, l + 1): v = D[j, q.L + m] * (rf / q.rho) ** j; full[j][m + Mc] = acb(float(v.real), float(v.imag))
+        return full, w, Eh
+
+    def real(s, Ya):
+        Mc = s.Mc; Ya = [[((r[i] + r[2 * Mc - i].conjugate()) / 2) if (i - Mc) % 2 else Z0 for i in range(2 * Mc + 1)] for r in Ya]; Ya[0][Mc + 1] = (Ya[0][Mc + 1] - Ya[0][Mc + 1].conjugate()) / 2; Ya[0][Mc - 1] = -Ya[0][Mc + 1]; return Ya
+
+    def defect(s, Ya, w, Eh, rig=False, its=2):
+        """the fields at (Y, w) and F's first component, on the center's box and beyond it"""
+        L, Mc = s.L, s.Mc; s.Ya, s.w = Ya, w; s.st = State(Fld.of(Ya, Mc), w, s.e, s.rho, s.N, L, Eh, rigorous=rig, its=its if rig else 0); s.r = s.st.AG.rows(); s.big = [[(y - v) for y, v in zip(p, q[L - Mc:L + Mc + 1])] for p, q in zip(Ya, s.r)]
+    def inblock(s): dm, M = s.Mc - s.M, s.M; return [z for p in s.big[:s.J + 1] for z in p[dm:dm + 2 * M + 1][(M + 1) % 2::2]]
+
+    def inverse(s, mt):
+        """the approximate inverse of F' on the block and w, made to commute with the reflection"""
+        jj, m = mt.cols; n, half = s.n, s.half; p = np.nonzero((jj <= s.J) & (m <= s.M))[0]; K = mt.V[(mt.jr <= s.J) & (abs(mt.mr) <= s.M)]; full = np.zeros((n + 1, n + 1), complex)
+        g = np.arange(n).reshape(s.J + 1, -1)[:, ::-1].ravel()                              # the reflection mu -> -mu of the rows
+        for i in p: k = half[(int(jj[i]), int(m[i]))]; k2 = half[(int(jj[i]), -int(m[i]))]; full[:n, k] = -K[:, i]; full[:n, k2] = -K[g, i].conj()
+        full[:n, n] = -K[:, -1]; full[np.arange(n), np.arange(n)] += 1; full[n, [half[(0, 1)], half[(0, -1)]]] = 1; X = np.linalg.inv(full); g = np.append(g, n); return (X + X[np.ix_(g, g)].conj()) / 2
+
+    def newton(s, full, w, Eh, goal, its):
+        s.defect([[v.mid() for v in p] for p in s.real(full)], arb(w).mid(), Eh); s.st.derivative_fields(); J, M, Mc = s.J, s.M, s.Mc; dm, o1 = Mc - M, (Mc + 1) % 2
+        X = s.inverse(Matrices(s.st, J, M, max(M + 14, 41), J + 6, 1e-3)); s.say("inverse of the block:", s.n + 1); past = [np.inf] * 3        # the lag of E makes the steps gain in pairs
+        for it in range(its):
+            size = up(sum((abs(v) for p in s.big for v in p), arb(0))); s.say(f"centre {it}: |F| {size:.1e}  Delta {float(2 * arb.pi() / s.w):.17g}")
+            if size < goal or it > 8 and size > past[-3] / 1.3: break
+            past.append(size); d = X @ np.array([complex(z.mid()) for z in s.inblock()] + [0]); k = 0; Ya = [list(p) for p in s.Ya]
+            for j in range(s.Jc + 1):
+                for i in range(o1, 2 * Mc + 1, 2):
+                    if j <= J and dm <= i <= dm + 2 * M: Ya[j][i] = Ya[j][i] - acb(float(d[k].real), float(d[k].imag)); k += 1
+                    else: Ya[j][i] = Ya[j][i] - s.big[j][i]
+            w = (s.w - arb(float(d[s.n].real))).mid(); s.defect([[v.mid() for v in p] for p in s.real(Ya)], w, s.st.Eh)
+
+    def save(s, name, D): json.dump(dict(rho=str(s.fr), D=D, omega=s.w.str(50, radius=False), Eh=pack(s.st.Eh.rows(), s.st.Eh.L) if s.e != 0 else [], Y=pack(s.Ya, s.Mc)), open(name, "w"))
+
+    def bounds(s, X=None, near=None):
+        """R and the bounds of every column of 1 - X'F' at the enclosed fields; X: the inverse to use; near: enlarges the norms behind the bounds of infinitely many columns"""
+        st, J, M, M2, Lm, N1, n, half, rf, Jc, Mc, L, w = s.st, s.J, s.M, s.M2, s.Lm, s.N1, s.n, s.half, s.rf, s.Jc, s.Mc, s.L, s.w; st.derivative_fields(); o = s.o = {}
+        out = up(sum((abs(v) for j, p in enumerate(s.r) for i, v in enumerate(p) if j > Jc or abs(i - L) > Mc), arb(0)) + sum((abs(v) for j, p in enumerate(s.big) for i, v in enumerate(p) if j > J or abs(i - Mc) > M), arb(0)))
+        mt = s.mt = Matrices(st, J, M2, Lm, N1, s.tol); X = s.inverse(mt) if X is None else X; X = X * 2.1 if mutate == "inverse" else X; jj, mc = mt.cols; inside = (jj <= J) & (mc <= M); inb = (mt.jr <= J) & (abs(mt.mr) <= M); s.X, s.inside = X, inside
+        col = np.abs(X).sum(0) * (1 + 1e-10); Xn = top(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in s.inblock()])).sum()) * 1.001 + out + st.AG.e * Xn
+        wt = np.ones(len(mt.jr)); wt[inb] = col[:n]; w0, e0 = mt.w0, mt.e0; Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; XA = top(Amax, (wt * mt.ar).max()) * (1 + 1e-12); b0 = Norms(mt); o.update(R=R, out=out, Xn=Xn, XA=XA, b0=b0, w0=w0, e0=e0)
+        V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
+        Zc = np.abs(H).sum(0) + np.abs(V[~inb]).sum(0) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
+        err = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
+        sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); sig = [Norms(mt, sigma=g) for g in sg]; pw = [Norms(mt, x=x) for x in xs]; moved = lambda k, sig=sig, sg=sg: min(b.op * np.exp(-g * k) if b.q < 1 else np.inf for g, b in zip(sg, sig)); sgf = sorted({sg[int(np.argmin([b.op * np.exp(-g * k) if b.q < 1 else np.inf for g, b in zip(sg, sig)]))] for k in ((M2 + 2 - M) // 3, M2 + 2 - M)}) if near else sg; sigf = o["sigf"] = [Norms(mt, sigma=g, extra=True, near=near) for g in sgf] if near else sig; o["sgf"] = sgf; raised = lambda k: min(b.op * x ** -float(k) if b.q < 1 else np.inf for x, b in zip(xs, pw)); aN = 1 / (2 * N1 + 3) + e0
+        cut = np.array([Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)]); Zc[:-1] += cut + err
+        # the column of w: its source is Z' = -i mu/(2j + 2 + i mu w) Z, of modulus at most |Z|/w; what of it and of G lies outside the box
+        zf, gf = mt.f["Z"], mt.f["G"]; lost = lambda f: float(np.abs(f).sum() - np.abs(mt.box(f, mt.o)[:N1 + 1]).sum()) + 1e-13 * float(np.abs(f).sum()); hz = lambda g: float((np.abs(zf) * np.exp(g * abs(np.arange(zf.shape[1]) - zf.shape[1] // 2))[None]).sum()) / w0; xz = lambda x: float((np.abs(zf) * (x ** np.arange(len(zf)))[:, None]).sum()) / w0
+        zw = Zc[-1] + XA * b0.opz * lost(zf) / w0 + Amax * lost(gf) / w0 + min((Amax * np.exp(-g * (Lm + 1)) + XA * np.exp(-g * (2 * Lm + 2 - M))) * hz(g) * b.opz if b.q < 1 else np.inf for g, b in zip(sg, sig)) + aN * min(x ** -float(N1 + 1) * xz(x) * b.opz if b.q < 1 else np.inf for x, b in zip(xs, pw))
+        zw += XA * ((big_.opz - b0.opz) * b0.n["Z"] / w0 + b0.opz * (mt.err["Z"] + mt.err["G"]) / w0 + (b0.opz * b0.n["Z"] + b0.n["G"]) / w0 * (1e-13 + 3 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
+        ef, wf = e0 + s.reach[0], w0 * 0.999999 / s.reach[1]                                          # the largest e and the smallest w that high and wide must serve
+        high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + err if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
+        xb, _ = min(zip(xs, pw), key=lambda v: v[1].op / np.log(v[0]) if v[1].q < 1 else np.inf); lift = 2 * Norms(mt, x=xb, extra=True, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
+        def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * XA * moved(M2 + 2 - M, sigf, sgf)
+        wide = min(beyond(k) for k in range(4, M2 + 2 - M)) + err if far.q < 1 else np.inf; o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond); return o
+
+    reach = (0.0, 1.0, 1.0)
+
+    def curvature(s, r, XA, n, w0, e0):
+        """C with |X'F''(x)(h, k)| <= C |h||k| on the ball of radius r, by Cauchy's estimate in s and t of x + s h + t k, each on a circle of radius (r2 - r)/2; K(x + h) = A(G) there"""
+        def sup(r2): k = 1 / (1 - r2 / w0); g = grow(n, s.rf, e0, y1=r2, k=k); return XA * k * g["G"] if g else np.inf
+        return min((4 * sup(x) / (x - r) ** 2 if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50))
+
+
+def main():
+    t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True); a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024"))
+    ef = Fraction(0) if a[1] == "inf" else 1 / (Fraction(a[1]) - 2); e = arb(ef.numerator) / ef.denominator; s = Point(e, fr, J, M, say); s.newton(*s.load(a[0]), float(kw.get("goal", 1e-14)), int(kw.get("its", 60)))
+    if "centre" in kw: s.save(kw["save"], a[1]); return 0
+    s.defect(s.Ya, s.w + arb(1e-6) if mutate == "shift" else s.w, s.st.Eh, True)
+    if "save" in kw: s.save(kw["save"], a[1])
+    o = s.bounds(); st, mt, b0 = s.st, s.mt, o["b0"]; jj, mc = mt.cols; R = o["R"]
+    say(f"D {a[1]} rho {s.rf:.6f} J {J} M {M}, centre {s.Jc}, {s.Mc}: |Y| {st.Y.norm():.3f} |c| {b0.n['c']:.4f} |E| {st.E.norm():.2f} |X'| {o['Xn']:.2e} |X'A| {o['XA']:.2e}; q {b0.q:.2e} ({mt.m_it} steps, {mt.rem:.0e} left), E within {getattr(st, 'eps', 0):.0e}; Op {b0.op:.1f}; defect outside the block {o['out']:.2e}; R {R:.2e}")
+    z1, z2 = o["z"][s.inside], o["z"][~s.inside]; a1, a2 = z1.argmax(), z2.argmax(); Z_ = top(z1.max(), z2.max(), o["high"], o["wide"], o["zw"]) * (1 + 1e-12)
+    say(f"columns: block {z1.max():.4f} at j {jj[s.inside][a1]}, mu {mc[s.inside][a1]}; next to it {z2.max():.4f} at j {jj[~s.inside][a2]}, mu {mc[~s.inside][a2]} (cuts {o['cut']:.1e}, errors {o['err']:.1e}); j > {J + 1}: {o['high']:.4f}; |mu| > {s.M2}: {o['wide']:.4f}; w: {o['zw']:.1e}   Z = {Z_:.4f}")
+    r = 2 * R / max(1e-3, 1 - Z_); C, r2 = s.curvature(r, o["XA"], Norms(mt, extra=True).n, mt.w0, mt.e0); left = R + (Z_ - 1) * r + C * r * r / 2; ok = left < 0 and Z_ + C * r < 1; Dl = 2 * arb.pi() / arb(s.w, r)
+    say(f"|X' F''| <= {C:.2e} (r2 {r2:.2f}); r {r:.2e}: R + (Z - 1) r + C r^2/2 = {left:.2e}, Z + C r = {Z_ + C * r:.4f}")
+    print(f"{'CLOSES' if ok else 'DOES NOT CLOSE'}: D {a[1]} J {J} M {M} rho {fr}: one solution within {r:.1e} of the centre; Delta = {Dl.str(25)}", flush=True); return 0 if ok else 1
+
+
+if __name__ == "__main__": sys.exit(main())
