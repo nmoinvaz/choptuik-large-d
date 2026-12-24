@@ -28,6 +28,12 @@ D/known the known-answer box. A gap without a grid in D is left out.
         most SHEET (two roots of S3 = 0 at one point differ by 0.034 or more in F3, 0.068 in (B3, C3):
         notes/DIRECTION_REVIEW.md 2.3). --mutate=sheet moves one point's B3 by 0.068: must exit 1. --need=DIR writes
         the midpoints still to compute, DIR/needN.txt. Exit 0 iff the sheet test passes and the windings add up.
+    python3 gap_count.py plant --dir=D --gap=N --at=A0,w0 [--need=file] [--mutate=noplant|corners]
+        cells' count of gap N with a zero of winding +1 planted at (A0, w0): exit 0 iff there is one ZERO cell, it
+        holds the plant with winding +1, the leaf windings and the box's boundary both give 1, and nothing is left
+        unresolved. --mutate=noplant leaves the factor out: must exit 1. --mutate=corners judges each cell by its four
+        corners (third_zero.py cells' rule), which counts a plant near an edge of a finer neighbor twice: must exit 1
+        there. --need=FILE writes the midpoints the count still asks for.
     python3 gap_count.py join --dir=D --stored=S [--mutate=sheet]
         the sheet test across to what was there before: every valued point of a gap against every point of the stored
         count's grids (S: raw I1326-mm5/zeros7/final/full) within one base cell of it, and the located M = 3 known zero
@@ -299,6 +305,28 @@ def cells(o):
     return 0 if ok_all else 1
 
 
+def plant(o):
+    mut = o.get("mutate")
+    at = tuple(float(x) for x in o["at"].split(","))
+    gap = GAPS[o["gap"]]
+    _, val, why = read(os.path.join(o["dir"], f"gap{o['gap']}", "g_grid.jsonl"))
+    pv = val if mut == "noplant" else planted(val, at)
+    leaves, need, whole = count(pv, gap, why, corners_only=mut == "corners")
+    if "need" in o:
+        with open(o["need"], "w") as fh:
+            fh.writelines(f"{a},{w}\n" for a, w in sorted(need - set(val)))
+    zc = [r for r in leaves if r[8] == "ZERO"]
+    tot = sum(r[5] or 0 for r in leaves)
+    left = sum(r[8] in ("REFINE", "INCOMPLETE") for r in leaves)
+    ok = len(zc) == 1 and holds(zc[0], at) and zc[0][5] == 1 and tot == whole == 1 and not left
+    for r in zc:
+        print(f"   ZERO cell A {r[0]}-{r[1]}, w {r[2]}-{r[3]}: winding {r[5]:+d}, largest step {r[6]:.1f} deg")
+    note = f" [mutated: {mut}]" if mut else ""
+    print(f"PLANT {'PASS' if ok else 'FAIL'}: gap {o['gap']} at {at}: {len(zc)} ZERO cell(s), leaf windings {tot}, box "
+          f"{whole}, {left} unresolved, {len(need - set(val))} midpoints not valued{note}")
+    return 0 if ok else 1
+
+
 def grids(d):
     return [(n, g, os.path.join(d, f"gap{n}", "g_grid.jsonl")) for n, g in GAPS.items()
             if os.path.exists(os.path.join(d, f"gap{n}", "g_grid.jsonl"))]
@@ -416,7 +444,7 @@ def noise(o):
 
 def main():
     argv = sys.argv[1:]
-    if not argv or argv[0] not in ("list", "selftest", "known", "cells", "join", "zeros", "noise"):
+    if not argv or argv[0] not in ("list", "selftest", "known", "cells", "plant", "join", "zeros", "noise"):
         print(__doc__)
         return 2
     o = opts(argv[1:])
@@ -425,7 +453,8 @@ def main():
             for a, w in base_points(GAPS[o["gap"]] if o["gap"] in GAPS else KNOWN):
                 fh.write(f"{a},{w}\n")
         return 0
-    run = {"selftest": selftest, "known": known, "cells": cells, "join": join, "zeros": zeros, "noise": noise}
+    run = {"selftest": selftest, "known": known, "cells": cells, "plant": plant, "join": join, "zeros": zeros,
+           "noise": noise}
     return run[argv[0]](o)
 
 
