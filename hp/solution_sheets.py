@@ -14,10 +14,13 @@ Run from the repository root, four processes, each command under 10 minutes; RUN
     python3 hp/solution_sheets.py plants --grid=G --floor=F --out=RUNS/plants_G_F.csv
         # G strong, far, weak, weaker, near, named, each with F 0 and F 1e-14; and G sparse with F 0
     python3 hp/solution_sheets.py real --out=RUNS/real.csv
+    python3 hp/solution_sheets.py plants --grid=G --floor=F --shape=bare --out=RUNS/plants_G_bare_F.csv
+        # G near and strong: plants with no pole at -|e*|
     python3 hp/solution_sheets.py difference --out=RUNS/difference.csv
     python3 hp/solution_sheets.py table --runs=RUNS                               # writes hp/data/solution_sheets.csv
     python3 hp/solution_sheets.py score                                           # the note's numbers from that file
 """
+import cmath
 import csv
 import os
 import sys
@@ -951,7 +954,7 @@ def run_difference(path):
 def run_table(directory, path=None):
     """Put the runs' CSVs of one directory into data/solution_sheets.csv."""
     names = ["accuracy.csv", "real.csv", "difference.csv"] + ["plants_%s_%s.csv" % (g, f) for g in GRIDS[:-1] for f in FLOORS] \
-        + ["plants_sparse_0.csv"]
+        + ["plants_%s_bare_%s.csv" % (g, f) for g in ("near", "strong") for f in FLOORS] + ["plants_sparse_0.csv"]
     records = []
     for name in names:
         with open(os.path.join(directory, name), newline="") as f:
@@ -988,18 +991,49 @@ def run_score(path=None):
         good = sorted(float(r["R"]) for r in mine if r["R"] and float(r["wrms"]) <= ACCEPT)
         print("  %s targets %s fits %d R min %.3g median %.3g" %
               (direction, mine[0]["targets"], len(good), good[0], good[len(good) // 2]))
-    print("planted: found (within 10% of |e*|) both without and with added noise")
     plants = [r for r in records if r["table"].startswith("plant-")]
-    keys = sorted({(r["table"], r["method"], r["function"], r["factor"], r["kind"], r["shape"]) for r in plants})
-    for key in keys:
-        mine = {r["floor"]: r for r in plants
-                if (r["table"], r["method"], r["function"], r["factor"], r["kind"], r["shape"]) == key}
-        floors = sorted(mine)
-        found = all(mine[x]["found"] == "1" for x in floors)
-        extra = max(len([p for p in mine[x]["points"].split(";") if p]) for x in floors)
-        print("  %-13s method %s function %s factor %-4s %-17s %s %s miss %s" %
-              (key[0], key[1], key[2], key[3], key[4], key[5], "found" if found else ("-    " if not extra else "other"),
-               "/".join(mine[x]["miss"] or "none" for x in floors)))
+    runs = {}                                 # (method, function, factor, kind) -> one row per floor and shape
+    for r in plants:
+        runs.setdefault((r["method"], r["function"], r["factor"], r["kind"]), []).append(r)
+
+    def zs(text):
+        return [complex(parse_z(t)) for t in text.split(";") if t]
+
+    print("planted: found = within 10% of |e*| in every run of that plant (floors, and bare shape where run)")
+    region, false = {}, {}
+    for (method, function, factor, kind), mine in sorted(runs.items()):
+        found = all(r["found"] == "1" for r in mine)
+        # a false point: recurs without and with noise, in one shape, away from every planted branch point
+        truth = [complex(parse_z(PLANTS.get(kind, kind)))] if kind not in ("b", "c") else \
+            ([complex(0.02, 0.04)] if kind == "c" else [])
+        wrong = []
+        for shape in sorted({r["shape"] or "pole" for r in mine}):
+            sets = [zs(r["points"]) for r in mine if (r["shape"] or "pole") == shape]
+            wrong += [z for z in sets[0] if all(any(abs(z - y) < 0.1 * abs(z) for y in other) for other in sets[1:])
+                      and len(sets) > 1 and not any(min(abs(z - t), abs(z - t.conjugate())) < 0.1 * abs(t)
+                                                    for t in truth)]
+        n = false.setdefault((method, function), [0, 0])
+        n[0] += bool(wrong)
+        n[1] += 1
+        if wrong:
+            print("  false point: method %s function %s factor %s %s: %s" %
+                  (method, function, factor, kind, " ".join(show(z) for z in wrong)))
+        if kind in ("b", "c"):
+            print("  control %s method %s function %s: points %s" % (kind, method, function, " | ".join(
+                "%s %s: %s" % (r["shape"] or "pole", r["floor"], r["points"] or "none") for r in mine)))
+        elif "i" not in PLANTS.get(kind, kind):
+            print("  real e* %s method %s function %s: %s" % (kind, method, function, "found" if found else "-"))
+        else:
+            z = complex(parse_z(PLANTS.get(kind, kind)))
+            key = (method, function, factor, round(abs(z), 3))
+            region.setdefault(key, []).append((round(cmath.phase(z) * 180 / cmath.pi), found, len(mine)))
+    for (method, function, factor, radius), angles in sorted(region.items()):
+        print("  method %s function %s factor %-4s |e*| %-5g found at %-24s not at %-20s runs %d" %
+              (method, function, factor, radius,
+               ",".join(str(a) for a, f, _ in sorted(angles) if f) or "none",
+               ",".join(str(a) for a, f, _ in sorted(angles) if not f) or "none", max(n for _, _, n in angles)))
+    for (method, function), (bad, total) in sorted(false.items()):
+        print("  method %s function %s: false points in %d of %d plants" % (method, function, bad, total))
     print("difference test")
     for r in records:
         if r["table"] == "difference-real":
