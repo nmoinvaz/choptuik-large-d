@@ -11,7 +11,10 @@ to the folder given, and empty when a later stage of the same kf wrote over the 
 
 A folder named NAME_77 holds a repeat of NAME's runs with a second kf 7 stage. ladder_reduce.py ties the harmonics above a
 stage's last free one by ratios that start from those the stage before it solved, so the first kf 7 stage takes h9/h7 from
-the interpolated quotient table and the repeat from the row's own h7. NAME's rows at a D that NAME_77 has are left out.
+the interpolated quotient table and the repeat from the row's own h7. A folder named NAME_q9 repeats them again with
+quotient 9 taken from NAME's own states with harmonic 9 free (ladder_high_q9.py). At each D only the latest of NAME, NAME_77
+and NAME_q9 is kept. The note column says where a row's tie of harmonic 9 comes from: with quotient 9 from the data at
+D 47 and 74, solution 4's Delta is off by 2e-8 to 6e-8 at D 250 to 360, as its kf 9 runs show.
 
 tail is ladder_reduce.py's --tail: the start's harmonics trusted, those above kf tied to the last free one by their ratios;
 or none, when those are held at predicted values. kf 7 - kf 5 does not see the harmonics held or tied: solution 4's plain
@@ -36,6 +39,30 @@ NAMES = ["third", "fourth", "fifth"]
 BAR = Decimal("1e-7")
 
 
+def note(r, root):
+    """where the tie of harmonic 9 comes from, for a row that does not solve it"""
+    if r["kf"] >= 9:
+        return ""
+    if r["tail"] == "none":
+        return "harmonics above kf held at predicted values"
+    if r["folder"].endswith("_q9"):
+        name = f"quot_D{float(r['D']):g}.json"
+        path = os.path.join(root, r["folder"], "quot", name)
+        with open(path if os.path.exists(path) else os.path.join(root, r["folder"], name)) as fh:
+            table = json.load(fh)
+        if "q9_extrapolated" in table:
+            beyond = table["q9_extrapolated"]
+        else:  # written by ladder_high_walk.py
+            used = table["from_D"]["9"]
+            beyond = not min(used) <= float(r["D"]) <= max(used)
+        note = "quotient 9 " + ("extrapolated" if beyond else "interpolated") + " from the solution's own states"
+        if r["solution"] == "fourth" and float(r["D"]) == 519:
+            note += "; Delta 2.5e-9 off the rows up to D 425.1: left out of the limit fit"
+        return note
+    old = "quotient 9 from D 47 and 74"
+    return old + ": Delta off by 2e-8 to 6e-8 at D 250 to 360" if r["solution"] == "fourth" else old
+
+
 def rows(root):
     out = []
     for path in glob.glob(os.path.join(root, "*", "D*.npz.jsonl")):
@@ -50,8 +77,16 @@ def rows(root):
             out.append(dict(solution=name, folder=folder, stage=i, D=r["D"], M=r["M"], kf=r["kf"], Delta=r["Delta"],
                             A=repr(r["A"]), h3_h1=f"{r['h']['3'] / r['h']['1']:.8f}", gain=f"{r['gain']:.3e}",
                             F=f"{r['F']:.3e}", tail=r["tail"] or "none", ks=r["ks"], utc=r["utc"], state=state))
-    again = {(r["solution"], r["D"]) for r in out if r["folder"].endswith("_77")}
-    out = [r for r in out if r["folder"] != r["solution"] or (r["solution"], r["D"]) not in again]
+    # solution 4 above D 519 with quotient 9 from D 47 and 74 is off by 4e-8 or more: not a result
+    out = [r for r in out if not (r["folder"] == "fourth" and float(r["D"]) > 519)]
+    rank = lambda r: {"": 0, "_77": 1, "_q9": 2}.get(r["folder"][len(r["solution"]):])  # side runs have none
+    best = {}
+    for r in out:
+        r["note"] = note(r, root)
+        if rank(r) is not None:
+            key = (r["solution"], float(r["D"]))
+            best[key] = max(best.get(key, 0), rank(r))
+    out = [r for r in out if rank(r) is None or rank(r) == best[r["solution"], float(r["D"])]]
     out.sort(key=lambda r: (NAMES.index(r["solution"]), Decimal(r["D"]), r["M"], str(r["tail"]), r["kf"], r["folder"],
                             r["stage"]))
     last = {}
@@ -98,7 +133,7 @@ def main(argv):
     table = rows(pos[0])
     if o["known"]:
         return known(table, o["known"], o["mutate"])
-    cols = ["solution", "D", "M", "kf", "tail", "Delta", "A", "h3_h1", "gain", "F", "change", "ks", "utc", "state"]
+    cols = ["solution", "D", "M", "kf", "tail", "Delta", "A", "h3_h1", "gain", "F", "change", "ks", "utc", "state", "note"]
     with open(o["o"], "w", newline="") as fh:
         w = csv.DictWriter(fh, cols, extrasaction="ignore", lineterminator="\n")
         w.writeheader()

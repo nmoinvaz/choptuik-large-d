@@ -3,20 +3,26 @@
 (#1326). As third_solution_limit.py, whose method this is: Delta, 2 pi / Delta and the amplitude A are interpolated by the
 polynomial in t = 1/(D - 2) through the K points of largest D and read at t = 0. A solution's points are the rows at M 32
 of its own run folder (fourth, fifth; not fourth_plain and the like), at each D the one with the most harmonics free, or
-with --kf=N the one with N. w_over_winf = Delta_known(inf) / Delta(inf). The two controls use the same code and K, on the walked
-D that each has: the
+with --kf=N the one with N. w_over_winf = Delta_known(inf) / Delta(inf). The two controls use the same code and K, on the D used for
+the solution fitted that each has: the
 known solution (data/delta_all.csv), whose limit is known to 24 digits, and the second (data/second_solution.csv), whose
 limit from all its points is SECOND (notes/SECOND_SOLUTION.md section 2). The quoted range is max - min over K = 4 to 7
 (degrees 3 to 6); it is not a bound.
 
+--max_D leaves out the rows at larger D and --skip the rows at the D named, whose distance from the curve of the others is
+printed.
+
 Solution 4 belongs to the zero Z2 when every limit of Delta over K is within 5e-3 of 1.297545, every limit of A within 1%
 of 4.935217, and every left-out point of Delta is within LEFT_OUT.
 
-    python3 ladder_high_limit.py [--kf=5] [--side=kf9] [--csv=data/ladder_high_D_limit.csv] [--mutate=point]
+    python3 ladder_high_limit.py [--kf=5] [--side=kf9] [--max_D=519] [--skip=519,747] [--csv=data/ladder_high_D_limit.csv] [--mutate=point]
 
-The table is written when both controls pass. Exit 1 when a control's limit is off by more than CONTROL or a solution's
-left-out point by more than LEFT_OUT. --mutate=point moves Delta at D 519 of the walked and the second solutions by 1e-6 and
-must fail.
+The table has one row for each solution: estimate is the middle of the range and spread its width. Delta_inf is filled only
+when both controls and the left-out points pass, and control says which control failed. Exit 1 when a control's limit is off
+by more than CONTROL or a solution's left-out point by more than LEFT_OUT. --mutate=point moves Delta at D 360 of the walked
+and the second solutions by 1e-6 and must fail. The stored table is made with
+
+    python3 ladder_high_limit.py --skip=519 --csv=data/ladder_high_D_limit.csv
 """
 import csv
 import sys
@@ -34,14 +40,14 @@ Z2 = dict(Delta="1.297545", A="4.935217")
 WINDOW = dict(Delta="5e-3", A="1e-2")  # Delta absolute, A relative
 
 
-def walked_rows(kf=0, side=""):
+def walked_rows(kf=0, side="", max_d=float("inf")):
     """{solution: {D: (Delta, A)}}: M 32 rows of each solution's own run folder, the most free harmonics, or kf of them. side adds the rows of
     the folders NAME_side, which then stand for their D if they have more harmonics free"""
     walked = {}
     for r in sorted(data("ladder_high_D.csv"), key=lambda r: int(r["kf"])):
-        folders = [r["solution"], r["solution"] + "_77"] + ([f"{r['solution']}_{side}"] if side else [])
+        folders = [r["solution"] + x for x in ("", "_77", "_q9")] + ([f"{r['solution']}_{side}"] if side else [])
         own = r["state"].split("/")[0] in folders
-        if r["solution"] in ("fourth", "fifth") and own and r["M"] == "32" and (not kf or int(r["kf"]) == kf):
+        if r["solution"] in ("fourth", "fifth") and own and r["M"] == "32" and float(r["D"]) <= max_d and (not kf or int(r["kf"]) == kf):
             walked.setdefault(r["solution"], {})[f"{float(r['D']):g}"] = (mp.mpf(r["Delta"]), mp.mpf(r["A"]))
     if not walked:
         sys.exit("no rows of solutions 4 or 5")
@@ -51,24 +57,23 @@ def walked_rows(kf=0, side=""):
 def main():
     opt = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
     mp.mp.dps = 40
-    walked = walked_rows(int(opt.get("kf", "0")), opt.get("side", ""))
-    every = {d for v in walked.values() for d in v}
+    walked = walked_rows(int(opt.get("kf", "0")), opt.get("side", ""), float(opt.get("max_D", "inf")))
+    mutated = "360"
     second = {r["D"]: mp.mpf(r["Delta"]) for r in data("second_solution.csv")
-              if r["solution"] == "second" and r["M"] == "32" and r["released"] == "13" and r["D"] in every}
+              if r["solution"] == "second" and r["M"] == "32" and r["released"] == "13"}
     known = {}
     for r in data("delta_all.csv"):
-        d = f"{float(r['D']):g}"
-        if d in every and d not in known:
-            known[d] = dd_parts.total(r)
+        known.setdefault(f"{float(r['D']):g}", dd_parts.total(r))
     if opt.get("mutate") == "point":
         for v in walked.values():
-            if "519" in v:
-                v["519"] = (v["519"][0] + mp.mpf("1e-6"), v["519"][1])
-        second["519"] += mp.mpf("1e-6")
+            if mutated in v:
+                v[mutated] = (v[mutated][0] + mp.mpf("1e-6"), v[mutated][1])
+        second[mutated] += mp.mpf("1e-6")
     limit = next(mp.mpf(r["value"]) for r in data("formula_cut_lowD_reader.csv") if r["quantity"] == "dinf_solves_reader")
 
-    head = ["solution", "kind", "points", "used", "lowest_D", "D", "value", "error", "largest_weight", "w_over_winf"]
-    rows, control_bad, bad = [], [], []
+    head = ["solution", "points", "lowest_D", "highest_D", "left_out_D", "Delta_inf", "estimate", "spread", "w_over_winf",
+            "freq_estimate", "freq_spread", "A_estimate", "A_spread", "worst_left_out", "control"]
+    table, bad = [], []
 
     def fit(name, what, y, truth):
         ds = sorted(y, key=float)
@@ -78,49 +83,67 @@ def main():
                 break
             v, w = value(y, ds[-k:])
             got.append(v)
-            rows.append([name, "limit_" + what, str(len(ds)), str(k), ds[-k], "", mp.nstr(v, 14),
-                         "" if truth is None else mp.nstr(v - truth, 3), mp.nstr(w, 3),
-                         mp.nstr(limit / v, 10) if what == "Delta" else ""])
-        if not got:
-            sys.exit(f"{name}: fewer than {KS[0]} points")
-        mid = (max(got) + min(got)) / 2
-        rows.append([name, "range_" + what, str(len(ds)), str(len(got)), "", "", mp.nstr(mid, 14),
-                     mp.nstr(max(got) - min(got), 3), "", mp.nstr(limit / mid, 10) if what == "Delta" else ""])
+            print(f"{name} limit_{what} K {k} from D {ds[-k]}: {mp.nstr(v, 14)}, largest weight {mp.nstr(w, 3)}"
+                  + ("" if truth is None else f", off by {mp.nstr(v - truth, 3)}"))
         return got
 
-    for name, y, truth in (("known", known, limit), ("second", second, mp.mpf(SECOND))):
-        off = max(abs(v - truth) for v in fit(name, "Delta", y, truth))
-        if off > mp.mpf(CONTROL):
-            control_bad.append(f"control {name}: the limit is off by {mp.nstr(off, 3)}")
+    def middle(got):
+        return (max(got) + min(got)) / 2, max(got) - min(got)
+
+    def predicted(y, d):
+        near = sorted((x for x in y if x != d), key=lambda x: abs(1 / (mp.mpf(x) - 2) - 1 / (mp.mpf(d) - 2)))[:7]
+        return value(y, sorted(near, key=float), 1 / (mp.mpf(d) - 2))[0]
+
     for name, points in walked.items():
+        out = {d: points.pop(d) for d in opt.get("skip", "").split(",") if d in points}
         if len(points) < KS[-1]:
             print(f"{name}: fewer than {KS[-1]} points, not fitted")
             continue
         delta = {d: p[0] for d, p in points.items()}
+        ds = sorted(delta, key=float)
+        failed = []
+        for control, have, truth in (("known", known, limit), ("second", second, mp.mpf(SECOND))):
+            y = {d: have[d] for d in ds if d in have}
+            got = fit(f"{name} control {control}", "Delta", y, truth)
+            if not got:
+                failed.append(f"{control} has fewer than {KS[0]} points")
+                continue
+            off = max(abs(v - truth) for v in got)
+            if off > mp.mpf(CONTROL):
+                failed.append(f"{control} fails, {mp.nstr(off, 2)} against {CONTROL}")
         got = dict(Delta=fit(name, "Delta", delta, None), freq=fit(name, "freq", {d: 2 * mp.pi / v for d, v in delta.items()}, None),
                    A=fit(name, "A", {d: p[1] for d, p in points.items()}, None))
         worst = mp.mpf(0)
-        for d in sorted(delta, key=float)[1:-1]:
-            near = sorted((x for x in delta if x != d), key=lambda x: abs(1 / (mp.mpf(x) - 2) - 1 / (mp.mpf(d) - 2)))[:7]
-            v, w = value(delta, sorted(near, key=float), 1 / (mp.mpf(d) - 2))
-            rows.append([name, "left_out", str(len(delta)), str(len(near)), "", d, mp.nstr(v, 16), mp.nstr(v - delta[d], 3),
-                         mp.nstr(w, 3), ""])
-            worst = max(worst, abs(v - delta[d]))
+        for d in ds[1:-1]:
+            off = predicted(delta, d) - delta[d]
+            print(f"{name} left_out D {d}: off by {mp.nstr(off, 3)}")
+            worst = max(worst, abs(off))
+        note = []
+        for d, p in out.items():
+            note.append(f"{d} (off {mp.nstr(p[0] - predicted(delta, d), 2)})")
+            print(f"{name} skipped D {d}: its Delta minus the curve of the points used {mp.nstr(p[0] - predicted(delta, d), 3)}")
         if worst > mp.mpf(LEFT_OUT):
             bad.append(f"{name}: the worst left-out point is off by {mp.nstr(worst, 3)}")
+        bad += [f"{name} control {f}" for f in failed]
+        mid, spread = middle(got["Delta"])
+        fm, fs = middle(got["freq"])
+        am, asp = middle(got["A"])
+        quoted = not failed and worst <= mp.mpf(LEFT_OUT)
+        table.append([name, str(len(ds)), ds[0], ds[-1], "; ".join(note), mp.nstr(mid, 14) if quoted else "", mp.nstr(mid, 14),
+                      mp.nstr(spread, 3), mp.nstr(limit / mid, 10), mp.nstr(fm, 14), mp.nstr(fs, 3), mp.nstr(am, 12), mp.nstr(asp, 3),
+                      mp.nstr(worst, 3), "; ".join(failed) or "pass"])
         if name == "fourth":
             off = dict(Delta=max(abs(v - mp.mpf(Z2["Delta"])) for v in got["Delta"]),
                        A=max(abs(v / mp.mpf(Z2["A"]) - 1) for v in got["A"]))
             for what, v in off.items():
-                ok = v <= mp.mpf(WINDOW[what])
-                rows.append([name, "Z2_" + what, str(len(delta)), "", "", "", "in" if ok else "out", mp.nstr(v, 3), "", ""])
-    for r in [head] + rows:
-        print("  ".join(f"{x:>10s}" for x in r))
-    print("\n".join(f"FAIL {b}" for b in control_bad + bad) or "PASS: the two controls and the left-out points")
-    if "csv" in opt and not control_bad:
+                print(f"{name} Z2 {what}: {'in' if v <= mp.mpf(WINDOW[what]) else 'out'}, {mp.nstr(v, 3)} against {WINDOW[what]}")
+    for r in [head] + table:
+        print(",".join(r))
+    print("\n".join(f"FAIL {b}" for b in bad) or "PASS: the two controls and the left-out points")
+    if "csv" in opt:
         with open(opt["csv"], "w", newline="") as f:
-            csv.writer(f, lineterminator="\n").writerows([head] + rows)
-    sys.exit(1 if control_bad or bad else 0)
+            csv.writer(f, lineterminator="\n").writerows([head] + table)
+    sys.exit(1 if bad else 0)
 
 
 if __name__ == "__main__":
