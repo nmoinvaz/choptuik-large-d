@@ -20,7 +20,7 @@ import json
 import os
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from multiprocessing import get_context
 
 import numpy as np
@@ -103,6 +103,9 @@ class Fields:
         s.Ny = len(s.e); s.C = to_cheb(s.Ny); s.y = nodes(s.Ny); s.J, s.M = J, M; s.M2 = int(kw.get("M2", M + 34)) // 2 * 2 + 1; s.Lm = s.M2 + int(kw.get("dm", 30)) // 2 * 2; s.N1 = J + int(kw.get("d1", 18)); s.N = s.N1 + 2
         s.o, s.v, s.mi, s.mb = odd(s.Lm), np.arange(-s.Lm, s.Lm + 1), odd(s.M2), odd(M); s.v = s.v[s.v % 2 == 0]; s.ib = np.searchsorted(s.o, s.mb); s.ii = np.searchsorted(s.o, s.mi); s.n = (J + 1) * len(s.mb)
         s.co = {k: mix(s.C, f) for k, f in s.F.items()}; s.cn = {k: np.array([np.abs(c).sum() for c in f]) * (1 + 1e-9) for k, f in s.co.items()}; s.cw = np.abs(mix(s.C, s.w)) * (1 + 1e-9) + 1e-17; s.nn = {k: float(v.sum()) for k, v in s.cn.items()}
+        s.short, s.cutoff = {}, {}
+        for k, f in s.co.items():
+            a = np.abs(f).sum((0, 2)); left = np.append(a[::-1].cumsum()[::-1], 0.0) * (1 + 1e-9); s.short[k] = max(1, int(np.argmax(left <= 1e-9 * max(left[0], 1e-3)))); s.cutoff[k] = float(left[s.short[k]])     # heavy takes the fields only up to this power
         s.w0 = float(mix(s.C, s.w)[0]); s.wmin, s.wmax = s.w0 - s.cw[1:].sum() - s.dw, s.w0 + s.cw[1:].sum() + s.dw; s.emax, s.emin = s.ec + s.h, s.ec - s.h
         s.jc, s.mc = np.repeat(np.arange(J + 2), len(s.mi)), np.tile(s.mi, J + 2); s.inc = (s.jc <= J) & (abs(s.mc) <= M); j, m = np.arange(s.N1 + 1)[:, None], s.o[None]; s.inr = ((j <= J) & (abs(m) <= M))
     def at(s, y): t = np.cos(np.arange(s.Ny) * np.arccos(y)); return {k: mix(t, c) for k, c in s.co.items()}, s.ec + s.h * y, float(t @ mix(s.C, s.w))
@@ -201,11 +204,11 @@ class Side:
 
     def solve_columns(s):
         one = [np.eye(KB)]; q = s.columns(S4=one); S, b = s.columns_left(*q); first = max(v.max() for v in b)
-        for _ in range(int(kw.get("refine", 2))): c = s.columns(*[-v for v in S]); k = max(len(q[0]), len(c[0])); q = [np.concatenate([v, np.zeros((k - len(v),) + v.shape[1:], complex)]) + np.concatenate([w, np.zeros((k - len(w),) + w.shape[1:], complex)]) for v, w in zip(q, c)]; S, b = s.columns_left(*q)
+        for _ in range(int(kw.get("refine", 1))): c = s.columns(*[-v for v in S]); k = max(len(q[0]), len(c[0])); q = [np.concatenate([v, np.zeros((k - len(v),) + v.shape[1:], complex)]) + np.concatenate([w, np.zeros((k - len(w),) + w.shape[1:], complex)]) for v, w in zip(q, c)]; S, b = s.columns_left(*q)
         return q, b, first
     def solve_rows(s):
         one = [np.eye(KB)]; q = s.rows(S5=one); S, b, far, ef = s.rows_left(*q); first = max(v.max() for v in b)
-        for _ in range(int(kw.get("refine", 2))): c = s.rows(*[-v for v in S]); k = max(len(q[0]), len(c[0])); q = [np.concatenate([v, np.zeros((k - len(v),) + v.shape[1:], complex)]) + np.concatenate([w, np.zeros((k - len(w),) + w.shape[1:], complex)]) for v, w in zip(q, c)]; S, b, far, ef = s.rows_left(*q)
+        for _ in range(int(kw.get("refine", 1))): c = s.rows(*[-v for v in S]); k = max(len(q[0]), len(c[0])); q = [np.concatenate([v, np.zeros((k - len(v),) + v.shape[1:], complex)]) + np.concatenate([w, np.zeros((k - len(w),) + w.shape[1:], complex)]) for v, w in zip(q, c)]; S, b, far, ef = s.rows_left(*q)
         return q, b, far, ef, first
 
 
@@ -229,15 +232,21 @@ def alias(N, *seqs):
 class Piece(Fields):
     def heavy(s, l, r, mx, yh):
         """K_m(y) for the orders m <= mx of x at the nodes yh: on the block rows all box columns, and per column the sum over orders in x and y of the outside rows"""
-        J, N, q = s.J, s.N, len(s.mi); Kh = len(yh); G = [Node(*s.at(y), s.rho, s.o, s.v, N, l, r) for y in yh]; Mo = to_mono(Kh); nc = len(s.jc); blk = np.zeros((mx + 1, Kh, s.n, nc), complex); zo = np.zeros(nc); step = 8; its = int(kw.get("its", 2))
-        for a in range(0, J + 2, step):
+        J, N, q = s.J, s.N, len(s.mi); Kh = len(yh); G = []; Mo = to_mono(Kh); nc = len(s.jc); blk = np.zeros((mx + 1, Kh, s.n, nc), np.complex64); zo = np.zeros(nc); step = 2; its = int(kw.get("its", 2))
+        for y in yh: F, e, w = s.at(y); G.append(Node({k: v[:s.short[k]] for k, v in F.items()}, e, w, s.rho, s.o, s.v, N, l, r))
+        def part(a):
             b = min(a + step, J + 2); j0 = max(a - 1, 0); n = N - j0; cols = slice(a * q, b * q); inr = s.inr[j0:]; keep = [[None] * Kh for _ in range(mx + 1)]
+            def unit(g, name):
+                T = g.T[name]; out = np.zeros((n, T[0].shape[0], (b - a) * q), complex)
+                for jc in range(a, b):
+                    for d in range(min(len(T), N - jc)): out[jc - j0 + d, :, (jc - a) * q:(jc - a + 1) * q] = T[d][:, s.ii]
+                return out
             for k, g in enumerate(G):
-                unit = lambda name: (lambda out: [out.__setitem__((slice(jc - j0 + d, jc - j0 + d + 1), slice(None), slice((jc - a) * q, (jc - a + 1) * q)), g.T[name][d][:, s.ii][None]) for jc in range(a, b) for d in range(min(len(g.T[name]), N - jc))] and out)(np.zeros((n, g.T[name][0].shape[0], (b - a) * q), complex))
-                cz, yz = unit("c"), unit("Y1"); d, z = g.inner(cz, yz, 0.0, its, j0); K = g.Kout(d, z, 0.0, j0); keep[0][k] = K[:s.N1 + 1 - j0]
+                d, z = g.inner(unit(g, "c"), unit(g, "Y1"), 0.0, its, j0); K = g.Kout(d, z, 0.0, j0); keep[0][k] = K[:s.N1 + 1 - j0]
                 for m in range(1, mx + 1): d, z = g.inner(None, None, -g.r2 * z / g.D2[j0:], 1, j0); K = g.Kout(d, z, K, j0); keep[m][k] = K[:s.N1 + 1 - j0]
             for m in range(mx + 1):
                 c = mix(Mo, np.stack(keep[m])); zo[cols] += np.abs(c[:, ~inr]).sum((0, 1)); w = np.zeros((Kh, J + 1, len(s.mb), (b - a) * q), complex); w[:, j0:] = c[:, :J + 1 - j0][:, :, s.ib]; blk[m, :, :, cols] = w.reshape(Kh, s.n, -1)
+        with ThreadPoolExecutor(int(kw.get("procs", 8))) as ex: list(ex.map(part, range(0, J + 2, step)))
         return blk, zo
 
     def heavy_error(s, l, r, mx, Kh, its):
@@ -260,14 +269,13 @@ class Piece(Fields):
                 ty = 4 * A.max() * q["op"] * x ** -float(Kh - 1) / (x - 1) / (1 - 1 / Rx)
                 if ty < by[0]: by = (ty, x)
         A, B, _ = s.factors(l, r); q = s.ops(max(1.0, B.max())); d = q["d0"] * q["q"] ** its + q["q"] / (1 - q["q"]) * 1.02 * q["n"]["Z1"] * (q["n"]["c"] + q["d0"] * q["n"]["W"] * s.rho / 2) / s.rho * max(1.0, B.max()) * r / (0.9 - r) * 1.3 if its else np.inf
-        return best, by, A.max() * q["back"] * d / (1 - q["q"]) + g4(2 * len(s.o) + 2 * s.N) * 30 * A.max() * q["op"]
+        more = s.ops(max(1.0, B.max()), n={k: v + s.cutoff[k] for k, v in s.nn.items()}); return best, by, A.max() * q["back"] * d / (1 - q["q"]) + (g4(2 * len(s.o) + 2 * s.N) * 30 + 3e-7) * A.max() * q["op"] + 1.01 * A.max() * (more["op"] - q["op"])
 
     def piece(s, l, r, goal, pool, say=lambda *v: None):
         t0 = time.time(); mx, Kh, its = int(kw.get("mx", 6)), int(kw.get("Kh", 4)), int(kw.get("its", 2)); n, k, sg, ny = s.n, KB, l.real - r, s.Ny; assert sg > -0.3 and 0 <= l.imag <= s.wmax + 0.2; e = s.emax; fac = s.factors(l, r); assert fac is not None; Aup, Bup, _ = fac; beta = max(1.0, Bup.max()); Am = Aup.max(); o = s.ops(beta); nn = s.nn
         ex, ey, ei = s.heavy_error(l, r, mx, Kh, its); lost = (ex[0] + ey[0] + ei) * 1.01; yh = nodes(Kh); blk, zo = s.heavy(l, r, mx, yh); zo = zo * (1 + 1e-9) + lost; say(f"  heavy {time.time() - t0:.0f} s, left out {ex[0]:.1e} (x, {ex[1]:.1f}), {ey[0]:.1e} (y, {ey[1]:.1f}), {ei:.1e}")
-        inc, far = s.inc, ~s.inc; Mo = to_mono(Kh); co = blk; tk = lambda y: y ** np.arange(Kh)
-        for m in range(mx + 1): co[m] = mix(Mo, blk[m])
-        F0 = np.eye(n) - co[0, 0][:, inc]; X = np.linalg.inv(F0); Q = np.random.default_rng(1).normal(size=(n, k)) + 0j
+        inc, far = s.inc, ~s.inc; co = blk; tk = lambda y: y ** np.arange(Kh)
+        F0 = np.eye(n) - co[0, 0][:, inc].astype(complex); X = np.linalg.inv(F0); Q = np.random.default_rng(1).normal(size=(n, k)) + 0j
         for _ in range(12): Q = np.linalg.qr(X @ (X.conj().T @ Q))[0]
         Un = np.linalg.qr(X.conj().T @ Q)[0] * 50; V = Q.conj().T * np.abs(Q).sum(0)[:, None]; big = float(np.abs(X).sum(0).max()); del X
         def bordered(F): B = np.zeros((n + k, n + k), complex); B[:n, :n] = F; B[:n, n:] = Un; B[n:, :n] = V; return B
@@ -275,13 +283,13 @@ class Piece(Fields):
         # orders whose size is below a small share are bounded by |X| |K_mk| instead of the product
         for m in range(mx + 1):
             for a in range(Kh):
-                C = co[m, a]; w = col[:n] @ np.abs(C)
+                C = co[m, a].astype(complex); w = col[:n] @ np.abs(C)
                 if w.max() < 2e-4 and m + a: nb[:n] += w[inc]; small += w[far]; continue
                 A = Xh[:, :n] @ C; A = np.abs(A); v += A[:, far]
                 if m + a: nb[:n] += A[:, inc].sum(0)
         rest = top_ * lost + g4(n + k) * top_ * Am * o["op"] * 4; nb[:n] += rest; nu = float(nb.max()) * (1 + 1e-9); info = dict(nu=nu, X=big, Xh=top_, lost=lost)
         if nu >= 0.9: return None, dict(info, near=9.0)
-        c0 = co[0][:, :, inc]; Bi = [bordered(np.eye(n) - np.tensordot(tk(y), c0, 1)) for y in s.y]; Xi = [np.linalg.inv(B) for B in Bi]; del Bi, co, blk, c0; D = int(kw.get("D", 45)); t1 = time.time()
+        c0 = co[0][:, :, inc].astype(complex); Bi = [bordered(np.eye(n) - np.tensordot(tk(y), c0, 1)) for y in s.y]; Xi = [np.linalg.inv(B) for B in Bi]; del Bi, co, blk, c0; D = int(kw.get("D", 45)); t1 = time.time()
         jobs = [("columns", i, l, r, Xi[i], Un, V, D) for i in range(ny)] + [("rows", i, l, r, Xi[i], Un, V, D) for i in range(ny)]; res = list(pool.map(_side, jobs)); cs, rs = res[:ny], res[ny:]; del Xi
         full = lambda q: (lambda K: np.stack([np.concatenate([v_, np.zeros((K - len(v_),) + v_.shape[1:], complex)]) for v_ in q]))(max(len(v_) for v_ in q)); La = lebesgue(ny); C, Mn = s.C, to_mono(ny); n1 = lambda q: np.abs(mix(C, q)).sum((1, 2, 3)) if q.ndim == 5 else np.abs(mix(C, q)).sum((1, 2)); cheb1 = lambda q: np.array([np.abs(c).reshape(-1, c.shape[-1]).sum(0).max() for c in mix(C, q)])
         zs, d, ze = (full([c[i] for c in cs]) for i in range(3)); bz = [np.max([c[3][i] for c in cs], 0) for i in range(4)]; y, p, th, et = (full([c[i] for c in rs]) for i in range(4)); by = [np.max([c[4][i] for c in rs], 0) for i in range(4)]; qf, ef = full([c[5] for c in rs]), np.max([c[6] for c in rs], 0); dq, dz = qf.shape[1], zs.shape[1]
@@ -294,7 +302,7 @@ class Piece(Fields):
         say(f"  thin {time.time() - t1:.0f} s ({max(c[5] for c in cs):.0f}, {max(c[8] for c in rs):.0f}), orders {dz - 1}, {dq - 1}; residuals: columns {rz.max():.1e} (nodes {max(b_.max() for b_ in bz):.1e}, first {max(c[4] for c in cs):.1e}, between {max(a1, a2, a3):.1e}), rows {ry.max():.1e} (nodes {max(b_.max() for b_ in by):.1e}, between {max(aP, aT, aE, aK):.1e})")
         # Z, Y, s and q as polynomials in x and y
         zm, ym, qm = mix(Mn, zs), mix(Mn, y), mix(Mn, qf); Zn = np.abs(zm).sum((0, 1)).sum(0) * (1 + 1e-9) + top_ * rz / (1 - nu); Yp = np.abs(ym).sum((0, 1)) * (1 + 1e-9); yb = Yp.sum(0) + float(ry.max()) * col / (1 - nu); vs = v.sum(0) * (1 + 1e-9) + rest + small; ec = float(yb.max()) * rz * (1 + 1e-9) + 60 * U * k * La * np.abs(zs[:, :, n:]).sum((1, 2)).max(0); es = float(ec.max())
-        reg = vs + (nb @ v + nu * (rest + small)) / (1 - nu); got = inverse_poly(zm[:, :, n:].transpose(1, 0, 2, 3))
+        reg = vs + (nb @ v + nu * (rest + small)) / (1 - nu); S = zm[:, :, n:].transpose(1, 0, 2, 3); "keep" in kw and np.savez(kw["keep"], S=S); got = inverse_poly(S)
         if got is None: return None, dict(info, near=9.0, es=es)
         W, trunc = got; aW = np.abs(W).sum((0, 1)); nW = float(aW.sum(0).max()); eps = es * nW / (1 - trunc); info.update(sinv=nW, es=es, eps=eps, trunc=trunc, orders=[dz - 1, dq - 1, len(W) - 1, W.shape[1] - 1])
         if eps > 0.2: return None, dict(info, near=9.0)
