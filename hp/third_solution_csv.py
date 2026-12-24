@@ -21,7 +21,9 @@ Where h13_z1/D<D>_full has an end state, a further row has harmonic 13 free, fro
 (form_s.py jump --kfreeze 13), and is the value to use at that D. Such a solve stops at its floor above --tol, so F is the
 residual it stopped at and note says so. Its error is the larger of the first Newton step of the same solve with harmonic
 15 free (h15_z1/D<D>_full) and the largest change of Delta among the harmonic 13 solve's steps after the second, which are
-steps at the floor. It is not a bound, and open where there is no harmonic 15 solve.
+steps at the floor. It is not a bound, and open where there is no harmonic 15 solve. The harmonic 15 solve's own end state
+is a last row, released 15, with error open: nothing frees harmonic 17. At D 47 it moves Delta by 7.0e-9, at D 360 and 1291
+by no more than the steps at its floor.
 
     python3 third_solution_csv.py RAW/I1326-mm5/third --csv=data/third_solution.csv
     python3 third_solution_csv.py RAW/I1326-mm5/third --check=data/third_solution.csv [--mutate=low]
@@ -91,8 +93,16 @@ def log_value(path, pattern):
     return m[1]
 
 
-def full_row(raw, D, parts, held):
-    folder = os.path.join(raw, f"h13_z1/D{D}_full")
+def full_end(raw, D, kf):
+    log = os.path.join(raw, f"h{kf}_z1/D{D}_full/jump.log")
+    if not os.path.exists(log):
+        return False
+    with open(log) as f:
+        return "end state" in f.read()
+
+
+def full_row(raw, D, parts, held, kf):
+    folder = os.path.join(raw, f"h{kf}_z1/D{D}_full")
     log = os.path.join(folder, "jump.log")
     d, meta, amp = s.state(os.path.join(folder, f"jump_s_D{float(D):.4f}.npz"), parts)
     F = float(log_value(log, r"end state: od max \|F\| ([0-9.e+-]+?);"))
@@ -105,16 +115,12 @@ def full_row(raw, D, parts, held):
         note += f", stopped at its floor; steps there move Delta by up to {floor:.1e}"
     next_log = os.path.join(raw, f"h15_z1/D{D}_full/jump.log")
     err = "open"
-    done = os.path.exists(next_log)
-    if done:
-        with open(next_log) as f:
-            done = "end state" in f.read()
-    if done:
+    if kf == 13 and full_end(raw, D, 15):
         h15 = abs(float(log_value(next_log, r"  it 0: .*?dDelta ([+-][0-9.]+e[+-][0-9]+)")))
         err = f"{max(h15, floor):.2e}"
         note += f", harmonic-15 step {h15:.1e}"
     step = s.mp.nstr(d - s.mp.mpf(held), 4)
-    return ["third", D, str(meta["M"]), "13", s.mp.nstr(d, 40, strip_zeros=False), step, "", f"{F:.3e}", str(meta["ks"]),
+    return ["third", D, str(meta["M"]), str(kf), s.mp.nstr(d, 40, strip_zeros=False), step, "", f"{F:.3e}", str(meta["ks"]),
             str(meta["kc"]), s.mp.nstr(amp, 20), err, "" if err == "open" else FULL_IS, note]
 
 
@@ -124,14 +130,13 @@ def rows(raw, parts):
     errors = [error(raw, r[0], r[1]) if last[r[0], r[1]] == i else "" for i, r in enumerate(out)]
     out = [r + [e, ERROR_IS if e not in ("", "open") else "", ""] for r, e in zip(out, errors)]
     for sol, D, _ in s.SOURCES:
-        log = os.path.join(raw, f"h13_z1/D{D}_full/jump.log")
-        if sol != "third" or not os.path.exists(log):
+        if sol != "third" or not full_end(raw, D, 13):
             continue
-        with open(log) as f:
-            if "end state" not in f.read():
-                continue
         i = max(i for i, r in enumerate(out) if (r[0], r[1]) == ("third", D))
-        out.insert(i + 1, full_row(raw, D, parts, out[i][4]))
+        held = out[i][4]
+        out.insert(i + 1, full_row(raw, D, parts, held, 13))
+        if full_end(raw, D, 15):
+            out.insert(i + 2, full_row(raw, D, parts, held, 15))
     return out
 
 
