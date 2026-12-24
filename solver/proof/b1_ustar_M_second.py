@@ -267,7 +267,7 @@ def load_rep(path=None, rp="0.139"):
         ok, lip = d["ok"], d["lip"]
         ctx.prec = old
         return dict(P=polys["P"], Q=polys["Q"], C=polys["C"], w=w, eta=eta, ok=ok, lip=lip, N=d["N"])
-    sys.argv, keep = [sys.argv[0]], sys.argv
+    sys.argv, keep = [sys.argv[0]] + ([f"--ball={OPTS['ball']}"] if "ball" in OPTS else []), sys.argv     # lemma S's ball goes on
     import b5_bounds as BB
     sys.argv = keep
     ctx.prec = 320
