@@ -328,10 +328,10 @@ componentwise condition number, which no diagonal rescaling changes, times 2⁻�
 left of the line do not agree between blocks.
 
 **The fourth and fifth.** The Newton step of `nk_point.py` overflows at its second step, so no center passes `check`.
-Tried: the fourth at ρ = 1/60 (blocks (80, 41), (120, 41)) and 1/45 ((80, 41), (80, 61)); the fifth at ρ = 1/55 and 1/63
-((80, 41)). At (60, 31), on the unrefined start, the block's condition number at λ = 0 is at best 3×10¹³ for the fourth,
-against 3.5×10¹¹ for the third. The fifth's best is 1×10¹¹, so conditioning alone does not explain its failure; the
-cause is not established.
+Tried: the fourth at ρ = 1/60 (blocks (60, 31), (80, 41), (120, 41)) and 1/45 ((80, 41), (80, 61)); the fifth at ρ =
+1/55 and 1/63 ((80, 41)). At (60, 31), on the unrefined start, the block's condition number at λ = 0 is at best 3×10¹³
+for the fourth, against 3.5×10¹¹ for the third. The fifth's best is 1×10¹¹, so conditioning alone does not explain its
+failure; the cause is not established.
 
 **Controls** (third): `check --direct` passes and exits 1 with `--mutate=omega`, `scale`, `drop`. At (60, 31) the pair
 member 2.7578 − 2.2804 i, moved to 0.5 + i by a rank-one change (`--plant=0.5+1j`), is found within 5×10⁻⁵, and with
