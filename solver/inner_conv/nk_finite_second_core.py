@@ -9,6 +9,8 @@ Row j of an equation is also multiplied by rho^j. F is a polynomial of degree 2 
 import numpy as np
 from scipy.signal import fftconvolve
 
+MUT = set()  # control mutations: "c_exp" (wrong exponent in c), "e_E" (e replaced by 1.001 e in the E equation only)
+
 FIELDS = ("Y", "Z", "P", "E", "g")
 ODD = {"Y": True, "Z": True, "P": False, "E": False, "g": False}
 
@@ -78,8 +80,9 @@ def residual(L, X, om):
     R1 = ((2 * j + 1 + 1j * mu * om) * Y - (1 + e * (2 * j + 1)) * W) * L.par["Y"]
     R2 = ((2 * j + 2 + 1j * mu * om) * Z - 2 * (j + 1) * Vn / rho) * L.par["Z"]
     R3 = (P - 0.5 * m(Y, Y) - 0.5 * e * rho * shift_down(m(Z, Z))) * L.par["P"]
-    R4 = ((1 + e1 * (2 * j + 2)) * E - P - e1 * rho * shift_down(m(E, P - E))) * L.par["E"]
-    R5 = (2 * j * g - rho * shift_down(E + m(E, g))) * L.par["g"]
+    e1E = e1 * (1.001 if "e_E" in MUT else 1.0)
+    R4 = ((1 + e1E * (2 * j + 2)) * E - P - e1E * rho * shift_down(m(E, P - E))) * L.par["E"]
+    R5 = ((2 * j + (1 if "c_exp" in MUT else 0)) * g - rho * shift_down(E + m(E, g))) * L.par["g"]
     R5[0] = 0
     R6 = Y[0, M + 1] + Y[0, M - 1]
     return R1, R2, R3, R4, R5, R6
@@ -134,7 +137,8 @@ def jacobian_blocks(L, X, om):
     D2 = np.diag(2 * jj + 2 + 1j * mu * om)
     Lam1 = np.diag(1 + e * (2 * jj + 1))
     Lam2 = np.diag(2.0 * (jj + 1)) / rho
-    Lam4 = np.diag(1 + e1 * (2 * jj + 2))
+    e1E = e1 * (1.001 if "e_E" in MUT else 1.0)
+    Lam4 = np.diag(1 + e1E * (2 * jj + 2))
     IY = np.vstack([I, np.zeros((K, JK))])
     B = {}
     B[("Y", "Y")] = D1
@@ -146,9 +150,9 @@ def jacobian_blocks(L, X, om):
     B[("P", "P")] = I
     B[("P", "Y")] = -cv(Y)
     B[("P", "Z")] = -e * rho * (S @ cv(Z))
-    B[("E", "E")] = Lam4 - e1 * rho * (S @ cv(P - 2 * E))
-    B[("E", "P")] = -I - e1 * rho * (S @ cv(E))
-    B[("g", "g")] = np.diag(2.0 * jj) - rho * (S @ cv(E))
+    B[("E", "E")] = Lam4 - e1E * rho * (S @ cv(P - 2 * E))
+    B[("E", "P")] = -I - e1E * rho * (S @ cv(E))
+    B[("g", "g")] = np.diag(2.0 * jj + (1 if "c_exp" in MUT else 0)) - rho * (S @ cv(E))
     B[("g", "E")] = -rho * (S @ (I + cv(g)))
     wc = {"Y": 1j * mu * Y.reshape(-1), "Z": 1j * mu * Z.reshape(-1)}
     return B, wc
