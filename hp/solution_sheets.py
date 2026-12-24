@@ -16,6 +16,8 @@ Run from the repository root, four processes, each command under 10 minutes; RUN
     python3 hp/solution_sheets.py real --out=RUNS/real.csv
     python3 hp/solution_sheets.py plants --grid=G --floor=F --shape=bare --out=RUNS/plants_G_bare_F.csv
         # G near and strong: plants with no pole at -|e*|
+    python3 hp/solution_sheets.py plants --grid=G --floor=F --pair=13 --out=RUNS/plants_G_13_F.csv
+        # G near and strong: the jump of solutions 1 and 3
     python3 hp/solution_sheets.py difference --out=RUNS/difference.csv
     python3 hp/solution_sheets.py table --runs=RUNS                               # writes hp/data/solution_sheets.csv
     python3 hp/solution_sheets.py score                                           # the note's numbers from that file
@@ -763,9 +765,9 @@ def perturbed(table, floor, seed=7):
 
 
 def plant_case(job):
-    kind, factor, source, method, floor, shape = job
+    kind, factor, source, method, floor, shape, pair = job
     mp.mp.dps = 80
-    tables = planted(real_tables(), kind, "12", factor=factor, bare=shape == "bare")
+    tables = planted(real_tables(), kind, pair, factor=factor, bare=shape == "bare")
     tables = {n: perturbed(t, floor) for n, t in tables.items()}
     if source == "p":
         tables[2], n = pair_tables(tables, "p12"), 2
@@ -779,7 +781,7 @@ def plant_case(job):
     if target is not None and found:
         z = complex(parse_z(target))
         miss = "%.3f" % min(abs(y - z) / abs(z) for y, _ in found)
-    return {"kind": kind, "shape": shape, "factor": factor, "function": source, "method": method, "floor": floor, "miss": miss,
+    return {"pair": pair, "kind": kind, "shape": shape, "factor": factor, "function": source, "method": method, "floor": floor, "miss": miss,
             "found": int(bool(miss) and float(miss) <= 0.10), "points": ";".join(show(z) for z, _ in found),
             "support": ";".join(str(n_) for _, n_ in found)}
 
@@ -797,8 +799,9 @@ def pool_map(function, jobs):
         yield from pool.map(function, jobs)
 
 
-def run_plants(name, path, floor="0", shape="pole"):
-    jobs = [(kind, factor, source, method, floor, shape) for kind, factor, sources in grid(name)
+def run_plants(name, path, floor="0", shape="pole", pair="12"):
+    """pair is the pair whose jump is planted; "13" is for the sources "1" of the strong and near grids."""
+    jobs = [(kind, factor, source, method, floor, shape, pair) for kind, factor, sources in grid(name)
             for source in sources for method in ("1", "2")]
     records = []
     for r in pool_map(plant_case, jobs):
@@ -954,7 +957,8 @@ def run_difference(path):
 def run_table(directory, path=None):
     """Put the runs' CSVs of one directory into data/solution_sheets.csv."""
     names = ["accuracy.csv", "real.csv", "difference.csv"] + ["plants_%s_%s.csv" % (g, f) for g in GRIDS[:-1] for f in FLOORS] \
-        + ["plants_%s_bare_%s.csv" % (g, f) for g in ("near", "strong") for f in FLOORS] + ["plants_sparse_0.csv"]
+        + ["plants_%s_%s_%s.csv" % (g, v, f) for g in ("near", "strong") for v in ("bare", "13") for f in FLOORS] \
+        + ["plants_sparse_0.csv"]
     records = []
     for name in names:
         with open(os.path.join(directory, name), newline="") as f:
@@ -994,14 +998,14 @@ def run_score(path=None):
     plants = [r for r in records if r["table"].startswith("plant-")]
     runs = {}                                 # (method, function, factor, kind) -> one row per floor and shape
     for r in plants:
-        runs.setdefault((r["method"], r["function"], r["factor"], r["kind"]), []).append(r)
+        runs.setdefault((r["pair"] or "12", r["method"], r["function"], r["factor"], r["kind"]), []).append(r)
 
     def zs(text):
         return [complex(parse_z(t)) for t in text.split(";") if t]
 
     print("planted: found = within 10% of |e*| in every run of that plant (floors, and bare shape where run)")
     region, false = {}, {}
-    for (method, function, factor, kind), mine in sorted(runs.items()):
+    for (pair, method, function, factor, kind), mine in sorted(runs.items()):
         found = all(r["found"] == "1" for r in mine)
         # a false point: recurs without and with noise, in one shape, away from every planted branch point
         truth = [complex(parse_z(PLANTS.get(kind, kind)))] if kind not in ("b", "c") else \
@@ -1012,28 +1016,30 @@ def run_score(path=None):
             wrong += [z for z in sets[0] if all(any(abs(z - y) < 0.1 * abs(z) for y in other) for other in sets[1:])
                       and len(sets) > 1 and not any(min(abs(z - t), abs(z - t.conjugate())) < 0.1 * abs(t)
                                                     for t in truth)]
-        n = false.setdefault((method, function), [0, 0])
+        n = false.setdefault((pair, method, function), [0, 0])
         n[0] += bool(wrong)
         n[1] += 1
         if wrong:
-            print("  false point: method %s function %s factor %s %s: %s" %
-                  (method, function, factor, kind, " ".join(show(z) for z in wrong)))
+            print("  false point: pair %s method %s function %s factor %s %s: %s" %
+                  (pair, method, function, factor, kind, " ".join(show(z) for z in wrong)))
         if kind in ("b", "c"):
-            print("  control %s method %s function %s: points %s" % (kind, method, function, " | ".join(
+            print("  control %s pair %s method %s function %s: points %s" % (kind, pair, method, function, " | ".join(
                 "%s %s: %s" % (r["shape"] or "pole", r["floor"], r["points"] or "none") for r in mine)))
         elif "i" not in PLANTS.get(kind, kind):
-            print("  real e* %s method %s function %s: %s" % (kind, method, function, "found" if found else "-"))
+            print("  real e* %s pair %s method %s function %s: %s" %
+                  (kind, pair, method, function, "found" if found else "-"))
         else:
             z = complex(parse_z(PLANTS.get(kind, kind)))
-            key = (method, function, factor, round(abs(z), 3))
+            key = (pair, method, function, factor, round(abs(z), 3))
             region.setdefault(key, []).append((round(cmath.phase(z) * 180 / cmath.pi), found, len(mine)))
-    for (method, function, factor, radius), angles in sorted(region.items()):
-        print("  method %s function %s factor %-4s |e*| %-5g found at %-24s not at %-20s runs %d" %
-              (method, function, factor, radius,
+    for (pair, method, function, factor, radius), angles in sorted(region.items()):
+        print("  pair %s method %s function %s factor %-4s |e*| %-5g found at %-24s not at %-20s runs %d" %
+              (pair, method, function, factor, radius,
                ",".join(str(a) for a, f, _ in sorted(angles) if f) or "none",
                ",".join(str(a) for a, f, _ in sorted(angles) if not f) or "none", max(n for _, _, n in angles)))
-    for (method, function), (bad, total) in sorted(false.items()):
-        print("  method %s function %s: false points in %d of %d plants" % (method, function, bad, total))
+    for (pair, method, function), (bad, total) in sorted(false.items()):
+        print("  pair %s method %s function %s: false points in %d of %d plants" %
+              (pair, method, function, bad, total))
     print("difference test")
     for r in records:
         if r["table"] == "difference-real":
@@ -1107,7 +1113,8 @@ if __name__ == "__main__":
     if command == "accuracy":
         accuracy(options.get("out"))
     elif command == "plants":
-        run_plants(options["grid"], options["out"], options.get("floor", "0"), options.get("shape", "pole"))
+        run_plants(options["grid"], options["out"], options.get("floor", "0"), options.get("shape", "pole"),
+                   options.get("pair", "12"))
     elif command == "real":
         run_real(options["out"])
     elif command == "difference":
