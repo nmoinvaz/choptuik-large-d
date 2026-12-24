@@ -27,6 +27,9 @@ NEWTON = re.compile(r"Newton .*; (\d+) unknowns, (\S+) s")
 FALSE_ROOT = Decimal("1e-3")
 kw = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "") for a in sys.argv[2:] if a.startswith("--"))
 
+LEG = re.compile(r"\bD (\S+) M (\d+) Delta (\S+) theta \S+ step \S+ top (\S+) ends .*constraint ([^;]+); leg (\d+) s")
+HIGHER = re.compile(r"^ +(?:\S+ )?M (\d+) Delta ([^;]+);.*constraint (\S+), top quarter of harmonics (\S+),.*?; ([\d.]+) s")
+
 
 def rows(path):
     if not os.path.exists(path):
@@ -41,8 +44,15 @@ def known(path):
 
 
 def read(sol, path):
-    secs = size = None
+    secs = size = D = None
     for line in open(path):
+        m = LEG.search(line)
+        if m:
+            D = m[1]
+            yield dict(solution=sol, D=f"{round(Decimal(D), 12).normalize():f}", M=int(m[2]), Delta=m[3], constraint=m[5], top_harmonics=m[4], seconds=m[6])
+        m = HIGHER.search(line)
+        if m and D:
+            yield dict(solution=sol, D=f"{round(Decimal(D), 12).normalize():f}", M=int(m[1]), Delta=m[2], constraint=m[3], top_harmonics=m[4], seconds=m[5])
         m = NEWTON.search(line)
         if m:
             size, secs = int(m[1]), m[2]
