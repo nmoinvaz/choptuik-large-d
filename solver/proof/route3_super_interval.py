@@ -12,16 +12,21 @@ end is used: that is the true margin w_lo^2/4 - k0 + (l + 1/2)^2/nu^2.  A bound 
 (Lemma M: beta is monotone in the X it takes) or an enclosure of a closed form.  At r = 0 (a point) every step reproduces the stored numbers.
 
 MODES (python3 route3_super_interval.py MODE ...; run under nice -n 10; each exits 0 when the check passes, 1 when a gate fails)
-  --piece LO HI WORK TAG [--steps abcde] [--n1 551] [--nmax 99]
-        one piece omega = w0 (1 + s), s in [LO, HI] (decimal strings).  Steps: a Crude's table to 351 (+ Lemma U's closing at the piece's r, K = 4.2), b the exact table
-        (N0 = 99, l < 2910), c the direct range nu <= N1, d the level gate, e Lemma Z for 553 <= nu (the family on the grid up to 1435, l < L0) and the kernel bound past it (10.20),
-        f Lemma E, the facts and the closed inequality of the cut group.  Writes WORK/TAG.json with the worst ratios.
-  --cover CSV            the pieces of the CSV (columns tag, lo, hi) cover [-r, r]: exit 1 when a gap
-  --collect OUTCSV TAG.json ...    one row per piece; the union and the worst over pieces
-  --check_encl           small run (N0 = 31, l < 400): the ball table and kernels bound the point runs at both endpoints from above; --mutate=iv_mid exits 1
-  --fd D1 D2 ...         point runs at s = D (finite differences of 10.16 to 10.20 in ln omega; a reading, not a bound)
-Controls (exit 1): --cover with --mutate=iv_drop (a piece dropped), --check_encl --mutate=iv_mid (omega's ball replaced by its midpoint in the kernels while the constants keep
-the ball), --piece ... --mutate=iv_q (q raised: Lemma Z fails).
+  --piece LO HI WORK TAG [--steps abcdefuh] [--n1 551] [--ngrid 10] [--k0s S] [--base_crude C.pkl]
+        one piece omega = w0 (1 + s), s in [LO, HI] (decimal strings).  Steps: a Crude's table to 351 on the piece, u Lemma U's closing at the piece's r (K = 4.2, the reviewed
+        route3_const_interval), b the exact table (N0 = 99, l < 2910), c the direct range nu <= N1, d the level gate, e Lemma Z for 553 <= nu (the family on the grid up to 1435, l < L0)
+        and the kernel bound past it (10.20), f Lemma E, the facts and (F) of the cut group, h H1 at the template level (level_closed redone).  Each finished step is kept in
+        WORK/TAG.step_X.json and reused on a rerun, the logs of c and e as well (delete them to recompute).  --k0s S takes kappa0 from omega = w0 (1 + S).
+        Writes WORK/TAG.json.  A control run (--mutate=...) writes its logs and json with the mutation's name as a suffix.
+  --collect OUT.csv TAG.json ...      one row per piece or point run (data/route3_interval.csv: python3 route3_super_interval.py --collect data/route3_interval.csv r0.json P1.json
+                                      P2.json Q2b.json Q2c.json Q2a.json P3.json P4.json P5.json P6.json fd-1e-3.json fd3e-4.json fd1e-3.json; the pieces took 50 min each on 4 shared cores)
+  --cover CSV REL [TARGET]            the pieces of the CSV with ok = 1 (and that target) cover [-REL, REL] with no gap: exit 1 on a gap
+  --check_encl [REL]                  small run (N0 = 31, l < 403): the ball's table and kernels bound the point runs at both endpoints and the middle from above
+  --fd_table OUT.csv BASE.json FD.json ...   finite differences in ln omega from point runs (--piece d d ...): a reading, not a bound
+  --gate_room [LO HI]                 the least gate for which (F) of the cut group still closes at the piece's kappa0
+Controls (exit 1): --cover ... --mutate=iv_drop (a piece dropped), --check_encl --mutate=iv_mid (omega's ball replaced by its midpoint in the table and kernels while the constants
+keep the ball: the table is below the endpoint's), --piece ... --steps e --mutate=iv_q (q = 0.4: Lemma Z fails), --mutate=tk_kern (kSL x (1 + 1e-6): the kernel gate fails).
+Needs no 80-bit np.longdouble (arb and float64 only), so it also runs on ARM Macs.
 """
 import contextlib
 import io
@@ -138,9 +143,9 @@ def load_table_B(path, N0=None):
 
 
 def use(wb, k0=None):
-    """make the route3_* modules work on the ball wb"""
+    """make the route3_* modules work on the ball wb; kappa0 from the piece's own upper end unless K0S (--k0s S) names another omega = w0 (1 + S) to take it from"""
     ST["wb"] = wb
-    ST["k0"] = fixed_k0(wb) if k0 is None else k0
+    ST["k0"] = (fixed_k0(wball(K0S, K0S) if K0S is not None else wb)) if k0 is None else k0
     RR.Consts = ConstsB
     R3.FM, R3.Par, R3.load_table = FMB, ParB, load_table_B
     R3.tk_envelope = tk_envelope_B
@@ -292,6 +297,7 @@ def step_a(work, tag):
 
 
 BASE = {}
+K0S = None
 SFX = "." + MUT if MUT else ""                              # a control run writes its logs and json beside the real ones, never over them
 QRAISED = "2/5"                                             # --mutate=iv_q: q raised from 0.035 until Lemma Z (B0 + B1 + B2 over D') fails
 
@@ -471,7 +477,7 @@ def run_piece(lo, hi, work, tag, steps="abcdef", n1=551, ngrid=10):
     wb = wball(lo, hi)
     use(wb)
     rel = max(abs(float(lo)), abs(float(hi)))
-    out = dict(tag=tag, lo=str(lo), hi=str(hi), omega_lo=wb.lower().str(15, radius=False), omega_hi=wb.upper().str(15, radius=False), k0=str(ST["k0"].str(20, radius=False)), steps=steps)
+    out = dict(tag=tag, lo=str(lo), hi=str(hi), omega_lo=wb.lower().str(15, radius=False), omega_hi=wb.upper().str(15, radius=False), k0=str(ST["k0"].str(20, radius=False)), steps=steps, k0s=K0S)
     t0 = time.time()
     crude = BASE.get("crude_own", f"{work}/{tag}.crude.pkl")
     exf = f"{work}/{tag}.exf.pkl"
@@ -518,10 +524,10 @@ def read_pieces(path, target=None):
     import csv
     from fractions import Fraction
     with open(path, newline="") as f:
-        return [(r["tag"], Fraction(r["lo"]), Fraction(r["hi"])) for r in csv.DictReader(f) if target is None or r.get("target") == target]
+        return [(r["tag"], Fraction(r["lo"]), Fraction(r["hi"])) for r in csv.DictReader(f) if (target is None or r.get("target") == target) and r.get("ok", "1") == "1"]       # only pieces whose steps all closed count
 
 
-def cover(path, rel, target=None):
+def cover(path, rel, target=None):  # noqa: C901
     """the pieces of the CSV (columns tag, lo, hi: omega = w0 (1 + s), s in [lo, hi], exact decimals) cover [-rel, rel] with no gap; exit 1 otherwise"""
     from fractions import Fraction
     ps = sorted(read_pieces(path, target), key=lambda p: p[1])
@@ -599,7 +605,7 @@ def gate_room(lo="-7.8e-4", hi="7.8e-4"):
     return True
 
 
-TARGETS = {"r0": "base", "P1": "r1", "P2": "r2", "Q2a": "r2split", "Q2b": "r2split", "P3": "scout", "P4": "scout", "P5": "scout", "P6": "scout"}
+TARGETS = {"r0": "base", "P1": "r1", "P2": "r2", "Q2a": "scout", "Q2b": "r2split", "Q2c": "r2split", "P3": "scout", "P4": "scout", "P5": "scout", "P6": "scout"}
 
 
 def collect(out, files):
@@ -608,7 +614,8 @@ def collect(out, files):
     for fn in files:
         d = json.load(open(fn))
         r = d["res"]
-        row = dict(tag=d["tag"], target=TARGETS.get(d["tag"], ""), lo=d["lo"], hi=d["hi"], omega_lo=d["omega_lo"], omega_hi=d["omega_hi"], ok=int(d["ok"]), secs="%.0f" % d["secs"])
+        tgt = "fd" if d["tag"].startswith("fd") else TARGETS.get(d["tag"], "")
+        row = dict(tag=d["tag"], target=tgt, lo=d["lo"], hi=d["hi"], omega_lo=d["omega_lo"], omega_hi=d["omega_hi"], ok="" if tgt == "fd" else int(d["ok"]), k0=d.get("k0", ""), k0s=d.get("k0s") or "", secs="%.0f" % d["secs"])
         for step, flat in (("a", ("crude_over_lemmaU_max",)), ("u", ("x_h",)), ("b", ("x99_f", "widest_rel_rad_X_nu_0")), ("c", ("worst", "worst_nu", "level_log10")),
                            ("d", ("gate_log10", "gate_at_m")), ("e", ("family_worst", "tk_total")), ("f", ("closed_min_margin", "xi")), ("h", ("gain", "k0_minus_c2"))):
             for k in flat:
@@ -629,7 +636,7 @@ def collect(out, files):
         w.writeheader()
         w.writerows(rows)
     print(f"{len(rows)} rows -> {out}")
-    return all(r["ok"] for r in rows)
+    return all(r["ok"] in ("", 1) for r in rows if r["target"] in ("base", "r1", "r2", "r2split"))
 
 
 def fd_table(out, base_json, files):
@@ -676,11 +683,14 @@ def fd_table(out, base_json, files):
 def main(argv):
     args = [a for a in argv if not a.startswith("--mutate=")]
     kw = {}
-    for k in ("--steps", "--n1", "--base_crude", "--ngrid"):
+    for k in ("--steps", "--n1", "--base_crude", "--ngrid", "--k0s"):
         if k in args:
             i = args.index(k)
             kw[k] = args[i + 1]
             del args[i:i + 2]
+    if kw.get("--k0s"):
+        global K0S
+        K0S = kw["--k0s"]
     if kw.get("--base_crude"):
         BASE["crude"] = kw["--base_crude"]
     if args[:1] == ["--cover"]:
