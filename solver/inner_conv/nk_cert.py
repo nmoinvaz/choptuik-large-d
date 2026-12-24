@@ -95,7 +95,7 @@ def fields(Y, w, rho, N, L):
 
 
 def main():
-    a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[1]), int(a[2]); fr = Fraction(kw.get("rho", "41/1024")); rho = arb(fr.numerator) / fr.denominator; rf = float(fr); t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True)
+    ctx.prec = 160; a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[1]), int(a[2]); fr = Fraction(kw.get("rho", "41/1024")); rho = arb(fr.numerator) / fr.denominator; rf = float(fr); t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True)
     Jc, Mc = int(kw.get("Jc", J)), int(kw.get("Mc", M)); assert Jc >= J and Mc >= M and (Mc - M) % 2 == 0
     N, L = Jc + int(kw.get("dN", 40)), Mc + int(kw.get("dL", 60)); M2 = int(kw.get("M2", M + 48)) // 2 * 2 + 1; Fld.S = 4 * max(L, 2 * Mc) + 3; KAPPA = float(kw.get("kappa", 1)); assert J < N
     s = P.Inner(J, M, rf, N, L); full = np.zeros((Jc + 1, 2 * Mc + 1), complex)

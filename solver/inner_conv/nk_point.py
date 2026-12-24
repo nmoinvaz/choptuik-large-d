@@ -10,7 +10,9 @@ What the matrices leave out is bounded with weighted norms: a path that moves th
 Op = |c|^2/rho + d0 (|c||W| + rho|G|)/2, d0 = (|Y1| + |Z1||c|/rho)/(1 - q), q = |Z1||W|/2 + |R1|, taken with the weights exp(sigma|mu|); powers likewise with x^j.
 
     nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre=1] [--mutate=...]      START: conv.py state or saved centre; D = inf allowed; --centre=1 stops once the centre is saved"""
+import hashlib
 import json
+import os
 import sys
 import time
 from fractions import Fraction
@@ -132,7 +134,7 @@ class Exact:
         if (sg, x) not in s.memo:
             st = s.st; a, b = arb(float(x)), arb(float(sg)); f = 2.0 if sg else 1.0
             if sg or x != 1:
-                move = lambda F: (lambda pw, ex: Fld.of([[v * (pw[j] * ex[i]) if v is not Z0 else v for i, v in enumerate(q)] for j, q in enumerate(F.rows())], F.L))([a ** j for j in range(F.N + 1)], [(b * (i - F.L)).exp() for i in range(2 * F.L + 1)])
+                move = lambda F: (lambda pw, ex: Fld.of([[v * (pw[j] * ex[i]) if v is not Z0 else v for i, v in enumerate(q)] for j, q in enumerate(F.rows())], F.L, F.e * up(pw[-1] * ex[-1]) * (1 + 1e-9)))([a ** j for j in range(F.N + 1)], [(b * (i - F.L)).exp() for i in range(2 * F.L + 1)])
                 try: st = State(move(st.Y), st.w, st.e, st.rho * a, st.N, st.L, mid(move(st.Eh)) if st.Eh is not None else None, its=3, rigorous=True, most=1e-2); st.derivative_fields()
                 except AssertionError: st = None
             if st is None: s.memo[sg, x] = None
@@ -234,9 +236,12 @@ class Point:
         gam = g4(len(mt.o) + N1 + 2) * (2 * mt.m_it + 12); errf = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0) + mt.rem * b0.back)
         Tc = mt.weighted(wt) if e0 == 0 and mutate != "norm" else XA * b0.op * np.ones(mt.nc); errV = gam * Tc; err = errf + errV.max()
         sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
-        fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; best_s = lambda *k: sorted({sg[int(np.argmin([size(b, np.exp(-g * q)) for g, b in zip(sg, fs)]))] for q in k}); best_x = lambda *k: sorted({xs[int(np.argmin([size(b, x ** -float(q)) for x, b in zip(xs, fx)]))] for q in k})
+        fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; enclosed = lambda ws, i, at, ok=None: next((ws[k] for k in range(int(i), -1, -1) if (ok(ws[k]) if ok else ex(*at(ws[k])) is not None)), ws[0])
+        at_s, at_x = lambda g: (g, 1.0), lambda x: (0.0, x)                                                       # the wanted weight, or the next lower one whose norms can be enclosed
+        best_s = lambda *k, ok=None: sorted({enclosed(sg, np.argmin([size(b, np.exp(-g * q)) for g, b in zip(sg, fs)]), at_s, ok) for q in k}); best_x = lambda *k: sorted({enclosed(xs, np.argmin([size(b, x ** -float(q)) for x, b in zip(xs, fx)]), at_x) for q in k})
         sgc, xsc = best_s(Lm + 1 - M2, Lm + 1, 2 * Lm + 2 - M2 - M), best_x(N1 - J, N1 + 1); sig, pw = [Norms(mt, sigma=g, exact=ex) for g in sgc], [Norms(mt, x=x, exact=ex) for x in xsc]        # any choice gives a bound
-        sgf = o["sgf"] = best_s((M2 + 2 - M) // 3, M2 + 2 - M); sigf = o["sigf"] = [Norms(mt, sigma=g, exact=ex, near=near) for g in sgf]
+        held = lambda **at: Norms(mt, exact=ex, near=near, **at).q < 1                                          # near raises the norms, so its own must contract too
+        sgf = o["sgf"] = best_s((M2 + 2 - M) // 3, M2 + 2 - M, ok=lambda g: held(sigma=g)); sigf = o["sigf"] = [Norms(mt, sigma=g, exact=ex, near=near) for g in sgf]
         moved = lambda k, sig=sig, sg=sgc: min(size(b, np.exp(-g * k)) for g, b in zip(sg, sig)); raised = lambda k: min(size(b, x ** -float(k)) for x, b in zip(xsc, pw))
         cut = np.array([Amax * moved(Lm + 1 - m) + XA * moved(2 * Lm + 2 - m - M) + aN * raised(N1 + 1 - j) for j, m in zip(jj, mc)]); Zc[:-1] += cut + errf + errV[:-1]
         # the column of w: its source is Z' = -i mu/(2j + 2 + i mu w) Z, of modulus at most |Z|/w; what of it and of G lies outside the box
@@ -245,7 +250,7 @@ class Point:
         zw += XA * ((big_.opz - b0.opz) * b0.n["Z"] / w0 + b0.opz * (mt.err["Z"] + mt.err["G"]) / w0 + (b0.opz * b0.n["Z"] + b0.n["G"]) / w0 * (1e-13 + 3 * up(w - arb(w0)) / w0 + gam) + mt.rem * b0.back)
         ef, wf = e0 + s.reach[0], w0 * 0.999999 / s.reach[1]                                          # the largest e and the smallest w that high and wide must serve
         high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + errf if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
-        xb, _ = min(zip(xs, fx), key=lambda v: v[1].op / np.log(v[0]) if v[1].q < 1 else np.inf); lift = 2 * Norms(mt, x=xb, exact=ex, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
+        xb = enclosed(xs, np.argmin([b.op / np.log(x) if b.q < 1 else np.inf for x, b in zip(xs, fx)]), at_x, lambda x: held(x=x)); lift = 2 * Norms(mt, x=xb, exact=ex, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
         hm = np.abs(mt.mr); aw = np.zeros(Lm + 2); np.maximum.at(aw, hm, wt * mt.ar); aw = np.maximum(aw, Amax) * (1 + 1e-12) if mutate != "nolanding" else XA * np.ones(Lm + 2)
         def land(M2):
             """what lands in the block's rows of harmonic m (+m and -m together) comes from a shift of at least M2 + 2 - m, and X'A weighs those rows by aw[m]: a column's mass past a shift k is at most moved(k)"""
@@ -257,12 +262,12 @@ class Point:
 
     def curvature(s, r, XA, n, w0, e0):
         """C with |X'F''(x)(h, k)| <= C |h||k| on the ball of radius r, by Cauchy's estimate in s and t of x + s h + t k, each on a circle of radius (r2 - r)/2; K(x + h) = A(G) there"""
-        def sup(r2): k = 1 / (1 - r2 / w0); g = grow(n, s.rf, e0, y1=r2, k=k); return XA * k * g["G"] if g else np.inf
+        def sup(r2): k = 1 / (1 - r2 / w0) if r2 < 0.99 * w0 else np.inf; g = grow(n, s.rf, e0, y1=r2, k=k) if k < np.inf else None; return XA * k * g["G"] if g else np.inf
         return min((4 * sup(x) / (x - r) ** 2 if x > 2 * r else np.inf, x) for x in np.geomspace(0.02, 2.5, 50))
 
 
 def main():
-    t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True); a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024"))
+    t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True); say("code " + ", ".join(f"{v} {hashlib.sha256(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), v), 'rb').read()).hexdigest()[:12]}" for v in ("nk_point.py", "nk_fixed.py", "nk_cert.py")) + "; " + " ".join(sys.argv[1:])); a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[2]), int(a[3]); fr = Fraction(kw.get("rho", "41/1024"))
     ef = Fraction(0) if a[1] == "inf" else 1 / (Fraction(a[1]) - 2); e = arb(ef.numerator) / ef.denominator; s = Point(e, fr, J, M, say); s.newton(*s.load(a[0]), float(kw.get("goal", 1e-14)), int(kw.get("its", 60)))
     if "centre" in kw: s.save(kw["save"], a[1]); return 0
     s.defect(s.Ya, s.w + arb(1e-6) if mutate == "shift" else s.w, s.st.Eh, True)
