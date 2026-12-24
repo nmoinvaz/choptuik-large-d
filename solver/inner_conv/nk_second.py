@@ -408,6 +408,7 @@ class Bounds:
         tot = np.zeros(s.n)
         tot[:s.nY] = colR[:s.nY] + err[:s.nY] + bY[B.yj, Mw + B.ym]
         tot[s.nY:s.nY + s.nC] = colR[s.nY:s.nY + s.nC] + err[s.nY:s.nY + s.nC] + bC[B.cj, Mw + B.cm]
+        if s.mut == "tailw": tailw *= 0.5
         tot[-1] = colR[-1] + err[-1] + tailw
         out["block"] = tot.max(); out["block_arg"] = int(tot.argmax()); out["block_cols"] = tot
         jw = np.arange(Jw + 1)[:, None]; mw = np.arange(-Mw, Mw + 1)[None, :]
@@ -428,7 +429,7 @@ class Bounds:
         farm_Y = nc * nc / (rho * w * gm) + NYc_prof
         farm_c = (nZ / (w * (Mw + 1 - hw(s.ZA))) + nY1 * nc / (rho * w * (Mw + 1 - hw(s.YA) - Mc))) / s.ko + Ncc_prof
         out["farm_Y"], out["farm_c"] = farm_Y, farm_c
-        out["wY"], out["wC"], out["tot"] = wY, wC, tot
+        out["wY"], out["wC"], out["tot"], out["tailw"] = wY, wC, tot, tailw
         out["Z"] = max(out["block"], out["win_Y"], out["win_c"], farj_Y, farj_c, farm_Y, farm_c)
         out["parts"] = dict(nc=nc, nY=nY1, nZ=nZ, nP=nP, nY2=nY2)
         return out
@@ -549,6 +550,16 @@ class Probe:
         if abs(mu0) > b.Mw: return (out["farm_Y"] if kind == "Y" else out["farm_c"]), "far mu"
         return (out["wY"] if kind == "Y" else out["wC"])[j0, b.Mw + mu0], "window"
 
+    def omega_column(s, out, k=40):
+        """the omega column of DG by a central difference of the exact residual (ball arithmetic, step 2^-k): its tail rows
+        against the bound, its block rows against DF"""
+        b, B, cen = s.b, s.b.B, s.b.cen; hi = 1 << (S - k)
+        Fp, Fm = (Centre(cen.Yi, cen.ci, cen.wi + sg * hi, *RHO).exact()["FY"] for sg in (1, -1))
+        col = mids(Fm - Fp) * 2.0 ** (k - 1); jj = np.arange(col.shape[0])[:, None]; mm = np.arange(-hw(col), hw(col) + 1)[None, :]
+        tail = np.abs(col)[~((jj <= B.JB) & (abs(mm) <= B.MB))].sum(); blk = col[B.yj, hw(col) + B.ym]
+        dev = np.abs(blk + b.DF[:B.nY, -1]).max() / max(np.abs(blk).max(), 1e-300)
+        return tail, out["tailw"], dev
+
     def run(s, out, count, seed=1, show=True):
         b, B = s.b, s.b.B; rng = np.random.default_rng(seed); cases = []
         for _ in range(count):
@@ -561,12 +572,20 @@ class Probe:
                           (kind, int(rng.integers(0, b.Jw + 1)), f(int(rng.integers(-b.Mw, b.Mw + 1)))),
                           (kind, int(rng.integers(b.Jw + 1, b.Jw + 80)), f(int(rng.integers(-300, 301)))),
                           (kind, int(rng.integers(0, 40)), f(int(rng.choice([-1, 1]) * rng.integers(b.Mw + 1, b.Mw + 400))))]
-        worst = 0.0; low = 1e9; bad = 0; kinds = {}
+        for kind, key in (("Y", "win_Y_arg"), ("c", "win_c_arg")):
+            j0, i0 = out[key]; cases.append((kind, int(j0), int(i0) - b.Mw))
+        i = int(out["block_arg"])
+        if i < B.nY: cases.append(("Y", int(B.yj[i]), int(B.ym[i])))
+        elif i < B.nY + B.nC: cases.append(("c", int(B.cj[i - B.nY]), int(B.cm[i - B.nY])))
+        worst = 0.0; bad = 0; kinds = {}
         for kind, j0, mu0 in cases:
             if kind == "c" and j0 == 0 and mu0 == 0 and False: continue
             m = s.measure(kind, j0, mu0); bd, where = s.bound(out, kind, j0, mu0); r = m / bd
             kinds.setdefault(where, []).append(r); worst = max(worst, r)
             if m > bd * (1 + 1e-6) + 1e-12: bad += 1; print(f"  PROBE FAIL {kind} j0={j0} mu0={mu0} {where}: measured {m:.4g} > bound {bd:.4g}")
+        tail, tb, dev = s.omega_column(out)
+        if tail > tb * (1 + 1e-6) or dev > 1e-9: bad += 1; print(f"  PROBE FAIL omega column: tail {tail:.6g} vs bound {tb:.6g}, block rows differ by {dev:.2e} (relative)")
+        kinds["omega column"] = [tail / tb]
         if show:
             for k, v in kinds.items(): print(f"  probe {k}: {len(v)} columns, measured/bound in [{min(v):.3f}, {max(v):.3f}]")
         return bad == 0, worst, {k: (len(v), min(v), max(v)) for k, v in kinds.items()}
@@ -626,7 +645,7 @@ def main():
     v = sub.add_parser("verify"); v.add_argument("--centre", required=True); v.add_argument("--blk", default="60,51,50")
     v.add_argument("--kappa", default="4,4,16", help="block, far harmonics, far powers (powers of 2)")
     v.add_argument("--Jw", type=int, default=120); v.add_argument("--Mw", type=int, default=600)
-    v.add_argument("--mutate", default=None, choices=["ainv", "cexp", "tail", "wshift", "tabs"]); v.add_argument("--probe", type=int, default=0)
+    v.add_argument("--mutate", default=None, choices=["ainv", "cexp", "tail", "wshift", "tabs", "tailw"]); v.add_argument("--probe", type=int, default=0)
     v.add_argument("--out", default=None)
     a = ap.parse_args()
     if a.cmd == "centre": save_centre(make_centre(a.start), a.out); return 0
