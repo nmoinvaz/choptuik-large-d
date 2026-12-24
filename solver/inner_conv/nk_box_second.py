@@ -1244,7 +1244,7 @@ def run_interval(cfg):
         width = (cen["bmax"] - cen["amin"]) / cfg.cut
         now = dict(code_sha256=code_hash(), centre_sha256=h, a=str(cen["amin"] + cfg.k * width),
                    b=str(cen["amin"] + (cfg.k + 1) * width), J=cfg.J, M=cfg.M, nu1=cfg.nu1, L=cfg.L, Jw=cfg.Jw,
-                   mutate=cfg.mutate, rdisc=str(Fraction(cfg.rdisc)), rhop=str(RHOP))
+                   mutate=cfg.mutate, rdisc=str(Fraction(cfg.rdisc)), rhop=str(RHOP), PD=PD)
         if all(rec.get(k) == v for k, v in now.items()):
             say(f"{path} exists: closes = {rec['closes']}")
             return 0 if rec["closes"] else 1
@@ -1341,7 +1341,7 @@ def cover(cfg):
 
 
 def main():
-    global RATIO
+    global RATIO, PD
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("cmd", choices=["centre", "interval", "cover"])
     ap.add_argument("k", nargs="?", type=int, default=0)
@@ -1355,6 +1355,7 @@ def main():
     ap.add_argument("--rho", default=str(RHO), help="centre: the radius in u")
     ap.add_argument("--rdisc", default=str(RDISC), help="interval: radius in e of the disc on which DF is bounded")
     ap.add_argument("--ratio", default=str(RATIO), help="interval: the second radius over rho, above 1")
+    ap.add_argument("--pd", type=int, default=PD, help="interval: degree in e at which DF is interpolated")
     ap.add_argument("--parts", help="cover: CENTRE:DIR:CUT,... for several ranges")
     ap.add_argument("--cut", type=int, default=4)
     ap.add_argument("--J", type=int, default=60)
@@ -1367,7 +1368,7 @@ def main():
     ap.add_argument("--probe_mutate", choices=["noinverse"])
     ap.add_argument("--redo", action="store_true")
     cfg = ap.parse_args()
-    RATIO = Fraction(cfg.ratio)
+    RATIO, PD = Fraction(cfg.ratio), cfg.pd
     if not RATIO > 1: raise SystemExit("the second radius must be above rho")
     ctx.prec = 200
     if cfg.cmd == "centre":
