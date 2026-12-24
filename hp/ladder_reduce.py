@@ -3,7 +3,7 @@
 
     python3 ladder_reduce.py START.npz OUT.npz --D=140 [--kf=3,5,7,9,11,13] [--M=48] [--ks=300] [--kc=800] [--threads=4] [--dt=0.15]
             [--dt_max=0.6] [--steps=60] [--near=1e-6] [--approach=newton|held] [--inner=dd|qd] [--tail=5] [--top=23]
-            [--ratios=R.json] [--shift=0]
+            [--ratios=R.json | --quot=R.json] [--shift=0]
             [--ref=DELTA --ref_tol=1e-9] [--mutate=none|left]
     python3 ladder_reduce.py walk OUTDIR --states=S1.npz,S2.npz,... --D=170,140 [--deg=3] [the same options]
 
@@ -24,6 +24,8 @@ point is a line of OUT.npz.points.jsonl. --top=23 holds those to 23 as well, for
 --tail=K trusts the start's harmonics up to K only. Those above kf, to 23, are then held by their ratios to the one below, so
 they follow the last free one: a tail held by its values while harmonic 7 moved by 4% put Delta 1e-4 off at D 51. The ratios are
 with_tail's estimate, or --ratios' values per D ({"46": {"7": [re, im], ...}}), interpolated in D or in the solution's number.
+--quot=R.json (from ladder_start.py index) follows the state itself: the quotients r7/r5, r9/r7, ... of its ratios are near 1.13, 1.06,
+1.03, ... for every solution, and change by 1e-3 over ten units of D. Ratios extrapolated in D put the seventh solution's Delta 5e-3 off at D 68.
 On a finer grid (--M) the start's harmonics must be close: free them to 21 or 23 at M 32 first.
 
 --kc is the length of the series from the center (default: the start's own). The series has a finite radius, which shrinks as the amplitude
@@ -321,7 +323,8 @@ def stage(c, z, h, k, o, log, t0):
 
 def main(argv):
     o = dict(D="", kf="3,5,7,9,11,13", M="", ks="300", threads="4", dt="0.15", dt_max="0.6", steps="60", near="1e-6", shift="0", ref="",
-             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton", inner="dd", tail="0", top="0", ratios="", kc="0")
+             ref_tol="1e-9", mutate="none", show="0", states="", deg="3", approach="newton", inner="dd", tail="0", top="0", ratios="", quot="",
+             kc="0")
     pos = []
     for a in argv:
         if a.startswith("--"):
@@ -346,15 +349,15 @@ def main(argv):
     return 0 if D_str else 1
 
 
-def with_tail(z, M, k, top, ratios=None):
+def with_tail(z, M, k, top, ratios=None, quot=None):
     """z with p1's harmonics k + 2 to top set from those up to k. The ratio of a harmonic to the one below it settles, each change of the
-    ratio half the last one; ratios {harmonic: [re, im]} gives them instead. Also those ratios"""
+    ratio half the last one; ratios {harmonic: [re, im]} gives them instead, and quot the quotients of neighboring ratios. Also those ratios"""
     p, th = np.asarray(z[0])[:M], np.pi * np.arange(M) / M
     c = {n: 2.0 / M * complex(p @ np.cos(n * th), p @ np.sin(n * th)) for n in range(1, top + 1, 2)}
     q, dp = {n: c[n] / c[n - 2] for n in (k - 2, k)}, np.zeros(M)
     a = c[k]
     for n in range(k + 2, top + 1, 2):
-        q[n] = complex(*ratios[str(n)]) if ratios else q[n - 2] + (q[n - 2] - q[n - 4]) / 2
+        q[n] = q[n - 2] * complex(*quot[str(n)]) if quot else complex(*ratios[str(n)]) if ratios else q[n - 2] + (q[n - 2] - q[n - 4]) / 2
         a = a * q[n]
         dp += (a - c[n]).real * np.cos(n * th) + (a - c[n]).imag * np.sin(n * th)
     d = np.zeros(len(z[0]))
@@ -371,11 +374,14 @@ def stages(z, meta, D, path, start, o):
     print(f"D {D}, M {M}, from {start}: Delta {z[0][-1]:.10f}", flush=True)
     tail = int(o["tail"])
     ratios = json.load(open(o["ratios"]))[D] if o["ratios"] else None
+    quot = json.load(open(o["quot"]))["quotients"] if o["quot"] else None
+    if quot and tail < 5:
+        raise SystemExit("--quot needs --tail=5 or more: it starts from the ratio of harmonics 5 and 3")
     top = max(13, kfs[-1], int(o["top"]), 23 if tail else 0)
     for i, kf in enumerate(kfs):
         rest = tuple(range(kf + 2, top + 1, 2))
         if tail:
-            z, q = with_tail(z, M, kfs[i - 1] if i else tail, top, ratios)
+            z, q = with_tail(z, M, kfs[i - 1] if i else tail, top, ratios, quot)
         h = held_field(list(z) + [np.zeros(len(z[0]))] * 4, M, rest)[:4] if rest and not tail else None
         c = setup(meta, D, kf, int(o["ks"]), int(o["threads"]), z[0])
         if tail:

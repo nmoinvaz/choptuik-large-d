@@ -195,7 +195,7 @@ def index(out, table, o):
     for k in ns:
         mine = [i for i, x in enumerate(ms[k]["nodes"]) if min(abs(x - y) for y in nodes) < 1e-12]
         own = len(ms[k]["nodes"])
-        blocks = [zs[k][:M]] + [zs[k][M + 3 * M * i:M + 3 * M * (i + 1)] for i in mine] + [zs[k][M + 3 * M * own:]]
+        blocks = [zs[k][:2 * M]] + [zs[k][M * (3 * i + 2):M * (3 * i + 5)] for i in mine] + [zs[k][M * (3 * own + 2):]]
         zs[k] = scale_s(np.concatenate(blocks), D, M, K)
     if o.get("mutate") == "order":
         zs = dict(zip(ns, [zs[k] for k in ns[::-1]]))
@@ -244,7 +244,8 @@ def index(out, table, o):
         raise SystemExit("STOP: no state has just the shared nodes, so none has a plan for them")
     save_o(out, [z] + [np.zeros(len(z))] * 7, dict(meta, solved=False, source=f"ladder_start.py index {n}"))
     D_str = f"{D:g}"
-    json.dump({D_str: {str(j): [float(v.real), float(v.imag)] for j, v in q.items()}}, open(table, "w"))
+    pair = lambda v: [float(v.real), float(v.imag)]          # noqa: E731
+    json.dump({D_str: {str(j): pair(v) for j, v in q.items()}, "quotients": {str(j): pair(q[j] / q[j - 2]) for j in q if j > 5}}, open(table, "w"))
     if bad:
         raise SystemExit(f"STOP: solution {ns[-1]} does not fit the others")
 
