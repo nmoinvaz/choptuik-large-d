@@ -120,7 +120,7 @@ ln n = 82, 89, 100 ([J1_h2_M3_second.md](J1_h2_M3_second.md)), none at 73. **Con
   not exist, and its x\_max is the value at the target (§1a). `j1_flow_M3.py`: G₁, G₂ with 2 for NO = 4, Nh = 2, L_J
   with 10 for NY; ×5.77 is no bound at M = 3. J1_h2_M3_cert 5 and J1_h2_M3_second 4 take (H8)(i) from B8: §1 (d).
 - Not done: u\* or ln n between the rows, or ln n below 73; (S1)'s n₁ and (N) at M = 3 are by
-  hand; complex p. The J-arc claim carries the program's *numerical evidence* label (B3_scope 17.5).
+  hand; complex p. The J-arc is a lemma of its own since ([J_arc.md](J_arc.md), n ≥ e^73).
 ## 6. Reproduce (`solver/proof/`, records in the tree)
 ```
 python3 j1_close_M3.py close --seg=j1_close_M3_seg_0.0045.json,j1_close_M3_seg_0.0072.json,j1_close_M3_seg_0.00855.json --flows=j1_close_M3_flow_0.0045.json,j1_close_M3_flow_0.0072.json,j1_close_M3_flow_0.00855.json --eps=j1_close_M3_eps.json --inputs=j1_close_M3_inputs.json --h2=j1_close_M3_h2.json --peak=j1_close_M3_peak.json --jarc=b8m3_lcj_arc_M3_L82.json

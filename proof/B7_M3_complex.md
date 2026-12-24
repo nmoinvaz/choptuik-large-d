@@ -2,24 +2,25 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/proof/b7_M3_complex.py` (+ `.sh`, `_b8.sh`, `_controls.sh`), records `b7_M3_complex_*.json`, raw
-`I364-b7m3-cx-sprite/`. python-flint 0.9.0, FLINT 3.6.0. No second reader. A ratio below is a ratio of two arb upper
+`I364-b7m3-cx-sprite/`, `I364-b7m3-cr-sprite/` (`b7cx`). python-flint 0.9.0, FLINT 3.6.0. Second reader:
+[B7_M3_complex_review.md](B7_M3_complex_review.md). A ratio below is a ratio of two arb upper
 bounds, not a spread over fit choices.
 
 ## Verdict
 
-- **κ = 1.0000073 over the polydisc that covers X_ℂ, so B7(3)'s uniqueness no longer waits for it.** Every step between
+- **κ = 1.0000081 over the polydisc that covers X_ℂ, so B7(3)'s uniqueness no longer waits for it.** Every step between
   lemma S(3)'s tube and `close` was re-run over the complex box Re, Im ∈ [−b, b] about x̂, at b = 1.5×10⁻⁹ and 2×10⁻⁹,
   then 5×10⁻⁷. κ = bound over the polydisc ÷ real bound, at b = 2×10⁻⁹ (1.5×10⁻⁹): ‖R̃‖ 1.0000065 (1.0000043),
-  ‖(I+R̃)⁻¹‖ 1.0000040 (1.0000027), ρ_R 1.0000201 (1.0000133), Ẽ 1.0000015 (1.0000010), ℓ̃ 1.0000018 (1.0000011), the
-  product in \|Q\| 1.0000073 (1.0000048). With κ = 1.0001 in `b7_M3.py b7`: **J1 chain ln n₀ = 128.4 (Krawczyk 126.65),
+  ‖(I+R̃)⁻¹‖ 1.0000040 (1.0000027), ρ_R 1.0000201 (1.0000133), Ẽ 1.0000015 (1.0000010), ℓ̃ 1.0000026 (1.0000017), the
+  product in \|Q\| 1.0000081 (1.0000054). With κ = 1.0001 in `b7_M3.py b7`: **J1 chain ln n₀ = 128.4 (Krawczyk 126.65),
   ln C₇ = 103.46; chain to u\*: ln n₀ = 102.5 (100.7), ln C₇ = 77.55**. The flow's tail (B7_M3_review.md 3) raises ln C₇
   to 103.6 and 77.7; with it, `b7_M3_check.py b7 --rho=exact --kappa=1.0001` passes at 101.6 on the chain to u\*.
   *Certified* (computer-assisted) for the label side; B7(3) still rests on what B7_M3.md assumed (Braaksma, lemma S(3),
-  B8(3), the J-arc *numerical evidence*).
+  B8(3), the J-arc of [J_arc.md](J_arc.md)).
 - **No operation lacks a replacement** (§1). Three real-p constructs were replaced: the real corners of the tube's
   first-degree part, the real box of its Lipschitz matrix, the integer tube factor. The J1 tube (×5781) does not cover
   complex p: lemma S's own ρ at complex points of 10⁻⁹ reaches 2.44×10⁶ against that tube's 1.96×10⁶.
-- **Largest polydisc with everything passing: 5×10⁻⁷** (κ = 1.0025, ln n₀ 128.45 and 102.55, ρ = 0.1515 and 0.0050). At
+- **Largest polydisc with everything passing: 5×10⁻⁷** (κ = 1.0027, ln n₀ 128.45 and 102.55, ρ = 0.1515 and 0.0050). At
   5.4×10⁻⁷ lemma S's plain complex box run fails (F + lip ρ ≥ ρ at lip 0.9986): the first failure is the ball radius of
   Y_N (§1 item 4), not the label.
 - **Planted at M = 1** (complex boxes 1.01×10⁻⁶, 2×10⁻⁶): the same bounds (R_Φ 1.000006 of the record, R_C and T_F
@@ -59,7 +60,7 @@ needed. Cover (`cover`): the discs of X_ℂ need b = 1.369×10⁻⁹, its square
 | quantity | forecast | got |
 |---|---|---|
 | κ_R̃ | 1.0001 (1.00003 to 1.001) | 1.0000027 to 1.0000133 at 1.5×10⁻⁹: **below the range** |
-| κ_Ẽ, κ_ℓ̃ | 1.001 (1 to 1.1) | 1.0000010, 1.0000011: in range |
+| κ_Ẽ, κ_ℓ̃ | 1.001 (1 to 1.1) | 1.0000010, 1.0000017: in range |
 | largest b | 2×10⁻⁹ to 10⁻⁸ | 5×10⁻⁷ passes: **miss**, 50 times above |
 | first failure | complex lip or Y_N radii | Y_N radii (item 4) |
 | time | tube 5 to 15 min, paths 30 to 60 | tube 36 s, flow 11.6 min, 4 + 3 targets 5 min on 2 processes: **miss**, low |
@@ -101,7 +102,7 @@ J1 records are exceeded by 2×10⁻⁹ (μ_hi, T_F, R_C).
   `mkwork` + `b7cx` swap the folder. (c) B7_M3.md's evidence flow at 2×10⁻⁹ (Σ 1.5808, "κ near 1") lacked
   `--U_far=1900 --piece_far=0.05`: with them Σ = 1.576533, Ξ and w_P are the real ones. (d) `b8m3_lcj.py`'s `CERT_BOXES`
   guard refuses any box but `uniq` and `zero`. (e) My first flows had the (c) fault too: kept as `*_nofar`.
-- **Not done.** A second reader of the driver; the J-arc stays *numerical evidence*; b between 5.2×10⁻⁷ and 5.4×10⁻⁷
+- **Not done.** A second program for Ẽ, ℓ̃, H2 and the tube over complex p; b between 5.2×10⁻⁷ and 5.4×10⁻⁷
   (the gate flips there, nothing run); u\* = 0.0045, 0.0072; the label flow past 5×10⁻⁷.
 - **Reproduce** (solver/proof): `b7_M3_complex.py tube --box=1.5e-9`; `bash b7_M3_complex.sh $RAW 1.5e-9 12060`;
   `bash b7_M3_complex_b8.sh $RAW 1.5e-9`; `b7_M3_complex.py summary --raw=$RAW --boxes=1.5e-9,2e-9,5e-7 --out=s.json`;

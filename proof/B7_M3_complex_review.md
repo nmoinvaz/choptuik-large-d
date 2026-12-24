@@ -66,7 +66,8 @@ first-order bound (1150 × and 1500 × the measured rise): the wrap, as J1_flow_
 ## 3. The author's code and note, read line by line (after §§1 and 2)
 1. `b7cx` never calls `patch_complex()`: `ell_bound_M3` builds `Inner(box = 2e-9)` over the real box, so ℓ̃, V, Λ,
    C(u\*) are real-box. With the patch (my `t6`, ln n = 102.5): κ_ℓ 1.0000018 → 1.0000022, κ_Q 1.0000065 → 1.0000069.
-   The note says every step was re-run complex.
+   The note says every step was re-run complex. *Since fixed* (t5): `b7cx` widens the box in the complex pass only (my
+   `t6` widened the real pass too): κ_ℓ 1.0000026, κ_Q 1.0000073 on this chain, 1.0000081 on the J1 chain.
 2. `close --jarc=b8m3_lcj_arc_M3_L82.json` and `start --h8=j1_close_M3_h8.json` read the real records; `b8/*_1.5e-9` is
    read by nothing. Equal anyway: θ = 0.0145573300 both, ‖Λ⁻¹‖ 5.69×10⁻¹⁵, δ_Φ 198.823, 185.693, 182.106, 181.415 (ln n
    66 to 100).
