@@ -219,7 +219,7 @@ class Exact:
         c = (poly * s.poly(flat)).coeffs(); n = len(c); return {(j, m): c[i] for j in range(top + 1) for m in range(-s.Lm, s.Lm + 1) for i in (j * s.S + m + s.Lm + k,) if i < n and c[i] != 0}
 
     def K(s, lam, x):
-        L = s.acb(lam.real, lam.imag); I = s.acb(0, 1); g = {(j + 1, m): s.rho / (2 * (j + 1)) * v for (j, m), v in s.conv("Y", x, s.N1).items()}
+        L = lam if isinstance(lam, s.acb) else s.acb(lam.real, lam.imag); I = s.acb(0, 1); g = {(j + 1, m): s.rho / (2 * (j + 1)) * v for (j, m), v in s.conv("Y", x, s.N1).items()}
         low = s.conv("W", g, s.N1 + 1) if g else {}
         for key, v in s.conv("c", x, s.N1 + 1).items(): low[key] = low.get(key, 0) + v
         e = {(j - 1, m): 2 * j * v / (s.rho * (2 * j + L + I * m * s.w)) for (j, m), v in low.items() if j}
@@ -238,7 +238,7 @@ def residuals(path, piece):
     pts = [r * u, -r * u, 0j] + [r * np.exp(2j * np.pi * rng.random()) for _ in range(int(kw.get("points", 4)) - 3)]
     worst = dict(rz=0.0, ry=0.0, ec=0.0, q=0.0)
     for d in pts:
-        lam = l + d; D = C(d); powers = [acb(1)]
+        D = C(d); lam = C(l) + D; powers = [acb(1)]      # l + d in float64 would move lam by an ulp of l but not Z(d)
         for _ in range(max(len(Z), len(Y))): powers.append(powers[-1] * D)
         Zd = [[sum((C(Z[m, i, c]) * powers[m] for m in range(len(Z))), acb(0)) for c in range(k)] for i in range(n + k)]
         Yd = [[sum((C(Y[m, a, i]) * powers[m] for m in range(len(Y))), acb(0)) for i in range(n + k)] for a in range(k)]
