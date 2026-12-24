@@ -6,14 +6,14 @@
 
 STATES holds the march's D<D>.npz files. With STATES the folder I1326-win2-ladder/states/boot6 of the raw-data repository,
 
-    python3 ladder_8up_march_table.py STATES 6 STATES/../own63b/at_ties.npz STATES/../own74b/at_ties.npz
+    python3 ladder_8up_march_table.py STATES 6 STATES/../own63b/at_ties.npz STATES/../own_march/D*.npz
 
 writes data/ladder_8up_march.csv. The tail of each state is tied by the ratios of the march's first state (column ties is
 "first"), or, for the OWN files, by ties that meet the ratios ladder_reduce.py's rule takes from their own harmonics ("own",
 from ladder_8up_ties.py and ladder_8up_retie.py --to).
 
---check predicts each inner D's Delta from the polynomial through up to three rows on each side of it and exits 1 where one is
-off by more than 1e-6. It takes the "first" rows only, and skips a row within 1e-4 of the one before. --mutate=delta adds 1e-5
+--check predicts each inner D's Delta from the polynomial through up to three rows on each side of it, among the rows tied the
+same way, and exits 1 where one is off by more than 1e-6. It skips a row within 1e-4 of the one before. --mutate=delta adds 1e-5
 to the middle row and must fail.
 """
 import csv
@@ -44,25 +44,30 @@ def row(path, solution, ties):
 
 
 def check(path, mutate):
-    rows = sorted(((mp.mpf(r["D"]), mp.mpf(r["Delta"])) for r in csv.DictReader(open(path)) if r["ties"] == "first"),
-                  key=lambda r: r[0])
-    kept = [rows[0]]
-    for r in rows[1:]:
-        if r[0] - kept[-1][0] >= mp.mpf("1e-4"):
-            kept.append(r)
-    if mutate == "delta":
-        i = len(kept) // 2
-        kept[i] = (kept[i][0], kept[i][1] + mp.mpf("1e-5"))
-    worst = mp.mpf(0)
-    for i in range(1, len(kept) - 1):
-        near = kept[max(0, i - 3):i] + kept[i + 1:i + 4]
-        D = kept[i][0]
-        v = mp.fsum(d * mp.fprod((D - b) / (a - b) for b, _ in near if b != a) for a, d in near)
-        worst = max(worst, abs(v - kept[i][1]))
-        print(f"D {mp.nstr(D, 10)}: {len(near)} neighbors give Delta within {mp.nstr(abs(v - kept[i][1]), 3)}")
-    ok = len(kept) >= 4 and worst <= mp.mpf("1e-6")
-    print(f"{len(kept)} rows, worst {mp.nstr(worst, 3)}: {'ok' if ok else 'FAIL'}")
-    return 0 if ok else 1
+    table = list(csv.DictReader(open(path)))
+    status = 0
+    for ties in ("first", "own"):
+        rows = sorted(((mp.mpf(r["D"]), mp.mpf(r["Delta"])) for r in table if r["ties"] == ties), key=lambda r: r[0])
+        kept = rows[:1]
+        for r in rows[1:]:
+            if r[0] - kept[-1][0] >= mp.mpf("1e-4"):
+                kept.append(r)
+        if len(kept) < 4:
+            print(f"{ties}: {len(kept)} rows apart, not checked")
+            continue
+        if mutate == "delta":
+            i = len(kept) // 2
+            kept[i] = (kept[i][0], kept[i][1] + mp.mpf("1e-5"))
+        worst = mp.mpf(0)
+        for i in range(1, len(kept) - 1):
+            near = kept[max(0, i - 3):i] + kept[i + 1:i + 4]
+            D = kept[i][0]
+            v = mp.fsum(d * mp.fprod((D - b) / (a - b) for b, _ in near if b != a) for a, d in near)
+            worst = max(worst, abs(v - kept[i][1]))
+        ok = worst <= mp.mpf("1e-6")
+        print(f"{ties}: {len(kept)} rows, each inner Delta within {mp.nstr(worst, 3)} of its neighbors' polynomial: {'ok' if ok else 'FAIL'}")
+        status |= not ok
+    return int(status)
 
 
 def main(argv):
