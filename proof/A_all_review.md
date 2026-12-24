@@ -20,3 +20,34 @@ Pending: the probes and the reruns are not finished.
 | high harmonics | right |
 | column of ω | right |
 | second derivative majorant | right |
+
+The two gaps have short proofs, given under "Proposed text".
+
+## The code against the lemmas
+
+Read line by line at 0948bba4. "Upper bound" means the computed number is at least the quantity, up to the rounding in the
+last column.
+
+| function or bound | verdict | rounding and margin |
+|---|---|---|
+| `up`, `Fld.norm` | upper bound | `up` adds 10⁻¹⁵ relative. `norm` adds the leftover `e` in float64 |
+| `Fld.cut`, `tail` | upper bound: what is dropped goes into `e` | ball sum, then `up` |
+| `Fld.__mul__` | upper bound: e₁‖t‖ + e₂‖s‖, with ‖·‖ including `e`. The assert rules out wrapping | (1+10⁻¹²) |
+| `integral`, `scale` | upper bound, `e`·ρ and `e`·\|a\| | (1+10⁻¹²) |
+| `exponential` | right: Taylor polynomial of degree 19, remainder nᵈ/d!·eⁿ with d = 20, then five squarings with cuts | factor 1.01 on the remainder |
+| `apply_A`, `apply_B`, `im` | **not an enclosure** for a ball that holds 0 and is not exactly 0 (finding 1) | |
+| `floats` | upper bound of the distance to the float64 values | ball sum, then `up` |
+| `fields` | the four fields of section 2; powers of Z above N − 1 are inside `W.e`/ρ | |
+| start, float Jacobian, X′ | not used by any bound except through X′ and the center, which may be anything | |
+| symmetrization of X′ and Y | exact in float64 and in balls; phase set to 0 exactly | |
+| refinement loop | R can belong to the previous center if `--its` runs out (finding 2) | |
+| R | upper bound: block through the column sums of \|X′\|, the rest as it is, `AG.e`·‖X′‖ | factor 1.001; column sums (1+10⁻¹⁰) |
+| `toep`, `k`, `T`, `V` | the matrices hold exactly the paths with middle harmonics up to L_m and powers to N₁+1 | g4 = 4(n+4)·2⁻⁵³·1.01 on \|A\|\|B\|, weighted by \|X′\| |
+| `H`, `Zc` of the block and next to it | right: order of unknowns matches X′, sign right in and out of the block | plain float64 sums (finding 3) |
+| `spread`, `far`, `farj`, `first`, `onec`, `tY`, `home` | upper bounds of the tails, strictly beyond s, infinite for s < 0 | (1+10⁻⁹) + 10⁻³⁰ |
+| `cut`, `back` | the two items of "Near columns" | margin of Z |
+| `err` | the fields' `e` and float64 distance, first order | factor 1.01 covers the second order |
+| `high`, `beyond`, `wide` | the two formulas of section 3 | plain float64 (finding 3) |
+| column of ω, `zw` | right | 10⁻¹³‖X′‖ and g4 |
+| `Z_` | Python `max`, which drops a NaN that is not first (finding 4) | (1+10⁻¹²) |
+| `C2`, `left`, `Dl` | the majorant of section 3; the enclosure of Δ = 2π/ω over the ball | factor 1.0001; `Dl` in balls |
