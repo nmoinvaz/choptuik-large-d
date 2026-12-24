@@ -4,7 +4,8 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24. U
 [A_all_box_second.md](A_all_box_second.md), `solver/inner_conv/nk_box_second.py` (sha256 7c2be774, the program that made
 all 32 records) at 76b82bd53, and the records of I361-box-lower-macm3 (raw-data commit 39377f3ad). My programs, in
 `solver/inner_conv`: `nk_box_low_check.py` (shares only the centre files), `nk_box_low_lean.py` (the program's intervals
-in less memory) and `nk_box_low_faults.py`. Forecast: `forecast.md` (points 1 to 8 below follow the task's steps).
+in less memory) and `nk_box_low_faults.py`. Logs, records and `forecast.md`: folder I361-box-low-review-sprite of the
+raw-data repository. Points 1 to 8 below follow the task's steps.
 
 ## Verdict
 
@@ -87,9 +88,9 @@ GB (interval 16 of 17, J = 60, J_w = 160); J = 72 would be about 5.5 GB by scali
 | [2753/850000, 21/6250] (largest Z) | Z 0.956737761830, Y₀ 4.17198730×10⁻¹⁴, Z₂ 1.63598809×10¹⁰, r_min 1.2686791×10⁻¹², r_max 2.6417659×10⁻¹² | Z equal to 1.3×10⁻¹³ relative; every other float to 2.5×10⁻¹¹ but the term `main` of Y₀ (4×10⁻²³, 2×10⁻¹⁰); the Δ strings equal |
 | [83/70000, 13/10000] | Z 0.7249756679294, Y₀ 7.8909292×10⁻¹³, r_max 6.8002700×10⁻¹¹ | every float within 1.1×10⁻¹²; strings equal |
 
-The two runs of the first interval on 4 and on 8 BLAS threads differ in 41 keys in the last digits, so the records are
-not bit-compared across machines. The four records of [0, 1/2000] equal the reviewed ones bit for bit except the
-program's hash, the times, `amin`/`rho`/`rhop`/`bmax`/`rdisc`, `near_top` and the probe fields.
+My two runs of the first interval (4 and 8 BLAS threads) differ in 41 keys in the last digits. The four records of [0,
+1/2000] equal the reviewed ones bit for bit except the program's hash, the times, `amin`/`rho`/`rhop`/`bmax`/`rdisc`,
+`near_top` and the probe fields.
 
 ## 5. My own numbers (`nk_box_low_check.py sample`, shares only the centre files)
 
