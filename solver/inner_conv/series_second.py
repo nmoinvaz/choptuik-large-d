@@ -1,0 +1,312 @@
+"""Second, independent implementation of the echoing solution as a power series at the centre (#361).
+
+Equations, gauges and unknown counts: proof/series_second.md, section 1. In ξ = x/√n, with ε = 1/n,
+y = p - m (odd in ξ), σ = √n (p + m) (even), c (even), η = n (b - 1):
+
+    L y = c σ + ε [c ξ σ_ξ + (G - c) σ],  L σ = c ξ y_ξ + (G - c) y,  G = ξ c_ξ = (1-ε) c η,
+    ε ξ η_ξ = (1 + ε η) [ (y² + ε σ²)/2 - (1-ε) η ],  L = ξ² ∂_ξ + ω ξ ∂_θ.
+
+Series y = Σ a_j ξ^(2j+1), σ = Σ s_j ξ^(2j+2), c = Σ g_j ξ^(2j), η = Σ h_m ξ^(2m). Real basis in θ (odd: cos μθ, sin μθ
+for μ = 1, 3, .., M; even: 1, cos νθ, sin νθ for ν = 2, .., M+1), products on a grid of N = 4M+8 points and projected
+back (Galerkin, every product projected onto the harmonics of its result).
+
+Unknowns: ω, a_0 .. a_J, s_0 .. s_J (the phase gauge removes the cos θ coefficient of a_0), and at finite n also g_0(θ).
+Residuals are the series equations of section 1.4 for every order at once, with the tail condition a_(J+1) = 0 at
+ε = 0, or the two light-cone conditions at ξ = √ε for finite n. Newton's method on all of them, Jacobian by complex
+step (batched, no finite differences).
+
+    python3 series_second.py m1 J                 M = 1 from the stored zero, prints the difference
+    python3 series_second.py zero M J [--mutate=...]
+"""
+import os
+import sys
+import time
+
+import numpy as np
+import scipy.linalg as sla
+
+W_INF = 2 * np.pi / 1.64389375            # ω∞ scale used by the stored starts (inner_np.W0)
+
+
+class Series:
+    def __init__(self, M, J, eps=0.0, mutate=None):
+        self.M, self.J, self.eps = M, J, float(eps)
+        self.finite = eps != 0.0
+        self.mut = mutate
+        self.mu = np.arange(1, M + 1, 2)
+        self.nu = np.arange(2, M + 2, 2)
+        self.Mo = 2 * len(self.mu)                 # = M + 1
+        self.Me = 1 + 2 * len(self.nu)             # = M + 2
+        self.N = 4 * M + 8
+        th = 2 * np.pi * np.arange(self.N) / self.N
+        self.th = th
+        Eo = np.empty((self.N, self.Mo))
+        Eo[:, 0::2] = np.cos(np.outer(th, self.mu))
+        Eo[:, 1::2] = np.sin(np.outer(th, self.mu))
+        Ee = np.empty((self.N, self.Me))
+        Ee[:, 0] = 1.0
+        Ee[:, 1::2] = np.cos(np.outer(th, self.nu))
+        Ee[:, 2::2] = np.sin(np.outer(th, self.nu))
+        self.EoT, self.EeT = Eo.T.copy(), Ee.T.copy()          # coefficient -> grid is  c @ E^T
+        self.Po = (2.0 / self.N) * Eo                           # grid -> coefficient is  f @ P
+        Pe = (2.0 / self.N) * Ee
+        Pe[:, 0] = 1.0 / self.N
+        self.Pe = Pe
+        self.mu_rep = np.repeat(self.mu, 2).astype(float)
+        self.nblk = 2 * (J + 1)
+        # layout of the unknown vector
+        self.nv = 1 + (self.Me if self.finite else 0) + (self.Mo - 1) + J * self.Mo + (J + 1) * self.Mo
+        self.nr_ser = (J + 1) * self.Mo + (J + 1 if not self.finite else J) * self.Mo
+        self.nr = self.nr_ser + ((self.Me + self.Mo) if self.finite else 0)
+        assert self.nr == self.nv, (self.nr, self.nv)
+
+    # ---- helpers on coefficient arrays (…, Mo)
+    def dth(self, f):
+        """∂θ of an odd field in coefficient form"""
+        out = np.empty_like(f)
+        out[..., 0::2] = self.mu * f[..., 1::2]
+        out[..., 1::2] = -self.mu * f[..., 0::2]
+        return out
+
+    # ---- unknown vector layout
+    def unpack(self, V):
+        K = V.shape[0]
+        J, Mo, Me = self.J, self.Mo, self.Me
+        i = 0
+        w = V[:, i]; i += 1
+        g0 = None
+        if self.finite:
+            g0 = V[:, i:i + Me]; i += Me
+        a = np.zeros((K, J + 2, Mo), dtype=V.dtype)          # a_0 .. a_J, a_(J+1) = 0
+        a[:, 0, 1:] = V[:, i:i + Mo - 1]; i += Mo - 1          # cos θ coefficient of a_0 is 0 (phase gauge)
+        a[:, 1:J + 1, :] = V[:, i:i + J * Mo].reshape(K, J, Mo); i += J * Mo
+        s = V[:, i:i + (J + 1) * Mo].reshape(K, J + 1, Mo); i += (J + 1) * Mo
+        return w, g0, a, s
+
+    def pack(self, w, g0, a, s):
+        K = np.shape(a)[0]
+        parts = [np.asarray(w).reshape(K, 1)]
+        if self.finite:
+            parts.append(g0)
+        parts += [a[:, 0, 1:], a[:, 1:self.J + 1, :].reshape(K, -1), s.reshape(K, -1)]
+        return np.concatenate(parts, axis=1)
+
+    # ---- series products
+    @staticmethod
+    def conv(X, Y, L):
+        """Z[:, m] = Σ_{i<=m} X[:, i] Y[:, m-i] for m < L (grid arrays (K, ·, N))"""
+        Z = np.zeros((X.shape[0], L, X.shape[2]), dtype=np.result_type(X, Y))
+        for i in range(L):
+            Z[:, i:L] += X[:, i:i + 1] * Y[:, :L - i]
+        return Z
+
+    def gh(self, a, s, g0):
+        """g_0..g_(J+1), h_1..h_(J+1) (coefficients) from the a, s coefficients; (K, ·, Me)"""
+        J, eps = self.J, self.eps
+        K = a.shape[0]
+        L = J + 2
+        ag = a @ self.EoT                                    # (K, J+2, N)
+        sg = s @ self.EoT
+        # Q_m = ½ Σ_{i+k=m-1} a_i a_k + (ε/2) Σ_{i+k=m-2} s_i s_k   (m = 1..J+1), projected on the even space
+        aa = self.conv(ag[:, :L - 1], ag[:, :L - 1], L - 1)            # index m-1
+        Qg = np.zeros((K, L, self.N), dtype=aa.dtype)
+        Qg[:, 1:L] = 0.5 * aa
+        if eps != 0.0:
+            ss = self.conv(sg[:, :L - 2], sg[:, :L - 2], L - 2)        # index m-2
+            Qg[:, 2:L] += 0.5 * eps * ss
+        Q = Qg @ self.Pe                                      # (K, L, Me); Q[:,0] = 0
+        h = np.zeros((K, L, self.Me), dtype=Q.dtype)
+        hg = np.zeros((K, L, self.N), dtype=Q.dtype)
+        Qg = Q @ self.EeT
+        g = np.zeros((K, L, self.Me), dtype=Q.dtype)
+        gg = np.zeros((K, L, self.N), dtype=Q.dtype)
+        if self.finite:
+            g[:, 0] = g0
+        else:
+            g[:, 0, 0] = 1.0
+        gg[:, 0] = g[:, 0] @ self.EeT
+        for m in range(1, L):
+            if eps == 0.0:
+                hm = Q[:, m]
+            else:
+                # (1-ε+2mε) h_m = Q_m + ε P(η Q)_m - ε(1-ε) P(η²)_m ;  η Q and η² start at order 2
+                rhs = Q[:, m].copy()
+                if m >= 2:
+                    ehq = (hg[:, 1:m] * Qg[:, m - 1:0:-1]).sum(axis=1)
+                    ehh = (hg[:, 1:m] * hg[:, m - 1:0:-1]).sum(axis=1)
+                    rhs = rhs + eps * ((ehq - (1 - eps) * ehh) @ self.Pe)
+                hm = rhs / (1 - eps + 2 * m * eps)
+            h[:, m] = hm
+            hg[:, m] = hm @ self.EeT
+            # 2m g_m = (1-ε) P Σ_{i=0}^{m-1} g_i h_(m-i)
+            sm = (gg[:, 0:m] * hg[:, m:0:-1]).sum(axis=1)
+            g[:, m] = (1 - eps) * (sm @ self.Pe) / (2 * m)
+            gg[:, m] = g[:, m] @ self.EeT
+        return g, gg, h
+
+    def residual(self, V):
+        J, eps, Mo = self.J, self.eps, self.Mo
+        w, g0, a, s = self.unpack(V)
+        K = V.shape[0]
+        g, gg, h = self.gh(a, s, g0)
+        ag = a @ self.EoT
+        sg = s @ self.EoT
+        wcol = w[:, None, None]
+        jj = np.arange(J + 1)
+        # first line:  (2j+1) a_j + ω a_j' = (1+ε(2j+1)) P Σ_{i<=j} g_i s_(j-i)
+        cs = self.conv(gg[:, :J + 1], sg, J + 1) @ self.Po
+        R1 = (2 * jj + 1)[None, :, None] * a[:, :J + 1] + wcol * self.dth(a[:, :J + 1]) \
+            - (1 + eps * (2 * jj + 1))[None, :, None] * cs
+        # second line:  (2j+2) s_j + ω s_j' = (2j+2) P Σ_{i<=j+1} g_i a_(j+1-i)
+        ca = self.conv(gg[:, :J + 2], ag, J + 2)[:, 1:] @ self.Po          # index j+1 -> j
+        jj2 = np.arange(J + 1)
+        R2 = (2 * jj2 + 2)[None, :, None] * (s - ca) + wcol * self.dth(s)
+        if self.mut == "tail_sign":
+            R2 = R2.copy()
+        if self.finite:
+            R2 = R2[:, :J]
+        parts = [R1.reshape(K, -1), R2.reshape(K, -1)]
+        if self.finite:
+            xi1 = np.sqrt(eps)
+            pw = xi1 ** (2 * np.arange(J + 2))
+            c1 = (g * pw[None, :, None]).sum(axis=1)[..., :]                    # c(ξ1) coefficients (g_0..g_(J+1))
+            parts.append(c1 - np.eye(self.Me)[0][None, :])
+            y1 = (a * (xi1 * pw)[None, :, None]).sum(axis=1)
+            s1 = (s * (xi1 ** 2 * pw[:J + 1])[None, :, None]).sum(axis=1)
+            Gc = (g[:, :J + 1] * (2 * np.arange(J + 1) * pw[:J + 1])[None, :, None]).sum(axis=1)
+            u = y1 + xi1 * s1
+            Gg = (Gc @ self.EeT - 1.0)
+            prod = (Gg * (u @ self.EoT)) @ self.Po
+            reg = -w[:, None] * xi1 * self.dth(u) + xi1 * prod + s1
+            parts.append(reg)
+        return np.concatenate(parts, axis=1)
+
+    def jac(self, v, chunk=48, h=1e-30):
+        nv = self.nv
+        Jm = np.empty((nv, nv))
+        for k0 in range(0, nv, chunk):
+            k1 = min(nv, k0 + chunk)
+            V = np.tile(v.astype(complex), (k1 - k0, 1))
+            V[np.arange(k1 - k0), np.arange(k0, k1)] += 1j * h
+            Jm[:, k0:k1] = (self.residual(V).imag / h).T
+        return Jm
+
+    def colscale(self, v):
+        """one scale per unknown: the largest entry of its block (order j of a or s) in the start vector"""
+        w, g0, a, s = self.unpack(v[None, :].astype(complex))
+        J = self.J
+        ma = np.abs(a[0].real).max(axis=1)[:J + 1]
+        ms = np.abs(s[0].real).max(axis=1)
+        ma = np.maximum(ma, 1e-3 * ma.max())
+        ms = np.maximum(ms, 1e-3 * ms.max())
+        A = np.repeat(ma[:, None], self.Mo, axis=1)
+        Sm = np.repeat(ms[:, None], self.Mo, axis=1)
+        parts = [np.array([abs(w[0])])]
+        if self.finite:
+            parts.append(np.ones(self.Me))
+        parts += [A[0, 1:], A[1:].reshape(-1), Sm.reshape(-1)]
+        return np.concatenate(parts)
+
+    def newton(self, v, maxit=40, tol=1e-12, verbose=True, cs=None, maxrel=0.3):
+        """damped Newton on the equilibrated system; the merit is the max of the row-scaled residual"""
+        hist = []
+        cs = self.colscale(v) if cs is None else cs
+        r = self.residual(v[None, :].astype(complex)).real[0]
+        rs = None
+        for it in range(maxit):
+            Jm = self.jac(v)
+            Js = Jm * cs[None, :]
+            if rs is None:
+                rs = 1.0 / np.maximum(np.abs(Js).max(axis=1), 1e-300)
+            dz = -np.linalg.solve(Js * rs[:, None], r * rs)           # in scaled unknowns z = v / cs
+            dx = cs * dz
+            lam = 1.0
+            nr0 = np.abs(rs * r).max()
+            rel_w = abs(dx[0] / v[0])
+            if rel_w > maxrel:
+                lam = maxrel / rel_w
+            while True:
+                vn = v + lam * dx
+                rn = self.residual(vn[None, :].astype(complex)).real[0]
+                if np.abs(rs * rn).max() < nr0 or lam < 1e-6:
+                    break
+                lam /= 2
+            v, r = vn, rn
+            hist.append((np.abs(rs * r).max(), np.abs(lam * dz).max(), lam))
+            if verbose:
+                print(f"  it {it}: |R|scaled {hist[-1][0]:.3e}  step {hist[-1][1]:.3e}  lam {lam:.3g}  w/winf {v[0]/W_INF:.9f}", flush=True)
+            if hist[-1][1] < tol:
+                break
+        return v, r, hist
+
+    # ---- starts by the explicit recursion (ε = 0, g_0 = 1)
+    def forward(self, F, omega, a_have=None, s_have=None):
+        """Explicit recursion of the two series lines from a_0 (physical F = [A, B3, C3, ...]) and ω, or continued
+        from known blocks a_have (orders 0..Jp), s_have (orders 0..Jp-1)."""
+        J, Mo = self.J, self.Mo
+        assert not self.finite
+        a = np.zeros((1, J + 2, Mo)); s = np.zeros((1, J + 1, Mo))
+        if a_have is None:
+            a0 = np.zeros(Mo)
+            a0[1] = 2 * F[0]                                    # sin θ
+            for i, k in enumerate(range(1, len(self.mu))):
+                a0[2 * k + 1] = 2 * F[1 + 2 * i]               # B sin νθ
+                a0[2 * k] = 2 * F[2 + 2 * i]                   # C cos νθ
+            a[0, 0] = a0
+            js = 0
+        else:
+            na, ns = a_have.shape[0], s_have.shape[0]
+            a[0, :na] = a_have; s[0, :ns] = s_have
+            js = ns
+            if na > ns + 1:
+                js = na - 1
+        for j in range(js, J + 1):
+            g, gg, h = self.gh(a, s, None)
+            ag = a @ self.EoT; sg = s @ self.EoT
+            tmp = np.zeros(Mo)
+            for i in range(1, j + 1):
+                tmp += (gg[0, i] * sg[0, j - i]) @ self.Po
+            s[0, j] = (2 * j + 1) * a[0, j] + omega * self.dth(a[0, j]) - tmp
+            if j == J:
+                break
+            sg = s @ self.EoT
+            tmp = np.zeros(Mo)
+            for i in range(1, j + 2):
+                tmp += (gg[0, i] * ag[0, j + 1 - i]) @ self.Po
+            a[0, j + 1] = s[0, j] + omega * self.dth(s[0, j]) / (2 * j + 2) - tmp
+        return self.pack(np.array([omega]), None, a, s)[0]
+
+    def blocks(self, v):
+        w, g0, a, s = self.unpack(v[None, :])
+        return w[0], a[0, :self.J + 1], s[0]
+
+    def physical(self, v):
+        w, g0, a, s = self.unpack(v[None, :])
+        a0 = a[0, 0]
+        F = [a0[1] / 2]
+        for k in range(1, len(self.mu)):
+            F += [a0[2 * k + 1] / 2, a0[2 * k] / 2]
+        return w[0], np.array(F)
+
+
+def stored_start(M):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
+    return None
+
+
+def main():
+    arg = sys.argv[1:]
+    if arg and arg[0] == "m1":
+        J = int(arg[1])
+        S = Series(1, J)
+        F = [2.5421480475]
+        wf = 0.7769940136
+        v = S.forward(F, wf * W_INF)
+        print("nv", S.nv, "initial |R|", np.abs(S.residual(v[None, :].astype(complex))).max())
+        v, r, hist = S.newton(v)
+        w, Fv = S.physical(v)
+        print("A", Fv, "w/winf", w / W_INF, "Delta", 2 * np.pi / w)
+
+
+if __name__ == "__main__":
+    main()
