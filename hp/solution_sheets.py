@@ -183,7 +183,7 @@ E_PAIRS = {"12": (1, 2), "13": (1, 3), "23": (2, 3)}
 DIFF = {2: ("0.14787", "6.52"), 3: ("0.25860", "11.51")}
 PLANTS = {"a_fold": "-0.0547", "a_03": "-0.03+0.05i", "a_04": "0.02+0.03i", "a_11": "0.05+0.10i",
           "a_32": "0.10+0.30i", "a_85": "0.30+0.80i"}
-NOISE_X = {"noise": mp.mpf("1e6")}
+NOISE_X = {"noise": 10 ** 6, "exact": 0}           # factors on the Gaussian noise of a plant
 
 
 class Table:
@@ -268,9 +268,10 @@ def simple(e):
     return mp.mpf("1.643893745125357513722869") + mp.mpf("10.375") * e / (1 + 18 * e) + mp.mpf("0.2") * (1 - mp.sqrt(1 - e))
 
 
-def planted(real, kind, pair, base="formula", mutate=None, seed=1):
+def planted(real, kind, pair, base="formula", mutate=None, seed=1, factor=1):
     """The real tables with planted values at the real D values and the real sigmas.
-    kind: a key of PLANTS (two sheets), "b" (unrelated, the same cut at D = 3), "c" (branch points at other places)."""
+    kind: a key of PLANTS or a branch point as text (two sheets, their difference times factor), "b" (unrelated, the
+    same cut at D = 3), "c" (branch points at other places)."""
     import random
     i, j = E_PAIRS[pair]
     F = formula() if base == "formula" else simple
@@ -280,13 +281,13 @@ def planted(real, kind, pair, base="formula", mutate=None, seed=1):
         return a - b * e
 
     def value(n, e):
-        if kind in PLANTS:
-            r = branch(parse_z(PLANTS[kind]), e)
+        if kind not in ("b", "c"):
+            r = branch(parse_z(PLANTS.get(kind, kind)), e)
             if pair != "23":
-                return F(e) + (diff(e, j) if mutate != "sheet" else diff(e, j) * mp.mpf("1.02")) * (
-                    (r - 1) / 2 if n == 1 else -(r + 1) / 2)
+                d = diff(e, j) * mp.mpf(factor) * (mp.mpf("1.02") if mutate == "sheet" else 1)
+                return F(e) + d * ((r - 1) / 2 if n == 1 else -(r + 1) / 2)
             mid = F(e) - (diff(e, 2) + diff(e, 3)) / 2
-            half = (diff(e, 3) - diff(e, 2)) / 2
+            half = (diff(e, 3) - diff(e, 2)) * mp.mpf(factor) / 2
             return mid + (half * r if n == 2 else -half * r)
         if kind == "b":
             if pair != "23":
@@ -489,9 +490,14 @@ def method1(tables, src, dst, a=None, roots=True):
                    "R": float(R), "zeros": zeros}
 
 
-def stable_points(fits, radius=0.03, need=5):
-    """Branch points that recur: zeros within radius |z| of one another from at least `need` accepted fits of at least
-    3 degrees, double zeros (two of one fit that close) left out. Returns (point, fits, degrees), the most seen first."""
+OFF_AXIS = 0.1                                              # a point is off the real axis if |Im e| >= OFF_AXIS |e|
+
+
+def stable_points(fits, radius=0.05, need=5):
+    """Branch points off the real axis that recur: zeros within radius |z| of one another from at least `need` accepted
+    fits of at least 3 degrees, double zeros (two of one fit that close) left out. Returns (point, fits, degrees), the
+    most seen first."""
+    fits = [dict(f, zeros=[z for z in f["zeros"] if z.imag >= OFF_AXIS * abs(z)]) for f in fits]
     pts = []
     for k, f in enumerate(fits):
         for i, z in enumerate(f["zeros"]):
@@ -513,6 +519,368 @@ def stable_points(fits, radius=0.03, need=5):
     return out
 
 
+# Method 2: rational approximants and their poles, python-flint only. It shares the reader and the plants with method 1
+# and nothing else; its map, fit, poles and recurrence rule are its own.
+
+M2_DEGREES = range(8, 37, 2)
+M2_SPARSE = range(2, 9)
+M2_BITS = 900
+
+
+def fl(x):
+    """An mpmath number as an arb, all digits kept."""
+    import flint
+    return flint.arb(mp.nstr(x, 60))
+
+
+def rational(z, f, sig, m, n_iter=3):
+    """[m/m] in z by weighted linear least squares on P - f Q with Q's constant Chebyshev coefficient 1, the weight
+    1 / (sigma |Q|) taken from the last pass. z, f, sig are arbs. Returns (poles, residues, wrms)."""
+    import flint
+    lo, hi = min(z, key=float), max(z, key=float)
+    mid, half = (hi + lo) / 2, (hi - lo) / 2
+    f0 = sum(f, flint.arb(0)).mid() / len(f)
+    g = [v - f0 for v in f]
+    T = []
+    for x in z:
+        t = (x - mid) / half
+        row = [flint.arb(1), t]
+        for _ in range(m - 1):
+            row.append((2 * t * row[-1] - row[-2]).mid())
+        T.append(row)
+    Q = [flint.arb(1)] * len(z)
+    for _ in range(n_iter):
+        w = [1 / (s * abs(q)) for s, q in zip(sig, Q)]
+        A = flint.arb_mat([[(w[i] * T[i][k]).mid() for k in range(m + 1)]
+                           + [(-w[i] * g[i] * T[i][k]).mid() for k in range(1, m + 1)] for i in range(len(z))])
+        b = flint.arb_mat([[(w[i] * g[i]).mid()] for i in range(len(z))])
+        At = A.transpose()
+        c = (At * A).mid().solve((At * b).mid(), algorithm="approx")
+        p = [c[k, 0] for k in range(m + 1)]
+        q = [flint.arb(1)] + [c[m + 1 + k, 0] for k in range(m)]
+        P = [sum((a * b_ for a, b_ in zip(p, row)), flint.arb(0)).mid() for row in T]
+        Q = [sum((a * b_ for a, b_ in zip(q, row)), flint.arb(0)).mid() for row in T]
+    wrms = (sum((((P[i] / Q[i] - g[i]) / sig[i]) ** 2 for i in range(len(z))), flint.arb(0)) / len(z)).sqrt()
+
+    def mono(c):
+        x = flint.arb_poly([0, 1])
+        prev, cur, out = flint.arb_poly([1]), x, flint.arb_poly([c[0]]) + c[1] * x
+        for k in range(2, len(c)):
+            prev, cur = cur, 2 * x * cur - prev
+            out += c[k] * cur
+        return out
+    Pm, Qm = mono(p), mono(q)
+    Qc = flint.acb_poly([flint.acb(Qm[k].mid()) for k in range(Qm.degree() + 1)])
+    Pc = flint.acb_poly([flint.acb(Pm[k].mid()) for k in range(Pm.degree() + 1)])
+    roots = Qc.roots(tol=flint.arb("1e-20"), maxprec=8 * M2_BITS)
+    dQ = Qc.derivative()
+    poles = [mid + half * r for r in roots]
+    residues = [abs(Pc(r) / dQ(r) * half) for r in roots]
+    return poles, residues, float(wrms)
+
+
+def poles_of(e, f, sig, degrees, a, windows):
+    """The poles in e, upper half plane, |e| <= 1.5, of every accepted approximant of one function:
+    [(window, degree, wrms, [poles])]."""
+    import flint
+    old = flint.ctx.prec
+    flint.ctx.prec = M2_BITS
+    try:
+        ea = [fl(x) for x in e]
+        fa, sa = [fl(x) for x in f], [fl(x) for x in sig]
+        a_ = flint.arb(a)
+        z = [(((x + a_) / (1 - x)).sqrt() - a_.sqrt()) / (((x + a_) / (1 - x)).sqrt() + a_.sqrt()) for x in ea]
+        z = [x.mid() for x in z]
+        scale = sorted(sa, key=float)[len(sa) // 2]
+        out = []
+        for name, emax in windows:
+            keep = [i for i, x in enumerate(e) if x <= mp.mpf(emax)]
+            if len(keep) > 90:
+                lo, hi = float(z[keep[0]]), float(z[keep[-1]])
+                import math
+                nodes = [lo + (hi - lo) * (1 - math.cos(math.pi * k / 89)) / 2 for k in range(90)]
+                nodes += [lo * (hi / lo) ** (k / 89) for k in range(90)]
+                zf = [float(z[i]) for i in keep]
+                keep = [keep[j] for j in sorted({min(range(len(zf)), key=lambda j: abs(zf[j] - x)) for x in nodes})]
+            for m in degrees:
+                if 2 * m + 3 > len(keep):
+                    continue
+                try:
+                    poles, residues, wrms = rational([z[i] for i in keep], [fa[i] for i in keep],
+                                                     [sa[i] for i in keep], m)
+                except (ValueError, ZeroDivisionError):
+                    continue
+                if not wrms <= ACCEPT:
+                    continue
+                found = []
+                for x, r in zip(poles, residues):
+                    if abs(x) < 1 and x.imag > 0 and r > 1000 * scale:
+                        u = a_ * ((1 + x) / (1 - x)) ** 2
+                        v = (u - a_) / (1 + u)
+                        v = complex(float(v.real.mid()), float(v.imag.mid()))
+                        if abs(v) <= 1.5:
+                            found.append(v)
+                out.append((name, m, wrms, found))
+        return out
+    finally:
+        flint.ctx.prec = old
+
+
+def recurring(fits, radius=0.10, need=3):
+    """Poles off the real axis (|Im e| >= 0.1 |e|) within radius |z| of one another at `need` or more degrees of one
+    window. Returns (point, degrees), most degrees first."""
+    pts = [(z, name, m) for name, m, _, zs in fits for z in zs if z.imag >= 0.1 * abs(z)]
+    out = []
+    while pts:
+        def support(z, name):
+            return {m for y, n, m in pts if n == name and abs(y - z) < radius * abs(z)}
+        best = max(pts, key=lambda t: len(support(t[0], t[1])))
+        count = len(support(best[0], best[1]))
+        if count < need:
+            break
+        members = [t[0] for t in pts if t[1] == best[1] and abs(t[0] - best[0]) < radius * abs(best[0])]
+        centre = complex(sorted(y.real for y in members)[len(members) // 2],
+                         sorted(y.imag for y in members)[len(members) // 2])
+        out.append((centre, count))
+        pts = [t for t in pts if abs(t[0] - best[0]) >= 2 * radius * abs(best[0])]
+    return out
+
+
+def agreed(first, second, radius=0.10):
+    """Method 2's points: poles that recur with both left ends, within radius |z| of each other. A singularity of the
+    function does not move with the map; an artifact of one does. Returns (point, degrees), most degrees first, the
+    degrees being the smaller of the two counts."""
+    out = []
+    for z, n in first:
+        near = [(y, m) for y, m in second if abs(y - z) < radius * abs(z)]
+        if near:
+            y, m = max(near, key=lambda t: t[1])
+            out.append(((z + y) / 2, min(n, m)))
+    return sorted(out, key=lambda t: -t[1])
+
+
+def detect(tables, src, method, dst=None):
+    """The off-axis points of one table by one method: (point, support), the best supported first."""
+    dst = dst or (2 if src == 1 else 1)
+    t = tables[src]
+    if method == "1":
+        out = []
+        for left in LEFT:
+            fits = list(method1(tables, src, dst, a=mp.mpf(left)))
+            for z, n, d in stable_points(fits):
+                if not any(abs(z - y) < 0.1 * abs(z) for y, _ in out):
+                    out.append((z, n))
+        return sorted(out, key=lambda x: -x[1])
+    dense = len(t.e) > 80
+    windows = [("1", "1"), ("0.2", "0.2")] if dense else [("1", "1"), ("0.015", "0.015")]
+    found = [recurring(poles_of(t.e, t.y, t.s, M2_DEGREES if dense else M2_SPARSE, left, windows)) for left in LEFT]
+    return agreed(*found)
+
+
+# The planted grids. strong and weak test solution 1's table (|e*|, angle in degrees, the factor on the real difference
+# Delta_1 - Delta_2); sparse tests whether solution 2's table and p = (Delta_1 - Delta_2)^2, 25 rows each, see anything.
+ANGLES = (20, 60, 90, 130, 160)
+
+
+def point_text(radius, angle):
+    z = radius * complex(mp.cos(mp.radians(angle)), mp.sin(mp.radians(angle)))
+    return "%.4f%+.4fi" % (z.real, z.imag)
+
+
+def show(z):
+    return "%.4f%+.4fi" % (z.real, z.imag)
+
+
+def grid(name):
+    """[(kind, factor, sources)]"""
+    if name == "strong":
+        out = [(point_text(r, a), "1", ("1",)) for r in (0.05, 0.1, 0.2, 0.3, 0.45) for a in ANGLES]
+        return out + [(k, "1", ("1",)) for k in ("-0.0547", "-0.2", "b", "c")]
+    if name == "weak":
+        return [(point_text(r, a), f, ("1",)) for f in ("1e-2", "1e-4", "1e-6") for r in (0.1, 0.3) for a in ANGLES]
+    if name == "sparse":
+        return [(point_text(r, a), "1", ("2", "p")) for r in (0.01, 0.02, 0.03, 0.06) for a in (45, 90, 135)]
+    sys.exit("grids: strong, weak, sparse")
+
+
+def pair_tables(tables, source):
+    """For source "s12", "p13", ...: that function on the D of the pair's second solution where both are known."""
+    what, i, j = source[0], int(source[1]), int(source[2])
+    out = []
+    for e, D, y, sig in zip(tables[j].e, tables[j].D, tables[j].y, tables[j].s):
+        f, sf = value_at(tables[i], D, e)
+        if f is None:
+            continue
+        sig = mp.sqrt((sf or 0) ** 2 + sig ** 2)
+        if what == "s":
+            out.append((e, D, f + y, sig))
+        else:
+            out.append((e, D, (f - y) ** 2, 2 * abs(f - y) * sig))
+    return Table(out)
+
+
+def plant_case(job):
+    kind, factor, source, method, mutate = job
+    mp.mp.dps = 80
+    tables = planted(real_tables(), kind, "12", mutate=mutate, factor=factor)
+    if source == "p":
+        tables[2], n = pair_tables(tables, "p12"), 2
+    else:
+        n = int(source)
+    found = detect(tables, n, method)
+    target = None if kind == "b" else kind
+    if kind == "c":
+        target = "-0.04+0.03i" if source == "2" else "0.02+0.04i"
+    miss = ""
+    if target is not None and found:
+        z = complex(parse_z(target))
+        miss = "%.3f" % min(abs(y - z) / abs(z) for y, _ in found)
+    return {"kind": kind, "factor": factor, "source": source, "method": method, "miss": miss,
+            "found": int(bool(miss) and float(miss) <= 0.10), "points": ";".join(show(z) for z, _ in found),
+            "support": ";".join(str(n_) for _, n_ in found)}
+
+
+def write_csv(path, records):
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(records[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(records)
+
+
+def pool_map(function, jobs):
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        yield from pool.map(function, jobs)
+
+
+def run_plants(name, path):
+    jobs = [(kind, factor, source, method, None) for kind, factor, sources in grid(name)
+            for source in sources for method in ("1", "2")]
+    records = []
+    for r in pool_map(plant_case, jobs):
+        records.append(r)
+        print(r["method"], r["source"], r["factor"], r["kind"], r["miss"], r["points"], r["support"], flush=True)
+        write_csv(path, records)
+
+
+# The real tables.
+
+def real_case(job):
+    mp.mp.dps = 80
+    real = real_tables()
+    if job[0] == "fit1":
+        _, src, dst, left = job
+        out = []
+        for f in method1(real, src, dst, a=mp.mpf(left)):
+            zeros = [z for z in f["zeros"] if z.imag >= OFF_AXIS * abs(z)]
+            out.append({"pair": "%d%d" % (min(src, dst), max(src, dst)), "method": "1", "function": str(src),
+                        "target": str(dst), "left": left, "window": f["window"], "family": f["family"],
+                        "degree": f["degree"], "rows": f["rows"], "targets": f["targets"], "wrms": "%.3g" % f["wrms"],
+                        "R": "%.3g" % f["R"] if f["targets"] else "", "points": ";".join(show(z) for z in zeros)})
+        return out
+    _, source, left = job
+    if source in ("1", "2", "3"):
+        t, pair = real[int(source)], ""
+    else:
+        t, pair = pair_tables(real, source), source[1:]
+    dense = len(t.e) > 80
+    windows = [("1", "1"), ("0.2", "0.2")] if dense else [("1", "1"), ("0.015", "0.015")]
+    degrees = M2_DEGREES if dense else M2_SPARSE
+    fits = poles_of(t.e, t.y, t.s, degrees, left, windows)
+    return [{"pair": pair, "method": "2", "function": source, "target": "", "left": left, "window": name,
+             "family": "pade", "degree": m, "rows": len(t.e), "targets": "", "wrms": "%.3g" % wrms, "R": "",
+             "points": ";".join(show(z) for z in zs if z.imag >= OFF_AXIS * abs(z))} for name, m, wrms, zs in fits]
+
+
+def verdict_points(records):
+    """The recurring off-axis points of each function by each method, from the rows of the real run."""
+    out = {}
+    for method, function in sorted({(r["method"], r["function"]) for r in records}):
+        found = []
+        for left in LEFT:
+            mine = [r for r in records if (r["method"], r["function"], r["left"]) == (method, function, left)]
+            if method == "1":
+                mine = [r for r in mine if r["target"] == min(x["target"] for x in mine)]  # one fit serves both targets
+            zs = [[complex(parse_z(t)) for t in r["points"].split(";") if t] for r in mine]
+            if method == "1":
+                fits = [{"zeros": z, "family": r["family"], "degree": r["degree"]} for r, z in zip(mine, zs)]
+                found.append([(z, n) for z, n, _ in stable_points(fits)])
+            else:
+                found.append(recurring([(r["window"], r["degree"], 0, z) for r, z in zip(mine, zs)]))
+        if method == "1":
+            points = []
+            for z, n in found[0] + found[1]:
+                if not any(abs(z - y) < 0.1 * abs(z) for y, _ in points):
+                    points.append((z, n))
+            points.sort(key=lambda t: -t[1])
+        else:
+            points = agreed(*found)
+        out[method, function] = points
+    return out
+
+
+def run_real(path):
+    jobs = [("fit1", i, j, left) for i, j in ((1, 2), (2, 1), (1, 3), (3, 1), (2, 3), (3, 2)) for left in LEFT]
+    jobs += [("fit2", source, left) for source in ("1", "2", "3", "s12", "p12", "s13", "p13", "s23", "p23")
+             for left in LEFT]
+    records = [r for out in pool_map(real_case, jobs) for r in out]
+    write_csv(path, records)
+    for (method, function), points in verdict_points(records).items():
+        print("method", method, "function", function, [(show(z), n) for z, n in points[:6]])
+    for direction in ("12", "21", "13", "31", "23", "32"):
+        mine = [r for r in records if r["method"] == "1" and r["function"] + r["target"] == direction]
+        good = sorted(float(r["R"]) for r in mine if r["R"] and float(r["wrms"]) <= ACCEPT)
+        print("forecast", direction, "targets", mine[0]["targets"] if mine else 0, "accepted fits", len(good),
+              "R min %.3g median %.3g" % (good[0], good[len(good) // 2]) if good else "")
+
+
+# Checks. Each can fail: --mutate=sheet, noise or branch must give exit 1.
+
+def check(mutate=None):
+    mp.mp.dps = 80
+    real = real_tables()
+    bad = []
+
+    exact = planted(real, "0.05+0.10i", "12", base="simple", mutate="exact")
+    if mutate == "sheet":
+        t = exact[2]
+        exact[2] = Table([(e, D, y + mp.mpf("1e-3"), s) for e, D, y, s in zip(t.e, t.D, t.y, t.s)])
+    best = min(f["R"] for f in method1(exact, 1, 2, roots=False))
+    print("second root on a noise-free plant: best R = %.2g (must be below 1e-6)" % best)
+    if not best < 1e-6:
+        bad.append("second root")
+
+    z = complex(0.02, 0.03)
+    tables = planted(real, "0.02+0.03i", "12", mutate="noise" if mutate == "noise" else None)
+    for method in ("1", "2"):
+        found = detect(tables, 1, method)
+        near = min((abs(y - z) / abs(z) for y, _ in found), default=None)
+        print("method %s, planted 0.02+0.03i: nearest found point %s of |e*| away (must be within 0.1)" %
+              (method, "none" if near is None else "%.3f" % near))
+        if near is None or near > 0.1:
+            bad.append("method %s planted" % method)
+
+    tables = planted(real, "0.02+0.03i" if mutate == "branch" else "b", "12")
+    for method in ("1", "2"):
+        found = detect(tables, 1, method)
+        print("method %s, unrelated functions: %d points (must be 0)" % (method, len(found)))
+        if found:
+            bad.append("method %s control" % method)
+
+    print("FAIL: " + ", ".join(bad) if bad else "all checks pass")
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["accuracy"]:
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    options = dict(a[2:].split("=", 1) for a in sys.argv[2:])
+    if command == "accuracy":
         accuracy()
+    elif command == "plants":
+        run_plants(options["grid"], options["out"])
+    elif command == "real":
+        run_real(options.get("out", os.path.join(DATA, "solution_sheets.csv")))
+    elif command == "check":
+        sys.exit(check(options.get("mutate")))
+    else:
+        sys.exit("commands: accuracy, plants --grid=strong|weak|sparse --out=F, real [--out=F], check [--mutate=M]")
