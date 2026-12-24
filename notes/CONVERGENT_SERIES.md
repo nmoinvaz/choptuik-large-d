@@ -84,9 +84,10 @@ The differences have the size of the harmonics left out at M = 13 (2.7×10⁻¹�
   the number of powers needed grows fast: at D = 30, M = 9, the period moves from 1.96536 (J = 70) to 1.96496 (J = 84).
   At D = 27 with J = 80 Newton ends at a small residual on a wrong period. The residual does not show this failure.
 - **Low D, series in v = u/(u + a).** This variable maps 0 ≤ u < ∞ onto 0 ≤ v < 1, and a ≤ −2 Re u_* keeps the
-  singularities outside |v| = 1, so the light cone is always inside. `conv_v.py` solves the same equations in it, with
-  the coefficients of both fields as unknowns. At D = 12 it gives 2.389188591 (M = 13, J = 80) against the stored
-  2.389188554, and at D = 10 2.521085 (M = 9, J = 110) against 2.521079.
+  singularities outside |v| = 1, so the light cone is always inside. `conv_v.py` solves the same equations in it (cut
+  differently at a finite M: at D = ∞ and M = 9 Δ differs by 3×10⁻⁷), with the coefficients of both fields as unknowns.
+  At D = 12 it gives 2.389188591 (M = 13, J = 80) against the stored 2.389188554, and at D = 10 2.521085 (M = 9, J =
+  110) against 2.521079.
 - **Higher solutions.** The radius in u falls as the amplitude A grows: 0.07 for the first solution, 0.049 for the
   second, 0.036 for the third. More powers J are needed, about 2/ρ.
 - **Precision.** The scaled system has singular values near e^{−1/(2ρ)}, so ρ should be close to the radius.
@@ -148,6 +149,8 @@ A smaller a gets further down, so the limit depends on a. At D = 5.5 no ladder s
 - Harmonics do not fail first: at D = 6.5 the change by M is 1.7×10⁻⁵, against 2.1×10⁻³ by J.
 - Float64 does not: at D = 12 and 6.5, 300-bit solves (`conv_vmp.py`) differ by less than 5×10⁻¹⁴.
 - Memory did not run out.
+- `data/conv_solutions.csv` ends at D = 35: with M = 9 and the variable u, D = 30 is off by 4×10⁻⁴ and D = 27 and 24 end
+  on a wrong period.
 
 `conv_v.newton` returns once the step in ω is small, which can leave a large residual, so the table script repeats it.
 `python3 conv_table.py check`, run in `solver/inner_conv`, recomputes three rows; with `--mutate=e` it must fail.
