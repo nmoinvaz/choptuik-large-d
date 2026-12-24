@@ -1,8 +1,9 @@
 # Is there a zero of the selection rule off the ladder? (#1326)
 
 **Answer.** None is confirmed, in what could be counted. This is numerical evidence at D = ∞, not a proof. The ladder is
-the family of solutions 1, 2, 3, … in [HARMONY.md](HARMONY.md). At M = 3, eleven areas that no earlier count had
-covered were searched for zeros of the tuned r₁(A, ω): 85.7% of them has winding 0, and three kinds of zero show.
+the family of solutions 1, 2, 3, … in [HARMONY.md](HARMONY.md). At M = 3, eleven areas that no earlier count had covered
+were searched for zeros of the tuned r₁(A, ω). 85.7% of their area has winding 0, and besides solution 1 three kinds of
+zero show.
 
 - **Solution 2**, at (A, ω/ω∞) = (3.7706, 1.1286) in area 1.
 - **(5.689113, 1.653483)** in area 2. It is most likely solution 5 seen with 3 harmonics (a judgment, section 2).
@@ -24,7 +25,7 @@ The rest, 14.3%, is not resolved. All of it is in areas 2, 6, 10 and 11: A above
 | 8 | 1.65–3.95 × 2.55–3.55 | 0.12 | 100% | none | 0 |
 | 9 | 3.95–7.05 × 2.55–3.55 | 0.12 | 100% | none | 0 |
 | 10 | 5.55–7.15 × 0.30–1.10 | 0.15 | 43.73% | two located, section 3 | 56.27% |
-| 11 | 2.45–3.95 × 0.30–1.10 | 0.12 | 45.83% | none located | 54.17% |
+| 11 | 2.45–3.95 × 0.30–1.10 | 0.12 | 45.83% | solution 1, in a cell without a value | 54.17% |
 
 Areas 7 to 9, and what is known below A 0.25 and above ω/ω∞ 3.55, are in [HIGH_FREQUENCY.md](HIGH_FREQUENCY.md).
 
