@@ -303,7 +303,8 @@ pieces placed on the zeros 0, 1, 2 are refused by `dump` (exit 1).
 
 Every ratio is at most 1 (1.0000 is rounded). The tails at orders 2 and 3 are smaller than at order 1.
 
-**A second count.** `count` takes the winding of det(1 − PKP) by its own code, and finds the zeros by Newton. It shares only the center file with the program.
+**A second count.** `count` takes the winding of det(1 − PKP) by its own code, and finds the zeros by
+Newton. It shares only the center file with the program.
 
 | contour | winding | determinants | zeros found | exit |
 |---|---|---|---|---|
