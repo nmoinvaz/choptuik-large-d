@@ -52,42 +52,79 @@ which is below 1 from some b on (`mode_cert.py right`). There are no singular po
 
 ## 3. One piece of the contour
 
-Take a piece λ = l + ut, −r ≤ t ≤ r, with |u| = 1. X₀ is the float64 inverse of 1 − PK(l)P. The bounds below hold on the
-whole disc |t| ≤ r.
+Take a piece λ = l + ut, −r ≤ t ≤ r, with |u| = 1. All bounds of columns below hold on the whole disc |t| ≤ r.
+
+**The inverse of the block, bordered.** Put F₀(t) = 1 − PK(l+t)P on the block, of size n, and let X₀ in Lemma 1 be
+F₀(t)⁻¹ itself. It is large in a few directions only. Take k = 6 vectors V, W̃ that span them approximately (from the
+singular vectors of F₀(0)⁻¹) and the bordered matrix
+
+```math
+\hat B(t) = \begin{pmatrix} F_0(t) & 50\,\tilde W\\ V^* & 0\end{pmatrix},\qquad
+\hat B(t)^{-1} = \begin{pmatrix} T(t) & Z_1(t)\\ Y_1(t) & s(t)\end{pmatrix},
+```
+
+with the rows of V* scaled. By the Schur complement, whenever B̂(t) and the k × k matrix s(t) are invertible,
+
+```math
+F_0(t)^{-1} = T(t) - Z_1(t)\,s(t)^{-1}\,Y_1(t),\qquad \det F_0(t) = \det\hat B(t)\,\det s(t).
+```
+
+Any choice of V and W̃ is allowed: a bad one only makes the bounds large. T, Z₁ and Y₁ are of moderate size and change
+slowly, and the large part of F₀⁻¹ is in s⁻¹, which is a small matrix.
+
+**The bordered inverse.** X̂ is the float64 inverse of B̂(0) and N(t) = 1 − X̂B̂(t). With ν ≥ ‖N(t)‖ on the disc, ν < 1,
+B̂(t)⁻¹ = (1 − N(t))⁻¹X̂. The last k columns Z(t) and the last k rows Y(t) of B̂(t)⁻¹ are computed as polynomials in t
+up to the order D from the recursion that B̂Z = (0, 1) and YB̂ = (0, 1) give order by order. Their defects, with
+everything above the order D and all rounding, are bounded by r_Z and r_Y; then Z(t) is within ‖X̂‖r_Z/(1 − ν) of its
+polynomial, and Y(t) within ‖r_Y‖_∞ times the column sums of |X̂|/(1 − ν). The error of s is bounded by |Y(t)|r_Z, the
+smaller of the two ways.
 
 **The series.** With a = 1/(2j+1+l+iμω) for the row and b likewise for the middle harmonic, K(l+t) = ΣK_m t^m, and an
-entry of K_m is a sum over paths of ±a^{m−i+1}b^{i+1} times products of the fields. The program computes X₀K_m for m ≤ D
-on the block's rows and K_m for m ≤ D_o on the others, and adds r^m times the column sums. What is left is bounded path
-by path: S_m is the sum of the moduli of all paths of order m, with the weights of X₀ on the block's rows, computed from
-the moduli of the matrices. Beyond m = 45, S_m r^m ≤ (m+1)q^m S₀ with q = r·max(|a|, |b|/(2(j+1)/ρ)) < 0.4. D is the
-first order beyond which the rest is under 4·10⁻³.
+entry of K_m is a sum over paths of ±a^{m−i+1}b^{i+1} times products of the fields. What is left above an order is
+bounded path by path: S_m is the sum of the moduli of all paths of order m, with the weights of the rows in question,
+computed from the moduli of the matrices. Beyond m = 39, S_m r^m ≤ (m+1)q^m S₀ with q = r·max(|a|, |b|/(2(j+1)/ρ)) <
+0.4.
 
-**The rest of the space** is treated as in A_all.md 3, with three changes. σ is the smallest Re λ on the disc.
+**Columns.** For a column e in the block, (1 − X′(1 − K))e is the part of Ke outside the block, plus the paths that
+leave the box and come back. For a column e outside the block but in the box it is −X′Ke, and
+
+```math
+\|F_0^{-1}PKe\| \le \|\hat X PKe\| + \frac{\|N\,\hat X PKe\|}{1-\nu} + \sum_p \|Z_p\|\,\big|\big(s(t)^{-1}\,Y(t)PKe\big)_p\big| .
+```
+
+The last term is bounded on sub-pieces |t − t₀| ≤ d: s(t) = s(t₀)(1 − M(t)) with ‖M‖ ≤ 0.4 there, from the Taylor
+coefficients of s at t₀.
+
+**The rest of the space** is treated as in A_all.md 3, with these changes. σ is the smallest Re λ on the disc.
 
 - |A_λ| ≤ 1/(2j+1+σ), and ρ‖B_λ‖ ≤ β = max(1, 2/(2+σ)).
-- |Im λ| ≤ ω on Γ, so |μω + Im λ| ≥ (|μ| − 1)ω. The bounds for high harmonics use (M₂ + 1 − s)ω in place of
-  (M₂ + 2 − s)ω, and (L_m + 1)ω outside the box.
+- |Im λ| ≤ ω + ĥ on the disc, ĥ = max(0, |Im l| + r − ω), so |μω + Im λ| ≥ (|μ| − 1)ω − ĥ. The bounds for high harmonics
+  use (M₂ + 1 − z)ω − ĥ in place of (M₂ + 2 − s)ω, and (L_m + 1)ω − ĥ outside the box.
 - In the product of A_λ and B_λ, 2p = t + 1 − Re λ with t = 2p − 1 + Re λ. So it is at most 1/(2x) + (1 + max(0,
-  −σ))/x², x = (M₂ + 1 − s)ω.
+  −σ))/x², x = (M₂ + 1 − z)ω − ĥ.
+- The columns of X′A in the block are bounded one by one, by χ(m) for harmonics |μ| ≥ m, with χ decreasing. A path that
+  starts at a harmonic beyond z and lands in the block at |μ| = m shifts by more than z − m, so the paths into the block
+  add up to at most Σ_m (χ(m) − χ(m+2))·S(z − m), with S(q) the bound for shifts beyond q.
 
 The columns with μ < 0 are computed too, since the reflection changes λ to λ̄.
 
 **Errors.** The fields of the program belong to a center within R of the zero. ‖Y − Ȳ‖ ≤ R and |ω − ω̄| ≤ R change c by
 at most ‖c‖(exp(ρ(2‖Y‖R + R²)/4) − 1), and then W, Z and G. The factors change by at most κ|ω − ω̄| relative to
-themselves: κ = 1/(1+σ) for |μ| = 1, and 3/(2ω) for |μ| ≥ 3, where |μω + Im λ| ≥ (2/3)|μ|ω. Rounding is bounded as in
-A_all.md 4, on the sums of moduli.
+themselves, κ = max(3/(2ω), 1/0.7). This changes a column of X′K by at most ‖X′A‖ times the change of the rest. Rounding
+is bounded as in A_all.md 4, on the sums of moduli.
 
 ## 4. The phase
 
-On the piece X₀(1 − PK(l+t)P) = 1 − N(t), and the columns of N(t) are among those bounded in section 3, so ‖N(t)‖ ≤ ν <
-1. Along the piece
+On the piece X̂B̂(t) = 1 − N(t) with ‖N(t)‖ ≤ ν < 1. Along it
 
 ```math
 \log\det(1-N(t)) = -\sum_{k\ge1}\frac{\operatorname{tr}N(t)^k}{k}
 ```
 
-is one continuous branch, so its difference between t = r and t = −r is the change of log det(1 − PKP): X₀ is constant
-and cancels. The pieces meet at the same λ, so the changes add up.
+is one continuous branch, so its difference between t = r and t = −r is the change of log det B̂: X̂ is constant and
+cancels. On each sub-piece the same holds for s(t₀)⁻¹s(t) = 1 − M(t), ‖M‖ ≤ 0.4, whose eigenvalues stay in a disc of
+radius 0.4 around 1, where the principal logarithm is continuous. The two changes add up to that of log det F₀. The
+pieces meet at the same λ, so the changes of all pieces add up.
 
 The program takes k ≤ 6. An operator T on ℓ¹ has nuclear norm at most the sum of its column sums, and at most the sum
 over the rows of the largest modulus in the row; call the smaller τ(T). Then |tr T S| ≤ τ(T)‖S‖. With N₃ = N³ and ν₃ =
@@ -97,9 +134,13 @@ over the rows of the largest modulus in the row; call the smaller τ(T). Then |t
 \frac{\tau(N_3)\,\nu_3}{1-\nu_3}\Big(\frac{\nu}{7}+\frac{\nu^2}{8}+\frac{\nu_3}{9}\Big).
 ```
 
-An error E of N changes log det(1 − N) by at most τ(E)/(1 − ν), ν now with the error included. For the series and the
-rounding τ(E) is at most the sum of the errors of the block's columns. For the fields' errors E = X₀·A_λ·δ, and
-τ(E) ≤ ‖X₀‖·Σ|a|·‖δ‖, the sum over the block.
+An error E of N changes log det(1 − N) by at most τ(E)/(1 − ν), ν now with the error included; τ(E) is at most the sum
+of the errors of the columns. An error of s by ε changes log det s by at most k·max‖s⁻¹‖ε/(1 − ‖M‖) at each end.
+
+F₀ here is made of the fields of the center, not of the zero. Lemma 1 is applied to the operator of the zero, whose
+columns the errors of section 3 cover. For the determinant put K_s = PK̄P + s(K − PK̄P) with K̄ the operator of the
+center: the columns of 1 − X′(1 − K_s) are bounded in the same way for all s, so the count is again that of det(1 −
+PK̄P).
 
 The errors of all pieces, divided by π, are added. The count is certain when the sum of the phases divided by π is
 within ½ of an integer, errors included.
