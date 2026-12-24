@@ -26,6 +26,8 @@ FAULTS = [
      "the distance of the centres left out of the join test"),
     ("join_radii", "a_in, b_in = d + rt <= r1, d + r0 <= rt", "a_in, b_in = d + rt <= r0, d + r1 <= rt", False,
      "the radii of existence and of uniqueness exchanged in the join test"),
+    ("join_d_1e4", "a_in, b_in = d + rt <= r1, d + r0 <= rt", "a_in, b_in = 1e4 * d + rt <= r1, 1e4 * d + r0 <= rt", True,
+     "the distance of the centres times 1e4 in the join test (shows the test can fail on d)"),
     ("dist_power", "pa.append(pa[-1] * fa)", "pa.append(pa[-1] * fa * 2)", True,
      "the first centre's powers weighted 2^p too much in the distance"),
     ("dist_no_w", "return (total + float(abs(wa - wb)))", "return (total)", False,
@@ -51,7 +53,7 @@ EXPECT_CAUGHT = [f[0] for f in FAULTS if f[3]]
 
 
 def run(path, run_dir, box, check, out):
-    cmd = [sys.executable, path, f"--run={run_dir}", f"--box={box}", f"--out={out}"] + (["--check"] if check else [])
+    cmd = [sys.executable, path, f"--run={run_dir}", f"--box={box}"] + (["--check"] if check else [f"--out={out}"])
     p = subprocess.run(cmd, capture_output=True, text=True, cwd=HERE, env=dict(os.environ, OPENBLAS_NUM_THREADS="1"))
     lines = [l for l in (p.stdout + p.stderr).splitlines() if l.strip()]
     return p.returncode, lines[-1] if lines else ""
