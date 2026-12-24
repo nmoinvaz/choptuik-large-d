@@ -641,7 +641,7 @@ at Z_b = 0.04 I expect ln n₀(3)/ln n₀(1) near 1.15 (1.05 to 1.6) against 2.6
 disappear. The risk is r(u*) near 1 at Z_b = 0.04, which would make the degree test fail and cap Z_b below it.
 
 **The inner solution's reach at M = 3.** At M = 1 the branch point z* = 0.1034 e^{2.204i} sets the limit (x_Φ triples at
-u* = 0.09, 0.027 from z*). Forecast: z*(3) at \|z*\| ≈ 0.10 (0.07 to 0.13); the path to u* = 0.04 is clear.
+u* = 0.09, 0.035 from z*). Forecast: z*(3) at \|z*\| ≈ 0.10 (0.07 to 0.13); the path to u* = 0.04 is clear.
 
 **What is held at M = 1 and how much it could move the answer.**
 - ‖ℓ̃‖, min\|J_D\| on ∂X, J(X) and the box h: B7's margin. They are those of Theorem A(1), whose M = 3 versions need
