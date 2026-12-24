@@ -7,6 +7,9 @@ the raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point 
 (--prec, --num_tol, --num_n) and to measure that r1 does not change.
 
     python3 third_zero.py tune|grid|read|noise ...      as m7_wind.py (same options), plus --num_n=N (Taylor order)
+    python3 third_zero.py limit_check --from=tuned.json --p=A,w --dir=D [--mutate=nolimit] [tune options]
+        one point through points with --cpu_limit=20: it must be recorded "no value" with a step size and a place, and a
+        second run must not try it again. --mutate=nolimit leaves the limit out: must exit 1.
     python3 third_zero.py zero --M=3 --rho=R --p=A,w,B3,C3 --out=f.json --log=f.log [--prec= --num_tol= --num_n=]
         m7_zero_mp.py run (Newton on the full system at radius R) with the integrator's settings of the options
     python3 third_zero.py locate --start=A,w --from=tuned.json --dir=D [--hA= --hw= --cap= --tol= --iters= --J=a,b,c,d]
@@ -23,7 +26,10 @@ the raw jumps are 1e-11 to 1e-13 of the field, so far less is needed; the point 
         within 1e-6, |F7/F5| <= 0.2 and a shift from M 5 to 7 smaller than from M 3 to 5. Exit 0 confirmed, 1 not, 3
         undecided, 4 untuned (a record's inner Newton step above 1e-20); each mutation must lose "confirmed"
     python3 third_zero.py points --grid=D/T_grid.jsonl [--grid=...] --list=list.txt --out=D/T_grid.jsonl --dir=D/pts
-                            [--procs=4] [--procs_file=F] [--ordered] [tune options]
+                            [--seed=S_grid.jsonl] [--cpu_limit=s] [--procs=4] [--procs_file=F] [--ordered] [tune options]
+        (--seed grids are starts only: a listed point they hold is computed too. A point whose tune uses more than
+        --cpu_limit seconds of CPU is stopped and recorded as "no value" with the arc's last step; CPU seconds, so a
+        suspended process does not count. It is not tried again.)
         (--procs_file, if it exists, holds a number that replaces --procs while the run goes on)
         tunes the points of the list (A,w per line) each from the nearest valued point; appends records to --out
         r1's phase on every cell of the grids (several grids may overlap: the later one's point wins), one CSV row per
@@ -49,12 +55,43 @@ import cmath
 import csv
 import math
 import os
+import subprocess
 import sys
+import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROOF = os.path.join(HERE, "..", "proof")
 sys.path.insert(0, os.path.normpath(PROOF))
 import m7_wind as W  # noqa: E402
+
+NICE = [] if os.name == "nt" else ["nice", "-n", "10"]
+LOW = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+GAVE_UP = 75                                    # the exit code of a tune stopped by --cpu_limit
+
+
+def watch_cpu(limit):
+    def run():
+        while time.process_time() <= limit:
+            time.sleep(1)
+        os._exit(GAVE_UP)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def last_step(log):
+    """the arc's last logged step (one line per 50 steps) and the evaluations finished before it"""
+    last, evals = None, 0
+    try:
+        with open(log) as fh:
+            for line in fh:
+                w = line.split()
+                if w[:1] == ["numerics"]:
+                    last = {"leg": w[1], "t": float(w[3]), "h": float(w[5]), "steps": int(w[7])}
+                elif w[:1] == ["k"]:
+                    evals += 1
+    except OSError:
+        pass
+    return last, evals
 
 
 def local_record(f, grid):
@@ -212,19 +249,22 @@ def points(argv):
     """tune the points of --list (lines A,w) from the nearest valued point of the --grid files (the records of a point
     that is not valid are not used as a start), --procs at a time; each result appended to --out (a grid jsonl)"""
     import json
-    import subprocess
-    import time
     gs = [a.split("=", 1)[1] for a in argv if a.startswith("--grid=")]
-    o = W.opts_of([a for a in argv if not a.startswith("--grid=")])
-    key, val, why = read_points(gs, o)
+    seeds = [a.split("=", 1)[1] for a in argv if a.startswith("--seed=")]
+    o = W.opts_of([a for a in argv if not a.startswith(("--grid=", "--seed="))])
+    key, val, why = read_points([g for g in gs if os.path.exists(g)], o)
     todo = [tuple(round(float(x), 9) for x in line.split(",")) for line in open(o["list"]) if line.strip()]
-    todo = [k for k in todo if k not in val]
+    todo = [k for k in todo if k not in val and key.get(k, {}).get("status") != "no value"]
     procs = int(o.get("procs", 4))
     scale = (float(o.get("sa", 0.1)), float(o.get("sw", 0.05)))
     extra = [f"--{k}={o[k]}" for k in W.TUNE_KEYS + ("num_n",) if k in o]
     pdir = o["dir"]
     os.makedirs(pdir, exist_ok=True)
     good = {k: key[k]["file"] for k in val}
+    skey, sval, _ = read_points(seeds, o)
+    for k in sval:
+        good.setdefault(k, skey[k]["file"])
+    limit = [f"--cpu_limit={o['cpu_limit']}"] if "cpu_limit" in o else []
     running, tried, n = {}, {}, 0
 
     def src(k):
@@ -250,10 +290,14 @@ def points(argv):
             tried.setdefault(k, set()).add(q)
             n += 1
             f = os.path.join(pdir, f"p{k[0]:.6f}_{k[1]:.6f}_{len(tried[k])}.json")
-            cmd = ["nice", "-n", "10", sys.executable, "-u", os.path.abspath(__file__), "tune", f"--A={k[0]!r}",
-                   f"--w={k[1]!r}", f"--from={good[q]}", f"--out={f}", f"--log={f[:-5]}.log"] + extra
+            cmd = NICE + [sys.executable, "-u", os.path.abspath(__file__), "tune", f"--A={k[0]!r}",
+                          f"--w={k[1]!r}", f"--from={good[q]}", f"--out={f}", f"--log={f[:-5]}.log"] + extra + limit
+            for old in (f, f[:-5] + ".log"):          # left by an interrupted run
+                if os.path.exists(old):
+                    os.remove(old)
             fh = open(f[:-5] + ".stdout", "w")
-            running[k] = (subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT), fh, q, time.time(), f)
+            running[k] = (subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, creationflags=LOW), fh, q,
+                          time.time(), f)
         done = [k for k, v in running.items() if v[0].poll() is not None]
         if not done:
             time.sleep(3)
@@ -269,6 +313,9 @@ def points(argv):
             rec = {"i": f"p{n}", "j": 0, "A": repr(k[0]), "w": repr(k[1]), "status": d.get("status"), "from": f"{q[0]},{q[1]}",
                    "file": f, "evals": d.get("evals"), "sec": round(time.time() - ts, 1), "r1": d.get("r1"),
                    "H_step": d.get("H_step"), "rc": pr.returncode}
+            if pr.returncode == GAVE_UP:
+                step, evals = last_step(f[:-5] + ".log")
+                rec.update(status="no value", evals=evals, r1=None, H_step=None, last_step=step)
             with open(o["out"], "a") as fo:
                 fo.write(json.dumps(rec) + "\n")
             ok = rec["status"] == "converged"
@@ -279,10 +326,11 @@ def points(argv):
                     mv = 0.0
                 ok = mv <= float(o.get("max_move", 1e-3))
             print(f"{time.strftime('%H:%M:%S', time.gmtime())} {k} from {q}: {rec['status']} evals {rec['evals']} "
-                  f"{rec['sec']} s{'' if ok else ' (not usable)'}", flush=True)
+                  f"{rec['sec']} s{'' if ok else ' (not usable)'}"
+                  f"{' last step ' + str(rec['last_step']) if 'last_step' in rec else ''}", flush=True)
             if ok:
                 good[k] = f
-            elif len(tried[k]) < 2:
+            elif len(tried[k]) < 2 and rec["status"] != "no value":
                 pend.append(k)
     return 0
 
@@ -292,8 +340,6 @@ def locate(argv):
     from fixed-(A, w) tune runs, three at a time, then Broyden updates; stops when the step is under --tol (1e-6).
     Exit 1, "NOT LOCATED", if --iters run out first."""
     import json
-    import subprocess
-    import time
     o = W.opts_of(argv)
     A, w = (float(x) for x in o["start"].split(","))
     hA, hw = float(o.get("hA", 2e-3)), float(o.get("hw", 1e-3))
@@ -309,9 +355,10 @@ def locate(argv):
         for (a, b) in pl:
             n[0] += 1
             f = os.path.join(D, f"e{n[0]}.json")
-            cmd = ["nice", "-n", "10", sys.executable, "-u", os.path.abspath(__file__), "tune", f"--A={a!r}", f"--w={b!r}",
-                   f"--from={src[-1]}", f"--out={f}", f"--log={f[:-5]}.log"] + extra
-            procs.append((subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT), f, a, b))
+            cmd = NICE + [sys.executable, "-u", os.path.abspath(__file__), "tune", f"--A={a!r}", f"--w={b!r}",
+                          f"--from={src[-1]}", f"--out={f}", f"--log={f[:-5]}.log"] + extra
+            procs.append((subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
+                                           creationflags=LOW), f, a, b))
         out = []
         for pr, f, a, b in procs:
             pr.wait()
@@ -360,6 +407,39 @@ def locate(argv):
     print(f"{'LOCATED' if done else 'NOT LOCATED (iterations used up)'} A {A:.9f} w/w_inf {w:.9f}, |r1| {abs(zn):.3e}, "
           f"Jacobian {J}")
     return 0 if done else 1
+
+
+def limit_check(argv):
+    import json
+    o = W.opts_of(argv)
+    D = o["dir"]
+    os.makedirs(D, exist_ok=True)
+    out, lst = os.path.join(D, "limit_grid.jsonl"), os.path.join(D, "limit_list.txt")
+    if os.path.exists(out):
+        os.remove(out)
+    with open(o["from"]) as fh:
+        d = json.load(fh)
+    seed = os.path.join(D, "limit_seed.jsonl")
+    with open(seed, "w") as fh:
+        fh.write(json.dumps({"A": d["A"], "w": d["w"], "status": d["status"], "r1": d["r1"],
+                             "file": os.path.abspath(o["from"])}) + "\n")
+    with open(lst, "w") as fh:
+        fh.write(o["p"] + "\n")
+    extra = [f"--{k}={o[k]}" for k in W.TUNE_KEYS + ("num_n",) if k in o]
+    if o.get("mutate") != "nolimit":
+        extra.append("--cpu_limit=20")
+    run = [f"--seed={seed}", f"--grid={out}", f"--list={lst}", f"--out={out}", f"--dir={os.path.join(D, 'limit_pts')}",
+           "--procs=1"] + extra
+    points(run)
+    points(run)
+    with open(out) as fh:
+        recs = [json.loads(line) for line in fh]
+    s = recs[0].get("last_step") or {}
+    ok = len(recs) == 1 and recs[0]["status"] == "no value" and s.get("h", 0) > 0 and s.get("leg") is not None
+    note = f" [mutated: {o['mutate']}]" if "mutate" in o else ""
+    print(f"limit_check: {len(recs)} record(s), status {recs[0]['status']!r}, rc {recs[0]['rc']}, last step {s or None}: "
+          f"{'PASS' if ok else 'FAIL'}{note}")
+    return 0 if ok else 1
 
 
 def verdict(argv):
@@ -443,9 +523,12 @@ def main():
         import m7_zero_mp as MZ
         sys.argv = [sys.argv[0], "run"] + [a for a in argv[1:] if a.split("=")[0] not in ("--prec", "--num_tol", "--num_n")]
         return MZ.main()
-    if argv and argv[0] in ("cells", "points", "locate", "verdict"):
-        return {"cells": cells, "points": points, "locate": locate, "verdict": verdict}[argv[0]](argv[1:])
+    if argv and argv[0] in ("cells", "points", "locate", "verdict", "limit_check"):
+        return {"cells": cells, "points": points, "locate": locate, "verdict": verdict,
+                "limit_check": limit_check}[argv[0]](argv[1:])
     o = W.opts_of(argv[1:]) if argv else {}
+    if argv and argv[0] == "tune" and "cpu_limit" in o:
+        watch_cpu(float(o["cpu_limit"]))
     if "num_n" in o:
         import certify_M as CM
         CM.NUM_N = int(o["num_n"])
