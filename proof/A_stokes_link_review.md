@@ -197,3 +197,64 @@ radius 0.0058, K5b 1.6); `series` (Y_(5,1) × (1 + 10⁻⁶): K0 5.6×10⁻¹³)
 
 - M = 3 was not rerun (about 1 h) and has no independent check; K5 is written for M = 1.
 - Levinson's theorem is cited, not reproved; Braaksma's proof (his §3 to 8) and Costin–Tanveer were not read.
+
+## Three harmonics
+
+*Numerical evidence:* K5 holds at M = 3 on both solutions at u = 0.02 and 0.01, and on two directions where the weak
+modes alone carry the jump. It fails at u = 0.04. Program `solver/inner_conv/stokes_link_check3.py`, rows
+`data/stokes_link_check3.csv`; solution 1 is ω/ω∞ = 1.0156, solution 2 is 1.1286.
+
+**Shared** with `stokes_link.py`: the model's equations, python-flint and the stored zero (a start and a comparison).
+Not shared: the coefficient recursion, the integrator, the amplitude fit and the exponents. All but the comparison
+below was written before `stokes_link.py` was read, after `stokes_link_check.py`, whose form of the equations it keeps.
+
+**Exponents.** γ = −3.237 ∓ 11.279i (modes named ±3, strong) and −3.218 ∓ 3.888i (±1, weak) at solution 1. Re γ differ
+by 0.02, so the weak modes never overtake at large order. |K₁/K₃| is 3×10⁻⁶ at the points off the zero in A and ω and
+3×10⁻⁸ off it in D₃. In the Y₁ amplitudes a = K h₁ the ratio is 1.5×10⁻⁵ and 1.2×10⁻⁷; the second is the note's 10⁻⁷,
+stated where only S₃ moves. Showing them takes the strong modes' sum to better than that: the h_(k,m) are exact
+here, and the four constants K are fitted over j = 220 to 260 at 1200 bits (residual 10⁻⁵⁷). Nothing is fitted to the
+jump.
+
+**K5,** relative difference between Δ by integration and the prediction, at the point A(1 + 10⁻³); "cut" is the sum's
+smallest term over |Δ| for Y₁, Y₃:
+
+| u | sol. 1: Y₁, Y₃ | cut | sol. 2: Y₁, Y₃ | cut |
+|---|---|---|---|---|
+| 0.04 | 0.21, 0.34 | 0.35, 0.57 | 1.4, 1.1 | 1.7, 1.1 |
+| 0.02 | 8.5×10⁻⁶, 1.9×10⁻⁵ | 1.7×10⁻⁵, 3.8×10⁻⁵ | 1.8×10⁻⁴, 5.3×10⁻⁴ | 3.8×10⁻⁴, 1.0×10⁻³ |
+| 0.01 | 8.8×10⁻¹⁶, 3.5×10⁻¹⁵ | 2.0×10⁻¹⁵, 6.9×10⁻¹⁵ | 1.5×10⁻¹³, 5.4×10⁻¹³ | 3.6×10⁻¹³, 1.1×10⁻¹² |
+
+The points ω(1 + 10⁻³) and D₃ + 10⁻⁴(1 + i) pass too. The largest error is the cut of the asymptotic sum: a finer
+integration changes Δ by under 10⁻⁵⁹, and a second fit window changes K by under 10⁻³¹ (relative).
+
+**The weak modes.** K5 hardly sees them: they are at most 10⁻⁵ of Δ, Y₁ included. Two tests do.
+
+- Δ minus the strong modes' prediction equals the weak modes' to 1.1×10⁻⁶ (solution 1) and 5.6×10⁻⁴ (solution 2) at
+  u = 0.01. At u = 0.02 this fails: the strong sum's cut is larger than the weak part.
+- Two unit directions in (A, ω, D₃) keep K₃ = 0 to first order (|K₃/K₁| ≤ 4×10⁻⁶ at a step of 10⁻¹²). There Δ equals
+  the weak modes' prediction alone, worst over u = 0.02, 0.01 and both harmonics, to 1.2×10⁻⁶ and 1.65×10⁻⁴.
+
+So the weak multipliers alone move the jump, by the predicted amount.
+
+**The zero.** |Δ| there over |Δ| at the first point off it is at most 2.7×10⁻⁹⁸ and 5.3×10⁻⁷⁶. The coefficients' radius
+is 0.0863 to 0.0864 at solution 1 (the note's 0.086) and 0.048 at solution 2. Solution 2 fails K3, whose bar on single
+ratios (40) was set for solution 1: its nearest singularities are a pair at |u| = 0.048, arg ±0.81π, so the ratios beat
+(up to 119). The radii from blocks of 40 terms are 0.047 to 0.048. The bar is kept, and `--sol=2` exits 1.
+
+**Against the stored M = 3 rows** (`--mode=compare`):
+
+| quantity | points | largest relative difference |
+|---|---|---|
+| strong amplitudes a_k | 20 | 2.4×10⁻¹³ |
+| weak amplitudes a_k | 20 | 1.6×10⁻⁵ |
+| exponents | 1 | 5.2×10⁻¹² |
+| JD₁ | 20 | 8.6×10⁻⁷ |
+| y⁺₁(1/4) at the zero: integration; series to j = 120 | 1 | 1.1×10⁻¹¹; 4.7×10⁻¹⁴ |
+
+The weak amplitudes differ most at the D₃ points, where they are smallest. The integration here gives the series sum,
+so the 1.1×10⁻¹¹ of the note's C9 at M = 3 is the stored integration's error. The sum must stop before j = 200, the
+depth at which the zero is closed; past it the coefficients grow factorially again.
+
+**Controls,** exit 1 each: `--mutate=sign` (K4, K5, K5w, K7), `norm` (K5, K5w, K7), `zero` (a point 10⁻⁶ off: K1, K3,
+K5b, K7), `series` (one coefficient, 10⁻⁶: K0, K0c, K0d, K1, K3, K4, K5, K5w, K7), `swap` (K4, K5, K5w, K7), `b` (K2),
+`fast` (K0b), `step` (K0d), `dir` (K7); with `--mode=compare`, `stored` (K8, K8b) and `zero` (K8c).
