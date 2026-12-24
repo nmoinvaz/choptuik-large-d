@@ -1,0 +1,21 @@
+[package]
+name = "rtshoot"
+version = "0.1.0"
+edition = "2021"
+description = "The Reiterer-Trubowitz equations of the discretely self-similar scalar field, solved by multiple shooting in xi"
+
+[workspace]
+
+[dependencies]
+# the versions hp/Cargo.toml pins
+multidouble = "=10.5.1"
+multishoot = "=10.2.2"
+multisolver = "=0.9.3"
+rayon = "1.10"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+# a stripped Mach-O fails to load on macOS 27 (as hp/Cargo.toml)
+strip = false
