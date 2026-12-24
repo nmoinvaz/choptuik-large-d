@@ -16,7 +16,7 @@ Checks (exit 0 when every one passes, 1 otherwise):
      Theta'(...)/tau; planted: Y = 0, e at harmonic M, where Theta' at the center is 0 and w(t) is not
   D  Lemma D': |delta c|_0 <= (rho/2) C^_0 |Y|_0, |delta c|_sigma <= (rho/2) C^_sigma y_sigma, and the sum of the bound of T with these D_0, D_sigma, Omega_sigma against |K_M e|_0 at columns above m1
   K  the classes of columns of Theorem T' cover every (power, odd harmonic) once or more, with the logged classes read from the log (J, M_b, M2, N1 = J + 1)
-  Z  Z_M, R_M, C_M, r_M at M = 135, 137, 201 and infinity from my own code against data/trunc_bounds2.csv (relative 1e-6), the rows do not grow with M up to 4001, the verdict closes in balls
+  Z  Z_M, R_M, C_M, r_M at M = 135, 137, 201 and infinity from my own code against data/trunc_bounds2.csv at M = 135, 137, 155 (relative 1e-6; the file has no row at 201, mine is printed), every odd M to 4001 closes with rows that do not grow (float64 with the factor 1 + 1e-9, not balls)
   U  uniqueness radius r_big <= rho_b (the radius of Lemma C), the runs at M = 199, 259 of data/trunc_cut.csv against the ball of T' (necessary condition)
   H  how low (printed, not a check): the least M of this method when m0 may be below the log's M2 (D' does not use the matrices' columns)
 
@@ -26,6 +26,7 @@ Checks (exit 0 when every one passes, 1 otherwise):
   noac      a_c = 0 (a_c halved is not a fault: the two sources of c - c_M split E)   noshift  Lemma N' at the center (no shift of the point)
   nopropD   C^_0 = 1 in D_0                                            hole     Lemma D' starts at m1 = 105, the table's columns at 103 are in no class
   dropy     y + tau replaced by y in the shifted Theta' of my Z rows  halfZ     the shift term y1 tau of the shifted <E> dropped in my Z rows
+  cutshift  the ball of T' in U moved by 1e-13 in Delta
 Needs no 80-bit np.longdouble."""
 import csv
 import json
