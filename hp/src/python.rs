@@ -179,7 +179,7 @@ trait Api: Send + Sync {
 /// instantiated for these sizes
 macro_rules! fs_sizes {
     ($me:expr, $mutate:expr, |$c:ident| $body:expr) => {
-        fs_sizes!(@each $me, $mutate, |$c| $body, 4 6 8 10 12)
+        fs_sizes!(@each $me, $mutate, |$c| $body, 4 6 8 10 12 16 24)
     };
     (@each $me:expr, $mutate:expr, |$c:ident| $body:expr, $($b:literal)*) => {{
         let me: &mut dyn std::any::Any = $me;
@@ -193,7 +193,7 @@ macro_rules! fs_sizes {
                 $c.mutate = 0;
                 break 'sizes r.unwrap_or_else(|p| std::panic::resume_unwind(p));
             })*
-            Err("form S is built for M = 32, 48, 64, 80 and 96 only".to_string())
+            Err("form S is built for M = 32, 48, 64, 80, 96, 128 and 192 only".to_string())
         }
     }};
 }
