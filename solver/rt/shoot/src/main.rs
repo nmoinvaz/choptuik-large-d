@@ -7,10 +7,16 @@
 //!   rtshoot walk OUTDIR --to=D                               the same walk, resumed from OUTDIR/last.txt
 //!
 //! Options of all: --kt, --kc, --ks (orders), --plan_tol, and of the solves --jac=f64|full (without it f64, then full
+<<<<<<< HEAD
 //! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends),
 //! --jkt and --jks (its orders in the steps and in the two series) and --slow=N (stop after N steps in a row with new
 //! Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in newton). A state is a text file: `rtshoot 1`,
 //! then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
+=======
+//! where that fails; in walk f64), --ends=f64|dtn|dd (the arithmetic of the f64 Jacobian's columns at the two ends) and
+//! --slow=N (stop after N steps in a row with new Jacobians that each cut |F| by less than 10: 2 in walk, 0, never, in
+//! newton). A state is a text file: `rtshoot 1`, then lines `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
+>>>>>>> 683e3cb (rtshoot: refuse a walk's step when the f64 solve fails)
 //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
 //!
 //! walk: --step, --min_step (every step is a multiple of it), --max_step, --order (the predictor's points), --theta
@@ -231,7 +237,7 @@ type Solved = (StateFile, bool, f64);
 
 /// Newton's method from a state, the residual in P. The Newton matrix is the f64 Jacobian, factored in the staircase
 /// of its nonzero blocks and kept while Broyden's updates contract; `--jac=full` is the exact Jacobian in P at every
-/// step, which the f64 one falls back to when it does not reach the bar.
+/// step, which the f64 one falls back to when it does not reach the bar, unless `--jac=f64` is given.
 fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<Solved, String> {
     let sh = layout::<B>(s, o)?;
     let (tol, bar) = if np == 4 { (1e-55, 1e-45) } else { (5e-28, 1e-24) };
@@ -281,7 +287,7 @@ fn solve_in<P: Precision<Native>, const B: usize>(s: &StateFile, o: &Opts, np: u
     let mut full = o.kw.get("jac").is_some_and(|v| v == "full");
     let (mut ok, slow, mut theta) =
         run(full, &mut z).or_else(|e| if full { Err(e) } else { println!("  failed: {e}"); Ok((false, false, 0.0)) })?;
-    if !ok && !slow && !full {
+    if !ok && !slow && o.kw.get("jac").is_none() {
         full = true;
         z = s.parts(np);
         (ok, _, theta) = run(full, &mut z)?;
@@ -555,6 +561,8 @@ fn walk(dir: &str, files: &[&str], o: &Opts) -> Result<bool, String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let mut o = o.clone();
     o.kw.entry("slow".into()).or_insert("2".into());
+    // half the step costs less than the full Jacobians of a solve that failed
+    o.kw.entry("jac".into()).or_insert("f64".into());
     let mut step = get("step", 0.03125)?;
     let mut h = files.iter().map(|f| StateFile::read(f)).collect::<Result<Vec<_>, _>>()?;
     if h.is_empty() {

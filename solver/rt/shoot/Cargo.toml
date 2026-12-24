@@ -20,7 +20,7 @@ rayon = "1.10"
 
 # multisolver's `walk`, until its release
 [patch.crates-io]
-multisolver = { git = "https://github.com/nmoinvaz/multisolver", branch = "feat/walk" }
+multisolver = { git = "https://github.com/nmoinvaz/multisolver", rev = "970e2993234a4b4556e07720561fb835ba1d00d0" }
 
 [profile.release]
 opt-level = 3
