@@ -48,6 +48,7 @@ sys.path.insert(0, HERE)
 from flint import arb  # noqa: E402
 import la  # noqa: E402
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
+BALLARG = [f"--ball={OPTS['ball']}"] if "ball" in OPTS else []          # lemma S's ball (b5_bounds.py --ball), passed on wherever argv is rebuilt
 CMD = next((a for a in sys.argv[1:] if not a.startswith("--")), "")
 MUT = OPTS.get("mutate")
 Z0 = 0.002                                   # B5(1)'s fixed outer edge: the path starts here
@@ -182,7 +183,7 @@ def cmd_consts():
     L0 = float(OPTS.get("L0", "79"))
     ncell = int(OPTS.get("ncells", "120"))
     width = float(OPTS.get("width", "0.004"))
-    sys.argv = [sys.argv[0], f"--delta={OPTS.get('delta', '1,200,10,20')}", "--vtlip=1"]       # b5_bounds parses argv at import
+    sys.argv = [sys.argv[0], f"--delta={OPTS.get('delta', '1,200,10,20')}", "--vtlip=1"] + BALLARG       # b5_bounds parses argv at import
     import b5_bounds as BB
     from flint import arb
     if "real" in OPTS:                                               # the real segment (0, u*] and the square at 0, for J1's H2 and G5
@@ -228,7 +229,7 @@ def cmd_j1():
     outdir = OPTS.get("outdir", os.path.join(os.path.expanduser("~"), "out366x", "j1"))
     os.makedirs(outdir, exist_ok=True)
     h2json = OPTS.get("h2json", os.path.join(outdir, f"j1_h2_u{u}.json"))
-    sys.argv = [sys.argv[0], "--rp=0.141"]                             # j1_h2.py sets the same at import
+    sys.argv = [sys.argv[0], "--rp=0.141"] + BALLARG                             # j1_h2.py sets the same at import
     import j1_h2 as H2
     from flint import arb
     J1 = H2.J1
@@ -424,7 +425,7 @@ def cmd_table():
 def cmd_jscan():
     u = OPTS["ustar"]
     outdir = OPTS.get("outdir", os.path.join(os.path.expanduser("~"), "out366x", "j1"))
-    sys.argv = [sys.argv[0], "--rp=0.141"]
+    sys.argv = [sys.argv[0], "--rp=0.141"] + BALLARG
     import j1_h2 as H2
     J1 = H2.J1
     from flint import arb

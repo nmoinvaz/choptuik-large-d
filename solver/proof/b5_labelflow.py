@@ -70,7 +70,7 @@ if MUT not in (None, "dropP", "sign", "cover", "eps1", "pathout", "tube1e12"):
     print(f"unknown mutation {MUT}")
     sys.exit(2)
 _argv = sys.argv
-sys.argv = [_argv[0]]                     # the imported scripts read their own options at import
+sys.argv = [_argv[0]] + ([f"--ball={OPTS['ball']}"] if "ball" in OPTS else [])     # the imported scripts read their own options at import; lemma S's ball goes on
 import numpy as np  # noqa: E402
 from flint import arb, acb, acb_mat, acb_series, ctx  # noqa: E402
 from flint import __version__ as FLINT_VERSION  # noqa: E402

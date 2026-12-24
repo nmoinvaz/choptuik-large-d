@@ -17,6 +17,7 @@ its modulus) and through X_true - X_nom = int X_nom(end <- t) E X_true dt entryw
 (3) the cumulative products of the nominal matrices keep their cancellation between panels. No Lemma Pi, no Cauchy in the state.
 
     python3 b5_path_review.py domain [--below=0.05]   1. the path (ray, spiral, real segment, closed end) lies in D       exit 0 (1)
+    python3 b5_path_review.py tube --out=FILE [--ball=tight --L0=62.5 --rp=0.139]   lemma S's eta file of this run (1 s); flow and label read it with --eta=FILE
     python3 b5_path_review.py selfcheck               jets against differences, series residual, G and its eigenvalues
     python3 b5_path_review.py series [--mutate=myseries]   my formal series against lemma S's polynomials (215 coefficient balls)
     python3 b5_path_review.py planted [--mutate=sign] the engine and the flow majorant on systems with a known answer
@@ -63,6 +64,9 @@ EVEN = (0, 2, -2)
 A_STAR, WF_STAR, W0 = "2.5421480475", "0.7769940136", "1.64389375"     # fixed_point.A_STAR, WF_STAR; krawczyk.normalization
 RP = OPTS.get("rp", "0.141")                                              # lemma S's radius parameter: R+ = rp^2 (--rp)
 U_STAR = OPTS.get("ustar", "0.00919681")                                  # --ustar
+BALL = OPTS.get("ball", "default")                                        # lemma S's ball (b5_bounds.py --ball): the tube file must be made with it
+if BALL not in ("default", "tight"):
+    raise SystemExit(f"--ball={BALL}: expected default or tight")
 KAPPA = OPTS.get("kappa", "0.3")                                          # alpha = pi/2 + kappa (--kappa)
 Z0 = "0.002"                                                              # start of the path (B5(1)'s fixed outer edge)
 Z1 = "0.0005"                                                             # lemma L' starts the transport here
@@ -288,17 +292,46 @@ LS_JSON = os.path.join(HERE, "b5_path_review_lemmaS.json" if RP == "0.141" else 
 
 
 def lemma_s_make(path=LS_JSON, box=("2e-6", "1e-6")):
-    """rerun lemma S's numbers with b5_bounds.inner_rep (rp = 0.141, k = 12, box 2e-6, 1e-6; ~1 s) and write the eta ball"""
+    """rerun lemma S's numbers with b5_bounds.inner_rep (--rp, k = 12, box 2e-6, 1e-6; ~1 s) and write the eta ball; the file carries
+    the ball, r_p, the box and (with --L0) the L0 it was made for, which `lemma_s_refuse` compares with the reader's"""
     import b5_bounds as BB
     ctx.prec = 320
     rep = BB.inner_rep(RP, 12, box[0], box[1])
-    out = {"rp": RP, "box": list(box), "N": rep["N"], "lip": float(rep["lip"].upper()), "ok": bool(rep["ok"]), "eta": {}}
+    if rep["ball"] != BALL:
+        raise SystemExit(f"lemma S ran with the ball {rep['ball']}, not {BALL}: b5_bounds read another argv")
+    out = {"rp": RP, "box": list(box), "ball": BALL, "N": rep["N"], "lip": float(rep["lip"].upper()), "ok": bool(rep["ok"]), "eta": {}}
+    if "L0" in OPTS:
+        out["L0"] = OPTS["L0"]
     for (kind, m), (coef, ex) in rep["eta"].items():
         man, e = coef.upper().man_exp()
         out["eta"][f"{kind}{m:+d}"] = [str(man), int(e), int(ex)]
     json.dump(out, open(path, "w"), indent=1)
     ctx.prec = PREC
     return rep, out
+
+
+def lemma_s_refuse(d, path, flow_box):
+    """the reasons (a list; empty = accepted) why the lemma S file `d` is not the reader's own: its ball, r_p and L0 must equal the reader's,
+    its box must contain the reader's parameter box, and lemma S must have passed. A file without a ball is of the default ball (the stored
+    files of chains A to E4); without an L0 it is accepted only for the default ball"""
+    bad = []
+    if d.get("ball", "default") != BALL:
+        bad.append(f"ball {d.get('ball', 'default')} != {BALL}")
+    if d.get("rp") != RP:
+        bad.append(f"r_p {d.get('rp')} != {RP}")
+    own = OPTS.get("L0")
+    if "L0" in d and own is not None:
+        if float(d["L0"]) != float(own):
+            bad.append(f"L0 {d['L0']} != {own}")
+    elif BALL != "default" and ("L0" not in d or own is None):
+        bad.append(f"L0 missing (file {d.get('L0')}, reader {own})")
+    bre, _, bim = flow_box.partition(",")
+    fre, fim = float(d["box"][0]), float(d["box"][1])
+    if not (float(bre) <= fre and float(bim or bre) <= fim):
+        bad.append(f"the reader's box {flow_box} is not inside the file's {d['box']}")
+    if not d.get("ok"):
+        bad.append("lemma S did not pass")
+    return bad
 
 
 def lemma_s_load(path=LS_JSON):
@@ -759,9 +792,17 @@ def setup(box="1.2e-9"):
     """(Ys_mid at the centre x_hat, Ys_ball over K_f = box of half-width 1.2e-9 in Re and Im, mod, eta, N)"""
     ctx.prec = SERPREC
     A0, W0_ = acb(arb(A_STAR)), acb(arb(WF_STAR))
-    if not os.path.exists(LS_JSON):
+    path = OPTS.get("eta", LS_JSON)
+    if "eta" not in OPTS and BALL != "default":
+        print(f"the ball {BALL} needs --eta=FILE, the tube file written by this run (`tube --out=FILE`): refused")
+        sys.exit(1)
+    if "eta" not in OPTS and not os.path.exists(LS_JSON):
         lemma_s_make()
-    ls, eta = lemma_s_load(OPTS.get("eta", LS_JSON))
+    ls, eta = lemma_s_load(path)
+    bad = lemma_s_refuse(ls, path, box)
+    if bad:
+        print(f"the lemma S file {path} is not this run's: " + "; ".join(bad) + ": refused")
+        sys.exit(1)
     N = ls["N"]
     bre, _, bim = box.partition(",")
     bre, bim = arb(bre), arb(bim or bre)
@@ -1031,6 +1072,10 @@ NAMES = ["P+1", "P-1", "F+1", "F-1", "C+0", "C+2", "C-2"]
 def b5_constants():
     z = json.load(open(os.path.join(HERE, B5_Z)))[0]
     st = json.load(open(os.path.join(HERE, OPTS.get("start", B5_START))))[0]
+    for nm, rec in (("--b5", z), ("--start", st)):
+        if rec.get("ball", "default") != BALL:
+            print(f"the {nm} record was made with the lemma S ball {rec.get('ball', 'default')}, this run has {BALL}: refused")
+            sys.exit(1)
     h8 = json.load(open(os.path.join(HERE, H8_JSON)))
     ss = st["supersolution"]
     dl = {"P": h8["delta"]["P"], "F": h8["delta"]["Phi"], "C": h8["delta"]["C"], "v": h8["delta"]["th"]}
@@ -1259,6 +1304,17 @@ def cmd_selfcheck():
     return 0 if ok else 1
 
 
+def cmd_tube():
+    """write lemma S's eta file of this run (ball --ball, r_p --rp, L0 --L0, box 2e-6,1e-6) to --out; never into the repository's stored one"""
+    out = OPTS.get("out")
+    if not out or os.path.realpath(out) == os.path.realpath(LS_JSON):
+        print("tube needs --out=FILE, not the repository's stored lemma S file")
+        return 2
+    rep, d = lemma_s_make(out)
+    print(f"lemma S, r_p = {RP}, ball {BALL}, L0 {OPTS.get('L0')}, box {d['box']}: lip {d['lip']:.5f}, ok {d['ok']}; written to {out}")
+    return 0 if d["ok"] else 1
+
+
 def cmd_series():
     ls, rep = None, None
     ctx.prec = PREC
@@ -1424,6 +1480,8 @@ if __name__ == "__main__":
         sys.exit(cmd_reviewT())
     if CMD == "selfcheck":
         sys.exit(cmd_selfcheck())
+    if CMD == "tube":
+        sys.exit(cmd_tube())
     if CMD == "series":
         sys.exit(cmd_series())
     if CMD == "planted":

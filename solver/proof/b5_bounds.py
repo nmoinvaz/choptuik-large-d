@@ -17,7 +17,9 @@ What is computed (every number an upper bound, rigorous):
      hypothesis (H8)), and the conditions on n.
 
     python3 b5_bounds.py [--kappa=0.3] [--Z=0.008] [--rp=0.14] [--k=12] [--box=1e-9,1e-6] [--n0exp=100] [--gamma=0.3]
-          [--kappa1=0.6] [--rhoW=1e12] [--json=out.json] [--mutate=NAME]
+          [--kappa1=0.6] [--rhoW=1e12] [--ball=default|tight] [--json=out.json] [--mutate=NAME]
+      --ball: lemma S's ball, default 4 F/(1 - lip_0); tight rho <- 1.05 F/(1 - lip(rho)), repeated (at most 12 times) while it falls,
+          each step tested by the same self-map test F + lip rho < rho; the record then has "ball": "tight" (the default's records have no such key)
       --box=re,im: parameter box x^ + [-re, re]^2 + i[-im, im]^2 (complex, so that Cauchy estimates give C^1)
       --n0exp: the run assumes n >= exp(n0exp) (eps0 = e^-n0exp, t0 = e^-2 gamma n0exp) and checks that it is enough
       --rhoW: the a priori radius of the state cells: every state cell is widened by rhoW max(eps0, t0), and the run
@@ -31,6 +33,7 @@ What is computed (every number an upper bound, rigorous):
                         (the dominant coupling) and the run must lose the contraction at the default Z
       --mutate=series   one series coefficient off by 1e-6 relative: lemma S must fail
 """
+import atexit
 import json
 import math
 import os
@@ -50,6 +53,12 @@ ODD, EVEN = BF.ODD, BF.EVEN
 proj = BF.proj
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
+# lemma S's ball: "default" 4 F/(1 - lip_0), or "tight" 1.05 F/(1 - lip(rho)) iterated while it falls (every step is tested by the same
+# self-map test). A program that calls lemma S and rebuilds argv before importing this module must pass --ball on.
+BALL = OPTS.get("ball", "default")
+if BALL not in ("default", "tight"):
+    raise SystemExit(f"--ball={BALL}: expected default or tight")
+_BALL_USED = []
 PREC = 192
 # the data bound assumed in (H8): on the inner arc |W_P| <= dP eps, |W_Phi| <= dF eps r_n, |W_C| <= dC eps,
 # |W_vt| <= dv eps (every harmonic). Leading-order values (b5_data.py): dP ~ 0 (K_1 = 0), dC = A^2/2 = 3.23,
@@ -131,14 +140,32 @@ def _lemma_S(rp, k, A, wf, N, kmins, box):
         rho = 4 * F / (1 - lip0) if lip0 < 1 else arb(1)
         L, comps, kw, rows = FP.lipschitz_and_forcing(sa, P, Q, C, k, rho, wts)
         lip = LS.weighted_norm(L, wts)
+        for _it in range(12 if BALL == "tight" else 0):
+            if not lip < 1:
+                break
+            rho_new = arb((arb("1.05") * F / (1 - lip)).upper())
+            if not rho_new < rho:
+                break
+            rho = rho_new
+            L, comps, kw, rows = FP.lipschitz_and_forcing(sa, P, Q, C, k, rho, wts)
+            lip = LS.weighted_norm(L, wts)
     FP.Maj.BOX = False
     selfmap = F + lip * rho
     ok = bool(lip < 1) and bool(selfmap < rho) and all(lows)
     ctx.prec = PREC
+    _BALL_USED.append(BALL)
     # eta bounds: |eta_j(z)| <= (rho / w_j) |z|^{kw_j} on D
     eta = {cp: (rho / arb(wts[i]), kw[cp]) for i, cp in enumerate(comps)}
     return dict(N=N, k=k, R=R, rp=rp, lip=lip, ok=ok, P=P, Q=Q, C=C, w=w, eta=eta, rho=rho, wts=wts, comps=comps,
-                a_eff=arb(a_eff), A=A, wf=wf)
+                a_eff=arb(a_eff), A=A, wf=wf, ball=BALL)
+
+
+def _say_ball():
+    if _BALL_USED:
+        print(f"b5_bounds: lemma S ball {BALL} ({len(_BALL_USED)} calls)", file=sys.stderr)
+
+
+atexit.register(_say_ball)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -510,6 +537,8 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
                lam=float(lam.upper()), F=float(F.upper()), weights=w, R_phi=float(R_phi.upper()),
                R_C=float(R_C.upper()), TF=float(TF.upper()), Gmax=float(Gmax.upper()),
                ell={k_: float(v.upper()) for k_, v in ell.items()}, ncells=len(cells))
+    if BALL != "default":
+        out["ball"] = BALL                     # absent in the records of the default ball, which stay as they were
     # componentwise super-solution: b_j = F_j + delta_j (data of (H8)), find x with b + L x < x (rigorous); then the
     # bootstrap gives |W_j| <= eps m_j x_j. Done for the data delta = DELTA_REF and for delta = 0 (forcing only).
     Lf = np.array([[float(x_.upper()) for x_ in row] for row in L])

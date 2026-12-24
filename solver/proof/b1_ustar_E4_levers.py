@@ -9,7 +9,7 @@ each the supremum over a cell that contains z.  So a panel may use the largest v
 Nothing else in F' changes: the code below is `b5_path_review.cmd_flow`, textually, with the one line that sets a panel's Gam_Phi
 (and Gam_C's R_C) replaced.  The unchanged line, the same code, with --local=0 must reproduce the record of the chain.
 
-    python3 b1_ustar_E4_levers.py cells --ustar=U --r1=R1 --rp=0.139 --L0=63.7 --json=cells.json     per-cell R_Phi, R_C, T_F (1 min)
+    python3 b1_ustar_E4_levers.py cells --ustar=U --r1=R1 --rp=0.139 --L0=63.7 [--ball=tight] --json=cells.json     per-cell R_Phi, R_C, T_F (1 min)
     python3 b1_ustar_E4_levers.py consts --tight=1.05 <the options of b1_ustar_table.py consts>
     python3 b1_ustar_E4_levers.py flow --cells=cells.json [--local=1|0] [--audit=1] [--mutate=cellswap|scale] <the options of b5_path_review.py flow>
         --audit=1   each panel's local R_Phi is also computed directly, `b5_bounds.run` on the panel's own enclosure (0.5 s a panel); the ratio
@@ -39,6 +39,8 @@ MUT = OPTS.get("mutate")
 
 
 def install_tight(fac):
+    if OPTS.get("ball", "default") != "default":
+        raise SystemExit("--tight=FAC replaces the default ball by source patching; it does not combine with --ball=tight (b5_bounds.py's own option): refused")
     keep = sys.argv
     sys.argv = [keep[0], f"--delta={OPTS.get('delta', '1,1000,10,20')}", "--vtlip=1"]       # b5_bounds parses argv at import, as `consts` sets it
     import b5_bounds as BB
@@ -69,7 +71,8 @@ def cmd_consts():
 def cmd_cells():
     argv = sys.argv[:]
     u, r1, rp, L0 = OPTS["ustar"], OPTS["r1"], OPTS.get("rp", "0.139"), float(OPTS["L0"])
-    sys.argv = [argv[0], "consts", f"--rp={rp}", f"--ustar={u}", f"--r1={r1}", f"--L0={L0}", "--delta=1,1000,10,20"]
+    ball = OPTS.get("ball", "default")
+    sys.argv = [argv[0], "consts", f"--rp={rp}", f"--ustar={u}", f"--r1={r1}", f"--L0={L0}", "--delta=1,1000,10,20"] + ([f"--ball={ball}"] if "ball" in OPTS else [])
     import b1_ustar_table as T
     import b5_bounds as BB
     from flint import arb
@@ -87,7 +90,10 @@ def cmd_cells():
         ys = (float(z.imag.lower()), float(z.imag.upper()))
         th = [math.atan2(y, x) for x in xs for y in ys]
         out.append(dict(i=i, rlo=float(rlo.lower()), rhi=float(rhi.upper()), tlo=min(th), thi=max(th), R_phi=r["R_phi"], R_C=r["R_C"], TF=r["TF"]))
-    json.dump(dict(ustar=u, r1=r1, rp=rp, L0=L0, width=width, cells=out), open(OPTS["json"], "w"), indent=1)
+    rec = dict(ustar=u, r1=r1, rp=rp, L0=L0, width=width, cells=out)
+    if ball != "default":
+        rec["ball"] = ball                                        # absent for the default ball, as in the stored records
+    json.dump(rec, open(OPTS["json"], "w"), indent=1)
     print(f"{len(out)} cells; R_Phi from {min(c_['R_phi'] for c_ in out):.4g} to {max(c_['R_phi'] for c_ in out):.4g}")
     return 0
 
@@ -107,6 +113,9 @@ def cmd_flow():
         for c_ in cells:
             c_["R_phi"] /= 1000.0
             c_["R_C"] /= 1000.0
+    if cj.get("ball", "default") != PR.BALL:
+        print(f"the cells file was made with the lemma S ball {cj.get('ball', 'default')}, this run has {PR.BALL}: refused")
+        return 1
     if cj["ustar"] != PR.U_STAR or cj["rp"] != PR.RP or abs(cj["L0"] - float(PR.OPTS.get("L0", "79"))) > 1e-12:
         print("the cells file is for another u*, r_p or L0: refused")
         return 1
