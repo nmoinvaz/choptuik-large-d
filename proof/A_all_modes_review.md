@@ -350,7 +350,10 @@ below 1 and `join` says NOT CERTAIN (exit 1). The phases are 3.000000 ± 2.1e-03
 **The certificate's records** (`records`, 42 pieces in seven files, code cb468e0f4, J 60, M 31). It does not import
 `mode_cert.py`. The 51 hashes both machines list are those of cb468e0f4 and of the `inf130.json` reviewed here.
 
-    mode_probe.py records inf130.json right.jsonl top1.jsonl top2.jsonl top3.jsonl left1.jsonl left2.jsonl left3.jsonl --rev=cb468e0f4 --op=1
+Run it from the folder of the records, with `REPO` the checkout and `C` the path of `inf130.json` (SHA-256
+b8c874d4107d...; I find no copy in the raw-data repository).
+
+    python $REPO/solver/inner_conv/mode_probe.py records $C right.jsonl top1.jsonl top2.jsonl top3.jsonl left1.jsonl left2.jsonl left3.jsonl --rev=cb468e0f4 --op=1
 
 The contour to 1.5 is `midR.jsonl`, `midT.jsonl`, `top3.jsonl` and `left1` to `left3`.
 
