@@ -9,7 +9,8 @@ is a false root: collect prints it and leaves it out (--mutate=keep writes it), 
 SOLUTION is 1 or 2, as in notes/SECOND_SOLUTION.md. Rows are kept by (solution, D, M); a later log replaces an earlier row.
 The known values: hp/data/delta_all.csv for the first solution; for the second a file with the columns D, Delta, from (--known).
 Seconds are wall times of one Newton run on 3 or 4 threads of busy machines (macbook-air-m3, dh610).
-D is rounded to 12 decimals: the logs of the first walks print sums of steps such as 6.531250000000001, which is the D solved.
+D is rounded to 12 decimals. D_solved is the double the solver used, as the log prints it: walks that add up their steps stand at
+3.067500000000008, not 3.0675, and Delta is the value there (up to 1e-13 from the value at D).
 """
 import csv
 import os
@@ -21,7 +22,7 @@ getcontext().prec = 50
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "rt_values.csv")
 FIRST = os.path.join(HERE, "..", "..", "hp", "data", "delta_all.csv")
-HEAD = ["solution", "D", "M", "Delta", "constraint", "top_harmonics", "seconds", "known", "known_err", "known_from", "difference"]
+HEAD = ["solution", "D", "D_solved", "M", "Delta", "constraint", "top_harmonics", "seconds", "known", "known_err", "known_from", "difference"]
 SOLVED = re.compile(r"SOLVED D (\S+) Delta (\S+)(?: start error \S+)?;? ?(?:M (\d+))?;? ?constraint (\S+), top quarter of harmonics (\S+),")
 NEWTON = re.compile(r"Newton .*; (\d+) unknowns, (\S+) s")
 FALSE_ROOT = Decimal("1e-3")
@@ -43,16 +44,20 @@ def known(path):
         return {Decimal(r["D"]): (r["Delta"], r.get("err", ""), r.get("from", "delta_all.csv")) for r in csv.DictReader(f)}
 
 
+def place(D):
+    return dict(D=f"{round(Decimal(D), 12).normalize():f}", D_solved=D)
+
+
 def read(sol, path):
     secs = size = D = None
     for line in open(path):
         m = LEG.search(line)
         if m:
             D = m[1]
-            yield dict(solution=sol, D=f"{round(Decimal(D), 12).normalize():f}", M=int(m[2]), Delta=m[3], constraint=m[5], top_harmonics=m[4], seconds=m[6])
+            yield dict(solution=sol, **place(D), M=int(m[2]), Delta=m[3], constraint=m[5], top_harmonics=m[4], seconds=m[6])
         m = HIGHER.search(line)
         if m and D:
-            yield dict(solution=sol, D=f"{round(Decimal(D), 12).normalize():f}", M=int(m[1]), Delta=m[2], constraint=m[3], top_harmonics=m[4], seconds=m[5])
+            yield dict(solution=sol, **place(D), M=int(m[1]), Delta=m[2], constraint=m[3], top_harmonics=m[4], seconds=m[5])
         m = NEWTON.search(line)
         if m:
             size, secs = int(m[1]), m[2]
@@ -60,7 +65,7 @@ def read(sol, path):
         if m and "NOT SOLVED" not in line:
             # 7 fields at each of K = 8 nodes, 3 at the centre, 4 at the light cone, mu
             M = int(m[3]) if m[3] else (size - 1) // 63
-            yield dict(solution=sol, D=f"{round(Decimal(m[1]), 12).normalize():f}", M=M, Delta=m[2], constraint=m[4], top_harmonics=m[5], seconds=secs)
+            yield dict(solution=sol, **place(m[1]), M=M, Delta=m[2], constraint=m[4], top_harmonics=m[5], seconds=secs)
 
 
 def compare(r, ref):
