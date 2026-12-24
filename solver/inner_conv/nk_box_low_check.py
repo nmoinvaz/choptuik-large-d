@@ -19,6 +19,8 @@ rebuilds from the equations of section 1 of proof/A_all_box_second.md:
         the two tables of section 14 against the CSV
     nk_box_low_check.py perturb --centre=IN --out=OUT --dw=X --dy=Y --records=DIR --records_out=DIR2 -n=N
         a copy of a centre moved in omega / Y(0, 1), and its records re-tagged: made-up input for cover, not a certificate
+    nk_box_low_check.py compare --record=A.json --record2=B.json [--tol=1e-9]
+        two interval records, key by key (the times and the probe's fields left out)
     nk_box_low_check.py selftest      the pieces that need no centre file, each with a mutation that must fail
 [--mutate=drope|noinv|stale|shiftw] for sample.  Every command exits 0 only when its check holds.
 Needs python-flint; no 80-bit longdouble."""
@@ -741,6 +743,40 @@ def check_perturb(args):
     return 0
 
 
+
+# ------------------------------------------------------------------ two records
+
+def check_compare(args):
+    """compare two interval records key by key: every float to a relative tolerance --tol (default 1e-9), every other value
+    for equality; the times and the probe's fields are left out.  Prints the worst relative difference."""
+    a, b = json.load(open(args.record)), json.load(open(args.record2))
+    tol = float(args.tol)
+    skip = ("seconds", "probe", "probe_ok", "probe_mutate", "versions", "python", "flint")
+    worst = (0.0, "")
+    bad = []
+
+    def walk(x, y, path):
+        nonlocal worst
+        if isinstance(x, dict):
+            for k in x:
+                if k in skip or path == "" and k in ("python", "numpy", "scipy", "flint", "mpmath"): continue
+                if k not in y: bad.append(("missing in the second", path + k)); continue
+                walk(x[k], y[k], path + k + ".")
+        elif isinstance(x, list):
+            if len(x) != len(y): bad.append(("length", path)); return
+            for i, (u, v) in enumerate(zip(x, y)): walk(u, v, path + str(i) + ".")
+        elif isinstance(x, float) and isinstance(y, float):
+            rel = abs(x - y) / max(abs(x), 1e-300)
+            if rel > worst[0]: worst = (rel, path)
+            if rel > tol: bad.append(("float", path, x, y))
+        elif x != y:
+            bad.append(("value", path, x, y))
+    walk(a, b, "")
+    say(f"worst relative difference of a float: {worst[0]:.2e} at {worst[1]}; {len(bad)} entries differ")
+    for x in bad[:10]: say("  " + str(x))
+    return 0 if not bad else 1
+
+
 # ------------------------------------------------------------------ self test of the pieces
 
 def selftest(args):
@@ -811,16 +847,16 @@ def selftest(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["sample", "cover", "selftest", "delta", "table", "perturb"])
+    ap.add_argument("cmd", choices=["sample", "cover", "selftest", "delta", "table", "perturb", "compare"])
     ap.add_argument("--centre"); ap.add_argument("--record"); ap.add_argument("--e")
     ap.add_argument("--K", type=int, default=151); ap.add_argument("--pmax", type=int, default=140)
     ap.add_argument("--parts"); ap.add_argument("--out"); ap.add_argument("--csv"); ap.add_argument("--cache"); ap.add_argument("--note"); ap.add_argument("--dw", default="0"); ap.add_argument("--dy", default="0")
-    ap.add_argument("--records"); ap.add_argument("--records_out"); ap.add_argument("-n", type=int, default=4); ap.add_argument("--D", help="delta: D texts of rows of delta_all.csv, comma separated")
+    ap.add_argument("--records"); ap.add_argument("--records_out"); ap.add_argument("--record2"); ap.add_argument("--tol", default="1e-9"); ap.add_argument("-n", type=int, default=4); ap.add_argument("--D", help="delta: D texts of rows of delta_all.csv, comma separated")
     ap.add_argument("--mutate", choices=["drope", "noinv", "stale", "shiftw", "gap", "join", "endpoint", "radius", "first", "last", "shift", "value"])
     args = ap.parse_args()
     if not __debug__: raise SystemExit("run without -O")
     ctx.prec = 200
-    return {"sample": check_sample, "cover": check_cover, "selftest": selftest, "delta": check_delta, "table": check_table, "perturb": check_perturb}[args.cmd](args)
+    return {"sample": check_sample, "cover": check_cover, "selftest": selftest, "delta": check_delta, "table": check_table, "perturb": check_perturb, "compare": check_compare}[args.cmd](args)
 
 
 if __name__ == "__main__":
