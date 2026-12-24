@@ -77,9 +77,11 @@ allowance 1e-12·base for rounding.
 - As a test, `mode_box_review.py moved` changes one coefficient of Y, or ω, by 1e-7 and computes the fields again. At
   e = 0 and 1/2000 no field moves more than the bound. The bound over the largest change is 1.00 for Y₁ and 2.2 to 6.3
   for the other nonzero fields. With the bound halved (`--mutate=low`) it fails. This is float64 evidence, not a proof.
-- One weak spot: k = 1/(1 − 1.01R/ω) is still formed in float64. At R = 1e-15, k − 1 comes out 2.22e-16 where
-  2.62e-16 is needed. At 5e-14 and 6.14e-13 it is large enough, and the bound gives Y and ω the full R each although
-  they share it. Smallest change: `moved_by` forms k itself from R and ω in its 50 digits.
+- One weak spot, since repaired: k = 1/(1 − 1.01R/ω) was formed in float64. At R = 1e-15, k − 1 comes out
+  2.22e-16 where 2.62e-16 is needed. Commit 7e407acdf adds 1e-15 to k, which covers its rounding.
+- The fields in `out-361/mb2` were started before that. At their R = 5e-14, k is large enough: k − 1 = 1.3323e-14
+  where 1.3123e-14 is needed. The reason is not that rounding is small beside the 1.01. The 1.01 alone leaves
+  1.1e-16, about the size of the rounding, which for this ω goes up.
 
 ## 4. The bordered inverse
 
@@ -150,5 +152,5 @@ python3 mode_box_review.py count P --e=1/4000 --a=-0.1 --want=3
 python3 mode_box_review.py count P --e=1/4000 --a=1.5 --want=1
 python3 mode_box_review.py norms P R
 python3 mode_box_review.py weights /Users/nathan/Source/out-361/mb/f1.npz
-python3 mode_box_review.py moved P --code=mode_box.py
+python3 mode_box_review.py moved P --code=mode_box.py --e=1/4000
 ```
