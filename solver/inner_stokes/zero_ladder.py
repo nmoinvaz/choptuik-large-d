@@ -3,9 +3,11 @@
 x_k = A_k^2, w_k = omega/omega_inf and Delta_k = 1.6438937454 / w_k, and fits of x, w and Delta against k, each zero left
 out in turn and forecast by the others.
 
-    python3 zero_ladder.py [--write] [--mutate=point] [--bar=1e-2]
-        --write     writes data/zero_ladder.csv (k, zero, source, A, x, w, delta, dx, dw, ddelta; the d columns are the
-                    differences from the zero below)
+    python3 zero_ladder.py [--M=7|5] [--z3_m5=A,w] [--write] [--mutate=point] [--bar=1e-2]
+        --M=5       the M = 5 zeros instead: the four known ones (Z1's from HARMONY.md's table, six digits) and the fifth
+                    from --z3_m5 (the located one, `third_zero.py locate`); --M=7 (default) reads the M = 7 tables
+        --write     writes data/zero_ladder.csv (M, k, zero, source, A, x, w, delta, dx, dw, ddelta; the d columns are the
+                    differences from the zero below); with --M=5 it appends the M = 5 rows to the M = 7 ones
         the models, fixed before the data of the fifth zero: P2 and P3 (polynomials of degree 2 and 3 in k) and LN
         (a + b k + c ln(k + 1)), each fitted by la.lstsq (double-double, rounded once to float64) to the other zeros
         the score of a model: the largest leave-one-out error of x, w or Delta, in units of the mean spacing of that
@@ -31,6 +33,24 @@ MODELS = {
     "P3": (4, lambda k: [np.ones_like(k), k, k * k, k ** 3]),
     "LN": (3, lambda k: [np.ones_like(k), k, np.log(k + 1.0)]),
 }
+
+
+M5_HARMONY = [("Z1", "HARMONY.md table, M = 5 (six digits)", 4.361740, 1.195529),
+              ("Z2", "stored M = 5 zero of #1326, third_zero_zeros.csv's start", 4.944904781, 1.281204291)]
+
+
+def table5(z3):
+    """(zero name, source, A, w) at M = 5, k = 0.."""
+    rows = []
+    for r in csv.DictReader(open(os.path.join(DATA, "second_zero_by_M.csv"))):
+        if r["zero"] == "known" and r["M"] == "5" and "(stored)" in r["method"]:
+            rows.append(("known", "second_zero_by_M.csv, M 5", float(r["A"]), float(r["w_over_winf"])))
+        if r["zero"] == "second" and r["M"] == "5" and r["method"].startswith("multiprecision Newton"):
+            rows.append(("second", "second_zero_by_M.csv, M 5, radius 0.12", float(r["A"]), float(r["w_over_winf"])))
+    rows += M5_HARMONY
+    if z3:
+        rows.append(("Z3", "third_zero.py locate, M 5, radius 0.12", z3[0], z3[1]))
+    return rows
 
 
 def table():
@@ -93,7 +113,9 @@ def main():
     argv = sys.argv[1:]
     o = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in argv if a.startswith("--"))
     bar = float(o.get("bar", 1e-2))
-    rows = table()
+    z3 = tuple(float(v) for v in o["z3_m5"].split(",")) if "z3_m5" in o else None
+    Mn = int(o.get("M", 7))
+    rows = table5(z3) if Mn == 5 else table()
     if len(rows) < 4:
         sys.exit(f"only {len(rows)} zeros in the tables, need at least 4")
     base = run(rows, bar)[2]
@@ -105,7 +127,7 @@ def main():
     elif "mutate" in o:
         sys.exit(f"unknown mutation {o['mutate']}")
     qs, sc, worst = run(rows, bar)
-    print(f"{len(rows)} zeros at M = 7: " + ", ".join(f"{r[0]} (A {r[2]:.6f}, w {r[3]:.6f})" for r in rows))
+    print(f"{len(rows)} zeros at M = {Mn}: " + ", ".join(f"{r[0]} (A {r[2]:.6f}, w {r[3]:.6f})" for r in rows))
     for (m, qn), e in sc.items():
         print(f"  {m:2s} {qn:5s} leave-one-out error in spacings: " + " ".join(f"{v:+.2e}" for v in e))
     for m, v in worst.items():
