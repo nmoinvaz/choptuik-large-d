@@ -8,7 +8,8 @@ C2 >= |X' F''| on the ball, C2 r^2/2 + (Z - 1) r + R < 0 gives exactly one zero 
 
 Fields are python-flint balls times rho^j with a remainder bound; the matrix products are float64 with the bound gamma_n |A||B| on their rounding.
 
-    nk_cert.py START.npz J M [--rho=41/1024] [--M2=...] [--S=...] [--mutate=square|shift|inverse]     START from conv.py; exit 0 when it closes"""
+    nk_cert.py START.npz J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--mutate=square|shift|inverse]     START from conv.py; exit 0 when it closes"""
+import json
 import sys
 import time
 from fractions import Fraction
@@ -70,12 +71,19 @@ def integral(f, rho): r = f.rows(); L = f.L; return Fld.of([[acb(0)] * (2 * L + 
 def scale(f, a): return Fld(f.p * a, f.N, f.L, f.e * up(abs(a)) * (1 + 1e-12))
 
 
-def exponential(q, N, L):
-    """exp(q) kept to N, L"""
-    one = Fld.of([[acb(1 if i == L else 0) for i in range(2 * L + 1)]], L); tot = one; t = one; n = q.norm(); k = 0; size = 1.0
-    while size > 1e-45 or k < 4:
-        k += 1; t = scale((t * q).cut(N, L), acb(1) / k); size = t.norm(); r = tot.rows(); w = t.rows(); r += [[acb(0)] * (2 * L + 1)] * (len(w) - len(r)); tot = Fld.of([[a + b for a, b in zip(x, y)] for x, y in zip(r, w + [[acb(0)] * (2 * L + 1)] * (len(r) - len(w)))], L, tot.e + t.e)
-    tot.e += size * n / (k + 1) * np.exp(n) * 1.001; return tot
+def exponential(q, N, L, s=5, d=4, blocks=5):
+    """exp(q) kept to N, L: the Taylor polynomial of exp(q / 2^s) of degree d * blocks - 1, grouped by powers of q^d, then s squarings"""
+    q = scale(q, acb(1) / 2 ** s); wide = lambda f: Fld.of([[acb(0)] * (L - f.L) + list(r) + [acb(0)] * (L - f.L) for r in f.rows()], L, f.e) if f.L < L else f; q = wide(q).cut(N, L)
+    pw = [Fld(acb_poly([0] * L + [1]), 0, L), q]                                        # the constant 1 sits at harmonic 0, index L
+    while len(pw) <= d: pw.append((pw[-1] * q).cut(N, L))
+    n = q.norm(); f = [arb(1)]
+    for k in range(1, d * blocks + 1): f.append(f[-1] * k)
+    def group(b): c = [1 / f[b * d + k] for k in range(d)]; return Fld(sum((pw[k].p * acb(c[k]) for k in range(1, d)), pw[0].p * acb(c[0])), N, L, sum(pw[k].e * up(c[k]) for k in range(d)) * (1 + 1e-12))
+    out = group(blocks - 1)
+    for b in range(blocks - 2, -1, -1): m = (out * pw[d]).cut(N, L); g = group(b); out = Fld(m.p + g.p, N, L, m.e + g.e)
+    out.e += n ** (d * blocks) / up(f[d * blocks]) * np.exp(n) * 1.01
+    for _ in range(s): out = (out * out).cut(N, L)
+    return out
 
 
 def apply_A(f, w): r = f.rows(); return Fld.of([[x / acb(2 * j + 1, (i - f.L) * w) if x != 0 else x for i, x in enumerate(q)] for j, q in enumerate(r)], f.L, f.e)
@@ -88,25 +96,35 @@ def fields(Y, w, rho, N, L):
 
 def main():
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; J, M = int(a[1]), int(a[2]); fr = Fraction(kw.get("rho", "41/1024")); rho = arb(fr.numerator) / fr.denominator; rf = float(fr); t0 = time.time(); say = lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True)
-    N, L = J + int(kw.get("dN", 36)), M + int(kw.get("dL", 60)); M2 = int(kw.get("M2", M + 48)) // 2 * 2 + 1; Fld.S = 4 * max(L, 2 * M) + 3; KAPPA = float(kw.get("kappa", 1)); assert J < N
+    Jc, Mc = int(kw.get("Jc", J)), int(kw.get("Mc", M)); assert Jc >= J and Mc >= M and (Mc - M) % 2 == 0
+    N, L = Jc + int(kw.get("dN", 40)), Mc + int(kw.get("dL", 60)); M2 = int(kw.get("M2", M + 48)) // 2 * 2 + 1; Fld.S = 4 * max(L, 2 * Mc) + 3; KAPPA = float(kw.get("kappa", 1)); assert J < N
     q, x = conv.load(a[0]); D, w = q.unpack(x); s = P.Inner(J, M, rf, N, L); y = np.zeros((J + 1, 2 * M + 1), complex); i, l = min(J, q.J) + 1, min(M, q.L); y[:i, M - l:M + l + 1] = D[:i, q.L - l:q.L + l + 1] * ((rf / q.rho) ** np.arange(i))[:, None]
     y, w, _ = P.newton(s, y, w, it=3); m = np.arange(-M, M + 1); odd = m % 2 == 1; mo = m[odd]; n = (J + 1) * len(mo)
     # the centre: real, refined with the float inverse until the residual on the block is far below its norm's inverse
-    f, fl = s.F(y, w); Jm = np.zeros((n + 1, n + 1), complex); Jm[:n, :n] = np.eye(n) - s.K(y, w, fl, J, M, J, M); Jm[:n, n] = P.block(s.dw(w, fl, J, M), M); k0 = [int(np.nonzero(mo == v)[0][0]) for v in (-1, 1)]; Jm[n, k0] = 1; X = np.linalg.inv(Jm); g = np.concatenate([np.arange(n).reshape(J + 1, -1)[:, ::-1].ravel(), [n]]); X = (X + X[np.ix_(g, g)].conj()) / 2; X = X * 1.7 if mutate == "inverse" else X; say("inverse of the block:", n + 1)
-    Ya = [[acb(float(v.real), float(v.imag)) for v in r] for r in y]; w = arb(float(w))
-    for it in range(12):
-        Ya = [[((r[i] + r[2 * M - i].conjugate()) / 2).mid() if (i - M) % 2 else acb(0) for i in range(2 * M + 1)] for r in Ya]; Ya[0][M + 1] = acb(0, Ya[0][M + 1].imag); Ya[0][M - 1] = -Ya[0][M + 1]
-        Y = Fld.of(Ya, M); c, W, Z, G = fields(Y, w, rho, N, L); AG = apply_A(G, w); r = AG.rows(); big = [[(Y0 - v) for Y0, v in zip(p, q[L - M:L + M + 1])] for p, q in zip(Ya, r)]
-        size = up(sum((abs(v) for p in big for v in p), arb(0))); say(f"centre {it}: |F| on the block {size:.1e}")
-        if size < float(kw.get("goal", 1e-26)) or it > 5: break
-        v = np.array([complex(z.mid()) for p in big for z in p[(M + 1) % 2::2]] + [0]); d = X @ v; Ya = [[z - (acb(float(d[j * len(mo) + (i - (M + 1) % 2) // 2].real), float(d[j * len(mo) + (i - (M + 1) % 2) // 2].imag)) if (i - M) % 2 else 0) for i, z in enumerate(p)] for j, p in enumerate(Ya)]; w = (w - arb(float(d[n].real))).mid()
-    if mutate == "shift": w = w + arb(1e-7); c, W, Z, G = fields(Y, w, rho, N, L); AG = apply_A(G, w); r = AG.rows(); big = [[(Y0 - v) for Y0, v in zip(p, q[L - M:L + M + 1])] for p, q in zip(Ya, r)]
+    f, fl = s.F(y, w); Jm = np.zeros((n + 1, n + 1), complex); Jm[:n, :n] = np.eye(n) - s.K(y, w, fl, J, M, J, M); Jm[:n, n] = P.block(s.dw(w, fl, J, M), M); k0 = [int(np.nonzero(mo == v)[0][0]) for v in (-1, 1)]; Jm[n, k0] = 1; X = np.linalg.inv(Jm); g = np.concatenate([np.arange(n).reshape(J + 1, -1)[:, ::-1].ravel(), [n]]); X = (X + X[np.ix_(g, g)].conj()) / 2; X = X * 2.1 if mutate == "inverse" else X; say("inverse of the block:", n + 1)
+    dm = Mc - M; o1 = (Mc + 1) % 2; Ya = [[acb(0)] * (2 * Mc + 1) for _ in range(Jc + 1)]; w = arb(float(w))
+    for j in range(J + 1): Ya[j][dm:dm + 2 * M + 1] = [acb(float(v.real), float(v.imag)) for v in y[j]]
+    def defect(): Y = Fld.of(Ya, Mc); f = fields(Y, w, rho, N, L); AG = apply_A(f[3], w); r = AG.rows(); return Y, f, AG, r, [[(Y0 - v) for Y0, v in zip(p, q[L - Mc:L + Mc + 1])] for p, q in zip(Ya, r)]
+    inblock = lambda big: [z for p in big[:J + 1] for z in p[dm:dm + 2 * M + 1][(M + 1) % 2::2]]
+    last = np.inf
+    for it in range(int(kw.get("its", 60))):
+        Ya = [[((r[i] + r[2 * Mc - i].conjugate()) / 2).mid() if (i - Mc) % 2 else acb(0) for i in range(2 * Mc + 1)] for r in Ya]; Ya[0][Mc + 1] = acb(0, Ya[0][Mc + 1].imag); Ya[0][Mc - 1] = -Ya[0][Mc + 1]
+        Y, (c, W, Z, G), AG, r, big = defect(); size = up(sum((abs(v) for p in big for v in p), arb(0))); say(f"centre {it}: |F| {size:.1e}")
+        if size < float(kw.get("goal", 1e-26)) or it > 6 and size > last / 1.5: break
+        last = size; d = X @ np.array([complex(z.mid()) for z in inblock(big)] + [0]); k = 0
+        for j in range(Jc + 1):
+            for i in range(o1, 2 * Mc + 1, 2):
+                if j <= J and dm <= i <= dm + 2 * M: Ya[j][i] = Ya[j][i] - acb(float(d[k].real), float(d[k].imag)); k += 1
+                else: Ya[j][i] = Ya[j][i] - big[j][i]
+        w = (w - arb(float(d[n].real))).mid()
+    if mutate == "shift": w = w + arb(1e-6); Y, (c, W, Z, G), AG, r, big = defect()
+    if "save" in kw: json.dump(dict(rho=str(fr), omega=w.str(60, radius=False), Y=[[j, i - Mc, float(z.real), float(z.imag)] for j, p in enumerate(Ya) for i, z in enumerate(p) if (i - Mc) % 2 and abs(complex(z)) > 1e-40]), open(kw["save"], "w"))
     # R = |X' F(x0)|: the block through X, the rest as it is
-    out = up(sum((abs(v) for j, p in enumerate(r) for i, v in enumerate(p) if j > J or abs(i - L) > M), arb(0))); wx = np.abs(X).copy(); wx[n] *= KAPPA; col = wx.sum(0) * (1 + 1e-10); Xn = max(1.0, col.max()); wf = up(w)
-    R = float((col[:n] * np.array([up(abs(z)) for p in big for z in p[(M + 1) % 2::2]])).sum()) * 1.001 + out + AG.e * Xn
-    nY, nc, nW, nG = Y.norm(), c.norm(), W.norm(), G.norm(); say(f"rho {rf:.6f} J {J} M {M}: |Y| {nY:.3f}, |c| {nc:.4f}, |cY| {nW:.3f}, |cZ| {nG:.3f}, |X| {Xn:.2e}; left out: c {c.e:.0e}, cZ {G.e:.0e}; residual outside the block {out:.2e}; R {R:.2e}")
+    out = up(sum((abs(v) for j, p in enumerate(r) for i, v in enumerate(p) if j > Jc or abs(i - L) > Mc), arb(0)) + sum((abs(v) for j, p in enumerate(big) for i, v in enumerate(p) if j > J or abs(i - Mc) > M), arb(0))); wx = np.abs(X).copy(); wx[n] *= KAPPA; col = wx.sum(0) * (1 + 1e-10); Xn = max(1.0, col.max()); wf = up(w)
+    R = float((col[:n] * np.array([up(abs(z)) for z in inblock(big)])).sum()) * 1.001 + out + AG.e * Xn
+    nY, nc, nW, nG = Y.norm(), c.norm(), W.norm(), G.norm(); say(f"rho {rf:.6f} J {J} M {M}: |Y| {nY:.3f}, |c| {nc:.4f}, |cY| {nW:.3f}, |cZ| {nG:.3f}, |X| {Xn:.2e}; left out: c {c.e:.0e}, cZ {G.e:.0e}; defect outside the block {out:.2e}; R {R:.2e}")
     # Z, the columns: j <= J + 1 and 0 < mu <= M2 (mu < 0 by symmetry) from float matrices, with the cuts bounded by the fields' tails
-    cf, ec = c.floats(); Wf_, eW = W.floats(); Gf, eG = G.floats(); yf, eY = Y.floats(); w0 = float(w); ew = up(w - arb(w0)); Lm = M2 + int(kw.get("dm", max(32, M + 1))); N1 = J + int(kw.get("d1", 24)); g4 = lambda k: 4 * (k + 4) * U * 1.01; J1 = J + 1
+    cf, ec = c.floats(); Wf_, eW = W.floats(); Gf, eG = G.floats(); yf, eY = Y.floats(); w0 = float(w); ew = up(w - arb(w0)); Lm = M2 + int(kw.get("dm", 34)); N1 = J + int(kw.get("d1", 24)); g4 = lambda k: 4 * (k + 4) * U * 1.01; J1 = J + 1
     mu = lambda l, p: (lambda v: v[v % 2 == p])(np.arange(-l, l + 1)); mm, me = mu(Lm, 1), mu(Lm, 0); mi = mu(M2, 1); mi = mi[mi > 0]; q1, q0 = len(mm), len(me)
 
     def toep(f, Na, ra, Nb, rb):
@@ -133,10 +151,10 @@ def main():
             if axis: h = len(v) // 2; v = np.concatenate([v[h:h + 1], v[h + 1:] + v[h - 1::-1]]) if h else v
             tot[:len(v)] += x * v
         w_ = np.concatenate([tot[::-1].cumsum()[::-1][1:], [0.0]]) * (1 + 1e-9) + 1e-30; return lambda s: w_[min(int(s), len(w_) - 1)] if s >= 0 else np.inf
-    allk = [(1 / rf, (cf, cf)), (0.5, (cf, Wf_, yf)), (rf / 2, (Gf, yf))]; far, farj = spread(1, allk), spread(0, allk); first, onec = spread(1, [(1, (cf,)), (rf / 2, (Wf_, yf))]), spread(1, [(1, (cf,))])
+    allk = [(1 / rf, (cf, cf)), (0.5, (cf, Wf_, yf)), (rf / 2, (Gf, yf))]; far, farj = spread(1, allk), spread(0, allk); first, onec = spread(1, [(1, (cf,)), (rf / 2, (Wf_, yf))]), spread(1, [(1, (cf,))]); tY = spread(1, [(1, (yf,))])
     cut = np.array([far(Lm - v) / (Lm * w0) + farj(N1 - j - 1) / (2 * N1 + 3) for j, v in zip(ji, mc)])                   # out of the box, so out of the block; the shift in the power is N1 - j or more
-    back = np.tile(np.array([first(Lm - v) / rf * (Xn * onec(Lm - M) + nc) for v in mi]), J1 + 1)                                  # through a middle harmonic above Lm and back: into the block, or beside it
-    op = nc * nc / rf + nc * nW * nY / 2 + rf / 2 * nG * nY; err = 1.01 * Xn * (2 * nc * ec / rf + (ec * nW * nY + nc * eW * nY + nc * nW * eY) / 2 + rf / 2 * (eG * nY + nG * eY) + 3 * op * (ew / w0 + 1e-14)); Zc = Zc + cut + back + err; assert Lm - M2 > M; z1, z2 = Zc[inside], Zc[~inside]
+    back = np.tile(np.array([first(Lm - v) / rf * (Xn * onec(Lm - M) + nc) + rf / 2 * tY(Lm - v) * Xn * (nc * nW / rf + nG) for v in mi]), J1 + 1)                                  # through a middle harmonic above Lm and back: into the block, or beside it; and through an even one
+    op = nc * nc / rf + nc * nW * nY / 2 + rf / 2 * nG * nY; err = 1.01 * Xn * (2 * nc * ec / rf + (ec * nW * nY + nc * eW * nY + nc * nW * eY) / 2 + rf / 2 * (eG * nY + nG * eY) + 3 * op * (ew / w0 + 1e-14)); Zc = Zc + cut + back + err; z1, z2 = Zc[inside], Zc[~inside]
     a1, a2 = z1.argmax(), z2.argmax(); say(f"columns of the block: {z1.max():.4f} at j {ji[inside][a1]}, mu {mc[inside][a1]}; next to it (mu <= {M2}): {z2.max():.4f} at j {ji[~inside][a2]}, mu {mc[~inside][a2]}; of these rounding {rnd.max():.1e}, cuts {cut.max():.1e}, back {back.max():.1e}, the fields' errors {err:.1e}")
     high = nc * nc / rf / (2 * J + 3) + rf / 2 * nY / (J + 3) * (nc * nW / rf + nG) / (2 * J + 5)                                                        # j >= J + 2, every mu
     def beyond(s): a = (M2 + 2 - s) * w0; return nc * nc / rf * (1 / (2 * a) + 1 / a ** 2) + nc * nW * nY / 2 * (1 / (2 * a) + 1 / a ** 2) + rf / 2 * nY * nG / a + far(s) + first(s) * nc / rf + Xn * far(M2 + 1 - M)
