@@ -17,8 +17,9 @@ and the lateral Stokes jump of ../inner_stokes/lateral_np.py (double precision, 
 The numbers are midpoints in float64 after the series; the series are exact to PREC bits (error of no concern beside the
 fit). Needs no 80-bit longdouble.
 
-    stokes_link.py M OUT.csv [--prec=1200] [--Jz=200] [--J=260] [--deltas=1e-3,1e-4] [--r1=0.25] [--mutate=sign|shuffle]
-                                                                        exit 1 when a criterion fails
+    stokes_link.py 1 data/stokes_link.csv --prec=1200                    about 4 min; writes the M = 1 rows
+    stokes_link.py 3 data/stokes_link.csv --prec=1500                    about 1 h; rows of the other M in the file are kept
+    options: [--Jz=200] [--J=260] [--deltas=1e-3,1e-4] [--r1=0.25] [--mutate=sign|shuffle]; exit 1 when a criterion fails
 
 M is 1 or 3. --mutate=sign flips the sign of the exponents (gamma = 1/2 + E/2): criterion C2 must fail.
 --mutate=shuffle pairs each point's amplitudes with the jump of another point: criterion C3 must fail."""
@@ -195,7 +196,8 @@ def main():
     for k, g in enumerate(res[0][8]): add("exponent", "w+", deltas[0], f"gamma{k}", f"{complex(g).real:.10f}{complex(g).imag:+.10f}j")
     # exponents against a free fit of the leading growth: the real part of gamma against the log-slope
     worst = max(r[3] for r in res)
-    check("C2 exponents", worst < 1e-6, f"late coefficients fit with the predicted gamma_k: worst relative residual {worst:.1e} over {len(res)} points; worst window shift {max(r[4] for r in res):.1e}")
+    wshift = max(r[4] for r in res)       # the residual alone is no test: 16 free amplitudes fit any smooth sequence on a narrow window; the amplitudes' change between two windows is
+    check("C2 exponents", worst < 1e-6 and wshift < 1e-6, f"late coefficients fit with the predicted gamma_k: worst relative residual {worst:.1e}, worst change of the amplitudes between the windows j 190..260 and 170..240 {wshift:.1e}, over {len(res)} points")
     g = [r[7][-1] for r in res if r[1] == deltas[0]]
     check("C1b growth off the zero", min(g) > 1.5, f"ratio/j at j = 250 at {deltas[0]:g} off the zero: {min(g):.3f} to {max(g):.3f}")
 
