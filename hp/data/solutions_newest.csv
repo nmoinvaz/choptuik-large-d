@@ -1,92 +1,100 @@
-solution,D,Delta,M,grade,source
-second,7.5,3.96017336157175,96,solved,"form S, dh370 (I1326 second solution toward D 3)"
-second,7.4375,3.987253499,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
-second,7.375,4.014972412,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
-second,7.25,4.072419284,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
-second,7.125,4.13271050962,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
-second,7.0625,4.16398935643,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
-second,7.03125,4.17992451627,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
-second,7,4.19606179661,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
-second,6.9375,4.22895814985,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
-second,6.875,4.26271022262,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
-second,6.5,4.485220692029,48,preliminary,"form S, 13 harmonics free, dh370"
-second,45,1.86064986135,32 or 48,solved,own-tail solves (I1326-ladder)
-second,46,1.85283624443,32 or 48,solved,own-tail solves (I1326-ladder)
-second,47,1.84535433556,32 or 48,solved,own-tail solves (I1326-ladder)
-third,45,1.87158375284,32 or 48,solved,own-tail solves (I1326-ladder)
-third,46,1.86095503719,32 or 48,solved,own-tail solves (I1326-ladder)
-third,47,1.85078778414,32 or 48,solved,own-tail solves (I1326-ladder)
-third,74,1.6811372963936,32 or 48,solved,own-tail solves (I1326-ladder)
-fourth,45,1.8916690978,32 or 48,solved,own-tail solves (I1326-ladder)
-fourth,46,1.8784994391052,32 or 48,solved,own-tail solves (I1326-ladder)
-fourth,47,1.86591142646,32 or 48,solved,own-tail solves (I1326-ladder)
-fourth,50,1.8312722984,32 or 48,solved,own-tail solves (I1326-ladder)
-fourth,74,1.6572561270093,32 or 48,solved,own-tail solves (I1326-ladder)
-fifth,45,1.918052214022,32 or 48,solved,own-tail solves (I1326-ladder)
-fifth,46,1.902511965877,32 or 48,solved,own-tail solves (I1326-ladder)
-fifth,47,1.887675199925,32 or 48,solved,own-tail solves (I1326-ladder)
-fifth,50,1.846894012671,32 or 48,solved,own-tail solves (I1326-ladder)
-fifth,51,1.834417026471,32 or 48,solved,own-tail solves (I1326-ladder)
-fifth,63,1.7166614824,32 or 48,solved,own-tail solves (I1326-ladder)
-fifth,68,1.6802200450,32 or 48,solved,own-tail solves (I1326-ladder)
-fifth,74,1.6431440885483,32 or 48,solved,own-tail solves (I1326-ladder)
-sixth,48,1.899172321578,48,solved,own-tail solves (I1326-ladder)
-sixth,50,1.8675536802823,64,solved,own-tail solves (I1326-ladder)
-sixth,74,1.6359689697732,32,solved,own-tail solves (I1326-ladder)
-seventh,74,1.632482890953,32,unconfirmed,own-tail solves (I1326-ladder)
-sixth,59.00000001,1.75762481324431568122649064651,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,59.00100001,1.75761454883145579207500804025,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,59.00500001,1.75757349481821741014623494748,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,59.008590562433,1.7575366481285033857756167467,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,59.022952772165,1.75738930824796654656516961089,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,59.080401611093,1.75680069776879120405097536247,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,59.310196966805,1.75445817624320224916582320406,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,60.229378389653,1.74527478980141215790886153449,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,60.689378389653,1.74078802828221150790352286685,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,60.919378389653,1.73857116040654845806364678985,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,61.494093128258,1.73310733166234456437597348207,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,61.78145049756,1.73041515409691041004423714805,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,62.01145049756,1.72827907687980288534504452234,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,62.37745049756,1.72491375952495522133654110666,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,62.74345049756,1.72158932440393069009694441682,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-sixth,62.97345049756,1.71952078072393932398314238695,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
-fourth,inf,1.2986141345,,estimate,ladder_high_D_limit.csv
-fifth,inf,1.22822,,estimate,"fit by hand, +- 1e-5 (I1326 highladder report)"
-second,inf,1.496022781007737,,solved,"nk_point.py, all harmonics (I361-second-dh370), in review"
-first,inf,1.6438937451253575,,solved,proof/A_all.md
-first,3.00584375,1.99365853251810568473,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00578125,1.99252070530316569940,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00571875,1.99138099228341875326,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00565625,1.99023942328489068328,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00559375,1.98909603031507804858,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00553125,1.98795084770527961922,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00546875,1.98680391227035533714,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00540625,1.98565526345394033566,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00534375,1.98450494346741675252,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00528125,1.98335299747284762952,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00521875,1.98219947379373071942,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00515625,1.98104442410391459233,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00509375,1.97988790357836246481,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-second,7.6875,3.8825514520222217,96,solved,"form S, dh370 (I1326 second solution toward D 3)"
-second,7.5625,3.933710107625404,96,solved,"form S, dh370 (I1326 second solution toward D 3)"
-first,3.00503125,1.9787299711134268748,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-first,3.00496875,1.9775706896615173018,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-sixth,59,1.757624813346961642,48,solved,own-tail solves (I1326-ladder)
-sixth,63,1.719281872341486,48,solved,own-tail solves (I1326-ladder)
-first,3.00490625,1.9764101264856530880784608885,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
-second,7.46875,3.973634974709797,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.4453125,3.983834007143587,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.41796875,3.995845984688768,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.37890625,4.013220837779388,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.3203125,4.039768442201730,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.26171875,4.066915989057117,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.2109375,4.090945007730812,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.16796875,4.111651569752236,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.12890625,4.130781264247014,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.08984375,4.15020894797721,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.046875,4.1719319073827785,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,7.00390625,4.194033452891245,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,6.9609375,4.216523479416918,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,6.921875,4.237314667967434,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,6.88671875,4.256315013204248,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
-second,6.8515625,4.275594625141815,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+solution,D,Delta,method,M,grade,source
+second,7.5,3.96017336157175,Gundlach,96,solved,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.4375,3.987253499,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.375,4.014972412,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.25,4.072419284,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.125,4.13271050962,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.0625,4.16398935643,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.03125,4.17992451627,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7,4.19606179661,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,6.9375,4.22895814985,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,6.875,4.26271022262,Gundlach,64,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,6.5,4.485220692029,Gundlach,48,preliminary,"form S, 13 harmonics free, dh370"
+second,45,1.86064986135,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+second,46,1.85283624443,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+second,47,1.84535433556,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+third,45,1.87158375284,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+third,46,1.86095503719,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+third,47,1.85078778414,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+third,74,1.6811372963936,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fourth,45,1.8916690978,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fourth,46,1.8784994391052,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fourth,47,1.86591142646,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fourth,50,1.8312722984,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fourth,74,1.6572561270093,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fifth,45,1.918052214022,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fifth,46,1.902511965877,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fifth,47,1.887675199925,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fifth,50,1.846894012671,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fifth,51,1.834417026471,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fifth,63,1.7166614824,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fifth,68,1.6802200450,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+fifth,74,1.6431440885483,Gundlach,32 or 48,solved,own-tail solves (I1326-ladder)
+sixth,48,1.899172321578,Gundlach,48,solved,own-tail solves (I1326-ladder)
+sixth,50,1.8675536802823,Gundlach,64,solved,own-tail solves (I1326-ladder)
+sixth,74,1.6359689697732,Gundlach,32,solved,own-tail solves (I1326-ladder)
+seventh,74,1.632482890953,Gundlach,32,unconfirmed,own-tail solves (I1326-ladder)
+sixth,59.00000001,1.75762481324431568122649064651,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.00100001,1.75761454883145579207500804025,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.00500001,1.75757349481821741014623494748,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.008590562433,1.7575366481285033857756167467,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.022952772165,1.75738930824796654656516961089,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.080401611093,1.75680069776879120405097536247,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.310196966805,1.75445817624320224916582320406,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,60.229378389653,1.74527478980141215790886153449,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,60.689378389653,1.74078802828221150790352286685,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,60.919378389653,1.73857116040654845806364678985,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,61.494093128258,1.73310733166234456437597348207,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,61.78145049756,1.73041515409691041004423714805,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,62.01145049756,1.72827907687980288534504452234,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,62.37745049756,1.72491375952495522133654110666,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,62.74345049756,1.72158932440393069009694441682,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,62.97345049756,1.71952078072393932398314238695,Gundlach,48,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+fourth,inf,1.2986141345,inner,,estimate,ladder_high_D_limit.csv
+fifth,inf,1.22822,inner,,estimate,"fit by hand, +- 1e-5 (I1326 highladder report)"
+second,inf,1.496022781007737,series,,solved,"nk_point.py, all harmonics (I361-second-dh370), in review"
+first,inf,1.6438937451253575,series,,solved,proof/A_all.md
+first,3.00584375,1.99365853251810568473,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00578125,1.99252070530316569940,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00571875,1.99138099228341875326,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00565625,1.99023942328489068328,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00559375,1.98909603031507804858,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00553125,1.98795084770527961922,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00546875,1.98680391227035533714,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00540625,1.98565526345394033566,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00534375,1.98450494346741675252,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00528125,1.98335299747284762952,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00521875,1.98219947379373071942,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00515625,1.98104442410391459233,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00509375,1.97988790357836246481,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+second,7.6875,3.8825514520222217,Gundlach,96,solved,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.5625,3.933710107625404,Gundlach,96,solved,"form S, dh370 (I1326 second solution toward D 3)"
+first,3.00503125,1.9787299711134268748,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00496875,1.9775706896615173018,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+sixth,59,1.757624813346961642,Gundlach,48,solved,own-tail solves (I1326-ladder)
+sixth,63,1.719281872341486,Gundlach,48,solved,own-tail solves (I1326-ladder)
+first,3.00490625,1.9764101264856530880784608885,Choptuik tilted,384,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+second,7.46875,3.973634974709797573283977,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.4453125,3.983834007143587361637125,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.41796875,3.995845984688768114688396,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.37890625,4.013220837779388041904834,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.3203125,4.039768442201730261715216,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.26171875,4.066915989057116980520916,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.2109375,4.090945007730811849780436,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.16796875,4.111651569752236095159496,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.12890625,4.130781264247014611551957,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.08984375,4.150208947977209376827795,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.046875,4.171931907382778903169469,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,7.00390625,4.194033452891245002323443,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.9609375,4.216523479416918200460441,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.921875,4.237314667967433600513938,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.88671875,4.256315013204247943514027,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.8515625,4.275594625141814525236418,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,8,3.764091626569094901755978659806542,Gundlach,128,solved,"form S, mm5 (I1326-s2-mm5 d8_128)"
+second,6.81640625,4.295159615802903781238562,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.78125,4.315016266411556674680904,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.765625,4.323936745672799270501365,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.7421875,4.337429139708327235333126,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.71875,4.351057307478673396605974,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.69921875,4.362519284548831263380879,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
+second,6.68359375,4.371758558812712450739563,Choptuik tilted,96,solved,"form A on tilted lines, mm5 (I1326-s2-mm5)"
