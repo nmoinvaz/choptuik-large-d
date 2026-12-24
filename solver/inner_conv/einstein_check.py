@@ -13,6 +13,7 @@ The equations are used in Ricci form, R_ab = 2n d_a phi d_b phi and box phi = 0,
      every component, K included (it is not imposed); then the past cone as the periodic orbit of omega x' = x - c
 
     einstein_check.py [--only=1,2,3,4] [--mutate=kinetic|sign|energy|angular|power]
+    einstein_check.py --only=6 [--mutate=angle]                                                two estimates for the region beyond |u| = rho
     einstein_check.py --only=5 --state=STATE.npz [--rho=0.036] [--tol=1e-6] [--mutate=omega|kinetic]
 exit 1 when a check fails"""
 import sys
@@ -21,7 +22,7 @@ import sympy as sp
 
 kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--"))
 mutate, only = kw.get("mutate"), set(kw.get("only", "1,2,3,4").split(","))
-assert mutate in (None, "kinetic", "sign", "energy", "angular", "power", "omega")
+assert mutate in (None, "kinetic", "sign", "energy", "angular", "power", "omega", "angle")
 bad = 0
 
 
@@ -92,6 +93,16 @@ def part5():
     print(f"5. D = {n + 2:.6g}: {s.M} harmonics, {s.J} powers, Delta {2 * np.pi / w:.12f}; u up to rho = {rho:.5f}, {len(ug)} x {len(tg)} points")
     for k, (v, z0) in res.items(): q = np.abs(v).max() / np.abs(z0).max(); check(f"{k}: largest residual over the largest term {q:.1e}", q < tol)
     cone(np, cc, Ec, mu, w, e, rho, n, ev)
+
+
+def part6():
+    """two estimates of the review's section 6(b): the growth factor of p from x_rho to infinity by its rate n c/(2 x (x - c)) with c = c_max; the variable w = -t/sqrt(t^2 + kappa r^2)"""
+    import numpy as np
+    print("6. beyond |u| = rho")
+    rho, cm = 37 / 1024, 1.188                                             # c_max: data/cone_margin.csv
+    for n in (60, 250, 1000): x = np.sqrt(n * rho); print(f"  n {n}: x_rho {x:.3f}, integral of n c/(2 x (x - c)) = -(n/2) ln(1 - c/x_rho) = {-n / 2 * np.log(1 - cm / x):.1f}")
+    u = 0.09 * np.exp(1j * np.radians(127 if mutate != "angle" else 175)); d = np.abs(1 - (1 + np.geomspace(1e-3, 1e6, 4000) * u) ** -0.5)
+    check(f"the singularities at |u| = 0.09, 127 degrees have |1 - w| < 1 for kappa n from 1e-3 to 1e6 (largest {d.max():.4f}), and t = 0 has |1 - w| = 1", d.max() < 1)
 
 
 def cone(np, cc, Ec, mu, w, e, rho, n, ev):
@@ -228,5 +239,7 @@ if "4" in only:
         check(nm + " (6 random rational points of the jet space, exact)", all(q == 0 for q in v), "" if all(q == 0 for q in v) else f"   {v[:2]}")
 if "5" in only:
     part5()
+if "6" in only:
+    part6()
 print("all ok" if not bad else f"{bad} checks failed")
 sys.exit(1 if bad else 0)

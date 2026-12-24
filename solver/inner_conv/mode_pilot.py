@@ -13,7 +13,8 @@ lam and lam + 2 i omega are the same mode, and the modes with even harmonics in 
     mode_pilot.py STATE.npz --zeros=0,1,2.003 [--box=J:M] [--want=0,1,2.0030045 --tol=1e-6]       the zeros next to the starts, and the known vectors
     mode_pilot.py STATE.npz --count=a:b:c:d,... [--want=3,0]                                       winding of det(1 - K) on Re a..b, Im c..d (in units of omega)
     mode_pilot.py STATE.npz --arcs=-0.1:16:4 --norms=1                                         what a proof of the count would need
-    [--rho=0.036] [--mutate=half|energy|center]          half: lam left out of B; energy: d = 0; center: the time shift tested with 2T + omega d_theta     exit 1 when a check fails"""
+    [--rho=0.036] [--csv=data/mode_pilot.csv] [--mutate=half|energy|center]          half: lam left out of B; energy: d = 0; center: the time shift tested with 2T + omega d_theta     exit 1 when a check fails"""
+import os
 import sys
 import time
 
@@ -54,7 +55,7 @@ def conv2(A, B):
 
 class Modes:
     def __init__(s, state, J, M, rho, dL=12):
-        q, x = conv.load(state); Dc, w = q.unpack(x); s.e, s.w, s.J, s.M, s.rho = q.e, w, J, M, rho; e = q.e; e1 = e / (1 - e); L = M + dL
+        q, x = conv.load(state); Dc, w = q.unpack(x); s.e, s.w, s.J, s.M, s.rho, s.Ms = q.e, w, J, M, rho, q.M; e = q.e; e1 = e / (1 - e); L = M + dL
         N = max(J, q.J) + 1; Y = np.zeros((N, 2 * 4 * L + 1), complex); a = Dc[:q.J + 1, :-1] * ((rho / q.rho) ** np.arange(q.J + 1))[:, None]; Y[:q.J + 1, 4 * L - q.L:4 * L + q.L + 1] = a
         E, c, Z, _ = fields(Y, w, e, rho); mul = conv2; up = lambda f: rho * np.vstack([np.zeros((1, f.shape[1])), f[:-1]]); one = lambda f: f + e1 * up(mul(E, f))
         P = (mul(Y, Y) + e * up(mul(Z, Z))) / 2; s.f = dict(Y=Y, c=c, W=mul(c, Y), G=mul(c, Z), Y1=one(Y), Z1=e * up(one(Z)), R1=e1 * up(P - 2 * E)); s.Y = Y
@@ -95,6 +96,13 @@ class Modes:
         return v[s.jo[s.inn], s.mo[s.inn] + h]
 
 
+def row(m, kind, where, value, note):
+    """one line of the table --csv=FILE (data/mode_pilot.csv)"""
+    if "csv" not in kw: return
+    new = not os.path.exists(kw["csv"]); D = "inf" if not m.e else f"{1 / m.e + 2:.10g}"
+    with open(kw["csv"], "a") as h: h.write(("D,harmonics_of_state,j_max,mu_max,rho,kind,where,value,note\n" if new else "") + f"{D},{m.Ms},{m.J},{m.M},{m.rho:.6f},{kind},{where},{value},{note}\n")
+
+
 def zero(m, lam, rng):
     """a zero of 1/(a^T F^-1 b), by secants"""
     n = len(m.inn); a, b = rng.normal(size=n), rng.normal(size=n) * (0.5 ** m.jo[m.inn]); g = lambda l: 1 / (a @ np.linalg.solve(m.F(l), b)); x0, x1 = lam + 1e-3, lam - 7e-4j; f0, f1 = g(x0), g(x1)
@@ -111,7 +119,9 @@ def winding(m, a, b, c, d, say=True):
     def ph(l):
         F = m.F(l); return np.linalg.slogdet(F), F
     for p, q in zip(P, P[1:]):
-        n = max(2, int(abs(q - p) / 0.25)); t = list(np.linspace(0, 1, n + 1)); (s0, _), F0 = ph(p); t0 = 0.0; k = 1; pts += 1
+        t = [0.0]                                                         # first steps of 0.25, longer where Re lam is large; halved below
+        while t[-1] < 1: t.append(min(1.0, t[-1] + max(0.25, 0.06 * (p + t[-1] * (q - p)).real) / abs(q - p)))
+        (s0, _), F0 = ph(p); t0 = 0.0; k = 1; pts += 1
         while k < len(t):
             (s1, _), F1 = ph(p + t[k] * (q - p)); pts += 1; z = np.angle(s1 / s0)
             if abs(z) > 0.8 and t[k] - t0 > 1e-4: t.insert(k, (t0 + t[k]) / 2); continue
@@ -147,7 +157,7 @@ if __name__ == "__main__":
     D = "inf" if not m.e else f"{1 / m.e + 2:.6g}"; print(f"D {D}: {len(m.inn)} unknowns (j <= {J}, |mu| <= {M}), rho {m.rho:.5f}, omega {m.w:.10f}  {time.time() - t0:.0f} s", flush=True)
     if "zeros" in kw:
         for i, st in enumerate(kw["zeros"].split(",")):
-            z = zero(m, complex(st), rng); F = m.F(z); sv = np.linalg.svd(F, compute_uv=False); print(f"  start {st}: zero at {z.real:.12f} {z.imag:+.1e}i; the two smallest singular values there {sv[-1]:.1e}, {sv[-2]:.1e}  {time.time() - t0:.0f} s", flush=True)
+            z = zero(m, complex(st), rng); F = m.F(z); sv = np.linalg.svd(F, compute_uv=False); print(f"  start {st}: zero at {z.real:.12f} {z.imag:+.1e}i; the two smallest singular values there {sv[-1]:.1e}, {sv[-2]:.1e}  {time.time() - t0:.0f} s", flush=True); row(m, "zero", f"start {st}", f"{z.real:.12f}", f"smallest singular values {sv[-1]:.1e} and {sv[-2]:.1e}")
             if "want" in kw: w = float(kw["want"].split(",")[i]); check(f"zero minus {w}: {z.real - w:+.1e}", abs(z - w) < float(kw.get("tol", 1e-6)))
         for lam, name in ((0.0, "theta"), (1.0, "t")) + (((2.0, "r2"),) if not m.e else ()):
             v = m.vec(name); res = np.abs(m.F(lam) @ v).sum() / np.abs(v).sum(); off = np.abs(m.F(lam + 0.3) @ v).sum() / np.abs(v).sum(); print(f"  |(1 - K({lam:g})) h|/|h| for the shift of {name}: {res:.1e}; at lam {lam + 0.3:g}: {off:.1e}")
@@ -155,9 +165,9 @@ if __name__ == "__main__":
     if "count" in kw:
         for i, v in enumerate(kw["count"].split(",")):
             p, q, c, d = (float(x) for x in v.split(":")); k, pts, worst, inv, rate = winding(m, p, q, c * m.w, d * m.w)
-            print(f"  Re {p:g}..{q:g}, Im {c:g}..{d:g} omega: winding {k:+.6f} ({pts} points, largest phase step {worst:.2f}); on the contour |F^-1| <= {inv:.1f}, |F^-1 dF/dlam| <= {rate:.1f} (column sums)  {time.time() - t0:.0f} s", flush=True)
+            print(f"  Re {p:g}..{q:g}, Im {c:g}..{d:g} omega: winding {k:+.6f} ({pts} points, largest phase step {worst:.2f}); on the contour |F^-1| <= {inv:.1f}, |F^-1 dF/dlam| <= {rate:.1f} (column sums)  {time.time() - t0:.0f} s", flush=True); row(m, "winding", f"Re {p:g} to {q:g}; Im {c:g} to {d:g} omega", f"{k:.6f}", f"{pts} points; inverse at most {inv:.1e} on the contour")
             if "want" in kw and "zeros" not in kw: check(f"winding {kw['want'].split(',')[i]}", abs(k - float(kw["want"].split(",")[i])) < 1e-6)
     if "arcs" in kw:
-        p, q, k = kw["arcs"].split(":"); tot, g, d = arcs(m, float(p), float(q), int(k)); print(f"  with {k} directions put aside: {tot:.0f} arcs, bordered inverse at most {g:.0f} (column sums), smallest |det| of its corner {d:.1e}  {time.time() - t0:.0f} s")
+        p, q, k = kw["arcs"].split(":"); tot, g, d = arcs(m, float(p), float(q), int(k)); print(f"  with {k} directions put aside: {tot:.0f} arcs, bordered inverse at most {g:.0f} (column sums), smallest |det| of its corner {d:.1e}  {time.time() - t0:.0f} s"); row(m, "arcs", f"Re {p} to {q}; {k} directions aside", f"{tot:.0f}", f"bordered inverse at most {g:.1f}; smallest corner determinant {d:.1e}")
     if "norms" in kw: print("  |K(lam)| < 1 by norms alone from Re lam = %s (%.3f)" % reach(m))
     print("all ok" if not bad else f"{bad} checks failed"); sys.exit(1 if bad else 0)
