@@ -16,6 +16,7 @@ import sys
 import time
 from fractions import Fraction
 
+import flint
 import numpy as np
 from flint import acb, acb_mat, arb, ctx, fmpz, fmpz_poly
 
@@ -180,7 +181,7 @@ class Count(Fields):
         vs = v.sum(0) + dlt[farc]; reg = vs + (nb @ v + nu * dlt[farc]) / (1 - nu); aq = sum(np.abs(q_) for q_ in qc); eq = float(ry.max()) * vs / (1 - nu) + L0[farc] + 1e-15 * aq.sum(0) + 100 * th.SLACK
         ec = ec + 2e-15 * k * sum(float(np.abs(z[n:]).max()) * r ** m for m, z in enumerate(Z)); es = float(ec.max()); got = inverse_series([z[n:] * r ** m for m, z in enumerate(Z)], u)
         if got is None: return None, dict(info, near=9.0, high=0.0, wide=0.0)
-        W, trunc, dlog, dtr = got; aW = sum(np.abs(x) for x in W); nW = float(aW.sum(0).max()); eps = es * nW / (1 - trunc) * (1 + 1e-9); info.update(orders=len(W), sinv=nW, es=eps, DZ=len(Z) - 1)
+        W, trunc, dlog, dtr = got; aW = sum(np.abs(x) for x in W); nW = float(aW.sum(0).max()); eps = es * nW / (1 - trunc) * (1 + 1e-9); info.update(orders=len(W), sinv=nW, es=eps, trunc=trunc, DZ=len(Z) - 1)
         if eps > 0.1: return None, dict(info, near=9.0, high=0.0, wide=0.0)
         x = np.zeros((k, vs.size))
         for m in range(len(W) + len(qc) - 1): x += np.abs(sum(W[i] @ qc[m - i] for i in range(max(0, m - len(qc) + 1), min(m, len(W) - 1) + 1)))
@@ -189,7 +190,7 @@ class Count(Fields):
         # the rows outside the block, and what the box leaves out
         So = s.left(np.where(inr, 0.0, 1.0), a, b, 8, qa, qb, r); Ro = np.cumsum((So + [So[0] * h(7)])[::-1], 0)[::-1]; Do = next(m for m in range(1, 8) if Ro[m + 1].max() < 4e-3 or m == 7); Kc = aout * (s.R0out + s.times_c(s.Cout, jout, b)); zo = np.abs(Kc).sum(0); bm = b.copy()
         for m in range(1, Do + 1): bm = bm * (0 if half else -1 / db); Kc = -aout * Kc + aout * s.times_c(s.Cout, jout, bm); zo += np.abs(Kc).sum(0) * r ** m
-        zo += Ro[Do + 1] + eta * Ro[0]; f, rho = s.n, s.r; Y2 = (Yp + float(ry.max()) * col / (1 - nu))[:, :n]; ZW = Zn @ aW; XX = (col[:n] / (1 - nu) + ZW @ Y2 + float(ZW.max()) * trunc / (1 - trunc) * Y2.sum(0) + float(Zn.max()) * eps / (1 - eps) / (1 - trunc) * (aW.sum(0) @ Y2)) * np.abs(a[inr]) / (1 - r * qa[inr]) * (1 + 1e-9); XA = max(Am, float(XX.max()))
+        zo += Ro[Do + 1] + eta * Ro[0]; f, rho = s.n, s.r; Y2 = (Yp + float(ry.max()) * col / (1 - nu))[:, :n]; ZW = Zn @ aW; XX = (col[:n] / (1 - nu) + ZW @ Y2 + float(ZW.max()) * trunc / (1 - trunc) * Y2.sum(0) + float(Zn.max()) * eps / (1 - eps) * (aW.sum(0) @ Y2 + float(aW.sum(0).max()) * trunc / (1 - trunc) * Y2.sum(0))) * np.abs(a[inr]) / (1 - r * qa[inr]) * (1 + 1e-9); XA = max(Am, float(XX.max()))
         hm = np.arange(1, M + 1, 2); env = np.array([float(XX[abs(s.mr[inr]) >= m].max()) for m in hm]); lev = env - np.append(env[1:], 0.0); land = lambda T, z: float(sum(v_ * T(z - m) for v_, m in zip(lev, hm)))      # paths from the harmonic z + 1 or beyond into the block, with X'A's weight where they land
         mc = abs(s.mc); wL = (s.Lm + 1) * w - hat
         Lc, Lh, Lf = land(s.onec, s.Lm), land(s.home, s.Lm), land(s.far, s.M2 + 1); cut = np.array([bB * s.far(s.Lm - v_) / wL + bB * s.farj(s.N1 - j - 1) / (2 * s.N1 + 3 + sg) for j, v_ in zip(s.jc, mc)]); into = np.array([s.first(s.Lm - v_) * bB / rho * Lc + rho / 2 * s.tY(s.Lm - v_) * Lh * bB for v_ in mc])
@@ -236,14 +237,14 @@ def run(name, J, M):
     while t < L * (1 - 1e-13):
         h = min(r, (L - t) / 2, 0.29 + min(p.real, q.real), 0.28 * (1 + (p + u * t).real)); h = (L - t) / 2 if L - t - 2 * h < 1e-3 * h else h; ok, i = s.piece(p + u * (t + h), h, u, goal); best = float(kw.get("nu", 0.6)) / i["slope"]
         if ok is None: r = min(0.7 * h, best); calm = 5; say(f"  too long at {p + u * (t + h):.5f}: r {h:.4f}; " + ", ".join(f"{k} {v:.3g}" for k, v in i.items() if not isinstance(v, list))); assert r > 1e-4; continue
-        b = q if t + 2 * h >= L * (1 - 1e-13) else p + u * (t + 2 * h); a = p + u * t; rec = dict(code=CODE, center=name.split("/")[-1], radius=kw["radius"], Jc=int(kw["Jc"]), Mc=int(kw["Mc"]), J=J, M=M, M2=s.M2, mutate=mutate, start=[a.real, a.imag], end=[b.real, b.imag], t=[t, t + 2 * h if b != q else L], r=h, **ok)
+        b = q if t + 2 * h >= L * (1 - 1e-13) else p + u * (t + 2 * h); a = p + u * t; rec = dict(code=CODE, flint=flint.__version__ + " " + flint.__FLINT_VERSION__, sha=hashlib.sha256(open(name, "rb").read()).hexdigest()[:12], center=name.split("/")[-1], radius=kw["radius"], Jc=int(kw["Jc"]), Mc=int(kw["Mc"]), J=J, M=M, M2=s.M2, mutate=mutate, start=[a.real, a.imag], end=[b.real, b.imag], t=[t, t + 2 * h if b != q else L], r=h, **ok)
         with open(file, "a") as f: f.write(json.dumps(rec) + "\n")
         say(f"{a:.5f} to {b:.5f}: near {i['near']:.4f} at {i['at']} (outside {i['out']:.3f}, regular {i['regular']:.3f}, border {i['border']:.1e}, cuts {i['cuts']:.1e}, errors {i['errors']:.1e}), high {i['high']:.4f}, wide {i['wide']:.4f}; nu {i['nu']:.3f}, slope {i['slope']:.2f}, |X| {i['X']:.1e} ({i['XA']:.1e}), D {i['D']}, {i['orders']} orders of the border's inverse {i['sinv']:.1e}, X'A at M {i['edge']:.1e}, error {i['es']:.1e}; phase/pi {ok['dlog'][1] / np.pi:+.6f} +- {ok['derr'] / np.pi:.1e}"); t = rec["t"][1]; r = min(best, (1.02 if calm else 1.6) * h); calm = max(0, calm - 1)
     say("stretch done"); return 0
 
 
 def join(files):
-    B, W, A = (float(v) for v in kw["corners"].split(",")); rec = [json.loads(v) for f in files for v in open(f)]; key = lambda v: (round(v[0], 9), round(v[1], 9)); start = {key(v["start"]): v for v in rec}; assert len(start) == len(rec) and len({(v["code"], v["center"], v["radius"], v["J"], v["M"], v["M2"], v["Jc"], v["Mc"], str(v["mutate"])) for v in rec}) == 1
+    B, W, A = (float(v) for v in kw["corners"].split(",")); rec = [json.loads(v) for f in files for v in open(f)]; key = lambda v: (round(v[0], 9), round(v[1], 9)); start = {key(v["start"]): v for v in rec}; assert len(start) == len(rec) and len({(v["code"], v["sha"], v["center"], v["radius"], v["J"], v["M"], v["M2"], v["Jc"], v["Mc"], str(v["mutate"])) for v in rec}) == 1
     at, n, phase, err, worst = [B, 0.0], 0, 0.0, 0.0, 0.0; goalpost = [[B, W], [A, W], [A, 0.0]]
     while goalpost:
         v = start.get(key(at)); assert v is not None, ("no piece starts at", at); g = goalpost[0]; assert (abs(v["end"][0] - at[0]) < 1e-12 or abs(v["end"][1] - at[1]) < 1e-12) and max(abs(x - y) for x, y in zip(v["start"], at)) < 1e-9
