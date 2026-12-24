@@ -11,7 +11,7 @@ close, and PREC bits carry the recursion's growth. The numbers are midpoints, no
 
     conv_vmp.py go STATE.npz M:J[,M:J...] --D=46 [--prec=250] [--out=FILE.json]      STATE from conv_v.py or field_start.py (its a is kept)
     conv_vmp.py go STATE.json M:J[,...] [--D=...] [--prec=...] [--out=FILE.json]       from an own state
-    conv_vmp.py check [--mutate=quasi|closing]     conv_v.py at the same truncation, and a stored full solve; exit 1 when one fails"""
+    conv_vmp.py check [--mutate=quasi|kinetic]     conv_v.py at the same truncation, and a stored full solve; exit 1 when one fails"""
 import json
 import sys
 import time
@@ -59,7 +59,7 @@ class SeriesV:
                 put(UE, acb_mat(len(v), n, UE.w[l - 1]) + acb_mat(len(v), n, E.w[l - 1]) * a); put(UZ, acb_mat(len(o), n, UZ.w[l - 1]) + acb_mat(len(o), n, Z.w[l - 1]) * a)
                 put(C, (acb_mat(len(v), n, C.w[l - 1]) * (2 * (l - 1)) + s.mul(UE, C, v, 1, l + 1, l)) / (2 * l))
             p = s.mul(Y, Y, v, 0, l + 1, l) / 2
-            if l: p = p + s.mul(UZ, Z, v, 1, l + 1, l) * (e / 2)
+            if l and s.mutate != "kinetic": p = p + s.mul(UZ, Z, v, 1, l + 1, l) * (e / 2)
             h = p
             if l: h = h + acb_mat(len(v), n, E.w[l - 1]) * (2 * e1 * (l - 1)) + s.mul(UE, Q, v, 1, l + 1, l) * e1
             put(E, h / (1 + e1 * (2 * l + 2))); put(Q, p - acb_mat(len(v), n, E.w[l]))
@@ -75,7 +75,7 @@ class SeriesV:
             put(W, t); t = t + acb_mat(len(o), n, Y.w[l]) * (4 * l) - s.mul(E, Y, o, 0, l + 1, l) * a
             if l > 1: t = t - acb_mat(len(o), n, Y.w[l - 1]) * (2 * (l - 1))
             f = (t / (2 * (l + 1))).mid().entries()
-            if l == J: return Y, ([x + (acb(1e-6) if i % n == 0 else 0) for i, x in enumerate(f)] if s.mutate == "closing" else f)
+            if l == J: return Y, f
             for i in range(len(o)):
                 if kth[i] >= K: f[i * n:(i + 1) * n] = [z] * n; continue
                 g = give(l + 1, i); r = f[i * n] - g; f[i * n + n - 1] += r; f[i * n] = g
