@@ -2,13 +2,14 @@
 """tilt_span.py: a form S state solved again in form A on tilted lines x = xi + h(theta) beta(xi) over several segments (#1326).
 
 Below about D 5.4 the second solution has c = x at some angles (the sonic closing of notes/LOW_D_CONTINUE.md), over x from 0.1 to 0.6 instead of 0.01 to 0.02. One bump beta
-between two nodes far apart keeps c - x + omega x_theta positive as long as the theta-mean of c - x is positive enough. h' is a trigonometric polynomial that makes the
-smallest (c - x + omega h' beta)/x over angles and radii as large as it can (a linear program, with c read on the tilted lines).
+between two nodes far apart keeps c - x + omega x_theta positive as long as the theta-mean of c - x is positive enough. c - x closes at the horizon x = 1 for every
+state, so no bump widens it at the last node b. h' is a trigonometric polynomial with the largest m in (c - x + omega h' beta)/x >= 0.8 r + m beta over angles and radii,
+r the smallest (c - x)/x at the two ends of the bump (a linear program, with c read on the tilted lines). A chart with max |h'| under 1e-3 is refused: it tests nothing.
 
-    tilt_span.py x STATE_S.npz OUT_X.npz [--add=0.8,0.9] [--threads=4]        form S to form A, Newton with every segment in x
+    tilt_span.py x STATE_S.npz OUT_X.npz [--add=0.8] [--threads=4]        form S to form A, Newton with every segment in x
     tilt_span.py tilt OUT_X.npz OUT_T.npz [--harm=8] [--span=0.035,0.9]       the chart, the state moved to its lines, Newton there; prints Delta against OUT_X's
     tilt_span.py control OUT_T.npz                                            |F| of the converged tilted state without the chart's term: exit 0 if it is above 1e-6
---tol_step (1e-28), --hmax (0.05), --tol (1e-26): the plan's and Newton's bars"""
+--mutate=flat asks for the same margin everywhere, which gives no tilt: `tilt` must then exit 1. --tol_step (1e-28), --hmax (0.05), --tol (1e-26): the plan's and Newton's bars"""
 import json
 import sys
 import time
@@ -69,7 +70,7 @@ def to_x():
     z = s_to_a(zs, float(m["D_str"]), M, len(nodes), nodes)
     meta = dict(D=float(m["D_str"]), D_str=m["D_str"], M=M, nodes=nodes, kt=36, kc=int(m["kc"]), ks=int(m["ks"]), source=args[1])
     s = solver(meta)
-    more = [float(v) for v in kw.get("add", "0.8,0.9").split(",") if v]
+    more = [float(v) for v in kw.get("add", "").split(",") if v]
     zh, zl = renode(s, z, np.zeros_like(z), nodes, nodes + more, M)
     meta["nodes"] = nodes + more
     s = solver(meta)
@@ -128,15 +129,17 @@ def design(L, omega, a, b, harm):
     xi = np.concatenate([np.linspace(p, q, 9)[:-1] for p, q in zip(L.nodes, L.nodes[1:])] + [[L.nodes[-1]]])
     bt = bump(xi, a, b)
     q = np.zeros(2 * harm)
+    flat = kw.get("mutate") == "flat"
+    r0 = 0.0 if flat else 0.8 * min(((L.at(np.full(M, v))[3] - v) / v).min() for v in (max(a, L.nodes[0]), min(b, L.nodes[-1])))
     for _ in range(int(kw.get("rounds", 6))):
         X = np.clip(xi[:, None] + np.outer(bt, H @ q), L.nodes[0], L.nodes[-1])
         c = np.array([L.at(x)[3] for x in X])
         rows, rhs = [], []
         for i in range(len(xi)):
-            if bt[i] > 0:       # m x - omega beta B q <= c - x, and the m equation's x + c - omega beta B q >= 0.2 x
-                rows += [np.hstack([-omega * bt[i] * B, X[i][:, None]]), np.hstack([omega * bt[i] * B, np.zeros((M, 1))])]
-                rhs += [c[i] - X[i], 0.8 * X[i] + c[i]]
-            else:
+            if bt[i] > 0:       # (r0 + m beta) x - omega beta B q <= c - x, and the m equation's x + c - omega beta B q >= 0.2 x
+                rows += [np.hstack([-omega * bt[i] * B, (1 if flat else bt[i]) * X[i][:, None]]), np.hstack([omega * bt[i] * B, np.zeros((M, 1))])]
+                rhs += [c[i] - X[i] - r0 * X[i], 0.8 * X[i] + c[i]]
+            elif flat:
                 rows.append(np.hstack([np.zeros((M, 2 * harm)), X[i][:, None]]))
                 rhs.append(c[i] - X[i])
         r = linprog(np.r_[np.zeros(2 * harm), -1.0], np.vstack(rows), np.concatenate(rhs), bounds=[(None, None)] * (2 * harm + 1))
@@ -144,7 +147,9 @@ def design(L, omega, a, b, harm):
             raise SystemExit(f"the chart's linear program: {r.message}")
         q = r.x[:-1]
         true = min(((np.array([L.at(np.clip(x, L.nodes[0], L.nodes[-1]))[3] for x in [xi[i] + bt[i] * (H @ q)]])[0] - xi[i] - bt[i] * (H @ q) + omega * bt[i] * (B @ q)) / (xi[i] + bt[i] * (H @ q))).min() for i in range(len(xi)))
-        say(f"  chart: margin {r.x[-1]:.4f} x planned, {true:.4f} x on its own lines, max |h'| {np.abs(B @ q).max():.3f}, max |h| {np.abs(H @ q).max():.3f}")
+        say(f"  chart: m {r.x[-1]:.4f}, smallest margin {true:.4f} x on its own lines (the ends' {r0:.4f} x), max |h'| {np.abs(B @ q).max():.3f}, max |h| {np.abs(H @ q).max():.3f}")
+    if np.abs(B @ q).max() < 1e-3 or true <= 0:
+        raise SystemExit(f"no chart: margin {true:.4f} x, max |h'| {np.abs(B @ q).max():.1e}")
     return true, H @ q, B @ q
 
 
@@ -157,7 +162,9 @@ def tilt():
     a, b = (float(v) for v in kw["span"].split(",")) if "span" in kw else (meta["nodes"][0], meta["nodes"][-1])
     margin, h, hp = design(L, 2 * np.pi / z[-1], a, b, int(kw.get("harm", 8)))
     plain = min((node(z, M, i)[3] - x).min() / x for i, x in enumerate(meta["nodes"]))
+    hx = lambda x: x + h * bump(x, a, b)
     say(f"smallest (c - x)/x at the nodes in x {plain:.4f}, on the tilted lines {margin:.4f}")
+    say("  per node, in x and tilted: " + " ".join(f"{x:g} {((node(z, M, i)[3] - x) / x).min():.3f} {((L.at(hx(x))[3] - hx(x) + 2 * np.pi / z[-1] * hp * bump(x, a, b)) / hx(x)).min():.3f}" for i, x in enumerate(meta["nodes"])))
     out = [z[:2 * M]] + [L.at(x + h * bump(x, a, b)).ravel() for x in meta["nodes"]] + [z[2 * M + 4 * M * len(meta["nodes"]):]]
     new = dict(meta, valley=[a, b], h=h.tolist(), hp=hp.tolist(), margin=margin, Delta_x=repr(float(z[-1])))
     new.pop("segs")
