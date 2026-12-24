@@ -13,8 +13,8 @@ surface, to |F| below --near (--approach=held: without a step along the weak dir
 left and right directions, and F(z) + U s = 0 with V.(z - z0) = t is well conditioned. It gives s(t), k numbers of k, and s = 0 is a
 solution of F = 0. Newton on s(t), each step of t cut to --dt and until the next one, with the same ds/dt, is shorter, finds it. The
 k + 1 smallest gains are printed: the last must be far below the others. A step of at most 1e-8 that is not followed by a shorter
-one is the floor of s, and ends the search. The directions are taken again after a first point of more
-than three steps and after t moves by 1.
+one is the floor of s, and ends the search. The directions are taken again after a first point of more than three steps and after t
+moves by 1.
 
 --kf lists the stages: harmonics 1 to kf of p1 are free, and those above, to 13 or the last one listed, are held at their
 current values. OUT_h3.npz and so on are the stages' states, with one json line each in OUT_h3.npz.jsonl, and every
@@ -25,8 +25,10 @@ they follow the last free one: a tail held by its values while harmonic 7 moved 
 with_tail's estimate, or --ratios' values per D ({"46": {"7": [re, im], ...}}), interpolated in D or in the solution's number.
 On a finer grid (--M) the start's harmonics must be close: free them to 21 or 23 at M 32 first.
 
---kc is the length of the series from the center (default: the start's own). It must grow with the amplitude: the fifth solution at D 51,
-A 6.81, needs more than 320 terms, and 220 put its Delta 7e-5 off, while every point still converged.
+--kc is the length of the series from the center (default: the start's own). The series has a finite radius, which shrinks as the amplitude
+grows and as D falls. Near it no length is enough, and the residual does not show the error, since it uses the same series: 220 terms put
+the fifth solution's Delta 7e-5 off at D 51 (A 6.81). Give the start a node at x = 0.15 first, then 260 terms are enough:
+    python3 form_s.py regrid START.npz OUTDIR --x 0.15 --kc 260 --allow_unraw
 
 --shift moves the start by that much along every column of V: a solved state must come back to its own Delta (--ref).
 --mutate=left takes wrong left directions, orthogonal to U. The bordered system is then singular too, and the run must fail.
