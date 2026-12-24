@@ -1,4 +1,111 @@
 solution,D,Delta,grade,source
+first,3.00503125,1.9787299711,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00509375,1.9798879036,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00515625,1.9810444241,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00521875,1.9821994738,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00528125,1.9833529975,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00534375,1.9845049435,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00540625,1.9856552635,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00546875,1.9868039123,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00553125,1.9879508477,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00559375,1.9890960303,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00565625,1.9902394233,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00571875,1.9913809923,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00578125,1.9925207053,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00584375,1.9936585325,solved,"stretched walk, dh610 (I1302-dh610 stage7)"
+first,3.00590625,1.9947944462,solved,stretched_walk.csv
+first,3.00596875,1.9959284204,solved,stretched_walk.csv
+first,3.00603125,1.9970604314,solved,stretched_walk.csv
+first,3.00609375,1.9981904568,solved,stretched_walk.csv
+first,3.00615625,1.9993184760,solved,stretched_walk.csv
+first,3.00621875,2.0004444700,solved,stretched_walk.csv
+first,3.00625,2.0010067020,solved,stretched_walk.csv
+first,3.00628125,2.0015684213,solved,stretched_walk.csv
+first,3.0063125,2.0021296258,solved,stretched_walk.csv
+first,3.00634375,2.0026903137,solved,stretched_walk.csv
+first,3.006375,2.0032504832,solved,stretched_walk.csv
+first,3.00640625,2.0038101325,solved,stretched_walk.csv
+first,3.0064375,2.0043692600,solved,stretched_walk.csv
+first,3.00646875,2.0049278640,solved,stretched_walk.csv
+first,3.0065,2.0054859432,solved,stretched_walk.csv
+first,3.00653125,2.0060434959,solved,stretched_walk.csv
+first,3.0065625,2.0066005209,solved,stretched_walk.csv
+first,3.00659375,2.0071570167,solved,stretched_walk.csv
+first,3.006625,2.0077129822,solved,stretched_walk.csv
+first,3.00665625,2.0082684161,solved,stretched_walk.csv
+first,3.0066875,2.0088233174,solved,stretched_walk.csv
+first,3.00671875,2.0093776849,solved,stretched_walk.csv
+first,3.00675,2.0099315176,solved,stretched_walk.csv
+first,3.00678125,2.0104848146,solved,stretched_walk.csv
+first,3.0068125,2.0110375750,solved,stretched_walk.csv
+first,3.00684375,2.0115897979,solved,stretched_walk.csv
+first,3.006875,2.0121414825,solved,stretched_walk.csv
+first,3.00690625,2.0126926281,solved,stretched_walk.csv
+first,3.0069375,2.0132432339,solved,stretched_walk.csv
+first,3.00696875,2.0137932994,solved,stretched_walk.csv
+first,3.007,2.0143428239,solved,stretched_walk.csv
+first,3.00703125,2.0148918068,solved,stretched_walk.csv
+first,3.0070625,2.0154402476,solved,stretched_walk.csv
+first,3.00709375,2.0159881459,solved,stretched_walk.csv
+first,3.007125,2.0165355013,solved,stretched_walk.csv
+first,3.00715625,2.0170823132,solved,stretched_walk.csv
+first,3.0071875,2.0176285814,solved,stretched_walk.csv
+first,3.00721875,2.0181743055,solved,stretched_walk.csv
+first,3.00725,2.0187194853,solved,stretched_walk.csv
+first,3.00728125,2.0192641205,solved,stretched_walk.csv
+first,3.0073125,2.0198082109,solved,stretched_walk.csv
+first,3.00734375,2.0203517563,solved,stretched_walk.csv
+first,3.007375,2.0208947567,solved,stretched_walk.csv
+first,3.00740625,2.0214372117,solved,stretched_walk.csv
+first,3.0074375,2.0219791215,solved,stretched_walk.csv
+first,3.00746875,2.0225204859,solved,stretched_walk.csv
+first,3.0075,2.0230613049,solved,stretched_walk.csv
+first,3.00753125,2.0236015785,solved,stretched_walk.csv
+first,3.0075625,2.0241413068,solved,stretched_walk.csv
+first,3.00759375,2.0246804898,solved,stretched_walk.csv
+first,3.007625,2.0252191276,solved,stretched_walk.csv
+first,3.00765625,2.0257572203,solved,stretched_walk.csv
+first,3.0076875,2.0262947681,solved,stretched_walk.csv
+first,3.00771875,2.0268317714,solved,stretched_walk.csv
+first,3.00775,2.0273682298,solved,stretched_walk.csv
+first,3.00778125,2.0279041439,solved,stretched_walk.csv
+first,3.0078125,2.0284395139,solved,stretched_walk.csv
+first,3.00784375,2.0289743400,solved,stretched_walk.csv
+first,3.007875,2.0295086225,solved,stretched_walk.csv
+first,3.00790625,2.0300423617,solved,stretched_walk.csv
+first,3.0079375,2.0305755579,solved,stretched_walk.csv
+first,3.00796875,2.0311082116,solved,stretched_walk.csv
+first,3.008,2.0316403229,solved,stretched_walk.csv
+first,3.00803125,2.0321718924,solved,stretched_walk.csv
+first,3.0080625,2.0327029204,solved,stretched_walk.csv
+first,3.00809375,2.0332334073,solved,stretched_walk.csv
+first,3.008125,2.0337633535,solved,stretched_walk.csv
+first,3.00815625,2.0342927596,solved,stretched_walk.csv
+first,3.0081875,2.0348216259,solved,stretched_walk.csv
+first,3.00821875,2.0353499530,solved,stretched_walk.csv
+first,3.00825,2.0358777413,solved,stretched_walk.csv
+first,3.00828125,2.0364049914,solved,stretched_walk.csv
+first,3.0083125,2.0369317037,solved,stretched_walk.csv
+first,3.00834375,2.0374578789,solved,stretched_walk.csv
+first,3.008375,2.0379835174,solved,stretched_walk.csv
+first,3.00840625,2.0385086199,solved,stretched_walk.csv
+first,3.0084375,2.0390331868,solved,stretched_walk.csv
+first,3.00846875,2.0395572189,solved,stretched_walk.csv
+first,3.0085,2.0400807167,solved,stretched_walk.csv
+first,3.00853125,2.0406036807,solved,stretched_walk.csv
+first,3.0085625,2.0411261118,solved,stretched_walk.csv
+first,3.00859375,2.0416480104,solved,stretched_walk.csv
+first,3.008625,2.0421693772,solved,stretched_walk.csv
+first,3.00865625,2.0426902129,solved,stretched_walk.csv
+first,3.0086875,2.0432105181,solved,stretched_walk.csv
+first,3.00871875,2.0437302936,solved,stretched_walk.csv
+first,3.00875,2.0442495400,solved,stretched_walk.csv
+first,3.00878125,2.0447682581,solved,stretched_walk.csv
+first,3.0088125,2.0452864484,solved,stretched_walk.csv
+first,3.026,2.2718554569,solved,delta_tilted_lowD.csv
+first,3.028,2.2929411617,solved,delta_tilted_lowD.csv
+first,3.0425,2.4262710360,solved,delta_tilted_lowD.csv
+first,3.043,2.4303673605,solved,delta_tilted_lowD.csv
 first,3.04315,2.4315907418,solved,delta_all.csv
 first,3.04335,2.4332179890,solved,delta_all.csv
 first,3.04355,2.4348407709,solved,delta_all.csv
@@ -2545,7 +2652,18 @@ first,20000,1.6444124384,solved,delta_all.csv
 first,32000,1.6442179451,solved,delta_all.csv
 first,50000,1.6441012395,solved,delta_all.csv
 first,100000,1.6439974951,solved,delta_all.csv
-first,inf,1.6438937451,solved,third_solution_limit.csv
+first,inf,1.6438937451,solved,proof/A_all.md
+second,6.5,4.4852206920,preliminary,"form S, 13 harmonics free, dh370"
+second,6.875,4.2627102226,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,6.9375,4.2289581499,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7,4.1960617966,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.03125,4.1799245163,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.0625,4.1639893564,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.125,4.1327105096,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.25,4.0724192840,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.375,4.0149724120,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.4375,3.9872534990,preliminary,"form S, dh370 (I1326 second solution toward D 3)"
+second,7.5,3.9601733616,solved,"form S, dh370 (I1326 second solution toward D 3)"
 second,8,3.7640916266,solved,form S at M 64 (wip/i1326-scan)
 second,8.25,3.6779407675,solved,form S at M 64 (wip/i1326-scan)
 second,8.5,3.5984713564,solved,form S at M 64 (wip/i1326-scan)
@@ -2556,8 +2674,9 @@ second,12,2.9025592280,solved,form S at M 64 (wip/i1326-scan)
 second,36,1.9505182785,solved,second_solution_low.csv
 second,39,1.9159417836,solved,second_solution_low.csv
 second,44,1.8688179936,solved,second_solution_low.csv
-second,45,1.8606498613,solved,ladder_solutions.csv
-second,47,1.8453543356,solved,ladder_solutions.csv
+second,45,1.8606498613,solved,own-tail solves (I1326-ladder)
+second,46,1.8528362444,solved,own-tail solves (I1326-ladder)
+second,47,1.8453543356,solved,own-tail solves (I1326-ladder)
 second,48,1.8381832574,solved,ladder_solutions.csv
 second,50,1.8246985510,solved,second_solution_low.csv
 second,55,1.7952579989,solved,second_solution_low.csv
@@ -2581,17 +2700,17 @@ second,896,1.5148402792,solved,second_solution.csv
 second,1291,1.5090921576,solved,second_solution.csv
 second,2000,1.5044639946,solved,second_solution.csv
 second,8000,1.4981347939,solved,second_solution.csv
-second,inf,1.4960227810,solved,third_solution_limit.csv
-third,45,1.8715837463,solved,ladder_solutions.csv
-third,46,1.8609550304,solved,ladder_solutions.csv
-third,47,1.8507877843,solved,third_solution.csv
+second,inf,1.4960227810,solved,"nk_point.py, all harmonics (I361-second-dh370), in review"
+third,45,1.8715837528,solved,own-tail solves (I1326-ladder)
+third,46,1.8609550372,solved,own-tail solves (I1326-ladder)
+third,47,1.8507877841,solved,own-tail solves (I1326-ladder)
 third,50,1.8227698270,solved,third_solution.csv
 third,54,1.7903277016,solved,third_solution.csv
 third,58,1.7624138828,solved,third_solution.csv
 third,63,1.7325513825,solved,third_solution.csv
 third,68,1.7071094500,solved,third_solution.csv
 third,73,1.6851685166,solved,third_solution.csv
-third,74,1.6811371899,solved,ladder_solutions.csv
+third,74,1.6811372964,solved,own-tail solves (I1326-ladder)
 third,80,1.6590709750,solved,third_solution.csv
 third,85,1.6430647434,solved,ladder_solutions.csv
 third,88.9,1.6318299156,solved,third_solution.csv
@@ -2610,15 +2729,15 @@ third,747,1.4149726728,solved,third_solution.csv
 third,896,1.4100479090,solved,third_solution.csv
 third,1291,1.4024862730,solved,third_solution.csv
 third,inf,1.3852985588,solved,third_solution_limit.csv
-fourth,45,1.8916690629,solved,ladder_solutions.csv
-fourth,46,1.8784994116,solved,ladder_solutions.csv
-fourth,47,1.8659114080,solved,ladder_solutions.csv
-fourth,50,1.8312015800,solved,ladder_solutions.csv
+fourth,45,1.8916690978,solved,own-tail solves (I1326-ladder)
+fourth,46,1.8784994391,solved,own-tail solves (I1326-ladder)
+fourth,47,1.8659114265,solved,own-tail solves (I1326-ladder)
+fourth,50,1.8312722984,solved,own-tail solves (I1326-ladder)
 fourth,54,1.7911906250,solved,ladder_solutions.csv
 fourth,58,1.7568429996,solved,ladder_solutions.csv
 fourth,63,1.7202352368,solved,ladder_solutions.csv
 fourth,68,1.6889988152,solved,ladder_solutions.csv
-fourth,74,1.6572561319,solved,ladder_solutions.csv
+fourth,74,1.6572561270,solved,own-tail solves (I1326-ladder)
 fourth,82,1.6221836217,solved,ladder_solutions.csv
 fourth,92,1.5870178140,solved,ladder_solutions.csv
 fourth,105,1.5513694388,solved,ladder_solutions.csv
@@ -2631,49 +2750,69 @@ fourth,300,1.3874599643,solved,ladder_high_D.csv
 fourth,360,1.3727035750,solved,ladder_high_D.csv
 fourth,425.1,1.3613932184,solved,ladder_high_D.csv
 fourth,519,1.3500660298,solved,ladder_high_D.csv
-fourth,747,1.3343939530,solved,ladder_high_D.csv
-fourth,896,1.3284546468,solved,ladder_high_D.csv
-fourth,1291,1.3193363200,solved,ladder_high_D.csv
-fourth,inf,1.2986141132,estimate,ladder_high_D_limit.csv
-fifth,45,1.9180506397,solved,ladder_solutions.csv
-fifth,46,1.9025156150,solved,ladder_solutions.csv
-fifth,47,1.8876748619,solved,ladder_solutions.csv
+fourth,747,1.3343938594,solved,ladder_high_D.csv
+fourth,1000,1.3253562421,solved,ladder_high_D.csv
+fourth,1291,1.3193362229,solved,ladder_high_D.csv
+fourth,inf,1.2986141345,estimate,ladder_high_D_limit.csv
+fifth,45,1.9180522140,solved,own-tail solves (I1326-ladder)
+fifth,46,1.9025119659,solved,own-tail solves (I1326-ladder)
+fifth,47,1.8876751999,solved,own-tail solves (I1326-ladder)
 fifth,48,1.8734865334,solved,ladder_solutions.csv
 fifth,49,1.8599062015,solved,ladder_solutions.csv
-fifth,50,1.8468953753,solved,ladder_solutions.csv
-fifth,51,1.8344185171,solved,ladder_solutions.csv
+fifth,50,1.8468940127,solved,own-tail solves (I1326-ladder)
+fifth,51,1.8344170265,solved,own-tail solves (I1326-ladder)
 fifth,52,1.8224430015,solved,ladder_solutions.csv
 fifth,54,1.7998783763,solved,ladder_solutions.csv
 fifth,56,1.7789886196,solved,ladder_solutions.csv
 fifth,58,1.7595920406,solved,ladder_solutions.csv
-fifth,63,1.7166600066,solved,ladder_solutions.csv
-fifth,68,1.6802179400,solved,ladder_solutions.csv
-fifth,74,1.6431442682,solved,ladder_solutions.csv
+fifth,63,1.7166614824,solved,own-tail solves (I1326-ladder)
+fifth,68,1.6802200450,solved,own-tail solves (I1326-ladder)
+fifth,74,1.6431440885,solved,own-tail solves (I1326-ladder)
 fifth,82,1.6023153068,solved,ladder_high_D.csv
-fifth,92,1.5614176447,solved,ladder_high_D.csv
-fifth,105,1.5200300412,solved,ladder_high_D.csv
-fifth,120,1.4835083044,solved,ladder_high_D.csv
-fifth,140,1.4470504739,solved,ladder_high_D.csv
-fifth,170,1.4084928590,solved,ladder_high_D.csv
-fifth,200,1.3815147306,solved,ladder_high_D.csv
+fifth,92,1.5614176593,solved,ladder_high_D.csv
+fifth,105,1.5200300075,solved,ladder_high_D.csv
+fifth,120,1.4835083219,solved,ladder_high_D.csv
+fifth,140,1.4470504840,solved,ladder_high_D.csv
+fifth,155,1.4259020264,solved,ladder_high_D.csv
+fifth,170,1.4084929285,solved,ladder_high_D.csv
+fifth,185,1.3939098507,solved,ladder_high_D.csv
+fifth,200,1.3815147957,solved,ladder_high_D.csv
+fifth,212,1.3726887516,solved,ladder_high_D.csv
 fifth,250,1.3509287013,solved,ladder_high_D.csv
+fifth,inf,1.2282200000,estimate,"fit by hand, +- 1e-5 (I1326 highladder report)"
 sixth,45,1.9495603952,solved,ladder_solutions.csv
 sixth,46,1.9321883987,solved,ladder_solutions.csv
 sixth,47,1.9153731747,solved,ladder_solutions.csv
-sixth,48,1.8989434876,solved,ladder_solutions.csv
+sixth,48,1.8991723216,solved,own-tail solves (I1326-ladder)
 sixth,49,1.8833264710,solved,ladder_solutions.csv
-sixth,50,1.8683026016,solved,ladder_solutions.csv
+sixth,50,1.8675536803,solved,own-tail solves (I1326-ladder)
 sixth,51,1.8538656699,solved,ladder_solutions.csv
 sixth,53,1.8267101581,solved,ladder_solutions.csv
 sixth,55,1.8017207228,solved,ladder_solutions.csv
 sixth,57,1.7786597321,solved,ladder_solutions.csv
 sixth,59,1.7573903114,solved,ladder_solutions.csv
+sixth,59.00000001,1.7576248132,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.00100001,1.7576145488,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.00500001,1.7575734948,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.00859056,1.7575366481,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.02295277,1.7573893082,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.08040161,1.7568006978,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,59.31019697,1.7544581762,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,60.22937839,1.7452747898,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,60.68937839,1.7407880283,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,60.91937839,1.7385711604,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,61,1.7376075689,solved,ladder_solutions.csv
-sixth,63,1.7191586115,solved,ladder_solutions.csv
+sixth,61.49409313,1.7331073317,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,61.7814505,1.7304151541,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,62.0114505,1.7282790769,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,62.3774505,1.7249137595,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,62.7434505,1.7215893244,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,62.9734505,1.7195207807,solved,"march at M 48, win2 (ladder_8up_march.csv)"
+sixth,63,1.7192830154,solved,"march at M 48, win2 (ladder_8up_march.csv)"
 sixth,68,1.6779465112,solved,ladder_solutions.csv
-sixth,74,1.6359687588,solved,ladder_solutions.csv
-seventh,64,1.7079328560,solved,ladder_solutions.csv
-seventh,66,1.6900575119,solved,ladder_solutions.csv
-seventh,68,1.6740734781,solved,ladder_solutions.csv
-seventh,70,1.6593201962,solved,ladder_solutions.csv
-seventh,74,1.6322826651,solved,ladder_solutions.csv
+sixth,74,1.6359689698,solved,own-tail solves (I1326-ladder)
+seventh,64,1.7079328560,unconfirmed,ladder_solutions.csv
+seventh,66,1.6900575119,unconfirmed,ladder_solutions.csv
+seventh,68,1.6740734781,unconfirmed,ladder_solutions.csv
+seventh,70,1.6593201962,unconfirmed,ladder_solutions.csv
+seventh,74,1.6324828910,unconfirmed,own-tail solves (I1326-ladder)

@@ -6,7 +6,8 @@
 
 MAIN: a checkout of main (delta_all, second_solution, second_solution_low, third_solution and their limits); HIGH: ladder_high_D.csv; LOW: a report with the second solution's rows below D 13, `| D | M 48 | M 64 | ... | resolved |`.
 data/ladder_solutions.csv gives D 45 to 140. One row per solution and D: the row with the most released harmonics at the largest M. The table is for the graph, 10 digits; the source file has the rest.
-grade: solved, or estimate (a limit whose fit has not passed its checks).
+data/solutions_newest.csv gives the rows that no other table has yet, and they win over the rest.
+grade: solved; preliminary (too few grid points or released harmonics); unconfirmed (one grid only); or estimate (a limit whose fit has not passed its checks).
 """
 import csv
 import math
@@ -16,7 +17,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, caption, footnote, host_specs, legend, marker  # noqa: E402
+from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, callout, caption, footnote, host_specs, legend, marker  # noqa: E402
 
 REPO, TABLE = "https://github.com/nmoinvaz/choptuik-large-d", os.path.join(HERE, "data", "solutions_all_D.csv")
 NAMES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"]; INF = 1e9
@@ -33,6 +34,9 @@ def table(main, high, low):
         if k not in out or rank > out[k][0]: out[k] = (rank, f"{float(delta):.10f}", grade, src)
     d = os.path.join(main, "hp", "data")
     for r in read(f"{d}/delta_all.csv"): put("first", r["D"], r["Delta"], (1,), "delta_all.csv")
+    for f in ("delta_tilted_lowD.csv", "stretched_walk.csv"):
+        for r in read(f"{d}/{f}"):
+            if (r.get("resolved") == "1" and r.get("best") == "1" and float(r["D"]) >= 3.0089) or r.get("verdict") == "PASS": put("first", r["D"], r["Delta"] if "Delta" in r else r["Delta_hi"], (2, num(r["M"])), f)
     for r in read(f"{d}/second_solution_low.csv"): put("second", r["D"], r["Delta"], (3,), "second_solution_low.csv")
     for n, f in (("second", "second_solution.csv"), ("third", "third_solution.csv")):
         for r in read(f"{d}/{f}"):
@@ -44,7 +48,9 @@ def table(main, high, low):
     for m in re.finditer(r"^\| ([\d.]+) \| [\d.]+ \| ([\d.]+)[^|]*\| [^|]* \| resolved", open(low).read(), re.M): put("second", m.group(1), m.group(2), (4,), "form S at M 64 (wip/i1326-scan)")
     lim = [r for r in read(f"{d}/third_solution_limit.csv") if r["kind"] == "limit_Delta" and r["used"] == "7"]
     for r in lim: put({"known": "first"}.get(r["solution"], r["solution"]), INF, r["value"], (9,), "third_solution_limit.csv")
-    r = [r for r in read(os.path.join(os.path.dirname(high), "ladder_high_D_limit.csv")) if r["solution"] == "fourth" and r["kind"] == "limit_Delta" and r["used"] == "7"][0]; put("fourth", INF, r["value"], (9,), "ladder_high_D_limit.csv", "estimate")
+    for r in read(os.path.join(HERE, "data", "solutions_newest.csv")): put(r["solution"], INF if r["D"] == "inf" else r["D"], r["Delta"], (10,), r["source"], r["grade"])
+    for (i, D), v in out.items():
+        if NAMES[i] == "seventh": out[i, D] = (*v[:2], "unconfirmed", v[3])
     with open(TABLE, "w", newline="") as f:
         q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", "Delta", "grade", "source"])
         q.writerows([NAMES[i], "inf" if D == INF else f"{D:.10g}", *v[1:]] for (i, D), v in sorted(out.items()))
@@ -53,10 +59,12 @@ def table(main, high, low):
 
 def main(argv):
     if argv and argv[0] == "table": return table(*argv[1:])
-    dest = next((v[6:] for v in argv if v.startswith("--out=")), os.path.join(HERE, "data", "solutions_all_D.svg")); pts = {n: [] for n in NAMES}; lim = {}
+    dest = next((v[6:] for v in argv if v.startswith("--out=")), os.path.join(HERE, "data", "solutions_all_D.svg")); pts = {n: [] for n in NAMES}; lim = {}; open_ = set()
     for r in read(TABLE):
         if r["D"] == "inf": lim[r["solution"]] = (float(r["Delta"]), r["grade"])
-        else: pts[r["solution"]].append((float(r["D"]), float(r["Delta"])))
+        else:
+            pts[r["solution"]].append((float(r["D"]), float(r["Delta"])))
+            if r["grade"] != "solved": open_.add((r["solution"], float(r["D"])))
     base = pts["first"]
     def first(D):
         k = next((i for i, p in enumerate(base) if p[0] >= D), len(base) - 1); (a, u), (b, v) = base[max(k - 1, 0)], base[k]; return v if a == b else u + (v - u) * (1 / a - 1 / D) / (1 / a - 1 / b)
@@ -68,15 +76,17 @@ def main(argv):
             for a, b in zip(keep, keep[1:]): line += bend(a, b)
             svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(f(a, b)):.1f}" for a, b in line)}" fill="none" stroke="{c}" stroke-width="2"/>'); last = -99.0
             for a, b in keep if n != "first" else []:
-                if xm(a) - last >= step: marker(svg, SHAPE[i], xm(a), ym(f(a, b)), c, f"{n}, D {a:g}: {b:.6f}"); last = xm(a)
+                if xm(a) - last >= step: marker(svg, SHAPE[i], xm(a), ym(f(a, b)), c, f"{n}, D {a:g}: {b:.6f}" + (" (not final)" if (n, a) in open_ else "")); last = xm(a); (n, a) in open_ and svg.add(f'<circle cx="{xm(a):.1f}" cy="{ym(f(a, b)):.1f}" r="2.2" fill="{SURFACE}" pointer-events="none"/>')
     names = [(n, SERIES[i]) for i, n in enumerate(NAMES)]
-    y = caption(svg, 16, 26, "Every echoing solution found so far", "The echo period by dimension. Marks are solved points, lines join them, and dashed lines run to the limit at infinite D."); legend(svg, 985, y + 4, names); y += 26; h = 390
-    xm, ym = axes(svg, x0, y, w, h, (3, END, "log"), (1.0, 4.0), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: "" if v == END else f"{v:,.0f}", yfmt=lambda v: f"{v:.1f}"); svg.line(xl, y, xl, y + h, INK_SOFT); svg.text(xl, y + h + 15, "∞", size=13, fill=INK, anchor="middle"); at = -99.0
+    y = caption(svg, 16, 26, "Every echoing solution found so far", "The echo period by dimension. Marks are solved points, a mark with a hole is not final, and dashed lines run to the limit at infinite D."); legend(svg, 985, y + 4, names); y += 26; h = 390
+    xm, ym = axes(svg, x0, y, w, h, (3, END, "log"), (1.0, 4.6), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: "" if v == END else f"{v:,.0f}", yfmt=lambda v: f"{v:.1f}"); svg.line(xl, y, xl, y + h, INK_SOFT); svg.text(xl, y + h + 15, "∞", size=13, fill=INK, anchor="middle"); at = -99.0
     for i, n in enumerate(NAMES):
         if n in lim: v, g = lim[n]; a, b = pts[n][-1]; svg.add(f'<path d="M{xm(a):.1f},{ym(b):.1f} L{xl:.1f},{ym(v):.1f}" fill="none" stroke="{SERIES[i]}" stroke-width="1.5" stroke-dasharray="4 4"/>'); marker(svg, SHAPE[i], xl, ym(v), SERIES[i], f"{n}, D = infinity: {v:.6f} ({g})"); at = max(ym(v), at + 14); svg.text(xl + 12, at + 4, f"{v:.4f}" + ("" if g == "solved" else "*"), size=11, fill=SERIES[i], weight="bold", tabular=True)
-    curves(xm, ym, lambda D, v: True, lambda D, v: v, 9); y = caption(svg, 16, y + h + 84, "Where they change order", "The same points, less the first solution's period. From the longest echo down, the order is 6, 5, 4, 3, 1, 2 at D 45 and 1, 2, 3, 4, 5, 6, 7 at D 74."); y += 8; h = 300
-    xm, ym = axes(svg, x0, y, w, h, (44, 76), (-0.16, 0.1), "dimension of spacetime D", "Δ less Δ of the first", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:+.2f}"); curves(xm, ym, lambda D, v: 44 <= D <= 76, lambda D, v: v - first(D), 9); y += h
-    h = footnote(svg, ["hp/data/solutions_all_D.csv"], host_specs(), ["* estimate: the fit has not passed its checks", "solutions 5 to 7 stop where nobody has solved further, not where they end"], y + 50, REPO); open(dest, "w").write(svg.finish(h))
+    curves(xm, ym, lambda D, v: True, lambda D, v: v, 9); y = caption(svg, 16, y + h + 84, "Toward D = 3", "Only the first two have been solved below D 45: the first down to D 3.005, the second to D 7.5, and to D 6.5 on grids too coarse to be final."); y += 8; h = 330
+    xm, ym = axes(svg, x0, y, w, h, (2.8, 12), (1.8, 4.6), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}"); curves(xm, ym, lambda D, v: D <= 12, lambda D, v: v, 9)
+    a, b = pts["first"][0]; callout(svg, xm(a), ym(b), f"first: {b:.3f} at D {a:.3f}", 40, 4); a, b = min(p for p in pts["second"] if ("second", p[0]) not in open_); callout(svg, xm(a), ym(b), f"second: last final point, {b:.4f} at D {a:g}", 60, -20); y = caption(svg, 16, y + h + 84, "Where they change order", "The same points, less the first solution's period. From the longest echo down, the order is 6, 5, 4, 3, 1, 2 at D 45 and 1, 2, 3, 4, 5, 6, 7 at D 74."); y += 8; h = 300
+    xm, ym = axes(svg, x0, y, w, h, (44, 82), (-0.18, 0.1), "dimension of spacetime D", "Δ less Δ of the first", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:+.2f}"); curves(xm, ym, lambda D, v: 44 <= D <= 82, lambda D, v: v - first(D), 9); y += h
+    h = footnote(svg, ["hp/data/solutions_all_D.csv"], host_specs(), ["* estimate: the fit has not passed its checks", "solutions 5 to 7 stop where they have not been solved further, not where they end", "solution 7 is solved on one grid only"], y + 50, REPO); open(dest, "w").write(svg.finish(h))
     print("| solution | lowest D | highest D | points | limit |\n|---|---|---|---|---|"); [print(f"| {n} | {pts[n][0][0]:g} | {pts[n][-1][0]:g} | {len(pts[n])} | {lim.get(n, ('not known', ''))[0]} |") for n in NAMES]
     for n in NAMES[1:]:
         s = [(D, v - first(D)) for D, v in pts[n]]; c = [f"{a[0] + (b[0] - a[0]) * a[1] / (a[1] - b[1]):.2f}" for a, b in zip(s, s[1:]) if a[1] * b[1] < 0]; print(n, "crosses the first at D", ", ".join(c) or "none in the solved range")
