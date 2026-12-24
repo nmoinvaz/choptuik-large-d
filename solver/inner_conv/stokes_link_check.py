@@ -20,15 +20,16 @@ in double precision from the truncated series on arg u = +-3 pi/4, then the arc 
   K4  at two points off the zero (omega and A moved by 1e-3) the coefficients grow like 2^j Gamma(j + gamma_k), gamma_k = -(b_k + 1),
       b_k from the linearization (K2), +1 because Y_1 of the fast eigenvectors is zero, fitted with corrections; the fit's amplitudes do not change between two windows.
   K5  the lateral jump Delta = Z+ - Z- at real u1 = r1^2, integrated from both sides without the symmetry Z- = reflection of Z+,
-      equals 2 pi i e^(-1/(2 u1)) sum_k sum_m a_(k,m) (2 u1)^(-gamma_k + m) (no fitted constant), to a few 1e-2: the truncation of
-      the m sum at its smallest term (about 1/(4 u1) terms) is the limit. At the zero Delta is zero to the integrator's accuracy.
+      equals 2 pi i e^(-1/(2 u1)) sum_k sum_m a_(k,m) (2 u1)^(-gamma_k + m) (no fitted constant). The limit is the m sum, cut at its
+      smallest term (about 1/(4 u1) terms): the difference is 6e-4 at u1 = 0.04, 1e-4 at 0.0324, 2e-2 at 0.0625 (runs in the review). At the zero Delta is zero to the integrator's accuracy.
 
   K6  (mode --vacuity=data/stokes_link.csv) the criterion C3 of stokes_link.py is no test of the link at M = 1: the leave-one-out
       misfit of JD_1 = sum_k kappa_k a_k passes for a made-up function of the two parameters that vanishes at the zero. The six points
       per delta lie in a two-dimensional parameter plane, a(p) is, to first order, a real-linear map R^2 -> C^2 and kappa has two
       complex unknowns, so any first-order JD is matched exactly and only second-order terms are left (misfit of order delta).
 
-    stokes_link_check.py [--M=1] [--r1=0.25] [--delta=1e-3] [--mutate=gamma|norm|zero|series] ; exit 1 when a check fails
+    stokes_link_check.py [--M=1] [--r1=0.2] [--delta=1e-3] [--mutate=gamma|norm|zero|series] ; exit 1 when a check fails
+    stokes_link_check.py --gamma_eps=1e-6    every exponent off by 1e-6: how far the window criterion of K4 sees it
     stokes_link_check.py --vacuity=data/stokes_link.csv [--mutate=rough]   exit 1 when the made-up function does NOT pass C3
 Mutations (each must exit 1; for K6 only rough): gamma  (gamma_k = +b_k, K4 and K5),  norm  (factor pi instead of 2 pi, K5),
 zero  (K3 and K5 at a point 1e-3 off the zero),  series  (the recursion's Y_(5,1) multiplied by 1 + 1e-6, K0),
@@ -284,8 +285,8 @@ def vacuity(path, mut, M=1):
 def main():
     kw = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--"))
     if "vacuity" in kw: vacuity(kw["vacuity"], kw.get("mutate"), int(kw.get("M", 1)))
-    M = int(kw.get("M", 1)); r1 = float(kw.get("r1", 0.25)); delta = float(kw.get("delta", 1e-3)); mut = kw.get("mutate"); prec = int(kw.get("prec", 1200))
-    J = int(kw.get("J", 260)); nc = int(kw.get("nc", 7)); fails = []; t0 = time.time()
+    M = int(kw.get("M", 1)); r1 = float(kw.get("r1", 0.2)); delta = float(kw.get("delta", 1e-3)); mut = kw.get("mutate"); prec = int(kw.get("prec", 1200))
+    geps = float(kw.get("gamma_eps", 0)); J = int(kw.get("J", 260)); nc = int(kw.get("nc", 7)); fails = []; t0 = time.time()
     assert M == 1, "only M = 1 is written"
     def log(s): print(s, flush=True)
     def check(name, ok, text):
@@ -333,7 +334,7 @@ def main():
     for tag, A1, w1 in pts:
         Y, Sg, C = series(mod, A1, w1, J, prec)
         lp = linearization(mod, Y, Sg, C, w1)                # the exponents belong to the point
-        gb = [x + shift for x in lp["b"]]; gam = [-x for x in gb] if mut != "gamma" else list(gb)
+        gb = [x + shift for x in lp["b"]]; gam = [-x + geps for x in gb] if mut != "gamma" else list(gb)     # geps: exponents wrong by a small amount (sensitivity, not a mutation)
         seq = [tomp(Y[j][1]) for j in range(J + 1)]
         a1, r_1 = fit_gamma(seq, gam, J - 70, J, nc); a2, r_2 = fit_gamma(seq, gam, J - 100, J - 30, nc)
         sh = max(float(abs(a1[(k, 0)] - a2[(k, 0)]) / max(abs(a1[(q, 0)]) for q in range(len(gam)))) for k in range(len(gam)))
@@ -347,7 +348,7 @@ def main():
             f"gamma {[mp.nstr(g, 8) for g in gam]}; |a_k,0| {[float(abs(a1[(k, 0)])) for k in range(len(gam))]}; jump by integration {complex(D):.6e}, predicted {complex(pj):.6e}, relative difference {rel:.2e}  {time.time() - t0:.0f} s")
     check("K4 growth of the coefficients", worst_res < 1e-6 and worst_shift < 1e-6 and gr > 1.9,
           f"2^j Gamma(j + gamma_k) with the exponents of the linearization: residual {worst_res:.1e}, amplitude change between windows {worst_shift:.1e}, ratio/j at j = 250 {gr:.3f}")
-    check("K5 jump", worst_jump < 5e-2, f"Delta (integrated on both sides) against 2 pi i e^(-1/(2u)) sum a (2u)^(-gamma + m): worst relative difference {worst_jump:.2e} at u = {r1 ** 2:g}, delta {delta:g}")
+    check("K5 jump", worst_jump < 5e-3, f"Delta (integrated on both sides) against 2 pi i e^(-1/(2u)) sum a (2u)^(-gamma + m): worst relative difference {worst_jump:.2e} at u = {r1 ** 2:g}, delta {delta:g}")
     # ---- at the zero (or one point off it) the integrated jump is zero
     pz = (A * (1 + arb(delta)), w) if mut == "zero" else (A, w)
     Yp, Sp, Cp = series(mod, pz[0], pz[1], J, prec)
