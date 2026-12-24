@@ -389,11 +389,13 @@ within 1.01×10⁻¹⁰ of that center, and it is real. The enclosures at the en
 
 | e | Δ = 2π/ω |
 |---|---|
-| 0 | 1.64389374513 ± 5.9×10⁻¹² |
-| 1/2000 | 1.64906914538 ± 3.5×10⁻¹² |
+| 0 | 1.6438937451254 ± 1.3×10⁻¹² |
+| 1/2000 | 1.6490691453820 ± 1.5×10⁻¹² |
 
-Each ± is the radius of a rigorous enclosure. At e = 0 the interval of [A_all_second.md](A_all_second.md),
-1.64389374512536 ± 8.93×10⁻¹⁵, lies inside.
+Each ± is the radius of a rigorous enclosure, holding the rounding of the printed digits. The values are from
+`Delta_a_*` of the first interval's record and `Delta_b_*` of the last; `cover` prints the same balls to fewer digits,
+which makes its radii larger. At e = 0 the interval of [A_all_second.md](A_all_second.md), 1.64389374512536 ±
+8.93×10⁻¹⁵, lies inside.
 
 **What did not close.**
 
@@ -426,8 +428,8 @@ refuses `python -O`.
 
 | e | here | section 7 of A_all.md |
 |---|---|---|
-| 0 | 1.64389374513 ± 5.9×10⁻¹² | 1.643893745125 ± 6.3×10⁻¹³ |
-| 1/2000 | 1.64906914538 ± 3.5×10⁻¹² | 1.649069145382 ± 3.0×10⁻¹³ |
+| 0 | 1.6438937451254 ± 1.3×10⁻¹² | 1.643893745125 ± 6.3×10⁻¹³ |
+| 1/2000 | 1.6490691453820 ± 1.5×10⁻¹² | 1.649069145382 ± 3.0×10⁻¹³ |
 
 The enclosures of section 7 lie inside these at both ends. Whether the two balls hold the same solution is not checked:
 the Y of their center is not in the repository.
