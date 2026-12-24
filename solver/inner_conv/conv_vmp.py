@@ -10,7 +10,8 @@ residuals below it, so K = (M + 1)/2 complex equations are left at the end. That
 close, and PREC bits carry the recursion's growth. The numbers are midpoints, not enclosures.
 
     conv_vmp.py go STATE.npz M:J[,M:J...] --D=46 [--prec=250] [--out=FILE.json]      STATE from conv_v.py or field_start.py (its a is kept)
-    conv_vmp.py go STATE.json M:J[,...] [--D=...] [--prec=...] [--out=FILE.json]       from an own state"""
+    conv_vmp.py go STATE.json M:J[,...] [--D=...] [--prec=...] [--out=FILE.json]       from an own state
+    conv_vmp.py check [--mutate=quasi|closing]     conv_v.py at the same truncation, and a stored full solve; exit 1 when one fails"""
 import json
 import sys
 import time
@@ -74,7 +75,7 @@ class SeriesV:
             put(W, t); t = t + acb_mat(len(o), n, Y.w[l]) * (4 * l) - s.mul(E, Y, o, 0, l + 1, l) * a
             if l > 1: t = t - acb_mat(len(o), n, Y.w[l - 1]) * (2 * (l - 1))
             f = (t / (2 * (l + 1))).mid().entries()
-            if l == J: return Y, f
+            if l == J: return Y, ([x + (acb(1e-6) if i % n == 0 else 0) for i, x in enumerate(f)] if s.mutate == "closing" else f)
             for i in range(len(o)):
                 if kth[i] >= K: f[i * n:(i + 1) * n] = [z] * n; continue
                 g = give(l + 1, i); r = f[i * n] - g; f[i * n + n - 1] += r; f[i * n] = g
@@ -112,7 +113,18 @@ def fit(Yg, M, J):
     K = (M + 1) // 2; out = [(r + [acb(0)] * K)[:K] for r in Yg[:J + 1]]; return out + [[acb(0)] * K for _ in range(J + 1 - len(out))]
 
 
+def check(mutate):
+    import numpy as np
+    from conv_v import AT46, first
+    ctx.prec = 250; bad = 0; q, x, r, _, _ = first(AT46[0], 9, 50, 0.09); K = q.K; Y = [[acb(float(p), float(z)) for p, z in v] for v in x[:2 * (q.J + 1) * K].reshape(q.J + 1, K, 2)]; Y[0][0] = acb(0, Y[0][0].imag); w = arb(float(x[-1])); e = 1 / (arb(str(AT46[0])) - 2)
+    for M, J, want, tol, what in ((9, 50, 2 * np.pi / x[-1], 1e-11, "conv_v.py's"), (13, 60, AT46[1], 2e-8, "the stored solve")):
+        Y, w, r, st = SeriesV(M, arb(0.09), e, mutate).newton(fit(Y, M, J), w, it=8); d = float((2 * arb.pi() / w).mid()) - want; ok = r < -30 and abs(d) < tol; bad += not ok
+        print("ok  " if ok else "FAIL", f"D {AT46[0]}, {M} harmonics, {J} powers: residual 1e{r:.0f}, Delta minus {what} {d:+.1e}", flush=True)
+    return bad
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "check": bad = check(dict(v[2:].split("=", 1) for v in sys.argv[2:]).get("mutate")); print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
     a = [x for x in sys.argv[1:] if not x.startswith("--")]; kw = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--")); ctx.prec = int(kw.get("prec", 250))
     Y, w, A, D = load(a[1]); D = kw.get("D", D); e = 1 / (arb(D) - 2); tag = kw.get("tag", ""); old = None; Y[0][0] = acb(0, Y[0][0].imag)
     for M, J in ((int(p), int(q)) for p, q in (v.split(":") for v in a[2].split(","))):

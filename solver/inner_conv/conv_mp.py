@@ -172,10 +172,14 @@ def dump(f, M, J, D0, w, D): json.dump(dict(M=M, J=J, omega=w.str(60, radius=Fal
 def check(mutate):
     from conv import ZEROS
     ctx.prec = 500; bad = 0
-    M, A, w, H = ZEROS["first1"]; r = climb([acb(0, -arb(A))], arb(w) * W0(), [(1, 16, 60, 4)], arb(0), mutate if mutate == "quasi" else None, show=False)
-    a = abs(r[0][0]) - arb("2.54214804751446") if r else arb(1); ok = abs(a) < arb("1e-10"); bad += not ok; print("ok  " if ok else "FAIL", "M = 1 zero: A minus the stored value", a.str(3, radius=False))
-    r = climb([acb(0, -arb("3.77059458050512828441054")), acb("0.01035351667408314161843", "-0.28036654632493338873929")], arb("1.12859250448639893999616") * W0(), [(3, 24, 72, 6)], arb(0), mutate if mutate == "quasi" else None, show=False)
+    M, A, w, H = ZEROS["first1"]; r = climb([acb(0, -arb(A))], arb(w) * W0(), [(1, 30, 60, 10)], arb(0), mutate, show=False)
+    a = abs(r[0][0]) - arb("2.542148047617") if r else arb(1); ok = abs(a) < arb("1e-12"); bad += not ok; print("ok  " if ok else "FAIL", "M = 1 zero: A minus the stored value", a.str(3, radius=False))
+    r = climb([acb(0, -arb("3.77059458050512828441054")), acb("0.01035351667408314161843", "-0.28036654632493338873929")], arb("1.12859250448639893999616") * W0(), [(3, 46, 66, 10)], arb(0), mutate, show=False)
     a = abs(r[0][0]) - arb("3.77059458050512828441054") if r else arb(1); ok = abs(a) < arb("1e-20"); bad += not ok; print("ok  " if ok else "FAIL", "second solution, M = 3: A minus the certified value", a.str(3, radius=False))
+    import conv                                              # D = 1000, where the 1/n terms count: conv.py at the same truncation
+    M, A, w, H = ZEROS["first"]; s = conv.Conv(3, 40, 0.06); x = s.newton(s.forward(A, w * conv.W0, H))[0]; q = conv.Conv(3, 40, 0.06, 1 / 998); x = q.newton(q.lift(s, x))[0]
+    r = climb([acb(0, -arb(A))] + [acb(c, -b) for b, c in H], arb(w) * W0(), [(3, 40, 40, 1)], 1 / arb(998), mutate, show=False)
+    a = float((r[1] - arb(float(x[-1]))).mid()) if r else 1.0; ok = abs(a) < 1e-12; bad += not ok; print("ok  " if ok else "FAIL", f"D 1000, M = 3: omega minus conv.py's {a:.1e}")
     return bad
 
 

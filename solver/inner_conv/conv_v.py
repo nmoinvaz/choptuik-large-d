@@ -8,18 +8,19 @@ With y = xi Y, sigma = u Z, eta = u E, delta = u d/du = v (1 - v) d/dv, e = 1/n,
     E + 2 e1 (1 + delta) E = Q/2 + e1 u E (Q/2 - E),   Q = Y^2 + e u Z^2,    2 (1 - v)^2 c_v = a c E,    c(0) = 1.
 Unknowns: the coefficients of Y and Z in v^j, j <= J, odd harmonics to M, and w; rows j = 0..J of the two equations, closed by Y_(J+1) = 0.
 
-    conv_v.py go STATE M:J:A:D,... [--from=conv] --out=PREFIX     continue a state (of this program, or of conv.py) through (M, J, a, D)"""
+    conv_v.py go STATE M:J:A:D,... [--from=conv] --out=PREFIX     continue a state (of this program, or of conv.py) through (M, J, a, D)
+    conv_v.py check [--mutate=quasi|jac]     the exact Jacobian, conv.py at the same truncation, and a stored full solve; exit 1 when one fails"""
 import sys
 import time
 
 import numpy as np
 
-from conv import W0
+from conv import DIRECT, W0, ZEROS, Conv
 
 
 class ConvV:
-    def __init__(s, M, J, a, e, r=1.0):
-        s.M, s.J, s.a, s.e, s.r, s.L = M, J, a, e, r, M + 1; s.mu = np.arange(-s.L, s.L + 1); s.o, s.v = np.where(s.mu % 2 == 1)[0], np.where(s.mu % 2 == 0)[0]
+    def __init__(s, M, J, a, e, r=1.0, mutate=None):
+        s.mutate = mutate; s.M, s.J, s.a, s.e, s.r, s.L = M, J, a, e, r, M + 1; s.mu = np.arange(-s.L, s.L + 1); s.o, s.v = np.where(s.mu % 2 == 1)[0], np.where(s.mu % 2 == 0)[0]
         s.p = np.where(s.mu[s.o] > 0)[0]; s.q = len(s.o) - 1 - s.p; s.K = len(s.p); s.n = 4 * s.K * (J + 1)
         k = s.mu[:, None] - s.mu[None, :]; s.idx = np.where(np.abs(k) <= s.L, k + s.L, 2 * s.L + 1)
 
@@ -78,7 +79,7 @@ class ConvV:
         W, dW, B, dB = val(), tan(o), val(), tan(o); jj = np.arange(J + 1)
         for k in range(J + 1):                                      # W = Z + e [(1 + 2 delta) Z + u E Z],  B = 2 (1 - v)^2 Y_v / a + E Y
             z = Z[k, o] * (1 + e * (1 + 2 * k)); d = dZ[k] * (1 + e * (1 + 2 * k)) if T else None
-            if e and k: g, dg = mul(uE, duE, v, Z, dZ, o, o, k, 1); z = z + e * (g - 2 * (k - 1) * Z[k - 1, o]); d = d + e * (dg - 2 * (k - 1) * dZ[k - 1]) if T else None
+            if e and k: g, dg = mul(uE, duE, v, Z, dZ, o, o, k, 1); q = s.mutate != "quasi"; z = z + e * (g * q - 2 * (k - 1) * Z[k - 1, o]); d = d + e * (dg * q - 2 * (k - 1) * dZ[k - 1]) if T else None
             put(W, dW, k, o, z, d); g, dg = mul(E, dE, v, Y, dY, o, o, k); z = g - 4 * k / a * Y[k, o]; d = dg - 4 * k / a * dY[k] if T else None
             if k < J: z = z + 2 * (k + 1) / a * Y[k + 1, o]; d = d + 2 * (k + 1) / a * dY[k + 1] if T else None
             if k > 1: z = z + 2 * (k - 1) / a * Y[k - 1, o]; d = d + 2 * (k - 1) / a * dY[k - 1] if T else None
@@ -95,7 +96,7 @@ class ConvV:
                     d = d / la[:, None]; d[:, -1] -= R[part, k] * im / la; i = 2 * ((part * (J + 1) + k) * s.K + np.arange(s.K)); Jm[i], Jm[i + 1] = d.real, d.imag
         f = s.pack(R[0], R[1], Y[0, s.L + 1].real)
         if not T: return f
-        Jm[s.n, 0] = 1
+        Jm[s.n, 0] = 0 if s.mutate == "jac" else 1
         return f, Jm
 
     def lift(s, t, x):
@@ -144,8 +145,31 @@ def newton(s, x, it=14, show=False):
     return x, f0, step
 
 
+def first(D, M, J, a, mutate=None):
+    """the first solution at D from the stored M = 3 zero: conv.py at D = infinity, then this program at D 100 and D; also conv.py's state at D 100"""
+    s = Conv(3, 30, 0.06); _, A, w, H = ZEROS["first"]; x = s.newton(s.forward(A, w * W0, H))[0]
+    for m, j, rho, e in ((9, 32, 0.05, 0.0), (9, 44, 0.045, 1 / 98), (13, 44, 0.045, 1 / 98)): t = Conv(m, j, rho, e); x = t.newton(t.lift(s, x))[0]; s = t
+    u = 2 * np.pi / x[s.n]; q = ConvV(13, 44, a, 1 / 98, mutate=mutate); y = newton(q, from_conv(q, s, x))[0]; at100 = 2 * np.pi / y[q.n]
+    for m, j, d in ((9, 50, 60), (M, J, D)): t = ConvV(m, j, a, 1 / (d - 2), mutate=mutate); y, r, st = newton(t, t.lift(q, y)); q = t
+    return q, y, r, u, at100
+
+
+AT46 = (46.001135, 1.8580687456603628)                                   # hp/data/delta_all.csv
+
+
+def check(mutate):
+    bad = 0; rng = np.random.default_rng(2); s = ConvV(5, 6, 0.09, 0.02, mutate=mutate if mutate == "jac" else None); x = np.concatenate([rng.normal(size=s.n) * 0.3, [3.8]]); f, Jm = s.res(x, True); h = 1e-5
+    num = np.array([(s.res(x + h * v) - s.res(x - h * v)) / (2 * h) for v in np.eye(s.n + 1)]).T; d = np.abs(num - Jm).max(); ok = d < 1e-6; bad += not ok
+    print(("ok  " if ok else "FAIL"), f"Jacobian: largest difference from central differences {d:.1e}")
+    q, y, r, u, at100 = first(AT46[0], 13, 60, 0.09, mutate if mutate == "quasi" else None); ok = abs(at100 - u) < 1e-8; bad += not ok
+    print(("ok  " if ok else "FAIL"), f"D 100, 13 harmonics: Delta {at100:.12f}, minus conv.py's {at100 - u:+.1e} (they cut the products differently; minus the direct solve {at100 - float(DIRECT['100']):+.1e})")
+    d = 2 * np.pi / y[q.n] - AT46[1]; ok = r < 1e-9 and abs(d) < 2e-8; bad += not ok; print(("ok  " if ok else "FAIL"), f"D {AT46[0]}, 13 harmonics: |R| {r:.0e}, Delta minus the stored solve {d:+.1e}")
+    return bad
+
+
 if __name__ == "__main__":
     import conv
+    if sys.argv[1] == "check": bad = check(dict(v[2:].split("=", 1) for v in sys.argv[2:]).get("mutate")); print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--")); s = None
     for v in a[2].split(","):
         M, J, A, D = v.split(":"); t = ConvV(int(M), int(J), float(A), 0.0 if D == "inf" else 1 / (float(D) - 2))
