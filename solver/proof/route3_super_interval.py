@@ -16,7 +16,8 @@ MODES (python3 route3_super_interval.py MODE ...; run under nice -n 10; each exi
         one piece omega = w0 (1 + s), s in [LO, HI] (decimal strings).  Steps: a Crude's table to 351 on the piece, u Lemma U's closing at the piece's r (K = 4.2, the reviewed
         route3_const_interval), b the exact table (N0 = 99, l < 2910), c the direct range nu <= N1, d the level gate, e Lemma Z for 553 <= nu (the family on the grid up to 1435, l < L0)
         and the kernel bound past it (10.20), f Lemma E, the facts and (F) of the cut group, h H1 at the template level (level_closed redone).  Each finished step is kept in
-        WORK/TAG.step_X.json and reused on a rerun, the logs of c and e as well (delete them to recompute).  --k0s S takes kappa0 from omega = w0 (1 + S).
+        WORK/TAG.<parameters>.step_X.json (the parameters it depends on: w the piece, k --k0s, n --n1, g --ngrid) and reused on a rerun, the logs of c and e as well (delete
+        them to recompute); files of the old name WORK/TAG.step_X.json are still read.  --k0s S takes kappa0 from omega = w0 (1 + S).
         Writes WORK/TAG.json.  A control run (--mutate=...) writes its logs and json with the mutation's name as a suffix.
   --collect OUT.csv TAG.json ...      one row per piece or point run (data/route3_interval.csv: python3 route3_super_interval.py --collect data/route3_interval.csv r0.json P1.json
                                       P2.json Q2b.json Q2c.json Q2a.json P3.json P4.json P5.json P6.json fd-1e-3.json fd3e-4.json fd1e-3.json; the pieces took 50 min each on 4 shared cores)
@@ -279,7 +280,7 @@ def f_(v, d=6):
 # ------------------------------------------------------------------------------------------------------------------------ the steps
 def step_a(work, tag):
     """Crude's table to 351 on the piece, against the stored (omega0) table, and Lemma U's closing at the piece's r (K = 4.2)"""
-    out = f"{work}/{tag}.crude.pkl"
+    out = nm(work, tag, "crude.pkl", "w")
     if MUT or not os.path.exists(out):                       # a finished table of this piece is reused (the file is written last)
         quiet(R3.crude_cache, 351, out)
     d = R3.load_crude(out)
@@ -298,6 +299,20 @@ def step_a(work, tag):
 
 BASE = {}
 K0S = None
+PAR = {}                                                    # the piece's parameters, set by run_piece: w (the piece), k (k0s), n (n1), g (ngrid)
+
+
+def nm(work, tag, ext, *deps):
+    """the file TAG.<parameters it depends on>.ext, so that two runs of one tag with other parameters keep their own files.  A file of the old name TAG.ext (made before
+    the parameters were in the name, which did not record them) is read when the new name is not there; it is never written"""
+    new = f"{work}/{tag}." + "".join(f"{d}{PAR[d]}." for d in deps if d in PAR) + ext
+    old = f"{work}/{tag}.{ext}"
+    if new != old and not os.path.exists(new) and os.path.exists(old):
+        print(f"reading {old}, made before the parameters were in the file names", file=sys.stderr)
+        return old
+    return new
+
+
 SFX = "." + MUT if MUT else ""                              # a control run writes its logs and json beside the real ones, never over them
 QRAISED = "2/5"                                             # --mutate=iv_q: q raised from 0.035 until Lemma Z (B0 + B1 + B2 over D') fails
 
@@ -311,7 +326,7 @@ def step_u(rel):
 
 
 def step_b(work, tag, crude):
-    out = f"{work}/{tag}.exf.pkl"
+    out = nm(work, tag, "exf.pkl", "w")
     t0 = time.time()
     log = ""
     if MUT or not os.path.exists(out):
@@ -325,7 +340,7 @@ def step_b(work, tag, crude):
 
 def step_c(work, tag, crude, exf, n1):
     t0 = time.time()
-    clog = f"{work}/{tag}.direct{SFX}.log"
+    clog = nm(work, tag, f"direct{SFX}.log", "w", "k", "n")
     if os.path.exists(clog) and not MUT:                    # a finished direct run of this piece is reused (the log is written last)
         log = open(clog).read()
         ok = log.rstrip().endswith("closes")
@@ -382,7 +397,7 @@ def step_e(work, tag, exf, crude, ngrid=10):
     """Lemma Z for odd nu >= 553: the family on the grid nu_i = 553 1.1^i (l < L0(nu_(i+1))), then the kernels past it (10.20: tk_build, tk_all)"""
     t0 = time.time()
     r = {}
-    flog = f"{work}/{tag}.family{SFX}.log"
+    flog = nm(work, tag, f"family{SFX}.log", "w", "k", "g")
     if os.path.exists(flog) and not MUT:                    # a finished family run of this piece is reused (the log is written last)
         log = open(flog).read()
         ok_f = "FAILS" not in log and "NOTCLOSED" not in log
@@ -396,11 +411,11 @@ def step_e(work, tag, exf, crude, ngrid=10):
         m = re.match(r"([0-9.e+-]+)", c[5])
         worst = max(worst, float(m.group(1)))
     r.update(family_ok=bool(ok_f), family_worst=worst, family_secs=time.time() - t0)
-    kp = f"{work}/{tag}.tk{SFX}.pkl"
+    kp = nm(work, tag, f"tk{SFX}.pkl", "w", "k")
     _, lg = quiet(R3.tk_build, exf, 99, 2890, kp, "13/10")
     with literal_omega():
         ok_t, lg = quiet(R3.tk_all, kp, crude, exf)
-    open(f"{work}/{tag}.tk{SFX}.log", "w").write(lg)
+    open(nm(work, tag, f"tk{SFX}.log", "w", "k"), "w").write(lg)
     m = re.search(r"\(B0 \+ B1 \+ B2\)/D' <= ([0-9.e+-]+) for every odd nu >= 1437", lg)
     r.update(tk_ok=bool(ok_t), tk_total=float(m.group(1)) if m else None)
     r["ok"] = bool(ok_f and ok_t)
@@ -477,14 +492,17 @@ def run_piece(lo, hi, work, tag, steps="abcdef", n1=551, ngrid=10):
     wb = wball(lo, hi)
     use(wb)
     rel = max(abs(float(lo)), abs(float(hi)))
-    out = dict(tag=tag, lo=str(lo), hi=str(hi), omega_lo=wb.lower().str(15, radius=False), omega_hi=wb.upper().str(15, radius=False), k0=str(ST["k0"].str(20, radius=False)), steps=steps, k0s=K0S)
+    out = dict(tag=tag, lo=str(lo), hi=str(hi), omega_lo=wb.lower().str(15, radius=False), omega_hi=wb.upper().str(15, radius=False), k0=str(ST["k0"].str(20, radius=False)), steps=steps, k0s=K0S,
+               n1=n1, ngrid=ngrid)
+    PAR.update(w=f"{lo}_{hi}", k=str(K0S or "w0"), n=str(n1), g=str(ngrid))
     t0 = time.time()
-    crude = BASE.get("crude_own", f"{work}/{tag}.crude.pkl")
-    exf = f"{work}/{tag}.exf.pkl"
+    crude = BASE.get("crude_own", nm(work, tag, "crude.pkl", "w"))
+    exf = nm(work, tag, "exf.pkl", "w")
     res = {}
+    DEPS = dict(a="w", u="w", b="w", c="wkn", d="wk", e="wkg", f="wk", h="wk")        # what each step's result depends on
 
     def run(step, f):
-        fn = f"{work}/{tag}.step_{step}.json"
+        fn = nm(work, tag, f"step_{step}.json", *DEPS[step])
         if os.path.exists(fn) and not MUT:
             res[step] = json.load(open(fn))
             return
