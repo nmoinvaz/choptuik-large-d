@@ -42,9 +42,11 @@ correction of W puts the slow mode, the largest part of Y, on top of a faster on
                                                                  1 / n correction of W, --h a ratio of the pairs'
                                                                  sizes; exit 1 if a pair misses
     stokes_mp.py rows M --at=second --json=FOLDER                D_k at the second zero, for compare --mutate=second
-The controls must exit 1: coupling flips the sign of one coupling in the integrator's equations, second takes DJ at
-the second zero.  `stokes_mp.py rows 3 5 --csv` writes stokes_mp.csv.  --json=FOLDER also writes
-stokes_m<M>.json with D_k (strings), which `double` and `compare` read.
+The controls must exit 1: coupling flips the sign of one coupling in the integrator's equations, so p is no longer a
+zero (max |J| check), second takes DJ at the second zero (M = 3).  The integrator has no step limit, and a path that
+blows up does not return: run the second zero and the controls under a time limit (gtimeout).
+`stokes_mp.py rows 3 5 --csv` writes stokes_mp.csv.  --json=FOLDER also writes stokes_m<M>.json with D_k (strings),
+which `double` and `compare` read.
 """
 import itertools
 import json
@@ -74,6 +76,8 @@ XI1 = ("0.2", "0.25", "0.3")
 AGREE = 1e-10
 FIT_BAR = 3e-3                 # sine of the fitted row to D_k's row that passes
 PLANTED_BAR = 1e-3             # the same on planted S
+NOT_ZERO = 1e-20               # a zero's jumps along the path stay below this
+SECOND_XI1 = "0.12"            # the second zero's first Newton radius: from its 9 digits the path to 0.2 can blow up
 RESIDUAL = 1e-25               # of the fast solutions' series in the integrator's equations, relative
 BOX = {3: "A_M_box_M3_1e-10.json", 5: "A_M_box_M5_1e-13.json"}
 SECOND = {3: ["3.770594553", "1.128592497", "0.280366544", "0.010353517"],
@@ -98,6 +102,7 @@ def jumps(M, p, xi1, tol=TOL):
     s = CS.SysM(M)
     m = M + 1
     r0, phi0, rho, _ = CM.path_for(M)
+    rho = min(rho, xi1, key=float)
     dirs = [[arb(1) if i == k else arb(0) for i in range(m)] for k in range(m)]
     vals, cols, wcol, _ = CM.start_data(M, p, dirs)
     ctx.prec = PREC
@@ -122,13 +127,13 @@ def real_system(M, J, DJ):
     return g, arb_mat(Dg)
 
 
-def refine(M, pstr, tol=TOL, until=1e-20, most=6):
+def refine(M, pstr, tol=TOL, until=1e-20, most=6, xi1=XI1[0]):
     """Newton steps from pstr until a step is below `until`, which leaves an error near its square. Returns (p, steps)"""
     ctx.prec = PREC
     p = [arb(v) for v in pstr]
     steps = []
     for _ in range(most):
-        J, DJ, _ = jumps(M, p, XI1[0], tol)
+        J, DJ, _ = jumps(M, p, xi1, tol)
         g, Dg = real_system(M, J, DJ)
         step = Dg.solve(arb_mat([[x.mid()] for x in g]), algorithm="approx")
         p = [(p[k] - step[k, 0]).mid() for k in range(M + 1)]
@@ -374,8 +379,10 @@ def stokes(M, p, xi1s=XI1, mutate=None, tol=TOL, xi0=XI0, say=print):
     for xi1 in xi1s:
         J, DJ, steps = jumps(M, where, xi1, tol)
         DJs[xi1] = DJ
-        say(f"  DJ at xi1 {xi1}: max |J| {max(float(abs(x).mid()) for x in J):.2e}, {steps} steps "
-            f"[{time.time() - t0:.0f} s]", flush=True)
+        big = max(float(abs(x).mid()) for x in J)
+        say(f"  DJ at xi1 {xi1}: max |J| {big:.2e}, {steps} steps [{time.time() - t0:.0f} s]", flush=True)
+        if mutate != "second" and not big < NOT_ZERO:
+            raise SystemExit(f"stokes_mp: max |J| {big:.1e} at xi1 {xi1}: p is not a zero of these equations")
     Ms, md, info = fast_matrix(M, p, xi1s, tol, xi0)
     CS.MUTATE.discard("coupling")
     for (lam, _), x in zip(md, info):
@@ -729,6 +736,8 @@ def cmd_rows(Ms, mutate, csv, folder, at):
     for M in Ms:
         pstr = SECOND[M] if at == "second" else stored_zero(M)
         print(f"M = {M}{f' [at the second zero]' if at else ''}{f' [mutated: {mutate}]' if mutate else ''}", flush=True)
+        if at == "second":
+            pstr, _ = refine(M, pstr, xi1=SECOND_XI1)
         p, steps = refine(M, pstr)
         print(f"  Newton steps from the stored zero " + ", ".join(f"{x:.1e}" for x in steps), flush=True)
         rows, md, info = stokes(M, p, mutate=mutate)
