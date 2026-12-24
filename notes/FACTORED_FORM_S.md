@@ -1908,9 +1908,13 @@ is not tested.
 |---|---|---|
 | `rows 3 --mutate=coupling` | one coupling's sign | max \|J\| = 36 at ξ₁ = 0.2: p is not a zero |
 | `rows 3 --mutate=second` | DJ at the second zero, (3.7706, 1.1286) | the rows change with ξ₁, by up to 0.15 |
+| `rows 3 --mutate=series` | one coefficient of each fast solution, by 10⁻⁶ | the residual, 1.7·10⁻⁸ against 10⁻²⁵ |
 | `double --mutate=second` | each row against its pair's other mode | the slow rows' sine, 0.88 |
 | `compare 3 --planted --mutate=lambda` | the slow pair's Re λ up by 0.5 | the fit, 5.4·10⁻³ (7.9·10⁻³ at M = 5) |
 | `compare 3 --planted --mutate=second` | D_k of the second zero | the fit, 0.25 (0.17 at M = 5) |
+
+With `--mutate=series` the rows still agree between radii to 1.4·10⁻³¹, while the slow row's norm is off by 0.12%. So
+the agreement between radii does not test the fast solutions' start values. Only the residual does.
 
 On the join's S the pass criterion already fails, so a control's exit code says nothing there. The values do.
 
