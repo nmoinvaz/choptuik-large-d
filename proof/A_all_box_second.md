@@ -467,5 +467,5 @@ together. None of them is near to changing the verdict, as far as I can judge wi
    them right in form. I did not derive them.
 5. `nk_point.py:216`: the rounding of the chain of float64 products that builds the matrices is bounded by Op times
    g4·(2m + 6). Section 6 does not state this bound, and row 8 of the finite review calls it plausible, not proved.
-6. `nk_box.py:130–139`: the verdict is computed in float64 without directed rounding. With Z = 0.70 this cannot change
-   it.
+6. `nk_box.py:135–139`: the verdict is computed in float64 without directed rounding, after Z and X′F are raised by a
+   factor 1 + 10⁻⁹. With Z = 0.70 rounding cannot change it.
