@@ -231,6 +231,46 @@ M = 5).
   point gives INCOMPLETE cells; an unreadable record gets no value. `third_zero_checks.sh` runs them and their
   mutations.
 
+**A fifth zero? (#1326).** At M = 5 yes, at (A, ω/ω∞) = (5.455003, 1.362651), as numerical evidence. At M = 7 it is
+not confirmed: no M = 7 tune finished, so #1027's rule is not applied and the zero is not counted as a fifth echoing
+solution. There |F₅/F₃| is 0.108 (Z1 0.097, Z2 0.106) and Δ* = 1.6439/(ω/ω∞) = 1.2064 (M = 5).
+- **Known answer.** `locate` at M = 5 (160 bits), started 0.05 in A and 0.02 in ω/ω∞ from the stored Z2 zero, ends
+  within 9×10⁻⁹ and 1.3×10⁻⁸ of it (bar 10⁻⁶) in 8 iterations. With one iteration it does not locate (exit 1).
+- **The zero at M = 5** (`locate`, 160 bits, ξ₁ 0.12): ends on a step of 1.2×10⁻⁹ with |r₁| 1.1×10⁻³² and winds +1 in
+  its cell. My forecast was A 5.449–5.466, ω/ω∞ 1.360–1.367; the grid's bilinear zero (5.4656, 1.3424) was 0.02 off in
+  ω/ω∞, since r₁ there is near the 128-bit floor of the grid's numerics.
+- **The count at M = 5**, A 5.1–5.8 × ω/ω∞ 1.22–1.47 (area 0.175; 128 bits, order 18, tolerance 10⁻²⁴, which gives
+  r₁ to 7 digits of the 160-bit run): 174 points, 173 with a value, 125 leaf cells. Of the area CLEAR is 88.4%,
+  ZERO 2.9% (A 5.4–5.5 × 1.32–1.37, winding +1, largest step 145°, the one cell holding the zero), REFINE 3.0% (17
+  cells at depth 2, mostly beside the zero and along A 5.4 and 5.6–5.65) and INCOMPLETE 5.7% (two cells at A 5.1–5.3,
+  ω/ω∞ 1.22–1.27, where the harmonics at (5.2, 1.22) moved 10⁻³). So no second zero lies in the CLEAR part;
+  the other 11.6% is not excluded. Files `data/fifth_zero_cells.csv`, `data/fifth_zero_points.csv`; checks
+  `fifth_zero_checks.sh`: a planted zero (5.25, 1.32) is counted, `--mutate=noplant` fails (exit 1), dropping every
+  third point gives INCOMPLETE cells, unreadable records have no value, `--mutate=blind` fails (exit 1).
+- **M = 7 not reached.** A tune from the M = 5 harmonics plus Z2's M 5 → 7 shifts spent 4900 s in its first evaluation
+  (arc step 3.7×10⁻⁶ at t 0.02); from harmonics extrapolated linearly in A from Z1 and Z2, the step fell to 1.6×10⁻⁵ at
+  t 0.70 after 3500 s. Z2's evaluations take 280 s. Near the fifth zero the untuned ray meets a singularity before t =
+  1, so the tune needs a start within about 10⁻⁴ in the harmonics, i.e. continuation in small A steps from Z2.
+  Extrapolating the M 5 → 7 shifts of Z1 (−0.0026, −0.0100) and Z2 (−0.0097, −0.0143) in (A, ω/ω∞) gives a forecast
+  (5.44, 1.344) at M = 7, Δ* ≈ 1.223; this is a forecast only. The sixth zero was not tried.
+- **The ladder** (`zero_ladder.py`, `data/zero_ladder.csv`; x = A²; fits by `la.lstsq`). At M = 5 the steps are Δx 6.02,
+  5.62, 5.43, 5.30 and Δω/ω∞ 0.1037, 0.0926, 0.0857, 0.0814 (M = 7: Δx 6.06, 5.54, 5.35; Δω 0.098, 0.088, 0.081). Fits
+  of x, ω/ω∞ and Δ against k (P2, P3, a + bk + c ln(k + 1)) with each zero left out: the worst error is 7×10⁻² (P3) to
+  2×10⁻¹ spacings at M = 5 and 1.2×10⁻¹ to 1.6×10⁻¹ at M = 7, against the bar of 10⁻². So there is no law at that
+  accuracy. A fit x_k + c ln x_k = a + bk (the two-endpoint form) does no better (0.1 spacings at best, c = 0). Fit
+  forecasts of the fifth zero from the first four at M = 5 (made after `locate` had printed its iterates): P2 (5.434,
+  1.357), P3 (5.469, 1.364), LN (5.459, 1.365); actual (5.455, 1.3627). `--mutate=point` (zero 2 moved 1e-3) changes the
+  scores by 8×10⁻³ to 2.4×10⁻² and exits 1; 10⁻³ is far under the bar, so only the change shows it.
+- **Scaling (conjecture, by hand).** The O(1) heat system of FIRST_ORDER.md §1, Y_t = cS, S_t = (cY)_s,
+  c_s = cY²/4, is form invariant under s → s/α², Y → αY, S → α²S, c → γc, t → t/(αγ) for any γ. The gauge γ is the
+  time reparametrization, so it is not fixed by the equations: γ = 1 gives ω ∝ A and γ ∝ A gives ω ∝ A². The data
+  are closer to ω/ω∞ affine in x = A² (slope dω/dx 0.0161, 0.0158, 0.0152 at M = 7; 0.0172, 0.0165, 0.0158, 0.0154 at
+  M = 5, falling slowly) than to ω ∝ A (ω/A 0.368, 0.299, 0.272, 0.257). The spacing in x is about 5.3 and still
+  falling, and Δ_k falls like 1/ω_k. This gives no spacing and no limit problem; it is not proved.
+- **Limits.** The CLEAR claim holds for the grid's 128-bit numerics and the box above only. The fifth zero's position
+  at M = 7, its |F₇/F₅| and its shifts are not known; `data/third_zero_zeros.csv` has no Z3 rows, since `verdict` needs
+  two M = 7 zero records.
+
 ## What we can give them
 
 | field | their open item | our pilot (agreement between runs) | next step, cost |
