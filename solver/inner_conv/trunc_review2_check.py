@@ -275,9 +275,10 @@ def check_Np():
 
 # ----- D -----
 def check_D():
-    d, Yd = read_center(); ok = True; n = 9; om = float(d["omega"][:25]); worst0 = worstS = worstT = 0.0; tot = {}
-    for name, My, M, rho, scale in (("center rho 0.04", 21, 41, RHO, 1.0), ("rho 0.4", 7, 15, 0.4, 0.5), ("rho 0.8", 5, 9, 0.8, 0.3)):
-        H = M + 2 + 2 * My + 10; Y = np.zeros((n, 2 * H + 1), complex)
+    d, Yd = read_center(); ok = True; n = 9; om0 = float(d["omega"][:25]); worst0 = worstS = worstT = 0.0; tot = {}
+    for name, My, M, rho, scale, omv in (("center rho 0.04", 21, 41, RHO, 1.0, om0), ("rho 0.4", 7, 15, 0.4, 0.5, om0), ("rho 0.8", 5, 9, 0.8, 0.3, om0),
+                                         ("small Y, w 0.05: the gain 1/(2a) is attained", 5, 21, RHO, 0.05, 0.05), ("small Y, w 0.02", 5, 21, RHO, 0.05, 0.02)):
+        om = omv; c0 = cS = cT = 0.0; H = M + 2 + 2 * My + 10; Y = np.zeros((n, 2 * H + 1), complex)
         for (j, mu), (a, b) in Yd.items():
             if j < n and abs(mu) <= My: Y[j, H + mu] = complex(float(a), float(b)) * (RHO / rho) ** j * scale
         sM = Sys(n, H, M, rho, om); f = sM.fields(Y); sF = Sys(n, H, None, rho, om)
@@ -286,14 +287,14 @@ def check_D():
         D0 = rho / 2 * C0 * y0; Ds = rho / 2 * Cs * ys; Om = Cs * Cs / rho + 2 * Cs * Ds * ys / rho
         for m1 in (M + 2, M + 12):
             for j0 in (0, 2):
-                e = np.zeros_like(Y); e[j0, H + m1] = 1.0; K, dc = sM.tangent(Y, e, f); a0 = n0(dc) / D0; aS = float((np.abs(dc) * np.exp(sg * np.abs(np.arange(-H, H + 1) - m1))[None]).sum()) / Ds; worst0 = max(worst0, a0); worstS = max(worstS, aS)
+                e = np.zeros_like(Y); e[j0, H + m1] = 1.0; K, dc = sM.tangent(Y, e, f); a0 = n0(dc) / D0; c0 = max(c0, a0); aS = float((np.abs(dc) * np.exp(sg * np.abs(np.arange(-H, H + 1) - m1))[None]).sum()) / Ds; cS = max(cS, aS); worst0 = max(worst0, a0); worstS = max(worstS, aS)
                 nc, nZ = n0(f["c"]), n0(f["Z"]); best = math.inf
                 for s_ in (2, 4, 8, 12, 20, 40):
                     a = (m1 - s_) * om * 0.999999
                     if m1 - s_ <= 1: continue
                     g = 1 / (2 * a) + 1 / a ** 2; near = g * (nc * nc / rho + nc * D0 * y0 / rho) + D0 * nZ / a; tail = math.exp(-sg * s_) * Om; best = min(best, near + tail)
-                worstT = max(worstT, n0(K) / best); tot[(name, m1, j0)] = n0(K) / best
-        say(True, f"D {name}: |delta c|_0/D_0 and |delta c|_sigma/D_sigma at most {worst0:.3f}, {worstS:.3f}; |K_M e|_0 / (T's bound with D_0, D_sigma, Omega_sigma) at most {worstT:.2e}")
+                worstT = max(worstT, n0(K) / best); cT = max(cT, n0(K) / best)
+        say(True, f"D {name}: |delta c|_0/D_0 and |delta c|_sigma/D_sigma at most {c0:.3f}, {cS:.3f}; |K_M e|_0 / (T's bound with D_0, D_sigma, Omega_sigma) at most {cT:.2e}")
     good = worst0 <= 1 and worstS <= 1 and worstT <= 1; ok &= good; say(good, f"D summary: delta c / D_0 {worst0:.3f}, delta c / D_sigma {worstS:.3f}, column / bound {worstT:.2e}")
     return ok
 
