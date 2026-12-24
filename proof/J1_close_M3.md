@@ -6,7 +6,7 @@ Status words as in [AGENTS.md](../AGENTS.md). Numbers from `close` are arb upper
 ## Verdict
 - **Lemma J1(3) closes in balls at all 9 rows run** (u\* = 0.0045, 0.0072, 0.00855; ln n = 82, 89, 100; H2's chain at
   pad 10⁻¹², 4, 4, 2 targets). At u\* = 0.00855: ρ = 0.151, 0.039, 0.0050. **The smallest ln n at which every
-  hypothesis holds is 73** (ρ = 0.945 at u\* = 0.00855; 72 for u\* ≤ 0.0072, 70 for 0.0045), **limited by H5's ε-part
+  hypothesis holds is 73** (ρ = 0.915 at u\* = 0.00855; 72 for u\* ≤ 0.0072, 70 for 0.0045), **limited by H5's ε-part
   G₁ ∝ n^−0.2 with H2's pad** (§4).
 - **(H8)(i) on the sector is no longer a hypothesis.** B5(1)(3) is proved from the arc alone (§1 d: Lemma C′), the
   other use of it, (M) at M = 3, by induction over the chain's stages (§1 d); both from B8(3)'s arc mode, (H8)(ii)
@@ -15,7 +15,7 @@ Status words as in [AGENTS.md](../AGENTS.md). Numbers from `close` are arb upper
   (f) hold for every odd M; counts written for M = 1 stood at M = 3 in two scripts (§5): none moves a verdict.
 - A second reader ([J1_close_M3_review.md](J1_close_M3_review.md)) found no gap in Lemma C′, (M) or the Schwarz step,
   and their own closing gives the same ρ in every row to 4×10⁻¹⁴. Quote ln n = 82: at 73 the dominant inputs may grow
-  by only 5 to 10 %, and 3 % of ρ comes from an L₀ = 20 J-arc record.
+  by only 5 to 10 %.
 - The slow data are not the limit: d = 1.3×10⁻⁴ at 82 (the zero start's slow components, J1_flow_M3_review 4; the
   J-arc part is 2×10⁻¹³ at L₀ = 82, 1.1×10⁻² with the L₀ = 20 record: §2). Controls: §4.
 ## 1. Part 1, odd M: NO = M + 1, NE = M + 2, N = 3M + 4 unknowns (P, Φ, C)
@@ -104,6 +104,9 @@ enters as the chain's pad (need < pad on [s₀, u\*]; x̄ε/z ≤ 2.5×10⁻¹�
 | ρ, u\* = 0.0072 | 0.255 | 0.374 | 0.551 | 0.673 | 0.847 | 1.517 (H4 fails) |
 | ρ, u\* = 0.00855 | 0.357 | 0.524 | 0.774 | 0.945 | 1.195 (H4 fails) | 2.198 |
 
+With the certified J-arc record of ln n = 73 the 73 column is ρ = 0.330, 0.651, 0.915, and its slow data fall from 10⁻²
+to 6×10⁻¹² (`jarc_to_j1.py`, [J_arc_review.md](J_arc_review.md) 5).
+
 H2 fails below a pad (10⁻¹² from 76, 10⁻¹⁰ from 72, 10⁻⁹ from 70, all ≤ 10⁻⁸ at 68); a larger pad costs G₅ =
 2(pad/r)G\_L. G₁: 0.084 at 73, 0.10 at 72.
 **Lemma J1(3).** p real in x̂ ± 10⁻⁹ (Theorem A(3)'s zero), u\* one of 0.0045, 0.0072, 0.00855 (nothing is run
@@ -120,7 +123,7 @@ ln n = 82, 89, 100 ([J1_h2_M3_second.md](J1_h2_M3_second.md)), none at 73. **Con
   not exist, and its x\_max is the value at the target (§1a). `j1_flow_M3.py`: G₁, G₂ with 2 for NO = 4, Nh = 2, L_J
   with 10 for NY; ×5.77 is no bound at M = 3. J1_h2_M3_cert 5 and J1_h2_M3_second 4 take (H8)(i) from B8: §1 (d).
 - Not done: u\* or ln n between the rows, or ln n below 73; (S1)'s n₁ and (N) at M = 3 are by
-  hand; complex p. The J-arc is a lemma of its own since ([J_arc.md](J_arc.md), n ≥ e^73).
+  hand; complex p. The J-arc is a *certified* lemma of its own ([J_arc.md](J_arc.md), n ≥ e^73), with a second reader.
 ## 6. Reproduce (`solver/proof/`, records in the tree)
 ```
 python3 j1_close_M3.py close --seg=j1_close_M3_seg_0.0045.json,j1_close_M3_seg_0.0072.json,j1_close_M3_seg_0.00855.json --flows=j1_close_M3_flow_0.0045.json,j1_close_M3_flow_0.0072.json,j1_close_M3_flow_0.00855.json --eps=j1_close_M3_eps.json --inputs=j1_close_M3_inputs.json --h2=j1_close_M3_h2.json --peak=j1_close_M3_peak.json --jarc=b8m3_lcj_arc_M3_L82.json

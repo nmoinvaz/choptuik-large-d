@@ -7,15 +7,17 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/
 - **J-arc is *certified* (computer-assisted)**: M = 1 for n ≥ e^45; M = 3 for n ≥ e^73 over `uniq` and, at ln n = 82,
   over the complex box b = 2×10⁻⁹. **No step failed.** M = 3, ln n = 82: ‖Λ⁻¹‖ ≤ 5.69×10⁻¹⁵, h_H ≤ 1.59×10⁻¹³, |C − I|₁
   ≤ 4.25×10⁻¹⁴ on (1, x₁], Γw ≤ 0.01w, λ₁ ≤ 5.75×10⁻¹⁵. Trusted: `build_dq`, `b8_alg`, `b8m_lc.evaluate`, `lipschitz`,
-  `atoms_M`, `la`, `jarc_cert.py`; Lemma F's structural zeros (tested at 5 points, not enclosed, §3); §2. Only the
-  author has read `jarc_cert.py`. §3 lists what was replaced: floats, the LC flag, |C| ≤ 1.001.
+  `atoms_M`, `la`, `jarc_cert.py`; Lemma F's structural zeros (exactly zero, [J_arc_review.md](J_arc_review.md) 2); §2.
+  A second reader found no defect in `jarc_cert.py`, and lists in [J_arc_review.md](J_arc_review.md) A the hypotheses
+  that §1 leaves out; for n > n₀ the statement rests on the monotone argument of §6. §3 lists what was replaced: floats,
+  the LC flag, |C| ≤ 1.001.
 - **Second implementation** (§4), written from B_chain 14 before `build_dq` was read: Γ_{V,S}, Γ_{β,V}, Γ_{β,c},
   Γ_{S,S}, Γ_{c,S}, ‖Λ⁻¹‖, h_H within 0.1 of the certificate's, Γ_{β,S} at 0.154 (bar stated beforehand: 1/20). Sampled,
-  a lower estimate; L not covered.
+  a lower estimate; L is covered by the reader's program ([J_arc_review.md](J_arc_review.md) 3).
 - **Found:** (1) θ of `b8m3_lcj.py` is not monotone in n (6.3×10⁻⁴ at ln n 45, 4.1×10⁻³ at 60; floored weights): Γw ≤
-  0.01w is the statement. (2) Lemma F's dropped entries are not enclosed over the box (92 in ball arithmetic). (3)
-  J1_close_M3's ln n = 73 row used an L₀ = 20 record whose ‖Λ⁻¹‖ is 1.6×10⁹ times the certified one. **Controls:** 11 of
-  11 exit 1 (§7). **Monotone in n:** §6.
+  0.01w is the statement. (2) Lemma F's dropped entries cannot be enclosed over the box in balls (92); exact arithmetic
+  gives zero ([J_arc_review.md](J_arc_review.md) 2). (3) J1_close_M3's ln n = 73 row used an L₀ = 20 record whose ‖Λ⁻¹‖
+  is 1.6×10⁹ times the certified one (rerun: J1_close_M3 4). **Controls:** 11 of 11 exit 1 (§7). **Monotone in n:** §6.
 ## 1. Lemma J-arc(M)
 **Data.** M odd; K = 4, κ = 0.3, δ = 0.05, x_F = 20, r₁ = 0.05, x_a = 1.5, γ₀ = 0.3, n₀ = e^{L₀}, n₀^γ₀ > x_F, x₁ =
 n^γ₀. Box 𝒫 of p = (A, ω/ω∞, B₃, C₃): M = 1, A and ω within 2×10⁻⁶(1 + i); M = 3, `uniq` (10⁻¹⁰, 10⁻¹⁰, 3.9×10⁻¹¹,
@@ -54,7 +56,7 @@ b = 0. ∎ J1 adds its own factor NO (ℓ¹ against sup).
 | h_H, k_b, ‖Λ⁻¹‖, \|Φ⁻\|, Γ, Γ⁰, ‖Ω‖ | `bsup_r` monomial sups for n ≥ n₀ (e > 0 stops); `arb((M\|ω\|).upper())` | arb upper bounds | kept, outward strings |
 | θ, Perron weights; JSON floats | floor 10⁻¹²; midpoints (1 ulp low) | bound for those weights, no spectral radius | J weights, Γw ≤ θ_w w in arb |
 | \|C\|, \|C⁻¹\| | assumed ≤ 1.001 | assumption | δ_C = sup_{L,Na,Nb,F}(\|c^K−1\|₁ + h_cw) |
-| Lemma F's dropped entries | `centre_zeros`: box centre | identity of the recursion, tested | 5 points; over the box tauv ≤ 92 |
+| Lemma F's dropped entries | `centre_zeros`: box centre | identity of the recursion | 5 points; exact in J_arc_review.md 2 |
 | `kernel_lc` float branches; Lipschitz floor 10⁻⁵⁰ | each branch bounds \|s²−1\|; floor is an upper bound | none; no sampled maximum is on the path | θ_LC unaffected |
 ## 4. A second implementation of Γ (`jarc_check.py`)
 From B_chain 14, B8_constants 1.2 and 4. Shares python-flint, `b8m_formal.formal` (Z^K, K = 4; residual under my field ≤
@@ -95,7 +97,7 @@ n's h (`--hL --compare`, exit 0), ‖Λ⁻¹‖ (n₀'s in brackets): M = 3, 73 
 `kernel` (decay sign flipped), `Om1` (‖Ω‖ without the factor M: Γ_{V,S} 11.6 against the check's 23.3), `x1past` (x₁ =
 n^0.31), `nolip_rec` (record without the contraction), `nolip` (Lipschitz matrix × 10⁹), `lowgamma` (Γ_{β,c}/100),
 `noclose` (h/2), `notmono` (n₀ = 82 against 100); the check's `nocancel`, `lowcert` (Γ ÷ 1000), `sign` (selftest).
-## 8. Status words, proposed (no file edited)
+## 8. Status words (in the files since 2026-12-24)
 - **J1_lemma.md** 2.2: "|C|, |C⁻¹| ≤ 1.001, *assumed*" → "|C − I|₁, |C⁻¹ − I|₁ ≤ 1.0×10⁻⁷ on (1, x₁], *certified*
   (J_arc.md 5)"; 2.1: "J-arc(1) is *certified* (J_arc.md); Γ, ‖Λ⁻¹‖ have a sampled second implementation"; 8: "Not done:
   a second implementation of §4"; 7, H1: "J-arc(3) *certified*".
@@ -106,5 +108,6 @@ n^0.31), `nolip_rec` (record without the contraction), `nolip` (Lipschitz matrix
   **B7_M3_complex.md** 5: "the J-arc is *certified* at b = 2×10⁻⁹". **B3_scope.md** 17.5 H1 and **notes/PROOF_QUEUE.md**
   P2: "J-arc(M) certified (J_arc.md); sampled second implementation".
 ## 9. Not done, reproduce
-Not done: L (|x − 1| ≤ 0.025) in the check; Lemma F proved or enclosed; a reader of `jarc_cert.py`; smaller ln n.
-From `solver/proof`: `bash jarc_runs.sh OUT` (25 min), then `bash jarc_controls.sh OUT OUT/c.json` (8 min).
+Not done: smaller ln n; `build_dq`, `b8_alg`, `b8m_lc.evaluate`, `lipschitz` and `lo_mono` read line by line
+([J_arc_review.md](J_arc_review.md) 6). From `solver/proof`: `bash jarc_runs.sh OUT` (25 min), then
+`bash jarc_controls.sh OUT OUT/c.json` (8 min).

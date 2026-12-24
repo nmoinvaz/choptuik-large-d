@@ -2069,7 +2069,7 @@ label at u* times at most e^{1/(2u*)}e^{∫|A|}, with size ≤ ρ₁e^{−1/(4z�
 
 | hypothesis | M = 1, u* = 0.0092 | M = 3, u* = 0.0125 |
 |---|---|---|
-| H1 Lemma J on (1, x₁] (J-arc) | arc LC certified (ln n ≥ 45); not written as a lemma | arc LC(3) certified (16); same |
+| H1 Lemma J on (1, x₁] (J-arc) | certified, ln n ≥ 45 ([J_arc.md](J_arc.md)) | certified, ln n ≥ 73 (same) |
 | H2 B5's ball for Y^± on the real [z₁, u*] | to Z_B 0.0089 (Λ = 0.9969); at 0.0092 on γ′ by continuity only (17.3) | not written; majorant stops at 0.00277 |
 | H3 lemma S tube to u* | to 0.0094 (r_p ≤ 0.142: 0.9924; 1.0121 at 0.143, `lemma6_sector_M.py --M=1 --k=12`) | real box only: r_p ≤ 0.110 (0.9982; 1.098 at 0.115); discs: u* ≤ r_p² sin(π/4 − κ) = 0.0056 (real axis alone 0.0086). **0.0125 is outside** |
 | H4 I + R̃ invertible | certified (ε_flow 0.0857) | double precision (below) |

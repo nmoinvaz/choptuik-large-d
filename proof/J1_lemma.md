@@ -57,7 +57,7 @@ x₁)Λ⁻¹(x₁)C⁺ψ_Φ(x₁), and |b_S|/m(x) ≤ ‖Λ⁻¹‖|C⁺||ψ_Φ(
 arb). Then ‖v‖_w ≤ ‖b‖_w/(1 − θ_w), as N(Ψ) < ∞ (B_chain 14, θ₀ for (1, 1 + δ/2]). At x₁, with s_V = s_c = ρ₁ = (1 +
 x₁)²/n, s_β = ρ₁/n + ρ₁²:
 |v_j(x₁)| ≤ (w_j/w_S)s_j(x₁)·λ|ψ_Φ|, λ = 2‖Λ⁻¹‖·1.001/(1 − θ_w) = 3.1×10⁻⁸ (2 for ℓ¹ against sup; |C|, |C⁻¹| ≤ 1.001 since C − 1 = O(ρ),
-*assumed*, not enclosed). With |P⁻|∞ ≤ 2.5422 (P = 2F + O(z), A = 2.5421480475): |ψ_P(z₁)| ≤ c_P|ψ_Φ|, c_P = 3.08×10⁻⁸,
+*certified* in J_arc.md 5). With |P⁻|∞ ≤ 2.5422 (P = 2F + O(z), A = 2.5421480475): |ψ_P(z₁)| ≤ c_P|ψ_Φ|, c_P = 3.08×10⁻⁸,
 |ψ_C(z₁)| ≤ 4.7×10⁻²²|ψ_Φ|, |ψ_ϑ(z₁)| ≤ 2.4×10⁻⁷|ψ_Φ| (ln n = 79.55). If ψ_Φ(x₁) = 0 then b = 0, N(Ψ) = 0, Ψ ≡ 0 on (1, x₁].
 
 ## 3. H2: Y^± on the real segment
@@ -114,19 +114,19 @@ gives Ψ ≡ 0 on (1, x₁] and ψ(z₁) = 0, and the linear ODE (regular on [z�
 | 200, 500 | 1.1×10⁻¹³, 10⁻³⁹ | 10⁻³⁷, 10⁻¹¹⁵ | 3.1×10⁻⁸ | 1.8×10⁻⁸ | 0.40894 |
 
 Constants and sources: ∫g, γ, κ, μ, ‖V‖, ‖V⁻¹‖ lemma L's record; ℓ, G_max, vt_lip B5(1) at Z = 0.0092; x_max (9.85×10⁷)
-§3; Γ, ‖Λ⁻¹‖ J-arc; P, C bounds §2 (assumed). The ± in every row is an arb enclosure of the formulas, not a spread over
-choices. **Controls** (exit 1 = caught): `j1_close.py --mutate=eps` (ℓ_Φ×10⁶), `slow` (c×10¹²), `linv` (‖Λ⁻¹‖×10¹⁰),
-`zlow` (z₁ = n^{−0.5}): 1, 1, 1, 1. **Planted** (`j1_planted.py`, exit 0): a scalar system of the same shape with the
-constants of M = 1 and a jump of ψ_Φ(z₁) ≠ 0 whose label vanishes at u\* (slow data c_P* = −30.87 per unit ψ_Φ). The
-argument's bound there is 13.7 ≥ 1: it does not prove it zero. With the real slow data (10⁻⁸) the integrated change is
-0.3554 against the bound 0.3606. `--mutate=slow100` (slow rate ÷100): exit 1. A pure fast solution cannot have a
-vanishing label (the flow is invertible); only slow data can, which is what §5 bounds.
+§3; Γ, ‖Λ⁻¹‖ J-arc; P bound §2 (assumed), C bound J_arc.md 5. The ± in every row is an arb enclosure of the formulas,
+not a spread over choices. **Controls** (exit 1 = caught): `j1_close.py --mutate=eps` (ℓ_Φ×10⁶), `slow` (c×10¹²), `linv`
+(‖Λ⁻¹‖×10¹⁰), `zlow` (z₁ = n^{−0.5}): 1, 1, 1, 1. **Planted** (`j1_planted.py`, exit 0): a scalar system of the same
+shape with the constants of M = 1 and a jump of ψ_Φ(z₁) ≠ 0 whose label vanishes at u\* (slow data c_P* = −30.87 per
+unit ψ_Φ). The argument's bound there is 13.7 ≥ 1: it does not prove it zero. With the real slow data (10⁻⁸) the
+integrated change is 0.3554 against the bound 0.3606. `--mutate=slow100` (slow rate ÷100): exit 1. A pure fast solution
+cannot have a vanishing label (the flow is invertible); only slow data can, which is what §5 bounds.
 
 ## 7. M = 3: what carries over
 
 | hypothesis | status at M = 3, u\* = 0.00855 |
 |---|---|
-| H1 | arc LC(3) certified (ln n ≥ 14.3, B3_scope 16); J-arc θ = 1.3×10⁻² at ln n = 20 (`b8m3_lcj_arc_M3_L20.json`); the data term (§2) is the same algebra: carries, not run |
+| H1 | arc LC(3) certified (ln n ≥ 14.3, B3_scope 16); J-arc(3) *certified* from ln n = 73, with the data term ([J_arc.md](J_arc.md)) |
 | H3 | lemma S(3): u\* ≤ 0.008556 (cap above); the old discs cap 0.0056 is gone |
 | H4 | exact flow, double precision: r = 0.616, σ_min(I + R̃) = 0.925 (`n0_inner.py`). Groenwall's value is 2.83 > 1 (sampled, [J1_M3.md](J1_M3.md) 4), 4.6 × the flow's |
 | H2 | closes by paths to real targets, *numerical evidence* ([J1_M3.md](J1_M3.md) 1, 2), and in ball arithmetic at ln n = 82 with 4 targets, by two programs ([J1_h2_M3_cert.md](J1_h2_M3_cert.md), [J1_h2_M3_second.md](J1_h2_M3_second.md)), given the first one's section 5, which also names the missing step: that W exists all along the path. On the real axis alone it fails: B5(1)'s majorant Z_max(3) = 0.0027738, s₀ = 0.00265; x' = e^{137} to e^{146}·ε (`j1_m3.py`), pad met only for ln n ≥ 160 (pad 5.5×10⁻⁸) or 171 (10⁻¹²), 168 to 179 at the certified x_Φ |
@@ -145,8 +145,8 @@ vanishing label (the flow is invertible); only slow data can, which is what §5 
 - B_chain 17.1: u\* = 0.00919681 is above B5(1)'s real edge 0.0085 (F′ covers the endpoint only); §3(b) covers the real
   segment.
 - §§3(b) and 4 were derived again independently ([J1_review.md](J1_review.md)): both hold, with G₅ as corrected there.
-- Not done: a second implementation of §§2, 4; |C|, |C⁻¹| ≤ 1.001 and the harmonic-count factors
-  are stated, not enclosed; M = 3 certificates; H2 by a path argument.
+- Not done: a second implementation of §4; the harmonic-count factors are stated, not enclosed (|C|, |C⁻¹| ≤ 1.001 is
+  *certified* since: |C − I|₁ ≤ 1.0×10⁻⁷, J_arc.md 5); M = 3 certificates; H2 by a path argument.
 
 ## 9. Reproduce
 
