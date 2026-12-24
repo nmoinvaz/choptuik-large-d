@@ -3,7 +3,7 @@
 
     python3 ingoing_ray.py planted [--mutate=k|sign]        made fields whose rays are known exactly, with and without a closed one
     python3 ingoing_ray.py state STATE.npz --name=first --src=RAW_PATH --csv=OUT.csv [--mutate=node|kappa|slope]
-    python3 ingoing_ray.py table RAW_DIR                   every state of STATES (RAW_DIR: a clone of choptuik-large-d-raw)
+    python3 ingoing_ray.py table RAW_DIR                   every state of STATES and LEVELS (RAW_DIR: a clone of choptuik-large-d-raw)
                                                            into data/ingoing_ray.csv, one process each
 
 A ray is omega x_theta = x - c(theta, x), and c has period pi. P1(x0) is x after one period, 0 if the ray reaches the
@@ -51,6 +51,13 @@ STATES = dict(
             "I1326-dh370/scan/full/lift/M64_knone_D10/jump_s_D10.0000.npz",
             "I1326-dh370/scan/full/lift/rs96_M96_knone_D8_s/jump_s_D8.0000.npz",
             "I1326-dh370/scan/full/lift/M64_knone_D7.5_d5/jump_s_D7.5000.npz"])
+# the same solutions at lower M, for the error in M
+LEVELS = dict(
+    first=["I1231-macm3/states/lift1231_D3.5000_M256.npz"],
+    second=["I1326-dh370/scan/full/lift/M48_k21_D12/jump_s_D12.0000.npz",
+            "I1326-dh370/scan/full/lift/M48_k21_D10/jump_s_D10.0000.npz",
+            "I1326-dh370/scan/full/lift/M48_k21_D8/jump_s_D8.0000.npz",
+            "I1326-dh370/scan/full/lift/M48_k21rs_D7.5c330g028/jump_s_D7.5000.npz"])
 XM = 0.8                                            # the horizon series is read from here on, Taylor steps below
 JOIN_A, JOIN_S, ONE_BAR, KAPPA_BAR, SLOPE_BAR = 1e-9, 1e-4, 1e-10, 1e-9, 2e-3
 
@@ -323,7 +330,7 @@ def table():
     out, bad = os.path.join(here, "data", "ingoing_ray.csv"), 0
     if os.path.exists(out):
         os.remove(out)
-    for name, paths in STATES.items():
+    for name, paths in list(STATES.items()) + list(LEVELS.items()):
         for path in paths:
             r = subprocess.run([sys.executable, os.path.abspath(__file__), "state", os.path.join(args[1], path),
                                 f"--name={name}", f"--src={path}", f"--csv={out}"])
