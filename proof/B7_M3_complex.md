@@ -12,9 +12,10 @@ bounds, not a spread over fit choices.
   then 5×10⁻⁷. κ = bound over the polydisc ÷ real bound, at b = 2×10⁻⁹ (1.5×10⁻⁹): ‖R̃‖ 1.0000065 (1.0000043),
   ‖(I+R̃)⁻¹‖ 1.0000040 (1.0000027), ρ_R 1.0000201 (1.0000133), Ẽ 1.0000015 (1.0000010), ℓ̃ 1.0000018 (1.0000011), the
   product in \|Q\| 1.0000073 (1.0000048). With κ = 1.0001 in `b7_M3.py b7`: **J1 chain ln n₀ = 128.4 (Krawczyk 126.65),
-  ln C₇ = 103.46; chain to u\*: ln n₀ = 102.5 (100.7), ln C₇ = 77.55**, as B7_M3.md. *Certified* (computer-assisted) for
-  the label side; B7(3) still rests on what B7_M3.md assumed (Braaksma, lemma S(3), B8(3), the J-arc *numerical
-  evidence*, one reader of H2).
+  ln C₇ = 103.46; chain to u\*: ln n₀ = 102.5 (100.7), ln C₇ = 77.55**. The flow's tail (B7_M3_review.md 3) raises ln C₇
+  to 103.6 and 77.7; with it, `b7_M3_check.py b7 --rho=exact --kappa=1.0001` passes at 101.6 on the chain to u\*.
+  *Certified* (computer-assisted) for the label side; B7(3) still rests on what B7_M3.md assumed (Braaksma, lemma S(3),
+  B8(3), the J-arc *numerical evidence*).
 - **No operation lacks a replacement** (§1). Three real-p constructs were replaced: the real corners of the tube's
   first-degree part, the real box of its Lipschitz matrix, the integer tube factor. The J1 tube (×5781) does not cover
   complex p: lemma S's own ρ at complex points of 10⁻⁹ reaches 2.44×10⁶ against that tube's 1.96×10⁶.
@@ -51,7 +52,7 @@ bounds, not a spread over fit choices.
 \|z^(iμω)\| = z^(−μ Im ω). At Im ω = η = 5.7×10⁻⁹ the frame's z^(μ_lo) and z^(−μ_hi) move by 1 + 10⁻⁷ at z = 5.04×10⁻⁴,
 1 + 9×10⁻⁷ at t₀ = e^(−49.2), 1 + 1.4×10⁻⁶ at ε₀ = e^(−82). At η = 10⁻²: 1.09, 1.77, 2.59 (z^(μ_lo)) and 1.27, 4.59,
 12.7 (z^(−μ_hi)); the shifts of μ_lo, μ_hi are −1.16 η and +3.10 η. They sit in the ball's Re λ, so no new lemma is
-needed. Cover (`cover`): the discs of X_ℂ need b = 1.369×10⁻⁹, its squares 1.783×10⁻⁹ (B7_M3.md says 1.25×10⁻⁹).
+needed. Cover (`cover`): the discs of X_ℂ need b = 1.369×10⁻⁹, its squares 1.783×10⁻⁹.
 
 ## 2. Forecast (committed 23:40 UTC) against the result
 
