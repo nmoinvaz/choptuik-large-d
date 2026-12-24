@@ -2,7 +2,7 @@
 """conv_walk.py: walk a conv_v.py state from its D to D = infinity (e = 1/(D - 2) = 0) at fixed M, J and a (#361, #1326).
 
 Each point is a Newton solve from the state before it, or from the line through the two before it in e. A point is taken only when |R| < --tol,
-tested here, since conv_v.newton returns once its step in omega is small. The step in e doubles after an easy point (the predictor missed by less than --easy)
+tested here, since conv_v.newton returns once its step in omega is small. The step in e doubles after an easy point (the predictor missed by less than --easy, relative to the largest entry of the state)
 and halves after a failure; the walk lands on every --stops D. Each accepted state goes to DIR/D<D>.npz and one line to DIR/walk.csv.
 
     conv_walk.py STATE.npz DIR [--stops=D,D,...] [--tol=1e-10] [--easy=1e-3] [--first=0.25] [--M=M] [--J=J] [--mutate=planted|dropR]
@@ -45,10 +45,10 @@ def main():
             h /= 2; print(f"  e {en:.3e}: |R| {r:.1e} above {tol:g}, step in e halved to {h:.2e}", flush=True)
             if h < 1e-9 * e0: print("step too small"); sys.exit(1)
             continue
-        miss = np.abs(xn - xp).max(); rep = q.report(xn); D = np.inf if en == 0 else 2 + 1 / en
+        miss = np.abs(xn - xp).max() / np.abs(xn).max(); rep = q.report(xn); D = np.inf if en == 0 else 2 + 1 / en
         wr.writerow([f"{D:.10g}", f"{en:.10e}", M, J, A, f"{r:.1e}", f"{rep['Delta']:.12f}", f"{rep['A']:.9f}", f"{rep['w']:.9f}", f"{e - en:.3e}", f"{time.time() - t0:.0f}"]); f.flush()
         np.savez(os.path.join(out, f"D{D:.10g}.npz"), M=M, J=J, a=A, e=en, x=xn, D=D)
-        print(f"D {D:.8g} e {en:.4e}: |R| {r:.1e}  Delta {rep['Delta']:.10f}  A {rep['A']:.7f}  w/w_inf {rep['w']:.6f}  predictor missed by {miss:.1e}  {time.time() - t0:.0f} s", flush=True)
+        print(f"D {D:.8g} e {en:.4e}: |R| {r:.1e}  Delta {rep['Delta']:.10f}  A {rep['A']:.7f}  w/w_inf {rep['w']:.6f}  predictor missed by {miss:.1e} (relative)  {time.time() - t0:.0f} s", flush=True)
         hist.append((en, xn)); e = en
         if en == goal: stops.pop(0)
         if miss < easy: h *= 2
