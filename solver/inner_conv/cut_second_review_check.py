@@ -392,9 +392,9 @@ def opC(x):
 class Own:
     """the derivative DG of the map at a stored center, column by column"""
 
-    def __init__(s, ctr, cscale=1.0):
-        s.M = M = ctr["M"]; s.w = ctr["w"]; s.J = ctr["Y"].shape[0] - 1
-        s.Y = RA(0, ctr["Y"]); s.c = RA(0, ctr["c"] * cscale)
+    def __init__(s, ctr, cscale=1.0, Y=None, c=None, w=None):
+        s.M = M = ctr["M"]; s.w = ctr["w"] if w is None else w; s.J = ctr["Y"].shape[0] - 1
+        s.Y = RA(0, ctr["Y"] if Y is None else Y); s.c = RA(0, (ctr["c"] if c is None else c) * cscale)
         s.Z = opB(mul(s.c, s.Y, M), s.w); s.Y2 = mul(s.Y, s.Y, M + 1)
 
     def column(s, kind, j0, m0):
@@ -781,6 +781,74 @@ def cmd_deriv(a):
     print("derivative check passes" if worst < 1e-15 else "derivative check FAILS"); return 0 if worst < 1e-15 else 1
 
 
+
+def block_dg(own, ix, kfar=16.0):
+    """DG on the block as a dense matrix, the omega column included"""
+    M, J = own.M, ix.J
+    DG = np.zeros((ix.n, ix.n), np.clongdouble)
+    cols = [("Y", j, m) for j in range(J + 1) for m in range(-M, M + 1) if m % 2] + [("c", p, n) for p in range(J + 1) for n in range(-M - 1, M + 2) if n % 2 == 0]
+    for k, (kind, j0, m0) in enumerate(cols):
+        dY, dc = own.column(kind, j0, m0); DG[:, k] = ix.vec(dY, dc)
+    om = own.omega(); DG[:ix.nY, -1] = ix.vec(om, RA(0, np.zeros((1, 2 * M + 3), np.clongdouble)))[:ix.nY]
+    return DG
+
+
+def cmd_kcheck(a):
+    """a numerical necessary condition for Z2: the block part of |A (DF(x) - DF(xbar))| at points of the ball of radius r against Aop K(r) r"""
+    need_longdouble()
+    import nk_cut_second as N
+    cen = N.load(a.centre); ctr = load_centre(a.centre); M = ctr["M"]; J = cen.JB
+    b = N.Bounds(cen, a.kin, a.kfar, 110); Aw = b.Aw.astype(np.clongdouble); ix = Index(M, J)
+    d = np.concatenate([np.ones(ix.nY), np.full(ix.nC, a.kin), [1.0]]).astype(np.longdouble)
+    own0 = Own(ctr); D0 = block_dg(own0, ix); w = float(ctr["w"]); rho = 5 / 128
+    r = a.r if a.r else float(json.load(open(os.path.join(os.path.dirname(a.centre), f"verify_M{M}.json")))["rmax"])
+    Aop = max(b.v.max(), 1.0); K = my_K(r, b.nY_, b.nc, w, rho, a.kin, a.kfar)
+    rng = np.random.default_rng(a.seed); worst = 0.0
+    shape_Y, shape_c = ctr["Y"].shape, ctr["c"].shape
+    for name in ("omega+", "omega-", "Y", "c", "mixed", "Y(0,1)", "Y(1,-3)", "c(1,0)", "c(2,2)", "c(5,-2)"):
+        dY = np.zeros(shape_Y, np.clongdouble); dc = np.zeros(shape_c, np.clongdouble); dw = np.longdouble(0)
+        if name in ("omega+", "omega-"): dw = np.longdouble(r) * (1 if name == "omega+" else -1)
+        elif name[0] in "Yc" and "(" in name:
+            j, m = (int(x) for x in name[2:-1].split(","))
+            if name[0] == "Y": dY[j, M + m] = r
+            else: dc[j, M + 1 + m] = r / a.kin
+        else:
+            # Y_(0, mu) and c_(1, nu) directions of norm r (weight 1 for Y, 4 for c in the block)
+            wy = 1.0 if name != "mixed" else 1 / 3; wc = 1.0 if name != "mixed" else 1 / 3
+            if name in ("Y", "mixed"):
+                v = rng.normal(size=(shape_Y[0], shape_Y[1])) + 1j * rng.normal(size=shape_Y); v[:, ::2] = 0; v[J + 1:] = 0
+                dY = (v / np.abs(v).sum() * r * wy).astype(np.clongdouble)
+            if name in ("c", "mixed"):
+                v = rng.normal(size=shape_c) + 1j * rng.normal(size=shape_c); v[:, 1::2] = 0; v[J + 1:] = 0; v[0] = 0
+                dc = (v / (np.abs(v).sum() * a.kin) * r * wc).astype(np.clongdouble)
+            if name == "mixed": dw = np.longdouble(r / 3)
+        own1 = Own(ctr, 1.0, ctr["Y"] + dY, ctr["c"] + dc, ctr["w"] + dw)
+        D1 = block_dg(own1, ix); dD = (D1 - D0) * (d[:, None] / d[None, :])
+        act = float(np.abs(Aw @ dD).sum(0).max()); bound = Aop * K * r
+        worst = max(worst, act / (bound / (1 if a.mutate != "tightK" else 1e5)))
+        print(f"  direction {name:7s}: block part of |A (DF(x) - DF(xbar))| = {act:.4e}  against Aop K(r) r = {bound:.4e}  ratio {act / bound:.4f}")
+    ok = worst <= 1
+    print("K check passes (a necessary condition: the bound covers these points)" if ok else "K check FAILS"); return 0 if ok else 1
+
+
+
+def cmd_selftest(a):
+    """every check on the centre of M = 3 in DIR, then each with its --mutate, which must exit 1"""
+    import subprocess, time
+    me = os.path.abspath(__file__); c3 = os.path.join(a.dir, "centre_M3.json")
+    plan = [("lemma --M 3", []), ("lemma --M 9", []), ("y0 --centre " + c3, ["dropend"]), ("columns --centre " + c3, ["plant"]),
+            ("original --centre " + c3, ["noexp", "tight"]), ("deriv --centre " + c3 + " --count 3", ["plant"]), ("kcheck --centre " + c3, ["tightK"])]
+    plan[0] = ("lemma --M 3", ["swap", "oneshot", "ximix", "cutlate", "vshift", "frho"])
+    bad = 0
+    for cmd, muts in plan:
+        for mu in [None] + muts:
+            t = time.time(); args = [sys.executable, me] + cmd.split() + (["--mutate", mu] if mu else [])
+            rc = subprocess.run(args, capture_output=True, text=True).returncode
+            want = 1 if mu else 0; ok = rc == want; bad += not ok
+            print(f"{'ok ' if ok else 'BAD'} exit {rc} (want {want}) {time.time() - t:5.1f} s  {cmd.split()[0]} {cmd.split()[1] if cmd.split()[1] != '--centre' else ''} {'--mutate ' + mu if mu else ''}", flush=True)
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0]); sub = ap.add_subparsers(dest="cmd", required=True)
     l = sub.add_parser("lemma"); l.add_argument("--M", type=int, default=3); l.add_argument("--N", type=int, default=9)
@@ -793,12 +861,16 @@ def main():
     g.add_argument("--kfar", type=float, default=16.0); g.add_argument("--rows", type=int, default=260); g.add_argument("--mutate", choices=["noexp", "tight"])
     dd = sub.add_parser("deriv"); dd.add_argument("--centre", required=True); dd.add_argument("--count", type=int, default=6); dd.add_argument("--seed", type=int, default=2)
     dd.add_argument("--mutate", choices=["plant"])
+    k = sub.add_parser("kcheck"); k.add_argument("--centre", required=True); k.add_argument("--kin", type=float, default=4.0)
+    k.add_argument("--kfar", type=float, default=16.0); k.add_argument("--r", type=float, default=0.0); k.add_argument("--seed", type=int, default=5)
+    k.add_argument("--mutate", choices=["tightK"])
+    st = sub.add_parser("selftest"); st.add_argument("--dir", required=True)
     c = sub.add_parser("columns"); c.add_argument("--centre", required=True); c.add_argument("--Jw", type=int, default=110)
     c.add_argument("--kin", type=float, default=4.0); c.add_argument("--kfar", type=float, default=16.0)
     c.add_argument("--per-class", type=int, default=40); c.add_argument("--all-window", action="store_true")
     c.add_argument("--mutate", choices=["plant"])
     a = ap.parse_args()
-    return {"lemma": cmd_lemma, "columns": cmd_columns, "y0": cmd_y0, "original": cmd_original, "deriv": cmd_deriv}[a.cmd](a)
+    return {"lemma": cmd_lemma, "columns": cmd_columns, "y0": cmd_y0, "original": cmd_original, "deriv": cmd_deriv, "kcheck": cmd_kcheck, "selftest": cmd_selftest}[a.cmd](a)
 
 
 if __name__ == "__main__":
