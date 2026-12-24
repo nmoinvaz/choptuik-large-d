@@ -698,9 +698,11 @@ def grid(name):
         return out + [(k, "1", ("1",)) for k in ("-0.0547", "-0.2", "b", "c")]
     if name == "weak":
         return [(point_text(r, a), f, ("1",)) for f in ("1e-2", "1e-4", "1e-6") for r in (0.1, 0.3) for a in ANGLES]
+    if name == "near":                                       # around the real crossing of solutions 1 and 2, e = 0.0236
+        return [(point_text(r, a), "1", ("1",)) for r in (0.01, 0.02) for a in ANGLES]
     if name == "sparse":
         return [(point_text(r, a), "1", ("2", "p")) for r in (0.01, 0.02, 0.03, 0.06) for a in (45, 90, 135)]
-    sys.exit("grids: strong, weak, sparse")
+    sys.exit("grids: strong, weak, near, sparse")
 
 
 def pair_tables(tables, source):
@@ -883,4 +885,4 @@ if __name__ == "__main__":
     elif command == "check":
         sys.exit(check(options.get("mutate")))
     else:
-        sys.exit("commands: accuracy, plants --grid=strong|weak|sparse --out=F, real [--out=F], check [--mutate=M]")
+        sys.exit("commands: accuracy, plants --grid=strong|weak|near|sparse --out=F, real [--out=F], check [--mutate=M]")
