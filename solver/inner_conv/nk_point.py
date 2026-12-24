@@ -112,7 +112,7 @@ class Exact:
         if (sg, x) not in s.memo:
             st = s.st; a, b = arb(float(x)), arb(float(sg)); f = 2.0 if sg else 1.0
             if sg or x != 1:
-                move = lambda F: (lambda pw, ex: Fld.of([[v * (pw[j] * ex[i]) if v is not Z0 else v for i, v in enumerate(q)] for j, q in enumerate(F.rows())], F.L))([a ** j for j in range(F.N + 1)], [(b * (i - F.L)).exp() for i in range(2 * F.L + 1)])
+                move = lambda F: (lambda pw, ex: Fld.of([[v * (pw[j] * ex[i]) if v is not Z0 else v for i, v in enumerate(q)] for j, q in enumerate(F.rows())], F.L, F.e * up(pw[-1] * ex[-1]) * (1 + 1e-9)))([a ** j for j in range(F.N + 1)], [(b * (i - F.L)).exp() for i in range(2 * F.L + 1)])
                 try: st = State(move(st.Y), st.w, st.e, st.rho * a, st.N, st.L, mid(move(st.Eh)) if st.Eh is not None else None, its=3, rigorous=True, most=1e-2); st.derivative_fields()
                 except AssertionError: st = None
             if st is None: s.memo[sg, x] = None

@@ -208,11 +208,13 @@ powers with the weight x^j, where ρ becomes ρx.
 *The weighted norms are enclosed* (`Exact` in `nk_point.py`). Here the part of a field that is not stored matters: a
 bound of its norm bounds nothing once the weight is above 1. The change of variables f(u, θ) → f(xu, θ − iσ) keeps the
 equations with ρ replaced by ρx, and multiplies the coefficient (j, μ) by x^j e^{σμ}. So the program run on the moved Y
-encloses the moved fields with their remainders. For a real field the norm with weight x^j e^{σ|μ|} is |f₀| + 2Σ_{μ>0},
+encloses the moved fields with their remainders. Its fixed point is the moved E: the equation gives the coefficient of
+u^j in E from those of lower powers, by finite sums when Y is a polynomial, so it has one solution as a power series in
+u, in either frame. For a real field the norm with weight x^j e^{σ|μ|} is |f₀| + 2Σ_{μ>0},
 at most twice the moved norm. Float norms at 17 values of σ and 14 of x only choose which few weights to enclose; any
 choice gives a bound, and where a weight has no enclosure the next lower one is taken. `nk_weight_check.py` compares the
 enclosures with the fields on a larger box (exit 0; `--mutate=unweighted`, the stored part with an unweighted error, is
-below the true norm at 5 of 8 weights and exits 1).
+below the true norm at some of the 8 weights, 6 of them for the center at D = 1000, and exits 1).
 
 - *Paths that leave the box at |μ| > L_m:* Σ|s_i| ≥ L_m + 1 − μ, with weight 1. Those that come back into the block have
   Σ|s_i| ≥ 2L_m + 2 − μ − M, with weight |X′A|, the largest |X′| column sum times |A_e|.
@@ -307,7 +309,10 @@ d \ge \delta_H + g\,\big[\Phi_+(y+y_1, z(d), \|E\|+d, e+|e'-e|) - \Phi_+(y, z, \
 
 with Φ₊ the majorant of Φ/H with positive coefficients, g the bound of |H̃| and δ_H the change of H on E. A solution d
 with slope below 1 there is a ball that Φ maps into itself and contracts, so E is analytic in e′. The norms of all
-fields follow, and with them |F′| ≤ 2 + (1+|e′|)k·Op′ and |X′| ≤ max(1, Σ‖X_k‖t_k).
+fields follow, and with them |F′| ≤ 2 + (1+|e′|)k·Op′ and |X′| ≤ max(1, Σ‖X_k‖t_k). E, the
+exponential, B and A_e are analytic for e′ in the ellipse because the program also checks that |e′| < 1 and
+Re e′ > −1/(2N₀+1) there, that |ω(e′) − ω(e_c)| < ω(e_c), and that `grow` gives one ball for E. The bound of |F′| holds
+the column of ω too, which is at most (1+|e′|)k²(Op_z‖Z‖ + ‖G‖)/ω, with Op_z the part of Op that acts on a change of Z.
 
 **Columns far out.** Their bounds (section 6) contain only norms of fields, |A_e|, e and ω. At each node the norms are
 raised by `grow` to hold for all real e up to halfway to the next node, with |T_k(s′) − T_k(s)| ≤ min(2, k²|s′−s|).

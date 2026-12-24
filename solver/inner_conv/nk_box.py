@@ -22,7 +22,9 @@ from fractions import Fraction
 import numpy as np
 from flint import acb, arb, arb_mat
 
-from nk_fixed import Fld, Z0, mid, top, up
+import nk_fixed
+import nk_point
+from nk_fixed import Fld, Z0, top, up
 from nk_point import Matrices, Norms, Point, grow, kw, pack, unpacked
 
 mutate = kw.get("mutate"); ELL = (3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 17.0, 20.0)
@@ -42,7 +44,15 @@ class Box:
         s.a, s.b, s.K, s.dir, s.J, s.M = a, b, K, folder, J, M; s.c, s.h = (a + b) / 2, (b - a) / 2; s.fr = Fraction(kw.get("rho", "41/1024"))
     def point(s, x): t0 = time.time(); return Point(ball(s.c + s.h * x), s.fr, s.J, s.M, lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True))
 
-    def tag(s): return [str(s.a), str(s.b), str(s.K), str(s.J), str(s.M), str(s.fr), hashlib.sha256(open(f"{s.dir}/poly.json", "rb").read()).hexdigest()[:16]]
+    def tag(s):
+        """the box, and a hash of its polynomials, of the programs and of the options: samples of one run agree in it"""
+        if not hasattr(s, "seal"):
+            h = hashlib.sha256(repr(sorted(v for v in kw.items() if v[0] != "mutate")).encode())
+            for f in (f"{s.dir}/poly.json", f"{s.dir}/X.npy", __file__, nk_point.__file__, nk_fixed.__file__):
+                with open(f, "rb") as b:
+                    while part := b.read(1 << 24): h.update(part)
+            s.seal = h.hexdigest()[:16]
+        return [str(s.a), str(s.b), str(s.K), str(s.J), str(s.M), str(s.fr), s.seal]
 
     def poly(s):
         """the Chebyshev coefficients of Y, w, E - Y^2/2 and X' from the K solved nodes"""
@@ -122,7 +132,7 @@ class Box:
                 for d in range(1, N):
                     eps = 2 * b[col] * v ** -float(d) / (v - 1); cos = np.cos(np.pi * d / (2 * N)) - d * N * 2 ** -30; val = (most + tau + eps) / cos + eps + tau if cos > 0 else np.inf; best = min(best, (val, v, d, eps, 1 / cos))
             return best
-        nz = between(get("own"), get("tV"), 0); nr = between(get("R"), get("tF"), 1); Z, R = top(nz[0], get("high"), get("wide")) * (1 + 1e-9), nr[0] * (1 + 1e-9); D = lambda e: "infinity" if e == 0 else f"{float(2 + 1 / e):.6g}"
+        nz = between(get("own"), get("tV"), 0); nr = between(get("R"), get("tF"), 1); Z, R = top(nz[0], get("high"), get("wide")) * (1 + 1e-9), nr[0] * (1 + 1e-9); D = lambda e: "infinity" if e == 0 else str(2 + 1 / e)
         print(f"near columns: at the nodes {max(float(v['own']) for v in f):.4f}, on the box {nz[0]:.4f} (ellipse {nz[1]:.0f}, degree {nz[2]}, eps {nz[3]:.1e}, factor {nz[4]:.3f}); high powers {get('high'):.4f}; high harmonics {get('wide'):.4f}; tau {get('tV'):.1e}")
         print(f"X'F: at the nodes {get('R'):.2e}, on the box {R:.2e} (ellipse {nr[1]:.0f}, degree {nr[2]}, eps {nr[3]:.1e}, factor {nr[4]:.3f})"); r = 2 * R / max(1e-3, 1 - Z); C = 0.0; p = s.point(Fraction(0)); names = ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")
         for v in f: C = top(C, p.curvature(r, float(v["XA"]), dict(zip(names, map(float, v["n"]))), float(v["w0"]), float(v["e"]))[0])
