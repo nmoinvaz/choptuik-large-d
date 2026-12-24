@@ -6,7 +6,7 @@ Each field has one parity of harmonics (Y, Z odd; c, E, P even), with mu = -K, -
 
     nk_box_second.py centre --out=FILE                         one centre polynomial in e on [0, 1/2000]
     nk_box_second.py interval K --centre=FILE --out=DIR        certify the K-th of --cut equal parts of [0, --bmax]
-        [--mutate=e0centre|drope|ainv] [--probe=N [--probe_mutate=outside]]
+        [--mutate=e0centre|drope|ainv] [--probe=N [--probe_mutate=noinverse]]
     nk_box_second.py cover --centre=FILE --out=DIR [--mutate=gap]
 Every command exits 0 only when its check holds."""
 import argparse
@@ -1015,7 +1015,6 @@ def probe(s, n, mutate):
     results = []; bad = 0
     nn = len(s.nus)
     ts = [Fraction(float(x)) for x in rng.uniform(-1, 1, size=3)]
-    if mutate == "outside": ts = [t + 2 for t in ts]                # e beyond the interval: the bounds do not hold there
     base = {}
     for i, (kind, q, nu) in enumerate(cases):
         t = ts[i % len(ts)]
@@ -1055,7 +1054,7 @@ def probe(s, n, mutate):
             h[idx] = 1; u[idx] += 1
             if q == 0 and nu == 1: u[blk.ny] += 1
         tf = float(t)
-        A = sum(Ai * tf ** k for k, Ai in enumerate(s.A))
+        A = np.eye(blk.n) if mutate == "noinverse" else sum(Ai * tf ** k for k, Ai in enumerate(s.A))
         measured = float(np.abs(h - A @ u).sum() + np.abs(dPhi[~inside]).sum())
         if kind == "omega": bound, where = float(s.zcol[0]), "near"
         elif q >= J + 2: bound, where = float(s.zj), "far power"
@@ -1317,7 +1316,7 @@ def main():
     ap.add_argument("--Jw", type=int, default=100)
     ap.add_argument("--mutate", choices=["e0centre", "drope", "ainv", "gap"])
     ap.add_argument("--probe", type=int, default=0)
-    ap.add_argument("--probe_mutate", choices=["outside"])
+    ap.add_argument("--probe_mutate", choices=["noinverse"])
     ap.add_argument("--redo", action="store_true")
     cfg = ap.parse_args()
     ctx.prec = 200

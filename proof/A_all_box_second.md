@@ -2,7 +2,8 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (issue #361).
 
-**Status:** method only; no run has closed yet. Section 12 will hold the results.
+**Status:** closes on all of [0, 1/2000] (computer-assisted, with the trusted code of section 11; not reviewed).
+The results are in section 12.
 
 This note was written without reading section 7 of [A_all.md](A_all.md), its programs or their reviews. The equations
 are those of section 1 there, and the starting point is the certificate at e = 0 of [A_all_second.md](A_all_second.md).
@@ -349,3 +350,63 @@ integers. The rest is float64 through numpy and Apple Accelerate. Matrix product
 |fl(MN) − MN| ≤ γ_n|M||N|, which assumes a conventional product and IEEE arithmetic. Recursions and sums of
 nonnegative numbers are taken up by a factor that covers their rounding. The approximate inverse needs no accuracy of
 its own: its quality enters Z.
+
+## 12. Results
+
+Run from `solver/inner_conv`:
+
+```
+python3 nk_box_second.py centre --out=centre.json.gz
+python3 nk_box_second.py interval 0 --centre=centre.json.gz --out=box    # likewise 1, 2, 3
+python3 nk_box_second.py cover --centre=centre.json.gz --out=box
+```
+
+**Sizes.** The center has degree 11 in e on [0, 1/2000] (12 Chebyshev nodes), powers p ≤ J_c = 70 and harmonics
+|μ| ≤ M_c = 111. On each interval it is shifted to t and cut at degree 7: this is x̄(t). The block is J = 60, M = 51
+(n = 3173); ν₁ = 91, L = 131, J_w = 100, ρ = 5/128, ρ′ = 3/64. A_B has degree 3 in t. The columns are formed at 8
+Chebyshev nodes, with a disc of radius 2×10⁻³ in e. The center takes 16 minutes and each interval 5 to 7 minutes, on
+3 threads of an Apple M3, with a peak memory of 7.6 GB.
+
+**Intervals.** Every value is rounded to the safe side.
+
+| e | Z | Y₀ | Z₂ | r_min | r_max |
+|---|---|---|---|---|---|
+| [0, 1/8000] | 0.7121 | 8.05×10⁻¹³ | 1.84×10⁹ | 2.82×10⁻¹² | 1.56×10⁻¹⁰ |
+| [1/8000, 1/4000] | 0.7247 | 8.07×10⁻¹³ | 2.02×10⁹ | 2.96×10⁻¹² | 1.36×10⁻¹⁰ |
+| [1/4000, 3/8000] | 0.7373 | 8.08×10⁻¹³ | 2.22×10⁹ | 3.12×10⁻¹² | 1.18×10⁻¹⁰ |
+| [3/8000, 1/2000] | 0.7501 | 8.09×10⁻¹³ | 2.46×10⁹ | 3.29×10⁻¹² | 1.01×10⁻¹⁰ |
+
+The largest Z is at the block's neighbor (p, ν) = (61, 1). Y₀ is almost all α₀η_∞, the cut of the center at power J_c.
+At the three shared ends the two centers differ by less than 3×10⁻²⁵, and the balls hold the same solution.
+
+**Result.** For every real e in [0, 1/2000] the system of section 1 has a solution (Y, ω) with
+‖Y − Ȳ‖ + |ω − ω̄| ≤ 3.29×10⁻¹², where (Ȳ, ω̄) = x̄(e) is the center of an interval that holds e. There is no other
+within 1.01×10⁻¹⁰ of that center, and it is real. The enclosures at the ends are
+
+| e | Δ = 2π/ω |
+|---|---|
+| 0 | 1.64389374513 ± 5.9×10⁻¹² |
+| 1/2000 | 1.64906914538 ± 3.5×10⁻¹² |
+
+Each ± is the radius of a rigorous enclosure. At e = 0 the interval of [A_all_second.md](A_all_second.md),
+1.64389374512536 ± 8.93×10⁻¹⁵, lies inside.
+
+**What did not close.**
+
+- A small pilot on [0, 1/20000] (J = 40, M = 31, ν₁ = 61, J_w = 80; commit 66cd35cf) gave Z = 1.43 at (41, 1).
+- With the center's harmonics cut at |μ| ≤ 91 (commit 88f342b8), [3/8000, 1/2000] gave Y₀ = 2.9×10⁻¹¹, against about
+  1.3×10⁻¹¹ allowed. The cut left an error in the slaved Z at low powers, which enters η_J, and A† multiplies that.
+  Raising the degree in e from 9 to 11 did not change it; keeping |μ| ≤ 111 did.
+
+**Controls.** Each must fail, and exits 1.
+
+| control | what is broken | outcome on [3/8000, 1/2000] |
+|---|---|---|
+| `--mutate=e0centre` | the center of e = 0 is used on the whole interval | Z = 1.9×10⁷, Y₀ = 9.8×10⁶ |
+| `--mutate=drope` | e is dropped from the Y equation of the defect | Y₀ = 26 |
+| `--mutate=ainv` | this interval's approximate inverse is taken at t + 2 | Z = 1.4×10⁴ |
+| `cover --mutate=gap` | an interval is left out | the cover fails: nothing covers [1/4000, 3/8000] |
+
+**Probe.** `interval 0 --probe=12` applies the exact derivative to columns in the block, beside it and far outside,
+at values of t that are not nodes. All 12 norms are below the bounds used, the largest at 0.79 of its bound.
+
