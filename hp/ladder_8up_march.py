@@ -2,7 +2,7 @@
 """March one solution up in D from solved states on one grid, the predictor built up from the first one (#1326).
 
     python3 ladder_8up_march.py OUT_DIR SEED.npz [...] --to=74 [--miss=1e-7] [--h0=1e-6] [--h1=1e-3] [--kf=5] [--threads=2]
-                                [--it=16] [--solves=N]
+                                [--it=16] [--stop_over=N] [--first=STEP] [--solves=N]
 
 Each D starts from the polynomial in D through the last solved states, of degree up to 5, and takes Newton on the whole tied
 system with the rule of ladder_8up_double.py. The tail's ties are the start's own ratios, which a polynomial of states with the
@@ -11,7 +11,8 @@ same ratios keeps. The horizon series' length ks is the last seed's.
 The first step is --h0 from one state (a constant start), the second --h1 along the secant. After that the step is the longest,
 up to four times the last, for which the predictions of degree k and k - 1 differ by --miss or less in the weighted unknowns.
 A D is solved at |F| 1e-31 or less within --it steps. One that needs more than 5 halves the next step, and one not solved is
-retried at half the step; under 1e-10 the march ends. Exit 0 where --to is reached.
+retried at half the step; under 1e-10 the march ends. With --stop_over, a solved start of degree 3 or more that needed over
+that many steps ends it with exit 3. Exit 0 where --to is reached.
 """
 import os
 import sys
@@ -68,10 +69,12 @@ def longest(known, D, w, tol, top):
     return low
 
 
-def solve(meta, D, start, kf, threads, it):
-    """(state or None, |F|, steps, steps until |F| was 1e-31, first Newton step) at D from start"""
+def solve(meta, D, start, kf, threads, it, ties=None):
+    """(state or None, |F|, steps, steps until |F| was 1e-31, first Newton step) at D from start, with the tail tied by ties
+    {harmonic: ratio to the one below} or else by the start's own ratios"""
     M = int(meta["M"])
     z, q = own_tail([C(p) for p in start], M, kf, 23)
+    q = q if ties is None else ties
     c = setup(meta, D, kf, int(meta["ks"]), threads, z[0])
     c.tie_tail({n: v for n, v in q.items() if n > kf})
     full, steps, sizes = Full(c), [], []
@@ -82,7 +85,7 @@ def solve(meta, D, start, kf, threads, it):
         sizes.append(nF)
         if abs(delta(zn) - delta(start)) > 0.01:
             return "stop"
-        if big <= 1e-12 and (nF <= 1e-40 or (ordinary and top > 0.5 * nF)):
+        if big <= 1e-12 and nF <= 1e-31 and (nF <= 1e-40 or (ordinary and top > 0.5 * nF)):
             return "floor"
         return None
 
@@ -96,7 +99,7 @@ def solve(meta, D, start, kf, threads, it):
 
 
 def main(argv):
-    o = dict(miss="1e-7", h0="1e-6", h1="1e-3", kf="5", threads="2", it="16", solves="1000")
+    o = dict(miss="1e-7", h0="1e-6", h1="1e-3", kf="5", threads="2", it="16", stop_over="0", first="", solves="1000")
     o.update(a[2:].split("=", 1) for a in argv if a.startswith("--"))
     out, *seeds = [a for a in argv if not a.startswith("--")]
     os.makedirs(out, exist_ok=True)
@@ -111,7 +114,7 @@ def main(argv):
     D, to, M, K = known[-1][0], mp.mpf(o["to"]), int(meta["M"]), len(meta["nodes"])
     zero = np.zeros(3 * M * (K + 1) + 1)
     last = known[-1][0] - known[-2][0] if len(known) > 1 else None
-    retry, cap = None, None
+    retry, cap = mp.mpf(o["first"]) if o["first"] else None, None
     for _ in range(int(o["solves"])):
         if D >= to:
             return 0
@@ -146,10 +149,13 @@ def main(argv):
         path = os.path.join(out, f"D{name}.npz")
         save_o(path, z + [np.zeros(len(z[0]))] * 4, dict(at_D, F=nF))
         print(f"SOLVED D {name}, M {M}, kf {o['kf']}: Delta {mp.nstr(delta(z), 34)}, |F| {nF:.1e}, {n} steps ({need} to 1e-31), "
-              f"first {first:.1e}, {took:.0f} s, {path}", flush=True)
+              f"first {first:.1e}, predicted Delta {mp.nstr(delta(start), 34)}, {took:.0f} s, {path}", flush=True)
         known.append((next_D, z))
         D, last, retry = next_D, h, None
         cap = h / 2 if need > 5 else None
+        if k >= 3 and 0 < int(o["stop_over"]) < n:
+            print(f"STOP: a start of degree {k} needed {n} steps at D {name}", flush=True)
+            return 3
     return 0 if D >= to else 1
 
 
