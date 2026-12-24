@@ -58,24 +58,31 @@ class Matrices:
         for k in ("c", "W", "G", "Y1", "Z1", "R1", "Z", "Y", "E", "P"): s.f[k], s.err[k] = getattr(st, k).floats()
         w, e = float(st.w), float(st.e); s.w0, s.e0 = w, e; s.rf = r = float(st.rho); j = np.arange(N1 + 2)[:, None]; e1 = e / (1 - e)
         s.b = 2 * (j + 1) / (2 * j + 2 + 1j * s.o[None] * w) / r; s.a = (1 + e * (2 * j + 1)) / (2 * j + 1 + 1j * s.o[None] * w); s.h = 1 / (1 + e1 * (2 * j + 2)); nc = (J + 2) * len(s.mi) + 1; s.nc = nc
-        s.cols = (np.repeat(np.arange(J + 2), len(s.mi)), np.tile(s.mi, J + 2)); S_Z = np.zeros((N1 + 2, len(s.o), nc), complex); S_Y = np.zeros((N1 + 2, len(s.v), nc), complex)
-        S_Z[:, :, :-1] = s.unit("c", s.o); S_Z = s.B(S_Z); S_Y[:, :, :-1] = s.unit("Y1", s.v)
-        zf = s.box(s.f["Z"], s.o); S_Z[:, :, -1] = zf * (-1j * s.o[None] / (2 * j + 2 + 1j * s.o[None] * w)); S_Z[N1 + 1] = 0; H = s.h[:, :, None]; d = H * S_Y; s.m_it, s.rem = 0, 0.0; q = Norms(s, extra=True).q if e else 0
-        def rest(d): k = s.I(d); return k, S_Z + s.B(s.mul("W", s.o, s.v, k))
-        while e:                                                                             # what is left after the last step is at most q/(1 - q) times that step
-            k, dZ = rest(d); new = H * (S_Y + s.mul("Z1", s.v, s.o, dZ) + s.mul("R1", s.v, s.v, d)); s.rem = float(np.abs(new - d).sum((0, 1)).max()) * q / (1 - q) * 1.001 if q < 1 else np.inf; d = new; s.m_it += 1
-            if s.rem < tol or s.m_it >= 12: break
-        k, dZ = rest(d); V = s.mul("G", s.o, s.v, k) + s.mul("c", s.o, s.o, dZ); V *= s.a[:, :, None]; gf = s.box(s.f["G"], s.o); V[:, :, -1] += -1j * s.o[None] / (2 * j + 1 + 1j * s.o[None] * w) * s.a * gf; s.V = V[:N1 + 1].reshape((N1 + 1) * len(s.o), nc)
+        s.cols = (np.repeat(np.arange(J + 2), len(s.mi)), np.tile(s.mi, J + 2)); s.m_it, s.rem = 0, 0.0; q = Norms(s, extra=True).q if e else 0; s.V = V = np.empty((N1 + 1, len(s.o), nc), complex); step = int(kw.get("chunk", 12)); c0 = 0
+        for j0 in list(range(0, J + 2, step)) + [None]:                                      # the columns in pieces of step powers, then w's: the pieces are independent and the largest array is one piece's
+            j1 = None if j0 is None else min(j0 + step, J + 2); nk = 1 if j0 is None else (j1 - j0) * len(s.mi); S_Z = np.zeros((N1 + 2, len(s.o), nk), complex); S_Y = np.zeros((N1 + 2, len(s.v), nk), complex)
+            if j0 is None:
+                zf = s.box(s.f["Z"], s.o); S_Z[:, :, -1] = zf * (-1j * s.o[None] / (2 * j + 2 + 1j * s.o[None] * w)); S_Z[N1 + 1] = 0
+            else: S_Z = s.B(s.unit("c", s.o, j0, j1)); S_Y = s.unit("Y1", s.v, j0, j1)
+            H = s.h[:, :, None]; d = H * S_Y; m_it = 0
+            def rest(d): k = s.I(d); return k, S_Z + s.B(s.mul("W", s.o, s.v, k))
+            while e:                                                                         # what is left after the last step is at most q/(1 - q) times that step
+                k, dZ = rest(d); new = H * (S_Y + s.mul("Z1", s.v, s.o, dZ) + s.mul("R1", s.v, s.v, d)); rem = float(np.abs(new - d).sum((0, 1)).max()) * q / (1 - q) * 1.001 if q < 1 else np.inf; d = new; m_it += 1
+                if rem < tol or m_it >= 12: break
+            k, dZ = rest(d); P = s.mul("G", s.o, s.v, k) + s.mul("c", s.o, s.o, dZ); P *= s.a[:, :, None]
+            if j0 is None: gf = s.box(s.f["G"], s.o); P[:, :, -1] += -1j * s.o[None] / (2 * j + 1 + 1j * s.o[None] * w) * s.a * gf
+            V[:, :, c0:c0 + nk] = P[:N1 + 1]; c0 += nk; s.m_it = max(s.m_it, m_it); s.rem = max(s.rem, rem if e else 0.0)
+        s.V = V.reshape((N1 + 1) * len(s.o), nc)
         s.jr, s.mr = np.repeat(np.arange(N1 + 1), len(s.o)), np.tile(s.o, N1 + 1); s.ar = np.abs(s.a[:N1 + 1]).ravel()
     def box(s, f, r):
         h = f.shape[1] // 2; out = np.zeros((s.N1 + 2, len(r)), complex); n = min(s.N1 + 2, len(f)); ok = abs(r) <= h; out[:n, ok] = f[:n][:, r[ok] + h]; return out
     def toep(s, name, ra, rb):
         f = s.f[name]; h = f.shape[1] // 2; m = ra[:, None] - rb[None]; ok = abs(m) <= h; n = min(s.N1 + 2, len(f)); return [np.where(ok, f[d][np.clip(m + h, 0, 2 * h)], 0) for d in range(n)]
-    def unit(s, name, ra):
-        """the products with the unit columns"""
-        T = s.toep(name, ra, s.mi); out = np.zeros((s.N1 + 2, len(ra), s.J1 + 1, len(s.mi)), complex)
-        for j in range(s.J1 + 1):
-            for d in range(min(len(T), s.N1 + 2 - j)): out[j + d, :, j] = T[d]
+    def unit(s, name, ra, j0=0, j1=None):
+        """the products with the unit columns of powers j0 to j1 - 1"""
+        j1 = s.J1 + 1 if j1 is None else j1; T = s.toep(name, ra, s.mi); out = np.zeros((s.N1 + 2, len(ra), j1 - j0, len(s.mi)), complex)
+        for j in range(j0, j1):
+            for d in range(min(len(T), s.N1 + 2 - j)): out[j + d, :, j - j0] = T[d]
         return out.reshape(s.N1 + 2, len(ra), -1)
     def mul(s, name, ra, rb, X):
         T = s.toep(name, ra, rb); out = np.zeros((s.N1 + 2, len(ra), X.shape[2]), complex)
@@ -210,7 +217,7 @@ class Point:
         ex = s.exact = Exact(st); col = np.abs(X).sum(0) * (1 + 1e-10); Xn = top(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in s.inblock()])).sum()) * 1.001 + out + st.AG.e * Xn
         wt = np.ones(len(mt.jr)); wt[inb] = col[:n]; w0, e0 = mt.w0, mt.e0; Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; XA = top(Amax, (wt * mt.ar).max()) * (1 + 1e-12); b0 = Norms(mt); o.update(R=R, out=out, Xn=Xn, XA=XA, b0=b0, w0=w0, e0=e0)
         V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
-        Zc = np.abs(H).sum(0) + np.abs(V[~inb]).sum(0) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
+        Zc = np.abs(H).sum(0) + np.concatenate([np.abs(V[:, c:c + 800][~inb]).sum(0) for c in range(0, V.shape[1], 800)]) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
         err = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0 + g4(len(mt.jr)) * (2 * mt.m_it + 6)) + mt.rem * b0.back)
         sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
         fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; best_s = lambda *k: sorted({sg[int(np.argmin([size(b, np.exp(-g * q)) for g, b in zip(sg, fs)]))] for q in k}); best_x = lambda *k: sorted({xs[int(np.argmin([size(b, x ** -float(q)) for x, b in zip(xs, fx)]))] for q in k})
@@ -225,7 +232,11 @@ class Point:
         ef, wf = e0 + s.reach[0], w0 * 0.999999 / s.reach[1]                                          # the largest e and the smallest w that high and wide must serve
         high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + err if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
         xb, _ = min(zip(xs, fx), key=lambda v: v[1].op / np.log(v[0]) if v[1].q < 1 else np.inf); lift = 2 * Norms(mt, x=xb, exact=ex, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
-        def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * XA * moved(M2 + 2 - M, sigf, sgf)
+        hm = np.abs(mt.mr); aw = np.zeros(Lm + 2); np.maximum.at(aw, hm, wt * mt.ar); aw = np.maximum(aw, Amax) * (1 + 1e-12) if mutate != "nolanding" else XA * np.ones(Lm + 2)
+        def land(M2):
+            """what lands in the block's rows of harmonic m (+m and -m together) comes from a shift of at least M2 + 2 - m, and X'A weighs those rows by aw[m]: a column's mass past a shift k is at most moved(k)"""
+            return sum(aw[m] * moved(M2 + 2 - m, sigf, sgf) for m in range(1, M + 1, 2))
+        def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * land(M2)
         wide = min(beyond(k) for k in range(4, M2 + 2 - M)) + err if far.q < 1 else np.inf; o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond); return o
 
     reach = (0.0, 1.0, 1.0)
