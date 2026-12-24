@@ -28,8 +28,8 @@ import dd_parts  # noqa: E402
 
 DS = (100000, 10000, 1000, 300)
 NAMES = ("D e J Jw JC rho Z Z_at Y0 Z2 rmin rmax Delta Delta_rad stored_Delta stored_minus_Delta distance_over_rad "
-         "inside nkp_Z nkp_r nkp_Delta nkp_Delta_err centre_distance theirs_in_mine mine_in_theirs box_a box_b "
-         "box_distance box_rmin box_rmax point_in_box code_sha256").split()
+         "inside nkp_Z nkp_r nkp_Delta nkp_Delta_err Delta_balls_overlap centre_distance theirs_in_mine mine_in_theirs box_a box_b "
+         "box_distance box_rmin box_rmax point_in_box norm_c e_norm_c_squared code_sha256").split()
 ONE = 1 << nb.S
 
 
@@ -49,6 +49,13 @@ def mine(path, t=Fraction(0), span=None):
     Y = {(p, int(mu)): (at(re_[:, p, i]), at(im_[:, p, i]))
          for p in range(re_.shape[1]) for i, mu in enumerate(mus)}
     return Y, at(c["w"]), nb.RHO, cen["amin"]
+
+
+def norm_c(path):
+    """the norm of the field c of a centre at one e (the file's own, not a bound over the ball around it)"""
+    cen, _ = nb.load_centre(path)
+    c = nb.shift_to(cen, cen["amin"], cen["amin"], nb.KDEG)["c"]
+    return sum(abs(complex(x / ONE, y / ONE)) for x, y in zip(c[0][0].flat, c[1][0].flat))
 
 
 def theirs(path):
@@ -76,7 +83,7 @@ def distance(a, wa, rho_a, b, wb, rho_b, rho):
         x, y = a.get(key, zero), b.get(key, zero)
         total += abs(complex(float(x[0] * pa[key[0]] - y[0] * pb[key[0]]),
                              float(x[1] * pa[key[0]] - y[1] * pb[key[0]])))
-    return (total + float(abs(wa - wb))) * (1 + 1e-9) + 1e-28      # 1e-28: the entries and digits nk_point drops
+    return (total + float(abs(wa - wb))) * (1 + 1e-9) + 1e-24      # 1e-24: the entries and digits nk_point drops
 
 
 def stored(D):
@@ -137,19 +144,22 @@ def one(D, run, parts, mutate):
     rt = float(tr) * 1.006                                       # the log prints three digits
     d = distance(Y, w, rho, Yt, wt, rhot, rho)
     a_in, b_in = d + rt <= r1, d + r0 <= rt
+    overlap = bool(Delta.overlaps(arb(tD) + arb(0, arb(tDe))))
     centre, box = box_part(parts, e)
     Yb, wb, rhob, _ = mine(centre, e, (Fraction(box["a"]), Fraction(box["b"])))
     db = distance(Yb, wb, rhob, Y, w, rho, rhob)
     in_box = db + r0 <= box["rmax"]
+    nc = norm_c(path)
     row = [D, str(e), rec["J"], rec["Jw"], rec["JC"], rec["rho"], "%.4f" % rec["Z"], "%s %s" % tuple(rec["Z_near_at"]),
            "%.3e" % rec["Y0"], "%.3e" % rec["Z2"], "%.4e" % r0, "%.4e" % r1, mid.str(30, radius=False), "%.3e" % float(rad),
-           text, off.str(4, radius=False), "%.3e" % over, "yes" if inside else "no", tZ, tr, tD, tDe, "%.3e" % d,
+           text, off.str(4, radius=False), "%.3e" % over, "yes" if inside else "no", tZ, tr, tD, tDe, "yes" if overlap else "no", "%.3e" % d,
            "yes" if a_in else "no", "yes" if b_in else "no", box["a"], box["b"], "%.3e" % db, "%.4e" % box["rmin"],
-           "%.4e" % box["rmax"], "yes" if in_box else "no", rec["code_sha256"]]
-    good = inside and (a_in or b_in) and in_box
+           "%.4e" % box["rmax"], "yes" if in_box else "no", "%.4f" % nc, "%.3e" % (float(e) * nc * nc), rec["code_sha256"]]
+    good = inside and overlap and (a_in or b_in) and in_box and float(e) * nc * nc < float(rho)
     print(f"D = {D}: Z {row[6]}, r_min {row[10]}, r_max {row[11]}; Delta {row[12]} +- {row[13]}")
     print(f"  stored - Delta = {row[15]}, {row[16]} radii: {'inside' if inside else 'OUTSIDE'}")
-    print(f"  nk_point: centres {d:.3e} apart, its r {tr}; theirs in mine {row[23]}, mine in theirs {row[24]}")
+    print(f"  nk_point: centres {d:.3e} apart, its r {tr}; theirs in mine {"yes" if a_in else "no"}, mine in theirs {"yes" if b_in else "no"}; "
+          f"Delta balls {'overlap' if overlap else 'DO NOT overlap'}")
     print(f"  box [{box['a']}, {box['b']}]: centres {db:.3e} apart, r_max {box['rmax']:.3e}; "
           f"{'same solution' if in_box else 'NOT shown to be the same'}")
     return row, good
