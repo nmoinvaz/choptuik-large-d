@@ -1945,5 +1945,5 @@ their steps. Run the controls and the second zero under `gtimeout`.
     python3 stokes_mp.py compare 3 --blocks=BLOCKS --json=DIR --planted --second=1
     python3 stokes_mp.py compare 3 --blocks=BLOCKS --json=DIR --mutate=second
 
-and the same for `compare 5`. `compare` on the join's S exits 1, and the planted one exits 0. The runs' output is in raw
-`I1128-stokes-mm5/`.
+and the same for `compare 5`. `compare` on the join's S exits 1, and the planted one exits 0. The blocks are stored in the
+raw folder `I1128-weak-mm5/s/`, the runs' output in `I1128-stokes-mm5/`.
