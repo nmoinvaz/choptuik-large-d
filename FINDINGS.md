@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 563 result · 83 negative · 106 correction · 7 retraction · 51 superseded
+58 discovery · 564 result · 83 negative · 106 correction · 7 retraction · 51 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f952"></a>F952 | 2026-12-24 | M = 9 point certificate, pilot: zero to a full step of 1.2e-57, same on the 0.15 arc; start data need 384 bits, outer width 1e-24; orders 32/20 cost about 29 h a box on dh610 (scaled from M = 7). Untested: inner widths, second-order term, arc leg, the arc margin to a singularity of y+. Also: the M = 1 branch point of A_certify 12.1 is at angle -2.2044, not -2.1198. | numerical evidence | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f951"></a>F951 | 2026-12-24 | Theorem B(3) at u* = 0.00855 reruns from one command (b3_chain.sh, 58 links, 23 min on 4 processes), with one page (proof/B3_chain.md) and a map of 168 records. A second run gave all 161 records again. 48 of 51 stored records are equal to every digit, 3 differ for stated causes (at most 1.8e-6). ln n0 = 102.5 stands only with the exact degree step, read once (101.55 to 101.65). | conditional | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) |
 | <a id="f950"></a>F950 | 2026-12-24 | Lemma J-arc (the outer arc's part of Theorem B) has a second reader: no defect. The coefficients its certificate drops are exactly zero (by induction; exact arithmetic at K = 4), a second program covers the band near the light cone, and 12 of 12 controls fail as they must. With it J1(3)'s ln n = 73 row closes at rho 0.330, 0.651, 0.915. Five helper routines are not read line by line. | certified | selection rule | [#364](https://github.com/nmoinvaz/choptuik-large-d/issues/364) [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f949"></a>F949 | 2026-12-24 | Theorem B(1), the selection theorem with one harmonic, is now quoted from n = e^62.5, within e^41.12/n of Theorem A's zero (before: e^63.7 and e^42.35). Chain E7's code is in the repository, writes and checks its own lemma S file, and reruns to the stored records. The next limit is L0 = 62.5, with B7 at 62.395. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
