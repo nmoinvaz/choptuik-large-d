@@ -21,7 +21,8 @@ Cop X = [C X], Bop X = [[C Theta] X]. The claim checked here: the model is equiv
     P' = (V + [(C-1)Q])/(2z), V' = V/(2z^2) + ([(C-1)Q] + [(C-1)W])/(2z^2) + (-(2+s)Q - (1+s)W + [C E P])/(2z),
     C' = [C E]/2,  V = Q - (1+s) P,  W = V + [(C-1)Q] (= Phi),  E = [P P]/2.
 
-Checks (random complex points, mpmath at 60 digits; each must be ~1e-50, and each mutation must fail):
+Checks (random complex points, mpmath at 60 digits; each must be ~1e-50, and each mutation must fail: exit 1 when it is caught,
+3 when it is not):
     python3 b5_system.py                    model <-> outer equations; eps = 0 <-> fixed_point's system
     python3 b5_system.py --mutate=epsCB     drops the eps(1-eps) Cop Bop P term: the model check must fail
     python3 b5_system.py --mutate=theta     (1+eps) -> (1-eps) in h: the model check must fail
@@ -443,5 +444,5 @@ if __name__ == "__main__":
     if MUT:
         bad = not (ok_m and ok_r and ok_l)
         print(f"MUTATION {MUT}: some check must FAIL: {'caught' if bad else 'NOT caught'}")
-        sys.exit(0 if bad else 3)
+        sys.exit(1 if bad else 3)                 # a mutation that is caught makes the run fail, as every mutation must
     sys.exit(0 if allok else 1)
