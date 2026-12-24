@@ -10,9 +10,12 @@ The recursion's error grows faster than any power of j (a factorial), so only th
 
     conv_start.py series ROWS.json KEY --M=13 --J=60 --a=0.07 [--prec=800] [--ref=STATE.npz] [--mutate=clock] [--out=FILE.npz]
         the u series and the v series of the state's center, and their difference from the reference's v series, by power
-    conv_start.py check [--mutate=clock|sign|e]          the recursion against conv_mp.py's Series.run, and a planted series; exit 1 when one fails
+    conv_start.py check ROWS.json KEY [--ref=STATE.npz --noclock=ROWS.json] [--mutate=clock|sign|e]
+        the recursion against conv_mp.py's Series.run (M 7, J 12); with --ref, the first powers of the v series against conv_v.py's state of the same
+        D, and the series of the noclock rows (center_from_state.py --mutate=noclock) must miss it; exit 1 when one fails
 
---mutate=clock: the row of a state with the clock the wrong way (center_from_state.py --mutate=noclock) must give a series that fails against the reference.
+--mutate=clock: the row of a state with the clock the wrong way is used as the data, so the comparison with the reference must fail.
+--mutate=sign: one sign of the recursion flipped, so the comparison with conv_mp.py must fail. --mutate=e: e changed by 0.1%, the same.
 Uses python-flint; no 80-bit longdouble."""
 import json
 import sys
@@ -42,7 +45,7 @@ class Center:
         for j in range(J + 1):
             t = diag(D[j], 2 * j + 1)
             if j:
-                t = t - mul(Se, G, 0, j, j)
+                t = t + mul(Se, G, 0, j, j) if s.mutate == "sign" else t - mul(Se, G, 0, j, j)
                 if e: t = t - mul(S, C, 0, j, j) * acb(e)
             S.append(t * acb(1 / (1 + e * (2 * j + 1)))); Se.append(t); m = j + 1
             a = mul(D, D, 0, m, j) * acb(0.5)
@@ -98,8 +101,30 @@ def compare(rec, ref, M):
     return np.array(out)
 
 
+def check(rows, key, kw):
+    """recursion against conv_mp.Series.run; then the first powers against a conv_v state and the noclock control; the number of failed checks"""
+    import conv_mp
+    mut = kw.get("mutate"); bad = 0; M, J = 7, 12; ctx.prec = 300; o = rows[key]; w = arb(o["omega"]); e = 1 / (arb(o["D"]) - 2)
+    row = [acb(arb(x), arb(y)) for x, y in o["coef"][0]][:(M + 1) // 2]; row[0] = acb(0, row[0].imag)
+    ref = conv_mp.Series(M, e).run(row, w, J); c = Center(M, e * (1.001 if mut == "e" else 1), mut); U, S = c.run(row, w, J); d = 0.0
+    for j in (1, 5, 12):
+        for m, x in zip(range(1, M + 1, 2), harmonics(U[j], M, c.L)):
+            y = ref.val[j][m + 2 * (M + 1)]; d = max(d, float((x - y).abs_upper() / y.abs_lower()))
+    ok = d < 1e-50; bad += not ok; print("ok  " if ok else "FAIL", f"recursion against conv_mp.Series.run: largest relative difference {d:.1e}")
+    if "ref" in kw:
+        use = json.load(open(kw["noclock"])) if mut == "clock" else rows; k2 = key if mut != "clock" else list(use)[0]; A, Jv, Mv = 0.07, 6, 13
+        Du, Su, Yv, Zv, w2 = run_state(use, k2, Mv, Jv, A, 300); r = reference(kw["ref"], A, Jv); dd = compare((float_rows(Yv), float_rows(Zv)), (r[0], r[1]), Mv)
+        ok = dd[0] < 1e-6 and dd[2] < 1e-2; bad += not ok; print("ok  " if ok else "FAIL", f"v series against conv_v: power 0 {dd[0]:.1e} (limit 1e-6), power 2 {dd[2]:.1e} (limit 1e-2)")
+        if "noclock" in kw and mut is None:
+            bd = json.load(open(kw["noclock"])); Du, Su, Yv, Zv, w2 = run_state(bd, list(bd)[0], Mv, Jv, A, 300)
+            dn = compare((float_rows(Yv), float_rows(Zv)), (r[0], r[1]), Mv); ok = dn[0] > 1e-2; bad += not ok
+            print("ok  " if ok else "FAIL", f"control, clock left out: power 0 differs by {dn[0]:.1e} (must exceed 1e-2)")
+    return bad
+
+
 def main():
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
+    if a[0] == "check": bad = check(json.load(open(a[1])), a[2], kw); print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
     if a[0] != "series": sys.exit(__doc__)
     M, J, A, prec = int(kw.get("M", 13)), int(kw.get("J", 60)), float(kw.get("a", 0.07)), int(kw.get("prec", 800)); rows = json.load(open(a[1]))
     Du, Su, Yv, Zv, w = run_state(rows, a[2], M, J, A, prec, kw.get("mutate"))
