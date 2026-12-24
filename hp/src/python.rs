@@ -175,37 +175,25 @@ trait Api: Send + Sync {
     fn mode_det_s(&mut self, z: &[&[f64]], lam: DD, mutate: u8) -> Result<(f64, f64, f64, f64), String>;
 }
 
-/// f on the context as Ctx<4>, Ctx<6> or Ctx<8> (M = 32, 48 or 64), with Ctx::mutate set for the call: form S is
-/// instantiated for these sizes (48 and 64 for #1098's M budget)
+/// f on the context as Ctx<B> with M = 8 B = 32, 48, 64, 80 or 96, with Ctx::mutate set for the call: form S is
+/// instantiated for these sizes
 macro_rules! fs_sizes {
-    ($me:expr, $mutate:expr, |$c:ident| $body:expr) => {{
+    ($me:expr, $mutate:expr, |$c:ident| $body:expr) => {
+        fs_sizes!(@each $me, $mutate, |$c| $body, 4 6 8 10 12)
+    };
+    (@each $me:expr, $mutate:expr, |$c:ident| $body:expr, $($b:literal)*) => {{
         let me: &mut dyn std::any::Any = $me;
-        if let Some($c) = me.downcast_mut::<Ctx<4>>() {
-            if $c.tilt.is_some() {
-                return Err("form S does not take the tilted chart: set_tilt(None) first".into());
-            }
-            $c.mutate = $mutate;
-            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
-            $c.mutate = 0;
-            r.unwrap_or_else(|p| std::panic::resume_unwind(p))
-        } else if let Some($c) = me.downcast_mut::<Ctx<6>>() {
-            if $c.tilt.is_some() {
-                return Err("form S does not take the tilted chart: set_tilt(None) first".into());
-            }
-            $c.mutate = $mutate;
-            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
-            $c.mutate = 0;
-            r.unwrap_or_else(|p| std::panic::resume_unwind(p))
-        } else if let Some($c) = me.downcast_mut::<Ctx<8>>() {
-            if $c.tilt.is_some() {
-                return Err("form S does not take the tilted chart: set_tilt(None) first".into());
-            }
-            $c.mutate = $mutate;
-            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
-            $c.mutate = 0;
-            r.unwrap_or_else(|p| std::panic::resume_unwind(p))
-        } else {
-            Err("form S is built for M = 32, 48 and 64 only".to_string())
+        'sizes: {
+            $(if let Some($c) = me.downcast_mut::<Ctx<$b>>() {
+                if $c.tilt.is_some() {
+                    break 'sizes Err("form S does not take the tilted chart: set_tilt(None) first".into());
+                }
+                $c.mutate = $mutate;
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
+                $c.mutate = 0;
+                break 'sizes r.unwrap_or_else(|p| std::panic::resume_unwind(p));
+            })*
+            Err("form S is built for M = 32, 48, 64, 80 and 96 only".to_string())
         }
     }};
 }
