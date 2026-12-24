@@ -10,10 +10,12 @@ e4ce67c25 and edaf48808, and `nk_point.py` at 93c1f3b11.
 
 | findings | status |
 |---|---|
-| F1 to F8 | taken in edaf48808 |
+| F1 to F4, F7, F8 | taken in edaf48808 |
+| F5 | taken in f6b4dd016 |
+| F6 | taken in 2850ecd45 and 14de51efd |
 | F9: the F1 line, as I proposed it, misses a second-order term | open; negligible at the ϱ seen |
 | F10: records name no flint versions and no hash of the center | open |
-| 1.1 to 1.3: three sentences of A_all_modes.md | open |
+| 1.1 to 1.3: three sentences of A_all_modes.md | taken in 2850ecd45 |
 
 ## Commits
 
@@ -27,6 +29,8 @@ e4ce67c25 and edaf48808, and `nk_point.py` at 93c1f3b11.
 | f4b3a6855, 342c9e424, 7cd2b6660 | two faults of the probe's ball arithmetic fixed |
 | 2c75853a5, ad95eca61 | F7, F8; the probe's results |
 | 2a2c9d4aa | verdict, controls, the two later changes |
+| 1bc9a8897 | copy of this report (drop it) |
+| the next two | the note: what was taken since; this report again (drop the last) |
 
 Several of these have no commit body, against the rule of 1-3 sentences. They are pushed, so I did not rewrite them.
 
@@ -76,10 +80,9 @@ and no script needs an 80-bit `np.longdouble`.
 
 ## Wrong or missing in the notes
 
-- `A_all_modes.md`, Lemma 1: "norm below 1" needs a uniform bound, "at most some θ < 1".
-- End of section 4: the determinant followed is that of the box block of the center's operator, not of PK̄P.
-- The top edge runs at the float nearest ω. The note does not say why that suffices.
-- At edaf48808, `data/nk_certificates.csv` still has no row for `inf130.json` (F6).
+- 2850ecd45, `A_all_modes.md`: "a disc of radius 0.03 or more" on the top edge is a number about the run at J 92, M 41,
+  which I have not seen. My small run at 37f3c5e75 had a top-edge piece of radius 0.0196 (`O/s_top_far.jsonl`). Check
+  it against the final records, or drop the number. The argument only needs a radius far above the rounding of ω.
 
 ## Proposed findings row
 
@@ -92,10 +95,9 @@ and no script needs an 80-bit `np.longdouble`.
 > Independent review of the mode count at D = ∞: no fault found that changes the count.
 >
 > - The argument of `A_all_modes.md` checks out by hand.
-> - `mode_cert.py` was read line by line. Ten small findings; eight are in edaf48808.
+> - `mode_cert.py` was read line by line. Ten small findings; eight are taken.
 > - A probe with its own operator stays within the program's bounds on six pieces and counts 3 (2 up to Re λ = 1.5) at
 >   J 40, M 21. That count is numerical evidence, not a bound.
-> - Still open: a second-order term in one column bound, flint versions and a center hash in the records, three sentences
->   of the note.
+> - Still open: a second-order term in one column bound, and flint versions and a center hash in the records.
 >
 > The full contour is not covered by this review.
