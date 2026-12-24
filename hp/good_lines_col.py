@@ -4,6 +4,9 @@
     python3 good_lines_col.py planted OUT.npz                          a made field whose lines and lambda are known exactly
     python3 good_lines_col.py solve FIELD.npz [--against=LINES.npz]    FIELD.npz as good_lines.py's; LINES.npz from its check --lines
         [--exact] [--x0=N] [--points=N] [--bar=1e-3] [--mutate=sign|half|coarse]
+    python3 good_lines_col.py field STATE.npz FIELD.npz                good_lines.py read on one thread; a form S state is converted (hp's kernel)
+    python3 good_lines_col.py fine FIELD.npz OUT.npz                   the same field on a ten times finer x grid (cubic spline)
+    python3 good_lines_col.py nyquist FIELD.npz [--bar=1e-12]          good_lines.py's theta refinement against c at its own angles, exit 1 if above the bar
 
 A line is x(theta) of period pi (c's period) with omega x_theta = x - lam c(theta, x) and x(0) = x0; the unknowns are x at N
 equal angles and lam. N is odd, so the Fourier derivative has no hidden mode. c is Fourier-interpolated in theta and
@@ -14,7 +17,9 @@ is above its bar.
 planted: omega = 2, lines x = s h0(theta), h0 = 1 + 0.1 cos 2 theta + 0.01 cos 10 theta, lam(s) = s + 0.2 sin(2 pi s), not monotone in s. --exact compares
 with these.
 """
+import os
 import sys
+import tempfile
 
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -122,6 +127,49 @@ def ray(path, F0, x0, shift):
     return 0.0 if r.status == 1 else r.y[0, -1]
 
 
+def field():
+    src, out = os.path.abspath(args[1]), os.path.abspath(args[2])
+    sys.argv = ["tilt_span.py", "none", "--threads=1"]
+    import tilt_span  # noqa: F401
+    from form_s import s_to_a
+    from hpkernel.driver import save
+    from octo_corrector import load_o
+    z8, m = load_o(src)
+    with tempfile.TemporaryDirectory() as tmp:
+        if m.get("form") == "S":                                     # form A by the pointwise map, no Newton
+            M, nodes = int(m["M"]), [float(v) for v in m["nodes"]]
+            z = s_to_a(np.asarray(z8[0], float) + np.asarray(z8[1], float), float(m["D_str"]), M, len(nodes), nodes)
+            src = os.path.join(tmp, "a.npz")
+            save(src, z, np.zeros_like(z), dict(D=float(m["D_str"]), D_str=m["D_str"], M=M, nodes=nodes, kt=36, kc=int(m["kc"]), ks=int(m["ks"])))
+        sys.argv = ["good_lines.py", "read", src, out]
+        import good_lines
+        return good_lines.read()
+
+
+def fine():
+    f = dict(np.load(args[1]))
+    xi = np.linspace(f["xi"][0], f["xi"][-1], 10 * (len(f["xi"]) - 1) + 1)
+    f["c"], f["xi"] = CubicSpline(f["xi"], f["c"])(xi), xi
+    np.savez(args[2], **f)
+    return 0
+
+
+def nyquist():
+    f = np.load(args[1])
+    M, c = int(f["M"]), f["c"]
+    N, bar = 4 * M, float(kw.get("bar", 1e-12))
+    worst = []
+    for half in (False, True):
+        a = np.fft.rfft(c, axis=1)
+        if half:
+            a[:, M // 2] /= 2
+        got = np.fft.irfft(np.pad(a, ((0, 0), (0, N // 2 - M // 2))), N, axis=1) * N / M
+        worst.append(np.abs(got[:, ::4] - c).max())
+    print(f"D {f['D']}, M {M}: largest |refined - data| at the data angles {worst[0]:.2e} as good_lines.py has it, {worst[1]:.2e} with mode M/2 halved; "
+          f"that mode's largest amplitude {np.abs(np.fft.rfft(c, axis=1)[:, M // 2]).max() / M:.2e}")
+    return 0 if worst[0] <= bar else 1
+
+
 def solve():
     mut = kw.get("mutate")
     path = args[1]
@@ -175,4 +223,4 @@ def solve():
 
 
 if __name__ == "__main__":
-    sys.exit(dict(planted=planted, solve=solve)[args[0]]())
+    sys.exit(dict(planted=planted, solve=solve, field=field, fine=fine, nyquist=nyquist)[args[0]]())
