@@ -511,6 +511,12 @@ EXEMPT.update({(f, None): REVIEW for f in (
     "review_a3/rv3_lohner_step.py", "review_p2c/p2c_b5_compare.py",
     "review_p2c/p2c_b8_alg.py", "review_p2c/p2c_disc.py", "review_p2c/p2c_disc_11_1_growth.py", "review_p2c/p2c_h8.py",
     "review_366/arc_p2c.py", "b5_flow_review.py", "b5_path_review.py")})
+# b8_alg_check.py, b8_lc_probe.py, b8_lc_second.py (#364, proof/B8_algebra_review.md): review probes of the B8 bound algebra and of Lemma LC's closure; the
+# comparators are mpmath at 40 to 110 digits, python-flint balls for the inputs; each exits non-zero when its own planted or independent value disagrees
+REV364 = ("a review probe of the B8 bound algebra and Lemma LC's closure (#364, proof/B8_algebra_review.md): mpmath at 40 to 110 digits compares the "
+          "certificate's bound with a truth the probe plants or computes on its own, and python-flint balls only carry the certificate's inputs; the "
+          "verdict is the probe's own exit code, with a --mutate control that exits 1; no ENTRY or step 5 command runs it")
+EXEMPT.update({(f, None): REV364 for f in ("b8_alg_check.py", "b8_lc_probe.py", "b8_lc_second.py")})
 # b1_ustar_M_rev.py, b1_ustar_M_rev_exact.py (#366, proof/B1_ustar_M_review.md): the bound e^G of (S1) is python-flint balls; the functions below are
 # double-precision controls of it (the inner variational system integrated with scipy, its rates differentiated by central differences, one 2 x 2
 # solve) that print and gate the exit code, and the exact-system test is mpmath; numerical evidence, no ENTRY or step 5 command runs them
