@@ -175,8 +175,8 @@ No ratio is above 1. Both runs exit 0.
 
 - The bounds for the block and beside it are sharp to 10⁻³. There the certificate computes the column rather than
   estimating it.
-- The bound for high harmonics is loose by a factor of 9 or more, and the one for high powers by at least 16%.
-- C is loose by four orders of magnitude or more. It enters only through C r², which is far below the other terms.
+- The bound for high harmonics is loose by a factor of 9 or more, and the one for high powers by at least 15%.
+- C is loose by a factor of 7000 or more. It enters only through C r², which is far below the other terms.
 
 | control | what it breaks | exit | what fires |
 |---|---|---|---|
