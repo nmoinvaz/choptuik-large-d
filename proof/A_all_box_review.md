@@ -1,7 +1,7 @@
 # Review of the certificate for a box of dimensions (#361)
 
 Under review: sections 6 and 7 of [A_all.md](A_all.md), `solver/inner_conv/nk_fixed.py`, `nk_point.py` and `nk_box.py` at
-commit 0df6d88c9.
+commit 0df6d88c9, and the fix b812a23f7.
 
 ## Verdict
 
@@ -9,7 +9,7 @@ Pending: the code has not been read yet.
 
 ## Section 7, re-derived before the code was opened
 
-| item | verdict | what the code has to satisfy |
+| item | verdict | condition |
 |---|---|---|
 | interpolation between the nodes, Banach values | right | d below the number of nodes; one B for every column |
 | its use on a maximum over columns | right | the set of columns is finite |
@@ -21,7 +21,7 @@ Pending: the code has not been read yet.
 | the scalar inequality of `grow` | right | the majorant holds every dependence on d |
 | \|T_k(s′) − T_k(s)\| ≤ min(2, k²\|s′−s\|) | right | the neighborhoods cover [a, b], ends included |
 | weighted norms, factor 2 | right | the moved program runs at radius ρx |
-| \|F′\| ≤ 2 + (1+\|e′\|)k·Op′ | right for the Y columns, not shown for the column of ω | a separate bound of F_ω |
+| \|F′\| ≤ 2 + (1+\|e′\|)k·Op′ | right; the code also bounds the column of ω, which the text leaves out | finding 6 |
 | far columns between the nodes | right | norms raised over the whole neighborhood |
 | one r for the box | right: both inequalities of Lemma 2 rise with R, Z and C | R, Z, C are suprema |
 | phase condition along the center | right: it is linear | the coefficients x̄_k satisfy it |
@@ -56,9 +56,66 @@ p ≤ J+1+q. For y > 1 and every real q, q ≤ y^q/(e ln y), so the sum over pat
 (2J+3)·Op + 2·Op_y/(e ln y). This also holds for q = -1. `lift` is 2·Op_y/(e ln y), `beyond` takes the smaller of it
 and Op, with the largest e and the smallest ω that the node serves.
 
+## The step from the nodes to the box, in the code
+
+| quantity | verdict |
+|---|---|
+| `sample`: gap, `k2`, `de`, `low` | right: halfway to the neighbors, the ends included, with a margin of 1e-9 |
+| `sample`: `w1` and k = 1/(1 − w1/ω) | right: bounds ω(e)/ω(e′) from above over the neighborhood |
+| `change`: η = m·de/((1−e)(1+low·(m−1))) | right up to the power N, where H̃ = H |
+| `change`: the change of H on E | right: row sums on the box, (1+gH)(1+max η) times the error beyond it |
+| `Exact`: the moved fields, their remainders, the factor 2 | right in form; finding 2 |
+| `bounds`: `near` enlarges the norms of `high` and `wide` | right; `cut`, `zw` and `err`: finding 1 |
+| \|X′(e)A_e\| up to the neighbors | right: \|∂A_e/∂e\| ≤ 1, and X′ changes by at most Σ‖X_k‖min(2, k²·gap) |
+| `wide` raised by (XA − XA0)·`moved` | right: the last term of `beyond` is linear in XA |
+| τ_E, τ, τ_F | right in form; the added margins of float64 are far above the rounding |
+| `ellipse`: t_k, `low`, `high`, the bound of H̃, q, d₀, Op | right |
+| `join`: (max + τ + ε)/cos + ε + τ, the best ϱ and d | right: it is the inequality of section 7 applied to the frozen f |
+| `join`: C from the raised norms of every sample | right |
+| `join`: which samples belong to the run | finding 4 |
+
+A column's bound at a node need not be analytic: it only has to be at least \|f(e_i)\|, so `cut` and `err` inside it do no
+harm to the interpolation.
+
+## Probes
+
+`solver/inner_conv/nk_box_probe.py` computes F and F′ in complex128 from the equations, sharing no code with `nk_point.py`
+or `nk_box.py`, and divides each value by the bound the certificate would use for it. A ratio above 1 would break it.
+
+On a small box, [0, 1/1000] with J 16, M 9, 6 centers and 9 samples, at 40 real e between the nodes. This box is not
+resolved and does not close: its near columns are bounded by 2.8e6. So its ratios against the bounds on the box are weak.
+
+| class | values | largest ratio |
+|---|---|---|
+| at a node: near column / z | 108 | 0.999999 |
+| at a node: \|X′F\| / R | 9 | 0.984 |
+| change of \|Y\| / what `grow` allows | 16 | 0.998 |
+| change of \|E\| / what `grow` allows | 16 | 0.435 |
+| near column / bound on the box | 1040 | 0.655 |
+| \|X′F\| / bound on the box | 40 | 3.0e-7 |
+| column j ≥ J+2 / nearest node's `high` | 240 | 0.728 |
+| column \|μ\| > M₂ / nearest node's `wide` | 360 | 9.8e-7 |
+| rise of the paths / Op_y | 360 | 0.054 |
+| part of A_e with e, \|μ\| > M₂ / its bound | 1080 | 0.053 |
+| τ, H frozen above 20 to 80 | 180 | 1.5e-12 |
+| complex e on five ellipses, \|(1 − X′F′)h\| / B | 1200 | 0.0026 |
+| complex e on five ellipses, \|F′h\| / its bound | 1200 | 0.024 |
+
+On box 1 itself, [0, 1/2000] with J 60, M 31, at three nodes, both ends and 20 random e:
+
+| class | values | largest ratio |
+|---|---|---|
+| at a node: near column / z | 54 | 0.995 |
+| near column / bound on the box (0.7009) | 306 | 0.796 |
+| column j ≥ J+2 / nearest node's `high` | 100 | 0.825 |
+| column \|μ\| > M₂ / nearest node's `wide` | 140 | 0.086 |
+| column of ω / its interpolation | 20 | 8.7e-5 |
+
+Nothing is above its bound. These are values at sample points, not suprema.
+
 ## Findings
 
-1. **The weighted norms of sections 6 are not upper bounds as computed (the proof has a gap).** `Norms(mt, sigma=…)` and
+1. **Major. The weighted norms of section 6 are not upper bounds as computed.** `Norms(mt, sigma=…)` and
    `Norms(mt, x=…)` sum the float fields with the weight e^(σ|μ|) x^j, and add `mt.err` without the weight.
    `Fld.floats()` defines `mt.err` as a bound in the norm of radius ρ of everything left out: the powers above N, the
    harmonics above L and the tail of exp. Those are the terms the weight enlarges, so the sum does not bound the weighted
@@ -68,8 +125,79 @@ and Op, with the largest e and the smallest ω that the node serves.
    - In `nk_box.py` the far columns use `Exact`, which encloses the moved fields and is right. `cut`, `zw` and `err` still
      use the float sums.
 
-   The fix is to take the chosen σ and x from the float sums and to enclose those norms with `Exact`, moved from
-   `nk_box.py` into `nk_point.py`.
+   The coordinator confirmed this by reading and is writing the fix on wip/i361-convergent: the float sums only choose σ
+   and x, and `Exact`, moved into `nk_point.py`, encloses the norms used.
+
+2. **Minor. `Exact` drops the remainder of Y.** `F.rows()` returns the integer midpoints, and `Fld.of` of the moved rows
+   starts at 0, so the moved state encloses the fields at the midpoints of Y. `Y.e` is small, but the largest weight is
+   about e^(0.85·71) or 1.7^130.
+
+   ```diff
+   -move = lambda F: (lambda pw, ex: Fld.of([...], F.L))(...)
+   +move = lambda F: (lambda pw, ex: Fld.of([...], F.L, F.e * up(pw[-1] * ex[-1]) * (1 + 1e-9)))(...)
+   ```
+
+3. **Minor at 0df6d88c9, major after the fix. `Exact` does not run at e = 0.** `State` sets `out` and `eps` only for
+   e ≠ 0. A box never samples e = 0. b812a23f7 puts `Exact` on `nk_point.py`'s own path, so D = ∞ stops with
+   `AttributeError` (a `State` at e = 0 given to `Exact`, exit 1).
+
+   ```diff
+   -s.memo[sg, x] = n, row, f * (st.out + 2 * st.eps)
+   +s.memo[sg, x] = n, row, f * (getattr(st, "out", 0.0) + 2 * getattr(st, "eps", 0.0))
+   ```
+
+4. **Minor. The run tag does not identify the run.** `tag()` hashes `poly.json` only. `join` then accepts samples made
+   with another `X.npy`, other box options or another version of the code.
+
+   ```diff
+   -... hashlib.sha256(open(f"{s.dir}/poly.json", "rb").read()).hexdigest()[:16]]
+   +... hashlib.sha256(open(f"{s.dir}/poly.json", "rb").read() + open(f"{s.dir}/X.npy", "rb").read()
+   +        + open(__file__, "rb").read() + repr(sorted((k, v) for k, v in kw.items() if k != "mutate")).encode()).hexdigest()[:16]]
+   ```
+
+5. **Minor. The edges of the range are printed with 6 digits**, rounded to nearest. For a b that is not a round number
+   the printed lower edge of D can be below the proved one.
+
+6. **Text. Section 7 leaves out conditions and one term.** Proposed sentences, after "The bound B on the ellipse":
+
+   > E, the exponential, B and A_e are analytic for e′ in the ellipse when |e′| ≤ 1 there, Re e′ > −1/(2N₀+1),
+   > |ω(e′) − ω(e_c)| < ω(e_c), and `grow` gives one ball for E. The bound of |F′| also holds the column of ω,
+   > (1+|e′|)k(Op_z·|Z| + |G|)k/ω.
+
+7. **Major. b812a23f7 breaks `nk_box.py`.** Both stop the run; neither can give a wrong verdict.
+   - `nk_box.py inverse` calls `Matrices`, which line 26 no longer imports: `NameError`.
+   - `Point.bounds` calls `near` for `far` before it sets `s.exact`, and `nk_box.py`'s `near` reads `p.exact`:
+     `AttributeError` at every node.
+
+   ```diff
+   -from nk_point import Norms, Point, grow, kw, pack, unpacked
+   +from nk_point import Matrices, Norms, Point, grow, kw, pack, unpacked
+   ```
+
+8. **Text. Section 6 does not say why the enclosed moved fields are the moved fields.** `State` certifies a fixed point of
+   the moved equation. Proposed sentences, after "encloses the moved fields with their remainders":
+
+   > That fixed point is the moved E. Φ commutes with the change of variables, so from one polynomial the iterates in the
+   > two frames are images of each other. Both converge, and convergence in l¹ is convergence of each coefficient.
+
+   This needs the polynomial to lie in both balls of contraction. It does to within rounding; the program does not check
+   it.
+
+## The fix, b812a23f7
+
+Every float norm and float sum that is left in `bounds`, `nk_point.main` and `nk_box.sample`:
+
+| norm or sum | used as | verdict |
+|---|---|---|
+| `sig`, `pw`, `sigf`, `lift`, \|Z\| in the column of ω | bound | enclosed now |
+| `fs`, `fx`; `good` in the τ of `sample` | the choice of σ and x | no bound needed |
+| `b0` | the middle of `err` and `zw` | right: each use adds `big_.op − b0.op` or `mt.err` |
+| `big_`, `far`, the norms given to `curvature` | bound at weight 1 | right: `mt.err` is in that norm |
+| `lost` in `zw` | the stored part of Z and G outside the box | right: the next line adds `mt.err`, with no smaller factor |
+| `normY`, `nX`, `aw` | moduli of the center and of X′ | right: margins of 1e-12 and 1e-9 |
+
+A large weight can overflow inside a moved `State` (my sizing probe prints the warnings). This is safe. The error becomes
+NaN, every test `q < 1` is then false, and the bound is infinite or NaN, which does not close.
 
 ## The run of box 1 and the older code
 
