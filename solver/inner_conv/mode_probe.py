@@ -206,8 +206,9 @@ class Exact:
     def __init__(s, z, J, M, N1, Lm):
         from flint import acb, acb_poly, arb, ctx
         ctx.prec = 200; s.acb, s.poly = acb, acb_poly; s.J, s.M, s.N1, s.Lm = J, M, N1, Lm; s.rho, s.w = arb(float(z["rho"])), arb(float(z["w"])); s.f = {}
-        for name in ("c", "W", "Y", "G"):
-            f = z["f" + name]; h = f.shape[1] // 2; k = min(h, 2 * Lm); s.S = 2 * Lm + 2 * k + 1; flat = [acb(0)] * ((N1 + 3) * s.S)
+        halves = {name: min(z["f" + name].shape[1] // 2, 2 * Lm) for name in ("c", "W", "Y", "G")}; s.S = 2 * Lm + 2 * max(halves.values()) + 1
+        for name, k in halves.items():
+            f = z["f" + name]; h = f.shape[1] // 2; flat = [acb(0)] * ((N1 + 3) * s.S)
             for j in range(min(len(f), N1 + 3)):
                 for m in range(-k, k + 1): v = complex(f[j, m + h]); flat[j * s.S + m + k] = acb(v.real, v.imag)
             s.f[name] = acb_poly(flat), k
