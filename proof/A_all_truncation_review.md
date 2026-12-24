@@ -154,11 +154,12 @@ section 9. `cut_exponential` was read, not re-derived. Minor: its `tail(K)` over
 the note's small block). `trunc_cut_check.py` passes at HEAD; `--mutate=leibniz` and `full` exit 1.
 
 ## 10. My own check
-`trunc_review_check.py` (exit 0, 4 minutes; imports nothing from `conv.py`, `nk_*.py`, `trunc_*.py`): T1 the
-M-system's zero at M = 3, 5, 7, 9 against the stored zeros (A, ω/ω₀ within 6×10⁻¹¹; M = 5: 2.7185791892, 0.9992284032)
-and |ω₉ − ω| = 2.14×10⁻⁶, the note's row; T2 Θ; T3 five columns and the ω column; T4 Lemma D; T5 Lemma C; T6 the
-center's norms; T7 (ψ1); T8 δc. Mutations, exit codes: `bound` 1, `cut` (E cut at M − 1 in the M-map) 1 (T1 and the
-tangent test fail), `gain` 1, `weights` 1, `psi2` 1, `lemmaE` 1, `noprop` 0 (cannot be reached, point 5).
+`trunc_review_check.py` (exit 0, 4 minutes; imports no code from `conv.py`, `nk_*.py`, `trunc_*.py`; it shares only
+data: the center's file and the stored zeros' digits): T1 the M-system's zero at M = 3, 5, 7, 9 against the stored
+zeros (A, ω/ω₀ within 6×10⁻¹¹; M = 5: 2.7185791892, 0.9992284032) and |ω₉ − ω| = 2.14×10⁻⁶, the note's row; T2 Θ; T3
+five columns and the ω column; T4 Lemma D; T5 Lemma C; T6 the center's norms; T7 (ψ1); T8 δc. Mutations, exit codes:
+`bound` 1, `cut` (E cut at M − 1 in the M-map) 1 (T1 and the tangent test fail), `gain` 1, `weights` 1, `psi2` 1,
+`lemmaE` 1, `noprop` 0 (cannot be reached, point 5).
 
 ## 11. Faulty copies
 `trunc_review_faults.py` changes one line of a copy and compares what it prints: `trunc_bound.py` (M₀, P, the Z, R, C,
@@ -182,8 +183,8 @@ r, r_big rows), `nk_point.py` at the small block of `trunc_cut_check.py` with `-
   from M₂ = M + 2 (same at M₂ = 21, Z 5.4×10⁴ for 1.28×10⁷ at 15), W not projected, G not projected, E not projected
   (only the remainder grows), Picard series stopped at 10⁻³ (remainder). `trunc_cut_check.py` tests the matrices'
   columns, not `State`'s W, G or `Norms`, `high`, `wide`: the note says so. The two that lower Z (no propagator, G's
-  bound) would make the certificate unsound and only the printed Z shows them. Proposed test: Lemma D's bound as
-  `Norms` forms it against my T4 columns (X′ = I).
+  bound) would make the certificate unsound, and nothing in the program or its tests flags them. Proposed test: Lemma
+  D's bound as `Norms` forms it against my T4 columns (X′ = I).
 - **`--cut`, same numbers (3)**: `leave` = 0 whatever the box; the block's harmonics not cut to M (no effect when M_b
   ≤ M); C with k for k² (the small block prints `|X′F″| ≤ inf`: the curvature branch runs only in the M = 31 pilot).
 
