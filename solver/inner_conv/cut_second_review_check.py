@@ -14,8 +14,13 @@ Written without reusing nk_cut_second.py's bound code.  Subcommands (each exits 
   original  --centre centre_M3.json [--mutate lowexp]
             the radius of uniqueness without c, recomputed, and a planted test of the c-map bound.
 
-The columns and y0 checks need an 80-bit np.longdouble (x86-64 Linux, Windows with MinGW or Intel Macs): on a 64-bit
-longdouble (arm64 macOS, MSVC) they stop with a message.
+  deriv     --centre centre_M3.json     DG by a central difference of the exact residual, against the own columns.
+  kcheck    --centre centre_M3.json     the block part of A (DF(x) - DF(xbar)) at points of the ball against Aop K(r) r.
+  selftest  --dir DIR                    every check, then each with its --mutate (all must exit 1).
+
+columns, deriv and kcheck need an 80-bit np.longdouble (x86-64 Linux, Windows with MinGW, Intel Macs): on a 64-bit
+longdouble (arm64 macOS, MSVC) they stop with a message.  CUT_SECOND_DIR=DIR makes every check import the
+nk_cut_second.py of DIR (a faulty copy) instead of the one beside this file.
 """
 import argparse, json, os, random, sys
 from fractions import Fraction
@@ -805,7 +810,7 @@ def cmd_kcheck(a):
     Aop = max(b.v.max(), 1.0); K = my_K(r, b.nY_, b.nc, w, rho, a.kin, a.kfar)
     rng = np.random.default_rng(a.seed); worst = 0.0
     shape_Y, shape_c = ctr["Y"].shape, ctr["c"].shape
-    for name in ("omega+", "omega-", "Y", "c", "mixed", "Y(0,1)", "Y(1,-3)", "c(1,0)", "c(2,2)", "c(5,-2)"):
+    for name in [n for n in ("omega+", "omega-", "Y", "c", "mixed", "Y(0,1)", "Y(1,-3)", "c(1,0)", "c(2,2)", "c(5,-2)") if not a.only or n in a.only.split(";")]:
         dY = np.zeros(shape_Y, np.clongdouble); dc = np.zeros(shape_c, np.clongdouble); dw = np.longdouble(0)
         if name in ("omega+", "omega-"): dw = np.longdouble(r) * (1 if name == "omega+" else -1)
         elif name[0] in "Yc" and "(" in name:
@@ -845,7 +850,7 @@ def cmd_selftest(a):
             t = time.time(); args = [sys.executable, me] + cmd.split() + (["--mutate", mu] if mu else [])
             rc = subprocess.run(args, capture_output=True, text=True).returncode
             want = 1 if mu else 0; ok = rc == want; bad += not ok
-            print(f"{'ok ' if ok else 'BAD'} exit {rc} (want {want}) {time.time() - t:5.1f} s  {cmd.split()[0]} {cmd.split()[1] if cmd.split()[1] != '--centre' else ''} {'--mutate ' + mu if mu else ''}", flush=True)
+            print(f"{'ok ' if ok else 'BAD'} exit {rc} (want {want}) {time.time() - t:5.1f} s  {' '.join(x if not x.startswith('/') else os.path.basename(x) for x in cmd.split())} {'--mutate ' + mu if mu else ''}", flush=True)
     return 1 if bad else 0
 
 
@@ -863,7 +868,7 @@ def main():
     dd.add_argument("--mutate", choices=["plant"])
     k = sub.add_parser("kcheck"); k.add_argument("--centre", required=True); k.add_argument("--kin", type=float, default=4.0)
     k.add_argument("--kfar", type=float, default=16.0); k.add_argument("--r", type=float, default=0.0); k.add_argument("--seed", type=int, default=5)
-    k.add_argument("--mutate", choices=["tightK"])
+    k.add_argument("--mutate", choices=["tightK"]); k.add_argument("--only", default="")
     st = sub.add_parser("selftest"); st.add_argument("--dir", required=True)
     c = sub.add_parser("columns"); c.add_argument("--centre", required=True); c.add_argument("--Jw", type=int, default=110)
     c.add_argument("--kin", type=float, default=4.0); c.add_argument("--kfar", type=float, default=16.0)
