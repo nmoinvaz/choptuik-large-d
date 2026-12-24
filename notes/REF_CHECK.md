@@ -500,3 +500,49 @@ Crossref and the arXiv API.
 
 No text in the sources read is addressed to an AI agent. Six of them state their own use of an AI system (2610.04960,
 2611.07007, 2611.07762, 2610.06678, 2410.05480, 2602.10185), and 2611.07007 cites this repository.
+
+## Addendum (2026-12-24, issue #361, lit3): the three references of A_all and the works of the LIT_REVIEW.md entry on earlier work
+
+Each record was compared on 2026-12-24 with the channel named. Crossref, the arXiv API, INSPIRE and Mathnet answered
+from the shell. "Statement" says whether the theorem or result the notes use was read, and where. Commands, hashes and
+sizes are in `~/out361lit3/read_log.md` on the sprite.
+
+### The three references
+
+| Reference as used | Checked against | Verdict |
+|---|---|---|
+| Gohberg and Sigal 1971 (proof/A_all_modes.md §2; proof/A_all_spacetime_review.md, Theorem M) | Mathnet (Mi sm3169, the English PDF read), Crossref (10.1070/SM1971v013n04ABEH003702) | **OK, statement read.** I. C. Gohberg, E. I. Sigal, *An operator generalization of the logarithmic residue theorem and the theorem of Rouché*, Mat. Sb. 84 (126) (4), 607–629 (1971); English: Math. USSR-Sb. 13 (4), 603–625 (1971), received 1970-05-26. Crossref spells the authors "I C Gohberg" and "E I Sigal", Mathnet "Gokhberg". Theorem 2.2 (English p. 610) is the theorem used: A normal wrt Γ, S finitely meromorphic in G and continuous at Γ, ‖A⁻¹(λ)S(λ)‖ < 1 on Γ imply that A + S is normal wrt Γ and M(A + S; Γ) = M(A; Γ). The hypotheses fit the use, see LIT_REVIEW.md, "The three references". The notes' "I read secondary statements" can be updated. The proof (§6) was read only to Lemma 6.1. |
+| Ehlich and Zeller 1964 (solver/inner_conv/nk_box.py; proof/A_all.md §7; proof/A_all_box_review.md) | Crossref (10.1007/BF01111276), EuDML 170324, zbMATH Zbl 0131.06602 (review read) | **OK for the record; statement from the zbMATH review, the paper not read** (Springer returned 503). H. Ehlich, K. Zeller, *Schwankung von Polynomen zwischen Gitterpunkten*, Math. Z. 86, 41–44 (1964). Crossref: Ehlich first; EuDML: Zeller first and the year "1964/65"; zbMATH: Ehlich, Zeller. The review states, for the zeros of T_m and a polynomial of degree n < m with \|P(x_μ)\| ≤ 1, that \|P(x)\| ≤ 1/cos(πn/2m) on [−1, 1]. That is the constant and the hypothesis of the notes. The nodes of `nk_box.py` are the zeros of T_N. A linear-program check (`ez_check.py`, log `ez_check.log`) finds the constant attained at N = 6, d = 3 and never exceeded in the cases run; with d − 1 in the formula it fails (exit 1). |
+| Trefethen, *Approximation Theory and Approximation Practice*, Theorem 8.2 (proof/A_all.md §7; nk_box.py) | Crossref (2019 edition, 10.1137/1.9781611975949), the book's site (chebfun.org/ATAP, `chap8.m`, SHA-256 42e5252f…) | **Record OK; statement read in the chapter's source file, not in the printed book.** SIAM, Philadelphia; first edition 2013, Extended Edition 2019. The first edition's DOI and page numbers were not found. In the source file Theorem 8.1 gives \|a_k\| ≤ 2Mρ^(−k) (k ≥ 1) and Theorem 8.2 gives ‖f − f_n‖ ≤ 2Mρ^(−n)/(ρ − 1) for the Chebyshev projection f_n, for f analytic in [−1, 1] and continuable to the open Bernstein ellipse E_ρ with \|f\| ≤ M there. The notes' ε = 2Bϱ^(−d)/(ϱ − 1) is (8.2). The coefficient bound is 8.1 in this source, while arXiv:2604.19725 cites "Theorem 8.2" for it. Not resolved without the printed book. |
+
+### The works of the entry
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| Reiterer, Trubowitz, Commun. Math. Phys. 368, 143–186 (2019), arXiv:1203.3766 | Crossref (10.1007/s00220-019-03413-8), INSPIRE | OK. K enclosed to 10⁻⁸⁰ (`choptuik.tex`, introduction). |
+| Guo, Hadžić, Jang, Schrecker, *Nonlinear stability of the Larson–Penston collapse*, arXiv:2509.12435 (2025) | arXiv API, TeX | OK as a preprint; INSPIRE has no record. No journal reference found *(unverified)*. Theorem "Mode stability" read in the TeX. |
+| Guo, Hadžić, Jang, *Naked singularities in the Einstein–Euler system*, Ann. PDE 9, art. 4 (2023), arXiv:2112.10826 | INSPIRE, Crossref (10.1007/s40818-022-00144-3) | OK |
+| Guo, Hadžić, Jang, *Larson–Penston self-similar gravitational collapse*, CMP 386, 1551–1601 (2021); Guo, Hadžić, Jang, Schrecker, ARMA 246, 957–1066 (2022) | Crossref | OK, records only |
+| Gundlach, talk of 2024-10-03 (Joint Mathematical Relativity Colloquium), slides, 18 pp | The PDF (text layer), SHA-256 92dd902a… | OK; the slides, not a publication. |
+| Lanford, *A computer-assisted proof of the Feigenbaum conjectures*, IHES/P/81/17 (April 1981) and Bull. AMS 6 (3), 427–434 (1982) | The IHES preprint (read), Crossref (10.1090/S0273-0979-1982-15008-X) | OK. **Pages: Crossref gives 427–435 and the task and the AMS page give 427–434;** the AMS site returned 403, so not resolved. |
+| Lanford, *Computer-assisted proofs in analysis*, Physica A 124, 465–470 (1984) | Crossref (10.1016/0378-4371(84)90262-0), the PDF read | OK |
+| Eckmann, Koch, Wittwer, *A computer-assisted proof of universality for area-preserving maps*, Mem. Amer. Math. Soc. 47, no. 289 (1984) | Crossref (10.1090/memo/0289) | Record OK, not read |
+| Eckmann, Wittwer, *Computer Methods and Borel Summability Applied to Feigenbaum's Equation*, Lect. Notes Phys. 227 (1985) | Crossref (10.1007/bfb0044703) | Record OK, not read |
+| Koch, *On hyperbolicity in the renormalization of near-critical area-preserving maps*, DCDS 36 (12), 7029–7056 (2016) | Crossref (10.3934/dcds.2016106), the author's page (abstract) | OK, abstract read |
+| Arioli, Koch, Nonlinear Anal. 113, 51–70 (2015) | Crossref (10.1016/j.na.2014.09.023), the author's PDF | OK, read in part |
+| Arioli, Koch, J. Differential Equations 265, 2470–2501 (2018); Arch. Ration. Mech. Anal. 197, 1033–1051 (2010) | Crossref (10.1016/j.jde.2018.04.040; 10.1007/s00205-010-0309-7) | Records OK, not read |
+| Barker, Zumbrun, Math. Models Methods Appl. Sci. 26, 2451–2469 (2016) | Crossref (10.1142/s0218202516500585), the author's version read in part | OK |
+| Lessard, Mireles James, J. Comput. Dyn. 7 (1), 123–158 (2020) | Crossref (10.3934/jcd.2020005), the PDF | OK, read in part |
+| Barker, Nguyen, Sandstede, Ventura, Wahl, Physica D 367, 1–10 (2018), arXiv:1710.02500 | Crossref (10.1016/j.physd.2017.12.002), arXiv API | OK. The arXiv record spells the third author "Sandstone"; Crossref has Sandstede. Abstract only. |
+| Cadiot, Lessard, Nave, SIAM J. Appl. Dyn. Syst. 23, 1966–2017 (2024), arXiv:2302.12877 | Crossref (10.1137/23m1607507) | OK, abstract only |
+| van der Aalst, Cadiot, Physica D 493, 135240 (2026), arXiv:2509.16693 | Crossref (10.1016/j.physd.2026.135240) | OK; the arXiv title (v5) differs from the journal's ("Existence and orbital stability proofs …"). Abstract only. |
+| Beck, Jaquette, SIAM J. Appl. Dyn. Syst. 21, 366–404 (2022), arXiv:2105.06895 | Crossref (10.1137/21m1420095) | OK, abstract only |
+| Breden, Cadiot, Zurek, arXiv:2603.27198; Konev, Vyazanitsyn, Knyazev, arXiv:2610.39611 | arXiv API | Preprints *(unverified beyond the record)*; abstracts only |
+| Donninger, Bull. Amer. Math. Soc. 61, 659–685 (2024); Costin, Donninger, Glogić, Huang, CMP 343, 299–310 (2016); Donninger, CPAM 64, 1095–1147 (2011) | Crossref | Records OK (the last two as cited in the bibliography of arXiv:2509.12435), not read |
+| Emparan, Herzog, Rev. Mod. Phys. 92, 045005 (2020), arXiv:2003.11394; Emparan, Suzuki, Tanabe, JHEP 06, 009 (2013), arXiv:1302.6382 | INSPIRE | OK. The first: one section read in the TeX. |
+| Singh, Ann. Henri Poincaré 26, 2355 (2025), arXiv:2210.11325; Zhang, An, Ann. Henri Poincaré 19, 619 (2018), arXiv:1509.07956 | INSPIRE | OK, abstracts read |
+| Cicortas, Rodnianski, arXiv:2612.15843; Singh, Zheng, arXiv:2605.16095; Bambague, Bezares, Clough, Tobias, arXiv:2610.01964; Nützi, Reiterer, Trubowitz, arXiv:2005.03395 | INSPIRE, arXiv API | Preprints, abstracts read. No journal reference. |
+| Ecker, Ecker, Grumiller, *Angle of null energy condition lines in critical spacetimes*, Phys. Rev. D 112, L021505 (2025), arXiv:2411.09233 | INSPIRE | OK, abstract read |
+| Martín-García, Gundlach, Phys. Rev. D 59, 064031 (1999), gr-qc/9809059 | INSPIRE | OK |
+
+No text in the sources read is addressed to an AI agent.
