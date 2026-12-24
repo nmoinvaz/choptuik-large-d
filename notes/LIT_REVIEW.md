@@ -2995,3 +2995,26 @@ Not found in the parts read: xE_x = −(n−1)a²E for a momentum residual when 
 Hamiltonian residual when a is slaved, the size 1/(n−1) of the slaving's inverse, and any argument from them on which
 constraint to impose at which D. So imposing the momentum constraint at each x is prior work, for every D since Ecker et
 al.; the statements on error growth are not in these texts as far as read.
+
+**Second pass the same day: the rest of the texts, and three claims.** The remaining characters of all four papers above
+were read (Ecker et al. to the end, with Appendices A and B). Nothing on the growth of a violation was found in them.
+Two papers of the Vienna authors must be kept apart:
+
+| paper | method | reach |
+|---|---|---|
+| Ecker, Ecker, Grumiller, Jechtl, arXiv:2602.10185 | "closely follows" the earlier shooting codes; the constraint is solved for the metric at each x, because "it can be solved exactly" there; horizon series in x − 1 to order 2, or 3 from D 4.8; "the closest converged result", then quadratic extrapolation, steps of about 0.01 in D | 3.05 to 5.5 |
+| Ecker, Ecker, Grumiller, arXiv:2611.07007 | the Reiterer–Trubowitz system, all fields at once on a Fourier × Chebyshev grid; the Ω₅ equations are not solved; no horizon series; steps of 1/2 in D by linear extrapolation | 4 to 200 |
+
+| claim | closest prior work read | verdict |
+|---|---|---|
+| form A: a momentum violation grows like x^−(n−1) | Bondi, van der Burg and Metzner (1962) and Sachs (1962), as told by Winicour, arXiv:0810.1903 Sec. 4.2.1 and arXiv:1105.3493 Eqs. (3.4)–(3.6): with the main equations solved, the Bianchi identity leaves (r² G_A^r)_,r = 0 and (r² G_u^r)_,r = 0 | **the same kind of identity.** On form A's equations ours is x^(n−1) c E = constant in x (checked symbolically; with x^(n−2) it fails). Its use to explain why a critical-collapse solver fails at large D was not found |
+| form S: H_τ = (n−1)a²H, so H = 0 by periodicity | Martín-García and Gundlach (2003), Appendix A 2.d, on another metric function in another gauge: its constraint "is homogeneous … so that C cannot be periodic" | the argument is known; its use for the Hamiltonian residual was not found |
+| the 1/(n−1) size, hence form S at large D | none | not found |
+| a Möbius variable for the horizon series | Lee, Smirnov and Smirnov, arXiv:1709.07525: Möbius transformations of the variable for series near singular points of Feynman integrals | a standard tool; its use at a self-similar horizon was not found |
+| a horizon series of very high order | Buckmaster, Cao-Labora and Gómez-Serrano, arXiv:2208.09445 (10000 coefficients at a sonic point); Bizoń, Glogić and Wasserman, arXiv:2602.00345 | known for fluids and Yang–Mills; in critical collapse the orders read are 0 to 3 |
+| a jump to a far D from a rescaled solution | both Vienna papers step from D to the next D | not found; the large-D scaling behind it is Rozali and Way's and Ecker et al.'s |
+
+Olabarrieta, Ventrella, Choptuik and Unruh, arXiv:0708.0513, a time evolution, use the momentum constraint "to provide a
+replacement for the Hamiltonian constraint in certain strong field instances", where their solver fails. Three web
+searches for a paper that compares the two constraints at large D returned none. "Not found" means in these texts and
+searches, not that none exists.
