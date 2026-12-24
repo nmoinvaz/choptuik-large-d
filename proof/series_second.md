@@ -332,3 +332,199 @@ What the runs show (tables in section 3 and below, from `series_second_tables.py
 The forecast of 1.6 said D about 30–40. The result is that the method works, with J rising, down to D about 20 to 28, and the
 wall is where the light cone meets the radius of convergence, D about 16 (the forecast of D 30–40 was too high, and the
 forecast reasoning used n/2 where the ratio of the removed mode is n).
+
+## 5. Comparison with the first program (`origin/wip/i361-convergent`, read after sections 1 to 4 were committed)
+
+Read as data: `notes/CONVERGENT_SERIES.md`, `solver/inner_conv/conv.py`, `solver/inner_conv/data/conv_solutions.csv`. Its code
+was not run. Every comparison below uses my own code with the changes named.
+
+### 5.1 The equations, term by term
+
+Dictionary: its $`D_j, S_j, G_j`$ are my $`a_j, s_j, g_j`$; its $`\eta = (n-1)(b-1) = (1-\varepsilon)\,\eta_{\rm mine}`$; its
+$`L = \xi\partial_\xi + \omega\partial_\theta`$ is $`\xi^{-1}`$ times mine.
+
+| equation | its form | mine | same? |
+|---|---|---|---|
+| y | $`\xi L y = c\sigma + \tfrac cn(\xi\sigma_\xi + (\eta-1)\sigma)`$ | $`Ly = c\sigma + \varepsilon[c\xi\sigma_\xi + (G-c)\sigma]`$, $`G = c\eta_{\rm its}`$ | yes |
+| σ | $`\xi L\sigma = c\xi y_\xi + c(\eta-1)y`$ | $`L\sigma = c\xi y_\xi + (G-c)y`$ | yes |
+| c | $`\xi c_\xi = c\eta`$ | $`\xi c_\xi = G = (1-\varepsilon)c\eta_{\rm mine}`$ | yes |
+| η | $`\eta + \tfrac{\xi\eta_\xi}{n-1} = P + \tfrac{\eta(P-\eta)}{n-1}`$ | $`\varepsilon\xi\eta_\xi = (1+\varepsilon\eta)[P - (1-\varepsilon)\eta]`$ | yes (substitute $`\eta_{\rm its} = (1-\varepsilon)\eta_{\rm mine}`$) |
+| series, first line | $`(1+\varepsilon(2j+1))S_j = (2j+1+i\mu\omega)D_j - \dots`$ with weights $`1+\varepsilon(2l+1)`$ and $`\varepsilon\cdot 2(j-l)`$ on $`S_lG_{j-l}`$ | $`(1+\varepsilon(2j+1))\sum_i g_i s_{j-i} = (2j+1+i\mu\omega)a_j`$ | yes (the two weights add to $`1+\varepsilon(2j+1)`$) |
+| series, second line | weights $`2l`$ on $`D_lG_{j+1-l}`$ and 1 on $`D_lC_{j+1-l}`$, $`C = 2mG`$ | $`(2j+2)\sum_i g_ia_{j+1-i}`$ | yes (weights add to $`2j+2`$) |
+| backward factor | $`D_{j,\mu} = 2(j+1)D_{j+1,\mu}/((2j+1+i\mu\omega)(2j+2+i\mu\omega)) + \dots`$ | same, 1.4 and 4.6 | yes |
+
+There is one difference. Its finite-n model sets $`G_0 = 1`$, that is c(0, θ) = 1 for **every** θ, and calls it a gauge. In
+my equations the scale symmetry (1.3) fixes only a constant: the true $`c(0,\theta)`$ is not constant (at D = 100 it runs
+from 0.937 to 1.000 over θ) and is fixed by $`c(\xi_1,\theta) = 1`$. So $`G_0 = 1`$ is a restriction, not a gauge,
+at finite n. At n = ∞ the two agree (c(0) is a constant there).
+
+### 5.2 Values, digit by digit
+
+At D = ∞ (its `conv_solutions.csv`, `first`, against `data/series_second_build46.csv`): Δ at M = 3, 5, 7, 9, 11, 13, 15, 17, 21
+is 1.6186379879340, 1.6451631526132, 1.6438517278910, 1.6438946634262, 1.6438937372902, 1.6438937448506, 1.6438937451384,
+1.6438937451250 and 1.6438937451253 there; mine are 1.61863798793392, 1.64516315261325, 1.64385172789105, 1.64389466342631,
+1.64389373729014, 1.64389374485073, 1.64389374513836, 1.64389374512507 and 1.64389374512533. The largest difference is 1.3e-13 (M = 13). Its
+A and ω/ω∞ at M = 21 (2.7192053326, 1.0000000030) agree with mine (2.7192053326354, 1.0000000029653).
+
+Second zero by raising M from M = 3 (J = 66, its `KNOWN`): A = 3.6619102406, 3.6685430927, 3.6686070589 and ω/ω∞ = 1.1029741827,
+1.0977175184, 1.0989768110 at M = 5, 7, 9. Mine: 3.6619102405917, 3.6685430926551, 3.6686070589173 and 1.1029741826964, 1.0977175184939, 1.0989768109454.
+Its note quotes 1.0989768109 for its own value and 1.0989768110 for the multiprecision one; mine is between them (the float64 noise is 1e-10).
+
+At finite D the program is reproduced by my solver with `c0const` (c(0, θ) = 1, no light-cone condition), to the digit:
+
+| D | M | J | its Δ | mine with c(0, θ) = 1 | difference |
+|---|---|---|---|---|---|
+| 100000 … 100 (9 values) | 13 | 44 | 1.6439974948659 … 1.7450264854007 | | at most 3.5e-13 |
+| 100 | 9 | 80 | 1.7450287051491 | 1.7450287051489 | 2e-13 |
+| 70 | 9 | 80 | 1.7869374097408 | 1.7869374097407 | 6e-14 |
+| 50 | 9 | 80 | 1.8416623150947 | 1.8416623150941 | 6e-13 |
+| 40 | 9 | 70 / 80 | 1.8885706329841 | 1.8885706329676 | 2e-11 (J differs) |
+| 35 | 9 | 70 / 80 | 1.9215684156674 | 1.9215683781009 | 4e-8 (J differs) |
+| 30 | 9 | 70 / 80 | 1.9653565497414 | 1.9649549822151 | 4.0e-4 (J differs) |
+| 27 | 9 | 80 | 1.9803532979167 | 1.9803532972030 | 7e-10 |
+| 24 | 9 | 80 | 1.8120798377776 | 1.9651207143341 | 0.15 (neither is converged) |
+
+So the two programs solve the same model, and the finite-D table of its section 2 is reproduced. What the table means
+differs from its text. Against the stored direct rows:
+
+* Its M = 13 errors (−2.7e-10 at D = ∞ to 1e-3, +4e-11 at D = 250, +1.0e-9 at D = 100) are what the restricted model
+  gives. The model with c(0, θ) free (mine, M = 13, J = 46) has −3.6e-10, −6.5e-10, −1.2e-9 at D = 1000, 250, 100. The
+  restriction changes Δ at D = 100 by +1.95e-6, −8.3e-8, +2.2e-9, −2.7e-11, −5.2e-13, +1.2e-13 at M = 9, 11, 13, 15, 17, 21
+  (`c0test`). So it is a gauge in the limit M → ∞ (the converged Δ does not depend on it, to 1e-13), but at M = 9 it
+  accounts for 1.95e-6 of the 2.2e-6 error of its D = 100 value, and at M = 13 for 2.2e-9 of 9.7e-10 + 1.2e-9. Its sentence
+  "the differences have the size of the harmonics left out" is right as a size at large D and mixes two causes at D ≤ 250.
+* Its low-D lines (D = 70 at M = 9: 2.6e-6 above the stored value) are the same: 90% of it is the restriction.
+* At D = 30 its value (J = 70) is 4e-4 above mine at J = 80 (M = 9 and also M = 15 with c(0, θ) = 1: 1.9649633, which is
+  5e-6 from the stored one). At J = 80 the restricted model is less accurate than the model with c(0, θ) free at M = 15
+  (5e-6 against 8e-10 at D = 30), so the light-cone condition is not idle at finite J.
+* Its D = 27 value (1.98035, "wrong") is the M = 9 value. With M = 15 and c(0, θ) = 1 at J = 80 the value is 2.00060 and
+  with c(0, θ) free 1.9985–2.0006 by interpolation of D = 28 and 26 (1.98641, 2.01095). So the failure at D = 27 of its run is a failure of
+  M = 9, not of the radius of convergence: the wall for this solver is D about 16 and for J = 80 at M = 15 D about 26.
+
+### 5.3 Its sentences, sections 1 to 3
+
+| sentence | verdict |
+|---|---|
+| Certified theorems keep M harmonics and need each $`S_\nu = 0`$; the weights $`e^{\pi\lvert\nu\rvert\omega/2}`$ grow faster than the harmonics decay (★). | not checked here (about P6_scope.md) |
+| At D = ∞ the formal series diverges factorially for a general F and ω. | right: forward recursion from the M = 7 zero with ω changed by 1e-6, 1% or 10% has ratio $`\lvert a_j\rvert/\lvert a_{j+1}\rvert`$ = 0.0125, 0.010 at j = 40, 50, that is 1/(2j) |
+| When every multiplier vanishes the series should converge. | numerical evidence: $`R_\xi^2 = 0.07`$ (D = ∞, M = 21), J-stability to 1e-14, stored zeros reproduced |
+| The equations at the top of section 1. | right (5.1) |
+| The gauge is c = 1 at the center, which does not change Δ. | right at D = ∞ (scale symmetry); at finite n c(0, θ) = 1 is a restriction, harmless as M → ∞, not harmless at M ≤ 13 (5.2) |
+| Forward gives the formal series; backward gives $`D_j`$ from $`D_{j+1}`$ with the stated factor. | right; but the factor is only the displayed linear term (section 6) |
+| Closed from above by $`D_{J+1} = 0`$ and solved by Newton for all D and ω. | right: it is what `series_second.py` does, with the same results |
+| High harmonics help convergence here, where in (★) they hurt. | not shown: Newton converges at M = 21 in 3 to 8 steps from the M−2 solution, and the tail in J is independent of M (section 6), but (★) was not tested |
+| The light cone is at u = 1/n up to the gauge. | right for the full model; in the c(0, θ) = 1 model the light cone is not at a fixed u |
+| The extra demand is that the series converges beyond the light cone, "which is analyticity at the light cone". | partly wrong: convergence beyond u = 1/n is sufficient for analyticity at the light cone, not necessary (the radius of a function analytic on [0, 1] can be below 1). What is right: the method needs 1/n below the radius, and it fails there (section 4) |
+| Table of section 2 (M = 1 zero, first M = 7, second M = 3, second M = 9, Δ at M = 21, the sequence in M). | right, to the digits quoted, as are the third solution at M = 7 (not converged, not rechecked) and the second at M = 5, 7, 9 |
+| Table of D = 10⁵ … 100 at M = 13. | right (reproduced to 3.5e-13 with c(0, θ) = 1); the reading of the differences is in 5.2 |
+| Controls of `conv.py check`. | not run |
+| M = 9, D = 70 differs by 2.6e-6, "the size of the harmonics left out". | the number is right; 90% of it is the c(0, θ) = 1 restriction (5.2) |
+| The runs go on smoothly to D = 30, not yet compared with stored values. | right, and compared: D = 30 is 4e-4 off (J = 70); D ≥ 35 is within 4e-8 of the converged value |
+| At D = 27 and 24 Newton ends at a small residual on a wrong period; the residual does not show it, so a value counts only when stable in J. | right (the scaled residual of my wrong J = 80 values at D = 22 is 1e-60 while Δ is wrong by 0.05). D = 27 is wrong because of M = 9 (5.2) |
+| The radius in u falls with A: 0.07, 0.049, 0.036. | right: 0.07 (M = 21), 0.048–0.049 (second), 0.040 (third) by the root test; the third differs by 10% |
+| More powers J are needed, about 2/ρ. | right: J = 34 / 44 / 56–60 for the three, against 2/ρ = 29 / 41 / 56 |
+| The scaled system has singular values near $`e^{-1/(2\rho)}`$, so ρ should be close to the radius. | not tested |
+
+## 6. Section 4 of its note, as a skeptic
+
+Notation as in 1.4. $`\mathrm{la}_j(\mu) = 2j+1+i\mu\omega`$, $`\mathrm{lb}_j(\mu) = 2j+2+i\mu\omega`$, $`m_j = (2j+2)/\mathrm{lb}_j`$, so
+$`\lvert m_j\rvert \le 1`$. The norm is $`\lVert z\rVert = \sum_{j,\mu}\lvert z_{j,\mu}\rvert\rho^j e^{s\lvert\mu\rvert}`$. At n = ∞ the two lines are
+
+```math
+\mathrm{la}_j\,a_j = (c\star s)_j, \qquad \mathrm{lb}_j\,s_j = (2j+2)\,(c\star a)_{j+1}, \qquad c = c[a] .
+```
+
+**The map of the other program.** Eliminate s by the first line, $`S = c^{-1}\star(\mathrm{la}\,a)`$, and divide the second by
+$`\mathrm{la}_j\mathrm{lb}_j`$: $`R_j(a) = (c^{-1}\star(\mathrm{la}\,a))_j/\mathrm{la}_j - 2(j+1)(c\star a)_{j+1}/(\mathrm{la}_j\mathrm{lb}_j)`$ and $`T = a - R`$. This
+is its map (`series_second_backward.py` builds $`T' = I - R'`$ exactly by complex step; its entries agree with the Schur
+complement of my full Jacobian to 1e-11 at J = 12, 18).
+
+### 6.1 Compact at 1/n = 0? No, as written
+
+Two terms. The displayed one, $`2(j+1)/(\mathrm{la}_j\mathrm{lb}_j)\,a_{j+1}`$, is a weighted backward shift with norm
+$`\sup 2(j+1)/(\rho\,\lvert\mathrm{la}_j\mathrm{lb}_j\rvert) \approx 1/(2\rho j)`$ at large j and low μ: small for j ≳ 1/ρ, but 2.98 at ρ = 0.05
+(j = 1, μ = 1). The other,
+$`(c^{-1}\star(\mathrm{la}\,a))_j/\mathrm{la}_j = \sum_k (c^{-1})_k\,(\mathrm{la}_{j-k}/\mathrm{la}_j)\,a_{j-k}`$, has $`\mathrm{la}_{j-k}/\mathrm{la}_j \to 1`$ at fixed k: it tends to the
+multiplication by $`c^{-1}`$. The factor $`\mathrm{la}`$ that the quasilinear term $`c\,\xi y_\xi`$ puts into S is divided out only for the target
+index, so the gain $`1/\mathrm{la}`$ of the diagonal is spent. Hence
+
+```math
+T'_{\text{tail}} \;\to\; 1 - c^{-1}\star \quad (j\to\infty), \qquad \text{norm } \lVert c^{-1}-1\rVert_{\rho,s} > 0 .
+```
+
+A bounded multiplication is not compact (counterexample: the unit vectors $`e_{j,\mu}`$, j → ∞, are mapped to vectors that do not tend to 0).
+Numbers (`series_second_backward.py`, `series_second_pair.py`): $`\lVert c^{-1}-1\rVert`$ = 0.22, 0.54, 1.18 at ρ = 0.02, 0.035, 0.05 (s = 0,
+M = 7). The tail norm of $`T'`$ at M = 7, J = 130 (outside the block j ≤ jb, all μ):
+
+| ρ | jb = 8 | 16 | 24 | 32 | 40 | 60 | 80 | 100 | limit (fit $`a+b/jb`$) | $`\lVert c^{-1}-1\rVert`$ |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.020 | 3.06 | 1.79 | 1.30 | 1.04 | 0.88 | 0.66 | 0.55 | 0.48 | 0.21 | 0.22 |
+| 0.035 | 2.22 | 1.43 | 1.13 | 0.97 | 0.88 | 0.75 | 0.69 | 0.65 | 0.50 | 0.54 |
+| 0.050 | 2.34 | 1.69 | 1.46 | 1.35 | 1.28 | 1.20 | 1.16 | 1.13 | 1.08 | 1.18 |
+
+The limit is the norm of the multiplier. At M = 21, J = 46, s = 0 the tail (blocks with μ ≤ 9 or 21, which gives the same number)
+is 0.88 (ρ = 0.020) and 0.87 (ρ = 0.035) at jb = 40, the same as at M = 7: it does not depend on M. With s = 0.35 it is 0.98 and
+1.08. The tail inside the truncation falls below 1/2 only at jb = 44 of J = 46 (0.63, 0.40), which is an end effect of the
+truncation (two powers left).
+
+### 6.2 What is true, and the repair
+
+* **Tail below 1/2 without compactness.** $`T'_{\text{tail}}`$ has norm about $`\lVert c^{-1}-1\rVert_\rho + 1/(\rho\,j)\cdot\text{const}`$, so it is below 1/2
+  for ρ ≲ 0.03 and a block j ≥ j*, j* ≈ 100 at ρ = 0.02 (the table), with $`\lvert\mu\rvert \le 9`$ (at jb = 40 the blocks μ ≤ 9 and μ ≤ 21 give the same
+  tail, μ ≤ 5 gives 1.2). For ρ ≥ 0.035 no block works. This is enough for a Newton–Kantorovich step on the tail, but the
+  statement "compact" must become "the tail has norm ≈ ‖c⁻¹ − 1‖ < 1/2 for ρ ≲ 0.03".
+* **Compact form.** Do not eliminate s. Take the pair (a, s) with $`a = (1/\mathrm{la})(c\star s)`$, $`s = m\,(c\star a)_{+1}`$ and the norm
+  $`\sum(\lvert a_{j,\mu}\rvert\rho^j + \tau_j\lvert s_{j,\mu}\rvert\rho^{j+1})e^{s\lvert\mu\rvert}`$, $`\tau_j = (\rho(2j+2))^{-1/2}`$. Then the linear part of the Jacobian has
+  every column sum at most
+
+  ```math
+  \lVert c\rVert_{\rho,s}\,/\sqrt{\rho\,(2j'+1)}, \qquad \lVert c\rVert_{\rho,s} = \sum_k \lVert c_k\rVert_s\rho^k ,
+  ```
+
+  (the $`a\leftarrow s`$ block has norm $`\le \lVert c\rVert/(\rho\tau_{j'}\lvert\mathrm{la}\rvert)`$, the $`s\leftarrow a`$ block $`\le \tau\lVert c\rVert`$, both
+  $`\le \lVert c\rVert/\sqrt{\rho(2j'+1)}`$). It tends to 0 with $`j'`$, uniformly in μ: compact, with the tail $`\sim j^{-1/2}`$, and < 1/2 for
+  $`j' > 2\lVert c\rVert^2/\rho - 1/2`$. With $`\lVert c\rVert = 1.456`$ at ρ = 0.035 that is j′ > 121. The computed tail
+  (M = 7, J = 130, ρ = 0.035): 1.75, 1.30, 1.08, 0.94, 0.84, 0.69, 0.60, 0.53, 0.49 at jb = 8, 16, 24, 32, 40, 60, 80, 100, 120;
+  at ρ = 0.02 (‖c‖ = 1.2, predicted 144) 0.54 at jb = 120. At M = 21, J = 46: 1.76, 1.30, 1.08, 0.94, 0.84 at jb = 8…40 (the same,
+  to 1%, as M = 7). The terms that vary c with a are small at large j′ (a factor 1/(2i) from $`\xi c_\xi = c\eta`$).
+* **The answer to "which block makes it below 1/2" at M = 21, J = 46.** None inside the truncation, in either form (smallest
+  0.84–0.87 at jb = 40). The block needed is j ≈ 100 (the map of the other program, ρ = 0.02) or j ≈ 120 (pair form, ρ = 0.035), harmonics up to 9,
+  so the finite-block computation needs J of 150 or more, not 46. The coefficients at that J are of order $`R^{-2J}`$ = 1e170 unless the scaled
+  units of 1.3 are used.
+
+### 6.3 Do the 1/n terms change it by $`O(1/(n\rho))`$? Yes, with a constant of about 2.3
+
+The first line becomes $`a_j = (1+\varepsilon(2j+1))\,\mathrm{la}_j^{-1}[\dots]`$. The factor $`(1+\varepsilon(2j+1))/\mathrm{la}_j(\mu)`$ tends to ε instead of 0 at large j: it
+does not gain a power of j. The change of the displayed term is bounded by
+
+```math
+\sup_{j,\mu}\frac{2(j+1)}{\rho}\frac{\varepsilon(2j+1)}{\lvert\mathrm{la}_j\mathrm{lb}_j\rvert} \le \varepsilon/\rho ,
+```
+
+and the couplings add the same factor times $`\lVert c\rVert`$-sums. Measured (`series_second_tails_d.py`, M = 15, J = 46, ρ = 0.035,
+s = 0, model of the other program, norm over the whole truncated space): $`\lVert T'_D - T'_\infty\rVert`$ = 0.12, 0.39, 0.72, 1.01, 1.38, 1.69 at
+D = 1000, 250, 100, 70, 50, 40, that is 4.2, 3.4, 2.5, 2.4, 2.3, 2.3 times $`\varepsilon/\rho`$. So the claim is right in form, and
+the constant is 2.3, not 1: the perturbation is below 1/2 only for $`n\rho > 4.6`$, n > 130 at ρ = 0.035 and n > 230 at
+ρ = 0.02, which is D > 130 to 230, not "dimensions that are computed directly" (D ≤ 260 directly; the series method itself,
+section 4, works down to D = 20). The implicit-function step as sketched covers D ≳ 150, the numerics reach D ≈ 20 to 28
+(J = 80 to 160) by continuation in D, and the wall is where $`n R_\xi^2 \approx 1`$, D ≈ 16. The $`1/(n\rho)`$ scale and the
+numerical wall agree (ρ ≲ R² = 0.07 gives n ≳ 14); the constants differ by a factor 10.
+
+### 6.4 Is the quasilinear term harmless? Yes for derivative loss, no for compactness
+
+Its coefficient in the second line is $`(2(j+1-i)+1) + (2i-1) = 2j+2`$ on $`g_i a_{j+1-i}`$ in total and each part is non-negative, so
+after division by $`\mathrm{lb}_j`$ the factor is $`\le 1`$: nothing is lost. But in the map of the other program it is the reason the c-terms are
+not compact (6.1); in the pair form it is harmless.
+
+### 6.5 Verdict on section 4
+
+Sound with a repair. (1) "Compact" is false for the map $`T = a - R`$ with s eliminated; the tail tends to $`\lVert c^{-1}-1\rVert_\rho`$, which is
+below 1/2 only for ρ ≲ 0.03; the pair form is compact with the explicit bound $`\lVert c\rVert_\rho/\sqrt{\rho(2j+1)}`$. (2) The block needed is
+j ≈ 100 to 120 and harmonics ≤ 9 at M = 21, J = 46's solution, which is outside the J = 46 truncation. (3) The 1/n step is
+$`O(1/(n\rho))$ with constant 2.3, which gives D ≳ 150, not the whole range. (4) Nothing here is an interval bound; the numbers are float64 norms of the
+truncated Jacobian, and the tails over $`j > J`$ and $`\lvert\mu\rvert > M`$ are not included (they add to the tail). Its own list of what is not shown
+stands.
+
+## 7. Verdict
+
+See the first lines of this page's report: `~/out361cs/REPORT.md` (copied to the issue).
