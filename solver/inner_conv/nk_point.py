@@ -279,7 +279,7 @@ class Point:
         high = (1 / (2 * J + 3) + ef) * (far.n["c"] ** 2 / rf + far.d0 * far.back / (J + 3)) + err if far.q < 1 else np.inf; Af = 1 / np.sqrt(1 + wf ** 2) + ef
         xb = enclosed(xs, np.argmin([b.op / np.log(x) if b.q < 1 else np.inf for x, b in zip(xs, fx)]), at_x, lambda x: held(x=x)); lift = 2 * Norms(mt, x=xb, exact=ex, near=near).op / (np.e * np.log(xb)) * (1 + 1e-9)          # the paths' sizes times twice their rise
         def beyond(k, M2=M2): x = (M2 + 2 - k) * wf; g = 1 / (2 * x) + 1 / x ** 2; return g * (far.n["c"] ** 2 / rf + far.d0 * far.n["c"] * far.n["W"] / 2) + far.d0 * rf * far.n["G"] / (2 * x) + ef * min(far.op, ((2 * J + 3) * far.op + lift) / x) + Af * moved(k, sigf, sgf) + s.reach[2] * XA * moved(M2 + 2 - M, sigf, sgf)
-        wide = 0.0 if CUT and M2 >= 2 * CUT + 2 else min(beyond(k) for k in range(4, M2 + 2 - M)) + err if far.q < 1 else np.inf       # --cut: past 2 CUT + 2 the derivative has no column left
+        wide = 0.0 if CUT and M2 >= (2 * CUT + 2 if mutate == "beyond" else CUT) else min(beyond(k) for k in range(4, M2 + 2 - M)) + err if far.q < 1 else np.inf       # --cut: every column of the subspace |mu| <= CUT is in the matrices
         o.update(z=Zc[:-1], zw=zw, high=high, wide=wide, cut=cut.max(), err=err, far=far, beyond=beyond); return o
 
     reach = (0.0, 1.0, 1.0)

@@ -2,7 +2,8 @@
 """mode_path.py: one line Re lam = re of mode_box.py from pieces that were made with different field files of one box of D (#361, proof/A_all_modes_box.md section 5).
 
 Every piece shows by itself that 1 - K(lam) is invertible on its disc for each real e of its box, at the solution inside the radius its fields were made with. So the pieces
-may differ in fields, J, M and all other settings, if they are about the same e and the same solution. nk_box_join.py decides whether two centers of a box have the same solution.
+may differ in fields, J, M and all other settings, if they are about the same e and the same solution. That needs each radius certified (nk_box.py join), and the two centers'
+distance over the box plus the smaller radius below the uniqueness radius (1 - Z)/C of the other certificate (mode_box_review.py cover --poly2).
 
     mode_path.py FIELDS.npz RECORDS.jsonl [RECORDS.jsonl ...] --re=-0.1     exit 0 if the discs cover 0 <= Im lam <= w(e) for every e of the box
     --mutate=drop (without the middle piece), --mutate=short (the last disc taken half as large): both must exit 1"""
