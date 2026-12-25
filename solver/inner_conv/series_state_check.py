@@ -78,17 +78,67 @@ def diag(poly, K, fun):
 
 
 class State:
-    def __init__(self, omega, M, J, Y, var_a=None):
-        """Y: {(j, mu > 0): acb}.  var_a None: powers of u.  Else powers of v = u/(u + var_a)."""
-        self.omega, self.M, self.J, self.Y, self.a = omega, M, J, dict(Y), var_a
+    def __init__(self, omega, M, J, Y, var_a=None, Z=None):
+        """Y: {(j, mu > 0): acb}.  var_a None: powers of u.  Else powers of v = u/(u + var_a).  Z: the second
+        field where the state carries it; else it follows from the second equation."""
+        self.omega, self.M, self.J, self.Y, self.a, self.Z = omega, M, J, dict(Y), var_a, Z
 
     @classmethod
     def load(cls, path):
+        """Three formats: this script's JSON; a certified center of nk_point.py (JSON with rho, coefficients
+        weighted by rho^j in two parts); the text of ladder_newton ("M J a", omega, then for each power the
+        re and im of the odd harmonics of Y and of Z, the field being 2 Re sum)."""
         with open(path) as f:
-            d = json.load(f)
+            text = f.read()
+        if not text.lstrip().startswith("{"):
+            return cls.load_text(text)
+        d = json.loads(text)
+        if "rho" in d:
+            num, den = (d["rho"].split("/") + ["1"])[:2]
+            rho = arb(num) / arb(den)
+            Y = {(r[0], r[1]): acb(arb(r[2]) + arb(r[4]), arb(r[3]) + arb(r[5])) / rho ** r[0]
+                 for r in d["Y"] if r[1] > 0}
+            return cls(arb(d["omega"]), max(k[1] for k in Y), max(k[0] for k in Y), Y)
         Y = {(j, mu): acb(arb(re), arb(im)) for j, mu, re, im in d["Y"]}
         a = None if d.get("a") is None else arb(d["a"])
         return cls(arb(d["omega"]), d["M"], d["J"], Y, a)
+
+    @classmethod
+    def load_text(cls, text):
+        t = text.split()
+        M, J, a, omega = int(t[0]), int(t[1]), arb(t[2]), arb(t[3])
+        K = (M + 1) // 2
+        if len(t) != 4 + (J + 1) * 4 * K:
+            raise ValueError("state of the wrong length")
+        x = iter(t[4:])
+        Y, Z = {}, {}
+        for j in range(J + 1):
+            for field in (Y, Z):
+                for k in range(K):
+                    re = arb(next(x)).mid()
+                    field[(j, 2 * k + 1)] = acb(re, arb(next(x)).mid())
+        return cls(omega.mid(), M, J, Y, a.mid(), Z)
+
+    def in_u(self, J):
+        """The same Y in powers of u, v^k = sum_i (-1)^i binom(k+i-1, i) (u/a)^(k+i); exact through J <= self.J."""
+        Y = {}
+        for mu in range(1, self.M + 1, 2):
+            col = [self.Y.get((k, mu), acb(0)) for k in range(self.J + 1)]
+            Y[(0, mu)] = col[0]
+            scale = arb(1)
+            for m in range(1, J + 1):
+                scale /= self.a
+                s = acb(0)
+                for k in range(1, min(m, self.J) + 1):
+                    s += col[k] * ((-1) ** (m - k) * math.comb(m - 1, m - k))
+                s *= scale
+                Y[(m, mu)] = acb(s.real.mid(), s.imag.mid())
+        return State(self.omega, self.M, J, Y)
+
+    def rotated(self):
+        """theta moved by a quarter period: harmonic mu times (-i)^mu."""
+        turn = lambda d: {(j, mu): v * acb(0, -1) ** (mu % 4) for (j, mu), v in d.items()}
+        return State(self.omega, self.M, self.J, turn(self.Y), self.a, None if self.Z is None else turn(self.Z))
 
     def save(self, path, digits=60):
         rows = [[j, mu, v.real.str(digits, radius=False), v.imag.str(digits, radius=False)]
@@ -97,12 +147,13 @@ class State:
             json.dump({"omega": self.omega.str(digits, radius=False), "M": self.M, "J": self.J,
                        "a": None if self.a is None else self.a.str(digits, radius=False), "Y": rows}, f)
 
-    def series(self, powers):
+    def series(self, powers, of=None):
+        of = self.Y if of is None else of
         s = Series(self.M, powers)
         for j in range(min(powers, self.J + 1)):
             row = [acb(0)] * (2 * self.M + 1)
             for mu in range(1, self.M + 1, 2):
-                v = self.Y.get((j, mu), acb(0))
+                v = of.get((j, mu), acb(0))
                 row[self.M + mu] = v
                 row[self.M - mu] = v.conjugate()
             s.p[j] = acb_poly(row)
@@ -114,6 +165,8 @@ def fields(st, Jx, Lc=None, Mz=None, Jz=None, e=None, mutate=None):
     equation for |mu| <= Mz at powers j <= Jz and is 0 beyond."""
     M, w = st.M, st.omega
     Lc = 4 * M if Lc is None else Lc
+    if st.Z is not None:
+        Mz, Jz = M, st.J
     Mz = Lc + M if Mz is None else Mz
     Jz = Jx - 1 if Jz is None else Jz
     al = 0 if st.a is None else 1
@@ -125,6 +178,9 @@ def fields(st, Jx, Lc=None, Mz=None, Jz=None, e=None, mutate=None):
     Y = st.series(Jx + 1)
     c, W, Z = Series(Lc, Jx + 1), Series(Lc + M, Jx + 1), Series(Mz, Jx + 1)
     E, P, Y2 = Series(Lc, Jx + 1), Series(Lc, Jx + 1), Series(2 * M, Jx + 1)
+    if st.Z is not None:
+        given = st.series(Jx + 1, st.Z)
+        Z.p[:min(Jx, st.J + 1)] = given.p[:min(Jx, st.J + 1)]
     one = [acb(0)] * (2 * Lc + 1)
     one[Lc] = acb(1)
     c.p[0] = acb_poly(one)
@@ -133,7 +189,7 @@ def fields(st, Jx, Lc=None, Mz=None, Jz=None, e=None, mutate=None):
         W.p[j] = conv(c, Y, j, W.K)
         if two == 2:
             W.p[j] = W.p[j] * 2 - conv(c, Y, j, W.K, 0, 0)
-        if j >= 1 and j - 1 <= Jz:
+        if j >= 1 and j - 1 <= Jz and st.Z is None:
             i = j - 1
             rhs = W.p[j] * (j)
             if al:
@@ -340,6 +396,9 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
     these.  Returns the new state and what was measured."""
     if st.a is not None:
         raise ValueError("the elimination is written in u")
+    y01 = st.Y[(0, 1)]
+    if y01.real.abs_upper() > y01.imag.abs_upper():
+        st = st.rotated()  # the gauge is Re Y_{0,1} = 0
     M, J, w = st.M, st.J, st.omega.mid()
     e = arb(0) if e is None else e
     e1 = (e / (1 - e)).mid()
@@ -465,18 +524,58 @@ def newton(st, e=None, N=None, rho=arb(1) / 64, limit=None):
     info = {"residual_before": float(res.mid()), "lambda": float(lam.mid()), "step_Y": float(step.mid()), "domega": float(p[2 * nh].mid()),
             "Delta_before": (2 * arb.pi() / w).mid().str(30, radius=False),
             "Delta_after": (2 * arb.pi() / new.omega).mid().str(30, radius=False),
-            "dDelta": float((2 * arb.pi() / new.omega - 2 * arb.pi() / w).mid()), "A": float(2 * top.mid())}
+            "dDelta": float((2 * arb.pi() / new.omega - 2 * arb.pi() / w).mid()), "abs_Y01_before": float(top.mid())}
     return new, info
 
 
 def resize(st, M=None, J=None):
     M, J = M or st.M, J or st.J
+    if st.a is not None:
+        st = st.in_u(J)
     return State(st.omega, M, J, {(j, mu): v for (j, mu), v in st.Y.items() if j <= J and mu <= M}, st.a)
 
 
 def seed(A0, omega, M, J):
-    """Y(u=0) = A sin(theta) and nothing else."""
-    return State(arb(omega), M, J, {(0, 1): acb(0, -arb(A0) / 2)})
+    """Y(u=0) = 2 A sin(theta) and nothing else, A = |Y_{0,1}|."""
+    return State(arb(omega), M, J, {(0, 1): acb(0, -arb(A0))})
+
+
+def as_cut(st, mutate=None):
+    """The equations with the cut that ladder_newton makes (read from its source): c and E keep the even
+    harmonics <= M + 1, every product is projected as soon as it is formed, and the second equation is
+    taken as c (E Y + 2 Y_u).  Written here again with the polynomials of this script.  Zero up to rounding
+    on a state of that solver; returns the largest |residual|/(1 + 2j) over j <= J."""
+    M, J, w, a = st.M, st.J, st.omega, st.a
+    if a is None or st.Z is None:
+        raise ValueError("a state of the text format is needed")
+    Y, Z = st.series(J + 2), st.series(J + 2, st.Z)
+    c, E = Series(M + 1, J + 2), Series(M + 1, J + 2)
+    one = [acb(0)] * (2 * M + 3)
+    one[M + 1] = acb(1)
+    c.p[0] = acb_poly(one)
+    for j in range(J + 1):
+        E.p[j] = cut(conv(Y, Y, j, 2 * M) * (A(1) / 2), 2 * M, M + 1)
+        rhs = conv(c, E, j, M + 1) * (a / 2)
+        if j >= 1:
+            rhs += c.p[j] * (2 * j)
+        if j >= 2:
+            rhs -= c.p[j - 1] * (j - 1)
+        c.p[j + 1] = rhs * (A(1) / (j + 1))
+    B = Series(M, J + 1)
+    worst = arb(0)
+    for j in range(J + 1):
+        d = Y.p[j + 1] * (j + 1) - Y.p[j] * (2 * j)
+        if j:
+            d += Y.p[j - 1] * (j - 1)
+        B.p[j] = conv(E, Y, j, M) + d * (2 / a)
+        r1 = diag(Y.p[j], M, lambda mu: acb(2 * j + 1, mu * w)) - conv(c, Z, j, M)
+        r2 = diag(Z.p[j], M, lambda mu: acb(2 * j + 2, mu * w)) - conv(c, B, j, M)
+        if j:
+            r1 -= Y.p[j - 1] * (2 * (j - 1))
+            r2 -= Z.p[j - 1] * (2 * (j - 1))
+        for v in r1.coeffs() + r2.coeffs():
+            worst = max(worst, v.abs_upper().mid() / (1 + 2 * j))
+    return float(worst)
 
 
 def sizes(st):
@@ -496,7 +595,8 @@ def radius(st):
 
 
 def residual_row(st, rho, extra=60, Lc=None):
-    """The two equations on the state, every product in full, in the norm sum |r| rho^j over the norm of Y."""
+    """The two equations on the state, every product in full, in the norm sum |r| rho^j over the norm of Y.
+    kept: the powers <= J and harmonics <= M, which the solver's cut set to 0; harm and power: what it dropped."""
     Jx = st.J + extra
     f = fields(st, Jx, Lc=Lc, Mz=st.M, Jz=st.J)
     K, r1, r2 = residuals(st, f)
@@ -681,10 +781,9 @@ def count(st, points=20000):
     off = 1e-3
     vals = [y(off + math.pi * k / points) for k in range(points + 1)]
     n = sum(1 for a, b in zip(vals, vals[1:]) if a * b < 0)
-    A1 = 2 * abs(co[0])
-    return {"extrema_half_period": n, "A1": A1, "h3": abs(co[1]) / abs(co[0]) if len(co) > 1 else None,
+    return {"extrema_half_period": n, "abs_Y01": abs(co[0]), "h3": abs(co[1]) / abs(co[0]) if len(co) > 1 else None,
             "h5": abs(co[2]) / abs(co[0]) if len(co) > 2 else None, "max_Y": max(abs(v) for v in vals),
-            "Delta": (2 * arb.pi() / st.omega).mid().str(20, radius=False), "radius": radius(st)}
+            "Delta": (2 * arb.pi() / st.omega).mid().str(20, radius=False), "radius_in_u": radius(st) if st.a is None else None}
 
 
 def main():
@@ -705,6 +804,7 @@ def main():
     ap.add_argument("--out", help="write the new state here")
     ap.add_argument("--rho", help="weight of the powers in the norm (default: half the estimated radius)")
     ap.add_argument("--extra", type=int, default=60, help="powers formed past J")
+    ap.add_argument("--Lc", type=int, help="harmonics kept in c and E (default 4 M)")
     ap.add_argument("--tol", type=float, default=1e-8)
     args = ap.parse_args()
     if args.cmd == "count":
@@ -713,11 +813,18 @@ def main():
         st = State.load(args.state)
         if args.mutate == "coef":
             st.Y[(3, 3)] += acb(arb("1e-9"))
-        rho = arb(args.rho) if args.rho else arb(radius(st) / 2)
-        row = residual_row(st, rho, extra=args.extra)
-        row.update(M=st.M, J=st.J, rho=float(rho.mid()))
+        if args.rho:
+            rho = arb(args.rho)
+        else:
+            rho = arb("0.25") if st.a is not None else arb(radius(st) / 2)
+        row = residual_row(st, rho, extra=args.extra, Lc=args.Lc)
+        row.update(M=st.M, J=st.J, rho=float(rho.mid()), var="u" if st.a is None else "v",
+                   Delta=(2 * arb.pi() / st.omega).mid().str(25, radius=False))
+        if st.Z is not None:
+            row["as_cut"] = as_cut(st)
         print(json.dumps(row))
-        sys.exit(0 if row["eq1_kept"] < args.tol and row["eq2_kept"] < args.tol else 1)
+        worst = row["as_cut"] if "as_cut" in row else max(row["eq1_kept"], row["eq2_kept"])
+        sys.exit(0 if worst < args.tol else 1)
     if args.cmd == "fields":
         st = State.load(args.state)
         out = field_check(st, args.D, args.tol, extra=min(args.extra, 40), mutate=args.mutate)
