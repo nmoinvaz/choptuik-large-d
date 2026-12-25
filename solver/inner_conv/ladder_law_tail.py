@@ -7,7 +7,7 @@
     size   = omega^2 Re E + pi omega/2                                                              = q(l),   l = ln(2 omega/artanh k)
 p and q are polynomials in l; everything else has no free number.
 
-    ladder_law_tail.py states DIR [...]        data/ladder_law_states.csv from the states DIR/nN.txt of ladder_climb.py
+    ladder_law_tail.py states DIR [...]        data/ladder_law_states.csv and data/ladder_law_shapes.csv (the center's harmonics) from the states DIR/nN.txt of ladder_climb.py
     ladder_law_tail.py table                   phase - 2 n, size and l of each state
     ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last (with --last every n up to --to, in a file of its own)
     ladder_law_tail.py score [2_9]             the committed forecasts against the states
@@ -89,12 +89,13 @@ def states(): return {int(r["solution"]): dict(M=int(r["M"]), J=int(r["J"]), w=f
 
 def write_states(dirs):
     import ladder_climb as lc
-    rows = {}
+    rows, sh = {}, {}
     for d in dirs:
         for p in glob.glob(f"{d}/n*.txt"):
             b = os.path.basename(p)[1:-4]
-            if b.isdigit(): M, J, a, w, Y, Z = lc.read(p); L, k, s0 = lc.quantities(w, Y[0]); rows[int(b)] = [int(b), M, J, f"{a:.8f}", repr(float(w)), repr(float(2 * np.pi / w)), repr(float(abs(Y[0, 0]))), repr(float(L)), repr(float(k))]
+            if b.isdigit(): M, J, a, w, Y, Z = lc.read(p); L, k, s0 = lc.quantities(w, Y[0]); rows[int(b)] = [int(b), M, J, f"{a:.8f}", repr(float(w)), repr(float(2 * np.pi / w)), repr(float(abs(Y[0, 0]))), repr(float(L)), repr(float(k))]; h = (Y[0] / Y[0, 0]).real * abs(Y[0, 0]) * np.sqrt(2) / w; sh[int(b)] = [[int(b), 2 * i + 1, f"{v:.10f}"] for i, v in enumerate(h) if abs(v) > 1e-9]
     with open(STATES, "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "M", "J", "a", "omega", "Delta", "A", "half_mean_F2", "k"]] + [rows[n] for n in sorted(rows)])
+    with open(STATES.replace("states", "shapes"), "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "harmonic", "kappa_t_over_omega_cosine_coefficient"]] + [r for n in sorted(sh) for r in sh[n]])
 
 
 def solve(cond, basis, D, ns, targets):
