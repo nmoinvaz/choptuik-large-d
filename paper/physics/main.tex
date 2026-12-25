@@ -239,10 +239,13 @@ Since $a\ge1$, a violation at the light cone grows toward the center at least li
 $1.6\times10^{29}$ between $x=1$ and $x=\frac12$ at $D=100$. An identity of the same kind is known for characteristic
 evolution~\cite{Winicour2009}.
 
-The solver then has to start very close to the solution, and closer with each dimension. In quadruple precision and with
-continuation in $D$ we could follow this form to $D=259.9$, where it stopped at a fold. The fold is an artifact. The
-periods from the two forms agree to $4.1\times10^{-12}$ at $155$ dimensions from $74$ to $228$. Then they part: by
-$3.5\times10^{-8}$ at $D=253$ and by $0.049$ at $D=259.9$.
+The growth shows in the linear system of Newton's method. Its largest pivot rises from $4.9\times10^5$ at $D=50$ to
+$1.1\times10^{13}$ at $D=100$ and $1.2\times10^{28}$ at $D=200$. In Gundlach's form, at the same solutions and on the same
+grid, it stays below $2\times10^3$.
+
+Continuation in $D$ in this form stopped near $D=265.08$. In Gundlach's form direct solves at $D=263$, $265.08$ and $267$ show
+nothing special there. Nor does a continuation to $D=265.2$ with the same harmonics held fixed. This points to the form of
+the equations as the cause, although the system that stopped was not solved again.
 
 \subsection{Gundlach's form}
 
@@ -291,7 +294,8 @@ the work.
 \item \emph{Three forms of the equations.} The third is that of Reiterer and
 Trubowitz~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b}, in other coordinates and with a separate program. It
 agrees with Choptuik's form to $3.6\times10^{-10}$ at $50$ dimensions from $3.0048$ to $100$, and to $2.3\times10^{-13}$ at
-those above $3.047$. It carries the solves below $D=3.0048$ alone.
+those above $3.047$. It carries the solves below $D=3.0048$ alone. Choptuik's and Gundlach's forms agree to
+$4.1\times10^{-12}$ at $155$ dimensions from $74$ to $228$.
 \item \emph{Proved values.} At $D=4$ the third program gives the period of Ref.~\cite{ReitererTrubowitz2019}, known to $80$
 digits, to $10^{-33}$. The intervals of Ref.~\cite{math} for $D\ge200$ contain all $224$ stored solutions between
 $D=200$ and $299.6$.
@@ -337,6 +341,11 @@ quad-double~\cite{HidaLiBailey2001} or, at the largest $D$, the same in eight pa
 like $(1-x)^\sigma$ with $\sigma\approx n/2$. A condition on the first few derivatives does not see it. We expand at the
 light cone to an order of about $n+600$, in the variable $(1-x^2)/(1+\kappa x^2)$ with a constant $\kappa\ge8$. In powers
 of $1-x^2$ itself the recurrence loses $n/2$ binary digits.
+
+The order must exceed $\sigma$, or the cut series does not select the analytic solution. In Choptuik's form with the order
+fixed at $130$ the period was wrong by $3.5\times10^{-8}$ at $D=253$ and by $0.049$ at $D=259.9$, where the continuation ended
+in a fold. There $\sigma$ has just passed $130$. Orders $130$ and $135$ in the same form part by $3.0\times10^{-7}$ at $D=252.6$
+and by $3.5\times10^{-3}$ at $D=258.1$.
 
 \emph{Low dimensions.} As $D\to3$ the echo of the field at the center sharpens from a smooth wave to a narrow pulse. That is what makes low $D$
 expensive: the lowest points need 192 to 256 points in time per period of the field, where 32 are enough at $D=70$.

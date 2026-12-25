@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, forms, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, forms, pivots, published, modes, counts, formula, low, second, lean, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -94,8 +94,13 @@ ks = json.load(open(ROOT / "hp/data/formula_cut_refit_ns-18.2_K56_allrows.json")
 by = [r for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "1"]; cg = sorted((float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["Gundlach"])))) for r in by if num(r["Choptuik"]) is not None and num(r["Gundlach"]) is not None)
 if mut == "forms": cg[7] = (cg[7][0], 5e-12)
 near = [t for t in cg if t[0] < 230]; after = {round(t[0], 1): t[1] for t in cg}
-has(f"Choptuik against Gundlach: {len(near)} dimensions, {near[0][0]} to {near[-1][0]}, {max(t[1] for t in near):.2e}; {after[253.1]:.1e} at 253, {after[259.9]:.3f} at 259.9", "agree to $4.1\\times10^{-12}$ at $155$ dimensions from $74$ to $228$", "$3.5\\times10^{-8}$ at $D=253$ and by $0.049$ at $D=259.9$", "to $D=259.9$",
+has(f"Choptuik against Gundlach: {len(near)} dimensions, {near[0][0]} to {near[-1][0]}, {max(t[1] for t in near):.2e}; {after[253.1]:.1e} at 253, {after[259.9]:.3f} at 259.9", "agree to $4.1\\times10^{-12}$ at $155$ dimensions from $74$ to $228$", "$3.5\\times10^{-8}$ at $D=253$ and by $0.049$ at $D=259.9$",
     ok=len(near) == 155 and near[0][0] == 74 and round(near[-1][0]) == 228 and max(t[1] for t in near) < 4.15e-12 and f"{after[253.1]:.1e}" == "3.5e-08" and f"{after[259.9]:.3f}" == "0.049")
+pv = rows("hp/data/form_pivots.csv"); pa, ps = ({round(float(r["D"])): float(r["pivot_max"]) for r in pv if r["form"] == f} for f in "AS")
+if mut == "pivots": pa, ps = ps, pa
+has(f"largest pivots {pa}, {ps}", "from $4.9\\times10^5$ at $D=50$", "$1.1\\times10^{13}$ at $D=100$ and $1.2\\times10^{28}$ at $D=200$", "below $2\\times10^3$", ok=[f"{pa[k]:.1e}" for k in (50, 100, 200)] == ["4.9e+05", "1.1e+13", "1.2e+28"] and max(ps.values()) < 2e3)
+has("the stop near 265.08 (F386)", "stopped near $D=265.08$", "at $D=263$, $265.08$ and $267$", "to $D=265.2$", ok=all(t in (ROOT / "FINDINGS.md").read_text(encoding="utf-8") for t in ("full solves at D 263, 265.08 and 267 match", "the held system in form S is smooth through D 265.2")))
+has("orders 130 and 135 (LARGE_D_BASICS.md, D3)", "fixed at $130$", "passed $130$", "Orders $130$ and $135$", "$3.0\\times10^{-7}$ at $D=252.6$", "$3.5\\times10^{-3}$ at $D=258.1$", ok=all(t in note("LARGE_D_BASICS.md") for t in ("| 252.61 | 2.09 | −3.0×10⁻⁷ |", "| 258.07 | −0.65 | −3.5×10⁻³ |", "The order-130 fold at D 259.90 lies at σ_R − ks = +1.55")))
 rc = [(float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["RT"])))) for r in by if num(r["Choptuik"]) is not None and num(r["RT"]) is not None]; up = [t[1] for t in rc if t[0] > 3.0471]
 tl = min(d for d, _, r in fin["1"] if r["method"].startswith("Choptuik")); has(f"third form: {len(rc)} dimensions, {min(rc)[0]} to {max(rc)[0]}, {max(t[1] for t in rc):.2e}; above 3.047 {max(up):.2e}; the others start at {tl}", "to $3.6\\times10^{-10}$ at $50$ dimensions from $3.0048$ to $100$", "to $2.3\\times10^{-13}$ at those above $3.047$", "below $D=3.0048$",
     ok=len(rc) == 50 and max(t[1] for t in rc) < 3.6e-10 and max(up) < 2.3e-13 and f"{min(rc)[0]:.4f}" == "3.0048" and max(rc)[0] == 100 and f"{tl:.4f}" == "3.0048")
