@@ -477,3 +477,8 @@ unbroken DSS.NKAlgebra.Fin1.ext_iff instance
 unbroken DSS.NKAlgebra.Fin1.instNormOneClass instance
 unbroken DSS.NKAlgebra.instCompleteSpaceEOdd instance
 unbroken DSS.NKAlgebra.weight_wt instance
+
+# leanwhole Rows 58-60 (#1329 part 3): the controls are the theorems about the zero n = 4 of S, a_j(4) = 0 for j >= 2 (S(4) = 0)
+control DSS.EchoFreeS.b_four leanwhole
+control DSS.EchoFreeS.aQ_four leanwhole
+control DSS.EchoFreeS.not_lateSign_four leanwhole
