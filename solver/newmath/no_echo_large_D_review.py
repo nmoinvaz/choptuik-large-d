@@ -14,8 +14,8 @@ PART is algebra, members, bounds, phase, thm1 or thm2; all of them without a par
 Numerical checks in mpmath or double precision, no enclosures.
 The table of quoted numbers, from the repository root (about 3 minutes):
     python3 solver/newmath/no_echo_large_D_review.py --csv=solver/newmath/no_echo_large_D_review.csv
---mutate=sign flips the sign of the constant term of (1 + w) psi - w, term drops a3 from (2), corner gives the
-strip map the wrong exponent at the center; each must fail."""
+--mutate=sign flips the sign of the constant term of (1 + w) psi - w, term drops a3 from (2), corner takes
+omega_t at the strip's bottom corner instead of the top one; each must fail."""
 import csv
 import os
 import sys
@@ -235,13 +235,17 @@ class Strip:
         self.n = lam * (1 + ka) / ka
         self.L = self.n * ka / 2
         self.N = self.n / 2 + self.L
-        self.half = self.n / 2 * (2 if MUT == "corner" else 1)
 
     def omega(self, s):
-        return self.N * np.log1p((s - 1) / (1 + self.ka)) - self.half * np.log(s)
+        return self.N * np.log1p((s - 1) / (1 + self.ka)) - self.n / 2 * np.log(s)
 
     def ds(self, s):
-        return 1 / (self.N / (s + self.ka) - self.half / s)
+        return 1 / (self.N / (s + self.ka) - self.n / 2 / s)
+
+    def corner(self, R):
+        """omega_t = -X + i L pi, on the top line; the mutation takes the bottom line's corner instead"""
+        height = -self.n * np.pi / 2 if MUT == "corner" else self.L * np.pi
+        return complex(-(self.L * np.pi + 2 * R), height * (1 - 1e-12))
 
     def a(self, s):
         z = s - 1
@@ -440,7 +444,7 @@ def run(S, R, T=45.0):
     stat = [0.0, 0.0]
     s0 = s
     s, ec_, e1_, I1, J1, K1 = carry(S, s, ec, e1, complex(w0, 0), complex(-X, 0), stat)
-    st, ec_, e1_, I2, J2, K2 = carry(S, s, ec_, e1_, complex(-X, 0), complex(-X, S.L * np.pi * (1 - 1e-12)), stat)
+    st, ec_, e1_, I2, J2, K2 = carry(S, s, ec_, e1_, complex(-X, 0), S.corner(R), stat)
     # delta(w0) = p (h_c - h_1)
     a1, a2, _ = S.a(s0)
     delta0 = (a1 - a2) / 2 * (ec - e1)
@@ -476,7 +480,7 @@ def phase():
             S = Strip(lam, ka)
             R = 128.0
             s0 = S.at(-2 * R + 0j)
-            st = S.at(complex(-(S.L * np.pi + 2 * R), S.L * np.pi * (1 - 1e-12)))
+            st = S.at(S.corner(R))
             br = [0.5 * (np.angle(v - 1) - np.angle(v)) + 2 * np.angle(v - 1) for v in (s0, st)]
             v = (br[1] - br[0]) / np.pi
             row("phase", f"kappa={ka:g} R=128 lambda={lam:g}", "bracket/pi", f"{v:.6f}", 0.75)

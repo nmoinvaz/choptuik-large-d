@@ -193,6 +193,9 @@ thm1,D=3.5 Q=0.5,d ln psi / d ln w,1.00006,1 if the scalar's derivative is finit
 thm1,D=4 Q=0.1,N,1.1111111,
 thm1,D=4 Q=0.1,"psi/w at 1 - c^2/x^2 = 1e-6, 1e-8, 1e-10",7.9812 8.78977 9.27449,
 thm1,D=4 Q=0.1,d ln psi / d ln w,0.988344,1 if the scalar's derivative is finite
+thm1,D=3.5 Q=0.1,"d ln psi / d ln w, scipy in ln w, w = 1e-8 to 1e-10",0.828174,
+thm1,D=3.2 Q=0.1,"d ln psi / d ln w, scipy in ln w, w = 1e-8 to 1e-10",0.666083,
+thm1,D=3.5 Q=0.5,"d ln psi / d ln w, scipy in ln w, w = 1e-8 to 1e-10",1.000082,
 thm2,"j = 300..419, 600, 1000, 2000; exact inner sum",max (j-1) first term,108.0,167.4
 thm2,"j = 300..419, 600, 1000, 2000; exact inner sum",max (j-1) second term,4.3489933,5.1
 thm2,"j = 300..419, 600, 1000, 2000; exact inner sum",max (j-1) others,0.2087049,41

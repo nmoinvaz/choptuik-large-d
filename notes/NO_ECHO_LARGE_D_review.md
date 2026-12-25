@@ -1,9 +1,9 @@
 # Review: smooth solutions without an echo at every large D (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Reviewed: [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md)
-and Theorems 1 and 2 of [NEW_MATH.md](NEW_MATH.md) at commit 4be8fe228, by a reader who wrote none of it. Script:
-`solver/newmath/no_echo_large_D_review.py`; its numbers are in `solver/newmath/no_echo_large_D_review.csv`. Not reviewed:
-the whole-D results added after that commit.
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Reviewed:
+[NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md) and Theorems 1 and 2 of [NEW_MATH.md](NEW_MATH.md) at commit 4be8fe228, by a
+reader who wrote none of it. Script: `solver/newmath/no_echo_large_D_review.py`; its numbers are in
+`solver/newmath/no_echo_large_D_review.csv`. Not reviewed: the whole-D results added after that commit.
 
 ## Verdict
 
@@ -143,4 +143,4 @@ enclosures.
 
 From the repository root: `python3 solver/newmath/no_echo_large_D_review.py` (parts `algebra members bounds phase thm1
 thm2`, about 3 minutes; exit 0). `--mutate=sign` (the plane equation's sign), `--mutate=term` (a3 dropped from (2)) and
-`--mutate=corner` (the map's exponent at the center doubled) each exit 1.
+`--mutate=corner` (ω_t taken on the strip's bottom line, not the top one) each exit 1.
