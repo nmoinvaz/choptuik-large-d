@@ -19,7 +19,8 @@ the certified centers of nk_point.py (JSON with rho; powers of u) and this scrip
                                              past solution 1, the radius in u is too short)
     fields --state=F [--D=..] [--mutate=product]  the field equations by differences, center to light cone
     count --state=F                          extrema of the scalar field at the center, harmonics, radius
-    table --what=W --states F ... --csv=C [--newton=DIR] [--D=..]  one CSV row per state
+    table --what=W --states F ... --csv=C [--newton=DIR] [--D=..]  one CSV row per state; exit 1 when a row of
+                                             fields fails (--mutate=product makes one)
 
 The CSVs in data/ were written by these commands, run from this directory in zsh.  N is the folder lad/ and K the
 folder nk/ of I1326-1326serchk in the raw-data repository:
@@ -881,9 +882,10 @@ def count(st, points=20000):
             "Delta": (2 * arb.pi() / st.omega).mid().str(20, radius=False), "radius_in_u": radius(st) if st.a is None else None}
 
 
-def table(what, files, out, newton_dir, D=None):
+def table(what, files, out, newton_dir, D=None, mutate=None):
     """One row for each state file n<solution>_M<harmonics>[_J30].txt, added to the CSV as soon as it is made."""
     new = not os.path.exists(out)
+    failed = 0
     for path in files:
         name = os.path.splitext(os.path.basename(path))[0]
         t = time.time()
@@ -904,12 +906,14 @@ def table(what, files, out, newton_dir, D=None):
             row.update(extrema_half_period=r["extrema_half_period"], h3=f"{r['h3']:.6f}", h5=f"{r['h5']:.6f}",
                        radius_v=f"{radius(st):.4f}")
         elif what == "fields" and D is not None:
-            r = field_check(st, D, 1e-2)
+            r = field_check(st, D, 1e-2, mutate=mutate)
+            failed += bool(r["failed"])
             row = {k: row[k] for k in ("state", "solution", "M", "J", "omega", "Delta")}
             row.update({k: v if k in ("state", "failed") else f"{v:.6e}" for k, v in r.items() if k != "failed"})
             row.update(D=D, failed=len(r["failed"]))
         elif what == "fields":
-            r = field_check(st, None, 1e-2)
+            r = field_check(st, None, 1e-2, mutate=mutate)
+            failed += bool(r["failed"])
             row = {k: row[k] for k in ("state", "solution", "M", "J", "a")}
             row.update({k: f"{v:.3e}" for k, v in r.items() if k.endswith(("_0.25", "_0.5", "_0.75"))})
             row.update(radius_v=f"{r['radius']:.4f}", failed=len(r["failed"]))
@@ -928,6 +932,7 @@ def table(what, files, out, newton_dir, D=None):
         write_row(out, row, new)
         new = False
         print(name, what, f"{time.time() - t:.0f} s", flush=True)
+    return failed
 
 
 def write_row(out, row, header):
@@ -964,7 +969,7 @@ def main():
     ap.add_argument("--csv", help="table: the CSV to add rows to")
     args = ap.parse_args()
     if args.cmd == "table":
-        table(args.what, args.states, args.csv, args.newton, args.D)
+        sys.exit(1 if table(args.what, args.states, args.csv, args.newton, args.D, args.mutate) else 0)
     if args.cmd == "count":
         print(json.dumps(count(State.load(args.state))))
     if args.cmd == "residual":
