@@ -61,3 +61,11 @@ Lines kept alive first: 1 with 2, 3, and 4.
   time, which has no first-order term.
   - In the solver's time the correction to the size falls as **ν^(−2)** (up to ln ν), with no 1/ν term, at every D.
   - In proper time it falls as **ν^(−2(D−2)/(D−1))** (up to ln ν): 4/3 at D 4, 16/9 at D 10.
+- **2026-12-25 04:45 UTC, solutions without an echo.** The conjecture "at D = ∞ a solution without an echo, φ = r ln(−t) at the center, is regular only for
+  r = 0 and r = ±1" is **dead**. The Stokes multiplier of its series, computed for real r, also vanishes at r = 1.622522, 2.105483, 2.511055,
+  2.866293, 3.185674, 3.477945, ... and the series converge there. For 0 < |r| < 1 the coefficients all have one sign and grow like k!, so no
+  solution exists there (proof below).
+  - *Forecast for finite D, before any such solve:* the equations at dimension D have, besides the Friedmann solution
+    r = √((D−2)/(D−1)) → 1, solutions without an echo that are analytic at the center and at the light cone at a discrete list of r, and these
+    r tend to 1.622522, 2.105483, ... as D → ∞, with an error of order 1/D.
+  - *What would kill it:* no solution near 1.6225 at D 100 and 1000, or one that does not converge to it.
