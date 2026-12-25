@@ -8,6 +8,9 @@
                                                                    never to the repository (see `invented`); --lean also
                                                                    compiles the output
     ... --mutate=NAME                                             break one number on purpose; every one exits 1
+    python3 lean/tools/gen_nk_box_numbers.py --review [--errors=a,b,c] write lean/review/Axioms_leansmoothnum.lean and
+                                                                   MustFail_leansmoothnum.lean for the theorems of NKBoxNumbers.lean
+                                                                   (coverage rule of ci_review.py); a,b,c: error counts of the MustFail files
 
 Input, written by nk_box.py (the table of lean-smooth REPORT.md names the line of each field):
   DIR/nk_box_numbers{1..4}.json
@@ -24,6 +27,7 @@ bound, down for lower bounds. The numbers of a box are the max over its nodes. T
   field     qbRat <= q < 1, res < (1 - q) eps1                                           qb_le_box, FieldNumsAt
   ydist     the Y parts of the center distances <= yBudgetIJ;  rec_vs_box1 <= box1.r - inf.r
 """
+import importlib.util
 import json
 import math
 import sys
@@ -303,6 +307,37 @@ def render(res):
     return "\n".join(o) + "\n"
 
 
+CHUNK = 20
+
+
+def review_files(text, errors):
+    """Axioms file and MustFail files (CHUNK theorems each, below Lean's cap of 100 errors) for the theorems of the generated
+    NKBoxNumbers.lean, same scheme as make_mustfail_leansmooth.py. `errors` lists the error count of each MustFail file."""
+    spec = importlib.util.spec_from_file_location("mfm", ROOT / "lean" / "review" / "make_mustfail_leanmap.py")
+    mfm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mfm)
+    head = ["import DSS.NKBoxNumbers", "", "open Set DSS.NKStored DSS.NKCenterData DSS.NKBoxArith DSS.NKNumbers DSS.NKNodes DSS.NKCheb DSS.NKAlgebra", ""]
+    ax = head + ["/-!", "Axioms of the theorems of `DSS/NKBoxNumbers.lean` (#1329, leansmooth, proof/FORMAL.md row 74). From `lean/`:", "",
+                 "    lake env lean review/Axioms_leansmoothnum.lean", "", "Made by `tools/gen_nk_box_numbers.py --review`.", "-/", "", "namespace DSS.NKBoxNumbers", ""]
+    wrongs = []
+    for it in mfm.items(text):
+        w = mfm.wrong(it)
+        if w:
+            ax.append(f"#print axioms {w[0]}")
+            wrongs.append(w[1])
+    ax += ["", "end DSS.NKBoxNumbers", ""]
+    files = []
+    parts = [wrongs[i:i + CHUNK] for i in range(0, len(wrongs), CHUNK)]
+    for k, part in enumerate(parts):
+        name = "MustFail_leansmoothnum" + ("" if k == 0 else f"_{k + 1}")
+        err = errors[k] if k < len(errors) else "0"
+        mf = head + ["/-!", "#1329 (leansmooth, row 74): for theorems of `DSS/NKBoxNumbers.lean` a copy `wrong_<name>` whose conclusion is replaced by `¬ P`.",
+                     "This file must NOT compile. From `lean/`:", "", f"    lake env lean review/{name}.lean     -- exit 1, with {err} errors", "",
+                     "Made by `tools/gen_nk_box_numbers.py --review`.", "-/", "", "namespace DSS.NKBoxNumbers", ""] + part + ["", "end DSS.NKBoxNumbers", ""]
+        files.append((name, "\n".join(mf)))
+    return "\n".join(ax), files, len(wrongs)
+
+
 def run(data, mutate=None):
     boxes, extra = load(data)
     res, fails = derive(boxes, extra, mutate)
@@ -348,6 +383,14 @@ def main():
         return 2
     for f in fails:
         print("FAIL:", f)
+    if "--review" in a:
+        errors = next((v.split("=", 1)[1] for v in a if v.startswith("--errors=")), "0").split(",")
+        ax, files, n = review_files(text, errors)
+        (ROOT / "lean" / "review" / "Axioms_leansmoothnum.lean").write_text(ax)
+        for name, mf in files:
+            (ROOT / "lean" / "review" / f"{name}.lean").write_text(mf)
+        print(f"wrote the review files for {n} theorems: Axioms_leansmoothnum and {len(files)} MustFail files")
+        return 0
     if "--check" in a:
         ok = not fails and OUT.exists() and OUT.read_text() == text
         print("ok" if ok else "FAIL: differs or an inequality fails")
