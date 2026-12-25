@@ -1,0 +1,12 @@
+where,a,b,distance,radius_a,radius_b,one_solution
+range 1 for every e,1,1p,5.801e-17,6.140e-13,8.343e-15,1
+range 2 for every e,2,2p,6.231e-17,3.350e-11,1.323e-14,1
+range 3 for every e,3,3p,6.968e-17,2.450e-12,2.737e-13,1
+"end between 1 and 2, Table I",1,2,6.276e-19,6.140e-13,3.350e-11,1
+"end between 2 and 3, Table I",2,3,1.378e-17,3.350e-11,2.450e-12,1
+"end between 3 and 4, Table I",3,4,1.418e-17,2.450e-12,7.110e-13,1
+"end between 1p and 2p, later set",1p,2p,9.786e-22,8.343e-15,1.323e-14,1
+"end between 2p and 3p, later set",2p,3p,3.681e-20,1.323e-14,2.737e-13,1
+"end between 3p and 4, later set",3p,4,3.450e-20,2.737e-13,7.110e-13,1
+e = 0,1,inf,1.050e-15,6.140e-13,1.400e-18,1
+e = 0,1p,inf,1.049e-15,8.343e-15,1.400e-18,1
