@@ -161,6 +161,10 @@ e = 0 in the variable v. The angle grid has G = (3M + 5)/2 points on half a peri
    The exit code 1 and the words "no convergence" are the only signs. The driver does test the exit code and keeps a
    file only on 0 (`ladder_climb.py`, lines 65 to 68).
 
+A later commit (5049c4ce7) writes no file without convergence, which answers item 4, and requires the end residual
+to be below 10⁻¹², which covers part of item 3. I read its diff and did not run it. I did not review the other later
+commits of the solver.
+
 **What the driver's own checks do not cover.**
 
 1. `residual` (lines 191 to 195) calls `conv_v.py`, which solves the same cut system. It takes the residual only for
