@@ -1,7 +1,8 @@
 //! Newton's method without the weak directions: at each step the right singular directions of J whose singular value is
 //! below --cut are left out, and the equations are solved by least squares in the others (a truncated singular value
 //! decomposition: P. C. Hansen, BIT 27 (1987) 534). What F has along their left directions stays as a residual, printed
-//! as `weak`. A rule fixes the unknowns along them: the least sum of squares of the harmonics h, weighted by 10^(tail h).
+//! as |F|. The unknowns along them keep the start's values. --cut takes a falling list: each stage starts from the
+//! solution of the one before, whose error is then only along the directions that come in.
 //!
 //! The directions are waves focused into the centre (notes/RT_LARGE_D.md): a unit change moves F by less than the cut.
 use super::*;
@@ -46,13 +47,14 @@ fn rsqrt<P: Precision<Native>>(a: P::Scalar) -> P::Scalar {
 fn orthonormal<P: Precision<Native>>(v: &mut Vecs<P>) {
     for _ in 0..2 {
         for j in 0..v.len() {
-            let (head, tail) = v.split_at_mut(j);
-            for q in head.iter() {
-                let c = dot::<P>(q, &tail[0]);
-                add::<P>(&mut tail[0], -c, q);
-            }
-            let s = rsqrt::<P>(dot::<P>(&tail[0], &tail[0]));
-            tail[0].iter_mut().for_each(|x| *x = *x * s);
+            let (head, tail) = v.split_at_mut(j + 1);
+            let q = &mut head[j];
+            let s = rsqrt::<P>(dot::<P>(q, q));
+            q.iter_mut().for_each(|x| *x = *x * s);
+            tail.par_iter_mut().for_each(|x| {
+                let c = dot::<P>(q, x);
+                add::<P>(x, -c, q);
+            });
         }
     }
 }
@@ -74,6 +76,11 @@ fn rotate<P: Precision<Native>>(a: &mut Vecs<P>, v: &mut Vecs<P>) {
         let mut off = 0.0f64;
         for i in 0..w {
             for j in i + 1..w {
+                let near = |x: &[P::Scalar], y: &[P::Scalar]| x.iter().zip(y).map(|(&x, &y)| hi::<P>(x) * hi::<P>(y)).sum::<f64>();
+                let (x, y, r) = (near(&a[i], &a[i]), near(&a[j], &a[j]), near(&a[i], &a[j]));
+                if r.abs() < 1e-13 * (x * y).sqrt() {
+                    continue;
+                }
                 let (p, q, r) = (dot::<P>(&a[i], &a[i]), dot::<P>(&a[j], &a[j]), dot::<P>(&a[i], &a[j]));
                 let (p, q, r) = (hi::<P>(p), hi::<P>(q), hi::<P>(r));
                 let rel = r.abs() / (p.sqrt() * q.sqrt());
@@ -123,45 +130,17 @@ fn weak<P: TransposeSolve<Native>>(f: &Factors<P>, v: &mut Vecs<P>, sweeps: usiz
     (pick(v), pick(&a), s.iter().map(|x| x.0).collect())
 }
 
-/// The change of x along v that makes the weighted sum of squares of x least
-fn least_tail<P: Precision<Native>>(x: &[P::Scalar], v: &Vecs<P>, weight: &[P::Scalar]) -> Vec<P::Scalar> {
-    let by = |x: &[P::Scalar]| x.iter().zip(weight).map(|(&a, &w)| a * w).collect::<Vec<_>>();
-    // orthonormal columns q of the weighted v, and the same combinations of v
-    let (mut q, mut r) = (v.iter().map(|x| by(x)).collect::<Vecs<P>>(), v.clone());
-    for _ in 0..2 {
-        for j in 0..q.len() {
-            for i in 0..j {
-                let c = -dot::<P>(&q[i], &q[j]);
-                for m in [&mut q, &mut r] {
-                    let (a, b) = m.split_at_mut(j);
-                    add::<P>(&mut b[0], c, &a[i]);
-                }
-            }
-            let s = rsqrt::<P>(dot::<P>(&q[j], &q[j]));
-            for m in [&mut q, &mut r] {
-                m[j].iter_mut().for_each(|x| *x = *x * s);
-            }
-        }
-    }
-    let y = by(x);
-    let mut d = vec![P::ZERO; x.len()];
-    for (q, r) in q.iter().zip(&r) {
-        add::<P>(&mut d, -dot::<P>(q, &y), r);
-    }
-    d
-}
-
 /// mu's direction left out with the weak ones, the control of the cut
 pub const MUT_STRONG: u8 = 3;
 
 /// Newton's method without the weak directions, once per value of --cut, each from the last one's solution.
 /// Options: --weak=n directions followed (all those below the cut must be among them), --sweeps=n of inverse iteration,
-/// --tail=a the weights 10^(a h) (tail=0 leaves the unknowns along the weak directions as they are), --perturb=e random
-/// changes up to e of every coefficient of the start. The control --mutate=strong leaves out mu's direction as well.
+/// --perturb=e random changes up to e of every coefficient of the start, --keep=PATH the state after each stage. A stage
+/// ends when the residual kept is below 1e-14 cut. The control --mutate=strong leaves out mu's direction as well.
 pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Opts, np: usize) -> Result<(StateFile, bool), String> {
     let sh = layout::<B>(s, o)?;
     let num = |k: &str, d: f64| o.kw.get(k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k}: {e}")));
-    let (w, sweeps, tail) = (num("weak", 64.0)? as usize, num("sweeps", 2.0)? as usize, num("tail", 1.0)?);
+    let (w, sweeps) = (num("weak", 64.0)? as usize, num("sweeps", 2.0)? as usize);
     let cuts = o.kw["cut"].split(',').map(|v| v.parse::<f64>().map_err(|e| format!("--cut: {e}"))).collect::<Result<Vec<_>, _>>()?;
     let g = Galerkin::<P, B>::new(&sh, top(o, s.m)?)?;
     let n = g.len();
@@ -170,7 +149,6 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
     let parts = |x: &[P::Scalar]| (0..P::PARTS).map(|q| x.iter().map(|&v| P::part(v, q)).collect()).collect::<Vec<Vec<f64>>>();
     let state = |x: &[P::Scalar]| StateFile { z: g.state(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>()), ..s.clone() };
     let residual = |x: &[P::Scalar]| g.residual(&parts(x).iter().map(|v| &v[..]).collect::<Vec<_>>(), true);
-    let weight: Vec<P::Scalar> = (0..n).map(|i| of::<P>(10f64.powf(tail * g.harmonic(i)))).collect();
     let mut x = read(&g.coefficients(&s.parts(np)));
     let mut seed = 1u64;
     let mut random = |scale: f64| {
@@ -211,20 +189,14 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
             let strong = max::<P>(&r);
             println!("  cut {cut:.0e} step {it}: {} weak of sigma {:.1e} up, next {:.1e}; |F| {:.1e}, strong {strong:.1e}; Delta {}; {:.0} s",
                 vw.len(), sv[0], sv[vw.len()], max::<P>(&f), show(delta(&state(&x))), t.elapsed().as_secs_f64());
-            done = strong < tol;
-            if done || it == o.iter || !(strong < 0.1 * last || it < 3) {
+            done = strong < tol.max(1e-14 * cut);
+            if done || it == o.iter || !(strong < 0.5 * last || it < 3) {
                 break;
             }
             last = strong;
             let mut dz = j.solve(&r);
             dz.iter_mut().for_each(|a| *a = -*a);
             remove::<P>(&mut dz, &held);
-            let newton = max::<P>(&dz);
-            if tail > 0.0 && !vw.is_empty() {
-                let mut at = x.clone();
-                add::<P>(&mut at, P::ONE, &dz);
-                add::<P>(&mut dz, P::ONE, &least_tail::<P>(&at, &vw, &weight));
-            }
             // halved until the strong residual falls
             let mut lam = 1.0;
             loop {
@@ -232,15 +204,23 @@ pub fn solve_in<P: TransposeSolve<Native>, const B: usize>(s: &StateFile, o: &Op
                 add::<P>(&mut to, of::<P>(lam), &dz);
                 let ok = residual(&to).is_ok_and(|mut f| {
                     remove::<P>(&mut f, &uw);
-                    max::<P>(&f) < strong.max(tol)
+                    max::<P>(&f) < strong
                 });
                 if ok || lam < 1e-3 {
-                    println!("    |dz| {newton:.1e}, with the weak part {:.1e}; scale {lam}", max::<P>(&dz));
+                    println!("    |dz| {:.1e}; scale {lam}", max::<P>(&dz));
                     x = to;
                     break;
                 }
                 lam *= 0.5;
             }
+        }
+        let r = state(&x);
+        println!("stage {cut:.0e} {}: Delta {}; {}", if done { "done" } else { "NOT done" }, show(delta(&r)), tails(&layout::<B>(&r, o)?, &r));
+        if let Some(p) = o.kw.get("keep") {
+            r.write(p)?;
+        }
+        if !done {
+            break;
         }
     }
     Ok((state(&x), done))

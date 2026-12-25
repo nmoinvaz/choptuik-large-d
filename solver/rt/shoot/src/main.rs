@@ -438,7 +438,7 @@ fn run() -> Result<bool, String> {
         Some("strong") => strong::MUT_STRONG,
         Some(k) => return Err(format!("--mutate={k}: coef, cone or strong")),
     };
-    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes", "harm", "weak", "sweeps", "cut", "tail", "tol", "perturb"];
+    let known = ["jac", "ends", "jkt", "jks", "kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "M", "nodes", "harm", "weak", "sweeps", "cut", "tol", "perturb", "keep"];
     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
         return Err(format!("unknown option --{k}"));
     }
