@@ -14,6 +14,10 @@ peak-memory report a source on Windows, which has no `resource` module.
                          [--probe=N] [--mutate=NAME]
       nk_second.py verify --dd (NAME one of its mutations: wshift and ainv are the controls shift and inverse), then
       Delta against 1.385298615 (within 1e-7).  Exit 0 when the certificate closes and Delta is in range
+  third_361_run.py inverse CENTRE.json --blk=J,M,N --keep=DIR [--kappa=5,4,16]
+      the block's approximate inverse as a pair of float64 matrices, A.npy and Al.npy in DIR, which `verify --keep=DIR` reads.
+      nk_second.py rounds its first refinement step to one float64 matrix, which leaves |I - A DF| near 1e-16 |A| |DF|, and
+      gives up when that step does not halve it (at |A| near 1e18).  Here every step is kept as a pair.  Exit 1 above 1e-6
   third_361_run.py block CENTRE.json --blk=J,M,N [...]     nk_second.py block: the block class alone
   third_361_run.py polish CENTRE.json OUT.json --blk=J,M,N --keep=DIR [--steps=6]
       Newton with the exact residual: the block's step from the inverse that `verify --keep=DIR` left (refined at the
@@ -181,6 +185,31 @@ def polish(src, out, blk, keep, steps):
     return 0
 
 
+def inverse(path, blk, kap, keep, show=True):
+    """A from nk_second.py's own DF and residual; the steps are x = (I - R)^-1 R A while |R| > 1/2, then R A, R = I - A DF"""
+    ns = load(path); cen = ns.load_centre(path); t0 = time.time()
+    Yf, cf, wf = cen.floats(); B = ns.Block(ns.Float(cen.rho_num / cen.rho_den, wf), Yf, cf, *blk, kap[0])
+    D = object.__new__(ns.BlockDD); D.b = types.SimpleNamespace(cen=cen, e=cen.exact(), B=B); D.C = ns.Coords(B); D.show, D.mut, D.t0 = show, None, t0
+    D.tables(); D.assemble(cen.wi); D.say("DF formed")
+    md = ns.md(); n = D.C.n; A = np.linalg.inv(D.Dh); Al = np.zeros_like(A); D.say("float64 inverse")
+    for it in range(8):
+        R, _, worst = D.residual_all(A, Al); D.say(f"step {it}: largest column of I - A DF {worst:.3e}")
+        if worst < 1e-6: break
+        X = R @ A
+        if worst > 0.5:
+            R *= -1; R[np.diag_indices(n)] += 1; X = np.linalg.solve(R, X)
+        R = None
+        for i0 in range(0, n, ns.ROWS):                                       # A + Al += X, renormalized, in place
+            rows = slice(i0, i0 + ns.ROWS); hi, lo = md.two_sum(A[rows], X[rows])
+            A[rows], Al[rows] = md.two_sum(hi, lo + Al[rows])
+    os.makedirs(keep, exist_ok=True); np.save(os.path.join(keep, "A.npy"), A); np.save(os.path.join(keep, "Al.npy"), Al)
+    cols = [D.C.norms(A[:, c], p) for _, c, p in D.blocks()]; v = np.concatenate(cols)[D.C.of]        # |A e_k| per complex column
+    np.savez(os.path.join(keep, "v.npz"), v=v, yj=B.yj, ym=B.ym, cj=B.cj, cm=B.cm, n=B.n)          # second_forecast_361.py --vfile
+    print(f"inverse: n {n}, |A| {v.max():.3e}, largest column of I - A DF {worst:.3e} {'ok' if worst < 1e-6 else 'FAIL'}  "
+          f"({time.time() - t0:.0f} s, peak {ns.peak_GB():.2f} GB)", flush=True)
+    return 0 if worst < 1e-6 else 1
+
+
 def check_delta(record, mutate_delta=None):
     r = json.load(open(record))
     if "Delta_mid" not in r: print("Delta: no enclosure, the radii polynomial did not close"); return False
@@ -202,9 +231,12 @@ def main():
             v.add_argument("--probe", type=int, default=0); v.add_argument("--keep", default=None); v.add_argument("--delta", default=None)
     o = sub.add_parser("polish"); o.add_argument("src"); o.add_argument("out"); o.add_argument("--blk", required=True)
     o.add_argument("--keep", required=True); o.add_argument("--steps", type=int, default=6)
+    i = sub.add_parser("inverse"); i.add_argument("path"); i.add_argument("--blk", required=True); i.add_argument("--keep", required=True)
+    i.add_argument("--kappa", default="5,4,16")
     a = p.parse_args(); ints = lambda s: tuple(int(x) for x in s.split(",")); floats = lambda s: tuple(float(x) for x in s.split(","))
     if a.cmd == "centre": return centre(a.src, a.out, Fraction(a.rho), a.grid, a.mutate)
     if a.cmd == "polish": return polish(a.src, a.out, ints(a.blk), a.keep, a.steps)
+    if a.cmd == "inverse": return inverse(a.path, ints(a.blk), floats(a.kappa), a.keep)
     ns = load(a.path)
     if a.cmd == "block": return 0 if ns.block_only(a.path, ints(a.blk), floats(a.kappa), a.Jw, a.Mw, a.mutate, a.out) else 1
     out = a.out or os.path.splitext(a.path)[0] + "_record.json"
