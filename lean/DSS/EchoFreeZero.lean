@@ -17,6 +17,8 @@ N → k from above and C(N) (N − k − 1) → −R_(k+1)/2 as N → (k + 1) fr
   It stands for the analytic coordinates at the node (Poincaré's theorem for N not whole, Dulac's with a parameter near
   a whole N, step 2 and 3) and for the continuity of C in N; none of it is proved in Lean. `limit_of_rep` and
   `normalForm_of_data` derive `NormalForm` from it.
+* `Cmodel`, `Cmodel_data`: C(N) = −R_k/(2 (N − k)) + R_(k+1)/(2 (k + 1 − N)) on (k, k + 1) satisfies `NormalFormData` for
+  every n and k₀ (the hypothesis is not empty; it is the shape of step 3, not the center's constant).
 * `echoFree_zeros`: for 1 < n < 4, k₀ > 1 and k₀ > 2/(4 − n), `NormalFormData n C k₀` gives a zero N_j of C in
   (k₀ + j, k₀ + j + 1) for every j, strictly increasing and unbounded.
 * `echoFree_rsq`: with Q = 1 − n/(2N) and r² = n Q, r² at the zeros tends to n from below.
@@ -147,6 +149,79 @@ theorem normalForm_of_data {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (H : NormalF
     have := limit_of_rep hξ hρ hρk hη hC
     push_cast at this
     exact this.mono_left (nhdsWithin_mono _ (fun x hx => ne_of_lt hx))
+
+/-- A model with the two poles of step 3: C(N) = −R_k/(2 (N − k)) + R_(k+1)/(2 (k + 1 − N)) for k = ⌊N⌋. -/
+def Cmodel (n N : ℝ) : ℝ :=
+  -(Rk n ⌊N⌋₊) / (2 * (N - ⌊N⌋₊)) + Rk n (⌊N⌋₊ + 1) / (2 * ((⌊N⌋₊ : ℝ) + 1 - N))
+
+theorem Cmodel_of_mem {n N : ℝ} {k : ℕ} (h0 : (k : ℝ) ≤ N) (h1 : N < k + 1) :
+    Cmodel n N = -(Rk n k) / (2 * (N - k)) + Rk n (k + 1) / (2 * ((k : ℝ) + 1 - N)) := by
+  have hf : ⌊N⌋₊ = k := (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg k) h0)).2 ⟨h0, h1⟩
+  simp [Cmodel, hf]
+
+/-- **Non-vacuity.** `Cmodel` satisfies `NormalFormData` for every n and k₀ (with ξ₀ = 1, ρ = −R_k and η the rest). -/
+theorem Cmodel_data (n : ℝ) (k₀ : ℕ) : NormalFormData n (Cmodel n) k₀ := by
+  refine ⟨fun k _ => ?_, fun k _ => ?_⟩
+  · have hon : EqOn (Cmodel n) (fun N => -(Rk n k) / (2 * (N - k)) + Rk n (k + 1) / (2 * ((k : ℝ) + 1 - N)))
+        (Ioo (k : ℝ) (k + 1)) := fun N hN => Cmodel_of_mem hN.1.le hN.2
+    refine ContinuousOn.congr ?_ hon
+    refine ContinuousOn.add (ContinuousOn.div continuousOn_const (by fun_prop) fun N hN => ?_)
+      (ContinuousOn.div continuousOn_const (by fun_prop) fun N hN => ?_)
+    · have := hN.1; intro h; linarith
+    · have := hN.2; intro h; linarith
+  · refine ⟨1, |Rk n (k + 1)| + |Rk n (k - 1)|, fun N => Cmodel n N - Rk n k / (2 * ((k : ℝ) - N)),
+      fun _ => -(Rk n k), one_pos, continuousAt_const, rfl, ?_, ?_⟩
+    · filter_upwards [Ioo_mem_nhds (show (k : ℝ) - 1 / 2 < k by linarith) (show (k : ℝ) < k + 1 / 2 by linarith)]
+        with N hN
+      have hA : 0 ≤ |Rk n (k + 1)| := abs_nonneg _
+      have hB : 0 ≤ |Rk n (k - 1)| := abs_nonneg _
+      by_cases hge : (k : ℝ) ≤ N
+      · rw [Cmodel_of_mem hge (by linarith [hN.2])]
+        have e : -(Rk n k) / (2 * (N - k)) + Rk n (k + 1) / (2 * ((k : ℝ) + 1 - N)) -
+            Rk n k / (2 * ((k : ℝ) - N)) = Rk n (k + 1) / (2 * ((k : ℝ) + 1 - N)) := by
+          rcases eq_or_lt_of_le hge with h | h
+          · rw [← h]; simp
+          · have h1 : N - k ≠ 0 := by linarith
+            have h2 : (k : ℝ) - N ≠ 0 := by linarith
+            field_simp
+            ring
+        rw [e, abs_div]
+        have hd : 1 ≤ |2 * ((k : ℝ) + 1 - N)| := by
+          rw [abs_of_pos (by linarith [hN.2])]; linarith [hN.2]
+        calc |Rk n (k + 1)| / |2 * ((k : ℝ) + 1 - N)| ≤ |Rk n (k + 1)| := div_le_self hA hd
+          _ ≤ _ := by linarith
+      · push Not at hge
+        rcases Nat.eq_zero_or_pos k with hk0 | hk0
+        · subst hk0
+          have hN0 : N ≤ 0 := by simpa using hge.le
+          have hf : ⌊N⌋₊ = 0 := Nat.floor_of_nonpos hN0
+          have e : Cmodel n N - Rk n 0 / (2 * (((0 : ℕ) : ℝ) - N)) = Rk n (0 + 1) / (2 * (1 - N)) := by
+            simp only [Cmodel, hf, Nat.cast_zero, zero_add, zero_sub, sub_zero]
+            have h1 : N ≠ 0 := by
+              intro h; simp at hge; linarith
+            field_simp
+            ring
+          rw [e, abs_div]
+          have hd : 1 ≤ |2 * (1 - N)| := by rw [abs_of_pos (by linarith)]; linarith
+          calc |Rk n (0 + 1)| / |2 * (1 - N)| ≤ |Rk n (0 + 1)| := div_le_self hA hd
+            _ ≤ _ := by linarith [hB]
+        · have hkr : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
+            rw [Nat.cast_sub hk0]; simp
+          have h0 : ((k - 1 : ℕ) : ℝ) ≤ N := by rw [hkr]; linarith [hN.1]
+          have h1 : N < ((k - 1 : ℕ) : ℝ) + 1 := by rw [hkr]; linarith
+          have hk1 : k - 1 + 1 = k := by omega
+          have e : Cmodel n N - Rk n k / (2 * ((k : ℝ) - N)) = -(Rk n (k - 1)) / (2 * (N - ((k - 1 : ℕ) : ℝ))) := by
+            rw [Cmodel_of_mem h0 h1, hk1, hkr]
+            have h2 : (k : ℝ) - N ≠ 0 := by linarith
+            have h3 : ((k : ℝ) - 1 + 1 - N) = (k : ℝ) - N := by ring
+            rw [h3]
+            ring
+          rw [e, abs_div, abs_neg]
+          have hd : 1 ≤ |2 * (N - ((k - 1 : ℕ) : ℝ))| := by
+            rw [hkr, abs_of_pos (by linarith [hN.1])]; linarith [hN.1]
+          calc |Rk n (k - 1)| / |2 * (N - ((k - 1 : ℕ) : ℝ))| ≤ |Rk n (k - 1)| := div_le_self hB hd
+            _ ≤ _ := by linarith
+    · exact Filter.Eventually.of_forall fun N => by simp only [Real.one_rpow]; ring
 
 /-- One zero in each (k, k + 1), k ≥ k₀. -/
 theorem zero_in_gap {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : n < 4) (hk1 : 1 < k₀)
