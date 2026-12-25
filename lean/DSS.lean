@@ -139,3 +139,4 @@ import DSS.NKSmooth
 import DSS.NKCheb
 import DSS.NKBern
 import DSS.NKBoxStep
+import DSS.NKSzego
