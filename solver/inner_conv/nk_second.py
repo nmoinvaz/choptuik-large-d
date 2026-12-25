@@ -330,10 +330,514 @@ def corr(kern, g, sh, nj, Mw):
     return out
 
 
+# ---- the block in double-double and real coordinates (--dd) ----
+#
+# DF commutes with x(j, mu) -> conj x(j, -mu), so in the coordinates x(j, +-m) = a +- i b it is a real matrix of the
+# same size.  Rounding A to float64 alone leaves |I - A DF| near U |A| |DF|, so A is a pair A + Al of float64 matrices
+# and DF is kept in double-double.  R = I - A DF then needs a product far beyond float64.  Ozaki's splitting does it with six float64 products: A = A0 + A1 + Ar and the same for
+# DF, where the leading parts keep so few bits of their row's (column's) largest entry that A0 D0, A0 D1 and A1 D0 are
+# exact in any order of summation.  This trusts the BLAS to form each entry as a classical sum of products in IEEE
+# double (no Strassen).  Only the three other products round; gam(m + 6) times their absolute values bounds that.
+
+EPS_OP = 2.0 ** -98        # relative error of an operand, or of an elementwise step, in double-double
+DD_BLOCK = 512             # columns of DF (counted as complex pairs) formed and multiplied at a time
+REFINE_TO, REFINE_MAX = 1e-6, 5     # A is refined until the largest column of I - A DF is below the first, or stalls
+
+
+def md():
+    import multidouble
+    return multidouble
+
+
+def add2(x, y): return md().dd_add(x[0], x[1], y[0], y[1])
+
+
+def neg2(x): return (-x[0], -x[1])
+
+
+def mul2(x, y):
+    p, e = md().two_prod(x[0], y[0])
+    return md().two_sum(p, e + (x[0] * y[1] + x[1] * y[0]))
+
+
+def cmul2(a, b):
+    """product of complex numbers given as (re, im) pairs of double-doubles"""
+    return (add2(mul2(a[0], b[0]), neg2(mul2(a[1], b[1]))), add2(mul2(a[0], b[1]), mul2(a[1], b[0])))
+
+
+def cdd_int(p):
+    """pair of integer arrays on the grid 2^-S -> complex double-double"""
+    def one(a):
+        hi = np.array(a, dtype=float)
+        lo = np.vectorize(lambda x, h: float(int(x) - int(h)), otypes=[float])(a, hi)
+        return (np.ldexp(hi, -S), np.ldexp(lo, -S))
+    return (one(p[0]), one(p[1]))
+
+
+def cdd_acb(a):
+    """object array of acb balls -> complex double-double of the midpoints; the radii must be negligible"""
+    from flint import acb, arb
+    out = [np.zeros(a.shape) for _ in range(4)]
+    for idx in np.ndindex(*a.shape):
+        z = acb(a[idx])
+        for k, x in enumerate((z.real, z.imag)):
+            mid = x.mid(); h = float(mid); out[2 * k][idx] = h; out[2 * k + 1][idx] = float(mid - arb(h))
+            assert float(x.rad()) <= 2.0 ** -200 * (abs(h) + 1), "a ball of the exact products is too wide"
+    return ((out[0], out[1]), (out[2], out[3]))
+
+
+def pick(f, fun):
+    """apply fun (an array -> array) to the four parts of a complex double-double"""
+    return ((fun(f[0][0]), fun(f[0][1])), (fun(f[1][0]), fun(f[1][1])))
+
+
+def cmulmat(f, rj, rm, cj, cm): return pick(f, lambda a: mulmat(a, rj, rm, cj, cm))
+
+
+def coefs(a, j, m):
+    """a[j, m] for arrays j, m of a table with centered harmonics, 0 outside it"""
+    h = hw(a); ok = (j < a.shape[0]) & (np.abs(m) <= h)
+    return np.where(ok, a[np.clip(j, 0, a.shape[0] - 1), np.clip(h + m, 0, 2 * h)], 0)
+
+
+def l1(f):
+    """|Re| + |Im| of the leading parts of a complex double-double"""
+    return np.abs(f[0][0]) + np.abs(f[1][0])
+
+
+def opsum(t, p):
+    """t: column sums of |g| over the columns reps then partners; the bound 2 (|g+| + |g-|) for the real columns a then b"""
+    n = len(p); out = t[:n].copy(); out[p] += t[n:]
+    return 2 * np.concatenate([out, out[p]])
+
+
+def oprow(v, p, pair):
+    """v = |g| on rows (representatives) and columns reps then partners: per real row (a then b), the largest
+    2 (|g+| + |g-|) over the columns"""
+    n = len(p); out = v[:, :n].copy(); out[:, p] += v[:, n:]; m = 2 * out.max(1)
+    return np.concatenate([m, m[pair]])
+
+
+class Sym:
+    """one set of coefficients (j, m), symmetric under m -> -m: its representatives m >= 0 and their real coordinates,
+    a for every representative, then b for those with m > 0"""
+
+    def __init__(s, j, m):
+        s.j, s.m = j[m >= 0], m[m >= 0]; s.pair = s.m > 0
+        s.nrep, s.npair = len(s.j), int(s.pair.sum()); s.nr = s.nrep + s.npair
+
+    def cols(s, sel=slice(None)):
+        """the complex columns (j, m) of the representatives in sel, then their partners (j, -m)"""
+        j, m, p = s.j[sel], s.m[sel], s.pair[sel]
+        return np.concatenate([j, j[p]]), np.concatenate([m, -m[p]]), p
+
+    def real(s, G, p):
+        """G: complex double-double, rows the representatives of s, columns as cols() of another set with pair mask p
+        -> the real matrix, rows the a of s then the b, columns the a of the other set then its b"""
+        n = len(p)
+        def one(part, k):
+            gp = tuple(x[:, :n] for x in part); gm = tuple(x[:, n:] for x in part)
+            return gp, gm
+        rp, rm_ = one(G[0], 0); ip, im_ = one(G[1], 1)
+        a_re = [x.copy() for x in rp]; a_im = [x.copy() for x in ip]
+        a_re[0][:, p], a_re[1][:, p] = add2((rp[0][:, p], rp[1][:, p]), rm_)
+        a_im[0][:, p], a_im[1][:, p] = add2((ip[0][:, p], ip[1][:, p]), im_)
+        b_re = neg2(add2((ip[0][:, p], ip[1][:, p]), neg2(im_)))              # Re i (g+ - g-)
+        b_im = add2((rp[0][:, p], rp[1][:, p]), neg2(rm_))
+        q = s.pair
+        return tuple(np.block([[a_re[k], b_re[k]], [a_im[k][q], b_im[k][q]]]) for k in (0, 1))
+
+
+class Coords:
+    """the real coordinates of the block: those of Y, of c, then omega"""
+
+    def __init__(s, B):
+        s.Y, s.c = Sym(B.yj, B.ym), Sym(B.cj, B.cm); s.n = B.n
+        assert s.Y.nr == B.nY and s.c.nr == B.nC
+        A_of, B_of, reps = np.zeros(s.n, int), np.full(s.n, -1), []
+        for t, js, ms, base, off in ((s.Y, B.yj, B.ym, 0, 0), (s.c, B.cj, B.cm, B.nY, s.Y.nr)):
+            where = {(j, m): base + i for i, (j, m) in enumerate(zip(js.tolist(), ms.tolist()))}
+            ib = 0
+            for ia, (j, m) in enumerate(zip(t.j.tolist(), t.m.tolist())):
+                for key in {(j, m), (j, -m)}: A_of[where[j, key[1]]] = off + ia
+                if m > 0:
+                    for key in ((j, m), (j, -m)): B_of[where[key]] = off + t.nrep + ib
+                    ib += 1
+        A_of[s.n - 1] = s.n - 1
+        s.A_of, s.B_of = A_of, B_of
+        key = np.stack([A_of, B_of]); _, first, inv = np.unique(key, axis=1, return_index=True, return_inverse=True)
+        s.rep_a, s.rep_b, s.of = A_of[first], B_of[first], inv.ravel()      # complex index i is representative of[i]
+        order = np.argsort(s.rep_a); s.rep_a, s.rep_b = s.rep_a[order], s.rep_b[order]
+        s.of = np.argsort(order)[s.of]
+        p = s.rep_b >= 0; s.ra, s.rb, s.r1 = s.rep_a[p], s.rep_b[p], s.rep_a[~p]; s.nrep = len(s.rep_a)
+        s.plus = np.concatenate([B.ym >= 0, B.cm >= 0, [True]])                  # x(+m), x(j, 0) and omega
+        of_pairs = lambda sel: (i := np.where(sel & (B_of >= 0))[0])[np.argsort(A_of[i])]
+        s.ip, s.im, s.i1 = of_pairs(s.plus), of_pairs(~s.plus), np.where(B_of < 0)[0]
+
+    def columns(s, reps):
+        """the real columns of the representatives reps: all their a, then the b of the pairs"""
+        p = s.rep_b[reps] >= 0
+        return np.concatenate([s.rep_a[reps], s.rep_b[reps][p]]), p
+
+    def weights(s, w):
+        """the weights of the real coordinates from those of the complex ones"""
+        out = np.ones(s.n); out[s.A_of] = w; out[s.B_of[s.B_of >= 0]] = w[s.B_of >= 0]
+        return out
+
+    def norms(s, M, p):
+        """complex l1 norms of the columns whose real columns (as columns() lists them) are M: M holds R in real
+        coordinates, the result is the column sum of |U R U^-1| for x(+m) (equal for x(-m))"""
+        n = len(p); ra, rb, r1 = s.ra, s.rb, s.r1
+        Ca = M[:, :n]; out = np.zeros(n)
+        x, z = Ca[:, p], M[:, n:]
+        out[p] = 0.5 * (np.hypot(x[ra] + z[rb], x[rb] - z[ra]).sum(0) + np.hypot(x[ra] - z[rb], z[ra] + x[rb]).sum(0))
+        out[p] += 0.5 * np.hypot(x[r1], z[r1]).sum(0)
+        x = Ca[:, ~p]
+        out[~p] = 2 * np.hypot(x[ra], x[rb]).sum(0) + np.abs(x[r1]).sum(0)
+        a = np.abs(M).sum(0); slack = a[:n].copy(); slack[p] += a[n:]
+        return out * INF + 8 * U * slack                                   # the last term: cancellation inside hypot
+
+    def bound(s, cs, p):
+        """an upper bound of the same norms from the column sums cs of a bound of |R| in real coordinates"""
+        n = len(p); out = cs[:n].copy(); out[p] += cs[n:]; out[~p] *= 2
+        return out * INF
+
+
+class RealInverse:
+    """A = U A_r U^-1 applied to a complex vector, for Probe; A_r = Ar + Al"""
+
+    def __init__(s, Ar, Al, C): s.Ar, s.Al, s.C = Ar, np.broadcast_to(Al, Ar.shape), C
+
+    def __matmul__(s, x):
+        C = s.C; ip, im, i1 = C.ip, C.im, C.i1; u = np.zeros(C.n, complex); out = np.zeros(C.n, complex)
+        u[C.A_of[i1]] = x[i1]; u[C.A_of[ip]] = (x[ip] + x[im]) / 2; u[C.B_of[ip]] = (x[ip] - x[im]) / 2j
+        apply = lambda v: md().dd_matvec(s.Ar, s.Al, v, np.zeros_like(v))[0]
+        y = apply(u.real) + 1j * apply(u.imag)
+        out[i1] = y[C.A_of[i1]]
+        out[ip] = y[C.A_of[ip]] + 1j * y[C.B_of[ip]]; out[im] = y[C.A_of[ip]] - 1j * y[C.B_of[ip]]
+        return out
+
+
+def split(M, axis, beta):
+    """M = P + rest exactly, P on a grid of its row's (axis 1) or column's (axis 0) largest entry, beta bits long"""
+    mu = np.max(np.abs(M), axis=axis, keepdims=True); e = np.frexp(mu)[1]
+    sig = np.where(mu > 0, np.ldexp(1.0, e + 53 - beta), 0.0)
+    P = (M + sig) - sig
+    return P, M - P
+
+
+class Left:
+    """the left operand of an accurate product, split once"""
+
+    def __init__(s, Xh, Xl, m):
+        s.beta = (53 - int(np.ceil(np.log2(m)))) // 2 - 1; s.m = m
+        X0, r = split(Xh, 1, s.beta); X1, r = split(r, 1, s.beta)
+        if Xl is not None: r = r + Xl
+        s.P = [np.ascontiguousarray(x) for x in (X0, X1, r)]
+
+    def abs_sums(s, w=None):
+        """column sums of |part| (w: row weights)"""
+        return [np.abs(x).sum(0) if w is None else w @ np.abs(x) for x in s.P]
+
+    def times(s, Zh, Zl):
+        """(hi, lo) of X (Zh + Zl) and the three parts of Z that went into the rounded products"""
+        Z0, r = split(Zh, 0, s.beta); Z1, r2 = split(r, 0, s.beta)
+        parts = (r2 + Zl, r + Zl, Zh + Zl)                                     # paired with X0, X1, Xr
+        X0, X1, Xr = s.P
+        hi = X0 @ Z0; lo = np.zeros_like(hi)
+        for x, z in ((X0, Z1), (X1, Z0)):
+            hi, e = md().two_sum(hi, x @ z); lo += e
+        for x, z in zip(s.P, parts): lo += x @ z
+        hi, lo = md().two_sum(hi, lo)
+        return hi, lo, parts
+
+
+class BlockDD:
+    """the block's matrix in double-double, its approximate inverse A as a pair of float64 matrices, v, the column norms
+    of I - A DF and the bound of what those norms miss"""
+
+    def __init__(s, b, mutate=None, show=True):
+        import time
+        s.b, s.mut = b, mutate; s.C = Coords(b.B); t0 = time.time()
+        cen = b.cen; M = cen.M
+        for re, im in (cen.Yi, cen.ci):
+            assert (re[:, ::-1] == re).all() and (im[:, ::-1] == -im).all(), "the center is not symmetric under mu -> -mu"
+        def say(msg):
+            if show: print(f"  dd: {msg} ({time.time() - t0:.0f} s)", flush=True)
+        s.tables()
+        s.assemble(cen.wi)
+        say("DF formed")
+        if mutate == "ainv":
+            keep = s.Dh, s.Dl, s.form
+            s.assemble(cen.wi + int(round(1e-3 * cen.wi)))
+            A = np.linalg.inv(s.Dh); s.Dh, s.Dl, s.form = keep
+        else:
+            A = np.linalg.inv(s.Dh)
+        s.checks = s.sample()
+        if mutate == "dfent":
+            k = s.C.columns(np.array([s.checks[0]]))[0][0]; i = int(np.abs(s.Dh[:, k]).argmax())
+            s.Dh[i, k] *= 1 + 1e-10
+        say("float64 inverse")
+        R, rnd, worst = s.residual_all(A, None); s.R0max = worst; s.history = [worst]
+        say(f"largest column of I - A DF before the refinement {worst:.3e}")
+        Al = None
+        if mutate not in ("norefine", "ainv"):
+            # the first step solves (I - R) A' = A, which a column of R above 1 does not stop; then A <- A + R A, A a pair
+            A = np.linalg.solve(np.eye(s.C.n) - R, A) if worst > 0.5 else A + R @ A
+            for it in range(REFINE_MAX):
+                R = None; R, rnd, worst = s.residual_all(A, Al); s.history.append(worst)
+                say(f"after step {it + 1} the largest column is {worst:.3e}")
+                if worst < REFINE_TO or worst > 0.5 * s.history[-2] or it == REFINE_MAX - 1: break
+                hi, lo = md().two_sum(A, R @ A)
+                A, Al = md().two_sum(hi, lo if Al is None else lo + Al)
+        s.A, s.Al = A, np.zeros((1, 1)) if Al is None else Al
+        s.v = np.empty(s.C.nrep); lo_sums = None if Al is None else np.abs(Al).sum(0)
+        for reps, cols, p in s.blocks():
+            s.v[reps] = s.C.norms(A[:, cols], p)
+            if Al is not None: s.v[reps] += s.C.bound(lo_sums[cols], p)
+        s.final(R, rnd); say("column norms of I - A DF and their bounds")
+
+    # ---- DF ----
+
+    def tables(s):
+        from flint import acb, arb, ctx
+        b, B = s.b, s.b.B; ctx.prec = PREC
+        rho = arb(b.cen.rho_num) / b.cen.rho_den
+        s.c = cdd_int(b.cen.ci); s.Yc = cdd_int(b.cen.Yi)
+        s.q = {k: cdd_acb(b.e[k]) for k in ("P1", "Z", "Y2", "Gw")}
+        s.rho_b = rho
+
+    def scalars(s, wi):
+        from flint import acb, arb, ctx
+        ctx.prec = PREC; w = arb(wi) * arb(2) ** (-S)
+        def al(j, m): return 1 / acb(2 * j + 1, m * w)
+        def be(j, m): return acb(2 * j) / acb(2 * j, m * w) / s.rho_b
+        def table(fun, js, ms):
+            a = np.empty((len(js), 1), dtype=object)
+            for i, (j, m) in enumerate(zip(js.tolist(), ms.tolist())): a[i, 0] = fun(j, m)
+            return cdd_acb(a)
+        return al, be, table
+
+    def assemble(s, wi):
+        """s.Dh, s.Dl: DF in real coordinates, weighted; s.form: the terms (r, t) of |error of DF| <= sum r_i t_k"""
+        from flint import arb
+        b, B, C = s.b, s.b.B, s.C; al_f, be_f, table = s.scalars(wi)
+        Y, c = C.Y, C.c
+        e = np.arange(-B.ME, B.ME + 1); e = e[(e % 2 == 1) & (e >= 0)]
+        jj, mm = np.meshgrid(np.arange(1, B.JB + 2), e, indexing="ij"); E = Sym(jj.ravel(), mm.ravel())
+        al = table(al_f, Y.j, Y.m); be = table(be_f, E.j, E.m)
+        ej, em, _ = E.cols(); n = C.n
+        # T2: columns the whole e set, rows the representatives of Y
+        kj, km, p = E.cols(); T2 = cmulmat(s.c, Y.j, Y.m, kj - 1, km)
+        Xop = oprow(l1(T2), p, Y.pair)
+        X = Y.real(T2, p); del T2
+        L = Left(X[0], X[1], E.nr); Xabs = [np.abs(x).max(1) for x in L.P]; del X
+        Dh = np.zeros((n, n)); Dl = np.zeros((n, n))
+        sc = [np.zeros(n) for _ in range(3)]; s_op = np.zeros(n); r_dir = np.zeros(n)
+        for sel_set, offset, src in ((Y, 0, s.c), (c, Y.nr, s.Yc)):
+            for lo_ in range(0, sel_set.nrep, DD_BLOCK):
+                sel = slice(lo_, lo_ + DD_BLOCK); kj, km, p = sel_set.cols(sel)
+                T1 = cmulmat(src, E.j, E.m, kj, km)
+                T1 = cmul2(be, T1)
+                op = opsum(l1(T1).sum(0), p); Z = E.real(T1, p); del T1
+                col = np.concatenate([offset + np.arange(sel_set.nrep)[sel],
+                                      offset + sel_set.nrep + (np.cumsum(sel_set.pair) - 1)[sel][p]])
+                hi, lo, parts = L.times(Z[0], Z[1])
+                for k in range(3): sc[k][col] = np.abs(parts[k]).sum(0)
+                s_op[col] = op
+                if src is s.Yc:
+                    zz = cmulmat(s.q["Z"], Y.j, Y.m, kj, km); zr = Y.real(zz, p)
+                    r_dir[:Y.nr] = np.maximum(r_dir[:Y.nr], oprow(l1(zz), p, Y.pair))
+                    hi, lo = add2((hi, lo), zr)
+                Dh[np.ix_(np.arange(Y.nr), col)], Dl[np.ix_(np.arange(Y.nr), col)] = hi, lo
+        # al on the Y rows: (a, b) -> (al_re a - al_im b, al_im a + al_re b)
+        q = Y.pair; assert q.all()
+        m1 = Y.nrep
+        ar = (al[0][0], al[0][1]); ai = (al[1][0], al[1][1])
+        for lo_ in range(0, n, 2 * DD_BLOCK):
+            k = slice(lo_, lo_ + 2 * DD_BLOCK)
+            a = (Dh[:m1, k].copy(), Dl[:m1, k].copy()); bb = (Dh[m1:Y.nr, k].copy(), Dl[m1:Y.nr, k].copy())
+            Dh[:m1, k], Dl[:m1, k] = add2(mul2(ar, a), neg2(mul2(ai, bb)))
+            Dh[m1:Y.nr, k], Dl[m1:Y.nr, k] = add2(mul2(ai, a), mul2(ar, bb))
+        # c rows: 0.5 rho/p P(p - 1) and 0.25 rho/p Y2(p - 1)
+        ok = c.j >= 1; rr = np.where(ok, c.j - 1, 0)
+        for sel_set, offset, key, fac in ((Y, 0, "P1", "0.5"), (c, Y.nr, "Y2", "0.25")):
+            pw = table(lambda j, m: acb_real(arb(fac) * s.rho_b / j) if j >= 1 else acb_real(arb(0)), c.j, c.m)[0]
+            for lo_ in range(0, sel_set.nrep, DD_BLOCK):
+                sel = slice(lo_, lo_ + DD_BLOCK); kj, km, p = sel_set.cols(sel)
+                T = cmulmat(s.q[key], rr, c.m, kj, km)
+                T = tuple(mul2(pw, T[k]) for k in (0, 1))
+                rows = Y.nr + np.arange(c.nr); r_dir[rows] = np.maximum(r_dir[rows], oprow(l1(T), p, c.pair))
+                col = np.concatenate([offset + np.arange(sel_set.nrep)[sel],
+                                      offset + sel_set.nrep + (np.cumsum(sel_set.pair) - 1)[sel][p]])
+                hi, lo = c.real(T, p)
+                Dh[np.ix_(Y.nr + np.arange(c.nr), col)], Dl[np.ix_(Y.nr + np.arange(c.nr), col)] = hi, lo
+        # the omega column
+        Gw = s.q["Gw"]
+        g = pick(Gw, lambda a: coefs(a, Y.j, Y.m))
+        Dh[:Y.nr, n - 1] = np.concatenate([g[0][0], g[1][0]]); Dl[:Y.nr, n - 1] = np.concatenate([g[0][1], g[1][1]])
+        # DF = I - G, and the gauge row Y(0, 1) + Y(0, -1) = 2 a
+        rowmax = np.abs(Dh).max(1)
+        Dh *= -1; Dl *= -1
+        d = np.arange(n - 1)
+        Dh[d, d], Dl[d, d] = add2((Dh[d, d], Dl[d, d]), (np.ones(n - 1), np.zeros(n - 1)))
+        i01 = int(np.where((Y.j == 0) & (Y.m == 1))[0][0])
+        Dh[n - 1, i01] = 2.0
+        # weights: row i by d_i, column k by 1 / d_k
+        dw = C.weights(B.weights()); inv, inv_lo = reciprocal(dw)
+        for lo_ in range(0, n, 2 * DD_BLOCK):
+            i = slice(lo_, lo_ + 2 * DD_BLOCK)
+            h, l = mul2((Dh[i], Dl[i]), (dw[i][:, None], np.zeros((1, 1))))
+            Dh[i], Dl[i] = mul2((h, l), (inv[None, :], inv_lo[None, :]))
+        # |error of DF| <= sum r_i t_k
+        gm = gam(E.nr + 8)
+        form = []
+        amax = np.abs(al[0][0]).ravel() + np.abs(al[1][0]).ravel()
+        def yrows(r):
+            out = np.zeros(n); two = amax * (r[:m1] + r[m1:]) * INF; out[:m1] = two; out[m1:Y.nr] = two
+            return out * dw
+        for k in range(3): form.append((yrows(Xabs[k]) * gm, sc[k] * inv))
+        form.append((yrows(Xop) * EPS_OP * 8, s_op * inv))
+        form.append((yrows(r_dir[:Y.nr]) * EPS_OP * 8, inv))
+        r_c = r_dir.copy(); r_c[:Y.nr] = 0
+        form.append(((r_c + rowmax + 1) * dw * EPS_OP * 8, inv))
+        s.Dh, s.Dl, s.form = Dh, Dl, form
+
+    # ---- R ----
+
+    def blocks(s):
+        for lo_ in range(0, s.C.nrep, DD_BLOCK):
+            reps = np.arange(lo_, min(lo_ + DD_BLOCK, s.C.nrep)); cols, p = s.C.columns(reps)
+            yield reps, cols, p
+
+    def residual_all(s, Ah, Al):
+        """I - (Ah + Al) DF, the column sums of the bound of its product's rounding, and its largest complex column"""
+        n = s.C.n; L = Left(Ah, None, n); sums = L.abs_sums(); wl = None if Al is None else np.abs(Al).sum(0)
+        R, rnd, worst = np.empty((n, n)), np.empty(n), 0.0
+        for reps, cols, p in s.blocks():
+            Dh = np.ascontiguousarray(s.Dh[:, cols])
+            low = np.zeros((n, len(cols))) if s.mut == "noterm" else np.ascontiguousarray(s.Dl[:, cols])
+            hi, lo, parts = L.times(Dh, low)
+            r = -hi; r[cols, np.arange(len(cols))] += 1; r -= lo
+            e = sum(a @ np.abs(z) for a, z in zip(sums, parts)) * gam(n + 8)
+            e += 16 * U * U * (sum(sums) @ np.abs(Dh))                      # the two_sum errors added into lo
+            e += 4 * U * np.abs(lo).sum(0)
+            if Al is not None:
+                t = Al @ Dh; r -= t                                           # Al Dl is dropped: below U |Al| |Dh|
+                e += (gam(n + 8) + 2 * U) * (wl @ np.abs(Dh)) + 4 * U * np.abs(t).sum(0)
+            R[:, cols] = r; rnd[cols] = e; worst = max(worst, s.C.norms(r, p).max())
+        return R, rnd, float(worst)
+
+    def final(s, R, rnd):
+        C = s.C
+        a_abs = np.abs(s.A).sum(0) + (np.abs(s.Al).sum(0) if s.Al.shape[0] > 1 else 0)
+        wform = [(a_abs @ r, t) for r, t in s.form]
+        colR, err = np.zeros(C.nrep), np.zeros(C.nrep)
+        for reps, cols, p in s.blocks():
+            colR[reps] = C.norms(R[:, cols], p)
+            real = rnd[cols] + sum(w * t[cols] for w, t in wform)
+            err[reps] = C.bound(real, p) + 4 * U * colR[reps]
+        s.colR_rep, s.err_rep = colR, err; s.a_abs = a_abs
+        s.kept = {k: R[:, C.columns(np.array([k]))[0]].copy() for k in set(s.checks + [int(np.argmax(colR + err))])}
+
+    def sample(s):
+        rng = np.random.default_rng(1); return [int(x) for x in rng.choice(s.C.nrep, 3, replace=False)]
+
+    # ---- the check of a few columns by another route ----
+
+    def exact_column(s, i):
+        """column i (complex index) of DF at the center as acb balls, from acb_poly products"""
+        from flint import acb, arb, ctx
+        b, B, cen = s.b, s.b.B, s.b.cen; ctx.prec = 300
+        n, nY = B.n, B.nY; out = np.empty(n, dtype=object); out[:] = acb(0)
+        if i == n - 1:
+            g = b.e["Gw"]; m = hw(g)
+            for k in range(nY):
+                j, mu = int(B.yj[k]), int(B.ym[k])
+                if j < g.shape[0] and abs(mu) <= m: out[k] = -acb(g[j, m + mu])
+            return out
+        rho = arb(cen.rho_num) / cen.rho_den; w = arb(cen.wi) * arb(2) ** (-S)
+        isY = i < nY
+        j0, m0 = (int(B.yj[i]), int(B.ym[i])) if isY else (int(B.cj[i - nY]), int(B.cm[i - nY]))
+        c = to_acb(cen.ci, S); M = hw(c); ME = B.ME; J = B.JB + 1
+        def window(a, jlo, mlim):
+            """rows jlo .. jlo + J - 1, |m| <= mlim of the table a shifted by (j0, m0)"""
+            out_ = np.empty((J, 2 * mlim + 1), dtype=object); out_[:] = acb(0); h = hw(a)
+            for r in range(J):
+                jj = r + jlo - j0
+                if 0 <= jj < a.shape[0]:
+                    lo_ = max(-mlim, m0 - h); hi_ = min(mlim, m0 + h)
+                    if lo_ <= hi_: out_[r, mlim + lo_:mlim + hi_ + 1] = a[jj, h + lo_ - m0:h + hi_ - m0 + 1]
+            return out_
+        be = np.empty((J, 2 * ME + 1), dtype=object)
+        for r in range(J):
+            for t in range(-ME, ME + 1): be[r, ME + t] = acb(2 * (r + 1)) / acb(2 * (r + 1), t * w) / rho
+        inner = window(c if isY else to_acb(cen.Yi, S), 1, ME) * be            # B(shift): rows e_j = 1 .. JB + 1
+        dy = conv_acb(c[:J], inner)
+        if not isY:
+            z = window(b.e["Z"], 0, B.MB)
+        mc = (dy.shape[1] - 1) // 2
+        for k in range(nY):
+            j, mu = int(B.yj[k]), int(B.ym[k])
+            v = dy[j, mc + mu] if abs(mu) <= mc else acb(0)
+            if not isY: v = v + z[j, B.MB + mu]
+            out[k] = -v / acb(2 * j + 1, mu * w)
+        src = b.e["P1"] if isY else b.e["Y2"]; h = hw(src); fac = arb("0.5") if isY else arb("0.25")
+        for k in range(B.nC):
+            p, mu = int(B.cj[k]), int(B.cm[k]); r = p - 1 - j0; t = mu - m0
+            if p >= 1 and 0 <= r < src.shape[0] and abs(t) <= h: out[nY + k] = -fac * rho / p * acb(src[r, h + t])
+        out[i] += 1
+        if isY and j0 == 0 and abs(m0) == 1: out[n - 1] += 1
+        return out
+
+    def check(s, show=True):
+        """I - A DF of the sampled and the worst columns, with DF from exact_column and the product from multidouble's
+        dd_matvec (exact sums): each must lie within err of the column used"""
+        C, b, B = s.C, s.b, s.b.B; n = C.n; ok = True; worst = 0.0
+        dw = C.weights(B.weights()); inv, inv_lo = reciprocal(dw)
+        for k in sorted(s.kept):
+            idx = np.where(C.of == k)[0]
+            cols, p = C.columns(np.array([k]))
+            if p[0]:
+                plus, minus = (idx[C.plus[idx]][0], idx[~C.plus[idx]][0])
+                up, um = cdd_acb(s.exact_column(plus)), cdd_acb(s.exact_column(minus))
+                a = tuple(add2(up[q], um[q]) for q in (0, 1))
+                bb = (neg2(add2(up[1], neg2(um[1]))), add2(up[0], neg2(um[0])))
+                complex_cols = (a, bb)
+            else:
+                complex_cols = (cdd_acb(s.exact_column(idx[0])),)
+            diff = np.empty((n, len(cols))); ref_abs = np.zeros(len(cols))
+            for t, col in enumerate(complex_cols):
+                hi, lo = np.zeros(n), np.zeros(n)
+                for q, rows in enumerate((C.A_of, C.B_of)):                    # a rows take Re, b rows take Im
+                    i = np.where(C.plus & (rows >= 0))[0]
+                    hi[rows[i]], lo[rows[i]] = col[q][0][i], col[q][1][i]
+                hi, lo = mul2((hi, lo), (dw, np.zeros(n)))
+                hi, lo = mul2((hi, lo), (inv[cols[t]], inv_lo[cols[t]]))
+                eh, el = md().dd_matvec(s.A, np.broadcast_to(s.Al, s.A.shape), hi, lo)
+                r = -eh; r[cols[t]] += 1; r -= el
+                diff[:, t] = s.kept[k][:, t] - r; ref_abs[t] = s.a_abs @ np.abs(hi)
+            d = C.norms(diff, p)[0]; bd = s.err_rep[k] + 4 * U * s.colR_rep[k] + 2.0 ** -90 * ref_abs.sum()
+            worst = max(worst, d / bd); ok &= bool(d <= bd)
+            if show: print(f"  dd check, representative {k} (complex index {idx[0]}): |R - R_exact| {d:.3e}, bound {bd:.3e}, |R| {s.colR_rep[k]:.3e}" + ("" if d <= bd else "  OUTSIDE"))
+        return ok, float(worst)
+
+
+def reciprocal(d):
+    """1 / d as a double-double"""
+    hi = 1.0 / d; p, e = md().two_prod(hi, d)
+    return hi, ((1.0 - p) - e) / d
+
+
+def acb_real(x):
+    from flint import acb
+    return acb(x)
+
+
 class Bounds:
     """column bounds of A^dagger DG over the whole space, in the weighted norm |Y| + kappa |c| + |omega|"""
 
-    def __init__(s, cen, JB, MB, NB, kappa, Jw, Mw, mutate=None, kout=None, kfar=None):
+    def __init__(s, cen, JB, MB, NB, kappa, Jw, Mw, mutate=None, kout=None, kfar=None, dd=False):
         s.ko = float(kappa if kout is None else kout); s.kf = float(s.ko if kfar is None else kfar)
         s.cen, s.JB, s.MB, s.NB, s.kappa, s.Jw, s.Mw, s.mut = cen, JB, MB, NB, kappa, Jw, Mw, mutate
         s.rho = cen.rho_num / cen.rho_den; s.e = cen.exact(0.5 if mutate == "cexp" else 0.25)
@@ -341,7 +845,16 @@ class Bounds:
         s.YA = np.abs(np.array(cen.Yi[0], float) + 1j * np.array(cen.Yi[1], float)) * 2.0 ** -S * INF
         s.ZA, s.PA, s.Y2A = upper(s.e["Z"]), upper(s.e["P1"]), upper(s.e["Y2"])
         s.w = cen.wi * 2.0 ** -S
+        if dd:
+            Yf, cf, wf = cen.floats(); s.B = Block(Float(s.rho, wf), Yf, cf, JB, MB, NB, kappa); s.d = s.B.weights()
+            s.n, s.nY, s.nC = s.B.n, s.B.nY, s.B.nC
+            s.dd = D = BlockDD(s, mutate)
+            s.v = D.v[D.C.of]; s.Aw = RealInverse(D.A, D.Al, D.C)
+            om = D.exact_column(s.n - 1)[:s.nY]; s.domega = mids(om)
+            return
+        s.dd = None
         s.B, s.DF, s.d = float_block(cen, JB, MB, NB, kappa, s.e)
+        s.domega = s.DF[:s.B.nY, -1]
         if mutate == "ainv":
             fl = Float(s.rho, s.w * (1 + 1e-3)); Bm = Block(fl, *cen.floats()[:2], JB, MB, NB, kappa)
             DFm = Bm.assemble(fl.products(*cen.floats()[:2])); s.Aw = np.linalg.inv(s.d[:, None] * DFm / s.d[None, :])
@@ -388,6 +901,7 @@ class Bounds:
     def block_part(s):
         """per block column: the block rows (I - A_B DF_BB), the rounding of that product and of DF, and the tail rows"""
         n, B, k = s.n, s.B, s.kappa
+        if s.dd: return s.dd.colR_rep[s.dd.C.of], s.dd.err_rep[s.dd.C.of] * INF
         R = np.eye(n) - s.Aw @ s.DFw; colR = np.abs(R).sum(0) * INF
         fl = B.fl; q = exact_products(s.e)
         Gab = B.assemble(q, ab=True); Gab[np.arange(n - 1), np.arange(n - 1)] -= 1
@@ -558,7 +1072,7 @@ class Probe:
         Fp, Fm = (Centre(cen.Yi, cen.ci, cen.wi + sg * hi, *RHO).exact()["FY"] for sg in (1, -1))
         col = mids(Fm - Fp) * 2.0 ** (k - 1); jj = np.arange(col.shape[0])[:, None]; mm = np.arange(-hw(col), hw(col) + 1)[None, :]
         tail = np.abs(col)[~((jj <= B.JB) & (abs(mm) <= B.MB))].sum(); blk = col[B.yj, hw(col) + B.ym]
-        dev = np.abs(blk + b.DF[:B.nY, -1]).max() / max(np.abs(blk).max(), 1e-300)
+        dev = np.abs(blk + b.domega).max() / max(np.abs(blk).max(), 1e-300)
         return tail, out["tailw"], dev
 
     def run(s, out, count, seed=1, show=True):
@@ -606,12 +1120,44 @@ def original_radius(b, r):
     return lo
 
 
-def verify(centre, blk, kap, Jw, Mw, mutate=None, probe=0, out=None):
+def check_dd(b):
+    """the report of the double-double block and its check by the exact columns; returns (passed, the numbers)"""
+    import resource, sys
+    D = b.dd
+    good, worst = D.check()
+    res = dict(R0max=D.R0max, Rmax=float(D.colR_rep.max()), errmax=float(D.err_rep.max()), rounding=float((D.colR_rep + D.err_rep).max()),
+               vmax=float(D.v.max()), check_ok=good, check_worst=worst,
+               peak_GB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1e9 if sys.platform == "darwin" else 1e6))
+    print(f"  dd: |I - A DF| with the float64 inverse {D.R0max:.3e}, with A as used {res['Rmax']:.3e}; bound of what it misses {res['errmax']:.3e}")
+    print(f"  dd: rounding part (largest column) {res['rounding']:.3e}, max v {res['vmax']:.3e}, peak {res['peak_GB']:.2f} GB")
+    print(f"  dd check {'passes' if good else 'FAILS'} (largest difference/bound {worst:.3e})")
+    return good, res
+
+
+def block_only(centre, blk, kap, Jw, Mw, mutate=None, out=None):
+    """the block class alone, with the block in double-double; passes if its rounding part is below 0.01 and the check holds"""
+    import json, time
+    t0 = time.time(); cen = load_centre(centre)
+    b = Bounds(cen, *blk, kap[0], Jw, Mw, mutate=mutate, kout=kap[1], kfar=kap[2], dd=True)
+    print(f"block j<={blk[0]} |mu|<={blk[1]} |nu|<={blk[2]} (n = {b.n}), kappa {kap}, rho {cen.rho_num}/{cen.rho_den}, Jw {Jw}, Mw {Mw}, mutate {mutate}")
+    good, res = check_dd(b)
+    bY, bC, _ = b.window(True); colR, err = b.block_part(); B = b.B
+    leave = np.concatenate([bY[B.yj, Mw + B.ym], bC[B.cj, Mw + B.cm]])
+    res.update(leave=float(leave.max()), block=float((colR[:-1] + err[:-1] + leave).max()), n=b.n, blk=blk, kappa=kap, mutate=mutate)
+    ok = good and res["rounding"] < 0.01
+    print(f"  leave {res['leave']:.6f}  block class without the omega column {res['block']:.6f}")
+    res.update(ok=ok, seconds=time.time() - t0)
+    print(f"  block {'passes' if ok else 'FAILS'} (rounding part {res['rounding']:.3e} against 0.01)  {res['seconds']:.0f} s")
+    if out: json.dump(res, open(out, "w"), indent=1, default=float)
+    return ok
+
+
+def verify(centre, blk, kap, Jw, Mw, mutate=None, probe=0, out=None, dd=False):
     import json, time, flint
     from flint import arb, ctx
     t0 = time.time(); cen = load_centre(centre)
     if mutate == "wshift": cen = Centre(cen.Yi, cen.ci, cen.wi + int(round(1e-6 * 2.0 ** S)), *RHO)
-    b = Bounds(cen, *blk, kap[0], Jw, Mw, mutate=mutate, kout=kap[1], kfar=kap[2])
+    b = Bounds(cen, *blk, kap[0], Jw, Mw, mutate=mutate, kout=kap[1], kfar=kap[2], dd=dd)
     o = b.far_and_total(); Y0 = b.y0(); v = b.verdict(o["Z"], Y0)
     print(f"python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, block j<={blk[0]} |mu|<={blk[1]} |nu|<={blk[2]} (n = {b.n}), kappa {kap}, Jw {Jw}, Mw {Mw}, mutate {mutate}")
     for k in ("block", "win_Y", "win_c", "farj_Y", "farj_c", "farm_Y", "farm_c", "Z"): print(f"  {k:7s} {o[k]:.6f}")
@@ -633,6 +1179,8 @@ def verify(centre, blk, kap, Jw, Mw, mutate=None, probe=0, out=None):
     if probe:
         good_probe, worst, kinds = Probe(b).run(o, probe); res.update(probe_ok=bool(good_probe), probe_worst=float(worst), probe=kinds)
         print(f"  probe {'passes' if good_probe else 'FAILS'} (largest measured/bound {worst:.4f})")
+    if dd:
+        good_dd, res["dd"] = check_dd(b); good_probe &= good_dd
     res["seconds"] = time.time() - t0; res["ok_all"] = bool(v["ok"] and good_probe)
     if out: json.dump(res, open(out, "w"), indent=1, default=float)
     return res["ok_all"]
@@ -646,11 +1194,20 @@ def main():
     v = sub.add_parser("verify"); v.add_argument("--centre", required=True); v.add_argument("--blk", default="60,51,50")
     v.add_argument("--kappa", default="4,4,16", help="block, far harmonics, far powers (powers of 2)")
     v.add_argument("--Jw", type=int, default=120); v.add_argument("--Mw", type=int, default=600)
-    v.add_argument("--mutate", default=None, choices=["ainv", "cexp", "tail", "wshift", "tabs", "tailw"]); v.add_argument("--probe", type=int, default=0)
+    v.add_argument("--mutate", default=None, choices=["ainv", "cexp", "tail", "wshift", "tabs", "tailw", "dfent", "norefine", "noterm"]); v.add_argument("--probe", type=int, default=0)
     v.add_argument("--out", default=None)
+    v.add_argument("--dd", action="store_true", help="the block in double-double: for a block too ill-conditioned for float64")
+    k = sub.add_parser("block", help="the block class alone, in double-double")
+    k.add_argument("--centre", required=True); k.add_argument("--blk", required=True); k.add_argument("--kappa", default="5,4,16")
+    k.add_argument("--Jw", type=int, default=130); k.add_argument("--Mw", type=int, default=1000)
+    k.add_argument("--mutate", default=None, choices=["ainv", "cexp", "dfent", "norefine", "noterm"]); k.add_argument("--out", default=None)
     a = ap.parse_args()
+    ints = lambda s: tuple(int(x) for x in s.split(",")); floats = lambda s: tuple(float(x) for x in s.split(","))
     if a.cmd == "centre": save_centre(make_centre(a.start), a.out); return 0
-    return 0 if verify(a.centre, tuple(int(x) for x in a.blk.split(",")), tuple(float(x) for x in a.kappa.split(",")), a.Jw, a.Mw, a.mutate, a.probe, a.out) else 1
+    if a.cmd == "block":
+        return 0 if block_only(a.centre, ints(a.blk), floats(a.kappa), a.Jw, a.Mw, a.mutate, a.out) else 1
+    if a.mutate in ("dfent", "norefine", "noterm") and not a.dd: ap.error(f"--mutate={a.mutate} needs --dd")
+    return 0 if verify(a.centre, ints(a.blk), floats(a.kappa), a.Jw, a.Mw, a.mutate, a.probe, a.out, a.dd) else 1
 
 
 if __name__ == "__main__":
