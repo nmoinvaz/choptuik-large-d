@@ -278,6 +278,8 @@ def ray_part():
         rows.append((k, m, float(th.mid()), float(U(th))))
         if args.csv:
             with open(args.csv, "a", newline="") as fh:
+                if not fh.tell():
+                    fh.write("piece,of,theta_minus_quarter_pi,bound\n")
                 csv.writer(fh, lineterminator="\n").writerow([k, m, f"{float(th.mid()):.6f}", f"{math.ceil(float(U(th)) * 1e6) / 1e6:.6f}"])
     say(bool(worst < arb("0.47")), f"ray: |Theta - pi/4| <= {float(worst):.5f} at |s| = 4.5 for {hi - lo} of {m} pieces of [0, 0.0317]; "
         f"first mid {rows[0][2]:+.5f}, last mid {rows[-1][2]:+.5f}; |y| <= {peak:.3f} on axis and ray for both signs of eps")
