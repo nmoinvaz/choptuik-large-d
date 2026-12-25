@@ -2,10 +2,11 @@
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (issue #361).
 
-**Status:** closes on all of [0, 1/2000] (*certified*: computer-assisted, with the trusted
-code of section 11). Reviewed once, with a program of the reviewer's own:
-[A_all_box_second_review.md](A_all_box_second_review.md).
-The results are in section 12. Section 14 carries the program on to e = 9/2500 (D = 279.8); it is not reviewed.
+**Status:** closes on all of [0, 1/2000] (*certified*: computer-assisted, with the trusted code of section 11). Reviewed
+once, with a program of the reviewer's own: [A_all_box_second_review.md](A_all_box_second_review.md). The results are in
+section 12. Section 14 carries the program on to e = 9/2500 (D ≥ 2 + 2500/9 = 279.78). It was reviewed once, with a
+program of the reviewer's own: [A_all_box_low_review.md](A_all_box_low_review.md). No wrong bound; two of the 32
+intervals were made again, and the J = 72 intervals were not (the program needs 11.2 GB).
 
 Sections 1 to 12 were worked out, and the verdict printed, without reading section 7 of [A_all.md](A_all.md), its
 programs or their reviews; section 13 compares the two. The equations are those of section 1 there, and the starting
@@ -345,9 +346,15 @@ So Z₂ = a†·2(g(s) − g(0))/(s − r_*)².
 
 ## 10. The cover
 
-Each interval writes its own record. At a shared end e the two centers are compared: if
-‖x̄_left − x̄_right‖ + r_min(left) ≤ r_max(right), both balls hold the same solution, so the solutions form one branch.
-The intervals are checked to cover [0, 1/2000] with exact rationals.
+Each interval writes its own record. At a shared end e the two centers are compared: if ‖x̄_left − x̄_right‖ +
+r_min(left) ≤ r_max(right), both balls hold the same solution, so the solutions form one branch. The intervals are
+checked to cover the whole range, [0, 1/2000] here and [0, 9/2500] in section 14, with exact rationals.
+
+*Proof of the join.* At the shared end e* both intervals give the same map F(·, e*) in the same space, norm and gauge.
+By the test of section 5 the left zero lies within r_min(left) of its center, so within r_min(left) + ‖x̄_left −
+x̄_right‖ ≤ r_max(right) of the right center, where the right zero is the only one. So the two zeros are equal. The
+distance is the sum over (p, μ) of the moduli of the differences of the two centers' integer arrays (the power ρᵖ is
+already in them) plus |Δω|, both centers cut at the degree KDEG that the intervals used.
 
 Δ = 2π/ω is enclosed at e = 0 and e = 1/2000 from ω̄ at the end of the interval and the radius.
 
@@ -485,7 +492,7 @@ together. None of them is near to changing the verdict, as far as I can judge wi
 Points 1 and 2 are closed since 83eee7bdd (`nk_box.py margin` and the `__debug__` line). Point 5 holds for this program
 too: its n is a path length (section 11).
 
-## 14. Larger e, to e = 9/2500 (D = 279.8)
+## 14. Larger e, to e = 9/2500 (D ≥ 279.78)
 
 The program of this note, with more options and no new bound, certifies three further ranges of e. With section 12 they
 cover every real e in [0, 9/2500], so every D from 2 + 2500/9 = 279.78 up. It was run without reading `nk_box.py` or
@@ -519,6 +526,11 @@ printout of Z names its parts, and `--probe` refuses an L below the center's har
 one program. Its four records on [0, 1/2000] equal those of section 12 except for the program's hash, the times and
 the probe's fields.
 
+`cover` takes a record on its center's hash alone and rebuilds the center with the program's own KDEG, so a record cut
+at another degree would join on the wrong polynomial. All 32 records have KDEG 7, which the reviewer's cover checks
+(`nk_box_low_check.py cover --parts=$P`, exit 0; `--mutate=kdeg` moves one record to degree 8 and exits 1). The program
+is not changed, since its hash is in the 32 records and in the CSV.
+
 **Sizes.** M = 51, ν₁ = 91, ρ = 5/128, A_B of degree 3 throughout. "Disc" is the radius of the disc in e, p the degree
 of DF's interpolant, deg the center's degree in e.
 
@@ -544,8 +556,11 @@ gap: 771.23 and 771.24 are both 2 + 10000/13, and 299.61 and 299.62 both 2 + 625
 At the three ends where the ranges meet, and at every end inside a range, the distance between the two centers passes
 the test of section 10, so the balls hold the same solution. **So for every real e in [0, 9/2500] the system of section
 1 has a real solution within r_min of the center of each interval that holds e, the only one within r_max of it, and it
-is one family in e.** Each interval has r_min < r_max. Over all 32, r_min is at most 3.29×10⁻¹² and r_max at least
-2.64×10⁻¹², on different intervals.
+is one family in e.** Inside an interval the zero is the fixed point of v ↦ v − A†F(x̄ + v), a contraction with constant
+Z + Z₂r < 1 uniform in t, and the map is continuous in t (F is rational in e with nonvanishing denominators), so the
+zero is continuous in t. With the joins it gives one continuous family on [0, 9/2500], through the solution of
+[A_all_second.md](A_all_second.md) at e = 0. Each interval has r_min < r_max. Over all 32, r_min is at most 3.29×10⁻¹²
+and r_max at least 2.64×10⁻¹², on different intervals.
 
 **What each range needed.**
 
@@ -561,7 +576,10 @@ is one family in e.** Each interval has r_min < r_max. Over all 32, r_min is at 
   disc is halved and the intervals are 6×10⁻⁵ wide.
 
 **Where it stops.** At e = 9/2500 no bound is near its limit: Z = 0.845, and (1 − Z)² = 0.024 against 2Z₂Y₀ = 6.0×10⁻⁴.
-The range ends there because one repair was tried. Two things limit the next step.
+The range ends there because one repair was tried. The tail of Z has a slack of about 0.1: the reviewer's own program
+finds the tail at 0.24 to 0.28 where this one bounds it at 0.33 to 0.41, since the program's recursion in absolute
+values is a majorant. The block part has none (0.3 to 1.5%). A tighter tail is the first thing to try before a larger J.
+Two things limit the next step.
 
 - With J = 60, Z passes 1. On [123/31250, 1/250], with the disc of radius 5×10⁻⁴, Lemma 1 closes and Z = 1.041 at
   (61, 1). A straight line from 0.957 at e = 21/6250 puts Z = 1 near e = 0.0037 (D about 270).

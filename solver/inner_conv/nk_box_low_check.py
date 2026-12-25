@@ -11,7 +11,7 @@ rebuilds from the equations of section 1 of proof/A_all_box_second.md:
     nk_box_low_check.py sample --centre=FILE --cut=N --k=K --e=P/Q --record=FILE [--J=60 --M=51 --out=FILE]
         at the exact e: the residual F of the centre (cut at degree 7 in t, as the program does, and uncut), the step
         ||A F|| against Y0 of the record, and 20 columns of 1 - A DF against the record's bounds
-    nk_box_low_check.py cover --parts=CENTRE:DIR:CUT,... [--mutate=gap|join|endpoint|radius|first|last]
+    nk_box_low_check.py cover --parts=CENTRE:DIR:CUT,... [--mutate=gap|join|endpoint|radius|first|last|kdeg]
         the cover, written here; exits 0 only when every interval closes, the ends touch and neighbours join
     nk_box_low_check.py delta --parts=... --D=300,2828.4271247461903 [--mutate=shift]
         rows of hp/data/delta_all.csv read as AGENTS.md says, against the centre's omega at e = 1/(D - 2)
@@ -555,11 +555,13 @@ def check_cover(args):
             if not os.path.exists(p):
                 say(f"missing {p}"); ok = False; continue
             r = json.load(open(p))
+            if args.mutate == "kdeg" and k == 1: r["KDEG"] = KDEG + 1          # a record cut at another degree must be refused
             if r["centre_sha256"] != cen["sha"]: say(f"{p}: another centre"); ok = False
             a, b = Fraction(r["a"]), Fraction(r["b"])
             wide = (cen["bmax"] - cen["amin"]) / int(cut)
             if (a, b) != (cen["amin"] + k * wide, cen["amin"] + (k + 1) * wide): say(f"{p}: its a, b are not the {k}-th of {cut}"); ok = False
-            if r.get("KDEG") != KDEG or r.get("mutate") is not None: say(f"{p}: KDEG or mutate"); ok = False
+            if r.get("KDEG") != KDEG: say(f"{p}: cut at degree {r.get('KDEG')}, not {KDEG}"); ok = False
+            if r.get("mutate") is not None: say(f"{p}: a record of a mutated run"); ok = False
             recs.append((a, b, r, cen))
     recs.sort(key=lambda x: x[0])
     mut = args.mutate
@@ -852,7 +854,7 @@ def main():
     ap.add_argument("--K", type=int, default=151); ap.add_argument("--pmax", type=int, default=140)
     ap.add_argument("--parts"); ap.add_argument("--out"); ap.add_argument("--csv"); ap.add_argument("--cache"); ap.add_argument("--note"); ap.add_argument("--dw", default="0"); ap.add_argument("--dy", default="0")
     ap.add_argument("--records"); ap.add_argument("--records_out"); ap.add_argument("--record2"); ap.add_argument("--tol", default="1e-9"); ap.add_argument("-n", type=int, default=4); ap.add_argument("--D", help="delta: D texts of rows of delta_all.csv, comma separated")
-    ap.add_argument("--mutate", choices=["drope", "noinv", "stale", "shiftw", "gap", "join", "endpoint", "radius", "first", "last", "shift", "value"])
+    ap.add_argument("--mutate", choices=["drope", "noinv", "stale", "shiftw", "gap", "join", "endpoint", "radius", "first", "last", "kdeg", "shift", "value"])
     args = ap.parse_args()
     if not __debug__: raise SystemExit("run without -O")
     ctx.prec = 200
