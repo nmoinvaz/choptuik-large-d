@@ -88,3 +88,9 @@ jobs:
       - name: Check gpu_probe
         working-directory: hp/gpu_probe
         run: cargo check --locked --all-targets
+
+      - name: Test rtshoot
+        working-directory: solver/rt/shoot
+        run: |
+          cargo check --locked --all-targets --features all-sizes
+          cargo test --locked

@@ -1,0 +1,675 @@
+diff --git a/solver/rt/shoot/src/main.rs b/solver/rt/shoot/src/main.rs
+index 17f50c5cd..e3093112b 100644
+--- a/solver/rt/shoot/src/main.rs
++++ b/solver/rt/shoot/src/main.rs
+@@ -2,17 +2,22 @@
+ //!
+ //!   rtshoot resid STATE [--mutate=coef|cone]                 the residual by block, the constraint, the tails
+ //!   rtshoot newton STATE OUT [--prec=d|q] [--iter=N]         Newton's method from STATE
++//!   rtshoot modes STATE [--rates=0.7,..] [--box=re0,re1,im0,im1]  growing modes exp(rate t): zeros of the mode matrix's
++//!                                                            determinant near the given rates, and their count in a box
+ //!   rtshoot walk OUTDIR STATE [STATE2 ...] --to=D --step=dD  continuation in D, predicted through the last states
+ //!
+ //! Options of all three: --kt, --kc, --ks (orders), --plan_tol. A state is a text file: `rtshoot 1`, then lines
+ //! `D hi lo`, `M m`, `nodes x ...`, `parts p`, `n L`, then L lines of p f64 bit patterns in hexadecimal.
+ //! solver/rt/rt_shoot.py reads and writes them, and maps other states to them.
+ mod eqs;
++mod stair;
+ use eqs::{Rt, MUT_COEF, MUT_CONE, MUT_NONE, NF};
+ use multishoot::lane::DV;
+ use multishoot::periodic::{sin_cos_grid, spectrum, Parity};
+ use multishoot::{Double, ExtraRow, Fl, Native, Plan, Precision, Problem, Quad, Rate, Shooting, DD};
+ use multisolver::newton::NewtonOpts;
++use multisolver::winding::{self, C64};
++use rayon::prelude::*;
+ use std::collections::HashMap;
+ use std::io::Write;
+ use std::time::Instant;
+@@ -302,6 +307,337 @@ fn walk<const B: usize>(dir: &str, mut h: Vec<StateFile>, o: &Opts) -> Result<bo
+     }
+ }
+ 
++/// The modes exp(rate t) of a solved state: a zero of the mode matrix's determinant by Muller's method from each of
++/// --rates, and the number of zeros in --box by the argument principle. Our lambda, per unit of tau, is 4 pi / Delta times
++/// the rate, and gamma = 1 / lambda for the growing one.
++fn modes<const B: usize>(s: &StateFile, o: &Opts) -> Result<bool, String> {
++    let sh = layout::<B>(s, o)?;
++    let z = s.parts(2);
++    let zr: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
++    let list = |k: &str| -> Result<Vec<f64>, String> {
++        let one = |v: &str| v.parse::<f64>().map_err(|e| format!("--{k}: {e}"));
++        o.kw.get(k).map_or(Ok(vec![]), |v| v.split(',').map(one).collect())
++    };
++    let per_tau = 2.0 * std::f64::consts::TAU / delta(s).hi;
++    println!("modes: D {} M {} mu {:.16} Delta {}", s.d.hi, s.m, z[0][sh.off_global()], show(delta(s)));
++    // rates side by side while there are enough for the threads, then one by one in parallel; --lu=dense factors the whole
++    // matrix, as a check
++    // --poly=N --span=a,b: the matrix from its values at N real rates of the span, checked against the matrix itself
++    let points = o.kw.get("poly").map_or(Ok(0), |v| v.parse::<usize>()).map_err(|e| format!("--poly: {e}"))?;
++    let poly = if points > 0 {
++        let span = list("span")?;
++        let &[a, b] = &span[..] else { return Err("--poly needs --span=a,b".into()) };
++        let t = Instant::now();
++        let real = |x: f64| sh.mode_matrix_real::<Double>(&zr, DD::from_f64(x), true);
++        let p = stair::Interpolant::new(sh.off_global(), points, (a, b), real)?;
++        let mut worst = 0f64;
++        let w = b - a;
++        let tests = [(a + 0.93 * w, w.min(0.55)), (a, (w / 2.0).min(0.3)), (b, 0.0)];
++        // one is enough on a short span, for a rate that is known to a few digits
++        let tests = &tests[..if w < 0.2 { 1 } else { 3 }];
++        for &l in tests {
++            let v = stair::logdet(p.at(l, true), true)?;
++            let w = stair::logdet(sh.mode_matrix(&zr, Rate::new(DD::from_f64(l.0), DD::from_f64(l.1)), true)?, true)?;
++            worst = worst.max((v.0 - w.0).hypot((v.1 - w.1 + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI));
++        }
++        println!("  {points} matrices on {a}..{b}: ln det within {worst:.1e} at {} other rates; {:.0} s", tests.len(), t.elapsed().as_secs_f64());
++        let bar = o.kw.get("poly_bar").map_or(Ok(1e-6), |v| v.parse::<f64>()).map_err(|e| format!("--poly_bar: {e}"))?;
++        if !(worst <= bar) {
++            return Err(format!("--poly={points}: {worst:.1e} is over {bar:.0e}, so take more points"));
++        }
++        Some(p)
++    } else {
++        None
++    };
++    let timing = o.kw.contains_key("time");
++    let dense = o.kw.get("lu").is_some_and(|v| v == "dense");
++    let logdets = |rates: &[Rate]| -> Vec<Result<(f64, f64), String>> {
++        if dense {
++            return sh.mode_logdets(&zr, rates, true);
++        }
++        let one = |r: Rate, par: bool| {
++            let t = Instant::now();
++            let m = match &poly {
++                Some(p) => {
++                    let (a, b) = p.span;
++                    let w = 0.1 * (b - a);
++                    if !(a - w..=b + w).contains(&r.re.hi) || r.im.hi.abs() > 0.6 {
++                        return Err(format!("rate {} {:+}i is outside --span", r.re.hi, r.im.hi));
++                    }
++                    p.at((r.re.hi, r.im.hi), par)
++                }
++                None => sh.mode_matrix(&zr, r, par)?,
++            };
++            let a = t.elapsed().as_secs_f64();
++            let v = stair::logdet(m, par);
++            if timing {
++                println!("    matrix {a:.2} s, elimination {:.2} s{}", t.elapsed().as_secs_f64() - a, if par { "" } else { ", side by side" });
++            }
++            v
++        };
++        let (many, few) = rates.split_at(rates.len() / rayon::current_num_threads() * rayon::current_num_threads());
++        let mut v: Vec<_> = many.par_iter().map(|&r| one(r, false)).collect();
++        v.extend(few.iter().map(|&r| one(r, true)));
++        v
++    };
++    // det M grows like e^(c rate), c in the hundreds; e^(-c rate) has no zeros, so dividing by it moves none
++    let rate = |l: C64| Rate::new(DD::from_f64(l.0), DD::from_f64(l.1));
++    let trend = |r: f64, h: f64| -> Result<f64, String> {
++        let v = logdets(&[rate((r - h, 0.0)), rate((r + h, 0.0))]);
++        Ok((v[1].clone()?.0 - v[0].clone()?.0) / (2.0 * h))
++    };
++    let mut ok = true;
++    if let [a, b, n] = list("scan")?[..] {
++        let at = |i: usize| a + (b - a) * i as f64 / (n - 1.0);
++        let rates: Vec<Rate> = (0..n as usize).map(|i| Rate::new(DD::from_f64(at(i)), DD::ZERO)).collect();
++        let t = Instant::now();
++        for (i, v) in logdets(&rates).into_iter().enumerate() {
++            let (l, g) = v?;
++            println!("  scan {:.6} ln|det| {l:.9} sign {}", at(i), if g.abs() < 1.5 { "+" } else { "-" });
++        }
++        println!("  {} values, {:.1} s", rates.len(), t.elapsed().as_secs_f64());
++    }
++    let tol = o.kw.get("tol").map_or(Ok(1e-10), |v| v.parse::<f64>()).map_err(|e| format!("--tol: {e}"))?;
++    let starts = o.kw.get("rates").map_or(vec![], |v| v.split(',').map(str::to_string).collect::<Vec<_>>());
++    for start in starts {
++        let num = |v: &str| v.parse::<f64>().map_err(|e| format!("--rates: {e}"));
++        let (r, i) = match start.split_once(':') {
++            Some((a, b)) => (num(a)?, num(b)?),
++            None => (num(&start)?, 0.0),
++        };
++        let t = Instant::now();
++        let c = trend(r, poly.as_ref().map_or(0.1, |p| 0.2 * (p.span.1 - p.span.0)))?;
++        let f = |l: C64| logdets(&[rate(l)]).remove(0).map(|(a, g)| (a - c * (l.0 - r), g - c * (l.1 - i)));
++        match winding::muller(f, (r, i), 1e-3, tol, 30) {
++            Ok((a, b)) => {
++                let (la, lb) = (a * per_tau, b * per_tau);
++                // how far below its value 1e-3 away det M is at the zero
++                let v = logdets(&[rate((a, b)), rate((a + 1e-3, b)), rate((a - 1e-3, b))]);
++                let drop = v[0].clone()?.0 - 0.5 * (v[1].clone()?.0 + v[2].clone()?.0);
++                println!(
++                    "  from {start}: rate {a:.16} {b:+.16}i, lambda {la:.15} {lb:+.15}i, 1/lambda {:.15}, det {:.1e}; {:.0} s",
++                    1.0 / la,
++                    drop.exp(),
++                    t.elapsed().as_secs_f64()
++                );
++            }
++            Err(e) => {
++                println!("  from {start}: {e}");
++                ok = false;
++            }
++        }
++    }
++    // --vectors=FILE: k and n as u64, then k times a rate and a vector, each by real and imaginary parts. Prints |M v| over
++    // |M| |v|. --refine=N first takes N Newton steps in the rate and the vector together, --out=FILE writes the results
++    if let Some(path) = o.kw.get("vectors") {
++        let b = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
++        let int = |i: usize| u64::from_le_bytes(b[8 * i..8 * i + 8].try_into().unwrap()) as usize;
++        let num = |i: usize| f64::from_bits(int(i) as u64);
++        let (k, n) = (int(0), int(1));
++        if n != sh.off_global() || b.len() != 8 * (2 + k * (2 + 2 * n)) {
++            return Err(format!("{path}: {k} vectors of {n}, not of {}", sh.off_global()));
++        }
++        let steps = o.kw.get("refine").map_or(Ok(0), |v| v.parse::<usize>()).map_err(|e| format!("--refine: {e}"))?;
++        let mut bytes: Vec<u8> = b[..16].to_vec();
++        for q in 0..k {
++            let t = Instant::now();
++            let at = 2 + q * (2 + 2 * n);
++            let mut l = (num(at), num(at + 1));
++            let mut v: Vec<C64> = (0..n).map(|j| (num(at + 2 + j), num(at + 2 + n + j))).collect();
++            let mut last = 0.0;
++            for _ in 0..steps {
++                // u = M^-1 M' v; the vector u and the rate less v_j / u_j, j the largest entry's place
++                let h = 1e-6;
++                let (up, dn) = (stair::product(&sh.mode_matrix(&zr, rate((l.0 + h, l.1)), true)?, &v).0, stair::product(&sh.mode_matrix(&zr, rate((l.0 - h, l.1)), true)?, &v).0);
++                let d: [Vec<f64>; 2] = [
++                    up.iter().zip(&dn).map(|(a, b)| (a.0 - b.0).hi / (2.0 * h)).collect(),
++                    up.iter().zip(&dn).map(|(a, b)| (a.1 - b.1).hi / (2.0 * h)).collect(),
++                ];
++                let x = stair::solve(sh.mode_matrix(&zr, rate(l), true)?, &d, true)?;
++                let u: Vec<C64> = (0..n).map(|i| (x[0].0[i] - x[1].1[i], x[0].1[i] + x[1].0[i])).collect();
++                let j = (0..n).max_by(|&a, &b| v[a].0.hypot(v[a].1).total_cmp(&v[b].0.hypot(v[b].1))).unwrap();
++                let div = |a: C64, b: C64| {
++                    let s = b.0 * b.0 + b.1 * b.1;
++                    ((a.0 * b.0 + a.1 * b.1) / s, (a.1 * b.0 - a.0 * b.1) / s)
++                };
++                let dl = div(v[j], u[j]);
++                l = (l.0 - dl.0, l.1 - dl.1);
++                last = dl.0.hypot(dl.1);
++                let top = u[j];
++                v = u.into_iter().map(|a| div(a, top)).collect();
++            }
++            let (r, size) = stair::product(&sh.mode_matrix(&zr, rate(l), true)?, &v);
++            let top = r.iter().map(|v| v.0.hi.hypot(v.1.hi)).fold(0.0, f64::max);
++            // the same over the rows of each segment's mismatch, the light cone's last: a pole of M sits in those alone
++            let part: Vec<String> = r
++                .chunks(7 * s.m)
++                .map(|c| format!("{:.1e}", c.iter().map(|v| v.0.hi.hypot(v.1.hi)).fold(0.0, f64::max) / size))
++                .collect();
++            let (la, lb) = (l.0 * per_tau, l.1 * per_tau);
++            println!(
++                "  vector {q}: rate {:.16} {:+.16}i, lambda {la:.15} {lb:+.15}i, 1/lambda {:.15}, last step {last:.1e}, |M v| / |M| |v| {:.1e}; {:.0} s",
++                l.0,
++                l.1,
++                1.0 / la,
++                top / size,
++                t.elapsed().as_secs_f64()
++            );
++            println!("    by segment: {}", part.join(" "));
++            let parts = [l.0, l.1].into_iter().chain(v.iter().map(|a| a.0)).chain(v.iter().map(|a| a.1));
++            bytes.extend(parts.flat_map(f64::to_le_bytes));
++        }
++        if let (Some(out), true) = (o.kw.get("out"), steps > 0) {
++            std::fs::write(out, bytes).map_err(|e| format!("{out}: {e}"))?;
++        }
++        return Ok(ok);
++    }
++    // --beyn=re,im,a,b,n,k: M^-1 V at n points of the ellipse about re + i im with half-axes a and b, V k fixed columns, to the
++    // file --out: n rows, k, points as u64, then per point the rate and the k solutions, each by real and imaginary parts
++    let e = list("beyn")?;
++    if let [cr, ci, a, b, points, k] = e[..] {
++        let t = Instant::now();
++        let out = o.kw.get("out").ok_or("--beyn needs --out=FILE")?;
++        let n = sh.off_global();
++        let mut seed = 1u64;
++        let mut next = || {
++            seed = seed.wrapping_add(0x9e3779b97f4a7c15);
++            let z = (seed ^ (seed >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
++            let z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
++            ((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 52) as f64 - 1.0
++        };
++        let v: Vec<Vec<f64>> = (0..k as usize).map(|_| (0..n).map(|_| next()).collect()).collect();
++        let at = |q: usize| {
++            let th = std::f64::consts::TAU * (q as f64 + 0.5) / points;
++            (cr + a * th.cos(), ci + b * th.sin())
++        };
++        let one = |q: usize, par: bool| -> Result<Vec<f64>, String> {
++            let l = at(q);
++            let x = stair::solve(sh.mode_matrix(&zr, rate(l), par)?, &v, par)?;
++            Ok([l.0, l.1].into_iter().chain(x.into_iter().flat_map(|(a, b)| a.into_iter().chain(b))).collect())
++        };
++        let (np, nt) = (points as usize, rayon::current_num_threads());
++        let mut x: Vec<Result<Vec<f64>, String>> = (0..np / nt * nt).into_par_iter().with_max_len(1).map(|q| one(q, false)).collect();
++        x.extend((np / nt * nt..np).map(|q| one(q, true)));
++        let mut bytes: Vec<u8> = [n, v.len(), np].iter().flat_map(|&v| (v as u64).to_le_bytes()).collect();
++        for x in x {
++            bytes.extend(x?.iter().flat_map(|v| v.to_le_bytes()));
++        }
++        std::fs::write(out, bytes).map_err(|e| format!("{out}: {e}"))?;
++        println!("  ellipse about {cr} {ci:+}i, half-axes {a}, {b}: {np} points, {} columns; {:.0} s", v.len(), t.elapsed().as_secs_f64());
++    } else if !e.is_empty() {
++        return Err("--beyn=re,im,a,b,points,columns".into());
++    }
++    let b = list("box")?;
++    if let [r0, r1, i0, i1] = b[..] {
++        let t = Instant::now();
++        // e^(-p(rate)), p a polynomial with real coefficients fitted to ln|det M| on the boundary, has no zeros either
++        let deg = o.kw.get("trend").map_or(Ok(6), |v| v.parse::<usize>()).map_err(|e| format!("--trend: {e}"))?;
++        let (mid, rad) = ((r0 + r1) / 2.0, (0.5 * (r1 - r0)).hypot(i0.abs().max(i1.abs())));
++        let powers = |l: C64| -> Vec<C64> {
++            let u = ((l.0 - mid) / rad, l.1 / rad);
++            let mut v = vec![(1.0, 0.0)];
++            for j in 0..deg {
++                let w: C64 = v[j];
++                v.push((w.0 * u.0 - w.1 * u.1, w.0 * u.1 + w.1 * u.0));
++            }
++            v
++        };
++        let n = 4 * (deg + 1);
++        let (w, h) = (r1 - r0, i1 - i0);
++        let pts: Vec<C64> = (0..n)
++            .map(|k| {
++                let d = (k as f64 + 0.5) / n as f64 * 2.0 * (w + h);
++                if d < w {
++                    (r0 + d, i0)
++                } else if d < w + h {
++                    (r1, i0 + d - w)
++                } else if d < 2.0 * w + h {
++                    (r1 - (d - w - h), i1)
++                } else {
++                    (r0, i1 - (d - 2.0 * w - h))
++                }
++            })
++            .collect();
++        let vals = logdets(&pts.iter().map(|&l| rate(l)).collect::<Vec<_>>());
++        let vals: Vec<f64> = vals.into_iter().map(|v| v.map(|v| v.0)).collect::<Result<_, _>>()?;
++        let rows: Vec<Vec<f64>> = pts.iter().map(|&l| powers(l).iter().map(|v| v.0).collect()).collect();
++        let c = least_squares(rows.clone(), vals.clone());
++        let left = rows.iter().zip(&vals).map(|(r, v)| (v - r.iter().zip(&c).map(|(a, b)| a * b).sum::<f64>()).abs()).fold(0.0, f64::max);
++        println!("  trend of degree {deg}: ln|det| leaves at most {left:.2} of it; {:.0} s", t.elapsed().as_secs_f64());
++        let f = |ls: &[C64]| -> Vec<Result<(f64, f64), String>> {
++            let v = logdets(&ls.iter().map(|&l| rate(l)).collect::<Vec<_>>());
++            v.into_iter()
++                .zip(ls)
++                .map(|(v, &l)| {
++                    let (a, b) = powers(l).iter().zip(&c).fold((0.0, 0.0), |s, (p, c)| (s.0 + p.0 * c, s.1 + p.1 * c));
++                    v.map(|(x, g)| (x - a, g - b))
++                })
++                .collect()
++        };
++        let opts = winding::WindOpts { h0: 0.1, ..Default::default() };
++        let w = winding::winding_batch(f, &[(r0, i0), (r1, i0), (r1, i1), (r0, i1)], &opts)?;
++        let (m, n) = (w.moment(), w.count());
++        println!(
++            "  box {r0}..{r1} + ({i0}..{i1})i: {n} zeros ({:.6} turns, {}), their sum {:.6} {:+.6}i; {} values, {:.0} s",
++            w.turns,
++            if w.resolved { "resolved" } else { "NOT resolved" },
++            m.0,
++            m.1,
++            w.evals,
++            t.elapsed().as_secs_f64()
++        );
++        ok &= w.resolved;
++    } else if !b.is_empty() {
++        return Err("--box=re0,re1,im0,im1".into());
++    }
++    Ok(ok)
++}
++
++/// The least-squares solution of a small full-rank system, by Gram-Schmidt twice
++fn least_squares(rows: Vec<Vec<f64>>, mut y: Vec<f64>) -> Vec<f64> {
++    let n = rows[0].len();
++    let mut q: Vec<Vec<f64>> = (0..n).map(|j| rows.iter().map(|r| r[j]).collect()).collect();
++    let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>();
++    let (mut r, mut c) = (vec![vec![0.0; n]; n], vec![0.0; n]);
++    for j in 0..n {
++        for _ in 0..2 {
++            for i in 0..j {
++                let d = dot(&q[i], &q[j]);
++                r[i][j] += d;
++                let (a, b) = q.split_at_mut(j);
++                b[0].iter_mut().zip(&a[i]).for_each(|(x, v)| *x -= d * v);
++            }
++        }
++        r[j][j] = dot(&q[j], &q[j]).sqrt();
++        q[j].iter_mut().for_each(|x| *x /= r[j][j]);
++        c[j] = dot(&q[j], &y);
++        y.iter_mut().zip(&q[j]).for_each(|(x, v)| *x -= c[j] * v);
++    }
++    for j in (0..n).rev() {
++        c[j] /= r[j][j];
++        for i in 0..j {
++            c[i] -= r[i][j] * c[j];
++        }
++    }
++    c
++}
++
++/// The Jacobian at a state, rounded to f64: n, then n^2 little-endian values by columns
++fn dump<const B: usize>(s: &StateFile, out: &str, o: &Opts) -> Result<(), String> {
++    let sh = layout::<B>(s, o)?;
++    let z = s.parts(2);
++    let zr: Vec<&[f64]> = z.iter().map(|v| &v[..]).collect();
++    let (j, ld) = sh.jacobian::<Double>(&zr, true)?;
++    let n = sh.len();
++    let mut b = (n as u64).to_le_bytes().to_vec();
++    for c in 0..n {
++        for i in 0..n {
++            b.extend(j[0][c * ld + i].to_le_bytes());
++        }
++    }
++    std::fs::write(out, b).map_err(|e| format!("{out}: {e}"))
++}
++
+ macro_rules! sized {
+     ($m:expr, $f:ident ( $($a:expr),* )) => {
+         match $m {
+@@ -342,7 +678,7 @@ fn run() -> Result<bool, String> {
+         Some("cone") => MUT_CONE,
+         Some(k) => return Err(format!("--mutate={k}: coef or cone")),
+     };
+-    let known = ["kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order"];
++    let known = ["kt", "kc", "ks", "plan_tol", "iter", "prec", "mutate", "to", "step", "min_step", "max_step", "order", "rates", "scan", "tol", "box", "trend", "lu", "time", "poly", "span", "poly_bar", "beyn", "out", "vectors", "refine"];
+     if let Some(k) = kw.keys().find(|k| !known.contains(&k.as_str())) {
+         return Err(format!("unknown option --{k}"));
+     }
+@@ -366,12 +702,20 @@ fn run() -> Result<bool, String> {
+             let s = StateFile::read(f)?;
+             sized!(s.m, newton(&s, out, &o))
+         }
++        ["jac", f, out] => {
++            let s = StateFile::read(f)?;
++            sized!(s.m, dump(&s, out, &o)).map(|_| true)
++        }
++        ["modes", f] => {
++            let s = StateFile::read(f)?;
++            sized!(s.m, modes(&s, &o))
++        }
+         ["walk", dir, files @ ..] if !files.is_empty() => {
+             let h = files.iter().map(|f| StateFile::read(f)).collect::<Result<Vec<_>, _>>()?;
+             let m = h[0].m;
+             sized!(m, walk(dir, h.clone(), &o))
+         }
+-        _ => Err("rtshoot resid STATE | newton STATE OUT | walk OUTDIR STATE... --to=D".into()),
++        _ => Err("rtshoot resid STATE | newton STATE OUT | modes STATE | walk OUTDIR STATE... --to=D".into()),
+     }
+ }
+ 
+diff --git a/solver/rt/shoot/src/stair.rs b/solver/rt/shoot/src/stair.rs
+new file mode 100644
+index 000000000..604275d5c
+--- /dev/null
++++ b/solver/rt/shoot/src/stair.rs
+@@ -0,0 +1,273 @@
++//! The determinant of a mode matrix by elimination inside its staircase. A row of the multiple-shooting matrix reaches
++//! two neighbouring nodes only, so the pivot's rows and columns stay in a window of 11 M by 14 M of the 63 M by 63 M.
++use multishoot::mode::ModeMatrix;
++use multishoot::DD;
++use rayon::prelude::*;
++
++/// (a + b) in double-double, both parts in, both parts out
++#[inline(always)]
++fn add(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
++    let s = a.0 + b.0;
++    let v = s - a.0;
++    let e = (a.0 - (s - v)) + (b.0 - v);
++    let t = a.1 + b.1;
++    let w = t - a.1;
++    let f = (a.1 - (t - w)) + (b.1 - w);
++    let e = e + t;
++    let h = s + e;
++    let l = (e - (h - s)) + f;
++    let r = h + l;
++    (r, l - (r - h))
++}
++
++#[inline(always)]
++fn mul(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
++    let p = a.0 * b.0;
++    let e = a.0.mul_add(b.0, -p) + (a.0 * b.1 + a.1 * b.0);
++    let h = p + e;
++    (h, e - (h - p))
++}
++
++fn inv(a: (f64, f64)) -> (f64, f64) {
++    let x = (1.0 / a.0, 0.0);
++    let two = |x: (f64, f64)| {
++        let r = add((2.0, 0.0), mul((-a.0, -a.1), x));
++        mul(x, r)
++    };
++    two(two(x))
++}
++
++type Col<'a> = [&'a mut [f64]; 4];
++
++/// c -= l u for one column: l the pivot column's multipliers, u the pivot row's entry
++#[inline(never)]
++#[allow(clippy::too_many_arguments)]
++fn update(rh: &mut [f64], rl: &mut [f64], ih: &mut [f64], il: &mut [f64], l: &[&[f64]; 4], ur: (f64, f64), ui: (f64, f64)) {
++    let n = rh.len();
++    let (rl, ih, il) = (&mut rl[..n], &mut ih[..n], &mut il[..n]);
++    let (ar, br, ai, bi) = (&l[0][..n], &l[1][..n], &l[2][..n], &l[3][..n]);
++    for i in 0..n {
++        let (x, y) = ((-ar[i], -br[i]), (-ai[i], -bi[i]));
++        let r = add(add((rh[i], rl[i]), mul(x, ur)), mul((ai[i], bi[i]), ui));
++        let m = add(add((ih[i], il[i]), mul(x, ui)), mul(y, ur));
++        (rh[i], rl[i]) = r;
++        (ih[i], il[i]) = m;
++    }
++}
++
++/// (ln|det|, arg det in (-pi, pi]) of the matrix
++pub fn logdet(m: ModeMatrix, par: bool) -> Result<(f64, f64), String> {
++    eliminate(m, &mut [], par)
++}
++
++/// M^-1 v for the real columns v: (real, imaginary) parts of each, rounded to f64
++pub fn solve(m: ModeMatrix, v: &[Vec<f64>], par: bool) -> Result<Vec<(Vec<f64>, Vec<f64>)>, String> {
++    let zero = vec![0.0; m.n];
++    let mut x: Vec<[Vec<f64>; 4]> = v.iter().map(|v| [v.clone(), zero.clone(), zero.clone(), zero.clone()]).collect();
++    eliminate(m, &mut x, par)?;
++    Ok(x.into_iter().map(|[a, _, b, _]| (a, b)).collect())
++}
++
++/// M v in double-double, and the largest row sum of |M_ij| |v_j|
++pub fn product(m: &ModeMatrix, v: &[(f64, f64)]) -> (Vec<(DD, DD)>, f64) {
++    let (mut r, mut size) = (vec![(DD::ZERO, DD::ZERO); m.n], vec![0f64; m.n]);
++    for (j, &(x, y)) in v.iter().enumerate() {
++        for i in 0..m.n {
++            let (c, d) = m.at(i, j);
++            if c.hi != 0.0 || d.hi != 0.0 {
++                r[i].0 = r[i].0 + c.mul_f(x) - d.mul_f(y);
++                r[i].1 = r[i].1 + c.mul_f(y) + d.mul_f(x);
++                size[i] += c.hi.hypot(d.hi) * x.hypot(y);
++            }
++        }
++    }
++    (r, size.into_iter().fold(0.0, f64::max))
++}
++
++/// Gauss elimination with partial pivoting within the staircase; x is replaced by M^-1 x
++fn eliminate(mut m: ModeMatrix, x: &mut [[Vec<f64>; 4]], par: bool) -> Result<(f64, f64), String> {
++    let (n, ld) = (m.n, m.ld);
++    let [rh, rl] = &mut m.re[..] else { return Err("staircase: 2 real parts".into()) };
++    let [ih, il] = &mut m.im[..] else { return Err("staircase: 2 imaginary parts".into()) };
++    let mut cols: Vec<Col> = rh
++        .chunks_mut(ld)
++        .zip(rl.chunks_mut(ld))
++        .zip(ih.chunks_mut(ld).zip(il.chunks_mut(ld)))
++        .take(n)
++        .map(|((a, b), (c, d))| [&mut a[..n], &mut b[..n], &mut c[..n], &mut d[..n]])
++        .collect();
++    // a row's last column and a column's last row, made monotone: outside them nothing is or becomes nonzero
++    let (mut right, mut down) = (vec![0usize; n], vec![0usize; n]);
++    for (j, c) in cols.iter().enumerate() {
++        for i in 0..n {
++            if c[0][i] != 0.0 || c[2][i] != 0.0 {
++                right[i] = j;
++                down[j] = i;
++            }
++        }
++    }
++    for i in 1..n {
++        right[i] = right[i].max(right[i - 1]);
++        down[i] = down[i].max(down[i - 1]);
++    }
++    let (mut ln, mut arg) = (0.0, 0.0);
++    let mut l: [Vec<f64>; 4] = Default::default();
++    let mut diag = Vec::with_capacity(n);
++    for j in 0..n {
++        let (rows, last) = (down[j] + 1, right[down[j]]);
++        let (head, tail) = cols.split_at_mut(j + 1);
++        let c = &mut head[j];
++        let size = |i: usize| c[0][i].hypot(c[2][i]);
++        let p = (j..rows).max_by(|&a, &b| size(a).total_cmp(&size(b))).ok_or("staircase: an empty column")?;
++        if !(size(p) > 0.0 && size(p).is_finite()) {
++            return Err(format!("staircase: pivot {j} is {}", size(p)));
++        }
++        if p != j {
++            c.iter_mut().for_each(|v| v.swap(p, j));
++            arg += std::f64::consts::PI;
++        }
++        let (pr, pi) = ((c[0][j], c[1][j]), (c[2][j], c[3][j]));
++        ln += pr.0.hypot(pi.0).ln();
++        arg += pi.0.atan2(pr.0);
++        let q = inv(add(mul(pr, pr), mul(pi, pi)));
++        let (vr, vi) = (mul(pr, q), mul((-pi.0, -pi.1), q));
++        diag.push((vr, vi));
++        for v in &mut l {
++            v.clear();
++            v.resize(rows - j - 1, 0.0);
++        }
++        for (k, i) in (j + 1..rows).enumerate() {
++            let (a, b) = ((c[0][i], c[1][i]), (c[2][i], c[3][i]));
++            let r = add(mul(a, vr), mul((-b.0, -b.1), vi));
++            let s = add(mul(a, vi), mul(b, vr));
++            (l[0][k], l[1][k], l[2][k], l[3][k]) = (r.0, r.1, s.0, s.1);
++        }
++        let l = [&l[0][..], &l[1][..], &l[2][..], &l[3][..]];
++        let one = |c: &mut Col| {
++            if p != j {
++                c.iter_mut().for_each(|v| v.swap(p, j));
++            }
++            let (ur, ui) = ((c[0][j], c[1][j]), (c[2][j], c[3][j]));
++            if ur.0 != 0.0 || ui.0 != 0.0 {
++                let [a, b, d, e] = c;
++                update(&mut a[j + 1..rows], &mut b[j + 1..rows], &mut d[j + 1..rows], &mut e[j + 1..rows], &l, ur, ui);
++            }
++        };
++        for v in x.iter_mut() {
++            one(&mut v.each_mut().map(|p| &mut p[..]));
++        }
++        let tail = &mut tail[..last - j];
++        if par && tail.len() > 200 {
++            tail.par_iter_mut().with_min_len(64).for_each(one);
++        } else {
++            tail.iter_mut().for_each(one);
++        }
++    }
++    for v in x.iter_mut() {
++        let [a, b, d, e] = v;
++        for j in (0..n).rev() {
++            let (r, i) = ((a[j], b[j]), (d[j], e[j]));
++            let (vr, vi) = diag[j];
++            let xr = add(mul(r, vr), mul((-i.0, -i.1), vi));
++            let xi = add(mul(r, vi), mul(i, vr));
++            (a[j], b[j], d[j], e[j]) = (xr.0, xr.1, xi.0, xi.1);
++            let c = &cols[j];
++            update(&mut a[..j], &mut b[..j], &mut d[..j], &mut e[..j], &[&c[0][..j], &c[1][..j], &c[2][..j], &c[3][..j]], xr, xi);
++        }
++    }
++    let t = std::f64::consts::TAU;
++    let a = arg - t * (arg / t).round();
++    Ok((ln, if a <= -std::f64::consts::PI { a + t } else { a }))
++}
++
++/// The mode matrix near a rate as a polynomial in the rate, through its values at real Chebyshev points of [a, b], where it
++/// is real. For short spans: 16 points on 0.05..1.25 leave 0.5 in ln det at imaginary part 0.55
++pub struct Interpolant {
++    n: usize,
++    ld: usize,
++    pub span: (f64, f64),
++    points: Vec<f64>,
++    /// of each column, its first nonzero row and, for each point, the two parts from there to its last one
++    cols: Vec<(usize, Vec<[Vec<f64>; 2]>)>,
++}
++
++impl Interpolant {
++    /// matrix(rate) gives the two column-major parts and their leading dimension
++    pub fn new<F: Fn(f64) -> Result<(Vec<Vec<f64>>, usize), String>>(n: usize, points: usize, span: (f64, f64), matrix: F) -> Result<Self, String> {
++        let at = |k: usize| {
++            let c = (std::f64::consts::PI * (k as f64 + 0.5) / points as f64).cos();
++            0.5 * (span.0 + span.1) - 0.5 * (span.1 - span.0) * c
++        };
++        let mut s = Interpolant { n, ld: 0, span, points: (0..points).map(at).collect(), cols: vec![(0, vec![]); n] };
++        for (k, &x) in s.points.iter().enumerate() {
++            let (p, ld) = matrix(x)?;
++            s.ld = ld;
++            for (j, (first, c)) in s.cols.iter_mut().enumerate() {
++                let v = &p[0][j * ld..j * ld + n];
++                let a = v.iter().position(|&x| x != 0.0).ok_or("interpolant: an empty column")?;
++                let b = v.iter().rposition(|&x| x != 0.0).unwrap();
++                if k == 0 {
++                    // a margin for entries that vanish at one point
++                    *first = a.saturating_sub(8);
++                    let e = (b + 9).min(n);
++                    c.push([v[*first..e].to_vec(), p[1][j * ld + *first..j * ld + e].to_vec()]);
++                } else {
++                    let e = *first + c[0][0].len();
++                    if a < *first || b >= e {
++                        return Err(format!("interpolant: column {j} has other nonzero rows at rate {x}"));
++                    }
++                    c.push([v[*first..e].to_vec(), p[1][j * ld + *first..j * ld + e].to_vec()]);
++                }
++            }
++        }
++        Ok(s)
++    }
++
++    /// The matrix at a complex rate, by Lagrange's formula in double-double
++    pub fn at(&self, rate: (f64, f64), par: bool) -> ModeMatrix {
++        let cmul = |a: [(f64, f64); 2], b: [(f64, f64); 2]| {
++            let neg = |x: (f64, f64)| (-x.0, -x.1);
++            [add(mul(a[0], b[0]), neg(mul(a[1], b[1]))), add(mul(a[0], b[1]), mul(a[1], b[0]))]
++        };
++        let diff = |a: f64, b: f64| add((a, 0.0), (-b, 0.0));
++        let l: Vec<[(f64, f64); 2]> = (0..self.points.len())
++            .map(|k| {
++                let mut v = [(1.0, 0.0), (0.0, 0.0)];
++                for (i, &x) in self.points.iter().enumerate().filter(|v| v.0 != k) {
++                    let d = inv(diff(self.points[k], x));
++                    v = cmul(v, [mul(diff(rate.0, x), d), mul((rate.1, 0.0), d)]);
++                    debug_assert!(i != k);
++                }
++                v
++            })
++            .collect();
++        let (n, ld) = (self.n, self.ld);
++        let mut m = ModeMatrix { n, ld, re: vec![vec![0.0; ld * n]; 2], im: vec![vec![0.0; ld * n]; 2] };
++        let ([rh, rl], [ih, il]) = (&mut m.re[..], &mut m.im[..]) else { unreachable!() };
++        let fill = |((first, c), ((a, b), (d, e))): (&(usize, Vec<[Vec<f64>; 2]>), ((&mut [f64], &mut [f64]), (&mut [f64], &mut [f64])))| {
++            let r = *first..*first + c[0][0].len();
++            let (a, b, d, e) = (&mut a[r.clone()], &mut b[r.clone()], &mut d[r.clone()], &mut e[r]);
++            for (l, v) in l.iter().zip(c) {
++                accumulate(a, b, &v[0], &v[1], l[0]);
++                accumulate(d, e, &v[0], &v[1], l[1]);
++            }
++        };
++        let parts = rh.chunks_mut(ld).zip(rl.chunks_mut(ld)).zip(ih.chunks_mut(ld).zip(il.chunks_mut(ld)));
++        if par {
++            self.cols.iter().zip(parts).collect::<Vec<_>>().into_par_iter().with_min_len(32).for_each(fill);
++        } else {
++            self.cols.iter().zip(parts).for_each(fill);
++        }
++        m
++    }
++}
++
++/// c += v s for one column
++#[inline(never)]
++fn accumulate(ch: &mut [f64], cl: &mut [f64], vh: &[f64], vl: &[f64], s: (f64, f64)) {
++    let n = ch.len();
++    let (cl, vh, vl) = (&mut cl[..n], &vh[..n], &vl[..n]);
++    for i in 0..n {
++        (ch[i], cl[i]) = add((ch[i], cl[i]), mul((vh[i], vl[i]), s));
++    }
++}

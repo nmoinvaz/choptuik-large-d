@@ -1,0 +1,37 @@
+[package]
+name = "rtshoot"
+version = "0.1.0"
+edition = "2021"
+description = "The Reiterer-Trubowitz equations of the discretely self-similar scalar field, solved by multiple shooting in xi"
+
+[workspace]
+
+[features]
+# every number of t points, not only 32, 48, 64 and 96
+all-sizes = []
+# 128, 192 and 256 points
+large-sizes = []
+
+[dependencies]
+# the newest releases
+multidouble = "=10.5.1"
+multishoot = "=12.0.0"
+multisolver = "=0.10.0"
+rayon = "1.10"
+
+# 0.10.0 with `Walk::land`
+[patch.crates-io]
+multisolver = { git = "https://github.com/nmoinvaz/multisolver", rev = "d708a6d04e39556166ddf10b8f9bf81850e48b9d" }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+# a stripped Mach-O fails to load on macOS 27 (as hp/Cargo.toml)
+strip = false
+
+# minutes faster to build, for work on the code
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
