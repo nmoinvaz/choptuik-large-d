@@ -190,7 +190,7 @@ bands add up to 9,757 records, so 17 lie outside the bands as written there.
 - **Up to D 60 the records stay on the first solution** to 5×10⁻⁷, and to 2.8×10⁻⁶ at the
   stall at D 61.03. The nearest other solution is 1.3×10⁻⁵ and 2.0×10⁻⁵ away in the first two bands. That is a record
   of the first solution near a crossing of two periods (the second at D 44.43, the third at 46.50: section 5 of
-  [ECHO_LADDER.md](ECHO_LADDER.md)), not a record on another solution.
+  `notes/ECHO_LADDER.md` (on branch `wip/i1326-note-main`)), not a record on another solution.
 - **Above D 60 the records that left are far from every other solution.** The nearest any record comes to another
   solution's Δ is 2.3×10⁻² from D 55, and at least 3.9×10⁻² above D 60. The farthest, 3.6×10⁻² below the first solution
   at D 80.629, is 4.1×10⁻² from the nearest other.
