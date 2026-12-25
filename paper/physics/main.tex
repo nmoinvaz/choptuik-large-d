@@ -265,8 +265,10 @@ The only periodic solution is $H=0$, so periodicity enforces the constraint. Mar
 argument for another constraint~\cite{MartinGarciaGundlach2003}.
 
 What helps at large $D$ is the size of the inverse. Equation~\eqref{eq:slave} is solved for $B-1$ by an operator whose
-inverse has $L^2$ norm at most $1/(n-1+\min q)$. An error in $p$, $m$ or $c$ enters the metric divided by $n$, and nothing
-is left that grows like $x^{-n}$ toward the center. So the metric gets easier as $D$ grows. The same estimate lets the
+inverse has $L^2$ norm at most $1/(n-1+\min q)$. An error in $p$, $m$ or $c$ enters the metric divided by $n$, and the
+metric equation no longer adds a solution that grows toward the center. One remains in every form: near $x=0$
+Eq.~\eqref{eq:pm} gives $p+m$ a singular solution proportional to $x^{-(n-1)}$. So the metric gets easier as $D$ grows, not
+the whole problem. The same estimate lets the
 solver jump. The fields scale as $p\propto n^{-1/2}$ at large $n$, and a solution at one $D$, rescaled this way, is a good
 enough start for Newton's method at a distant $D$. We found neither the comparison of the two violations at large $D$ nor
 such jumps in the papers on critical collapse cited here.
