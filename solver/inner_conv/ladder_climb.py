@@ -13,6 +13,7 @@ conditions of ladder_law.py or ladder_law_tail.py enters a start or a solve.
     ladder_climb.py again OUT n M J TAG [--a=1.1] [--r=0.8]     the solved state n once more at other M, J or a (times the old a, or r times 4 s0), as OUT/nN_TAG.txt
                                                       J = 0 in walk, ladder and again: the order that the function order() asks for
     ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
+    ladder_climb.py rungs OUT [...]              data/ladder_law_rungs.csv: omega and A of every state OUT/nN_Mm.txt, so that each step in M can be read (a later OUT replaces a row)
     ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number; adds a row to data/ladder_law_count.csv
     ladder_climb.py solutions OUT ...                 data/ladder_law_solutions.csv from the verify.csv of each OUT (a later OUT replaces the row of an earlier one)
     ladder_climb.py table OUT [--write=CSV]           omega, A, <F^2>/2, k, gR, gI of every state in OUT"""
@@ -170,6 +171,15 @@ def solutions(dirs):
     with open(f"{HERE}/data/ladder_law_solutions.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "M", "J", "a", "omega", "Delta", "A", "half_mean_F2", "k", "M_solved", "Delta_change_at_last_M", "Delta_change_J_plus_30", "Delta_change_J_plus_30_a_times_0.8", "residual_by_conv_v", "Delta_minus_certified"]] + [R[n] for n in sorted(R)])
 
 
+def rungs(dirs):
+    R = {}
+    for d in dirs:
+        for p in glob.glob(f"{d}/n*_M*.txt"):
+            n, m = os.path.basename(p)[1:-4].split("_M")
+            if n.isdigit() and m.isdigit(): M, J, a, w, Y, _ = read(p); R[int(n), M] = [int(n), M, J, f"{a:.8f}", repr(float(w)), repr(float(abs(Y[0, 0])))]
+    with open(f"{HERE}/data/ladder_law_rungs.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "M", "J", "a", "omega", "A"]] + [R[k] for k in sorted(R)])
+
+
 def read_M(p): return int(open(p).readline().split()[0])
 
 
@@ -235,6 +245,7 @@ if __name__ == "__main__":
     elif v[:1] == ["again"]: again(v[1], int(v[2]), int(v[3]), int(v[4]), v[5])
     elif v[:1] == ["walk"]: walk(v[1], *map(int, v[2:5]))
     elif v[:1] == ["ladder"]: ladder(v[1], int(v[2]), v[3], int(v[4]))
+    elif v[:1] == ["rungs"]: rungs(v[1:])
     elif v[:1] == ["solutions"]: solutions(v[1:])
     elif v[:1] == ["verify"]: [verify(v[1], int(n)) for n in v[2:]]
     elif v[:1] == ["residual"]: residual(v[1])

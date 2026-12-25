@@ -10,8 +10,8 @@ p and q are polynomials in l; everything else has no free number.
     ladder_law_tail.py states DIR [...]        data/ladder_law_states.csv and data/ladder_law_shapes.csv (the center's harmonics) from the states DIR/nN.txt of ladder_climb.py
     ladder_law_tail.py table                   phase - 2 n, size and l of each state
     ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last (with --last every n up to --to, in a file of its own: data/ladder_law_forms_forecast_2_9.csv, data/ladder_law_forms_forecast_2_14.csv)
-    ladder_law_tail.py score [2_9|2_14]        the committed forecasts against the states
-    ladder_law_tail.py bases [--first=2] [--last=9]     each form with each basis of its remainder, and with a condition made wrong on purpose: omega minus solved
+    ladder_law_tail.py score [2_9|2_14]        the committed forecasts against the states, with the last step in M of omega and A (data/ladder_law_rungs.csv)
+    ladder_law_tail.py bases [--first=2] [--last=9]     each form with each basis of its remainder, and with a condition made wrong on purpose: omega minus solved, to data/ladder_law_bases.csv
     ladder_law_tail.py scalings                simple scalings y = c0 + c1 n fitted to solutions 3 and up: the largest miss in units of a step
     ladder_law_tail.py held DIR W J A1,A2,... [--m=9] [--exe=FILE]     g of held solves at omega = W against the tail's jump in leading order (no free number): data/ladder_law_held.csv gets the rows
     ladder_law_tail.py check [--mutate=gamma|path]     the tail's jump against late terms of its series, Im E against the power, the interpolations
@@ -139,18 +139,22 @@ if __name__ == "__main__":
         if "write" in OPT:
             with open(FORMS if "last" not in OPT else FORMS.replace(".csv", f"_{OPT.get('first', 1)}_{last}.csv"), "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", f"form_and_free_constants_fitted_to_{OPT.get("first", 1)}_to_{last}", "omega", "A", "k"]] + [[n, g.replace(",", ""), f"{o[n][0]:.6f}", f"{o[n][1]:.6f}", f"{o[n][2]:.6f}"] for n in T for g, o in F.items()])
     elif cmd == "score":
-        D = states()
+        D = states(); R = {}
+        for r in csv.DictReader(open(f"{HERE}/data/ladder_law_rungs.csv")): R.setdefault(int(r["solution"]), []).append((int(r["M"]), float(r["omega"]), float(r["A"])))
+        def step(n): q = sorted(R.get(n, [])); return f"   last step M {q[-2][0]} to {q[-1][0]}: {q[-1][1] - q[-2][1]:+.5f} {q[-1][2] - q[-2][2]:+.5f}" if len(q) > 1 else "   one M only"
         for r in csv.reader(open(FORMS if len(v) < 2 else FORMS.replace(".csv", f"_{v[1]}.csv"))):
-            if r[0].isdigit() and int(r[0]) in D: d = D[int(r[0])]; print(f"{r[0]:>3s}  {r[1]:10s} omega {float(r[2]) - d['w']:+.5f}  A {float(r[3]) - d['A']:+.5f}  k {float(r[4]) - d['k']:+.6f}")
+            if r[0].isdigit() and int(r[0]) in D: d = D[int(r[0])]; print(f"{r[0]:>3s}  {r[1]:10s} omega {float(r[2]) - d['w']:+.5f}  A {float(r[3]) - d['A']:+.5f}  k {float(r[4]) - d['k']:+.6f}{step(int(r[0]))}")
     elif cmd == "bases":
         D, last = states(), int(OPT.get("last", 9)); ns = range(int(OPT.get("first", 2)), last + 1); T = [n for n in D if n > last]; B = {"1, l, l^2": quad, "1, ln w, ln|s1/s0|": zz, "1, ln w, l": lambda k, w: [1, np.log(w), ell(k, w)], "1, 1/w, 1/w^2": lambda k, w: [1, 1 / w, 1 / w**2], "1, l": lin}
         wrong = {"zigzag, size + 1% of w^2": lambda k, w: zigzag(k, w) + [0.01 * w * w, 0], "zigzag, no ln|s1/s0|": lambda k, w: zigzag(k, w) + [0, w * lnr(k)], "zigzag, no term in w": lambda k, w: zigzag(k, w) + [w * ths(k), w * lnr(k)], "tail, no arg Gamma": lambda k, w: conditions(k, w) - [float(mp.im(mp.loggamma(1 + 1j * mp.mpf(w)))) / np.pi, 0]}
         print(f"{'condition':26s} {'remainder':20s} " + " ".join(f"{n:>8d}" for n in T))
+        rows = [["condition", "remainder_fitted_to_%d_to_%d" % (ns[0], last)] + [f"omega_minus_solved_{n}" for n in T]]
         for c, cond in {"zigzag": zigzag, "tail": conditions, **wrong}.items():
             for b, basis in B.items():
                 if c in wrong and b not in ("1, l, l^2", "1, ln w, ln|s1/s0|"): continue
-                try: o = solve(cond, basis, D, ns, T, tail_like=c.startswith("tail"))[0]; print(f"{c:26s} {b:20s} " + " ".join(f"{o[n][0] - D[n]['w']:+.5f}" for n in T), flush=True)
+                try: o = solve(cond, basis, D, ns, T, tail_like=c.startswith("tail"))[0]; print(f"{c:26s} {b:20s} " + " ".join(f"{o[n][0] - D[n]['w']:+.5f}" for n in T), flush=True); rows.append([c, b] + [f"{o[n][0] - D[n]['w']:+.5f}" for n in T])
                 except SystemExit as e: print(f"{c:26s} {b:20s} {e}")
+        with open(f"{HERE}/data/ladder_law_bases.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows(rows)
     elif cmd == "held": held(v[1], float(v[2]), int(v[3]), list(map(float, v[4].split(","))))
     elif cmd == "scalings":
         D = {n: d for n, d in states().items() if n >= 3}; n = np.array(sorted(D)); g = lambda f: np.array([f(D[m]) for m in n]); ln = lambda d: np.log(np.e * d["w"] / 2 / np.arctanh(d["k"]))
