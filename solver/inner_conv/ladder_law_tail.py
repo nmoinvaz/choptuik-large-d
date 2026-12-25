@@ -24,6 +24,9 @@ p and q are polynomials in l; everything else has no free number.
     amplitude [--first=2] [--last=9] [--to=25] [--write]
         the zigzag form with one amplitude for both zigzags, four constants: data/ladder_law_amplitude_2_9.csv,
         data/ladder_law_amplitude_2_16.csv
+    remainders [--first=2] [--last=9] [--to=60] [--write]
+        the forecasts of the zigzag and the tail form with each way to write the remainder, and the misses of the
+        committed ones: data/ladder_law_remainders_2_20.csv
     bases [--first=2] [--last=9]  each form with each way to write its remainder, and with a condition made wrong on
         purpose: omega minus solved, to data/ladder_law_bases.csv
     scalings                      simple scalings y = c0 + c1 n fitted to solutions 3 and up: the largest miss in steps
@@ -328,6 +331,13 @@ def plain(D, ns, targets, deg):
 lin = lambda k, w: [1, ell(k, w)]
 quad = lambda k, w: [1, ell(k, w), ell(k, w) ** 2]
 zz = lambda k, w: [1, np.log(w), lnr(k)]
+REMAINDERS = {
+    "1, l, l^2": quad,
+    "1, ln w, ln|s1/s0|": zz,
+    "1, ln w, l": lambda k, w: [1, np.log(w), ell(k, w)],
+    "1, 1/w, 1/w^2": lambda k, w: [1, 1 / w, 1 / w**2],
+    "1, l": lin,
+}
 
 
 def forms(D, ns, targets):
@@ -462,17 +472,34 @@ if __name__ == "__main__":
                     [["solution", f"form_and_free_constants_fitted_to_{a}_to_{b}", "omega", "A", "k"]]
                     + [[n, "one amplitude 4"] + [f"{q:.6f}" for q in o[n]] for n in T]
                 )
+    elif cmd == "remainders":
+        D, a, b = states(), int(OPT.get("first", 2)), int(OPT.get("last", 9))
+        T, rows, miss = list(range(b + 1, int(OPT.get("to", 60)) + 1)), [], {}
+        for c, cond in (("zigzag", zigzag), ("tail", conditions)):
+            for r, basis in REMAINDERS.items():
+                try:
+                    o = solve(cond, basis, D, [n for n in range(a, b + 1) if n in D], T)[0]
+                except SystemExit as e:
+                    print(f"{c:7s} {r:20s} {e}")
+                    continue
+                rows += [[n, c, r] + [f"{x:.6f}" for x in o[n]] for n in T]
+                print(f"{c:7s} {r:20s} " + "  ".join(f"{n}: {o[n][0]:.5f}" for n in T if n % 10 == 0 or n == b + 1))
+        path = f"{HERE}/data/ladder_law_remainders_{a}_{b}.csv"
+        if "write" in OPT and not os.path.exists(path):
+            with open(path, "w", newline="") as f:
+                csv.writer(f, lineterminator="\n").writerows(
+                    [["solution", "form", f"remainder_fitted_to_{a}_to_{b}", "omega", "A", "k"]] + rows
+                )
+        for r in csv.reader(open(path)) if os.path.exists(path) else ():
+            if r[0].isdigit() and int(r[0]) in D:
+                miss.setdefault((r[1], r[2]), {})[int(r[0])] = float(r[3]) - D[int(r[0])]["w"]
+        for (c, r), o in miss.items():
+            print(f"committed {c:7s} {r:20s} minus solved " + " ".join(f"{n}: {x:+.5f}" for n, x in o.items()))
     elif cmd == "bases":
         D, last = states(), int(OPT.get("last", 9))
         ns = range(int(OPT.get("first", 2)), last + 1)
         T = [n for n in D if n > last]
-        B = {
-            "1, l, l^2": quad,
-            "1, ln w, ln|s1/s0|": zz,
-            "1, ln w, l": lambda k, w: [1, np.log(w), ell(k, w)],
-            "1, 1/w, 1/w^2": lambda k, w: [1, 1 / w, 1 / w**2],
-            "1, l": lin,
-        }
+        B = REMAINDERS
         wrong = {
             "zigzag, size + 1% of w^2": lambda k, w: zigzag(k, w) + [0.01 * w * w, 0],
             "zigzag, no ln|s1/s0|": lambda k, w: zigzag(k, w) + [0, w * lnr(k)],

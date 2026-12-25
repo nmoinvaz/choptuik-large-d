@@ -676,9 +676,7 @@ def compare(p, q):
     if P[:3] != Q[:3]:
         sys.exit("M, J or a differ")
     d = abs(P[3] - Q[3])
-    print(
-        f"omega off by {mp.nstr(d, 3)}, a coefficient by {mp.nstr(max(abs(x - y) for x, y in zip(P, Q)), 3)} at most"
-    )
+    print(f"omega off by {mp.nstr(d, 3)}, a coefficient by {mp.nstr(max(abs(x - y) for x, y in zip(P, Q)), 3)} at most")
     sys.exit(int(d > 1e-15))
 
 
