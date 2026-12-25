@@ -261,7 +261,10 @@ def cmd_box(cfg):
         if cfg.mutate == "wrongbox": poly = cfg.wrong or poly
         jobs = [(b["name"], poly, (b["lo"], b["hi"]), *pts[i], b["r"], cfg.N, cfg.L, cfg.mutate, not cfg.noreach) for i in idx]
         with mp.get_context("spawn").Pool(cfg.procs) as pool: res = pool.map(job, jobs, chunksize=1)
-        good = all(R["ok"] for R in res); ok = ok and good
+        mid = (pts[idx[0]][0] + pts[idx[0]][1]) / 2; ctx.prec = 128; dfx = fl_centre(read_poly(poly), (b["lo"], b["hi"]), mid, 30, 60)[3]
+        print(f"box {b['name']}: float64 selection defect |Y - A(cZ)| of the polynomial at e = {float(mid):.6g}: {dfx:.2e} (must be < 1e-9)")
+        if dfx >= 1e-9: print("DEFECT TOO LARGE: the polynomial does not solve the equations at this e (another box's?)")
+        good = all(R["ok"] for R in res) and dfx < 1e-9; ok = ok and good
         for i, R in zip(idx, res):
             rows_.append(dict(box=b["name"], i=i, sub=cfg.sub, e_lo=R["lo"], e_hi=R["hi"], r=float(b["r"]), N=cfg.N, L=cfg.L, **{k: R.get(k, "") for k in ("m", "cone", "ratio", "y01", "a", "eps", "d", "q", "q_ball", "reach", "tailf")}, ok=int(R["ok"])))
             if R["bad"]: print(f"box {b['name']} interval {i}: does not close")
@@ -291,6 +294,20 @@ def fl_fields(Yin, w, e, rho, N, L):
     return c, Z, P, E
 
 
+
+def fl_centre(P, box, e, Pf=40, Lf=100):
+    """float64 Y (array [p][mu + Lf]) and w of the centre polynomial at e, and the fields c, Z, P, E and the selection defect |Y - A(c Z)| over the powers < Pf - 4"""
+    import numpy as np
+    Yb, wb = centre_at(P, box[0], box[1], fq(e)); Y0 = np.zeros((Pf + 1, 2 * Lf + 1), complex)
+    for p in range(min(Pf, len(Yb) - 1) + 1):
+        for i, z in enumerate(Yb[p]):
+            mu = i - P["MY"]
+            if abs(mu) <= Lf: Y0[p, mu + Lf] = complex(float(z.real.mid()), float(z.imag.mid()))
+    w0 = float(wb.mid()); ef = float(e); f0 = fl_fields(Y0, w0, ef, float(RHO), Pf, Lf); mu = np.arange(-Lf, Lf + 1); pw = np.arange(Pf + 1)[:, None]; cz = np.zeros_like(Y0)
+    for p in range(Pf + 1): cz[p] = sum(np.convolve(f0[0][q], f0[1][p - q])[Lf:3 * Lf + 1] for q in range(p + 1))
+    Aop = (1 + ef * (2 * pw + 1)) / (2 * pw + 1 + 1j * mu[None, :] * w0)
+    return Y0, w0, f0, float(np.abs((Y0 - Aop * cz)[:Pf - 4]).sum())
+
 def cmd_float(cfg):
     import numpy as np
     b = parse_box(cfg.box[0]); P = read_poly(b["poly"]); e = Fraction(cfg.at); ctx.prec = 128
@@ -314,6 +331,12 @@ def cmd_float(cfg):
     m, a = float(R["m"].upper()), float(R["a"].upper())
     print(f"ball: m <= {m:.12f}, a <= {a:.3e} at r' = {float(b['r'] * Fraction(cfg.rscale)):.3e}")
     ok = nr(f0[0]) <= m * (1 + 1e-12) and defect < 1e-6
+    Nt = 140; Yt = np.zeros((Nt + 1, 2 * 60 + 1), complex)
+    for p in range(min(Nt, len(Yb) - 1) + 1):
+        for i, z in enumerate(Yb[p]):
+            if abs(i - MY) <= 60: Yt[p, i - MY + 60] = complex(float(z.real.mid()), float(z.imag.mid()))
+    ct, Zt = fl_fields(Yt, w0, ef, rho, Nt, 60)[:2]; actc, actz = float(np.abs(ct[61:]).sum()), float(np.abs(Zt[60:139]).sum()); tc, tz = float(R["tails"][0].upper()), float(R["tails"][1].upper())
+    print(f"tails above the window N = 60: bound of c {tc:.3e} against float {actc:.3e}; of Z {tz:.3e} against {actz:.3e}"); ok = ok and tc >= actc and tz >= actz
     rng = np.random.default_rng(7); odd = [k for k in range(-Lf, Lf + 1) if k % 2]; rp = float(b["r"] * Fraction(cfg.rscale))
     for tag in ("random", "low", "omega", "high"):
         y = np.zeros_like(Y0); dw = 0.0
