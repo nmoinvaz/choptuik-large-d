@@ -184,6 +184,11 @@ near 180.
 | 140 | 0.8 | the walk's D 140, 7.2e−10 off | not solved: the step is right but only 1/8192 of it is taken | 7.2e−10 |
 | 140 | 0.7 | the same | not solved, max F 3.6e−14 | – |
 
+At D 130 the move to 0.8 raises `mu`'s singular value from 3.9e−50 to 4.3e−25 and harmonic 0.5's from 7.9e−51 to
+8.8e−26. E predicts 24 digits. The equations' rounding rises from 1e−55 to 3e−41, so the net gain is about 11 digits,
+less than the rule's 18. The solve's own estimate of what Δ can still move falls from 5.2e−6 to 2.0e−10 (first order).
+What is left of the 2.5e−14 is harmonic 2.5 of `d4(0)`, which first order puts at −8e−14.
+
 A step's second-order error grows over the last panel by x^−(D−2): 2e13 at 0.8 and 2e21 at 0.7, D 140. So a nearer node
 keeps the digits but needs a start within about 1e−14. The walk's prediction for D 140 was 4e−13 off.
 
