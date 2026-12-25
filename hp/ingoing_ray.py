@@ -214,9 +214,11 @@ class State:
             x = points(a, b, t)
             step = min(self.step[keep[i - 1]:keep[i]]) if 0 < i < len(nodes) else 0.004
             out = i == len(nodes) and b < 1                          # the last node to XM, outward
-            h, low = renode(s, zh, zl, nodes, [float(v) for v in x], M, h=min(self.step[-1], 0.004) if out else step,
-                            beyond="integrate" if out else "horizon")
-            c = (np.asarray(h) + np.asarray(low))[2 * M:2 * M + 4 * M * n].reshape(n, 4, M)[:, 3]
+            if i == 0 or (i >= len(nodes) and not out):             # the centre or the horizon series
+                h, low = renode(s, zh, zl, nodes, [float(v) for v in x], M, beyond="horizon")
+                c = (np.asarray(h) + np.asarray(low))[2 * M:2 * M + 4 * M * n].reshape(n, 4, M)[:, 3]
+            else:
+                c = self.walk(s, zh, zl, nodes, i - 1, x, min(self.step[-1], 0.004) if out else step)
             if not np.isfinite(c).all():
                 raise SystemExit(f"the state cannot be read between {a:g} and {b:g}")
             b0, b1 = self.valley
@@ -224,6 +226,26 @@ class State:
                 c = self.unchart(x, c, t, w, a, b)
             F.append(c)
         return breaks, np.array(F)
+
+    def walk(self, s, zh, zl, nodes, i, x, step):
+        """c at x above nodes[i], by Taylor steps from one point of x to the next (renode starts each at the node)"""
+        M = self.M
+        node = lambda z, k: z[2 * M + 4 * M * k:2 * M + 4 * M * (k + 1)]     # noqa: E731
+        c = np.empty((len(x), M))
+        at, sh, sl = nodes[i], node(zh, i), node(zl, i)
+        for k in np.argsort(x):
+            v = float(x[k])
+            if v in nodes:                                          # a stored state, not integrated
+                j = nodes.index(v)
+                c[k] = node(zh, j)[3 * M:] + node(zl, j)[3 * M:]
+                continue
+            if v > at:
+                xs = list(np.linspace(at, v, max(2, int(np.ceil((v - at) / step))) + 1))
+                xs[-1] = v
+                sh, sl = (np.asarray(u) for u in s.integrate(zh, zl, sh, sl, xs))
+                at = v
+            c[k] = np.asarray(sh)[3 * M:] + np.asarray(sl)[3 * M:]
+        return c
 
     def unchart(self, x, c, t, w, a, b):
         b0, b1 = self.valley
