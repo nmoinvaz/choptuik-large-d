@@ -6,6 +6,7 @@
     ladder_n.py residual STATE.npz...                              each state in conv_v.py's equations, which share no code with ladder_newton_n; exit 1 above 1e-10
 The text of a solved state stays beside OUT.npz as OUT.txt, with all its digits."""
 import os
+import re
 import subprocess
 import sys
 import time
@@ -29,6 +30,11 @@ def fit(F, M, J):
     P = np.zeros((J + 1, (M + 1) // 2), complex); j, k = min(J + 1, len(F)), min(P.shape[1], F.shape[1]); P[:j, :k] = F[:j, :k]; return P
 
 
+def growth(line):
+    """decades of growth that the solver's eliminations took out; a J is too small for a row below 75"""
+    return float(re.search(r"over ([0-9]+) decades", line)[1])
+
+
 def turn(F, q):
     return F * np.exp(1j * q * (2 * np.arange(F.shape[1]) + 1))
 
@@ -50,7 +56,7 @@ def solve(src, dst, D, exe, threads=int(os.environ.get("LADDER_THREADS", 4))):
     sec = time.time() - t; out = r.stdout.strip().splitlines()
     if r.returncode: return r.returncode, "\n".join(out[-8:]), sec
     os.replace(txt + ".part", txt); M, J, a, w, Y, Z = read(txt); s = ConvV(M, J, a, 0.0 if D == "inf" else 1 / (float(D) - 2))
-    np.savez(dst, M=M, J=J, a=a, e=s.e, x=s.pack(turn(Y, np.pi / 2), turn(Z, np.pi / 2), w)); return 0, f"{len(out)} steps; " + out[-1], sec
+    np.savez(dst, M=M, J=J, a=a, e=s.e, x=s.pack(turn(Y, np.pi / 2), turn(Z, np.pi / 2), w)); return 0, f"{len(out) - 1} steps; " + "  ".join(out[-2:]), sec
 
 
 def residual(path):
