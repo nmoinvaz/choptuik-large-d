@@ -12,6 +12,8 @@ N → k from above and C(N) (N − k − 1) → −R_(k+1)/2 as N → (k + 1) fr
   (k, k + 1) (C goes from −∞ to +∞).
 * `NormalForm n C k₀`: C continuous on every (k, k + 1) with k ≥ k₀ and the two limits, with R_k = `Rj n k (echoA n k) k`
   of `DSS/EchoFreeSigns.lean`.
+* `normal_form_solution`, `const_of_curve`: in the normal form ξ′ = 2ξ, η′ = 2Nη + ρ ξ^k the curve η = ρ ξ^k/(2 (k − N)) +
+  C ξ^N solves the system, and the curve through η₀ at ξ₀ has C = ξ₀^(−N) η₀ − ρ ξ₀^(k−N)/(2 (k − N)) (step 3's formula).
 * `NormalFormData n C k₀`: **the one named hypothesis.** For every whole k ≥ k₀: C is continuous on (k, k + 1), and near
   k it has step 3's form C(N) = ξ₀^(−N) η(N) − ρ(N) ξ₀^(k−N)/(2 (k − N)), η bounded, ρ continuous at k with ρ(k) = −R_k.
   It stands for the analytic coordinates at the node (Poincaré's theorem for N not whole, Dulac's with a parameter near
@@ -80,6 +82,50 @@ structure NormalForm (n : ℝ) (C : ℝ → ℝ) (k₀ : ℕ) : Prop where
     Tendsto (fun N => C N * (N - k)) (𝓝[>] (k : ℝ)) (𝓝 (-(Rk n k) / 2))
   above : ∀ k : ℕ, k₀ ≤ k →
     Tendsto (fun N => C N * (N - (k + 1))) (𝓝[<] ((k : ℝ) + 1)) (𝓝 (-(Rk n (k + 1)) / 2))
+
+theorem xi_pow (ξ₀ : ℝ) (k : ℕ) (t : ℝ) : (ξ₀ * Real.exp (2 * t)) ^ k = ξ₀ ^ k * Real.exp (2 * k * t) := by
+  rw [mul_pow, ← Real.exp_nat_mul]
+  ring_nf
+
+/-- **Step 3's integration.** In the normal form ξ′ = 2ξ, η′ = 2Nη + ρ ξ^k the curve through ξ(t) = ξ₀ e^(2t) with
+η(t) = ρ ξ(t)^k/(2 (k − N)) + C ξ₀^N e^(2Nt) solves the system (`xi_pow`: ξ(t)^k = ξ₀^k e^(2kt)): the analytic curve is
+η = ρ ξ^k/(2 (k − N)) and the general one adds C ξ^N. -/
+theorem normal_form_solution {N ρ C ξ₀ : ℝ} {k : ℕ} (hk : (k : ℝ) ≠ N) (t : ℝ) :
+    HasDerivAt (fun t => ξ₀ * Real.exp (2 * t)) (2 * (ξ₀ * Real.exp (2 * t))) t ∧
+    HasDerivAt (fun t => ρ * ξ₀ ^ k * Real.exp (2 * k * t) / (2 * ((k : ℝ) - N)) + C * ξ₀ ^ N * Real.exp (2 * N * t))
+      (2 * N * (ρ * ξ₀ ^ k * Real.exp (2 * k * t) / (2 * ((k : ℝ) - N)) + C * ξ₀ ^ N * Real.exp (2 * N * t)) +
+        ρ * ξ₀ ^ k * Real.exp (2 * k * t)) t := by
+  have h1 : ∀ c : ℝ, HasDerivAt (fun t : ℝ => Real.exp (c * t)) (c * Real.exp (c * t)) t := by
+    intro c
+    have := ((hasDerivAt_id t).const_mul c).exp
+    simpa [mul_comm] using this
+  refine ⟨?_, ?_⟩
+  · have := (h1 2).const_mul ξ₀
+    exact this.congr_deriv (by ring)
+  · have hp := ((h1 (2 * k)).const_mul (ρ * ξ₀ ^ k)).div_const (2 * ((k : ℝ) - N))
+    have hq := (h1 (2 * N)).const_mul (C * ξ₀ ^ N)
+    have h := hp.add hq
+    have hk' : (k : ℝ) - N ≠ 0 := sub_ne_zero.2 hk
+    refine h.congr_deriv ?_
+    field_simp
+    ring
+
+/-- The constant of integration: the curve with η = η₀ at ξ = ξ₀ has C = ξ₀^(−N) η₀ − ρ ξ₀^(k − N)/(2 (k − N)), the
+formula of step 3 and of `NormalFormData`. -/
+theorem const_of_curve {N ρ η₀ ξ₀ C : ℝ} {k : ℕ} (hξ : 0 < ξ₀) :
+    η₀ = ρ * ξ₀ ^ k / (2 * ((k : ℝ) - N)) + C * ξ₀ ^ N ↔
+      C = ξ₀ ^ (-N) * η₀ - ρ * ξ₀ ^ ((k : ℝ) - N) / (2 * ((k : ℝ) - N)) := by
+  have e1 : ξ₀ ^ (-N) * ξ₀ ^ N = 1 := by rw [← Real.rpow_add hξ]; simp
+  have e2 : ξ₀ ^ ((k : ℝ) - N) = ξ₀ ^ k * ξ₀ ^ (-N) := by
+    rw [sub_eq_add_neg, Real.rpow_add hξ, Real.rpow_natCast]
+  rw [e2]
+  generalize ξ₀ ^ (-N) = b at *
+  generalize ξ₀ ^ N = a at *
+  constructor
+  · intro h
+    linear_combination (-b) * h - C * e1
+  · intro h
+    linear_combination (-a) * h - (η₀ - ρ * ξ₀ ^ k / (2 * ((k : ℝ) - N))) * e1
 
 /-- **The named hypothesis, in the form of step 3's formula.** For every whole k ≥ k₀: C is continuous on (k, k + 1),
 and near N = k, N ≠ k, the center's constant has the form of step 3,

@@ -1,11 +1,11 @@
 import DSS
 
 /-!
-#1329: 63 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeSigns.lean`,
+#1329: 66 mutated statements under the proof scripts of the true ones in `DSS/EchoFreeSigns.lean`,
 `DSS/EchoFreeAlgebra.lean`, `DSS/EchoFreeCone.lean` and `DSS/EchoFreeZero.lean` (Theorem 1 of notes/NEW_MATH.md,
 proof/FORMAL.md rows 55 to 57). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 77 errors
+    lake env lean review/MustFail_leanecho.lean     -- exit 1, with 74 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. The controls of the library files are proved false there
@@ -1011,6 +1011,45 @@ theorem wrong_Cmodel_data (n : ℝ) (k₀ : ℕ) : NormalFormData n (fun N => Cm
           calc |Rk n (k - 1)| / |2 * (N - ((k - 1 : ℕ) : ℝ))| ≤ |Rk n (k - 1)| := div_le_self hB hd
             _ ≤ _ := by linarith
     · exact Filter.Eventually.of_forall fun N => by simp only [Real.one_rpow]; ring
+
+theorem wrong_xi_pow (ξ₀ : ℝ) (k : ℕ) (t : ℝ) : (ξ₀ * Real.exp (2 * t)) ^ k = ξ₀ ^ k * Real.exp (2 * t) := by
+  rw [mul_pow, ← Real.exp_nat_mul]
+  ring_nf
+
+theorem wrong_normal_form_solution {N ρ C ξ₀ : ℝ} {k : ℕ} (hk : (k : ℝ) ≠ N) (t : ℝ) :
+    HasDerivAt (fun t => ξ₀ * Real.exp (2 * t)) (3 * (ξ₀ * Real.exp (2 * t))) t ∧
+    HasDerivAt (fun t => ρ * ξ₀ ^ k * Real.exp (2 * k * t) / (2 * ((k : ℝ) - N)) + C * ξ₀ ^ N * Real.exp (2 * N * t))
+      (2 * N * (ρ * ξ₀ ^ k * Real.exp (2 * k * t) / (2 * ((k : ℝ) - N)) + C * ξ₀ ^ N * Real.exp (2 * N * t)) +
+        ρ * ξ₀ ^ k * Real.exp (2 * k * t)) t := by
+  have h1 : ∀ c : ℝ, HasDerivAt (fun t : ℝ => Real.exp (c * t)) (c * Real.exp (c * t)) t := by
+    intro c
+    have := ((hasDerivAt_id t).const_mul c).exp
+    simpa [mul_comm] using this
+  refine ⟨?_, ?_⟩
+  · have := (h1 2).const_mul ξ₀
+    exact this.congr_deriv (by ring)
+  · have hp := ((h1 (2 * k)).const_mul (ρ * ξ₀ ^ k)).div_const (2 * ((k : ℝ) - N))
+    have hq := (h1 (2 * N)).const_mul (C * ξ₀ ^ N)
+    have h := hp.add hq
+    have hk' : (k : ℝ) - N ≠ 0 := sub_ne_zero.2 hk
+    refine h.congr_deriv ?_
+    field_simp
+    ring
+
+theorem wrong_const_of_curve {N ρ η₀ ξ₀ C : ℝ} {k : ℕ} (hξ : 0 < ξ₀) :
+    η₀ = ρ * ξ₀ ^ k / (2 * ((k : ℝ) - N)) + C * ξ₀ ^ N ↔
+      C = ξ₀ ^ N * η₀ - ρ * ξ₀ ^ ((k : ℝ) - N) / (2 * ((k : ℝ) - N)) := by
+  have e1 : ξ₀ ^ (-N) * ξ₀ ^ N = 1 := by rw [← Real.rpow_add hξ]; simp
+  have e2 : ξ₀ ^ ((k : ℝ) - N) = ξ₀ ^ k * ξ₀ ^ (-N) := by
+    rw [sub_eq_add_neg, Real.rpow_add hξ, Real.rpow_natCast]
+  rw [e2]
+  generalize ξ₀ ^ (-N) = b at *
+  generalize ξ₀ ^ N = a at *
+  constructor
+  · intro h
+    linear_combination (-b) * h - C * e1
+  · intro h
+    linear_combination (-a) * h - (η₀ - ρ * ξ₀ ^ k / (2 * ((k : ℝ) - N))) * e1
 
 theorem wrong_zero_in_gap {n : ℝ} {C : ℝ → ℝ} {k₀ : ℕ} (h1 : 1 < n) (h4 : n < 4) (hk1 : 1 < k₀)
     (hk : 2 / (4 - n) < k₀ + 5) (H : NormalForm n C k₀) {k : ℕ} (hkk : k₀ ≤ k) :
