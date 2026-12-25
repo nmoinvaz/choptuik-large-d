@@ -13,6 +13,10 @@ It was written by Claude (Anthropic) on 21 October 2026, from formal-math at com
 from Mathlib at tag `v4.33.1`, the pin of formal-math's newer project. **Nothing on this page was compiled.** The Lean
 blocks are sketches, and the effort estimates are judgements, not measurements.
 
+Where this page cites Propositions 1 to 5, Lemmas B1 to B8, `def:Mmodel` or `eq:prop4` of paper/math, it means the text
+at [f70a10564](https://github.com/nmoinvaz/choptuik-large-d/blob/f70a105644d920e262c93007ddc9cdfab6ada317/paper/math/main.tex).
+The present math paper has its own numbers.
+
 Contents
 
 - [1. What formal-math is](#1-what-formal-math-is)

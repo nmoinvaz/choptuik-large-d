@@ -7,6 +7,10 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 
 `warningAsError = true`, so a proof left as `sorry` fails the build.
 
+In the table, "paper/math" and "the math paper" with Propositions 1 to 5, Lemmas B1 to B8 and `def:Mmodel` mean the text
+at [f70a10564](https://github.com/nmoinvaz/choptuik-large-d/blob/f70a105644d920e262c93007ddc9cdfab6ada317/paper/math/main.tex).
+The present math paper has its own numbers.
+
 | file | statement | FORMAL.md row | axioms |
 |---|---|---|---|
 | `DSS/InnerConstant.lean` | 2^(-s-1/2) / (Γ((1+s)/2) Γ((2+s)/2)) = 1 / (√(2π) Γ(1+s)) for every s : ℂ | 1 | propext, Classical.choice, Quot.sound |

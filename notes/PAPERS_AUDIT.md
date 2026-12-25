@@ -3,7 +3,8 @@
 Audit of 2026-12-25 of the papers at f70a10564 (the echo-free paper at 59e56942c). Status words as in
 [AGENTS.md](../AGENTS.md). "Read" says where the closest published work was read: L, R and W numbers are rows of
 [LIT_REVIEW.md](LIT_REVIEW.md), and section 1 is its table of closest works. Nothing was read again for this audit. The
-line numbers are those of the old texts.
+line numbers are those of the old texts ([math](https://github.com/nmoinvaz/choptuik-large-d/blob/f70a105644d920e262c93007ddc9cdfab6ada317/paper/math/main.tex),
+[physics](https://github.com/nmoinvaz/choptuik-large-d/blob/f70a105644d920e262c93007ddc9cdfab6ada317/paper/physics/main.tex)).
 
 ## 1. The plan
 
