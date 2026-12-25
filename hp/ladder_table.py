@@ -3,6 +3,8 @@
 
     python3 ladder_table.py write RAW/I1326-ladder [-o data/ladder_solutions.csv]
     python3 ladder_table.py cross [--at=46] [--mutate=swap]
+    python3 ladder_table.py points write RAW/I1326-1326s34 [-o data/points_1326s34.csv]
+    python3 ladder_table.py points check [--table data/points_1326s34.csv] [--tol=1e-5] [--mutate=shift]
 
 write makes data/ladder_solutions.csv (RAW is a clone of the raw-data repository: folder I1326-ladder), cross reads it. write has no control
 of its own; cross has --mutate=swap. cross runs as written from hp/.
@@ -15,6 +17,14 @@ cross takes, at each D, the row with the most harmonics on the finest grid. It f
 through the four, five and six nearest D, and prints the spread of the three. The known solution's Delta comes from
 delta_all.csv and the second's also from second_solution_low.csv. --at prints every solution's Delta at that D.
 --mutate=swap exchanges the third and the fourth at D 50 (--swap), and the spread must pass --tol (exit 1).
+
+points write makes data/points_1326s34.csv (#1326) from the folder's `*/walk.jsonl` (up_walk.py: solutions 3 and 4 walked up in
+D, M 32) and `m48/rows.jsonl` (the 48-point solves, already in the table's columns). `error` is the largest change among the
+point's own checks: the last released harmonic's summed step and harmonic 13's first-order step, a size and no bound. `form` is S
+and the highest harmonic released, `constraint` the end state's max |F|. points check takes each M 32 row against the cubic in
+1/(D - 2) through the four nearest other points of its solution (the stored rows of third_solution.csv and ladder_high_D.csv
+too), and each M 48 row against the M 32 row at its D; a miss over --tol fails (exit 1). --mutate=shift adds 1e-4 to the
+largest-D M 32 row's Delta, and the check must then fail.
 """
 import csv
 import glob
@@ -31,6 +41,8 @@ from dd_parts import D_exact, D_mp, total  # noqa: E402
 
 TABLE = os.path.join(HERE, "data", "ladder_solutions.csv")
 NAMES = ["known", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"]
+POINTS = os.path.join(HERE, "data", "points_1326s34.csv")
+POINT_COLS = ["solution", "D", "Delta", "form", "M", "error", "constraint", "seconds"]
 COLS = ["solution", "D", "M", "released", "Delta", "step", "A", "h3", "h13", "F", "delta_error", "ks", "utc", "file"]
 
 
@@ -102,6 +114,51 @@ def crossing(p, q, n):
     return None
 
 
+def point_rows(raw):
+    """the rows of points_1326s34.csv from a raw folder's walks and 48-point solves"""
+    out = []
+    for p in sorted(glob.glob(os.path.join(raw, "*", "walk.jsonl"))):
+        for line in open(p):
+            r = json.loads(line)
+            kf = r["kf"]
+            err = max(abs(r["steps"].get(str(kf), 0.0)), abs(r.get("h13_first_order") or 0.0))
+            out.append(dict(solution=r["solution"].replace("sol", ""), D=r["D_str"], Delta=r["Delta"], form=f"S kf{kf}", M=r["M"],
+                            error=f"{err:.1e}", constraint=f"{r['F']:.1e}", seconds=round(sum(r["stage_seconds"].values()))))
+    p = os.path.join(raw, "m48", "rows.jsonl")
+    out += [json.loads(line) for line in open(p)] if os.path.exists(p) else []
+    return sorted(out, key=lambda r: (r["solution"], int(r["M"]), mp.mpf(r["D"])))
+
+
+def stored(sol):
+    """{D: Delta} of the stored M 32 rows of a solution with the most harmonics released"""
+    name, path, key = {"3": ("third", "third_solution.csv", "released"), "4": ("fourth", "ladder_high_D.csv", "kf")}[sol]
+    best_kf = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "data", path), newline="")):
+        if r["solution"] == name and int(r["M"]) == 32 and int(float(r[key])) >= best_kf.get(r["D"], (-1,))[0] and r.get("tail", "none") in ("none", "5", ""):
+            best_kf[r["D"]] = int(float(r[key])), mp.mpf(r["Delta"])
+    return {mp.mpf(d): v[1] for d, v in best_kf.items()}
+
+
+def points_check(rows, tol, mutate):
+    """the misses of the points against their neighbors' curves, worst first; (misses, failed)"""
+    rows = [dict(r) for r in rows]
+    if mutate == "shift":
+        top = max((r for r in rows if int(r["M"]) == 32), key=lambda r: mp.mpf(r["D"]))
+        top["Delta"] = mp.nstr(mp.mpf(top["Delta"]) + mp.mpf("1e-4"), 30)
+    misses = []
+    for sol in sorted({r["solution"] for r in rows}):
+        mine = {mp.mpf(r["D"]): mp.mpf(r["Delta"]) for r in rows if r["solution"] == sol and int(r["M"]) == 32}
+        pts = {**stored(sol), **mine}
+        for D, d in mine.items():
+            others = {k: v for k, v in pts.items() if k != D}
+            misses.append((abs(d - value(others, D, 4)), f"solution {sol} D {mp.nstr(D, 8)} M 32 against the cubic through its neighbors"))
+        for r in rows:
+            if r["solution"] == sol and int(r["M"]) == 48 and mp.mpf(r["D"]) in mine:
+                misses.append((abs(mp.mpf(r["Delta"]) - mine[mp.mpf(r["D"])]), f"solution {sol} D {r['D']} M 48 against M 32"))
+    misses.sort(key=lambda m: -m[0])
+    return misses, bool(misses) and misses[0][0] > tol
+
+
 def main(argv):
     o = dict(a[2:].split("=", 1) for a in argv if a.startswith("--"))
     mp.mp.dps = 40
@@ -114,6 +171,23 @@ def main(argv):
             w.writerows(rows)
         print(f"{len(rows)} rows, {len({(r['solution'], r['D']) for r in rows})} solution and D pairs, to {out}")
         return 0
+    if argv[0] == "points":
+        mp.mp.dps = 40
+        table = o.get("table", POINTS)
+        if argv[1] == "write":
+            out = argv[argv.index("-o") + 1] if "-o" in argv else POINTS
+            rows = point_rows(argv[2])
+            with open(out, "w", newline="") as f:
+                w = csv.DictWriter(f, POINT_COLS, lineterminator="\n")
+                w.writeheader()
+                w.writerows(rows)
+            print(f"{len(rows)} rows to {out}")
+            return 0
+        misses, bad = points_check(list(csv.DictReader(open(table, newline=""))), float(o.get("tol", "1e-5")), o.get("mutate", "none"))
+        for m, what in misses[:6]:
+            print(f"  miss {mp.nstr(m, 3)}: {what}")
+        print(f"{len(misses)} checks, worst {mp.nstr(misses[0][0], 3) if misses else 'none'}: {'FAIL' if bad else 'pass'} (--tol {o.get('tol', '1e-5')})")
+        return 1 if bad else 0
     pts = load(o.get("table", TABLE))
     if o.get("mutate") == "swap":
         D = mp.mpf(o.get("swap", "50"))
