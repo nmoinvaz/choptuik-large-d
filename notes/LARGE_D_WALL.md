@@ -169,47 +169,48 @@ with 44 ≤ D ≤ 82 was therefore compared with the solutions of
 range, so Δ alone cannot tell them apart at a crossing, and the check looks for a record that has left the first
 solution and sits on another. None does.
 
-`hp/wall_check.py` reads every `.jsonl` line and `.csv` row of the raw-data clone (and of this repository's tracked
-files) that holds a D and a Δ, and counts them by band of D. The first run, with its earlier script `wall.py` that is
-not kept, read 9,774 records. The table is that run's output (`wall_output.txt`, kept by t5, not a file of this
-repository). Its records and files are the first two numbers of each line, which is my reading of its columns. The
-bands add up to 9,757 records, so 17 lie outside the bands as written there.
+`hp/wall_check.py` reads every `.jsonl` line and `.csv` row of the raw-data repository at one commit (`--rev`), and of
+this repository, that holds a D and a Δ. The studies of the other solutions are left out. It counts the records by band
+of D: 31,078 records at raw-data commit 5d6161567b (`hp/data/wall_check.csv`). A record is off when it is farther than
+10⁻⁶ from the first solution.
 
-| D from | to | records | files | farthest from the first solution | at D | file | nearest to another solution |
-|---|---|---|---|---|---|---|---|
-| 44 | 50 | 541 | 38 | 4.7×10⁻⁷ | 49.0000 | `hp/data/published_delta.csv` | 1.3×10⁻⁵ |
-| 50 | 55 | 648 | 65 | 5.0×10⁻⁷ | 50.0000 | `hp/data/published_delta.csv` | 2.0×10⁻⁵ |
-| 55 | 60 | 1033 | 55 | 4.7×10⁻⁷ | 57.0000 | `hp/data/published_delta.csv` | 2.3×10⁻² |
-| 60 | 65 | 1872 | 66 | 2.8×10⁻⁶ | 61.0264 | `I254-mac/table.csv` | 3.9×10⁻² |
-| 65 | 68 | 1340 | 23 | 2.2×10⁻⁷ | 65.0000 | `hp/data/published_delta.csv` | 4.8×10⁻² |
-| 68 | 72 | 2984 | 14 | 9.6×10⁻⁴ | 71.5000 | `anm-mac/anm_J3.jsonl` | 5.2×10⁻² |
-| 72 | 74 | 1034 | 39 | 5.1×10⁻³ | 73.2832 | `T84-mac/x85.jsonl` | 5.4×10⁻² |
-| 74 | 78 | 110 | 31 | 2.0×10⁻³ | 76.4800 | `T85-mac/x85.jsonl` | 6.0×10⁻² |
-| 78 | 82 | 195 | 34 | 3.6×10⁻² | 80.6290 | `anm-mac/run_t101_pin3/anm_run.jsonl` | 4.1×10⁻² |
+| D from | to | records | files | off | farthest from the first solution | at D | file | nearest to another, all | nearest to another, off |
+|---|---|---|---|---|---|---|---|---|---|
+| 44 | 50 | 1302 | 57 | 0 | 4.7×10⁻⁷ | 49.0000 | `hp/data/published_delta.csv` | 1.3×10⁻⁵ |  |
+| 50 | 55 | 1806 | 115 | 131 | 1.5×10⁻¹ | 50.0000 | `solver/factored_s/join2_m5.csv` | 2.0×10⁻⁵ | 3.8×10⁻³ |
+| 55 | 60 | 2963 | 129 | 13 | 1.4×10⁻¹ | 56.0000 | `solver/factored_s/join2_m5.csv` | 2.3×10⁻² | 2.3×10⁻² |
+| 60 | 65 | 4894 | 94 | 10 | 1.4×10⁻¹ | 63.2460 | `solver/factored_s/join2_m5.csv` | 8.3×10⁻³ | 8.3×10⁻³ |
+| 65 | 68 | 3366 | 52 | 0 | 2.2×10⁻⁷ | 65.0000 | `hp/data/published_delta.csv` | 4.8×10⁻² |  |
+| 68 | 72 | 11312 | 35 | 3 | 1.5×10⁻³ | 70.0000 | `I1088-mac/cond_M6.jsonl` | 5.2×10⁻² | 5.6×10⁻² |
+| 72 | 74 | 4944 | 55 | 8 | 1.4×10⁻¹ | 72.0000 | `solver/factored_s/join2_m5.csv` | 2.2×10⁻³ | 2.2×10⁻³ |
+| 74 | 78 | 200 | 56 | 32 | 2.0×10⁻³ | 76.4800 | `I1212-sprite/raw-clone/T85-mac/x85.jsonl` | 6.0×10⁻² | 6.0×10⁻² |
+| 78 | 82 | 291 | 59 | 62 | 1.4×10⁻¹ | 80.0000 | `solver/factored_s/join2_m5.csv` | 1.5×10⁻³ | 1.5×10⁻³ |
 
-- **Up to D 60 the records stay on the first solution** to 5×10⁻⁷, and to 2.8×10⁻⁶ at the
-  stall at D 61.03. The nearest other solution is 1.3×10⁻⁵ and 2.0×10⁻⁵ away in the first two bands. That is a record
-  of the first solution near a crossing of two periods (the second at D 44.43, the third at 46.50: section 5 of
-  [ECHO_LADDER.md](ECHO_LADDER.md)), not a record on another solution.
-- **Above D 60 the records that left are far from every other solution.** The nearest any record comes to another
-  solution's Δ is 2.3×10⁻² from D 55, and at least 3.9×10⁻² above D 60. The farthest, 3.6×10⁻² below the first solution
-  at D 80.629, is 4.1×10⁻² from the nearest other.
+- **The continuation records stay on the first solution up to D 73**, to 2.8×10⁻⁶ or better, but for a few attempts that
+  ended off it: 6.3×10⁻⁵ near D 50 and 55 (`I611-win`, `I611-mac`) and 9.6×10⁻⁴ at D 71.5 (`anm-mac/anm_J3.jsonl`). The
+  small distances in the first two bands, 1.3×10⁻⁵ and 2.0×10⁻⁵, belong to records of the first solution near a crossing
+  of two periods (the second at D 44.43, the third at 46.50: section 5 of [ECHO_LADDER.md](ECHO_LADDER.md)).
+- **The branches that left are far from every other solution.** The one that went farthest, 3.6×10⁻² from the first
+  solution at D 80.629, stays 4.1×10⁻² or more from the others.
+- **The records farthest off, 0.05 to 0.15, are of another system.** They are the few-harmonic solves (M = 5 to 8) of
+  the factored equations ([FACTORED_FORM_S.md](FACTORED_FORM_S.md); `join2_*.csv`, and `I1088-mac/cond_M6.jsonl`). One
+  of them comes within 1.5×10⁻³ of the fourth solution's Δ at D 80, and none within 10⁻⁶ of any.
 - **That branch is a spoiled state.** It is the one stored branch that left the first solution (raw
   `anm-mac/run_t101_pin3`, D 78.6 to 80.6). At D 80 its main wave is 0.2947, against 0.2910 for the first solution and
-  0.4115 for the second, and its fifth harmonic is 0.0606 against 0.0408. These are t5's readings of the raw states and
-  stand in no file here. The second solution's amplitude A is 4.02 at D 80 and the first's 2.90
+  0.4115 for the second, and its fifth harmonic is 0.0606 against 0.0408. These readings of the raw states stand
+  in no file here. The second solution's amplitude A is 4.02 at D 80 and the first's 2.90
   (`hp/data/second_solution_low.csv`), so the fields of two solutions differ by a factor 1.4 where their periods
   differ by 6.7×10⁻² at D 80.
 - **So the periods cross, and the fields do not.** At the crossing of the first and the second solution (D 44.43)
   only Δ agrees: the second's A is 4.31 at D 44 (`hp/data/second_solution_low.csv`), and the first's is 3.04 at D 46,
   the lowest D of its row in `hp/data/ladder_solutions.csv`.
 
-`python3 hp/wall_check.py RAW --repo=. --out=hp/data/wall_check.csv` writes one row per band: records, files, records
-farther than 10⁻⁶ from the first solution, the farthest, the nearest other solution over all records and over those
-that left, and the number of candidates (a record that left the first solution and is within 10⁻⁶ of another). It
-exits 1 when there is a candidate. `--plant` adds a record of the second solution (the D where it is farthest from the
-first) and must then report it, exit 1; `--selftest` makes a small folder and checks exit 0 without the plant and 1 with
-it. The CSV from the clone is for t5 to write: this session had no raw data, and the table above is the earlier run's.
+`python3 hp/wall_check.py RAW --rev=COMMIT --repo=. --out=hp/data/wall_check.csv` writes one row per band: records,
+files, records farther than 10⁻⁶ from the first solution, the farthest, the nearest other solution over all records and
+over those that left, and the number of candidates (a record that left the first solution and is within 10⁻⁶ of
+another). It exits 1 when there is a candidate. `--plant` adds a record of the second solution (the D where it is
+farthest from the first) and must then report it, exit 1; `--selftest` makes a small folder and checks exit 0 without
+the plant and 1 with it.
 
 What this does not show: a record is counted only if its line holds a D and a Δ under the keys of the script's list,
 so a stored branch without them is not seen. The references are interpolated at the record's D, and the seventh solution

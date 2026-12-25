@@ -2,10 +2,10 @@
 """Were the walls other solutions? Every stored record of Delta at 44 <= D <= 82 against the echoing solutions (#1326).
 
     python3 wall_check.py RAW [--repo=..] [--dmin=44] [--dmax=82] [--edges=44,50,55,60,65,68,72,74,78,82]
-            [--tol=1e-6] [--out=data/wall_check.csv] [--plant]
+            [--tol=1e-6] [--out=data/wall_check.csv] [--rev=origin/main] [--plant]
     python3 wall_check.py --selftest                  exit 0; a made folder, with and without --plant
 
-RAW is a clone of the raw-data repository; --repo is a clone of this one, whose hp and solver folders are read too.
+RAW is a clone of the raw-data repository. --rev reads its files at that commit out of git, whatever is checked out. --repo is a clone of this one, whose hp and solver folders are read too.
 Every .jsonl line and every .csv row with a D and a Delta (keys delta, delta_new, delta1, dl, period, delta_hi, any case,
 nested at any depth) and 0.5 < Delta < 6 is a record. Files over 60 MB and paths that match --skip (the studies of these
 solutions themselves, I1326 I361 I1328, and the solution tables) are left out. The references are data/solutions_all_D.csv's
@@ -30,9 +30,11 @@ and a plant, and checks exit 0 without --plant and 1 with it.
 import bisect
 import collections
 import csv
+import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -40,7 +42,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TABLE = os.path.join(HERE, "data", "solutions_all_D.csv")
 KEYS = ("delta", "delta_new", "delta1", "dl", "period", "delta_hi")
 D_KEYS = ("d",)
-SKIP = r"I1326|I361|I1328|ladder_sol|second_sol|third_sol|solutions_|wall_check"
+SKIP = r"I1326|I361|I1328|data/ladder_|second_sol|third_sol|solutions_|inner_conv/data/|wall_check"
 BIG = 60e6
 COLS = ["D_lo", "D_hi", "records", "files", "off_first", "farthest", "farthest_D", "farthest_file", "nearest_other_any",
         "nearest_other_any_solution", "nearest_other_off", "nearest_other_off_solution", "candidates"]
@@ -105,22 +107,45 @@ def records_of(o, name, lo, hi, out):
                 records_of(v, name, lo, hi, out)
 
 
+def read_lines(fh, name, lo, hi, out):
+    if name.endswith(".csv"):
+        for r in csv.DictReader(l for l in fh if l[:1] != "#"):
+            records_of({k: v for k, v in r.items() if k}, name, lo, hi, out)
+        return
+    for line in fh:
+        if '"D"' in line or '"d"' in line:
+            try:
+                records_of(json.loads(line), name, lo, hi, out)
+            except ValueError:
+                pass
+
+
 def read_file(path, name, lo, hi, out):
     try:
-        if path.endswith(".csv"):
-            with open(path, errors="replace", newline="") as fh:
-                for r in csv.DictReader(l for l in fh if l[:1] != "#"):
-                    records_of({k: v for k, v in r.items() if k}, name, lo, hi, out)
-        else:
-            with open(path, errors="replace") as fh:
-                for line in fh:
-                    if '"D"' in line or '"d"' in line:
-                        try:
-                            records_of(json.loads(line), name, lo, hi, out)
-                        except ValueError:
-                            pass
+        with open(path, errors="replace", newline="") as fh:
+            read_lines(fh, name, lo, hi, out)
     except OSError:
         pass
+
+
+def gather_rev(repo, rev, lo, hi, skip):
+    """the records of every .jsonl and .csv file of the commit rev of repo, read by git cat-file"""
+    out, nfiles, rx = [], 0, re.compile(skip)
+    tree = subprocess.run(["git", "-C", repo, "ls-tree", "-r", "-z", rev], capture_output=True, check=True).stdout.decode()
+    entries = [e.split("\t", 1) for e in tree.split("\0") if e]
+    want = [(m.split()[2], f) for m, f in entries if f.endswith((".jsonl", ".csv")) and not rx.search(f)]
+    with subprocess.Popen(["git", "-C", repo, "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as git:
+        for blob, f in want:
+            git.stdin.write(blob.encode() + b"\n")
+            git.stdin.flush()
+            size = int(git.stdout.readline().split()[2])
+            data = git.stdout.read(size + 1)[:-1]
+            if size > BIG:
+                continue
+            nfiles += 1
+            read_lines(io.StringIO(data.decode(errors="replace"), newline=""), f, lo, hi, out)
+        git.stdin.close()
+    return out, nfiles
 
 
 def gather(roots, lo, hi, skip):
@@ -191,9 +216,12 @@ def band_rows(rec, ref, edges, tol):
     return rows, cand
 
 
-def run(roots, lo, hi, edges, tol, planted, out_csv, skip=SKIP, table=TABLE, quiet=False):
+def run(roots, lo, hi, edges, tol, planted, out_csv, skip=SKIP, table=TABLE, quiet=False, rev=None):
     ref = references(table)
-    rec, nfiles = gather(roots, lo, hi, skip)
+    rec, nfiles = gather(roots[1:] if rev else roots, lo, hi, skip)
+    if rev:
+        more, k = gather_rev(roots[0][0], rev, lo, hi, skip)
+        rec, nfiles = rec + more, nfiles + k
     if planted:
         rec.append(plant(ref, lo, hi))
     rows, cand = band_rows(rec, ref, edges, tol)
@@ -236,7 +264,7 @@ def main(argv):
     if "--selftest" in argv:
         return selftest()
     opt = {"--repo": None, "--dmin": "44", "--dmax": "82", "--edges": "44,50,55,60,65,68,72,74,78,82", "--tol": "1e-6",
-           "--out": os.path.join(HERE, "data", "wall_check.csv"), "--skip": SKIP}
+           "--out": os.path.join(HERE, "data", "wall_check.csv"), "--skip": SKIP, "--rev": None}
     args = []
     planted = False
     for a in argv:
@@ -259,7 +287,7 @@ def main(argv):
             return 2
     edges = [float(x) for x in opt["--edges"].split(",")]
     return run(roots, float(opt["--dmin"]), float(opt["--dmax"]), edges, float(opt["--tol"]), planted, opt["--out"],
-               opt["--skip"])
+               opt["--skip"], rev=opt["--rev"])
 
 
 if __name__ == "__main__":
