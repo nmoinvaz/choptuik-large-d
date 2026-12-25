@@ -242,7 +242,7 @@ def null(o):
     for r in read("ladder_solutions.csv"):
         if r["solution"] != "known":
             continue
-        D = mp.mpf(r["D"])
+        D = D_mp(r, "direct")
         ref = lagrange(pts, 1 / (D - 2), 6)
         diff = mp.mpf(r["Delta"]) + shift - ref
         ok = abs(diff) <= mp.mpf(r["delta_error"])
