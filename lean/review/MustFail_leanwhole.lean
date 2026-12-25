@@ -9,7 +9,7 @@ import DSS.EchoFreeContractInt
 #1329 part 3: mutated statements of `DSS/EchoFreeS*.lean`, `EchoFreeLimit.lean`, `EchoFreeCount.lean`,
 `EchoFreeContract*.lean` (proof/FORMAL.md rows 58 to 60), part 1. This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanwhole.lean     -- exit 1, with NERR errors
+    lake env lean review/MustFail_leanwhole.lean     -- exit 1, with 45 errors
 
 Each `wrong_x`, declared in the namespace of the library's `x`, is its statement changed so that it is false or
 unprovable, with the proof `apply x` (the helper lemmas have a false conjunct `0 = 1` added to their conclusion). Every
