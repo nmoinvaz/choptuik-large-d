@@ -64,6 +64,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOWD_FIGURES.md](LOWD_FIGURES.md) | The low-D figures after the tilted march (#1234) |
 | [LOW_D.md](LOW_D.md) | Low D: how close to D = 3 the solvers get |
 | [LOW_D_ANM.md](LOW_D_ANM.md) | Low D by the Taylor continuation in D: a design and a pilot (#927) |
+| [LOW_D_AT_3.md](LOW_D_AT_3.md) | the equations at D = 3 itself, in W = eps w and eps |
 | [LOW_D_BELOW.md](LOW_D_BELOW.md) | what is critical below the sonic closing, 3 < D < D* (#1152) |
 | [LOW_D_CONTINUE.md](LOW_D_CONTINUE.md) | continuing the family through the sonic closing toward D = 3 (#1153) |
 | [LOW_D_FORM_S.md](LOW_D_FORM_S.md) | is there a low-D analogue of form S? (#1153) |
