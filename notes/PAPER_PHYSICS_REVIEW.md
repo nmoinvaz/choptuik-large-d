@@ -145,3 +145,120 @@ them between $D=250$ and $8000$, fitted by polynomials in $1/D$, $1/(D-1)$ and $
 $1.643893745125357513722869\pm5.9\times10^{-24}$. The error is $2.7$ times the standard error of the fit, with the factor
 measured on synthetic data with a known limit. The first correction is $\Delta\approx\Dinf+10.375286/n$.
 ```
+
+## B. More claimed than run or shown
+
+**5. Line 105, "We solved for the critical solution at 2727 values of D". B.** 196 of the 2727 rows have the method "fit":
+they lie between D = 217 and 5657 and are values of the fit in 1/D, as Appendix A says. 35 more, near D = 3, are graded
+preliminary. Text:
+
+```latex
+We solved for the critical solution at 2531 values of $D$, not all of them integers.
+```
+
+`make_values.py` should count the rows whose method is not "fit". Appendix A can then say "196 further values".
+
+**6. Lines 38-39 and 70, "at least seven further echoing solutions", "at least eight". B.** The paper's own grades do not
+support the words "at least". Solution 7 has no solved point (12 preliminary, 1 not resolved), solution 8 has one
+preliminary point and no limit, and solution 5 has two solved points. If the new values of tonight do not raise the
+grades, the abstract should count the solved ones:
+
+```latex
+We find at least five further echoing solutions, and preliminary signs of two more.
+```
+
+The limits at D = infinity come from another program and are stronger: `ladder_law_solutions.csv` (origin/wip/i1326-rule)
+has nine of them, solutions 1 to 5 with 49 harmonics. If the merged table takes them in, "at least eight further limits
+at D = infinity" would be right as soon as each is stable under a change of M and J.
+
+**7. Table II, "computed for D: 3.00005 to 8000" for solution 2. B, a gap.** There is no solve between D = 12 and 36. The
+rows below were found from the side of low D with another program and form, so the reader should know why the two parts are one
+solution. They are, as far as I can see: one polynomial of degree 16 in 1/(D - 1) passes through all solved rows from
+D = 4.2 to 60 to 5e-9, and the count of growing modes is three on both sides (D = 8 and 55). The row at D = 6.5 (Gundlach,
+48 points, graded preliminary) lies 3.8e-5 off that curve and should be replaced or dropped. Text for the caption:
+
+```latex
+Solution 2 has no solve between $D=12$ and $36$. One smooth curve fits both parts to $5\times10^{-9}$.
+```
+
+**8. Lines 264-265, the bound 1/(n - 1 + min q). B, its condition is missing.** The proof needs n - 1 + min q > 0
+(`notes/SLAVING_BOUND.md`, Lemma 1). Here q >= 0 where x >= c, but inside the light cone q can be negative. MINQ Text:
+
+```latex
+inverse has $L^2$ norm at most $1/(n-1+\min q)$, provided that $n-1+\min q>0$. This holds on the computed solutions, where
+$q$ is small: MINQTEXT.
+```
+
+**9. Lines 285-287, "Every printed number of three or more digits, and every mode count, is compared with its file". B.**
+Several are compared with a sentence of a note, of METHODS.md, README.md or of the math paper: the held-out solves (2e-22),
+the check at 80 digits (1e-33), the 224 stored solutions, the two later solves, the first solution's counts at D = 30, 45
+and 61. And a list `FREE` of fourteen numbers is exempt. 225 for 224 came through this way. Text:
+
+```latex
+Every printed number of three or more digits, and every mode count, is compared with its file, or with the note that
+records it, by \file{paper/physics/check\_paper.py} in Ref.~\cite{repo}.
+```
+
+**10. Line 356, "Gundlach ... 48-64 points". B, small.** Six of the best rows have 32 points (D = 250, 300, 360, 432, 519
+and 1414). It is "32--64".
+
+**11. Line 193, "one, at D = 4, 30, 45 and 61". B.** `notes/MODE_COUNT.md` has D = 61 at one resolution only, and its
+box covers 0 < Re lambda < 6.6. Text: "one, at $D=4$, $30$ and $45$, and at $D=61$ at one resolution".
+
+## C. Credit
+
+**12. Lines 37 and 107, the largest period. C, missing.** The maximum is a result of Ref. [12]: "D_crit = 3.755726 +- 1e-6:
+Delta = 3.466772 +- 1e-6" (its Eq. (70), Sec. 5.2). The paper prints the same with more digits and names nobody. Text for
+line 107:
+
+```latex
+The period is largest at $D=3.755725$, where it is $3.46677169$. Ref.~\cite{EckerEtAl2026} found this maximum, at
+$D=3.755726(1)$ with $\Delta=3.466772(1)$.
+```
+
+In the abstract: "The period has its known maximum, $3.4668$, at $D=3.756$."
+
+**13. Lines 57-58, "Evolutions gave them to a few percent for 3.5 <= D <= 14". C, wrong range.** Bland's thesis, which the
+sentence cites, goes down to D = 3.02: Table 4.4 has ten rows from 3.02 to 4, the lowest with Delta = 2.083 +- 0.024 and
+gamma = 0.1379 +- 0.0042 (`notes/LIT_REVIEW.md`, row B1). So evolutions saw the fall below the maximum first. They came
+closer to D = 3 than the direct solves of Ref. [12]. Our value at 3.02 is 2.2033, five of his errors higher. The figure
+does not show these points, and the caption cites the thesis. Text:
+
+```latex
+Evolutions gave them to a few percent for $3.02\le D\le14$~\cite{...}. Bland's thesis~\cite{Bland2007} has the lowest
+dimensions, and already shows $\Delta$ and $\gamma$ falling toward $D=3$.
+```
+
+**14. Lines 134-135, the value 1/2. C.** Ref. [12] states it as a conjecture and refers to Emparan and Herzog, Rev. Mod.
+Phys. 92, 045005 (2020), arXiv:2003.11394. Their Sec. X.3 reads the published exponents as "well approximated by"
+(1 - 1/D)/2. That is the first fit to this limit that I know of, and it is not cited. Text:
+
+```latex
+The value $1/2$ was expected. Emparan and Herzog read it off the exponents known up to $D=14$~\cite{EmparanHerzog2020},
+Rozali and Way found it for scalar stars at large $D$~\cite{RozaliWay2018}, and Ref.~\cite{EckerEtAl2026} conjectures it.
+```
+
+**15. Lines 202-204, "Gundlach writes of 'the unique solution'". C, exact but one-sided.** Both quotations are exact:
+Gundlach, arXiv p. 14, "the unique solution of the resulting eigenvalue problem coincides with Choptuik's attractor to
+numerical precision", and Ref. [12], p. 8, "In practice, only a single such solution exists, so the CSC and its echoing
+period Delta are uniquely determined." But neither excludes a second one, and both say so on the page before. Gundlach, p. 7:
+"One would therefore expect this boundary value problem to have at most a discrete set of solutions. Numerically I have
+constructed one such solution. Locally it is unique." Ref. [12], p. 7: regularity "reduces the continuum of solutions to a
+discrete set of allowed echoing periods". Quoting only the first halves makes them say more than they did. Text:
+
+```latex
+For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Both
+Gundlach~\cite{Gundlach1997} and Ref.~\cite{EckerEtAl2026} expect a discrete set of solutions from the count of free data
+and conditions, and both found one: Gundlach writes that ``locally it is unique'', and Ref.~\cite{EckerEtAl2026} that ``in
+practice, only a single such solution exists''.
+```
+
+**16. Credits that I checked and that stand.** Koike, Hara and Adachi (gamma from the growing mode). Gundlach 1995 and 1997
+(the constraint solved for a at each x, his Eq. (19); one mode at D = 4; gamma = 0.374 +- 0.001). Martin-Garcia and Gundlach
+(3.445452402(3), their Eq. (58); a from a linear equation in tau with a^-2; the argument on a homogeneous equation with
+periodic solutions is their case j, for the metric function C). Ref. [12] (the step in x with its Eq. (32e), the range 3.05
+to 5.5, the exponent "alpha >~ 0.15" as a lower bound, Delta -> 0 as D -> 3 as conjecture 4). Ref. [14] (up to D = 200). Bizon,
+Chmaj and Schmidt (a second echoing solution, two growing modes, the conjectured family). Clark and Pimentel, whose words are
+"each successive higher central density branch examined ... has one additional physical growing mode": add "of the branches
+they examined". Winicour (the Bianchi identity as an equation in r for the constraint, his Eqs. around (40)). Ida (no black hole,
+under the dominant energy condition). Hirschmann and Eardley (the argument principle).
