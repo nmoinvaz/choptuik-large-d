@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ball_ident_check.py: checks of the constants and claims of sections 12 to 14 of proof/A_all_modes_cut.md (#361, P13): the Dyson series
+"""ball_ident_check.py: checks of the constants and claims of sections 9 to 14 of proof/A_all_modes_cut.md (#361, P13): the crop of the ball fields, the Dyson series
 that gives the evolution family (H1), the moments that make gamma finite, the Jordan structure that identifies the multipliers with the modes
 (Lemma I), and the weight inequality of the regularity lemma.  python-flint 0.9.0 (arb, fmpq_mat) for the constants and the exact ranks;
 numpy and scipy only for the planted ODE and the centre's fields.
