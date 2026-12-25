@@ -242,6 +242,13 @@ def relrad(z):
 
 # ---- commands ---------------------------------------------------------------------------------------------------------------
 
+def cf(p, m):
+    """the coefficient of harmonic m of a field polynomial (the list of coefficients is cut at the last nonzero one)"""
+    cs = p.coeffs()
+    i = FC + m
+    return cs[i] if 0 <= i < len(cs) else acb(0)
+
+
 def cmd_check(mod):
     """the recursion reproduces the exact modes 0 and 1 of the equations; det S has the reflection symmetry"""
     ok = True
@@ -251,18 +258,18 @@ def cmd_check(mod):
         lam = acb(i)
         S = mod.S(lam)
         if i == 0:
-            h0 = [acb(0, om) * mu[a] * mod.YP[0].coeffs()[FC + mu[a]] for a in range(n)]
+            h0 = [acb(0, om) * mu[a] * cf(mod.YP[0], mu[a]) for a in range(n)]
         else:
-            h0 = [mod.G[0].coeffs()[FC + mu[a]] for a in range(n)]
+            h0 = [cf(mod.G[0], mu[a]) for a in range(n)]
         # h_j of the recursion from h_0 (columns of H combined)
         worst = 0
         for j in range(1, J // 2 + 1):
             Hj = mod.H[j]
             got = [sum((Hj[a, b] * h0[b] for b in range(n)), acb(0)) for a in range(n)]
             if i == 0:
-                want = [acb(0, om) * mu[a] * mod.YP[j].coeffs()[FC + mu[a]] for a in range(n)]
+                want = [acb(0, om) * mu[a] * cf(mod.YP[j], mu[a]) for a in range(n)]
             else:
-                want = [mod.G[j].coeffs()[FC + mu[a]] for a in range(n)]
+                want = [cf(mod.G[j], mu[a]) for a in range(n)]
             sc = max(abs(w).mid() for w in want)
             if float(sc) > 1e-30:
                 worst = max(worst, max(float((abs(g - w)).mid() / sc) for g, w in zip(got, want)))
@@ -315,7 +322,7 @@ def cmd_check(mod):
     ok &= r < 1e-9 and relrad(d1) < 1e-12
     # off the eigenvalues the series of mode 0 does not close
     S = mod.S(acb(0.37))
-    h0 = [acb(0, om) * mu[a] * mod.YP[0].coeffs()[FC + mu[a]] for a in range(n)]
+    h0 = [acb(0, om) * mu[a] * cf(mod.YP[0], mu[a]) for a in range(n)]
     got = [sum((S[a, b] * h0[b] for b in range(n)), acb(0)) for a in range(n)]
     big = max(float(abs(g).mid()) for g in got)
     say(f"control: |h_(J+1)| of mode 0's h_0 at lam = 0.37: {big:.2e} (must be large)")
