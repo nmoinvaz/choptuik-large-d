@@ -11,6 +11,7 @@ p and q are polynomials in l; everything else has no free number.
     ladder_law_tail.py table                   phase - 2 n, size and l of each state
     ladder_law_tail.py forms [--first=1] [--last=9] [--to=60] [--write]     three forms with equal numbers of free constants, fitted to solutions first..last
     ladder_law_tail.py score                   the committed forecasts against the states
+    ladder_law_tail.py scalings                simple scalings y = c0 + c1 n fitted to solutions 3 and up: the largest miss in units of a step
     ladder_law_tail.py check [--mutate=gamma|path]     the tail's jump against late terms of its series, Im E against the power, the interpolations
 """
 import csv
@@ -116,6 +117,13 @@ if __name__ == "__main__":
         D = states()
         for r in csv.reader(open(FORMS)):
             if r[0].isdigit() and int(r[0]) in D: d = D[int(r[0])]; print(f"{r[0]:>3s}  {r[1]:10s} omega {float(r[2]) - d['w']:+.5f}  A {float(r[3]) - d['A']:+.5f}  k {float(r[4]) - d['k']:+.6f}")
+    elif cmd == "scalings":
+        D = {n: d for n, d in states().items() if n >= 3}; n = np.array(sorted(D)); g = lambda f: np.array([f(D[m]) for m in n]); ln = lambda d: np.log(np.e * d["w"] / 2 / np.arctanh(d["k"]))
+        for name, y, step in (("omega^2", g(lambda d: d["w"] ** 2), None), ("A^2", g(lambda d: d["A"] ** 2), None), ("1/Delta^2", g(lambda d: (d["w"] / 2 / np.pi) ** 2), None), ("omega^3", g(lambda d: d["w"] ** 3), None), ("A^2 ln A", g(lambda d: d["A"] ** 2 * np.log(d["A"])), None),
+                              ("<F^2>/2", g(lambda d: d["L"]), None), ("<F^2>/2, step 1", g(lambda d: d["L"]), 1), ("<F^2>/2, step 2", g(lambda d: d["L"]), 2), ("<F^2>/2 - (omega/pi) ln(e omega/(2 artanh k)), step 2", g(lambda d: d["L"] - d["w"] / np.pi * ln(d)), 2),
+                              ("zigzag phase gI + 2 pi n, step 2 pi", g(lambda d: zigzag(d["k"], d["w"])[1]), 2 * np.pi)):
+            c = np.polyfit(n, y, 1) if step is None else (step, np.mean(y - step * n)); r = (y - np.polyval(c, n)) / c[0]; h = n >= n[-1] - 2
+            print(f"{name:55s} step {c[0]:8.4f}{' fitted' if step is None else ' fixed '}  largest miss {abs(r).max():7.4f} steps   last local step {(y[-1] - y[-2]):8.4f}  the one before {(y[-2] - y[-3]):8.4f}")
     elif cmd == "check":
         bad = 0; mut = OPT.get("mutate", "")
         def ok(name, v, lim): global bad; b = not v < lim; bad += b; print("FAIL" if b else "ok  ", f"{name}: {v:.2e} (limit {lim:g})")
