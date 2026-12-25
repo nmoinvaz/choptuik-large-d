@@ -8,9 +8,9 @@ The full solves and the rule share the field equations and nothing else past the
 
 ![The two solutions at D 1291, and their echo periods against D](../hp/data/two_solutions.svg)
 
-`hp/data/solutions_all_D.csv` lists every solution solved so far, seven of them, with the method, the grid and a grade
-for each point. The seventh is solved on one grid only. It is written by `python3 plot_all_solutions.py table`, and
-`python3 plot_all_solutions.py` draws it (both from `hp/`).
+`hp/data/solutions_all_D.csv` lists every solution solved so far, eight of them, with the method, the grid and a grade
+for each point. The seventh and eighth are preliminary ([ECHO_LADDER.md](ECHO_LADDER.md)). It is written by
+`python3 plot_all_solutions.py table`, and `python3 plot_all_solutions.py` draws it (both from `hp/`).
 
 ![Every echoing solution found so far, by dimension](../hp/data/solutions_all_D.svg)
 

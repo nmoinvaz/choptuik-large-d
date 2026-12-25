@@ -165,3 +165,53 @@ A smaller a gets further down, so the limit depends on a. At D = 5.5 no ladder s
 
 `conv_v.newton` returns once the step in ω is small, which can leave a large residual, so the table script repeats it.
 `python3 conv_table.py check`, run in `solver/inner_conv`, recomputes three rows; with `--mutate=e` it must fail.
+
+## 6. Solutions 6, 7 and 8 (#1326)
+
+**Verdict.** At D = 74 the sixth, seventh and eighth solutions each solve the series equations, *numerical evidence*.
+The rows, with their spreads, are in `data/conv_weak2.csv`; none is settled to 10⁻⁵ in M there. The eighth agrees over
+three map parameters once J is large enough, and from a second start. A state has M, J and a map parameter a, with v =
+u/(u + a) and u = ξ².
+
+**First solves.** The sixth: deflated Newton (Farrell, Birkisson and Funke, SIAM J. Sci. Comput. 37 (2015) A2026) from a
+blend of lower solutions. The seventh: the fields of a full solve, and again a blend of the third to sixth with no full
+solve (Δ 1.69771752 against 1.69771749 at D 66, M 17, J 130). The eighth: a blend of the third to seventh at D 74.
+
+**Two weak directions.** Two singular values of the column-scaled Jacobian are far below the rest, at M 17, J 130:
+4×10⁻⁸ and 2×10⁻⁷ (sixth), 5×10⁻⁹ and 3×10⁻⁸ (seventh), 4×10⁻¹⁰ and 4×10⁻⁹ (eighth), with the next above 8×10⁻⁶.
+Newton and least squares then stall at |R| 10⁻¹⁰ to 10⁻⁹ with Δ off by about 10⁻³. `weak2.py` reduces on the two
+directions (Lyapunov and Schmidt, by bordering: H. B. Keller, TIFR Lectures 79, 1987, recorded in
+[LIT_REVIEW.md](LIT_REVIEW.md)): solve R = U g with Vᵀ D (z − z₀) = t, then Newton in two numbers on g(t) = 0.
+`python3 weak2.py check DIR` plants the sixth and seventh; with `--mutate=noouter` it must fail.
+
+**|R| at the rounding floor is not enough.** Both of these have |R| below 10⁻¹³ and are not solutions:
+- at a = 0.030, M 17, J 130 a second start of the eighth (a blend of the fifth to seventh) ends on Δ 1.65193312. At M 21
+  the same start reaches the eighth, and at J = 150 that root leaves;
+- at a = 0.025, J 130 the eighth continued in a ends on Δ 1.64594432 (M 17) and 1.64711017 (M 21).
+
+`weak2.py jstep` takes one Newton step at J + 20 from the state padded with zeros and gives Δ's change, a linear
+estimate of the cut in J. It gives −2.0×10⁻⁵ for the eighth at a = 0.030, J 130, which the J 150 solve confirms; −4×10⁻²
+at a = 0.025, J 130; and below 10⁻⁷ for the sixth and seventh at a = 0.030.
+
+**Tests of the eighth at D = 74:**
+
+| test | a | M, J | Δ | jstep |
+|---|---|---|---|---|
+| first solve | 0.030 | 17, 130 | 1.63555820 | −2.0×10⁻⁵ |
+| larger J | 0.030 | 17, 150 | 1.63553832 | +1.9×10⁻⁸ |
+| smaller a, larger J | 0.025 | 17, 160 | 1.63553692 | +1.4×10⁻⁶ |
+| larger a | 0.033 | 17, 130 | 1.63553815 | +1.9×10⁻⁷ |
+| larger M | 0.030 | 21, 130 | 1.63557220 | |
+| second start, never from a state of the eighth | 0.030 | 21, 130 | 1.63557220 | |
+| larger M | 0.030 | 25, 130 | 1.63541282 | |
+| larger M and J | 0.030 | 25, 150 | 1.63539217 | |
+
+The eighth's center profile, at the same phase, is 4.6×10⁻² from the seventh's and 9.8×10⁻² from the sixth's, against at
+most 3×10⁻⁴ between M 17 and 21.
+
+**Spreads.** The largest step between consecutive M (17, 21, 25) is the largest of the three changes in each row at D
+74: the sixth from M 17 to 21, the seventh and eighth from 21 to 25. These are spreads over sizes, not bounds.
+
+**Other D.** `data/conv_ladder.csv` has the sixth at D 46 and 63 and the seventh at D 66, with changes under 10⁻⁵. Their
+walks in D to D = ∞ at one size (M 17, J 130) are `data/conv_walk_sol6_M17_J130.csv` and `conv_walk_sol7_M17_J130.csv`:
+there Δ = 1.16953 and 1.11937.

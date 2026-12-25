@@ -3438,9 +3438,32 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 6,71.3019711486,1.6539096918476306255092605,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
 6,71.5719711486,1.6520466506293764824355303,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
 6,71.8419711486,1.6501980561532596476016770,,Gundlach,48,,solved,1,"march at M 48 with its own ties, win2 (ladder_8up_march.csv)"
+6,73.11111111,1.642065880656,,series,17,366,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
 6,74,1.6359689697732,,Gundlach,32,,preliminary,1,own-tail solves (I1326-ladder)
-7,64,1.7079328560226047939412047,3.7e-13,Gundlach,32,,unconfirmed,1,ladder_solutions.csv
-7,66,1.6900575118982508873639843,3.7e-15,Gundlach,32,,unconfirmed,1,ladder_solutions.csv
-7,68,1.6740734780545993666255851,1.6e-14,Gundlach,32,,unconfirmed,1,ladder_solutions.csv
-7,70,1.6593201962178971184211110,1.7e-13,Gundlach,32,,unconfirmed,1,ladder_solutions.csv
-7,74,1.632482890953,,Gundlach,32,,unconfirmed,1,own-tail solves (I1326-ladder)
+6,74,1.6358993748,4.6e-04,series,25,,preliminary,0,solver/inner_conv/data/conv_weak2.csv
+6,94.90322581,1.532314786606,,series,17,286,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,100,1.513673392571,,series,17,226,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,143.2612613,1.409382057527,,series,17,304,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,250,1.307018855223,,series,17,302,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,1104.222222,1.200742515376,,series,17,321,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,1291,1.196231141110,,series,17,230,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+6,inf,1.169525703456,,series,17,151,preliminary,1,solver/inner_conv/data/conv_walk_sol6_M17_J130.csv
+7,64,1.7079328560226047939412047,3.7e-13,Gundlach,32,,not resolved,1,ladder_solutions.csv
+7,66,1.6900575118982508873639843,3.7e-15,Gundlach,32,,not resolved,0,ladder_solutions.csv
+7,66,1.6979452494,1.5e-05,series,37,,preliminary,1,solver/inner_conv/data/conv_weak2.csv
+7,68,1.6740734780545993666255851,1.6e-14,Gundlach,32,,not resolved,0,ladder_solutions.csv
+7,68,1.680232727677,,series,17,302,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,70,1.6593201962178971184211110,1.7e-13,Gundlach,32,,not resolved,0,ladder_solutions.csv
+7,70,1.663788334986,,series,17,254,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,74,1.632482890953,,Gundlach,32,,not resolved,0,own-tail solves (I1326-ladder)
+7,74,1.6338091265,1.9e-04,series,25,,preliminary,1,solver/inner_conv/data/conv_weak2.csv
+7,83.12676056,1.576104898349,,series,17,282,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,94.90322581,1.518603234152,,series,17,290,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,110.6792453,1.461118532817,,series,17,308,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,132.9090909,1.403600755722,,series,17,308,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,166.5714286,1.345988025836,,series,17,307,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,223.5384615,1.288204959490,,series,17,304,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,340.8235294,1.230159021875,,series,17,305,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,722,1.171734634437,,series,17,356,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+7,inf,1.119365959039,,series,17,231,preliminary,1,solver/inner_conv/data/conv_walk_sol7_M17_J130.csv
+8,74,1.6353921695,1.6e-04,series,25,,preliminary,1,solver/inner_conv/data/conv_weak2.csv

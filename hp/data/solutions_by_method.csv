@@ -3197,9 +3197,27 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 6,71.3019711486,,,1.6539096918476306255092605,,,,,,,
 6,71.5719711486,,,1.6520466506293764824355303,,,,,,,
 6,71.8419711486,,,1.6501980561532596476016770,,,,,,,
-6,74,,,1.6359689697732,,,,,,,Gundlach: preliminary
-7,64,,,1.7079328560226047939412047,,,,,,,Gundlach: unconfirmed
-7,66,,,1.6900575118982508873639843,,,,,,,Gundlach: unconfirmed
-7,68,,,1.6740734780545993666255851,,,,,,,Gundlach: unconfirmed
-7,70,,,1.6593201962178971184211110,,,,,,,Gundlach: unconfirmed
-7,74,,,1.632482890953,,,,,,,Gundlach: unconfirmed
+6,73.11111111,,,,1.642065880656,series,,,,,series: preliminary
+6,74,,,1.6359689697732,1.6358993748,series,,,,,Gundlach: preliminary; series: preliminary
+6,94.90322581,,,,1.532314786606,series,,,,,series: preliminary
+6,100,,,,1.513673392571,series,,,,,series: preliminary
+6,143.2612613,,,,1.409382057527,series,,,,,series: preliminary
+6,250,,,,1.307018855223,series,,,,,series: preliminary
+6,1104.222222,,,,1.200742515376,series,,,,,series: preliminary
+6,1291,,,,1.196231141110,series,,,,,series: preliminary
+6,inf,,,,1.169525703456,series,,,,,series: preliminary
+7,64,,,1.7079328560226047939412047,,,,,,,Gundlach: not resolved
+7,66,,,1.6900575118982508873639843,1.6979452494,series,,,,,Gundlach: not resolved; series: preliminary
+7,68,,,1.6740734780545993666255851,1.680232727677,series,,,,,Gundlach: not resolved; series: preliminary
+7,70,,,1.6593201962178971184211110,1.663788334986,series,,,,,Gundlach: not resolved; series: preliminary
+7,74,,,1.632482890953,1.6338091265,series,,,,,Gundlach: not resolved; series: preliminary
+7,83.12676056,,,,1.576104898349,series,,,,,series: preliminary
+7,94.90322581,,,,1.518603234152,series,,,,,series: preliminary
+7,110.6792453,,,,1.461118532817,series,,,,,series: preliminary
+7,132.9090909,,,,1.403600755722,series,,,,,series: preliminary
+7,166.5714286,,,,1.345988025836,series,,,,,series: preliminary
+7,223.5384615,,,,1.288204959490,series,,,,,series: preliminary
+7,340.8235294,,,,1.230159021875,series,,,,,series: preliminary
+7,722,,,,1.171734634437,series,,,,,series: preliminary
+7,inf,,,,1.119365959039,series,,,,,series: preliminary
+8,74,,,,1.6353921695,series,,,,,series: preliminary

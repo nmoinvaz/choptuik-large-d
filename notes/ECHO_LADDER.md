@@ -1,11 +1,12 @@
 # The ladder of echoing solutions near D 46 (#1326)
 
-**Verdict.** Seven echoing solutions are solved at D 64 to 74, and the first six at D 45 as well. The first is
+**Verdict.** Eight echoing solutions are solved at D 74, and the first six at D 45 as well. The first is
 Choptuik's critical solution and is solved from D 3 to 10⁵, the second to D 8000, the third and fourth to D 1291, the
 fifth to D 250. They differ in echo period Δ, in strength A at the center and in the size of the third harmonic. Their
 periods cross each other between D 44 and 66. Solutions 3 to 5 have |F| near the arithmetic's floor on 32 points,
-solution 6 needs 48 points, and solution 7 rests on one grid of 32 points: four tries at 48 points failed. An eighth has
-been looked for and not found, and nobody has shown whether the list ends. *Numerical evidence*, no bound.
+and solution 6 needs 48. Solutions 7 and 8 are solved by another method, the series around the center
+([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) section 6), with Δ good to about 2×10⁻⁴ at D 74. Nobody has shown whether
+the list ends. *Numerical evidence*, no bound.
 
 ![Echo period and strength of the solutions against D](../hp/data/ladder_solutions.svg)
 
@@ -14,12 +15,12 @@ numbered by their strength A, the first harmonic of p1 at the center times √(D
 the logarithmic time τ after which every field repeats, and h3/A the third harmonic of p1 over the first. Every number
 below is in the CSV named beside it unless the text says that no file holds it. The commands are in section 12.
 
-## 1. The seven solutions
+## 1. The eight solutions
 
 Δ, A and h3/A at D 46 and 74 (`hp/data/ladder_pattern.csv`, from `ladder_solutions.csv`, `delta_all.csv` and
 `second_solution_low.csv`). A blank is not solved there or not tabulated. Solution 2 at D 46 is interpolated from D 44,
-45, 47, 48 and 50. Solution 7 has two Δ at D 74, 1.632283 (`ladder_solutions.csv`) and 1.632483
-(`solutions_newest.csv`), from two ties (section 3).
+45, 47, 48 and 50. Solutions 7 and 8 are `solver/inner_conv/data/conv_weak2.csv`; the series gives A in another time
+gauge, so their A is left out.
 
 | n | Δ, D 46 | A | h3/A | Δ, D 74 | A | h3/A |
 |---|---|---|---|---|---|---|
@@ -29,26 +30,28 @@ below is in the CSV named beside it unless the text says that no file holds it. 
 | 4 | 1.8785 | 6.143 | 0.1944 | 1.6573 | 5.703 | 0.1614 |
 | 5 | 1.9025 | 6.949 | 0.2147 | 1.6431 | 6.401 | 0.1781 |
 | 6 | 1.9322 | 7.704 | 0.2314 | 1.6360 | 7.053 | 0.1922 |
-| 7 | | | | 1.6323 to 1.6325 | 7.663 | 0.2042 |
+| 7 | | | | 1.6338 | | |
+| 8 | | | | 1.6354 | | |
 
 Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `python3 plot_all_solutions.py`):
 
 | n | D solved | points | grid M | grade |
 |---|---|---|---|---|
-| 1 | 3.00001 to 10⁵ | 2706 | 32 to 512 | 2688 solved, 18 preliminary |
-| 2 | 3.0001 to 8000 | 188 | 32 to 192 | 178 solved, 10 preliminary |
+| 1 | 3.00001 to 10⁵ | 2723 | 32 to 512 | 2688 solved, 35 preliminary |
+| 2 | 3.00005 to 8000 | 194 | 32 to 192 | 180 solved, 14 preliminary |
 | 3 | 45 to 1291 | 27 | 32 | solved |
 | 4 | 45 to 1291 | 24 | 32 | solved |
 | 5 | 45 to 250 | 25 | 32 | 8 solved, 17 preliminary |
-| 6 | 45 to 74 | 72 | 32 to 64 | 61 solved, 11 preliminary |
-| 7 | 64 to 74 | 5 | 32 | unconfirmed |
+| 6 | 45 to 1291 | 79 | 32 to 64; series, M 17 | 61 solved, 18 preliminary |
+| 7 | 66 to 722 | 12 | series, M 17 to 37 | preliminary |
+| 8 | 74 | 1 | series, M 25 | preliminary |
 
-Preliminary means fewer than 48 points for solutions 5 and 6, and for solution 1 an RT row whose constraint is above
-10⁻⁴ or a row of the old walk near D 3.005, which RT finds off by up to 1.2×10⁻¹⁰. `solutions_by_method.csv` has the
-same points with one column per method and the published values. At D = ∞ the same solutions are zeros of the selection
-rule (section 6). A row's error is the last change of Δ when two more harmonics at the center are freed (`last_step` in
-`ladder_pattern.csv`), an estimate and no bound. At D 46 it is 3×10⁻¹⁵ for solution 1 (its `delta_error`), 3×10⁻⁸ for 4,
-1×10⁻⁶ for 5 and 7×10⁻⁶ for 6.
+Preliminary means fewer than 48 points for solutions 5 and 6, any row of the series, and for solution 1 an RT row whose
+constraint is above 10⁻⁴ or a row of the old walk near D 3.005, which RT finds off by up to 1.2×10⁻¹⁰.
+`solutions_by_method.csv` has the same points with one column per method and the published values. At D = ∞ the same
+solutions are zeros of the selection rule (section 6). A row's error is the last change of Δ when two more harmonics at
+the center are freed (`last_step` in `ladder_pattern.csv`), an estimate and no bound. At D 46 it is 3×10⁻¹⁵ for solution
+1 (its `delta_error`), 3×10⁻⁸ for 4, 1×10⁻⁶ for 5 and 7×10⁻⁶ for 6.
 
 ## 2. How each is found
 
@@ -108,9 +111,11 @@ to its own quotients it moves by −8.8×10⁻⁴ at D 50 and +2.6×10⁻⁴ at 
 (`hp/data/ladder_8up_grid.csv`). On 48 points it is solved from D 59 to 71.84, there with Δ = 1.650198056153
 (`hp/data/ladder_8up_march.csv`). Extrapolated to D 74 it is 1.6359223 ± 7×10⁻⁸ (`ladder_8up_march74.py`; the spread
 over the degree of the polynomial). Solution 5 at D 74 moves by 9.0×10⁻⁸ from 32 to 48 points. Solution 7 has no second
-grid: two walks and two direct starts on 48 points at D 66 and 74 did not converge. At 48 points Newton's method meets
-two roots that almost coincide, along a direction in the highest harmonics near the horizon, for solutions 3, 5, 6 and 7
-alike. A restart from a perturbed state is not quoted: it needs the raw states.
+grid: two walks and two direct starts on 48 points at D 66 and 74 did not converge. The series shows that 32 points do
+not resolve it: Δ is 1.697945 at D 66 and 1.633809 at D 74, against 1.690058 and 1.632483 on 32 points. Those rows are
+graded "not resolved" and are not drawn. At 48 points Newton's method meets two roots that almost coincide, along a
+direction in the highest harmonics near the horizon, for solutions 3, 5, 6 and 7 alike. A restart from a perturbed state
+is not quoted: it needs the raw states.
 
 ## 4. Tests that could have failed
 
@@ -148,8 +153,8 @@ Where the echo periods of two solutions are equal, D from `ladder_solutions.csv`
 The first solution's crossings from `solutions_all_D.csv`'s best rows (`python3 plot_all_solutions.py`) are 44.43,
 46.50, 48.62, 50.60 and 52.58. The fourth's differs by 0.05, and its rows fail the smoothness test. The sixth's rests on
 a 32-point row at D 51, and 32 points are off by 7.5×10⁻⁴ at D 50, so its D is good to about 0.1 only. Δ there is
-1.8653, 1.8559, 1.8472, 1.8394 and 1.8324. Solution 7 crosses none between D 64 and 74. At D 45 the order from the
-longest period down is 6, 5, 4, 3, 1, 2, and at D 74 it is 1, 2, 3, 4, 5, 6, 7.
+1.8653, 1.8559, 1.8472, 1.8394 and 1.8324. Solution 7, by the series, crosses solution 6 near D 71.0, good to about
+0.3. At D 45 the order from the longest period down is 6, 5, 4, 3, 1, 2, and at D 74 it is 1, 2, 3, 4, 5, 6, 8, 7.
 
 Only Δ agrees at a crossing: at the first, the second solution's A is 4.31 (D 44) and the first's 3.04 (D 46). No stored
 branch left the first solution for another one: [LARGE_D_WALL.md](LARGE_D_WALL.md), "Were the walls other solutions?".
@@ -166,28 +171,34 @@ theirs. A at D = ∞ is the strength at the zero, and A at finite D (above) tend
 | 3 | 4.3652 | 1.1867 | 1.385298614959 | convergent series, M 21 |
 | 4 | 4.9397 | 1.2659 | 1.298614155639 | convergent series, M 21 |
 | 5 | 5.4394 | 1.3384 | 1.228212343437 | convergent series, M 25 |
+| 6 | 5.887 | 1.4056 | 1.16953 | convergent series, M 17, one size |
+| 7 | 6.296 | 1.4686 | 1.11937 | convergent series, M 17, one size |
 
-Rows 3 to 5 are `solver/inner_conv/data/conv_ladder.csv` (`solver/inner_conv/conv_ladder.py`): solution 4's Δ moves by
-8.7×10⁻⁶ with M and solution 5's by 1.9×10⁻⁶, and their limits come from a task brief and no stored file. The certified
-balls hold one zero each and say nothing about zeros outside them.
+Rows 3 to 5 are `solver/inner_conv/data/conv_ladder.csv` (`solver/inner_conv/conv_ladder.py`), rows 6 and 7 the last
+lines of `conv_walk_sol6_M17_J130.csv` and `conv_walk_sol7_M17_J130.csv` beside it. Solution 4's Δ moves by 8.7×10⁻⁶
+with M and solution 5's by 1.9×10⁻⁶, and the full solves' limits they are compared with come from a task brief and no
+stored file. The certified balls hold one zero each and say nothing about zeros outside them.
 
 ## 7. The pattern in the amplitudes, and the next solution
 
-A grows with n and its increments shrink slowly. Δ at D 74 falls, its increments about halved each time
-(`ladder_pattern.csv`):
+A grows with n and its increments shrink slowly. Δ at D 74 falls to solution 7 and rises again to 8. A is from
+`ladder_pattern.csv`, and Δ from there to solution 5, from the 48-point march for 6 and from the series for 7 and 8:
 
 | n | A at D 74 | change | Δ at D 74 | change | A at D 46 | change |
 |---|---|---|---|---|---|---|
 | 3 | 4.9346 | | 1.681137 | | 5.2686 | 0.9906 |
 | 4 | 5.7027 | 0.7682 | 1.657256 | −0.023881 | 6.1428 | 0.8742 |
 | 5 | 6.4011 | 0.6984 | 1.643144 | −0.014112 | 6.9488 | 0.8061 |
-| 6 | 7.0526 | 0.6515 | 1.635969 | −0.007176 | 7.7035 | 0.7547 |
-| 7 | 7.6629 | 0.6103 | 1.632283 | −0.003686 | | |
+| 6 | 7.0526 | 0.6515 | 1.635922 | −0.007222 | 7.7035 | 0.7547 |
+| 7 | 7.6629 (32 points) | 0.6103 | 1.633809 | −0.002113 | | |
+| 8 | | | 1.635392 | +0.001583 | | |
 
-The changes of A shrink by 0.91, 0.93 and 0.94 at D 74, those of Δ by 0.59, 0.51 and 0.51. At D 46 Δ rises with n
-instead, past the crossings. At D = ∞ the changes of A are 0.949, 0.697, 0.575 and 0.500 (section 6).
+The changes of A shrink by 0.91, 0.93 and 0.94 at D 74. Those of Δ grow by 0.0098, 0.0069, 0.0051 and 0.0037, a smooth
+run that solutions 7 and 8 were not fitted to. At D 46 Δ rises with n, past the crossings. At D = ∞ the changes of A are
+0.949, 0.697, 0.575, 0.500, 0.448 and 0.409 (section 6).
 
-**The forecast.** A polynomial in 1/(n + 1) through the last k solutions, evaluated at the next n, for k = 3, 4 and 5:
+**The forecast**, made before solution 8 was solved and from the 32-point rows of 6 and 7. A polynomial in 1/(n + 1)
+through the last k solutions, evaluated at the next n, for k = 3, 4 and 5:
 
 | next | quantity | k = 3 | k = 4 | k = 5 |
 |---|---|---|---|---|
@@ -202,7 +213,8 @@ came back at A 7.625 (k = 3) and 7.648 (k = 4) against 7.663, and at Δ 1.632175
 the stage-7 row). Solution 6 at D 46, predicted from 3 to 5, came back at A 7.634 and 7.668 against 7.704. Every check
 of A came out low, by 0.015 to 0.11, so an eighth solution may sit a little above 8.2 at D 74. The forecast gives a
 start for a search, with A to about 1% and Δ to 10⁻⁴ to 2×10⁻³ at D 74 (4×10⁻³ to 7×10⁻³ at D 46), and it is not a
-result. It rests on solutions 3 to 7 and on solution 7's one grid.
+result. **Its score:** Δ of solution 8 at D 74 is 1.63539, so the forecast was 5×10⁻³ low, more than the spread over k.
+The 32-point value of solution 7 it rests on is 1.5×10⁻³ low.
 
 ## 8. Growing modes
 
@@ -210,11 +222,11 @@ result. It rests on solutions 3 to 7 and on solution 7's one grid.
 |---|---|---|
 | 1 | one | every D counted (README, "The echo") |
 | 2 | three: a real rate and a complex pair | D 55 and 65 by a count of det M's zeros (1.95126 and 2.23685 ± 0.76369i at D 55); at D = ∞, M = 3: 1.978 and 2.438 ± 1.175i, and the pair at M = 7: 2.2101 ± 1.1835i |
-| 3 | not counted | at D = ∞ seven roots, not resolved in float64; a double-double run is under way (`wip/i361-modes-dd`) |
+| 3 | five | at D = ∞, seven roots less the two gauge ones, in double-double on three blocks ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 
-The counts 1 and 3 suggest 1, 3, 5 for solutions 1, 2, 3. That is a pattern of two points, no result, and solution 3's
-count is the next thing to know. Sources: SECOND_SOLUTION.md sections 3 and 5, and [GAMMA.md](../GAMMA.md), "The count
-at the second zero". With three growing modes the second solution should not be the threshold of a one-parameter family.
+The counts are 1, 3 and 5 for solutions 1, 2 and 3. Sources: SECOND_SOLUTION.md sections 3 and 5, and
+[GAMMA.md](../GAMMA.md), "The count at the second zero". With three growing modes the second solution should not be the
+threshold of a one-parameter family.
 
 ## 9. Two traps near D 45
 
@@ -248,14 +260,12 @@ known one, and neither reports a search for another. These quotations are from
 
 ## 11. What is open
 
-- **Solution 7** rests on one grid of 32 points, and its two ties differ by 2.0×10⁻⁴ in Δ. It is solved at five D, 64 to
-  74, and not on 48 points (section 3). A second route, the convergent series at the center, is being tried.
-- **Solution 6** needs 48 or more points. Solutions 5 and 6 are solved only from D 45 to 74.
-- **Solution 8** has not been found. From the start of section 7 the walk at D 74 on 32 points did not close: its next
-  step grew at every point. The same walk also failed on solution 7 at 48 points, so this says nothing on whether it
-  exists.
+- **Solutions 7 and 8** are solved by the series only, and Δ at D 74 still moves by 1.9×10⁻⁴ and 1.6×10⁻⁴ with the last
+  harmonics added. No full solve on a grid confirms either: 7 needs more than 32 points, and 8 has not been tried from
+  the series' fields.
+- **Solution 8** is solved at D 74 alone. A ninth has not been looked for by the series.
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
-  solution 3 and up (section 8).
+  solution 4 and up (section 8).
 - **Below D 45** solutions 3 to 7 are not solved, so how their branches meet the second's, which is solved to D 6.16 in
   Gundlach's form, is not known.
 
