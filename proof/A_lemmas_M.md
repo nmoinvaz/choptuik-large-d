@@ -1939,19 +1939,20 @@ of 13×17, which is not square, and a backward integration whose steps are swapp
 0 (`--mutate=coupling` exits 1). `startcheck 5` and `startcheck_p.py` exit 0, and their mutations exit 1.
 
 **Checks that did not give a result here.**
-- `d2check` at M = 5 exits 1 on the stored finite differences (midpoint ratio 122; 24 of 126 entries above 1, all in k =
-  4, 5). The enclosure Y⊗W(X) contains every difference, and the Krawczyk test does not use this check, so the
-  certificate does not rest on it. The midpoint is 3.5×10⁻⁸ to 5.4×10⁻⁷ |FD| from the differences, the same in the boxes
-  h = 10⁻²⁰, 10⁻¹⁸ and 10⁻¹⁶. The differences are converged (δ = 10⁻²² against 10⁻²⁰ to 9.2×10⁻¹⁰; tolerance 10⁻³² to
-  10⁻⁴² and order 30 to 36 move the k = 5 quotient by 2.4×10⁻³³). The cause is not found. REPORT_360s5.md has the
-  details.
+- `d2check` at M = 5 exits 1 on the stored box (midpoint ratio 122; 24 of 126 entries above 1, all in k = 4, 5). The
+  cause is python-flint: its products of ball series move a midpoint by about 2⁻³⁰ of the radius (`mulmid.py`), and the
+  outer columns have a large radius. The enclosures are not affected. `certify_M2_lohner.py` now forms the center of W
+  in point arithmetic. A full rerun with it (raw `I360-dh170/echo_zeros_M5/boxes/box_M5_s2b_1e-16_fix.json`, 6.1 h)
+  passes `d2check` with the thresholds unchanged (midpoint ratio 1.4×10⁻⁴, none of 126 above 1); `--mutate=fd` exits 1
+  on it, and the old center (`--mutate=ballmid`) fails as before. The sets check passes on both boxes. The stored box
+  stays the certificate's.
 - `krawczyk --hier` exits 1: `HIER[5]` is the fundamental zero's point.
 - `crosscheck 5`, the comparison of J against `inner_np`, prints DISAGREE at p̂ (1.3×10⁻⁵ of max |y|). The cause is
   float64 rounding in `inner_np`: `inner_stokes/inner_mp.py` (mpmath, no code shared with `certify_M.py`) gives |J| ≤
   3.7×10⁻²¹ of max(1, max |y|) at p̂ at 30 digits and ≤ 5.4×10⁻³¹ at 40, and agrees with this code to 3.5×10⁻¹² at A +
   10⁻⁹ (this code did not finish at A + 10⁻³). A separate series certificate (`nk_point.py --cut=5 --chain=1`, whose
   `--chain` is not yet reviewed) contains the zero: ω/ω∞ = 1.102974182701462319 ± 8.3×10⁻¹⁹. The numbers are in
-  REPORT_360s5.md.
+  raw `I360-dh170/echo_zeros_M5/REPORT.md`.
 - `start_cover_M2.py --rerun` and `theorem_A_sets_M.py --M=5` compare against the fundamental zero's stored runs, so
   they do not apply to this zero. `theorem_A_sets_M5_s2.py` does the same check on this zero's own files.
 
