@@ -3,7 +3,10 @@
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md);
 notation of [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md) ("the first note") and [NEW_MATH.md](NEW_MATH.md): n = D − 2, Q =
 r²/n, N = n/(2(1 − Q)). Scripts: `no_echo_whole_D.py`, `no_echo_tip.py` in `solver/newmath/`. Written on 2026-12-25;
-its independent review is not finished.
+an independent reader found no gap ([review](NO_ECHO_LARGE_D_review.md), last section).
+
+*Prior work* is in the first note's table: Merle, Raphaël, Rodnianski and Szeftel for the plan, Clark and Pimentel for
+the fluid lists.
 
 ## Statement
 
@@ -27,8 +30,10 @@ a_j ≈ S(n) (4/n)^j Γ(j + 2 − n/2) up to a positive factor. What is left is 
 and give the same signs there, + − − + +. They share the equation and nothing else.
 
 *Trusted:* python-flint (arb), sympy, Theorem 1, and the textbook facts named in the first note. *Gaps, the most serious
-first:* (1) the independent review is not finished; (2) the estimate far from the tip (C1 to C9) is by hand, with only
-its constants computed; (3) no second code has repeated the two ball computations.
+first:* (1) no second program has repeated the two ball computations. The reader's own code covers less: the sign of
+S(n) at 60 values of n up to 1000 from the plane equation, the cover of the sector from the logged pieces, and four
+pieces of the ray, all without enclosures of their own except for the cover's region; (2) the estimate far from the tip
+(C1 to C9) is by hand, with only its constants computed, twice.
 
 ## From S(n) ≠ 0 to infinitely many members (by hand)
 
@@ -54,22 +59,24 @@ member with k < N < k + 1. ∎
 
 ## Part 1: n = 2, 3 and 5 to 1000 (`no_echo_whole_D.py`)
 
-Put q = 1/n, r_j = a_j/a_(j−1), t_1 = 2, t_i = a_i. The recursion is a_j = (4qj − 1)a_(j−1) + q rest_j, where every
-product in rest_j has its three (or two) indices ≤ j − 2. **Claim: |r_j − (4qj − 1)| ≤ 3 for all j > J = 2.3n + 40**
-(rounded up). So r_j > 0 there and the sign of a_J stays. The first J coefficients are balls of 3.8n + 260 bits. Let the
-claim hold up to j − 1, and l_i = 4qi − 4 > 0.
+Put q = 1/n, r_j = a_j/a_(j−1), t_1 = 2, t_i = a_i. The recursion is a_2 = 4q − 1 and, for j ≥ 3, a_j = (4qj − 1)a_(j−1)
++ q rest_j, where every product in rest_j has its three (or two) indices ≤ j − 2. **Claim: |r_j − (4qj − 1)| ≤ 3 for all
+j > J = 2.3n + 40** (rounded up). So r_j > 0 there and the sign of a_J stays. The first J coefficients are balls of 3.8n
++ 260 bits. Let the claim hold up to j − 1, and l_i = 4qi − 4 > 0.
 1. *J < j < 2J.* Of the indices, which add up to j + 1, at most one is above J. So rest_j/a_(j−1) is bounded by the
    coefficients of V³ and V², where V has |t_i| up to J and then v_i = l_i v_(i−1). The script computes them all.
 2. *j ≥ 2J, old terms.* Sort the products by the largest index m. When m and j go up by one, the term changes by the
    factor (j + 2)w_(m+1)/((j + 1)w_j), with w_i ≤ |r_i| nondecreasing and w_i = l_i from J + 1 on. That is below 1,
    since l_j/l_(j−1) > 1 + 1/(j − 1). So these terms are at most their sum at j = 2J.
 3. *j ≥ 2J, new terms.* A product that is not such an image has two equal largest indices, (p, M, M). It enters once and
-   then falls. All of them together are at most two geometric series, whose ratios the script computes.
+   then falls. After it enters, either of the two M can be the index that grows, so it counts twice. All of them
+   together are at most two geometric series, whose ratios the script computes, and q times their sum is below 10⁻²².
 
 Over all 998 values of n the larger of the bounds is 2.249 in 1 and 1.383 in 2 and 3, against 3 (`no_echo_whole_D.csv`).
 ∎
 
-n = 4 is refused, as it must be. The signs agree with `no_echo_every_D.csv` at all 31 values of D there.
+n = 4 is refused, as it must be. The signs agree with `no_echo_every_D.csv` at the 30 values of D that both have (D = 6
+is only in the other).
 
 ## Part 2: n ≥ 996 (`no_echo_tip.py`)
 
@@ -108,9 +115,11 @@ stated above. By the section above the late a_j have the same sign, so S(n) ≠ 
    - lines from x = 24 to 7.25, for 0 ≤ y ≤ 4, and from x = 24 to −36, for 4 ≤ y ≤ 22;
    - from the ray at x = −7.25 up to 0 ≤ y ≤ 4, then on to x = −36.
 
-   Neighboring families meet in connected sets where they agree, and G has no hole. So they give one analytic function
-   on G. It is the contraction's solution on the edge x = 24, hence on the other two edges and on the ray beyond. All 32
-   pieces pass, each with 119 to 124 strips and 89 arcs.
+   Strips of straight steps leave no gap between them: the ball of each step holds every segment that starts in the box
+   of the last one, so a strip covers its whole rectangle in s⁴/4. Neighboring families meet in connected sets where
+   they agree, and G has no hole. So they give one analytic function on G. It is the contraction's solution on the edge
+   x = 24, hence on the other two edges and on the ray beyond. All 32 pieces pass, each with 119 to 124 strips and 89
+   arcs.
 3. *From the end of the ray to the bottom line* (by hand; the constants from `chain`). Go left in ω, then down at Re ω =
    −(nπ/2 + x_0), where −x_0 is Re ω at the end of the ray. The path lies in the outer region of both solutions. Each
    line is one inequality and one line of the script's output:
@@ -119,15 +128,15 @@ stated above. By the section above the late a_j have the same sign, so S(n) ≠ 
    - C2: |ω| ≥ 0.0465n and |B| ≤ 2/n for |z| ≥ 1/2 (maximum principle for 1/ω). For |z| ≤ 1/2, |ωA| ≤ 0.31 and |ωB| ≤
      0.2 by their power series.
    - C3: so |A| ≤ 0.31/d and |B| ≤ 0.2/d with d = min(|ω|, n/40), and n/40 ≥ 24.9 > R = 16.
-   - C4: so the ball |h + 1| ≤ 0.3 goes into itself (0.297) with contraction factor 0.31.
+   - C4: so the ball |h + 1| ≤ 0.3 goes into itself (0.2998) with contraction factor 0.31.
    - C5: |ωB| ≤ 1.25 where Re ω ≤ 0, since there |1 + z| ≥ 0.278.
    - C6: at the end of the ray Re ω ≤ −84.6, Im ω ≤ 36.8, |ω| ≥ 91.0.
-   - C7: |h + 1| ≤ 10.58/|ω|, then 9.08/|ω|, on the path: (3) with the bounds of C1, C5 on the first |ω|/10 (then
+   - C7: |h + 1| ≤ 10.61/|ω|, then 9.10/|ω|, on the path: (3) with the bounds of C1, C5 on the first |ω|/10 (then
      |ω|/20) of its own path, and e^(−|ω|/10) for the rest.
-   - C8: the rate of h_c − h_1 is 1 + 9A − B + E with |E| ≤ 24.53/|ω|². The first terms are the derivative of ω + (9/2)
+   - C8: the rate of h_c − h_1 is 1 + 9A − B + E with |E| ≤ 24.57/|ω|². The first terms are the derivative of ω + (9/2)
      ln z − ½ ln ζ.
-   - C9: ∫|E||dω| ≤ 24.53 (1/84.6 + 2/(πn)) ≤ 0.3057.
-   - C10: 0.2685 + 0.3057 = 0.5742 < 0.7853. ∎
+   - C9: ∫|E||dω| ≤ 24.57 (1/84.6 + 2/(πn)) ≤ 0.3063, since Im ω ≤ 84.6 at the end of the ray.
+   - C10: 0.2685 + 0.3063 = 0.5748 < 0.7853. ∎
 
 Item 3 is not done in balls: the path has a length of about 3n and n is unbounded. The part `far` follows it in floats
 at n = 1000 and 3000. The phase gained there is +0.0120 and +0.0069. Im h_c on the bottom line is 0 to 1e-14, as it must
@@ -135,7 +144,7 @@ be. And the whole of Θ − π/4 is −0.04523 and −0.02611, against −(π/2)
 the first note, a number from other code and another path.
 
 *What limits n here.* The true value of Θ − π/4 is about −1.43/√n, which stays within π/4 down to n = 4. The proof stops
-at 996 because the ball arithmetic needs a short range of ε, and because the bound 0.3057 is 25 times the true 0.0120.
+at 996 because the ball arithmetic needs a short range of ε, and because the bound 0.3063 is 25 times the true 0.0120.
 The proof of Theorem A cannot give a usable number: its step 5 goes around the tip at a distance R ≥ 128, and there δ is
 of size e^(−2R).
 

@@ -16,11 +16,12 @@ later check.
   smooth members exist there: computer-assisted, given Braaksma's theorem. The list itself is Clark and Pimentel's fluid
   list at w = 1 (below), known before by numerics.
 - **Theorem A: infinitely many at every real D above some value, and at D = ∞, one for each large whole m at N = (D −
-  2)/2 + m + 3/4 + o(1).** Proved by hand in [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md); an independent reader found no
-  gap ([review](NO_ECHO_LARGE_D_review.md)). Theorem B there: every real D > 3 outside a finite set, by hand, no reader
-  yet.
+  2)/2 + m + 3/4 + θ, where θ → 0 as D grows.** At a fixed D and m → ∞, θ tends to about b/(2√(D − 2)), not to 0 (next
+  item but one). Proved by hand in [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md); an independent reader found no gap
+  ([review](NO_ECHO_LARGE_D_review.md)). Theorem B there: every real D > 3 outside a finite set, by hand, no reader yet.
 - **Theorem C: infinitely many at every whole D ≥ 4.** Computer-assisted, in [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md);
-  its independent review is not finished.
+  an independent reader found no gap ([review](NO_ECHO_LARGE_D_review.md)), but no second program has repeated its ball
+  computations.
 - **The next term of the rule is numerical:** N = (D − 2)/2 + m + 3/4 + b(1 − Q/2)/r with b = 0.91026, and r_j² = 2j −
   5/2 + 2b/r at D = ∞ (below).
 - **Late harmonics of the scalar at the center of the echoing solutions**: their size is 2√((D − 2)/(D − 1)) in proper
@@ -85,8 +86,8 @@ project has read it. *Prior tools:* Poincaré's and Dulac's normal forms at a no
 k < N < k + 1. *Proof.* By step 3 it is enough that R_k has one sign σ for all large k. Put ε = 1/N, q = 1/n, T = w + ψ.
 The cone's series ψ = Σ a_j w^j obeys (1 − jε) a_j = (ε(j − 1)/2 − 1) a_(j−1) + (q − ε/2) [T²ψ′]_j, and R_k is 2N times
 the right side at j = N = k.
-1. *The limit ε = 0* is a_1 = 1, a_j = (4qj − 1) a_(j−1) + q·rest_j. In rest_j every product a_p a_s a_u, p + s + u = j
-   + 1, has all its indices ≤ j − 2.
+1. *The limit ε = 0* is a_1 = 1, a_2 = 4q − 1 and, for j ≥ 3, a_j = (4qj − 1) a_(j−1) + q·rest_j. In rest_j every
+   product a_p a_s a_u, p + s + u = j + 1, has all its indices ≤ j − 2.
 2. *The band.* Suppose 2qi ≤ a_i/a_(i−1) ≤ 6qi for I_0 < i < j, and |a_i| ≤ K(6q)^i i! for i < j (with 2 in place of
    a_1). Then |rest_j/a_(j−1)| ≤ 12q²K²(j − 2)T_j, where T_j = Σ_l 3^l (Σ_(p+s=l) p! s!)(j + 1 − l)!/(j − 1)!, 3 ≤ l ≤
    2(j + 1)/3 and 1 ≤ p, s ≤ j + 1 − l (u is the largest index). Up to l = (j + 2)/2 the inner sum is at most 3.1 (l −

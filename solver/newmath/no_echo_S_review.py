@@ -14,7 +14,7 @@ This is floating point (the midpoints of flint balls), not a certificate.
 --mutate=alpha: the exponent of w off by 1e-6, so the two radii disagree.  --mutate=coef: a_2 times 1 + 1e-6 in
 the recursion whose late terms are compared, so that check fails.
 """
-import csv, math, subprocess, sys, time
+import csv, math, sys, time
 from pathlib import Path
 from flint import acb, arb, ctx
 
@@ -145,13 +145,8 @@ def late(n, J=420, order=10):
     return tab[0].mid()
 
 def theirs():
-    """the signs of no_echo_whole_D.csv, from the file beside this script or from the branch that has it"""
-    f = HERE / "no_echo_whole_D.csv"
-    if f.exists():
-        text = f.read_text()
-    else:
-        text = subprocess.run(["git", "-C", str(HERE), "show", "a0a405449:solver/newmath/no_echo_whole_D.csv"],
-                              capture_output=True, text=True, check=True).stdout
+    """the signs of no_echo_whole_D.csv"""
+    text = (HERE / "no_echo_whole_D.csv").read_text()
     return {int(r["n"]): r["sign"] for r in csv.DictReader(text.splitlines())}
 
 def main(argv):

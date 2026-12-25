@@ -146,9 +146,10 @@ From the repository root: `python3 solver/newmath/no_echo_large_D_review.py` (pa
 thm2`, about 3 minutes; exit 0). `--mutate=sign` (the plane equation's sign), `--mutate=term` (a3 dropped from (2)) and
 `--mutate=corner` (ω_t taken on the strip's bottom line, not the top one) each exit 1.
 
-## Whole D: Theorem C (NO_ECHO_WHOLE_D.md at a0a405449)
+## Whole D: Theorem C (NO_ECHO_WHOLE_D.md at d0070bce6)
 
-**Theorem C holds.** No gap was found. There are three slips, none of which changes a result. Scripts:
+**Theorem C holds.** No gap was found. There are three slips, none of which changes a result; they are corrected in the
+note and the scripts now. Scripts:
 `no_echo_S_review.py` (S(n)), `no_echo_whole_D_review.py` (the rest); their CSVs are beside them.
 
 **From S(n) ≠ 0 to infinitely many members: holds.** J is chosen free of ε. Signs up to J carry over from ε = 0 by
@@ -181,7 +182,7 @@ chords leave no slivers: each step's ball holds every segment p + tH with H in i
 rectangle in s⁴/4.
 
 **The hand estimate C1 to C10: holds.** My constants: C1 0.5719, C2 0.04727, C5 1.229, C7 8.99, C8 24.31, C9 0.2988;
-the total 0.2686 + 0.2988 is below π/4. *Slips:* C4 and C7 bound |2 − x| by 2 − |x|; with 2 + |x|, C4 is 0.2998 against
+the total 0.2685 + 0.2988 is below π/4. *Slips:* C4 and C7 bound |2 − x| by 2 − |x|; with 2 + |x|, C4 is 0.2998 against
 0.3, so it still holds. C9 checks y < 2x where its formula needs y ≤ x (36.8 and 84.6, so it holds).
 
 **Real n ≥ 996: true as argued.** At the tip f_c − f_1 is iα(−ε) − α(ε) ≠ 0 with α real, it obeys a linear equation
@@ -193,7 +194,7 @@ Steps 1 to 3 of Theorem B were not reviewed.
 
 **The repairs of the first note** (steps 0, 2, 3, 7 and D = ∞) say what was meant, each of the five.
 
-**Reproduce**, from the repository root (flint, scipy, mpmath; their files are read with `git show a0a405449`):
+**Reproduce**, from the repository root (flint, scipy, mpmath; their files are read with `git show d0070bce6`):
 `no_echo_whole_D_review.py` (parts `map faults cover hand ray`), `--part=log` (15 min), `--part=cert --n=2:1000`
 (30 min), and `no_echo_S_review.py` (an hour, most of it n = 1000). These each exit 1: `--mutate=map`, `strip`, `arc`,
 `outer`, `path`, `turn`, `--part=faults --mutate=none`, and `no_echo_S_review.py 5 6 --mutate=alpha` or `coef`.

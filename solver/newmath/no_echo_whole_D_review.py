@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A referee's checks of Theorem C (notes/NO_ECHO_WHOLE_D.md at a0a405449, #1326). Their scripts and CSVs are read
-with git show from that commit; nothing of them is in this tree.
+"""A referee's checks of Theorem C (notes/NO_ECHO_WHOLE_D.md at d0070bce6, #1326). Their scripts and CSVs are read
+with git show from that commit, before the review's corrections.
 
     python no_echo_whole_D_review.py --csv=no_echo_whole_D_review.csv     # map, faults, cover, hand, ray
     python no_echo_whole_D_review.py --part=log                           # writes no_echo_sector_pieces.csv (15 min)
@@ -30,7 +30,7 @@ from flint import acb, arb, ctx
 from scipy.integrate import solve_ivp
 
 HERE = Path(__file__).resolve().parent
-REV = "a0a405449"
+REV = "d0070bce6"
 E1 = 0.0317
 kw = dict((a[2:].split("=", 1) + ["1"])[:2] for a in sys.argv[1:] if a.startswith("--"))
 MUT = kw.get("mutate")
