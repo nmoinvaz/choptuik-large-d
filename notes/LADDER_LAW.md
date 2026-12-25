@@ -156,5 +156,5 @@ The amplitude at S₁ is the complex conjugate problem of step 4, so no new func
 
 ## Forecasts for every solution from 15 to 25, from 2 to 14
 
-Written 20:38 UTC, before any solve of 15 was read: `data/ladder_law_forms_forecast_2_14.csv` (`ladder_law_tail.py forms --first=2 --last=14 --to=25 --write`), the same
+Written 20:36 UTC, before any solve of 15 was read: `data/ladder_law_forms_forecast_2_14.csv` (`ladder_law_tail.py forms --first=2 --last=14 --to=25 --write`), the same
 three forms with the same numbers of constants. `data/ladder_law_forms_forecast_2_9.csv` holds the rows for every n from the earlier fit to 2 to 9.
