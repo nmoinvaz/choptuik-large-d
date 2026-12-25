@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Referee's own values of the other printed numbers of paper/echofree: the rule against every dot of Figure 1, the
-members at D = infinity, the zeros and signs of S(n), the constant b = 0.91026 and the phase -0.0452 at n = 1000.
+members at D = infinity, the zeros and signs of S(n), the constant b = 0.91026 and the phase -0.0452 at n = 1000, the zeros of S(n)
+against the finite set of Theorem 3(b) (except) and the curve of Figure 2 (rough).
 
-  python3 solver/newmath/paper_review_numbers.py [rule] [inf] [zeros] [phase]     exit 0 when all printed digits are right
+  python3 solver/newmath/paper_review_numbers.py [rule] [inf] [zeros] [phase] [except] [rough]     exit 0 when all printed digits are right
   python3 solver/newmath/paper_review_numbers.py phase --mutate eps               must exit 1
 """
 import cmath
@@ -17,7 +18,7 @@ import paper_review_members as M
 ctx.prec = 300
 B = 0.91026
 MUT = "eps" if "--mutate" in sys.argv else ""
-what = [a for a in sys.argv[1:] if a in ("rule", "inf", "zeros", "phase")] or ["rule", "inf", "zeros", "phase"]
+what = [a for a in sys.argv[1:] if a in ("rule", "inf", "zeros", "phase", "except", "rough")] or ["rule", "inf", "zeros", "phase", "except", "rough"]
 fails = []
 
 
@@ -180,10 +181,8 @@ if "phase" in what:
         y1 = complex(tip_value(eps))
         yc = 1j * tip_value(-eps if eps2 is None else eps2)
         e = eps
-        def Q(yc, y1, s):
-            g = lambda y: y * (y - s) * (y * y + e)
-            return (g(yc) - g(y1)) / (yc - y1) / (1 + e * s * s) if abs(yc - y1) > 1e-7 * abs(y1) else \
-                ((2 * y1 - s) * (y1 * y1 + e) + 2 * y1 * y1 * (y1 - s)) / (1 + e * s * s)
+        def Q(a, b, s):                       # (g(a) - g(b))/(a - b) for g = y (y - s)(y^2 + e), written out: no cancellation
+            return ((a + b) * (a * a + b * b) - s * (a * a + a * b + b * b) + e * (a + b) - e * s) / (1 + e * s * s)
         def rhs(t, u, path, dpath):
             s = path(t)
             y1, yc, L = u
@@ -243,12 +242,54 @@ if "phase" in what:
     v2, b2 = phase(996 ** -0.5)
     print(f"      n = 996: {v2:.6f}, on the ray at most {b2:.6f}")
     say(f"{-math.pi/2*B/math.sqrt(1000):.4f}" == "-0.0452", f"-(pi/2) b/sqrt(1000) = {-math.pi/2*B/math.sqrt(1000):.6f}")
-    # slope at eps = 0
-    es = [0.004, 0.008]
-    sl = [phase(x)[0] / x for x in es]
-    b0 = -(2 / math.pi) * (4 * sl[0] - sl[1]) / 3 if False else -(2 / math.pi) * (2 * sl[0] - sl[1])
-    print(f"      -(2/pi) Theta'(0) by two eps: {[-2/math.pi*x for x in sl]} -> {b0:.6f}")
-    say(abs(b0 - B) < 2e-4, f"b from the slope {b0:.5f}, printed 0.91026")
+    # slope at eps = 0: Theta - pi/4 is odd in eps, so Theta/eps is extrapolated in eps^2
+    es = [0.006, 0.012, 0.024]
+    sl = [-(2 / math.pi) * phase(x)[0] / x for x in es]
+    r1 = [(4 * sl[0] - sl[1]) / 3, (4 * sl[1] - sl[2]) / 3]
+    b0 = (16 * r1[0] - r1[1]) / 15
+    print(f"      b = -(2/pi) Theta'(0): {r1[1]:.7f}, {r1[0]:.7f} -> {b0:.7f}")
+    say(abs(b0 - B) < 2e-5, f"b = {b0:.6f}, printed 0.91026: the last printed digit {'is right' if abs(b0 - B) < 5e-6 else 'is NOT right (a finding)'}")
+
+# ---------------------------------------------------------------- is a zero of S(n) an exception of Theorem 3(b)?
+if "except" in what:
+    from scipy.integrate import solve_ivp
+    print("k = 1: the solution from the center minus the series at the cone, over w^(n/2-2) exp(-n/(4w)); 0 would make n an exception")
+    for ns in ("4", "6.109773852", "8.167782495", "10.205442178"):
+        n = float(ns)
+        ctx.prec = 200
+        an = arb(ns)
+        t = [arb(0), arb(2), 4 / an - 1]
+        s2 = [arb(0), arb(0), arb(4)]
+        for j in range(3, 61):
+            s2.append(M.dot(t[1:j], t[j - 1:0:-1]))
+            t.append(M.mid(-t[j - 1] + (M.dot(t[1:j], s2[j:1:-1]) * (j + 1) / 3 - s2[j]) / an))
+        a = [0.0, 1.0] + [float(x) for x in t[2:]]
+        # chi_y = n (y chi - 1)/(y - chi)^2, chi = n/((n+1) y) + ... ; errors at the start die like (y/y0)^n
+        ws = [0.4, 0.3, 0.25, 0.2]
+        r = solve_ivp(lambda y, c: n * (y * c - 1) / (y - c) ** 2, (400, 1 + ws[-1]), [n / (n + 1) / 400], method="LSODA", rtol=1e-13, atol=1e-15,
+                      t_eval=[1 + w for w in ws])
+        out = []
+        for w, c in zip(ws, r.y[0]):
+            term = [a[j] * w**j for j in range(1, 61)]
+            k = min(range(6, 60), key=lambda j: max(abs(term[j]), abs(term[j - 1])))
+            e = w ** (n / 2 - 2) * math.exp(-n / (4 * w))
+            out.append(((1 - c - sum(term[:k])) / e, max(abs(term[k]), abs(term[k - 1])) / e))
+        print(f"      n = {ns}: " + ", ".join(f"w = {w}: {v:+.4f} (series error {q:.0e})" for w, (v, q) in zip(ws, out)))
+        good = [(v, q) for v, q in out if q < 0.05 * abs(v)]
+        say(len(good) >= 2 and len({v > 0 for v, _ in good}) == 1, f"n = {ns}: the two solutions differ")
+
+# ---------------------------------------------------------------- Figure 2
+if "rough" in what:
+    print("D = 4: C(N) / (R_l/2) from the mismatch at w = 0.015 and 0.0075")
+    for N, l in ((2.1, 2), (2.359224906, 2), (2.6, 2), (2.9, 2), (3.2, 3), (3.7, 3), (4.5, 4), (5.05, 5), (6.5, 6)):
+        R = float(M.R_exact(2, l)) / 2
+        c = []
+        for w in ("0.015", "0.0075"):
+            M.W0 = arb(w)
+            c.append(float(M.mismatch(2, arb(N))) / float(w) ** N / R)
+        M.W0 = arb("0.015")
+        c0 = 2 * c[1] - c[0]
+        print(f"      N = {N}: {c0:+.4f}   (pole alone {-1 / (N - l):+.3f})")
 
 print(f"\n{len(fails)} failures")
 sys.exit(1 if fails else 0)
