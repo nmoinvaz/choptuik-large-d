@@ -28,11 +28,12 @@ Let n = D − 2 > 1 and φ = r ln(−t) + f(x), Ric = dφ dφ, a continuously se
 Q = r²/n, 0 < Q < 1, and N = n/(2(1 − Q)), which runs over (n/2, ∞). At the light cone the general solution behaves like
 |distance|^(N−1), so it is not smooth there.
 
-**Theorem.** (a) For every Q in (0, 1) the solution regular at the center reaches its light cone, with the scalar's
-derivatives finite there. (b) At D = 4, for every integer k ≥ 2 there is an r with k < N < k + 1 whose solution is
-analytic at the center and at the light cone. The same holds at D = 5 for k ≥ 3, and at every real D with 3 < D < 6 for
-k > max(1, (D − 2)/2, 2/(6 − D)). So there are infinitely many, and they pile up at r² = D − 2. (c) At D = 6, 7, 8, 10,
-12, 16, 22, 30, 42 it holds for the k listed by the script (exact rational signs, 22 or 23 of the first 23).
+**Theorem.** (a) For every Q in (0, 1) the solution regular at the center reaches its light cone. The scalar's
+derivatives are finite there if N > 1, that is r² > (D − 2)(4 − D)/2, which always holds from D = 4 up. (b) At D = 4,
+for every integer k ≥ 2 there is an r with k < N < k + 1 whose solution is analytic at the center and at the light cone.
+The same holds at D = 5 for k ≥ 3, and at every real D with 3 < D < 6 for k > max(1, (D − 2)/2, 2/(6 − D)). So there are
+infinitely many, and they pile up at r² = D − 2. (c) At D = 6, 7, 8, 10, 12, 16, 22, 30, 42 it holds for the k listed by
+the script (exact rational signs, 22 or 23 of the first 23).
 
 At D = 4, k = 2 gives r²/2 in (1/2, 2/3): this is the solution found numerically by Brady, Choptuik, Gundlach and
 Neilsen at 0.577.
