@@ -1,0 +1,52 @@
+kind,where,value,note
+first,D = infinity,3.0324521615,d lam/d e from <l;K1 h>/<l;K_lam h>; a1 3.0324521676; block 36;17; mutate None
+drift,|Y(e)-Y(0)|/e,99.7991,Chebyshev fit through 10 float64 states; triangle inequality; not certified
+drift,|w(e)-w(0)|/e,24.12304,certified polynomial of nk_box1.json
+winding,n infinity,3.000000 -0.000000,same and other strip; Re -0.1 to 16; box 30;17
+inverse,n infinity,8.166e+07,largest column sum of F^-1 on the contour
+arcs,n infinity,65,k = 6 border; bordered inverse 11.56; corner det 1.4e-16
+winding,n 2000,3.000000 0.000000,same and other strip; Re -0.1 to 16; box 30;17
+inverse,n 2000,9.369e+07,largest column sum of F^-1 on the contour
+arcs,n 2000,65,k = 6 border; bordered inverse 11.66; corner det 8.6e-17
+perturbation,n 2000,1143 2.36e+09 240.2 5.017e+08,n times the largest column sum over the sampled contour of dK; F0^-1 dK; T dK; s^-1 D
+winding,n 10000,3.000000 -0.000000,same and other strip; Re -0.1 to 16; box 30;17
+inverse,n 10000,8.394e+07,largest column sum of F^-1 on the contour
+arcs,n 10000,65,k = 6 border; bordered inverse 11.58; corner det 1.3e-16
+perturbation,n 10000,1148 2.36e+09 240.2 5.049e+08,n times the largest column sum over the sampled contour of dK; F0^-1 dK; T dK; s^-1 D
+winding,n 100000,3.000000 0.000000,same and other strip; Re -0.1 to 16; box 30;17
+inverse,n 100000,8.189e+07,largest column sum of F^-1 on the contour
+arcs,n 100000,65,k = 6 border; bordered inverse 11.56; corner det 1.4e-16
+perturbation,n 100000,1149 2.36e+09 240.2 5.056e+08,n times the largest column sum over the sampled contour of dK; F0^-1 dK; T dK; s^-1 D
+winding,n 500,3.000000 -0.000000,same and other strip; Re -0.1 to 16; box 30;17
+inverse,n 500,1.441e+08,largest column sum of F^-1 on the contour
+arcs,n 500,66,k = 6 border; bordered inverse 11.96; corner det 1.7e-17
+winding,n 200,3.000000 0.000000,same and other strip; Re -0.1 to 16; box 30;17
+inverse,n 200,3.718e+08,largest column sum of F^-1 on the contour
+arcs,n 200,64,k = 6 border; bordered inverse 12.53; corner det 4.6e-19
+boxdeg,degree 1,1.041e-03 1.879e-04 1.627e+01,error of the polynomial in e on [0; 1/2000] at 6 test e; points 8; box 30;17; measures dF; T dF; border
+boxdeg,degree 2,4.059e-06 7.856e-07 2.441e-02,error of the polynomial in e on [0; 1/2000] at 6 test e; points 8; box 30;17; measures dF; T dF; border
+boxdeg,degree 3,1.215e-08 2.399e-09 2.724e-05,error of the polynomial in e on [0; 1/2000] at 6 test e; points 8; box 30;17; measures dF; T dF; border
+boxdeg,degree 4,4.991e-11 1.008e-11 2.032e-07,error of the polynomial in e on [0; 1/2000] at 6 test e; points 8; box 30;17; measures dF; T dF; border
+boxdeg,degree 5,8.753e-12 1.316e-12 2.001e-07,error of the polynomial in e on [0; 1/2000] at 6 test e; points 8; box 30;17; measures dF; T dF; border
+boxdeg,degree 6,8.078e-12 1.242e-12 1.953e-07,error of the polynomial in e on [0; 1/2000] at 6 test e; points 8; box 30;17; measures dF; T dF; border
+boxdeg,degree 7,7.657e-12 1.189e-12 1.890e-07,error of the polynomial in e on [0; 1/2000] at 6 test e; points 8; box 30;17; measures dF; T dF; border
+boxdeg,degree 8,6.931e-12 1.069e-12 1.892e-07,error of the polynomial in e on [0; 1/2000] at 6 test e; points 8; box 30;17; measures dF; T dF; border
+boxdeg,degree 9,7.171e-12 1.104e-12 2.062e-07,error of the polynomial in e on [0; 1/2000] at 6 test e; points 8; box 30;17; measures dF; T dF; border
+transport,n 2000; lam -0.100+0.000j,3.881e+08 3.881e+08,n|F0^-1 dF| without and with the right vectors of 0 and 1 transported; box 30;17
+transport,n 2000; lam -0.100+1.911j,3.715e+08 3.715e+08,n|F0^-1 dF| without and with the right vectors of 0 and 1 transported; box 30;17
+transport,n 2000; lam -0.100+3.822j,2.360e+09 2.360e+09,n|F0^-1 dF| without and with the right vectors of 0 and 1 transported; box 30;17
+transport,n 2000; lam 0.500+3.822j,2.184e+08 2.184e+08,n|F0^-1 dF| without and with the right vectors of 0 and 1 transported; box 30;17
+transport,n 2000; lam 2.000+3.822j,1.989e+06 1.989e+06,n|F0^-1 dF| without and with the right vectors of 0 and 1 transported; box 30;17
+verify,n 2000,0.62871 28.05016,actual and bound of |K_e - K_0|; smallest ratio 44.62
+verify,n 10000,0.12629 5.23619,actual and bound of |K_e - K_0|; smallest ratio 41.46
+bound,piece 0 -0.100+3.822i,3.8536e-13,e1 by norms; near 0.709; X'A 1.112e+07; J 48 M 25
+bound,piece 1 +4.000+0.000i,1.1934e-07,e1 by norms; near 0.630; X'A 5.084e+01; J 48 M 25
+bound,piece 2 -0.100+0.000i,1.9184e-12,e1 by norms; near 0.526; X'A 3.267e+06; J 60 M 31
+bound,piece 3 -0.100+0.100i,3.2813e-12,e1 by norms; near 0.526; X'A 1.872e+06; J 60 M 31
+bound,piece 4 -0.100+0.260i,6.5247e-12,e1 by norms; near 0.525; X'A 9.803e+05; J 60 M 31
+right,e 0,73,least integer R with |K_e| < 0.99 for Re lam >= R; by norms
+right,e 1e-12,73,least integer R with |K_e| < 0.99 for Re lam >= R; by norms
+right,e 1e-09,73,least integer R with |K_e| < 0.99 for Re lam >= R; by norms
+right,e 1e-06,73,least integer R with |K_e| < 0.99 for Re lam >= R; by norms
+right,e 0.0001,77,least integer R with |K_e| < 0.99 for Re lam >= R; by norms
+right,e 0.0005,94,least integer R with |K_e| < 0.99 for Re lam >= R; by norms
