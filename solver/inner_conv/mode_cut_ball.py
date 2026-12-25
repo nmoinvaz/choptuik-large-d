@@ -474,12 +474,12 @@ def cmd_profile(path):
     """the cache of mode_cut.py logprofile (same keys, the same hypotheses H2 --abs, H3 --q/--tailmult) with the log norm of the exact block computed in balls (ProfileBall); the majorants of mode_tail are float64.
     --ref=CACHE.npz compares with the float64 profile.  Cells are split over --procs forked processes (fork: python-flint objects are shared copy-on-write)"""
     sys.argv = ["mode_cut.py"] + [f"--{k}={v}" for k, v in KW.items()]; sys.path.insert(0, HERE); import mode_cut as mc
-    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); ysum = np.abs(F["Y"]).sum(1); mc.patch_hypotheses(mt, ysum); t0 = time.time()
-    Js = [int(x) for x in KW.get("Js", "80").split(",")]; Ns = [int(x) for x in KW.get("Ns", "61,71,81,91,101,111,121").split(",")]; af = float(KW.get("af", 0.3)); n = mt.JE + 1; om_lo = om * (1 - 1e-12) - mt.EPS; procs = int(KW.get("procs", 1))
-    tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]; Ssig = {sg: mt.sequences(F, MF, JF, rho, sg, n)[0] for sg in mt.SIGMAS}; Cn, D = mt.head_harmonics(F, mt.JM, mt.NUC); nb = mt.JM + 1
-    cutM = mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, mt.NUC), nb); e1 = mt.entries(tot, rho, mt.JM); e0 = mt.entries(sto, rho, mt.JM)
-    slk = mt.block_matrix(*[np.maximum(x - y, 0) for x, y in zip(e1, e0)], nb); Mdiff = cutM + slk; nth = mt.NTH; h = math.pi / nth; out = {}
-    say(f"float64 majorants {time.time() - t0:.0f} s; slack norm {np.linalg.norm(slk, 2) / om_lo:.2e}"); ctx.prec = int(KW.get("pprec", 96)); Fb = Fields(path, mt.JM + 3); Hd = Head(Fb, mt.JM, mt.NUC); say(f"ball exact block: n {Hd.n}, {len(Hd.ent)} entries, {len(Hd.nus)} harmonics ({time.time() - t0:.0f} s)")
+    ms, mt = mc.import_modules(); rho, om, F, MF, JF = mt.load(path); ysum = np.abs(F["Y"]).sum(1); om_lo = om * (1 - 1e-12) - mt.EPS; mc.patch_hypotheses(mt, ysum, om_lo); t0 = time.time(); plain = KW.get("h2", "plain") == "plain"; dom = float(KW.get("abs", 0)); sha, omstr = mc.centre_id(path)
+    Js = [int(x) for x in KW.get("Js", "80").split(",")]; Ns = [int(x) for x in KW.get("Ns", "61,71,81,91,101,111,121").split(",")]; af = float(KW.get("af", 0.3)); n = mt.JE + 1; procs = int(KW.get("procs", 1))
+    tot, Ym, sto = mt.sequences(F, MF, JF, rho, 0.0, n)[0:3]; Ssig = {sg: mt.sequences(F, MF, JF, rho, sg, n)[2 if plain else 0] for sg in mt.SIGMAS}; Cn, D = mt.head_harmonics(F, mt.JM, mt.NUC); nb = mt.JM + 1
+    cutM = mt.block_matrix(*mt.cut_matrix(Ssig, rho, mt.JM, mt.NUC), nb); slk = mc.slack_matrices(mt, sto, rho, nb, MUT)
+    slo_all = mc.omega_matrix(Cn, D, cutM, np.arange(2 * nb), om_lo, dom) * om_lo if plain else np.zeros((2 * nb, 2 * nb)); Mdiff = cutM + slk + slo_all; nth = mt.NTH; h = math.pi / nth; out = {}
+    say(f"float64 majorants {time.time() - t0:.0f} s; slack norm {np.linalg.norm(slk, 2) / om_lo:.2e}, omega part {np.linalg.norm(slo_all, 2) / om_lo:.2e}"); ctx.prec = int(KW.get("pprec", 96)); Fb = Fields(path, mt.JM + 3); Hd = Head(Fb, mt.JM, mt.NUC); say(f"ball exact block: n {Hd.n}, {len(Hd.ent)} entries, {len(Hd.nus)} harmonics ({time.time() - t0:.0f} s)")
     Ym = mt.sequences(F, MF, JF, rho, 0.0, n)[1]; worst = 0.0
     for kk, fb in (("Y", Fb.Y), ("c", Fb.c), ("W", Fb.W), ("Z", Fb.Z), ("G", Fb.G)):                    # mode_tail.sequences assumes the float64 fields are within 1e-10 of the cancellation-free majorant of the true ones
         for j in range(min(JF - 2, len(fb) - 1) + 1):
@@ -495,11 +495,11 @@ def cmd_profile(path):
     mu0, mu0J, _ = prof(0.0, 0.0, mt.JM, Js); out["mu0"] = mu0; say(f"a = 0: I0 = {mu0.sum() * h:.4f}  ({time.time() - t0:.0f} s)")
     for J in Js:
         mu1, _, t1 = prof(0.0, af, J + 1, []); out[f"mu1_{J}"] = mu1; out[f"mu0J_{J}"] = mu0J[J]; ok = bool(t1[2] and t1[1] < 0)
-        ix = np.concatenate([np.arange(J + 1), nb + np.arange(J + 1)]); out[f"slk_{J}"] = np.array([np.linalg.norm(slk[np.ix_(ix, ix)], 2) / om_lo]); out[f"sl_{J}"] = slk[np.ix_(ix, ix)] / om_lo; nd = []
+        ix = np.concatenate([np.arange(J + 1), nb + np.arange(J + 1)]); sd = slk[np.ix_(ix, ix)] / om_lo; so = slo_all[np.ix_(ix, ix)] / om_lo; out[f"slk_{J}"] = np.array([np.linalg.norm(sd + so, 2)]); out[f"sl_{J}"] = sd; out[f"slo_{J}"] = so; nd = []
         for N in Ns:
             Bd = mt.block_matrix(*mt.cut_matrix(Ssig, rho, J, N), J + 1) / om_lo; out[f"bd_{J}_{N}"] = Bd; nd.append([N, np.linalg.norm(Bd, 2)])
         out[f"nd_{J}"] = np.array(nd); out[f"ok_{J}"] = np.array([ok]); say(f"J={J}: I1 = {mu1.sum() * h:.3f}, eps_th = {math.exp(-af * (J + 1) + mu1.sum() * h):.3e}, I0J = {mu0J[J].sum() * h:.3f}, tail sound {ok}  ({time.time() - t0:.0f} s)")
-    out["meta"] = np.array([af, om, rho, mt.KAPPA, mt.Q, mt.NTH, float(KW.get("abs", 0)), float(KW.get("tailmult", 1))]); np.savez(KW["out"], **out); dmin = dmax = ""
+    out["meta"] = np.array([af, om, rho, mt.KAPPA, mt.Q, mt.NTH, float(KW.get("abs", 0)), float(KW.get("tailmult", 1))]); out["sha"] = np.array(sha); out["omega_str"] = np.array(omstr); out["h2"] = np.array(KW.get("h2", "plain")); np.savez(KW["out"], **out); dmin = dmax = ""
     if "ref" in KW:
         ref = np.load(KW["ref"]); bad = 0; lo, hi = [], []
         for k in out:
@@ -606,26 +606,27 @@ def stage_cells(R, d, K, procs):
 def assemble(cb, rows, en, Wm, Fc, pj, N, J, K, b, eps_num, Rnorm, r_lo, I0, mutate=""):
     """the left side of (**) from the column bounds, as mode_cut.core"""
     n = cb.shape[1]; nh = n // 2; kJ = nh + J; h = math.pi / K * (1 + 1e-12); wk = Wm[:, kJ]; I0J = pj["I0J"]; eta = en + math.exp(I0J + I0) * math.pi * (pj["nd"][N] + pj["slk"]) * SAFE
-    a1 = aD = aT = 0.0; cap = math.exp(I0)
+    a1 = aD = aT = aO = 0.0; cap = math.exp(I0)
     for k in range(K - 1, -1, -1):
         c = (cb[k] @ Wm) * SAFE; cg = float(cb[k] @ wk) * SAFE; a1 += b * h * cg * Fc[k]
         cell = np.minimum((Wm @ (rows[k] + eta[k])) * SAFE + b * h * Fc[k] * wk, cap)
         aT += h * float(c @ ((pj["sl"] @ cell) * SAFE)); aD += h * float(c @ ((pj["bd"][N] @ cell) * SAFE))
+        if MUT != "noomega": aO += h * float(c @ ((pj["slo"] @ cell) * SAFE))
     if mutate == "nosuper": a1 = 0.0
-    a1, aD, aT = a1 * SAFE, aD * SAFE, aT * SAFE; anum = Rnorm * eps_num * SAFE; af = float(pj["af"]); I1 = float(pj["mu1"].sum() * math.pi / len(pj["mu1"])); eth = math.exp(-af * (J + 1) + I1) * (1 + 1e-8)
-    a21 = a22 = eth / r_lo; a11 = a1 + aD + aT + anum; lhs = a11 + a11 * a21 / (1 - a22) if a22 < 1 else float("inf")
-    return dict(a1=a1, aD=aD, adat=aT, anum=anum, eps_th=eth, lhs=lhs * SAFE, eta=float(eta.max()))
+    a1, aD, aT, aO = a1 * SAFE, aD * SAFE, aT * SAFE, aO * SAFE; anum = Rnorm * eps_num * SAFE; af = float(pj["af"]); I1 = float(pj["mu1"].sum() * math.pi / len(pj["mu1"])); eth = math.exp(-af * (J + 1) + I1) * (1 + 1e-8)
+    a21 = a22 = eth / r_lo; a11 = a1 + aD + aT + aO + anum; lhs = a11 + a11 * a21 / (1 - a22) if a22 < 1 else float("inf")
+    return dict(a1=a1, aD=aD, adat=aT, aom=aO, anum=anum, eps_th=eth, lhs=lhs * SAFE, eta=float(eta.max()))
 
 
 def profile_of(prof, J, N):
     """the cached log-norm arrays of one head (mode_cut.profile_of) with the integrals rounded outward"""
     hf = math.pi / len(prof[f"mu1_{J}"]); nd = dict((int(a), float(b)) for a, b in prof[f"nd_{J}"]); up8 = 1 + 1e-8
     return dict(mu1=prof[f"mu1_{J}"], af=float(prof["meta"][0]), I0J=float(prof[f"mu0J_{J}"].sum() * hf) * up8 + 1e-12, I0=float(prof["mu0"].sum() * hf) * up8 + 1e-12, slk=float(prof[f"slk_{J}"][0]) * (1 + 1e-6), nd={k: v * (1 + 1e-6) for k, v in nd.items()},
-                sl=prof[f"sl_{J}"] * (1 + 1e-6), bd={N: prof[f"bd_{J}_{N}"] * (1 + 1e-6)}, tail_ok=bool(prof[f"ok_{J}"][0]))
+                sl=prof[f"sl_{J}"] * (1 + 1e-6), slo=(prof[f"slo_{J}"] if f"slo_{J}" in prof.files else np.zeros_like(prof[f"sl_{J}"])) * (1 + 1e-6), bd={N: prof[f"bd_{J}_{N}"] * (1 + 1e-6)}, tail_ok=bool(prof[f"ok_{J}"][0]))
 
 
 def verdict(res, sd, want):
-    parts = {k: res[k] for k in ("a1", "aD", "adat", "anum")}
+    parts = {k: res[k] for k in ("a1", "aD", "adat", "aom", "anum")}
     if res["lhs"] < 1 and (want is None or sd == want): return f"CLOSES: left side {res['lhs']:.3e} < 1, so the whole system has exactly {sd} multipliers outside the circle (the head's count)"
     if not res["lhs"] < 1: big = max(parts, key=parts.get); return f"FAILS: left side {res['lhs']:.3e} >= 1; the largest part is {big} = {parts[big]:.3e} (parts: " + ", ".join(f"{k} {v:.2e}" for k, v in parts.items()) + f", eps_th {res['eps_th']:.2e})"
     return f"COUNT: the head has {sd} multipliers outside the circle, not the {want} wanted"
@@ -640,7 +641,7 @@ def csv_row(path, row):
 
 
 def finish(label, path_centre, J, N, K, m, procs, R, res, radM, rem, t0, verdict_s, want, extra=None):
-    row = dict(label=label, J=J, N=N, K=K, m=m, prec=PREC, procs=procs, sd=R.sd, K0=R.K0, theta=R.theta, a1=res["a1"], aD=res["aD"], adat=res["adat"], anum=res["anum"], eps_th=res["eps_th"], lhs=res["lhs"], Rnorm=R.Rnorm, epsQ=R.epsQ, radM=radM,
+    row = dict(label=label, J=J, N=N, K=K, m=m, prec=PREC, procs=procs, sd=R.sd, K0=R.K0, theta=R.theta, a1=res["a1"], aD=res["aD"], adat=res["adat"], aom=res["aom"], anum=res["anum"], eps_th=res["eps_th"], lhs=res["lhs"], Rnorm=R.Rnorm, epsQ=R.epsQ, radM=radM,
                taylor_rem=rem, eta=res["eta"], closes=int(res["lhs"] < 1 and (want is None or R.sd == want)), seconds=int(time.time() - t0))
     if extra: row.update(extra)
     if "csv" in KW: csv_row(KW["csv"], row)
@@ -654,16 +655,47 @@ def solve_head(H, pj, N, J, K, m, d, procs, b, r, want, t0, label):
     else: rows, M = stage_chain(d, K)
     radM = float(np.load(os.path.join(d, "rows.npz"))["radM"]); say(f"chain: monodromy radius (Frobenius, upper) {radM:.2e}  ({time.time() - t0:.0f} s)"); rl = flo(r); R = BallResolvent(M.mid(), r); say(f"  ({time.time() - t0:.0f} s)")
     eps_num = radM + R.epsQ; hf = math.pi / len(pj["mu1"]); Fc = cell_F(pj["mu1"], pj["af"], J, K, hf); Wm = majorant(H, K); ef = os.path.join(d, "eta.npz")
-    if os.path.exists(ef): en = np.load(ef)["en"]
-    else: en = stage_eta(H, d, K, Wm, J, b, Fc, pj["I0J"], procs); np.savez(ef, en=en)
+    import hashlib; fp = hashlib.sha256(np.ascontiguousarray(Fc).tobytes() + repr((pj["I0J"], J, K, b)).encode()).hexdigest()
+    if os.path.exists(ef) and "fp" in np.load(ef).files and str(np.load(ef)["fp"]) == fp: en = np.load(ef)["en"]
+    else: en = stage_eta(H, d, K, Wm, J, b, Fc, pj["I0J"], procs); np.savez(ef, en=en, fp=np.array(fp))
     say(f"eta nodes up to {en.max():.2e}  ({time.time() - t0:.0f} s)"); cb = stage_cells(R, d, K, procs); say(f"column bounds done  ({time.time() - t0:.0f} s)")
     res = assemble(cb, rows, en, Wm, Fc, pj, N, J, K, b, eps_num, R.Rnorm, rl, pj["I0"], MUT); vs = verdict(res, R.sd, want); say(vs)
     row = finish(label, None, J, N, K, m, procs, R, res, radM, rem, t0, vs, want); say(" ".join(f"{k}={v:.3e}" if isinstance(v, float) else f"{k}={v}" for k, v in row.items())); return row, vs, R
 
 
+def provenance(path, d, J, N, K, m, prof):
+    """the cache and the step directory must belong to this centre: returns the message of a refusal, or None (and writes d/provenance.json when the directory is new).  The cache carries the sha256 of the centre
+    file and its omega string (profile writes them); the directory carries the same with (J, N, K, m, prec, sprec).  --adopt=1 writes the file for a directory made before this check existed (the caller
+    states that its steps are of this centre).  --mutate=nocheck skips every comparison"""
+    import hashlib
+    if MUT == "nocheck": return None
+    sha, om = mc_centre_id(path)
+    if "sha" not in prof.files or "omega_str" not in prof.files: return "the cache has no centre id (made before the slack fix of F1/F3): rerun profile"
+    if str(prof["sha"]) != sha: return f"the cache is for another centre file (sha256 {str(prof['sha'])[:12]}, this one {sha[:12]})"
+    if str(prof["omega_str"]) != om: return f"the cache is for another omega ({prof['omega_str']}, this one {om})"
+    want = dict(sha=sha, omega=om, J=J, N=N, K=K, m=m, prec=PREC, sprec=SPREC); f = os.path.join(d, "provenance.json")
+    if os.path.exists(f):
+        got = json.load(open(f))
+        for k, v in want.items():
+            if got.get(k) != v: return f"the step directory {d} was made with {k} = {got.get(k)}, this run has {v}"
+    elif os.path.exists(step_path(d, 0)) and "adopt" not in KW: return f"the step directory {d} has steps and no provenance.json: pass --adopt=1 to state that they are of this centre and (J, N, K, m, prec, sprec)"
+    else:
+        os.makedirs(d, exist_ok=True); json.dump(want, open(f, "w"))
+    return None
+
+
+def mc_centre_id(path):
+    sys.path.insert(0, HERE); import mode_cut as mc; return mc.centre_id(path)
+
+
 def cmd_run(path):
-    """the whole of (**) for one head of the centre: steps (resumable, in --dir), chain, verified Schur form, majorant, eta, column bounds (resumable), assembly.  Exit 0 when the left side is below 1 and the count is --want (default: any)"""
-    J, N, K, m = int(KW["J"]), int(KW["N"]), int(KW["K"]), int(KW["m"]); d = KW["dir"]; procs = int(KW.get("procs", 1)); want = int(KW["want"]) if "want" in KW else None; t0 = time.time(); ctx.prec = PREC; prof = np.load(KW["cache"]); pj = profile_of(prof, J, N)
+    """the whole of (**) for one head of the centre: steps (resumable, in --dir), chain, verified Schur form, majorant, eta, column bounds (resumable), assembly.  Exit 0 when the left side is below 1 and the count is --want (default: any).
+    The cache and the directory are checked against the centre first (provenance); --verify=1 stops after that check (exit 0 when it passes, 1 when it refuses)"""
+    J, N, K, m = int(KW["J"]), int(KW["N"]), int(KW["K"]), int(KW["m"]); d = KW["dir"]; procs = int(KW.get("procs", 1)); want = int(KW["want"]) if "want" in KW else None; t0 = time.time(); ctx.prec = PREC; prof = np.load(KW["cache"])
+    bad = provenance(path, d, J, N, K, m, prof)
+    if bad: say("REFUSED: " + bad); return 1
+    if "verify" in KW: say("provenance ok: the cache and the directory belong to this centre"); return 0
+    pj = profile_of(prof, J, N)
     if not pj["tail_ok"]: say("FAIL: the tail of the profile is not sound (tail_ok False)"); return 1
     os.makedirs(d, exist_ok=True); H = build_head(path, J, N); om, r = omega_r(path); b = fup((arb(2 * (J + 1)) / H.F.rho).sqrt() / om)
     row, vs, R = solve_head(H, pj, N, J, K, m, d, procs, b, r, want, t0, KW.get("label", "")); return 0 if row["closes"] else 1
@@ -763,7 +795,7 @@ def cmd_planted(_=None):
         if MUT == "dropcell": mu = mu[:-1]
         assert len(mu) == nth, "the profile's cells do not cover [0, pi]"; return mu, muJ
     mu0, mu0J = prof(0.0, 0.0, L, [J]); mu1, _ = prof(0.0, af, J + 1, []); up8 = 1 + 1e-8; nh = J + 1
-    pj = dict(mu1=mu1, af=af, I0J=float(mu0J[J].sum() * h) * up8 + 1e-12, I0=float(mu0.sum() * h) * up8 + 1e-12, slk=0.0, nd={0: 0.0}, sl=np.zeros((2 * nh, 2 * nh)), bd={0: np.zeros((2 * nh, 2 * nh))}, tail_ok=True)
+    pj = dict(mu1=mu1, af=af, I0J=float(mu0J[J].sum() * h) * up8 + 1e-12, I0=float(mu0.sum() * h) * up8 + 1e-12, slk=0.0, nd={0: 0.0}, sl=np.zeros((2 * nh, 2 * nh)), bd={0: np.zeros((2 * nh, 2 * nh))}, tail_ok=True, slo=np.zeros((2 * nh, 2 * nh)))
     say(f"planted L={L} J={J} beta={beta}: profile done, I0 {pj['I0']:.3f}, I0J {pj['I0J']:.3f} ({time.time() - t0:.0f} s)"); b = fup(arb(abs(C[4, L + J, J + 1])) / arb(om)); r = arb(rf)
     row, vs, R = solve_head(Hh, pj, 0, J, K, m, d, procs, b, r, None, t0, KW.get("label", "planted"))
     Mf = mc.exact_monodromy(mc.A_of(C, D, om), n); whole = int((np.abs(np.linalg.eigvals(Mf)) > rf).sum()); claim = bool(row["closes"]); consistent = (not claim) or whole == R.sd; ok = consistent
