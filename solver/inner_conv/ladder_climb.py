@@ -14,6 +14,7 @@ conditions of ladder_law.py or ladder_law_tail.py enters a start or a solve.
                                                       J = 0 in walk, ladder and again: the order that the function order() asks for
     ladder_climb.py residual OUT                      each state in the equations of conv_v.py, which shares no code with ladder_newton (its phase: Re Y_(0,1) = 0); exit 1 above 1e-10
     ladder_climb.py growth OUT n1,n2,.. M G1,G2,.. [--mutate=loss]     ln|g| of held solves halfway to each n against the rule that sets J: data/ladder_law_growth.csv, exit 1 when it is off by more than 4 (a factor 55); --mutate=loss uses the nominal size and must fail
+    ladder_climb.py jerror                       the change of Delta with more powers against ln|g|, from the tables in data/
     ladder_climb.py rungs OUT [...]              data/ladder_law_rungs.csv: omega and A of every state OUT/nN_Mm.txt and OUT/nN_Jup.txt, so that each step in M and J can be read
     ladder_climb.py count OUT n0 n1 M J [--width=3] [--points=10]     the zeros of g(A, omega) in a loop around solutions n0..n1, by its winding number; adds a row to data/ladder_law_count.csv
     ladder_climb.py solutions OUT ...                 data/ladder_law_solutions.csv from the verify.csv of each OUT (a later OUT replaces the row of an earlier one), with the decimals that stand and a verdict; exit 1 and no table when a row is not good
@@ -207,6 +208,17 @@ def solutions(dirs):
     with open(f"{HERE}/data/ladder_law_solutions.csv", "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows(out)
 
 
+def jerror():
+    """the change of Delta with more powers against the growing part's size, from data/ladder_law_solutions.csv and data/ladder_law_rungs.csv"""
+    P = [(int(r["solution"]), grown(float(r["a"]), float(r["omega"]), int(r["J"])), abs(float(r["Delta_change_J_plus_30"]))) for r in csv.DictReader(open(f"{HERE}/data/ladder_law_solutions.csv"))]; R = {}
+    for r in csv.DictReader(open(f"{HERE}/data/ladder_law_rungs.csv")): R.setdefault((int(r["solution"]), int(r["M"])), []).append((int(r["J"]), float(r["a"]), float(r["omega"])))
+    for (n, M), q in R.items():
+        for (J, a, w), (_, _, w1) in zip(sorted(q), sorted(q)[1:]): P.append((n, grown(a, w, J), abs(2 * np.pi / w - 2 * np.pi / w1)))
+    P = sorted(p for p in P if p[2]); c = [G + np.log(e) for _, G, e in P]
+    for (n, G, e), x in zip(P, c): print(f"{n:3d}  ln|g| {G:6.1f}  change of Delta {e:.1e}  ln of it plus ln|g| {x:+.1f}")
+    print(f"mean {np.mean(c):+.1f}, from {min(c):+.1f} to {max(c):+.1f}, over {np.log10(max(p[2] for p in P) / min(p[2] for p in P)):.0f} decades")
+
+
 def rungs(dirs):
     R = {}
     for d in dirs:
@@ -282,6 +294,7 @@ if __name__ == "__main__":
     elif v[:1] == ["walk"]: walk(v[1], *map(int, v[2:5]))
     elif v[:1] == ["ladder"]: ladder(v[1], int(v[2]), v[3], int(v[4]))
     elif v[:1] == ["rungs"]: rungs(v[1:])
+    elif v[:1] == ["jerror"]: jerror()
     elif v[:1] == ["growth"]: growth(v[1], list(map(int, v[2].split(","))), int(v[3]), list(map(float, v[4].split(","))))
     elif v[:1] == ["solutions"]: solutions(v[1:])
     elif v[:1] == ["verify"]: [verify(v[1], int(n)) for n in v[2:]]
