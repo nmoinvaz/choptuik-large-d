@@ -712,15 +712,15 @@ def run_graph(out):
     D, Y = delta_table()
     held = [float(d) for d in D[:2]]
     ret = {(f["kind"], f["k"]) for f in retained(delta_fits(D, Y, held, [0.0]))}
-    grid = np.linspace(3.0005, 3.031, 400)
+    grid = np.linspace(3.0002, 3.03, 400)
     full = [f for f in delta_fits(D, Y, [], list(grid - 3)) if (f["kind"], f["k"]) in ret]
-    W, X, PW, PH = 760, 84, 600, 215
+    W, X, PW, PH = 860, 84, 700, 215
     svg = Svg(W)
-    y0 = caption(svg, 16, 22, "Δ and its slope toward D = 3: both stay finite and the slope falls slowly",
-                 "first solution in RT's variables, D = 3.003 to 3.03; curves: the fits that miss the two lowest D least")
+    y0 = caption(svg, 16, 22, "Toward D = 3 the echo period stays finite; how its slope ends is open",
+                 "First solution, solved from D 3.03 down to 3.003 (marks), and the four fits that miss the two lowest D least (curves)")
     pal = [SERIES[1], SERIES[2], SERIES[3], SERIES[4]]
     xm, ym = axes(svg, X, y0 + 10, PW, PH, (3.0, 3.03), (1.84, 2.34), "dimension D", "echo period Δ", xfmt=lambda v: f"{v:.3f}", yfmt=lambda v: f"{v:.2f}")
-    names = [f"{f['kind'].replace('poly_', '')} deg {f['k']}" for f in full]
+    names = [f"{'D − 3' if 'n3' in f['kind'] else '√(D − 3)'}, degree {f['k']}" for f in full]
     for j, f in enumerate(full):
         pts = " ".join(f"{xm(g):.1f},{ym(v):.1f}" for g, v in zip(grid, f["pred"]))
         svg.add(f'<polyline points="{pts}" fill="none" stroke="{pal[j % 4]}" stroke-width="1.6"/>')
@@ -731,15 +731,15 @@ def run_graph(out):
     xm2, ym2 = axes(svg, X, yb, PW, PH, (3.0, 3.03), (8.0, 22.0), "dimension D", "dΔ/dD", xfmt=lambda v: f"{v:.3f}", yfmt=lambda v: f"{v:g}")
     for j, f in enumerate(full):
         sl = np.gradient(np.array(f["pred"]), grid)
-        pts = " ".join(f"{xm2(g):.1f},{ym2(v):.1f}" for g, v in zip(grid, sl))
+        pts = " ".join(f"{xm2(g):.1f},{ym2(v):.1f}" for g, v in zip(grid, sl) if 8 <= v <= 22)
         svg.add(f'<polyline points="{pts}" fill="none" stroke="{pal[j % 4]}" stroke-width="1.6"/>')
     mid = (D[1:] + D[:-1]) / 2
     sl = np.diff(Y) / np.diff(D)
     keep = np.diff(D) > 4e-4          # neighbours at least 4e-4 apart: the rows 1e-4 apart carry 1e-5 of Δ's error as slope noise
     for m_, s_ in zip(mid[keep], sl[keep]):
         marker(svg, "circle", xm2(m_), ym2(s_), SERIES[0], f"D {m_:.6f}: slope {s_:.3f}")
-    legend(svg, X + PW, y0 + 2, [("rows", SERIES[0])] + [(n, pal[j % 4]) for j, n in enumerate(names)])
-    srcs = ["rows: solver/rt/data/rt_values.csv and the walk's states (rt_limit_fields.csv)", "curves: rt_limit.py delta"]
+    legend(svg, X + PW, y0 + 2, [("solved", SERIES[0])] + [(n, pal[j % 4]) for j, n in enumerate(names)])
+    srcs = ["solver/rt/data/rt_values.csv, rt_limit.py delta"]
     height = footnote(svg, srcs, host_specs(), [], yb + PH + 50, "https://github.com/nmoinvaz/choptuik-large-d")
     open(out, "w").write(svg.finish(height))
     print("wrote", out, "fits drawn:", names)
